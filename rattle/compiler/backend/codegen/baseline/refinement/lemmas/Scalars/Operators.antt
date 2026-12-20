@@ -10,7 +10,7 @@ from Rattle.x64_refinement.specs.Instructions use
     Above, AboveOrEqual, Below, BelowOrEqual, Equal, Greater, GreaterOrEqual, Less, LessOrEqual,
     NotEqual
 from Rattle.x64_refinement.specs.Internal.Codegen use has_sign
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use IsCompiled, may_wrap
 from Rattle.x64_refinement.specs.Lemmas.Places.Walks use is_compiled
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use
@@ -20,25 +20,25 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use
     quotient-to_word, remainder, remainder-to_word, shift_left-to_word, shift_right,
     shift_right-to_word, sub-to_word, to_word, xor_is_bitwise
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use
-    fits-bit_and, fits-bit_or, fits-bit_xor, fits-floor_div, fits-not, fits-rem, fits-wrap,
+    fits-bit_and, fits-bit_or, fits-bit_xor, fits-flor_div, fits-not, fits-rem, fits-wrap,
     to_bits-mul
 from Rattle.x64_refinement.specs.Lemmas.Values use
     IsWordSized, Represents, extend, scalar_of, scalar_of_int
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
+    eqb_ℤ, flor_div, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
 use RattleLanguage.Operators as Mir
 from RattleLanguage.Operators use
     binary_value, comparison, exact, int_binary, is_shift, shift, unary_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, UnaryOp, add, any_nan, bit_and, bit_or, bit_xor, copy_sign, div, eq, ge,
     gt, i128, le, lt, mul, ne, neg, rem, rotate_left, rotate_right, shl, shr, strict, sub,
     three_way, u128, u64, wrapping
 from RattleLanguage.Value use
-    Pointer, Provenance, Value, bool, eqb_IntTy, fits, float, int, is_signed, maybe_nan, ptr, width
-from native.Bool use ltb
-from std.Bool use Bool, beq, cond, false, not, true, xor, ◌||◌
+    Pointer, Provenance, Value, bol, eqb_IntTy, fits, float, int, is_signed, maybe_nan, ptr, width
+from native.Bol use ltb
+from std.Bol use Bol, beq, cond, false, not, true, xor, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -46,10 +46,10 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 abbrev pub unary_word : UnaryOp → Scalar → (x : ℕ) → ℕ
 unary_word neg _ x = wrap (x * (2 ^ 64 - 1))
-unary_word _ a_bool x = Nat.bit_xor x 1
+unary_word _ a_bol x = Nat.bit_xor x 1
 unary_word _ kind x = extend kind (Nat.bit_xor x (2 ^ 64 - 1))
 
-mod _ (signed : Bool) (x y : ℕ) where
+mod _ (signed : Bol) (x y : ℕ) where
   abbrev pub operator_word : BinaryOp → ℕ
   operator_word (add _) = wrap (x + y + 0)
   operator_word (sub _) = wrap (x + negate (y + 0))
@@ -74,7 +74,7 @@ mod _ (signed : Bool) (x y : ℕ) where
   CanApply (rem _) = CanDivide signed x y
   CanApply _ = Unit
 
-abbrev pub extend_when : Bool → Scalar → (word : ℕ) → ℕ
+abbrev pub extend_when : Bol → Scalar → (word : ℕ) → ℕ
 extend_when extends kind word = cond extends (extend kind word) word
 
 abbrev pub binary_word : Scalar → (x y : ℕ) → BinaryOp → ℕ
@@ -92,7 +92,7 @@ IsWordUnary _ = ⊥
 
 -- ## Why that is right
 
-never_defined : (P : Option Value → Type 0) (b : Bool) → P none → P (cond b none none)
+never_defined : (P : Option Value → Type 0) (b : Bol) → P none → P (cond b none none)
 never_defined _ true holds = holds
 never_defined _ false holds = holds
 
@@ -107,7 +107,7 @@ mod _ (Public : Provenance → Type 0) where
   Agrees Can word none = Unit
   Agrees Can word (some result) = Can × Represents Public word result
 
-  agrees_if : (Can : Type 0) (word : ℕ) (defined : Bool) (result : Value)
+  agrees_if : (Can : Type 0) (word : ℕ) (defined : Bol) (result : Value)
       → (defined ≡ true → Can × Represents Public word result)
       → Agrees Can word (only_if defined result)
   agrees_if Can word true result agrees = agrees refl
@@ -136,11 +136,11 @@ mod _ (Public : Provenance → Type 0) where
       (tt, (fits-not ty a, not-to_word ty a is_sized, is_sized))
   int_unary_agrees _ _ _ never _ = absurd never
 
-  bool_unary_agrees : (operator : UnaryOp) (a : Bool)
-      → Agrees Unit (unary_word operator a_bool (bit a)) (unary_value operator (bool a))
-  bool_unary_agrees UnaryOp.not true = (tt, refl)
-  bool_unary_agrees UnaryOp.not false = (tt, refl)
-  bool_unary_agrees _ _ = tt
+  bol_unary_agrees : (operator : UnaryOp) (a : Bol)
+      → Agrees Unit (unary_word operator a_bol (bit a)) (unary_value operator (bol a))
+  bol_unary_agrees UnaryOp.not true = (tt, refl)
+  bol_unary_agrees UnaryOp.not false = (tt, refl)
+  bol_unary_agrees _ _ = tt
 
   pub unary_agrees : (a : Value) (operator : UnaryOp) (kind : Scalar) (x : ℕ)
       → IsWordUnary operator
@@ -151,8 +151,8 @@ mod _ (Public : Provenance → Type 0) where
   unary_agrees (int ty a) operator kind x is_compiled is_kind _ (_, is_a, is_sized) =
       rw (← (scalar_of_int ty a kind is_kind).1, is_a)
         (int_unary_agrees operator ty a is_compiled is_sized)
-  unary_agrees (bool a) operator kind x _ is_kind _ is_a =
-      let same : kind ≡ a_bool = cc only is_kind in rw (same, is_a) (bool_unary_agrees operator a)
+  unary_agrees (bol a) operator kind x _ is_kind _ is_a =
+      let same : kind ≡ a_bol = cc only is_kind in rw (same, is_a) (bol_unary_agrees operator a)
   unary_agrees (ptr _) neg _ _ _ _ _ _ = tt
   unary_agrees (ptr _) _ _ _ _ _ _ _ = tt
   unary_agrees (float format _) _ kind _ _ is_kind is_word _ =
@@ -193,22 +193,22 @@ mod _ (Public : Provenance → Type 0) where
     shr_agrees : (mode : Mode) → IsCompiled (shr mode) → IntAgrees (shr mode)
     shr_agrees strict _ =
         shift_agrees ty b (shift_right (is_signed ty) (to_word a))
-          (λ amount. floor_div a (2 ^ amount)) is_sized
-          λ amount. (fits-floor_div ty a (2 ^ amount) a_fits,
+          (λ amount. flor_div a (2 ^ amount)) is_sized
+          λ amount. (fits-flor_div ty a (2 ^ amount) a_fits,
             shift_right-to_word (is_signed ty) a amount (fits_word ty a is_sized a_fits), is_sized)
     shr_agrees wrapping never = absurd never
     shr_agrees _ _ = tt
 
     mod _ (b_fits : fits ty b ≡ true) where
       -- Applies a lemma about two integers that fit in words.
-      at_operands : {P : Bool → ℤ → ℤ → Type 0}
-          → ((signed : Bool) (m n : ℤ) → FitsWord signed m → FitsWord signed n → P signed m n)
+      at_operands : {P : Bol → ℤ → ℤ → Type 0}
+          → ((signed : Bol) (m n : ℤ) → FitsWord signed m → FitsWord signed n → P signed m n)
           → P (is_signed ty) a b
       at_operands lemma =
           lemma (is_signed ty) a b (fits_word ty a is_sized a_fits) (fits_word ty b is_sized b_fits)
 
       -- For a result that is defined when the quotient is.
-      by_quotient : (P : Option Value → Type 0) (is_zero does_fit : Bool)
+      by_quotient : (P : Option Value → Type 0) (is_zero does_fit : Bol)
           → eqb_ℤ b (pos 0) ≡ is_zero
           → fits ty (a /ℤ b) ≡ does_fit
           → P none
@@ -278,7 +278,7 @@ mod _ (Public : Provenance → Type 0) where
       → IsWordSized ty
       → fits ty a ≡ true
       → fits other b ≡ true
-      → (alike : Bool) → eqb_IntTy ty other ≡ alike
+      → (alike : Bol) → eqb_IntTy ty other ≡ alike
       → (operator : BinaryOp) → IsCompiled operator
       → OperatorAgrees
           (an_int ty)
@@ -299,15 +299,15 @@ mod _ (Public : Provenance → Type 0) where
   ints_agree _ _ _ _ _ _ _ false _ rotate_right never = absurd never
   ints_agree _ _ _ _ _ _ _ false _ _ _ = tt
 
-  bools_agree : (a b : Bool) (operator : BinaryOp)
+  bols_agree : (a b : Bol) (operator : BinaryOp)
       → IsCompiled operator
-      → OperatorAgrees a_bool (bit a) (bit b) operator (binary_value operator (bool a) (bool b))
+      → OperatorAgrees a_bol (bit a) (bit b) operator (binary_value operator (bol a) (bol b))
   unfolding xor beq
-  bools_agree true true BinaryOp.bit_nand never = absurd never
-  bools_agree true false BinaryOp.bit_nand never = absurd never
-  bools_agree false true BinaryOp.bit_nand never = absurd never
-  bools_agree false false BinaryOp.bit_nand never = absurd never
-  bools_agree _ _ _ _ = omega
+  bols_agree true true BinaryOp.bit_nand never = absurd never
+  bols_agree true false BinaryOp.bit_nand never = absurd never
+  bols_agree false true BinaryOp.bit_nand never = absurd never
+  bols_agree false false BinaryOp.bit_nand never = absurd never
+  bols_agree _ _ _ _ = omega
 
   int_agrees : (operator : BinaryOp) (b : Value) (ty : IntTy) (a : ℤ) (y : ℕ)
       → IsCompiled operator
@@ -324,17 +324,17 @@ mod _ (Public : Provenance → Type 0) where
         is_b (ints_agree ty other a b is_sized a_fits b_fits _ refl operator is_compiled)
   int_agrees _ _ _ _ _ _ _ _ _ = tt
 
-  bool_agrees : (operator : BinaryOp) (b : Value) (a : Bool) (y : ℕ)
+  bol_agrees : (operator : BinaryOp) (b : Value) (a : Bol) (y : ℕ)
       → IsCompiled operator
       → Represents Public y b
-      → OperatorAgrees a_bool (bit a) y operator (binary_value operator (bool a) b)
-  bool_agrees copy_sign (float _ _) _ _ _ _ = tt
-  bool_agrees operator (bool b) a y is_compiled is_b =
+      → OperatorAgrees a_bol (bit a) y operator (binary_value operator (bol a) b)
+  bol_agrees copy_sign (float _ _) _ _ _ _ = tt
+  bol_agrees operator (bol b) a y is_compiled is_b =
       subst⁻¹
         (λ word.
-          OperatorAgrees a_bool (bit a) word operator (binary_value operator (bool a) (bool b)))
-        is_b (bools_agree a b operator is_compiled)
-  bool_agrees _ _ _ _ _ _ = tt
+          OperatorAgrees a_bol (bit a) word operator (binary_value operator (bol a) (bol b)))
+        is_b (bols_agree a b operator is_compiled)
+  bol_agrees _ _ _ _ _ _ = tt
 
   -- Pointers compare by address.
   addresses_agree : (operator : BinaryOp) (x y : ℕ)
@@ -372,9 +372,9 @@ mod _ (Public : Provenance → Type 0) where
   binary_agrees (int ty a) b operator kind x y is_compiled is_kind _ (a_fits, is_a, is_sized) is_b =
       rw (← (scalar_of_int ty a kind is_kind).1, is_a)
         (int_agrees operator b ty a y is_compiled is_sized a_fits is_b)
-  binary_agrees (bool a) b operator kind x y is_compiled is_kind _ is_a is_b =
-      let same : kind ≡ a_bool = cc only is_kind in
-      rw (same, is_a) (bool_agrees operator b a y is_compiled is_b)
+  binary_agrees (bol a) b operator kind x y is_compiled is_kind _ is_a is_b =
+      let same : kind ≡ a_bol = cc only is_kind in
+      rw (same, is_a) (bol_agrees operator b a y is_compiled is_b)
   binary_agrees (ptr pointer) b operator kind x y is_compiled is_kind _ (_, is_a, _) is_b =
       let same : kind ≡ an_int u64 = cc only is_kind in
       rw (same, is_a) (pointer_agrees operator b pointer y is_compiled is_b)

@@ -22,15 +22,15 @@ from Rattle.mid.specs.Meaning use Regs, state, test
 from Rattle.mid.types use Addr, BinOp, Cond, Func, Operand, Term, Test-Type as Test
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Tied-of
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_back
-from Rattle.vector.specs.Lemmas.WideLoop.Asking use Asked-tested, runs_of
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use Planned-Below, rows_Wordy
-from Rattle.vector.specs.Lemmas.WideLoop.Leaving use LastTurned, Runs, leaves_last
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Numbers use not_same
+from Rattle.vector.specs.Lemmas.WideLop.Asking use Asked-tested, runs_of
+from Rattle.vector.specs.Lemmas.WideLop.Counting use Planned-Below, rows_Wordy
+from Rattle.vector.specs.Lemmas.WideLop.Leaving use LastTurned, Runs, leaves_last
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Numbers use not_same
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Turns.Ranged use RangesOk
 from Rattle.vector.specs.Turns.Roles use KeptIn, Stepping, SumsFew
 from Rattle.vector.specs.Turns.Tied use Tied
-from Rattle.vector.specs.View use Found, len_of, loop_of, row_of
+from Rattle.vector.specs.View use Found, len_of, lop_of, row_of
 from Rattle.vector.specs.Wide use
     Entering, InRange, Plain, Planned, Restores, RestoresTo, StartsTo, Tried, Under, asks, word
 from Rattle.vector.types use
@@ -46,10 +46,10 @@ from Rattle.vector_theory.specs.Lemmas.Ran use Ran-open, Ran-seen
 from Rattle.vector_theory.specs.Lemmas.Ran.Painting use Painted-same
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
 from Rattle.vector_theory.specs.Turns use
-    Files, Loop, Painted, Repeats, Row, Seen, Upto, access, turn
+    Files, Lop, Painted, Repeats, Row, Seen, Upto, access, turn
 from Rattle.wide_run.specs.Run use AreBytes, Mem
 from native.List use get_elem?, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List
 from std.Logic use ⊎_elim
 from std.Option use none, some
@@ -69,7 +69,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
     (under : Under f t p.roles p.ranges y n) (N area : ℕ) (H ρ₀ ρ₁ : Regs)
     (agree : Agree (old_of f) ρ₀ ρ₁) (count : ρ₁ y.all.id ≡ N)
     (planned : Planned f t p.roles p.ranges y area H ρ₀ ρ₁) (runs : Runs f t p.roles H N area ρ₀)
-    (restore : List Line) (final : Final) (keeps : ℕ) (room : f.nregs ≤ keeps)
+    (restore : List Line) (final : Final) (keeps : ℕ) (rom : f.nregs ≤ keeps)
     (restore_does : (area : ℕ) (ρ : Regs) (m : Mem)
       → Computes area 0 restore ρ m (
           RestoresTo f t p.roles final keeps
@@ -77,8 +77,8 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
             true
             (word BinOp.Add (ρ y.all.id) (2 ^ 64 - 1))
             ρ)) where
-  abbrev l : Loop
-  l = loop_of f t
+  abbrev l : Lop
+  l = lop_of f t
 
   abbrev S : Stepper
   S = Stepping f t p.roles H area ρ₀
@@ -165,7 +165,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (G' : Graph) (found : Found f t
               ran.upto in
           rw stays (
             leaves_last f t p y G' found few no_sums n under N area H ρ₀ ρ₁ agree planned runs
-              restore final keeps room restore_does (F N) ρ₁ m bytes ended moved.0
+              restore final keeps rom restore_does (F N) ρ₁ m bytes ended moved.0
               (λ r. file N r omega) (λ r low. refl) count)
 
 -- the block after the tests, as G has it
@@ -174,7 +174,7 @@ pub record SkipBuilt (f : Func) (t : Turn) (p : Plan) (y : Try) (after : Label) 
   pub restore : List Line
   pub final : Final
   pub keeps : ℕ
-  pub room : f.nregs ≤ keeps
+  pub rom : f.nregs ≤ keeps
   pub restore_does : (area : ℕ) (ρ : Regs) (m : Mem)
       → Computes area 0 restore ρ m (
           RestoresTo f t p.roles final keeps
@@ -214,7 +214,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain : Plain f t table
         runs_of f t tables y plain o.nregs (named w₀).0.source area H ρ₀ ρ q tied planned
 
   -- the block after the tests
-  pub skip_block : (o g₁ o₁ g₂ o₂ : Func) (after : Label) (ok : Bool) (final : Final)
+  pub skip_block : (o g₁ o₁ g₂ o₂ : Func) (after : Label) (ok : Bol) (final : Final)
       → Labeled o g₁ after
       → o₁ ≡ opened g₁ after.id
       → Restores f t p.roles final y.all ok o₁ g₂
@@ -232,7 +232,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain : Plain f t table
       let w₂ : Whole g₂ = rw (ended whole) at whole in
       let w₁ : Whole o₁ = (restored.1.0 w₂).0 in
       let wg : Whole g₁ = rw started at w₁ in
-      let (is, number, room) = label wg in
+      let (is, number, rom) = label wg in
       let w₀ : Whole o = rw is at wg in
       let low = near w₀ in
       let fills : Fills m g₁ o₂ after.id restored.0 (jump t.exit.id) =
@@ -246,14 +246,14 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain : Plain f t table
             restore = restored.0;
             final = final;
             keeps = o₁.nregs;
-            room = source w₁;
+            rom = source w₁;
             restore_does = rw ok₁ at (restored.2 w₂);
             at_after = holds G ext;
           }))
         whole
 
   -- what the two blocks come to
-  pub skip_Tried : (o o₁ o₂ o₃ : Func) (here after : Label) (ok : Bool)
+  pub skip_Tried : (o o₁ o₂ o₃ : Func) (here after : Label) (ok : Bol)
       → (Whole o₁ → Under f t p.roles p.ranges y o₁.nregs)
       → Step
           (suc y.tests.id)
@@ -290,7 +290,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain : Plain f t table
               (code, Hand-label m G n code (rw is at hand),
                 λ area H ρ₀ ρ mem agree bytes words planned kept.
                   passes (old_of f) (graph f) (λ r old. omega (Olds-of f found.shaped r old)) area
-                    ρ₀ ρ mem (turn (loop_of f t)) found.here bytes agree
+                    ρ₀ ρ mem (turn (lop_of f t)) found.here bytes agree
                     λ ρ' below go.
                       let agreed : Agree (old_of f) ρ₀ ρ' = λ r old.
                         agree r old ∙ sym (below r (omega (Olds-of f found.shaped r old))) in
@@ -309,7 +309,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain : Plain f t table
                                   area H ρ₀ ρ' agreed (below _ under.all)
                                   (Planned-Below f t p.roles p.ranges y plain.last _ area H ρ₀ ρ ρ'
                                     found plain.counts under below planned)
-                                  runs made.restore made.final made.keeps made.room
+                                  runs made.restore made.final made.keeps made.rom
                                   made.restore_does mem bytes words kept)))
                           where_to))))
         whole

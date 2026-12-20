@@ -3,8 +3,8 @@
 
 -- A jump table of a switch: the rows numbered from 0, and the tree's node that ends in it.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.expand_theory.specs.Choosing use
-    Chooses, Inside, Numbered, Picks, Rebased, Rising, SameBelow, Sorted, Stays, case_at, cases_of,
+from Rattle.expand_theory.specs.Chosing use
+    Choses, Inside, Numbered, Picks, Rebased, Rising, SameBelow, Sorted, Stays, case_at, cases_of,
     else_of, key_at, no_case, sorted_from, to_at, with_cases
 from Rattle.expand_theory.specs.Lemmas.Running use Hand-lines, Lines-then, lines_none
 from Rattle.expand_theory.specs.Lemmas.Steps use
@@ -30,11 +30,11 @@ from Rattle.mid.specs.Grown use
     CasesStay, Sized, block_row, case_row, closed, labeled, no_block, opened
 from Rattle.mid.specs.Meaning use Regs, target
 from Rattle.mid.types use Cond, Func, Otherwise, Reg-Type as Reg, Term
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_elem?, get_or, get_or-set_same, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -47,7 +47,7 @@ pub Node-Lines :
     → Lines o g ls
     → (Whole o' → o' ≡ closed g h t)
     → ((f : Func) → Prefix (closed g h t) f → end_of f t ≡ e)
-    → ((old : ℕ → Bool) (G G' : Graph)
+    → ((old : ℕ → Bol) (G G' : Graph)
         → Olds old o.nregs
         → Passes (old on)
         → Picks old G G' cs d on In (ls, e))
@@ -76,7 +76,7 @@ mod _ (o o₁ o₂ : Func) (on index : Reg) (ot : Otherwise) (r rr : Run) (lo hi
   jump_end = switch index.id (cases_of o₁ rr) none
 
   -- what the block of the table does, of each number that the table has
-  pub Picks-rows : (old : ℕ → Bool) (G G' : Graph) (In : Regs → Type 0)
+  pub Picks-rows : (old : ℕ → Bol) (G G' : Graph) (In : Regs → Type 0)
       → ((ρ : Regs) (l : ℕ)
           → In ρ
           → target (cases_of o r) (else_of ot) (number_of on ρ) ≡ some l
@@ -91,16 +91,16 @@ mod _ (o o₁ o₂ : Func) (on index : Reg) (ot : Otherwise) (r rr : Run) (lo hi
           rw (index_is (number_of on ρ) least (number_of index ρ) a word (val ρ known))
             ((numbered.1 whole₁).1 (number_of on ρ) l a b picked)
 
-  -- Each number that the source may choose for is in the table: the block ends in it.
-  pub Chooses-table : (o' : Func) (h : ℕ)
+  -- Each number that the source may chose for is in the table: the block ends in it.
+  pub Choses-table : (o' : Func) (h : ℕ)
       → (Whole o' → o' ≡ closed o₂ h jump_term)
       → Whole o₂
       → ((ρ : Regs) (l : ℕ)
           → Inside on.id lo hi ρ
           → target (cases_of o r) (else_of ot) (number_of on ρ) ≡ some l
           → (least ≤ number_of on ρ) × (number_of on ρ ≤ most))
-      → Chooses o o' h on.id ot r lo hi
-  Chooses-table o' h at whole₂ bounds =
+      → Choses o o' h on.id ot r lo hi
+  Choses-table o' h at whole₂ bounds =
       let ls = rebased.0 in
       let prefix : Prefix o₁ o₂ = (rebased.1.0 whole₂).1 in
       let inside = (numbered.1 whole₁).0 in
@@ -117,7 +117,7 @@ mod _ (o o₁ o₂ : Func) (on index : Reg) (ot : Otherwise) (r rr : Run) (lo hi
 
   -- Numbers outside the table go to one block: a test sends them there, and the table ends a block
   -- of its own.
-  pub Chooses-tested : (o₃ o₄ o₅ o₆ : Func) (h : ℕ) (to inside : Label)
+  pub Choses-tested : (o₃ o₄ o₅ o₆ : Func) (h : ℕ) (to inside : Label)
       → else_of ot ≡ some to.id
       → Whole o₂
       → least ≤ most
@@ -128,8 +128,8 @@ mod _ (o o₁ o₂ : Func) (on index : Reg) (ot : Otherwise) (r rr : Run) (lo hi
       → (o₅ ≡ opened o₄ inside.id)
       → (Whole o₆ → o₆ ≡ closed o₅ inside.id jump_term)
       → ((x : ℕ) → (x < least) ⊎ (most < x) → target (cases_of o r) (else_of ot) x ≡ some to.id)
-      → Chooses o o₆ h on.id ot r lo hi
-  Chooses-tested o₃ o₄ o₅ o₆ h to inside goes whole₂ order top label ended started last outside
+      → Choses o o₆ h on.id ot r lo hi
+  Choses-tested o₃ o₄ o₅ o₆ h to inside goes whole₂ order top label ended started last outside
         whole =
       let small : most - least < 2 ^ 64 = omega in
       let ls = rebased.0 in
@@ -141,7 +141,7 @@ mod _ (o o₁ o₂ : Func) (on index : Reg) (ot : Otherwise) (r rr : Run) (lo hi
       let w₅ : Whole o₅ = rw (last whole) at whole in
       let w₄ : Whole o₄ = rw started at w₅ in
       let w₃ : Whole o₃ = rw (ended w₄) at w₄ in
-      let (at₃, is₃, room₃) = label w₃ in
+      let (at₃, is₃, rom₃) = label w₃ in
       let lines = Lines-then o o₁ o₂ [] ls numbered.0 rebased.1 in
       let y₂ = lines.0 whole₂ in
       let blocks₂ = (lines.1 whole₂).1 in
@@ -233,7 +233,7 @@ pub Lines-case : (o o' : Func) (c : Case)
     → o.ncases < length o.cases
     → (Whole o' → o' ≡ case_row o c)
     → Lines o o' []
-Lines-case o o' c room at = Lines-rows o o' λ whole.
+Lines-case o o' c rom at = Lines-rows o o' λ whole.
     let is = at whole in
     (rw is at whole,
       rw is (record {
@@ -267,9 +267,9 @@ pub Numbering-row : (o₀ o o' : Func) (r : Run) (least : ℕ) (ot : Otherwise) 
     → (o' ≡ case_row o (record { key = key; to = to }))
     → ((l : ℕ) → target (cases_of o₀ r) (else_of ot) (key + least) ≡ some l → to.id ≡ l)
     → Numbering o₀ o' r least ot F (key + 1)
-Numbering-row o₀ o o' r least ot F key to (count, keys, tos) room at leads =
+Numbering-row o₀ o o' r least ot F key to (count, keys, tos) rom at leads =
     let c : Case = record { key = key; to = to } in
-    let top : case_at o' o.ncases ≡ c = rw at (get_or-set_same o.cases o.ncases c no_case room) in
+    let top : case_at o' o.ncases ≡ c = rw at (get_or-set_same o.cases o.ncases c no_case rom) in
     let old : (j : ℕ) → j < key → case_at o' (F + j) ≡ case_at o (F + j) =
       λ j l. rw at (get_or-set_other o.cases o.ncases (F + j) c no_case λ e. omega) in
     (rw at omega,
@@ -293,10 +293,10 @@ pub gap_row : (o : Func) (r : Run) (ot : Otherwise) (gap : Label) (x l : ℕ)
     → GapIs ot gap
     → target (cases_of o r) (else_of ot) x ≡ some l
     → gap.id ≡ l
-gap_row o r Otherwise.Stuck gap x l room lacks is e =
-    absurd (none-ne-some l (sym (target-Lacks o r.first r.len x none room lacks) ∙ e))
-gap_row o r (Otherwise.Goto t) gap x l room lacks is e =
-    rw is (some-injective _ _ (sym (target-Lacks o r.first r.len x (some t.id) room lacks) ∙ e))
+gap_row o r Otherwise.Stuck gap x l rom lacks is e =
+    absurd (none-ne-some l (sym (target-Lacks o r.first r.len x none rom lacks) ∙ e))
+gap_row o r (Otherwise.Goto t) gap x l rom lacks is e =
+    rw is (some-injective _ _ (sym (target-Lacks o r.first r.len x (some t.id) rom lacks) ∙ e))
 
 -- the row with the key
 pub key_row : (o : Func) (r : Run) (d : Option ℕ) (p l : ℕ)
@@ -306,9 +306,9 @@ pub key_row : (o : Func) (r : Run) (d : Option ℕ) (p l : ℕ)
     → p < r.first + r.len
     → target (cases_of o r) d (key_at o p) ≡ some l
     → to_at o p ≡ l
-key_row o r d p l room rising far near e = some-injective _ _ (
+key_row o r d p l rom rising far near e = some-injective _ _ (
     sym (
-      target_found o r.first r.len (key_at o p) p d room far near refl
+      target_found o r.first r.len (key_at o p) p d rom far near refl
         λ j u v same. let less = rising.1 j p u v near in omega)
     ∙ e)
 
@@ -322,7 +322,7 @@ pub Numbered-of : (o o' : Func) (r rr : Run) (least : ℕ) (ot : Otherwise) (F k
           × (rr.first ≡ F)
           × (rr.len ≡ key))
     → Numbered o o' r least ot rr
-Numbered-of o o' r rr least ot F key lines room all = (lines,
+Numbered-of o o' r rr least ot F key lines rom all = (lines,
     λ whole.
       let ((count, keys, tos), top, first_is, len_is) = all whole in
       (omega,
@@ -382,7 +382,7 @@ Sorted-of f cases o₀ o r sized₀ sized all more first_is len_is =
         let is : r ≡ sorted_from o o₀.ncases = rw (first_is, len_is) refl in
         (first_is, rw is settled.1, λ d x. rw is (targets d x)))
 
--- ---- the loop of rows
+-- ---- the lop of rows
 -- o has the rows up to key, and the rows of the run before k are passed
 abbrev pub Rowing : Func → Func → Run → ℕ → Otherwise → ℕ → ℕ → ℕ → Type 0
 Rowing o₀ o r least ot F key k =
@@ -406,12 +406,12 @@ pub Rowing-push : (o₀ o o' : Func) (r : Run) (least : ℕ) (ot : Otherwise) (F
     → (Whole o' → o.ncases < length o.cases)
     → Rowing o₀ o' r least ot F (key + 1) k
 Rowing-push o₀ o o' r least ot F key k to (sized, (more, rows), passed, state) sized' at stay leads
-      room =
+      rom =
     (sized', (omega stay.0, λ i l. stay.1 i omega ∙ rows i l),
       λ i u v. let less = passed i u v in omega,
       λ whole.
         let is = at whole in
-        let free = room whole in
+        let free = rom whole in
         let before : Whole o = rw is at whole in
         let (numbering, lines) = state before in
         (Numbering-row o₀ o o' r least ot F key to numbering free is leads,
@@ -436,7 +436,7 @@ pub cases_stay : (o o' : Func) (r : Run)
     → CasesStay o o'
     → r.first + r.len ≤ o.ncases
     → cases_of o' r ≡ cases_of o r
-cases_stay o o' r stay room =
+cases_stay o o' r stay rom =
     ap (map λ (c : Case). (c.key, c.to.id)) (rows_stay o.cases o'.cases r λ i l. stay.1 i omega)
 
 -- what has been done so far, as what the next rows go on from
@@ -445,12 +445,12 @@ pub Rowing-rebase : (o₀ o₁ : Func) (r : Run) (least : ℕ) (ot : Otherwise) 
     → k ≤ r.len
     → Rowing o₀ o₁ r least ot F key k
     → Rowing o₁ o₁ r least ot F key k
-Rowing-rebase o₀ o₁ r least ot F key k room near (sized, stay, passed, state) = (sized,
+Rowing-rebase o₀ o₁ r least ot F key k rom near (sized, stay, passed, state) = (sized,
     (omega, λ i l. refl),
     λ i u v. rw (ap (λ (c : Case). c.key) (case_stays o₀ o₁ i stay omega)) (passed i u v),
     λ whole.
       let ((count, keys, tos), lines) = state whole in
-      ((count, keys, λ j l b e. tos j l b (rw (cases_stay o₀ o₁ r stay room) at e)), lines_none o₁))
+      ((count, keys, λ j l b e. tos j l b (rw (cases_stay o₀ o₁ r stay rom) at e)), lines_none o₁))
 
 pub Rowing-join : (o₀ o₁ o : Func) (r : Run) (least : ℕ) (ot : Otherwise) (F key k key' k' : ℕ)
     → r.first + r.len ≤ o₀.ncases
@@ -459,14 +459,14 @@ pub Rowing-join : (o₀ o₁ o : Func) (r : Run) (least : ℕ) (ot : Otherwise) 
     → Rowing o₁ o r least ot F key' k'
     → (Whole o → Whole o₁)
     → Rowing o₀ o r least ot F key' k'
-Rowing-join o₀ o₁ o r least ot F key k key' k' room near (sized₁, stay₁, passed₁, state₁)
+Rowing-join o₀ o₁ o r least ot F key k key' k' rom near (sized₁, stay₁, passed₁, state₁)
       (sized, stay, passed, state) back =
     (sized, (omega (stay₁.0, stay.0), λ i l. stay.1 i (omega stay₁.0) ∙ stay₁.1 i l),
       λ i u v. rw (sym (ap (λ (c : Case). c.key) (case_stays o₀ o₁ i stay₁ omega))) (passed i u v),
       λ whole.
         let ((count, keys, tos), lines) = state whole in
         let (numbering₁, lines₁) = state₁ (back whole) in
-        ((count, keys, λ j l b e. tos j l b (rw (sym (cases_stay o₀ o₁ r stay₁ room)) at e)),
+        ((count, keys, λ j l b e. tos j l b (rw (sym (cases_stay o₀ o₁ r stay₁ rom)) at e)),
           Lines-then o₀ o₁ o [] [] lines₁ lines))
 
 pub Rising-stays : (o o' : Func) (r : Run) → CasesStay o o' → Rising o r → Rising o' r
@@ -486,8 +486,8 @@ pub gap_leads : (o : Func) (r : Run) (ot : Otherwise) (gap : Label) (least key k
     → GapIs ot gap
     → target (cases_of o r) (else_of ot) (key + least) ≡ some l
     → gap.id ≡ l
-gap_leads o r ot gap least key k l room rising near passed below is e =
-    gap_row o r ot gap (key + least) l room
+gap_leads o r ot gap least key k l rom rising near passed below is e =
+    gap_row o r ot gap (key + least) l rom
       (λ i u v same. elim (dec_lt i (r.first + k)) [
         | yes early ↦ let less = passed i u early in omega
         | no late ↦
@@ -507,10 +507,10 @@ Rowing-more o₀ o r least ot F key k (sized, stay, passed, state) top = (sized,
     ],
     state)
 
--- the room that push_case found
-pub pushed_room :
+-- the rom that push_case found
+pub pushed_rom :
     (o o' : Func) (c : Case) → Sized o → Sized o' → (o' ≡ case_row o c) → o.ncases < length o.cases
-pushed_room o o' c sized sized' at =
+pushed_rom o o' c sized sized' at =
     let count : o'.ncases ≡ o.ncases + 1 = ap (λ (x : Func). x.ncases) at in
     omega (sized'.ncases, sized.cases)
 
@@ -533,17 +533,17 @@ pub keyed_between : (o : Func) (r : Run) (x l : ℕ)
     → 0 < r.len
     → target (cases_of o r) none x ≡ some l
     → (key_at o r.first ≤ x) × (x ≤ key_at o (r.first + r.len - 1))
-keyed_between o r x l room rising some_rows e =
+keyed_between o r x l rom rising some_rows e =
     (elim (dec_lt x (key_at o r.first)) [
       | yes below ↦ absurd (
           none-ne-some l
-            (sym (target-Lacks o r.first r.len x none room (Outside-below o r x rising below)) ∙ e))
+            (sym (target-Lacks o r.first r.len x none rom (Outside-below o r x rising below)) ∙ e))
       | no not_below ↦ omega
     ],
       elim (dec_lt (key_at o (r.first + r.len - 1)) x) [
         | yes above ↦ absurd (
             none-ne-some l (
-              sym (target-Lacks o r.first r.len x none room (Outside-above o r x rising above))
+              sym (target-Lacks o r.first r.len x none rom (Outside-above o r x rising above))
               ∙ e))
         | no not_above ↦ omega
       ])
@@ -580,7 +580,7 @@ tested_Stays o o₁ o₂ o₃ o₄ o₅ o₆ on index ot r rr least h l t u numb
     let w₄ : Whole o₄ = rw started at w₅ in
     let is₄ = ended w₄ in
     let w₃ : Whole o₃ = rw is₄ at w₄ in
-    let (at₃, is_l, room) = label w₃ in
+    let (at₃, is_l, rom) = label w₃ in
     let w₂ : Whole o₂ = rw at₃ at w₃ in
     let lines = Lines-then o o₁ o₂ [] rebased.0 numbered.0 rebased.1 in
     let count = (lines.1 w₂).1 in
@@ -603,7 +603,7 @@ else_same f (Otherwise.Goto l) = refl
 pub Leaves-Sorted :
     (f : Func) (cases : Run) (o o₁ o' : Func) (h : ℕ) (on : Reg) (ot : Otherwise) (r : Run)
     → Sorted f cases o o₁ r
-    → Chooses o₁ o' h on.id ot r 0 (2 ^ 64 - 1)
+    → Choses o₁ o' h on.id ot r 0 (2 ^ 64 - 1)
     → Leaves o o' h (end_of f (Term.Switch on cases ot))
 Leaves-Sorted f cases o o₁ o' h on ot r sorted tree whole =
     let y = tree whole in

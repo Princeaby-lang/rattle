@@ -13,7 +13,7 @@ ghost {
 };
 ghost { from Rattle.mir_optimizer.specs.Terms use KeepsItems };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Walking use IsLanewise, Shows };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLanguage.Syntax use works_on_lanes };
 ghost { from RattleLemmas.Tests use IsTrue };
 ghost { from RattleMirOptimizer.Matching use SameRvalue };
@@ -45,7 +45,7 @@ pub fn map_vector<'b, M: Mapping>(
     ensures lanes { IsLanewise (vector_op_of result) }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (vector_operands (vector_op_of result))
     }
@@ -74,7 +74,7 @@ pub fn map_vector<'b, M: Mapping>(
             VectorOp::ShuffleBy(map.operand(a), map.operand(b), map.operand(c))
         }
         VectorOp::Swizzle(block, a, b) => VectorOp::Swizzle(block, map.operand(a), map.operand(b)),
-        VectorOp::ToBools(mask) => VectorOp::ToBools(map_mask(mask, map)),
+        VectorOp::ToBols(mask) => VectorOp::ToBols(map_mask(mask, map)),
         VectorOp::ToBitmask(a) => VectorOp::ToBitmask(map.operand(a)),
         VectorOp::FromArray(a) => VectorOp::FromArray(map.operand(a)),
         VectorOp::ToArray(a) => VectorOp::ToArray(map.operand(a)),
@@ -108,7 +108,7 @@ fn map_mask<M: Mapping>(mask: Mask, map: &mut M) -> Mask
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. IsAllowed (below count) (mask_operand (mask_of result))
     }
@@ -143,7 +143,7 @@ fn map_lane<'b, M: Mapping>(
     ensures lanes { IsTrue (works_on_lanes (rvalue_of result)) }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (operands_of (rvalue_of result))
     }
@@ -179,7 +179,7 @@ fn map_lane<'b, M: Mapping>(
         Rvalue::RoundingCast(mode, from, to, a) => {
             Rvalue::RoundingCast(mode, map.ty(from), map.ty(to), map.operand(a))
         }
-        Rvalue::ChooseBits(format, a) => Rvalue::ChooseBits(format, map.operand(a)),
+        Rvalue::ChoseBits(format, a) => Rvalue::ChoseBits(format, map.operand(a)),
         Rvalue::Intrinsic(intrinsic, operands) => {
             Rvalue::Intrinsic(intrinsic, map_operands(operands, map, buffer))
         }

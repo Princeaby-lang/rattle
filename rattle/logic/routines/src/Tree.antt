@@ -3,8 +3,8 @@
 
 -- The tree of an `asm fn`'s code. It reads its arguments' bytes, runs the machine and writes them back.
 --
--- It faults where the code goes wrong, which the author's proof rules out. It chooses the processor's
--- state, and overflows if that doesn't suit the arguments, which the backend's proof rules out.
+-- It faults where the code goes wrong, which the author's prof rules out. It choses the processor's
+-- state, and overflows if that doesn't suit the arguments, which the backend's prof rules out.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from RattleAssembly.Calls use
@@ -25,11 +25,11 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
-    Byte, Pointer, Value, bits_type, bool, byte, int, no_provenance, ptr, to_bits
-from RattleTrees.Node use choose, fault, op, ω, ◌⊕◌
+    Byte, Pointer, Value, bits_type, bol, byte, int, no_provenance, ptr, to_bits
+from RattleTrees.Node use chose, fault, op, ω, ◌⊕◌
 from RattleTrees.Tree use Tree, iterate, node, pure, ◌>>=◌
-from native.Bool use all_below, eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use all_below, eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -37,7 +37,7 @@ from std.Option use Option, none, some
 -- A reference leads to `count` numbers, and a slice to that many for each element.
 pub data Parameter : Type 0 where
   by_value : Parameter
-  reference slice : Size → (count : ℕ) (is_writable : Bool) → Parameter
+  reference slice : Size → (count : ℕ) (is_writable : Bol) → Parameter
 
 pub record Routine : Type 0 where
   pub parameters : List Parameter
@@ -52,7 +52,7 @@ pub record Place : Type 0 where
   pub start : Pointer
   pub size : Size
   pub count : ℕ
-  pub is_writable : Bool
+  pub is_writable : Bol
 
 abbrev pub extent : Place → ℕ
 extent it = bytes it.size * it.count
@@ -73,13 +73,13 @@ int_size i64 = some size64
 int_size _ = none
 
 abbrev pub as_scalar : Value → Option Scalar
-as_scalar (bool b) = some (word size8 (cond b 1 0))
+as_scalar (bol b) = some (word size8 (cond b 1 0))
 as_scalar (int ty n) = bind (int_size ty) λ size. some (word size (to_bits ty n))
 as_scalar (Value.float format n) =
     bind (int_size (bits_type format)) λ size. some (Scalar.float size n)
 as_scalar _ = none
 
-abbrev pub place : Pointer → Size → (count : ℕ) (is_writable : Bool) → Piece
+abbrev pub place : Pointer → Size → (count : ℕ) (is_writable : Bol) → Piece
 place start size count is_writable =
     in_memory (record { start = start; size = size; count = count; is_writable = is_writable })
 
@@ -136,7 +136,7 @@ as_passed (in_memory it ∷ rest) =
     pointer it.size it.count (λ _. 0) (cond it.is_writable (some λ _. 0) none) ∷ as_passed rest
 
 mod _ (entry : Entry) where
-  abbrev pub passes : List Piece → (words floats : ℕ) → Bool
+  abbrev pub passes : List Piece → (words floats : ℕ) → Bol
   passes [] _ _ = true
   passes (in_register (word size n) ∷ rest) words floats =
       eqb (low size (word_at entry words)) n && passes rest (words + 1) floats
@@ -146,7 +146,7 @@ mod _ (entry : Entry) where
       eqb (word_at entry words) it.start.address && passes rest (words + 1) floats
 
   -- The frame, the return address and the words above it lie apart from every place.
-  abbrev pub has_stack : List Piece → Bool
+  abbrev pub has_stack : List Piece → Bol
   has_stack pieces =
       let bottom = entry.general rsp - 8 * FRAME_WORDS in
       let top = entry.general rsp + 8 + 8 * (word_count pieces 0 - 6) in
@@ -162,7 +162,7 @@ mod _ (entry : Entry) where
 
 -- ## Running
 
-abbrev pub contains : (address : ℕ) → Area → Bool
+abbrev pub contains : (address : ℕ) → Area → Bol
 contains address it = leb it.start address && ltb address (address_of it it.count)
 
 pub record Running : Type 0 where
@@ -206,11 +206,11 @@ round code areas now = or_fault (advance code areas now.rest now.registers now.m
 
 -- ## The tree
 
-abbrev pub or_overflow : (holds : Bool) → Code Value → Code Value
+abbrev pub or_overflow : (holds : Bol) → Code Value → Code Value
 or_overflow true next = next
 or_overflow false _ = node (op (inl (abort stack_overflow)) absurd)
 
-abbrev pub agrees : Byte → ℕ → Bool
+abbrev pub agrees : Byte → ℕ → Bol
 agrees (byte own _) n = eqb own n
 agrees _ _ = true
 
@@ -259,10 +259,10 @@ on_pieces _ _ none = node fault
 on_pieces code result (some pieces) =
     cond (leb (floats_in pieces) 8)
       (node (
-        choose ω λ general. node (
-          choose ω λ vectors.
+        chose ω λ general. node (
+          chose ω λ vectors.
             node (
-              choose ω λ memory. from_entry code pieces result (entry_of general vectors memory)))))
+              chose ω λ memory. from_entry code pieces result (entry_of general vectors memory)))))
       (node fault)
 
 abbrev pub tree_of : Routine → (arguments : List Value) (result : Concrete) → Code Value

@@ -14,13 +14,13 @@ core=$(dirname "$0")/../../library/core
 step logic core "${logic[@]}"
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
 # Takes a crate's source.
-proofs=()
+profs=()
 proved() {
   echo "$1" > "$work/app.rt"
-  proving_step theorem app --interface "$work/core.interface" --contracts "$work/core.contracts" "${proofs[@]}" "$work/app.rt"
+  proving_step theorem app --interface "$work/core.interface" --contracts "$work/core.contracts" "${profs[@]}" "$work/app.rt"
 }
 
 unexpected() {
@@ -46,8 +46,8 @@ but_not() {
 # ---- A goal that needs a mark
 
 cell='#[derive(Clone, Copy, PartialEq)] enum Cell { Wall, Open }
-  #[never_panics] fn is_wall(it: Cell) -> bool { it == Cell::Wall }
-  #[total] fn are_same(a: Option<Cell>, b: Option<Cell>) -> bool { a == b }'
+  #[never_panics] fn is_wall(it: Cell) -> bol { it == Cell::Wall }
+  #[total] fn are_same(a: Option<Cell>, b: Option<Cell>) -> bol { a == b }'
 told "$cell" 'the derived `Cell::eq` lets it panic' 'goal eq-allowed is false' "only what its bounds' methods do" \
   'mark `Cell` `#[total]`, or start the crate with `#![total(derives)]`' 'remove its `#[never_panics]`'
 but_not 'answer each'
@@ -76,25 +76,25 @@ but_not 'lets it' 'to let'
 halve='fn f(a: u8) -> u8 { a / 2 + 1 }'
 told "$halve" 'to have the default tactic try every goal' 'or answer each goal'
 sed -n 's/^ *\(.* as default_tactic\)$/\1/p' "$work/errors" > "$work/Lib.antt"
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 proved "$halve"
 
-told 'fn f(a: u8) -> u8 { a + 1 } #[total] fn g(a: &u8) { while *a > 9 {} }' "its tactic doesn't prove" "proofs/ doesn't answer"
+told 'fn f(a: u8) -> u8 { a + 1 } #[total] fn g(a: &u8) { while *a > 9 {} }' "its tactic doesn't prove" "profs/ doesn't answer"
 but_not 'default_tactic'
 
 # ---- A refused function's goals aren't also reported as missing
 
 printf '%s\n' 'from RattleGenerated.Prelude use ThisTarget' 'mod invariants ⦃this_target : ThisTarget⦄ where' \
   'from Rattle.app.crate.given use f-given' > "$work/Invariants.antt"
-proofs=(--antt "Invariants.antt=$work/Invariants.antt")
+profs=(--antt "Invariants.antt=$work/Invariants.antt")
 told '#[unconfined] fn io() {} fn f() { io() }' 'mark the function `#[unconfined]`' 'found 1 error'
 told '#[unconfined] fn io() {} fn g() { io() }' 'mark the function `#[unconfined]`' 'has no `f-given`'
 
 # ---- A recursion's size can be pasted
 
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 down='#[total] fn f<level m, T>(it: &T, n: u8) { if n > 0 { f(it, n - 1) } }'
 told "$down" 'needs a size'
 sed -n '/define it in.*like this:/,/ = /s/^      //p' "$work/errors" | sed 's/= \.\./= n/' > "$work/Invariants.antt"
-proofs+=(--antt "Invariants.antt=$work/Invariants.antt")
+profs+=(--antt "Invariants.antt=$work/Invariants.antt")
 proved "$down"

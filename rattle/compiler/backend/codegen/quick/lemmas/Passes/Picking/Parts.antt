@@ -10,16 +10,16 @@ from Rattle.flat.specs.Passes.Bypassing use Way
 from Rattle.flat.specs.Passes.Inserting use Searches, base
 from Rattle.flat.specs.Passes.Picking use
     CanTest, IsConstant, IsCopy, IsMade, IsOuter, IsPick, IsSafeAs, IsStepAs, IsSure, Names,
-    Opposes, Renames, is_copied, made, root
-from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, loop_fields, op_found
+    Opposes, Renames, is_copied, made, rot
+from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, lop_fields, op_found
 from Rattle.flat_ir.specs.Program use
-    IsLoop, IsOperand, IsShaped, Program, gives_value, is_jump_to, is_label, is_valid, kind_at,
+    IsLop, IsOperand, IsShaped, Program, gives_value, is_jump_to, is_label, is_valid, kind_at,
     op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use ltb
-from std.Bool use false, true
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use ltb
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -37,19 +37,19 @@ mod _ {old : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ → �
   abbrev IsIn : ℕ → Type 0
   IsIn position = (start ≤ position) × (position < pick.span.end)
 
-  pub has_no_loop : (position : ℕ) → IsIn position → ¬ (kind_at old position ≡ Kind.Loop)
-  has_no_loop position (from, before) kind =
+  pub has_no_lop : (position : ℕ) → IsIn position → ¬ (kind_at old position ≡ Kind.Lop)
+  has_no_lop position (from, before) kind =
       cc only (rw kind at (pick.are_steps position from before)).0
 
   before_start : (name first end position : ℕ)
-      → IsLoop old name first end
+      → IsLop old name first end
       → (first < position) × IsIn position
       → first < start
-  before_start name first _ _ loop (early, within) =
+  before_start name first _ _ lop (early, within) =
       by_test (ltb first start) (λ is. grind_qf only is)
         λ other. absurd (
-          has_no_loop first (grind_qf only (other, early, within))
-            (loop_fields name (op_at old first) loop.starts).0)
+          has_no_lop first (grind_qf only (other, early, within))
+            (lop_fields name (op_at old first) lop.starts).0)
 
   -- Where the span's label is.
   pub data Exit : Type 0 where
@@ -58,7 +58,7 @@ mod _ {old : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ → �
         → StaysIn old start to
         → Exit
     behind : (first end : ℕ)
-        → IsLoop old pick.span.out first end
+        → IsLop old pick.span.out first end
         → (first < start) × (start < end)
         → Exit
 
@@ -78,16 +78,16 @@ mod _ {old : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ → �
                       name))
                   λ past. grind_qf only past,
                 is_it)
-              λ outer first end loop around.
-                before_start outer first end from loop
-                  (shaped.loops_have_one_way_in outer first end out from to loop is_jump is_it
+              λ outer first end lop around.
+                before_start outer first end from lop
+                  (shaped.lops_have_one_way_in outer first end out from to lop is_jump is_it
                       around,
                     within)
         | inr (_, is_it) ↦
-            let (end, loop) = shaped.loops_end out to is_it in
-            let around = shaped.jumps_stay_inside out to end from loop is_jump in
-            behind to end loop
-              (before_start out to end from loop (around.0, within), omega only (around, within))
+            let (end, lop) = shaped.lops_end out to is_it in
+            let around = shaped.jumps_stay_inside out to end from lop is_jump in
+            behind to end lop
+              (before_start out to end from lop (around.0, within), omega only (around, within))
       ]
 
   pub are_renamed : (select op : Op)
@@ -105,7 +105,7 @@ mod _ {old : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ → �
       let op = op_at old index in
       let twin = pick.span.twin index in
       (op.kind ≡ Kind.Constant)
-        × IsMade old all last start (root old all last start) twin
+        × IsMade old all last start (rot old all last start) twin
         × (made old all last start twin ≡ op)
       ⊎ (is_copied op.kind ≡ true) × IsCopy old all last start pick.span index op
 
@@ -136,7 +136,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
   low = base all start
 
   abbrev top : ℕ
-  top = root old all last start
+  top = rot old all last start
 
   abbrev op_of : ℕ → Op
   op_of = made old all last start
@@ -235,11 +235,11 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
     is_constant other (inl (earlier, kind)) = rw (is_made other (omega only (earlier, within))) kind
     is_constant other (inr (index, outer, kind)) = (outer_is_like index other outer).0.kind ∙ kind
 
-    chooses_well : (op : Op)
+    choses_well : (op : Op)
         → (is_valid (record op { kind = Kind.Select }) ≡ true) × (op.class ≡ 8)
         → IsWord name op.a × IsWord name op.b × CanTest old all last start name op
         → IsFine new name (record op { kind = Kind.Select })
-    chooses_well op (valid, class) (a, b, tests) =
+    choses_well op (valid, class) (a, b, tests) =
         let c : IsWord name op.c = elim tests [
           | inl (_, flag) ↦ made_word name op.c within.1 flag.0
           | inr ((_, _, names), _, _) ↦ (named_word name op.c within names).0
@@ -310,7 +310,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
       sides = grind_qf only ((sure a).1, (sure b).1);
     }
     fine_as op Kind.Select valid (class, (a, b), flag) =
-        chooses_well op (valid, class) (sure a, sure b, flag)
+        choses_well op (valid, class) (sure a, sure b, flag)
     fine_as _ _ _ never = absurd never
 
   abbrev pub IsPart : (name : ℕ) → Op → Type 0
@@ -334,7 +334,7 @@ mod _ {old new : Program} (shaped : IsShaped old) {all : Searches} {last : ℕ �
         | inr (inl same) ↦
             let range : (low ≤ top) × (top ≤ suc top) = omega only in
             let fine =
-              chooses_well top range (op_of top) (rw kind at valid, class)
+              choses_well top range (op_of top) (rw kind at valid, class)
                 ((named_word top _ range a).0, (named_word top _ range b).0, flag) in
             rw same
               (subst (λ it. IsFine new top (record (op_of top) { kind = it })) (sym kind) fine,

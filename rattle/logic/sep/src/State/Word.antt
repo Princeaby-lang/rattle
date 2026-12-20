@@ -12,7 +12,7 @@ from RattleAssertions.Views use no_accesses, ⊆_trans, ◌⊆◌
 from RattleDenotation.Operations use AtomicOp
 from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use BlockId, Pointer, Provenance, to_block
 from RattleMachine.History use
@@ -42,14 +42,14 @@ from RattleSep.State.Spans {𝓁} use
     by_address, bytes_have_block, bytes_to_span, span_to_bytes, values_at_alike
 from RattleSep.State.Steps {𝓁} use heap_step, stepped, with_heap
 from RattleSep.State.Values {𝓁} use Contains, values_write
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', at_join, at_mono, at_objective, at_seen, at_split, emp_objective,
     first, forget, from_view, itself, join_⊆, mono, to_view, ⊆_left, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective, seen_at
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use located
 from RattleTriples.Memory {𝓁} use
@@ -59,9 +59,9 @@ from RattleTriples.State.Blocks {𝓁} use addresses_at, blocks_state
 from RattleTriples.State.Bytes {𝓁} use Bounded, Coherent, Contents, bytes_state, contents_of, shapes
 from RattleTriples.State.Messages use
     SameMessages, WordHistory, WordShape, first_message, latest_of, same_newer
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -112,7 +112,7 @@ mod _ ⦃D : Declarations⦄ (me : ThreadId) (o : AtomicOp) (p : Pointer) (size 
           (cond (reads o) (acquiring me found.view w.history) w.history)
           (stored_by o size found.bytes)
 
-  abbrev is_readable : Bytes → Bool
+  abbrev is_readable : Bytes → Bol
   is_readable xs = not (needs_a_number o) || is_some (read_number D.target.endianness size xs)
 
   abbrev if_readable : (age : ℕ) (current : Bytes) → Location → Message → Result (Bytes × World)
@@ -154,25 +154,25 @@ in_a_block ⦃D⦄ me o p size age w id e =
 has_acquired : (me : ThreadId) (V : View) (h : History) → V ⊆ (acquiring me V h).views me
 has_acquired me V h = subst (λ U. V ⊆ U) (sym (my_view me V h)) (⊆_left V (h.views me))
 
-if_needed : (needed holds : Bool) → (needed ≡ true → holds ≡ true) → (not needed || holds) ≡ true
+if_needed : (needed holds : Bol) → (needed ≡ true → holds ≡ true) → (not needed || holds) ≡ true
 if_needed true _ h = h refl
 if_needed false _ _ = refl
 
 same_number : (n : ℕ) → eqb n n ≡ true
 same_number n = grind
 
-maybe_acquiring : (me : ThreadId) (V : View) (h : History) (t : Bool)
+maybe_acquiring : (me : ThreadId) (V : View) (h : History) (t : Bol)
     → cond t (acquiring me V h) h ≡ acquiring me (cond t V no_accesses) h
 maybe_acquiring me V h true = refl
 maybe_acquiring me V h false = λ i. record h { views = λ id. either_way (h.views id) (eqb id me) i }
   where
-    either_way : (U : View) (t : Bool) → U ≡ cond t U U
+    either_way : (U : View) (t : Bol) → U ≡ cond t U U
     either_way U true = refl
     either_way U false = refl
 
 maybe_stored : {A : Type 0} (r : Result Memory) (old new : Memory) (rest : Result A)
     → r ≡ done new
-    → (t : Bool) → and_with (cond t r (done old)) (λ _. rest) ≡ rest
+    → (t : Bol) → and_with (cond t r (done old)) (λ _. rest) ≡ rest
 maybe_stored r old new rest e true = ap (λ x. and_with x λ _. rest) e
 maybe_stored r old new rest e false = refl
 
@@ -218,9 +218,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         have [] [ "new" ] itself
         have [ "values", "rights", "seen", "new" ] [ "word" ] itself
         exact [ "word", "copy", "addresses" ] (
-            choosing _ U (
+            chosing _ U (
               mono
-                (choosing _ (form, U)
+                (chosing _ (form, U)
                   (mono itself (mono itself (mono itself (give (xs, refl, ⊆_refl) ⨾ on_left _)))))
                 itself))
     ]
@@ -230,7 +230,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         ⊢ bytes_at whole p size (latest_of messages).bytes
   unfolding word_at span_at
   word_to_bytes p size start messages = for_each_beside _ _ λ z.
-      mono (mono itself (choosing _ z.1 (mono itself (first _)))) itself
+      mono (mono itself (chosing _ z.1 (mono itself (first _)))) itself
       ⨾ span_to_bytes whole p (latest_of messages).bytes z.0.in_block size
 
   pub word_has_shape : (p : Pointer) (size : ℕ) (start : View) (messages : List Message)
@@ -316,12 +316,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             (λ k e. coherent.views me k (since.each k (new.2.each k e))) new.2 sees
             (subst (λ ms. Contains c whole l (by_address p (latest_of ms).bytes)) new.1 has)
       exact [ "state", "values", "rights" ]
-          (choosing _ (parted (subst (WordHistory h l start z.1) (sym new.1) past)) itself)
+          (chosing _ (parted (subst (WordHistory h l start z.1) (sym new.1) past)) itself)
     old ← obtain "past" itself
     past ← obtain "past" itself
     extends ← learn [ "state", "past" ] (state_extends c h old)
     exact [ "state", "values", "rights" ]
-        (choosing _ (parted (word_history_later z.0.sized past extends sees)) itself)
+        (chosing _ (parted (word_history_later z.0.sized past extends sees)) itself)
 
   word_close :
       {p : Pointer} {size : ℕ} {start U : View} {messages : List Message} (c : Contents)
@@ -342,8 +342,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     finish [ "state", "word" ] (
         mono itself (
           at_mono _ (
-            choosing _ (z.form, z.view)
-              (mono itself (mono itself (mono itself (choosing _ h (give z.past) ⨾ on_right _)))))))
+            chosing _ (z.form, z.view)
+              (mono itself (mono itself (mono itself (chosing _ h (give z.past) ⨾ on_right _)))))))
 
   pub word_loads :
       {h : History} {p : Pointer} {size : ℕ} {start U : View} {messages : List Message}
@@ -462,7 +462,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         ⨾ alone
         ⨾ mono (to_view _ (at_objective _ _)) (at_seen ⊆_refl)
         ⨾ at_join _ _ _
-        ⨾ at_mono _ (choosing _ (s, e, counted) itself)
+        ⨾ at_mono _ (chosing _ (s, e, counted) itself)
 
     mod _ (z : Parted w.history p size start U messages)
         (has : Contains
@@ -504,14 +504,14 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
             unclaimed = unclaimed;
           }
 
-      race_free : (writes : Bool)
+      race_free : (writes : Bol)
           → record_access me (atomically (word_location z) writes) acquired
             ≡ done (accessed me (atomically (word_location z) writes) acquired)
       race_free writes =
           word_no_race me writes (word_history_acquiring z.past me gained)
             (⊆_trans since (acquiring_grows me gained w.history me))
 
-      placing : (new : Message) (t : Bool)
+      placing : (new : Message) (t : Bol)
           → is_claimed false r.position.passed ≡ t
           → insert_message new age
               (messages_at (word_location z) (latest_of messages).bytes w.history)
@@ -531,7 +531,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
       by_written : (new : Option Bytes)
           → stored_by o size r.found.bytes ≡ new
-          → (t : Bool) → is_claimed false r.position.passed ≡ t
+          → (t : Bol) → is_claimed false r.position.passed ≡ t
           → Update emp
               (bytes_state (contents_of w.memory) acquired
                 ∗ word_parts z
@@ -726,7 +726,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               ∙ all_found IsNumber r.position.found r.position.older r.position.passed
                   (subst (All IsNumber) r.position.parts (numbers needed))
           let going_on =
-              λ (t : Bool). and_with (require t) λ _. with_found me o p size w age current l r.found
+              λ (t : Bol). and_with (require t) λ _. with_found me o p size w age current l r.found
           finish [ "step" ] (
               along (heap_step me w word_after)
                 (sym (begun ∙ ap after r.computed ∙ ap going_on readable)))

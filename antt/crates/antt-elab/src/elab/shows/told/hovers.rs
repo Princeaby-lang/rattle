@@ -104,13 +104,13 @@ impl Teller<'_, '_, '_, '_> {
         }
     }
 
-    /// It was too long to read.
-    fn is_left_out(&self, it: Shown) -> bool {
+    /// It was to long to read.
+    fn is_left_out(&self, it: Shown) -> bol {
         self.made.told.shown[it.0 as usize].0 == u32::MAX
     }
 
     /// The editor's second run tells where projections lead, and no more.
-    fn records_no_types(&self) -> bool {
+    fn records_no_types(&self) -> bol {
         self.el.record_projections && !self.el.record_info
     }
 
@@ -199,8 +199,8 @@ impl Teller<'_, '_, '_, '_> {
                 Shows::Sortless(Sortless::Cofibrations) => {
                     "(the cofibrations: a sort, in no universe)"
                 }
-                Shows::Sortless(Sortless::Proofs) => {
-                    "(a cofibration's proofs: a sort, in no universe)"
+                Shows::Sortless(Sortless::Profs) => {
+                    "(a cofibration's profs: a sort, in no universe)"
                 }
                 Shows::Dimension => "𝕀",
                 Shows::Cofibration => "𝔽",
@@ -372,7 +372,7 @@ impl Teller<'_, '_, '_, '_> {
             let written =
                 Vec::from_iter(names.into_iter().map(named).chain(wheres.iter().map(own)));
             let bound_as = |level: &u32| {
-                let entry = cx.k.lookup(self.st, depth - 1 - level).expect("an entry");
+                let entry = cx.k.lokup(self.st, depth - 1 - level).expect("an entry");
                 match cx.k.value(self.st, depth - 1 - level) {
                     Val::STAR => "*".to_string(),
                     _ => ts.name_str(entry.name).to_string(),

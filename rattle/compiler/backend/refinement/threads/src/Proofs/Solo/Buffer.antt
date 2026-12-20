@@ -4,7 +4,7 @@
 -- The main thread's store buffer.
 
 from Prim.Native.Nat use suc, ℕ
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use any, is_some
 from RattleMemory.Memory use ThreadId
@@ -13,8 +13,8 @@ from RattleThreads.Buffers use
     seen_by, stores, through, written_by
 from RattleThreads.Machine use with_bytes
 from RattleThreads.Runs use is_buffered
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -33,7 +33,7 @@ through_last [] _ _ = refl
 through_last (first ∷ rest) last ram = through_last rest last (patched first.patch ram)
 
 pub through_leak :
-    (older : List Store) (patch : Patch) (newer : List Store) (is_kept : Bool)
+    (older : List Store) (patch : Patch) (newer : List Store) (is_kept : Bol)
     (before after : ℕ → ℕ) (address : ℕ)
     → after address ≡ patched patch before address
     → (is_some (patch address) ≡ true
@@ -69,7 +69,7 @@ pub others_after : (memory : Buffered) (action : Action) (n : ℕ)
 others_after memory (stores it) n = not_main memory.buffers (memory.buffers 0 ++ [ it ]) n
 others_after _ _ _ = refl
 
-abbrev pub covers : List Store → (address : ℕ) → Bool
+abbrev pub covers : List Store → (address : ℕ) → Bol
 covers buffer address = any (λ (it : Store). is_some (it.patch address)) buffer
 
 covers_both : (a b : List Store) (address : ℕ)
@@ -78,7 +78,7 @@ covers_both [] _ _ = refl
 covers_both (_ ∷ rest) b address = grind_qf only (covers_both rest b address)
 
 pub covers_leak :
-    (older : List Store) (patch : Patch) (newer : List Store) (is_kept : Bool) (address : ℕ)
+    (older : List Store) (patch : Patch) (newer : List Store) (is_kept : Bol) (address : ℕ)
     → covers
         (older ++ record { patch = cond is_kept patch no_patch; is_unordered = true } ∷ newer)
         address

@@ -14,13 +14,13 @@ from RattleReference.Names.Items use
 from RattleReference.Names.Outlines use
     Path, Segment, bare_segment, from_here, from_trait, is_just, no_arguments, path_of, terms_of
 from RattleReference.Prelude use
-    Bool, List, Option, Result, Text, [], accepted, all, any, distinct, done, false, filter,
+    Bol, List, Option, Result, Text, [], accepted, all, any, distinct, done, false, filter,
     flat_map, invalid, is_empty, last_or, map, none, not, pure, require, some, spells, true,
     try_map, undecided, when, without_last, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌>>=◌, ◌>>◌, ◌∷◌
 from RattleReference.Types use Ty, head, leaf, node, of_hole, of_named, of_trait
-mod Lookups (items : Items) (id : Id) where
+mod Lokups (items : Items) (id : Id) where
 from RattleReference.Names.Scopes items use
-    traits_named, scopes_of, names_in, lookup_here, item_of, module_of, prelude, resolve_path,
+    traits_named, scopes_of, names_in, lokup_here, item_of, module_of, prelude, resolve_path,
     trait_named
 from RattleReference.Names.WrittenTypes items (type_in items) use
     argument_in, arguments_for, length_in, trait_member, type_found, type_named
@@ -36,7 +36,7 @@ length_of = length_in here
 
 pub data Meaning : Type 0 where
   an_item : Id → (arguments : List Ty) → Meaning  -- a function, a constant or a static
-  a_constructor : Ty → (variant : ℕ) (is_through_type : Bool) → Meaning  -- as `Self::A` is
+  a_constructor : Ty → (variant : ℕ) (is_through_type : Bol) → Meaning  -- as `Self::A` is
   a_const_parameter : Ty → Meaning
   a_member : Ty → (name : Text) (arguments : List Ty) → Meaning  -- of one of the type's impls
 
@@ -56,7 +56,7 @@ abbrev definition : Ty → Item
 definition τ = elim (head τ) [ of_named it ↦ item items it | _ ↦ no_item ]
 
 -- `Type::name`. A variant comes before the members of impls.
-abbrev type_relative : (is_through_type : Bool) → Namespace → Path → Result Meaning
+abbrev type_relative : (is_through_type : Bol) → Namespace → Path → Result Meaning
 type_relative is_through_type namespace (start, path) = do
   let last = last_or (bare_segment []) path
   τ ← type_named true here (start, without_last path)
@@ -140,7 +140,7 @@ struct_of path = meaning_of types (path_of path) >>= elim [
 -- A lone name in a pattern binds a variable unless it names a constant or a constructor.
 abbrev pub lone_name : Text → Result (Option Meaning)
 lone_name name =
-    if is_empty (lookup_here here values name) && not (is_generic here values name)
+    if is_empty (lokup_here here values name) && not (is_generic here values name)
     then pure none
     else value_of (name_path name) >>= elim [
       | an_item found _ ↦ elim (item items found).kind [

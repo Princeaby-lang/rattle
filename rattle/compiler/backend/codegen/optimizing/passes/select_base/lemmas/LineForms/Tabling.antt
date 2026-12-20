@@ -3,7 +3,7 @@
 
 -- A switch selected as a jump by a table: its cases copied, then the registers of the jump.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Case, Class, Run
 from Rattle.machine.types use Reg as XReg
@@ -35,11 +35,11 @@ from Rattle.wide_low.specs.Graph use graph
 from Rattle.wide_low.specs.Grown use Cased, Sized
 from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.types use Term as LowTerm
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, ext_get_or, get_elem?, get_or, get_or-drop, get_or-take, length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -170,16 +170,16 @@ mod _ {S O C : Type 0} where
           λ m. let e : i ≡ k = omega in rw e (ap (λ (y : Case). y.key) (sym is) ∙ key);
   }
 
-true_of : (b : Bool) → Passes b → b ≡ true
+true_of : (b : Bol) → Passes b → b ≡ true
 true_of true t = refl
 true_of false t = absurd t
 
-false_of : (b : Bool) → (Passes b → ⊥) → b ≡ false
+false_of : (b : Bol) → (Passes b → ⊥) → b ≡ false
 false_of true h = absurd (h tt)
 false_of false h = refl
 
 mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
-  -- a turn of the loop: the case tested, then written
+  -- a turn of the lop: the case tested, then written
   pub table_step : (c₀ c₁ c₂ c₃ : Cx S O C) (rs : Run) (k first : ℕ) (x : Case)
       → k + 1 ≤ rs.len
       → first ≡ (out c₀).ncases
@@ -275,7 +275,7 @@ mod _ {S O C : Type 0} where
       → rs.first + rs.len ≤ length (source c).cases
       → (out c₁).ncases ≤ length (out c₁).cases
       → rows g.cases run ≡ rows (source c).cases rs
-  cases_copied c c₁ g rs run h first len kept inside room =
+  cases_copied c c₁ g rs run h first len kept inside rom =
       let within : run.first + run.len ≤ (out c₁).ncases = omega h.count in
       rows_stay g.cases (out c₁).cases (out c₁).ncases run within kept
       ∙ ext_get_or no_case (rows (out c₁).cases run) (rows (source c).cases rs)
@@ -351,7 +351,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
                 λ q t. rw (← f₀₄.same_source) (reading_small χ c₄ d₄.0 q t) in
               let dead : ¬ (Passes (reading κ.regs)) =
                 λ t. let sm : κ.regs < κ.regs = bound _ t in omega in
-              let room = kept_above χ c r q₁.0 in
+              let rom = kept_above χ c r q₁.0 in
               let low₂ : κ.fresh ≤ base.n =
                 omega (p₃'.0, head.regs, h.grew.regs, q₂.1.rows.nregs) in
               let low₃ : κ.fresh ≤ go.n =
@@ -378,5 +378,5 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
               rw (copy, p₂'.1)
                 (table-Closes π (graph_of c) (graph τ g) κ (past_of c) reading on
                   (map (λ x. (x.key, x.to.id)) xs) base.n go.n (map (λ x. x.to.id) xs) lived class
-                  numbered (free_new κ tidy reading κ.regs base.n low₂ bound room)
-                  (free_new κ tidy reading κ.regs go.n low₃ bound room) dead edges)))
+                  numbered (free_new κ tidy reading κ.regs base.n low₂ bound rom)
+                  (free_new κ tidy reading κ.regs go.n low₃ bound rom) dead edges)))

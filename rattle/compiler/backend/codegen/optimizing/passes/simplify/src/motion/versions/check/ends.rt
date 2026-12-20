@@ -18,7 +18,7 @@ ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::motion::versions::check::Sides;
 use crate::motion::versions::check::facts::{Alive, disp_of};
-use crate::motion::versions::check::room::decides;
+use crate::motion::versions::check::rom::decides;
 use crate::motion::versions::plan::{Fact, Place};
 use check_reshape::equal;
 use ids::{Label, Run};
@@ -30,7 +30,7 @@ use support::word;
 /// The rows that measure how far a write lies from the words that are held.
 pub const MEASURE: u32 = 4;
 
-fn is_at(a: Place, b: Place) -> bool
+fn is_at(a: Place, b: Place) -> bol
     ensures { T result → a ≡ b }
 {
     match (a, b) {
@@ -43,7 +43,7 @@ fn is_at(a: Place, b: Place) -> bool
 }
 
 /// Whether the target may go to `to` where the source stands at the place.
-fn reaches(s: &Sides, alive: &Alive, place: Place, to: Label) -> bool
+fn reaches(s: &Sides, alive: &Alive, place: Place, to: Label) -> bol
     requires { Later s.now × Fits alive.now }
     ensures { T result → Reaches s.now alive.now place to.id }
 {
@@ -61,7 +61,7 @@ fn reaches(s: &Sides, alive: &Alive, place: Place, to: Label) -> bool
 }
 
 /// Whether each way out may be taken.
-pub fn leaves(s: &Sides, alive: &Alive, place: Place) -> bool
+pub fn leaves(s: &Sides, alive: &Alive, place: Place) -> bol
     requires { Later s.now × Fits alive.now }
     ensures { T result → Ending s.now alive.now place }
 {
@@ -78,7 +78,7 @@ pub fn leaves(s: &Sides, alive: &Alive, place: Place) -> bool
 }
 
 /// Whether the address reads registers of the source alone.
-fn is_old(s: &Sides, at: Addr) -> bool
+fn is_old(s: &Sides, at: Addr) -> bol
     ensures { T result → Old s.now at }
 {
     let base = match at.base {
@@ -160,7 +160,7 @@ fn measure_at(s: &Sides, row: usize, at: Addr, from: Addr) -> Option<Measure>
     })
 }
 
-fn are_new(s: &Sides, m: Measure) -> bool
+fn are_new(s: &Sides, m: Measure) -> bol
     ensures {
         T result
         → (s.now.source.now.nregs ≤ m.start.id)
@@ -179,7 +179,7 @@ fn are_new(s: &Sides, m: Measure) -> bool
 }
 
 /// Whether the rows from `row` on and the end test fact `k`, and either arm may be taken.
-pub fn measured(s: &Sides, alive: &Alive, place: Place, row: usize, k: u32) -> bool
+pub fn measured(s: &Sides, alive: &Alive, place: Place, row: usize, k: u32) -> bol
     requires { Later s.now × Fits alive.now × LastFour s.now row }
     ensures { T result → Rests s.now alive.now place row }
 {
@@ -222,14 +222,14 @@ pub fn measured(s: &Sides, alive: &Alive, place: Place, row: usize, k: u32) -> b
     reaches(s, &four.with(k as usize), place, yes) && reaches(s, &four, place, no)
 }
 
-fn follows(s: &Sides, alive: &Alive, block: Label, to: Label) -> bool
+fn follows(s: &Sides, alive: &Alive, block: Label, to: Label) -> bol
     requires { Later s.now × Fits alive.now }
     ensures { T result → Reaches s.now alive.now (Place.Before block) to.id }
 {
     reaches(s, alive, Place::Before { block }, to)
 }
 
-fn same_cases(s: &Sides, alive: &Alive, cases: Run, own: Run) -> bool
+fn same_cases(s: &Sides, alive: &Alive, cases: Run, own: Run) -> bol
     requires {
         Later s.now
         × Fits alive.now
@@ -251,7 +251,7 @@ fn same_cases(s: &Sides, alive: &Alive, cases: Run, own: Run) -> bool
     true
 }
 
-fn same_default(s: &Sides, alive: &Alive, otherwise: Otherwise, own: Otherwise) -> bool
+fn same_default(s: &Sides, alive: &Alive, otherwise: Otherwise, own: Otherwise) -> bol
     requires { Later s.now × Fits alive.now }
     ensures { T result → Defaults s.now alive.now otherwise own }
 {
@@ -262,7 +262,7 @@ fn same_default(s: &Sides, alive: &Alive, otherwise: Otherwise, own: Otherwise) 
     }
 }
 
-fn same_switch(s: &Sides, alive: &Alive, block: Label) -> bool
+fn same_switch(s: &Sides, alive: &Alive, block: Label) -> bol
     requires { Later s.now × Fits alive.now × (block.id < s.now.source.now.nblocks) }
     ensures { T result → Alike s.now alive.now block }
 {
@@ -289,7 +289,7 @@ fn same_switch(s: &Sides, alive: &Alive, block: Label) -> bool
 }
 
 /// Whether the block jumps where the source's test is known to go.
-fn skips(s: &Sides, alive: &Alive, block: Label) -> bool
+fn skips(s: &Sides, alive: &Alive, block: Label) -> bol
     requires { Later s.now × Fits alive.now × (block.id < s.now.source.now.nblocks) }
     ensures { T result → Alike s.now alive.now block }
 {
@@ -307,7 +307,7 @@ fn skips(s: &Sides, alive: &Alive, block: Label) -> bool
 }
 
 /// Whether the block ends as the source's does, and goes to blocks that stand for the source's.
-pub fn alike(s: &Sides, alive: &Alive, block: Label) -> bool
+pub fn alike(s: &Sides, alive: &Alive, block: Label) -> bol
     requires { Later s.now × Fits alive.now × (block.id < s.now.source.now.nblocks) }
     ensures { T result → Alike s.now alive.now block }
 {

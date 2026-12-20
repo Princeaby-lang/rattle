@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas for the proofs of `src/scopes/witness.rt`.
+-- Lemmas for the profs of `src/scopes/witness.rt`.
 
 from Prim use omega, rw
 from Prim.Native.Char use code
@@ -17,10 +17,10 @@ from Rattle.recipes.specs.Slots use is_function, is_plain, item_for, required, s
 from Rattle.recipes.specs.Types.Slots use Slots
 from Rattle.recipes.types use slots-Owner as Owner
 from Rattle.x64_backend.specs.Emits use
-    Adds, Emits, EmitsUsing, HasHomes, HasRoom, HasTable, Settles
+    Adds, Emits, EmitsUsing, HasHomes, HasRom, HasTable, Settles
 from Rattle.x64_backend.specs.Frames.Tables use AreListed, IsListed, IsOwnRepr, RequiresOpen
 from Rattle.x64_backend.specs.Labels use CanJump
-from Rattle.x64_backend.specs.Lemmas.Frames.Pools use alone_with_room, has_no_pools
+from Rattle.x64_backend.specs.Lemmas.Frames.Pols use alone_with_rom, has_no_pols
 from Rattle.x64_backend.specs.Lemmas.Frames.Requiring use
     each_in_front, is_own_repr, is_own_type, is_that_scope, locals_are_flat
 from Rattle.x64_backend.specs.Lemmas.Functions use has_repr, spares_are_closed
@@ -52,7 +52,7 @@ from RattleLanguage.Syntax use Body, Operand, Term, Ty, local_types
 use RattleTables.Table
 from RattleTables.Table use scope_item
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -125,7 +125,7 @@ pub record Begins (outer : Codegen) (id : ℕ) (terms : List Term) (variables : 
     (it : Codegen) : Type 0 where
   pub rest : it ≡ record outer {
     frame = it.frame;
-    pools = it.pools;
+    pols = it.pols;
     generics = it.generics;
     resume_points = it.resume_points;
     table.is_read = true;
@@ -136,9 +136,9 @@ pub record Begins (outer : Codegen) (id : ℕ) (terms : List Term) (variables : 
       (it.generics.parameter_count ≡ 0)
       × (map term_of it.generics.terms ≡ opened_terms (generics_of outer.generics) terms)
   pub no_points : it.resume_points ≡ []
-  pub no_pools : it.pools ≡ record { seats = []; pools = [] }
+  pub no_pols : it.pols ≡ record { seats = []; pols = [] }
   pub layouts : it.frame.layouts ≡ outer.frame.layouts
-  pub fits : (it.frame.size ≤ outer.room) × (0 < outer.room)
+  pub fits : (it.frame.size ≤ outer.rom) × (0 < outer.rom)
   pub homes : IsFrameInside outer.frame variables (generics_of it.generics) it.frame
   pub has_outer : is_plain outer.table.slots ≡ false → outer.table.is_read ≡ true
   pub fresh : Slots
@@ -165,12 +165,12 @@ compiles_inside old a b c new id terms variables body first count begins counts 
       (ends, is_added) =
     record {
       moves = λ plan nesting inside are (same_depth, no_points) is_in.
-          let (shapes, own_generics, homes, signatures, result, proved_only, system_calls, room,
+          let (shapes, own_generics, homes, signatures, result, proved_only, system_calls, rom,
               returned, _, has_key, parameters) =
             is_in.agrees in
           let last = c.table.slots.own in
           let function = old.id in
-          let needs_if = λ (up : Bool). record (scope_needs function last) {
+          let needs_if = λ (up : Bol). record (scope_needs function last) {
             generics =
                 cond up (record { parameter_count = 0; terms = opened_terms plan.f.generics terms })
                   (scope_needs function last).generics;
@@ -185,14 +185,14 @@ compiles_inside old a b c new id terms variables body first count begins counts 
           let whole = scope_plan plan own terms variables body in
           let has_generics : generics_of a.generics ≡ whole.f.generics = rw (← own_generics) λ i.
             record { parameter_count = begins.has_generics.0 i; terms = begins.has_generics.1 i } in
-          let is_roomy : 0 < whole.room = omega only (begins.fits, room) in
-          let (has_homes, keeps_rooms) =
-            begins.homes.homes plan own terms body shapes has_generics refl is_roomy homes in
+          let is_romy : 0 < whole.rom = omega only (begins.fits, rom) in
+          let (has_homes, keeps_roms) =
+            begins.homes.homes plan own terms body shapes has_generics refl is_romy homes in
           let starts : IsIn whole inside a = subst⁻¹ (IsIn whole inside) begins.rest (record {
             agrees = (ap shapes_of begins.layouts ∙ shapes, has_generics, has_homes,
-                record { each = signatures.each }, result, proved_only, system_calls, room,
-                returned, rw begins.no_pools (has_no_pools whole (alone_with_room whole is_roomy)),
-                record { each = λ local _. has_key.each local (inl is_roomy) }, parameters);
+                record { each = signatures.each }, result, proved_only, system_calls, rom,
+                returned, rw begins.no_pols (has_no_pols whole (alone_with_rom whole is_romy)),
+                record { each = λ local _. has_key.each local (inl is_romy) }, parameters);
             depth = is_in.depth ∙ sym same_depth;
             resume_points = λ _. rw (begins.no_points, no_points);
           }) in
@@ -212,14 +212,14 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                     resume_points = is_in.resume_points;
                   };
                   keeps = λ _. refl;
-                  appends = λ _ has_room.
-                      let outside = has_room.1.slots in
+                  appends = λ _ has_rom.
+                      let outside = has_rom.1.slots in
                       let (are_listed, is_listed) =
                         each_in_front (λ (it : Slots). IsListed plan.nest.scopes function it.own)
                           c.table.scoped.finished c.table.slots
                           (subst (AreListed plan.nest.scopes function) is_added
                             outside.has_scopes) in
-                      let (had_room, appended) = steps.appends starts (has_room.0,
+                      let (had_rom, appended) = steps.appends starts (has_rom.0,
                         subst⁻¹ (λ it. HasTable whole it c.table)
                           (steps.keeps starts ∙ ap (λ (pass : Codegen). pass.id) begins.rest)
                           (record {
@@ -236,7 +236,7 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                             };
                           })) in
                       -- The slots at the end have the header that they began with.
-                      let begun = (subst (HasRoom whole) begins.rest had_room).1.slots in
+                      let begun = (subst (HasRom whole) begins.rest had_rom).1.slots in
                       let is_owner = requires.grows.same.0 ∙ begins.is_fresh.1 in
                       let is_item : item_for function last.owner ≡ scope_item id =
                         begun.has_item ∙ ap (item_for function) is_owner in
@@ -262,7 +262,7 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                                     ⊎ ((plan.is_plain ≡ false) × (plan.instantiates ≡ true))) [
                                       | true ↦ λ holds. inl (outside.if_plain holds)
                                       | false ↦ λ fails. inr (outside.has_order ∙ fails,
-                                          has_room.1.is_kept (begins.has_outer fails))
+                                          has_rom.1.is_kept (begins.has_outer fails))
                                     ])
                               refl;
                         has_header = (ap some (is_nested ∙ sym outside.has_item),
@@ -272,7 +272,7 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                             subst (Table.IsIn term) begun.has_required (
                               requires.each term (
                                 subst (IsOwnRepr whole) is_term
-                                  (is_own_repr whole ty is_roomy is_local)));
+                                  (is_own_repr whole ty is_romy is_local)));
                         are_flat = locals_are_flat whole (has_repr whole has_homes);
                         only_locals = λ term is_required.
                             elim (requires.only term
@@ -283,9 +283,9 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                               ];
                       } in
                       ((omega only
-                            (had_room.0, ap (λ (pass : Codegen). pass.greatest_depth) begins.rest),
+                            (had_rom.0, ap (λ (pass : Codegen). pass.greatest_depth) begins.rest),
                           record {
-                            is_kept = has_room.1.is_kept;
+                            is_kept = has_rom.1.is_kept;
                             slots = record {
                               has_asked = outside.has_asked;
                               has_required = outside.has_required;
@@ -302,10 +302,10 @@ compiles_inside old a b c new id terms variables body first count begins counts 
                               middle = code.middle;
                               first = record {
                                 fact = record {
-                                  has_room = omega only (has_homes.size, begins.fits, room);
+                                  has_rom = omega only (has_homes.size, begins.fits, rom);
                                   has_reprs = has_repr whole has_homes;
                                   spares_are_closed = spares_are_closed whole has_homes;
-                                  keeps_rooms = keeps_rooms;
+                                  keeps_roms = keeps_roms;
                                 };
                                 code = rw (← homes.own, ← counts.0, ← counts.1) code.first;
                               };

@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the parts that stay in one local, since the body only reads inside them.
+//! Choses the parts that stay in one local, since the body only reads inside them.
 
 ghost { from Rattle.mir.specs.Meaning use ty_of };
-ghost { from Rattle.mir_optimizer.specs.Promote.Growing use Chooses, Narrows };
+ghost { from Rattle.mir_optimizer.specs.Promote.Growing use Choses, Narrows };
 ghost {
   from Rattle.mir_optimizer.specs.Promote.Plans use
     ArePartsIn, AreSolid, Has, HasVariant, IsPlanned, IsSplit, part_in
@@ -38,23 +38,23 @@ const SHORT: u32 = 8;
 
 #[derive(Clone, Copy)]
 struct Usage {
-    is_loaded: bool,
+    is_loaded: bol,
     /// Something inside it has to have a local of its own.
-    is_opened: bool,
+    is_opened: bol,
 }
 
 pub fn view(plan: &mut Plan, steps: &Table<Step>, body: &Body<'_>, terms: &mut Terms<'_>)
-    requires steps { All (StartsBelow (length plan.old.roots)) steps.now }
+    requires steps { All (StartsBelow (length plan.old.rots)) steps.now }
     requires typed { ArePartsIn (count_of terms.old) plan.old }
     ensures planned { Learns terms.old terms.new λ c. IsSplit plan.old c → IsPlanned plan.new c }
-    ensures roots { length plan.new.roots ≡ length plan.old.roots }
+    ensures rots { length plan.new.rots ≡ length plan.old.rots }
     ensures items { KeepsItems terms.old terms.new }
     ensures typed { ArePartsIn (count_of terms.new) plan.new }
 {
     let mut usages = usages(plan, steps);
     open_holders(plan, &mut usages);
     let solid = find_solid(plan, &mut usages, terms);
-    choose(plan, &usages, &solid);
+    chose(plan, &usages, &solid);
     refuse_large(plan);
     refuse_moved(plan, steps, body);
 }
@@ -71,7 +71,7 @@ fn open_holders(plan: &Plan, usages: &mut Table<Usage>)
 }
 
 fn usages(plan: &Plan, steps: &Table<Step>) -> Table<Usage>
-    requires { All (StartsBelow (length plan.now.roots)) steps.now }
+    requires { All (StartsBelow (length plan.now.rots)) steps.now }
     ensures { length result ≡ length plan.now.parts }
 {
     let unused = Usage {
@@ -118,7 +118,7 @@ fn open_above(plan: &Plan, usages: &mut Table<Usage>, mut id: PartId)
     requires count { length usages.old ≡ length plan.now.parts }
     ensures { length usages.new ≡ length usages.old }
 {
-    'parents: loop {
+    'parents: lop {
         let parent = plan.part(id).parent;
         if parent >= id {
             return;
@@ -131,7 +131,7 @@ fn open_above(plan: &Plan, usages: &mut Table<Usage>, mut id: PartId)
 
 /// Marks parts that fresh storage has no value of. A load of another doesn't show that what holds it
 /// has been stored.
-fn find_solid(plan: &Plan, usages: &mut Table<Usage>, terms: &mut Terms<'_>) -> Table<bool>
+fn find_solid(plan: &Plan, usages: &mut Table<Usage>, terms: &mut Terms<'_>) -> Table<bol>
     requires count { length usages.old ≡ length plan.now.parts }
     requires typed { ArePartsIn (count_of terms.old) plan.now }
     ensures solid { Learns terms.old terms.new λ c. AreSolid plan.now c result }
@@ -153,7 +153,7 @@ fn find_solid(plan: &Plan, usages: &mut Table<Usage>, terms: &mut Terms<'_>) -> 
     solid
 }
 
-fn is_solid(plan: &Plan, id: PartId, is_asked: bool, terms: &mut Terms<'_>) -> bool
+fn is_solid(plan: &Plan, id: PartId, is_asked: bol, terms: &mut Terms<'_>) -> bol
     requires part { Has plan.now id }
     requires typed { ArePartsIn (count_of terms.old) plan.now }
     ensures solid {
@@ -168,11 +168,11 @@ fn is_solid(plan: &Plan, id: PartId, is_asked: bool, terms: &mut Terms<'_>) -> b
     needs_bytes(plan.part(id).ty, MAX_SEARCHED_FIELDS, terms)
 }
 
-fn choose(plan: &mut Plan, usages: &Table<Usage>, solid: &Table<bool>)
+fn chose(plan: &mut Plan, usages: &Table<Usage>, solid: &Table<bol>)
     requires {
         (length usages.now ≡ length plan.old.parts) × (length solid.now ≡ length plan.old.parts)
     }
-    ensures { Chooses plan.old plan.new solid.now (length plan.old.parts) }
+    ensures { Choses plan.old plan.new solid.now (length plan.old.parts) }
 {
     for id in 0..plan.parts.len() {
         let (is_seen, needs_bytes) = (is_inside(plan, id), solid.item(id));
@@ -186,7 +186,7 @@ fn choose(plan: &mut Plan, usages: &Table<Usage>, solid: &Table<bool>)
     }
 }
 
-fn is_inside(plan: &Plan, id: PartId) -> bool
+fn is_inside(plan: &Plan, id: PartId) -> bol
     requires { Has plan.now id }
 {
     let parent = plan.part(id).parent;
@@ -198,7 +198,7 @@ fn is_inside(plan: &Plan, id: PartId) -> bool
 }
 
 /// An array does better with a local for each element, unless it is long and few are read.
-fn can_view(plan: &Plan, usages: &Table<Usage>, id: PartId) -> bool
+fn can_view(plan: &Plan, usages: &Table<Usage>, id: PartId) -> bol
     requires part { Has plan.now id }
     requires count { length usages.now ≡ length plan.now.parts }
 {
@@ -208,7 +208,7 @@ fn can_view(plan: &Plan, usages: &Table<Usage>, id: PartId) -> bool
     !plan.part(id).is_array || is_seldom_read(plan, usages, id)
 }
 
-fn is_seldom_read(plan: &Plan, usages: &Table<Usage>, id: PartId) -> bool
+fn is_seldom_read(plan: &Plan, usages: &Table<Usage>, id: PartId) -> bol
     requires variant { HasVariant plan.now id 0 }
     requires count { length usages.now ≡ length plan.now.parts }
 {
@@ -231,7 +231,7 @@ fn refuse_large(plan: &mut Plan)
     }
 }
 
-fn is_large(plan: &Plan, id: PartId) -> bool
+fn is_large(plan: &Plan, id: PartId) -> bol
     requires { Has plan.now id }
 {
     let (count, mut fields) = (plan.variant_count(id), 0u32);

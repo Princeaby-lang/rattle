@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A promise binds partial code too. Three functions take a lock M. Only `h` is refused, and only
+-- A promise binds partial code to. Three functions take a lock M. Only `h` is refused, and only
 -- on a leveled mutex, whose holder owes a wake-up. Partial code may run forever, but only while its
 -- thread owes nothing. So on a fair run a total call returns unless the program ends.
 mod Owing {𝓁} where
@@ -47,9 +47,9 @@ f_is_accepted L V app listed = f_meets L V app listed (some (above no_calls)) fi
 f_links : (chip : Chip) → IsAdequate (both_unlock chip)
 f_links = both_unlock_is_correct
 
--- ---- fn h() partial { let g = M.lock(); loop {} }
+-- ---- fn h() partial { let g = M.lock(); lop {} }
 
--- If it had a proof, main { spawn(h); f() } would link, and f's call would always return.
+-- If it had a prof, main { spawn(h); f() } would link, and f's call would always return.
 if_h_were_accepted : IsRival h none → FReturns
 if_h_were_accepted = f_would_return
 
@@ -58,7 +58,7 @@ f_is_stuck : ¬ FReturns
 f_is_stuck = f_need_not_return
 
 h_is_refused : ¬ (IsRival h none)
-h_is_refused proof = f_is_stuck (if_h_were_accepted proof)
+h_is_refused prof = f_is_stuck (if_h_were_accepted prof)
 
 -- The contract isn't at fault, since f meets it.
 f_is_a_rival : IsRival f none
@@ -73,7 +73,7 @@ h_is_accepted_plainly : ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃G : HasGlobals�
     → Implements h [] (row_of (locking none ftrue))
 h_is_accepted_plainly = h_meets_plainly
 
--- ---- fn hog() partial { loop { let g = M.lock(); work(); g.unlock() } }
+-- ---- fn hog() partial { lop { let g = M.lock(); work(); g.unlock() } }
 
 -- It owes nothing between rounds. A futex lock can starve its rival (`Fifo/Starving.antt`), so M
 -- is the ticket lock, which costs no credit.

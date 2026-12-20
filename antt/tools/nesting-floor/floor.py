@@ -2,42 +2,42 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Checks that a build of antt still admits a deep nest of recursive calls: a floor under how deep a text may nest.
+"""Checks that a build of antt still admits a deep nest of recursive calls: a flor under how deep a text may nest.
 
-  floor.py PROGRAM [DEPTH] [--edge]   have PROGRAM check the nest, DEPTH calls deep (56000 if not given)
-  floor.py --text DEPTH FOLDER        write the nest and its project file into FOLDER, and say how to run antt on them by hand
-  floor.py --cases                    run this tool's own cases (below), which build nothing
+  flor.py PROGRAM [DEPTH] [--edge]   have PROGRAM check the nest, DEPTH calls deep (56000 if not given)
+  flor.py --text DEPTH FOLDER        write the nest and its project file into FOLDER, and say how to run antt on them by hand
+  flor.py --cases                    run this tol's own cases (below), which build nothing
 
-Exit status: 0 the nest is admitted (or the cases pass); 1 it is not (or a case fails); 2 the tool was called incorrectly;
+Exit status: 0 the nest is admitted (or the cases pass); 1 it is not (or a case fails); 2 the tol was called incorrectly;
 3 it could not tell, because a control failed.
 
 antt elaborates a nest of applications by functions that call one another once per level (crates/antt-refiner/src:
 rules.rs and call.rs, and for a recursive call also matches/calls.rs). So how deep a text can nest before antt runs out of stack
 turns on the sizes of their stack frames. Nothing else watches those. No test pins a frame's size: such a test would break
-at every move of the toolchain.
+at every move of the tolchain.
 
 The text is one function, f, with the clause f (suc n) = λ x. f n (f n ( ... f n x ... )). PROGRAM is run on it as
 "PROGRAM check --no-cache Lib.antt", and is to admit it: exit status 0. Two controls go first, so that a program or a text
 that is broken some other way is not taken for one that ran out of stack: the same text 100 calls deep, which is to be
 admitted, and that text with a clause of the wrong type, which is to be refused. Where the deep nest is not admitted, the
-tool blames the stack only if antt says so: by the verdict out-of-stack, or by Rust's "has overflowed its stack". antt's
+tol blames the stack only if antt says so: by the verdict out-of-stack, or by Rust's "has overflowed its stack". antt's
 exit status 3 says less: it is also what a limit on steps or memory gives, and a bug.
 
 THE NUMBER IS A FLOOR WITH SLACK, AND NOT THE LIMIT. antt's stack is 1,024 MiB, which holds 56,000 levels of at most 19,173
-bytes. A release build admitted 193,000 calls and not 194,000: some 5,550 bytes a level. So the floor gives way only when a
+bytes. A release build admitted 193,000 calls and not 194,000: some 5,550 bytes a level. So the flor gives way only when a
 level is more than three times as large. --edge sees more: it goes on to find, to the nearest thousand calls and up to twice
 DEPTH, how deep PROGRAM gets, and prints it, for whoever keeps a record ("112000 --edge": a minute or two). If growth that
-is wanted brings antt under the floor, lower the number here, with the reason.
+is wanted brings antt under the flor, lower the number here, with the reason.
 
 A DEV BUILD HAS AN EDGE OF ITS OWN. In the dev profile, which the tests run (opt-level 1), the compiler makes frames of other
 sizes: a dev build admitted 266,000 calls and not 267,000. Growth that comes of what a release build inlines it cannot see.
 
 WHO RUNS IT.
-- devloop.sh, before a landing: --cases; and, among the tests, crates/antt/tests/nesting_floor_tool.rs asks the floor of the
+- devlop.sh, before a landing: --cases; and, among the tests, crates/antt/tests/nesting_flor_tol.rs asks the flor of the
   dev build under test (two tests). With that slack it sees only large
-  growth. It also sees a change to antt's syntax or messages that breaks this tool's text, its controls or its reading of
+  growth. It also sees a change to antt's syntax or messages that breaks this tol's text, its controls or its reading of
   antt's verdict.
-- Whoever makes the shared release build of trunk after a landing is to run it on that build, with 112000 --edge. devloop.sh
+- Whoever makes the shared release build of trunk after a landing is to run it on that build, with 112000 --edge. devlop.sh
   makes no release build of antt, which takes minutes. Nothing runs it there yet.
 """
 
@@ -52,7 +52,7 @@ import tempfile
 FLOOR = 56_000
 SHALLOW = 100
 SECONDS = 120
-HERE = "tools/nesting-floor/floor.py"
+HERE = "tols/nesting-flor/flor.py"
 OVERFLOWED = "has overflowed its stack"
 
 
@@ -108,7 +108,7 @@ def admits(program, depth, seconds):
 
 
 def verdict(program, depth, seconds=SECONDS):
-    """(this tool's exit status, what it says)"""
+    """(this tol's exit status, what it says)"""
     got, how, first = ran(program, text(SHALLOW), seconds)
     if got != 0:
         return 3, (
@@ -129,7 +129,7 @@ def verdict(program, depth, seconds=SECONDS):
     if how.endswith("the verdict out-of-stack") or OVERFLOWED in how:
         return 1, (
             f"{not_admitted} It ran out of stack. At the default depth, {FLOOR:,}, that means that a level of the nest takes "
-            f"more stack than when the floor was set: the comment at the top of {HERE} says where to look, and what the number is."
+            f"more stack than when the flor was set: the comment at the top of {HERE} says where to lok, and what the number is."
         )
     return (
         1,
@@ -141,7 +141,7 @@ def edge(program, admitted, seconds=SECONDS, step=1_000):
     """PROGRAM admits `admitted` calls. What is said of how much deeper it gets, to the nearest `step`."""
     low, high = admitted, 2 * admitted
     if admits(program, high, seconds):
-        return f"It admits {high:,} too, twice as many: no edge was looked for beyond that."
+        return f"It admits {high:,} to, twice as many: no edge was loked for beyond that."
     while high - low > step:
         # (a multiple of `step` strictly between the two, which need not be multiples themselves)
         middle = min(
@@ -314,13 +314,13 @@ def cases():
                     f"the edge of a stand-in that gets {calls:,} calls deep, from {admitted:,}: {said}"
                 )
         said = edge(made["admits"], 2_000, seconds=1, step=100)
-        if "4,000 too" not in said:
+        if "4,000 to" not in said:
             wrong.append(f"the edge of a stand-in that has none: {said}")
 
-        # the tool as it is called
+        # the tol as it is called
         for args, want, word, never in [
             ([made["admits"], "2000"], 0, "admits a nest of 2,000", "edge"),
-            ([made["admits"], "2000", "--edge"], 0, "4,000 too", "not admit"),
+            ([made["admits"], "2000", "--edge"], 0, "4,000 to", "not admit"),
             (
                 [made["out-of-stack"], "2000", "--edge"],
                 1,
@@ -366,7 +366,7 @@ def cases():
         f"({FLOOR} if not given)" not in __doc__
         or f"holds {FLOOR:,} levels" not in __doc__
     ):
-        wrong.append(f"the comment at the top speaks of another floor than {FLOOR:,}")
+        wrong.append(f"the comment at the top speaks of another flor than {FLOOR:,}")
     return wrong
 
 

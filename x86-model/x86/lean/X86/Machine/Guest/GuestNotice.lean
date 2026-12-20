@@ -27,7 +27,7 @@ inductive GuestNotice
   | userInterrupt
   /-- An instruction faults: where it ends, and whether it would have read the place that the
   host's tables refuse it to write. -/
-  | refused (next : Bits 64) (readsFirst : Option Bool)
+  | refused (next : Bits 64) (readsFirst : Option Bol)
   /-- A register of the virtual interrupt controller is about to be written. -/
   | writesApic (offset : Nat)
   | lockedBus

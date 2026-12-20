@@ -20,17 +20,17 @@ from Rattle.flat.specs.Passes.Tracing use IsIn, IsOut
 from Rattle.flat.specs.View use IsCounted, program_of
 from Rattle.flat.types use builder-Builder as Builder, improve-decide-uses-Uses as Uses
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    is_inside, label_fields, listed_at, loop_fields, op_found
+    is_inside, label_fields, listed_at, lop_fields, op_found
 from Rattle.flat_ir.specs.Meaning use meaning
 from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another, refines_itself
 from Rattle.flat_stages.specs.Stages use Improves
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb, leb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, get_or-eq_default, length
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -105,22 +105,22 @@ mod _ (b : Builder) (fresh : List Op) (start : ℕ) (uses : Uses)
           })
           op
         × (reads_needed_by b.variables op ≡ 0)
-  names_within position _ inside room =
+  names_within position _ inside rom =
       let it = checked position inside in
       let later : 0 < position = omega only (inside, may.can_check.0, may.place) in
       rw (← fresh_op position inside.0) (elim it.is_place.is_fresh [
-        | idle kind bare ↦ rw kind (omega only (bare, later, room), refl)
-        | constant kind bare _ ↦ rw kind (omega only (bare, later, room), refl)
-        | jump kind bare exit ↦ rw kind (omega only (bare, later, room, exit_exists _ exit), refl)
+        | idle kind bare ↦ rw kind (omega only (bare, later, rom), refl)
+        | constant kind bare _ ↦ rw kind (omega only (bare, later, rom), refl)
+        | jump kind bare exit ↦ rw kind (omega only (bare, later, rom, exit_exists _ exit), refl)
         | branch kind tests exit ↦
-            rw kind (grind_qf only (tests.2, pair_is_early, inside, room, exit_exists _ exit), refl)
+            rw kind (grind_qf only (tests.2, pair_is_early, inside, rom, exit_exists _ exit), refl)
         | compare kind tests _ ↦
-            rw kind (grind_qf only (tests.2, pair_is_early, inside, room), refl)
+            rw kind (grind_qf only (tests.2, pair_is_early, inside, rom), refl)
         | set kind fields a ↦
             let exists = rw may.are_of.0 at (it.sets_existing kind) in
-            rw kind (omega only (fields.0, a.1, later, room, exists), refl)
-        | arithmetic (inl kind) _ both ↦ rw kind (omega only (both.0.1, both.1.1, room), refl)
-        | arithmetic (inr kind) _ both ↦ rw kind (omega only (both.0.1, both.1.1, room), refl)
+            rw kind (omega only (fields.0, a.1, later, rom, exists), refl)
+        | arithmetic (inl kind) _ both ↦ rw kind (omega only (both.0.1, both.1.1, rom), refl)
+        | arithmetic (inr kind) _ both ↦ rw kind (omega only (both.0.1, both.1.1, rom), refl)
       ])
 
   fits : (0 < start) × (0 < length fresh) × (end ≤ length b.ops)
@@ -237,7 +237,7 @@ mod _ (b : Builder) (fresh : List Op) (start : ℕ) (uses : Uses)
                 ];
             known = rw put.size indexed.known;
             logged = rw put.size indexed.logged;
-            rooms = indexed.rooms;
+            roms = indexed.roms;
             reads_are_few = rw put.size indexed.reads_are_few;
             jumps_are_few = rw put.size indexed.jumps_are_few;
             is_short = rw put.size indexed.is_short;
@@ -254,10 +254,10 @@ mod _ (b : Builder) (fresh : List Op) (start : ℕ) (uses : Uses)
               rw (same, put.rest) (numbered.reads_are_numbered position (rw same at kind));
           numbers_fit = rw put.rest numbered.numbers_fit;
           numbers_differ = rw put.rest numbered.numbers_differ;
-          loops_are_known = λ label position is_it.
-              let kind = (loop_fields label (op_at (program_of new) position) is_it).0 in
+          lops_are_known = λ label position is_it.
+              let kind = (lop_fields label (op_at (program_of new) position) is_it).0 in
               let same = it.same_outside position (out_of_new it position _ kind refl) in
-              rw put.rest (numbered.loops_are_known label position (rw same at is_it));
+              rw put.rest (numbered.lops_are_known label position (rw same at is_it));
           labels_exist = λ label position names.
               let op = op_at (program_of new) position in
               let fields : ((op.kind ≡ Kind.Label)

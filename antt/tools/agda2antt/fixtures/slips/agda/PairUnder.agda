@@ -33,8 +33,8 @@ both : (m : ℕ) → Σ′ ℕ (λ n → n ≡ m) ⊎ Σ′ ℕ (λ n → suc n 
 both m (inl (n , refl)) = n
 both m (inr (n , refl)) = suc (suc (suc n))
 
--- (c) another argument is matched too, in the clauses of one constructor only
-pick2 : Bool → (m : ℕ) → Σ′ ℕ (λ n → n ≡ m) ⊎ ℕ → ℕ
+-- (c) another argument is matched to, in the clauses of one constructor only
+pick2 : Bol → (m : ℕ) → Σ′ ℕ (λ n → n ≡ m) ⊎ ℕ → ℕ
 pick2 true  m (inl (n , refl)) = n
 pick2 false m (inl (n , refl)) = suc n
 pick2 b     m (inr k)          = plus k k

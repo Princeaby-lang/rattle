@@ -16,14 +16,14 @@ from RattleIeee.Float use Float, Format, nan
 from RattleLanguage.Floats use float_result, float_value
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Option use some
 from std.Path use ap, refl
 
 pub operand : (own : Format) (word : ℕ) (value : Value)
     → HasFormat own value
     → HoldsFloat word value
-    → (forgets : Bool) × IsFloatOperand word value own forgets
+    → (forgets : Bol) × IsFloatOperand word value own forgets
 operand own word (Value.float other bits) same holds =
     float_operand (λ _. Unit) word (Value.float other bits) own holds
       (ap (λ it. some (a_float it)) same)
@@ -32,13 +32,13 @@ operand own word (Value.maybe_nan other bits) same holds =
       (ap (λ it. some (a_float it)) same)
 operand _ _ _ never _ = absurd never
 
-pub exact_value : (own : Format) (forgets : Bool) (word : ℕ)
+pub exact_value : (own : Format) (forgets : Bol) (word : ℕ)
     → IsPattern own word
     → IsNumberOf word (float_value (float_type own forgets) (of_bits own word))
 exact_value own true word = represents_exactly (λ _. Unit) own word true
 exact_value own false word = represents_exactly (λ _. Unit) own word false
 
-pub arithmetic_value : (mode : Mir.Mode) (forgets : Bool) (x : Float) (own : Format) (word : ℕ)
+pub arithmetic_value : (mode : Mir.Mode) (forgets : Bol) (x : Float) (own : Format) (word : ℕ)
     → Found.IsResult own word x
     → IsResult true word (float_result mode (float_type own forgets) x)
 arithmetic_value Mir.strict false (nan _ _ _) _ _ _ = tt

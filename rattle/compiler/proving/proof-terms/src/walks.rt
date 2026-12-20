@@ -17,19 +17,19 @@ impl<'t, T> Drop for Preorder<'t, T> {
 }
 
 impl<'t, T> Preorder<'t, T> {
-    pub(crate) fn of(root: &'t T) -> Self {
-        Self::of_all(std::slice::from_ref(root))
+    pub(crate) fn of(rot: &'t T) -> Self {
+        Self::of_all(std::slice::from_ref(rot))
     }
 
-    pub(crate) fn of_all(roots: &'t [T]) -> Self {
+    pub(crate) fn of_all(rots: &'t [T]) -> Self {
         Preorder {
-            next: roots,
+            next: rots,
             later: Stack::new(),
         }
     }
 
     pub(crate) fn next(&mut self) -> Option<&'t T> {
-        loop {
+        lop {
             if let [first, rest @ ..] = self.next {
                 self.next = rest;
                 return Some(first);
@@ -55,9 +55,9 @@ impl<'t, T> Preorder<'t, T> {
 pub(crate) struct Pending<T>(Stack<T>);
 
 impl<T: Drop> Pending<T> {
-    pub(crate) fn of(root: T) -> Self {
+    pub(crate) fn of(rot: T) -> Self {
         let mut pending = Pending(Stack::new());
-        pending.enter_one(root);
+        pending.enter_one(rot);
         pending
     }
 
@@ -85,7 +85,7 @@ pub(crate) enum Visit<T, W, V> {
     Enter(T),
     /// The same, now that the nodes it waited for have these values.
     Leave(W, Vec<V>),
-    /// The root's value.
+    /// The rot's value.
     Done(V),
 }
 
@@ -141,14 +141,14 @@ impl<T: Drop, W: Drop, V: Drop> Fold<T, W, V> {
         Visit::Enter(first)
     }
 
-    /// Whether the current node is the root.
-    pub(crate) fn is_at_root(&self) -> bool {
+    /// Whether the current node is the rot.
+    pub(crate) fn is_at_rot(&self) -> bol {
         self.jobs.is_empty()
     }
 
     /// The current node has failed. Gives the node that waits for it, which is now the current one.
     pub(crate) fn abandon(&mut self) -> Option<W> {
-        loop {
+        lop {
             if let Job::Leave(waiting, outer) = self.jobs.pop()? {
                 self.values = outer;
                 return Some(waiting);

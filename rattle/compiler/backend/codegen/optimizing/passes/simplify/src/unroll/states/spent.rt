@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that takes from a second range once a first is spent, as the iterator of a ring does. The
+//! A lop that takes from a second range once a first is spent, as the iterator of a ring does. The
 //! head tests a counter against a bound that stays, and one arm leaves the counter as it is. From
-//! that arm on the test has one outcome, so the turns that follow get a loop without the other arm.
+//! that arm on the test has one outcome, so the turns that follow get a lop without the other arm.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
@@ -16,7 +16,7 @@ use crate::blocks::input_from;
 use crate::branches::copies::redirect;
 use crate::sink::dominates;
 use crate::unroll::measure::def;
-use crate::unroll::peel::{Loop, Twins};
+use crate::unroll::peel::{Lop, Twins};
 use crate::unroll::states::{
     Change, State, StateWriters, enter, lead_by_turn, read_from, starts_way,
 };
@@ -26,7 +26,7 @@ use ids::Label;
 use mid::{BLOCKS, Func, Inst, Operand, REGS, Reg, Term, Test};
 use mid_func::operand::{reg, same};
 
-/// The most blocks and instructions of the loop, which is copied three times.
+/// The most blocks and instructions of the lop, which is copied three times.
 const MAX_COST: u32 = 60;
 
 /// The edges that leave the arm that keeps the counter, and the arm that steps it.
@@ -36,7 +36,7 @@ pub struct Spent {
     steps: Label,
 }
 
-fn is_written_in(turns: &Loop, w: &StateWriters, bound: Reg) -> bool
+fn is_written_in(turns: &Lop, w: &StateWriters, bound: Reg) -> bol
     requires { Turns turns.now }
 {
     if let Inst::Nop = def(turns.f, w.rows, bound) {
@@ -59,7 +59,7 @@ fn is_written_in(turns: &Loop, w: &StateWriters, bound: Reg) -> bool
 
 /// The edges by which the arm `keeps` hands the counter on, if all else comes from `steps`.
 fn kept_past(
-    turns: &Loop,
+    turns: &Lop,
     w: &StateWriters,
     state: State,
     keeps: Label,
@@ -90,7 +90,7 @@ fn kept_past(
     if edges.len == 0 { None } else { Some(edges) }
 }
 
-pub fn found(turns: &Loop, w: &StateWriters, state: State) -> Option<Spent>
+pub fn found(turns: &Lop, w: &StateWriters, state: State) -> Option<Spent>
     requires { Turns turns.now }
 {
     let block = turns.f.blocks[turns.head.id as usize];
@@ -121,18 +121,18 @@ pub fn found(turns: &Loop, w: &StateWriters, state: State) -> Option<Spent>
 
 /// Returns whether it copied.
 pub fn split(
-    turns: &Loop,
+    turns: &Lop,
     spent: &Spent,
     out: &mut Func,
     origins: &mut [Origin],
     twins: &mut Twins,
     last: &mut Twins,
-) -> bool
+) -> bol
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
     let to = spent.edges.to;
-    if to.id >= BLOCKS as u32 || !turns.analyses.loops.is_in(turns.head, to) {
+    if to.id >= BLOCKS as u32 || !turns.analyses.lops.is_in(turns.head, to) {
         return false;
     }
     if !turns.costs_at_most(twins, MAX_COST) {
@@ -142,7 +142,7 @@ pub fn split(
     turns.copy_turn(out, origins, twins);
     close(turns, out, twins);
     let (second, own) = (twins.copy[turns.head.id as usize], twins.copy[arm]);
-    // No run comes to this turn, which ends at the first loop's head. It goes once the walks have
+    // No run comes to this turn, which ends at the first lop's head. It goes once the walks have
     // decided the test.
     turns.copy_turn(out, origins, twins);
     if (second.id as usize) < out.nblocks {

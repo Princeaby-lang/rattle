@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Random numbers and smooth noise, both from one hash.
+//! Random numbers and smoth noise, both from one hash.
 
-use crate::tools::curves::floor;
-use crate::tools::vector::{V, v};
+use crate::tols::curves::flor;
+use crate::tols::vector::{V, v};
 use std::ops::Range;
 
 pub fn scramble(n: i64) -> u64 {
@@ -40,8 +40,8 @@ impl Random {
 
 /// Blends the values at the corners of the unit cube that p is in.
 /// The corners are numbered in rows and sheets of these sizes.
-pub fn smooth(p: V, row: i64, sheet: i64, value: impl Fn(i64) -> f64) -> f64 {
-    let (i, j, k) = (floor(p.x), floor(p.y), floor(p.z));
+pub fn smoth(p: V, row: i64, sheet: i64, value: impl Fn(i64) -> f64) -> f64 {
+    let (i, j, k) = (flor(p.x), flor(p.y), flor(p.z));
     let ease = |t: f64| t * t * (3.0 - 2.0 * t);
     let V { x, y, z } = p - v(i as f64, j as f64, k as f64);
     let (x, y, z, corner) = (ease(x), ease(y), ease(z), i + row * j + sheet * k);

@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use
-    IsOperand, Program, gives_value, is_label, is_loop, nothing, op_at, third
+    IsOperand, Program, gives_value, is_label, is_lop, nothing, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use jumps
 use Rattle.flat_sweeping.specs.Course
@@ -14,9 +14,9 @@ from Rattle.flat_sweeping.specs.Course use
     Trace, at_label, by_jump, left_of, past, wanted
 from Rattle.flat_sweeping.specs.Midway use Flows, IsGiven, IsNamed, is_large, is_passed, is_round
 from Rattle.flat_sweeping.specs.Steps use Fixed, Row, absent, is_set
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
-from std.Bool use false, true, ◌||◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
+from std.Bol use false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
@@ -36,7 +36,7 @@ pub still_left : (fixed : Fixed) (position end later : ℕ) (op : Op)
     → left_of fixed position later op ≡ left_of fixed position end op
 still_left _ _ _ _ record { kind = Kind.Constant; .. } _ _ = refl
 still_left _ _ _ _ record { kind = Kind.Set; .. } _ _ = refl
-still_left _ _ _ _ record { kind = Kind.EndLoop; .. } _ _ = refl
+still_left _ _ _ _ record { kind = Kind.EndLop; .. } _ _ = refl
 still_left _ _ _ _ record { kind = Kind.Unreachable; .. } _ _ = refl
 still_left _ position end later record { kind = Kind.Frame; .. } longer kept =
     by_test (ltb position end)
@@ -74,7 +74,7 @@ named_later _ _ (is_round start is_it) = is_round start is_it
 pub reached_is_named :
     (old : Program) (from label : ℕ) → Reaches old from label → IsNamed old from label
 reached_is_named _ _ _ (inl (to, is_it, later, _)) = is_passed to later is_it
-reached_is_named _ _ _ (inr (start, _, loop, _, _)) = is_round start loop.starts
+reached_is_named _ _ _ (inr (start, _, lop, _, _)) = is_round start lop.starts
 
 -- From this position on, only what no claim about it depends on has changed.
 pub record IsSameFrom (old : Program) (fixed : Fixed) (done since : ℕ) (new other : Ops)
@@ -222,13 +222,13 @@ mod _ {old : Program} {fixed : Fixed} {done since : ℕ} {new other : Ops} {it n
         Course.idles (then ∙ way) (rw (same.needs _ onward) (still_dropped dropped))
           (rw (same.ops position later) idle)
           (rw (same.needs _ onward, same.needs position later) within)
-    still_meets (Course.does noted is_it operands falls loops) =
+    still_meets (Course.does noted is_it operands falls lops) =
         Course.does noted (same.ops position later ∙ is_it) (has _ refl operands)
           (λ goes. (still_enters _ onward (falls goes).0,
             rw (same_wanted _ onward, same.needs position later) (falls goes).1))
           λ label is_round_here.
             rw (same.needs position later, same.aims label (is_round position is_round_here))
-              (loops label is_round_here)
+              (lops label is_round_here)
     still_meets (Course.gets op is_op kind is_it (is_wanted, side) (enters, within)) =
         let numbered = given.reads_are_numbered position (rw (← is_op) kind) in
         Course.gets op is_op kind (same.ops position later ∙ is_it)
@@ -273,7 +273,7 @@ mod _ {old : Program} {fixed : Fixed} {done since : ℕ} {new other : Ops} {it n
     pub still_flows :
         (jumps (new position) ≡ true → IsNamed old since (new position).c)
         → ((label : ℕ)
-            → (is_label label (new position) ≡ true) ⊎ (is_loop label (new position) ≡ true)
+            → (is_label label (new position) ≡ true) ⊎ (is_lop label (new position) ≡ true)
             → IsNamed old since label)
         → Flows new it position
         → Flows other next position

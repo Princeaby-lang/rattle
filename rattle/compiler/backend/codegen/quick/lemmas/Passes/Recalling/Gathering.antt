@@ -27,17 +27,17 @@ from Rattle.flat_stages.specs.Building use IsSound, is_pure
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from Rattle.wide_run.specs.Run use AreBytes, Mem, load, perm_of
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Memory use Permission, allowed, can_read, load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from RattleLemmas.Proofs.Numbers use mul-two-pow-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Numbers use mul-two-pow-lt
 from native.Bits use bit_or_comm, two-pow-le-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
 from native.Nat use div-div-eq-div-mul, mod-eq_of_lt, pow-succ'
-from std.Bool use Bool, and-false, cond, false, true, ◌&&◌
+from std.Bol use Bol, and-false, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -62,7 +62,7 @@ digit_loaded memory bytes (suc size) place (suc index) inside =
     ∙ digit_loaded memory bytes size (suc place) index (omega only inside)
     ∙ ap memory (omega only)
 
-allowed_join : (test : Permission → Bool) (permissions : ℕ → Permission) (low high total place : ℕ)
+allowed_join : (test : Permission → Bol) (permissions : ℕ → Permission) (low high total place : ℕ)
     → low + high ≡ total
     → allowed test permissions low place ≡ true
     → allowed test permissions high (place + low) ≡ true
@@ -182,10 +182,10 @@ fits_above : (n start count width : ℕ)
     → n < 256 ^ count
     → start + count ≤ width
     → n * 256 ^ start < 256 ^ width
-fits_above n start count width small room =
+fits_above n start count width small rom =
     let moved = mul-two-pow-lt (8 * count) (8 * start) (rw (in_bits count) at small) in
     let enough : 2 ^ (8 * count + 8 * start) ≤ 2 ^ (8 * width) =
-      two-pow-le-two-pow _ _ (omega only room) in
+      two-pow-le-two-pow _ _ (omega only rom) in
     rw (in_bits start, in_bits width) (omega only (moved, enough))
 
 moved_up : (n start count width : ℕ)
@@ -194,8 +194,8 @@ moved_up : (n start count width : ℕ)
     → start + count ≤ width
     → bin BinOp.Shl (width_of width) n (8 * start) ≡ n * 256 ^ start
 unfolding bin
-moved_up n start count width wide (small, few) room =
-    let fits = rw (in_bits start) at (fits_above n start count width small room) in
+moved_up n start count width wide (small, few) rom =
+    let fits = rw (in_bits start) at (fits_above n start count width small rom) in
     shifted_up width n (8 * start) wide few
     ∙ rw (in_bits start) (elim wide [
       | inl four ↦ rw four (mod-eq_of_lt (rw four at fits))
@@ -239,7 +239,7 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
     pub may_read : allowed can_read (perm_of m) count at ≡ true
     pub is_it : it ≡ found_at m at count
 
-  mod _ (is_clean : Bool) (is_plain may_get : ℕ → Bool)
+  mod _ (is_clean : Bol) (is_plain may_get : ℕ → Bol)
       (rules : ArePlain old is_clean is_plain may_get)
       (clean : PointNowhere old placement is_clean is_plain may_get rules now)
       (base : is_plain whole.a ≡ true) (sound : IsSound old placement m.space.symbol now)
@@ -317,7 +317,7 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
           → value old placement now piece ≡ some (found_at m place width)
           → number old placement now wide high ≡ some n
           → n ≡ load_bytes m.at width place * 256 ^ start
-      shifted_piece high place n wide (kind, up, first, second, count) (room, within) is_part
+      shifted_piece high place n wide (kind, up, first, second, count) (rom, within) is_part
             found =
           let op = op_at old high in
           let (it, is_word, is_number) = bind_found (word old placement now high) _ found in
@@ -338,12 +338,12 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
             sym own_number
             ∙ ap (number_in op.width)
                 (some-injective _ _ (sym (value_of piece own is_own) ∙ is_part))
-            ∙ number_found m bytes place width op.width (omega only room)) in
+            ∙ number_found m bytes place width op.width (omega only rom)) in
           let small = load_bytes-lt m.at bytes width place in
           let moved =
             moved_up number_there start width op.width
               (four_or_eight op.width (only_if_found (is_wide op.width) _ is_wide_op).0)
-              (small, grind_qf only (few, count)) room in
+              (small, grind_qf only (few, count)) rom in
           let is_it : it ≡ plain (number_there * 256 ^ start) =
             sym (some-injective _ it made)
             ∙ ap (λ k. plain (bin BinOp.Shl (width_of op.width) left k)) (sym same ∙ count)
@@ -375,13 +375,13 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
           → number old placement now wide high ≡ some over
           → it ≡ plain (bit_or under over)
           → IsFound (start + width) it
-      by_or high under over wide it moves room is_under is_over is_both =
-          let (below, so_far, is_low) = low_number under wide (omega only room.1) is_under in
+      by_or high under over wide it moves rom is_under is_over is_both =
+          let (below, so_far, is_low) = low_number under wide (omega only rom.1) is_under in
           above below it so_far λ is_part.
             is_both
             ∙ ap (λ n. plain (bit_or n over)) is_low
             ∙ ap (λ n. plain (bit_or (load_bytes m.at start so_far.at) n))
-                (shifted_piece high (so_far.at + start) over wide moves room is_part is_over)
+                (shifted_piece high (so_far.at + start) over wide moves rom is_part is_over)
             ∙ combined m bytes so_far.at start width
 
       by_join : (op : Op) (it : Word)
@@ -402,7 +402,7 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
             sym (some-injective _ it made)
             ∙ joined m bytes so_far.at start width op below added (keeps, at, size)
                 (so_far.is_it, same)
-      by_join op it (combines high (kind, ors) order moves room) found =
+      by_join op it (combines high (kind, ors) order moves rom) found =
           let (bits, is_bits, made) =
             bind_found
               (on_numbers old placement now op
@@ -419,11 +419,11 @@ mod _ (old : Program) (shaped : IsShaped old) (placement : Placement) (now : Sta
             ∙ ap plain (sym (some-injective _ bits same) ∙ is_or op.width left right) in
           elim order [
             | inl (first, second) ↦
-                by_or high left right op.width it moves room
+                by_or high left right op.width it moves rom
                   (ap (number old placement now op.width) (sym first) ∙ is_left)
                   (ap (number old placement now op.width) (sym second) ∙ is_right) is_it
             | inr (first, second) ↦
-                by_or high right left op.width it moves room
+                by_or high right left op.width it moves rom
                   (ap (number old placement now op.width) (sym second) ∙ is_right)
                   (ap (number old placement now op.width) (sym first) ∙ is_left)
                   (is_it ∙ ap plain (bit_or_comm left right))

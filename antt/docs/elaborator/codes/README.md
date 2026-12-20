@@ -1,6 +1,6 @@
 # The codes of antt's findings
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 An error from antt can carry a *finding*: a typed value that says what antt found. A finding is a variant of a Rust enum, with typed fields (`../messages-as-data.md`).
 A Rust caller has it from `Message::matter()`; `antt report` writes it under `"matter"` (`../s7-report-and-formatter.md`, 7.2).
@@ -30,7 +30,7 @@ To find a code, search this folder for it with its backticks: its row begins wit
 - [`Internal`](Internal.md)
 - [`KernelRejected`](KernelRejected.md)
 - [`Layout`](Layout.md)
-- [`LevelTooLarge`](LevelTooLarge.md)
+- [`LevelToLarge`](LevelToLarge.md)
 - [`MissingCases`](MissingCases.md)
 - [`NestedRecursion`](NestedRecursion.md)
 - [`NoModule`](NoModule.md)
@@ -39,7 +39,7 @@ To find a code, search this folder for it with its backticks: its row begins wit
 - [`NotStrictlyPositive`](NotStrictlyPositive.md)
 - [`NotStructural`](NotStructural.md)
 - [`NotYetSupported`](NotYetSupported.md)
-- [`NumeralTooLarge`](NumeralTooLarge.md)
+- [`NumeralToLarge`](NumeralToLarge.md)
 - [`OverlappingClauses`](OverlappingClauses.md)
 - [`Parse`](Parse.md)
 - [`ResourceLimit`](ResourceLimit.md)
@@ -77,14 +77,14 @@ In the report such a finding's fields stand under `"found"`.
 ## The types of the fields
 
 A field holds one of antt's basic data, or a value of a type that is declared by the same macro as the findings. `Box` changes nothing in the report, an `Option` that is empty is `null`, and a `Vec` is a list.
-The basic data: `DeclaredSyntax`, `EndingToken`, `ErrorKind`, `FilePath`, `HeldMessage`, `Import`, `ImportRefused`, `ImportedSyntax`, `Limit`, `LimitMet`, `MetaName`, `NamePart`, `NamedItem`, `NotHad`, `NotYet`, `Place`, `Quoted`, `Rw`, `ShownLevel`, `ShownTerm`, `Span`, `WordsOfATactic`, `bool`, `i128`, `u32`, `u64`, `usize`. What each is: `../messages-as-data.md`, section 3; how the report writes it: `../s7-report-and-formatter.md`, 7.2.
+The basic data: `DeclaredSyntax`, `EndingToken`, `ErrorKind`, `FilePath`, `HeldMessage`, `Import`, `ImportRefused`, `ImportedSyntax`, `Limit`, `LimitMet`, `MetaName`, `NamePart`, `NamedItem`, `NotHad`, `NotYet`, `Place`, `Quoted`, `Rw`, `ShownLevel`, `ShownTerm`, `Span`, `WordsOfATactic`, `bol`, `i128`, `u32`, `u64`, `usize`. What each is: `../messages-as-data.md`, section 3; how the report writes it: `../s7-report-and-formatter.md`, 7.2.
 
 A declared type is an enum of *forms*, a struct, or a new name for another type.
 The report writes an enum's value as an object with `"form"`, the form's name, beside the form's fields; a struct's as an object of its fields.
 A form's name may still change, with a notice: it is not promised as a code is.
 What the report writes under `"added"`, beside a finding's fields, is a list of `Added`.
 
-A value does not name its type, and several enums have forms of one name. So to read a value, start from its finding's row, which names the field's type, and look that type up.
+A value does not name its type, and several enums have forms of one name. So to read a value, start from its finding's row, which names the field's type, and lok that type up.
 To find a type, search this folder for `## ` and then its name in backticks: its section begins so.
 Where two types have one name, a field means the one that its own file declares.
 (This page lists no type by its name, so that two changes that each add a type can be merged.)

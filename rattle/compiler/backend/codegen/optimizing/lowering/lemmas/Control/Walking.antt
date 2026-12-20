@@ -32,7 +32,7 @@ from RattleDenotation.Denotation use Flow
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, map
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some as Some
@@ -40,14 +40,14 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## The half that knows open locals
 
-pub fewer_loans : {is_generic : Bool} (fewer : Loans) {all : Loans}
+pub fewer_loans : {is_generic : Bol} (fewer : Loans) {all : Loans}
     → AreAmong fewer all
     → MayLend is_generic all
     → MayLend is_generic fewer
 fewer_loans _ among may direct loan listed = may direct loan (among loan listed)
 
 pub lends_freely :
-    {is_generic : Bool} (loans : Loans) → is_generic ≡ true → MayLend is_generic loans
+    {is_generic : Bol} (loans : Loans) → is_generic ≡ true → MayLend is_generic loans
 lends_freely _ generic direct = absurd (false≢true (sym direct ∙ generic))
 
 pub still_lends : {before after : Kind} (loans : Loans)
@@ -66,7 +66,7 @@ serves_directly direct plain = record {
 }
 
 pub without_hints :
-    {it : Run} {basis : Fixed} (shared : Shared) (returning : _) (is_borrowing : Bool)
+    {it : Run} {basis : Fixed} (shared : Shared) (returning : _) (is_borrowing : Bol)
     → Serves it basis (record shared { returning = returning; is_borrowing = is_borrowing })
     → Serves it basis shared
 without_hints _ _ _ serves = record {
@@ -137,21 +137,21 @@ mod _ {f g : Nesting → Nesting} {a b c : Lowering} {s t u : Shared} {First Sec
         Serves it (fixed c) u → Serves it (fixed a) s × Then First Second it graph from to
   both_achieve first second =
       conclude _ (first.achieves ▸ rescoped a second.achieves)
-        λ _ _ _ _ _ (middle, sooner, later) serves.
+        λ _ _ _ _ _ (middle, soner, later) serves.
           let (between, is_second) = later serves in
-          let (before, is_first) = sooner between in (before, (middle, is_first, is_second))
+          let (before, is_first) = soner between in (before, (middle, is_first, is_second))
 
   infixl 30 ◌⊳◌
   pub ◌⊳◌ :
       Strides f a b s t First
       → Strides g b c t u Second
       → Strides (λ it. g (f it)) a c s u (Then First Second)
-  ◌⊳◌ sooner later = record {
-    nests = later.nests ∙ ap g sooner.nests;
+  ◌⊳◌ soner later = record {
+    nests = later.nests ∙ ap g soner.nests;
     is_walking = later.is_walking;
-    same_kind = later.same_kind ∙ sooner.same_kind;
-    adds = asks_both sooner.adds later.adds;
-    achieves = both_achieve sooner later;
+    same_kind = later.same_kind ∙ soner.same_kind;
+    adds = asks_both soner.adds later.adds;
+    achieves = both_achieve soner later;
   }
 
 pub arrive :

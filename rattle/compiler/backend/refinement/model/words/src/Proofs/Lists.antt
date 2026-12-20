@@ -1,17 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Membership in the lists that the model's functions make. `X86.Proofs.Basics` has more.
+-- Membership in the lists that the model's functions make. `X86.Profs.Basics` has more.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleX86Words.Lists use Every
 from X86.Init use DecidableEq, eqNat, ◌==◌
-from X86.Proofs.Basics use any_mem, by_cases
+from X86.Profs.Basics use any_mem, by_cases
 from X86.Std.List use
     List, [], all, any, contains, filter, flatten, head, length, map, range, range', tail, zip,
     ◌++◌, ◌∈◌, ◌∷◌
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, subst⁻¹, ◌≡◌
 
@@ -63,24 +63,24 @@ mod _ {A : Type 0} where
   -- ## Tests
 
   pub passes_of_all :
-      (test : A → Bool) {a : A} {l : List A} → a ∈ l → all l test ≡ true → test a ≡ true
+      (test : A → Bol) {a : A} {l : List A} → a ∈ l → all l test ≡ true → test a ≡ true
   passes_of_all test head passed = grind_qf
   passes_of_all test (tail later) passed = passes_of_all test later grind_qf
 
   pub any_found :
-      (xs : List A) (test : A → Bool) → any xs test ≡ true → (a : A) × (a ∈ xs) × (test a ≡ true)
+      (xs : List A) (test : A → Bol) → any xs test ≡ true → (a : A) × (a ∈ xs) × (test a ≡ true)
   any_found [] test passed = absurd (false≢true passed)
   any_found (first ∷ rest) test passed =
       by_cases (test first) (λ yes. (first, head, yes))
         λ no. let later = any_found rest test grind_qf in (later.0, tail later.1, later.2)
 
   pub not-any :
-      (xs : List A) (test : A → Bool) → Every xs (λ a. test a ≡ false) → any xs test ≡ false
+      (xs : List A) (test : A → Bol) → Every xs (λ a. test a ≡ false) → any xs test ≡ false
   not-any [] test _ = refl
   not-any (first ∷ rest) test fails = rw (fails first head) (not-any rest test (Every-tail fails))
 
   pub filter_keeps_all :
-      (test : A → Bool) (xs : List A) → Every xs (λ a. test a ≡ true) → filter test xs ≡ xs
+      (test : A → Bol) (xs : List A) → Every xs (λ a. test a ≡ true) → filter test xs ≡ xs
   filter_keeps_all test [] _ = refl
   filter_keeps_all test (first ∷ rest) passes =
       rw (passes first head, filter_keeps_all test rest (Every-tail passes))

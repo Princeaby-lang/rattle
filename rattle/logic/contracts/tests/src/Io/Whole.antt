@@ -10,17 +10,17 @@ from RattleContracts.Ambient {𝓁} use with_no_statics
 from RattleContracts.Crate {𝓁} use Crate, crate, declares, no_exports
 from RattleContracts.Forms.RunsMain {0, 𝓁} use starting
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, MayFinish, guarantee_for, incorrect,
+    Executable, ExecutableProf, InExecutable, IsAdequate, MayFinish, guarantee_for, incorrect,
     is_granted, main_call, program_for, verified_correct
 from RattleContracts.Program {𝓁} use MeetsIn, Platform
 from RattleContracts.Theorem {𝓁} use no_more, ◌&◌
 from RattleContractsTests.Io.Code use
-    aborts_after_writing, main_id, native_loop, run_loop_id, writes_and_aborts
+    aborts_after_writing, main_id, native_lop, run_lop_id, writes_and_aborts
 from RattleContractsTests.Io.Echo {𝓁} use
     CaughtUp, EndsWell, echo_crate, echo_proved, logging, server_contract, server_declared
-from RattleContractsTests.Io.EventLoop {𝓁} use event_loop, event_loop_meets
+from RattleContractsTests.Io.EventLop {𝓁} use event_lop, event_lop_meets
 from RattleContractsTests.Io.Interface {𝓁} use
-    Assumed, foreign_exports, run_loop_assumed, run_loop_contract
+    Assumed, foreign_exports, run_lop_assumed, run_lop_contract
 from RattleContractsTests.Io.Protocol {𝓁} use Echoes, echo
 from RattleContractsTests.Io.WriteAll {𝓁} use write_crate, write_proved
 from RattleContractsTests.Support.CallNames use are_same
@@ -48,18 +48,18 @@ from RattleOwnership.Values use int_type
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Outside use Exchange, calls_of
-from RattleSep.Proofs.Claim use IsAllowed
+from RattleSep.Profs.Claim use IsAllowed
 from RattleSep.Statements.Control {𝓁} use past_reserve
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use comm, forget, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepAssertion {𝓁} use comm, forget, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
 from RattleTriples.Fold use Fold, partial_fold
 from RattleTriples.Outside use Ending
 from RattleTriples.Rule {𝓁} use Code
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -73,19 +73,19 @@ echoing platform crates =
       Exits = λ status calls. Lift {0, 𝓁} ((status ≡ 0) × CaughtUp (events_of calls));
     }
 
-abbrev pub server : Chip → (run_loop : List Value → Code Value) → Executable
-server chip run_loop =
+abbrev pub server : Chip → (run_lop : List Value → Code Value) → Executable
+server chip run_lop =
     echoing
       (record (on_linux chip) {
-        foreign = λ _ arguments _. run_loop arguments;
+        foreign = λ _ arguments _. run_lop arguments;
         assumed = foreign_exports;
       })
       [ write_crate, echo_crate ]
 
 -- The one assumption.
-pub record KeepsItsContract (run_loop : List Value → Code Value) : Type (𝓁 + 2) where
+pub record KeepsItsContract (run_lop : List Value → Code Value) : Type (𝓁 + 2) where
   pub meets : ⦃R : Resources⦄ ⦃S : Setting⦄ (fold : Fold) (I : Formula)
-      → Meets (λ arguments _. run_loop arguments) (row_of (run_loop_contract fold I))
+      → Meets (λ arguments _. run_lop arguments) (row_of (run_lop_contract fold I))
 
 other_files : (file : ℕ) → (has_file [ 2 ] file || false) ≡ true → has_file echo.files file ≡ false
 other_files _ is_logger = grind_qf only is_logger
@@ -94,7 +94,7 @@ apart_from_echo :
     (it : SystemRequest) → logging.calls it ≡ true → has_file echo.files (file_for it) ≡ false
 apart_from_echo it = by_name (is_named "exit_group" it.name) refl
   where
-    by_name : (is_exit : Bool)
+    by_name : (is_exit : Bol)
         → is_named "exit_group" it.name ≡ is_exit
         → (has_file [ 2 ] (file_for it) || is_exit) ≡ true
         → has_file echo.files (file_for it) ≡ false
@@ -103,12 +103,12 @@ apart_from_echo it = by_name (is_named "exit_group" it.name) refl
           (sym (are_same "exit_group" it.name named))
     by_name false _ is_logger = other_files (file_for it) is_logger
 
-mod _ (chip : Chip) (run_loop : List Value → Code Value) (assumed : KeepsItsContract run_loop) where
-  mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (inside : InExecutable (server chip run_loop)) where
+mod _ (chip : Chip) (run_lop : List Value → Code Value) (assumed : KeepsItsContract run_lop) where
+  mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (inside : InExecutable (server chip run_lop)) where
     foreign_meets :
-        (f : Callee) (s : Row) → Assumed f s → MeetsIn (program_for (server chip run_loop)) f s
-    foreign_meets _ _ (run_loop_assumed fold I) = λ z arguments typed.
-        past_reserve true for_frame (run_loop arguments)
+        (f : Callee) (s : Row) → Assumed f s → MeetsIn (program_for (server chip run_lop)) f s
+    foreign_meets _ _ (run_lop_assumed fold I) = λ z arguments typed.
+        past_reserve true for_frame (run_lop arguments)
           (assumed.meets ⦃R = R⦄ ⦃S = S⦄ fold I z arguments typed)
 
     may_exit :
@@ -116,11 +116,11 @@ mod _ (chip : Chip) (run_loop : List Value → Code Value) (assumed : KeepsItsCo
     may_exit how events well =
         let (is_exit, caught_up) = well.lower in
         subst (λ (g : Guarantee {𝓁}). g.Final how events) inside.claims
-          (subst (λ o. MayFinish (server chip run_loop) o events) (sym is_exit)
+          (subst (λ o. MayFinish (server chip run_lop) o events) (sym is_exit)
             (inr (record { lower = (refl, caught_up) })))
 
-    proof : ExecutableProof (server chip run_loop)
-    proof = record {
+    prof : ExecutableProf (server chip run_lop)
+    prof = record {
       each_crate =
           let globals = with_no_statics inside.ambient in
           let can_write = call_as_on_linux inside "write" refl in
@@ -147,43 +147,43 @@ mod _ (chip : Chip) (run_loop : List Value → Code Value) (assumed : KeepsItsCo
         declared =
             by_permission logging (row_of server_contract)
               (declares inside.sees.1.0 server_declared)
-              (is_granted (server chip run_loop) inside apart_from_echo);
+              (is_granted (server chip run_lop) inside apart_from_echo);
         picked = λ _ _. tt;
         signature = refl;
         credits = 0;
         fits = λ _ _. (refl, ⊑_refl, refl, may_call_below partial_fold);
         pre = λ _ _. entailed (
             comm _ _
-            ⨾ mono (forget ⨾ give may_exit) (choosing _ ([], refl, tt) (no_events_yet echo)));
+            ⨾ mono (forget ⨾ give may_exit) (chosing _ ([], refl, tt) (no_events_yet echo)));
         post = λ _ _ _. anything;
       });
     }
 
-  pub echoes : IsAdequate (server chip run_loop)
-  echoes = verified_correct (server chip run_loop) (record {
+  pub echoes : IsAdequate (server chip run_lop)
+  echoes = verified_correct (server chip run_lop) (record {
     no_clash = refl;
-    loads = no_statics_load (program_for (server chip run_loop)) refl;
+    loads = no_statics_load (program_for (server chip run_lop)) refl;
     may_be_silent = record { lower = ([], refl, tt) };
-    proof = proof;
+    prof = prof;
   })
 
-pub echoes_with_no_assumption : (chip : Chip) → IsAdequate (server chip event_loop)
-echoes_with_no_assumption chip = echoes chip event_loop (record { meets = event_loop_meets })
+pub echoes_with_no_assumption : (chip : Chip) → IsAdequate (server chip event_lop)
+echoes_with_no_assumption chip = echoes chip event_lop (record { meets = event_lop_meets })
 
-abbrev with_a_native_loop : Executable
-with_a_native_loop =
+abbrev with_a_native_lop : Executable
+with_a_native_lop =
     echoing (on_linux little64)
-      [ write_crate, echo_crate, crate no_exports [ (run_loop_id, native_loop) ] ]
+      [ write_crate, echo_crate, crate no_exports [ (run_lop_id, native_lop) ] ]
 
 abbrev one_byte_echoed : List Event
 one_byte_echoed = [ input 0 [ 97 ], output 1 [ 97 ], input 0 [] ]
 
 -- It does echo, and doesn't just abort.
 pub one_run :
-    let e = with_a_native_loop in
+    let e = with_a_native_lop in
     MayShow (program_for e) (main_call e) Outcome.stopped one_byte_echoed
 one_run =
-    let e = with_a_native_loop in
+    let e = with_a_native_lop in
     may_show (program_for e) (main_call e) [ (0, 0), (0, 97), (0, 0) ] Outcome.stopped
       one_byte_echoed refl
 

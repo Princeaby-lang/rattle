@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/nested_recursion.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -11,7 +11,7 @@ What stands around the type being declared, which decides what the advice says.
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `data` | `Data` | a data type | `named: NamedItem`; `constructors: Vec<NamedItem>` |
-| `definition` | `Definition` | a definition, which antt does not look through here | `named: NamedItem` |
+| `definition` | `Definition` | a definition, which antt does not lok through here | `named: NamedItem` |
 | `extension-type` | `ExtensionType` | an extension type: no way round is known | none |
 | `pair` | `Pair` | a pair type, `A × B` | none |
 | `record` | `Record` | a record type that has a name | `named: NamedItem` |

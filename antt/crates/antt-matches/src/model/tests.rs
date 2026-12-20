@@ -336,7 +336,7 @@ fn a_limit_is_a_stop() {
     let Err(stop) = p.m.sort(p.nat) else {
         panic!("no step is left")
     };
-    let asking = Asking::of(Asked::new(Rule::Root, Premise::GoalSort), Vec::new());
+    let asking = Asking::of(Asked::new(Rule::Rot, Premise::GoalSort), Vec::new());
     let failed = finish(&mut p.m, stop, asking, Label::empty(Form::Clauses), Span(0));
     assert!(matches!(failed.into_parts().0, Why::Limit { .. }));
 }
@@ -582,7 +582,7 @@ fn the_initial_state_has_the_binders_that_the_clauses_fill() {
     assert_eq!(types_of(&p, &st), ["Type0", "ℕ", "(Vec A n)"]);
     assert_eq!(p.m.show(st.goal), "((_ : ℕ) → ℕ)");
     assert!(st.label.columns.len() == 3 && st.label.in_order() == st.label.columns);
-    let implicit: Vec<bool> = st
+    let implicit: Vec<bol> = st
         .label
         .columns
         .iter()
@@ -599,7 +599,7 @@ fn the_initial_state_has_the_binders_that_the_clauses_fill() {
 }
 
 #[test]
-fn clauses_of_two_lengths_or_too_long_are_refused() {
+fn clauses_of_two_lengths_or_to_long_are_refused() {
     let mut p = Prelude::new();
     let ty = a_declared_type(&mut p);
     for clauses in [vec![clause(0, 2), clause(1, 1)], vec![clause(0, 4)]] {
@@ -805,7 +805,7 @@ fn the_derived_definitions_compute() {
 #[test]
 fn what_is_stuck_on_a_metavariable_waits() {
     // 2.11: no rule treats *waits* as *none*; 16.2: a no only if it fails whatever ?m is solved by
-    let ask = |f: &dyn Fn(&mut Prelude, Val) -> bool| {
+    let ask = |f: &dyn Fn(&mut Prelude, Val) -> bol| {
         let mut p = Prelude::new();
         let hole = p.m.meta(MetaId(3));
         let zero = p.zero_value();
@@ -961,7 +961,7 @@ fn a_term_written_by_hand_is_read_and_its_clauses_hold_by_refl() {
     p.read(ZIP_PRELUDE, &no_serve(), &mut compile).unwrap();
     // (the last statement is ill typed on purpose where B is not A; the model only compares)
     p.read(ZIP_HAND, &no_serve(), &mut compile).unwrap();
-    let said: Vec<(&str, bool)> = p.statements.iter().map(|(n, b)| (n.as_str(), *b)).collect();
+    let said: Vec<(&str, bol)> = p.statements.iter().map(|(n, b)| (n.as_str(), *b)).collect();
     assert_eq!(said, [("cl-1", true), ("cl-2", true), ("wrong", false)]);
 }
 
@@ -1290,24 +1290,24 @@ fn a_mutual_block_of_functions_is_read_compiled_and_computes() {
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 mutual
-  even : ℕ → Bool
+  even : ℕ → Bol
   even zero = true
   even (suc n) = odd n
-  odd : ℕ → Bool
+  odd : ℕ → Bol
   odd zero = false
   odd (suc n) = even n
-e0 : Id Bool (even zero) true
+e0 : Id Bol (even zero) true
 e0 = refl
-e3 : Id Bool (even (suc (suc (suc zero)))) false
+e3 : Id Bol (even (suc (suc (suc zero)))) false
 e3 = refl
-o3 : Id Bool (odd (suc (suc (suc zero)))) true
+o3 : Id Bol (odd (suc (suc (suc zero)))) true
 o3 = refl
-cl : (n : ℕ) → Id Bool (even (suc n)) (odd n)
+cl : (n : ℕ) → Id Bol (even (suc n)) (odd n)
 cl n = refl
-wrong : Id Bool (odd zero) true
+wrong : Id Bol (odd zero) true
 wrong = refl
 ";
     assert_eq!(p.read(text, &serve, &mut compile), Ok(()));
@@ -1564,11 +1564,11 @@ struct Circle {
     base_value: Val,
 }
 
-/// `data S¹ = base | loop (i : 𝕀) [ i = 0 ↦ base | i = 1 ↦ base ]`.
+/// `data S¹ = base | lop (i : 𝕀) [ i = 0 ↦ base | i = 1 ↦ base ]`.
 fn circle(p: &mut Prelude) -> Circle {
     let sort = p.m.declare_data("S¹", 0, Vec::new(), Vec::new());
     let base = p.m.declare_con(sort, "base", Vec::new(), Vec::new());
-    let lp = p.m.declare_con(sort, "loop", Vec::new(), Vec::new());
+    let lp = p.m.declare_con(sort, "lop", Vec::new(), Vec::new());
     let interval = p.m.interval();
     let (i, i_value) = p.m.generic("i", interval);
     let (zero, one) = (p.m.end(false), p.m.end(true));
@@ -1629,7 +1629,7 @@ fn a_path_constructor_computes_where_a_face_holds() {
         assert_eq!(p.m.show(at_the_end), "base");
     }
     let open = p.m.con_value(c.lp, vec![i]);
-    assert_eq!(p.m.show(open), "(loop i)");
+    assert_eq!(p.m.show(open), "(lop i)");
     // by σ
     let closed = ok(p.m.instance(open, &[(i_var, one)]));
     assert_eq!(p.m.show(closed), "base");
@@ -1685,18 +1685,18 @@ fn an_extension_type_has_its_boundary_and_eta() {
     let (i, i_value) = p.m.generic("i", interval);
     let (zero, one) = (p.m.end(false), p.m.end(true));
     let (at_0, at_1) = (p.m.face_eq(i_value, zero), p.m.face_eq(i_value, one));
-    let loops = p.m.ext_value(
+    let lops = p.m.ext_value(
         vec![i],
         c.ty,
         vec![(at_0, c.base_value), (at_1, c.base_value)],
     );
     assert!(matches!(
-        ok(judge::type_head_or_none(&mut p.m, loops)).0,
+        ok(judge::type_head_or_none(&mut p.m, lops)).0,
         TypeHead::Ext { dims: 1 }
     ));
-    assert!(matches!(ok(p.m.sort(loops)), SortOf::Kan(0)));
+    assert!(matches!(ok(p.m.sort(lops)), SortOf::Kan(0)));
     // a NEUTRAL of that type meets the boundary
-    let (_, q) = p.m.outer("q", loops);
+    let (_, q) = p.m.outer("q", lops);
     let at_the_end = ok(p.m.ext_apply(q, &[one]));
     assert_eq!(p.m.show(at_the_end), "base");
     let (_, j) = p.m.outer("j", interval);
@@ -1706,9 +1706,9 @@ fn an_extension_type_has_its_boundary_and_eta() {
     let (k, k_value) = p.m.generic("k", interval);
     let body = ok(p.m.ext_apply(q, &[k_value]));
     let long = p.m.ext_lam_value(vec![k], body);
-    assert!(ok(judge::converts(&mut p.m, long, q, loops)).is_ok());
+    assert!(ok(judge::converts(&mut p.m, long, q, lops)).is_ok());
     // opened at fresh dimensions: a row for each face
-    let (dims, at) = ok(judge::opened(&mut p.m, loops, &[Hint::Nothing]));
+    let (dims, at) = ok(judge::opened(&mut p.m, lops, &[Hint::Nothing]));
     assert!(dims.len() == 1 && at.faces.len() == 2);
     assert_eq!(p.m.show(at.family), "S¹");
 }
@@ -1782,11 +1782,11 @@ const CIRCLE: &str = "
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 ";
 
 /// Reads `text` after [`CIRCLE`], every function compiled by the crate; what the reader or the crate says of it.
@@ -1810,11 +1810,11 @@ fn a_function_on_the_circle_is_compiled() {
         "
 f : S¹ → ℕ
 f base = zero
-f (loop i) = zero
+f (lop i) = zero
 at-base : Id ℕ (f base) zero
 at-base = refl
-at-loop : (j : 𝕀) → Id ℕ (f (loop j)) zero
-at-loop j = refl
+at-lop : (j : 𝕀) → Id ℕ (f (lop j)) zero
+at-lop j = refl
 ",
     );
     assert_eq!(said, Ok(()));
@@ -1828,7 +1828,7 @@ fn a_face_that_is_not_met_is_refused() {
         "
 f : S¹ → ℕ
 f base = zero
-f (loop i) = suc zero
+f (lop i) = suc zero
 ",
     );
     assert_eq!(said, Err("refused: FaceNotMet".to_owned()));
@@ -1840,9 +1840,9 @@ fn the_identity_on_the_circle() {
         "
 id : S¹ → S¹
 id base = base
-id (loop i) = loop i
-at-loop : (j : 𝕀) → Id S¹ (id (loop j)) (loop j)
-at-loop j = refl
+id (lop i) = lop i
+at-lop : (j : 𝕀) → Id S¹ (id (lop j)) (lop j)
+at-lop j = refl
 ",
     );
     assert_eq!(said, Ok(()));
@@ -1861,7 +1861,7 @@ data Vec (A : Type 0) : ℕ → Type 0 where
   cons : (n : ℕ) → A → Vec A n → Vec A (suc n)
 sv2 : (n : ℕ) (v : Vec ℕ (suc n)) (s : S¹) → ℕ
 sv2 n v base = n
-sv2 n (cons m a t) (loop i) = n
+sv2 n (cons m a t) (lop i) = n
 ",
     );
     assert_eq!(said, Ok(()));
@@ -1875,8 +1875,8 @@ Lp = (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 Qn : Type 0
 Qn = (i : 𝕀) → ℕ [ ]
 TB : S¹ → Type 0
-TB base = Bool
-TB (loop i) = Bool
+TB base = Bol
+TB (lop i) = Bol
 data D2 (s : S¹) : Type 0 where
   d0 d1 : D2 s
 data EE (A : Type 0) (a : A) : A → Type 0 where
@@ -1887,7 +1887,7 @@ data EE (A : Type 0) (a : A) : A → Type 0 where
 /// Γ. It is compiled at open `oi`, and at each end with the end written for `oi` in the text. What comes back: what
 /// was said of the base; and for each end what was said of the instance, with, where both are admitted, whether the
 /// base's type and term AT THAT σ convert with the instance's.
-fn law_2_at_the_ends(decl: &str) -> (Result<(), String>, Vec<Result<bool, String>>) {
+fn law_2_at_the_ends(decl: &str) -> (Result<(), String>, Vec<Result<bol, String>>) {
     let indented = |text: &str| text.lines().map(|l| format!("  {l}\n")).collect::<String>();
     let base = format!(
         "mod _ (oi : 𝕀) where\n{}",
@@ -1924,14 +1924,14 @@ fn law_2_at_the_ends(decl: &str) -> (Result<(), String>, Vec<Result<bool, String
     (said, ends)
 }
 
-const KEPT: [Result<bool, String>; 2] = [Ok(true), Ok(true)];
+const KEPT: [Result<bol, String>; 2] = [Ok(true), Ok(true)];
 
 #[test]
 fn law_2_a_body_that_names_a_dimension_of_gamma() {
-    let leaf = law_2_at_the_ends("@ : (b : Bool) → S¹\n@ true = loop oi\n@ false = base");
+    let leaf = law_2_at_the_ends("@ : (b : Bol) → S¹\n@ true = lop oi\n@ false = base");
     assert_eq!(leaf, (Ok(()), KEPT.to_vec()));
     let under_a_cube =
-        law_2_at_the_ends("@ : (x : S¹) (q : Qn) → ℕ\n@ base q = q oi\n@ (loop j) q = q oi");
+        law_2_at_the_ends("@ : (x : S¹) (q : Qn) → ℕ\n@ base q = q oi\n@ (lop j) q = q oi");
     assert_eq!(under_a_cube, (Ok(()), KEPT.to_vec()));
     let with_a_call =
         law_2_at_the_ends("@ : (n : ℕ) (q : Qn) → ℕ\n@ zero q = q oi\n@ (suc n) q = @ n q");
@@ -1947,7 +1947,7 @@ fn law_2_a_parameter_and_an_index_that_compute_on_a_dimension_of_gamma() {
     assert_eq!(index, (Ok(()), KEPT.to_vec()));
 }
 
-/// 2.2: `TB (p oi)`, p a path of Δ, has no head form, and at an end it is `Bool`: so the base is refused, and no law
+/// 2.2: `TB (p oi)`, p a path of Δ, has no head form, and at an end it is `Bol`: so the base is refused, and no law
 /// is owed. (Four rules once passed on there, and a flip was drawn through each.)
 #[test]
 fn law_2_a_type_that_computes_on_a_dimension_of_gamma_is_refused_at_the_base() {
@@ -1971,7 +1971,7 @@ fn law_2_a_hypothesis_among_the_binders_is_refused_at_the_base_and_at_both_ends(
 /// That the comparison above is no empty one: the base at `oi := 0` does NOT convert with the instance at 1.
 #[test]
 fn law_2s_comparison_can_say_no() {
-    let decl = "@ : (q : Qn) (b : Bool) → ℕ\n@ q true = q oi\n@ q false = zero";
+    let decl = "@ : (q : Qn) (b : Bol) → ℕ\n@ q true = q oi\n@ q false = zero";
     let text = format!(
         "{LINES}mod _ (oi : 𝕀) where\n  {}\n{}\n",
         decl.replace('@', "fb").replace('\n', "\n  "),
@@ -2037,7 +2037,7 @@ fn section_15_from_text() {
         refused("StaysOver")
     );
     assert_eq!(
-        said("f : (i : 𝕀) → Bool → (ℕ [ i = 0 ↦ zero ])\nf i true = zero\nf i false = zero"),
+        said("f : (i : 𝕀) → Bol → (ℕ [ i = 0 ↦ zero ])\nf i true = zero\nf i false = zero"),
         refused("GoalIsAPretype")
     );
     assert_eq!(
@@ -2047,7 +2047,7 @@ fn section_15_from_text() {
     // an entry at a pretype that names nothing of what is split stays where it stands, and the match is admitted
     assert_eq!(
         said(
-            "f : (i : 𝕀) (y : ℕ [ i = 0 ↦ zero ]) (b : Bool) → ℕ\nf i y true = y\nf i y false = zero"
+            "f : (i : 𝕀) (y : ℕ [ i = 0 ↦ zero ]) (b : Bol) → ℕ\nf i y true = y\nf i y false = zero"
         ),
         Ok(())
     );

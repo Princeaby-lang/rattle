@@ -35,7 +35,7 @@ pub enum View<'h> {
     Eq(Val, Val),
     And(Val, Val),
     Or(Val, Val),
-    ProofSort(Val),
+    ProfSort(Val),
     /// not read through solutions: `solved_level`
     Type(Level),
     /// closures: `scope_of` has their environment
@@ -84,7 +84,7 @@ pub enum View<'h> {
 pub enum Sort {
     Kan(Level),
     Pre,
-    /// 𝕀, 𝔽 or a sort of proofs
+    /// 𝕀, 𝔽 or a sort of profs
     Binder,
     /// not known yet
     Open(Option<BlankId>),
@@ -209,7 +209,7 @@ impl<'h> Machine<'h> {
             Kind::ExtLam => ExtLam(p(0)),
             Kind::Sub => Sub(p(0), p(1), p(2)),
             Kind::InS => InS(p(0)),
-            Kind::ProofSort => ProofSort(p(0)),
+            Kind::ProfSort => ProfSort(p(0)),
             Kind::CofEq => Eq(p(0), p(1)),
             Kind::CofAnd => And(p(0), p(1)),
             Kind::CofOr => Or(p(0), p(1)),
@@ -225,15 +225,15 @@ impl<'h> Machine<'h> {
     /// Panics unless `v` is an object of such a kind.
     #[inline(always)]
     #[track_caller]
-    pub(crate) fn assert_kind(&self, v: Val, is: impl FnOnce(Kind) -> bool) {
+    pub(crate) fn assert_kind(&self, v: Val, is: impl FnOnce(Kind) -> bol) {
         let kind = self.kind_of(v);
         assert!(kind.is_some_and(is), "a value of another kind: {kind:?}");
     }
 
-    /// `assert_kind` in test builds alone, for places where it would cost too much.
+    /// `assert_kind` in test builds alone, for places where it would cost to much.
     #[inline(always)]
     #[track_caller]
-    pub(crate) fn assert_kind_in_tests(&self, v: Val, is: impl FnOnce(Kind) -> bool) {
+    pub(crate) fn assert_kind_in_tests(&self, v: Val, is: impl FnOnce(Kind) -> bol) {
         if crate::hold::HOLDS {
             self.assert_kind(v, is)
         }
@@ -248,12 +248,12 @@ impl<'h> Machine<'h> {
     }
 
     /// Its text is `aux`, and `scope_of` has its environment.
-    pub fn is_closure(&self, v: Val) -> bool {
+    pub fn is_closure(&self, v: Val) -> bol {
         self.kind(v).is_closure()
     }
 
     /// Its part 0 is levels and symbols.
-    pub fn has_lenv(&self, v: Val) -> bool {
+    pub fn has_lenv(&self, v: Val) -> bol {
         use Kind::*;
         self.is_closure(v)
             || matches!(
@@ -265,7 +265,7 @@ impl<'h> Machine<'h> {
 
     /// An elimination of part 0.
     #[inline]
-    pub fn is_frame(&self, v: Val) -> bool {
+    pub fn is_frame(&self, v: Val) -> bol {
         v.neutral() && self.kind(v).tag() == Tag::Flex
     }
 
@@ -293,7 +293,7 @@ impl<'h> Machine<'h> {
 
     /// Through what waits, up to a folded call (perhaps under frames) or a head form.
     pub fn to_call(&mut self, mut v: Val) -> Val {
-        loop {
+        lop {
             v = self.open(v);
             let folded = |m: &mut Self| m.principal_of(v).tag() == Tag::Call;
             if !v.waits() || v.tag() != Tag::Cell && folded(self) {
@@ -352,8 +352,8 @@ impl<'h> Machine<'h> {
         sort
     }
 
-    /// A subtype, or a Π with one, or over 𝕀, 𝔽 or a proof.
-    pub fn is_pretype(&mut self, depth: u32, ty: Val) -> bool {
+    /// A subtype, or a Π with one, or over 𝕀, 𝔽 or a prof.
+    pub fn is_pretype(&mut self, depth: u32, ty: Val) -> bol {
         let ty = self.open(ty);
         if ty.tag() != Tag::Pi {
             return self.kind_of(ty) == Some(Kind::Sub);
@@ -469,7 +469,7 @@ impl<'h> Machine<'h> {
             (open @ Sort::Open(_), _) | (_, open) => open,
         };
         match self.view(ty) {
-            View::Interval | View::CofSort | View::ProofSort(_) => Sort::Binder,
+            View::Interval | View::CofSort | View::ProfSort(_) => Sort::Binder,
             View::Sub(..) => Sort::Pre,
             View::Type(l) => {
                 let l = self.solved_level(l);
@@ -705,13 +705,13 @@ impl<'h> Machine<'h> {
             return self.nat_node(n);
         }
         self.meter.charge((digits.len() as u64 / 64 + 1).pow(2));
-        self.meter.look();
+        self.meter.lok();
         let wide = num_bigint::BigUint::parse_bytes(digits.as_bytes(), 10)
             .expect("a numeral is decimal digits");
         self.out().mk(Node::Big(&wide.to_u32_digits()))
     }
 
-    /// Asked by whatever recurses: a step, and a look at the stack.
+    /// Asked by whatever recurses: a step, and a lok at the stack.
     #[inline(always)]
     pub fn deeper(&mut self) {
         self.meter.walk(1);
@@ -719,7 +719,7 @@ impl<'h> Machine<'h> {
         if self.meter.is_due() {
             self.weigh();
         }
-        self.meter.look();
+        self.meter.lok();
         self.meter.probe();
     }
 
@@ -739,13 +739,13 @@ impl<'h> Machine<'h> {
     #[inline(always)]
     pub fn a_rule(&mut self) {
         self.meter.charge(4 + self.pen.price());
-        self.meter.look();
+        self.meter.lok();
         self.meter.probe();
     }
 
     fn marks(&self) -> Marks {
         Marks {
-            frames: [self.sp, self.base, self.floor, self.outer_calls, self.older],
+            frames: [self.sp, self.base, self.flor, self.outer_calls, self.older],
             unrolling: (self.unrolling, self.conv.grounding),
             lists: [self.pending.len(), self.calls.len()],
             conv: self.conv.mark(),
@@ -765,7 +765,7 @@ impl<'h> Machine<'h> {
     }
 
     fn stopped(&mut self, at: Marks, payload: Box<dyn std::any::Any + Send>) -> Stopped {
-        [self.sp, self.base, self.floor, self.outer_calls, self.older] = at.frames;
+        [self.sp, self.base, self.flor, self.outer_calls, self.older] = at.frames;
         (self.unrolling, self.conv.grounding) = at.unrolling;
         if payload.downcast_ref() == Some(&Limit::Nesting) {
             self.recurring = self.under_way(at.lists).or(self.recurring);
@@ -812,13 +812,13 @@ impl<'h> Machine<'h> {
 struct Marks {
     frozen: [u32; 2],
     frames: [usize; 5],
-    unrolling: (u32, bool),
+    unrolling: (u32, bol),
     lists: [usize; 2],
     conv: crate::conv::Mark,
     reading: crate::read::Mark,
     ring: (usize, u32),
     meter: (u64, u32),
-    lazily: [bool; 6],
+    lazily: [bol; 6],
 }
 
 /// `Machine::catch` for whoever holds the machine.
@@ -878,7 +878,7 @@ impl Machine<'_> {
         match result {
             Ok(it) => Some(it),
             Err(Stopped::Limit(Limit::Steps)) if own => {
-                self.meter.look();
+                self.meter.lok();
                 None
             }
             Err(stopped) => stopped.go_on(),

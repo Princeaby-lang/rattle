@@ -281,7 +281,7 @@ pub mod TensorProduct where
     unfoldable pub from mathlib.LinearAlgebra.TensorProduct.Tower.TensorProduct.AlgebraTensorModule use
         curry, lift, lift-equiv, map, mk, uncurry
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Monoid use one-mul, mul-one
   pub from mathlib.Algebra.Group.Semigroup use mul_assoc
   pub from mathlib.Algebra.Algebra.Defs use Algebra
@@ -321,24 +321,24 @@ pub mod Algebra where
 
         pub add_comm_monoid_with_one-nat_cast-zero : ℕ↑ {R = A} 0 ⊗ₜ⟨ R ⟩ 𝟙 {α = B} ≐ 𝟘
         add_comm_monoid_with_one-nat_cast-zero =
-            in_eq (simp (Nat.cast-zero {R = A}, Root.TensorProduct.zero-tmul _))
+            in_eq (simp (Nat.cast-zero {R = A}, Rot.TensorProduct.zero-tmul _))
 
         pub add_comm_monoid_with_one-nat_cast-succ :
             (n : ℕ) → ℕ↑ {R = A} (n + 1) ⊗ₜ⟨ R ⟩ 𝟙 {α = B} ≐ ℕ↑ n ⊗ₜ⟨ R ⟩ 𝟙 + 𝟙
         add_comm_monoid_with_one-nat_cast-succ n =
             in_eq
-              (simp (Nat.cast-add {R = A} n 1, Nat.cast-one {R = A}, Root.TensorProduct.add-tmul))
+              (simp (Nat.cast-add {R = A} n 1, Nat.cast-one {R = A}, Rot.TensorProduct.add-tmul))
 
         instance abbrev pub add_comm_monoid_with_one : AddCommMonoidWithOne (A ⊗⟨ R ⟩ B)
         add_comm_monoid_with_one = record {
           to_add_monoid_with_one = record {
             to_nat_cast = record { nat_cast = λ n. ℕ↑ n ⊗ₜ⟨ R ⟩ 𝟙 };
-            to_add_monoid = Root.TensorProduct.add_monoid;
+            to_add_monoid = Rot.TensorProduct.add_monoid;
             to_one = has_one;
             nat_cast_zero' = add_comm_monoid_with_one-nat_cast-zero;
             nat_cast_succ' = add_comm_monoid_with_one-nat_cast-succ;
           };
-          add_comm' = (Root.TensorProduct.add_comm_semigroup {R = R} A B).add_comm';
+          add_comm' = (Rot.TensorProduct.add_comm_semigroup {R = R} A B).add_comm';
         }
 
         pub nat_cast_def : (n : ℕ) → ℕ↑ {R = A ⊗⟨ R ⟩ B} n ≡ ℕ↑ n ⊗ₜ⟨ R ⟩ 𝟙
@@ -347,7 +347,7 @@ pub mod Algebra where
         pub nat_cast_def' : (n : ℕ) → ℕ↑ {R = A ⊗⟨ R ⟩ B} n ≡ 𝟙 ⊗ₜ⟨ R ⟩ ℕ↑ n
         nat_cast_def' n =
             let e : (n • 𝟙 {α = A}) ⊗ₜ⟨ R ⟩ 𝟙 {α = B} ≡ 𝟙 {α = A} ⊗ₜ⟨ R ⟩ (n • 𝟙 {α = B}) =
-              Root.TensorProduct.smul-tmul n 𝟙 𝟙 in
+              Rot.TensorProduct.smul-tmul n 𝟙 𝟙 in
             nat_cast_def n ∙ (rw (nsmul-one {A = A} n, nsmul-one {A = B} n) at e)
 
       mod _ ⦃sA : NonUnitalNonAssocSemiring A⦄ ⦃modRA : Module R A⦄ ⦃scR : SMulCommClass R A A⦄
@@ -361,8 +361,8 @@ pub mod Algebra where
               (A ⊗⟨ R ⟩ B)
               R
               (A ⊗⟨ R ⟩ B →ₗ⟨ R ⟩ A ⊗⟨ R ⟩ B)
-              ⦃modRN = LinearMap.has_module ⦃scR₂ = Root.TensorProduct.smul_comm_class_left⦄⦄
-        mul = Root.TensorProduct.map₂ (LinearMap.mul R A) (LinearMap.mul R B)
+              ⦃modRN = LinearMap.has_module ⦃scR₂ = Rot.TensorProduct.smul_comm_class_left⦄⦄
+        mul = Rot.TensorProduct.map₂ (LinearMap.mul R A) (LinearMap.mul R B)
 
         pub mul_apply : (a₁ a₂ : A) (b₁ b₂ : B)
             → ⟦ mul ⟧₂ (a₁ ⊗ₜ⟨ R ⟩ b₁) (a₂ ⊗ₜ⟨ R ⟩ b₂) ≡ (a₁ * a₂) ⊗ₜ⟨ R ⟩ (b₁ * b₂)
@@ -474,7 +474,7 @@ pub mod Algebra where
 
       instance abbrev pub non_unital_non_assoc_semiring : NonUnitalNonAssocSemiring (A ⊗⟨ R ⟩ B)
       non_unital_non_assoc_semiring = record {
-        to_add_comm_monoid = Root.TensorProduct.add_comm_monoid;
+        to_add_comm_monoid = Rot.TensorProduct.add_comm_monoid;
         to_mul = has_mul;
         left_distrib' = non_unital_non_assoc_semiring-left_distrib;
         right_distrib' = non_unital_non_assoc_semiring-right_distrib;
@@ -491,15 +491,15 @@ pub mod Algebra where
       instance pub is_scalar_tower_right : ⦃stS : IsScalarTower S A A⦄ ⦃scR'' : SMulCommClass R S A⦄
           → IsScalarTower S (A ⊗⟨ R ⟩ B) (A ⊗⟨ R ⟩ B)
       is_scalar_tower_right = IsScalarTower.mk λ r x y.
-          Root.TensorProduct.induction_on y
+          Rot.TensorProduct.induction_on y
             (λ a b.
-              Root.TensorProduct.induction_on x
+              Rot.TensorProduct.induction_on x
                 (λ a' b'.
                   let e : r • a' ⊗ₜ⟨ R ⟩ b' * a ⊗ₜ⟨ R ⟩ b ≡ r • (a' ⊗ₜ⟨ R ⟩ b' * a ⊗ₜ⟨ R ⟩ b) =
-                    ap (◌* a ⊗ₜ⟨ R ⟩ b) (Root.TensorProduct.smul-tmul' r a' b')
+                    ap (◌* a ⊗ₜ⟨ R ⟩ b) (Rot.TensorProduct.smul-tmul' r a' b')
                     ∙ tmul-mul-tmul (r • a') a b' b
                     ∙ ap (λ t. t ⊗ₜ⟨ R ⟩ (b' * b)) (smul-mul_assoc r a' a)
-                    ∙ sym (Root.TensorProduct.smul-tmul' r (a' * a) (b' * b))
+                    ∙ sym (Rot.TensorProduct.smul-tmul' r (a' * a) (b' * b))
                     ∙ ap (λ t. r • t) (sym (tmul-mul-tmul a' a b' b)) in
                   in_eq e)
                 λ x₁ x₂ h₁ h₂.
@@ -521,16 +521,16 @@ pub mod Algebra where
       instance pub smul_comm_class_right : ⦃scS : SMulCommClass S A A⦄ ⦃scR'' : SMulCommClass R S A⦄
           → SMulCommClass S (A ⊗⟨ R ⟩ B) (A ⊗⟨ R ⟩ B)
       smul_comm_class_right = SMulCommClass.mk λ r x y.
-          Root.TensorProduct.induction_on y
+          Rot.TensorProduct.induction_on y
             (λ a b.
-              Root.TensorProduct.induction_on x
+              Rot.TensorProduct.induction_on x
                 (λ a' b'.
                   let e : r • (a' ⊗ₜ⟨ R ⟩ b' * a ⊗ₜ⟨ R ⟩ b) ≡ a' ⊗ₜ⟨ R ⟩ b' * r • a ⊗ₜ⟨ R ⟩ b =
                     ap (λ t. r • t) (tmul-mul-tmul a' a b' b)
-                    ∙ Root.TensorProduct.smul-tmul' r (a' * a) (b' * b)
+                    ∙ Rot.TensorProduct.smul-tmul' r (a' * a) (b' * b)
                     ∙ ap (λ t. t ⊗ₜ⟨ R ⟩ (b' * b)) (sym (mul-smul_comm r a' a))
                     ∙ sym (tmul-mul-tmul a' (r • a) b' b)
-                    ∙ ap (λ t. a' ⊗ₜ⟨ R ⟩ b' * t) (sym (Root.TensorProduct.smul-tmul' r a b)) in
+                    ∙ ap (λ t. a' ⊗ₜ⟨ R ⟩ b' * t) (sym (Rot.TensorProduct.smul-tmul' r a b)) in
                   in_eq e)
                 λ x₁ x₂ h₁ h₂.
                   let e : r • ((x₁ + x₂) * a ⊗ₜ⟨ R ⟩ b) ≡ (x₁ + x₂) * r • a ⊗ₜ⟨ R ⟩ b =
@@ -624,16 +624,16 @@ pub mod Algebra where
           ⦃scR' : SMulCommClass R B B⦄ ⦃stR' : IsScalarTower R B B⦄ where
         pub one-mul : (x : A ⊗⟨ R ⟩ B) → ⟦ mul ⟧₂ (𝟙 ⊗ₜ⟨ R ⟩ 𝟙) x ≡ x
         one-mul x =
-            Root.TensorProduct.induction_on {motive = λ z. 𝟙 ⊗ₜ⟨ R ⟩ 𝟙 * z ≡ z} x
+            Rot.TensorProduct.induction_on {motive = λ z. 𝟙 ⊗ₜ⟨ R ⟩ 𝟙 * z ≡ z} x
               (λ a b.
-                tmul-mul-tmul 𝟙 a 𝟙 b ∙ ap₂ (λ s t. s ⊗ₜ⟨ R ⟩ t) (Root.one-mul a) (Root.one-mul b))
+                tmul-mul-tmul 𝟙 a 𝟙 b ∙ ap₂ (λ s t. s ⊗ₜ⟨ R ⟩ t) (Rot.one-mul a) (Rot.one-mul b))
               λ y z hy hz. mul-add (𝟙 ⊗ₜ⟨ R ⟩ 𝟙) y z ∙ ap₂ ◌+◌ hy hz
 
         pub mul-one : (x : A ⊗⟨ R ⟩ B) → ⟦ mul ⟧₂ x (𝟙 ⊗ₜ⟨ R ⟩ 𝟙) ≡ x
         mul-one x =
-            Root.TensorProduct.induction_on {motive = λ z. z * 𝟙 ⊗ₜ⟨ R ⟩ 𝟙 ≡ z} x
+            Rot.TensorProduct.induction_on {motive = λ z. z * 𝟙 ⊗ₜ⟨ R ⟩ 𝟙 ≡ z} x
               (λ a b.
-                tmul-mul-tmul a 𝟙 b 𝟙 ∙ ap₂ (λ s t. s ⊗ₜ⟨ R ⟩ t) (Root.mul-one a) (Root.mul-one b))
+                tmul-mul-tmul a 𝟙 b 𝟙 ∙ ap₂ (λ s t. s ⊗ₜ⟨ R ⟩ t) (Rot.mul-one a) (Rot.mul-one b))
               λ y z hy hz. add-mul y z (𝟙 ⊗ₜ⟨ R ⟩ 𝟙) ∙ ap₂ ◌+◌ hy hz
 
         instance abbrev pub non_assoc_semiring : NonAssocSemiring (A ⊗⟨ R ⟩ B)
@@ -657,7 +657,7 @@ pub mod Algebra where
               (λ a c e b d f.
                 ap (λ u. ⟦ mul ⟧₂ u (e ⊗ₜ⟨ R ⟩ f)) (mul_apply a c b d)
                 ∙ mul_apply (a * c) e (b * d) f
-                ∙ ap₂ (λ u v. u ⊗ₜ⟨ R ⟩ v) (Root.mul_assoc a c e) (Root.mul_assoc b d f)
+                ∙ ap₂ (λ u v. u ⊗ₜ⟨ R ⟩ v) (Rot.mul_assoc a c e) (Rot.mul_assoc b d f)
                 ∙ sym (
                     ap (λ v. ⟦ mul ⟧₂ (a ⊗ₜ⟨ R ⟩ b) v) (mul_apply c e d f)
                     ∙ mul_apply a (c * e) b (d * f)))
@@ -672,7 +672,7 @@ pub mod Algebra where
                 (a : A) (b : B) (c : A) (d : B) (w : A ⊗⟨ R ⟩ B)
                 → m (m (a ⊗ₜ⟨ R ⟩ b) (c ⊗ₜ⟨ R ⟩ d)) w ≡ m (a ⊗ₜ⟨ R ⟩ b) (m (c ⊗ₜ⟨ R ⟩ d) w)
             g₂ m ar bs a b c d w =
-                Root.TensorProduct.induction_on
+                Rot.TensorProduct.induction_on
                   {motive = λ w.
                     m (m (a ⊗ₜ⟨ R ⟩ b) (c ⊗ₜ⟨ R ⟩ d)) w ≡ m (a ⊗ₜ⟨ R ⟩ b) (m (c ⊗ₜ⟨ R ⟩ d) w)}
                   w (λ e f. bs a c e b d f)
@@ -691,7 +691,7 @@ pub mod Algebra where
                 (a : A) (b : B) (v w : A ⊗⟨ R ⟩ B)
                 → m (m (a ⊗ₜ⟨ R ⟩ b) v) w ≡ m (a ⊗ₜ⟨ R ⟩ b) (m v w)
             g₁ m al ar bs a b v w =
-                Root.TensorProduct.induction_on
+                Rot.TensorProduct.induction_on
                   {motive = λ v. m (m (a ⊗ₜ⟨ R ⟩ b) v) w ≡ m (a ⊗ₜ⟨ R ⟩ b) (m v w)} v
                   (λ c d. g₂ m ar bs a b c d w)
                   λ v₁ v₂ p q.
@@ -710,7 +710,7 @@ pub mod Algebra where
                 (x y z : A ⊗⟨ R ⟩ B)
                 → m (m x y) z ≡ m x (m y z)
             g₀ m al ar bs x y z =
-                Root.TensorProduct.induction_on {motive = λ x. m (m x y) z ≡ m x (m y z)} x
+                Rot.TensorProduct.induction_on {motive = λ x. m (m x y) z ≡ m x (m y z)} x
                   (λ a b. g₁ m al ar bs a b y z)
                   λ x₁ x₂ p q.
                     ap (λ u. m u z) (al x₁ x₂ y) ∙ al _ _ z ∙ ap₂ ◌+◌ p q ∙ sym (al x₁ x₂ (m y z))
@@ -734,7 +734,7 @@ pub mod Algebra where
 
         instance abbrev pub semiring : Semiring (A ⊗⟨ R ⟩ B)
         semiring = record {
-          to_add_comm_monoid = Root.TensorProduct.add_comm_monoid;
+          to_add_comm_monoid = Rot.TensorProduct.add_comm_monoid;
           to_monoid = Monoid.of_defaults semiring-mul_assoc semiring-one-mul semiring-mul-one;
           zero_mul' = (non_unital_non_assoc_semiring {R = R} {A = A} {B = B}).zero_mul';
           mul_zero' = (non_unital_non_assoc_semiring {R = R} {A = A} {B = B}).mul_zero';
@@ -776,7 +776,7 @@ pub mod Algebra where
                   mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.mk in
                 let v = A in
                 λ x y. in_eq (
-                  ap (λ b. (x * y) ⊗ₜ⟨ R ⟩ b) (sym (Root.mul-one {M = B} 𝟙))
+                  ap (λ b. (x * y) ⊗ₜ⟨ R ⟩ b) (sym (Rot.mul-one {M = B} 𝟙))
                   ∙ sym (tmul-mul-tmul x y 𝟙 𝟙));
           };
           map_zero'' = f.map_zero'';
@@ -785,8 +785,8 @@ pub mod Algebra where
           where
             f : A →+ A ⊗⟨ R ⟩ B
             f = LinearMap.to_add_monoid_hom (
-                ⟦ LinearMap.flip ⦃scS₂ = Root.TensorProduct.smul_comm_class_left⦄
-                    (Root.TensorProduct.AlgebraTensorModule.mk R R A B) ⟧
+                ⟦ LinearMap.flip ⦃scS₂ = Rot.TensorProduct.smul_comm_class_left⦄
+                    (Rot.TensorProduct.AlgebraTensorModule.mk R R A B) ⟧
                   𝟙)
 
         pub include_left_ring_hom_apply : (a : A) → ⟦ include_left_ring_hom ⟧ a ≡ a ⊗ₜ⟨ R ⟩ 𝟙
@@ -838,10 +838,10 @@ pub mod Algebra where
 
         instance abbrev pub left_algebra : Algebra S (A ⊗⟨ R ⟩ B)
         left_algebra = record {
-          to_smul = Root.TensorProduct.left_has_smul;
+          to_smul = Rot.TensorProduct.left_has_smul;
           algebra_map = RingHom.comp include_left_ring_hom (algebra_map S A);
           laws =
-              AlgebraLaws.of_module Root.TensorProduct.left_module left_algebra-commutes'
+              AlgebraLaws.of_module Rot.TensorProduct.left_module left_algebra-commutes'
                 left_algebra-smul_def';
         }
 
@@ -874,7 +874,7 @@ pub mod Algebra where
           → ⟦ algebra_map R (A ⊗⟨ R ⟩ B) ⟧ r ≡ 𝟙 ⊗ₜ⟨ R ⟩ ⟦ algebra_map R B ⟧ r
       algebra_map_apply' {A} {B} r = rw (algebra_map_apply {S = R} {A = A} {B = B} r,
           algebra_map-eq-smul-one r, algebra_map-eq-smul-one r,
-          Root.TensorProduct.smul-tmul {R = R} {R' = R} {M = A} {N = B} r 𝟙 𝟙)
+          Rot.TensorProduct.smul-tmul {R = R} {R' = R} {M = A} {N = B} r 𝟙 𝟙)
 
       mod _ {κ μ ν} {S : Type κ} ⦃cS : Coded S⦄ {A : Type μ} ⦃cA : Coded A⦄ {B : Type ν}
           ⦃cB : Coded B⦄ ⦃sR : CommSemiring R⦄ ⦃sA : Semiring A⦄ ⦃algRA : Algebra R A⦄
@@ -901,7 +901,7 @@ pub mod Algebra where
 
         pub to_linear_map-include_left :
             AlgHom.to_linear_map include_left
-            ≡ ⟦ LinearMap.flip (Root.TensorProduct.AlgebraTensorModule.mk R S A B) ⟧ 𝟙
+            ≡ ⟦ LinearMap.flip (Rot.TensorProduct.AlgebraTensorModule.mk R S A B) ⟧ 𝟙
         unfolding AddCon.Quotient AlgHom.to_linear_map include_left include_left_ring_hom
             DFunLike.coe FreeAddMonoid FreeAddMonoid.coded LinearMap.flip LinearMap.mk₂
             LinearMap.mk₂'ₛₗ LinearMap.to_add_monoid_hom
@@ -913,13 +913,13 @@ pub mod Algebra where
           ⦃sA : Semiring A⦄ ⦃algRA : Algebra R A⦄ ⦃sB : Semiring B⦄ ⦃algRB : Algebra R B⦄ where
         pub include_right-map-mul' : (x y : B)
             → (LinearMap.to_add_monoid_hom
-                  (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                  (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                 (x * y)
               ≐ (LinearMap.to_add_monoid_hom
-                    (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                    (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                   x
                 * (LinearMap.to_add_monoid_hom
-                      (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                      (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                     y
         unfolding AddCon.lift AddCon.lift_on AddCon.mk' mul DFunLike.coe Equiv.refl
             FreeAddMonoid.lift FreeAddMonoid.of FreeAddMonoid.of_list FreeAddMonoid.sum_aux
@@ -941,16 +941,16 @@ pub mod Algebra where
 
         pub include_right-map-add' : (x y : B)
             → (LinearMap.to_add_monoid_hom
-                  (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                  (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                 (x + y)
               ≐ (LinearMap.to_add_monoid_hom
-                    (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                    (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                   x
                 + (LinearMap.to_add_monoid_hom
-                      (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
+                      (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)).to_fun
                     y
         include_right-map-add' = recode (AddMonoidHom.map-add' (LinearMap.to_add_monoid_hom
-              (⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)))
+              (⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙)))
 
         -- The algebra morphism `B →ₐ⟨ R ⟩ A ⊗⟨ R ⟩ B` sending `b` to `𝟙 ⊗ₜ⟨ R ⟩ b`.
         unfoldable pub include_right : B →ₐ⟨ R ⟩ A ⊗⟨ R ⟩ B
@@ -996,7 +996,7 @@ pub mod Algebra where
 
         pub to_linear_map-include_right :
             AlgHom.to_linear_map include_right
-            ≡ ⟦ Root.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙
+            ≡ ⟦ Rot.TensorProduct.AlgebraTensorModule.mk R R A B ⟧ 𝟙
         unfolding AddCon.Quotient AddCon.mk' AlgHom.to_linear_map include_right DFunLike.coe
             FreeAddMonoid FreeAddMonoid.coded LinearMap.to_add_monoid_hom add_con_gen
         to_linear_map-include_right = refl
@@ -1022,7 +1022,7 @@ pub mod Algebra where
             ≡ AlgHom.comp (AlgHom.restrict_scalars R g) include_right)
           → f ≡ g
       ext {f} {g} ha hb = AlgHom.ext λ z.
-          Root.TensorProduct.induction_on z
+          Rot.TensorProduct.induction_on z
             (λ x y.
               let p : ⟦ f ⟧ (⟦ include_left_ring_hom {R = R} {A = A} {B = B} ⟧ x)
                   ≡ ⟦ g ⟧ (⟦ include_left_ring_hom {R = R} {A = A} {B = B} ⟧ x) =
@@ -1049,7 +1049,7 @@ pub mod Algebra where
           sp : (x : A) (y : B) → x ⊗ₜ⟨ R ⟩ y ≡ x ⊗ₜ⟨ R ⟩ 𝟙 * 𝟙 ⊗ₜ⟨ R ⟩ y
           sp x y =
               sym
-                (tmul-mul-tmul x 𝟙 𝟙 y ∙ ap₂ (λ p q. p ⊗ₜ⟨ R ⟩ q) (Root.mul-one x) (Root.one-mul y))
+                (tmul-mul-tmul x 𝟙 𝟙 y ∙ ap₂ (λ p q. p ⊗ₜ⟨ R ⟩ q) (Rot.mul-one x) (Rot.one-mul y))
 
       pub ext_iff : {f g : A ⊗⟨ R ⟩ B →ₐ⟨ S ⟩ C}
           → f ≡ g
@@ -1131,7 +1131,7 @@ pub mod Algebra where
         add_comm_group_with_one =
             let base_inst = add_comm_monoid_with_one {R = R} {A = A} {B = B} in
             record {
-              to_add_comm_group = Root.TensorProduct.add_comm_group;
+              to_add_comm_group = Rot.TensorProduct.add_comm_group;
               to_int_cast = record { int_cast = λ z. ℤ↑ z ⊗ₜ⟨ R ⟩ 𝟙 };
               to_nat_cast = base_inst.to_nat_cast;
               to_one = base_inst.to_one;
@@ -1153,7 +1153,7 @@ pub mod Algebra where
                   λ n. in_eq (
                     simp (Int.cast-neg_succ {R = A} n, Nat.cast-add {R = A} n 1,
                       Nat.cast-one {R = A}, neg-add_rev (ℕ↑ {R = A} n) 𝟙,
-                      Root.TensorProduct.add-tmul {R = R} {N = B} (- 𝟙) (- ℕ↑ {R = A} n) 𝟙,
+                      Rot.TensorProduct.add-tmul {R = R} {N = B} (- 𝟙) (- ℕ↑ {R = A} n) 𝟙,
                       Nat.cast-add {R = A ⊗⟨ R ⟩ B} n 1, Nat.cast-one {R = A ⊗⟨ R ⟩ B},
                       neg-add_rev (ℕ↑ {R = A} n ⊗ₜ⟨ R ⟩ 𝟙 {α = B}) (𝟙 {α = A} ⊗ₜ⟨ R ⟩ 𝟙 {α = B})));
             }
@@ -1167,7 +1167,7 @@ pub mod Algebra where
           ⦃scR' : SMulCommClass R B B⦄ ⦃stR' : IsScalarTower R B B⦄
           → NonUnitalNonAssocRing (A ⊗⟨ R ⟩ B)
       non_unital_non_assoc_ring = record {
-        to_add_comm_group = Root.TensorProduct.add_comm_group;
+        to_add_comm_group = Rot.TensorProduct.add_comm_group;
         to_mul = (non_unital_non_assoc_semiring {R = R} {A = A} {B = B}).to_mul;
         left_distrib' = (non_unital_non_assoc_semiring {R = R} {A = A} {B = B}).left_distrib';
         right_distrib' = (non_unital_non_assoc_semiring {R = R} {A = A} {B = B}).right_distrib';
@@ -1200,7 +1200,7 @@ pub mod Algebra where
           → NonUnitalRing (A ⊗⟨ R ⟩ B)
       non_unital_ring = record {
         to_non_unital_non_assoc_ring = record {
-          to_add_comm_group = Root.TensorProduct.add_comm_group;
+          to_add_comm_group = Rot.TensorProduct.add_comm_group;
           to_mul = non_unital_semiring.to_mul;
           left_distrib' = non_unital_semiring.left_distrib';
           right_distrib' = non_unital_semiring.right_distrib';
@@ -1215,9 +1215,9 @@ pub mod Algebra where
           (x y : A ⊗⟨ R ⟩ B)
           → x * y ≐ y * x
       comm_semiring-mul_comm x y =
-          Root.TensorProduct.induction_on x
+          Rot.TensorProduct.induction_on x
             (λ a₁ b₁.
-              Root.TensorProduct.induction_on y
+              Rot.TensorProduct.induction_on y
                 (λ a₂ b₂. in_eq (
                   tmul-mul-tmul a₁ a₂ b₁ b₂
                   ∙ ap₂ (λ a b. a ⊗ₜ⟨ R ⟩ b) (mul_comm a₁ a₂) (mul_comm b₁ b₂)
@@ -1239,16 +1239,16 @@ pub mod Algebra where
           → Ring (A ⊗⟨ R ⟩ B)
       ring = record {
         to_semiring = semiring;
-        to_neg = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_neg;
-        to_sub = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_sub;
-        to_zsmul = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_zsmul;
+        to_neg = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_neg;
+        to_sub = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_sub;
+        to_zsmul = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).to_zsmul;
         sub_eq_add_neg' =
-            (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).sub_eq_add_neg';
-        zsmul_zero'' = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_zero'';
-        zsmul_succ'' = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_succ'';
-        zsmul_neg'' = (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_neg'';
+            (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).sub_eq_add_neg';
+        zsmul_zero'' = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_zero'';
+        zsmul_succ'' = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_succ'';
+        zsmul_neg'' = (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).zsmul_neg'';
         neg_add_cancel' =
-            (Root.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).neg_add_cancel';
+            (Rot.TensorProduct.add_comm_group {R = R} {M = A} {N = B}).neg_add_cancel';
         to_int_cast = (non_assoc_ring).to_int_cast;
         int_cast_of_nat' = (non_assoc_ring).int_cast_of_nat';
         int_cast_neg_succ' = (non_assoc_ring).int_cast_neg_succ';
@@ -1262,7 +1262,7 @@ pub mod Algebra where
       int_cast_def' z =
           int_cast_def z
           ∙ sym (ap (λ x. x ⊗ₜ⟨ R ⟩ 𝟙) (zsmul-one z))
-          ∙ Root.TensorProduct.smul-tmul z 𝟙 𝟙
+          ∙ Rot.TensorProduct.smul-tmul z 𝟙 𝟙
           ∙ ap (λ y. 𝟙 ⊗ₜ⟨ R ⟩ y) (zsmul-one z)
 
       instance abbrev pub comm_ring {μ} :
@@ -1323,7 +1323,7 @@ pub mod Algebra where
 
         instance pub smul_comm_class_tensor_product_left : SMulCommClass A B (A ⊗⟨ R ⟩ B)
         smul_comm_class_tensor_product_left = SMulCommClass.intro λ a b x.
-            Root.TensorProduct.induction_on x
+            Rot.TensorProduct.induction_on x
               (λ m n.
                 unfold AddCon.lift AddCon.lift_on AddCon.mk' include_right mul DFunLike.coe
                   Equiv.refl FreeAddMonoid.lift FreeAddMonoid.of FreeAddMonoid.of_list
@@ -1343,8 +1343,8 @@ pub mod Algebra where
                   mathlib.LinearAlgebra.TensorProduct.Map.TensorProduct.map₂
                   mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.mk
                   mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.tmul in
-                ap (λ y. (a • y) ⊗ₜ⟨ R ⟩ (b * n)) (Root.one-mul m)
-                ∙ sym (ap (λ y. y ⊗ₜ⟨ R ⟩ (b * n)) (Root.one-mul (a • m))))
+                ap (λ y. (a • y) ⊗ₜ⟨ R ⟩ (b * n)) (Rot.one-mul m)
+                ∙ sym (ap (λ y. y ⊗ₜ⟨ R ⟩ (b * n)) (Rot.one-mul (a • m))))
               λ x y h₁ h₂.
                 ap (λ z. a • z) (smul-add b x y)
                 ∙ smul-add a (b • x) (b • y)
@@ -1376,7 +1376,7 @@ pub mod Algebra where
                 ≡ a ⊗ₜ⟨ R ⟩ b =
               ap₂ ◌*◌ (include_left_apply a) (include_right_apply b)
               ∙ tmul-mul-tmul _ _ _ _
-              ∙ ap₂ (Root.TensorProduct.tmul R) (Root.mul-one a) (Root.one-mul b) in
+              ∙ ap₂ (Rot.TensorProduct.tmul R) (Rot.mul-one a) (Rot.one-mul b) in
             subst
               (λ w.
                 w ∈ Subring.closure (
@@ -1394,7 +1394,7 @@ pub mod Algebra where
                 Set.range ⟦ include_left {R = R} {S = R} {A = A} {B = B} ⟧
                 ∪ Set.range ⟦ include_right {R = R} {A = A} {B = B} ⟧)
         go x =
-            Root.TensorProduct.induction_on
+            Rot.TensorProduct.induction_on
               {motive = λ w.
                 w ∈ Subring.closure (
                   Set.range ⟦ include_left {R = R} {S = R} {A = A} {B = B} ⟧
@@ -1441,7 +1441,7 @@ pub mod Algebra where
           {S : Type κ} ⦃cS : Coded S⦄ ⦃sR : CommSemiring R⦄ ⦃sS : CommSemiring S⦄
           ⦃algRS : Algebra R S⦄ (M : Type μ) ⦃cM : Coded M⦄ ⦃mM : AddCommMonoid M⦄
           ⦃modRM : Module R M⦄ ⦃modSM : Module S M⦄ ⦃stR : IsScalarTower R S M⦄
-          → Injective (⟦ Root.TensorProduct.mk R S M ⟧₂ 𝟙)
+          → Injective (⟦ Rot.TensorProduct.mk R S M ⟧₂ 𝟙)
       unfolding DFunLike.coe
       mk-one-Injective_of_IsScalarTower {S} M = Injective.fold λ a b e.
           sym (hm a)
@@ -1480,7 +1480,7 @@ pub mod Algebra where
       → LinearMap.base_change A (⟦ lmul R B ⟧ f) ≡ ⟦ lmul A (A ⊗⟨ R ⟩ B) ⟧ (𝟙 ⊗ₜ⟨ R ⟩ f)
   unfolding DFunLike.coe
   base_change-lmul {R} {B} {A} f =
-      Injective.unfold Root.TensorProduct.AlgebraTensorModule.curry-Injective _ _ (
+      Injective.unfold Rot.TensorProduct.AlgebraTensorModule.curry-Injective _ _ (
         LinearMap.ext_ring (
           LinearMap.ext λ b.
             unfold LinearMap.compr₂ₛₗ LinearMap.flip LinearMap.lcompₛₗ LinearMap.llcomp
@@ -1521,7 +1521,7 @@ pub mod Algebra where
             mathlib.LinearAlgebra.TensorProduct.Map.TensorProduct.map₂
             mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.mk
             mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.tmul in
-          sym (ap (λ s. Root.TensorProduct.tmul R s (f * b)) (mul-one {M = A} 𝟙))
+          sym (ap (λ s. Rot.TensorProduct.tmul R s (f * b)) (mul-one {M = A} 𝟙))
 
 pub from Algebra.TensorProduct use
     non_assoc_semiring as Algebra-TensorProduct-non_assoc_semiring,
@@ -1545,11 +1545,11 @@ pub mod TensorProduct where
         ⦃cB : Coded B⦄ where
       mod _ {ν} {M : Type ν} ⦃cM : Coded M⦄ ⦃sR : CommSemiring R⦄ ⦃mM : AddCommMonoid M⦄
           ⦃modRM : Module R M⦄ ⦃sA : Semiring A⦄ ⦃sB : Semiring B⦄ ⦃modAM : Module A M⦄
-          ⦃modBM : Module B M⦄ ⦃algRA : Root.Algebra R A⦄ ⦃algRB : Root.Algebra R B⦄
+          ⦃modBM : Module B M⦄ ⦃algRA : Rot.Algebra R A⦄ ⦃algRB : Rot.Algebra R B⦄
           ⦃stR : IsScalarTower R A M⦄ ⦃stR' : IsScalarTower R B M⦄ where
         pub module_aux-map-smul' : (n : R) (r : A)
-            → (n • r) • AlgHom.to_linear_map (Root.Algebra.lsmul R {A = B} R M)
-              ≐ ⟦ RingHom.id R ⟧ n • r • AlgHom.to_linear_map (Root.Algebra.lsmul R R M)
+            → (n • r) • AlgHom.to_linear_map (Rot.Algebra.lsmul R {A = B} R M)
+              ≐ ⟦ RingHom.id R ⟧ n • r • AlgHom.to_linear_map (Rot.Algebra.lsmul R R M)
         unfolding DFunLike.coe
         module_aux-map-smul' n r = in_eq (
             LinearMap.ext λ x. LinearMap.ext λ x' i.
@@ -1562,7 +1562,7 @@ pub mod TensorProduct where
         unfoldable pub module_aux : A ⊗⟨ R ⟩ B →ₗ⟨ R ⟩ M →ₗ⟨ R ⟩ M
         module_aux = lift (record {
           to_add_hom = record {
-            to_fun = ◌• AlgHom.to_linear_map (Root.Algebra.lsmul R R M);
+            to_fun = ◌• AlgHom.to_linear_map (Rot.Algebra.lsmul R R M);
             map_add'' = λ r t. in_eq (add-smul r t _);
           };
           map_smul'' = enc module_aux-map-smul';
@@ -1658,10 +1658,10 @@ pub mod TensorProduct where
         smul_def a b m = refl
 
       pub linear_map-comp-mul' :
-          ⦃sR : CommSemiring R⦄ ⦃sA : Semiring A⦄ ⦃sB : Semiring B⦄ ⦃algRA : Root.Algebra R A⦄
-          ⦃algRB : Root.Algebra R B⦄
-          → Root.Algebra.linear_map R (A ⊗⟨ R ⟩ B) ∘ₗ LinearMap.mul' R R
-            ≡ map (Root.Algebra.linear_map R A) (Root.Algebra.linear_map R B)
+          ⦃sR : CommSemiring R⦄ ⦃sA : Semiring A⦄ ⦃sB : Semiring B⦄ ⦃algRA : Rot.Algebra R A⦄
+          ⦃algRB : Rot.Algebra R B⦄
+          → Rot.Algebra.linear_map R (A ⊗⟨ R ⟩ B) ∘ₗ LinearMap.mul' R R
+            ≡ map (Rot.Algebra.linear_map R A) (Rot.Algebra.linear_map R B)
       unfolding AddCon.lift AddCon.lift_on AddCon.mk'
           mathlib.Algebra.Algebra.Defs.Algebra.linear_map DFunLike.coe Equiv.refl FreeAddMonoid.lift
           FreeAddMonoid.of FreeAddMonoid.of_list FreeAddMonoid.sum_aux FreeAddMonoid.to_list
@@ -1681,7 +1681,7 @@ pub mod TensorProduct where
             ∙ sym (
                 ap (λ φ. ⟦ φ ⟧ 𝟙)
                   (AlgebraTensorModule.curry_apply
-                    (map (Root.Algebra.linear_map R A) (Root.Algebra.linear_map R B)) 𝟙)
+                    (map (Rot.Algebra.linear_map R A) (Rot.Algebra.linear_map R B)) 𝟙)
                 ∙ ap₂ (tmul R) (map-one {M = R} (algebra_map R A))
                     (map-one {M = R} (algebra_map R B))))))
 
@@ -1767,21 +1767,21 @@ pub mod TensorProduct where
   pub mk-Surjective {ℓ κ μ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (M : Type κ) ⦃cM : Coded M⦄ (S : Type μ) ⦃cS : Coded S⦄
       ⦃sR : CommSemiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃sS : Semiring S⦄
-      ⦃algRS : Root.Algebra R S⦄ (h : Surjective ⟦ algebra_map R S ⟧)
+      ⦃algRS : Rot.Algebra R S⦄ (h : Surjective ⟦ algebra_map R S ⟧)
       → Surjective (⟦ mk R S M ⟧₂ 𝟙)
   mk-Surjective R M S h = Surjective.fold λ z. dec (
       induction_on {motive = λ z. El (∃ᵖ λ m. ⟦ mk R S M ⟧₂ 𝟙 m ≡ᵖ z)} z
         (λ s m. obtain (Surjective.unfold h s) λ r hr. in_ex (r • m) (
           in_eq
-            (rw (mk_apply, ← hr, Root.Algebra.algebra_map-eq-smul-one r) (sym (smul-tmul r 𝟙 m)))))
+            (rw (mk_apply, ← hr, Rot.Algebra.algebra_map-eq-smul-one r) (sym (smul-tmul r 𝟙 m)))))
         λ x y hx hy. obtain (out_ex hx) λ a ha.
           obtain (out_ex hy)
             λ b hb. in_ex (a + b) (in_eq (map-add _ a b ∙ ap₂ ◌+◌ (out_eq ha) (out_eq hb))))
 
   pub flip-mk-Surjective {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ (S : Type κ) ⦃cS : Coded S⦄ {T : Type μ} ⦃cT : Coded T⦄
-      ⦃sR : CommSemiring R⦄ ⦃sS : Semiring S⦄ ⦃algRS : Root.Algebra R S⦄ ⦃rT : Ring T⦄
-      ⦃algRT : Root.Algebra R T⦄ (h : Surjective ⟦ algebra_map R T ⟧)
+      ⦃sR : CommSemiring R⦄ ⦃sS : Semiring S⦄ ⦃algRS : Rot.Algebra R S⦄ ⦃rT : Ring T⦄
+      ⦃algRT : Rot.Algebra R T⦄ (h : Surjective ⟦ algebra_map R T ⟧)
       → Surjective (⟦ LinearMap.flip (mk R S T) ⟧₂ 𝟙)
   flip-mk-Surjective {R} S {T} h = Surjective.fold λ z. dec (
       induction_on {motive = λ z. El (∃ᵖ λ m. ⟦ LinearMap.flip (mk R S T) ⟧₂ 𝟙 m ≡ᵖ z)} z
@@ -1790,7 +1790,7 @@ pub mod TensorProduct where
             LinearMap.flip_apply (mk R S T) (r • s) 𝟙
             ∙ mk_apply (r • s) 𝟙
             ∙ smul-tmul r s 𝟙
-            ∙ ap (λ t. s ⊗ₜ⟨ R ⟩ t) (sym (Root.Algebra.algebra_map-eq-smul-one r) ∙ hr))))
+            ∙ ap (λ t. s ⊗ₜ⟨ R ⟩ t) (sym (Rot.Algebra.algebra_map-eq-smul-one r) ∙ hr))))
         λ x y hx hy. obtain (out_ex hx) λ a ha.
           obtain (out_ex hy)
             λ b hb. in_ex (a + b) (in_eq (map-add _ a b ∙ ap₂ ◌+◌ (out_eq ha) (out_eq hb))))

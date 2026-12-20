@@ -6,17 +6,17 @@
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Writing.Effects use Compares, Spares, Symbols, scratch
 from Rattle.flat.specs.Internal.Writing.Emitting use CatchesUp, IsPlaceOf, holding
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Advancing use shows_next, without_factors
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Narrowing use unknown_is_narrow
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Operands use has_operand
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Values use home_is_apart
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Advancing use shows_next, without_factors
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Narrowing use unknown_is_narrow
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Operands use has_operand
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Values use home_is_apart
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use register_fits
 from Rattle.flat.types use emit-Place as Place
 from Rattle.flat_emission.specs.Lemmas.Moves use operand_is_unmarked
 from Rattle.flat_emission.specs.Lemmas.Onward use acts_alone, forgets_incoming
 from Rattle.flat_emission.specs.Lemmas.Seeing use home_is_kept
 from Rattle.flat_ir.specs.Lemmas.Equations use
-    branch_step, constant_step, end_loop_step, expose_step, frame_step, move_is_step, nothing_step,
+    branch_step, constant_step, end_lop_step, expose_step, frame_step, move_is_step, nothing_step,
     set_step
 from Rattle.flat_ir.specs.Meaning use
     Move, State, changed, forbidden, goes, is_as, jumping, next, only, onward, perform, step, test,
@@ -33,14 +33,14 @@ from Rattle.wide_run.specs.Run use Junk, Mem, go
 from Rattle.x64.specs.Exec use exec
 from Rattle.x64.specs.State use Core
 from Rattle.x64.types use Inst
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -112,7 +112,7 @@ mod _ (it : Setup) where
     -- The step gives nothing, but may forget a variable or the words that came in.
     shows_still : (later : State)
         → let op = op_at it.program now.position in
-          (goes_on op ≡ true) × ¬ (op.kind ≡ Kind.Loop)
+          (goes_on op ≡ true) × ¬ (op.kind ≡ Kind.Lop)
           → (later.position ≡ suc now.position) × (later.gives_up ≡ false)
           → (later.base ≡ now.base) × (later.thread_pointer ≡ now.thread_pointer)
           → (later.values ≡ now.values) × (later.outgoing ≡ now.outgoing)
@@ -173,7 +173,7 @@ mod _ (it : Setup) where
         → (op.kind ≡ Kind.Nothing)
           ⊎ (op.kind ≡ Kind.Constant)
           ⊎ (op.kind ≡ Kind.Frame)
-          ⊎ (op.kind ≡ Kind.EndLoop)
+          ⊎ (op.kind ≡ Kind.EndLop)
           ⊎ (op.kind ≡ Kind.Expose)
         → later ≡ record now {
           position = suc now.position;
@@ -196,7 +196,7 @@ mod _ (it : Setup) where
             rw other (sym (ap (λ (state : State). state.variables index) same))
 
     is_quiet : (symbol : ℕ → ℕ) (own : Move)
-        → (is_silent op ≡ true) ⊎ (op.kind ≡ Kind.EndLoop) ⊎ (op.kind ≡ Kind.Expose)
+        → (is_silent op ≡ true) ⊎ (op.kind ≡ Kind.EndLop) ⊎ (op.kind ≡ Kind.Expose)
         → (is_silent op ≡ false → waiting.arrivals ≡ [])
         → step it.program it.placement now symbol op ≡ some own
         → IsQuiet own
@@ -225,8 +225,8 @@ mod _ (it : Setup) where
               λ starts.
                 just _ (rw starts at steps)
                   (λ _. 0, moves_on _ frame (rw (← shows.goes_on) refl) (inl refl))
-        by_kind Kind.EndLoop kind =
-            just _ (end_loop_step it.program it.placement now symbol op kind) (λ _. 0,
+        by_kind Kind.EndLop kind =
+            just _ (end_lop_step it.program it.placement now symbol op kind) (λ _. 0,
               moves_on _ (inr (inr (inr (inl kind)))) (rw (← shows.goes_on) refl)
                 (inr (refl, none_wait (rw kind refl))))
         by_kind Kind.Expose kind =
@@ -260,7 +260,7 @@ mod _ (it : Setup) where
   pub does_nothing : (position : ℕ) (waiting : Waiting)
       → let op = op_at it.program position in
         AreWords waiting
-        → (is_silent op ≡ true) ⊎ (op.kind ≡ Kind.EndLoop) ⊎ (op.kind ≡ Kind.Expose)
+        → (is_silent op ≡ true) ⊎ (op.kind ≡ Kind.EndLop) ⊎ (op.kind ≡ Kind.Expose)
         → (is_silent op ≡ false → waiting.arrivals ≡ [])
         → Does it position false waiting [] waiting
   does_nothing position waiting are_words which none_wait = record {
@@ -373,7 +373,7 @@ mod _ (it : Setup) where
             | inr done ↦
                 let (answer, found, _) =
                   bind_found (test it.program it.placement now op)
-                    (λ (holds : Bool). cond holds (jumping it.program it.placement now op.c) (
+                    (λ (holds : Bol). cond holds (jumping it.program it.placement now op.c) (
                       some (only it.program it.placement now (onward it.program it.placement now))))
                     done.is_found in
                 let ran =

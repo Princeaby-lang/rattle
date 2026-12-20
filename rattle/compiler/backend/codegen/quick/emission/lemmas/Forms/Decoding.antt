@@ -21,17 +21,17 @@ from Rattle.x64.specs.Operand use byte, reg
 from Rattle.x64.types use AluOp, Coding, Imm, Inst, Mem-Type as Mem, Narrow, Op-Type as Op, Rm
 from RattleIntegers.Integer use negsuc
 from RattleX86Decoding.Decoding use Decodes, user_dialect
-from RattleX86Decoding.Proofs.Heads use head_parser
+from RattleX86Decoding.Profs.Heads use head_parser
 from X86.Base.Bits use Byte
 from X86.Config.Config use CpuModel
 from X86.Decode.Decoder use decode
 from X86.Decode.Head use maxLength
 from X86.Decode.Parser use upTo
 from X86.Decode.Unmodelled use unlessOmitted
-from X86.Proofs.Encode.Feed use Parser-feed
+from X86.Profs.Encode.Feed use Parser-feed
 from X86.Syntax.Instr use Instr
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
@@ -47,15 +47,15 @@ whole_registers = record {
   constant = constant false 0 0 0;
 }
 
-abbrev bare : (is_wide : Bool) (opcode : ℕ) → Operands → Parts
+abbrev bare : (is_wide : Bol) (opcode : ℕ) → Operands → Parts
 bare is_wide opcode operands = parts Prefix.Bare false is_wide opcode operands Trailer.None
 
 mod _ (model : CpuModel) where
   abbrev Claims : Parts → Instr → Type 0
-  Claims it instruction = (apx : Bool) → Holds (claim model apx [] whole_registers it instruction)
+  Claims it instruction = (apx : Bol) → Holds (claim model apx [] whole_registers it instruction)
 
   reads_bare :
-      (is_wide : Bool) (opcode : ℕ) (operands : Operands) (instruction : Instr) (bytes : List ℕ)
+      (is_wide : Bol) (opcode : ℕ) (operands : Operands) (instruction : Instr) (bytes : List ℕ)
       → Claims (bare is_wide opcode operands) instruction
       → Real operands
       → Bounds whole_registers false operands
@@ -90,7 +90,7 @@ unfolding lay_head lay_rm
 lays_exchange _ _ = grind_qf only
 
 mod _ (model : CpuModel) where
-  push_claims : (apx : Bool) (register : ℕ)
+  push_claims : (apx : Bol) (register : ℕ)
       → register < 16
       → Holds (
           claim model apx [] whole_registers
@@ -99,7 +99,7 @@ mod _ (model : CpuModel) where
   unfolding computes
   push_claims _ = below 16 _ (holds refl)
 
-  pop_claims : (apx : Bool) (register : ℕ)
+  pop_claims : (apx : Bol) (register : ℕ)
       → register < 16
       → Holds (
           claim model apx [] whole_registers
@@ -145,7 +145,7 @@ on_byte operator operand immediate =
 abbrev pub from_byte : (to from : Reg) → Inst
 from_byte to from = Inst.Op Coding.Plain (Op.Movzx Narrow.N8 to (Rm.Reg from))
 
-mod _ (model : CpuModel) (apx : Bool) where
+mod _ (model : CpuModel) (apx : Bol) where
   on_byte_claims : (immediate : ℕ) (operand : Rm) (operator : AluOp)
       → let it = on_byte operator operand immediate in Holds (at model apx it (with_rex it))
   unfolding computes
@@ -178,7 +178,7 @@ from_byte_with_rex to from are_real model has =
 
 -- ## The order of prefixes
 
-lock_and_size_commute : (model : CpuModel) (apx : Bool) (rest : List Byte)
+lock_and_size_commute : (model : CpuModel) (apx : Bol) (rest : List Byte)
     → Parser-feed (decode (user_dialect model apx)) (byte 0x66 ∷ byte 0xF0 ∷ rest)
       ≡ Parser-feed (decode (user_dialect model apx)) (byte 0xF0 ∷ byte 0x66 ∷ rest)
 unfolding decode head_parser maxLength unlessOmitted upTo

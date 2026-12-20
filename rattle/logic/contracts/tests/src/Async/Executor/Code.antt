@@ -10,7 +10,7 @@ from RattleContractsTests.Async.Tasks.Code use
     waker_type
 from RattleLanguage.Syntax use
     Function, Impl, Intrinsic, acquire_release, arm, call, constant, construct, copy, function,
-    generic, impl_term, int, intrinsic, known, load, loop, named, named_term, non_null, otherwise,
+    generic, impl_term, int, intrinsic, known, load, lop, named, named_term, non_null, otherwise,
     return, skip, store, switch, table_pointer, type_term, u32, unit, variant_of, with_storage, ◌⨾◌
 from RattleMachineTests.Build use at, fn, generic_fn, over, ◌≔◌
 from std.List use [], ◌∷◌
@@ -76,7 +76,7 @@ new_signal = generic_fn (over 0 [ type_term (int u32) ]) [] non_null [ non_null 
 --     while signal.swap(0) == 0 { wait(signal, 0) }
 abbrev pub park : Function
 park = fn [ non_null ] unit [ int u32, unit ] λ signal old nothing.
-    loop (
+    lop (
       old ≔ intrinsic (Intrinsic.swap acquire_release (int u32))
           [ copy signal, constant (int u32) 0 ]
       ⨾ switch (copy old) (
@@ -101,7 +101,7 @@ block_on =
             ⨾ store (at waker (named waker_type)) (copy made)
             ⨾ context ≔ construct (named context_type) 0 [ copy waker ]
             ⨾ store (at cx (named context_type)) (copy context)
-            ⨾ loop (
+            ⨾ lop (
                 call polled (function task_poll_id []) [ copy task, copy cx ]
                 ⨾ which ≔ variant_of (copy polled)
                 ⨾ switch (copy which) (

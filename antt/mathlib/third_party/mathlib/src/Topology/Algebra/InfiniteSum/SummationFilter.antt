@@ -19,7 +19,7 @@ use mathlib.Core.Classical.Classical
 use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.Or
 from mathlib.Data.Finset.Basic use Finset-is_directed_subset
-from mathlib.Data.Finset.BooleanAlgebra use Finset-bounded_order
+from mathlib.Data.Finset.BoleanAlgebra use Finset-bounded_order
 use mathlib.Data.Fintype.EquivFin.Fintype
 use mathlib.Data.Set.Function.Injective
 from mathlib.Instances.Parts.Data use basics, filters, finsets, naturals, orders, sets
@@ -42,8 +42,8 @@ from mathlib.Prelude.Base use
     or_elim, or_inl, or_inr, refl, subst, suppose_not, sym, via, Ω, ℕ, ∥∥₁_map, ⊤ᵖ, -◌, ◌+◌, ◌-◌,
     ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉ᵖ◌, ◌∙◌, ◌∨₁◌, ◌∪◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ⟦◌⟧, ⟪◌⟫
 from mathlib.Prelude.Basic use
-    BoundedOrder-to_order_top, CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, CompleteLattice-to_conditionally_complete_lattice,
+    BoundedOrder-to_order_top, CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, CompleteLattice-to_conditionally_complete_lattice,
     ConditionallyCompleteLattice-to_conditionally_complete_partial_order,
     ConditionallyCompletePartialOrder-to_conditionally_complete_partial_order_sup,
     ConditionallyCompletePartialOrderSup-to_partial_order, Countable, DecidablePred,
@@ -115,7 +115,7 @@ mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Filter.Defs use NeBot
   pub from mathlib.Prelude.Base use mere
 
@@ -146,7 +146,7 @@ pub mod SummationFilter where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (LeAtTop L)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (le_at_top : L.filter ≤ at_top) → LeAtTop L
       mk le_at_top = record { le_at_top' = le_at_top }
@@ -160,7 +160,7 @@ pub mod SummationFilter where
   -- Class asserting that a summation filter is non-vacuous (if this is not satisfied, then
   -- every function is summable with every possible sum simultaneously).
   pub record NeBot {ℓ} {β : Type ℓ} (L : SummationFilter β) : Type ℓ where
-    pub ne_bot' : Root.NeBot L.filter
+    pub ne_bot' : Rot.NeBot L.filter
 
   abbrev pub NeBotᵖ {ℓ} : {β : Type ℓ} (L : SummationFilter β) → Ω
   NeBotᵖ L = ⟪ NeBot L ⟫
@@ -171,25 +171,25 @@ pub mod SummationFilter where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (NeBot L)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
-      pub mk : (ne_bot : Root.NeBot L.filter) → NeBot L
+      pub mk : (ne_bot : Rot.NeBot L.filter) → NeBot L
       mk ne_bot = record { ne_bot' = ne_bot }
 
     pub ne-bot {ℓ} :
-        {β : Type ℓ} ⦃cβ : Coded β⦄ {L : SummationFilter β} ⦃i : NeBot L⦄ → Root.NeBot L.filter
+        {β : Type ℓ} ⦃cβ : Coded β⦄ {L : SummationFilter β} ⦃i : NeBot L⦄ → Rot.NeBot L.filter
     ne-bot ⦃i⦄ = i.ne_bot'
 
   from NeBot use encodes as NeBot-encodes, mere as NeBot-mere
 
   instance pub ne_bot_finset_filter {ℓ} :
-      {β : Type ℓ} (L : SummationFilter β) ⦃neL : NeBot L⦄ → Root.NeBot L.filter
+      {β : Type ℓ} (L : SummationFilter β) ⦃neL : NeBot L⦄ → Rot.NeBot L.filter
   ne_bot_finset_filter L ⦃neL⦄ = neL.ne_bot'
 
   pub mod NeBot where
     pub or-eq-bot {ℓ} :
         {β : Type ℓ} ⦃cβ : Coded β⦄ (L : SummationFilter β) → NeBot L ∨₁ L.filter ≡ ⊥ₒ
-    or-eq-bot L = by_em (L.filter ≡ ⊥ₒ) or_inr λ n. or_inl (mk (Root.NeBot.mk n))
+    or-eq-bot L = by_em (L.filter ≡ ⊥ₒ) or_inr λ n. or_inl (mk (Rot.NeBot.mk n))
 
   -- The support of a summation filter (its lim inf, considered as a filter of sets).
   unfoldable pub support {ℓ} : {β : Type ℓ} (L : SummationFilter β) → Set β
@@ -262,7 +262,7 @@ pub mod SummationFilter where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (HasSupport L)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (eventually_le_support : ∀ᶠ L.filter λ s. ⟦ s ⟧ ⊆ᵖ support L) → HasSupport L
       mk eventually_le_support = record { eventually_le_support' = eventually_le_support }
@@ -440,7 +440,7 @@ pub mod SummationFilter where
       let l : L.filter ≤ at_top = le-at_top in
       let e : L.filter ≡ at_top = eq_of_le_of_ge l (
         rw h (
-          Filter.pure-le_iff.1 λ s hs. suppose_not λ n. Root.NeBot.ne' ⦃i = NeBot.ne-bot⦄ (
+          Filter.pure-le_iff.1 λ s hs. suppose_not λ n. Rot.NeBot.ne' ⦃i = NeBot.ne-bot⦄ (
             Filter.empty-mem_iff_bot.0 (
               rw (Set.inter-singleton-eq-empty.1 n) at
                 (Filter.inter-mem hs (Filter.le-pure_iff.0 (rw h at l))))))) in
@@ -474,7 +474,7 @@ pub mod SummationFilter where
       (β : Type ℓ) ⦃cβ : Coded β⦄ ⦃oβ : Preorder β⦄ ⦃oβ' : LocallyFiniteOrder β⦄ ⦃neβ : Nonempty β⦄
       ⦃doβ : IsDirectedOrder β⦄ ⦃coβ : IsCodirectedOrder β⦄
       → NeBot (conditional β)
-  ne_bot_conditional β = NeBot.mk (subst Root.NeBot (sym (conditional-filter β)) Filter.map_ne_bot)
+  ne_bot_conditional β = NeBot.mk (subst Rot.NeBot (sym (conditional-filter β)) Filter.map_ne_bot)
 
   instance pub is_countably_generated_conditional {ℓ} :
       (β : Type ℓ) ⦃cβ : Coded β⦄ ⦃oβ : Preorder β⦄ ⦃oβ' : LocallyFiniteOrder β⦄

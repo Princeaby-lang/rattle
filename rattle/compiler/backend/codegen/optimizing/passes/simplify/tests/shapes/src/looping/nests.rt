@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the steps make of loops that iterators and searches leave.
+//! What the steps make of lops that iterators and searches leave.
 
-use crate::choosing::{pairs, trees};
+use crate::chosing::{pairs, trees};
 use crate::lines::{
-    branches, copies, is_reducible, loads, loop_loads, loops, selects, stores, stores_number,
+    branches, copies, is_reducible, loads, lop_loads, lops, selects, stores, stores_number,
     tests_of,
 };
-use crate::looping::iterators::Key;
-use crate::looping::{counts, iterators};
+use crate::loping::iterators::Key;
+use crate::loping::{counts, iterators};
 use crate::memory::Writing;
 use crate::numbers::words;
 use crate::vectors::turned;
@@ -19,44 +19,44 @@ use machine::{Size, Width};
 use mid::{BinOp, LaneOp, Reg};
 use mid_flow::dom::Dom;
 use mid_flow::graph::Graph;
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 use mid_func::lanes;
 use mid_func::operand::{imm, reg};
 
-/// A loop that writes nothing keeps what was loaded before it, and one that loads loses its first
-/// turn to that load. Each way of writing keeps the load in the loop.
-pub fn quiet_loops(r: &mut Run) {
-    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Loops>());
+/// A lop that writes nothing keeps what was loaded before it, and one that loads loses its first
+/// turn to that load. Each way of writing keeps the load in the lop.
+pub fn quiet_lops(r: &mut Run) {
+    let (mut g, mut d, mut l) = (zeroed::<Graph>(), zeroed::<Dom>(), zeroed::<Lops>());
     memory::sums_word(&mut r.f, true, Writing::Nothing);
-    assert!(loop_loads(r.simplified(false), &mut g, &mut d, &mut l, 0) == 0);
+    assert!(lop_loads(r.simplified(false), &mut g, &mut d, &mut l, 0) == 0);
     memory::sums_word(&mut r.f, false, Writing::Nothing);
-    assert!(loop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) == 0);
-    for writing in [Writing::InInnerLoop, Writing::Calls, Writing::Copies] {
+    assert!(lop_loads(r.simplified(true), &mut g, &mut d, &mut l, 0) == 0);
+    for writing in [Writing::InInnerLop, Writing::Calls, Writing::Copies] {
         memory::sums_word(&mut r.f, true, writing);
-        assert!(loop_loads(r.simplified(false), &mut g, &mut d, &mut l, 0) == 1);
+        assert!(lop_loads(r.simplified(false), &mut g, &mut d, &mut l, 0) == 1);
     }
-    // Two turns are peeled in time for a branch to be flattened. Other loops unroll too late.
+    // Two turns are peeled in time for a branch to be flattened. Other lops unroll to late.
     for (turns, writes, left) in [(2, false, 1), (2, true, 2), (3, false, 3)] {
         counts::least_of(&mut r.f, turns, writes);
         assert!(branches(r.simplified(true)) == left);
     }
-    // A loop that moves its place is not peeled, so it unrolls.
+    // A lop that moves its place is not peeled, so it unrolls.
     counts::pieces(&mut r.f);
     assert!(loads(r.simplified(true), Width::W8).0 > 2);
 }
 
-pub fn joined_loops(r: &mut Run) {
+pub fn joined_lops(r: &mut Run) {
     iterators::filtered_count(&mut r.f, 0, reg(iterators::END), false);
     let f = r.simplified(false);
-    assert!(loops(f) == 1 && branches(f) == 2);
+    assert!(lops(f) == 1 && branches(f) == 2);
     iterators::filtered_count(&mut r.f, 20, reg(iterators::END), false);
-    assert!(loops(r.simplified(false)) == 2);
-    // Few known turns join the loops whatever the arm costs, and the one loop unrolls.
+    assert!(lops(r.simplified(false)) == 2);
+    // Few known turns join the lops whatever the arm costs, and the one lop unrolls.
     iterators::filtered_count(&mut r.f, 20, imm(4), false);
-    assert!(loops(r.simplified(true)) == 0);
+    assert!(lops(r.simplified(true)) == 0);
     for (end, restarts) in [(17, false), (4, true)] {
         iterators::filtered_count(&mut r.f, 20, imm(end), restarts);
-        assert!(loops(r.simplified(false)) == 2);
+        assert!(lops(r.simplified(false)) == 2);
     }
 }
 
@@ -100,13 +100,13 @@ pub fn parted_arms(r: &mut Run) {
 pub fn split_states(r: &mut Run) {
     iterators::chained(&mut r.f, imm(iterators::IN_FIRST), false);
     let f = r.simplified(true);
-    assert!(loops(f) > 1 && tests_of(f, iterators::IN_FIRST).0 == 0);
+    assert!(lops(f) > 1 && tests_of(f, iterators::IN_FIRST).0 == 0);
     iterators::chained(&mut r.f, reg(UNKNOWN), false);
     let f = r.simplified(true);
-    assert!(loops(f) > 1 && tests_of(f, iterators::IN_FIRST).1);
+    assert!(lops(f) > 1 && tests_of(f, iterators::IN_FIRST).1);
     iterators::chained(&mut r.f, imm(iterators::IN_FIRST), true);
     let f = r.simplified(true);
-    assert!(loops(f) == 1 && tests_of(f, iterators::IN_FIRST) == (1, false));
+    assert!(lops(f) == 1 && tests_of(f, iterators::IN_FIRST) == (1, false));
 }
 
 pub fn peeled_flags(r: &mut Run) {
@@ -127,13 +127,13 @@ pub fn peeled_fills(r: &mut Run) {
 pub fn spent_counts(r: &mut Run) {
     for start in [reg(Reg { id: 1 }), imm(1000)] {
         iterators::halves(&mut r.f, start, false);
-        assert!(iterators::has_untested_loop(r.simplified(true)));
+        assert!(iterators::has_untested_lop(r.simplified(true)));
         iterators::halves(&mut r.f, start, true);
-        assert!(!iterators::has_untested_loop(r.simplified(true)));
+        assert!(!iterators::has_untested_lop(r.simplified(true)));
     }
 }
 
-/// The second loop of a state that is set partway round has one entry.
+/// The second lop of a state that is set partway round has one entry.
 pub fn kept_reducible(r: &mut Run) {
     let (mut g, mut d) = (zeroed::<Graph>(), zeroed::<Dom>());
     iterators::set_partway(&mut r.f);
@@ -142,13 +142,13 @@ pub fn kept_reducible(r: &mut Run) {
 
 pub fn nested_latches(r: &mut Run) {
     iterators::flat(&mut r.f, true);
-    assert!(loops(r.simplified(true)) > 1);
+    assert!(lops(r.simplified(true)) > 1);
     iterators::flat(&mut r.f, false);
-    assert!(loops(r.simplified(true)) == 1);
+    assert!(lops(r.simplified(true)) == 1);
     iterators::searches(&mut r.f, imm(0));
-    assert!(loops(r.simplified(true)) > 1);
+    assert!(lops(r.simplified(true)) > 1);
     iterators::searches(&mut r.f, reg(UNKNOWN));
-    assert!(loops(r.simplified(true)) == 1);
+    assert!(lops(r.simplified(true)) == 1);
 }
 
 /// A test of a flag goes to each arm that computes it, unless it is against another register.
@@ -159,12 +159,12 @@ pub fn threaded_flags(r: &mut Run) {
     assert!(branches(r.simplified(false)) == 2);
 }
 
-/// A loop round a loop that it counts unrolls whole, if its own turns are known.
+/// A lop round a lop that it counts unrolls whole, if its own turns are known.
 pub fn whole_triangles(r: &mut Run) {
     iterators::triangle(&mut r.f, imm(4));
-    assert!(loops(r.simplified(true)) == 0);
+    assert!(lops(r.simplified(true)) == 0);
     iterators::triangle(&mut r.f, reg(UNKNOWN));
-    assert!(loops(r.simplified(true)) > 0);
+    assert!(lops(r.simplified(true)) > 0);
 }
 
 pub fn dropped_states(r: &mut Run) {
@@ -177,7 +177,7 @@ pub fn dropped_states(r: &mut Run) {
 pub fn lowered_steps(r: &mut Run) {
     iterators::stepped_early(&mut r.f);
     assert!(iterators::steps_after_load(r.simplified(false)));
-    // The step goes to the end of the turn, unless the loop calls.
+    // The step goes to the end of the turn, unless the lop calls.
     for calls in [false, true] {
         iterators::stepped_over_arm(&mut r.f, calls);
         assert!(iterators::steps_after_load(r.simplified(false)) == calls);
@@ -186,7 +186,7 @@ pub fn lowered_steps(r: &mut Run) {
 
 /// The place of the greatest key stays a branch where the key comes from what lies at that place.
 /// It becomes a select where the key is xored with another number, comes from another place or lies
-/// too deep.
+/// to deep.
 pub fn kept_places(r: &mut Run) {
     for how in [
         Key::Shifted,
@@ -207,7 +207,7 @@ pub fn kept_places(r: &mut Run) {
     }
 }
 
-/// A loop that runs while `n <= last` is one copy, if it is short.
+/// A lop that runs while `n <= last` is one copy, if it is short.
 pub fn inclusive_ends(r: &mut Run) {
     memory::bytes_through(&mut r.f, 7);
     assert!(copies(r.simplified(true)) == 1);
@@ -215,15 +215,15 @@ pub fn inclusive_ends(r: &mut Run) {
     assert!(copies(r.simplified(true)) == 0);
 }
 
-/// The turns that pass a test of the counter get a loop of their own.
+/// The turns that pass a test of the counter get a lop of their own.
 pub fn late_steps(r: &mut Run) {
     iterators::stepped_late(&mut r.f, true);
-    assert!(loops(r.simplified(true)) == 2);
+    assert!(lops(r.simplified(true)) == 2);
     iterators::stepped_late(&mut r.f, false);
-    assert!(loops(r.simplified(true)) == 1);
+    assert!(lops(r.simplified(true)) == 1);
 }
 
-/// A fast loop tests each length once, so its copies keep the test of a word alone. A loop copied
+/// A fast lop tests each length once, so its copies keep the test of a word alone. A lop copied
 /// whole in a nest gets a second set of copies, for a length of 8 or more.
 pub fn guarded_sides(r: &mut Run) {
     counts::two_lengths(&mut r.f, true);
@@ -257,7 +257,7 @@ pub fn lined_runs(r: &mut Run) {
     r.lanes = before;
 }
 
-/// A loop that starts from a number which is known, though no line moves it, unrolls whole. The
+/// A lop that starts from a number which is known, though no line moves it, unrolls whole. The
 /// low bits of a counter that starts at 0 and steps by 128 stay 0, also where it may wrap.
 pub fn known_starts(r: &mut Run) {
     iterators::chunks(&mut r.f, imm(3));

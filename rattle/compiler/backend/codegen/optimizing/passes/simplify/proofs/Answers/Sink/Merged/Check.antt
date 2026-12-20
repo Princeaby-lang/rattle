@@ -7,7 +7,7 @@ from Prim.Native.Nat use ◌+◌, ◌-◌, ◌≤◌
 from Rattle.check_reshape.specs.Paths use block_at
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.specs.Tests use passes
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Inst as TheInst
@@ -19,20 +19,20 @@ from Rattle.simplify.specs.Lemmas.Checking.Sharing.Rows use
     taken_step
 from Rattle.simplify.specs.Lemmas.Editing.Edited use block_Within
 use Rattle.simplify.types as simplify-types
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Tests use le_of_Passes-leb
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub sink-merged-check-block_holds-loop-row-preserved :
-    goal.sink-merged-check-block_holds-loop-row-preserved-goal
-sink-merged-check-block_holds-loop-row-preserved known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    let row-starts = row-loop.starts in
-    let row-stays = row-loop.stays in
-    loops.ranged_at (known.loop-row.row + 1) (first_of (grind_qf, grind usual)) (record {
+pub sink-merged-check-block_holds-lop-row-preserved :
+    goal.sink-merged-check-block_holds-lop-row-preserved-goal
+sink-merged-check-block_holds-lop-row-preserved known =
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    let row-starts = row-lop.starts in
+    let row-stays = row-lop.stays in
+    lops.ranged_at (known.lop-row.row + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -65,7 +65,7 @@ sink-merged-check-block_holds-loop-row-preserved known =
           let more =
             (simp (same_0, same_1, known.x.is, known.end.is, known.first.is, known.last.is,
                 known.x-2.is)
-              at (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0 in
+              at (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0 in
           bridge.but known.element-f-blocks.value (
             simp (same_0, same_1, known.x.is, known.end.is, known.first.is, known.last.is,
                 known.x-2.is)
@@ -76,7 +76,7 @@ sink-merged-check-block_holds-loop-row-preserved known =
                       known.x-2.is)
                     at (bridge.beside known.element-f-blocks.value known.pass.ensures.value.1)).0,
                   omega i.2,
-                  Upto-more f g known.args.plan.now b _ known.loop-row.row _ _ _
+                  Upto-more f g known.args.plan.now b _ known.lop-row.row _ _ _
                     known.in-Some.field-0 i.2 more (omega (p.1.0.insts, p.1.0.ninsts))
                     (omega (p.0.0.insts, p.0.0.ninsts))
                     (rw known.in-Some.is at (
@@ -92,10 +92,10 @@ sink-merged-check-block_holds-loop-row-preserved known =
 pub sink-merged-check-block_holds-returns : goal.sink-merged-check-block_holds-returns-goal
 sink-merged-check-block_holds-returns known = elim known.after-if-x-end.branch [
   | inl way ↦
-      let row-loop = known.loop-row.invariant in
-      let row-holds = row-loop.holds in
-      let row-starts = row-loop.starts in
-      let row-stays = row-loop.stays in
+      let row-lop = known.lop-row.invariant in
+      let row-holds = row-lop.holds in
+      let row-starts = row-lop.starts in
+      let row-stays = row-lop.stays in
       let same_0 = sym (
         bridge.element_is known.args.f.now.blocks known.args.b known.element-f-blocks.value
           (record {
@@ -121,15 +121,15 @@ sink-merged-check-block_holds-returns known = elim known.after-if-x-end.branch [
       let done =
         (simp (same_0, same_1, known.x.is, known.end.is, known.first.is, known.last.is,
             known.end-list, known.end-seen, way.value-is)
-          at (bridge.beside known.element-f-blocks.value known.loop-row-test.is)).0 in
+          at (bridge.beside known.element-f-blocks.value known.lop-row-test.is)).0 in
       let end = (block_at g b).insts.first + (block_at g b).insts.len in
-      let above : end ≤ known.loop-row.row = done in
-      let below : known.loop-row.row ≤ end =
+      let above : end ≤ known.lop-row.row = done in
+      let below : known.lop-row.row ≤ end =
         ((simp (same_0, same_1, known.x.is, known.end.is, known.first.is, known.last.is,
               known.end-list, known.end-seen, way.value-is)
-            at (bridge.beside known.element-f-blocks.value known.loop-row.invariant.stays)).0)
+            at (bridge.beside known.element-f-blocks.value known.lop-row.invariant.stays)).0)
           omega in
-      let last : known.loop-row.row ≡ end = omega only (above, below) in
+      let last : known.lop-row.row ≡ end = omega only (above, below) in
       let same =
         (rw known.if-not-same_term.is at (
             (simp (same_0, same_1, known.x.is, known.end.is, known.first.is, known.last.is,
@@ -157,17 +157,17 @@ sink-merged-check-block_holds-returns known = elim known.after-if-x-end.branch [
             refl))
   | inr way ↦ elim way.not-then-x-end.branch [
     | inl way_2 ↦
-        let row-loop = known.loop-row.invariant in
-        let row-holds = row-loop.holds in
-        let row-starts = row-loop.starts in
-        let row-stays = row-loop.stays in
+        let row-lop = known.lop-row.invariant in
+        let row-holds = row-lop.holds in
+        let row-starts = row-lop.starts in
+        let row-stays = row-lop.stays in
         first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
     | inr way_2 ↦
-        let row-loop = known.loop-row.invariant in
-        let row-holds = row-loop.holds in
-        let row-starts = row-loop.starts in
-        let row-stays = row-loop.stays in
+        let row-lop = known.lop-row.invariant in
+        let row-holds = row-lop.holds in
+        let row-starts = row-lop.starts in
+        let row-stays = row-lop.stays in
         first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
           grind (usual, elements))
   ]
@@ -175,15 +175,15 @@ sink-merged-check-block_holds-returns known = elim known.after-if-x-end.branch [
 
 pub sink-merged-check-holds-returns : goal.sink-merged-check-holds-returns-goal
 sink-merged-check-holds-returns known =
-    let b-loop = known.loop-b.invariant in
-    let b-holds = b-loop.holds in
-    let b-starts = b-loop.starts in
-    let b-stays = b-loop.stays in
+    let b-lop = known.lop-b.invariant in
+    let b-holds = b-lop.holds in
+    let b-starts = b-lop.starts in
+    let b-stays = b-lop.stays in
     let same_0 = sym (
       bridge.element_is known.args.plan.now.at 0 known.element-plan-at.value 0
         known.element-plan-at.is) in
     let p = known.requires in
-    let done = known.loop-b-test.is in
+    let done = known.lop-b-test.is in
     bridge.but known.element-plan-at.value (
       simp (same_0, known.end-seen)
         (λ u.

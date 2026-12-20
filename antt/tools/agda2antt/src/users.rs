@@ -54,7 +54,7 @@ impl Users {
     }
 
     /// Does entry f mention g?
-    pub fn mentions(&self, f: &QName, g: &QName) -> bool {
+    pub fn mentions(&self, f: &QName, g: &QName) -> bol {
         self.read.get(f).is_some_and(|heads| heads.contains(g))
     }
 

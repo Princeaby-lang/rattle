@@ -21,9 +21,9 @@ from Rattle.x64_refinement.specs.Lemmas.Changes use IsInside, Performs, with_loc
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Moving use run_transmute
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Buffers use lane_depth
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
-    AreOwn, FillsBuffer, GoesOn, YieldsLane, finishing_own, loop_fills, run_making
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Choosing use
-    all_ones_yields, bools_yield, each_lane_yields, indices_yield, select_yields, set_lane_yields
+    AreOwn, FillsBuffer, GoesOn, YieldsLane, finishing_own, lop_fills, run_making
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Chosing use
+    all_ones_yields, bols_yield, each_lane_yields, indices_yield, select_yields, set_lane_yields
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Copying use run_get_lane, run_keep_bytes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Eights.Statements use eights_perform
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Lending use
@@ -45,14 +45,14 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Types use
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     CanHold, Kept, Ready, Scope, held_repr, kept, lent_facts, own_type
 from Rattle.x64_refinement.specs.Lemmas.Operands use has_encoding
-from Rattle.x64_refinement.specs.Lemmas.Places.Loads use choosing_nans, choosing_zero, operand_holds
+from Rattle.x64_refinement.specs.Lemmas.Places.Loads use chosing_nans, chosing_zero, operand_holds
 from Rattle.x64_refinement.specs.Lemmas.Places.Locating use by_option
 from Rattle.x64_refinement.specs.Lemmas.Reprs use HasRepr
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use by_choice
 from Rattle.x64_refinement.specs.Lemmas.Values use cond_found, holds_unit
 from RattleDenotation.Context use Action, concrete, type_layout
 from RattleDenotation.Denotation use
-    Flow, choose_nans, finish_with, or_fault, run_action, run_actions, run_statement
+    Flow, chose_nans, finish_with, or_fault, run_action, run_actions, run_statement
 from RattleDenotation.Expressions use Locals, gives_in, holds_of, read, update
 from RattleDenotation.Vectors use
     Plan, as_index, as_vector, becomes_bytes, bitmask, build, fold_from, for_lanes, just, plan_for,
@@ -60,7 +60,7 @@ from RattleDenotation.Vectors use
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Local, Mask, Operand, Ty, VectorOp, constant, copy, local_types, simd, u64
@@ -68,11 +68,11 @@ from RattleLanguage.Types use array_of, simd_of
 from RattleLanguage.Value use Value, aggregate, has_nan, int, unit
 from RattleLists.Cases use same_some
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -131,7 +131,7 @@ with_unit {this} {scope} {locals} {shared} ready target can_hold unlent = record
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
     (from to : ℕ) (target : Local) (locals : Locals) (lends : this.lends ≡ true)
-    (are_free : scope.rooms ≡ none) (are_own : AreOwn this locals)
+    (are_free : scope.roms ≡ none) (are_own : AreOwn this locals)
     (is_running : IsInside this aim.frames) (h : Heap) (s : Core) (rest : Flow → Computation)
     (ready : Ready scope scope.bottom locals h.shared (kept s))
     (goes_on : GoesOn aim scope to rest) where
@@ -153,7 +153,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
   abbrev Runs : VectorOp → Type 0
   Runs operation =
       At aim
-        (choose_nans (bind (becomes_bytes operation) (read (the_context this) locals))
+        (chose_nans (bind (becomes_bytes operation) (read (the_context this) locals))
           >>= running operation)
         h from s
 
@@ -170,7 +170,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
   opened operation = along (
       bind_assoc _ _ rest
       ∙ ap
-          (λ k. choose_nans (bind (becomes_bytes operation) (read (the_context this) locals)) >>= k)
+          (λ k. chose_nans (bind (becomes_bytes operation) (read (the_context this) locals)) >>= k)
           (fun_ext λ nans.
             bind_assoc _ _ rest
             ∙ ap (λ k. or_fault (planned operation nans) >>= k)
@@ -197,7 +197,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 
   at_once : (operation : VectorOp)
       → Carries operation
-      → At aim (choose_nans none >>= running operation) h from s
+      → At aim (chose_nans none >>= running operation) h from s
   at_once operation carries = along (pure-bind 0 _) (with_plan operation 0 h carries)
 
   giving : (value : Value) (plan : Plan) (now : Heap)
@@ -251,22 +251,22 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       → At aim (carrying plan) h from s
   builds _ ty plan action code is_type is_plan yields =
       makes ty plan _ action code is_type is_plan λ it start end lanes.
-        loop_fills at aim scope locals it lends are_own is_running (action it.lane it.count) rest _
+        lop_fills at aim scope locals it lends are_own is_running (action it.lane it.count) rest _
           start end lanes (yields it)
 
   -- ## Bytes
 
   stores_lanes :
-      (operation : VectorOp) (is_scattered : Bool) (mask : Mask) (pointer source : Operand)
+      (operation : VectorOp) (is_scattered : Bol) (mask : Mask) (pointer source : Operand)
       → Stores this.plan scope.depth is_scattered mask pointer source at from to
       → ((ty : Ty) (nans : ℕ)
           → plan_for (the_context this) locals ty nans operation
             ≡ stores (the_context this) locals ty nans is_scattered mask pointer source)
-      → At aim (choose_nans (read (the_context this) locals source) >>= running operation) h from s
+      → At aim (chose_nans (read (the_context this) locals source) >>= running operation) h from s
   stores_lanes _ _ _ _ (constant _ _) never _ = absurd never
   stores_lanes operation is_scattered mask pointer (copy source) code is_store =
       let faults = λ (has_none : planned operation 0 ≡ none).
-        choosing_zero {aim = aim} {h = h} {pc = from} {s = s} (locals source) (running operation)
+        chosing_zero {aim = aim} {h = h} {pc = from} {s = s} (locals source) (running operation)
           (rw has_none (along (fault-bind carrying) at_fault)) in
       by_option (get_elem? (local_types this.plan.f) target) (λ is_missing. faults (rw is_missing))
         λ ty is_listed.
@@ -302,14 +302,14 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       let context = the_context this in
       let operand = read context locals source in
       by_option operand
-        (λ is_unset. choosing_zero operand _ (
+        (λ is_unset. chosing_zero operand _ (
           with_plan (Mir.reinterpret source) 0 (passed h)
             λ _ _ _ never. absurd (cc only (rw is_unset at never))))
         λ value is_read.
           let holds =
             operand_holds ready.frame at code.middle code.rest.middle _ source value code.rest.first
               is_read in
-          choosing_nans operand holds.nans _ λ nans same_nans.
+          chosing_nans operand holds.nans _ λ nans same_nans.
             with_plan (Mir.reinterpret source) nans (passed h) λ ty plan _ is_plan.
               let (vector, _, later) = bind_found (bind operand as_vector) _ is_plan in
               let old_ty = simd vector.lane_type (length vector.values) in
@@ -429,11 +429,11 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
           set_lane_yields at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) source position new way
-  runs (Mir.to_bools mask) code _ _ =
-      let operation = Mir.to_bools mask in
+  runs (Mir.to_bols mask) code _ _ =
+      let operation = Mir.to_bols mask in
       at_once operation λ ty plan is_type is_plan.
         builds operation ty plan _ code is_type is_plan λ it lane start end way _ _ here.
-          bools_yield at aim _ locals _ it.count lane start end here ty 0 it.lane
+          bols_yield at aim _ locals _ it.count lane start end here ty 0 it.lane
             (lane_repr this.plan target) mask way
   runs (Mir.shuffle_by first second indices) code _ _ =
       let operation = Mir.shuffle_by first second indices in

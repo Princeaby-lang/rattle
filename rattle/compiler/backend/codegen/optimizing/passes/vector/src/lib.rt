@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Runs several turns of a loop at once, as the lanes of vectors. A jump into a block that is a
-//! counted loop first makes some tests, and goes through a wide loop where they hold. The old loop
+//! Runs several turns of a lop at once, as the lanes of vectors. A jump into a block that is a
+//! counted lop first makes some tests, and goes through a wide lop where they hold. The old lop
 //! takes the turns that are left. `README.md` has the stages.
 
 #![targets("x86_64-linux")]
@@ -28,7 +28,7 @@ ghost { from Rattle.mid.specs.Graph use graph };
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Below, Shaped };
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room, ids_of };
+ghost { from Rattle.mid_func.specs.Filled use Rom, ids_of };
 ghost { from Rattle.vector.specs.Readers use Inner, Marked, Noted };
 ghost { from Rattle.vector.specs.Sizes use PlanSized, TablesSized };
 ghost { from Rattle.vector.specs.View use Found };
@@ -45,7 +45,7 @@ use turn::Turn;
 pub use turn::takes_line;
 use wide::gain;
 
-/// What is known of the loop in hand.
+/// What is known of the lop in hand.
 #[derive(Drop)]
 pub struct Plan {
     pub roles: roles::Roles,
@@ -81,10 +81,10 @@ pub struct Tables {
     pub readers: [Readers; REGS],
     pub list: Regs,
     pub lines: Lines,
-    /// The turns that the loop in hand seems to take.
+    /// The turns that the lop in hand seems to take.
     pub most: Option<u64>,
-    /// This round is for the short runs of loops that only test bytes.
-    pub laps: bool,
+    /// This round is for the short runs of lops that only test bytes.
+    pub laps: bol,
 }
 
 impl Tables {
@@ -111,7 +111,7 @@ impl Tables {
     }
 
     /// Whether only the turn reads the register, after writing it.
-    fn is_inner(&self, f: &Func, t: &Turn, r: Reg) -> bool
+    fn is_inner(&self, f: &Func, t: &Turn, r: Reg) -> bol
         requires { Found f.now t.now × TablesSized self.now × Noted f.now self.now × (r.id < REGS) }
         ensures { result ≡ true → Inner f.now t.now r.id }
     {
@@ -131,7 +131,7 @@ impl Tables {
         for r in 0..r_end {
             self.readers[r] = Readers::None;
         }
-        let _kept = r_end; // The loop's invariant reads this.
+        let _kept = r_end; // The lop's invariant reads this.
         let b_end = f.nblocks;
         let mut b = 0;
         while b < b_end {
@@ -142,19 +142,19 @@ impl Tables {
                 regs::reads(f, &f.insts[row as usize], &mut self.list);
                 self.note_listed(block);
             }
-            let _kept = row_end; // The loop's invariant reads this.
+            let _kept = row_end; // The lop's invariant reads this.
             regs::term_reads(f, &f.blocks[b].term, &mut self.list);
             self.note_listed(block);
             b += 1;
         }
-        let _kept = b_end; // The loop's invariant reads this.
+        let _kept = b_end; // The lop's invariant reads this.
     }
 }
 
-/// Whether some block may be a loop that is worth a look.
-fn has_turn(f: &Func, list: &mut Regs, holds: bool) -> bool
-    requires { Sized f.now × Shaped f.now × Room list.old }
-    ensures { Room list.new }
+/// Whether some block may be a lop that is worth a lok.
+fn has_turn(f: &Func, list: &mut Regs, holds: bol) -> bol
+    requires { Sized f.now × Shaped f.now × Rom list.old }
+    ensures { Rom list.new }
 {
     for b in 0..f.nblocks {
         if let Some(t) = turn::find(f, Label { id: b as u32 }, list, turn::most_rows(holds)) {
@@ -166,15 +166,15 @@ fn has_turn(f: &Func, list: &mut Regs, holds: bool) -> bool
     false
 }
 
-/// Writes `f` to `out`, and returns whether a loop got a loop before it: a wide one or, with
+/// Writes `f` to `out`, and returns whether a lop got a lop before it: a wide one or, with
 /// `holds`, a copy that holds cells in registers.
 fn rewrite<'a>(
     f: &'a Func,
     out: &'a mut Func,
     set: &'a LaneSet,
     t: &mut Tables,
-    holds: bool,
-) -> bool
+    holds: bol,
+) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {
@@ -192,15 +192,15 @@ fn rewrite<'a>(
     changed && !out.full
 }
 
-/// Writes `f` to `out`, and returns whether a loop got a wide loop before it. With `laps` it takes
-/// only the short runs of loops that test bytes, whose long runs a call without it has taken.
+/// Writes `f` to `out`, and returns whether a lop got a wide lop before it. With `laps` it takes
+/// only the short runs of lops that test bytes, whose long runs a call without it has taken.
 pub fn vectorize<'a>(
     f: &'a Func,
     out: &'a mut Func,
     set: &'a LaneSet,
     t: &mut Tables,
-    laps: bool,
-) -> bool
+    laps: bol,
+) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {
@@ -208,34 +208,34 @@ pub fn vectorize<'a>(
     rewrite(f, out, set, t, false)
 }
 
-/// Whether some loop looks as if it may lap.
-pub fn may_lap(f: &Func) -> bool {
+/// Whether some lop loks as if it may lap.
+pub fn may_lap(f: &Func) -> bol {
     wide::some_join_tests(f)
 }
 
-/// Whether some loop looks to have a cell that a copy would hold.
-pub fn may_hold(f: &Func) -> bool
+/// Whether some lop loks to have a cell that a copy would hold.
+pub fn may_hold(f: &Func) -> bol
     requires { Sized f.now }
 {
     scan::may_hold(f)
 }
 
-/// Whether some loop looks to have a copy that keeps it from being wide.
-pub fn may_part(f: &Func) -> bool
+/// Whether some lop loks to have a copy that keeps it from being wide.
+pub fn may_part(f: &Func) -> bol
     requires { Sized f.now }
 {
     scan::may_part(f)
 }
 
-/// Whether some loop looks to have a store that keeps it from being wide.
-pub fn may_sink(f: &Func) -> bool
+/// Whether some lop loks to have a store that keeps it from being wide.
+pub fn may_sink(f: &Func) -> bol
     requires { Sized f.now }
 {
     scan::may_sink(f)
 }
 
-/// Writes `f` to `out`, and returns whether a loop got a copy before it that holds cells.
-pub fn hold<'a>(f: &'a Func, out: &'a mut Func, set: &'a LaneSet, t: &mut Tables) -> bool
+/// Writes `f` to `out`, and returns whether a lop got a copy before it that holds cells.
+pub fn hold<'a>(f: &'a Func, out: &'a mut Func, set: &'a LaneSet, t: &mut Tables) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {

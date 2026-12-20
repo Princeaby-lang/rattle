@@ -19,17 +19,17 @@ from RattleLanguage.Options use bind, only_if, ◌>>=◌
 from RattleLanguage.Syntax use
     BinaryOp, Intrinsic, Ordering, Ty, addr, atomic_load, atomic_store, black_box, can_fetch,
     compare_exchange, distance, expose_provenance, fence, fetch, funnel_shl, funnel_shr, map_pages,
-    offset, prefetch, remap_pages, select, spawn, spin_loop, swap, system_call, transmute, u32, u64,
+    offset, prefetch, remap_pages, select, spawn, spin_lop, swap, system_call, transmute, u32, u64,
     unit, unmap_pages, wait, wake, wide, with_addr, with_exposed_provenance
 from RattleLanguage.Target use address_space, signed_word, unsigned_word
 from RattleLanguage.Types use Concrete, array_of, instance_of, scalar
 from RattleLanguage.Value use
-    Callee, Pointer, Provenance, Value, aggregate, bool, byte, eqb_IntTy, has_nan, int,
+    Callee, Pointer, Provenance, Value, aggregate, bol, byte, eqb_IntTy, has_nan, int,
     no_provenance, ptr, to_block, to_c_function, to_function, to_values, uninit, unit, unsigned_of
-from RattleTrees.Node use choose, ω
-from native.Bool use eqb, leb
+from RattleTrees.Node use chose, ω
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -48,12 +48,12 @@ as_c_callee (ptr record { address = address; provenance = to_c_function origin i
     only_if (eqb address origin) (record { id = id; generic_args = [] })
 as_c_callee _ = none
 
-abbrev pub in_one_block : Provenance → Provenance → Bool
+abbrev pub in_one_block : Provenance → Provenance → Bol
 in_one_block (to_block a) (to_block b) = eqb a b
 in_one_block _ _ = false
 
 mod _ (context : Context) where
-  -- Atomics work on integers, Booleans and pointers, up to the target's size.
+  -- Atomics work on integers, Boleans and pointers, up to the target's size.
   abbrev pub atomic_layout : Ty → Option Layout
   atomic_layout ty = bind (concrete context ty) (elim [
     | scalar unit ↦ none
@@ -92,7 +92,7 @@ mod _ (context : Context) where
         λ definition. only_if (eqb (length definition.variants) 1) (instance_of id arguments)
   as_struct _ = none
 
-  abbrev pub waiting : Pointer → (expected : Value) (has_timeout : Bool) → Option Action
+  abbrev pub waiting : Pointer → (expected : Value) (has_timeout : Bol) → Option Action
   waiting pointer value has_timeout = do
     expected ← as_number u32 value
     performs (on_world (wait pointer expected has_timeout)) λ _. some unit
@@ -115,7 +115,7 @@ mod _ (context : Context) where
     gives (aggregate ty 0 (to_values fields))
   intrinsic_action funnel_shl operands = funnel_value true operands >>= gives
   intrinsic_action funnel_shr operands = funnel_value false operands >>= gives
-  intrinsic_action (select ty) [ bool condition, a, b ] =
+  intrinsic_action (select ty) [ bol condition, a, b ] =
       cond (has_type context a ty && has_type context b ty) (gives (cond condition a b)) none
   -- An array of this type, with the value in every element.
   intrinsic_action (Intrinsic.repeat ty) [ value ] = bind (concrete context ty) (elim [
@@ -131,11 +131,11 @@ mod _ (context : Context) where
     new ← type_layout context to
     let result =
         λ (nans : ℕ). cond (eqb old.size new.size) (bind (old.encode nans value) new.decode) none
-    cond (has_nan value) (some (choose ω result)) (result 0 >>= gives)
+    cond (has_nan value) (some (chose ω result)) (result 0 >>= gives)
   -- These three are hints to a backend.
   intrinsic_action (black_box ty) [ value ] = cond (has_type context value ty) (gives value) none
   intrinsic_action prefetch [ ptr _ ] = gives unit
-  intrinsic_action spin_loop [] = gives unit
+  intrinsic_action spin_lop [] = gives unit
   -- These two count bytes, as an `isize`, and neither shows where a block is.
   intrinsic_action offset [ ptr pointer, int ty bytes ] =
       cond (eqb_IntTy ty (signed_word context.declarations.target))
@@ -192,7 +192,7 @@ mod _ (context : Context) where
     callee ← as_callee entry
     size ← as_number u64 stack_size
     performs (spawn (call callee [ ptr argument ] (scalar unit)) size)
-        λ started. some (bool started)
+        λ started. some (bol started)
   intrinsic_action wait [ ptr pointer, expected ] = waiting pointer expected false
   -- The machine has no clock, so it ignores the timeout's length. Zero is a hint to let other
   -- threads run.

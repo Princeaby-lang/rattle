@@ -7,18 +7,18 @@
 -- (1) `mk : (n : ℕ) → F n → T` with `abbrev F n = ℕ`: the second field's type mentions `n` and does not depend on it. Its equation is
 -- the plain `Id (F n) x y`, so `apT` hands its own `e2` on. Read off the type as written it was
 -- `Id (F n) x (Prim.tr … e1 y)`, which `e2` does not fit while `e1` is a variable.
--- (2) `mkU : (y : ℕ) → G y → U` with `abbrev G y = Vec Bool y`: a dependency inside a definition still counts. Were it missed, the kernel
+-- (2) `mkU : (y : ℕ) → G y → U` with `abbrev G y = Vec Bol y`: a dependency inside a definition still counts. Were it missed, the kernel
 -- would refuse `U.ap_mkU`.
 -- (3) `s : (n : ℕ) → F2 (idn n) → S`: the same through a defined function into a family.
--- (4) `mk4 : (a : ℕ) → (n : F a) → Vec Bool n → Fin n → T4`: `a` is mentioned, and depended on by nothing, before the first
+-- (4) `mk4 : (a : ℕ) → (n : F a) → Vec Bol n → Fin n → T4`: `a` is mentioned, and depended on by nothing, before the first
 -- field that is depended on (`n`), which has a helper `T4.tail_mk4_1` after it: the helper must still have something to write for `a`.
 -- (5) `F'` is `F` without `abbrev`: it does not unfold, so `F' n` depends on `n`, and the equation is transported.
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 data Vec (A : Type 0) : ℕ → Type 0 where
   nil : Vec A zero
@@ -34,7 +34,7 @@ abbrev apT : (n m : ℕ) (x : F n) (y : F m) → Id ℕ n m → Id ℕ x y → I
 apT n m x y e1 e2 = T.ap_mk n x m y e1 e2
 
 abbrev G : ℕ → Type 0
-G y = Vec Bool y
+G y = Vec Bol y
 
 data U : Type 0 where
   mkU : (y : ℕ) → G y → U
@@ -59,9 +59,9 @@ data Fin : ℕ → Type 0 where
   fs : {n : ℕ} → Fin n → Fin (suc n)
 
 data T4 : Type 0 where
-  mk4 : (a : ℕ) → (n : F a) → Vec Bool n → Fin n → T4
+  mk4 : (a : ℕ) → (n : F a) → Vec Bol n → Fin n → T4
 
-abbrev apT4 : (a b : ℕ) (n : ℕ) (v : Vec Bool n) (i : Fin n) → Id ℕ a b → Id T4 (mk4 a n v i) (mk4 b n v i)
+abbrev apT4 : (a b : ℕ) (n : ℕ) (v : Vec Bol n) (i : Fin n) → Id ℕ a b → Id T4 (mk4 a n v i) (mk4 b n v i)
 apT4 a b n v i e = T4.ap_mk4 a n v i b n v i e refl refl refl
 
 F' : ℕ → Type 0

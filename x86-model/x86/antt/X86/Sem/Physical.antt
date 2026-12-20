@@ -18,7 +18,7 @@ use X86.Config.Choice.Choice.{
 use X86.Config.Config.{CpuModel, CpuModel-has}
 use X86.Config.Feature
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addBits, addNat, divNat, eqNat, false, min, modNat,
+  Bol, DecidableEq, List, Nat, Option, [], addBits, addNat, divNat, eqNat, false, min, modNat,
   mulNat, none, ofDiscrete, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌,
   ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -54,7 +54,7 @@ pub data Atomicity : Type 0 where
   bytewise : Atomicity
 
 -- A vector move or non-temporal store.
-unfoldable pub Atomicity-isMove : Atomicity → Bool
+unfoldable pub Atomicity-isMove : Atomicity → Bol
 Atomicity-isMove move = true
 Atomicity-isMove alignedMove = true
 Atomicity-isMove nonTemporal = true
@@ -64,7 +64,7 @@ Atomicity-isMove lane = false
 Atomicity-isMove bytewise = false
 
 -- All but `bytewise`, which may be cut between any bytes and land in any order.
-unfoldable pub Atomicity-isSingle : Atomicity → Bool
+unfoldable pub Atomicity-isSingle : Atomicity → Bol
 Atomicity-isSingle bytewise = false
 Atomicity-isSingle _ = true
 
@@ -97,7 +97,7 @@ eqMoveOrder = ofDiscrete hlevel
 -- One atomic access of the move numbered `move`.
 pub record MovePart : Type 0 where
   pub move : Nat
-  pub isStore : Bool
+  pub isStore : Bol
   pub piece : Piece
 
 -- ## Translation
@@ -155,11 +155,11 @@ locate la size acc = do
 
 -- ## Tearing
 
-unfoldable pub within : (block start size : Nat) → Bool
+unfoldable pub within : (block start size : Nat) → Bol
 within block start size = start % block + size ≤ᵇ block
 
 -- Whether `start` is a multiple of `size`, which divides 64.
-unfoldable pub aligned : (start size : Nat) → Bool
+unfoldable pub aligned : (start size : Nat) → Bol
 aligned start size = start % 64 % size == 0
 
 -- The choice under which an access tears, if any.
@@ -180,7 +180,7 @@ tearing cpu atomicity start size =
       | bytewise ↦ if size ≤ᵇ 1 then none else some tearUnpromised
     ]
 
-unfoldable pub tears : (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) → Prog Bool
+unfoldable pub tears : (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) → Prog Bol
 tears cpu atomicity start size = elim (tearing cpu atomicity start size) [
   | none ↦ pure false
   | some d ↦ shows d
@@ -190,13 +190,13 @@ unfoldable pub lineOffset : (start : Nat) → Nat
 lineOffset start = start % lineBytes
 
 -- Cut at addresses that are multiples of 8, or under `d` everywhere.
-unfoldable pub words : (d : Choice) (skew : Nat) → Prog (Nat → Bool)
+unfoldable pub words : (d : Choice) (skew : Nat) → Prog (Nat → Bol)
 words d skew = do bytes ← shows d; pure λ k. bytes || (skew + k) % 8 == 0
 
 -- The finest cuts of an access that begins `skew` bytes into a line. An operand may be accessed
 -- in halves.
-unfoldable pub fineGrain : (atomicity : Atomicity) (skew size : Nat) → Prog (Nat → Bool)
-fineGrain atomicity skew size = elim atomicity as (λ _. Prog (Nat → Bool)) [
+unfoldable pub fineGrain : (atomicity : Atomicity) (skew size : Nat) → Prog (Nat → Bol)
+fineGrain atomicity skew size = elim atomicity as (λ _. Prog (Nat → Bol)) [
   | bytewise ↦ pure λ _. true
   | direct ↦ do last ← anyUpTo (size - 2); pure λ k. k == last + 1
   | lane ↦ words tearIntoBytes skew
@@ -208,7 +208,7 @@ fineGrain atomicity skew size = elim atomicity as (λ _. Prog (Nat → Bool)) [
 
 -- The bytes that start a piece of a torn access.
 unfoldable pub grain :
-    (atomicity : Atomicity) (isStore : Bool) (skew size : Nat) → Prog (Nat → Bool)
+    (atomicity : Atomicity) (isStore : Bol) (skew size : Nat) → Prog (Nat → Bol)
 grain atomicity isStore skew size = do
   fine ← if Atomicity-isSingle atomicity then shows tearInsideLine else pure true
   if fine then fineGrain atomicity skew size else do
@@ -217,7 +217,7 @@ grain atomicity isStore skew size = do
 
 -- The order of the pieces of a torn access.
 unfoldable pub arrange :
-    {α : Type 0} (atomicity : Atomicity) (isStore : Bool) (ps : List α) → Prog (List α)
+    {α : Type 0} (atomicity : Atomicity) (isStore : Bol) (ps : List α) → Prog (List α)
 arrange atomicity isStore ps =
     if Atomicity-isSingle atomicity
     then Prog-shuffle (if isStore then storesReorder else loadsReorder) ps
@@ -225,23 +225,23 @@ arrange atomicity isStore ps =
 
 -- Put `x`, numbered `k`, in a group of its own or in the first of the groups after it.
 unfoldable pub join :
-    {α : Type 0} (alone : Bool) (k : Nat) (x : α) → List (Nat × List α) → List (Nat × List α)
+    {α : Type 0} (alone : Bol) (k : Nat) (x : α) → List (Nat × List α) → List (Nat × List α)
 join alone k x [] = [ (k, [ x ]) ]
 join alone k x (next ∷ rest) = if alone then (k, [ x ]) ∷ next ∷ rest else (k, x ∷ next.1) ∷ rest
 
 -- Elements numbered from `k`, in groups that end before each number that `starts` one. Each
 -- group comes with the number of its first element.
-unfoldable pub groups : {α : Type 0} (starts : Nat → Bool) (k : Nat) → List α → List (Nat × List α)
+unfoldable pub groups : {α : Type 0} (starts : Nat → Bol) (k : Nat) → List α → List (Nat × List α)
 groups starts k [] = []
 groups starts k (x ∷ rest) = join (starts (k + 1)) k x (groups starts (k + 1) rest)
 
-unfoldable pub cut : (starts : Nat → Bool) (p : Piece) → List Piece
+unfoldable pub cut : (starts : Nat → Bol) (p : Piece) → List Piece
 cut starts p =
     List.map (λ g. record { offset = g.0; loc = g.1 })
       (groups (λ k. starts (k - p.offset)) p.offset p.loc)
 
 unfoldable pub split :
-    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (p : Piece) → Prog (List Piece)
+    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (p : Piece) → Prog (List Piece)
 split cpu atomicity isStore p = do
   let start = List.headD p.loc 0
   if (← tears cpu atomicity start (List.length p.loc))
@@ -252,7 +252,7 @@ split cpu atomicity isStore p = do
 
 -- The pieces of several accesses, mixed under `d`.
 unfoldable pub unordered :
-    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (d : Choice) (ps : List Piece)
+    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (d : Choice) (ps : List Piece)
     → Prog (List Piece)
 unordered cpu atomicity isStore d ps = do
   Prog-shuffle d (List.flatten (← mapM (split cpu atomicity isStore) ps))
@@ -301,7 +301,7 @@ locateGroup acc la g = do
 -- wider than 8 bytes may translate each just before its piece, again or, under `laterFaultFirst`,
 -- for the first time.
 unfoldable pub linearPieces :
-    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (d : Choice) (acc : Access)
+    (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (d : Choice) (acc : Access)
     (la : Bits 64) (size : Nat)
     → Prog (List (Prog Piece))
 linearPieces cpu atomicity isStore d acc la size = do
@@ -355,7 +355,7 @@ parts cpu atomicity m number = do
       List.map (λ x. record { move = number; isStore = false; piece = x }) loads
       ++ List.map (λ x. record { move = number; isStore = true; piece = x }) stores)
 
-unfoldable pub passes : (order : MoveOrder) (later earlier : MovePart) → Bool
+unfoldable pub passes : (order : MoveOrder) (later earlier : MovePart) → Bol
 passes order later earlier =
     let conflict =
       (later.isStore || earlier.isStore) && overlap later.piece.loc earlier.piece.loc in

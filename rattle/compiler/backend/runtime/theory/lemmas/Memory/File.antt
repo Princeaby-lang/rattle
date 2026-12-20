@@ -11,7 +11,7 @@ from Rattle.link.specs.Loading use HasBytes, IsStaticPie, file_of
 from Rattle.link.specs.Memory use initial_bytes, rights_of
 from Rattle.linux.specs.Executable use HasNoWritableCode
 from Rattle.linux.specs.Lemmas.Clock use Clock
-from Rattle.linux.specs.Lemmas.Follows.Mapping.Loaded use IsLoadedAs, room_in
+from Rattle.linux.specs.Lemmas.Follows.Mapping.Loaded use IsLoadedAs, rom_in
 use Rattle.linux.specs.Lemmas.Follows.Mapping.Stack
 use Rattle.linux.specs.Lemmas.Follows.Space as Pages
 from Rattle.object.specs.Contents use pointers_of
@@ -32,7 +32,7 @@ from Rattle.runtime_theory.specs.Lemmas.Start use Space, told_bytes
 from Rattle.runtime_theory.specs.Lemmas.Vdso.Loaded use is_entry_in, which_call
 use Rattle.x86_processor.specs.Instruction as Processor
 from RattleFunction.Processor use Image, Routine
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use end_of, in_range
 from RattleLemmas.Quantifiers use All
 from RattleThreads.Machine use code_bytes
@@ -40,15 +40,15 @@ from X86.Base.Bits use toNat
 from X86.Std.List use all
 from X86User.Abi.Elf use Segment
 from X86User.Linux.State use UserPage
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
-none_pass : {X : Type 0} (test : X → Bool) (xs : List X)
+none_pass : {X : Type 0} (test : X → Bol) (xs : List X)
     → All (λ it. test it ≡ false) xs
     → all xs (λ it. not (test it)) ≡ true
 none_pass _ [] _ = refl
@@ -280,7 +280,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
     is_loaded = is_present mapped;
     is_writable = may_be_written mapped;
     stack_limit = toNat mapped.launch.stackLimit;
-    stack_room = room_in mapped.process mapped.boot mapped.launch;
+    stack_rom = rom_in mapped.process mapped.bot mapped.launch;
   }
 
   pub is_loaded_as : (returns_to : ℕ)
@@ -288,7 +288,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
       → IsLoadedAs
           (loading_of returns_to)
           (ram_of mapped.process)
-          mapped.process mapped.boot mapped.launch
+          mapped.process mapped.bot mapped.launch
   is_loaded_as _ can_return = record {
     is_loading = record {
       writable_is_loaded = writable_is_present mapped;
@@ -331,6 +331,6 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
     has_clock = λ address is_entry. ((mapped.vdso.is_mapped address (grind_qf only is_entry)).0,
         which_call _ (grind_qf only is_entry), can_return);
     has_limit = refl;
-    has_room = refl;
-    room_has_bytes = λ _ _ _ found. rw found;
+    has_rom = refl;
+    rom_has_bytes = λ _ _ _ found. rw found;
   }

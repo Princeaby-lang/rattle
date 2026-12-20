@@ -332,7 +332,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
             return Some(ElabError::internal(
                 at,
                 format!(
-                    "the kernel refuses a proof that `omega` has built ({no}). That is a bug in antt: please report it with the file, and prove this goal in another way"
+                    "the kernel refuses a prof that `omega` has built ({no}). That is a bug in antt: please report it with the file, and prove this goal in another way"
                 ),
             ));
         }
@@ -371,7 +371,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
             let shown = self.t.el.shown_val(&cx, self.t.st, &v, false).0.print();
             self.t
                 .el
-                .look_later_for_what_it_is_stuck_on(&cx, self.t.st, at, &shown, (v, t));
+                .lok_later_for_what_it_is_stuck_on(&cx, self.t.st, at, &shown, (v, t));
         }
         for (_, more) in fields.iter().filter(|it| it.0 == "@more") {
             if let Some((code, fields)) = matter::form_of(more) {
@@ -414,7 +414,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
         all.extend(shown.flatten().filter_map(|it| el.seen.definition_met(it)));
         all.extend(definitions(named));
         all.extend(definitions(field(fields, "@met")));
-        // (the row first: to look at a body that is a hole would cost the refusal its record)
+        // (the row first: to lok at a body that is a hole would cost the refusal its record)
         let all = (all.into_iter()).filter(|&d| had.insert(d) && el.sealed_as(d).is_some());
         let all = all.filter(|&d| el.computes_under_a_line(cx, d) == Some(true));
         let all = all.filter(|&d| !el.seen.is_written_nowhere_here(d));
@@ -440,7 +440,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
             Part::Open(t, what) => {
                 let t = self.through_lets(t)?;
                 let el = &*self.t.el;
-                // (an instance is looked up once its type is known)
+                // (an instance is loked up once its type is known)
                 use crate::elab::shows::meta::{
                     Origin,
                     Undetermined::{Level, Meta},
@@ -497,7 +497,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
         };
         let ((cx, t), ty) = (self.placed(t)?, ty.map(|ty| self.t.tm(Shown(ty))));
         (cx.k.lvl().0 == self.cx.k.lvl().0 + 1).then_some(())?;
-        let of = cx.k.lookup(self.t.st, 0)?.ty;
+        let of = cx.k.lokup(self.t.st, 0)?.ty;
         let a_dimension = of == Val::INTERVAL;
         let name = self.t.el.terms().name(if a_dimension { "i" } else { "r" });
         let under = self.cx.k.bind(self.t.st, name, of);
@@ -530,7 +530,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
         let by = matter.by_a_tactic().filter(|by| by.tactic().is_none())?;
         // (not where the goal's form is at fault)
         let reads_them = (by.as_a())
-            .is_some_and(|it| !matches!(it, omega::Finding::GoalHasTooManyParts { .. }))
+            .is_some_and(|it| !matches!(it, omega::Finding::GoalHasToManyParts { .. }))
             || (by.as_a())
                 .is_some_and(|it| !matches!(it, grind::told::Finding::OutsideTheFragment { .. }))
             || (by.as_a()).is_some_and(|it| !matches!(it, cc::Finding::GoalIsNoEquation { .. }));
@@ -546,7 +546,7 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
         let by = refusal.message.matter().and_then(|it| it.by_a_tactic());
         if let Some(
             matter::any_tactic::Finding::BrokeOffAtItsCeiling { .. }
-            | matter::any_tactic::Finding::NestedTooDeep { .. },
+            | matter::any_tactic::Finding::NestedToDeep { .. },
         ) = by.and_then(|it| it.as_a())
         {
             refusal.in_the_call_of(|| self.t.el.named_bare(&self.tactic, None));
@@ -573,8 +573,8 @@ impl<'x, 't, 'a, 'g, 'v> Maker<'x, 't, 'a, 'g, 'v> {
 }
 
 fn not_taken(refusal: &ElabError) -> Option<matter::Added> {
-    use grind::told::Finding::{CountMet, NotLookedInto};
-    let (CountMet { not_taken, .. } | NotLookedInto { not_taken, .. }) =
+    use grind::told::Finding::{CountMet, NotLokedInto};
+    let (CountMet { not_taken, .. } | NotLokedInto { not_taken, .. }) =
         refusal.message.matter()?.by_a_tactic()?.as_a()?
     else {
         return None;
@@ -608,7 +608,7 @@ impl Makes for Maker<'_, '_, '_, '_, '_> {
                 && matches!(part, Part::Form(form, _) if form == "went-by") =>
             {
                 Box::new(NotYet::of_our_tactics(
-                    Outstanding::HowAProofOfCcWent,
+                    Outstanding::HowAProfOfCcWent,
                     self.went_by(part),
                 ))
             }
@@ -675,8 +675,8 @@ impl Makes for Maker<'_, '_, '_, '_, '_> {
                 let (what, said) = sentences::not_yet(self, code, fields)?;
                 Box::new(NotYet::of(what, Parts::from(said)))
             }
-            _ if is(TypeId::of::<forms::fields::NotLookedInto>()) && *part == Part::Absent => {
-                let nothing: Option<forms::fields::NotLookedInto> =
+            _ if is(TypeId::of::<forms::fields::NotLokedInto>()) && *part == Part::Absent => {
+                let nothing: Option<forms::fields::NotLokedInto> =
                     matter::Datum::of_part(&Part::Row(Vec::new()), self);
                 Box::new(nothing?)
             }
@@ -698,13 +698,13 @@ pub(crate) fn kind_of_a_remark(it: &antt_tree::call::Note) -> NoteKind {
     match &*it.code {
         "chose-data" => NoteKind::TacticChoseData,
         "assumption-is-read-by-others"
-        | "cc-others-read-the-proof"
+        | "cc-others-read-the-prof"
         | "hlevel-is-read-by-others"
         | "reify-others-read-the-term"
-        | "search-proof-is-read-by-others"
+        | "search-prof-is-read-by-others"
         | "stands-where-others-read"
         | "stands-where-others-may-unfold" => NoteKind::TacticReadByOthers,
-        "cc-took-no-step-by"
+        "cc-tok-no-step-by"
         | "idle-entry"
         | "omega-does-not-read-this-entry"
         | "rw-made-no-use-of"
@@ -760,14 +760,14 @@ impl Teller<'_, '_, '_, '_> {
                 self.el
                     .asks_first_for((open, no.open.is_some()), call, &mut refusal);
                 if no.open.is_none() {
-                    super::said::open_too(self, &mut refusal);
+                    super::said::open_to(self, &mut refusal);
                 }
             }
             refusal
         });
         worded.unwrap_or_else(|| {
             let said = match field(fields, "@untold") {
-                Some(_) => format!("this call gives no proof ({}). Writing out what it found met a limit: state a smaller goal, or bind what computes long as `_`", no.code),
+                Some(_) => format!("this call gives no prof ({}). Writing out what it found met a limit: state a smaller goal, or bind what computes long as `_`", no.code),
                 None => {
                     let lacks = if lacks.is_empty() { String::new() } else { format!(" (not told: {})", lacks.join(", ")) };
                     format!("this call is refused. antt could not word why, so only its code is shown: {}{lacks}", no.code)
@@ -784,7 +784,7 @@ impl Teller<'_, '_, '_, '_> {
         mut refusal: ElabError,
     ) -> ElabError {
         use antt_tree::syntax::{Marks, Tm, TmId};
-        let (tree, cx) = (self.tree, self.root());
+        let (tree, cx) = (self.tree, self.rot());
         let member = tree.marks(text).has(Marks::BROUGHT);
         let all = (0..tree.tms()).map(TmId::new).filter(|_| member);
         for e in all.filter(|&e| matches!(tree[e], Tm::Call(_))) {
@@ -818,7 +818,7 @@ impl Teller<'_, '_, '_, '_> {
                 let m = self.meta(blank);
                 let what = self.el.describes(&self.el.metas.entry(m).origin);
                 format!(
-                    "a call of `{}` has fixed {what} by what it chose for its own list. Unless other text fixes it too, write it out: another choice would mean something else",
+                    "a call of `{}` has fixed {what} by what it chose for its own list. Unless other text fixes it to, write it out: another choice would mean something else",
                     name(self, 0)
                 )
             }
@@ -862,9 +862,9 @@ impl Teller<'_, '_, '_, '_> {
         sentences::doing(&mut by, code, fields)
     }
 
-    /// What a call adds to the refusal of its rest: the first that stands in its text. `reify` adds to a proof's refusal in the term that takes what it found.
+    /// What a call adds to the refusal of its rest: the first that stands in its text. `reify` adds to a prof's refusal in the term that takes what it found.
     pub(super) fn advise(&mut self, told: &mut Vec<ElabError>) {
-        use crate::elab::error::ElabErrorKind::{NoProofFound, TacticRefused, TypeMismatch};
+        use crate::elab::error::ElabErrorKind::{NoProfFound, TacticRefused, TypeMismatch};
         use antt_tree::syntax::{Tm, TmId};
         let tree = self.tree;
         let around = |call: Span| {
@@ -873,8 +873,8 @@ impl Teller<'_, '_, '_, '_> {
             let all = all.map(|e| span(tree.at(e))).filter(|it| it.covers(call));
             all.min_by_key(|it| it.end - it.start)
         };
-        let of_a_proof =
-            |e: &ElabError| matches!(e.kind, NoProofFound | TacticRefused | TypeMismatch);
+        let of_a_prof =
+            |e: &ElabError| matches!(e.kind, NoProfFound | TacticRefused | TypeMismatch);
         let mut of_an_atom = Vec::new();
         for note in &self.made.notes {
             if let antt_tree::made::NoteKind::Tactic(number) = note.kind
@@ -886,7 +886,7 @@ impl Teller<'_, '_, '_, '_> {
                 && let call = by.t.el.span(by.call)
                 && let Some(call) = if beside { around(call) } else { Some(call) }
                 && let Some(k) =
-                    (told.iter()).position(|e| call.covers(e.span) && (!beside || of_a_proof(e)))
+                    (told.iter()).position(|e| call.covers(e.span) && (!beside || of_a_prof(e)))
                 && !(beside && of_an_atom.contains(&k))
             {
                 of_an_atom.extend(beside.then_some(k));

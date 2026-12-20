@@ -10,7 +10,7 @@ from Rattle.specializer.specs.Internal.Compacting use
     IsSweepable, ListsVariables, MeasuresRow, MovesList, SameTables, Sweeps, Tracks, WritesCode,
     chosen, ends_unused, keeps, keeps_c, kept_types, types_of, written_by
 from Rattle.specializer.specs.Internal.Sweeping use
-    AreListedBelow, Chooses, Covers, Input, IsDone, flags, with_lists
+    AreListedBelow, Choses, Covers, Input, IsDone, flags, with_lists
 from Rattle.specializer.specs.Internal.Tables use
     HasFlags, code_of, has_flag, instruction_of, op_of, tables_of
 from Rattle.specializer.specs.Lemmas.Builder.Terms use name_with_row, names_alike, names_term
@@ -36,25 +36,25 @@ from Rattle.specializer_passes.specs.Orderly use IsEarlier
 from Rattle.specializer_rules.specs.Building use has_list
 from Rattle.specializer_rules.specs.Finished use IsTidy, ReturnsLast
 from Rattle.specializer_rules.specs.Source use closes
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Function
 from RattleLanguage.Types use Declarations
 from RattleLists.Members use in_front_or_last
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Listing, Reading, Store, blank, indices, listing_of, slice
 from RattleSpecializer.Meaning use IsListingOf, written_in
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_elem?-eq-get_or as slice_get-get_or, get_or, get_or-append,
     get_or-append_right, get_or-eq_default, get_or-map_of_lt, length, length-append, length-map,
     length-set, set
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some as Some, some-injective
 from std.Path use ap, ap₂, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-pub ranked : (test : ℕ → Bool) (numbers : List ℕ) (count : ℕ)
+pub ranked : (test : ℕ → Bol) (numbers : List ℕ) (count : ℕ)
     → count ≡ rank test (length numbers)
     → AreRanks test numbers
     → AreRanks test (numbers ++ [ count ])
@@ -77,13 +77,13 @@ ranked test numbers count is earlier index number found =
         ∙ is
         ∙ ap (rank test) (sym last)
 
-pub rank_at : (test : ℕ → Bool) (numbers : List ℕ) (index : ℕ)
+pub rank_at : (test : ℕ → Bol) (numbers : List ℕ) (index : ℕ)
     → AreRanks test numbers
     → index < length numbers
     → get_or numbers index 0 ≡ rank test index
 rank_at _ numbers index ranks inside = ranks index _ (slice_get-get_or numbers 0 {n = index} inside)
 
-pub no_ranks : (test : ℕ → Bool) → AreRanks test []
+pub no_ranks : (test : ℕ → Bol) → AreRanks test []
 no_ranks _ index number found = absurd (omega (is_within [] index number found))
 
 -- ## Lists
@@ -123,22 +123,22 @@ changes_next change start end value _ middle _ order found is it =
 -- ## What is kept
 
 pub start_is_marked :
-    (code : List Instruction) (lists : List ℕ) (given : Input code lists) (used : List Bool)
+    (code : List Instruction) (lists : List ℕ) (given : Input code lists) (used : List Bol)
     (here : ℕ) (it : Instruction)
     → length code ≤ length used
     → get_elem? code here ≡ Some it
     → closes (op_of it.op) ≡ true
     → it.c < length used
-start_is_marked code _ given _ here it room found shut =
+start_is_marked code _ given _ here it rom found shut =
     omega ((given.shape.nested.starts here (ap closes (op_is code here it found refl) ∙ shut)).0,
-      c_is code here it found, is_within code here it found, room)
+      c_is code here it found, is_within code here it found, rom)
 
 starts_plainly : (op : Op)
     → ¬ (op ≡ Op.EndStorage)
     → (is_storage (start_for (op_of op)) ≡ false) × (is_fault (start_for (op_of op)) ≡ false)
 starts_plainly Op.EndStorage never = absurd (never refl)
 starts_plainly Op.EndBlock _ = (refl, refl)
-starts_plainly Op.EndLoop _ = (refl, refl)
+starts_plainly Op.EndLop _ = (refl, refl)
 starts_plainly _ _ = (refl, refl)
 
 is_ordinary : (op : Op)
@@ -149,7 +149,7 @@ is_ordinary Op.Storage never _ = absurd (never refl)
 is_ordinary Op.Unreachable _ never = absurd (never refl)
 is_ordinary _ _ _ = (refl, refl)
 
-mod _ (code : List Instruction) (used : List Bool) (it : Instruction) (here : ℕ) (has : HasFlags it)
+mod _ (code : List Instruction) (used : List Bol) (it : Instruction) (here : ℕ) (has : HasFlags it)
     (found : get_elem? code here ≡ Some it) where
   abbrev listing : Listing
   listing = map instruction_of code
@@ -189,7 +189,7 @@ mod _ (code : List Instruction) (used : List Bool) (it : Instruction) (here : �
       let start = start_kind nested shut ∙ ap (λ op. start_for (op_of op)) is in
       sym (by_start shut ∙ rw start)
 
-  pub end_as_start : (result : Bool)
+  pub end_as_start : (result : Bol)
       → IsNested listing
       → true ≡ has_flag it 16
       → ¬ (it.op ≡ Op.EndStorage)
@@ -205,7 +205,7 @@ mod _ (code : List Instruction) (used : List Bool) (it : Instruction) (here : �
   pub storage_stays : false ≡ has_flag it 16 → it.op ≡ Op.Storage → true ≡ keeps code used here
   storage_stays plain is = sym (by_itself plain ∙ rw (op_is code here it found is))
 
-  pub as_marked : (result : Bool)
+  pub as_marked : (result : Bol)
       → false ≡ has_flag it 16
       → ¬ (it.op ≡ Op.Storage) × ¬ (it.op ≡ Op.Unreachable)
       → get_elem? used here ≡ Some result
@@ -217,7 +217,7 @@ mod _ (code : List Instruction) (used : List Bool) (it : Instruction) (here : �
         by_itself plain
         ∙ grind_qf only (ap is_storage kind ∙ no_storage, ap is_fault kind ∙ safe, mark))
 
-  pub fault_stays : (mark dropped : Bool)
+  pub fault_stays : (mark dropped : Bol)
       → false ≡ has_flag it 16
       → it.op ≡ Op.Unreachable
       → get_elem? used here ≡ Some mark
@@ -298,7 +298,7 @@ mod _ (code : List Instruction) (marks : Plan) (variables : List ℕ) (old : Tab
       (before : Copying code marks variables old store here count measures earlier) where
     mod _ (lists : List ℕ) (given : Input code lists) (done : IsDone code lists given marks)
         (ranks : CanCopy code lists given marks variables old) where
-      abbrev test : ℕ → Bool
+      abbrev test : ℕ → Bol
       test = keeps code marks.is_used
 
       abbrev so_far : Copied code lists given marks done old store here
@@ -322,7 +322,7 @@ mod _ (code : List Instruction) (marks : Plan) (variables : List ℕ) (old : Tab
           rw pushed (ranked test earlier count (counted ∙ ap (rank test) (sym size)) were,
             omega (length-append earlier [ count ], size))
 
-      decided : (result : Bool) → Decides code marks.is_used it here result → result ≡ test here
+      decided : (result : Bol) → Decides code marks.is_used it here result → result ≡ test here
       decided _ decides =
           decides given.shape.nested ranks.covers.0 (omega is_small) (given.rows here it found).0
             found
@@ -506,8 +506,8 @@ pub adds_row :
           × ((index : ℕ) → index < it.a → get_or new.lists index 0 ≡ get_or store.lists index 0))
     → Adding code old store
     → Adding code old new
-adds_row code old _ _ here it row found (op, bits, ty, c) rows relisted before all floor each =
-    let so_far = before all floor each in
+adds_row code old _ _ here it row found (op, bits, ty, c) rows relisted before all flor each =
+    let so_far = before all flor each in
     let ((has, removable), above, known) = each here it found in
     record {
       added = so_far.added ++ [ row ];
@@ -540,8 +540,8 @@ adds_row code old _ _ here it row found (op, bits, ty, c) rows relisted before a
 -- ## Variables
 
 pub lists_next :
-    (variables : List Variable) (is_read : List Bool) (old middle new numbers later : List ℕ)
-    (index number : ℕ) (read : Bool)
+    (variables : List Variable) (is_read : List Bol) (old middle new numbers later : List ℕ)
+    (index number : ℕ) (read : Bol)
     → length old + number ≡ length middle
     → later ≡ numbers ++ [ number ]
     → get_elem? is_read index ≡ Some read
@@ -643,7 +643,7 @@ abbrev pub input_of : (b : Builder) (count returned : ℕ)
     → Input b.out b.store.lists
 input_of b count _ sweepable _ _ _ given = record {
   store = tables_of b.store;
-  floor = b.first_list;
+  flor = b.first_list;
   count = count;
   shape = record {
     nested = listing_is_nested given;
@@ -660,7 +660,7 @@ input_of b count _ sweepable _ _ _ given = record {
 pub is_swept :
     (old new : Builder) (count returned : ℕ) (marks : Plan) (numbers middle : List ℕ) (span : Span)
     (copied code : Code)
-    → Chooses old.out old.store.lists count (length old.variables) marks
+    → Choses old.out old.store.lists count (length old.variables) marks
       × Covers marks (length old.out)
     → ListsVariables old.variables marks.is_read old.store.lists middle numbers
         (length old.variables)
@@ -673,12 +673,12 @@ pub is_swept :
       × (code.parameter_count ≡ count)
       × (code.result ≡ returned)
     → Sweeps old new count returned code
-is_swept old new count returned marks _ middle span _ code (chooses, covers) listed spans copies
+is_swept old new count returned marks _ middle span _ code (choses, covers) listed spans copies
       same header sweepable reading source f given =
     let store = tables_of old.store in
     let written = written_by old count returned in
     let input = input_of old count returned sweepable reading source.declarations f given in
-    let done = chooses input (refl, refl) in
+    let done = choses input (refl, refl) in
     let (it, start, size, returns) = copies old.store.lists input done (record {
       ranks = listed.ranks;
       has_variables = omega listed.counted;

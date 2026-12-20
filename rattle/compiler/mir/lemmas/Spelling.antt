@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌
 use Rattle.mir.specs.Internal.Parser
 from Rattle.mir.specs.Internal.Parser use Bytes, Parser, Raw, Writes, empty_raw, parse, raw
 from Rattle.mir.specs.Internal.Shape use
-    Kind, Shape, accepts_all, accepts_each, after_each, bool, both, counted_bytes, end, has_bytes,
+    Kind, Shape, accepts_all, accepts_each, after_each, bol, both, counted_bytes, end, has_bytes,
     has_counted, has_raw, has_u32, i64, inner, leaf, list, one_of, single, u32, u64, variant
 from Rattle.mir.specs.Internal.Sound use
     AcceptsAll, Spells, SpellsAll, accepts, element_of, is_sound
@@ -17,9 +17,9 @@ from Rattle.mir.specs.Lemmas.Soundness use is_sound_unfolds
 from RattleLemmas.Digits use to_le_bytes
 from RattleLemmas.Tests use IsTrue
 from RattleLemmas.Widths use w32
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, length-append
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌≡◌
 
@@ -64,7 +64,7 @@ Spells-elsewhere {old = old} _ written spells appends =
     }
 
 pub Spells-leaf :
-    {A : Type 0} (parser : Parser A) (fits : Bytes → Bool) {value : A} {old new : Bytes}
+    {A : Type 0} (parser : Parser A) (fits : Bytes → Bol) {value : A} {old new : Bytes}
     (writes : Writes parser value old new)
     → ((rest : Bytes) → IsTrue (fits (writes.written ++ rest)))
     → Spells (leaf parser fits) old new
@@ -87,10 +87,10 @@ has_byte : {value : ℕ} {old new : Bytes} (writes : Writes Parser.byte value ol
     → IsTrue (has_bytes 1 (writes.written ++ rest))
 has_byte writes rest = takes_one writes.written rest (rw (writes.reads_back [ 0 ]))
 
-pub Spells-bool :
-    {value : ℕ} {old new : Bytes} → Writes Parser.byte value old new → Spells bool old new
-unfolding bool
-Spells-bool writes = Spells-leaf _ _ writes (has_byte writes)
+pub Spells-bol :
+    {value : ℕ} {old new : Bytes} → Writes Parser.byte value old new → Spells bol old new
+unfolding bol
+Spells-bol writes = Spells-leaf _ _ writes (has_byte writes)
 
 pub Spells-one_of : (variants : List (List Shape)) {tag : ℕ} {old middle new : Bytes}
     → Writes Parser.byte tag old middle
@@ -159,7 +159,7 @@ Spells-u64 {old = old} bytes writes appends size =
     Spells-leaf _ _ writes λ rest. has_more 8 writes.written rest (rw same size)
 
 pub Spells-i64 : {n : ℕ} {old middle new : Bytes}
-    → Spells bool old middle
+    → Spells bol old middle
     → Writes Parser.u64 n middle new
     → Spells u64 middle new
     → n < 2 ^ 63
@@ -225,7 +225,7 @@ Spells-raw packed {old} {middle} count spells bytes counted =
       let has_rest : IsTrue (has_counted later) = counted.accepted rest in
       rw (is_written, append_assoc, count.reads_back later, fits, has_rest) grind_qf
 
-Spells-raw_if : (shape : Shape) (test : Raw → Bool) {packed : Raw} {old new : Bytes}
+Spells-raw_if : (shape : Shape) (test : Raw → Bol) {packed : Raw} {old new : Bytes}
     → ((input : Bytes) → shape.rest input ≡ (raw.run input).1)
     → ((input : Bytes) → accepts shape input ≡ (has_raw input && test (parse raw input)))
     → Writes raw packed old new

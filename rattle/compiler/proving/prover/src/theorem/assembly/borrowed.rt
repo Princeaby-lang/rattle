@@ -3,7 +3,7 @@
 
 //! The structs that a crate's `asm fn`s borrow.
 //!
-//! This isn't trusted. A stub's proof works out each layout again, so the checks here only explain a refusal.
+//! This isn't trusted. A stub's prof works out each layout again, so the checks here only explain a refusal.
 
 use antt::{Module, Term};
 use base::{ItemId, ItemPath};
@@ -11,7 +11,7 @@ use descriptions::{AsmType, struct_part};
 use quote::cite;
 use statements::{Library, Summaries};
 use std::collections::BTreeMap;
-use types::{DataRef, FloatTy, FunctionRef, Head, IntTy, ProofView, Scalar};
+use types::{DataRef, FloatTy, FunctionRef, Head, IntTy, ProfView, Scalar};
 
 #[derive(Clone, Copy)]
 struct Extent {
@@ -23,7 +23,7 @@ struct Extent {
 type Reason = &'static str;
 
 const NOT_NUMBERS: Reason =
-    "a field holds something other than `bool`s and numbers of up to 64 bits";
+    "a field holds something other than `bol`s and numbers of up to 64 bits";
 
 const PADDED: Reason = "it has padding; fill that with a field, or reorder the fields";
 
@@ -43,7 +43,7 @@ impl Borrowed {
     }
 
     #[never_panics]
-    pub fn contains(&self, id: ItemId) -> bool {
+    pub fn contains(&self, id: ItemId) -> bol {
         self.extents.contains_key(&id)
     }
 
@@ -86,9 +86,9 @@ impl Borrowed {
     fn visit<'a>(
         &mut self,
         ty: DataRef<'a>,
-        is_ready: bool,
+        is_ready: bol,
         summaries: &Summaries,
-        pending: &mut Vec<(DataRef<'a>, bool)>,
+        pending: &mut Vec<(DataRef<'a>, bol)>,
         goals: &mut Module,
     ) -> Result<(), Reason> {
         if self.contains(ty.id()) {
@@ -214,7 +214,7 @@ fn fields_of<'a>(ty: DataRef<'a>, summaries: &Summaries) -> Result<Vec<AsmType<'
     if variant.has_hidden_fields() {
         return Err("it has a field that is private to another crate");
     }
-    if matches!(definition.proof_view(), ProofView::Custom) {
+    if matches!(definition.prof_view(), ProfView::Custom) {
         return Err("it has an `impl Owns`");
     }
     if summaries.of_type(ty.id()).is_some() {
@@ -251,7 +251,7 @@ fn from_tuple(ty: DataRef<'_>, count: usize) -> Term {
 #[never_panics]
 fn scalar_extent(scalar: Scalar) -> Option<Extent> {
     let size = match scalar {
-        Scalar::Bool | Scalar::Int(IntTy::U8 | IntTy::I8) => 1,
+        Scalar::Bol | Scalar::Int(IntTy::U8 | IntTy::I8) => 1,
         Scalar::Int(IntTy::U16 | IntTy::I16) => 2,
         Scalar::Int(IntTy::U32 | IntTy::I32) | Scalar::Float(FloatTy::Binary32) => 4,
         Scalar::Int(IntTy::U64 | IntTy::I64 | IntTy::Usize | IntTy::Isize)

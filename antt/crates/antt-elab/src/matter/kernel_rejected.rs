@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `KernelRejected`: what the ELABORATOR refuses ahead of the kernel, under the kernel's own kinds, so that the refusal stands at the text that is at fault and not at the whole term; and because
-//! the elaborator may evaluate a term before the kernel has checked it. The kernel's own refusals are here too, under whichever kind each has (`of ItsOwn`):
+//! the elaborator may evaluate a term before the kernel has checked it. The kernel's own refusals are here to, under whichever kind each has (`of ItsOwn`):
 //! their sentences are still words.
 
 use super::at_a_limit::WhereATaskStopped;
@@ -20,9 +20,9 @@ pub enum Finding in KernelRejected {
     },
     /// A face of an extension type, over its own dimensions alone, can never hold. The error's place is the face's formula.
     DeadFaceOfAnExtensionType = "dead-face-of-an-extension-type" of ExtBoundaryScope { face: ShownTerm },
-    /// The kernel refuses a definition that antt derives for a `data` declaration, because it stands at too large a universe level: the derived definitions stand a level above the type. The type
+    /// The kernel refuses a definition that antt derives for a `data` declaration, because it stands at to large a universe level: the derived definitions stand a level above the type. The type
     /// and its constructors are admitted, and nothing is derived. The error's place is the type's name.
-    DerivedDefinitionAtTooLargeALevel = "derived-definition-at-too-large-a-level" of LevelTooLarge {
+    DerivedDefinitionAtToLargeALevel = "derived-definition-at-to-large-a-level" of LevelToLarge {
         definition: Box<NamedItem>,
         /// what the kernel said
         sentence: Box<NotYet>,
@@ -32,7 +32,7 @@ pub enum Finding in KernelRejected {
         definition: Box<NamedItem>,
         /// which limit, if the refusal named it
         limit: Option<Limit>,
-        /// what was said of it: by the kernel, where it stood and the limit's own sentence; by the code that builds the definition, which counts the nodes that it makes against the step limit; or, of
+        /// what was said of it: by the kernel, where it stod and the limit's own sentence; by the code that builds the definition, which counts the nodes that it makes against the step limit; or, of
         /// the arena or the stack while the term is built, the limit's own sentence and nothing before it
         sentence: Box<NotYet>,
     },
@@ -67,7 +67,7 @@ pub enum Finding in KernelRejected {
         /// the dimension; none: antt finds no name for it, and calls it `k`
         outer: Option<NamedItem>,
         /// the formula has a `∀`, and mentions the dimension once that is eliminated
-        after_a_forall: bool,
+        after_a_forall: bol,
         written: Box<FaceOfAnExtensionType>,
     },
     /// The faces of a system at a partial type `[ψ] → A` do not cover ψ, which has one branch.
@@ -246,7 +246,7 @@ fn nothing_is_derived(to: &mut Wording, sentence: &NotYet) {
 shaped! {
 /// A refusal of the kernel's own.
 pub struct Refused {
-    /// the kernel's kind, which is the error's too
+    /// the kernel's kind, which is the error's to
     pub kind: antt_terms::ErrorKind,
     /// what the kernel says, with what antt added where it received the refusal, such as where a limit was met
     pub sentence: NotYet,
@@ -291,7 +291,7 @@ impl Worded for Finding {
                     .advice()
                     .words("drop it (a cube with NO faces is written with the empty system `[ ]`)");
             }
-            Finding::DerivedDefinitionAtTooLargeALevel {
+            Finding::DerivedDefinitionAtToLargeALevel {
                 definition,
                 sentence,
             } => {
@@ -425,7 +425,7 @@ impl Worded for Finding {
             } => {
                 to.words("`hcom` composes in a Kan type (one in some `Type ℓ`), but the type expected here, `")
                     .term(expected)
-                    .words("`, is a pretype: it is, or has inside it, a cubical subtype, a partial type, a function from `𝕀`, `𝔽` or a proof type");
+                    .words("`, is a pretype: it is, or has inside it, a cubical subtype, a partial type, a function from `𝕀`, `𝔽` or a prof type");
                 if let Some(only) = only_lines {
                     to.clause(only);
                 }

@@ -36,7 +36,7 @@ from Rattle.walk_theory.specs.Facts use Fact, Holds, Names, current
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join
 from Rattle.wide_run.specs.Run use AreBytes, Mem
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -57,7 +57,7 @@ pub LineOf-found : (w : Walk) (dest : Dest) (l : Line) (c : Class) (value : Oper
     → LineOf w w dest l value
 unfolding Valued-read Gave-read
 LineOf-found w dest l c value ok finds =
-    let says : (fs : List Fact) (sc : ℕ → Bool)
+    let says : (fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Tells fs (fact_of (line_key l c) value) =
       λ fs sc told. rw (finds.2, finds.3) at (told.rows finds.0 finds.1 finds.4) in
@@ -162,11 +162,11 @@ Stands-holding {w} {w'} {o} {r} H =
 
 -- lines after lines: what held of the first holds after the second
 pub Stands-then :
-    {w w₁ w₂ : Walk} {P Q : List Fact → (ℕ → Bool) → Type 0} {rs rs' : List Operand}
+    {w w₁ w₂ : Walk} {P Q : List Fact → (ℕ → Bol) → Type 0} {rs rs' : List Operand}
     {S S' : Regs → Mem → Type 0}
     → Stands w w₁ P rs S
     → Stands w₁ w₂ Q rs' S'
-    → ((fs fs₁ : List Fact) (sc sc₁ : ℕ → Bool)
+    → ((fs fs₁ : List Fact) (sc sc₁ : ℕ → Bol)
         → P fs sc
         → Inside sc sc₁
         → All (Has sc₁) rs
@@ -202,12 +202,12 @@ Stands-then {w} {w₁} {w₂} {rs = rs} {rs' = rs'} a b need = record {
 
 -- the same lines under another premise, with other operands and another statement
 pub Stands-by :
-    {w w₁ : Walk} {P P' : List Fact → (ℕ → Bool) → Type 0} {rs rs' : List Operand}
+    {w w₁ : Walk} {P P' : List Fact → (ℕ → Bol) → Type 0} {rs rs' : List Operand}
     {S S' : Regs → Mem → Type 0}
     → Stands w w₁ P rs S
     → All (Live (out_of w₁)) rs'
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → P' fs sc → P fs sc)
-    → ((sc' : ℕ → Bool) → All (Has sc') rs → All (Has sc') rs')
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → P' fs sc → P fs sc)
+    → ((sc' : ℕ → Bol) → All (Has sc') rs → All (Has sc') rs')
     → ((τ : Regs) (m : Mem) → ((r : ℕ) → τ r < 2 ^ 64) × AreBytes m.at → S τ m → S' τ m)
     → Stands w w₁ P' rs' S'
 Stands-by E live f g h = record {
@@ -219,7 +219,7 @@ Stands-by E live f g h = record {
       (e.0, g _ e.1, λ area ρ τ ε m under. h τ m (under.0.0, under.0.1.0) (e.2 area ρ τ ε m under));
 }
 
-word_small : {X : Type 0} (sc : ℕ → Bool) (τ : Regs) (m : Mem) (o : Operand)
+word_small : {X : Type 0} (sc : ℕ → Bol) (τ : Regs) (m : Mem) (o : Operand)
     → ((r : ℕ) → τ r < 2 ^ 64) × X
     → Has sc o
     → operand τ o < 2 ^ 64
@@ -229,13 +229,13 @@ word_small sc τ m (Operand.Imm n) sound has = has
 -- the rule that gives r, where S says that r reads f of the state, and f of a later state is the
 -- word
 pub Stands-Valued :
-    {w w₁ : Walk} {P : List Fact → (ℕ → Bool) → Type 0} {rs : List Operand}
+    {w w₁ : Walk} {P : List Fact → (ℕ → Bol) → Type 0} {rs : List Operand}
     {S : Regs → Mem → Type 0} (dest : Dest) (p : Word) (r : Operand) (f : Regs → Mem → ℕ)
     → Stands w w₁ P rs S
     → Live (out_of w₁) r
-    → ((sc' : ℕ → Bool) → All (Has sc') rs → Has sc' r)
+    → ((sc' : ℕ → Bol) → All (Has sc') rs → Has sc' r)
     → ((τ : Regs) (m : Mem) → operand τ r < 2 ^ 64 → S τ m → operand τ r ≡ f τ m)
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P fs sc
         → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -329,7 +329,7 @@ pub Stands-next :
     {w w₁ w₂ : Walk} {rs rs' : List Operand} {S S' : Regs → Mem → Type 0} (xs ys : List Operand)
     → Stands w w₁ (Reads xs) rs S
     → Stands w₁ w₂ (Reads ys) rs' S'
-    → ((sc : ℕ → Bool) → All (Has sc) xs → All (Has sc) rs → All (Has sc) ys)
+    → ((sc : ℕ → Bol) → All (Has sc) xs → All (Has sc) rs → All (Has sc) ys)
     → Stands w w₂ (Reads xs) (rs' ++ rs) λ τ m. S τ m × S' τ m
 Stands-next xs ys a b need =
     Stands-then a b λ fs fs₁ sc sc₁ pre inside h. need sc₁ (Has-All sc sc₁ inside xs pre) h

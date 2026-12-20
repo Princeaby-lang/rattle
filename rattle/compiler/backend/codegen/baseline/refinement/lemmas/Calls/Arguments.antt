@@ -31,7 +31,7 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
     IsOwn, IsScratch, Scope, bounds, home_bounds, kept_is_housed, local_is_own, local_place,
     result_part
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, can_write_private, effective-below, local_place-as, place_has_room,
+    can_read_private, can_write_private, effective-below, local_place-as, place_has_rom,
     place_is_inside, repr_of_operand, run_load_scalar
 from Rattle.x64_refinement.specs.Lemmas.Places.Buffers use run_find_local
 from Rattle.x64_refinement.specs.Lemmas.Places.Long use run_write_long
@@ -44,14 +44,14 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
 use RattleDenotation.Expressions
 from RattleFunction.Agreement use IsWellFormed, is_own
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, is_inside, range
 from RattleLanguage.Syntax use Local, Operand, constant, copy
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, leb, ltb
-from std.Bool use false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -97,18 +97,18 @@ mod _ {linked : Linked} {this : Activation linked} (m : Making this) where
         → Means (t.register r) new
 
   mod _ (s : Core) (ready : IsReadyFor m s) (local : Local) (size : ℕ)
-      (has_room : size ≤ (local_place m.scope local).size) where
+      (has_rom : size ≤ (local_place m.scope local).size) where
     pub in_local : (a : ℕ)
         → ((local_place m.scope local).start ≤ a) × (a < (local_place m.scope local).start + size)
         → IsOwn m.scope a × IsSettled m m.scope.depth a
     in_local a inside =
-        let (is_own, _, region) = local_is_own m.scope local a (grind_qf only (inside, has_room)) in
+        let (is_own, _, region) = local_is_own m.scope local a (grind_qf only (inside, has_rom)) in
         (is_own, omega only (region, frame_order ready))
 
     pub local_is_lendable : IsLendable m (range (local_place m.scope local).start size)
     local_is_lendable = record {
       is_inside =
-          omega only (place_is_inside m.scope local, has_room, frame_order ready, bounds this);
+          omega only (place_is_inside m.scope local, has_rom, frame_order ready, bounds this);
       each = λ a inside. inl (in_local a inside).0;
     }
 
@@ -193,7 +193,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       run_find_local at code.middle ready r local code.first (not_rbp free) λ junk flags is_start.
         let u = set_flags flags s in
         let t = set_register r junk u in
-        let has_room : padded size ≤ (local_place m.scope local).size =
+        let has_rom : padded size ≤ (local_place m.scope local).size =
           omega only (ap (λ (it : Range). it.size) (local_place-as m.scope local _ is_repr)) in
         let is_address : effective (plus (local_address this.plan r local) offset) t
             ≡ (local_place m.scope local).start + offset =
@@ -201,10 +201,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             (local_has_base m.scope r local)
           ∙ ap (λ start. wrap (start + offset)) is_start
           ∙ omega only
-              ((place_is_inside m.scope local).1, has_room, is_inside, (frame_order ready).5) in
+              ((place_is_inside m.scope local).1, has_rom, is_inside, (frame_order ready).5) in
         go code.rest tt
           (subst⁻¹ (λ a. CanRead this m.heap a 8) is_address
-            (can_read_local m s ready local (padded size) has_room well_formed _
+            (can_read_local m s ready local (padded size) has_rom well_formed _
               (omega only is_inside)))
           refl
           (at_core
@@ -272,13 +272,13 @@ pub local_is_pointed_at :
         (set_register r (local_place m.scope local).start s)
 local_is_pointed_at {this} m s ready free depth is_deep local value is_read is_there =
     let held = ready.frame.has_values local value is_read in
-    let has_room =
-      (place_has_room ready.frame local value held.can_hold
+    let has_rom =
+      (place_has_rom ready.frame local value held.can_hold
         (kept_is_housed this.plan local is_there)).0 in
-    only_sets ready free _ λ new same. (local_is_lendable m s ready local _ has_room,
+    only_sets ready free _ λ new same. (local_is_lendable m s ready local _ has_rom,
       holds_moves _ (held.holds is_there) λ i is_byte. same _ (
         omega only
-          ((in_local m s ready local _ has_room ((local_place m.scope local).start + i)
+          ((in_local m s ready local _ has_rom ((local_place m.scope local).start + i)
               (omega only is_byte)).1,
             is_deep)))
 
@@ -297,21 +297,21 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → HasLoaded m depth (deeper depth size 8) taken r (PointsAt m value) s t
           → At aim tree m.heap to t)
       → At aim tree m.heap from s
-  run_temporary size code has_room is_small holds rest =
+  run_temporary size code has_rom is_small holds rest =
       let order = frame_order ready in
       let start = frame_base this - deeper depth size 8 in
       let is_start : effective (below Rbp (deeper depth size 8)) s ≡ start =
-        effective-below Rbp _ s (omega only (order, has_room)) ∙ omega only order.9 in
+        effective-below Rbp _ s (omega only (order, has_rom)) ∙ omega only order.9 in
       run_put_address at to r (below Rbp (deeper depth size 8)) code (
         at_core (ap (λ word. set_register r word s) (sym is_start)) (
           rest _ (
             only_sets ready free start λ new same.
               (record {
-                is_inside = omega only (order, has_room, is_small);
+                is_inside = omega only (order, has_rom, is_small);
                 each =
-                    λ a inside. inr (inr (omega only (order, has_room, is_small, inside, is_deep)));
+                    λ a inside. inr (inr (omega only (order, has_rom, is_small, inside, is_deep)));
               },
-                holds_moves _ holds λ i is_byte. same (start + i) (omega only (order, has_room))))))
+                holds_moves _ holds λ i is_byte. same (start + i) (omega only (order, has_rom))))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation}
     (m : Making this) {from : ℕ} (to : ℕ) (s : Core) (ready : IsReadyFor m s) {taken : Taken}
@@ -371,12 +371,12 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             next
       by_repr (fixed_repr size shape) has_repr placing next =
           let shared = m.heap.shared in
-          let has_room = placing.fact in
+          let has_rom = placing.fact in
           by_when (is_long this.plan.shapes (fixed_repr size shape)) _ at from placing.code.middle
             placing.code.first
             (λ is_not is_empty. at_address is_empty (
               run_temporary at m to s ready free depth is_deep.0 value (padded size)
-                placing.code.rest has_room (omega only has_repr.1)
+                placing.code.rest has_rom (omega only has_repr.1)
                 (holds_constant this shared ty bits value is_read _ has_repr
                   λ is. absurd (cc only (is, is_not))).0
                 next))
@@ -387,13 +387,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               let deep = deeper depth (padded size) 8 in
               let start = frame_base this - deep in
               let is_start : effective (below Rbp deep) s ≡ start =
-                effective-below Rbp _ s (omega only (order, has_room)) ∙ omega only order.9 in
+                effective-below Rbp _ s (omega only (order, has_rom)) ∙ omega only order.9 in
               let is_scratch = λ (a : ℕ) (inside : (start ≤ a) × (a < start + 16)).
                 let it : IsScratch m.scope a =
-                  inr (omega only (inside, order, has_room, has_size, is_deep.0)) in
+                  inr (omega only (inside, order, has_rom, has_size, is_deep.0)) in
                 it in
               run_write_long at _ s (below Rbp deep) bits stores is_small
-                (near_rbp Rdi deep (omega only (has_room, m.scope.places.has_locals)))
+                (near_rbp Rdi deep (omega only (has_rom, m.scope.places.has_locals)))
                 (rw is_start (
                   can_write_private this m.heap start 16 λ a low high.
                     is_unreachable ready.frame well_formed a (inr (is_scratch a (low, high)))))
@@ -414,7 +414,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     keeps_others = loaded.keeps_others;
                   } in
                   run_temporary at m to (record set { bytes = bytes }) spilled free depth is_deep.0
-                    value (padded size) placing.code.rest has_room (omega only has_repr.1)
+                    value (padded size) placing.code.rest has_rom (omega only has_repr.1)
                     (holds_constant this shared ty bits value is_read (bytes_from start bytes)
                       has_repr λ _. written.inside).0
                     λ u placed.
@@ -425,7 +425,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                           floats = λ _ _. refl;
                           bytes = λ a is_kept.
                               written.outside a
-                                (omega only (is_kept, order, has_room, has_size, is_deep.1));
+                                (omega only (is_kept, order, has_rom, has_size, is_deep.1));
                         } in
                       next u (record {
                         ready = placed.ready;
@@ -444,7 +444,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               let t = set_register r word s in
               let loaded = still_ready m s free word ready in
               let order = frame_order loaded in
-              let has_room = placing.rest.first.fact in
+              let has_rom = placing.rest.first.fact in
               let start = frame_base this - deeper depth 8 8 in
               let is_small : value_size (the_declarations this) value ≤ 8 =
                 omega only
@@ -454,11 +454,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     byte_count-range (scalar_width kind)) in
               run_store_scratch at m placing.rest.middle t loaded (below Rbp (deeper depth 8 8)) r
                 start placing.rest.first.code
-                (effective-below Rbp _ t (omega only (order, has_room)) ∙ omega only order.9)
-                (λ a inside. inr (omega only (inside, order, has_room, is_deep.0)))
+                (effective-below Rbp _ t (omega only (order, has_rom)) ∙ omega only order.9)
+                (λ a inside. inr (omega only (inside, order, has_rom, is_deep.0)))
                 λ bytes spilled changes is_stored.
                   run_temporary at m to (record t { bytes = bytes }) spilled free depth is_deep.0
-                    value 8 placing.rest.rest has_room (omega only is_small)
+                    value 8 placing.rest.rest has_rom (omega only is_small)
                     (holds_moves _
                       (holds_of_represents (the_declarations this) is_x86
                         (DescribedIn this m.heap.shared.tables) m.heap.shared.memory word value
@@ -474,7 +474,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                         words = λ _ _. refl;
                         floats = λ _ _. refl;
                         bytes = λ a is_kept.
-                            changes.keeps a (omega only (is_kept, order, has_room, is_deep.1));
+                            changes.keeps a (omega only (is_kept, order, has_rom, is_deep.1));
                       } in
                       next u (record {
                         ready = placed.ready;

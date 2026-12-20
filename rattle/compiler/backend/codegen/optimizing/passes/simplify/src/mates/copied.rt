@@ -5,29 +5,29 @@
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::mates::joints::{Joint, joint_of};
 use crate::mates::kinds::is_float;
 use crate::mates::{Seat, Source, Tables, line, next_line, reaches};
 use ids::Run;
 use mid::{Addr, Base, Func, Index, Inst, Operand, REGS, Reg};
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 use mid_func::operand;
 use mid_func::regs::Regs;
 
 /// The most pairs for which the stores of the whole function are read.
 const MAX_SCANS: u32 = 256;
 
-/// A block's rows, and how many loops are round it.
+/// A block's rows, and how many lops are round it.
 #[derive(Clone, Copy)]
 pub struct Place {
     pub rows: Run,
     pub depth: u8,
 }
 
-fn stores_at(inst: Inst, from: Addr, lo: i64, hi: i64) -> bool {
+fn stores_at(inst: Inst, from: Addr, lo: i64, hi: i64) -> bol {
     let Inst::Store { addr, .. } = inst else {
         return false;
     };
@@ -36,7 +36,7 @@ fn stores_at(inst: Inst, from: Addr, lo: i64, hi: i64) -> bool {
 }
 
 /// Whether the line copies over both words at `from`.
-fn copies_over(inst: Inst, from: Addr) -> bool {
+fn copies_over(inst: Inst, from: Addr) -> bol {
     let Inst::Copy { dst, len, .. } = inst else {
         return false;
     };
@@ -51,8 +51,8 @@ const MAX_FRESH: u32 = 4;
 #[derive(Clone, Copy)]
 struct Loads {
     count: u32,
-    /// One comes soon after a call.
-    follow_call: bool,
+    /// One comes son after a call.
+    follow_call: bol,
 }
 
 fn loads_from(f: &Func, rows: Run, from: Addr) -> Loads
@@ -130,7 +130,7 @@ impl Tables {
     }
 
     pub fn note_lent(&mut self, list: &Regs, depth: u8)
-        requires { Room_ list.now }
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             let word = &mut self.words[list.regs[k].id as usize % REGS];
@@ -140,9 +140,9 @@ impl Tables {
         }
     }
 
-    /// Whether a call in as many loops takes the address of a few words, or ends just before they
+    /// Whether a call in as many lops takes the address of a few words, or ends just before they
     /// are loaded. It may have stored them one by one, and a load of two would wait for that.
-    fn may_be_fresh(&self, f: &Func, at: Place, from: Addr) -> bool
+    fn may_be_fresh(&self, f: &Func, at: Place, from: Addr) -> bol
         requires { Sized f.now × Within_ at.rows f.now.ninsts }
     {
         let (Base::Reg { reg }, Index::None) = (from.base, from.index) else {
@@ -155,8 +155,8 @@ impl Tables {
 
     /// Whether the words begin a short value whose address the caller gave, as of an argument that
     /// it has just built.
-    fn is_given(&self, f: &Func, at: Place, from: Addr) -> bool
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    fn is_given(&self, f: &Func, at: Place, from: Addr) -> bol
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         let (Base::Reg { reg }, Index::None) = (from.base, from.index) else {
             return false;
@@ -168,7 +168,7 @@ impl Tables {
     }
 
     /// Whether a store of the word goes with no other. One number twice goes as one.
-    fn goes_alone(&self, word: Operand, other: Operand) -> bool {
+    fn goes_alone(&self, word: Operand, other: Operand) -> bol {
         match word {
             Operand::Imm { .. } => !operand::same(word, other),
             Operand::Reg { reg } => self.word(reg).is_plain,
@@ -176,7 +176,7 @@ impl Tables {
     }
 
     /// Whether the rows write one of the two words at `from` apart from the other.
-    fn stores_part(&self, f: &Func, rows: Run, from: Addr) -> bool
+    fn stores_part(&self, f: &Func, rows: Run, from: Addr) -> bol
         requires { Sized f.now × Within_ rows f.now.ninsts }
     {
         let mut low = None;
@@ -197,16 +197,16 @@ impl Tables {
         }
     }
 
-    /// Whether a block in at least `depth` loops writes the two words apart at an address with no
+    /// Whether a block in at least `depth` lops writes the two words apart at an address with no
     /// index. A load of both would wait for those stores to reach the cache.
-    fn is_stored_in_part(&self, f: &Func, loops: &Loops, depth: u8, from: Addr) -> bool
-        requires { Good f.now }
+    fn is_stored_in_part(&self, f: &Func, lops: &Lops, depth: u8, from: Addr) -> bol
+        requires { God f.now }
     {
         let Index::None = from.index else {
             return false;
         };
         for b in 0..f.nblocks {
-            if depth <= loops.depth[b] && self.stores_part(f, f.blocks[b].insts, from) {
+            if depth <= lops.depth[b] && self.stores_part(f, f.blocks[b].insts, from) {
                 return true;
             }
         }
@@ -214,7 +214,7 @@ impl Tables {
     }
 
     /// Whether the two words are only stored, by neighboring lines that go together.
-    fn are_copied(&self, f: &Func, a: Reg, b: Reg) -> bool {
+    fn are_copied(&self, f: &Func, a: Reg, b: Reg) -> bol {
         let x = self.word(a);
         let y = self.word(b);
         if x.is_plain
@@ -229,13 +229,13 @@ impl Tables {
             return false;
         }
         let in_order = x.above == Some(b.id) && x.pairs == x.stores;
-        // A wide loop that turns words round stores them the other way.
+        // A wide lop that turns words round stores them the other way.
         let turned = y.above == Some(a.id) && y.pairs == y.stores;
         in_order || (turned && is_float(f, a) && is_float(f, b))
     }
 
     /// Whether a line on lanes made the word, or it already sits below another.
-    fn is_of_lanes(&self, f: &Func, word: Operand) -> bool {
+    fn is_of_lanes(&self, f: &Func, word: Operand) -> bol {
         let Operand::Reg { reg } = word else {
             return false;
         };
@@ -249,8 +249,8 @@ impl Tables {
     }
 
     /// Whether some row stores there what a line on lanes made, as a rule with the next word.
-    fn is_stored_from_lanes(&self, f: &Func, from: Addr) -> bool
-        requires { Good f.now }
+    fn is_stored_from_lanes(&self, f: &Func, from: Addr) -> bol
+        requires { God f.now }
     {
         for row in 0..f.ninsts {
             let inst = f.insts[row];
@@ -268,26 +268,26 @@ impl Tables {
     pub fn suit_copy(
         &mut self,
         f: &Func,
-        loops: &Loops,
+        lops: &Lops,
         at: Place,
         from: Addr,
         a: Reg,
         b: Reg,
-    ) -> bool
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    ) -> bol
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         self.are_copied(f, a, b)
             && !self.is_given(f, at, from)
-            && self.suits_place(f, loops, at, from)
+            && self.suits_place(f, lops, at, from)
     }
 
-    pub(super) fn has_scans(&self) -> bool {
+    pub(super) fn has_scans(&self) -> bol {
         self.scans < MAX_SCANS
     }
 
     /// Whether a load of the two words at `from` need not wait for narrower stores.
-    pub(super) fn suits_place(&mut self, f: &Func, loops: &Loops, at: Place, from: Addr) -> bool
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    pub(super) fn suits_place(&mut self, f: &Func, lops: &Lops, at: Place, from: Addr) -> bol
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         let is_in_frame = matches!(from.base, Base::Area);
         if self.scans >= MAX_SCANS {
@@ -301,11 +301,11 @@ impl Tables {
         if at.depth > 0 && self.stores_part(f, at.rows, from) {
             return false;
         }
-        !self.may_be_fresh(f, at, from) && !self.is_stored_in_part(f, loops, at.depth, from)
+        !self.may_be_fresh(f, at, from) && !self.is_stored_in_part(f, lops, at.depth, from)
     }
 
     /// Whether a row loads a word for lanes just below or above the two at `from`.
-    fn has_neighbor(&self, f: &Func, rows: Run, from: Addr) -> bool
+    fn has_neighbor(&self, f: &Func, rows: Run, from: Addr) -> bol
         requires { Sized f.now × Within_ rows f.now.ninsts }
     {
         for row in rows.first..rows.first + rows.len {
@@ -325,12 +325,12 @@ impl Tables {
     pub(super) fn may_wait(
         &mut self,
         f: &Func,
-        loops: &Loops,
+        lops: &Lops,
         at: Place,
         from: Addr,
         low: Reg,
-    ) -> bool
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    ) -> bol
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         let Source::Row { row, .. } = self.word(low).source else {
             return false;
@@ -340,11 +340,11 @@ impl Tables {
         self.has_scans()
             && (is_in_frame || self.may_be_fresh(f, Place { rows, ..at }, from))
             && !self.has_neighbor(f, rows, from)
-            && !self.suits_place(f, loops, at, from)
+            && !self.suits_place(f, lops, at, from)
     }
 
     /// Whether the two lines load neighboring words that are only copied.
-    fn load_copies(&self, f: &Func, first: Inst, second: Inst) -> bool {
+    fn load_copies(&self, f: &Func, first: Inst, second: Inst) -> bol {
         let Joint::Loads = joint_of(first, second) else {
             return false;
         };
@@ -358,7 +358,7 @@ impl Tables {
     }
 
     /// Whether the rows hold neighboring loads of words that are only copied.
-    pub fn has_copy(&self, f: &Func, insts: Run) -> bool
+    pub fn has_copy(&self, f: &Func, insts: Run) -> bol
         requires { Sized f.now × Within_ insts f.now.ninsts }
     {
         let end = insts.first + insts.len;

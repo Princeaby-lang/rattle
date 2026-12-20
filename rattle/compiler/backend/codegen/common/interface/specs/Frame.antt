@@ -18,8 +18,8 @@ from RattleFunction.Processor use Cpu, Processor, Setting
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use is_some
 from RattleLemmas.Memory use can_read, can_write, unmapped
-from native.Bool use ltb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use ltb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Option use some
 from std.Path use ◌≡◌
 
@@ -59,7 +59,7 @@ mod _ {scene : Scene} (frame : Frame scene) where
   top = (core scene frame.start).register Rsp + 8 + 8 * stack_words scene.names.parameters
 
   -- The rest of the frame, which neither MIR nor Mid sees.
-  abbrev pub is_spill : (address : ℕ) → Bool
+  abbrev pub is_spill : (address : ℕ) → Bol
   is_spill address =
       in_range scene.host.setting.stack address
       && ltb address top
@@ -97,24 +97,24 @@ mod _ {scene : Scene} (frame : Frame scene) where
       (address : ℕ) → start ≤ address → address < start + size → is_spill address ≡ false
 
   -- An instruction may access what Mid holds.
-  abbrev pub IsWithin : Held → (readable writable : ℕ → Bool) → Type 0
+  abbrev pub IsWithin : Held → (readable writable : ℕ → Bol) → Type 0
   IsWithin held readable writable =
       (address : ℕ)
       → let permission = perm_of (memory_of space held λ _. 0) address in
         (can_read permission ≡ true → readable address ≡ true)
         × (can_write permission ≡ true → writable address ≡ true)
 
-  abbrev pub GrantsSpills : (readable writable : ℕ → Bool) → Type 0
+  abbrev pub GrantsSpills : (readable writable : ℕ → Bol) → Type 0
   GrantsSpills readable writable =
       (address : ℕ) → is_spill address ≡ true → readable address && writable address ≡ true
 
-  abbrev pub GrantsFrame : (readable writable : ℕ → Bool) → Type 0
+  abbrev pub GrantsFrame : (readable writable : ℕ → Bol) → Type 0
   GrantsFrame readable writable =
       (address : ℕ)
       → in_range scene.host.setting.stack address && ltb address top ≡ true
       → readable address && writable address ≡ true
 
-abbrev pub AreMapped : (readable writable : ℕ → Bool) → Type 0
+abbrev pub AreMapped : (readable writable : ℕ → Bol) → Type 0
 AreMapped readable writable =
     (address : ℕ)
     → readable address || writable address ≡ true

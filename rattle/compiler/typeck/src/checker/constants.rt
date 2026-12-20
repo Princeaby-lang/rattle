@@ -117,7 +117,7 @@ impl Checker<'_> {
             if is_in_any(self.cx.span(expr), &uncomputed) {
                 continue;
             }
-            if self.looks_at_address(expr) {
+            if self.loks_at_address(expr) {
                 return Some((self.cx.span(expr), Error::AddressInConstant));
             }
             if needs_run_time(&self.cx, self.cx.kind(expr)) {
@@ -138,7 +138,7 @@ impl Checker<'_> {
         None
     }
 
-    fn is_plain_number(&self, expr: Expr) -> bool
+    fn is_plain_number(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         matches!(self.cx.kind(expr), ExprKind::Constant(_))
@@ -175,25 +175,25 @@ impl Checker<'_> {
 
     /// The library's private `const fn` may have a path that no constant can take, such as the
     /// allocator's for a block that isn't empty.
-    fn is_librarys_own(&self) -> bool {
+    fn is_librarys_own(&self) -> bol {
         self.cx.is_in_library() && !self.cx.item(self.cx.own_id()).is_public()
     }
 
     /// Whether this is directly in a static's value or that of a constant with no generics, and not in
     /// a closure there.
-    pub(super) fn is_in_value(&self) -> bool {
+    pub(super) fn is_in_value(&self) -> bol {
         let item = self.cx.item(self.cx.own_id());
         !self.cx.frame().may_return
             && item.generics().parameters().is_empty()
             && (item.constant().is_some() || !matches!(item.kind(), ItemKind::Function(_)))
     }
 
-    fn is_const_function(&self) -> bool {
+    fn is_const_function(&self) -> bol {
         matches!(self.cx.item(self.cx.own_id()).kind(), ItemKind::Function(it) if it.is_const())
     }
 
     /// The interpreter's addresses aren't those of the program.
-    fn looks_at_address(&self, expr: Expr) -> bool
+    fn loks_at_address(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         let (ExprKind::Cast(operand) | ExprKind::Binary(_, operand, _)) = self.cx.kind(expr) else {
@@ -236,7 +236,7 @@ impl Checker<'_> {
     }
 
     /// A table forwards a const parameter only as a `usize`.
-    fn may_forward_parameter(&self, value: Expr) -> bool
+    fn may_forward_parameter(&self, value: Expr) -> bol
         requires { HasExpr self.now.cx value }
     {
         let item = self.cx.item(self.cx.own_id());
@@ -267,7 +267,7 @@ impl Checker<'_> {
         requires { HasTys self.old.cx arguments }
         ensures { (self.new.cx ≡ self.old.cx) × HasSource self.new.cx result }
     {
-        'constants: loop {
+        'constants: lop {
             self.cx.note_read(id);
             if !self.cx.is_item(id) {
                 self.cx.note_flaw();
@@ -329,7 +329,7 @@ impl Checker<'_> {
     }
 
     /// `searched` has the types that earlier calls searched. Drop it once a call says yes.
-    pub(super) fn is_generic(&mut self, expr: Expr, searched: &mut Seen<Ty>) -> bool
+    pub(super) fn is_generic(&mut self, expr: Expr, searched: &mut Seen<Ty>) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { self.new.cx ≡ self.old.cx }
     {
@@ -355,7 +355,7 @@ impl Checker<'_> {
     }
 
     /// A closure may depend on the parameters of the function around it, though its type doesn't show them.
-    fn is_generic_by_closure(&mut self, expr: Expr) -> bool
+    fn is_generic_by_closure(&mut self, expr: Expr) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { self.new.cx ≡ self.old.cx }
     {
@@ -368,7 +368,7 @@ impl Checker<'_> {
         self.has_generic_closure == Some(true)
     }
 
-    fn involves_closure(&self, expr: Expr) -> bool
+    fn involves_closure(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         if let ExprKind::Call(Callee::Item(_, types), _)
@@ -382,7 +382,7 @@ impl Checker<'_> {
     }
 
     /// Any of them counts, since one may capture another.
-    fn find_generic_closure(&mut self) -> bool
+    fn find_generic_closure(&mut self) -> bol
         ensures { self.new.cx ≡ self.old.cx }
     {
         let (mut searched, closures) = (Seen::new(), self.closure_spans());
@@ -409,7 +409,7 @@ impl Checker<'_> {
         spans
     }
 
-    pub(super) fn points_to_closure(&self, expr: Expr) -> bool
+    pub(super) fn points_to_closure(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         let ExprKind::Cast(operand) = self.cx.kind(expr) else {
@@ -418,7 +418,7 @@ impl Checker<'_> {
         matches!(self.cx.head(self.cx.ty(operand)), Head::Closure(_))
     }
 
-    fn has_parameter(&self, types: &[Ty], searched: &mut Seen<Ty>) -> bool
+    fn has_parameter(&self, types: &[Ty], searched: &mut Seen<Ty>) -> bol
         requires { HasTys self.now.cx types.now }
     {
         let mut parts = Preorder::over(types);
@@ -436,7 +436,7 @@ impl Checker<'_> {
 }
 
 /// If the constant is a method, the impl then has a function that only calls the default.
-fn keeps_default(items: &Items, impl_id: ItemId, name: &str) -> bool {
+fn keeps_default(items: &Items, impl_id: ItemId, name: &str) -> bol {
     let (Some(owner), Some(member)) = (items.find(impl_id), items.find_child(impl_id, name)) else {
         return true;
     };
@@ -444,12 +444,12 @@ fn keeps_default(items: &Items, impl_id: ItemId, name: &str) -> bool {
         && matches!(owner.kind(), ItemKind::Impl(it) if it.origin() == Origin::Written)
 }
 
-fn is_in_any(inner: Span, parts: &[Span]) -> bool {
+fn is_in_any(inner: Span, parts: &[Span]) -> bol {
     parts.iter().any(|outer| is_in(inner, *outer))
 }
 
 /// The calls that make a `&dyn`, a `&mut dyn` or an `extern "C" fn` only put their operands together.
-pub(super) fn is_constructor(cx: &Context, callee: Callee) -> bool
+pub(super) fn is_constructor(cx: &Context, callee: Callee) -> bol
     requires { HasCallee cx.now callee }
 {
     let Callee::Item(id, types) = callee else {
@@ -464,7 +464,7 @@ pub(super) fn is_constructor(cx: &Context, callee: Callee) -> bool
 }
 
 /// Whether the last argument is an impl that this crate has. Another crate's `from_sized` may do anything.
-fn is_impl_from(cx: &Context, arguments: &[Ty], krate: &str) -> bool
+fn is_impl_from(cx: &Context, arguments: &[Ty], krate: &str) -> bol
     requires { HasTys cx.now arguments.now }
 {
     let Some(&witness) = arguments.last() else {
@@ -477,7 +477,7 @@ fn is_impl_from(cx: &Context, arguments: &[Ty], krate: &str) -> bool
 }
 
 /// The library is trusted with every intrinsic.
-fn is_const(cx: &Context, callee: Callee) -> bool
+fn is_const(cx: &Context, callee: Callee) -> bol
     requires { HasCallee cx.now callee }
 {
     let Callee::Item(id, _) = callee else {
@@ -491,7 +491,7 @@ fn is_const(cx: &Context, callee: Callee) -> bool
 }
 
 /// Whether this is a public operation on addresses or memory, which differ in the interpreter.
-fn sees_memory(intrinsic: &types::Item) -> bool {
+fn sees_memory(intrinsic: &types::Item) -> bol {
     intrinsic.path().as_str().starts_with("core::operations::")
         && !matches!(
             intrinsic.name(),
@@ -499,7 +499,7 @@ fn sees_memory(intrinsic: &types::Item) -> bool {
         )
 }
 
-fn needs_run_time(cx: &Context, kind: ExprKind) -> bool
+fn needs_run_time(cx: &Context, kind: ExprKind) -> bol
     requires { HasKind cx.now kind }
 {
     match kind {

@@ -11,9 +11,9 @@ from Rattle.syntax.specs.Internal.Meaning use leaf_of, make_tree
 from Rattle.syntax.specs.Internal.Tree use Tree
 from Rattle.syntax.types use End, form-Form as Form, tree-Node as Node
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, length, take
-from std.Bool use Bool, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -54,11 +54,11 @@ abbrev pub HasChildrenBefore : Node → ℕ → Type 0
 HasChildrenBefore it end =
     (it.first_child + it.child_count ≤ end) × (it.is_leaf ≡ true → it.child_count ≡ 0)
 
-abbrev pub has_children_before : Node → ℕ → Bool
+abbrev pub has_children_before : Node → ℕ → Bol
 has_children_before it end =
     leb (it.first_child + it.child_count) end && (not it.is_leaf || it.child_count == 0)
 
-unfoldable pub are_ordered : (first_index : ℕ) → List Node → Bool
+unfoldable pub are_ordered : (first_index : ℕ) → List Node → Bol
 are_ordered index [] = true
 are_ordered index (first ∷ rest) = has_children_before first index && are_ordered (suc index) rest
 
@@ -73,13 +73,13 @@ AreLinked nodes (first ∷ rest) = HasChildrenBefore first (length nodes) × Are
 abbrev pub IsBuilt : Parts → Type 0
 IsBuilt parts = AreLinked parts.nodes parts.stack × AreOrdered parts.nodes
 
-unfoldable pub are_pieces : Text → List Node → Bool
+unfoldable pub are_pieces : Text → List Node → Bol
 are_pieces text [] = true
 are_pieces text (first ∷ rest) = is_piece text first.start first.len && are_pieces text rest
 
-unfoldable pub has_pieces : Text → Parts → Bool
+unfoldable pub has_pieces : Text → Parts → Bol
 has_pieces text parts = are_pieces text parts.stack && are_pieces text parts.nodes
 
 -- Each node's children are in the array, and its span is a piece of the text.
-unfoldable pub are_packed : Text → List Node → Bool
+unfoldable pub are_packed : Text → List Node → Bol
 are_packed text nodes = are_ordered 0 nodes && are_pieces text nodes

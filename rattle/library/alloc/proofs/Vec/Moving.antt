@@ -9,18 +9,18 @@ from Prim.Native.String use String
 use Rattle.alloc.contracts {𝓁} as contracts
 use Rattle.alloc.crate.contracts {𝓁} as private
 use Rattle.alloc.crate.goals {𝓁} as goals
-from Rattle.alloc.crate.proofs.Vec.Asking {𝓁} use
+from Rattle.alloc.crate.profs.Vec.Asking {𝓁} use
     Generics, Suits, as_asked, as_limited, as_pushing, running_out
-from Rattle.alloc.crate.proofs.Vec.Calls {𝓁} use
+from Rattle.alloc.crate.profs.Vec.Calls {𝓁} use
     Error, result_type, stated_size, to_allocate, to_allocate_in, to_run_out, to_slot
-from Rattle.alloc.crate.proofs.Vec.Laws {𝓁} use
+from Rattle.alloc.crate.profs.Vec.Laws {𝓁} use
     OpensVec, Vec, alloc_at, end_moving, end_vec, field_holds, members, open_vec, opening, quarter,
     set_aside, start_moving, vec_in, vec_value
-from Rattle.alloc.crate.proofs.Vec.Loan {𝓁} use to_grow_to, to_reallocate_at
-from Rattle.alloc.crate.proofs.Vec.Lent {𝓁} use
+from Rattle.alloc.crate.profs.Vec.Loan {𝓁} use to_grow_to, to_reallocate_at
+from Rattle.alloc.crate.profs.Vec.Lent {𝓁} use
     addressable, buffered, buffered_bounds, buffered_in, contents_held, global, held, last_slot,
     next_slot
-from Rattle.alloc.crate.proofs.Vec.Room {𝓁} use to_doubled, without_token
+from Rattle.alloc.crate.profs.Vec.Rom {𝓁} use to_doubled, without_token
 use Rattle.alloc.crate.src
 use Rattle.alloc.mir as alloc_mir
 from Rattle.alloc.specs.Lemmas.Lists {𝓁} use decoded_last, decoded_list, rest_and_last
@@ -32,7 +32,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     scalar_owned, typing_latest
 from Rattle.core.specs.Lemmas.Steps.Calling {𝓁} use asking, calling_at
 from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use element_zero, rooms
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use element_zero, roms
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use decoded_element, from_fields
 from Rattle.core.specs.Lemmas.Written use asked_possible, fact_of, ghost_of, to_clause, with_clause
 from Rattle.core.specs.Unsafe.Memory use size_of, element
@@ -51,7 +51,7 @@ from RattleOwnership.Builtin {𝓁} use Scalar
 from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, left_of, listed, model_at, nil, number_of, right_of, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_trans
 from RattleOwnership.References use mut_name, mut_now, reference, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -59,7 +59,7 @@ from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Tokens use halved
 from RattleOwnership.Values use a_usize, first_value, pointer_of
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Copies {𝓁} use past_copies
@@ -70,13 +70,13 @@ from RattleSep.Statements.Steps {𝓁} use
     sizing, Invariant, arriving, assigning, branching, computing, joining, returning, switching
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Builtin.Shared {𝓁} use lend_shared, shared_back
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet, ⊑_refl
@@ -148,10 +148,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "buffer" ] refl (
-              choosing _ (listed []) (
+              chosing _ (listed []) (
                 mono
-                  (along (λ r. rooms T r capacity) (element_zero T (pointer_of v))
-                    ⨾ along {x = capacity} {y = capacity - 0} (rooms T (element T (pointer_of v) 0))
+                  (along (λ r. roms T r capacity) (element_zero T (pointer_of v))
+                    ⨾ along {x = capacity} {y = capacity - 0} (roms T (element T (pointer_of v) 0))
                         omega)
                   (on_right _)
                 ⨾ add_emp
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "contents" ] refl (
-              choosing _ (listed models, vec_value vecs p capacity len the_global)
+              chosing _ (listed models, vec_value vecs p capacity len the_global)
                 (alone
                   ⨾ mono
                       (global_in G is_plain vecs p capacity len models (sym asked.1.0) ⨾ give refl)
@@ -243,9 +243,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             loading _ _ "place" refl itself
             assigning refl
             returning refl
-            releasing "place" "storage" refl (mono (points_room _ _ _) itself)
+            releasing "place" "storage" refl (mono (points_rom _ _ _) itself)
             leaving [ "alloc", "buffer" ] refl (
-                choosing _ (listed [])
+                chosing _ (listed [])
                   (vec_in vecs alloc new.0 capacity 0 [] v refl ⨾ with_clause λ _. refl))
           refused ← obtain "buffer" itself
           rewriting_latest refl refused.2
@@ -320,9 +320,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (to_doubled G B (quarter τ) t suits used uses refl len (size_of T)
                       (stated_size G B used uses refl len (omega only (is_within, is_small))))
                     [] "larger" refl itself
-              (capacity, is_capacity, has_room) ← obtain "larger" itself
+              (capacity, is_capacity, has_rom) ← obtain "larger" itself
               rewriting_latest refl is_capacity
-              let no_room : old.1 ≡ len = grind
+              let no_rom : old.1 ≡ len = grind
               addressing refl is_place
               loading _ _ "buffer" refl itself
               update [ "opened", "alive", "contents" ] [ "opened", "alive", "contents", "alloc" ]
@@ -337,13 +337,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     [ "asked", "alloc", "contents" ] "contents" refl
                     (mono itself (
                       mono itself
-                        (along (λ n. held (members g.A-Allocator) T A old.2 old.0 n models) no_room)))
+                        (along (λ n. held (members g.A-Allocator) T A old.2 old.0 n models) no_rom)))
               update [ "opened", "alive", "contents" ] [ "opened", "alive", "contents" ] (
                   end_moving vecs ⦃B = G.runtime.builtins⦄ κ τ γ p old (pointer_of new) capacity models
                     inside)
               naming_latest_pointer refl as_raw
-              storing "buffer" refl (points_room _ _ _)
-              storing "capacity" refl (points_room _ _ _)
+              storing "buffer" refl (points_rom _ _ _)
+              storing "capacity" refl (points_rom _ _ _)
               arriving (pointer_of new, capacity, omega) [ "buffer", "capacity", "opened", "contents" ]
                   refl itself itself tt
             arriving (old.0, old.1, grind) [ "buffer", "capacity", "opened", "contents" ] refl
@@ -362,13 +362,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "contents", "slot" ] [ "contents" ] (applied _)
           past_copies refl
           computing refl (usize_result (len + 1) (omega (z.2, bounds.1)))
-          storing "len" refl (points_room _ _ _)
+          storing "len" refl (points_rom _ _ _)
           update closed [ "self", "alive" ] (
               end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p (z.0, z.1, old.2) (len + 1)
                 (models ++ [ last ]) (sym (length-append models [ last ])))
           returning refl
           leaving [ "self" ] refl (
-              choosing _ nil (
+              chosing _ nil (
                 add_emp
                 ⨾ mono (scalar_owned G Ty.unit Value.unit) (
                     to_clause λ π e.
@@ -421,15 +421,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p old _ models refl)
             returning refl
             leaving [ "value", "self" ] refl (
-                choosing _ (variant 1 [ last ]) (
+                chosing _ (variant 1 [ last ]) (
                   mono
                     (alone
                       ⨾ from_fields ⦃builtins = G.runtime.builtins⦄ result_type results
                           (arguments_of Pushed) 1 [ last ] [ _ ] refl λ _. tt)
                     (to_clause λ π e.
                       inr (refl, decoded_list (source.decode π) models e))))
-          let has_room : len < old.1 = grind
-          is_addressable ← obtain "contents" (next_slot T old.0 old.1 models last has_room)
+          let has_rom : len < old.1 = grind
+          is_addressable ← obtain "contents" (next_slot T old.0 old.1 models last has_rom)
           have [ "contents" ] [ "slot", "contents" ] itself
           loading _ _ "buffer" refl itself
           let slot = element T old.0 len
@@ -440,15 +440,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "slot", "value" ] [ "slot" ] (place_in last slot _ T)
           have [ "contents", "slot" ] [ "contents" ] (applied _)
           past_copies refl
-          computing refl (usize_result (len + 1) (omega (has_room, is_small)))
-          storing "len" refl (points_room _ _ _)
+          computing refl (usize_result (len + 1) (omega (has_rom, is_small)))
+          storing "len" refl (points_rom _ _ _)
           assigning refl
           update closed [ "self", "alive" ] (
               end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p old (len + 1) (models ++ [ last ])
                 (sym (length-append models [ last ])))
           returning refl
           leaving [ "self" ] refl (
-              choosing _ (variant 0 [ nil ]) (
+              chosing _ (variant 0 [ nil ]) (
                 add_emp
                 ⨾ mono
                     (scalar_owned G Ty.unit Value.unit
@@ -502,7 +502,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           computing {v = a_usize (length rest)} refl (
               usize_difference (length models) 1 omega (typed_usize typed).1 ∙ λ i.
               some (a_usize (one_less i)))
-          storing "len" refl (points_room _ _ _)
+          storing "len" refl (points_rom _ _ _)
           loading _ _ "buffer" refl itself
           is_addressable ←
               obtain "contents"
@@ -519,12 +519,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "slot" ] [ "slot", "value" ] itself
           past_copies refl
           loading _ _ "slot" refl itself
-          have [ "contents", "slot" ] [ "contents" ] (mono itself (points_room _ _ _) ⨾ applied _)
+          have [ "contents", "slot" ] [ "contents" ] (mono itself (points_rom _ _ _) ⨾ applied _)
           update closed [ "self", "alive" ]
               (end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p old _ rest refl)
           returning refl
           leaving [ "value", "self" ] refl (
-              choosing _ last (
+              chosing _ last (
                 mono itself (
                   observed_mono λ π is_rest.
                     record { lower = let decode = source.decode π in
@@ -575,7 +575,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let is_inside : index < len =
               omega (required.1.0, length-map models (source.decode required.0))
           facts ← obtain "contents" itself
-          have [ "contents" ] [ "values", "rooms" ] itself
+          have [ "contents" ] [ "values", "roms" ] itself
           have [ "values" ] [ "slot", "values" ] (one_place T old.0 models index is_inside)
           _ ← obtain "slot" itself
           have [ "slot" ] [ "slot", "result" ] itself
@@ -587,10 +587,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 refl
           past_copies refl
           loading _ _ "slot" refl itself
-          storing "slot" refl (points_room _ _ _)
+          storing "slot" refl (points_rom _ _ _)
           have [ "values", "slot", "value" ] [ "values" ]
               (mono (picking _ new) (place_in new slot _ T) ⨾ applied _)
-          have [ "values", "rooms" ] [ "contents" ] (
+          have [ "values", "roms" ] [ "contents" ] (
               buffered_in {capacity = old.1} T old.0 (set models index new) len (old.1 - len)
                 same_length (omega facts.0) facts.1)
           update closed [ "self", "alive" ] (
@@ -599,7 +599,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "result", "self" ] refl (
-              choosing _ (model_at models index) (
+              chosing _ (model_at models index) (
                 mono itself (
                   to_clause λ π e. record {
                     value = decoded_element (source.decode π) models index is_inside;
@@ -641,7 +641,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let capacity = number_of (left_of (right_of a.models))
           _ ← naming_size _ _ G 1 "other" refl
           required ← learn [ "requires" ] (observed_possible _)
-          let has_room : length models ≤ capacity =
+          let has_rom : length models ≤ capacity =
               omega (required.1.0, length-map models (source.decode required.0))
           have [ "header" ] [ "buffer", "capacity", "len", "padding" ] itself
           let x : Generics = record {
@@ -673,15 +673,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             switching refl
             assigning refl
             assigning refl
-            storing "buffer" refl (points_room _ _ _)
-            storing "capacity" refl (points_room _ _ _)
+            storing "buffer" refl (points_rom _ _ _)
+            storing "capacity" refl (points_rom _ _ _)
             assigning refl
             update closed [ "self", "alive" ] (
                 end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p (new.0, capacity, old.2) _ models
                   refl)
             returning refl
             leaving [ "self" ] refl (
-                choosing _ (variant 0 [ nil ]) (
+                chosing _ (variant 0 [ nil ]) (
                   add_emp
                   ⨾ mono
                       (scalar_owned G Ty.unit Value.unit
@@ -705,7 +705,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (end_vec vecs ⦃B = G.runtime.builtins⦄ κ τ γ p old _ models refl)
           returning refl
           leaving [ "error", "self" ] refl (
-              choosing _ (variant 1 [ refused.1 ]) (
+              chosing _ (variant 1 [ refused.1 ]) (
                 mono
                   (alone
                     ⨾ from_fields ⦃builtins = G.runtime.builtins⦄ result_type results

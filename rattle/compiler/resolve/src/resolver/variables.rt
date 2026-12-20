@@ -17,7 +17,7 @@ use types::Sort;
 pub(crate) struct OuterVariable {
     item: ItemId,
     name: Name,
-    /// The innermost module around its pattern. It hides that module's items too.
+    /// The innermost module around its pattern. It hides that module's items to.
     block: ItemId,
 }
 
@@ -39,7 +39,7 @@ struct Reach {
 
 impl Definitions {
     /// Whether a lone name in this module of an item's body leads to a variable from outside the item.
-    pub(crate) fn is_outer_variable(&self, item: ItemId, module: ItemId, name: Ident<'_>) -> bool {
+    pub(crate) fn is_outer_variable(&self, item: ItemId, module: ItemId, name: Ident<'_>) -> bol {
         for it in &self.outer_variables {
             if it.item == item
                 && it.name.as_str() == name.as_str()
@@ -53,7 +53,7 @@ impl Definitions {
     }
 
     /// Whether the search for a name that starts in `module` gets as far out as `block`.
-    fn is_sought_in(&self, block: ItemId, mut module: ItemId, name: &str) -> bool {
+    fn is_sought_in(&self, block: ItemId, mut module: ItemId, name: &str) -> bol {
         let names = self.names();
         while module != block
             && matches!(names.member(module, name, Namespace::Values), Ok(None))
@@ -104,7 +104,7 @@ fn add_hidden(
     }
 }
 
-fn may_name(definitions: &Definitions, place: &Place<'_>, hider: &Hider) -> bool {
+fn may_name(definitions: &Definitions, place: &Place<'_>, hider: &Hider) -> bol {
     let position = Position::new(place.file, place.item.span());
     let Some(offset) = definitions.names().offset_in(hider.file, position) else {
         return false;
@@ -208,12 +208,12 @@ impl Text<'_, '_> {
 }
 
 /// Each name in a pattern that may be a new variable.
-fn bindings(root: AnyNode<'_>) -> Vec<(Span, Reach)> {
+fn bindings(rot: AnyNode<'_>) -> Vec<(Span, Reach)> {
     let everywhere = Reach {
         start: 0,
         end: u32::MAX,
     };
-    let (mut found, mut pending) = (Vec::new(), vec![(root, everywhere, false)]);
+    let (mut found, mut pending) = (Vec::new(), vec![(rot, everywhere, false)]);
     while let Some((node, outer, is_pattern)) = pending.pop() {
         let (form, children, reach) = (node.form(), node.children(), reach_in(node, outer));
         if is_pattern && form == Form::Token {
@@ -228,7 +228,7 @@ fn bindings(root: AnyNode<'_>) -> Vec<(Span, Reach)> {
 }
 
 /// Whether that child is a pattern, a list of them or a binding's name.
-fn has_pattern_at(form: Form, index: usize) -> bool {
+fn has_pattern_at(form: Form, index: usize) -> bol {
     match form {
         Form::AtPattern | Form::OrPattern | Form::SlicePattern | Form::TuplePattern => true,
         Form::Arm | Form::Let | Form::LetStatement | Form::Parameter => index == 0,

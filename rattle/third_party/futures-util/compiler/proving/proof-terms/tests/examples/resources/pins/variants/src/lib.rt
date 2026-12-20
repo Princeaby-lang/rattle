@@ -14,8 +14,8 @@ pub enum Stage<F, T> {
 }
 
 impl<F: Future<Output = T> + Drop, T: Drop> Stage<F, T> {
-    /// The future is dropped where it lies, as soon as it finishes.
-    fn advance(&pin mut self, context: &mut Context<'_>) -> bool {
+    /// The future is dropped where it lies, as son as it finishes.
+    fn advance(&pin mut self, context: &mut Context<'_>) -> bol {
         if let Stage::Waiting(polls, future) = self {
             *polls = polls.wrapping_add(1);
             let Poll::Ready(output) = future.poll(context) else {
@@ -33,7 +33,7 @@ impl<F: Future<Output = T> + Drop, T: Drop> Stage<F, T> {
         }
     }
 
-    fn is_waiting(&self) -> bool {
+    fn is_waiting(&self) -> bol {
         matches!(self, Stage::Waiting(..))
     }
 
@@ -94,7 +94,7 @@ fn unpinned<F: Unpin, T>(stage: &mut Stage<F, T>) -> Stage<F, T> {
 #[derive(Clone, Copy)]
 pub enum Copied {
     Pinned(pin u8),
-    Plain(bool),
+    Plain(bol),
 }
 
 #[derive(Drop)]
@@ -109,7 +109,7 @@ fn project<F>(it: &pin mut Only<F>) -> &pin mut F {
 }
 
 pub trait Peek {
-    fn is_spent(&self) -> bool;
+    fn is_spent(&self) -> bol;
 }
 
 /// The type has no fields to show.
@@ -120,8 +120,8 @@ fn renew<F: Peek + Drop>(it: &pin mut F, new: F) {
 }
 
 /// No drop unpins these.
-fn plain_data<F: Peek + Copy>(it: F, leaves_early: bool) {
-    loop {
+fn plain_data<F: Peek + Copy>(it: F, leaves_early: bol) {
+    lop {
         let mut copy = it;
         renew(&pin mut copy, it);
         if leaves_early {
@@ -134,7 +134,7 @@ fn plain_data<F: Peek + Copy>(it: F, leaves_early: bool) {
 }
 
 fn run_linear<F: Future>(mut future: F, context: &mut Context<'_>) -> F::Output {
-    loop {
+    lop {
         if let Poll::Ready(output) = future.poll(context) {
             future.finish();
             return output;

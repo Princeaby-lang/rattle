@@ -17,8 +17,8 @@ from Rattle.flat.specs.Lemmas.Passes.Picking.Parts use
 from Rattle.flat.specs.Passes.Bypassing use Bypasses
 from Rattle.flat.specs.Passes.Inserting use Searches, base
 from Rattle.flat.specs.Passes.Picking use
-    CanTest, Chooses, Falls, Hops, IsCopy, IsFlag, IsMade, IsNumberOf, IsPick, IsSettled, IsStepAs,
-    MayRename, Names, Opposes, Renames, Span, is_copied, made, opposite, root
+    CanTest, Choses, Falls, Hops, IsCopy, IsFlag, IsMade, IsNumberOf, IsPick, IsSettled, IsStepAs,
+    MayRename, Names, Opposes, Renames, Span, is_copied, made, opposite, rot
 from Rattle.flat.specs.Passes.Tracing use bits_of
 from Rattle.flat_ir.specs.Lemmas.Equations use
     branch_step, computing_step, constant_step, get_result, jump_step, label_step, move_is_step,
@@ -36,18 +36,18 @@ from Rattle.flat_rules.specs.Lemmas.Moving use slides_then
 from Rattle.flat_rules.specs.Lemmas.Sound use given_value, stays_sound
 from Rattle.flat_rules.specs.Lemmas.Words use number_in-pointing
 from Rattle.flat_stages.specs.Building use IsSound, Slides, stays, steps
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev is_get : Kind → Bool
+abbrev is_get : Kind → Bol
 is_get Kind.Get = true
 is_get _ = false
 
@@ -56,7 +56,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
     (ready : Ready shaped it placement symbol s t)
     (places : (s.position ≡ start) × (t.position ≡ base it.plan.all start))
     (guess : Guessed shaped it placement symbol pick s t ready places
-      (root old it.plan.all it.plan.last start))
+      (rot old it.plan.all it.plan.last start))
     (spot : ℕ) (binds : Binds old spot pick.span.out) where
   abbrev all : Searches
   all = it.plan.all
@@ -71,7 +71,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
   low = base all start
 
   abbrev top : ℕ
-  top = root old all last start
+  top = rot old all last start
 
   abbrev op_of : ℕ → Op
   op_of = made old all last start
@@ -139,14 +139,14 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
     pub holds : Holds final 0
     pub is_cleared : final.incoming ≡ λ _. none
 
-  abbrev pub Doomed : Type 0
-  Doomed =
+  abbrev pub Domed : Type 0
+  Domed =
       (final : State) × Forward old placement symbol s final
       × (move old placement final symbol ≡ halts)
 
   abbrev Next : (position : ℕ) → Type 0
   Next position =
-      (Doomed ⊎ Out) ⊎ (to : ℕ) × ((position < to) × (to < span.end)) × At to (span.aim to)
+      (Domed ⊎ Out) ⊎ (to : ℕ) × ((position < to) × (to < span.end)) × At to (span.aim to)
 
   is_unset : {now : State} {aim : ℕ} → Holds now aim → ¬ (aim ≡ 0) → IsUnset now aim
   is_unset holds real = elim holds.status [ inl done ↦ absurd (real done.0) | inr unset ↦ unset.1 ]
@@ -612,7 +612,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
           ∙ number_in-pointing op.width bits none)
         ∙ rw (← width) same
 
-    is_opposed : (name : ℕ) (answer : Bool)
+    is_opposed : (name : ℕ) (answer : Bol)
         → (name ≤ top) × IsSelect name
         → Opposes old all last start span (op_of name) op
         → test old placement now op ≡ some answer
@@ -655,7 +655,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
                 (rw (turned, width) (opposite_test op.x _ x y answer is_so))
         ]
 
-    tests : op.kind ≡ Kind.Branch → Chooses old all last start span position op → Next position
+    tests : op.kind ≡ Kind.Branch → Choses old all last start span position op → Next position
     tests kind (select, opposes, onward_to, away) = unless_stuck λ _ is_step.
         let is = branch_step old placement now symbol op kind in
         let (answer, tested, _) = bind_found (test old placement now op) _ (sym is ∙ is_step) in
@@ -709,7 +709,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
         hops _ at.holds (rw kind (grind_qf only))
           (λ to lands. moves _ (jump_step old placement now symbol op kind ∙ rw (at.place, lands)))
           away
-    steps_as Kind.Branch kind chooses = tests kind chooses
+    steps_as Kind.Branch kind choses = tests kind choses
     steps_as _ kind rule = copies (rw kind rule.0) rule.1 rule.2
 
     goes_on : Next position
@@ -719,7 +719,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
       → span.end ≤ position + fuel
       → (start ≤ position) × (position < span.end)
       → At position (span.aim position)
-      → Doomed ⊎ Out
+      → Domed ⊎ Out
   runs_out zero _ enough within _ = absurd (omega only (enough, within))
   runs_out (suc fuel) position enough within at = elim (goes_on position within at) [
     | inl over ↦ over
@@ -727,7 +727,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
         runs_out fuel to (omega only (enough, ahead)) (omega only (within, ahead)) there
   ]
 
-  pub chosen : Doomed ⊎ Out
+  pub chosen : Domed ⊎ Out
   chosen =
       runs_out span.end start (omega only) (omega only, pick.is_inside.0)
         (record {

@@ -8,22 +8,22 @@ from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.codegen.specs.Lemmas.Lists use map_both
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Meaning use function_ref_of, generic_arg_of, operand_of, place_of
 from Rattle.mir.types use rvalue-Projection as Projection
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Lemmas.Leaves use
     adds_more, are_parts, assigned, gives_more, gives_operands, only_unaligned, replays_leaf,
     replays_rvalue
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
     align_from, assign, call, function_pointer, intrinsic, is_same, load, size_from, vector
-from RattleLemmas.Proofs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Rules use bounds, common_steps
 from RattleSpecializer.Leaves use argument_parts, callee_parts, inside, rvalue_parts
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length, length-append, length-map
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -49,7 +49,7 @@ mapping-impl-Replay-term-returns known = grind (usual, common_steps)
 pub mapping-impl-Replay-ty-returns : goal.mapping-impl-Replay-ty-returns-goal
 mapping-impl-Replay-ty-returns known = grind (usual, common_steps)
 
-is_false : (it : Bool) → ¬ (it ≡ true) → false ≡ it
+is_false : (it : Bol) → ¬ (it ≡ true) → false ≡ it
 is_false false _ = refl
 is_false true never = absurd (never refl)
 
@@ -76,9 +76,9 @@ mapping-is_unaligned-returns known =
           let one = only_unaligned _ _ known.args.place.now.projections is_leaf in
           omega only (ap length (sym steps ∙ one))
 
-pub mapping-list_arguments-loop-arguments-preserved :
-    goal.mapping-list_arguments-loop-arguments-preserved-goal
-mapping-list_arguments-loop-arguments-preserved known = grind (usual, common_steps)
+pub mapping-list_arguments-lop-arguments-preserved :
+    goal.mapping-list_arguments-lop-arguments-preserved-goal
+mapping-list_arguments-lop-arguments-preserved known = grind (usual, common_steps)
 
 pub mapping-list_arguments-returns : goal.mapping-list_arguments-returns-goal
 mapping-list_arguments-returns known = search bounds
@@ -101,9 +101,9 @@ mapping-list_leaf-returns known = elim known.match-leaf.branch [
   | inr (inr (inr (inr way))) ↦ grind (usual, common_steps)
 ]
 
-pub mapping-list_operands-loop-operands-preserved :
-    goal.mapping-list_operands-loop-operands-preserved-goal
-mapping-list_operands-loop-operands-preserved known = grind (usual, common_steps)
+pub mapping-list_operands-lop-operands-preserved :
+    goal.mapping-list_operands-lop-operands-preserved-goal
+mapping-list_operands-lop-operands-preserved known = grind (usual, common_steps)
 
 pub mapping-list_operands-returns : goal.mapping-list_operands-returns-goal
 mapping-list_operands-returns known = search bounds
@@ -155,9 +155,9 @@ mapping-replay_argument-returns known = elim known.match-argument.branch [
       }))
 ]
 
-pub mapping-replay_arguments-loop-arguments-preserved :
-    goal.mapping-replay_arguments-loop-arguments-preserved-goal
-mapping-replay_arguments-loop-arguments-preserved known = grind (usual, common_steps)
+pub mapping-replay_arguments-lop-arguments-preserved :
+    goal.mapping-replay_arguments-lop-arguments-preserved-goal
+mapping-replay_arguments-lop-arguments-preserved known = grind (usual, common_steps)
 
 pub mapping-replay_arguments-returns : goal.mapping-replay_arguments-returns-goal
 mapping-replay_arguments-returns known = search bounds
@@ -221,26 +221,26 @@ mapping-replay_leaf-returns known = elim known.match-leaf.branch [
 
 pub mapping-replay_operands-operand-requires : goal.mapping-replay_operands-operand-requires-goal
 mapping-replay_operands-operand-requires known =
-    let _operand-loop = known.loop-_operand.invariant in
-    let _operand-holds = _operand-loop.holds in
+    let _operand-lop = known.lop-_operand.invariant in
+    let _operand-holds = _operand-lop.holds in
     let (gives, count) = _operand-holds in
-    omega only (known.requires, (gives true).counts, count, known.loop-_operand-test.is)
+    omega only (known.requires, (gives true).counts, count, known.lop-_operand-test.is)
 
-pub mapping-replay_operands-loop-_operand-preserved :
-    goal.mapping-replay_operands-loop-_operand-preserved-goal
-mapping-replay_operands-loop-_operand-preserved known =
-    let _operand-loop = known.loop-_operand.invariant in
-    let _operand-holds = _operand-loop.holds in
-    loops.ranged_at (known.loop-_operand._operand + 1) grind_qf (record {
+pub mapping-replay_operands-lop-_operand-preserved :
+    goal.mapping-replay_operands-lop-_operand-preserved-goal
+mapping-replay_operands-lop-_operand-preserved known =
+    let _operand-lop = known.lop-_operand.invariant in
+    let _operand-holds = _operand-lop.holds in
+    lops.ranged_at (known.lop-_operand._operand + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (gives, count) = _operand-holds in
           rw (known.push.ensures.value,
-              map_both operand_of known.loop-_operand.buffer [ known.operand.result ])
+              map_both operand_of known.lop-_operand.buffer [ known.operand.result ])
             (λ kind. gives_more (gives kind) (known.operand.ensures.value kind),
               omega only (count,
-                length-append (map operand_of known.loop-_operand.buffer)
+                length-append (map operand_of known.lop-_operand.buffer)
                   [ operand_of known.operand.result ]));
     })
 
@@ -307,15 +307,15 @@ mapping-replay_rvalue-returns known = elim known.match-rvalue.branch [
                   refl refl refl (gives_more old (gives_more new a)) (refl, refl),
                 refl))
   | inr (inr (inr (inr (inl way)))) ↦
-      rw way.in-ChooseBits.is
-        let a = way.operand-in-ChooseBits.ensures.value false in
+      rw way.in-ChoseBits.is
+        let a = way.operand-in-ChoseBits.ensures.value false in
           bridge.but known.args.out.new (
             simp (known.end-out, way.out-operands-is, way.out-arguments-is, way.rvalue-is,
                 way.rvalue-is_full-is)
               (replays_rvalue _
                   ((simp (known.end-out, way.out-operands-is, way.out-arguments-is, way.rvalue-is,
                       way.rvalue-is_full-is)
-                    at (bridge.beside known.args.out.new way.assign-in-ChooseBits.ensures.value)).0)
+                    at (bridge.beside known.args.out.new way.assign-in-ChoseBits.ensures.value)).0)
                   refl refl refl a (refl, refl),
                 refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦

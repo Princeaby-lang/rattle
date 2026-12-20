@@ -12,34 +12,34 @@ from Rattle.flat.specs.Internal.Writing.Outlined use
 from Rattle.flat.specs.Internal.Writing.Routed use at
 from Rattle.flat.specs.Lemmas.Writing.Encoding.Ordering use resumes_within, slice_size
 from Rattle.flat.types use encode-Jump as Jump, encode-Point as Point
-from RattleLemmas.Proofs.Lists.Parts use slice_empty
+from RattleLemmas.Profs.Lists.Parts use slice_empty
 from RattleLists.Cases use by_test
 from native.Decide use dec_lt
 from native.List use length, length-append
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Path use refl, ◌≡◌
 
-pub on_own_side : (moves : List Bool) (side : Bool) (stretch : ℕ)
+pub on_own_side : (moves : List Bol) (side : Bol) (stretch : ℕ)
     → is_moved moves stretch ≡ side
     → is_on moves side stretch ≡ true
 on_own_side _ true _ is = is
 on_own_side _ false _ is = rw is
 
-pub is_own_side : (moves : List Bool) (side : Bool) (stretch : ℕ)
+pub is_own_side : (moves : List Bol) (side : Bol) (stretch : ℕ)
     → is_on moves side stretch ≡ true
     → is_moved moves stretch ≡ side
 is_own_side _ true _ is = is
 is_own_side _ false _ is = grind_qf only is
 
-mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
-  abbrev pub size_on : (side : Bool) (count end : ℕ) → ℕ
+mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bol) where
+  abbrev pub size_on : (side : Bol) (count end : ℕ) → ℕ
   size_on side count end = length (bytes_on bytes jumps moves side count end)
 
-  abbrev count_of : (side : Bool) (count : ℕ) → ℕ
+  abbrev count_of : (side : Bol) (count : ℕ) → ℕ
   count_of = count_on bytes jumps moves
 
-  pub counts_jumps : (side : Bool) (count : ℕ)
+  pub counts_jumps : (side : Bol) (count : ℕ)
       → length (jumps_on bytes jumps moves side count) ≡ count_of side count
   unfolding count_on jumps_on
   counts_jumps _ zero = refl
@@ -52,7 +52,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
   counts_add_up zero = refl
   counts_add_up (suc index) = grind_qf only (counts_add_up index)
 
-  count_grows : (side : Bool) (from more : ℕ) → count_of side from ≤ count_of side (from + more)
+  count_grows : (side : Bol) (from more : ℕ) → count_of side from ≤ count_of side (from + more)
   unfolding count_on
   count_grows _ from zero = let same : from + 0 ≡ from = omega only in rw same (omega only)
   count_grows side from (suc more) =
@@ -60,12 +60,12 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
       rw next (omega only (count_grows side from more))
 
   pub count_is_less :
-      (side : Bool) (first second : ℕ) → first ≤ second → count_of side first ≤ count_of side second
+      (side : Bol) (first second : ℕ) → first ≤ second → count_of side first ≤ count_of side second
   count_is_less side first second below =
       let same : first + (second - first) ≡ second = omega only below in
       rw same at (count_grows side first (second - first))
 
-  pub counts_own : (side : Bool) (index later : ℕ)
+  pub counts_own : (side : Bol) (index later : ℕ)
       → is_on moves side index ≡ true
       → index < later
       → count_of side index < count_of side later
@@ -77,7 +77,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
     abbrev pub IsIn : (count end : ℕ) → Type 0
     IsIn count end = (resumes jumps count ≤ end) × (end ≤ length bytes)
 
-    pub grows_by_own : (side : Bool) (count end : ℕ)
+    pub grows_by_own : (side : Bol) (count end : ℕ)
         → IsIn count end
         → size_on side count end
           ≡ size_on side count (resumes jumps count)
@@ -94,7 +94,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
                 (omega only (slice_size bytes (jump_in jumps index).bytes end inside)))
             λ is. rw is (omega only))
 
-    pub starts_at_jump : (side : Bool) (index : ℕ)
+    pub starts_at_jump : (side : Bol) (index : ℕ)
         → size_on side (suc index) (jump_in jumps index).bytes
           ≡ size_on side index (jump_in jumps index).bytes
     unfolding bytes_on
@@ -109,7 +109,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
     begins_in zero _ = omega only
     begins_in (suc index) inside = (omega only, (ordered index inside).1)
 
-    starts_empty : (side : Bool) → size_on side 0 0 ≡ 0
+    starts_empty : (side : Bol) → size_on side 0 0 ≡ 0
     unfolding bytes_on
     starts_empty side = by_test (is_on moves side 0) (λ is. rw is) λ is. rw is
 
@@ -124,7 +124,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         starts_at_jump true index, grows_by_own false (suc index) end inside,
         grows_by_own true (suc index) end inside)
 
-    pub size_is_less : (side : Bool) (count first second : ℕ)
+    pub size_is_less : (side : Bol) (count first second : ℕ)
         → IsIn count first × IsIn count second
         → first ≤ second
         → size_on side count first ≤ size_on side count second
@@ -132,7 +132,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         grind_qf only
           (one, below, grows_by_own side count first one, grows_by_own side count second other)
 
-    size_grows : (side : Bool) (from more : ℕ)
+    size_grows : (side : Bol) (from more : ℕ)
         → suc from + more ≤ length jumps
         → size_on side from (jump_in jumps from).bytes
           ≤ size_on side (suc from + more) (resumes jumps (suc from + more))
@@ -149,7 +149,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
               (ends_in last early).0))
 
     -- From a point of one stretch to a point of a later one.
-    pub size_is_later : (side : Bool) (first second : Point)
+    pub size_is_later : (side : Bol) (first second : Point)
         → (first.jumps < second.jumps) × (second.jumps ≤ length jumps)
         → IsBetween jumps first 0
         → IsIn second.jumps second.bytes
@@ -170,14 +170,14 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
     abbrev pub IsPlace : Point → Type 0
     IsPlace it = IsBetween jumps it 0 × (it.bytes ≤ length bytes) × (it.jumps ≤ length jumps)
 
-    abbrev whole : (side : Bool) → ℕ
+    abbrev whole : (side : Bol) → ℕ
     whole side = size_on side (length jumps) (length bytes)
 
     ends_all : IsIn (length jumps) (length bytes)
     ends_all = (resumes_within jumps _ ordered, omega only)
 
     pub size_is_part :
-        (side : Bool) (it : Point) → IsPlace it → size_on side it.jumps it.bytes ≤ whole side
+        (side : Bol) (it : Point) → IsPlace it → size_on side it.jumps it.bytes ≤ whole side
     size_is_part side it (between, within, early) = elim (dec_lt it.jumps (length jumps)) [
       | yes below ↦
           size_is_later side it (at (length bytes) (length jumps)) (below, omega only) between
@@ -187,7 +187,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
           rw same (size_is_less side it.jumps _ _ ((between.0, within), rw same at ends_all) within)
     ]
 
-    pub moves_to : (side : Bool) (it : Point)
+    pub moves_to : (side : Bol) (it : Point)
         → is_moved moves it.jumps ≡ side
         → IsIn it.jumps it.bytes
         → ((moved bytes jumps moves it).bytes
@@ -226,7 +226,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
           (one.jumps < other.jumps → one.bytes ≤ other.bytes)
           × (other.jumps ≤ one.jumps → other.bytes ≤ one.bytes)
 
-      on_one_side : (side : Bool)
+      on_one_side : (side : Bol)
           → is_moved moves index ≡ side
           → Lies
               (at (size_on side index own.bytes) (count_of side index))

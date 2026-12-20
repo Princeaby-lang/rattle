@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ
 from RattleBehavior.Budget use asks
 from RattleFunction.Processor use Processor, Rights, atomic, plain, reads, updates, writes
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Options use is_some
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
@@ -15,18 +15,18 @@ from RattleThreads.Buffers use
 from RattleThreads.Kernel use Service, changes_pages, finds_transfer, found_in
 from RattleThreads.Machine use
     Host, MayBeAlone, Process, Task, entered, executing, in_kernel, ready, with_task
-from RattleThreads.Proofs.Lending use still_returns
-from RattleThreads.Proofs.Protocol use same_sent
-from RattleThreads.Proofs.Steps.Moves use assigned_elsewhere, assigned_here
-from RattleThreads.Proofs.Steps.Tidy use
+from RattleThreads.Profs.Lending use still_returns
+from RattleThreads.Profs.Protocol use same_sent
+from RattleThreads.Profs.Steps.Moves use assigned_elsewhere, assigned_here
+from RattleThreads.Profs.Steps.Tidy use
     may_spoil, same_answered, same_filled_bytes, same_new, same_pinned, spoiled_by, spoiler_fills,
     tidied, tidy_or_idle, tidy_task, was_absent
-from RattleThreads.Proofs.Steps.Veil use
+from RattleThreads.Profs.Steps.Veil use
     IsUnspoiled, Spoiled, Veils, VeilsStores, has_address, seen_alike, veiled_can_act
 from RattleThreads.Runs use
     IsDelivered, IsSound, MayRead, MayWrite, is_being_filled, is_buffered, is_leaving, is_pinned,
     is_unmapping, is_update, is_waiting_on
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -67,12 +67,12 @@ buffered_or_junk spoiled id address (first ∷ rest) (clean ∷ others) veils ha
 
 -- The real process, and the one that `Core` is about.
 pub record Veiled {processor : Processor} (host : Host processor) (now : Process processor)
-    (will_retry : ThreadId → Bool) (clean : Buffered) : Type 0 where
+    (will_retry : ThreadId → Bol) (clean : Buffered) : Type 0 where
   pub veils : Veils (spoiled_by now) now.memory clean
   pub sound : (id : ThreadId) → IsSound host (tidied now will_retry clean) id
 
 mod _ {processor : Processor} (host : Host processor) {now : Process processor}
-    {will_retry : ThreadId → Bool} {clean : Buffered} (veiled : Veiled host now will_retry clean)
+    {will_retry : ThreadId → Bol} {clean : Buffered} (veiled : Veiled host now will_retry clean)
     (id : ThreadId) where
   really_reads : (address : ℕ)
       → MayRead host (tidied now will_retry clean) id address
@@ -278,12 +278,12 @@ mod _ {processor : Processor} (host : Host processor) {now : Process processor}
               really_reads address
                 (sound.futex address (ap (λ it. is_waiting_on it address) same ∙ waiting))
           | inr idle ↦
-              absurd (false≢true (ap (λ (it : ℕ → Bool). it address) (sym idle.0) ∙ waiting))
+              absurd (false≢true (ap (λ (it : ℕ → Bol). it address) (sym idle.0) ∙ waiting))
         ];
         unmapping = λ address unmapped. elim shape [
           | inl same ↦ sound.unmapping address (ap (λ it. is_unmapping it address) same ∙ unmapped)
           | inr idle ↦
-              absurd (false≢true (ap (λ (it : ℕ → Bool). it address) (sym idle.1) ∙ unmapped))
+              absurd (false≢true (ap (λ (it : ℕ → Bol). it address) (sym idle.1) ∙ unmapped))
         ];
         discarding = λ registers part address is_at.
             sound.discarding registers part address (tidy_at _ is_at);
@@ -296,7 +296,7 @@ mod _ {processor : Processor} (host : Host processor) {now : Process processor}
             sound.uses_delivered address (elim shape [
               | inl same ↦ ap (λ it. is_pinned it address || is_waiting_on it address) same ∙ used
               | inr idle ↦ grind_qf only (used, same_pinned (now.tasks id) (will_retry id) address,
-                  ap (λ (it : ℕ → Bool). it address) idle.0)
+                  ap (λ (it : ℕ → Bol). it address) idle.0)
             ]));
         claims_alone = λ probe other is_claim.
             elim (sound.claims_alone probe other

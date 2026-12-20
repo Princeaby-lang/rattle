@@ -8,7 +8,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Size.{Size16Up, eqSize16Up}
 use X86.Encode.Prefixes.{byte, flag}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, max, modBits, modNat, mulBits, mulNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, max, modBits, modNat, mulBits, mulNat,
   none, some, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{Gpr, Gpr-number, eqGpr}
@@ -39,7 +39,7 @@ pub record Writing : Type 0 where
   pub dispUnit : Nat
   -- The least value of `mod`.
   pub least : Nat
-  pub sib : Bool
+  pub sib : Bol
 
 -- The shortest displacement from a base.
 unfoldable pub displaced :
@@ -90,7 +90,7 @@ withSib how scale index disp (some base) =
 
 -- A SIB index of 4 means no index, so RSP cannot be one.
 unfoldable pub address32 :
-    (long : Bool) (how : Writing) (disp : Bits 64) → AddrOrigin → Option RmBytes
+    (long : Bol) (how : Writing) (disp : Bits 64) → AddrOrigin → Option RmBytes
 address32 long how disp rip = if long && ! how.sib then baseless 5 [] 32 disp else none
 address32 long how disp (regs base (some i)) =
     if i.reg == rsp then none else withSib how i.scale (Gpr-number i.reg) disp base
@@ -103,7 +103,7 @@ address32 long how disp (regs (some base) none) =
     else displaced low [] (max how.least (flag (low == 5))) how.dispUnit 32 disp
 
 unfoldable pub addressBytes :
-    (long : Bool) (size : Size16Up) (how : Writing) (disp : Bits 64) (origin : AddrOrigin)
+    (long : Bol) (size : Size16Up) (how : Writing) (disp : Bits 64) (origin : AddrOrigin)
     → Option RmBytes
 addressBytes long size how disp origin =
     if size == Size16Up.b16 then address16 how disp origin else address32 long how disp origin

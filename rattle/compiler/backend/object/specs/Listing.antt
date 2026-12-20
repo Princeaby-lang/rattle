@@ -35,9 +35,9 @@ from RattleLemmas.Options use MatchOption, and_then, map_or
 from RattleLemmas.Quantifiers use AllZip, Contains
 from RattleLemmas.Tests use if◌then◌else◌
 from RattleLemmas.Widths use w32, w64
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, map as option_map, none as None, some as Some
 from std.Path use ◌≡◌
@@ -59,7 +59,7 @@ format =
 abbrev pub stored_of : Parts → Stored
 stored_of parts = record {
   finder = finder_of parts.0;
-  loose = parts.1.0.0;
+  lose = parts.1.0.0;
   marked = parts.1.0.1.0;
   waiting = parts.1.0.1.1.0;
   imports = parts.1.0.1.1.1;
@@ -68,11 +68,11 @@ stored_of parts = record {
 }
 
 -- That of the part that is always read, and that of the whole listing.
-abbrev pub lengths_in : (footer : Bytes) → Option (ℕ × ℕ)
-lengths_in footer =
+abbrev pub lengths_in : (foter : Bytes) → Option (ℕ × ℕ)
+lengths_in foter =
     and_then
-      (λ read. option_map (λ whole. (read, whole)) (read_file (little_endian w32) (last 12 footer)))
-      (read_file (little_endian w32) (all_but_last 12 footer))
+      (λ read. option_map (λ whole. (read, whole)) (read_file (little_endian w32) (last 12 foter)))
+      (read_file (little_endian w32) (all_but_last 12 foter))
 
 abbrev pub without_listing : (file : Bytes) → Option Bytes
 without_listing file =
@@ -87,7 +87,7 @@ place_of words = record { start = words.0; len = words.1.0; checksum = bytes_of 
 abbrev pub places_of : List (ℕ × (ℕ × ℕ)) → List Place
 places_of = map place_of
 
-abbrev pub is_marked : (marked : List Slot) → Entry → Bool
+abbrev pub is_marked : (marked : List Slot) → Entry → Bol
 is_marked marked entry = map_or (λ id. is_some (positions marked id)) (static_of entry) false
 
 -- Those of the blocks with a static of one of these items.
@@ -104,22 +104,22 @@ read_record _ = None
 abbrev pub listed : Description → Entry × List ℕ
 listed it = (it.entry, it.targets)
 
--- A row leads to the record, or it is among the loose ones.
-abbrev pub IsFound : (Named : ℕ → ℕ → ℕ → Type 0) (loose : List ℕ) (at : ℕ) → Entry → Type 0
-IsFound Named loose at entry =
-    MatchOption entry.item (Contains loose at) λ id. Named id (row_of at entry.kinds.bits) entry.sum
+-- A row leads to the record, or it is among the lose ones.
+abbrev pub IsFound : (Named : ℕ → ℕ → ℕ → Type 0) (lose : List ℕ) (at : ℕ) → Entry → Type 0
+IsFound Named lose at entry =
+    MatchOption entry.item (Contains lose at) λ id. Named id (row_of at entry.kinds.bits) entry.sum
 
-abbrev pub Grows : Writer → (loose : List ℕ) → Writer → (more : List ℕ) → Type 0
-Grows old loose new more = Keeps old new × ((at : ℕ) → Contains loose at → Contains more at)
+abbrev pub Grows : Writer → (lose : List ℕ) → Writer → (more : List ℕ) → Type 0
+Grows old lose new more = Keeps old new × ((at : ℕ) → Contains lose at → Contains more at)
 
 -- A record has the block's place and targets.
-pub record Lists (Has : ℕ → List ℕ → Type 0) (Named : ℕ → ℕ → ℕ → Type 0) (loose : List ℕ)
+pub record Lists (Has : ℕ → List ℕ → Type 0) (Named : ℕ → ℕ → ℕ → Type 0) (lose : List ℕ)
     (place : Place) (it : Entry × List ℕ) : Type 0 where
   pub at : ℕ
   pub words : List ℕ
   pub has : Has at words
   pub reads : read_record words ≡ Some (place, it.1)
-  pub is_found : IsFound Named loose at it.0
+  pub is_found : IsFound Named lose at it.0
 
 abbrev pub Agrees : Import → Declaration → Type 0
 Agrees row it = (key_of it.symbol ≡ key_of row.symbol) × (sum_of it ≡ row.sum)
@@ -134,22 +134,22 @@ pub record IsTail (tail : Bytes) : Type 0 where
   pub declared : Bytes
   pub pages : Bytes
   pub head : Bytes
-  pub footer : Bytes
+  pub foter : Bytes
   pub stored : Stored
-  pub is_all : tail ≡ declared ++ (pages ++ (head ++ footer))
-  pub has_footer : length footer ≡ 24
+  pub is_all : tail ≡ declared ++ (pages ++ (head ++ foter))
+  pub has_foter : length foter ≡ 24
   pub has_lengths :
-      lengths_in footer ≡ Some (length head, length declared + length pages + length head)
+      lengths_in foter ≡ Some (length head, length declared + length pages + length head)
   pub opens : option_map stored_of (read_file format head) ≡ Some stored
   pub has_declared : stored.declared ≡ length declared
   pub is_honest : IsHonest stored.finder
 
-pub record Finishes (writer : Writer) (loose : List ℕ) (marked : List (ℕ × (ℕ × ℕ)))
+pub record Finishes (writer : Writer) (lose : List ℕ) (marked : List (ℕ × (ℕ × ℕ)))
     (waiting : List (ℕ × List ℕ)) (front : ℕ) (imports : List Declaration) (tail : Bytes)
     : Type 0 where
   pub parts : IsTail tail
   pub has_front : parts.stored.front ≡ front
-  pub has_loose : parts.stored.loose ≡ loose
+  pub has_lose : parts.stored.lose ≡ lose
   pub has_marked : parts.stored.marked ≡ marked
   pub has_waiting : parts.stored.waiting ≡ waiting
   pub records : (at : ℕ) (words : List ℕ)
@@ -178,7 +178,7 @@ pub record IsFileOf (object : Object) (marked : List Slot) (file : Bytes) : Type
         (Lists
           (Holds parts.pages parts.stored.finder.pages)
           (Names parts.stored.finder)
-          parts.stored.loose)
+          parts.stored.lose)
         places described
   pub marks : places_of parts.stored.marked ≡ marked_among marked places described
   pub waits : parts.stored.waiting ≡ waiting_of described

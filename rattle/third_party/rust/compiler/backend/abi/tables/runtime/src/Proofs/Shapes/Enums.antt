@@ -7,25 +7,25 @@ from RattleIntegers.Integer use modulo, negative_part, negsuc, pos, positive_par
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Layout.Rules use
     Case, Plan, best_plan, cases_align, discriminants, fields_end, fits_in, has_no_values, largest,
-    last_best, longest_gap, place_in_order, present, round_up, smallest, tag_size, takes_no_room,
+    last_best, longest_gap, place_in_order, present, round_up, smallest, tag_size, takes_no_rom,
     takes_the_end, with_no_tag, with_tag_in_front, with_tag_in_niche
 from RattleLanguage.Layout.Scalars use niche
 from RattleLanguage.Options use all, only_if, without
 from RattleLanguage.Target use int_align, max_type_size, x86_64
-from RattleTableRuntime.Proofs.Shapes.Cases use
+from RattleTableRuntime.Profs.Shapes.Cases use
     IsCase, align_is_small, end_grows, first_align, lists_map, size_by_fields
-from RattleTableRuntime.Proofs.Shapes.Fields use end_after, last_end_is
-from RattleTableRuntime.Proofs.Shapes.Gaps use before_gap, gap_of, longest_gap_is
-from RattleTableRuntime.Proofs.Shapes.Most use
+from RattleTableRuntime.Profs.Shapes.Fields use end_after, last_end_is
+from RattleTableRuntime.Profs.Shapes.Gaps use before_gap, gap_of, longest_gap_is
+from RattleTableRuntime.Profs.Shapes.Most use
     Lists, all_at_most, all_by_largest, at_most_most, has_two, largest_is, last_best_at,
     lists_in_order, lists_nothing, lists_without, most, most_at_most, most_of_more, most_of_none,
     smallest_is, where_most, without_all, without_others
-from RattleTables.Proofs.Lists use is_inside
-from native.Bool use eqb, leb, ltb
+from RattleTables.Profs.Lists use is_inside
+from native.Bol use eqb, leb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -37,8 +37,8 @@ pub record IsEnum (least : ℕ) (cases : List Case) (count : ℕ) (at : ℕ → 
   pub has_index : (v : ℕ) → (at v).index ≡ v
   pub is_case : (v : ℕ) → v < count → IsCase least (at v)
 
-abbrev pub is_absent : Case → Bool
-is_absent case = has_no_values case && all takes_no_room case.extents
+abbrev pub is_absent : Case → Bol
+is_absent case = has_no_values case && all takes_no_rom case.extents
 
 -- `fixed` is the size of the tag's type, or zero if it has none.
 abbrev pub plan_of : (fixed : ℕ) → List Case → Plan
@@ -52,7 +52,7 @@ start_beside offset size host case =
 
 abbrev pub narrowest_for : (bottom top : ℕ) → ℕ
 narrowest_for bottom top =
-    let fits : ℕ → Bool = λ count.
+    let fits : ℕ → Bol = λ count.
       let limit = cond (eqb bottom 0) count (count / 2) in leb bottom limit && ltb top limit in
     cond (fits (2 ^ 8)) 1 (cond (fits (2 ^ 16)) 2 (cond (fits (2 ^ 32)) 4 8))
 
@@ -75,7 +75,7 @@ mod _ (cases : List Case) (host : Case) (lowest wanted : ℕ) where
         niche = niche gap.bytes (range (gap.numbers.start + cond at_end 0 wanted) left);
       }
 
-  abbrev pub niche_if_it_fits : (guests_fit : Bool) → Option Plan
+  abbrev pub niche_if_it_fits : (guests_fit : Bol) → Option Plan
   niche_if_it_fits guests_fit =
       only_if (leb wanted host.niche.numbers.size && guests_fit) niche_plan
 
@@ -90,7 +90,7 @@ better_of plain option = elim option [
 ]
 
 mod _ (at : ℕ → Case) where
-  abbrev pub is_empty : (variant : ℕ) → Bool
+  abbrev pub is_empty : (variant : ℕ) → Bol
   is_empty v = has_no_values (at v)
 
   abbrev pub values_in : (variant : ℕ) → ℕ
@@ -160,7 +160,7 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
           by_rank v (is_absent (at v)) (sym is_last ∙ same) in
         (omega only (known.0, inside), ap (λ i. is_absent (at i)) known.0 ∙ known.1)
       where
-        by_rank : (v : ℕ) (b : Bool)
+        by_rank : (v : ℕ) (b : Bol)
             → last ≡ cond (b || eqb v (2 ^ 32)) 0 (v + 1)
             → (last - 1 ≡ v) × (b ≡ false)
         by_rank v b same = grind_qf only (same, positive)
@@ -176,7 +176,7 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
         ∙ by_rank (is_absent (at v))
             (omega only (empty, at_most_most (present_rank at except 0) count v inside))
       where
-        by_rank : (b : Bool) → cond (b || eqb v except) 0 (v + 1) ≤ 0 → b ≡ true
+        by_rank : (b : Bol) → cond (b || eqb v except) 0 (v + 1) ≤ 0 → b ≡ true
         by_rank b low = grind_qf only (low, other)
 
     pub none_present : last ≡ 0 → present cases ≡ []
@@ -221,14 +221,14 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
             | no is_guest ↦ (v, inside, guest v host _ is_present is_guest)
           ])
       where
-        by_rank : (v : ℕ) (b : Bool)
+        by_rank : (v : ℕ) (b : Bol)
             → v < 2 ^ 32
             → ¬ (cond (b || eqb v (max last 1 - 1)) 0 (v + 1) ≡ 0)
             → cond (b || eqb v (2 ^ 32)) 0 (v + 1) ≤ last
             → (b ≡ false) × ¬ (v ≡ last - 1) × ¬ (last ≡ 0)
         by_rank v b few ranked low = grind_qf only (few, ranked, low)
 
-        guest : (v host : ℕ) (b : Bool) → b ≡ false → ¬ (v ≡ host) → b || eqb v host ≡ false
+        guest : (v host : ℕ) (b : Bol) → b ≡ false → ¬ (v ≡ host) → b || eqb v host ≡ false
         guest v host b is_present other = grind_qf only (is_present, other)
 
   -- ## A tag in front
@@ -238,14 +238,14 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
   lists_discriminants =
       lists_map (λ (case : Case). case.discriminant) (lists_without has_no_values lists_cases)
 
-  swapped : (b : Bool) (n : ℕ) → cond b 0 n ≡ cond (not b) n 0
+  swapped : (b : Bol) (n : ℕ) → cond b 0 n ≡ cond (not b) n 0
   swapped true _ = refl
   swapped false _ = refl
 
   pub tag_size_is :
       let size = narrowest_for (most (magnitude_of at 1) count) (most (magnitude_of at 0) count) in
-      let room = 32 - most (λ v. 32 - first_align (at v)) count in
-      tag_size x86_64 cases ≡ cond (leb room 16) (max size (min room 8)) size
+      let rom = 32 - most (λ v. 32 - first_align (at v)) count in
+      tag_size x86_64 cases ≡ cond (leb rom 16) (max size (min rom 8)) size
   tag_size_is =
       let numbers = discriminants x86_64 cases in
       let is_size =
@@ -256,15 +256,15 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
                 λ v _. swapped (is_empty at v) _)
               (largest_is lists_discriminants positive_part (magnitude_of at 0)
                 λ v _. swapped (is_empty at v) _)) in
-      let is_room : smallest first_align 32 cases ≡ 32 - most (λ v. 32 - first_align (at v)) count =
+      let is_rom : smallest first_align 32 cases ≡ 32 - most (λ v. 32 - first_align (at v)) count =
         omega only
           (smallest_is lists_cases first_align 32 32 (λ v. 32 - first_align (at v)) λ _ _. refl,
             at_most_limit cases) in
-      ap₂ widened is_room is_size
+      ap₂ widened is_rom is_size
       ∙ on_x86_64 (32 - most (λ v. 32 - first_align (at v)) count)
           (narrowest_for (most (magnitude_of at 1) count) (most (magnitude_of at 0) count))
     where
-      narrowest : (a b c : Bool)
+      narrowest : (a b c : Bol)
           → smallest
               (λ (size : ℕ). size)
               8
@@ -286,13 +286,13 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
       at_most_limit [] = omega
       at_most_limit (_ ∷ rest) = omega only (at_most_limit rest)
 
-      widened : (room size : ℕ) → ℕ
-      widened room size =
-          cond (leb room 16 && eqb (int_align x86_64 room) room) (max size (min room 8)) size
+      widened : (rom size : ℕ) → ℕ
+      widened rom size =
+          cond (leb rom 16 && eqb (int_align x86_64 rom) rom) (max size (min rom 8)) size
 
       on_x86_64 :
-          (room size : ℕ) → widened room size ≡ cond (leb room 16) (max size (min room 8)) size
-      on_x86_64 room size = grind_qf
+          (rom size : ℕ) → widened rom size ≡ cond (leb rom 16) (max size (min rom 8)) size
+      on_x86_64 rom size = grind_qf
 
   pub last_byte_is : (start : ℕ)
       → min (2 ^ 63) (max start (most (λ v. min (end_from at start v) (2 ^ 63)) count))
@@ -423,13 +423,13 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
         rw is_host
           λ j. niche_if_it_fits cases (at host) (is_lowest j) (is_end j - is_lowest j) (fit j))
     where
-      same_rank : (f : ℕ → ℕ) (b : Bool) (v index own : ℕ)
+      same_rank : (f : ℕ → ℕ) (b : Bol) (v index own : ℕ)
           → index ≡ v
           → own ≡ host
           → cond (b || eqb v host) 0 (f v) ≡ cond (not b && not (eqb index own)) (f index) 0
       same_rank f b v index own is_v is_own = grind_qf only (is_v, is_own)
 
-      small_rank : (v : ℕ) (b : Bool) → cond b 0 (2 ^ 32 - v) ≤ 2 ^ 32
+      small_rank : (v : ℕ) (b : Bol) → cond b 0 (2 ^ 32 - v) ≤ 2 ^ 32
       small_rank v true = omega only inside
       small_rank v false = omega only inside
 
@@ -437,10 +437,10 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
       one_more [] = refl
       one_more (_ ∷ rest) = omega only (one_more rest)
 
-  -- ## Every plan has room for each variant's fields
+  -- ## Every plan has rom for each variant's fields
 
-  pub has_room_for : (fixed v : ℕ) → v < count → end_from at 0 v ≤ (plan_of fixed cases).size
-  has_room_for fixed v inside = elim fixed as (λ n. Fits (plan_of n cases)) [
+  pub has_rom_for : (fixed v : ℕ) → v < count → end_from at 0 v ≤ (plan_of fixed cases).size
+  has_rom_for fixed v inside = elim fixed as (λ n. Fits (plan_of n cases)) [
     | zero ↦
         either (leb (length (present cases)) 1) (with_no_tag x86_64 cases) _
           (omega only (is_largest, largest_case_is λ case. case.size))
@@ -455,7 +455,7 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
       is_largest = omega only (size_by_fields (is_enum.is_case v inside),
           at_most_most (λ i. (at i).size) count v inside)
 
-      either : (b : Bool) (one other : Plan) → Fits one → Fits other → Fits (cond b one other)
+      either : (b : Bol) (one other : Plan) → Fits one → Fits other → Fits (cond b one other)
       either true _ _ fits _ = fits
       either false _ _ _ fits = fits
 
@@ -471,7 +471,7 @@ mod _ {least count : ℕ} {cases : List Case} {at : ℕ → Case}
       AllFit (some plan) = Fits plan
       AllFit none = Unit
 
-      if_any : (b : Bool) (plan : Plan) → Fits plan → AllFit (only_if b plan)
+      if_any : (b : Bol) (plan : Plan) → Fits plan → AllFit (only_if b plan)
       if_any true _ fits = fits
       if_any false _ _ = tt
 

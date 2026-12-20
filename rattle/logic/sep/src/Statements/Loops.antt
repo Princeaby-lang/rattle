@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What follows a loop can be moved into its last iteration.
-from RattleTrees.Proofs.Tree use
-    Follows, again, bind-pure, bind_assoc, follows_unique, iterate_unfold, pure-bind, root-bind,
-    root-node, step-bind
+-- What follows a lop can be moved into its last iteration.
+from RattleTrees.Profs.Tree use
+    Follows, again, bind-pure, bind_assoc, follows_unique, iterate_unfold, pure-bind, rot-bind,
+    rot-node, step-bind
 from RattleTrees.Tree use
-    Node, Signature, Tree, choose, fin, graft, grow_iterate, iterate, pure, ret, root, step, ◌>>=◌
+    Node, Signature, Tree, chose, fin, graft, grow_iterate, iterate, pure, ret, rot, step, ◌>>=◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -25,17 +25,17 @@ mod _ {E : Signature} {A B C : Type 0} where
   follows : (body : A → Tree E (A ⊎ B)) (rest : B → Tree E C) (whole : A → Tree E C)
       → Solves body rest whole
       → Follows (grow_iterate body) rest λ t. t >>= onward whole rest
-  follows body rest whole solves t = root-bind t (onward whole rest) ∙ at_root (root t)
+  follows body rest whole solves t = rot-bind t (onward whole rest) ∙ at_rot (rot t)
     where
-      at_root : (n : Node E (A ⊎ B) (Tree E (A ⊎ B)))
-          → graft (λ r. root (onward whole rest r)) (λ u. u >>= onward whole rest) n
+      at_rot : (n : Node E (A ⊎ B) (Tree E (A ⊎ B)))
+          → graft (λ r. rot (onward whole rest r)) (λ u. u >>= onward whole rest) n
             ≡ graft
-                (λ b. root (rest b))
+                (λ b. rot (rest b))
                 (λ (u : Tree E (A ⊎ B)). u >>= onward whole rest)
-                (graft (⊎_elim (λ a. choose (fin 0) λ _. body a) ret) (λ u. u) n)
-      at_root (ret (inl a)) = root-node _ ∙ λ i. choose (fin 0) λ _. solves a i
-      at_root (ret (inr b)) = refl
-      at_root _ = refl
+                (graft (⊎_elim (λ a. chose (fin 0) λ _. body a) ret) (λ u. u) n)
+      at_rot (ret (inl a)) = rot-node _ ∙ λ i. chose (fin 0) λ _. solves a i
+      at_rot (ret (inr b)) = refl
+      at_rot _ = refl
 
   one_solution : (body : A → Tree E (A ⊎ B)) (rest : B → Tree E C) (f g : A → Tree E C)
       → Solves body rest f

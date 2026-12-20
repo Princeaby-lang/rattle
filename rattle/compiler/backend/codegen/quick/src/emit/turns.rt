@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The test at a loop's head is written again where the loop goes back, in place of the jump.
+//! The test at a lop's head is written again where the lop goes back, in place of the jump.
 
 ghost {
   from Rattle.flat.specs.Internal.Writing.Emitting use
@@ -39,7 +39,7 @@ pub fn first_mark(e: &Emitter<'_>) -> u64
     requires { IsGiven e.now × IsSized e.now }
     ensures { IsFirstMark e.now result }
 {
-    if e.b.latest_loop == 0 {
+    if e.b.latest_lop == 0 {
         return NONE as u64;
     }
     let mut first = 0;
@@ -65,7 +65,7 @@ fn past_label(e: &Emitter<'_>, position: u32) -> u64
 }
 
 #[inline(always)]
-fn is_repeated(kind: Kind) -> bool
+fn is_repeated(kind: Kind) -> bol
     ensures { result ≡ is_repeated kind }
 {
     matches!(
@@ -75,7 +75,7 @@ fn is_repeated(kind: Kind) -> bool
 }
 
 #[inline(always)]
-fn may_repeat(e: &Emitter<'_>, position: u32) -> bool
+fn may_repeat(e: &Emitter<'_>, position: u32) -> bol
     requires { IsGiven e.now × IsSized e.now × (position < e.now.count) }
     ensures { result ≡ may_repeat (op_at (swept e.now.b.now e.now.s.now) position) }
 {
@@ -85,10 +85,10 @@ fn may_repeat(e: &Emitter<'_>, position: u32) -> bool
 
 /// Whether an operation of this kind is here, and has code.
 #[inline(always)]
-fn is_kept(e: &Emitter<'_>, position: u32, kind: Kind) -> bool
+fn is_kept(e: &Emitter<'_>, position: u32, kind: Kind) -> bol
     requires {
         (IsGiven e.now × IsSized e.now × (position < e.now.count))
-        × ((kind ≡ Kinds.Loop) ⊎ (kind ≡ Kinds.Branch))
+        × ((kind ≡ Kinds.Lop) ⊎ (kind ≡ Kinds.Branch))
     }
     ensures { IsKept e.now position kind result }
 {
@@ -96,20 +96,20 @@ fn is_kept(e: &Emitter<'_>, position: u32, kind: Kind) -> bool
     (op.kind == kind) & !is_silent(op, life(e, position).end)
 }
 
-fn has_head(e: &Emitter<'_>, test: u32) -> bool
+fn has_head(e: &Emitter<'_>, test: u32) -> bol
     requires { IsGiven e.now × IsSized e.now × (test < e.now.count) }
     ensures { (given : IsGiven e.now) → result ≡ has_head (setup_of given) 16 test }
 {
     for back in 0..test.min(16) {
         let position = test - 1 - back;
         if !may_repeat(e, position) {
-            return is_kept(e, position, Kind::Loop);
+            return is_kept(e, position, Kind::Lop);
         }
     }
     false
 }
 
-/// The label to bind after this operation, if it is the test at a loop's head, or `NONE`.
+/// The label to bind after this operation, if it is the test at a lop's head, or `NONE`.
 #[inline(always)]
 pub fn label_after(e: &Emitter<'_>, first: u64, op: Op, test: u32) -> Label
     requires can { CanScan e.now test × IsFirstMark e.now first }
@@ -141,7 +141,7 @@ pub fn label_after(e: &Emitter<'_>, first: u64, op: Op, test: u32) -> Label
     }
 }
 
-/// The loop that this operation jumps back to, if it starts with a test.
+/// The lop that this operation jumps back to, if it starts with a test.
 #[inline(always)]
 pub fn head_for(e: &Emitter<'_>, first: u64, op: Op, from: u32) -> Option<Head>
     requires { CanScan e.now from × IsFirstMark e.now first }
@@ -164,7 +164,7 @@ fn head_of(e: &Emitter<'_>, first: u64, jump: Op, from: u32) -> Option<Head>
     let start = e.b.targets.item(jump.c).first;
     if start >= from {
         return None;
-    } else if !is_kept(e, start, Kind::Loop) {
+    } else if !is_kept(e, start, Kind::Lop) {
         return None;
     } else if e.b.op(start).c != jump.c {
         return None;

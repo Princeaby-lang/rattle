@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌
 from RattleFunction.Agreement use Encodes, block_is, has_byte, is_own, is_real, is_visible, lies_on
 from RattleFunction.Operations use IsShared, MayFollow, perform_local, touched_after
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes, Range, from_offset, in_range, is_inside, overwrite, range
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, expose, find_static, load, store
 from RattleLanguage.Options use bind
@@ -22,42 +22,42 @@ from RattleMemory.Memory use
 from RattleMemory.Result use done, require, undefined, ◌>>=◌
 from RattleThreads.Buffers use assigned
 from RattleThreads.Build use Build, Region, setting_of
-from RattleThreads.Proofs.Landing.Laws use lands_reshaped
-from RattleThreads.Proofs.Landing.Ledger use Misses
-from RattleThreads.Proofs.Sharing.Births use replaced_each
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Landing.Laws use lands_reshaped
+from RattleThreads.Profs.Landing.Ledger use Misses
+from RattleThreads.Profs.Sharing.Births use replaced_each
+from RattleThreads.Profs.Sharing.Blocks use
     Replaces, SameShape, becomes_place, becomes_real, becomes_view, becomes_visible, block_at,
     block_cases, block_is_at, clear_of_holes, encodes_grows, misses_holes, own_view, real_at,
     same_own_view, set_length, set_replaces, shape_has, view_shape
-from RattleThreads.Proofs.Sharing.Effect use
+from RattleThreads.Profs.Sharing.Effect use
     BlockChange, held_write_is_taken, is_rewritten, is_untouched, others_stay
-from RattleThreads.Proofs.Sharing.Invariant use
+from RattleThreads.Profs.Sharing.Invariant use
     Core, Global, IsCurrent, Others, Shared, global_of, ledger_of, shared_with, writes_to
-from RattleThreads.Proofs.Sharing.Lookup use Spans, access_cases, access_is, find_cases, spans_has
-from RattleThreads.Proofs.Sharing.Pictured use
+from RattleThreads.Profs.Sharing.Lokup use Spans, access_cases, access_is, find_cases, spans_has
+from RattleThreads.Profs.Sharing.Pictured use
     Accessed, Twins, accessed_nothing, accessed_range, pictured_is_low, pictured_once, plain_at,
     present_accessed, replaces_nothing
-from RattleThreads.Proofs.Sharing.Recorded use
+from RattleThreads.Profs.Sharing.Recorded use
     Notes, core_recorded, memory_is_defined, or_first, or_second, others_recorded, plain_is_noted,
     recorded_writes
-from RattleThreads.Proofs.Sharing.Space use both_true, region_bounds, space_reshaped
-from RattleThreads.Proofs.Sharing.Sync use assigned_here, pictured
-from RattleThreads.Proofs.SharingLaws use Local, Whole, cache_of, with_local
-from native.Bool use eqb
+from RattleThreads.Profs.Sharing.Space use both_true, region_bounds, space_reshaped
+from RattleThreads.Profs.Sharing.Sync use assigned_here, pictured
+from RattleThreads.Profs.SharingLaws use Local, Whole, cache_of, with_local
+from native.Bol use eqb
 from native.List use length, set
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub rewritten : (change : (address : ℕ) → Byte → Byte) (shows : Bool) → Block → Block
+abbrev pub rewritten : (change : (address : ℕ) → Byte → Byte) (shows : Bol) → Block → Block
 rewritten change shows block = record block {
   contents = λ address. change address (block.contents address);
   exposed = shows || block.exposed;
 }
 
-rewritten_shape : (change : ℕ → Byte → Byte) (shows : Bool) (block : Block)
+rewritten_shape : (change : ℕ → Byte → Byte) (shows : Bol) (block : Block)
     → SameShape block (rewritten change shows block)
 rewritten_shape _ _ _ = record {
   kind = refl;
@@ -221,7 +221,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
 
   mod _ (shared : Shared build whole) (is_own_local : whole.locals id ≡ some own) where
     -- An access is in the history, and has yet to change memory.
-    pub record Noted (block : BlockId) (inside : ℕ → Bool) (is_write : Bool) (history : History)
+    pub record Noted (block : BlockId) (inside : ℕ → Bol) (is_write : Bol) (history : History)
         (touched : List Access) : Type 0 where
       pub held : ThreadId → List Access
       pub has_held : held id ≡ touched
@@ -249,7 +249,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
       wrote = λ _ never. absurd (false≢true never);
     }
 
-    pub noted_range : (block : BlockId) (part : Range) (is_write : Bool) (history : History)
+    pub noted_range : (block : BlockId) (part : Range) (is_write : Bol) (history : History)
         → record_access id (plain_at block part is_write) whole.world.history ≡ done history
         → ((address : ℕ)
             → is_write ≡ true
@@ -355,7 +355,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
               (ap₂ ◌&&◌ live is_mine)).1
             hidden
 
-      same_view_rewritten : (change : ℕ → Byte → Byte) (shows : Bool)
+      same_view_rewritten : (change : ℕ → Byte → Byte) (shows : Bol)
           → own_view
               (setting_of build own.region)
               (rewritten change shows (block_at whole.world.memory block))
@@ -386,10 +386,10 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
                         (not_hidden, hidden, (both_true seen.live (is_own setting seen) mine).0)))
 
       shared_rewritten :
-          {inside : ℕ → Bool} {is_write : Bool} {history : History} {touched : List Access}
+          {inside : ℕ → Bol} {is_write : Bol} {history : History} {touched : List Access}
           → Noted block inside is_write history touched
           → ((address : ℕ) → inside address ≡ true → IsLiveAt address)
-          → (change : ℕ → Byte → Byte) (shows : Bool)
+          → (change : ℕ → Byte → Byte) (shows : Bol)
           → ((address : ℕ)
               → ((old : Byte) → change address old ≡ old)
                 ⊎ ((is_write ≡ true) × (inside address ≡ true)))
@@ -456,7 +456,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
               (omega (same_length, present.shorter, in_memory.grows)))
 
       shared_read :
-          {inside : ℕ → Bool} {is_write : Bool} {history : History} {touched : List Access}
+          {inside : ℕ → Bol} {is_write : Bol} {history : History} {touched : List Access}
           → Noted block inside is_write history touched
           → ((address : ℕ) → inside address ≡ true → IsLiveAt address)
           → SharedAfter whole.world.memory history own.memory touched
@@ -474,7 +474,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
           sym (block_is_at (is_visible (setting_of build own.region)) own.memory block refl)
           ∙ follows block has_block
 
-      pub access_made : (is_write : Bool) (block : BlockId)
+      pub access_made : (is_write : Bol) (block : BlockId)
           → block_id pointer ≡ some block
           → access_at pointer size is_write false
             ≡ some (plain_at block (range pointer.address size) is_write)
@@ -485,7 +485,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
       -- An access of no bytes.
       shared_empty :
           eqb size 0 ≡ true
-          → (is_write : Bool) (history : History)
+          → (is_write : Bol) (history : History)
           → Notes id (access_at pointer size is_write false) whole.world.history history
           → SharedAfter whole.world.memory history own.memory
               (touched_after (access_at pointer size is_write false) own.touched)

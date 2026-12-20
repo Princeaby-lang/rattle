@@ -16,7 +16,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionRef, GenericArg, Local, Operand, Place, Rvalue, Statement, Ty,
     local_types, skip, ◌⨾◌
-from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, lookup
+from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, lokup
 from RattleLanguage.Value use Callee
 from RattleMirOptimizer.Copying use Instances, Starts
 from RattleMirOptimizer.Propagate use type_of_place
@@ -28,9 +28,9 @@ from RattleSpecializer.Code use
 from RattleSpecializer.Leaves use Mention, Parts, leaf_parts, of_term, of_type, target_of
 from RattleSpecializer.Specialized use AreInstances, IsVersion
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -42,14 +42,14 @@ Each _ [] [] = Unit
 Each _ _ _ = ⊥
 
 -- As in `compiler/mir`, a compound type is always a term.
-abbrev pub is_simple : Ty → Bool
+abbrev pub is_simple : Ty → Bol
 is_simple (Mir.array _ _) = false
 is_simple (Mir.simd _ _) = false
 is_simple (Mir.named _) = false
 is_simple (Mir.maybe_uninit _) = false
 is_simple _ = true
 
-abbrev pub aligned_as : (is_aligned : Bool) → Place → Place
+abbrev pub aligned_as : (is_aligned : Bol) → Place → Place
 aligned_as true place = place
 aligned_as false place = Mir.unaligned place
 
@@ -57,9 +57,9 @@ aligned_as false place = Mir.unaligned place
 abbrev pub stored_to : Instruction → Place → Place
 stored_to row = aligned_as (eqb row.ty 0)
 
--- The values that every way here has computed, since the head of the latest loop around them.
+-- The values that every way here has computed, since the head of the latest lop around them.
 abbrev pub Ready : Type 0
-Ready = (value : ℕ) → Bool
+Ready = (value : ℕ) → Bol
 
 abbrev pub also : (value : ℕ) → Ready → Ready
 also value ready other = eqb other value || ready other
@@ -67,7 +67,7 @@ also value ready other = eqb other value || ready other
 abbrev pub AreAmong : (fewer more : Ready) → Type 0
 AreAmong fewer more = (value : ℕ) → fewer value ≡ true → more value ≡ true
 
--- The position of an enclosing block or loop, and what is ready where an exit from it lands.
+-- The position of an enclosing block or lop, and what is ready where an exit from it lands.
 abbrev pub Target : Type 0
 Target = ℕ × Ready
 
@@ -101,7 +101,7 @@ mod _ (it : Frame) where
   abbrev pub IsTerm : (term index : ℕ) → Type 0
   IsTerm term index =
       (own : Concrete) × (it.reading.value term ≡ some own)
-      × (lookup it.context.environment index ≡ some own)
+      × (lokup it.context.environment index ≡ some own)
 
   abbrev pub HasType : Local → (term : ℕ) → Type 0
   HasType local term = (ty : Ty) × (get_elem? it.types local ≡ some ty) × IsType term ty
@@ -206,7 +206,7 @@ mod _ (it : Frame) where
     Computes _ _ = ⊥
 
   abbrev pub IsArgument : Concrete → GenericArg → Type 0
-  IsArgument own (Mir.known index) = lookup it.context.environment index ≡ some own
+  IsArgument own (Mir.known index) = lokup it.context.environment index ≡ some own
   IsArgument _ _ = ⊥
 
   pub data Names (term : ℕ) : FunctionRef → Type 0 where
@@ -351,13 +351,13 @@ mod _ (it : Frame) where
           → Spells ((here, after) ∷ around) before (suc here) end body after
           → Closes Op.end_block here end
           → Says around before here (suc end) (Mir.block body) after
-      -- Each round starts with none of the loop's own values.
+      -- Each round starts with none of the lop's own values.
       repeats : {around : List Target} {before head after : Ready} {here end : ℕ} {body : Body}
-          → (at here).op ≡ Op.loop
+          → (at here).op ≡ Op.lop
           → AreAmong head before × ((value : ℕ) → head value ≡ true → value < here)
           → Spells ((here, head) ∷ around) head (suc here) end body head
-          → Closes Op.end_loop here end
-          → Says around before here (suc end) (Mir.loop body) after
+          → Closes Op.end_lop here end
+          → Says around before here (suc end) (Mir.lop body) after
       tests :
           {around : List Target} {before after : Ready} {here middle end : ℕ} {a : Operand}
           {on_true on_false : Body}

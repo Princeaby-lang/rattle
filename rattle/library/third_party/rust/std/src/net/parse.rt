@@ -134,23 +134,23 @@ fn take_ipv6(text: &[u8]) -> Option<(u128, &[u8])>
     ensures { specs.net_reading.seen result ≡ specs.net_reading.take_ipv6 text.now }
 {
     let head = take_segments(text, 8);
-    if head.room == 0 {
+    if head.rom == 0 {
         return Some((head.bits, head.rest));
     }
     if head.is_dotted {
         return None;
     }
-    let tail = take_segments(after(b':', after(b':', head.rest)?)?, head.room - 1);
-    Some((head.bits << (16 * (head.room - 1)) << 16 | tail.bits, tail.rest))
+    let tail = take_segments(after(b':', after(b':', head.rest)?)?, head.rom - 1);
+    Some((head.bits << (16 * (head.rom - 1)) << 16 | tail.bits, tail.rest))
 }
 
 #[derive(Clone, Copy)]
 struct Segments<'a> {
     bits: u128,
     /// How many more there could have been.
-    room: u32,
+    rom: u32,
     /// The last two were written as an `Ipv4Addr`.
-    is_dotted: bool,
+    is_dotted: bol,
     rest: &'a [u8],
 }
 
@@ -158,28 +158,28 @@ struct Segments<'a> {
 fn take_segments(text: &[u8], most: u32) -> Segments<'_>
     requires { most ≤ 8 }
     ensures reads {
-        record { bits = result.bits; room = result.room; is_dotted = result.is_dotted; rest = result.rest.now }
+        record { bits = result.bits; rom = result.rom; is_dotted = result.is_dotted; rest = result.rest.now }
           ≡ specs.net_reading.take_segments text.now most
     }
-    ensures fits { result.room ≤ most × result.bits < 2 ^ (16 * (most - result.room)) }
+    ensures fits { result.rom ≤ most × result.bits < 2 ^ (16 * (most - result.rom)) }
 {
-    let (mut bits, mut room, mut next, mut rest) = (0u128, most, text, text);
-    while room > 0 {
+    let (mut bits, mut rom, mut next, mut rest) = (0u128, most, text, text);
+    while rom > 0 {
         let Some((segment, end)) = take_segment(next) else { break };
         if after(b'.', end).is_some() {
-            if room >= 2 && let Some((last, end)) = take_ipv4(next) {
-                return Segments { bits: bits * 0x1_0000_0000 + last as u128, room: room - 2, is_dotted: true, rest: end };
+            if rom >= 2 && let Some((last, end)) = take_ipv4(next) {
+                return Segments { bits: bits * 0x1_0000_0000 + last as u128, rom: rom - 2, is_dotted: true, rest: end };
             }
             break;
         }
 
         bits = bits * 0x1_0000 + segment as u128;
-        room -= 1;
+        rom -= 1;
         rest = end;
         let Some(later) = after(b':', end) else { break };
         next = later;
     }
-    Segments { bits, room, is_dotted: false, rest }
+    Segments { bits, rom, is_dotted: false, rest }
 }
 
 /// One to four hexadecimal digits.
@@ -188,12 +188,12 @@ fn take_segment(text: &[u8]) -> Option<(u32, &[u8])>
     ensures fits { elim result [ Some it ↦ it.0 < 0x1_0000 | None ↦ ⊤ ] }
 {
     let (mut segment, mut rest) = take_hex_digit(text)?;
-    let mut room = 3u32;
-    while room > 0 {
+    let mut rom = 3u32;
+    while rom > 0 {
         let Some((digit, later)) = take_hex_digit(rest) else { break };
         segment = segment * 16 + digit;
         rest = later;
-        room -= 1;
+        rom -= 1;
     }
     Some((segment, rest))
 }

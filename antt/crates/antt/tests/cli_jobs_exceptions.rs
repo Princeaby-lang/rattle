@@ -16,21 +16,21 @@ use std::path::{Path, PathBuf};
 
 /// A project of one library `p` with these modules, written afresh under the temporary directory.
 fn project(tag: &str, modules: &[(String, String)]) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("antt-exceptions-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-exceptions-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let file = r#"{ "name": "p" }"#;
-    common::write(root.join(antt_elab::project::PROJECT_FILE), file).expect("written");
+    common::write(rot.join(antt_elab::project::PROJECT_FILE), file).expect("written");
     for (module, text) in modules {
-        common::write(root.join(format!("src/{module}.antt")), text).expect("written");
+        common::write(rot.join(format!("src/{module}.antt")), text).expect("written");
     }
-    root
+    rot
 }
 
-/// `antt check -j threads flags… root`: the exit status, and both streams, standard output first, less
+/// `antt check -j threads flags… rot`: the exit status, and both streams, standard output first, less
 /// the seconds.
 fn check(
-    root: &Path,
+    rot: &Path,
     cache: Option<&Path>,
     threads: usize,
     flags: &[&str],
@@ -41,7 +41,7 @@ fn check(
         Some(dir) => c.env("ANTT_CACHE_DIR", dir),
         None => c.arg("--no-cache"),
     };
-    let out = (c.arg(root).env_remove("ANTT_CACHE_DEBUG").output()).expect("antt runs");
+    let out = (c.arg(rot).env_remove("ANTT_CACHE_DEBUG").output()).expect("antt runs");
     let (said, err) = (
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr),
@@ -84,29 +84,29 @@ fn a_small_arena_serves_four_threads_no_better_than_one() {
         }
         modules.push((format!("M{m:02}"), text));
     }
-    let root = project("arena", &modules);
+    let rot = project("arena", &modules);
     let small = ["--arena-nodes", "250000"];
     // (declarations are refused one by one, and the run goes to its end)
-    let (alone, said) = check(&root, None, 1, &small);
-    // (the arena is the run's room: `out-of-memory`, exit 3)
+    let (alone, said) = check(&rot, None, 1, &small);
+    // (the arena is the run's rom: `out-of-memory`, exit 3)
     assert_eq!(alone, Some(3), "{said}");
     assert!(
         said.contains(": ResourceLimit: ")
-            && said.contains("term arena is full: its table of binder and field names has no room"),
+            && said.contains("term arena is full: its table of binder and field names has no rom"),
         "{said}"
     );
-    let (four, said) = check(&root, None, 4, &small);
+    let (four, said) = check(&rot, None, 4, &small);
     assert_eq!(four, Some(3), "{said}");
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }
 
-/// Items' full names take no room in the arena, so a run that reads or writes the cache
+/// Items' full names take no rom in the arena, so a run that reads or writes the cache
 /// needs no more of it for them than one that only elaborates. (It did, and that was
 /// an exception, until the loader of an artifact's items stopped interning every string of the
 /// file's table.)
 #[test]
-fn long_item_names_take_no_room_in_the_arena_however_a_module_comes_in() {
-    let long = "ANameThatWouldTakeAGoodDealOfRoomInTheArenasTableOfNameBytes";
+fn long_item_names_take_no_rom_in_the_arena_however_a_module_comes_in() {
+    let long = "ANameThatWouldTakeAGodDealOfRomInTheArenasTableOfNameBytes";
     let mut modules = vec![(
         "Two".to_string(),
         "pub data Two : Type 0 where\n  ff tt : Two\n".to_string(),
@@ -118,21 +118,21 @@ fn long_item_names_take_no_room_in_the_arena_however_a_module_comes_in() {
         }
         modules.push((format!("{long}{m:02}"), text));
     }
-    let root = project("names", &modules);
+    let rot = project("names", &modules);
     // (all of these pass at 65536, the least the command takes; before, they needed 0.07 million
     // without a cache at `-j 1`, 2.8 at `-j 4` and warm, 5.6 over an empty cache at `-j 1`)
     let small = ["--arena-nodes", "400000"];
-    let cache = root.join("cache");
+    let cache = rot.join("cache");
     for threads in [1, 4] {
-        let (cold, said) = check(&root, None, threads, &small);
+        let (cold, said) = check(&rot, None, threads, &small);
         assert_eq!(cold, Some(0), "without a cache, -j {threads}: {said}");
         let _ = std::fs::remove_dir_all(&cache);
         for state in ["an empty cache", "a warm cache"] {
-            let (ended, said) = check(&root, Some(&cache), threads, &small);
+            let (ended, said) = check(&rot, Some(&cache), threads, &small);
             assert_eq!(ended, Some(0), "over {state}, -j {threads}: {said}");
         }
     }
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }
 
 /// No exception: over a cache that has a module's records and not its artifact, the unchanged groups are installed on trust, on whichever thread. The clause on native
@@ -140,7 +140,7 @@ fn long_item_names_take_no_room_in_the_arena_however_a_module_comes_in() {
 #[test]
 fn the_clause_on_native_code_is_the_same_on_threads() {
     let native = "from Prim.Native.Nat use ℕ, ◌+◌\n";
-    let root = project(
+    let rot = project(
         "ledger",
         &[
             (
@@ -168,10 +168,10 @@ fn the_clause_on_native_code_is_the_same_on_threads() {
     );
     let flags = ["--allow-native-ext", "nat"];
     let said_at = |threads: usize| -> String {
-        let cache = root.join(format!("cache-{threads}"));
-        assert_eq!(check(&root, Some(&cache), 1, &flags).0, Some(0));
+        let cache = rot.join(format!("cache-{threads}"));
+        assert_eq!(check(&rot, Some(&cache), 1, &flags).0, Some(0));
         leave_the_records_alone(&cache);
-        let (status, said) = check(&root, Some(&cache), threads, &flags);
+        let (status, said) = check(&rot, Some(&cache), threads, &flags);
         assert_eq!(status, Some(0), "{said}");
         said
     };
@@ -181,16 +181,16 @@ fn the_clause_on_native_code_is_the_same_on_threads() {
     assert_eq!(alone, on_threads);
     let some =
         "it answered in the checks of 3 kernel item(s) of this library or of what it reaches";
-    let [alone, on_threads] = [1, 4].map(|threads| check(&root, None, threads, &flags).1);
+    let [alone, on_threads] = [1, 4].map(|threads| check(&rot, None, threads, &flags).1);
     assert!(alone.contains(some), "{alone}");
     assert_eq!(alone, on_threads);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }
 
 /// Nor for a file that is loaded whole: the note of `nf --shared` says on how many items taken on trust the answer rests.
 #[test]
 fn nfs_note_counts_the_same_items_on_threads() {
-    let root = project(
+    let rot = project(
         "note",
         &[
             (
@@ -211,12 +211,12 @@ fn nfs_note_counts_the_same_items_on_threads() {
     );
     // the note's number, and everything printed with the number cut out
     let said_at = |threads: usize| -> (usize, String) {
-        let cache = root.join(format!("cache-{threads}"));
-        assert_eq!(check(&root, Some(&cache), 1, &[]).0, Some(0));
+        let cache = rot.join(format!("cache-{threads}"));
+        assert_eq!(check(&rot, Some(&cache), 1, &[]).0, Some(0));
         leave_the_records_alone(&cache);
         let mut c = std::process::Command::new(common::antt_program());
         c.args(["nf", "--shared", "-j", &threads.to_string()]);
-        c.arg(root.join("src/B.antt")).arg("b");
+        c.arg(rot.join("src/B.antt")).arg("b");
         c.env("ANTT_CACHE_DIR", &cache)
             .env_remove("ANTT_CACHE_DEBUG");
         let out = c.output().expect("antt runs");
@@ -235,11 +235,11 @@ fn nfs_note_counts_the_same_items_on_threads() {
     let ((alone, said), (on_threads, theirs)) = (said_at(1), said_at(4));
     assert!(alone == on_threads && alone > 0, "{on_threads}\n{said}");
     assert_eq!(said, theirs);
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }
 
 /// `the_command_says_the_same` in tests/schedule_oracle.rs would pass if the command walked no module on another thread. The witness: the cache's debug line on the time of the
-/// thread that chooses, printed only where it has.
+/// thread that choses, printed only where it has.
 #[test]
 fn at_j4_four_modules_are_walked_side_by_side() {
     let beside = |n: usize| {
@@ -248,17 +248,17 @@ fn at_j4_four_modules_are_walked_side_by_side() {
             "data One : Type 0 where\n  one : One\n".to_string(),
         )
     };
-    let root = project("witness", &[beside(0), beside(1), beside(2), beside(3)]);
+    let rot = project("witness", &[beside(0), beside(1), beside(2), beside(3)]);
     let told = |threads: usize| -> usize {
         let mut c = std::process::Command::new(common::antt_program());
-        c.args(["check", "-j", &threads.to_string()]).arg(&root);
-        c.env("ANTT_CACHE_DIR", root.join(format!("cache-{threads}")));
+        c.args(["check", "-j", &threads.to_string()]).arg(&rot);
+        c.env("ANTT_CACHE_DIR", rot.join(format!("cache-{threads}")));
         let out = c.env("ANTT_CACHE_DEBUG", "1").output().expect("antt runs");
         String::from_utf8_lossy(&out.stderr)
             .lines()
-            .filter(|l| l.contains("the time of the thread that chooses"))
+            .filter(|l| l.contains("the time of the thread that choses"))
             .count()
     };
     assert_eq!((told(1), told(4)), (0, 1), "[needs a calm machine]");
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }

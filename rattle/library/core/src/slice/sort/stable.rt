@@ -6,13 +6,13 @@
 use super::Order;
 use super::insertion::{MAX_INSERTION_LEN, insertion_sort, leading_run};
 use super::merge::{either, merge, move_run};
-use super::pivot::{choose_pivot, spend};
+use super::pivot::{chose_pivot, spend};
 use crate::mem::size_of;
 use crate::slot::{Slot, with_slots};
 
 const MIN_RUN_LEN: usize = 32;
 
-/// Past this size, the buffer has room for only half of the items.
+/// Past this size, the buffer has rom for only half of the items.
 const MAX_WHOLE_BYTES: usize = 8_000_000;
 
 /// How many spare slots to give `sort_stably`.
@@ -46,7 +46,7 @@ fn stable_sort<T, O: Order<T>>(items: &mut [T], len: usize, spare: &mut [Slot<T>
     ensures { specs.sorting.Under O-Order.goes_by order λ cmp. specs.sorting.Arranges cmp cmp items.old items.new }
     ensures stays { specs.sorting.Stays O-Order.serving order }
 {
-    let room = spare.len();
+    let rom = spare.len();
     if len <= MAX_INSERTION_LEN {
         return insertion_sort(items, order);
     }
@@ -55,7 +55,7 @@ fn stable_sort<T, O: Order<T>>(items: &mut [T], len: usize, spare: &mut [Slot<T>
         return;
     }
 
-    if (run < MIN_RUN_LEN) & (credit > 0) & (len <= room) {
+    if (run < MIN_RUN_LEN) & (credit > 0) & (len <= rom) {
         let middle = partition(items, spare, order);
         let (lesser, rest) = items.split_at_mut(middle);
         stable_sort(lesser, middle, spare, spend(credit), order);
@@ -63,7 +63,7 @@ fn stable_sort<T, O: Order<T>>(items: &mut [T], len: usize, spare: &mut [Slot<T>
         return;
     }
 
-    let mut middle = if run < room { run } else { room };
+    let mut middle = if run < rom { run } else { rom };
     if middle < len / 2 {
         middle = len / 2;
         stable_sort(items.split_at_mut(middle).0, middle, spare, credit, order);
@@ -82,7 +82,7 @@ fn partition<T, O: Order<T>>(items: &mut [T], spare: &mut [Slot<T>], order: &mut
     }
     ensures stays { specs.sorting.Stays O-Order.serving order }
 {
-    let chosen = choose_pivot(items, 0, items.len(), order);
+    let chosen = chose_pivot(items, 0, items.len(), order);
     let work = move |slots: &mut [Slot<T>]| -> usize
         requires full { specs.sorting.IsFilled slots.old }
         requires fits { chosen < length slots.old × length slots.old ≤ length spare.old }

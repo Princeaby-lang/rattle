@@ -6,14 +6,14 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.flat.specs.Internal.Calls use passing_of
 use Rattle.flat.specs.Internal.Data
-from Rattle.flat.specs.Internal.Data use AddsRoom, AddsVariables, Extends, IsCleared, Writes
+from Rattle.flat.specs.Internal.Data use AddsRom, AddsVariables, Extends, IsCleared, Writes
 from Rattle.flat.specs.Internal.Housing use AreDeclared
 from Rattle.flat.specs.Internal.Mir use AreHomes, HasShape, IsHome, ReadsType, variables_of
 from Rattle.flat.specs.Internal.Mir.Entering use
     ArePlain, Declares, DeclaresLocals, IsAtTop, IsBare, as_arguments, declared_in
 from Rattle.flat.specs.Internal.Operating.Vectors use four_words, pair_home, two_words, vector_home
 from Rattle.flat.specs.Internal.Types use IsType
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Housing use declared_more, declared_none
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Housing use declared_more, declared_none
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use still_fit
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use ends_before, opens_after, same_op
 from Rattle.flat.specs.Lemmas.Readers.Mir.Homes use is_memory
@@ -35,9 +35,9 @@ from Rattle.tables.specs.Lemmas.Lists use
 from Rattle.x64_backend.types use signature-Passing as Passing
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, front_or_end, take_next
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length, length-append, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some
@@ -51,11 +51,11 @@ still_at_top extends (top, lasts) = (extends.numbers.0 ∙ top,
 
 bare_after : {old new : Lowerer} {MaySet : ℕ → Type 0} {Deed : Run → Type 1} (it : Datum)
     → Writes old new MaySet Deed × (new.b.is_reached ≡ old.b.is_reached) × (new.fields ≡ old.fields)
-    → (it.ty.form ≡ Form.Memory → AddsRoom old new lasting it.ty.size it.at)
+    → (it.ty.form ≡ Form.Memory → AddsRom old new lasting it.ty.size it.at)
     → (¬ (it.ty.form ≡ Form.Memory) → AddsVariables old new it.ty it.at)
     → IsBare old
     → IsBare new
-bare_after {old} {new} it (writes, same_reach, fields) room adds bare =
+bare_after {old} {new} it (writes, same_reach, fields) rom adds bare =
     let extends = writes.extends in
     record {
       is_clear = (fields ∙ bare.is_clear.0, extends.result.1 ∙ bare.is_clear.1);
@@ -73,7 +73,7 @@ bare_after {old} {new} it (writes, same_reach, fields) room adds bare =
                 (bare.are_static position below))
             λ late. elim (is_memory it.ty.form) [
               | inl form ↦
-                  let pushes = (room form).pushes in
+                  let pushes = (rom form).pushes in
                   let longer : count new.b ≡ count old.b + 1 =
                     ap length pushes ∙ length-append old.b.ops _ in
                   let last : position ≡ count old.b = grind_qf only (late, inside, longer) in
@@ -89,7 +89,7 @@ bare_after {old} {new} it (writes, same_reach, fields) room adds bare =
 abbrev pub IsNew : Home → Type 0
 IsNew home = (home.is_final ≡ false) × (home.storage ≡ None) × IsHome home
 
-pub new_home : (home : Home) (is_pair : Bool)
+pub new_home : (home : Home) (is_pair : Bol)
     → home.is_final ≡ false
     → (home.is_vector ≡ true → home.ty ≡ two_words) × (is_pair ≡ true → home.ty ≡ four_words)
     → home.variable.ty ≡ cond home.is_vector vector_home (cond is_pair pair_home home.ty)
@@ -164,12 +164,12 @@ declared_after r l home (reads, has_shape, new) declares is (homes, bare) =
           | inl same ↦ rw (← same) (reads.is_type was)
           | inr pair ↦ rw pair.1
         ] in
-    let (lists, _, made, in_room, in_variables, runs) = declares.claim is bare.is_fit.0 is_type in
+    let (lists, _, made, in_rom, in_variables, runs) = declares.claim is bare.is_fit.0 is_type in
     (homes_more r l home (reads, has_shape, was) new
         (declared_more runs.writes.extends bare.is_fit.0.1 runs.writes.builds.follows
-          (variables_of r.homes) variable homes.are_declared made in_room in_variables)
+          (variables_of r.homes) variable homes.are_declared made in_rom in_variables)
         homes,
-      bare_after variable (runs.writes, runs.same_reach, lists.fields) in_room in_variables bare,
+      bare_after variable (runs.writes, runs.same_reach, lists.fields) in_rom in_variables bare,
       lists.arguments)
 
 pub declares_more : (old middle typed : Reader) (l : Lowerer) (given : List Ty) (home : Home)
@@ -264,7 +264,7 @@ mod _ (l : Lowerer) (arguments : List (Datum × Passing)) where
     are_declared = record {
       are_made = λ index it found.
           let made = homes.are_declared.are_made index it found in
-          record { is_type = made.is_type; room = made.room; variables = made.variables };
+          record { is_type = made.is_type; rom = made.rom; variables = made.variables };
       are_counted = homes.are_declared.are_counted;
       in_order = homes.are_declared.in_order;
     };
@@ -288,7 +288,7 @@ front_taken : {A : Type 0} (front back : List A) → take (length front) (front 
 front_taken [] back = tables-specs-Lemmas-Lists-take_none back
 front_taken (first ∷ rest) back = ap (first ∷◌) (front_taken rest back)
 
-pub declares_locals : (old first listed new : Reader) (l : Lowerer) (flag : Bool) (slots : Slots)
+pub declares_locals : (old first listed new : Reader) (l : Lowerer) (flag : Bol) (slots : Slots)
     → IsCleared l × (flag ≡ true → IsFresh slots old.function.now.generics.parameter_count)
     → Declares
         (record old { l = record l { is_supported = flag }; homes = []; slots = slots })

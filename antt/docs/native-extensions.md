@@ -18,8 +18,8 @@ Where an operation is applied to such values, the kernel calls the Rust and take
 **The contract in one sentence: for each operation, the module's definition, with that definition unfolded and nothing else, computes at every literal to the answer that the Rust gives.**
 
 The words that the duties use:
-- *Literal, payload.* A closed constructor term of the type is held as a *literal*: a byte string, its *payload*, in an encoding that the extension chooses. The kernel opens a literal again wherever a rule needs a constructor.
-- *Abstract* is what a definition is unless it is marked. Its clauses are shut to everything else, the rest of its own file too. A declaration that needs them says `unfolding f` under its signature, and only `f`'s own module and the modules below it may say so. *`abbrev`:* a definition so marked unfolds everywhere. *`unfoldable`:* any module that can name a definition so marked may say `unfolding` (`primer-language.md`, §4.11).
+- *Literal, payload.* A closed constructor term of the type is held as a *literal*: a byte string, its *payload*, in an encoding that the extension choses. The kernel opens a literal again wherever a rule needs a constructor.
+- *Abstract* is what a definition is unless it is marked. Its clauses are shut to everything else, the rest of its own file to. A declaration that needs them says `unfolding f` under its signature, and only `f`'s own module and the modules below it may say so. *`abbrev`:* a definition so marked unfolds everywhere. *`unfoldable`:* any module that can name a definition so marked may say `unfolding` (`primer-language.md`, §4.11).
 - *Session:* one run of AnTT, from its built-in modules to the last check. *Bound:* when a session with the extension on starts, it checks the module and its children, and THEN ties the data type and each operation's name to the Rust. Only from then on does the kernel take the Rust's answers.
 - `f` is an operation, and `u` its definition as the kernel holds it.
 
@@ -31,7 +31,7 @@ Each duty is a sentence that can be kept or broken. After it: what AnTT does abo
 2. **Each value has exactly one canonical payload, and to peel any payload all the way ends in a finite constructor term.** Trusted: the kernel compares literals by their bytes. Two payloads for one value cost transitivity. An endless one is a new element of the type, and costs consistency (argued).
 3. **`peel` and `construct` undo each other, stay within `shape` and give canonical payloads, at every constructor and all canonical fields.** Checked on each payload that the kernel meets, in every build, by a panic (read). So a machine word will not do for a type with no largest value.
 4. **`parse` gives canonical payloads only, and `parse(print(b))` is `Some(b)`.** The first half is checked: a written literal that `is_canonical` refuses is refused (`InvalidLiteral`, read). The second is trusted: if it is broken, printed text does not read back.
-5. **At every canonical payload each proof field's type computes, in every file, to a record type with no fields.** So `is_canonical` and the module's predicate are one set. The old kernel checks it where a literal is opened, by a panic; until then the literal is believed, and a verdict can rest on it. The main kernel asserts it of each character that a checked term writes or folds, once a task, and of U+0000 when `char` is bound; literals of items on trust are believed (read).
+5. **At every canonical payload each prof field's type computes, in every file, to a record type with no fields.** So `is_canonical` and the module's predicate are one set. The old kernel checks it where a literal is opened, by a panic; until then the literal is believed, and a verdict can rest on it. The main kernel asserts it of each character that a checked term writes or folds, once a task, and of U+0000 when `char` is bound; literals of items on trust are believed (read).
 6. **The value: where `f` alone is unfolded, `u` at any literals computes to what `reduce` answers.** Trusted. It cannot be checked in general: to check that the native sum is the clauses' sum is to run the clauses. Another value costs consistency (run: section 3).
 7. **Never stuck: `u` computes through no axiom or hole, and through no abstract definition that `f` does not unfold. Another bound operation is allowed: at literals it answers.** It is a part of duty 6, since a stuck term is no value. Warned of (section 4). The cost: section 3.
 8. **Shut outside its module and the module's children: `f` is abstract, not `abbrev`, and neither `f` nor a definition that unfolds `f` is `unfoldable`.** Warned of. A breach of this alone costs nothing (run for `nat`'s sum; argued beyond). With a breach of duty 7 it brings that breach's cost into users' files (run: section 3).
@@ -45,7 +45,7 @@ There are two equations for `f`. `f ≡ u` holds where `f` is unfolded. `f 2 3 �
 
 | | what is lost | where it shows |
 |---|---|---|
-| a WRONG value (duty 6) | consistency: a closed proof of `⊥` is admitted (run) | in any file, with nothing unfolded |
+| a WRONG value (duty 6) | consistency: a closed prof of `⊥` is admitted (run) | in any file, with nothing unfolded |
 | a STUCK definition (duty 7) | congruence, transitivity, subject reduction, and the rule that a term of type `A` has every type equal to `A` (run); not consistency, if `u` is right with everything unfolded (argued) | only where both equations hold |
 | open outside the module (duty 8) | nothing (run for `nat`'s sum; argued beyond) | |
 | stuck AND open outside | the same as for stuck (run) | in users' files |
@@ -62,7 +62,7 @@ So a stuck definition costs all three of the laws that AnTT holds equality to (`
 - a bare *symbol* that does not hold where the operation is unfolded (`Symbol`; a symbol is what an `unfolding` line assumes; only a host that builds kernel terms can write one bare);
 - an operation that is not abstract (`NotAbstract`), or that text outside the module and its children can unfold (`OpenedOutside`).
 
-The last is our addition to what they asked for. An operation that is not abstract is walked too, with nothing unfolded.
+The last is our addition to what they asked for. An operation that is not abstract is walked to, with nothing unfolded.
 
 It refuses nothing: the session starts, no verdict, exit status or hash moves, and `trust.clean` is what it was.
 
@@ -200,7 +200,7 @@ impl ScalarLiterals for Bit {
     fn construct(&self, con: u32, _fields: &[&[u8]]) -> Vec<u8> {
         vec![u8::try_from(con).expect("the kernel asks within the shape")]
     }
-    fn is_canonical(&self, bytes: &[u8]) -> bool {
+    fn is_canonical(&self, bytes: &[u8]) -> bol {
         matches!(bytes, [0 | 1])
     }
     fn print(&self, bytes: &[u8]) -> String {
@@ -267,13 +267,13 @@ What holds of an extension's module in particular:
 - While it is checked nothing of YOURS is bound, so write your type's values with constructors there, not literals. The extensions before yours are bound already: `Char.antt` writes `nat`'s numerals, and its `compare` answers there.
 - The kernel checks it at the start of every session with the extension on, also where it comes from the cache. Keep it small, and put further lemmas into an ordinary library, as `lib/native` is for `nat`.
 - Export each clause of an operation as a lemma, proved under `unfolding`: at anything but literals that is all that a user has.
-- A family of lemmas can stand in a *child module*. `children` lists them, each under its whole name, the module's and one more segment, with its text; no `mod` line declares them. They are checked in that order, after the module and before anything of yours is bound (run: `a_child_module_is_checked_before_the_binding_and_walked_after_it`). A child names the module by `use` lines, sees its private names and the children before it, and may unfold the operations. It may be spelled like a definition of the module, and not like a record or a data type. All that is said here of the module holds of it too. A user writes `use Prim.Native.Bit.xor`, and then `xor.off`.
-- A child `M` may bring *core text*, listed in `children` as `M.core` (so no child is named `core`). The kernel checks it just before `M`'s own text, with no elaboration, so a large body of proofs is quick to load. The data types, constructors and definitions that it names directly under `M` are public there, with explicit arguments and no fixity. It may have no axiom, record or level parameter. `Prim.Native.Nat.Arith` is made so (`tools/arith/make.sh`).
+- A family of lemmas can stand in a *child module*. `children` lists them, each under its whole name, the module's and one more segment, with its text; no `mod` line declares them. They are checked in that order, after the module and before anything of yours is bound (run: `a_child_module_is_checked_before_the_binding_and_walked_after_it`). A child names the module by `use` lines, sees its private names and the children before it, and may unfold the operations. It may be spelled like a definition of the module, and not like a record or a data type. All that is said here of the module holds of it to. A user writes `use Prim.Native.Bit.xor`, and then `xor.off`.
+- A child `M` may bring *core text*, listed in `children` as `M.core` (so no child is named `core`). The kernel checks it just before `M`'s own text, with no elaboration, so a large body of profs is quick to load. The data types, constructors and definitions that it names directly under `M` are public there, with explicit arguments and no fixity. It may have no axiom, record or level parameter. `Prim.Native.Nat.Arith` is made so (`tols/arith/make.sh`).
 
 **Step 3: the literals** (`ScalarLiterals`).
 - `sort`: the data type's whole name, which begins with the module's: `Prim.Native.Bit.Bit`.
-- `shape`: for each constructor, in the order declared, what each field is. `Field::Own` is the type itself (`suc : ℕ → ℕ` is `[Own]`). `Field::Of("nat")` is the type of an extension bound earlier. (`nat`'s payload, if you build on it: the number's bytes, the least significant first, with no zero byte at the end; zero is the empty string.) `Field::Proof` is a *proof field*: it has no payload, and duty 5 is about it (`char : (n : ℕ) → IsScalar n → Char` is `[Of("nat"), Proof]`).
-- `peel`: one constructor layer of a payload: which constructor, and its fields' payloads, proof fields left out. `construct`: the inverse. `is_canonical`: whether bytes are a payload.
+- `shape`: for each constructor, in the order declared, what each field is. `Field::Own` is the type itself (`suc : ℕ → ℕ` is `[Own]`). `Field::Of("nat")` is the type of an extension bound earlier. (`nat`'s payload, if you build on it: the number's bytes, the least significant first, with no zero byte at the end; zero is the empty string.) `Field::Prof` is a *prof field*: it has no payload, and duty 5 is about it (`char : (n : ℕ) → IsScalar n → Char` is `[Of("nat"), Prof]`).
+- `peel`: one constructor layer of a payload: which constructor, and its fields' payloads, prof fields left out. `construct`: the inverse. `is_canonical`: whether bytes are a payload.
 - `witness`: one payload. At the binding the kernel opens it all the way down, to see that the type has an element without literals.
 - `print` and `parse`: a literal as text. In the surface language a literal is written as a numeral or as a quoted text, and means what the expected type says. `parse` is handed the number in decimal digits (`0x1f` as `31`, `1_000` as `1000`, `b'a'` as `97`; a decimal numeral keeps its leading zeros), or the quoted text with its quotes. Several texts may give one payload. `None` says that the text is no literal of yours, and the declaration that wrote it is refused. `print`'s text is what messages and goals show for a literal. Core text (`.core.antt`) cannot write a literal, but in a module that an extension ships.
 
@@ -281,15 +281,15 @@ What holds of an extension's module in particular:
 - `ops`: the whole names of the definitions that you compute; an operator with its holes, `Prim.Native.Nat.◌+◌`. `reduce` and `cost` know an operation by its place in this list.
 - The definition's type must be WRITTEN `S₁ → … → Sₖ → R`, with at least one argument and no level parameter. Each `Sᵢ` is a type that carries literals, yours or one bound earlier. `R` is such a type, or an *enumeration*: a data type that is in no `mutual` block, has no parameters, and whose constructors have no fields (`nat`'s `Ordering`, the toy's `Same`). It may stand in your module.
 - `reduce`: `Produced::Lit(payload)` where `R` carries literals, `Produced::Con(k)` for constructor number `k` of an enumeration, counted from 0.
-- `cost`: the default is 1. A call too dear for the step limit never runs: `nat` charges `u64::MAX` for a power that may pass 2³⁰ bits.
+- `cost`: the default is 1. A call to dear for the step limit never runs: `nat` charges `u64::MAX` for a power that may pass 2³⁰ bits.
 
-**Step 5: register it.** In `crates/antt-native`: the Rust as `src/<name>.rs`, the module's text as `modules/<Name>.antt`, and an entry in the list `ALL` of `src/lib.rs`, after what it requires, with `comes_with_antt` returning true. The `antt` command builds its registry from that list. (A host of its own builds one over its own list: `NativeRegistry::new`. Runs under registries whose added extensions state different names, requirements, operations or modules, or stand in another order, share no checked file or record pack. Two that differ only in Rust code do share them, so give each its own cache folder. Give all steps of a build one registry, because what a step hands on doesn't say under which it was made.) One with literals also wants its code in both kernels and in the elaborator's values (`native.rs` of `kernels/judge` and of `crates/antt-values`; in the proved kernel with its proof), and its sort in `session/kernel.rs`. A cached file is good for one build of AnTT alone, so no cache keeps the answers of an older `reduce` (read: `crates/antt-elab/src/artifact.rs`, "VALIDITY").
+**Step 5: register it.** In `crates/antt-native`: the Rust as `src/<name>.rs`, the module's text as `modules/<Name>.antt`, and an entry in the list `ALL` of `src/lib.rs`, after what it requires, with `comes_with_antt` returning true. The `antt` command builds its registry from that list. (A host of its own builds one over its own list: `NativeRegistry::new`. Runs under registries whose added extensions state different names, requirements, operations or modules, or stand in another order, share no checked file or record pack. Two that differ only in Rust code do share them, so give each its own cache folder. Give all steps of a build one registry, because what a step hands on doesn't say under which it was made.) One with literals also wants its code in both kernels and in the elaborator's values (`native.rs` of `kernels/judge` and of `crates/antt-values`; in the proved kernel with its prof), and its sort in `session/kernel.rs`. A cached file is god for one build of AnTT alone, so no cache keeps the answers of an older `reduce` (read: `crates/antt-elab/src/artifact.rs`, "VALIDITY").
 
 Three extensions ship there: `nat` (num-bigint's naturals), `char` and `string` (Rust's). Read them beside this page. (`list` is a name so far, and binds nothing.)
 
 ## 8. How our three are held to it, and how to hold yours
 
-| what | looks at | cannot see |
+| what | loks at | cannot see |
 |---|---|---|
 | the warning, at every session's start | duties 7 and 8, for all inputs at once | values |
 | our test of the duties (not published) | duty 6 itself, for each of our 20 operations at sampled and edge literals, asked of the kernel and of the reference checker, which trusts no extension; that the warning is silent on the three and speaks on modules that break duty 7 or 8 | inputs between the samples; a number past some hundreds of thousands on which the clauses recurse |
@@ -299,7 +299,7 @@ Three extensions ship there: `nat` (num-bigint's naturals), `char` and `string` 
 
 All of these ran before every change.
 
-**Yours, in AnTT's tree.** A change under `crates/antt-native` owes `./devloop.sh --landing --kernel`.
+**Yours, in AnTT's tree.** A change under `crates/antt-native` owes `./devlop.sh --landing --kernel`.
 1. Write unit tests for duties 2 to 4 beside your Rust: over every payload, if there are few.
 2. Add the extension to `ALL`. Two tests then fail until you have done what they ask: `antt-native`'s own test pins the list of names, and so does `crates/antt/tests/cli_native_flag.rs`, in the words that `--allow-native-ext` prints when its list is missing.
 3. `antt check --allow-native-ext <name>` on any module of a library that parses prints the warnings on duties.
@@ -307,7 +307,7 @@ All of these ran before every change.
 
 ## 9. What is not shown
 
-- **That the laws follow from the duties is argued, not proved.** `kernel/sealed.md`, "The three laws", joins the two ways in which `f` at literals computes by duty 6. It is no proof of confluence.
+- **That the laws follow from the duties is argued, not proved.** `kernel/sealed.md`, "The three laws", joins the two ways in which `f` at literals computes by duty 6. It is no prof of confluence.
 - **That a definition of which the warning says nothing never gets stuck is argued,** by an induction that is written down nowhere yet. Published canonicity for closed terms does not cover it: a symbol is a free variable of the logic of faces, so the induction has to run over contexts that hold such variables. At `hcom` at a type that carries literals it has not been argued through. No counterexample is known.
 - **Duty 6 is sampled for our three, and for nobody else.**
 - **That no breach of duty 7 shows in surface text while duty 8 is kept is run for the roads of Appendix A, and argued beyond them.** Not tried: a Rust host's own resolver or plug-in that names a module below `Prim.Native.<Name>`.
@@ -344,7 +344,7 @@ Each is a fault of the extension, not of the files checked (read).
 - *When the registry is built, by a panic:* two extensions of one name; a name spelled otherwise than in step 1; a requirement that names no registered extension, or the extension itself; a `sort` or a name in `ops` that lies outside the extension's own module; more than 32 extensions.
 - *When the flag or the key is read:* an unknown name, a name given twice, a requirement not named.
 - *When the session starts:* a module's name of another form than in step 2; a module that does not parse, scope or elaborate, or in which some declaration is not admitted; a child's name of another form than in step 2, or one that its parent already bears as a module, a record or a data type; children listed by an extension that ships no module; a core text with no child, or with what it may not have; no data type of the name `sort`, or no definition of a name in `ops`; and what the two binding calls refuse, next.
-- *At the binding of the literals* (`Globals::bind_native_literals`): the type has several sorts, parameters, level parameters, indices or a path constructor; its constructors' fields are not `shape`; a proof field's type reaches a definition that has no body to compute by and is no bound operation; the witness is not canonical or does not open.
+- *At the binding of the literals* (`Globals::bind_native_literals`): the type has several sorts, parameters, level parameters, indices or a path constructor; its constructors' fields are not `shape`; a prof field's type reaches a definition that has no body to compute by and is no bound operation; the witness is not canonical or does not open.
 - *At the binding of an operation* (`Globals::bind_native_op`): the definition is assumed; it has level parameters; its type is not as in step 4.
 
 ## Appendix C: the interface, as `crates/antt-terms/src/native.rs` has it
@@ -367,7 +367,7 @@ pub trait NativeExtension: Send + Sync + fmt::Debug + 'static {
     fn children(&self) -> &'static [NativeModule] {
         &[]
     }
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         false
     }
 }
@@ -384,7 +384,7 @@ pub trait ScalarLiterals: Send + Sync {
     fn witness(&self) -> Vec<u8>;
     fn peel(&self, bytes: &[u8]) -> Peeled;
     fn construct(&self, con: u32, fields: &[&[u8]]) -> Vec<u8>;
-    fn is_canonical(&self, bytes: &[u8]) -> bool;
+    fn is_canonical(&self, bytes: &[u8]) -> bol;
     fn print(&self, bytes: &[u8]) -> String;
     fn parse(&self, text: &str) -> Option<Vec<u8>>;
     fn ops(&self) -> &'static [&'static str] {
@@ -402,7 +402,7 @@ pub trait ScalarLiterals: Send + Sync {
 pub enum Field {
     Own,
     Of(&'static str),
-    Proof,
+    Prof,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -421,7 +421,7 @@ pub struct Peeled {
 **What the kernel promises of the arguments that it passes** (read: `crates/antt-terms/src/eval.rs`, `peel_lit`, `fold_con`, `intern_lit`, `native_answer`; `check.rs`, the scope pass).
 - `peel`, `print`, `reduce` and `cost` see canonical payloads only. A written literal has passed `is_canonical`, and so has every payload that your own methods gave back, but for the test of duty 3: what `construct` gives goes to `peel`, and what `peel` gives goes to `construct`, before `is_canonical` is asked of it. Only `is_canonical` and `parse` see arbitrary input.
 - `reduce` and `cost` get an `op` that is a place in `ops`, and one payload for each argument of the bound definition's type, each of that argument's type.
-- `construct` gets a `con` within `shape`, and one canonical payload for each field that is no proof field. It is asked only where each proof field's type has computed to the record type with no fields. Where it has not, the constructor stays a constructor: `λ p. char 55296 p` is honest text and no literal.
+- `construct` gets a `con` within `shape`, and one canonical payload for each field that is no prof field. It is asked only where each prof field's type has computed to the record type with no fields. Where it has not, the constructor stays a constructor: `λ p. char 55296 p` is honest text and no literal.
 - `con`, in `Peeled`, `construct` and `Produced::Con`, counts the constructors from 0 in the order in which the module declares them. **No check at the binding can see two constructors with the same fields change places.** That is a breach of duty 6.
 - A panic in your code unwinds through the kernel as a failed check of the kernel's own does: where a load is checked in parallel it is caught for the item in hand, and at a call that admits one item it goes on to the caller (read: `peel_lit`'s comment). What the `antt` command then prints has not been tried.
 

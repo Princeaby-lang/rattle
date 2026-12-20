@@ -18,12 +18,12 @@ from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.types use Loc
 from Rattle.wide_run.specs.Places use Places, Where, gpr, stack, vec
 from Rattle.wide_run.specs.Run use Junk
-from RattleLemmas.Proofs.Tests use false_unless_Passes, true_of_Passes
+from RattleLemmas.Profs.Tests use false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use replace_low
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -54,7 +54,7 @@ receive-unnamed ρ [] ws = refl
 receive-unnamed ρ (p ∷ ps) [] = receive-unnamed (receive ρ p 0) ps [] ∙ one-unnamed ρ p 0
 receive-unnamed ρ (p ∷ ps) (w ∷ ws) = receive-unnamed (receive ρ p w) ps ws ∙ one-unnamed ρ p w
 
-mod _ {O C : Type 0} {τ : Target O C} (P : Loc → Bool) where
+mod _ {O C : Type 0} {τ : Target O C} (P : Loc → Bol) where
   abbrev pub SameOn : Regs τ → Regs τ → Type 0
   SameOn ρ ρ' = (x : Loc) → Passes (P x) → held ρ x ≡ held ρ' x
 
@@ -111,13 +111,13 @@ mod _ {O C : Type 0} {τ : Target O C} (P : Loc → Bool) where
       receive_outside (receive ρ p w) ps ws (rest t) x u ∙ one_outside ρ p w (first t) x u
 
 -- ---- what a callee clobbers
-kept-or : (b : Bool) (old new : Held) (h : ℕ)
+kept-or : (b : Bol) (old new : Held) (h : ℕ)
     → h ≡ cond b old.1 new.1
     → parts (cond b old.0 new.0) h ≡ cond (not b) new old
 kept-or true old new h e = ap (parts old.0) e
 kept-or false old new h e = ap (parts new.0) e
 
-same_Cond : (b : Bool) (n : ℕ) → n ≡ cond b n n
+same_Cond : (b : Bol) (n : ℕ) → n ≡ cond b n n
 same_Cond true n = refl
 same_Cond false n = refl
 
@@ -143,7 +143,7 @@ Pending-next : (x : Loc) (xs : List Loc) (s : Side) (f g : Numbers) (a : Option 
 unfolding set
 Pending-next x xs s f g a v e y h = go (same_loc y x) refl h
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → same_loc y x ≡ b
         → Pending (x ∷ xs) s f g y
         → y ∈ xs ⊎ ((cond b a (s y) ≡ none) ⊎ (cond b v (f y) ≡ g y))
@@ -201,7 +201,7 @@ mod _ (here : List Equation) where
           ∙ ap (λ b. cond b (held (any_regs τ z) x) (held ρ x)) yes
           ∙ sym (held-clobber ρ' z x ∙ ap (λ b. cond b (held (any_regs τ z) x) (held ρ' x)) yes)
 
-      pending : (s : Side) (r : Regs τ) (y : Loc) (b : Bool)
+      pending : (s : Side) (r : Regs τ) (y : Loc) (b : Bol)
           → clobbered τ y ≡ b
           → (Passes (clobbered τ y) → y ∈ xs ⊎ (s y ≡ none))
           → Pending xs s (held r) (held (receive_all (clobber r z) ps ws)) y

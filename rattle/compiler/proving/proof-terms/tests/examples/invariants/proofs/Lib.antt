@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌<◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.invariants.crate.needs use
@@ -15,8 +15,8 @@ from std.Logic use inl, inr
 
 pub ruleset default_tactic = (auto, just_written, unwritten)
 
-has_room : (target : Target) → 8 < address_space target
-has_room target = at target.pointer_size
+has_rom : (target : Target) → 8 < address_space target
+has_rom target = at target.pointer_size
   where
     at : (size : PointerSize) → 8 < address_space (record target { pointer_size = size })
     at bits32 = omega
@@ -25,7 +25,7 @@ has_room target = at target.pointer_size
 pub impl-Stack-push {𝓁} : impl-Stack-push-needs {𝓁}
 impl-Stack-push = record {
   in_bounds-self-buffer = λ known. known.if-len-lt8.is;
-  overflow_add-len = λ known. omega only (known.if-len-lt8.is, has_room known.target);
+  overflow_add-len = λ known. omega only (known.if-len-lt8.is, has_rom known.target);
   invariant_of-self = λ known.
     elim known.if-len-lt8.branch [
       | inl way ↦ record { fits = omega only (way.if-len-lt8.is, way.self-len-is) }
@@ -35,12 +35,12 @@ impl-Stack-push = record {
 
 pub impl-Stack-trim {𝓁} : impl-Stack-trim-needs {𝓁}
 impl-Stack-trim = record {
-  loop-self-init = λ known. record { fits = known.invariant_of-self.fits };
+  lop-self-init = λ known. record { fits = known.invariant_of-self.fits };
   overflow_sub-len = λ known. omega only known.if-len.is;
-  in_bounds-self-buffer = λ known. omega only known.loop-self.invariant.fits;
+  in_bounds-self-buffer = λ known. omega only known.lop-self.invariant.fits;
   overflow_sub-len-then-buffer-eq0 = λ known. omega only known.if-len.is;
-  loop-self-preserved = λ known. record { fits = omega only known.loop-self.invariant.fits };
-  invariant_of-self = λ known. record { fits = known.loop-self.invariant.fits };
+  lop-self-preserved = λ known. record { fits = omega only known.lop-self.invariant.fits };
+  invariant_of-self = λ known. record { fits = known.lop-self.invariant.fits };
 }
 
 pub impl-Stack-top {𝓁} : impl-Stack-top-needs {𝓁}

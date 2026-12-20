@@ -13,7 +13,7 @@ ghost { from Rattle.syntax.specs.Internal.State use Begins, Parses, passes };
 ghost { from Rattle.syntax.specs.Internal.Steps use item_group };
 ghost { from Rattle.syntax.specs.Internal.Tasks use rank };
 ghost { from Rattle.syntax.specs.Internal.Tests use at_macro_rules };
-ghost { from Rattle.syntax.specs.Lookahead use after_optional, at, starts_braced_call };
+ghost { from Rattle.syntax.specs.Lokahead use after_optional, at, starts_braced_call };
 ghost { from Rattle.syntax.specs.Parsing use HasItem, IsBody, IsExpansion };
 ghost { from Rattle.syntax.specs.Positions use is_edge };
 ghost { from Rattle.syntax.specs.Views use errors_of, file_in };
@@ -35,7 +35,7 @@ use base::{SourceFile, Span};
 
 /// Parses the items that macros wrote, or an item with its calls replaced.
 pub fn parse_expansion(tokens: TokenBuf) -> Result<ParsedFile, Error>
-    ensures too_long { MAX_FILE_BYTES < size tokens → result ≡ Err Error.TooLong }
+    ensures to_long { MAX_FILE_BYTES < size tokens → result ≡ Err Error.ToLong }
     ensures parses {
         size tokens ≤ MAX_FILE_BYTES
         → IsOk result × IfOk result λ parsed. IsExpansion tokens (file_in parsed)
@@ -48,7 +48,7 @@ pub fn parse_expansion(tokens: TokenBuf) -> Result<ParsedFile, Error>
     let (text, entries) = tokens.into_parts();
     match SourceFile::new(text) {
         Ok(spelling) => Ok(read_expansion(spelling, entries)),
-        Err(_) => Err(Error::TooLong),
+        Err(_) => Err(Error::ToLong),
     }
 }
 
@@ -72,9 +72,9 @@ pub fn parse_body_input<'a>(
     input: Input<'a>,
     scratch: &mut Scratch,
 ) -> Result<Body<'a>, (Span, Error)>
-    ensures too_long {
+    ensures to_long {
         MAX_FILE_BYTES < size (input_of input)
-        → IsErr result × IfErr result λ found. found.1 ≡ Error.TooLong
+        → IsErr result × IfErr result λ found. found.1 ≡ Error.ToLong
     }
     ensures parses {
         size (input_of input) ≤ MAX_FILE_BYTES → IsBody (input_of input) result
@@ -83,7 +83,7 @@ pub fn parse_body_input<'a>(
 {
     let text = input.as_str();
     if text.len() > limits::MAX_FILE_BYTES as usize {
-        return Err((Span::new(0, 0), Error::TooLong));
+        return Err((Span::new(0, 0), Error::ToLong));
     }
     super::read_body(input, scratch)
 }
@@ -94,7 +94,7 @@ pub fn parse_piece(nonterminal: Nonterminal, input: Input<'_>) -> Result<Piece<'
 {
     let text = input.as_str();
     if text.len() > limits::MAX_FILE_BYTES as usize {
-        return Err((Span::new(0, 0), Error::TooLong));
+        return Err((Span::new(0, 0), Error::ToLong));
     }
 
     let mut scratch = Scratch::new();
@@ -157,7 +157,7 @@ fn meta(parser: &mut Parser<'_>)
 }
 
 /// Whether the next name starts an `a::b! {`.
-pub(super) fn starts_braced_call(parser: &Parser<'_>) -> bool
+pub(super) fn starts_braced_call(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes starts_braced_call parser.now }
 {
     let mut ahead = parser.tokens.checkpoint();
@@ -187,7 +187,7 @@ pub(super) fn move_past(tokens: &mut Lexer<'_>, kind: TokenKind)
     }
 }
 
-pub(super) fn is_at(tokens: &Lexer<'_>, kind: TokenKind) -> bool
+pub(super) fn is_at(tokens: &Lexer<'_>, kind: TokenKind) -> bol
     ensures { result ≡ at kind tokens.now.rest }
 {
     tokens.peek() == kind
@@ -205,7 +205,7 @@ pub(super) fn braced_call(parser: &mut Parser<'_>)
     path(parser, IN_VALUE);
 }
 
-pub(super) fn at_macro_rules(parser: &Parser<'_>) -> bool
+pub(super) fn at_macro_rules(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_macro_rules parser.now }
 {
     parser.at_word("macro_rules") && parser.second_is(Bang)

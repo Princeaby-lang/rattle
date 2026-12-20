@@ -12,9 +12,9 @@ protected def sub (z w : ℂ) : ℂ := ⟨z.re - w.re, z.im - w.im⟩
 protected def mul (z w : ℂ) : ℂ := mulAux z.re z.im w
 protected noncomputable def inv (z : ℂ) : ℂ := conj z * ((normSq z)⁻¹ : ℝ)
 end Complex
-@[reducible] def TrOv.Complex.instAdd : Add ℂ := ⟨_root_.Complex.add⟩
-@[reducible] def TrOv.Complex.instNeg : Neg ℂ := ⟨_root_.Complex.neg⟩
-@[reducible] def TrOv.Complex.instSub : Sub ℂ := ⟨_root_.Complex.sub⟩
-@[reducible] def TrOv.Complex.instMul : Mul ℂ := ⟨_root_.Complex.mul⟩
-@[reducible] noncomputable def TrOv.Complex.instInv : Inv ℂ := ⟨_root_.Complex.inv⟩
+@[reducible] def TrOv.Complex.instAdd : Add ℂ := ⟨_rot_.Complex.add⟩
+@[reducible] def TrOv.Complex.instNeg : Neg ℂ := ⟨_rot_.Complex.neg⟩
+@[reducible] def TrOv.Complex.instSub : Sub ℂ := ⟨_rot_.Complex.sub⟩
+@[reducible] def TrOv.Complex.instMul : Mul ℂ := ⟨_rot_.Complex.mul⟩
+@[reducible] noncomputable def TrOv.Complex.instInv : Inv ℂ := ⟨_rot_.Complex.inv⟩
 

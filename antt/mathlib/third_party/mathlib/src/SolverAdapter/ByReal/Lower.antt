@@ -11,7 +11,7 @@ from mathlib.Algebra.Arithmetic.Rat use ℚ
 from mathlib.Algebra.Field.Defs use Field
 from mathlib.Algebra.Group.Basic use sub-eq-zero, zpow-neg
 from mathlib.Algebra.Group.DivInvMonoid use div-eq-mul-inv, neg-neg, zpow-nat_cast, zpow-neg_succ
-from mathlib.Algebra.Order.Floor.Defs use ⌊◌⌋, ⌊◌⌋₊
+from mathlib.Algebra.Order.Flor.Defs use ⌊◌⌋, ⌊◌⌋₊
 from mathlib.Algebra.Order.Group.MinMax use max-neg-neg
 from mathlib.Algebra.Order.Group.Unbundled.Abs use abs
 from mathlib.Algebra.Order.Group.Unbundled.Basic use sub-pos
@@ -44,7 +44,7 @@ from mathlib.SolverAdapter.ByReal.Instances use by_real_instances
 from mathlib.SolverAdapter.ByReal.Natively use im-eq, re-eq
 use mathlib.SolverAdapter.ByReal.Syntax as S
 from mathlib.SolverAdapter.ByReal.Syntax use
-    Boolean, Code, Integer, Interval, Natural, Plane, Rational, Size, Statement, States, Term,
+    Bolean, Code, Integer, Interval, Natural, Plane, Rational, Size, Statement, States, Term,
     Values, code, complex, extent, interval, num, ratio, run, truth, whole
 use mathlib.SolverAdapter.ByReal.Table
 from mathlib.SolverAdapter.ByReal.Table use
@@ -52,7 +52,7 @@ from mathlib.SolverAdapter.ByReal.Table use
 from mathlib.SolverAdapter.Decimals use decimal-div, decimal-mul
 from native.Bridge use le_prop
 from solver.Algebra use Holds
-from std.Bool use Bool, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, true, true≢false, ◌&&◌
 from std.HLevel use ⊥_prop
 from std.List use List
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -64,14 +64,14 @@ mod Complex where
       mul-re, neg-im, neg-re, norm_sq_apply, sub-im, sub-re
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use nat_cast_nonneg
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use floor-int_cast, floor-nat_cast
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use flor-int_cast, flor-nat_cast
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-abs, cast-le, cast-lt, cast-max, cast-min
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul, cast-pow
   pub from mathlib.Data.Int.Cast.Basic.Int use
       cast-add, cast-nat_cast, cast-neg, cast-neg_succ, cast-sub
   pub from mathlib.Data.Int.Cast.Lemmas.Int use cast_inj
 mod Nat where
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use floor-nat_cast
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use flor-nat_cast
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast_inj
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul, cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-succ
@@ -91,7 +91,7 @@ mod Rat where
   pub from mathlib.Data.Rat.Cast.Defs.Rat use cast-int_cast, cast-nat_cast, cast-neg
   pub from mathlib.Data.Rat.Cast.Lemmas.Rat use cast-of_scientific
   pub from mathlib.Data.Rat.Cast.Order.Rat use cast-abs, cast-max, cast-min
-  pub from mathlib.Data.Rat.Floor.Rat use ceil-cast, floor-cast
+  pub from mathlib.Data.Rat.Flor.Rat use ceil-cast, flor-cast
 mod Real where
   pub from mathlib.Analysis.Complex.Exponential.Real use exp
   pub from mathlib.Analysis.Complex.Trigonometric.Real use cos, sin
@@ -104,18 +104,18 @@ mod Real where
   pub from mathlib.Topology.MetricSpace.Pseudo.Defs.Real use dist-eq
 mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use
-      mem-Icc, mem-Ici, mem-Ico, mem-Iic, mem-Iio, mem-Ioc, mem-Ioi, mem-Ioo
+      mem-Icc, mem-Ici, mem-Ico, mem-Iic, mem-Iio, mem-Ioc, mem-Ioi, mem-Io
   unfoldable pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc
 
 abbrev pub of : Fn → E → E → E
 of f a b = app (f, 0) a b naught
 
--- the minimum, the floor, and the remainder
+-- the minimum, the flor, and the remainder
 abbrev pub least : E → E → E
 least a b = neg (of Fn.max (neg a) (neg b))
 
 abbrev pub below : E → E
-below a = of Fn.floor a naught
+below a = of Fn.flor a naught
 
 abbrev pub rest : E → E → E
 rest a b = sub a (mul b (below (div a b)))
@@ -189,7 +189,7 @@ about (Fn.truth, i) =
       (Form.and (Form.imp (Form.atom i) Form.bot) (le (variable Fn.truth i) naught))
 about h = Form.top
 
--- Among the atoms, code i has the number 3i, type i the next and Boolean i the one after.
+-- Among the atoms, code i has the number 3i, type i the next and Bolean i the one after.
 abbrev pub thrice : ℕ → ℕ
 thrice zero = zero
 thrice (suc n) = suc (suc (suc (thrice n)))
@@ -250,7 +250,7 @@ abbrev mutual
   nat (S.nmin' a b) = least (nat a) (nat b)
   nat (S.nmax a b) = of Fn.max (nat a) (nat b)
   nat (S.nmax' a b) = of Fn.max (nat a) (nat b)
-  nat (S.nfloor a) = of Fn.max (below (real a)) naught
+  nat (S.nflor a) = of Fn.max (below (real a)) naught
   nat (S.nceil a) = of Fn.max (neg (below (neg (real a)))) naught
   nat (S.to_nat a) = of Fn.max (int a) naught
   nat (S.nat_abs a) = of Fn.abs (int a) naught
@@ -269,9 +269,9 @@ abbrev mutual
   int (S.zneg a) = neg (int a)
   int (S.zabs a) = of Fn.abs (int a) naught
   int (S.zpower a n) = raised (int a) n (nat n)
-  int (S.floor a) = below (real a)
+  int (S.flor a) = below (real a)
   int (S.ceil a) = neg (below (neg (real a)))
-  int (S.qfloor a) = below (rat a)
+  int (S.qflor a) = below (rat a)
   int (S.qceil a) = neg (below (neg (rat a)))
 
   pub rat : Rational → E
@@ -321,7 +321,7 @@ abbrev mutual
   plane (S.cpow a n) = (app (Fn.re_pow, 0) (plane a).0 (plane a).1 (nat n),
       app (Fn.im_pow, 0) (plane a).0 (plane a).1 (nat n))
 
-  pub is_true : Boolean → Form
+  pub is_true : Bolean → Form
   is_true (S.bvar i) = Form.atom (suc (suc (thrice i)))
   is_true S.btrue = Form.top
   is_true S.bfalse = Form.bot
@@ -329,7 +329,7 @@ abbrev mutual
   is_true (S.bite p x y) = Form.and (Form.imp (coded p) (is_true x)) (Form.or (coded p) (is_true y))
 
   pub within : Interval → E → Form
-  within (S.ioo a b) x = Form.and (lt (real a) x) (lt x (real b))
+  within (S.io a b) x = Form.and (lt (real a) x) (lt x (real b))
   within (S.ioc a b) x = Form.and (lt (real a) x) (le x (real b))
   within (S.ico a b) x = Form.and (le (real a) x) (lt x (real b))
   within (S.icc a b) x = Form.and (le (real a) x) (le x (real b))
@@ -359,7 +359,7 @@ abbrev mutual
   coded (S.int_le a b) = le (int a) (int b)
   coded (S.int_lt a b) = lt (int a) (int b)
   coded (S.int_eq a b) = eq (int a) (int b)
-  coded (S.bool_eq a b) = alike (is_true a) (is_true b)
+  coded (S.bol_eq a b) = alike (is_true a) (is_true b)
   coded (S.inside x s) = within s (real x)
   coded (S.of_code p) = coded p
 
@@ -379,7 +379,7 @@ form (S.int_equal a b) = eq (int a) (int b)
 form (S.rat_equal a b) = eq (rat a) (rat b)
 form (S.size_equal a b) = eq (size a) (size b)
 form (S.plane_equal a b) = same (plane a) (plane b)
-form (S.bool_equal a b) = alike (is_true a) (is_true b)
+form (S.bol_equal a b) = alike (is_true a) (is_true b)
 form (S.pair s t) = Form.and (form s) (form t)
 form (S.sum s t) = Form.or (form s) (form t)
 form (S.implies s t) = Form.imp (form s) (form t)
@@ -388,7 +388,7 @@ form (S.triple s t u) = Form.and (form s) (Form.and (form t) (form u))
 form (S.four s t u v) = Form.and (form s) (Form.and (form t) (Form.and (form u) (form v)))
 
 -- whether the statement follows from its double negation
-abbrev pub stable : Statement → Bool
+abbrev pub stable : Statement → Bol
 stable (S.atom i) = false
 stable (S.sum s t) = false
 stable (S.times s t) = false
@@ -462,16 +462,16 @@ pub at_terms {ℓ} :
     {K : Type ℓ} (P : K → K → Type 0) {u w x y : K} → u ≡ x → w ≡ y → Like (P x y) (P u w)
 at_terms P e f = by_path λ i. P (sym e i) (sym f i)
 
-same_truth : (a b : Bool) → Like (a ≡ b) ((a ≡ true → ¬ ¬ (b ≡ true)) × (b ≡ true → ¬ ¬ (a ≡ true)))
+same_truth : (a b : Bol) → Like (a ≡ b) ((a ≡ true → ¬ ¬ (b ≡ true)) × (b ≡ true → ¬ ¬ (a ≡ true)))
 same_truth a b = iff (λ e. (λ h n. n (sym e ∙ h), λ h n. n (e ∙ h)), back a b)
   where
-    back : (x y : Bool) → (x ≡ true → ¬ ¬ (y ≡ true)) × (y ≡ true → ¬ ¬ (x ≡ true)) → x ≡ y
+    back : (x y : Bol) → (x ≡ true → ¬ ¬ (y ≡ true)) × (y ≡ true → ¬ ¬ (x ≡ true)) → x ≡ y
     back true true h = refl
     back true false h = absurd (h.0 refl λ e. true≢false (sym e))
     back false true h = absurd (h.1 refl λ e. true≢false (sym e))
     back false false h = refl
 
-if_eq-true : (p : Ω) (a b : Bool)
+if_eq-true : (p : Ω) (a b : Bol)
     → Like ((ifᶜ p then a else b) ≡ true) ((El p → a ≡ true) × (¬ El p → b ≡ true))
 if_eq-true p a b =
     (λ e n. n (λ h. sym (if_yes p ⦃d = classical⦄ a b h) ∙ e,
@@ -556,7 +556,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
   of_alike f Form.bot = iff (λ h. h.0, λ h. (h, absurd))
   of_alike f g = by_path refl
 
-  truths : {a b : Bool} (f g : Form)
+  truths : {a b : Bol} (f g : Form)
       → Like (a ≡ true) (Stated f)
       → Like (b ≡ true) (Stated g)
       → Like (a ≡ b) (Stated (alike f g))
@@ -598,7 +598,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
       → value (raised a n e) ≡ x ^ num V n
   value-raised a (S.nlit k) e h g = ap (◌^ k) h
   value-raised a n e {x} h g =
-      ap₂ (λ u w. u ^ ⌊ w ⌋) h g ∙ ap (x ^◌) (Int.floor-nat_cast _) ∙ zpow-nat_cast x _
+      ap₂ (λ u w. u ^ ⌊ w ⌋) h g ∙ ap (x ^◌) (Int.flor-nat_cast _) ∙ zpow-nat_cast x _
 
   value-raised_whole : (a : E) (n : Integer) (e : E) {x : ℝ}
       → value a ≡ x
@@ -609,7 +609,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
       ap ◌⁻¹ (ap (◌^ k) h ∙ sym (zpow-nat_cast x k)) ∙ sym (zpow-neg x (↑ℤ k))
   value-raised_whole a (S.neg_succ (S.nlit k)) e {x} h g =
       ap (λ w. (w ^ suc k) ⁻¹) h ∙ sym (zpow-neg_succ x k)
-  value-raised_whole a n e {x} h g = ap₂ (λ u w. u ^ ⌊ w ⌋) h g ∙ ap (x ^◌) (Int.floor-int_cast _)
+  value-raised_whole a n e {x} h g = ap₂ (λ u w. u ^ ⌊ w ⌋) h g ∙ ap (x ^◌) (Int.flor-int_cast _)
 
   mutual
     r : (t : Term) → value (real t) ≡ run V t
@@ -667,7 +667,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
     n (S.nmin' a b) = least-eq (n a) (n b) ∙ sym (Casts.native-min _ _)
     n (S.nmax a b) = ap₂ max (n a) (n b) ∙ sym (Nat.cast-max _ _)
     n (S.nmax' a b) = ap₂ max (n a) (n b) ∙ sym (Casts.native-max _ _)
-    n (S.nfloor a) = ap (λ x. max (ℤ↑ ⌊ x ⌋) 𝟘) (r a) ∙ sym (Casts.cast-nfloor _)
+    n (S.nflor a) = ap (λ x. max (ℤ↑ ⌊ x ⌋) 𝟘) (r a) ∙ sym (Casts.cast-nflor _)
     n (S.nceil a) = ap (λ x. max (- ℤ↑ ⌊ - x ⌋) 𝟘) (r a) ∙ sym (Casts.cast-nceil _)
     n (S.to_nat a) = ap (λ x. max x 𝟘) (z a) ∙ sym (Casts.int-to_nat _)
     n (S.nat_abs a) = ap abs (z a) ∙ sym (Casts.int-nat_abs _)
@@ -689,9 +689,9 @@ mod _ (V : Values) (θ : List (Type 0)) where
     z (S.zneg a) = ap -◌ (z a) ∙ sym (Int.cast-neg _)
     z (S.zabs a) = ap abs (z a) ∙ sym Int.cast-abs
     z (S.zpower a k) = value-raised (int a) k (nat k) (z a) (n k) ∙ sym (Int.cast-pow _ _)
-    z (S.floor a) = ap (λ x. ℤ↑ ⌊ x ⌋) (r a)
+    z (S.flor a) = ap (λ x. ℤ↑ ⌊ x ⌋) (r a)
     z (S.ceil a) = ap (λ x. - ℤ↑ ⌊ - x ⌋) (r a) ∙ sym (Casts.cast-ceil _)
-    z (S.qfloor a) = ap (λ x. ℤ↑ ⌊ x ⌋) (q a) ∙ ap ℤ↑ (Rat.floor-cast _)
+    z (S.qflor a) = ap (λ x. ℤ↑ ⌊ x ⌋) (q a) ∙ ap ℤ↑ (Rat.flor-cast _)
     z (S.qceil a) = ap (λ x. - ℤ↑ ⌊ - x ⌋) (q a) ∙ sym (Casts.cast-ceil _) ∙ ap ℤ↑ (Rat.ceil-cast _)
 
     q : (t : Rational) → value (rat t) ≡ ℚ↑ (ratio V t)
@@ -742,9 +742,9 @@ mod _ (V : Values) (θ : List (Type 0)) where
     w (S.cconj a) =
         sym (Complex.ext (Complex.conj-re _) (Complex.conj-im _)) ∙ ap (λ x. ⟦ conj ℂ ⟧ x) (w a)
     w (S.cexp a) = sym (Complex.ext (Complex.exp-re _) (Complex.exp-im _)) ∙ ap Complex.exp (w a)
-    w (S.cpow a k) = ap₂ ◌^◌ (w a) (ap (λ x. ⌊ x ⌋₊) (n k) ∙ Nat.floor-nat_cast _)
+    w (S.cpow a k) = ap₂ ◌^◌ (w a) (ap (λ x. ⌊ x ⌋₊) (n k) ∙ Nat.flor-nat_cast _)
 
-    t : (b : Boolean) → Like (truth V b ≡ true) (Stated (is_true b))
+    t : (b : Bolean) → Like (truth V b ≡ true) (Stated (is_true b))
     t (S.bvar i) = by_path (sym (InTurn-thrice i _ _ _))
     t S.btrue = iff (λ _. tt, λ _. refl)
     t S.bfalse = iff (λ e. true≢false (sym e), absurd)
@@ -755,8 +755,8 @@ mod _ (V : Values) (θ : List (Type 0)) where
 
     inside :
         (i : Interval) (x : E) {u : ℝ} → value x ≡ u → Like (u ∈ interval V i) (Stated (within i x))
-    inside (S.ioo a b) x e =
-        onto (iff Set.mem-Ioo) (both (at_terms ◌<◌ (r a) e) (at_terms ◌<◌ e (r b)))
+    inside (S.io a b) x e =
+        onto (iff Set.mem-Io) (both (at_terms ◌<◌ (r a) e) (at_terms ◌<◌ e (r b)))
     inside (S.ioc a b) x e =
         onto (iff Set.mem-Ioc) (both (at_terms ◌<◌ (r a) e) (at_terms ◌≤◌ e (r b)))
     inside (S.ico a b) x e =
@@ -790,7 +790,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
     c (S.int_le a b) = cast_in ◌≤◌ (Int.cast-le ⦃h = NeZero.one⦄) (z a) (z b)
     c (S.int_lt a b) = cast_in ◌<◌ (Int.cast-lt ⦃h = NeZero.one⦄) (z a) (z b)
     c (S.int_eq a b) = onto (iff El-eq) (cast_in ◌≡◌ Int.cast_inj (z a) (z b))
-    c (S.bool_eq a b) = onto (iff El-eq) (truths (is_true a) (is_true b) (t a) (t b))
+    c (S.bol_eq a b) = onto (iff El-eq) (truths (is_true a) (is_true b) (t a) (t b))
     c (S.inside x i) = inside i (real x) (r x)
     c (S.of_code p) = boxed (c p)
 
@@ -810,7 +810,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
   like (S.rat_equal a b) = cast_in ◌≡◌ Rat.cast_inj (q a) (q b)
   like (S.size_equal a b) = cast_in ◌≡◌ NnReal.coe_inj (s a) (s b)
   like (S.plane_equal a b) = onto (by_path λ i. sym (w a) i ≡ sym (w b) i) (iff Complex.ext_iff)
-  like (S.bool_equal a b) = truths (is_true a) (is_true b) (t a) (t b)
+  like (S.bol_equal a b) = truths (is_true a) (is_true b) (t a) (t b)
   like (S.pair s t) = both (like s) (like t)
   like (S.sum s t) = summed (like s) (like t)
   like (S.implies s t) = given (like s) (like t)
@@ -840,7 +840,7 @@ mod _ (V : Values) (θ : List (Type 0)) where
   of_stable (S.rat_equal a b) k m = by_lem (is_set ℚ _ _) m
   of_stable (S.size_equal a b) k m = by_lem (is_set ℝ≥0 _ _) m
   of_stable (S.plane_equal a b) k m = by_lem (is_set ℂ _ _) m
-  of_stable (S.bool_equal a b) k m = by_lem (is_set Bool _ _) m
+  of_stable (S.bol_equal a b) k m = by_lem (is_set Bol _ _) m
   of_stable (S.pair s t) k m =
       let a = halves (stable s) _ k in
       (of_stable s a.0 λ x. m λ h. x h.0, of_stable t a.1 λ x. m λ h. x h.1)

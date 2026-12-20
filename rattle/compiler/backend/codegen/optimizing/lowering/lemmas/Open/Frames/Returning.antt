@@ -13,11 +13,11 @@ from Rattle.mir.specs.Meaning use operand_of, ty_of
 from Rattle.mir.types use rvalue-Operand as Operand
 from Rattle.o3_graph.types use Graph
 from Rattle.o3_rules.specs.Lemmas.Open.Returning use
-    finds_own_room, finds_result_room, return_passes, returns_by_delivering, returns_if_there
+    finds_own_rom, finds_result_rom, return_passes, returns_by_delivering, returns_if_there
 from Rattle.o3_tracking.specs.Arguments use result_places
 from Rattle.o3_tracking.specs.Known use Run
 use Rattle.o3_tracking.specs.Shared.Loans as Tracked
-from Rattle.o3_tracking.specs.Shared.Open use FindsBuffer, FindsRoom
+from Rattle.o3_tracking.specs.Shared.Open use FindsBuffer, FindsRom
 from Rattle.o3_tracking.specs.Shared.Returning use Returns
 from Rattle.to_mid.specs.Internal.Builtins.Acting use taken_by
 from Rattle.to_mid.specs.Internal.Code use Binds, ReturnsWords, SkipsUnless, Writes
@@ -45,9 +45,9 @@ from Rattle.x64_refinement.specs.Convention use by_address
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use []
 from std.Option use Option as prelude-Option, some, some as Some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -73,39 +73,39 @@ has_place _ fits is_place =
       no_words = fits.has_passing.names_results ∙ ap result_places passing;
     }
 
--- ## Rooms
+-- ## Roms
 
-pub room_in_buffer : {old new : Lowering} {before after : Shared} {room : Addr} (local : ℕ)
-    → Addresses old new before after room
-        (λ it _ from to. FindsBuffer it (taken_by old.out) from to local room)
-    → Addresses old new before after room λ it _ from to.
+pub rom_in_buffer : {old new : Lowering} {before after : Shared} {rom : Addr} (local : ℕ)
+    → Addresses old new before after rom
+        (λ it _ from to. FindsBuffer it (taken_by old.out) from to local rom)
+    → Addresses old new before after rom λ it _ from to.
       it.plan.is_open local ≡ true
-      → FindsRoom it (taken_by old.out) from to local (Tracked.buffer local) room
-room_in_buffer _ finds = record {
-  steps = steps_so _ finds.steps λ _ _ _ _ _ _ found _. finds_own_room found;
+      → FindsRom it (taken_by old.out) from to local (Tracked.buffer local) rom
+rom_in_buffer _ finds = record {
+  steps = steps_so _ finds.steps λ _ _ _ _ _ _ found _. finds_own_rom found;
   same_loans = finds.same_loans;
   is_there = finds.is_there;
   is_based = finds.is_based;
 }
 
-mod _ (pass : Lowering) (shared : Shared) (place : Reg) {out : Builder} {room : Addr}
+mod _ (pass : Lowering) (shared : Shared) (place : Reg) {out : Builder} {rom : Addr}
     (early : is_earlier (count pass.out) (Word.Reg place) ≡ true)
-    (computes : AddressesIn pass.out out room λ _ regs. operand regs (Word.Reg place)) where
-  pub room_for_result : (local : ℕ)
+    (computes : AddressesIn pass.out out rom λ _ regs. operand regs (Word.Reg place)) where
+  pub rom_for_result : (local : ℕ)
       → pass.result_address ≡ Some place
       → get_elem? shared.types local ≡ Some shared.returns
-      → is_earlier_address (count out) room ≡ true
-      → is_based room ≡ true
-      → Addresses pass (with_out pass out) shared shared room λ it _ from to.
+      → is_earlier_address (count out) rom ≡ true
+      → is_based rom ≡ true
+      → Addresses pass (with_out pass out) shared shared rom λ it _ from to.
         it.plan.is_open local ≡ true
-        → FindsRoom it (taken_by pass.out) from to local Tracked.caller room
-  room_for_result local is_place is_type exists based = record {
+        → FindsRom it (taken_by pass.out) from to local Tracked.caller rom
+  rom_for_result local is_place is_type exists based = record {
     steps =
         steps_so _
-          (steps_by_acting shared pass (finds_address (Word.Reg place) room early computes))
+          (steps_by_acting shared pass (finds_address (Word.Reg place) rom early computes))
           λ it _ _ _ (fits, _) (has, _) found _.
             let result = has_place place fits is_place in
-            finds_result_room it result.passing result.no_words place.id result.is_pinned
+            finds_result_rom it result.passing result.no_words place.id result.is_pinned
               has.is_unshared local
               (rw (← has.has_types) (
                 get_elem?-map ty_of shared.types local shared.returns
@@ -120,13 +120,13 @@ mod _ (pass : Lowering) (shared : Shared) (place : Reg) {out : Builder} {room : 
   -- ## Returns
 
   pub returns_copy : {written : Lowering} {after : Shared} {last : Builder} (source : Operand)
-      → Delivering (with_out pass out) written shared after room Source.Caller source
+      → Delivering (with_out pass out) written shared after rom Source.Caller source
       → Writes written.out last (ReturnsWords [])
       → ReturnsCopy pass (with_out written last) shared after place (operand_of source)
   returns_copy {written} {after} _ delivers ends is_place =
       steps_so _
         (steps_then
-          (steps_by_acting shared pass (finds_address (Word.Reg place) room early computes))
+          (steps_by_acting shared pass (finds_address (Word.Reg place) rom early computes))
           (steps_then delivers.steps (steps_by_acting after written (acts_by_writing ends))))
         λ it _ _ _ (fits, _) (has, _) (_, found, (_, delivered, (returns, _), _), (grows, _)).
           let result = has_place place fits is_place in
@@ -159,14 +159,14 @@ pub may_return :
     → Writes tested returned (ReturnsWords [])
     → Writes returned last (Binds other)
     → MayReturn pass (with_out pass last) shared shared place (Mir.copy loan.local)
-may_return pass shared place loan other loose listed skips returns binds is_place =
+may_return pass shared place loan other lose listed skips returns binds is_place =
     let all = skips ▷ returns ▷ binds in
     (refl,
       steps_so _ (steps_by_acting shared pass (acts_by_writing all))
         λ it _ _ _ (fits, _) (has, _) ((_, (next, branches, is_next), (_, ends, (_, is_other))), _)
             is_open otherwise.
           let result = has_place place fits is_place in
-          let (own, home) = has.other_homes loan.local loose (is_open loan.local refl) in
+          let (own, home) = has.other_homes loan.local lose (is_open loan.local refl) in
           returns_if_there it result.passing result.no_words place.id result.is_pinned
             has.is_unshared (loan_of loan) own _ next.id other.id listed home branches
             (λ regs. tests_equal regs loan.local place.id)

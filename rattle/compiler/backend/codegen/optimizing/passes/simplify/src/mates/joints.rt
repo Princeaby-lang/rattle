@@ -21,15 +21,15 @@ pub enum Joint {
     Zips,
     /// Each reads the two words of one register.
     Packs,
-    /// Each looks in one half of a table, and `high` says that the first looks in the high one.
-    Lookups { high: bool },
+    /// Each loks in one half of a table, and `high` says that the first loks in the high one.
+    Lokups { high: bol },
     /// They read three words, of which they share the middle one.
     Slides,
     /// The low and the high word of one `Block`.
     Blocks,
 }
 
-fn follows(low: Addr, high: Addr) -> bool {
+fn follows(low: Addr, high: Addr) -> bol {
     operand::same_start(low, high) && low.disp as i64 + 8 == high.disp as i64
 }
 
@@ -59,7 +59,7 @@ fn lane_joint(op: LaneOp, lhs: Operand, rhs: Operand, w: Width, second: Inst) ->
         return Joint::Apart;
     }
     match op {
-        LaneOp::Lookup { high } => Joint::Lookups { high },
+        LaneOp::Lokup { high } => Joint::Lokups { high },
         LaneOp::Slide { .. } if operand::same(rhs, a) => Joint::Slides,
         LaneOp::Slide { .. } => Joint::Apart,
         _ if !lanes::same(op, other) => Joint::Zips,
@@ -69,7 +69,7 @@ fn lane_joint(op: LaneOp, lhs: Operand, rhs: Operand, w: Width, second: Inst) ->
     }
 }
 
-fn same_both(x: Both, y: Both) -> bool {
+fn same_both(x: Both, y: Both) -> bol {
     x.low.id == y.low.id && x.high.id == y.high.id
 }
 
@@ -131,19 +131,19 @@ pub fn joint_of(first: Inst, second: Inst) -> Joint {
     }
 }
 
-/// Whether the third line joins two look-ups into one word. Selection makes one instruction of such
+/// Whether the third line joins two lok-ups into one word. Selection makes one instruction of such
 /// lines, unless the two are mates. Only the next line is read.
-pub fn make_one_word(first: Inst, second: Inst, third: Inst) -> bool {
+pub fn make_one_word(first: Inst, second: Inst, third: Inst) -> bol {
     match (first, second, third) {
         (
             Inst::Lanes {
-                op: LaneOp::Lookup { .. },
+                op: LaneOp::Lokup { .. },
                 dst: a,
                 rhs: at,
                 ..
             },
             Inst::Lanes {
-                op: LaneOp::Lookup { .. },
+                op: LaneOp::Lokup { .. },
                 dst: b,
                 rhs: other,
                 ..

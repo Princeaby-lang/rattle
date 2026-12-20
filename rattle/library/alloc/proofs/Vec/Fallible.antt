@@ -9,7 +9,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_at
 from Rattle.core.specs.Traits.Clone use Appends, AreClones, Relation, or_itself
 from Rattle.core.specs.Unsafe.Slot use filled, vacant
 use Rattle.alloc.crate.needs {𝓁} as needs
-from Rattle.alloc.crate.proofs.Vec.Slots use are_full, contents_filled, is_filled, run_empty, runs
+from Rattle.alloc.crate.profs.Vec.Slots use are_full, contents_filled, is_filled, run_empty, runs
 from Rattle.alloc.specs.Runs use run
 from native.List use
     drop, drop_left, length, length-eq-zero_iff, lengths, replicate, set, take, take_left,
@@ -46,13 +46,13 @@ mod _ {A : Type 0} where
   same_values first second same = grind only (same, contents_filled first, contents_filled second)
 
   -- The slots that are left once the empty ones are forgotten again.
-  without_room : (elements : List A) (room : ℕ) (now : List (Option A)) (more : ℕ)
-      → now ≡ take (length elements) (filled elements ++ vacant room) ++ vacant more
+  without_rom : (elements : List A) (rom : ℕ) (now : List (Option A)) (more : ℕ)
+      → now ≡ take (length elements) (filled elements ++ vacant rom) ++ vacant more
       → more ≡ 0
       → now ≡ filled elements
-  without_room elements room now more is none =
-      let kept : take (length elements) (filled elements ++ vacant room) ≡ filled elements =
-        grind (lengths, take_left (filled elements) (vacant room)) in
+  without_rom elements rom now more is none =
+      let kept : take (length elements) (filled elements ++ vacant rom) ≡ filled elements =
+        grind (lengths, take_left (filled elements) (vacant rom)) in
       let empty : vacant {A = A} more ≡ [] = (length-eq-zero_iff (vacant more)).0 (grind lengths) in
       grind only (is, kept, empty, append-nil (filled elements))
 
@@ -118,36 +118,36 @@ vec-fallible-impl-Vec-T-A-try_insert-returns _ it =
       ∙ ap (λ rest. take it.args.index all ++ rest) rotated
       ∙ moved_in it.args.self.old it.args.index it.args.value grind)
 
-pub vec-fallible-with_room-returns-then-len-count :
-    needs.vec-fallible-with_room-returns-then-len-count-goal
-vec-fallible-with_room-returns-then-len-count _ it =
+pub vec-fallible-with_rom-returns-then-len-count :
+    needs.vec-fallible-with_rom-returns-then-len-count-goal
+vec-fallible-with_rom-returns-then-len-count _ it =
     let full = filled it.args.elements in
-    let room : length it.borrow-set_slot_count.new - length full ≡ it.args.count = grind lengths in
+    let rom : length it.borrow-set_slot_count.new - length full ≡ it.args.count = grind lengths in
     inl (grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)))
 
-pub vec-fallible-with_room-into_values-requires :
-    needs.vec-fallible-with_room-into_values-requires-goal
-vec-fallible-with_room-into_values-requires _ it =
+pub vec-fallible-with_rom-into_values-requires :
+    needs.vec-fallible-with_rom-into_values-requires-goal
+vec-fallible-with_rom-into_values-requires _ it =
     let full = filled it.args.elements in
-    let room = length it.borrow-set_slot_count.new - length full in
-    let grown : it.borrow-set_slot_count.new ≡ full ++ vacant room =
+    let rom = length it.borrow-set_slot_count.new - length full in
+    let grown : it.borrow-set_slot_count.new ≡ full ++ vacant rom =
       grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
     let now = it.borrow-set_slot_count-2.new in
     let is_back =
-      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) grind
+      without_rom it.args.elements rom now (length now - length it.borrow-set_slot_count.new) grind
         (grind lengths) in
     are_full _ it.args.elements is_back
 
-pub vec-fallible-with_room-returns :
-    needs.vec-fallible-with_room-returns-goal
-vec-fallible-with_room-returns _ it =
+pub vec-fallible-with_rom-returns :
+    needs.vec-fallible-with_rom-returns-goal
+vec-fallible-with_rom-returns _ it =
     let full = filled it.args.elements in
-    let room = length it.borrow-set_slot_count.new - length full in
-    let grown : it.borrow-set_slot_count.new ≡ full ++ vacant room =
+    let rom = length it.borrow-set_slot_count.new - length full in
+    let grown : it.borrow-set_slot_count.new ≡ full ++ vacant rom =
       grind (take_of_length-le full {i = it.saturating_add.result} (grind lengths)) in
     let now = it.borrow-set_slot_count-2.new in
     let is_back =
-      without_room it.args.elements room now (length now - length it.borrow-set_slot_count.new) grind
+      without_rom it.args.elements rom now (length now - length it.borrow-set_slot_count.new) grind
         (grind lengths) in
     inr (grind (same_values it.into_values.result it.args.elements grind))
 
@@ -204,17 +204,17 @@ vec-fallible-with_repeats-returns _ it =
     inl (made, subst (λ n. AreClones _ (replicate n it.args.value) made) (grind lengths) are_clones,
       same_values it.into_values.result all grind)
 
-pub vec-fallible-clone_into-loop-index-init :
-    needs.vec-fallible-clone_into-loop-index-init-goal
-vec-fallible-clone_into-loop-index-init g it =
+pub vec-fallible-clone_into-lop-index-init :
+    needs.vec-fallible-clone_into-lop-index-init-goal
+vec-fallible-clone_into-lop-index-init g it =
     let none = run_empty it.args.slots.old 0 0 omega in
     (grind, grind, grind, subst (AreClones g.T-Clone.is_clone []) (sym none) tt)
 
-pub vec-fallible-clone_into-loop-index-preserved :
-    needs.vec-fallible-clone_into-loop-index-preserved-goal
-vec-fallible-clone_into-loop-index-preserved g it =
+pub vec-fallible-clone_into-lop-index-preserved :
+    needs.vec-fallible-clone_into-lop-index-preserved-goal
+vec-fallible-clone_into-lop-index-preserved g it =
     let R = g.T-Clone.is_clone in
-    let now = it.loop-index in
+    let now = it.lop-index in
     let other = it.args.other.now in
     let made = run now.slots 0 now.index ++ [ it.clone.result ] in
     let is_made : made ≡ run (set now.slots now.index it.borrow-put.new) 0 it.index.result = grind runs in
@@ -227,7 +227,7 @@ vec-fallible-clone_into-loop-index-preserved g it =
 pub vec-fallible-clone_into-returns :
     needs.vec-fallible-clone_into-returns-goal
 vec-fallible-clone_into-returns g it =
-    let now = it.loop-index in
+    let now = it.lop-index in
     let other = it.args.other.now in
     let all : take now.index other ≡ other = take_of_length-le other grind in
     (run now.slots 0 now.index, grind (runs, is_filled now.slots 0 now.index (grind lengths)),

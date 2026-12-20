@@ -26,11 +26,11 @@ from RattleLemmas.Instructions use
     to_whole, write, write_all
 from RattleLemmas.Memory use allowed, can_write
 from RattleLemmas.Processor use set_flags
-from RattleLemmas.Proofs.Tests use Passes-eqb_self
+from RattleLemmas.Profs.Tests use Passes-eqb_self
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use Width, w8
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -49,7 +49,7 @@ DstsSay k (to_spread p ∷ ds) = DstsSay k ds
 own_key : (n : ℕ) → Passes (is_one_of [ n ] n)
 own_key n = first_is (eqb n n) (Passes-eqb_self n)
   where
-    first_is : (b : Bool) → Passes b → Passes (b || false)
+    first_is : (b : Bol) → Passes b → Passes (b || false)
     first_is true t = tt
     first_is false t = absurd t
 
@@ -74,14 +74,14 @@ alu_dst k AluOp.Sbb w p h = rm_dst k w p h
 left_key : (a b : ℕ) → Passes (is_one_of [ a, b ] a)
 left_key a b = first_of (eqb a a) (is_one_of [ b ] a) (Passes-eqb_self a)
   where
-    first_of : (x y : Bool) → Passes x → Passes (x || y)
+    first_of : (x y : Bol) → Passes x → Passes (x || y)
     first_of true y t = tt
     first_of false y t = absurd t
 
 right_key : (a b : ℕ) → Passes (is_one_of [ a, b ] b)
 right_key a b = second_of (eqb a b) (eqb b b || false) (own_key b)
   where
-    second_of : (x y : Bool) → Passes y → Passes (x || y)
+    second_of : (x y : Bol) → Passes y → Passes (x || y)
     second_of true y t = tt
     second_of false y t = t
 
@@ -161,7 +161,7 @@ bound : {A B : Type 0} (o : Option A) (f : A → Option B) (b : B)
 bound none f b e = absurd (none-ne-some _ e)
 bound (some a) f b e = (a, refl, e)
 
-given-some : {A : Type 0} (h : Bool) (x y : A) → only_if h x ≡ some y → x ≡ y
+given-some : {A : Type 0} (h : Bol) (x y : A) → only_if h x ≡ some y → x ≡ y
 given-some true x y e = some-injective _ _ e
 given-some false x y e = absurd (none-ne-some _ e)
 

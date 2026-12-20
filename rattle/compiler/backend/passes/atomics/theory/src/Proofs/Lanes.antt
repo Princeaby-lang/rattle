@@ -16,13 +16,13 @@ from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u32, works_on_lanes
 from RattleLanguage.Types use array_of, scalar, simd_of
-from RattleLanguage.Value use Value, aggregate, bool, int
-from RattleOneThread.Proofs.Staying use
+from RattleLanguage.Value use Value, aggregate, bol, int
+from RattleOneThread.Profs.Staying use
     Any, Does, Shared, Stays, after, encoded, gives_in_is_shared, held, is_still, itself, reads,
     rvalues, spawns, stays_bind, stays_cond, then_same, type_laid_out, was_none
 from RattleTrees.Node use ret
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -56,7 +56,7 @@ plan_with : {A : Type 0} {P : A → Type 0} (it : Option A) (f g : A → Option 
 plan_with (some a) _ _ holds next = next a (held holds)
 plan_with none _ _ _ _ = no_plan
 
-plan_if : (test : Bool) (a b : Option Plan)
+plan_if : (test : Bol) (a b : Option Plan)
     → PlanStays a b
     → PlanStays (cond test a none) (cond test b none)
 plan_if true _ _ it = it
@@ -70,7 +70,7 @@ each_lane (suc count) f g each =
     next_lane (each 0) (each_lane count (λ i. f (suc i)) (λ i. g (suc i)) λ i. each (suc i))
 
 all_ones : (ty : Ty) (action : Action) → Does (as_all_ones ty action)
-all_ones (Ty.int _) (ret (bool _)) = is_still _ tt
+all_ones (Ty.int _) (ret (bol _)) = is_still _ tt
 all_ones _ _ = was_none
 
 on_lanes : (rvalue : Rvalue) → works_on_lanes rvalue ≡ true → spawns rvalue ≡ false
@@ -121,7 +121,7 @@ mod _ (context : Context) (old new : Locals)
           (in_lane context new destination nans rvalue count lane)
   in_lanes rvalue count lane = by_test _ refl
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → works_on_lanes rvalue ≡ test
           → Stays Shared
               (cond test
@@ -135,7 +135,7 @@ mod _ (context : Context) (old new : Locals)
           rvalues context _ _ (λ local. then_same _ _ (lane_of count lane) (more local)) rvalue
             (on_lanes rvalue works)
 
-  addresses : (is_scattered : Bool) (source : Operand) (count lane size : ℕ)
+  addresses : (is_scattered : Bol) (source : Operand) (count lane size : ℕ)
       → Stays Any
           (lane_pointer context old destination nans is_scattered source count lane size)
           (lane_pointer context new destination nans is_scattered source count lane size)
@@ -162,7 +162,7 @@ mod _ (context : Context) (old new : Locals)
           stays_cond _ _ _ _ _
             (after (get_elem? (x.values ++ y.values) index) _ _ λ _. is_still _ tt) was_none
 
-  gathers : (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
+  gathers : (is_scattered : Bol) (mask : Mask) (pointer fallback : Operand)
       → PlanStays
           (loads context old destination nans is_scattered mask pointer fallback)
           (loads context new destination nans is_scattered mask pointer fallback)
@@ -173,7 +173,7 @@ mod _ (context : Context) (old new : Locals)
             stays_bind _ _ _ _ (addresses is_scattered pointer count lane layout.size)
               λ _ _. stays_cond active _ _ _ _ (is_still _ (refl, tt)) (is_still _ tt)
 
-  scatters : (is_scattered : Bool) (mask : Mask) (pointer source : Operand)
+  scatters : (is_scattered : Bol) (mask : Mask) (pointer source : Operand)
       → PlanStays
           (stores context old destination nans is_scattered mask pointer source)
           (stores context new destination nans is_scattered mask pointer source)
@@ -237,7 +237,7 @@ mod _ (context : Context) (old new : Locals)
               | _ ↦ none
             ])
             _ _ λ _. after _ _ _ λ _. is_still _ tt
-  plans (Mir.to_bools mask) =
+  plans (Mir.to_bols mask) =
       builds _ _ λ _ count lane. stays_bind _ _ _ _ (masks mask count lane) λ _ _. is_still _ tt
   plans (Mir.to_bitmask mask) =
       plan_after _ _ _ _ (then_same _ _ _ (vectors mask))

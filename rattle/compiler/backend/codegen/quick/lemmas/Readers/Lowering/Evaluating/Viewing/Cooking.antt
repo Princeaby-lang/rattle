@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use min, suc, zero, ℕ, ◌-◌, ◌<◌
 from Rattle.flat.specs.Internal.Operating.Slow use
-    Cooks, IsRecipe, casts, chooses, copies, folded, on_one, on_two, reinterprets, rounds,
+    Coks, IsRecipe, casts, choses, copies, folded, on_one, on_two, reinterprets, rounds,
     saturates, truncates
 from Rattle.flat.specs.Internal.Scalars use IsTypeOf, type_for
 from Rattle.flat.types use
@@ -25,15 +25,15 @@ from RattleLanguage.Operators use
     binary_mode, binary_value, cast_value, mul_add_value, reinterpreted_value, rounded_value,
     saturated_value, truncated_value, unary_mode, unary_value
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, scalar, simd_of
 from RattleLanguage.Value use Value, aggregate, no_provenance, to_values
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -69,7 +69,7 @@ gives_number _ _ _ is = (is, λ plain. plain)
 -- ## Types
 
 same_form : (a b : Form) → (a ≡ b) ⊎ ¬ (a ≡ b)
-same_form Form.Bool Form.Bool = inl refl
+same_form Form.Bol Form.Bol = inl refl
 same_form Form.Signed Form.Signed = inl refl
 same_form Form.Unsigned Form.Unsigned = inl refl
 same_form Form.Float Form.Float = inl refl
@@ -102,8 +102,8 @@ typed_or_not ty value = by_kind (scalar_of value) refl
 
 -- ## One lane
 
-abbrev is_flag : Option Value → Bool
-is_flag (some (Value.bool _)) = true
+abbrev is_flag : Option Value → Bol
+is_flag (some (Value.bol _)) = true
 is_flag _ = false
 
 no_cast_flag : (to : Mir.Ty) (a : Value) → is_flag (cast_value to a) ≡ false
@@ -123,7 +123,7 @@ no_reinterpreted_flag : (to : Mir.Ty) (a : Value) → is_flag (reinterpreted_val
 no_reinterpreted_flag to a = grind_qf
 
 abbrev pub IsTypedOrFlag : Written-Type → Value → Type 0
-IsTypedOrFlag ty value = IsTypeOf ty value ⊎ ((holds : Bool) × (value ≡ Value.bool holds))
+IsTypedOrFlag ty value = IsTypeOf ty value ⊎ ((holds : Bol) × (value ≡ Value.bol holds))
 
 is_typed : (ty : Written-Type) (made : Option Value) (value : Value)
     → is_flag made ≡ false
@@ -153,7 +153,7 @@ mod _ (context : Context) (locals : Locals) where
     pub x : Value
     pub y : Value
     pub are_read : (read context locals a ≡ some x) × (read context locals b ≡ some y)
-    pub cooks : (ty : Written-Type) → IsTypedOrFlag ty value → Cooks recipe ty x y value
+    pub coks : (ty : Written-Type) → IsTypedOrFlag ty value → Coks recipe ty x y value
 
   abbrev Ends : Recipe → List Mir.Operand → Option Action → Type 0
   Ends recipe sources action = (action ≡ none) ⊎ Raw recipe sources action
@@ -167,9 +167,9 @@ mod _ (context : Context) (locals : Locals) where
 
   of_one : (recipe : Recipe) (a : Mir.Operand) (mode : Mir.Mode) (x value : Value)
       → read context locals a ≡ some x
-      → ((ty : Written-Type) → IsTypedOrFlag ty value → Cooks recipe ty x x value)
+      → ((ty : Written-Type) → IsTypedOrFlag ty value → Coks recipe ty x x value)
       → Ends recipe [ a ] (gives_in mode value)
-  of_one _ a mode x value is_read cooks = inr (record {
+  of_one _ a mode x value is_read coks = inr (record {
     value = value;
     mode = mode;
     is_given = refl;
@@ -179,7 +179,7 @@ mod _ (context : Context) (locals : Locals) where
     x = x;
     y = x;
     are_read = (is_read, is_read);
-    cooks = cooks;
+    coks = coks;
   })
 
   of_cast :
@@ -188,9 +188,9 @@ mod _ (context : Context) (locals : Locals) where
       → ((own : Mir.Ty) (x value : Value)
           → convert own x ≡ some value
           → (ty : Written-Type) → IsTypedOrFlag ty value
-          → Cooks recipe ty x x value)
+          → Coks recipe ty x x value)
       → Ends recipe [ a ] (bind (cast_by context locals convert from to a) (gives_in mode))
-  of_cast recipe convert mode from to a cooks =
+  of_cast recipe convert mode from to a coks =
       or_none (Ends recipe [ a ]) (cast_by context locals convert from to a) _ (inl refl)
         λ value found.
           let (x, is_read, converted) = bind_found (read_as context locals from a) _ found in
@@ -201,7 +201,7 @@ mod _ (context : Context) (locals : Locals) where
               → (own : Mir.Ty) × (convert own x ≡ some value) =
             elim [ scalar own ↦ λ is. (own, is) | _ ↦ λ never. absurd (cc only never) ] in
           let (own, is) = by_type whole made in
-          of_one recipe a mode x value (read_so from a x is_read) (cooks own x value is)
+          of_one recipe a mode x value (read_so from a x is_read) (coks own x value is)
 
   pub raw_or_none : {rvalue : Mir.Rvalue} {recipe : Recipe} {sources : List Mir.Operand}
       → IsRecipe rvalue recipe sources
@@ -210,7 +210,7 @@ mod _ (context : Context) (locals : Locals) where
   raw_or_none (copies a) =
       or_none (Ends Recipe.Copies [ a ]) (read context locals a) _ (inl refl)
         λ x is_read. of_one Recipe.Copies a Mir.strict x x is_read λ _ _. refl
-  raw_or_none (chooses format a) =
+  raw_or_none (choses format a) =
       or_none (Ends Recipe.Copies [ a ]) (read_as context locals (Mir.Ty.maybe_nan format) a) _
         (inl refl)
         λ x is_read.
@@ -239,7 +239,7 @@ mod _ (context : Context) (locals : Locals) where
             x = x;
             y = y;
             are_read = (read_so ty a x first, second);
-            cooks = λ _ _. made;
+            coks = λ _ _. made;
           })
   raw_or_none (casts from to a) =
       of_cast Recipe.Converts cast_value Mir.strict from to a
@@ -280,19 +280,19 @@ mod _ (context : Context) (locals : Locals) where
 
 -- ## All lanes
 
-pub bad_or_all : (count : ℕ) (Bad : ℕ → Type 0) (Good : ℕ → Value → Type 0)
-    → ((index : ℕ) → index < count → Bad index ⊎ ((value : Value) × Good index value))
+pub bad_or_all : (count : ℕ) (Bad : ℕ → Type 0) (God : ℕ → Value → Type 0)
+    → ((index : ℕ) → index < count → Bad index ⊎ ((value : Value) × God index value))
     → ((index : ℕ) × (index < count) × Bad index)
-      ⊎ ((values : ℕ → Value) × ((index : ℕ) → index < count → Good index (values index)))
+      ⊎ ((values : ℕ → Value) × ((index : ℕ) → index < count → God index (values index)))
 bad_or_all zero _ _ _ = inr (λ _. Value.unit, λ _ never. absurd (omega only never))
-bad_or_all (suc count) Bad Good each = elim (each 0 (omega only)) [
+bad_or_all (suc count) Bad God each = elim (each 0 (omega only)) [
   | inl bad ↦ inl (0, omega only, bad)
-  | inr (first, good) ↦
-      elim (bad_or_all count (λ index. Bad (suc index)) (λ index. Good (suc index))
+  | inr (first, god) ↦
+      elim (bad_or_all count (λ index. Bad (suc index)) (λ index. God (suc index))
         λ index inside. each (suc index) (omega only inside)) [
           | inl (index, inside, bad) ↦ inl (suc index, omega only inside, bad)
           | inr (rest, others) ↦ inr (elim [ zero ↦ first | suc index ↦ rest index ],
-              elim [ zero ↦ λ _. good | suc index ↦ λ inside. others index (omega only inside) ])
+              elim [ zero ↦ λ _. god | suc index ↦ λ inside. others index (omega only inside) ])
         ]
 ]
 

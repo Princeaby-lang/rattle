@@ -32,7 +32,7 @@ module Re (n : ℕ) where
   open D ℕ public
 
 -- the neighbor y visible: with y taken for the record, the copy's clause as Agda stores it
--- type-checks too (R's second parameter is a function type that takes the extra argument)
+-- type-checks to (R's second parameter is a function type that takes the extra argument)
 module DV (B : Set) where
   module Inner (y : R (R B ℕ) (B → ℕ)) (c : R B ℕ) where
     open R c public

@@ -16,7 +16,7 @@ from Rattle.mid.specs.Grown use Sized, block_row
 from Rattle.mid.specs.Meaning use Regs, operand
 from Rattle.mid.specs.Shape use Below, Shaped, test_regs
 from Rattle.mid.types use BinOp, Func, Operand, Reg-Type as Reg, Term, Test-Type as Test
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.vector.specs.Chains use
     Across, AsksZero, ChainReady, Closing, Factor, Fitting, Followed, GapBelow, GapOf, GoesOn,
     Least, Lingers, LinkOk, Moving, OneLink, Onward, Over, Passing, Reach, Same, SameLinks, SameWay,
@@ -34,16 +34,16 @@ from Rattle.vector_theory.specs.Exposed use calm
 from Rattle.vector_theory.specs.Guards use Change, Gives
 from Rattle.vector_theory.specs.Lemmas.Guards use gives_Whole, gives_then
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use le_of_not-ltb, lt_of_ltb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use le_of_not-ltb, lt_of_ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, length-set, set
 from native.Nat use mul-le-mul_right, zero-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -257,7 +257,7 @@ Least-skip c k ρ v h none = (h.0,
 pick_low : (a v : ℕ)
     → a < 2 ^ 64
     → v < 2 ^ 64
-    → (x : Bool) → ltb (truncate w64 a) (truncate w64 v) ≡ x
+    → (x : Bol) → ltb (truncate w64 a) (truncate w64 v) ≡ x
     → (cond x a v < 2 ^ 64) × (cond x a v ≤ a) × (cond x a v ≤ v)
 pick_low a v la lv true e = let l = lt_of_ltb _ _ e in (omega, omega, omega)
 pick_low a v la lv false e = let l = le_of_not-ltb _ _ e in (omega, omega, omega)
@@ -357,13 +357,13 @@ test_below f b t y n sized shaped near is = rw is at (
     shaped.ends b (block_code f b)
       (graph_block f b shaped.whole near (omega (sized.nblocks, sized.blocks))))
 
-pick_next : (o : Bool) (y n x : ℕ) → (o ≡ true → y ≡ x) → (o ≡ false → n ≡ x) → cond o y n ≡ x
+pick_next : (o : Bol) (y n x : ℕ) → (o ≡ true → y ≡ x) → (o ≡ false → n ≡ x) → cond o y n ≡ x
 pick_next true y n x a b = a refl
 pick_next false y n x a b = b refl
 
 -- link k tests a gap, and its blocks and turn are those of c
 pub link_Branch :
-    (f : Func) (c c' : Chain) (k : ℕ) (t : Test) (y n : Label) (o : Bool) (s : Sides) (g : Gap)
+    (f : Func) (c c' : Chain) (k : ℕ) (t : Test) (y n : Label) (o : Bol) (s : Sides) (g : Gap)
     → c'.len ≡ c.len
     → ((j : ℕ) → block_of c' j ≡ block_of c j)
     → (link_at c' k).gap ≡ Option.some g
@@ -376,9 +376,9 @@ pub link_Branch :
     → (o ≡ false → n.id ≡ next_of c k)
     → LinkOk f c' k
 link_Branch f c c' k t y n o s g len same gap term sides seen over shut on_yes on_no = record {
-  decides = λ area ρ ρ' m m' ran room.
+  decides = λ area ρ ρ' m m' ran rom.
       let ran₁ = rw (up_way f c c' (suc k) λ j l. same j) at ran in
-      let open₁ = rw gap at room in
+      let open₁ = rw gap at rom in
       let told = sides.0 ρ' (seen area ρ ρ' m m' ran₁ open₁.0 open₁.2) in
       rw (same k, term, same ((k + 1) % c'.len), len)
         (ap some (rw told (pick_next o y.id n.id _ on_yes on_no)));
@@ -390,10 +390,10 @@ link_Branch f c c' k t y n o s g len same gap term sides seen over shut on_yes o
 pub link_stays :
     (f : Func) (c c' : Chain) (j k : ℕ) → OneLink c c' k → j ≢ k → LinkOk f c j → LinkOk f c' j
 link_stays f c c' j k (ready, len, same, others, last) ne ok = record {
-  decides = λ area ρ ρ' m m' ran room.
+  decides = λ area ρ ρ' m m' ran rom.
       let ran₁ = rw (up_way f c c' (suc j) λ i l. same i) at ran in
       rw (same j, same ((j + 1) % c'.len), len)
-        (ok.decides area ρ ρ' m m' ran₁ (rw (others j ne) at room));
+        (ok.decides area ρ ρ' m m' ran₁ (rw (others j ne) at rom));
   shuts = rw (others j ne, up_way f c c' c'.len λ i l. same i, len) ok.shuts;
   under = rw (others j ne) ok.under;
 }
@@ -455,7 +455,7 @@ pub Walked-more : (f : Func) (c c' : Chain) (start at : ℕ) (l : Link)
     → c'.len ≡ c.len + 1
     → l.block.id ≡ at
     → Walked f c' start
-Walked-more f c c' start at l long room (blocks, first) start_is near quiet links len block =
+Walked-more f c c' start at l long rom (blocks, first) start_is near quiet links len block =
     let here : get_or c'.links c.len no_link ≡ l =
       rw links (get_or-set_same c.links c.len l no_link omega) in
     let other : (j : ℕ) → j ≢ c.len → get_or c'.links j no_link ≡ get_or c.links j no_link =
@@ -496,7 +496,7 @@ pub Lasted-more : (f : Func) (c c' : Chain) (at seen seen' tested : ℕ) (l : Li
     → l.block.id ≡ at
     → seen' ≡ seen + (block_row f at).insts.len
     → Lasted f c' seen' tested
-Lasted-more f c c' at seen seen' tested l long room (near, ends, later) low links len last block
+Lasted-more f c c' at seen seen' tested l long rom (near, ends, later) low links len last block
       sum =
     let here : get_or c'.links c.len no_link ≡ l =
       rw links (get_or-set_same c.links c.len l no_link omega) in
@@ -521,7 +521,7 @@ pub Lasted-new : (f : Func) (c c' : Chain) (at seen : ℕ) (l : Link) (t : Test)
     → l.block.id ≡ at
     → (block_row f at).term ≡ Term.Branch t y n
     → Lasted f c' seen seen
-Lasted-new f c c' at seen l t y n long room links len last block term =
+Lasted-new f c c' at seen l t y n long rom links len last block term =
     let here : get_or c'.links c.len no_link ≡ l =
       rw links (get_or-set_same c.links c.len l no_link omega) in
     let at_here : block_of c' c.len ≡ at = ap (λ (x : Link). x.block.id) here ∙ block in
@@ -543,7 +543,7 @@ no_lines : (f : Func) (r : Run) → r.len ≡ 0 → map (line_of f) (rows f.inst
 no_lines f r is = rw is refl
 
 pub ready_links : (c c' : Chain) → ChainReady c → SameLinks c c' → ChainReady c'
-ready_links c c' ready (links, len, last, room) = (rw links ready.0, rw len ready.1, room)
+ready_links c c' ready (links, len, last, rom) = (rw links ready.0, rw len ready.1, rom)
 
 -- a way with no row after link last
 pub Followed-of : (f : Func) (c c' : Chain) (start seen : ℕ)
@@ -577,12 +577,12 @@ pub Followed-whole : (f : Func) (c c' : Chain) (start : ℕ)
     → Walked f c start
     → c'.links ≡ c.links
     → c'.len ≡ c.len
-    → Room c'.list
+    → Rom c'.list
     → c'.last + 1 ≡ c'.len
     → GoesOn (block_row f (block_of c c'.last)).term
     → Followed f c' start
-Followed-whole f c c' start ready (blocks, first) links len room last ends = record {
-  ready = ((rw links ready.0, rw len ready.1, room), λ k l. rw links (blocks k (rw len at l)).0);
+Followed-whole f c c' start ready (blocks, first) links len rom last ends = record {
+  ready = ((rw links ready.0, rw len ready.1, rom), λ k l. rw links (blocks k (rw len at l)).0);
   some = omega;
   first = rw links (first omega);
   quiet = λ k l. rw links (blocks k (rw len at l)).1;
@@ -616,7 +616,7 @@ pushed s at = record {
 }
 
 pub pushed_ready : (s : Chain) (at : Label) → ChainReady s → s.len < 40 → ChainReady (pushed s at)
-pushed_ready s at ready room = (length-set s.links s.len _ ∙ ready.0, omega, ready.2)
+pushed_ready s at ready rom = (length-set s.links s.len _ ∙ ready.0, omega, ready.2)
 
 -- ---- the turns that every gap leaves
 abbrev pub LeastSoFar : Chain → ℕ → Reg → Reg → Change

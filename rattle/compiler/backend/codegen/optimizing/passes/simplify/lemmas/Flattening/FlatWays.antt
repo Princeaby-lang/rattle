@@ -7,7 +7,7 @@ from Rattle.check_reshape.specs.Paths use code_at
 from Rattle.mid.specs.Meaning use effect
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.simplify.specs.Flattening use Flat, Flattening, input_of, last_move, no_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd.Moves use Ran
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnds use
     Fs₁, end_of_lem, no_in, opened_view, open₁, ss₁, yes_in
@@ -19,7 +19,7 @@ from Rattle.simplify_theory.specs.Uses use All, end_inputs, inputs, lhs, rhs
 from Rattle.walk_theory.specs.Lemmas.Defined use All-with
 from Rattle.walk_theory.specs.Lemmas.Lines use Pure-of
 from Rattle.walk_theory.specs.Walked use NotIn, ◌∈◌
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, []
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -59,33 +59,33 @@ Ran-Select t d y n l r u v = record {
 }
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
     (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks) where
   abbrev Y₁ : List Inst
-  Y₁ = yes_in f₀ f a roles i H good A S b F inside near
+  Y₁ = yes_in f₀ f a roles i H god A S b F inside near
 
   abbrev N₁ : List Inst
-  N₁ = no_in f₀ f a roles i H good A S b F inside near
+  N₁ = no_in f₀ f a roles i H god A S b F inside near
 
-  abbrev opens : ℕ → Bool
-  opens = open₁ f₀ f a roles i H good A S b F inside near
+  abbrev opens : ℕ → Bol
+  opens = open₁ f₀ f a roles i H god A S b F inside near
 
   -- what the test reads is no phi register
   test_plain : (o : Operand) → o ∈ end_inputs (code_at f₀ b).1 → no_phi roles o
   test_plain (Operand.Reg q) m₀ =
-      ((Fs₁ f₀ f a roles i H good A S b F inside near).end_reads b q.id (code_at f₀ b)
-        (Operand.Reg q) inside (code₀ f₀ f a roles i H good A b near) m₀ refl).0
+      ((Fs₁ f₀ f a roles i H god A S b F inside near).end_reads b q.id (code_at f₀ b)
+        (Operand.Reg q) inside (code₀ f₀ f a roles i H god A b near) m₀ refl).0
   test_plain (Operand.Imm n) m₀ = tt
 
   pub lhs_plain : no_phi roles (lhs F.diamond.test)
   lhs_plain =
       test_plain (lhs F.diamond.test)
-        (rw (end_of_lem f₀ f a roles i H good A S b F inside near) (Memᴰ.head refl))
+        (rw (end_of_lem f₀ f a roles i H god A S b F inside near) (Memᴰ.head refl))
 
   pub rhs_plain : no_phi roles (rhs F.diamond.test)
   rhs_plain =
       test_plain (rhs F.diamond.test)
-        (rw (end_of_lem f₀ f a roles i H good A S b F inside near) (Memᴰ.tail (Memᴰ.head refl)))
+        (rw (end_of_lem f₀ f a roles i H god A S b F inside near) (Memᴰ.tail (Memᴰ.head refl)))
 
   -- a register that both ways write reads no phi register, on either way
   pub open_plain : (r : ℕ) (o : Operand)
@@ -104,12 +104,12 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
 
   -- the selects
   pub ss_phi : (p : Inst × Reg)
-      → p ∈ ss₁ f₀ f a roles i H good A S b F inside near
+      → p ∈ ss₁ f₀ f a roles i H god A S b F inside near
       → (x : ℕ × ℕ) × (phi_of roles p.1.id ≡ some x)
   ss_phi p k = let (yv, x, has, at, mem, form) = ss_in F.lines.1 p k in (x, has)
 
   pub ss_plain : (p : Inst × Reg)
-      → p ∈ ss₁ f₀ f a roles i H good A S b F inside near
+      → p ∈ ss₁ f₀ f a roles i H god A S b F inside near
       → All (no_phi roles) (inputs p.0)
   ss_plain p k =
       let (yv, x, has, at, mem, form) = ss_in F.lines.1 p k in
@@ -119,7 +119,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         | inr e ↦ rw e (lhs_plain, (rhs_plain, (pi.0, (pi.1, tt))))
       ]
 
-  pub ss_Ran : (p : Inst × Reg) → p ∈ ss₁ f₀ f a roles i H good A S b F inside near → Ran p.0 p.1
+  pub ss_Ran : (p : Inst × Reg) → p ∈ ss₁ f₀ f a roles i H god A S b F inside near → Ran p.0 p.1
   ss_Ran p k =
       let (yv, x, has, at, mem, form) = ss_in F.lines.1 p k in
       let pi = F.is.plain_inputs p.1 yv x mem has at in
@@ -134,8 +134,8 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       ]
 
   pub ss_cross : (p q : Inst × Reg)
-      → p ∈ ss₁ f₀ f a roles i H good A S b F inside near
-      → q ∈ ss₁ f₀ f a roles i H good A S b F inside near
+      → p ∈ ss₁ f₀ f a roles i H god A S b F inside near
+      → q ∈ ss₁ f₀ f a roles i H god A S b F inside near
       → All (NotIn q.1.id) (inputs p.0)
   ss_cross p q k n =
       let (x, has) = ss_phi q n in

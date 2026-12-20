@@ -4,14 +4,14 @@
 The compiler of matches is the crate `antt-matches` and the part of `antt-refiner` that calls it (`src/matches/`).
 The kernel types the term that the compiler makes, so a fault there cannot prove anything false.
 But a well-typed term can still compute something else than the written clauses say, and the kernel does not know the clauses.
-The check of clauses holds the term to the text; this tool measures what it catches, and a change that blinds it turns the run red.
-It is made to run by night; the gate (`./devloop.sh`) should run only `--self-test`, which takes under a second.
+The check of clauses holds the term to the text; this tol measures what it catches, and a change that blinds it turns the run red.
+It is made to run by night; the gate (`./devlop.sh`) should run only `--self-test`, which takes under a second.
 
 ## How to run it
 
 ```
-python3 tools/match-faults/run.py --tree TREE --work DIR --jobs 10
-python3 tools/match-faults/run.py --self-test
+python3 tols/match-faults/run.py --tree TREE --work DIR --jobs 10
+python3 tols/match-faults/run.py --self-test
 ```
 
 `TREE` is an AnTT tree, which is only read.
@@ -20,7 +20,7 @@ A run first empties `DIR/tree`, `DIR/texts`, `DIR/out` and `DIR/target`.
 The build is `--offline`: it fetches nothing, so the machine must have built AnTT at this `Cargo.lock` before, or the run ends `COULD NOT RUN`.
 The build and every run of AnTT are at `nice 19`, and `--jobs` bounds both.
 
-1. It copies `Cargo.toml`, `Cargo.lock`, `crates/`, `kernels/` and `tools/` to `DIR/tree`.
+1. It copies `Cargo.toml`, `Cargo.lock`, `crates/`, `kernels/` and `tols/` to `DIR/tree`.
 2. It makes every edit of `faults.py` in the copy, all at once.
    Each fault sleeps until the environment variable `ANTT_MATCH_FAULTS` names it, so one build serves every run.
    No file of `TREE` changes, and AnTT itself has no such switch.
@@ -68,10 +68,10 @@ Under a fault that leaves the function right (`faults.py` marks them), any refus
 | word | exit | meaning |
 |---|---|---|
 | `GREEN` | 0 | every cell came out as the table has it |
-| `RED` | 1 | some cell differs from the table; or, in the self-test, the tool's own files do not fit each other |
+| `RED` | 1 | some cell differs from the table; or, in the self-test, the tol's own files do not fit each other |
 | `COULD NOT RUN` | 3 | an edit does not fit, the build failed, the table is not whole, the control did not bite, or this script failed |
 
-The line is the last of standard output, and `DIR/out/line.txt` holds it too:
+The line is the last of standard output, and `DIR/out/line.txt` holds it to:
 
 ```
 MATCH-FAULTS GREEN: planted E of E; texts T; runs R; by column: nobody: seen a, unseen b, without effect c, false alarms d; check: …; against the table: the same s, NOW UNSEEN k (NAMES), newly seen j (NAMES), otherwise different m (NAMES); control bites
@@ -99,8 +99,8 @@ The line then says `control bites`; otherwise the run ends `COULD NOT RUN` and c
 2. Give it a line in `FAULTS`: its name, whether the compiled function is wrong under it, what it is, where.
    A fault is of interest only if the kernel ADMITS the function that it makes.
 3. Name it in the `FAULTS` line of a text that draws it, or write one. Show that it fires: under `nobody` the cell must be `unseen`.
-4. Run the tool, read `DIR/out/found.tsv`, and copy the new rows into `expected.tsv` in a change that says why.
+4. Run the tol, read `DIR/out/found.tsv`, and copy the new rows into `expected.tsv` in a change that says why.
 
 **When an old text no longer fits** the run ends `COULD NOT RUN`, and so does the self-test, naming the file and the edit's first line.
 The code has moved: find where the planted step now lies and mend the edit. Do not delete the fault.
-**The built-in prelude goes through the compiler of matches too.** A fault that breaks it fails every text; narrow the fault (as `m3` and `m9` are).
+**The built-in prelude goes through the compiler of matches to.** A fault that breaks it fails every text; narrow the fault (as `m3` and `m9` are).

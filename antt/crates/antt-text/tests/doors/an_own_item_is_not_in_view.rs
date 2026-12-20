@@ -39,7 +39,7 @@ use common::*;
 
 // ---- the roads ----
 
-/// A way to have an item checked and installed: the doors called, in order.
+/// A way to have an item checked and installed: the dors called, in order.
 #[derive(Clone, Copy, Debug)]
 enum Road {
     /// `add_definition`, `add_assumed_definition`, `add_data`, `add_record`.
@@ -165,10 +165,10 @@ struct Held {
     /// The id of every installed item.
     items: Vec<ItemRef>,
     /// Whether each name that a case gives an item is taken: `D`, `F`, `L`.
-    names_taken: [bool; 3],
+    names_taken: [bol; 3],
     /// How many constructors bear each name that a case gives a constructor.
     constructors: [usize; 10],
-    load_in_flight: bool,
+    load_in_flight: bol,
 }
 
 fn held(g: &Globals) -> Held {
@@ -215,7 +215,7 @@ fn next_ids(g: &Globals) -> [ItemRef; 3] {
 
 /// What a refusal does to the ids. `before` is [`next_ids`] before the case, and `prepared` the kind
 /// of each item that the case submitted. By every road an id is issued once: each item that was
-/// prepared and not installed, by the caller or inside a one-shot door, has spent its id, so the next
+/// prepared and not installed, by the caller or inside a one-shot dor, has spent its id, so the next
 /// id of its kind lies past it.
 fn assert_ids_after_a_refusal(g: &Globals, before: [ItemRef; 3], prepared: &[Kind], what: &str) {
     let mut expected = before;
@@ -417,7 +417,7 @@ fn an_item_does_not_hold_itself() {
 /// load `L` is checked FIRST, so that it is on the load's board when `D` is checked, and the load
 /// then installs nothing, because it stops at the first item refused. The twin: the same two items
 /// with `L` before `D`. The id that `D` had in the case names nothing afterward. Nor does the id that
-/// `L` had, though in a load `L` was admitted. (By the one-shot doors there was no `L` in the case: the id
+/// `L` had, though in a load `L` was admitted. (By the one-shot dors there was no `L` in the case: the id
 /// that `D` named had not been issued, and the twin's `L` gets it.)
 fn a_later_name_is_refused(
     what: &str,
@@ -430,8 +430,8 @@ fn a_later_name_is_refused(
         let two = two(&mut g);
         let (before, ids) = (held(&g), next_ids(&g));
         let l = |g: &Globals| second.holding(g.terms(), "L", two_ty(g.terms(), two));
-        let in_order = |g: &mut Globals, d_first: bool, named: ItemRef| {
-            let mut prepare = |is_d: bool| match is_d {
+        let in_order = |g: &mut Globals, d_first: bol, named: ItemRef| {
+            let mut prepare = |is_d: bol| match is_d {
                 true => write(g, two, named).prepare(g),
                 false => l(g).prepare(g),
             };
@@ -573,7 +573,7 @@ fn a_definition_is_not_mentioned_in_its_type_or_its_body() {
 /// Δ4a: `· ⊢_Σ Γ_P tele` and `p̄ : Γ_P ⊢_Σ Θ tele`. The type former `D` of
 /// `record D (p : Two) : Type 0 {f : Two}`, mentioned in the parameter's type and in the field's:
 /// `let _ : Two → Type 0 = D in Two` for `Two`. (With `D` in view that would be well typed, in the
-/// parameter's type too: the type is `Two` by computation.) The twin mentions `E`, the same record
+/// parameter's type to: the type is `Two` by computation.) The twin mentions `E`, the same record
 /// declared before.
 #[test]
 fn a_record_is_not_mentioned_in_its_parameters_or_its_fields() {
@@ -625,7 +625,7 @@ fn own_sort_or_two(g: &Globals, two: DataId, whose: Whose) -> TmId {
 }
 
 /// S3, and the reason for it. `data D : Type 0 = c (e : D → Empty)`, the field external: the
-/// textbook negative occurrence, from which `Empty` has an element. The twin:
+/// textbok negative occurrence, from which `Empty` has an element. The twin:
 /// `c (e : Two → Empty)`.
 #[test]
 fn a_field_does_not_take_the_sort_as_its_domain() {
@@ -863,7 +863,7 @@ const CONSTANTS: [Constant; 4] = [
 ];
 
 /// `then`, after a mention of the constant `constant` of the family `of`. Where the mention needs
-/// another constant of a family too, to be well typed, that one is `beside`'s:
+/// another constant of a family to, to be well typed, that one is `beside`'s:
 /// ```text
 /// let _ : Two → Two → Type 0 = of                                    in then
 /// let _ : beside a a         = of.pt                                 in then

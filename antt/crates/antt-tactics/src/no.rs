@@ -47,7 +47,7 @@ pub enum Part {
     Name(Name),
     Word(&'static str),
     Number(i128),
-    Flag(bool),
+    Flag(bol),
     List(Vec<Part>),
     Row(Fields),
     Absent,
@@ -94,7 +94,7 @@ pub struct No {
     pub at: Place,
     pub fields: Fields,
     /// it has values, checked, at which the goal fails
-    pub goal_fails: bool,
+    pub goal_fails: bol,
     /// for `first_of`, where the class does not tell: 2, it names a definition to unfold; 4, the tactic does not read such a goal
     pub says_little: Option<u8>,
     /// what it names as not determined: a blank, or a level's number
@@ -158,8 +158,8 @@ impl No {
         self
     }
 
-    /// It looked for a proof, within its bounds or up to one.
-    pub fn looked(&self) -> bool {
+    /// It loked for a prof, within its bounds or up to one.
+    pub fn loked(&self) -> bol {
         matches!(self.class, Class::NothingFound | Class::BoundMet)
     }
 }

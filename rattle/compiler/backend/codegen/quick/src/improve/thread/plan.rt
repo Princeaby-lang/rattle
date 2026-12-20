@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Looks for ways around tests. `check.rt` has the last word.
+//! Loks for ways around tests. `check.rt` has the last word.
 
 ghost { from Rattle.flat.specs.Deciding use IsReady };
 ghost { from Rattle.flat.specs.Dispatching use IsWithin };
@@ -35,7 +35,7 @@ struct Exit {
 /// The values that are computed just before a test.
 #[derive(Clone, Copy)]
 struct Segment {
-    is_open: bool,
+    is_open: bol,
     /// `NONE` until the first.
     start: u32,
     len: u32,
@@ -55,12 +55,12 @@ pub struct Search {
     pub plan: Plan,
     pub lives: Lives,
     /// The positions after the start of a segment, up to its test.
-    pub are_inside: Table<bool>,
-    pub are_dropped: Table<bool>,
+    pub are_inside: Table<bol>,
+    pub are_dropped: Table<bol>,
     /// The new label and the test of the segment that starts here.
     hoists: Table<(Label, u32)>,
     /// The variables on which a later test depends.
-    are_tested: Table<bool>,
+    are_tested: Table<bol>,
     pub picks: Picks,
     /// The end of the latest span for which conditional moves stand, or `NONE` if none may.
     pub picked_to: u32,
@@ -68,15 +68,15 @@ pub struct Search {
     pub ways: u32,
 }
 
-/// What a first look at a function promises.
+/// What a first lok at a function promises.
 #[derive(Clone, Copy)]
 pub struct Survey {
-    has_way: bool,
-    may_pick: bool,
+    has_way: bol,
+    may_pick: bol,
 }
 
 impl Survey {
-    pub fn has_start(self, b: &Builder) -> bool
+    pub fn has_start(self, b: &Builder) -> bol
         requires { IsReady b.now }
     {
         self.has_way || self.may_pick && has_candidate(b)
@@ -151,7 +151,7 @@ impl Search {
     }
 
     /// Says whether there is any way.
-    pub fn make(&mut self, b: &Builder, walk: &mut Walk, may_pick: bool) -> bool
+    pub fn make(&mut self, b: &Builder, walk: &mut Walk, may_pick: bol) -> bol
         requires { IsReady b.now × (length self.old.are_tested ≡ length b.now.variables) }
         ensures can { IsTrue result → CanVerify b.now self.new }
         ensures again { length self.new.are_tested ≡ length b.now.variables }
@@ -175,7 +175,7 @@ impl Search {
 
     /// Says whether no run comes to the next position.
     #[inline(always)]
-    fn visit(&mut self, b: &Builder, walk: &mut Walk, position: u32, is_dead: bool) -> bool
+    fn visit(&mut self, b: &Builder, walk: &mut Walk, position: u32, is_dead: bol) -> bol
         requires { CanSearch b.now self.old × (position < length b.now.ops) }
         ensures { CanSearch b.now self.new }
     {
@@ -195,21 +195,21 @@ impl Search {
     }
 
     #[inline(always)]
-    fn may_start(&self, b: &Builder, op: Op) -> bool
+    fn may_start(&self, b: &Builder, op: Op) -> bol
         requires { CanSearch b.now self.now × HasNamed b.now op }
     {
         op.kind == Kind::Set && self.are_tested.item(op.c) && is_known(b, op.a)
     }
 
     /// A way around a later test comes first.
-    fn pick(&mut self, b: &Builder, start: u32) -> bool
+    fn pick(&mut self, b: &Builder, start: u32) -> bol
         requires { CanSearch b.now self.old × (start < length b.now.ops) }
         ensures { CanSearch b.now self.new }
     {
         let Some(set) = first_set(b, start) else {
             return false;
         };
-        if self.are_dropped.item(start) || self.may_start(b, b.at(set)) || !self.plan.has_room() {
+        if self.are_dropped.item(start) || self.may_start(b, b.at(set)) || !self.plan.has_rom() {
             return false;
         }
         let end = self.picks.pick(b, &mut self.plan, &self.lives, start, set);
@@ -217,11 +217,11 @@ impl Search {
         end > 0
     }
 
-    fn bypass(&mut self, b: &Builder, walk: &mut Walk, start: u32) -> bool
+    fn bypass(&mut self, b: &Builder, walk: &mut Walk, start: u32) -> bol
         requires { CanSearch b.now self.old × (start < length b.now.ops) }
         ensures { CanSearch b.now self.new }
     {
-        if !self.plan.has_room() {
+        if !self.plan.has_rom() {
             return false;
         }
         let offset = self.plan.ops.len();
@@ -275,7 +275,7 @@ impl Search {
         let (mut exit, mut segment, mut has_decided) = (None, CLOSED, false);
         for _step in 0..MAX_WAY_STEPS {
             let position = walk.position;
-            if position >= b.position() || walk.index > MAX_WAY_COPIES || !self.plan.has_room() {
+            if position >= b.position() || walk.index > MAX_WAY_COPIES || !self.plan.has_rom() {
                 break;
             }
             let op = b.at(position);
@@ -330,7 +330,7 @@ impl Search {
     }
 
     /// Nothing past the test's label reads the segment's values.
-    fn may_hoist(&self, b: &Builder, segment: Segment, branch: u32) -> bool
+    fn may_hoist(&self, b: &Builder, segment: Segment, branch: u32) -> bol
         requires { CanSearch b.now self.now × (branch < length b.now.ops) }
         ensures { IsTrue result → segment.start < branch }
     {
@@ -354,7 +354,7 @@ impl Search {
     }
 
     /// Writes a copy of the operation that the walk is at.
-    fn repeat(&mut self, b: &Builder, walk: &mut Walk, op: Op) -> bool
+    fn repeat(&mut self, b: &Builder, walk: &mut Walk, op: Op) -> bol
         requires {
             (IsAtWork b.now self.old walk.old × IsWithin self.old.plan 0)
             × HasNamed b.now op
@@ -421,7 +421,7 @@ impl Search {
     {
         let offset = self.plan.ops.len();
         walk.begin(start, start + offset);
-        while walk.position < branch.min(b.position()) && self.plan.has_room() {
+        while walk.position < branch.min(b.position()) && self.plan.has_rom() {
             let op = b.at(walk.position);
             self.are_inside.put(walk.position + 1, true);
             if is_still(op) {
@@ -430,7 +430,7 @@ impl Search {
                 return;
             }
         }
-        if walk.position >= b.position() || !self.plan.has_room() {
+        if walk.position >= b.position() || !self.plan.has_rom() {
             return;
         }
         if let Some(test) = self.copy(b, walk, b.at(walk.position)) {
@@ -445,7 +445,7 @@ impl Search {
 
 /// Whether a way gets from here to the end of the block, if it does so from the next position.
 #[inline(always)]
-fn is_clear_from(op: Op, is_clear: bool) -> bool {
+fn is_clear_from(op: Op, is_clear: bol) -> bol {
     match op.kind {
         Kind::Label | Kind::Jump | Kind::Branch => true,
         Kind::Nothing | Kind::Constant | Kind::Frame | Kind::Set => is_clear,
@@ -455,7 +455,7 @@ fn is_clear_from(op: Op, is_clear: bool) -> bool {
 
 /// Whether the operation itself says what the low byte is.
 #[inline(always)]
-fn is_known(b: &Builder, value: Value) -> bool
+fn is_known(b: &Builder, value: Value) -> bol
     requires { IsIndexed b.now × (value < length b.now.ops) }
 {
     let op = b.at(value);
@@ -467,7 +467,7 @@ fn is_known(b: &Builder, value: Value) -> bool
     low != ANY && b.op(low).kind == Kind::Constant
 }
 
-fn is_taken(b: &Builder, walk: &Walk, op: Op) -> Option<bool>
+fn is_taken(b: &Builder, walk: &Walk, op: Op) -> Option<bol>
     requires { IsIndexed b.now × HasNamed b.now op }
 {
     if op.kind == Kind::Jump {

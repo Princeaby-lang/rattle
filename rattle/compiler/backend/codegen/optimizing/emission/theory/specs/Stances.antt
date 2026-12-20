@@ -12,8 +12,8 @@ from Rattle.x64_layout_theory.specs.Laid use Each
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Instructions use
     address_of, gpr, literal, mask, mem, to_gpr, to_mem, to_vec, to_whole, vec, whole
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -22,23 +22,23 @@ from std.Path use ◌≡◌
 -- of pushes or pops it is `height` above its place below the frame.
 pub data Stance : Type 0 where
   framed bare either : Stance
-  stacking : (is_popping : Bool) (height : ℕ) → Stance
+  stacking : (is_popping : Bol) (height : ℕ) → Stance
 
 -- Where it is in one run of the code.
 pub data Level : Type 0 where
   below above : Level
   between : (height : ℕ) → Level
 
-abbrev pub is_bare : Stance → Bool
+abbrev pub is_bare : Stance → Bol
 is_bare bare = true
 is_bare (stacking _ _) = true
 is_bare _ = false
 
-abbrev pub is_raised : Level → Bool
+abbrev pub is_raised : Level → Bol
 is_raised below = false
 is_raised _ = true
 
-abbrev pub allows : Stance → Level → Bool
+abbrev pub allows : Stance → Level → Bol
 allows framed below = true
 allows bare above = true
 allows either below = true
@@ -47,7 +47,7 @@ allows (stacking _ height) (between same) = eqb height same
 allows _ _ = false
 
 -- The second allows what the first does.
-abbrev pub flows : (from to : Stance) → Bool
+abbrev pub flows : (from to : Stance) → Bol
 flows (stacking _ _) _ = false
 flows _ either = true
 flows framed framed = true
@@ -55,13 +55,13 @@ flows bare bare = true
 flows _ _ = false
 
 -- The stack pointer goes up by a pop, or down by a push.
-abbrev pub rises : (from to : Stance) → Bool
+abbrev pub rises : (from to : Stance) → Bol
 rises framed bare = true
 rises framed (stacking _ _) = true
 rises (stacking true _) _ = true
 rises _ _ = false
 
-abbrev pub sinks : (from to : Stance) → Bool
+abbrev pub sinks : (from to : Stance) → Bol
 sinks bare framed = true
 sinks bare (stacking _ _) = true
 sinks (stacking false _) _ = true
@@ -70,8 +70,8 @@ sinks _ _ = false
 -- What holds on each way to an item.
 pub record Known : Type 0 where
   pub stance : Stance
-  pub is_checked : Bool  -- the frame ends above the stack's limit
-  pub is_based : Bool  -- `rbp` points into the frame, or this item makes it
+  pub is_checked : Bol  -- the frame ends above the stack's limit
+  pub is_based : Bol  -- `rbp` points into the frame, or this item makes it
 
 -- A signal's handler leaves this many bytes below the stack pointer alone.
 abbrev pub red_zone : ℕ
@@ -140,7 +140,7 @@ mod _ (top : ℕ) where
   abbrev pub Either : {A : Type 0} (Stays : A → Type 0) (Shifts : A → A → Type 0) → A → A → Type 0
   Either Stays Shifts old new = (Stays old × (new ≡ old)) ⊎ Shifts old new
 
-  -- A pointer may reach all of the frame too.
+  -- A pointer may reach all of the frame to.
   abbrev pub TakesNoFarAddress : Op → Type 0
   TakesNoFarAddress (Op.Lea _ _ address) = SparesAddress address ⊎ (top ≤ red_zone)
   TakesNoFarAddress _ = Unit
@@ -161,7 +161,7 @@ WritesOther number (to_gpr written) = ¬ (written ≡ number)
 WritesOther _ _ = Unit
 
 mod _ (base : ℕ) where
-  abbrev pub sets_base : Op → Bool
+  abbrev pub sets_base : Op → Bol
   sets_base (Op.Lea Size.S64 to (Mem.Base from (pos distance))) =
       eqb to.n base_register && eqb from.n rsp && eqb distance base
   sets_base _ = false

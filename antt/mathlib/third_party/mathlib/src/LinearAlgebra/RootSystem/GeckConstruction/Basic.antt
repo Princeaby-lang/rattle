@@ -3,22 +3,22 @@
 -- Authors: Oliver Nash
 -- Modified by Anthropic, 2026-12-13
 --
--- # Geck's construction of a Lie algebra associated to a root system
+-- # Geck's construction of a Lie algebra associated to a rot system
 --
 -- This file contains an implementation of Geck's construction of a semisimple Lie algebra from a
--- reduced crystallographic root system. It follows [Geck][Geck2017] quite closely.
+-- reduced crystallographic rot system. It follows [Geck][Geck2017] quite closely.
 --
 -- ## Main definitions:
--- * `RootPairing.GeckConstruction.lie_algebra`: the Geck construction of the Lie algebra associated
---   to a root system with distinguished base.
--- * `RootPairing.GeckConstruction.cartan_subalgebra`: a distinguished subalgebra corresponding to a
+-- * `RotPairing.GeckConstruction.lie_algebra`: the Geck construction of the Lie algebra associated
+--   to a rot system with distinguished base.
+-- * `RotPairing.GeckConstruction.cartan_subalgebra`: a distinguished subalgebra corresponding to a
 --   Cartan subalgebra of the Geck construction.
--- * `RootPairing.GeckConstruction.cartan_subalgebra-le-lie_algebra`: the distinguished subalgebra
+-- * `RotPairing.GeckConstruction.cartan_subalgebra-le-lie_algebra`: the distinguished subalgebra
 --   is contained in the Geck construction.
 --
 -- ## Alternative approaches
 --
--- There are at least three ways to construct a Lie algebra from a root system:
+-- There are at least three ways to construct a Lie algebra from a rot system:
 -- 1. As a quotient of a free Lie algebra, using the Serre relations
 -- 2. Directly defining the Lie bracket on H ⊕ K^|Φ|
 -- 3. The Geck construction
@@ -26,17 +26,17 @@
 -- We comment on these as follows:
 -- 1. This construction takes just a matrix as input. It yields a semisimple Lie algebra iff the
 --    matrix is a Cartan matrix but it is quite a lot of work to prove this. On the other hand, it
---    also allows construction of Kac-Moody Lie algebras. It has been implemented as
+--    also allows construction of Kac-Mody Lie algebras. It has been implemented as
 --    `Matrix.ToLieAlgebra`.
--- 2. This construction takes a root system with base as input, together with sufficient additional
---    data to determine a collection of extraspecial pairs of roots. The additional data for the
+-- 2. This construction takes a rot system with base as input, together with sufficient additional
+--    data to determine a collection of extraspecial pairs of rots. The additional data for the
 --    extraspecial pairs is required to pin down certain signs when defining the Lie bracket. (These
 --    signs can be interpreted as a set-theoretic splitting of Tits's extension of the Weyl group by
 --    an elementary 2-group of order 2ˡ where `l` is the rank.)
--- 3. This construction takes a root system with base as input and is implemented here.
+-- 3. This construction takes a rot system with base as input and is implemented here.
 --
--- There seems to be no known construction of a Lie algebra from a root system without first
--- choosing a base: https://mathoverflow.net/questions/495434/
+-- There seems to be no known construction of a Lie algebra from a rot system without first
+-- chosing a base: https://mathoverflow.net/questions/495434/
 
 use mathlib.Algebra.Algebra.Defs.Algebra
 from mathlib.Algebra.Lie.Abelian use IsLieAbelian, IsTrivial-lie-zero
@@ -90,7 +90,7 @@ use mathlib.LinearAlgebra.LinearIndependent.Defs.LinearIndependent
 from mathlib.LinearAlgebra.Matrix.Defs use
     Matrix, Matrix-add_comm_group, Matrix-add_comm_monoid, Matrix-add_zero_class, Matrix-coded,
     Matrix-has_module, Matrix-neg, Matrix-smul, Matrix-unwrap-cast, Matrix-zero
-from mathlib.LinearAlgebra.RootSystem.Defs use RootPairing
+from mathlib.LinearAlgebra.RotSystem.Defs use RotPairing
 use mathlib.Logic.Equiv.Defs.Equiv
 use mathlib.Logic.Function.Basic.Involutive
 use mathlib.Order.Hom.Basic.OrderIso
@@ -236,19 +236,19 @@ mod Pi where
   pub from mathlib.Algebra.Notation.Pi.Basic.Pi use single-eq_of_ne, single_apply, single₁
   pub from mathlib.Algebra.Notation.Pi.Defs.Pi use zero_apply
 
-pub mod RootPairing where
-  pub from mathlib.LinearAlgebra.RootSystem.Base.RootPairing use Base
-  pub from mathlib.LinearAlgebra.RootSystem.Chain.RootPairing use
+pub mod RotPairing where
+  pub from mathlib.LinearAlgebra.RotSystem.Base.RotPairing use Base
+  pub from mathlib.LinearAlgebra.RotSystem.Chain.RotPairing use
       chain_bot_coeff, chain_top_coeff, chain_top_coeff-reflection_perm_right
-  pub from mathlib.LinearAlgebra.RootSystem.Defs.RootPairing use
-      IsRootSystem, index_neg, index_neg-neg, ne-zero, reflection_apply_self, root-reflection_perm
-  pub from mathlib.LinearAlgebra.RootSystem.IsValuedIn.RootPairing use
+  pub from mathlib.LinearAlgebra.RotSystem.Defs.RotPairing use
+      IsRotSystem, index_neg, index_neg-neg, ne-zero, reflection_apply_self, rot-reflection_perm
+  pub from mathlib.LinearAlgebra.RotSystem.IsValuedIn.RotPairing use
       IsCrystallographic, pairing_in, pairing_in-reflection_perm_self_left
 
   pub mod Base where
-    pub from mathlib.LinearAlgebra.RootSystem.CartanMatrix.RootPairing.Base use
+    pub from mathlib.LinearAlgebra.RotSystem.CartanMatrix.RotPairing.Base use
         cartan_matrix, cartan_matrix-Nondegenerate
-    unfoldable pub from mathlib.LinearAlgebra.RootSystem.CartanMatrix.RootPairing.Base use
+    unfoldable pub from mathlib.LinearAlgebra.RotSystem.CartanMatrix.RotPairing.Base use
         cartan_matrix_in
 
 mod Set where
@@ -287,13 +287,13 @@ mod Sum where
   unfoldable pub from mathlib.Core.Core.Sum use ctor_idx
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-pub mod RootPairing where
+pub mod RotPairing where
   pub mod GeckConstruction where
-    -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a root system.
+    -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a rot system.
     unfoldable pub h {ℓ κ μ ν} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RootPairing ι R M N}
+        ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RotPairing ι R M N}
         ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
         → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
     h {P} i =
@@ -303,7 +303,7 @@ pub mod RootPairing where
     mod _ {ℓ κ μ ν} {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ}
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃dι : DecidableEq ι⦄
-        {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support) where
+        {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support) where
       pub h_def :
           h {b = b} i ≡ Matrix.from_blocks 𝟘 𝟘 𝟘 (Matrix.diagonal λ x. ℤ↑ (pairing_in P ℤ x i.0))
       unfolding DFunLike.coe Equiv.refl Matrix Matrix.diagonal Matrix.of h
@@ -312,10 +312,10 @@ pub mod RootPairing where
             (fun_ext λ a. fun_ext λ c. ite_congr {c = a ≡ᵖ c} refl (λ _. refl) λ _. refl)
 
       pub h-eq-diagonal :
-          RootPairing.GeckConstruction.h {b = b} i
+          RotPairing.GeckConstruction.h {b = b} i
           ≡ Matrix.diagonal (Sum.elim 𝟘 λ x. ℤ↑ (pairing_in P ℤ x i.0))
       unfolding DFunLike.coe Equiv.refl Matrix.diagonal Matrix.from_blocks Matrix.of
-          RootPairing.GeckConstruction.h Sum.elim
+          RotPairing.GeckConstruction.h Sum.elim
       h-eq-diagonal = fun_ext λ a. fun_ext (go a)
         where
           sl : ↥ b.support → ↥ b.support ⊎ ι
@@ -333,7 +333,7 @@ pub mod RootPairing where
           isr (Sum.inr _) = Unit
 
           go : (a c : ↥ b.support ⊎ ι)
-              → RootPairing.GeckConstruction.h {b = b} i a c
+              → RotPairing.GeckConstruction.h {b = b} i a c
                 ≡ Matrix.diagonal (Sum.elim 𝟘 λ x. ℤ↑ (pairing_in P ℤ x i.0)) a c
           go (Sum.inl a) (Sum.inl c) = sym (ite_self 𝟘)
           go (Sum.inl a) (Sum.inr c) = sym (ite_self 𝟘)
@@ -358,8 +358,8 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       pub LinearIndependent-h :
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃finι : Finite ι⦄
-          ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ ⦃rsP : IsRootSystem P⦄
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃finι : Finite ι⦄
+          ⦃czR : CharZero R⦄ ⦃domR : IsDomain R⦄ ⦃rsP : IsRotSystem P⦄
           → LinearIndependent R (h {b = b})
       unfolding DFunLike.coe Equiv.refl Matrix Matrix.diag Matrix.from_blocks Matrix.of
           Matrix.transpose Base.cartan_matrix_in Sum.elim ◌∈ᵖ◌
@@ -401,8 +401,8 @@ pub mod RootPairing where
                     (algebra_map ℤ R) _)
 
       pub span-range-h-le-range-diagonal :
-          ⦃dι : DecidableEq ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
-          → Submodule.span R (Set.range (RootPairing.GeckConstruction.h {b = b}))
+          ⦃dι : DecidableEq ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
+          → Submodule.span R (Set.range (RotPairing.GeckConstruction.h {b = b}))
             ≤ LinearMap.range (Matrix.diagonal_linear_map (↥ b.support ⊎ ι) R R)
       unfolding DFunLike.coe Matrix.diagonal_add_monoid_hom Matrix.diagonal_linear_map Set Set.range
           ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -412,7 +412,7 @@ pub mod RootPairing where
                 λ i h. rw (← out_eq h, h-eq-diagonal i) (LinearMap.mem-range_self _ _)))
 
       pub diagonal_elim_mem-span-h_iff :
-          ⦃dι : DecidableEq ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
+          ⦃dι : DecidableEq ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
           {d : ι → R}
           → Matrix.diagonal (Sum.elim {α = ↥ b.support} 𝟘 d)
               ∈ Submodule.span R (Set.range (h {b = b}))
@@ -521,7 +521,7 @@ pub mod RootPairing where
                     (sym (Submodule.span-image φ)) core))
 
       pub apply_sum-inl-eq-zero_of_mem-span-h :
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
           (j : ↥ b.support ⊎ ι) {x : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R}
           (hx : x ∈ Submodule.span R (Set.range (h {b = b})))
           → ⇓ x j (Sum.inl i) ≡ 𝟘
@@ -538,16 +538,16 @@ pub mod RootPairing where
           go k (Sum.inr a) = refl
 
       pub lie-h-h :
-          ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
+          ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
           (i j : ↥ b.support)
           → ⁅ h {b = b} i ， h {b = b} j ⁆ ≡ 𝟘
       lie-h-h i j =
           rw (h-eq-diagonal ⦃dι = classical_eq⦄ i, h-eq-diagonal ⦃dι = classical_eq⦄ j)
             (Commute.iff_lie-eq.0 (Matrix.Commute.diagonal ⦃dn = _⦄ _ _))
 
-      -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a root system.
+      -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a rot system.
       unfoldable pub e :
-          ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ {P : RootPairing ι R M N}
+          ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ {P : RotPairing ι R M N}
           ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
           → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
       unfolding Matrix
@@ -563,13 +563,13 @@ pub mod RootPairing where
                 𝟙 𝟘)
             (Matrix.of· λ i' j. ifᶜ i' ≡ᵖ i.0 then ℤ↑ (∣ Base.cartan_matrix b i j ∣) else 𝟘)
             (Matrix.of· λ i' j.
-              ifᶜ ⟦ P.root ⟧ i' ≡ᵖ ⟦ P.root ⟧ i.0 + ⟦ P.root ⟧ j
+              ifᶜ ⟦ P.rot ⟧ i' ≡ᵖ ⟦ P.rot ⟧ i.0 + ⟦ P.rot ⟧ j
               then ℕ↑ (chain_bot_coeff P i.0 j) + 𝟙
               else 𝟘)
 
-      -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a root system.
+      -- Part of an `sl₂` triple used in Geck's construction of a Lie algebra from a rot system.
       unfoldable pub f :
-          ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ {P : RootPairing ι R M N}
+          ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ {P : RotPairing ι R M N}
           ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
           → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
       unfolding Matrix
@@ -587,14 +587,14 @@ pub mod RootPairing where
               then ℤ↑ (∣ Base.cartan_matrix b i j ∣)
               else 𝟘)
             (Matrix.of· λ i' j.
-              ifᶜ ⟦ P.root ⟧ i' ≡ᵖ ⟦ P.root ⟧ j - ⟦ P.root ⟧ i.0
+              ifᶜ ⟦ P.rot ⟧ i' ≡ᵖ ⟦ P.rot ⟧ j - ⟦ P.rot ⟧ i.0
               then ℕ↑ (chain_top_coeff P i.0 j) + 𝟙
               else 𝟘)
 
       -- An involutive matrix which can transfer results between `e` and
       -- `f`.
       unfoldable pub ω :
-          {P : RootPairing ι R M N} (b : Base P) → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
+          {P : RotPairing ι R M N} (b : Base P) → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
       ω {P} b =
           let instance iP = index_neg P in
           let instance iι = classical_eq {α = ι} in
@@ -602,13 +602,13 @@ pub mod RootPairing where
 
     mod _ {ℓ κ μ ν} {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ}
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
-        ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RootPairing ι R M N}
+        ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RotPairing ι R M N}
         ⦃cryP : IsCrystallographic P⦄ (b : Base P) where
-      -- Geck's construction of the Lie algebra associated to a root system with distinguished base.
+      -- Geck's construction of the Lie algebra associated to a rot system with distinguished base.
       --
       -- Note that it is convenient to include `range h` in the Lie span, to make it elementary that
-      -- it contains `RootPairing.GeckConstruction.cartan_subalgebra`, and not depend on
-      -- `RootPairing.GeckConstruction.lie-e-f_same`.
+      -- it contains `RotPairing.GeckConstruction.cartan_subalgebra`, and not depend on
+      -- `RotPairing.GeckConstruction.lie-e-f_same`.
       unfoldable pub lie_algebra :
           ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄
           ⦃dι : DecidableEq ι⦄
@@ -619,7 +619,7 @@ pub mod RootPairing where
 
       -- A distinguished subalgebra corresponding to a Cartan subalgebra of the Geck construction.
       --
-      -- See also `RootPairing.GeckConstruction.cartan_subalgebra'`.
+      -- See also `RotPairing.GeckConstruction.cartan_subalgebra'`.
       unfoldable pub cartan_subalgebra : ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄
           → LieSubalgebra R (Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R)
       cartan_subalgebra =
@@ -654,7 +654,7 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       pub cartan_subalgebra-eq-lie_span :
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃ftι : Fintype ι⦄
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃ftι : Fintype ι⦄
           ⦃dι : DecidableEq ι⦄
           → cartan_subalgebra b
             ≡ LieSubalgebra.lie_span R
@@ -673,7 +673,7 @@ pub mod RootPairing where
               (Submodule.subset-span ⦃mM = _⦄ ⦃modRM = a.to_module⦄))
 
       pub h-mem-cartan_subalgebra :
-          ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄ {P : RootPairing ι R M N}
+          ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄ {P : RotPairing ι R M N}
           ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
           → h {b = b} i ∈ cartan_subalgebra b
       unfolding cartan_subalgebra Set.Subsetᵖ SetLike.coe ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -684,7 +684,7 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃finι : Finite ι⦄
         ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄
-        {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support) where
+        {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support) where
       pub h-mem-cartan_subalgebra' : (hi : h {b = b} i ∈ lie_algebra b)
           → ⟮ h i ∶ (λ (x : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R).
             x ∈ᵖ lie_algebra b) ， hi ⟯
@@ -723,7 +723,7 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       pub span-range-h'-eq-top :
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃finι : Finite ι⦄
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ (b : Base P) ⦃finι : Finite ι⦄
           ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄
           → Submodule.span R (Set.range (h' {b = b})) ≡ ⊤
       span-range-h'-eq-top b =
@@ -745,7 +745,7 @@ pub mod RootPairing where
                       cartan_subalgebra' h' Set SetLike.coe Submodule.subtype ◌∈ᵖ◌ in
                     y.1))
 
-      pub ω-mul-ω : ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N} {b : Base P}
+      pub ω-mul-ω : ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N} {b : Base P}
           → ω b *ₘ ω b ≡ 𝟙
       unfolding ω
       ω-mul-ω ⦃dι⦄ {P} {b} =
@@ -797,17 +797,17 @@ pub mod RootPairing where
                 (ite_congr ⦃dc = d₂ i j⦄ refl (λ _. refl) λ _. refl)
 
       pub ω-mul-h :
-          ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N}
+          ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N}
           ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
-          → ω b *ₘ RootPairing.GeckConstruction.h {b = b} i
-            ≡ - RootPairing.GeckConstruction.h {b = b} i *ₘ ω b
+          → ω b *ₘ RotPairing.GeckConstruction.h {b = b} i
+            ≡ - RotPairing.GeckConstruction.h {b = b} i *ₘ ω b
       ω-mul-h {P} {b} i =
           let instance iP = index_neg P in
           let instance iι = classical_eq {α = ι} in
           let fm : ι → ι → R = λ i' j. ifᶜ i' ≡ᵖ - j then 𝟙 else 𝟘 in
           let d : ι → R = λ x. ℤ↑ (pairing_in P ℤ x i.0) in
           key _ _ 𝟙 (Matrix.of· fm) (Matrix.diagonal d) (unfold ω in refl)
-            (unfold RootPairing.GeckConstruction.h in refl)
+            (unfold RotPairing.GeckConstruction.h in refl)
             (Matrix.ext λ k l.
               let X : (ifᶜ k ≡ᵖ - l then 𝟙 else 𝟘) * d l ≡ - (d k * (ifᶜ k ≡ᵖ - l then 𝟙 else 𝟘)) =
                 by_em (El (k ≡ᵖ - l))
@@ -874,9 +874,9 @@ pub mod RootPairing where
 
       pub ω-mul-e :
           ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
-          → ω b *ₘ RootPairing.GeckConstruction.e {b = b} i
-            ≡ RootPairing.GeckConstruction.f {b = b} i *ₘ ω b
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i : ↥ b.support)
+          → ω b *ₘ RotPairing.GeckConstruction.e {b = b} i
+            ≡ RotPairing.GeckConstruction.f {b = b} i *ₘ ω b
       ω-mul-e {P} {b} i = Matrix.ext λ k l. ωe k l ∙ ef k l ∙ sym (fω k l)
         where
           neg : ι → ι
@@ -974,15 +974,15 @@ pub mod RootPairing where
           ef (Sum.inr k) (Sum.inr l) =
               unfold e f in
               simp (Matrix.from_blocks_apply₂₂, Matrix.of_apply, index_neg-neg P,
-                root-reflection_perm P, reflection_apply_self P,
+                rot-reflection_perm P, reflection_apply_self P,
                 chain_top_coeff-reflection_perm_right, sub-eq-add-neg {G = M}, neg-add_rev {G = M},
-                eqv (neg-eq_iff_eq-neg {a = ⟦ P.root ⟧ k} {b = ⟦ P.root ⟧ i.0 + ⟦ P.root ⟧ l}))
+                eqv (neg-eq_iff_eq-neg {a = ⟦ P.rot ⟧ k} {b = ⟦ P.rot ⟧ i.0 + ⟦ P.rot ⟧ l}))
 
     pub ω-mul-f {ℓ κ μ ν} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
         ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄
-        ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄
+        ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄
         {b : Base P} (i : ↥ b.support)
         → ω b *ₘ f {b = b} i ≡ e {b = b} i *ₘ ω b
     ω-mul-f {M} {N} {P} {b} i =
@@ -1005,7 +1005,7 @@ pub mod RootPairing where
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       pub lie-e-f-mul-ω :
           ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃ftι : Fintype ι⦄
-          {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i j : ↥ b.support)
+          {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P} (i j : ↥ b.support)
           → ⁅ e {b = b} i ， f {b = b} j ⁆ *ₘ ω b ≡ - ω b *ₘ ⁅ e {b = b} j ， f {b = b} i ⁆
       lie-e-f-mul-ω {b} i j =
           g ⦃r = Matrix.ring ⦃dn = classical_eq⦄⦄ (ω b) (e {b = b} i) (f {b = b} j) (e {b = b} j)
@@ -1023,18 +1023,18 @@ pub mod RootPairing where
                 (by_abel (reify vectors) tt)
 
       -- Geck's name for the "left" basis elements of `↥ b.support ⊎ ι`.
-      abbrev pub u : ⦃dι : DecidableEq ι⦄ {P : RootPairing ι R M N} {b : Base P} (i : ↥ b.support)
+      abbrev pub u : ⦃dι : DecidableEq ι⦄ {P : RotPairing ι R M N} {b : Base P} (i : ↥ b.support)
           → ↥ b.support ⊎ ι
           → R
       u i a = Pi.single₁ (Sum.inl i) 𝟙 a
 
       -- Geck's name for the "right" basis elements of `↥ b.support ⊎ ι`.
       abbrev pub v :
-          {P : RootPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ (i : ι) → ↥ b.support ⊎ ι → R
+          {P : RotPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ (i : ι) → ↥ b.support ⊎ ι → R
       v b i a = Pi.single₁ (Sum.inr i) 𝟙 a
 
       pub apply_inr-eq-zero_of_mem-span-range-u :
-          {P : RootPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ (j : ι)
+          {P : RotPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ (j : ι)
           {x : ↥ b.support ⊎ ι → R} (hx : x ∈ Submodule.span R (Set.range (u {b = b})))
           → x (Sum.inr j) ≡ 𝟘
       unfolding Set Set.range ◌∈ᵖ◌
@@ -1055,15 +1055,15 @@ pub mod RootPairing where
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       pub lie-e-lie-f_apply :
           ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄
-          ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
+          ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
           (i j : ↥ b.support)
-          → ⁅ RootPairing.GeckConstruction.e {b = b} i ， (⁅ f {b = b} i ， u {b = b} j ⁆) ⁆
+          → ⁅ RotPairing.GeckConstruction.e {b = b} i ， (⁅ f {b = b} i ， u {b = b} j ⁆) ⁆
             ≡ ∣ ⇓ (Base.cartan_matrix b) i j ∣ • u {b = b} i
       unfolding DFunLike.coe Equiv.refl Matrix Matrix.from_blocks Matrix.mul_vec Matrix.of
-          RootPairing.GeckConstruction.e f dot_product
+          RotPairing.GeckConstruction.e f dot_product
       lie-e-lie-f_apply ⦃dι⦄ {P} {b} i j = fun_ext λ k.
-          ap (λ v. (RootPairing.GeckConstruction.e {b = b} i *ᵥ v) k) hv
-          ∙ dot_product-single ⦃dm = dS⦄ (RootPairing.GeckConstruction.e {b = b} i k) _ _
+          ap (λ v. (RotPairing.GeckConstruction.e {b = b} i *ᵥ v) k) hv
+          ∙ dot_product-single ⦃dm = dS⦄ (RotPairing.GeckConstruction.e {b = b} i k) _ _
           ∙ gk _ k
         where
           dS : DecidableEq (↥ b.support ⊎ ι)
@@ -1131,7 +1131,7 @@ pub mod RootPairing where
                 λ k. dot_product-single ⦃dm = dS⦄ (f {b = b} i k) 𝟙 (Sum.inl j) ∙ mul-one _ ∙ hw k
 
           gk : (c : ℤ) (k : ↥ b.support ⊎ ι)
-              → RootPairing.GeckConstruction.e {b = b} i k (Sum.inr ng) * ℤ↑ c ≡ c • u {b = b} i k
+              → RotPairing.GeckConstruction.e {b = b} i k (Sum.inr ng) * ℤ↑ c ≡ c • u {b = b} i k
           gk c (Sum.inl a) =
               let e : (a ≡ᵖ i ∧ᵖ ng ≡ᵖ ng) ≡ (in_l a ≡ᵖ in_l i) =
                 Eq.prop_intro (λ h. in_eq (ap in_l (out_eq (h ⬝₀))))
@@ -1139,13 +1139,13 @@ pub mod RootPairing where
               rw (Sum.elim_inl, Sum.elim_inr)
                 (itm e c ∙ sym (ap (c •◌) (Pi.single_apply ⦃dι = dS⦄ (in_l i) 𝟙 (in_l a))))
           gk c (Sum.inr y) =
-              let e : (⟦ P.root ⟧ y ≡ᵖ ⟦ P.root ⟧ i.0 + ⟦ P.root ⟧ ng) ≡ ⊥ᵖ =
+              let e : (⟦ P.rot ⟧ y ≡ᵖ ⟦ P.rot ⟧ i.0 + ⟦ P.rot ⟧ ng) ≡ ⊥ᵖ =
                 Eq.prop_intro
                   (λ h. absurd (
                     ne-zero P y ⦃h = CharZero.NeZero-two⦄ (
                       out_eq h
-                      ∙ ap (⟦ P.root ⟧ i.0 +◌)
-                          (root-reflection_perm P i.0 i.0 ∙ reflection_apply_self P i.0)
+                      ∙ ap (⟦ P.rot ⟧ i.0 +◌)
+                          (rot-reflection_perm P i.0 i.0 ∙ reflection_apply_self P i.0)
                       ∙ add-neg_cancel _)))
                   λ h. absurd (out_false h) in
               rw (Sum.elim_inr, Sum.elim_inr)
@@ -1158,7 +1158,7 @@ pub mod RootPairing where
                       ∙ smul-zero {A = R} c))
 
       instance pub is_lie_abelian_cartan_subalgebra :
-          {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N}
+          {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N}
           ⦃cryP : IsCrystallographic P⦄ {b : Base P}
           → let instance idι = dι in IsLieAbelian (↥ (cartan_subalgebra b))
       unfolding Set.Unwrapᵖ Set.range ◌∈ᵖ◌
@@ -1171,7 +1171,7 @@ pub mod RootPairing where
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
         ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄
-        ⦃czR : CharZero R⦄ {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N}
+        ⦃czR : CharZero R⦄ {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N}
         ⦃cryP : IsCrystallographic P⦄ {b : Base P}
         → let instance idι = dι in IsLieAbelian (↥ (cartan_subalgebra' b))
     is_lie_abelian_subtype_matrix {dι} {b} = LieModule.IsTrivial.mk ⦃braLM = _⦄ ⦃zeroM = _⦄ λ x y.
@@ -1190,7 +1190,7 @@ pub mod RootPairing where
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
         ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄
-        ⦃czR : CharZero R⦄ {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N}
+        ⦃czR : CharZero R⦄ {dι : DecidableEq ι} ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N}
         ⦃cryP : IsCrystallographic P⦄ {b : Base P}
         → let instance idι = dι in
           LieModule.IsTriangularizable R (↥ (cartan_subalgebra' b)) (↥ b.support ⊎ ι → R)
@@ -1283,7 +1283,7 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ where
       mod _ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄
-          ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N} ⦃cryP : IsCrystallographic P⦄
+          ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N} ⦃cryP : IsCrystallographic P⦄
           {b : Base P} where
         pub cartan_subalgebra-le-lie_algebra : cartan_subalgebra b ≤ lie_algebra b
         unfolding cartan_subalgebra lie_algebra Set.union SetLike.coe ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -1296,15 +1296,15 @@ pub mod RootPairing where
                     unfold Set in in_left (in_left hx)))
 
         pub e-lie-u : (i j : ↥ b.support)
-            → ⁅ RootPairing.GeckConstruction.e {b = b} i ， u {b = b} j ⁆
+            → ⁅ RotPairing.GeckConstruction.e {b = b} i ， u {b = b} j ⁆
               ≡ ∣ ⇓ (Base.cartan_matrix b) i j ∣ • v b i.0
         unfolding DFunLike.coe Equiv.refl Matrix Matrix.col Matrix.from_blocks Matrix.of
-            Matrix.transpose RootPairing.GeckConstruction.e Sum.ctor_idx Sum.elim
+            Matrix.transpose RotPairing.GeckConstruction.e Sum.ctor_idx Sum.elim
         e-lie-u i j =
-            let k : ⁅ RootPairing.GeckConstruction.e {b = b} i ， u {b = b} j ⁆
-                ≡ RootPairing.GeckConstruction.e {b = b} i *ᵥ u {b = b} j =
+            let k : ⁅ RotPairing.GeckConstruction.e {b = b} i ， u {b = b} j ⁆
+                ≡ RotPairing.GeckConstruction.e {b = b} i *ᵥ u {b = b} j =
               refl in
-            k ∙ Matrix.mul_vec-single (RootPairing.GeckConstruction.e i) (Sum.inl j) 𝟙 ∙ fun_ext go
+            k ∙ Matrix.mul_vec-single (RotPairing.GeckConstruction.e i) (Sum.inl j) 𝟙 ∙ fun_ext go
           where
             IsL : ↥ b.support ⊎ ι → Type 0
             IsL (Sum.inl _) = Unit
@@ -1315,7 +1315,7 @@ pub mod RootPairing where
 
             go : (k : ↥ b.support ⊎ ι)
                 → ◌<•◌ {α = R}
-                    (Matrix.col (RootPairing.GeckConstruction.e {b = b} i) (Sum.inl j))
+                    (Matrix.col (RotPairing.GeckConstruction.e {b = b} i) (Sum.inl j))
                     𝟙 k
                   ≡ ◌•◌ (∣◌∣ (⇓ (Base.cartan_matrix b) i j)) (v b i.0) k
             go (Sum.inl k) =
@@ -1338,23 +1338,23 @@ pub mod RootPairing where
                         (∣◌∣ (Base.cartan_matrix b i j)))
 
         pub e-lie-v-ne :
-            {i j : ι} {k : ↥ b.support} (h : ⟦ P.root ⟧ j ≡ ⟦ P.root ⟧ k.0 + ⟦ P.root ⟧ i)
-            → ⁅ RootPairing.GeckConstruction.e {b = b} k ， v b i ⁆
+            {i j : ι} {k : ↥ b.support} (h : ⟦ P.rot ⟧ j ≡ ⟦ P.rot ⟧ k.0 + ⟦ P.rot ⟧ i)
+            → ⁅ RotPairing.GeckConstruction.e {b = b} k ， v b i ⁆
               ≡ (ℕ↑ {R = R} (chain_bot_coeff P k.0 i) + 𝟙) • v b j
         unfolding DFunLike.coe Equiv.refl Matrix Matrix.from_blocks Matrix.mul_vec Matrix.of
-            RootPairing.GeckConstruction.e Sum.elim
+            RotPairing.GeckConstruction.e Sum.elim
         e-lie-v-ne {i} {j} {k} h = rw Matrix.lie_apply (fun_ext go)
           where
             hne : i ≢ ⟦ P.reflection_perm k.0 ⟧ k.0
             hne e = ne-zero P j ⦃h = CharZero.NeZero-two⦄ (
-                rw (e, root-reflection_perm P k.0 k.0, reflection_apply_self P k.0, add-neg_cancel)
+                rw (e, rot-reflection_perm P k.0 k.0, reflection_apply_self P k.0, add-neg_cancel)
                   at h)
 
             go : (l : ↥ b.support ⊎ ι)
-                → Matrix.mul_vec (RootPairing.GeckConstruction.e {b = b} k) (v b i) l
+                → Matrix.mul_vec (RotPairing.GeckConstruction.e {b = b} k) (v b i) l
                   ≡ ◌*◌ (◌+◌ (ℕ↑ (chain_bot_coeff P k.0 i)) 𝟙) (v b j l)
             go (Sum.inl l) =
-                dot_product-single-one (RootPairing.GeckConstruction.e {b = b} k (Sum.inl l))
+                dot_product-single-one (RotPairing.GeckConstruction.e {b = b} k (Sum.inl l))
                   (Sum.inr i)
                 ∙ ite-eq_right_of_eq-false {α = R} 𝟙 𝟘
                     (Eq.prop_intro (λ hc. absurd (hne (out_eq (hc ⬝₁)))) λ f. absurd (out_false f))
@@ -1365,10 +1365,10 @@ pub mod RootPairing where
             go (Sum.inr l) =
                 by_em (l ≡ j)
                   (λ e.
-                    dot_product-single-one (RootPairing.GeckConstruction.e {b = b} k (Sum.inr l))
+                    dot_product-single-one (RotPairing.GeckConstruction.e {b = b} k (Sum.inr l))
                       (Sum.inr i)
                     ∙ Grind.dite-cond-eq-true' {dc = classical}
-                        (Eq.prop_intro (λ _. in_true) λ _. in_eq (ap (λ x. ⟦ P.root ⟧ x) e ∙ h))
+                        (Eq.prop_intro (λ _. in_true) λ _. in_eq (ap (λ x. ⟦ P.rot ⟧ x) e ∙ h))
                         refl
                     ∙ sym (
                         ap (◌*◌ _) (
@@ -1377,7 +1377,7 @@ pub mod RootPairing where
                               (Eq.prop_intro (λ _. in_true) λ _. in_eq (ap Sum.inr-at e)) refl)
                         ∙ mul-one _))
                   λ n.
-                    dot_product-single-one (RootPairing.GeckConstruction.e {b = b} k (Sum.inr l))
+                    dot_product-single-one (RotPairing.GeckConstruction.e {b = b} k (Sum.inr l))
                       (Sum.inr i)
                     ∙ ite-eq_right_of_eq-false {α = R}
                         (◌+◌
@@ -1389,7 +1389,7 @@ pub mod RootPairing where
                         𝟘
                         (Eq.prop_intro
                           (λ hc. absurd (n
-                              ((EmbeddingLike.apply_eq_iff_eq P.root).0 (out_eq hc ∙ sym h))))
+                              ((EmbeddingLike.apply_eq_iff_eq P.rot).0 (out_eq hc ∙ sym h))))
                           λ f. absurd (out_false f))
                     ∙ sym (
                         ap (◌*◌ _) (
@@ -1432,14 +1432,14 @@ pub mod RootPairing where
                 ∙ sym (Pi.single-eq_of_ne {M = λ _. R} (λ e. subst isr e tt) 𝟙)
 
         pub f-lie-v-ne :
-            {i j : ι} {k : ↥ b.support} (h : ⟦ P.root ⟧ i ≡ ⟦ P.root ⟧ j + ⟦ P.root ⟧ k.0)
-            → ⁅ RootPairing.GeckConstruction.f {b = b} k ， v b i ⁆
+            {i j : ι} {k : ↥ b.support} (h : ⟦ P.rot ⟧ i ≡ ⟦ P.rot ⟧ j + ⟦ P.rot ⟧ k.0)
+            → ⁅ RotPairing.GeckConstruction.f {b = b} k ， v b i ⁆
               ≡ (ℕ↑ {R = R} (chain_top_coeff P k.0 i) + 𝟙) • v b j
         unfolding DFunLike.coe Equiv.refl Matrix.col Matrix.from_blocks Matrix.of Matrix.transpose
-            RootPairing.GeckConstruction.f Sum.elim
+            RotPairing.GeckConstruction.f Sum.elim
         f-lie-v-ne {i} {j} {k} h = fun_ext λ l.
             fun_ext⁻
-              (Matrix.mul_vec-single (RootPairing.GeckConstruction.f {b = b} k) (Sum.inr i) 𝟙) l
+              (Matrix.mul_vec-single (RotPairing.GeckConstruction.f {b = b} k) (Sum.inr i) 𝟙) l
             ∙ go l
           where
             C : R
@@ -1448,7 +1448,7 @@ pub mod RootPairing where
             hne : i ≢ k.0
             hne e = ne-zero P j ⦃h = CharZero.NeZero-two⦄ (right_eq-add.0 (rw e at h))
 
-            rj : ⟦ P.root ⟧ i - ⟦ P.root ⟧ k.0 ≡ ⟦ P.root ⟧ j
+            rj : ⟦ P.rot ⟧ i - ⟦ P.rot ⟧ k.0 ≡ ⟦ P.rot ⟧ j
             rj = rw h (add-sub_cancel_right _ _)
 
             cnd : (l : ↥ b.support) → (l ≡ᵖ k ∧ᵖ i ≡ᵖ k.0) ≡ ⊥ᵖ
@@ -1465,14 +1465,14 @@ pub mod RootPairing where
                 ∙ ite-eq_right_of_eq-false {dc = Sum.decidable_eq (Sum.inl l) (Sum.inr j)} 𝟙 𝟘
                     (c3 l)
 
-            c1 : (l : ι) → l ≢ j → (⟦ P.root ⟧ l ≡ᵖ ⟦ P.root ⟧ i - ⟦ P.root ⟧ k.0) ≡ ⊥ᵖ
+            c1 : (l : ι) → l ≢ j → (⟦ P.rot ⟧ l ≡ᵖ ⟦ P.rot ⟧ i - ⟦ P.rot ⟧ k.0) ≡ ⊥ᵖ
             c1 l n =
                 Eq.prop_intro
-                  (λ c. absurd (n ((EmbeddingLike.apply_eq_iff_eq P.root).0 (out_eq c ∙ rj))))
+                  (λ c. absurd (n ((EmbeddingLike.apply_eq_iff_eq P.rot).0 (out_eq c ∙ rj))))
                   λ f. absurd (out_false f)
 
-            t1 : (l : ι) → l ≡ j → (⟦ P.root ⟧ l ≡ᵖ ⟦ P.root ⟧ i - ⟦ P.root ⟧ k.0) ≡ ⊤ᵖ
-            t1 l e = Eq.prop_intro (λ _. in_true) λ _. in_eq (ap (λ z. ⟦ P.root ⟧ z) e ∙ sym rj)
+            t1 : (l : ι) → l ≡ j → (⟦ P.rot ⟧ l ≡ᵖ ⟦ P.rot ⟧ i - ⟦ P.rot ⟧ k.0) ≡ ⊤ᵖ
+            t1 l e = Eq.prop_intro (λ _. in_true) λ _. in_eq (ap (λ z. ⟦ P.rot ⟧ z) e ∙ sym rj)
 
             t2 : (l : ι) → l ≡ j → ◌≡ᵖ◌ {A = ↥ b.support ⊎ ι} (Sum.inr l) (Sum.inr j) ≡ ⊤ᵖ
             t2 l e = Eq.prop_intro (λ _. in_true) λ _. in_eq (ap Sum.inr e)
@@ -1492,7 +1492,7 @@ pub mod RootPairing where
 
             gr : (l : ι) (x : R)
                 → x ≡ 𝟙
-                → ◌*◌ (ifᶜ ⟦ P.root ⟧ l ≡ᵖ ⟦ P.root ⟧ i - ⟦ P.root ⟧ k.0 then C else 𝟘) x
+                → ◌*◌ (ifᶜ ⟦ P.rot ⟧ l ≡ᵖ ⟦ P.rot ⟧ i - ⟦ P.rot ⟧ k.0 then C else 𝟘) x
                   ≡ ◌*◌ C (v b j (Sum.inr l))
             gr l x hx =
                 by_em (l ≡ j)
@@ -1518,7 +1518,7 @@ pub mod RootPairing where
 
             go : (l : ↥ b.support ⊎ ι)
                 → ◌<•◌ {α = R}
-                    (Matrix.col (RootPairing.GeckConstruction.f {b = b} k) (Sum.inr i))
+                    (Matrix.col (RotPairing.GeckConstruction.f {b = b} k) (Sum.inr i))
                     𝟙 l
                   ≡ ◌•◌ C (v b j) l
             go (Sum.inl l) =
@@ -1527,7 +1527,7 @@ pub mod RootPairing where
                   refl
             go (Sum.inr l) = gr l _ unfold MulOpposite in refl
 
-      mod _ {P : RootPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ where
+      mod _ {P : RotPairing ι R M N} (b : Base P) ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ where
         pub ω_conj-right_inv :
             (x : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R) → ω b *ₘ (ω b *ₘ x *ₘ ω b) *ₘ ω b ≐ x
         ω_conj-right_inv x =
@@ -1556,7 +1556,7 @@ pub mod RootPairing where
     unfoldable pub ω_conj {ℓ κ μ ν} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RootPairing ι R M N} (b : Base P)
+        ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RotPairing ι R M N} (b : Base P)
         ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄
         → Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
           ≃ₗ⁅⁆⟨ R ⟩ Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R
@@ -1594,7 +1594,7 @@ pub mod RootPairing where
 
     mod _ {ℓ κ μ ν} {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ}
         ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
-        ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RootPairing ι R M N}
+        ⦃modRM : Module R M⦄ ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ {P : RotPairing ι R M N}
         (b : Base P) ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄
         (x : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R) where
       pub ω_conj-inv_fun : (ω_conj b).inv_fun x ≡ ω b *ₘ x *ₘ ω b
@@ -1609,7 +1609,7 @@ pub mod RootPairing where
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N : Type ν} ⦃cN : Coded N⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
         ⦃gN : AddCommGroup N⦄ ⦃modRN : Module R N⦄ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄
-        ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N}
+        ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N}
         ⦃cryP : IsCrystallographic P⦄ {b : Base P}
         {x : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R} (hx : x ∈ lie_algebra b)
         → ⟦ ω_conj b ⟧ x ∈ lie_algebra b
@@ -1618,7 +1618,7 @@ pub mod RootPairing where
         let instance dd : DecidableEq (↥ b.support ⊎ ι) =
           λ a b'. Sum.decidable_eq {α = ↥ b.support} {β = ι} a b' in
         let S : (y : Matrix (↥ b.support ⊎ ι) (↥ b.support ⊎ ι) R)
-            → y ∈ (Set.range (RootPairing.GeckConstruction.h {b = b}) ∪ Set.range (e {b = b}))
+            → y ∈ (Set.range (RotPairing.GeckConstruction.h {b = b}) ∪ Set.range (e {b = b}))
                 ∪ Set.range (f {b = b})
             → y ∈ lie_algebra b =
           λ y hy.
@@ -1630,21 +1630,21 @@ pub mod RootPairing where
             → y ∈ lie_algebra b =
           λ y z p h. subst (λ w. w ∈ lie_algebra b) (sym p) h in
         let H : (j : ↥ b.support)
-            → ⟦ ω_conj b ⟧ (RootPairing.GeckConstruction.h j) ∈ lie_algebra b =
+            → ⟦ ω_conj b ⟧ (RotPairing.GeckConstruction.h j) ∈ lie_algebra b =
           λ j.
             T _ _
               (ω_conj-to_fun b _
                 ∙ ap (λ z. z *ₘ ω b)
                     (ω-mul-h {b = b} j
-                      ∙ Matrix.neg-mul (RootPairing.GeckConstruction.h {b = b} j) (ω b))
-                ∙ Matrix.neg-mul (RootPairing.GeckConstruction.h {b = b} j *ₘ ω b) (ω b)
+                      ∙ Matrix.neg-mul (RotPairing.GeckConstruction.h {b = b} j) (ω b))
+                ∙ Matrix.neg-mul (RotPairing.GeckConstruction.h {b = b} j *ₘ ω b) (ω b)
                 ∙ ap (λ z. - z)
-                    (Matrix.mul_assoc (RootPairing.GeckConstruction.h {b = b} j) (ω b) (ω b)
-                      ∙ ap (λ z. RootPairing.GeckConstruction.h {b = b} j *ₘ z) (ω-mul-ω {b = b})
-                      ∙ Matrix.mul-one ⦃dn = dd⦄ (RootPairing.GeckConstruction.h {b = b} j)))
+                    (Matrix.mul_assoc (RotPairing.GeckConstruction.h {b = b} j) (ω b) (ω b)
+                      ∙ ap (λ z. RotPairing.GeckConstruction.h {b = b} j *ₘ z) (ω-mul-ω {b = b})
+                      ∙ Matrix.mul-one ⦃dn = dd⦄ (RotPairing.GeckConstruction.h {b = b} j)))
               (subst (λ z. z ∈ lie_algebra b)
                 (neg-one-smul R ⦃gM = LieRing-to_add_comm_group ⦃i = LieRing.of_associative_ring⦄⦄
-                  (RootPairing.GeckConstruction.h {b = b} j))
+                  (RotPairing.GeckConstruction.h {b = b} j))
                 (LieSubalgebra.smul-mem ⦃rL = _⦄ ⦃algRL = _⦄ _ (- 𝟙) (
                   S _ (
                     (Set.mem-union _ _ _).1 (
@@ -1707,7 +1707,7 @@ pub mod RootPairing where
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
         {N₁ : Type ν} ⦃cN₁ : Coded N₁⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
         ⦃gN₁ : AddCommGroup N₁⦄ ⦃modRN₁ : Module R N₁⦄ ⦃finι : Finite ι⦄ ⦃domR : IsDomain R⦄
-        ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RootPairing ι R M N₁}
+        ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄ {P : RotPairing ι R M N₁}
         ⦃cryP : IsCrystallographic P⦄ {b : Base P}
         (N₂ : LieSubmodule R (↥ (lie_algebra b)) (↥ b.support ⊎ ι → R))
         → LieSubmodule R (↥ (lie_algebra b)) (↥ b.support ⊎ ι → R)
@@ -1749,7 +1749,7 @@ pub mod RootPairing where
         ⦃cM : Coded M⦄ {N₁ : Type ν} ⦃cN₁ : Coded N₁⦄ ⦃rR : CommRing R⦄ ⦃gM : AddCommGroup M⦄
         ⦃modRM : Module R M⦄ ⦃gN₁ : AddCommGroup N₁⦄ ⦃modRN₁ : Module R N₁⦄ ⦃finι : Finite ι⦄
         ⦃domR : IsDomain R⦄ ⦃czR : CharZero R⦄ ⦃dι : DecidableEq ι⦄ ⦃ftι : Fintype ι⦄
-        {P : RootPairing ι R M N₁} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
+        {P : RotPairing ι R M N₁} ⦃cryP : IsCrystallographic P⦄ {b : Base P}
         (N₂ : LieSubmodule R (↥ (lie_algebra b)) (↥ b.support ⊎ ι → R)) where
       pub mem-ω_conj_lie_submodule_iff :
           {x : ↥ b.support ⊎ ι → R} → x ∈ ω_conj_lie_submodule N₂ ↔ ω b *ᵥ x ∈ N₂
@@ -1782,17 +1782,17 @@ pub mod RootPairing where
       is_lie_abelian_subtype_matrix as GeckConstruction-is_lie_abelian_subtype_matrix,
       is_triangularizable_subtype_matrix as GeckConstruction-is_triangularizable_subtype_matrix
 
-pub from RootPairing.GeckConstruction use
-    is_lie_abelian_cartan_subalgebra as RootPairing-GeckConstruction-is_lie_abelian_cartan_subalgebra,
-    is_lie_abelian_subtype_matrix as RootPairing-GeckConstruction-is_lie_abelian_subtype_matrix,
-    is_triangularizable_subtype_matrix as RootPairing-GeckConstruction-is_triangularizable_subtype_matrix
+pub from RotPairing.GeckConstruction use
+    is_lie_abelian_cartan_subalgebra as RotPairing-GeckConstruction-is_lie_abelian_cartan_subalgebra,
+    is_lie_abelian_subtype_matrix as RotPairing-GeckConstruction-is_lie_abelian_subtype_matrix,
+    is_triangularizable_subtype_matrix as RotPairing-GeckConstruction-is_triangularizable_subtype_matrix
 
 -- ── rulesets
-pub ruleset simps = (RootPairing.GeckConstruction.ω-mul-ω,
-    RootPairing.GeckConstruction.ω_conj-inv_fun,
-    RootPairing.GeckConstruction.h-mem-cartan_subalgebra,
-    RootPairing.GeckConstruction.h-mem-cartan_subalgebra',
-    RootPairing.GeckConstruction.span-range-h'-eq-top, RootPairing.GeckConstruction.ω_conj-to_fun,
-    RootPairing.GeckConstruction.mem-ω_conj_lie_submodule_iff,
-    RootPairing.GeckConstruction.ω_conj_lie_submodule-eq-top_iff,
-    RootPairing.GeckConstruction.diagonal_elim_mem-span-h_iff)
+pub ruleset simps = (RotPairing.GeckConstruction.ω-mul-ω,
+    RotPairing.GeckConstruction.ω_conj-inv_fun,
+    RotPairing.GeckConstruction.h-mem-cartan_subalgebra,
+    RotPairing.GeckConstruction.h-mem-cartan_subalgebra',
+    RotPairing.GeckConstruction.span-range-h'-eq-top, RotPairing.GeckConstruction.ω_conj-to_fun,
+    RotPairing.GeckConstruction.mem-ω_conj_lie_submodule_iff,
+    RotPairing.GeckConstruction.ω_conj_lie_submodule-eq-top_iff,
+    RotPairing.GeckConstruction.diagonal_elim_mem-span-h_iff)

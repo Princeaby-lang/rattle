@@ -4,7 +4,7 @@
 -- Plain clauses limit nothing but panics.
 mod PlainClauses {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
-from RattleContracts.Proofs.Spec {𝓁, 𝓁} use offered_out
+from RattleContracts.Profs.Spec {𝓁, 𝓁} use offered_out
 from RattleDenotation.Operations use Builtin
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Over, on_models
 from RattleDescriptions.Calls use Ambient, ThisCall, Wanted, ambient_for, in_place, needs_for
@@ -25,24 +25,24 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleSep.Obtaining use learn
-from RattleSep.Proofs.Fold use permits_refl
+from RattleSep.Profs.Fold use permits_refl
 from RattleSep.Triple {𝓁} use claim_less
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleSpecs.Proofs.Spec {𝓁, 𝓁} use offered_in
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleSpecs.Profs.Spec {𝓁, 𝓁} use offered_in
 from RattleSpecs.Spec {𝓁} use of_thread, triple
 from RattleSpecs.Tables use AreCovered
 from RattleStatements.Mode {𝓁} use all_but_panics
-from RattleStatements.Proofs.Effects {𝓁} use includes_unlimited, lets_all_but_panics
-from RattleStatements.Proofs.Spec {𝓁} use given_more
+from RattleStatements.Profs.Effects {𝓁} use includes_unlimited, lets_all_but_panics
+from RattleStatements.Profs.Spec {𝓁} use given_more
 from RattleStatements.Spec {𝓁} use panicking_if
 from RattleTypes.Observing use observed_mono, observed_possible, observed_twice
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use refl, subst, sym, ◌≡◌
@@ -59,20 +59,20 @@ is_sugar (T ∷ rest) condition π m =
 -- ---- The triples of `panics_only_if` are those whose fold has no list of operations.
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {result : SourceType}
-    (run : SourceRun parameters result) (is_total : Bool) (panics pre : Pre parameters)
+    (run : SourceRun parameters result) (is_total : Bol) (panics pre : Pre parameters)
     (post : Post parameters result) where
-  abbrev wanting : (Builtin → Bool) → Wanted
+  abbrev wanting : (Builtin → Bol) → Wanted
   wanting may = record { is_total = is_total; may = may }
 
   abbrev ambient : Ambient
-  ambient = ambient_for is_total run.floor
+  ambient = ambient_for is_total run.flor
 
-  abbrev unlimited : (may_panic : Bool) → Needs
+  abbrev unlimited : (may_panic : Bol) → Needs
   unlimited may_panic =
-      let needs = needs_for (wanting λ _. true) run.floor in
+      let needs = needs_for (wanting λ _. true) run.flor in
       record needs { fold = record needs.fold { may_abort = may_panic; only = none } }
 
-  abbrev Refutes : (may_panic : Bool) → Ends → Type 𝓁
+  abbrev Refutes : (may_panic : Bol) → Ends → Type 𝓁
   Refutes may_panic π =
       AtEntry run ambient pre π
       × (AtEntry run ambient panics π → may_panic ≡ true)
@@ -80,18 +80,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {resu
 
   abbrev OnlyPanicsAreLimited : Type (𝓁 + 2)
   OnlyPanicsAreLimited =
-      (may_panic : Bool)
+      (may_panic : Bol)
       → let needs = unlimited may_panic in
         triple needs.fold (of_thread needs run.call.thread (observed (Refutes may_panic))) run.call
           λ m. observed λ π.
             on_models parameters (result.Value → Type 𝓁) (post (this_run run ambient π)) π
               run.arguments (result.decode π m)
 
-  abbrev Given : (Builtin → Bool) → Ends → Type 𝓁
+  abbrev Given : (Builtin → Bol) → Ends → Type 𝓁
   Given = Assumes run ambient (panicking_if parameters panics) pre
 
   abbrev AsSugar : Type (𝓁 + 2)
-  AsSugar = (may : Builtin → Bool) → HasTriple run (wanting may) (Given may) post
+  AsSugar = (may : Builtin → Bol) → HasTriple run (wanting may) (Given may) post
 
   same_effects : (π : Ends)
       → AllowedAtEntry run ambient (panicking_if parameters panics) π
@@ -110,7 +110,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {resu
 
   sugar_says_no_more : OnlyPanicsAreLimited → AsSugar
   sugar_says_no_more has may =
-      let needs = needs_for (wanting may) run.floor in
+      let needs = needs_for (wanting may) run.flor in
       let t = run.call.thread in
       let covered = λ (π : Ends) (h : Given may π).
         subst (λ effects. AreCovered effects may) (same_effects π) h.1 in
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {parameters : List SourceType} {resu
               observed_mono {P = Given may} {Q = Refutes (may panic)}
                 (λ π h. (h.0, covered π h panic, h.2))
               ⨾ offered_in (unlimited (may panic)) t _ offers)
-          exact [ "entry", "pre" ] (choosing _ found itself))
+          exact [ "entry", "pre" ] (chosing _ found itself))
         (from_each {X = (π : Ends) × Given may π}
           {Φ = λ _.
             run.call.entry ∗ of_thread (unlimited (may panic)) t (observed (Refutes (may panic)))}

@@ -33,7 +33,7 @@ echo 'fn main() -> u8 { low::copied(&0u8) - low::linked() }' >&3
 exec 3>&-
 
 if wait $!; then
-    echo "the build took both versions"
+    echo "the build tok both versions"
     exit 1
 fi
 grep -q "old/low.rtg changed while it was read" errors

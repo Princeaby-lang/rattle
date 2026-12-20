@@ -20,7 +20,7 @@ from Rattle.lower.specs.Opens use LowersWithOpenings, own_parameters
 from Rattle.lower.types use context-Lowered as Lowered
 from Rattle.mir.specs.Types.Items.ItemDeclaration use Declaration
 from Rattle.types.specs.Items use find, in_mir, is_in_table, lang_id
-from Rattle.types.specs.Layout.Lookup use Items
+from Rattle.types.specs.Layout.Lokup use Items
 from Rattle.types.specs.Types.ItemHeader use Header
 from Rattle.types.specs.Views use world_of
 from Rattle.types.types use
@@ -29,8 +29,8 @@ from RattleGenerated.Prelude use Ok, ⊤
 from RattleLanguage.Options use any, is_some
 from RattleLemmas.Lists use flat_map
 from RattleLemmas.Options use IfSome, IsSomeAnd
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -107,7 +107,7 @@ mod _ (items : Items) where
   bits_in id (Initializer.Computed bits) = [ scalar id (2 ^ 64 * bits.high + bits.low) ]
   bits_in _ _ = []
 
-  abbrev pub has_reader : Owner → Bool
+  abbrev pub has_reader : Owner → Bol
   has_reader (Owner.Trait _ _) = true
   has_reader owner = not (is_in_table items owner)
 
@@ -125,11 +125,11 @@ mod _ (items : Items) where
   abbrev pub crossing : Header → List Call
   crossing it = cond (is_needed it) [ item [] it.path.id ] []
 
-  abbrev pub is_tabled : Header → Bool
+  abbrev pub is_tabled : Header → Bol
   is_tabled it = elim it.constant [ Some (owner, _) ↦ is_in_table items owner | None ↦ false ]
 
   mod _ (local : List Header) where
-    abbrev pub is_promoted : (id : ℕ) → Bool
+    abbrev pub is_promoted : (id : ℕ) → Bol
     is_promoted id =
         any (λ it. eqb it.path.id id && elim it.kind [ ItemKind.Static _ ↦ true | _ ↦ false ]) local
 
@@ -137,7 +137,7 @@ mod _ (items : Items) where
     as_code it after = cond (is_promoted it.0) [] (body local it.0 it.1 ∷ after)
 
     -- A thread local starts at zero, so its body gives no MIR.
-    abbrev pub for_body : (has_static : Bool) → ℕ × TypedBody → List Call
+    abbrev pub for_body : (has_static : Bol) → ℕ × TypedBody → List Call
     for_body has_static it = elim (find items it.0) [
       | None ↦ as_code it []
       | Some own ↦ elim own.kind [

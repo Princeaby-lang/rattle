@@ -12,8 +12,8 @@ from Rattle.x64_refinement.specs.Instructions use
 from Rattle.x64_refinement.specs.Internal.Codegen use
     JumpWhen, LoadWord, PrepareWord, small, word_at, word_source
 from Rattle.x64_refinement.specs.Internal.Long use JumpIfLong
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -43,15 +43,15 @@ CompareWord condition key label =
     When (ltb key (2 ^ 64))
       (PrepareWord key Rcx ▹ JumpWhen Rax condition (word_source key Rcx) label)
 
-abbrev pub JumpOnKey : (is_long : Bool) (key : ℕ) → Label → Fragment
+abbrev pub JumpOnKey : (is_long : Bol) (key : ℕ) → Label → Fragment
 JumpOnKey true key label = Given (key < 2 ^ 128) (JumpIfLong key label)
 JumpOnKey false key label = CompareWord Equal key label
 
-abbrev pub JumpOnCases : (is_long : Bool) → List Case → Fragment
+abbrev pub JumpOnCases : (is_long : Bol) → List Case → Fragment
 JumpOnCases _ [] = Nothing
 JumpOnCases is_long (first ∷ rest) = JumpOnKey is_long first.0 first.1 ▹ JumpOnCases is_long rest
 
-abbrev pub JumpIfAtLeast : (is_long : Bool) (key : ℕ) → Label → Fragment
+abbrev pub JumpIfAtLeast : (is_long : Bol) (key : ℕ) → Label → Fragment
 JumpIfAtLeast true key label = Given (key < 2 ^ 128) (
     LoadWord Rcx (word_at key 0)
     ▹ Is (Mov Rsi (Reg Rdx))
@@ -63,7 +63,7 @@ JumpIfAtLeast false key label = CompareWord AboveOrEqual key label
 
 -- ## Tables
 
-abbrev pub LeaveIfWide : (is_long : Bool) (default : Label) → Fragment
+abbrev pub LeaveIfWide : (is_long : Bol) (default : Label) → Fragment
 LeaveIfWide is_long default = When is_long (JumpWhen Rdx NotEqual (small 0) default)
 
 abbrev pub Subtract : (first : ℕ) → Fragment
@@ -79,7 +79,7 @@ JumpToEntry = WithLabel λ table.
     ▹ Is (JumpIndirect Rax)
     ▹ Binds table
 
-abbrev pub EnterTable : (is_long : Bool) (first count : ℕ) (default : Label) → Fragment
+abbrev pub EnterTable : (is_long : Bol) (first count : ℕ) (default : Label) → Fragment
 EnterTable is_long first count default =
     LeaveIfWide is_long default
     ▹ Subtract first
@@ -96,7 +96,7 @@ pub data Search : Type 0 where
   by_table : (first count : ℕ) → Search
   by_halves : (key : ℕ) (lower upper : Search) → Search
 
-mod _ (is_long : Bool) (target : ℕ → Label) (default : Label) where
+mod _ (is_long : Bol) (target : ℕ → Label) (default : Label) where
   -- Jumps to the target of a value that is from `low` up to `high`.
   abbrev pub SearchCode : Search → (low high : ℕ) → Fragment
   SearchCode (by_tests cases) low high =
@@ -122,5 +122,5 @@ mod _ (is_long : Bool) (target : ℕ → Label) (default : Label) where
     pub search : Search
     pub code : SearchCode search low high at from to
 
-abbrev pub JumpToCase : (is_long : Bool) → List Case → (default : Label) → Fragment
+abbrev pub JumpToCase : (is_long : Bol) → List Case → (default : Label) → Fragment
 JumpToCase is_long cases default = JumpWithin is_long (target_of cases default) default 0 (2 ^ 128)

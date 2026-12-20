@@ -89,9 +89,9 @@ impl<'src> Checker<'src> {
         let name = method.name().as_str();
         let is_crowded = self.cx.scope().is_crowded(name);
         let mut in_scope = self.methods_if(!is_crowded, name);
-        self.lookup_result = self.telling_head(site.expected);
+        self.lokup_result = self.telling_head(site.expected);
         let mut derefs = Derefs::new();
-        loop {
+        lop {
             let ty = self.cx.ty(place);
             if self.head(ty) == Head::Error
                 || self.cx.unknown_kind(ty) == Some(types::UnknownKind::Any)
@@ -102,7 +102,7 @@ impl<'src> Checker<'src> {
             if is_crowded {
                 in_scope = self.methods_for(ty, is_unsized, name);
             }
-            let search = self.look_up(place, is_unsized, name, in_scope.as_slice());
+            let search = self.lok_up(place, is_unsized, name, in_scope.as_slice());
             if let Some(own) = self.pin_method(ty, name)
                 && !matches!(search, Ok(Some((pick, _))) if self.comes_before(pick, own))
             {
@@ -155,7 +155,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    fn methods_if(&mut self, are_needed: bool, name: &str) -> SmallVec<Method<'src>>
+    fn methods_if(&mut self, are_needed: bol, name: &str) -> SmallVec<Method<'src>>
         ensures { (self.new.cx ≡ self.old.cx) × All (HasMethod self.new.cx) result }
     {
         if are_needed {
@@ -167,7 +167,7 @@ impl<'src> Checker<'src> {
 
     /// A step tries only this type and references to it, unless it is the library's or may be opened.
     #[cold]
-    fn methods_for(&mut self, ty: Ty, is_unsized: bool, name: &str) -> SmallVec<Method<'src>>
+    fn methods_for(&mut self, ty: Ty, is_unsized: bol, name: &str) -> SmallVec<Method<'src>>
         requires { HasTy self.old.cx ty }
         ensures { (self.new.cx ≡ self.old.cx) × All (HasMethod self.new.cx) result }
     {
@@ -190,13 +190,13 @@ impl<'src> Checker<'src> {
 
     /// The method that takes this place, and whether a guess might have led to another.
     #[inline]
-    fn look_up(
+    fn lok_up(
         &mut self,
         place: Expr,
-        is_unsized: bool,
+        is_unsized: bol,
         name: &str,
         in_scope: &[Method<'src>],
-    ) -> Result<Option<(Pick<'src>, bool)>, Error>
+    ) -> Result<Option<(Pick<'src>, bol)>, Error>
         requires { HasExpr self.old.cx place × All (HasMethod self.old.cx) in_scope.now }
         ensures {
             Grows self.old.cx self.new.cx
@@ -217,7 +217,7 @@ impl<'src> Checker<'src> {
         } else {
             self.search_to_call(place, name, in_scope)
         };
-        let doubt = self.lookup_doubt.take();
+        let doubt = self.lokup_doubt.take();
         if matches!(doubt, Some(Feature::ComplexBound)) {
             return Err(Error::Unsupported(Feature::ComplexBound));
         }
@@ -230,7 +230,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Such a type's inherent methods aren't known yet, and they come before any trait's.
-    fn refers_to_open_type(&mut self, ty: Ty) -> bool
+    fn refers_to_open_type(&mut self, ty: Ty) -> bol
         requires { HasTy self.old.cx ty }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -243,7 +243,7 @@ impl<'src> Checker<'src> {
 
     /// Whether the receiver's type may have another reading, under which an inherent method and a
     /// blanket impl's would change places.
-    fn turns_on_a_reading(&self, pick: Pick<'src>, in_scope: &[Method<'src>]) -> bool
+    fn turns_on_a_reading(&self, pick: Pick<'src>, in_scope: &[Method<'src>]) -> bol
         requires { HasPick self.now.cx pick }
     {
         let is_inherent = matches!(pick.method.signature.owner(), Owner::Impl(_));
@@ -387,7 +387,7 @@ impl<'src> Checker<'src> {
         }
         self.follow_bound_of_receiver(site, pick, types.as_slice());
 
-        // Lookup compared only a pointer's first argument.
+        // Lokup compared only a pointer's first argument.
         let fitted = match holder_of(&self.cx, pick.method) {
             Some(_) => None,
             None => Some(pick.receiver),
@@ -446,7 +446,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-fn is_of_trait(cx: &Context, method: Method, lang: LangItem) -> bool {
+fn is_of_trait(cx: &Context, method: Method, lang: LangItem) -> bol {
     matches!(method.signature.owner(), Owner::Trait(id, _) if cx.lang(lang) == Some(id))
 }
 

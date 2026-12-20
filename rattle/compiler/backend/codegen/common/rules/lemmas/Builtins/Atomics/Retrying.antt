@@ -26,7 +26,7 @@ from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Plain use
 from Rattle.o3_rules.specs.Lemmas.Builtins.Operating use
     AreExactlyIn, IsFresh, IsIn, Operates, faults, pointer_in, still_in
 from Rattle.o3_rules.specs.Lemmas.Following use
-    as_tree, branches, by_jump, by_steps, in_loop, jumps, knowing, later_again, still_settled,
+    as_tree, branches, by_jump, by_steps, in_lop, jumps, knowing, later_again, still_settled,
     still_shows, unless_fault
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use assuming, by_step
 from Rattle.o3_rules.specs.Lemmas.Reading.Mid use mid_obeys
@@ -49,8 +49,8 @@ from RattleDenotation.Intrinsics use atomic_layout, intrinsic_action
 use RattleDenotation.Operations
 from RattleDenotation.Operations use Call, Op, on_world, update_if
 from RattleFunction.Operations use resumed
-from RattleFunction.Proofs.Frame use grows_reflexive
-from RattleInstances.Thread use chooses
+from RattleFunction.Profs.Frame use grows_reflexive
+from RattleInstances.Thread use choses
 from RattleLanguage.Bytes use Bytes, read_number
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
@@ -60,24 +60,24 @@ from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer, Value, byte, has_nan, no_provenance, ptr
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
-from RattleTrees.Node use choose, fin, ◌⊕◌
-from RattleTrees.Proofs.Tree use
-    again, bind_assoc, iterate_unfold, pure-bind, root-node, step-bind, trigger-bind
+from RattleTables.Profs.View use same_view
+from RattleTrees.Node use chose, fin, ◌⊕◌
+from RattleTrees.Profs.Tree use
+    again, bind_assoc, iterate_unfold, pure-bind, rot-node, step-bind, trigger-bind
 from RattleTrees.Tree use Tree, iterate, pure, trigger, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- The code of the loop. `old` is the guess cut to its width, and `new` is what to store.
-pub record RetryLoop (it : Run) (taken : Taken) (from to : Code) (known : Known) (w : Width)
+-- The code of the lop. `old` is the guess cut to its width, and `new` is what to store.
+pub record RetryLop (it : Run) (taken : Taken) (from to : Code) (known : Known) (w : Width)
     (word : (old operand : ℕ) → ℕ) (address source old : Operand) : Type 1 where
   pub load : ℕ
   pub exchange : ℕ
@@ -132,7 +132,7 @@ differs _ _ _ _ _ _ first second = grind_qf only (first, second)
 
 mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {w : Width} {word : ℕ → ℕ → ℕ}
     {address source old : Operand}
-    (code : RetryLoop it taken from to known w word address source old) (operator : BinaryOp)
+    (code : RetryLop it taken from to known w word address source old) (operator : BinaryOp)
     (may_fetch : can_fetch operator ≡ true) (order : Ordering) {own : Concrete} (layout : Layout)
     (is_for : IsAtomic own layout) (has_size : layout.size ≡ size_of w)
     (applies : Applies operator word own) (pointer : Pointer) (value : Value) (first : MirState)
@@ -243,15 +243,15 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {w : Width} {w
           (ShowsAlso it known (Guessed n) now)
   repeats guess n now is_later settled small spells =
       let tree = iterate turn guess >>= answering in
-      let ticking = choose (fin 0) λ _. tree in
+      let ticking = chose (fin 0) λ _. tree in
       as_tree {it = reader_of it} {now = now} (step-bind (iterate turn guess) answering) (record {
         goes = λ is_running.
             by_step (this it) (resumed tree it.call.site.callers) settled.is_laid_out
-              (rw (is_running, root-node ticking)
-                (chooses (fin 0) (λ _. tree) it.call.site.callers (0, omega)))
+              (rw (is_running, rot-node ticking)
+                (choses (fin 0) (λ _. tree) it.call.site.callers (0, omega)))
               λ later stepped.
                 let frames : later.frames ≡ now.frames =
-                  stepped.frames ∙ rw (is_running, root-node ticking) refl in
+                  stepped.frames ∙ rw (is_running, rot-node ticking) refl in
                 let point : AtHead later = record {
                   guess = guess;
                   number = n;
@@ -285,7 +285,7 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {w : Width} {w
                     shows.1.1))));
       })
 
-  after_try : (found : Bytes) (n expected : ℕ) (now : MirState) (succeeded : Bool)
+  after_try : (found : Bytes) (n expected : ℕ) (now : MirState) (succeeded : Bol)
       → eqb n expected ≡ succeeded
       → IsLater it known first known now
       → IsSettled it scope known now
@@ -308,7 +308,7 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {w : Width} {w
             ∙ ap not same)
           code.has_end)
         (as_tree (pure-bind found answering) (
-          unless_fault (layout.decode found) next λ answer is_decoded. in_loop head (
+          unless_fault (layout.decode found) next λ answer is_decoded. in_lop head (
             knowing _
               (λ _ _ shows. ((shows.0.0, shows.0.1.0.0),
                 rw (shows.0.1.1, ← is_expected)
@@ -450,7 +450,7 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {w : Width} {w
               guessing code.loaded n is_settled (
                 by_jump code.start code.has_top (record {
                   goes = λ is_running.
-                      Tracks.by_loop head
+                      Tracks.by_lop head
                         (record {
                           guess = guess;
                           number = n;
@@ -480,7 +480,7 @@ pub retry_operates :
     {word : ℕ → ℕ → ℕ} {address source old : Operand} (operator : BinaryOp) (order : Ordering)
     (ty : Ty) (values : List Value)
     → ((layout : Layout) → atomic_layout it.context ty ≡ some layout → layout.size ≡ size_of w)
-    → RetryLoop it taken from to known w word address source old
+    → RetryLop it taken from to known w word address source old
     → ((own : Concrete) (layout : Layout)
         → concrete it.context ty ≡ some own
         → IsAtomic own layout
@@ -517,12 +517,12 @@ retry_operates {it} {taken} {from} {to} {known} {now} {address} {source} {old} o
             })
 retry_operates _ _ _ _ _ _ _ = faults
 
-too_many :
+to_many :
     (context : Context) (operator : BinaryOp) (order : Ordering) (ty : Ty) (a b c : Value)
     (more : List Value)
     → intrinsic_action context (Intrinsic.fetch operator order ty) (a ∷ b ∷ c ∷ more) ≡ none
-too_many _ _ _ _ (ptr _) _ _ _ = refl
-too_many _ _ _ _ _ _ _ _ = refl
+to_many _ _ _ _ (ptr _) _ _ _ = refl
+to_many _ _ _ _ _ _ _ _ = refl
 
 no_fetch :
     {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirState} {Given : Facts}
@@ -557,4 +557,4 @@ two_operands _ _ _ _ _ _ _ [] _ _ _ = never_given λ _ _ given. given
 two_operands _ _ _ _ _ _ _ [ _ ] _ _ _ = never_given λ _ _ given. given.1
 two_operands _ _ _ _ _ _ _ [ _, _ ] _ _ _ = never_given λ _ _ given. given.1.1
 two_operands {it} operator order ty sources _ _ _ (a ∷ b ∷ c ∷ more) _ _ _ =
-    rw (too_many it.context operator order ty a b c more) (no_fetch operator order ty sources)
+    rw (to_many it.context operator order ty a b c more) (no_fetch operator order ty sources)

@@ -28,14 +28,14 @@ use mid_func::operand::imm;
 use support::word;
 
 /// Whether lanes of this width are no wider than 16 bits.
-fn is_short(w: Width) -> bool
+fn is_short(w: Width) -> bol
     ensures { result ≡ true → bits (width w) ≤ 16 }
 {
     !is_wider(w, Width::W16)
 }
 
 /// Whether the operand is a number that lanes of 16 bits hold with its sign.
-fn is_small(s: Size, rhs: Operand) -> bool
+fn is_small(s: Size, rhs: Operand) -> bol
     ensures { result ≡ true → (n : ℕ) → rhs ≡ Operand.Imm n → cut (size s) n ≤ 32767 }
 {
     match rhs {
@@ -60,7 +60,7 @@ pub fn width_for(op: DivOp, s: Size, most: u64, holds: Width, need: Width, rhs: 
 
 /// Whether `simplify` can turn a quotient of these lanes into products. At 32 bits it needs
 /// `MulWide`.
-fn has_products(set: &LaneSet, w: Width) -> bool {
+fn has_products(set: &LaneSet, w: Width) -> bol {
     match w {
         Width::W16 => lanes::has(set, each(BinOp::MulHigh), w),
         Width::W32 => lanes::has(set, vector(VectorOp::MulWide), w),
@@ -69,7 +69,7 @@ fn has_products(set: &LaneSet, w: Width) -> bool {
 }
 
 /// Whether lanes of this width may be divided by `d`.
-fn can_divide(set: &LaneSet, w: Width, d: u64) -> bool
+fn can_divide(set: &LaneSet, w: Width, d: u64) -> bol
     ensures { result ≡ true → (0 < d) × (d < 2 ^ bits (width w)) }
 {
     has_products(set, w) && 0 < d && d <= word::mask(w)

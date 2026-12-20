@@ -3,17 +3,17 @@
 
 -- Each attempt that is in range gives what its function should.
 from Prim.Native.Nat use suc, zero
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Balls use runs
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Beside use of_near
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Bits use Shifted-is, doublings, shifted
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Clamp use tanh_faithful
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Exp use exp2_faithful, exp_faithful
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Log use
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Balls use runs
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Beside use of_near
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Bits use Shifted-is, doublings, shifted
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Clamp use tanh_faithful
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Exp use exp2_faithful, exp_faithful
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Log use
     IsLogarithm, ln_faithful, log10_faithful, log2_faithful
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Operations use
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Operations use
     Is, bounded, literal, number, one_is, result, same_rat
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Power use powf_faithful
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Turns use
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Power use powf_faithful
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Turns use
     IsWave, cos_faithful, sin_faithful
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use
     size_pos, size_val, val-negative, zero_exponent
@@ -31,17 +31,17 @@ use Rattle.core.specs.Numbers.Elementary.Models.Power as Scalar
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary32, binary64, canonicalize, fin, fits, inf, nan, prec
-from RattleFloats.Proofs.FloatOps use val-zero
-from RattleFloats.Proofs.Real use rat_mono, rat_reflects
-from RattleFloats.Proofs.RoundRat use fl-nat, round_rat_mono
-from RattleFloats.Proofs.Rounds use Float-discrete
+from RattleFloats.Profs.FloatOps use val-zero
+from RattleFloats.Profs.Real use rat_mono, rat_reflects
+from RattleFloats.Profs.RoundRat use fl-nat, round_rat_mono
+from RattleFloats.Profs.Rounds use Float-discrete
 from RattleFloats.Rounds use bit, real, round_rat
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, to_≡, ◌&◌
 from RattleFloats.Support.Numbers use pow_pos
 from RattleFloats.Value use IsFinite, val
 from RattleIntegers.Integer use negsuc, pos
-from RattleSep.Proofs.Ieee.Fits use nan-fits
+from RattleSep.Profs.Ieee.Fits use nan-fits
 from reals.Analysis.Exp use exp
 from reals.Analysis.Trig use cos, sin
 from reals.Dedekind use ℝ
@@ -50,7 +50,7 @@ from reals.Field.CompleteField use rat, 𝟘, 𝟙, ◌≤±◌, ◌≤◌
 from reals.Rational.Dec use T
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ, ◌≤◌ as ◌≤ℚ◌
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -125,7 +125,7 @@ IsSine f x =
         × (F.is_nan (It.sin_attempt f x).0 ≡ false)
         × Faithful f (Outcomes.sin x) (It.sin_attempt f x).0)
 
-of_zero : (f : Format) (s : Bool) → IsSine f (fin s 0 (pos 0))
+of_zero : (f : Format) (s : Bol) → IsSine f (fin s 0 (pos 0))
 unfolding It.flipped
 of_zero binary32 false = ((tt, tt), (tt, refl, refl))
 of_zero binary32 true = ((tt, tt), (tt, refl, refl))
@@ -167,14 +167,14 @@ IsHyperbolic f x =
     × (F.is_nan (It.tanh f x) ≡ F.is_nan x)
     × Faithful f (Outcomes.tanh x) (It.tanh f x)
 
-tanh_of_ends : (f : Format) (s : Bool) → IsHyperbolic f (fin s 0 (pos 0)) × IsHyperbolic f (inf s)
+tanh_of_ends : (f : Format) (s : Bol) → IsHyperbolic f (fin s 0 (pos 0)) × IsHyperbolic f (inf s)
 unfolding It.if_below It.scaled
 tanh_of_ends binary32 false = ((tt, refl, refl), (tt, refl, refl))
 tanh_of_ends binary32 true = ((tt, refl, refl), (tt, refl, refl))
 tanh_of_ends binary64 false = ((tt, refl, refl), (tt, refl, refl))
 tanh_of_ends binary64 true = ((tt, refl, refl), (tt, refl, refl))
 
-tanh_of_nan : (f : Format) (s q : Bool) (p : _) → IsHyperbolic f (nan s q p)
+tanh_of_nan : (f : Format) (s q : Bol) (p : _) → IsHyperbolic f (nan s q p)
 unfolding It.if_below It.scaled
 tanh_of_nan binary32 _ _ _ = (tt, refl, refl)
 tanh_of_nan binary64 _ _ _ = (tt, refl, refl)
@@ -290,7 +290,7 @@ canonical_fits f (nan _ _ _) _ = nan-fits f
 
 pub lane : {attempt : Format → Float → It.Attempt} {outcome : Float → Outcome} (f : Format)
     → ServesAt attempt outcome f
-    → (wide : Float → Float) (x value result : Float) (missed : Bool) → T (fits f x)
+    → (wide : Float → Float) (x value result : Float) (missed : Bol) → T (fits f x)
     → let tried = attempt f (canonicalize x) in
       (missed ≡ not tried.1) × (tried.1 ≡ true → canonicalize value ≡ tried.0)
       → Vectors.IsMended (OneLane.AsScalar outcome wide f) missed x value result
@@ -299,8 +299,8 @@ pub lane : {attempt : Format → Float → It.Attempt} {outcome : Float → Outc
 lane {attempt} {outcome} f serves wide x value result missed fit (bit, computed) (alone, kept) =
     let tried = attempt f (canonicalize x) in
     let cases : (tried.1 ≡ true) ⊎ (tried.1 ≡ false) = grind_qf only fit in
-    let settled = λ (number : F.is_nan x ≡ false) (test : Bool) (is : tried.1 ≡ test).
-      ap (λ (b : Bool). cond b tried.0 (It.scalar f (wide x))) (sym is)
+    let settled = λ (number : F.is_nan x ≡ false) (test : Bol) (is : tried.1 ≡ test).
+      ap (λ (b : Bol). cond b tried.0 (It.scalar f (wide x))) (sym is)
       ∙ ap (λ y. cond (attempt f y).1 (attempt f y).0 (It.scalar f (wide x)))
           (unchanged x number) in
     elim cases [
@@ -373,7 +373,7 @@ unfolding It.is_normal
 of_nan binary32 _ _ _ = (refl, λ it. it.0)
 of_nan binary64 _ _ _ = (refl, λ it. it.0)
 
-pub power_lane : (f : Format) (x y value result : Float) (missed : Bool)
+pub power_lane : (f : Format) (x y value result : Float) (missed : Bol)
     → T (fits f x)
     → T (fits f y)
     → let tried = It.powf_attempt f (canonicalize x) (canonicalize y) in

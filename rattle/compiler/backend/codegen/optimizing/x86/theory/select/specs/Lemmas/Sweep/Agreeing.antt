@@ -31,11 +31,11 @@ from RattleLemmas.Instructions use
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use set_flags, set_gpr, set_mask, set_mem, set_vec, set_whole, store
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use Width, of_bool, w8
+from RattleLemmas.Widths use Width, of_bol, w8
 from RattleLemmas.Words use low_part
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, ◌∙◌, ◌≡◌
@@ -48,11 +48,11 @@ pub Agree-less : (a b : Reads) (f g : Flags) → Covers a b → Agree a f g → 
 Agree-less a b f g c e =
     (λ h. e.0 (c.0 h), λ h. e.1 (c.1 h), λ h. e.2 (c.2 h), λ h. e.3 (c.3 h), λ h. e.4 (c.3 h))
 
-or_left : (x y : Bool) → Passes x → Passes (x || y)
+or_left : (x y : Bol) → Passes x → Passes (x || y)
 or_left true y t = tt
 or_left false y t = absurd t
 
-or_right : (x y : Bool) → Passes y → Passes (x || y)
+or_right : (x y : Bol) → Passes y → Passes (x || y)
 or_right true y t = tt
 or_right false y t = t
 
@@ -90,7 +90,7 @@ holds-Agree Cond.Le f g e = rw (e.1 tt, e.2 tt, e.3 tt)
 holds-Agree Cond.G f g e = rw (e.1 tt, e.2 tt, e.3 tt)
 
 -- a shift keeps what it does not set
-rotated-Agree : (n : Reads) (c o : Option Bool) (f g : Flags)
+rotated-Agree : (n : Reads) (c o : Option Bol) (f g : Flags)
     → Agree n f g
     → Agree n (rotated f c o) (rotated g c o)
 rotated-Agree n c o f g e = (λ h. refl, e.1, e.2, λ h. refl, e.4)
@@ -117,7 +117,7 @@ Related-same n none = tt
 Related-same n (some a) = (refl, Agree-refl n a.1)
 
 -- a row that answers by a condition and leaves the flags
-by_condition : (n : Reads) (f g : Flags) (w : Bool → List ℕ) (o : Option Bool)
+by_condition : (n : Reads) (f g : Flags) (w : Bol → List ℕ) (o : Option Bol)
     → Agree n f g
     → Related n (o >>= λ t. some (w t, f)) (o >>= λ t. some (w t, g))
 by_condition n f g w none e = tt
@@ -134,7 +134,7 @@ carry_Agree AluOp.Adc f g e = rw (e.0 tt)
 carry_Agree AluOp.Sbb f g e = rw (e.0 tt)
 
 -- a load or a store that stops where the address runs out
-fetched_agree : (v : ℕ) (b : Bool) (n : Reads) (f g : Flags)
+fetched_agree : (v : ℕ) (b : Bol) (n : Reads) (f g : Flags)
     → Agree n f g
     → Related n (only_if b v >>= λ a. gives a f) (only_if b v >>= λ a. gives a g)
 fetched_agree v true n f g e = (refl, e)
@@ -201,7 +201,7 @@ run_Agree (Op.Unary UnaryOp.Dec w p) n vs f g e =
 run_Agree (Op.Shift op s p c) n vs f g e = (refl, shift_Agree n op _ _ _ f g e)
 run_Agree (Op.ShiftCl op s p) n vs f g e = (refl, shift_Agree n op _ _ _ f g e)
 run_Agree (Op.Set k p) n vs f g e = rw (holds-Agree k f g (Agree-left (read_by k) n f g e)) (
-    by_condition n f g (λ t. [ put_of w8 (get_or vs 0 0) (of_bool t) ]) (holds k g)
+    by_condition n f g (λ t. [ put_of w8 (get_or vs 0 0) (of_bol t) ]) (holds k g)
       (Agree-right (read_by k) n f g e))
 run_Agree (Op.Cmov k s d p) n vs f g e = rw (holds-Agree k f g (Agree-left (read_by k) n f g e)) (
     by_condition n f g (λ t. [ low_part (size s) (cond t (get_or vs 1 0) (get_or vs 0 0)) ])
@@ -253,7 +253,7 @@ store-flags : (c d : Core) (h : Flags) (n x v : ℕ)
     → (store (set_flags c h) n x v ≡ some (set_flags d h)) × (d.flags ≡ c.flags)
 store-flags c d h n x v e = go (allowed can_write c.perm n x) e
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → only_if b (set_mem c (store_bytes c.mem n x v)) ≡ some d
         → (only_if b (set_mem (set_flags c h) (store_bytes c.mem n x v)) ≡ some (set_flags d h))
           × (d.flags ≡ c.flags)

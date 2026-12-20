@@ -7,8 +7,8 @@ from Prim.Native.Nat use suc, ℕ, ◌-◌
 from Rattle.linux.specs.Executable use Subscription, dumps_core, has_sent, hear, is_fatal, may_act
 from Rattle.linux.specs.Lemmas.Follows.Frame use Continues, all_sound, memory_shifts, real_of
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsAtEase, IsCalm, IsCornered, IsGroup, IsRoused, Mood, calm, cornered, dying, has_mask,
-    has_signal, heard_out, hurried, is_deadly, is_from_outside, is_known, known_in, listing, looked,
+    Feels, IsAtEase, IsCalm, IsCornered, IsGroup, IsRoused, Mod, calm, cornered, dying, has_mask,
+    has_signal, heard_out, hurried, is_deadly, is_from_outside, is_known, known_in, listing, loked,
     masked, may_spawn, other_than, spawning, struck, trapped, warned
 from Rattle.linux.specs.Lemmas.Follows.Relation use
     RealThread, Shifts, StaysSound, Tied, thread_stays
@@ -19,7 +19,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Arrival use
     IsStirred, MayEnd, acts, either, keeps_ending, still_ends, stirred
 from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use listing_thread
 from Rattle.linux.specs.Lemmas.Follows.Signals.Remove use stays_on
-from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mood, seating_group
+from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mod, seating_group
 from Rattle.linux.specs.Lemmas.Follows.Signals.Subscribed use heard, heard_after, hears_act
 from Rattle.linux.specs.Observe use LinuxEvent, is_ordinary
 from RattleLanguage.Options use any
@@ -28,7 +28,7 @@ from X86.Base.Bits use toNat
 from X86.Base.Prelude use compareNat
 from X86.Init use eqBits, eqNat, eqOption, ◌∈◌
 from X86.Machine.Memory use Memory
-from X86.Proofs.Basics use and_left, and_right, by_cases, by_option, false_of_not
+from X86.Profs.Basics use and_left, and_right, by_cases, by_option, false_of_not
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Signal use Signo
@@ -40,8 +40,8 @@ from X86User.Linux.WorldActions use WorldAction-timings, actionFinds, actionNext
 use X86User.Machine.Interface
 from X86User.Machine.Interface use OrError, U64
 from X86User.Machine.UserMachine use Threads-get
-from X86User.Proofs.Basics use all_of_forall, all_of_mem, forall_mem_map, of_find?
-from std.Bool use Bool, false, false≢true, true
+from X86User.Profs.Basics use all_of_forall, all_of_mem, forall_mem_map, of_find?
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -50,7 +50,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 record IsEarlier (old new : Subscription) : Type 0 where
   muted : old.muted ≡ new.muted
   late : old.has_blocked_late ≡ true → new.has_blocked_late ≡ true
-  sent : (test : U64 × ℕ → Bool) → any test old.kills ≡ true → any test new.kills ≡ true
+  sent : (test : U64 × ℕ → Bol) → any test old.kills ≡ true → any test new.kills ≡ true
   spawns : may_spawn old ≡ true → may_spawn new ≡ true
 
 hears_more : (it : Subscription) (event : LinuxEvent) → IsEarlier it (hear it event)
@@ -104,7 +104,7 @@ mod _ {old new : Subscription} (earlier : IsEarlier old new) (group : ProcessSta
   stays_calm : (slot : ℕ) → IsCalm old slot group → IsCalm new slot group
   stays_calm _ h = (h.0, h.1, h.2, h.3, (h.4.0, stays_at_ease h.0 h.4.1))
 
-  feels_later : (slot : ℕ) (mood : Mood) → Feels old slot mood group → Feels new slot mood group
+  feels_later : (slot : ℕ) (mod : Mod) → Feels old slot mod group → Feels new slot mod group
   unfolding Feels
   feels_later slot calm h = stays_calm slot h
   feels_later _ warned h = (h.0, h.1, h.2, h.3, (h.4.0, stays_cornered h.0 h.4.1))
@@ -117,7 +117,7 @@ mod _ {old new : Subscription} (earlier : IsEarlier old new) (group : ProcessSta
   feels_later _ heard_out h = (h.0, h.1, h.2,
       λ uncut. ((h.3 uncut).0, stays_at_ease h.0 (h.3 uncut).1),
       elim h.4 [ inl late ↦ inl (earlier.late late) | inr alone ↦ inr alone ])
-  feels_later _ looked h = (h.0, h.1, h.2,
+  feels_later _ loked h = (h.0, h.1, h.2,
       elim h.3 [ inl (late, spared) ↦ inl (earlier.late late, spared) | inr alone ↦ inr alone ])
   feels_later _ (struck signo) deadly = stays_deadly signo deadly
   feels_later _ _ h = h
@@ -146,7 +146,7 @@ mod _ {old new : Subscription} (earlier : IsEarlier old new) (group : ProcessSta
   }
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now) where
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now) where
   no_shift : (slot : ℕ) → Shifts slot now now
   no_shift = memory_shifts tied.scene safe now.process.memory stays
 
@@ -165,12 +165,12 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
               (assumption (no_shift slot)) (λ _ it. it)
               (λ local knows.
                 assumption
-                  (knows, feels_later earlier now.kernel.current slot local.mood knows.mood))
+                  (knows, feels_later earlier now.kernel.current slot local.mod knows.mod))
               (Threads-get threads slot) (retired slot) (tied.each slot);
       }
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now)
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now)
     (action : WorldAction) where
   abbrev acted_on : State → Scene setup
   acted_on kernel = record now { kernel = kernel; events = now.events ++ [ Interface.act action ] }
@@ -214,8 +214,8 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
 
   still_feels : (kernel : State)
       → IsStirred now.kernel tied.scene.group kernel
-      → (slot : ℕ) (mood : Mood) → Feels now.world slot mood now.kernel.current
-      → Feels now.world slot mood kernel.current
+      → (slot : ℕ) (mod : Mod) → Feels now.world slot mod now.kernel.current
+      → Feels now.world slot mod kernel.current
   unfolding Feels
   still_feels kernel (stirred alike may_end same _) slot =
       let ends = still_ends now.kernel tied.scene.group _ may_end in
@@ -263,7 +263,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
             spares h.0 h.1 h.2 h.3 h.4.0 h.4.1, h.4.2))
         | masked _ ↦ roused _
         | heard_out ↦ roused _
-        | looked ↦ λ h. (h.0, h.1, traps h.0 ∙ h.2,
+        | loked ↦ λ h. (h.0, h.1, traps h.0 ∙ h.2,
             elim h.3 [
               | inl (late, spared) ↦ inl (late, alike.spares h.0 (member h.0 h.1) (inl late) spared)
               | inr alone ↦ inr alone
@@ -327,9 +327,9 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
             thread_stays {now = now} {later = later} (assumption (no_shift tied safe slot))
               (λ _ it. it)
               (λ local knows. knows_with_events later.events (
-                knows_mood knows local.mood kernel.current (
-                  still_feels kernel (stirred alike may_end same apart) slot local.mood
-                    knows.mood)))
+                knows_mod knows local.mod kernel.current (
+                  still_feels kernel (stirred alike may_end same apart) slot local.mod
+                    knows.mod)))
               (Threads-get threads slot) (retired slot) (tied.each slot);
       }
 

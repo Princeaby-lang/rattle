@@ -4,7 +4,7 @@
 -- Each operation keeps a word's history, with or without an invariant.
 mod Histories {𝓁} where
 from Prim.Native.Nat use ℕ
-from Rattle.core.crate.proofs.Concurrency.Atomic.Step {𝓁} use Keeps, Stepped
+from Rattle.core.crate.profs.Concurrency.Atomic.Step {𝓁} use Keeps, Stepped
 from Rattle.core.specs.Threads.Atomic use
     Content, FindsLatest, IsOperation, Operation, Wrote, adds, after, before, exchanges, is_read,
     loads, new_content, stores, swaps, word_size
@@ -18,7 +18,7 @@ from RattleAssertions.Views use no_accesses, ⊆_trans, ◌⊆◌
 from RattleDenotation.Operations use AtomicOp
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use Message, View, join, view_if
 from RattleMachine.World use reads
@@ -34,14 +34,14 @@ from RattleSep.Operations.SeqCst {𝓁} use NoneIn, published_by
 from RattleSep.Script {𝓁} use in_left, in_right, update_at, ◌▸◌
 from RattleSep.State.Messages {𝓁} use AtomicStep, after_writing, is_claimed, new_message, stored_by
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, at_join, at_later, at_mono, at_objective, at_seen, at_split,
     emp_objective, exists₁_objective, first, forget, from_view, itself, join_⊆, mono, second,
     to_view, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use seen_at
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use seen_at
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, finish, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use fenced
 from RattleTriples.State.Messages use latest_of
@@ -49,8 +49,8 @@ from RattleTypes.Rules.Invariants {𝓁} use law_in_slot
 from RattleTypes.Rules.Words {𝓁} use step_world, step_world_objective, still_represents
 from RattleTypes.Setting {𝓁} use law
 from RattleTypes.World {𝓁} use Valid
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -69,7 +69,7 @@ all_inserted P new [] older it h = (it, h)
 all_inserted P new (_ ∷ passed) older it h = (h.0, all_inserted P new passed older it h.1)
 
 -- A write can't come between an update and what that read.
-updates_claim : (above : Bool) (m found : Message) (passed older : List Message)
+updates_claim : (above : Bol) (m found : Message) (passed older : List Message)
     → AllUpdates (m ∷ passed ++ found ∷ older)
     → is_claimed above (m ∷ passed) ≡ true
 updates_claim _ m found [] older h = h.0 λ e. cc
@@ -89,7 +89,7 @@ published_of only_updates _ = no_accesses
 published_of only_seq_cst (latest ∷ _ ∷ _) = eqb latest.access
 published_of only_seq_cst _ = no_accesses
 
-not_past_itself : (n : ℕ) (rest : Bool) → ¬ ((not (eqb n n) && rest) ≡ true)
+not_past_itself : (n : ℕ) (rest : Bol) → ¬ ((not (eqb n n) && rest) ≡ true)
 not_past_itself n rest e = grind
 
 none_published : (found : Message) (passed older : List Message)
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   written_published only_seq_cst [ _ ] = second _
   written_published only_seq_cst (_ ∷ _ ∷ _) = first _
 
-  pub seen_if : {P : Assertion} (b : Bool) (W V : View)
+  pub seen_if : {P : Assertion} (b : Bol) (W V : View)
       → (b ≡ true → W ⊆ V)
       → P ⊢ mean (cond b (fseen W) ftrue) at V
   seen_if true W V h = at_seen (h refl)
@@ -150,7 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           s.position.older (subst (AllContents p) s.position.parts h)
 
     -- Why this step finds the latest message.
-    abbrev pub IsLatest : Writers → (ordered : Bool) → Type 0
+    abbrev pub IsLatest : Writers → (ordered : Bol) → Type 0
     IsLatest only_updates _ =
         (reads o ≡ true) × (is_some (stored_by o word_size s.position.found.bytes) ≡ true)
     IsLatest only_seq_cst ordered = ordered ≡ true
@@ -162,7 +162,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     writes_if {action} old is found =
         wrote_some p (new_content action old) _ (is.writing old _ found)
 
-    pub is_latest : (writers : Writers) (action : Operation) (ordered : Bool)
+    pub is_latest : (writers : Writers) (action : Operation) (ordered : Bol)
         → FindsLatest writers action ordered
         → IsOperation p action o
         → (old : Content) → HoldsContent p old s.position.found.bytes
@@ -174,7 +174,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     is_latest only_updates (exchanges _ _) _ may _ _ _ = absurd may
     is_latest only_seq_cst _ _ may _ _ _ = may
 
-    nothing_passed : (writers : Writers) (ordered : Bool)
+    nothing_passed : (writers : Writers) (ordered : Bol)
         → IsLatest writers ordered
         → (ordered ≡ true → NoneIn (published_of writers messages) s.position.passed)
         → mean (written_by writers messages) ⊢ truth (s.position.passed ≡ [])
@@ -191,7 +191,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
               subst (λ ms. NoneIn (published_of only_seq_cst ms) here.passed) here.parts
                 (respects may)))
 
-    still_written : (writers : Writers) (ordered : Bool) (bytes : Bytes)
+    still_written : (writers : Writers) (ordered : Bol) (bytes : Bytes)
         → IsLatest writers ordered
         → stored_by o word_size s.position.found.bytes ≡ some bytes
         → let earlier = s.position.found ∷ s.position.older in
@@ -209,7 +209,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
 
     -- The history afterwards, given that the step found the latest message.
     history_after :
-        (writers : Writers) (I : Content → Formula) (ordered : Bool) (born U W : View)
+        (writers : Writers) (I : Content → Formula) (ordered : Bol) (born U W : View)
         (old : Content)
         → IsLatest writers ordered
         → s.position.passed ≡ []
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           ⨾ mono (at_seen (⊆_trans has_seen (⊆_left U s.view))) (at_later _ (⊆_right U s.view))
           ⨾ at_join _ _ _)
         ⨾ at_join _ _ _
-        ⨾ at_mono _ (choosing _ (old, W, numbers, latest, below) itself)
+        ⨾ at_mono _ (chosing _ (old, W, numbers, latest, below) itself)
     history_after writers I ordered born U _ _ may first_found _ numbers _ _ (some n) (some bytes)
           it writes =
         let earlier = s.position.found ∷ s.position.older in
@@ -246,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             ⨾ at_join _ _ _)
         ⨾ at_join _ _ _
         ⨾ at_mono _ (
-            choosing _ (n, s.view,
+            chosing _ (n, s.view,
                 subst (AllContents p) later (still_numbers (some n) (some bytes) it numbers),
                 still_represents it, ⊆_right born s.view)
               itself
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     history_after _ _ _ _ _ _ _ _ _ _ _ _ _ none (some _) it _ = absurd it
     history_after _ _ _ _ _ _ _ _ _ _ _ _ _ (some _) none it _ = absurd it
 
-  pub keeps_any : (p : Pointer) (action : Operation) (ordered : Bool)
+  pub keeps_any : (p : Pointer) (action : Operation) (ordered : Bol)
       → Keeps (any_history p) p action ordered emp λ _. emp
   keeps_any p action ordered = record {
     numbers = λ _ _. itself;
@@ -272,7 +272,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           forget
           ⨾ add_emp
           ⨾ mono (to_view _ emp_objective ⨾ at_mono _ (give kept))
-              (choosing _ found (to_view _ emp_objective)));
+              (chosing _ found (to_view _ emp_objective)));
   }
 
   pub with_law : {History Rest Fenced After : Assertion} (A : Type 0) (P Q : A → Formula) (V : View)
@@ -290,7 +290,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
 
   pub latest_kept :
       {o : AtomicOp} {V : View} {messages : List Message} (writers : Writers)
-      (I : Content → Formula) (p : Pointer) (action : Operation) (ordered : Bool) (P : Formula)
+      (I : Content → Formula) (p : Pointer) (action : Operation) (ordered : Bol) (P : Formula)
       (Q : Content → Formula) (born U : View) (s : AtomicStep o word_size V messages)
       → IsOperation p action o
       → born ⊆ V
@@ -335,4 +335,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             history_after p s writers I ordered born U z.1 z.0 may first_found has_seen z.2 z.3 z.4
               (new_content action z.0) (stored_by o word_size here.found.bytes)
               (is.writing z.0 _ found) refl)
-        finish [ "history", "result" ] (mono itself (choosing _ (z.0, found) itself))
+        finish [ "history", "result" ] (mono itself (chosing _ (z.0, found) itself))

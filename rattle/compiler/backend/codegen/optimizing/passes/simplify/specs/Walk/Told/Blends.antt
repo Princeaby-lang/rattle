@@ -34,7 +34,7 @@ from RattleIeee.Compare use eq
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use bits, width_of
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -44,7 +44,7 @@ from std.Path use ◌≡◌
 abbrev pub MaskedAlike : Func → Values → ℕ → Operand → Operand → Type 0
 MaskedAlike out v mask a r =
     Live out r
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc a
         → Has sc r
@@ -55,7 +55,7 @@ MaskedAlike out v mask a r =
 -- the operand reads the number, under the facts of the tables
 abbrev pub ReadsNumber : Walk → Operand → ℕ → Type 0
 ReadsNumber w a n =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc a
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -76,7 +76,7 @@ abbrev pub line_word : Floats → Regs → Line → ℕ
 line_word φ ρ l = result φ l.op l.w (operand ρ l.lhs) (operand ρ l.rhs)
 
 -- the lowest lane of the line's word is a mask for the outcome, and the two words fit that lane
-abbrev pub MaskIn : Floats → Regs → Line → Bool → Operand → Operand → Type 0
+abbrev pub MaskIn : Floats → Regs → Line → Bol → Operand → Operand → Type 0
 MaskIn φ ρ l t a b =
     (lane l.w (line_word φ ρ l) 0 ≡ ones_if (width l.w) t)
     × (operand ρ a < 2 ^ bits (width l.w))
@@ -89,7 +89,7 @@ InWords w a b = Wherever w (Both a b) λ area ρ m. (operand ρ a < 2 ^ 64) × (
 -- the line makes the test on lanes
 pub record LineTests (w : Walk) (t : Test) (a b : Operand) (l : Line) : Type 0 where
   pub floating : Floating l.w
-  pub has : (fs : List Fact) (sc : ℕ → Bool)
+  pub has : (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Selecting t a b fs sc
       → Has sc l.lhs × Has sc l.rhs
@@ -111,7 +111,7 @@ pub record Marks (w : Walk) (t : Test) (l : Line) : Type 0 where
   pub right : Live (out_of w) l.rhs
   pub floating : Floating l.w
   pub has :
-      (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → TestHas sc t → Has sc l.lhs × Has sc l.rhs
+      (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → TestHas sc t → Has sc l.lhs × Has sc l.rhs
   pub mask :
       Wherever w
         (TestHolding t)
@@ -130,21 +130,21 @@ SetLine w g a b (Option.some l) =
     × ((t : Test) × SetBy (out_of w) (values_of w) g t × LineTests w t a b l)
 
 -- the outcome of a join of two tests
-abbrev pub joined : Bool → Bool → Bool → Bool
+abbrev pub joined : Bol → Bol → Bol → Bol
 joined e s t = cond e (s || t) (s && t)
 
 -- the two lines make the tests that a flag joins, and the flag is the test
 pub record JoinTests (w : Walk) (t : Test) (a b : Operand) (j : Joined) : Type 0 where
-  pub either : Bool
+  pub either : Bol
   pub op : j.op ≡ LaneOp.Each (joining either)
   pub first : Floating j.first.w
   pub second : Floating j.second.w
-  pub has : (fs : List Fact) (sc : ℕ → Bool)
+  pub has : (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Selecting t a b fs sc
       → Has sc j.first.lhs × Has sc j.first.rhs × Has sc j.second.lhs × Has sc j.second.rhs
   pub masks : Wherever w (Selecting t a b) λ area ρ m.
-      (s q : Bool) × (test ρ t ≡ joined either s q)
+      (s q : Bol) × (test ρ t ≡ joined either s q)
       × MaskIn m.space.floats ρ j.first s a b
       × MaskIn m.space.floats ρ j.second q a b
 
@@ -175,13 +175,13 @@ Opposed t (Option.some u) = (of_test u [] ≡ of_test t []) × ((ρ : Regs) → 
 -- ---- a select on either of two tests
 abbrev pub SaysAt : Walk → Test → Truth → Type 0
 SaysAt w t r =
-    (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → TestHas sc t → Says r (Decides fs t)
+    (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → TestHas sc t → Says r (Decides fs t)
 
 -- where the walk stands, the second test reads as the first
 abbrev pub ReadsAs : Walk → Test → Test → Type 0
 ReadsAs w t t' =
     LiveTest (out_of w) t'
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → TestHas sc t' × TestsAs fs t t' false)
@@ -201,7 +201,7 @@ EitherOf w t Option.none = Unit {0}
 EitherOf w t (Option.some e) =
     LiveTest (out_of w) e.first
     × LiveTest (out_of w) e.second
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → TestHas sc e.first
@@ -214,7 +214,7 @@ EitherOf w t (Option.some e) =
 -- under the facts the low bits of the operand are no NaN of the format
 abbrev pub NoNan : Func → Values → Float → Operand → Type 0
 NoNan out v f a =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -223,7 +223,7 @@ NoNan out v f a =
 -- under the facts the two read one word
 abbrev pub ReadAlike : Func → Values → Operand → Operand → Type 0
 ReadAlike out v a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -243,7 +243,7 @@ abbrev pub PicksByEither : Func → Values → Test → Test → Operand → Ope
 PicksByEither out v t u a b Option.none = Unit {0}
 PicksByEither out v t u a b (Option.some c) =
     ChoiceLive out c
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc t
         → TestHas sc u
@@ -268,7 +268,7 @@ Against out v f x low high a (Option.some c) =
 -- where x compares equal to a, it is a
 abbrev pub OneWord : Values → Float → Operand → Reg → Type 0
 OneWord v f a x =
-    (out : Func) (fs : List Fact) (sc : ℕ → Bool)
+    (out : Func) (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc (Operand.Reg x)
@@ -281,7 +281,7 @@ abbrev pub PicksAs : Walk → Test → Operand → Operand → Option Choice →
 PicksAs w t a b Option.none = Unit {0}
 PicksAs w t a b (Option.some c) =
     ChoiceLive (out_of w) c
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → Has sc a

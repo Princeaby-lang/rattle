@@ -126,7 +126,7 @@ mod Units where
   pub from mathlib.Algebra.Group.Units.Defs.Units use ext, ext_iffᵖ, inv-mul_cancel_left, mul-inv
   unfoldable pub from mathlib.Algebra.Group.Units.Hom.Units use lift_right, map
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Subgroup.Defs use Subgroup
 
   pub mod Subgroup where
@@ -382,7 +382,7 @@ pub mod ConjAct where
   units_smul_comm_class' α = search (units_smul_comm_class, SMulCommClass.symm)
 
   mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ where
-    pub coe-smul : {H : Root.Subgroup G} (g h : ↥ H)
+    pub coe-smul : {H : Rot.Subgroup G} (g h : ↥ H)
         → (⟦ to_conj_act {G = ↥ H} ⟧ g • h).0 ≡ ⟦ to_conj_act {G = G} ⟧ g.0 • h.0
     unfolding of_conj_act to_conj_act DFunLike.coe MulEquiv.symm
     coe-smul g h = refl
@@ -443,7 +443,7 @@ pub mod ConjAct where
     to_conj_act-smul-eq-MulAut-conj g h = refl
 
     -- The set of fixed points of the conjugation action of `G` on itself is the center of `G`.
-    pub fixed_points-eq-center : MulAction.fixed_points (ConjAct G) G ≡ ⟦ Root.Subgroup.center G ⟧
+    pub fixed_points-eq-center : MulAction.fixed_points (ConjAct G) G ≡ ⟦ Rot.Subgroup.center G ⟧
     unfolding of_conj_act to_conj_act DFunLike.coe MulEquiv.symm
     fixed_points-eq-center = Set.ext λ x.
         (λ h. SetLike.mem-coe.1 (
@@ -475,7 +475,7 @@ pub mod ConjAct where
 
     pub stabilizer-eq-centralizer : (g : G)
         → MulAction.stabilizer (ConjAct G) g
-          ≡ Root.Subgroup.centralizer ｛ ⟦ to_conj_act {G = G} ⟧ g ｝ˢ
+          ≡ Rot.Subgroup.centralizer ｛ ⟦ to_conj_act {G = G} ⟧ g ｝ˢ
     unfolding of_conj_act to_conj_act DFunLike.coe MulAction.stabilizer
         MulAction.stabilizer_submonoid MulEquiv.symm Set Set.centralizer Set.singleton SetLike.coe
         mathlib.GroupTheory.Subgroup.Centralizer.Subgroup.centralizer Submonoid.centralizer ◌∈ᵖ◌
@@ -578,32 +578,32 @@ pub mod Subgroup where
 
 pub mod ConjAct where
   pub mod Subgroup where
-    mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ {H : Root.Subgroup G} where
+    mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ {H : Rot.Subgroup G} where
       -- As normal subgroups are closed under conjugation, they inherit the conjugation action
       -- of the underlying group.
-      instance abbrev pub conj_action : ⦃hH : Root.Subgroup.Normal H⦄ → SMul (ConjAct G) (↥ H)
+      instance abbrev pub conj_action : ⦃hH : Rot.Subgroup.Normal H⦄ → SMul (ConjAct G) (↥ H)
       conj_action ⦃hH⦄ = record {
         smul = λ g h. (g • h.0, hH.conj_mem' h.0 h.1 (⟦ of_conj_act {G = G} ⟧ g));
       }
 
       pub val-conj-smul :
-          ⦃norH : Root.Subgroup.Normal H⦄ (g : ConjAct G) (h : ↥ H) → (g • h).0 ≡ g • h.0
+          ⦃norH : Rot.Subgroup.Normal H⦄ (g : ConjAct G) (h : ↥ H) → (g • h).0 ≡ g • h.0
       val-conj-smul g h = refl
 
-      pub conj_mul_distrib_mul_action-subtype-Injective : Injective ⟦ Root.Subgroup.subtype H ⟧
+      pub conj_mul_distrib_mul_action-subtype-Injective : Injective ⟦ Rot.Subgroup.subtype H ⟧
       unfolding DFunLike.coe mathlib.Algebra.Group.Subgroup.Defs.Subgroup.subtype
       conj_mul_distrib_mul_action-subtype-Injective = Subtype.coe-Injective
 
       pub conj_mul_distrib_mul_action-smul :
-          ⦃norH : Root.Subgroup.Normal H⦄ (c : ConjAct G) (x : ↥ H)
-          → ⟦ Root.Subgroup.subtype H ⟧ (c • x) ≐ c • ⟦ Root.Subgroup.subtype H ⟧ x
+          ⦃norH : Rot.Subgroup.Normal H⦄ (c : ConjAct G) (x : ↥ H)
+          → ⟦ Rot.Subgroup.subtype H ⟧ (c • x) ≐ c • ⟦ Rot.Subgroup.subtype H ⟧ x
       unfolding DFunLike.coe mathlib.Algebra.Group.Subgroup.Defs.Subgroup.subtype
       conj_mul_distrib_mul_action-smul ⦃norH⦄ = recode (val-conj-smul ⦃norH = norH⦄)
 
       instance abbrev pub conj_mul_distrib_mul_action :
-          ⦃norH : Root.Subgroup.Normal H⦄ → MulDistribMulAction (ConjAct G) (↥ H)
+          ⦃norH : Rot.Subgroup.Normal H⦄ → MulDistribMulAction (ConjAct G) (↥ H)
       conj_mul_distrib_mul_action =
-          Injective.mul_distrib_mul_action (Root.Subgroup.subtype H)
+          Injective.mul_distrib_mul_action (Rot.Subgroup.subtype H)
             conj_mul_distrib_mul_action-subtype-Injective conj_mul_distrib_mul_action-smul
 
   from Subgroup use
@@ -648,21 +648,21 @@ pub mod MulAut where
 
 pub mod ConjAct where
   instance pub normal_of_characteristic_of_normal {ℓ} :
-      {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ {H : Root.Subgroup G} ⦃hH : Root.Subgroup.Normal H⦄
-      {K : Root.Subgroup (↥ H)} ⦃h : Root.Subgroup.Characteristic K⦄
-      → Root.Subgroup.Normal (Root.Subgroup.map (Root.Subgroup.subtype H) K)
+      {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄ {H : Rot.Subgroup G} ⦃hH : Rot.Subgroup.Normal H⦄
+      {K : Rot.Subgroup (↥ H)} ⦃h : Rot.Subgroup.Characteristic K⦄
+      → Rot.Subgroup.Normal (Rot.Subgroup.map (Rot.Subgroup.subtype H) K)
   unfolding of_conj_act to_conj_act DFunLike.coe MulAut.conj_normal
       MulDistribMulAction.to_monoid_hom MulDistribMulAction.to_mul_aut
       MulDistribMulAction.to_mul_equiv MulEquiv.symm MulEquiv.to_monoid_hom Set SetLike.coe
       mathlib.Algebra.Group.Subgroup.Map.Subgroup.comap
       mathlib.Algebra.Group.Subgroup.Defs.Subgroup.subtype ◌∈ᵖ◌
-  normal_of_characteristic_of_normal {H} {K} ⦃h⦄ = Root.Subgroup.Normal.mk λ a ha b.
-      obtain ((Root.Subgroup.mem-map ⦃gG = _⦄ {f = Root.Subgroup.subtype H} {K = K}).0 ha) λ x hx.
+  normal_of_characteristic_of_normal {H} {K} ⦃h⦄ = Rot.Subgroup.Normal.mk λ a ha b.
+      obtain ((Rot.Subgroup.mem-map ⦃gG = _⦄ {f = Rot.Subgroup.subtype H} {K = K}).0 ha) λ x hx.
         rw (← hx.1) (
-          Root.Subgroup.apply_coe-mem-map ⦃gG = _⦄ (Root.Subgroup.subtype H) K
+          Rot.Subgroup.apply_coe-mem-map ⦃gG = _⦄ (Rot.Subgroup.subtype H) K
             (⟦ ⟦ MulAut.conj_normal {H = H} ⟧ b ⟧ x,
               (SetLike.ext_iff.0
-                  (Root.Subgroup.Characteristic.fixed ⦃gG = _⦄ h (⟦ MulAut.conj_normal {H = H} ⟧ b))
+                  (Rot.Subgroup.Characteristic.fixed ⦃gG = _⦄ h (⟦ MulAut.conj_normal {H = H} ⟧ b))
                   x).1
                 hx.0))
 

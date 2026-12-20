@@ -53,7 +53,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
         }
     };
     let not_structural =
-        |passed: Vec<Passed>, bound_by_a_local_elim: bool| Recursion::MatchNotStructural {
+        |passed: Vec<Passed>, bound_by_a_local_elim: bol| Recursion::MatchNotStructural {
             of: of_f(),
             call: call("f a (g n)", Some("f")),
             of_a_sibling: false,
@@ -75,7 +75,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
             path_constructor: None,
             parted: None,
         };
-    let of_a_sibling = |bound_by_a_local_elim: bool| Recursion::MatchNotStructural {
+    let of_a_sibling = |bound_by_a_local_elim: bol| Recursion::MatchNotStructural {
         of: of_f(),
         call: call("g (suc n)", Some("g")),
         of_a_sibling: true,
@@ -120,11 +120,11 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
     };
     let no_choice =
         |calls: Vec<Pulls>| Recursion::MatchNoChoiceOfArgumentsServesTheCalls { of: of_f(), calls };
-    let first_match_alone = |in_every_clause: bool| Bar::NoBelow {
+    let first_match_alone = |in_every_clause: bol| Bar::NoBelow {
         closed_by: ClosedBy::Index,
         in_every_clause,
     };
-    let differs = |callee: Option<&str>, blank: bool, at_a_pretype: bool| {
+    let differs = |callee: Option<&str>, blank: bol, at_a_pretype: bol| {
         Recursion::MatchCallChangesAnArgumentThatTheRecursionKeeps {
             of: of_f(),
             call: call("f (suc a) n", callee),
@@ -302,7 +302,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
         sample(
             "closed by a mutual block",
             Bears,
-            Recursion::MatchCallTooDeepForItsType {
+            Recursion::MatchCallToDeepForItsType {
                 of: of_f(),
                 call: call("f a m", Some("f")),
                 pattern: place(),
@@ -314,7 +314,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
         sample(
             "closed by a path constructor",
             Bears,
-            Recursion::MatchCallTooDeepForItsType {
+            Recursion::MatchCallToDeepForItsType {
                 of: of_f(),
                 call: call("f a m", Some("f")),
                 pattern: place(),
@@ -599,7 +599,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 level: None,
                 asked: asked(Rule::LocalElim, Premise::GoalHead),
                 values: vec![*s.valued("g a", "ℕ")],
-                in_an_elim: Some(Box::new(cannot_infer::LooksInto::TheExpectedType)),
+                in_an_elim: Some(Box::new(cannot_infer::LoksInto::TheExpectedType)),
             },
         ),
         sample(
@@ -611,7 +611,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 level: None,
                 asked: asked(Rule::LocalElim, Premise::TypeHead),
                 values: vec![*s.valued("g a", "ℕ")],
-                in_an_elim: Some(Box::new(cannot_infer::LooksInto::TheTypeOfWhatIsMatched)),
+                in_an_elim: Some(Box::new(cannot_infer::LoksInto::TheTypeOfWhatIsMatched)),
             },
         ),
         sample(
@@ -623,7 +623,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 level: None,
                 asked: asked(Rule::Heads, Premise::ValueHead),
                 values: vec![*s.valued("g a", "ℕ")],
-                in_an_elim: Some(Box::new(cannot_infer::LooksInto::WhatIsOpen)),
+                in_an_elim: Some(Box::new(cannot_infer::LoksInto::WhatIsOpen)),
             },
         ),
         sample(
@@ -635,7 +635,7 @@ pub(super) fn samples(s: &Terms) -> Vec<Sample> {
                 level: None,
                 asked: asked(Rule::LocalElim, Premise::TypeHead),
                 values: vec![*s.valued("g a", "ℕ")],
-                in_an_elim: Some(Box::new(cannot_infer::LooksInto::TheTypeOfAnArgument {
+                in_an_elim: Some(Box::new(cannot_infer::LoksInto::TheTypeOfAnArgument {
                     ty: s.t("T b"),
                 })),
             },

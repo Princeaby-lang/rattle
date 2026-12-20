@@ -12,7 +12,7 @@
 -- ## Main declarations
 --
 -- + `CStarModule`: The class containing the Hilbert C⋆-module structure
--- + `CStarModule.normed_space_core`: The proof that a Hilbert C⋆-module is a normed vector
+-- + `CStarModule.normed_space_core`: The prof that a Hilbert C⋆-module is a normed vector
 --   space. This can be used with `NormedAddCommGroup.of_core` and `NormedSpace.of_core` to create
 --   the relevant instances on a type of interest.
 -- + `CStarModule.inner-mul-inner-swap-le`: The statement that
@@ -47,7 +47,7 @@
 --
 -- ## References
 --
--- + Erin Wittlich. *Formalizing Hilbert Modules in C⋆-algebras with the Lean Proof Assistant*,
+-- + Erin Wittlich. *Formalizing Hilbert Modules in C⋆-algebras with the Lean Prof Assistant*,
 --   December 2022. Master's thesis, Southern Illinois University Edwardsville.
 
 use mathlib.Algebra.CharZero.Defs.OfNat
@@ -198,7 +198,7 @@ mod SeminormedSpace where
   pub mod Core where
     pub from mathlib.Analysis.Normed.Module.Basic.SeminormedSpace.Core use intro
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
   pub from mathlib.Prelude.Analysis use norm_nonneg, norm-zero
 
@@ -385,7 +385,7 @@ pub mod CStarModule where
       ⦃modE : Module ℂ E⦄ ⦃smulAE : SMul A E⦄ ⦃normE : Norm E⦄ ⦃modAE : CStarModule A E⦄ where
     pub norm-sq-eq : {x : E} → ‖ x ‖ ^ₙ 2 ≡ ‖ ⟪ x ， x ⟫_⟨ A ⟩ ‖
     norm-sq-eq {x} =
-        rw (norm-eq-sqrt-norm-inner_self {A = A} x) (Real.sq-sqrt (Root.norm_nonneg {E = A} _))
+        rw (norm-eq-sqrt-norm-inner_self {A = A} x) (Real.sq-sqrt (Rot.norm_nonneg {E = A} _))
 
     pub norm_nonneg : {x : E} → 𝟘 ≤ ‖ x ‖
     norm_nonneg {x} = rw (norm-eq-sqrt-norm-inner_self {A = A} x) (Real.sqrt_nonneg _)
@@ -399,17 +399,17 @@ pub mod CStarModule where
     norm-zero =
         norm-eq-sqrt-norm-inner_self ⦃i = modAE⦄ 𝟘
         ∙ ap (λ y. Real.sqrt ‖ y ‖) (inner-zero_right {A = A} {E = E})
-        ∙ ap Real.sqrt (Root.norm-zero {E = A})
+        ∙ ap Real.sqrt (Rot.norm-zero {E = A})
         ∙ Real.sqrt-zero
 
     pub norm-zero_iff : (x : E) → ‖ x ‖ ≡ 𝟘 ↔ x ≡ 𝟘
     norm-zero_iff x =
         (λ h. inner_self.0 (
             (norm-eq-zero {E = A}).0 (
-              (Real.sqrt-eq-zero (Root.norm_nonneg {E = A} _)).0
+              (Real.sqrt-eq-zero (Rot.norm_nonneg {E = A} _)).0
                 (rw (norm-eq-sqrt-norm-inner_self {A = A} x) at h))),
           λ h. rw (norm-eq-sqrt-norm-inner_self {A = A} x, h, inner-zero_right {A = A} {E = E},
-            Root.norm-zero {E = A}, Real.sqrt-zero))
+            Rot.norm-zero {E = A}, Real.sqrt-zero))
 
   mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ where
     -- The C⋆-algebra-valued Cauchy-Schwarz inequality for Hilbert C⋆-modules.
@@ -470,7 +470,7 @@ pub mod CStarModule where
 
         en : ‖ ⟪ x ， x ⟫_⟨ A ⟩ ‖ ≡ ‖ x ‖ ^ₙ 2
         en =
-            sym (Real.sq-sqrt (Root.norm_nonneg ⟪ x ， x ⟫_⟨ A ⟩))
+            sym (Real.sq-sqrt (Rot.norm_nonneg ⟪ x ， x ⟫_⟨ A ⟩))
             ∙ ap (◌^ₙ 2) (sym (norm-eq-sqrt-norm-inner_self {A = A} x))
 
         s3 : (a : A) → a * ⟪ x ， x ⟫_⟨ A ⟩ * star a ≤ ‖ x ‖ ^ₙ 2 • (a * star a)
@@ -533,7 +533,7 @@ pub mod CStarModule where
         ⦃gE : AddCommGroup E⦄ ⦃modE : Module ℂ E⦄ ⦃smulAE : SMul A E⦄ ⦃normE : Norm E⦄
         ⦃modAE : CStarModule A E⦄ ⦃sorA : StarOrderedRing A⦄ {x y : E}
         → ‖ ⟪ x ， y ⟫_⟨ A ⟩ ‖ ≤ ‖ x ‖ * ‖ y ‖
-    unfolding Root.norm
+    unfolding Rot.norm
     norm-inner-le E ⦃modAE⦄ {x} {y} =
         let h =
           simp (← star-inner {A = A} x y, CStarRing.norm_self_mul-star {x = ⟪ x ， y ⟫_⟨ A ⟩},
@@ -543,7 +543,7 @@ pub mod CStarModule where
             (CStarAlgebra.norm-le-norm_of_le_of_nonneg
               (inner-mul-inner-swap-le ⦃modAE = modAE⦄ {x = x} {y = y})
               (rw (← star-inner {A = A} x y) (mul-star_self_nonneg _))) in
-        (pow-le-pow_iff_left₀ {n = 2} (Root.norm_nonneg ⟪ x ， y ⟫_⟨ A ⟩)
+        (pow-le-pow_iff_left₀ {n = 2} (Rot.norm_nonneg ⟪ x ， y ⟫_⟨ A ⟩)
             (mul_nonneg (norm_nonneg A {x = x}) (norm_nonneg A {x = y}))
             (simp (↔-false (OfNat.of_nat-ne-zero 2), logic) tt)).0
           (rw (pow-two ‖ ⟪ x ， y ⟫_⟨ A ⟩ ‖, mul-pow {M = ℝ} _ _ _) h)
@@ -580,7 +580,7 @@ pub mod CStarModule where
         s : (z : E) → ‖ z ‖ ^ₙ 2 ≡ ‖ ⟪ z ， z ⟫_⟨ A ⟩ ‖
         s z =
             rw (norm-eq-sqrt-norm-inner_self {A = A} z)
-              (Real.sq-sqrt (Root.norm_nonneg ⟪ z ， z ⟫_⟨ A ⟩))
+              (Real.sq-sqrt (Rot.norm_nonneg ⟪ z ， z ⟫_⟨ A ⟩))
 
     -- This allows us to get `NormedAddCommGroup` and `NormedSpace` instances on `E` via
     -- `NormedAddCommGroup.of_core` and `NormedSpace.of_core`.
@@ -644,7 +644,7 @@ pub mod CStarModule where
                   obtain₂ {β = λ w. El (‖ w ‖ ≤ᵖ 𝟙)} {P = λ w _. ‖ ⟪ w ， v ⟫_⟨ A ⟩ ‖ ≡ a} (dec a')
                     λ w hw h. rw (← h) (
                       le_trans (norm-inner-le {A = A} E) (
-                        le_of_le_of_eq (mul-le-mul_of_nonneg_right (dec hw) (Root.norm_nonneg v))
+                        le_of_le_of_eq (mul-le-mul_of_nonneg_right (dec hw) (Rot.norm_nonneg v))
                           (one-mul ‖ v ‖)))))))
 
     -- The function `λ (x, y). ⟪ x ， y ⟫_⟨ A ⟩` bundled as a continuous sesquilinear map.

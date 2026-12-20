@@ -44,7 +44,7 @@ mod Subtype where
   pub from mathlib.Basic.Countable.Defs.Subtype use countable
   pub from mathlib.Logic.Encodable.Basic.Subtype use encodable
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use List
 
   pub mod List where
@@ -55,14 +55,14 @@ pub mod Encodable where
   pub mod List where
     pub mod Vector where
       unfoldable abbrev pub encodable-cast {ℓ} :
-          {α : Type ℓ} {a : ℕ} (x : Option (Subtype λ (l : Root.List α). Root.List.length l ≡ᵖ a))
-          → Option (Root.List.Vector α a)
+          {α : Type ℓ} {a : ℕ} (x : Option (Subtype λ (l : Rot.List α). Rot.List.length l ≡ᵖ a))
+          → Option (Rot.List.Vector α a)
       unfolding mathlib.Data.Vector.Defs.List.Vector
       encodable-cast x = x
 
       -- If `α` is encodable, then so is `List.Vector α n`.
       instance abbrev pub encodable {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃encα : Encodable α⦄ {n : ℕ}
-          → Encodable (Root.List.Vector α n)
+          → Encodable (Rot.List.Vector α n)
       encodable = record {
         encode = λ a. Encodable-encode (⇓ a);
         decode = λ a. encodable-cast (Encodable-decode a);
@@ -71,7 +71,7 @@ pub mod Encodable where
 
       -- If `α` is countable, then so is `List.Vector α n`.
       instance pub countable {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃cntα : Countable α⦄ {n : ℕ}
-          → Countable (Root.List.Vector α n)
+          → Countable (Rot.List.Vector α n)
       unfolding mathlib.Data.Vector.Defs.List.Vector
       countable = Subtype.countable
 
@@ -82,7 +82,7 @@ pub mod Encodable where
   -- If `α` is encodable, then so is `Fin n → α`.
   instance abbrev pub fin_arrow {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃encα : Encodable α⦄ {n : ℕ} → Encodable (Fin n → α)
-  fin_arrow {α} {n} = of_equiv (Root.List.Vector α n) (Equiv.symm (Equiv.vector-Equiv-fin α n))
+  fin_arrow {α} {n} = of_equiv (Rot.List.Vector α n) (Equiv.symm (Equiv.vector-Equiv-fin α n))
 
   instance abbrev pub fin_pi {ℓ} :
       (n : ℕ) (π : Fin n → Type ℓ) ⦃cπ : (a : Fin n) → Coded (π a)⦄
@@ -92,7 +92,7 @@ pub mod Encodable where
       of_equiv (Subtype λ (f : Fin n → Sigma π). ∀ᵖ λ (i : Fin n). (f i).fst ≡ᵖ i)
         (Equiv.pi_equiv_subtype_sigma (Fin n) π)
 
-  -- When `α` is finite and `β` is encodable, `α → β` is encodable too. Because the encoding is not
+  -- When `α` is finite and `β` is encodable, `α → β` is encodable to. Because the encoding is not
   -- unique, we wrap it in `Trunc`.
   unfoldable pub fintype_arrow {ℓ κ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ (β : Type κ) ⦃cβ : Coded β⦄ ⦃dα : DecidableEq α⦄ ⦃ftα : Fintype α⦄
@@ -105,7 +105,7 @@ pub mod Encodable where
             (Equiv.arrow_congr f (Equiv.refl β)))
         (Fintype.trunc_equiv_fin α)
 
-  -- When `α` is finite and all `π a` are encodable, `(a : α) → π a` is encodable too. Because the
+  -- When `α` is finite and all `π a` are encodable, `(a : α) → π a` is encodable to. Because the
   -- encoding is not unique, we wrap it in `Trunc`.
   unfoldable pub fintype_pi {ℓ κ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ (π : α → Type κ) ⦃cπ : (a : α) → Coded (π a)⦄ ⦃dα : DecidableEq α⦄

@@ -13,7 +13,7 @@ from RattleGenerated.Logic.Conditions {𝓁} use
     with_effects, with_listing, with_mark, without_mark
 from RattleLanguage.Syntax use user_abort
 pub from RattleOwnership.Name {𝓁} use SmallPredicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌≡◌
@@ -40,13 +40,13 @@ any_among_both (_ ∷ _) _ _ (inl it) = inl (inl it)
 any_among_both (_ ∷ rest) other operation (inr later) =
     elim (any_among_both rest other operation later) [ inl it ↦ inl (inr it) | inr it ↦ inr it ]
 
-unless_it_panics : {is_panic : Bool} {Panics Fewer Does Less Own : Type 𝓁}
+unless_it_panics : {is_panic : Bol} {Panics Fewer Does Less Own : Type 𝓁}
     → is_panic ≡ false
     → (Does → Less ⊎ Own)
     → cond is_panic Panics Does
     → cond is_panic Fewer Less ⊎ Own
 unless_it_panics {Panics} {Fewer} {Does} {Less} {Own} is_other =
-    subst (λ (it : Bool). cond it Panics Does → cond it Fewer Less ⊎ Own) (sym is_other)
+    subst (λ (it : Bol). cond it Panics Does → cond it Fewer Less ⊎ Own) (sym is_other)
 
 panics_by_either :
     (effects : ThisCall → Effects) (this : ThisCall) (own : List (Type 𝓁)) (does : List Effects)
@@ -66,7 +66,7 @@ does_by_either _ _ (first ∷ rest) does operation is_other cause = elim cause [
   | by_itself it ↦ inl it
   | by_own it ↦
       inr
-        (subst (λ (b : Bool). cond b (AnyOf (first ∷ rest)) (any_among does operation)) is_other it)
+        (subst (λ (b : Bol). cond b (AnyOf (first ∷ rest)) (any_among does operation)) is_other it)
 ]
 
 pub ends_with_own : (member : IfMarked) (own : ThisCall → List (Type 𝓁)) → EndsWithOwn member own
@@ -119,7 +119,7 @@ does_as_given member {this} {own} {does} {operation} =
     let Follows = λ (it : Builtin).
       effects_with member this own does it
       → OrByOwn (λ call. effects_with member call [] []) this own does it in
-    let by_kind : (is_panic : Bool) → is_a_panic operation ≡ is_panic → Follows operation = elim [
+    let by_kind : (is_panic : Bol) → is_a_panic operation ≡ is_panic → Follows operation = elim [
       | true ↦ λ is_panic. subst Follows (is_the_panic operation is_panic) λ cause.
           elim (panics_with_own member (λ _. own) (λ _. does) this cause) [
             | inl it ↦ by_itself it
@@ -129,13 +129,13 @@ does_as_given member {this} {own} {does} {operation} =
           elim (does_with_own member (λ _. own) (λ _. does) this operation is_other cause) [
             | inl it ↦ by_itself it
             | inr it ↦ by_own (
-                subst (λ (b : Bool). cond b (AnyOf own) (any_among does operation)) (sym is_other)
+                subst (λ (b : Bol). cond b (AnyOf own) (any_among does operation)) (sym is_other)
                   it)
           ]
     ] in
     by_kind _ refl
 
--- For a proof that doesn't name the call.
+-- For a prof that doesn't name the call.
 pub at_this_call : {A B : ThisCall → Type 𝓁} {this : ThisCall}
     → ((call : ThisCall) → A call → B call)
     → A this

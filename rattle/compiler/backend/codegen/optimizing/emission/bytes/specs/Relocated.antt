@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A function's object code: its assembled lines, then its pool, and a relocation for each symbol.
+-- A function's object code: its assembled lines, then its pol, and a relocation for each symbol.
 
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.image_theory.specs.Image use Assembled
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, byte_of, field_of, item_of, pool, pool_byte, pool_header, referent_of, symbol
+    Line, Referent, byte_of, field_of, item_of, pol, pol_byte, pol_header, referent_of, symbol
 from Rattle.object.specs.Code use Code, distance, width
 from Rattle.object.types use relocation-Relocation as Relocation, symbol-Symbol as Symbol
 from Rattle.x64_asm.specs.Behaves use AllRun
@@ -41,24 +41,24 @@ pub record Relocated (lines : List Line) (constants : List ℕ) (code : Code) : 
   pub is_assembled : Assembled piece draft
   pub has_labels : (label : ℕ) → piece.at ≤ piece.label label
   pub can_run : AllRun piece.items
-  -- The pool follows it.
-  pub pool_start : ℕ
-  pub pool_follows : piece.end ≤ piece.at + pool_start
+  -- The pol follows it.
+  pub pol_start : ℕ
+  pub pol_follows : piece.end ≤ piece.at + pol_start
   pub has_header :
-      pool_header ≤ pool_start ⊎ ((constants ≡ []) × ((end : ℕ) → ¬ Waits lines piece pool end))
-  pub pool_fits : pool_start + 8 * length constants ≤ length code.bytes
-  pub is_small : pool_start < 2 ^ 31
-  pub has_pool : (i : ℕ)
+      pol_header ≤ pol_start ⊎ ((constants ≡ []) × ((end : ℕ) → ¬ Waits lines piece pol end))
+  pub pol_fits : pol_start + 8 * length constants ≤ length code.bytes
+  pub is_small : pol_start < 2 ^ 31
+  pub has_pol : (i : ℕ)
       → i < 8 * length constants
-      → get_or code.bytes (pool_start + i) 0 ≡ pool_byte constants i
-  -- Distances to the pool are filled in, and the other bytes are the assembler's.
-  pub reaches_pool : (end i : ℕ)
-      → Waits lines piece pool end
+      → get_or code.bytes (pol_start + i) 0 ≡ pol_byte constants i
+  -- Distances to the pol are filled in, and the other bytes are the assembler's.
+  pub reaches_pol : (end i : ℕ)
+      → Waits lines piece pol end
       → i < 4
-      → get_or code.bytes (end - 4 + i) 0 ≡ byte_of (distance end (pool_start - pool_header)) i
+      → get_or code.bytes (end - 4 + i) 0 ≡ byte_of (distance end (pol_start - pol_header)) i
   pub has_draft : (i : ℕ)
       → piece.at + i < piece.end
-      → ((end : ℕ) → Waits lines piece pool end → (i + 4 < end) ⊎ (end ≤ i))
+      → ((end : ℕ) → Waits lines piece pol end → (i + 4 < end) ⊎ (end ≤ i))
       → get_or code.bytes i 0 ≡ get_or draft (piece.at + i) 0
   pub are_bytes : (i : ℕ) → get_or code.bytes i 0 < 256
   -- The linker fills in exactly the references to symbols.
@@ -77,6 +77,6 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
   abbrev pub label_address : (label : ℕ) → ℕ
   label_address label = entry + it.piece.label label - it.piece.at
 
-  -- What the code takes for the pool's address.
-  abbrev pub pool_address : ℕ
-  pool_address = entry + it.pool_start - pool_header
+  -- What the code takes for the pol's address.
+  abbrev pub pol_address : ℕ
+  pol_address = entry + it.pol_start - pol_header

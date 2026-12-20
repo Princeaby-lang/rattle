@@ -8,12 +8,12 @@ pub mod EachKnown
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Items use generics_of, impl_of, method_of as mir-specs-Items-method_of
 from Rattle.mir.specs.Meaning use generic_arg_of
 from Rattle.mir_library.specs.Ordered use index_count
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at, granted
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at, granted
 from Rattle.mir_optimizer.specs.Lemmas.Lists use all-++, found_at, mapped_at, take_next
 from Rattle.mir_optimizer.specs.Lemmas.Tables use all_at
 from Rattle.mir_optimizer.specs.Lemmas.TermTables.TermSteps use found_next, in_order_next, leads_on
@@ -26,13 +26,13 @@ from Rattle.mir_optimizer.specs.Terms use
 from RattleDenotation.Context use gives
 from RattleLanguage.Options use all, bind, is_some, traverse
 from RattleLanguage.Syntax use method
-from RattleLanguage.Types use Concrete, apply_witness, lookup, to_args, witness_of
+from RattleLanguage.Types use Concrete, apply_witness, lokup, to_args, witness_of
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Ends use length_next
 from RattleMirOptimizer.Renaming use known_callee
 from native.List use length, length-map, take_of_length-le
-from std.Bool use true, ◌&&◌
+from std.Bol use true, ◌&&◌
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some as Some
@@ -45,11 +45,11 @@ terms-evaluate-add_values-returns-in-Some-clause-learns known = bridge.but known
       (λ w h.
           let so_far = rw (rw known.in-Some.is at known.next.ensures.value.lower) at (
             (simp (known.end-values, known.end-terms, known.end-table) at
-              (bridge.beside known.args.values.new known.loop-terms.invariant)).0) in
+              (bridge.beside known.args.values.new known.lop-terms.invariant)).0) in
           let (earlier, leads) = so_far.learns w h in
           (earlier,
             λ depth all given part holds.
-              leads_on known.loop-terms.values part w depth known.in-Some.field-0
+              leads_on known.lop-terms.values part w depth known.in-Some.field-0
                 known.borrow-next.new all
                 (λ now finds.
                   finds_as w part
@@ -64,15 +64,15 @@ terms-evaluate-add_values-returns-in-Some-clause-witness known = bridge.but know
     simp (known.end-values, known.end-terms, known.end-table)
       ((rw known.in-Some-as_part.is at known.as_part.ensures).has _ (
           (simp (known.end-values, known.end-terms, known.end-table) at
-            (bridge.beside known.args.values.new known.loop-terms.invariant.has)).0),
+            (bridge.beside known.args.values.new known.lop-terms.invariant.has)).0),
         refl))
 
-pub terms-evaluate-add_values-loop-terms-preserved :
-    goal.terms-evaluate-add_values-loop-terms-preserved-goal
-terms-evaluate-add_values-loop-terms-preserved known =
+pub terms-evaluate-add_values-lop-terms-preserved :
+    goal.terms-evaluate-add_values-lop-terms-preserved-goal
+terms-evaluate-add_values-lop-terms-preserved known =
     let so_far =
-      rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.loop-terms.invariant in
-    let values = known.loop-terms.values in
+      rw (rw known.in-Some.is at known.next.ensures.value.lower) at known.lop-terms.invariant in
+    let values = known.lop-terms.values in
     let next = known.evaluate-value.result in
     let left = known.borrow-next.new in
     let added = known.evaluate-value.ensures in
@@ -90,12 +90,12 @@ terms-evaluate-add_values-loop-terms-preserved known =
       left = in_order_next values next left so_far.left.1;
     })
 
-pub terms-evaluate-all_of-loop-index-preserved :
-    goal.terms-evaluate-all_of-loop-index-preserved-goal
-terms-evaluate-all_of-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-evaluate-all_of-lop-index-preserved :
+    goal.terms-evaluate-all_of-lop-index-preserved-goal
+terms-evaluate-all_of-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -107,14 +107,14 @@ terms-evaluate-all_of-loop-index-preserved known =
           bridge.but known.len.result (
             simp known.len.ensures.value
               (rw known.push.ensures.items
-                  (take_next known.args.values.now known.loop-index.index
+                  (take_next known.args.values.now known.lop-index.index
                         (known.item-term.ensures.value ∙ ap Some known.in_ok-term.is)
                       ∙ (λ i. taken i ++ [ Some known.in_ok-term.field-0 ])
-                      ∙ sym (map-append Some known.loop-index.terms [ known.in_ok-term.field-0 ]),
+                      ∙ sym (map-append Some known.lop-index.terms [ known.in_ok-term.field-0 ]),
                     λ w h.
                       ap (all is_some) (
-                        map-append (value_of w) known.loop-index.terms [ known.in_ok-term.field-0 ])
-                      ∙ all-++ is_some (map (value_of w) known.loop-index.terms)
+                        map-append (value_of w) known.lop-index.terms [ known.in_ok-term.field-0 ])
+                      ∙ all-++ is_some (map (value_of w) known.lop-index.terms)
                           [ value_of w known.in_ok-term.field-0 ]
                       ∙ λ i. exist w h i && (has_value w _ _ h.nodes has i && true)),
                 refl));
@@ -122,12 +122,12 @@ terms-evaluate-all_of-loop-index-preserved known =
 
 pub terms-evaluate-all_of-returns-clause-has : goal.terms-evaluate-all_of-returns-clause-has-goal
 terms-evaluate-all_of-returns-clause-has known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let whole = take_of_length-le known.args.values.now {i = known.loop-index.index} omega in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let whole = take_of_length-le known.args.values.now {i = known.lop-index.index} omega in
     bridge.but known.len.result (
       simp known.len.ensures.value
-        ((all_found known.loop-index.terms _).1 (
+        ((all_found known.lop-index.terms _).1 (
             rw
               (← ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0
                   ).0,
@@ -138,12 +138,12 @@ terms-evaluate-all_of-returns-clause-has known =
 pub terms-evaluate-all_of-returns-clause-values :
     goal.terms-evaluate-all_of-returns-clause-values-goal
 terms-evaluate-all_of-returns-clause-values known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (λ w h.
-            (sym (take_of_length-le known.args.values.now {i = known.loop-index.index} omega)
+            (sym (take_of_length-le known.args.values.now {i = known.lop-index.index} omega)
                 ∙ ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0
                   ).0,
               ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0).1 w
@@ -183,7 +183,7 @@ terms-evaluate-apply-returns-clause-learns known = elim known.match-head.branch 
                   ∙ means.is_made
                   ∙ λ i. made w (way.in-Applied.is i) means.values in
                 finds_as w way.applied.result
-                  (λ i. bind (traverse (lookup earlier) known.args.indices) λ more.
+                  (λ i. bind (traverse (lokup earlier) known.args.indices) λ more.
                     ((λ k. bind (witness k) (apply_witness more)) ∙ λ k. some (
                         witness_of way.in-Applied.field-0
                           (to_args (from_args-to_args means.values k ++ more))))
@@ -200,42 +200,42 @@ terms-evaluate-around-returns-clause-learns known = λ w h.
     let (h, inner) = (rw known.in_ok-inner.is at known.type_value-inner.ensures).learns w h in
     (h, λ earlier finds. around_is w means (inner earlier finds))
 
-pub terms-evaluate-as_values-loop-term-preserved :
-    goal.terms-evaluate-as_values-loop-term-preserved-goal
-terms-evaluate-as_values-loop-term-preserved known =
+pub terms-evaluate-as_values-lop-term-preserved :
+    goal.terms-evaluate-as_values-lop-term-preserved-goal
+terms-evaluate-as_values-lop-term-preserved known =
     let term-same : known.into_iter.result ≡ known.args.terms.now = grind_qf in
-    let term-loop = known.loop-term.invariant in
-    let term-holds = term-loop.holds in
-    let term-fits = loops.counted_fits term-loop term-same in
-    let term-steps : known.loop-term.term-iterator ≡ known.in-Some.field-0.now
+    let term-lop = known.lop-term.invariant in
+    let term-holds = term-lop.holds in
+    let term-fits = lops.counted_fits term-lop term-same in
+    let term-steps : known.lop-term.term-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let term-test = loops.counted_inside term-loop term-same term-steps in
-    let term-item = loops.counted_item term-loop term-same term-steps known.in-Some.field-0.now in
-    let term-number = loops.counted_item term-loop term-same term-steps 0 in
-    loops.counted_step term-loop term-steps (grind (usual, common_steps))
+    let term-test = lops.counted_inside term-lop term-same term-steps in
+    let term-item = lops.counted_item term-lop term-same term-steps known.in-Some.field-0.now in
+    let term-number = lops.counted_item term-lop term-same term-steps 0 in
+    lops.counted_step term-lop term-steps (grind (usual, common_steps))
 
 pub terms-evaluate-as_values-returns-clause-finds :
     goal.terms-evaluate-as_values-returns-clause-finds-goal
 terms-evaluate-as_values-returns-clause-finds known =
     let term-same : known.into_iter.result ≡ known.args.terms.now = grind_qf in
-    let term-loop = known.loop-term.invariant in
-    let term-holds = term-loop.holds in
-    let term-steps : known.loop-term.term-iterator ≡ [] =
+    let term-lop = known.lop-term.invariant in
+    let term-holds = term-lop.holds in
+    let term-steps : known.lop-term.term-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let term-test = loops.counted_ended term-loop term-same term-steps in
-    rw (take_of_length-le known.args.terms.now {i = term-loop.index} term-test) at term-holds
+    let term-test = lops.counted_ended term-lop term-same term-steps in
+    rw (take_of_length-le known.args.terms.now {i = term-lop.index} term-test) at term-holds
 
 pub terms-evaluate-as_values-returns-clause-has :
     goal.terms-evaluate-as_values-returns-clause-has-goal
 terms-evaluate-as_values-returns-clause-has known =
     let term-same : known.into_iter.result ≡ known.args.terms.now = grind_qf in
-    let term-loop = known.loop-term.invariant in
-    let term-holds = term-loop.holds in
-    let term-steps : known.loop-term.term-iterator ≡ [] =
+    let term-lop = known.lop-term.invariant in
+    let term-holds = term-lop.holds in
+    let term-steps : known.lop-term.term-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let term-test = loops.counted_ended term-loop term-same term-steps in
-    rw (rw (take_of_length-le known.args.terms.now {i = term-loop.index} term-test) at term-holds)
+    let term-test = lops.counted_ended term-lop term-same term-steps in
+    rw (rw (take_of_length-le known.args.terms.now {i = term-lop.index} term-test) at term-holds)
       λ limit. (all_found known.args.terms.now limit).0
 
 pub terms-evaluate-find_rest-remember_part-requires-clause-holds :
@@ -419,9 +419,9 @@ terms-evaluate-impl-Terms-a-method-returns-clause-has known =
       rw (known.in_ok-first.is, known.clone-2.ensures.value) at known.each_value-first.ensures in
     search bounds
 
-pub terms-evaluate-impl-Terms-a-values-loop-self-init :
-    goal.terms-evaluate-impl-Terms-a-values-loop-self-init-goal
-terms-evaluate-impl-Terms-a-values-loop-self-init known =
+pub terms-evaluate-impl-Terms-a-values-lop-self-init :
+    goal.terms-evaluate-impl-Terms-a-values-lop-self-init-goal
+terms-evaluate-impl-Terms-a-values-lop-self-init known =
     let count : length known.as_values.result ≡ known.args.generics.now.parameter_count =
       omega (ap length known.as_slice.ensures.value, ap length known.as_values.ensures.finds,
         length-map known.as_slice.result.now Some) in
@@ -443,10 +443,10 @@ terms-evaluate-impl-Terms-a-values-loop-self-init known =
         }),
           refl))
 
-pub terms-evaluate-impl-Terms-a-values-loop-self-preserved :
-    goal.terms-evaluate-impl-Terms-a-values-loop-self-preserved-goal
-terms-evaluate-impl-Terms-a-values-loop-self-preserved known =
-    let so_far = known.loop-self.invariant in
+pub terms-evaluate-impl-Terms-a-values-lop-self-preserved :
+    goal.terms-evaluate-impl-Terms-a-values-lop-self-preserved-goal
+terms-evaluate-impl-Terms-a-values-lop-self-preserved known =
+    let so_far = known.lop-self.invariant in
     let values = known.borrow-add_values-2.new in
     let next = known.part-part.result in
     let stopped = rw known.in-Some.is at known.add_values.ensures in
@@ -475,7 +475,7 @@ terms-evaluate-impl-Terms-a-values-returns-clause-learns known = bridge.but know
           let (h, stops) = (rw known.in-None.is at known.add_values.ensures).learns w h in
           let (h, leads) =
             ((simp (known.len.ensures.value, known.end-self) at
-                (bridge.beside known.len.result known.loop-self.invariant.learns)).0)
+                (bridge.beside known.len.result known.lop-self.invariant.learns)).0)
               w h in
           (h,
             λ own p.
@@ -488,8 +488,8 @@ pub terms-evaluate-joined-intern-requires-clause-arguments :
     goal.terms-evaluate-joined-intern-requires-clause-arguments-goal
 terms-evaluate-joined-intern-requires-clause-arguments known = grind (usual, common_steps)
 
-pub terms-evaluate-look_for-returns : goal.terms-evaluate-look_for-returns-goal
-terms-evaluate-look_for-returns known =
+pub terms-evaluate-lok_for-returns : goal.terms-evaluate-lok_for-returns-goal
+terms-evaluate-lok_for-returns known =
     let found = known.in_ok-found.field-0 in
     let wanted = known.args.wanted in
     let arguments = known.unpack-head.result.1 in

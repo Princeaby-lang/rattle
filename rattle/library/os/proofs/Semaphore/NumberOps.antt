@@ -6,7 +6,7 @@ mod NumberOps {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌
 from Rattle.core.specs.Threads.Atomic use is_read
 from Rattle.core.specs.Threads.AtomicWord use a_u32
-from Rattle.os.crate.proofs.Lock.Positions {𝓁} use too_long
+from Rattle.os.crate.profs.Lock.Positions {𝓁} use to_long
 from Rattle.os.specs.Semaphore.Numbers {𝓁} use AreUpdates, HasNumber, Says, written_in
 from RattleContracts.AtomicSteps {𝓁} use
     WordOp, a_load, a_u32_exchange, an_addition, atomic_u32, represents_a_number, u32_fits, u32_read
@@ -15,7 +15,7 @@ from RattleLanguage.Bytes use read_number
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     BinaryOp, Intrinsic, Operand, Rvalue, Ty, acquire_release, intrinsic, u32, wrapping
 from RattleLanguage.Types use Concrete, Declarations
@@ -27,9 +27,9 @@ from RattleSep.State.Messages {𝓁} use HoldNumbers, is_claimed
 from RattleSep.Statements.Effects {𝓁} use atomic_in
 from RattleSep.Statements.Symbolic use Frame, type_in
 from RattleTriples.State.Messages use latest_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -64,10 +64,10 @@ mod _ ⦃D : Declarations⦄ (p : Pointer) where
       → AreUpdates p m older
       → All (λ (x : Message). V x.access ≡ false) passed
       → ((passed ≡ []) × (m ∷ older ≡ found ∷ rest))
-        ⊎ (((b : Bool) → is_claimed b passed ≡ true) × HasNumber p found)
+        ⊎ (((b : Bol) → is_claimed b passed ≡ true) × HasNumber p found)
   latest_or_claimed V m older [] found rest e _ _ = inl (refl, e)
   latest_or_claimed V m [] (x ∷ more) found rest e _ _ =
-      absurd (too_long more found rest (ap (drop 1) e))
+      absurd (to_long more found rest (ap (drop 1) e))
   latest_or_claimed V m (next ∷ earlier) (x ∷ more) found rest e chained unseen =
       elim (latest_or_claimed V next earlier more found rest (ap (drop 1) e) chained.2 unseen.1) [
         | inl here ↦
@@ -129,11 +129,11 @@ mod _ ⦃D : Declarations⦄ {F : Frame} {sources : List Operand} {ty : Ty} {p :
           (intrinsic (Intrinsic.compare_exchange acquire_release ty) sources)
           [ ptr p, a_u32 old, a_u32 new ]
           (exchanged old new)
-  a_number_exchange old new is_small fits_too = record {
+  a_number_exchange old new is_small fits_to = record {
     Wrote = λ v w.
         (n : ℕ) × (a_u32 n ≡ v) × (only_if (eqb n old) (a_u32 new) ≡ w);
     op = a_u32_exchange old (λ i. (e i).0) is_small
-        (int_typed u32 (pos new) (u32_fits new fits_too));
+        (int_typed u32 (pos new) (u32_fits new fits_to));
     follows = λ t _ z.
         sym z.2
         ∙ ap

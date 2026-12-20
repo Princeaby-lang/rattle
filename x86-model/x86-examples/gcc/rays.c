@@ -13,7 +13,7 @@ static double sum[HEIGHT];
 
 static float min(float a, float b) { return a < b ? a : b; }
 
-/* Sets d[i] to the distance to the scene (a ball, a tilted ring and the floor) from the point
+/* Sets d[i] to the distance to the scene (a ball, a tilted ring and the flor) from the point
    that is t[i] along ray i of the row and then s towards the light. */
 static void measure(float *restrict d, const float *t, float slope, float s) {
   for (int i = 0; i < WIDTH; i++) {

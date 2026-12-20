@@ -11,7 +11,7 @@ from RattleFunction.Operations use
     Finds, HasFaulted, IsAtomic, IsLocal, finds_exposed, finds_thread_local, perform_atomic,
     resumed, touched_after
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleFunction.Simulation use InSync, State, Synchronizes, after_step
 from RattleInstances.Machine use halts
 from RattleIntegers.Integer use pos
@@ -24,23 +24,23 @@ from RattleMachine.World use World, plain_access
 from RattleMemory.Memory use MemoryChoice, ThreadId, access
 from RattleThreads.Buffers use assigned
 from RattleThreads.Build use Region, setting_of, source_in
-from RattleThreads.Proofs.Forward use IsAccessible, IsRecent, accessible
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Forward use IsAccessible, IsRecent, accessible
+from RattleThreads.Profs.Protocol use
     MirMove, RealMove, Sequel, Spare, finding, has_faulted, locally, misaccesses, miscalls,
     mispasses, misreturns, misunmaps, remaps_nothing, silently, unmaps_nothing
-from RattleThreads.Proofs.SharingLaws use OnceRenewed, cache_of
-from RattleThreads.Proofs.Steps.Alone use atomic_request
-from RattleThreads.Proofs.Steps.Invariant use Ghost, Premises, Scene, local_of, sequel_of, whole_of
-from RattleThreads.Proofs.Steps.Mir use
+from RattleThreads.Profs.SharingLaws use OnceRenewed, cache_of
+from RattleThreads.Profs.Steps.Alone use atomic_request
+from RattleThreads.Profs.Steps.Invariant use Ghost, Premises, Scene, local_of, sequel_of, whole_of
+from RattleThreads.Profs.Steps.Mir use
     Does, IsExitCode, call_is_defined, does_move, does_perform, gets_to, keeps_the_rest,
     never_halts_badly, trace_after
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Advanced, Inside, IsAwake, Moves, advance, advance_renewed, assigned_elsewhere, assigned_here,
     defined_of, moves_then, no_moves, own_built, plain_of, quietly, renews, same_calls_of,
     same_refusals_of, seeing, sees_picture, sync_of, valid_of
-from RattleThreads.Proofs.Steps.Sleepers use is_awake
+from RattleThreads.Profs.Steps.Sleepers use is_awake
 from RattleTrees.Node use fault
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some
@@ -76,7 +76,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
         → ¬ ¬ IsExitCode (halted outcome ghost.world.trace)
     ends_well outcome ends_so =
         never_halts_badly (source_in given.build) given.is_x86 ghost.threads ghost.world id
-          (is_awake id ghost.world awake) inside.books.is_safe now.thread outcome
+          (is_awake id ghost.world awake) inside.boks.is_safe now.thread outcome
           inside.is_in.thread (halts now.thread outcome ends_so)
 
     mod _ (Then : State processor → Type 0) where
@@ -119,9 +119,9 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
               (advance given id inside awake scene spare
                 (after_step processor (setting_of given.build region) seen (next pointer)
                   seen.memory)
-                is_at does refl inside.books.tables_built refl
-                (same_calls_of given id inside.books kept.0)
-                (same_refusals_of given id inside.books kept.0) once.1)
+                is_at does refl inside.boks.tables_built refl
+                (same_calls_of given id inside.boks kept.0)
+                (same_refusals_of given id inside.boks kept.0) once.1)
               kept.1 refl
               (subst
                 (λ it. Then (
@@ -129,7 +129,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
                     (next (record { address = it; provenance = pointer.provenance })) seen.memory))
                 (sym same)
                 (goes_on seen pointer.provenance
-                  (renews given id inside.books region spare now once.0
+                  (renews given id inside.boks region spare now once.0
                     (plain_of given id inside).others_update
                     (whole_of scene (record ghost { world = world })) once.1)
                   once.2))
@@ -186,17 +186,17 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
           (ends_well (returned value) (ap₂ ending is_main is_at) (misreturn_is_bad value never))
     steps_alone _ (miscalls name operands next callers is_at missing) = absurd (
         call_is_defined (source_in given.build) given.is_x86 ghost.threads ghost.world id
-          (is_awake id ghost.world awake) inside.books.is_safe name operands next callers
+          (is_awake id ghost.world awake) inside.boks.is_safe name operands next callers
           (inside.is_in.thread ∙ ap some is_at) (λ _. 0)
           (rw (missing (
               gets_to (source_in given.build) given.is_x86 ghost.threads ghost.world id
-                (is_awake id ghost.world awake) inside.books.is_safe
+                (is_awake id ghost.world awake) inside.boks.is_safe
                 (inside.is_in.thread ∙ ap some is_at) refl))))
     steps_alone _
           (mispasses name operands next callers row is_at in_sync has_row is_shared missing) =
         let defined =
           call_is_defined (source_in given.build) given.is_x86 ghost.threads ghost.world id
-            (is_awake id ghost.world awake) inside.books.is_safe name operands next callers
+            (is_awake id ghost.world awake) inside.boks.is_safe name operands next callers
             (inside.is_in.thread ∙ ap some is_at) λ _. 0 in
         let (header, _, first, has_header, later) =
           (sync_of given id inside in_sync).on_list (row.header operands) is_shared
@@ -220,7 +220,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
             (defined_of given id inside awake request next callers is_at) in
         absurd (
           never (seeing given id now found.0) (resumed (next found.1) callers) found.2
-            (sees_picture given id inside.books region spare now found.0
+            (sees_picture given id inside.boks region spare now found.0
               (plain_of given id inside).others_update found.3 found.4)
             (ap (λ it. perform_atomic it found.0.memory) is_at ∙ found.5))
     steps_alone sequel (unmaps_nothing pointer next callers is_at in_sync goes_on) =
@@ -233,8 +233,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
         let result =
           advance_renewed given id inside awake scene spare (λ _. Unit) is_at
             (does_perform request next callers does.0 tt world does.1 does.2) refl
-            (same_calls_of given id inside.books kept.0)
-            (same_refusals_of given id inside.books kept.0) once in
+            (same_calls_of given id inside.boks kept.0)
+            (same_refusals_of given id inside.boks kept.0) once in
         from_advanced (sequel.AfterMir spare) result.advanced kept.1 result.same_registers
           (goes_on result.seen result.synced)
     steps_alone sequel (remaps_nothing pointer size new_size next callers is_at in_sync goes_on) =
@@ -242,7 +242,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
           advance_renewed given id inside awake scene spare (λ _. Unit) is_at
             (does_perform (Request.remap_pages pointer size new_size) next callers none none
               ghost.world refl λ _ write never. absurd (none-ne-some write never))
-            refl inside.books.same_trace (same_refusals_of given id inside.books refl)
+            refl inside.boks.same_trace (same_refusals_of given id inside.boks refl)
             (sync_of given id inside in_sync).on_nothing in
         from_advanced (sequel.AfterMir spare) result.advanced refl result.same_registers
           (goes_on result.seen result.synced)
@@ -260,8 +260,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
         from_advanced (sequel.AfterMir spare)
           (advance given id inside awake scene spare
             (after_step processor (setting_of given.build region) now thread now.memory) refl
-            (does_move move) refl (own_built given id inside) refl inside.books.same_trace
-            (same_refusals_of given id inside.books refl)
+            (does_move move) refl (own_built given id inside) refl inside.boks.same_trace
+            (same_refusals_of given id inside.boks refl)
             (subst (λ it. given.Shared (record (whole_of scene ghost) { locals = it })) same
               inside.shared))
           refl refl goes_on
@@ -280,8 +280,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
             (does_perform (plain o) next callers choice answer world went
               λ _ write never. absurd (none-ne-some write never))
             refl (own_built given id inside) refl
-            (same_calls_of given id inside.books (kept.0 ∙ no_refusal o choice answer is_local))
-            (same_refusals_of given id inside.books (kept.0 ∙ no_refusal o choice answer is_local))
+            (same_calls_of given id inside.boks (kept.0 ∙ no_refusal o choice answer is_local))
+            (same_refusals_of given id inside.boks (kept.0 ∙ no_refusal o choice answer is_local))
             shared)
           kept.1 refl (goes_on skipped answer memory pictured)
       where
@@ -296,7 +296,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) (scen
   pub record Settled (ghost : Ghost processor) (registers : processor.Registers)
       (rank : given.protocol.Rank) : Type 0 where
     pub later : Ghost processor
-    pub moved : Bool
+    pub moved : Bol
     pub now : State processor
     pub code : given.protocol.Rank
     pub mir : given.protocol.Rank

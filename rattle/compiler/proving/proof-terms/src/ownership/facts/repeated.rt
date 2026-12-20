@@ -51,10 +51,10 @@ struct Law<'a> {
     declared: usize,
     facts: Expr<'a>,
     binder: Binder<'a>,
-    proof: Expr<'a>,
+    prof: Expr<'a>,
     /// The same, in a form whose type antt infers.
     typed: Expr<'a>,
-    is_reused: bool,
+    is_reused: bol,
 }
 
 #[derive(Drop)]
@@ -71,14 +71,14 @@ pub(crate) struct Repeated<'a> {
     laws: Vec<Law<'a>>,
     /// A lemma can't cite those before this one.
     first_cited: usize,
-    pub(crate) may_share: bool,
+    pub(crate) may_share: bol,
     shared: Vec<SharedLaw<'a>>,
     /// How many of the named are the function's own.
     own_count: usize,
     /// The type and the body of each definition, and how to cite it.
     named: Vec<(Expr<'a>, Expr<'a>, Expr<'a>)>,
     /// Whether `T-facts` go by their names. Goals have them written out.
-    pub(super) are_cited: bool,
+    pub(super) are_cited: bol,
     /// What making each reused law again would have added to `declaration_count`.
     not_declared: usize,
 }
@@ -100,7 +100,7 @@ impl<'a> About<'a> {
         }
     }
 
-    fn is(&self, other: &About<'a>) -> bool {
+    fn is(&self, other: &About<'a>) -> bol {
         self.counted == other.counted
             && self.holder == other.holder
             && are_equal(from_ref(&self.ty), from_ref(&other.ty))
@@ -177,12 +177,12 @@ impl<'a> Builder<'a> {
         are_equal(from_ref(&again), from_ref(ty)).then_some(general)
     }
 
-    fn has_parts(&mut self, ty: &Type<'a>, counted: Counted, fewest: u32) -> bool {
+    fn has_parts(&mut self, ty: &Type<'a>, counted: Counted, fewest: u32) -> bol {
         matches!(self.size_of_value(ty, counted), Some(it) if it.parts >= fewest)
     }
 
     /// Whether a struct or an enum is large enough.
-    pub(super) fn is_worth_keeping(&mut self, about: &About<'a>, shown: Counted) -> bool {
+    pub(super) fn is_worth_keeping(&mut self, about: &About<'a>, shown: Counted) -> bol {
         about.general.is_some() || self.has_parts(&about.ty, shown, FEWEST_PARTS)
     }
 
@@ -193,8 +193,8 @@ impl<'a> Builder<'a> {
         }
         let general = about.at(about.general.as_ref()?);
         if let Some((facts, lemma)) = self.tables.repeated.lemma(&general) {
-            let proof = self.by_lemma(&lemma, &self.lifetimes_in(&about.ty));
-            let law = self.add_law(about.at(&about.ty), facts, proof, proof);
+            let prof = self.by_lemma(&lemma, &self.lifetimes_in(&about.ty));
+            let law = self.add_law(about.at(&about.ty), facts, prof, prof);
             return Some((facts, law));
         }
         self.tables.repeated.first_cited = self.tables.repeated.laws.len();
@@ -207,16 +207,16 @@ impl<'a> Builder<'a> {
         about: About<'a>,
         facts: Expr<'a>,
         mut claim: Expr<'a>,
-        mut proof: Expr<'a>,
+        mut prof: Expr<'a>,
     ) -> Expr<'a> {
         let x = self.exprs;
         if let Some(general) = &about.general {
-            proof = self.with_kept_laws(proof);
+            prof = self.with_kept_laws(prof);
             self.tables.repeated.first_cited = about.first_cited;
 
             let lifetimes = self.lifetimes_in(&about.ty);
-            if let Some(lemma) = self.share_law(claim, proof, lifetimes.len()) {
-                let proof = self.by_lemma(&lemma, &lifetimes);
+            if let Some(lemma) = self.share_law(claim, prof, lifetimes.len()) {
+                let prof = self.by_lemma(&lemma, &lifetimes);
                 let count = self.declaration_count();
                 self.tables.repeated.shared.push(SharedLaw {
                     about: about.at(general),
@@ -224,19 +224,19 @@ impl<'a> Builder<'a> {
                     facts,
                     lemma,
                 });
-                return self.add_law(about, facts, proof, proof);
+                return self.add_law(about, facts, prof, prof);
             }
             let pairs = self.changed_positions(&lifetimes);
-            (claim, proof) = (replaced(x, claim, &pairs), replaced(x, proof, &pairs));
+            (claim, prof) = (replaced(x, claim, &pairs), replaced(x, prof, &pairs));
         }
-        self.add_law(about, facts, proof, x.call("as_typed", &[claim, proof]))
+        self.add_law(about, facts, prof, x.call("as_typed", &[claim, prof]))
     }
 
     fn add_law(
         &mut self,
         about: About<'a>,
         facts: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
         typed: Expr<'a>,
     ) -> Expr<'a> {
         let (binder, count) = (self.exprs.fresh("law"), self.declaration_count());
@@ -245,7 +245,7 @@ impl<'a> Builder<'a> {
             about,
             facts,
             binder,
-            proof,
+            prof,
             typed,
             is_reused: false,
         });
@@ -261,7 +261,7 @@ impl<'a> Builder<'a> {
             whole = self.exprs.add(if it.is_reused {
                 Node::Let(it.binder, it.typed, whole)
             } else {
-                Node::Given(it.binder, it.proof, whole)
+                Node::Given(it.binder, it.prof, whole)
             });
         }
         whole
@@ -271,7 +271,7 @@ impl<'a> Builder<'a> {
     pub(super) fn keep_data_law(
         &mut self,
         about: About<'a>,
-        (written, proof): (Expr<'a>, Expr<'a>),
+        (written, prof): (Expr<'a>, Expr<'a>),
     ) -> (Expr<'a>, Expr<'a>) {
         let (x, module) = (self.exprs, "RattleGenerated.Ranges");
         let facts = self.named("facts", self.logic(module, "TypeFacts", &[]), written);
@@ -282,7 +282,7 @@ impl<'a> Builder<'a> {
         };
         let sides = [x.the("during"), self.type_name(about.described()), facts];
         let claim = self.logic(module, form, &sides);
-        (facts, self.keep_law(about, facts, claim, proof))
+        (facts, self.keep_law(about, facts, claim, prof))
     }
 
     /// A type argument's `T-facts`, which join this many.

@@ -12,14 +12,14 @@ from Rattle.o3_interface.specs.Frame use
     Shows, caller_space, core, is_spill, processor_of, space, top
 from Rattle.o3_interface.specs.Held use Held, memory_of, rank, ◌≼◌
 from Rattle.o3_interface.specs.Lowered use
-    MirState, Soon, SpillsArePrivate, beside, held_at, may_read
+    MirState, Son, SpillsArePrivate, beside, held_at, may_read
 from Rattle.o3_interface.specs.Names use Place, in_register, in_xmm, on_stack, word_at
 from Rattle.wide_run.specs.Run use AreWords, Bytes, Fresh, LeavesRom
 from Rattle.x64_refinement.specs.Instructions use Rsp
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Operations use is_writable
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
 from RattleFunction.Simulation use Reaches, State
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Options use any, is_some
@@ -27,8 +27,8 @@ from RattleLemmas.Memory use Permission, can_read, can_write, readable, unmapped
 from RattleLemmas.Tests use Passes
 use RattleMachine.History
 from RattleMemory.Memory use Block, Memory
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -47,7 +47,7 @@ is_sane it = record {
   stack_is_mapped = λ address inside. it.is_mapped address (grind_qf only inside);
 }
 
-holds_true : (b : Bool) → Passes b → b ≡ true
+holds_true : (b : Bol) → Passes b → b ≡ true
 holds_true true _ = refl
 holds_true false never = absurd never
 
@@ -85,7 +85,7 @@ written_is_touched (first ∷ rest) address found =
         let later = written_is_touched rest address (grind_qf only (found, not_here)) in
         grind_qf only later
 
-permission_is_granted : (is_ok is_rom is_out may_write may_read : Bool)
+permission_is_granted : (is_ok is_rom is_out may_write may_read : Bol)
     → (is_rom ≡ true → may_read ≡ true)
     → (may_write ≡ true → may_read ≡ true)
     → let held = cond is_out unmapped (cond may_write writable (cond may_read readable unmapped)) in
@@ -102,7 +102,7 @@ permission_is_granted true false false false true _ _ = (λ _. refl, λ never. n
 permission_is_granted true false false false false _ _ = (λ never. never, λ never. never)
 
 mod _ {scene : Scene} (frame : Frame scene) (now : MirState) where
-  abbrev pub may_write : (address : ℕ) → Bool
+  abbrev pub may_write : (address : ℕ) → Bol
   may_write = is_writable scene.host.setting now.memory now.touched
 
   writable_is_readable :
@@ -164,11 +164,11 @@ mod _ {scene : Scene} (frame : Frame scene) (now : MirState) where
       (rest : (made : ℕ) (later : CpuOf scene) (count : ℕ)
         → count ≡ first + made
         → Then made later
-        → Soon scene Goal (beside scene now later count)) where
+        → Son scene Goal (beside scene now later count)) where
     runs_from : {made : ℕ} {cpu : CpuOf scene}
         → Runs scene (may_read scene now) may_write Then made cpu
         → (count : ℕ) → count ≡ first + made
-        → Soon scene Goal (beside scene now cpu count)
+        → Son scene Goal (beside scene now cpu count)
     runs_from {made} {cpu} (Runs.arrives then) count same = rest made cpu count same then
     runs_from (Runs.assumes next) count same =
         Reaches.assumes λ valid. runs_from (next (is_sane valid.0) (are_mapped valid.0)) count same
@@ -178,7 +178,7 @@ mod _ {scene : Scene} (frame : Frame scene) (now : MirState) where
 
     pub runs_reach : {cpu : CpuOf scene}
         → Runs scene (may_read scene now) may_write Then 0 cpu
-        → Soon scene Goal (beside scene now cpu first)
+        → Son scene Goal (beside scene now cpu first)
     runs_reach runs = runs_from runs first (omega only)
 
 -- ## The entry

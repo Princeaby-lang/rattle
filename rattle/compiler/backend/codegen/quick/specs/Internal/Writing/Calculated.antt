@@ -19,10 +19,10 @@ from Rattle.mid.types use BinOp
 from Rattle.x64.specs.Flags use holds
 from Rattle.x64.specs.Values use alu_flags
 from Rattle.x64.types use AluOp
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -101,7 +101,7 @@ MayFollow to first second = ¬ (second ≡ Place.Register to) ⊎ (first ≡ Pla
 
 abbrev pub Replaces : (condition to : ℕ) (first second : Place) → List Line → Type 0
 Replaces condition to first second lines =
-    (answer : Bool)
+    (answer : Bol)
     → Runs
         (λ _ core.
           (CanRead core first × CanRead core second)
@@ -145,16 +145,16 @@ Turns operator width register count = Changes (Place.Register register) register
 abbrev pub Raises : (to : ℕ) (from : Place) (width up : ℕ) → List Line → Type 0
 Raises to from width up = Changes from to λ x n. n ≡ x % 256 ^ width * 256 ^ up % 2 ^ 64
 
-pub record IsCleared (start width : ℕ) (keeps : Bool) (x n : ℕ) : Type 0 where
+pub record IsCleared (start width : ℕ) (keeps : Bol) (x n : ℕ) : Type 0 where
   pub below : (i : ℕ) → i < start → digit n i ≡ digit x i
   pub inside : (i : ℕ) → start ≤ i → i < start + width → digit n i ≡ 0
   pub above : (i : ℕ) → keeps ≡ true → start + width ≤ i → i < 8 → digit n i ≡ digit x i
 
-abbrev pub Clears : (word : Place) (start width : ℕ) (keeps : Bool) → List Line → Type 0
+abbrev pub Clears : (word : Place) (start width : ℕ) (keeps : Bol) → List Line → Type 0
 Clears word start width keeps = Changes word 11 λ x n. width < 8 → IsCleared start width keeps x n
 
 abbrev pub TakesFlag : (condition to : ℕ) → List Line → Type 0
 TakesFlag condition to lines =
-    (answer : Bool)
+    (answer : Bol)
     → Runs (λ _ core. holds (condition_of condition) core.flags ≡ some answer)
-        (λ _ old new. Spares [ to, 0 ] old new × (register_word new to ≡ of_bool answer)) lines
+        (λ _ old new. Spares [ to, 0 ] old new × (register_word new to ≡ of_bol answer)) lines

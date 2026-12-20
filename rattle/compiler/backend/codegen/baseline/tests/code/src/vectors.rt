@@ -30,7 +30,7 @@ fn check_compiled<'a>(
     layouts: &'a Layouts<'a>,
     signatures: &'a Signatures<'a>,
 ) -> Option<usize> {
-    let (id, mut scratch) = (ItemId::root("f"), Scratch::new());
+    let (id, mut scratch) = (ItemId::rot("f"), Scratch::new());
     match x64_backend::compile(id, function, layouts, signatures, false, &mut scratch) {
         Ok(compiled) => Some(count_overflows(&compiled.code)),
         Err(_) => None,
@@ -66,7 +66,7 @@ fn stack_checks(lanes: u32, body: &BodyBuf, signatures: &Signatures<'_>) -> Opti
     check_function(&function, &items, signatures)
 }
 
-fn shuffle_adds_no_check(lanes: u32) -> bool {
+fn shuffle_adds_no_check(lanes: u32) -> bol {
     let (mut body, none) = (BodyBuf::new(), Signatures::new());
     body.push(&Statement::Vector(0, VectorOp::LaneIndices));
     let before = stack_checks(lanes, &body, &none);
@@ -80,7 +80,7 @@ fn shuffle_adds_no_check(lanes: u32) -> bool {
 fn a_shuffle_cannot_overflow_the_stack() {
     assert!(shuffle_adds_no_check(16));
 
-    // This one is too large for the fixed part of a frame.
+    // This one is to large for the fixed part of a frame.
     assert!(shuffle_adds_no_check(1 << 25));
 }
 
@@ -89,7 +89,7 @@ fn with_vector_part(id: ItemId) -> ItemMap {
     let mut terms = TermBuf::new();
     let parts = [terms.push(&Term::FixedSimd(Ty::Int(IntTy::U32), 4))];
     let declaration = Declaration::Impl(Impl {
-        trait_id: ItemId::root("Trait"),
+        trait_id: ItemId::rot("Trait"),
         generics: Generics {
             parameter_count: 0,
             terms: terms.as_list(),
@@ -108,24 +108,24 @@ fn is_proved<'a>(
     function: &'a Function<'a>,
     layouts: &'a Layouts<'a>,
     signatures: &'a Signatures<'a>,
-) -> bool {
-    let (id, mut scratch) = (ItemId::root("f"), Scratch::new());
+) -> bol {
+    let (id, mut scratch) = (ItemId::rot("f"), Scratch::new());
     x64_backend::compile(id, function, layouts, signatures, true, &mut scratch).is_ok()
 }
 
-fn has_proof<'a>(
+fn has_prof<'a>(
     function: &'a Function<'a>,
     items: &'a ItemMap,
     signatures: &'a Signatures<'a>,
-) -> bool {
+) -> bol {
     match lay_out(&function.generics, items) {
         Some(layouts) => is_proved(function, &layouts, signatures),
         None => false,
     }
 }
 
-fn counts_lanes_of_part(signatures: &Signatures<'_>) -> bool {
-    let id = ItemId::root("impl");
+fn counts_lanes_of_part(signatures: &Signatures<'_>) -> bol {
+    let id = ItemId::rot("impl");
     let mut terms = TermBuf::new();
     let witness = terms.push(&Term::Impl(id, List::empty()));
     let variables = [Ty::Term(terms.push(&Term::Part(witness, 0)))];
@@ -145,7 +145,7 @@ fn counts_lanes_of_part(signatures: &Signatures<'_>) -> bool {
     };
 
     let items = with_vector_part(id);
-    has_proof(&function, &items, signatures)
+    has_prof(&function, &items, signatures)
 }
 
 #[test]

@@ -299,7 +299,7 @@ impl<'w, 'a> Function<'w, 'a> {
     }
 
     /// Whether it has a `panics_only_if` beside its limit.
-    fn limits_panics_apart(&self) -> bool {
+    fn limits_panics_apart(&self) -> bol {
         let written = self.written.syntax;
         limit_of(written).is_some() && !plain_clauses(written, "panics_only_if").is_empty()
     }
@@ -422,9 +422,9 @@ impl<'w, 'a> Function<'w, 'a> {
         Ok(())
     }
 
-    /// `spec defaults { proof }` shows that the written guarantees give all that `#[total]` would, so that
+    /// `spec defaults { prof }` shows that the written guarantees give all that `#[total]` would, so that
     /// a caller who needs no more has nothing to prove. `f-defaults` takes what `f-total_if` does. A limit
-    /// alone needs no proof.
+    /// alone needs no prof.
     pub(super) fn define_defaults(&mut self, stated: &mut Stated) -> Result<(), Error> {
         let (written, summary) = (self.written, self.summary);
         if !summary.keeps_defaults {
@@ -452,13 +452,13 @@ impl<'w, 'a> Function<'w, 'a> {
                 .apply(own);
         }
 
-        let proof = match named_clause(written.syntax, "spec", "defaults") {
-            Some(proof) => names.into_lets(written.snippet(proof)),
+        let prof = match named_clause(written.syntax, "spec", "defaults") {
+            Some(prof) => names.into_lets(written.snippet(prof)),
             None => self
                 .by_contents("defaults", this_call)?
                 .unwrap_or(logic("limit_keeps_defaults")),
         };
-        let body = values.lambdas(proof);
+        let body = values.lambdas(prof);
         written.define(
             stated,
             self.library,
@@ -485,7 +485,7 @@ impl<'w, 'a> Function<'w, 'a> {
     pub(super) fn default_guarantee(
         &mut self,
         summary: &Summary,
-        is_termination: bool,
+        is_termination: bol,
         this_call: usize,
     ) -> Result<Term, Error> {
         if !(if is_termination {
@@ -500,7 +500,7 @@ impl<'w, 'a> Function<'w, 'a> {
 
     pub(super) fn guarantee_of_bounds(
         &mut self,
-        is_termination: bool,
+        is_termination: bol,
         this_call: usize,
     ) -> Result<Term, Error> {
         let (join, part) = if is_termination {

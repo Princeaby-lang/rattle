@@ -12,7 +12,7 @@ use borrowck::Solution;
 use derivation::{Cause, Derivation, Source, derive_coroutine, derive_function};
 use elaborate::{Elaborated, TypedBody};
 use expecting::ExpectInItems;
-use pool::Pool;
+use pol::Pol;
 use resolve::{BodyScope, Definitions, Interface, Resolved};
 use syntax::{ItemKind, parse_body};
 use traits::{Impls, Solver};
@@ -43,7 +43,7 @@ impl Crate {
             mut definitions,
             locations,
             ..
-        } = written.resolve(&Pool::new(1), &sources, dependencies);
+        } = written.resolve(&Pol::new(1), &sources, dependencies);
 
         let impls = Impls::new(definitions.items());
         for location in locations.as_slice() {
@@ -83,7 +83,7 @@ impl Crate {
 
     #[unconfined]
     pub fn interface(&self) -> Interface {
-        Interface::new(&self.definitions, &pool::Pool::new(1))
+        Interface::new(&self.definitions, &pol::Pol::new(1))
     }
 
     pub fn bodies(&self) -> &[CheckedBody] {
@@ -198,14 +198,14 @@ fn solve(items: &Items, function: &Elaborated) -> Option<Vec<(usize, Solution)>>
     borrowck::solve_item(&mut Tested::new(items), function.items(), &bodies).ok()
 }
 
-fn is_impl(items: &Items, id: ItemId) -> bool {
+fn is_impl(items: &Items, id: ItemId) -> bol {
     match items.find(id) {
         Some(item) => matches!(item.kind(), types::ItemKind::Impl(_)),
         None => false,
     }
 }
 
-fn is_written(items: &Items, function: ItemId) -> bool {
+fn is_written(items: &Items, function: ItemId) -> bol {
     match items.get(function).kind() {
         types::ItemKind::Function(it) => matches!(it.implementation(), Implementation::Written),
         _ => false,

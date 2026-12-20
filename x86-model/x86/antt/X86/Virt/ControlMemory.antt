@@ -7,7 +7,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqList, eqNat, eqPair, false, id, modNat, mulNat,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqList, eqNat, eqPair, false, id, modNat, mulNat,
   subNat, true, !◌, ◌!=◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.NestedEntry.{Paging-onApicAccessPage}
@@ -26,7 +26,7 @@ use X86.State.Virt.{Lease}
 use X86.Std.List
 use X86.Virt.Common.{Virt-persistVirt}
 
-unfoldable pub Virt-misusedIf : (b : Bool) → Sem Unit
+unfoldable pub Virt-misusedIf : (b : Bol) → Sem Unit
 Virt-misusedIf b = when b (stuck Unmodelled.controlBlock)
 
 -- Bytes within one page of ordinary memory.
@@ -91,11 +91,11 @@ Virt-checkLeases = do
       (← regs).virt.leases
 
 -- The leases may go unchecked, since loading them would hold back later loads.
-unfoldable pub Virt-mapBit : (map : Bits 64) (i : Nat) → Sem Bool
+unfoldable pub Virt-mapBit : (map : Bits 64) (i : Nat) → Sem Bol
 Virt-mapBit map i = do
   byte ← Virt-loadPhysical 8 (Bits.toNat map + i / 8)
   maySkip Virt-checkLeases
   pure (Bits.bit byte (i % 8))
 
-unfoldable pub Virt-anyMapBit : (map : Bits 64) (bits : List Nat) → Sem Bool
+unfoldable pub Virt-anyMapBit : (map : Bits 64) (bits : List Nat) → Sem Bol
 Virt-anyMapBit map bits = do pure (List.any (← parAll (List.map (Virt-mapBit map) bits)) id)

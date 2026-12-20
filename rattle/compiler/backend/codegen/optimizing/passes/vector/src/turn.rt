@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A block that is a loop, read as rows: which row writes a register, and what counts the turns.
+//! A block that is a lop, read as rows: which row writes a register, and what counts the turns.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Shaped };
-ghost { from Rattle.mid_func.specs.Filled use Room };
+ghost { from Rattle.mid_func.specs.Filled use Rom };
 ghost {
   from Rattle.vector.specs.View use
     Alike, Finds, InPlace, InTable, Turned, Writer, WriterFrom, carried_of, is_w32, line_taken,
@@ -26,11 +26,11 @@ use support::word;
 /// The most rows that a turn may have. A longer block stays as it is.
 pub const ROWS: usize = 512;
 
-/// The most rows that a wide loop takes. A search for one leaves longer blocks alone.
+/// The most rows that a wide lop takes. A search for one leaves longer blocks alone.
 const MAX_WIDE_ROWS: usize = 128;
 
 /// The most rows of a turn that a pass takes.
-pub fn most_rows(holds: bool) -> usize
+pub fn most_rows(holds: bol) -> usize
     ensures { result ≤ 512 }
 {
     if holds { ROWS } else { MAX_WIDE_ROWS }
@@ -48,7 +48,7 @@ pub struct Turn {
     pub end: Operand,
 }
 
-fn is_w32(w: Width) -> bool
+fn is_w32(w: Width) -> bol
     ensures { result ≡ is_w32 w }
 {
     match w {
@@ -59,7 +59,7 @@ fn is_w32(w: Width) -> bool
 
 /// Whether a turn may have this line on lanes: the form that `simplify` gives an operation on `f32`
 /// to run it early. A turn's lane holds the line's low lane.
-pub fn takes_line(op: LaneOp, w: Width) -> bool
+pub fn takes_line(op: LaneOp, w: Width) -> bol
     ensures { result ≡ line_taken op w }
 {
     match op {
@@ -117,7 +117,7 @@ impl Turn {
 
     /// Whether a row writes the register by adding a number to what a carried row takes, as a
     /// counter's is.
-    fn is_stepped(&self, f: &Func, r: Reg) -> bool
+    fn is_stepped(&self, f: &Func, r: Reg) -> bol
         requires { InTable f.now self.now }
     {
         let Some(row) = self.writer(f, r) else {
@@ -180,7 +180,7 @@ impl Turn {
         None
     }
 
-    /// Where the operand's value first stood in this turn: moves and assumptions pass it on.
+    /// Where the operand's value first stod in this turn: moves and assumptions pass it on.
     pub fn origin(&self, f: &Func, a: Operand) -> Operand
         requires { InTable f.now self.now }
         ensures { Alike f.now self.now result a }
@@ -203,7 +203,7 @@ impl Turn {
     }
 
     /// Whether a row takes the register from the turn before.
-    pub fn is_carried(&self, f: &Func, r: Reg) -> bool
+    pub fn is_carried(&self, f: &Func, r: Reg) -> bol
         requires { InTable f.now self.now }
         ensures {
             (result ≡ true → Carried (rows_of f.now self.now) r.id)
@@ -222,9 +222,9 @@ impl Turn {
 
     /// Whether the row writes a register of its own, and reads only what is written before it,
     /// unless it takes a register from the turn before.
-    fn is_in_order(&self, f: &Func, row: usize, list: &mut Regs) -> bool
-        requires { InTable f.now self.now × (row < self.now.insts.len) × Room list.old }
-        ensures { Room list.new × (result ≡ true → InPlace f.now self.now row) }
+    fn is_in_order(&self, f: &Func, row: usize, list: &mut Regs) -> bol
+        requires { InTable f.now self.now × (row < self.now.insts.len) × Rom list.old }
+        ensures { Rom list.new × (result ≡ true → InPlace f.now self.now row) }
     {
         let inst = self.row(f, row);
         match written(inst) {
@@ -268,9 +268,9 @@ fn swapped(cond: Cond) -> Cond
     }
 }
 
-/// Whether the loop seems to take enough turns to fill a word with bytes, but not a register. One
+/// Whether the lop seems to take enough turns to fill a word with bytes, but not a register. One
 /// that ends below 8 is likely to count down, from any height.
-pub fn is_short(t: &Turn) -> bool {
+pub fn is_short(t: &Turn) -> bol {
     match t.end {
         Operand::Imm { bits } => 8 <= bits && bits < 8 * WORDS as u64,
         Operand::Reg { .. } => false,
@@ -278,7 +278,7 @@ pub fn is_short(t: &Turn) -> bool {
 }
 
 /// Whether a division by the operand may trap: at 0, or at -1 where it is signed.
-fn may_trap(s: Size, by: Operand) -> bool {
+fn may_trap(s: Size, by: Operand) -> bol {
     let Operand::Imm { bits } = by else {
         return true;
     };
@@ -286,10 +286,10 @@ fn may_trap(s: Size, by: Operand) -> bool {
     word::low(w, bits) == 0 || word::low(w, bits) == word::mask(w)
 }
 
-/// Whether a wide loop may take the turn: it has none of the rows that only a copy takes. A wide
-/// loop writes only the rows whose results it needs, so it would lose a prefetch, or a division
+/// Whether a wide lop may take the turn: it has none of the rows that only a copy takes. A wide
+/// lop writes only the rows whose results it needs, so it would lose a prefetch, or a division
 /// that is there to trap.
-pub fn is_plain(f: &Func, t: &Turn) -> bool
+pub fn is_plain(f: &Func, t: &Turn) -> bol
     requires { InTable f.now t.now }
 {
     for row in 0..t.len() {
@@ -318,9 +318,9 @@ pub fn is_plain(f: &Func, t: &Turn) -> bool
 /// The block as a turn, if it repeats on a test of a register.
 pub fn find(f: &Func, head: Label, list: &mut Regs, most: usize) -> Option<Turn>
     requires {
-        Sized f.now × Shaped f.now × (head.id < f.now.nblocks) × Room list.old × (most ≤ 512)
+        Sized f.now × Shaped f.now × (head.id < f.now.nblocks) × Rom list.old × (most ≤ 512)
     }
-    ensures { Room list.new × Finds f.now head result }
+    ensures { Rom list.new × Finds f.now head result }
 {
     let block = &f.blocks[head.id as usize];
     let Term::Branch {

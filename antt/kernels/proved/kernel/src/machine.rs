@@ -13,7 +13,7 @@ pub struct M {
 }
 
 #[inline(always)]
-pub fn is_none(t: T) -> bool {
+pub fn is_none(t: T) -> bol {
     tag(t) == NONE
 }
 
@@ -64,7 +64,7 @@ pub fn mk6(m: &mut M, tag: u8, aux: u64, a: T, b: T, c: T, d: T, e: T, f: T) -> 
     mk(&mut m.h, tag, aux, &kids)
 }
 
-/// An empty vector from the pool.
+/// An empty vector from the pol.
 #[inline(always)]
 pub fn buffer(m: &mut M) -> Vec<T> {
     take(&mut m.h)
@@ -75,7 +75,7 @@ pub fn release(m: &mut M, v: Vec<T>) {
     give(&mut m.h, v)
 }
 
-/// The node with these kids. The vector goes back to the pool.
+/// The node with these kids. The vector goes back to the pol.
 #[inline(always)]
 pub fn finish(m: &mut M, tag: u8, aux: u64, kids: Vec<T>) -> T {
     let t = mk(&mut m.h, tag, aux, &kids);
@@ -124,7 +124,7 @@ pub fn app(m: &mut M, f: T, a: T) -> T {
 }
 
 #[inline(always)]
-pub fn want(ok: bool, kind: u8) {
+pub fn want(ok: bol, kind: u8) {
     if !ok {
         no!(kind)
     }

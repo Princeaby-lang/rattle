@@ -12,16 +12,16 @@ from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.specs.Shape use line_writes
 from Rattle.mid.specs.TheConstants use INSTS, REGS
 from Rattle.mid.types use Func, Inst, Reg-Type as Reg
-from Rattle.mid_func.specs.Filled use Room, ids_of
+from Rattle.mid_func.specs.Filled use Rom, ids_of
 from Rattle.mid_func.types use regs-Regs as Regs
 from Rattle.simplify.types use sink-Plan as Plan, sink-check-Here as Here, sink-check-Lists as Lists
 from Rattle.simplify_theory.specs.Fused use Quiet
 from Rattle.simplify_theory.specs.Sunk use Among, Fresh, Passes, Sinks, Spares, Stale, SunkCode
 from Rattle.simplify_theory.specs.Uses use All, OfReg, end_inputs, inputs, line_inputs, output
 from RattleLemmas.Tests use Passes as T
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Maybe, none, some
@@ -35,11 +35,11 @@ abbrev pub RowsBelow : List ℕ → ℕ → ℕ → Type 0
 RowsBelow rows n top = (i : ℕ) → i < n → get_or rows i 0 < top
 
 abbrev pub ListsFit : Lists → Type 0
-ListsFit l = Room l.read × Room l.written
+ListsFit l = Rom l.read × Rom l.written
 
 -- each register of the list has a row in the tables
 abbrev pub AreRegisters : Regs → Type 0
-AreRegisters l = Room l × ((j : ℕ) → j < l.len → (get_or l.regs j (record { id = 0 })).id < REGS)
+AreRegisters l = Rom l × ((j : ℕ) → j < l.len → (get_or l.regs j (record { id = 0 })).id < REGS)
 
 abbrev pub number : Plan → ℕ → ℕ
 number p r = get_or p.numbers r 0
@@ -62,7 +62,7 @@ abbrev pub WrittenNumber : Plan → Inst → Maybe ℕ → Type 0
 WrittenNumber p i Maybe.none = Unit {0}
 WrittenNumber p i (Maybe.some k) = (d : ℕ) × (output i ≡ some d) × (k ≡ number p d) × (k < p.len)
 
-abbrev pub out_is : Option ℕ → ℕ → Bool
+abbrev pub out_is : Option ℕ → ℕ → Bol
 out_is none r = false
 out_is (some d) r = eqb d r
 
@@ -81,7 +81,7 @@ stale_at f p b = stale_of f p (get_or p.stale b [])
 abbrev pub owed_at : Func → Plan → ℕ → List Inst
 owed_at f p b = listed f p (get_or p.owed b []) p.len
 
--- j is owed after the line too, wherever it is listed
+-- j is owed after the line to, wherever it is listed
 abbrev pub Lasts : Line → Inst → Type 0
 Lasts (plain i) j =
     ((d : ℕ) → output i ≡ some d → Spares j d)

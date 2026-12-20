@@ -26,11 +26,11 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Function, Ty, u8
 from RattleLinux.SystemCalls use linux_calls
 from RattleMirOptimizer.Inlined use with_functions
-from RattleMirOptimizer.Proofs.BlockIds.Linux use linux_ignores_ids
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
-from RattleMirOptimizer.Proofs.Needs use NeedsNoMore
-from RattleMirOptimizer.Proofs.Optimized use optimizing_composes, optimizing_needs_no_more
-from RattleMirOptimizer.Proofs.Programs.Theorem use source_of
+from RattleMirOptimizer.Profs.BlockIds.Linux use linux_ignores_ids
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Needs use NeedsNoMore
+from RattleMirOptimizer.Profs.Optimized use optimizing_composes, optimizing_needs_no_more
+from RattleMirOptimizer.Profs.Programs.Theorem use source_of
 from std.List use List, [], ◌++◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -67,10 +67,10 @@ mod _ (limits : CompilationConfig) (config : RuntimeConfig) (old new : List Crat
         → NeedsNoMore
             (source_of changed (main_call main) sizes)
             (source_of (program_of limits old) (main_call main) sizes)) where
-    is_executable_too :
+    is_executable_to :
         IsExecutableOf (under changed) (file_of bytes)
         → IsExecutableOf (under (program_of limits old)) (file_of bytes)
-    is_executable_too given = record {
+    is_executable_to given = record {
       loads = given.loads;
       no_writable_code = given.no_writable_code;
       locals_size = given.locals_size;
@@ -83,23 +83,23 @@ mod _ (limits : CompilationConfig) (config : RuntimeConfig) (old new : List Crat
             (given.runs host launch may_hang first also_safe suits starts);
     }
 
-    is_compiled_too :
+    is_compiled_to :
         IsClosed (program_of limits old)
         → IsCompiledFrom config (program_of limits old) main (file_of bytes)
-    is_compiled_too closed = record {
+    is_compiled_to closed = record {
       is_for_linux = (refl, refl);
       has_signature = has_signature;
-      is_executable = is_executable_too (
+      is_executable = is_executable_to (
           subst (λ (p : Program). IsExecutableOf (under p) (file_of bytes)) same_rest
             (built.is_compiled
               (subst IsClosed (sym same_rest) (still_closed closed))).is_executable);
     }
 
-    is_built_too : IsBuiltFrom limits config old main bytes
-    is_built_too = record {
+    is_built_to : IsBuiltFrom limits config old main bytes
+    is_built_to = record {
       meets = λ _ verified. executable_meets_claim verified (file_of bytes) (
-          is_compiled_too (correct_is_closed limits linux_calls old verified.typed verified.loads));
-      is_compiled = is_compiled_too;
+          is_compiled_to (correct_is_closed limits linux_calls old verified.typed verified.loads));
+      is_compiled = is_compiled_to;
     }
 
 pub optimized_build :
@@ -109,7 +109,7 @@ pub optimized_build :
     → IsBuiltFrom limits config new main bytes
     → IsBuiltFrom limits config old main bytes
 optimized_build limits config old new main bytes it built =
-    is_built_too limits config old new main bytes it.same_rest it.has_signature built
+    is_built_to limits config old new main bytes it.same_rest it.has_signature built
       (stays_closed (it.passes.changed ++ it.passes.shared)
         (λ id. elim (it.passes.others id) [
           | inl p ↦ inl (in_left id it.passes.changed it.passes.shared p)

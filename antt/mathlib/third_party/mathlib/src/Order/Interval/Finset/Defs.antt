@@ -25,7 +25,7 @@
 -- * `Finset.Icc`: Closed-closed interval as a finset.
 -- * `Finset.Ico`: Closed-open interval as a finset.
 -- * `Finset.Ioc`: Open-closed interval as a finset.
--- * `Finset.Ioo`: Open-open interval as a finset.
+-- * `Finset.Io`: Open-open interval as a finset.
 -- * `Finset.u_icc`: Unordered closed interval as a finset.
 --
 -- In a `LocallyFiniteOrderTop`,
@@ -111,7 +111,7 @@ from mathlib.Order.Hom.Basic use
     OrderIso-order_iso_class, OrderIsoClass, map-le-map_iff, map-le-map_iffᵖ, map-lt-map_iff, ◌↪o◌,
     ◌≃o◌
 from mathlib.Order.Interval.Set.Basic use
-    Set-decidable_mem_icc, Set-decidable_mem_ico, Set-decidable_mem_ioc, Set-decidable_mem_ioo
+    Set-decidable_mem_icc, Set-decidable_mem_ico, Set-decidable_mem_ioc, Set-decidable_mem_io
 from mathlib.Order.Interval.Set.UnorderedInterval use ⟦⟦◌，◌⟧⟧
 from mathlib.Order.Lattice use Prod-lattice
 from mathlib.Order.Notation use bot_nonempty, top_nonempty, ⊤, ⊥ₒ
@@ -187,7 +187,7 @@ pub mod Set where
   pub from mathlib.Data.Set.Basic.Set use eq-empty-or-Nonempty
   pub from mathlib.Data.Set.Defs.Set use ext
   pub from mathlib.Order.Interval.Set.Defs.Set use
-      Ioo, mem-Icc, mem-Ici, mem-Ico, mem-Ico-to_dual, mem-Iic, mem-Iio, mem-Ioc, mem-Ioi, mem-Ioo
+      Io, mem-Icc, mem-Ici, mem-Ico, mem-Ico-to_dual, mem-Iic, mem-Iio, mem-Ioc, mem-Ioi, mem-Io
   unfoldable pub from mathlib.Basic.Finite.Defs.Set use Finiteᵖ
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Unwrapᵖ
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Ico, Iic, Iio, Ioc, Ioi
@@ -221,7 +221,7 @@ pub mod WithTop where
   pub from mathlib.Order.WithBot.WithTop use coe-le-coe, coe-lt-coe, coe-lt-top, coe-ne-top, coe_inj
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use some
 
 -- This is a mixin class describing a locally finite order, that is, is an order where bounded
@@ -235,15 +235,15 @@ pub record LocallyFiniteOrder {ℓ} (α : Type ℓ) ⦃oα : Preorder α⦄ : Ty
   -- Left-open right-closed interval
   pub finset_ioc : α → α → Finset α
   -- Left-open right-open interval
-  pub finset_ioo : α → α → Finset α
+  pub finset_io : α → α → Finset α
   -- `x ∈ finset_icc a b ↔ a ≤ x × x ≤ b`
   pub finset_mem_Icc' : (a b x : α) → x ∈ finset_icc a b ↔ a ≤ x × x ≤ b
   -- `x ∈ finset_ico a b ↔ a ≤ x × x < b`
   pub finset_mem_Ico' : (a b x : α) → x ∈ finset_ico a b ↔ a ≤ x × x < b
   -- `x ∈ finset_ioc a b ↔ a < x × x ≤ b`
   pub finset_mem_Ioc' : (a b x : α) → x ∈ finset_ioc a b ↔ a < x × x ≤ b
-  -- `x ∈ finset_ioo a b ↔ a < x × x < b`
-  pub finset_mem_Ioo' : (a b x : α) → x ∈ finset_ioo a b ↔ a < x × x < b
+  -- `x ∈ finset_io a b ↔ a < x × x < b`
+  pub finset_mem_Io' : (a b x : α) → x ∈ finset_io a b ↔ a < x × x < b
 
 pub mod LocallyFiniteOrder where
   instance pub coded {ℓ} :
@@ -262,8 +262,8 @@ mod _ {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ ⦃i : LocallyFiniteOrder α
   abbrev pub LocallyFiniteOrder-finset_ioc : α → α → Finset α
   LocallyFiniteOrder-finset_ioc a b = i.finset_ioc a b
 
-  abbrev pub LocallyFiniteOrder-finset_ioo : α → α → Finset α
-  LocallyFiniteOrder-finset_ioo a b = i.finset_ioo a b
+  abbrev pub LocallyFiniteOrder-finset_io : α → α → Finset α
+  LocallyFiniteOrder-finset_io a b = i.finset_io a b
 
 pub mod LocallyFiniteOrder where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃i : LocallyFiniteOrder α⦄ where
@@ -276,8 +276,8 @@ pub mod LocallyFiniteOrder where
     pub Finset-mem-Ioc : (a b x : α) → x ∈ LocallyFiniteOrder-finset_ioc a b ↔ a < x × x ≤ b
     Finset-mem-Ioc = i.finset_mem_Ioc'
 
-    pub Finset-mem-Ioo : (a b x : α) → x ∈ LocallyFiniteOrder-finset_ioo a b ↔ a < x × x < b
-    Finset-mem-Ioo = i.finset_mem_Ioo'
+    pub Finset-mem-Io : (a b x : α) → x ∈ LocallyFiniteOrder-finset_io a b ↔ a < x × x < b
+    Finset-mem-Io = i.finset_mem_Io'
 
 -- This mixin class describes an order where all intervals bounded below are finite. This is
 -- slightly weaker than `LocallyFiniteOrder` + `OrderTop` as it allows empty types.
@@ -361,9 +361,9 @@ pub mod LocallyFiniteOrder where
     of_icc'-Finset-mem-Ioc a b x =
         iff_by (rw (Finset.mem-filterᵖ, eqv (mem_Icc a b x), and_right_commᵖ, lt_iff_le-not-geᵖ))
 
-    pub of_icc'-Finset-mem-Ioo : (a b x : α)
+    pub of_icc'-Finset-mem-Io : (a b x : α)
         → x ∈ Finset.filter (λ x. ¬ᵖ x ≤ᵖ a ∧ᵖ ¬ᵖ b ≤ᵖ x) (finset_icc a b) ↔ a < x × x < b
-    of_icc'-Finset-mem-Ioo a b x = iff_by (
+    of_icc'-Finset-mem-Io a b x = iff_by (
         rw (Finset.mem-filterᵖ, eqv (mem_Icc a b x), and-and-and_commᵖ, lt_iff_le-not-geᵖ,
           lt_iff_le-not-geᵖ))
 
@@ -375,11 +375,11 @@ pub mod LocallyFiniteOrder where
       finset_icc = finset_icc;
       finset_ico = λ a b. Finset.filter (λ x. ¬ᵖ b ≤ᵖ x) (finset_icc a b);
       finset_ioc = λ a b. Finset.filter (λ x. ¬ᵖ x ≤ᵖ a) (finset_icc a b);
-      finset_ioo = λ a b. Finset.filter (λ x. ¬ᵖ x ≤ᵖ a ∧ᵖ ¬ᵖ b ≤ᵖ x) (finset_icc a b);
+      finset_io = λ a b. Finset.filter (λ x. ¬ᵖ x ≤ᵖ a ∧ᵖ ¬ᵖ b ≤ᵖ x) (finset_icc a b);
       finset_mem_Icc' = mem_Icc;
       finset_mem_Ico' = of_icc'-Finset-mem-Ico;
       finset_mem_Ioc' = of_icc'-Finset-mem-Ioc;
-      finset_mem_Ioo' = of_icc'-Finset-mem-Ioo;
+      finset_mem_Io' = of_icc'-Finset-mem-Io;
     }
 
   mod _ {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃dα : DecidableEq α⦄
@@ -390,9 +390,9 @@ pub mod LocallyFiniteOrder where
     of_icc-Finset-mem-Ioc a b x =
         iff_by (rw (Finset.mem-filterᵖ, eqv (mem_Icc a b x), and_right_commᵖ, lt_iff_le-and-neᵖ))
 
-    pub of_icc-Finset-mem-Ioo :
+    pub of_icc-Finset-mem-Io :
         (a b x : α) → x ∈ Finset.filter (λ x. a ≢ᵖ x ∧ᵖ x ≢ᵖ b) (finset_icc a b) ↔ a < x × x < b
-    of_icc-Finset-mem-Ioo a b x = iff_by (
+    of_icc-Finset-mem-Io a b x = iff_by (
         rw (Finset.mem-filterᵖ, eqv (mem_Icc a b x), and-and-and_commᵖ, lt_iff_le-and-neᵖ,
           lt_iff_le-and-neᵖ))
 
@@ -409,11 +409,11 @@ pub mod LocallyFiniteOrder where
       finset_icc = finset_icc;
       finset_ico = λ a b. Finset.filter (◌≢ᵖ b) (finset_icc a b);
       finset_ioc = λ a b. Finset.filter (a ≢ᵖ◌) (finset_icc a b);
-      finset_ioo = λ a b. Finset.filter (λ x. a ≢ᵖ x ∧ᵖ x ≢ᵖ b) (finset_icc a b);
+      finset_io = λ a b. Finset.filter (λ x. a ≢ᵖ x ∧ᵖ x ≢ᵖ b) (finset_icc a b);
       finset_mem_Icc' = mem_Icc;
       finset_mem_Ico' = of_icc-Finset-mem-Ico;
       finset_mem_Ioc' = of_icc-Finset-mem-Ioc;
-      finset_mem_Ioo' = of_icc-Finset-mem-Ioo;
+      finset_mem_Io' = of_icc-Finset-mem-Io;
     }
 
 pub mod LocallyFiniteOrderTop where
@@ -494,11 +494,11 @@ pub mod IsEmpty {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ ⦃empα : IsEmpty
     finset_icc = is_empty_elim {p = λ _. α → Finset α};
     finset_ico = is_empty_elim {p = λ _. α → Finset α};
     finset_ioc = is_empty_elim {p = λ _. α → Finset α};
-    finset_ioo = is_empty_elim {p = λ _. α → Finset α};
+    finset_io = is_empty_elim {p = λ _. α → Finset α};
     finset_mem_Icc' = λ a. absurd (is_empty_elim {p = λ _. ⊥} a);
     finset_mem_Ico' = λ a. absurd (is_empty_elim {p = λ _. ⊥} a);
     finset_mem_Ioc' = λ a. absurd (is_empty_elim {p = λ _. ⊥} a);
-    finset_mem_Ioo' = λ a. absurd (is_empty_elim {p = λ _. ⊥} a);
+    finset_mem_Io' = λ a. absurd (is_empty_elim {p = λ _. ⊥} a);
   }
 
   -- An empty type is locally finite.
@@ -542,10 +542,10 @@ pub mod Finset where
     unfoldable pub Ioc : α → (b : α) → Finset α
     Ioc a b = LocallyFiniteOrder-finset_ioc a b
 
-    -- The finset (a, b) of elements `x` such that `a < x` and `x < b`. Basically `Set.Ioo a b` as a
+    -- The finset (a, b) of elements `x` such that `a < x` and `x < b`. Basically `Set.Io a b` as a
     -- finset.
-    unfoldable pub Ioo : α → (b : α) → Finset α
-    Ioo a b = LocallyFiniteOrder-finset_ioo a b
+    unfoldable pub Io : α → (b : α) → Finset α
+    Io a b = LocallyFiniteOrder-finset_io a b
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : LocallyFiniteOrder α⦄ where
     pub mem-Icc : {a b x : α} → x ∈ Icc a b ↔ a ≤ x × x ≤ b
@@ -560,9 +560,9 @@ pub mod Finset where
     unfolding Ioc
     mem-Ioc = simp LocallyFiniteOrder.Finset-mem-Ioc Iff.rfl
 
-    pub mem-Ioo : {a b x : α} → x ∈ Ioo a b ↔ a < x × x < b
-    unfolding Ioo
-    mem-Ioo = simp LocallyFiniteOrder.Finset-mem-Ioo Iff.rfl
+    pub mem-Io : {a b x : α} → x ∈ Io a b ↔ a < x × x < b
+    unfolding Io
+    mem-Io = simp LocallyFiniteOrder.Finset-mem-Io Iff.rfl
 
     pub coe-Icc : (a b : α) → ⟦ Icc a b ⟧ ≡ Set.Icc a b
     unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌
@@ -584,8 +584,8 @@ pub mod Finset where
         Iff.trans mem-coe
           (Iff.trans mem-Ico (λ p. in_and p.0 p.1, λ m. let q = out_and m in (q.0, q.1)))
 
-    pub coe-Ioo : (a b : α) → ⟦ Ioo a b ⟧ ≡ Set.Ioo a b
-    coe-Ioo a b = Set.ext λ x. Iff.trans mem-coe (Iff.trans mem-Ioo (Iff.symm Set.mem-Ioo))
+    pub coe-Io : (a b : α) → ⟦ Io a b ⟧ ≡ Set.Io a b
+    coe-Io a b = Set.ext λ x. Iff.trans mem-coe (Iff.trans mem-Io (Iff.symm Set.mem-Io))
 
     pub mem-Iccᵖ : {a b x : α} → x ∈ᵖ Icc a b ≡ a ≤ᵖ x ∧ᵖ x ≤ᵖ b
     mem-Iccᵖ {a} {b} {x} = eqv (mem-Icc {a = a} {b = b} {x = x})
@@ -617,17 +617,17 @@ pub mod Fintype where
           λ h. let q = out_and h in Finset.mem-Ioc.1 (q.0, q.1))
 
 pub mod Finset where
-  pub mem-Iooᵖ {ℓ} :
+  pub mem-Ioᵖ {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : LocallyFiniteOrder α⦄ {a b x : α}
-      → x ∈ᵖ Ioo a b ≡ a <ᵖ x ∧ᵖ x <ᵖ b
-  mem-Iooᵖ {a} {b} {x} = eqv (mem-Ioo {a = a} {b = b} {x = x})
+      → x ∈ᵖ Io a b ≡ a <ᵖ x ∧ᵖ x <ᵖ b
+  mem-Ioᵖ {a} {b} {x} = eqv (mem-Io {a = a} {b = b} {x = x})
 
 pub mod Fintype where
-  pub card-Ioo {ℓ} :
+  pub card-Io {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : LocallyFiniteOrder α⦄ (a b : α)
-      ⦃ftab : Fintype (↥ (Set.Ioo a b))⦄
-      → card (↥ (Set.Ioo a b)) ≡ ♯ (Finset.Ioo a b)
-  card-Ioo a b = card_of_Finset' _ λ x. Iff.trans Finset.mem-Ioo (Iff.symm Set.mem-Ioo)
+      ⦃ftab : Fintype (↥ (Set.Io a b))⦄
+      → card (↥ (Set.Io a b)) ≡ ♯ (Finset.Io a b)
+  card-Io a b = card_of_Finset' _ λ x. Iff.trans Finset.mem-Io (Iff.symm Set.mem-Io)
 
 pub mod Finset where
   mod _ {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ where
@@ -842,13 +842,13 @@ pub mod Set where
       fintype_ico a b =
           Fintype.of_finset (Finset.Ico a b) λ _. simp (Finset.mem-Ico, mem-Ico) Iff.rfl
 
-      instance abbrev pub fintype_ioo : (a b : α) → Fintype (↥ (Ioo a b))
-      fintype_ioo a b =
-          Fintype.of_finset (Finset.Ioo a b) λ _. simp (Finset.mem-Ioo, mem-Ioo) Iff.rfl
+      instance abbrev pub fintype_io : (a b : α) → Fintype (↥ (Io a b))
+      fintype_io a b =
+          Fintype.of_finset (Finset.Io a b) λ _. simp (Finset.mem-Io, mem-Io) Iff.rfl
 
   from Elem use
       fintype_icc as Elem-fintype_icc, fintype_ioc as Elem-fintype_ioc,
-      fintype_ico as Elem-fintype_ico, fintype_ioo as Elem-fintype_ioo
+      fintype_ico as Elem-fintype_ico, fintype_io as Elem-fintype_io
 
   pub mod Finite where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : LocallyFiniteOrder α⦄ where
@@ -861,8 +861,8 @@ pub mod Set where
       pub ico : (a b : α) → Finite (Set.Ico a b)
       ico a b = to_finite _
 
-      pub ioo : (a b : α) → Finite (Set.Ioo a b)
-      ioo a b = to_finite _
+      pub io : (a b : α) → Finite (Set.Io a b)
+      io a b = to_finite _
 
   pub mod Elem where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
@@ -936,7 +936,7 @@ pub mod Set where
 
 pub from Set.Elem use
     fintype_icc as Set-Elem-fintype_icc, fintype_ioc as Set-Elem-fintype_ioc,
-    fintype_ico as Set-Elem-fintype_ico, fintype_ioo as Set-Elem-fintype_ioo,
+    fintype_ico as Set-Elem-fintype_ico, fintype_io as Set-Elem-fintype_io,
     fintype_iic as Set-Elem-fintype_iic, fintype_ici as Set-Elem-fintype_ici,
     fintype_iio as Set-Elem-fintype_iio, fintype_ioi as Set-Elem-fintype_ioi
 pub from Set use fintype_u_icc as Set-fintype_u_icc
@@ -964,11 +964,11 @@ pub mod Fintype where
     finset_icc = λ a b. Set.to_finset (Set.Icc a b);
     finset_ico = λ a b. Set.to_finset (Set.Ico a b);
     finset_ioc = λ a b. Set.to_finset (Set.Ioc a b);
-    finset_ioo = λ a b. Set.to_finset (Set.Ioo a b);
+    finset_io = λ a b. Set.to_finset (Set.Io a b);
     finset_mem_Icc' = unfold law in λ _ _ _. simp (Set.mem-to_finset, Set.mem-Icc) Iff.rfl;
     finset_mem_Ico' = unfold law in λ _ _ _. simp (Set.mem-to_finset, Set.mem-Ico) Iff.rfl;
     finset_mem_Ioc' = unfold law in λ _ _ _. simp (Set.mem-to_finset, Set.mem-Ioc) Iff.rfl;
-    finset_mem_Ioo' = unfold law in λ _ _ _. simp (Set.mem-to_finset, Set.mem-Ioo) Iff.rfl;
+    finset_mem_Io' = unfold law in λ _ _ _. simp (Set.mem-to_finset, Set.mem-Io) Iff.rfl;
   }
 
 pub mod LocallyFiniteOrder where
@@ -985,11 +985,11 @@ pub mod LocallyFiniteOrder where
             finset_icc = p.0;
             finset_ico = p.1;
             finset_ioc = p.2;
-            finset_ioo = p.3;
+            finset_io = p.3;
             finset_mem_Icc' = q;
             finset_mem_Ico' = r;
             finset_mem_Ioc' = s;
-            finset_mem_Ioo' = t;
+            finset_mem_Io' = t;
           })
         (λ i.
           ((E λ a b x. Iff.trans (h₀.finset_mem_Icc' a b x) (Iff.symm (h₁.finset_mem_Icc' a b x)))
@@ -998,10 +998,10 @@ pub mod LocallyFiniteOrder where
               i,
             (E λ a b x. Iff.trans (h₀.finset_mem_Ioc' a b x) (Iff.symm (h₁.finset_mem_Ioc' a b x)))
               i,
-            (E λ a b x. Iff.trans (h₀.finset_mem_Ioo' a b x) (Iff.symm (h₁.finset_mem_Ioo' a b x)))
+            (E λ a b x. Iff.trans (h₀.finset_mem_Io' a b x) (Iff.symm (h₁.finset_mem_Io' a b x)))
               i))
         (λ q r s t. refl) h₁.finset_mem_Icc' h₁.finset_mem_Ico' h₁.finset_mem_Ioc'
-        h₁.finset_mem_Ioo')
+        h₁.finset_mem_Io')
     where
       E : {f g : α → α → Finset α} → ((a b x : α) → x ∈ f a b ↔ x ∈ g a b) → f ≡ g
       E h = fun_ext λ a. fun_ext λ b. Finset.ext (h a b)
@@ -1092,7 +1092,7 @@ pub mod OrderEmbedding where
     finset_icc = λ a b. Finset.preimage (Finset.Icc (⟦ f ⟧ a) (⟦ f ⟧ b)) ⟦ f ⟧ inj;
     finset_ico = λ a b. Finset.preimage (Finset.Ico (⟦ f ⟧ a) (⟦ f ⟧ b)) ⟦ f ⟧ inj;
     finset_ioc = λ a b. Finset.preimage (Finset.Ioc (⟦ f ⟧ a) (⟦ f ⟧ b)) ⟦ f ⟧ inj;
-    finset_ioo = λ a b. Finset.preimage (Finset.Ioo (⟦ f ⟧ a) (⟦ f ⟧ b)) ⟦ f ⟧ inj;
+    finset_io = λ a b. Finset.preimage (Finset.Io (⟦ f ⟧ a) (⟦ f ⟧ b)) ⟦ f ⟧ inj;
     finset_mem_Icc' =
         unfold DFunLike.coe in
         λ _ _ _. simp (Finset.mem-preimage, Finset.mem-Icc, le_iff_le) Iff.rfl;
@@ -1102,9 +1102,9 @@ pub mod OrderEmbedding where
     finset_mem_Ioc' =
         unfold DFunLike.coe in
         λ _ _ _. simp (Finset.mem-preimage, Finset.mem-Ioc, lt_iff_lt, le_iff_le) Iff.rfl;
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold DFunLike.coe in
-        λ _ _ _. simp (Finset.mem-preimage, Finset.mem-Ioo, lt_iff_lt) Iff.rfl;
+        λ _ _ _. simp (Finset.mem-preimage, Finset.mem-Io, lt_iff_lt) Iff.rfl;
   }
     where
       inj : {s : Set α} → InjOn ⟦ f ⟧ s
@@ -1123,7 +1123,7 @@ pub mod OrderDual where
     finset_icc = λ a b. Finset.cast_order_dual (Finset.Icc (of_dual· b) (of_dual· a));
     finset_ico = λ a b. Finset.cast_order_dual (Finset.Ioc (of_dual· b) (of_dual· a));
     finset_ioc = λ a b. Finset.cast_order_dual (Finset.Ico (of_dual· b) (of_dual· a));
-    finset_ioo = λ a b. Finset.cast_order_dual (Finset.Ioo (of_dual· b) (of_dual· a));
+    finset_io = λ a b. Finset.cast_order_dual (Finset.Io (of_dual· b) (of_dual· a));
     finset_mem_Icc' =
         unfold DFunLike.coe Equiv.refl of_dual ◌≤ᵖ◌ in
         let instance ioα = oα.to_le in λ x x' x''. Iff.trans (Finset.mem-Icc ⦃oα = oα⦄) and_comm;
@@ -1135,9 +1135,9 @@ pub mod OrderDual where
         unfold DFunLike.coe Equiv.refl of_dual ◌<ᵖ◌ ◌≤ᵖ◌ in
         let instance ioα = oα.to_le in
         let instance ioα' = oα.to_lt in λ x x' x''. Iff.trans (Finset.mem-Ico ⦃oα = oα⦄) and_comm;
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold DFunLike.coe Equiv.refl of_dual ◌<ᵖ◌ in
-        let instance ioα = oα.to_lt in λ x x' x''. Iff.trans (Finset.mem-Ioo ⦃oα = oα⦄) and_comm;
+        let instance ioα = oα.to_lt in λ x x' x''. Iff.trans (Finset.mem-Io ⦃oα = oα⦄) and_comm;
   }
 
 pub from OrderDual use locally_finite_order as OrderDual-locally_finite_order
@@ -1168,13 +1168,13 @@ pub mod Finset where
     unfolding DFunLike.coe Embedding.refl Equiv.refl Ico Ioc OrderDual.to_dual
     Ioc-OrderDual_def b a = sym map_refl
 
-    pub Ioo-OrderDual_def : (a b : α ᵒᵈ)
-        → Ioo a b
+    pub Io-OrderDual_def : (a b : α ᵒᵈ)
+        → Io a b
           ≡ map
               (Equiv.to_embedding OrderDual.to_dual)
-              (Ioo (OrderDual.of_dual· b) (OrderDual.of_dual· a))
-    unfolding DFunLike.coe Embedding.refl Equiv.refl Ioo OrderDual.to_dual
-    Ioo-OrderDual_def a b = sym map_refl
+              (Io (OrderDual.of_dual· b) (OrderDual.of_dual· a))
+    unfolding DFunLike.coe Embedding.refl Equiv.refl Io OrderDual.to_dual
+    Io-OrderDual_def a b = sym map_refl
 
     pub Icc-to_dual : (a b : α)
         → Icc (OrderDual.to_dual· a) (OrderDual.to_dual· b)
@@ -1194,11 +1194,11 @@ pub mod Finset where
     unfolding DFunLike.coe Embedding.refl Equiv.refl Ico Ioc OrderDual.of_dual OrderDual.to_dual
     Ioc-to_dual b a = sym map_refl
 
-    pub Ioo-to_dual : (a b : α)
-        → Ioo (OrderDual.to_dual· a) (OrderDual.to_dual· b)
-          ≡ map (Equiv.to_embedding OrderDual.to_dual) (Ioo b a)
-    unfolding DFunLike.coe Embedding.refl Equiv.refl Ioo OrderDual.of_dual OrderDual.to_dual
-    Ioo-to_dual a b = sym map_refl
+    pub Io-to_dual : (a b : α)
+        → Io (OrderDual.to_dual· a) (OrderDual.to_dual· b)
+          ≡ map (Equiv.to_embedding OrderDual.to_dual) (Io b a)
+    unfolding DFunLike.coe Embedding.refl Equiv.refl Io OrderDual.of_dual OrderDual.to_dual
+    Io-to_dual a b = sym map_refl
 
     pub Icc-of_dual : (a b : α ᵒᵈ)
         → Icc (OrderDual.of_dual· a) (OrderDual.of_dual· b)
@@ -1218,11 +1218,11 @@ pub mod Finset where
     unfolding DFunLike.coe Embedding.refl Equiv.refl Ico Ioc OrderDual.of_dual
     Ioc-of_dual b a = sym map_refl
 
-    pub Ioo-of_dual : (a b : α ᵒᵈ)
-        → Ioo (OrderDual.of_dual· a) (OrderDual.of_dual· b)
-          ≡ map (Equiv.to_embedding OrderDual.of_dual) (Ioo b a)
-    unfolding DFunLike.coe Embedding.refl Equiv.refl Ioo OrderDual OrderDual.of_dual
-    Ioo-of_dual a b = sym map_refl
+    pub Io-of_dual : (a b : α ᵒᵈ)
+        → Io (OrderDual.of_dual· a) (OrderDual.of_dual· b)
+          ≡ map (Equiv.to_embedding OrderDual.of_dual) (Io b a)
+    unfolding DFunLike.coe Embedding.refl Equiv.refl Io OrderDual OrderDual.of_dual
+    Io-of_dual a b = sym map_refl
 
 pub mod OrderDual where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ where
@@ -1505,9 +1505,9 @@ pub mod WithBot where
   mod _ {ℓ κ} (α : Type ℓ) (motive : WithBot α → WithBot α → Type κ) (a b : WithBot α) where
     abbrev pub locally_finite_order-cases_pair :
         (h₁ : Unit {0} → motive (⇑ none) (⇑ none))
-        (h₂ : (b : α) → motive (⇑ none) (⇑ (Root.some b)))
-        (h₃ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-        (h₄ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+        (h₂ : (b : α) → motive (⇑ none) (⇑ (Rot.some b)))
+        (h₃ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+        (h₄ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
         → motive a b
     locally_finite_order-cases_pair h₁ h₂ h₃ h₄ =
         mul_zero_class-cases_pair-cast_pair {α₂ = motive} (elim (⇓ a) as (λ x. motive (⇑ x) b) [
@@ -1515,38 +1515,38 @@ pub mod WithBot where
               mul_zero_class-cases_pair-cast_snd_of_none {α₂ = motive}
                 (elim (⇓ b) as (λ x. motive (⇑ none) (⇑ x)) [
                   | none ↦ h₁ tt
-                  | Root.some val ↦ h₂ val
+                  | Rot.some val ↦ h₂ val
                 ])
-          | Root.some val ↦
+          | Rot.some val ↦
               mul_zero_class-cases_pair-cast_snd_of_some {α₂ = motive}
-                (elim (⇓ b) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                (elim (⇓ b) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                   | none ↦ h₃ val
-                  | Root.some val' ↦ h₄ val val'
+                  | Rot.some val' ↦ h₄ val val'
                 ])
         ])
 
     abbrev pub locally_finite_order-cases_bot_left :
         (h₁ : (x : WithBot α) → motive (⇑ none) x)
-        (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-        (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+        (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+        (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
         → motive a b
     locally_finite_order-cases_bot_left h₁ h₂ h₃ =
         mul_zero_class-cases_pair-cast_pair {α₂ = motive} (elim (⇓ a) as (λ x. motive (⇑ x) b) [
           | none ↦ h₁ b
-          | Root.some val ↦
+          | Rot.some val ↦
               mul_zero_class-cases_pair-cast_snd_of_some {α₂ = motive}
-                (elim (⇓ b) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                (elim (⇓ b) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                   | none ↦ h₂ val
-                  | Root.some val' ↦ h₃ val val'
+                  | Rot.some val' ↦ h₃ val val'
                 ])
         ])
 
 pub mod Finset where
-  pub mem-Ioo-mem-Ioo_dual {ℓ} :
+  pub mem-Io-mem-Io_dual {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ ⦃oα' : LocallyFiniteOrder α⦄ {a b x : α}
-      → x ∈ Ioo b a ↔ x < a × b < x
-  mem-Ioo-mem-Ioo_dual {a} {b} {x} =
-      dec_iff (tauto (enc_iff (mem-Ioo {a = b} {b = a} {x = x})) (reify prop) tt)
+      → x ∈ Io b a ↔ x < a × b < x
+  mem-Io-mem-Io_dual {a} {b} {x} =
+      dec_iff (tauto (enc_iff (mem-Io {a = b} {b = a} {x = x})) (reify prop) tt)
 
 pub mod LocallyFiniteOrder where
   mod _ {ℓ} {α : Type ℓ} ⦃oα : Preorder α⦄ where
@@ -1568,11 +1568,11 @@ pub mod LocallyFiniteOrder where
         → x ∈ finset_ico b a ↔ a < x × x ≤ b
     mk-dual-mem-Ioc finset_ico finset_mem_Ico a b x = Iff.trans (finset_mem_Ico b a x) and_comm
 
-    pub mk-dual-mem-Ioo :
-        (finset_ioo : α → α → Finset α)
-        (finset_mem_Ioo : (a b x : α) → x ∈ finset_ioo a b ↔ x < a × b < x) (a b x : α)
-        → x ∈ finset_ioo b a ↔ a < x × x < b
-    mk-dual-mem-Ioo finset_ioo finset_mem_Ioo a b x = Iff.trans (finset_mem_Ioo b a x) and_comm
+    pub mk-dual-mem-Io :
+        (finset_io : α → α → Finset α)
+        (finset_mem_Io : (a b x : α) → x ∈ finset_io a b ↔ x < a × b < x) (a b x : α)
+        → x ∈ finset_io b a ↔ a < x × x < b
+    mk-dual-mem-Io finset_io finset_mem_Io a b x = Iff.trans (finset_mem_Io b a x) and_comm
 
 pub mod WithBot where
   instance abbrev pub locally_finite_order {ℓ} :
@@ -1583,7 +1583,7 @@ pub mod WithBot where
     finset_icc = Function.swap I;
     finset_ico = Function.swap Co;
     finset_ioc = Function.swap Oc;
-    finset_ioo = Function.swap Oo;
+    finset_io = Function.swap Oo;
     finset_mem_Icc' =
         unfold mul_zero_class-cases_pair-cast_pair mul_zero_class-cases_pair-cast_snd_of_none
           mul_zero_class-cases_pair-cast_snd_of_some law some in
@@ -1634,10 +1634,10 @@ pub mod WithBot where
             λ c d e. Iff.trans mm (
               Iff.trans Finset.mem-Ioc
                 (Iff.trans and_comm (Iff.symm (Iff.and coe-le-coe coe-lt-coe)))));
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold mul_zero_class-cases_pair-cast_pair mul_zero_class-cases_pair-cast_snd_of_none
           mul_zero_class-cases_pair-cast_snd_of_some law some in
-        LocallyFiniteOrder.mk-dual-mem-Ioo Oo (
+        LocallyFiniteOrder.mk-dual-mem-Io Oo (
           bot_cases (λ a b x. x ∈ Oo a b ↔ x < a × b < x)
             (λ b x. both_false (Finset.not_mem-empty x) λ (h, _). not-lt-bot h)
             (λ c. both_false nb λ (_, h). not-lt-bot h)
@@ -1646,7 +1646,7 @@ pub mod WithBot where
                 (λ h. (coe-lt-coe.1 h, bot-lt-coe e), λ (p, _). coe-lt-coe.0 p))
             (λ c d. both_false nb λ (_, h). not-lt-bot h)
             λ c d e. Iff.trans mm (
-              Iff.trans Finset.mem-Ioo
+              Iff.trans Finset.mem-Io
                 (Iff.trans and_comm (Iff.symm (Iff.and coe-lt-coe coe-lt-coe)))));
   }
     where
@@ -1672,9 +1672,9 @@ pub mod WithBot where
       Oo a b =
           locally_finite_order-cases_bot_left α (λ _ _. Finset (WithBot α)) a b (λ _. ∅)
             (λ a. Finset.map Embedding.coe_with_bot (Finset.Iio a))
-            λ a b. Finset.map Embedding.coe_with_bot (Finset.Ioo b a)
+            λ a b. Finset.map Embedding.coe_with_bot (Finset.Io b a)
 
-      -- the five cases of a, b, x that the proofs below need
+      -- the five cases of a, b, x that the profs below need
       bot_cases : (C : WithBot α → WithBot α → WithBot α → Type 0)
           → ((b x : WithBot α) → C ⊥ₒ b x)
           → ((c : α) → C (↑⊥ c) ⊥ₒ ⊥ₒ)
@@ -1709,9 +1709,9 @@ pub mod WithTop where
   mod _ {ℓ κ} (α : Type ℓ) (motive : WithTop α → WithTop α → Type κ) (a b : WithTop α) where
     abbrev pub locally_finite_order-cases_pair :
         (h₁ : Unit {0} → motive (⇑ none) (⇑ none))
-        (h₂ : (b : α) → motive (⇑ none) (⇑ (Root.some b)))
-        (h₃ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-        (h₄ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+        (h₂ : (b : α) → motive (⇑ none) (⇑ (Rot.some b)))
+        (h₃ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+        (h₄ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
         → motive a b
     locally_finite_order-cases_pair h₁ h₂ h₃ h₄ =
         mul_zero_class-cases_pair-cast_motive_left {α₂ = motive}
@@ -1720,30 +1720,30 @@ pub mod WithTop where
                 mul_zero_class-cases_pair-cast_motive_right_top {α₂ = motive}
                   (elim (⇓ b) as (λ x. motive (⇑ none) (⇑ x)) [
                     | none ↦ h₁ tt
-                    | Root.some val ↦ h₂ val
+                    | Rot.some val ↦ h₂ val
                   ])
-            | Root.some val ↦
+            | Rot.some val ↦
                 mul_zero_class-cases_pair-cast_motive_right_coe {α₂ = motive}
-                  (elim (⇓ b) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                  (elim (⇓ b) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                     | none ↦ h₃ val
-                    | Root.some val' ↦ h₄ val val'
+                    | Rot.some val' ↦ h₄ val val'
                   ])
           ])
 
     abbrev pub locally_finite_order-cases_pair_top_left :
         (h₁ : (x : WithTop α) → motive (⇑ none) x)
-        (h₂ : (a : α) → motive (⇑ (Root.some a)) (⇑ none))
-        (h₃ : (a b : α) → motive (⇑ (Root.some a)) (⇑ (Root.some b)))
+        (h₂ : (a : α) → motive (⇑ (Rot.some a)) (⇑ none))
+        (h₃ : (a b : α) → motive (⇑ (Rot.some a)) (⇑ (Rot.some b)))
         → motive a b
     locally_finite_order-cases_pair_top_left h₁ h₂ h₃ =
         mul_zero_class-cases_pair-cast_motive_left {α₂ = motive}
           (elim (⇓ a) as (λ x. motive (⇑ x) b) [
             | none ↦ h₁ b
-            | Root.some val ↦
+            | Rot.some val ↦
                 mul_zero_class-cases_pair-cast_motive_right_coe {α₂ = motive}
-                  (elim (⇓ b) as (λ x. motive (⇑ (Root.some val)) (⇑ x)) [
+                  (elim (⇓ b) as (λ x. motive (⇑ (Rot.some val)) (⇑ x)) [
                     | none ↦ h₂ val
-                    | Root.some val' ↦ h₃ val val'
+                    | Rot.some val' ↦ h₃ val val'
                   ])
           ])
 
@@ -1762,26 +1762,26 @@ pub mod WithTop where
     finset_icc = I;
     finset_ico = J;
     finset_ioc = K;
-    finset_ioo = L;
+    finset_io = L;
     finset_mem_Icc' =
         unfold WithTop some in
         λ a b x. elim a as (λ a. Pc a b x) [
           | none ↦ elim b as (λ b. Pc none b x) [
             | none ↦ (λ h. (rw (Finset.mem-singleton.0 h) (Std.le_refl ⊤), le-top),
                 λ (h, _). Finset.mem-singleton.1 (top-le_iff.0 h))
-            | Root.some b ↦ (λ h. absurd (Finset.not_mem-empty _ h),
+            | Rot.some b ↦ (λ h. absurd (Finset.not_mem-empty _ h),
                 λ (h1, h2). absurd (coe-ne-top (top-le_iff.0 (rw (top-le_iff.0 h1) at h2))))
           ]
-          | Root.some a ↦ elim b as (λ b. Pc (Root.some a) b x) [
-            | none ↦ elim x as (Pc (Root.some a) none) [
+          | Rot.some a ↦ elim b as (λ b. Pc (Rot.some a) b x) [
+            | none ↦ elim x as (Pc (Rot.some a) none) [
               | none ↦ (λ _. (le-top, le-top), λ _. top-mem-insert_top)
-              | Root.some x ↦ Iff.trans some-mem-insert_top (
+              | Rot.some x ↦ Iff.trans some-mem-insert_top (
                   Iff.trans Finset.mem-Ici
                     (λ h. (coe-le-coe.1 h, le-top), λ (p, _). coe-le-coe.0 p))
             ]
-            | Root.some b ↦ elim x as (Pc (Root.some a) (Root.some b)) [
+            | Rot.some b ↦ elim x as (Pc (Rot.some a) (Rot.some b)) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (coe-ne-top (top-le_iff.0 h)))
-              | Root.some x ↦
+              | Rot.some x ↦
                   Iff.trans mm (Iff.trans Finset.mem-Icc (Iff.symm (Iff.and coe-le-coe coe-le-coe)))
             ]
           ]
@@ -1791,16 +1791,16 @@ pub mod WithTop where
         λ a b x. elim a as (λ a. Po a b x) [
           | none ↦ (λ h. absurd (Finset.not_mem-empty _ h),
               λ (h1, h2). absurd (not-top-lt (rw (top-le_iff.0 h1) at h2)))
-          | Root.some a ↦ elim b as (λ b. Po (Root.some a) b x) [
-            | none ↦ elim x as (Po (Root.some a) none) [
+          | Rot.some a ↦ elim b as (λ b. Po (Rot.some a) b x) [
+            | none ↦ elim x as (Po (Rot.some a) none) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (lt_irrefl _ h))
-              | Root.some x ↦ Iff.trans mm (
+              | Rot.some x ↦ Iff.trans mm (
                   Iff.trans Finset.mem-Ici
                     (λ h. (coe-le-coe.1 h, coe-lt-top x), λ (p, _). coe-le-coe.0 p))
             ]
-            | Root.some b ↦ elim x as (Po (Root.some a) (Root.some b)) [
+            | Rot.some b ↦ elim x as (Po (Rot.some a) (Rot.some b)) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (not-top-lt h))
-              | Root.some x ↦
+              | Rot.some x ↦
                   Iff.trans mm (Iff.trans Finset.mem-Ico (Iff.symm (Iff.and coe-le-coe coe-lt-coe)))
             ]
           ]
@@ -1809,35 +1809,35 @@ pub mod WithTop where
         unfold WithTop some in
         λ a b x. elim a as (λ a. Pk a b x) [
           | none ↦ (λ h. absurd (Finset.not_mem-empty _ h), λ (h, _). absurd (not-top-lt h))
-          | Root.some a ↦ elim b as (λ b. Pk (Root.some a) b x) [
-            | none ↦ elim x as (Pk (Root.some a) none) [
+          | Rot.some a ↦ elim b as (λ b. Pk (Rot.some a) b x) [
+            | none ↦ elim x as (Pk (Rot.some a) none) [
               | none ↦ (λ _. (coe-lt-top a, le-top), λ _. top-mem-insert_top)
-              | Root.some x ↦ Iff.trans some-mem-insert_top (
+              | Rot.some x ↦ Iff.trans some-mem-insert_top (
                   Iff.trans Finset.mem-Ioi
                     (λ h. (coe-lt-coe.1 h, le-top), λ (p, _). coe-lt-coe.0 p))
             ]
-            | Root.some b ↦ elim x as (Pk (Root.some a) (Root.some b)) [
+            | Rot.some b ↦ elim x as (Pk (Rot.some a) (Rot.some b)) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (coe-ne-top (top-le_iff.0 h)))
-              | Root.some x ↦
+              | Rot.some x ↦
                   Iff.trans mm (Iff.trans Finset.mem-Ioc (Iff.symm (Iff.and coe-lt-coe coe-le-coe)))
             ]
           ]
         ];
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold WithTop some in
         λ a b x. elim a as (λ a. Pl a b x) [
           | none ↦ (λ h. absurd (Finset.not_mem-empty _ h), λ (h, _). absurd (not-top-lt h))
-          | Root.some a ↦ elim b as (λ b. Pl (Root.some a) b x) [
-            | none ↦ elim x as (Pl (Root.some a) none) [
+          | Rot.some a ↦ elim b as (λ b. Pl (Rot.some a) b x) [
+            | none ↦ elim x as (Pl (Rot.some a) none) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (lt_irrefl _ h))
-              | Root.some x ↦ Iff.trans mm (
+              | Rot.some x ↦ Iff.trans mm (
                   Iff.trans Finset.mem-Ioi
                     (λ h. (coe-lt-coe.1 h, coe-lt-top x), λ (p, _). coe-lt-coe.0 p))
             ]
-            | Root.some b ↦ elim x as (Pl (Root.some a) (Root.some b)) [
+            | Rot.some b ↦ elim x as (Pl (Rot.some a) (Rot.some b)) [
               | none ↦ (λ h. absurd (nt h), λ (_, h). absurd (not-top-lt h))
-              | Root.some x ↦
-                  Iff.trans mm (Iff.trans Finset.mem-Ioo (Iff.symm (Iff.and coe-lt-coe coe-lt-coe)))
+              | Rot.some x ↦
+                  Iff.trans mm (Iff.trans Finset.mem-Io (Iff.symm (Iff.and coe-lt-coe coe-lt-coe)))
             ]
           ]
         ];
@@ -1865,7 +1865,7 @@ pub mod WithTop where
       L a b =
           locally_finite_order-cases_pair_top_left α (λ _ _. Finset (WithTop α)) a b (λ _. ∅)
             (λ a. Finset.map Embedding.coe_with_top (Finset.Ioi a))
-            λ a b. Finset.map Embedding.coe_with_top (Finset.Ioo a b)
+            λ a b. Finset.map Embedding.coe_with_top (Finset.Io a b)
 
       Pc : WithTop α → WithTop α → WithTop α → Type 0
       Pc a b x = x ∈ I a b ↔ a ≤ x × x ≤ b
@@ -1997,34 +1997,34 @@ pub mod WithTop where
     unfolding Embedding.coe_with_top Embedding.some Finset.Ioc Finset.cast_with_top Finset.map some
     Ioc-coe-coe b = refl
 
-    pub Ioo-coe-top :
-        Finset.Ioo (↑⊤ a) ⊤ ≡ Finset.cast_with_top (Finset.map Embedding.some (Finset.Ioi a))
-    unfolding Embedding.coe_with_top Embedding.some Finset.Ioo Finset.cast_with_top Finset.map some
-    Ioo-coe-top = refl
+    pub Io-coe-top :
+        Finset.Io (↑⊤ a) ⊤ ≡ Finset.cast_with_top (Finset.map Embedding.some (Finset.Ioi a))
+    unfolding Embedding.coe_with_top Embedding.some Finset.Io Finset.cast_with_top Finset.map some
+    Io-coe-top = refl
 
 pub mod WithBot where
-  pub Ioo-bot-coe {ℓ} :
+  pub Io-bot-coe {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄
       ⦃oα'' : LocallyFiniteOrder α⦄ (a : α)
-      → Finset.Ioo ⊥ₒ (↑⊥ a) ≡ Finset.cast_with_bot (Finset.map Embedding.some (Finset.Iio a))
-  unfolding Embedding.coe_with_bot Embedding.some Finset.Ioo Finset.cast_with_bot Finset.map some
-  Ioo-bot-coe α a = refl
+      → Finset.Io ⊥ₒ (↑⊥ a) ≡ Finset.cast_with_bot (Finset.map Embedding.some (Finset.Iio a))
+  unfolding Embedding.coe_with_bot Embedding.some Finset.Io Finset.cast_with_bot Finset.map some
+  Io-bot-coe α a = refl
 
 pub mod WithTop where
-  pub Ioo-coe-coe {ℓ} :
+  pub Io-coe-coe {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : OrderTop α⦄
       ⦃oα'' : LocallyFiniteOrder α⦄ (a b : α)
-      → Finset.Ioo (↑⊤ a) (↑⊤ b) ≡ Finset.cast_with_top (Finset.map Embedding.some (Finset.Ioo a b))
-  unfolding Embedding.coe_with_top Embedding.some Finset.Ioo Finset.cast_with_top Finset.map some
-  Ioo-coe-coe α a b = refl
+      → Finset.Io (↑⊤ a) (↑⊤ b) ≡ Finset.cast_with_top (Finset.map Embedding.some (Finset.Io a b))
+  unfolding Embedding.coe_with_top Embedding.some Finset.Io Finset.cast_with_top Finset.map some
+  Io-coe-coe α a b = refl
 
 pub mod WithBot where
-  pub Ioo-coe-coe {ℓ} :
+  pub Io-coe-coe {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ ⦃oα' : OrderBot α⦄
       ⦃oα'' : LocallyFiniteOrder α⦄ (a b : α)
-      → Finset.Ioo (↑⊥ b) (↑⊥ a) ≡ Finset.cast_with_bot (Finset.map Embedding.some (Finset.Ioo b a))
-  unfolding Embedding.coe_with_bot Embedding.some Finset.Ioo Finset.cast_with_bot Finset.map some
-  Ioo-coe-coe α a b = refl
+      → Finset.Io (↑⊥ b) (↑⊥ a) ≡ Finset.cast_with_bot (Finset.map Embedding.some (Finset.Io b a))
+  unfolding Embedding.coe_with_bot Embedding.some Finset.Io Finset.cast_with_bot Finset.map some
+  Io-coe-coe α a b = refl
 
 pub mod OrderIso where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃oα : Preorder α⦄
@@ -2047,9 +2047,9 @@ pub mod OrderIso where
           finset_ioc = λ a b.
               Finset.map to_embedding₁
                 (Finset.Ioc (⟦ f ⟧⟨ inst_fun_like₁ ⟩ a) (⟦ f ⟧⟨ inst_fun_like₁ ⟩ b));
-          finset_ioo = λ a b.
+          finset_io = λ a b.
               Finset.map to_embedding₁
-                (Finset.Ioo (⟦ f ⟧⟨ inst_fun_like₁ ⟩ a) (⟦ f ⟧⟨ inst_fun_like₁ ⟩ b));
+                (Finset.Io (⟦ f ⟧⟨ inst_fun_like₁ ⟩ a) (⟦ f ⟧⟨ inst_fun_like₁ ⟩ b));
           finset_mem_Icc' =
               unfold DFunLike.coe symm RelIso.symm in
               λ _ _ _.
@@ -2069,9 +2069,9 @@ pub mod OrderIso where
                 simp (Finset.mem-map-equiv, Finset.mem-Ioc, lt_iff_lt,
                     map-le-map_iff ⦃i = order_iso_class {α = α} {β = β}⦄ _)
                   Iff.rfl;
-          finset_mem_Ioo' =
+          finset_mem_Io' =
               unfold DFunLike.coe symm RelIso.symm in
-              λ _ _ _. simp (Finset.mem-map-equiv, Finset.mem-Ioo, lt_iff_lt) Iff.rfl;
+              λ _ _ _. simp (Finset.mem-map-equiv, Finset.mem-Io, lt_iff_lt) Iff.rfl;
         }
 
     -- Transfer `LocallyFiniteOrderTop` across an `OrderIso`.
@@ -2126,10 +2126,10 @@ pub mod Subtype where
       locally_finite_order-Finset-mem-Ioc _ _ _ =
           simp Finset.mem-subtype (simp Finset.mem-Ioc (simp coe-le-coe (simp coe-lt-coe Iff.rfl)))
 
-      pub locally_finite_order-Finset-mem-Ioo :
-          (a b x : Subtype p) → x ∈ Finset.subtype p (Finset.Ioo a.0 b.0) ↔ a < x × x < b
-      locally_finite_order-Finset-mem-Ioo _ _ _ =
-          simp Finset.mem-subtype (simp Finset.mem-Ioo (simp coe-lt-coe Iff.rfl))
+      pub locally_finite_order-Finset-mem-Io :
+          (a b x : Subtype p) → x ∈ Finset.subtype p (Finset.Io a.0 b.0) ↔ a < x × x < b
+      locally_finite_order-Finset-mem-Io _ _ _ =
+          simp Finset.mem-subtype (simp Finset.mem-Io (simp coe-lt-coe Iff.rfl))
 
     instance abbrev pub locally_finite_order :
         (p : α → Ω) ⦃oα' : LocallyFiniteOrder α⦄ ⦃dp : DecidablePred p⦄
@@ -2138,11 +2138,11 @@ pub mod Subtype where
       finset_icc = λ a b. Finset.subtype p (Finset.Icc a.0 b.0);
       finset_ico = λ a b. Finset.subtype p (Finset.Ico a.0 b.0);
       finset_ioc = λ a b. Finset.subtype p (Finset.Ioc a.0 b.0);
-      finset_ioo = λ a b. Finset.subtype p (Finset.Ioo a.0 b.0);
+      finset_io = λ a b. Finset.subtype p (Finset.Io a.0 b.0);
       finset_mem_Icc' = locally_finite_order-Finset-mem-Icc p;
       finset_mem_Ico' = locally_finite_order-Finset-mem-Ico p;
       finset_mem_Ioc' = locally_finite_order-Finset-mem-Ioc p;
-      finset_mem_Ioo' = locally_finite_order-Finset-mem-Ioo p;
+      finset_mem_Io' = locally_finite_order-Finset-mem-Io p;
     }
 
     instance abbrev pub locally_finite_order_top :
@@ -2193,9 +2193,9 @@ pub mod Finset where
     unfolding Ioc subtype
     subtype-Ioc-eq b a = refl
 
-    pub subtype-Ioo-eq : (a b : Subtype p) → Ioo a b ≡ subtype p (Ioo a.0 b.0)
-    unfolding Ioo subtype
-    subtype-Ioo-eq a b = refl
+    pub subtype-Io-eq : (a b : Subtype p) → Io a b ≡ subtype p (Io a.0 b.0)
+    unfolding Io subtype
+    subtype-Io-eq a b = refl
 
     mod _ (a b : Subtype p)
         (hp : (a b x : α) → a ≤ x → x ≤ b → El (p a) → El (p b) → El (p x)) where
@@ -2214,10 +2214,10 @@ pub mod Finset where
           subtype-map_of_mem
             λ x hx. hp a.0 b.0 x (le_of_lt (mem-Ioc.0 hx).0) (mem-Ioc.0 hx).1 a.1 b.1)
 
-      pub map-subtype-embedding-Ioo : map (Embedding.subtype p) (Ioo a b) ≡ Ioo a.0 b.0
-      map-subtype-embedding-Ioo = rw (subtype-Ioo-eq a b) (
+      pub map-subtype-embedding-Io : map (Embedding.subtype p) (Io a b) ≡ Io a.0 b.0
+      map-subtype-embedding-Io = rw (subtype-Io-eq a b) (
           subtype-map_of_mem
-            λ x hx. hp a.0 b.0 x (le_of_lt (mem-Ioo.0 hx).0) (le_of_lt (mem-Ioo.0 hx).1) a.1 b.1)
+            λ x hx. hp a.0 b.0 x (le_of_lt (mem-Io.0 hx).0) (le_of_lt (mem-Io.0 hx).1) a.1 b.1)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Preorder α⦄ (p : α → Ω) where
     pub subtype-Ici-eq : ⦃oα' : LocallyFiniteOrderTop α⦄ ⦃dp : DecidablePred p⦄ (a : Subtype p)
@@ -2372,7 +2372,7 @@ pub mod Subtype where
         ⦃dα : DecidableLt α⦄ ⦃oα' : LocallyFiniteOrder α⦄ {y : α}
         → LocallyFiniteOrderTop (Subtype λ (x : α). x <ᵖ y)
     locally_finite_order_top_lt {y} = record {
-      finset_ioi = λ a. Finset.subtype (◌<ᵖ y) (Finset.Ioo a.0 y);
+      finset_ioi = λ a. Finset.subtype (◌<ᵖ y) (Finset.Io a.0 y);
       finset_ici = λ a. Finset.subtype (◌<ᵖ y) (Finset.Ico a.0 y);
       finset_mem_Ici' =
           unfold law in
@@ -2381,14 +2381,14 @@ pub mod Subtype where
       finset_mem_Ioi' =
           unfold law in
           λ _ b.
-            simp (Finset.mem-subtype, Finset.mem-Ioo, coe-lt-coe, and_iff_left_iff_imp) λ _. b.1;
+            simp (Finset.mem-subtype, Finset.mem-Io, coe-lt-coe, and_iff_left_iff_imp) λ _. b.1;
     }
 
     instance abbrev pub locally_finite_order_bot_lt :
         ⦃dα : DecidableLt α⦄ ⦃oα' : LocallyFiniteOrder α⦄ {y : α}
         → LocallyFiniteOrderBot (Subtype λ (x : α). y <ᵖ x)
     locally_finite_order_bot_lt {y} = record {
-      finset_iio = λ a. Finset.subtype (y <ᵖ◌) (Finset.Ioo y a.0);
+      finset_iio = λ a. Finset.subtype (y <ᵖ◌) (Finset.Io y a.0);
       finset_iic = λ a. Finset.subtype (y <ᵖ◌) (Finset.Ioc y a.0);
       finset_mem_Iic' =
           unfold law in
@@ -2399,7 +2399,7 @@ pub mod Subtype where
       finset_mem_Iio' =
           unfold law in
           λ _ b.
-            simp (Finset.mem-subtype, Finset.mem-Ioo-mem-Ioo_dual, coe-lt-coe, and_iff_left_iff_imp)
+            simp (Finset.mem-subtype, Finset.mem-Io-mem-Io_dual, coe-lt-coe, and_iff_left_iff_imp)
               λ _. b.1;
     }
 
@@ -2456,11 +2456,11 @@ pub mod Set where
         Finset.ext
           λ x. Iff.trans (mem-to_finset ⦃fts = ftba⦄) (Iff.trans mem-Ioc (Iff.symm Finset.mem-Ioc))
 
-    pub to_finset-Ioo : ⦃oα' : LocallyFiniteOrder α⦄ (a b : α) ⦃ftab : Fintype (↥ (Ioo a b))⦄
-        → to_finset (Ioo a b) ⦃fts = ftab⦄ ≡ Finset.Ioo a b
-    to_finset-Ioo a b ⦃ftab⦄ =
+    pub to_finset-Io : ⦃oα' : LocallyFiniteOrder α⦄ (a b : α) ⦃ftab : Fintype (↥ (Io a b))⦄
+        → to_finset (Io a b) ⦃fts = ftab⦄ ≡ Finset.Io a b
+    to_finset-Io a b ⦃ftab⦄ =
         Finset.ext
-          λ x. Iff.trans (mem-to_finset ⦃fts = ftab⦄) (Iff.trans mem-Ioo (Iff.symm Finset.mem-Ioo))
+          λ x. Iff.trans (mem-to_finset ⦃fts = ftab⦄) (Iff.trans mem-Io (Iff.symm Finset.mem-Io))
 
     pub to_finset-Iic : ⦃oα' : LocallyFiniteOrderBot α⦄ (a : α) ⦃fta : Fintype (↥ (Iic a))⦄
         → to_finset (Iic a) ⦃fts = fta⦄ ≡ Finset.Iic a
@@ -2497,7 +2497,7 @@ pub mod LocallyFiniteOrder where
     finset_icc = m LocallyFiniteOrder-finset_icc;
     finset_ico = m LocallyFiniteOrder-finset_ico;
     finset_ioc = m LocallyFiniteOrder-finset_ioc;
-    finset_ioo = m LocallyFiniteOrder-finset_ioo;
+    finset_io = m LocallyFiniteOrder-finset_io;
     finset_mem_Icc' =
         unfold DFunLike.coe in
         λ a b x.
@@ -2528,14 +2528,14 @@ pub mod LocallyFiniteOrder where
           simp (Finset.mem-map, Finset-mem-Ioc, EquivLike.inv_apply_eq, exists_eq_right,
               map-lt-map_iff, map-le-map_iff, ∥∥₁_congr)
             Iff.rfl;
-    finset_mem_Ioo' =
+    finset_mem_Io' =
         unfold DFunLike.coe in
         λ a b x.
           let u = M in
           let v = N in
           let w = elF in
           let z = f in
-          simp (Finset.mem-map, Finset-mem-Ioo, EquivLike.inv_apply_eq, exists_eq_right,
+          simp (Finset.mem-map, Finset-mem-Io, EquivLike.inv_apply_eq, exists_eq_right,
               map-lt-map_iff, ∥∥₁_congr)
             Iff.rfl;
   }
@@ -2551,14 +2551,14 @@ pub mod LocallyFiniteOrder where
             (g (⟦ f ⟧ᵉ⟨ elF ⟩ x) (⟦ f ⟧ᵉ⟨ elF ⟩ y))
 
 -- ── rulesets
-pub ruleset simps = (Finset.mem-Ioo, Finset.mem-Iooᵖ, Finset.mem-Ici, Finset.mem-Icc,
+pub ruleset simps = (Finset.mem-Io, Finset.mem-Ioᵖ, Finset.mem-Ici, Finset.mem-Icc,
     Finset.mem-Iccᵖ, Set.Finite.icc, Finset.mem-Iio, Finset.mem-Iioᵖ, Finset.mem-Ico,
     Finset.mem-Icoᵖ, WithBot.bot-mem-insert_bot, WithBot.some-mem-insert_bot, Finset.mem-Iic,
     Finset.mem-Iicᵖ, Finset.mem-Ioc, Finset.mem-Iocᵖ, Finset.mem-Ioi, Finset.mem-Ioiᵖ,
     WithTop.top-mem-insert_top, WithTop.some-mem-insert_top, Finset.coe-Ioi, Finset.mem-u_icc,
     Set.Finite.ici, Finset.coe-Iic, Set.to_finset-Ico, Set.to_finset-Iio, Set.Finite.ioc,
-    Set.Finite.iic, Set.Finite.ioo, Set.Finite.ico, Set.Finite.ioi, Finset.coe-Iio,
-    Finset.Ici-zero-eq-univ, Set.to_finset-Ioo, Finset.coe-Icc, Finset.coe-u_icc, Finset.coe-Ici,
-    Set.Finite.u_icc, Set.to_finset-Ioc, Set.to_finset-Icc, Finset.coe-Ioc, Finset.coe-Ioo,
+    Set.Finite.iic, Set.Finite.io, Set.Finite.ico, Set.Finite.ioi, Finset.coe-Iio,
+    Finset.Ici-zero-eq-univ, Set.to_finset-Io, Finset.coe-Icc, Finset.coe-u_icc, Finset.coe-Ici,
+    Set.Finite.u_icc, Set.to_finset-Ioc, Set.to_finset-Icc, Finset.coe-Ioc, Finset.coe-Io,
     Set.Finite.iio, Finset.Ici-one-eq-univ, Set.to_finset-Ioi, Finset.coe-Ico, Set.to_finset-Iic,
     Set.to_finset-Ici)

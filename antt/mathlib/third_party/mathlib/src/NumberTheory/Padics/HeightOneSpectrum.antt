@@ -123,7 +123,7 @@ use mathlib.RingTheory.IntegralClosure.IsIntegral.Basic.IsIntegral
 from mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Defs use IsIntegralClosure
 from mathlib.RingTheory.Localization.FractionRing use IsFractionRing, Rat-is_fraction_ring
 use mathlib.RingTheory.Localization.FractionRing.IsFractionRing
-from mathlib.RingTheory.Polynomial.RationalRoot use UniqueFactorizationMonoid-is_integrally_closed
+from mathlib.RingTheory.Polynomial.RationalRot use UniqueFactorizationMonoid-is_integrally_closed
 from mathlib.RingTheory.Valuation.Basic use Valuation-fun_like-coe
 from mathlib.RingTheory.Valuation.ValuationSubring use
     ValuationSubring-coded, ValuationSubring-comm_ring_subtype_mem, ValuationSubring-set_like,
@@ -180,7 +180,7 @@ mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivModLemmas use nat_cast-eq-zero
   pub from mathlib.Algebra.GcdMonoid.Nat.Int use Associated-iff_nat_abs
   pub from mathlib.Base.Int.Int use nat_abs
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use of_nat-dvd
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use of_nat-dvd
   unfoldable pub from mathlib.Base.Int.Int use computes
 
   pub mod Prime where
@@ -275,7 +275,7 @@ mod Valuation where
         valued_completion-le-one_iff
     unfoldable pub from mathlib.Topology.Algebra.Valued.WithVal.Valuation.IsEquiv use uniform_equiv
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.DedekindDomain.Ideal.Lemmas use HeightOneSpectrum
 
   pub mod HeightOneSpectrum where
@@ -325,7 +325,7 @@ pub mod Rat where
 
   pub mod HeightOneSpectrum where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃algR : Algebra R ℚ⦄
-        ⦃icR : IsIntegralClosure R ℤ ℚ⦄ (v : Root.HeightOneSpectrum R) where
+        ⦃icR : IsIntegralClosure R ℤ ℚ⦄ (v : Rot.HeightOneSpectrum R) where
       -- If `v : HeightOneSpectrum R` then `nat_generator v` is the generator in
       -- `ℕ` of the corresponding ideal in `ℤ`.
       unfoldable pub nat_generator : ℕ
@@ -383,8 +383,8 @@ pub mod Rat where
                 ↔-false (Nat.Prime.ne-zero p.1), logic)
               tt)
 
-      pub primes_equiv-left_inv : (v : Root.HeightOneSpectrum R)
-          → Root.HeightOneSpectrum.of_prime (
+      pub primes_equiv-left_inv : (v : Rot.HeightOneSpectrum R)
+          → Rot.HeightOneSpectrum.of_prime (
               Ideal.map-Prime_of_equiv ⦃ddT = IsPrincipalIdealRing.is_dedekind_domain ℤ⦄
                 (RingEquiv.symm (IsIntegralClosure-int_equiv R))
                 (primes_equiv-span-Prime (nat_generator v, Prime-nat_generator v))
@@ -412,7 +412,7 @@ pub mod Rat where
                 (sym p) λ _. refl
 
       -- The equivalence between height-one prime ideals of `R` and primes in `ℕ`.
-      unfoldable pub primes_equiv : Root.HeightOneSpectrum R ≃ Nat.Primes
+      unfoldable pub primes_equiv : Rot.HeightOneSpectrum R ≃ Nat.Primes
       unfolding mathlib.RingTheory.DedekindDomain.Ideal.Lemmas.HeightOneSpectrum.of_prime
           Int.computes nat_generator
       primes_equiv =
@@ -435,13 +435,13 @@ pub mod Rat where
                   Submodule.IsPrincipal.Associated-generator-span_self (ℕ↑ p.0)))
 
       pub valuation-equiv-padic_valuation-fact :
-          (v : Root.HeightOneSpectrum R) → Fact (Nat.Primeᵖ (⟦ primes_equiv ⟧ v).0)
+          (v : Rot.HeightOneSpectrum R) → Fact (Nat.Primeᵖ (⟦ primes_equiv ⟧ v).0)
       valuation-equiv-padic_valuation-fact v = fact_nat_prime_primes (⟦ primes_equiv ⟧ v)
 
-      mod _ ⦃frR : IsFractionRing R ℚ⦄ (v : Root.HeightOneSpectrum R) where
+      mod _ ⦃frR : IsFractionRing R ℚ⦄ (v : Rot.HeightOneSpectrum R) where
         pub valuation-equiv-padic_valuation :
             Valuation.IsEquiv
-              (Root.HeightOneSpectrum.valuation ℚ v)
+              (Rot.HeightOneSpectrum.valuation ℚ v)
               (padic_valuation (⟦ primes_equiv ⟧ v).0 ⦃hp = valuation-equiv-padic_valuation-fact v⦄)
         unfolding DFunLike.coe primes_equiv
         valuation-equiv-padic_valuation =
@@ -462,7 +462,7 @@ pub mod Rat where
         -- `v : HeightOneSpectrum R`.
         unfoldable pub with_val_equiv :
             let instance iv = valuation-equiv-padic_valuation-fact v in
-            WithVal (Root.HeightOneSpectrum.valuation ℚ v)
+            WithVal (Rot.HeightOneSpectrum.valuation ℚ v)
             ≃ᵤ WithVal (padic_valuation (⟦ primes_equiv ⟧ v).0)
         with_val_equiv = Valuation.IsEquiv.uniform_equiv valuation-equiv-padic_valuation
 
@@ -477,11 +477,11 @@ pub mod Rat where
 
         pub adic_completion-padic_equiv-commutes : El (
             ∀ᵖ λ (r : ℚ).
-              (RingEquiv.trans (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
+              (RingEquiv.trans (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
                   RingEquiv.trans
                     (UniformSpace.Completion.map_ring_equiv
                       (WithVal.congr
-                        (Root.HeightOneSpectrum.valuation ℚ v)
+                        (Rot.HeightOneSpectrum.valuation ℚ v)
                         (padic_valuation
                           (⟦ primes_equiv ⟧ v).0
                           ⦃hp = fact_nat_prime_primes (⟦ primes_equiv ⟧ v)⦄)
@@ -495,7 +495,7 @@ pub mod Rat where
                         adic_completion-padic_equiv-continuous_symm)
                     (Padic.with_val_ring_equiv
                       ⦃hp = fact_nat_prime_primes (⟦ primes_equiv ⟧ v)⦄))).to_equiv.0
-                (⟦ algebra_map ℚ (Root.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
+                (⟦ algebra_map ℚ (Rot.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
               ≡ᵖ ⟦ algebra_map ℚ (
                     ℚ_⟨◌⟩
                       (⟦ primes_equiv ⟧ v).0
@@ -505,11 +505,11 @@ pub mod Rat where
             let instance iv = fact_nat_prime_primes (⟦ primes_equiv ⟧ v) in
             in_all λ r. in_eq (
               go
-                (RingEquiv.trans (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
+                (RingEquiv.trans (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
                   RingEquiv.trans
                     (UniformSpace.Completion.map_ring_equiv ⦃trα = _⦄ ⦃uagα = _⦄ ⦃uagβ = _⦄
                       ⦃trβ = _⦄
-                      (WithVal.congr (Root.HeightOneSpectrum.valuation ℚ v)
+                      (WithVal.congr (Rot.HeightOneSpectrum.valuation ℚ v)
                         (padic_valuation (⟦ primes_equiv ⟧ v).0) (RingEquiv.refl ℚ))
                       (unfold DFunLike.coe Valuation.IsEquiv.uniform_equiv
                           Up.HeightOneSpectrum.Rat.HeightOneSpectrum.with_val_equiv in
@@ -523,25 +523,25 @@ pub mod Rat where
           where
             go :
                 {p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
-                (E : Root.HeightOneSpectrum.AdicCompletion ℚ v ≃+* ℚ_⟨ p ⟩) (r : ℚ)
-                → E.to_equiv.0 (⟦ algebra_map ℚ (Root.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
+                (E : Rot.HeightOneSpectrum.AdicCompletion ℚ v ≃+* ℚ_⟨ p ⟩) (r : ℚ)
+                → E.to_equiv.0 (⟦ algebra_map ℚ (Rot.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
                   ≡ ⟦ algebra_map ℚ (ℚ_⟨ p ⟩) ⟧ r
             go {p} E r =
-                let h : ⟦ E ⟧ (⟦ algebra_map ℚ (Root.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
+                let h : ⟦ E ⟧ (⟦ algebra_map ℚ (Rot.HeightOneSpectrum.AdicCompletion ℚ v) ⟧ r)
                     ≡ ⟦ algebra_map ℚ (ℚ_⟨ p ⟩) ⟧ r =
                   ap (λ x. ⟦ E ⟧ x)
-                    (eq-rat_cast (algebra_map ℚ (Root.HeightOneSpectrum.AdicCompletion ℚ v)) r)
-                  ∙ map-rat_cast {F = Root.HeightOneSpectrum.AdicCompletion ℚ v ≃+* ℚ_⟨ p ⟩} E r
+                    (eq-rat_cast (algebra_map ℚ (Rot.HeightOneSpectrum.AdicCompletion ℚ v)) r)
+                  ∙ map-rat_cast {F = Rot.HeightOneSpectrum.AdicCompletion ℚ v ≃+* ℚ_⟨ p ⟩} E r
                   ∙ sym (eq-rat_cast (algebra_map ℚ (ℚ_⟨ p ⟩)) r) in
                 unfold DFunLike.coe EquivLike.to_equiv in h
 
         pub adic_completion-padic_equiv-Continuous-to_fun :
             Continuous
-              (RingEquiv.trans (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
+              (RingEquiv.trans (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
                 RingEquiv.trans
                   (UniformSpace.Completion.map_ring_equiv
                     (WithVal.congr
-                      (Root.HeightOneSpectrum.valuation ℚ v)
+                      (Rot.HeightOneSpectrum.valuation ℚ v)
                       (padic_valuation
                         (⟦ primes_equiv ⟧ v).0
                         ⦃hp = fact_nat_prime_primes (⟦ primes_equiv ⟧ v)⦄)
@@ -575,11 +575,11 @@ pub mod Rat where
 
         pub adic_completion-padic_equiv-Continuous-inv_fun : Continuous (
             Equiv.inv_fun
-              (RingEquiv.trans (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
+              (RingEquiv.trans (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
                 RingEquiv.trans
                   (UniformSpace.Completion.map_ring_equiv
                     (WithVal.congr
-                      (Root.HeightOneSpectrum.valuation ℚ v)
+                      (Rot.HeightOneSpectrum.valuation ℚ v)
                       (padic_valuation
                         (⟦ primes_equiv ⟧ v).0
                         ⦃hp = fact_nat_prime_primes (⟦ primes_equiv ⟧ v)⦄)
@@ -617,17 +617,17 @@ pub mod Rat where
     unfoldable pub adic_completion-padic_equiv {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃algR : Algebra R ℚ⦄
         ⦃icR : IsIntegralClosure R ℤ ℚ⦄ ⦃ddR : IsDedekindDomain R⦄ ⦃frR : IsFractionRing R ℚ⦄
-        (v : Root.HeightOneSpectrum R)
+        (v : Rot.HeightOneSpectrum R)
         → let instance iv = valuation-equiv-padic_valuation-fact v in
-          Root.HeightOneSpectrum.AdicCompletion ℚ v ≃A⟨ ℚ ⟩ ℚ_⟨ (⟦ primes_equiv {R = R} ⟧ v).0 ⟩
+          Rot.HeightOneSpectrum.AdicCompletion ℚ v ≃A⟨ ℚ ⟩ ℚ_⟨ (⟦ primes_equiv {R = R} ⟧ v).0 ⟩
     unfolding DFunLike.coe MulEquiv.symm with_val_equiv RingEquiv.symm UniformEquiv.symm
         Valuation.IsEquiv.uniform_equiv
     adic_completion-padic_equiv {R} v =
         let instance iv = fact_nat_prime_primes (⟦ primes_equiv {R = R} ⟧ v) in
-        let s = RingEquiv.trans (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
+        let s = RingEquiv.trans (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v) (
           RingEquiv.trans
             (UniformSpace.Completion.map_ring_equiv
-              (WithVal.congr (Root.HeightOneSpectrum.valuation ℚ v)
+              (WithVal.congr (Rot.HeightOneSpectrum.valuation ℚ v)
                 (padic_valuation (⟦ primes_equiv {R = R} ⟧ v).0) (RingEquiv.refl ℚ))
               (adic_completion-padic_equiv-WithVal-equiv-Continuous v)
               (adic_completion-padic_equiv-continuous_symm v))
@@ -646,32 +646,32 @@ pub mod Rat where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃algR : Algebra R ℚ⦄ where
       mod _ ⦃ddR : IsDedekindDomain R⦄ where
         pub adic_completion_integers-padic_int_equiv-completable_top_field :
-            (frR : IsFractionRing R ℚ) (v : Root.HeightOneSpectrum R)
+            (frR : IsFractionRing R ℚ) (v : Rot.HeightOneSpectrum R)
             → let instance ifrR = frR in
-              CompletableTopField (WithVal (Root.HeightOneSpectrum.valuation ℚ v))
+              CompletableTopField (WithVal (Rot.HeightOneSpectrum.valuation ℚ v))
         adic_completion_integers-padic_int_equiv-completable_top_field frR v =
             Valued.completable {Γ₀ = ℤ ᵐ⁰}
 
         pub adic_completion_integers-padic_int_equiv-is_topological_division_ring :
-            (frR : IsFractionRing R ℚ) (v : Root.HeightOneSpectrum R)
+            (frR : IsFractionRing R ℚ) (v : Rot.HeightOneSpectrum R)
             → let instance ifrR = frR in
               IsTopologicalDivisionRing
-                (WithVal (Root.HeightOneSpectrum.valuation ℚ v))
-                ⦃tK = (WithVal.valued (Root.HeightOneSpectrum.valuation ℚ v)).to_topological_space⦄
+                (WithVal (Rot.HeightOneSpectrum.valuation ℚ v))
+                ⦃tK = (WithVal.valued (Rot.HeightOneSpectrum.valuation ℚ v)).to_topological_space⦄
         adic_completion_integers-padic_int_equiv-is_topological_division_ring frR v =
             Valued.is_topological_division_ring {Γ₀ = ℤ ᵐ⁰}
 
         pub adic_completion_integers-padic_int_equiv-mem-integers_iff :
-            ⦃frR : IsFractionRing R ℚ⦄ (v : Root.HeightOneSpectrum R)
+            ⦃frR : IsFractionRing R ℚ⦄ (v : Rot.HeightOneSpectrum R)
             → let instance iv =
                 adic_completion_integers-padic_int_equiv-completable_top_field frR v in
               let instance i =
                 adic_completion_integers-padic_int_equiv-is_topological_division_ring frR v in
-              (x : Root.HeightOneSpectrum.AdicCompletion ℚ v)
-              → x ∈ Root.HeightOneSpectrum.adic_completion_integers ℚ v
-                ↔ ⟦ Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v ⟧ x
+              (x : Rot.HeightOneSpectrum.AdicCompletion ℚ v)
+              → x ∈ Rot.HeightOneSpectrum.adic_completion_integers ℚ v
+                ↔ ⟦ Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v ⟧ x
                   ∈ Valuation.valuation_subring
-                      {K = Valuation.Completion (Root.HeightOneSpectrum.valuation ℚ v)} {Γ = ℤ ᵐ⁰}
+                      {K = Valuation.Completion (Rot.HeightOneSpectrum.valuation ℚ v)} {Γ = ℤ ᵐ⁰}
                       Valued-v
         unfolding DFunLike.coe
             mathlib.RingTheory.DedekindDomain.AdicValuation.HeightOneSpectrum.AdicCompletion.equiv
@@ -683,7 +683,7 @@ pub mod Rat where
                 mathlib.RingTheory.DedekindDomain.AdicValuation.HeightOneSpectrum.AdicCompletion.valued_to_completion_apply)
 
       mod _ ⦃icR : IsIntegralClosure R ℤ ℚ⦄ ⦃ddR : IsDedekindDomain R⦄ where
-        mod _ (v : Root.HeightOneSpectrum R) where
+        mod _ (v : Rot.HeightOneSpectrum R) where
           pub adic_completion_integers-padic_int_equiv-completable_padic :
               let instance iv = valuation-equiv-padic_valuation-fact v in
               CompletableTopField (WithVal (padic_valuation (⟦ primes_equiv {R = R} ⟧ v).0))
@@ -699,7 +699,7 @@ pub mod Rat where
           adic_completion_integers-padic_int_equiv-is_top_division_ring_padic =
               Valued.is_topological_division_ring {Γ₀ = ℤ ᵐ⁰}
 
-        mod _ ⦃frR : IsFractionRing R ℚ⦄ (v : Root.HeightOneSpectrum R) where
+        mod _ ⦃frR : IsFractionRing R ℚ⦄ (v : Rot.HeightOneSpectrum R) where
           pub adic_completion_integers-padic_int_equiv-mem_subring_iff :
               let instance iv = valuation-equiv-padic_valuation-fact v in
               let instance i = adic_completion_integers-padic_int_equiv-completable_padic v in
@@ -709,13 +709,13 @@ pub mod Rat where
                 adic_completion_integers-padic_int_equiv-completable_top_field frR v in
               let instance l =
                 adic_completion_integers-padic_int_equiv-is_topological_division_ring frR v in
-              (x : UniformSpace.Completion (WithVal (Root.HeightOneSpectrum.valuation ℚ v)))
+              (x : UniformSpace.Completion (WithVal (Rot.HeightOneSpectrum.valuation ℚ v)))
               → x ∈ Valuation.valuation_subring
-                    {K = Valuation.Completion (Root.HeightOneSpectrum.valuation ℚ v)} {Γ = ℤ ᵐ⁰}
+                    {K = Valuation.Completion (Rot.HeightOneSpectrum.valuation ℚ v)} {Γ = ℤ ᵐ⁰}
                     Valued-v
                 ↔ ⟦ UniformSpace.Completion.map_ring_equiv
                       (WithVal.congr
-                        (Root.HeightOneSpectrum.valuation ℚ v)
+                        (Rot.HeightOneSpectrum.valuation ℚ v)
                         (padic_valuation (⟦ primes_equiv {R = R} ⟧ v).0)
                         (RingEquiv.refl ℚ))
                       (unfold DFunLike.coe with_val_equiv Valuation.IsEquiv.uniform_equiv in
@@ -742,9 +742,9 @@ pub mod Rat where
               let instance iv = valuation-equiv-padic_valuation-fact v in
               let instance j =
                 Valued.is_topological_division_ring
-                  {K = WithVal (Root.HeightOneSpectrum.valuation ℚ v)} {Γ₀ = ℤ ᵐ⁰} in
+                  {K = WithVal (Rot.HeightOneSpectrum.valuation ℚ v)} {Γ₀ = ℤ ᵐ⁰} in
               let instance k =
-                Valued.completable {K = WithVal (Root.HeightOneSpectrum.valuation ℚ v)}
+                Valued.completable {K = WithVal (Rot.HeightOneSpectrum.valuation ℚ v)}
                   {Γ₀ = ℤ ᵐ⁰} in
               El (
                 ∀ᵖ λ (r : ℤ).
@@ -753,12 +753,12 @@ pub mod Rat where
                   (RingEquiv.trans ⦃mulS = _⦄ ⦃addS = _⦄
                       (let int_subring =
                           Valuation.valuation_subring
-                            {K = Valuation.Completion (Root.HeightOneSpectrum.valuation ℚ v)}
+                            {K = Valuation.Completion (Rot.HeightOneSpectrum.valuation ℚ v)}
                             {Γ = ℤ ᵐ⁰} Valued-v in
                         RingEquiv.trans ⦃mulS' = _⦄ ⦃addS' = _⦄
                           (RingEquiv.restrict
-                            (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v)
-                            (Root.HeightOneSpectrum.adic_completion_integers ℚ v)
+                            (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v)
+                            (Rot.HeightOneSpectrum.adic_completion_integers ℚ v)
                             int_subring
                             (adic_completion_integers-padic_int_equiv-mem-integers_iff v))
                           let padic_valuation₁ = padic_valuation p ⦃hp = h₁⦄ in
@@ -778,7 +778,7 @@ pub mod Rat where
                                       {Γ₀ = ℤ ᵐ⁰}⦄).to_comm_ring⦄).to_non_assoc_ring⦄⦄
                               (UniformSpace.Completion.map_ring_equiv
                                 (WithVal.congr
-                                  (Root.HeightOneSpectrum.valuation ℚ v)
+                                  (Rot.HeightOneSpectrum.valuation ℚ v)
                                   padic_valuation₁
                                   (RingEquiv.refl ℚ))
                                 (unfold DFunLike.coe with_val_equiv
@@ -796,12 +796,12 @@ pub mod Rat where
                                 (ℤ ᵐ⁰))
                               adic_completion_integers-padic_int_equiv-mem_subring_iff)
                       (PadicInt.with_val_integers_ring_equiv ⦃hp = h₁⦄)).to_equiv.0
-                    (⟦ algebra_map ℤ (↥ (Root.HeightOneSpectrum.adic_completion_integers ℚ v)) ⟧ r)
+                    (⟦ algebra_map ℤ (↥ (Rot.HeightOneSpectrum.adic_completion_integers ℚ v)) ⟧ r)
                   ≡ᵖ ⟦ algebra_map ℤ (ℤ_⟨◌⟩ p ⦃hp = h₁⦄) ⟧ r)
           adic_completion_integers-padic_int_equiv-commutes =
               let instance iv = fact_nat_prime_primes (⟦ primes_equiv {R = R} ⟧ v) in
               go ⦃mS = _⦄ ⦃aS = _⦄ _ _
-                (algebra_map ℤ (↥ Root.HeightOneSpectrum.adic_completion_integers ℚ v))
+                (algebra_map ℤ (↥ Rot.HeightOneSpectrum.adic_completion_integers ℚ v))
                 (algebra_map ℤ (ℤ_⟨ (⟦ primes_equiv {R = R} ⟧ v).0 ⟩))
             where
               go :
@@ -826,14 +826,14 @@ pub mod Rat where
           -- `ℤ_⟨ primes_equiv v ⟩`.
           unfoldable pub adic_completion_integers-padic_int_equiv :
               let instance iv = valuation-equiv-padic_valuation-fact v in
-              ↥ (Root.HeightOneSpectrum.adic_completion_integers ℚ v)
+              ↥ (Rot.HeightOneSpectrum.adic_completion_integers ℚ v)
               ≃A⟨ ℤ ⟩ ℤ_⟨ (⟦ primes_equiv {R = R} ⟧ v).0 ⟩
           unfolding DFunLike.coe MulEquiv.symm with_val_equiv RingEquiv.symm UniformEquiv.symm
               Valuation.IsEquiv.uniform_equiv
           adic_completion_integers-padic_int_equiv =
               let q = ⟦ primes_equiv {R = R} ⟧ v in
               let instance fact = fact_nat_prime_primes q in
-              let adic = Root.HeightOneSpectrum.valuation ℚ v in
+              let adic = Rot.HeightOneSpectrum.valuation ℚ v in
               let padic = padic_valuation q.0 in
               let instance tdr =
                 Valued.is_topological_division_ring {K = WithVal adic} {Γ₀ = ℤ ᵐ⁰} in
@@ -850,8 +850,8 @@ pub mod Rat where
               let e =
                 RingEquiv.trans
                   (RingEquiv.trans
-                    (RingEquiv.restrict (Root.HeightOneSpectrum.AdicCompletion.equiv ℚ v)
-                      (Root.HeightOneSpectrum.adic_completion_integers ℚ v) oi hadic)
+                    (RingEquiv.restrict (Rot.HeightOneSpectrum.AdicCompletion.equiv ℚ v)
+                      (Rot.HeightOneSpectrum.adic_completion_integers ℚ v) oi hadic)
                     (RingEquiv.restrict
                       (UniformSpace.Completion.map_ring_equiv
                         (WithVal.congr adic padic (RingEquiv.refl ℚ))
@@ -869,8 +869,8 @@ pub mod Rat where
                 continuous_to_fun' =
                     unfold AbstractCompletion.map AbstractCompletion.map_equiv Equiv.subtype_equiv
                       Equiv.to_uniform_equiv_of_is_uniform_inducing
-                      Root.HeightOneSpectrum.AdicCompletion.equiv
-                      Root.HeightOneSpectrum.AdicCompletion.uniform_equiv MulEquiv.to_monoid_hom
+                      Rot.HeightOneSpectrum.AdicCompletion.equiv
+                      Rot.HeightOneSpectrum.AdicCompletion.uniform_equiv MulEquiv.to_monoid_hom
                       MulEquiv.trans Padic.with_val_uniform_equiv
                       PadicInt.with_val_integers_ring_equiv PadicInt.with_val_integers_uniform_equiv
                       RingEquiv.of_ring_hom RingEquiv.restrict RingEquiv.to_ring_hom RingEquiv.trans
@@ -883,15 +883,15 @@ pub mod Rat where
                       UniformEquiv.trans
                         (UniformEquiv.trans
                           (UniformEquiv.subtype
-                            (Root.HeightOneSpectrum.AdicCompletion.uniform_equiv ℚ v) hadic)
+                            (Rot.HeightOneSpectrum.AdicCompletion.uniform_equiv ℚ v) hadic)
                           (UniformEquiv.subtype
                             (UniformSpace.Completion.map_equiv (with_val_equiv v)) hpadic))
                         PadicInt.with_val_integers_uniform_equiv);
                 continuous_inv_fun' =
                     unfold AbstractCompletion.map AbstractCompletion.map_equiv Equiv.subtype_equiv
                       Equiv.to_uniform_equiv_of_is_uniform_inducing
-                      Root.HeightOneSpectrum.AdicCompletion.equiv
-                      Root.HeightOneSpectrum.AdicCompletion.uniform_equiv MulEquiv.to_monoid_hom
+                      Rot.HeightOneSpectrum.AdicCompletion.equiv
+                      Rot.HeightOneSpectrum.AdicCompletion.uniform_equiv MulEquiv.to_monoid_hom
                       MulEquiv.trans Padic.with_val_uniform_equiv
                       PadicInt.with_val_integers_ring_equiv PadicInt.with_val_integers_uniform_equiv
                       RingEquiv.of_ring_hom RingEquiv.restrict RingEquiv.to_ring_hom RingEquiv.trans
@@ -905,7 +905,7 @@ pub mod Rat where
                       UniformEquiv.trans
                         (UniformEquiv.trans
                           (UniformEquiv.subtype
-                            (Root.HeightOneSpectrum.AdicCompletion.uniform_equiv ℚ v) hadic)
+                            (Rot.HeightOneSpectrum.AdicCompletion.uniform_equiv ℚ v) hadic)
                           (UniformEquiv.subtype
                             (UniformSpace.Completion.map_equiv (with_val_equiv v)) hpadic))
                         PadicInt.with_val_integers_uniform_equiv));
@@ -921,7 +921,7 @@ pub mod Rat where
           -- ```
           -- commutes.
           pub adic_completion_integers-coe-padic_int_equiv_apply :
-              (x : ↥ (Root.HeightOneSpectrum.adic_completion_integers ℚ v))
+              (x : ↥ (Rot.HeightOneSpectrum.adic_completion_integers ℚ v))
               → (⇓ (⟦ adic_completion_integers-padic_int_equiv ⟧ x)).0
                 ≡ ⟦ adic_completion-padic_equiv v ⟧ x.0
           unfolding DFunLike.coe Equiv.trans MulEquiv.trans PadicInt.with_val_integers_ring_equiv
@@ -954,7 +954,7 @@ pub mod Rat where
               let instance iv = valuation-equiv-padic_valuation-fact v in
               BijOn
                 ⟦ adic_completion-padic_equiv v ⟧
-                ⟦ Root.HeightOneSpectrum.adic_completion_integers ℚ v ⟧
+                ⟦ Rot.HeightOneSpectrum.adic_completion_integers ℚ v ⟧
                 ⟦ PadicInt.subring (⟦ primes_equiv {R = R} ⟧ v).0 ⟧
           unfolding DFunLike.coe SurjOnᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
           adic_completion-padic_equiv-BijOn =
@@ -982,7 +982,7 @@ pub mod Rat where
                           subst
                             (λ w.
                               w ∈ Set.image ⟦ adic_completion-padic_equiv v ⟧
-                                ⟦ Root.HeightOneSpectrum.adic_completion_integers ℚ v ⟧)
+                                ⟦ Rot.HeightOneSpectrum.adic_completion_integers ℚ v ⟧)
                             e (Set.mem-image_of_mem _ (Subtype.property z)))))
 
 pub mod Padic where

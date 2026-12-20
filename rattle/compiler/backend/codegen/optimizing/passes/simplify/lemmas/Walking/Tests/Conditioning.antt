@@ -23,7 +23,7 @@ from Rattle.simplify.specs.Walk.Conditions use
 from Rattle.simplify.specs.Walk.Known use Says, k_of, other_of, truth_of
 from Rattle.simplify.specs.Walk.Reading use Unextended
 from Rattle.simplify.specs.Walk.Table use Finds, KeysFit, Recorded, Rows, Tells, fact_of
-from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Shown, looked
+from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Shown, loked
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs, Resolved
 from Rattle.simplify.types use
     values-known-Known as Known, values-known-Truth as Truth,
@@ -43,22 +43,22 @@ from Rattle.walk_rules.specs.Lemmas.Transfer.Tests use ReadsAs
 from Rattle.walk_theory.specs.Facts use Fact, Meets, Names, within
 from Rattle.walk_theory.specs.Leaves use Decides, TestsAs, Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, le_of_Passes-leb, lt_of_Passes-ltb, not_listed
 from RattleLemmas.Tests use OneOf, Passes, differ
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- a test that reads as another, and then one that reads as that
-same_then : (fs : List Fact) (t t' t'' : Test) (g : Bool)
+same_then : (fs : List Fact) (t t' t'' : Test) (g : Bol)
     → Same fs t t'
     → TestsAs fs t' t'' g
     → TestsAs fs t t'' g
@@ -68,7 +68,7 @@ same_then fs t t' t'' g first second area ρ ρ' ε m under =
 -- the step from a test to one that reads the same
 pub Simplified-by : (out : Func) (v : Values) (t t' : Test) (s : Simple)
     → Simplified out v t' s
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc t
         → TestHas sc t' × Same fs t t')
@@ -105,7 +105,7 @@ Simplified-turned out v c w a b s h =
       λ fs sc k has. ((has.1.0, (has.0, tt)), turned_round fs c w a b)
 
 -- two operands that read the same at the test's width
-abbrev pub CutsTo : (ℕ → Bool) → Func → Values → Width → Operand → Operand → Type 0
+abbrev pub CutsTo : (ℕ → Bol) → Func → Values → Width → Operand → Operand → Type 0
 CutsTo sc out v w a a' =
     (fs : List Fact)
     → Knows fs sc out v
@@ -117,8 +117,8 @@ CutsTo sc out v w a a' =
 
 pub Simplified-cuts :
     (out : Func) (v : Values) (c : Cond) (w : Width) (a b a' b' : Operand) (s : Simple)
-    → ((sc : ℕ → Bool) → CutsTo sc out v w a a')
-    → ((sc : ℕ → Bool) → CutsTo sc out v w b b')
+    → ((sc : ℕ → Bol) → CutsTo sc out v w a a')
+    → ((sc : ℕ → Bol) → CutsTo sc out v w b b')
     → Simplified out v (T c w a' b') s
     → Simplified out v (T c w a b) s
 Simplified-cuts out v c w a b a' b' s ca cb h =
@@ -167,7 +167,7 @@ Simplified-most out v c d w a k s which is fits h =
             | inr (is_c, is_d) ↦ rw (is_c, is_d) (grind_qf only top)
           ]))
 
-pub Unextended-cuts : (out : Func) (v : Values) (w : Width) (a a' : Operand) (sc : ℕ → Bool)
+pub Unextended-cuts : (out : Func) (v : Values) (w : Width) (a a' : Operand) (sc : ℕ → Bol)
     → Unextended out v w a a'
     → CutsTo sc out v w a a'
 Unextended-cuts out v w a a' sc u fs k has = u.same fs sc k has
@@ -237,7 +237,7 @@ pub Simplified-one :
     → Simplified out v (T (negated c) w a Zero) s
     → Simplified out v (T c w a One) s
 Simplified-one out v c w a k s which known small h =
-    let step : (fs : List Fact) (sc : ℕ → Bool)
+    let step : (fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc (T c w a One)
         → Below fs (Zx (width w) a) 2 =
@@ -318,7 +318,7 @@ Canon-both Cond.Sgt w a b h = absurd (not_listed [ 3, 7 ] (Cond_tag Cond.Sgt) tt
 Canon-both Cond.Sge w a b h = absurd (not_listed [ 3, 7 ] (Cond_tag Cond.Sge) tt h)
 
 -- ---- deciding a test by the rows
-decide_by : (fs : List Fact) (t : Test) (value : Operand) (b : Bool)
+decide_by : (fs : List Fact) (t : Test) (value : Operand) (b : Bol)
     → Tells fs (fact_of (Key.Outcome t) value)
     → (value ≡ Operand.Imm 0) ⊎ (value ≡ Operand.Imm 1)
     → (Passes b → value ≡ Operand.Imm 1)
@@ -333,7 +333,7 @@ decide_by fs t value false tells which to from = elim which [
 
 pub recorded_found :
     (fs : List Fact) (d : Dom) (tb : Table) (at : Label) (t : Test) (r : Option Operand)
-    (value : Operand) (b : Bool)
+    (value : Operand) (b : Bol)
     → Rows d tb at fs
     → KeysFit tb
     → Finds d tb (Key.Outcome t) at r
@@ -355,7 +355,7 @@ recorded_found fs d tb at t r value b rows outcomes finds is to from =
 
 -- the row that a found outcome stands in
 pub Recorded-row :
-    (d : Dom) (tb : Table) (at : Label) (t : Test) (r : Option Operand) (value : Operand) (b : Bool)
+    (d : Dom) (tb : Table) (at : Label) (t : Test) (r : Option Operand) (value : Operand) (b : Bol)
     → Finds d tb (Key.Outcome t) at r
     → r ≡ Option.some value
     → Says (truth_of b) (Recorded d tb at t)
@@ -368,13 +368,13 @@ Recorded-row d tb at t r value false finds is =
       subst (Finds d tb (Key.Outcome t) at) is finds in
     (found.0, found.1, found.2, found.4)
 
-pub Says-map : (r : Truth) (P Q : Bool → Type 0) → ((b : Bool) → P b → Q b) → Says r P → Says r Q
+pub Says-map : (r : Truth) (P Q : Bol → Type 0) → ((b : Bol) → P b → Q b) → Says r P → Says r Q
 Says-map Truth.Holds P Q f h = f true h
 Says-map Truth.Fails P Q f h = f false h
 Says-map Truth.Unknown P Q f h = tt
 
 -- an outcome found to be Holds
-pub Says-holds : (r : Truth) (P : Bool → Type 0) → Truth_tag r ≡ 0 → Says r P → P true
+pub Says-holds : (r : Truth) (P : Bol → Type 0) → Truth_tag r ≡ 0 → Says r P → P true
 Says-holds Truth.Holds P e h = h
 Says-holds Truth.Fails P e h = absurd (omega e)
 Says-holds Truth.Unknown P e h = absurd (omega e)
@@ -383,7 +383,7 @@ Says-holds Truth.Unknown P e h = absurd (omega e)
 eq_swap : (w : Width) (x y : ℕ) → compare Cond.Eq (width w) x y ≡ compare Cond.Eq (width w) y x
 eq_swap w x y = compare-swapped Cond.Eq (width w) x y
 
-pub Decides-turned : (fs : List Fact) (w : Width) (a b : Operand) (x : Bool)
+pub Decides-turned : (fs : List Fact) (w : Width) (a b : Operand) (x : Bol)
     → Decides fs (T Cond.Eq w b a) x
     → Decides fs (T Cond.Eq w a b) x
 Decides-turned fs w a b x h area ρ ρ' ε m under = eq_swap w _ _ ∙ h area ρ ρ' ε m under
@@ -436,7 +436,7 @@ Canon-not-eq fs Cond.Sge w a b k n h = absurd k
 
 -- ---- decide
 pub Says-truth :
-    (fs : List Fact) (t : Test) (b : Bool) → Decides fs t b → Says (truth_of b) (Decides fs t)
+    (fs : List Fact) (t : Test) (b : Bol) → Decides fs t b → Says (truth_of b) (Decides fs t)
 Says-truth fs t true h = h
 Says-truth fs t false h = h
 
@@ -530,7 +530,7 @@ pub live_Alike : (out : Func) (v : Values) (t : Test) (s r : Simple)
     → LiveTest out r.test
 live_Alike out v t s r h a = a.1 out h.indexes
 
-flip_twice : (x y : Bool) → y ≡ not x → differ true y ≡ differ false x
+flip_twice : (x y : Bol) → y ≡ not x → differ true y ≡ differ false x
 flip_twice true y e = rw e refl
 flip_twice false y e = rw e refl
 
@@ -576,7 +576,7 @@ Alike-strict s r x n e w f l =
           let k : LiveTest g (T Cond.Uge Width.W64 x (Operand.Imm n)) = rw e at h in
             let i : Live g (Operand.Imm ((n + 2 ^ 64 - 1) % 2 ^ 64)) = tt in (k.0, (i, tt)))
 
-agree : (x y : Bool) → (Passes x → Passes y) → (Passes y → Passes x) → x ≡ y
+agree : (x y : Bol) → (Passes x → Passes y) → (Passes y → Passes x) → x ≡ y
 agree true true f g = refl
 agree true false f g = absurd (f tt)
 agree false true f g = absurd (g tt)
@@ -610,13 +610,13 @@ Alike-below s r x n e w f l =
           let k : LiveTest g (T Cond.Ule Width.W64 x (Operand.Imm n)) = rw e at h in
             let i : Live g (Operand.Imm (n + 1)) = tt in (k.0, (i, tt)))
 
--- ---- equality with 0, looking through a Set
+-- ---- equality with 0, loking through a Set
 set_not_nop : (t : Test) (d : Reg) → ¬ (Inst.Set t d ≡ Inst.Nop)
-set_not_nop t d e = subst (λ (j : Inst). Passes (looked j)) e tt
+set_not_nop t d e = subst (λ (j : Inst). Passes (loked j)) e tt
 
-set_Reads : (fs : List Fact) (sc : ℕ → Bool) (t : Test) (d x : Reg)
+set_Reads : (fs : List Fact) (sc : ℕ → Bol) (t : Test) (d x : Reg)
     → Shown fs sc x.id (Inst.Set t d)
-    → Reads fs (Operand.Reg x) λ ρ. of_bool (test ρ t)
+    → Reads fs (Operand.Reg x) λ ρ. of_bol (test ρ t)
 set_Reads fs sc t d x shown area ρ ρ' ε m under =
     is_Makes area ρ ρ' ε m x.id d.id (Inst.Set t d) _ (Makes-set t d) (shown.0 area ρ ρ' ε m under)
 
@@ -657,7 +657,7 @@ Simplified-set_not out v w (Operand.Reg x) t d s r e h reads plain inputs_same =
 
 -- an exclusive or of a word of 0 or 1 with 1
 xor-not_nop : (s₀ : Size) (d : Reg) (l o : Operand) → ¬ (Inst.Bin BinOp.Xor s₀ d l o ≡ Inst.Nop)
-xor-not_nop s₀ d l o e = subst (λ (j : Inst). Passes (looked j)) e tt
+xor-not_nop s₀ d l o e = subst (λ (j : Inst). Passes (loked j)) e tt
 
 pub Simplified-xor :
     (out : Func) (v : Values) (c : Cond) (w : Width) (a l : Operand) (s₀ : Size) (d : Reg)
@@ -671,7 +671,7 @@ pub Simplified-xor :
 Simplified-xor out v c w (Operand.Imm n) l s₀ d k r which e known small h =
     absurd (xor-not_nop s₀ d l One e)
 Simplified-xor out v c w (Operand.Reg x) l s₀ d k r which e known small h =
-    let step : (fs : List Fact) (sc : ℕ → Bool)
+    let step : (fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc (Operand.Reg x)
         → Has sc l
@@ -719,7 +719,7 @@ Simplified-Float out v c f a b s e fl live = record {
 }
 
 -- what resolved gives reads the same
-pub Resolved-cuts : (out : Func) (v : Values) (w : Width) (a a' : Operand) (sc : ℕ → Bool)
+pub Resolved-cuts : (out : Func) (v : Values) (w : Width) (a a' : Operand) (sc : ℕ → Bol)
     → Resolved a' v a
     → CutsTo sc out v w a a'
 Resolved-cuts out v w a a' sc e fs k has =

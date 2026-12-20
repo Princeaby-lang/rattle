@@ -8,7 +8,7 @@ from Rattle.syntax.specs.Ast use Ast, Sort
 from Rattle.syntax.specs.Input use has_token
 from Rattle.syntax.specs.Internal.Tree use
     Role, Tree, children_fit, form_in, input_in, is_absent, is_of, is_whole, kind_in, text_in
-from Rattle.syntax.specs.Lookahead use same_kind
+from Rattle.syntax.specs.Lokahead use same_kind
 from Rattle.syntax.specs.Operators use precedence
 from Rattle.syntax.specs.Tags.Form use the_tag as Forms-the_tag
 from Rattle.syntax.specs.TheConstants use operator-CAST as CAST, operator-RANGE as RANGE
@@ -19,15 +19,15 @@ from Rattle.syntax.types use
 from RattleLanguage.Options use any
 from RattleLemmas.Lists use get_or_zero
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, get_or, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 
-abbrev pub same_form : Form → Form → Bool
+abbrev pub same_form : Form → Form → Bol
 same_form left right = Forms-the_tag left == Forms-the_tag right
 
-abbrev pub is_present : Tree → Bool
+abbrev pub is_present : Tree → Bol
 is_present tree = not (same_form (form_in tree) Form.Absent)
 
 abbrev pub child : List Tree → ℕ → Tree
@@ -35,51 +35,51 @@ child children index = get_or children index (
     Tree.readings Form.Absent End [] [] (λ _. Ast.malformed) (λ _. []) true (λ _. false)
       (λ _. false) λ _. false)
 
-abbrev pub is_literal : TokenKind → Bool
+abbrev pub is_literal : TokenKind → Bol
 is_literal kind =
     same_kind kind Number || same_kind kind Quoted || same_kind kind True || same_kind kind False
 
 -- Such a text can be cut out of UTF-8.
-abbrev pub has_ascii_ends : Text → (len : ℕ) → Bool
+abbrev pub has_ascii_ends : Text → (len : ℕ) → Bol
 has_ascii_ends text len =
     ltb 0 len
     && leb len (length text)
     && ltb (get_or_zero text 0) 128
     && ltb (get_or_zero text (len - 1)) 128
 
-abbrev pub has_its_quotes : Text → (len : ℕ) → Bool
+abbrev pub has_its_quotes : Text → (len : ℕ) → Bol
 has_its_quotes text len =
     (not (is_quote (get_or_zero text 0)) || leb 2 len)
     && (not (is_prefix (get_or_zero text 0))
         || leb 3 len && (is_quote (get_or_zero text 1) || get_or_zero text 1 == b'r'))
 
-unfoldable pub is_word_text : Text → Bool
+unfoldable pub is_word_text : Text → Bol
 is_word_text text = has_ascii_ends text (length text)
 
-unfoldable pub is_literal_text : Text → Bool
+unfoldable pub is_literal_text : Text → Bol
 is_literal_text text = has_ascii_ends text (length text) && has_its_quotes text (length text)
 
-abbrev pub is_braced_text : Text → Bool
+abbrev pub is_braced_text : Text → Bol
 is_braced_text text = is_word_text text && leb 2 (length text)
 
-abbrev pub is_unary_sign : TokenKind → Bool
+abbrev pub is_unary_sign : TokenKind → Bol
 is_unary_sign kind = same_kind kind Minus || same_kind kind Bang || same_kind kind Star
 
-abbrev pub is_binary_sign : TokenKind → Bool
+abbrev pub is_binary_sign : TokenKind → Bol
 is_binary_sign kind =
     ltb 0 (precedence kind) && ltb (precedence kind) CAST && not (precedence kind == RANGE)
 
-abbrev pub is_among : Form → List Form → Bool
+abbrev pub is_among : Form → List Form → Bol
 is_among form = any (same_form form)
 
-abbrev pub is_name : Form → Text → Bool
+abbrev pub is_name : Form → Text → Bol
 is_name form text =
     not (same_form form Form.Absent) && same_form form Form.Token && is_word_text text
 
-abbrev pub is_path : Form → Text → Bool
+abbrev pub is_path : Form → Text → Bol
 is_path form text = is_name form text || same_form form Form.Path
 
-abbrev pub is_type : Form → TokenKind → Text → Bool
+abbrev pub is_type : Form → TokenKind → Text → Bol
 is_type form kind text =
     is_among form [ Form.ReferenceType, Form.PointerType, Form.SliceType, Form.ArrayType,
       Form.TupleType, Form.FnType, Form.DynType, Form.ImplType, Form.MacroType ]
@@ -87,7 +87,7 @@ is_type form kind text =
     || same_kind kind Underscore
     || is_path form text
 
-abbrev pub is_expr_form : Form → Bool
+abbrev pub is_expr_form : Form → Bol
 is_expr_form form =
     leb (Forms-the_tag Form.Unary) (Forms-the_tag form)
     && leb (Forms-the_tag form) (Forms-the_tag Form.For)
@@ -95,10 +95,10 @@ is_expr_form form =
         is_among form
           [ Form.FieldValue, Form.Arm, Form.MacroItem, Form.MacroPattern, Form.MacroType ])
 
-abbrev pub is_expr : Form → TokenKind → Text → Bool
+abbrev pub is_expr : Form → TokenKind → Text → Bol
 is_expr form kind text = is_expr_form form || is_literal kind || is_path form text
 
-abbrev pub belongs : Sort → Form → TokenKind → Text → Bool
+abbrev pub belongs : Sort → Form → TokenKind → Text → Bol
 belongs Sort.path it kind text = is_path it text
 belongs Sort.segment it kind text =
     is_name it text || is_among it [ Form.Segment, Form.FnSegment, Form.LevelFnSegment ]
@@ -129,7 +129,7 @@ belongs Sort.import it kind text =
     || is_name it text
 belongs _ _ _ _ = true
 
-abbrev pub fits : Tree → Role → Bool
+abbrev pub fits : Tree → Role → Bol
 fits tree (Role.of sort) = is_of tree sort
 fits tree Role.any = true
 fits tree Role.whole = is_whole tree
@@ -142,29 +142,29 @@ fits tree Role.polarity = same_kind (kind_in tree) Bang || same_kind (kind_in tr
 fits tree (Role.option inner) = is_absent tree || fits tree inner
 fits tree (Role.list inner) = children_fit tree inner
 
-abbrev pub all_fit : List Tree → Role → Bool
+abbrev pub all_fit : List Tree → Role → Bol
 all_fit [] role = true
 all_fit (first ∷ rest) role = fits first role && all_fit rest role
 
-unfoldable pub part_fits : List Tree → (index : ℕ) → Role → Bool
+unfoldable pub part_fits : List Tree → (index : ℕ) → Role → Bol
 part_fits children index = fits (child children index)
 
-abbrev pub has_part : List Tree → (index : ℕ) → Role → Bool
+abbrev pub has_part : List Tree → (index : ℕ) → Role → Bol
 has_part children index role = ltb index (length children) && part_fits children index role
 
-abbrev pub has_parts : List Tree → (first : ℕ) → List Role → Bool
+abbrev pub has_parts : List Tree → (first : ℕ) → List Role → Bol
 has_parts children first [] = true
 has_parts children first (role ∷ others) =
     has_part children first role && has_parts children (first + 1) others
 
-unfoldable pub has_label : List Tree → Bool
+unfoldable pub has_label : List Tree → Bol
 has_label all = is_present (child all 0)
 
 -- A function's name is a token.
-unfoldable pub is_named : List Tree → Bool
+unfoldable pub is_named : List Tree → Bol
 is_named all = has_token (input_in (child all 1))
 
-abbrev pub are_parts : Form → List Tree → Bool
+abbrev pub are_parts : Form → List Tree → Bol
 are_parts Form.Path all =
     ltb 0 (length all)
     && (if same_form (form_in (child all 0)) Form.Qualifier
@@ -265,7 +265,7 @@ are_parts Form.If all =
 are_parts Form.Match all = has_parts all 0 [ Role.of Sort.expr, Role.list (Role.of Sort.arm) ]
 are_parts Form.Arm all =
     has_parts all 0 [ Role.of Sort.pat, Role.option (Role.of Sort.expr), Role.of Sort.expr ]
-are_parts Form.Loop all =
+are_parts Form.Lop all =
     has_parts all 0 [ Role.option Role.word, Role.list (Role.of Sort.statement) ]
 are_parts Form.While all =
     has_parts all 0 [ Role.option Role.word, Role.of Sort.expr, Role.list (Role.of Sort.statement) ]
@@ -349,15 +349,15 @@ are_parts Form.ImportAs all = has_parts all 0 [ Role.word, Role.option Role.word
 are_parts Form.ImportGroup all = all_fit all (Role.of Sort.import)
 are_parts _ all = true
 
-abbrev pub is_sound_token : Form → TokenKind → Text → Bool
+abbrev pub is_sound_token : Form → TokenKind → Text → Bol
 is_sound_token form kind text =
     (not (same_kind kind Lifetime) || is_name form text)
     && (not (is_literal kind) || is_word_text text && is_literal_text text)
 
-abbrev pub is_sound : Form → TokenKind → Text → List Tree → Bool
+abbrev pub is_sound : Form → TokenKind → Text → List Tree → Bol
 is_sound form kind text children = is_sound_token form kind text && are_parts form children
 
-abbrev pub is_sound_as : Sort → Form → TokenKind → Text → List Tree → Bool
+abbrev pub is_sound_as : Sort → Form → TokenKind → Text → List Tree → Bol
 is_sound_as Sort.arm it kind text all = is_sound Form.Arm kind text all
 is_sound_as Sort.clause it kind text all = is_sound Form.Clause kind text all
 is_sound_as Sort.qualifier it kind text all = is_sound Form.Qualifier kind text all

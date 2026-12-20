@@ -402,7 +402,7 @@ fn a_note_says_what_would_fit_a_blank_that_is_applied_to_a_term() {
 
 /// A tuple pattern has made the blank a product, and its second component stays open: the whole blank is told, where it stands.
 #[test]
-fn a_note_says_what_would_fit_a_blank_that_a_pattern_took_apart() {
+fn a_note_says_what_would_fit_a_blank_that_a_pattern_tok_apart() {
     let text = "data N : Type 0 where\n  zero : N\n  suc : N → N\ndata B : Type 0 where\n  yes no : B\n\
         axiom app : {A : Type 0} → (A → N) → A → N\n\
         left_out : N\nleft_out = app (λ (x, y). suc x) (zero, yes)\n\
@@ -628,7 +628,7 @@ fn a_note_says_what_would_fit_a_blank_at_a_record() {
             let told = |what: &str| d.notes.iter().any(|(_, words)| words.contains(what));
             let both = told(whole) && told("`k` fits `_`");
             assert!(
-                d.notes.len() == 2 && both && told("`search L`") && told("a guess too"),
+                d.notes.len() == 2 && both && told("`search L`") && told("a guess to"),
                 "{name}: {:?}",
                 d.notes
             );
@@ -682,9 +682,9 @@ fn numeral(n: usize) -> String {
     (0..n).fold("zero".to_string(), |n, _| format!("(suc {n})"))
 }
 
-/// The look at a blank's type computes what the text asks for. The limit stops it, also in a field and in a block's header.
+/// The lok at a blank's type computes what the text asks for. The limit stops it, also in a field and in a block's header.
 #[test]
-fn the_look_at_a_blanks_type_is_stopped_by_the_limit() {
+fn the_lok_at_a_blanks_type_is_stopped_by_the_limit() {
     let spin = "abbrev dbl : ℕ → ℕ\ndbl zero = zero\ndbl (suc n) = suc (suc (dbl n))\n\nabbrev pow : ℕ → ℕ\npow zero = 1\npow (suc n) = dbl (pow n)\n\n\
                 abbrev last : ℕ → ℕ\nlast zero = zero\nlast (suc n) = last n\n\n";
     let dear = "F (last (pow 30))";

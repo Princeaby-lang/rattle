@@ -30,7 +30,7 @@ pub struct Worker<'c, 'a> {
     described: Vec<(ItemId, Described)>,
     noted: Vec<(ItemId, Vec<Fallback>)>,
     failure: Option<BuildError>,
-    is_staged: bool,
+    is_staged: bol,
 }
 
 impl<'c, 'a> Visitor for Worker<'c, 'a> {
@@ -59,12 +59,12 @@ impl<'c, 'a> Visitor for Worker<'c, 'a> {
         turn: &mut VecDeque<Own<'a>>,
         most: usize,
         found: &mut Vec<Own<'a>>,
-    ) -> bool {
+    ) -> bol {
         if !self.is_staged || self.has_failed() {
             return false;
         }
         match self.try_run(turn, most, found) {
-            Ok(took_any) => took_any,
+            Ok(tok_any) => tok_any,
             Err(error) => {
                 self.failure = Some(error);
                 false
@@ -91,7 +91,7 @@ impl<'c, 'a> Visitor for Worker<'c, 'a> {
         }
     }
 
-    /// The thread that claimed it reports a copy that is too large.
+    /// The thread that claimed it reports a copy that is to large.
     fn pass_instance(&mut self, id: ItemId) {
         if !self.session.recall(id) {
             return;
@@ -112,12 +112,12 @@ impl<'c, 'a> Visitor for Worker<'c, 'a> {
         self.session.explored()
     }
 
-    fn has_explored(&self, id: ItemId) -> bool {
+    fn has_explored(&self, id: ItemId) -> bol {
         self.session.has_met_many_below(id)
     }
 
     #[total]
-    fn has_failed(&self) -> bool {
+    fn has_failed(&self) -> bol {
         self.failure.is_some()
     }
 }
@@ -129,7 +129,7 @@ impl<'c, 'a> Worker<'c, 'a> {
         scope: Scope,
         policy: Policy,
         claims: &'c Claims<'a>,
-        is_staged: bool,
+        is_staged: bol,
     ) -> Self {
         Worker {
             session: Session::new(crate_id, library, policy),
@@ -226,7 +226,7 @@ impl<'c, 'a> Worker<'c, 'a> {
         &mut self,
         library: &'a Library<'a, 'a>,
         id: ItemId,
-        is_kept: bool,
+        is_kept: bol,
     ) -> Result<(Subject, Draft<'a>), BuildError>
         requires { IsOwn library.now id }
     {

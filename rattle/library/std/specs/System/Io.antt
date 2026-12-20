@@ -20,9 +20,9 @@ from RattleGenerated.Prelude use Err, Ok, Option, Result, Some
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use all, any
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldr, map, ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -33,10 +33,10 @@ Own Claim = OfLastStep (OwnStep Claim)
 
 -- A transfer's arguments are its file and its size. An empty call isn't a transfer, since it gives 0
 -- before the end of the file.
-abbrev pub is_transfer : (name : String) (file : ℕ) → Exchange → Bool
+abbrev pub is_transfer : (name : String) (file : ℕ) → Exchange → Bol
 is_transfer name file call =
     is_named name call.request.name
-    && elim call.request.arguments as (λ _. Bool) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]
+    && elim call.request.arguments as (λ _. Bol) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]
 
 -- How many bytes it moved. A negative result is an error.
 abbrev pub count_of : Exchange → ℕ
@@ -50,13 +50,13 @@ bytes_written call = take (count_of call) (get_or call.request.sent 0 [])
 
 -- The arguments of `readv` and `writev` are a file, a count of buffers and each one's size. Any of
 -- them may be 0.
-abbrev pub is_vectored : (name : String) (file : ℕ) → Exchange → Bool
+abbrev pub is_vectored : (name : String) (file : ℕ) → Exchange → Bol
 is_vectored name file call =
     is_named name call.request.name
-    && elim call.request.arguments as (λ _. Bool) [ own ∷ _ ↦ eqb own file | [] ↦ false ]
+    && elim call.request.arguments as (λ _. Bol) [ own ∷ _ ↦ eqb own file | [] ↦ false ]
 
 -- Only for such a call does a result of 0 mean the end of the file.
-abbrev pub asks_for_bytes : (file : ℕ) → Exchange → Bool
+abbrev pub asks_for_bytes : (file : ℕ) → Exchange → Bol
 asks_for_bytes file call =
     is_transfer "read" file call
     || (is_vectored "readv" file call && any (ltb 0) (drop 2 call.request.arguments))
@@ -91,7 +91,7 @@ bytes_in file calls = joined (map (input_of file) calls)
 abbrev pub bytes_out : (file : ℕ) → List Exchange → List ℕ
 bytes_out file calls = joined (map (output_of file) calls)
 
-abbrev pub is_counted : (input output : ℕ) → Exchange → Bool
+abbrev pub is_counted : (input output : ℕ) → Exchange → Bol
 is_counted input output call =
     (is_transfer "read" input call || is_vectored "readv" input call)
     || (is_transfer "write" output call || is_vectored "writev" output call)
@@ -153,7 +153,7 @@ pub data WritesOn (file : ℕ) (bytes : List ℕ) (before : List Exchange)
       → (it : Writes file left middle after)
       → WritesOn file bytes before after (drop (count_of it.call) left)
 
--- The last of those writes took nothing. The error is its number, or 0 if it didn't fail.
+-- The last of those writes tok nothing. The error is its number, or 0 if it didn't fail.
 abbrev pub GivesUp :
     (file : ℕ) (bytes : List ℕ) (before after : List Exchange) (error : ℕ) → Type 0
 GivesUp file bytes before after error =

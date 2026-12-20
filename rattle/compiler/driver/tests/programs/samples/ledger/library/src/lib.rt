@@ -15,7 +15,7 @@ pub struct Transfer {
 }
 
 impl Order for Transfer {
-    fn is_before(&self, other: &Transfer) -> bool {
+    fn is_before(&self, other: &Transfer) -> bol {
         self.time < other.time
     }
 }
@@ -33,7 +33,7 @@ pub enum Refusal {
     NoFunds,
     OverLimit(u64),
     SameAccount,
-    TooOften,
+    ToOften,
 }
 
 pub trait Rule {
@@ -59,7 +59,7 @@ impl Rule for Limit {
     }
 }
 
-/// Charges for each transfer, and refuses one that follows the account's last too soon.
+/// Charges for each transfer, and refuses one that follows the account's last to son.
 #[derive(Drop)]
 pub struct Pace {
     last: Map<u32, u64>,
@@ -76,7 +76,7 @@ impl Rule for Pace {
     fn check(&mut self, transfer: &Transfer, _from: &Account) -> Result<u64, Refusal> {
         if let Some(time) = self.last.get(&transfer.from) {
             if transfer.time - *time < self.gap {
-                return Err(Refusal::TooOften);
+                return Err(Refusal::ToOften);
             }
         }
         self.last.insert(transfer.from, transfer.time);
@@ -162,7 +162,7 @@ impl Ledger {
                     tally.excess += by;
                 }
                 Err(Refusal::SameAccount) => tally.refused[2] += 1,
-                Err(Refusal::TooOften) => tally.refused[3] += 1,
+                Err(Refusal::ToOften) => tally.refused[3] += 1,
             }
         }
         tally

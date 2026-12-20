@@ -25,8 +25,8 @@ from RattleLemmas.Instructions use to_gpr
 from RattleLemmas.Widths use w8
 from RattleLists.Cases use by_test
 from X86.State.Control use Flag
-from native.Bool use leb, ltb
-from std.Bool use Bool, false, true, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, false, true, ◌||◌
 
 abbrev pub Done : Op → Type 1
 Done o = (k : Coding) → Spelled (Inst.Op k o) → Performs (Inst.Op k o)
@@ -41,7 +41,7 @@ unfolding exec
 plain o x u r Coding.Plain h = of_runs _ (Runs-scalar _ (meaning o) _ u (r h))
 plain o x u r Coding.Vex h = absurd (x h.real)
 
-pub losing : (lost : Flag → Bool) (o : Op)
+pub losing : (lost : Flag → Bol) (o : Op)
     → ¬ (Encodable (Inst.Op Coding.Vex o))
     → Spare (meaning o).writes
     → Ignores lost (meaning o)
@@ -81,12 +81,12 @@ alu_imm_real d q (Imm.I32 n) h =
     by_test (ltb n 0x80 || leb 0xffff_ff80 n) (λ e. (rw e at h).1) λ e. (rw e at h).1
 alu_imm_real d q (Imm.I64 z) h = by_test (fits8 z) (λ e. (rw e at h).1) λ e. (rw e at h).1
 
-const_real : (a b : Bool) (d : Reg) (v : ℕ) → Real (T.constant_by a b d v).operands → d.n < 16
+const_real : (a b : Bol) (d : Reg) (v : ℕ) → Real (T.constant_by a b d v).operands → d.n < 16
 const_real true b d v h = h
 const_real false true d v h = h.1
 const_real false false d v h = h
 
-extend_real : (o : ℕ) (n : Narrow) (b : Bool) (d : Reg) (q : Rm)
+extend_real : (o : ℕ) (n : Narrow) (b : Bol) (d : Reg) (q : Rm)
     → Real (T.extend o n b d q).operands
     → (d.n < 16) × RealRm q
 extend_real o Narrow.N8 b d q h = h

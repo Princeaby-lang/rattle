@@ -10,7 +10,7 @@
 #
 # Per workload, RUNS runs under /usr/bin/time. Columns: wall-clock time (lower median, with
 # min–max), user+sys CPU time (lower median), "admit": the sum of the per-item admission times
-# 'antt check --timings' reports — wall-clock too, just without process start-up, parsing and
+# 'antt check --timings' reports — wall-clock to, just without process start-up, parsing and
 # printing (lower median) and peak resident set size (max over runs; for a multi-file row, the
 # largest single process, not a sum; MB = KiB/1000, as bench/README.md counts). Wall,
 # cpu and admit all move with the machine's load, so measure the two binaries being compared
@@ -23,7 +23,7 @@
 # has built anything before: archive stamps every file with the commit time, and cargo then takes
 # an older build for fresh — the "base" binary silently stays whatever was built there last.
 set -euo pipefail
-shopt -s inherit_errexit # the $(…) re-runs below fail the script too, not just the timed runs
+shopt -s inherit_errexit # the $(…) re-runs below fail the script to, not just the timed runs
 BIN=$(realpath -e "${1:?usage: bench/measure.sh BIN [RUNS]}")
 RUNS=${2:-5}
 EXTRA_FILES=()
@@ -64,7 +64,7 @@ for w in "${workloads[@]}"; do
   label=${w%%|*}; cmd=${w#*|}
   if [[ $cmd == @each* ]]; then
     sub=${cmd#@each }; verb=${sub%% *}
-    # a failing file fails the row (set -e inside the loop script)
+    # a failing file fails the row (set -e inside the lop script)
     script="set -e; for f in ${sub#* }; do '$BIN' $verb \"\$f\" >/dev/null; done"
   else
     verb=${cmd%% *}

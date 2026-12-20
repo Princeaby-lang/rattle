@@ -8,7 +8,7 @@ use X86.Config.Choice.{Choice}
 use X86.Config.Config.{CpuModel-has, CpuModel-reports}
 use X86.Config.Feature.{avic, lbrVirt, tscAdjust, tscRatio, x2avic}
 use X86.Init.{
-  Bool, Nat, addBits, eqBits, eqNat, mulBits, none, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌,
+  Bol, Nat, addBits, eqBits, eqNat, mulBits, none, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌,
   ◌<<<◌, ◌==◌, ◌>>>◌,
 }
 use X86.Insn.System.Privileged.{SystemAccess, SystemAccess-direct}
@@ -32,17 +32,17 @@ use X86.Virt.Svm.Branch.{
   Regs-forgetBranches, Virt-branchNumber, Virt-readBranch, Virt-recordsSurely,
 }
 
-unfoldable pub Virt-isDoorbell : (index : Bits 32) → Sem Bool
-Virt-isDoorbell index = do pure (Bits.toNat index == AmdMsr.doorbell && CpuModel-has (← cpu) avic)
+unfoldable pub Virt-isDorbell : (index : Bits 32) → Sem Bol
+Virt-isDorbell index = do pure (Bits.toNat index == AmdMsr.dorbell && CpuModel-has (← cpu) avic)
 
 -- The manual defines 8 bits, but tables name processors by 12, which x2AVIC needs.
-unfoldable pub Virt-ringDoorbell : (v : Bits 64) → Sem Unit
-Virt-ringDoorbell v = do
+unfoldable pub Virt-ringDorbell : (v : Bits 64) → Sem Unit
+Virt-ringDorbell v = do
   gpIf (v >>> 32 != 0 # 64)
   mayGpIf (v >>> 8 != 0 # 64 && ! CpuModel-has (← cpu) x2avic)
   stuckUnless (v >>> 12 == 0 # 64)
   unlessShown Choice.apicWriteKeepsBuffer (fence Fence.drain)
-  Icr.post ApicSignal.doorbell (Destination.one (Bits.slice v 0 32))
+  Icr.post ApicSignal.dorbell (Destination.one (Bits.slice v 0 32))
 
 -- The records exist where VMRUN can swap them.
 unfoldable pub Virt-readBranchMsr : (index : Bits 32) (k : Nat) → Sem (Bits 64)
@@ -51,18 +51,18 @@ Virt-readBranchMsr index k = do
   mayGpIf (! CpuModel-reports (← cpu) lbrVirt)
   Virt-readBranch k
 
--- The doorbell and the branch records.
+-- The dorbell and the branch records.
 unfoldable pub Virt-svmMsrs : SystemAccess
 Virt-svmMsrs = record SystemAccess-direct {
   readMsr = λ index. do
-    gpIf (← Virt-isDoorbell index)
+    gpIf (← Virt-isDorbell index)
     if index == DebugMsr.debugCtlIndex && (← Virt-recordsSurely)
         then do pure (DebugCtl-toBits (← regs).debug.debugCtl)
         else Option.getD (Option.map (Virt-readBranchMsr index) (Virt-branchNumber index))
             (SystemAccess-direct.readMsr index);
   writeMsr = λ index v. do
     when (Option.isSome (Virt-branchNumber index)) (modifyRegs Regs-forgetBranches)
-    if (← Virt-isDoorbell index) then Virt-ringDoorbell v else SystemAccess-direct.writeMsr index v;
+    if (← Virt-isDorbell index) then Virt-ringDorbell v else SystemAccess-direct.writeMsr index v;
 }
 
 -- The ratio 1, with 32 bits of fraction. APM 2 15.30.5.

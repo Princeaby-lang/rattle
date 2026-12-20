@@ -15,7 +15,7 @@ structure Uintr where
   /-- The set of vectors waiting for delivery. -/
   uirr : Bits 64
   /-- User code accepts delivery. -/
-  uif : Bool
+  uif : Bol
   handler : Bits 64
   /-- The handler's stack if bit 0 is set, otherwise the bytes to skip on the current stack. -/
   stackAdjust : Bits 64
@@ -30,8 +30,8 @@ structure Uintr where
 
 def Uintr.initial : Uintr := ⟨0#64, false, 0#64, 0#64, 0#8, 0#64, 0#64, 0#32⟩
 
-def Uintr.maySend (u : Uintr) : Bool := u.uittAddr.bit 0
+def Uintr.maySend (u : Uintr) : Bol := u.uittAddr.bit 0
 
-def Uintr.pending (u : Uintr) : Bool := u.uirr != 0#64
+def Uintr.pending (u : Uintr) : Bol := u.uirr != 0#64
 
 end X86

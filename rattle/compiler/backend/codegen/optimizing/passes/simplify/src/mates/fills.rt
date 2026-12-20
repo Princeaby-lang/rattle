@@ -5,7 +5,7 @@
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::mates::copied::Place;
 use crate::mates::joints::{Joint, joint_of};
@@ -35,7 +35,7 @@ pub struct Fill {
 pub struct Fills {
     pub runs: [Fill; MAX_FILLS],
     pub len: usize,
-    pub calls_in_loop: bool,
+    pub calls_in_lop: bol,
 }
 
 impl Fills {
@@ -60,7 +60,7 @@ impl Fills {
         None
     }
 
-    pub fn starts_at(&self, row: u32) -> bool {
+    pub fn starts_at(&self, row: u32) -> bol {
         match self.at(row) {
             Some(run) => run.first == row,
             None => false,
@@ -86,7 +86,7 @@ fn least_pairs(bits: u64) -> u32 {
 }
 
 /// Whether the two rows store `bits` side by side.
-fn fill_both(f: &Func, row: u32, next: u32, bits: u64) -> bool {
+fn fill_both(f: &Func, row: u32, next: u32, bits: u64) -> bol {
     let (first, second) = (line(f, row), line(f, next));
     let Joint::Stores = joint_of(first, second) else {
         return false;
@@ -95,7 +95,7 @@ fn fill_both(f: &Func, row: u32, next: u32, bits: u64) -> bool {
 }
 
 /// Whether the row and the next store one register side by side.
-fn repeats(f: &Func, row: u32) -> bool {
+fn repeats(f: &Func, row: u32) -> bol {
     let (first, second) = (line(f, row), line(f, row.saturating_add(1)));
     match (joint_of(first, second), first, second) {
         (Joint::Stores, Inst::Store { src, .. }, Inst::Store { src: other, .. }) => {
@@ -106,7 +106,7 @@ fn repeats(f: &Func, row: u32) -> bool {
 }
 
 /// Whether four rows of the block do.
-pub fn fills_four(f: &Func, rows: Run, row: u32) -> bool {
+pub fn fills_four(f: &Func, rows: Run, row: u32) -> bol {
     let end = rows.first.saturating_add(rows.len);
     row.saturating_add(4) <= end && (0..3).all(|k| repeats(f, row.saturating_add(k)))
 }
@@ -122,14 +122,14 @@ impl Tables {
             return;
         };
         let is_own = matches!(self.seat(x), Seat::Own);
-        let is_kept = is_own && self.word(x).depth <= at.depth && self.has_room();
+        let is_kept = is_own && self.word(x).depth <= at.depth && self.has_rom();
         let from = match self.word(x).source {
             Source::Row { row, .. } => row,
             _ => 0,
         };
         let calls = |other: u32| matches!(line(f, other), Inst::Call { .. });
         if !is_kept
-            || (at.depth > 0 && self.fills.calls_in_loop)
+            || (at.depth > 0 && self.fills.calls_in_lop)
             || !fills_four(f, at.rows, row)
             || !self.has_scans()
         {
@@ -158,7 +158,7 @@ impl Tables {
         if pairs > 0 && row < end && number(line(f, row)) == Some(bits) {
             row += 1;
         }
-        if pairs >= least_pairs(bits) && self.fills.len < MAX_FILLS && self.has_room() {
+        if pairs >= least_pairs(bits) && self.fills.len < MAX_FILLS && self.has_rom() {
             let low = self.new_pair();
             self.fills.push(Fill {
                 first,
@@ -184,8 +184,8 @@ impl Tables {
     }
 
     /// Gives each run its register, and says whether there is one.
-    pub fn find_fills(&mut self, f: &Func) -> bool
-        requires { Good f.now }
+    pub fn find_fills(&mut self, f: &Func) -> bol
+        requires { God f.now }
     {
         self.fills.len = 0;
         for b in 0..f.nblocks {

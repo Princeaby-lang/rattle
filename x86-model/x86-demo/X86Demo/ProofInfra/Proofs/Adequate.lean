@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Proofs.Invariant
+public import X86Demo.ProfInfra.Profs.Invariant
 
 /-! A lone thread that follows a plan is safe. It ends if the plan does and it may not wait. -/
 
@@ -19,7 +19,7 @@ theorem not_races {K : Kernel I κ} {s : UserMachine I κ} {j junk loan}
     Memory.pending, Memory.drained_iff.1 drained]
 
 namespace Follower
-variable {T : Follower I κ σ ω} {x : σ} {d : Bool} {seen : Contents}
+variable {T : Follower I κ σ ω} {x : σ} {d : Bol} {seen : Contents}
 
 theorem Owes.covered {v thread} (owes : T.Owes x d v thread) :
     thread.Modelled T.K (T.K.viewOf T.i v.kernel) T.i := by
@@ -43,11 +43,11 @@ theorem Owes.covered {v thread} (owes : T.Owes x d v thread) :
       | thread => exact intact
     | ask q =>
       cases q with
-      | choose => exact ⟨T.follows.answers _, intact⟩
+      | chose => exact ⟨T.follows.answers _, intact⟩
       | rmw | exec => exact owes.2.2.elim
-      | pinRead | pin | pinLoose | load | store =>
-        exact Bool.and_eq_true_iff.2 ⟨(Bool.and_true _).trans
-          (Kernel.accessible_reach (Bool.and_eq_true_iff.1 owes.2.2.1).1), intact⟩
+      | pinRead | pin | pinLose | load | store =>
+        exact Bol.and_eq_true_iff.2 ⟨(Bol.and_true _).trans
+          (Kernel.accessible_reach (Bol.and_eq_true_iff.1 owes.2.2.1).1), intact⟩
       | _ => exact intact
 
 theorem Holds.covered (holds : T.Holds x d s seen) : s.Modelled T.K T.W where

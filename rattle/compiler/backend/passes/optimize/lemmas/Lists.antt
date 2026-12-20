@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Looking things up in lists that grow at the end.
+-- Loking things up in lists that grow at the end.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Rattle.mir.specs.Meaning use option_of
@@ -9,7 +9,7 @@ from RattleLanguage.Options use all, bind, repeat, traverse
 from RattleLemmas.Options use IfSome
 from RattleMirOptimizer.Matching use Pairs, next_pair, no_pairs
 from native.List use get_elem?, get_elem? as slice_get, length, set, take
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 use std.Option as maybe
 from std.Option use Option, none, none as None, some, some as Some
@@ -133,11 +133,11 @@ mod _ {A : Type 0} where
   in_range_at (_ ∷ xs) (suc i) other h = in_range_at xs i other omega
 
   pub all-++ :
-      (test : A → Bool) (xs ys : List A) → all test (xs ++ ys) ≡ (all test xs && all test ys)
+      (test : A → Bol) (xs ys : List A) → all test (xs ++ ys) ≡ (all test xs && all test ys)
   all-++ _ [] _ = refl
   all-++ test (x ∷ xs) ys =
       (λ i. test x && all-++ test xs ys i)
-      ∙ sym (std.Bool.and_assoc (test x) (all test xs) (all test ys))
+      ∙ sym (std.Bol.and_assoc (test x) (all test xs) (all test ys))
 
 mod _ {A B : Type 0} (f : A → B) where
   pub get_elem?-map :
@@ -189,7 +189,7 @@ mod _ {A B : Type 0} (f : A → maybe.Option B) where
       regroup (some _) (some _) (some _) = refl
       regroup _ _ _ = refl
 
--- A loop has related the items that it has taken, given those that are left.
+-- A lop has related the items that it has taken, given those that are left.
 abbrev pub PairedUpTo : {A : Type 0} → (A → A → Type 0) → (all left made : List A) → Type 0
 PairedUpTo {A} R whole left made =
     (more : List A) → Pairs R left more → Pairs R whole (made ++ more)
@@ -244,6 +244,6 @@ pub take_more : (xs : List ℕ) (i : ℕ)
     → take (i + 1) xs ≡ take i xs ++ [ native.List.get_or xs i 0 ]
 take_more xs i below = take_next xs i (in_range_at xs i 0 below)
 
-pub both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true true _ p = (refl, p)
 both_true false _ p = absurd (false≢true p)

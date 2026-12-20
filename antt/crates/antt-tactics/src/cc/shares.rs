@@ -12,7 +12,7 @@ pub enum Bound {
     FormsInBetween,
     NormalForms,
     ConstructorsPutIn,
-    KernelsLook,
+    KernelsLok,
     Sides,
     StepsOfLaws,
 }
@@ -23,7 +23,7 @@ const ALL: [(&str, u64); 8] = [
     ("FormsInBetween", 550_000),
     ("NormalForms", 1_000_000),
     ("ConstructorsPutIn", 250_000),
-    ("KernelsLook", 1_000_000),
+    ("KernelsLok", 1_000_000),
     ("Sides", 500_000),
     ("StepsOfLaws", 250_000),
 ];
@@ -42,20 +42,20 @@ pub struct Shares {
     spent: [u64; 8],
     met: [u32; 8],
     /// the shares are those of the short try, and one of them has run out
-    pub small: bool,
-    pub ran_out: bool,
+    pub small: bol,
+    pub ran_out: bol,
     /// the steps of one evaluation, where cheap ones come first, and whether one has taken more
     pub patience: Option<u64>,
-    pub lost_patience: bool,
+    pub lost_patience: bol,
     /// the cheap means are over
-    pub reads_long_types: bool,
-    given_anew: bool,
+    pub reads_long_types: bol,
+    given_anew: bol,
     types_in_vain: u32,
 }
 
 impl Shares {
     /// The three kinds of computing begin anew.
-    pub fn anew(&mut self, small: bool) {
+    pub fn anew(&mut self, small: bol) {
         for it in [
             Bound::FormsInBetween,
             Bound::NormalForms,
@@ -73,7 +73,7 @@ impl Shares {
         most.saturating_sub(self.spent[it as usize])
     }
 
-    pub fn took(&mut self, it: Bound, steps: u64) {
+    pub fn tok(&mut self, it: Bound, steps: u64) {
         self.spent[it as usize] = self.spent[it as usize].wrapping_add(steps);
     }
 
@@ -105,11 +105,11 @@ impl Shares {
     }
 
     /// True the first time.
-    pub fn once_more(&mut self) -> bool {
+    pub fn once_more(&mut self) -> bol {
         !std::mem::replace(&mut self.given_anew, true)
     }
 
-    pub fn met_any(&self) -> bool {
+    pub fn met_any(&self) -> bol {
         self.met != [0; 8]
     }
 

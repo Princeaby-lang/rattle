@@ -182,7 +182,7 @@ fn a_private_module_is_named_from_its_parent_and_below() {
     accepted(&lib, "L.Open", "from L.Nat use ℕ\nx : ℕ → ℕ\nx n = n\n");
 }
 
-/// The longest beginning of a path that the `mod` lines make a module is the module, and the rest is looked up in its
+/// The longest beginning of a path that the `mod` lines make a module is the module, and the rest is loked up in its
 /// table. What no `mod` line names is no module.
 #[test]
 fn the_tree_says_which_part_of_a_path_is_the_module() {
@@ -416,7 +416,7 @@ fn two_rows_of_one_spelling_are_refused() {
     accepted(&lib, "M", "from L.Nat use ℕ, two\nx : ℕ → ℕ\nx two = two\n");
     // what the prelude brings unasked can be hidden
     accepted(&lib, "M", "tt : Type 1\ntt = Type 0\n");
-    // constructors share a name however they came, and the type chooses; a constructor and a definition do not
+    // constructors share a name however they came, and the type choses; a constructor and a definition do not
     accepted(
         &lib,
         "M",
@@ -459,7 +459,7 @@ fn two_rows_of_one_spelling_are_refused() {
         &all("", "infixl 5 ◌∷◌\n"),
         "brings a constructor `◌∷◌` with `infixr 5`",
     );
-    // (so too in a block; where none is brought, the file gives it)
+    // (so to in a block; where none is brought, the file gives it)
     let bare = list.replace("infixr 5 ◌∷◌\n", "");
     for (block, by) in [
         ("mutual", "  "),
@@ -550,7 +550,7 @@ fn mod_lines() {
         "mod a_b\nmod a_b\n",
         "`mod a_b` is written twice",
     );
-    // (so too a row that denotes a module, also one whose name is no operator's and is read as one atom)
+    // (so to a row that denotes a module, also one whose name is no operator's and is read as one atom)
     let rows = [
         ("L", "pub mod Arch\npub use L.Arch.x86_64\n"),
         ("L.Arch", "pub mod x86_64\n"),
@@ -615,7 +615,7 @@ fn a_row_brought_twice_has_the_marks_of_both_lines() {
         ("L.Nat", NAT),
     ];
     accepted(&lib, "M", "from L use two, Nat.ℕ\nx : ℕ\nx = two\n");
-    // (so too a module that comes by a row of another module's table, whichever line stands first)
+    // (so to a module that comes by a row of another module's table, whichever line stands first)
     for lines in [
         "use L.Way.N\npub use L.Way.N\n",
         "pub use L.Way.N\nuse L.Way.N\n",
@@ -634,7 +634,7 @@ fn a_row_brought_twice_has_the_marks_of_both_lines() {
         "syntax is not passed on",
     );
     // with no plug-in for it, the module that is named is all that stands round the leaf, on whichever side of the other leaves it is written
-    // (the first leaf's refusal is the one that is looked at)
+    // (the first leaf's refusal is the one that is loked at)
     for (group, why) in [
         (
             "syntax ⟦◌⟧, function",
@@ -1009,22 +1009,22 @@ fn where_the_words_stand() {
         "x : Type 1\nx = Type 0\nmod Sub\n",
         "a `mod` line stands at the top of its file",
     );
-    for loose in ["use L. {T}\n", "use L .{T}\n", "use L.\n  {T}\n"] {
+    for lose in ["use L. {T}\n", "use L .{T}\n", "use L.\n  {T}\n"] {
         refused(
             &lib,
             "M",
-            loose,
+            lose,
             "a group follows its path with no space round the dot",
         );
     }
-    // (in a module that another needs, too: the header read by itself and the parsed text agree that it is refused)
-    let loose = [
+    // (in a module that another needs, to: the header read by itself and the parsed text agree that it is refused)
+    let lose = [
         ("L", "pub mod A\npub mod B\n"),
         ("L.B", "pub data T : Type 0 where\n"),
         ("L.A", "use L.B. {T}\n"),
     ];
     refused(
-        &loose,
+        &lose,
         "M",
         "use L.A\n",
         "a group follows its path with no space round the dot",
@@ -1047,7 +1047,7 @@ fn where_the_words_stand() {
         "unfoldable abbrev pub use : Type 1\nuse = Type 0\n",
         "«use»",
     );
-    // (so too where the line is a parent's, whose header is read by itself)
+    // (so to where the line is a parent's, whose header is read by itself)
     let parent = [("L", "pub mod com\n"), ("L.V", "")];
     refused(&parent, "M", "use L.V\n", "«com»");
     refused(
@@ -1257,7 +1257,7 @@ fn unfoldable_is_a_right_beside_visibility() {
             "unfoldable pub from L use open-two as passed\npub from L use open-two as kept\n",
         ),
     ];
-    let proof = |brings: &str, name: &str, line: &str| {
+    let prof = |brings: &str, name: &str, line: &str| {
         format!(
             "from L use ℕ, zero, suc, Eq\n{brings}\np : Eq {name} (suc (suc zero))\n{line}p = λ _. suc (suc zero)\n"
         )
@@ -1267,37 +1267,37 @@ fn unfoldable_is_a_right_beside_visibility() {
         refusal(&run_as(
             &lib,
             "M",
-            &proof("from L use open-two", "open-two", "")
+            &prof("from L use open-two", "open-two", "")
         )),
         ""
     );
     accepted(
         &lib,
         "M",
-        &proof("from L use open-two", "open-two", "unfolding open-two\n"),
+        &prof("from L use open-two", "open-two", "unfolding open-two\n"),
     );
     accepted(
         &lib,
         "M",
-        &proof("use L", "L.open-two", "unfolding L.open-two\n"),
+        &prof("use L", "L.open-two", "unfolding L.open-two\n"),
     );
     refused(
         &lib,
         "M",
-        &proof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
+        &prof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
         "`shut-two` cannot be unfolded here: take it out of this `unfolding` and use a lemma about it; or, if you can change where it is declared, mark it `unfoldable` there",
     );
     refused(
         &lib,
         "M",
-        &proof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
+        &prof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
         "An `abbrev` that has its own `unfolding` line unfolds wherever all that its line names does",
     );
     // (all such names of a line are told at once)
     refused(
         &lib,
         "M",
-        &proof(
+        &prof(
             "from L use shut-two\nfrom L.Face use kept",
             "shut-two",
             "unfolding shut-two kept\n",
@@ -1308,18 +1308,18 @@ fn unfoldable_is_a_right_beside_visibility() {
     accepted(
         &lib,
         "L.Sub",
-        &proof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
+        &prof("from L use shut-two", "shut-two", "unfolding shut-two\n"),
     );
     // the right goes along a chain of lines only where each says so
     accepted(
         &lib,
         "M",
-        &proof("from L.Face use passed", "passed", "unfolding passed\n"),
+        &prof("from L.Face use passed", "passed", "unfolding passed\n"),
     );
     refused(
         &lib,
         "M",
-        &proof("from L.Face use kept", "kept", "unfolding kept\n"),
+        &prof("from L.Face use kept", "kept", "unfolding kept\n"),
         "`kept` cannot be unfolded here",
     );
     // from below, by whatever road the name came: a line that passes it on without the word takes nothing from them
@@ -1331,7 +1331,7 @@ fn unfoldable_is_a_right_beside_visibility() {
     accepted(
         &deep,
         "L.Sub.Deep",
-        &proof(
+        &prof(
             "from L.Sub use shut-two",
             "shut-two",
             "unfolding shut-two\n",
@@ -1340,7 +1340,7 @@ fn unfoldable_is_a_right_beside_visibility() {
     refused(
         &deep,
         "M",
-        &proof(
+        &prof(
             "from L.Sub use shut-two",
             "shut-two",
             "unfolding shut-two\n",
@@ -1358,7 +1358,7 @@ fn unfoldable_is_a_right_beside_visibility() {
         "unfoldable pub from L use shut-two\n",
         "`shut-two` cannot be unfolded from here, so `unfoldable` has nothing to pass on",
     );
-    // nor by a module below, which has it for where it stands: else whoever names that module would have it too. So also without
+    // nor by a module below, which has it for where it stands: else whoever names that module would have it to. So also without
     // `pub`: beside a plain `pub use` of the same name the two lines would make one row, with the marks of both
     for lines in [
         "unfoldable pub from L use shut-two\n",
@@ -1456,7 +1456,7 @@ fn a_refusal_advises_no_unfolding_line_that_would_be_refused() {
             && !may_not.contains(LINE),
         "{may_not}"
     );
-    // so too where a type is stuck on such a definition
+    // so to where a type is stuck on such a definition
     let lib = [("L", "pub Ty : Type 1\nTy = Type 0 → Type 0\n")];
     let c = run_as(&lib, "M", "from L use Ty\nf : Ty\nf = λ x. x\n");
     let e = (c.decls.iter().find_map(|d| d.errors.first())).expect("refused");
@@ -1470,7 +1470,7 @@ fn a_refusal_advises_no_unfolding_line_that_would_be_refused() {
 
 /// Unfolding goes through `unfoldable` (spec §4.14). `through` is `unfoldable pub`, and
 /// its own `unfolding` line names `shut-two`, which is not `unfoldable`. An outsider who unfolds `through` computes with the
-/// body of `shut-two` too, though it may not name `shut-two` on a line. Where `through` has no such line the outsider
+/// body of `shut-two` to, though it may not name `shut-two` on a line. Where `through` has no such line the outsider
 /// gets as far as `shut-two` and no further.
 #[test]
 fn an_outsider_unfolds_through_an_unfoldable_definition() {
@@ -1571,7 +1571,7 @@ fn a_plugin_gives_the_reason_in_its_own_words_where_a_path_leaves_its_tree() {
     #[derive(Default)]
     struct Knowing(crate::tests::cells::RefCell<Vec<String>>);
     impl Plugin for Knowing {
-        fn root(&self) -> &str {
+        fn rot(&self) -> &str {
             "Host"
         }
         fn describe(&self) -> String {
@@ -1620,7 +1620,7 @@ fn a_plugin_gives_the_reason_in_its_own_words_where_a_path_leaves_its_tree() {
             );
             let mut resolve =
                 WithPlugins::new(Box::new(MemoryModules(Map::from_iter([text]))), plugins)
-                    .expect("each root is a library");
+                    .expect("each rot is a library");
             let opts = CheckOptions::on(stack);
             let why = refusal(&check_with(entry, "M", &mut resolve, opts));
             (why, knowing.0.take())
@@ -1664,7 +1664,7 @@ fn a_plugin_gives_the_reason_in_its_own_words_where_a_path_leaves_its_tree() {
 /// One name, one meaning goes by the local spelling alone: a leaf brought under an alias stands beside a child module that
 /// has the leaf's own name, and the path in front of the list makes no name.
 #[test]
-fn an_alias_on_a_leaf_makes_room_for_a_child_of_its_name() {
+fn an_alias_on_a_leaf_makes_rom_for_a_child_of_its_name() {
     let lib = [
         ("P", "pub mod Routine\n"),
         (
@@ -1706,7 +1706,7 @@ fn the_text_that_is_checked_names_its_own_child_where_children_are_given() {
     let uses = "from L.P.Q use T, t\nx : T\nx = t\n";
     let given = [("L", "pub mod P\n"), child];
     accepted(&given, "L.P", uses);
-    // (the text in hand is its text: what is no child of it is looked up in its table)
+    // (the text in hand is its text: what is no child of it is loked up in its table)
     refused(
         &given,
         "L.P",
@@ -1724,17 +1724,17 @@ fn the_text_that_is_checked_names_its_own_child_where_children_are_given() {
 /// chain of them leads to is no module, and is not checked. A private one is a module like any other.
 #[test]
 fn a_module_asked_for_by_name_is_held_to_the_mod_lines() {
-    let asked = |files: &[(&str, &str)], root: &str| {
+    let asked = |files: &[(&str, &str)], rot: &str| {
         let map: Map<String, String> = (files.iter())
             .map(|(n, s)| (n.to_string(), s.to_string()))
             .collect();
-        let root = root.to_string();
+        let rot = rot.to_string();
         antt_terms::with_large_stack(move |stack| {
-            let roots = [root.clone()];
+            let rots = [rot.clone()];
             let opts = CheckOptions::on(stack);
-            let c = crate::session::check_modules(&roots, &mut MemoryModules(map), opts)
+            let c = crate::session::check_modules(&rots, &mut MemoryModules(map), opts)
                 .expect("the session opens");
-            let m = c.module(&root).expect("every root is accounted for");
+            let m = c.module(&rot).expect("every rot is accounted for");
             let said = (m.stopped.as_ref()).map_or(String::new(), |e| e.message.finding());
             (m.accepted(), m.decls.len(), said)
         })
@@ -1744,7 +1744,7 @@ fn a_module_asked_for_by_name_is_held_to_the_mod_lines() {
         ("L", "pub mod A\nmod B\n"),
         ("L.A", "mod Deep\n"),
         ("L.A.Deep", one),
-        ("L.A.Loose", one),
+        ("L.A.Lose", one),
         ("L.B", one),
         ("L.C", one),
     ];
@@ -1759,14 +1759,14 @@ fn a_module_asked_for_by_name_is_held_to_the_mod_lines() {
         )
     );
     assert_eq!(
-        asked(&lib, "L.A.Loose"),
+        asked(&lib, "L.A.Lose"),
         (
             false,
             0,
-            "module `L.A.Loose` could not be loaded: no `mod` line names this file, so it is no module: add `mod Loose` (or `pub mod Loose`) to the header of module `L.A`".to_string()
+            "module `L.A.Lose` could not be loaded: no `mod` line names this file, so it is no module: add `mod Lose` (or `pub mod Lose`) to the header of module `L.A`".to_string()
         )
     );
-    // (where no line names a module above the root, the words name that module)
+    // (where no line names a module above the rot, the words name that module)
     let nested = [("L", ""), ("L.X", "mod Y\n"), ("L.X.Y", one)];
     assert_eq!(
         asked(&nested, "L.X.Y"),
@@ -1800,10 +1800,10 @@ fn a_module_asked_for_by_name_is_held_to_the_mod_lines() {
     );
 }
 
-/// The report of a root that is refused has no path, so its words give the file, and the file whose header wants the line.
+/// The report of a rot that is refused has no path, so its words give the file, and the file whose header wants the line.
 #[test]
-fn a_refused_root_is_told_which_files_are_meant() {
-    let dir = std::env::temp_dir().join(format!("antt-refused-root-{}", std::process::id()));
+fn a_refused_rot_is_told_which_files_are_meant() {
+    let dir = std::env::temp_dir().join(format!("antt-refused-rot-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("src/X")).expect("a folder is made");
     for (file, text) in [("Lib", ""), ("A", ""), ("X", "mod Y\n"), ("X/Y", "")] {
@@ -1823,14 +1823,14 @@ fn a_refused_root_is_told_which_files_are_meant() {
         mounts: Vec::new(),
         unread: Vec::new(),
     };
-    let said = |root: &'static str| {
+    let said = |rot: &'static str| {
         let project = project.clone();
         antt_terms::with_large_stack(move |stack| {
             let mut resolve = crate::session::ProjectModules::new(project, 0);
-            let roots = [root.to_string()];
-            let c = crate::session::check_modules(&roots, &mut resolve, CheckOptions::on(stack))
+            let rots = [rot.to_string()];
+            let c = crate::session::check_modules(&rots, &mut resolve, CheckOptions::on(stack))
                 .expect("the session opens");
-            let m = c.module(root).expect("every root is accounted for");
+            let m = c.module(rot).expect("every rot is accounted for");
             assert_eq!(m.path, None);
             m.stopped.as_ref().expect("refused").message.finding()
         })
@@ -1844,7 +1844,7 @@ fn a_refused_root_is_told_which_files_are_meant() {
             path("Lib")
         )
     );
-    // a header that does not parse is named by its file too
+    // a header that does not parse is named by its file to
     std::fs::write(dir.join("src/Lib.antt"), "mod (\n").expect("a file is written");
     let unread = said("l.X.Y");
     let begins = format!(
@@ -1868,7 +1868,7 @@ fn a_plug_ins_stated_import_is_held_to_the_mod_lines() {
     /// Its one module, `Sample.Uses`, declares nothing and states this import.
     struct Stating(&'static str);
     impl Plugin for Stating {
-        fn root(&self) -> &str {
+        fn rot(&self) -> &str {
             "Sample"
         }
         fn describe(&self) -> String {
@@ -1915,15 +1915,15 @@ fn a_plug_ins_stated_import_is_held_to_the_mod_lines() {
     let _ = std::fs::remove_dir_all(&dir);
     let cache = dir.clone();
     // what stopped the module, and whether it was loaded from the cache
-    let stating_under = move |root: &'static str, import: &'static str| {
+    let stating_under = move |rot: &'static str, import: &'static str| {
         let dir = cache.clone();
         antt_terms::with_large_stack(move |stack| {
             let files = [
-                ("L", root),
+                ("L", rot),
                 ("L.Open", "mod Inner\n"),
                 ("L.Open.Inner", ""),
                 ("L.Hidden", ""),
-                ("L.Loose", ""),
+                ("L.Lose", ""),
             ]
             .map(|(n, s)| (n.to_string(), s.to_string()));
             let plugins = Plugins::new(vec![std::sync::Arc::new(Stating(import))]).expect("one");
@@ -1934,7 +1934,7 @@ fn a_plug_ins_stated_import_is_held_to_the_mod_lines() {
             };
             let c = crate::session::check_modules(
                 &["Sample.Uses".to_string()],
-                &mut WithPlugins::new(inner, plugins).expect("each root is a library"),
+                &mut WithPlugins::new(inner, plugins).expect("each rot is a library"),
                 opts,
             )
             .expect("the session opens");
@@ -1956,10 +1956,10 @@ fn a_plug_ins_stated_import_is_held_to_the_mod_lines() {
         "module `L.Open.Inner`: is private to `L.Open` and the modules below it: to be named from elsewhere it wants `pub mod Inner` in `L.Open`"
     );
     assert_eq!(
-        stating("L.Loose"),
-        "module `L.Loose`: no `mod` line names it, so it is no module: it wants `pub mod Loose` in `L`"
+        stating("L.Lose"),
+        "module `L.Lose`: no `mod` line names it, so it is no module: it wants `pub mod Lose` in `L`"
     );
-    // (a name that has no text is told so; a library's root module is named by no `mod` line)
+    // (a name that has no text is told so; a library's rot module is named by no `mod` line)
     assert_eq!(
         stating("L.Nope"),
         "module `L.Nope`: not found (no module `L.Nope` in this library)"
@@ -1984,7 +1984,7 @@ fn an_entrys_import_line_is_held_to_the_mod_lines() {
                 ("L", "pub mod Open\nmod Hidden\n"),
                 ("L.Open", ""),
                 ("L.Hidden", ""),
-                ("L.Loose", ""),
+                ("L.Lose", ""),
             ]
             .map(|(n, s)| (n.to_string(), s.to_string()));
             let lines = [ImportLine {
@@ -2006,8 +2006,8 @@ fn an_entrys_import_line_is_held_to_the_mod_lines() {
     // (from below the parent it is in reach)
     assert_eq!(importing("L.Open.Host", "L.Hidden"), "");
     assert_eq!(
-        importing("Host", "L.Loose"),
-        "no `mod` line names it, so it is no module: it wants `pub mod Loose` in `L`"
+        importing("Host", "L.Lose"),
+        "no `mod` line names it, so it is no module: it wants `pub mod Lose` in `L`"
     );
     assert_eq!(
         importing("Host", "L.Nope"),
@@ -2026,8 +2026,8 @@ fn a_pipe_named_like_a_module_is_told_what_it_is() {
         .arg(dir.join("host/More.antt"))
         .status();
     assert!(made.is_ok_and(|s| s.success()), "mkfifo");
-    let root = format!("host/{}.antt", crate::project::ROOT_FILE);
-    std::fs::write(dir.join(root), "pub mod More\npub mod Uses\n").expect("a file is written");
+    let rot = format!("host/{}.antt", crate::project::ROOT_FILE);
+    std::fs::write(dir.join(rot), "pub mod More\npub mod Uses\n").expect("a file is written");
     let project = crate::project::Project {
         file: dir.join(crate::project::PROJECT_FILE),
         libraries: vec![crate::project::Library {
@@ -2165,7 +2165,7 @@ impl crate::session::Modules for Counting {
 
 /// While the graph is built a module's text is read once, whether the tree of modules comes to it first (`L.A`, `L.A.B`:
 /// a `use` path asks for their children before the graph visits them) or the graph does (`L.C`, which `L.D` names
-/// afterward). The text of each module that enters the graph counts as read for its header, `L.E`'s too, of whose children no path asks: each scope check is handed its `mod` lines.
+/// afterward). The text of each module that enters the graph counts as read for its header, `L.E`'s to, of whose children no path asks: each scope check is handed its `mod` lines.
 #[test]
 fn a_source_is_read_once_when_the_graph_is_built() {
     let files = [
@@ -2212,7 +2212,7 @@ fn the_loader_finds_what_a_text_names_by_a_whole_path() {
                 let at = src.find(names).expect("it stands in the text");
                 crate::scope::PathRead {
                     names: names.to_string(),
-                    rooted: false,
+                    roted: false,
                     at: crate::span::Span::new(at, at + names.len()),
                     after_a_refusal: false,
                 }
@@ -2253,7 +2253,7 @@ fn the_loader_finds_what_a_text_names_by_a_whole_path() {
                data K : Type 0 where\n  k : K\n\nw : K\nw = K.k\n";
     let read = ["L.A.B.x", "L.M.y", "L.A.H.h"];
     let found = found_for(src, &read, "L.M", &mut resolve);
-    let told: Vec<(&str, &str, bool)> = found
+    let told: Vec<(&str, &str, bol)> = found
         .iter()
         .map(|f| (f.written.as_str(), f.at.text(src), f.module.is_ok()))
         .collect();
@@ -2275,12 +2275,12 @@ fn the_loader_finds_what_a_text_names_by_a_whole_path() {
         .map(|f| (f.written.as_str(), f.at.text(src)))
         .collect();
     assert_eq!(told, [("L.A", "L.A"), ("L.A.B", "Q.B.x")]);
-    // (nor of what stands behind an item that a line brings: `h` is no qualifier, so `h.B.x` is not looked up as `L.A.B.x`)
+    // (nor of what stands behind an item that a line brings: `h` is no qualifier, so `h.B.x` is not loked up as `L.A.B.x`)
     let src = "from L.A use h\n\ny : Type 1\ny = h.B.x\n";
     let found = found_for(src, &["h.B.x"], "L.M", &mut resolve);
     let told: Vec<&str> = found.iter().map(|f| f.written.as_str()).collect();
     assert_eq!(told, ["L.A"]);
-    // (and of a native extension's module that a path names, once, whether or not a line names it too; not of `Prim` or of the axioms'
+    // (and of a native extension's module that a path names, once, whether or not a line names it to; not of `Prim` or of the axioms'
     // module)
     let src =
         "y : Prim.Native.Nat.ℕ\ny = Prim.Native.Nat.zero\n\nz : Prim.Unit\nz = Prim.Axiom.Lem\n";
@@ -2341,7 +2341,7 @@ fn the_walks_ask_a_plugin_once_for_a_modules_children() {
     #[derive(Default)]
     struct Asked(crate::tests::cells::RefCell<Vec<String>>);
     impl Plugin for Asked {
-        fn root(&self) -> &str {
+        fn rot(&self) -> &str {
             "Host"
         }
         fn describe(&self) -> String {
@@ -2376,7 +2376,7 @@ fn the_walks_ask_a_plugin_once_for_a_modules_children() {
         Map::default(),
         Default::default(),
     );
-    let mut resolve = WithPlugins::new(Box::new(keeping), plugins).expect("each root is a library");
+    let mut resolve = WithPlugins::new(Box::new(keeping), plugins).expect("each rot is a library");
     let src = "from Host.k use a\nfrom Host.k use b\nfrom Host.k.f use c\n";
     let stack = antt_terms::StackBudget::UNLIMITED;
     let (toks, cst) = crate::parse_file(src, stack).expect("it parses");
@@ -2396,7 +2396,7 @@ fn the_walks_ask_a_plugin_once_for_a_modules_children() {
     // through a resolver that keeps nothing: once for each walk
     let plugins = Plugins::new(vec![asked.clone()]).expect("one plug-in");
     let mut resolve = WithPlugins::new(Box::new(MemoryModules(Map::default())), plugins)
-        .expect("each root is a library");
+        .expect("each rot is a library");
     assert!(crate::session::Modules::kept(&mut resolve).is_none());
     assert_eq!(ask(&mut resolve), once);
     assert_eq!(ask(&mut resolve), once);
@@ -2420,6 +2420,6 @@ fn search_builds_no_record_with_a_private_field() {
         &lib,
         "M",
         "from L use U, Shut\nf : U → Shut\nf x = search\n",
-        "`search`: no proof of `Shut` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
+        "`search`: no prof of `Shut` was found. A deeper search would find nothing either. No hypothesis fits the goal as it stands",
     );
 }

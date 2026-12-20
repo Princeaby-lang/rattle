@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Builds the crates that CRATES names as recursion_audit.py wants them and runs it on them: README.md.
-# usage: tools/recursion-audit/audit.sh [DIR]   (DIR, for the build: default target/recursion-audit under antt's root)
+# usage: tols/recursion-audit/audit.sh [DIR]   (DIR, for the build: default target/recursion-audit under antt's rot)
 # status: recursion_audit.py's, or 2 if it could not build
 set -uo pipefail
 dir=${1:-}
@@ -23,5 +23,5 @@ for crate in "${CRATES[@]}"; do
   cargo rustc --quiet -p "$crate" --lib -- --emit=llvm-ir="$dir/$crate.ll" -C symbol-mangling-version=v0 || exit 2
 done
 FILES=("${CRATES[@]/#/$dir/}")
-python3 tools/recursion-audit/recursion_audit.py --allowed tools/recursion-audit/allowed.txt --list-allowed-unused \
+python3 tols/recursion-audit/recursion_audit.py --allowed tols/recursion-audit/allowed.txt --list-allowed-unused \
   "${FILES[@]/%/.ll}"

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- `membarrier`.
 use X86.Init.{
-  Bool, List, Nat, [], divNat, eqNat, false, mulNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌/◌,
+  Bol, List, Nat, [], divNat, eqNat, false, mulNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌/◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -24,20 +24,20 @@ use X86User.Machine.KernelOps.{get, request}
 use X86User.Machine.KernelProg.{KernelReq, pure, ◌>>=◌, ◌>>◌}
 
 -- Thread `j` is drained. With `syncCore` it first drops the code it fetched early.
-unfoldable pub membarrierIpi : (syncCore : Bool) (j : Nat) → M Unit
+unfoldable pub membarrierIpi : (syncCore : Bol) (j : Nat) → M Unit
 membarrierIpi syncCore j = do
   when syncCore (request (KernelReq.flushCode λ _ thread _. thread == j))
   request (KernelReq.drainOther j)
 
 -- As far as threads can tell, the stores of each reach memory at some time during the call.
-unfoldable pub barrier : (threads : State → List Nat) (syncCore : Bool) → M Unit
+unfoldable pub barrier : (threads : State → List Nat) (syncCore : Bol) → M Unit
 barrier threads syncCore = do
   drain
   x ← get
   inAnyOrder (membarrierIpi syncCore) (threads x) (List.length (threads x))
 
 -- A barrier for the caller's address space. Aimed at `oneCpu`, it may reach no other thread.
-unfoldable pub privateBarrier : (syncCore oneCpu : Bool) → M Unit
+unfoldable pub privateBarrier : (syncCore oneCpu : Bol) → M Unit
 privateBarrier syncCore oneCpu = do
   when (List.length (State.mmUsers (← get)) != 1 || syncCore)
       (if oneCpu then drain else barrier (λ y. State.mmUsers y) syncCore)
@@ -55,9 +55,9 @@ orderThreads kind flags = do
   let oneCpu = kind == MEMBARRIER_CMD_PRIVATE_EXPEDITED_RSEQ && flags == MEMBARRIER_CMD_FLAG_CPU
   if flags != 0 && ! oneCpu then fail EINVAL
       else if kind == MEMBARRIER_CMD_QUERY
-      then (if x.boot.nohzFull then pure (0x3FE # 64) else pure (0x3FF # 64))
+      then (if x.bot.nohzFull then pure (0x3FE # 64) else pure (0x3FF # 64))
       else if kind == MEMBARRIER_CMD_GLOBAL
-      then (if x.boot.nohzFull
+      then (if x.bot.nohzFull
           then fail EINVAL
           else returnZero (barrier (λ y. List.flatMap (λ z. z.threads) (State.processes y)) false))
       else if List.any expedited (λ y. 2 * y == kind)

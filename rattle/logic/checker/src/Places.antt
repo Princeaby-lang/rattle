@@ -5,9 +5,9 @@
 mod Places {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleChecker.Lowering {𝓁} use
-    Location, at_place, held_in, location_past, may_use, root_location
+    Location, at_place, held_in, location_past, may_use, rot_location
 from RattleChecker.Rules.Damage {𝓁} use
-    Footprint, all_marks, footprint_along, grafted, own_marks, with_each_damage
+    Fotprint, all_marks, fotprint_along, grafted, own_marks, with_each_damage
 from RattleChecker.Rules.Keyed use Keyed, is_in_list, list_for, value_in_list, with_entry
 pub from RattleChecker.Rules.Keyed use without
 from RattleChecker.Steps {𝓁} use
@@ -26,18 +26,18 @@ from RattleTyping.Loans {𝓁} use
     Key, Loans, a_break, a_guard, a_move, a_reader, a_writer, any_of, behind, below, clean, has,
     has_key, in_variant, is_settled, marks, moved_out, on_contents, on_field, on_referent, right,
     shared_with, with_below, with_variant
-from RattleTyping.Proofs.Loans {𝓁} use fits_plainly
+from RattleTyping.Profs.Loans {𝓁} use fits_plainly
 from RattleTyping.Rules.Elements.Indices {𝓁} use element_loans, with_elements
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 pub mod Pinned
 pub mod Outlines
 
-abbrev pub is_bound : Keyed Binding → Variable → Bool
+abbrev pub is_bound : Keyed Binding → Variable → Bol
 is_bound all x = is_in_list (list_for all x) x
 
 abbrev pub no_binding : Binding
@@ -57,11 +57,11 @@ whole_variable x s =
     let b = binding_of s.variables x in
     record { variable = x; stored = cond b.is_in_memory (some b.kind.type) none; path = [] }
 
-abbrev pub changed_case : Footprint → (Loans → Loans) → Case → Case
+abbrev pub changed_case : Fotprint → (Loans → Loans) → Case → Case
 changed_case it change c =
     let L = change c.loans in tied_case c.flags (with_each_damage (grafted it L) c.ties) L
 
-abbrev pub changed_within : Footprint → (Loans → Loans) → Binding → Binding
+abbrev pub changed_within : Fotprint → (Loans → Loans) → Binding → Binding
 changed_within it change b = record b { cases = map (changed_case it change) b.cases }
 
 abbrev pub with_each_case : (Loans → Loans) → Binding → Binding
@@ -87,11 +87,11 @@ is_no_resident x = for_every λ (it : Resident). isn't (eqb it.variable x)
 -- ---- A projection's loans
 
 -- An array's own, or those of the array that a `&mut [T]` points to.
-abbrev pub array_loans : (is_slice : Bool) → Loans → Loans
+abbrev pub array_loans : (is_slice : Bol) → Loans → Loans
 array_loans false L = L
 array_loans true L = below behind (in_variant 0 L)
 
-abbrev pub on_array : (is_slice : Bool) → (Loans → Loans) → Loans → Loans
+abbrev pub on_array : (is_slice : Bol) → (Loans → Loans) → Loans → Loans
 on_array false change = change
 on_array true change = on_contents (on_referent change)
 
@@ -133,12 +133,12 @@ abbrev pub indices_in : List Projection → List Variable
 indices_in [] = []
 indices_in (p ∷ path) = with_index p (indices_in path)
 
-abbrev pub is_memory : Location → Bool
+abbrev pub is_memory : Location → Bol
 is_memory (held_in _) = false
 is_memory (at_place _) = true
 
--- The change neither reads nor writes outside the footprint.
-abbrev pub StaysIn : Footprint → (change : Loans → Loans) → Type 0
+-- The change neither reads nor writes outside the fotprint.
+abbrev pub StaysIn : Fotprint → (change : Loans → Loans) → Type 0
 StaysIn it change =
     (L K : Loans)
     → (change (grafted it L K) ≡ grafted it (change L) K) × (change L ≡ grafted it (change L) L)
@@ -153,12 +153,12 @@ pub record Access : Type 0 where
   pub allows : Loans → Test
   pub change : Loans → Loans
   -- A ghost step's path sets no local.
-  pub has_code : Bool
+  pub has_code : Bol
   pub is_shallow : Option (IsShallow allows change)
 
-abbrev pub footprint_of : Access → List Projection → Footprint
-footprint_of access path =
-    footprint_along path (cond (is_some access.is_shallow) own_marks all_marks)
+abbrev pub fotprint_of : Access → List Projection → Fotprint
+fotprint_of access path =
+    fotprint_along path (cond (is_some access.is_shallow) own_marks all_marks)
 
 abbrev pub is_free : Loans → Test
 is_free L = isn't (any_of true [ a_writer, a_reader, a_move, a_break ] L)
@@ -188,7 +188,7 @@ has_elements L = is_present L & is_present (in_variant 0 L)
 abbrev pub may_park : (reference referent : Loans) → Test
 may_park L part = is (has a_guard (marks L) || not (any_of true [ a_move, a_break ] part))
 
-abbrev pub may_pass_slice : (is_slice : Bool) (L array : Loans) → Test
+abbrev pub may_pass_slice : (is_slice : Bol) (L array : Loans) → Test
 may_pass_slice false _ _ = always
 may_pass_slice true L array = is_present (in_variant 0 L) & may_park (in_variant 0 L) array
 
@@ -264,15 +264,15 @@ mod _ (P : Tables) where
   spot_along [] t = t
   spot_along (p ∷ path) t = spot_along path (spot_past p t)
 
-  abbrev pub root_spot : State → Where → Spot
-  root_spot s w = record {
+  abbrev pub rot_spot : State → Where → Spot
+  rot_spot s w = record {
     kind = (binding_of s.variables w.variable).kind;
     behind = [];
-    location = root_location P w;
+    location = rot_location P w;
   }
 
   abbrev pub spot_of : State → Where → Spot
-  spot_of s w = spot_along w.path (root_spot s w)
+  spot_of s w = spot_along w.path (rot_spot s w)
 
   abbrev pub has_field : Field → (type : ℕ) → Test
   has_field f type =
@@ -308,7 +308,7 @@ mod _ (P : Tables) where
       & is_spare s cursor
 
   -- It is an array in memory, or a `&mut [T]` that the variable's skeleton goes behind.
-  abbrev pub is_sequence : (entered : Region) (is_slice : Bool) → Spot → Test
+  abbrev pub is_sequence : (entered : Region) (is_slice : Bol) → Spot → Test
   is_sequence entered is_slice t =
       let it = info P t.kind.type in
       (isn't (is_data it) & isn't it.is_mut)
@@ -325,7 +325,7 @@ mod _ (P : Tables) where
   may_address _ none = always
   may_address s (some to) = is_spare s to & holds_address P to
 
-  abbrev pub may_project : (has_code : Bool) → State → (entered : Region) → Projection → Spot → Test
+  abbrev pub may_project : (has_code : Bol) → State → (entered : Region) → Projection → Spot → Test
   may_project _ _ _ (in_field f) t = is (is_memory t.location) & has_field f t.kind.type
   may_project has_code s _ (extracted f to) t =
       isn't (is_memory t.location)
@@ -380,8 +380,8 @@ mod _ (P : Tables) where
       & may_pass access.purpose p t.kind.type L (changed_along path access.change inner)
       & may_follow s entered access path (spot_past p t) inner
 
-  abbrev pub is_its_root : Where → Binding → Test
-  is_its_root w b = elim w.stored [
+  abbrev pub is_its_rot : Where → Binding → Test
+  is_its_rot w b = elim w.stored [
     | none ↦ isn't b.is_in_memory & is (info P b.kind.type).has_mir
     | some type ↦
         (is b.is_in_memory & is (has_places P true b.kind.type)) & is_named b.kind.type type
@@ -390,7 +390,7 @@ mod _ (P : Tables) where
   abbrev pub is_an_index : State → Variable → Test
   is_an_index s x =
       let b = binding_of s.variables x in
-      (is (is_bound s.variables x) & is_its_root (in_local x []) b)
+      (is (is_bound s.variables x) & is_its_rot (in_local x []) b)
       & (is_the_scalar P b.kind.type Mir.usize & is_alive s (entered_region P b.kind))
       & for_every (λ (c : Case). is_free c.loans & is (fits_plainly clean c.loans)) b.cases
 
@@ -399,14 +399,14 @@ mod _ (P : Tables) where
       let b = binding_of s.variables w.variable in
       let entered = entered_region P b.kind in
       is (is_bound s.variables w.variable)
-      & is_its_root w b
+      & is_its_rot w b
       & (is (leb (length w.path) P.longest_path) & for_every (is_an_index s) (indices_in w.path))
       & is_alive s entered
-      & for_every (λ (c : Case). may_follow s entered access w.path (root_spot s w) c.loans) b.cases
+      & for_every (λ (c : Case). may_follow s entered access w.path (rot_spot s w) c.loans) b.cases
 
 abbrev pub accessed : Access → Where → State → State
 accessed access w s =
     setting w.variable
-      (changed_within (footprint_of access w.path) (changed_along w.path access.change)
+      (changed_within (fotprint_of access w.path) (changed_along w.path access.change)
         (binding_of s.variables w.variable))
       s

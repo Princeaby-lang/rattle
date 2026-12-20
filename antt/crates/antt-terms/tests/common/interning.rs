@@ -50,7 +50,7 @@ impl<V: Clone + Eq + Hash + Debug, I: Copy + Eq + Hash + Debug> Model<V, I> {
 
     /// Checks the id that `who` gave `v` against every earlier answer: equal ids if and only if
     /// equal values. Says whether `v` was new to it.
-    pub fn answered(&mut self, who: &str, v: &V, id: I) -> bool {
+    pub fn answered(&mut self, who: &str, v: &V, id: I) -> bol {
         match self.id_of.get(v) {
             Some(&known) => assert_eq!(id, known, "{who}: one value, two ids: {v:?}"),
             None => {
@@ -155,7 +155,7 @@ pub fn colliding<T: Hash + Eq + Debug>(
 }
 
 /// Where the two words in which a pair differs stand among the words that the two share: how many
-/// of those come before, and how many after. A comparison that looked at the head only, or at the
+/// of those come before, and how many after. A comparison that loked at the head only, or at the
 /// tail only, would take the two of some pair for one.
 const FRAMES: [(usize, usize); 4] = [(0, 0), (2, 2), (2, 0), (0, 2)];
 

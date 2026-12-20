@@ -23,33 +23,33 @@ from Rattle.walk_theory.specs.Lemmas.Octets use byte, byte-lt, byte-zero
 from Rattle.wide_run.specs.Run use Floats
 from RattleLanguage.Bits use bit_at
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Numbers use div-two-pow-div, mul-add-div_of_lt, mul-add-mod_of_lt
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Numbers use div-two-pow-div, mul-add-div_of_lt, mul-add-mod_of_lt
+from RattleLemmas.Profs.Tests use
     eq_of_eqb, eqb_of_eq, leb_of_le, ne_of_not-eqb, not-eqb_of_ne, not-leb_of_lt
 from RattleLemmas.Tests use differ
-from RattleLemmas.Widths use bits, of_bool, w64, w8
+from RattleLemmas.Widths use bits, of_bol, w64, w8
 from RattleLemmas.Words use sign_bit, truncate
 from native.Bits use
     bit_and-mod-two-pow, bit_and-two-pow-sub-one, bit_or-mod-two-pow, bit_xor-div-two-pow,
     bit_xor-mod-two-pow, two-pow-pos
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mul-div_cancel, mul_comm, pow-suc
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- flips
-pub differ_not : (f x : Bool) → differ f (not x) ≡ differ (not f) x
+pub differ_not : (f x : Bol) → differ f (not x) ≡ differ (not f) x
 differ_not true true = refl
 differ_not true false = refl
 differ_not false true = refl
 differ_not false false = refl
 
-pub differ-false : (x : Bool) → differ false x ≡ x
+pub differ-false : (x : Bol) → differ false x ≡ x
 differ-false true = refl
 differ-false false = refl
 
-pub differ_twice : (f x y : Bool) → differ f (differ x y) ≡ differ (differ f y) x
+pub differ_twice : (f x y : Bol) → differ f (differ x y) ≡ differ (differ f y) x
 differ_twice true true true = refl
 differ_twice true true false = refl
 differ_twice true false true = refl
@@ -59,15 +59,15 @@ differ_twice false true false = refl
 differ_twice false false true = refl
 differ_twice false false false = refl
 
-pub or_none : (x : Bool) → (x || false) ≡ x
+pub or_none : (x : Bol) → (x || false) ≡ x
 or_none true = refl
 or_none false = refl
 
-or_set : (x : Bool) → (x || true) ≡ true
+or_set : (x : Bol) → (x || true) ≡ true
 or_set true = refl
 or_set false = refl
 
-and_set : (x : Bool) → (x && true) ≡ x
+and_set : (x : Bol) → (x && true) ≡ x
 and_set true = refl
 and_set false = refl
 
@@ -78,7 +78,7 @@ tested x k = rw (bit_and-two-pow-sub-one 1 (x / 2 ^ k))
 pub cleared : (a z k : ℕ) → bit_at z k ≡ true → bit_and a z ≡ 0 → bit_at a k ≡ false
 cleared a z k set apart =
     sym (and_set (bit_at a k))
-    ∙ ap (λ (t : Bool). bit_at a k && t) (sym set)
+    ∙ ap (λ (t : Bol). bit_at a k && t) (sym set)
     ∙ sym (bit_and_lem a z k)
     ∙ ap (λ (x : ℕ). bit_at x k) apart
     ∙ bit-zero k
@@ -128,16 +128,16 @@ low_bit s x k below = bit_cut x (bits' s) k below
 
 pub or_left : (x y k : ℕ) → bit_at y k ≡ false → bit_at (bit_or x y) k ≡ bit_at x k
 or_left x y k none =
-    bit_or_lem x y k ∙ ap (λ (t : Bool). bit_at x k || t) none ∙ or_none (bit_at x k)
+    bit_or_lem x y k ∙ ap (λ (t : Bol). bit_at x k || t) none ∙ or_none (bit_at x k)
 
 pub or_right : (x y k : ℕ) → bit_at x k ≡ false → bit_at (bit_or x y) k ≡ bit_at y k
-or_right x y k none = bit_or_lem x y k ∙ ap (λ (t : Bool). t || bit_at y k) none
+or_right x y k none = bit_or_lem x y k ∙ ap (λ (t : Bol). t || bit_at y k) none
 
 pub or_at :
     (s : Size) (x y k : ℕ) → k < bits' s → bit_at (at s BinOp.Or x y) k ≡ bit_at (bit_or x y) k
 or_at s x y k below = rw (or_is s x y) (
     bit_or_lem (low s x) (low s y) k
-    ∙ ap₂ (λ (p q : Bool). p || q) (low_bit s x k below) (low_bit s y k below)
+    ∙ ap₂ (λ (p q : Bol). p || q) (low_bit s x k below) (low_bit s y k below)
     ∙ sym (bit_or_lem x y k))
 
 pub or_sets :
@@ -145,7 +145,7 @@ pub or_sets :
 or_sets s x y k below set =
     or_at s x y k below
     ∙ bit_or_lem x y k
-    ∙ ap (λ (t : Bool). bit_at x k || t) set
+    ∙ ap (λ (t : Bol). bit_at x k || t) set
     ∙ or_set (bit_at x k)
 
 pub and_keeps : (s : Size) (x y k : ℕ)
@@ -154,7 +154,7 @@ pub and_keeps : (s : Size) (x y k : ℕ)
     → bit_at (at s BinOp.And x y) k ≡ bit_at x k
 and_keeps s x y k below set = rw (and_is s x y) (
     bit_and_lem (low s x) (low s y) k
-    ∙ ap₂ (λ (p q : Bool). p && q) (low_bit s x k below) (low_bit s y k below ∙ set)
+    ∙ ap₂ (λ (p q : Bol). p && q) (low_bit s x k below) (low_bit s y k below ∙ set)
     ∙ and_set (bit_at x k))
 
 pub xor_flips : (s : Size) (x y k : ℕ)
@@ -174,33 +174,33 @@ shl_moves s x n k order below =
         ∙ bit_raised (low s x) n (k - n)
         ∙ low_bit s x (k - n) omega)
 
-pub flag_bit : (t : Bool) → bit_at (of_bool t) 0 ≡ t
+pub flag_bit : (t : Bol) → bit_at (of_bol t) 0 ≡ t
 flag_bit true = refl
 flag_bit false = refl
 
-pub picked_bit : (t : Bool) (x y k : ℕ) → bit_at (cond t x y) k ≡ cond t (bit_at x k) (bit_at y k)
+pub picked_bit : (t : Bol) (x y k : ℕ) → bit_at (cond t x y) k ≡ cond t (bit_at x k) (bit_at y k)
 picked_bit true x y k = refl
 picked_bit false x y k = refl
 
-pub either_way : (t x : Bool) → cond t x x ≡ x
+pub either_way : (t x : Bol) → cond t x x ≡ x
 either_way true x = refl
 either_way false x = refl
 
-pub as_test : (t : Bool) → cond t true false ≡ t
+pub as_test : (t : Bol) → cond t true false ≡ t
 as_test true = refl
 as_test false = refl
 
-pub as_opposite : (t : Bool) → cond t false true ≡ not t
+pub as_opposite : (t : Bol) → cond t false true ≡ not t
 as_opposite true = refl
 as_opposite false = refl
 
-pub picked_set : (f t x : Bool) → differ f (cond t (not f) x) ≡ (differ false t || differ f x)
+pub picked_set : (f t x : Bol) → differ f (cond t (not f) x) ≡ (differ false t || differ f x)
 picked_set true true x = refl
 picked_set false true x = refl
 picked_set true false x = refl
 picked_set false false x = refl
 
-pub picked_else : (f t x : Bool) → differ f (cond t x (not f)) ≡ (differ true t || differ f x)
+pub picked_else : (f t x : Bol) → differ f (cond t x (not f)) ≡ (differ true t || differ f x)
 picked_else true true x = refl
 picked_else false true x = refl
 picked_else true false x = refl
@@ -214,9 +214,9 @@ or_joins s x y k below =
     differ-false _
     ∙ or_at s x y k below
     ∙ bit_or_lem x y k
-    ∙ sym (ap₂ (λ (p q : Bool). p || q) (differ-false (bit_at x k)) (differ-false (bit_at y k)))
+    ∙ sym (ap₂ (λ (p q : Bol). p || q) (differ-false (bit_at x k)) (differ-false (bit_at y k)))
 
-neither : (p q : Bool) → differ true (p && q) ≡ (differ true p || differ true q)
+neither : (p q : Bol) → differ true (p && q) ≡ (differ true p || differ true q)
 neither true true = refl
 neither true false = refl
 neither false true = refl
@@ -229,16 +229,16 @@ pub and_joins : (s : Size) (x y k : ℕ)
 and_joins s x y k below = rw (and_is s x y) (
     ap (differ true) (
       bit_and_lem (low s x) (low s y) k
-      ∙ ap₂ (λ (p q : Bool). p && q) (low_bit s x k below) (low_bit s y k below))
+      ∙ ap₂ (λ (p q : Bol). p && q) (low_bit s x k below) (low_bit s y k below))
     ∙ neither (bit_at x k) (bit_at y k))
 
-pub or_turned : (p q : Bool) → (p || q) ≡ (q || p)
+pub or_turned : (p q : Bol) → (p || q) ≡ (q || p)
 or_turned true true = refl
 or_turned true false = refl
 or_turned false true = refl
 or_turned false false = refl
 
-pub unflipped : (f p q : Bool) → differ f p ≡ differ f q → p ≡ q
+pub unflipped : (f p q : Bol) → differ f p ≡ differ f q → p ≡ q
 unflipped true true true e = refl
 unflipped true true false e = absurd (true≢false (sym e))
 unflipped true false true e = absurd (true≢false e)
@@ -289,11 +289,11 @@ unfolding bin
 xor_byte_low s x n = bits_byte bit_xor (λ a b k. bit_xor-mod-two-pow k a b) s x n
 
 -- ---- tests of bytes
-pub opposite : (f : Bool) (c : Cond) (a b : ℕ)
+pub opposite : (f : Bol) (c : Cond) (a b : ℕ)
     → differ f (compare (negated c) w8 a b) ≡ differ (not f) (compare c w8 a b)
 opposite f c a b = ap (differ f) (compare-negated c w8 a b) ∙ differ_not f (compare c w8 a b)
 
-pub turned : (f : Bool) (c : Cond) (a b : ℕ)
+pub turned : (f : Bol) (c : Cond) (a b : ℕ)
     → differ f (compare (swapped c) w8 a b) ≡ differ f (compare c w8 b a)
 turned f c a b = ap (differ f) (compare-swapped c w8 a b)
 
@@ -341,7 +341,7 @@ pub own_sign : (a i : ℕ) → bit_at (byte a i) 7 ≡ compare Cond.Uge w8 (byte
 unfolding compare
 own_sign a i = top_bit (byte a i) (byte-lt a i)
 
-ones_bit : (t : Bool) → bit_at (ones_if w8 t) 7 ≡ t
+ones_bit : (t : Bol) → bit_at (ones_if w8 t) 7 ≡ t
 ones_bit true = refl
 ones_bit false = refl
 
@@ -395,27 +395,27 @@ joined_high x y n j small =
         ∙ ap (λ (z : ℕ). z / 2 ^ j)
             (ap (λ (z : ℕ). z / 2 ^ n) turned ∙ mul-add-div_of_lt y {base = 2 ^ n} small))
 
-abbrev flags : ℕ → (ℕ → Bool) → ℕ
-flags n g = total n λ i. 2 ^ i * of_bool (g i)
+abbrev flags : ℕ → (ℕ → Bol) → ℕ
+flags n g = total n λ i. 2 ^ i * of_bol (g i)
 
-weight : (n : ℕ) (t : Bool) → 2 ^ n * of_bool t ≤ 2 ^ n
+weight : (n : ℕ) (t : Bol) → 2 ^ n * of_bol t ≤ 2 ^ n
 weight n true = omega
 weight n false = omega
 
-flags-lt : (n : ℕ) (g : ℕ → Bool) → flags n g < 2 ^ n
+flags-lt : (n : ℕ) (g : ℕ → Bol) → flags n g < 2 ^ n
 flags-lt zero g = omega
 flags-lt (suc n) g = omega (flags-lt n g, weight n (g n), pow-suc 2 n)
 
-flags_bit : (n : ℕ) (g : ℕ → Bool) (k : ℕ) → k < n → bit_at (flags n g) k ≡ g k
+flags_bit : (n : ℕ) (g : ℕ → Bol) (k : ℕ) → k < n → bit_at (flags n g) k ≡ g k
 flags_bit zero g k below = absurd omega
 flags_bit (suc n) g k below = elim (dec_lt k n) [
   | yes lower ↦
-      joined_low (flags n g) (of_bool (g n)) n k (flags-lt n g) lower ∙ flags_bit n g k lower
+      joined_low (flags n g) (of_bol (g n)) n k (flags-lt n g) lower ∙ flags_bit n g k lower
   | no last ↦
       let is : k ≡ n + 0 = omega in
       let same : n ≡ k = omega in
-      ap (bit_at (flags n g + 2 ^ n * of_bool (g n))) is
-      ∙ joined_high (flags n g) (of_bool (g n)) n 0 (flags-lt n g)
+      ap (bit_at (flags n g + 2 ^ n * of_bol (g n))) is
+      ∙ joined_high (flags n g) (of_bol (g n)) n 0 (flags-lt n g)
       ∙ flag_bit (g n)
       ∙ ap g same
 ]

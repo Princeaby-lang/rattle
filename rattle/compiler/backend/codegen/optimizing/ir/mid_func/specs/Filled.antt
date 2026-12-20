@@ -13,18 +13,18 @@ from native.List use drop, get_or, length, length-append, length-map, set, take
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Room : Regs → Type 0
-Room out = (length out.regs ≡ 256) × (out.len ≤ 256)
+abbrev pub Rom : Regs → Type 0
+Rom out = (length out.regs ≡ 256) × (out.len ≤ 256)
 
 abbrev pub ids_of : Regs → List ℕ
 ids_of out = map (λ (r : Reg). r.id) (take out.len out.regs)
 
 abbrev pub Fills : Regs → List ℕ → Type 0
-Fills out rs = Room out × (ids_of out ≡ rs)
+Fills out rs = Rom out × (ids_of out ≡ rs)
 
 -- the list went on by these registers
 abbrev pub Added : Regs → Regs → List ℕ → Type 0
-Added out out' rs = Room out' × (ids_of out' ≡ ids_of out ++ rs)
+Added out out' rs = Rom out' × (ids_of out' ≡ ids_of out ++ rs)
 
 -- one register written at the end of the list
 pub ids_set : (rs : List Reg) (n : ℕ) (r : Reg)
@@ -40,13 +40,13 @@ take-length zero xs l = refl
 take-length (suc k) [] l = absurd omega
 take-length (suc k) (x ∷ xs) l = ap suc (take-length k xs omega)
 
-length_ids : (out : Regs) → Room out → length (ids_of out) ≡ out.len
-length_ids out room =
+length_ids : (out : Regs) → Rom out → length (ids_of out) ≡ out.len
+length_ids out rom =
     length-map (take out.len out.regs) (λ (x : Reg). x.id)
-    ∙ take-length out.len out.regs (omega (room.0, room.1))
+    ∙ take-length out.len out.regs (omega (rom.0, rom.1))
 
 -- what a list went on by says how long it is
-pub Added-len : (a b : Regs) (rs : List ℕ) → Room a → Added a b rs → b.len ≡ a.len + length rs
+pub Added-len : (a b : Regs) (rs : List ℕ) → Rom a → Added a b rs → b.len ≡ a.len + length rs
 Added-len a b rs r p =
     let x = length_ids a r in
     let y = length_ids b p.0 in let z = ap length p.1 ∙ length-append (ids_of a) rs in omega
@@ -56,14 +56,14 @@ pub Added-then :
 Added-then a b c xs ys p q =
     (q.0, q.1 ∙ ap (λ (z : List ℕ). z ++ ys) p.1 ∙ append_assoc (ids_of a) xs ys)
 
-pub Added-none : (a : Regs) → Room a → Added a a []
+pub Added-none : (a : Regs) → Rom a → Added a a []
 Added-none a r = (r, sym (append-nil (ids_of a)))
 
 -- two lists, of which one goes on first
-pub room_for : (n : ℕ) (xs ys : List ℕ)
+pub rom_for : (n : ℕ) (xs ys : List ℕ)
     → n + length (xs ++ ys) ≤ 256
     → (n + length xs ≤ 256) × (n + length xs + length ys ≤ 256)
-room_for n xs ys h = let e = length-append xs ys in (omega, omega)
+rom_for n xs ys h = let e = length-append xs ys in (omega, omega)
 
 -- ---- the rows of a run, one more at a time
 take_next : {A : Type 0} (t : List A) (k : ℕ) (d : A)
@@ -129,8 +129,8 @@ operands_prefix (x ∷ xs) (suc k) =
     let b = length-append (operand_regs x) (operands_regs xs) in
     let c = operands_prefix xs k in omega
 
--- the next operand has room, if all of them have
-pub room_next : (t : List Operand) (r : Run) (k n : ℕ) (d : Operand)
+-- the next operand has rom, if all of them have
+pub rom_next : (t : List Operand) (r : Run) (k n : ℕ) (d : Operand)
     → k < r.len
     → r.first + r.len ≤ length t
     → n + length (operands_regs (rows t r)) ≤ 256
@@ -138,7 +138,7 @@ pub room_next : (t : List Operand) (r : Run) (k n : ℕ) (d : Operand)
         + length (operands_regs (take k (rows t r)))
         + length (operand_regs (get_or t (r.first + k) d))
       ≤ 256
-room_next t r k n d l h room =
+rom_next t r k n d l h rom =
     let next = rows_next t r k d l h in
     let e = ap operands_regs next ∙ operands_next (take k (rows t r)) (get_or t (r.first + k) d) in
     let a =
@@ -147,14 +147,14 @@ room_next t r k n d l h room =
           (operand_regs (get_or t (r.first + k) d)) in
     let b = operands_prefix (rows t r) (suc k) in omega
 
-pub len_after : (a b : Regs) (rs : List ℕ) → Added a b rs → Room a → b.len ≡ a.len + length rs
+pub len_after : (a b : Regs) (rs : List ℕ) → Added a b rs → Rom a → b.len ≡ a.len + length rs
 len_after a b rs p r = Added-len a b rs r p
 
-pub zero_room : (n : ℕ) → n ≤ 256 → 0 + n ≤ 256
-zero_room n h = omega
+pub zero_rom : (n : ℕ) → n ≤ 256 → 0 + n ≤ 256
+zero_rom n h = omega
 
-pub step_room : (a b c n : ℕ) → a ≡ b + c → b + c + n ≤ 256 → a + n ≤ 256
-step_room a b c n e h = omega
+pub step_rom : (a b c n : ℕ) → a ≡ b + c → b + c + n ≤ 256 → a + n ≤ 256
+step_rom a b c n e h = omega
 
 -- the registers of a run of results, one more at a time
 pub ids_next : (t : List Reg) (r : Run) (k : ℕ) (d : Reg)

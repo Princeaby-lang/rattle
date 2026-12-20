@@ -128,7 +128,7 @@ def execSysexit (size : Size32Up) : Sem Unit := do
 /-- An IRET that then faults may leave NMIs blocked, except with `faultingIretUnblocksNmi`. -/
 def unblockNmi : Sem Unit := do
   let evenIfFaulting ←
-    if (← regs).nmiBlocked && !(← quirk .faultingIretUnblocksNmi) then anyBool else pure true
+    if (← regs).nmiBlocked && !(← quirk .faultingIretUnblocksNmi) then anyBol else pure true
   if evenIfFaulting then persist fun r => { r with nmiBlocked := false }
   else modifyRegs fun r => { r with nmiBlocked := false }
 

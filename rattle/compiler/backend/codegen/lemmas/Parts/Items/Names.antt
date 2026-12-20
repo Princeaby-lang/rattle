@@ -11,9 +11,9 @@ from Rattle.recipes.types use data-Reference as Reference
 from Rattle.x64_refinement.specs.Internal.Uses use arms_uses, body_uses, statement_uses
 from RattleLanguage.Syntax use
     Arms, Body, FunctionId, FunctionRef, Local, Statement, arm, assign, block, call,
-    function_pointer, loop, otherwise, skip, store, switch, with_storage, with_witness, ◌⨾◌
+    function_pointer, lop, otherwise, skip, store, switch, with_storage, with_witness, ◌⨾◌
 from RattleTables.Table use IsIn, gather
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some as Some
@@ -26,12 +26,12 @@ mod _ (id : FunctionId) (local : Local) where
   abbrev pointing : Statement
   pointing = assign local (function_pointer plain)
 
-  abbrev IsFound : (is_inside : Bool) → List FunctionRef → List Mention → Type 0
+  abbrev IsFound : (is_inside : Bol) → List FunctionRef → List Mention → Type 0
   IsFound is_inside names all =
       ((is_inside ≡ false) × IsIn plain names) ⊎ IsIn (Some (Reference.Function id)) all
 
   either :
-      {tag : Bool} (first second : List Statement) (a b : List FunctionRef) (x y : List Mention)
+      {tag : Bol} (first second : List Statement) (a b : List FunctionRef) (x y : List Mention)
       → IsIn pointing (first ++ second)
       → (IsIn pointing first → IsFound tag a x)
       → (IsIn pointing second → IsFound tag b y)
@@ -48,15 +48,15 @@ mod _ (id : FunctionId) (local : Local) where
         ]
       ]
 
-  abbrev IsInStatement : Bool → Statement → Type 0
+  abbrev IsInStatement : Bol → Statement → Type 0
   IsInStatement tag it = IsFound tag (statement_names it) (statement_mentions tag it)
 
-  is_itself : (tag : Bool) {it : Statement} → pointing ≡ it → IsInStatement tag it
+  is_itself : (tag : Bol) {it : Statement} → pointing ≡ it → IsInStatement tag it
   is_itself false same = subst (IsInStatement false) same (inl (refl, inl refl))
   is_itself true same = subst (IsInStatement true) same (inr (inl refl))
 
   mutual
-    pointer_in_body : (tag : Bool) (body : Body)
+    pointer_in_body : (tag : Bol) (body : Body)
         → IsIn pointing (body_uses body)
         → IsFound tag (body_names body) (mentions_in tag body)
     pointer_in_body _ skip never = absurd never
@@ -65,7 +65,7 @@ mod _ (id : FunctionId) (local : Local) where
           (statement_mentions tag first) (mentions_in tag rest) found
           (λ own. pointer_in_statement tag first own) λ own. pointer_in_body tag rest own
 
-    pointer_in_statement : (tag : Bool) (statement : Statement)
+    pointer_in_statement : (tag : Bol) (statement : Statement)
         → IsIn pointing (statement_uses statement)
         → IsInStatement tag statement
     pointer_in_statement tag (assign _ _) (inl same) = is_itself tag same
@@ -82,7 +82,7 @@ mod _ (id : FunctionId) (local : Local) where
           (λ own. pointer_in_body tag on_true own) λ own. pointer_in_body tag on_false own
     pointer_in_statement tag (switch _ arms) found = pointer_in_arms tag arms found
     pointer_in_statement tag (block body) found = pointer_in_body tag body found
-    pointer_in_statement tag (loop body) found = pointer_in_body tag body found
+    pointer_in_statement tag (lop body) found = pointer_in_body tag body found
     pointer_in_statement _ (with_witness _ _ terms _ body) found =
         elim (pointer_in_body true body found) [
           | inl (never, _) ↦ absurd (not_true (sym never))
@@ -91,7 +91,7 @@ mod _ (id : FunctionId) (local : Local) where
         ]
     pointer_in_statement _ _ never = absurd never
 
-    pointer_in_arms : (tag : Bool) (arms : Arms)
+    pointer_in_arms : (tag : Bol) (arms : Arms)
         → IsIn pointing (arms_uses arms)
         → IsFound tag (arms_names arms) (arms_mentions tag arms)
     pointer_in_arms tag (arm _ body rest) found =

@@ -9,13 +9,13 @@ from Rattle.flat.specs.Passes.Tracing use bits_of
 from Rattle.flat_ir.specs.Program use
     Binds, Program, SameHeader, has_third, is_jump_to, is_label, op_at
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
-abbrev pub is_idle : Kind → Bool
+abbrev pub is_idle : Kind → Bol
 is_idle Kind.Nothing = true
 is_idle Kind.Constant = true
 is_idle Kind.Label = true
@@ -39,7 +39,7 @@ pub record Search : Type 0 where
   pub place : (label : ℕ) → ℕ
 
 mod _ (search : Search) where
-  abbrev pub is_taken : Op → (number : ℕ) → Bool
+  abbrev pub is_taken : Op → (number : ℕ) → Bol
   is_taken op number =
       let key = bits_of (search.op (op.b - search.base)) % 256 ^ search.width in
       cond (eqb op.x 3) (leb key number) (cond (eqb op.x 4) (eqb number key) (not (eqb number key)))
@@ -170,15 +170,15 @@ mod _ (all : Searches) where
     c = cond (has_third op.kind) (all.shift op.c) op.c;
   }
 
-  abbrev pub MakesRoom : Type 0
-  MakesRoom =
+  abbrev pub MakesRom : Type 0
+  MakesRom =
       (all.shift 0 ≡ 0)
       × ((position : ℕ)
           → all.shift (suc position) ≡ suc (all.shift position) + all.len (suc position))
 
 pub record Inserts (old new : Program) : Type 0 where
   pub all : Searches
-  pub room : MakesRoom all
+  pub rom : MakesRom all
   pub suits : (start : ℕ) → 0 < all.len start → Suits (search_at all start) old
   pub header : SameHeader old new
   pub floats : new.is_float ≡ old.is_float

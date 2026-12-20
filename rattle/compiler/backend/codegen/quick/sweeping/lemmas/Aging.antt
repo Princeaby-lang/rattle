@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside
-from Rattle.flat_ir.specs.Program use IsLoop, Program, gives_value, is_label, op_at
+from Rattle.flat_ir.specs.Program use IsLop, Program, gives_value, is_label, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_machine.specs.Allocated use is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use returns_here
@@ -17,10 +17,10 @@ from Rattle.flat_sweeping.specs.Lives use
     gets, is_barrier, is_firm, sets
 from Rattle.flat_sweeping.specs.Midway use IsGiven, IsOnCourse
 from Rattle.flat_sweeping.specs.Steps use Extent, Fixed, View, called, is_set
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
-from std.Bool use false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -88,8 +88,8 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
     pub is_live : next.needs position ⊆ w.live
     pub saves_live :
         (label : ℕ) → is_label label (op_at old position) ≡ true → w.rows label ⊆ w.live
-    pub loop_starts : (number : ℕ)
-        → (op_at old position).kind ≡ Kind.Loop
+    pub lop_starts : (number : ℕ)
+        → (op_at old position).kind ≡ Kind.Lop
         → next.needs position number ≡ true
         → w.start number ≤ position
     pub has_started : (number : ℕ)
@@ -119,8 +119,8 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
     longer : (life : ℕ) → v.end life ≤ w.end life
     longer life = omega only (ages.rises.each life)
 
-    sooner : (number : ℕ) → w.start number ≤ v.start number
-    sooner number = omega only (ages.starts number, variables.starts number)
+    soner : (number : ℕ) → w.start number ≤ v.start number
+    soner number = omega only (ages.starts number, variables.starts number)
 
     either_place : (Holds : ℕ → Type 0) (other : ℕ)
         → position ≤ other
@@ -189,13 +189,13 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
             later (λ needed. omega only (ages.live_lasts number (ages.is_live number needed)))
             λ after needed. omega only (longer (fixed.count + number),
               variables.needs_last other number after (rw (leaves.needs other after) at needed));
-      loops_start = λ other number later.
+      lops_start = λ other number later.
           either_place
             (λ at.
-              (op_at old at).kind ≡ Kind.Loop → next.needs at number ≡ true → w.start number ≤ at)
-            other later (ages.loop_starts number)
-            λ after kind needed. omega only (sooner number,
-              variables.loops_start other number after kind
+              (op_at old at).kind ≡ Kind.Lop → next.needs at number ≡ true → w.start number ≤ at)
+            other later (ages.lop_starts number)
+            λ after kind needed. omega only (soner number,
+              variables.lops_start other number after kind
                 (rw (leaves.needs other after) at needed));
       starts = λ number. omega only (ages.starts number, variables.starts number);
       have_started = λ other number later.
@@ -204,7 +204,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
               sets number (left fixed w at) || gets number (left fixed w at) ≡ true
               → w.start number ≤ at)
             other later (ages.has_started number)
-            λ after named. omega only (sooner number,
+            λ after named. omega only (soner number,
               variables.have_started other number after (rw (same other after) at named));
       sets_last = λ other number later.
           either_place
@@ -249,7 +249,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
           is_typed = (still_typed number shares.is_typed.0,
               rw (same value later, ages.floats number shares.is_typed.0) shares.is_typed.1);
           is_inside =
-              omega only (shares.is_inside, same_end, sooner number, longer (fixed.count + number));
+              omega only (shares.is_inside, same_end, soner number, longer (fixed.count + number));
           until_set = λ at after.
               rw (same at (omega only (later, after)), same_end) (shares.until_set at after);
           until_placed = λ at after placed. rw same_end (
@@ -270,9 +270,9 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
             λ after reads.
               omega only (longer value,
                 values.reads_last other value after (rw (same other after) at reads));
-      span_loops = λ value label start end loop inside. elim (ages.rises.each value) [
-        | inl kept ↦ rw kept (values.span_loops value label start end loop (rw kept at inside))
-        | inr (_, good) ↦ good.spans label start end loop inside
+      span_lops = λ value label start end lop inside. elim (ages.rises.each value) [
+        | inl kept ↦ rw kept (values.span_lops value label start end lop (rw kept at inside))
+        | inr (_, god) ↦ god.spans label start end lop inside
       ];
       are_ahead = λ value earlier.
           let (unshared, ahead) = values.are_ahead value (omega only earlier) in
@@ -280,11 +280,11 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
             elim (ages.rises.each value) [
               | inl kept ↦
                   omega only (kept, ahead, ages.registers value (omega only (earlier, place)))
-              | inr (_, good) ↦ inr good.reaches
+              | inr (_, god) ↦ inr god.reaches
             ]);
       are_read = λ value inside. elim (ages.rises.each value) [
         | inl kept ↦ values.are_read value (rw kept at inside)
-        | inr (_, good) ↦ good.is_read inside
+        | inr (_, god) ↦ god.is_read inside
       ];
       outlast = λ value later.
           either_place
@@ -319,7 +319,7 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
           | inl unused ↦ inl unused
           | inr is_end ↦ inr (still_end position same turns is_end)
         ])
-        | inr (_, good) ↦ inr good.is_end
+        | inr (_, god) ↦ inr god.is_end
       ];
     }
 
@@ -340,16 +340,16 @@ mod _ {old : Program} {fixed : Fixed} (given : IsGiven old fixed) {position : �
         × (w.stack_slots ≤ 2 ^ 28)
         × (is_outgoing (left fixed w position) && eqb (left fixed w position).x 32 ≡ true
             → (left fixed w position).d < w.stack_slots)
-    pub ascend : Ascend w.loops
-    pub are_open : (loop : Extent)
-        → IsIn loop w.loops
-        → (label : ℕ) × IsLoop old label loop.start loop.end
-          × (loop.start < position)
-          × (position ≤ loop.end)
+    pub ascend : Ascend w.lops
+    pub are_open : (lop : Extent)
+        → IsIn lop w.lops
+        → (label : ℕ) × IsLop old label lop.start lop.end
+          × (lop.start < position)
+          × (position ≤ lop.end)
     pub has_open : (label start end : ℕ)
-        → IsLoop old label start end
+        → IsLop old label start end
         → (start < position) × (position ≤ end)
-        → IsIn (record { start = start; end = end }) w.loops
+        → IsIn (record { start = start; end = end }) w.lops
 
   pub still_lists :
       Lists → AreLists old fixed (suc position) v it → AreLists old fixed position w next

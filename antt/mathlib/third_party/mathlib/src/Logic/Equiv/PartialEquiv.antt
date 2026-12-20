@@ -40,8 +40,8 @@
 --   for instance).
 -- * With option-valued functions, the composition is very neat (it is just the usual composition,
 --   and the domain is restricted automatically). For manifolds, where one wants to discuss
---   thoroughly the smoothness of the maps, this creates however a lot of overhead as one would need
---   to extend all classes of smoothness to option-valued maps.
+--   thoroughly the smothness of the maps, this creates however a lot of overhead as one would need
+--   to extend all classes of smothness to option-valued maps.
 -- * The `PartialEquiv` version as explained above is easier to use for manifolds. The drawback is
 --   that there is extra useless data (the values of `to_fun` and `inv_fun` outside of `source` and
 --   `target`). In particular, the equality notion between partial equivs is not "the right one",
@@ -77,11 +77,11 @@ from mathlib.Prelude.Base use
     ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
     BiheytingAlgebra-to_coheyting_algebra, BiheytingAlgebra-to_heyting_algebra, BijOn, Bijective,
-    BooleanAlgebra-to_biheyting_algebra, CoheytingAlgebra-to_generalized_coheyting_algebra,
+    BoleanAlgebra-to_biheyting_algebra, CoheytingAlgebra-to_generalized_coheyting_algebra,
     Decidable, Disjoint, Empty-coded, EqOn, Equiv-equiv_like-coe,
     GeneralizedCoheytingAlgebra-to_lattice, HasEquiv-Equivˢ⁰-encodes, HeytingAlgebra-to_order_bot,
     Inhabited, InjOn, Injective, InvOn, InvOnᵖ, IsEmpty, LeftInvOn, LeftInvOnᵖ, MapsTo, MapsToᵖ,
-    RightInvOn, SemilatticeInf-to_partial_order, Set, Set-Elem-sort, Set-boolean_algebra,
+    RightInvOn, SemilatticeInf-to_partial_order, Set, Set-Elem-sort, Set-bolean_algebra,
     Set-has_compl, Set-has_empty_collection, Set-has_inter, Set-has_le, Set-has_membership,
     Set-has_sdiff, Set-has_union, Setoid, SurjOn, Surjective, True-inhabited, and_congr_right_iff,
     default, forall_andᵖ, forall_constᵖ, has_equiv_of_setoid, id, nonempty_of_inhabited, or_congr,
@@ -130,13 +130,13 @@ mod Set where
   pub from mathlib.Data.Set.Piecewise.Set use piecewise-eq_of_mem, piecewise-eq_of_not_mem
   pub from mathlib.Data.Set.Prod.Set use pi-univ, univ-prod-univ
   pub from mathlib.Data.Set.Restrict.Set use dom_restrict_apply
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use ite_left
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use ite_left
   unfoldable pub from mathlib.Data.Set.Defs.Set use
       Subsetᵖ, Unwrapᵖ, diff, image, inter, singleton, union, univ
   unfoldable pub from mathlib.Data.Set.Operations.Set use pi, prod, range
   unfoldable pub from mathlib.Data.Set.Restrict.Set use cod_restrict, dom_restrict
   unfoldable pub from mathlib.Logic.Function.Basic.Set use piecewise
-  unfoldable pub from mathlib.Order.BooleanAlgebra.Set.Set use ite
+  unfoldable pub from mathlib.Order.BoleanAlgebra.Set.Set use ite
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
@@ -145,7 +145,7 @@ mod Subtype where
   pub from mathlib.Core.Core.Subtype use ext
   pub from mathlib.Data.Set.Basic.Subtype use mem
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
 
   pub mod Equiv where
@@ -249,7 +249,7 @@ pub mod PartialEquiv where
       (s : Set α) (t : Set β) (ml' : (x : α) → x ∈ s → f x ∈ t) (mr : (x : β) → x ∈ t → g x ∈ s)
       (il : (x : α) → x ∈ s → g (f x) ≐ x) (ir : (x : β) → x ∈ t → f (g x) ≐ x) where
     pub coe-mk : (mk f g s t ml' mr il ir).to_fun ≡ f
-    coe-mk = Root.refl
+    coe-mk = Rot.refl
 
     pub coe_symm_mk : (symm (mk f g s t ml' mr il ir)).to_fun ≡ g
     unfolding symm
@@ -859,14 +859,14 @@ pub mod PartialEquiv where
               (λ f.
                 ((x : α) → e.to_fun x ≡ f.to_fun x)
                 × (((x : β) → (symm e).to_fun x ≡ (symm f).to_fun x) × e.source ≡ f.source))
-              p (λ x. Root.refl, (λ x. Root.refl, Root.refl)),
+              p (λ x. Rot.refl, (λ x. Rot.refl, Rot.refl)),
           λ h. ext h.0 h.1.0 h.1.1)
 
     -- Restricting a partial equivalence to `e.source ∩ s`
     unfoldable pub restr : (e : PartialEquiv α β) (s : Set α) → PartialEquiv α β
     restr e s =
         IsImage.restr {e = e} {s = s} {t = (symm e).to_fun ⁻¹' s}
-          (IsImage.of_symm_preimage-eq Root.refl)
+          (IsImage.of_symm_preimage-eq Rot.refl)
 
     pub restr-coe : (e : PartialEquiv α β) (s : Set α) → (restr e s).to_fun ≡ e.to_fun
     unfolding IsImage.restr restr
@@ -903,7 +903,7 @@ pub mod PartialEquiv where
 
   -- The identity partial equiv
   unfoldable pub refl {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ → PartialEquiv α α
-  refl α = Equiv.to_partial_equiv (Root.Equiv.refl α)
+  refl α = Equiv.to_partial_equiv (Rot.Equiv.refl α)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub refl_source : (refl α).source ≡ Set.univ
@@ -1422,7 +1422,7 @@ pub mod PartialEquiv where
       → prod e e' ≫ₚ prod f f' ≡ prod (e ≫ₚ f) (e' ≫ₚ f')
   unfolding prod trans trans'
   prod_trans e f e' f' =
-      ext (λ x. Root.refl) (λ x. Root.refl)
+      ext (λ x. Rot.refl) (λ x. Rot.refl)
         (Set.ext λ x.
           simp (Set.mem-inter_iff, Set.mem-prod, Set.mem-preimage)
             (λ ((a, b), (c, d)). ((a, c), (b, d)), λ ((a, c), (b, d)). ((a, b), (c, d))))
@@ -1657,7 +1657,7 @@ pub mod InjOn where
 
 pub mod Equiv where
   pub refl_to_partial_equiv {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ → to_partial_equiv (Root.Equiv.refl α) ≡ PartialEquiv.refl α
+      {α : Type ℓ} ⦃cα : Coded α⦄ → to_partial_equiv (Rot.Equiv.refl α) ≡ PartialEquiv.refl α
   unfolding to_partial_equiv PartialEquiv.refl
   refl_to_partial_equiv = refl
 
@@ -1796,12 +1796,12 @@ pub mod PartialEquiv where
         {δ : Type ν} ⦃cδ : Coded δ⦄ (e : PartialEquiv α β) (f' : β ≃ γ) (f'' : γ ≃ δ)
         → trans_equiv (trans_equiv e f') f'' ≡ trans_equiv e (Equiv.trans f' f'')
     trans_equiv-trans_equiv e f' f'' =
-        simp (trans_equiv-eq_trans, Equiv.trans_to_partial_equiv, trans_assoc) Root.refl
+        simp (trans_equiv-eq_trans, Equiv.trans_to_partial_equiv, trans_assoc) Rot.refl
 
     pub trans_trans_equiv {ν} :
         {δ : Type ν} ⦃cδ : Coded δ⦄ (e : PartialEquiv α β) (e' : PartialEquiv β γ) (f'' : γ ≃ δ)
         → trans_equiv (e ≫ₚ e') f'' ≡ e ≫ₚ trans_equiv e' f''
-    trans_trans_equiv e e' f'' = simp (trans_equiv-eq_trans, trans_assoc) Root.refl
+    trans_trans_equiv e e' f'' = simp (trans_equiv-eq_trans, trans_assoc) Rot.refl
 
     pub coe-trans_equiv :
         {f : PartialEquiv α β} {g : β ≃ γ} → (trans_equiv f g).to_fun ≡ ⟦ g ⟧ ∘ f.to_fun

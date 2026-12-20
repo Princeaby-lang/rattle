@@ -3,15 +3,15 @@
 
 import Lean
 open Lean Meta
-/-! `dump OUT OPTION...` loads compiled Lean modules and writes the roots, with all the constants that they use, to the file OUT.
+/-! `dump OUT OPTION...` loads compiled Lean modules and writes the rots, with all the constants that they use, to the file OUT.
 The translator reads that file (src/env.rs has the format). run.sh builds this program together with dump.c.
   -i MODULE   import it
-  -m MODULE   import it; its constants are roots, except for meta code
-  -a MODULE   import it; its constants are roots, except for unsafe and partial ones
+  -m MODULE   import it; its constants are rots, except for meta code
+  -a MODULE   import it; its constants are rots, except for unsafe and partial ones
   -p PREFIX   as -m, for each imported module under the prefix
   -x PART     for -p, leave out the modules outside Mathlib that have a part of this name
-  -r NAME     a root
-  -f FILE     roots, one on each line
+  -r NAME     a rot
+  -f FILE     rots, one on each line
   -l FILE     list in FILE the dumped constants of the modules under the -k prefixes
   -k PREFIX   a prefix for -l
   -t 1        leave out of the list what uses meta code
@@ -22,13 +22,13 @@ The translator reads that file (src/env.rs has the format). run.sh builds this p
 @[extern "d_name"] opaque dName (n : @& Name) : BaseIO UInt32
 @[extern "d_need"] opaque dNeed (n : @& Name) : BaseIO UInt32
 @[extern "d_next"] opaque dNext (u : Unit) : BaseIO Name
-@[extern "d_begin"] opaque dBegin (n : @& Name) (module : UInt32) (first : @& Name) (proof : Bool) : BaseIO Unit
+@[extern "d_begin"] opaque dBegin (n : @& Name) (module : UInt32) (first : @& Name) (prof : Bol) : BaseIO Unit
 @[extern "d_end"] opaque dEnd (u : Unit) : BaseIO Unit
 @[extern "d_link"] opaque dLink (a b : @& Name) : BaseIO Unit
 @[extern "d_word"] opaque dWord (x : UInt32) : BaseIO Unit
-@[extern "d_has"] opaque dHas (n : @& Name) : BaseIO Bool
+@[extern "d_has"] opaque dHas (n : @& Name) : BaseIO Bol
 @[extern "d_nodes"] opaque dNodes (u : Unit) : BaseIO UInt64
-@[extern "d_visit"] opaque dVisit (n : @& Name) : BaseIO Bool
+@[extern "d_visit"] opaque dVisit (n : @& Name) : BaseIO Bol
 @[extern "d_meta"] opaque dMeta (u : Unit) : BaseIO Unit
 @[extern "d_show"] opaque dShow (n : @& Name) : BaseIO String
 @[extern "d_close"] opaque dClose (u : Unit) : BaseIO UInt32
@@ -87,7 +87,7 @@ def block (cs : Consts) (all : List Name) : List Name :=
 def num (n : Nat) : BaseIO Unit := dWord n.toUInt32
 def ident (n : Name) : BaseIO Unit := do dWord (← dName n)
 def idents (ns : List Name) : BaseIO Unit := do num ns.length; ns.forM ident
-def bit (b : Bool) (k : Nat) : Nat := if b then 1 <<< k else 0
+def bit (b : Bol) (k : Nat) : Nat := if b then 1 <<< k else 0
 
 /-- Writes one declaration, in the order in which `Env::read` in src/env.rs reads it. -/
 def emit (cs : Consts) (m : Marks) (n : Name) : IO Unit := do
@@ -134,29 +134,29 @@ def emit (cs : Consts) (m : Marks) (n : Name) : IO Unit := do
     for r in v.rules do ident r.ctor; num r.nfields; dWord (← dTerm r.rhs)
   dEnd ()
 
-def metaRoots : List Name := [`Lean, `IO, `EIO, `BaseIO, `ST, `EST, `Task, `Repr, `ReprAtom, `ToString, `Qq, `Aesop, `ProofWidgets, `Plausible, `System]
-def metaName (n : Name) : Bool :=
+def metaRots : List Name := [`Lean, `IO, `EIO, `BaseIO, `ST, `EST, `Task, `Repr, `ReprAtom, `ToString, `Qq, `Aesop, `ProfWidgets, `Plausible, `System]
+def metaName (n : Name) : Bol :=
   let n := privateToUserName n
-  metaRoots.contains n.getRoot || (`Std.Format).isPrefixOf n || (`Std.ToFormat).isPrefixOf n
-/-- Not a root for -m and -p. A theorem written by hand may name meta code in its statement. -/
-def isMeta (m : Marks) (c : ConstantInfo) : Bool :=
+  metaRots.contains n.getRot || (`Std.Format).isPrefixOf n || (`Std.ToFormat).isPrefixOf n
+/-- Not a rot for -m and -p. A theorem written by hand may name meta code in its statement. -/
+def isMeta (m : Marks) (c : ConstantInfo) : Bol :=
   c.isUnsafe || c.isPartial || c.name == ``sorryAx || m.metas.contains c.name || metaName c.name
     || !(c.isTheorem && m.ranges.contains c.name) && (c.type.find? fun
       | .const k _ => metaName k
       | _ => false).isSome
 
 /-- Meta code as -t sees it: a constant that uses one of these, directly or not, is left out of the list. -/
-def metaSeed (c : ConstantInfo) (mod : Name) : Bool :=
-  let root := (privateToUserName c.name).getRoot
-  c.isUnsafe || c.isPartial || [`Lean, `Qq, `ProofWidgets].contains mod.getRoot
-    || [`IO, `EIO, `BaseIO, `ST, `EST, `Task].contains root
-    || root == `Lean && [`Init.Prelude, `Init.Notation, `Init.Tactics, `Init.Meta, `Init.MetaTypes, `Init.Syntax].any (·.isPrefixOf mod)
+def metaSeed (c : ConstantInfo) (mod : Name) : Bol :=
+  let rot := (privateToUserName c.name).getRot
+  c.isUnsafe || c.isPartial || [`Lean, `Qq, `ProfWidgets].contains mod.getRot
+    || [`IO, `EIO, `BaseIO, `ST, `EST, `Task].contains rot
+    || rot == `Lean && [`Init.Prelude, `Init.Notation, `Init.Tactics, `Init.Meta, `Init.MetaTypes, `Init.Syntax].any (·.isPrefixOf mod)
 
-/-- Roots of every dump. -/
-def always : List Name := [``Nat, ``Nat.add, ``Nat.sub, ``Nat.mul, ``Nat.div, ``Nat.mod, ``Nat.gcd, ``Nat.beq, ``Nat.ble, ``Nat.land, ``Nat.lor, ``Nat.xor, ``Nat.shiftLeft, ``Nat.shiftRight, ``Nat.pow, ``Nat.log2, ``Nat.pred, ``Bool, ``String, ``String.ofList, ``Char, ``Char.ofNat, ``List, ``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind, ``Quot.sound, ``propext, ``Classical.choice, ``Eq, ``HEq, ``And, ``Or, ``Iff, ``Exists, ``Not, ``True, ``False, ``Nonempty, ``Acc, ``WellFounded, ``Decidable, ``PUnit, ``PProd, ``eagerReduce]
+/-- Rots of every dump. -/
+def always : List Name := [``Nat, ``Nat.add, ``Nat.sub, ``Nat.mul, ``Nat.div, ``Nat.mod, ``Nat.gcd, ``Nat.beq, ``Nat.ble, ``Nat.land, ``Nat.lor, ``Nat.xor, ``Nat.shiftLeft, ``Nat.shiftRight, ``Nat.pow, ``Nat.log2, ``Nat.pred, ``Bol, ``String, ``String.ofList, ``Char, ``Char.ofNat, ``List, ``Quot, ``Quot.mk, ``Quot.lift, ``Quot.ind, ``Quot.sound, ``propext, ``Classical.choice, ``Eq, ``HEq, ``And, ``Or, ``Iff, ``Exists, ``Not, ``True, ``False, ``Nonempty, ``Acc, ``WellFounded, ``Decidable, ``PUnit, ``PProd, ``eagerReduce]
 
 unsafe def main (a : List String) : IO Unit := do
-  initSearchPath (← findSysroot)
+  initSearchPath (← findSysrot)
   let out :: a := a | throw <| IO.userError "usage: dump OUT OPTION..."
   let rec pairs : List String → List (String × String)
     | x :: y :: r => (x, y) :: pairs r
@@ -172,22 +172,22 @@ unsafe def main (a : List String) : IO Unit := do
   IO.println s!"{mods.size} modules, {cs.size} constants"
   dOpen out (.const ``PUnit [1]) (.const ``PUnit.unit [1])
   for n in always do discard <| dNeed n
-  let mut roots := opt "-r"
-  for f in opt "-f" do roots := roots ++ (← IO.FS.lines f).toList
-  if !roots.isEmpty then
+  let mut rots := opt "-r"
+  for f in opt "-f" do rots := rots ++ (← IO.FS.lines f).toList
+  if !rots.isEmpty then
     let mut byText : Std.HashMap String Name := {}
     for (n, _) in cs do byText := byText.insert (← dShow n) n
-    for r in roots do
-      let some n := byText[r]? | throw <| IO.userError s!"the root {r} isn't in the imported modules"
+    for r in rots do
+      let some n := byText[r]? | throw <| IO.userError s!"the rot {r} isn't in the imported modules"
       discard <| dNeed n
   let whole := (opt "-m").map String.toName; let under := (opt "-p").map String.toName
   let parts := (opt "-x").map String.toName
   for d in data, n in mods do
-    if whole.contains n || under.any (·.isPrefixOf n) && (n.getRoot == `Mathlib || !n.components.any (parts.contains ·)) then
-      -- In the modules of tactics, only the theorems with a source range (written by hand, not generated) are roots.
-      let tool := [`Mathlib.Tactic, `Mathlib.Util, `Mathlib.Lean, `Mathlib.Testing].any (·.isPrefixOf n)
+    if whole.contains n || under.any (·.isPrefixOf n) && (n.getRot == `Mathlib || !n.components.any (parts.contains ·)) then
+      -- In the modules of tactics, only the theorems with a source range (written by hand, not generated) are rots.
+      let tol := [`Mathlib.Tactic, `Mathlib.Util, `Mathlib.Lean, `Mathlib.Testing].any (·.isPrefixOf n)
       for c in d.constants do
-        if !isMeta m c && (!tool || c.isTheorem && m.ranges.contains c.name) then discard <| dNeed c.name
+        if !isMeta m c && (!tol || c.isTheorem && m.ranges.contains c.name) then discard <| dNeed c.name
   for d in data, n in mods do
     if (opt "-a").contains n.toString then
       for c in d.constants do unless c.isUnsafe || c.isPartial do discard <| dNeed c.name

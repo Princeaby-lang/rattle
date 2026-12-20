@@ -25,7 +25,7 @@ pub struct Read {
 pub enum Leads {
     /// to less than the goal speaks of
     Down,
-    /// so too, but it binds a path's end in the place of what it drops
+    /// so to, but it binds a path's end in the place of what it drops
     Anew,
     /// to another statement about just the same
     Across,
@@ -43,20 +43,20 @@ pub trait Leading {
     fn a_plain_path(&mut self, cx: Cx, ty: Val) -> Option<(Val, Val, Val)>;
     fn level_of(&mut self, cx: Cx, goal: Val) -> Option<(Val, u32)>;
     fn level_under(&mut self, cx: Cx, ty: Val, own: usize) -> Option<(Val, u32)>;
-    fn is_bare(&mut self, cx: Cx, ty: Val) -> bool;
-    fn statement(&mut self, cx: Cx, ty: Val, decisions: bool) -> Read;
-    fn spelled(&mut self, cx: Cx, v: Val, whole: bool) -> Tm;
-    fn may_compute(&mut self, t: Tm) -> bool;
-    fn is_a_part(&mut self, _: (Tm, u32), _: (Tm, u32), base: u32) -> Option<bool>;
+    fn is_bare(&mut self, cx: Cx, ty: Val) -> bol;
+    fn statement(&mut self, cx: Cx, ty: Val, decisions: bol) -> Read;
+    fn spelled(&mut self, cx: Cx, v: Val, whole: bol) -> Tm;
+    fn may_compute(&mut self, t: Tm) -> bol;
+    fn is_a_part(&mut self, _: (Tm, u32), _: (Tm, u32), base: u32) -> Option<bol>;
     fn levels_at_the_head(&mut self, its: &Read) -> Option<Vec<Level>>;
-    fn wholes(&mut self, cx: Cx, goal: Val, normal: bool) -> Wholes;
+    fn wholes(&mut self, cx: Cx, goal: Val, normal: bol) -> Wholes;
     fn bound_by_a_level(&mut self, cx: Cx, ty: Val, all: usize) -> u32;
-    fn leads(&mut self, cx: Cx, _: (&Wholes, Option<Tm>), premise: Val, normal: bool) -> Leads;
+    fn leads(&mut self, cx: Cx, _: (&Wholes, Option<Tm>), premise: Val, normal: bol) -> Leads;
 }
 
 impl Leading for Tc<'_, '_> {
     fn dec(&mut self) -> Option<(DataId, u32)> {
-        Some(self.sort_id(self.looks.prim()?.dec))
+        Some(self.sort_id(self.loks.prim()?.dec))
     }
 
     /// `P`, if the type is `Dec P`.
@@ -121,12 +121,12 @@ impl Leading for Tc<'_, '_> {
     }
 
     /// The type binds nothing but a level's own arguments.
-    fn is_bare(&mut self, cx: Cx, ty: Val) -> bool {
+    fn is_bare(&mut self, cx: Cx, ty: Val) -> bol {
         self.m.force(ty).tag() != Tag::Pi || self.level_of(cx, ty).is_some()
     }
 
     /// `decisions`: a path that is decided speaks of what the path speaks of.
-    fn statement(&mut self, mut cx: Cx, mut ty: Val, decisions: bool) -> Read {
+    fn statement(&mut self, mut cx: Cx, mut ty: Val, decisions: bol) -> Read {
         let (mut binds, mut subjects) = (Vec::new(), Vec::new());
         while let Some((dom, pi)) = self.term_pi(ty) {
             let x;
@@ -167,14 +167,14 @@ impl Leading for Tc<'_, '_> {
     }
 
     /// With binders unnamed; `whole`: in normal form.
-    fn spelled(&mut self, cx: Cx, v: Val, whole: bool) -> Tm {
+    fn spelled(&mut self, cx: Cx, v: Val, whole: bol) -> Tm {
         self.normal(cx, v, Val::NONE, whole)
             .unwrap_or_else(|| self.m.quote(cx, v))
     }
 
     /// A call of a definition that unfolds here, or what takes such a call apart, may drop what it holds.
-    fn may_compute(&mut self, mut t: Tm) -> bool {
-        loop {
+    fn may_compute(&mut self, mut t: Tm) -> bol {
+        lop {
             let (head, args) = spine(self.m.terms, t);
             t = match self.m.node(head) {
                 Node::Def(..) => {
@@ -194,20 +194,20 @@ impl Leading for Tc<'_, '_> {
     }
 
     /// Whether `all` is written in `whole`, and if so whether it is all of it. A variable from `base` on stands for any binder above the place, and `all` may be a
-    /// part applied to such variables. Nothing is looked for inside a call that may compute.
+    /// part applied to such variables. Nothing is loked for inside a call that may compute.
     fn is_a_part(
         &mut self,
         (whole, its_depth): (Tm, u32),
         (all, depth): (Tm, u32),
         base: u32,
-    ) -> Option<bool> {
+    ) -> Option<bol> {
         let (terms, mut q) = (self.m.terms, all);
         let level = |x: u32, above: u32, depth: u32| {
             x.checked_sub(above)
                 .map(|x| depth - 1 - x)
                 .filter(|&l| l < base)
         };
-        loop {
+        lop {
             let (mut places, mut seen) = (vec![(whole, 0, true)], Set::default());
             while let Some((place, above, mut alike)) = places.pop() {
                 if !seen.insert((place, above, alike)) {
@@ -270,7 +270,7 @@ impl Leading for Tc<'_, '_> {
         Some(self.m.terms.levels(levels).to_vec())
     }
 
-    fn wholes(&mut self, cx: Cx, goal: Val, normal: bool) -> Wholes {
+    fn wholes(&mut self, cx: Cx, goal: Val, normal: bol) -> Wholes {
         let its = self.statement(cx, goal, true);
         let highest = self
             .levels_at_the_head(&its)
@@ -310,7 +310,7 @@ impl Leading for Tc<'_, '_> {
         cx: Cx,
         ((wholes, highest), pairs): (&Wholes, Option<Tm>),
         premise: Val,
-        normal: bool,
+        normal: bol,
     ) -> Leads {
         let (base, its) = (cx.depth, self.statement(cx, premise, true));
         let depth = its.cx.depth;
@@ -357,7 +357,7 @@ impl Leading for Tc<'_, '_> {
         // a variable that the premise binds, and the pairs, stand for something only where nothing is kept
         let none_kept = !kept.contains(&true);
         let left = |n: usize| kept.get(n).map_or(none_kept, |kept| !kept);
-        let below = |of: &Vec<Option<bool>>| {
+        let below = |of: &Vec<Option<bol>>| {
             (0..all.len()).any(|n| left(n) && of[n].is_some_and(|all| !all || n == wholes.len()))
         };
         let less = kept.contains(&false) && rest.iter().all(below) && (none_kept || !binds_one);

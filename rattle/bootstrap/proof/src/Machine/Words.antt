@@ -8,26 +8,26 @@ from Rattle.assembler.specs.Instructions use Bits16, Bits32, Bits64, Bits8, Widt
 from Rattle.assembler.specs.Lemmas.Bytes use load-lt, load_cong, stored_writes
 from Rattle.assembler.specs.Loaded use sign_extend
 from Rattle.assembler.specs.Machine use bit, bit_count, byte_count, load as read, signed_shr, stored
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use in_range, range
 from RattleLemmas.Bits use count_low_ones
-from RattleLemmas.Proofs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
+from RattleLemmas.Profs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
 from RattleMini.Item use Item
 from RattleMini.Words use
-    Binary, Command, Half, Unary, Word, above, add, address_of, and, below, binary, branch, choose,
+    Binary, Command, Half, Unary, Word, above, add, address_of, and, below, binary, branch, chose,
     compare_bytes, copy, count_ones, divide, fill_bytes, high, is_below, is_equal, is_less,
     leading_zeros, load, long_quotient, long_remainder, low, move_bytes, multiply, multiply_high,
     number, or, remainder, shift_left, shift_right, shift_right_signed, sign_extend_from, skip,
     spread, store, store_long, subtract, thread_pointer, trailing_zeros, unary, xor, zero_extend,
     ◌⨾◌
-from RattleMiniProof.Machine.Meaning use
+from RattleMiniProf.Machine.Meaning use
     AllIn, CanApply, CanCompute, CanRun, Frame, Rights, address_for, after, apply, apply_unary,
     compared, half_of, joined, value, written
-from RattleMiniProof.Machine.Scene use Fits
+from RattleMiniProf.Machine.Scene use Fits
 from native.Bits use bit_and-le_left, bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-le_self, mod-le, mod-lt, mul-le-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -46,7 +46,7 @@ unfolding count_low_ones
 ones_fit zero _ = omega
 ones_fit (suc width) n = omega only (ones_fit width (n / 2))
 
-bit_fits : (b : Bool) → bit b < 2 ^ 64
+bit_fits : (b : Bol) → bit b < 2 ^ 64
 bit_fits true = omega
 bit_fits false = omega
 
@@ -116,7 +116,7 @@ address_is_word frame fits item = by_place (frame.places item) refl
 
 -- ---- Parts of memory
 
-mod _ {old new : ℕ → ℕ} {test : ℕ → Bool}
+mod _ {old new : ℕ → ℕ} {test : ℕ → Bol}
     (same : (address : ℕ) → test address ≡ true → new address ≡ old address) where
   same_read :
       (size address : ℕ) → AllIn test address size → read size address new ≡ read size address old
@@ -170,7 +170,7 @@ written_has_bytes to size new bytes address inside outside =
     by_test (in_range (range to size) address) (λ is_in. rw is_in inside)
       λ is_out. rw is_out outside
 
-is_outside : (test : ℕ → Bool) (to size address : ℕ)
+is_outside : (test : ℕ → Bol) (to size address : ℕ)
     → AllIn test to size
     → test address ≡ false
     → (address < to) ⊎ (to + size ≤ address)
@@ -185,7 +185,7 @@ written_keeps : (to size : ℕ) (new bytes : ℕ → ℕ) (address : ℕ)
 written_keeps to size new bytes address outside =
     let is_out : in_range (range to size) address ≡ false = grind_qf only outside in rw is_out refl
 
-all_in_more : {test more : ℕ → Bool} {start size : ℕ}
+all_in_more : {test more : ℕ → Bol} {start size : ℕ}
     → ((address : ℕ) → test address ≡ true → more address ≡ true)
     → AllIn test start size
     → AllIn more start size
@@ -214,7 +214,7 @@ mod _ {frame : Frame} {rights : Rights} where
   value_is_word _ (unary op _) _ = unary_is_word op _
   value_is_word fits (binary op a b) can =
       apply_is_word op _ _ (value_is_word fits a can.0) (value_is_word fits b can.1)
-  value_is_word {bytes} fits (choose test a b) can =
+  value_is_word {bytes} fits (chose test a b) can =
       by_zero (value frame bytes test)
         (λ is_zero holds. rw holds (value_is_word fits b (can.2 is_zero)))
         λ is_not fails. rw fails (value_is_word fits a (can.1 is_not))
@@ -244,7 +244,7 @@ mod _ {frame : Frame} {rights : Rights} where
       let (a, can_a) = same_value same first can.0 in
       let (b, can_b) = same_value same second can.1 in
       (λ i. apply op (a i) (b i), (can_a, can_b, subst⁻¹ (CanApply op) b can.2))
-  same_value {old} same (choose test first second) can =
+  same_value {old} same (chose test first second) can =
       let (t, can_t) = same_value same test can.0 in
       (by_zero (value frame old test)
           (λ is_zero holds. rw (t, holds) (same_value same second (can.2 is_zero)).0)
@@ -287,7 +287,7 @@ mod _ {frame : Frame} {rights : Rights} where
   can_compute_more within (unary _ a) can = can_compute_more within a can
   can_compute_more within (binary _ a b) can =
       (can_compute_more within a can.0, can_compute_more within b can.1, can.2)
-  can_compute_more within (choose test a b) can = (can_compute_more within test can.0,
+  can_compute_more within (chose test a b) can = (can_compute_more within test can.0,
       λ is_not. can_compute_more within a (can.1 is_not),
       λ is_zero. can_compute_more within b (can.2 is_zero))
   can_compute_more within (long_quotient _ a b c d) can = (can_compute_more within a can.0,

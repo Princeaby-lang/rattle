@@ -7,16 +7,16 @@ mod Keeping {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use rewriting_latest
 use Rattle.heap.crate.goals {𝓁} as goals
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use call, leave
-from Rattle.heap.crate.proofs.Calling.Calls {𝓁} use to_queue_push, to_queue_remove
-from Rattle.heap.crate.proofs.Calling.Meeting {𝓁} use meet, meeting
-from Rattle.heap.crate.proofs.Calling.Spares {𝓁} use
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use call, leave
+from Rattle.heap.crate.profs.Calling.Calls {𝓁} use to_queue_push, to_queue_remove
+from Rattle.heap.crate.profs.Calling.Meeting {𝓁} use meet, meeting
+from Rattle.heap.crate.profs.Calling.Spares {𝓁} use
     in_vacant_pop, in_vacant_push, in_vacant_reset, in_vacant_shrink, in_vacant_step,
     to_vacant_shrink, to_vacant_step
-from Rattle.heap.crate.proofs.Calling.Vacant {𝓁} use to_vacant_give_up
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use cond_in
-from Rattle.heap.crate.proofs.Mapping {𝓁} use or_nothing
-from Rattle.heap.crate.proofs.Vacant.Laws {𝓁} use
+from Rattle.heap.crate.profs.Calling.Vacant {𝓁} use to_vacant_give_up
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use cond_in
+from Rattle.heap.crate.profs.Mapping {𝓁} use or_nothing
+from Rattle.heap.crate.profs.Vacant.Laws {𝓁} use
     first_spare, parts, some_spare, spares_in, spares_out
 from Rattle.heap.specs.Basics use each
 from Rattle.heap.specs.Layout use header_of
@@ -30,22 +30,22 @@ from RattleOwnership.Place {𝓁} use points
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use a_usize
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Effects {𝓁} use addressing
 from RattleSep.Statements.Scalars use space_at_least, usize_difference, usize_result, usize_type
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, arriving, assigning, branching, computing, joining, looping, repeating, returning,
+    Invariant, arriving, assigning, branching, computing, joining, loping, repeating, returning,
     rewriting
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], map, ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -60,7 +60,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "queue" ] [ "head", "links" ] itself
     head ← obtain "head" itself
     loading _ _ "head" refl itself
-    have [ "head", "links" ] [ "queue" ] (mono (choosing _ head itself) itself)
+    have [ "head", "links" ] [ "queue" ] (mono (chosing _ head itself) itself)
     past_copies refl
     assigning refl
     assigning refl
@@ -77,15 +77,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "queue" ] [ "queue", "link" ] itself
       loading _ _ "count" refl itself
       computing refl (usize_difference count 1 omega omega)
-      storing "count" refl (points_room _ _ _)
+      storing "count" refl (points_rom _ _ _)
       _ ← call (to_vacant_step here refl p) parts "spares" refl (
           spares_in p rest (count - 1) c omega (omega, limited, few, short) it
-          ⨾ choosing _ (count - 1) itself)
+          ⨾ chosing _ (count - 1) itself)
       past_copies refl
       returning refl
       leave _ [ "spares", "vacant", "link" ] refl (header_of s) refl (
           mono itself
-            (choosing _ (s, refl) itself ⨾ or_nothing (eqb s.address 0) (some_vacant (header_of s))))
+            (chosing _ (s, refl) itself ⨾ or_nothing (eqb s.address 0) (some_vacant (header_of s))))
     have parts [ "spares" ] (spares_in p members count c is in_range it)
     meeting 0 [ "spares" ] "spares" (mean (spares_left p count)) λ raised. do
       (members, c, is, in_range, it) ← obtain "spares" (spares_out p count)
@@ -102,10 +102,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let less : c.limit < 64 = grind only below_most
           loading _ _ "given up" refl itself
           computing refl (usize_difference c.given_up 1 omega omega)
-          storing "given up" refl (points_room _ _ _)
+          storing "given up" refl (points_rom _ _ _)
           loading _ _ "limit" refl itself
           computing refl (usize_result (c.limit + 1) omega)
-          storing "limit" refl (points_room _ _ _)
+          storing "limit" refl (points_rom _ _ _)
           have parts [ "spares" ] (
               spares_in p members count
                 (record c { limit = c.limit + 1; given_up = c.given_up - 1 }) is
@@ -117,10 +117,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       meet raised refl itself
     (members, c, is, in_range, it) ← obtain "spares" (spares_out p count)
     have [ "spares" ] parts itself
-    storing "fewest" refl (points_room _ _ _)
+    storing "fewest" refl (points_rom _ _ _)
     have parts [ "spares" ] (
         spares_in p members count (record c { fewest = 0 }) is in_range it
-        ⨾ choosing _ count itself)
+        ⨾ chosing _ count itself)
     past_copies refl
     returning refl
     leave _ [ "spares" ] refl head.0 refl
@@ -137,8 +137,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     loading _ _ "count" refl itself
     loading _ _ "limit" refl itself
     assigning refl
-    _ ← branching refl λ has_room. do
-      let less : count < c.limit = grind only has_room
+    _ ← branching refl λ has_rom. do
+      let less : count < c.limit = grind only has_rom
       (s, is_header) ← obtain "segment" itself
       have [ "segment" ] [ "vacant", "link" ] itself
       rewriting 1 refl (ap ptr is_header)
@@ -149,11 +149,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             [ "queue", "link" ] "queue" refl itself
       loading _ _ "count" refl itself
       computing refl (usize_result (count + 1) omega)
-      storing "count" refl (points_room _ _ _)
+      storing "count" refl (points_rom _ _ _)
       have [ "vacant", "members" ] [ "members" ] itself
       _ ← call (to_vacant_step here refl p) parts "spares" refl (
           spares_in p (s ∷ members) (count + 1) c omega (omega, limited, few, short) it
-          ⨾ choosing _ (count + 1) itself)
+          ⨾ chosing _ (count + 1) itself)
       past_copies refl
       returning refl
       leave _ [ "spares" ] refl true refl alone
@@ -164,17 +164,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let less : c.given_up < 64 = grind only below_most
       loading _ _ "given up" refl itself
       computing refl (usize_result (c.given_up + 1) omega)
-      storing "given up" refl (points_room _ _ _)
+      storing "given up" refl (points_rom _ _ _)
       past_copies refl
       returning refl
       have parts [ "spares" ] (
           spares_in p members count (record c { given_up = c.given_up + 1 }) is
             (within, limited, omega, short) it
-          ⨾ choosing _ count itself)
+          ⨾ chosing _ count itself)
       leave _ [ "spares", "segment" ] refl false refl itself
     past_copies refl
     returning refl
-    have parts [ "spares" ] (spares_in p members count c is in_range it ⨾ choosing _ count itself)
+    have parts [ "spares" ] (spares_in p members count c is in_range it ⨾ chosing _ count itself)
     leave _ [ "spares", "segment" ] refl false refl itself
 
   pub vacant-reset-by_hand : goals.vacant-reset
@@ -188,13 +188,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (spares_in p members count c is in_range it)
     (members, c, is, in_range, _) ← obtain "spares" (spares_out p (count - count))
     have [ "spares" ] parts itself
-    storing "limit" refl (points_room _ _ _)
-    storing "given up" refl (points_room _ _ _)
+    storing "limit" refl (points_rom _ _ _)
+    storing "given up" refl (points_rom _ _ _)
     returning refl
     leave _ parts refl tt refl (
         spares_in p members (count - count) (record c { limit = 0; given_up = 0 }) is
           (omega, omega, omega, in_range.3) it
-        ⨾ choosing _ (count - count) itself)
+        ⨾ chosing _ (count - count) itself)
 
   pub vacant-step-by_hand : goals.vacant-step
   vacant-step-by_hand = in_vacant_step λ B t here τ p. do
@@ -215,7 +215,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     (fewest, at_most) ← joining lowered [ "fewest" ] "fewest" do
       not_less ← branching refl λ _. do
         loading _ _ "count" refl itself
-        storing "fewest" refl (points_room _ _ _)
+        storing "fewest" refl (points_rom _ _ _)
         arriving (count, omega) [ "fewest" ] refl itself itself tt
       arriving (c.fewest, grind only not_less) [ "fewest" ] refl itself itself tt
     let now = record c { fewest = fewest }
@@ -228,26 +228,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let less : c.steps < 16 * c.limit = grind only goes_on
       loading _ _ "steps" refl itself
       computing refl (usize_result (c.steps + 1) omega)
-      storing "steps" refl (points_room _ _ _)
+      storing "steps" refl (points_rom _ _ _)
       returning refl
       leave _ parts refl tt refl (
           spares_in p members count (record now { steps = c.steps + 1 }) is
             (within, limited, few, omega) it
-          ⨾ choosing _ count itself)
+          ⨾ chosing _ count itself)
     loading _ _ "fewest" refl itself
     _ ←
         call (to_vacant_shrink here refl count p fewest at_most) parts "spares" refl
           (spares_in p members count now is in_range it)
     (members, c, is, in_range, _) ← obtain "spares" (spares_out p (count - fewest))
     have [ "spares" ] parts itself
-    storing "steps" refl (points_room _ _ _)
+    storing "steps" refl (points_rom _ _ _)
     loading _ _ "count" refl itself
-    storing "fewest" refl (points_room _ _ _)
+    storing "fewest" refl (points_rom _ _ _)
     returning refl
     leave _ parts refl tt refl (
         spares_in p members (count - fewest) (record c { steps = 0; fewest = count - fewest }) is
           (in_range.0, in_range.1, in_range.2, omega) it
-        ⨾ choosing _ (count - fewest) itself)
+        ⨾ chosing _ (count - fewest) itself)
 
   pub vacant-shrink-by_hand : goals.vacant-shrink
   vacant-shrink-by_hand = in_vacant_shrink λ B t here τ all p amount at_most. do
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     }
     past_copies refl
     left ←
-        looping giving_up amount [ "pre" ] "spares" refl
+        loping giving_up amount [ "pre" ] "spares" refl
           (along {y = all - amount + amount} (λ n. mean (spares_left p n)) omega)
     let count = all - amount + left
     assigning refl
@@ -272,7 +272,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "queue" ] [ "head", "links" ] itself
       head ← obtain "head" itself
       loading _ _ "head" refl itself
-      have [ "head", "links" ] [ "queue" ] (mono (choosing _ head itself) itself)
+      have [ "head", "links" ] [ "queue" ] (mono (chosing _ head itself) itself)
       let (s, rest, are, is_first) = some_spare members head.0 head.1 omega
       let shorter : count ≡ suc (length rest) = omega (ap length are)
       have [ "queue", "members" ] [ "queue", "vacant", "members" ] (
@@ -286,13 +286,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       past_copies refl
       _ ←
           call (to_vacant_give_up here refl (header_of s)) [ "vacant", "link" ] "_" refl
-            (choosing _ (s, refl) itself)
+            (chosing _ (s, refl) itself)
       loading _ _ "count" refl itself
       computing refl (usize_difference count 1 omega omega)
-      storing "count" refl (points_room _ _ _)
+      storing "count" refl (points_rom _ _ _)
       loading _ _ "limit" refl itself
       computing refl (usize_difference c.limit 1 omega omega)
-      storing "limit" refl (points_room _ _ _)
+      storing "limit" refl (points_rom _ _ _)
       computing refl (usize_difference left 1 omega omega)
       repeating (left - 1) parts refl
           (spares_in p rest (count - 1) (record c { limit = c.limit - 1 }) omega

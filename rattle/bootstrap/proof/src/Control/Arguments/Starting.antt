@@ -13,22 +13,22 @@ from Rattle.x64_refinement.specs.Convention use
     type_size, word_passing, word_register
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMemory.Memory use Memory
 from RattleMini.Frames use Home
 from RattleMini.Statements.Calls use is_word
-from RattleMiniProof.Activation.Changes use IsHome, is_ordered, is_unreachable
-from RattleMiniProof.Control.Arguments.Laying use SameAbove, StandsBy, StandsFor, still_stands
-from RattleMiniProof.Control.Passing use passing_of
-from RattleMiniProof.Host use any_view
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Changes use IsHome, is_ordered, is_unreachable
+from RattleMiniProf.Control.Arguments.Laying use SameAbove, StandsBy, StandsFor, still_stands
+from RattleMiniProf.Control.Passing use passing_of
+from RattleMiniProf.Host use any_view
+from RattleMiniProf.Invariant use
     Activation, HasRegisters, IsFrame, Scope, encoding_in, entry_core, frame_pointer, stack_pointer
-from RattleMiniProof.Objects.Layouts use is_type_size
-from native.Bool use ltb
+from RattleMiniProf.Objects.Layouts use is_type_size
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -89,7 +89,7 @@ mod _ {linked : Linked} (this : Activation linked) where
       pub frame : IsFrame this scope locals memory s.bytes
       pub returns_to : load 8 (stack_pointer this - 8) s.bytes ≡ back
       pub can_return : back < 2 ^ 47
-      pub has_room : this.plan.limit + 8 * (length values - 6) ≤ this.plan.size
+      pub has_rom : this.plan.limit + 8 * (length values - 6) ≤ this.plan.size
       pub arguments : HaveArrived s 0 values
 
 mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals : Locals}
@@ -129,7 +129,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
         frame = rw same_bytes called.frame;
         returns_to = rw same_bytes called.returns_to;
         can_return = called.can_return;
-        has_room = called.has_room;
+        has_rom = called.has_rom;
         arguments =
             still_arrived {locals = locals} s t values 0 (λ _ _. rw (same_registers, same_bytes))
               (λ address _ i. same_bytes i address) called.arguments;
@@ -141,7 +141,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
   has_top _ =
       let order = is_ordered this in
       let counts = (taken_after values 0 none_taken (refl, refl)).1 in
-      omega only (counts, called.has_stack, called.has_room, order.has_frame)
+      omega only (counts, called.has_stack, called.has_rom, order.has_frame)
 
   mod _ (passing : Passing) {other : ℕ → ℕ}
       (well_formed : IsWellFormed this.host.setting memory other) where
@@ -160,7 +160,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
               omega only (counts, called.has_stack) in
             rw (test, is_late, at)
 
-    has_argument : (is_word : Bool) (value : Value) (taken : Taken) (word : ℕ)
+    has_argument : (is_word : Bol) (value : Value) (taken : Taken) (word : ℕ)
         → slot_word this.host.setting (signature_with values passing) s (next_word taken) ≡ word
         → StandsBy this scope memory is_word s.bytes value word
         → HasArgument this.host.setting

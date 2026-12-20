@@ -7,8 +7,8 @@
 use crate::elab::error::ElabErrorKind;
 use crate::session::{CheckOptions, Checked, DeclReport, Status, check_file_with};
 
-/// An identity type as a data family, Booleans, unary numbers, and `even big`, which takes some 50,000 steps to compute.
-const PRE: &str = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bool : Type 0 where\n  false true : Bool\n\ndata ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\nabbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bool\neven zero = true\neven (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev big : ℕ\nbig = mul 180 180\n\nabbrev idN : ℕ → ℕ\nidN n = n\n\nabbrev fz : Bool\nfz = false\n\n";
+/// An identity type as a data family, Boleans, unary numbers, and `even big`, which takes some 50,000 steps to compute.
+const PRE: &str = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bol : Type 0 where\n  false true : Bol\n\ndata ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\nabbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bol\neven zero = true\neven (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev big : ℕ\nbig = mul 180 180\n\nabbrev idN : ℕ → ℕ\nidN n = n\n\nabbrev fz : Bol\nfz = false\n\n";
 
 /// What `even big` takes at the least, and what a declaration that does not compute it takes at the most.
 const LONG: u64 = 20_000;
@@ -31,7 +31,7 @@ fn run_within(text: &str, steps: u64) -> Checked {
 fn lied_to_within(text: &str, steps: u64) -> Checked {
     let text = format!("{PRE}{}{text}", super::HONEST_AND_LIAR);
     antt_terms::with_large_stack(move |stack| {
-        let _lies = super::TheDoorLies::here();
+        let _lies = super::TheDorLies::here();
         check_file_with(
             &text,
             CheckOptions::under(antt_terms::store::Limits::on(stack).with_max_steps(steps)),
@@ -58,9 +58,9 @@ fn refused_at_once(d: &DeclReport) {
 
 /// The computation is run by the kernel and not by the elaborator: with no argument, and under arguments that are variables.
 #[test]
-fn a_proof_by_computation_is_run_once() {
+fn a_prof_by_computation_is_run_once() {
     let c = run(
-        "p : Id Bool (even big) true\np = refl\n\nq : (n : ℕ) → Id Bool (even big) true\nq n = refl\n",
+        "p : Id Bol (even big) true\np = refl\n\nq : (n : ℕ) → Id Bol (even big) true\nq n = refl\n",
     );
     for name in ["p", "q"] {
         let d = decl(&c, name);
@@ -77,7 +77,7 @@ fn a_proof_by_computation_is_run_once() {
 /// makes the words.
 #[test]
 fn one_that_fails_is_told_in_the_elaborators_words_and_is_run_twice() {
-    let c = run("p : Id Bool (even big) false\np = refl\n");
+    let c = run("p : Id Bol (even big) false\np = refl\n");
     let d = decl(&c, "p");
     assert_eq!(d.status, Status::Rejected);
     assert_eq!(
@@ -102,8 +102,8 @@ fn one_that_fails_is_told_in_the_elaborators_words_and_is_run_twice() {
 #[test]
 fn the_times_add_up_as_the_steps_do() {
     let c = run(
-        "p : Id Bool (even big) false\np = refl\n\nq : Id Bool (even big) true\nq = {! refl !}\n\n\
-         mutual\n  r : ℕ → Id Bool (even big) true\n  r zero = {! refl !}\n  r (suc n) = s n\n  s : ℕ → Id Bool (even big) true\n  s zero = refl\n  s (suc n) = r n\n",
+        "p : Id Bol (even big) false\np = refl\n\nq : Id Bol (even big) true\nq = {! refl !}\n\n\
+         mutual\n  r : ℕ → Id Bol (even big) true\n  r zero = {! refl !}\n  r (suc n) = s n\n  s : ℕ → Id Bol (even big) true\n  s zero = refl\n  s (suc n) = r n\n",
     );
     for name in ["p", "q", "r"] {
         let d = decl(&c, name);
@@ -117,7 +117,7 @@ fn the_times_add_up_as_the_steps_do() {
     }
 }
 
-/// A block with holes in two members reports what it took once.
+/// A block with holes in two members reports what it tok once.
 #[test]
 fn a_block_with_two_holes_reports_its_figures_once() {
     let c = run(
@@ -150,9 +150,9 @@ fn what_remains_after_the_last_blank_is_left() {
 #[test]
 fn what_waited_for_a_blank_is_left_when_it_is_woken() {
     let pre = format!(
-        "{SAME}data Ok (n : ℕ) : Type 0 where\n  ok : Ok n\n\naxiom k : {{n : ℕ}} → even n ≡ true → Id Bool (even n) true → Ok n\n\
+        "{SAME}data Ok (n : ℕ) : Type 0 where\n  ok : Ok n\n\naxiom k : {{n : ℕ}} → even n ≡ true → Id Bol (even n) true → Ok n\n\
          axiom l : {{n : ℕ}} → even n ≡ true → Ok n → ℕ\naxiom m : {{n : ℕ}} (e : even n ≡ true) → e ≡ e → Ok n\naxiom of_big : Ok big\n\n\
-         abbrev F : Bool → Type 0\nF true = Bool\nF false = ℕ → ℕ\n\naxiom w : {{n : ℕ}} → F (even n) × ℕ → Ok n\naxiom u : (n : ℕ) → Ok n → ℕ\n\n"
+         abbrev F : Bol → Type 0\nF true = Bol\nF false = ℕ → ℕ\n\naxiom w : {{n : ℕ}} → F (even n) × ℕ → Ok n\naxiom u : (n : ℕ) → Ok n → ℕ\n\n"
     );
     let c = run(&format!(
         "{pre}p : Ok big\np = k same refl\n\nq : ℕ → ℕ × ℕ\nq x = (x, l same of_big)\n\nr : Ok big\nr = m same same\n\n\
@@ -181,15 +181,15 @@ fn what_waited_for_a_blank_is_left_when_it_is_woken() {
     }
 }
 
-/// After a look-ahead whose comparison has held since, a part that still waits does not have the result type compared again.
+/// After a lok-ahead whose comparison has held since, a part that still waits does not have the result type compared again.
 #[test]
 fn a_part_that_waits_costs_no_second_comparison() {
     let steps = |n: &str| {
         let c = run(&format!(
-            "data Ok (n : ℕ) : Type 0 where\n\nabbrev F : Bool → Type 0\nF true = Bool\nF false = ℕ → ℕ\n\nabbrev H : Bool → Type 0\nH true = Ok 2\nH false = Ok 1\n\n\
-             record Box (A : Type 0) : Type 0 where\n  out : A\n\ndata Tri (A B : Type 0) (b : Bool) : Type 0 where\n\n\
-             abbrev box : Box Bool\nbox = record {{ out = true }}\n\naxiom of2 : Ok 2\naxiom bt : Id Bool true true\n\
-             axiom s : (j n : ℕ) {{A : Type 0}} {{b : Bool}} → Box (F (even n)) → A → Id Bool b true → Tri A (H b) (even (mul j 60))\n\n\
+            "data Ok (n : ℕ) : Type 0 where\n\nabbrev F : Bol → Type 0\nF true = Bol\nF false = ℕ → ℕ\n\nabbrev H : Bol → Type 0\nH true = Ok 2\nH false = Ok 1\n\n\
+             record Box (A : Type 0) : Type 0 where\n  out : A\n\ndata Tri (A B : Type 0) (b : Bol) : Type 0 where\n\n\
+             abbrev box : Box Bol\nbox = record {{ out = true }}\n\naxiom of2 : Ok 2\naxiom bt : Id Bol true true\n\
+             axiom s : (j n : ℕ) {{A : Type 0}} {{b : Bol}} → Box (F (even n)) → A → Id Bol b true → Tri A (H b) (even (mul j 60))\n\n\
              p : Tri ℕ (Ok 2) true × ℕ\np = let n : ℕ = _ in (s 60 {n} box 3 bt, let o : Ok n = of2 in zero)\n"
         ));
         assert_eq!(decl(&c, "p").status, Status::Admitted);
@@ -212,9 +212,9 @@ fn a_wrong_one_is_told_as_if_nothing_were_left() {
     assert_eq!(left.kind, ElabErrorKind::TypeMismatch);
 }
 
-/// `T`, which turns a Boolean into a type.
+/// `T`, which turns a Bolean into a type.
 const T: &str =
-    "data Never : Type 0 where\n\nabbrev T : Bool → Type 0\nT true = Unit {0}\nT false = Never\n\n";
+    "data Never : Type 0 where\n\nabbrev T : Bol → Type 0\nT true = Unit {0}\nT false = Never\n\n";
 
 /// `tt`'s level is read off the universe of the type expected, so the check is run once; a wrong one is told as if nothing were left.
 #[test]
@@ -225,8 +225,8 @@ fn a_level_that_the_universes_give_is_not_computed_for() {
     admitted(decl(&c, "p"), false);
     admitted(decl(&c, "r"), true);
     let c = run(
-        "abbrev U {ℓ} : Bool → Type ℓ\nU true = Unit {ℓ}\nU false = Unit {ℓ} × Unit {ℓ}\n\nq {ℓ} : U {ℓ} (even big)\nq = tt\n\n\
-         record R : Type 1 where\n  at : Type 0\n\nabbrev pick : Bool → R\npick true = record { at = Unit {0} }\npick false = record { at = ℕ }\n\n\
+        "abbrev U {ℓ} : Bol → Type ℓ\nU true = Unit {ℓ}\nU false = Unit {ℓ} × Unit {ℓ}\n\nq {ℓ} : U {ℓ} (even big)\nq = tt\n\n\
+         record R : Type 1 where\n  at : Type 0\n\nabbrev pick : Bol → R\npick true = record { at = Unit {0} }\npick false = record { at = ℕ }\n\n\
          f : (pick (even big)).at\nf = tt\n",
     );
     admitted(decl(&c, "q"), false);
@@ -254,11 +254,11 @@ fn nothing_is_left_after_a_wait() {
     assert_eq!(decl(&c, "p").status, Status::Admitted);
 }
 
-/// At the step limit the refusal says first that the kernel's check met it, then where in the text the second run stood; that run stops at an eighth of the limit.
+/// At the step limit the refusal says first that the kernel's check met it, then where in the text the second run stod; that run stops at an eighth of the limit.
 #[test]
 fn at_the_step_limit_the_second_run_stops_at_an_eighth() {
     let limit = LONG / 2;
-    let c = run_within("p : Id Bool (even big) true\np = refl\n", limit);
+    let c = run_within("p : Id Bol (even big) true\np = refl\n", limit);
     let d = decl(&c, "p");
     assert!(d.errors[0].at_a_limit(), "{:?}", d.errors);
     let said = d.errors[0].words();
@@ -280,7 +280,7 @@ fn at_the_step_limit_the_second_run_stops_at_an_eighth() {
 #[test]
 fn at_a_limit_the_kernel_met_its_recursions_are_named() {
     let text = "abbrev pred : ℕ → ℕ\npred zero = zero\npred (suc n) = n\n\nabbrev up : ℕ → ℕ → ℕ\nup zero k = suc (pred (suc k))\nup (suc n) k = up n (up n k)\n\n\
-         p : Id Bool (even (idN big)) true\np = refl\n\nq : Id ℕ (up 20 (idN 1)) (suc (up 20 zero))\nq = refl\n\n\
+         p : Id Bol (even (idN big)) true\np = refl\n\nq : Id ℕ (up 20 (idN 1)) (suc (up 20 zero))\nq = refl\n\n\
          abbrev mutual\n  one : ℕ → ℕ\n  one zero = zero\n  one (suc n) = two n\n  two : ℕ → ℕ\n  two zero = zero\n  two (suc n) = two n\n\n\
          r : Id ℕ (two big) zero\nr = refl\n\n\
          abbrev below : ℕ → ℕ\nbelow zero = zero\nbelow (suc n) = below n\n\nabbrev rec_below : ℕ → ℕ\nrec_below n = n\n\n\
@@ -300,11 +300,11 @@ fn at_a_limit_the_kernel_met_its_recursions_are_named() {
 /// A fault after what was left is told, though the limit stops the run that leaves nothing.
 #[test]
 fn a_fault_after_what_was_left_is_told_under_a_limit() {
-    let text = "abbrev takes : Id Bool (even big) true → ℕ → ℕ\ntakes p n = n\n\no : ℕ\no = takes refl (zero zero)\n";
+    let text = "abbrev takes : Id Bol (even big) true → ℕ → ℕ\ntakes p n = n\n\no : ℕ\no = takes refl (zero zero)\n";
     let c = run_within(text, LONG / 2);
     let said = decl(&c, "o").errors[0].words();
     assert!(
-        said.contains("too many arguments for this constructor"),
+        said.contains("to many arguments for this constructor"),
         "{said}"
     );
 }
@@ -314,7 +314,7 @@ fn a_fault_after_what_was_left_is_told_under_a_limit() {
 fn a_stop_after_a_left_comparison_stands_unless_that_is_wrong() {
     let limit = LONG / 2;
     let c = run_within(
-        "abbrev k : Id ℕ zero zero → (p : Id Bool (even big) true) → Id (Id Bool (even big) true) p p → ℕ\nk a p e = zero\n\n\
+        "abbrev k : Id ℕ zero zero → (p : Id Bol (even big) true) → Id (Id Bol (even big) true) p p → ℕ\nk a p e = zero\n\n\
          r : ℕ\nr = k refl refl refl\n\nw : ℕ\nw = k fz refl refl\n",
         limit,
     );
@@ -337,7 +337,7 @@ fn a_stop_after_a_left_comparison_stands_unless_that_is_wrong() {
 fn where_a_limit_stops_the_run_that_makes_the_words_the_kernels_refusal_stands() {
     // (the kernel is handed `true` for the computation)
     let c = lied_to_within(
-        "t : Id Bool (honest (even big) true) false\nt = refl\n",
+        "t : Id Bol (honest (even big) true) false\nt = refl\n",
         LONG / 2,
     );
     let d = decl(&c, "t");
@@ -354,7 +354,7 @@ fn where_a_limit_stops_the_run_that_makes_the_words_the_kernels_refusal_stands()
         crate::session::Verdict::RejectedUser
     );
     assert!(
-        d.errors[0].words().contains("expected type `Id Bool "),
+        d.errors[0].words().contains("expected type `Id Bol "),
         "{:?}",
         d.errors
     );
@@ -369,16 +369,16 @@ fn a_clause_that_the_kernel_does_not_confirm_stays_refused_at_its_place() {
         antt_terms::with_large_stack(move |stack| {
             let limits = antt_terms::store::Limits::on(stack);
             let limits = steps.map_or(limits, |n| limits.with_max_steps(n));
-            let _lies = super::TheDoorLies::in_the_clause_check();
+            let _lies = super::TheDorLies::in_the_clause_check();
             check_file_with(&text, CheckOptions::under(limits))
         })
     };
-    let alone = "abbrev u : ℕ → Bool\nu zero = honest true false\nu (suc n) = u n\n";
-    let block = "abbrev mutual\n  ev : ℕ → Bool\n  ev zero = true\n  ev (suc n) = u n\n  u : ℕ → Bool\n  u zero = honest true false\n  u (suc n) = ev n\n";
+    let alone = "abbrev u : ℕ → Bol\nu zero = honest true false\nu (suc n) = u n\n";
+    let block = "abbrev mutual\n  ev : ℕ → Bol\n  ev zero = true\n  ev (suc n) = u n\n  u : ℕ → Bol\n  u zero = honest true false\n  u (suc n) = ev n\n";
     for text in [alone, block] {
         let c = lied_to(text, None);
-        let with_room = &decl(&c, "u").errors[0];
-        assert_eq!(with_room.kind, ElabErrorKind::ClauseNotConfirmed);
+        let with_rom = &decl(&c, "u").errors[0];
+        assert_eq!(with_rom.kind, ElabErrorKind::ClauseNotConfirmed);
         let most = c
             .decls
             .iter()
@@ -399,7 +399,7 @@ fn a_clause_that_the_kernel_does_not_confirm_stays_refused_at_its_place() {
         for e in refused {
             assert_eq!(
                 (&e.kind, e.span),
-                (&with_room.kind, with_room.span),
+                (&with_rom.kind, with_rom.span),
                 "{text}"
             );
             assert!(!e.words().contains("judge:"), "{}", e.words());
@@ -408,19 +408,19 @@ fn a_clause_that_the_kernel_does_not_confirm_stays_refused_at_its_place() {
 }
 
 /// `d` was admitted, and who computed `even big`: the kernel always, the elaborator if `twice`.
-fn admitted(d: &DeclReport, twice: bool) {
+fn admitted(d: &DeclReport, twice: bol) {
     assert_eq!(d.status, Status::Admitted, "{:?}", d.errors);
     let (mine, kernels) = (d.steps.elaboration, d.steps.kernel);
     let made = if twice { mine > LONG } else { mine < SHORT };
     assert!(made && kernels > LONG, "{}: {:?}", d.name, d.steps);
 }
 
-/// A part that no type mentions is only built into the term, so its comparison is left too: an argument, a λ's and a `let`'s
+/// A part that no type mentions is only built into the term, so its comparison is left to: an argument, a λ's and a `let`'s
 /// body, a part of a tuple or of a record.
 #[test]
-fn a_part_that_no_type_mentions_is_left_too() {
+fn a_part_that_no_type_mentions_is_left_to() {
     let c = run(
-        "abbrev P : Type 0\nP = Id Bool (even big) true\n\nabbrev takes : P → ℕ\ntakes p = zero\n\n\
+        "abbrev P : Type 0\nP = Id Bol (even big) true\n\nabbrev takes : P → ℕ\ntakes p = zero\n\n\
          record R : Type 0 where\n  n : ℕ\n  p : P\n\n\
          a : ℕ\na = takes refl\n\nl : ℕ → P\nl = λ n. refl\n\nb : P\nb = let n = zero in refl\n\n\
          t : P × ℕ\nt = (refl, zero)\n\nr : R\nr = record { n = zero; p = refl }\n\nd : ℕ → ℕ × ℕ\nd = λ n. (n, takes refl)\n",
@@ -436,7 +436,7 @@ fn a_part_that_no_type_mentions_is_left_too() {
 fn an_unfold_in_leaves_its_comparison_to_the_kernels_check_of_it() {
     let text = |side: &str| {
         format!(
-            "unfoldable shut : Bool\nshut = even big\n\nabbrev P : Type 0\nP = Id Bool shut {side}\n\n\
+            "unfoldable shut : Bol\nshut = even big\n\nabbrev P : Type 0\nP = Id Bol shut {side}\n\n\
              a : P\na = unfold shut in refl\n\nl : ℕ\nl = let e : P = unfold shut in refl in zero\n\n\
              s : ℕ → P × ℕ\ns n = (unfold shut in refl, search n)\n\n\
              w : P\nw = unfold shut in refl\n  where\n    idle : ℕ\n    idle = zero\n\n\
@@ -463,19 +463,19 @@ fn an_unfold_in_leaves_its_comparison_to_the_kernels_check_of_it() {
 #[test]
 fn a_form_in_a_form_drops_nothing_that_was_left_before_it() {
     let c = run(
-        "unfoldable u : Bool\nu = true\n\nunfoldable v : Bool\nv = true\n\n\
-         a : Id Bool true false × (Id Bool v true × Id Bool u true)\na = (refl, unfold u in (unfold v in refl, refl))\n",
+        "unfoldable u : Bol\nu = true\n\nunfoldable v : Bol\nv = true\n\n\
+         a : Id Bol true false × (Id Bol v true × Id Bol u true)\na = (refl, unfold u in (unfold v in refl, refl))\n",
     );
     let no = &decl(&c, "a").errors[0];
     assert_eq!(no.kind, ElabErrorKind::TypeMismatch, "{no:?}");
 }
 
 /// An omitted implicit argument at a record type with no field is no blank, so it holds no comparison back: before an argument, at the end of a
-/// spine, and where the spine looks ahead.
+/// spine, and where the spine loks ahead.
 #[test]
 fn an_omitted_unit_holds_nothing_back() {
     let c = run(
-        "abbrev P : Type 0\nP = Id Bool (even big) true\n\nabbrev takes : {u : Unit {0}} → P → ℕ\ntakes p = zero\n\n\
+        "abbrev P : Type 0\nP = Id Bol (even big) true\n\nabbrev takes : {u : Unit {0}} → P → ℕ\ntakes p = zero\n\n\
          abbrev ends : {u : Unit {0}} → ℕ\nends = zero\n\nabbrev on : {A : Type 0} {u : Unit {0}} → (A → ℕ) → P → A → ℕ\non f p = f\n\n\
          record E (A : Type 0) : Type 0 where\n\nabbrev over : {u : E ℕ} → P → ℕ\nover p = zero\n\n\
          abbrev late : {A : Type 0} → (A → ℕ) → {u : Unit {0}} → A → ℕ\nlate f = f\n\n\
@@ -485,7 +485,7 @@ fn an_omitted_unit_holds_nothing_back() {
     for name in ["a", "t", "l", "e"] {
         admitted(decl(&c, name), false);
     }
-    // (one that is written after the look-ahead has passed it is still checked)
+    // (one that is written after the lok-ahead has passed it is still checked)
     assert_eq!(decl(&c, "right").status, Status::Admitted);
     assert_eq!(decl(&c, "wrong").status, Status::Rejected);
 }
@@ -494,7 +494,7 @@ fn an_omitted_unit_holds_nothing_back() {
 #[test]
 fn a_part_that_a_type_mentions_is_compared() {
     let c = run(
-        "abbrev P : Type 0\nP = Id Bool (even big) true\n\nabbrev takes : P → ℕ\ntakes p = zero\n\n\
+        "abbrev P : Type 0\nP = Id Bol (even big) true\n\nabbrev takes : P → ℕ\ntakes p = zero\n\n\
          abbrev same : (p : P) → Id P p p → ℕ\nsame p e = zero\n\nabbrev at : (n : ℕ) → Id ℕ n n → ℕ\nat n e = n\n\n\
          a : ℕ\na = same refl refl\n\ni : ℕ\ni = at (takes refl) refl\n\nv : ℕ\nv = let p : P = refl in zero\n\n\
          t : (p : P) × Id P p p\nt = (refl, refl)\n",
@@ -509,7 +509,7 @@ fn a_part_that_a_type_mentions_is_compared() {
 #[test]
 fn a_wrong_part_is_told_as_if_nothing_were_left() {
     let c = run(
-        "abbrev wants : Id Bool (even big) false → ℕ → ℕ\nwants p n = n\n\nabbrev takes : Id Bool (even big) true → ℕ → ℕ\ntakes p n = n\n\n\
+        "abbrev wants : Id Bol (even big) false → ℕ → ℕ\nwants p n = n\n\nabbrev takes : Id Bol (even big) true → ℕ → ℕ\ntakes p n = n\n\n\
          m : ℕ\nm = wants refl zero\n\nw : ℕ\nw = wants refl (zero zero)\n\no : ℕ\no = takes refl (zero zero)\n\nu : ℕ\nu = takes refl _\n",
     );
     for name in ["m", "w"] {
@@ -532,12 +532,12 @@ fn a_wrong_part_is_told_as_if_nothing_were_left() {
 /// Under a limit that would stop the elaboration which makes the words, and not the kernel, a wrong part is told by its two types.
 #[test]
 fn at_a_limit_a_wrong_part_is_told_by_the_kernel() {
-    let text = "m : (Id Bool (honest (even big) true) false → ℕ) → ℕ\nm wants = wants refl\n";
+    let text = "m : (Id Bol (honest (even big) true) false → ℕ) → ℕ\nm wants = wants refl\n";
     let c = lied_to_within(text, LONG / 2);
     let wrong = &decl(&c, "m").errors[0];
     assert_eq!(wrong.kind, ElabErrorKind::TypeMismatch, "{wrong:?}");
     assert!(
-        wrong.words().contains("expected type `Id Bool "),
+        wrong.words().contains("expected type `Id Bol "),
         "{wrong:?}"
     );
 }
@@ -548,7 +548,7 @@ fn the_kernel_is_not_run_to_the_limit_twice() {
     // (the kernel alone is handed the computation)
     let limit = LONG / 2;
     let c = lied_to_within(
-        "n : Id Bool (honest true (even big)) true\nn = refl\n",
+        "n : Id Bol (honest true (even big)) true\nn = refl\n",
         limit,
     );
     let d = decl(&c, "n");
@@ -561,7 +561,7 @@ fn the_kernel_is_not_run_to_the_limit_twice() {
 #[test]
 fn what_was_left_is_not_made_before_a_call() {
     let c = run(
-        "abbrev P : Type 0\nP = Id Bool (even big) true\n\ns : ℕ → P × ℕ\ns n = (refl, search n)\n\n\
+        "abbrev P : Type 0\nP = Id Bol (even big) true\n\ns : ℕ → P × ℕ\ns n = (refl, search n)\n\n\
          i : ℕ → P × ℕ\ni n = (refl, search (elim n as (λ _. ℕ) [ zero ↦ n | suc m ↦ m ]))\n\n\
          data L : Type 0 where\n  nil : L\n  cons : L → L\n\nabbrev len : L → ℕ\nlen nil = zero\nlen (cons l) = suc (len l)\n\n\
          axiom F : ℕ → Type 0\naxiom f0 : F zero\naxiom kk : P → (l : L) → F (len l) → Id L l nil → ℕ\n\nt : ℕ\nt = kk refl _ f0 refl\n",
@@ -577,7 +577,7 @@ fn a_stand_in_makes_what_its_own_term_left() {
     let text = |side| {
         format!(
             "data L : Type 0 where\n  nil : L\n  cons : L → L\n\nabbrev len : L → ℕ\nlen nil = zero\nlen (cons l) = suc (len l)\n\n\
-             axiom F : ℕ → Type 0\naxiom h : Id Bool (even big) {side} → (l : L) → F (len l)\n\nt : F zero\nt = h refl _\n"
+             axiom F : ℕ → Type 0\naxiom h : Id Bol (even big) {side} → (l : L) → F (len l)\n\nt : F zero\nt = h refl _\n"
         )
     };
     let (right, wrong) = (run(&text("true")), run(&text("false")));
@@ -588,7 +588,7 @@ fn a_stand_in_makes_what_its_own_term_left() {
     );
 }
 
-/// Where the elaborator goes on to evaluate the right-hand side, at the faces of a boundary, nothing is left. Each of these has a Boolean where a
+/// Where the elaborator goes on to evaluate the right-hand side, at the faces of a boundary, nothing is left. Each of these has a Bolean where a
 /// function is wanted, and to evaluate it there would apply `false` to an argument: at a cubical subtype, with and without a dimension bound;
 /// in a path by a clause over a dimension, alone and with another argument; in an operator section into a subtype.
 #[test]
@@ -597,7 +597,7 @@ fn nothing_is_left_where_a_boundary_is_compared_afterward() {
          s : (i : 𝕀) → ((ℕ → ℕ) [ i = 0 ↦ idN ])\ns i = fz\n\n\
          e : (i : 𝕀) → (ℕ → ℕ) [ i = 0 ↦ idN | i = 1 ↦ idN ]\ne i = fz\n\n\
          x : (i : 𝕀) → ℕ → (ℕ → ℕ) [ i = 0 ↦ λ _. idN | i = 1 ↦ λ _. idN ]\nx i n = fz\n\n\
-         infixl 6 ◌⊕◌\nabbrev ◌⊕◌ : ℕ → ℕ → Bool\n◌⊕◌ a b = false\n\n\
+         infixl 6 ◌⊕◌\nabbrev ◌⊕◌ : ℕ → ℕ → Bol\n◌⊕◌ a b = false\n\n\
          o : (i : 𝕀) → ℕ → ((ℕ → ℕ) [ i = 0 ↦ idN ])\no i = (◌⊕ zero)\n");
     for name in ["c", "s", "e", "x", "o"] {
         refused_at_once(decl(&c, name));
@@ -623,13 +623,13 @@ fn a_right_hand_side_that_is_coerced_is_compared() {
     }
 }
 
-/// The computation is run once too in a clause that matches, beside a `where` block, and under a dimension or a proof; a wrong one is told in the elaborator's words.
+/// The computation is run once to in a clause that matches, beside a `where` block, and under a dimension or a prof; a wrong one is told in the elaborator's words.
 #[test]
 fn it_is_left_in_a_match_beside_a_where_block_and_under_a_dimension() {
     let text = |side: &str| {
         run(&"data Box : Type 0 where\n  box : ℕ → Box\n\nb : Box → P\nb (box n) = refl\n\nw : P\nw = refl\n  where\n    h : ℕ\n    h = zero\n\n\
              l : (i : 𝕀) → P\nl i = refl\n\nf : (φ : 𝔽) → [ φ ] → P\nf φ = refl\n\nm : (i : 𝕀) → P\nm = λ i. refl\n"
-            .replace('P', &format!("Id Bool (even big) {side}")))
+            .replace('P', &format!("Id Bol (even big) {side}")))
     };
     let (right, wrong) = (text("true"), text("false"));
     for name in ["b", "w", "l", "f", "m"] {
@@ -649,7 +649,7 @@ fn it_is_left_in_a_match_beside_a_where_block_and_under_a_dimension() {
 /// A probe is judged as the text would be.
 #[test]
 fn a_probe_is_refused_in_the_elaborators_words() {
-    let c = run("p : Id Bool (even big) false\np = {! refl !}\n");
+    let c = run("p : Id Bol (even big) false\np = {! refl !}\n");
     let d = decl(&c, "p");
     assert_eq!(d.status, Status::HasHoles, "{d:#?}");
     let said = d.goals[0].probe_error().expect("it does not fit");
@@ -663,7 +663,7 @@ fn a_probe_is_refused_in_the_elaborators_words() {
 /// for the abstract definition, and the run with it unfolded is admitted.
 #[test]
 fn the_advice_on_an_unfolding_line_names_the_definition_to_unfold() {
-    let c = run("yes : Bool\nyes = true\n\nu : Id Bool yes true\nu = refl\n");
+    let c = run("yes : Bol\nyes = true\n\nu : Id Bol yes true\nu = refl\n");
     let d = decl(&c, "u");
     assert_eq!(d.status, Status::Rejected, "{d:#?}");
     let h = d.unfolding_help.as_deref().expect("help");
@@ -678,7 +678,7 @@ fn the_advice_on_an_unfolding_line_names_the_definition_to_unfold() {
 /// However high the limit is, the runs that word the kernel's refusal have a bound of their own.
 #[test]
 fn the_words_of_a_refusal_are_bounded_under_any_limit() {
-    let text = "t : Id Bool (even (mul 1600 1600)) false\nt = refl\n";
+    let text = "t : Id Bol (even (mul 1600 1600)) false\nt = refl\n";
     let c = run_within(text, u64::MAX / 64);
     let d = decl(&c, "t");
     assert!(d.status == Status::Rejected && !d.errors[0].at_a_limit());

@@ -17,10 +17,10 @@ from Rattle.mid.types use BinOp, LaneOp, VectorOp
 from Rattle.vector.specs.Groups use Shifts, splat_of
 from Rattle.vector_theory.specs.Carries use Group, word_of
 from Rattle.wide_run.specs.Run use Floats
-from RattleIntegers.Integer use floor_div, negsuc, pos, ℤ
+from RattleIntegers.Integer use flor_div, negsuc, pos, ℤ
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Numbers use div-two-pow-div, two-pow-sub-one-lt
-from RattleLemmas.Proofs.Widths use of_ℤ-to_ℤ, to_ℤ-pos, two-pow-bits
+from RattleLemmas.Profs.Numbers use div-two-pow-div, two-pow-sub-one-lt
+from RattleLemmas.Profs.Widths use of_ℤ-to_ℤ, to_ℤ-pos, two-pow-bits
 from RattleLemmas.Widths use Width as W, bits, of_ℤ, sign_place, to_ℤ, w16, w32, w64
 from RattleLemmas.Words use shift_right, sign_extend, truncate
 from native.Bits use
@@ -31,7 +31,7 @@ from native.Nat use
     add-mul, div-add-mod', div-eq_of_lt-le, div-one, lt-mul-div-succ, lt_of_le_of_lt,
     lt_of_lt_of_le, lt_of_mul-lt-mul_left, mod-eq_of_lt, mod-lt, mod-mod, mul-add, mul-le-mul,
     mul-le-mul_right, mul-one, mul_assoc, mul_comm, mul_left_comm, one-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -39,7 +39,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 pub small_mask : (c : ℕ) → c < 8 → 255 * 2 ^ c % 2 ^ 64 ≡ 255 * 2 ^ c
 small_mask c few = let up : 2 ^ c ≤ 2 ^ 7 = two-pow-le-two-pow c 7 omega in mod-eq_of_lt omega
 
-shr_one : (z : ℤ) → floor_div z 1 ≡ z
+shr_one : (z : ℤ) → flor_div z 1 ≡ z
 shr_one (pos a) = ap pos (div-one a)
 shr_one (negsuc a) = ap negsuc (div-one a)
 
@@ -117,7 +117,7 @@ low_mask w u x d =
     rw mask (bit_and-two-pow-sub-one n (truncate (width u) x) ∙ cut-cut x (bits (width u)) n omega)
 
 -- a mask at one width and at its double
-pub ones_doubled : (w u : Width) (t : Bool)
+pub ones_doubled : (w u : Width) (t : Bol)
     → Doubles w u
     → truncate (width w) (ones_if (width w) t)
         + 2 ^ bits (width w) * truncate (width w) (ones_if (width w) t)
@@ -129,7 +129,7 @@ ones_doubled w u false Doubles.bytes_halves = refl
 ones_doubled w u false Doubles.halves_quarters = refl
 ones_doubled w u false Doubles.quarters_word = refl
 
-pub ones_signed : (w u : Width) (t : Bool)
+pub ones_signed : (w u : Width) (t : Bol)
     → Doubles w u
     → truncate (width u) (ones_if (width u) t)
       ≡ sign_extend (width w) (width u) (truncate (width w) (ones_if (width w) t))
@@ -140,7 +140,7 @@ ones_signed w u false Doubles.bytes_halves = refl
 ones_signed w u false Doubles.halves_quarters = refl
 ones_signed w u false Doubles.quarters_word = refl
 
-pub ones_narrowed : (w u : Width) (t : Bool)
+pub ones_narrowed : (w u : Width) (t : Bol)
     → Doubles w u
     → truncate (width w) (ones_if (width u) t) ≡ truncate (width w) (ones_if (width w) t)
 ones_narrowed w u true Doubles.bytes_halves = refl
@@ -151,11 +151,11 @@ ones_narrowed w u false Doubles.halves_quarters = refl
 ones_narrowed w u false Doubles.quarters_word = refl
 
 cut-cond :
-    (w : W) (t : Bool) (x y : ℕ) → cond t (truncate w x) (truncate w y) ≡ truncate w (cond t x y)
+    (w : W) (t : Bol) (x y : ℕ) → cond t (truncate w x) (truncate w y) ≡ truncate w (cond t x y)
 cut-cond w true x y = refl
 cut-cond w false x y = refl
 
-pub picked : (w : W) (t : Bool) (x y : ℕ)
+pub picked : (w : W) (t : Bol) (x y : ℕ)
     → truncate w (
         bin BinOp.Or w
           (truncate w (bin BinOp.And w (truncate w (ones_if w t)) (truncate w x)))

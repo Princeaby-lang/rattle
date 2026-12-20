@@ -8,7 +8,7 @@ from RattleIeee.Bits use top
 from RattleIeee.Float use Format
 from RattleLanguage.Options use bind, ◌>>=◌
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Intrinsic, Operand, Rvalue, Ty, UnaryOp, abs, addr, binary, bit_cast, bool,
+    BinaryOp, IntTy, Intrinsic, Operand, Rvalue, Ty, UnaryOp, abs, addr, binary, bit_cast, bol,
     cast, distance, funnel_shl, funnel_shr, int, intrinsic, neg, non_null, offset, operand,
     raw_pointer, saturating_cast, strict, truncating_cast, u64, unary, with_addr
 from RattleLanguage.Types use Concrete, scalar
@@ -16,7 +16,7 @@ use RattleMini.Arithmetic
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Operands use Reader
 use RattleMini.Words
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -27,7 +27,7 @@ as_int _ = none
 -- A float's sign is its highest bit.
 unfoldable pub by_sign : Format → (bits if_positive if_negative : Words.Word) → Number
 by_sign format bits if_positive if_negative = of_word (
-    Words.choose (Words.binary Words.is_below bits (Words.number (top format))) if_positive
+    Words.chose (Words.binary Words.is_below bits (Words.number (top format))) if_positive
       if_negative)
 
 abbrev pub without_sign : Format → Words.Word → Words.Word
@@ -43,14 +43,14 @@ absolute format a = by_sign format a.low a.low (without_sign format a.low)
 
 abbrev pub apply_unary : UnaryOp → Concrete → Number → Option Number
 apply_unary op (scalar (int ty)) a = Arithmetic.unary ty op a
-apply_unary UnaryOp.not (scalar bool) a = some (Arithmetic.bool_not a)
+apply_unary UnaryOp.not (scalar bol) a = some (Arithmetic.bol_not a)
 apply_unary neg (scalar (Ty.float format)) a = some (negated format a)
 apply_unary (abs strict) (scalar (Ty.float format)) a = some (absolute format a)
 apply_unary _ _ _ = none
 
 abbrev pub apply_binary : BinaryOp → Concrete → Number → Number → Option Number
 apply_binary op (scalar (int ty)) a b = Arithmetic.binary ty op a b
-apply_binary op (scalar bool) a b = Arithmetic.bool_binary op a b
+apply_binary op (scalar bol) a b = Arithmetic.bol_binary op a b
 apply_binary op (scalar raw_pointer) a b = Arithmetic.binary u64 op a b
 apply_binary op (scalar non_null) a b = Arithmetic.binary u64 op a b
 apply_binary _ _ _ _ = none
@@ -58,7 +58,7 @@ apply_binary _ _ _ _ = none
 -- A cast from one of these to an integer keeps the low bits.
 abbrev pub if_whole : Concrete → Number → Option Number
 if_whole (scalar (int _)) a = some a
-if_whole (scalar bool) a = some a
+if_whole (scalar bol) a = some a
 if_whole _ _ = none
 
 abbrev pub if_has_bits : Concrete → Number → Option Number
@@ -77,7 +77,7 @@ mod _ (context : Context) (reader : Reader) where
       bind (reader.number a)
         λ x. bind (reader.number b) λ y. some (of_word (Words.binary op x.low y.low))
 
-  abbrev pub funneled : (to_the_left : Bool) (a b c : Operand) → Option Number
+  abbrev pub funneled : (to_the_left : Bol) (a b c : Operand) → Option Number
   funneled to_the_left a b c = do
     ty ← reader.type a >>= as_int
     high ← reader.number a

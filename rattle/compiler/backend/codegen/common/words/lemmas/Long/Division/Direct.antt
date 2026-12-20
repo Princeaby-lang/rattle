@@ -22,7 +22,7 @@ from native.Decide use dec_lt
 from native.Nat use
     div-add-mod', div-eq_of_lt, div-le_self, div-lt_iff_lt-mul, mod-eq_of_lt, mod-lt, mod-mod,
     mul-div-mul_right
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -62,7 +62,7 @@ pub record Fits (x : Halves) (top : ℕ) : Type 0 where
   pub is_low : x.low < 2 ^ 64
   pub is_less : x.high < top
 
--- the division without the shift runs too, and gives the same
+-- the division without the shift runs to, and gives the same
 pub record Both (x y : Halves) : Type 0 where
   pub fits : Fits (parted x y) (top_of y)
   pub runs : is_under (plain x y) (word_of y) ≡ true
@@ -241,14 +241,14 @@ divides_once x top it =
     rw (mod-eq_of_lt small, mod-eq_of_lt it.is_low, mod-eq_of_lt it.is_word, mod-eq_of_lt fits)
       (sym (by_inverse_is top it.is_high it.is_word x.low x.high it.is_low it.is_less))
 
-pub can_once : (x y : Halves) (is_checked : Bool)
+pub can_once : (x y : Halves) (is_checked : Bol)
     → not is_checked || is_long_divisor y ≡ true
     → not is_checked || (has_high_digit (top_of y) && is_under (plain x y) (word_of y)) ≡ true
 unfolding is_long_divisor
 can_once x y false _ = refl
 can_once x y true can = grind_qf only (can, (always_fits x y (grind_qf only can)).runs)
 
-pub is_rough : (x y : Halves) (is_known : Bool) (value : ℕ)
+pub is_rough : (x y : Halves) (is_known : Bol) (value : ℕ)
     → (is_known ≡ true → is_divisor (whole BinOp.Or y.low y.high) ≡ true)
     → IsRough is_known x y (upper x y) (places y) (top_of y) value
     → value ≡ divided (plain x y) (word_of y)

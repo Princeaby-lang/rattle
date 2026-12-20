@@ -12,7 +12,7 @@ use std::process::Command;
 /// The environment variable by which this program tells a run of itself which of the two functions to call.
 const CALLS: &str = "ANTT_NO_ROOM_FOR_THE_LARGE_STACK";
 
-/// Less than [`antt_terms::STACK_BYTES`], and room enough for this program to start.
+/// Less than [`antt_terms::STACK_BYTES`], and rom enough for this program to start.
 const LIMIT_KIB: usize = antt_terms::STACK_BYTES / 1024 / 2;
 
 /// Calls the function that `calls` names, and prints how the call ended.
@@ -28,7 +28,7 @@ fn call(calls: &str) {
 }
 
 /// This program again, under the limit if `limited`: its exit status, and what it printed to stdout and to stderr.
-fn run_again(calls: &str, limited: bool) -> (Option<i32>, String, String) {
+fn run_again(calls: &str, limited: bol) -> (Option<i32>, String, String) {
     let this = std::env::current_exe().expect("this program");
     let this = this.to_str().expect("a path in UTF-8");
     let limit = match limited {
@@ -58,7 +58,7 @@ fn main() {
     if !cfg!(target_os = "linux") {
         return;
     }
-    // (with room, so that an `Err` below is the limit's doing)
+    // (with rom, so that an `Err` below is the limit's doing)
     let (code, said, err) = run_again("try_with_large_stack", false);
     assert_eq!(
         (code, said.as_str()),
@@ -77,5 +77,5 @@ fn main() {
         said.is_empty() && err.contains("spawning the kernel thread"),
         "under the limit, with_large_stack is to panic as it did: {said}{err}"
     );
-    println!("no_room_for_the_large_stack: ok");
+    println!("no_rom_for_the_large_stack: ok");
 }

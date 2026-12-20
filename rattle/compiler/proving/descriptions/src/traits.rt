@@ -15,7 +15,7 @@ use crate::functions::{Method, describe_signature, named};
 use crate::generics::Generics;
 use crate::generics::picked::{is_generic_method, is_markable, markable_methods};
 use crate::terms::{
-    boolean, call, generated, lambdas, lets, list, opening, record, variable, word,
+    bolean, call, generated, lambdas, lets, list, opening, record, variable, word,
 };
 use crate::values::{Arguments, Region, Value};
 use crate::{Error, Written};
@@ -138,7 +138,7 @@ pub fn describe_trait<'a>(
         ("counted", list(counted_at)),
         (
             "has_slot",
-            boolean(methods.iter().any(|it| it.1.is_supplied()))
+            bolean(methods.iter().any(|it| it.1.is_supplied()))
         ),
     ]);
     let (ty, body) = generics.into_function(word("Bound"), bound);
@@ -568,7 +568,7 @@ fn by_name(endings: Vec<(&str, &str, Term)>) -> Vec<(String, Term)> {
 }
 
 /// Each with its method's name and its keyword.
-fn constant_endings<'a>(of: TraitRef<'a>, is_unsaid: bool) -> Vec<(&'a str, &'static str, Term)> {
+fn constant_endings<'a>(of: TraitRef<'a>, is_unsaid: bol) -> Vec<(&'a str, &'static str, Term)> {
     let mut members = Vec::new();
     for method in of.methods() {
         if is_generic_method(method.item()) || method.is_supplied() {
@@ -713,7 +713,7 @@ fn constant_value<'a>(
     }
 }
 
-fn goes_by_fields(implementation: ImplRef<'_>, of: TraitRef<'_>) -> bool {
+fn goes_by_fields(implementation: ImplRef<'_>, of: TraitRef<'_>) -> bol {
     implementation.get().origin() == Origin::Derived
         && matches!(
             of.item().lang(),
@@ -730,7 +730,7 @@ fn goes_by_fields(implementation: ImplRef<'_>, of: TraitRef<'_>) -> bool {
 }
 
 /// The same goes for a derived `Debug`, which a macro writes with this mark.
-fn is_shown_by_fields(written: Written<'_>, of: TraitRef<'_>) -> bool {
+fn is_shown_by_fields(written: Written<'_>, of: TraitRef<'_>) -> bol {
     of.item().krate() == "std"
         && of.item().name() == "Debug"
         && crate::has_attribute(written.syntax.attributes(), "derived")
@@ -739,13 +739,13 @@ fn is_shown_by_fields(written: Written<'_>, of: TraitRef<'_>) -> bool {
 }
 
 /// A derived `dropped` may say anything, since its default says nothing and the drop has to prove it.
-fn shows_its_fields(written: Written<'_>, it: TraitImplRef<'_>) -> bool {
+fn shows_its_fields(written: Written<'_>, it: TraitImplRef<'_>) -> bol {
     it.implementation.get().origin() == Origin::Derived
         && it.bound.of.item().lang() == Some(LangItem::Drop)
         && written.choices.derived.contains_key(&written.item.id())
 }
 
-/// These have no source, so untrusted code makes them. Their laws are checked, and the method's proof ties
+/// These have no source, so untrusted code makes them. Their laws are checked, and the method's prof ties
 /// its member to whatever the method returns. Nothing else does.
 fn derived_members(written: Written<'_>) -> Result<Term, Error> {
     at_own_variables(written, generated(written.item, &["contracts"], "derived"))

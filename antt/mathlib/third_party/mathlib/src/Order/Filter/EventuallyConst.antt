@@ -1,6 +1,6 @@
 -- Copyright (c) 2023 Yury Kudryashov. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Yury Kudryashov, Floris van Doorn
+-- Authors: Yury Kudryashov, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Functions that are eventually constant along a filter
@@ -83,7 +83,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Prod.Tendsto use prod_mk
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp, const-pure, map
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id, Subsingleton
   pub from mathlib.Order.Filter.AtTopBot.Defs use at_top
 
@@ -216,7 +216,7 @@ pub mod EventuallyEq where
 pub mod Filter where
   pub mod EventuallyConst where
     pub id {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {l : Filter α} → EventuallyConst Root.id l ↔ Subsingleton l
+        {α : Type ℓ} ⦃cα : Coded α⦄ {l : Filter α} → EventuallyConst Rot.id l ↔ Subsingleton l
     unfolding EventuallyConstᵖ Subsingletonᵖ map Set ◌∈ᵖ◌
     id = Iff.rfl
 
@@ -236,7 +236,7 @@ pub mod Filter where
       congr h hg = grind EventuallyEq.EventuallyConst-iff
 
       pub of_Subsingleton_right :
-          ⦃ssβ : Root.Subsingleton β⦄ {l : Filter α} {f : α → β} → EventuallyConst f l
+          ⦃ssβ : Rot.Subsingleton β⦄ {l : Filter α} {f : α → β} → EventuallyConst f l
       unfolding EventuallyConstᵖ
       of_Subsingleton_right = of_true (simp Subsingleton.of_Subsingletonᵖ)
 
@@ -246,7 +246,7 @@ pub mod Filter where
       anti {l} {l'} h hl' = Subsingleton.anti h (map_mono ⬝ l' ⬝ l ⬝ hl')
 
       pub of_Subsingleton_left :
-          ⦃ssα : Root.Subsingleton α⦄ {l : Filter α} {f : α → β} → EventuallyConst f l
+          ⦃ssα : Rot.Subsingleton α⦄ {l : Filter α} {f : α → β} → EventuallyConst f l
       unfolding EventuallyConstᵖ
       of_Subsingleton_left = grind (Subsingleton.map, Subsingleton.of_Subsingleton)
 
@@ -398,14 +398,14 @@ pub mod Filter where
     pub at_top {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃lα : SemilatticeSup α⦄
         ⦃neα : Nonempty α⦄ {f : α → β}
-        → EventuallyConst f Root.at_top ↔ ∃ λ (i : α). (j : α) → i ≤ j → f j ≡ f i
+        → EventuallyConst f Rot.at_top ↔ ∃ λ (i : α). (j : α) → i ≤ j → f j ≡ f i
     at_top =
         Iff.trans (HasBasis.EventuallyConst-iff' at_top-basis λ i _. Set.self_mem-Ici)
           (λ h. ∥∥₁_map h λ (i, (_, k)). (i, λ j hj. k j (Set.mem-Ici.1 hj)),
             λ h. ∥∥₁_map h λ (i, k). (i, (in_true, λ j hj. k j (Set.mem-Ici.0 hj))))
 
     pub at_top_nat {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {f : ℕ → α}
-        → EventuallyConst f Root.at_top ↔ ∃ λ (n : ℕ). (m : ℕ) → n ≤ m → f (m + 1) ≡ f m
+        → EventuallyConst f Rot.at_top ↔ ∃ λ (n : ℕ). (m : ℕ) → n ≤ m → f (m + 1) ≡ f m
     at_top_nat =
         Iff.trans at_top
           (λ e.

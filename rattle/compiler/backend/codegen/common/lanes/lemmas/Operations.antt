@@ -22,20 +22,20 @@ from RattleDenotation.Vectors use as_all_ones, bitmask
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Operators use binary_mode, int_binary, is_shift, unary_value
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eqb_IntTy_refl
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Mode, Operand, Ty
 from RattleLanguage.Types use scalar, simd_of
-from RattleLanguage.Value use Value, bool, eqb_IntTy, fits, int, to_bits, width
+from RattleLanguage.Value use Value, bol, eqb_IntTy, fits, int, to_bits, width
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use bits as bits_in
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
 from native.Nat use pow-le-pow_right
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some, some-injective
@@ -52,20 +52,20 @@ given_in _ (some _) _ holds = holds
 one_type : (operator : BinaryOp) (ty : IntTy) → is_shift operator || eqb_IntTy ty ty ≡ true
 one_type operator ty = grind_qf only (eqb_IntTy_refl ty)
 
-all_ones : (w : Width) (signed holds : Bool) (own : IntTy)
+all_ones : (w : Width) (signed holds : Bol) (own : IntTy)
     → own ≡ int_type w signed
     → CanGive
         (IsLane (Ty.int own) (ones_if (Number-width w) holds))
-        (bind (gives (bool holds)) (as_all_ones (Ty.int own)))
+        (bind (gives (bol holds)) (as_all_ones (Ty.int own)))
 all_ones w signed true own same =
     rw (same_width w signed, ← same) (lane_of_bits own _ (omega only (two-pow-pos (width own))))
 all_ones w signed false own same = lane_of_bits own 0 (two-pow-pos (width own))
 
-abbrev AreTops : Width → List Value → Bits → List Bool → Type 0
+abbrev AreTops : Width → List Value → Bits → List Bol → Type 0
 AreTops w values bits tops =
     (length tops ≡ length values) × (bitmask tops ≡ top_bits w (length values) bits)
 
-tops_of : (w : Width) (values : List Value) (bits : Bits) (tops : List Bool)
+tops_of : (w : Width) (values : List Value) (bits : Bits) (tops : List Bol)
     → AreLanes (HasFlag w) (length values) bits values
     → traverse flag_of values ≡ some tops
     → AreTops w values bits tops
@@ -113,7 +113,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
             let (b, is_b, b_fits, of_b) = shows_right index y inside has_right in
             rw (is_a, is_b, suit) (goes_on a b (a_fits, of_a) (b_fits, of_b))
 
-  mod _ (destination : Ty) (w : Width) (signed : Bool) (first second : Bits) (left right : Operand)
+  mod _ (destination : Ty) (w : Width) (signed : Bol) (first second : Bits) (left right : Operand)
       (operator : BinaryOp) (ty : Ty)
       (shows_left : Shows context locals (IsLane (Ty.int (int_type w signed))) count first left)
       (shows_right : Shows context locals
@@ -159,7 +159,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
         operates_each (λ _. f) bits is_vector plain λ _. computes
 
     -- The mask's lanes have the same width, with either sign.
-    pub compares_each : (test : (index x y : ℕ) → Bool) (bits : Bits) (mask_is_signed : Bool)
+    pub compares_each : (test : (index x y : ℕ) → Bol) (bits : Bits) (mask_is_signed : Bol)
         → concrete context destination
           ≡ some (simd_of (scalar (Ty.int (int_type w mask_is_signed))) count)
         → binary_mode operator ≡ Mir.strict
@@ -183,7 +183,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
                   rw (tests index a b of_a.0 of_b.0, plain, each index inside, of_a.1, of_b.1)
                     (all_ones w mask_is_signed _ _ refl))
 
-    pub compares : (test : ℕ → ℕ → Bool) (bits : Bits) (mask_is_signed : Bool)
+    pub compares : (test : ℕ → ℕ → Bol) (bits : Bits) (mask_is_signed : Bol)
         → concrete context destination
           ≡ some (simd_of (scalar (Ty.int (int_type w mask_is_signed))) count)
         → binary_mode operator ≡ Mir.strict
@@ -199,7 +199,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
         compares_each (λ _. test) bits mask_is_signed is_vector plain λ _. tests
 
   pub shifts :
-      (destination ty : Ty) (w : Width) (signed : Bool) (other : IntTy) (operator : BinaryOp)
+      (destination ty : Ty) (w : Width) (signed : Bol) (other : IntTy) (operator : BinaryOp)
       (f : ℕ → ℕ → ℕ) (first amounts bits : Bits) (left right : Operand)
       → concrete context destination ≡ some (simd_of (scalar (Ty.int (int_type w signed))) count)
       → Shows context locals (IsLane (Ty.int (int_type w signed))) count first left
@@ -243,7 +243,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
         λ _ _. tt)
 
   pub complements :
-      (destination ty : Ty) (w : Width) (signed : Bool) (first bits : Bits) (source : Operand)
+      (destination ty : Ty) (w : Width) (signed : Bol) (first bits : Bits) (source : Operand)
       → concrete context destination ≡ some (simd_of (scalar (Ty.int (int_type w signed))) count)
       → Shows context locals (IsLane (Ty.int (int_type w signed))) count first source
       → ((index : ℕ) → index < count → bits index ≡ 2 ^ bits_in (Number-width w) - 1 - first index)
@@ -290,7 +290,7 @@ mod _ (context : Context) (locals : Locals) (count : ℕ) where
                 (grind_qf only (few, as_many, counted)))))
 
   pub masks :
-      (destination : Ty) (w : Width) (signed : Bool) (bits : Bits) (source : Operand)
+      (destination : Ty) (w : Width) (signed : Bol) (bits : Bits) (source : Operand)
       (value : Value)
       → read context locals source ≡ some value
       → IsVector (Ty.int (int_type w signed)) count bits value

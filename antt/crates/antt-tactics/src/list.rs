@@ -35,7 +35,7 @@ pub struct Entry {
     pub whole: TmId,
     /// of `text`; of a set's member, the set's name's
     pub at: Place,
-    pub back: bool,
+    pub back: bol,
     /// the name of the set that brought it
     pub by: Option<TmId>,
     pub is: Is,
@@ -70,7 +70,7 @@ pub struct Read {
     pub levels: u32,
     pub term: Tm,
     pub ty: Tm,
-    pub in_brackets: Vec<bool>,
+    pub in_brackets: Vec<bol>,
 }
 
 /// A closed function of what an instance is to find: a term of the call's context.
@@ -81,7 +81,7 @@ pub struct Function {
     /// the pattern levels at which it stands
     pub levels: Vec<u32>,
     /// of each argument, whether `⦃ ⦄` binds it; of those past the end, no
-    pub in_brackets: Vec<bool>,
+    pub in_brackets: Vec<bol>,
 }
 
 /// An entry at blanks of the task, which a match is to solve.
@@ -92,16 +92,16 @@ pub struct Opened {
     pub ty: Val,
     pub blanks: Vec<(BlankId, For)>,
     pub levels: Vec<Level>,
-    pub in_brackets: Vec<bool>,
+    pub in_brackets: Vec<bol>,
 }
 
 impl<'a> Tc<'a, '_> {
     pub fn row(&self, head: &Head) -> &'a Row {
-        self.looks.row(head.item)
+        self.loks.row(head.item)
     }
 
     /// The definition that it names, and whether that is sealed.
-    pub fn definition(&mut self, head: &Head) -> Option<(DefId, bool)> {
+    pub fn definition(&mut self, head: &Head) -> Option<(DefId, bol)> {
         match self.row(head).kernel {
             Kernel::Def(d) | Kernel::Field(d) => Some((self.m.def_id(d), false)),
             Kernel::Sealed(d) => Some((self.m.def_id(d), true)),
@@ -119,7 +119,7 @@ impl<'a> Tc<'a, '_> {
     /// The row that has its levels: of a constructor, its sort's.
     fn levels_row(&self, head: &Head) -> &'a Row {
         match self.row(head).kind {
-            Kind::Con { sort } => self.looks.row(sort),
+            Kind::Con { sort } => self.loks.row(sort),
             _ => self.row(head),
         }
     }
@@ -285,8 +285,8 @@ impl<'a> Tc<'a, '_> {
             false
         });
         for (it, ls) in named.into_iter().filter(|it| self.m.terms.hole(Tm(it.1.0))) {
-            let (ls, row) = (self.m.terms.levels(ls), self.looks.row_of(it));
-            for (p, bound) in row.map_or(&[][..], |it| &self.looks.row(it).level_bounds) {
+            let (ls, row) = (self.m.terms.levels(ls), self.loks.row_of(it));
+            for (p, bound) in row.map_or(&[][..], |it| &self.loks.row(it).level_bounds) {
                 let least = self.least(bound, ls);
                 let joined = own
                     .iter()
@@ -336,7 +336,7 @@ impl<'a> Tc<'a, '_> {
     fn at_new_blanks(&mut self, it: &Read) -> Opened {
         let at = self.tree.at(it.text);
         let levels =
-            Vec::from_iter((0..it.levels).map(|_| self.solver.level(self.m, self.looks, at)));
+            Vec::from_iter((0..it.levels).map(|_| self.solver.level(self.m, self.loks, at)));
         let (mut blanks, mut terms) = (Vec::new(), Vec::new());
         let put = |tc: &mut Self, t: Tm, terms: &[Tm]| {
             let t = tc.at_levels(t, &levels);
@@ -349,7 +349,7 @@ impl<'a> Tc<'a, '_> {
                 stands,
                 For::Argument | For::Inner | For::Beneath | For::Instance
             );
-            let (b, t, _) = (self.solver).blank(self.m, self.looks, (self.cx, ty), at, solvable);
+            let (b, t, _) = (self.solver).blank(self.m, self.loks, (self.cx, ty), at, solvable);
             blanks.push((b, stands));
             terms.push(t);
         }
@@ -385,12 +385,12 @@ impl<'a> Tc<'a, '_> {
     }
 
     /// A definition's name read as a term: at blanks for its levels and for its leading implicit arguments.
-    /// An instance whose type is known is looked up.
+    /// An instance whose type is known is loked up.
     /// None: it names no definition, or the core refuses it.
     pub fn named_opened(&mut self, text: TmId, head: &Head) -> Option<Opened> {
         let (d, at) = (self.definition(head)?.0, self.tree.at(text));
         let levels = Vec::from_iter(
-            (0..self.own_levels(head)).map(|_| self.solver.level(self.m, self.looks, at)),
+            (0..self.own_levels(head)).map(|_| self.solver.level(self.m, self.loks, at)),
         );
         for (&l, k) in levels.iter().zip(head.levels.len() as u32..) {
             let p = self.m.terms.atom(l).expect("a new level").0;
@@ -424,7 +424,7 @@ impl<'a> Tc<'a, '_> {
         for mark in marks[..leading].iter().flatten() {
             let pi = self.m.force(ty);
             let dom = self.m.pi_dom(pi);
-            let found = mark.instance.then(|| self.look_up(self.cx, dom)).flatten();
+            let found = mark.instance.then(|| self.lok_up(self.cx, dom)).flatten();
             let wanted = mark.instance && found.is_none() && self.m.first_open(dom).is_none();
             (!wanted || self.around.is_a_term(text)).then_some(())?;
             let (t, v) = match found {
@@ -490,7 +490,7 @@ impl<'a> Tc<'a, '_> {
         let (syntax::Tm::Con(all), Node::Con(c, _)) = (self.tree[text], end) else {
             return None;
         };
-        let mut rows = self.tree[all].iter().map(|&it| self.looks.row(it));
+        let mut rows = self.tree[all].iter().map(|&it| self.loks.row(it));
         let row = rows
             .find(|it| matches!(it.kernel, Kernel::Con(k) if self.m.con_id(k.data, k.con) == c))?;
         let (Kind::Con { sort }, fields) = (row.kind, &row.telescope) else {
@@ -505,12 +505,12 @@ impl<'a> Tc<'a, '_> {
 
     /// Whether the entry is applied as a rule. One of [`Tc::a_plain_point`] is only if it leaves an argument or a level to find; if it
     /// lacks fields, what the blocks around pass to its bare name does not count as that.
-    pub fn is_a_rule(&mut self, it: &Read, f: &Function) -> bool {
+    pub fn is_a_rule(&mut self, it: &Read, f: &Function) -> bol {
         let Some((name, sort, lacks)) = self.a_plain_point(it.text, it.term) else {
             return true;
         };
         let whole = lacks > 0 && self.tree.marks(name).has(syntax::Marks::WHOLE_PATH);
-        let shared = (self.looks.row(sort)).shared_with(&self.looks.around().blocks);
+        let shared = (self.loks.row(sort)).shared_with(&self.loks.around().blocks);
         let (levels, params) = shared.filter(|_| whole).unwrap_or_default();
         let (under, end) = self.under_its_arguments(self.cx, f.ty, &[]);
         let end = self.m.force(end);

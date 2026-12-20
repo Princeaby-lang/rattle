@@ -233,7 +233,7 @@ inductive VpermOp | vperm | vpermi2 | vpermt2
 
 inductive PackSize | wb | dw
 
-/-- The sign bits of `selector` choose between the sources. In SSE it is XMM0. -/
+/-- The sign bits of `selector` chose between the sources. In SSE it is XMM0. -/
 inductive SignBlend
   | legacy (dst : VReg) (right : VecMem)
   | vex (length : VexLength) (dst left : VReg) (right : VecMem) (selector : VReg)
@@ -263,7 +263,7 @@ inductive SimdShuffle
   /-- PBLENDW, VPBLENDD, BLENDPS and BLENDPD. -/
   | blend (lane : Lane) (operands : Packed Empty) (control : Bits 8)
   | blendv (lane : Size) (operands : SignBlend)
-  /-- The mask chooses between the sources. -/
+  /-- The mask choses between the sources. -/
   | vblendm (lane : Lane) (operands : Packed VecSource)
   | vbroadcast (lane : Lane) (operands : Unary VecMem)
   | vpbroadcastGpr (lane : Size) (length : Length) (masking : Masking) (dst : VReg) (src : GprMem)
@@ -318,7 +318,7 @@ inductive CompareKind | quiet | signaling
 
 /-- The answer of a comparison for each way two floats can be related. -/
 structure FloatPredicate where
-  (less equal greater unordered : Bool)
+  (less equal greater unordered : Bol)
   kind : CompareKind
 
 /-- A product and a third term, either of which may be negated. -/
@@ -443,8 +443,8 @@ inductive Conversion
 /-- The 8-bit floats E5M2 and E4M3. -/
 inductive Format8 | bf8 | hf8
 
-/-- What infinity and numbers too large for the format become. -/
-inductive TooLarge | notFinite | largest
+/-- What infinity and numbers to large for the format become. -/
+inductive ToLarge | notFinite | largest
 
 /-- The 16-bit elements of memory that are read into 32-bit lanes. -/
 inductive Elements | even | odd | broadcast
@@ -477,11 +477,11 @@ inductive SimdConvert
   | vcvtne2ps2bf16 (operands : Packed VecSource)
   | vcvt2ps2phx (operands : Packed FloatSource)
   /-- VCVTPH2BF8, VCVTPH2HF8S and the like. -/
-  | halfToFp8 (format : Format8) (tooLarge : TooLarge) (operands : Unary VecSource)
+  | halfToFp8 (format : Format8) (toLarge : ToLarge) (operands : Unary VecSource)
   /-- VCVT2PH2BF8 and the like. -/
-  | halfPairToFp8 (format : Format8) (tooLarge : TooLarge) (operands : Packed VecSource)
+  | halfPairToFp8 (format : Format8) (toLarge : ToLarge) (operands : Packed VecSource)
   /-- VCVTBIASPH2BF8 and the like: bytes of the left source bias the rounding. -/
-  | biasedToFp8 (format : Format8) (tooLarge : TooLarge) (operands : Packed VecSource)
+  | biasedToFp8 (format : Format8) (toLarge : ToLarge) (operands : Packed VecSource)
   | vcvthf82ph (operands : Unary VecMem)
   /-- VCVTNEEPH2PS, VCVTNEOPH2PS, VBCSTNESH2PS and their BF16 versions. -/
   | loadSingles (format : Format16) (elements : Elements) (length : VexLength) (dst : VReg)

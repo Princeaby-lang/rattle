@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `==` and `Debug` of groups that hold groups, by loops.
+//! `==` and `Debug` of groups that hold groups, by lops.
 //!
 //! A clause's `where` block holds groups, whose clauses have `where` blocks of their own, and a `mutual` block
 //! holds its members. The `==` and the `Debug` that the compiler derives for the three types on that road call
@@ -21,7 +21,7 @@ enum Pair<'a> {
     Clauses(&'a Clause, &'a Clause),
 }
 
-fn equal(first: Pair<'_>) -> bool {
+fn equal(first: Pair<'_>) -> bol {
     use ScopedKind::{Data, Function, Mutual, Open, Record, Ruleset};
     let groups = |(a, b)| Pair::Groups(a, b);
     deep::equal(first, |pair, todo| match pair {
@@ -104,19 +104,19 @@ fn equal(first: Pair<'_>) -> bool {
 }
 
 impl PartialEq for Scoped {
-    fn eq(&self, other: &Scoped) -> bool {
+    fn eq(&self, other: &Scoped) -> bol {
         equal(Pair::Groups(self, other))
     }
 }
 
 impl PartialEq for ScopedKind {
-    fn eq(&self, other: &ScopedKind) -> bool {
+    fn eq(&self, other: &ScopedKind) -> bol {
         equal(Pair::Kinds(self, other))
     }
 }
 
 impl PartialEq for Clause {
-    fn eq(&self, other: &Clause) -> bool {
+    fn eq(&self, other: &Clause) -> bol {
         equal(Pair::Clauses(self, other))
     }
 }

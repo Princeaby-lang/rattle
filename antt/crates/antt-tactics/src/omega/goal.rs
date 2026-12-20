@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The parts of a goal. All are looked at before any is solved.
+//! The parts of a goal. All are loked at before any is solved.
 
 use super::kit::K;
 use super::means::Refusal;
-use super::proof::{Node, Pf};
+use super::prof::{Node, Pf};
 use super::read::Stated;
 use super::solve::{Came, From, Gives, How, Hyp};
 use super::{Call, SHARE, told};
@@ -16,7 +16,7 @@ use antt_values::{Binder, ConId, Cx, Labels, Name, Sort, Tm, Val, View};
 /// Past so many parts a goal has [`SHARE`] steps.
 pub const PARTS: u32 = 64;
 
-/// A step of the way from a proof of the goal to a part.
+/// A step of the way from a prof of the goal to a part.
 #[derive(Clone, Copy)]
 pub enum Step {
     Field(Name),
@@ -30,7 +30,7 @@ pub struct Place {
     pub way: Vec<Step>,
     /// of the variables that were bound since the call's context
     pub names: Vec<Name>,
-    /// the variables that stand for proofs of earlier fields: each context, with the way to the field
+    /// the variables that stand for profs of earlier fields: each context, with the way to the field
     pub stand_ins: Vec<(Cx, Vec<Step>)>,
     /// The part, and what a rule has turned it into. A statement that is proved for it is told as the part.
     pub part: Option<(Cx, Val)>,
@@ -63,7 +63,7 @@ struct Sides {
     /// Each a constructor, and the link around it; 0 is the goal.
     links: Vec<(ConId, usize)>,
     decided: usize,
-    dropped: bool,
+    dropped: bol,
 }
 
 #[derive(Default)]
@@ -103,7 +103,7 @@ impl Call<'_, '_, '_> {
         };
         self.hand.binders.clear();
         self.plans.0.clear();
-        let plan = self.look(self.cx, self.goal, true)?;
+        let plan = self.lok(self.cx, self.goal, true)?;
         self.place.statement = [0, self.place.statement[1]];
         self.solved(self.cx, plan)
     }
@@ -114,7 +114,7 @@ impl Call<'_, '_, '_> {
         let (parts, from) = &mut self.place.parts;
         *parts += 1;
         match *parts > PARTS && self.tc.steps() - *from > SHARE {
-            true => Err(told::too_many_parts(self.tc)),
+            true => Err(told::to_many_parts(self.tc)),
             false => Ok(()),
         }
     }
@@ -138,7 +138,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// `whole`: no rule has made it, so rules may turn it, and it may be of any kind.
-    fn look(&mut self, cx: Cx, ty: Val, whole: bool) -> Res<Id> {
+    fn lok(&mut self, cx: Cx, ty: Val, whole: bol) -> Res<Id> {
         self.tc.m.deeper();
         self.a_part()?;
         let plan = if let Some(it) = self.statement(cx, ty) {
@@ -146,7 +146,7 @@ impl Call<'_, '_, '_> {
             Plan::Stated(it)
         } else if let Some((rule, premise)) = self.backward(cx, ty, whole) {
             self.place.statement[1] += 1;
-            Plan::Turned(rule, self.look(cx, premise, false)?)
+            Plan::Turned(rule, self.lok(cx, premise, false)?)
         } else {
             let head = self.tc.m.force(ty);
             match self.tc.m.view(head) {
@@ -161,9 +161,9 @@ impl Call<'_, '_, '_> {
                     let name = self.tc.m.terms.binder(self.tc.m.text_in(pi));
                     let (inner, x) = self.tc.m.assume(cx, dom);
                     let cod = self.tc.m.pi_cod(pi, x);
-                    let look =
-                        |it: &mut Self| it.under(inner, name, |it| it.look(inner, cod, true));
-                    Plan::Function(name, inner, self.along(Step::Under(inner), look)?)
+                    let lok =
+                        |it: &mut Self| it.under(inner, name, |it| it.lok(inner, cod, true));
+                    Plan::Function(name, inner, self.along(Step::Under(inner), lok)?)
                 }
                 View::Data(..) if whole && !self.for_search => self.sides_of(cx, ty, head)?,
                 _ => return Err(self.not_read(cx, ty)),
@@ -173,7 +173,7 @@ impl Call<'_, '_, '_> {
         Ok(self.plans.0.len() - 1)
     }
 
-    fn backward(&mut self, cx: Cx, ty: Val, whole: bool) -> Option<(Pf, Val)> {
+    fn backward(&mut self, cx: Cx, ty: Val, whole: bol) -> Option<(Pf, Val)> {
         whole.then_some(())?;
         let mut rules = self.listed_lemmas().to_vec();
         if self.later.turns {
@@ -189,8 +189,8 @@ impl Call<'_, '_, '_> {
         self.turned_backward(cx, &rules, ty)
     }
 
-    /// A field that names an earlier one is looked at with variables for the proofs.
-    fn fields(&mut self, cx: Cx, (ty, head): (Val, Val), whole: bool) -> Res<Plan> {
+    /// A field that names an earlier one is loked at with variables for the profs.
+    fn fields(&mut self, cx: Cx, (ty, head): (Val, Val), whole: bol) -> Res<Plan> {
         let declared = fields::declared_record(self.tc.m, head);
         if declared.is_some_and(|r| fields::private_field(self.tc, r).is_some()) {
             return Err(self.not_read(cx, ty));
@@ -203,12 +203,12 @@ impl Call<'_, '_, '_> {
             for (k, (&field, &label)) in types.iter().zip(names).enumerate() {
                 free &= !call.tc.m.terms.mentions(field, 0, k as u32);
                 let field = call.tc.m.eval_with(at, &earlier, field);
-                let plan = call.along(Step::Field(label), |it| it.look(under, field, whole))?;
+                let plan = call.along(Step::Field(label), |it| it.lok(under, field, whole))?;
                 plans.extend(free.then_some(plan));
                 earlier.push(Val::DEAD);
                 if named[k] {
                     (under, earlier[k]) = call.tc.m.assume(under, field);
-                    let name = format!("proof{}", call.place.stand_ins.len());
+                    let name = format!("prof{}", call.place.stand_ins.len());
                     let way = [&call.place.way[..], &[Step::Field(label)]].concat();
                     call.place.names.push(call.tc.m.name(&name));
                     call.place.stand_ins.push((under, way));
@@ -250,9 +250,9 @@ impl Call<'_, '_, '_> {
             }
             let count = self.place.statement[1];
             self.place.sum = Some(data);
-            let looked = self.look(cx, side, true);
+            let loked = self.lok(cx, side, true);
             self.place.sum = around;
-            match looked {
+            match loked {
                 Ok(it) if self.is_decided(it) => all.push((way, it)),
                 Ok(it) => others.push((way, it)),
                 Err(no) if no.code == told::NOT_READ => {
@@ -278,7 +278,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// A statement, or a structural record of such in which no field names another.
-    fn is_decided(&mut self, it: Id) -> bool {
+    fn is_decided(&mut self, it: Id) -> bol {
         self.tc.m.deeper();
         match self.plans.0[it].clone() {
             (_, Plan::Stated(_)) => true,
@@ -312,8 +312,8 @@ impl Call<'_, '_, '_> {
             Plan::Stated(says) => self.stated(cx, says, ty),
             Plan::Turned(rule, premise) => {
                 self.place.turned = Some(self.plans.0[premise].0);
-                let (proof, rule) = (self.solved(cx, premise)?, self.written(cx, rule));
-                Ok(self.tc.app(rule, &[proof]))
+                let (prof, rule) = (self.solved(cx, premise)?, self.written(cx, rule));
+                Ok(self.tc.app(rule, &[prof]))
             }
             Plan::Function(name, planned, body) => {
                 let solve = |it: &mut Self| it.under(planned, name, |it| it.solved(planned, body));
@@ -330,7 +330,7 @@ impl Call<'_, '_, '_> {
                 self.place.statement[0] = before + leaves.len();
                 let done = self.side(cx, ty, &sides, 0);
                 match done {
-                    Err(no) if sides.dropped && no.looked() => {
+                    Err(no) if sides.dropped && no.loked() => {
                         self.later.dropped_a_side = true;
                         Err(self.not_read(cx, ty))
                     }
@@ -340,9 +340,9 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    fn look_again(&mut self, cx: Cx, ty: Val) -> Res<Id> {
+    fn lok_again(&mut self, cx: Cx, ty: Val) -> Res<Id> {
         let count = self.place.statement[1];
-        let again = self.look(
+        let again = self.lok(
             cx,
             ty,
             self.place.turned.is_none() || self.place.part.is_none(),
@@ -362,7 +362,7 @@ impl Call<'_, '_, '_> {
                     Some(&it) => it,
                     None => {
                         let field = call.tc.m.eval_with(at, &earlier, types[k]);
-                        call.look_again(cx, field)?
+                        call.lok_again(cx, field)?
                     }
                 };
                 Ok((call.solved(cx, plan)?, call.plans.0[plan].0))
@@ -371,14 +371,14 @@ impl Call<'_, '_, '_> {
                 None => self.along(Step::Field(label), solve),
                 Some(_) => solve(self),
             };
-            let (proof, field) = done?;
-            terms.push(proof);
+            let (prof, field) = done?;
+            terms.push(prof);
             earlier.push(Val::DEAD);
             // (only what has been checked is computed with)
             if named[k] {
-                (self.tc.check(cx, proof, field))
-                    .map_err(|_| told::ill_typed(self.tc, cx, proof, field))?;
-                earlier[k] = self.tc.m.later_in(cx.env, proof);
+                (self.tc.check(cx, prof, field))
+                    .map_err(|_| told::ill_typed(self.tc, cx, prof, field))?;
+                earlier[k] = self.tc.m.later_in(cx.env, prof);
             }
         }
         Ok(self.tc.mk(antt_values::Node::Rec(labels, &terms)))
@@ -391,12 +391,12 @@ impl Call<'_, '_, '_> {
             return Ok(known);
         }
         let first = match self.by_all_means(cx, says, ty) {
-            Ok(proof) => Ok(self.written(cx, proof)),
+            Ok(prof) => Ok(self.written(cx, prof)),
             Err(no) => self.by_what_it_denies(cx, says, ty, &no).ok_or(no),
         };
-        let proof = first.map_err(|no| self.refusal(cx, ty, *no))?;
-        self.proved.insert(key, proof);
-        Ok(proof)
+        let prof = first.map_err(|no| self.refusal(cx, ty, *no))?;
+        self.proved.insert(key, prof);
+        Ok(prof)
     }
 
     fn by_what_it_denies(&mut self, cx: Cx, says: Stated, ty: Val, no: &Refusal) -> Option<Tm> {
@@ -404,11 +404,11 @@ impl Call<'_, '_, '_> {
             .then_some(())?;
         let (dom, _) = self.tc.term_pi(ty)?;
         let absurd = self.kit.absurd;
-        let proof = self.case(cx, dom, |call, cx, _| {
-            let proof = call.by_all_means(cx, Stated::Absurd, absurd);
-            Ok(call.written(cx, proof.map_err(|_| crate::No::declined(""))?))
+        let prof = self.case(cx, dom, |call, cx, _| {
+            let prof = call.by_all_means(cx, Stated::Absurd, absurd);
+            Ok(call.written(cx, prof.map_err(|_| crate::No::declined(""))?))
         });
-        proof.ok()
+        prof.ok()
     }
 
     /// `λ h. body`, where `h` has this type and is at hand.
@@ -422,7 +422,7 @@ impl Call<'_, '_, '_> {
         let body = self.under(inner, name, |call| {
             let it = call.hand.items[*call.hand.binders.last().expect("bound")]
                 .given
-                .proof;
+                .prof;
             body(call, inner, it)
         })?;
         Ok(self.tc.m.out().lam(name, Binder::Term, body))
@@ -435,23 +435,23 @@ impl Call<'_, '_, '_> {
             self.leaves(sides.all[k].1, &mut leaves);
             return self.decide(cx, goal, (sides, k), &leaves, &mut Vec::new());
         }
-        // (it is looked at again, under the binders of the cases; one of another kind is told by its own parts)
+        // (it is loked at again, under the binders of the cases; one of another kind is told by its own parts)
         let ((way, plan), part, turned) = (sides.all[k], self.place.part, self.place.turned);
         self.place.part.take_if(|_| k == sides.decided);
-        let again = self.look_again(cx, self.plans.0[plan].0);
+        let again = self.lok_again(cx, self.plans.0[plan].0);
         let done = again.and_then(|it| self.solved(cx, it));
         (self.place.part, self.place.turned) = (part, turned);
         Ok(self.injected(sides, way, done?))
     }
 
-    fn injected(&mut self, sides: &Sides, mut link: usize, mut proof: Tm) -> Tm {
+    fn injected(&mut self, sides: &Sides, mut link: usize, mut prof: Tm) -> Tm {
         while link != 0 {
             let c;
             (c, link) = sides.links[link];
-            proof = self.tc.mk(antt_values::Node::Con(c, &[proof]));
+            prof = self.tc.mk(antt_values::Node::Con(c, &[prof]));
             self.tc.m.deeper();
         }
-        proof
+        prof
     }
 
     fn leaves(&mut self, it: Id, all: &mut Vec<(Stated, Val)>) {
@@ -463,14 +463,14 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    fn built(&mut self, it: Id, proofs: &mut std::slice::Iter<Pf>) -> Pf {
+    fn built(&mut self, it: Id, profs: &mut std::slice::Iter<Pf>) -> Pf {
         self.tc.m.deeper();
         let Plan::Record(labels, fields) = self.plans.0[it].1.clone() else {
-            return *proofs.next().expect("a proof for each statement");
+            return *profs.next().expect("a prof for each statement");
         };
         let labels = self.tc.m.terms.labels(labels).iter().zip(fields);
         let fields = labels
-            .map(|(&label, it)| (label, self.built(it, proofs)))
+            .map(|(&label, it)| (label, self.built(it, profs)))
             .collect();
         self.pf(Node::Rec(fields))
     }
@@ -487,12 +487,12 @@ impl Call<'_, '_, '_> {
         self.tc.m.deeper();
         self.a_part()?;
         let Some((&(says, ty), rest)) = left.split_first() else {
-            let proof = self.built(sides.all[k].1, &mut got.iter());
-            let proof = self.written(cx, proof);
-            return Ok(self.injected(sides, sides.all[k].0, proof));
+            let prof = self.built(sides.all[k].1, &mut got.iter());
+            let prof = self.written(cx, prof);
+            return Ok(self.injected(sides, sides.all[k].0, prof));
         };
-        let mut yes = |call: &mut Self, cx, proof| {
-            got.push(proof);
+        let mut yes = |call: &mut Self, cx, prof| {
+            got.push(prof);
             let done = call.decide(cx, goal, (sides, k), rest, got);
             got.pop();
             done
@@ -508,8 +508,8 @@ impl Call<'_, '_, '_> {
                 |call, cx, _| no(call, cx),
                 |call, cx, h| {
                     let less = Stated::Le(call.next(b), a);
-                    let proof = call.out_of_one(cx, (says, ty), (less, h))?;
-                    yes(call, cx, proof)
+                    let prof = call.out_of_one(cx, (says, ty), (less, h))?;
+                    yes(call, cx, prof)
                 },
             ),
             Stated::Eq(a, b) => {
@@ -543,8 +543,8 @@ impl Call<'_, '_, '_> {
     }
 
     /// What follows from one fact by its form.
-    fn out_of_one(&mut self, cx: Cx, it: (Stated, Val), (fact, proof): (Stated, Pf)) -> Res<Pf> {
-        let (gives, from) = (Gives::Fact(fact, proof), From::AtHand);
+    fn out_of_one(&mut self, cx: Cx, it: (Stated, Val), (fact, prof): (Stated, Pf)) -> Res<Pf> {
+        let (gives, from) = (Gives::Fact(fact, prof), From::AtHand);
         let how = How {
             past_the_counts: true,
             // (a successor may have computed a division by 0)
@@ -552,8 +552,8 @@ impl Call<'_, '_, '_> {
             ..How::default()
         };
         match self.attempt(cx, it.0, &[Hyp { gives, from }], how) {
-            Came::Proof(it) => Ok(it),
-            _ => Err(told::too_many_parts(self.tc)),
+            Came::Prof(it) => Ok(it),
+            _ => Err(told::to_many_parts(self.tc)),
         }
     }
 
@@ -600,8 +600,8 @@ impl Call<'_, '_, '_> {
         let up_to = |call: &mut Self, cx, p| {
             let both = |call: &mut Self, cx, q| {
                 let [a, b] = [a, b].map(|it| call.pf(Node::Val(it)));
-                let proof = call.by(K::BothWays, &[a, b, p, q]);
-                equal(call, cx, proof)
+                let prof = call.by(K::BothWays, &[a, b, p, q]);
+                equal(call, cx, prof)
             };
             call.either(cx, goal, [b, a], both, below([a, b]))
         };
@@ -613,7 +613,7 @@ impl Call<'_, '_, '_> {
 }
 
 /// Of each field, whether the type of a later one names it.
-fn named_later(call: &mut Call, types: &[Tm]) -> Vec<bool> {
+fn named_later(call: &mut Call, types: &[Tm]) -> Vec<bol> {
     let mut named = vec![false; types.len()];
     for (&ty, k) in types.iter().zip(0..) {
         call.toil(u64::from(k) / 64);

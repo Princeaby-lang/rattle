@@ -68,7 +68,7 @@ pub trait NativeExtension: Send + Sync + fmt::Debug + 'static {
         &[]
     }
     /// Whether it is one of `antt-native`'s. A host's extension keeps the default, so that a cache tells it apart by what it states and not by its name alone.
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         false
     }
 }
@@ -86,8 +86,8 @@ pub struct NativeModule {
 /// strings. The type they
 /// inhabit is an ordinary checked data declaration; binding it ([`crate::Globals::bind_native_literals`])
 /// requires it to be a single sort with no parameters, indices, level parameters or higher
-/// constructors, whose every constructor field is the sort itself, a sort bound earlier or a proof
-/// field ([`Field::Proof`]), whose constructors' fields are exactly [`ScalarLiterals::shape`]
+/// constructors, whose every constructor field is the sort itself, a sort bound earlier or a prof
+/// field ([`Field::Prof`]), whose constructors' fields are exactly [`ScalarLiterals::shape`]
 /// (ℕ: `zero`, `suc : ℕ → ℕ`; shape `[[], [Own]]`), and at which [`ScalarLiterals::witness`] opens
 /// all the way down to constructors, so that a literal's
 /// one-layer expansion is a constructor of THAT declaration applied to literals of its fields'
@@ -100,23 +100,23 @@ pub struct NativeModule {
 /// bound, which has no cycle. Given that, conversion on literals is the inductive
 /// type's own judgmental equality decided faster, and an equivalence, stable under
 /// substitution (a literal is closed), with subject reduction (a peeled layer is a well-typed
-/// constructor term: by the binding rule, and at a proof field by the test that each peel makes).
+/// constructor term: by the binding rule, and at a prof field by the test that each peel makes).
 ///
 /// The kernel CHECKS, at every peel and fold, only that `peel` and `construct` undo each other on
-/// the payloads in hand, and at every peel that each proof field's type computes as
-/// [`Field::Proof`] says, and panics if not. `--allow-native-ext` TRUSTS the rest: the law above,
+/// the payloads in hand, and at every peel that each prof field's type computes as
+/// [`Field::Prof`] says, and panics if not. `--allow-native-ext` TRUSTS the rest: the law above,
 /// that these are pure functions, that `print` and `parse` are
 /// mutually inverse on canonical payloads, that each operation's
 /// [`ScalarLiterals::reduce`] agrees with its checked body, and, of a literal that nothing has
-/// opened, what [`Field::Proof`] says. A verdict can rest on such a literal.
+/// opened, what [`Field::Prof`] says. A verdict can rest on such a literal.
 ///
 /// The last two are no statements about the extension's Rust alone. They say that the Rust AGREES
-/// WITH THE DECLARATIONS THAT IT IS BOUND TO: the operations' bodies, and the proof fields' types.
+/// WITH THE DECLARATIONS THAT IT IS BOUND TO: the operations' bodies, and the prof fields' types.
 /// The kernel does not know whether those are the ones that the extension was written for
 /// ([`NativeModule`]): it tests their names, their types and their shape. So whoever
 /// binds answers for that. Bound to a definition of the right name and type with another body, an
 /// extension whose Rust keeps every other law above gives a closed element of an empty type. Bound
-/// to a data type whose proof field is stricter than the extension's test of canonicity, it has
+/// to a data type whose prof field is stricter than the extension's test of canonicity, it has
 /// literals that the data type has no element for; and with an operation that answers at them,
 /// again a closed element of an empty type.
 pub trait ScalarLiterals: Send + Sync {
@@ -127,7 +127,7 @@ pub trait ScalarLiterals: Send + Sync {
     /// declaration order (`[[], [Own]]` for ℕ's `zero | suc n`). Binding refuses a declaration
     /// whose constructors do not have exactly these fields; so every
     /// `peel` that answers within this shape yields a constructor of the bound sort applied to
-    /// well-typed literals, whatever declaration the name resolved to. (A proof field is not the
+    /// well-typed literals, whatever declaration the name resolved to. (A prof field is not the
     /// binding's to vouch for: each peel tests it.)
     fn shape(&self) -> &'static [&'static [Field]];
     /// One canonical payload. Binding opens it all the way down to constructors, and refuses a
@@ -135,7 +135,7 @@ pub trait ScalarLiterals: Send + Sync {
     /// would be a NEW inhabitant rather than an abbreviation (soundness-ledger I12).
     fn witness(&self) -> Vec<u8>;
     /// One constructor layer of the literal: `0 ↦ (zero, [])`, `n+1 ↦ (suc, [n])`, with a payload
-    /// for each field that is no proof field. The kernel
+    /// for each field that is no prof field. The kernel
     /// checks their number against the constructor's declaration, and each field's payload by
     /// the test of the extension whose literal it is.
     fn peel(&self, bytes: &[u8]) -> Peeled;
@@ -144,7 +144,7 @@ pub trait ScalarLiterals: Send + Sync {
     fn construct(&self, con: u32, fields: &[&[u8]]) -> Vec<u8>;
     /// Whether `bytes` is a canonical payload (what the single encoder would produce). It is
     /// tested of each payload that comes from outside the extension.
-    fn is_canonical(&self, bytes: &[u8]) -> bool;
+    fn is_canonical(&self, bytes: &[u8]) -> bol;
     /// The literal as the core format and error messages write it (decimal, for ℕ).
     fn print(&self, bytes: &[u8]) -> String;
     /// The canonical payload that `text` denotes, or `None` if `text` is not a literal of this extension. A front end hands over a
@@ -183,7 +183,7 @@ pub enum Field {
     /// literal is opened the kernel fills in that type's one element. A type that reaches a sealed or an
     /// assumed definition computes only where that is unsealed: such a constructor folds in one file, and a
     /// peel stops the task in another (the binding refuses such a type: [`crate::Globals::bind_native_literals`]).
-    Proof,
+    Prof,
 }
 
 /// What a native operation answers ([`ScalarLiterals::reduce`]).
@@ -196,7 +196,7 @@ pub enum Produced {
 }
 
 /// One constructor layer peeled off a scalar literal ([`ScalarLiterals::peel`]): the
-/// constructor, by its index in the sort's declaration order, and its fields but for the proof
+/// constructor, by its index in the sort's declaration order, and its fields but for the prof
 /// fields, which have no payload — each the canonical payload of a literal of the field's sort
 /// (the binding rule makes each of them a sort that carries literals).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -315,7 +315,7 @@ impl NativeRegistry {
 
     /// The set `--allow-native-ext SPEC` names: `SPEC` is extension names separated by commas
     /// (blanks around a name ignored). Every name must be registered and named once, and every
-    /// requirement of a named extension must be named too — nothing is enabled implicitly, so
+    /// requirement of a named extension must be named to — nothing is enabled implicitly, so
     /// the flag as written is the whole list of what the run trusts.
     pub fn select(&self, spec: &str) -> Result<NativeSet, NativeSelectError> {
         let mut set = NativeSet::none_of(*self);
@@ -395,19 +395,19 @@ impl NativeSet {
         NativeSet { registry, mask: 0 }
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.mask == 0
     }
 
     /// Whether the extension named `name` is enabled.
-    pub fn contains(&self, name: &str) -> bool {
+    pub fn contains(&self, name: &str) -> bol {
         self.registry
             .get(name)
             .is_some_and(|(ix, _)| self.contains_ix(ix))
     }
 
     /// Whether the registry's extension `ix` is enabled.
-    pub fn contains_ix(&self, ix: ExtIx) -> bool {
+    pub fn contains_ix(&self, ix: ExtIx) -> bol {
         (ix.0 as usize) < MAX_EXTENSIONS && self.mask & (1 << ix.0) != 0
     }
 
@@ -450,7 +450,7 @@ impl Default for NativeSet {
 /// whatever they select from; one binary has one registry, so "same order" costs nothing). A
 /// `Hash` for a cache key, when one is wanted, must hash the names likewise.
 impl PartialEq for NativeSet {
-    fn eq(&self, other: &NativeSet) -> bool {
+    fn eq(&self, other: &NativeSet) -> bol {
         self.iter()
             .map(|(_, e)| e.name())
             .eq(other.iter().map(|(_, e)| e.name()))
@@ -468,7 +468,7 @@ impl fmt::Debug for NativeSet {
 
 /// A bound native sort: the enabled extension whose scalar literals inhabit it, the sort, and for
 /// each field of each of its constructors the extension whose literals inhabit the field's sort,
-/// or `None` for a proof field ([`crate::Globals::bind_native_literals`]).
+/// or `None` for a prof field ([`crate::Globals::bind_native_literals`]).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) struct NativeSort {
     pub(crate) ext: ExtIx,
@@ -573,7 +573,7 @@ impl NativeBindings {
 }
 
 /// The spelling [`NativeExtension::name`] promises.
-fn well_spelled(name: &str) -> bool {
+fn well_spelled(name: &str) -> bol {
     !name.is_empty()
         && name
             .bytes()
@@ -666,7 +666,7 @@ mod tests {
             }
         );
         let said = crate::words::in_words(&e).to_string();
-        assert!(said.contains("name it too (nat,list)"), "{said}");
+        assert!(said.contains("name it to (nat,list)"), "{said}");
         assert!(registry().select("str,list,nat").is_ok());
     }
 
@@ -743,7 +743,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "lists itself as a requirement")]
     fn a_self_requirement_panics_at_construction() {
-        static LOOP: Ext = Ext("loop", &["loop"]);
+        static LOOP: Ext = Ext("lop", &["lop"]);
         static ONLY: [ExtensionRef; 1] = [&LOOP];
         NativeRegistry::new(&ONLY);
     }

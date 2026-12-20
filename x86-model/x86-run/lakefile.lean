@@ -33,5 +33,5 @@ lean_lib X86Run where
 
 @[default_target]
 lean_exe «x86-run» where
-  root := `X86Run
+  rot := `X86Run
   moreLinkObjs := #[host.o, confine.o, maps.o, timers.o]

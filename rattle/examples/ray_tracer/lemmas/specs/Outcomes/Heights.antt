@@ -4,7 +4,7 @@
 -- A point's height over a shape is how far the shape has to grow to hold it.
 
 from Rattle.lemmas.specs.Lengths use
-    along_near, coordinates, detour, direction, projection, step_near, unit_of, unit_squared
+    along_near, cordinates, detour, direction, projection, step_near, unit_of, unit_squared
 from Rattle.lemmas.specs.Linear use atom, follows, linear, multiple, of_≡, to_≡, ◌&◌, ◌✕◌
 from Rattle.lemmas.specs.Outcomes.Merely use either, ◌>>=◌
 from Rattle.optics.specs.May use ◌∈◌
@@ -57,7 +57,7 @@ height_near shape p q {gap} close = height-≤ shape q (grows shape (in_grown sh
     grows : (it : Shape) {d : ℝ} → p ∈ grown it d → q ∈ grown it (d + gap)
     grows (Ball center radius) inside =
         linear (inside & close & detour q p (point center)) (reify atom)
-    grows (Block low high) inside = linear (inside & close & coordinates (q ⊖ p)) (reify atom)
+    grows (Block low high) inside = linear (inside & close & cordinates (q ⊖ p)) (reify atom)
 
 pub height_along : (shape : Shape) (ray : Ray) (s t gap : ℝ)
     → length ray.toward ≡ 𝟙
@@ -79,7 +79,7 @@ horizon (Ball center radius) d ray unit =
           (reify atom))
 horizon (Block low high) d ray unit =
     let corner = point low ⊖ vec d d d in
-    let (x, y, z) = rw unit at (coordinates ray.toward) in
+    let (x, y, z) = rw unit at (cordinates ray.toward) in
     ((corner ⊖ ray.from) · ray.toward + (point high ⊕ vec d d d ⊖ corner) · vec 𝟙 𝟙 𝟙,
       λ t (a, b, c).
         let speed = multiple t (of_≡ (unit_squared ray.toward unit)) in
@@ -94,21 +94,21 @@ mod _ (ε : ℝ) where
   IsOver shape q n level p d =
       p ∈ grown shape d → (level + (p ⊖ q) · n ≤ d) × (q ⊕ n ⊛ (ε - level) ∈ grown shape ε)
 
-  abbrev Face : Shape → (q : Vec) (floor : ℝ) → Type 1
-  Face shape q floor =
-      (n : Vec) × (level : ℝ) × (floor < level)
+  abbrev Face : Shape → (q : Vec) (flor : ℝ) → Type 1
+  Face shape q flor =
+      (n : Vec) × (level : ℝ) × (flor < level)
       × (𝟙 * 𝟙 ≡ n · n)
       × ((p : Vec) (d : ℝ) → IsOver shape q n level p d)
 
   -- No program can tell which of a block's faces is the nearest. It can find one that's near
   -- enough.
-  face_under : (shape : Shape) (q lower : Vec) (floor : ℝ)
-      → lower ∈ grown shape floor
+  face_under : (shape : Shape) (q lower : Vec) (flor : ℝ)
+      → lower ∈ grown shape flor
       → q ∈ grown shape ε
-      → floor < height shape q
-      → ∥ Face shape q floor ∥₁
+      → flor < height shape q
+      → ∥ Face shape q flor ∥₁
   unfolding height grown follows
-  face_under (Ball center radius) q lower floor inhabited near above =
+  face_under (Ball center radius) q lower flor inhabited near above =
       let v = q ⊖ point center in
       let level = length v - fixed radius in
       let sign = inhabited & sqrt_nonneg ((lower ⊖ point center) · (lower ⊖ point center)) in
@@ -121,7 +121,7 @@ mod _ (ε : ℝ) where
       ∣ (n, level, above, unit_squared n unit,
         λ p d inside.
           linear (inside & outward & lifted & projection (p ⊖ point center) n unit) (reify atom)) ∣₁
-  face_under (Block low high) q _ floor _ near above =
+  face_under (Block low high) q _ flor _ near above =
       either (<-max _ _ _ above)
         (axis (vec 𝟙 𝟘 𝟘) (to_≡ (linear tt (reify atom))) λ p d. linear near (reify atom))
         λ rest.
@@ -133,8 +133,8 @@ mod _ (ε : ℝ) where
           → 𝟙 * 𝟙 ≡ n · n
           → ((p : Vec) (d : ℝ)
               → IsOver (Block low high) q (n ⊛ neg 𝟙) a p d × IsOver (Block low high) q n b p d)
-          → floor < max a b
-          → ∥ Face (Block low high) q floor ∥₁
+          → flor < max a b
+          → ∥ Face (Block low high) q flor ∥₁
       axis {a} {b} n unit over outside =
           either (<-max _ _ _ outside)
             (λ before. ∣ (n ⊛ neg 𝟙, a, before, to_≡ (linear (of_≡ unit) (reify atom)),
@@ -142,23 +142,23 @@ mod _ (ε : ℝ) where
             λ behind. ∣ (n, b, behind, unit, λ p d. (over p d).1) ∣₁
 
   -- A ray that is in the skin, and goes on to sink deeper, may strike here.
-  pub strikes : (shape : Shape) (ray : Ray) (s t floor : ℝ)
+  pub strikes : (shape : Shape) (ray : Ray) (s t flor : ℝ)
       → (𝟘 < s) × (s ≤ t)
-      → 𝟘 ≤ floor
-      → (floor < height shape (along ray s)) × (height shape (along ray s) ≤ ε)
-      → along ray t ∈ grown shape floor
+      → 𝟘 ≤ flor
+      → (flor < height shape (along ray s)) × (height shape (along ray s) ≤ ε)
+      → along ray t ∈ grown shape flor
       → ∥ ((p n : Vec) × Strikes ε ray shape s p n) ∥₁
   unfolding Strikes Touches follows
-  strikes shape ray s t floor (ahead, sooner) sign (above, in_skin) deeper = do
+  strikes shape ray s t flor (ahead, soner) sign (above, in_skin) deeper = do
     let q = along ray s
     let near = in_grown shape q in_skin
-    (n, level, higher, unit, over) ← face_under shape q _ floor deeper near above
+    (n, level, higher, unit, over) ← face_under shape q _ flor deeper near above
     let p = q ⊕ n ⊛ (ε - level)
     let (low, on_skin) = over q ε near
     let close = step_near q n (ε - level) (unit_of n unit) (linear low (reify atom))
     let normal : IsNormal (grown shape ε) p n = (on_skin, unit_of n unit,
         λ r inside. linear ((over r ε inside).0 & multiple (ε - level) (of_≡ unit)) (reify atom))
     let faces = ≤_of_not-≤ 𝟘 (ray.toward · n) λ leaves.
-        not-≤_of_< _ _ higher (linear ((over _ _ deeper).0 & sooner ✕ leaves) (reify atom))
+        not-≤_of_< _ _ higher (linear ((over _ _ deeper).0 & soner ✕ leaves) (reify atom))
     ∣ (p, n, ((ahead, near), linear (close & sign & ≤_of_< _ _ higher) (reify atom), normal,
         faces)) ∣₁

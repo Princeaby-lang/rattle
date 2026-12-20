@@ -35,11 +35,11 @@ from RattleSep.State.Cells {𝓁} use over_split
 from RattleSep.State.Locals {𝓁} use locals_initial
 from RattleSep.State.Log {𝓁} use length_snoc, log_empty, snapshots_empty
 from RattleSep.State.Spans {𝓁} use by_address, bytes_close, values_at_alike
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, at_join, at_mono, emp_objective, first, itself, mono, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     added, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use located
 from RattleTriples.Memory {𝓁} use Machine, address_at, bytes_at, unmade, unseen_pieces, untouched
@@ -47,9 +47,9 @@ from RattleTriples.State {𝓁} use heap_state
 from RattleTriples.State.Blocks {𝓁} use StaticsPlaced, addresses_at, label_of
 from RattleTriples.State.Bytes {𝓁} use
     Coherent, bytes_state, contents_of, shape_of, shapes, share_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -67,7 +67,7 @@ was_there : {A B : Type 0} (o : Option A) (next : A → Result B) (y : B)
 was_there (some a) next y e = (a, refl, e)
 was_there none next y e = absurd (cc only e)
 
-was_true : {B : Type 0} (t : Bool) (next : Result B) (y : B)
+was_true : {B : Type 0} (t : Bol) (next : Result B) (y : B)
     → and_next (require t) next ≡ done y
     → (t ≡ true) × (next ≡ done y)
 was_true true next y e = (refl, e)
@@ -79,7 +79,7 @@ not_done a e = cc
 done_alike : {A : Type 0} (a b : A) → succeeds a ≡ succeeds b → a ≡ b
 done_alike a b e = cc
 
-abbrev lacks : StaticId → Memory → Bool
+abbrev lacks : StaticId → Memory → Bol
 lacks id = all λ old. not (holds_static id old)
 
 lacks_snoc : (id : StaticId) (new : Block) (memory : Memory)
@@ -105,7 +105,7 @@ has_or_lacks id (it ∷ rest) = by_test (has_or_lacks id rest) (holds_static id 
     by_test :
         ((b : BlockId) × (r : Range) × (label_of (shapes rest b) ≡ some (static id, r)))
           ⊎ (lacks id rest ≡ true)
-        → (t : Bool) → holds_static id it ≡ t
+        → (t : Bol) → holds_static id it ≡ t
         → ((b : BlockId) × (r : Range) × (label_of (shapes (it ∷ rest) b) ≡ some (static id, r)))
           ⊎ ((not t && lacks id rest) ≡ true)
     by_test _ true e = inl (0, it.addresses, static_label id it e)
@@ -279,7 +279,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
             (ap (λ o. label_of (shape_of o)) (sym (get_snoc (loaded_block it) memory b)) ∙ e);
     }
       where
-        both_true : (a b : Bool) → (a && not b) ≡ true → (a ≡ true) × (b ≡ false)
+        both_true : (a b : Bol) → (a && not b) ≡ true → (a ≡ true) × (b ≡ false)
         both_true a b e = grind only e
 
         shifted : (id : StaticId) (o : Option ℕ)
@@ -298,7 +298,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
               omega only size in
             λ i. some (pointer_into (sum i) (placement.of_static id))
 
-        by_test : (b : BlockId) (kind : BlockKind) (r : Range) (t : Bool)
+        by_test : (b : BlockId) (kind : BlockKind) (r : Range) (t : Bol)
             → eqb b (length memory) ≡ t
             → label_of (shape_of (cond t (some (loaded_block it)) (get_elem? memory b)))
               ≡ some (kind, r)
@@ -313,7 +313,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
               next_pointer item rest memory so_far new ∙ λ i.
                 some (pointer_into (is i) (both i).1.start))
 
-    lesser_share : (l : Location) (w : Bool)
+    lesser_share : (l : Location) (w : Bol)
         → untouched whole l no_accesses ∗ addresses_at whole l.addresses.start l.addresses.size
           ⊢ untouched (share_of w) l no_accesses
             ∗ addresses_at (share_of w) l.addresses.start l.addresses.size
@@ -353,7 +353,7 @@ mod _ (program : Program) (placement : Placement program.declarations.target) wh
       finish [ "core", "bytes" ] (
           mono (along (λ m. heap_core m empty_history) added.is) (
             at_mono _ (
-              choosing _ it (
+              chosing _ it (
                 give (next_pointer item rest memory so_far added.new, so_far.as_placed)
                 ⨾ along
                     (λ b.

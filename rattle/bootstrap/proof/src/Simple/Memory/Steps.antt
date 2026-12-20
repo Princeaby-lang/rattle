@@ -13,10 +13,10 @@ from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use block_is, is_own, is_real
 use RattleFunction.Frames as Stack
-from RattleFunction.Proofs.Blocks use by_test, set_changes
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_test, set_changes
+from RattleFunction.Profs.Frame use
     Grows, after_change, block_found, change_agrees, change_grows, own_view
-from RattleFunction.Proofs.Moves use from_done
+from RattleFunction.Profs.Moves use from_done
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use find_static, load
@@ -35,30 +35,30 @@ from RattleMini.Frames use Home
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Objects use Object, move, set as set_object
 from RattleMini.Words use Command, Word
-from RattleMiniProof.Activation.Accesses use
+from RattleMiniProf.Activation.Accesses use
     IsHidden, after_loading, is_hidden, mirs_are_apart, touched_is_readable
-from RattleMiniProof.Activation.Assigning use
+from RattleMiniProf.Activation.Assigning use
     Poised, View, WritesHome, can_write_home, home_is, object_of, scene_at
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Changes use
     IsHome, home_address, is_ordered, still_has_value, with_others_changes
-from RattleMiniProof.Activation.Trees use along, at_root, unless_fault
-from RattleMiniProof.Encodings.Laws use holds_of_decode
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Trees use along, at_rot, unless_fault
+from RattleMiniProf.Encodings.Laws use holds_of_decode
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use
     Activation, At, Described, Heap, IsFrame, PublicIn, Scope, encoding_in, is_temporary
-from RattleMiniProof.Machine.Meaning use CanCompute, value as value_of
-from RattleMiniProof.Machine.Scene use CanComputeIn, Gives, Scene, value_in
-from RattleMiniProof.Objects.Building use move_writes
-from RattleMiniProof.Objects.Claims use Points, Writes
-from RattleMiniProof.Objects.Scalars use HasPublicProvenance, number_of, scalar_has_size, set_writes
-from RattleMiniProof.Objects.Typing use size_of_value
-from RattleMiniProof.Operands.Places use on_x86
-from RattleMiniProof.Scalars use bits_of, scalar_size
+from RattleMiniProf.Machine.Meaning use CanCompute, value as value_of
+from RattleMiniProf.Machine.Scene use CanComputeIn, Gives, Scene, value_in
+from RattleMiniProf.Objects.Building use move_writes
+from RattleMiniProf.Objects.Claims use Points, Writes
+from RattleMiniProf.Objects.Scalars use HasPublicProvenance, number_of, scalar_has_size, set_writes
+from RattleMiniProf.Objects.Typing use size_of_value
+from RattleMiniProf.Operands.Places use on_x86
+from RattleMiniProf.Scalars use bits_of, scalar_size
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use node-bind
+from RattleTrees.Profs.Tree use node-bind
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some, some-injective
@@ -83,12 +83,12 @@ layout_found _ _ _ _ has_layout = rw has_layout
 
 -- ## Statics
 
-found_block : (test : Block → Bool) (first : ℕ) (memory : Memory) (id : BlockId) (it : Block)
+found_block : (test : Block → Bol) (first : ℕ) (memory : Memory) (id : BlockId) (it : Block)
     → find_block test first memory ≡ some (id, it)
     → (index : ℕ) × (id ≡ first + index) × (get_elem? memory index ≡ some it) × (test it ≡ true)
 found_block _ _ [] _ _ found = absurd (cc only found)
 found_block test first (head ∷ rest) id it found =
-    let by_head = λ (b : Bool) (is : test head ≡ b).
+    let by_head = λ (b : Bol) (is : test head ≡ b).
       ap (λ c. cond c (some (first, head)) (find_block test (first + 1) rest)) (sym is) ∙ found in
     by_test (test head)
       (λ passes.
@@ -129,7 +129,7 @@ exposing memory id found = elim found [
   | none ↦ memory
 ]
 
-abbrev is_some_real : Option Block → Bool
+abbrev is_some_real : Option Block → Bol
 is_some_real found = elim found [ some it ↦ is_real it | none ↦ false ]
 
 pub after_exposing :
@@ -150,7 +150,7 @@ after_exposing {this} {scope} {locals} {memory} {bytes} frame (some id) is_share
       let same : old ≡ it = cc only (has_old, found) in
       (ap (λ (b : Block). b.kind) same, ap (λ (b : Block). b.addresses) same) in
     let same_view : own_view setting (some new) ≡ own_view setting (some old) =
-      let view = λ (it : Block) (b : Bool).
+      let view = λ (it : Block) (b : Bol).
         only_if (old.live && is_own setting old)
           (cond b (record old { contents = λ _. uninit; exposed = false }) it) in
       ap (view new) is_really ∙ sym (ap (view old) is_really) in
@@ -230,7 +230,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
             → PublicIn this h.memory pointer.provenance
             → At this goal frames (next pointer) h pc s)
         → At this goal frames (node (op (inl (on_memory (find_static id))) next)) h pc s
-    after_static id next rest = at_root _ (
+    after_static id next rest = at_rot _ (
         use_memory (find_static id) next this.site.callers refl tt tt
           (λ _. static_is_possible id h.memory)
           λ _ answer memory gives.

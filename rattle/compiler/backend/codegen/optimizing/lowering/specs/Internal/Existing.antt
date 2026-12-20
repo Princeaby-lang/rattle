@@ -33,9 +33,9 @@ from Rattle.to_mid.types use
 from RattleIntegers.Integer use negsuc, pos
 from RattleLanguage.Options use all, is_some
 use RattleLanguage.Syntax as Mir
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option as prelude-Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -125,7 +125,7 @@ IsAssignable value = constants_in value ≡ 0
 abbrev pub depth_of : Addr → ℕ
 depth_of address = elim address.disp [ pos offset ↦ offset | negsuc _ ↦ 0 ]
 
-abbrev pub is_small : Piece → Bool
+abbrev pub is_small : Piece → Bol
 is_small piece = leb piece.size 8 && leb piece.offset largest_value
 
 -- Zero if each piece is small and has its register, and the area has what is in use.
@@ -244,9 +244,9 @@ mod _ (builder : Builder) where
   HasAnyAddress (Some address) = HasAddress address
   HasAnyAddress None = Unit
 
-  abbrev pub HasAnyRoom : {A : Type 0} → prelude-Option (Addr × A) → Type 0
-  HasAnyRoom (Some room) = HasAddress room.0
-  HasAnyRoom None = Unit
+  abbrev pub HasAnyRom : {A : Type 0} → prelude-Option (Addr × A) → Type 0
+  HasAnyRom (Some rom) = HasAddress rom.0
+  HasAnyRom None = Unit
 
   abbrev pub HasPiece : Piece → Type 0
   HasPiece piece = HasRegister piece.reg × (is_small piece ≡ true)
@@ -305,7 +305,7 @@ mod _ (old new : Builder) where
 unfoldable pub lacks : Layouts → Ty → ℕ
 lacks layouts ty = cond (is_some ((answers_of layouts).shape ty)) 0 1
 
--- By how much the type is too large for a local. Only a term's can be.
+-- By how much the type is to large for a local. Only a term's can be.
 unfoldable pub oversize : Layouts → Mir.Ty → ℕ
 oversize layouts (Mir.generic term) = elim ((answers_of layouts).shape (Ty.Term term)) [
   | Some shape ↦ ((answers_of layouts).layout shape).size - largest_value
@@ -405,7 +405,7 @@ named_by_rvalue (Rvalue-variants.TruncatingCast _ _ it) = named_by it
 named_by_rvalue (Rvalue-variants.SaturatingCast _ _ it) = named_by it
 named_by_rvalue (Rvalue-variants.BitCast _ _ it) = named_by it
 named_by_rvalue (Rvalue-variants.RoundingCast _ _ _ it) = named_by it
-named_by_rvalue (Rvalue-variants.ChooseBits _ it) = named_by it
+named_by_rvalue (Rvalue-variants.ChoseBits _ it) = named_by it
 named_by_rvalue (Rvalue-variants.Construct _ _ fields) = greatest named_by fields
 named_by_rvalue (Rvalue-variants.Extract it _ _) = named_by it
 named_by_rvalue (Rvalue-variants.VariantOf it) = named_by it

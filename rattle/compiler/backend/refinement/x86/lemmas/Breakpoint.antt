@@ -10,15 +10,15 @@ from Rattle.x86_processor.specs.Lemmas.Attempt use environment, granted, is_usua
 from RattleFunction.Processor use Cpu, Image, Rights
 from RattleX86Decoding.Decoding use user_dialect
 from RattleX86Execution.Environment use Environment, IsPaging as Raised, SavingWp, context_of
-from RattleX86Execution.Proofs.Saving use SavingWp_of_Wp
+from RattleX86Execution.Profs.Saving use SavingWp_of_Wp
 from RattleX86Execution.Trees use saving_wp
 from RattleX86Execution.User use IsUserState, Yields
 from RattleX86Instructions.Atomicity use at_most_once
 from RattleX86Instructions.Cycle use IsAt, TreeLeadsTo, after_fetch
-from RattleX86Instructions.Proofs.Checks use
+from RattleX86Instructions.Profs.Checks use
     Yields-beforeFetch, Yields-dialectOf, watchingAccesses_unwatched
-from RattleX86Instructions.Proofs.Fetching use IsUserState-after_fetch, LeadsTo-instructionCycle
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt, toNat-zext
+from RattleX86Instructions.Profs.Fetching use IsUserState-after_fetch, LeadsTo-instructionCycle
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt, toNat-zext
 from X86.Base.Address use Contents, Size32Up-wrap
 from X86.Base.Bits use Bits, ofNat, toNat, ule
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌
@@ -63,8 +63,8 @@ use X86.Std.List
 from X86.Syntax.General use FarInstr
 from X86.Syntax.Instr use Instr
 from X86User.Machine.UserConfig use UserConfig, UserMode, idtBase
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -78,7 +78,7 @@ IsGateFault (Exception.pageFault address access _) = ReadsGate address access
 IsGateFault _ = ⊥
 
 -- These change neither memory nor the saved registers.
-abbrev pub is_harmless : Req → Bool
+abbrev pub is_harmless : Req → Bol
 is_harmless (Req.translate _ _) = true
 is_harmless (Req.fetch _) = true
 is_harmless (Req.any _) = true
@@ -88,11 +88,11 @@ is_harmless _ = false
 
 -- ## The gate's two halves
 
-abbrev gate_offset : (is_upper : Bool) → ℕ
+abbrev gate_offset : (is_upper : Bol) → ℕ
 gate_offset false = 48
 gate_offset true = 56
 
-abbrev gate : (is_upper : Bool) → Bits 64
+abbrev gate : (is_upper : Bol) → Bits 64
 gate false = ofNat 64 0xFFFF_FE00_0000_0030
 gate true = ofNat 64 0xFFFF_FE00_0000_0038
 
@@ -116,24 +116,24 @@ unfolding SystemTable-locate Regs-systemWidth locateLinear Segmentation.tagged
 locates_at _ _ _ _ _ _ is_long no_tags fits has_base is_at is_canonical may_read =
     simp (is_long, no_tags, fits, has_base, is_at, is_canonical, may_read)
 
-gate_facts : (r : Regs) (is_upper has_57_bits : Bool)
+gate_facts : (r : Regs) (is_upper has_57_bits : Bol)
     → r.cr4.la57 ≡ has_57_bits
     → (Segmentation.canonical r (ofNat 64 idtBase) ≡ true)
       × (Segmentation.canonicalRange r (gate is_upper) 8 ≡ true)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 gate_facts _ true true same = (rw same refl, rw same refl)
 gate_facts _ true false same = (rw same refl, rw same refl)
 gate_facts _ false true same = (rw same refl, rw same refl)
 gate_facts _ false false same = (rw same refl, rw same refl)
 
-never_all : (a b : Bool) → a && b && false ≡ false
+never_all : (a b : Bol) → a && b && false ≡ false
 never_all _ _ = grind_qf only tt
 
-gate_is_high : (r : Regs) (is_upper : Bool)
+gate_is_high : (r : Regs) (is_upper : Bol)
     → (Size32Up-wrap Size32Up.b64 (BitVec.add (ofNat 64 idtBase) (ofNat 64 (gate_offset is_upper)))
         ≡ gate is_upper)
       × (Segmentation.lassViolation r table_read (gate is_upper) 8 ≡ false)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 gate_is_high r true = (refl, never_all r.cr4.lass r.efer.lma)
 gate_is_high r false = (refl, never_all r.cr4.lass r.efer.lma)
 
@@ -141,7 +141,7 @@ mod _ {config : UserConfig} (r : Regs) (mode : UserMode config r.system) where
   has_base : r.idtr.base ≡ ofNat 64 idtBase
   has_base = BitVec.ext _ _ (grind_qf only mode.idtr)
 
-  locates_gate : (is_upper : Bool) (outside : Exception) (given : Sem.Env)
+  locates_gate : (is_upper : Bol) (outside : Exception) (given : Sem.Env)
       → SystemTable-locate
           (TableRegister-table r.idtr)
           (gate_offset is_upper)
@@ -193,10 +193,10 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   goes_on _ _ _ _ (Prog.exit (Exit.raise _)) holds = holds
   goes_on _ _ _ _ _ never = absurd never
 
-  picks : {A : Type 0} (Then : A → Type 0) (rest : Bool → Prog A)
-      → ((picked : Bool) → Goes Then (rest picked))
-      → Goes Then (Prog.bind Prog.anyBool rest)
-  unfolding Prog.anyBool Prog.anyUpTo Prog.request Prog.bind
+  picks : {A : Type 0} (Then : A → Type 0) (rest : Bol → Prog A)
+      → ((picked : Bol) → Goes Then (rest picked))
+      → Goes Then (Prog.bind Prog.anyBol rest)
+  unfolding Prog.anyBol Prog.anyUpTo Prog.request Prog.bind
   picks _ _ either = (refl, λ _. tt, λ _ _. either _)
 
   overtakes : {A B : Type 0} (Own : A → Type 0) (Then : B → Type 0) (resume : Prog A → Prog B)
@@ -355,8 +355,8 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
         | Translation.unmodelled ↦ λ never. absurd never
       ])
 
-  gate_is_refused : (is_upper : Bool) → Goes (λ _. ⊥) (Physical.locate (gate is_upper) 8 table_read)
-  unfolding x86_user-specs-Proofs-Unfold-all
+  gate_is_refused : (is_upper : Bol) → Goes (λ _. ⊥) (Physical.locate (gate is_upper) 8 table_read)
+  unfolding x86_user-specs-Profs-Unfold-all
   gate_is_refused true = is_refused (gate true) _ (refl, refl) λ _. inr (refl, refl)
   gate_is_refused false = is_refused (gate false) _ (refl, refl) λ _. inr (refl, refl)
 
@@ -370,7 +370,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     reads_gate : Faults (Delivery-readGate Interrupt-int3) r
     unfolding Delivery-readGate Delivery-gateHalf SystemTable-read vector BitVec.toNat BitVec.ofNat
     reads_gate =
-        let reads : (is_upper : Bool) (outside : Exception)
+        let reads : (is_upper : Bol) (outside : Exception)
             → Faults
                 (SystemTable-locate (TableRegister-table r.idtr) (gate_offset is_upper) 8
                   AccessKind.read outside)
@@ -417,7 +417,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
               (elim [ inl fault ↦ λ _. raises_again fault | inr _ ↦ λ _ never. absurd never ]))))
 
     nothing_is_due : Regs-trapDue r ≡ false
-    unfolding x86_user-specs-Proofs-Unfold-all
+    unfolding x86_user-specs-Profs-Unfold-all
     nothing_is_due = λ i. Regs-trapDue (record r {
       hidden = attempt.is_ordinary.2 i;
       debug.dr7.enables = attempt.is_ordinary.1.noBreakpoints i;
@@ -473,7 +473,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   changes_nothing (Answers.fetches {loc}) _ is_saved same =
       (is_saved, same, ap (λ it. some (List.map (Table.get it) loc)) same)
   changes_nothing (Answers.picks _) _ is_saved same = (is_saved, same, tt)
-  changes_nothing (Answers.chooses _) _ is_saved same = (is_saved, same, tt)
+  changes_nothing (Answers.choses _) _ is_saved same = (is_saved, same, tt)
   changes_nothing Answers.fences _ is_saved same = (is_saved, same, tt)
   changes_nothing _ never _ _ = absurd (false≢true never)
 

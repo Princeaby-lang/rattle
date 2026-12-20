@@ -11,15 +11,15 @@ from Rattle.std.specs.Lemmas.Io use
     all_and_one_more, append_assoc, append_nothing, count_is, is_a_readv, is_a_writev,
     joined_append, joined_parts, length_joined, or_true, readv_adds_input, readv_adds_no_output,
     take-drop, take_front, writev_adds_no_input, writev_adds_output
-from Rattle.std.specs.System.Vectored use AreSame, Room, contents
+from Rattle.std.specs.System.Vectored use AreSame, Rom, contents
 from Rattle.std.types use io-Errno
 from Rattle.vectored.specs use Behind, HasFailed, HasRead, IsDone, Lags, has_succeeded, is_copying
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use all, any
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, get_or, length, take
-from std.Bool use false, true, ◌&&◌, ◌||◌
+from std.Bol use false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -45,10 +45,10 @@ reading_into sizes = record {
   result = pos 0;
 }
 
-the_end_needs_room :
+the_end_needs_rom :
     map (λ sizes. asks_for_bytes 0 (reading_into sizes)) [ [], [ 0, 0 ], [ 0, 1 ] ]
     ≡ [ false, false, true ]
-the_end_needs_room = refl
+the_end_needs_rom = refl
 
 abbrev after_a_failure : List Exchange
 after_a_failure = [ record (reading_into [ 1 ]) { result = negsuc 103 }, reading_into [ 1 ] ]
@@ -130,13 +130,13 @@ mod _ (io after : List Exchange) where
       → take (count_of it.call) buffer ≡ bytes_scattered it.call
       → result ≡ decode Ok as_error it.call.result
       → Outcome (λ count. HasRead after count buffer) result
-  was_read buffer it before has_room starts is =
+  was_read buffer it before has_rom starts is =
       let IfOk = λ (count : ℕ). HasRead after count buffer in
       subst (Outcome IfOk) (sym is) (
         by_answer IfOk it.call it.call.result it.is_next (read_copies it) refl λ count answered.
           let asks : asks_for_bytes 0 it.call ≡ true =
             ap (is_transfer "read" 0 it.call ||◌)
-              ((λ i. is_a_readv it i && any (ltb 0) (drop 2 (it.arguments i))) ∙ has_room)
+              ((λ i. is_a_readv it i && any (ltb 0) (drop 2 (it.arguments i))) ∙ has_rom)
             ∙ or_true _ in
           let behind : Behind after (take count buffer) =
             subst (Behind after)
@@ -169,10 +169,10 @@ pub three_pieces :
 three_pieces {c} one two three i = one i ++ (two i ++ (append_nothing c ∙ three) i)
 
 -- A list that was dropped leaves what it held in the buffers that it was made from.
-pub leaves_its_contents {𝓁} : (before after : List Room)
+pub leaves_its_contents {𝓁} : (before after : List Rom)
     → AreSame before after
-    → Each (λ (it : Room). Lift {0, 𝓁} (it.new ≡ it.old)) after
-    → joined (map (λ (it : Room). it.new) before) ≡ contents after
+    → Each (λ (it : Rom). Lift {0, 𝓁} (it.new ≡ it.old)) after
+    → joined (map (λ (it : Rom). it.new) before) ≡ contents after
 leaves_its_contents [] [] _ _ = refl
 leaves_its_contents [] (_ ∷ _) same _ = absurd (cc only same)
 leaves_its_contents (_ ∷ _) [] same _ = absurd (cc only same)

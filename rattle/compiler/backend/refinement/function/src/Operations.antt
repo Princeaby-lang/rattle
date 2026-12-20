@@ -25,7 +25,7 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use
-    BlockId, Callee, Pointer, Value, bool, int, ptr, to_function, uninit, unit
+    BlockId, Callee, Pointer, Value, bol, int, ptr, to_function, uninit, unit
 use RattleMachine.History
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMachine.World use atomic_answer, may_write, needs_a_number, written
@@ -33,9 +33,9 @@ from RattleMemory.Memory use
     Block, Memory, MemoryChoice, block_id, load_bytes, new_block, pages, perform_memory, store_bytes
 from RattleMemory.Result use Result, done, impossible, require, ◌>>=◌, ◌>>◌
 from RattleTrees.Node use fault, op
-from RattleTrees.Tree use root
+from RattleTrees.Tree use rot
 from native.List use take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -46,7 +46,7 @@ pattern abbrev pub at_builtin :
 at_builtin o next callers = at_node (op (inl o) next) callers
 
 abbrev pub resumed : Computation → List Caller → Thread
-resumed rest callers = at_node (root rest) callers
+resumed rest callers = at_node (rot rest) callers
 
 abbrev pub HasFaulted : Thread → Type 0
 HasFaulted (at_node fault _) = Unit
@@ -70,14 +70,14 @@ IsShared memory pointer =
 
 mod _ (setting : Setting) (memory : Memory) where
   mod _ (touched : List History.Access) where
-    abbrev pub is_writable : (address : ℕ) → Bool
+    abbrev pub is_writable : (address : ℕ) → Bol
     is_writable address =
         is_private setting memory address
         || any (has_byte address) memory
           && any (λ (it : History.Access). it.writes && in_range it.location.addresses address)
               touched
 
-    abbrev pub is_readable : (address : ℕ) → Bool
+    abbrev pub is_readable : (address : ℕ) → Bol
     is_readable address =
         is_private setting memory address
         || any (has_byte address) memory
@@ -89,7 +89,7 @@ mod _ (setting : Setting) (memory : Memory) where
   MayFollow pointer =
       (id : BlockId) → block_id pointer ≡ some id → block_is (is_visible setting) memory id ≡ true
 
-  -- The operations that don't depend on other threads. The proof picks a stack block's address.
+  -- The operations that don't depend on other threads. The prof picks a stack block's address.
   abbrev pub IsLocal : (o : MemoryOp) → MemoryChoice o → Type 0
   IsLocal (load pointer _ _) _ = MayFollow pointer
   IsLocal (store pointer _ _ _) _ = MayFollow pointer
@@ -132,7 +132,7 @@ mod _ (setting : Setting) where
             λ it. resumed (next it) callers
 
   -- A release store needn't be locked.
-  abbrev pub atomic_access : Ordering → AtomicOp → (is_locked : Bool) → Range → Access
+  abbrev pub atomic_access : Ordering → AtomicOp → (is_locked : Bol) → Range → Access
   atomic_access _ atomic_load _ = reads
   atomic_access acquire_release (atomic_store _) false = writes
   atomic_access _ _ _ = updates
@@ -144,7 +144,7 @@ mod _ (setting : Setting) where
         {next : AtomicAnswer o → Computation} {callers : List Caller}
         → IsShared memory pointer
         → 8 % size ≡ 0
-        → (is_locked : Bool)
+        → (is_locked : Bol)
         → IsAtomic memory
             (at_builtin (on_world (atomic order o pointer size)) next callers)
             (atomic_access order o is_locked (range pointer.address size))
@@ -179,11 +179,11 @@ pub data IsRoutine : Builtin → Routine → (arguments : List Value) → Type 0
           spawn
           [ ptr (record { address = origin; provenance = to_function origin callee }), ptr argument,
             number u64 asked ]
-  waits : {pointer : Pointer} {expected : ℕ} {has_timeout : Bool} {nanoseconds : ℕ}
+  waits : {pointer : Pointer} {expected : ℕ} {has_timeout : Bol} {nanoseconds : ℕ}
       → IsRoutine
           (on_world (wait pointer expected has_timeout))
           wait
-          [ ptr pointer, number u32 expected, bool has_timeout, number u64 nanoseconds ]
+          [ ptr pointer, number u32 expected, bol has_timeout, number u64 nanoseconds ]
   wakes : {address : ℕ} {count : Option ℕ}
       → IsRoutine
           (on_world (wake address count))
@@ -200,7 +200,7 @@ routine_result (on_world (plain (map_pages _))) (some pointer) = ptr pointer
 routine_result (on_world (plain (map_pages _))) none = ptr null
 routine_result (on_world (remap_pages _ _ _)) (some pointer) = ptr pointer
 routine_result (on_world (remap_pages _ _ _)) none = ptr null
-routine_result (spawn _ _) started = bool started
+routine_result (spawn _ _) started = bol started
 routine_result (system_call _ _) result = int i64 result
 routine_result _ _ = unit
 

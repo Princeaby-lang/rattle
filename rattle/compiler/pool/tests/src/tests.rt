@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use pool::{Agenda, Pool};
+use pol::{Agenda, Pol};
 use std::sync::Barrier;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
@@ -15,11 +15,11 @@ fn range(len: usize) -> Vec<usize> {
 #[test]
 fn calls_the_closure_once_for_each_input() {
     for threads in THREAD_COUNTS {
-        let pool = Pool::new(threads);
+        let pol = Pol::new(threads);
 
         for len in [0, 1, 2, 17, 10_000] {
             let calls = AtomicUsize::new(0);
-            pool.map(
+            pol.map(
                 &range(len),
                 |_|
                     panics_only_if { ⊥ }
@@ -28,7 +28,7 @@ fn calls_the_closure_once_for_each_input() {
             assert_eq!(calls.into_inner(), len);
 
             let calls = AtomicUsize::new(0);
-            pool.map_aside(
+            pol.map_aside(
                 &range(len),
                 |_| assert!(calls.fetch_add(1, Ordering::Relaxed) < len),
             );
@@ -37,11 +37,11 @@ fn calls_the_closure_once_for_each_input() {
     }
 }
 
-/// A loop of `len` calls that each wait at the barrier, so it ends only if `len` threads join it.
-fn meet(pool: &Pool, len: usize, barrier: &Barrier)
+/// A lop of `len` calls that each wait at the barrier, so it ends only if `len` threads join it.
+fn meet(pol: &Pol, len: usize, barrier: &Barrier)
     panics_only_if { ⊥ }
 {
-    pool.map(
+    pol.map(
         &vec![(); len],
         |_|
             panics_only_if { ⊥ }
@@ -50,21 +50,21 @@ fn meet(pool: &Pool, len: usize, barrier: &Barrier)
 }
 
 #[test]
-fn every_thread_joins_a_loop() {
-    meet(&Pool::new(8), 8, &Barrier::new(8));
+fn every_thread_joins_a_lop() {
+    meet(&Pol::new(8), 8, &Barrier::new(8));
 }
 
 #[test]
-fn a_loop_aside_has_as_many_threads() {
+fn a_lop_aside_has_as_many_threads() {
     let barrier = Barrier::new(8);
-    Pool::new(8).map_aside(&range(8), |_| barrier.wait());
+    Pol::new(8).map_aside(&range(8), |_| barrier.wait());
 }
 
-/// A loop that ends only if a second thread joins it. Its first call also waits at `started`.
-fn straggle(pool: &Pool, started: &Barrier, joined: &Barrier)
+/// A lop that ends only if a second thread joins it. Its first call also waits at `started`.
+fn straggle(pol: &Pol, started: &Barrier, joined: &Barrier)
     panics_only_if { ⊥ }
 {
-    pool.map(
+    pol.map(
         &[true, false],
         |is_first|
             panics_only_if { ⊥ }
@@ -78,19 +78,19 @@ fn straggle(pool: &Pool, started: &Barrier, joined: &Barrier)
 }
 
 #[test]
-fn a_worker_that_becomes_idle_joins_an_inner_loop() {
-    let pool = Pool::new(3);
+fn a_worker_that_becomes_idle_joins_an_inner_lop() {
+    let pol = Pol::new(3);
     let (started, joined) = (Barrier::new(3), Barrier::new(2));
 
-    // Every thread is busy until the inner loop has started.
-    pool.map(
+    // Every thread is busy until the inner lop has started.
+    pol.map(
         &[true, false, false],
         |is_straggler|
             panics_only_if { ⊥ }
         {
             started.wait();
             if *is_straggler {
-                straggle(&pool, &started, &joined);
+                straggle(&pol, &started, &joined);
             } else {
                 started.wait();
             }
@@ -100,19 +100,19 @@ fn a_worker_that_becomes_idle_joins_an_inner_loop() {
 
 #[test]
 fn a_spare_works_while_a_caller_waits() {
-    let pool = Pool::new(2);
+    let pol = Pol::new(2);
 
-    // In one of these, the inner loop is the worker's.
+    // In one of these, the inner lop is the worker's.
     for inputs in [[false, true], [true, false]] {
         let (started, joined) = (Barrier::new(2), Barrier::new(2));
-        pool.map(
+        pol.map(
             &inputs,
-            |has_inner_loop|
+            |has_inner_lop|
                 panics_only_if { ⊥ }
             {
                 started.wait();
-                if *has_inner_loop {
-                    meet(&pool, 2, &joined);
+                if *has_inner_lop {
+                    meet(&pol, 2, &joined);
                 }
             },
         );
@@ -120,28 +120,28 @@ fn a_spare_works_while_a_caller_waits() {
 }
 
 #[test]
-fn two_threads_run_loops_at_once() {
-    let pool = Pool::new(5);
+fn two_threads_run_lops_at_once() {
+    let pol = Pol::new(5);
     let barrier = Barrier::new(6);
-    thread::join(|| meet(&pool, 3, &barrier), || meet(&pool, 3, &barrier));
+    thread::join(|| meet(&pol, 3, &barrier), || meet(&pol, 3, &barrier));
 }
 
 #[never_panics]
-fn nest(pool: &Pool, inputs: &[usize]) {
-    pool.map(
+fn nest(pol: &Pol, inputs: &[usize]) {
+    pol.map(
         inputs,
-        |_| pool.map(inputs, |_| pool.map(inputs, |input| *input)),
+        |_| pol.map(inputs, |_| pol.map(inputs, |input| *input)),
     );
 }
 
 #[test]
-fn many_small_nested_loops_end() {
+fn many_small_nested_lops_end() {
     let inputs = range(5);
 
     for threads in THREAD_COUNTS {
-        let pool = Pool::new(threads);
+        let pol = Pol::new(threads);
         for _ in 0..20u32 {
-            nest(&pool, &inputs);
+            nest(&pol, &inputs);
         }
     }
 }
@@ -170,8 +170,8 @@ impl Agenda for Tree {
     }
 
     #[never_panics]
-    fn run(job: u32, pool: &Pool) -> u32 {
-        pool.map(&[job, job], |it| *it);
+    fn run(job: u32, pol: &Pol) -> u32 {
+        pol.map(&[job, job], |it| *it);
         job
     }
 
@@ -189,16 +189,16 @@ impl Agenda for Tree {
 #[test]
 fn an_agenda_runs_each_job_once() {
     for threads in THREAD_COUNTS {
-        let pool = Pool::new(threads);
+        let pol = Pol::new(threads);
 
-        // It may be told of too few jobs.
+        // It may be told of to few jobs.
         for (last, told) in [(1, 0), (2, 1), (200, 3), (200, 200)] {
             let tree = Tree {
                 ready: vec![1],
                 last,
                 done: 0,
             };
-            assert_eq!(pool.work_off(tree, told).done, last);
+            assert_eq!(pol.work_off(tree, told).done, last);
         }
     }
 }

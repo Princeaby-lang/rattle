@@ -9,7 +9,7 @@ use X86.Base.Size.{Size16To32}
 use X86.Config.Vmx.{Vmcs}
 use X86.Delivery.EventKind.{EventKind}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqNat, mulNat, none, some, !◌, if◌then◌else◌, ◌!=◌,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqNat, mulNat, none, some, !◌, if◌then◌else◌, ◌!=◌,
   ◌#◌, ◌&&◌, ◌*◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Msr.Masks.{everyBit}
@@ -40,60 +40,60 @@ pub record SegmentFields : Type 0 where
 unfoldable pub SegmentFields-rpl : (s : SegmentFields) → Nat
 SegmentFields-rpl s = Bits.field s.selector 0 2
 
-unfoldable pub SegmentFields-isLocal : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isLocal : (s : SegmentFields) → Bol
 SegmentFields-isLocal s = Bits.bit s.selector 2
 
 unfoldable pub SegmentFields-type : (s : SegmentFields) → Nat
 SegmentFields-type s = Bits.field s.rights 0 4
 
-unfoldable pub SegmentFields-accessed : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-accessed : (s : SegmentFields) → Bol
 SegmentFields-accessed s = Bits.bit s.rights 0
 
-unfoldable pub SegmentFields-readable : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-readable : (s : SegmentFields) → Bol
 SegmentFields-readable s = ! Bits.bit s.rights 3 || Bits.bit s.rights 1
 
-unfoldable pub SegmentFields-isSystem : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isSystem : (s : SegmentFields) → Bol
 SegmentFields-isSystem s = ! Bits.bit s.rights 4
 
 unfoldable pub SegmentFields-dpl : (s : SegmentFields) → Nat
 SegmentFields-dpl s = Bits.field s.rights 5 2
 
-unfoldable pub SegmentFields-present : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-present : (s : SegmentFields) → Bol
 SegmentFields-present s = Bits.bit s.rights 7
 
-unfoldable pub SegmentFields-long : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-long : (s : SegmentFields) → Bol
 SegmentFields-long s = Bits.bit s.rights 13
 
-unfoldable pub SegmentFields-big : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-big : (s : SegmentFields) → Bol
 SegmentFields-big s = Bits.bit s.rights 14
 
-unfoldable pub SegmentFields-granular : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-granular : (s : SegmentFields) → Bol
 SegmentFields-granular s = Bits.bit s.rights 15
 
-unfoldable pub SegmentFields-usable : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-usable : (s : SegmentFields) → Bol
 SegmentFields-usable s = ! Bits.bit s.rights 16
 
 -- Types of system segments, then of accessed data and code.
 
-unfoldable pub SegmentFields-isLocalTable : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isLocalTable : (s : SegmentFields) → Bol
 SegmentFields-isLocalTable s = SegmentFields-type s == 2
 
-unfoldable pub SegmentFields-isBusyTask16 : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isBusyTask16 : (s : SegmentFields) → Bol
 SegmentFields-isBusyTask16 s = SegmentFields-type s == 3
 
-unfoldable pub SegmentFields-isBusyTask32 : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isBusyTask32 : (s : SegmentFields) → Bol
 SegmentFields-isBusyTask32 s = SegmentFields-type s == 11
 
-unfoldable pub SegmentFields-isWritableData : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isWritableData : (s : SegmentFields) → Bol
 SegmentFields-isWritableData s = SegmentFields-type s == 3
 
-unfoldable pub SegmentFields-isWritableDown : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isWritableDown : (s : SegmentFields) → Bol
 SegmentFields-isWritableDown s = SegmentFields-type s == 7
 
-unfoldable pub SegmentFields-isNonconformingCode : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isNonconformingCode : (s : SegmentFields) → Bol
 SegmentFields-isNonconformingCode s = SegmentFields-type s == 9 || SegmentFields-type s == 11
 
-unfoldable pub SegmentFields-isConformingCode : (s : SegmentFields) → Bool
+unfoldable pub SegmentFields-isConformingCode : (s : SegmentFields) → Bol
 SegmentFields-isConformingCode s = SegmentFields-type s == 13 || SegmentFields-type s == 15
 
 unfoldable pub SegmentFields-taskSize : (s : SegmentFields) → Size16To32
@@ -122,7 +122,7 @@ ExitReason-busLock = 26
 unfoldable pub ExitReason-entryFailed : Nat
 ExitReason-entryFailed = 31
 
-unfoldable pub withResumeFlag : (rflags : Bits 64) (rf : Bool) → Bits 64
+unfoldable pub withResumeFlag : (rflags : Bits 64) (rf : Bol) → Bits 64
 withResumeFlag rflags rf = Bits.setBit rflags 16 rf
 
 unfoldable pub ActivityState-all : List ActivityState
@@ -172,25 +172,25 @@ Vmcs-cr4 v = Cr4-ofBits (Vmcs.get v Vmcs.guestCr4)
 unfoldable pub Vmcs-flags : (v : Vmcs) → SystemFlags
 Vmcs-flags v = SystemFlags-ofBits (Vmcs.get v Vmcs.guestRflags)
 
-unfoldable pub Vmcs-blockedBySti : (v : Vmcs) → Bool
+unfoldable pub Vmcs-blockedBySti : (v : Vmcs) → Bol
 Vmcs-blockedBySti v = Bits.bit (Vmcs.get v Vmcs.interruptibility) 0
 
-unfoldable pub Vmcs-blockedByMovSs : (v : Vmcs) → Bool
+unfoldable pub Vmcs-blockedByMovSs : (v : Vmcs) → Bol
 Vmcs-blockedByMovSs v = Bits.bit (Vmcs.get v Vmcs.interruptibility) 1
 
-unfoldable pub Vmcs-blockedBySmi : (v : Vmcs) → Bool
+unfoldable pub Vmcs-blockedBySmi : (v : Vmcs) → Bol
 Vmcs-blockedBySmi v = Bits.bit (Vmcs.get v Vmcs.interruptibility) 2
 
-unfoldable pub Vmcs-blockedByNmi : (v : Vmcs) → Bool
+unfoldable pub Vmcs-blockedByNmi : (v : Vmcs) → Bol
 Vmcs-blockedByNmi v = Bits.bit (Vmcs.get v Vmcs.interruptibility) 3
 
-unfoldable pub Vmcs-leftEnclave : (v : Vmcs) → Bool
+unfoldable pub Vmcs-leftEnclave : (v : Vmcs) → Bol
 Vmcs-leftEnclave v = Bits.bit (Vmcs.get v Vmcs.interruptibility) 4
 
-unfoldable pub Vmcs-inState : (v : Vmcs) (a : ActivityState) → Bool
+unfoldable pub Vmcs-inState : (v : Vmcs) (a : ActivityState) → Bol
 Vmcs-inState v a = Vmcs.get v Vmcs.activityState == ActivityState-number a
 
-unfoldable pub Vmcs-pends : (v : Vmcs) (bit : Nat) → Bool
+unfoldable pub Vmcs-pends : (v : Vmcs) (bit : Nat) → Bol
 Vmcs-pends v bit = Bits.bit (Vmcs.get v Vmcs.pendingDebug) bit
 
 unfoldable pub Vmcs-injected : (v : Vmcs) → EventWord
@@ -198,19 +198,19 @@ Vmcs-injected v =
     Bits.splice (Vmcs.get v Vmcs.injectedEvent) 32
       (Bits.zext 32 (Vmcs.get v Vmcs.injectedErrorCode))
 
-unfoldable pub Vmcs-injects : (v : Vmcs) (kinds : List EventKind) → Bool
+unfoldable pub Vmcs-injects : (v : Vmcs) (kinds : List EventKind) → Bol
 Vmcs-injects v kinds = EventWord-isOneOf (Vmcs-injected v) kinds
 
-unfoldable pub Vmcs-injectsException : (v : Vmcs) (vector : Bits 8) → Bool
+unfoldable pub Vmcs-injectsException : (v : Vmcs) (vector : Bits 8) → Bol
 Vmcs-injectsException v vector =
     Vmcs-injects v [ EventKind.hardwareException ] && EventWord-vector (Vmcs-injected v) == vector
 
-unfoldable pub Vmcs-injectsMonitorTrap : (v : Vmcs) → Bool
+unfoldable pub Vmcs-injectsMonitorTrap : (v : Vmcs) → Bol
 Vmcs-injectsMonitorTrap v =
     Vmcs-injects v [ EventKind.other ] && EventWord-vector (Vmcs-injected v) == 0 # 8
 
 -- A return from a handler does not unblock NMIs. SDM 3C 28.3.
-unfoldable pub Vmcs-iretKeepsBlocking : (v : Vmcs) → Bool
+unfoldable pub Vmcs-iretKeepsBlocking : (v : Vmcs) → Bol
 Vmcs-iretKeepsBlocking v = Vmcs-has v VmxControl.nmiExiting && ! Vmcs-has v VmxControl.virtualNmis
 
 unfoldable pub Vmcs-shadowVmcs : (v : Vmcs) → Option PAddr
@@ -230,8 +230,8 @@ VmxGuest-persistGuest g = Virt-persistMode (VirtMode.vmxGuest g)
 
 -- Errors of VMX instructions. SDM 3C Table 33-1.
 
-unfoldable pub VmxError-callInRoot : Nat
-VmxError-callInRoot = 1
+unfoldable pub VmxError-callInRot : Nat
+VmxError-callInRot = 1
 
 unfoldable pub VmxError-clearBadAddress : Nat
 VmxError-clearBadAddress = 2

@@ -18,10 +18,10 @@ from RattleInstances.Calls use CallOnly, calls_only
 use RattleInstances.Machine as Machine
 from RattleInstances.Machine use Step, StepBy, Steps
 from RattleInstances.Program use Program, bare, callee_of, or_instance, own_tree
-from RattleInstances.Proofs.Calls.Bodies use runs_function
-from RattleInstances.Proofs.Calls.Trees use
-    ForeignKeeps, Keeps, NodeKeeps, at_root, by_node, by_pure, may_perform
-from RattleInstances.Thread use ThreadStep, calls, chooses, reserves, returns
+from RattleInstances.Profs.Calls.Bodies use runs_function
+from RattleInstances.Profs.Calls.Trees use
+    ForeignKeeps, Keeps, NodeKeeps, at_rot, by_node, by_pure, may_perform
+from RattleInstances.Thread use ThreadStep, calls, choses, reserves, returns
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Function, FunctionId
 from RattleLanguage.Value use Value
@@ -31,9 +31,9 @@ from RattleMachine.World use World
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done, impossible, undefined
 from RattleTrees.Node use op
-from RattleTrees.Tree use pure, root
+from RattleTrees.Tree use pure, rot
 from native.List use get_elem?, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -58,7 +58,7 @@ mod _ {A : Type 0} (P : A → Type 0) where
   one_more [] _ _ new = (new, tt)
   one_more (_ ∷ rest) it each new = (each.0, one_more rest it each.1 new)
 
-mod _ (may_call : (name : String) → Bool) where
+mod _ (may_call : (name : String) → Bol) where
   abbrev ThreadKeeps : Thread → Type 0
   ThreadKeeps (at_node now callers) =
       NodeKeeps may_call (Keeps may_call) now
@@ -79,7 +79,7 @@ mod _ (may_call : (name : String) → Bool) where
   at_first _ undefined state found = subst StateKeeps (some-injective _ state found) tt
   at_first _ impossible state never = absurd (none-ne-some state never)
 
-  either : (test : Bool) (if_so if_not : State)
+  either : (test : Bol) (if_so if_not : State)
       → StateKeeps if_so
       → StateKeeps if_not
       → StateKeeps (cond test if_so if_not)
@@ -120,12 +120,12 @@ mod _ (may_call : (name : String) → Bool) where
         → ThreadStep program before after
         → ThreadKeeps before
         → ThreadKeeps after
-    after_move (chooses _ _ _ choice) it = (at_root may_call (it.0 choice), it.1)
-    after_move (reserves _ _ _) it = (at_root may_call ((it.0).1 tt), it.1)
+    after_move (choses _ _ _ choice) it = (at_rot may_call (it.0 choice), it.1)
+    after_move (reserves _ _ _) it = (at_rot may_call ((it.0).1 tt), it.1)
     after_move (calls invocation _ _) it =
-        (at_root may_call (enters (program.instance (callee_of invocation)) invocation), ((it.0).1,
+        (at_rot may_call (enters (program.instance (callee_of invocation)) invocation), ((it.0).1,
           it.1))
-    after_move (returns value _ _) it = (at_root may_call ((it.1).0 value), (it.1).1)
+    after_move (returns value _ _) it = (at_rot may_call ((it.1).0 value), (it.1).1)
 
     after_own : {threads : List Thread} {world : World} {me : ℕ} {thread : Thread} {after : State}
         → StepBy program threads world me thread after
@@ -134,7 +134,7 @@ mod _ (may_call : (name : String) → Bool) where
         → StateKeeps after
     after_own (Machine.moves step) put it = put _ (after_move step it)
     after_own (Machine.performs _ next callers _ answer _ _) put it =
-        put (at_node (root (next answer)) callers) (at_root may_call ((it.0).1 answer), it.1)
+        put (at_node (rot (next answer)) callers) (at_rot may_call ((it.0).1 answer), it.1)
     after_own {threads} {me = me} (Machine.calls_platform _ _ next callers _ open_call later _) put
           it =
         let waiting = at_node (op (inl (on_world (await_reply open_call))) next) callers in
@@ -144,11 +144,11 @@ mod _ (may_call : (name : String) → Bool) where
         put (at_node (op (inl (on_memory o)) λ _. pure value) [])
           ((refl, λ _. by_pure may_call value), tt)
     after_own {threads} {me = me} (Machine.spawns invocation next callers) put it =
-        let parent = at_node (root (next true)) callers in
+        let parent = at_node (rot (next true)) callers in
         one_more ThreadKeeps (set threads me parent) (new_thread invocation)
-          (put parent (at_root may_call ((it.0).1 true), it.1)) (is_new invocation)
+          (put parent (at_rot may_call ((it.0).1 true), it.1)) (is_new invocation)
     after_own (Machine.spawn_fails _ next callers) put it =
-        put (at_node (root (next false)) callers) (at_root may_call ((it.0).1 false), it.1)
+        put (at_node (rot (next false)) callers) (at_rot may_call ((it.0).1 false), it.1)
     after_own _ _ _ = tt
 
     after_step :

@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Conditions, loops and jumps.
+//! Conditions, lops and jumps.
 
 ghost { from Rattle.elaborate.specs.Internal.Scheduling use IsSettled, OwesValue, Settles };
 ghost {
@@ -114,12 +114,12 @@ impl<'a> Walk<'a> {
 
         let end = self.open.draft.open(span, Name::None, Op::Block);
         let otherwise = self.open.draft.open(span, Name::None, Op::Block);
-        let boolean = self.cx.types.boolean();
+        let bolean = self.cx.types.bolean();
         then!(self, todo, after self.condition(todo, condition, otherwise), [
-            Task::Push(span, Op::Assign(result, Rvalue::Value(Value::Constant(boolean, 1)))),
+            Task::Push(span, Op::Assign(result, Rvalue::Value(Value::Constant(bolean, 1)))),
             Task::Exit(span, end),
             Task::Close(span),
-            Task::Push(span, Op::Assign(result, Rvalue::Value(Value::Constant(boolean, 0)))),
+            Task::Push(span, Op::Assign(result, Rvalue::Value(Value::Constant(bolean, 0)))),
             Task::Close(span),
         ]);
     }
@@ -198,7 +198,7 @@ impl<'a> Walk<'a> {
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
     {
-        // A closure captures all of what an `if let` looks at.
+        // A closure captures all of what an `if let` loks at.
         let ty = self.tree.ty(scrutinee);
         if self.cx.access(ty).is_none() && self.cx.lang_of(ty) != Some(LangItem::MutSlice) {
             self.open.draft.mark(place, Use::Read);
@@ -242,7 +242,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// A `bool` whose temporaries end before it is tested.
+    /// A `bol` whose temporaries end before it is tested.
     fn test_value(&mut self, todo: &mut Tasks<'a>, condition: Expr)
         requires known { IsReady self.old × HasExpr self.old condition }
         requires todo { OwesValue self.old todo.old }
@@ -254,12 +254,12 @@ impl<'a> Walk<'a> {
         ) {
             return self.last_operand(todo, condition);
         }
-        let result = self.temporary(self.tree.span(condition), self.cx.types.boolean());
+        let result = self.temporary(self.tree.span(condition), self.cx.types.bolean());
         todo.give_value(self, Value::Move(result));
         todo.push(self, Task::Scoped(Some(result), condition));
     }
 
-    fn has_exits(&self, condition: Expr) -> bool
+    fn has_exits(&self, condition: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now condition }
     {
         let mut kind = self.tree.kind(condition);
@@ -272,12 +272,12 @@ impl<'a> Walk<'a> {
         )
     }
 
-    /// The first variable that a test binds or looks at.
+    /// The first variable that a test binds or loks at.
     fn subject_of(&self, expr: Expr) -> Name
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         let mut current = expr;
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::Let(pattern, _) => return self.first_binding(pattern),
                 ExprKind::Match(Origin::For, _, arms) => {
@@ -356,7 +356,7 @@ impl<'a> Walk<'a> {
             .open_labeled(end, destination, span, name_for(origin), Op::Block);
         self.open
             .draft
-            .open_labeled(top, None, span, name, Op::Loop);
+            .open_labeled(top, None, span, name, Op::Lop);
         then!(
             self,
             todo,
@@ -405,7 +405,7 @@ impl<'a> Walk<'a> {
         );
     }
 
-    pub(crate) fn continue_loop(&mut self, todo: &mut Tasks<'a>, span: Span, label: Label)
+    pub(crate) fn continue_lop(&mut self, todo: &mut Tasks<'a>, span: Span, label: Label)
         requires known { IsReady self.old }
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
@@ -421,7 +421,7 @@ impl<'a> Walk<'a> {
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
     {
-        if self.open.floor > 0 {
+        if self.open.flor > 0 {
             return self.cx.report(span, Error::JumpOutOfFinally);
         }
         let ty = self.tree.ty(value);

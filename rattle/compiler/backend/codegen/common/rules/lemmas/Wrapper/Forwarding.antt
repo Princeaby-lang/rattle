@@ -27,12 +27,12 @@ from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
     is_free, read_private, stored_or_same, write_private
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use ◌&◌
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use reads_at, run_load_known
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleMachine.Thread use Computation
 from RattleTables.Stored use Tables
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 rounds_under : (top used : ℕ)
@@ -41,7 +41,7 @@ rounds_under : (top used : ℕ)
 rounds_under _ _ limits = omega only limits
 
 mod _ {linked : Linked} (this : Activation linked) where
-  -- The first words of the call's are at `start` too.
+  -- The first words of the call's are at `start` to.
   abbrev pub AreForwarded : (count start : ℕ) (bytes : ℕ → ℕ) → Type 0
   AreForwarded count start bytes =
       (index : ℕ)
@@ -67,10 +67,10 @@ mod _ (at : Placement) {this : Activation at.image} {it : Wrapper} {aim : Aim th
   run_forward_words zero _ _ s code _ _ framed rest =
       at_address code
         (rest s (refl, refl) framed (no_changes this it) λ _ never. absurd (omega only never))
-  run_forward_words (suc index) from to s code inside has_room framed rest =
-      run_forward_words index from _ s code.first (omega only inside) has_room framed
+  run_forward_words (suc index) from to s code inside has_rom framed rest =
+      run_forward_words index from _ s code.first (omega only inside) has_rom framed
         λ t same now changes so_far.
-          let limits = inside & has_room & same.0 & now.rbp & has_top & bounds this in
+          let limits = inside & has_rom & same.0 & now.rbp & has_top & bounds this in
           let source = frame_base this + 16 + 8 * index in
           let word = load 8 source this.start.cpu.bytes in
           let target = s.register Rsp + 8 * index in
@@ -142,13 +142,13 @@ mod _ (at : Placement) {this : Activation at.image} {it : Wrapper} {aim : Aim th
               (ap (λ all. get_or all 4 0) framed.others, omega only limits, omega only limits,
                 is_lower)
               (λ _. overflows)
-              λ last has_room.
-                let facts = limits & has_room & is_lower & is_rounded in
+              λ last has_rom.
+                let facts = limits & has_rom & is_lower & is_rounded in
                 run_forward_words it.stack_words _ to (set_flags last aligned) code.rest.rest.rest
                   (omega only) (omega only facts) framed
                   λ t same now changes forwarded.
                     rest t (omega only (facts, same.0)) same.1 now changes (rw same.0 forwarded)) in
-      let lowers : (has_words : Bool)
+      let lowers : (has_words : Bol)
           → ltb 0 it.stack_words ≡ has_words
           → When has_words (Is (Alu Sub Rsp (small (8 * it.stack_words)))) at from code.middle
           → At aim tree (heap this it tables) from s =

@@ -34,7 +34,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Rvalues use ComputesPair, l
 from Rattle.x64_refinement.specs.Lemmas.Scalars.MulAdd use mul_add_computes
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use by_choice
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Rvalues use
-    binary_computes, bit_cast_computes, cast_computes, choose_bits_computes, rounding_cast_computes,
+    binary_computes, bit_cast_computes, cast_computes, chose_bits_computes, rounding_cast_computes,
     truncating_cast_computes, unary_computes
 from Rattle.x64_refinement.specs.Lemmas.Values use Represents
 from RattleDenotation.Context use Action, gives, has_type
@@ -44,7 +44,7 @@ from RattleDenotation.Intrinsics use intrinsic_action
 from RattleDenotation.Vectors use lane_of
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Intrinsic, Operand, Rvalue, Ty, works_on_lanes
 from RattleLanguage.Target use has_intrinsic
@@ -52,7 +52,7 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, Values, aggregate
 from RattleTrees.Tree use ◌>>=◌
 from native.List use length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -112,8 +112,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       by_form (Mir.bit_cast old new source) _ it =
           bit_cast_computes at aim scope from to old new source it locals h s next (can_afford h)
             ready then_rest
-      by_form (Mir.choose_bits format source) _ it =
-          choose_bits_computes at aim scope from to format source it locals h s next (can_afford h)
+      by_form (Mir.chose_bits format source) _ it =
+          chose_bits_computes at aim scope from to format source it locals h s next (can_afford h)
             ready then_rest
       by_form (Mir.operand _) _ never = absurd never
       by_form (Mir.saturating_cast _ _ _) _ never = absurd never
@@ -175,7 +175,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 no_constant : (ty : Ty) (bits : ℕ) (own : Concrete) (variant : ℕ) (fields : Values)
     → ¬ (constant_value ty bits ≡ some (aggregate own variant fields))
 no_constant Ty.unit _ _ _ _ found = cc only (only_if_found _ _ found).1
-no_constant Ty.bool _ _ _ _ found = cc only (only_if_found _ _ found).1
+no_constant Ty.bol _ _ _ _ found = cc only (only_if_found _ _ found).1
 no_constant (Ty.int _) _ _ _ _ found = cc only (only_if_found _ _ found).1
 no_constant (Ty.float _) _ _ _ _ found = cc only (only_if_found _ _ found).1
 no_constant (Ty.maybe_nan _) _ _ _ _ found = cc only (only_if_found _ _ found).1
@@ -224,15 +224,15 @@ mod _ {linked : Linked} (this : Activation linked) (locals : Locals) (count lane
 
 pub in_lane_yields :
     (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
-    (locals : Locals) (loop count lane from to : ℕ) (rvalue : Rvalue)
-    → AtLane aim scope locals loop count lane
-    → InLane this.plan loop scope.depth rvalue at from to
+    (locals : Locals) (lop count lane from to : ℕ) (rvalue : Rvalue)
+    → AtLane aim scope locals lop count lane
+    → InLane this.plan lop scope.depth rvalue at from to
     → Yields aim scope locals from to (
         cond
           (works_on_lanes rvalue)
           (evaluate (the_context this) (lane_view this locals count lane) rvalue)
           none)
-in_lane_yields at {this} aim scope locals loop count lane from to rvalue here code h s next ready
+in_lane_yields at {this} aim scope locals lop count lane from to rvalue here code h s next ready
       rest =
     let works = code.fact in
     let sources = operands_of rvalue in

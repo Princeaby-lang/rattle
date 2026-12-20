@@ -21,10 +21,10 @@ from RattleOwnership.Setting {𝓁} use
 from RattleSep.Statements.Known use Extends
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Crate {𝓁} use Items, first_of
-from RattleSpecs.Proofs.SepScript {𝓁} use others
+from RattleSpecs.Profs.SepScript {𝓁} use others
 from RattleSpecs.Weakening {𝓁} use Implies, Weakening
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -33,11 +33,11 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub Within {ℓ} : {X : Type ℓ} (part all : ℕ → Option X) → Type ℓ
 Within {X} part all = (id : ℕ) (x : X) → part id ≡ some x → all id ≡ some x
 
-pub both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true true b e = (refl, e)
 both_true false b e = absurd cc
 
-when_none {ℓ} : {X : Type ℓ} (o : Option X) (b : Bool)
+when_none {ℓ} : {X : Type ℓ} (o : Option X) (b : Bol)
     → (elim o [ some _ ↦ false | none ↦ b ]) ≡ true
     → (o ≡ none) × (b ≡ true)
 when_none (some x) b e = absurd cc
@@ -52,7 +52,7 @@ is_new {X} others (one ∷ rest) h id x e =
     let (fresh, later) = when_none (others one.0) (all_new rest others) h in
     let differ : ¬ (one.0 ≡ id) = λ p. let clash = sym fresh ∙ ap others p ∙ e in cc in
     let test : eqb one.0 id ≡ false = grind in
-    ap (λ (b : Bool). elim b as (λ _. Option X) [ true ↦ some one.1 | false ↦ item_in rest id ])
+    ap (λ (b : Bol). elim b as (λ _. Option X) [ true ↦ some one.1 | false ↦ item_in rest id ])
       test
     ∙ is_new others rest later id x e
 
@@ -164,27 +164,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → AreListed (IsAmong ws)
       → WithWeakenings ws Rest
       → Rest × AreSound (IsAmong ws)
-  discharged [] Rest _ proof = (proof, λ _ _ _ h. absurd h.lower)
-  discharged (w ∷ more) Rest has proof =
+  discharged [] Rest _ prof = (prof, λ _ _ _ h. absurd h.lower)
+  discharged (w ∷ more) Rest has prof =
       let later =
         discharged more Rest (λ I a s h. has I a s (inr h))
-          (proof.1 (record { listed = λ c. has _ _ _ (inl (case_of c)) })) in
+          (prof.1 (record { listed = λ c. has _ _ _ (inl (case_of c)) })) in
       (later.0, λ I a s. elim [ inl h ↦ by_case I a s h | inr h ↦ later.1 I a s h ])
     where
       by_case : AreSound (IsCaseOf w)
-      by_case _ _ _ (case_of c) = proof.0.implies c
+      by_case _ _ _ (case_of c) = prof.0.implies c
 
   pub all_sound : (crates : List Crate)
       → AreListed (AnyWeakens S.declarations crates)
       → AllProved crates
       → AreSound (AnyWeakens S.declarations crates)
   all_sound [] _ _ _ _ _ h = absurd h.lower
-  all_sound (c ∷ rest) has proofs Index stronger s (inl h) =
+  all_sound (c ∷ rest) has profs Index stronger s (inl h) =
       (discharged (c.weakenings ⦃D = S.declarations⦄) (AllImplemented c)
-          (λ I a t e. has I a t (inl e)) proofs.0).1
+          (λ I a t e. has I a t (inl e)) profs.0).1
         Index stronger s h
-  all_sound (c ∷ rest) has proofs Index stronger s (inr h) =
-      all_sound rest (λ I a t e. has I a t (inr e)) proofs.1 Index stronger s h
+  all_sound (c ∷ rest) has profs Index stronger s (inr h) =
+      all_sound rest (λ I a t e. has I a t (inr e)) profs.1 Index stronger s h
 
   pub all_meet : (program : Program)
       → program.declarations ≡ S.declarations
@@ -194,12 +194,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → (f : Callee) (s : Row) → AnyDeclares S.declarations crates f s
       → MeetsIn program f s
   all_meet program e [] _ _ _ f s h = absurd h.lower
-  all_meet program e (c ∷ rest) functions has proofs f s (inl h) =
+  all_meet program e (c ∷ rest) functions has profs f s (inl h) =
       implemented_in program e f s (item_in c.functions f.id)
         ((peel (λ c. c.functions) c rest program.functions functions).0 f.id)
         ((discharged (c.weakenings ⦃D = S.declarations⦄) (AllImplemented c)
-            (λ I a t w. has I a t (inl w)) proofs.0).0
+            (λ I a t w. has I a t (inl w)) profs.0).0
           f s h)
-  all_meet program e (c ∷ rest) functions has proofs f s (inr h) =
+  all_meet program e (c ∷ rest) functions has profs f s (inr h) =
       all_meet program e rest (peel (λ c. c.functions) c rest program.functions functions).1
-        (λ I a t w. has I a t (inr w)) proofs.1 f s h
+        (λ I a t w. has I a t (inr w)) profs.1 f s h

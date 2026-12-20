@@ -16,13 +16,13 @@ from RattleDenotation.Expressions use Locals, evaluate, read
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
-    Body, GenericArg, Operand, Place, Rvalue, Ty, add, block, exit, loop, mul, store, strict
+    Body, GenericArg, Operand, Place, Rvalue, Ty, add, block, exit, lop, mul, store, strict
 from RattleLanguage.Types use Concrete, scalar
 use RattleLanguage.Value
 from RattleLanguage.Value use Callee, Pointer, Value, Values, aggregate, ptr
-from RattleMirOptimizer.Proofs.Hiding.Relation use Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, Gives
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Relation use Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, Gives
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Code use
     Constant, Instruction, Listing, Op, Store, by_itself, constant_at, is_address
 use RattleSpecializer.Meaning
@@ -31,9 +31,9 @@ from RattleSpecializer.Meaning use
     Reaches, Ready, Steps, Target, at, local_of, operands_of, variable
 from RattleTables.Table use IsIn
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -62,19 +62,19 @@ pub record State : Type 0 where
   pub out : Listing
   pub variables : List Variable
   pub trail : List ℕ
-  pub floor : ℕ
-  pub is_reachable : Bool
+  pub flor : ℕ
+  pub is_reachable : Bol
   pub held : Held
 
-abbrev pub is_lasting : Op → Bool
+abbrev pub is_lasting : Op → Bol
 is_lasting Op.block = false
 is_lasting Op.end_block = false
 is_lasting Op.exit = false
 is_lasting _ = true
 
-abbrev pub is_target : Op → Bool
+abbrev pub is_target : Op → Bol
 is_target Op.block = true
-is_target Op.loop = true
+is_target Op.lop = true
 is_target _ = false
 
 mod _ (out : Listing) where
@@ -117,7 +117,7 @@ pub record AreLinked (out : Listing) : Type 0 where
       → (row out first).c ≡ (row out second).c
       → first ≡ second
 
-pub record IsWritten (out : Listing) (is_reachable : Bool) : Type 0 where
+pub record IsWritten (out : Listing) (is_reachable : Bol) : Type 0 where
   pub links : length out ≤ no_index → AreLinked out
   pub after_exit : (position : ℕ)
       → (row out position).op ≡ Op.exit
@@ -139,13 +139,13 @@ abbrev pub KeepsOpen : (old new : Listing) (below : ℕ) → Type 0
 KeepsOpen old new below =
     (target : ℕ) → (below < 2 ^ 32 → target < below) → IsOpenAt old target → IsOpenAt new target
 
-abbrev pub has_list : Op → Bool
+abbrev pub has_list : Op → Bol
 has_list Op.construct = true
 has_list Op.call = true
 has_list Op.other = true
 has_list _ = false
 
-mod _ (all : Store) (floor : ℕ) where
+mod _ (all : Store) (flor : ℕ) where
   -- The end of its operands, and then of an `Other`'s terms.
   abbrev pub list_end : Instruction → ℕ
   list_end it = it.a + it.b + elim it.op [
@@ -155,7 +155,7 @@ mod _ (all : Store) (floor : ℕ) where
 
   abbrev pub IsListed : Instruction → Type 0
   IsListed it =
-      (floor ≤ it.a)
+      (flor ≤ it.a)
       × (list_end it ≤ length all.lists)
       × (it.op ≡ Op.other → it.c < length all.others)
 
@@ -195,9 +195,9 @@ pub record StoreBegins (old new : Store) : Type 0 where
   pub keys : IsStartOf old.keys new.keys
   pub others : IsStartOf old.others new.others
 
--- Only a loop's list of exits changes.
+-- Only a lop's list of exits changes.
 abbrev pub IsRow : (old new : Instruction) → Type 0
-IsRow old new = (new ≡ old) ⊎ ((old.op ≡ Op.loop) × (new ≡ record old { b = new.b }))
+IsRow old new = (new ≡ old) ⊎ ((old.op ≡ Op.lop) × (new ≡ record old { b = new.b }))
 
 abbrev pub RowsLast : (old new : Listing) → Type 0
 RowsLast old new =
@@ -287,15 +287,15 @@ pub record Expects (world : World) (state : State) : Type 0 where
 -- ## What holds when control is here
 
 -- It gives a value, or nothing at all.
-abbrev pub can_be_read : Op → Bool
+abbrev pub can_be_read : Op → Bol
 can_be_read Op.nothing = false
 can_be_read Op.set = false
 can_be_read Op.store = false
 can_be_read Op.end_storage = false
 can_be_read Op.block = false
 can_be_read Op.end_block = false
-can_be_read Op.loop = false
-can_be_read Op.end_loop = false
+can_be_read Op.lop = false
+can_be_read Op.end_lop = false
 can_be_read Op.switch = false
 can_be_read Op.case = false
 can_be_read Op.end_switch = false
@@ -319,7 +319,7 @@ ReadsEarlier it position =
     → value < 2 ^ 31
     → (value < position) × (can_be_read (at it value).op ≡ true)
 
-abbrev pub is_defined : Op → Bool
+abbrev pub is_defined : Op → Bol
 is_defined Op.size_of = true
 is_defined (Op.binary (add strict)) = true
 is_defined (Op.binary (mul strict)) = true
@@ -341,7 +341,7 @@ IsThere it value = value < 2 ^ 31 ⊎ ((own : Constant) × (constant_at it.store
 abbrev pub HasConstants : Frame → Instruction → Type 0
 HasConstants it row = (value : ℕ) → IsIn value (operands_of it row) → IsThere it value
 
--- What the builder may look into stands for a place or a value.
+-- What the builder may lok into stands for a place or a value.
 pub record IsSaid (it : Frame) (position : ℕ) : Type 0 where
   pub placed : IsPlaced it position
   pub constants : is_address (at it position).op ≡ true → HasConstants it (at it position)
@@ -413,7 +413,7 @@ mod _ (world : World) (l : Locals) where
     pub known : (number : ℕ) (entry : Variable)
         → get_elem? state.variables number ≡ some entry
         → ¬ (entry.value ≡ no_index)
-        → state.floor ≤ entry.since
+        → state.flor ≤ entry.since
         → IsTrue number entry
     pub defined : AreDefined ready
     pub held : ¬ (state.held.storage ≡ no_index) → IsHeld state.held now
@@ -425,7 +425,7 @@ pub record AreAtHand (it : Frame) (state : State) (ready : Ready) : Type 0 where
   pub known : (number : ℕ) (entry : Variable)
       → get_elem? state.variables number ≡ some entry
       → ¬ (entry.value ≡ no_index)
-      → state.floor ≤ entry.since
+      → state.flor ≤ entry.since
       → IsAtHand it ready entry.value
   pub held :
       ¬ (state.held.storage ≡ no_index)

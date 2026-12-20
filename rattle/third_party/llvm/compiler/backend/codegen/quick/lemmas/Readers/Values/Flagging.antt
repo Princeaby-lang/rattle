@@ -39,9 +39,9 @@ from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use bytes
 from RattleLists.Cases use by_test
 from native.Bits use bit_and-le_right, zero-bit_and
-from native.Bool use eq_of_all_below, eqb
+from native.Bol use eq_of_all_below, eqb
 from native.Nat use div-eq_of_lt, mod-eq_of_lt, one-le-pow, pow-suc
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -113,13 +113,13 @@ mod _ (size x picked index : ℕ) (sized : is_width size ≡ true) (inside : ind
     (has : HasBytes picked (picked_by (places_for size) x)) where
   has_byte : in_number (lane_of size) picked index ≡ word_bytes x (index / 8)
   has_byte =
-      let (same, places, _, parts, _, room) = has_tables size sized in
+      let (same, places, _, parts, _, rom) = has_tables size sized in
       let byte = word_bytes x (index / 8) in
       let small : byte < 256 = omega only in
       same_number size _ _
         (subst (λ it. in_number (lane_of size) picked index < 256 ^ it) same
           (lane_is_small (lane_of size) picked index))
-        (omega only (small, room))
+        (omega only (small, rom))
         λ i within.
           let (below, lane, part) = parts index i inside within in
           let near : (index / 8 < 128) × (index / 8 % 16 ≡ index / 8) =
@@ -137,12 +137,12 @@ mod _ (size x picked index : ℕ) (sized : is_width size ≡ true) (inside : ind
         in_number (lane_of size) (on 3 size (on 13 size picked own) own) index
         ≡ ones_if (width (lane_of size)) (is_set x index)
   marks long =
-      let (_, _, bits, _, short, room) = has_tables size sized in
+      let (_, _, bits, _, short, rom) = has_tables size sized in
       let own = bits_for size in
       let bit = 2 ^ (index % 8) in
       let byte = word_bytes x (index / 8) in
       let small : bit_and byte bit < 256 ^ size =
-        omega only (bit_and-le_right byte bit, few_bits index, room) in
+        omega only (bit_and-le_right byte bit, few_bits index, rom) in
       let kept : in_number (lane_of size) (on 13 size picked own) index ≡ bit_and byte bit =
         both size sized index inside picked own long short
         ∙ rw (has_byte, bits index inside, same_and byte bit)
@@ -166,18 +166,18 @@ pub follows_at_once :
     → (ty : Written-Type) → Fits made a b c
     → DoesVector old new (Task.Builds Each.Follows) ty made a b c result
 follows_at_once old one two three four new made a b c first second third whole result takes also
-      lastly (f, operates, each) unpacks ty (wide, (alone, eight), beside, beside_too) =
+      lastly (f, operates, each) unpacks ty (wide, (alone, eight), beside, beside_to) =
     let sized : is_width made.lane.size ≡ true = grind_qf only wide in
     let counted : made.count ≡ 16 / made.lane.size = grind_qf only wide in
     let two_at_least : 2 ≤ made.count = grind_qf only wide in
     three_at_once Each.Follows f old one two three four new made a b c first second third whole
       result takes also lastly operates unpacks ty
       (wide, grind_qf only (alone, eight), grind_qf only (wide, beside),
-        grind_qf only (wide, beside_too))
+        grind_qf only (wide, beside_to))
       (λ _ fair.
         (λ index inside. (fair index (omega only (rw eight at inside, two_at_least))).0,
           λ index inside. (fair index (rw counted (rw beside.1 at inside))).1,
-          λ index inside. (fair index (rw counted (rw beside_too.1 at inside))).2))
+          λ index inside. (fair index (rw counted (rw beside_to.1 at inside))).2))
       λ inputs fair x y z ((x_long, has_x), (y_long, has_y), (z_long, has_z)) index inside.
         let within = rw counted at inside in
         let flags : in_number Width.W64 x 0 ≡ inputs.x.bits index =
@@ -186,4 +186,4 @@ follows_at_once old one two three four new made a b c first second third whole r
               (fair index inside).0 in
         each x y z index (sized, within) (x_long, y_long, z_long)
         ∙ rw (flags, rw beside.1 at (has_y index (rw beside.1 within)),
-            rw beside_too.1 at (has_z index (rw beside_too.1 within)))
+            rw beside_to.1 at (has_z index (rw beside_to.1 within)))

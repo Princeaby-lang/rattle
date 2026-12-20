@@ -1,16 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the blocks that start with the image's address in a register, so that a way through the
+//! Choses the blocks that start with the image's address in a register, so that a way through the
 //! function forms it once. It is a search, whose plan is checked. A block that ends without the
 //! address sets it for those after it.
 
 ghost { from Rattle.mid.specs.Edges use Edged, edge_at, edge_count };
 ghost { from Rattle.mid.specs.Grown use Sized, block_row };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.simplify.specs.Pooling use Agrees, HandsOn, High, named };
+ghost { from Rattle.simplify.specs.Poling use Agrees, HandsOn, High, named };
 ghost { from Rattle.simplify.specs.View use Analyzed };
-ghost { from Rattle.simplify_theory.specs.Pooled use Serves };
+ghost { from Rattle.simplify_theory.specs.Poled use Serves };
 ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::analyses::Analyses;
@@ -19,7 +19,7 @@ use mid::{BLOCKS, Func, Reg, Term};
 use mid_flow::graph::EDGES;
 use mid_func::regs::{edge, edges};
 
-/// Each sweep goes once more round the loops.
+/// Each sweep goes once more round the lops.
 const SWEEPS: u32 = 3;
 
 /// The start of block b is node 2b, and its end is the next.
@@ -29,16 +29,16 @@ const NODES: usize = 2 * BLOCKS;
 #[derive(Clone, Copy)]
 pub struct Use {
     /// It loads a number before its first call.
-    pub early: bool,
+    pub early: bol,
     /// It loads one after its last call.
-    pub late: bool,
-    pub calls: bool,
-    /// Some way on from its start loads one before a call, in the same loop or a deeper one.
-    may: bool,
-    /// Each way does, but for those that leave the loop or get stuck.
-    must: bool,
-    enters: bool,
-    hands_on: bool,
+    pub late: bol,
+    pub calls: bol,
+    /// Some way on from its start loads one before a call, in the same lop or a deeper one.
+    may: bol,
+    /// Each way does, but for those that leave the lop or get stuck.
+    must: bol,
+    enters: bol,
+    hands_on: bol,
 }
 
 pub const UNUSED: Use = Use {
@@ -57,7 +57,7 @@ pub struct Tables {
     /// The register that holds the address where each block starts, and where it ends.
     pub enters: [Option<Reg>; BLOCKS],
     pub leaves: [Option<Reg>; BLOCKS],
-    /// Trees of the nodes that share a register, and the register of each root.
+    /// Trees of the nodes that share a register, and the register of each rot.
     parents: [u32; NODES],
     registers: [Option<Reg>; NODES],
 }
@@ -93,7 +93,7 @@ pub fn at(registers: &[Option<Reg>], block: usize) -> Option<Reg>
     }
 }
 
-pub fn serves(held: Option<Reg>, wanted: Option<Reg>) -> bool
+pub fn serves(held: Option<Reg>, wanted: Option<Reg>) -> bol
     ensures { T result → Serves held wanted }
 {
     let Some(wanted) = wanted else {
@@ -105,7 +105,7 @@ pub fn serves(held: Option<Reg>, wanted: Option<Reg>) -> bool
     }
 }
 
-fn is_new(f: &Func, register: Option<Reg>) -> bool
+fn is_new(f: &Func, register: Option<Reg>) -> bol
     ensures { T result → High f.now register }
 {
     match register {
@@ -114,7 +114,7 @@ fn is_new(f: &Func, register: Option<Reg>) -> bool
     }
 }
 
-fn hands_on(f: &Func, enters: &[Option<Reg>], leaves: &[Option<Reg>], block: usize) -> bool
+fn hands_on(f: &Func, enters: &[Option<Reg>], leaves: &[Option<Reg>], block: usize) -> bol
     requires { Sized f.now × Edged f.now × (block < f.now.nblocks) }
     ensures { T result → HandsOn f.now enters.now leaves.now block }
 {
@@ -128,7 +128,7 @@ fn hands_on(f: &Func, enters: &[Option<Reg>], leaves: &[Option<Reg>], block: usi
 }
 
 /// Whether each block ends with what those after it start with.
-pub fn agrees(f: &Func, enters: &[Option<Reg>], leaves: &[Option<Reg>]) -> bool
+pub fn agrees(f: &Func, enters: &[Option<Reg>], leaves: &[Option<Reg>]) -> bol
     requires { Sized f.now × Edged f.now }
     ensures { T result → Agrees f.now enters.now leaves.now }
 {
@@ -155,14 +155,14 @@ fn source(a: &Analyses, block: usize, nth: u32) -> usize
 }
 
 impl Tables {
-    fn look_ahead(&mut self, f: &Func, a: &Analyses, block: usize)
+    fn lok_ahead(&mut self, f: &Func, a: &Analyses, block: usize)
         requires { Sized f.now × Edged f.now × (block < f.now.nblocks) }
     {
         let (mut may, mut must) = (false, true);
         for k in 0..ways(f, block) {
             let to = way(f, block, k) % BLOCKS;
             let is_stuck = matches!(f.blocks[to].term, Term::Stuck);
-            if a.loops.depth[to] >= a.loops.depth[block] && !is_stuck {
+            if a.lops.depth[to] >= a.lops.depth[block] && !is_stuck {
                 may |= self.uses[to].may;
                 must &= self.uses[to].must;
             }
@@ -172,9 +172,9 @@ impl Tables {
         own.must = own.early || (may && must && !own.calls);
     }
 
-    /// Whether one way in brings the address, and each other does too or loses nothing by setting
+    /// Whether one way in brings the address, and each other does to or loses nothing by setting
     /// it.
-    fn is_brought(&self, f: &Func, a: &Analyses, block: Label) -> bool {
+    fn is_brought(&self, f: &Func, a: &Analyses, block: Label) -> bol {
         let must = self.uses[row(block)].must;
         let mut brings = false;
         for k in 0..a.graph.preds[row(block)].len {
@@ -189,7 +189,7 @@ impl Tables {
         brings
     }
 
-    fn root(&mut self, node: usize) -> usize
+    fn rot(&mut self, node: usize) -> usize
         ensures { result < 2 * BLOCKS }
     {
         let mut at = node % NODES;
@@ -205,7 +205,7 @@ impl Tables {
     }
 
     fn unite(&mut self, one: usize, other: usize) {
-        let (one, other) = (self.root(one), self.root(other));
+        let (one, other) = (self.rot(one), self.rot(other));
         self.parents[one.max(other)] = one.min(other) as u32;
     }
 
@@ -224,16 +224,16 @@ impl Tables {
     }
 
     /// The register of the node's tree, if it is wanted. The first to ask gets the next one.
-    fn register(&mut self, is_wanted: bool, node: usize, next: &mut u32) -> Option<Reg> {
+    fn register(&mut self, is_wanted: bol, node: usize, next: &mut u32) -> Option<Reg> {
         if !is_wanted {
             return None;
         }
-        let root = self.root(node);
-        if self.registers[root].is_none() {
-            self.registers[root] = Some(Reg { id: *next });
+        let rot = self.rot(node);
+        if self.registers[rot].is_none() {
+            self.registers[rot] = Some(Reg { id: *next });
             *next = next.saturating_add(1);
         }
-        self.registers[root]
+        self.registers[rot]
     }
 
     /// Returns how many registers it names, after the function's own.
@@ -257,7 +257,7 @@ impl Tables {
         next.saturating_sub(f.nregs as u32)
     }
 
-    /// Goes from `uses` to `enters` and `leaves`, and returns how many registers they name. A loop
+    /// Goes from `uses` to `enters` and `leaves`, and returns how many registers they name. A lop
     /// keeps the address only if each turn needs it.
     pub fn search(&mut self, f: &Func, a: &Analyses) -> u32
         requires { Sized f.now × Edged f.now × Analyzed a.now f.now }
@@ -265,13 +265,13 @@ impl Tables {
         let reached = a.graph.norder;
         for sweep in 0..SWEEPS {
             for i in 0..reached {
-                self.look_ahead(f, a, a.graph.order[reached - 1 - i].id as usize);
+                self.lok_ahead(f, a, a.graph.order[reached - 1 - i].id as usize);
             }
         }
         for i in 1..reached {
             let b = row(a.graph.order[i]);
             let own = &mut self.uses[b];
-            own.enters = own.must || (own.may && !a.loops.is_head[b]);
+            own.enters = own.must || (own.may && !a.lops.is_head[b]);
         }
         for sweep in 0..SWEEPS {
             for i in 1..reached {

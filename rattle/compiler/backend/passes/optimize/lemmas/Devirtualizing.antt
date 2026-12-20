@@ -9,7 +9,7 @@ from Rattle.mir_optimizer.specs.Devirtualizing use
     RedirectsLeaf, Suits, Widens, WitnessesIn, pointee_of, pointees, pointer_at, redirected_call,
     redirecting_rules, same_leaf
 from Rattle.mir_optimizer.specs.Lemmas.EmptyBranches use
-    AreTrimmed, IsTrimmed, trimmed_arm, trimmed_block, trimmed_cond, trimmed_leaf, trimmed_loop,
+    AreTrimmed, IsTrimmed, trimmed_arm, trimmed_block, trimmed_cond, trimmed_leaf, trimmed_lop,
     trimmed_next, trimmed_otherwise, trimmed_rearranges, trimmed_skip, trimmed_storage,
     trimmed_switch
 from Rattle.mir_optimizer.specs.Lemmas.TermTables.Terms use has_value
@@ -17,7 +17,7 @@ from Rattle.mir_optimizer.specs.Lemmas.Working use IsStep, by_a_pass, derives_th
 from Rattle.mir_optimizer.specs.Terms use Fits, Known, count_of
 from Rattle.mir_optimizer.specs.Traversal.Walking use
     Everywhere, InEachArm, IsLeaf, Rewrites, RewritesArms, RewritesStatement, Within, new_storage,
-    rewrite_arm, rewrite_block, rewrite_cond, rewrite_leaf, rewrite_loop, rewrite_next,
+    rewrite_arm, rewrite_block, rewrite_cond, rewrite_leaf, rewrite_lop, rewrite_next,
     rewrite_nothing, rewrite_otherwise, rewrite_storage, rewrite_switch
 from Rattle.mir_optimizer.specs.Traversal.Writing use new_cond, new_switch
 from Rattle.mir_optimizer.specs.Types.PassesDevirtualizeRedirector use Redirector
@@ -31,18 +31,18 @@ from RattleLanguage.Syntax use
     Arms, Body, Function, Local, Rvalue, Statement, abort, assign, bulk, call, copy, exit,
     from_table, function, indirect, known, label, operand, return, skip, store, switch, table_part,
     table_pointer, unreachable, with_storage, ◌⨾◌
-from RattleLanguage.Types use Concrete, lookup, part_of
+from RattleLanguage.Types use Concrete, lokup, part_of
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Quantifiers use All
 from RattleMirOptimizer.Copying use Starts
 from RattleMirOptimizer.Devirtualize use
     Direct, DirectArgument, DirectArms, DirectCallee, DirectStatement, MayGet, Pointees, a_table,
     anything, direct_assign, direct_call, direct_next, direct_skip, in_arm, in_block, in_cond,
-    in_loop, in_otherwise, in_storage, in_switch, its_function, its_table, known_function,
+    in_lop, in_otherwise, in_storage, in_switch, its_function, its_table, known_function,
     known_part, known_table, same_callee, same_rvalue, same_statement
 from RattleMirOptimizer.Optimized use by_devirtualizing, by_rearranging
 from native.List use length, set
-from std.Bool use false≢true, not, true
+from std.Bol use false≢true, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -98,7 +98,7 @@ no_pointee _ _ _ = refl
 
 mod _ (holds : Pointees) (c : Context) (x : Local) where
   may_get_table : (index : ℕ) (value : Option Concrete)
-      → lookup c.environment index ≡ value
+      → lokup c.environment index ≡ value
       → holds x ≡ bind value (λ witness. some (a_table witness))
       → MayGet holds c x (table_pointer index)
   may_get_table _ none _ pointee = anything _ pointee
@@ -212,8 +212,8 @@ mod _ (it : Redirector) (c : Context) (values : Suits c it) where
         direct_leaf depth leaf is_leaf noted
     direct_statement (rewrite_block body) _ inside =
         let inner = direct_body body inside in (_, in_block inner.1, trimmed_block inner.2)
-    direct_statement (rewrite_loop body) _ inside =
-        let inner = direct_body body inside in (_, in_loop inner.1, trimmed_loop inner.2)
+    direct_statement (rewrite_lop body) _ inside =
+        let inner = direct_body body inside in (_, in_lop inner.1, trimmed_lop inner.2)
     direct_statement (rewrite_storage {x} {ty} {new} {kept} stays body) noted inside =
         let inner = direct_body body inside in
         (_, in_storage x ty (holds_nothing x noted) inner.1,
@@ -251,7 +251,7 @@ some_value (some it) _ = (it, refl)
 
 pub has_values : (c : Context) (terms : Known) → Fits c terms → HasValues c (count_of terms)
 has_values c terms fits index below =
-    some_value (lookup c.environment index) (has_value c terms.1 index fits.nodes below)
+    some_value (lokup c.environment index) (has_value c terms.1 index fits.nodes below)
 
 pub direct_step : (c : Context) (f : Function) (last : Body)
     → Starts c.declarations f [] c.environment

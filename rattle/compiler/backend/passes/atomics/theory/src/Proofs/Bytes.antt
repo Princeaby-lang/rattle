@@ -21,9 +21,9 @@ from RattleLanguage.MemoryOp use
     MemoryAnswer, MemoryOp, allocate_stack, expose, find_exposed, find_static, free_stack,
     free_thread_local, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, any, bind, is_some, only_if
-from RattleLanguage.Proofs.Copying use stores_bytes
-from RattleLanguage.Proofs.Information use AreBytes
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Copying use stores_bytes
+from RattleLanguage.Profs.Information use AreBytes
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Ordering, Static, StaticId, acquire_release, seq_cst
 from RattleLanguage.Target use Endianness, Target, address_space, signed_word
 from RattleLanguage.Value use BlockId, Byte, Pointer, Value, byte, fits, no_provenance, uninit
@@ -40,18 +40,18 @@ from RattleMemory.Memory use
     find_block, holds_static, is_clear_of, is_pages, is_stack, is_thread_local, load_bytes,
     mark_exposed, new_block, pages, perform_memory, pointer_into, stack, static, store_bytes,
     thread_local, unmap, write_block
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, assume, assumed, done, require, required, ◌>>=◌
 from RattleMemory.ThreadLocals use cleanup, is_copy_of, own_copy
-from RattleOneThread.Proofs.Following use GivesBytes, WritesBytes
-from RattlePruning.Proofs.Live use Every, IfSome
-from RattlePruning.Proofs.Machine.Results use after, after_any, after_found, either_done
-from RattlePruning.Proofs.Options use
+from RattleOneThread.Profs.Following use GivesBytes, WritesBytes
+from RattlePruning.Profs.Live use Every, IfSome
+from RattlePruning.Profs.Machine.Results use after, after_any, after_found, either_done
+from RattlePruning.Profs.Options use
     every_at, every_both, every_cons, every_head, every_tail, found_holds, no_element, only_if_holds
 from RattlePruning.Pruned use context_in, static_terms
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, get_or, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -63,7 +63,7 @@ any_number : (found : Option ℕ) (expected : ℕ) (new : Bytes)
 any_number (some n) expected new it = only_if_holds AreBytes (eqb n expected) new it
 any_number none _ _ _ = tt
 
-second_holds : (a b : Bool) → a && b ≡ true → b ≡ true
+second_holds : (a b : Bol) → a && b ≡ true → b ≡ true
 second_holds true _ it = it
 second_holds false _ never = absurd (false≢true never)
 
@@ -144,7 +144,7 @@ mod _ (memory : Memory) (valid : HasBytes memory) where
           after_any Allocated (assume (all (is_clear_of new.addresses) memory)) _
             λ _. (tt, every_both memory [ new ] valid (every_cons contents no_element))
 
-  free_has_bytes : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+  free_has_bytes : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
       → IfDone (deallocate memory pointer size may_free) HasBytes
   free_has_bytes pointer size may_free =
       after HasBytes Accessed (access memory pointer size) _ (access_has_bytes pointer size)
@@ -251,7 +251,7 @@ written_has_bytes _ _ (update _) _ _ old holds = holds old
 written_has_bytes order _ (update_if expected change) _ size old holds =
     any_number (read_number order size old) expected (change old) (holds old)
 
-either_bytes : (test : Bool) (a b : Bytes) → AreBytes a → AreBytes b → AreBytes (cond test a b)
+either_bytes : (test : Bol) (a b : Bytes) → AreBytes a → AreBytes b → AreBytes (cond test a b)
 either_bytes true _ _ first _ = first
 either_bytes false _ _ _ second = second
 
@@ -260,7 +260,7 @@ listed_bytes [] _ _ = refl
 listed_bytes (_ ∷ _) holds zero = grind_qf only holds
 listed_bytes (_ ∷ rest) holds (suc i) = listed_bytes rest (grind_qf only holds) i
 
-after_assuming : {B : Type 0} (P : B → Type 0) (test : Bool) (next : Unit {0} → Result B)
+after_assuming : {B : Type 0} (P : B → Type 0) (test : Bol) (next : Unit {0} → Result B)
     → (test ≡ true → IfDone (next tt) P)
     → IfDone (assume test >>= next) P
 after_assuming _ true _ rest = rest refl
@@ -289,7 +289,7 @@ mod _ (target : Target) (me : ThreadId) where
   Found it = InBytes it.1
 
   mod _ (pointer : Pointer) (size age : ℕ) (world : World) (valid : InBytes world)
-      (is_update : Bool) (current : Bytes) (as_read : Access) (messages : List Message)
+      (is_update : Bol) (current : Bytes) (as_read : Access) (messages : List Message)
       (found : Message) (acquired : History) where
     abbrev finish : Option Bytes → Result (Bytes × World)
     finish result = elim result [
@@ -435,10 +435,10 @@ mod _ (target : Target) (me : ThreadId) where
               (perform_plain target me (load list.start list.size 1) tt header.1) _
               (loading_has_bytes list header.1 held.1)
               λ loaded still.
-                after_any P (required (row.footprint header.0 loaded.0 operands)) _ λ footprint.
+                after_any P (required (row.fotprint header.0 loaded.0 operands)) _ λ fotprint.
                   after P (λ (it : List (List ℕ) × World). InBytes it.1)
-                    (send_buffers target me junk footprint.sent loaded.1) _
-                    (send_has_bytes junk footprint.sent loaded.1 still.1)
+                    (send_buffers target me junk fotprint.sent loaded.1) _
+                    (send_has_bytes junk fotprint.sent loaded.1 still.1)
                     λ sent later. after_any P (require (row.accepts sent.0)) _ λ _. later
 
   abbrev pub Replied : (request : Request) → RequestAnswer request × World → Type 0

@@ -67,7 +67,7 @@ enum Sides {
     Apart(u64),
     Same,
     /// `(y + x) - y` and `x`, in either order.
-    Added(bool),
+    Added(bol),
     /// `(y + x) - y` and `y`.
     AddedTo,
     /// `x` and what is read back from where it was stored, in a branch.
@@ -154,7 +154,7 @@ fn order(from: Ty, ty: Ty, sides: Sides, x: u64, y: u64) -> Option<Ordering> {
     Some(number(ty, left).cmp(&number(ty, right)))
 }
 
-fn holds(condition: BinaryOp, order: Option<Ordering>) -> bool {
+fn holds(condition: BinaryOp, order: Option<Ordering>) -> bol {
     let Some(order) = order else {
         return condition == Ne;
     };
@@ -190,9 +190,9 @@ fn added(body: &mut BodyBuf, ty: Ty) {
     binary(body, LEFT, Sub(Wrapping), ty, Copy(LEFT), Copy(1));
 }
 
-fn gives(truth: bool) -> BodyBuf {
+fn gives(truth: bol) -> BodyBuf {
     let mut body = BodyBuf::new();
-    body.push(&Statement::Return(Constant(Ty::Bool, truth as u64)));
+    body.push(&Statement::Return(Constant(Ty::Bol, truth as u64)));
     body
 }
 
@@ -249,7 +249,7 @@ fn comparing(from: Ty, ty: Ty, sides: Sides, condition: BinaryOp) -> BodyBuf {
                 &mut body,
                 ANSWER,
                 condition,
-                Ty::Bool,
+                Ty::Bol,
                 Copy(ANSWER),
                 Copy(SIGN),
             );
@@ -276,7 +276,7 @@ fn function(parameters: &[Ty], variables: &[Ty], gives: Ty, body: &BodyBuf) -> P
 }
 
 /// Aborts unless the call gives this.
-fn check(main: &mut BodyBuf, id: ItemId, given: [Operand; 2], wanted: bool) {
+fn check(main: &mut BodyBuf, id: ItemId, given: [Operand; 2], wanted: bol) {
     let callee = FunctionRef::Function(id, List::empty());
     main.push(&Statement::Call(0, callee, List::new(&given)));
     let (mut aborts, mut goes_on) = (BodyBuf::new(), BodyBuf::new());
@@ -293,7 +293,7 @@ fn program((_, from, ty, all): &Group) -> Program {
     let (from, ty) = (*from, *ty);
     let mut bodies = vec![gives(false), gives(true)];
     let mut main = BodyBuf::new();
-    let id = |index: usize| ItemId::root("subject").child(&format!("{index}"));
+    let id = |index: usize| ItemId::rot("subject").child(&format!("{index}"));
     for sides in all {
         for condition in CONDITIONS {
             for (x, y) in ARGUMENTS.into_iter().zip(ARGUMENTS.into_iter().rev()) {
@@ -306,14 +306,14 @@ fn program((_, from, ty, all): &Group) -> Program {
     }
     main.push(&Statement::Return(Constant(U8, 0)));
 
-    let (mut functions, variables) = (Vec::new(), [ty, ty, Ty::Bool, Ty::RawPointer, Ty::Bool]);
+    let (mut functions, variables) = (Vec::new(), [ty, ty, Ty::Bol, Ty::RawPointer, Ty::Bol]);
     for (index, body) in bodies.iter().enumerate() {
         functions.push((
             id(index),
-            function(&[from, from], &variables, Ty::Bool, body),
+            function(&[from, from], &variables, Ty::Bol, body),
         ));
     }
-    functions.push((Fixed::Main.id(), function(&[], &[Ty::Bool], U8, &main)));
+    functions.push((Fixed::Main.id(), function(&[], &[Ty::Bol], U8, &main)));
     Program {
         functions,
         declarations: Vec::new(),

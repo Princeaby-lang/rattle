@@ -34,16 +34,16 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use
     lent_typed, lent_without_niche, points_place, points_without_niche
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_drop, mut_open, mut_shape, opened_mut
 from RattleTypes.Builtin.Shared {𝓁} use borrow_peek, lent_place, place_lent
 from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use borrow_close, borrow_iff, borrow_open
 from RattleTypes.Rules.Ownership {𝓁} use
-    Converts, Shares, look, share, shared_included, shared_subtype, shared_twice
+    Converts, Shares, lok, share, shared_included, shared_subtype, shared_twice
 from RattleTypes.Slice.Elements {𝓁} use shared_places
 from RattleTypes.Tracking {𝓁} use ended_with, tracks_ends
 from std.List use List, [], map, ◌∷◌
@@ -67,13 +67,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "both" ] [ "borrow", "alive" ] (
         borrow_iff W σ P (flent_place T whole m p) lasts
           (for_each
-              (λ v. choosing _ v (mono (lent_without_niche c q p v λ _. it.laid.has_no_niche) itself))
+              (λ v. chosing _ v (mono (lent_without_niche c q p v λ _. it.laid.has_no_niche) itself))
             ⨾ full_out it m r p
             ⨾ place_lent m p T)
           (lent_place m p T
             ⨾ full_in it m r p
             ⨾ for_each λ v.
-              choosing _ v (mono (points_without_niche c q p v λ _. it.laid.has_no_niche) itself)))
+              chosing _ v (mono (points_without_niche c q p v λ _. it.laid.has_no_niche) itself)))
     update [ "borrow" ] [ "shared" ] (share W β T whole m p)
     finish [ "shared", "alive" ] itself
 
@@ -96,29 +96,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           shortens = shared_included U κ β m p ⨾ shared_subtype κ m p below;
         }
 
-    pub look_slot : {κ : Lifetime} (τ : Token) (m r : Model) (p : Pointer)
+    pub lok_slot : {κ : Lifetime} (τ : Token) (m r : Model) (p : Pointer)
         → τ.lifetime ⊑ κ
         → shared (Slot T) κ (pair m r) p ∗ alive τ ⇛ shared T κ m p ∗ alive τ
-    look_slot {κ} τ m r p lasts =
-        look (concrete_of (Slot T)) τ (pair m r) p _ defined (arguments_of (Slot T)) lasts
+    lok_slot {κ} τ m r p lasts =
+        lok (concrete_of (Slot T)) τ (pair m r) p _ defined (arguments_of (Slot T)) lasts
           (slot_shares τ.lifetime κ m r p)
 
-  pub look_slots : {T : Name} {κ : Lifetime} (it : AreSlots T) (τ : Token) (p : Pointer)
+  pub lok_slots : {T : Name} {κ : Lifetime} (it : AreSlots T) (τ : Token) (p : Pointer)
       (ms : List Model)
       → τ.lifetime ⊑ κ
       → AllFull ms
       → shared_places (Slot T) κ p ms ∗ alive τ
         ⇛ shared_places T κ p (map left_of ms) ∗ alive τ
-  look_slots _ _ _ [] _ _ = entailed itself
-  look_slots {T} {κ} it τ p (pair m r ∷ rest) lasts h = by do
+  lok_slots _ _ _ [] _ _ = entailed itself
+  lok_slots {T} {κ} it τ p (pair m r ∷ rest) lasts h = by do
     begin [ "all", "alive" ]
     have [ "all" ] [ "first", "rest" ]
         (mono itself (along (λ n. shared_places (Slot T) κ (offset_by p n) rest) it.laid.size))
-    update [ "first", "alive" ] [ "first", "alive" ] (look_slot it.defined (λ _. it) τ m r p lasts)
+    update [ "first", "alive" ] [ "first", "alive" ] (lok_slot it.defined (λ _. it) τ m r p lasts)
     update [ "rest", "alive" ] [ "rest", "alive" ]
-        (look_slots it τ (offset_by p (size_of T)) rest lasts h)
+        (lok_slots it τ (offset_by p (size_of T)) rest lasts h)
     finish [ "first", "rest", "alive" ] (assoc' _ _ _)
-  look_slots _ _ _ (number _ ∷ _) _ h = absurd h
+  lok_slots _ _ _ (number _ ∷ _) _ h = absurd h
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ where
   pub opening : {κ : Lifetime} (τ : Token) (U : Name) (m : Model) (v : Value)

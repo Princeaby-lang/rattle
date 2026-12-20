@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Two counters that step together are one, also where the loop calls.
+//! Two counters that step together are one, also where the lop calls.
 
 use crate::lines::{bin, branch, give, item, jump, load, local, open, set, store, word, words};
-use crate::{is_in_loop, report, simplifies};
+use crate::{is_in_lop, report, simplifies};
 use ids::{FnId, Label};
 use mid::{BinOp, Cond, Func, Inst, Reg};
 use mid_func::build;
@@ -30,7 +30,7 @@ fn call(f: &mut Func, result: Reg) {
 
 /// Each turn loads a word, calls, loads it again, and stores the sum at the second counter. With
 /// `overwrites` the call gives that counter its value.
-fn calls(f: &mut Func, overwrites: bool) {
+fn calls(f: &mut Func, overwrites: bol) {
     let entry = open(f, 3);
     let (turn, other, answer) = (local(f), local(f), local(f));
     let (before, later) = (local(f), local(f));
@@ -52,34 +52,34 @@ fn calls(f: &mut Func, overwrites: bool) {
     give(f, after, reg(other));
 }
 
-fn in_loops(f: &Func, counts: fn(&Inst) -> bool) -> u32 {
+fn in_lops(f: &Func, counts: fn(&Inst) -> bol) -> u32 {
     let mut count = 0;
     for b in 0..f.nblocks {
         let insts = f.blocks[b].insts;
         for row in insts.first..insts.first + insts.len {
             let is_counted = counts(&f.insts[row as usize]);
-            count += (is_counted && is_in_loop(f, Label { id: b as u32 })) as u32;
+            count += (is_counted && is_in_lop(f, Label { id: b as u32 })) as u32;
         }
     }
     count
 }
 
-fn adds(inst: &Inst) -> bool {
+fn adds(inst: &Inst) -> bol {
     matches!(*inst, Inst::Bin { op: BinOp::Add, .. })
 }
 
-fn loads(inst: &Inst) -> bool {
+fn loads(inst: &Inst) -> bol {
     matches!(*inst, Inst::Load { .. })
 }
 
 pub fn all(t: &mut Tables) {
     calls(t.function, false);
     let is_done = simplifies(t);
-    let joined = is_done && in_loops(t.function, adds) == 1;
+    let joined = is_done && in_lops(t.function, adds) == 1;
     report("two counters are one over a call", joined);
-    let reloaded = is_done && in_loops(t.function, loads) == 2;
+    let reloaded = is_done && in_lops(t.function, loads) == 2;
     report("a word is loaded again after a call", reloaded);
     calls(t.function, true);
-    let apart = simplifies(t) && in_loops(t.function, adds) == 2;
+    let apart = simplifies(t) && in_lops(t.function, adds) == 2;
     report("a counter that the call writes stays apart", apart);
 }

@@ -7,7 +7,7 @@ use crate::matter::Matter;
 use crate::matter::nested_recursion::{Around, Finding as Nested};
 use crate::matter::not_strictly_positive::Finding as NotPositive;
 use crate::matter::type_mismatch::Finding as Mismatch;
-use crate::message::{Door, Since};
+use crate::message::{Dor, Since};
 use crate::session::{CheckOptions, Checked, check_file_with};
 
 fn check(src: &'static str) -> Checked {
@@ -67,7 +67,7 @@ fn a_caller_gets_the_finding_as_a_value() {
         written["matter"]["around"]["named"],
         serde_json::json!({"spelled": "List", "whole": "scratch.T.List", "module": "scratch.T"})
     );
-    // (each name of the list has its module too)
+    // (each name of the list has its module to)
     let constructors = written["matter"]["around"]["constructors"]
         .as_array()
         .expect("a list");
@@ -188,7 +188,7 @@ fn a_record_around_the_type_is_named_as_a_data_type_is() {
     }
 }
 
-/// A call that changes a finished message says so, and by which door; the matter stays what was found.
+/// A call that changes a finished message says so, and by which dor; the matter stays what was found.
 #[test]
 fn a_message_that_was_added_to_says_so() {
     let mut m = crate::message::Message::of(NotPositive::LeftOfAnArrow);
@@ -197,7 +197,7 @@ fn a_message_that_was_added_to_says_so() {
     m.append(" — and more");
     assert_eq!(
         (m.since(), m.changed_by()),
-        (Since::SaysMore, &[Door::Append][..])
+        (Since::SaysMore, &[Dor::Append][..])
     );
     assert_eq!(m.to_string(), format!("{before} — and more"));
     assert!(
@@ -224,7 +224,7 @@ fn the_audit_catches_words_that_were_changed_unseen() {
     let mut m = crate::message::Message::of(NotPositive::LeftOfAnArrow);
     m.change_unseen();
     let caught = std::panic::catch_unwind(move || m.to_string());
-    // (in a build that does not audit, nothing looks, and nothing panics)
+    // (in a build that does not audit, nothing loks, and nothing panics)
     assert_eq!(caught.is_err(), crate::message::AUDITED);
 }
 
@@ -244,7 +244,7 @@ fn a_converted_place_that_says_other_than_it_did_is_caught() {
 
 const MISMATCH: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata 𝔹 : Type 0 where\n  tt : 𝔹\n\nb : 𝔹\nb = tt\n\nx : ℕ\nx = b\n";
 
-/// The commonest error: a typed root.
+/// The commonest error: a typed rot.
 #[test]
 fn a_type_mismatch_has_its_two_types_as_data() {
     let c = check(MISMATCH);
@@ -729,7 +729,7 @@ fn another_data_type_that_a_call_gives_late_is_told_as_two_types() {
     }
 }
 
-/// What the session says of a constructor's index and the expected type's is data too, as in the test below of two types.
+/// What the session says of a constructor's index and the expected type's is data to, as in the test below of two types.
 #[test]
 fn what_the_two_indices_compute_to_is_an_addition() {
     use crate::matter::{Added, Compared, SideIs};
@@ -819,7 +819,7 @@ fn what_the_two_types_compute_to_is_an_addition() {
     // (the other form, the one pair in which two long normal forms differ: `tests::unlike`)
 }
 
-/// What the session does afterward to a mismatch's hint on a definition that does not unfold is data too, and the message stays whole: a trial run with the definition unfolded is
+/// What the session does afterward to a mismatch's hint on a definition that does not unfold is data to, and the message stays whole: a trial run with the definition unfolded is
 /// refused no more, so its line leads; or, computed, the two sides differ whatever unfolds, so the hint is taken out of the words, while the matter still has its clause.
 #[test]
 fn what_becomes_of_a_hint_on_unfolding_is_an_addition() {
@@ -985,7 +985,7 @@ fn where_two_long_types_part_further_on_is_an_addition() {
         message.changed_by()
     );
     let said = t.errors[0].words();
-    // (which term stands at which label: the expected type has `b`, the text's has `a`. That the replay has them so too is held by the audit, since the error was spelled)
+    // (which term stands at which label: the expected type has `b`, the text's has `a`. That the replay has them so to is held by the audit, since the error was spelled)
     assert!(
         said.contains("; as printed, ")
             && said.contains("`b` (expected)")
@@ -1081,8 +1081,8 @@ fn a_refusal_told_anew_holds_the_old_message() {
 fn two_types_swapped_in_the_data_are_caught() {
     let c = check(MISMATCH);
     let x = (c.decls.iter()).find(|d| d.name == "x").expect("declared");
-    let good = x.errors[0].clone();
-    let Some(Matter::TypeMismatch(finding)) = good.message.matter() else {
+    let god = x.errors[0].clone();
+    let Some(Matter::TypeMismatch(finding)) = god.message.matter() else {
         panic!("no matter")
     };
     let Mismatch::OfATerm {
@@ -1095,7 +1095,7 @@ fn two_types_swapped_in_the_data_are_caught() {
     else {
         panic!("{finding:?}")
     };
-    let mut swapped = good.clone();
+    let mut swapped = god.clone();
     swapped.message = crate::message::Message::of(Mismatch::OfATerm {
         expected: actual,
         actual: expected,
@@ -1105,10 +1105,10 @@ fn two_types_swapped_in_the_data_are_caught() {
     });
     let caught = std::panic::catch_unwind(move || swapped.words().into_owned());
     assert_eq!(caught.is_err(), crate::message::AUDITED);
-    let _ = good.words();
+    let _ = god.words();
 }
 
-/// Two long types that differ in one argument: the clause in front is an addition that is data too, and the audit makes it again.
+/// Two long types that differ in one argument: the clause in front is an addition that is data to, and the audit makes it again.
 #[test]
 fn the_clause_on_where_two_types_differ_is_an_addition_that_is_data() {
     let c = check(

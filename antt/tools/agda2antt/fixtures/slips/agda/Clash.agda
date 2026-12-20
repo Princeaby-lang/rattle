@@ -29,7 +29,7 @@ catch (mk b) empty = zero
 catch (mk b) s     = suc zero
 
 -- variables called like constructors of antt's built-in module
-pick : ℕ → ℕ → Bool → ℕ
+pick : ℕ → ℕ → Bol → ℕ
 pick yes no true  = yes
 pick yes no false = no
 

@@ -1,20 +1,20 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The loops that idle workers may join.
+//! The lops that idle workers may join.
 
-ghost { from Rattle.pool.specs.Waiting use MayWait, lock_level };
+ghost { from Rattle.pol.specs.Waiting use MayWait, lock_level };
 
 use limits::MAX_SINGLE_WAKES;
 use std::mem;
 use std::sync::{Condvar, Leveled, Mutex};
 use std::thread::Deferred;
 
-/// Names an open loop.
+/// Names an open lop.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub struct LoopId(u64);
+pub struct LopId(u64);
 
-/// A closure that a worker runs in order to join a loop.
+/// A closure that a worker runs in order to join a lop.
 pub struct Helper {
     work: Deferred,
     // A clause sees a `Deferred` as whether it may panic.
@@ -43,15 +43,15 @@ impl Drop for Helper {
     fn drop(&mut self);
 }
 
-/// A loop that is running.
-struct OpenLoop {
-    id: LoopId,
+/// A lop that is running.
+struct OpenLop {
+    id: LopId,
     helpers: Vec<Helper>,
     /// Those that aren't offered yet.
     held: Vec<Helper>,
 }
 
-impl Drop for OpenLoop {
+impl Drop for OpenLop {
     #[partial]
     #[never_panics]
     fn drop(&mut self);
@@ -59,17 +59,17 @@ impl Drop for OpenLoop {
 
 struct State {
     /// Oldest first.
-    loops: Vec<OpenLoop>,
+    lops: Vec<OpenLop>,
     next_id: u64,
     /// How many more workers may run. It is negative if a caller woke while a spare had its place.
     places: isize,
-    is_shut_down: bool,
+    is_shut_down: bol,
 }
 
-/// A loop's caller closes it, so none is left here. That isn't proved, and this has to end, so it drops none.
+/// A lop's caller closes it, so none is left here. That isn't proved, and this has to end, so it drops none.
 impl Drop for State {
     fn drop(&mut self) {
-        while let Some(open) = self.loops.pop() {
+        while let Some(open) = self.lops.pop() {
             mem::forget(open);
         }
     }
@@ -86,7 +86,7 @@ pub struct Queue {
 impl Queue {
     pub fn new(places: usize) -> Self {
         let state = State {
-            loops: Vec::new(),
+            lops: Vec::new(),
             next_id: 0,
             places: isize::try_from(places).unwrap_or(isize::MAX),
             is_shut_down: false,
@@ -97,9 +97,9 @@ impl Queue {
         }
     }
 
-    /// Offers a loop's helpers to the workers.
+    /// Offers a lop's helpers to the workers.
     #[partial]
-    pub fn open(&self, helpers: Vec<Helper>) -> LoopId
+    pub fn open(&self, helpers: Vec<Helper>) -> LopId
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
@@ -110,26 +110,26 @@ impl Queue {
     }
 
     #[partial]
-    pub fn new_id(&self) -> LoopId
+    pub fn new_id(&self) -> LopId
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
-        self.state.lock().name_loop()
+        self.state.lock().name_lop()
     }
 
-    /// Opens a loop, but offers none of its helpers yet.
+    /// Opens a lop, but offers none of its helpers yet.
     #[partial]
-    pub fn hold(&self, id: LoopId, held: Vec<Helper>)
+    pub fn hold(&self, id: LopId, held: Vec<Helper>)
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
         let helpers = Vec::with_capacity(held.len());
-        self.state.lock().loops.push(OpenLoop { id, helpers, held });
+        self.state.lock().lops.push(OpenLop { id, helpers, held });
     }
 
     /// Offers this many more, or all that are left.
     #[partial]
-    pub fn release(&self, id: LoopId, count: usize)
+    pub fn release(&self, id: LopId, count: usize)
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
@@ -155,7 +155,7 @@ impl Queue {
 
     /// Takes back the helpers that no worker has taken.
     #[partial]
-    pub fn close(&self, id: LoopId) -> Vec<Helper>
+    pub fn close(&self, id: LopId) -> Vec<Helper>
         total_if { MayWait this-call.lock_limit }
         panics_only_if { ⊥ }
     {
@@ -182,12 +182,12 @@ impl Queue {
         self.state.lock().add_places(-1);
     }
 
-    /// Waits for a helper and a place, or gives `None` once the pool has shut down.
+    /// Waits for a helper and a place, or gives `None` once the pol has shut down.
     #[partial]
     #[never_panics]
-    pub fn next_helper(&self, has_place: bool) -> Option<Helper> {
+    pub fn next_helper(&self, has_place: bol) -> Option<Helper> {
         let mut returned = has_place as isize;
-        loop {
+        lop {
             let mut state = self.state.lock();
             state.add_places(returned);
             returned = 0;
@@ -218,7 +218,7 @@ impl Queue {
     }
 }
 
-impl OpenLoop {
+impl OpenLop {
     fn offer_held(&mut self, count: usize) {
         for _ in 0..count {
             if let Some(helper) = self.held.pop() {
@@ -229,33 +229,33 @@ impl OpenLoop {
 }
 
 impl State {
-    fn open(&mut self, helpers: Vec<Helper>) -> LoopId {
-        let (id, held) = (self.name_loop(), Vec::new());
-        self.loops.push(OpenLoop { id, helpers, held });
+    fn open(&mut self, helpers: Vec<Helper>) -> LopId {
+        let (id, held) = (self.name_lop(), Vec::new());
+        self.lops.push(OpenLop { id, helpers, held });
         id
     }
 
-    fn name_loop(&mut self) -> LoopId {
-        let id = LoopId(self.next_id);
+    fn name_lop(&mut self) -> LopId {
+        let id = LopId(self.next_id);
         self.next_id = self.next_id.wrapping_add(1);
         id
     }
 
-    fn offer(&mut self, id: LoopId, count: usize) {
-        if let Some(it) = self.loops.iter_mut().find(|it| it.id == id) {
+    fn offer(&mut self, id: LopId, count: usize) {
+        if let Some(it) = self.lops.iter_mut().find(|it| it.id == id) {
             it.offer_held(count);
         }
     }
 
-    fn close(&mut self, id: LoopId) -> Vec<Helper> {
+    fn close(&mut self, id: LopId) -> Vec<Helper> {
         let mut position = 0;
-        while position < self.loops.len() {
-            if self.loops[position].id == id {
-                let OpenLoop {
+        while position < self.lops.len() {
+            if self.lops[position].id == id {
+                let OpenLop {
                     id: _,
                     mut helpers,
                     mut held,
-                } = self.loops.remove(position);
+                } = self.lops.remove(position);
                 helpers.append(&mut held);
                 held.destroy_empty();
                 return helpers;
@@ -270,17 +270,17 @@ impl State {
     }
 
     /// Says whether a helper is waiting for it.
-    fn lend_place(&mut self) -> bool {
+    fn lend_place(&mut self) -> bol {
         self.add_places(1);
-        self.loops.iter().any(|it| !it.helpers.is_empty())
+        self.lops.iter().any(|it| !it.helpers.is_empty())
     }
 
-    /// The oldest loop goes first, since an outer loop tends to have the most work left.
+    /// The oldest lop goes first, since an outer lop tends to have the most work left.
     fn take_helper(&mut self) -> Option<Helper> {
         if self.places <= 0 {
             return None;
         }
-        let helper = self.loops.iter_mut().find_map(|it| it.helpers.pop())?;
+        let helper = self.lops.iter_mut().find_map(|it| it.helpers.pop())?;
         self.add_places(-1);
         Some(helper)
     }

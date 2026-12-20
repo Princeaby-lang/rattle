@@ -15,7 +15,7 @@ from Rattle.vector.specs.Lemmas.Planning.RowBounds use row_at_lem, told
 from Rattle.vector.specs.Turns.Bounds use Most, Small
 from Rattle.vector.specs.Turns.Moment use as_signed
 from Rattle.vector.specs.View use
-    Alike, as_row, len_of, loop_of, row_at, row_of, writes_after, written_by
+    Alike, as_row, len_of, lop_of, row_at, row_of, writes_after, written_by
 from Rattle.vector.specs.Widths use is_signed
 from Rattle.vector.types use bounds-Bounds as Bounds, turn-Turn as Turn
 from Rattle.vector_theory.specs.Lemmas.Places.Stepping use Upto-before
@@ -24,15 +24,15 @@ from Rattle.walk_rules.specs.Lemmas.Signs use
     cut-cut, extend-neg, extend_pos, half, half_twice, to_neg, to_pos
 from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleIntegers.Integer use negsuc
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Widths use Width as W, bits, bytes, sign_place, to_ℤ, w64
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -257,7 +257,7 @@ abbrev pub Turned : Func → Turn → Bounds → Operand → (ℕ → Type 0) �
 Turned f t b a P =
     (area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ)
     → AreBytes m₀.at
-    → Upto (loop_of f t) area m₀ F (suc j) 0
+    → Upto (lop_of f t) area m₀ F (suc j) 0
     → Small b (F 0)
     → P (operand (F (suc j)) a)
 
@@ -295,7 +295,7 @@ abbrev pub FitsSigned : ℕ → Width → Type 0
 FitsSigned most at = (most ≤ 2 ^ (bits (width at) - 1) - 1) ⊎ (bits (width at) ≡ 64)
 
 pub Core-most : (f : Func) (t : Turn) (b : Bounds) (w : Width) (a : Operand) (at : Width) (most : ℕ)
-    → Most (loop_of f t) (Small b) a most
+    → Most (lop_of f t) (Small b) a most
     → FitsSigned most at
     → Core f t b w a at
 Core-most f t b w a at most bound fit few area m₀ F j bytes up small =
@@ -319,7 +319,7 @@ pub Core-number :
 Core-number f t b w a at n m alike word taken fit few area m₀ F j bytes up small =
     let is : n ≡ operand (F (suc j)) a =
       alike area m₀ F j (len_of f t) omega
-        (Upto-before (loop_of f t) area m₀ F j (len_of f t) up) in
+        (Upto-before (lop_of f t) area m₀ F j (len_of f t) up) in
     rw (← is) (elim fit [
       | inl under ↦
           let h = half_is at in
@@ -354,7 +354,7 @@ Core-extended f t b w a r u from s d x alike l is named wide few area m₀ F j b
     let at_d : d ≡ r = option_same (rw is at named) in
     let at_a : ρ r.id ≡ operand ρ a =
       alike area m₀ F j (len_of f t) omega
-        (Upto-before (loop_of f t) area m₀ F j (len_of f t) up) in
+        (Upto-before (lop_of f t) area m₀ F j (len_of f t) up) in
     rw (← at_a, ← at_d, ← same) (Signs-extended w from s (ρ x.id) few wide)
 
 abbrev pub Narrowed : Width → Width → Width → Type 0
@@ -388,7 +388,7 @@ not_wider Width.W64 Width.W16 e = absurd (true≢false e)
 not_wider Width.W64 Width.W32 e = absurd (true≢false e)
 not_wider Width.W64 Width.W64 e = omega
 
--- what lanes hold with their signs, wider lanes hold too
+-- what lanes hold with their signs, wider lanes hold to
 pub Extends-wider : (f : Func) (t : Turn) (b : Bounds) (w : Width) (a : Operand) (at wide : Width)
     → bits (width at) ≤ bits (width wide)
     → bits (width wide) ≤ bits (width w)
@@ -414,12 +414,12 @@ order_same : (c : Cond)
     → to_ℤ v b ≡ to_ℤ u b'
     → compare c v a b ≡ compare c u a' b'
 unfolding compare
-order_same Cond.Eq e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
-order_same Cond.Ne e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
-order_same Cond.Ult e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
-order_same Cond.Ule e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
-order_same Cond.Ugt e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
-order_same Cond.Uge e v u a b a' b' p q = absurd (std.Bool.true≢false (sym e))
+order_same Cond.Eq e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
+order_same Cond.Ne e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
+order_same Cond.Ult e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
+order_same Cond.Ule e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
+order_same Cond.Ugt e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
+order_same Cond.Uge e v u a b a' b' p q = absurd (std.Bol.true≢false (sym e))
 order_same Cond.Slt e v u a b a' b' p q = rw (p, q) refl
 order_same Cond.Sle e v u a b a' b' p q = rw (p, q) refl
 order_same Cond.Sgt e v u a b a' b' p q = rw (p, q) refl
@@ -459,7 +459,7 @@ same_bits c at w a b x y p q = elim (ℕ_discrete a b) [
 
 -- lanes that hold both sides with their signs: a signed test, or a test for equality, has its
 -- outcome there
-pub tested_signs : (c : Cond) (w at : Width) (x y : ℕ) (s : Bool)
+pub tested_signs : (c : Cond) (w at : Width) (x y : ℕ) (s : Bol)
     → bits (width at) ≤ bits (width w)
     → Signs w at x
     → Signs w at y

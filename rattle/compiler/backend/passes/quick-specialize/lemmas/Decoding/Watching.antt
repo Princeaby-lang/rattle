@@ -23,7 +23,7 @@ from Rattle.specializer.types use
     decode-assigned-Awaited as Awaited, decode-assigned-sure-Join as Join
 from Rattle.specializer_rules.specs.Decoding use
     Assigned, Assigns, AssignsIn, AssignsInArms, after_leaf, is_assigned, is_late, is_nested,
-    operands_in, then, via_block, via_exit, via_last, via_leaf, via_loop, via_next
+    operands_in, then, via_block, via_exit, via_last, via_leaf, via_lop, via_next
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Assigned use
     leaf_keeps, only_watched, sure_in_body, with_more, within
 from RattleLanguage.Options use all
@@ -34,11 +34,11 @@ from RattleLists.Ends use same_ends
 from RattleLists.Members use in_at, in_front, last_is_in
 from RattleLists.Tests use among, is_among
 from RattleSpecializer.Meaning use AreAmong, Each
-from RattleSpecializer.Proofs.Pairs use
+from RattleSpecializer.Profs.Pairs use
     each_at, each_itself, each_last, each_long, each_next, partner_in
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length, length-reverse, length-set, set, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], reverse, reverse-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -173,13 +173,13 @@ moves_on {first} {now} {next} _ it (targets, safe) keeps trail gives =
             (it.finds base sound promised (rw targets at kept) (safe is_safe));
     }
 
-pub finds_too : {old new : Watch} {P Q : Finding}
+pub finds_to : {old new : Watch} {P Q : Finding}
     → Watches old new P
     → ((around : List Assigned) (before after : Assigned)
         → P around before after
         → Q around before after)
     → Watches old new Q
-finds_too {new = new} it gives =
+finds_to {new = new} it gives =
     moves_on _ it (refl, λ p. p) (keeps_itself new.sure) it.trail λ _ around _ _. gives around _ _
 
 pub stays : (w : Watch) (P : Finding)
@@ -385,9 +385,9 @@ opens_arms w _ _ _ (ready, alive) (start, _, empty) gives = record {
   watched = stays w _ ready λ _ around after _. gives around _ after;
 }
 
--- ## Blocks and loops
+-- ## Blocks and lops
 
-opened_ready : (old now : Watch) (is_reached : Bool) → IsOpened old now is_reached → IsReady now
+opened_ready : (old now : Watch) (is_reached : Bol) → IsOpened old now is_reached → IsReady now
 opened_ready old _ _ it =
     rw (it.sure, it.targets) (it.ready.0,
         each_pushed (Fits old.sure) old.targets it.ready.1 it.join
@@ -399,7 +399,7 @@ pub ready_inside :
     → IsReady now
 ready_inside _ _ _ _ Awaited.Storage it = it.0
 ready_inside old _ now _ Awaited.Block it = opened_ready old now false it.1
-ready_inside old _ now _ Awaited.Loop it = opened_ready old now true it.1
+ready_inside old _ now _ Awaited.Lop it = opened_ready old now true it.1
 ready_inside _ _ _ _ (Awaited.Arm _) it = it.1.watched.ready
 ready_inside _ _ _ _ (Awaited.LastArm _) it = it.watched.ready
 
@@ -409,7 +409,7 @@ pub fits_landed : (w : Watch) (rest : List Join) (landed : Join)
     → IsInside w.sure × Fits w.sure landed
 fits_landed _ rest landed ready is = (ready.0, ready.1 landed (rw is (last_is_in rest landed)))
 
-mod _ (old inside last final : Watch) (body : Mir.Body) (is_reached : Bool) (landed : Join)
+mod _ (old inside last final : Watch) (body : Mir.Body) (is_reached : Bol) (landed : Join)
     (inner : WatchesBody inside last body) (opens : IsOpened old inside is_reached)
     (closes : (last.targets ≡ final.targets ++ [ landed ]) × (final.is_safe ≡ last.is_safe)) where
   closed :
@@ -471,15 +471,15 @@ mod _ (old inside last final : Watch) (body : Mir.Body) (is_reached : Bool) (lan
               | inr (_, is) ↦ is
             ])
 
-  pub watched_loop :
-      final.sure ≡ record last.sure { is_dead = true } → WatchesIn old final (Mir.loop body)
-  watched_loop is =
+  pub watched_lop :
+      final.sure ≡ record last.sure { is_dead = true } → WatchesIn old final (Mir.lop body)
+  watched_lop is =
       let so_far : IsBefore old.sure.trail last.sure.trail = rw opens.sure at inner.trail in
       let alive = opens.alive in
       around_body _ (rw is (record { count = refl; inside = λ p. p; sound = λ _ p. p }))
         (rw is so_far)
         λ base _ _ inner_at.
-          via_loop
+          via_lop
             (with_more (inner_at (sure_at base old.sure) λ _ p. inl (grind_qf only (p, alive)))
               (still_sure base old.sure last.sure alive so_far))
             λ _ p. p
@@ -541,7 +541,7 @@ watched_exit old new depth (ready, alive) (is, safe) how =
 
 -- ## The whole body
 
-pub safe_by_walk : {is_watched : List Bool} {count : ℕ} {old new : Watch} {body : Mir.Body}
+pub safe_by_walk : {is_watched : List Bol} {count : ℕ} {old new : Watch} {body : Mir.Body}
     → Walks old new body true
     → IsSound (exempt is_watched count) old.sure
     → IsSafe is_watched count body

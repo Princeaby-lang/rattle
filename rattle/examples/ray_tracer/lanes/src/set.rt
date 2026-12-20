@@ -8,13 +8,13 @@ use core::marker::Model;
 ghost { from Rattle.lanes.specs.Iterator use members_left, steps };
 ghost { from Rattle.lanes.specs.Sets use IsEmpty, Yields };
 ghost { from native.Bits use test_bit };
-ghost { from native.Bool use eqb, ltb };
+ghost { from native.Bol use eqb, ltb };
 
 #[derive(Clone, Copy)]
 pub struct Set(pub(crate) u32);
 
 impl Model for Set {
-    ghost Value = { ℕ → Bool };
+    ghost Value = { ℕ → Bol };
     ghost Set = { λ bits. test_bit bits };
 }
 
@@ -49,7 +49,7 @@ impl Set {
     }
 
     #[inline(always)]
-    pub fn is_empty(self) -> bool
+    pub fn is_empty(self) -> bol
         ensures { cond result (IsEmpty self) (¬ IsEmpty self) }
     {
         self.0 == 0
@@ -63,7 +63,7 @@ impl Set {
     }
 
     #[inline(always)]
-    pub fn insert_if(&mut self, wanted: bool, number: usize)
+    pub fn insert_if(&mut self, wanted: bol, number: usize)
         requires { number < 32 }
         ensures { self.new ≡ λ k. self.old k || (wanted && eqb k number) }
     {

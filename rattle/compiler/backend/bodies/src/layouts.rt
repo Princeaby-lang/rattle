@@ -18,7 +18,7 @@ use shelf::Directory;
 pub use shelf::{Found, Label, Load, Shelf, Shelved};
 use std::marker::Model;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::AtomicBol;
 use std::sync::atomic::Ordering::Relaxed;
 pub use writing::to_bytes;
 
@@ -37,7 +37,7 @@ pub enum Layouts {
 pub struct StoredUnit {
     functions: Shelf<Found<PackedFunction>>,
     declarations: Shelf<Found<PackedDeclaration>>,
-    is_damaged: AtomicBool,
+    is_damaged: AtomicBol,
     checksum: u64,
     /// That of the interface's file that was made with it.
     partner: Option<u64>,
@@ -54,7 +54,7 @@ impl Model for StoredUnit {
 }
 
 impl Layouts {
-    pub fn is_shared_with(&self, other: &Self) -> bool {
+    pub fn is_shared_with(&self, other: &Self) -> bol {
         match (self, other) {
             (Layouts::Made(a), Layouts::Made(b)) => Arc::ptr_eq(a, b),
             (Layouts::Stored(a), Layouts::Stored(b)) => Arc::ptr_eq(a, b),
@@ -71,7 +71,7 @@ impl Layouts {
     }
 
     /// Whether an item that was asked for isn't MIR. It was then taken to be missing.
-    pub fn is_damaged(&self) -> bool {
+    pub fn is_damaged(&self) -> bol {
         matches!(self, Layouts::Stored(it) if it.is_damaged.load(Relaxed))
     }
 
@@ -89,7 +89,7 @@ impl Layouts {
         }
     }
 
-    pub fn has(&self, id: ItemId) -> bool {
+    pub fn has(&self, id: ItemId) -> bol {
         match self {
             Layouts::Made(it) => search(it.declarations(), id).is_some()
                 || search(it.functions(), id).is_some(),
@@ -173,19 +173,19 @@ impl StoredUnit {
         Some(StoredUnit {
             functions,
             declarations,
-            is_damaged: AtomicBool::new(false),
+            is_damaged: AtomicBol::new(false),
             checksum: encoding::stored_checksum(&file),
             partner: checksums.first().copied(),
             inputs,
         })
     }
 
-    pub fn is_partner_of(&self, checksum: Option<u64>) -> bool {
+    pub fn is_partner_of(&self, checksum: Option<u64>) -> bol {
         checksum.is_some() && self.partner == checksum
     }
 
     /// Whether it was made from this file, and from the interface that was made with it.
-    pub fn was_made_from(&self, other: &StoredUnit) -> bool {
+    pub fn was_made_from(&self, other: &StoredUnit) -> bol {
         matches!(other.partner, Some(it) if self.inputs.binary_search(&it).is_ok())
             && self.inputs.binary_search(&other.checksum).is_ok()
     }
@@ -238,26 +238,26 @@ fn search<T>(sorted: &[Named<T>], id: ItemId) -> Option<&Named<T>> {
 }
 
 trait Packed {
-    fn is_like(&self, other: &Self) -> bool;
+    fn is_like(&self, other: &Self) -> bol;
 }
 
 impl Packed for PackedDeclaration {
     #[total]
-    fn is_like(&self, other: &Self) -> bool {
+    fn is_like(&self, other: &Self) -> bol {
         self.is_same(other)
     }
 }
 
 impl Packed for PackedFunction {
     #[total]
-    fn is_like(&self, other: &Self) -> bool {
+    fn is_like(&self, other: &Self) -> bol {
         self.is_same(other)
     }
 }
 
 /// Both lists are sorted by id.
 fn add_different<T: Packed>(old: &[Named<T>], new: &[Named<T>], out: &mut Vec<ItemId>) {
-    // TODO(assigned-slices): take these as `mut` parameters, once the proof that is generated for a loop that assigns them checks.
+    // TODO(assigned-slices): take these as `mut` parameters, once the prof that is generated for a lop that assigns them checks.
     let (mut old, mut new) = (old, new);
     while let (Some(a), Some(b)) = (old.first(), new.first()) {
         let (left, right) = (a.id(), b.id());

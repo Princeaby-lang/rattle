@@ -1,17 +1,17 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! From a loose term to a term of the call's context. The kernel reads a term as a tree, so a part that is repeated is bound by a
+//! From a lose term to a term of the call's context. The kernel reads a term as a tree, so a part that is repeated is bound by a
 //! `let`, right under the innermost binder whose variable it names.
 
 use super::{AS, HERE, PATH, Slot, Typed, UNDER, Writer};
-use crate::grind::proof::Pf;
+use crate::grind::prof::Pf;
 use crate::grind::told::Count;
 use crate::grind::{Stop, Try};
 use antt_values::{Binder, Map, Node, Set, Tm};
 use std::rc::Rc;
 
-/// The most nodes that a proof by `grind` may have.
+/// The most nodes that a prof by `grind` may have.
 const LARGEST: u64 = 2_000_000;
 /// What a `let` costs beside its type, in nodes.
 const A_LET: u64 = 6;
@@ -23,7 +23,7 @@ const HEAVY: u64 = super::HEAVY as u64;
 #[derive(Default)]
 pub struct Free(Map<(Tm, u32), Rc<[u32]>>);
 
-/// The parts that are bound, each with its type; and for each body under which proofs are bound, its type and their number.
+/// The parts that are bound, each with its type; and for each body under which profs are bound, its type and their number.
 #[derive(Default)]
 struct Bound {
     parts: Map<Tm, Tm>,
@@ -84,8 +84,8 @@ impl Writer<'_, '_, '_, '_> {
     }
 
     /// No slot stands in it.
-    fn is_plain(&self, t: Tm, k: u32) -> bool {
-        self.s.tc.m.terms.loose(t) <= self.base + k
+    fn is_plain(&self, t: Tm, k: u32) -> bol {
+        self.s.tc.m.terms.lose(t) <= self.base + k
     }
 
     /// Its parts, each with the binders of a text over it. What a slot stands for is its part.
@@ -94,7 +94,7 @@ impl Writer<'_, '_, '_, '_> {
             return vec![(it, 0)];
         } else if let Node::Prim(AS, &[_, it, _]) | Node::Prim(HERE, &[it, ..]) = self.node(t) {
             return vec![(it, 0)];
-        } else if self.s.tc.m.terms.loose(t) == 0 {
+        } else if self.s.tc.m.terms.lose(t) == 0 {
             // (the kernel judges a closed part once)
             return Vec::new();
         }
@@ -137,7 +137,7 @@ impl Writer<'_, '_, '_, '_> {
         self.free.0.get(&first).cloned().unwrap_or_default()
     }
 
-    pub(super) fn names(&mut self, t: Tm, slot: Tm) -> bool {
+    pub(super) fn names(&mut self, t: Tm, slot: Tm) -> bol {
         let x = self.as_slot(slot, 0).expect("a slot");
         self.free_in((t, 0)).binary_search(&x).is_ok()
     }
@@ -176,16 +176,16 @@ impl Writer<'_, '_, '_, '_> {
         g
     }
 
-    /// A proof of which nothing but its type is of use, so that the kernel need not look into it again.
-    fn is_a_proof(&self, t: Tm) -> bool {
+    /// A prof of which nothing but its type is of use, so that the kernel need not lok into it again.
+    fn is_a_prof(&self, t: Tm) -> bol {
         !self.in_values.contains(&t)
-            && matches!(self.typed.get(&t), Some(&Typed::Proof(p)) if !matches!(
+            && matches!(self.typed.get(&t), Some(&Typed::Prof(p)) if !matches!(
                 self.is(p), Pf::Term(_) | Pf::Val(..) | Pf::Tm(_) | Pf::App(..) | Pf::Proj(..) | Pf::At(..)
             ))
     }
 
-    /// Adds the proofs, or else the other parts, that are worth binding. Gives the size of the term once they are bound.
-    fn bind_repeated(&mut self, whole: Tm, bound: &mut Bound, proofs: bool) -> u64 {
+    /// Adds the profs, or else the other parts, that are worth binding. Gives the size of the term once they are bound.
+    fn bind_repeated(&mut self, whole: Tm, bound: &mut Bound, profs: bol) -> u64 {
         let g = self.in_order(whole, bound);
         let (terms, mut size) = (self.s.tc.m.terms, 0u64);
         let mut weights = Vec::from_iter(g.met.iter().map(|it| u64::from(terms.weight(it.0.0))));
@@ -199,7 +199,7 @@ impl Writer<'_, '_, '_, '_> {
                 (HEAVY.., (t, 0)) if users[it] > 1 && typed(t) => 1,
                 (own, _) => own,
             };
-            if terms.loose(g.met[at].0.0) > 0 {
+            if terms.lose(g.met[at].0.0) > 0 {
                 weights[at] = (g.edges(at, 1).iter().map(each)).fold(1, u64::saturating_add);
             }
         }
@@ -217,7 +217,7 @@ impl Writer<'_, '_, '_, '_> {
                 own >= LONG && self.applied.contains(&t) && matches!(self.node(t), Node::Coe(_));
             if k == 0 && bound.parts.contains_key(&t) {
                 n = 1;
-            } else if k == 0 && (saved > A_LET || long) && self.is_a_proof(t) == proofs {
+            } else if k == 0 && (saved > A_LET || long) && self.is_a_prof(t) == profs {
                 let ty = match self.node(t) {
                     Node::Prim(AS, &[ty, ..]) => Some(ty),
                     _ => (self.typed.get(&t).copied()).and_then(|it| self.type_of(it).ok()),
@@ -239,14 +239,14 @@ impl Writer<'_, '_, '_, '_> {
     }
 
     /// Whatever the type names is bound wherever the part stands.
-    fn is_in_scope_with(&mut self, ty: Tm, t: Tm) -> bool {
-        let (own, its, proofs) = (self.free_in((t, 0)), self.free_in((ty, 0)), &self.s.proofs);
+    fn is_in_scope_with(&mut self, ty: Tm, t: Tm) -> bol {
+        let (own, its, profs) = (self.free_in((t, 0)), self.free_in((ty, 0)), &self.s.profs);
         self.s.owes((own.len() * its.len()) as u64 / 64);
         let places = |x: u32| {
-            proofs
+            profs
                 .vars
                 .get(x as usize - 1)
-                .map(|it| proofs.places(it.needs))
+                .map(|it| profs.places(it.needs))
         };
         let with = |z| (own.iter().filter_map(|&x| places(x))).any(|mut it| it.any(|it| it == z));
         let place = |z| places(z)?.max();
@@ -334,7 +334,7 @@ impl Writer<'_, '_, '_, '_> {
         self.put(&mut at, whole, 0, self.base)
     }
 
-    /// Binds the parts that belong here. Where the type of the body is known, a proof is the argument of a λ, which hides its term.
+    /// Binds the parts that belong here. Where the type of the body is known, a prof is the argument of a λ, which hides its term.
     fn under_its_lets(&mut self, at: &mut Placing, home: Tm, body: Tm, depth: u32) -> Try<Tm> {
         self.s.probe();
         let (all, mut written) = (at.lets.get(&home).cloned().unwrap_or_default(), Vec::new());
@@ -342,7 +342,7 @@ impl Writer<'_, '_, '_, '_> {
         for (&t, depth) in all.iter().zip(depth..) {
             let ty = self.put(at, at.bound.parts[&t], 0, depth)?;
             let it = self.put(at, t, 0, depth)?;
-            let goal = (at.bound.bodies.get(&home).filter(|_| self.is_a_proof(t))).map(|it| it.0);
+            let goal = (at.bound.bodies.get(&home).filter(|_| self.is_a_prof(t))).map(|it| it.0);
             at.parts.insert(t, depth);
             written.push((
                 ty,
@@ -380,7 +380,7 @@ impl Writer<'_, '_, '_, '_> {
         if let Some(level) = level {
             let x = (depth.checked_sub(level + 1)).ok_or_else(super::untold)?;
             return Ok(self.s.tc.m.out().var(x));
-        } else if terms.loose(t) <= k {
+        } else if terms.lose(t) <= k {
             return Ok(t);
         } else if let Some(&known) = at.done.get(&(t, k, depth)) {
             return Ok(known);

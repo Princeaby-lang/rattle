@@ -13,31 +13,31 @@ from RattleDenotation.Denotation use
     Flow, after_block, after_iteration, and_then, exiting, normally, or_fault, returning
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use Call, Op
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use State, arrives
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 from RattleLanguage.Options use only_if
-from RattleLanguage.Syntax use Body, Ty, loop
+from RattleLanguage.Syntax use Body, Ty, lop
 from RattleLanguage.Value use BlockId
 from RattleMachine.Thread use Computation
 from RattleMini.Code use jump_back, jump_size, size_of
 from RattleMini.Commands use jump_over
 from RattleMini.Control use run_statement
-from RattleMiniProof.Activation.Trees use along, at_fault, at_root
-from RattleMiniProof.Control.Claims use IsAt, statement_tree
-from RattleMiniProof.Control.Inside use Inside, ending
-from RattleMiniProof.Control.Position use
-    Continuation, Continues, Leaves, Position, Spans, after_body, at_loop, body_code, goal_from,
+from RattleMiniProf.Activation.Trees use along, at_fault, at_rot
+from RattleMiniProf.Control.Claims use IsAt, statement_tree
+from RattleMiniProf.Control.Inside use Inside, ending
+from RattleMiniProf.Control.Position use
+    Continuation, Continues, Leaves, Position, Spans, after_body, at_lop, body_code, goal_from,
     statement_code, turn_of, with_exit
-from RattleMiniProof.Control.Returning use return_runs
-from RattleMiniProof.Control.Running use jump_over_runs
-from RattleMiniProof.Control.Storage use storage_is_freed
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Heap, Ready
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Control.Returning use return_runs
+from RattleMiniProf.Control.Running use jump_over_runs
+from RattleMiniProf.Control.Storage use storage_is_freed
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Heap, Ready
+from RattleMiniProf.Machine.Placed use
     ends_low, first_of, jumps_back, past, rest_of, size_of-join, unlabeled
-from RattleTrees.Node use choose, fin, ◌⊕◌
-from RattleTrees.Proofs.Tree use again, pure-bind, step-bind
+from RattleTrees.Node use chose, fin, ◌⊕◌
+from RattleTrees.Profs.Tree use again, pure-bind, step-bind
 from RattleTrees.Tree use Tree, pure, ◌>>=◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -58,8 +58,8 @@ mod _ {linked : Linked} (this : Activation linked) where
         λ untyped. along (ap (λ b. or_fault (only_if b value)) untyped) at_fault
   function_ending _ _ _ _ _ _ _ _ _ _ = at_fault
 
-  -- A loop is its body, and then a jump back.
-  pub record IsLoop (here : Position this) (body : Body) (from position : ℕ) : Type 0 where
+  -- A lop is its body, and then a jump back.
+  pub record IsLop (here : Position this) (body : Body) (from position : ℕ) : Type 0 where
     pub inner :
         Spans this
           (with_exit this (position + jump_size) here)
@@ -72,11 +72,11 @@ mod _ {linked : Linked} (this : Activation linked) where
     pub lands : from + distance ≡ back + jump_size
     pub is_last : back + (position + jump_size) ≡ here.end
 
-  pub is_loop : (here : Position this) (body : Body) (from position : ℕ)
-      → Spans this here (statement_code this here (loop body) position) from position
-      → IsLoop here body from position
+  pub is_lop : (here : Position this) (body : Body) (from position : ℕ)
+      → Spans this here (statement_code this here (lop body) position) from position
+      → IsLop here body from position
   unfolding run_statement
-  is_loop here body from position code =
+  is_lop here body from position code =
       let inner =
         body_code this (with_exit this (position + jump_size) here) body (position + jump_size) in
       let distance = size_of inner + jump_size in
@@ -162,7 +162,7 @@ mod _ {linked : Linked} (this : Activation linked)
     (origin : State (the_processor (runner_of this.host))) (here : Position this) (position : ℕ)
     (rest : Flow → Computation)
     (continues : Continues this (goal_from this origin) here position rest) (body : Body) (from : ℕ)
-    (code : Spans this here (statement_code this here (loop body) position) from position)
+    (code : Spans this here (statement_code this here (lop body) position) from position)
     (after : Continuation this here position rest) where
   -- MIR takes its silent step, and the code jumps back.
   goes_round : (locals : Locals) (h : Heap) (pc : ℕ) (s : Core)
@@ -174,36 +174,36 @@ mod _ {linked : Linked} (this : Activation linked)
           (again (turn_of this body) (inl locals) >>= rest)
           h pc s
   goes_round locals h pc s is_end ready =
-      let tree = statement_tree this (loop body) locals >>= rest in
-      let it = is_loop this here body from position code in
+      let tree = statement_tree this (lop body) locals >>= rest in
+      let it = is_lop this here body from position code in
       let (_, refers) =
         jumps_back {at = unlabeled linked} it.distance it.jumps (omega only it.lands) in
       along (step-bind _ rest) (
-        at_root (choose (fin 0) λ _. tree) (
-          take_step _ (chooses (fin 0) (λ _. tree) this.site.callers (0, omega only)) (
+        at_rot (chose (fin 0) λ _. tree) (
+          take_step _ (choses (fin 0) (λ _. tree) this.site.callers (0, omega only)) (
             same_address (omega only (is_end, it.is_last)) (
               run_jump refers (omega only (it.lands, ends_low code.is_at)) (
                 same_address {other = from} (omega only it.lands) (record {
                   reaches = λ registers steps instructions shows counts. arrives (
                       inr (counts,
                         inl (
-                          at_loop here body from position rest code after locals h s registers steps
+                          at_lop here body from position rest code after locals h s registers steps
                             instructions shows ready)));
                 }))))))
 
-  pub continues_in_loop :
+  pub continues_in_lop :
       Continues this
         (goal_from this origin)
         (with_exit this (position + jump_size) here)
         (position + jump_size)
         λ flow. again (turn_of this body) (after_iteration flow) >>= rest
-  continues_in_loop (normally locals) h pc s (is_end, ready) = goes_round locals h pc s is_end ready
-  continues_in_loop (exiting zero locals) h pc s (target, is_exit, is_end, ready) =
+  continues_in_lop (normally locals) h pc s (is_end, ready) = goes_round locals h pc s is_end ready
+  continues_in_lop (exiting zero locals) h pc s (target, is_exit, is_end, ready) =
       let same : position + jump_size ≡ target = cc only is_exit in
       goes_round locals h pc s (omega only (same, is_end)) ready
-  continues_in_loop (exiting (suc count) locals) h pc s leaves =
+  continues_in_lop (exiting (suc count) locals) h pc s leaves =
       leave this (goal_from this origin) here position rest continues (exiting count locals) h pc s
         leaves
-  continues_in_loop (returning value) h pc s leaves =
+  continues_in_lop (returning value) h pc s leaves =
       leave this (goal_from this origin) here position rest continues (returning value) h pc s
         leaves

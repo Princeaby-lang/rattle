@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from RattleLanguage.Options use bind, find, only_if, traverse
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use refl, subst, ◌≡◌
@@ -18,7 +18,7 @@ mod _ {A : Type 0} where
   bind_found (some a) f found = (a, refl, found)
   bind_found none f {b} found = absurd (none-ne-some b found)
 
-  pub only_if_found : (condition : Bool) (a : A) {b : A}
+  pub only_if_found : (condition : Bol) (a : A) {b : A}
       → only_if condition a ≡ some b
       → (condition ≡ true) × (a ≡ b)
   only_if_found true a {b} found = (refl, some-injective a b found)
@@ -42,7 +42,7 @@ mod _ {A : Type 0} where
   index_in_bounds (_ ∷ rest) zero _ _ = omega
   index_in_bounds (_ ∷ rest) (suc index) a found = omega (index_in_bounds rest index a found)
 
-  pub find_found : (P : A → Type 0) (test : A → Bool) (list : List A) (a : A)
+  pub find_found : (P : A → Type 0) (test : A → Bol) (list : List A) (a : A)
       → All P list
       → find test list ≡ some a
       → P a × (test a ≡ true)
@@ -50,7 +50,7 @@ mod _ {A : Type 0} where
   find_found P test (first ∷ rest) a holds found =
       by_test (test first) refl (find_found P test rest a holds.1) found
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → test first ≡ b
           → (find test rest ≡ some a → P a × (test a ≡ true))
           → cond b (some first) (find test rest) ≡ some a

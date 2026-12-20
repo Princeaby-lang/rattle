@@ -1,31 +1,31 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The contracts of the procedures that choose a tag in front, and its niche.
+-- The contracts of the procedures that chose a tag in front, and its niche.
 
 from Prim.Native.Nat use max, min, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLanguage.Layout.Rules use tag_size
 from RattleLanguage.Target use x86_64
 from RattleTableRuntime.Language use
     any_has_values, best_gap, front_tag, front_tag_size, gap_after, has_values, largest_magnitude,
-    longest_gap, magnitude_if, missing_room, narrowest_tag, nearest, nearness, rank_of_gap,
+    longest_gap, magnitude_if, missing_rom, narrowest_tag, nearest, nearness, rank_of_gap,
     tag_before_gap
 from RattleTableRuntime.Meaning use Caller, Memory, Postcondition
-from RattleTableRuntime.Proofs.Shapes.Cases use first_align, number_count
-from RattleTableRuntime.Proofs.Shapes.Enums use
+from RattleTableRuntime.Profs.Shapes.Cases use first_align, number_count
+from RattleTableRuntime.Profs.Shapes.Enums use
     is_empty, magnitude_of, modulo_fits, narrowest_for, tag_among, tag_size_is, values_in
-from RattleTableRuntime.Proofs.Shapes.Gaps use
+from RattleTableRuntime.Profs.Shapes.Gaps use
     before_gap, free_after, gap_if_long, gap_of, gap_rank, long_or_short, longest_is_last,
     longest_is_long, nearness_of, tag_or_zero
-from RattleTableRuntime.Proofs.Shapes.Most use at_most_most, most, most_at_most, where_most
-from RattleTableRuntime.Proofs.Shapes.Numbers use Yields, yields
-from RattleTableRuntime.Proofs.Shapes.Variants use
+from RattleTableRuntime.Profs.Shapes.Most use at_most_most, most, most_at_most, where_most
+from RattleTableRuntime.Profs.Shapes.Numbers use Yields, yields
+from RattleTableRuntime.Profs.Shapes.Variants use
     Enum, HasEnum, count_variants_spec, front_tag_spec, has_values_spec, magnitude_if_spec,
-    missing_room_spec, over_variants
-from RattleTableRuntime.Proofs.Steps.Recipes use unit_fits
+    missing_rom_spec, over_variants
+from RattleTableRuntime.Profs.Steps.Recipes use unit_fits
 from RattleTables.Metadata use IsWidth
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, not, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, not, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ pub narrowest_is_width :
 narrowest_is_width bottom top = by_tests _ _ _
   where
     by_tests :
-        (a b c : Bool) → let size : ℕ = cond a 1 (cond b 2 (cond c 4 8)) in 0 < size × size ≤ 8
+        (a b c : Bol) → let size : ℕ = cond a 1 (cond b 2 (cond c 4 8)) in 0 < size × size ≤ 8
     by_tests a b c = grind_qf
 
 mod _ (enum : Enum) (width : ℕ) (is_width : IsWidth width) where
@@ -54,7 +54,7 @@ mod _ (enum : Enum) (width : ℕ) (is_width : IsWidth width) where
       most_at_most _ enum.count (256 ^ width - 1)
         λ v _. by_tag (256 ^ width) (tag_among enum.at (256 ^ width) v) (is_empty enum.at v) low
     where
-      by_tag : (count tag : ℕ) (empty : Bool)
+      by_tag : (count tag : ℕ) (empty : Bol)
           → from < count
           → cond empty 0 (cond (leb tag from) (from - tag) (count - 1 - (tag - from - 1)))
             ≤ count - 1
@@ -67,32 +67,32 @@ mod _ (enum : Enum) (width : ℕ) (is_width : IsWidth width) where
       by_tag (256 ^ width) (tag_among enum.at (256 ^ width) v) (is_empty enum.at v)
         (modulo_fits (enum.at v).discriminant _ (number_count width is_width).2)
     where
-      by_tag : (count tag : ℕ) (empty : Bool) → tag < count → cond empty 0 tag < count
+      by_tag : (count tag : ℕ) (empty : Bol) → tag < count → cond empty 0 tag < count
       by_tag count tag empty fits = grind_qf only fits
 
 mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
     (known : HasEnum caller memory table enum) where
-  pub any_has_values_spec : {room a b : ℕ}
-      → 4 < room
-      → Yields caller memory room any_has_values
+  pub any_has_values_spec : {rom a b : ℕ}
+      → 4 < rom
+      → Yields caller memory rom any_has_values
           [ table, a, b ]
           (most (values_in enum.at) enum.count)
   any_has_values_spec deep =
       over_variants known has_values (values_in enum.at) (omega only deep) refl
         λ v inside. has_values_spec known v inside (omega only deep)
 
-  pub largest_magnitude_spec : {room b : ℕ} (sign : ℕ)
-      → 5 < room × sign < 2
-      → Yields caller memory room largest_magnitude
+  pub largest_magnitude_spec : {rom b : ℕ} (sign : ℕ)
+      → 5 < rom × sign < 2
+      → Yields caller memory rom largest_magnitude
           [ table, sign, b ]
           (most (magnitude_of enum.at sign) enum.count)
   largest_magnitude_spec sign deep =
       over_variants known magnitude_if (magnitude_of enum.at sign) (omega only deep) refl
         λ v inside. magnitude_if_spec known v inside sign (omega only deep)
 
-  narrowest_tag_spec : {room : ℕ}
-      → 6 < room
-      → Yields caller memory room narrowest_tag [ table ] (
+  narrowest_tag_spec : {rom : ℕ}
+      → 6 < rom
+      → Yields caller memory rom narrowest_tag [ table ] (
           narrowest_for
             (most (magnitude_of enum.at 1) enum.count)
             (most (magnitude_of enum.at 0) enum.count))
@@ -137,37 +137,37 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
           → size_for (max top (bottom - 1)) 128 ≡ narrowest_for bottom top
       if_signed bottom top signed = grind_qf only signed
 
-  pub front_tag_size_spec : {room : ℕ}
-      → 7 < room
-      → Yields caller memory room front_tag_size [ table ] (tag_size x86_64 enum.cases)
+  pub front_tag_size_spec : {rom : ℕ}
+      → 7 < rom
+      → Yields caller memory rom front_tag_size [ table ] (tag_size x86_64 enum.cases)
   front_tag_size_spec deep = yields caller (omega only deep) λ _ done.
       let missing : ℕ → ℕ = λ v. 32 - first_align (enum.at v) in
       let bottom = most (magnitude_of enum.at 1) enum.count in
       let top = most (magnitude_of enum.at 0) enum.count in
       let rule =
-        by_room (tag_size x86_64 enum.cases) (narrowest_for bottom top)
+        by_rom (tag_size x86_64 enum.cases) (narrowest_for bottom top)
           (32 - most missing enum.count) (narrowest_is_width bottom top).1
           (tag_size_is enum.is_enum) in
       (refl,
         λ _ _. (narrowest_tag_spec (omega only deep)).next (
-          (over_variants known missing_room missing (omega only deep) refl
-              λ v inside. missing_room_spec known v inside (omega only deep)).next
+          (over_variants known missing_rom missing (omega only deep) refl
+              λ v inside. missing_rom_spec known v inside (omega only deep)).next
             (most_at_most missing enum.count 32 λ v _. omega only deep,
-              (λ roomy. done _ (rule.0 roomy),
+              (λ romy. done _ (rule.0 romy),
               λ tight. (λ wide. done _ (rule.1 tight wide), λ narrow. done _ (rule.2 narrow))))))
     where
-      by_room : (tag size space : ℕ)
+      by_rom : (tag size space : ℕ)
           → size ≤ 8
           → tag ≡ cond (leb space 16) (max size (min space 8)) size
           → (16 < space → size ≡ tag)
             × (space ≤ 16 → 8 < space → 8 ≡ tag)
             × (space ≤ 8 → max size space ≡ tag)
-      by_room tag size space small same = grind_qf only (small, same)
+      by_rom tag size space small same = grind_qf only (small, same)
 
   mod _ (width : ℕ) (is_width : IsWidth width) where
-    nearest_spec : {room : ℕ} (from : ℕ)
-        → 7 < room
-        → Yields caller memory room nearest [ table, 256 ^ width - 1, from ] (
+    nearest_spec : {rom : ℕ} (from : ℕ)
+        → 7 < rom
+        → Yields caller memory rom nearest [ table, 256 ^ width - 1, from ] (
             most
               (nearness_of
                 (256 ^ width)
@@ -195,7 +195,7 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
                           λ after. (omega only after, (omega only after, ((rule.2 after).0,
                             done _ (rule.2 after).1))))))
       where
-        by_tag : (count tag : ℕ) (empty : Bool)
+        by_tag : (count tag : ℕ) (empty : Bol)
             → tag < count
             → let values : ℕ = cond empty 0 1 in
               let n : ℕ = cond empty 0 tag in
@@ -206,17 +206,17 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
               × (from < n → n - from - 1 ≤ count - 1 × (count - 1 - (n - from - 1) ≡ result))
         by_tag count tag empty fits = grind_qf only fits
 
-    gap_after_spec : {room : ℕ} (wanted v : ℕ)
+    gap_after_spec : {rom : ℕ} (wanted v : ℕ)
         → v < enum.count
-        → 8 < room
-        → Yields caller memory room gap_after [ table, v, 256 ^ width - 1, wanted ] (
+        → 8 < rom
+        → Yields caller memory rom gap_after [ table, v, 256 ^ width - 1, wanted ] (
             gap_if_long
               (256 ^ width)
               enum.count
               (is_empty enum.at)
               (tag_among enum.at (256 ^ width))
               wanted v)
-    gap_after_spec {room} wanted v inside deep = yields caller (omega only deep) λ Then done.
+    gap_after_spec {rom} wanted v inside deep = yields caller (omega only deep) λ Then done.
         let tags =
           tag_or_zero (256 ^ width) enum.count (is_empty enum.at)
             (tag_among enum.at (256 ^ width)) in
@@ -230,7 +230,7 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
             (has_values_spec known v inside (omega only deep)).next (λ empty. done _ (rule.0 empty),
               λ inhabited.
                 let searches = λ (is_long : IsLong (tags v) (tags (v + 1))).
-                  (nearest_spec {room = room - 1} (tags v) (omega only deep)).next
+                  (nearest_spec {rom = rom - 1} (tags v) (omega only deep)).next
                     {Then = λ n after. n ≤ 256 ^ width - 1 × Then (256 ^ width - 1 - n) after}
                     (nearest_fits enum width is_width _ (tag_fits enum width is_width v),
                       done _ (rule.2 inhabited is_long)) in
@@ -249,7 +249,7 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
         IsLong : (own next : ℕ) → Type 0
         IsLong own next = enum.count ≤ v + 1 ⊎ next ≤ own ⊎ max wanted 1 < next - own
 
-        by_tag : (f : ℕ → ℕ) (tag next : ℕ) (empty : Bool)
+        by_tag : (f : ℕ → ℕ) (tag next : ℕ) (empty : Bol)
             → let values : ℕ = cond empty 0 1 in
               let own : ℕ = cond empty 0 tag in
               let result : ℕ =
@@ -262,10 +262,10 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
               × (¬ (values ≡ 0) → IsLong own next → f own ≡ result)
         by_tag f tag next empty = grind_qf only deep
 
-    pub longest_gap_spec : {room : ℕ}
-        → 10 < room
+    pub longest_gap_spec : {rom : ℕ}
+        → 10 < rom
         → ¬ (most (values_in enum.at) enum.count ≡ 0)
-        → Yields caller memory room longest_gap [ table, 256 ^ width - 1 ] (
+        → Yields caller memory rom longest_gap [ table, 256 ^ width - 1 ] (
             most
               (gap_of (256 ^ width) enum.count (is_empty enum.at) (tag_among enum.at (256 ^ width)))
               enum.count)
@@ -309,9 +309,9 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
                                   (tag_among enum.at (256 ^ width)))
                                 enum.count (enum.count - 1) last))))))))))
 
-    best_gap_spec : {room : ℕ} (gap : ℕ)
-        → 10 < room
-        → Yields caller memory room best_gap [ table, 256 ^ width - 1, gap ] (
+    best_gap_spec : {rom : ℕ} (gap : ℕ)
+        → 10 < rom
+        → Yields caller memory rom best_gap [ table, 256 ^ width - 1, gap ] (
             most
               (gap_rank
                 (256 ^ width)
@@ -345,7 +345,7 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
                               (omega only (tag_fits enum width is_width v),
                                 done _ (rule.2 inhabited same)))))
       where
-        by_tag : (f : ℕ → ℕ) (count tag found : ℕ) (empty : Bool)
+        by_tag : (f : ℕ → ℕ) (count tag found : ℕ) (empty : Bol)
             → (found ≡ cond empty 0 (f tag)) ⊎ ((found ≡ 0) × cond empty 0 (f tag) < gap)
             → let values : ℕ = cond empty 0 1 in
               let rank : ℕ = cond (empty || not (eqb (f tag) gap)) 0 (count - 1 - tag) in
@@ -354,9 +354,9 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
               × (¬ (values ≡ 0) → found ≡ gap → count - 1 - cond empty 0 tag ≡ rank)
         by_tag f count tag found empty either = grind_qf only either
 
-    pub tag_before_gap_spec : {room : ℕ} (gap : ℕ)
-        → 11 < room
-        → Yields caller memory room tag_before_gap [ table, 256 ^ width - 1, gap ] (
+    pub tag_before_gap_spec : {rom : ℕ} (gap : ℕ)
+        → 11 < rom
+        → Yields caller memory rom tag_before_gap [ table, 256 ^ width - 1, gap ] (
             before_gap
               (256 ^ width)
               enum.count
@@ -396,5 +396,5 @@ mod _ {caller : Caller} {memory : Memory} {table : ℕ} {enum : Enum}
               × (¬ (free ≡ gap) → b ≡ cond (eqb free gap) a b)
         by_gap free a b = grind_qf only deep
 
-        is_low : (b : Bool) (mask tag : ℕ) → cond b 0 (mask - tag) ≤ mask
+        is_low : (b : Bol) (mask tag : ℕ) → cond b 0 (mask - tag) ≤ mask
         is_low b mask tag = grind_qf only deep

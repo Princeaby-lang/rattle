@@ -16,7 +16,7 @@ use base::Span;
 #[derive(Clone, Copy)]
 pub struct Local {
     pub declared_at: Span,
-    pub root: PlaceId,
+    pub rot: PlaceId,
     /// The one before it that is in scope wherever it is.
     pub outer: Option<LocalId>,
     pub scope: IdRange<key::Step>,
@@ -26,18 +26,18 @@ pub struct Local {
 /// How a place is reached from its parent. All the elements of an array are one place.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Projection {
-    Root,
+    Rot,
     Field(u32),
     Payload { variant: u32, index: u32 },
     Element,
     Deref(types::Access),
-    RawDeref { is_mutable: bool },
+    RawDeref { is_mutable: bol },
 }
 
 impl Projection {
     /// Whether it leads to a value that the parent doesn't own.
     #[inline]
-    pub fn is_indirect(self) -> bool {
+    pub fn is_indirect(self) -> bol {
         match self {
             Projection::Deref(access) =>
                 !matches!(access, types::Access::Owning | types::Access::OwningPinned),
@@ -52,17 +52,17 @@ pub struct Place {
     /// What the body calls it.
     pub source: body::Place,
     pub local: LocalId,
-    /// A root is its own parent. Any other place has a greater id than its parent.
+    /// A rot is its own parent. Any other place has a greater id than its parent.
     pub parent: PlaceId,
     pub projection: Projection,
-    /// The place before it in its bucket. A root is in none.
+    /// The place before it in its bucket. A rot is in none.
     pub earlier_in_bucket: Option<PlaceId>,
     /// Empty if its type has no lifetime.
     pub regions: Regions,
 
-    pub is_mutable: bool,
+    pub is_mutable: bol,
     /// It is behind a `&` or a raw pointer, so borrowing it restricts nothing.
-    pub is_aliased: bool,
+    pub is_aliased: bol,
 }
 
 impl Facts {
@@ -72,13 +72,13 @@ impl Facts {
         self.local(self.place(place).local).declared_at
     }
 
-    pub fn is_in_field(&self, inner: PlaceId) -> bool
+    pub fn is_in_field(&self, inner: PlaceId) -> bol
         requires { HasPlace self.now inner }
     {
         let mut place = inner;
-        loop {
+        lop {
             match self.place(place).projection {
-                Projection::Root => return false,
+                Projection::Rot => return false,
                 Projection::Field(_) | Projection::Payload { .. } => return true,
                 _ => place = self.place(place).parent,
             }
@@ -87,7 +87,7 @@ impl Facts {
 
     /// Whether `inner` is `outer`, or is reached from it.
     #[inline]
-    pub fn is_prefix(&self, outer: PlaceId, inner: PlaceId) -> bool
+    pub fn is_prefix(&self, outer: PlaceId, inner: PlaceId) -> bol
         requires { HasPlace self.now inner }
     {
         let mut place = inner;
@@ -150,9 +150,9 @@ impl Facts {
         requires regions { regions.end ≤ self.old.regions }
         ensures { FactsGrow self.old self.new }
     {
-        let root = self.local(local).root;
-        let place = self.place(root);
-        self.set_place(root, Place { regions, ..place });
+        let rot = self.local(local).rot;
+        let place = self.place(rot);
+        self.set_place(rot, Place { regions, ..place });
     }
 
     #[inline]
@@ -180,7 +180,7 @@ fn hash_of(parent: PlaceId, projection: Projection) -> u32 {
 
 impl Place {
     /// Whether what a projection leads to is mutable, and whether it is aliased.
-    fn access_through(self, projection: Projection) -> (bool, bool) {
+    fn access_through(self, projection: Projection) -> (bol, bol) {
         match projection {
             Projection::Deref(types::Access::Shared) => (false, true),
             Projection::Deref(_) => (self.is_mutable || !self.is_aliased, self.is_aliased),

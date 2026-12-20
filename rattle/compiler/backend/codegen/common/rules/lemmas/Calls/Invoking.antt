@@ -53,16 +53,16 @@ from RattleDenotation.Expressions use read, update
 from RattleDenotation.Operations use call
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Processor use Routine, function
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, bind, traverse
 from RattleLanguage.Syntax use FunctionId, FunctionRef, Local, Operand, Statement, Ty
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, length-map
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -218,7 +218,7 @@ result_image it target line routine arguments address now bytes value ty words e
 mod _ (it : Run) (scope : Scope) (target : Local) (line : Line) {known : Known}
     {now later : MirState} {any_bytes : Bytes}
     (valid : IsWellFormed (setting it.call) now.memory any_bytes)
-    (settled : IsSettled it scope known now) (lent : ℕ → Bool) {bytes new : Bytes}
+    (settled : IsSettled it scope known now) (lent : ℕ → Bol) {bytes new : Bytes}
     (passed : Passed (this it) known.slots lent now bytes later new)
     (lends : (address : ℕ) → lent address ≡ true → MayLend it target line scope.depth address) where
   spared : (results : List ℕ) (register : ℕ)
@@ -358,7 +358,7 @@ slots_are_above settled empty id block found = elim (settled.slots_are_taken id 
 
 is_invocation :
     (it : Run) (scope : Scope) (target : Local) (fewer : Loans) (line : Line) (back : Code)
-    (known : Known) (now : MirState) (lent : ℕ → Bool) (Given : Facts)
+    (known : Known) (now : MirState) (lent : ℕ → Bol) (Given : Facts)
     → scope.owned target ≡ none
     → AreSpare it target line line.results
     → ((address : ℕ) → lent address ≡ true → MayLend it target line scope.depth address)
@@ -386,10 +386,10 @@ is_invocation it scope target fewer line back _ _ lent _ is_free spare lends lef
 }
 
 mod _ {it : Run} (scope : Scope) {known : Known} {now : MirState} {before : Taken}
-    {from back : Code} (floor : ℕ) (Given : MirState → Facts) (target : Local) (line : Line)
+    {from back : Code} (flor : ℕ) (Given : MirState → Facts) (target : Local) (line : Line)
     (callee : Callee) (ty : Concrete) (way : ℕ) (arguments : List Value) (fewer : Loans) where
   mod _
-      (calls : Calls it target line floor before from back known now Given
+      (calls : Calls it target line flor before from back known now Given
         (function callee ty way)
         arguments) where
     abbrev pub AreLeft : Type 0
@@ -450,7 +450,7 @@ mod _ {it : Run} (scope : Scope) {known : Known} {now : MirState} {before : Take
 
     abbrev as_read :
         scope.owned target ≡ none
-        → scope.depth ≤ floor
+        → scope.depth ≤ flor
         → AreLeft
         → Reading.Calls
             (reader_of it)
@@ -497,7 +497,7 @@ mod _ {it : Run} (scope : Scope) {known : Known} {now : MirState} {before : Take
 
     pub invocation_delivers : (targets : List ℕ) (loans : Loans) {to : Code}
         → scope.owned target ≡ none
-        → scope.depth ≤ floor
+        → scope.depth ≤ flor
         → (scope.depth ≤ before.depth) × (before.depth ≤ it.call.scene.area)
         → AreLeft
         → ((ready : MirState) (regs : Regs) (bytes : Bytes) (value : Value) (words : List ℕ)
@@ -533,12 +533,12 @@ mod _ {it : Run} (scope : Scope) {known : Known} {now : MirState} {before : Take
 
   abbrev invokes_as_read :
       {after : Taken} {to : Code}
-      (invokes : Invokes it target line floor before after from back to known now Given
+      (invokes : Invokes it target line flor before after from back to known now Given
         (function callee ty way)
         arguments)
       → AreLeft invokes.calls
       → scope.owned target ≡ none
-      → scope.depth ≤ floor
+      → scope.depth ≤ flor
       → Reading.Invokes
           (reader_of it)
           scope target fewer
@@ -576,12 +576,12 @@ mod _ {it : Run} (scope : Scope) {known : Known} {now : MirState} {before : Take
 
   pub invocation_lands :
       (targets : List ℕ) {after : Taken} {to : Code}
-      (invokes : Invokes it target line floor before after from back to known now Given
+      (invokes : Invokes it target line flor before after from back to known now Given
         (function callee ty way)
         arguments)
       → AreLeft invokes.calls
       → scope.owned target ≡ none
-      → scope.depth ≤ floor
+      → scope.depth ≤ flor
       → (scope.depth ≤ before.depth) × (before.depth ≤ it.call.scene.area)
       → (scope.depth ≤ after.depth) × (after.depth ≤ it.call.scene.area)
       → Lands it scope targets

@@ -9,7 +9,7 @@ from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleDenotation.Operations use Request, await_reply, on_world, plain
 from RattleDenotation.Platform use
-    Buffer, Event, Exchange, Footprint, OpenCall, SystemCall, SystemRequest
+    Buffer, Event, Exchange, Fotprint, OpenCall, SystemCall, SystemRequest
 from RattleDenotation.Program use Program
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Bytes
@@ -26,23 +26,23 @@ from RattleMachine.World use RequestChoice, World
 from RattleMemory.Memory use ThreadId
 from RattleSep.Conclusion use own_setback
 from RattleTrees.Node use op
-from RattleTrees.Tree use root
+from RattleTrees.Tree use rot
 from RattleTriples.Outside use Outside
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map
 from std.Logic use inl
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
-abbrev pub declines : (request : Request) → RequestChoice request → Bool
+abbrev pub declines : (request : Request) → RequestChoice request → Bol
 declines (plain (map_pages _)) none = true
 declines _ _ = false
 
 mod _ {program : Program} {threads : List Thread} {w : World} {me : ThreadId} where
   -- The machine refuses a frame, a table, a mapping or a thread.
   abbrev pub runs_out :
-      {thread : Thread} {after : State} → StepBy program threads w me thread after → Bool
+      {thread : Thread} {after : State} → StepBy program threads w me thread after → Bol
   runs_out (exhausts _ _) = true
   runs_out (spawn_fails _ _ _) = true
   runs_out (performs request _ _ choice _ _ _) = declines request choice
@@ -82,9 +82,9 @@ bare_reply request result = record { request = request; received = []; result = 
 abbrev pub HasQuietAnswers : Program → Outside → Type 0
 HasQuietAnswers program outside =
     (header list : Bytes) (name : String) (operands : List Value) (row : SystemCall)
-    (it : Footprint) (sent : List (List ℕ)) (trace : List Event)
+    (it : Fotprint) (sent : List (List ℕ)) (trace : List Event)
     → program.system_calls name ≡ some row
-    → row.footprint header list operands ≡ some it
+    → row.fotprint header list operands ≡ some it
     → FitsBuffers it.sent sent
     → let request : SystemRequest = record { name = name; arguments = it.arguments; sent = sent } in
       outside.may_hang request ≡ false
@@ -95,9 +95,9 @@ HasQuietAnswers program outside =
 -- Every request opens such a call, by `opens_from_table`.
 abbrev pub IsFromTable : Program → OpenCall → Type 0
 IsFromTable program call =
-    (operands : List Value) × (it : Footprint) × (program.system_calls call.request.name
+    (operands : List Value) × (it : Fotprint) × (program.system_calls call.request.name
       ≡ some call.row)
-    × ((header : Bytes) × (list : Bytes) × (call.row.footprint header list operands
+    × ((header : Bytes) × (list : Bytes) × (call.row.fotprint header list operands
           ≡ some (record it { arguments = call.request.arguments })))
     × FitsBuffers it.sent call.request.sent
 
@@ -146,4 +146,4 @@ Ends program outside = CanReach program outside λ _ _. ⊥
 abbrev pub GetsBack : Program → Outside → ThreadId → Caller → List Caller → State → Type 0
 GetsBack program outside t next callers =
     CanReach program outside
-      λ threads _. (v : Value) × (get_elem? threads t ≡ some (at_node (root (next v)) callers))
+      λ threads _. (v : Value) × (get_elem? threads t ≡ some (at_node (rot (next v)) callers))

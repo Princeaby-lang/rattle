@@ -11,7 +11,7 @@
 
 from mathlib.Algebra.Arithmetic.NatPrelude use has_le as Nat-has_le
 from mathlib.Base.Codes use ℕ_coded
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Computability.Partrec use
     Computable, Computableᵖ, Computable₂ᵖ, Partrec, Partrecᵖ, Partrec₂, Partrec₂ᵖ
 use mathlib.Computability.Partrec.Computable₂
@@ -20,10 +20,10 @@ use mathlib.Computability.Partrec.Partrec₂
 use mathlib.Computability.Partrec.Primrec₂
 from mathlib.Computability.PartrecCode use Nat-Partrec-Code-coded, Nat-Partrec-Code-denumerable
 from mathlib.Computability.Primrec.Basic use
-    Primcodable, Primcodable-bool, Primcodable-of_denumerable, Primcodable-option, Primcodable-prod,
+    Primcodable, Primcodable-bol, Primcodable-of_denumerable, Primcodable-option, Primcodable-prod,
     Primcodable-sum, Primcodable-to_encodable, Primcodable-unit, PrimrecPred
 use mathlib.Core.Classical.Classical
-from mathlib.Core.Data.Bool use false-eq-decide_iffᵖ, true-eq-decide_iffᵖ
+from mathlib.Core.Data.Bol use false-eq-decide_iffᵖ, true-eq-decide_iffᵖ
 from mathlib.Core.Data.Option.Basic use Option-has_or_else
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 use mathlib.Core.Data.Order.Lemmas.Std
@@ -35,22 +35,22 @@ from mathlib.Lean.Meta.CongrTheorems use Meta-fast_subsingleton_decidable
 from mathlib.Logic.Encodable.Basic use Encodable-decode, Encodable-encode
 use mathlib.Logic.Encodable.Basic.Encodable
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-coded, El-encodes, El-mere, El-reads, Option, code_of, enc, false, fun_ext,
+    Bol, Coded, El, El-coded, El-encodes, El-mere, El-reads, Option, code_of, enc, false, fun_ext,
     iff_by, in_ex, in_exists, in_refl, logicᵖ, none, obtain, or_elim, or_inl, or_inr, out_ex,
     out_false, out_or, propext, refl, some, subst, sym, true, witness₂, Π_encodes, Σ_coded, Ω, ℕ, ∃,
     ∃_reads, ∥∥₁_mere, ∨_em, ∨_encodes, ≡_mere, ⊤ᵖ, ⊥_encodes, ¬ᵖ◌, ◌↔◌, ◌∈◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌⊎◌,
     ◌⬝₀, ◌⬝◌
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Decidable-coded, DecidablePred, DecidableRel, Denumerable-nat,
+    Bol-decidable_eq, Decidable-coded, DecidablePred, DecidableRel, Denumerable-nat,
     HOrElse-hor_else, Le-le-refl, Nat-preorder, Option-coded, PUnit-coded, Sum-coded,
     True-decidable, cond, decide, decide-eq-false, decide-eq-true, decide-eq-true-eq, decide-not,
     exists_constᵖ, exists_propᵖ, hor_else_of_or_else, ite-cond_congr, nonempty_of_inhabited,
     if◌then◌else◌
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use cond-eq-ite, false-eq-true
-  pub from mathlib.Core.Prelude.Bool use decidable_eq
-  pub from mathlib.Data.Bool.Basic.Bool use decide_iffᵖ
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use cond-eq-ite, false-eq-true
+  pub from mathlib.Core.Prelude.Bol use decidable_eq
+  pub from mathlib.Data.Bol.Basic.Bol use decide_iffᵖ
 pub mod Computable where
   pub from mathlib.Computability.Partrec.Computable use
       comp, cond, const, decode, encode, fst, of_eq, of_option, pair, partrec, snd, sum_cases_on,
@@ -92,7 +92,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   pub from mathlib.Core.Core.Sum use cases_on
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use cond, decide
   pub from mathlib.Prelude.Base use none
 
@@ -111,7 +111,7 @@ pub mod Nat where
     merge' hf hg = obtain (Code.exists_Code.0 hf) λ cf ef. obtain (Code.exists_Code.0 hg) λ cg eg.
         rw (← ef, ← eg)
           (∣ (λ n. rfind_opt λ k. HOrElse-hor_else (Code.evaln k cf n) λ _. Code.evaln k cg n,
-            (Root.Partrec.nat_iff.0 (Root.Partrec.rfind_opt (
+            (Rot.Partrec.nat_iff.0 (Rot.Partrec.rfind_opt (
                 Computable₂.comp (Primrec₂.to_comp (Primrec.Option-or_else {α = ℕ})) (G cf)
                   (G cg))),
             λ n. (mem cf cg n,
@@ -224,8 +224,8 @@ pub mod Partrec where
                     λ h'. or_elim h (λ m. sym (H a x m y h')) (Part.mem_unique h'))
                   hy))) ∣₁
 
-    pub cond : {c : α → Bool} {f g : α →∙ σ} (hc : Computable c) (hf : Partrec f) (hg : Partrec g)
-        → Partrec λ a. Root.cond (c a) (f a) (g a)
+    pub cond : {c : α → Bol} {f g : α →∙ σ} (hc : Computable c) (hf : Partrec f) (hg : Partrec g)
+        → Partrec λ a. Rot.cond (c a) (f a) (g a)
     unfolding Part.of_option Partrecᵖ
     cond {c} {f} {g} hc hf hg = obtain (Nat.Partrec.Code.exists_Code.0 hf) λ cf ef.
         obtain (Nat.Partrec.Code.exists_Code.0 hg) λ cg eg.
@@ -246,7 +246,7 @@ pub mod Partrec where
               Part.bind
                 (Part.of_option (Encodable-decode n))
                 λ (x : α). Part.map Encodable-encode (g x))
-            (b : Bool)
+            (b : Bol)
             → Part.bind
                 (Nat.Partrec.Code.eval (mathlib.Prelude.Basic.cond b cf cg) (Encodable-encode a))
                 (λ n. Part.of_option (Encodable-decode n))
@@ -271,19 +271,19 @@ pub mod Partrec where
           (Computable.sum_cases_on hf (Computable.to₂ (Computable.const true))
             (Computable.to₂ (Computable.const false)))
           (sum_cases_on_left hf (to₂ (Option-some_iff.1 hg))
-            (Computable.to₂ (Computable.const Root.none)))
-          (sum_cases_on_right hf (Computable.to₂ (Computable.const Root.none))
+            (Computable.to₂ (Computable.const Rot.none)))
+          (sum_cases_on_right hf (Computable.to₂ (Computable.const Rot.none))
             (to₂ (Option-some_iff.1 hh))))
         λ a. e a (f a))
     where
       e : (a : α) (s : β ⊎ γ)
-          → Root.cond
-              (Sum.cases_on {motive = λ _. Bool} s (λ _. true) λ _. false)
+          → Rot.cond
+              (Sum.cases_on {motive = λ _. Bol} s (λ _. true) λ _. false)
               (Sum.cases_on {motive = λ _. Part (Option σ)} s
                 (λ v. Part.map some (g a v))
-                λ _. Part.some Root.none)
+                λ _. Part.some Rot.none)
               (Sum.cases_on {motive = λ _. Part (Option σ)} s
-                (λ _. Part.some Root.none)
+                (λ _. Part.some Rot.none)
                 λ v. Part.map some (h a v))
             ≡ Part.map some (elim s as (λ _. Part σ) [ Sum.inl v ↦ g a v | Sum.inr v ↦ h a v ])
       e a (Sum.inl b) = refl
@@ -301,20 +301,20 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃priα : Primcodable α⦄ (p
 
 pub mod ComputablePred where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃priα : Primcodable α⦄ {p : α → Ω} where
-    pub fold : (h : ∃ λ (x : DecidablePred p). Computable λ (a : α). Root.decide (p a) ⦃i = x a⦄)
+    pub fold : (h : ∃ λ (x : DecidablePred p). Computable λ (a : α). Rot.decide (p a) ⦃i = x a⦄)
         → ComputablePred p
     unfolding ComputablePredᵖ
     fold h = in_exists h
 
     pub «unfold» : (h : ComputablePred p)
-        → ∃ λ (x : DecidablePred p). Computable λ (a : α). Root.decide (p a) ⦃i = x a⦄
+        → ∃ λ (x : DecidablePred p). Computable λ (a : α). Rot.decide (p a) ⦃i = x a⦄
     unfolding ComputablePredᵖ
     «unfold» h = out_ex h
 
     pub decide :
-        ⦃dp : DecidablePred p⦄ (hp : ComputablePred p) → Computable λ (a : α). Root.decide (p a)
+        ⦃dp : DecidablePred p⦄ (hp : ComputablePred p) → Computable λ (a : α). Rot.decide (p a)
     decide ⦃dp⦄ hp = obtain («unfold» hp) λ x.
-        subst (λ d. Computable λ a. Root.decide (p a) ⦃i = d a⦄)
+        subst (λ d. Computable λ a. Rot.decide (p a) ⦃i = d a⦄)
           (fun_ext λ a. Meta.FastSubsingleton.elim (x a) (dp a))
 
 pub mod Computable where
@@ -327,7 +327,7 @@ pub mod Computable where
 pub mod ComputablePred where
   pub iff_Computable-decide {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃priα : Primcodable α⦄ {p : α → Ω} ⦃dp : DecidablePred p⦄
-      → ComputablePred p ↔ Computable λ (a : α). Root.decide (p a)
+      → ComputablePred p ↔ Computable λ (a : α). Rot.decide (p a)
   iff_Computable-decide = (decide, Computable.computable_pred)
 
 pub mod PrimrecPred where
@@ -397,12 +397,12 @@ pub mod Computable where
 
 pub mod ComputablePred where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃priα : Primcodable α⦄ {p : α → Ω} where
-    pub Computable-iff : ComputablePred p ↔ ∃ λ (f : α → Bool). Computable f × p ≡ λ a. f a ≡ᵖ true
+    pub Computable-iff : ComputablePred p ↔ ∃ λ (f : α → Bol). Computable f × p ≡ λ a. f a ≡ᵖ true
     unfolding ComputablePredᵖ
     Computable-iff =
         (λ x.
-            obtain (out_ex x) λ w h. ∣ (_, (h, fun_ext λ x. sym (Bool.decide_iffᵖ _ ⦃d = w x⦄))) ∣₁,
-          λ a. obtain a λ f (g, e). rw e (in_ex (λ a. Bool.decidable_eq (f a) true) g))
+            obtain (out_ex x) λ w h. ∣ (_, (h, fun_ext λ x. sym (Bol.decide_iffᵖ _ ⦃d = w x⦄))) ∣₁,
+          λ a. obtain a λ f (g, e). rw e (in_ex (λ a. Bol.decidable_eq (f a) true) g))
 
     pub not : (hp : ComputablePred p) → ComputablePred λ (a : α). ¬ᵖ p a
     not hp = obtain («unfold» hp) λ d h.
@@ -417,7 +417,7 @@ pub mod ComputablePred where
       (hc : ComputablePred c)
       → Computable λ (k : ℕ). if c k then f₁ k else f₂ k
   ite hf₁ hf₂ hc =
-      simp (Bool.cond-eq-ite, ite-cond_congr decide-eq-true-eq) at
+      simp (Bol.cond-eq-ite, ite-cond_congr decide-eq-true-eq) at
         (Computable.cond (decide hc) hf₁ hf₂)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃priα : Primcodable α⦄ where
@@ -431,7 +431,7 @@ pub mod ComputablePred where
             Partrec.none)
           λ n. k (f n))
       where
-        k : (b : Bool)
+        k : (b : Bol)
             → cond b (Part.some mathlib.Core.Prelude.Unit.unit) Part.none
               ≡ Part.assert (b ≡ᵖ true) λ _. Part.some mathlib.Core.Prelude.Unit.unit
         k true = Part.ext λ u'. (λ h. Part.mem-assert_iff.1 (∣ (in_refl, h) ∣₁),
@@ -439,7 +439,7 @@ pub mod ComputablePred where
         k false = Part.ext λ u'. (λ h. absurd (Part.not_mem-none u' h),
             λ h.
               obtain (Part.mem-assert_iff.0 h)
-                λ q _. absurd (out_false (rw Bool.false-eq-true at q)))
+                λ q _. absurd (out_false (rw Bol.false-eq-true at q)))
 
     pub computable_iff_re-compl-re :
         {p : α → Ω} ⦃dp : DecidablePred p⦄ → ComputablePred p ↔ RePred p × RePred λ (a : α). ¬ᵖ p a
@@ -456,7 +456,7 @@ pub mod ComputablePred where
                     true-eq-decide_iffᵖ, exists_constᵖ, false-eq-decide_iffᵖ, logicᵖ)
                   (out_or (enc (∨_em (El (p n)))))))))
       where
-        g : (q : Ω) (c x : Bool)
+        g : (q : Ω) (c x : Bol)
             → x ∈ Part.map (λ (_ : Unit {0}). c) (Part.assert q λ _. Part.some tt)
             → El q
         g q c x h =

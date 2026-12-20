@@ -5,7 +5,7 @@
 
 use crate::cases::{Case, Conversion, Input, Op, Style};
 use crate::patterns::patterns;
-use crate::pools::{Pool, bits_in, format_of, is_signed, mixed, value};
+use crate::pols::{Pol, bits_in, format_of, is_signed, mixed, value};
 use crate::writer::{Shape, WORD};
 use mir::BinaryOp::*;
 use mir::Format::{Binary32, Binary64};
@@ -65,18 +65,18 @@ const TESTS: [BinaryOp; 6] = [Eq, Ne, Lt, Le, Gt, Ge];
 
 const MOST_BYTES: u32 = 64;
 
-/// How many of a pool's first values are tried as constants.
+/// How many of a pol's first values are tried as constants.
 const CONSTANTS: u32 = 6;
 
 #[derive(Drop)]
 struct Cases {
     all: Vec<Case>,
     /// If not, constants and styles take turns.
-    has_every_choice: bool,
+    has_every_choice: bol,
     turn: usize,
 }
 
-pub fn cases(form: &str, has_every_choice: bool) -> Vec<Case> {
+pub fn cases(form: &str, has_every_choice: bol) -> Vec<Case> {
     let mut cases = Cases {
         all: Vec::new(),
         has_every_choice,
@@ -172,7 +172,7 @@ fn total_mode(ty: Ty) -> Mode {
     }
 }
 
-fn is_strict(op: BinaryOp) -> bool {
+fn is_strict(op: BinaryOp) -> bol {
     matches!(
         op,
         Add(Strict) | Sub(Strict) | Mul(Strict) | Div(_) | Rem(_) | Shl(Strict) | Shr(Strict)
@@ -186,11 +186,11 @@ fn lane_type(shape: Shape) -> Ty {
     }
 }
 
-fn has_exact_bits(op: Op) -> bool {
+fn has_exact_bits(op: Op) -> bol {
     match op {
         Op::Unary(op, _) => matches!(op, UnaryOp::Neg | UnaryOp::Abs(_) | UnaryOp::Canonical),
         Op::Binary(op, _) => op == CopySign,
-        Op::MulAdd(..) | Op::ChooseBits(_) | Op::Fold(_) => false,
+        Op::MulAdd(..) | Op::ChoseBits(_) | Op::Fold(_) => false,
         Op::Cast(how, _, _) => how == Conversion::Bits,
         _ => true,
     }
@@ -198,7 +198,7 @@ fn has_exact_bits(op: Op) -> bool {
 
 impl Cases {
     /// Adds a case in each style. A total operation is defined on its own results.
-    fn add(&mut self, op: Op, inputs: [Input; 3], made: Shape, indices: &[u32], is_total: bool) {
+    fn add(&mut self, op: Op, inputs: [Input; 3], made: Shape, indices: &[u32], is_total: bol) {
         let leader = self.all.len();
         let has_constant = inputs.iter().any(|it| matches!(it, Input::Constant(..)));
         let mut styles = vec![Style::Loaded(None)];
@@ -211,7 +211,7 @@ impl Cases {
                 styles.push(Style::Loaded(Some(at)));
                 styles.push(Style::Passed(Some(at)));
                 if is_total {
-                    styles.push(Style::Looped(at));
+                    styles.push(Style::Loped(at));
                 }
             }
         }
@@ -233,7 +233,7 @@ impl Cases {
         };
         for style in styles {
             let leader = match style {
-                Style::Looped(_) | Style::Doubled(_) => self.all.len(),
+                Style::Loped(_) | Style::Doubled(_) => self.all.len(),
                 _ => leader,
             };
             self.all.push(Case {
@@ -253,7 +253,7 @@ impl Cases {
         mixed(self.turn as u64) as usize % count
     }
 
-    /// The places in a pool of the constants to try.
+    /// The places in a pol of the constants to try.
     fn constants(&mut self, count: u32) -> Vec<u32> {
         if self.has_every_choice {
             (0..count).collect()
@@ -262,7 +262,7 @@ impl Cases {
         }
     }
 
-    fn one(&mut self, op: Op, input: Input, made: Shape, is_total: bool) {
+    fn one(&mut self, op: Op, input: Input, made: Shape, is_total: bol) {
         self.add(
             op,
             [input, Input::Absent, Input::Absent],
@@ -273,7 +273,7 @@ impl Cases {
     }
 
     /// With a vector, a scalar or a constant for the operand.
-    fn each_one(&mut self, op: Op, from: (Ty, Pool), to: Ty, is_total: bool) {
+    fn each_one(&mut self, op: Op, from: (Ty, Pol), to: Ty, is_total: bol) {
         for count in counts(&[from.0, to]) {
             let result = Shape::Vector(to, count);
             self.one(op, Input::Vector(from.0, count, from.1), result, is_total);
@@ -286,7 +286,7 @@ impl Cases {
     }
 
     /// The same for either of two operands.
-    fn each_two(&mut self, op: Op, left: (Ty, Pool), right: (Ty, Pool), to: Ty, is_total: bool) {
+    fn each_two(&mut self, op: Op, left: (Ty, Pol), right: (Ty, Pol), to: Ty, is_total: bol) {
         for count in counts(&[left.0, right.0, to]) {
             let result = Shape::Vector(to, count);
             let first = Input::Vector(left.0, count, left.1);
@@ -310,16 +310,16 @@ impl Cases {
     fn probes(&mut self) {
         for ty in every_type() {
             for count in counts(&[ty]) {
-                let lanes = Input::Vector(ty, count, Pool::Edges);
+                let lanes = Input::Vector(ty, count, Pol::Edges);
                 let others = [
-                    Input::Loaded(ty, Pool::Edges),
+                    Input::Loaded(ty, Pol::Edges),
                     Input::Constant(ty, 0x80),
                     lanes,
                 ];
                 for other in others {
                     for test in [Eq, Lt] {
                         let (mask, last) =
-                            (signed_like(ty), Input::Vector(ty, count, Pool::Distinct));
+                            (signed_like(ty), Input::Vector(ty, count, Pol::Distinct));
                         let (probe, chosen) =
                             (Op::Probe(test, ty, mask), Op::Chosen(test, ty, mask));
                         self.add(
@@ -344,12 +344,12 @@ impl Cases {
 
     fn moves(&mut self) {
         for ty in every_type() {
-            self.each_one(Op::Same, (ty, Pool::Edges), ty, true);
+            self.each_one(Op::Same, (ty, Pol::Edges), ty, true);
             for count in counts(&[ty]) {
                 let result = Shape::Vector(ty, count);
                 self.one(
                     Op::Moved,
-                    Input::Vector(ty, count, Pool::Distinct),
+                    Input::Vector(ty, count, Pol::Distinct),
                     result,
                     false,
                 );
@@ -364,9 +364,9 @@ impl Cases {
         for &op in ops {
             for ty in INTEGERS {
                 let (left, right) = match op {
-                    Div(_) | Rem(_) => (Pool::Edges, Pool::Divisors),
-                    _ if is_strict(op) => (Pool::Upper, Pool::Lower),
-                    _ => (Pool::Edges, Pool::Edges),
+                    Div(_) | Rem(_) => (Pol::Edges, Pol::Divisors),
+                    _ if is_strict(op) => (Pol::Upper, Pol::Lower),
+                    _ => (Pol::Edges, Pol::Edges),
                 };
                 self.each_two(
                     Op::Binary(op, ty),
@@ -383,9 +383,9 @@ impl Cases {
         for &op in ops {
             for ty in INTEGERS {
                 let amounts = if is_strict(op) {
-                    Pool::Below(bits_in(ty))
+                    Pol::Below(bits_in(ty))
                 } else {
-                    Pool::Amounts(bits_in(ty))
+                    Pol::Amounts(bits_in(ty))
                 };
                 let mut types = vec![ty];
                 for at in self.constants(3) {
@@ -393,7 +393,7 @@ impl Cases {
                 }
                 for by in types {
                     let each = Op::Binary(op, ty);
-                    self.each_two(each, (ty, Pool::Edges), (by, amounts), ty, !is_strict(op));
+                    self.each_two(each, (ty, Pol::Edges), (by, amounts), ty, !is_strict(op));
                 }
             }
         }
@@ -401,20 +401,20 @@ impl Cases {
 
     fn unary(&mut self) {
         for ty in INTEGERS {
-            self.each_one(Op::Unary(UnaryOp::Not, ty), (ty, Pool::Edges), ty, true);
+            self.each_one(Op::Unary(UnaryOp::Not, ty), (ty, Pol::Edges), ty, true);
             if is_signed(ty) {
-                self.each_one(Op::Unary(UnaryOp::Neg, ty), (ty, Pool::Lower), ty, true);
+                self.each_one(Op::Unary(UnaryOp::Neg, ty), (ty, Pol::Lower), ty, true);
                 for mode in [Wrapping, Saturating] {
                     self.each_one(
                         Op::Unary(UnaryOp::Abs(mode), ty),
-                        (ty, Pool::Edges),
+                        (ty, Pol::Edges),
                         ty,
                         true,
                     );
                 }
                 self.each_one(
                     Op::Unary(UnaryOp::Abs(Strict), ty),
-                    (ty, Pool::Lower),
+                    (ty, Pol::Lower),
                     ty,
                     true,
                 );
@@ -435,8 +435,8 @@ impl Cases {
             ] {
                 self.each_two(
                     Op::Binary(op, ty),
-                    (ty, Pool::Edges),
-                    (ty, Pool::Edges),
+                    (ty, Pol::Edges),
+                    (ty, Pol::Edges),
                     ty,
                     true,
                 );
@@ -444,8 +444,8 @@ impl Cases {
             for op in [Add(Strict), Div(Strict), Min(Strict)] {
                 self.each_two(
                     Op::Binary(op, ty),
-                    (ty, Pool::Upper),
-                    (ty, Pool::Lower),
+                    (ty, Pol::Upper),
+                    (ty, Pol::Lower),
                     ty,
                     false,
                 );
@@ -467,16 +467,16 @@ impl Cases {
                 UnaryOp::ToWhole(mode, Rounding::TiesEven),
             ];
             for op in ops {
-                self.each_one(Op::Unary(op, ty), (ty, Pool::Edges), ty, true);
+                self.each_one(Op::Unary(op, ty), (ty, Pol::Edges), ty, true);
             }
             if let Some(format) = format_of(ty) {
                 let canonical = Op::Unary(UnaryOp::Canonical, ty);
-                self.each_one(canonical, (ty, Pool::Edges), Ty::Float(format), true);
+                self.each_one(canonical, (ty, Pol::Edges), Ty::Float(format), true);
             }
             for count in counts(&[ty]) {
                 let (lanes, one) = (
-                    Input::Vector(ty, count, Pool::Edges),
-                    Input::Loaded(ty, Pool::Edges),
+                    Input::Vector(ty, count, Pol::Edges),
+                    Input::Loaded(ty, Pol::Edges),
                 );
                 for inputs in [
                     [lanes, lanes, lanes],
@@ -499,29 +499,29 @@ impl Cases {
         for &ty in types {
             for test in TESTS {
                 for mask in masks(ty) {
-                    let each = (ty, Pool::Edges);
+                    let each = (ty, Pol::Edges);
                     self.each_two(Op::Test(test, ty), each, each, mask, true);
                 }
             }
             if format_of(ty).is_some() {
-                self.each_one(Op::IsNan(ty), (ty, Pool::Edges), signed_like(ty), false);
+                self.each_one(Op::IsNan(ty), (ty, Pol::Edges), signed_like(ty), false);
             } else if !is_signed(ty) {
-                let each = (ty, Pool::Edges);
+                let each = (ty, Pol::Edges);
                 self.each_two(Op::Test(Le, ty), each, each, ty, true);
             }
         }
     }
 
-    fn cast(&mut self, how: Conversion, from: Ty, pool: Pool, to: Ty) {
-        self.each_one(Op::Cast(how, from, to), (from, pool), to, false);
+    fn cast(&mut self, how: Conversion, from: Ty, pol: Pol, to: Ty) {
+        self.each_one(Op::Cast(how, from, to), (from, pol), to, false);
     }
 
     fn casts(&mut self) {
         for from in INTEGERS {
             for to in INTEGERS {
-                self.cast(Conversion::Plain, from, Pool::Exact(to), to);
-                self.cast(Conversion::Truncating, from, Pool::Edges, to);
-                self.cast(Conversion::Saturating, from, Pool::Edges, to);
+                self.cast(Conversion::Plain, from, Pol::Exact(to), to);
+                self.cast(Conversion::Truncating, from, Pol::Edges, to);
+                self.cast(Conversion::Saturating, from, Pol::Edges, to);
             }
         }
     }
@@ -529,24 +529,24 @@ impl Cases {
     fn float_casts(&mut self) {
         for float in FLOATS {
             for int in INTEGERS {
-                self.cast(Conversion::Plain, int, Pool::Exact(float), float);
-                self.cast(Conversion::Rounding(Strict), int, Pool::Edges, float);
-                self.cast(Conversion::Plain, float, Pool::Exact(int), int);
-                self.cast(Conversion::Truncating, float, Pool::Truncated(int), int);
-                self.cast(Conversion::Saturating, float, Pool::Around(int), int);
+                self.cast(Conversion::Plain, int, Pol::Exact(float), float);
+                self.cast(Conversion::Rounding(Strict), int, Pol::Edges, float);
+                self.cast(Conversion::Plain, float, Pol::Exact(int), int);
+                self.cast(Conversion::Truncating, float, Pol::Truncated(int), int);
+                self.cast(Conversion::Saturating, float, Pol::Around(int), int);
             }
             for to in FLOATS {
-                self.cast(Conversion::Plain, float, Pool::Exact(to), to);
-                self.cast(Conversion::Rounding(total_mode(to)), float, Pool::Edges, to);
+                self.cast(Conversion::Plain, float, Pol::Exact(to), to);
+                self.cast(Conversion::Rounding(total_mode(to)), float, Pol::Edges, to);
             }
             match float {
                 Ty::MaybeNan(format) => {
                     let plain = Ty::Float(format);
-                    self.each_one(Op::ChooseBits(format), (float, Pool::Edges), plain, false);
+                    self.each_one(Op::ChoseBits(format), (float, Pol::Edges), plain, false);
                 }
                 _ => {
-                    self.cast(Conversion::Bits, float, Pool::Edges, unsigned_like(float));
-                    self.cast(Conversion::Bits, unsigned_like(float), Pool::Edges, float);
+                    self.cast(Conversion::Bits, float, Pol::Edges, unsigned_like(float));
+                    self.cast(Conversion::Bits, unsigned_like(float), Pol::Edges, float);
                 }
             }
         }
@@ -556,13 +556,13 @@ impl Cases {
         for ty in every_type() {
             for mask in masks(ty) {
                 for count in counts(&[ty, mask]) {
-                    let flags = Input::Vector(mask, count, Pool::Edges);
+                    let flags = Input::Vector(mask, count, Pol::Edges);
                     let mut sides = vec![
-                        Input::Vector(ty, count, Pool::Distinct),
-                        Input::Loaded(ty, Pool::Distinct),
+                        Input::Vector(ty, count, Pol::Distinct),
+                        Input::Loaded(ty, Pol::Distinct),
                     ];
                     for at in self.constants(3) {
-                        sides.push(Input::Constant(ty, value(Pool::Edges, ty, at)));
+                        sides.push(Input::Constant(ty, value(Pol::Edges, ty, at)));
                     }
                     for &on_true in &sides {
                         for &on_false in &sides {
@@ -584,16 +584,16 @@ impl Cases {
                     }
                     let mask = Ty::Int(bits);
                     let mut all = vec![
-                        Input::Loaded(mask, Pool::Edges),
-                        Input::Loaded(mask, Pool::Distinct),
+                        Input::Loaded(mask, Pol::Edges),
+                        Input::Loaded(mask, Pol::Distinct),
                     ];
                     for at in self.constants(3) {
-                        all.push(Input::Constant(mask, value(Pool::Distinct, mask, at)));
+                        all.push(Input::Constant(mask, value(Pol::Distinct, mask, at)));
                     }
                     let sides = [
-                        Input::Vector(ty, count, Pool::Distinct),
-                        Input::Loaded(ty, Pool::Distinct),
-                        Input::Constant(ty, value(Pool::Edges, ty, 1)),
+                        Input::Vector(ty, count, Pol::Distinct),
+                        Input::Loaded(ty, Pol::Distinct),
+                        Input::Constant(ty, value(Pol::Edges, ty, 1)),
                     ];
                     for flags in all {
                         for &on_true in &sides {
@@ -628,13 +628,13 @@ impl Cases {
             };
             for op in ops {
                 for count in counts(&[ty]) {
-                    for pool in [Pool::Edges, Pool::Distinct] {
-                        let mut starts = vec![Input::Loaded(ty, pool)];
+                    for pol in [Pol::Edges, Pol::Distinct] {
+                        let mut starts = vec![Input::Loaded(ty, pol)];
                         for at in self.constants(5) {
-                            starts.push(Input::Constant(ty, value(Pool::Edges, ty, at)));
+                            starts.push(Input::Constant(ty, value(Pol::Edges, ty, at)));
                         }
                         for start in starts {
-                            let inputs = [start, Input::Vector(ty, count, pool), Input::Absent];
+                            let inputs = [start, Input::Vector(ty, count, pol), Input::Absent];
                             self.add(Op::Fold(op), inputs, Shape::Scalar(ty), &[], true);
                         }
                     }
@@ -643,25 +643,25 @@ impl Cases {
         }
     }
 
-    fn lane_accesses(&mut self, is_set: bool) {
+    fn lane_accesses(&mut self, is_set: bol) {
         for ty in every_type() {
             for count in counts(&[ty]) {
                 let mut indices = Vec::new();
                 for by in [Ty::Usize, Ty::Int(U32), Ty::Int(I8)] {
-                    indices.push(Input::Loaded(by, Pool::Below(count)));
+                    indices.push(Input::Loaded(by, Pol::Below(count)));
                 }
                 for at in 0..count {
                     indices.push(Input::Constant(Ty::Usize, at as u64));
                 }
-                let lanes = Input::Vector(ty, count, Pool::Distinct);
+                let lanes = Input::Vector(ty, count, Pol::Distinct);
                 for index in indices {
                     if !is_set {
                         let inputs = [lanes, index, Input::Absent];
                         self.add(Op::GetLane, inputs, Shape::Scalar(ty), &[], false);
                         continue;
                     }
-                    let constant = Input::Constant(ty, value(Pool::Edges, ty, 2));
-                    for new in [Input::Loaded(ty, Pool::Edges), constant] {
+                    let constant = Input::Constant(ty, value(Pol::Edges, ty, 2));
+                    for new in [Input::Loaded(ty, Pol::Edges), constant] {
                         let result = Shape::Vector(ty, count);
                         self.add(Op::SetLane, [lanes, index, new], result, &[], true);
                     }
@@ -683,8 +683,8 @@ impl Cases {
                             continue;
                         }
                         let inputs = [
-                            Input::Vector(ty, first, Pool::Distinct),
-                            Input::Vector(ty, second, Pool::Distinct),
+                            Input::Vector(ty, first, Pol::Distinct),
+                            Input::Vector(ty, second, Pol::Distinct),
                             Input::Absent,
                         ];
                         for indices in patterns(first, second, made) {
@@ -714,8 +714,8 @@ impl Cases {
 
     fn swizzle(&mut self, block: Option<u32>, ty: Ty, entries: u32, by: Ty, count: u32, end: u32) {
         let inputs = [
-            Input::Vector(ty, entries, Pool::Distinct),
-            Input::Vector(by, count, Pool::Indices(end)),
+            Input::Vector(ty, entries, Pol::Distinct),
+            Input::Vector(by, count, Pol::Indices(end)),
             Input::Absent,
         ];
         let is_total = !is_signed(by);
@@ -731,8 +731,8 @@ impl Cases {
     fn bitmasks(&mut self) {
         for ty in INTEGERS {
             for count in counts(&[ty]) {
-                for pool in [Pool::Edges, Pool::Distinct] {
-                    let lanes = Input::Vector(ty, count, pool);
+                for pol in [Pol::Edges, Pol::Distinct] {
+                    let lanes = Input::Vector(ty, count, pol);
                     self.one(Op::Bitmask, lanes, Shape::Scalar(WORD), false);
                 }
             }
@@ -745,7 +745,7 @@ impl Cases {
                 for count in counts(&[from]) {
                     let made = count * bits_in(from) / bits_in(to);
                     if made > 0 && !matches!(from, Ty::MaybeNan(_)) {
-                        let lanes = Input::Vector(from, count, Pool::Distinct);
+                        let lanes = Input::Vector(from, count, Pol::Distinct);
                         self.one(Op::Reinterpret, lanes, Shape::Vector(to, made), true);
                     }
                 }
@@ -758,8 +758,8 @@ impl Cases {
         self.arithmetic(&[Div(Strict), Rem(Strict), BitNand]);
         for ty in INTEGERS {
             for op in [RotateLeft, RotateRight] {
-                let amounts = (ty, Pool::Amounts(bits_in(ty)));
-                self.each_two(Op::Binary(op, ty), (ty, Pool::Edges), amounts, ty, true);
+                let amounts = (ty, Pol::Amounts(bits_in(ty)));
+                self.each_two(Op::Binary(op, ty), (ty, Pol::Edges), amounts, ty, true);
             }
             let ops = [
                 UnaryOp::LeadingZeros,
@@ -769,15 +769,15 @@ impl Cases {
                 UnaryOp::ReverseBits,
             ];
             for op in ops {
-                self.each_one(Op::Unary(op, ty), (ty, Pool::Edges), ty, true);
+                self.each_one(Op::Unary(op, ty), (ty, Pol::Edges), ty, true);
             }
         }
         for ty in [FLOATS[0], FLOATS[1]] {
             for op in [CopySign, Minimum(AnyNan), Maximum(AnyNan)] {
                 self.each_two(
                     Op::Binary(op, ty),
-                    (ty, Pool::Edges),
-                    (ty, Pool::Edges),
+                    (ty, Pol::Edges),
+                    (ty, Pol::Edges),
                     ty,
                     true,
                 );

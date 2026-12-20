@@ -9,7 +9,7 @@ from Rattle.flat.specs.Lemmas.Deciding.Peeling use whole_without_links
 from Rattle.flat.specs.Lemmas.Deciding.Shortcutting use
     after_notes, puts, shortens_more, shortens_nothing
 from Rattle.flat.specs.Passes.Shortcutting use falling, past_label, turned
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from std.Logic use inl, inr
 from std.Path use ◌≡◌
 
@@ -17,9 +17,9 @@ pub improve-shortcut-shorten_all-forget_links-requires :
     goal.improve-shortcut-shorten_all-forget_links-requires-goal
 improve-shortcut-shorten_all-forget_links-requires known = known.requires.shaped.2
 
-pub improve-shortcut-shorten_all-loop-back-init :
-    goal.improve-shortcut-shorten_all-loop-back-init-goal
-improve-shortcut-shorten_all-loop-back-init known =
+pub improve-shortcut-shorten_all-lop-back-init :
+    goal.improve-shortcut-shorten_all-lop-back-init-goal
+improve-shortcut-shorten_all-lop-back-init known =
     let (shaped, counted, _) = known.requires.shaped in
     let keeps = known.forget_links.ensures.keeps in
     let whole =
@@ -30,29 +30,29 @@ improve-shortcut-shorten_all-loop-back-init known =
 pub improve-shortcut-shorten_all-shorten-requires :
     goal.improve-shortcut-shorten_all-shorten-requires-goal
 improve-shortcut-shorten_all-shorten-requires known =
-    let (_, whole, size) = known.loop-back.invariant.holds in
+    let (_, whole, size) = known.lop-back.invariant.holds in
     let count = rw known.forget_links.ensures.keeps at known.position.ensures.value in
     (whole,
       omega only
-        (size, count, known.last.is, known.loop-back-test.is, known.loop-back.invariant.starts),
+        (size, count, known.last.is, known.lop-back-test.is, known.lop-back.invariant.starts),
       rw known.op.ensures.value at (known.is_jump.ensures.value known.if-is_jump.is))
 
-pub improve-shortcut-shorten_all-loop-back-preserved :
-    goal.improve-shortcut-shorten_all-loop-back-preserved-goal
-improve-shortcut-shorten_all-loop-back-preserved known =
-    loops.ranged_at (known.loop-back.back + 1) grind_qf (record {
+pub improve-shortcut-shorten_all-lop-back-preserved :
+    goal.improve-shortcut-shorten_all-lop-back-preserved-goal
+improve-shortcut-shorten_all-lop-back-preserved known =
+    lops.ranged_at (known.lop-back.back + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = elim known.if-is_jump.branch [
         | inl way ↦ rw way.b-is (
-            shortens_more known.args.b.old known.loop-back.b way.borrow-shorten.new
-              known.loop-back.invariant.holds way.shorten.ensures.value)
-        | inr way ↦ rw way.b-is known.loop-back.invariant.holds
+            shortens_more known.args.b.old known.lop-back.b way.borrow-shorten.new
+              known.lop-back.invariant.holds way.shorten.ensures.value)
+        | inr way ↦ rw way.b-is known.lop-back.invariant.holds
       ];
     })
 
 pub improve-shortcut-shorten_all-returns : goal.improve-shortcut-shorten_all-returns-goal
-improve-shortcut-shorten_all-returns known = rw known.end-b known.loop-back.invariant.holds
+improve-shortcut-shorten_all-returns known = rw known.end-b known.lop-back.invariant.holds
 
 pub improve-shortcut-shorten-goes_ahead-requires :
     goal.improve-shortcut-shorten-goes_ahead-requires-goal

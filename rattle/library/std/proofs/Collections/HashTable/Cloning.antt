@@ -8,15 +8,15 @@ from Prim.Native.Nat use suc, ℕ, ◌<◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.std.crate.invariants {𝓁} use same_layout
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.HashTable.Changes use keeps_keys
-from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use
+from Rattle.std.crate.profs.Collections.HashTable.Changes use keeps_keys
+from Rattle.std.crate.profs.Collections.HashTable.Slots {𝓁} use
     all_vacant, none_is_picked, content_after, content_at, full_is_inside, to_full_at
 from Rattle.std.specs.Collections.HashTable use Table, is_ahead, is_used
 from Rattle.std.specs.Collections.HashTable.Slots use IsLaidOut, content, is_full, key_in
 from Rattle.std.specs.Collections.Hashed use is_some
 from Rattle.std.specs.Lemmas.Hashed use by_option
 from native.List use length, length-replicate, length-set
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -36,9 +36,9 @@ unchanged : {A : Type 0} (list : List A) → map (λ x. x) list ≡ list
 unchanged [] = refl
 unchanged (x ∷ rest) = ap (λ it. x ∷ it) (unchanged rest)
 
-pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-init :
-    needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-init-goal
-collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-init g it =
+pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-init :
+    needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-init-goal
+collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-init g it =
     let layout = it.invariant_of-self.is_laid_out in
     let own = it.fields_of-self.slots in
     let ahead = λ (i : ℕ). it.new-cursor.ensures.value i ∙ layout.which i in
@@ -59,7 +59,7 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-init g it =
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-at-original-requires :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-at-original-requires-goal
 collections-hash_map-cloning-impl-RawMap-K-V-duplicate-at-original-requires _ it =
-    let now = it.loop-cursor in
+    let now = it.lop-cursor in
     let slot = it.in-Some.field-0 in
     let step = it.next.ensures.steps slot it.in-Some.is in
     let full : is_full it.fields_of-self.slots slot ≡ true =
@@ -69,17 +69,17 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-at-original-requires _ it
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-put-requires :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-put-requires-goal
 collections-hash_map-cloning-impl-RawMap-K-V-duplicate-put-requires _ it =
-    let now = it.loop-cursor in
+    let now = it.lop-cursor in
     let slot = it.in-Some.field-0 in
     let step = it.next.ensures.steps slot it.in-Some.is in
     let full : is_full it.fields_of-self.slots slot ≡ true =
       grind only (it.fields_of-self.is, step.was_ahead, now.invariant.1 slot) in
     grind only (full_is_inside _ slot full, now.invariant.0, it.fields_of-self.is)
 
-pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-preserved :
-    needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-preserved-goal
-collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-preserved _ it =
-    let now = it.loop-cursor in
+pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-preserved :
+    needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-preserved-goal
+collections-hash_map-cloning-impl-RawMap-K-V-duplicate-lop-cursor-preserved _ it =
+    let now = it.lop-cursor in
     let slot = it.in-Some.field-0 in
     let step = it.next.ensures.steps slot it.in-Some.is in
     let full : is_full it.fields_of-self.slots slot ≡ true =
@@ -105,7 +105,7 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-loop-cursor-preserved _ i
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-invariant_of-result :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-invariant_of-result-goal
 collections-hash_map-cloning-impl-RawMap-K-V-duplicate-invariant_of-result _ it =
-    let now = it.loop-cursor in
+    let now = it.lop-cursor in
     let own = it.fields_of-self.slots in
     let is_past = λ (i : ℕ). (it.next.ensures.ends it.in-None.is i).0 in
     let as_many : length now.slots ≡ length own =
@@ -125,7 +125,7 @@ pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-copies
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-copies-goal
 collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-copies _ it keys_equal
       values_equal =
-    let now = it.loop-cursor in
+    let now = it.lop-cursor in
     let own = it.fields_of-self.slots in
     let is_past = λ (i : ℕ). (it.next.ensures.ends it.in-None.is i).0 in
     let as_many : length now.slots ≡ length own =
@@ -140,7 +140,7 @@ collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-copies _ i
 pub collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys :
     needs.collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys-goal
 collections-hash_map-cloning-impl-RawMap-K-V-duplicate-returns-clause-keys _ it keys_equal =
-    let now = it.loop-cursor in
+    let now = it.lop-cursor in
     let own = it.fields_of-self.slots in
     let is_past = λ (i : ℕ). (it.next.ensures.ends it.in-None.is i).0 in
     let as_many : length now.slots ≡ length own =

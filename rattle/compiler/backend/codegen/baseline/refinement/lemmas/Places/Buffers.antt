@@ -12,24 +12,24 @@ from Rattle.assembler.specs.Machine use
     wrap
 from Rattle.x64_refinement.specs.Instructions use Add, Alu, Imul, Mem, Mov, Rbp, Register
 from Rattle.x64_refinement.specs.Internal.Codegen use
-    FindLocal, LoadBuffer, LoadPooled, Never, local_address, small
+    FindLocal, LoadBuffer, LoadPoled, Never, local_address, small
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Repr, above, home, home_size, is_pooled, local_repr, no_repr, open_repr, rank
+    Repr, above, home, home_size, is_poled, local_repr, no_repr, open_repr, rank
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, CanRead, Heap, Shared, assuming, at_address, at_core, frame_base, go
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     IsFrame, Ready, Scope, bounds, kept, local_place
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     can_read_home, effective-home, local_place-as, place_is_inside
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Pools use mate, member
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Pols use mate, member
 from RattleDenotation.Expressions use Locals
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Syntax use Local, TermIndex
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mul_comm
-from std.Bool use true
+from std.Bol use true
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 keeps_rbp : (r : Register) (word : ℕ) (s : Core)
@@ -90,17 +90,17 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             ∙ ap (λ word. set_register r word (set_flags carry s)) is_total))
           (rest carry))
 
-  run_pooled :
-      is_pooled this.plan local ≡ true
-      → LoadPooled this.plan r local at from to
+  run_poled :
+      is_poled this.plan local ≡ true
+      → LoadPoled this.plan r local at from to
       → At aim tree h from s
-  run_pooled pooled it =
+  run_poled poled it =
       let count = rank this.plan local in
       let stride = scope.places.word it.first in
-      let own = member this.plan local pooled in
+      let own = member this.plan local poled in
       let first = (mate this.plan own it.are_mates.0).is_shared.is_open in
       let second = (mate this.plan own it.are_mates.1).is_shared.is_open in
-      let is_sum = scope.places.finds_pooled local it.first it.second pooled it.are_mates in
+      let is_sum = scope.places.finds_poled local it.first it.second poled it.are_mates in
       by_test (eqb count 0)
         (λ is_lowest.
           let none_below : count * stride ≡ 0 * stride =
@@ -140,7 +140,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 
   pub run_load_buffer : LoadBuffer this.plan r local at from to → At aim tree h from s
   run_load_buffer code =
-      by_test (is_pooled this.plan local) (λ pooled. run_pooled pooled (rw pooled at code))
+      by_test (is_poled this.plan local) (λ poled. run_poled poled (rw poled at code))
         λ alone. run_load_home local term to is_open (rw alone at code) (
           at_core
             (ap (λ word. set_register r word s)

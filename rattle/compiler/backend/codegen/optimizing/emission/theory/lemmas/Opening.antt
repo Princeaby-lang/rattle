@@ -9,7 +9,7 @@ from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌
 from Rattle.machine.types use Width
 from Rattle.o3_emission.specs.Internal.Setup use
     Setup, ShownAt, address_at, body_rsp, entry_rsp, frame, layout, opened_rsp, scene
-from Rattle.o3_emission.specs.Internal.Tracks use Opening, Room
+from Rattle.o3_emission.specs.Internal.Tracks use Opening, Rom
 from Rattle.o3_emission.specs.Lemmas.Geometry use begins_at_once, is_in_place, top_is
 from Rattle.o3_emission.specs.Lemmas.Opening.Fresh use prologue_is_fresh
 from Rattle.o3_emission.specs.Lemmas.Opening.Keeping use after_bump, after_scratch, after_store
@@ -37,13 +37,13 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use pos
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use set_gpr, set_mem
-from RattleLemmas.Proofs.Bits.Masks use bit_and_parts
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes, update_same
+from RattleLemmas.Profs.Bits.Masks use bit_and_parts
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes, update_same
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use displace
 from X86.Std.BitVec use toNat_lt
 from native.Bits use bit_and-two-pow-sub-one, bit_and-zero
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Path use ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -56,7 +56,7 @@ masking_rounds_down word fits =
     ∙ bit_and_parts 6 (word / 64) (2 ^ 58 - 1) (word % 64) 0 omega omega
     ∙ rw (bit_and-two-pow-sub-one 58 (word / 64), bit_and-zero (word % 64)) omega
 
-mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
+mod _ (it : Setup) (rom : Rom it) (readable writable : ℕ → Bol)
     (grants : GrantsFrame (frame it) readable writable) (is_early : it.rewritten.is_late ≡ false)
     (is_prompt : is_bare (it.rewritten.known 1).stance ≡ false) where
   abbrev pub Stage : (pointer item : ℕ) → Cpu Registers → Type 0
@@ -67,7 +67,7 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
       ¬ TakesFrame it.items it.size → (i : ℕ) → is_bare (it.rewritten.known i).stance ≡ false
   never_bare other i = by _ refl
     where
-      by : (answer : Bool) → is_bare (it.rewritten.known i).stance ≡ answer → answer ≡ false
+      by : (answer : Bol) → is_bare (it.rewritten.known i).stance ≡ answer → answer ≡ false
       by false _ = refl
       by true is_it = absurd (other (it.rewritten.may_be_bare i is_it).1.0)
 
@@ -112,7 +112,7 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
   may_store core pointer has_rsp above below = (omega only (has_rsp, below, entry_is_word),
       may_write it readable writable core 8 pointer λ k small.
         let both = grants (pointer + k) (
-          grind_qf only (above, below, small, room.is_deep, room.entered.is_on_stack, top_is it)) in
+          grind_qf only (above, below, small, rom.is_deep, rom.entered.is_on_stack, top_is it)) in
         grind_qf only both)
 
   -- ## Lowering
@@ -126,17 +126,17 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
       → Opening it (opened_rsp it + 8) core
       → core.gpr rax ≡ entry_rsp it
       → LeadsTo (opened_rsp it) 4 (address_at it 2) core
-  saving_leads core kept below make_room save opening has_entry =
+  saving_leads core kept below make_rom save opening has_entry =
       let pointer = opened_rsp it in
       let saved = store_bytes core.mem 8 pointer (entry_rsp it) in
       let is_saved = load_bytes-store_bytes core.mem 8 pointer (entry_rsp it) entry_is_word in
       let at_saved =
-        after_store it opening pointer (entry_rsp it) (omega only (room.is_deep, room.has_top))
+        after_store it opening pointer (entry_rsp it) (omega only (rom.is_deep, rom.has_top))
           below λ _ _. is_saved in
-      leads_down (inr is_early) (kept 2 omega) opening.fits pointer (sym opening.has_rsp) make_room
+      leads_down (inr is_early) (kept 2 omega) opening.fits pointer (sym opening.has_rsp) make_rom
         λ lower bumped.
           let (is_rsp, may) =
-            may_store lower pointer bumped.has_rsp (omega only room.has_top) below in
+            may_store lower pointer bumped.has_rsp (omega only rom.has_top) below in
           leads_by_item (inr is_early) (kept 3 omega) bumped.fits _ (set_mem lower saved) save
             (stores _ _ Width.W64 _ rax_reg (rw is_rsp may)
               ∙ rw (is_rsp, bumped.gprs rax omega, has_entry, bumped.bytes))
@@ -151,7 +151,7 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
                 })
                 λ _ _. is_saved))
 
-  lowering_leads : (lowered : Bool) (first : ℕ) (core : Core)
+  lowering_leads : (lowered : Bol) (first : ℕ) (core : Core)
       → Begins it.items (it.places it.function.id).params lowered first
       → first ≤ it.laid.start
       → (layout it).lowered ≡ lowered
@@ -160,7 +160,7 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
   lowering_leads _ _ core Begins.at_once _ stays opening =
       let same : opened_rsp it ≡ entry_rsp it = rw stays refl in
       has_arrived 0 (subst⁻¹ (λ pointer. Opening it pointer core) same opening)
-  lowering_leads _ _ core (Begins.lowers mask spared is_mask copy round make_room save) early
+  lowering_leads _ _ core (Begins.lowers mask spared is_mask copy round make_rom save) early
         lowered opening =
       let entry = entry_rsp it in
       let kept = λ (i : ℕ) (within : i ≤ 4).
@@ -174,13 +174,13 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
         ap₂ (alu_val AluOp.And 0 w64) at_copied.has_rsp is_mask
         ∙ and_is w64 entry (2 ^ 64 - 64) omega
         ∙ masking_rounds_down entry entry_is_word
-        ∙ omega only (opened, room.is_deep, room.has_top) in
+        ∙ omega only (opened, rom.is_deep, rom.has_top) in
       leads_by_item (inr is_early) (kept 0 omega) opening.fits _ copied copy
         (copies _ _ rax_reg rsp_reg)
         (leads_by_bump AluOp.And mask _ _ (λ _. refl, λ _. refl)
           (kept_behaves it 1 (kept 1 omega) round (inl refl)) at_copied.fits rounds
           λ rounded bumped.
-            saving_leads rounded kept (room.is_lowered lowered) make_room save
+            saving_leads rounded kept (rom.is_lowered lowered) make_rom save
               (after_bump it at_copied bumped λ never. absurd (omega only never))
               (bumped.gprs rax omega ∙ update_same core.gpr rax (core.gpr rsp) ∙ opening.has_rsp))
 
@@ -199,7 +199,7 @@ mod _ (it : Setup) (room : Room it) (readable writable : ℕ → Bool)
       → LeadsTo (body_rsp it) it.laid.start (address_at it first) core
   making_leads first core is_first (Opens.plain _ bumps) opening =
       leads_down (inr is_early) (first_is_kept first is_first (bumps_on bumps)) opening.fits
-        (body_rsp it) (room.has_top ∙ sym opening.has_rsp) bumps
+        (body_rsp it) (rom.has_top ∙ sym opening.has_rsp) bumps
         λ _ bumped.
           has_arrived it.laid.start (after_bump it opening bumped λ _. opening.has_saved_rsp omega)
 

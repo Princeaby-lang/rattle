@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that divides.
+-- The lop that divides.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Instructions use
@@ -10,19 +10,19 @@ from Rattle.assembler.specs.Instructions use
 from Rattle.assembler.specs.Lemmas.Running use From, Goal, Runner, World, assume_words, same_address
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core, Flags, bit, is_known, negate, set_flags, test, wrap
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleMini.Code use Code, emit, jump_if, jump_if_size, jump_size, nothing, size_of, ◌++◌
 from RattleMini.X64 use
     compare_long, division_step, double, is_working, long_division, small, take_divisor, until_zero
-from RattleMiniProof.Machine.Meaning use joined
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Machine.Meaning use joined
+from RattleMiniProf.Machine.Placed use
     At, ends_low, first_of, jumps_back, jumps_if, past, past-join, rest_of, unlabeled
-from RattleMiniProof.Machine.Processor use SameBut
-from RattleMiniProof.Machine.X64.Runs use Runs
-from RattleMiniProof.Machine.X64.Steps use step, step_back, step_branch
-from native.Bool use leb, ltb
+from RattleMiniProf.Machine.Processor use SameBut
+from RattleMiniProf.Machine.X64.Runs use Runs
+from RattleMiniProf.Machine.X64.Steps use step, step_back, step_branch
+from native.Bol use leb, ltb
 from native.Nat use div-add-mod, div-eq_of_lt-le, mul-le-mul_left, mul-le-mul_right, pow-succ'
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Numbers
@@ -68,9 +68,9 @@ at_last {a} {b} {both} {remainder} it =
       it.shares ∙ ap (λ n. n * it.scale + it.quotient) none_left ∙ omega only in
     (shares ∙ sym quotient, omega only (whole, rw quotient at (div-add-mod a b)))
 
-has_room :
+has_rom :
     {left a b both remainder : ℕ} → Divided (suc left) a b both remainder b → remainder < 2 ^ 127
-has_room {left} it =
+has_rom {left} it =
     let positive : 1 ≤ 2 ^ left = omega only (it.is_rest, pow-succ' 2 left) in
     omega only (it.divides, it.is_top, rw (pow-succ' 2 left) at it.is_whole,
       mul-le-mul_left it.scale positive)
@@ -312,14 +312,14 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
         × (remainder_in t + divisor_in s ≡ remainder_in s)
         × (t.register R9 ≡ s.register R9)
         × Spares s t
-  runs_take from s code order room rest = assume_words λ words.
+  runs_take from s code order rom rest = assume_words λ words.
       let second = rest_of code in
       let third = rest_of second in
       step _ (first_of code) tt tt refl (
         step _ (first_of second) refl tt refl (
           step _ (first_of third) tt tt refl (
             same_address (past_three _ _ _ from) (
-              rest _ (omega only room,
+              rest _ (omega only rom,
                 subtracts _ _ _ _
                   (words.register Rsi, words.register Rdi, words.register Rcx, words.register R8)
                   order,
@@ -388,7 +388,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
             let all = spares_more spares more in
             same_address ends
               (rest u ((moved_to now all.divisor both remainder all.divisor, fewer), all)) in
-      runs_double from s (first_of code) (has_room divided) λ t (twice, room, same_count, spares).
+      runs_double from s (first_of code) (has_rom divided) λ t (twice, rom, same_count, spares).
         assume_words λ words.
           let middle =
             doubled divided (omega only (words.register Rax, words.register Rdx)) twice in
@@ -406,20 +406,20 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
                 λ above.
                   runs_take _ u (first_of fourth)
                     (grind_qf only (above, is_below, remainder, more.divisor))
-                    (omega only (room, same_low))
+                    (omega only (rom, same_low))
                     λ v (counted, less, last_count, most).
                       finish v (taken now counted (omega only (less, all.divisor)))
                         (last_count ∙ still) (spares_more all most)
 
-  abbrev loop : Code
-  loop = until_zero R9 division_step
+  abbrev lop : Code
+  lop = until_zero R9 division_step
 
-  runs_loop : (from left a : ℕ) (s : Core)
-      → At linked.text loop from
+  runs_lop : (from left a : ℕ) (s : Core)
+      → At linked.text lop from
       → IsDivided left a s
-      → Runs goal {w = w} loop from s λ t. IsDivided 0 a t × Spares s t
+      → Runs goal {w = w} lop from s λ t. IsDivided 0 a t × Spares s t
   unfolding until_zero
-  runs_loop from left a s code divided rest = turns left s divided same_core
+  runs_lop from left a s code divided rest = turns left s divided same_core
     where
       same_core : Spares s s
       same_core = record { registers = λ _ _. refl; bytes = refl; divisor = refl }
@@ -428,7 +428,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       sized = (jumps_if {at = unlabeled linked} Equal _ (first_of (rest_of code))).0
 
       tested : (t : Core)
-          → (t.register R9 ≡ 0 → (flags : Flags) → From goal w (past loop from) (set_flags flags t))
+          → (t.register R9 ≡ 0 → (flags : Flags) → From goal w (past lop from) (set_flags flags t))
           → (¬ (t.register R9 ≡ 0)
               → (flags : Flags)
               → From goal w
@@ -444,7 +444,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
           let ends =
             past-join _ _ from ∙ past-join _ _ _ ∙ past-join division_step _ _ ∙ ap (_ +◌) back in
           step _ (first_of code) tt tt refl (
-            step_branch Equal _ (past loop from) (first_of second) (λ _. ends ∙ omega only sized)
+            step_branch Equal _ (past lop from) (first_of second) (λ _. ends ∙ omega only sized)
               (ends_low code) refl (λ holds. if_zero (grind_qf only holds) _)
               λ fails. otherwise (grind_qf only fails) _)
 
@@ -495,7 +495,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
         step _ (first_of second) tt tt refl (
           step _ (first_of third) tt tt refl (
             same_address (past_three _ _ _ from) (
-              runs_loop goal _ 128 a _ (rest_of code)
+              runs_lop goal _ 128 a _ (rest_of code)
                 (at_first a _ (omega only (words.register Rax, words.register Rdx)) positive, refl)
                 λ t ((divided, _), spares). assume_words λ last.
                   let (both, remainder) = at_last divided in

@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Lts
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqOption, false, inl, inr, modNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, eqOption, false, inl, inr, modNat,
   mulNat, none, refl, some, suc, true, zero, ◌#◌, ◌%◌, ◌&&&◌, ◌*◌, ◌++◌, ◌+◌, ◌/◌, ◌<◌, ◌==◌, ◌∷◌,
   ◌≡◌, ◌≤◌, ◌⊎◌,
 }
@@ -24,14 +24,14 @@ use X86.Machine.Request.PlatformReq.{clock, random, readMsr}
 use X86.Machine.Request.Req.{
   any, changeTlb, choice, fence, fetch, load, persist, platform, rmw, store, translate,
 }
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   and_left, beq_false_of_ne, beq_self, by_cases, by_option, get_set_other, get_set_same,
 }
-use X86.Proofs.Bytes.{
+use X86.Profs.Bytes.{
   Contents-holds_place, Loc-oldBytes_change, Policy-admits_pick, drained_canLoad, drained_canUpdate,
   drained_fenced, empty_drained,
 }
-use X86.Proofs.Schedule.{Reach, exists_run}
+use X86.Profs.Schedule.{Reach, exists_run}
 use X86.State.Interrupt.{Exception}
 use X86.State.Mode.{Regs-inUserMode}
 use X86.State.Regs.{HiddenRegs-initial, Regs, UserRegs}
@@ -53,8 +53,8 @@ use X86User.Machine.KernelProg
 use X86User.Machine.KernelProg.{ForkChild-join, KernelExit, KernelProg, KernelReq-ranges}
 use X86User.Machine.KernelProg.KernelProg.{ask, exit, ret}
 use X86User.Machine.KernelProg.KernelReq.{
-  block, choose, drain, drainOther, exec, flushCode, fork, getModify, load, notify, peek, pin,
-  pinLoose, pinRead, receive, rmw, scanNonzero, send, spawn, store, unpin,
+  block, chose, drain, drainOther, exec, flushCode, fork, getModify, load, notify, peek, pin,
+  pinLose, pinRead, receive, rmw, scanNonzero, send, spawn, store, unpin,
 }
 use X86User.Machine.Modelled.{Req-isEmulatedAccess, Thread-Modelled}
 use X86User.Machine.Pins.{UserMachine-accepts}
@@ -62,8 +62,8 @@ use X86User.Machine.Properties.{Closed-blocked, Defined, Reachable, Run, Run-Fai
 use X86User.Machine.Step.{KernelStep, SampleSource-req, UserAnswer, UserStep}
 use X86User.Machine.Step.Activity.{background, commit, progress, signal}
 use X86User.Machine.Step.KernelAnswer.{
-  choose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
-  noSpawn, notify, peek, pin, pinLoose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
+  chose, drain, drainOther, exec, flushCode, fork, forkOutside, getModify, load, noFork, noReply,
+  noSpawn, notify, peek, pin, pinLose, pinRead, receive, rmw, scanNonzero, send, spawn, store,
   unpin, wake,
 }
 use X86User.Machine.Step.KernelStep.{answer, copyOut, endAll, endThread, resume}
@@ -79,14 +79,14 @@ use X86User.Machine.UserMachine.{
 }
 use X86User.Machine.World
 use X86User.Machine.World.{World}
-use X86User.Proofs.Basics.{List-replicate, length_replicate}
-use X86User.Proofs.Interp.{UserConfig-threadMode}
-use X86User.Proofs.Lent.{
+use X86User.Profs.Basics.{List-replicate, length_replicate}
+use X86User.Profs.Interp.{UserConfig-threadMode}
+use X86User.Profs.Lent.{
   Buffer-size_loc, UserAnswer-exact, UserAnswer-update, UserMachine-next_of_accepts,
 }
-use X86User.Proofs.Threads.{Threads-get_nil, Threads-get_set_other, Threads-get_set_same}
+use X86User.Profs.Threads.{Threads-get_nil, Threads-get_set_other, Threads-get_set_same}
 use X86User.Theorems
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
 pub admits_value : (h : UserConfig) (reg : Bits 32)
@@ -236,7 +236,7 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
   unfolding Memory-ordered
   drains a = drained a _ _ refl λ m empty. pause (rw empty)
 
-  faults : {O : Duty I κ ω} {s : Closed I κ ω} (i : Nat) {r : Regs} (d : Bool) {x : Exception}
+  faults : {O : Duty I κ ω} {s : Closed I κ ω} (i : Nat) {r : Regs} (d : Bol) {x : Exception}
       → Threads-get s.threads i ≡ Thread.running r d (exit (raise x))
       → Leads isa h K W start O (record s {
         machine =
@@ -311,14 +311,14 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
         Memory.Serve.load _ (drained_canLoad _ _ _ _ empty)
           ((Contents-holds_place _ loc size _).1 refl))
 
-    abbrev Answered : (O : Duty I κ ω) (d : Bool) (q : Req) (k : Req-Ans q → Prog Regs) → Type 0
+    abbrev Answered : (O : Duty I κ ω) (d : Bol) (q : Req) (k : Req-Ans q → Prog Regs) → Type 0
     Answered O d q k =
         (a : Req-Ans q) (r' : Regs) (t : Closed I κ ω)
         → Closed.Step isa h K W s (record { activity = progress i; task = none }) t
         → t.threads ≡ Threads-set s.threads i (Thread.running r' d (k a))
         → Leads isa h K W start O s
 
-    module _ {O : Duty I κ ω} {r : Regs} {d : Bool} where
+    module _ {O : Duty I κ ω} {r : Regs} {d : Bol} where
       inward : {q : Req} {k : Req-Ans q → Prog Regs} {a : Req-Ans q} {r' : Regs} {m : Memory Nat}
           → Threads-get s.threads i ≡ Thread.running r d (ask q k)
           → Answered O d q k
@@ -339,7 +339,7 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
               reached;
       }
 
-    answers : {O : Duty I κ ω} {r : Regs} {d : Bool} (q : Req) {k : Req-Ans q → Prog Regs}
+    answers : {O : Duty I κ ω} {r : Regs} {d : Bol} (q : Req) {k : Req-Ans q → Prog Regs}
         → Threads-get s.threads i ≡ Thread.running r d (ask q k)
         → Answered O d q k
         → Leads isa h K W start O s
@@ -378,7 +378,7 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
         → Thread-isRunning (Threads-get t.threads j) ≡ false
         → Leads isa h K W start O t) where
     finishes :
-        (other : (i == j) ≡ false) (rest : Prog Regs) {r : Regs} {d : Bool} {s : Closed I κ ω}
+        (other : (i == j) ≡ false) (rest : Prog Regs) {r : Regs} {d : Bol} {s : Closed I κ ω}
         → Threads-get s.threads i ≡ Thread.inKernel pins call
         → Threads-get s.threads j ≡ Thread.running r d rest
         → Leads isa h K W start O s
@@ -428,13 +428,13 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
           λ _ over. tells next e unfenced _ (endAll over)
     stays (exit (KernelExit.fail _)) e waits next = covered safe i e λ x. absurd x
     stays (exit KernelExit.unmodelled) e waits next = covered safe i e λ x. absurd x
-    stays (ask (choose _) _) e waits next =
-        covered safe i e λ ((_, allowed), _). silent next e unfenced (answer (choose allowed))
+    stays (ask (chose _) _) e waits next =
+        covered safe i e λ ((_, allowed), _). silent next e unfenced (answer (chose allowed))
     stays (ask (getModify _) _) e waits next = silent next e unfenced (answer getModify)
     stays (ask (scanNonzero _) _) e waits next = silent next e unfenced (answer scanNonzero)
     stays (ask (pinRead _) _) e waits next = silent next e unfenced (answer pinRead)
     stays (ask (peek _) _) e waits next = silent next e unfenced (answer peek)
-    stays (ask (pinLoose _) _) e waits next = silent next e unfenced (answer (pinLoose []))
+    stays (ask (pinLose _) _) e waits next = silent next e unfenced (answer (pinLose []))
     stays (ask (pin _) _) e waits next = silent next e unfenced (answer pin)
     stays (ask (unpin _) _) e waits next = silent next e unfenced (answer unpin)
     stays (ask (load a _) _) e waits next = covered safe i e λ granted.
@@ -581,7 +581,7 @@ module _ {I : Interface} {κ ω : Type 0} {isa : Isa} {h : UserConfig} {K : Kern
       after (ask _ k) _ _ _ _ _ _ (copyOut _ _ _ _) =
           via (Threads-get_set_same _ i _) (after (k tt) _)
 
-      rests_running : (rest : Prog Regs) {r : Regs} {d : Bool} {s : Closed I κ ω}
+      rests_running : (rest : Prog Regs) {r : Regs} {d : Bol} {s : Closed I κ ω}
           → Threads-get s.threads i ≡ Thread.running r d rest
           → Leads isa h K W start O s
       unfolding UserMachine.setThread

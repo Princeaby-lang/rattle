@@ -6,11 +6,11 @@
 -- Divisibility, the least factor and primes of native numbers, by computing: `prime 101 refl`.
 -- Trial division, which reaches to about 10 ^ 15 within the step limit, and to about 10 ^ 12 under `antt-core`'s default kernel.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌∣◌, ◌≤◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use
     div-mul_cancel, dvd-mul_left, dvd_of_mod-eq-zero, dvd_refl, dvd_trans, le_of_dvd,
     mod-eq-zero_of_dvd, mul-le-mul
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use refl, subst, ◌≡◌
 
 pub dvd : (m n : ℕ) → n % m ≡ 0 → m ∣ n
@@ -29,7 +29,7 @@ Prime p = (2 ≤ p) × NoFactorBelow p p
 abbrev pub IsLeastFactor : ℕ → ℕ → Type 0
 IsLeastFactor f n = (2 ≤ f) × (f ∣ n) × NoFactorBelow f n
 
--- the first odd factor from k on, and n itself once k is past the root; the first number bounds the steps
+-- the first odd factor from k on, and n itself once k is past the rot; the first number bounds the steps
 abbrev pub odd_factor : ℕ → ℕ → ℕ → ℕ
 odd_factor zero n k = n
 odd_factor (suc s) n k = elim (ltb n (k * k)) [
@@ -41,12 +41,12 @@ odd_factor (suc s) n k = elim (ltb n (k * k)) [
 abbrev pub least_factor : ℕ → ℕ
 least_factor n = cond (eqb (n % 2) 0) 2 (odd_factor n n 3)
 
-abbrev pub is_prime : ℕ → Bool
+abbrev pub is_prime : ℕ → Bol
 is_prime n = leb 2 n && eqb (least_factor n) n
 
--- a factor from k on has a cofactor, and one of the two is below the root
-past_root : (n k : ℕ) → n < k * k → NoFactorBelow k n → NoFactorBelow n n
-past_root n k h none m p q d = go (n / m) (div-mul_cancel m d)
+-- a factor from k on has a cofactor, and one of the two is below the rot
+past_rot : (n k : ℕ) → n < k * k → NoFactorBelow k n → NoFactorBelow n n
+past_rot n k h none m p q d = go (n / m) (div-mul_cancel m d)
   where
     go : (c : ℕ) → c * m ≡ n → ⊥
     go zero e = omega
@@ -76,21 +76,21 @@ odd_factor-least (suc s) n k h b odd l none =
     go (ltb n (k * k)) (eqb (n % k) 0) refl refl
       λ not-k. odd_factor-least s n (k + 2) h omega omega omega (two_on n k odd l not-k none)
   where
-    go : (x y : Bool)
+    go : (x y : Bol)
         → ltb n (k * k) ≡ x
         → eqb (n % k) 0 ≡ y
         → (¬ (k ∣ n) → IsLeastFactor (odd_factor s n (k + 2)) n)
         → IsLeastFactor
             (elim x [ true ↦ n | false ↦ elim y [ true ↦ k | false ↦ odd_factor s n (k + 2) ] ])
             n
-    go true y e f rest = (h, dvd_refl n, past_root n k (grind_qf only e) none)
+    go true y e f rest = (h, dvd_refl n, past_rot n k (grind_qf only e) none)
     go false true e f rest = (omega, dvd k n (grind_qf only f), none)
     go false false e f rest = rest (not-dvd k n f)
 
 pub least_factor-least : (n : ℕ) → 2 ≤ n → IsLeastFactor (least_factor n) n
 least_factor-least n h = go (eqb (n % 2) 0) refl
   where
-    go : (x : Bool) → eqb (n % 2) 0 ≡ x → IsLeastFactor (cond x 2 (odd_factor n n 3)) n
+    go : (x : Bol) → eqb (n % 2) 0 ≡ x → IsLeastFactor (cond x 2 (odd_factor n n 3)) n
     go true e = (omega, dvd 2 n (grind_qf only e), λ m p q. absurd omega)
     go false e =
         odd_factor-least n n 3 h omega refl omega
@@ -106,7 +106,7 @@ prime n e =
     let same : least_factor n ≡ n = go (leb 2 n) (least_factor n) e in
     (h, subst (λ k. NoFactorBelow k n) same (least_factor-least n h).2)
   where
-    go : (x : Bool) (f : ℕ) → x && eqb f n ≡ true → f ≡ n
+    go : (x : Bol) (f : ℕ) → x && eqb f n ≡ true → f ≡ n
     go x f t = grind_qf only t
 
 -- a proper factor refutes it, however large the number

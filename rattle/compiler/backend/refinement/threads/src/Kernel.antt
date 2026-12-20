@@ -11,9 +11,9 @@ from RattleFunction.Processor use Processor
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Options use all, any
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 use std.Option
 from std.Option use Option, none, some
@@ -24,7 +24,7 @@ pub record LentStack : Type 0 where
   pub bytes : Range
   pub returns_to : ℕ  -- what their last word holds
 
-abbrev pub in_lent : Option LentStack → (address : ℕ) → Bool
+abbrev pub in_lent : Option LentStack → (address : ℕ) → Bol
 in_lent (some it) address = in_range it.bytes address
 in_lent none _ = false
 
@@ -97,7 +97,7 @@ IsEnough _ none = Unit
 IsEnough (some wanted) (some asked) = wanted ≤ asked
 IsEnough none (some _) = ⊥
 
-abbrev pub changes_pages : Service → Bool
+abbrev pub changes_pages : Service → Bol
 changes_pages (maps _) = true
 changes_pages (unmaps _) = true
 changes_pages (remaps _ _) = true
@@ -105,23 +105,23 @@ changes_pages (advises _) = true
 changes_pages (discards _) = true
 changes_pages _ = false
 
-abbrev pub in_ranges : List Range → (address : ℕ) → Bool
+abbrev pub in_ranges : List Range → (address : ℕ) → Bol
 in_ranges parts address = any (λ part. in_range part address) parts
 
 -- The kernel may use these bytes at any time until it has answered.
-abbrev pub kernel_reads : Service → (address : ℕ) → Bool
+abbrev pub kernel_reads : Service → (address : ℕ) → Bol
 kernel_reads (transfers it) = in_ranges it.sent
 kernel_reads (waits _ _ (some timeout)) = in_range timeout
 kernel_reads (sets_up settings) = in_range settings
 kernel_reads _ = λ _. false
 
-abbrev pub kernel_writes : Service → (address : ℕ) → Bool
+abbrev pub kernel_writes : Service → (address : ℕ) → Bol
 kernel_writes (transfers it) = λ address. in_lent it.lent address || in_ranges it.filled address
 kernel_writes (reads_size size place) = in_range (answer_at size place)
 kernel_writes _ = λ _. false
 
 -- Those that take its answer.
-abbrev pub kernel_fills : Service → (address : ℕ) → Bool
+abbrev pub kernel_fills : Service → (address : ℕ) → Bol
 kernel_fills (transfers it) = in_ranges it.filled
 kernel_fills service = kernel_writes service
 
@@ -139,7 +139,7 @@ filled_with (part ∷ parts) (first ∷ rest) old = filled_with parts rest λ ad
       (get_or first (address - part.start) 0) (old address)
 filled_with _ _ old = old
 
-abbrev pub fits_buffers : List Range → (received : List (List ℕ)) → Bool
+abbrev pub fits_buffers : List Range → (received : List (List ℕ)) → Bol
 fits_buffers _ [] = true
 fits_buffers [] (_ ∷ _) = false
 fits_buffers (part ∷ parts) (first ∷ rest) =

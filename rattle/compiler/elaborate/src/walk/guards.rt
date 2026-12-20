@@ -52,16 +52,16 @@ pub(crate) struct Guarded<'a> {
     pub(crate) pattern: Pattern,
     pub(crate) place: Place,
     pub(crate) guard: Expr,
-    pub(crate) is_used_up: bool,
+    pub(crate) is_used_up: bol,
 }
 
-/// A pattern that `view` has still to look at.
+/// A pattern that `view` has still to lok at.
 #[derive(Clone, Copy)]
 struct View {
     stage: Stage,
     pattern: Pattern,
     place: Place,
-    binds: bool,
+    binds: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -185,7 +185,7 @@ impl<'a> Walk<'a> {
     }
 
     /// The first `|` that has no alternative chosen, of those where the choice matters to a guard.
-    pub(crate) fn first_to_choose(&self, pattern: Pattern) -> Option<Run>
+    pub(crate) fn first_to_chose(&self, pattern: Pattern) -> Option<Run>
         requires known { IsReady self.now × HasPattern self.now pattern }
         ensures typed { IfSome result (HasRun self.now.tree.now Column.subpatterns) }
     {
@@ -199,7 +199,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether the choice matters at any `|` in a pattern that has no alternative chosen.
-    fn matters_to_guard(&self, pattern: Pattern) -> bool
+    fn matters_to_guard(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Patterns::new(self.tree, pattern);
@@ -262,7 +262,7 @@ impl<'a> Walk<'a> {
         // Each alternative to try, with how many are chosen before it.
         let mut waiting = Preorder::empty();
         while choices.len() <= self.cx.types.limits().max_guarded_alternatives {
-            match self.first_to_choose(pattern) {
+            match self.first_to_chose(pattern) {
                 Some(all) => waiting.enter_with(self.tree.subpatterns(all), self.chosen.len()),
                 None => choices.push(self.chosen.to_vec()),
             }
@@ -279,7 +279,7 @@ impl<'a> Walk<'a> {
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Postorder::new((0, pattern));
-        loop {
+        lop {
             match walk.step() {
                 walk::Step::Enter(part) => match self.tree.pattern_kind(part.1) {
                     PatternKind::Binding(_, _, Some(inner)) | PatternKind::Deref(inner) => {
@@ -387,7 +387,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// Nothing is moved until the guard holds, and it can't change what any arm looks at.
+    /// Nothing is moved until the guard holds, and it can't change what any arm loks at.
     pub(crate) fn guard(&mut self, todo: &mut Tasks<'a>, it: Guarded<'a>, otherwise: Depth)
         requires otherwise { otherwise < depth_of self.old }
         requires known { IsReady self.old × CanGuard self.old it }
@@ -425,7 +425,7 @@ impl<'a> Walk<'a> {
     {
         let places = self.open.draft.places();
         for &place in frozen {
-            if places.root(place) == place && place != places.root(subject) {
+            if places.rot(place) == place && place != places.rot(subject) {
                 add_once(holders, place);
             }
         }
@@ -452,7 +452,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Says whether it may add a place. It passes over the guard's own.
-    fn view_other_arm(&mut self, it: Guarded<'a>, index: usize, frozen: &mut Vec<Place>) -> bool
+    fn view_other_arm(&mut self, it: Guarded<'a>, index: usize, frozen: &mut Vec<Place>) -> bol
         requires frozen { HasAll self.old frozen.old }
         requires known { IsReady self.old × CanGuard self.old it }
         ensures keeps { Keeps self.old self.new }
@@ -482,7 +482,7 @@ impl<'a> Walk<'a> {
         ensures { Keeps self.old self.new }
     {
         self.thaw(span, holders);
-        // The subject's own loans last through the guard, even if no later arm looks at it again.
+        // The subject's own loans last through the guard, even if no later arm loks at it again.
         if !holders.is_empty() {
             self.push(span, Op::Mention(place));
         }
@@ -495,7 +495,7 @@ impl<'a> Walk<'a> {
         &mut self,
         pattern: Pattern,
         place: Place,
-        binds: bool,
+        binds: bol,
         borrowed: &[Variable],
         frozen: &mut Vec<Place>,
     )
@@ -540,7 +540,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// The array is frozen too, so that no pointer to it changes.
+    /// The array is frozen to, so that no pointer to it changes.
     fn lend_subarray(&mut self, it: View, margins: Margins, frozen: &mut Vec<Place>) -> Place
         requires it { HasView self.old it }
         requires frozen { HasAll self.old frozen.old }

@@ -92,7 +92,7 @@ fn verdict(text: &str) -> (Status, Option<EK>) {
 }
 
 const ADMITTED: (Status, Option<EK>) = (Status::Admitted, None);
-const NO_PROOF: (Status, Option<EK>) = (Status::Rejected, Some(EK::NoProofFound));
+const NO_PROOF: (Status, Option<EK>) = (Status::Rejected, Some(EK::NoProfFound));
 
 /// What `it`'s first error says, all of it.
 fn refusal(text: &str) -> String {
@@ -249,7 +249,7 @@ fn a_count_that_is_spent_on_the_premises_is_told() {
                  axiom pr : ℕ → ℕ → ℕ\naxiom Pq : ℕ → Type 0\n\n\
                  it : (a b c : ℕ) → Pq (pr a (pr b c)) → Pq (pr (v a) (pr (v b) (v c)))\nit a b c h = search (v-if, yes)";
     assert_eq!(verdict(three), ADMITTED);
-    // (too small a count is told as that; from some count on the proof is found)
+    // (to small a count is told as that; from some count on the prof is found)
     let mut found = false;
     for fits in 1..=20 {
         let d = report(&format!("{three} fits {fits}"));
@@ -315,7 +315,7 @@ fn stops_in(v: &serde_json::Value, out: &mut Vec<serde_json::Value>) {
     }
 }
 
-/// Sets that would rewrite for ever end in a refusal that says so, and soon.
+/// Sets that would rewrite for ever end in a refusal that says so, and son.
 #[test]
 fn equations_that_go_on_for_ever_end_the_rule() {
     let more = "mix : ℕ → ℕ → ℕ\nmix a b = zero\n\nmix-comm : (a b : ℕ) → mix a b ≡ mix b a\nunfolding mix\nmix-comm a b = λ _. zero\n\n\
@@ -342,7 +342,7 @@ fn equations_that_go_on_for_ever_end_the_rule() {
     ] {
         let d = report(&format!("{more}{text}"));
         assert_eq!(d.status, Status::Rejected, "{text}");
-        assert_eq!(d.errors[0].kind, EK::NoProofFound, "{text}");
+        assert_eq!(d.errors[0].kind, EK::NoProfFound, "{text}");
         assert!(
             d.steps.elaboration < 10_000,
             "{text}: {} steps",
@@ -363,19 +363,19 @@ fn equations_that_go_on_for_ever_end_the_rule() {
     for (text, clause, datum) in [
         (
             "it : (a : ℕ) → Le (ping a) zero\nit a = search (ping-pong, pong-ping, le-refl)",
-            "a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list; what is tried: ",
+            "a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list; what is tried: ",
             stop(ring()),
         ),
         (
             "it : (a : ℕ) → Le (grow a) zero\nit a = search (grow-more, le-refl)",
-            "a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand; what is tried: ",
+            "a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without prof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the prof needs it, apply it by hand; what is tried: ",
             stop(
                 json!({ "form": "fits-its-own-result", "entry": lemma("grow-more"), "rounds": 8 }),
             ),
         ),
         (
             "it : (a : ℕ) → Le (wrap a) zero\nit a = search (wrap-more, le-refl)",
-            "a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `wrap-more` has rewritten a term to one that contains that same term, and then that copy too, 3 rounds in a row. `simp` stops here by a rule of thumb, without proof that `wrap-more` would be applied for ever. Take `wrap-more` out of the list; if the proof needs it, apply it by hand; what is tried: ",
+            "a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `wrap-more` has rewritten a term to one that contains that same term, and then that copy to, 3 rounds in a row. `simp` stops here by a rule of thumb, without prof that `wrap-more` would be applied for ever. Take `wrap-more` out of the list; if the prof needs it, apply it by hand; what is tried: ",
             stop(
                 json!({ "form": "puts-its-own-term-back", "entry": lemma("wrap-more"), "rounds": 3 }),
             ),
@@ -385,7 +385,7 @@ fn equations_that_go_on_for_ever_end_the_rule() {
             .message
             .to_string();
         let from = said
-            .find("a goal was left as it stood")
+            .find("a goal was left as it stod")
             .unwrap_or(said.len());
         let (_, matter) =
             super::matter_decl::found(&format!("{PRE}\n{more}{text}\n")).expect("has a matter");
@@ -414,7 +414,7 @@ fn equations_that_go_on_for_ever_end_the_rule() {
     );
 }
 
-/// An equation that fits its own result at any arguments is left out once it has looped, and the others rewrite the goal.
+/// An equation that fits its own result at any arguments is left out once it has loped, and the others rewrite the goal.
 #[test]
 fn an_equation_that_fits_its_own_result_is_left_out() {
     let more = "axiom get : ℕ → ℕ → ℕ\naxiom bk : ℕ → ℕ\naxiom R : ℕ → ℕ → Type 0\n\
@@ -448,7 +448,7 @@ fn rewritings_that_would_never_end_are_each_told_once() {
     assert_eq!(
         (&said[from..to], at.as_str(), stops.len()),
         (
-            ". In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the search that rewrites, a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without proof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the proof needs it, apply it by hand",
+            ". In the search that rewrites, a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list. In the search that rewrites, a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `grow-more` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result 8 rounds in a row, and stops here by a rule of thumb, without prof that `grow-more` would be applied for ever. Take `grow-more` out of the list; if the prof needs it, apply it by hand",
             "search (by-1, by-2, by-3, ping-pong, pong-ping, grow-more, le-refl)",
             2
         ),
@@ -459,10 +459,10 @@ fn rewritings_that_would_never_end_are_each_told_once() {
     assert_eq!(stops, [stop(ring()), stop(grows)]);
 }
 
-/// Where a proof is found all the same, a rewriting that was stopped is told in a note, whole. (The goals are rewritten only in the last search, which is made if the others find nothing: so here the proof needs a rewriting too. The premise of
+/// Where a prof is found all the same, a rewriting that was stopped is told in a note, whole. (The goals are rewritten only in the last search, which is made if the others find nothing: so here the prof needs a rewriting to. The premise of
 /// `by-le` would be rewritten for ever; that of `by-wz` comes to rest, and `le-refl` proves what is left.)
 #[test]
-fn a_rewriting_that_would_never_end_is_noted_where_a_proof_is_found() {
+fn a_rewriting_that_would_never_end_is_noted_where_a_prof_is_found() {
     let text = "wz : ℕ → ℕ\nwz n = n\n\nwz-is : (n : ℕ) → wz n ≡ n\nunfolding wz\nwz-is n = λ _. n\n\n\
                 axiom Q : ℕ → Type 0\naxiom by-le : (a : ℕ) → Le (ping a) zero → Q a\naxiom by-wz : (a : ℕ) → Le (wz a) a → Q a\n\n\
                 it : (a : ℕ) → Q a\nit a = search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)";
@@ -477,7 +477,7 @@ fn a_rewriting_that_would_never_end_is_noted_where_a_proof_is_found() {
         notes,
         [(
             "search (by-le, by-wz, le-refl, ping-pong, pong-ping, wz-is)",
-            "`search`: a goal was left as it stood, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list"
+            "`search`: a goal was left as it stod, because to rewrite it, as `simp` does, would never end. `simp` came back to a goal that it had already rewritten: `ping-pong`, `pong-ping` undo one another, so it would apply them for ever. Take one of them out of the list"
         )]
     );
 }
@@ -498,7 +498,7 @@ fn an_equation_whose_premise_wants_the_equation_ends() {
         "axiom again : (s : St) → Ok (back2 s) → back2 s ≡ s\n\nit : (s : St) → (back2 s).x ≡ s.x\nit s = search again",
     );
     assert_eq!(d.status, Status::Rejected);
-    assert_eq!(d.errors[0].kind, EK::NoProofFound);
+    assert_eq!(d.errors[0].kind, EK::NoProfFound);
     assert!(
         d.steps.elaboration < 20_000,
         "{} steps",
@@ -518,7 +518,7 @@ fn writes(n: usize) -> String {
 /// Where the kernel refuses a rewrite at many places, `search` does not spend its call on finding those at fault.
 #[test]
 fn telling_the_places_of_a_refused_line_apart_ends_with_the_count_of_steps() {
-    // (The kernel refuses to rewrite `back s` beside `v`, at 2¹¹, 2¹⁴ and 2²⁰ places. The look for a proof of the empty type, which comes later, proves the goal.)
+    // (The kernel refuses to rewrite `back s` beside `v`, at 2¹¹, 2¹⁴ and 2²⁰ places. The lok for a prof of the empty type, which comes later, proves the goal.)
     for (depth, left) in [(11, false), (14, true), (20, true)] {
         let lets: String = (1..=depth)
             .map(|i| format!("let a{i} : T = sep a{0} a{0} in ", i - 1))
@@ -535,7 +535,7 @@ fn telling_the_places_of_a_refused_line_apart_ends_with_the_count_of_steps() {
         let t = c.decls.last().expect("the declaration");
         assert_eq!(t.status, Status::Admitted, "{depth}: {:?}", t.errors);
         assert!(t.steps.elaboration < 2_000_000, "{depth}: {:?}", t.steps);
-        // (without that proof the refusal says whether something was left: 2¹¹ places are told apart)
+        // (without that prof the refusal says whether something was left: 2¹¹ places are told apart)
         let text = without.replace(" (x : X)", "").replace(" X x h", " X h");
         let c = antt_terms::with_large_stack(move |_| {
             check_file(&text, antt_terms::StackBudget::UNLIMITED)
@@ -568,10 +568,10 @@ fn a_rewriting_has_a_bound_on_its_rounds() {
     );
 }
 
-/// An equation that unfolds at other arguments in each round. Whether or not one of `simp`'s tests sees it, the rule ends soon, at the latest by the bound on its rounds, and the
+/// An equation that unfolds at other arguments in each round. Whether or not one of `simp`'s tests sees it, the rule ends son, at the latest by the bound on its rounds, and the
 /// refusal says that something was left untried.
 #[test]
-fn an_equation_that_unfolds_for_ever_ends_the_rule_soon() {
+fn an_equation_that_unfolds_for_ever_ends_the_rule_son() {
     let d = report(
         "axiom step : St → St\naxiom run : St → St\n\
          axiom run-more : (s : St) → run s ≡ record { x = (run (step s)).x; k = (run (step s)).k }\n\n\
@@ -654,7 +654,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
         .find(|note| note.contains("does not rewrite by")))
     .unwrap_or_else(|| panic!("no such note: {notes:?}"));
     assert!(
-        told.contains("`inj`: the side that would be looked for is a bare variable"),
+        told.contains("`inj`: the side that would be loked for is a bare variable"),
         "{told}"
     );
     assert!(
@@ -662,11 +662,11 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
         "{told}"
     );
     assert!(
-        told.contains("`hidden`: the side that would be looked for does not show its argument `b`"),
+        told.contains("`hidden`: the side that would be loked for does not show its argument `b`"),
         "{told}"
     );
     assert!(!told.contains("ping-pong"), "{told}");
-    // (an argument that stands only under a binder is found in the call's second attempt; the note of the first stands if that finds no proof)
+    // (an argument that stands only under a binder is found in the call's second attempt; the note of the first stands if that finds no prof)
     let beneath = "axiom F : (ℕ → ℕ) → ℕ\naxiom gg : ℕ → ℕ → ℕ\naxiom F-is : (n : ℕ) → F (λ w. gg n w) ≡ n\n\n";
     let d = report(&format!(
         "{beneath}it : (a : ℕ) → Le (F (λ w. gg a w)) (suc a)\nit a = search (F-is, le-refl)"
@@ -674,7 +674,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
     assert_eq!(d.status, Status::Rejected);
     assert!(
         (d.notes.iter()).any(|(_, note)| note.contains(
-            "`F-is`: the side that would be looked for shows its argument `n` only under a binder"
+            "`F-is`: the side that would be loked for shows its argument `n` only under a binder"
         )),
         "{:?}",
         d.notes
@@ -732,7 +732,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
             d.notes
         );
     }
-    // (an entry that is written in the call is named, whether or not a set of the same call holds it too, and in either order; the set's other members are not)
+    // (an entry that is written in the call is named, whether or not a set of the same call holds it to, and in either order; the set's other members are not)
     for (list, named, unnamed) in [
         ("(inj, S)", "`inj`", "`hidden`"),
         ("(S, inj)", "`inj`", "`hidden`"),
@@ -772,7 +772,7 @@ fn an_entry_that_ends_in_a_path_and_is_no_equation_is_told() {
 fn a_refusal_names_the_premise_that_was_wanted() {
     let said = refusal("it : (s : St) → (back2 s).x ≡ s.x\nit s = search back2-is");
     assert!(
-        said.contains("`back2-is` fits a part of the goal, and was not applied there: no proof was found of its premise `Ok s`"),
+        said.contains("`back2-is` fits a part of the goal, and was not applied there: no prof was found of its premise `Ok s`"),
         "{said}"
     );
     let said = refusal(
@@ -785,9 +785,9 @@ fn a_refusal_names_the_premise_that_was_wanted() {
     );
 }
 
-/// Where others read the proof, a note shows it. What it shows, written in the call's place, is admitted.
+/// Where others read the prof, a note shows it. What it shows, written in the call's place, is admitted.
 #[test]
-fn the_proof_that_is_shown_reads_back() {
+fn the_prof_that_is_shown_reads_back() {
     for (signature, call) in [
         (
             "it : (k : ℕ) → (back (record { x = zero; k = k })).x ≡ zero\nit k =",
@@ -816,7 +816,7 @@ fn the_proof_that_is_shown_reads_back() {
                     .split_once("`. There is no")
                     .map(|(term, _)| term.to_string())
             })
-            .unwrap_or_else(|| panic!("no note shows the proof: {:?}", d.notes));
+            .unwrap_or_else(|| panic!("no note shows the prof: {:?}", d.notes));
         assert!(shown.contains("coe 1 0"), "{shown}");
         assert_eq!(
             verdict(&format!("{signature} {shown}")),
@@ -876,7 +876,7 @@ fn towers(of: &str, two: &str, n: usize) -> String {
 }
 
 /// A goal that is a small graph and a large tree, as the states of a program's model are. What the search adds to `simp`'s rounds goes by the graph: how a goal is known, the rule's
-/// term, and the proof that goes to the kernel. The sharing runs through calls of a function that does not unfold, and through a constructor. (Not so at a path that is left to the
+/// term, and the prof that goes to the kernel. The sharing runs through calls of a function that does not unfold, and through a constructor. (Not so at a path that is left to the
 /// constant path: there the kernel compares two graphs under a dimension, for `simp` as for this.)
 #[test]
 fn a_goal_that_shares_its_parts_costs_its_graph() {
@@ -907,7 +907,7 @@ fn a_goal_that_shares_its_parts_costs_its_graph() {
             format!("{built}\nit : (a : ℕ) → Pq (t20 (lf (u a)))\nit a = search u-is"),
             Status::Rejected,
         ),
-        // (where a note shows the proof)
+        // (where a note shows the prof)
         (
             format!(
                 "{calls}\nabbrev it : (a : ℕ) → Pq (t20 a) → Pq (t20 (u a))\nit a h = search u-is"
@@ -963,7 +963,7 @@ fn a_failing_call_grows_linearly_in_the_places_whose_premise_fails() {
         let d = report(&places(n));
         assert_eq!(
             (d.status, d.errors[0].kind.clone()),
-            (Status::Rejected, EK::NoProofFound),
+            (Status::Rejected, EK::NoProfFound),
             "{n}"
         );
         d.steps.largest_task.elaboration
@@ -989,11 +989,11 @@ data Q (X : Type 0) (f : X → ℕ) : Type 0 where
 K : {X Y : Type 0} → (X → Y) → X → ℕ
 K f x = zero
 
-look : {B : Type 0} → Ls (ℕ × B) → ℕ → Ls B
-look l n = nil
+lok : {B : Type 0} → Ls (ℕ × B) → ℕ → Ls B
+lok l n = nil
 
 abbrev Map : Type 0 → Type 0
-Map B = Q (Ls (ℕ × B)) (K (look {B = B}))
+Map B = Q (Ls (ℕ × B)) (K (lok {B = B}))
 
 it : (A B C : Type 0) → A ≡ B → ";
     for (goal, list, status) in [
@@ -1029,7 +1029,7 @@ map-app f nil m = λ i. map f m
 map-app f (cons x l) m = λ i. cons (f x) (map-app f l m i)
 
 it : (m a b : ℕ) (g : ℕ → ℕ → ℕ) (l k : Ls) (P : Ls → Type 0) → ";
-    for (goal, proof, status) in [
+    for (goal, prof, status) in [
         (
             "a ≡ b → map (g a) (app (cons m l) k) ≡ app (map (g b) (cons m l)) (map (g a) k)",
             "e = search (map-app, e)",
@@ -1056,7 +1056,7 @@ it : (m a b : ℕ) (g : ℕ → ℕ → ℕ) (l k : Ls) (P : Ls → Type 0) → 
             Status::Rejected,
         ),
     ] {
-        let d = report(&format!("{lists}{goal}\nit m a b g l k P {proof}"));
-        assert_eq!(d.status, status, "{proof}: {:?}", d.errors);
+        let d = report(&format!("{lists}{goal}\nit m a b g l k P {prof}"));
+        assert_eq!(d.status, status, "{prof}: {:?}", d.errors);
     }
 }

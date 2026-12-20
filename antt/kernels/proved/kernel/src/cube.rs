@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::{data, decl, kan};
 
 #[inline(always)]
-fn ends_meet(cx: T, v: T, at: usize) -> bool {
+fn ends_meet(cx: T, v: T, at: usize) -> bol {
     same_dim(cx, kid(v, at), kid(v, at + 1))
 }
 
@@ -161,12 +161,12 @@ fn out_s(m: &mut M, g: &G, cx: T, t: T) -> T {
 }
 
 #[inline(always)]
-fn same_type(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn same_type(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     same(a, b) || knot::conv_ty(m, g, cx, a, b)
 }
 
 /// The domains and equivalences that two nodes carry, in each of a LIST of contexts.
-fn same_equivs(m: &mut M, g: &G, all: T, x: T, y: T) -> bool {
+fn same_equivs(m: &mut M, g: &G, all: T, x: T, y: T) -> bol {
     let ty = kan::equiv_type(m, g, kid(x, 1), kid(x, 2));
     let mut k = 0;
     while k < len(all) {
@@ -181,7 +181,7 @@ fn same_equivs(m: &mut M, g: &G, all: T, x: T, y: T) -> bool {
 }
 
 /// Two nodes carry equal r, A, B and e. V is not injective in the model, so typing does not say so.
-fn same_v(m: &mut M, g: &G, cx: T, x: T, y: T) -> bool {
+fn same_v(m: &mut M, g: &G, cx: T, x: T, y: T) -> bol {
     if !same_dim(cx, kid(x, 0), kid(y, 0)) || !same_type(m, g, cx, kid(x, 2), kid(y, 2)) {
         return false;
     }
@@ -195,7 +195,7 @@ fn same_v(m: &mut M, g: &G, cx: T, x: T, y: T) -> bool {
 }
 
 /// Two lines of types.
-fn same_line(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+fn same_line(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let sort = mk0(m, DIMT, 0);
     let z = fvar(m, above(above(top(cx), a), b), sort);
     let a = app(m, a, z);
@@ -203,7 +203,7 @@ fn same_line(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
     knot::conv_ty(m, g, cx, a, b)
 }
 
-fn same_tube(m: &mut M, g: &G, cx: T, phi: T, a: T, b: T) -> bool {
+fn same_tube(m: &mut M, g: &G, cx: T, phi: T, a: T, b: T) -> bol {
     if same(a, b) {
         return true;
     }
@@ -219,7 +219,7 @@ fn same_tube(m: &mut M, g: &G, cx: T, phi: T, a: T, b: T) -> bool {
 }
 
 /// Two nodes carry equal r, s, A, φ and B.
-fn same_composite(m: &mut M, g: &G, cx: T, x: T, y: T) -> bool {
+fn same_composite(m: &mut M, g: &G, cx: T, x: T, y: T) -> bol {
     same_dim(cx, kid(x, 0), kid(y, 0))
         && same_dim(cx, kid(x, 1), kid(y, 1))
         && same_type(m, g, cx, kid(x, 2), kid(y, 2))

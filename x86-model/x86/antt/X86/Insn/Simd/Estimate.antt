@@ -19,7 +19,7 @@ use X86.Config.ChipResult.{ChipResult}
 use X86.Config.ChipResult.ChipResult.{rcp, rcp14, rcpBf16, rsqrt, rsqrt14, rsqrtBf16}
 use X86.Config.Choice.{Choice}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBool, eqNat, false, modNat, mulNat, subNat, true,
+  Bol, List, Nat, [], addNat, divNat, eqBol, eqNat, false, modNat, mulNat, subNat, true,
   if◌then◌else◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.Sem.Sem
@@ -49,15 +49,15 @@ Accuracy-error (fine bfloat16) = 65
 Accuracy-error (fine _) = 1
 
 -- The order of the bound: the coarse and half-precision estimates may reach it.
-unfoldable pub Accuracy-within : (x y : Nat) → Accuracy → Bool
+unfoldable pub Accuracy-within : (x y : Nat) → Accuracy → Bol
 Accuracy-within x y coarse = x ≤ᵇ y
 Accuracy-within x y (fine half) = x ≤ᵇ y
 Accuracy-within x y (fine _) = x <ᵇ y
 
--- The result `y` solves `y ^ root * x = 1`.
-unfoldable pub EstimateOp-root : EstimateOp → Nat
-EstimateOp-root rcp = 1
-EstimateOp-root rsqrt = 2
+-- The result `y` solves `y ^ rot * x = 1`.
+unfoldable pub EstimateOp-rot : EstimateOp → Nat
+EstimateOp-rot rcp = 1
+EstimateOp-rot rsqrt = 2
 
 unfoldable pub EstimateOp-result : EstimateOp → Accuracy → ChipResult
 EstimateOp-result rcp coarse = rcp
@@ -67,7 +67,7 @@ EstimateOp-result rsqrt (fine bfloat16) = rsqrtBf16
 EstimateOp-result rcp (fine _) = rcp14
 EstimateOp-result rsqrt (fine _) = rsqrt14
 
--- The true result; a root is rounded down to a whole unit.
+-- The true result; a rot is rounded down to a whole unit.
 unfoldable pub EstimateOp-exact : (t : FloatFormat) → EstimateOp → FloatValue → ExactResult
 EstimateOp-exact t rsqrt (finite false u) =
     if u == 0 then infinite false else ratio false (Nat.sqrt (one t ^ 3 / u)) 1
@@ -78,11 +78,11 @@ EstimateOp-exact t _ v = div t (finite false (one t)) v
 -- Whether a magnitude is allowed for an operand of `u` units. An estimate below the normal range
 -- becomes zero, or a denormal that may be off by one more unit.
 unfoldable pub withinError :
-    (t : FloatFormat) (c : Mxcsr) (a : Accuracy) (root u : Nat) (result : FloatValue) → Bool
-withinError t c a root u result =
-    let product : Nat → Nat = λ v. (2 ^ 14 * v) ^ root * u in
-    let low = (2 ^ 14 - Accuracy-error a) ^ root * one t ^ (root + 1) in
-    let high = (2 ^ 14 + Accuracy-error a) ^ root * one t ^ (root + 1) in
+    (t : FloatFormat) (c : Mxcsr) (a : Accuracy) (rot u : Nat) (result : FloatValue) → Bol
+withinError t c a rot u result =
+    let product : Nat → Nat = λ v. (2 ^ 14 * v) ^ rot * u in
+    let low = (2 ^ 14 - Accuracy-error a) ^ rot * one t ^ (rot + 1) in
+    let high = (2 ^ 14 + Accuracy-error a) ^ rot * one t ^ (rot + 1) in
     elim result [
       | finite _ v ↦
           if smallestNormal t ≤ᵇ v
@@ -93,10 +93,10 @@ withinError t c a root u result =
     ]
 
 -- A fine estimate is exact when the result is a power of two. SDM 2C VRCP14PD, VRSQRT14PD.
-unfoldable pub Accuracy-exactOn : (root u : Nat) → Accuracy → Bool
-Accuracy-exactOn root u coarse = false
-Accuracy-exactOn root u (fine p) =
-    u == 2 ^ Nat.log2 u && (Nat.log2 u + Nat.log2 (one (Precision-format p))) % root == 0
+unfoldable pub Accuracy-exactOn : (rot u : Nat) → Accuracy → Bol
+Accuracy-exactOn rot u coarse = false
+Accuracy-exactOn rot u (fine p) =
+    u == 2 ^ Nat.log2 u && (Nat.log2 u + Nat.log2 (one (Precision-format p))) % rot == 0
 
 -- Only the two denormal switches matter.
 unfoldable pub Accuracy-control : Accuracy → Sem Mxcsr
@@ -118,13 +118,13 @@ estimate op a c x =
       | finite s u ↦ elim (unpack t c best) [
         | finite _ _ ↦ do
           if (← usuallyIf Choice.estimateOnlyBounded true
-                (Accuracy-exactOn (EstimateOp-root op) u a))
+                (Accuracy-exactOn (EstimateOp-rot op) u a))
               then pure best
               else boundedResult (EstimateOp-result op a)
                   [ Bits.toNat x, if c.flushToZero then 1 else 0 ]
                   (λ y.
                     Bits.msb y == s
-                    && withinError t c a (EstimateOp-root op) u (unpack t Mxcsr.initial y))
+                    && withinError t c a (EstimateOp-rot op) u (unpack t Mxcsr.initial y))
                   best
         | _ ↦ pure best
       ]

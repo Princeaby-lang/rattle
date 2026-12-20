@@ -29,7 +29,7 @@ impl Hasher for Words {
     }
 }
 
-/// Odd multipliers that no text can know, for a table whose keys a text may choose.
+/// Odd multipliers that no text can know, for a table whose keys a text may chose.
 pub fn drawn<const N: usize>() -> [u64; N] {
     let state = std::hash::RandomState::new();
     std::array::from_fn(|k| state.hash_one(k) | 1)

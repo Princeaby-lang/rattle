@@ -7,19 +7,19 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from RattleDenotation.Operations use Call, Op, on_world, plain
 from RattleLanguage.Bytes use Bytes, Range, in_range, is_inside, overwrite, range
 from RattleLanguage.MemoryOp use store
-from RattleLanguage.Proofs.Bytes use overwrite_outside
+from RattleLanguage.Profs.Bytes use overwrite_outside
 from RattleLanguage.Value use BlockId, Byte, Provenance, to_block, uninit
-from RattleMirOptimizer.Proofs.Hiding.Extending use IsSound, same_or_not
-from RattleMirOptimizer.Proofs.Hiding.Known use
+from RattleMirOptimizer.Profs.Hiding.Extending use IsSound, same_or_not
+from RattleMirOptimizer.Profs.Hiding.Known use
     bytes_within, joined, joined_right, overwrite_is_known, with_block
-from RattleMirOptimizer.Proofs.Hiding.Laws use holding-other, holding-same
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Laws use holding-other, holding-same
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Carries, Grows, Held, IsWithin, Known, KnowsBytes, KnowsOperation, KnowsProvenance,
     Private, Secrets, Stored, holding, knowing, read_private, recalling, replaced, replacement,
     stored_after, stored_by
 from RattleTrees.Node use ◌⊕◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -30,7 +30,7 @@ pub reads_alike : (part : Range) (a b : ℕ → Byte) (address size : ℕ)
     → read_private a address size ≡ read_private b address size
 reads_alike part a b address size inside same = fun_ext λ i. by_test i _ refl
   where
-    by_test : (i : ℕ) (test : Bool)
+    by_test : (i : ℕ) (test : Bol)
         → in_range (range 0 size) i ≡ test
         → read_private a address size i ≡ read_private b address size i
     by_test i true p = rw p (same (address + (i - 0)) (grind_qf only (p, inside)))
@@ -61,7 +61,7 @@ abbrev pub merged : (inner outer : Option Held) → Option Held
 merged (some inner) outer = some (across inner outer)
 merged none outer = outer
 
--- The whole recalls the store too, or it went to a block that the inner step keeps private.
+-- The whole recalls the store to, or it went to a block that the inner step keeps private.
 abbrev pub IsShared : (all outer inner : Secrets) → Option Stored → Type 0
 IsShared all outer inner stored =
     (it : Stored)
@@ -123,7 +123,7 @@ in_neither :
 in_neither none _ p = (refl, p)
 in_neither (some it) outer p = absurd (none-ne-some (across it outer) (sym p))
 
-unless_known : (a b : Bool) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
+unless_known : (a b : Bol) → (a ≡ true → b ≡ true) → b ≡ false → a ≡ false
 unless_known false _ _ _ = refl
 unless_known true _ implies p = absurd (false≢true (sym p ∙ implies refl))
 
@@ -163,7 +163,7 @@ pub stored_is_known : (known : Known) (o : (Op ⊕ Call).Operation) (it : Stored
 stored_is_known known (inl (on_world (plain (store pointer size _ bytes)))) it knows =
     by_test (eqb size 0)
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → cond test none (some (some (stored_by pointer size bytes))) ≡ some (some it)
         → KnowsProvenance known it.provenance × KnowsBytes known it.contents
     by_test true never = absurd (none-ne-some _ never)
@@ -217,9 +217,9 @@ mod _ {all outer inner : Secrets} (it : Between all outer inner) where
       hides = λ id p. by_test id (more.has id) refl p;
     }
       where
-        by_test : (id : BlockId) (b : Bool)
+        by_test : (id : BlockId) (b : Bol)
             → more.has id ≡ b
-            → std.Bool.◌||◌ b (inner.known.has id) ≡ true
+            → std.Bol.◌||◌ b (inner.known.has id) ≡ true
             → inner.own id ≡ none
         by_test id true p _ = (is_free id (grows.hides id p)).0
         by_test id false _ q = it.inner_sound id q
@@ -231,9 +231,9 @@ mod _ {all outer inner : Secrets} (it : Between all outer inner) where
       hides = λ id p. by_test id (more.has id) refl p;
     }
       where
-        by_test : (id : BlockId) (b : Bool)
+        by_test : (id : BlockId) (b : Bol)
             → more.has id ≡ b
-            → std.Bool.◌||◌ b (outer.known.has id) ≡ true
+            → std.Bol.◌||◌ b (outer.known.has id) ≡ true
             → outer.own id ≡ none
         by_test id true p _ = (is_free id (grows.hides id p)).1
         by_test id false _ q = it.outer_sound id q

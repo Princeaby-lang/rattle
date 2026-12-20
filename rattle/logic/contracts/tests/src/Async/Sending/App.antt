@@ -46,7 +46,7 @@ from RattleOwnership.Name {𝓁} use
     Name, Subtype, a_model, concrete_of, datum, fixed, item, sub_datum, unmarked
 from RattleOwnership.Needs use Needs
 from RattleOwnership.Place.Pin {𝓁} use pinned_place
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_static, ⊑_trans
 from RattleOwnership.References use mut, reference, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -56,23 +56,23 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Values use type_size, unit_type
 from RattleSep.Ghost {𝓁} use exclusive
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use lent_whole, points_room
+from RattleSep.Places.Laws {𝓁} use lent_whole, points_rom
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Known use Known, known_method, nothing_known
 from RattleSep.Statements.Steps {𝓁} use
-    aborting, assigning, looping_freely, repeating, returning, rewriting, switching
+    aborting, assigning, loping_freely, repeating, returning, rewriting, switching
 from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc', first, give₁, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, taken, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, taken, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
@@ -86,7 +86,7 @@ from RattleTypes.Pin {𝓁} use pin
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime, ghost, lend, take_back, within
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Ownership {𝓁} use pack, share, unpack
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -137,10 +137,10 @@ side_by id mailbox pre post = record {
   post = post;
 }
 
-abbrev pub outcome : (to_the_end : Bool) → ℕ
+abbrev pub outcome : (to_the_end : Bol) → ℕ
 outcome to_the_end = cond to_the_end 2 0
 
-abbrev pub working : (to_the_end : Bool) → Lifetime → (key γ : ℕ) → Pointer → Side
+abbrev pub working : (to_the_end : Bol) → Lifetime → (key γ : ℕ) → Pointer → Side
 working to_the_end κ key γ mailbox =
     side_by (worker_id to_the_end) mailbox (fmay_take κ key γ mailbox)
       (ftracks γ (number (outcome to_the_end)))
@@ -148,13 +148,13 @@ working to_the_end κ key γ mailbox =
 abbrev pub idling : Pointer → Side
 idling mailbox = side_by idle_id mailbox ftrue ftrue
 
-abbrev pub sends_id : (to_the_end : Bool) → ℕ
+abbrev pub sends_id : (to_the_end : Bol) → ℕ
 sends_id to_the_end = cond to_the_end 1132 1133
 
 pub data SendingDeclares : Callee → Row → Type (𝓁 + 1) where
   take_declared : (κ : Lifetime) (key γ : ℕ)
       → SendingDeclares (plain_callee take_id) (row_of (take_contract κ key γ))
-  worker_declared : (to_the_end : Bool) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
+  worker_declared : (to_the_end : Bol) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
       → SendingDeclares
           (plain_callee (worker_id to_the_end))
           (row_of (side_contract κ partial_fold (working to_the_end κ key γ mailbox)))
@@ -162,7 +162,7 @@ pub data SendingDeclares : Callee → Row → Type (𝓁 + 1) where
       → SendingDeclares
           (plain_callee idle_id)
           (row_of (side_contract κ partial_fold (idling mailbox)))
-  sends_declared : (to_the_end : Bool)
+  sends_declared : (to_the_end : Bol)
       → SendingDeclares (plain_callee (sends_id to_the_end)) (row_of (gives (outcome to_the_end)))
 
 abbrev pub waiting_meaning : Name → Definition
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           have [ "slot" ] [ "slot", "taken" ] (mono itself (along (λ m. own T m taken) full))
           loading _ _ "slot" refl itself
           assigning refl
-          storing "slot" refl (points_room _ _ _)
+          storing "slot" refl (points_rom _ _ _)
           have [ "slot" ] [ "slot" ] (
               alone
               ⨾ mono itself (data_in T (variant 0 []) (aggregate (concrete_of T) 0 no_values) refl)
@@ -290,7 +290,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           rewriting 4 refl (sym facts.value_is)
           assigning refl
           returning refl
-          leaving [ "taken" ] refl (choosing _ progress (data_out _ _ _ _ ⨾ first _))
+          leaving [ "taken" ] refl (chosing _ progress (data_out _ _ _ _ ⨾ first _))
 
   discards : (κ : Lifetime)
       → Declared
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
             λ _. record { fold = _; offers = λ _ _. (tt, tt) }))
         (impl_method bump_glue 0 0 all_known (declares library (bump_drop_declared κ)) refl, tt)
 
-  worker_meets : (to_the_end : Bool) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
+  worker_meets : (to_the_end : Bol) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
       → Implements
           (worker to_the_end)
           []
@@ -346,7 +346,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           cx ← obtain "cx" itself
           rewriting 6 refl cx.1
           progress ←
-              looping_freely (λ is_total. is_total)
+              loping_freely (λ is_total. is_total)
                 (record {
                   Ghost = Model;
                   locals = λ _. [];
@@ -387,7 +387,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
 
   -- ---- The first thread
 
-  worker_found : (to_the_end : Bool) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
+  worker_found : (to_the_end : Bol) (κ : Lifetime) (key γ : ℕ) (mailbox : Pointer)
       → IsCallOf (working to_the_end κ key γ mailbox)
   worker_found true κ key γ mailbox =
       known_method all_known (witness_of finisher_id no_args) 2 0 [] _ refl
@@ -395,7 +395,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
       known_method all_known (witness_of canceler_id no_args) 2 0 [] _ refl
 
   sends_meets :
-      (to_the_end : Bool) → Implements (sends to_the_end) [] (row_of (gives (outcome to_the_end)))
+      (to_the_end : Bol) → Implements (sends to_the_end) [] (row_of (gives (outcome to_the_end)))
   sends_meets to_the_end =
       implementing (sends to_the_end) [] (gives (outcome to_the_end)) all_known refl refl
         λ _ τ t _ suits. do
@@ -449,11 +449,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           let x = variant 1 [ unfinished m waiting.0 ]
           let parcel = aggregate (concrete_of (Parcel κ)) 1 (to_values [ boxed ])
           have [ "future", "block" ] [ "parcel" ] (
-              choosing _ (z.0, refl) itself
+              chosing _ (z.0, refl) itself
               ⨾ pin_box_in (unfinished m waiting.0) boxed F.self
               ⨾ alone
               ⨾ data_in (Parcel κ) x parcel refl)
-          have [] [ "waiting" ] (choosing _ waiting.0 (give refl) ⨾ on_left _ ⨾ waiting_in key γ x)
+          have [] [ "waiting" ] (chosing _ waiting.0 (give refl) ⨾ on_left _ ⨾ waiting_in key γ x)
           assigning refl
           _ ←
               invoking _ _
@@ -494,8 +494,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃libr
           loading _ _ "out" refl (u8_out _ _)
           returning refl
           releasing "mailbox" "mailbox's block" refl
-              (mono (for_each λ _. first _ ⨾ lent_whole _ _ _ ⨾ points_room _ _ _) itself)
-          releasing "out" "out's block" refl (mono (points_room _ _ _) itself)
+              (mono (for_each λ _. first _ ⨾ lent_whole _ _ _ ⨾ points_rom _ _ _) itself)
+          releasing "out" "out's block" refl (mono (points_rom _ _ _) itself)
           leaving [] refl (give refl)
 
   pub sending_proved : Proved sending_crate

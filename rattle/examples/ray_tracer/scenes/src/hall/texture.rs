@@ -3,9 +3,9 @@
 
 //! The hall's own noise.
 
-use crate::tools::curves::floor;
-use crate::tools::random::{scramble, smooth};
-use crate::tools::vector::{V, askew, v};
+use crate::tols::curves::flor;
+use crate::tols::random::{scramble, smoth};
+use crate::tols::vector::{V, askew, v};
 
 const ROW: i64 = 100_003;
 const SHEET: i64 = 10_000_000_019;
@@ -21,12 +21,12 @@ pub fn jitter(n: i64) -> V {
 
 /// A number for the unit cube that p is in.
 pub fn cell(p: V) -> i64 {
-    floor(p.x) + ROW * floor(p.y) + SHEET * floor(p.z)
+    flor(p.x) + ROW * flor(p.y) + SHEET * flor(p.z)
 }
 
 /// From -1 to 1.
 pub fn noise(p: V) -> f64 {
-    smooth(p, ROW, SHEET, |n| wobble(n))
+    smoth(p, ROW, SHEET, |n| wobble(n))
 }
 
 /// Layers of noise, each finer and fainter than the last, and askew to it.

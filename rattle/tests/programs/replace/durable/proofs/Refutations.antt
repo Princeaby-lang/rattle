@@ -11,30 +11,30 @@ from RattleDescriptions.Io.Sessions use Log, history, then_call
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use any
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-abbrev is_rename : Exchange → Bool
+abbrev is_rename : Exchange → Bol
 is_rename call = is_named "renameat2" call.request.name
 
-abbrev is_good_sync : Exchange → Bool
-is_good_sync call =
-    is_named "fsync" call.request.name && elim call.result as (λ _. Bool) [ pos _ ↦ true | _ ↦ false ]
+abbrev is_god_sync : Exchange → Bol
+is_god_sync call =
+    is_named "fsync" call.request.name && elim call.result as (λ _. Bol) [ pos _ ↦ true | _ ↦ false ]
 
-has_a_sync : {calls : List Exchange} → IsSynced calls → any is_good_sync calls ≡ true
+has_a_sync : {calls : List Exchange} → IsSynced calls → any is_god_sync calls ≡ true
 has_a_sync it =
     let (_, _, is, gave) = it.synced in
-    let is_good : is_good_sync it.sync ≡ true =
-      λ i. is_good_sync (record it.sync { request = is.0 i; result = gave i }) in
-    let is_among : any is_good_sync [ it.opening, it.resize, it.sync, it.close ] ≡ true =
-      grind only is_good in
-    ap (any is_good_sync) (sym it.are_all) ∙ is_among
+    let is_god : is_god_sync it.sync ≡ true =
+      λ i. is_god_sync (record it.sync { request = is.0 i; result = gave i }) in
+    let is_among : any is_god_sync [ it.opening, it.resize, it.sync, it.close ] ≡ true =
+      grind only is_god in
+    ap (any is_god_sync) (sym it.are_all) ∙ is_among
 
 syncs_first : (earlier : Log) (session : ℕ) (call : Exchange)
     → AllExpected (then_call earlier session call)
-    → (is_rename call ≡ false) ⊎ (any is_good_sync (history 1 earlier) ≡ true)
+    → (is_rename call ≡ false) ⊎ (any is_god_sync (history 1 earlier) ≡ true)
 syncs_first _ _ _ (_, renames _ it) = inr (has_a_sync it)
 syncs_first _ _ call (_, reads_a_clock is) = inl λ i. is_rename (record call { request = is.0 i })
 syncs_first _ _ call (_, creates is) = inl λ i. is_rename (record call { request = sym is i })

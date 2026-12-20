@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- One way to load a file. Searches for room go up if `mmapBase` is zero. Only what
+-- One way to load a file. Searches for rom go up if `mmapBase` is zero. Only what
 -- `Loaded` promises is mapped, and each page has the frame of the same number.
 use X86.Base.Address.{Contents, Contents-write, pageBytes}
 use X86.Base.Bits
@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, false, max, min, modNat, mulNat, none, some, subNat,
+  Bol, List, Nat, Option, [], addNat, divNat, false, max, min, modNat, mulNat, none, some, subNat,
   true, if◌then◌else◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.State.Control.{Flags-ofBits, SystemFlags-ofBits}
@@ -38,7 +38,7 @@ use X86User.Linux.Interface.{interface}
 use X86User.Linux.Mm.PageRange
 use X86User.Linux.Mm.PageRange.{nowhere, pagesFor}
 use X86User.Linux.Settings
-use X86User.Linux.State.{Boot, PageMap, PageRange, State, UserPage, Vdso-image}
+use X86User.Linux.State.{Bot, PageMap, PageRange, State, UserPage, Vdso-image}
 use X86User.Linux.State.PageState.{normal}
 use X86User.Machine.Interface.{U64}
 use X86User.Machine.UserMachine.{UserMachine}
@@ -59,8 +59,8 @@ stackTop launch x =
     else taskSize - Bits.toNat x.random / 2 ^ 64 % 2 ^ 22 * pageBytes
 
 -- Zero if searches only go up.
-unfoldable pub mmapBase : (boot : Boot) (launch : Launch) → Nat
-mmapBase boot launch = if launch.fixedLayout then Launch-fixedBase launch boot.settings else 0
+unfoldable pub mmapBase : (bot : Bot) (launch : Launch) → Nat
+mmapBase bot launch = if launch.fixedLayout then Launch-fixedBase launch bot.settings else 0
 
 unfoldable pub legacyBase : (launch : Launch) (x : LoaderChoices) → Nat
 legacyBase launch x =
@@ -68,9 +68,9 @@ legacyBase launch x =
     + (if launch.fixedLayout then 0 else Bits.toNat x.random / 2 ^ 96)
 
 -- The first of `count` free pages: the highest below `down`, or else the lowest from `up`.
-unfoldable pub findRoom : (taken : List PageRange) (down up count : Nat) → Nat
-findRoom taken down up count =
-    let free : Nat → Bool =
+unfoldable pub findRom : (taken : List PageRange) (down up count : Nat) → Nat
+findRom taken down up count =
+    let free : Nat → Bol =
       λ first. List.all taken λ r. PageRange.disjoint r (record { first = first; count = count }) in
     let below =
       List.filter (λ stop. 1 + count ≤ᵇ stop && stop ≤ᵇ down && free (stop - count))
@@ -83,32 +83,32 @@ findRoom taken down up count =
     else List.foldl max 0 below - count
 
 unfoldable pub place :
-    (boot : Boot) (launch : Launch) (x : LoaderChoices) (taken : List Image) (count : Nat) → Nat
-place boot launch x taken count =
-    findRoom (List.map imageSpan taken) (mmapBase boot launch) (legacyBase launch x) count
+    (bot : Bot) (launch : Launch) (x : LoaderChoices) (taken : List Image) (count : Nat) → Nat
+place bot launch x taken count =
+    findRom (List.map imageSpan taken) (mmapBase bot launch) (legacyBase launch x) count
     * pageBytes
 
 -- Where a movable file starts, before it is aligned.
-unfoldable pub wanted : (boot : Boot) (launch : Launch) (x : LoaderChoices) (e : Elf) → Nat
-wanted boot launch x e =
+unfoldable pub wanted : (bot : Bot) (launch : Launch) (x : LoaderChoices) (e : Elf) → Nat
+wanted bot launch x e =
     if Option.isSome e.interpreter
     then ELF_ET_DYN_BASE + (if launch.fixedLayout then 0 else slide x * 64)
-    else place boot launch x [] ((Elf.stop e - Elf.start e) / pageBytes)
+    else place bot launch x [] ((Elf.stop e - Elf.start e) / pageBytes)
 
 unfoldable pub program :
-    (boot : Boot) (launch : Launch) (x : LoaderChoices) (f : File) (e : Elf) → Image
-program boot launch x f e =
-    let start = wanted boot launch x e / Elf.maxAlignment e * Elf.maxAlignment e - Elf.skew e f in
+    (bot : Bot) (launch : Launch) (x : LoaderChoices) (f : File) (e : Elf) → Image
+program bot launch x f e =
+    let start = wanted bot launch x e / Elf.maxAlignment e * Elf.maxAlignment e - Elf.skew e f in
     record { file = f; elf = e; base = if e.kind == Elf.Kind.exec then 0 else start - Elf.start e }
 
 unfoldable pub interpreter :
-    (p : Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Option Image
-interpreter p boot launch x =
+    (p : Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Option Image
+interpreter p bot launch x =
     if Option.isNone p.elf.interpreter
     then none
     else Option.map
         (λ i.
-          let start = place boot launch x [ p ] ((Elf.stop i - Elf.start i) / pageBytes) in
+          let start = place bot launch x [ p ] ((Elf.stop i - Elf.start i) / pageBytes) in
           record {
             file = launch.interpreter;
             elf = i;
@@ -116,16 +116,16 @@ interpreter p boot launch x =
           })
         (Elf.parseInterpreter launch.interpreter)
 
-unfoldable pub vdsoCount : (boot : Boot) → Nat
-vdsoCount boot = Option.getD (Option.map (λ v. pagesFor (Vdso-image v).size) boot.vdsoFile) 0
+unfoldable pub vdsoCount : (bot : Bot) → Nat
+vdsoCount bot = Option.getD (Option.map (λ v. pagesFor (Vdso-image v).size) bot.vdsoFile) 0
 
 unfoldable pub vdso :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Nat
-vdso p l boot launch x = place boot launch x (p ∷ List.ofOption l) (vdsoCount boot)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Nat
+vdso p l bot launch x = place bot launch x (p ∷ List.ofOption l) (vdsoCount bot)
 
 unfoldable pub stack :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Stack.Args
-stack p l boot launch x =
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Stack.Args
+stack p l bot launch x =
     let described : List (U64 × Nat) =
       [
         (AT_PHDR, p.base + p.elf.phdr),
@@ -135,14 +135,14 @@ stack p l boot launch x =
         (AT_BASE, Option.getD (Option.map (λ i. i.base) l) 0),
         (AT_ENTRY, Image-entry p),
       ]
-      ++ List.map (λ _. (AT_SYSINFO_EHDR, vdso p l boot launch x)) (List.ofOption boot.vdsoFile) in
+      ++ List.map (λ _. (AT_SYSINFO_EHDR, vdso p l bot launch x)) (List.ofOption bot.vdsoFile) in
     record {
       path = launch.path;
       args = launch.args;
       env = launch.env;
       random = x.random;
       auxv =
-          List.map (λ y. (y.0, Bits.ofNat 64 y.1)) described ++ Launch-auxvOn launch boot.fsgsbase;
+          List.map (λ y. (y.0, Bits.ofNat 64 y.1)) described ++ Launch-auxvOn launch bot.fsgsbase;
     }
 
 unfoldable pub segmentAt : (p : Image) (a : Nat) → Option Elf.Segment
@@ -168,25 +168,25 @@ byteOf p a =
     Option.getD (Option.map (λ g. Elf.Segment-byte g p.file (a - p.base)) (segmentAt p a)) (0 # 8)
 
 unfoldable pub rsp :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Nat
-rsp p l boot launch x = Stack.Args-rsp (stack p l boot launch x) (stackTop launch x)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Nat
+rsp p l bot launch x = Stack.Args-rsp (stack p l bot launch x) (stackTop launch x)
 
 unfoldable pub stackLow :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Nat
-stackLow p l boot launch x =
-    min (rsp p l boot launch x / pageBytes)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Nat
+stackLow p l bot launch x =
+    min (rsp p l bot launch x / pageBytes)
       (stackTop launch x / pageBytes - Launch-mappedPages launch)
 
 unfoldable pub vdsoPages :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → PageRange
-vdsoPages p l boot launch x =
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → PageRange
+vdsoPages p l bot launch x =
     Option.getD
       (Option.map
         (λ v. record {
-          first = vdso p l boot launch x / pageBytes;
+          first = vdso p l bot launch x / pageBytes;
           count = pagesFor (Vdso-image v).size;
         })
-        boot.vdsoFile)
+        bot.vdsoFile)
       nowhere
 
 unfoldable pub pagesWith : (p : Image) (l : Option Image) (promised library : PageRange) → PageMap
@@ -210,36 +210,36 @@ pagesWith p l promised library = Table.ofFn λ page.
     else Option.or (mappingAt p page) (Option.bind l λ i. mappingAt i page)
 
 unfoldable pub pages :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → PageMap
-pages p l boot launch x =
-    pagesWith p l (PageRange.span (stackLow p l boot launch x) (stackTop launch x / pageBytes))
-      (vdsoPages p l boot launch x)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → PageMap
+pages p l bot launch x =
+    pagesWith p l (PageRange.span (stackLow p l bot launch x) (stackTop launch x / pageBytes))
+      (vdsoPages p l bot launch x)
 
 unfoldable pub imageWith :
-    (p : Image) (l : Option Image) (boot : Boot) (main library : PageRange) → Contents
-imageWith p l boot main library = Table.ofFn λ a.
+    (p : Image) (l : Option Image) (bot : Bot) (main library : PageRange) → Contents
+imageWith p l bot main library = Table.ofFn λ a.
     if PageRange.contains main (a / pageBytes) then byteOf p a
     else if PageRange.contains library (a / pageBytes)
     then Option.getD
-        (Option.map (λ v. File-get (Vdso-image v) (a - library.first * pageBytes)) boot.vdsoFile)
+        (Option.map (λ v. File-get (Vdso-image v) (a - library.first * pageBytes)) bot.vdsoFile)
         (0 # 8)
     else Option.getD (Option.map (λ i. byteOf i a) l) (0 # 8)
 
 unfoldable pub image :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Contents
-image p l boot launch x = imageWith p l boot (imageSpan p) (vdsoPages p l boot launch x)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Contents
+image p l bot launch x = imageWith p l bot (imageSpan p) (vdsoPages p l bot launch x)
 
 unfoldable pub contents :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → Contents
-contents p l boot launch x =
-    let pieces = Stack.Args-pieces (stack p l boot launch x) (stackTop launch x) in
-    Contents-write (image p l boot launch x)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → Contents
+contents p l bot launch x =
+    let pieces = Stack.Args-pieces (stack p l bot launch x) (stackTop launch x) in
+    Contents-write (image p l bot launch x)
       (List.flatMap (λ y. List.zip (List.range' y.0 (List.length y.1)) y.1) pieces)
 
 unfoldable pub regs :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices) → UserRegs
-regs p l boot launch x = record {
-  gpr = Table.set (Table.const (0 # 64)) Gpr.rsp (Bits.ofNat 64 (rsp p l boot launch x));
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices) → UserRegs
+regs p l bot launch x = record {
+  gpr = Table.set (Table.const (0 # 64)) Gpr.rsp (Bits.ofNat 64 (rsp p l bot launch x));
   rip = Bits.ofNat 64 (Image-entry (Option.getD l p));
   flags = Flags-ofBits (0 # 64);
   systemFlags = SystemFlags-ofBits X86_EFLAGS_IF;
@@ -259,37 +259,37 @@ regs p l boot launch x = record {
 }
 
 unfoldable pub processImage :
-    (p : Image) (l : Option Image) (boot : Boot) (launch : Launch) (x : LoaderChoices)
+    (p : Image) (l : Option Image) (bot : Bot) (launch : Launch) (x : LoaderChoices)
     → ProcessImage
-processImage p l boot launch x = record {
+processImage p l bot launch x = record {
   program = p;
   interpreter = l;
-  pages = pages p l boot launch x;
+  pages = pages p l bot launch x;
   frames = userPages;
-  contents = contents p l boot launch x;
-  regs = regs p l boot launch x;
-  auxv = Stack.Args-fullAuxv (stack p l boot launch x) (stackTop launch x);
+  contents = contents p l bot launch x;
+  regs = regs p l bot launch x;
+  auxv = Stack.Args-fullAuxv (stack p l bot launch x) (stackTop launch x);
   stackTop = stackTop launch x;
-  stackLow = stackLow p l boot launch x;
+  stackLow = stackLow p l bot launch x;
   brk = minBrk p + (if launch.fixedLayout then 0 else pageBytes + slide x % brkShift);
-  mmapBase = mmapBase boot launch;
+  mmapBase = mmapBase bot launch;
   legacyBase = legacyBase launch x;
-  vdso = vdsoPages p l boot launch x;
+  vdso = vdsoPages p l bot launch x;
   vdsoEntries =
-      List.flatMap (λ v. Vdso-entriesAt v (vdso p l boot launch x)) (List.ofOption boot.vdsoFile);
+      List.flatMap (λ v. Vdso-entriesAt v (vdso p l bot launch x)) (List.ofOption bot.vdsoFile);
   pid = x.pid;
   altStackFlags = SS_DISABLE;
   xsaveSize = 512;
 }
 
-unfoldable pub load : (boot : Boot) (f : File) (launch : Launch) (x : LoaderChoices)
+unfoldable pub load : (bot : Bot) (f : File) (launch : Launch) (x : LoaderChoices)
     → Option (UserMachine interface State)
-load boot f launch x =
-    if loadable f launch && Settings.valid boot.settings && isTaskId x.pid
+load bot f launch x =
+    if loadable f launch && Settings.valid bot.settings && isTaskId x.pid
     then Option.map
         (λ e.
-          let p = program boot launch x f e in
-          ProcessImage-machine (processImage p (interpreter p boot launch x) boot launch x) boot
+          let p = program bot launch x f e in
+          ProcessImage-machine (processImage p (interpreter p bot launch x) bot launch x) bot
             launch)
         (Elf.parse f)
     else none

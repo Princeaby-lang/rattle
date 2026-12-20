@@ -11,7 +11,7 @@ pub mod shuffled;
 ghost { from Rattle.machine.specs.Sizes use size, width };
 ghost { from Rattle.machine.types use Width };
 ghost { from Rattle.mid.types use UnOp };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Rules.Gathering use
     ApartIn, Arranged, Asked, Before, Copies, Fitted, FromMemory, FromWord, IsZero, JoinedAs,
@@ -52,7 +52,7 @@ fn len_of(s: Size) -> u32
     word::bytes(word::width_of(s))
 }
 
-fn is_zero(v: &Values, word: Operand, nth: u32) -> bool
+fn is_zero(v: &Values, word: Operand, nth: u32) -> bol
     requires { InTable word × (nth < 8) }
     ensures { T result → IsZero v.now word nth }
 {
@@ -60,7 +60,7 @@ fn is_zero(v: &Values, word: Operand, nth: u32) -> bool
 }
 
 /// Whether both fit the size, and no bit may be set in both.
-fn are_apart(out: &Func, v: &Values, s: Size, a: Operand, b: Operand) -> bool
+fn are_apart(out: &Func, v: &Values, s: Size, a: Operand, b: Operand) -> bol
     requires { InTable a × InTable b }
     ensures { T result → ApartIn out.now v.now s a b }
 {
@@ -160,7 +160,7 @@ fn before(out: &Func, v: &Values, byte: Byte) -> Option<Byte>
 
 const MAX_DEPTH: u32 = 16;
 
-fn is_swapped(out: &Func, v: &Values, word: Operand) -> bool
+fn is_swapped(out: &Func, v: &Values, word: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now word }
 {
     match def(out, v, word) {
@@ -177,7 +177,7 @@ fn origin(out: &Func, v: &Values, byte: Byte) -> Byte
 }
 
 /// With `stops`, the way back ends at a word whose bytes were swapped.
-fn origin_after(out: &Func, v: &Values, byte: Byte, stops: bool) -> Byte
+fn origin_after(out: &Func, v: &Values, byte: Byte, stops: bol) -> Byte
     requires { Readable_ out.now v.now × Standing out.now byte }
     ensures { Copies out.now v.now byte result }
 {
@@ -195,7 +195,7 @@ fn origin_after(out: &Func, v: &Values, byte: Byte, stops: bool) -> Byte
 }
 
 /// Whether the byte is the one `k` bytes above `first`, or both are 0.
-fn stands_for(v: &Values, byte: Byte, first: Byte, k: u32) -> bool
+fn stands_for(v: &Values, byte: Byte, first: Byte, k: u32) -> bol
     requires { InTable byte.word × InTable first.word × (byte.nth < 8) × (first.nth < 8) × (k < 8) }
     ensures { T result → StandsFor v.now byte first k }
 {
@@ -224,7 +224,7 @@ struct Join {
     width: Width,
     order: Order,
     /// Whether the source may be a swapped word, whose own bytes come from several.
-    stops: bool,
+    stops: bol,
 }
 
 impl Join {
@@ -264,7 +264,7 @@ impl Join {
 
     /// Whether the byte that would stand `k` bytes into the source was loaded `k` bytes past
     /// `start`, and is still there.
-    fn is_loaded(self, w: &Walk, start: Addr, k: u32) -> bool
+    fn is_loaded(self, w: &Walk, start: Addr, k: u32) -> bol
         requires { WalkOk w.now × Asked (out_of w.now) (values_of w.now) self k }
         ensures { T result → LoadedAt w.now self start k }
     {
@@ -406,7 +406,7 @@ const MAX_ROWS: u32 = 512;
 
 /// Whether the line of the source stores, one byte above or below `addr`, the byte of the word that
 /// stands one below or above `own`.
-fn stores_in_reverse(w: &Walk, inst: Inst, addr: Addr, own: Byte) -> bool
+fn stores_in_reverse(w: &Walk, inst: Inst, addr: Addr, own: Byte) -> bol
     requires { WalkOk w.now × InstIn w.now.f.now inst }
 {
     let Inst::Store {
@@ -427,8 +427,8 @@ fn stores_in_reverse(w: &Walk, inst: Inst, addr: Addr, own: Byte) -> bool
     same(other.word, own.word) && other.nth as i64 + past == own.nth as i64
 }
 
-fn has_reversed_neighbor(w: &Walk, addr: Addr, own: Byte) -> bool
-    requires { WalkOk w.now × Good w.now.f.now }
+fn has_reversed_neighbor(w: &Walk, addr: Addr, own: Byte) -> bol
+    requires { WalkOk w.now × God w.now.f.now }
 {
     let insts = w.f.blocks[w.block.id as usize].insts;
     if insts.len > MAX_ROWS {
@@ -444,7 +444,7 @@ fn has_reversed_neighbor(w: &Walk, addr: Addr, own: Byte) -> bool
 }
 
 /// Whether the lowest bytes of the two words are one byte of one word.
-fn share_low_byte(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
+fn share_low_byte(out: &Func, v: &Values, a: Operand, b: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a × Live out.now b }
     ensures { T result → SameLowByte out.now v.now a b }
 {
@@ -456,7 +456,7 @@ fn share_low_byte(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
 /// What a store of one byte takes in place of `src`. Where the block stores a word's bytes in the
 /// opposite order, the last walk takes each from the swapped word, so that `stores` merges them.
 pub fn to_store(w: &mut Walk, addr: Addr, src: Operand) -> Operand
-    requires { WalkOk w.old × Live (out_of w.old) src × Good w.old.f.now }
+    requires { WalkOk w.old × Live (out_of w.old) src × God w.old.f.now }
     ensures { GivenFor w.old w.new Width.W8 src result }
 {
     if w.stage != Stage::Last {

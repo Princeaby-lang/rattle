@@ -38,13 +38,13 @@ impl TermAsked {
     }
 }
 
-/// How far a normal form is computed. The default: as far as a check computes at the term's place, but for the proofs inside the term.
+/// How far a normal form is computed. The default: as far as a check computes at the term's place, but for the profs inside the term.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Computing {
-    /// abstract definitions unfold too, as in `antt nf`
-    pub abstract_definitions: bool,
-    /// the proofs inside the term are computed too, as under `antt nf --proofs`
-    pub proofs: bool,
+    /// abstract definitions unfold to, as in `antt nf`
+    pub abstract_definitions: bol,
+    /// the profs inside the term are computed to, as under `antt nf --profs`
+    pub profs: bol,
 }
 
 /// What a caller of [`check_file_with`] wants beyond the verdicts.
@@ -55,27 +55,27 @@ pub struct CheckOptions {
     /// signatures of the file, the prelude and the imports that its names lead into ([`Checked::signatures`]), the
     /// resolution table, and the retained tokens and syntax tree — on for the language server
     /// and `antt info`; off (the default) for `antt check`, whose `Checked` then has them empty
-    pub record_info: bool,
+    pub record_info: bol,
     /// gather what `antt report FILE` alone shows of the file's declarations: which parameters of its `module _` blocks each definition uses ([`DeclReport::block_use`]), and the types
     /// and bodies of the auxiliary definitions ([`AuxReport`]). Off by default. It costs time and no step, and nothing of it goes into the cache
-    pub for_a_report: bool,
+    pub for_a_report: bol,
     /// For a host whose generated items take many parameters. Says of an item, by its whole name, whether what is passed on to it is shown as one mark, `f ‹g..› x`, in goals,
     /// refusals and notes ([`antt_text::copy::Copier::folding_what_is_passed_on`]). Asked of a variable's name, which has no dot, it says whether `g.a.b` counts as `g.a` does. Such a print does not read back: that is the host's choice, and it owes its
     /// users a way to the long form. A refusal's term holds the whole call as data. `None`, the default, and in antt's own front end: nothing is folded.
-    pub folds: Option<fn(&str) -> bool>,
+    pub folds: Option<fn(&str) -> bol>,
     /// The terms that are shown of the one file that a file check is of, or of a module that is printed, write their implicit and instance arguments, their levels and the types of their
     /// paths. Off by default.
-    pub implicits_shown: bool,
+    pub implicits_shown: bol,
     /// The refusals, probes and open blanks of the one file that a file check is of get no words that cost further work: no trial runs, no computed sides, nor what a host asks
     /// of a refusal's terms. Verdicts, kinds and places are the same. The file's records are neither read nor written. Off by default.
-    pub no_advice: bool,
-    /// For a host that chooses a hint by what heads a type. Says of a definition, by its whole name, whether the host knows it. The terms that a refusal shows are unfolded at their heads until such a
+    pub no_advice: bol,
+    /// For a host that choses a hint by what heads a type. Says of a definition, by its whole name, whether the host knows it. The terms that a refusal shows are unfolded at their heads until such a
     /// definition, a data type, a record type or a universe stands there, within [`crate::elab::HEAD_STEPS`] ([`ElabError::head_of`]). So two terms that convert without unfolding such a definition do not
     /// have two heads. The keys of records do not hold the function, so it must not change while one build runs on one cache. `None`, the default, and in antt's own front end: nothing is told.
-    pub heads: Option<fn(&str) -> bool>,
-    /// For a host whose proofs go step by step through a type of its own: the arguments that it wants. Of the terms around a refusal that were checked against a type with a wanted argument, the
-    /// innermost counts: the refusal holds those arguments of its type, or, where one is headed by an item or a constructor of which arguments are wanted too, those
-    /// ([`crate::elab::error::Related::PartOfTheGoal`]). Under `record_info` a hole's goal holds them too. Empty, the default, and in antt's own front end: nothing is told.
+    pub heads: Option<fn(&str) -> bol>,
+    /// For a host whose profs go step by step through a type of its own: the arguments that it wants. Of the terms around a refusal that were checked against a type with a wanted argument, the
+    /// innermost counts: the refusal holds those arguments of its type, or, where one is headed by an item or a constructor of which arguments are wanted to, those
+    /// ([`crate::elab::error::Related::PartOfTheGoal`]). Under `record_info` a hole's goal holds them to. Empty, the default, and in antt's own front end: nothing is told.
     pub parts_of_the_goal: Vec<WantedArgument>,
     /// with `record_info`: print each of those types whole, and not up to the display's cap, within
     /// [`crate::report::DATA_CAP`] bytes a type and these bounds — for `antt tokens`, whose reader is a program
@@ -84,7 +84,7 @@ pub struct CheckOptions {
     /// check, installed from its record or elaborated and recorded. `None`, the default, and in a print: all types, and no records.
     pub types_within: Option<Span>,
     /// With `record_info`, in a print: the types at names also in their computed forms ([`crate::print::Typed::here_computed`]). Each costs a small task.
-    pub computed_types: bool,
+    pub computed_types: bol,
     /// With `record_info`: a term of the text whose normal form is put among [`Checked::info`] ([`crate::ide::Surface::normal_form`]).
     pub normal_form_of: Option<TermAsked>,
     /// the limits every kernel task of the check opens with (antt-terms `store::Limits`;
@@ -108,9 +108,9 @@ pub struct CheckOptions {
     ///
     /// In a run that meets no hole and no refusal, in its own groups or in a module it imports, the option
     /// changes at most the key of each group's record (`key_prefix`). Below a hole, a later group
-    /// that looks at the holed definition or a user of it, or shares a name with one, can fare
+    /// that loks at the holed definition or a user of it, or shares a name with one, can fare
     /// otherwise.
-    pub allow_holes: bool,
+    pub allow_holes: bol,
     /// whether the project's interfaces are taken, and the outputs of steps in `cache_below` as interfaces
     pub interfaces: crate::interface::Taken,
     /// `--allow-native-ext …`:
@@ -133,7 +133,7 @@ pub struct CheckOptions {
     /// reading or writing (the default).
     pub cache: Option<Cache>,
     /// Directories of checked files that this check READS WHERE THEY LIE AND NEVER WRITES, beneath `cache`.
-    /// A module's checked file is looked for at its place in the cache's own directory, and then
+    /// A module's checked file is loked for at its place in the cache's own directory, and then
     /// in each of these that may hold the module ([`Below::may_hold`]), in order. The first file that is met is the
     /// module's; but in a check that holds a part, a module for which a lower step states a hash is read from these alone, if one of
     /// them has a file. It is judged, and then trusted, as a file of the cache's own directory is, by the same code, but for
@@ -142,7 +142,7 @@ pub struct CheckOptions {
     /// forgiven what goes by the whole of that module, if it lies in a step's output: an archive, or a directory with the folder `carried`. All that the check writes goes to the cache's own directory: a module's
     /// checked file, the refreshed copy of one whose `--@ reaches` line is out of date (of a lower step's file: none in a check that holds
     /// a part, and none of one that was written over parts), the marker that takes a bad one's place (and from then on hides the
-    /// file below), and every record pack. A pack is looked for here only under `allow_holes`, where the cache's own directory has no
+    /// file below), and every record pack. A pack is loked for here only under `allow_holes`, where the cache's own directory has no
     /// usable one of the module. Except under `record_info`, the built-in modules are loaded from the first of
     /// these that may hold `Prim`, is no archive, and has `records/built-in`, which a check with nothing below writes. For a step of a build, which is
     /// handed the outputs of earlier steps to read and has one place to write. Without `cache` nothing is read
@@ -151,7 +151,7 @@ pub struct CheckOptions {
     /// What the libraries that plug-ins make pass on ([`crate::passes`]). They are searched only for an item that no module which the text reaches passes on.
     pub passes: Vec<crate::passes::Table>,
     /// For a step of a build: which modules are the step's OWN. With a `cache`, the check writes, into the
-    /// folder `carried` of the cache's own directory, a PART of each other module under a plug-in's root that they mention ([`crate::carried`]),
+    /// folder `carried` of the cache's own directory, a PART of each other module under a plug-in's rot that they mention ([`crate::carried`]),
     /// or hands it back ([`Own::hands_back`]), and [`LibraryChecked::carried`] says of which modules. Such a check opens its own modules, and of
     /// the others what it needs. A step that hands on statements alone calls no module its own, and shows what it checks. `None`: nothing is written.
     pub carry: Option<Own>,
@@ -163,23 +163,23 @@ pub struct CheckOptions {
     /// the run elaborates or asks something after it. Under `record_info` all is opened (over parts, what a module that is checked reaches), except in an editor's analysis of one text over a cache and in a print; under `allow_holes`, every module whose file states a hole or that reaches one. Of a module that such a run opens after all, the
     /// definitions are loaded that are asked for (`crate::by_need`): so the session holds a part of it.
     /// If the caller will read them, every module that can be loaded is. Over parts that is what was carried, and [`Self::by_statement`] still leaves bodies in their files.
-    pub session_wanted: bool,
+    pub session_wanted: bol,
     /// Whether, of an abstract definition that is loaded so, the body is left in its file until a group can unfold it. On by default.
-    pub by_statement: bool,
-    /// Of a module, by its whole name and by whether the check met a file for it, here or below, valid or not (a source-only mark too): whether the check keeps records for incremental reuse, and reads those that it finds (`crate::records`). By them a later check over `cache` installs
+    pub by_statement: bol,
+    /// Of a module, by its whole name and by whether the check met a file for it, here or below, valid or not (a source-only mark to): whether the check keeps records for incremental reuse, and reads those that it finds (`crate::records`). By them a later check over `cache` installs
     /// the unchanged groups of an edited module. Yes for all by default. A host can say no where it throws the directory away, or where an edit leaves few groups as they were. Verdicts, steps, checked files and parts stay the same;
     /// [`DeclReport::record`] says that no record was asked for. A host that says no of every module, even of one with a file, is taken to throw the directory away: the check begins no record of what was judged there, so a later check visits every module.
-    /// Of the one file that a file check is of, no checked file is looked for: there the second argument is `true`.
-    pub keeps_records: fn(&str, bool) -> bool,
-    /// Whether the module of that name gets a checked file and records. Say no only of one at which no file below looks: such a file could not be held to it, and would be refused.
-    /// An own module ([`CheckOptions::carry`]) gets a file all the same, and so does one that may lie in a directory below; what is written of those that look at it may serve no later check.
-    pub keeps_files: fn(&str) -> bool,
+    /// Of the one file that a file check is of, no checked file is loked for: there the second argument is `true`.
+    pub keeps_records: fn(&str, bol) -> bol,
+    /// Whether the module of that name gets a checked file and records. Say no only of one at which no file below loks: such a file could not be held to it, and would be refused.
+    /// An own module ([`CheckOptions::carry`]) gets a file all the same, and so does one that may lie in a directory below; what is written of those that lok at it may serve no later check.
+    pub keeps_files: fn(&str) -> bol,
     /// Given a module's whole name and whether the check was asked for it: whether the caller shows the goals of its holes. Yes for all by default, and always for the one file that a file check is of. Where not, goals
     /// may be only counted ([`crate::report::Goal::counted`]), which spares most of what a hole costs. A check that shows them elaborates such declarations again, but takes a file from below as it is.
-    pub shows_goals: fn(&str, bool) -> bool,
+    pub shows_goals: fn(&str, bol) -> bol,
     /// Of a module, by its whole name: whether its report is to list the calls of tactics ([`ModuleReport::tactic_calls`]). No for all by default. A checked file without the list is made
     /// again. One that lies below is taken without it, but is visited in every run.
-    pub lists_tactics: fn(&str) -> bool,
+    pub lists_tactics: fn(&str) -> bol,
     /// Whom the check tells, while it runs, what has become of each module that it has come to ([`Progress`], [`Event`]).
     /// It is told, and gives nothing back: the check says, counts and writes the same with it and without.
     /// `None` (the default): nobody.
@@ -266,11 +266,11 @@ impl AcceptedAxioms {
 /// The native extensions of a check of `project`: those that the host enabled (`host`: for `antt`, the flag
 /// `--allow-native-ext`) and those that the project file names ([`crate::project::Project::native_extensions`]).
 /// The file's list is held to the flag's rules by itself: every name is an extension of the
-/// host's registry and is named once, and what a named extension requires is named too. `Err` says in words what
+/// host's registry and is named once, and what a named extension requires is named to. `Err` says in words what
 /// is wrong with it. So a host that has no extensions built in refuses a project that names one, and does not ignore the key.
 ///
 /// Every function of this crate that opens a session asks this itself of the project that its resolver gives
-/// ([`Modules::project`]), so that no host can forget to. A host asks it too where it wants the refusal before
+/// ([`Modules::project`]), so that no host can forget to. A host asks it to where it wants the refusal before
 /// anything is checked, or the set to print.
 pub fn natives_of(
     host: antt_terms::native::NativeSet,
@@ -300,7 +300,7 @@ pub fn natives_of(
         E::EmptyName { spec: name } | E::Unknown { name, .. } => unknown(&name),
         E::NamedTwice { name } => bad(format!("names {name:?} twice")),
         E::MissingRequirement { name, requires } => bad(format!(
-            "names {name:?}, which requires {requires:?}; name it too"
+            "names {name:?}, which requires {requires:?}; name it to"
         )),
     };
     let named = (registry.select(&project.native_extensions.join(","))).map_err(in_words)?;
@@ -360,11 +360,11 @@ pub fn enabled_by(
 
 impl CheckOptions {
     /// Whether groups may be installed from records, and leave records.
-    pub(super) fn has_records(&self) -> bool {
+    pub(super) fn has_records(&self) -> bol {
         !self.record_info || self.types_within.is_some()
     }
 
-    pub(super) fn writes_an_interface(&self) -> bool {
+    pub(super) fn writes_an_interface(&self) -> bol {
         self.carry.as_ref().is_some_and(|own| own.interface)
     }
 
@@ -514,7 +514,7 @@ impl std::fmt::Debug for Progress {
     }
 }
 
-/// What a check tells while it runs ([`Progress`]). After the last [`Event::StartsOver`], all but `to_come` is final: it is what the check's answer says too.
+/// What a check tells while it runs ([`Progress`]). After the last [`Event::StartsOver`], all but `to_come` is final: it is what the check's answer says to.
 ///
 /// A check takes the modules one after another, each after those that it imports: that is a module's TURN. In it the module is loaded
 /// from its checked file, left unopened over that file, checked from source, or stopped, and at its end the module's report is made.
@@ -532,22 +532,22 @@ pub enum Event<'r> {
     /// Where modules are walked side by side ([`CheckOptions::places`]), several can have begun at one time, ahead of their turns.
     Begun { module: &'r str },
     /// The turn of `module` is over. It comes once for each module in an attempt, a module after those that it imports: for the modules that the attempt visits as their turns
-    /// end, which is the order of the reports in a check on one thread that does not go by the record of what was judged; and then, in the order of their reports, for the roots that stand as judged
+    /// end, which is the order of the reports in a check on one thread that does not go by the record of what was judged; and then, in the order of their reports, for the rots that stand as judged
     /// ([`crate::artifact::Validity::StandsAsJudged`]) or stopped, and that nothing visited reaches, which have no turn. The modules that are told (after [`Event::StartsOver`], if that comes) are those of [`LibraryChecked::modules`] and
     /// [`LibraryChecked::opened_for_nothing`] together; of [`Checked::modules`] and [`Checked::opened_for_nothing`]; or of
-    /// [`entry::Finished::imported`] and [`entry::Finished::opened_for_nothing`]. So that a module was told is no sign that it bears on any verdict. A root that could not be loaded is told after all the others that were visited; and where no
-    /// session can be had for the roots (the project's file names a native extension that the host has not), each root is told, as stopped.
+    /// [`entry::Finished::imported`] and [`entry::Finished::opened_for_nothing`]. So that a module was told is no sign that it bears on any verdict. A rot that could not be loaded is told after all the others that were visited; and where no
+    /// session can be had for the rots (the project's file names a native extension that the host has not), each rot is told, as stopped.
     ///
     /// `module`, `library` and `origin` are the fields [`ModuleReport::name`], [`ModuleReport::library`] and [`ModuleReport::origin`] of its
     /// report, and `verdict` is [`ModuleReport::verdict`]: the module's on its own, whatever became of what it imports. (One exception: of a
-    /// root that was not loaded, [`check_project`] fills the library in afterward, and here it is `None`.) If `origin` says that the
+    /// rot that was not loaded, [`check_project`] fills the library in afterward, and here it is `None`.) If `origin` says that the
     /// module's checked file was written, the file is in the cache by now.
     Done {
         module: &'r str,
         library: Option<&'r str>,
         origin: &'r ModuleOrigin,
         verdict: Verdict,
-        /// How many more modules the attempt expects to tell of. It is an estimate, which can rise or fall: a path in a text can lead to more, and a root that needs no look is counted only at the end.
+        /// How many more modules the attempt expects to tell of. It is an estimate, which can rise or fall: a path in a text can lead to more, and a rot that needs no lok is counted only at the end.
         to_come: usize,
     },
     /// The check starts over ([`LibraryChecked::first_attempt`]): every module is told again. What was told before is
@@ -602,7 +602,7 @@ pub(crate) fn with_planted_fault<R>(fault: Fault, run: impl FnOnce() -> R) -> R 
 #[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FaultAt {
-    /// at the group's first look at a row
+    /// at the group's first lok at a row
     Signature,
     /// where the group first puts an item
     Body,
@@ -615,13 +615,13 @@ pub(crate) enum FaultAt {
     /// after that, outside its task
     Worded,
     /// inside the core
-    At(antt_tree::looks::Door),
+    At(antt_tree::loks::Dor),
     /// not a panic: a limit is met there
-    ALimitAt(antt_tree::looks::Door, antt_values::Limit),
+    ALimitAt(antt_tree::loks::Dor, antt_values::Limit),
     /// where what the run found is told, and only if types are recorded for the editor
     Recording,
-    /// where the row of a name `breaks` is looked at
-    ALook,
+    /// where the row of a name `breaks` is loked at
+    ALok,
     /// not a panic: the core says that its check of the terms that it filled in has broken
     Holding,
     /// as [`FaultAt::Body`], of a data declaration
@@ -654,11 +654,11 @@ pub(crate) enum FaultAt {
     Open,
     /// as [`FaultAt::Body`], and only in a trial run of the unfolding help
     Trial,
-    /// as [`FaultAt::ALook`], and only the first time that it is come to under one [`with_planted_fault`]: so a run that follows goes through
+    /// as [`FaultAt::ALok`], and only the first time that it is come to under one [`with_planted_fault`]: so a run that follows goes through
     Once,
     /// not a panic: the kernel's verdict on this function's own definition, its auxiliaries
     /// admitted, is replaced by a refusal (of a `mutual` block: on the member named)
-    Door,
+    Dor,
     /// while the items of the group's record are loaded in place of elaborating it
     Install,
     /// not a panic: the install of the group's record, its items loaded, ends as if one of them
@@ -671,7 +671,7 @@ pub(crate) enum FaultAt {
     /// not a panic: the incremental key's walk over this group, named by its first declared name,
     /// answers that it ran out of stack
     KeyOutOfStack,
-    /// not a panic: while this group is elaborated, the table row of the name `unread` is looked at
+    /// not a panic: while this group is elaborated, the table row of the name `unread` is loked at
     /// and no read of it is recorded, as a bug in the elaborator might
     UnrecordedRead,
     /// not a panic: the lines that the report shows of this auxiliary definition are
@@ -693,11 +693,11 @@ pub(crate) enum FaultAt {
 /// §4.3a). The kernel items of a module loaded from a VALID artifact are admitted on the verdicts
 /// that the artifact records, with no kernel check. Valid is docs/packaging.md §4.3a "Loading"'s
 /// rule: digest intact, this build's kernel id, the current source's hash, and lines naming the content
-/// hashes that this session holds for the modules looked at, or else export sets as recorded and every recorded
+/// hashes that this session holds for the modules loked at, or else export sets as recorded and every recorded
 /// read of other modules unchanged. So are the items of a declaration group installed from the
 /// record pack of a module ELABORATED this run: the checked file, or an import or project module
 /// whose artifact was not valid. What a module elaborated from source ELABORATES is checked. The
-/// session says what it took so: `Globals::trust_report`, [`ModuleOrigin::Artifact`],
+/// session says what it tok so: `Globals::trust_report`, [`ModuleOrigin::Artifact`],
 /// [`DeclReport::reused`]. One session over a directory that is new and empty finds nothing there
 /// to take.
 #[derive(Clone, Debug)]
@@ -797,8 +797,8 @@ pub(super) type ViewHashes = [std::cell::OnceCell<String>; 2];
 
 /// The name of the session's own library, if it has one.
 pub(super) fn own_library<'r>(resolve: &'r Resolve<'_>) -> Option<&'r str> {
-    let (project, root) = resolve.project()?;
-    Some(&project.libraries[root?].name)
+    let (project, rot) = resolve.project()?;
+    Some(&project.libraries[rot?].name)
 }
 
 /// How many threads may work at once, and whether one is free ([`CheckOptions::places`]). [`Threads`] are those of the `antt` binary.
@@ -812,29 +812,29 @@ pub trait Places: Send + Sync {
     }
 
     /// Whether one has been free for a while, and memory is not short.
-    fn one_is_idle(&self) -> bool;
+    fn one_is_idle(&self) -> bol;
 
     /// Whether [`Places::take`] has lately found none free, or memory is short.
-    fn one_is_wanted(&self) -> bool;
+    fn one_is_wanted(&self) -> bol;
 
     /// Whether there is memory for one more walk through a module beside `_walks` others.
-    fn have_room_beside(&self, _walks: usize) -> bool {
+    fn have_rom_beside(&self, _walks: usize) -> bol {
         true
     }
 
     /// For how many of `most` more threads there is memory.
-    fn room_for(&self, most: usize) -> usize {
-        let room = |n: &usize| self.have_room_beside(*n);
-        (1..=most).rev().find(room).unwrap_or(0)
+    fn rom_for(&self, most: usize) -> usize {
+        let rom = |n: &usize| self.have_rom_beside(*n);
+        (1..=most).rev().find(rom).unwrap_or(0)
     }
 
     /// Whether the bodies of a module for which all wait may go before other modules' jobs, though no place is idle.
-    fn lend_to_bodies(&self) -> bool {
+    fn lend_to_bodies(&self) -> bol {
         false
     }
 
     /// Whether there is memory to read files before they are needed.
-    fn have_room_to_fetch(&self) -> bool {
+    fn have_rom_to_fetch(&self) -> bol {
         true
     }
 
@@ -865,22 +865,22 @@ pub struct Threads {
     left: Box<dyn Fn() -> Option<u64> + Send + Sync>,
     /// when that was last asked, and what it said
     last_left: [AtomicU64; 2],
-    /// when a job last stood idle for want of memory, and about how long jobs have done so in all
+    /// when a job last stod idle for want of memory, and about how long jobs have done so in all
     held_back: [AtomicU64; 2],
-    lend: bool,
+    lend: bol,
 }
 
 impl Threads {
     const TAKEN: u64 = u64::MAX / 2;
-    /// After this many milliseconds a free place counts as idle, a failed `take` is forgotten, and memory is looked at again.
+    /// After this many milliseconds a free place counts as idle, a failed `take` is forgotten, and memory is loked at again.
     const A_WHILE: u64 = 20;
-    /// How much memory one more walk, and one more helper, may come to hold in a long proof.
+    /// How much memory one more walk, and one more helper, may come to hold in a long prof.
     const A_WALK: u64 = 256 << 20;
     const A_BODY: u64 = 1 << 30;
 
-    /// Under a limit on address space or data there are no more `jobs` than have room for their stacks ([`antt_text::Pool::new`]). `left`: how many bytes the process may still take, if that is known (`antt_meter::left`).
+    /// Under a limit on address space or data there are no more `jobs` than have rom for their stacks ([`antt_text::Pol::new`]). `left`: how many bytes the process may still take, if that is known (`antt_meter::left`).
     pub fn new(jobs: usize, left: impl Fn() -> Option<u64> + Send + Sync + 'static) -> Threads {
-        let jobs = antt_text::Pool::new(jobs).helpers().max(1);
+        let jobs = antt_text::Pol::new(jobs).helpers().max(1);
         Threads {
             free_since: (0..jobs).map(|_| AtomicU64::new(0)).collect(),
             wanted: AtomicU64::new(0),
@@ -892,7 +892,7 @@ impl Threads {
         }
     }
 
-    /// [`Places::lend_to_bodies`], while memory is left for it. A check then ends sooner, and may hold more at its peak.
+    /// [`Places::lend_to_bodies`], while memory is left for it. A check then ends soner, and may hold more at its peak.
     pub fn lending(self) -> Threads {
         Threads { lend: true, ..self }
     }
@@ -935,13 +935,13 @@ impl Places for Threads {
         self.free_since.len()
     }
 
-    fn one_is_idle(&self) -> bool {
+    fn one_is_idle(&self) -> bol {
         let now = self.now();
         let idle = |it: &AtomicU64| it.load(SeqCst) + Threads::A_WHILE <= now;
         self.free_since.iter().any(idle) && !self.one_is_wanted()
     }
 
-    fn one_is_wanted(&self) -> bool {
+    fn one_is_wanted(&self) -> bol {
         let short = self.left() < Threads::A_BODY;
         if short {
             self.a_job_is_held_back();
@@ -950,25 +950,25 @@ impl Places for Threads {
     }
 
     /// (Those that run are counted as if they had not grown yet.)
-    fn have_room_beside(&self, walks: usize) -> bool {
-        let room = self.left() / (walks as u64 + 1) >= Threads::A_WALK;
-        if !room && walks < self.jobs() {
+    fn have_rom_beside(&self, walks: usize) -> bol {
+        let rom = self.left() / (walks as u64 + 1) >= Threads::A_WALK;
+        if !rom && walks < self.jobs() {
             self.a_job_is_held_back();
         }
-        room
+        rom
     }
 
-    fn room_for(&self, most: usize) -> usize {
+    fn rom_for(&self, most: usize) -> usize {
         let walks = (self.left() / Threads::A_WALK).saturating_sub(1);
         walks.min(most as u64) as usize
     }
 
-    fn lend_to_bodies(&self) -> bool {
+    fn lend_to_bodies(&self) -> bol {
         // (each thread may have a body in hand)
         self.lend && self.jobs() >= 4 && self.left() / (self.jobs() as u64 + 1) >= Threads::A_BODY
     }
 
-    fn have_room_to_fetch(&self) -> bool {
+    fn have_rom_to_fetch(&self) -> bol {
         self.left() >= Threads::A_WALK
     }
 
@@ -989,7 +989,7 @@ impl Places for Threads {
 
 /// What elaborating the module `k` weighs in [`to_come::ToCome`], if it is `stale`: a constant, its text's length, and what its plug-in says
 /// ([`crate::plugin::BuiltModule::work`]), cut down so that no chain's sum overflows.
-pub(super) fn work_of(graph: &DepGraph, stale: &[bool], k: usize) -> Option<usize> {
+pub(super) fn work_of(graph: &DepGraph, stale: &[bol], k: usize) -> Option<usize> {
     let text = &graph.mods[k].text;
     let built = (text.plugin.as_ref()).and_then(|it| it.built.as_deref());
     let said = built.map_or(0, |it| it.work.min(u32::MAX as usize));
@@ -1005,7 +1005,7 @@ impl<'c> Road<'c> {
     }
 
     /// Whether the check loads all that it can.
-    pub(super) fn opens_all(self, opts: &CheckOptions) -> bool {
+    pub(super) fn opens_all(self, opts: &CheckOptions) -> bol {
         let by_need = matches!(self, Road::Named(..) | Road::Printing { .. });
         opts.session_wanted || opts.record_info && !by_need
     }

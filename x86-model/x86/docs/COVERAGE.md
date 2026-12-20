@@ -29,7 +29,7 @@ User code gets stuck only by:
 
 Kernel code also gets stuck by:
 
-- disabling caches (CR0.CD, INVD), in a guest too, starting with CR0.CD still set from power-on, changing memory type ranges (MTRRs), or writing the definition of a power state;
+- disabling caches (CR0.CD, INVD), in a guest to, starting with CR0.CD still set from power-on, changing memory type ranges (MTRRs), or writing the definition of a power state;
 - turning off or moving the APIC, reaching it through memory (xAPIC mode), giving its errors a vector below 16, or sending a message to a wide target other than all ones: from 2000000H on AMD, and on Intel from 7FFFH, or from cluster 7FFH;
 - changing the time-stamp counter while a timer deadline is set;
 - using enclaves, trust domains, AMD's table of page owners, trusted launch or system management mode;
@@ -60,7 +60,7 @@ On Intel, also by:
 - entering a guest with a control in `VmxControl.checkedOnly` (such as PASID translation, HLAT and tracing by guest-physical address) or in neither it nor `VmxControl.modelled`, or with a reserved control that went unchecked or is clear though its default is 1;
 - entering one with a TPR below the threshold in shutdown, an MSR list above the recommended length, a CS that is unusable or 64-bit data, an EFER field that the last exit left at odds with the guest's mode, a step held after MOV SS while instructions are not stepped, an event left over from a transaction or an enclave, or a wait after an enclave;
 - using the APIC-access page as an EPT table, or without EPT as a page table, or setting reserved bits in a pointer to a posted-interrupt descriptor;
-- in a guest, a locked write that goes to the virtual-APIC page while bus locks exit or trap, or pointing an entry, with no flush, at a page table whose address is too wide for EPT (`GuestTlb.marksBeyond`);
+- in a guest, a locked write that goes to the virtual-APIC page while bus locks exit or trap, or pointing an entry, with no flush, at a page table whose address is to wide for EPT (`GuestTlb.marksBeyond`);
 - a WRMSRLIST write to the virtual APIC that exits afterwards;
 - INVVPID by address in a host without PAE, which may leave a 2 MiB page on Sapphire to Granite Rapids.
 
@@ -74,9 +74,9 @@ On AMD, also by:
 - using AVIC's page other than as APM 2 §16.3.2 asks and kernels do, or reserved values in its tables;
 - in a guest, clearing EFER.SVME, writing a scaled time-stamp counter on a processor with TSC_ADJUST, faulting after a bus lock that the host counts, exchanging with AVIC's page while bus locks are counted or trapped, or under `oddAvic` meeting odd values or a debug trap at an AVIC exit.
 
-## Looser than a manual
+## Loser than a manual
 
-Allowing more is safe for the claim, but may block a proof. `GUESTS.md` has the list for virtual machines.
+Allowing more is safe for the claim, but may block a prof. `GUESTS.md` has the list for virtual machines.
 
 Memory accesses:
 
@@ -93,7 +93,7 @@ Memory accesses:
 Paging, code and system tables:
 
 - Only some MSR writes serialize. One to EFER or PAT, and IRET to a task, change paging before they do (23).
-- AMD faults may use stale upper entries. Faults need not drop anything unless they are raised (33). A page fault that no lookup gave, as at ENCLU, need not drop anything.
+- AMD faults may use stale upper entries. Faults need not drop anything unless they are raised (33). A page fault that no lokup gave, as at ENCLU, need not drop anything.
 - Under `controlsKeepTlb` and `keysKeepTlb`, or a hypervisor, only the invalidations that both manuals promise are made (36). On AMD MOV to CR3 in compatibility mode may keep translations if bit 63 of its register is set (against APM 1 3.4.5).
 - The top entries of PAE paging are loaded in any order. Intel's may be read again at any time, and TLBSYNC need not wait for other processors' non-temporal stores (36).
 - Under `patchUndefined` any code that another changed may be stuck until the processor serializes (38).
@@ -114,7 +114,7 @@ Interrupts and faults:
 - Interrupts of different kinds, such as NMI and INIT, may be taken in any order; only `Fair` ranks them. ICR reads as any value of its defined bits. An interrupt that a disabled APIC sends itself may come twice.
 - In every profile the APIC timer may fire between the new vector, mask and mode of one write to its entry. Under `lastCountFree` a count of 1 reads as 0, 2 or any negative value, and a write to the divisor may wrap it. On AMD a count at its initial value may read one more, so all ones may read 0. If deadline mode exists, an initial count of 0 reads as anything.
 - A pending virtual interrupt need not fault on an unmeasured chip of either vendor.
-- Under `nmiAfterSti` a pending NMI ends the delay after STI for other interrupts too.
+- Under `nmiAfterSti` a pending NMI ends the delay after STI for other interrupts to.
 - INIT either ends a shutdown inside an NMI handler (AMD's rule) or is dropped (Intel's). It may mask user interrupts and drop their requests and vector. It may clear the CET registers, on Intel also the base for SWAPGS (against SDM 3A 12.1) and on AMD also XSS.
 - With user interrupts on, a double fault, a #GP marked external or a page fault on the user posted-interrupt descriptor may keep RF. So may any other fault but #DB in 64-bit user code while an unmasked one is pending. A faulting XSAVES may turn notifications off, and one that skips their state may leave them on.
 - CFCMOV with a false condition may skip its single step in every profile (APX 4.2.8). Under `kernelBranchStepFree` INTO counts as a branch even if it is not taken. A stepped MSR write that flips DEBUGCTL.BTF may trap or not.
@@ -123,13 +123,13 @@ Interrupts and faults:
 - A switch to a 16-bit task may load FS and GS again. Under `taskEffectsFree` or a hypervisor, a switch into a stepped task may trap at once, on Intel only after a load of SS or over INT when branches are stepped. Under CET a fault on a segment of a new task may count as one from the kernel on the shadow stack.
 - Under FRED, shadow-stack pushes may pass LASS with the old AC flag.
 - Under `faultClearsRf` faults may save RF as 0 with no task switch, such as any #GP, or #AC outside long mode. In every profile a fault in a new task may save RF as that task loaded it, and one during a delivery may keep RF while CR0.TS is set outside long mode.
-- A task switch need not check the level of a data segment and may clear the upper half of CR3. Its trap may set bit 11 of DR6, losing a reported bus lock. An IRET to the selector in TR may fault and leave any values in the registers and CR3. Under `taskEffectsFree` or a hypervisor the switch takes the looser manual on both vendors: it may save CR3 and LDTR, a jump may clear NT, and a return from above level 0 may clear VM.
+- A task switch need not check the level of a data segment and may clear the upper half of CR3. Its trap may set bit 11 of DR6, losing a reported bus lock. An IRET to the selector in TR may fault and leave any values in the registers and CR3. Under `taskEffectsFree` or a hypervisor the switch takes the loser manual on both vendors: it may save CR3 and LDTR, a jump may clear NT, and a return from above level 0 may clear VM.
 - RF is free when an MSR-list instruction stops part-way. A shutdown may set it.
 - An event frame may fault at a tagged address.
 
 Single instructions:
 
-- Both vendors take the looser manual for the length of UD0 and UD1.
+- Both vendors take the loser manual for the length of UD0 and UD1.
 - PF is free after BSF and BSR, and CF after TPAUSE and UMWAIT, even if the deadline has passed.
 - Outside 64-bit mode a near CALL to a bad target may pop the shadow stack (against SDM 2 CALL).
 - Any MMX instruction may ignore CR0.NE, as SSSE3 does.
@@ -185,10 +185,10 @@ Here the model follows what processors do, or a manual, though a manual allows o
 ### Operands and faults
 
 - **N34.** Of the faults that one instruction could raise, the model mostly fixes the one that chips raise: within one access #GP or #SS for its start before #AC before #PF, most operands in a fixed order, and, in 64-bit mode without AMD's address tags, #GP for a non-canonical address under an SS prefix (SDM 3A 7.9 and APM 2 8.5 give no order; against SDM 3A 4.5.1).
-  - A stack's descriptor is read before its RPL is checked (against SDM 2 INT n), and a valid instruction that is too long faults before the #UD or #NM for disabled state other than APX.
+  - A stack's descriptor is read before its RPL is checked (against SDM 2 INT n), and a valid instruction that is to long faults before the #UD or #NM for disabled state other than APX.
 - **N35.** BOUND allows nothing past its upper bound (against the description in SDM 2 BOUND).
-- **N36.** BZHI past the width keeps every bit (against APM 3 and the description in SDM 2), and POP RSP leaves the value popped (against APM 3). DAS sets CF as SDM 2 says (against APM 3). POP to memory uses the new RSP (against APM 3), BSF and BSR of zero keep their destination on AMD too (APM 3 against 1 3.3.8), and LAHF writes all of AH (SDM 2 against 1 7.3.13.2). Intel's AAA and AAS carry into AH (the pseudocode in SDM 2 against the description), and AMD's near branches obey 66 (APM 3 against 1 3.7.9).
-- **N37.** A 32-bit shift by zero clears the upper half on AMD too, and CMPXCHG subtracts its operand from the accumulator (no text found in the APM). A rotate by zero keeps OF (the flags in SDM 2 RCL against its pseudocode), and a CMPXCHG8B that succeeds keeps the upper halves (against APM 3 B.2).
+- **N36.** BZHI past the width keeps every bit (against APM 3 and the description in SDM 2), and POP RSP leaves the value popped (against APM 3). DAS sets CF as SDM 2 says (against APM 3). POP to memory uses the new RSP (against APM 3), BSF and BSR of zero keep their destination on AMD to (APM 3 against 1 3.3.8), and LAHF writes all of AH (SDM 2 against 1 7.3.13.2). Intel's AAA and AAS carry into AH (the pseudocode in SDM 2 against the description), and AMD's near branches obey 66 (APM 3 against 1 3.7.9).
+- **N37.** A 32-bit shift by zero clears the upper half on AMD to, and CMPXCHG subtracts its operand from the accumulator (no text found in the APM). A rotate by zero keeps OF (the flags in SDM 2 RCL against its pseudocode), and a CMPXCHG8B that succeeds keeps the upper halves (against APM 3 B.2).
 - **N38.** The second part of a far pointer, table register, pair of bounds or 80-bit number has its own address, which wraps at the address size without a limit fault.
 - **N39.** Each masked lane or separate part of an operand loses its address tag separately (SDM 3A 4.4 is silent; run only on Zen 4 and 5).
 - **N40.** ENTER moves the stack pointer at the width of the stack (against SDM 2 ENTER), and so does LEAVE (against APM 3). ENTER writes the frame pointer at its operand size, and checks the whole slot at the new top, also for alignment, and marks its page dirty (against or beyond SDM 2 ENTER).
@@ -212,7 +212,7 @@ Here the model follows what processors do, or a manual, though a manual allows o
   - On AMD a return that loads only SP keeps that half from before the pops, not after (against APM 3 RET and IRET; no run tells them apart).
 - **N48.** On Intel loading a null selector clears the base (SDM 2 MOV is silent), but a return to an outer level keeps it. On AMD the load clears the base, or may keep it unless CPUID promises otherwise (undefined then in APM 2 4.5.1).
   - A segment made null in protected mode stays unusable when real mode loads it again (against APM 2 4.5.3 for FS and GS; not run on Zen 1 and 2).
-  - In long mode too a far RET to an outer level clears the RPL of an unusable null selector (against SDM 2 RET).
+  - In long mode to a far RET to an outer level clears the RPL of an unusable null selector (against SDM 2 RET).
 - **N49.** Outside task switches a descriptor is marked accessed before any later fault of the same instruction, except when virtual-8086 mode is left for a wrong level. A handler's is marked before the frame is pushed (against SDM 2 INT n, at the same level or from virtual-8086 mode).
 - **N50.** Without CR4.CET a new 32-bit task needs a limit of 67H, and the fault for a busy task names that task (against SDM 3A Table 10-1). INT n checks the level of a task gate (against APM 2 12.3.2). For CALL, JMP and gates a task selector that is null, local or past the table raises #GP, and so does a wrong type if nothing else is wrong (against SDM 3A Table 7-6).
 - **N51.** In virtual-8086 mode INTO and BOUND ignore IOPL (against the exception list of SDM 2 INT n), and with IOPL 3 a 32-bit IRET, and INT n through a gate, keep VIF unless the task changes (against APM 2 8.10). So do INT3 and INTO at any IOPL, and under CR4.PVI a 32-bit POPF or IRET at level 3.
@@ -242,7 +242,7 @@ Outside a virtual machine it was run on six Intel families and Zen 3 to 5.
 
 ### AVX10.2
 
-It has not been run on a processor. Where its specification contradicts itself or is silent, each processor follows one of two readings (`Config/ChipResult`) or the model chooses:
+It has not been run on a processor. Where its specification contradicts itself or is silent, each processor follows one of two readings (`Config/ChipResult`) or the model choses:
 
 - **N61.** Outside those readings, a BF16 instruction treats NaNs, infinities and denormals as its single-precision version does with both denormal switches set (against the pseudocode of 7.7), and VRNDSCALEBF16 rounds to nearest. So does VSCALEFBF16 (7.16 is silent).
 - **N62.** In a conversion to FP8 a bias sits below the last place of the result (5.1 against part of 9.3). Bits of the source below the bias are ignored, so in HF8 a bias of 255 need not round away from zero, nor one of 127 to nearest (against the examples in 9.3.2).
@@ -276,11 +276,11 @@ Run on chips of both vendors, the indented points only in part:
 - **N74.** In long mode an interrupt or trap gate to narrower code raises #GP that names the code segment (against SDM 3A 7.14.1 and APM 2 4.8.4), even if it is absent.
   - There a 16-bit gate names its vector (against 7.14.1), and a target that is not canonical names nothing (against APM 2 Table 8-6). A gate with a dedicated stack keeps SS within a level (against SDM 3A 7.14.5).
   - In any mode, reading a vector past the table raises #GP first (against SDM 3B 25.26.3), and IRET and far RET raise #SS that names an absent stack segment (against their fault lists in SDM 2).
-  - On AMD too a fault on the gate or code segment of a hardware exception is marked as external (against APM 2 8.4.1), and outside long mode an interrupt names a full inner stack (APM 3 INT against 2 Table 8-5).
+  - On AMD to a fault on the gate or code segment of a hardware exception is marked as external (against APM 2 8.4.1), and outside long mode an interrupt names a full inner stack (APM 3 INT against 2 Table 8-5).
 - **N75.** The offset of the redirection map of virtual-8086 mode wraps at 4 GB (no text found).
 - **N76.** While long mode lasts, narrower code leaves R8 to R15 and ZMM16 to ZMM31 alone, but for AMD's SYSCALL (SDM 1 3.4.1.1 names only the first).
   - Outside 64-bit code XSAVE and XRSTOR skip ZMM16 to ZMM31 (APM 2 11.5.10 skips only their upper halves).
-  - A compacted restore that resets the SSE registers resets MXCSR on AMD too (against APM 2 11.5.9), and XSAVEC, XSAVES and XGETBV count SSE state as in use while MXCSR is not 1F80H (against APM 4 XRSTOR). A compacted restore that asks for AVX but not SSE state keeps MXCSR (against 11.5.9).
+  - A compacted restore that resets the SSE registers resets MXCSR on AMD to (against APM 2 11.5.9), and XSAVEC, XSAVES and XGETBV count SSE state as in use while MXCSR is not 1F80H (against APM 4 XRSTOR). A compacted restore that asks for AVX but not SSE state keeps MXCSR (against 11.5.9).
 - **N77.** A walk sets accessed flags from the top table down (no text found). A 32- or 64-bit IRET loads RF (against APM 3 IRET), except under `v86IretClearsRf`.
   - AMD may raise #GP for a bad top entry of PAE paging only on the writes to control registers where Intel may (against APM 3 MOV CRn; run only in guests).
 

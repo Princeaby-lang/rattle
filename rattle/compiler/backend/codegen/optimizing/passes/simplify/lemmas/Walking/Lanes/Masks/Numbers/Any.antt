@@ -37,7 +37,7 @@ from Rattle.simplify.specs.Walk.Told.Units use Defined
 from Rattle.simplify.specs.Walk.Values use KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line,
-    walk-lanes-choosing-tops-any-Masks as Masks, walk-lanes-choosing-tops-any-Tested as Tested,
+    walk-lanes-chosing-tops-any-Masks as Masks, walk-lanes-chosing-tops-any-Tested as Tested,
     walk-state-Dest as Dest, walk-state-Walk as Walk
 from Rattle.walk_rules.specs.Lemmas.Arms.Kit use Zx
 from Rattle.walk_rules.specs.Lemmas.Arms.Tests use plain_word
@@ -46,12 +46,12 @@ from Rattle.walk_theory.specs.Facts use Fact, Names, current
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split, all_join
 from Rattle.wide_run.specs.Run use Floats, Mem
-from RattleLemmas.Widths use bits, of_bool, w32, w64
+from RattleLemmas.Widths use bits, of_bol, w32, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_or_self
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use mod-eq_of_lt, mod-mod, zero-mod
-from std.Bool use Bool, beq, cond, false, not, true, true≢false
+from std.Bol use Bol, beq, cond, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -67,13 +67,13 @@ UnitsIn-known w a k u known exact is fs sc told has area ρ ρ' ε m under =
     ∙ is
 
 -- ---- joining masks
-pub holds_same : (a b : Bool) → not (beq a b) ≡ false → a ≡ b
+pub holds_same : (a b : Bol) → not (beq a b) ≡ false → a ≡ b
 holds_same true true e = refl
 holds_same true false e = absurd (true≢false e)
 holds_same false true e = absurd (true≢false e)
 holds_same false false e = refl
 
-abbrev pub masks_of : Operand → Operand → Bool → Masks
+abbrev pub masks_of : Operand → Operand → Bol → Masks
 masks_of low high h = record { low = low; high = high; holds = h }
 
 -- one line, where each pair of masks is one word
@@ -125,10 +125,10 @@ MasksFor-none w u a b ok =
 
 -- lines that came to nothing
 pub MasksFor-dropped :
-    (w w₁ : Walk) (u : Width) (low high : Operand) (P : List Fact → (ℕ → Bool) → Type 0)
+    (w w₁ : Walk) (u : Width) (low high : Operand) (P : List Fact → (ℕ → Bol) → Type 0)
     (rs : List Operand) (S : Regs → Mem → Type 0)
     → Ran w w₁ P rs S
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Both low high fs sc → P fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Both low high fs sc → P fs sc)
     → MasksFor w w₁ u low high Option.none
 MasksFor-dropped w w₁ u low high P rs S E need =
     Ran-by w w₁ P (Both low high) rs [] S no_state E tt
@@ -138,13 +138,13 @@ MasksFor-dropped w w₁ u low high P rs S E need =
 pub lines_held : (w : Walk) (a b : Operand) (l l' : Line)
     → Defined w a (Option.some l)
     → Defined w b (Option.some l')
-    → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+    → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
     → Both a b fs sc
     → Both l.lhs l'.lhs fs sc
 lines_held w a b l l' d e fs sc told pre = (d.0.1 fs sc told pre.0, e.0.1 fs sc told pre.1)
 
 -- a line of a mask and units
-pub MasksFor-line : (w : Walk) (u : Width) (a b : Operand) (l l' : Line) (h : Bool)
+pub MasksFor-line : (w : Walk) (u : Width) (a b : Operand) (l l' : Line) (h : Bol)
     → WalkOk w
     → Defined w a (Option.some l)
     → Defined w b (Option.some l')
@@ -351,10 +351,10 @@ tested r q = record { tops = r; none = q }
 
 -- lines that found no fold
 pub Across-spent :
-    (w w₁ : Walk) (u : Width) (a : Operand) (P : List Fact → (ℕ → Bool) → Type 0)
+    (w w₁ : Walk) (u : Width) (a : Operand) (P : List Fact → (ℕ → Bol) → Type 0)
     (rs : List Operand) (S : Regs → Mem → Type 0)
     → Ran w w₁ P rs S
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Holding a fs sc → P fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Holding a fs sc → P fs sc)
     → Across w w₁ u a Option.none
 Across-spent w w₁ u a P rs S E need =
     Ran-by w w₁ P (Holding a) rs [] S no_state E tt
@@ -397,16 +397,16 @@ Across-Some w w₁ w₂ read u a src word s r q le moved fold E L none =
                 flags.3 flags.4 none)))
 
 -- ---- what the word of top bits tells
-not_flag_word : (b : Bool) → of_bool (not b) ≡ cond b 0 1
+not_flag_word : (b : Bol) → of_bol (not b) ≡ cond b 0 1
 not_flag_word true = refl
 not_flag_word false = refl
 
 -- the flag that a test for a difference sets
-ne_flag : (x q n : ℕ) → n ≡ cond (eqb x q) 0 1 → of_bool (compare Cond.Ne w32 x q) ≡ n
+ne_flag : (x q n : ℕ) → n ≡ cond (eqb x q) 0 1 → of_bol (compare Cond.Ne w32 x q) ≡ n
 unfolding compare
 ne_flag x q n is = rw is (not_flag_word (eqb x q))
 
-eqb_flag : (b : Bool) → eqb (cond b 0 1) 0 ≡ b
+eqb_flag : (b : Bol) → eqb (cond b 0 1) 0 ≡ b
 eqb_flag true = refl
 eqb_flag false = refl
 
@@ -422,7 +422,7 @@ pub Flag-Some : (w w₁ w₃ : Walk) (dest : Dest) (u : Width) (a : Operand) (t 
     → Valued w w₃ dest (Holding a) (word_of (Zx (width u) a)) r
 Flag-Some w w₁ w₃ dest u a t r A V₁ =
     let test₀ = flag_test Cond.Ne t in
-    let Q : List Fact → (ℕ → Bool) → Type 0 = λ fs sc.
+    let Q : List Fact → (ℕ → Bol) → Type 0 = λ fs sc.
       TestHolding test₀ fs sc
       × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
           → Under (current w₁.version.nth ∷ fs) area ρ ρ' ε m

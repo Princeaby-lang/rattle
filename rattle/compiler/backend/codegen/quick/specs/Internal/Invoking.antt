@@ -32,7 +32,7 @@ from Rattle.flat_rules.specs.Reading.Lines use action_of
 from Rattle.flat_rules.specs.Reading.Moving use Facts, IsNew, IsWithin, Made
 from Rattle.flat_rules.specs.Reading.Staging use
     AgreeEach, Agrees, AreStaged, Argument, IsCallAt, IsLendable, IsOld, IsPrivate, IsStaged,
-    room_for
+    rom_for
 from Rattle.limits.specs.TheConstants use MAX_FIXED_VALUE_BYTES
 use Rattle.o3_interface.specs.Lowered
 from Rattle.o3_interface.specs.Lowered use MirState
@@ -66,9 +66,9 @@ from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use trigger, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -98,7 +98,7 @@ mod _ (old new : Lowerer) (outer inner : ℕ) where
   pub record AddsTemporary (size result : ℕ) : Type 1 where
     pub lists : KeepsLists old new
     pub is_next : (inner ≡ length old.b.objects) × (length new.b.objects ≡ suc inner)
-    pub room :
+    pub rom :
         get_elem? new.b.objects inner
         ≡ some (record { size = padded size; align = 8; outer = outer })
     pub is_word : IsWord new result
@@ -118,7 +118,7 @@ mod _ (old new : Lowerer) (outer inner : ℕ) where
 abbrev pub AreInSlots : (before : Taken) → List Op → (after : Taken) → Type 0
 AreInSlots before [] after = after ≡ before
 AreInSlots before (first ∷ rest) after =
-    (is_float : Bool) × (key_of first ≡ slot_key (next_slot (wanted is_float) before))
+    (is_float : Bol) × (key_of first ≡ slot_key (next_slot (wanted is_float) before))
     × AreInSlots (take_next (wanted is_float) before) rest after
 
 abbrev pub Suits : Passing → Data-Type → Type 0
@@ -148,11 +148,11 @@ IsFirst it now made Passing.Address index size image regs bytes =
     × IsOld it made address size
 IsFirst it now _ _ index size image regs bytes = HasLow it now index size image regs bytes
 
-abbrev pub is_float_word : Passing → Data-Type → Bool
+abbrev pub is_float_word : Passing → Data-Type → Bol
 is_float_word Passing.Address _ = false
 is_float_word _ ty = is_float ty.form
 
-abbrev pub takes_as_is : (slot : Op) → Passing → Bool
+abbrev pub takes_as_is : (slot : Op) → Passing → Bol
 takes_as_is _ Passing.Address = true
 takes_as_is slot _ = eqb slot.class 16
 
@@ -172,7 +172,7 @@ mod _ (old new : Lowerer) where
           → Goes old new it known now (making bound) (Holds it now old own address image)
               (IsFirst it now (made_in new inner) way result own.ty.size image))
 
-  abbrev pub ChangesSide : (word : ℕ) → Data-Type → (suits : Bool) (result : ℕ) → Type 1
+  abbrev pub ChangesSide : (word : ℕ) → Data-Type → (suits : Bol) (result : ℕ) → Type 1
   ChangesSide word ty suits result = Lowers old new (
       (suits ≡ true → (new ≡ old) × (result ≡ word))
       × (suits ≡ false
@@ -240,13 +240,13 @@ mod _ (old new : Lowerer) where
 
 -- ## All of them
 
-abbrev pub way_for : (by_descriptor : Bool) → Datum × Passing → Passing
+abbrev pub way_for : (by_descriptor : Bol) → Datum × Passing → Passing
 way_for by_descriptor argument = cond by_descriptor (one_word argument.0.ty) argument.1
 
-abbrev pub ways_for : (by_descriptor : Bool) → List (Datum × Passing) → List Convention.Passing
+abbrev pub ways_for : (by_descriptor : Bol) → List (Datum × Passing) → List Convention.Passing
 ways_for by_descriptor = map λ argument. passing_from (way_for by_descriptor argument)
 
-abbrev pub described : (by_descriptor : Bool) (image : (index : ℕ) → Mir.Bytes) (first : ℕ)
+abbrev pub described : (by_descriptor : Bol) (image : (index : ℕ) → Mir.Bytes) (first : ℕ)
     → List (Datum × Passing)
     → List Argument
 described _ _ _ [] = []
@@ -266,13 +266,13 @@ mod _ (it : Run) (now : MirState) (l : Lowerer) (address : (index : ℕ) → ℕ
   HoldEach image regs bytes =
       ForEach l.arguments λ index own _. Holds it now l own (address index) (image index) regs bytes
 
-abbrev pub AreArguments : Lowerer → (by_descriptor : Bool) → Type 0
+abbrev pub AreArguments : Lowerer → (by_descriptor : Bol) → Type 0
 AreArguments l by_descriptor =
     ForEach l.arguments
       λ _ own way. IsType own.ty × IsThere l own × (by_descriptor ≡ false → Suits way own.ty)
 
 mod _ (old new : Lowerer) where
-  pub record StagesAll (by_descriptor : Bool) (done : List (Datum × Passing)) (inner : ℕ)
+  pub record StagesAll (by_descriptor : Bol) (done : List (Datum × Passing)) (inner : ℕ)
       : Type 1 where
     pub fields : new.fields ≡ old.fields
     pub is_inner : IsInner new inner
@@ -291,35 +291,35 @@ mod _ (old new : Lowerer) where
                   (described by_descriptor image 0 done)
                   none_taken new.outgoing regs bytes
 
-  pub record IsStaging (by_descriptor : Bool) (done : List (Datum × Passing)) (slots : Slots)
+  pub record IsStaging (by_descriptor : Bol) (done : List (Datum × Passing)) (slots : Slots)
       (inner : ℕ) : Type 1 where
     pub taken : taken_of slots ≡ after_arguments (ways_for by_descriptor done) none_taken
     pub are_few : slots.stack < 2 ^ 28
     pub all : StagesAll by_descriptor done inner
     pub has_taken : all.taken ≡ taken_of slots
 
-  abbrev pub PassesAll : (by_descriptor : Bool) (inner : ℕ) → Type 1
+  abbrev pub PassesAll : (by_descriptor : Bol) (inner : ℕ) → Type 1
   PassesAll by_descriptor inner = Lowers old new (
       AreArguments old by_descriptor × HasScope old
       → (new.arguments ≡ []) × StagesAll by_descriptor old.arguments inner)
 
   -- ## The result's place
 
-  abbrev pub IsGiven : Data-Type → (room : ℕ) → Type 0
-  IsGiven ty room = (ty.form ≡ Form.Memory) × ¬ (room ≡ 0)
+  abbrev pub IsGiven : Data-Type → (rom : ℕ) → Type 0
+  IsGiven ty rom = (ty.form ≡ Form.Memory) × ¬ (rom ≡ 0)
 
-  abbrev pub IsNextRoom : (outer : ℕ) → Type 0
-  IsNextRoom outer = (outer ≡ old.inner) × ((outer ≡ lasting) ⊎ (new.inner ≡ length old.b.objects))
+  abbrev pub IsNextRom : (outer : ℕ) → Type 0
+  IsNextRom outer = (outer ≡ old.inner) × ((outer ≡ lasting) ⊎ (new.inner ≡ length old.b.objects))
 
   -- Unless the place is given, it is a new object.
-  abbrev pub FindsPlace : (scope : ℕ) → Data-Type → Passing → (room result : ℕ) → Type 1
-  FindsPlace scope ty way room result = Lowers old new (
+  abbrev pub FindsPlace : (scope : ℕ) → Data-Type → Passing → (rom result : ℕ) → Type 1
+  FindsPlace scope ty way rom result = Lowers old new (
       IsType ty × IsInner old scope
-      → (((¬ (way ≡ Passing.Address)) ⊎ IsGiven ty room) × (new ≡ old) × (result ≡ room))
+      → (((¬ (way ≡ Passing.Address)) ⊎ IsGiven ty rom) × (new ≡ old) × (result ≡ rom))
         ⊎ ((way ≡ Passing.Address)
-            × ¬ (IsGiven ty room)
-            × (outer : ℕ) × ((outer ≡ scope) ⊎ IsNextRoom outer)
-            × (ty.form ≡ Form.Memory → IsNextRoom outer)
+            × ¬ (IsGiven ty rom)
+            × (outer : ℕ) × ((outer ≡ scope) ⊎ IsNextRom outer)
+            × (ty.form ≡ Form.Memory → IsNextRom outer)
             × AddsTemporary old new outer (length old.b.objects) ty.size result))
 
 -- ## The call
@@ -347,7 +347,7 @@ abbrev pub symbol_of : Lowerer → Written-Callee → ℕ
 symbol_of l (Callees.Function _ _) = length l.b.symbols
 symbol_of _ _ = 0
 
-abbrev pub is_by_descriptor : Written-Callee → Bool
+abbrev pub is_by_descriptor : Written-Callee → Bol
 is_by_descriptor (Callees.Descriptor _) = true
 is_by_descriptor _ = false
 
@@ -411,7 +411,7 @@ mod _ (old new : Lowerer) (callee : Written-Callee) where
       → MayGo old old old.outgoing × ((taken : Taken) × AreInSlots none_taken old.outgoing taken)
       → IsSent way place result
 
-  mod _ (it : Run) (ty : Data-Type) (way : Passing) (room : ℕ) (result : Datum) where
+  mod _ (it : Run) (ty : Data-Type) (way : Passing) (rom : ℕ) (result : Datum) where
     -- What MIR calls, and with what.
     pub record Asked (now : MirState) : Type 0 where
       pub called : Callee
@@ -438,35 +438,35 @@ mod _ (old new : Lowerer) (callee : Written-Callee) where
       pub has_form : IsFormOf (setting (this it)).program.declarations returned ty
       pub may_stay : MayAllStay it now old address
 
-    -- The room is the variable's, so the code may fill it after the call.
+    -- The rom is the variable's, so the code may fill it after the call.
     pub record IsHome (known : Known) (target : Local) (mark : Option ℕ) (place : ℕ) : Type 0 where
-      pub home : it.home target ≡ stored (memory room)
+      pub home : it.home target ≡ stored (memory rom)
       pub apart : AreApartFrom known.loans target
       pub is_it :
-          let object = (op_at it.program room).c in
+          let object = (op_at it.program rom).c in
           (mark ≡ only_if (it.placement.is_hidden object) object) × (place ≡ start_of it object)
-      pub fits : IsInside it (range place ty.size) (op_at it.program room).c
+      pub fits : IsInside it (range place ty.size) (op_at it.program rom).c
       pub is_free :
           (made : Made) (scope : Scope) (other : Known) (later : MirState) (any_bytes : Bytes)
           (regs : Regs) (bytes : Bytes)
           → IsWithin it made scope × IsSettled it scope other later
           → IsWellFormed (setting it.call) later.memory any_bytes
           → regs.state.base ≡ base it
-          → IsFree it later room mark place ty.size regs bytes
+          → IsFree it later rom mark place ty.size regs bytes
 
     -- The callee may write the result here.
-    pub record IsRoom (known : Known) (now : MirState) (target : Local) (mark : Option ℕ)
+    pub record IsRom (known : Known) (now : MirState) (target : Local) (mark : Option ℕ)
         (place : ℕ) : Type 0 where
       pub is_lendable : IsLendable it now mark place ty.size
       pub is_old : IsOld it (made_of old) place (padded ty.size)
-      pub avoids : Avoids it known (room_for by_address place ty.size) (without known target).locals
+      pub avoids : Avoids it known (rom_for by_address place ty.size) (without known target).locals
       pub is_home : ¬ (way ≡ Passing.Address) → IsHome known target mark place
 
     abbrev pub IsWhere : (place address : ℕ) → Type 0
     IsWhere place address =
         ty.form ≡ Form.Memory
-        → (¬ (room ≡ 0) × (address ≡ place))
-          ⊎ ((room ≡ 0)
+        → (¬ (rom ≡ 0) × (address ≡ place))
+          ⊎ ((rom ≡ 0)
               × (object : ℕ) × IsNew it (made_of old) (length new.b.objects) object
               × IsKept it (mark_for new) object
               × IsInside it (range (start_of it object) (padded ty.size)) object
@@ -479,14 +479,14 @@ mod _ (old new : Lowerer) (callee : Written-Callee) where
           (mark : Option ℕ) (place : ℕ) (next : Value → Computation)
           → IsWithin it (made_of old) scope × IsSettled it scope known now
           → (scope.owned target ≡ none) × AreAmong fewer known.loans × AreHidden fewer
-          → (IsGiven old new ty room → IsRoom (with_loans known fewer) now target mark place)
+          → (IsGiven old new ty rom → IsRom (with_loans known fewer) now target mark place)
           → ((regs : Regs) (bytes : Bytes)
               → First regs bytes
               → Shows (reader_of it) known now regs bytes
                 × HoldEach it now old asked.address asked.image regs bytes
                 × (¬ (pointer_of callee ≡ 0)
                     → IsNumber it now (pointer_of callee) asked.pointer regs bytes)
-                × (IsGiven old new ty room → Points it now room mark place regs bytes)
+                × (IsGiven old new ty rom → Points it now rom mark place regs bytes)
                 × Reaches
                     (this it)
                     now
@@ -513,11 +513,11 @@ mod _ (old new : Lowerer) (callee : Written-Callee) where
               (some (count old.b))
               First
 
-  abbrev pub WritesCall : Data-Type → Passing → (room : ℕ) (result : Datum) → Type 1
-  WritesCall ty way room result = Lowers old new (
+  abbrev pub WritesCall : Data-Type → Passing → (rom : ℕ) (result : Datum) → Type 1
+  WritesCall ty way rom result = Lowers old new (
       IsType ty × SuitsResult way ty × AreArguments old (is_by_descriptor callee) × HasScope old
-      → IsWord old (pointer_of callee) × IsWord old room
+      → IsWord old (pointer_of callee) × IsWord old rom
       → ((new.fields ≡ old.fields) × (new.arguments ≡ []))
         × ((result.ty ≡ ty) × IsThere new result)
         × (new.b.is_reached ≡ old.b.is_reached)
-        × Writes old new NoVariable λ it. Delivers it ty way room result)
+        × Writes old new NoVariable λ it. Delivers it ty way rom result)

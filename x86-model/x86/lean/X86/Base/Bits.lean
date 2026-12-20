@@ -20,26 +20,26 @@ abbrev toNat (x : Bits n) : Nat := BitVec.toNat x
 
 abbrev ofNat (n v : Nat) : Bits n := BitVec.ofNat n v
 
-def ofBool (n : Nat) (b : Bool) : Bits n := ofNat n (if b then 1 else 0)
+def ofBol (n : Nat) (b : Bol) : Bits n := ofNat n (if b then 1 else 0)
 
 def allOnes (n : Nat) : Bits n := BitVec.allOnes n
 
-def bit (x : Bits n) (i : Nat) : Bool := BitVec.getLsbD x i
+def bit (x : Bits n) (i : Nat) : Bol := BitVec.getLsbD x i
 
-def msb (x : Bits n) : Bool := bit x (n - 1)
+def msb (x : Bits n) : Bol := bit x (n - 1)
 
 /-- The two's-complement value. -/
 def toInt (x : Bits n) : Int := BitVec.toInt x
 
 def ofInt (n : Nat) (v : Int) : Bits n := BitVec.ofInt n v
 
-def ult (x y : Bits n) : Bool := toNat x <ᵇ toNat y
+def ult (x y : Bits n) : Bol := toNat x <ᵇ toNat y
 
-def ule (x y : Bits n) : Bool := toNat x ≤ᵇ toNat y
+def ule (x y : Bits n) : Bol := toNat x ≤ᵇ toNat y
 
-def slt (x y : Bits n) : Bool := toInt x <ᵇ toInt y
+def slt (x y : Bits n) : Bol := toInt x <ᵇ toInt y
 
-def sle (x y : Bits n) : Bool := toInt x ≤ᵇ toInt y
+def sle (x y : Bits n) : Bol := toInt x ≤ᵇ toInt y
 
 /-- Shift right, filling with the sign bit. -/
 def sshiftRight (x : Bits n) (k : Nat) : Bits n := BitVec.sshiftRight x k
@@ -59,10 +59,10 @@ def field (x : Bits n) (lo len : Nat) : Nat := toNat (slice x lo len)
 def splice (x : Bits n) (lo : Nat) (y : Bits m) : Bits n :=
   x ^^^ (zext n (slice x lo m ^^^ y) <<< lo)
 
-def setBit (x : Bits n) (i : Nat) (b : Bool) : Bits n := splice x i (ofBool 1 b)
+def setBit (x : Bits n) (i : Nat) (b : Bol) : Bits n := splice x i (ofBol 1 b)
 
 /-- The word with the listed bits, and zero elsewhere. -/
-def ofFlags (n : Nat) (bits : List (Nat × Bool)) : Bits n :=
+def ofFlags (n : Nat) (bits : List (Nat × Bol)) : Bits n :=
   List.foldl (fun x p => setBit x p.1 p.2) (0#n) bits
 
 /-- Element `i` of `x`, seen as a vector of `w`-bit elements. -/
@@ -79,7 +79,7 @@ def toBytes (x : Bits n) : List Byte := List.map (lane x 8) (List.range (n / 8))
 
 def ofBytes (n : Nat) (bs : List Byte) : Bits n := ofList n bs
 
-def subsetOf (x y : Bits 64) : Bool := x &&& ~~~y == 0#64
+def subsetOf (x y : Bits 64) : Bol := x &&& ~~~y == 0#64
 
 def onePositions (x : Bits n) : List Nat := (List.range n).filter (bit x)
 

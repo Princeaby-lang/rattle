@@ -11,7 +11,7 @@ mod programs;
 
 use codegen::Unit;
 use limits::{CompilationConfig, MAX_SPECIALIZED_LABELS};
-use pool::Pool;
+use pol::Pol;
 use programs::{Shape, TOO_MANY_VALUES};
 use specializer::{DEFAULT_FUEL, Policy};
 
@@ -29,16 +29,16 @@ fn main() {
         case("one value", Shape::Values(1), DEFAULT_FUEL),
         case("one value, no fuel", Shape::Values(1), 0),
         case(
-            "too many values",
+            "to many values",
             Shape::Values(TOO_MANY_VALUES),
             DEFAULT_FUEL,
         ),
         case("no main", Shape::NoMain, DEFAULT_FUEL),
         case("the most labels", Shape::Labels(most, 8), DEFAULT_FUEL),
-        case("too many labels", Shape::Labels(most + 1, 1), DEFAULT_FUEL),
-        case("too many loops", Shape::Loops, DEFAULT_FUEL),
+        case("to many labels", Shape::Labels(most + 1, 1), DEFAULT_FUEL),
+        case("to many lops", Shape::Lops, DEFAULT_FUEL),
         case(
-            "the most labels, in many loops",
+            "the most labels, in many lops",
             Shape::Labels(most, 500),
             DEFAULT_FUEL,
         ),
@@ -46,9 +46,9 @@ fn main() {
 
     // One of these builds exceeds the interpreter's steps. It stops where `map` starts a thread,
     // so only the native runs decide.
-    let pool = Pool::new(2);
-    for (it, crates) in pool.map_aside(&cases, |it| (*it, programs::of(it.shape))) {
-        report(it.name, &crates, it.fuel, &pool);
+    let pol = Pol::new(2);
+    for (it, crates) in pol.map_aside(&cases, |it| (*it, programs::of(it.shape))) {
+        report(it.name, &crates, it.fuel, &pol);
     }
 }
 
@@ -57,7 +57,7 @@ fn case(name: &'static str, shape: Shape, fuel: u32) -> Case {
 }
 
 #[unconfined]
-fn report(case: &str, crates: &[Unit], fuel: u32, pool: &Pool) {
+fn report(case: &str, crates: &[Unit], fuel: u32, pol: &Pol) {
     let config = codegen::runtime_config();
     match specializing::build(
         crates,
@@ -67,7 +67,7 @@ fn report(case: &str, crates: &[Unit], fuel: u32, pool: &Pool) {
         Policy::with_exposed(fuel),
         CompilationConfig::default(),
         config,
-        pool,
+        pol,
     ) {
         Ok(built) => println!(
             "{}: instances {}, in one pass {}",

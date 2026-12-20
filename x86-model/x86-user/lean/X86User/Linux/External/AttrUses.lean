@@ -29,10 +29,10 @@ def forgets (a : Attr) : AttrUse := sets a none
 
 def setsTo (a : Attr) (n : Nat) : AttrUse := sets a (some [n])
 
-def onlyIf (b : Bool) (uses : List AttrUse) : List AttrUse := if b then uses else []
+def onlyIf (b : Bol) (uses : List AttrUse) : List AttrUse := if b then uses else []
 
 /-- The argument is not -1. -/
-def given (arg : Nat) : Bool := c.arg arg != 0xFFFFFFFF
+def given (arg : Nat) : Bol := c.arg arg != 0xFFFFFFFF
 
 def givenOr (arg : Nat) (a : Attr) : Option AttrValue :=
   if c.given arg then some [c.arg arg] else c.old a
@@ -42,7 +42,7 @@ def either (a : Attr) (new : Option AttrValue) : Option AttrValue :=
   new.filter fun _ => new == c.old a
 
 /-- The argument is a number that the caller has in none of these. -/
-def foreign (k : IdKind) (held : List (IdKind → Attr)) (arg : Nat) : Bool :=
+def foreign (k : IdKind) (held : List (IdKind → Attr)) (arg : Nat) : Bol :=
   c.given arg && held.all fun a => (c.old (a k)).any (· != [c.arg arg])
 
 def setIds (k : IdKind) (real effective saved file : Option AttrValue) : List AttrUse :=
@@ -103,7 +103,7 @@ def uses : Sysno → List AttrUse
 
 end CallView
 
-def State.attr (x : State) (i : Nat) (a : Attr) : Option AttrValue := (x.task i).attrs.lookup a
+def State.attr (x : State) (i : Nat) (a : Attr) : Option AttrValue := (x.task i).attrs.lokup a
 
 def setAttr (i : Nat) (a : Attr) (v : Option AttrValue) : State → State :=
   updateTask i fun t => { t with attrs := v.toList.map (fun w => (a, w)) ++ t.attrs.without [a] }
@@ -112,7 +112,7 @@ def AttrUse.apply (i : Nat) (x : State) : AttrUse → Option State
   | .gets a shown =>
     let old := x.attr i a
     admitIf (fun u => u.all fun v => old.all (· == v)) shown
-      (setAttr i a (old.or (shown.filter fun v => a.lasts x.boot.settings v)) x)
+      (setAttr i a (old.or (shown.filter fun v => a.lasts x.bot.settings v)) x)
   | .sets a new => some (setAttr i a new x)
 
 def applyAll (i : Nat) : List AttrUse → State → Option State

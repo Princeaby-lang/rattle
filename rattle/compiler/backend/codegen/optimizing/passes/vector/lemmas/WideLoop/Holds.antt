@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The blocks of a copy of a loop that holds cells: the loop, the block after it, and how the tests
+-- The blocks of a copy of a lop that holds cells: the lop, the block after it, and how the tests
 -- lead to the theory's lines.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree
@@ -24,17 +24,17 @@ from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Cond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.vector.specs.Hold use ClearTo, HasCell, RowIs, Same, Sound, body_of, kept_of
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Tied-of
-from Rattle.vector.specs.Lemmas.WideLoop.Asking use Asked, Asked-tested, runs_of
-from Rattle.vector.specs.Lemmas.WideLoop.Cells use holding, place
-from Rattle.vector.specs.Lemmas.WideLoop.Cells.Fed use Cleared-to
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use Planned-Below
-from Rattle.vector.specs.Lemmas.WideLoop.Leaving use Runs
+from Rattle.vector.specs.Lemmas.WideLop.Asking use Asked, Asked-tested, runs_of
+from Rattle.vector.specs.Lemmas.WideLop.Cells use holding, place
+from Rattle.vector.specs.Lemmas.WideLop.Cells.Fed use Cleared-to
+from Rattle.vector.specs.Lemmas.WideLop.Counting use Planned-Below
+from Rattle.vector.specs.Lemmas.WideLop.Leaving use Runs
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Turns.Apart use all_of
 from Rattle.vector.specs.Turns.Ranged use Ranged, Way, no_range, touch_of
 from Rattle.vector.specs.Turns.Roles use KeptAt, Stepping
 from Rattle.vector.specs.Turns.Tied use Tied
-from Rattle.vector.specs.View use len_of, loop_of, row_at
+from Rattle.vector.specs.View use len_of, lop_of, row_at
 from Rattle.vector.specs.Wide use InRange, Plain, Planned, StartsTo, Tried, Under, asks, word
 from Rattle.vector.types use
     Plan, Tables, hold-Cells as Cells, ranges-Ranges as Ranges, ranges-Touch as Touch,
@@ -47,7 +47,7 @@ from Rattle.vector_theory.specs.Lemmas.Held use held
 from Rattle.vector_theory.specs.Turns use turn
 from Rattle.wide_run.specs.Run use Mem
 from native.List use get_elem?, get_or
-from std.Bool use true
+from std.Bol use true
 from std.List use [], map
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -96,7 +96,7 @@ pub record HeldBuilt (f : Func) (t : Turn) (c : Cells) (top after : Label) (G : 
     : Type 0 where
   pub at_top :
       get_elem? G.blocks top.id
-      ≡ some (map plain (body_of f t c (len_of f t)), branch (loop_of f t).again top.id after.id)
+      ≡ some (map plain (body_of f t c (len_of f t)), branch (lop_of f t).again top.id after.id)
   pub at_after :
       get_elem? G.blocks after.id ≡ some (stores_of (kept_of c nowhere) c.len, jump t.exit.id)
 
@@ -110,7 +110,7 @@ mod _ (f : Func) (t : Turn) (c : Cells) (n : ℕ) (top after : Label) where
       → (Whole e₁ → e₁ ≡ closed r₂ after.id (Term.Jump t.exit))
       → s₁ ≡ opened e₁ top.id
       → Lines s₁ r₁ (map plain (body_of f t c (len_of f t)))
-      → (Whole e₂ → e₂ ≡ closed r₁ top.id (Term.Branch (loop_of f t).again top after))
+      → (Whole e₂ → e₂ ≡ closed r₁ top.id (Term.Branch (lop_of f t).again top after))
       → (Whole o → n < o.nblocks)
       → Step
           (suc n)
@@ -126,9 +126,9 @@ mod _ (f : Func) (t : Turn) (c : Cells) (n : ℕ) (top after : Label) where
       let w_r₂ : Whole r₂ = rw (ended₂ w_e₁) at w_e₁ in
       let w_s₂ : Whole s₂ = (lines₂.0 w_r₂).0 in
       let w_g₂ : Whole g₂ = rw started₂ at w_s₂ in
-      let (is₂, number₂, room₂) = label₂ w_g₂ in
+      let (is₂, number₂, rom₂) = label₂ w_g₂ in
       let w_g₁ : Whole g₁ = rw is₂ at w_g₂ in
-      let (is₁, number₁, room₁) = label₁ w_g₁ in
+      let (is₁, number₁, rom₁) = label₁ w_g₁ in
       let w_a : Whole a = rw is₁ at w_g₁ in
       let w_o : Whole o = (names.0 w_a).0 in
       let low = near w_o in
@@ -165,9 +165,9 @@ mod _ (f : Func) (t : Turn) (c : Cells) (n : ℕ) (top after : Label) where
                   ≡ some (stores_of (kept_of c nowhere) c.len, jump t.exit.id)))
           c₃ λ v u here (z, q, went, (gone, holds)). (gone, went.2 top.id omega q.1, holds) in
       let fill_top : Fills k e₁ e₂ top.id (map plain (body_of f t c (len_of f t)))
-          (branch (loop_of f t).again top.id after.id) =
-        Fills-of k e₁ s₁ r₁ e₂ top.id _ (Term.Branch (loop_of f t).again top after)
-          (branch (loop_of f t).again top.id after.id) (λ v. omega) started₁
+          (branch (lop_of f t).again top.id after.id) =
+        Fills-of k e₁ s₁ r₁ e₂ top.id _ (Term.Branch (lop_of f t).again top after)
+          (branch (lop_of f t).again top.id after.id) (λ v. omega) started₁
           (Adds-Lines k s₁ r₁ _ _ lines₁) ended₁ λ h q. refl in
       let c₄ =
         step_then k o e₁ e₂ _ _ _ _ (step_fewer k₂ k o e₁ _ _ (λ v. omega) after_done) fill_top
@@ -235,7 +235,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain' : Plain f t tabl
               (code, Hand-label a G k code (rw is at hand),
                 λ area H ρ₀ ρ mem agree small words planned kept.
                   passes' (old_of f) (graph f) (λ r old. omega (Olds-of f found.shaped r old)) area
-                    ρ₀ ρ mem (turn (loop_of f t)) found.here small agree
+                    ρ₀ ρ mem (turn (lop_of f t)) found.here small agree
                     λ ρ' below go.
                       let agreed : Agree (old_of f) ρ₀ ρ' = λ r old.
                         agree r old ∙ sym (below r (omega (Olds-of f found.shaped r old))) in
@@ -257,7 +257,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain' : Plain f t tabl
                           sound N turns_few runs.some_turn found p.roles H area ρ₀ ranged runs
                           source high words unkept in
                       rw (jumps, loads_same c nowhere ρ' c.len)
-                        (held (old_of f) (graph f) G (loop_of f t) (kept_of c ρ')
+                        (held (old_of f) (graph f) G (lop_of f t) (kept_of c ρ')
                           (place f t p.ranges c trip base ρ' near under.ranges way positive few) N
                           area base ρ₀ ρ' mem (body_of f t c (len_of f t)) h top.id after.id
                           (block_code f t.exit.id) found.here made.at_top
@@ -288,7 +288,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (plain' : Plain f t tabl
       let (w₂, up₃) = guards_Whole _ o₂ o₃ _ _ _ _ starts w₃ in
       let (w₁, up₂) = guards_Whole _ o₁ o₂ _ _ _ _ range w₂ in
       let (w₀, up₁) = guards_Whole _ o o₁ _ _ _ _ any w₁ in
-      let (under, room, counted) = named w₀ in
+      let (under, rom, counted) = named w₀ in
       let source = under.source in
       let asked =
         Asked-tested f t tables y plain' base o o₁ o₂ o₃ h₁ h₂ h₃ x is named any range starts in

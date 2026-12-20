@@ -3,7 +3,7 @@
 -- What world calls show and change of the attributes in `Linux/Attr`.
 use X86.Base.Bits
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqList, eqNat, eqOption, none, some, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌,
+  Bol, List, Nat, Option, [], eqList, eqNat, eqOption, none, some, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -45,11 +45,11 @@ CallView-forgets a = sets a none
 unfoldable pub CallView-setsTo : (a : Attr) (n : Nat) → AttrUse
 CallView-setsTo a n = sets a (some [ n ])
 
-unfoldable pub CallView-onlyIf : (b : Bool) (uses : List AttrUse) → List AttrUse
+unfoldable pub CallView-onlyIf : (b : Bol) (uses : List AttrUse) → List AttrUse
 CallView-onlyIf b uses = if b then uses else []
 
 -- The argument is not -1.
-unfoldable pub CallView-given : (c : CallView) (arg : Nat) → Bool
+unfoldable pub CallView-given : (c : CallView) (arg : Nat) → Bol
 CallView-given c arg = c.arg arg != 0xFFFFFFFF
 
 unfoldable pub CallView-givenOr : (c : CallView) (arg : Nat) (a : Attr) → Option AttrValue
@@ -62,7 +62,7 @@ CallView-either c a new = Option.filter (λ _. new == c.old a) new
 
 -- The argument is a number that the caller has in none of these.
 unfoldable pub CallView-foreign :
-    (c : CallView) (k : IdKind) (held : List (IdKind → Attr)) (arg : Nat) → Bool
+    (c : CallView) (k : IdKind) (held : List (IdKind → Attr)) (arg : Nat) → Bol
 CallView-foreign c k held arg =
     CallView-given c arg && List.all held λ a. Option.any (λ y. y != [ c.arg arg ]) (c.old (a k))
 
@@ -135,7 +135,7 @@ CallView-uses c setns =
 CallView-uses c _ = []
 
 unfoldable pub State-attr : (x : State) (i : Nat) (a : Attr) → Option AttrValue
-State-attr x i a = List.lookup a (State.task x i).attrs
+State-attr x i a = List.lokup a (State.task x i).attrs
 
 unfoldable pub setAttr : (i : Nat) (a : Attr) (v : Option AttrValue) → State → State
 setAttr i a v = updateTask i λ t. record t {
@@ -146,7 +146,7 @@ unfoldable pub AttrUse-apply : (i : Nat) (x : State) → AttrUse → Option Stat
 AttrUse-apply i x (gets a shown) =
     let old = State-attr x i a in
     admitIf (λ u. Option.all (λ v. Option.all (λ w. w == v) old) u) shown
-      (setAttr i a (Option.or old (Option.filter (λ v. Attr.lasts x.boot.settings v a) shown)) x)
+      (setAttr i a (Option.or old (Option.filter (λ v. Attr.lasts x.bot.settings v a) shown)) x)
 AttrUse-apply i x (sets a new) = some (setAttr i a new x)
 
 unfoldable pub applyAll : (i : Nat) → List AttrUse → State → Option State

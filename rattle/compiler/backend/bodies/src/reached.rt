@@ -5,7 +5,7 @@
 
 ghost {
   from Rattle.mir_library.specs.Mentions use
-    Adds, holder_of, holders_in, needed_below, needed_by, roots_in
+    Adds, holder_of, holders_in, needed_below, needed_by, rots_in
 };
 ghost {
   from Rattle.mir_library.specs.Stored use
@@ -18,14 +18,14 @@ ghost {
 ghost { from Rattle.std_lemmas.specs.Maps use get };
 ghost { from RattleLemmas.Results use IfErr, IfOk, OnOk };
 ghost { from RattleTables.Table use IsIn, gather };
-ghost { from native.Bool use eqb as nat_eq };
+ghost { from native.Bol use eqb as nat_eq };
 
 use crate::bodies::{Bodies, Declared, Defined, Visible};
 use crate::directory::{Choice, Directory, Excerpt};
 use crate::stored::{StoredBodies, StoredDeclared, StoredDefined};
 use base::{ItemId, Name};
 use mir::{Declaration, ImplConstant, List};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Drop)]
@@ -36,7 +36,7 @@ pub enum LoadError {
     SameId(ItemId),
 }
 
-/// The items below that the crates' own MIR leads to, through the bodies that they can look into.
+/// The items below that the crates' own MIR leads to, through the bodies that they can lok into.
 ///
 /// It also loads any that has the id of one of their own or of a foreign function, so that the caller
 /// sees the clash.
@@ -52,16 +52,16 @@ pub fn load_reached(own: &[Bodies], below: &[StoredBodies]) -> Result<Bodies, Lo
 pub fn load_reached_in(
     own: &[Bodies],
     below: &[StoredBodies],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Bodies, LoadError>
     ensures loads { IfOk result (IsLoadedFrom below.now) }
     ensures all { IfOk result (MissesNothing own.now below.now) }
     ensures refuses { IfErr result (IsFaultIn below.now) }
 {
-    let wanted = pool.map(
+    let wanted = pol.map(
         own,
         |bodies: &Bodies|
-            ensures { (id : ℕ) → IsIn id (roots_in bodies.now) → IsIn id result }
+            ensures { (id : ℕ) → IsIn id (rots_in bodies.now) → IsIn id result }
         { wanted_by(bodies) },
     );
     load_wanted(own, &wanted, below)
@@ -83,13 +83,13 @@ pub fn load_wanted(
     ensures refuses { IfErr result (IsFaultIn below.now) }
 {
     let foreign = foreign_in(below);
-    let mut walk = Walk::new(below, roots_of(own, &foreign, wanted))?;
+    let mut walk = Walk::new(below, rots_of(own, &foreign, wanted))?;
     walk.run()?;
     Ok(walk.into_loaded(foreign, linked_in(below)))
 }
 
 /// Finds the items below that [`load_wanted`] will ask for. It is `None` if that has to see them all.
-pub fn choose_wanted<'a>(
+pub fn chose_wanted<'a>(
     own: &[Bodies],
     wanted: &[Vec<ItemId>],
     below: &[&'a Directory],
@@ -98,15 +98,15 @@ pub fn choose_wanted<'a>(
     for directory in below {
         bare.push(Excerpt::new(&[])?.finish(directory)?);
     }
-    Choice::new(below, roots_of(own, &foreign_in(&bare), wanted))
+    Choice::new(below, rots_of(own, &foreign_in(&bare), wanted))
 }
 
 /// Each item that a crate has or mentions, once, with the last to be mentioned first.
 pub fn wanted_by(bodies: &Bodies) -> Vec<ItemId>
-    ensures { (id : ℕ) → IsIn id (roots_in bodies.now) → IsIn id result }
+    ensures { (id : ℕ) → IsIn id (rots_in bodies.now) → IsIn id result }
 {
     let mut mentioned = Vec::new();
-    add_roots(bodies, &mut mentioned);
+    add_rots(bodies, &mut mentioned);
     once_each(mentioned)
 }
 
@@ -127,7 +127,7 @@ pub(crate) fn once_each(ids: Vec<ItemId>) -> Vec<ItemId>
 fn wanted_by_each(own: &[Bodies]) -> Vec<Vec<ItemId>>
     ensures {
         (id : ℕ)
-        → IsIn id (gather roots_in own.now)
+        → IsIn id (gather rots_in own.now)
         → IsIn id (gather (λ ids. ids) result)
     }
 {
@@ -186,7 +186,7 @@ impl<'a> Walk<'a> {
     fn run(&mut self) -> Result<(), LoadError>
         ensures walks { OnOk result (Walks self.old self.new) }
         ensures done {
-            OnOk result ((roots : List ℕ) → Awaits roots self.old → IsDone roots self.new)
+            OnOk result ((rots : List ℕ) → Awaits rots self.old → IsDone rots self.new)
         }
         ensures refuses { IfErr result (Stops self.old) }
     {
@@ -309,7 +309,7 @@ pub(crate) fn linked_in(below: &[StoredBodies]) -> Vec<Defined> {
 }
 
 /// The walk takes these from the back.
-fn roots_of(own: &[Bodies], foreign: &[Name], wanted: &[Vec<ItemId>]) -> Vec<ItemId>
+fn rots_of(own: &[Bodies], foreign: &[Name], wanted: &[Vec<ItemId>]) -> Vec<ItemId>
     ensures { (id : ℕ) → IsIn id (gather (λ ids. ids) wanted.now) → IsIn id result }
 {
     let mut ids = foreign_ids(own, foreign);
@@ -344,8 +344,8 @@ pub(crate) fn add_foreign_ids(names: &[Name], out: &mut Vec<ItemId>) {
     }
 }
 
-fn add_roots(bodies: &Bodies, out: &mut Vec<ItemId>)
-    ensures { Adds out.old (roots_in bodies.now) out.new }
+fn add_rots(bodies: &Bodies, out: &mut Vec<ItemId>)
+    ensures { Adds out.old (rots_in bodies.now) out.new }
 {
     'functions: for function in bodies.functions() {
         out.push(function.id);

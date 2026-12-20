@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A proof mode. A proof is a do block whose steps name the assertions that they take and give.
+-- A prof mode. A prof is a do block whose steps name the assertions that they take and give.
 mod Script {𝓁} where
 from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use
@@ -9,11 +9,11 @@ from RattleAssertions.Assertion {𝓁} use
 from RattleAssertions.Derived {𝓁} use Update, never, step_to
 from RattleMachine.History use View
 from RattleSep.Assertion {𝓁} use at_upd, learned₁
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, applied, assoc, assoc', assuming, at_join, at_mono, at_split, comm, drop_emp, first,
     from_view, itself, mono, rotate, to_view, under, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Mode, Proof, basic, held, others, take, taken
-pub from RattleSpecs.Proofs.Updates {𝓁} use ◌▸◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Mode, Prof, basic, held, others, take, taken
+pub from RattleSpecs.Profs.Updates {𝓁} use ◌▸◌
 from std.List use List
 
 mod _ ⦃R : Resources⦄ where
@@ -28,15 +28,15 @@ mod _ ⦃R : Resources⦄ where
     -- A fact costs nothing, so the context stays.
     pub learn₁ : {fact : Type (𝓁 + 1)} (ins : List String)
         → taken ins Γ ⊢ truth₁ fact
-        → (fact → Proof M Γ g)
-        → Proof M Γ g
+        → (fact → Prof M Γ g)
+        → Prof M Γ g
     learn₁ {fact} ins e k = record {
       it =
           M.laws.weaken _ _ g (learned₁ fact (take ins Γ ⨾ first _ ⨾ e))
             (M.laws.any fact (λ _. held Γ) g λ x. (k x).it);
     }
 
-    pub refute : (ins : List String) → taken ins Γ ⊢ never → Proof M Γ g
+    pub refute : (ins : List String) → taken ins Γ ⊢ never → Prof M Γ g
     unfolding exists₀
     refute ins e = learn₁ ins e λ bad. absurd bad.lower.lower
 

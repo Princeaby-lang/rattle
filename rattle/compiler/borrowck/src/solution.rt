@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The lifetimes that make a body well typed, for the proof generator.
+//! The lifetimes that make a body well typed, for the prof generator.
 
 mod code;
 pub(crate) mod objects;
@@ -59,8 +59,8 @@ pub enum Atom {
 pub struct Origin {
     id: OriginId,
     live: Option<StepSet>,
-    is_covariant: bool,
-    is_used_by_drop: bool,
+    is_covariant: bol,
+    is_used_by_drop: bol,
 }
 
 /// A place in the control flow.
@@ -93,14 +93,14 @@ pub struct Solution {
     holds: Vec<Vec<Hold>>,
     liveness: Liveness,
     loan_count: u32,
-    depends_on_path: bool,
+    depends_on_path: bol,
     /// Where the caller has a loan that it gets only on some paths.
     given: Vec<(LocalLifetime, StepSet)>,
 
     assumed: Vec<(Subject, types::Lifetime)>,
     needed: Vec<(u32, types::Lifetime)>,
     varies_in_code: Option<Point>,
-    is_lenient: bool,
+    is_lenient: bol,
     /// What the hidden types in the variables' types may borrow, each live with its variable.
     hidden: Vec<Origin>,
 }
@@ -108,18 +108,18 @@ pub struct Solution {
 impl Solution {
     /// Whether a later use or drop of its variable needs it.
     #[inline]
-    pub fn is_live(&self, origin: Origin, moment: Moment) -> bool {
+    pub fn is_live(&self, origin: Origin, moment: Moment) -> bol {
         match origin.live {
             Some(steps) => self.includes(steps, moment),
             None => false,
         }
     }
 
-    pub fn is_covariant(&self, origin: Origin) -> bool {
+    pub fn is_covariant(&self, origin: Origin) -> bol {
         origin.is_covariant
     }
 
-    pub fn is_used_by_drop(&self, origin: Origin) -> bool {
+    pub fn is_used_by_drop(&self, origin: Origin) -> bol {
         origin.is_used_by_drop
     }
 
@@ -153,11 +153,11 @@ impl Solution {
     /// Whether some loan had to be followed path by path. If not, an origin has the same atoms at
     /// every moment.
     #[inline]
-    pub fn depends_on_path(&self) -> bool {
+    pub fn depends_on_path(&self) -> bol {
         self.depends_on_path
     }
 
-    pub fn is_given_to_caller(&self, local: LocalLifetime, moment: Moment) -> bool {
+    pub fn is_given_to_caller(&self, local: LocalLifetime, moment: Moment) -> bol {
         for (loan, steps) in self.given.as_slice() {
             if *loan == local && self.includes(*steps, moment) {
                 return true;
@@ -176,25 +176,25 @@ impl Solution {
         self.needed.as_slice()
     }
 
-    /// A statement that is well typed only if a lifetime varies inside a function's type. No proof can follow
+    /// A statement that is well typed only if a lifetime varies inside a function's type. No prof can follow
     /// such a solution.
     pub fn varies_in_code(&self) -> Option<Point> {
         self.varies_in_code
     }
 
-    /// Whether a closure or a returned `impl Trait` outlives a lifetime in its type. A proof can follow only
+    /// Whether a closure or a returned `impl Trait` outlives a lifetime in its type. A prof can follow only
     /// some such solutions.
-    pub fn is_lenient(&self) -> bool {
+    pub fn is_lenient(&self) -> bol {
         self.is_lenient
     }
 
     #[inline]
-    fn includes(&self, steps: StepSet, moment: Moment) -> bool {
+    fn includes(&self, steps: StepSet, moment: Moment) -> bol {
         self.liveness.contains(steps, Id::new(moment.0))
     }
 
     #[inline]
-    fn is_in_force(&self, hold: Hold, moment: Moment) -> bool {
+    fn is_in_force(&self, hold: Hold, moment: Moment) -> bol {
         match (hold.atom, hold.steps) {
             (Atom::Local(local), Some(steps)) => {
                 self.includes(steps, moment) && !self.is_given_to_caller(local, moment)
@@ -323,7 +323,7 @@ impl Solution {
             if let Some(id) = facts.local_of(Variable::from_index(index)) {
                 let local = facts.local(id);
                 let (regions, is_parameter) = (
-                    facts.place(local.root).regions,
+                    facts.place(local.rot).regions,
                     local.scope.start().index() == 0,
                 );
                 if !is_parameter {
@@ -370,8 +370,8 @@ impl Solution {
         relations: &mut Relations,
         loan: Loan,
         local: LocalLifetime,
-        is_by_path: bool,
-    ) -> bool
+        is_by_path: bol,
+    ) -> bol
         requires agree { Agree facts.now relations.old.tables }
         requires loan { IsLoan facts.now loan }
         ensures { Grows relations.old.tables relations.new.tables }
@@ -528,7 +528,7 @@ fn raw_borrow_at(facts: &Facts, step: Step) -> Option<Regions>
     let (Control::Define(local), mut accesses) = (step.control, step.accesses) else {
         return None;
     };
-    let reference = facts.place(facts.local(local).root).regions;
+    let reference = facts.place(facts.local(local).rot).regions;
 
     while let Some(id) = accesses.pop_front() {
         let mut place = facts.place(facts.access(id).place);
@@ -546,7 +546,7 @@ fn raw_borrow_at(facts: &Facts, step: Step) -> Option<Regions>
     None
 }
 
-fn reaches_caller(relations: &mut Relations, from: OriginId, except: Option<OriginId>) -> bool
+fn reaches_caller(relations: &mut Relations, from: OriginId, except: Option<OriginId>) -> bol
     requires from { HasOrigin relations.old.tables from }
     requires except { IfSome except (HasOrigin relations.old.tables) }
     ensures { Grows relations.old.tables relations.new.tables }

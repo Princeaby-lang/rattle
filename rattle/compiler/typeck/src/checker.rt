@@ -158,30 +158,30 @@ struct Checker<'src> {
     /// One for each of the first pending goals, which stay in that list when they are done.
     stuck_goals: Sleepers,
     tried: Tried,
-    is_finishing: bool,
+    is_finishing: bol,
     /// Whether solving seemed never to end, after which no impl decides a type.
-    has_given_up: bool,
+    has_given_up: bol,
     /// How many places are held for closures that are checked late.
     unfilled: usize,
-    is_unsafe: bool,
-    has_long_array: bool,
-    is_constant: bool,
-    is_unreachable: bool,
-    /// Why the method lookup that is under way can't be trusted.
-    lookup_doubt: Option<Feature>,
+    is_unsafe: bol,
+    has_long_array: bol,
+    is_constant: bol,
+    is_unreachable: bol,
+    /// Why the method lokup that is under way can't be trusted.
+    lokup_doubt: Option<Feature>,
     /// The head that the call's context expects of that method's result.
-    lookup_result: Option<Head>,
+    lokup_result: Option<Head>,
     /// Whether the method that it finds is called.
-    lookup_calls: bool,
+    lokup_calls: bol,
 
     /// Each function's name that got its own type: a value of that, and the name as a pointer.
     named_functions: Vec<(Expr, Expr)>,
     /// The values of such types that pointers have replaced, and so are no part of the body.
     replaced_names: Vec<Expr>,
     /// Whether any closure depends on a generic parameter, once that has been asked.
-    has_generic_closure: Option<bool>,
+    has_generic_closure: Option<bol>,
     /// Whether some `let` so far has no value.
-    has_bare_let: bool,
+    has_bare_let: bol,
     /// The pointers that `through_closure` and `without_location` made.
     long_names: Vec<Expr>,
 }
@@ -211,9 +211,9 @@ impl<'src> Checker<'src> {
             has_long_array: false,
             is_constant: false,
             is_unreachable: false,
-            lookup_doubt: None,
-            lookup_result: None,
-            lookup_calls: false,
+            lokup_doubt: None,
+            lokup_result: None,
+            lokup_calls: false,
             named_functions: Vec::new(),
             replaced_names: Vec::new(),
             has_generic_closure: None,
@@ -366,12 +366,12 @@ impl<'src> Checker<'src> {
             Source::Match { scrutinee, arms } => {
                 return self.scrutinee(scrutinee, Rest::Scrutinee(span, arms, expected));
             }
-            Source::Loop { label, body } => return self.plain_loop(span, label, body, expected),
+            Source::Lop { label, body } => return self.plain_lop(span, label, body, expected),
             Source::While {
                 label,
                 condition,
                 body,
-            } => return self.while_loop(span, label, condition, body),
+            } => return self.while_lop(span, label, condition, body),
             Source::For {
                 label,
                 pattern,
@@ -424,7 +424,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    fn spells(&self, span: Span, name: syntax::Ident<'src>) -> bool {
+    fn spells(&self, span: Span, name: syntax::Ident<'src>) -> bol {
         self.text_of(span) == name.as_str().as_bytes()
             && (self.have_same_origin(span, self.at(name.span()))
                 || self.is_captured(span, self.at(name.span())))
@@ -432,12 +432,12 @@ impl<'src> Checker<'src> {
 
     /// A name that a macro wrote differs from its caller's by its mark.
     #[inline]
-    fn have_same_origin(&self, first: Span, second: Span) -> bool {
+    fn have_same_origin(&self, first: Span, second: Span) -> bol {
         self.text.origin_at(first.start()) == self.text.origin_at(second.start())
     }
 
     /// Whether a macro in this body wrote `used`, and sees `declared` from where it is defined.
-    fn is_captured(&self, declared: Span, used: Span) -> bool {
+    fn is_captured(&self, declared: Span, used: Span) -> bol {
         let syntax::Origin::Local {
             outer,
             defined_at,
@@ -522,7 +522,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    fn has_name(&self, variable: Variable, name: Span, text: &[u8]) -> bool
+    fn has_name(&self, variable: Variable, name: Span, text: &[u8]) -> bol
         requires { HasVariable self.now.cx variable }
     {
         let declared = self.cx.declaration(variable).name();
@@ -586,7 +586,7 @@ impl<'src> Checker<'src> {
     fn find_path(
         &mut self,
         path: syntax::Path<'src>,
-        has_braces: bool,
+        has_braces: bol,
         form: Option<ItemId>,
     ) -> Result<Value, (Span, resolve::Error)>
         ensures { Grows self.old.cx self.new.cx × IfOk result (HasValue self.new.cx) }
@@ -665,7 +665,7 @@ impl<'src> Checker<'src> {
         Some(id)
     }
 
-    fn has_known(&self, types: &[Ty]) -> bool
+    fn has_known(&self, types: &[Ty]) -> bol
         requires { HasTys self.now.cx types.now }
     {
         for &ty in types {
@@ -709,7 +709,7 @@ impl<'src> Checker<'src> {
     fn resolve_path(
         &mut self,
         path: syntax::Path<'src>,
-        has_braces: bool,
+        has_braces: bol,
         form: Option<ItemId>,
     ) -> Option<Value>
         ensures { Grows self.old.cx self.new.cx × IfSome result (HasValue self.new.cx) }
@@ -738,7 +738,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-fn is_ambiguous(found: &Result<Value, (Span, resolve::Error)>) -> bool {
+fn is_ambiguous(found: &Result<Value, (Span, resolve::Error)>) -> bol {
     matches!(found, Err((_, resolve::Error::AmbiguousName)))
 }
 
@@ -750,7 +750,7 @@ fn last_name<'src>(path: syntax::Path<'src>) -> &'src str {
     }
 }
 
-fn is_named(path: syntax::Path, name: &str) -> bool {
+fn is_named(path: syntax::Path, name: &str) -> bol {
     match path.as_ident() {
         Some(ident) => ident.as_str() == name,
         None => false,

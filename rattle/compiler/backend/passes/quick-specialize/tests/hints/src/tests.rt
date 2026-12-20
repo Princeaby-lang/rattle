@@ -23,7 +23,7 @@ fn function(body: &mut BodyBuf) -> PackedFunction {
             parameter_count: 0,
             terms: List::empty(),
         },
-        parameters: List::new(&[Ty::NonNull, Ty::Bool]),
+        parameters: List::new(&[Ty::NonNull, Ty::Bol]),
         result: Ty::Unit,
         variables: List::new(&[Ty::Unit]),
         entry: Entry::Start,
@@ -52,14 +52,14 @@ fn step(calls: u64) -> PackedFunction {
     function(&mut body)
 }
 
-fn loops(count: usize, callee: usize) -> PackedFunction {
+fn lops(count: usize, callee: usize) -> PackedFunction {
     let mut body = BodyBuf::new();
     for _ in 0..count {
         let (mut turn, mut leave, mut block) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
         leave.push(&Statement::Exit(1));
         call(&mut turn, callee);
         turn.push_cond(Copy(1), &mut leave, &mut BodyBuf::new());
-        block.push_loop(&mut turn);
+        block.push_lop(&mut turn);
         body.push_block(&mut block);
     }
     function(&mut body)
@@ -92,7 +92,7 @@ fn written_from<'s, 'a>(shelf: &'s Shelf<'a>, index: usize) -> PackedFunction {
 }
 
 fn written_in<'a>(library: &'a Library<'a, 'a>, index: usize) -> PackedFunction {
-    let mut session = Session::new(ItemId::root("app"), library, Policy::new(DEFAULT_FUEL));
+    let mut session = Session::new(ItemId::rot("app"), library, Policy::new(DEFAULT_FUEL));
     written(&mut session, index)
 }
 
@@ -112,7 +112,7 @@ fn calls_in(function: &PackedFunction) -> (usize, usize) {
             match statement {
                 Statement::Call(_, FunctionRef::Function(..), _) => named = named.wrapping_add(1),
                 Statement::Call(..) => indirect = indirect.wrapping_add(1),
-                Statement::Block(inner) | Statement::Loop(inner) => bodies.push(inner),
+                Statement::Block(inner) | Statement::Lop(inner) => bodies.push(inner),
                 Statement::Cond(_, on_true, on_false) => {
                     bodies.push(on_true);
                     bodies.push(on_false);
@@ -125,8 +125,8 @@ fn calls_in(function: &PackedFunction) -> (usize, usize) {
 }
 
 #[test]
-fn a_loop_takes_a_longer_callee_that_is_marked_inline() {
-    let functions = [step(18), loops(1, 0)];
+fn a_lop_takes_a_longer_callee_that_is_marked_inline() {
+    let functions = [step(18), lops(1, 0)];
     assert_eq!(calls_in(&specialized(&functions, Hint::Inline)), (0, 18));
     assert_eq!(calls_in(&specialized(&functions, Hint::Unmarked)), (1, 0));
 }
@@ -151,13 +151,13 @@ fn adapter(callee: usize) -> PackedFunction {
 }
 
 #[test]
-fn a_loop_takes_unmarked_callees_if_no_call_is_left() {
+fn a_lop_takes_unmarked_callees_if_no_call_is_left() {
     let mut leaf = BodyBuf::new();
     stores(&mut leaf, 12);
-    let closed = [function(&mut leaf), adapter(0), adapter(1), loops(1, 2)];
+    let closed = [function(&mut leaf), adapter(0), adapter(1), lops(1, 2)];
     assert_eq!(calls_in(&specialized(&closed, Hint::Unmarked)), (0, 0));
 
-    let open = [step(4), adapter(0), adapter(1), loops(1, 2)];
+    let open = [step(4), adapter(0), adapter(1), lops(1, 2)];
     assert_eq!(calls_in(&specialized(&open, Hint::Unmarked)), (1, 0));
 }
 
@@ -167,7 +167,7 @@ fn a_black_box_stays_behind_a_call() {
     let operands = [Constant(Ty::Unit, 0)];
     let hidden = Rvalue::Intrinsic(Intrinsic::BlackBox(Ty::Unit), List::new(&operands));
     body.push(&Statement::Assign(2, hidden));
-    let functions = [function(&mut body), loops(1, 0)];
+    let functions = [function(&mut body), lops(1, 0)];
     assert_eq!(calls_in(&specialized(&functions, Hint::Inline)), (1, 0));
 }
 
@@ -229,8 +229,8 @@ fn a_long_caller_takes_only_a_tiny_function_of_a_library() {
 }
 
 #[test]
-fn a_loop_or_a_short_caller_takes_a_longer_one() {
-    assert_eq!(calls_below(&[leaf(15), loops(1, 0)]), 0);
+fn a_lop_or_a_short_caller_takes_a_longer_one() {
+    assert_eq!(calls_below(&[leaf(15), lops(1, 0)]), 0);
     assert_eq!(calls_below(&[leaf(15), caller(4)]), 0);
 }
 

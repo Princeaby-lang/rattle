@@ -13,7 +13,7 @@ namespace X86
 open Sem
 namespace Tss
 
-def resumesInUserMode (t : Tss) : Sem Bool := do
+def resumesInUserMode (t : Tss) : Sem Bol := do
   let (rflags, cs) ← par (t.read (t.slotOf .flags)) (t.readSelector (t.slotOf (.selector .cs)))
   pure ((SystemFlags.ofBits rflags).vm || cs.rpl == ring3)
 
@@ -30,7 +30,7 @@ def unwindShadow (new : Tss) : Sem (Option ShadowFrame) := do
     pure (some frame)
 
 /-- A call from user code to the kernel leaves no frame. -/
-def leavesFrame : Option Regs → Sem Bool
+def leavesFrame : Option Regs → Sem Bol
   | none => pure false
   | some old => do pure ((← hadShadow old) && !(← leavesUser old))
 
@@ -49,7 +49,7 @@ def restoreShadow (frame : Option ShadowFrame) : Sem Unit := do
   when r.shadowActive do
     let ssp := (frame.map (·.ssp)).getD (← mayNarrow (r.cet.plSsp.get ring3))
     setSsp ssp
-    raiseIf (ssp.toNat % 4 != 0 || (← regs).sspTooHigh) (.controlProtection .farReturn)
+    raiseIf (ssp.toNat % 4 != 0 || (← regs).sspToHigh) (.controlProtection .farReturn)
 
 end Tss
 end X86

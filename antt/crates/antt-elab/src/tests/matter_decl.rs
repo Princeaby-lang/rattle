@@ -5,7 +5,7 @@
 //! no word prints. Each text also goes through old beside new (`ElabError::of_checked`) and the audits of the message, which run where its words are asked for.
 
 use super::renumbered;
-use crate::message::{Door, Since};
+use crate::message::{Dor, Since};
 use crate::session::{CheckOptions, Checked, check_file_with};
 use serde_json::{Value, json};
 
@@ -67,7 +67,7 @@ pub(super) fn found(text: &str) -> Result<(String, Value), String> {
     assert_eq!(e.message.since(), Since::Whole, "{words}");
     let mut json = in_the_report(&e, text);
     // (held by `tactics::a_call_that_went_without_a_blank_says_first_what_to_write`, as the words are)
-    if json["added"][0]["form"] == "what-no-tactic-chooses" && json["added"][1].is_null() {
+    if json["added"][0]["form"] == "what-no-tactic-choses" && json["added"][1].is_null() {
         json.as_object_mut().expect("fields").remove("added");
     }
     Ok((e.span.text(text).to_string(), json))
@@ -75,13 +75,13 @@ pub(super) fn found(text: &str) -> Result<(String, Value), String> {
 
 pub(super) fn past_what_to_write(words: String) -> String {
     let rest = words
-        .split_once(", which no tactic chooses")
+        .split_once(", which no tactic choses")
         .and_then(|it| it.1.split_once("; "));
     rest.map_or_else(|| words.clone(), |it| it.1.to_string())
 }
 
 /// Whether `found` is what is `wanted`; of a string that is wanted as `abc…`, whether it begins so. Where `…` alone is wanted, anything but `null` agrees.
-fn agrees(wanted: &Value, found: &Value) -> bool {
+fn agrees(wanted: &Value, found: &Value) -> bol {
     match (wanted, found) {
         (Value::String(w), _) if w == "…" => !found.is_null(),
         (Value::String(w), Value::String(f)) => match w.strip_suffix('…') {
@@ -176,10 +176,10 @@ fn s_with(ty: &str) -> String {
     format!("{NAT}data S : Type 0 where\n  base : S\n  c : {ty}\n")
 }
 
-/// `data S` with a point, a successor, an infinitary constructor and a loop, and then a path constructor over a field `f : ℕ → S` whose face at `i = 0` is `face`.
+/// `data S` with a point, a successor, an infinitary constructor and a lop, and then a path constructor over a field `f : ℕ → S` whose face at `i = 0` is `face`.
 fn s_with_the_face(face: &str) -> String {
     format!(
-        "{NAT}data S : Type 0 where\n  base : S\n  next : S → S\n  sup : (ℕ → S) → S\n  loop : (j : 𝕀) → S [ j = 0 ↦ base | j = 1 ↦ base ]\n  c : (f : ℕ → S) (i : 𝕀) → S [ i = 0 ↦ {face} | i = 1 ↦ base ]\n"
+        "{NAT}data S : Type 0 where\n  base : S\n  next : S → S\n  sup : (ℕ → S) → S\n  lop : (j : 𝕀) → S [ j = 0 ↦ base | j = 1 ↦ base ]\n  c : (f : ℕ → S) (i : 𝕀) → S [ i = 0 ↦ {face} | i = 1 ↦ base ]\n"
     )
 }
 
@@ -262,7 +262,7 @@ fn what_a_constructors_type_ends_in() {
             "Comp S base base",
             definition("family-computed"),
         ),
-        // (a definition that is no `abbrev` is sealed, and is not looked through)
+        // (a definition that is no `abbrev` is sealed, and is not loked through)
         (
             &format!("{same}{comp}"),
             "Comp S base base",
@@ -367,7 +367,7 @@ fn a_target_that_is_not_as_declared() {
 #[test]
 fn an_earlier_constructors_arity_in_a_face() {
     let arity = |constructor: &str, fields: usize, dimensions: usize, given: usize| json!({ "code": "arguments-of-a-constructor-in-a-face", "constructor": bare(constructor), "fields": fields, "dimensions": dimensions, "given": given });
-    let binds = json!({ "code": "infinitary-field-binds-too-many", "constructor": bare("sup"), "nth_field": 1, "arguments": 1, "bound": 2 });
+    let binds = json!({ "code": "infinitary-field-binds-to-many", "constructor": bare("sup"), "nth_field": 1, "arguments": 1, "bound": 2 });
     hold(&[
         (&s_with_the_face("next"), "next", arity("next", 1, 0, 0)),
         (
@@ -375,7 +375,7 @@ fn an_earlier_constructors_arity_in_a_face() {
             "base base base",
             arity("base", 0, 0, 2),
         ),
-        (&s_with_the_face("loop"), "loop", arity("loop", 0, 1, 0)),
+        (&s_with_the_face("lop"), "lop", arity("lop", 0, 1, 0)),
         (
             &s_with_the_face("sup (λ m n. base)"),
             "λ m n. base",
@@ -512,7 +512,7 @@ fn the_line_of_an_fcoe_in_a_face_is_told_with_a_clause_in_front() {
     );
     assert_eq!(
         (e.message.since(), e.message.changed_by()),
-        (Since::SaysMore, &[Door::Prepend][..])
+        (Since::SaysMore, &[Dor::Prepend][..])
     );
 }
 
@@ -676,7 +676,7 @@ fn the_patterns_of_a_clause_of_variables() {
         (
             &format!("{NAT}f : (i j : 𝕀) → ℕ [ ]\nf i = zero\n"),
             "i",
-            json!({ "code": "clause-binds-too-few-dimensions", "writes": 1, "arity": 2, "expected": "(i j : 𝕀) → ℕ [ ]", "reason": [], "in_the_match": null }),
+            json!({ "code": "clause-binds-to-few-dimensions", "writes": 1, "arity": 2, "expected": "(i j : 𝕀) → ℕ [ ]", "reason": [], "in_the_match": null }),
         ),
         (
             &format!("{NAT}f : ℕ\nf x = x\n"),
@@ -746,12 +746,12 @@ fn a_path_type_applied_wrongly() {
         (
             &s("Path S base base base"),
             "base",
-            json!({ "code": "path-type-given-too-many-arguments", "path_type": admitted("Path") }),
+            json!({ "code": "path-type-given-to-many-arguments", "path_type": admitted("Path") }),
         ),
         (
             &s("Path S base"),
             "Path S base",
-            json!({ "code": "path-type-given-too-few-arguments", "path_type": admitted("Path"), "nth": 3 }),
+            json!({ "code": "path-type-given-to-few-arguments", "path_type": admitted("Path"), "nth": 3 }),
         ),
         (
             &s("Path0 S base base"),
@@ -797,14 +797,14 @@ fn arguments_in_a_face_that_are_not_plain() {
             json!({ "code": "binder-of-an-infinitary-field-is-no-name", "nth_binder": 1 }),
         ),
         (
-            &s_with_the_face("loop {x = i}"),
-            "loop {x = i}",
-            json!({ "code": "dimension-argument-in-a-face-not-plain", "constructor": bare("loop") }),
+            &s_with_the_face("lop {x = i}"),
+            "lop {x = i}",
+            json!({ "code": "dimension-argument-in-a-face-not-plain", "constructor": bare("lop") }),
         ),
         (
-            &s_with_the_face("loop f"),
+            &s_with_the_face("lop f"),
             "f",
-            json!({ "code": "recursive-field-where-a-dimension-is-expected", "constructor": bare("loop"), "field": bare("f") }),
+            json!({ "code": "recursive-field-where-a-dimension-is-expected", "constructor": bare("lop"), "field": bare("f") }),
         ),
         (
             &s_with_the_face("f {x = zero}"),
@@ -821,22 +821,22 @@ fn binders_and_names_that_a_declaration_does_not_take() {
         (
             "data T (i : Type 0) [ 0 = 1 ] : Type 0 where\n",
             "…",
-            json!({ "code": "parameter-in-no-universe", "parameter": null, "parameter_is": { "form": "proofs" }, "only_lines": null }),
+            json!({ "code": "parameter-in-no-universe", "parameter": null, "parameter_is": { "form": "profs" }, "only_lines": null }),
         ),
         (
             "data T : Type 0 where\n  c : [ 0 = 1 ] → T\n",
             "…",
-            json!({ "code": "field-of-a-constructor-in-no-universe", "field": null, "field_is": { "form": "proofs" }, "only_lines": null }),
+            json!({ "code": "field-of-a-constructor-in-no-universe", "field": null, "field_is": { "form": "profs" }, "only_lines": null }),
         ),
         (
             "mod _ [ 0 = 1 ] where\n  data T : Type 0 where\n",
             "…",
-            json!({ "code": "parameter-of-a-block-in-no-universe", "parameter": null, "parameter_is": { "form": "proofs" }, "only_lines": null }),
+            json!({ "code": "parameter-of-a-block-in-no-universe", "parameter": null, "parameter_is": { "form": "profs" }, "only_lines": null }),
         ),
         (
             "data T : [ 0 = 1 ] → Type 0 where\n",
             "…",
-            json!({ "code": "index-in-no-universe", "index": null, "index_is": { "form": "proofs" }, "only_lines": null }),
+            json!({ "code": "index-in-no-universe", "index": null, "index_is": { "form": "profs" }, "only_lines": null }),
         ),
         (
             &format!("{NAT}data T : Type 0 where\n  c : {{_ : ℕ}} → T\n"),

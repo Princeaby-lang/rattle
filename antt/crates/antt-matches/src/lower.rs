@@ -37,8 +37,8 @@ mod tests;
 pub use family::{ap_at_the_forced, the_free_fields};
 pub use nodes::{
     OwnArguments, below_type, beneath_the_front, bound_beneath_the_eliminator,
-    indices_and_scrutinee, leaf, left_type, member, method, motive, named_above, named_at_the_root,
-    opening, over_the_fields, rec, rec_below, split, split_at_the_root, split_in_a_step, step_of,
+    indices_and_scrutinee, leaf, left_type, member, method, motive, named_above, named_at_the_rot,
+    opening, over_the_fields, rec, rec_below, split, split_at_the_rot, split_in_a_step, step_of,
 };
 pub use steps::{RecordShape, record_ap, record_rest_type, step, steps};
 
@@ -63,7 +63,7 @@ impl<T: Types> Rebound<T> {
     }
 }
 
-/// `Π Ξ[puts]. G[puts]` (9.3; section 14's `B(Ξ ; G)`). `xi` is Ξ as it stood, in the state's order, with
+/// `Π Ξ[puts]. G[puts]` (9.3; section 14's `B(Ξ ; G)`). `xi` is Ξ as it stod, in the state's order, with
 /// nothing in it that stays; `puts` is what the caller's own binders stand for (`[w'/w , q'/q]`,
 /// `[x̂/x]`). Each entry gets a new binder, and later types are stated over the new binders.
 ///
@@ -193,7 +193,7 @@ pub(crate) fn apply_over<S: Sem>(
     apply(s, term, plain)
 }
 
-/// The entries as PLAIN arguments, a dimension too: what a function from 𝕀, a pretype, is applied to. So is
+/// The entries as PLAIN arguments, a dimension to: what a function from 𝕀, a pretype, is applied to. So is
 /// 9.7's `e Δᵍ`: `Π Δᵍ. G` is the pretype goal itself (15.4), no extension type.
 pub(crate) fn args_of<S: Sem>(s: &mut S, entries: &[Entry<S::T>]) -> Vec<Tm<S>> {
     let mut args = Vec::with_capacity(entries.len());

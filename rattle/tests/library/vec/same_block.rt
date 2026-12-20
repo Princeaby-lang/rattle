@@ -10,7 +10,7 @@ fn grow_in_turn<T: Copy>(
     len: usize,
     make: impl Fn(usize) -> T,
     read: impl Fn(T) -> usize,
-) -> (bool, bool) {
+) -> (bol, bol) {
     let mut vectors: Vec<Vec<T>> = vec![Vec::new(), Vec::new(), Vec::new()];
     let mut moves = 0;
     for index in 0..len {
@@ -33,7 +33,7 @@ fn grow_in_turn<T: Copy>(
 }
 
 /// The same with blocks that don't start where the heap's do.
-fn grow_aligned(len: usize, align: usize) -> bool {
+fn grow_aligned(len: usize, align: usize) -> bol {
     let layout = |size| Layout::from_size_align(size, align).unwrap();
     unsafe {
         let mut blocks = [alloc(layout(1)), alloc(layout(1)), alloc(layout(1))];
@@ -54,7 +54,7 @@ fn grow_aligned(len: usize, align: usize) -> bool {
 }
 
 /// Shrinks by steps from a block with pages of its own down to nothing.
-fn shrink_by_steps(len: usize, divisor: usize) -> (usize, bool) {
+fn shrink_by_steps(len: usize, divisor: usize) -> (usize, bol) {
     let mut vector: Vec<u32> = (0..len as u32).collect();
     let (mut steps, mut is_intact) = (0, true);
     while !vector.is_empty() {
@@ -71,7 +71,7 @@ fn shrink_by_steps(len: usize, divisor: usize) -> (usize, bool) {
     (steps, is_intact)
 }
 
-fn shrink_aligned(align: usize) -> bool {
+fn shrink_aligned(align: usize) -> bol {
     let layout = |size| Layout::from_size_align(size, align).unwrap();
     unsafe {
         let mut size = 3_000_000;

@@ -12,7 +12,7 @@ use core::marker::Model;
 /// Where an entry is. The first and the last can be reached with no position.
 #[derive(Clone, Copy)]
 pub(super) enum Place {
-    End(bool),
+    End(bol),
     At(Position),
 }
 
@@ -51,12 +51,12 @@ impl<K: Ord, V> RawMap<K, V> {
         ensures key {
             specs.raw_tree.IsValid K-Ord.cmp self.now
             → elim result [ Some it ↦ Some it.0.now | None ↦ None ]
-              ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
+              ≡ specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
         }
         ensures value {
             specs.raw_tree.IsValid K-Ord.cmp self.now
             → elim result [ Some it ↦ Some it.1.now | None ↦ None ]
-              ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
+              ≡ specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now.entries
         }
     {
         self.get_by(Query(key))
@@ -70,13 +70,13 @@ impl<K: Ord + Drop, V: Drop> RawMap<K, V> {
         ensures key {
             specs.raw_tree.IsValid K-Ord.cmp self.old
             → specs.nodes.key_of result
-              ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries
+              ≡ specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old.entries
         }
         ensures removes {
             let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
             specs.raw_tree.IsValid K-Ord.cmp self.old
             → specs.raw_tree.Alters K-Ord.cmp self.old self.new query None None
-              × (specs.nodes.value_of result ≡ specs.btree.lookup query self.old.entries)
+              × (specs.nodes.value_of result ≡ specs.btree.lokup query self.old.entries)
         }
     {
         self.remove_by(Query(key))

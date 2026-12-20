@@ -1,6 +1,6 @@
 -- Modified by Anthropic, 2026-12-14
 
--- Lifetimes and borrows, as a proof uses them. Each rule also works inside an open invariant.
+-- Lifetimes and borrows, as a prof uses them. Each rule also works inside an open invariant.
 mod Borrows {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, upd, ◌-∗◌, ◌∗◌, ◌⊢◌
@@ -11,7 +11,7 @@ from RattleOwnership.Alive {𝓁} use alive, atom_alive, dead
 from RattleOwnership.Atom {𝓁} use is_atom_alive
 from RattleOwnership.Formula {𝓁} use Formula, fatom, ◌⋆◌
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Stored.Meaning {𝓁} use mean
 from RattleOwnership.Stored.Setting {𝓁} use
     Setting, borrow, fractured, immortal, included, lender, loan, owed, the_declarations,
@@ -19,12 +19,12 @@ from RattleOwnership.Stored.Setting {𝓁} use
 from RattleOwnership.Stored.World {𝓁} use borrow_world, loan_world, world
 from RattleOwnership.Tokens use Portion, Token, entire, with_atom
 from RattleSep.Script {𝓁} use both_twice, resuming, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, applied, assoc, assoc', assuming, comm, first, itself, mono, second, unchanged,
     ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use atom_ends, dead_by_atom, dead_shorter, dead_twice
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_child, ⊑_refl
@@ -54,7 +54,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     begin [ "alive" ]
     update [] [ "atom" ] (ghost _ new_atom)
     a ← obtain "atom" itself
-    finish [ "atom", "alive" ] (choosing _ a itself)
+    finish [ "atom", "alive" ] (chosing _ a itself)
 
   pub end_lifetime : {W : Assertion} (a : ℕ) (τ : Token)
       → Update W (alive (within a τ)) (alive τ ∗ dead (a ∷ τ.lifetime))
@@ -68,7 +68,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub as_borrow : (κ : Lifetime) (P : Formula) → loan κ P ⊢ borrow κ P
   unfolding borrow
-  as_borrow κ P = choosing _ κ (add_emp ⨾ mono (included_statically ⊑_refl) itself)
+  as_borrow κ P = chosing _ κ (add_emp ⨾ mono (included_statically ⊑_refl) itself)
 
   pub lend : (G : Assertion) (κ : Lifetime) (P : Formula)
       → Update (world G) (mean P) (borrow κ P ∗ lender 0 κ P)
@@ -88,7 +88,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   borrow_included α κ P =
       comm _ _
       ⨾ for_each_beside _ _
-          λ β. choosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
+          λ β. chosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
 
   pub borrow_shorter : {α κ : Lifetime} (P : Formula) → α ⊑ κ → borrow κ P ⊢ borrow α P
   borrow_shorter P h = add_emp ⨾ mono (included_statically h) itself ⨾ borrow_included _ _ _
@@ -114,7 +114,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         update [ "loan", "alive" ] [ "owed", "p" ] (on_loans (loan_open _ _ t.1))
         age ← obtain "owed" itself
         have [ "included", "owed", "step" ] [ "opened" ] itself
-        finish [ "opened", "p" ] (mono (choosing _ (β, t.0, age) itself) itself))
+        finish [ "opened", "p" ] (mono (chosing _ (β, t.0, age) itself) itself))
 
   pub borrow_close : (G : Assertion) (κ : Lifetime) (τ : Token) (P : Formula)
       → Update (world G) (opened κ P τ ∗ mean P) (borrow κ P ∗ alive τ)
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "opened" ] [ "included", "owed", "step" ] itself
         update [ "owed", "p" ] [ "loan", "alive" ] (on_loans (loan_close _ _ _ _))
         update [ "step", "alive" ] [ "alive" ] (resuming _)
-        finish [ "included", "loan", "alive" ] (assoc' _ _ _ ⨾ mono (choosing _ t.0 itself) itself))
+        finish [ "included", "loan", "alive" ] (assoc' _ _ _ ⨾ mono (chosing _ t.0 itself) itself))
 
   -- ---- Lending on. An open borrow is closed as borrows of its parts, for a lifetime α that is no
   -- longer. That is splitting, reborrowing and consequence.
@@ -150,7 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (included_twice _ _ ⨾ mono itself (included_shorter _ h ⨾ included_meet _ _))
     have [] [ "lent" ] (already (suc t.2) (meet α t.0) emp)
     exact [ "shorter", "lent", "included", "rest" ]
-        (choosing _ (meet α t.0) (choosing _ (t.0, t.1, t.2, meet_right _ _, meet_left _ _) itself))
+        (chosing _ (meet α t.0) (chosing _ (t.0, t.1, t.2, meet_right _ _, meet_left _ _) itself))
 
   pub lending_lasts : (α ω κ : Lifetime) (P : Formula) (τ : Token) (L : Assertion)
       → lending α ω κ P τ L ⊢ lending α ω κ P τ L ∗ given (ω ⊑ α) (included α ω)
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       mono (included_twice _ _) itself
       ⨾ assoc _ _ _
       ⨾ comm _ _
-      ⨾ mono (choosing _ t itself) (give t.4)
+      ⨾ mono (chosing _ t itself) (give t.4)
 
   pub lend_part : (G L : Assertion) (α ω κ : Lifetime) (P : Formula) (τ : Token) (A : Formula)
       → Update
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "lender", "lent" ] [ "lent" ]
         (mono (lender_waits _ _ _) itself ⨾ eventually_both (suc t.2) ω (mean A) L)
     have [ "included", "lent", "rest" ] [ "lending" ] itself
-    finish [ "lending", "copy", "loan" ] (mono (choosing _ t itself) (choosing _ ω itself))
+    finish [ "lending", "copy", "loan" ] (mono (chosing _ t itself) (chosing _ ω itself))
 
   -- F is what isn't lent. It waits with the way back, which may update ghost state.
   pub end_lending_after : (G L F : Assertion) (α ω κ : Lifetime) (τ : Token) (P : Formula)
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "included", "later" ] [ "later" ] (
             assuming _ (dead α) (borrow κ P) (
               assoc _ _ _
-              ⨾ choosing _ t.0 (mono itself (mono itself (dead_shorter t.4) ⨾ applied _))))
+              ⨾ chosing _ t.0 (mono itself (mono itself (dead_shorter t.4) ⨾ applied _))))
         finish [ "later", "alive" ] itself)
 
   pub end_lending : (G L F : Assertion) (α ω κ : Lifetime) (τ : Token) (P : Formula)
@@ -283,7 +283,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         β ← obtain "borrow" itself
         have [ "borrow" ] [ "included", "loan" ] itself
         update [ "loan" ] [ "loan" ] (fracture_loan _ Φ r)
-        finish [ "included", "loan" ] (choosing _ β itself))
+        finish [ "included", "loan" ] (chosing _ β itself))
 
   pub fractured_included :
       (α κ : Lifetime) (Φ : Share → Formula) → included α κ ∗ fractured κ Φ ⊢ fractured α Φ
@@ -291,14 +291,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   fractured_included α κ Φ =
       comm _ _
       ⨾ for_each_beside _ _
-          λ β. choosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
+          λ β. chosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
 
   pub fractured_twice :
       (κ : Lifetime) (Φ : Share → Formula) → fractured κ Φ ⊢ fractured κ Φ ∗ fractured κ Φ
   unfolding fractured
   fractured_twice κ Φ = for_each λ β.
       both_twice (included_twice _ _) (fraction_twice _ _)
-      ⨾ mono (choosing _ β itself) (choosing _ β itself)
+      ⨾ mono (chosing _ β itself) (chosing _ β itself)
 
   pub fractured_open : {κ : Lifetime} {Φ : Share → Formula} (G : Assertion) (τ : Token)
       → Fractional Φ
@@ -319,4 +319,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         update [ "loan", "alive" ] [ "owed", "p" ] (on_loans (loan_open _ _ t.1))
         age ← obtain "owed" itself
         have [ "included", "owed", "step" ] [ "opened" ] itself
-        finish [ "opened", "p" ] (choosing _ r (mono (choosing _ (β, t.0, age) itself) itself)))
+        finish [ "opened", "p" ] (chosing _ r (mono (chosing _ (β, t.0, age) itself) itself)))

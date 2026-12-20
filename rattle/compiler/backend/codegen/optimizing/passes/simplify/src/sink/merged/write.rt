@@ -5,8 +5,8 @@
 //! by level, so that `mates` finds neighbors side by side.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::edit;
 use crate::sink::copy_row;
@@ -71,7 +71,7 @@ impl Tables {
     }
 
     /// Whether the check can tell that the number fits a half.
-    fn lies_small(&self, a: Operand) -> bool {
+    fn lies_small(&self, a: Operand) -> bol {
         self.is_small(a, Width::W32) && (is_imm(a) || self.is_in_word(a))
     }
 
@@ -234,7 +234,7 @@ impl Tables {
         level
     }
 
-    fn family_of(&self, a: Operand, fine: bool) -> u32 {
+    fn family_of(&self, a: Operand, fine: bol) -> u32 {
         let g = self.group_of(a);
         if g == NONE {
             0
@@ -245,7 +245,7 @@ impl Tables {
         }
     }
 
-    fn family_from(&self, shape: Shape, fine: bool) -> u32 {
+    fn family_from(&self, shape: Shape, fine: bol) -> u32 {
         let (a, b) = operands(shape);
         let shift = if fine { 4 } else { 5 };
         match shape {
@@ -318,7 +318,7 @@ impl Tables {
     }
 
     /// Writes one of the two shifts of a turn that the machine has no line for.
-    fn part_turn(&mut self, f: &Func, out: &mut Func, set: &LaneSet, nth: usize, down: bool)
+    fn part_turn(&mut self, f: &Func, out: &mut Func, set: &LaneSet, nth: usize, down: bol)
         requires { Sized out.old }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
@@ -446,7 +446,7 @@ impl Tables {
     }
 
     fn take_listed(&mut self, f: &Func, out: &mut Func, list: &Regs)
-        requires { Sized out.old × Room_ list.now }
+        requires { Sized out.old × Rom_ list.now }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         for k in 0..list.len {
@@ -456,8 +456,8 @@ impl Tables {
         }
     }
 
-    fn names_member(&self, list: &Regs) -> bool
-        requires { Room_ list.now }
+    fn names_member(&self, list: &Regs) -> bol
+        requires { Rom_ list.now }
     {
         let mut any = false;
         for k in 0..list.len {
@@ -467,7 +467,7 @@ impl Tables {
     }
 
     pub fn keep(&mut self, f: &Func, out: &mut Func, row: u32)
-        requires { Good f.now × (row < f.now.ninsts) × Sized out.old }
+        requires { God f.now × (row < f.now.ninsts) × Sized out.old }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         self.plan.roles[out.ninsts % INSTS] = Role::Kept;
@@ -475,8 +475,8 @@ impl Tables {
     }
 
     fn write_row(&mut self, f: &Func, out: &mut Func, set: &LaneSet, row: u32, list: &mut Regs)
-        requires { Good f.now × (row < f.now.ninsts) × Sized out.old × Room_ list.old }
-        ensures { Sized out.new × RowsGrew out.old out.new × Room_ list.new }
+        requires { God f.now × (row < f.now.ninsts) × Sized out.old × Rom_ list.old }
+        ensures { Sized out.new × RowsGrew out.old out.new × Rom_ list.new }
     {
         let inst = line(f, row);
         let stays = !self.is_covered(f, set, inst);
@@ -535,7 +535,7 @@ impl Tables {
     }
 
     pub fn write_block(&mut self, f: &Func, out: &mut Func, set: &LaneSet, b: Label)
-        requires { Good f.now × (b.id < f.now.nblocks) × Sized out.old }
+        requires { God f.now × (b.id < f.now.nblocks) × Sized out.old }
         ensures { Sized out.new }
     {
         let mut list = Regs::new();

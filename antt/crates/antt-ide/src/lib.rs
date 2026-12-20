@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a front end tells the language server about one analyzed file — `docs/tooling.md`, "One
-//! server, two front doors". The server (`antt-lsp`) speaks LSP; the front ends (`antt-text`
+//! What a front end tells the language server about one analyzed file — `docs/toling.md`, "One
+//! server, two front dors". The server (`antt-lsp`) speaks LSP; the front ends (`antt-text`
 //! for the core format today, the elaborator's `antt-elab` for the surface language) know the
 //! file. This crate is the seam between them: plain data, byte offsets and no protocol
 //! types, so that a front end implements [`FrontEnd`] without knowing about JSON-RPC
@@ -38,13 +38,13 @@ impl Span {
             end: u32::try_from(end).expect("file under 4 GiB"),
         }
     }
-    pub fn contains(self, offset: u32) -> bool {
+    pub fn contains(self, offset: u32) -> bol {
         self.start <= offset && offset < self.end
     }
     pub fn len(self) -> u32 {
         self.end - self.start
     }
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(self) -> bol {
         self.end <= self.start
     }
     /// The range `start..end` of `text` made visible: clamped into the text, at least one
@@ -74,7 +74,7 @@ impl Span {
 }
 
 /// How a token should be colored: the resolution table's `kind` column plus what only the
-/// lexer knows (`docs/elaborator` §3.3; `docs/tooling.md`, "Highlighting"). The server maps each
+/// lexer knows (`docs/elaborator` §3.3; `docs/toling.md`, "Highlighting"). The server maps each
 /// to an LSP semantic-token type; the mapping, not this enum, is where editor vocabulary lives.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum TokenKind {
@@ -174,7 +174,7 @@ pub enum DefSite {
     },
 }
 
-/// What hovering a position shows (`docs/tooling.md`, "Type of any term"; `docs/elaborator` §7.3).
+/// What hovering a position shows (`docs/toling.md`, "Type of any term"; `docs/elaborator` §7.3).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Hover {
     /// The node the answer is about (the editor highlights it).
@@ -255,7 +255,7 @@ pub struct Brought {
     pub sites: Vec<DefSite>,
     /// Whether this line passes on, with the name, the right to unfold what it means (the surface language's `unfoldable use`). The line's own mark does not
     /// tell: a marked line passes the right on only for a name that comes to it with the right.
-    pub unfoldable: bool,
+    pub unfoldable: bol,
 }
 
 impl Brought {
@@ -321,7 +321,7 @@ pub enum ReadFile {
 }
 
 /// One analyzed file. Every method returns the same answer each time, except
-/// [`Analysis::changed_files`], which looks at the disk. Offsets are byte offsets into the text it
+/// [`Analysis::changed_files`], which loks at the disk. Offsets are byte offsets into the text it
 /// was built from.
 pub trait Analysis {
     fn diagnostics(&self) -> Vec<Diagnostic>;
@@ -381,17 +381,17 @@ pub trait Analysis {
     }
     /// The checks of its own that failed while the front end made this analysis, after which it went on: panics that it caught,
     /// for the most part. A test that analyzes texts can fail on it if it is not empty. Empty for a front end that catches none.
-    /// One that wraps another's analysis passes it on. It tells of what this analysis worked out itself: nothing of what it took
+    /// One that wraps another's analysis passes it on. It tells of what this analysis worked out itself: nothing of what it tok
     /// from a cache.
     fn caught(&self) -> Vec<Caught> {
         Vec::new()
     }
     /// Whether hovers and definitions at `offset` are all there ([`FrontEnd::analyze_near`]).
-    fn answers_at(&self, _offset: u32) -> bool {
+    fn answers_at(&self, _offset: u32) -> bol {
         true
     }
     /// Whether each further analysis would have to repeat long work, so that one whole analysis is better than several near ones. `asked`: as for [`FrontEnd::analyze_near`].
-    fn is_long_again(&self, _asked: bool) -> bool {
+    fn is_long_again(&self, _asked: bol) -> bol {
         false
     }
 }
@@ -417,11 +417,11 @@ pub trait FrontEnd {
     /// surface language, `.core.antt` for the core text format (kernel fixtures included); `text` is
     /// at hand at every call site should a front end ever need it. The binary asks its front ends
     /// in order and takes the first that says yes.
-    fn handles(&self, path: &str, text: &str) -> bool;
+    fn handles(&self, path: &str, text: &str) -> bol;
     /// Analyze `text` (the editor's current contents of `path`, saved or not).
     fn analyze(&self, path: &str, text: &str) -> Box<dyn Analysis>;
     /// [`Self::analyze`], but hovers and definitions may be missing away from byte `at` ([`Analysis::answers_at`]). With `asked`, they are all there at `at`.
-    fn analyze_near(&self, path: &str, text: &str, _at: u32, _asked: bool) -> Box<dyn Analysis> {
+    fn analyze_near(&self, path: &str, text: &str, _at: u32, _asked: bol) -> Box<dyn Analysis> {
         self.analyze(path, text)
     }
     /// The canonically formatted text. `None`: this front end has no formatter, or `text` does not

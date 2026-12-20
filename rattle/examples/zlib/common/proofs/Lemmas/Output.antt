@@ -21,7 +21,7 @@ pub copied_byte : (old : List ℕ) (end run : ℕ)
     → 1 ≤ end
     → end + run ≤ length old
     → Copied old end 1 (paste end old (replicate run (get_or old (end - 1) 0))) (end + run)
-copied_byte old end run some room =
+copied_byte old end run some rom =
     let part = replicate run (get_or old (end - 1) 0) in
     let long : length part ≡ run = length-replicate _ _ in
     let fits : end + length part ≤ length old = omega in
@@ -53,7 +53,7 @@ mod _ {old w : List ℕ} {end d to : ℕ} (c : Copied old end d w to) (near : d 
       → from + n ≤ to
       → to + size ≤ length w
       → Copied old end d new (to + n)
-  copied_more m n size from is back inside few apart room =
+  copied_more m n size from is back inside few apart rom =
       let part = chunk from size w in
       let long : length part ≡ size = length-chunk from size w omega in
       let fits : to + length part ≤ length w = omega in
@@ -82,20 +82,20 @@ mod _ {old w : List ℕ} {end d to : ℕ} (c : Copied old end d w to) (near : d 
 
   pub copied_one :
       1 ≤ d → to < length w → Copied old end d (set w to (get_or w (to - d) 0)) (to + 1)
-  copied_one some room =
+  copied_one some rom =
       let byte = get_or w (to - d) 0 in
       let after = c.after in
       record {
         after = omega;
         kept =
             sym (take-take end (to + 1) _ omega)
-            ∙ ap (take end) (take_more_set w to byte room)
+            ∙ ap (take end) (take_more_set w to byte rom)
             ∙ take-append-le end _ _ (omega lengths)
             ∙ take-take end to w after
             ∙ c.kept;
         repeats = λ k a b.
             split to k
-              (λ fresh. get_or-set_at w to k byte 0 omega room ∙ ap (λ i. get_or w i 0) omega)
+              (λ fresh. get_or-set_at w to k byte 0 omega rom ∙ ap (λ i. get_or w i 0) omega)
               (λ before. get_or-set_other w to k byte 0 omega ∙ c.repeats k a before)
             ∙ sym (get_or-set_other w to (k - d) byte 0 omega);
       }
@@ -106,10 +106,10 @@ mod _ {old w : List ℕ} {end d to : ℕ} (c : Copied old end d w to) (near : d 
       → end + run ≤ length w
       → take (end + run) w ≡ copy_back run d (take end old)
   unfolding copy_back
-  copied_all zero some reached room = rw add-zero c.kept
-  copied_all (suc n) some reached room =
+  copied_all zero some reached rom = rw add-zero c.kept
+  copied_all (suc n) some reached rom =
       rw (← c.kept)
-        (sym (copies (suc n) w d end (some omega) near room λ k a b. c.repeats k a omega))
+        (sym (copies (suc n) w d end (some omega) near rom λ k a b. c.repeats k a omega))
 
 pub copied_twice : {old w middle new : List ℕ} {end d to : ℕ}
     → Copied old end d w to
@@ -120,7 +120,7 @@ pub copied_twice : {old w middle new : List ℕ} {end d to : ℕ}
     → to + 32 ≤ length w
     → to + 64 ≤ length middle
     → Copied old end d new (to + 64)
-copied_twice {to = to} c near first second far room more =
-    let once = copied_more c near 0 32 32 _ first omega omega omega omega room in
+copied_twice {to = to} c near first second far rom more =
+    let once = copied_more c near 0 32 32 _ first omega omega omega omega rom in
     rw (add_assoc to 32 32) at
       (copied_more once near 0 32 32 _ second omega omega omega omega omega)

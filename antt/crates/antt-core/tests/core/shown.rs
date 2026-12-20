@@ -44,9 +44,9 @@ kernels = λ A e. record {}
 
 data S : Type 0 where
   base : S
-  loop : (i : 𝕀) → S [i = 0 ↦ base | i = 1 ↦ base]
+  lop : (i : 𝕀) → S [i = 0 ↦ base | i = 1 ↦ base]
 
-round : Sub {} [⊥ ↦ loop 0]
+round : Sub {} [⊥ ↦ lop 0]
 round = in_s (record {})
 
 cases : Sub {} [⊥ ↦ elim B {0}]
@@ -75,13 +75,13 @@ fn a_statement_comes_after_all_that_it_mentions() {
     let text = dir.put("t.core.antt", TEXT);
     let rests = |n: &str, axioms: &str| {
         format!(
-            "-- it rests on {n}; items that took an answer from native code: 0; axioms: {axioms}\npassed\n"
+            "-- it rests on {n}; items that tok an answer from native code: 0; axioms: {axioms}\npassed\n"
         )
     };
     let record = "record R {α} (A : Type α) : Type α where\n  it : A\n\n";
     let chain = "low : B\nlow = t\n\nmid : B\nmid = low\n\n";
     let circle =
-        "data S : Type 0 where\n  base : S\n  loop : (i : 𝕀) → S [i = 0 ↦ base | i = 1 ↦ base]\n\n";
+        "data S : Type 0 where\n  base : S\n  lop : (i : 𝕀) → S [i = 0 ↦ base | i = 1 ↦ base]\n\n";
     let bottom = "-- built in\ndata \"Prim.⊥\" : Type 0 where\n\n";
     for (name, before, statement, (n, axioms)) in [
         (
@@ -124,7 +124,7 @@ fn a_statement_comes_after_all_that_it_mentions() {
         (
             "round",
             circle.into(),
-            "round : Sub {} [⊥ ↦ loop 0]",
+            "round : Sub {} [⊥ ↦ lop 0]",
             ("1 other item", "none"),
         ),
         (
@@ -147,7 +147,7 @@ fn a_statement_comes_after_all_that_it_mentions() {
     }
 }
 
-/// A proof that is left for last shows that no body was asked for early.
+/// A prof that is left for last shows that no body was asked for early.
 #[test]
 fn a_file_is_shown_as_its_text_is() {
     let dir = Scratch::new("as-text");
@@ -155,7 +155,7 @@ fn a_file_is_shown_as_its_text_is() {
     let is_named = |it| {
         (shown
             .split(' ')
-            .chain("B t f Is yes R S base loop".split(' ')))
+            .chain("B t f Is yes R S base lop".split(' ')))
         .any(|x| x == it)
     };
     let words = TEXT.split_inclusive([' ', '\n', '(', ')', ']']).map(|it| {

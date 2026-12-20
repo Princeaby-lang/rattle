@@ -80,7 +80,7 @@ mod Subtype where
 mod Unique where
   pub from mathlib.Basic.Unique.Unique use eq_default
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Core use Subsingleton, Subsingletonᵖ
   pub from mathlib.Basic.Nontrivial.Defs use Nontrivial
 
@@ -104,10 +104,10 @@ pub mod Set where
   Subsingleton s = El (Subsingletonᵖ s)
 
   pub mod Subsingleton where
-    pub univ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ssα : Root.Subsingleton α⦄
+    pub univ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ssα : Rot.Subsingleton α⦄
         → Set.Subsingleton (Set.univ {α = α})
     unfolding Set.Subsingletonᵖ
-    univ = in_all λ x. in_all λ hx. in_all λ y. in_all λ hy. in_eq (Root.Subsingleton.elim x y)
+    univ = in_all λ x. in_all λ hx. in_all λ y. in_all λ hy. in_eq (Rot.Subsingleton.elim x y)
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       pub fold : {s : Set α} (h : (x : α) → x ∈ s → (y : α) → y ∈ s → x ≡ y) → Subsingleton s
@@ -173,11 +173,11 @@ pub mod Set where
           or_elim (eq-empty-or-singleton hs) (λ e. subst p (sym e) he)
             λ ex. obtain ex λ x e. subst p (sym e) (h₁ x)
 
-      pub of_univ-Subsingleton : (h : Subsingleton (Set.univ {α = α})) → Root.Subsingleton α
+      pub of_univ-Subsingleton : (h : Subsingleton (Set.univ {α = α})) → Rot.Subsingleton α
       of_univ-Subsingleton h =
-          Root.Subsingleton.intro λ a b. in_eq («unfold» h a (mem-univ a) b (mem-univ b))
+          Rot.Subsingleton.intro λ a b. in_eq («unfold» h a (mem-univ a) b (mem-univ b))
 
-      pub univ_iff : Subsingleton (Set.univ {α = α}) ↔ Root.Subsingleton α
+      pub univ_iff : Subsingleton (Set.univ {α = α}) ↔ Rot.Subsingleton α
       univ_iff = search (univ, of_univ-Subsingleton)
 
       pub inter-singleton : {a : α} {s : Set α} → Subsingleton (s ∩ ｛ a ｝ˢ)
@@ -194,10 +194,10 @@ pub mod Set where
       of_Subsingleton-inter_right {s} h =
           fold λ x h₁ y h₂. «unfold» h x (mem-union_right s h₁) y (mem-union_right s h₂)
 
-      pub of_Subsingleton : ⦃ssα : Root.Subsingleton α⦄ {s : Set α} → Subsingleton s
+      pub of_Subsingleton : ⦃ssα : Rot.Subsingleton α⦄ {s : Set α} → Subsingleton s
       of_Subsingleton = let Set-Subsingleton-univ = univ {α = α} in search (anti, subset-univ)
 
-      pub of_Subsingletonᵖ : ⦃ssα : Root.Subsingleton α⦄ {s : Set α} → Subsingletonᵖ s ≡ ⊤ᵖ
+      pub of_Subsingletonᵖ : ⦃ssα : Rot.Subsingleton α⦄ {s : Set α} → Subsingletonᵖ s ≡ ⊤ᵖ
       of_Subsingletonᵖ = eq-true of_Subsingleton
 
     mod _ {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : PartialOrder α⦄ where
@@ -219,7 +219,7 @@ pub mod Set where
               λ x. x)
 
     pub eq-empty-or-singleton_of_Subsingleton :
-        ⦃ssα : Root.Subsingleton α⦄ (s : Set α) → s ≡ ∅ ∨₁ ∃ λ (a : α). s ≡ ｛ a ｝ˢ
+        ⦃ssα : Rot.Subsingleton α⦄ (s : Set α) → s ≡ ∅ ∨₁ ∃ λ (a : α). s ≡ ｛ a ｝ˢ
     eq-empty-or-singleton_of_Subsingleton s =
         search (Subsingleton.of_Subsingleton, Subsingleton.eq-empty-or-singleton)
 
@@ -231,19 +231,19 @@ pub mod Set where
   pub mod Subsingleton where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       -- `↥ s` is a subsingleton type if and only if `s` is a subsingleton set.
-      pub «coe» : (s : Set α) → Root.Subsingleton (↥ s) ↔ Subsingleton s
+      pub «coe» : (s : Set α) → Rot.Subsingleton (↥ s) ↔ Subsingleton s
       «coe» s = (λ h. fold λ x hx y hy. ap (λ z. z.0) (out_eq (h.all_eq' (x, hx) (y, hy))),
-          λ h. Root.Subsingleton.intro λ a b. in_eq (SetCoe.ext («unfold» h a.0 a.1 b.0 b.1)))
+          λ h. Rot.Subsingleton.intro λ a b. in_eq (SetCoe.ext («unfold» h a.0 a.1 b.0 b.1)))
 
-      pub coeᵖ : (s : Set α) → Root.Subsingletonᵖ (↥ s) ≡ Subsingletonᵖ s
+      pub coeᵖ : (s : Set α) → Rot.Subsingletonᵖ (↥ s) ≡ Subsingletonᵖ s
       coeᵖ s = eqv («coe» s)
 
-      pub coe-sort : {s : Set α} → Subsingleton s → Root.Subsingleton (↥ s)
+      pub coe-sort : {s : Set α} → Subsingleton s → Rot.Subsingleton (↥ s)
       coe-sort h = grind «coe»
 
   -- The type `↥ s` of a set `s` in a subsingleton type is a subsingleton.
   instance pub subsingleton_coe_of_subsingleton {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ssα : Root.Subsingleton α⦄ {s : Set α} → Root.Subsingleton (↥ s)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ssα : Rot.Subsingleton α⦄ {s : Set α} → Rot.Subsingleton (↥ s)
   subsingleton_coe_of_subsingleton =
       of_true (simp (Subsingleton.of_Subsingletonᵖ, Subsingleton.coeᵖ))
 
@@ -283,25 +283,25 @@ pub mod Set where
           {s : Set α} {x y : α} (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≢ y) → Nontrivial s
       of_mem-mem-ne {x} {y} hx hy hxy = fold (∣ (x, (hx, ∣ (y, (hy, hxy)) ∣₁)) ∣₁)
 
-      -- Extract witnesses from a proof of `Nontrivial s`. This function might be used instead of
-      -- case analysis on the argument. Note that it makes a proof depend on the axiom of choice.
-      unfoldable pub choose : {s : Set α} (hs : Nontrivial s) → α × α
+      -- Extract witnesses from a prof of `Nontrivial s`. This function might be used instead of
+      -- case analysis on the argument. Note that it makes a prof depend on the axiom of choice.
+      unfoldable pub chose : {s : Set α} (hs : Nontrivial s) → α × α
       unfolding Nontrivialᵖ
-      choose hs = (Exists.choose hs, Exists.choose (Exists.choose_spec hs ⬝₁))
+      chose hs = (Exists.chose hs, Exists.chose (Exists.chose_spec hs ⬝₁))
 
-      pub choose-fst-mem : {s : Set α} (hs : Nontrivial s) → (choose hs).0 ∈ s
-      unfolding choose Nontrivialᵖ
-      choose-fst-mem hs = (out_and (Exists.choose_spec hs)).0
+      pub chose-fst-mem : {s : Set α} (hs : Nontrivial s) → (chose hs).0 ∈ s
+      unfolding chose Nontrivialᵖ
+      chose-fst-mem hs = (out_and (Exists.chose_spec hs)).0
 
-      pub choose-snd-mem : {s : Set α} (hs : Nontrivial s) → (choose hs).1 ∈ s
-      unfolding choose
-      choose-snd-mem hs =
-          let h = out_and (Exists.choose_spec hs) in (out_and (Exists.choose_spec h.1)).0
+      pub chose-snd-mem : {s : Set α} (hs : Nontrivial s) → (chose hs).1 ∈ s
+      unfolding chose
+      chose-snd-mem hs =
+          let h = out_and (Exists.chose_spec hs) in (out_and (Exists.chose_spec h.1)).0
 
-      pub choose-fst-ne-choose-snd : {s : Set α} (hs : Nontrivial s) → (choose hs).0 ≢ (choose hs).1
-      unfolding choose
-      choose-fst-ne-choose-snd hs =
-          dec (out_and (Exists.choose_spec (out_and (Exists.choose_spec hs)).1)).1
+      pub chose-fst-ne-chose-snd : {s : Set α} (hs : Nontrivial s) → (chose hs).0 ≢ (chose hs).1
+      unfolding chose
+      chose-fst-ne-chose-snd hs =
+          dec (out_and (Exists.chose_spec (out_and (Exists.chose_spec hs)).1)).1
 
       pub «unfold» :
           {s : Set α} (h : Nontrivial s) → ∃ λ (x : α). x ∈ s × ∃ λ (y : α). y ∈ s × x ≢ y
@@ -393,21 +393,21 @@ pub mod Set where
       pub not-subset-singleton : {s : Set α} {x : α} (hs : Nontrivial s) → ¬ s ⊆ ｛ x ｝ˢ
       not-subset-singleton hs = grind (ne-empty, ne-singleton, subset-singleton_iff_eq)
 
-      pub univ : ⦃ntα : Root.Nontrivial α⦄ → Nontrivial (Set.univ {α = α})
+      pub univ : ⦃ntα : Rot.Nontrivial α⦄ → Nontrivial (Set.univ {α = α})
       unfolding Nontrivialᵖ
       univ = obtain (exists_pair-ne α) λ x r.
           obtain r λ y n. in_ex x (in_and (mem-univ x) (in_ex y (in_and (mem-univ y) (enc n))))
 
-      pub of_univ-Nontrivial : (h : Nontrivial (Set.univ {α = α})) → Root.Nontrivial α
-      of_univ-Nontrivial h = Root.Nontrivial.mk (enc g)
+      pub of_univ-Nontrivial : (h : Nontrivial (Set.univ {α = α})) → Rot.Nontrivial α
+      of_univ-Nontrivial h = Rot.Nontrivial.mk (enc g)
         where
           g : ∥ ((x : α) × ∥ ((y : α) × x ≢ y) ∥₁) ∥₁
           g = ∥∥₁_map («unfold» h) λ (x, (_, t)). (x, ∥∥₁_map t λ (y, (_, n)). (y, n))
 
-      pub univ_iff : Nontrivial (Set.univ {α = α}) ↔ Root.Nontrivial α
+      pub univ_iff : Nontrivial (Set.univ {α = α}) ↔ Rot.Nontrivial α
       univ_iff = search (of_univ-Nontrivial, univ)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ntα : Root.Nontrivial α⦄ (a : α) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ntα : Rot.Nontrivial α⦄ (a : α) where
     pub singleton-ne-univ : ｛ a ｝ˢ ≢ univ
     singleton-ne-univ h = Nontrivial.not-subset-singleton Nontrivial.univ (ge_of_eq h)
 
@@ -420,21 +420,21 @@ pub mod Set where
 
   pub mod Nontrivial where
     pub of_Nontrivial {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} (hs : Nontrivial s) → Root.Nontrivial α
+        {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} (hs : Nontrivial s) → Rot.Nontrivial α
     of_Nontrivial hs =
         obtain («unfold» hs)
-          λ x p. obtain p.1 λ y q. Root.Nontrivial.intro (∣ (x, ∣ (y, q.1) ∣₁) ∣₁)
+          λ x p. obtain p.1 λ y q. Rot.Nontrivial.intro (∣ (x, ∣ (y, q.1) ∣₁) ∣₁)
 
   -- `↥ s` is a nontrivial type if and only if `s` is a nontrivial set.
   pub nontrivial-coe-sort {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} → Root.Nontrivial (↥ s) ↔ Nontrivial s
+      {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} → Rot.Nontrivial (↥ s) ↔ Nontrivial s
   nontrivial-coe-sort {α} {s} =
       (λ h.
           let d : ∥ ((x : ↥ s) × ∥ ((y : ↥ s) × x ≢ y) ∥₁) ∥₁ = dec h.exists_pair_ne' in
           Nontrivial.fold (
             obtain d λ x hx.
               obtain hx λ y hxy. ∣ (x.0, (x.1, ∣ (y.0, (y.1, λ e. hxy (Subtype.ext e))) ∣₁)) ∣₁),
-        λ h. Root.Nontrivial.intro (
+        λ h. Rot.Nontrivial.intro (
           obtain (Nontrivial.unfold h) λ x hx.
             let (xs, r) = hx in
             obtain r λ y hy.
@@ -444,17 +444,17 @@ pub mod Set where
 
   pub mod Nontrivial where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} where
-      pub coe-sort : Nontrivial s → Root.Nontrivial (↥ s)
+      pub coe-sort : Nontrivial s → Rot.Nontrivial (↥ s)
       coe-sort h = grind nontrivial-coe-sort
 
       -- A type with a set `s` such that `↥ s` is a nontrivial type is nontrivial. For the
       -- corresponding result for `Subtype`, see `Subtype.Nontrivial-iff_exists_ne`.
-      pub of_Nontrivial-coe : (hs : Root.Nontrivial (↥ s)) → Root.Nontrivial α
+      pub of_Nontrivial-coe : (hs : Rot.Nontrivial (↥ s)) → Rot.Nontrivial α
       of_Nontrivial-coe hs = grind (nontrivial-coe-sort, of_Nontrivial)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {s : Set α} where
     pub nontrivial_mono :
-        {t : Set α} (hst : s ⊆ t) (hs : Root.Nontrivial (↥ s)) → Root.Nontrivial (↥ t)
+        {t : Set α} (hst : s ⊆ t) (hs : Rot.Nontrivial (↥ s)) → Rot.Nontrivial (↥ t)
     nontrivial_mono hst hs = grind (nontrivial-coe-sort, Nontrivial.mono, Nontrivial.coe-sort)
 
     pub not-Subsingleton_iff : ¬ Subsingleton s ↔ Nontrivial s
@@ -468,7 +468,7 @@ pub mod Set where
             obtain r λ y hy. let (ys, ne) = hy in ne (Subsingleton.unfold ss x xs y ys))
 
     pub not-Nontrivial_iff : ¬ Nontrivial s ↔ Subsingleton s
-    not-Nontrivial_iff = Root.Iff.not_left (Iff.symm not-Subsingleton_iff)
+    not-Nontrivial_iff = Rot.Iff.not_left (Iff.symm not-Subsingleton_iff)
 
   pub mod Subsingleton where
     pub not-Nontrivial {ℓ} :

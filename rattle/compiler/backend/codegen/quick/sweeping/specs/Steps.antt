@@ -7,8 +7,8 @@ from Prim.Native.Nat use max, min, suc, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌^◌
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use has_third, is_static, nothing
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -20,7 +20,7 @@ abbrev pub nowhere : ℕ
 nowhere = 2 ^ 32 - 2
 
 abbrev pub Row : Type 0
-Row = (number : ℕ) → Bool
+Row = (number : ℕ) → Bol
 
 pub record Extent : Type 0 where
   pub start : ℕ
@@ -30,14 +30,14 @@ pub record Extent : Type 0 where
 pub record Fixed : Type 0 where
   pub count : ℕ
   pub number : (variable : ℕ) → ℕ
-  pub is_float : (variable : ℕ) → Bool
+  pub is_float : (variable : ℕ) → Bol
   pub first : (label : ℕ) → ℕ
 
 pub record Cursor : Type 0 where
   pub ahead : ℕ
   pub beyond : ℕ
   pub next : ℕ
-  pub is_dead : Bool
+  pub is_dead : Bol
 
 -- Weights and partners are only hints.
 pub record View : Type 0 where
@@ -48,11 +48,11 @@ pub record View : Type 0 where
   pub slot : ℕ → ℕ
   pub start : ℕ → ℕ
   pub next_set : ℕ → ℕ
-  pub is_float : ℕ → Bool
+  pub is_float : ℕ → Bol
   pub live : Row
   pub rows : (label : ℕ) → Row
   pub alias : ℕ → ℕ
-  pub loops : List Extent
+  pub lops : List Extent
   pub calls : List ℕ × Row  -- and the variables that are live after any of them
   pub divisions : List ℕ
   pub stack_slots : ℕ
@@ -60,13 +60,13 @@ pub record View : Type 0 where
 
 -- ## Rows
 
-abbrev pub marked : View → (number : ℕ) → Bool → View
+abbrev pub marked : View → (number : ℕ) → Bol → View
 marked v number is_live = record v { live = changed v.live number is_live }
 
 abbrev pub saved : View → (label : ℕ) → View
 saved v label = record v { rows = changed v.rows label v.live }
 
-abbrev pub followed : View → (label : ℕ) (goes_on : Bool) → View
+abbrev pub followed : View → (label : ℕ) (goes_on : Bol) → View
 followed v label goes_on = record v { live = λ n. v.rows label n || goes_on && v.live n }
 
 abbrev pub forgotten : View → View
@@ -83,7 +83,7 @@ Ends = (life : ℕ) → ℕ
 abbrev pub reaching : Ends → (life position : ℕ) → Ends
 reaching ends life position = changed ends life (max (ends life) position)
 
-abbrev pub reaching_if : Bool → Ends → (life position : ℕ) → Ends
+abbrev pub reaching_if : Bol → Ends → (life position : ℕ) → Ends
 reaching_if test ends life position = cond test (reaching ends life position) ends
 
 abbrev pub lengthened : (count position : ℕ) → Row → Ends → Ends
@@ -99,17 +99,17 @@ stretched count position v = record v {
   end = lengthened count position v.live v.end;
 }
 
--- The end of the outermost loop that starts after the value.
+-- The end of the outermost lop that starts after the value.
 abbrev pub outer_end : List Extent → (value : ℕ) → ℕ
 outer_end [] _ = 0
 outer_end (first ∷ rest) value = cond (ltb value first.start) first.end (outer_end rest value)
 
 abbrev pub needed_until : List Extent → (value position : ℕ) → ℕ
-needed_until loops value position = max position (outer_end loops value)
+needed_until lops value position = max position (outer_end lops value)
 
 -- ## Steps
 
-abbrev pub is_pure_kind : Kind → Bool
+abbrev pub is_pure_kind : Kind → Bol
 is_pure_kind Kind.Store = false
 is_pure_kind Kind.Atomic = false
 is_pure_kind Kind.Copy = false
@@ -121,8 +121,8 @@ is_pure_kind Kind.Call = false
 is_pure_kind Kind.Return = false
 is_pure_kind Kind.Unreachable = false
 is_pure_kind Kind.Label = false
-is_pure_kind Kind.Loop = false
-is_pure_kind Kind.EndLoop = false
+is_pure_kind Kind.Lop = false
+is_pure_kind Kind.EndLop = false
 is_pure_kind Kind.Jump = false
 is_pure_kind Kind.Branch = false
 is_pure_kind _ = true
@@ -136,24 +136,24 @@ unreachable = record nothing { kind = Kind.Unreachable }
 abbrev pub negated : (condition : ℕ) → ℕ
 negated condition = cond (eqb (condition % 2) 1) (condition - 1) (condition + 1)
 
-abbrev pub is_arrival : Kind → Bool
+abbrev pub is_arrival : Kind → Bol
 is_arrival Kind.Incoming = true
 is_arrival _ = false
 
-abbrev pub is_set : Kind → Bool
+abbrev pub is_set : Kind → Bol
 is_set Kind.Set = true
 is_set _ = false
 
-abbrev pub is_jump : Kind → Bool
+abbrev pub is_jump : Kind → Bol
 is_jump Kind.Jump = true
 is_jump _ = false
 
-abbrev pub is_noted : Kind → Bool
+abbrev pub is_noted : Kind → Bol
 is_noted Kind.Get = false
 is_noted Kind.Set = false
 is_noted Kind.Unreachable = false
 is_noted Kind.Label = false
-is_noted Kind.EndLoop = false
+is_noted Kind.EndLop = false
 is_noted Kind.Jump = false
 is_noted Kind.Branch = false
 is_noted kind = not (is_static kind)
@@ -169,7 +169,7 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
   halting v = record v { at = record v.at { ahead = absent; beyond = absent; next = position } }
 
   -- Nothing needs the variable or names it before it is set to this value. Any `life` may be tried.
-  abbrev pub goes_straight : View → (end life : ℕ) → Bool
+  abbrev pub goes_straight : View → (end life : ℕ) → Bol
   goes_straight v end life =
       let number = life - fixed.count in
       let user = v.ops (v.next_set number) in
@@ -187,8 +187,8 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
   abbrev pub kept : View → (end life : ℕ) → View
   kept v end life =
       let straight = goes_straight v end life in
-      let read = λ (test : Bool) (ends : Ends) (value : ℕ).
-        reaching_if test ends value (needed_until v.loops value position) in
+      let read = λ (test : Bol) (ends : Ends) (value : ℕ).
+        reaching_if test ends value (needed_until v.lops value position) in
       let own = changed (reaching_if straight v.end life end) position (max end position) in
       record v {
         end =
@@ -208,7 +208,7 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
         is_float = changed v.is_float number (fixed.is_float op.c);
       }
 
-  abbrev pub shares_get : View → Bool
+  abbrev pub shares_get : View → Bol
   shares_get v = leb (v.end position) (v.next_set (fixed.number op.c))
 
   abbrev pub got_in_place : View → View
@@ -253,7 +253,7 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
 
   abbrev pub entered : View → View
   entered v = record v {
-    loops = v.loops ++ [ record { start = fixed.first op.c; end = position } ];
+    lops = v.lops ++ [ record { start = fixed.first op.c; end = position } ];
   }
 
   -- What a jump or a branch needs, and where it may as well go.
@@ -303,7 +303,7 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
     | Kind.Divide ↦ record v { divisions = v.divisions ++ [ position ] }
     | Kind.MultiplyHigh ↦ record v { divisions = v.divisions ++ [ position ] }
     | Kind.DivideLong ↦ record v { divisions = v.divisions ++ [ position ] }
-    | Kind.Loop ↦ record (stretched fixed.count position v) { loops = without_last v.loops }
+    | Kind.Lop ↦ record (stretched fixed.count position v) { lops = without_last v.lops }
     | _ ↦ v
   ]
 
@@ -337,7 +337,7 @@ mod _ (fixed : Fixed) (position : ℕ) (op : Op) where
           → (life : ℕ) → Step (kept (set_kept v) (v.end position) life)
       stops : op.kind ≡ Kind.Unreachable → Step (dead_end (forgotten v))
       binds : op.kind ≡ Kind.Label → Step (bound v)
-      enters : op.kind ≡ Kind.EndLoop → Step (entered v)
+      enters : op.kind ≡ Kind.EndLop → Step (entered v)
       cuts_off : OnlyJumps → goal v ≡ nowhere → Step (cut_off (aimed v))
       jumps :
           OnlyJumps
@@ -374,7 +374,7 @@ opening ops rows = record {
   live = λ _. false;
   rows = rows;
   alias = λ _. absent;
-  loops = [];
+  lops = [];
   calls = ([], λ _. false);
   divisions = [];
   stack_slots = 0;

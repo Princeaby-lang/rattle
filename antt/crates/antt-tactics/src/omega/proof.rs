@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Proofs with named binders, written out at the end: a split that is not needed is dropped, and no index has to move.
+//! Profs with named binders, written out at the end: a split that is not needed is dropped, and no index has to move.
 
 use super::Call;
 use super::atoms::Atom;
@@ -12,7 +12,7 @@ use crate::linear::Refutation;
 use antt_values::{Binder, ConId, Cx, Map, Name, Node as Tn, Set, Tm, Val, View};
 use std::rc::Rc;
 
-/// A proof or another term, by its place in [`Proofs`].
+/// A prof or another term, by its place in [`Profs`].
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct Pf(pub u32);
 
@@ -24,7 +24,7 @@ pub struct Own(pub u32);
 pub enum Node {
     /// a term under so many variables: of the call's context, or of one under the goal's binders
     Tm(Tm, u32),
-    /// a value of the context in which the proof is written, read back with its calls folded
+    /// a value of the context in which the prof is written, read back with its calls folded
     Val(Val),
     /// a number: so, or over its atoms as they are shown
     Number(Val),
@@ -48,9 +48,9 @@ pub enum Node {
     Times(Pf, Pf),
     /// that two numbers multiply out alike
     Same(Ex, Ex),
-    /// ⊥; it is written only if the proof stands
+    /// ⊥; it is written only if the prof stands
     Refuted(Rc<Refuted>),
-    /// Splits whose cases end in this order, or else in ⊥; the type in which they end; a case, closed by a proof of ⊥.
+    /// Splits whose cases end in this order, or else in ⊥; the type in which they end; a case, closed by a prof of ⊥.
     /// The order is denied case by case, so that what a case uses stands under no function into ⊥ where that can be helped:
     /// conversion compares no such functions, and would solve no blank in them.
     Ends(Option<End>, Pf),
@@ -74,27 +74,27 @@ pub struct Refuted {
 }
 
 #[derive(Default)]
-pub struct Proofs {
+pub struct Profs {
     nodes: Vec<Node>,
     owns: u32,
-    /// What is proved once and used often: its name, type and proof. [`Call::written`] binds those that the term uses, in this order.
+    /// What is proved once and used often: its name, type and prof. [`Call::written`] binds those that the term uses, in this order.
     shared: Vec<(Own, Pf, Pf)>,
     numbers: Map<Val, Pf>,
 }
 
-/// The writing of one proof: its context, the level of each name, and the terms of what names none, by depth.
+/// The writing of one prof: its context, the level of each name, and the terms of what names none, by depth.
 struct Writing {
     cx: Cx,
     levels: Map<Own, u32>,
     values: Map<Val, Tm>,
     numbers: Map<Ex, Tm>,
     /// What the refutations use. Those that are marked stand in the shared environment, which has the level `rho`.
-    plans: Map<Pf, (Option<Plan>, bool)>,
+    plans: Map<Pf, (Option<Plan>, bol)>,
     shared: Shared,
     rho: u32,
     end: Option<End>,
-    /// The numbers that stand under a binder of the proof. They are bound next to the context, before the environment, so that no closure
-    /// of the proof names more of the context than numbers and facts: proofs at equal numbers are congruent.
+    /// The numbers that stand under a binder of the prof. They are bound next to the context, before the environment, so that no closure
+    /// of the prof names more of the context than numbers and facts: profs at equal numbers are congruent.
     named: Vec<Result<Val, Ex>>,
     level_of: Map<Result<Val, Ex>, u32>,
 }
@@ -136,14 +136,14 @@ impl Node {
 
 impl Call<'_, '_, '_> {
     pub fn pf(&mut self, node: Node) -> Pf {
-        self.proofs.nodes.push(node);
-        Pf(self.proofs.nodes.len() as u32 - 1)
+        self.profs.nodes.push(node);
+        Pf(self.profs.nodes.len() as u32 - 1)
     }
 
     /// A new name, and the variable.
     pub fn own(&mut self) -> (Own, Pf) {
-        self.proofs.owns += 1;
-        let it = Own(self.proofs.owns);
+        self.profs.owns += 1;
+        let it = Own(self.profs.owns);
         (it, self.pf(Node::Own(it)))
     }
 
@@ -154,16 +154,16 @@ impl Call<'_, '_, '_> {
         self.pf(Node::App(head, args.to_vec()))
     }
 
-    /// A name for the proof, of the type `ty`, which uses no name but those of earlier shared proofs.
-    pub fn shared(&mut self, ty: Val, proof: Pf) -> Pf {
+    /// A name for the prof, of the type `ty`, which uses no name but those of earlier shared profs.
+    pub fn shared(&mut self, ty: Val, prof: Pf) -> Pf {
         let ((name, it), ty) = (self.own(), self.pf(Node::Val(ty)));
-        self.proofs.shared.push((name, ty, proof));
+        self.profs.shared.push((name, ty, prof));
         it
     }
 
     /// The number as a term: as it is written, unless that is long.
     pub fn written_number(&mut self, cx: Cx, v: Val) -> Pf {
-        if let Some(&known) = self.proofs.numbers.get(&v) {
+        if let Some(&known) = self.profs.numbers.get(&v) {
             return known;
         }
         let node = match self.is_short(v) {
@@ -171,16 +171,16 @@ impl Call<'_, '_, '_> {
             false => Node::Ex(self.number(cx, v, false)),
         };
         let it = self.pf(node);
-        self.proofs.numbers.insert(v, it);
+        self.profs.numbers.insert(v, it);
         it
     }
 
-    /// The names that occur in the proof.
-    fn names_in(&mut self, proof: Pf, seen: &mut Set<Pf>, names: &mut Set<Own>) {
-        let mut todo = vec![proof];
+    /// The names that occur in the prof.
+    fn names_in(&mut self, prof: Pf, seen: &mut Set<Pf>, names: &mut Set<Own>) {
+        let mut todo = vec![prof];
         while let Some(it) = todo.pop() {
             if seen.insert(it) {
-                let node = &self.proofs.nodes[it.0 as usize];
+                let node = &self.profs.nodes[it.0 as usize];
                 if let Node::Own(name) = node {
                     names.insert(*name);
                 }
@@ -190,17 +190,17 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    /// The proof as a term of `cx`. It uses no name but those of shared proofs.
-    pub fn written(&mut self, cx: Cx, mut proof: Pf) -> Tm {
+    /// The prof as a term of `cx`. It uses no name but those of shared profs.
+    pub fn written(&mut self, cx: Cx, mut prof: Pf) -> Tm {
         self.enters(cx);
-        if !self.proofs.shared.is_empty() {
+        if !self.profs.shared.is_empty() {
             let (mut seen, mut names) = (Set::default(), Set::default());
-            self.names_in(proof, &mut seen, &mut names);
-            for k in (0..self.proofs.shared.len()).rev() {
-                let (name, ty, it) = self.proofs.shared[k];
+            self.names_in(prof, &mut seen, &mut names);
+            for k in (0..self.profs.shared.len()).rev() {
+                let (name, ty, it) = self.profs.shared[k];
                 if names.contains(&name) {
                     self.names_in(it, &mut seen, &mut names);
-                    proof = self.pf(Node::Let(name, ty, it, proof));
+                    prof = self.pf(Node::Let(name, ty, it, prof));
                 }
             }
         }
@@ -216,7 +216,7 @@ impl Call<'_, '_, '_> {
             named: Vec::new(),
             level_of: Map::default(),
         };
-        let (shares, mut lets) = (self.planned(&mut w, proof), Vec::new());
+        let (shares, mut lets) = (self.planned(&mut w, prof), Vec::new());
         for (it, level) in std::mem::take(&mut w.named).into_iter().zip(cx.depth..) {
             lets.push([self.kit.nat.1, self.named_or_written(&mut w, it, level)]);
             w.level_of.insert(it, level);
@@ -227,20 +227,20 @@ impl Call<'_, '_, '_> {
             let atoms = Vec::from_iter(atoms.map(|x| self.atom_term(&mut w, x, rho)));
             lets.push(w.shared.environment(self.tc, &mut self.kit, &atoms));
         }
-        let body = self.term(&mut w, proof, cx.depth + lets.len() as u32);
+        let body = self.term(&mut w, prof, cx.depth + lets.len() as u32);
         (lets.into_iter()).rfold(body, |body, [ty, it]| self.tc.mk(Tn::Let(ty, it, body)))
     }
 
-    /// Whether some refutation in the proof stands in the shared environment.
-    fn planned(&mut self, w: &mut Writing, proof: Pf) -> bool {
-        let (mut todo, mut seen, mut any) = (vec![(proof, None, false)], Set::default(), false);
+    /// Whether some refutation in the prof stands in the shared environment.
+    fn planned(&mut self, w: &mut Writing, prof: Pf) -> bol {
+        let (mut todo, mut seen, mut any) = (vec![(prof, None, false)], Set::default(), false);
         let mut named = Set::default();
         while let Some((at, end, mut bound)) = todo.pop() {
             if !seen.insert((at, bound)) {
                 continue;
             }
             self.toil(1);
-            let (node, exs) = (&self.proofs.nodes[at.0 as usize], &self.known.exs);
+            let (node, exs) = (&self.profs.nodes[at.0 as usize], &self.known.exs);
             let inner = if let Node::Ends(it, _) = node {
                 *it
             } else {
@@ -264,14 +264,14 @@ impl Call<'_, '_, '_> {
                     continue;
                 }
                 Node::Closes(no)
-                    if !matches!(self.proofs.nodes[no.0 as usize], Node::Refuted(_)) =>
+                    if !matches!(self.profs.nodes[no.0 as usize], Node::Refuted(_)) =>
                 {
                     todo.extend(sides.map(|it| (it, None, bound)));
                     continue;
                 }
                 Node::Same(a, b) => (None, Shared::atoms_of(self.tc, exs, *a, *b)),
                 Node::Refuted(it) => {
-                    let denies = |end: End, it: &(_, _, Pf)| matches!(self.proofs.nodes[it.2.0 as usize], Node::Own(it) if it == end.denied);
+                    let denies = |end: End, it: &(_, _, Pf)| matches!(self.profs.nodes[it.2.0 as usize], Node::Own(it) if it == end.denied);
                     let at = |end: End| it.facts.iter().position(|it| denies(end, it));
                     let goal = end.and_then(|end| end.says.zip(at(end)));
                     let plan = it.asked((exs, goal), |asked| Plan::of(self.tc, asked, &it.by));
@@ -302,8 +302,8 @@ impl Call<'_, '_, '_> {
     }
 
     /// A numeral, a variable or a field of one.
-    fn is_a_name(&mut self, mut v: Val) -> bool {
-        loop {
+    fn is_a_name(&mut self, mut v: Val) -> bol {
+        lop {
             v = self.tc.m.open(v);
             match self.tc.m.view(v) {
                 View::Proj(of, _) => v = of,
@@ -324,7 +324,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// The kernel has nothing to unfold in it before it unfolds the theorems' own calls.
-    fn stays_folded(&mut self, it: Atom) -> bool {
+    fn stays_folded(&mut self, it: Atom) -> bol {
         let v = self.shown(it);
         let v = self.tc.m.open(v);
         !v.waits()
@@ -380,11 +380,11 @@ impl Call<'_, '_, '_> {
         self.tc.app(it.term, &args)
     }
 
-    fn term(&mut self, w: &mut Writing, proof: Pf, depth: u32) -> Tm {
+    fn term(&mut self, w: &mut Writing, prof: Pf, depth: u32) -> Tm {
         self.tc.m.meter.probe();
         let h = self.tc.m.name("h");
-        match self.proofs.nodes[proof.0 as usize].clone() {
-            Node::Tm(t, at) => match self.tc.m.terms.loose(t) {
+        match self.profs.nodes[prof.0 as usize].clone() {
+            Node::Tm(t, at) => match self.tc.m.terms.lose(t) {
                 0 => t,
                 _ => self.tc.m.shift(t, depth - at),
             },
@@ -417,8 +417,8 @@ impl Call<'_, '_, '_> {
                 self.tc.m.out().lam(h, Binder::Term, body)
             }
             Node::Let(..) => {
-                let (mut lets, mut body, mut depth) = (Vec::new(), proof, depth);
-                while let Node::Let(name, ty, it, rest) = self.proofs.nodes[body.0 as usize] {
+                let (mut lets, mut body, mut depth) = (Vec::new(), prof, depth);
+                while let Node::Let(name, ty, it, rest) = self.profs.nodes[body.0 as usize] {
                     lets.push([ty, it].map(|it| self.term(w, it, depth)));
                     w.levels.insert(name, depth);
                     (body, depth) = (rest, depth + 1);
@@ -460,7 +460,7 @@ impl Call<'_, '_, '_> {
                 let both = self.kit.call(self.tc, K::Mul, &[along, by]);
                 self.tc.path(both)
             }
-            Node::Same(a, b) if w.plans[&proof].1 => {
+            Node::Same(a, b) if w.plans[&prof].1 => {
                 let (both, at) = ((&self.known.exs, a, b), (w.rho, depth));
                 w.shared.equal((self.tc, &mut self.kit), both, at)
             }
@@ -492,7 +492,7 @@ impl Call<'_, '_, '_> {
                 self.kit.call(self.tc, K::ByContra, &[a, b, no])
             }
             Node::Refuted(it) => {
-                let (plan, shared) = w.plans.remove(&proof).unwrap_or_default();
+                let (plan, shared) = w.plans.remove(&prof).unwrap_or_default();
                 let plan = plan.unwrap_or_else(|| {
                     it.asked((&self.known.exs, None), |asked| {
                         Plan::of(self.tc, asked, &it.by)
@@ -505,13 +505,13 @@ impl Call<'_, '_, '_> {
                     });
                     return self.put_to(w, written, &facts, depth);
                 }
-                let proof_of = |&f: &usize| self.term(w, facts[f], depth);
-                let proofs = Vec::from_iter(plan.facts.iter().map(proof_of));
+                let prof_of = |&f: &usize| self.term(w, facts[f], depth);
+                let profs = Vec::from_iter(plan.facts.iter().map(prof_of));
                 let (by, at) = ((&mut *self.tc, &mut self.kit), (w.rho, depth));
                 let no = it.asked((&self.known.exs, None), |asked| {
-                    (w.shared).refutation(by, (asked, &it.by, &plan), at, &proofs)
+                    (w.shared).refutation(by, (asked, &it.by, &plan), at, &profs)
                 });
-                w.plans.insert(proof, (Some(plan), true));
+                w.plans.insert(prof, (Some(plan), true));
                 no
             }
         }

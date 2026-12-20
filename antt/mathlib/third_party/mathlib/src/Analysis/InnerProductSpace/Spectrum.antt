@@ -278,7 +278,7 @@ mod Module where
         eigenspace-restrict-eq-bot, eigenspace-zero, mem-eigenspace_iff, mem-gen_eigenspace-one,
         restrict-eigenspace
     pub from mathlib.LinearAlgebra.Eigenspace.Charpoly.Module.End use
-        det-eq-prod-roots-charpoly_of_Splits
+        det-eq-prod-rots-charpoly_of_Splits
     unfoldable pub from mathlib.LinearAlgebra.Eigenspace.Basic.Module.End use
         HasUnifEigenvalueᵖ, HasUnifEigenvectorᵖ
 
@@ -315,11 +315,11 @@ mod OrthogonalFamily where
 
 mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use X-sub-C-ne-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use roots, roots-X-sub-C, roots-prod
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use rots, rots-X-sub-C, rots-prod
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-roots
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-rots
 
 mod RcLike where
   pub from mathlib.Analysis.InnerProductSpace.Basic.RcLike use to_inner_product_space_real
@@ -835,22 +835,22 @@ pub mod LinearMap where
                 to_matrix-eigenvector_basis, Matrix.charpoly-diagonal)
               refl
 
-        pub roots-charpoly-eq-eigenvalues :
-            Polynomial.roots (charpoly T) ≡ Multiset.map (ℝ↑ ∘ eigenvalues hT hn) Finset.univ.val
-        roots-charpoly-eq-eigenvalues =
+        pub rots-charpoly-eq-eigenvalues :
+            Polynomial.rots (charpoly T) ≡ Multiset.map (ℝ↑ ∘ eigenvalues hT hn) Finset.univ.val
+        rots-charpoly-eq-eigenvalues =
             rw (← charpoly-to_matrix T (OrthonormalBasis.to_basis eigenvector_basis),
                 to_matrix-eigenvector_basis, Matrix.charpoly-diagonal,
-                Polynomial.roots-prod _ _
+                Polynomial.rots-prod _ _
                   (Finset.prod-ne-zero_iff.1 λ a _. Polynomial.X-sub-C-ne-zero _))
-              (Multiset.bind_congr (λ a _. Polynomial.roots-X-sub-C _)
+              (Multiset.bind_congr (λ a _. Polynomial.rots-X-sub-C _)
                 ∙ Multiset.bind-singleton _ _)
 
-        pub sort-roots-charpoly-eq-eigenvalues :
-            Multiset.sort_by (Multiset.map RcLike.re· (Polynomial.roots (charpoly T))) ◌≥ᵖ◌
+        pub sort-rots-charpoly-eq-eigenvalues :
+            Multiset.sort_by (Multiset.map RcLike.re· (Polynomial.rots (charpoly T))) ◌≥ᵖ◌
             ≡ List.of_fn (eigenvalues hT hn)
         unfolding Multiset.map
-        sort-roots-charpoly-eq-eigenvalues =
-            rw (roots-charpoly-eq-eigenvalues, Fin.univ-val-map (ℝ↑ ∘ eigenvalues hT hn),
+        sort-rots-charpoly-eq-eigenvalues =
+            rw (rots-charpoly-eq-eigenvalues, Fin.univ-val-map (ℝ↑ ∘ eigenvalues hT hn),
                 List.map-of_fn,
                 ap List.of_fn (fun_ext λ a. RcLike.of_real-re (eigenvalues hT hn a)),
                 Multiset.coe-sort (List.of_fn (eigenvalues hT hn)))
@@ -870,13 +870,13 @@ pub mod LinearMap where
       eigenvalues-eq-eigenvalues_iff hT hn hT' hn' =
           (λ h. rw (charpoly-eq hT hn, charpoly-eq hT' hn', h),
             λ h. List.of_fn_inj.0 (
-              rw (← sort-roots-charpoly-eq-eigenvalues hT hn,
-                ← sort-roots-charpoly-eq-eigenvalues hT' hn', h)))
+              rw (← sort-rots-charpoly-eq-eigenvalues hT hn,
+                ← sort-rots-charpoly-eq-eigenvalues hT' hn', h)))
 
       pub Splits-charpoly : {T : E →ₗ⟨ 𝕜 ⟩ E} (hT : IsSymmetric T) → Polynomial.Splits (charpoly T)
       unfolding Multiset.card Multiset.of_list
-      Splits-charpoly {T} hT = Polynomial.Splits.iff_card-roots.1 (
-          rw (roots-charpoly-eq-eigenvalues hT in_refl, Fin.univ-val-map, charpoly-nat_degree T)
+      Splits-charpoly {T} hT = Polynomial.Splits.iff_card-rots.1 (
+          rw (rots-charpoly-eq-eigenvalues hT in_refl, Fin.univ-val-map, charpoly-nat_degree T)
             List.length-of_fn)
 
     pub det-eq-prod-eigenvalues {ℓ κ} :
@@ -886,8 +886,8 @@ pub mod LinearMap where
         → det· T ≡ ∏ λ (i : Fin n). ℝ↑ (eigenvalues hT hn i)
     unfolding List.prod Multiset.foldr Multiset.of_list Multiset.prod
     det-eq-prod-eigenvalues hT hn =
-        rw (Module.End.det-eq-prod-roots-charpoly_of_Splits (Splits-charpoly hT),
-            roots-charpoly-eq-eigenvalues hT hn, Fin.univ-val-map, ← List.prod-of_fn)
+        rw (Module.End.det-eq-prod-rots-charpoly_of_Splits (Splits-charpoly hT),
+            rots-charpoly-eq-eigenvalues hT hn, Fin.univ-val-map, ← List.prod-of_fn)
           refl
 
   from IsSymmetric use direct_sum_decomposition as IsSymmetric-direct_sum_decomposition

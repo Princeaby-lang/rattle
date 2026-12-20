@@ -40,7 +40,7 @@ from Rattle.x64_refinement.specs.Convention use reserved_stack
 use RattleBehavior.Behavior
 from RattleFunction.Agreement use IsWellFormed, has_byte
 from RattleFunction.Processor use Image, Processor, Routine, in_cache
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.Options use any, is_some
 from RattleLanguage.Syntax use StaticId
@@ -51,8 +51,8 @@ from RattleThreads.Kernel use Kernel
 from RattleThreads.Loaded use IsLaidOut, IsLoaded, local_place
 from RattleThreads.Start use no_pages
 from X86.Base.Bits use toNat
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -70,7 +70,7 @@ one_is_below : (a b : Range)
     → (end_of a ≤ b.start) ⊎ (end_of b ≤ a.start)
 one_is_below a b have_bytes apart = grind_qf only (have_bytes, apart a.start, apart b.start)
 
-pub is_in_some_item : (mapped : Mapped) (test : Contents → Bool) (address : ℕ)
+pub is_in_some_item : (mapped : Mapped) (test : Contents → Bol) (address : ℕ)
     → in_an_item mapped test address ≡ true
     → in_an_item mapped (λ _. true) address ≡ true
 is_in_some_item mapped test address found =
@@ -177,7 +177,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
       is_loaded = λ address. is_present mapped address || in_range space.stack address;
       is_loaded_writable = λ address. may_be_written mapped address || in_range space.stack address;
       stack_limit = toNat mapped.launch.stackLimit;
-      stack_room = no_pages;
+      stack_rom = no_pages;
     };
     region_size = λ asked.
         region_size_for space.stack_size
@@ -226,14 +226,14 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
       (rw local.is_local at (has_item mapped local.is_item).fits_each_copy).0)
 
   -- A static, or the settings.
-  record IsPlain (is_writable : Bool) (it : Definition) : Type 0 where
+  record IsPlain (is_writable : Bol) (it : Definition) : Type 0 where
     is_not_cache : is_cache it.contents ≡ false
     is_shared : is_per_thread it.contents ≡ false
     has_rights :
         is_writable ≡ true
         → ((rights_of it.contents).may_write ≡ true) × (is_fixed it.contents ≡ false)
 
-  is_plain : {it : Definition} (is_writable : Bool)
+  is_plain : {it : Definition} (is_writable : Bol)
       → MayHold is_writable it.contents
       → IsPlain is_writable it
   is_plain {it = record { contents = Kinds.Variable _; .. }} _ _ = record {
@@ -446,7 +446,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
         × (end_of space.stack ≡ (first_stack mapped).start))
       (memory : Memory) where
     -- What holds of each byte of a static.
-    abbrev IsApart : (is_writable : Bool) (address : ℕ) → Type 0
+    abbrev IsApart : (is_writable : Bol) (address : ℕ) → Type 0
     IsApart is_writable address =
         (is_present mapped address && not (eqb address (first_stack mapped).start) ≡ true)
         × (in_cache image address || in_range (locals_range mapped) address ≡ false)
@@ -539,7 +539,7 @@ mod _ (mapped : Mapped) (space : Space) (symbol_for : Routine → Option Symbol)
           let bounds = mapped.program.has_bounds in
           record {
             has_stack = omega only (is_space.is_inside, fits);
-            has_room = omega only fits;
+            has_rom = omega only fits;
             has_locals = omega only (bounds.is_aligned, bounds.is_above_null, locals_bounds mapped);
             has_first_local = rw (has_align mapped) (bounds.has_first_local.2,
                 omega only bounds.has_first_local.3, omega only bounds.has_first_local.4);

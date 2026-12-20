@@ -3,21 +3,21 @@
 
 //! antt-judge behind a session, for the tests that admit checked items.
 
-use super::door::{Door, Kernel, client::Client};
+use super::dor::{Dor, Kernel, client::Client};
 use antt_terms::Globals;
 use antt_terms::trust::TrustedAdmission;
 
 pub struct Judge<T>(T);
 
 impl Kernel for Judge<antt_judge::Kernel> {
-    fn connect(&self) -> Box<dyn Door> {
+    fn connect(&self) -> Box<dyn Dor> {
         Box::new(Judge(self.0.connect()))
     }
 }
 
-impl Door for Judge<antt_judge::Door> {
-    fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool {
-        self.0.exchange(frame, floor, answer)
+impl Dor for Judge<antt_judge::Dor> {
+    fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol {
+        self.0.exchange(frame, flor, answer)
     }
 }
 

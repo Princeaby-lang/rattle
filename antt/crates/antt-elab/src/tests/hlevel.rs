@@ -123,17 +123,17 @@ One = (n : ℕ) × Path ℕ n zero
 axiom One_prop : IsProp One
 "#;
 
-/// The status of `it : goal`, proved by `proof`; its first error's message and its notes; and the steps of its elaboration.
-fn told(goal: &str, proof: &str) -> (Status, String, u64) {
-    told_after("", goal, proof)
+/// The status of `it : goal`, proved by `prof`; its first error's message and its notes; and the steps of its elaboration.
+fn told(goal: &str, prof: &str) -> (Status, String, u64) {
+    told_after("", goal, prof)
 }
 
-fn told_after(before: &str, goal: &str, proof: &str) -> (Status, String, u64) {
-    told_under("", before, goal, proof)
+fn told_after(before: &str, goal: &str, prof: &str) -> (Status, String, u64) {
+    told_under("", before, goal, prof)
 }
 
-fn told_under(header: &str, before: &str, goal: &str, proof: &str) -> (Status, String, u64) {
-    let src = format!("{header}{PRE}\n{before}\nit : {goal}\nit {proof}\n");
+fn told_under(header: &str, before: &str, goal: &str, prof: &str) -> (Status, String, u64) {
+    let src = format!("{header}{PRE}\n{before}\nit : {goal}\nit {prof}\n");
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
@@ -145,7 +145,7 @@ fn told_under(header: &str, before: &str, goal: &str, proof: &str) -> (Status, S
 }
 
 #[test]
-fn no_width_and_no_depth_is_too_much() {
+fn no_width_and_no_depth_is_to_much() {
     let wide = vec!["P n"; 40].join(" × ");
     let deep = (0..30).fold("P n".to_string(), |t, _| format!("(P n × {t})"));
     let row = "(k : ℕ) → ".repeat(30) + "P n";
@@ -164,7 +164,7 @@ fn no_width_and_no_depth_is_too_much() {
 
 #[test]
 fn the_fragment() {
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("(n : ℕ) → IsProp (R n)", "n = hlevel (P_prop, Q_prop)"),
         ("(n : ℕ) → IsProp (R n)", "n x y = hlevel (P_prop, Q_prop)"),
         ("(n : ℕ) → IsSet (R n)", "= hlevel (Q_prop, P_prop)"),
@@ -242,7 +242,7 @@ fn the_fragment() {
             "n h p = ∥∥₁_rec (hlevel P_prop) (λ _. (p, p, p)) h",
         ),
     ] {
-        let (status, said, _) = told(goal, proof);
+        let (status, said, _) = told(goal, prof);
         assert_eq!(status, Status::Admitted, "{goal}: {said}");
     }
 }
@@ -256,8 +256,8 @@ fn a_statement_of_a_librarys_own_at_any_width() {
         let (status, said, _) = told(&format!("Coded ({ty})"), &format!("= hlevel {list}"));
         assert_eq!(status, Status::Admitted, "{ty}: {said}");
     }
-    let proof = "c = hlevel (coded_by, coded_pair, c)";
-    let (status, said, _) = told("Coded ℕ → Coded (ℕ × ℕ × ℕ)", proof);
+    let prof = "c = hlevel (coded_by, coded_pair, c)";
+    let (status, said, _) = told("Coded ℕ → Coded (ℕ × ℕ × ℕ)", prof);
     assert_eq!(status, Status::Admitted, "{said}");
     let goal = "(h : (x : R zero) → Path (R zero) x x) → Law (R zero) (R zero) (λ x. x) (λ x. x) h → Coded (R zero)";
     let (status, said, _) = told(goal, "h l = hlevel (by_a_law, l)");
@@ -308,7 +308,7 @@ data Bad : Type 0 where
 
 data Circle : Type 0 where
   base : Circle
-  loop : (i : 𝕀) → Circle [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → Circle [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data Is (n : ℕ) : ℕ → Type 0 where
   is : Is n n
@@ -324,7 +324,7 @@ found = hlevel (codes, coded_color)
 /// A data type with no recursion, index or path is a retract of the sum of its constructors' fields.
 #[test]
 fn a_plain_data_type_is_a_sum() {
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("Coded Color", "= hlevel codes"),
         ("Coded Void", "= hlevel codes"),
         ("Coded Basket", "= hlevel codes"),
@@ -356,7 +356,7 @@ fn a_plain_data_type_is_a_sum() {
             "= λ _. found",
         ),
     ] {
-        let (status, said, _) = told_after(DATA, goal, proof);
+        let (status, said, _) = told_after(DATA, goal, prof);
         assert_eq!(status, Status::Admitted, "{goal}: {said}");
     }
     let all = "(coded_result, result_set, sum_set, coded_set, codes)";
@@ -399,8 +399,8 @@ ruleset many = (by_wraps, by_twice, coded_by, coded_sum, coded_unit, coded_nat, 
     let (_, said, steps) = told_after(&before, "Coded (Wrap Bad)", "= hlevel many");
     assert!(said.contains("nothing proves"), "{said}");
     assert!(steps < 100_000, "{steps}");
-    let proof = "= first_of (hlevel many, search known)";
-    let (status, said, _) = told_after(&before, "Coded (Wrap Bad)", proof);
+    let prof = "= first_of (hlevel many, search known)";
+    let (status, said, _) = told_after(&before, "Coded (Wrap Bad)", prof);
     assert_eq!(status, Status::Admitted, "{said}");
 }
 
@@ -462,7 +462,7 @@ data Vec : ℕ → Type 0 where
 /// A data type with no index and no path constructor is a set by its fields that do not recur.
 #[test]
 fn a_plain_data_type_is_a_set_by_its_fields() {
-    for (goal, proof) in [
+    for (goal, prof) in [
         (
             "IsSet ℕ × IsSet Ord × IsSet Small × IsSet Empty",
             "= (hlevel, hlevel, hlevel, hlevel)",
@@ -507,7 +507,7 @@ fn a_plain_data_type_is_a_set_by_its_fields() {
             "a = a",
         ),
     ] {
-        let (status, said, _) = told_after(SETS, goal, proof);
+        let (status, said, _) = told_after(SETS, goal, prof);
         assert_eq!(status, Status::Admitted, "{goal}: {said}");
     }
     for (goal, left) in [
@@ -539,7 +539,7 @@ fn equality_is_decided_by_the_fields() {
          axiom hedberg : {{A : Type 0}} → Discrete A → IsSet A\naxiom set_dec : {{A : Type 0}} → IsSet A → Discrete A\n\
          axiom list_dec : {{A : Type 0}} → Discrete A → Discrete (List A)\n"
     );
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("Id ℕ (says (dec (at zero) (at zero))) (suc zero)", "= refl"),
         ("Id ℕ (says (dec (at zero) (at (suc zero)))) zero", "= refl"),
         (
@@ -570,10 +570,10 @@ fn equality_is_decided_by_the_fields() {
             "= Large.discrete_by_fields",
         ),
     ] {
-        let (status, said, _) = told_after(&more, goal, proof);
+        let (status, said, _) = told_after(&more, goal, prof);
         assert_eq!(status, Status::Admitted, "{goal}: {said}");
     }
-    for (goal, proof, words) in [
+    for (goal, prof, words) in [
         ("Discrete Ord", "= hlevel", "nothing proves `Discrete Ord`"),
         (
             "(a b : Ord) → Dec (Path Ord a b)",
@@ -602,7 +602,7 @@ fn equality_is_decided_by_the_fields() {
             "cannot be decided",
         ),
     ] {
-        let (_, said, steps) = told_after(&more, goal, proof);
+        let (_, said, steps) = told_after(&more, goal, prof);
         assert!(
             said.contains(words) && steps < 30_000,
             "{goal}: {steps} {said}"
@@ -630,7 +630,7 @@ fn a_type_for_which_nothing_could_be_derived_is_named() {
     assert_eq!(said, crate::elab::error::ElabErrorKind::DependsOnUnadmitted);
 }
 
-/// What a goal shows of such a proof, folded and unfolded, can be written where it is shown, under the `use` lines that it supposes.
+/// What a goal shows of such a prof, folded and unfolded, can be written where it is shown, under the `use` lines that it supposes.
 #[test]
 fn a_set_by_its_fields_reads_back() {
     let (goal, hole) = ("At' {A = IsSet (List Ord)} hlevel", "= ?h");
@@ -734,8 +734,8 @@ fn a_let_may_name_the_type() {
     ] {
         let goal = format!("(A : Type 0) → {fact} A → {fact} ({ty})");
         for named in [ty, "List A", "A"] {
-            let proof = format!("A h = let X : Type 0 = {named} in hlevel");
-            let (status, said, steps) = told_after(more, &goal, &proof);
+            let prof = format!("A h = let X : Type 0 = {named} in hlevel");
+            let (status, said, steps) = told_after(more, &goal, &prof);
             assert_eq!(status, Status::Admitted, "{goal}, {named}: {said}");
             assert!(steps < 20_000, "{goal}, {named}: {steps}");
         }
@@ -769,13 +769,13 @@ fn listed_facts_do_not_multiply() {
             each(&|i| format!("List A{i}"), " → "),
             (1..n).fold("A0".to_string(), |rest, i| format!("J A{i} ({rest})"))
         );
-        let proof = format!(
+        let prof = format!(
             "{} c {} = hlevel (both3, plain2, {})",
             each(&|i| format!("A{i}"), " "),
             each(&|i| format!("l{i}"), " "),
             each(&|i| format!("c A{i} l{i}"), ", ")
         );
-        let (status, said, steps) = told_after(more, &goal, &proof);
+        let (status, said, steps) = told_after(more, &goal, &prof);
         assert_eq!(status, Status::Admitted, "{said}");
         steps
     };
@@ -784,11 +784,11 @@ fn listed_facts_do_not_multiply() {
     let more = format!(
         "{more}abbrev First : Type 0 → Type 0 → Type 0\nFirst A B = A\n\naxiom dropped : (A B : Type 0) → Coded B → Coded (First A B)\n"
     );
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("Coded ℕ → IsProp (P zero)", "c = hlevel (by_any, c)"),
         ("Coded ℕ → Coded (List ℕ)", "c = hlevel (dropped, c)"),
     ] {
-        let (status, said, _) = told_after(&more, goal, proof);
+        let (status, said, _) = told_after(&more, goal, prof);
         assert_eq!(status, Status::Admitted, "{said}");
     }
     // (two lemmas whose names read alike once they are cut short)
@@ -796,8 +796,8 @@ fn listed_facts_do_not_multiply() {
     let more = more.replace("plain2", &format!("{long}1"));
     let more = more.replace("dropped", &format!("{long}2"));
     for (a, b) in [(1, 2), (2, 1)] {
-        let proof = format!("c = hlevel ({long}{a}, {long}{b}, c)");
-        let (status, said, _) = told_after(&more, "Coded ℕ → Coded (List ℕ)", &proof);
+        let prof = format!("c = hlevel ({long}{a}, {long}{b}, c)");
+        let (status, said, _) = told_after(&more, "Coded ℕ → Coded (List ℕ)", &prof);
         assert_eq!(status, Status::Admitted, "{said}");
     }
 }
@@ -840,7 +840,7 @@ fn a_goal_of_data_is_refused() {
 #[test]
 fn what_might_not_end_leads_no_further() {
     let list = "(grows, stays, again, coded_set, set_coded, prop_coded)";
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("IsSet (S zero)", format!("= hlevel {list}")),
         ("Coded (S zero)", format!("= hlevel {list}")),
         ("IsProp (S zero)", "= hlevel S_up".to_string()),
@@ -885,7 +885,7 @@ fn what_might_not_end_leads_no_further() {
             "h = hlevel".to_string(),
         ),
     ] {
-        let (_, said, steps) = told(goal, &proof);
+        let (_, said, steps) = told(goal, &prof);
         assert!(said.contains("nothing proves"), "{said}");
         assert!(steps < 50_000, "{steps}");
     }
@@ -948,8 +948,8 @@ axiom by_k : (n : ℕ) → K n → K2 n";
         .collect();
     before.extend(pairs().map(|(a, b)| format!("axiom m{a}{b} : (n : ℕ) → M{a} n → M{b} n\n")));
     let list: Vec<String> = pairs().map(|(a, b)| format!("m{a}{b}")).collect();
-    let proof = format!("= hlevel ({})", list.join(", "));
-    let (_, said, steps) = told_after(&before, "M0 zero", &proof);
+    let prof = format!("= hlevel ({})", list.join(", "));
+    let (_, said, steps) = told_after(&before, "M0 zero", &prof);
     assert!(said.contains("nothing proves"), "{said}");
     assert!(steps < 500_000, "{steps}");
 }
@@ -1006,19 +1006,19 @@ fn a_failure_holds_under_variables_that_prove_nothing() {
         let (status, said, steps) = told(&goal, "= hlevel");
         assert!(status == wanted && steps < 100_000, "{steps}: {said}");
     }
-    let before = "axiom T : Type 0\naxiom Foo : Type 0\naxiom foo : Foo\naxiom X : Type 0 → Type 0 → Type 0
+    let before = "axiom T : Type 0\naxiom Fo : Type 0\naxiom fo : Fo\naxiom X : Type 0 → Type 0 → Type 0
 axiom hedberg : {A : Type 0} → Discrete A → IsSet A\naxiom set_dec : {A : Type 0} → IsSet A → Discrete A
 axiom lent : (ℕ → IsProp T → IsProp T) → IsProp (X T (ℕ → IsProp T))\naxiom alone' : IsProp T → IsProp (X T (ℕ → IsProp T))
-abbrev H : Type 0\nH = (u v : T) → Foo → Dec (Path T u v)
+abbrev H : Type 0\nH = (u v : T) → Fo → Dec (Path T u v)
 axiom plain : Discrete T → IsProp (X T H)\naxiom given : (H → ℕ → Discrete T) → IsProp (X T H)
-axiom by_set : (x y : T) → IsSet T → Dec (Path T x y)\naxiom direct : (x y : T) → Foo → Dec (Path T x y)
+axiom by_set : (x y : T) → IsSet T → Dec (Path T x y)\naxiom direct : (x y : T) → Fo → Dec (Path T x y)
 axiom both : (A : Type 0) → Discrete A → IsSet A → IsProp (X A A × A)\naxiom again' : Discrete T → IsSet T\n";
     for (goal, list) in [
         // (a hypothesis that says a level, and one that ends in `Dec`)
         ("IsProp (X T (ℕ → IsProp T))", "alone', lent"),
-        ("IsProp (X T H)", "plain, given, foo"),
+        ("IsProp (X T H)", "plain, given, fo"),
         // (`IsSet T` fails while `Discrete T` is under way, and not afterward)
-        ("IsProp (X T T × T)", "both, by_set, direct, foo, hedberg"),
+        ("IsProp (X T T × T)", "both, by_set, direct, fo, hedberg"),
     ] {
         let (status, said, _) = told_after(before, goal, &format!("= hlevel ({list})"));
         assert_eq!(status, Status::Admitted, "{goal}: {said}");
@@ -1026,22 +1026,22 @@ axiom both : (A : Type 0) → Discrete A → IsSet A → IsProp (X A A × A)\nax
     // (a row of steps across is tried again where its goals are bound)
     let row = "axiom Ru : (A : Type 0) → A → A → Type 0\naxiom Rg : (A : Type 0) → A → A → Type 0\naxiom Rw : (A : Type 0) → A → A → Type 0\naxiom Rv : (A : Type 0) → A → A → Type 0
 axiom ra : (x y : T) → Ru T x y → Rw T x y → Dec (Path T x y)\naxiom rc : (x y : T) → Rg T x y → Ru T x y\naxiom rd : (x y : T) → Rv T x y → Ru T x y
-axiom rv : (x y : T) → Foo → Rv T x y\naxiom re : (x y : T) → Ru T x y → Rg T x y\naxiom rf : (x y : T) → Rg T x y → Rw T x y\n";
-    let proof = "= hlevel (hedberg, ra, rc, rd, rv, re, rf, foo)";
-    let (status, said, _) = told_after(&format!("{before}{row}"), "IsSet T", proof);
+axiom rv : (x y : T) → Fo → Rv T x y\naxiom re : (x y : T) → Ru T x y → Rg T x y\naxiom rf : (x y : T) → Rg T x y → Rw T x y\n";
+    let prof = "= hlevel (hedberg, ra, rc, rd, rv, re, rf, fo)";
+    let (status, said, _) = told_after(&format!("{before}{row}"), "IsSet T", prof);
     assert_eq!(status, Status::Admitted, "{said}");
     // (a premise that binds a path's ends anew is a step down once)
-    let anew = "axiom anew : ((x y : T) → Foo → Dec (Path T x y)) → Discrete T\n";
+    let anew = "axiom anew : ((x y : T) → Fo → Dec (Path T x y)) → Discrete T\n";
     let (_, said, steps) = told_after(&format!("{before}{anew}"), "Discrete T", "= hlevel anew");
     assert!(said.contains("nothing proves") && steps < 30_000, "{said}");
     let once =
         "axiom point : T → IsProp T\naxiom once : ((x y : T) → T → Path T x y) → Discrete T\n";
-    let proof = "= hlevel (once, point)";
-    let (status, said, _) = told_after(&format!("{before}{once}"), "Discrete T", proof);
+    let prof = "= hlevel (once, point)";
+    let (status, said, _) = told_after(&format!("{before}{once}"), "Discrete T", prof);
     assert_eq!(status, Status::Admitted, "{said}");
     // (a goal that was met under the binders is not held against a later one)
-    let proof = "= hlevel (again', hedberg, set_dec)";
-    let (_, said, _) = told_after(before, "Discrete T", proof);
+    let prof = "= hlevel (again', hedberg, set_dec)";
+    let (_, said, _) = told_after(before, "Discrete T", prof);
     assert!(said.contains("nothing proves"), "{said}");
 }
 
@@ -1142,8 +1142,8 @@ fn a_wide_record_is_seen_in_halves() {
         (&apart, "Dec", "(dec_by, dec_pair, P_dec)"),
     ] {
         let steps = |n| {
-            let (goal, proof) = (format!("{goal} (Wide ℕ)"), format!("= hlevel {list}"));
-            let (status, said, steps) = told_after(&record(n, "", field), &goal, &proof);
+            let (goal, prof) = (format!("{goal} (Wide ℕ)"), format!("= hlevel {list}"));
+            let (status, said, steps) = told_after(&record(n, "", field), &goal, &prof);
             assert_eq!(status, Status::Admitted, "{said}");
             steps
         };
@@ -1156,9 +1156,9 @@ fn a_wide_record_is_seen_in_halves() {
     assert_eq!(status, Status::Admitted, "{said}");
 }
 
-/// Each term names the one before it twice. The proof is bound once at each level, at a type that shares its parts too.
+/// Each term names the one before it twice. The prof is bound once at each level, at a type that shares its parts to.
 #[test]
-fn a_proof_over_shared_terms_is_shared() {
+fn a_prof_over_shared_terms_is_shared() {
     let before = "axiom op : ℕ → ℕ → ℕ\naxiom op_P : (x y : ℕ) → P x → P y → P (op x y)\n";
     let lets: String = (1..=30)
         .map(|n| format!("let y{n} : ℕ = op (op y{m} a) (op a y{m}) in ", m = n - 1))
@@ -1177,11 +1177,11 @@ fn a_proof_over_shared_terms_is_shared() {
 
 /// A lemma that has lost its name would read as "nothing found".
 #[test]
-#[expect(clippy::disallowed_methods, reason = "a test's look, after the check")]
+#[expect(clippy::disallowed_methods, reason = "a test's lok, after the check")]
 fn the_prelude_has_each_lemma_that_a_tactic_names() {
     antt_terms::with_large_stack(|stack| {
         let c = crate::session::check_file_with("", crate::session::CheckOptions::on(stack));
-        let lost = antt_tactics::lemmas_named().filter(|it| c.globals.lookup(it).is_none());
+        let lost = antt_tactics::lemmas_named().filter(|it| c.globals.lokup(it).is_none());
         assert_eq!(Vec::from_iter(lost), [""; 0]);
     });
 }

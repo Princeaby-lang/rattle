@@ -28,10 +28,10 @@ from Rattle.specializer_passes.specs.Compacts use is_removable
 from Rattle.specializer_rules.specs.Decoded use Finds, Given, IsAt, IsFound, Point, ReadsOperand
 from Rattle.specializer_rules.specs.Decoding use
     Assigned, AssignsIn, HasAll, IsLaidOut, after_leaf, are_read, is_late, is_nested, operands_in,
-    place_reads, reads_of, reads_safely, root_of, via_abort, via_block, via_cond, via_exit,
-    via_fault, via_leaf, via_loop, via_return, via_storage, via_switch
+    place_reads, reads_of, reads_safely, rot_of, via_abort, via_block, via_cond, via_exit,
+    via_fault, via_leaf, via_lop, via_return, via_storage, via_switch
 from Rattle.specializer_rules.specs.Following use Side, run
-from Rattle.specializer_rules.specs.Lemmas.Decoding.Doomed use ReadsFirst
+from Rattle.specializer_rules.specs.Lemmas.Decoding.Domed use ReadsFirst
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use
     at_next, finds_then, one_then, still_found
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Statements use
@@ -45,14 +45,14 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use skip, ◌⨾◌
 from RattleLists.Cases use test_of
 from RattleLists.Elements use at_below, is_below, mapped_at
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Leaves use target_of
 from RattleSpecializer.Meaning use AreAmong, Ready, aligned_as, also
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some, some as Some, some-injective
@@ -67,7 +67,7 @@ as_leaf (via_storage _ _) never = absurd (false≢true (sym never))
 as_leaf (via_cond _ _) never = absurd (false≢true (sym never))
 as_leaf (via_switch _) never = absurd (false≢true (sym never))
 as_leaf (via_block _) never = absurd (false≢true (sym never))
-as_leaf (via_loop _ _) never = absurd (false≢true (sym never))
+as_leaf (via_lop _ _) never = absurd (false≢true (sym never))
 as_leaf (via_exit _) never = absurd (false≢true (sym never))
 as_leaf via_return never = absurd (false≢true (sym never))
 as_leaf via_abort never = absurd (false≢true (sym never))
@@ -239,7 +239,7 @@ reads_first _ _ _ _ early = early
 
 pub yields_leaf :
     {old new : Builder} {d later : Decoder} (body : Mir.Body) (leaf : Mir.Statement) (target : ℕ)
-    (entry : Variable) (is_pure : Bool) (value : ℕ)
+    (entry : Variable) (is_pure : Bol) (value : ℕ)
     → get_elem? old.variables target ≡ some entry
     → Step
         (CanCopy old body entry.ty is_pure)
@@ -282,7 +282,7 @@ yields_leaf {old} _ leaf target entry _ value found read =
 
 pub reads_leaf :
     {old middle new : Builder} {d later : Decoder} (body : Mir.Body) (leaf : Mir.Statement)
-    (target : ℕ) (entry : Variable) (is_pure : Bool) (value : ℕ)
+    (target : ℕ) (entry : Variable) (is_pure : Bol) (value : ℕ)
     → get_elem? old.variables target ≡ some entry
     → Step
         (CanCopy old body entry.ty is_pure)
@@ -298,7 +298,7 @@ reads_leaf {old} body leaf target entry is_pure value found read alive set =
         (yields_leaf body leaf target entry is_pure value found read)
         (alive, is_below old.variables target found) set
 
-pub copies_value : (body : Mir.Body) (target : ℕ) (e : Mir.Rvalue) (is_pure : Bool)
+pub copies_value : (body : Mir.Body) (target : ℕ) (e : Mir.Rvalue) (is_pure : Bol)
     → StartsWith body (Mir.assign target e)
     → has_row e ≡ false
     → (is_pure ≡ true → is_removable (Mir.assign 0 e) ≡ true)
@@ -320,19 +320,19 @@ is_laid_out _ _ laid _ found = rw found at laid
 abbrev FindsBoth : Mir.Place → Mir.Operand → (address ty value : ℕ) → Claim
 FindsBoth place a address ty value scene source _ old new =
     scene.mark ≤ length old.trail
-    → IsLaidOut source.context (root_of place)
+    → IsLaidOut source.context (rot_of place)
       × ((point : Point scene.Index)
           → IsAt scene source old point
           → ((m : Locals) → point.P m → are_read source.context m (a ∷ place_reads place) ≡ true)
           → Finds scene source old new point λ ready facts.
             IsFound scene source place address ty ready facts × IsIn (value, a) facts)
 
-root_either : (kind : Bool) (place : Mir.Place) → root_of (aligned_as kind place) ≡ root_of place
-root_either true _ = refl
-root_either false _ = refl
+rot_either : (kind : Bol) (place : Mir.Place) → rot_of (aligned_as kind place) ≡ rot_of place
+rot_either true _ = refl
+rot_either false _ = refl
 
 reads_either :
-    (kind : Bool) (place : Mir.Place) → place_reads (aligned_as kind place) ≡ place_reads place
+    (kind : Bol) (place : Mir.Place) → place_reads (aligned_as kind place) ≡ place_reads place
 reads_either true _ = refl
 reads_either false _ = refl
 
@@ -371,7 +371,7 @@ reads_store {first = first} {second} {y = y} place a alignment address ty value 
           let (typed, finds, _) = p mark in
           let world = setup.sees.is_world in
           let own = setup.serves.is_source in
-          (is_laid_out source.context (root_of place) (typed mark),
+          (is_laid_out source.context (rot_of place) (typed mark),
             λ point here can.
               let one = finds refl point here λ m h. grind_qf only (can m h) in
               let two =
@@ -412,7 +412,7 @@ reads_store {first = first} {second} {y = y} place a alignment address ty value 
                   is_reachable = begins.1;
                   at_hand = λ _ never. absurd never;
                 })
-                (λ _ _. refl) λ _. rw (root_either kind place) laid in
+                (λ _ _. refl) λ _. rw (rot_either kind place) laid in
             let one = finds _ here λ _ h. rw (reads_either kind place) at h.1 in
             one_then scene world source own one.goes_on (
               is_stored scene world source own _ rest after (instruction_of it) place a

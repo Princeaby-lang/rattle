@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! antt finds an axiom behind an interface, though that leaves out the proof that uses it. A description
+//! antt finds an axiom behind an interface, though that leaves out the prof that uses it. A description
 //! says what the axiom states, however it is spelled.
 
 use antt_facade::Files;
@@ -32,7 +32,7 @@ fn check(name: &str, text: &str, below: Option<&[u8]>, axioms: &[&str]) -> Resul
 }
 
 #[test]
-fn the_last_check_has_to_accept_an_opaque_proofs_axiom() {
+fn the_last_check_has_to_accept_an_opaque_profs_axiom() {
     let first = "pub from Prim.Axiom use Lem\nfrom Prim.Axiom use lem\npub it : Lem {0}\nit = lem\n";
     let interface = check("First", first, None, &[LEM]).unwrap();
 

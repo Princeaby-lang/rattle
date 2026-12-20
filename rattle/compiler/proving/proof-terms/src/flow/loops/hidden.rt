@@ -7,10 +7,10 @@ use crate::terms::forms::lang_of;
 use crate::terms::instances::Type;
 use crate::walks::Pending;
 use base::ItemId;
-use types::{Access, Head, HeadRef, LangItem, ProofView, TypeRef};
+use types::{Access, Head, HeadRef, LangItem, ProfView, TypeRef};
 
 /// Whether the type leads to one of those, or to another crate's private fields.
-pub(super) fn may_hide_last_values<'a>(whole: &Type<'a>) -> bool {
+pub(super) fn may_hide_last_values<'a>(whole: &Type<'a>) -> bol {
     let (mut parts, mut seen, mut fields) = (Pending::of(whole.clone()), Vec::new(), Vec::new());
     while let Some(ty) = parts.next() {
         if !add_fields(ty.named, &mut seen, &mut fields) {
@@ -37,7 +37,7 @@ fn add_fields<'a>(
     head: HeadRef<'a>,
     seen: &mut Vec<ItemId>,
     fields: &mut Vec<TypeRef<'a>>,
-) -> bool {
+) -> bol {
     let HeadRef::Named(it) = head else {
         return !matches!(head, HeadRef::Plain(Head::Dyn));
     };
@@ -56,14 +56,14 @@ fn add_fields<'a>(
 }
 
 /// A slice, a string or a type that defines what it owns. Its value shows none of its fields.
-fn is_read_by_arguments(head: HeadRef<'_>) -> bool {
+fn is_read_by_arguments(head: HeadRef<'_>) -> bol {
     matches!(
         lang_of(head),
         Some(LangItem::RefSlice | LangItem::MutSlice | LangItem::RefStr)
-    ) || matches!(head, HeadRef::Named(it) if it.get().proof_view() == ProofView::Custom)
+    ) || matches!(head, HeadRef::Named(it) if it.get().prof_view() == ProfView::Custom)
 }
 
-fn may_borrow_mutably(ty: TypeRef<'_>) -> bool {
+fn may_borrow_mutably(ty: TypeRef<'_>) -> bol {
     let head = ty.head_ref();
     if is_read_by_arguments(head) {
         let is_shared = matches!(lang_of(head), Some(LangItem::RefSlice | LangItem::RefStr));

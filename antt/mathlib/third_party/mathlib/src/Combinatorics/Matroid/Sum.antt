@@ -21,7 +21,7 @@
 -- * For an indexed collection `M : ι → Matroid α` of matroids on the same type,
 --   `Matroid.sum' M` is the sum of the `M i`, as a matroid on the product type `ι × α`.
 --
--- * For an indexed collection `M : ι → Matroid α` of matroids on the same type, and a proof
+-- * For an indexed collection `M : ι → Matroid α` of matroids on the same type, and a prof
 --   `h : Pairwise (Disjoint on λ i. (M i).E)` that they have disjoint ground sets,
 --   `Matroid.disjoint_sigma M h` is the sum of the `M` as a `Matroid α` with ground set
 --   `⋃ λ i. (M i).E`.
@@ -43,7 +43,7 @@ use mathlib.Basic.FunLike.Basic.DFunLike
 from mathlib.Combinatorics.Matroid.Basic use Matroid, Matroid-Indep, Matroid-IsBase
 use mathlib.Combinatorics.Matroid.IndepAxioms.IndepMatroid
 from mathlib.Combinatorics.Matroid.Map use Matroid-finitary_map_equiv
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 use mathlib.Core.Data.Function.Injective
 use mathlib.Core.Prelude.ULift
 use mathlib.Data.Set.Image.Subtype
@@ -52,7 +52,7 @@ from mathlib.Instances.Parts.Data use basics, complete_lattices, equivs, sets
 use mathlib.Logic.Embedding.Set.Embedding
 use mathlib.Order.Disjoint.Disjoint
 from mathlib.Prelude.Base use
-    Bool, Coded, El, ap, by_em, dec, enc, enc_iff, false, iff_by, in_all, in_and, in_ex, in_true,
+    Bol, Coded, El, ap, by_em, dec, enc, enc_iff, false, iff_by, in_all, in_and, in_ex, in_true,
     insert, logicᵖ, obtain, or_elim, or_inl, or_inr, out_and, out_iff, recode, refl, subst, sym,
     true, Π_encodes, →_encodes, ∀ᵖ, ∃ᵖ, ∃₂, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∖◌, ◌∙◌, ◌∧ᵖ◌, ◌∩◌, ◌∪◌, ◌≡◌, ◌≤ᵖ◌,
     ◌⊎◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟦◌⟧, ⟨◌⟩
@@ -64,13 +64,13 @@ use std.Logic.Iff
 use std.Logic.Or
 mod Classical where
   pub from mathlib.Basic.Logic.Basic.Classical use axiom_of_choice
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 mod Equiv where
   pub from mathlib.Logic.Equiv.Defs.Equiv use
       Sigma-Equiv-Prod, Sigma-Equiv-Prod_apply, Sigma-Equiv-Prod_symm_apply, symm
   pub from mathlib.Logic.Equiv.Set.Equiv use image-eq-preimage_symm
   unfoldable pub from mathlib.Logic.Equiv.Defs.Equiv use ulift
-  unfoldable pub from mathlib.Logic.Equiv.Sum.Equiv use sum_congr, sum_equiv_sigma_bool
+  unfoldable pub from mathlib.Logic.Equiv.Sum.Equiv use sum_congr, sum_equiv_sigma_bol
 
 pub mod Matroid where
   pub from mathlib.Combinatorics.Matroid.Basic.Matroid use
@@ -161,7 +161,7 @@ pub mod Matroid where
               → (i : ι) → (B : Set (α i)) × (Matroid-IsBase (M i) B × Sigma.mk i ⁻¹' I ⊆ B)
           S h i =
               let L = Indep-exists_IsBase-superset {M = M i} (h i) in
-              (Classical.choose (enc L), dec (Classical.choose_spec (enc L)))
+              (Classical.chose (enc L), dec (Classical.chose_spec (enc L)))
 
       pub sigma-IsBase-exchange :
           ExchangeProperty {α = Sigma α} λ B. ∀ᵖ λ (i : ι). (M i).IsBase (Sigma.mk i ⁻¹' B)
@@ -489,7 +489,7 @@ pub mod Matroid where
     -- The sum of two matroids as a matroid on the sum type.
     unfoldable pub sum : (M : Matroid α) (N : Matroid β) → Matroid (α ⊎ β)
     sum M N =
-        let F = λ (i : Bool). cond i ⟨ ULift {ℓ, κ} β ⟩ ⟨ ULift {κ, ℓ} α ⟩ in
+        let F = λ (i : Bol). cond i ⟨ ULift {ℓ, κ} β ⟩ ⟨ ULift {κ, ℓ} α ⟩ in
         let instance c = Sigma.coded {β = λ i. (F i).carrier} ⦃cβ = λ i. (F i).coded⦄ in
         map_equiv
           (map_equiv
@@ -497,11 +497,11 @@ pub mod Matroid where
               | false ↦ map_equiv ⦃cβ = (F false).coded⦄ M (Equiv.symm Equiv.ulift)
               | true ↦ map_equiv ⦃cβ = (F true).coded⦄ N (Equiv.symm Equiv.ulift)
             ])
-            (Equiv.symm (Equiv.sum_equiv_sigma_bool (ULift α) (ULift β))))
+            (Equiv.symm (Equiv.sum_equiv_sigma_bol (ULift α) (ULift β))))
           (Equiv.sum_congr Equiv.ulift Equiv.ulift)
 
     pub sum-ground : (M : Matroid α) (N : Matroid β) → (sum M N).E ≡ Sum.inl '' M.E ∪ Sum.inr '' N.E
-    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bool Equiv.ulift sum Sum.map
+    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bol Equiv.ulift sum Sum.map
     sum-ground M N = Set.ext G
       where
         B : (a : α)
@@ -555,7 +555,7 @@ pub mod Matroid where
     pub sum-Indep_iff : (M : Matroid α) (N : Matroid β) {I : Set (α ⊎ β)}
         → Matroid-Indep (sum M N) I
           ↔ Matroid-Indep M (Sum.inl ⁻¹' I) × Matroid-Indep N (Sum.inr ⁻¹' I)
-    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bool Equiv.ulift sigma sum Sum.map
+    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bol Equiv.ulift sigma sum Sum.map
     sum-Indep_iff M N =
         (λ h.
             let h' = (map_equiv-Indep_iff ⦃cα = _⦄).0 (map_equiv-Indep_iff.0 h) in
@@ -568,7 +568,7 @@ pub mod Matroid where
           λ ab. map_equiv-Indep_iff.1 (
             (map_equiv-Indep_iff ⦃cα = _⦄).1 (
               in_all (
-                Bool.forall_Bool.1
+                Bol.forall_Bol.1
                   ((Iff.trans map_equiv-Indep_iff
                         (simp Equiv.image-eq-preimage_symm (ICM λ x. unfold Set ◌∈ᵖ◌ in Iff.rfl))).1
                       ab.0,
@@ -585,7 +585,7 @@ pub mod Matroid where
     pub sum-IsBase_iff : {M : Matroid α} {N : Matroid β} {B : Set (α ⊎ β)}
         → Matroid-IsBase (sum M N) B
           ↔ Matroid-IsBase M (Sum.inl ⁻¹' B) × Matroid-IsBase N (Sum.inr ⁻¹' B)
-    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bool Equiv.ulift sigma sum Sum.map
+    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bol Equiv.ulift sigma sum Sum.map
     sum-IsBase_iff {M} {N} {B} =
         (λ h.
             let h' = (map_equiv-IsBase_iff ⦃cα = _⦄).0 (map_equiv-IsBase_iff.0 h) in
@@ -598,7 +598,7 @@ pub mod Matroid where
           λ ab. map_equiv-IsBase_iff.1 (
             (map_equiv-IsBase_iff ⦃cα = _⦄).1 (
               in_all (
-                Bool.forall_Bool.1
+                Bol.forall_Bol.1
                   ((Iff.trans map_equiv-IsBase_iff
                         (simp Equiv.image-eq-preimage_symm (ICM λ x. unfold Set ◌∈ᵖ◌ in Iff.rfl))).1
                       ab.0,
@@ -615,7 +615,7 @@ pub mod Matroid where
     pub sum-IsBasis_iff : {M : Matroid α} {N : Matroid β} {I X : Set (α ⊎ β)}
         → IsBasis (sum M N) I X
           ↔ IsBasis M (Sum.inl ⁻¹' I) (Sum.inl ⁻¹' X) × IsBasis N (Sum.inr ⁻¹' I) (Sum.inr ⁻¹' X)
-    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bool Equiv.ulift sum Sum.map
+    unfolding DFunLike.coe Equiv.sum_congr Equiv.sum_equiv_sigma_bol Equiv.ulift sum Sum.map
     sum-IsBasis_iff {M} {N} =
         (λ h.
             let h' =
@@ -654,7 +654,7 @@ pub mod Matroid where
             → IsBasis N A C ↔ IsBasis N B D
         ICN h k = rw (Set.ext h, Set.ext k) Iff.rfl
 
-        BF : {P : Bool → Type 0} → P false → P true → (b : Bool) → P b
+        BF : {P : Bol → Type 0} → P false → P true → (b : Bol) → P b
         BF f t false = f
         BF f t true = t
 

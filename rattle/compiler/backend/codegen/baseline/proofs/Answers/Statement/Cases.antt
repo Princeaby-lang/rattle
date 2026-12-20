@@ -7,7 +7,7 @@ from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.assembler.specs.Lemmas.Appends use appending
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.x64_backend.crate.needs {𝓁} as goal
 from Rattle.x64_backend.specs.Lemmas.Cases use
     ends_search, halves_search, has_case, next_is_open, one_more_entry, replaced, searches_next,
@@ -15,7 +15,7 @@ from Rattle.x64_backend.specs.Lemmas.Cases use
 from Rattle.x64_backend.specs.Statements.Cases use key_at
 from Rattle.x64_refinement.specs.Internal.Statement.Cases use Case, target_of
 from RattleLemmas.Lists use slice
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLists.Ends use is_empty as nil_from_length
 from native.List use drop-take, length
 from native.Nat use add_assoc
@@ -117,42 +117,42 @@ pub statement-cases-test_each-jump_on_key-requires :
     goal.statement-cases-test_each-jump_on_key-requires-goal
 statement-cases-test_each-jump_on_key-requires known =
     let key-same : known.into_iter.result ≡ known.args.cases.now = grind_qf in
-    let key-loop = known.loop-key.invariant in
-    let key-steps : known.loop-key.key-iterator ≡ known.in-Some.field-0.now
+    let key-lop = known.lop-key.invariant in
+    let key-steps : known.lop-key.key-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let key-item = loops.counted_item key-loop key-same key-steps known.in-Some.field-0.now in
+    let key-item = lops.counted_item key-lop key-same key-steps known.in-Some.field-0.now in
     grind (usual, appending)
 
-pub statement-cases-test_each-loop-key-preserved :
-    goal.statement-cases-test_each-loop-key-preserved-goal
-statement-cases-test_each-loop-key-preserved known =
+pub statement-cases-test_each-lop-key-preserved :
+    goal.statement-cases-test_each-lop-key-preserved-goal
+statement-cases-test_each-lop-key-preserved known =
     let key-same : known.into_iter.result ≡ known.args.cases.now = grind_qf in
-    let key-loop = known.loop-key.invariant in
-    let key-steps : known.loop-key.key-iterator ≡ known.in-Some.field-0.now
+    let key-lop = known.lop-key.invariant in
+    let key-steps : known.lop-key.key-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let key-item = loops.counted_item key-loop key-same key-steps known.in-Some.field-0.now in
-    loops.counted_step key-loop key-steps (grind (usual, appending, common_steps))
+    let key-item = lops.counted_item key-lop key-same key-steps known.in-Some.field-0.now in
+    lops.counted_step key-lop key-steps (grind (usual, appending, common_steps))
 
-pub statement-cases-write_table-loop-entry-preserved :
-    goal.statement-cases-write_table-loop-entry-preserved-goal
-statement-cases-write_table-loop-entry-preserved known = elim known.if-key_at-first.branch [
+pub statement-cases-write_table-lop-entry-preserved :
+    goal.statement-cases-write_table-lop-entry-preserved-goal
+statement-cases-write_table-lop-entry-preserved known = elim known.if-key_at-first.branch [
   | inl way ↦
-      let entry-loop = known.loop-entry.invariant in
-      let entry-holds = entry-loop.holds in
-      let entry-starts = entry-loop.starts in
-      let entry-stays = entry-loop.stays in
-      loops.ranged_at (known.loop-entry.entry + 1) grind_qf (record {
+      let entry-lop = known.lop-entry.invariant in
+      let entry-holds = entry-lop.holds in
+      let entry-starts = entry-lop.starts in
+      let entry-stays = entry-lop.stays in
+      lops.ranged_at (known.lop-entry.entry + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
             let cases = known.args.cases.now in
-            let next = known.loop-entry.next in
+            let next = known.lop-entry.next in
             let first = key_at cases known.args.start in
             let inside : (next < known.args.end)
                 × (known.args.end ≤ length cases)
-                × (first ≤ first + known.loop-entry.entry) =
+                × (first ≤ first + known.lop-entry.entry) =
               omega (has_case entry-holds.cursor omega) in
             let (is_target, moves) =
               takes_case entry-holds.cursor known.requires.rising inside omega in
@@ -169,20 +169,20 @@ statement-cases-write_table-loop-entry-preserved known = elim known.if-key_at-fi
               });
       })
   | inr way ↦
-      let entry-loop = known.loop-entry.invariant in
-      let entry-holds = entry-loop.holds in
-      let entry-starts = entry-loop.starts in
-      let entry-stays = entry-loop.stays in
-      loops.ranged_at (known.loop-entry.entry + 1) grind_qf (record {
+      let entry-lop = known.lop-entry.invariant in
+      let entry-holds = entry-lop.holds in
+      let entry-starts = entry-lop.starts in
+      let entry-stays = entry-lop.stays in
+      lops.ranged_at (known.lop-entry.entry + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
             let cases = known.args.cases.now in
-            let next = known.loop-entry.next in
+            let next = known.lop-entry.next in
             let first = key_at cases known.args.start in
             let inside : (next < known.args.end)
                 × (known.args.end ≤ length cases)
-                × (first ≤ first + known.loop-entry.entry) =
+                × (first ≤ first + known.lop-entry.entry) =
               omega (has_case entry-holds.cursor omega) in
             let (is_target, moves) =
               skips_case entry-holds.cursor known.requires.rising inside omega in

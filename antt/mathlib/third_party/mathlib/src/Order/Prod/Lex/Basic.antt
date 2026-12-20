@@ -38,7 +38,7 @@ use mathlib.Core.Data.Ord.Basic.Ordering
 from mathlib.Core.Data.Order.Ord use Std-LawfulBEqCmp-lawful_eq_cmp, Std-OrientedOrd-encodes
 from mathlib.Core.Data.Prod use Prod-lawful_beq
 from mathlib.Core.Prelude use beq_of_decidable_eq, decide, if◌then◌else◌, （◌，◌）
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 from mathlib.Core.Wf use Prod-Lex-encodes, WellFoundedRelation
 from mathlib.Data.Prod.Basic use
@@ -127,7 +127,7 @@ mod Std where
 pub mod WCovBy where
   pub from mathlib.Order.Defs.PartialOrder.WCovBy use fold, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Lex use Lex
 
   pub mod Lex where
@@ -272,9 +272,9 @@ pub mod Prod where
             o : {x y : α × β} → to_lex· x < to_lex· y → x.0 < y.0 ∨₁ x.0 ≡ y.0 × x.1 < y.1
             o = to_lex-lt-to_lex.0
 
-            k : {x y : Root.Lex (α × β)}
+            k : {x y : Rot.Lex (α × β)}
                 → ((a : α) (b : β) → x < to_lex· (a, b) → ¬ to_lex· (a, b) < y)
-                → (c : Root.Lex (α × β)) → x < c
+                → (c : Rot.Lex (α × β)) → x < c
                 → ¬ c < y
             k {x} {y} h c p q =
                 out_not
@@ -435,7 +435,7 @@ pub mod Prod where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃ordα : Ord α⦄
         ⦃ordβ : Ord β⦄ where
       instance pub oriented_ord :
-          ⦃ooα : Std.OrientedOrd α⦄ ⦃ooβ : Std.OrientedOrd β⦄ → Std.OrientedOrd (α ×ₗ β)
+          ⦃oα : Std.OrientedOrd α⦄ ⦃oβ : Std.OrientedOrd β⦄ → Std.OrientedOrd (α ×ₗ β)
       unfolding mathlib.Order.Lex.Lex compare_on
       oriented_ord = recode (
           Std.oriented_cmp_compare_lex' ⦃h = Std.oriented_cmp_compare_on' λ p. p.0⦄
@@ -505,7 +505,7 @@ pub mod Prod where
 
       pub linear_order-compare-eq-compare_of_less_and_eq :
           let instance ioβ =
-            Root.Lex.decidable_eq
+            Rot.Lex.decidable_eq
               (α × β)
               ⦃dα = λ a b.
                 decidable_eq {α = α} {β = β} ⦃h = λ a b. LinearOrder-to_decidable_eq {α = α} a b⦄ a
@@ -535,18 +535,18 @@ pub mod Prod where
               let h = Ordering.then_eq-eq.0 e in
               ap₂ (λ p q. (p, q)) (compare-eq_iff_eq.0 h.0) (compare-eq_iff_eq.0 h.1)
 
-          ooa : Std.OrientedOrd α
-          ooa =
+          oa : Std.OrientedOrd α
+          oa =
               Std.OrientedOrd.of
                 ⦃of = (Std.LawfulBCmp-to_trans_cmp ⦃i = lawful_b_cmp_compare⦄).to_oriented_cmp⦄
 
-          oob : Std.OrientedOrd β
-          oob =
+          ob : Std.OrientedOrd β
+          ob =
               Std.OrientedOrd.of
                 ⦃of = (Std.LawfulBCmp-to_trans_cmp ⦃i = lawful_b_cmp_compare⦄).to_oriented_cmp⦄
 
           oc : Std.OrientedCmp (Ord-compare {α = α ×ₗ β})
-          oc = dec (oriented_ord ⦃ooα = ooa⦄ ⦃ooβ = oob⦄).out
+          oc = dec (oriented_ord ⦃oα = oa⦄ ⦃oβ = ob⦄).out
 
           hl : Std.LawfulLtCmp ⦃ltα = has_lt α β⦄ Ord-compare
           hl = Std.LawfulLtCmp.mk ⦃ltα = _⦄ ⦃to_oriented_cmp = oc⦄ λ x y.
@@ -556,7 +556,7 @@ pub mod Prod where
               (λ h. I.0 (out_eq h), λ h. in_eq (I.1 h))
 
       pub linear_order-reflects_decide :
-          (a b : α ×ₗ β) → Bool.Reflects (decide (Lexᵖ ◌<ᵖ◌ ◌≤ᵖ◌ (⇓ a) (⇓ b))) (a ≤ᵖ b)
+          (a b : α ×ₗ β) → Bol.Reflects (decide (Lexᵖ ◌<ᵖ◌ ◌≤ᵖ◌ (⇓ a) (⇓ b))) (a ≤ᵖ b)
       linear_order-reflects_decide a b =
           unfold ◌≤ᵖ◌ in
           (decidable ⦃dα = LinearOrder-to_decidable_eq⦄ ◌<ᵖ◌ ◌≤ᵖ◌ ⦃dr = oα.to_decidable_lt⦄
@@ -604,7 +604,7 @@ pub mod Prod where
                   ⦃dr = oα.to_decidable_lt⦄ ⦃ds = oβ.to_decidable_le⦄ (⇓ a) (⇓ b)).reflects_decide';
           };
       to_decidable_eq =
-          Root.Lex.decidable_eq (α × β)
+          Rot.Lex.decidable_eq (α × β)
             ⦃dα = λ a b. decidable_eq ⦃h = λ a b. LinearOrder-to_decidable_eq a b⦄ a b⦄;
       to_decidable_lt = λ a b.
           let instance ib =
@@ -689,9 +689,9 @@ pub mod Prod where
         instance pub densely_ordered_of_no_max_order :
             ⦃nmoβ : NoMaxOrder β⦄ ⦃doβ : DenselyOrdered β⦄ → DenselyOrdered (α ×ₗ β)
         densely_ordered_of_no_max_order = DenselyOrdered.intro λ x y.
-            Root.Lex.rec {β = λ x. x < y → ∃ λ a. x < a × a < y}
+            Rot.Lex.rec {β = λ x. x < y → ∃ λ a. x < a × a < y}
               (λ x.
-                Root.Lex.rec {β = λ y. to_lex· x < y → ∃ λ a. to_lex· x < a × a < y}
+                Rot.Lex.rec {β = λ y. to_lex· x < y → ∃ λ a. to_lex· x < a × a < y}
                   (λ y h.
                     or_elim (to_lex-lt-to_lex.0 h)
                       (λ h. obtain (exists_gt x.1) λ v' hv. ∣ (to_lex· (x.0, v'),

@@ -30,7 +30,7 @@ use crate::code::{Code, Instruction, Op};
 use crate::graph::{Graph, Plan, Record, RecordId};
 use crate::lender::Lender;
 use crate::policy::ROOM_PER_CALL;
-use crate::policy::inlining::{Cost, NEVER, cost_of, inlinable, room_left};
+use crate::policy::inlining::{Cost, NEVER, cost_of, inlinable, rom_left};
 use crate::sweep::tails::ends_at_join;
 use crate::table::{NONE, Span, Table};
 use crate::terms::{Environment, SCALAR_COUNT, TermId, Terms, evaluate};
@@ -51,10 +51,10 @@ pub struct Visit {
     /// The least position that its callees reach.
     least: u32,
     /// Its guards are finished first, for a trial walk.
-    is_before_trial: bool,
+    is_before_trial: bol,
 }
 
-/// `None` if the code would be too large.
+/// `None` if the code would be to large.
 #[never_panics]
 pub(crate) fn write<'s, level l>(
     s: &mut Specializer<'s>,
@@ -78,7 +78,7 @@ where
         return Some(s.graph.codes.item(code));
     }
 
-    targets::choose_targets(s, lender, id);
+    targets::chose_targets(s, lender, id);
     finish_callees(s, lender, id);
 
     // Nothing will refer to a large function's code.
@@ -104,7 +104,7 @@ where
     ensures ready { IsReadyToWalk s.new.b.terms s.new.graph.records id }
 {
     finish_small(s, lender, id);
-    targets::choose_targets(s, lender, id);
+    targets::chose_targets(s, lender, id);
     if s.graph.records.item(id).code != NONE {
         return;
     }
@@ -292,7 +292,7 @@ fn enter<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     id: RecordId,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -308,7 +308,7 @@ where
         return false;
     }
 
-    targets::choose_targets(s, lender, id);
+    targets::chose_targets(s, lender, id);
     if !s.graph.records.item(id).is_usable {
         return false;
     }
@@ -485,12 +485,12 @@ fn is_walked(
     id: RecordId,
     source: &Code,
     environment: Option<Environment>,
-) -> bool
+) -> bol
     requires { (id < length g.now.records) × IsIndexed b.now.terms g.now }
     ensures { result ≡ false → environment ≡ None }
 {
     environment.is_some()
-        || source.has_loop
+        || source.has_lop
         || joins_to_return(b, source)
         || has_inlined_callee(&b.terms, g, w, id)
 }
@@ -498,7 +498,7 @@ fn is_walked(
 /// A walk returns from each way at once, so a value is built where it goes. Branches that only pick a
 /// number or a tag do better as they are.
 #[never_panics]
-fn joins_to_return(b: &Builder<'_>, source: &Code) -> bool {
+fn joins_to_return(b: &Builder<'_>, source: &Code) -> bol {
     let (start, len) = (
         source.instructions.start as usize,
         source.instructions.len as usize,
@@ -534,7 +534,7 @@ where
     ensures { RecallsValues b.now g.now known.new id source.now result }
 {
     let record = g.records.item(id);
-    if b.terms.look(record.instance).arguments.len == 0 {
+    if b.terms.lok(record.instance).arguments.len == 0 {
         return None;
     }
 
@@ -565,13 +565,13 @@ fn recall_all(
 }
 
 #[never_panics]
-fn has_inlined_callee(terms: &Terms<'_>, g: &Graph<'_>, w: &Walker, id: RecordId) -> bool
+fn has_inlined_callee(terms: &Terms<'_>, g: &Graph<'_>, w: &Walker, id: RecordId) -> bol
     requires { (id < length g.now.records) × IsIndexed terms.now g.now }
 {
     let edges = g.plan(id).edges;
     for index in edges.start..g.edges.end_of(edges) {
         let edge = g.edge(index);
-        if inlinable(terms, g, w, edge.target, false, w.loops > 0).is_some() {
+        if inlinable(terms, g, w, edge.target, false, w.lops > 0).is_some() {
             return true;
         }
     }
@@ -585,9 +585,9 @@ pub(crate) fn to_inline<level l>(
     g: &Graph<'_>,
     w: &mut Walker,
     callee: TermId,
-    is_own_call: bool,
-    is_decided: bool,
-    is_in_loop: bool,
+    is_own_call: bol,
+    is_decided: bol,
+    is_in_lop: bol,
 ) -> Option<Code>
 where
     l >= 1,
@@ -601,9 +601,9 @@ where
     if w.is_trial && !guards::is_sure_guard(g, id) {
         return None;
     }
-    let code = inlinable(terms, g, w, id, is_decided, is_in_loop)?;
+    let code = inlinable(terms, g, w, id, is_decided, is_in_lop)?;
     let least = if is_own_call { ROOM_PER_CALL } else { 0 };
-    w.room = room_left(g, w.room.max(least), id, is_decided)?;
+    w.rom = rom_left(g, w.rom.max(least), id, is_decided)?;
     w.sleeps |= code.sleeps;
     w.asks |= code.asks;
     Some(code)

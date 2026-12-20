@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Lemmas about `List.count_p` and `List.count`.
@@ -20,18 +20,18 @@ from mathlib.Core.PropLemmas use exists_eq_right
 from mathlib.Core.SimpLemmas use beq_self_eq-true, ite-eq_left_of_eq-true, ite-eq_right_of_eq-false
 from mathlib.Instances.Parts.Base use basics, decidables, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Option, ap, by_em, dec, enc, eq-true, false, fun_ext, iff_by, in_eq,
+    Bol, Coded, El, List, Option, ap, by_em, dec, enc, eq-true, false, fun_ext, iff_by, in_eq,
     in_refl, in_true, logicᵖ, none, of_true, out_and, out_eq, out_false, propext, refl, some, subst,
     suc, suppose_not, sym, true, zero, ℕ, ∃, ∥∥₁_congr, ⊤ᵖ, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌,
     ◌∈◌, ◌∉◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Data.Bool.Bool use and-eq_left_iff_imp, beq-eq-decide-eq, false-eq-true
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Data.Bol.Bol use and-eq_left_iff_imp, beq-eq-decide-eq, false-eq-true
 
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use
@@ -77,11 +77,11 @@ mod Option where
 -- ### `Multiset.count_p`
 
 pub mod List where
-  pub count_p-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} → count_p p [] ≡ 0
+  pub count_p-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} → count_p p [] ≡ 0
   unfolding count_p count_p-go
   count_p-nil = refl
 
-  pub count_p-go-eq-add {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {n : ℕ} {l : List α}
+  pub count_p-go-eq-add {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {n : ℕ} {l : List α}
       → count_p-go p l n ≡ n + count_p-go p l 0
   unfolding count_p-go
   count_p-go-eq-add {l = []} = refl
@@ -91,16 +91,16 @@ pub mod List where
           rw (h, count_p-go-eq-add {p = p} {n = n + 1} {l = tl},
               count_p-go-eq-add {p = p} {n = 1} {l = tl})
             (omega nat_arith))
-        λ h. rw (Bool.of_not-eq-true h) (count_p-go-eq-add {p = p} {n = n} {l = tl})
+        λ h. rw (Bol.of_not-eq-true h) (count_p-go-eq-add {p = p} {n = n} {l = tl})
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {a : α} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {a : α} where
     pub count_p-cons_of_pos : {l : List α} (pa : p a ≡ true) → count_p p (a ∷ l) ≡ count_p p l + 1
     unfolding count_p count_p-go
     count_p-cons_of_pos {l} pa = rw pa (count_p-go-eq-add {l = l} ∙ Nat.add_comm 1 _)
 
     pub count_p-cons_of_neg : {l : List α} (pa : p a ≢ true) → count_p p (a ∷ l) ≡ count_p p l
     unfolding count_p count_p-go
-    count_p-cons_of_neg pa = rw (Bool.of_not-eq-true pa) refl
+    count_p-cons_of_neg pa = rw (Bol.of_not-eq-true pa) refl
 
     pub count_p-cons :
         {l : List α} → count_p p (a ∷ l) ≡ count_p p l + (if p a ≡ᵖ true then 1 else 0)
@@ -110,13 +110,13 @@ pub mod List where
             rw (count_p-cons_of_pos h, ite-eq_left_of_eq-true {α = ℕ} 1 0 (simp (h, logicᵖ) refl)))
           λ h. rw (count_p-cons_of_neg h,
             ite-eq_right_of_eq-false {α = ℕ} 1 0
-              (simp (Bool.of_not-eq-true h, Bool.false-eq-true) refl))
+              (simp (Bol.of_not-eq-true h, Bol.false-eq-true) refl))
 
     pub count_p-singleton : count_p p [ a ] ≡ (if p a ≡ᵖ true then 1 else 0)
     unfolding count_p count_p-go
     count_p-singleton = rw count_p-cons refl
 
-  pub length-eq-count_p-add-count_p {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) {l : List α}
+  pub length-eq-count_p-add-count_p {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) {l : List α}
       → length l ≡ count_p p l + count_p (λ a. decide (p a ≢ᵖ true)) l
   unfolding count_p count_p-go
   length-eq-count_p-add-count_p p {l = []} = refl
@@ -125,17 +125,17 @@ pub mod List where
       by_em (p hd ≡ true)
         (λ h.
           rw (count_p-cons_of_pos h,
-              count_p-cons_of_neg λ e. out_false (rw Bool.false-eq-true at (enc (simp h at e))))
+              count_p-cons_of_neg λ e. out_false (rw Bol.false-eq-true at (enc (simp h at e))))
             (omega nat_arith))
         λ h.
           rw
             (count_p-cons_of_pos {p = λ a. decide (p a ≢ᵖ true)}
-                (simp (Bool.of_not-eq-true h) refl),
+                (simp (Bol.of_not-eq-true h) refl),
               count_p-cons_of_neg h)
             (omega nat_arith)
 
   pub count_p-eq-length-filter {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l : List α} → count_p p l ≡ length (filter p l)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l : List α} → count_p p l ≡ length (filter p l)
   unfolding count_p count_p-go filter
   count_p-eq-length-filter {l = []} = refl
   count_p-eq-length-filter {p} {l = x ∷ tl} =
@@ -144,55 +144,55 @@ pub mod List where
         λ h. rw (count_p-cons_of_neg h, filter-cons_of_neg h) ih
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub count_p-eq-length-filter' : {p : α → Bool} → count_p p ≡ length ∘ filter p
+    pub count_p-eq-length-filter' : {p : α → Bol} → count_p p ≡ length ∘ filter p
     count_p-eq-length-filter' = fun_ext λ l. count_p-eq-length-filter
 
-    pub count_p-le-length : {p : α → Bool} {l : List α} → count_p p l ≤ length l
+    pub count_p-le-length : {p : α → Bol} {l : List α} → count_p p l ≤ length l
     count_p-le-length {p} {l} = rw count_p-eq-length-filter (length-filter-le p l)
 
-    count_p-le-lengthᵖ : {p : α → Bool} {l : List α} → count_p p l ≤ᵖ length l ≡ ⊤ᵖ
+    count_p-le-lengthᵖ : {p : α → Bol} {l : List α} → count_p p l ≤ᵖ length l ≡ ⊤ᵖ
     count_p-le-lengthᵖ = eq-true count_p-le-length
 
     pub count_p-append :
-        {p : α → Bool} {l₁ l₂ : List α} → count_p p (l₁ ++ l₂) ≡ count_p p l₁ + count_p p l₂
+        {p : α → Bol} {l₁ l₂ : List α} → count_p p (l₁ ++ l₂) ≡ count_p p l₁ + count_p p l₂
     count_p-append = simp (count_p-eq-length-filter, filter-append, length-append) refl
 
     pub count_p-pos_iff :
-        {l : List α} {p : α → Bool} → 0 < count_p p l ↔ ∃ λ (a : α). a ∈ l × p a ≡ true
+        {l : List α} {p : α → Bol} → 0 < count_p p l ↔ ∃ λ (a : α). a ∈ l × p a ≡ true
     count_p-pos_iff =
         simp (count_p-eq-length-filter, length-pos_iff_exists_mem, mem-filter, Iff.trunc) Iff.rfl
 
     pub one-le-count_p_iff :
-        {l : List α} {p : α → Bool} → 1 ≤ count_p p l ↔ ∃ λ (a : α). a ∈ l × p a ≡ true
+        {l : List α} {p : α → Bol} → 1 ≤ count_p p l ↔ ∃ λ (a : α). a ∈ l × p a ≡ true
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
     one-le-count_p_iff = count_p-pos_iff
 
     pub count_p-eq-zero :
-        {l : List α} {p : α → Bool} → count_p p l ≡ 0 ↔ ((a : α) → a ∈ l → p a ≢ true)
+        {l : List α} {p : α → Bol} → count_p p l ≡ 0 ↔ ((a : α) → a ∈ l → p a ≢ true)
     count_p-eq-zero = simp (count_p-eq-length-filter, length-eq-zero_iff, filter-eq-nil_iff) Iff.rfl
 
     pub count_p-eq-zero_of_forall :
-        {p : α → Bool} {xs : List α} (h : (x : α) → x ∈ xs → p x ≢ true) → count_p p xs ≡ 0
+        {p : α → Bol} {xs : List α} (h : (x : α) → x ∈ xs → p x ≢ true) → count_p p xs ≡ 0
     count_p-eq-zero_of_forall h = grind count_p-eq-zero
 
     pub not_of_count_p-eq-zero_of_mem :
-        {p : α → Bool} {x : α} {xs : List α} (h : count_p p xs ≡ 0) (h' : x ∈ xs) → p x ≢ true
+        {p : α → Bol} {x : α} {xs : List α} (h : count_p p xs ≡ 0) (h' : x ∈ xs) → p x ≢ true
     not_of_count_p-eq-zero_of_mem h h' = grind count_p-eq-zero
 
     pub count_p-eq-length :
-        {l : List α} {p : α → Bool} → count_p p l ≡ length l ↔ ((a : α) → a ∈ l → p a ≡ true)
+        {l : List α} {p : α → Bol} → count_p p l ≡ length l ↔ ((a : α) → a ∈ l → p a ≡ true)
     count_p-eq-length = rw count_p-eq-length-filter length-filter-eq-length_iff
 
     pub count_p-replicate :
-        {p : α → Bool} {a : α} {n : ℕ} → count_p p (replicate n a) ≡ (if p a ≡ᵖ true then n else 0)
+        {p : α → Bol} {a : α} {n : ℕ} → count_p p (replicate n a) ≡ (if p a ≡ᵖ true then n else 0)
     count_p-replicate {p} {a} =
         rw (count_p-eq-length-filter, filter-replicate)
           (by_em (El (p a ≡ᵖ true)) (λ h. rw (ite-eq_left h, ite-eq_left h) length-replicate)
             λ h. rw (ite-eq_right h, ite-eq_right h))
 
-    pub boole_get_elem-le-count_p : {p : α → Bool} {l : List α} {i : ℕ} (h : i < length l)
+    pub bole_get_elem-le-count_p : {p : α → Bol} {l : List α} {i : ℕ} (h : i < length l)
         → (if p (l ⟬ i ⟭' h) ≡ᵖ true then 1 else 0) ≤ count_p p l
-    boole_get_elem-le-count_p {p} {l} {i} h = go l i h
+    bole_get_elem-le-count_p {p} {l} {i} h = go l i h
       where
         go : (l : List α) (i : ℕ) (h : i < length l)
             → (if p (get_elem ⦃inst = mathlib.Core.GetElem.List.has_get_elem⦄ l i h) ≡ᵖ true
@@ -205,24 +205,24 @@ pub mod List where
             rw count_p-cons (Nat.le-add_right_of_le (go l i (Nat.lt_of_succ-lt-succ h)))
 
   pub mod Sublist where
-    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α} (s : l₁ <+ l₂)
+    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α} (s : l₁ <+ l₂)
         → count_p p l₁ ≤ count_p p l₂
     count_p-le {p} s =
         rw (count_p-eq-length-filter, count_p-eq-length-filter) (length-le (filter p s))
 
   pub mod IsPrefix where
-    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α} (s : l₁ <+: l₂)
+    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α} (s : l₁ <+: l₂)
         → count_p p l₁ ≤ count_p p l₂
     count_p-le s = search (Sublist.count_p-le, sublist)
 
   pub mod IsSuffix where
-    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α} (s : l₁ <:+ l₂)
+    pub count_p-le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α} (s : l₁ <:+ l₂)
         → count_p p l₁ ≤ count_p p l₂
     count_p-le s = search (Sublist.count_p-le, sublist)
 
   pub mod IsInfix where
     pub count_p-le {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {l₁ l₂ : List α} (s : l₁ <:+: l₂)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {l₁ l₂ : List α} (s : l₁ <:+: l₂)
         → count_p p l₁ ≤ count_p p l₂
     count_p-le s = search (Sublist.count_p-le, sublist)
 
@@ -243,11 +243,11 @@ pub mod List where
             ])
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub count_p-tail-le : {p : α → Bool} (l : List α) → count_p p (tail l) ≤ count_p p l
+    pub count_p-tail-le : {p : α → Bol} (l : List α) → count_p p (tail l) ≤ count_p p l
     count_p-tail-le l = search (Sublist.count_p-le, tail-sublist)
 
     pub count_p-filter :
-        {p q : α → Bool} {l : List α} → count_p p (filter q l) ≡ count_p (λ a. p a && q a) l
+        {p q : α → Bol} {l : List α} → count_p p (filter q l) ≡ count_p (λ a. p a && q a) l
     count_p-filter = rw (count_p-eq-length-filter, count_p-eq-length-filter, filter-filter)
 
     pub count_p-true : count_p (λ (_ : α). true) ≡ length
@@ -256,9 +256,9 @@ pub mod List where
     pub count_p-false : count_p (λ (_ : α). false) ≡ Function.const (List α) 0
     unfolding Function.const
     count_p-false =
-        fun_ext λ l. count_p-eq-zero.1 λ a _ e. out_false (subst El Bool.false-eq-true (enc e))
+        fun_ext λ l. count_p-eq-zero.1 λ a _ e. out_false (subst El Bol.false-eq-true (enc e))
 
-    pub count_p-map {κ} : {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bool} {f : α → β} {l : List α}
+    pub count_p-map {κ} : {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bol} {f : α → β} {l : List α}
         → count_p p (map f l) ≡ count_p (p ∘ f) l
     unfolding count_p count_p-go
     count_p-map {p} {f} {l} = go l
@@ -268,17 +268,17 @@ pub mod List where
         go (a ∷ l) = rw (count_p-cons, count_p-cons, go l)
 
     pub count_p-filter_map {κ} :
-        {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bool} {f : α → Option β} {l : List α}
+        {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bol} {f : α → Option β} {l : List α}
         → count_p p (filter_map f l) ≡ count_p (λ a. Option.get_d (Option.map p (f a)) false) l
     count_p-filter_map {β} {p} {f} {l} =
         rw (count_p-eq-length-filter, filter-filter_map, length-filter_map-eq-count_p)
           (ap (λ g. count_p g l) (fun_ext λ a. k (f a)))
       where
-        m : (t : Bool) → ¬ El (t ≡ᵖ true) → false ≡ t
+        m : (t : Bol) → ¬ El (t ≡ᵖ true) → false ≡ t
         m false _ = refl
         m true h = absurd (h in_refl)
 
-        j : (b : β) (t : Bool) → Option.is_some (if t ≡ᵖ true then some b else none) ≡ t
+        j : (b : β) (t : Bol) → Option.is_some (if t ≡ᵖ true then some b else none) ≡ t
         j b t =
             by_em (El (t ≡ᵖ true)) (λ h. rw (ite-eq_left h) (sym (dec h)))
               λ h. rw (ite-eq_right h) (m t h)
@@ -289,22 +289,22 @@ pub mod List where
         k (some b) = j b (p b)
 
     pub count_p-flatten :
-        {p : α → Bool} {l : List (List α)} → count_p p (flatten l) ≡ sum (map (count_p p) l)
+        {p : α → Bol} {l : List (List α)} → count_p p (flatten l) ≡ sum (map (count_p p) l)
     count_p-flatten = rw (count_p-eq-length-filter, filter-flatten, length-flatten, map-map,
         count_p-eq-length-filter')
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub count_p-flat_map {κ} :
-        {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bool} {l : List α} {f : α → List β}
+        {β : Type κ} ⦃cβ : Coded β⦄ {p : β → Bol} {l : List α} {f : α → List β}
         → count_p p (flat_map f l) ≡ sum (map (count_p p ∘ f) l)
     count_p-flat_map = rw (count_p-flatten, map-map)
 
-    pub count_p-reverse : {p : α → Bool} {l : List α} → count_p p (reverse l) ≡ count_p p l
+    pub count_p-reverse : {p : α → Bol} {l : List α} → count_p p (reverse l) ≡ count_p p l
     count_p-reverse =
         rw (count_p-eq-length-filter, filter-reverse, length-reverse, ← count_p-eq-length-filter)
 
   pub count_p_mono_left {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bool} {l : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bol} {l : List α}
       (h : (x : α) → x ∈ l → p x ≡ true → q x ≡ true)
       → count_p p l ≤ count_p q l
   count_p_mono_left {l = []} _ = unfold count_p count_p-go in Nat.le_refl 0
@@ -325,7 +325,7 @@ pub mod List where
           refl)
 
   pub count_p_congr {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bool} {l : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p q : α → Bol} {l : List α}
       (h : (x : α) (h' : x ∈ l) → p x ≡ true ↔ q x ≡ true)
       → count_p p l ≡ count_p q l
   count_p_congr h =
@@ -411,9 +411,9 @@ pub mod List where
     count-reverse =
         rw (count_p-eq-length-filter, count_p-eq-length-filter, filter-reverse, length-reverse)
 
-    pub boole_get_elem-le-count : {l : List α} {i : ℕ} (h : i < length l)
+    pub bole_get_elem-le-count : {l : List α} {i : ℕ} (h : i < length l)
         → (if (l ⟬ i ⟭' h == a) ≡ᵖ true then 1 else 0) ≤ count a l
-    boole_get_elem-le-count h = rw count-eq-count_p (boole_get_elem-le-count_p h)
+    bole_get_elem-le-count h = rw count-eq-count_p (bole_get_elem-le-count_p h)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ where
     pub count-cons_self : {a : α} {l : List α} → count a (a ∷ l) ≡ count a l + 1
@@ -485,7 +485,7 @@ pub mod List where
 
     pub filter-eq : ⦃dα : DecidableEq α⦄ {l : List α} (a : α)
         → filter (λ x. decide (x ≡ᵖ a)) l ≡ replicate (count a l) a
-    filter-eq a = rw (fun_ext λ x. sym (Bool.beq-eq-decide-eq x a)) (filter-beq a)
+    filter-eq a = rw (fun_ext λ x. sym (Bol.beq-eq-decide-eq x a)) (filter-beq a)
 
     pub replicate-sublist_iff : {n : ℕ} {a : α} {l : List α} → replicate n a <+ l ↔ n ≤ count a l
     replicate-sublist_iff {a} {l} = (λ h. rw count-replicate_self at (Sublist.count-le a h),
@@ -499,12 +499,12 @@ pub mod List where
         Sublist.eq_of_length (replicate-sublist_iff.1 (Nat.le_refl _)) (length-replicate ∙ h)
 
     pub count-filter :
-        {p : α → Bool} {a : α} {l : List α} (h : p a ≡ true) → count a (filter p l) ≡ count a l
+        {p : α → Bol} {a : α} {l : List α} (h : p a ≡ true) → count a (filter p l) ≡ count a l
     unfolding count
     count-filter {p} {l} h = rw count_p-filter (
         ap (λ q. count_p q l)
           (fun_ext
-            λ b. Bool.and-eq_left_iff_imp.1 λ e. subst (λ y. p y ≡ true) (sym (beq_iff_eq.0 e)) h))
+            λ b. Bol.and-eq_left_iff_imp.1 λ e. subst (λ y. p y ≡ true) (sym (beq_iff_eq.0 e)) h))
 
     pub count-le-count-map {κ} :
         {β : Type κ} ⦃cβ : Coded β⦄ ⦃beβ : BEq β⦄ ⦃lbeβ : LawfulBEq β⦄ {l : List α} {f : α → β}

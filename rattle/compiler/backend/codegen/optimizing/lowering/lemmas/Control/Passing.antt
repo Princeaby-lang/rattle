@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from Rattle.mid.specs.Graph use Code
 from Rattle.o3_rules.specs.Lemmas.Control use as_run, block_rule, passes_from_top, then_passes
 from Rattle.o3_rules.specs.Lemmas.Coroutines use runs_appended
-from Rattle.o3_rules.specs.Lemmas.Reading.Leaving use inside_block, inside_loop, until_leaving
+from Rattle.o3_rules.specs.Lemmas.Reading.Leaving use inside_block, inside_lop, until_leaving
 pub from Rattle.o3_rules.specs.Lemmas.Reading.Leaving use
     alone_passes, ending_fewer, exit_passes, keeps_loans, left_hidden, sequence_passes, skip_passes,
     stays_inside
@@ -42,14 +42,14 @@ mod _ {it : Run} {scope : Scope} {targets : List ℕ} (exits : List Loans) where
       → PassesStatement it scope targets (leaving after exits) (Mir.block body) from to
   block_passes body done after is_body = block_rule body done (inside_block exits after is_body)
 
-  pub loop_passes : (after : Loans) (body : Mir.Body) (start : ℕ) (top bottom to : Code)
+  pub lop_passes : (after : Loans) (body : Mir.Body) (start : ℕ) (top bottom to : Code)
       → get_elem? it.graph.blocks start ≡ some top
       → PassesBody it scope
           (targets ++ [ start ])
           (leaving scope.loans (exits ++ [ scope.loans ]))
           body top bottom
       → bottom ≡ jump_to start
-      → PassesStatement it scope targets (leaving after exits) (Mir.loop body) top to
-  loop_passes after body start top bottom to is_top is_body =
+      → PassesStatement it scope targets (leaving after exits) (Mir.lop body) top to
+  lop_passes after body start top bottom to is_top is_body =
       passes_from_top it scope targets (leaving after exits) body start top bottom to is_top
-        (inside_loop exits scope.loans after is_body)
+        (inside_lop exits scope.loans after is_body)

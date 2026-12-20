@@ -16,10 +16,10 @@ use X86.Encode.GeneralField as EncGeneralField
 use X86.Encode.Operands.{Need, Operands, blank, join as Operands-join, merge as Operands-merge}
 use X86.Encode.SimdField as EncSimdField
 use X86.Init.{
-  Bool, Option, [], addNat, eqNat, false, inr, none, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌,
+  Bol, Option, [], addNat, eqNat, false, inr, none, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌,
   ◌++◌, ◌∷◌, ◌≡◌,
 }
-use X86.Proofs.Encode.GetsBase.{
+use X86.Profs.Encode.GetsBase.{
   Gets-anyByte, Gets-consume, Gets-give, Gets-ifMmx, Gets-ifNd, Gets-ifNf, Gets-ifRounds,
   Gets-memOrBroadcast, Gets-require, Gets-skipOperand_memory, Gets-skipOperand_register,
   Undoes-addressSize, Undoes-checkedGpr, Undoes-cond, Undoes-dataSeg, Undoes-flagEffect, Undoes-imm,
@@ -29,15 +29,15 @@ use X86.Proofs.Encode.GetsBase.{
   Undoes-rmReg, Undoes-signedImm8, Undoes-threeBits, Undoes-unsigned, Undoes-vecReg, Undoes-vecRm,
   Undoes-vectorGpr, Undoes-vexLength, Undoes-vvvvGpr, Undoes-vvvvVec, Undoes-widened,
 }
-use X86.Proofs.Encode.GetsParts.{
+use X86.Profs.Encode.GetsParts.{
   Gives-longest, Gives-ndBit, Gives-rounding, OnRegister, evex_of, roundSlots, slots,
 }
-use X86.Proofs.Encode.GetsValue.{Yields-peek}
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Encode.GetsValue.{Yields-peek}
+use X86.Profs.Encode.Slots.{
   Need-never, Slot, Slots, eqSlot, follows, immSlots, inRmSlots, maskSlots, memSlots, regSlots,
   rmSlots, seq, sizeSlots, widens,
 }
-use X86.Proofs.Encode.Yields.{
+use X86.Profs.Encode.Yields.{
   Gets, Gets-add, Gets-byEncoding, Gets-head, Gets-isRegister, Gets-last, Gets-map, Gets-pure,
   Gets-step, Gets-undoes, Gets-widen, Gives, Gives-need, Seen, Undoes, Yields-bind, Yields-map,
   Yields-mono, possible,
@@ -52,23 +52,23 @@ use X86.Syntax.Operand.{
 }
 use X86.Syntax.Simd.{IeeePrecision, MaskMove, SimdConvert}
 
-unfoldable pub rightSlots : (imm : Bool) → Slots
+unfoldable pub rightSlots : (imm : Bol) → Slots
 rightSlots imm = if imm then immSlots else regSlots
 
 unfoldable pub nddSlots : Slots
 nddSlots = [ Slot.nd, Slot.vvvv, Slot.lock ]
 
-unfoldable pub lastSlots : (broadcast : Bool) → Slots
+unfoldable pub lastSlots : (broadcast : Bol) → Slots
 lastSlots broadcast =
     rmSlots
     ++ (if broadcast
         then [ Slot.rounding, Slot.static, Slot.broadcast ]
         else [ Slot.rounding, Slot.static ])
 
-unfoldable pub laneSlots : (broadcast : Bool) → Slots
+unfoldable pub laneSlots : (broadcast : Bol) → Slots
 laneSlots broadcast = [ Slot.reg, Slot.vvvv, Slot.mask, Slot.zeroing ] ++ lastSlots broadcast
 
-unfoldable pub vectorSlots : (broadcast : Bool) → Slots
+unfoldable pub vectorSlots : (broadcast : Bol) → Slots
 vectorSlots broadcast = Slot.length ∷ laneSlots broadcast
 
 unfoldable pub formSlots : Slots
@@ -83,14 +83,14 @@ unfolding slots rightSlots nddSlots lastSlots laneSlots vectorSlots formSlots sh
 shapes = tt
 
 -- A check on slots that evaluation settles.
-abbrev pub So : Bool → Type 0
+abbrev pub So : Bol → Type 0
 So true = Unit
 So false = ⊥
 
 instance pub evident : Unit {0}
 evident = tt
 
-so : (b : Bool) → So b → b ≡ true
+so : (b : Bol) → So b → b ≡ true
 so true _ = refl
 so false k = absurd k
 
@@ -228,7 +228,7 @@ unfolding shapes DecSimdField.rowInImm EncSimdField.rowInImm DecField.imm8 DecFi
 Undoes-rowInImm = record { gets = Gets-map _ (via _ (Undoes-widened 32 omega) λ _. refl) }
 
 pub Undoes-rmOperands :
-    {sz : Size} {w : Seen} (b : Bool) {m : DecodeM (RegImm sz)} {write : RegImm sz → Operands}
+    {sz : Size} {w : Seen} (b : Bol) {m : DecodeM (RegImm sz)} {write : RegImm sz → Operands}
     (h : Undoes w (rightSlots b) m write)
     → Undoes w
         (seq rmSlots (rightSlots b))
@@ -247,7 +247,7 @@ Undoes-rmOperands false h = record {
 }
 
 pub Undoes-rmwOperands :
-    {sz : Size} {w : Seen} (b : Bool) {m : DecodeM (RegImm sz)} {write : RegImm sz → Operands}
+    {sz : Size} {w : Seen} (b : Bol) {m : DecodeM (RegImm sz)} {write : RegImm sz → Operands}
     (h : Undoes w (rightSlots b) m write)
     → Undoes w
         (Slot.lock ∷ seq rmSlots (rightSlots b))
@@ -371,7 +371,7 @@ Undoes-scalarForm h k = record {
 }
 
 pub Undoes-unary :
-    {α : Type 0} {w : Seen} (b : Bool) {m : DecodeM α} {write : α → Operands}
+    {α : Type 0} {w : Seen} (b : Bol) {m : DecodeM α} {write : α → Operands}
     (h : Undoes w (lastSlots b) m write)
     → Undoes w (vectorSlots b) (DecField.unary m) (EncField.unary write)
 unfolding shapes DecField.unary EncField.unary
@@ -400,7 +400,7 @@ pub Undoes-unary_invalid : {α : Type 0} {w : Seen}
 Undoes-unary_invalid = Undoes-unary false Undoes-invalid
 
 pub Undoes-packed :
-    {α : Type 0} {w : Seen} (b : Bool) {m : DecodeM α} {write : α → Operands}
+    {α : Type 0} {w : Seen} (b : Bol) {m : DecodeM α} {write : α → Operands}
     (h : Undoes w (lastSlots b) m write)
     → Undoes w (vectorSlots b) (DecField.packed m) (EncField.packed write)
 unfolding shapes DecField.packed EncField.packed
@@ -466,7 +466,7 @@ pub Undoes-scalar_invalid : {α : Type 0} {w : Seen}
 Undoes-scalar_invalid = Undoes-scalar Undoes-invalid
 
 pub Undoes-maskOperands :
-    {α : Type 0} {w : Seen} (b : Bool) {m : DecodeM α} {write : α → Operands}
+    {α : Type 0} {w : Seen} (b : Bol) {m : DecodeM α} {write : α → Operands}
     (h : Undoes w (lastSlots b) m write)
     → Undoes w (vectorSlots b) (DecField.maskOperands m) (EncField.maskOperands write)
 unfolding shapes DecField.maskOperands EncField.maskOperands
@@ -497,7 +497,7 @@ Undoes-mergeInto h = record {
 }
 
 pub Undoes-orMmx :
-    {α : Type 0} {w : Seen} (b : Bool) {m : DecodeM α} {write : α → Operands}
+    {α : Type 0} {w : Seen} (b : Bol) {m : DecodeM α} {write : α → Operands}
     (h : Undoes w (vectorSlots b) m write)
     → Undoes w (Slot.split ∷ vectorSlots b) (DecField.orMmx m) (EncField.orMmx write)
 unfolding shapes DecField.orMmx EncField.orMmx
@@ -580,8 +580,8 @@ Undoes-shiftedUnmasked = record {
 }
 
 pub Gets-anyKind :
-    {α : Type 0} {w : Seen} {T : Slots} {k : Bool → DecodeM α} {R : α → Operands → Type 0}
-    (h : (b : Bool) → Gets w T (k b) R) (e : List.contains T Slot.modrm ≡ true)
+    {α : Type 0} {w : Seen} {T : Slots} {k : Bol → DecodeM α} {R : α → Operands → Type 0}
+    (h : (b : Bol) → Gets w T (k b) R) (e : List.contains T Slot.modrm ≡ true)
     → Gets w T (◌>>=◌ DecodeM.isRegister k) R
 unfolding DecodeM.isRegister
 Gets-anyKind h e = record {
@@ -619,13 +619,13 @@ Gets-farConstant k = up (step Undoes-unsigned λ x. final _ Undoes-unsigned λ s
 
 pub Gets-ignoringOperand_register :
     {α : Type 0} {w : Seen} (x : α) {R : α → Operands → Type 0} (k : R x EncField.anyRegister)
-    → Gets w (Slot.loose ∷ inRmSlots) (DecField.ignoringOperand x) R
+    → Gets w (Slot.lose ∷ inRmSlots) (DecField.ignoringOperand x) R
 unfolding shapes DecField.ignoringOperand
 Gets-ignoringOperand_register x k = Gets-map _ (Gets-skipOperand_register k)
 
 pub Gets-ignoringOperand_memory :
     {α : Type 0} {w : Seen} (x : α) {R : α → Operands → Type 0} (k : R x EncField.anyMemory)
-    → Gets w (Slot.loose ∷ memSlots) (DecField.ignoringOperand x) R
+    → Gets w (Slot.lose ∷ memSlots) (DecField.ignoringOperand x) R
 unfolding shapes DecField.ignoringOperand
 Gets-ignoringOperand_memory x k = Gets-map _ (Gets-skipOperand_memory k)
 
@@ -726,7 +726,7 @@ pair a b e = rw e
 pub Gets-registerPair :
     {w : Seen} {R : (Gpr × Gpr) → Operands → Type 0}
     (k : (a b : Gpr) → R (a, b) (EncGeneralField.registerPair a b))
-    → Gets w ([ Slot.nd, Slot.vvvv, Slot.loose ] ++ inRmSlots) DecGeneralField.registerPair R
+    → Gets w ([ Slot.nd, Slot.vvvv, Slot.lose ] ++ inRmSlots) DecGeneralField.registerPair R
 unfolding shapes DecGeneralField.registerPair
 Gets-registerPair k = up (
     Gets-consume _ (

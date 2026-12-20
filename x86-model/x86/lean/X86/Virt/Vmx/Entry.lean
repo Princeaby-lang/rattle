@@ -52,14 +52,14 @@ def activity : ActivityState :=
   if g.injecting then .active else (ActivityState.all.find? g.vmcs.inState).getD .active
 
 /-- Traps outlast an injection only as they would an INT n after MOV SS. -/
-def keepsTraps : Sem Bool := do
+def keepsTraps : Sem Bol := do
   let r ← regs
   let event := g.vmcs.injected
   let software := event.isOneOf [.softwareInterrupt, .softwareException]
   if !g.injecting then pure (g.activity == .active || g.activity == .halted)
   else if r.cr4.fred || r.interruptShadow != .movSs || !software then pure false
   else if event.kind == .softwareInterrupt || event.namesTrap then pure true
-  else anyBool
+  else anyBol
 
 /-- After MOV SS the next instruction makes its own single-step trap. A step held over one that
 is not stepped is not modelled. -/
@@ -104,7 +104,7 @@ def leaseStructures : Sem Unit := do
 def structures : List (PAddr × Nat) :=
   let v := g.vmcs
   let sized := fun field size => ((v.get field).toNat, size)
-  (g.root.region :: v.shadowVmcs.toList ++ g.root.active.map (·.1)).map (·, pageBytes) ++
+  (g.rot.region :: v.shadowVmcs.toList ++ g.rot.active.map (·.1)).map (·, pageBytes) ++
     (v.select pages).map (sized · pageBytes) ++
     msrLists.map (fun x => sized x.1 (16 * (v.get x.2).toNat)) ++
     v.select [(.postedInterrupts, [sized postedDescriptor 64]),
@@ -112,7 +112,7 @@ def structures : List (PAddr × Nat) :=
 
 /-- What changes as the guest runs, and the APIC-access page, overlap another structure.
 SDM 3C 27.11 and 32.4.6.2. -/
-def aliased : Bool :=
+def aliased : Bol :=
   let alone : List (Nat × Nat) := g.vmcs.select
     [(.tprShadow, [(virtualApic, pageBytes)]), (.apicAccesses, [(apicAccess, pageBytes)]),
      (.pml, [(pmlAddress, pageBytes)]), (.eptViolationVe, [(veInformation, pageBytes)]),
@@ -130,13 +130,13 @@ def loadApic : Sem VmxGuest := do
   pure next
 
 /-- The entry makes a shadow VMCS active. SDM 3C 27.1. -/
-def withShadowVmcs : Sem VmxRoot :=
+def withShadowVmcs : Sem VmxRot :=
   match g.vmcs.shadowVmcs with
-  | some a => do return g.root.hold a (← g.root.activated a)
-  | none => pure g.root
+  | some a => do return g.rot.hold a (← g.rot.activated a)
+  | none => pure g.rot
 
-def ofRoot (x : VmxRoot) (a : PAddr) (v : Vmcs) : VmxGuest :=
-  { root := x, address := a, vmcs := v, delaysExits := true, exitsEarly := false, noted := 0#64
+def ofRot (x : VmxRot) (a : PAddr) (v : Vmcs) : VmxGuest :=
+  { rot := x, address := a, vmcs := v, delaysExits := true, exitsEarly := false, noted := 0#64
     injecting := v.injected.valid && !v.injectsMonitorTrap
     trapExit := none, lockExit := false, mtfExit := v.injectsMonitorTrap, stepTrap := false
     breakTrap := false, recognized := false, priority := 0#8, apicWrite := none
@@ -161,7 +161,7 @@ def enter : Sem Unit := do
   misusedIf g.aliased
   leaveLongModeUnless (v.has .guest64)
   modifyRegs (guestRegs v)
-  checkShortRoot (← regs).paging
+  checkShortRot (← regs).paging
   Sem.forM (loadGuestData v) [.es, .ss, .ds, .fs, .gs]
   Sem.forM v.loadPlace (v.select VmcsRegister.loadedAtEntry)
   when (!(← regs).in64BitMode) narrowStack
@@ -177,7 +177,7 @@ def enter : Sem Unit := do
   let prompt ← showsBare .exitsIgnoreInterruptShadow
   setGuest
     { (← next.loadTraps) with
-      root := ← g.withShadowVmcs, vmcs := { v with launched := true }, delaysExits := !prompt
+      rot := ← g.withShadowVmcs, vmcs := { v with launched := true }, delaysExits := !prompt
       exitsEarly := prompt && (← cpu).has .hypervisor }
   resume g.activity
 

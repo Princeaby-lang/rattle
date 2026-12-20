@@ -8,46 +8,46 @@ public import X86.Machine.PageEntry
 public import X86.State.Translation
 
 /-! Paging maps linear (virtual) addresses to physical ones through a radix tree in memory. CR3
-points at the root; most tables have 512 eight-byte entries, indexed by nine address bits. An entry
-gives the next table or a page, with rights. A `Walk` is a partial lookup, and `next` extends it
+points at the rot; most tables have 512 eight-byte entries, indexed by nine address bits. An entry
+gives the next table or a page, with rights. A `Walk` is a partial lokup, and `next` extends it
 by one entry. SDM 3A 5.3 to 5.7, APM 2 5.2 to 5.6. -/
 
 @[expose] public section
 namespace X86
 
-/-! ## Partial lookups -/
+/-! ## Partial lokups -/
 
 /-- Each field is true if it holds of every entry read so far. -/
 structure Permissions where
-  (writable user executable accessed : Bool)
+  (writable user executable accessed : Bol)
   /-- Holds of every entry but the last. -/
-  writableAbove : Bool
+  writableAbove : Bol
 
 structure PhysFrame where
   base : PAddr
   /-- An index into the PAT register. -/
   type : Nat
   /-- The index named ordinary cached memory when the frame was found. -/
-  writeBack : Bool
+  writeBack : Bol
 
 structure Page extends PhysFrame where
   /-- Shared by all address spaces. -/
-  global : Bool
+  global : Bol
   /-- The page's own entry allows writes, whatever the entries above it say. -/
-  writable : Bool
-  dirty : Bool
+  writable : Bol
+  dirty : Bol
   /-- Selects two bits of PKRU or PKRS that can deny access. -/
   key : Bits 4
 
 inductive WalkResult
   | table (frame : PhysFrame)
   | page (page : Page)
-  | failed (reserved : Bool)
+  | failed (reserved : Bol)
 
 /-- A 4 KiB piece of a page, for fetches or for data. Each may be cached on its own. -/
 structure PagePart where
   number : Nat
-  code : Bool
+  code : Bol
   deriving DecidableEq
 
 /-- What is known about the addresses whose upper bits equal `tag`. -/
@@ -61,9 +61,9 @@ structure Walk where
   result : WalkResult
   /-- The parts that page faults have dropped. -/
   dropped : List PagePart
-  /-- A shootdown has dropped it, yet it may be used until the shootdown ends. -/
-  stale : Bool
-  /-- The parts for which a lookup failed while it, or a walk above it, was held. -/
+  /-- A shotdown has dropped it, yet it may be used until the shotdown ends. -/
+  stale : Bol
+  /-- The parts for which a lokup failed while it, or a walk above it, was held. -/
   failures : List PagePart
 
 /-! ## Rights -/
@@ -74,22 +74,22 @@ def Permissions.meet (g : Permissions) (e : PageEntry) (level : PageLevel) : Per
     executable := g.executable && !e.noExecute
     accessed := g.accessed && e.accessed, writableAbove := g.writable }
 
-def checksWrite (r : Paging) (acc : Access) : Bool := acc.stores && (acc.isUser || r.cr0.wp)
+def checksWrite (r : Paging) (acc : Access) : Bol := acc.stores && (acc.isUser || r.cr0.wp)
 
 /-- Whether the kernel is barred from user pages. -/
-def guardsUserPages (r : Paging) (acc : Access) : Bool :=
+def guardsUserPages (r : Paging) (acc : Access) : Bol :=
   if acc.isFetch then r.cr4.smep else r.cr4.smap && acc.privilege != .supervisor (ac := true)
 
-def Permissions.deny (g : Permissions) (r : Paging) (acc : Access) : Bool :=
+def Permissions.deny (g : Permissions) (r : Paging) (acc : Access) : Bol :=
   (if acc.isUser then !g.user else g.user && guardsUserPages r acc)
     || (checksWrite r acc && !g.writable)
     || (acc.isFetch && !g.executable)
 
 /-- A shadow-stack page is dirty, and read-only by its last entry alone. -/
-def Permissions.denyShadow (g : Permissions) (dirty : Bool) (acc : Access) : Bool :=
+def Permissions.denyShadow (g : Permissions) (dirty : Bol) (acc : Access) : Bol :=
   g.user != acc.isUser || g.writable || !g.writableAbove || !dirty
 
-def Permissions.keyDenies (g : Permissions) (key : Bits 4) (r : Paging) (acc : Access) : Bool :=
+def Permissions.keyDenies (g : Permissions) (key : Bits 4) (r : Paging) (acc : Access) : Bol :=
   let disabled := Bits.lane (if g.user then r.pkru else r.pkrs) 2 key.toNat
   (if g.user then r.cr4.pke else r.cr4.pks) && r.efer.lma && !acc.isFetch
     && (disabled.bit 0 || (checksWrite r acc && disabled.bit 1))
@@ -99,7 +99,7 @@ def Permissions.keyDenies (g : Permissions) (key : Bits 4) (r : Paging) (acc : A
 /-- The PAT value for ordinary cached memory. -/
 abbrev writeBackType : Byte := 6#8
 
-/-- Looks the index up in the PAT register. SDM 3A 14.12. -/
+/-- Loks the index up in the PAT register. SDM 3A 14.12. -/
 def PhysFrame.typed (r : Paging) (base : PAddr) (type : Nat) : PhysFrame :=
   { base := base, type := type, writeBack := !r.cr0.cd && Bits.lane r.pat 8 type == writeBackType }
 
@@ -116,15 +116,15 @@ def WalkResult.retyped (r : Paging) : WalkResult → Option WalkResult
 
 /-! ## Reading one entry -/
 
-def PageLevel.allowsLarge (cpu : CpuModel) : PageLevel → Bool
+def PageLevel.allowsLarge (cpu : CpuModel) : PageLevel → Bol
   | .pd => true
   | .pdpt => cpu.has .page1gb
   | _ => false
 
-def PageEntry.isLarge (e : PageEntry) (r : Paging) (level : PageLevel) : Bool :=
+def PageEntry.isLarge (e : PageEntry) (r : Paging) (level : PageLevel) : Bol :=
   e.large && (r.cr4.pse || !level.is32)
 
-def PageEntry.reserved32 (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) : Bool :=
+def PageEntry.reserved32 (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) : Bol :=
   let width := if cpu.has .pse36 then cpu.physBits else 32
   level == .pd32 && e.isLarge r level && (e.bit 21 || 2 ^ width ≤ᵇ e.pageBase level)
 
@@ -134,7 +134,7 @@ abbrev pdpteReserved : PageEntry := 0x80000000000001E6#64
 /-- The entry sets a bit that must be zero. In the 8-byte entry of a large page, these include the
 bits from 13 up to the start of its address. -/
 def PageEntry.hasReservedBit (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) :
-    Bool :=
+    Bol :=
   if level.is32 then e.reserved32 cpu r level else
   e.frame cpu.physBits != 0
     || (!r.efer.lma && e.field 52 11 != 0)
@@ -174,10 +174,10 @@ def topTable (r : Paging) : PAddr :=
   | _ => r.cr3.frame.toNat * pageBytes
 
 /-- The walk that has read nothing. -/
-def root (r : Paging) : Walk :=
+def rot (r : Paging) : Walk :=
   { pcid := r.pcid, level := topLevel r, tag := 0
     permissions := ⟨true, true, true, true, true⟩
-    result := .table (.typed r (topTable r) r.rootType)
+    result := .table (.typed r (topTable r) r.rotType)
     dropped := [], stale := false, failures := [] }
 
 /-- The address of the next entry to read for `la`. -/
@@ -201,19 +201,19 @@ def shift (w : Walk) : Nat :=
   | .table _ => w.level.shift + w.level.indexBits
   | _ => w.level.shift
 
-def global (w : Walk) : Bool :=
+def global (w : Walk) : Bol :=
   match w.result with
   | .page page => page.global
   | _ => false
 
-def failed (w : Walk) : Bool :=
+def failed (w : Walk) : Bol :=
   match w.result with
   | .failed _ => true
   | _ => false
 
-def current (w : Walk) (r : Paging) : Bool := w.global || w.pcid == r.pcid
+def current (w : Walk) (r : Paging) : Bol := w.global || w.pcid == r.pcid
 
-def covers (w : Walk) (r : Paging) (la : Bits 64) : Bool :=
+def covers (w : Walk) (r : Paging) (la : Bits 64) : Bol :=
   w.current r && w.tag == tagOf r la w.shift
 
 /-- Why the walk refuses the access, if it does. -/
@@ -228,19 +228,19 @@ def faultCause (w : Walk) (r : Paging) (acc : Access) : Option PageFaultCause :=
     else if denied then some .permissions
     else none
 
-def permits (w : Walk) (r : Paging) (acc : Access) : Bool :=
+def permits (w : Walk) (r : Paging) (acc : Access) : Bol :=
   w.permissions.accessed && (w.faultCause r acc).isNone
 
 def target (w : Walk) (page : Page) (la : Bits 64) : PAddr :=
   page.base + Bits.field la 0 w.level.shift
 
-def address (w : Walk) (page : Page) (isRam : PAddr → Bool) (la : Bits 64) : Translation :=
+def address (w : Walk) (page : Page) (isRam : PAddr → Bol) (la : Bits 64) : Translation :=
   let a := w.target page la
   if page.writeBack && isRam a then .ok a else .unmodelled
 
 /-- Code at physical address `a` could be fetched through this walk, at some privilege level. The
 entries need not be marked accessed yet. -/
-def executes (w : Walk) (r : Paging) (a : PAddr) : Bool :=
+def executes (w : Walk) (r : Paging) (a : PAddr) : Bol :=
   match w.result with
   | .page page =>
     w.current r && w.permissions.executable
@@ -251,7 +251,7 @@ def executes (w : Walk) (r : Paging) (a : PAddr) : Bool :=
 
 def part (r : Paging) (la : Bits 64) (acc : Access) : PagePart := ⟨tagOf r la 12, acc.isFetch⟩
 
-def keeps (w : Walk) (x : PagePart) : Bool := !w.dropped.contains x
+def keeps (w : Walk) (x : PagePart) : Bol := !w.dropped.contains x
 
 /-- What is left without one part. Only pages are cached in parts. -/
 def without (w : Walk) (x : PagePart) : Option Walk :=
@@ -259,7 +259,7 @@ def without (w : Walk) (x : PagePart) : Option Walk :=
   | .page _ => some { w with dropped := x :: w.dropped }
   | _ => none
 
-/-- What stays of a dropped walk until the shootdown ends. -/
+/-- What stays of a dropped walk until the shotdown ends. -/
 def lingering (w : Walk) : Option Walk :=
   match w.result with
   | .page _ => some { w with stale := true }
@@ -275,33 +275,33 @@ def reread (w : Walk) (r : Paging) : Option Walk :=
 
 /-- A copy of a `paePdpt` entry, present or not. It may last until CR3 is loaded, and may also be
 read again at any time. SDM 3A 5.4.1, APM 2 5.5.3 and 15.25.10. -/
-def pinned (w : Walk) (r : Paging) : Bool :=
+def pinned (w : Walk) (r : Paging) : Bol :=
   r.usesPae && w.shift == PageLevel.paePdpt.shift && !r.usesNpt
 
 /-- A page fault concerns the unpinned walks for its address that keep the part, but not a global
 page from another context that allows the access. -/
-def faultedBy (w : Walk) (r : Paging) (la : Bits 64) (acc : Access) : Bool :=
+def faultedBy (w : Walk) (r : Paging) (la : Bits 64) (acc : Access) : Bol :=
   !w.pinned r && w.covers r la && w.keeps (part r la acc)
     && (w.pcid == r.pcid || (w.faultCause r acc).isSome)
 
 /-- The walk for top entry `k`, which was checked when it was loaded. -/
 def ofPdpte (r : Paging) (e : PageEntry) (k : Nat) : Walk :=
   if e.present
-  then { root r with level := .pd, tag := k, result := .table (.typed r (e.frame 12) e.tableType) }
-  else { root r with tag := k, result := .failed (reserved := false) }
+  then { rot r with level := .pd, tag := k, result := .table (.typed r (e.frame 12) e.tableType) }
+  else { rot r with tag := k, result := .failed (reserved := false) }
 
 /-- The paging mode can translate the address. -/
-def translatable (r : Paging) (la : Bits 64) : Bool :=
+def translatable (r : Paging) (la : Bits 64) : Bol :=
   if r.efer.lma then canonicalAt r.cr4.linearBits la else la >>> 32 == 0#64
 
 /-- The walk is in a context that `f` names, and covers one of the addresses. -/
-def among (w : Walk) (r : Paging) (f : TlbFlush) (addresses : Option (List (Bits 64))) : Bool :=
+def among (w : Walk) (r : Paging) (f : TlbFlush) (addresses : Option (List (Bits 64))) : Bol :=
   (if w.global then f.globals else f.pcid.all (· == w.pcid))
     && addresses.all (·.any fun la => translatable r la && w.tag == tagOf r la w.shift)
 
 /-- Besides the page at `la`, INVLPG matches the current PCID's walks that did not reach a page, or
 with AMD's EFER.TCE only those for `la`. SDM 3A 5.10.4.1, APM 2 5.5.3. -/
-def matchedBy (w : Walk) (r : Paging) (v : TlbOp) : Bool :=
+def matchedBy (w : Walk) (r : Paging) (v : TlbOp) : Bol :=
   match v, w.result with
   | .invlpg la, .page _ => w.covers r la
   | .invlpg la, _ => if r.efer.tce then w.covers r la else w.pcid == r.pcid
@@ -315,7 +315,7 @@ def matchedBy (w : Walk) (r : Paging) (v : TlbOp) : Bool :=
   | .dropPdptes, _ | .addPdptes _, _ | .newControls, _ | .invept _, _ | .vmEntry, _
   | .settle _, _ | .faulted _ _, _ => false
 
-def droppedBy (w : Walk) (r : Paging) : TlbOp → Bool
+def droppedBy (w : Walk) (r : Paging) : TlbOp → Bol
   | .dropPdptes => w.pinned r
   | v => !w.pinned r && w.matchedBy r v
 

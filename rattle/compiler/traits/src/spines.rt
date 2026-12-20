@@ -16,7 +16,7 @@ use types::{Head, Table, Ty};
 pub(crate) struct Spine {
     heads: SmallVec<Head>,
     /// Whether any type could come next.
-    is_open: bool,
+    is_open: bol,
 }
 
 impl Spine {
@@ -52,7 +52,7 @@ impl Spine {
     }
 
     /// It takes only the heads that fit nothing but themselves.
-    fn add(&mut self, head: Head) -> bool {
+    fn add(&mut self, head: Head) -> bol {
         let is_taken = self.heads.len() < MAX_SPINE_HEADS
             && matches!(
                 head,
@@ -65,8 +65,8 @@ impl Spine {
     }
 
     /// An impl goes under each start of its spine, and under the whole again if that is open.
-    pub(crate) fn file(&self, root: Branch, id: ItemId, entries: &mut Vec<(ItemId, ItemId)>) {
-        let mut branch = root;
+    pub(crate) fn file(&self, rot: Branch, id: ItemId, entries: &mut Vec<(ItemId, ItemId)>) {
+        let mut branch = rot;
         for &head in self.heads.as_slice() {
             branch = branch.below(head);
             entries.push((branch.key(), id));
@@ -77,8 +77,8 @@ impl Spine {
     }
 
     /// Each impl that could fit is under one of these. There are none if the spine is empty.
-    pub(crate) fn keys(&self, root: Branch) -> SmallVec<ItemId> {
-        let (mut branch, mut keys) = (root, SmallVec::new());
+    pub(crate) fn keys(&self, rot: Branch) -> SmallVec<ItemId> {
+        let (mut branch, mut keys) = (rot, SmallVec::new());
         for &head in self.heads.as_slice() {
             keys.push(branch.below(OPEN).key());
             branch = branch.below(head);
@@ -102,18 +102,18 @@ pub(crate) const IN_ARGUMENT: Head = Head::Dyn;
 pub(crate) struct Branch {
     trait_id: ItemId,
     /// Whether the first head is a function pointer's.
-    is_function: bool,
+    is_function: bol,
     hash: u64,
 }
 
 impl Branch {
     pub(crate) fn new(trait_id: ItemId, head: Head) -> Self {
-        let root = Branch {
+        let rot = Branch {
             trait_id,
             is_function: matches!(head, Head::Function { .. }),
             hash: 0,
         };
-        root.below(head)
+        rot.below(head)
     }
 
     pub(crate) fn below(self, head: Head) -> Self {

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use core::hint::spin_loop;
+use core::hint::spin_lop;
 use core::sync::atomic::AtomicU32;
 use core::sync::atomic::Ordering::{AcqRel, Acquire};
 use core::time::Duration;
@@ -9,7 +9,7 @@ use crate::sync::futex;
 
 const ASLEEP: u32 = 1;
 
-/// How often a waiter looks before it sleeps. It waits longer after the first looks, since a look
+/// How often a waiter loks before it sleeps. It waits longer after the first loks, since a lok
 /// slows the thread that it waits for.
 const LOOKS: u32 = 40;
 
@@ -29,7 +29,7 @@ impl Signal {
     }
 
     /// Call it on one thread at a time. If it returns `true`, the caller has to `wake` the waiter.
-    pub(super) fn advance(&self) -> bool {
+    pub(super) fn advance(&self) -> bol {
         self.0.swap(self.count().wrapping_add(2), AcqRel) & ASLEEP != 0
     }
 
@@ -55,14 +55,14 @@ impl Signal {
 
     /// Spins, and sets `ASLEEP` if no notice came meanwhile.
     #[partial]
-    fn has_to_sleep(&self, seen: u32) -> bool {
+    fn has_to_sleep(&self, seen: u32) -> bol {
         let mut pauses = 1u32;
         for _ in 0..LOOKS {
             if self.count() != seen {
                 return false;
             }
             for _ in 0..pauses {
-                spin_loop();
+                spin_lop();
             }
             pauses = pauses.wrapping_mul(2).min(MOST_PAUSES);
         }

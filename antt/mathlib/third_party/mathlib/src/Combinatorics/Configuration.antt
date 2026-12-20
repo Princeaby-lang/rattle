@@ -48,7 +48,7 @@ use mathlib.Core.Core.Quotient
 use mathlib.Core.Data.Function.Injective
 use mathlib.Core.Data.Function.Surjective
 from mathlib.Data.Fin.VecNotation use []ᵥ, !⟨◌，◌⟩, ◌::ᵥ◌
-from mathlib.Data.Finset.BooleanAlgebra use Finset-boolean_algebra
+from mathlib.Data.Finset.BoleanAlgebra use Finset-bolean_algebra
 from mathlib.Data.Fintype.Prod use Prod-fintype
 from mathlib.Data.Fintype.Sigma use Sigma-fintype
 from mathlib.Data.Matrix.Mul use ◌*ₘ◌, ◌⬝ᵥ◌
@@ -60,7 +60,7 @@ use mathlib.LinearAlgebra.Matrix.Rank.LinearIndependent
 from mathlib.LinearAlgebra.Projectivization.Basic use Projectivization-coded, ℙ
 use mathlib.Logic.Embedding.Basic.Embedding
 use mathlib.Logic.Function.Defs.Function
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_compl
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_compl
 from mathlib.Prelude.Algebra use
     AddCancelCommMonoid-to_add_cancel_monoid, AddCancelCommMonoid-to_add_left_cancel_monoid,
     AddCancelMonoid-to_add_right_cancel_monoid, AddCommGroup-to_add_group, AddCommMagma-to_add,
@@ -126,7 +126,7 @@ mod Finset where
       sum-eq-sum_iff_of_le, sum-le-sum, sum-lt-sum_of_subset
   pub from mathlib.Combinatorics.Hall.Basic.Finset use
       all_card-le-bi_union-card_iff_exists_Injective
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use mem-compl
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use mem-compl
   pub from mathlib.Data.Finset.Card.Finset use
       card-eq-one, card-le-one_iff, card-ne-zero_of_mem, card-singleton, one-lt-card_iff
   pub from mathlib.Data.Finset.Image.Finset use map, mem-map
@@ -191,7 +191,7 @@ mod Subtype where
   pub from mathlib.Core.Ext.Subtype use ext_iff
   pub from mathlib.Data.Fintype.Sets.Subtype use fintype
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
   pub mod Or where
@@ -283,7 +283,7 @@ pub mod Configuration where
 
     instance pub mere {ℓ κ} :
         {P : Type ℓ} {L : Type κ} ⦃memPL : Membership P L⦄ → Mere (Nondegenerate P L)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ} :
         {P : Type ℓ} {L : Type κ} ⦃memPL : Membership P L⦄
@@ -407,7 +407,7 @@ pub mod Configuration where
       exists_point' = nonPL.exists_line';
       exists_line' = nonPL.exists_point';
       eq_or_eq' = λ l m p q a b c d.
-          or_con (Root.Or.symm (or_out_con (nonPL.eq_or_eq' p q l m a c b d) (λ x. x) λ x. x))
+          or_con (Rot.Or.symm (or_out_con (nonPL.eq_or_eq' p q l m a c b d) (λ x. x) λ x. x))
             (λ x. x) λ x. x;
     }
 
@@ -456,7 +456,7 @@ pub mod Configuration where
         in_ex (HasPoints-mk_point hl) (
           in_and (in_and (enc a.0) (enc a.1)) (
             in_all λ y. in_all λ hy. in_eq (
-              Root.Or.resolve_right (Nondegenerate.eq-or-eq (dec (hy ⬝₀)) a.0 (dec (hy ⬝₁)) a.1)
+              Rot.Or.resolve_right (Nondegenerate.eq-or-eq (dec (hy ⬝₀)) a.0 (dec (hy ⬝₁)) a.1)
                 hl)))
 
   pub mod HasLines where
@@ -606,7 +606,7 @@ pub mod Configuration where
                   let m = λ (x : Subtype λ (x : P). x ∈ᵖ l). mk_line-ax (t x) in
                   Fintype.card-le_of_Injective ⦃ftβ = v'⦄ (λ x. (HasLines-mk_line (t x), (m x).0))
                     (Injective.fold λ a b e. Subtype.ext (
-                      Root.Or.resolve_right {b = l ≡ HasLines-mk_line (t a)}
+                      Rot.Or.resolve_right {b = l ≡ HasLines-mk_line (t a)}
                         (Nondegenerate.eq-or-eq (dec a.1) (dec b.1) (m a).1
                           (rw (Subtype.ext_iff.0 e) (m b).1))
                         λ e'. (rw e' at h) (m a).0))
@@ -832,7 +832,7 @@ pub mod Configuration where
                       (Surjective.unfold
                         ((Fintype.Bijective-iff_Injective-and-card g).1
                           (Injective.fold λ x y e. Subtype.ext (
-                              Root.Or.resolve_right {b = l₂ ≡ HasLines-mk_line (t x)}
+                              Rot.Or.resolve_right {b = l₂ ≡ HasLines-mk_line (t x)}
                                 (Nondegenerate.eq-or-eq (dec x.1) (dec y.1) (m x).1
                                   (subst (λ l. y.0 ∈ l) (sym (ap (λ z. z.0) e)) (m y).1))
                                 λ e. (rw e at b) (m x).0),
@@ -846,10 +846,10 @@ pub mod Configuration where
       abbrev pub has_points : HasPoints P L
       has_points = record {
         to_nondegenerate = HasLines-to_nondegenerate;
-        mk_point = λ l₁ l₂ hl. Classical.choose (has_points-exists_mem-inter l₁ l₂ (dec hl));
+        mk_point = λ l₁ l₂ hl. Classical.chose (has_points-exists_mem-inter l₁ l₂ (dec hl));
         mk_point_ax' =
             unfold law in
-            λ l₁ l₂ hl. out_and (Classical.choose_spec (has_points-exists_mem-inter l₁ l₂ hl));
+            λ l₁ l₂ hl. out_and (Classical.chose_spec (has_points-exists_mem-inter l₁ l₂ hl));
       }
 
   pub mod HasPoints where
@@ -968,7 +968,7 @@ pub mod Configuration where
       -- The order of a projective plane is one less than the number of lines through an arbitrary
       -- point. Equivalently, it is one less than the number of points on an arbitrary line.
       unfoldable pub order : ℕ
-      order = line_count L (Classical.choose (enc (exists_config {P = P} {L = L}))) - 1
+      order = line_count L (Classical.chose (enc (exists_config {P = P} {L = L}))) - 1
 
       pub card-points-eq-card-lines :
           ⦃ftP : Fintype P⦄ ⦃ftL : Fintype L⦄ → Fintype.card P ≡ Fintype.card L
@@ -998,7 +998,7 @@ pub mod Configuration where
                   (λ (h₂ : El (x ∈ᵖ l₂)).
                     or_elim or-not
                       (λ (h₃ : El (x ∈ᵖ l₃)). rw (
-                        Root.Or.resolve_right {a = x ≡ p₂}
+                        Rot.Or.resolve_right {a = x ≡ p₂}
                           (Nondegenerate.eq-or-eq (dec h₂) h₂₂ (dec h₃) h₂₃)
                           λ e. h₃₃ (rw e at h₃₂)))
                       λ (h₃ : ¬ El (x ∈ᵖ l₃)). HasLines.line_count-eq-point_count c h₃ ∙ hl₃)

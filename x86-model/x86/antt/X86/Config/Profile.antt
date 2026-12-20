@@ -8,26 +8,26 @@ use X86.Config.Choice.Choice.{
   staleOwnCode, startupUnordered, streamedCodeMissed, systemTrapsInexact, trapReportFree,
   trapResumeFlagFree,
 }
-use X86.Init.{Bool, true, !◌, if◌then◌else◌, ◌≡◌}
+use X86.Init.{Bol, true, !◌, if◌then◌else◌, ◌≡◌}
 
 -- How often a machine shows a choice where it could.
 pub data Policy : Type 0 where
   never may always : Policy
 
-unfoldable pub Policy-admits : Policy → (shown : Bool) → Bool
+unfoldable pub Policy-admits : Policy → (shown : Bol) → Bol
 Policy-admits never shown = ! shown
 Policy-admits may _ = true
 Policy-admits always shown = shown
 
 -- The `wish`, if the policy admits it, and otherwise its opposite.
-unfoldable pub Policy-pick : (x : Policy) (wish : Bool) → Bool
+unfoldable pub Policy-pick : (x : Policy) (wish : Bol) → Bol
 Policy-pick x wish = if Policy-admits x wish then wish else ! wish
 
 -- When a machine shows each choice. Rules that ask `allows` treat `always` as `may`.
 abbrev pub Profile : Type 0
 Profile = Choice → Policy
 
-abbrev pub allows : (p : Profile) (d : Choice) → Bool
+abbrev pub allows : (p : Profile) (d : Choice) → Bol
 allows p d = Policy-admits (p d) true
 
 -- No `Choice` is shown, but as `AccessLog.trapFirst` says. Chips always show a few, so this is no
@@ -62,11 +62,11 @@ withCurrentCode p d = p d
 
 -- Assumes INVLPGB ends only after buffered stores and drops fetched code on the processors it
 -- concerns. AMD promises only part of it.
-unfoldable pub withOrderedShootdowns : (p : Profile) → Profile
-withOrderedShootdowns p invlpgbPassesIssuer = never
-withOrderedShootdowns p invlpgbPassesTarget = never
-withOrderedShootdowns p invlpgbKeepsCode = never
-withOrderedShootdowns p d = p d
+unfoldable pub withOrderedShotdowns : (p : Profile) → Profile
+withOrderedShotdowns p invlpgbPassesIssuer = never
+withOrderedShotdowns p invlpgbPassesTarget = never
+withOrderedShotdowns p invlpgbKeepsCode = never
+withOrderedShotdowns p d = p d
 
 -- Assumes that INIT and startup signals arrive after older signals and are not dropped on the way,
 -- which neither vendor promises. INIT may still pass a startup signal. On AMD it also assumes that
@@ -78,6 +78,6 @@ withOrderedStartup p d = p d
 
 abbrev pub Le : (p q : Profile) → Type 0
 Le p q =
-    (d : Choice) (shown : Bool)
+    (d : Choice) (shown : Bol)
     → Policy-admits (p d) shown ≡ true
     → Policy-admits (q d) shown ≡ true

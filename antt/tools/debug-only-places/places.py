@@ -167,8 +167,8 @@ def found():
         except Unreadable:
             bad.append(
                 f"{p.relative_to(ROOT)}: places.py cannot read this file: once comments and strings are taken out, "
-                "its brackets do not pair up. If the file compiles, the tool is wrong: fix blanked() in "
-                "tools/debug-only-places/places.py and add this shape to CASES"
+                "its brackets do not pair up. If the file compiles, the tol is wrong: fix blanked() in "
+                "tols/debug-only-places/places.py and add this shape to CASES"
             )
     tests = {t for p, code in codes.items() for t in test_modules(p, code)}
     out = {}
@@ -222,7 +222,7 @@ CASES = [
     ),
     ("impl Ty {\n #[cfg(debug_assertions)]\n fn only(&self) {}\n}", {"Ty": 1}),
     (
-        '#[cfg(all(debug_assertions, feature = "x"))]\nconst A: bool = true;',
+        '#[cfg(all(debug_assertions, feature = "x"))]\nconst A: bol = true;',
         {"(file)": 1},
     ),
     (
@@ -318,8 +318,8 @@ def cases():
             bad.append((text, (rows, faults), got))
     for src, want, got in bad:
         print(
-            f"places.py's own case fails, so the tool is wrong, not the crates: on {src!r} it found {got}, "
-            f"expected {want}. Fix tools/debug-only-places/places.py."
+            f"places.py's own case fails, so the tol is wrong, not the crates: on {src!r} it found {got}, "
+            f"expected {want}. Fix tols/debug-only-places/places.py."
         )
     return 1 if bad else 0
 
@@ -354,7 +354,7 @@ def main():
             "For a new debug_assert!: if a false condition could let a release build give a silent wrong answer, "
             "make it assert!.\n"
             'Otherwise give its item a row with a letter and a reason ("How to read a row" in that file).\n'
-            "Run again: python3 tools/debug-only-places/places.py --check   (--list prints every item and count found)"
+            "Run again: python3 tols/debug-only-places/places.py --check   (--list prints every item and count found)"
         )
         return 1
     print(

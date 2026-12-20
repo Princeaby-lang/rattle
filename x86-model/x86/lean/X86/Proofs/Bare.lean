@@ -4,7 +4,7 @@ module
 
 public import X86.Isa
 
-/-! With virtual machines off, every hook for them is the identity. -/
+/-! With virtual machines off, every hok for them is the identity. -/
 
 @[expose] public section
 namespace X86

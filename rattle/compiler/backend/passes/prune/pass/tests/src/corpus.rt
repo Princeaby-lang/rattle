@@ -8,13 +8,13 @@ use mir::{
     IntTy, List, Method, MethodBuf, Operand, PackedDeclaration, PackedFunction, Place, Repr,
     Rvalue, Statement, Static, Term, TermBuf, ThreadLocal, Ty, TypeDefinition,
 };
-use pool::Pool;
+use pol::Pol;
 use pruning::{SameId, hollow, prune};
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
 fn id(name: &str) -> ItemId {
-    ItemId::root(name)
+    ItemId::rot(name)
 }
 
 fn function(
@@ -146,7 +146,7 @@ fn main_function() -> Named<PackedFunction> {
     );
     body.push(&Statement::Assign(1, Rvalue::TablePointer(witness)));
     body.push(&Statement::Assign(1, Rvalue::ThreadLocalPointer(id("LOCAL"))));
-    body.push(&Statement::Loop(inner.as_body()));
+    body.push(&Statement::Lop(inner.as_body()));
     call(
         &mut body,
         FunctionRef::Function(id("shared"), List::new(&arguments)),
@@ -185,7 +185,7 @@ fn dead_function() -> Named<PackedFunction> {
     function("dead", &terms, Entry::Start, &body)
 }
 
-fn library(is_pruned: bool) -> Unit {
+fn library(is_pruned: bol) -> Unit {
     let mut functions = Vec::new();
     for name in [
         "first",
@@ -220,7 +220,7 @@ fn library(is_pruned: bool) -> Unit {
 fn keeps_only_what_is_reached() {
     let app = Unit::new(vec![dead_function(), main_function()], Vec::new());
     let units = vec![app, library(false)];
-    let kept = prune(&units, id("main"), &pool::Pool::new(1)).expect("the ids are distinct");
+    let kept = prune(&units, id("main"), &pol::Pol::new(1)).expect("the ids are distinct");
 
     assert_eq!(kept.len(), 2);
     let pruned_app = Unit::new(vec![main_function()], Vec::new());
@@ -249,7 +249,7 @@ fn a_frame() -> Named<PackedDeclaration> {
     )
 }
 
-fn is_emptied(unit: &Unit, index: usize) -> bool {
+fn is_emptied(unit: &Unit, index: usize) -> bol {
     let mut body = unit
         .functions()
         .get(index)
@@ -266,7 +266,7 @@ fn a_type_keeps_only_the_methods_of_impls_that_it_mentions() {
         vec![leaf("idle"), leaf("held"), main_function()],
         vec![a_frame(), an_impl("Idle", "idle", "idle"), an_impl("Held", "held", "held")],
     )];
-    let hollowed = hollow(&units, id("main"), &[], &Pool::new(1)).expect("the check passes");
+    let hollowed = hollow(&units, id("main"), &[], &Pol::new(1)).expect("the check passes");
     let unit = hollowed.first().expect("one unit");
     assert!(is_emptied(unit, 0) && !is_emptied(unit, 1));
 }
@@ -275,5 +275,5 @@ fn a_type_keeps_only_the_methods_of_impls_that_it_mentions() {
 fn refuses_an_id_used_twice() {
     let app = Unit::new(vec![leaf("main"), leaf("dead")], vec![a_type("dead")]);
     let units = vec![app];
-    assert!(prune(&units, id("main"), &pool::Pool::new(1)).err() == Some(SameId(id("dead"))));
+    assert!(prune(&units, id("main"), &pol::Pol::new(1)).err() == Some(SameId(id("dead"))));
 }

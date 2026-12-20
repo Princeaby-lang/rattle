@@ -41,7 +41,7 @@ targets_needed _ = 0
 
 abbrev pub targets_added : Statement → ℕ
 targets_added (Statement.Block _) = 1
-targets_added (Statement.Loop _) = 1
+targets_added (Statement.Lop _) = 1
 targets_added _ = 0
 
 mod _ (it : Function) where
@@ -139,7 +139,7 @@ mod _ (it : Function) where
 
   abbrev pub EntryIn : Entry → Type 0
   EntryIn entry =
-      HasVariable entry.root
+      HasVariable entry.rot
       × HasType entry.ty
       × IfSome entry.from (λ from. HasPlace from.0 × StepIn from.1)
       × IfSome entry.last_child HasPlace
@@ -158,8 +158,8 @@ mod _ (it : Function) where
     pub sites : length it.tables.sites ≡ points_of it
     pub declarations : All (λ its. HasType its.ty) it.tables.declarations
     pub entries : All EntryIn it.tables.places.entries
-    pub roots : All HasPlace it.tables.places.roots
-    pub root_count : length it.tables.places.roots ≡ variables_of it
+    pub rots : All HasPlace it.tables.places.rots
+    pub rot_count : length it.tables.places.rots ≡ variables_of it
     pub keys : All HasKeys it.tables.arms
     pub operands : All OperandIn it.tables.operands
     pub variables : All HasVariable it.tables.variables
@@ -176,7 +176,7 @@ mod _ (it : Function) where
   bodies_in (Statement.Switch _ arms otherwise) =
       otherwise ∷ map (λ (arm : Arm). arm.body) (within it.tables.arms arms.field-0)
   bodies_in (Statement.Block body) = [ body ]
-  bodies_in (Statement.Loop body) = [ body ]
+  bodies_in (Statement.Lop body) = [ body ]
   bodies_in (Statement.Await _ on_cancel) = [ on_cancel ]
   bodies_in _ = []
 
@@ -194,7 +194,7 @@ mod _ (it : Function) where
           → Walks around node.end.field-0 end
           → Walks around start end
 
-  -- Each exit has a target among this many blocks and loops.
+  -- Each exit has a target among this many blocks and lops.
   abbrev pub Leads : (targets start end : ℕ) → Type 0
   Leads =
       Walks (λ targets statement. targets_needed statement ≤ targets)
@@ -212,7 +212,7 @@ mod _ (it : Function) where
       All (λ (arm : Arm). CanWalk targets arm.body) (within it.tables.arms arms.field-0)
       × CanWalk targets otherwise
   CanEnter targets (Statement.Block body) = CanWalk (targets + 1) body
-  CanEnter targets (Statement.Loop body) = CanWalk (targets + 1) body
+  CanEnter targets (Statement.Lop body) = CanWalk (targets + 1) body
   CanEnter targets (Statement.Await _ on_cancel) = CanWalk targets on_cancel
   CanEnter targets statement = targets_needed statement ≤ targets
 

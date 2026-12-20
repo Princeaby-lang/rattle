@@ -8,7 +8,7 @@ from Rattle.parts.specs.Coding use is_plain
 from Rattle.parts.specs.Lanes use missing
 from Rattle.parts.specs.Lay use fits8
 from Rattle.parts.specs.Lemmas.Check use
-    Claim, Holds, all1, all2, all3, alu_ops, below, bit_ops, bits_ops, bools, claim, codings, conds,
+    Claim, Holds, all1, all2, all3, alu_ops, below, bit_ops, bits_ops, bols, claim, codings, conds,
     each, float_lane_ops, float_ops, float_uns, floats, holds, lane_ops, narrows, packed_ops,
     shift_ops, sizes, sync_ops, three_ops, unary_ops, wide_ops, widths
 from Rattle.parts.specs.Lemmas.Form use at, computes, either, guarded, imms, rms, row, xms
@@ -24,38 +24,38 @@ use Rattle.x64.specs.Syntax as S
 from Rattle.x64.types use AluOp, Coding, FloatOp, Imm, Inst, Op-Type as Op, Rm, ShiftOp, UnaryOp, Xm
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use of_ℤ, w32, w64, w8
-from RattleX86Words.Proofs.Words use zext-ofNat
+from RattleX86Words.Profs.Words use zext-ofNat
 from X86.Base.Bits use Bits, ofNat
 use X86.Base.Size as Z
 from X86.Config.Config use CpuModel
-from native.Bool use leb
-from std.Bool use Bool, cond
+from native.Bol use leb
+from std.Bol use Bol, cond
 from std.Path use refl, subst, sym
 
 -- the parts, whether or not SSE can name the registers
-abbrev loose : Coding → Op → Parts
-loose Coding.Plain o = op_parts o
-loose k o = parts_of (Inst.Op k o)
+abbrev lose : Coding → Op → Parts
+lose Coding.Plain o = op_parts o
+lose k o = parts_of (Inst.Op k o)
 
-mod _ (c : CpuModel) (apx : Bool) where
+mod _ (c : CpuModel) (apx : Bol) where
   tied : (k : Coding) (o : Op)
-      → Holds (at c apx (Inst.Op k o) (loose k o))
+      → Holds (at c apx (Inst.Op k o) (lose k o))
       → Holds (row c apx (Inst.Op k o))
   tied Coding.Plain o h = guarded c apx (Inst.Op Coding.Plain o) (is_plain o) (op_parts o) h
   tied k o h = h
 
   arith_by : (d x : Vreg) (p : Xm) (k : Coding) (o : FloatOp) (t : Float)
-      → Holds (at c apx (Inst.Op k (Op.FloatArith o t d x p)) (loose k (Op.FloatArith o t d x p)))
+      → Holds (at c apx (Inst.Op k (Op.FloatArith o t d x p)) (lose k (Op.FloatArith o t d x p)))
   unfolding computes
   arith_by d x = xms _ (λ _. all3 _ (holds refl)) λ _. all3 _ (holds refl)
 
   from_int_by : (d x : Vreg) (p : Rm) (k : Coding) (t : Float) (s : Size)
-      → Holds (at c apx (Inst.Op k (Op.IntToFloat t s d x p)) (loose k (Op.IntToFloat t s d x p)))
+      → Holds (at c apx (Inst.Op k (Op.IntToFloat t s d x p)) (lose k (Op.IntToFloat t s d x p)))
   unfolding computes
   from_int_by d x = rms _ (λ _. all3 _ (holds refl)) λ _. all3 _ (holds refl)
 
   resize_by : (d x : Vreg) (p : Xm) (k : Coding) (t : Float)
-      → Holds (at c apx (Inst.Op k (Op.FloatToFloat t d x p)) (loose k (Op.FloatToFloat t d x p)))
+      → Holds (at c apx (Inst.Op k (Op.FloatToFloat t d x p)) (lose k (Op.FloatToFloat t d x p)))
   unfolding computes
   resize_by d x = xms _ (λ _. all2 _ (holds refl)) λ _. all2 _ (holds refl)
 
@@ -72,7 +72,7 @@ mod _ (c : CpuModel) (apx : Bool) where
   resize k t d x p = tied k (Op.FloatToFloat t d x p) (resize_by d x p k t)
 
   shift_by : (d x : Vreg) (n : ℕ) (k : Coding) (o : ShiftOp) (w : Width)
-      → Holds (at c apx (Inst.Op k (Op.ShiftLanes o w d x n)) (loose k (Op.ShiftLanes o w d x n)))
+      → Holds (at c apx (Inst.Op k (Op.ShiftLanes o w d x n)) (lose k (Op.ShiftLanes o w d x n)))
   unfolding computes
   shift_by d x n = all3 _ (holds refl)
 
@@ -80,7 +80,7 @@ mod _ (c : CpuModel) (apx : Bool) where
       → Holds (row c apx (Inst.Op k (Op.ShiftLanes o w d x n)))
   shift k o w d x n = tied k (Op.ShiftLanes o w d x n) (shift_by d x n k o w)
 
-  abbrev moved : Bool → Bool → ℕ → ℕ → Claim
+  abbrev moved : Bol → Bol → ℕ → ℕ → Claim
   moved a b v n =
       let i = Inst.Op Coding.Plain (Op.Const (reg n) v) in
       let p = T.constant_by a b (reg n) v in
@@ -181,14 +181,14 @@ mod _ (c : CpuModel) (apx : Bool) where
       either c apx (Inst.Op Coding.Plain (Op.AluImm o p i)) _ _ _ (short_imm _ p i o)
         (long_imm p i o)
 
-  abbrev product : Bool → ℕ → ℕ → (s : Size) → Reg → Rm → ℤ → Bits (Z.bits (ss s)) → Claim
+  abbrev product : Bol → ℕ → ℕ → (s : Size) → Reg → Rm → ℤ → Bits (Z.bits (ss s)) → Claim
   product t a b s d q z v =
       let i = Inst.Op Coding.Plain (Op.ImulImm s d q z) in
       let p =
         cond t (T.sized 0x6b s d.n q (Trailer.One a)) (T.sized 0x69 s d.n q (Trailer.Four b)) in
       claim c apx (needs i) (known i p) p (S.arithmetic (S.imulImm (su s) (gpr d) (rm q) v S.set))
 
-  products : (a b : ℕ) (d : Reg) (z : ℤ) (q : Rm) (s : Size) (t : Bool)
+  products : (a b : ℕ) (d : Reg) (z : ℤ) (q : Rm) (s : Size) (t : Bol)
       → Holds (product t a b s d q z (ofNat (Z.bits (ss s)) (of_ℤ w64 z)))
   unfolding computes
   products a b d z = rms _ (λ _. all2 _ (holds refl)) λ _. all2 _ (holds refl)

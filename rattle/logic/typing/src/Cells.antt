@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `generated/src/Statics/Cells.antt`.
+-- What profs need about `generated/src/Statics/Cells.antt`.
 mod Cells {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
 from RattleAssertions.Shares use half, whole
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleContracts.Threads.Start {𝓁} use static_begins
 from RattleDescriptions.Crate {𝓁} use CanStart, Every
 from RattleDescriptions.Derived {𝓁} use arguments_of
@@ -36,7 +36,7 @@ from RattleOwnership.Meaning {𝓁} use defining, mean, own, shared
 from RattleOwnership.Model use Model, nil
 from RattleOwnership.Name {𝓁} use Name, arg_1, concrete_of, elastic, item, nothing
 from RattleOwnership.Place {𝓁} use lent_points, points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Slice {𝓁} use array_id, array_length, array_type
@@ -51,28 +51,28 @@ from RattleSep.Statements.Known use Known, known_part
 from RattleSep.Statements.Pointers {𝓁} use copies_are
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use Markers
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Runtime {𝓁} use HasRuntime
 from RattleStatements.Linking.Finding {𝓁} use each_equal, every_apart, every_by
 from RattleStatements.Linking.Laws {𝓁} use LawGoal
-from RattleStatements.Proofs.Calls {𝓁} use depth_used, impls_used, known_by, types_used
+from RattleStatements.Profs.Calls {𝓁} use depth_used, impls_used, known_by, types_used
 from RattleTypes.Builtin.Frozen {𝓁} use alive_forever, forever
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, lend_one
 from RattleTypes.Rules.Ownership {𝓁} use
-    look, pack, pack_elastic, share, shared_included, shared_twice, unpack
+    lok, pack, pack_elastic, share, shared_included, shared_twice, unpack
 from RattleTyping.Givens {𝓁} use find_use, key_of_use, use_among
-from RattleTyping.Proofs.Constants {𝓁} use are_repeated, is_exact, value_is
+from RattleTyping.Profs.Constants {𝓁} use are_repeated, is_exact, value_is
 from RattleTyping.Rules.Elements.Repeats {𝓁} use owned_repeat
 from RattleTyping.Rules.StatedFacts {𝓁} use assumed_by
 from RattleTyping.Shape {𝓁} use has_layouts, known_form, position_of, those_at
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -345,17 +345,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (runtime : HasRuntime) (markers : Ma
 abbrev pub Side : Demand → Type 0
 Side (computes_to A _ _) = A
 Side (dangles _ _ _) = Declarations
-Side (has_shape _ _ _ _) = Declarations × Bool × Value
+Side (has_shape _ _ _ _) = Declarations × Bol × Value
 Side (both_of first second) = Side first × Side second
 Side _ = Unit {0}
 
 -- `known` is the part of D that the uses give.
-abbrev pub side_of : (D known : Declarations) (is_left : Bool) (it : Demand) → Side it
+abbrev pub side_of : (D known : Declarations) (is_left : Bol) (it : Demand) → Side it
 side_of _ _ _ no_demand = tt
 side_of _ _ is_left (computes_to _ found wanted) = cond is_left found wanted
 side_of D _ is_left (dangles own _ _) = cond is_left own D
 side_of D known is_left (has_shape own c shape v) =
-    cond {A = Declarations × Bool × Value} is_left
+    cond {A = Declarations × Bol × Value} is_left
       (own, has_layouts known c shape.form, filled_in D.target (form_at known c shape) v)
       (D, true, v)
 side_of _ _ _ (claimed _) = tt
@@ -368,7 +368,7 @@ dangling_of known (has_shape _ c shape v) = dangling_in (form_at known c shape) 
 dangling_of known (both_of first second) = dangling_of known first ++ dangling_of known second
 dangling_of _ _ = []
 
-abbrev pub are_aligned : (known : Declarations) (depth : ℕ) → List Dangling → Bool
+abbrev pub are_aligned : (known : Declarations) (depth : ℕ) → List Dangling → Bol
 are_aligned known depth = all λ (it : Dangling). dangles_for known depth it.0 it.1
 
 abbrev pub ClaimsIn : Demand → (Rest : Type 𝓁) → Type 𝓁
@@ -445,14 +445,14 @@ mod _ (it : WithCells) where
         let demand = own_demand in
         ◌≡◌
           {A = (Concrete × Value)
-            × Bool
-            × Bool
+            × Bol
+            × Bol
             × Option Concrete
             × Model
             × Type 𝓁
             × Option Use
             × Side demand
-            × Bool}
+            × Bol}
           ((concrete_of ((listed_type it) D.target), with_its_shape it D typed_value),
             it.mir.writable, is_exact with_layouts (witnesses_of D it.mir) c it.mir.initial,
             type_of_static D it.mir, models_by D (all_laws it) it.depth (it.type D) typed_value,
@@ -583,7 +583,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (hidden_in S.declarations (with_its_shape it S.declarations v)) λ i. (e i).0 v
       have [] [ "alive" ] alive_forever
       update [ "shared", "alive" ] [ "lent", "_" ] (
-          look c forever nil p (shared T [] m p) is_defined nothing ⊑_static λ b β _. record {
+          lok c forever nil p (shared T [] m p) is_defined nothing ⊑_static λ b β _. record {
             begins = λ r G σ lasts _. by do
               begin [ "both" ]
               let listed = flent_place (item c it.mir.id b) r nil p
@@ -595,11 +595,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       λ _ _. same (mean ((lending it S.declarations nothing).owned nil v))))
               update [ "value" ] [ "value" ] (made_whole has_laws code G v)
               have [ "bytes", "value" ] [ "place" ]
-                  (choosing _ v itself ⨾ same (mean (flent_place T r m p)) ⨾ alone)
+                  (chosing _ v itself ⨾ same (mean (flent_place T r m p)) ⨾ alone)
               update [ "opened", "place" ] [ "borrow", "_", "alive" ] (
                   lend_one G emp σ listed (flent_place T r m p) (⊑_refl {α = β}) (
                     first _
-                    ⨾ for_each λ w. choosing _ w (
+                    ⨾ for_each λ w. chosing _ w (
                         mono (along (λ d. lent_points d r p w) (sym same_type))
                           (on_left _ ⨾ pack nil w is_defined c b))))
               update [ "borrow" ] [ "shared" ] (share _ _ T r m p)

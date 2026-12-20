@@ -6,7 +6,7 @@ from Rattle.linux.specs.Executable use
     subscription_at
 from Rattle.linux.specs.Observe use Allocation, LinuxEvent
 from RattleBehavior.Behavior use HangingCalls, Source
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from X86.Base.Address use Contents-read
 from X86.Base.Bits use Byte, ofNat, toNat
 use X86.Base.Lts
@@ -19,7 +19,7 @@ use X86.Machine.Memory
 from X86.Machine.Memory use Agent, Prefetched, eqAgent, processor
 from X86.Machine.Prog use Prog, ask
 from X86.Machine.Request use fetch, rmw
-from X86.Proofs.Basics use beq_self, by_cases
+from X86.Profs.Basics use beq_self, by_cases
 from X86.State.Regs use HiddenRegs-initial, Regs
 use X86.Std.BitVec
 use X86.Std.Fin
@@ -36,7 +36,7 @@ from X86User.Exec.Load use load
 from X86User.Exec.PlainHost use plainHost
 from X86User.Exec.SystemRegs use UserConfig-systemRegs
 from X86User.Linux.Execve.Loaded use Launch
-from X86User.Linux.Host use Host, boot
+from X86User.Linux.Host use Host, bot
 from X86User.Linux.Interface use
     AllocVerdict, Chance, KernelChoice, KernelChoice-Ans, Request, Request-Reply, SyscallReply,
     eqKernelChoice, eqRequest, interface
@@ -54,11 +54,11 @@ from X86User.Machine.UserConfig use UserConfig, xfdValue
 from X86User.Machine.UserMachine use
     Thread, Threads-get, UserMachine, absent, inKernel, ready, running
 use X86User.Machine.World
-from X86User.Proofs.Interp use UserConfig-userMode, userInterpreterExact
-from X86User.Proofs.Load use load_loaded
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from X86User.Proofs.ValidHost use valid
-from std.Bool use Bool, cond, false, false≢true, not, true
+from X86User.Profs.Interp use UserConfig-userMode, userInterpreterExact
+from X86User.Profs.Load use load_loaded
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from X86User.Profs.ValidHost use valid
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -128,7 +128,7 @@ launch_sizes = tt
 
 pub host_exists :
     {source : Source} → source.config.uses_avx512 ≡ false → IsHost source plain_host launch
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 host_exists is_plain = record {
   evidence = Evidence.manual;
   is_modeled = valid 0 Evidence.manual omega;
@@ -136,7 +136,7 @@ host_exists is_plain = record {
   enables_avx = refl;
   has_avx512 = λ uses. absurd (cc only (is_plain, uses));
   lets_sigpipe_in = refl;
-  is_loose = refl;
+  is_lose = refl;
   is_unfiltered = λ _ _ _ _. refl;
   lists_clock = λ _ _ never. absurd (cc only never);
 }
@@ -150,7 +150,7 @@ abbrev pub main_thread : ℕ
 main_thread = 0
 
 abbrev pub loaded : File → Option Machine
-loaded file = load (boot plain_host) file launch (record { random = ofNat 128 0; pid = ofNat 64 2 })
+loaded file = load (bot plain_host) file launch (record { random = ofNat 128 0; pid = ofNat 64 2 })
 
 abbrev first_answer : (it : KernelChoice) → Option (KernelChoice-Ans it)
 first_answer (KernelChoice.chance Chance.endHeard) = some true
@@ -171,13 +171,13 @@ answer_after ((AllocRequest.growStack _, _) ∷ _) (KernelChoice.verdict _ _ _) 
     some (AllocVerdict.refuse ENOMEM)
 answer_after _ it = first_answer it
 
-abbrev if_cut : Bool → (outputs : List (List Byte)) → Option SyscallReply
+abbrev if_cut : Bol → (outputs : List (List Byte)) → Option SyscallReply
 if_cut true outputs =
     some (record { result = negErrno ERESTARTSYS; outputs = outputs; signal = none })
 if_cut false _ = none
 
 -- A read or a lock returns only if it is cut short, and a write finds a broken pipe.
-abbrev failing : (may_spawn : Bool) (asked : Request) → Option (Request-Reply asked)
+abbrev failing : (may_spawn : Bol) (asked : Request) → Option (Request-Reply asked)
 failing _ (Request.syscall Sysno.read _ is_cut) = if_cut is_cut [ [] ]
 failing _ (Request.syscall Sysno.flock _ is_cut) = if_cut is_cut []
 failing _ (Request.syscall _ _ _) =
@@ -197,13 +197,13 @@ mod _ (slot : ℕ) (machine : UserMachine interface State) where
   number_for _ = 0
 
   -- The world replies only to a thread that would otherwise wait.
-  abbrev is_waiting : Thread interface State → Bool
+  abbrev is_waiting : Thread interface State → Bol
   is_waiting (inKernel _ (KernelProg.ask (KernelReq.receive _ _ gives_up) _)) =
       not (gives_up machine.kernel)
   is_waiting _ = false
 
   abbrev action_for :
-      (may_spawn : Bool) → Thread interface State → UserMachineAction host.lastCore interface State
+      (may_spawn : Bol) → Thread interface State → UserMachineAction host.lastCore interface State
   action_for _ absent = stutter
   action_for _ (ready _) =
       start slot (Fin.first host.lastCore) (UserConfig-systemRegs host 0) HiddenRegs-initial
@@ -218,7 +218,7 @@ mod _ (slot : ℕ) (machine : UserMachine interface State) where
     junk = [];
   })
 
-  is_valid : (may_spawn : Bool) (thread : Thread interface State)
+  is_valid : (may_spawn : Bol) (thread : Thread interface State)
       → UserMachineAction-Valid host linux machine (action_for may_spawn thread)
   unfolding plainHost UserConfig-systemRegs
   is_valid _ (ready _) = ((UserConfig-userMode host 0, beq_self (xfdValue host false)), refl)
@@ -227,7 +227,7 @@ mod _ (slot : ℕ) (machine : UserMachine interface State) where
   abbrev Attempt : Type 0
   Attempt = Option (StepLabel interface × UserMachine interface State)
 
-  abbrev attempt : (may_spawn : Bool) → Attempt
+  abbrev attempt : (may_spawn : Bol) → Attempt
   attempt may_spawn =
       Interp.next x86Isa host linux machine
         (action_for may_spawn (Threads-get machine.threads slot))
@@ -241,7 +241,7 @@ mod _ (slot : ℕ) (machine : UserMachine interface State) where
   advance = if_silent (attempt false)
 
   attempt_steps :
-      (may_spawn : Bool) (after : UserMachine interface State) (label : StepLabel interface)
+      (may_spawn : Bol) (after : UserMachine interface State) (label : StepLabel interface)
       → attempt may_spawn ≡ some (label, after)
       → Step x86Isa host linux machine label after
   attempt_steps may_spawn after label found =
@@ -288,7 +288,7 @@ mod _ (may_hang : HangingCalls) (first : Machine) where
       → loaded file ≡ some first
       → IsStart plain_host may_hang file launch (in_world first)
   starts file found = record {
-    machine = load_loaded (boot plain_host) file launch _ first found;
+    machine = load_loaded (bot plain_host) file launch _ first found;
     world = refl;
     trace = refl;
   }
@@ -321,9 +321,9 @@ mod _ (may_hang : HangingCalls) (first : Machine) where
     first = refl;
   }
 
--- ## With the world too
+-- ## With the world to
 
-abbrev is_heard : Subscription → LinuxEvent → Bool
+abbrev is_heard : Subscription → LinuxEvent → Bol
 is_heard _ (notice _ _) = true
 is_heard _ (request _ _) = true
 is_heard _ (reply _ (Request.syscall _ _ _) answer) = is_at_most_sigpipe answer.signal
@@ -342,7 +342,7 @@ hears _ (reply _ Request.threadId (OrError.ok _)) may =
 hears _ (reply _ Request.threadId _) _ = World.Step.reply (tt, refl, tt)
 hears _ _ never = absurd (false≢true never)
 
-mod _ (may_spawn : Bool) (slot : ℕ) where
+mod _ (may_spawn : Bol) (slot : ℕ) where
   abbrev Outcome : Type 0
   Outcome = Option (StepLabel interface × UserMachine interface State)
 

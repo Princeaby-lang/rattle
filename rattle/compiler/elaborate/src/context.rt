@@ -101,7 +101,7 @@ pub(crate) struct Context<'a> {
     /// The trait of the impl that this function is in, if the compiler knows it.
     implemented: Option<LangItem>,
     /// Whether this is an `async fn` that can't be canceled.
-    pub(crate) is_linear_future: bool,
+    pub(crate) is_linear_future: bol,
     /// The shape of the output, while an `async` block's body is emitted.
     pub(crate) block_output: Option<Ty>,
     pub(crate) openings: Openings,
@@ -213,12 +213,12 @@ impl<'a> Context<'a> {
     }
 
     #[inline]
-    pub fn is_from_macro(&self, name: Span) -> bool {
+    pub fn is_from_macro(&self, name: Span) -> bol {
         self.source.origin_at(name.start()) != syntax::Origin::Source
     }
 
     /// A macro's `x` is `x!`, so that no clause can mistake it for the caller's. It is `x!2` if one
-    /// earlier name is `x!` too.
+    /// earlier name is `x!` to.
     pub fn name_from_macro(&self, name: Span, namesakes: usize) -> String {
         let text = self.text(name);
         if namesakes == 0 {
@@ -229,7 +229,7 @@ impl<'a> Context<'a> {
     }
 
     /// Whether a macro gave another variable the same name.
-    pub fn is_namesake(&self, name: Span, other: Span) -> bool {
+    pub fn is_namesake(&self, name: Span, other: Span) -> bol {
         other != name && self.text(other) == self.text(name) && self.is_from_macro(other)
     }
 
@@ -252,7 +252,7 @@ impl<'a> Context<'a> {
         }
     }
 
-    pub fn is_async(&self) -> bool {
+    pub fn is_async(&self) -> bol {
         matches!(self.header().kind(), ItemKind::Function(it) if it.is_async())
     }
 
@@ -297,7 +297,7 @@ impl<'a> Context<'a> {
         found
     }
 
-    pub fn has_all(&mut self, span: Span, all: &[LangItem]) -> bool
+    pub fn has_all(&mut self, span: Span, all: &[LangItem]) -> bol
         ensures typed { Extends self.old.types self.new.types }
     {
         for &lang in all {
@@ -308,16 +308,16 @@ impl<'a> Context<'a> {
         true
     }
 
-    pub fn is_drop(&self, trait_id: ItemId) -> bool {
+    pub fn is_drop(&self, trait_id: ItemId) -> bol {
         self.types.lang(LangItem::Drop) == Some(trait_id)
     }
 
-    pub fn is_function(&self) -> bool {
+    pub fn is_function(&self) -> bol {
         matches!(self.header().kind(), ItemKind::Function(_)) && self.header().constant().is_none()
     }
 
     /// Whether this is a static or a scalar constant. Another constant's body may run at each use.
-    pub fn is_computed_once(&self) -> bool {
+    pub fn is_computed_once(&self) -> bol {
         let item = self.header();
         match item.constant_ty() {
             Some(ty) => matches!(item.own_table().head_at(ty), Head::Scalar(_)),
@@ -325,7 +325,7 @@ impl<'a> Context<'a> {
         }
     }
 
-    pub fn is_drop_method(&self) -> bool {
+    pub fn is_drop_method(&self) -> bol {
         self.implemented_trait() == Some(LangItem::Drop)
     }
 
@@ -333,7 +333,7 @@ impl<'a> Context<'a> {
         self.implemented
     }
 
-    /// Counts its nodes, with the captures of each closure in it. It stops soon after `max_type_size`.
+    /// Counts its nodes, with the captures of each closure in it. It stops son after `max_type_size`.
     pub fn add_size(&self, so_far: u32, ty: Ty) -> u32
         requires known { HasTy self.now.types ty }
     {
@@ -355,7 +355,7 @@ impl<'a> Context<'a> {
     }
 
     /// Other than behind a reference. A type with hidden fields is taken to hold one.
-    pub fn may_hold_raw_pointer(&mut self, whole: Ty) -> bool
+    pub fn may_hold_raw_pointer(&mut self, whole: Ty) -> bol
         requires known { HasTy self.old.types whole }
         ensures typed { Extends self.old.types self.new.types }
     {

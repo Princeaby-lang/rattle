@@ -42,4 +42,4 @@ uint32_t total(const uint32_t *start, uintptr_t length) {
 
 typedef Point Combine(Point, Point);
 
-Combine *find(_Bool is_there) { return is_there ? add_points : 0; }
+Combine *find(_Bol is_there) { return is_there ? add_points : 0; }

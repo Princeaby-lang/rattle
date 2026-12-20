@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A root that was stopped before its first declaration stands stopped, while nothing that its check went by has moved.
+//! A rot that was stopped before its first declaration stands stopped, while nothing that its check went by has moved.
 
 use super::*;
 
-/// Two runs of `roots`; of the second, the stopped modules that were not visited.
-fn stops_kept(w: &World, roots: &[&str], under: Under) -> Vec<String> {
-    w.run_under(roots, under);
-    let c = w.run_under(roots, under);
-    let kept = |m: &&ModuleReport| m.stopped.is_some() && c.stood.contains(&m.name);
+/// Two runs of `rots`; of the second, the stopped modules that were not visited.
+fn stops_kept(w: &World, rots: &[&str], under: Under) -> Vec<String> {
+    w.run_under(rots, under);
+    let c = w.run_under(rots, under);
+    let kept = |m: &&ModuleReport| m.stopped.is_some() && c.stod.contains(&m.name);
     c.modules
         .iter()
         .filter(kept)
@@ -37,12 +37,12 @@ fn a_stop_is_kept_until_its_cause_moves() {
             assert_eq!(w.run_under(&FOUR, under).sources_parsed, 0, "{story}");
             // (a run that keeps no record, and writes no file)
             w.run_under(&FOUR, session_wanted);
-            assert_eq!(w.run_under(&FOUR, under).stood, FOUR, "{story}");
+            assert_eq!(w.run_under(&FOUR, under).stod, FOUR, "{story}");
             // (an edit beside them, and one above)
             w.set("D", &format!("{D}-- a comment\n"));
-            assert_eq!(w.run_under(&FOUR, under).stood, ["A", "B", "C"], "{story}");
+            assert_eq!(w.run_under(&FOUR, under).stod, ["A", "B", "C"], "{story}");
             w.set("C", &format!("{C}-- a comment\n"));
-            assert_eq!(w.run_under(&FOUR, under).stood, ["D"], "{story}");
+            assert_eq!(w.run_under(&FOUR, under).stod, ["D"], "{story}");
             w.set(mended, by);
             assert!(w.run_under(&FOUR, under).accepted(), "{story}");
         }
@@ -80,8 +80,8 @@ fn a_stop_at_a_path_through_files_is_kept_until_the_path_leads_somewhere() {
         ),
         (
             "no-line",
-            "p.M.Loose",
-            ("src/M.antt", "pub mod C\npub mod Loose\n"),
+            "p.M.Lose",
+            ("src/M.antt", "pub mod C\npub mod Lose\n"),
         ),
         ("no-file", "p.Late", ("src/Late.antt", c)),
         ("no-dependency", "q.C", ("antt-project.json", over_q)),
@@ -105,7 +105,7 @@ fn a_stop_at_a_path_through_files_is_kept_until_the_path_leads_somewhere() {
             ("src/M.antt", "pub mod C\nmod Shut\n"),
             ("src/M/C.antt", c),
             ("src/M/Shut.antt", c),
-            ("src/M/Loose.antt", c),
+            ("src/M/Lose.antt", c),
             ("src/Face.antt", "pub use p.M as It\n"),
             ("src/Open.antt", "pub mod Shut\n"),
             ("src/Open/Shut.antt", c),
@@ -120,7 +120,7 @@ fn a_stop_at_a_path_through_files_is_kept_until_the_path_leads_somewhere() {
             "{story}"
         );
         let again = w.run_under(&["p.M.C", "p.N"], plainly);
-        assert!(!again.accepted() && again.stood.contains(&"p.N".to_string()));
+        assert!(!again.accepted() && again.stod.contains(&"p.N".to_string()));
         w.set(mended, by);
         assert!(
             w.run_under(&["p.M.C", "p.N"], plainly).accepted(),
@@ -147,7 +147,7 @@ fn a_module_that_a_host_does_not_give_is_refused_until_it_is_given() {
             ("Over", &*over),
             ("OnV", &*on_v),
         ];
-        for roots in [&["Over"][..], &[user, "Over", "OnV"]] {
+        for rots in [&["Over"][..], &[user, "Over", "OnV"]] {
             for under in [plainly as Under, allow_holes] {
                 let plugin = Given {
                     beside: true,
@@ -159,18 +159,18 @@ fn a_module_that_a_host_does_not_give_is_refused_until_it_is_given() {
                         unreachable!("it was made so")
                     };
                     plugin.leaves_out = if gives { &[] } else { &["G.Text.In"] };
-                    let c = w.run_under(roots, under);
+                    let c = w.run_under(rots, under);
                     assert_eq!(c.accepted(), gives, "{line}");
                     assert!(c.modules.iter().all(|m| m.stopped.is_none()), "{line}");
-                    assert_eq!(w.run_under(roots, under).accepted(), gives, "{line}");
-                    assert_eq!(w.run_under(roots, under).stood, roots, "{line}");
+                    assert_eq!(w.run_under(rots, under).accepted(), gives, "{line}");
+                    assert_eq!(w.run_under(rots, under).stod, rots, "{line}");
                 }
             }
         }
     }
 }
 
-/// Not kept: a stop on a cycle, whose cause lies beyond the path; and one of a module that is no root. Nor does a module that was not stopped stand over a stop.
+/// Not kept: a stop on a cycle, whose cause lies beyond the path; and one of a module that is no rot. Nor does a module that was not stopped stand over a stop.
 #[test]
 fn what_is_not_kept() {
     let mut w = four("stop-cycle");

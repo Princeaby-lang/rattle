@@ -56,7 +56,7 @@ pub fn bytes_moving<T: Wire>(value: &T, moving: Option<Moving>) -> Option<Vec<u8
     Some(to.bytes)
 }
 
-/// [`bytes_of`] read back. `None` too if bytes are left over.
+/// [`bytes_of`] read back. `None` to if bytes are left over.
 pub fn value_of<T: Wire>(bytes: &[u8]) -> Option<T> {
     value_moving(bytes, None)
 }
@@ -137,7 +137,7 @@ impl<'b> In<'b> {
     fn list<T: Wire>(&mut self) -> Option<Vec<T>> {
         let length = usize::take(self)?;
         self.one_deeper(|from| {
-            // (no more room than the bytes could fill)
+            // (no more rom than the bytes could fill)
             let mut list = Vec::with_capacity(length.min(from.bytes.len()));
             for _ in 0..length {
                 list.push(T::take(from)?);
@@ -194,12 +194,12 @@ macro_rules! as_a_u64 {
 }
 as_a_u64!(u8, u32, usize);
 
-impl Wire for bool {
+impl Wire for bol {
     fn put(&self, to: &mut Out) -> Option<()> {
         u8::from(*self).put(to)
     }
 
-    fn take(from: &mut In<'_>) -> Option<bool> {
+    fn take(from: &mut In<'_>) -> Option<bol> {
         u8::take(from).filter(|n| *n < 2).map(|n| n == 1)
     }
 }
@@ -321,7 +321,7 @@ impl<T: Wire> Wire for Option<T> {
     }
 
     fn take(from: &mut In<'_>) -> Option<Option<T>> {
-        match bool::take(from)? {
+        match bol::take(from)? {
             true => T::take(from).map(Some),
             false => Some(None),
         }
@@ -452,7 +452,7 @@ wire!(
 );
 
 wire!(enum antt_terms::ErrorKind {
-    MetaInKernel, UnboundVariable, UnknownDefinition, LevelArity, LevelScope, LevelTooLarge, DuplicateDefinition, ExpectedType, ExpectedFunction, ExpectedRecord,
+    MetaInKernel, UnboundVariable, UnknownDefinition, LevelArity, LevelScope, LevelToLarge, DuplicateDefinition, ExpectedType, ExpectedFunction, ExpectedRecord,
     InvalidRecordType, FieldMismatch, UnknownField, CannotInfer, TypeMismatch, NotYetSupported, InvalidSignature, UnknownData, ExpectedDataType, ConstructorArity,
     IndexMismatch, InvalidLiteral, Internal, ResourceLimit, ExpectedDimension, ExpectedCofibration, NotKan, BoundaryMismatch, ExpectedPath, ExtBoundaryScope,
     AnnotationMismatch, CofibrationNotEntailed, IllSorted, InvalidSeal, ExpectedVType, ExpectedComposite,
@@ -495,7 +495,7 @@ mod tests {
     }
 
     #[test]
-    fn what_is_not_listed_or_nests_too_deep_is_not_carried() {
+    fn what_is_not_listed_or_nests_to_deep_is_not_carried() {
         assert!(bytes_of(&vec![Tree::Unlisted]).is_none());
         let deep = |depth| {
             (0..depth).fold(Tree::Leaf(0, 0), |below, _| Tree::Fork {
@@ -504,7 +504,7 @@ mod tests {
             })
         };
         assert!(bytes_of(&deep(DEEPEST - 1)).is_some() && bytes_of(&deep(DEEPEST)).is_none());
-        // (a list that claims more than the bytes hold takes no more room than they could fill)
+        // (a list that claims more than the bytes hold takes no more rom than they could fill)
         assert!(value_of::<Vec<u64>>(&bytes_of(&(u64::MAX >> 1)).expect("a number")).is_none());
     }
 }

@@ -29,15 +29,15 @@ pub enum Finding of a tactic {
     /// `assumption`: the goal is not determined yet. The elaborator's own refusal says which unknown is open.
     AssumptionWaits = "assumption-goal-is-not-determined" in RewriteUndetermined, NotDeterminedYet { refusal: HeldMessage },
     /// `assumption`: no listed term, no hypothesis and no field of one has the type of a part of the goal.
-    NotAtHand = "assumption-not-at-hand" in NoProofFound, NothingFound {
+    NotAtHand = "assumption-not-at-hand" in NoProfFound, NothingFound {
         /// that part, under the variables that the goal binds around it
         left: ShownTerm,
         /// the next such parts, likewise
         also_left: Vec<ShownTerm>,
         /// whether more were found than are named
-        and_more: bool,
-        /// what the walk over the fields could not look into
-        fields: NotLookedInto,
+        and_more: bol,
+        /// what the walk over the fields could not lok into
+        fields: NotLokedInto,
         /// the first part, if the call cannot build it from its fields
         shut: Option<Box<Shut>>,
     },
@@ -54,9 +54,9 @@ pub enum Finding of a tactic {
         term: Option<ShownTerm>,
     },
     /// `reify`: with what was found, the two ends of a path are not equal.
-    PathDoesNotHold = "reify-path-does-not-hold" in NoProofFound, NothingFound { path: ShownTerm },
+    PathDoesNotHold = "reify-path-does-not-hold" in NoProfFound, NothingFound { path: ShownTerm },
     /// `reify`: no clause reads a part of a path's right end, and it cannot be an atom.
-    NothingReads = "reify-nothing-reads-a-term" in NoProofFound, NothingFound {
+    NothingReads = "reify-nothing-reads-a-term" in NoProfFound, NothingFound {
         term: ShownTerm,
         /// the type of expressions of which the list names no constructor; `None`: the values are given, and do not hold the term
         no_atoms_of: Option<ShownTerm>,
@@ -64,23 +64,23 @@ pub enum Finding of a tactic {
         not_used: Vec<NamedItem>,
         /// a constructor whose clause hands an expression to no evaluator that unfolds here
         not_evaluated: Option<NamedItem>,
-        /// a look-up of atoms names a field of the goal, and is not stuck on it
-        look_up_is_shut: bool,
+        /// a lok-up of atoms names a field of the goal, and is not stuck on it
+        lok_up_is_shut: bol,
     },
     /// `hlevel`: the goal is not determined yet. The elaborator's own refusal says which unknown is open.
     LevelIsNotDetermined = "hlevel-goal-is-not-determined" in RewriteUndetermined, NotDeterminedYet { refusal: HeldMessage },
     /// `hlevel`: the goal is no `IsProp T`, `IsSet T`, `Discrete T` or path, and no entry of the list ends as it does.
     GoalSaysNoLevel = "hlevel-goal-says-no-level" in TacticRefused, CallIllFormed { goal: ShownTerm },
     /// `hlevel`: no hypothesis, no entry of the list and no rule proves a part of the goal.
-    NoEvidence = "hlevel-no-evidence" in NoProofFound, NothingFound {
+    NoEvidence = "hlevel-no-evidence" in NoProfFound, NothingFound {
         /// the statement that is left, under the variables that the goal binds around it
         left: ShownTerm,
         /// a rule has a premise on other terms than its goal's, and that was not at hand
-        a_way_was_cut: bool,
+        a_way_was_cut: bol,
         /// that rule, if it is an entry of the list; else it is a hypothesis
         at: Option<Box<Entry>>,
         /// `left` speaks, as it is written, of a data type that is declared with an index or a path constructor
-        of_no_plain_type: bool,
+        of_no_plain_type: bol,
     },
     /// `simp`: its rounds go on for ever, or are taken to (spec §4.13, "What goes on for ever"), by the equations that `how` names.
     GoesOnForEver = "simp-goes-on-for-ever" in RewriteUndetermined, EntryUnusable { how: Box<ForEver> },
@@ -102,14 +102,14 @@ pub enum Finding of a tactic {
         /// none, if the type has levels of the entry's own
         its_type: Option<ShownTerm>,
     },
-    /// `simp` rewrote nothing, though parts of what it was to rewrite look like instances of equations of the list: each such equation is told with why it was not applied.
+    /// `simp` rewrote nothing, though parts of what it was to rewrite lok like instances of equations of the list: each such equation is told with why it was not applied.
     NoEquationApplies = "simp-no-equation-applies" in RewriteNoOccurrence, NothingFound { none: Box<NoneApplied> },
-    /// `simp` rewrote nothing: no part of what it was to rewrite looks like an instance of an equation of the list.
-    NoInstance = "simp-no-instance" in RewriteNoOccurrence, NothingFound { looked: Box<LookedIn> },
-    /// `search` found no proof, and met no bound: a deeper search would find nothing either.
-    NoProof = "search-no-proof" in NoProofFound, NothingFound { searched: Box<Searched> },
-    /// `search` found no proof, and not every way was tried: it stopped at a bound.
-    NoProofWithinItsBounds = "search-no-proof-within-its-bounds" in NoProofFound, BoundMet { met: Met, searched: Box<Searched> },
+    /// `simp` rewrote nothing: no part of what it was to rewrite loks like an instance of an equation of the list.
+    NoInstance = "simp-no-instance" in RewriteNoOccurrence, NothingFound { loked: Box<LokedIn> },
+    /// `search` found no prof, and met no bound: a deeper search would find nothing either.
+    NoProf = "search-no-prof" in NoProfFound, NothingFound { searched: Box<Searched> },
+    /// `search` found no prof, and not every way was tried: it stopped at a bound.
+    NoProfWithinItsBounds = "search-no-prof-within-its-bounds" in NoProfFound, BoundMet { met: Met, searched: Box<Searched> },
     /// `simp`: the side of an entry of the list that is to be found is a bare variable, one of the arguments that the entry leaves open, which everything fits: `simp` would apply it to its own result for
     /// ever. Two sorts of entry are passed over for it, and this is found of the first such only if the list then holds no equation: one with no mark `←` that `simp` may also fill an argument with, and one
     /// whose type ends in a pair of converse functions. Of any other it is found at once. The error's place is the list. Which side is to be found is not kept but as the mark in `entry.written`. (`rw` finds the
@@ -123,9 +123,9 @@ pub enum Finding of a tactic {
 antt_elab::shaped! {
 /// What a round of `simp` gives.
 pub enum Gives {
-    /// a function from a proof of what is left to a proof of what stood, or back: a round of lemmas that end in `A ↔ B`
+    /// a function from a prof of what is left to a prof of what stod, or back: a round of lemmas that end in `A ↔ B`
     AFunction,
-    /// a line of types from what stood to what is left
+    /// a line of types from what stod to what is left
     ALineOfTypes,
 }
 }
@@ -145,7 +145,7 @@ antt_elab::shaped! {
 pub struct BinderOfALine {
     /// the name by which it is shown
     pub name: NamedItem,
-    pub a_dimension: bool,
+    pub a_dimension: bol,
 }
 }
 
@@ -185,7 +185,7 @@ pub struct Entry {
     /// variable, a `where`-bound function. It is spelled by the last part of its name, and whether a text can write that where the call stands is not asked: so `is_out_of_reach()` is never set.
     /// Go by `whole()`. The item may be private to another module, so a text that writes its whole name need not be admitted.
     pub item: Option<NamedItem>,
-    /// The set that brought the entry, as its name is written in the list, cut after 60 bytes. `None` of an entry that the list writes itself, whether or not a set of the list holds it too.
+    /// The set that brought the entry, as its name is written in the list, cut after 60 bytes. `None` of an entry that the list writes itself, whether or not a set of the list holds it to.
     /// (A refusal that is made while the list is being read goes by what was read so far: there an entry has the set that brought it, though the list writes it further on. So it has in what `simp` finds of its
     /// list, since `simp` goes by the first mention of a name.)
     pub brought_by: Option<Quoted>,
@@ -210,7 +210,7 @@ pub enum Met {
 }
 
 antt_elab::shaped! {
-/// What `search` had come to when it found no proof.
+/// What `search` had come to when it found no prof.
 pub struct Searched {
     pub goal: ShownTerm,
     /// how many lemmas deep a branch may go, in each of the searches: the call's `depth n`, or the default
@@ -218,23 +218,23 @@ pub struct Searched {
     /// how many lemmas may fit, in each of the searches: the call's `fits n`, or the default
     pub fits: u32,
     /// the call has a list
-    pub has_a_list: bool,
+    pub has_a_list: bol,
     /// The rules that fit the goal as it stands. A premise of each was left unproved; or, under a bound of 0, none was applied.
     pub fitting: Vec<Fitting>,
     /// those were sought, which the run for advice does
-    pub sought_what_fits: bool,
+    pub sought_what_fits: bol,
     /// If none fits: the lemmas of the list that take arguments and end in the relation in which the goal ends, if they are at most three. (Not of a path.)
     pub end_alike: Vec<Entry>,
-    /// the lemmas that the searches took only at listed terms, since such a term fits an argument of a record type (`omega` and `grind` get them whole)
+    /// the lemmas that the searches tok only at listed terms, since such a term fits an argument of a record type (`omega` and `grind` get them whole)
     pub at_listed_terms: Vec<Entry>,
-    /// of a goal that is itself a record or a pair: the fields of which no search found a proof, each looked for by itself
+    /// of a goal that is itself a record or a pair: the fields of which no search found a prof, each loked for by itself
     pub fields_left_unproved: Vec<NamedItem>,
     /// the goal as it is shown shows a stuck eliminator as the call that the author wrote, where a tactic sees no call
-    pub shows_a_call_that_was_read: bool,
+    pub shows_a_call_that_was_read: bol,
     /// some lemma of the list is a bare name, so that one could give it its arguments
-    pub lists_a_bare_name: bool,
+    pub lists_a_bare_name: bol,
     /// the goal, or the part of it that was left, is written as a function type, whose binders the searches have entered
-    pub entered_the_goal: bool,
+    pub entered_the_goal: bol,
     /// the goal, or the part of it that was left, if the call cannot build it from its fields
     pub shut: Option<Shut>,
     /// what was tried after the first search, in the order in which it was tried
@@ -263,7 +263,7 @@ pub enum Fitting {
 }
 
 antt_elab::shaped! {
-/// How a search that may take only so many steps ended, if it found no proof.
+/// How a search that may take only so many steps ended, if it found no prof.
 pub enum Ended {
     /// it found nothing
     FoundNothing,
@@ -280,7 +280,7 @@ pub enum Pass {
         /// its refusal, whole, with its own matter
         refusal: HeldMessage,
         /// the kernel has checked the values at which it says that the goal fails
-        checked: bool,
+        checked: bol,
     },
     /// a search in which a rule may keep an unknown: an argument that the goal does not show
     WithUnknowns,
@@ -294,7 +294,7 @@ pub enum Pass {
         broke_off_after: Option<u64>,
         /// the first field that is a function and is not itself listed: such a one is no rule
         a_function: Option<ShownTerm>,
-        not_looked_into: NotLookedInto,
+        not_loked_into: NotLokedInto,
     },
     /// a search with the matcher's second reading, which goes under binders; it takes no field
     UnderBinders { ended: Ended },
@@ -311,12 +311,12 @@ pub enum Pass {
         /// the walk that ran them forward stopped before it had run them all
         walk_stopped_at: Option<WalkStoppedAt>,
     },
-    /// a fact that a lemma yielded forward was left out, since one look at it took too many steps
+    /// a fact that a lemma yielded forward was left out, since one lok at it tok to many steps
     AFactLeftOut {
         /// the first such lemma
         lemma: Entry,
     },
-    /// a search in which each premise that shows an argument which the goal does not show is looked to in its turn
+    /// a search in which each premise that shows an argument which the goal does not show is loked to in its turn
     EveryPremise { ended: Ended },
     /// a search in which a path between two applications of one constructor is proved by its arguments' paths
     Congruence { ended: Ended },
@@ -338,7 +338,7 @@ pub enum Pass {
     },
     /// congruence closure, asked at the call's own goal
     Closure { came_to: ByTheClosure },
-    /// a search for a proof of an empty type, from which any goal follows: made where something in reach is one or ends in one
+    /// a search for a prof of an empty type, from which any goal follows: made where something in reach is one or ends in one
     AnEmptyType { ended: Ended },
     /// each part of the goal, a record or a pair, searched for by itself, as the call's own goal is
     ItsParts { came_to: OfItsParts },
@@ -346,11 +346,11 @@ pub enum Pass {
 }
 
 antt_elab::shaped! {
-/// What came of searching for each part of a goal by itself, if that gave no proof.
+/// What came of searching for each part of a goal by itself, if that gave no prof.
 pub enum OfItsParts {
-    /// No proof was found of a part: the first such. Of its searches only this much is kept; `search` written at that part tells the rest.
+    /// No prof was found of a part: the first such. Of its searches only this much is kept; `search` written at that part tells the rest.
     Left {
-        /// the fields that lead from a proof of the goal to the part, from the outside in
+        /// the fields that lead from a prof of the goal to the part, from the outside in
         path: Vec<NamedItem>,
         /// the part's type
         part: ShownTerm,
@@ -376,7 +376,7 @@ antt_elab::shaped! {
 pub enum ByOmega {
     /// the goal is none that it reads
     GoalIsNotRead,
-    /// It found no proof. Its refusal, whole: with its own matter, an `omega::Finding`. The sentence quotes what it found, and not its advice.
+    /// It found no prof. Its refusal, whole: with its own matter, an `omega::Finding`. The sentence quotes what it found, and not its advice.
     Refused { refusal: HeldMessage },
     /// it was given up after so many steps, which is what `search` gives it
     GivenUp { after: u64 },
@@ -393,10 +393,10 @@ pub enum ByTheClosure {
     /// the goal's two sides are apart at the end
     DoesNotJoinTheSides {
         /// its small share of computing has left something out, so that `cc` would compute more, or the laws of constructors were broken off
-        cut_short: bool,
+        cut_short: bol,
     },
-    /// the equations join the goal's sides, and the kernel takes no proof that is read off
-    NoProofIsWellTyped,
+    /// the equations join the goal's sides, and the kernel takes no prof that is read off
+    NoProfIsWellTyped,
 }
 }
 
@@ -413,8 +413,8 @@ pub enum WalkStoppedAt {
 }
 
 antt_elab::shaped! {
-/// Where a `simp` that rewrote nothing has looked.
-pub struct LookedIn {
+/// Where a `simp` that rewrote nothing has loked.
+pub struct LokedIn {
     pub rewrites: Rewritten,
     /// the goal, or the hypothesis's type
     pub whole: ShownTerm,
@@ -437,7 +437,7 @@ pub enum OfIff {
 antt_elab::shaped! {
 /// What a `simp` found where equations of its list may fit, and none was applied.
 pub struct NoneApplied {
-    pub looked: LookedIn,
+    pub loked: LokedIn,
     /// In the order in which they were met; never empty. An entry can stand here more than once: with another reason, or where it gives several equations.
     pub not_applied: Vec<NotApplied>,
     /// A definition or an axiom that the list names has fitted nothing as a lemma, and cannot be opened where the call stands either: the refusal to open it. (Told here only where an argument was not supplied. Else it is the call's refusal.)
@@ -466,8 +466,8 @@ pub enum WhyNot {
         of_type: Option<ShownTerm>,
         /// the bounds that cut a search for it short, each once
         cut_short_by: Vec<BoundMet>,
-        /// a numeral stood where the equation has a constructor, which `simp` does not read so
-        at_a_numeral: bool,
+        /// a numeral stod where the equation has a constructor, which `simp` does not read so
+        at_a_numeral: bol,
         /// a field of a hypothesis that has the argument's type
         a_field_has_it: Option<FieldToList>,
     },
@@ -497,7 +497,7 @@ pub struct FieldToList {
 }
 
 antt_elab::shaped! {
-/// The bound that cut short a search for the proof of a side condition, of `simp`'s or of `rw`'s.
+/// The bound that cut short a search for the prof of a side condition, of `simp`'s or of `rw`'s.
 pub enum BoundMet {
     /// a branch came to be `most` deep, with more still to try
     Depth { most: u32 },
@@ -508,7 +508,7 @@ pub enum BoundMet {
 
 antt_elab::shaped! {
 /// How the rounds of a rewriting go on for ever (spec §4.13, "What goes on for ever"). The first two are seen: a round begins with the goal that an earlier round began with. The other two are rules of thumb: the rounds are stopped
-/// without proof that they would never end.
+/// without prof that they would never end.
 pub enum ForEver {
     /// the equations undo one another
     UndoOneAnother {
@@ -518,7 +518,7 @@ pub enum ForEver {
     },
     /// one equation does it alone: what it rewrites a term to computes back to that term
     ComputesBack { entry: Entry },
-    /// the equation has rewritten a term to one that contains that same term, and then that copy too, `rounds` rounds in a row
+    /// the equation has rewritten a term to one that contains that same term, and then that copy to, `rounds` rounds in a row
     PutsItsOwnTermBack { entry: Entry, rounds: usize },
     /// what the equation rewrites a term to holds an instance of the side that it rewrites, whatever its arguments are, and it has been applied to its own result `rounds` rounds in a row
     FitsItsOwnResult { entry: Entry, rounds: usize },
@@ -526,7 +526,7 @@ pub enum ForEver {
 }
 
 antt_elab::shaped! {
-/// Why the rewriting of a goal of `search`'s was stopped, and the goal left as it stood.
+/// Why the rewriting of a goal of `search`'s was stopped, and the goal left as it stod.
 pub enum RewritingStopped {
     /// it had made as many rounds as one rewriting may make
     AfterItsRounds { rounds: usize },
@@ -541,7 +541,7 @@ pub struct Wanted {
     pub equation: Entry,
     /// the goal that it fits a part of, if that is not the call's own: one that the search came to
     pub fits_a_part_of: Option<ShownTerm>,
-    /// the premise of which no proof was found
+    /// the premise of which no prof was found
     pub premise: ShownTerm,
 }
 }
@@ -578,7 +578,7 @@ impl Worded for Finding {
             } => {
                 let (what, it, over) = match gives {
                     Gives::AFunction => (
-                        "function, from a proof of what is left to a proof of what stood (or back, for `simp L at h`),",
+                        "function, from a prof of what is left to a prof of what stod (or back, for `simp L at h`),",
                         "The function",
                         ", of ",
                     ),
@@ -603,7 +603,7 @@ impl Worded for Finding {
             }
             Finding::GoalIsNotDetermined { refusal } => {
                 to.words("`search`: ").held(refusal).words(
-                    ". `search` needs the goal fully determined before it looks for a proof",
+                    ". `search` needs the goal fully determined before it loks for a prof",
                 );
             }
             Finding::LevelIsNotDetermined { refusal } => {
@@ -656,7 +656,7 @@ impl Worded for Finding {
                 no_atoms_of,
                 not_used,
                 not_evaluated,
-                look_up_is_shut,
+                lok_up_is_shut,
             } => {
                 to.words("`reify`: no clause of the evaluator reads `")
                     .term(term);
@@ -676,10 +676,10 @@ impl Worded for Finding {
                 if !not_used.is_empty() {
                     to.words(reify::NOT_USED[1]);
                 }
-                if *look_up_is_shut {
-                    to.words(". The clause for atoms names a field of the goal, but is no look-up in it that computes here");
+                if *lok_up_is_shut {
+                    to.words(". The clause for atoms names a field of the goal, but is no lok-up in it that computes here");
                     (to.advice_that_may_not_bear())
-                        .words("the clause has to be the look-up alone; if it is, name the look-up in the `unfolding` line");
+                        .words("the clause has to be the lok-up alone; if it is, name the lok-up in the `unfolding` line");
                 } else if let Some(constructor) = not_evaluated {
                     to.words(". The clause for `").name(constructor);
                     to.words("` hands an expression to no evaluator that unfolds here");
@@ -760,20 +760,20 @@ impl Worded for Finding {
                 to.words(". If the type hides one, state it as `a ≡ b` or `A ↔ B`, or name what hides it in an `unfolding` line; else leave the mark out");
             }
             Finding::NoEquationApplies { none } => none.word(to),
-            Finding::NoInstance { looked } => {
-                let whole = looked.rewrites.in_words();
+            Finding::NoInstance { loked } => {
+                let whole = loked.rewrites.in_words();
                 to.words("`simp` found no instance of an equation of the list ");
-                if let OfIff::EveryEquation = looked.of_iff {
+                if let OfIff::EveryEquation = loked.of_iff {
                     to.words("where it is tried in ").words(whole).words(" `");
-                    to.term(&looked.whole).words("`");
+                    to.term(&loked.whole).words("`");
                 } else {
-                    to.words("in ").words(whole).words(" `").term(&looked.whole);
-                    to.words("`. `simp` looks at what that computes to: a term that the print shows may have computed away");
+                    to.words("in ").words(whole).words(" `").term(&loked.whole);
+                    to.words("`. `simp` loks at what that computes to: a term that the print shows may have computed away");
                 }
-                looked.where_an_iff_is_tried(to);
+                loked.where_an_iff_is_tried(to);
             }
-            Finding::NoProof { searched } => searched.say(None, to),
-            Finding::NoProofWithinItsBounds { met, searched } => searched.say(Some(met), to),
+            Finding::NoProf { searched } => searched.say(None, to),
+            Finding::NoProfWithinItsBounds { met, searched } => searched.say(Some(met), to),
             Finding::SideToFindIsABareVariable { entry, entry_is } => {
                 let written = &entry.written;
                 to.words("`simp`: the side of `").quoted(written);
@@ -786,7 +786,7 @@ impl Worded for Finding {
                         to.quoted(written).words(" … i`, or prove it by `search ");
                         to.quoted(written).words("`");
                     }
-                    // (`rw` refuses such an equation too, so it is not advised)
+                    // (`rw` refuses such an equation to, so it is not advised)
                     EntryIs::ADefinitionOrATerm => {
                         to.words(FOR_EVER).advice();
                         to.words("write the argument that the bare side of `");
@@ -826,11 +826,11 @@ impl ByTheClosure {
                 )
                 .words(match cut_short {
                     true => "goes further, and says what it left out",
-                    false => "goes further, and says which equations it took",
+                    false => "goes further, and says which equations it tok",
                 });
             }
-            ByTheClosure::NoProofIsWellTyped => {
-                to.words(". Congruence closure joins the goal's two sides, but no proof that it gives is well typed: `cc` in place of `search` may prove the goal, and otherwise tells more");
+            ByTheClosure::NoProfIsWellTyped => {
+                to.words(". Congruence closure joins the goal's two sides, but no prof that it gives is well typed: `cc` in place of `search` may prove the goal, and otherwise tells more");
             }
         }
     }
@@ -838,9 +838,9 @@ impl ByTheClosure {
 
 impl Worded for NoneApplied {
     fn word(&self, to: &mut Wording) {
-        let whole = self.looked.rewrites.in_words();
+        let whole = self.loked.rewrites.in_words();
         to.words("`simp`: no equation of the list can be applied in ");
-        to.words(whole).words(" `").term(&self.looked.whole);
+        to.words(whole).words(" `").term(&self.loked.whole);
         to.words("`. Why each equation of the list was not applied: ");
         to.list(&self.not_applied, "; ", |to, one| {
             to.clause(one);
@@ -850,7 +850,7 @@ impl Worded for NoneApplied {
         let an_argument_is_wanted = (self.not_applied.iter())
             .any(|one| matches!(one.why, WhyNot::ArgumentNotSupplied { .. }));
         if an_argument_is_wanted {
-            to.words(". Where an equation, other than a congruence, fits a part and leaves an argument open, this is tried for the argument: an entry of the list that has exactly its type; for a path, `refl`, then `simp` by the same list. If nothing later in the equation depends on the argument, these too: a hypothesis of its type; a hypothesis that is a function, or a lemma of the list or of its sets that ends in no path, if that proves an instance of it (the lemma's own premises are proved in the same way, at most ");
+            to.words(". Where an equation, other than a congruence, fits a part and leaves an argument open, this is tried for the argument: an entry of the list that has exactly its type; for a path, `refl`, then `simp` by the same list. If nothing later in the equation depends on the argument, these to: a hypothesis of its type; a hypothesis that is a function, or a lemma of the list or of its sets that ends in no path, if that proves an instance of it (the lemma's own premises are proved in the same way, at most ");
             to.number(HEIGHT.into());
             to.words(" lemmas deep and ");
             to.number(FITS.into());
@@ -858,7 +858,7 @@ impl Worded for NoneApplied {
             to.words(whole);
             to.words(" around that part, and those of the variables in scope that can be written where the call stands: not one bound as `_`, an implicit argument that the text does not bind, an `elim`'s scrutinee inside its cases, or an induction hypothesis that no pattern names, which in a clause is the result of a recursive call; and a `where`-bound definition is no variable");
         }
-        self.looked.where_an_iff_is_tried(to);
+        self.loked.where_an_iff_is_tried(to);
         if self.besides.is_some() {
             to.words(". Besides, ");
         }
@@ -914,7 +914,7 @@ impl Worded for NotApplied {
                 at_a_numeral,
                 a_field_has_it,
             } => {
-                to.words("a part looks like an instance of `");
+                to.words("a part loks like an instance of `");
                 to.quoted(e);
                 to.words("`, but the match does not settle one of its arguments, and nothing supplies that argument");
                 if let Some(of_type) = of_type {
@@ -933,12 +933,12 @@ impl Worded for NotApplied {
                 }
             }
             WhyNot::LevelNotShown => {
-                to.words("a part looks like an instance of `");
+                to.words("a part loks like an instance of `");
                 to.quoted(e);
                 to.words("`, but neither that part nor a listed record shows one of its level parameters: write its level arguments");
             }
             WhyNot::ArgumentOfACongruenceNotShown => {
-                to.words("a part looks like an instance of the congruence `");
+                to.words("a part loks like an instance of the congruence `");
                 to.quoted(e);
                 to.words("`, but does not show one of its arguments, and `simp` proves no side condition for a congruence: write that argument");
             }
@@ -950,12 +950,12 @@ impl Worded for NotApplied {
                 to.words("` applied to what that part becomes is ill typed: it may fix a universe level, or ask that two parts become the same type. List a congruence that is general enough");
             }
             WhyNot::ArgumentNotOfItsType => {
-                to.words("a part looks like an instance of `");
+                to.words("a part loks like an instance of `");
                 to.quoted(e);
                 to.words("`, but `simp` could not confirm that what stands there for one of its arguments has that argument's type: write its arguments");
             }
             WhyNot::IllTypedAsSettled { by } => {
-                to.words("a part looks like an instance of `");
+                to.words("a part loks like an instance of `");
                 to.quoted(e);
                 to.words("`, but with the arguments that ");
                 if by.is_empty() {
@@ -984,27 +984,27 @@ impl Worded for ForEver {
             ForEver::ComputesBack { entry } => {
                 to.words("`simp` came back to a goal that it had already rewritten: what `")
                     .quoted(&entry.written)
-                    .words("` rewrites a term to computes back to that term, so `simp` would apply it for ever. Take it out of the list; if the proof needs it, apply it by hand");
+                    .words("` rewrites a term to computes back to that term, so `simp` would apply it for ever. Take it out of the list; if the prof needs it, apply it by hand");
             }
             ForEver::PutsItsOwnTermBack { entry, rounds } => {
                 let e = &entry.written;
-                to.words("`").quoted(e).words("` has rewritten a term to one that contains that same term, and then that copy too, ");
+                to.words("`").quoted(e).words("` has rewritten a term to one that contains that same term, and then that copy to, ");
                 to.number(*rounds as u64).words(
-                    " rounds in a row. `simp` stops here by a rule of thumb, without proof that `",
+                    " rounds in a row. `simp` stops here by a rule of thumb, without prof that `",
                 );
                 to.quoted(e).words("` would be applied for ever. Take `");
                 to.quoted(e)
-                    .words("` out of the list; if the proof needs it, apply it by hand");
+                    .words("` out of the list; if the prof needs it, apply it by hand");
             }
             ForEver::FitsItsOwnResult { entry, rounds } => {
                 let e = &entry.written;
                 to.words("`").quoted(e).words("` fits its own result again, whatever its arguments are: what it rewrites a term to holds an instance of the side that it rewrites. `simp` has applied it to its own result ");
                 to.number(*rounds as u64).words(
-                    " rounds in a row, and stops here by a rule of thumb, without proof that `",
+                    " rounds in a row, and stops here by a rule of thumb, without prof that `",
                 );
                 to.quoted(e).words("` would be applied for ever. Take `");
                 to.quoted(e)
-                    .words("` out of the list; if the proof needs it, apply it by hand");
+                    .words("` out of the list; if the prof needs it, apply it by hand");
             }
         }
     }
@@ -1016,10 +1016,10 @@ impl Worded for RewritingStopped {
             RewritingStopped::AfterItsRounds { rounds } => {
                 to.words("the rewriting of a goal was given up after ")
                     .number(*rounds as u64)
-                    .words(" rounds, and that goal was left as it stood. Rewrite it by hand, with `rw` or `simp`");
+                    .words(" rounds, and that goal was left as it stod. Rewrite it by hand, with `rw` or `simp`");
             }
             RewritingStopped::WouldNeverEnd { why } => {
-                to.words("a goal was left as it stood, because to rewrite it, as `simp` does, would never end. ")
+                to.words("a goal was left as it stod, because to rewrite it, as `simp` does, would never end. ")
                     .clause(why);
             }
         }
@@ -1080,7 +1080,7 @@ pub(crate) const TRIED_WITH_A_LIST: [&str; 2] = [
 
 /// What stands between the two where the list holds `omega`'s kit.
 pub(crate) const TRIED_WITH_OMEGA: &str =
-    " At a goal of arithmetic `omega` is tried too, since the list holds its set.";
+    " At a goal of arithmetic `omega` is tried to, since the list holds its set.";
 
 /// The standing paragraph on what a `search` with no list tries.
 const TRIED_WITH_NO_LIST: &str = "what is tried: the hypotheses, which are the variables that can be written where the call stands, applied backward; their fields; then congruence closure. antt's docs/primer-tactics.md has the order and the bounds, under `search L`. No lemma is tried, because this `search` has no list: give it the lemmas that it may apply, `search (lemma₁, lemma₂)`, or apply one by hand";
@@ -1088,7 +1088,7 @@ const TRIED_WITH_NO_LIST: &str = "what is tried: the hypotheses, which are the v
 impl Searched {
     /// The refusal's sentences, and the standing paragraph as advice. `met`: the bound that was met, if one was.
     pub(crate) fn say(&self, met: Option<&Met>, to: &mut Wording) {
-        to.words("`search`: no proof of `")
+        to.words("`search`: no prof of `")
             .term(&self.goal)
             .words("` was found. ");
         // (a refusal is cut at its end: so values that break the goal come first)
@@ -1102,7 +1102,7 @@ impl Searched {
         let (omega_was_asked, by_omega) = self.say_what_it_came_to(met, to);
         let mut lead = ". ";
         if let Some((refusal, false)) = by_grind {
-            to.words(". `grind` was asked too, since the list holds `arith`. In its own words: ")
+            to.words(". `grind` was asked to, since the list holds `arith`. In its own words: ")
                 .what_it_found(refusal);
             if let Some((_, true)) = by_omega {
                 lead = ". At the first part that is left, ";
@@ -1113,7 +1113,7 @@ impl Searched {
             came_to.say(lead, to);
         }
         if let Some(Met::ByGrind) = met {
-            to.advice().words("if a hypothesis computes long and the proof does not need it, bind it as `_`; or take `arith` out of the list; or give more steps by a larger `fits n` at the end of the call, or `steps n` where it has one");
+            to.advice().words("if a hypothesis computes long and the prof does not need it, bind it as `_`; or take `arith` out of the list; or give more steps by a larger `fits n` at the end of the call, or `steps n` where it has one");
             return;
         }
         // The standing paragraph says what `search` does, not what is wrong here: so in lines it comes after what was found. It is the same for every call with a list, but for a sentence more where
@@ -1133,8 +1133,8 @@ impl Searched {
         }
     }
 
-    /// Whether `grind`'s refusal, which is quoted, has [`Searched::shut`] too, or values that break the goal.
-    pub(crate) fn grind_tells_of_it(&self) -> bool {
+    /// Whether `grind`'s refusal, which is quoted, has [`Searched::shut`] to, or values that break the goal.
+    pub(crate) fn grind_tells_of_it(&self) -> bol {
         self.passes.iter().any(|pass| match pass {
             Pass::Grind { checked: true, .. } => true,
             Pass::Grind { refusal, .. } => grind::told::tells_of_a_private_field(refusal),
@@ -1147,7 +1147,7 @@ impl Searched {
         &self,
         met: Option<&Met>,
         to: &mut Wording,
-    ) -> (bool, Option<(&ByOmega, bool)>) {
+    ) -> (bol, Option<(&ByOmega, bol)>) {
         let by_grind = (self.passes.iter()).any(|it| matches!(it, Pass::Grind { .. }));
         let settled = !self.at_listed_terms.is_empty() && !by_grind;
         match met {
@@ -1188,11 +1188,11 @@ impl Searched {
             }
         }
         if settled {
-            to.words(". Its searches took these lemmas only at the listed terms that fit an argument of a record type: ");
+            to.words(". Its searches tok these lemmas only at the listed terms that fit an argument of a record type: ");
             to.list(&self.at_listed_terms, ", ", |to, entry| {
                 to.words("`").quoted(&entry.written).words("`");
             });
-            to.words(". To have them at other terms too, leave those terms out of the list, and bind by `let` those that are no hypotheses");
+            to.words(". To have them at other terms to, leave those terms out of the list, and bind by `let` those that are no hypotheses");
         }
         // (`grind` does use them)
         if self.entered_the_goal && !by_grind {
@@ -1207,7 +1207,7 @@ impl Searched {
                 to.words(". No hypothesis and no lemma of the list was found to fit the goal as it stands");
             }
             (false, _) => {
-                // (a bound of 0 lets no lemma be applied, so none has had its premises looked at)
+                // (a bound of 0 lets no lemma be applied, so none has had its premises loked at)
                 to.words(match self.depth == 0 || self.fits == 0 {
                     true => ". These fit the goal, and were not applied: ",
                     false => ". These fit the goal, but a premise of each was left unproved: ",
@@ -1230,7 +1230,7 @@ impl Searched {
                 });
             }
         }
-        // (an argument under a binder is passed over at first too, and then read)
+        // (an argument under a binder is passed over at first to, and then read)
         let unknowns = (self.passes.iter()).any(|it| matches!(it, Pass::WithUnknowns))
             && !(self.passes.iter()).any(|it| matches!(it, Pass::UnderBinders { .. }));
         if unknowns && met.is_none() && self.lists_a_bare_name && !self.fitting.is_empty() {
@@ -1243,7 +1243,7 @@ impl Searched {
             });
         }
         if !self.fields_left_unproved.is_empty() {
-            to.words(". Of the goal's own fields, no proof was found of ")
+            to.words(". Of the goal's own fields, no prof was found of ")
                 .list(&self.fields_left_unproved, ", ", |to, field| {
                     to.words("`.").name(field).words("`");
                 });
@@ -1265,7 +1265,7 @@ impl Searched {
     pub(crate) fn say_what_was_tried_besides(
         &self,
         to: &mut Wording,
-    ) -> (bool, Option<(&ByOmega, bool)>) {
+    ) -> (bol, Option<(&ByOmega, bol)>) {
         let passes = &self.passes;
         // EACH SENTENCE FROM HERE ON OPENS WITH ". " AND ENDS WITH NO FULL STOP: any of them may be the last, and what was found ends in none (the printer puts "; " after it).
         // A search that found nothing is told only where the reader can do something about it. First, of the goal itself, what the search that rewrites remembers.
@@ -1286,7 +1286,7 @@ impl Searched {
                             .term(goal)
                             .words("`, which the search came to"),
                     };
-                    to.words(", and was not applied there: no proof was found of its premise `")
+                    to.words(", and was not applied there: no prof was found of its premise `")
                         .term(&one.premise)
                         .words("`");
                 }
@@ -1305,7 +1305,7 @@ impl Searched {
                 tried,
                 broke_off_after,
                 a_function,
-                not_looked_into,
+                not_loked_into,
             } = pass
             {
                 let whose = match self.has_a_list {
@@ -1329,7 +1329,7 @@ impl Searched {
                         }
                     }
                 }
-                not_looked_into.say(to, ". ", "");
+                not_loked_into.say(to, ". ", "");
             }
         }
         let any_field = (passes.iter())
@@ -1344,7 +1344,7 @@ impl Searched {
                 Pass::UnderBinders {
                     ended: Ended::BrokeOff { after },
                 } => {
-                    to.words(". A last search, which reads what stands under binders too, broke off: it may take ")
+                    to.words(". A last search, which reads what stands under binders to, broke off: it may take ")
                         .number(*after)
                         .words(" steps. List the lemma that is meant with its arguments, or apply it by hand");
                 }
@@ -1383,14 +1383,14 @@ impl Searched {
                 Pass::AFactLeftOut { lemma } => {
                     to.words(". A fact that `")
                         .quoted(&lemma.written)
-                        .words("` yields, and maybe others, was left out: looking at it took over ")
+                        .words("` yields, and maybe others, was left out: loking at it tok over ")
                         .number(ONE_LOOK)
                         .words(" steps. If it is wanted, write the lemma, applied to its arguments, in the call's list");
                 }
                 Pass::EveryPremise {
                     ended: Ended::BrokeOff { after },
                 } => {
-                    to.words(". The search in which each premise that shows an argument which the goal does not show is looked to in its turn broke off: it may take ")
+                    to.words(". The search in which each premise that shows an argument which the goal does not show is loked to in its turn broke off: it may take ")
                         .number(*after)
                         .words(" steps. Give that argument by hand");
                 }
@@ -1422,7 +1422,7 @@ impl Searched {
                 Pass::AnEmptyType {
                     ended: Ended::BrokeOff { after },
                 } => {
-                    to.words(". The look for a proof of an empty type, which comes last, broke off after ")
+                    to.words(". The lok for a prof of an empty type, which comes last, broke off after ")
                         .number(*after)
                         .words(" steps: if the goal should follow from a hypothesis that ends in one, apply that by hand");
                 }
@@ -1513,22 +1513,22 @@ impl ByOmega {
         match self {
             ByOmega::GoalIsNotRead => {}
             ByOmega::Refused { refusal } => {
-                to.words(lead).words("`omega` was tried too, since the list holds its set, and it found no proof. In its own words: ")
+                to.words(lead).words("`omega` was tried to, since the list holds its set, and it found no prof. In its own words: ")
                     .what_it_found(refusal);
             }
             ByOmega::GivenUp { after } => {
-                to.words(lead).words("`omega` was tried too, since the list holds its set, and was given up after ")
+                to.words(lead).words("`omega` was tried to, since the list holds its set, and was given up after ")
                     .number(*after)
                     .words(" steps, which is what `search` gives it. Written in place of `search`, `omega` may take all the steps that a call may take");
             }
             ByOmega::RanToTheCeiling => {
-                to.words(lead).words("`omega` ran too long or too deep in one computation, so `search` went on without it. If a hypothesis computes long and the proof does not need it, bind it as `_`");
+                to.words(lead).words("`omega` ran to long or to deep in one computation, so `search` went on without it. If a hypothesis computes long and the prof does not need it, bind it as `_`");
             }
         }
     }
 }
 
-impl LookedIn {
+impl LokedIn {
     /// Where an equation that ends in `A ↔ B` is tried at all, if the list holds one.
     pub(crate) fn where_an_iff_is_tried(&self, to: &mut Wording) {
         if let OfIff::NoEquation = self.of_iff {
@@ -1541,5 +1541,5 @@ impl LookedIn {
     }
 }
 
-/// How many steps one look at a fact that the listed lemmas have yielded may take, and the work for the note on a proof.
+/// How many steps one lok at a fact that the listed lemmas have yielded may take, and the work for the note on a prof.
 pub(crate) const ONE_LOOK: u64 = 50_000;

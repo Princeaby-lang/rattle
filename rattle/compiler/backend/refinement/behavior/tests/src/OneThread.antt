@@ -4,9 +4,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌^◌
 from RattleBehavior.Behavior use
     Allows, Shows, Snapshot, Source, Status, at_most, exited, has_aborted, has_exited, has_returned,
     refusals_in, takes_at_most
-from RattleBehavior.Proofs.Behavior use steps_to
-from RattleBehaviorTests.Next use AfterStep, after_step, at_root
-from RattleBehaviorTests.OneCall use main, never_hangs, roomy, success, world_with
+from RattleBehavior.Profs.Behavior use steps_to
+from RattleBehaviorTests.Next use AfterStep, after_step, at_rot
+from RattleBehaviorTests.OneCall use main, never_hangs, romy, success, world_with
 from RattleDenotation.Operations use Call, Invocation, Op, call, for_frame, reserve, spawn
 from RattleDenotation.Platform use Event, spawn_refused
 from RattleDenotation.Program use Program
@@ -26,11 +26,11 @@ from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
 from RattleMemory.ThreadLocals use cleanup
 from RattleTrees.Node use Node, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root
-from native.Bool use eqb, leb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use eqb, leb
 from native.List use get_elem?, set
-from std.Bool use cond, false≢true, true
+from std.Bol use cond, false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -86,7 +86,7 @@ mod _ (size : ℕ) where
   }
 
   abbrev thread_source : Source
-  thread_source = record { program = one_thread; main = main; config = roomy }
+  thread_source = record { program = one_thread; main = main; config = romy }
 
   abbrev refusal : List Event
   refusal = [ spawn_refused size ]
@@ -116,11 +116,11 @@ mod _ (size : ℕ) where
       → Invariant (halted (returned value) world.trace)
       → AfterStep one_thread Invariant threads world me thread
   keeps_returning _ _ _ is_new _ goes_on _ =
-      goes_on _ (at_root (Returns success) _ [ pure ] has_entered)
+      goes_on _ (at_rot (Returns success) _ [ pure ] has_entered)
   keeps_returning _ _ _ has_entered _ goes_on _ =
-      goes_on _ (at_root (Returns success) _ [ pure ] is_returning)
+      goes_on _ (at_rot (Returns success) _ [ pure ] is_returning)
   keeps_returning _ _ _ {value} is_returning _ goes_on _ =
-      goes_on _ (at_root (Returns value) _ [] has_ended)
+      goes_on _ (at_rot (Returns value) _ [] has_ended)
   keeps_returning _ _ me has_ended empty _ ends =
       (λ _. ends, λ id i. bind (get_elem? (sym empty i) id) (cleanup me id))
 
@@ -130,14 +130,14 @@ mod _ (size : ℕ) where
       → world.trace ≡ []
       → AfterStep one_thread Invariant [ only ] world 0 thread
   gets_to_spawn _ _ is_calling empty quiet =
-      (empty, inl (at_root WillSpawn _ [ pure ] is_entering, quiet))
+      (empty, inl (at_rot WillSpawn _ [ pure ] is_entering, quiet))
   gets_to_spawn _ _ is_entering empty quiet =
-      (empty, inl (at_root WillSpawn _ [ pure ] is_spawning, quiet))
+      (empty, inl (at_rot WillSpawn _ [ pure ] is_spawning, quiet))
   gets_to_spawn _ _ is_spawning empty quiet = ((empty,
-        at_root (Returns success) _ [ pure ] is_returning, is_new),
+        at_rot (Returns success) _ [ pure ] is_returning, is_new),
       (empty,
       inr
-        (at_root (Returns failure) _ [ pure ] is_returning, ap (λ trace. trace ++ refusal) quiet)))
+        (at_rot (Returns failure) _ [ pure ] is_returning, ap (λ trace. trace ++ refusal) quiet)))
 
   what_follows : (threads : List Thread) (world : World) (me : ThreadId) (thread : Thread)
       → get_elem? threads me ≡ some thread
@@ -200,7 +200,7 @@ mod _ (size : ℕ) where
           [ before ]
           (world_with old)
           0 before
-          (running [ at_node (root (node top)) callers ] (world_with new))
+          (running [ at_node (rot (node top)) callers ] (world_with new))
       → Step one_thread
           (running [ before ] (world_with old))
           (running [ at_node top callers ] (world_with new))
@@ -209,7 +209,7 @@ mod _ (size : ℕ) where
         (λ own.
           Step one_thread (running [ before ] (world_with old))
             (running [ at_node own callers ] (world_with new)))
-        (root-node top) (schedules _ _ 0 before refl refl move)
+        (rot-node top) (schedules _ _ 0 before refl refl move)
 
   step_at : (time : ℕ) → Step one_thread (state_at time) (state_at (suc time))
   step_at zero = arrives _ [ pure ] (moves (calls main pure []))
@@ -224,9 +224,9 @@ mod _ (size : ℕ) where
   no_accesses (suc (suc (suc (suc (suc _))))) = refl
   no_accesses _ = refl
 
-none_too_old : (writes : List Message) → all (λ (write : Message). leb 0 write.access) writes ≡ true
-none_too_old [] = refl
-none_too_old (_ ∷ rest) = grind_qf only (none_too_old rest)
+none_to_old : (writes : List Message) → all (λ (write : Message). leb 0 write.access) writes ≡ true
+none_to_old [] = refl
+none_to_old (_ ∷ rest) = grind_qf only (none_to_old rest)
 
 a_larger_map_is_no_excuse : ¬ (Allows (thread_source 4096) never_hangs λ _. refused_a_large_map)
 a_larger_map_is_no_excuse allowed = ∥∥₁_elim allowed ⊥_prop λ why.
@@ -234,7 +234,7 @@ a_larger_map_is_no_excuse allowed = ∥∥₁_elim allowed ⊥_prop λ why.
       after_steps 4096 (steps_to why.run (why.clock 0))
         (subst (Invariant 4096) (some-injective _ _ why.starts.1) (refl, inl (is_calling, refl))) in
     omega ((why.explains 0).3 (4096 + 8192),
-      ap (refusals_in (at_most (4096 + 8192)) (takes_at_most roomy (4096 + 8192)))
+      ap (refusals_in (at_most (4096 + 8192)) (takes_at_most romy (4096 + 8192)))
         (failure_needs_refusal 4096 (why.explains 0).0 holds refl))
 
 -- With the overhead, this stack takes 1 MiB.
@@ -258,7 +258,7 @@ a_map_as_large_is_one =
         to_threads =
             λ _ now. (suc (suc (suc (suc (suc now)))), omega, λ never. absurd (false≢true never));
         to_writes = λ now. (0,
-            λ time _. rw (no_accesses 0xF_E000 now) (none_too_old (missed_writes (run.step time))));
+            λ time _. rw (no_accesses 0xF_E000 now) (none_to_old (missed_writes (run.step time))));
       };
       clock = λ time. suc (suc (suc (suc (suc time))));
       never_goes_back = λ time. omega;

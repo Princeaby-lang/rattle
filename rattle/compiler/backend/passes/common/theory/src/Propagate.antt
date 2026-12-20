@@ -11,20 +11,20 @@ from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, Function, Local, Mode, Operand, Place, Rvalue, Statement, Ty,
-    TypeDefinition, TypeId, VectorOp, abort, add, addr, address_of, assign, binary, block, bool,
+    TypeDefinition, TypeId, VectorOp, abort, add, addr, address_of, assign, binary, block, bol,
     constant, construct, copy, default_repr, deref, each_lane, element_of, exit, extract, field_of,
-    from_array, further, int, intrinsic, isize, label, lane_indices, load, local_types, loop, mul,
+    from_array, further, int, intrinsic, isize, label, lane_indices, load, local_types, lop, mul,
     operand, return, shuffle, shuffle_by, skip, store, strict, switch, u32, u8, unaligned, unit,
     unreachable, usize, variant_at, variant_of, vector, with_addr, with_storage, wrapping, ◌⨾◌
 from RattleLanguage.Types use Concrete, GenericArgs, array_of, instance_of, simd_of, variants_of
-from RattleLanguage.Value use bool, int, unit
+from RattleLanguage.Value use bol, int, unit
 from RattleMirOptimizer.Operands use
     DefinitionBy, EachBy, IsCond, IsSwitch, PlaceBy, RvalueBy, arm_for, have_layouts, is_among,
     with_body
 from RattleMirOptimizer.Vectors use SameVector
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -42,8 +42,8 @@ pub data Fact : Type 0 where
   has_field : (variant index : ℕ) → Operand → Fact
   -- The three steps of `addr(pointer) + count * size_of(ty)`.
   is_address : (pointer : Operand) → Fact
-  is_scaled : (count : Operand) → Ty → (wraps : Bool) → Fact
-  is_further : (pointer count : Operand) → Ty → (wraps : Bool) → Fact
+  is_scaled : (count : Operand) → Ty → (wraps : Bol) → Fact
+  is_further : (pointer count : Operand) → Ty → (wraps : Bol) → Fact
   has_numbers : List ℕ → Fact  -- as its fields or lanes
   has_lanes : List Operand → Fact  -- which are constants
 
@@ -58,18 +58,18 @@ pub record Implies (more fewer : Facts) : Type 0 where
   pub has : (x : Local) (fact : Fact) → Knows fewer x fact → Knows more x fact
 
 mod _ (x : Local) where
-  abbrev pub operand_ignores : Operand → Bool
+  abbrev pub operand_ignores : Operand → Bol
   operand_ignores (copy y) = not (eqb y x)
   operand_ignores _ = true
 
-  abbrev pub place_ignores : Place → Bool
+  abbrev pub place_ignores : Place → Bol
   place_ignores (deref a _) = operand_ignores a
   place_ignores (field_of place _ _) = place_ignores place
   place_ignores (element_of place a) = place_ignores place && operand_ignores a
   place_ignores (further place a) = place_ignores place && operand_ignores a
   place_ignores (unaligned place) = place_ignores place
 
-  abbrev pub ignores : Fact → Bool
+  abbrev pub ignores : Fact → Bol
   ignores (equals a) = operand_ignores a
   ignores (points_to place) = place_ignores place
   ignores (has_variant _) = true
@@ -163,7 +163,7 @@ pub data Picks (context : Context) (i : Local) (bits : ℕ) : Place → Place �
       → Picks context i bits (field_of p variant index) (field_of q variant index)
 
 -- How a step of a pointer computes its bytes and its address.
-abbrev pub step_mode : (wraps : Bool) → Mode
+abbrev pub step_mode : (wraps : Bol) → Mode
 step_mode wraps = cond wraps wrapping strict
 
 mod _ (context : Context) (facts : Facts) where
@@ -180,12 +180,12 @@ mod _ (context : Context) (facts : Facts) where
         → Yields (construct ty variant fields) (has_field variant index a)
     yields_address : (pointer : Operand) (others : List Operand)
         → Yields (intrinsic addr (pointer ∷ others)) (is_address pointer)
-    yields_scaled : (count : Operand) (ty : Ty) (size : ℕ) (wraps : Bool)
+    yields_scaled : (count : Operand) (ty : Ty) (size : ℕ) (wraps : Bol)
         → HasSize context ty size
         → Yields
             (binary (mul (step_mode wraps)) usize count (constant usize size))
             (is_scaled count ty wraps)
-    yields_further : (start bytes : Local) (pointer count : Operand) (ty : Ty) (wraps : Bool)
+    yields_further : (start bytes : Local) (pointer count : Operand) (ty : Ty) (wraps : Bol)
         → Knows facts start (is_address pointer)
         → Knows facts bytes (is_scaled count ty wraps)
         → Yields
@@ -243,7 +243,7 @@ mod _ (context : Context) (facts : Facts) where
     composed_address : {p q : Place} → Composed p q → Simplifies (address_of p) (address_of q)
     composed_variant : {p q : Place} → Composed p q → Simplifies (variant_at p) (variant_at q)
     counted_address :
-        {q : Place} (address : Local) (pointer count : Operand) (ty : Ty) (wraps : Bool)
+        {q : Place} (address : Local) (pointer count : Operand) (ty : Ty) (wraps : Bol)
         → Knows facts address (is_further pointer count ty wraps)
         → Composed (further (deref pointer ty) count) q
         → Simplifies (intrinsic with_addr [ pointer, copy address ]) (address_of q)
@@ -290,14 +290,14 @@ pub data Replaced (types : List Ty) (facts : Facts) : Operand → Operand → Ty
   by_unit :
       (x : Local) → get_elem? types x ≡ some unit → Replaced types facts (copy x) (constant unit 0)
 
-abbrev pub can_branch_on : Ty → Bool
-can_branch_on bool = true
+abbrev pub can_branch_on : Ty → Bol
+can_branch_on bol = true
 can_branch_on (int _) = true
 can_branch_on usize = true
 can_branch_on isize = true
 can_branch_on _ = false
 
-abbrev pub is_whole : Ty → Bool
+abbrev pub is_whole : Ty → Bol
 is_whole (int _) = true
 is_whole usize = true
 is_whole isize = true
@@ -357,7 +357,7 @@ Covers (some _) none = ⊥
 
 -- The new function has the old one's locals, and then more.
 mod _ (context : Context) (old_types new_types : List Ty) where
-  -- `exits` has the facts that each enclosing block or loop expects, from the innermost.
+  -- `exits` has the facts that each enclosing block or lop expects, from the innermost.
   pub data Propagated
       : (exits : List Ending) (before : Facts) (old new : Body) → Ending → Type 0 where
     nothing_left :
@@ -511,18 +511,18 @@ mod _ (context : Context) (old_types new_types : List Ty) where
     of_block : {exits : List Ending} {facts : Facts} {old new : Body} {after : Ending}
         → Propagated (after ∷ exits) facts old new after
         → Propagated exits facts (block old ⨾ skip) (block new ⨾ skip) after
-    of_loop : {exits : List Ending} {facts : Facts} {old new : Body}
+    of_lop : {exits : List Ending} {facts : Facts} {old new : Body}
         → Propagated (some facts ∷ exits) facts old new (some facts)
-        → Propagated exits facts (loop old ⨾ skip) (loop new ⨾ skip) none
-    -- One turn of a loop is written out. An exit to the loop's top is an exit from the block.
+        → Propagated exits facts (lop old ⨾ skip) (lop new ⨾ skip) none
+    -- One turn of a lop is written out. An exit to the lop's top is an exit from the block.
     of_turn :
         {exits : List Ending} {facts middle : Facts} {old rest first later : Body} {after : Ending}
         → Propagated exits facts (block old ⨾ skip) first (some middle)
-        → Propagated exits middle (loop old ⨾ rest) later after
-        → Propagated exits facts (loop old ⨾ rest) (append first later) after
+        → Propagated exits middle (lop old ⨾ rest) later after
+        → Propagated exits facts (lop old ⨾ rest) (append first later) after
     of_last_turn : {exits : List Ending} {facts : Facts} {old first : Body} (rest : Body)
         → Propagated exits facts (block old ⨾ skip) first none
-        → Propagated exits facts (loop old ⨾ rest) first none
+        → Propagated exits facts (lop old ⨾ rest) first none
     of_exit : {exits : List Ending} {facts : Facts} (depth : ℕ)
         → ((wanted : Ending) → get_elem? exits depth ≡ some wanted → Covers (some facts) wanted)
         → Propagated exits facts (exit depth ⨾ skip) (exit depth ⨾ skip) none

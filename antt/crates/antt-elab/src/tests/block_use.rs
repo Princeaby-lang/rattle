@@ -93,7 +93,7 @@ mod _ (i : 𝕀) (φ : 𝔽) (p : zero ≡ zero) where
 ";
 
 fn with<R: Send + 'static>(
-    for_a_report: bool,
+    for_a_report: bol,
     f: impl FnOnce(&Checked) -> R + Send + 'static,
 ) -> R {
     antt_terms::with_large_stack(move |stack| {
@@ -113,7 +113,7 @@ fn of<'c>(c: &'c Checked, n: &str) -> Option<&'c BlockUse> {
 }
 
 /// The names of the parameters at which `mask` holds.
-fn names<'u>(u: &'u BlockUse, mask: &[bool]) -> Vec<&'u str> {
+fn names<'u>(u: &'u BlockUse, mask: &[bol]) -> Vec<&'u str> {
     (u.parameters.iter().zip(mask))
         .filter(|(_, on)| **on)
         .map(|(name, _)| name.as_str())

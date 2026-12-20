@@ -38,7 +38,7 @@ from Rattle.to_mid.specs.Lemmas.Building.Bridging use
     Extends, is_spared, own_is_writable, same_home, same_pieces, travels_computes
 from Rattle.to_mid.specs.Lemmas.Building.Lists use get_elem?-map
 from Rattle.to_mid.specs.Lemmas.Building.Writing use whole_start
-from Rattle.to_mid.specs.Lemmas.Calls.Passing use has_room, has_width, is_direct
+from Rattle.to_mid.specs.Lemmas.Calls.Passing use has_rom, has_width, is_direct
 from Rattle.to_mid.specs.Lemmas.Moving.Keeping use own_home, own_is_free
 from Rattle.to_mid.specs.Lemmas.Values.Denoting use home_address, writable_reads
 from Rattle.to_mid.types use
@@ -50,18 +50,18 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Return use in_padded
 from RattleDenotation.Context use concrete, has_type
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Value
 from RattleLemmas.Memory use can_read, can_write
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use false, false≢true, true, ◌||◌
+from std.Bol use false, false≢true, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -186,13 +186,13 @@ below_top : (low offset size area high start from : ℕ)
     → start + size ≤ from
 below_top _ _ _ _ _ _ _ is_start inside placed above = omega only (is_start, inside, placed, above)
 
-has_no_room : (passing : Passing) (size total : ℕ)
+has_no_rom : (passing : Passing) (size total : ℕ)
     → passing ≡ not_passed
     → total ≡ length (places_for passing none_taken)
     → (¬ (passing ≡ by_address) → size ≤ 8 * total)
     → size ≡ 0
-has_no_room not_passed _ _ _ empty fits = omega only (empty, fits λ never. cc only never)
-has_no_room _ _ _ never _ _ = absurd (cc only never)
+has_no_rom not_passed _ _ _ empty fits = omega only (empty, fits λ never. cc only never)
+has_no_rom _ _ _ never _ _ = absurd (cc only never)
 
 mod _ (it : Run) (now : MirState) {any_bytes : Bytes}
     (valid : IsWellFormed (setting_of it.call) now.memory any_bytes) where
@@ -345,7 +345,7 @@ mod _ {old new : Lowering} {before after : Parameters} {local : ℕ}
     fits_words differs =
         let (own, _, size, passing) = own_type in
         rw (step.has_count, size, passing)
-          (has_room it.context is_for_x86 own λ same. differs (passing ∙ same))
+          (has_rom it.context is_for_x86 own λ same. differs (passing ∙ same))
 
     home_lies : (offset : ℕ)
         → home_of fitted.out step.home ≡ in_area offset
@@ -562,7 +562,7 @@ mod _ {old new : Lowering} {before after : Parameters} {local : ℕ}
                   rw (is_found, listed, ← due.passing)
                     (waits.1.spells i
                       (λ unpassed. omega only (within,
-                        has_no_room step.passing step.home.size _ (sym due.passing ∙ unpassed)
+                        has_no_rom step.passing step.home.size _ (sym due.passing ∙ unpassed)
                           step.has_count fits_words))
                       (subst⁻¹ (i <◌) value_size within)))
 

@@ -27,7 +27,7 @@ from Rattle.to_mid.types use builder-Builder as Builder, value-Piece as Piece
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
 from RattleLemmas.Memory use Permission, update
 from native.List use drop, drop_left, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -119,16 +119,16 @@ advances_then {a} first second = record {
 }
 
 abbrev pub SparesIn :
-    (old new : Builder) (writes : List Piece → ℕ → Bool) (May : World → Regs → ℕ → Type 0)
+    (old new : Builder) (writes : List Piece → ℕ → Bol) (May : World → Regs → ℕ → Type 0)
     → World
     → Regs
     → (new_regs : Regs) (new : Bytes) → Type 0
 SparesIn old new writes May world regs =
-    Spares old new world.area world.room (writes world.pieces) (May world regs) regs world.memory.at
+    Spares old new world.area world.rom (writes world.pieces) (May world regs) regs world.memory.at
 
 pub spares_less :
-    {old new : Builder} {base area : ℕ} {first : ℕ → Bool} {First : ℕ → Type 0} {regs : Regs}
-    {bytes : Bytes} {new_regs : Regs} {new_bytes : Bytes} (writes : ℕ → Bool) (May : ℕ → Type 0)
+    {old new : Builder} {base area : ℕ} {first : ℕ → Bol} {First : ℕ → Type 0} {regs : Regs}
+    {bytes : Bytes} {new_regs : Regs} {new_bytes : Bytes} (writes : ℕ → Bol) (May : ℕ → Type 0)
     → Spares old new base area first First regs bytes new_regs new_bytes
     → ((register : ℕ) → writes register ≡ false → first register ≡ false)
     → ((it : ℕ) → First it → May it)
@@ -144,16 +144,16 @@ spares_less _ _ spares fewer within = record {
 }
 
 pub spares_then :
-    {a b c : Builder} {base area : ℕ} {writes : ℕ → Bool} {May : ℕ → Type 0} {regs : Regs}
+    {a b c : Builder} {base area : ℕ} {writes : ℕ → Bol} {May : ℕ → Type 0} {regs : Regs}
     {bytes : Bytes} {later_regs : Regs} {later : Bytes} {new_regs : Regs} {new : Bytes}
     → Advances a b
     → Advances b c
     → Spares a b base area writes May regs bytes later_regs later
     → Spares b c base area writes May later_regs later new_regs new
     → Spares a c base area writes May regs bytes new_regs new
-spares_then sooner afterwards first second = record {
+spares_then soner afterwards first second = record {
   registers = λ register kept unwritten.
-      second.registers register (omega only (kept, sooner.registers)) unwritten
+      second.registers register (omega only (kept, soner.registers)) unwritten
       ∙ first.registers register (omega only (kept, afterwards.registers)) unwritten;
   memory = λ it. elim (second.memory it) [
     | inl same ↦ elim (first.memory it) [
@@ -161,7 +161,7 @@ spares_then sooner afterwards first second = record {
       | inr (inl scratch) ↦ inr (inl (omega only (scratch, afterwards.depth)))
       | inr (inr may) ↦ inr (inr may)
     ]
-    | inr (inl scratch) ↦ inr (inl (omega only (scratch, sooner.depth)))
+    | inr (inl scratch) ↦ inr (inl (omega only (scratch, soner.depth)))
     | inr (inr may) ↦ inr (inr may)
   ];
   are_bytes = second.are_bytes;
@@ -178,9 +178,9 @@ still_scratch _ grows scratch = record {
 }
 
 pub moves_less :
-    {old new : Builder} {first_writes : List Piece → ℕ → Bool}
+    {old new : Builder} {first_writes : List Piece → ℕ → Bol}
     {FirstMay : World → Regs → ℕ → Type 0} {FirstNeeds : World → Regs → Type 0}
-    {First : World → Regs → Regs → Bytes → Type 0} (writes : List Piece → ℕ → Bool)
+    {First : World → Regs → Regs → Bytes → Type 0} (writes : List Piece → ℕ → Bol)
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0)
     (Gives : World → Regs → Regs → Bytes → Type 0)
     → Moves old new first_writes FirstMay FirstNeeds First
@@ -213,7 +213,7 @@ moves_less writes May _ _ moves implies = record {
 }
 
 -- What the second part needs and gives, from the state in which the first ends.
-pub record Then (a b c : Builder) (writes : List Piece → ℕ → Bool)
+pub record Then (a b c : Builder) (writes : List Piece → ℕ → Bol)
     (SecondMay : World → Regs → ℕ → Type 0) (SecondNeeds : World → Regs → Type 0)
     (Second : World → Regs → Regs → Bytes → Type 0) (May : ℕ → Type 0)
     (Gives : Regs → Bytes → Type 0) (later : World) (later_regs : Regs) : Type 0 where
@@ -226,7 +226,7 @@ pub record Then (a b c : Builder) (writes : List Piece → ℕ → Bool)
 
 -- The first part has the whole's rights and needs. `moves_less` makes it so.
 pub moves_then :
-    {a b c : Builder} {writes : List Piece → ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+    {a b c : Builder} {writes : List Piece → ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {First : World → Regs → Regs → Bytes → Type 0}
     {SecondMay : World → Regs → ℕ → Type 0} {SecondNeeds : World → Regs → Type 0}
     {Second : World → Regs → Regs → Bytes → Type 0} (Gives : World → Regs → Regs → Bytes → Type 0)
@@ -260,10 +260,10 @@ moves_then {b = b} {writes = writes} {May} _ first second joins = record {
               let world = world_at graph ground pieces bytes in
               let it = joins world regs later_regs later whole needs spares given in
               (spares.are_bytes, it.needs,
-                λ new_regs new (again, given_too).
+                λ new_regs new (again, given_to).
                   (spares_then first.advances second.advances spares
                       (spares_less (writes pieces) (May world regs) again (λ _ same. same) it.may),
-                    it.gives new_regs new again given_too)));
+                    it.gives new_regs new again given_to)));
 }
 
 -- ## From other contracts
@@ -272,7 +272,7 @@ abbrev pub Stays : World → Regs → (new_regs : Regs) (new : Bytes) → Type 0
 Stays world regs new_regs new = (new_regs ≡ regs) × (new ≡ world.memory.at)
 
 pub spares_all :
-    (old new : Builder) (base area : ℕ) (writes : ℕ → Bool) (May : ℕ → Type 0) (regs : Regs)
+    (old new : Builder) (base area : ℕ) (writes : ℕ → Bol) (May : ℕ → Type 0) (regs : Regs)
     (bytes : Bytes)
     → AreBytes bytes
     → Spares old new base area writes May regs bytes regs bytes
@@ -283,7 +283,7 @@ spares_all _ _ _ _ _ _ _ _ are_bytes = record {
 }
 
 pub moves_nothing :
-    {old new : Builder} (writes : List Piece → ℕ → Bool) (May : World → Regs → ℕ → Type 0)
+    {old new : Builder} (writes : List Piece → ℕ → Bol) (May : World → Regs → ℕ → Type 0)
     (Needs : World → Regs → Type 0)
     → Writes old new Nothing
     → Moves old new writes May Needs Stays
@@ -307,7 +307,7 @@ Leaves regs _ Goal (some (Effect.write memory)) = Goal regs memory.at
 
 -- One instruction, which isn't a call.
 pub moves_once :
-    {old new : Builder} (instruction : Inst) (writes : List Piece → ℕ → Bool)
+    {old new : Builder} (instruction : Inst) (writes : List Piece → ℕ → Bol)
     (May : World → Regs → ℕ → Type 0) (Needs : World → Regs → Type 0)
     (Gives : World → Regs → Regs → Bytes → Type 0)
     → Writes old new (Instructions [ instruction ])
@@ -388,7 +388,7 @@ mod _ {old new : Builder} {Needs Computed : World → Regs → Type 0}
   abbrev added : List Inst
   added = drop (length old.pending) new.pending
 
-  abbrev sample : Bool → World → Regs → Sample
+  abbrev sample : Bol → World → Regs → Sample
   sample is_checked world regs = record {
     start = old;
     world = world;
@@ -403,13 +403,13 @@ mod _ {old new : Builder} {Needs Computed : World → Regs → Type 0}
   abbrev IsWhole : World → Type 0
   IsWhole world = IsStart new.pieces world.pieces × IsStart new.graph.symbols world.symbols
 
-  record Ran (is_checked : Bool) (world : World) (regs : Regs) : Type 0 where
+  record Ran (is_checked : Bol) (world : World) (regs : Regs) : Type 0 where
     pieces : IsStart old.pieces world.pieces
     symbols : IsStart old.graph.symbols world.symbols
     runs : Runs (sample is_checked world regs) new
     holds : Computed world (after world added (count old) regs)
 
-  run : (is_checked : Bool) (world : World) (regs : Regs)
+  run : (is_checked : Bol) (world : World) (regs : Regs)
       → IsWhole world
       → (is_checked ≡ true → Needs world (after world added (count old) regs))
       → Ran is_checked world regs
@@ -437,7 +437,7 @@ mod _ {old new : Builder} {Needs Computed : World → Regs → Type 0}
   abbrev any_world : World
   any_world = record {
     area = 0;
-    room = 0;
+    rom = 0;
     memory = record {
       space = record {
         fixed = λ _. false;
@@ -545,7 +545,7 @@ mod _ {old new : Builder} {Needs Computed : World → Regs → Type 0}
                 λ _ _ (is_last, same). rw (is_last, same) (refl, keeps, holds)));
   }
 
-  pub moves_by_computing : (writes : List Piece → ℕ → Bool) (May : World → Regs → ℕ → Type 0)
+  pub moves_by_computing : (writes : List Piece → ℕ → Bol) (May : World → Regs → ℕ → Type 0)
       → Moves old new writes May NeedsLast GivesLast
   moves_by_computing _ _ = record {
     advances = computing_advances.0;
@@ -568,7 +568,7 @@ mod _ {old new : Builder} {Needs Computed : World → Regs → Type 0}
 
 -- The code computes what the second part works on.
 pub computes_then :
-    {a b c : Builder} {FirstNeeds Computed : World → Regs → Type 0} {writes : List Piece → ℕ → Bool}
+    {a b c : Builder} {FirstNeeds Computed : World → Regs → Type 0} {writes : List Piece → ℕ → Bol}
     {SecondMay : World → Regs → ℕ → Type 0} {SecondNeeds : World → Regs → Type 0}
     {Second : World → Regs → Regs → Bytes → Type 0} (May : World → Regs → ℕ → Type 0)
     (Needs : World → Regs → Type 0) (Gives : World → Regs → Regs → Bytes → Type 0)
@@ -600,10 +600,10 @@ computes_then {writes = writes} May Needs Gives computes second needs joins =
 
 abbrev pub InScratch : (old new : Builder) → World → Regs → ℕ → Type 0
 InScratch old new world _ it =
-    (world.area + old.depth ≤ it) × (it < world.area + new.depth) × (it < world.area + world.room)
+    (world.area + old.depth ≤ it) × (it < world.area + new.depth) × (it < world.area + world.rom)
 
 pub moves_in_scratch :
-    {old new : Builder} {writes : List Piece → ℕ → Bool} {Needs : World → Regs → Type 0}
+    {old new : Builder} {writes : List Piece → ℕ → Bol} {Needs : World → Regs → Type 0}
     {Gives : World → Regs → Regs → Bytes → Type 0}
     → Moves old new writes (InScratch old new) Needs Gives
     → Moves old new writes Nowhere Needs Gives

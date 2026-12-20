@@ -3,7 +3,7 @@
 
 -- A value is built from its fields, where the next instruction puts it if it can be.
 
-pub mod Rooms
+pub mod Roms
 pub mod Operands
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌≤◌
 from Rattle.flat.specs.Internal.Aggregates use AddsTag, Constructs, Fields
@@ -11,16 +11,16 @@ from Rattle.flat.specs.Internal.Code.Computing use ComputesFor
 from Rattle.flat.specs.Internal.Code.Handle use terms_in
 from Rattle.flat.specs.Internal.Code.Lending use last_use
 from Rattle.flat.specs.Internal.Code.Loans use
-    FindsRoom, IsRoomFor, MayRun, for_place, for_result, for_variable
+    FindsRom, IsRomFor, MayRun, for_place, for_result, for_variable
 from Rattle.flat.specs.Internal.Code.Reading use Reads, Runs, Source, State, frame_in
 from Rattle.flat.specs.Internal.Code.Values use FindsShape
 from Rattle.flat.specs.Internal.Data use Extends, IsFit, IsWord, made_of
 from Rattle.flat.specs.Lemmas.Readers.Code.Achieving use fit_after
 from Rattle.flat.specs.Lemmas.Readers.Code.Computing.Preparing use
-    Start, computing, has_form, looking, same_operands, staged, started
+    Start, computing, has_form, loking, same_operands, staged, started
 from Rattle.flat.specs.Lemmas.Readers.Code.Constructing.Operands use
     IsConstruct, IsListed, ListsFields
-from Rattle.flat.specs.Lemmas.Readers.Code.Constructing.Rooms use
+from Rattle.flat.specs.Lemmas.Readers.Code.Constructing.Roms use
     HasAddress, finds_address, leaves_built
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
     only_lowerer, reads_both, reads_lowering, reads_then, runs_after, runs_both, runs_less,
@@ -60,29 +60,29 @@ from RattleLists.Cases use same_found
 from RattleLists.Members use in_parts
 from RattleSpecializer.Code use Op, slice
 from RattleSpecializer.Meaning use Each, IsOperand, Ready, local_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, not, true
+from std.Bol use Bol, not, true
 from std.List use List, [], ◌++◌
 from std.Logic use inl, inr
 from std.Option use none as None, some, some as Some
 from std.Path use refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub room_before : {source : Source} {here room : ℕ} {may_set may_store : Bool} (old new : Reader)
+pub rom_before : {source : Source} {here rom : ℕ} {may_set may_store : Bol} (old new : Reader)
     → Extends old.l new.l × (new.own.variables ≡ old.own.variables)
-    → IsRoomFor source new here may_set may_store room
-    → IsRoomFor source old here may_set may_store room
-room_before _ _ (extends, _) (for_result next same typed lends) =
+    → IsRomFor source new here may_set may_store rom
+    → IsRomFor source old here may_set may_store rom
+rom_before _ _ (extends, _) (for_result next same typed lends) =
     for_result next (same ∙ extends.result.1)
       (λ ty form large. sym extends.result.0 ∙ typed ty form large)
       (rw extends.result.0 at lends)
-room_before _ _ (_, variables) (for_variable next same typed) =
+rom_before _ _ (_, variables) (for_variable next same typed) =
     for_variable next (rw variables at same) (rw variables at typed)
-room_before _ _ _ (for_place next same) = for_place next same
+rom_before _ _ _ (for_place next same) = for_place next same
 
-pub if_allowed : {source : Source} {r : Reader} {here room : ℕ} {may_set may_store : Bool}
-    → IsRoomFor source r here may_set may_store room
-    → IsRoomFor source r here true true room
+pub if_allowed : {source : Source} {r : Reader} {here rom : ℕ} {may_set may_store : Bol}
+    → IsRomFor source r here may_set may_store rom
+    → IsRomFor source r here true true rom
 if_allowed (for_result next same typed lends) = for_result next same typed lends
 if_allowed (for_variable (op, value, _) same typed) = for_variable (op, value, refl) same typed
 if_allowed (for_place (op, value, _) same) = for_place (op, value, refl) same
@@ -110,14 +110,14 @@ are_listed {source} {here} row (is_row, is_op) may =
 -- The type has no shape, so the function is declined.
 pub reads_unshaped :
     (old listed typed last : State) (row : Instruction) (here : ℕ) (ty : Written-Type)
-    (entries : Fields) (is_lent is_placed : Bool) (result : Datum) {Did : Source → Type 1}
+    (entries : Fields) (is_lent is_placed : Bol) (result : Datum) {Did : Source → Type 1}
     → ListsFields old row here listed entries row.b is_lent
     → FindsShape listed typed row.ty None
     → Reads typed last Did
     → ComputesFor old last row here (λ op. op ≡ Op.construct) ty result is_placed
 reads_unshaped _ _ _ _ row here _ _ _ _ _ fields finds late =
     reads_then (reads_both fields finds.reads) late
-      λ source (about, _) (_, fit) (about_listed, listing, look) _ (is_row, (is_op, _, _)) (idle, _)
+      λ source (about, _) (_, fit) (about_listed, listing, lok) _ (is_row, (is_op, _, _)) (idle, _)
           before ready early may.
         let start : Start source _ here before = record {
           about = about;
@@ -130,24 +130,24 @@ reads_unshaped _ _ _ _ row here _ _ _ _ _ fields finds late =
         let so_far =
           listing before ((is_row, is_op), are_listed row (is_row, is_op) may, omega only)
             (start, idle.0) in
-        let (_, _, (_, never, _)) = (look (started about_listed start so_far.runs).is_fit).holds in
+        let (_, _, (_, never, _)) = (lok (started about_listed start so_far.runs).is_fit).holds in
         absurd (cc only never)
 
 -- ## All but the last step
 
-mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (is_lent : Bool)
-    (room : ℕ) where
+mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (is_lent : Bol)
+    (rom : ℕ) where
   record IsPrepared (source : Source) (before : Ready) : Type 1 where
     extra : Fields
     gathers : Gathers (entries ++ extra) placed.r.l.fields
     are_there : AreThere placed.r.l (entries ++ extra)
     is_fit : IsFit placed.r.l.b
     arguments : placed.r.l.arguments ≡ old.r.l.arguments
-    is_word : IsWord placed.r.l room
+    is_word : IsWord placed.r.l rom
     if_found :
-        ¬ (room ≡ 0)
+        ¬ (rom ≡ 0)
         → (last_use (frame_in source) here ≡ suc here)
-          × IsRoomFor source old.r here (not is_lent) (not is_lent) room
+          × IsRomFor source old.r here (not is_lent) (not is_lent) rom
     runs : Runs source old placed here before λ it plan scope.
         (new : Lowerer) (result : Datum) (ty : Mir.Ty) (sources : List Mir.Operand) (known : Known)
         (now : MirState) (own : Concrete) (values : List Value)
@@ -158,11 +158,11 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
         → Gathered it scope
             (made_of old.r.l)
             (some (count old.r.l.b))
-            placed.r.l new room result
+            placed.r.l new rom result
             (local_of (frame_in source) here)
             ty row.c sources entries extra
             (IsListed scope is_lent)
-            (HasAddress source it here room)
+            (HasAddress source it here rom)
             known now own values
 
   abbrev Prepares : Type 1
@@ -177,21 +177,21 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
       → FindsShape listed typed row.ty (Some shape)
         × (Some parts ≡ (answers_of (terms_in typed.s).layouts).get shape)
       → AddsTag typed.r.l tagged parts row.c
-      → FindsRoom (with_lowerer typed tagged) placed here (not is_lent) (not is_lent) room
+      → FindsRom (with_lowerer typed tagged) placed here (not is_lent) (not is_lent) rom
       → Prepares
-  prepares _ typed tagged shape parts fields (finds, has_parts) tags rooms =
+  prepares _ typed tagged shape parts fields (finds, has_parts) tags roms =
       let middle = with_lowerer typed tagged in
       reads_then
-        (reads_both (reads_both fields (looking here {Given = λ _. Unit} finds))
+        (reads_both (reads_both fields (loking here {Given = λ _. Unit} finds))
           (reads_lowering typed tagged {Claim = λ _. _} tags λ _ _ _ did. did))
-        rooms
-        λ source (_, about_middle) _ (about_typed, (about_listed, listing, look), tag) find before
+        roms
+        λ source (_, about_middle) _ (about_typed, (about_listed, listing, lok), tag) find before
             (is_construct, small) (start, empty).
           let so_far = listing before (is_construct, small, omega only) (start, empty) in
           let at_listed = started about_listed start so_far.runs in
-          let looked = look at_listed.is_fit before tt at_listed in
-          let same_lowerer = looked.fact.0 in
-          let at_typed = started about_typed at_listed looked.runs in
+          let loked = lok at_listed.is_fit before tt at_listed in
+          let same_lowerer = loked.fact.0 in
+          let at_typed = started about_typed at_listed loked.runs in
           let tagging =
             is_tagged typed.r.l tagged parts row.c entries (rw same_lowerer so_far.gathers)
               (tag at_typed.is_fit) in
@@ -202,7 +202,7 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
           let found =
             find at_middle.is_fit before at_middle.is_ready (start.are_earlier, at_middle.are_live)
               start.may_run in
-          let to_typed = runs_both so_far.runs looked.runs in
+          let to_typed = runs_both so_far.runs loked.runs in
           let to_middle = runs_both to_typed adding in
           let there_typed = subst⁻¹ (λ own. AreThere own entries) same_lowerer so_far.are_there in
           let there_tagged : AreThere tagged (entries ++ tagging.extra) = λ entry is_in.
@@ -225,23 +225,23 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
             arguments = found.lists.arguments ∙ rw (tagging.keeps, same_lowerer) so_far.lists.0;
             is_word = found.is_word;
             if_found = λ given. ((found.if_found given).0,
-                room_before old.r middle.r
+                rom_before old.r middle.r
                   (to_middle.achieves.extends, to_middle.achieves.variables)
                   (found.if_found given).1);
             runs =
                 runs_after to_middle found.runs
-                  λ it _ scope _ (_, (_, gathered, _), tagged_so) roomy new result ty sources known
+                  λ it _ scope _ (_, (_, gathered, _), tagged_so) romy new result ty sources known
                       now own values (in_context, has_own) are_operands settled are_read.
                     let (pieces, have, images, reaches) =
                       gathered known now sources values settled are_operands are_read in
-                    let (id, is_id, stands) = looked.fact.1 own has_own in
+                    let (id, is_id, stands) = loked.fact.1 own has_own in
                     let (more, are_extra, are_tags, moving) = tagged_so known now own (
                       subst⁻¹ (λ (context : Context). IsShapeOf context.declarations parts own)
                         in_context
                         (is_shape_of _ _ shape id parts own (is_id, has_parts) stands)) in
                     let first = to_typed.achieves.extends in
-                    let (goes_on, aims) = roomy known now settled in
-                    all_gathered it scope _ _ typed.r.l tagged placed.r.l new room result _ ty row.c
+                    let (goes_on, aims) = romy known now settled in
+                    all_gathered it scope _ _ typed.r.l tagged placed.r.l new rom result _ ty row.c
                       sources entries tagging.extra _ _ known now own values pieces more
                       (have, images)
                       (λ index entry is_entry.
@@ -257,22 +257,22 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
                           Reaches it (made_of old.r.l) (some (count old.r.l.b)) 0 l known now
                             (HoldsAll it now l pieces))
                         same_lowerer reaches)
-                      moving (finds_address source it here room middle placed goes_on aims);
+                      moving (finds_address source it here rom middle placed goes_on aims);
           }
 
   -- ## The last step
 
   builds : (l : Lowerer) (ty : Written-Type) (result : Datum)
       → Prepares
-      → (¬ (ty.form ≡ Form.Memory) → room ≡ 0)
-      → Constructs placed.r.l l ty room result
+      → (¬ (ty.form ≡ Form.Memory) → rom ≡ 0)
+      → Constructs placed.r.l l ty rom result
       → ComputesFor old
           (with_lowerer placed l)
           row here
           (λ op. op ≡ Op.construct)
           ty result
-          (not (eqb room 0))
-  builds l ty result early no_room constructs =
+          (not (eqb rom 0))
+  builds l ty result early no_rom constructs =
       reads_then early (reads_lowering placed l {Claim = λ _. _} constructs λ _ _ _ did. did)
         λ source (about, _) (_, fit) preparing build (is_row, (is_op, is_type, is_form)) (idle, _)
             before ready earlier may.
@@ -296,9 +296,9 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
           let whole = runs_both so_far.runs (
             runs_straight placed (with_lowerer placed l) reaching.is_ready (only_lowerer placed l)
               (record { writes = filled.writes; same_reach = same_reach }) λ _ _ _ _ did. did) in
-          let in_memory : ¬ (room ≡ 0) → ty.form ≡ Form.Memory = λ given. elim (is_memory ty.form) [
+          let in_memory : ¬ (rom ≡ 0) → ty.form ≡ Form.Memory = λ given. elim (is_memory ty.form) [
             | inl form ↦ form
-            | inr other ↦ absurd (given (no_room other))
+            | inr other ↦ absurd (given (no_rom other))
           ] in
           record {
             is_there = (filled.is_there, rw filled.has_type is_type);
@@ -315,7 +315,7 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
                   has_owner = λ _. (λ never. absurd (cc only (is_op, never)),
                       λ never. absurd (cc only (is_op, never)));
                   if_placed = λ is_placed.
-                      let given : ¬ (room ≡ 0) = grind_qf only is_placed in
+                      let given : ¬ (rom ≡ 0) = grind_qf only is_placed in
                       (rw filled.has_type (in_memory given), form, (so_far.if_found given).0,
                         elim (filled.place (in_memory given)) [
                           | inl (never, _) ↦ absurd (given never)
@@ -349,9 +349,9 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
                                 subst⁻¹
                                   (λ (own : Written-Type).
                                     (own.form ≡ Form.Memory
-                                      → room ≡ 0
+                                      → rom ≡ 0
                                       → address ≡ start_of it (length placed.r.l.b.objects))
-                                    → Assembles it placed.r.l l own room result known now mark
+                                    → Assembles it placed.r.l l own rom result known now mark
                                         address)
                                   filled.has_type
                                   λ is_new asked. assembles known now asked mark address is_new;
@@ -367,24 +367,24 @@ mod _ (old placed : State) (row : Instruction) (here : ℕ) (entries : Fields) (
 
 pub reads_construct :
     (old listed typed placed : State) (tagged l : Lowerer) (row : Instruction) (here : ℕ)
-    (ty : Written-Type) (shape : ShapeId) (parts : Shape) (entries : Fields) (is_lent : Bool)
-    (room : ℕ) (result : Datum)
+    (ty : Written-Type) (shape : ShapeId) (parts : Shape) (entries : Fields) (is_lent : Bol)
+    (rom : ℕ) (result : Datum)
     → ListsFields old row here listed entries row.b is_lent
     → FindsShape listed typed row.ty (Some shape)
       × (Some parts ≡ (answers_of (terms_in typed.s).layouts).get shape)
     → AddsTag typed.r.l tagged parts row.c
-    → FindsRoom (with_lowerer typed tagged) placed here (not is_lent) (not is_lent) room
-      × (¬ (ty.form ≡ Form.Memory) → room ≡ 0)
-    → Constructs placed.r.l l ty room result
+    → FindsRom (with_lowerer typed tagged) placed here (not is_lent) (not is_lent) rom
+      × (¬ (ty.form ≡ Form.Memory) → rom ≡ 0)
+    → Constructs placed.r.l l ty rom result
     → ComputesFor old
         (with_lowerer placed l)
         row here
         (λ op. op ≡ Op.construct)
         ty result
-        (not (eqb room 0))
-reads_construct old listed typed placed tagged l row here ty shape parts entries is_lent room result
-      fields finds tags (rooms, no_room) =
-    builds old placed row here entries is_lent room l ty result
-      (prepares old placed row here entries is_lent room listed typed tagged shape parts fields
-        finds tags rooms)
-      no_room
+        (not (eqb rom 0))
+reads_construct old listed typed placed tagged l row here ty shape parts entries is_lent rom result
+      fields finds tags (roms, no_rom) =
+    builds old placed row here entries is_lent rom l ty result
+      (prepares old placed row here entries is_lent rom listed typed tagged shape parts fields
+        finds tags roms)
+      no_rom

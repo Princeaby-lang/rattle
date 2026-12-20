@@ -3,16 +3,16 @@
 
 -- How much a polynomial loses to rounding, as a bound that computes.
 from Prim.Native.Nat use ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.About use times
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Power.Operations use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.About use times
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Power.Operations use
     multiplied, multiplied_and_added
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use sized, tiny, ◌≤±◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Rows use all, each
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use sized, tiny, ◌≤±◌
+from Rattle.core.crate.profs.Numbers.Elementary.Rows use all, each
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner_ℚ
 from Rattle.core.specs.Numbers.Elementary.Estimates use by_pairs
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from RattleFloats.Ieee use Float, binary64, finite, fits
-from RattleFloats.Proofs.ErrorFree use Good
+from RattleFloats.Profs.ErrorFree use God
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌
 from RattleFloats.Tracked use values
@@ -20,14 +20,14 @@ from RattleFloats.Value use val
 from reals.Rational.Dec use T, and_left, and_right
 from reals.Rational.Rat use abs, leb, nat, ℚ, 𝟘, ◌*◌, ◌+◌, ◌-◌
 from reals.Rational.RatLaws use leb→≤
-from std.Bool use Bool, false, ◌&&◌
+from std.Bol use Bol, false, ◌&&◌
 from std.List use List, [], ◌∷◌
 
-abbrev is_good : Float → Bool
-is_good x = finite x && fits binary64 x
+abbrev is_god : Float → Bol
+is_god x = finite x && fits binary64 x
 
-good : (x : Float) → T (is_good x) → Good x
-good x it = (and_left (finite x) _ it, and_right (finite x) _ it)
+god : (x : Float) → T (is_god x) → God x
+god x it = (and_left (finite x) _ it, and_right (finite x) _ it)
 
 abbrev lost : (size : ℚ) → ℚ
 lost size = bit 53 * size + tiny
@@ -35,8 +35,8 @@ lost size = bit 53 * size + tiny
 abbrev grown : (size : ℚ) → ℚ
 grown size = size + lost size
 
-abbrev has_room : (size : ℚ) → Bool
-has_room size = leb size (nat (2 ^ 1000))
+abbrev has_rom : (size : ℚ) → Bol
+has_rom size = leb size (nat (2 ^ 1000))
 
 -- The argument is at most this large.
 mod _ (most : ℚ) where
@@ -62,40 +62,40 @@ mod _ (most : ℚ) where
       + lost (most * most) * size (c ∷ rest)
       + most * most * error (c ∷ rest)
 
-  abbrev pub is_safe : List Float → Bool
+  abbrev pub is_safe : List Float → Bol
   is_safe [] = false
-  is_safe [ a ] = is_good a
-  is_safe [ a, b ] = all [ is_good a, is_good b, has_room (of_line a b) ]
-  is_safe (a ∷ b ∷ c ∷ rest) = all [ is_good a, is_good b, has_room (of_line a b),
-      has_room (most * most), has_room (of_step a b (size (c ∷ rest))), is_safe (c ∷ rest) ]
+  is_safe [ a ] = is_god a
+  is_safe [ a, b ] = all [ is_god a, is_god b, has_rom (of_line a b) ]
+  is_safe (a ∷ b ∷ c ∷ rest) = all [ is_god a, is_god b, has_rom (of_line a b),
+      has_rom (most * most), has_rom (of_step a b (size (c ∷ rest))), is_safe (c ∷ rest) ]
 
   pub evaluated : (x : Float) (cs : List Float)
-      → Good x
+      → God x
       → val x ≤± most
       → T (is_safe cs)
       → let y = by_pairs x cs in
-        Good y × (val y ≤± size cs) × (val y - horner_ℚ (values cs) (val x) ≤± error cs)
+        God y × (val y ≤± size cs) × (val y - horner_ℚ (values cs) (val x) ≤± error cs)
   evaluated _ [] _ _ never = absurd never
   evaluated _ [ a ] _ _ safe =
-      (good a safe, sized (val a), lin tt (reify atom) unfold follows in tt)
+      (god a safe, sized (val a), lin tt (reify atom) unfold follows in tt)
   evaluated x [ a, b ] X small safe =
-      let (A, (B, (room, _))) = each [ is_good a, is_good b, has_room (of_line a b) ] safe in
+      let (A, (B, (rom, _))) = each [ is_god a, is_god b, has_rom (of_line a b) ] safe in
       let known = sized (val a) & times small (sized (val b)) in
       let (Y, near) =
-        multiplied_and_added x b X (good b B) a (good a A) (of_line a b)
-          (lin known (reify atom) unfold follows in tt, leb→≤ _ _ room) in
+        multiplied_and_added x b X (god b B) a (god a A) (of_line a b)
+          (lin known (reify atom) unfold follows in tt, leb→≤ _ _ rom) in
       (Y, lin (known & near) (reify atom) unfold follows in tt,
         lin near (reify atom) unfold follows in tt)
   evaluated x (a ∷ b ∷ c ∷ rest) X small safe =
       let later = size (c ∷ rest) in
       let (A, (B, (first, (second, (third, (others, _)))))) =
-        each [ is_good a, is_good b, has_room (of_line a b), has_room (most * most),
-            has_room (of_step a b later), is_safe (c ∷ rest) ]
+        each [ is_god a, is_god b, has_rom (of_line a b), has_rom (most * most),
+            has_rom (of_step a b later), is_safe (c ∷ rest) ]
           safe in
       let (Later, bound, close) = evaluated x (c ∷ rest) X small others in
       let known = sized (val a) & times small (sized (val b)) in
       let (Line, line) =
-        multiplied_and_added x b X (good b B) a (good a A) (of_line a b)
+        multiplied_and_added x b X (god b B) a (god a A) (of_line a b)
           (lin known (reify atom) unfold follows in tt, leb→≤ _ _ first) in
       let (Square, square) =
         multiplied x x X X (most * most) (times small small, leb→≤ _ _ second) in

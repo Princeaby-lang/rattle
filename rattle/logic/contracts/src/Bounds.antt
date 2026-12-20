@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `specs/src/Bounds.antt`.
+-- What profs need about `specs/src/Bounds.antt`.
 mod Bounds {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, emp, truth₁, ◌⊢◌
@@ -24,15 +24,15 @@ from RattleSpecs.Bounds {𝓁} use
     AllSatisfied, Satisfied, found_bound, found_for_names, generic_method, provided, unpin_bound
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use bound_out
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.Bounds {𝓁} use bound_out
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, for_each_beside₁, for_each₁, give₁, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each_beside, give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepQuantifiers use for_each_beside, give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTriples.Memory {𝓁} use Granted
 from RattleTriples.Permissions use Permissions, usual_permissions
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
@@ -62,7 +62,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub bound_in : {b : Bound} → Satisfied b → emp ⊢ mean (fbound b)
   bound_in h = add_emp ⨾ mono (give₁ h.unpins) (give₁ h.each) ⨾ give h.fact
 
-  pub bounds_in : (in_full : Bool) (bounds : List Bound)
+  pub bounds_in : (in_full : Bol) (bounds : List Bound)
       → AllSatisfied bounds
       → emp ⊢ mean_by in_full RattleOwnership.Stored.Meaning.holds
           (RattleOwnership.Setting.here (fbounds bounds))
@@ -88,17 +88,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub meets_permitted : (f : Function) (generic_args : List Concrete) (p : Permissions) (s : Row)
       → (Granted p → Meets (denotation S.declarations f generic_args) s)
       → Meets (denotation S.declarations f generic_args) (permitted p s)
-  meets_permitted _ _ p s proof = λ z arguments typed.
+  meets_permitted _ _ p s prof = λ z arguments typed.
       strengthen (for_each_beside _ _ λ (granted : Granted p). second emp ⨾ give granted) (
         from_each {X = Granted p} {Φ = λ _. mean (s.pre z arguments)}
-          λ granted. proof granted z arguments typed)
+          λ granted. prof granted z arguments typed)
 
   -- ---- Methods
 
-  -- What a call needs: the callee, that the lookup finds it, and its spec.
-  pub record Found (lookup : Option Callee) (s : Row) : Type (𝓁 + 1) where
+  -- What a call needs: the callee, that the lokup finds it, and its spec.
+  pub record Found (lokup : Option Callee) (s : Row) : Type (𝓁 + 1) where
     pub callee : Callee
-    pub found : lookup ≡ some callee
+    pub found : lokup ≡ some callee
     pub declared : Declared callee s
 
   pub all_found_for_names :
@@ -154,11 +154,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Found (method_of S.declarations w trait index []) (row_of c)
   the_method w trait index c h = generic_method_at _ _ _ (Unit {0}) (λ _. []) (λ _. row_of c) h tt
 
-  -- A witness or a pointer that has one spec has a weaker one too.
-  pub found_at : {lookup : Option Callee} {s : Row} (t : Row)
+  -- A witness or a pointer that has one spec has a weaker one to.
+  pub found_at : {lokup : Option Callee} {s : Row} (t : Row)
       → ((f : Callee) → Declared f s → Declared f t)
-      → Found lookup s
-      → Found lookup t
+      → Found lokup s
+      → Found lokup t
   found_at t weaker it = record {
     callee = it.callee;
     found = it.found;

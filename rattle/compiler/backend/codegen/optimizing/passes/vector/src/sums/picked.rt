@@ -11,7 +11,7 @@ ghost { from Rattle.vector.specs.Groups use Held as Owned, Later, Shaped, Wrote,
 ghost { from Rattle.vector.specs.Turns.Moment use Keeps, Pure, Set, Stays, scene_of, turns };
 ghost {
   from Rattle.vector.specs.Sums use
-    Chose, Counts, FitsLanes, Moved, SumsOk, TookIf, TookPick, Writes, nsums_of, sum_at, where_of
+    Chose, Counts, FitsLanes, Moved, SumsOk, TokIf, TokPick, Writes, nsums_of, sum_at, where_of
 };
 ghost { from Rattle.vector.specs.View use len_of, row_at };
 ghost { from Rattle.vector.types use roles-Fold as Fold };
@@ -30,7 +30,7 @@ use mid_func::operand::{reg, same, same_test};
 use support::word;
 
 /// Whether a part of 0 leaves the sum as it is.
-fn passes_zero(op: BinOp) -> bool
+fn passes_zero(op: BinOp) -> bol
     ensures { result ≡ true → Gathers op × (neutral op ≡ 0) }
 {
     match op {
@@ -42,14 +42,14 @@ fn passes_zero(op: BinOp) -> bool
 }
 
 /// The part of the sum's row `added` counts only where the test holds, or where it fails.
-fn add_guarded(b: &mut Body, held: &Held, nth: usize, test: Test, added: usize, holds: bool)
+fn add_guarded(b: &mut Body, held: &Held, nth: usize, test: Test, added: usize, holds: bol)
     requires {
         Set b.old
         × SumsOk b.old held.now
         × (nth < nsums_of b.old)
         × (added < len_of b.old.f.now b.old.t.now)
     }
-    ensures { Moved b.old b.new held.now nth × TookIf b.old b.new held.now nth test added holds }
+    ensures { Moved b.old b.new held.now nth × TokIf b.old b.new held.now nth test added holds }
 {
     let Inst::Bin {
         op,
@@ -77,7 +77,7 @@ fn add_guarded(b: &mut Body, held: &Held, nth: usize, test: Test, added: usize, 
 }
 
 /// The part in each turn whose test comes out as `holds`, and else 0.
-fn only_where(b: &mut Body, test: Test, holds: bool, part: Operand, w: Width) -> Group
+fn only_where(b: &mut Body, test: Test, holds: bol, part: Operand, w: Width) -> Group
     requires { Set b.old }
     ensures {
         Owned b.new.e result
@@ -96,7 +96,7 @@ fn only_where(b: &mut Body, test: Test, holds: bool, part: Operand, w: Width) ->
     b.only_if(mask, a)
 }
 
-pub fn is_order(cond: Cond) -> bool
+pub fn is_order(cond: Cond) -> bol
     ensures { result ≡ is_order cond }
 {
     match cond {
@@ -106,7 +106,7 @@ pub fn is_order(cond: Cond) -> bool
     }
 }
 
-pub fn pick(b: &mut Body, order: Cond, first: bool, x: Group, y: Group) -> Group
+pub fn pick(b: &mut Body, order: Cond, first: bol, x: Group, y: Group) -> Group
     requires { Set b.old × Owned b.old.e x × Shaped b.old.e y x.w }
     ensures {
         Shaped b.new.e result x.w
@@ -122,9 +122,9 @@ pub fn pick(b: &mut Body, order: Cond, first: bool, x: Group, y: Group) -> Group
 {
     let mask = b.compare(order, x, y, widths::is_signed(order));
     if first {
-        b.choose(mask, x, y)
+        b.chose(mask, x, y)
     } else {
-        b.choose(mask, y, x)
+        b.chose(mask, y, x)
     }
 }
 
@@ -145,7 +145,7 @@ fn guarded_row(b: &Body, a: Operand) -> Option<usize>
 }
 
 /// Whether the test puts the two values in this order, in lanes of the width.
-fn is_pick(test: Test, yes: Operand, no: Operand, order: Cond, first: bool, w: Width) -> bool
+fn is_pick(test: Test, yes: Operand, no: Operand, order: Cond, first: bol, w: Width) -> bol
     ensures { result ≡ true → test ≡ Test.Int order w (cond first yes no) (cond first no yes) }
 {
     let lhs = if first { yes } else { no };
@@ -160,7 +160,7 @@ fn is_pick(test: Test, yes: Operand, no: Operand, order: Cond, first: bool, w: W
 }
 
 /// Whether the part is a register that the lanes hold.
-fn fits_lanes(b: &Body, part: Operand, w: Width) -> bool
+fn fits_lanes(b: &Body, part: Operand, w: Width) -> bol
     requires { Set b.now }
     ensures { result ≡ true → FitsLanes b.now part w }
 {
@@ -180,7 +180,7 @@ fn add_picked(
     part: Operand,
 )
     requires { Set b.old × SumsOk b.old held.now × (nth < nsums_of b.old) }
-    ensures { Moved b.old b.new held.now nth × TookPick b.old b.new held.now nth test yes no part }
+    ensures { Moved b.old b.new held.now nth × TokPick b.old b.new held.now nth test yes no part }
 {
     let Fold::Picks { order, first } = b.p.roles.sums[nth].fold else {
         b.e.need(false);
@@ -195,7 +195,7 @@ fn add_picked(
     b.sums[nth] = picked;
 }
 
-pub fn choose(
+pub fn chose(
     b: &mut Body,
     held: &Held,
     row: usize,

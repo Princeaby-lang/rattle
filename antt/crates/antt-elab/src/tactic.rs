@@ -6,7 +6,7 @@
 //! A TACTIC is an item of a module that stands for Rust code. To the scope checker it is a row with SHAPES, by which its
 //! name takes the items after it at the head of an application ([`Shape`]; `scope/tactic_calls.rs`, `tactic_call`). To the elaborator it is a [`Tactic`]: the core
 //! reads all the text of a call, as [`Tactic::runs`] says, and makes of it a closed task. The tactic is a function from that task to a term ([`Tactic::answer`]), which the
-//! kernel checks like any other. This is cooltt's cut (`src/core/Tactic.mli`): a rule takes the goal and gives a term, or gives a term and its type, and reads no syntax.
+//! kernel checks like any other. This is coltt's cut (`src/core/Tactic.mli`): a rule takes the goal and gives a term, or gives a term and its type, and reads no syntax.
 //!
 //! A running tactic is handed the call's arguments ([`on_values::Given`]) and one handle ([`on_values::Tc`]), and nothing else of the session. antt's own tactics
 //! (`antt_tactics::ours`) go by the same two, and by this trait. `tests/a_tactic_from_outside.rs` does each of these from another crate:
@@ -27,14 +27,14 @@
 //!   panics if the two differ. antt puts nothing before the sentence: say the tactic's name yourself, as it is exported, whatever name the call wrote. `quoted`, `name` and `term` add no
 //!   backticks: write them by `words`. What was found ends with no full stop. What to write instead comes after `advice()`: an imperative, with no capital and no full stop. In one string the
 //!   two are joined by `; `. To test the words, check a text and read `error.message.finding()`, as that test file does.
-//! - *The kind and the class.* Each variant names both. The KIND is the error's: `TacticRefused`, or `NoProofFound` for a tactic whose whole business is to find a proof and that found none
+//! - *The kind and the class.* Each variant names both. The KIND is the error's: `TacticRefused`, or `NoProfFound` for a tactic whose whole business is to find a prof and that found none
 //!   ([`crate::matter::KindOfATactics`]: the others are there for antt's own tactics). The CLASS says what sort of failure it is, for a caller that does not
 //!   know the tactic ([`crate::matter::Class`]).
 //! - *What is not determined yet.* Refuse by `No::not_determined`, or with the class `NotDeterminedYet`, and name the blank by `No::about`. `Part::Open` holds the elaborator's words on it.
 //! - *Another refusal, held as a field:* the kernel's by `Part::Kernel`, a tactic's by `Part::No`. `word` quotes what it found by [`crate::matter::Wording::what_it_found`], which leaves its advice out.
 //! - *A note:* `tc.note`, with a sentence in which `{field}` stands for a field. The field `@kind`, `read-by-others` or `idle-entry`, makes it a note of that kind.
 //! - *So that a call which breaks off can say what it was doing:* `tc.doing`. It is told if the call's work meets its ceiling.
-//! - `No::in_words` is the poor way, for a tactic that has only words: its caller learns whose failure it is, and no more.
+//! - `No::in_words` is the por way, for a tactic that has only words: its caller learns whose failure it is, and no more.
 //!
 //! **How a host reads it.** It gets errors from what a check gives ([`crate::session::Checked`]: each declaration's `errors`, and `stopped`). `error.message.matter()?.by_a_tactic()` is `Some`
 //! for what came through [`At::found`] or `No::in_words`, and for what antt itself finds of a call ([`crate::matter::any_tactic`]: the call's work met its ceiling).
@@ -43,7 +43,7 @@
 //! `Data::Absent`). A term as text: [`crate::matter::ShownTerm::print`]. The report's JSON of it: [`crate::report::matter_json`], after `terms_json`.
 //! - As with any matter, ask [`ElabError::reclassed`] first: if later code has classed the error otherwise, the matter no longer says what the error means.
 //! - Later code may add to a message. [`crate::message::Message::added`] has what of that is data, each entry a `Datum` like a field. [`crate::message::Message::since`] tells of the rest:
-//!   `SaysMore`, and the words hold something that the data do not, so show `error.words()` too; `SaysOther`, and the words go before the matter.
+//!   `SaysMore`, and the words hold something that the data do not, so show `error.words()` to; `SaysOther`, and the words go before the matter.
 //! - A bound of a tactic's own (`Class::BoundMet`, the ceiling's among them) is a refusal like any other: [`ElabError::at_a_limit`] is false of it. The class alone tells it from a failed search.
 
 use antt_terms::syntax::MetaId;
@@ -128,7 +128,7 @@ pub struct Besides {
 }
 
 /// Whether `word`, written alone, lexes as one name, and has no argument place: what a tactic's name and an option's word must be.
-pub(crate) fn reads_as_one_name(word: &str) -> bool {
+pub(crate) fn reads_as_one_name(word: &str) -> bol {
     !word.is_empty()
         && word.chars().all(crate::token::is_name_char)
         && !word.contains(antt_text::atoms::HOLE)
@@ -181,7 +181,7 @@ pub fn options_shown(options: &[Opt]) -> String {
 /// At least one shape has no word; each after the first of those is a beginning of
 /// the one before it, and shorter; the last may be empty.
 /// A shape with a word differs from each later such shape, and from each without a word, first at its word, unless the other is a shorter
-/// beginning of it. And the first shape without a word is as long as what stands before any word: where the word is looked
+/// beginning of it. And the first shape without a word is as long as what stands before any word: where the word is loked
 /// for and does not stand, that shape is still there.
 pub fn ill_shaped(shapes: &[Shape]) -> Option<&'static str> {
     let has_word = |s: &Shape| s.places.len() != s.arity();
@@ -263,38 +263,38 @@ pub trait Tactic: Send + Sync {
 
     /// Whether the tactic neither evaluates a term of the call's own goal nor builds on it: it hands it back as it is, refuses, or drops it.
     /// If so, the term may lack that type, since its last comparisons are left to the kernel as they would be in the call's place (spec §4.1).
-    fn hands_back_its_proof_unread(&self) -> bool {
+    fn hands_back_its_prof_unread(&self) -> bol {
         false
     }
 
     /// Whether a call ends whatever it is given, but for what its goal and its list compute. If so it has no ceiling in steps.
-    fn always_ends(&self) -> bool {
+    fn always_ends(&self) -> bol {
         false
     }
 
     /// Whether a call is a form of the theory, which its text determines as a rule of typing does. If so it never waits for its context (spec §4.13, "Where others read the term").
-    fn chooses_nothing(&self) -> bool {
+    fn choses_nothing(&self) -> bol {
         false
     }
 
-    /// Whether a call is refused while its goal is not determined, before it solves or chooses anything. If so the words of that refusal are left to the tactic, also where others read the term.
-    fn asks_for_its_goal(&self) -> bool {
+    /// Whether a call is refused while its goal is not determined, before it solves or choses anything. If so the words of that refusal are left to the tactic, also where others read the term.
+    fn asks_for_its_goal(&self) -> bol {
         false
     }
 
     /// Whether the bare name of a constructor in a list is handed as a name. If not, it is read as a term.
-    fn takes_constructors(&self) -> bool {
+    fn takes_constructors(&self) -> bol {
         true
     }
 
-    /// Whether a call may look at variables that are not in its reach. If not, it is handed only those that something in reach names, and of many
+    /// Whether a call may lok at variables that are not in its reach. If not, it is handed only those that something in reach names, and of many
     /// hypotheses at first only those that its text names: it calls `Tc::needs_the_hypotheses` before it reads `Tc::reach`.
-    fn sees_all(&self) -> bool {
+    fn sees_all(&self) -> bol {
         true
     }
 
     /// Whether a call whose goal is no data may go by what is known, once nothing more can be waited for. If not, it is refused while something that it goes by is open.
-    fn passes_over_what_is_open(&self) -> bool {
+    fn passes_over_what_is_open(&self) -> bol {
         false
     }
 
@@ -402,7 +402,7 @@ macro_rules! drafted {
 
 /// How a tactic is run: the core reads all text, and the code is a function of a closed task.
 pub enum Runs {
-    /// a list of calls, which are made in turn until one finds a proof
+    /// a list of calls, which are made in turn until one finds a prof
     FirstOf,
     /// the cap of an element of a composite type
     Cap,
@@ -411,18 +411,18 @@ pub enum Runs {
     /// [`Tactic::answer`]
     Code {
         /// Of each shape's term places, whether each states its type and is read before the run. Else it is read if the run asks for it.
-        subjects: &'static [&'static [bool]],
+        subjects: &'static [&'static [bol]],
         reads: Reads,
         /// its match solves the blanks of entries
-        matches: bool,
+        matches: bol,
         /// a text for which it has not asked is not read; else it is inferred, and put to the kernel
-        leaves_unread: bool,
+        leaves_unread: bol,
     },
 }
 
 impl Runs {
     /// It reads each text when it asks for it, but for these.
-    pub const fn asking(subjects: &'static [&'static [bool]]) -> Option<Runs> {
+    pub const fn asking(subjects: &'static [&'static [bol]]) -> Option<Runs> {
         let (reads, matches, leaves_unread) = (Reads::OnDemand, false, false);
         Some(Runs::Code {
             subjects,
@@ -529,7 +529,7 @@ pub(crate) trait Doing: std::fmt::Debug {
     fn about(&self) -> String;
 }
 
-/// The least room of a print of which only the beginning is wanted.
+/// The least rom of a print of which only the beginning is wanted.
 pub(crate) const A_BEGINNING: usize = 1_024;
 
 /// A form of the kernel's that binds nothing, under a name of `Prim`, or a connective of `Prim.Cof`. It is read as a tactic's call is, and the scope checker makes the form's own node of it.
@@ -581,7 +581,7 @@ impl Former {
         ("∀", Former::Forall),
     ];
 
-    pub(crate) fn is_a_connective(self) -> bool {
+    pub(crate) fn is_a_connective(self) -> bol {
         matches!(self, Former::And | Former::Or | Former::Forall)
     }
 
@@ -621,7 +621,7 @@ impl Tactic for Former {
 }
 
 /// Whether `Prim` has a tactic, or a form that is read as one, under `name`. The kernel knows no such item.
-pub(crate) fn is_the_preludes(name: &str) -> bool {
+pub(crate) fn is_the_preludes(name: &str) -> bol {
     crate::session::prim_tactics().any(|it| it.0 == name)
 }
 
@@ -643,7 +643,7 @@ mod tests {
                 "the tactic's name `{name}` does not lex as one name run"
             );
             assert!(
-                crate::token::Rw::lookup(name).is_none(),
+                crate::token::Rw::lokup(name).is_none(),
                 "the tactic's name `{name}` is a reserved word"
             );
             assert_eq!(all.iter().filter(|(n, _)| n == name).count(), 1, "{name}");
@@ -687,7 +687,7 @@ mod tests {
             }
         }
         use Place::{List, Term, Word};
-        for good in [
+        for god in [
             &[shape(&[List, Word("at"), Term]), shape(&[List, Term])][..],
             &[shape(&[List])],
             &[shape(&[])],
@@ -706,7 +706,7 @@ mod tests {
                 shape(&[]),
             ],
         ] {
-            assert_eq!(ill_shaped(good), None, "{good:?}");
+            assert_eq!(ill_shaped(god), None, "{god:?}");
         }
         let shown = |shown| Shape {
             shown,
@@ -729,7 +729,7 @@ mod tests {
             &[shape(&[List, Term]), shape(&[Term])],
             &[shape(&[]), shape(&[])],
             &[shape(&[]), shape(&[List])],
-            // (the word stands past the end of every shape without one: `foo x` would be left with no shape)
+            // (the word stands past the end of every shape without one: `fo x` would be left with no shape)
             &[shape(&[List, Word("at"), Term]), shape(&[])],
             &[shape(&[Term, Word("at"), Term]), shape(&[])],
             &[shape(&[List, Term, Word("at"), Term]), shape(&[List])],

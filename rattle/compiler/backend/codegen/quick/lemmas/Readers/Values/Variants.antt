@@ -15,7 +15,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Folding use
     folds_compare, folds_constant, folds_select
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     both_last, fact_lasts, goes_less, number_lasts
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use links_refine, runs_linking
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use links_refine, runs_linking
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as
 from Rattle.flat.specs.Lemmas.Readers.Values.Digits use holds_number, read_is_whole
 from Rattle.flat.specs.Lemmas.Readers.Values.Keys use tests_equality
@@ -41,13 +41,13 @@ from Rattle.x64_refinement.specs.Internal.Place use IsRun, Run
 from Rattle.x64_refinement.specs.Lemmas.Places.Counting use picks_variant
 from RattleLanguage.Bytes use Bytes, from_offset, read_digits
 from RattleLanguage.Layout.Shapes use index_of_tag
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLists.Cases use by_test
 from RattleLists.Elements use is_below
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-map
 from native.Nat use mod-eq_of_lt, pow-le-pow_right
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use
@@ -299,14 +299,14 @@ mod _ (shape : Shape) where
       read_lasts _ early it now asked =
           both_last it (number_lasts it now word asked.number early) (fact_lasts it _)
 
-      abbrev IsMatch : (variant result : ℕ) (is_negated : Bool) → Family Tagged
+      abbrev IsMatch : (variant result : ℕ) (is_negated : Bol) → Family Tagged
       IsMatch variant result is_negated it now asked =
           IsNumber it now result (
-            of_bool (cond is_negated (not (eqb asked.variant variant)) (eqb asked.variant variant)))
+            of_bol (cond is_negated (not (eqb asked.variant variant)) (eqb asked.variant variant)))
 
       -- The code compares the tag with that of one variant.
       mod _ {l : Lowerer} (first second : Builder) (variant number key width result : ℕ)
-          (is_negated : Bool) (Kept : Family Tagged) where
+          (is_negated : Bol) (Kept : Family Tagged) where
         compares :
             (tag_at shape variant ≡ some number) × (number < 2 ^ 64)
             → (is_wide width ≡ true) × (shape.tag.size ≤ width)
@@ -342,14 +342,14 @@ mod _ (shape : Shape) where
                 (λ _ _ _ _ _ (is_key, kept). ((kept.0.0, is_key), kept))
                 λ _ _ asked _ _ (answer, kept).
                   let (few, same) = asked.is_alone variant number has_tag in
-                  let room = pow-le-pow_right {n = 256} (omega only) enough in
+                  let rom = pow-le-pow_right {n = 256} (omega only) enough in
                   let (low, high) : (asked.number < 256 ^ width) × (number < 256 ^ width) =
-                    omega only (few, kept.0.1, room) in
+                    omega only (few, kept.0.1, rom) in
                   (rw (mod-eq_of_lt low, mod-eq_of_lt high, same) at answer, kept))
 
       pub tells_two_apart :
           {l : Lowerer} (first second : Builder) (variant number key width result : ℕ)
-          (is_negated : Bool)
+          (is_negated : Bol)
           → (variant_count ≡ 2) × (variant < 2) × (is_negated ≡ not (eqb variant 1))
           → (tag_at shape variant ≡ some number) × (number < 2 ^ 64)
           → (is_wide width ≡ true) × (shape.tag.size ≤ width)
@@ -369,7 +369,7 @@ mod _ (shape : Shape) where
                   (λ _ _ _ _ _. Unit) tag fits
                   (reads.is_word.is_there.0, λ _ _ it _ _. fact_lasts it Unit) constant test))
               (learns_nothing _ λ _ _ asked _ _ (answer, _).
-                let same : of_bool (
+                let same : of_bol (
                       cond is_negated (not (eqb asked.variant variant)) (eqb asked.variant variant))
                     ≡ asked.variant =
                   grind_qf only (two, inside, how, asked.is_inside) in
@@ -458,7 +458,7 @@ mod _ (shape : Shape) where
           let sum_later = side_stays onward sum_side in
           let tag_last = side_stays made_own.0 tag_later in
           let Matched : Family Tagged =
-            λ it now asked. IsNumber it now matches (of_bool (hit asked)) in
+            λ it now asked. IsNumber it now matches (of_bol (hit asked)) in
           record {
             are_words = (side_stays made.0 tag_last, made.1);
             runs =

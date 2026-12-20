@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loops. The author gives an invariant and a measure, which read the variables by name.
+//! Lops. The author gives an invariant and a measure, which read the variables by name.
 
 mod counters;
 mod ending;
@@ -34,7 +34,7 @@ use items_left::{IS_FINITE, ItemsLeft};
 use std::sync::Arc;
 use types::{Access, Head, Scalar};
 
-pub(crate) struct Loop<'a> {
+pub(crate) struct Lop<'a> {
     name: String,
     label: u32,
     pub(crate) head: State<'a>,
@@ -48,8 +48,8 @@ pub(crate) struct Loop<'a> {
     measure: Option<Clause<'a>>,
 }
 
-/// It isn't derived, so that a proof sees one call and not each field's drop.
-impl<'a> Drop for Loop<'a> {
+/// It isn't derived, so that a prof sees one call and not each field's drop.
+impl<'a> Drop for Lop<'a> {
     fn drop(&mut self);
 }
 
@@ -71,20 +71,20 @@ struct Clause<'a> {
     items_left: Option<ItemsLeft<'a>>,
 }
 
-/// A measure as a function of the ends and the models, and the author's proof that the ends don't matter.
+/// A measure as a function of the ends and the models, and the author's prof that the ends don't matter.
 #[derive(Clone, Copy)]
 struct Settled<'a> {
     size: Expr<'a>,
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
 impl<'a> Builder<'a> {
-    pub(crate) fn begin_loop(
+    pub(crate) fn begin_lop(
         &mut self,
         body: Body<'a>,
         join: &Join<'a>,
         name: &str,
-    ) -> Result<Arc<Loop<'a>>, Unsupported> {
+    ) -> Result<Arc<Lop<'a>>, Unsupported> {
         self.note_unused_at(join);
         self.retire_for_head(join)?;
         self.open_for_head(join)?;
@@ -137,11 +137,11 @@ impl<'a> Builder<'a> {
         let turn = self.begin_lemma(label, cut);
         x.fill(
             outside.rest.steps,
-            x.call("loop", &[stated, x.number(label.number), turn.steps]),
+            x.call("lop", &[stated, x.number(label.number), turn.steps]),
         );
         x.fill(outside.rest.lemmas, turn.lemma);
 
-        let it = Arc::new(Loop {
+        let it = Arc::new(Lop {
             name: String::from(name),
             label: label.number,
             head: self.resume(outside),
@@ -159,11 +159,11 @@ impl<'a> Builder<'a> {
 
         self.resume(it.head.copy());
         self.note_new_facts(name, &self.places_at_head(&it))?;
-        self.walk.targets.push(Target::Loop(it.clone()));
+        self.walk.targets.push(Target::Lop(it.clone()));
         Ok(it)
     }
 
-    fn enter_first_turn(&mut self, it: &Loop<'a>) -> Result<(), Unsupported> {
+    fn enter_first_turn(&mut self, it: &Lop<'a>) -> Result<(), Unsupported> {
         let finite = self.show_finite(it);
         let witness = self.known_at_head(it, "init", finite, self.starts_between(it))?;
         let mut first = self.measure_now(&it.measure);
@@ -172,7 +172,7 @@ impl<'a> Builder<'a> {
             && let Some(bound) = clause.bound
         {
             measure.is_size = match self.starts_finite(it, finite) {
-                Some(proof) => proof,
+                Some(prof) => prof,
                 None => self.show_bounded(&it.name, measure.term, bound),
             };
         }
@@ -181,7 +181,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    pub(crate) fn end_loop(&mut self, it: &Loop<'a>) -> Result<(), Unsupported> {
+    pub(crate) fn end_lop(&mut self, it: &Lop<'a>) -> Result<(), Unsupported> {
         self.walk.targets.pop();
         if self.walk.is_reachable {
             self.go_again(it, None)?;
@@ -192,7 +192,7 @@ impl<'a> Builder<'a> {
     /// With a depth, it is an `exit`.
     pub(crate) fn go_again(
         &mut self,
-        it: &Loop<'a>,
+        it: &Lop<'a>,
         depth: Option<u32>,
     ) -> Result<(), Unsupported> {
         let mut lost = Vec::new();
@@ -230,17 +230,17 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    pub(crate) fn has_trivial_invariants(&self) -> bool {
+    pub(crate) fn has_trivial_invariants(&self) -> bol {
         let with_body = match self.future {
             Some(future) => future.items.poll,
             None => self.own,
         };
-        !self.has_given() && (!with_body.summary().may_be_total || self.has_only_for_loops())
+        !self.has_given() && (!with_body.summary().may_be_total || self.has_only_for_lops())
     }
 
     fn arrive_at_head(
         &mut self,
-        it: &Loop<'a>,
+        it: &Lop<'a>,
         witness: Expr<'a>,
         measure: Option<Measure<'a>>,
     ) -> Expr<'a> {
@@ -253,7 +253,7 @@ impl<'a> Builder<'a> {
     /// Asks for the invariant, and gives a value of the head's record.
     fn known_at_head(
         &mut self,
-        it: &Loop<'a>,
+        it: &Lop<'a>,
         goal: &str,
         finite: Option<Expr<'a>>,
         between: Option<Expr<'a>>,
@@ -271,11 +271,11 @@ impl<'a> Builder<'a> {
         };
         let mut facts = self.show_built(&it.built)?;
         facts.extend_from_slice(&self.show_lengths(&it.kept)?);
-        if let Some(proof) = finite {
-            facts.push((self.exprs.common(IS_FINITE), proof));
+        if let Some(prof) = finite {
+            facts.push((self.exprs.common(IS_FINITE), prof));
         }
-        if let Some(proof) = between {
-            facts.push((self.exprs.common(IS_BETWEEN), proof));
+        if let Some(prof) = between {
+            facts.push((self.exprs.common(IS_BETWEEN), prof));
         }
         facts.push((self.exprs.common("invariant"), holds));
         Ok(self.join_witness(&it.before, it.entry, &facts))
@@ -317,7 +317,7 @@ impl<'a> Builder<'a> {
                 (
                     x.call("at_no_ends", &[x.lambda(ends, at_ends)]),
                     x.apply(
-                        x.apply(it.proof, &[x.the("declarations"), x.ends()]),
+                        x.apply(it.prof, &[x.the("declarations"), x.ends()]),
                         &models,
                     ),
                 )
@@ -449,10 +449,10 @@ impl<'a> Builder<'a> {
         }
 
         for flag in self.all_flags() {
-            let owner = self.function.places().root(flag.place);
+            let owner = self.function.places().rot(flag.place);
             if self.state.binding(owner).is_some() {
                 let (ty, case) = (
-                    self.scalar_type(Scalar::Bool),
+                    self.scalar_type(Scalar::Bol),
                     x.call("a_case", &[x.list(&[]), x.library("clean")]),
                 );
                 variables.push(x.pair(
@@ -486,7 +486,7 @@ impl<'a> Builder<'a> {
         &mut self,
         variable: Variable<'a>,
         context: &Join<'a>,
-        flags: &[(Flag<'a>, bool)],
+        flags: &[(Flag<'a>, bol)],
     ) -> Result<Expr<'a>, Unsupported> {
         let x = self.exprs;
         let mut loans = if context.has(variable) {
@@ -512,20 +512,20 @@ impl<'a> Builder<'a> {
                     loans = self.with_given_up(part.place, flags, loans);
                     continue;
                 }
-                _ => self.unsupported("this kind of loan at a loop's head")?,
+                _ => self.unsupported("this kind of loan at a lop's head")?,
             };
             let change = if part.is_elements {
                 x.call("on_contents", &[x.call("on_referent", &[change])])
             } else {
                 change
             };
-            loans = x.apply(self.from_root(part.place, change), &[loans]);
+            loans = x.apply(self.from_rot(part.place, change), &[loans]);
         }
         Ok(loans)
     }
 
     /// Turns a change of a place's loans into one of its variable's.
-    pub(crate) fn from_root(&self, mut place: Place<'a>, mut change: Expr<'a>) -> Expr<'a> {
+    pub(crate) fn from_rot(&self, mut place: Place<'a>, mut change: Expr<'a>) -> Expr<'a> {
         let x = self.exprs;
         while let Some((parent, step)) = self.function.places().split(place) {
             change = match field_of(step) {

@@ -4,7 +4,7 @@
 
 """Check that a converted library COMPUTES what Agda computes.
 
-    tools/agda2antt/values.py --agda2antt BIN --antt BIN --library L.agda-lib --work WORK --project DIR
+    tols/agda2antt/values.py --agda2antt BIN --antt BIN --library L.agda-lib --work WORK --project DIR
                               [--at-least N] [--seconds N]
 
 WORK is the work directory of the 'agda2antt port' (or 'dump' and 'emit') run that wrote DIR.
@@ -28,7 +28,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPolExecutor
 
 PER_MODULE = 40  # terms in one generated antt module
 ZERO, SUC = "Agda.Builtin.Nat.zero", "Agda.Builtin.Nat.suc"
@@ -124,7 +124,7 @@ def libraries_of(project):
         said = json.load(file)
     if os.path.normpath(said.get("src", "src")) != "src":
         sys.exit(
-            f'values: {path} names another source root than "src", which is where the converted modules are looked for'
+            f'values: {path} names another source rot than "src", which is where the converted modules are loked for'
         )
     return [said["name"], *said.get("mounts", {})], said["name"]
 
@@ -197,15 +197,15 @@ def antt_values(antt, project, library, terms, seconds):
         return out
 
     batches = [terms[k : k + PER_MODULE] for k in range(0, len(terms), PER_MODULE)]
-    # a file is a module because a 'mod' line of the library's root says so, and a 'mod' line wants its file: so all
+    # a file is a module because a 'mod' line of the library's rot says so, and a 'mod' line wants its file: so all
     # the files and all the lines are written before antt is asked anything
     for number, batch in enumerate(batches):
         write_module(number, batch)
-    with open(os.path.join(project, "src/Lib.antt"), "a", encoding="utf-8") as root:
-        root.write("".join(f"mod Values{number}\n" for number in range(len(batches))))
+    with open(os.path.join(project, "src/Lib.antt"), "a", encoding="utf-8") as rot:
+        rot.write("".join(f"mod Values{number}\n" for number in range(len(batches))))
     values = {}
-    with ThreadPoolExecutor(8) as pool:
-        for answers in pool.map(one_module, enumerate(batches)):
+    with ThreadPolExecutor(8) as pol:
+        for answers in pol.map(one_module, enumerate(batches)):
             values.update(answers)
     return values
 

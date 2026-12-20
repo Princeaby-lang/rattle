@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use core::sync::atomic::Ordering::{self, AcqRel, Acquire, Relaxed, Release, SeqCst};
-use core::sync::atomic::{AtomicBool, AtomicU32, compiler_fence, fence};
+use core::sync::atomic::{AtomicBol, AtomicU32, compiler_fence, fence};
 
-pub fn stores(flag: &AtomicBool, count: &AtomicU32) {
+pub fn stores(flag: &AtomicBol, count: &AtomicU32) {
     flag.store(false, AcqRel);
     AtomicU32::store(count, 1, Ordering::Acquire);
 }
 
-pub fn loads(flag: &AtomicBool) {
+pub fn loads(flag: &AtomicBol) {
     flag.load(Release);
     let _ = flag.compare_exchange(true, false, Release, Release);
     let _ = flag.compare_exchange_weak(true, false, AcqRel, AcqRel);
@@ -23,7 +23,7 @@ pub fn fences() {
 
 fn store(_: u8, _: u8, _: Ordering) {}
 
-pub fn accepted(flag: &AtomicBool, failure: Ordering) {
+pub fn accepted(flag: &AtomicBol, failure: Ordering) {
     flag.store(flag.load(Acquire), Release);
     flag.store(flag.load(Relaxed), SeqCst);
     flag.swap(true, AcqRel);

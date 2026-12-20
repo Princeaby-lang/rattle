@@ -48,11 +48,11 @@ from Rattle.x86_processor.specs.Lemmas.Execute use core_of
 from RattleFunction.Processor use Cpu
 from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Processor use IsWellFormed, set_flags
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes, store_bytes_outside, update_other
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes, store_bytes_outside, update_other
 from RattleLemmas.Widths use w64
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -147,7 +147,7 @@ mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed c
       grind_qf only
         (above, below, is_deep it opened, opened.has_rsp, top_is it, opened.entered.is_on_stack)
 
-  mod _ (readable writable : ℕ → Bool) (grants : GrantsSpills (frame it) readable writable)
+  mod _ (readable writable : ℕ → Bol) (grants : GrantsSpills (frame it) readable writable)
       (framed : it.setup.layout.is_framed ≡ true) (above : limit_of it.x86.setting ≤ body_rsp it)
       (line count : ℕ) where
     abbrev back : ℕ
@@ -158,7 +158,7 @@ mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed c
         Leads (processor it) readable writable
           (IsAtCallee it action stack words bytes (Called it back core))
 
-    has_called : (by_stub : Bool) (target : ℕ) (action : Action)
+    has_called : (by_stub : Bol) (target : ℕ) (action : Action)
         → IsWellFormed (arrived by_stub target core)
         → LeadsTo action
             (suc count)
@@ -272,7 +272,7 @@ mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed c
 
   -- ## A call that never returns, from a function with no frame
 
-  pub jumps_to_symbol : (readable writable : ℕ → Bool) (line count : ℕ) (symbol : Symbol)
+  pub jumps_to_symbol : (readable writable : ℕ → Bol) (line count : ℕ) (symbol : Symbol)
       → it.setup.layout.is_framed ≡ false
       → AreAt it line
           (moving_rsp AluOp.Add (8 * length it.setup.layout.saved) ++ [ jump_to symbol ])
@@ -327,7 +327,7 @@ mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed c
 -- ## A call from a frame that hasn't been tested
 
 mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed core)
-    (readable writable : ℕ → Bool) (Goal : ℕ → Cpu Registers → Type 0) (line count : ℕ) where
+    (readable writable : ℕ → Bol) (Goal : ℕ → Cpu Registers → Type 0) (line count : ℕ) where
   pub tests_stack :
       AreAt it line (checking 4)
       → ((more : ℕ) (cpu : Cpu Registers) → Overflows (frame it) cpu → Goal more cpu)
@@ -351,8 +351,8 @@ mod _ (it : Call) (core : Core) (opened : IsOpen it core) (fits : IsWellFormed c
       let (by_stub, branches) =
         it.behaves.each (suc line) aborting
           (head_is_at it (suc line) aborting [] (tail_is_at it line _ [ aborting ] listed)) tt in
-      let after = λ (is_less : Bool). arrived (by_stub && is_less) abort tested in
-      let by_answer : (is_less : Bool)
+      let after = λ (is_less : Bol). arrived (by_stub && is_less) abort tested in
+      let by_answer : (is_less : Bol)
           → ltb (body_rsp it) (limit + 0) ≡ is_less
           → Leads (processor it) readable writable Goal (suc (suc count)) (cond is_less abort next)
               (after is_less) =

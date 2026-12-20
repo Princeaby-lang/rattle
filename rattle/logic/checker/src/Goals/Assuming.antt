@@ -9,7 +9,7 @@ from RattleChecker.Contracts {𝓁} use CalleeMeaning
 from RattleChecker.Function.Locking {𝓁} use HasToEnd, alive_owing, call_as_owed
 from RattleChecker.Goals.Accounts {𝓁} use debts_in
 from RattleDescriptions.Callable {𝓁} use Callable, call_at, row_at
-from RattleDescriptions.Calls use AreAlive, Floor, ThisCall, Wanted, alive_for
+from RattleDescriptions.Calls use AreAlive, Flor, ThisCall, Wanted, alive_for
 from RattleDescriptions.Mode {𝓁} use IsBelow
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Ends use Ends
@@ -21,13 +21,13 @@ from RattleOwnership.Stage use Alive, Extent, IsAlive, Within, everything, unbou
 from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleSep.Measure use as_deep
 from RattleSep.Statements.Symbolic use CallTarget
-from RattleStatements.Proofs.Callable {𝓁} use total_when
-from RattleStatements.Proofs.Calls {𝓁} use all_met_above
-from RattleStatements.Proofs.Floors {𝓁} use alive_either_way, same_floor
+from RattleStatements.Profs.Callable {𝓁} use total_when
+from RattleStatements.Profs.Calls {𝓁} use all_met_above
+from RattleStatements.Profs.Flors {𝓁} use alive_either_way, same_flor
 from RattleTypes.Stage use everything_suffices, still_alive, within_refl, within_trans
-from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Reachable, floor_at, this_call
+from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Reachable, flor_at, this_call
 from RattleTyping.Items.Stages {𝓁} use CallsFindAlive
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -99,42 +99,42 @@ all_are_alive [ only ] _ e = subst (IsAlive only) (sym e) tt
 all_are_alive (first ∷ next ∷ rest) this e =
     (subst (IsAlive first) (sym e) tt, all_are_alive (next ∷ rest) this e)
 
-abbrev pub raised : (stages : List ℕ) → Floor → Floor
-raised stages floor = record floor { alive = with_stages stages floor.alive }
+abbrev pub raised : (stages : List ℕ) → Flor → Flor
+raised stages flor = record flor { alive = with_stages stages flor.alive }
 
-pub below_raised : (stages : List ℕ) (floor : Floor) → IsBelow floor (raised stages floor)
-below_raised stages floor =
-    let same = same_floor floor in
+pub below_raised : (stages : List ℕ) (flor : Flor) → IsBelow flor (raised stages flor)
+below_raised stages flor =
+    let same = same_flor flor in
     record {
       measure = same.measure;
       generic = same.generic;
       during = same.during;
-      alive = within_more stages floor.alive;
+      alive = within_more stages flor.alive;
       depth = as_deep;
     }
 
-same_row : (c : Callable) (wanted : Wanted) (floor : Floor) (other : Alive)
-    → (wanted.is_total ≡ true → other ≡ floor.alive)
-    → row_at c wanted (record floor { alive = other }) ≡ row_at c wanted floor
+same_row : (c : Callable) (wanted : Wanted) (flor : Flor) (other : Alive)
+    → (wanted.is_total ≡ true → other ≡ flor.alive)
+    → row_at c wanted (record flor { alive = other }) ≡ row_at c wanted flor
 same_row _ (record { is_total = false; .. }) _ _ _ = refl
-same_row c (record { is_total = true; may = may }) floor _ same =
-    λ i. row_at c (record { is_total = true; may = may }) (record floor { alive = same refl i })
+same_row c (record { is_total = true; may = may }) flor _ same =
+    λ i. row_at c (record { is_total = true; may = may }) (record flor { alive = same refl i })
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Givens) (stages : List ℕ) where
   -- These only show a callee's bounds. Their thread is made up, but a call needs `IsUnder` of the real one.
   abbrev pub supposing_alive : Givens
   supposing_alive =
       let is_total = G.budget.wanted.is_total in
-      let floor = raised stages G.budget.witnesses in
+      let flor = raised stages G.budget.witnesses in
       record G {
-        budget = record G.budget { witnesses = floor; is_enough = G.budget.is_enough };
+        budget = record G.budget { witnesses = flor; is_enough = G.budget.is_enough };
         met =
             all_met_above G.basics is_total G.constraints (below_raised stages G.budget.witnesses)
               G.met;
         thread = record G.thread { alive = everything };
-        offers = (G.offers.0, everything_suffices (alive_for is_total floor));
+        offers = (G.offers.0, everything_suffices (alive_for is_total flor));
         has_alive =
-            within_trans G.alive G.budget.witnesses.alive floor.alive G.has_alive
+            within_trans G.alive G.budget.witnesses.alive flor.alive G.has_alive
               (within_more stages G.budget.witnesses.alive);
       }
 
@@ -163,7 +163,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Givens) (stages : List ℕ) whe
         IsTotal = it.IsTotal;
         declared = λ has.
             subst (Declared it.callee)
-              (same_row (total_when c it.IsTotal) wanted (floor_at G α it.height)
+              (same_row (total_when c it.IsTotal) wanted (flor_at G α it.height)
                 (with_stages stages own.alive) has.1)
               (it.declared has.0);
         suffices = λ g π m h.

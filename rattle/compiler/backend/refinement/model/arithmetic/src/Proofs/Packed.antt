@@ -6,22 +6,22 @@
 from Prim.Native.Nat use min, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLemmas.Integers use extent
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Integers use ltb_by_signs-eq
-from RattleLemmas.Proofs.Numbers use mod-two-pow-div
+from RattleLemmas.Profs.Integers use ltb_by_signs-eq
+from RattleLemmas.Profs.Numbers use mod-two-pow-div
 from RattleLemmas.Widths use Width, bits, to_ℤ, w16, w32, w64
 from RattleLemmas.Words use sign_bit, sign_extend, truncate, twice, wrapping_add, wrapping_sub
 from RattleX86Arithmetic.Agreement use Agrees, Compares, Computes
 from RattleX86Arithmetic.Packed use is_less_signed, saturating_signed
-from RattleX86Arithmetic.Proofs.Lanes use as_truncated
-from RattleX86Arithmetic.Proofs.Saturation use
+from RattleX86Arithmetic.Profs.Lanes use as_truncated
+from RattleX86Arithmetic.Profs.Saturation use
     toNat-saturateSigned_of_pattern, toNat-saturateUnsigned
 from RattleX86Words.Conversions use from_Int, from_Size
-from RattleX86Words.Proofs.Bits use bitwise_rules, same_bits
-from RattleX86Words.Proofs.Lanes use lane-zipLanes, same_lanes
-from RattleX86Words.Proofs.Numbers use mod-two-pow-mod_of_le
-from RattleX86Words.Proofs.Signed use extent-toInt, ofInt-add, ofInt-sub, sext-eq-ofInt
-from RattleX86Words.Proofs.Widths use msb-eq-sign_bit, slt-eq-ltb_ℤ, toNat-sext_at_width
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Bits use bitwise_rules, same_bits
+from RattleX86Words.Profs.Lanes use lane-zipLanes, same_lanes
+from RattleX86Words.Profs.Numbers use mod-two-pow-mod_of_le
+from RattleX86Words.Profs.Signed use extent-toInt, ofInt-add, ofInt-sub, sext-eq-ofInt
+from RattleX86Words.Profs.Widths use msb-eq-sign_bit, slt-eq-ltb_ℤ, toNat-sext_at_width
+from RattleX86Words.Profs.Words use
     toNat-add, toNat-allOnes, toNat-cond, toNat-mod, toNat-mul, toNat-neg, toNat-slice, toNat-sub,
     toNat-zero, toNat-zext, toNat-zext_wider, zext_self
 from X86.Arith.Lanes use zipLanes
@@ -35,9 +35,9 @@ use X86.Std.Int
 from X86.Std.Int use Int
 from X86.Syntax.General use Sign
 from X86.Syntax.Simd use IntPredicate, PackedOp, PackedUnaryOp
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mul-le-mul_left
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Wrapping and comparing
@@ -61,7 +61,7 @@ mod _ (w : Width) where
   unfolding PackedUnaryOp-apply negateIf
   Agrees-pabs x = rw (← (msb-eq-sign_bit w refl x)) (grind_qf (toNat-neg x, toNat-mod x))
 
-  toNat-filled : (flag : Bool) → toNat (filled (bits w) flag) ≡ truncate w (ones_if w flag)
+  toNat-filled : (flag : Bol) → toNat (filled (bits w) flag) ≡ truncate w (ones_if w flag)
   unfolding filled
   toNat-filled flag =
       as_truncated _ (ones_if w flag) (grind_qf (toNat-allOnes (bits w), toNat-zero (bits w)))
@@ -82,22 +82,22 @@ mod _ (w : Width) where
   pub Computes-pmaxu : Computes (bits w) (PackedOp.pmax Sign.unsigned) λ a b. cond (ltb b a) a b
   Computes-pmaxu x y = grind_qf (toNat-mod x, toNat-mod y)
 
-  choose_signed : (x y first second : Bits (bits w))
+  chose_signed : (x y first second : Bits (bits w))
       → toNat (cond (Int.blt (toInt x) (toInt y)) first second)
         ≡ cond (is_less_signed w (toNat x) (toNat y)) (toNat first) (toNat second)
   unfolding slt
-  choose_signed x y _ _ = rw (toNat-cond, ← (slt-eq-is_less_signed x y))
+  chose_signed x y _ _ = rw (toNat-cond, ← (slt-eq-is_less_signed x y))
 
   pub Computes-pmins :
       Computes (bits w) (PackedOp.pmin Sign.signed) λ a b. cond (is_less_signed w a b) a b
-  Computes-pmins x y = as_truncated _ _ (choose_signed x y x y)
+  Computes-pmins x y = as_truncated _ _ (chose_signed x y x y)
 
   -- At a tie the model takes `a` and we take `b`.
   pub Computes-pmaxs :
       Computes (bits w) (PackedOp.pmax Sign.signed) λ a b. cond (is_less_signed w b a) a b
   Computes-pmaxs x y =
       as_truncated _ (cond (is_less_signed w (toNat y) (toNat x)) (toNat x) (toNat y))
-        (choose_signed x y y x ∙ grind_qf (toNat_lt x, toNat_lt y))
+        (chose_signed x y y x ∙ grind_qf (toNat_lt x, toNat_lt y))
 
 -- ## Saturating
 

@@ -36,7 +36,7 @@ data ⊥ : Set where
 data ⊤ : Set where
   tt : ⊤
 
-T : Bool → Set
+T : Bol → Set
 T true  = ⊤
 T false = ⊥
 
@@ -88,7 +88,7 @@ noneP : (y : ℕ) → Σ′ ℕ (λ _ → y ∈ []) → ℕ
 noneP y (n , ())
 
 -- (d) an absurd pattern at a type that a function computes from another argument of the clause
-absBP : (b : Bool) → Σ′ (T b) (λ _ → ℕ) → ℕ
+absBP : (b : Bol) → Σ′ (T b) (λ _ → ℕ) → ℕ
 absBP true  (t , n)  = suc n
 absBP false (() , n)
 
@@ -96,7 +96,7 @@ absBP-it : absBP true (tt , two) ≡ three
 absBP-it = refl
 
 -- (e) the same under 'inl', beside an equation matched by 'refl'
-mib : (b : Bool) (z x : ℕ) → Σ′ (T b) (λ _ → x ≡ z) ⊎ ℕ → ℕ
+mib : (b : Bol) (z x : ℕ) → Σ′ (T b) (λ _ → x ≡ z) ⊎ ℕ → ℕ
 mib true  z x (inl (t , refl)) = plus z z
 mib false z x (inl (() , e))
 mib b     z x (inr k)          = plus k x

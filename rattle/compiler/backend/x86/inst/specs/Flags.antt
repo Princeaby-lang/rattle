@@ -11,7 +11,7 @@ from X86.Arith.Scalar use Cond-holds, resultFlags
 from X86.Base.Bits use Bits, ofNat
 use X86.State.Control as X
 from X86.State.Control use Flag, Flags-set
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -20,11 +20,11 @@ abbrev pub word : (w : Width) → ℕ → Bits (bits w)
 word w a = ofNat (bits w) a
 
 pub record Flags : Type 0 where
-  pub cf : Option Bool
-  pub pf : Option Bool
-  pub zf : Option Bool
-  pub sf : Option Bool
-  pub of : Option Bool
+  pub cf : Option Bol
+  pub pf : Option Bol
+  pub zf : Option Bol
+  pub sf : Option Bol
+  pub of : Option Bol
 
 abbrev pub undefined : Flags
 undefined = record { cf = none; pf = none; zf = none; sf = none; of = none }
@@ -43,7 +43,7 @@ blank = record {
   df = false;
 }
 
-abbrev pub flag : Flags → Flag → Option Bool
+abbrev pub flag : Flags → Flag → Option Bol
 flag f Flag.cf = f.cf
 flag f Flag.pf = f.pf
 flag f Flag.af = none
@@ -63,10 +63,10 @@ abbrev pub forget : List Flag → Flags → Flags
 forget [] f = f
 forget (x ∷ xs) f = forget xs (without x f)
 
-abbrev pub by_result : {n : ℕ} → Bits n → Option Bool → Option Bool → Flags
+abbrev pub by_result : {n : ℕ} → Bits n → Option Bol → Option Bol → Flags
 by_result x c o = record (known (resultFlags x blank)) { cf = c; of = o }
 
-abbrev pub Is : Bool → Option Bool → Type 0
+abbrev pub Is : Bol → Option Bol → Type 0
 Is b none = Unit {0}
 Is b (some x) = b ≡ x
 
@@ -96,10 +96,10 @@ tested Cond.Le = [ Flag.zf, Flag.sf, Flag.of ]
 tested Cond.G = [ Flag.zf, Flag.sf, Flag.of ]
 
 -- The test t of g with the listed flags taken from f, if they are known.
-abbrev pub asking : (X.Flags → Bool) → Flags → List Flag → X.Flags → Option Bool
+abbrev pub asking : (X.Flags → Bol) → Flags → List Flag → X.Flags → Option Bol
 asking t f [] g = some (t g)
 asking t f (x ∷ xs) g = flag f x >>= λ b. asking t f xs (Flags-set g b x)
 
-unfoldable pub holds : Cond → Flags → Option Bool
+unfoldable pub holds : Cond → Flags → Option Bol
 unfolding Cond-holds Flags-set
 holds k f = asking (λ g. Cond-holds g (cc k)) f (tested k) blank

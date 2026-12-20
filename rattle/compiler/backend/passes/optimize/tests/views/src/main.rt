@@ -16,7 +16,7 @@ use mir::{
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
 use moved::Repeats;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -41,8 +41,8 @@ fn main() {
     for (name, copies, repeats) in [
         ("moved whole 1 times", 0, Repeats::Nothing),
         ("moved whole 16 times", 15, Repeats::Nothing),
-        ("written in a loop", 5, Repeats::Writes),
-        ("written and moved in a loop", 5, Repeats::Both),
+        ("written in a lop", 5, Repeats::Writes),
+        ("written and moved in a lop", 5, Repeats::Both),
     ] {
         let left = accesses(moved::moving(copies, repeats));
         println!("{name}: {left} accesses");
@@ -57,8 +57,8 @@ fn accesses(function: Defined) -> u32 {
         Vec::new()
     )];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
@@ -98,7 +98,7 @@ fn choice(payloads: u32) -> Declared {
 }
 
 /// Stores its parameter, tests for a variant, and reads the field of variant 1.
-fn matching(tested: u128, writes: bool) -> Defined {
+fn matching(tested: u128, writes: bol) -> Defined {
     let (value, pointer, tag, result) = (0, 1, 2, 3);
     let steps = [Projection::Field(1, 0)];
     let at = |depth: usize| Place {
@@ -194,7 +194,7 @@ fn counting() -> Defined {
 
     let (mut inner, mut body) = (BodyBuf::new(), BodyBuf::new());
     inner.push(&Statement::Store(at(&[]), Copy(value)));
-    inner.push(&Statement::Loop(turn.as_body()));
+    inner.push(&Statement::Lop(turn.as_body()));
     body.push_storage(pointer, Ty::Term(0), &mut inner);
     body.push(&Statement::Unreachable);
 
@@ -207,7 +207,7 @@ fn counting() -> Defined {
         },
         parameters: List::new(&[Ty::Term(0)]),
         result: WORD,
-        variables: List::new(&[Ty::NonNull, Ty::Usize, WORD, Ty::Bool]),
+        variables: List::new(&[Ty::NonNull, Ty::Usize, WORD, Ty::Bol]),
         entry: Entry::Start,
         body: body.as_body(),
     });

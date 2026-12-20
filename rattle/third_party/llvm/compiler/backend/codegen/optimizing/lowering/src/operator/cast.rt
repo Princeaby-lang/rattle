@@ -28,7 +28,7 @@ use machine::{Float, Size, Width};
 use mid::{BinOp, FloatCond, FloatOp, Inst, LaneOp, VectorOp};
 use mir::Mode;
 
-fn is_u64(int: Int) -> bool
+fn is_u64(int: Int) -> bol
     ensures { result ≡ Floats.is_u64 int.width int.signed }
 {
     !int.signed && matches!(int.width, Width::W64)
@@ -46,7 +46,7 @@ fn conversion_size(int: Int) -> Size
 }
 
 /// A number that an unsigned type has isn't negative, so an exact cast keeps its bits.
-fn keeps_bits(mode: Mode, from: Int, to: Int) -> bool
+fn keeps_bits(mode: Mode, from: Int, to: Int) -> bol
     ensures { result ≡ Words.keeps_bits from to mode }
 {
     is_strict(mode) && !(from.signed && to.signed)
@@ -75,8 +75,8 @@ pub(crate) fn int_to_int(out: &mut Builder, mode: Mode, from: Int, to: Int, valu
     }
 }
 
-/// The mask changes nothing, and tells the optimizer that a stored `bool` is 0 or 1.
-pub(crate) fn bool_to_int(out: &mut Builder, mode: Mode, to: Int, value: Word) -> Word
+/// The mask changes nothing, and tells the optimizer that a stored `bol` is 0 or 1.
+pub(crate) fn bol_to_int(out: &mut Builder, mode: Mode, to: Int, value: Word) -> Word
     requires { Has out.old value }
     ensures value {
         GivesIf out.old out.new result
@@ -118,12 +118,12 @@ fn clamp(out: &mut Builder, from: Int, to: Int, value: Word) -> Word
         return capped;
     }
 
-    let floor = if to.signed {
+    let flor = if to.signed {
         from.all_ones() - ceiling
     } else {
         0
     };
-    let smallest = number(floor);
+    let smallest = number(flor);
     out.select(
         Class::Int,
         is_less(from, capped, smallest),
@@ -335,7 +335,7 @@ fn digits(format: Float) -> u64
 }
 
 /// Whether the format has the type's largest number.
-fn has_top(format: Float, int: Int) -> bool
+fn has_top(format: Float, int: Int) -> bol
     ensures { result ≡ Floats.has_top format int.width int.signed }
 {
     int.last_bit() + !int.signed as u64 <= digits(format)

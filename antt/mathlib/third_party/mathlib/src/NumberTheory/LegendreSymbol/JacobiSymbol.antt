@@ -72,7 +72,7 @@ use mathlib.Basic.FunLike.Basic.DFunLike
 use mathlib.Basic.Logic.Basic.Fact
 use mathlib.Basic.SetLike.Basic.SetLike
 from mathlib.Basic.Sign.Defs use SignType, SignType-coded, SignType-comm_group_with_zero
-from mathlib.Core.Data.Bool use ◌^^◌
+from mathlib.Core.Data.Bol use ◌^^◌
 from mathlib.Core.Data.NeZero use NeZero
 use mathlib.Core.Prelude.Or
 from mathlib.Data.Int.Order.Basic use Int-linear_order
@@ -111,7 +111,7 @@ from mathlib.Prelude.Algebra use
     neg-neg, neg-one-mul, neg-zero, one-mul, one-pow, pow-mul, pow-succ, pow-two, pow-zero, sq, ℕ↑,
     ℤ#, ℤ↑, #◌, -#◌, ↑ℤ◌, ∣◌∣, ◌→*◌
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, ap₂, by_em, dec, enc, false, fun_ext, in_and, in_eq, in_ex, in_not,
+    Bol, Coded, El, List, ap, ap₂, by_em, dec, enc, false, fun_ext, in_and, in_eq, in_ex, in_not,
     in_refl, in_true, insert, logic, obtain, obtain₂, or_elim, or_inr, out_eq, out_ex, out_false,
     propext, recode, refl, subst, subst⁻¹, suc, sym, true, witness₂, zero, Ω, ℕ, ℤ, ↔-false, ∃, 𝟘,
     𝟙, -◌, ¬ᵖ◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌>◌, ◌^ₙ◌, ◌^◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∣ᵖ◌, ◌∣◌,
@@ -127,9 +127,9 @@ from mathlib.Solve.Logic use ite_cases
 from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true, false-ne-true
-  pub from mathlib.Core.Prelude.Bool use decidable_eq
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true, false-ne-true
+  pub from mathlib.Core.Prelude.Bol use decidable_eq
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivModLemmas use nat_cast-dvd-nat_cast
   pub from mathlib.Algebra.Arithmetic.IntOrder use
@@ -138,7 +138,7 @@ mod Int where
   pub from mathlib.Algebra.Group.Int.Even.Int use emod-two-ne-zero
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul
   pub from mathlib.Base.Int.Int use nat_abs
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       dvd_of_emod-eq-zero, emod-emod_of_dvd, emod_nonneg, mul-ediv_cancel_left, of_nat-dvd_left
   pub from mathlib.Core.Data.Int.Gcd.Int use gcd-nat_cast-nat_cast, gcd-pos_iff, gcd-zero_left
   pub from mathlib.Data.Int.Basic.Int use nat_cast-dvd
@@ -813,8 +813,8 @@ jacobi_sym-mod_right a {b} hb =
 
 -- ### Computation of the Jacobi symbol
 
-abbrev pub fast_jacobi_sym_aux-unary-step : (x x' : ℕ) (x'' : Bool) (x₃ : x > 0)
-    → ((y : PSigma λ (a : ℕ). PSigma λ (_ : ℕ). PSigma λ (_ : Bool). a > 0)
+abbrev pub fast_jacobi_sym_aux-unary-step : (x x' : ℕ) (x'' : Bol) (x₃ : x > 0)
+    → ((y : PSigma λ (a : ℕ). PSigma λ (_ : ℕ). PSigma λ (_ : Bol). a > 0)
         → InvImage ◌<ᵖ◌ (λ x. x.0) y (x, (x', (x'', x₃)))
         → ℤ)
     → ℤ
@@ -842,18 +842,18 @@ fast_jacobi_sym_aux-unary-step a b flip ha0 a' =
                       (Nat.mod-lt b ha0)
 
 unfoldable pub fast_jacobi_sym_aux-unary :
-    (x : PSigma λ (a : ℕ). PSigma λ (_ : ℕ). PSigma λ (_ : Bool). a > 0) → ℤ
+    (x : PSigma λ (a : ℕ). PSigma λ (_ : ℕ). PSigma λ (_ : Bol). a > 0) → ℤ
 fast_jacobi_sym_aux-unary x =
     WellFounded.Nat.fix {motive = λ _. ℤ} (λ x. x.0)
       (λ x. fast_jacobi_sym_aux-unary-step x.0 x.1.0 x.1.1.0 x.1.1.1) x
 
 -- Computes `J⟨ a ∣ b ⟩` (or `- J⟨ a ∣ b ⟩` if `flip` is set to `true`) given assumptions, by
 -- reducing `a` to odd by repeated division and then using quadratic reciprocity to swap `a`, `b`.
-unfoldable pub fast_jacobi_sym_aux : (a b : ℕ) (flip : Bool) (ha0 : a > 0) → ℤ
+unfoldable pub fast_jacobi_sym_aux : (a b : ℕ) (flip : Bol) (ha0 : a > 0) → ℤ
 fast_jacobi_sym_aux a b flip ha0 = fast_jacobi_sym_aux-unary (a, (b, (flip, ha0)))
 
 fast_jacobi_sym_aux-eq-jacobi_sym :
-    {a b : ℕ} {flip : Bool} {ha0 : a > 0} (hb2 : b % 2 ≡ 1) (hb1 : b > 1)
+    {a b : ℕ} {flip : Bol} {ha0 : a > 0} (hb2 : b % 2 ≡ 1) (hb1 : b > 1)
     → fast_jacobi_sym_aux a b flip ha0 ≡ (if flip ≡ᵖ true then - J⟨ ↑ℤ a ∣ b ⟩ else J⟨ ↑ℤ a ∣ b ⟩)
 unfolding Int.computes fast_jacobi_sym_aux fast_jacobi_sym_aux-unary
 fast_jacobi_sym_aux-eq-jacobi_sym {a} {b} {flip} {ha0} hb2 hb1 =
@@ -867,17 +867,17 @@ fast_jacobi_sym_aux-eq-jacobi_sym {a} {b} {flip} {ha0} hb2 hb1 =
             ap (λ c. if c ≡ᵖ true then x else z)
               (subst (λ Q. (e : Decidable Q) → decide Q ⦃i = e⦄ ≡ true)
                 (propext (λ _. p, λ _. in_true)) decide-true d)
-            ∙ dite-eq_left {h = Bool.decidable_eq true true} in_refl {t = λ _. x} {e = λ _. z}
+            ∙ dite-eq_left {h = Bol.decidable_eq true true} in_refl {t = λ _. x} {e = λ _. z}
             ∙ sym (dite-eq_left p {t = λ _. x} {e = λ _. z}))
           λ np.
             ap (λ c. if c ≡ᵖ true then x else z)
               (subst (λ Q. (e : Decidable Q) → decide Q ⦃i = e⦄ ≡ false)
                 (propext (λ q. absurd (out_false q), λ q. absurd (np q))) decide-false d)
-            ∙ dite-eq_right {h = Bool.decidable_eq false true}
-                (λ e. out_false (subst El Bool.false-eq-true e)) {t = λ _. x} {e = λ _. z}
+            ∙ dite-eq_right {h = Bol.decidable_eq false true}
+                (λ e. out_false (subst El Bol.false-eq-true e)) {t = λ _. x} {e = λ _. z}
             ∙ sym (dite-eq_right {h = d} np {t = λ _. x} {e = λ _. z})
 
-    bx : (c f : Bool) (j k : ℤ)
+    bx : (c f : Bol) (j k : ℤ)
         → Path ℤ (if c ≡ᵖ true then - j else j) k
         → (if (c ^^ f) ≡ᵖ true then - j else j) ≡ (if f ≡ᵖ true then - k else k)
     bx true true j k e = sym (neg-neg j) ∙ ap (λ z. - z) e
@@ -891,10 +891,10 @@ fast_jacobi_sym_aux-eq-jacobi_sym {a} {b} {flip} {ha0} hb2 hb1 =
     step : (n : ℕ)
         → ((m : ℕ)
             → m < n
-            → (y : ℕ) (f : Bool) (h : m > 0) → y % 2 ≡ 1
+            → (y : ℕ) (f : Bol) (h : m > 0) → y % 2 ≡ 1
             → y > 1
             → fast_jacobi_sym_aux m y f h ≡ (if f ≡ᵖ true then - J⟨ ↑ℤ m ∣ y ⟩ else J⟨ ↑ℤ m ∣ y ⟩))
-        → (y : ℕ) (f : Bool) (h : n > 0) → y % 2 ≡ 1
+        → (y : ℕ) (f : Bol) (h : n > 0) → y % 2 ≡ 1
         → y > 1
         → fast_jacobi_sym_aux n y f h ≡ (if f ≡ᵖ true then - J⟨ ↑ℤ n ∣ y ⟩ else J⟨ ↑ℤ n ∣ y ⟩)
     step n IH y f h hy2 hy1 =
@@ -1072,7 +1072,7 @@ fast_jacobi_sym-eq = fun_ext λ a. fun_ext λ b. Nat.strong_rec_on b (step a)
         → b ≢ 1
         → jacobi_sym a b ≡ fast_jacobi_sym_aux (Int.nat_abs (a % ↑ℤ b)) b false h
     c6 a b h h0 h2 h1 =
-        let f : ¬ El (false ≡ᵖ true) = λ e. Bool.false-ne-true (out_eq e) in
+        let f : ¬ El (false ≡ᵖ true) = λ e. Bol.false-ne-true (out_eq e) in
         rw (jacobi_sym-mod_left a b,
           fast_jacobi_sym_aux-eq-jacobi_sym (Nat.mod-two-ne-zero.0 h2) (lt1 b h0 h1),
           ite-eq_right f, Int.nat_abs_of_nonneg (Int.emod_nonneg a (cne b h0)))

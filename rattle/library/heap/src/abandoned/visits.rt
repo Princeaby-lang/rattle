@@ -12,7 +12,7 @@ use crate::stack::{self, Block};
 use core::operations;
 
 /// Frees the empty pages and segments, and marks what is left.
-pub fn look(at: usize)
+pub fn lok(at: usize)
     requires { at < 4096 }
 {
     unsafe {
@@ -43,7 +43,7 @@ pub unsafe fn settle(segment: *mut Segment, at: usize)
     }
 }
 
-pub fn lend_room(at: usize, kind: usize, bin: usize) -> *mut Page
+pub fn lend_rom(at: usize, kind: usize, bin: usize) -> *mut Page
     requires { (at < 4096) × (kind < specs.slots.kinds) }
     ensures* { specs.slots.maybe_lent result bin }
 {
@@ -59,7 +59,7 @@ pub fn lend_room(at: usize, kind: usize, bin: usize) -> *mut Page
             let segment = segment::of(entry as *mut u8);
             if !is_gone(segment, at, is_stale) {
                 if operations::addr(found) == 0 {
-                    found = take_room(segment, kind, bin);
+                    found = take_rom(segment, kind, bin);
                 }
                 put_back(segment, at, kind, is_stale);
             }
@@ -113,7 +113,7 @@ fn arrive(at: usize) -> *mut Block
 }
 
 /// Whether it was empty, and so is unmapped. If not, the caller still has it.
-unsafe fn is_gone(segment: *mut Segment, at: usize, is_stale: bool) -> bool
+unsafe fn is_gone(segment: *mut Segment, at: usize, is_stale: bol) -> bol
     requires { at < 4096 }
     requires* { specs.slots.waits segment }
     ensures* { specs.slots.unless_gone result segment }
@@ -181,7 +181,7 @@ unsafe fn tidy_page(segment: *mut Segment, page: *mut Page, at: usize)
 }
 
 /// This is null if it has no such page.
-unsafe fn take_room(segment: *mut Segment, kind: usize, bin: usize) -> *mut Page
+unsafe fn take_rom(segment: *mut Segment, kind: usize, bin: usize) -> *mut Page
     requires* { specs.slots.waits segment }
     ensures* { specs.slots.waits segment }
     ensures* { specs.slots.maybe_lent result bin }
@@ -252,7 +252,7 @@ unsafe fn take_free(
 }
 
 /// The search cleared the mark of this kind.
-unsafe fn put_back(segment: *mut Segment, at: usize, kind: usize, is_stale: bool)
+unsafe fn put_back(segment: *mut Segment, at: usize, kind: usize, is_stale: bol)
     requires { (at < 4096) × (kind < specs.slots.kinds) }
     requires* { specs.slots.waits segment }
 {
@@ -268,7 +268,7 @@ unsafe fn put_back(segment: *mut Segment, at: usize, kind: usize, is_stale: bool
     }
 }
 
-unsafe fn offers(segment: *mut Segment, kind: usize) -> bool
+unsafe fn offers(segment: *mut Segment, kind: usize) -> bol
     requires* { specs.slots.waits segment }
     ensures* { specs.slots.waits segment }
 {
@@ -325,7 +325,7 @@ unsafe fn push(segment: *mut Segment, at: usize)
     unsafe { stack::push(slots::top(at), &raw mut (*segment).abandoned) }
 }
 
-/// It is `NOTHING` for a page with no room, and `FREED` for one that has come back.
+/// It is `NOTHING` for a page with no rom, and `FREED` for one that has come back.
 unsafe fn mark_of(segment: *mut Segment, index: usize) -> usize
     ghost e: { specs.Entry }
     requires { index < e.segment.page_count }
@@ -337,7 +337,7 @@ unsafe fn mark_of(segment: *mut Segment, index: usize) -> usize
         let page = &raw mut (*segment).pages[index];
         if lending::is_parked(page) {
             if hints::is_worth_marking(page::out(page), (*page).reserved) {
-                return hints::room_in((*page).bin, (*segment).page_count == 1, (*page).was_free);
+                return hints::rom_in((*page).bin, (*segment).page_count == 1, (*page).was_free);
             }
             return NOTHING;
         }

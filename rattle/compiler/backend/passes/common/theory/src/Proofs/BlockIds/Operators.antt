@@ -18,28 +18,28 @@ from RattleLanguage.Syntax use
     strict, sub, to_whole, usize, widening_mul, wrapping
 from RattleLanguage.Value use BlockId, Value, aggregate, any_bytes, float, int, ptr, unit
 from RattleMirOptimizer.BlockIds use in_value
-from RattleMirOptimizer.Proofs.BlockIds.Options use
+from RattleMirOptimizer.Profs.BlockIds.Options use
     Moved, both_none, either_way, equal, moves_to, same, via, ◌>>=◌
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst⁻¹, ◌∙◌, ◌≡◌
 
-abbrev pub is_plain : Value → Bool
+abbrev pub is_plain : Value → Bol
 is_plain (ptr _) = false
 is_plain (any_bytes _ _) = false
 is_plain (aggregate _ _ _) = false
 is_plain _ = true
 
-pub data Always {A : Type 0} (test : A → Bool) : Option A → Type 0 where
+pub data Always {A : Type 0} (test : A → Bol) : Option A → Type 0 where
   when_none : Always test none
   when_some : {a : A} → test a ≡ true → Always test (some a)
 
 abbrev pub Plain : Option Value → Type 0
 Plain = Always is_plain
 
-mod _ {B : Type 0} {test : B → Bool} where
-  in_both : (b : Bool) {o p : Option B} → Always test o → Always test p → Always test (cond b o p)
+mod _ {B : Type 0} {test : B → Bol} where
+  in_both : (b : Bol) {o p : Option B} → Always test o → Always test p → Always test (cond b o p)
   in_both true it _ = it
   in_both false _ it = it
 
@@ -305,7 +305,7 @@ mod _ (f : BlockId → BlockId) where
         (plains_move (wide_is_plain op ty a b more))
   wide_moves _ _ = both_none
 
-  pub funnel_moves : (to_the_left : Bool) (operands : List Value)
+  pub funnel_moves : (to_the_left : Bol) (operands : List Value)
       → Moved
           (in_value f)
           (funnel_value to_the_left operands)
@@ -319,7 +319,7 @@ mod _ (f : BlockId → BlockId) where
       (ty : Ty) (bits : ℕ) → Moved (in_value f) (constant_value ty bits) (constant_value ty bits)
   constant_moves raw_pointer _ = moves_to refl
   constant_moves Ty.unit _ = either_way _ (moves_to refl) both_none
-  constant_moves Ty.bool _ = either_way _ (moves_to refl) both_none
+  constant_moves Ty.bol _ = either_way _ (moves_to refl) both_none
   constant_moves (Ty.int _) _ = either_way _ (moves_to refl) both_none
   constant_moves (Ty.float _) _ = either_way _ (moves_to refl) both_none
   constant_moves (Ty.maybe_nan _) _ = either_way _ (moves_to refl) both_none

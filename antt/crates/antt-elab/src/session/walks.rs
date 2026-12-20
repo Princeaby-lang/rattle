@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Modules walked side by side on threads. One thread keeps the graph and chooses. [`make`] takes all it needs by value and gives back all it leaves, so it can run on any thread.
+//! Modules walked side by side on threads. One thread keeps the graph and choses. [`make`] takes all it needs by value and gives back all it leaves, so it can run on any thread.
 
 use super::*;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -11,7 +11,7 @@ pub(super) struct Rack(
     Mutex<(Option<crate::by_need::Loader>, crate::by_need::OpenedLate)>,
     Arc<Condvar>,
     /// whether it is lost: something unwound out of whoever had it, and that ends the check
-    std::sync::atomic::AtomicBool,
+    std::sync::atomic::AtomicBol,
     /// what those who wait for the loader fetch for it meanwhile
     Option<Arc<ForLoads>>,
     /// how many wait for it
@@ -54,7 +54,7 @@ impl Rack {
     ) -> Option<(crate::by_need::Loader, crate::by_need::OpenedLate)> {
         let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         self.4.fetch_add(1, SeqCst);
-        loop {
+        lop {
             if let Some(loader) = held.0.take() {
                 self.4.fetch_sub(1, SeqCst);
                 // (for [`Rack::until_it_is_taken`])
@@ -75,11 +75,11 @@ impl Rack {
         }
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bol {
         (self.0.lock().unwrap_or_else(PoisonError::into_inner).0).is_none()
     }
 
-    pub(super) fn is_wanted(&self) -> bool {
+    pub(super) fn is_wanted(&self) -> bol {
         self.4.load(SeqCst) > 0
     }
 
@@ -108,7 +108,7 @@ pub(super) enum Lent {
         rack: Arc<Rack>,
         in_hand: (usize, u128),
         /// [`crate::by_need::Loader::holds_all_it_can`], or `none_to_be_had` after this walk's last load
-        no_attempt_brings_more: [bool; 2],
+        no_attempt_brings_more: [bol; 2],
     },
 }
 
@@ -126,7 +126,7 @@ pub(super) enum How {
     Filled(entry::ForTheHeader),
     Read {
         header: Arc<tree::Header>,
-        begins: Vec<(Link, bool)>,
+        begins: Vec<(Link, bol)>,
         unused: Vec<Span>,
         heads: Arc<tree::Heads>,
         mentioned: Vec<String>,
@@ -146,7 +146,7 @@ pub(super) struct ToMake {
     pub available: Arc<crate::scope::LoadedModules>,
     pub prim_exports: Arc<crate::scope::ModuleExports>,
     pub read_ahead: Option<ByNamesAlone>,
-    pub printed_here: bool,
+    pub printed_here: bol,
     pub places: Option<Arc<dyn Places>>,
     pub workers: Arc<Workers>,
     pub begun: Begun,
@@ -167,13 +167,13 @@ pub(super) struct Walked {
     pub really_read: Vec<crate::scope::PathRead>,
     pub handles: Vec<crate::span::Handle>,
     pub printed: Option<crate::print::Printed>,
-    pub not_read_alike: bool,
+    pub not_read_alike: bol,
     pub read_ahead: Option<ByNamesAlone>,
     /// `None`: something did not come that it needed, and the check starts over
     pub read: Option<ItRead>,
     pub pack_lost: Option<PackLost>,
     /// a fault that a test planted
-    pub file_not_read_back: bool,
+    pub file_not_read_back: bol,
 }
 
 pub(super) type Tables = (Globals, Table, GlobalTable);
@@ -186,11 +186,11 @@ pub(super) struct GivenBack {
     pub loader: Option<Lent>,
 }
 
-/// What the loop keeps of a module's turn until the module is made.
+/// What the lop keeps of a module's turn until the module is made.
 pub(super) struct Turn {
     pub k: usize,
     /// its direct imports that resolved, by name: those that its `use` lines wrote. (A module that is only mentioned in the
-    /// text has a line in the checked file if it was looked at, as any other such module has: `--@ saw`)
+    /// text has a line in the checked file if it was loked at, as any other such module has: `--@ saw`)
     pub import_names: Vec<(String, usize)>,
     pub met: Set<usize>,
     pub source_hash: String,
@@ -198,24 +198,24 @@ pub(super) struct Turn {
     /// with no library), the dependency's for a dependency's
     pub library: String,
     /// It is made though its checked file may hold, and that file is left as it is: to be printed, or as the file that was named.
-    pub printed_here: bool,
+    pub printed_here: bol,
     /// the content hash of the checked file of a module that is printed, if the file holds: its importers' files are judged by it, if the fill shows the same
     pub file_kept: Option<String>,
     pub checked_file: CheckedFile,
     /// a source-only marker valid for this source and build: why (the write route keeps it)
     pub sticky_source_only: Option<String>,
     /// whether this run refused the module's written artifact (then a marker is WRITTEN)
-    pub refused_text: bool,
+    pub refused_text: bol,
     /// whether the module has an artifact of this build and this source that this run leaves
     /// unused only for its own options' sake (the file states another step limit, a byte budget that does not serve this run or a
-    /// roomier arena, or names an extension the run lacks, taking it in went over this run's limits, or one of
+    /// romier arena, or names an extension the run lacks, taking it in went over this run's limits, or one of
     /// these is so of an import of which this run has no file): then no marker replaces it, for it serves other runs.
     /// The limits that a file in part states do not set it.
-    pub for_other_limits: std::cell::Cell<bool>,
+    pub for_other_limits: std::cell::Cell<bol>,
     /// whether that would be so of the file in part that lies at the module's place: if this run comes to have no file in part of its
     /// own for the module, it leaves that one, and what stands above it
-    pub of_other_options: std::cell::Cell<bool>,
-    pub made_with_more_room: std::cell::Cell<bool>,
+    pub of_other_options: std::cell::Cell<bol>,
+    pub made_with_more_rom: std::cell::Cell<bol>,
     /// the limits that such a file states, when it holds for this source and these imports:
     /// the file this run writes over it goes on stating them, beside this run's own, if the two
     /// files are the same but for that (other limits can give other items, notes or reads)
@@ -260,10 +260,10 @@ impl Places for Drawn {
     fn draws(&self) -> Option<u64> {
         Some(self.1)
     }
-    fn one_is_idle(&self) -> bool {
+    fn one_is_idle(&self) -> bol {
         false
     }
-    fn one_is_wanted(&self) -> bool {
+    fn one_is_wanted(&self) -> bol {
         false
     }
     fn take(&self) -> Option<usize> {
@@ -294,11 +294,11 @@ pub(super) enum Of {
     /// with the weight of its chain ([`super::to_come::ToCome::chain`])
     AWalk(usize),
     /// `true`: they go first
-    Bodies(bool),
+    Bodies(bol),
 }
 
 impl Of {
-    fn is_a_modules(self) -> bool {
+    fn is_a_modules(self) -> bol {
         matches!(self, Of::AReadingOrAFile | Of::AWalk(_))
     }
 }
@@ -313,7 +313,7 @@ struct Queue {
     idle: usize,
     /// how many there may be
     most: usize,
-    has_ended: bool,
+    has_ended: bol,
 }
 
 /// The one queue of jobs, and the threads that take them. They are started as they are wanted.
@@ -382,41 +382,41 @@ impl Workers {
         self.queue.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// How many may fetch at a time: all but one, as far as there was room for them when this was first asked.
+    /// How many may fetch at a time: all but one, as far as there was rom for them when this was first asked.
     pub(super) fn to_spare(&self) -> usize {
-        let room = |n: &usize| (self.places.as_ref()).is_none_or(|it| it.have_room_beside(*n));
-        let count = || (1..self.queue().most).rev().find(room).unwrap_or(0);
+        let rom = |n: &usize| (self.places.as_ref()).is_none_or(|it| it.have_rom_beside(*n));
+        let count = || (1..self.queue().most).rev().find(rom).unwrap_or(0);
         *self.to_spare.get_or_init(count)
     }
 
-    /// [`Places::room_for`]
-    pub(super) fn room_for(&self, most: usize) -> usize {
-        (self.places.as_ref()).map_or(most, |it| it.room_for(most))
+    /// [`Places::rom_for`]
+    pub(super) fn rom_for(&self, most: usize) -> usize {
+        (self.places.as_ref()).map_or(most, |it| it.rom_for(most))
     }
 
-    pub(super) fn have_room_to_fetch(&self) -> bool {
-        (self.places.as_ref()).is_none_or(|it| it.have_room_to_fetch())
+    pub(super) fn have_rom_to_fetch(&self) -> bol {
+        (self.places.as_ref()).is_none_or(|it| it.have_rom_to_fetch())
     }
 
     /// [`Places::draws`]
-    pub(super) fn draws(&self) -> bool {
+    pub(super) fn draws(&self) -> bol {
         (self.places.as_ref()).is_some_and(|it| it.draws().is_some())
     }
 
-    pub(super) fn a_module_waits(&self) -> bool {
+    pub(super) fn a_module_waits(&self) -> bol {
         self.modules_wait.load(SeqCst) > 0
     }
 
     /// Whether a chain of that weight will end after what is left, were that shared among `jobs`.
-    pub(super) fn all_wait_for(&self, chain: usize, jobs: usize) -> bool {
+    pub(super) fn all_wait_for(&self, chain: usize, jobs: usize) -> bol {
         chain.saturating_mul(jobs) >= self.left[0].load(SeqCst)
     }
 
-    pub(super) fn is_among_the_heaviest(&self, chain: usize) -> bool {
+    pub(super) fn is_among_the_heaviest(&self, chain: usize) -> bol {
         chain + chain / 32 >= self.left[1].load(SeqCst)
     }
 
-    pub(super) fn lend_one_of(&self, most: usize) -> bool {
+    pub(super) fn lend_one_of(&self, most: usize) -> bol {
         let more = |n| (n < most).then_some(n + 1);
         self.lent.try_update(SeqCst, SeqCst, more).is_ok()
     }
@@ -430,13 +430,13 @@ impl Workers {
         let to_spare = if of == Of::AFetch { self.to_spare() } else { 0 };
         let mut queue = self.queue();
         let threads = queue.threads.len();
-        let room = |it: &Arc<dyn Places>| threads == 0 || it.have_room_beside(threads);
-        let room = || match of {
+        let rom = |it: &Arc<dyn Places>| threads == 0 || it.have_rom_beside(threads);
+        let rom = || match of {
             Of::Bodies(_) => true,
             Of::AFetch => threads < to_spare,
-            _ => self.places.as_ref().is_none_or(room),
+            _ => self.places.as_ref().is_none_or(rom),
         };
-        if !queue.has_ended && queue.idle <= queue.waiting.len() && threads < queue.most && room() {
+        if !queue.has_ended && queue.idle <= queue.waiting.len() && threads < queue.most && rom() {
             let (all, like) = (Arc::clone(self), self.stack);
             let bytes = Some(like).filter(|it| it.is_limited());
             let bytes = bytes.map_or(antt_terms::STACK_BYTES, |it| it.bytes());
@@ -495,12 +495,12 @@ impl Workers {
 
 #[cfg(test)]
 thread_local! {
-    /// how many walks the checks on this thread gave the pool, and beside how many other jobs at most
+    /// how many walks the checks on this thread gave the pol, and beside how many other jobs at most
     pub(crate) static GIVEN: std::cell::Cell<[usize; 2]> = const { std::cell::Cell::new([0; 2]) };
 }
 
 /// The modules' jobs: to read, walk and write.
-pub(super) struct Pool {
+pub(super) struct Pol {
     ends: std::sync::mpsc::Sender<(usize, std::thread::Result<Ended>)>,
     ended: std::sync::mpsc::Receiver<(usize, std::thread::Result<Ended>)>,
     /// how many jobs have been given whose ends have not been taken
@@ -515,11 +515,11 @@ pub(super) struct Pool {
     workers: Employed,
 }
 
-impl Pool {
-    pub(super) fn new(workers: Employed, plugins: crate::plugin::Plugins) -> Pool {
+impl Pol {
+    pub(super) fn new(workers: Employed, plugins: crate::plugin::Plugins) -> Pol {
         let (ends, ended) = std::sync::mpsc::channel();
         let (stack, places) = (workers.0.stack, workers.0.places.clone());
-        Pool {
+        Pol {
             workers,
             draws: places.as_ref().and_then(|it| it.draws()),
             places,
@@ -533,18 +533,18 @@ impl Pool {
         }
     }
 
-    pub(super) fn draws(&self) -> bool {
+    pub(super) fn draws(&self) -> bol {
         self.draws.is_some()
     }
 
-    pub(super) fn has_room_for_two(&self) -> bool {
-        (self.places.as_ref()).is_some_and(|it| it.have_room_beside(1))
+    pub(super) fn has_rom_for_two(&self) -> bol {
+        (self.places.as_ref()).is_some_and(|it| it.have_rom_beside(1))
     }
 
     /// Whether another module may begin. Some more are given out than there are threads, so that none waits for the next.
-    pub(super) fn has_room(&self) -> bool {
+    pub(super) fn has_rom(&self) -> bol {
         let (jobs, busy) = (self.workers.0.queue().most.max(1), self.under_way);
-        let memory = |it: &Arc<dyn Places>| it.have_room_beside(busy.min(jobs));
+        let memory = |it: &Arc<dyn Places>| it.have_rom_beside(busy.min(jobs));
         busy == 0 || (busy < jobs + jobs / 2 && self.places.as_ref().is_none_or(memory))
     }
 
@@ -552,11 +552,11 @@ impl Pool {
         (self.workers.0.left.iter().zip(left)).for_each(|(it, now)| it.store(now, SeqCst));
     }
 
-    pub(super) fn is_full(&self) -> bool {
+    pub(super) fn is_full(&self) -> bol {
         self.under_way >= MOST_UNDER_WAY
     }
 
-    pub(super) fn has_threads(&self) -> bool {
+    pub(super) fn has_threads(&self) -> bol {
         self.draws.is_none()
     }
 
@@ -570,7 +570,7 @@ impl Pool {
 
     /// A job that has ended, with its module; if `wait`, the next that does.  `has_waited`: and has done nothing since, so that in a drawn order
     /// a second job can end before the first is closed.
-    pub(super) fn ended(&mut self, wait: bool, has_waited: bool) -> Option<(usize, Ended)> {
+    pub(super) fn ended(&mut self, wait: bol, has_waited: bol) -> Option<(usize, Ended)> {
         if let Some(seed) = &mut self.draws {
             *seed = seed
                 .wrapping_mul(6364136223846793005)
@@ -696,7 +696,7 @@ fn ended_so(ended: std::thread::Result<Ended>) -> Ended {
     ended.unwrap_or_else(|unwound| Ended::Unwound(Some(unwound).filter(|it| !it.is::<Lost>())))
 }
 
-impl Drop for Pool {
+impl Drop for Pol {
     fn drop(&mut self) {
         drop(self.rack.as_deref().map(WhileItIsHeld));
     }
@@ -791,11 +791,11 @@ pub(super) fn make(
             let stopped = scoper.file(&mcst.file, &mut admit).err().map(Into::into);
             (waits_on, printed) = (scoper.waits_on().map(str::to_string), None);
             admit.nothing_kept();
-            report_loose_scope_errors(&mut scoper, &mut admit);
+            report_lose_scope_errors(&mut scoper, &mut admit);
             // (before what the check asked of the tables is taken: the warnings are held to what they asked)
             admit.header_warnings = scoper.header_warnings();
             // ([`Admit::brought`] is not called for a text that is all header)
-            admit.covered = scoper.covered_for_good();
+            admit.covered = scoper.covered_for_god();
             let asked = scoper.asked();
             let (walked, asked_for) = (scoper.walked(), scoper.sought());
             really_read = each_once(scoper.paths());
@@ -807,13 +807,13 @@ pub(super) fn make(
                 let of = (&*text.name, scoper.refused_a_line());
                 all_ahead = every_path_was_read_ahead(of, &mut really_read, &read.paths);
             }
-            // (Where something was refused, a look-up for the words of the refusal may have marked a leaf. A false warning matters where
+            // (Where something was refused, a lok-up for the words of the refusal may have marked a leaf. A false warning matters where
             // the text is accepted.)
             if stopped.is_none() && admit.decls.iter().all(|d| d.errors.is_empty()) {
                 no_unused_leaf_was_used(&text.name, &text.src, &unused, &scoper.used_leaves());
             }
             // (The reading ahead met a limit that the check did not. So nothing was fetched for the text's paths, and it is not known which lines are unused, on which
-            // the module's number depends. The module is told of the limit. So too where its readings did not settle.)
+            // the module's number depends. The module is told of the limit. So to where its readings did not settle.)
             let limit = (read_ahead.as_ref()).and_then(|read| read.cut_short.clone().flatten());
             let felt = (limit.as_ref()).map(|it| it.limit.unwrap_or(Limit::Stack));
             admit.limit_felt = admit.limit_felt.or(felt);
@@ -835,10 +835,10 @@ pub(super) fn make(
             }
             admit.led_into(walked);
             admit.asked_outside.extend(scoper.asked_outside());
-            // (after the module's own table is made, so that a look which that should come to take is not lost)
+            // (after the module's own table is made, so that a lok which that should come to take is not lost)
             let exports = scoper.module_exports(text.name.clone());
             admit.table.table_made(&exports);
-            admit.looked_at.absorb(scoper.looked_at());
+            admit.loked_at.absorb(scoper.loked_at());
             last_listed = scoper.last_listed.take();
             for_the_editor = admit.note_types.then(|| {
                 Box::new(ForTheEditor {
@@ -852,14 +852,14 @@ pub(super) fn make(
             (stopped, exports, asked)
         }
     };
-    // Whether the reading ahead, by which the module's edges stand, took other names for paths than the check has.
+    // Whether the reading ahead, by which the module's edges stand, tok other names for paths than the check has.
     let not_read_alike = match read_ahead.as_ref().filter(|read| read.cut_short.is_none()) {
         Some(read) => !all_ahead || read.paths.len() != really_read.len(),
         None => !really_read.is_empty(),
     };
     let passed_on = admit.items_passed_on(&exports, Some(&mut *scope_globals));
     let stopped = stopped.or_else(|| admit.asked_in_vain(&asked));
-    // the tactics that its plug-in gives the module are its exports too: rows with no text, at places past the text's end
+    // the tactics that its plug-in gives the module are its exports to: rows with no text, at places past the text's end
     let (mut stopped, mut exports) = (stopped, exports);
     let given = (text.plugin.iter()).flat_map(|s| s.tactics.iter().map(move |t| (s, t)));
     for (n, (supplied, t)) in given.enumerate().filter(|_| stopped.is_none()) {
@@ -971,8 +971,8 @@ pub(super) struct Begun {
     pub items_from: usize,
     pub first_of_its_own: [u32; 3],
     /// [`CheckOptions::allow_holes`]
-    pub allow_holes: bool,
-    pub recording: bool,
+    pub allow_holes: bol,
+    pub recording: bol,
     pub natives: antt_terms::native::NativeSet,
 }
 
@@ -989,7 +989,7 @@ pub(super) struct ItRead {
     pub module_reads: Option<Vec<crate::records::Read>>,
     pub stands: Vec<Vec<usize>>,
     pub owners: Vec<Option<usize>>,
-    pub unowned: bool,
+    pub unowned: bol,
 }
 
 fn what_it_read(
@@ -1021,7 +1021,7 @@ fn what_it_read(
     // Where a report rests on how an item is written to whose own module no path leads from here, it rests on what the tables of the modules on
     // the way say of the item's name: that goes with what the scope check asked. It goes by the groups' reads, so a
     // file says the same whether its groups were elaborated or taken from their records.
-    // So too on the fixity of an operator that a print supposes a line to bring. The built-in modules go by the build.
+    // So to on the fixity of an operator that a print supposes a line to bring. The built-in modules go by the build.
     let reads = admit.group_reads.iter().flat_map(|gr| &*gr.reads);
     // (many groups share a read: it adds nothing again unless `asked` has grown since)
     let mut met: crate::hash::TextMap<&str, usize> = Default::default();
@@ -1101,13 +1101,13 @@ fn what_it_read(
     let printed: std::collections::BTreeSet<String> =
         printed.into_iter().map(str::to_string).collect();
     if !printed.is_empty() {
-        admit.looked_at.something_is_printed();
+        admit.loked_at.something_is_printed();
     }
     // the module's reads of OTHER modules' items, for its artifact (format 12): every
     // top-level group left its sealed reads in group_reads, reused or elaborated, and its scope check left what it
-    // looked at in looked_at — complete
+    // loked at in loked_at — complete
     // exactly when this session records at all and no group's reads are missing (`reads_missing`, or
-    // `limit_felt` for one too deep for its key's walk: such a module is written no artifact below)
+    // `limit_felt` for one to deep for its key's walk: such a module is written no artifact below)
     // (nothing that entered earlier as this module's still stands)
     let own_items = DepGraph::own_items((table, it.items_from), k, globals);
     // (where nothing of another module enters while a module is elaborated)
@@ -1226,12 +1226,12 @@ fn what_it_read(
                     || (r.kind == crate::records::ReadKind::NameTaken
                         && r.name.starts_with(&own_prefix)
                         && (antt_text::names::Made::Clauses.above(&r.name))
-                            .is_none_or(|of| own.contains(of) || globals.lookup(of).is_none())))
+                            .is_none_or(|of| own.contains(of) || globals.lokup(of).is_none())))
             };
-            // Each row of another module that the scope check, or a plug-in, looked at is a read, whether or not a group's tree holds it:
+            // Each row of another module that the scope check, or a plug-in, loked at is a read, whether or not a group's tree holds it:
             // `use M.{R.f}` holds while `R` has the field, used or not. The build's own rows are left out, as from a group's reads.
-            #[expect(clippy::disallowed_methods, reason = "the cache's own code: it makes the reads of what the scope check looked at")]
-            let of_looks: Vec<crate::records::Read> = (admit.looked_at.rows().into_iter())
+            #[expect(clippy::disallowed_methods, reason = "the cache's own code: it makes the reads of what the scope check loked at")]
+            let of_loks: Vec<crate::records::Read> = (admit.loked_at.rows().into_iter())
                 .filter(|&g| ![file, PRIM_FILE, DERIVE_LIB_FILE].contains(&scope_globals.get(g).site.file))
                 .map(|g| crate::records::Read {
                     kind: crate::records::ReadKind::Scope,
@@ -1261,7 +1261,7 @@ fn what_it_read(
             let listed = (admit.group_reads.iter()).filter(|gr| gr.admitted || !refuses);
             let entailed = crate::incr::one_by_one(listed.clone().flat_map(|gr| &*gr.reads), table, globals);
             let lists = (listed.map(|gr| &*gr.reads).chain([&entailed[..]]))
-                .chain((of_looks.chunks(1)).chain(of_the_qualifiers.chunks(1)).chain(of_mentions.chunks(1)));
+                .chain((of_loks.chunks(1)).chain(of_the_qualifiers.chunks(1)).chain(of_mentions.chunks(1)));
             // (`seen` drops most repeats by the name's address; the rest go after the sort. Reads of one name and kind stand by the list that has them first, then by hash.)
             let mut seen: Map<_, &antt_text::hash::Digest> = Map::default();
             let mut all: Vec<(usize, &crate::records::Read)> = Vec::new();
@@ -1299,7 +1299,7 @@ fn what_it_read(
         )]
         let module = |d| match DepGraph::owner_of(
             (table, globals),
-            antt_terms::globals::ItemRef::Def(globals.lookup(d)?),
+            antt_terms::globals::ItemRef::Def(globals.lokup(d)?),
         ) {
             Whose::Module(j) if j != k => Some(j),
             _ => None,
@@ -1383,14 +1383,14 @@ pub(super) struct Closing {
     pub asked: std::collections::BTreeMap<String, [crate::scope::AskedOfView; 2]>,
     pub really_read: Vec<crate::scope::PathRead>,
     pub handles: Vec<crate::span::Handle>,
-    pub not_read_alike: bool,
+    pub not_read_alike: bol,
     pub read_ahead: Option<ByNamesAlone>,
     /// a fault that a test planted
-    pub file_not_read_back: bool,
+    pub file_not_read_back: bol,
     /// the tables of its walk, if that was on another thread
     pub its: Option<Tables>,
-    pub looked_at: std::collections::BTreeMap<usize, [bool; 2]>,
-    pub all_admitted: bool,
+    pub loked_at: std::collections::BTreeMap<usize, [bol; 2]>,
+    pub all_admitted: bol,
     /// how it went when its file was put in the cache, if that has been done
     pub put: Option<std::io::Result<()>>,
 }
@@ -1401,13 +1401,13 @@ pub(super) type Written = (
 );
 
 /// For each module that owns a read of this one: the list of what its file shows. The key is the address of the owner's name, which all its reads share.
-/// `None`: nothing is to be looked up, because the owner is a part, or has no list (`makes_its_lines` has then set `unowned`, unless the file was lost).
+/// `None`: nothing is to be loked up, because the owner is a part, or has no list (`makes_its_lines` has then set `unowned`, unless the file was lost).
 #[derive(Default)]
 pub(super) struct Lists(pub Map<usize, Option<Arc<crate::artifact::Shown>>>);
 
 impl Lists {
     /// Whether each read whose owner has a list stands in that list with the hash that was read. `reads` must be those that the lists were made for.
-    pub(super) fn show(&self, reads: &[crate::artifact::OwnedRead]) -> bool {
+    pub(super) fn show(&self, reads: &[crate::artifact::OwnedRead]) -> bol {
         reads.iter().all(|r| {
             let list = (r.owner.as_ref()).and_then(|it| self.0[&(it.as_ptr() as usize)].as_ref());
             list.is_none_or(|shows| held_by(shows, r.by_ref()))
@@ -1445,9 +1445,9 @@ pub(super) struct ToWrite {
     pub stands: Vec<Vec<String>>,
     pub passes: Vec<crate::elab::around::Row>,
     /// before `lists` are asked ([`write`] asks them)
-    pub unowned: bool,
+    pub unowned: bol,
     pub lists: Lists,
-    pub over_parts: bool,
+    pub over_parts: bol,
     pub reads: Option<Vec<crate::artifact::OwnedRead>>,
     pub imports_written: Vec<String>,
     pub not_had: Vec<String>,
@@ -1463,9 +1463,9 @@ pub(super) struct ToWrite {
     pub exports: Arc<crate::scope::ModuleExports>,
     pub encode: crate::artifact::ItemEncoder,
     /// a fault that a test planted
-    pub axioms_line_is_dropped: bool,
+    pub axioms_line_is_dropped: bol,
     /// [`CheckOptions::keeps_files`]
-    pub in_name_only: bool,
+    pub in_name_only: bol,
 }
 
 pub(super) fn write(

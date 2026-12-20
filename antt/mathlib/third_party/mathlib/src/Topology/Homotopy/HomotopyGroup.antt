@@ -8,7 +8,7 @@
 -- We define the `n`th homotopy group at `x : X`, `HomotopyGroup.Pi n X x`, as the equivalence
 -- classes of functions from the `n`-dimensional cube to the topological space `X` that send the
 -- boundary to the base point `x`, up to homotopic equivalence. Note that such functions are
--- generalized loops `GenLoop (Fin n) X x`; in particular `↥ (GenLoop (Fin 1) X x) ≃ Path' x x`.
+-- generalized lops `GenLop (Fin n) X x`; in particular `↥ (GenLop (Fin 1) X x) ≃ Path' x x`.
 --
 -- We show that `HomotopyGroup.Pi 0 X x` is equivalent to the path-connected components, and that
 -- `HomotopyGroup.Pi 1 X x` is equivalent to the fundamental group at `x`. We provide a group
@@ -16,9 +16,9 @@
 --
 -- ## Definitions
 --
--- * `GenLoop N X x` is the set of continuous functions `(N → ↥ unit_interval) →ᶜ X` that send the
+-- * `GenLop N X x` is the set of continuous functions `(N → ↥ unit_interval) →ᶜ X` that send the
 --   boundary to `x`,
--- * `HomotopyGroup.Pi n X x` is the quotient of `GenLoop (Fin n) X x` by homotopy relative to the
+-- * `HomotopyGroup.Pi n X x` is the quotient of `GenLop (Fin n) X x` by homotopy relative to the
 --   boundary,
 -- * group structure on π_(n+1) X x,
 -- * commutative group instance `CommGroup (HomotopyGroup.Pi (n + 2) X x)`.
@@ -55,7 +55,7 @@ from mathlib.Prelude.Algebra use
     AddZero-to_zero, CommGroup, DivInvMonoid-to_div, DivInvMonoid-to_inv, DivInvMonoid-to_monoid,
     DivInvOneMonoid-to_inv_one_class, DivisionMonoid-to_div_inv_one_monoid, DivisionRing-to_ring,
     DivisionSemiring-to_group_with_zero, DivisionSemiring-to_semiring, Field-to_division_ring,
-    Field-to_semifield, FloorRing-to_floor_semiring, FloorSemiring-char_zero, Group,
+    Field-to_semifield, FlorRing-to_flor_semiring, FlorSemiring-char_zero, Group,
     Group-to_div_inv_monoid, Group-to_division_monoid, GroupWithZero-to_div_inv_monoid,
     GroupWithZero-to_division_monoid, GroupWithZero-to_monoid_with_zero, InvOneClass-to_inv,
     InvOneClass-to_one, IsStrictOrderedRing-to_char_zero,
@@ -111,7 +111,7 @@ from mathlib.Topology.UnitInterval use unit_interval, unit_interval-symm
 from std.Equiv use ◌≃◌
 mod Classical where
   pub from mathlib.Basic.Nonempty.Classical use arbitrary
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 mod Continuous where
   pub from mathlib.Topology.CompactOpen.Continuous use comp_cm
   pub from mathlib.Topology.Constructions.Continuous use Subtype-mk, Subtype-val, apply, pi
@@ -276,33 +276,33 @@ pub mod Cube where
                 H))
 
 -- The space of paths with both endpoints equal to a specified point `x : X`.
-abbrev pub LoopSpace {ℓ} : (X : Type ℓ) ⦃tX : TopologicalSpace X⦄ (x : X) → Type ℓ
-LoopSpace X x = Path' x x
+abbrev pub LopSpace {ℓ} : (X : Type ℓ) ⦃tX : TopologicalSpace X⦄ (x : X) → Type ℓ
+LopSpace X x = Path' x x
 
-pub mod LoopSpace where
+pub mod LopSpace where
   abbrev pub coded {ℓ} :
-      {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x : X} → Coded (LoopSpace X x)
+      {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x : X} → Coded (LopSpace X x)
   coded = Path'.coded
 
   instance abbrev pub inhabited {ℓ} :
       (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (x : X) → Inhabited (Path' x x)
   inhabited X x = record { default = Path.refl x }
 
-pub from LoopSpace use inhabited as LoopSpace-inhabited
+pub from LopSpace use inhabited as LopSpace-inhabited
 
--- The `n`-dimensional generalized loops based at `x` in a space `X` are continuous functions I^n →
+-- The `n`-dimensional generalized lops based at `x` in a space `X` are continuous functions I^n →
 -- X that send the boundary to `x`. We allow an arbitrary indexing type `N` in place of `Fin n`
 -- here.
-unfoldable pub GenLoop {ℓ κ} :
+unfoldable pub GenLop {ℓ κ} :
     (N : Type ℓ) ⦃cN : Coded N⦄ (X : Type κ) ⦃tX : TopologicalSpace X⦄ (x : X)
     → Set ((N → ↥ unit_interval) →ᶜ X)
-GenLoop N X x = set_of λ p. ∀ᵖ λ (y : N → ↥ unit_interval). y ∈ᵖ Cube.boundary N →ᵖ ⟦ p ⟧ y ≡ᵖ x
+GenLop N X x = set_of λ p. ∀ᵖ λ (y : N → ↥ unit_interval). y ∈ᵖ Cube.boundary N →ᵖ ⟦ p ⟧ y ≡ᵖ x
 
-pub mod GenLoop where
+pub mod GenLop where
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄
       ⦃tX : TopologicalSpace X⦄ where
     mod _ {x : X} where
-      pub fun_like-coe-Injective : Injective λ (f : ↥ (GenLoop N X x)). f.0.to_fun
+      pub fun_like-coe-Injective : Injective λ (f : ↥ (GenLop N X x)). f.0.to_fun
       fun_like-coe-Injective = Injective.fold λ (val, property) (val', _) x₃.
           let e_val : ContinuousMap.mk val.to_fun val.continuous_to_fun'
               ≡ record { to_fun = val'.to_fun; continuous_to_fun' = val'.continuous_to_fun' } =
@@ -315,89 +315,89 @@ pub mod GenLoop where
           dec (
             Eq.rec⁰
               {motive = λ val'' e_val.
-                ⟮◌，◌⟯ {p = ◌∈ᵖ GenLoop N X x} (ContinuousMap.mk val.to_fun val.continuous_to_fun')
+                ⟮◌，◌⟯ {p = ◌∈ᵖ GenLop N X x} (ContinuousMap.mk val.to_fun val.continuous_to_fun')
                   property
                 ≡ᵖ (val'', rw (← out_eq e_val) property)}
               in_refl e_val)
 
-      instance abbrev pub fun_like : FunLike (↥ (GenLoop N X x)) (N → ↥ unit_interval) X
+      instance abbrev pub fun_like : FunLike (↥ (GenLop N X x)) (N → ↥ unit_interval) X
       fun_like = record { coe' = λ f. f.0.to_fun; coe_injective' = fun_like-coe-Injective }
 
-      instance abbrev pub fun_like-coe : CoeFun (↥ (GenLoop N X x))
+      instance abbrev pub fun_like-coe : CoeFun (↥ (GenLop N X x))
       fun_like-coe = record { Arrow = (N → ↥ unit_interval) → X; fn = DFunLike.coe {β = λ _. X} }
 
-      pub coe-coe : (f : ↥ (GenLoop N X x)) → ⟦ f.0 ⟧ ≡ ⟦ f ⟧
+      pub coe-coe : (f : ↥ (GenLop N X x)) → ⟦ f.0 ⟧ ≡ ⟦ f ⟧
       unfolding DFunLike.coe
       coe-coe f = refl
 
       pub ext :
-          (f g : ↥ (GenLoop N X x)) (H : (y : N → ↥ unit_interval) → ⟦ f ⟧ y ≡ ⟦ g ⟧ y) → f ≡ g
+          (f g : ↥ (GenLop N X x)) (H : (y : N → ↥ unit_interval) → ⟦ f ⟧ y ≡ ⟦ g ⟧ y) → f ≡ g
       unfolding DFunLike.coe
       ext f g H = Injective.unfold fun_like.coe_injective' f g (fun_ext H)
 
       pub ext_iff :
-          {f g : ↥ (GenLoop N X x)} → f ≡ g ↔ ((y : N → ↥ unit_interval) → ⟦ f ⟧ y ≡ ⟦ g ⟧ y)
+          {f g : ↥ (GenLop N X x)} → f ≡ g ↔ ((y : N → ↥ unit_interval) → ⟦ f ⟧ y ≡ ⟦ g ⟧ y)
       ext_iff {f} {g} = (λ h. rw (← h) λ _. refl, ext f g)
 
       pub mk_apply :
-          (f : (N → ↥ unit_interval) →ᶜ X) (H : f ∈ GenLoop N X x) (y : N → ↥ unit_interval)
-          → ⟦ ⟮ f ∶ (◌∈ᵖ GenLoop N X x) ， H ⟯ ⟧ y ≡ ⟦ f ⟧ y
+          (f : (N → ↥ unit_interval) →ᶜ X) (H : f ∈ GenLop N X x) (y : N → ↥ unit_interval)
+          → ⟦ ⟮ f ∶ (◌∈ᵖ GenLop N X x) ， H ⟯ ⟧ y ≡ ⟦ f ⟧ y
       unfolding DFunLike.coe
       mk_apply f H y = refl
 
-      instance pub continuous_eval : ContinuousEval (↥ (GenLoop N X x)) (N → ↥ unit_interval) X
+      instance pub continuous_eval : ContinuousEval (↥ (GenLop N X x)) (N → ↥ unit_interval) X
       unfolding DFunLike.coe
       continuous_eval = ContinuousEval.of_Continuous-forget continuous-Subtype-val λ _. refl
 
       instance pub continuous_eval_const :
-          ContinuousEvalConst (↥ (GenLoop N X x)) (N → ↥ unit_interval) X
+          ContinuousEvalConst (↥ (GenLop N X x)) (N → ↥ unit_interval) X
       continuous_eval_const = ContinuousEval.to_continuous_eval_const
 
-      -- Copy of a `GenLoop` with a new map from the unit cube equal to the old one.
-      unfoldable pub copy : (f : ↥ (GenLoop N X x)) (g : (N → ↥ unit_interval) → X) (h : g ≐ ⟦ f ⟧)
-          → ↥ (GenLoop N X x)
+      -- Copy of a `GenLop` with a new map from the unit cube equal to the old one.
+      unfoldable pub copy : (f : ↥ (GenLop N X x)) (g : (N → ↥ unit_interval) → X) (h : g ≐ ⟦ f ⟧)
+          → ↥ (GenLop N X x)
       copy f g h =
           (record {
             to_fun = g;
             continuous_to_fun' = unfold DFunLike.coe in rw (out_eq h) f.0.continuous_to_fun';
           },
-            unfold DFunLike.coe GenLoop Set ◌∈ᵖ◌ in
+            unfold DFunLike.coe GenLop Set ◌∈ᵖ◌ in
               in_all₂ λ y hy. in_eq (fun_ext⁻ (out_eq h) y ∙ out_eq (f.1 ⬝ y ⬝ hy)))
 
-      pub coe-copy : (f : ↥ (GenLoop N X x)) {g : (N → ↥ unit_interval) → X} (h : g ≐ ⟦ f ⟧)
+      pub coe-copy : (f : ↥ (GenLop N X x)) {g : (N → ↥ unit_interval) → X} (h : g ≐ ⟦ f ⟧)
           → ⟦ copy f g h ⟧ ≡ g
       unfolding DFunLike.coe copy
       coe-copy f h = refl
 
       pub copy-eq :
-          (f : ↥ (GenLoop N X x)) {g : (N → ↥ unit_interval) → X} (h : g ≐ ⟦ f ⟧) → copy f g h ≡ f
+          (f : ↥ (GenLop N X x)) {g : (N → ↥ unit_interval) → X} (h : g ≐ ⟦ f ⟧) → copy f g h ≡ f
       unfolding DFunLike.coe copy
       copy-eq f h = ext _ f λ x i. out_eq h i x
 
       pub boundary :
-          (f : ↥ (GenLoop N X x)) (y : N → ↥ unit_interval) → y ∈ Cube.boundary N → ⟦ f ⟧ y ≡ x
-      unfolding DFunLike.coe GenLoop Set ◌∈ᵖ◌
+          (f : ↥ (GenLop N X x)) (y : N → ↥ unit_interval) → y ∈ Cube.boundary N → ⟦ f ⟧ y ≡ x
+      unfolding DFunLike.coe GenLop Set ◌∈ᵖ◌
       boundary f y h = dec (f.1 ⬝ y ⬝ h)
 
-      pub const-const-mem : ContinuousMap.const (N → ↥ unit_interval) x ∈ GenLoop N X x
-      unfolding ContinuousMap.const DFunLike.coe GenLoop Set ◌∈ᵖ◌
+      pub const-const-mem : ContinuousMap.const (N → ↥ unit_interval) x ∈ GenLop N X x
+      unfolding ContinuousMap.const DFunLike.coe GenLop Set ◌∈ᵖ◌
       const-const-mem = in_all₂ λ _ _. in_refl
 
-      -- The constant `GenLoop` at `x`.
-      unfoldable pub const : ↥ (GenLoop N X x)
+      -- The constant `GenLop` at `x`.
+      unfoldable pub const : ↥ (GenLop N X x)
       const = (ContinuousMap.const (N → ↥ unit_interval) x, const-const-mem)
 
       pub const_apply : {t : N → ↥ unit_interval} → ⟦ const ⟧ t ≡ x
       unfolding ContinuousMap.const DFunLike.coe const
       const_apply = refl
 
-      instance abbrev pub inhabited : Inhabited (↥ (GenLoop N X x))
+      instance abbrev pub inhabited : Inhabited (↥ (GenLop N X x))
       inhabited = record { default = const }
 
-    -- Homeomorphism `↥ (GenLoop M X x) ≃ₜ ↥ (GenLoop N X x)` if `M ≃ N`.
+    -- Homeomorphism `↥ (GenLop M X x) ≃ₜ ↥ (GenLop N X x)` if `M ≃ N`.
     unfoldable pub congr {μ} :
-        {M : Type μ} ⦃cM : Coded M⦄ (x : X) (e : M ≃ N) → ↥ (GenLoop M X x) ≃ₜ ↥ (GenLoop N X x)
-    unfolding Cube.boundary DFunLike.coe GenLoop Set ◌∈ᵖ◌
+        {M : Type μ} ⦃cM : Coded M⦄ (x : X) (e : M ≃ N) → ↥ (GenLop M X x) ≃ₜ ↥ (GenLop N X x)
+    unfolding Cube.boundary DFunLike.coe GenLop Set ◌∈ᵖ◌
     congr {M} x e = record {
       to_equiv =
           Equiv.mk
@@ -449,10 +449,10 @@ pub mod GenLoop where
               q.1 ⬝ (λ n. y (⟦ Equiv.symm e ⟧ n)) ⬝ in_ex (⟦ e ⟧ m) (rw Equiv.symm_apply_apply hm);
     }
 
-pub from GenLoop use
-    fun_like as GenLoop-fun_like, fun_like-coe as GenLoop-fun_like-coe,
-    continuous_eval as GenLoop-continuous_eval,
-    continuous_eval_const as GenLoop-continuous_eval_const, inhabited as GenLoop-inhabited
+pub from GenLop use
+    fun_like as GenLop-fun_like, fun_like-coe as GenLop-fun_like-coe,
+    continuous_eval as GenLop-continuous_eval,
+    continuous_eval_const as GenLop-continuous_eval_const, inhabited as GenLop-inhabited
 
 pub mod Cube where
   pub boundary-sum_iff {ℓ κ} :
@@ -470,29 +470,29 @@ pub mod Cube where
       g (Sum.inl m) hi = or_inl (in_ex m hi)
       g (Sum.inr n) hi = or_inr (in_ex n hi)
 
-pub mod GenLoop where
+pub mod GenLop where
   pub apply_inl_apply_inr-eq_of_mem-boundary-sum {ℓ κ μ} :
       {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {M : Type μ}
-      ⦃cM : Coded M⦄ (x : X) (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
+      ⦃cM : Coded M⦄ (x : X) (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
       {y : M ⊎ N → ↥ unit_interval} (hy : y ∈ Cube.boundary (M ⊎ N))
       → ⟦ ⟦ p ⟧ (y ∘ Sum.inl) ⟧ (y ∘ Sum.inr) ≡ x
-  unfolding ContinuousMap.const DFunLike.coe GenLoop const Set ◌∈ᵖ◌
+  unfolding ContinuousMap.const DFunLike.coe GenLop const Set ◌∈ᵖ◌
   apply_inl_apply_inr-eq_of_mem-boundary-sum x p {y} hy =
       or_elim (Cube.boundary-sum_iff.0 hy) (λ hM. rw (out_eq (p.1 ⬝ (y ∘ Sum.inl) ⬝ hM)) refl)
         λ hN. out_eq ((⟦ p ⟧ (y ∘ Sum.inl)).1 ⬝ (y ∘ Sum.inr) ⬝ hN)
 
   mod _ {ℓ κ μ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
       {M : Type μ} ⦃cM : Coded M⦄ (x : X) where
-    pub curry_sum-curry_apply-mem : (q : ↥ (GenLoop (M ⊎ N) X x)) (a : M → ↥ unit_interval)
+    pub curry_sum-curry_apply-mem : (q : ↥ (GenLop (M ⊎ N) X x)) (a : M → ↥ unit_interval)
         → (ContinuousMap.curry (
               ContinuousMap.comp q.0 (
                 ContinuousMap.mk
                   (Equiv.inv_fun Homeomorph.sum_arrow_homeomorph_prod_arrow.to_equiv)
                   Homeomorph.sum_arrow_homeomorph_prod_arrow.continuous_inv_fun'))).to_fun
             a
-          ∈ GenLoop N X x
+          ∈ GenLop N X x
     unfolding ContinuousMap.curry DFunLike.coe Equiv.sum_arrow_equiv_prod_arrow Function.curry
-        GenLoop Homeomorph.sum_arrow_homeomorph_prod_arrow Set ◌∈ᵖ◌
+        GenLop Homeomorph.sum_arrow_homeomorph_prod_arrow Set ◌∈ᵖ◌
     curry_sum-curry_apply-mem q a = in_all₂ λ x hm.
         q.1
         ⬝ ⟦ ContinuousMap.mk (Equiv.inv_fun Homeomorph.sum_arrow_homeomorph_prod_arrow.to_equiv)
@@ -503,7 +503,7 @@ pub mod GenLoop where
 
     -- Curries an `(M ⊎ N)`-cube into an `M`-cube of `N`-cubes.
     unfoldable pub curry_sum :
-        (q : ↥ (GenLoop (M ⊎ N) X x)) → (M → ↥ unit_interval) →ᶜ ↥ (GenLoop N X x)
+        (q : ↥ (GenLop (M ⊎ N) X x)) → (M → ↥ unit_interval) →ᶜ ↥ (GenLop N X x)
     curry_sum q = record {
       to_fun = λ a.
           ((ContinuousMap.curry (
@@ -529,7 +529,7 @@ pub mod GenLoop where
             (curry_sum-curry_apply-mem q);
     }
 
-    pub curry_sum_apply_coe : (q : ↥ (GenLoop (M ⊎ N) X x)) (a : M → ↥ unit_interval)
+    pub curry_sum_apply_coe : (q : ↥ (GenLop (M ⊎ N) X x)) (a : M → ↥ unit_interval)
         → (⟦ curry_sum q ⟧ a).0
           ≡ (ContinuousMap.curry (
                 ContinuousMap.comp q.0 (
@@ -540,7 +540,7 @@ pub mod GenLoop where
     unfolding DFunLike.coe curry_sum
     curry_sum_apply_coe q a = refl
 
-    pub curry_sum_apply_inl-inr : (p : ↥ (GenLoop (M ⊎ N) X x)) (y : M ⊎ N → ↥ unit_interval)
+    pub curry_sum_apply_inl-inr : (p : ↥ (GenLop (M ⊎ N) X x)) (y : M ⊎ N → ↥ unit_interval)
         → ⟦ ⟦ curry_sum p ⟧ (y ∘ Sum.inl) ⟧ (y ∘ Sum.inr) ≡ ⟦ p ⟧ y
     unfolding ContinuousMap.curry DFunLike.coe Equiv.sum_arrow_equiv_prod_arrow Function.curry
         curry_sum Homeomorph.sum_arrow_homeomorph_prod_arrow
@@ -548,14 +548,14 @@ pub mod GenLoop where
 
     pub Continuous-curry_sum : Continuous curry_sum
     unfolding ContinuousMap.curry DFunLike.coe Equiv.sum_arrow_equiv_prod_arrow Function.curry
-        Function.uncurry GenLoop curry_sum Homeomorph.sum_arrow_homeomorph_prod_arrow
+        Function.uncurry GenLop curry_sum Homeomorph.sum_arrow_homeomorph_prod_arrow
         Homeomorph.symm Set ◌∈ᵖ◌
     Continuous-curry_sum =
         let s = Homeomorph.sum_arrow_homeomorph_prod_arrow {X = ↥ unit_interval} {ι = M} {ι' = N} in
         let c = ContinuousMap.mk (Equiv.inv_fun s.to_equiv) s.continuous_inv_fun' in
         let d =
           Continuous.id'
-            {X = (↥ (GenLoop (M ⊎ N) X x) × (M → ↥ unit_interval)) × (N → ↥ unit_interval)} in
+            {X = (↥ (GenLop (M ⊎ N) X x) × (M → ↥ unit_interval)) × (N → ↥ unit_interval)} in
         ContinuousMap.Continuous-of_Continuous-uncurry _ (
           Continuous.Subtype-mk
             (ContinuousMap.Continuous-of_Continuous-uncurry
@@ -568,16 +568,16 @@ pub mod GenLoop where
               ⬝ ⟦ c ⟧ (q.1, y)
               ⬝ (Cube.boundary-sum_iff {y = ⟦ c ⟧ (q.1, y)}).1 (or_inr (dec hm)))
 
-    pub uncurry-Continuous-to_fun : (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
+    pub uncurry-Continuous-to_fun : (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
         → Continuous λ (a : M → ↥ unit_interval).
           ContinuousMap.mk ⟦ (⟦ p.0 ⟧ a).0 ⟧ (ContinuousMap.continuous (⟦ p.0 ⟧ a).0)
     unfolding DFunLike.coe
     uncurry-Continuous-to_fun p = Continuous.Subtype-val {f = ⟦ p ⟧} (map-Continuous p)
 
-    -- Given an element `p` in the `M`-iterated loop space of the `N`-iterated loop space of `X`,
+    -- Given an element `p` in the `M`-iterated lop space of the `N`-iterated lop space of `X`,
     -- this induces a continuous function from `(M → ↥ unit_interval) × (N → ↥ unit_interval)` to
     -- `X`.
-    unfoldable pub uncurry : (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
+    unfoldable pub uncurry : (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
         → ((M → ↥ unit_interval) × (N → ↥ unit_interval)) →ᶜ X
     uncurry p = ContinuousMap.uncurry (record {
       to_fun = λ a. record {
@@ -588,28 +588,28 @@ pub mod GenLoop where
     })
 
     pub uncurry_apply :
-        (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
+        (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
         (y : (M → ↥ unit_interval) × (N → ↥ unit_interval))
         → ⟦ uncurry p ⟧ y ≡ ⟦ ⟦ p ⟧ y.0 ⟧ y.1
     unfolding ContinuousMap.uncurry DFunLike.coe Function.uncurry uncurry
     uncurry_apply p y = refl
 
-    pub gen_loop_gen_loop_equiv-uncurry_comp-mem : (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
+    pub gen_lop_gen_lop_equiv-uncurry_comp-mem : (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
         → ContinuousMap.comp (uncurry p) (
             ContinuousMap.mk Homeomorph.sum_arrow_homeomorph_prod_arrow.to_equiv.0
               (Homeomorph.Continuous-to_fun Homeomorph.sum_arrow_homeomorph_prod_arrow))
-          ∈ GenLoop (M ⊎ N) X x
-    unfolding ContinuousMap.uncurry DFunLike.coe Function.uncurry GenLoop uncurry Set ◌∈ᵖ◌
-    gen_loop_gen_loop_equiv-uncurry_comp-mem p = in_all₂ λ _ hy. in_eq (
+          ∈ GenLop (M ⊎ N) X x
+    unfolding ContinuousMap.uncurry DFunLike.coe Function.uncurry GenLop uncurry Set ◌∈ᵖ◌
+    gen_lop_gen_lop_equiv-uncurry_comp-mem p = in_all₂ λ _ hy. in_eq (
         simp (Homeomorph.sum_arrow_homeomorph_prod_arrow_apply,
           apply_inl_apply_inr-eq_of_mem-boundary-sum _ _ hy))
 
-    pub gen_loop_gen_loop_equiv-curry_sum-mem :
-        (q : ↥ (GenLoop (M ⊎ N) X x)) → curry_sum q ∈ GenLoop M (↥ (GenLoop N X x)) const
+    pub gen_lop_gen_lop_equiv-curry_sum-mem :
+        (q : ↥ (GenLop (M ⊎ N) X x)) → curry_sum q ∈ GenLop M (↥ (GenLop N X x)) const
     unfolding ContinuousMap.const ContinuousMap.curry DFunLike.coe Equiv.sum_arrow_equiv_prod_arrow
-        Function.curry GenLoop const curry_sum Homeomorph.sum_arrow_homeomorph_prod_arrow Set
+        Function.curry GenLop const curry_sum Homeomorph.sum_arrow_homeomorph_prod_arrow Set
         Sum.elim ◌∈ᵖ◌
-    gen_loop_gen_loop_equiv-curry_sum-mem q = in_all₂ λ x' hm. in_eq (
+    gen_lop_gen_lop_equiv-curry_sum-mem q = in_all₂ λ x' hm. in_eq (
         ext _ const λ n. dec (
           q.1
           ⬝ ⟦ ContinuousMap.mk (Equiv.inv_fun Homeomorph.sum_arrow_homeomorph_prod_arrow.to_equiv)
@@ -618,13 +618,13 @@ pub mod GenLoop where
               (x', n)
           ⬝ Cube.boundary-sum_iff.1 (or_inl hm)))
 
-    -- `↥ (GenLoop M (↥ (GenLoop N X x)) const) ≃ₜ ↥ (GenLoop (M ⊎ N) X x)`.
-    unfoldable pub gen_loop_gen_loop_equiv :
-        ↥ (GenLoop M (↥ (GenLoop N X x)) const) ≃ₜ ↥ (GenLoop (M ⊎ N) X x)
+    -- `↥ (GenLop M (↥ (GenLop N X x)) const) ≃ₜ ↥ (GenLop (M ⊎ N) X x)`.
+    unfoldable pub gen_lop_gen_lop_equiv :
+        ↥ (GenLop M (↥ (GenLop N X x)) const) ≃ₜ ↥ (GenLop (M ⊎ N) X x)
     unfolding ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe
-        Equiv.sum_arrow_equiv_prod_arrow Function.curry Function.uncurry GenLoop const curry_sum
+        Equiv.sum_arrow_equiv_prod_arrow Function.curry Function.uncurry GenLop const curry_sum
         uncurry Homeomorph.sum_arrow_homeomorph_prod_arrow Sum.elim
-    gen_loop_gen_loop_equiv = record {
+    gen_lop_gen_lop_equiv = record {
       to_equiv =
           Equiv.mk
             (λ p.
@@ -632,8 +632,8 @@ pub mod GenLoop where
                   ContinuousMap.mk
                     (Homeomorph.sum_arrow_homeomorph_prod_arrow {ι = M} {ι' = N}).to_equiv.0
                     (Homeomorph.Continuous-to_fun Homeomorph.sum_arrow_homeomorph_prod_arrow)),
-                gen_loop_gen_loop_equiv-uncurry_comp-mem p))
-            (λ q. (curry_sum q, gen_loop_gen_loop_equiv-curry_sum-mem q))
+                gen_lop_gen_lop_equiv-uncurry_comp-mem p))
+            (λ q. (curry_sum q, gen_lop_gen_lop_equiv-curry_sum-mem q))
             (in_all λ p. in_eq (ext _ _ λ y. ext _ _ λ z. refl))
             (in_all λ q. in_eq (ext _ _ λ y. curry_sum_apply_inl-inr q y));
       continuous_to_fun' =
@@ -646,7 +646,7 @@ pub mod GenLoop where
                 (Continuous.comp
                   (ContinuousMap.Continuous-postcomp (
                     ContinuousMap.mk
-                      (λ (a : Subtype λ (x' : (N → ↥ unit_interval) →ᶜ X). x' ∈ᵖ GenLoop N X x).
+                      (λ (a : Subtype λ (x' : (N → ↥ unit_interval) →ᶜ X). x' ∈ᵖ GenLop N X x).
                         a.0)
                       continuous-Subtype-val))
                   continuous-Subtype-val))
@@ -667,31 +667,31 @@ pub mod GenLoop where
               ⬝ Cube.boundary-sum_iff.1 (or_inl hm)));
     }
 
-    pub gen_loop_gen_loop_equiv_symm_apply_coe : (q : ↥ (GenLoop (M ⊎ N) X x))
-        → (⟦ Homeomorph.symm gen_loop_gen_loop_equiv ⟧ q).0 ≡ curry_sum q
-    unfolding DFunLike.coe gen_loop_gen_loop_equiv Homeomorph.symm
-    gen_loop_gen_loop_equiv_symm_apply_coe q = refl
+    pub gen_lop_gen_lop_equiv_symm_apply_coe : (q : ↥ (GenLop (M ⊎ N) X x))
+        → (⟦ Homeomorph.symm gen_lop_gen_lop_equiv ⟧ q).0 ≡ curry_sum q
+    unfolding DFunLike.coe gen_lop_gen_lop_equiv Homeomorph.symm
+    gen_lop_gen_lop_equiv_symm_apply_coe q = refl
 
-    pub gen_loop_gen_loop_equiv_apply_coe : (p : ↥ (GenLoop M (↥ (GenLoop N X x)) const))
-        → (⟦ gen_loop_gen_loop_equiv ⟧ p).0
+    pub gen_lop_gen_lop_equiv_apply_coe : (p : ↥ (GenLop M (↥ (GenLop N X x)) const))
+        → (⟦ gen_lop_gen_lop_equiv ⟧ p).0
           ≡ ContinuousMap.comp (uncurry p) (
               ContinuousMap.mk Homeomorph.sum_arrow_homeomorph_prod_arrow.to_equiv.0
                 Homeomorph.sum_arrow_homeomorph_prod_arrow.continuous_to_fun')
-    unfolding DFunLike.coe gen_loop_gen_loop_equiv
-    gen_loop_gen_loop_equiv_apply_coe p = refl
+    unfolding DFunLike.coe gen_lop_gen_lop_equiv
+    gen_lop_gen_lop_equiv_apply_coe p = refl
 
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃tX : TopologicalSpace X⦄ {x : X}
-      (f g : ↥ (GenLoop N X x)) where
+      (f g : ↥ (GenLop N X x)) where
     unfoldable pub Homotopicᵖ : Ω
     Homotopicᵖ = ContinuousMap.HomotopicRelᵖ f.0 g.0 (Cube.boundary N)
 
-    -- The "homotopic relative to boundary" relation between `GenLoop`s.
+    -- The "homotopic relative to boundary" relation between `GenLop`s.
     abbrev pub Homotopic : Type 0
     Homotopic = El Homotopicᵖ
 
   pub mod Homotopic where
     mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃tX : TopologicalSpace X⦄ {x : X}
-        {f g : ↥ (GenLoop N X x)} where
+        {f g : ↥ (GenLop N X x)} where
       pub fold : (h : ContinuousMap.HomotopicRel f.0 g.0 (Cube.boundary N)) → Homotopic f g
       unfolding Homotopicᵖ
       fold h = h
@@ -702,16 +702,16 @@ pub mod GenLoop where
 
     mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
         {x : X} where
-      pub refl : (f : ↥ (GenLoop N X x)) → Homotopic f f
+      pub refl : (f : ↥ (GenLop N X x)) → Homotopic f f
       unfolding Homotopicᵖ
       refl f = ContinuousMap.HomotopicRel.refl f.0
 
-      pub symm : {f g : ↥ (GenLoop N X x)} (H : Homotopic f g) → Homotopic g f
+      pub symm : {f g : ↥ (GenLop N X x)} (H : Homotopic f g) → Homotopic g f
       unfolding Homotopicᵖ
       symm H = ContinuousMap.HomotopicRel.symm H
 
       pub trans :
-          {f g h : ↥ (GenLoop N X x)} (H0 : Homotopic f g) (H1 : Homotopic g h) → Homotopic f h
+          {f g h : ↥ (GenLop N X x)} (H0 : Homotopic f g) (H1 : Homotopic g h) → Homotopic f h
       unfolding Homotopicᵖ
       trans H0 H1 = ContinuousMap.HomotopicRel.trans H0 H1
 
@@ -720,7 +720,7 @@ pub mod GenLoop where
 
     instance abbrev pub setoid {ℓ κ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (N : Type κ) ⦃cN : Coded N⦄ (x : X)
-        → Setoid (↥ (GenLoop N X x))
+        → Setoid (↥ (GenLop N X x))
     setoid N x = record { r = Homotopicᵖ; iseqv' = equiv }
 
   from Homotopic use setoid as Homotopic-setoid
@@ -728,10 +728,10 @@ pub mod GenLoop where
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄
       ⦃tX : TopologicalSpace X⦄ where
     mod _ ⦃dN : DecidableEq N⦄ {x : X} (i : N) where
-      -- Loop from a generalized loop by currying I^N → X into I → (I^(N∖{j}) → X).
-      unfoldable pub to_loop :
-          (p : ↥ (GenLoop N X x)) → LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const
-      to_loop p = record {
+      -- Lop from a generalized lop by currying I^N → X into I → (I^(N∖{j}) → X).
+      unfoldable pub to_lop :
+          (p : ↥ (GenLop N X x)) → LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const
+      to_lop p = record {
         to_continuous_map = record {
           to_fun = λ t.
               (⟦ ContinuousMap.curry (
@@ -739,13 +739,13 @@ pub mod GenLoop where
                       {α = ↥ unit_interval × (Subtype (λ (j : N). j ≢ᵖ i) → ↥ unit_interval)} p.0
                       (to_continuous_map (Cube.insert_at i))) ⟧
                   t,
-                unfold ContinuousMap.curry DFunLike.coe Function.curry GenLoop Set ◌∈ᵖ◌ in
+                unfold ContinuousMap.curry DFunLike.coe Function.curry GenLop Set ◌∈ᵖ◌ in
                   in_all₂ λ y yH.
                     p.1
                     ⬝ ⟦ Cube.insert_at i ⟧ (t, y)
                     ⬝ Cube.insert_at-boundary i {t₀ = t} {t = y} (or_inr yH));
           continuous_to_fun' =
-              unfold ContinuousMap.curry DFunLike.coe Function.curry GenLoop Set ◌∈ᵖ◌ in
+              unfold ContinuousMap.curry DFunLike.coe Function.curry GenLop Set ◌∈ᵖ◌ in
               Continuous.Subtype-mk
                 (map-Continuous (ContinuousMap.curry (
                     ContinuousMap.comp
@@ -758,7 +758,7 @@ pub mod GenLoop where
         };
         source'' =
             unfold ContinuousMap.const ContinuousMap.curry Cube.boundary DFunLike.coe Function.curry
-              GenLoop const Set ◌∈ᵖ◌ in
+              GenLop const Set ◌∈ᵖ◌ in
             in_eq (
               ext _ _ λ t. dec (
                 p.1
@@ -770,7 +770,7 @@ pub mod GenLoop where
                           (eq_self i)))))));
         target'' =
             unfold ContinuousMap.const ContinuousMap.curry Cube.boundary DFunLike.coe Function.curry
-              GenLoop const Set ◌∈ᵖ◌ in
+              GenLop const Set ◌∈ᵖ◌ in
             in_eq (
               ext _ _ λ t. dec (
                 p.1
@@ -782,20 +782,20 @@ pub mod GenLoop where
                           (eq_self i)))))));
       }
 
-      pub to_loop_apply_coe : (p : ↥ (GenLoop N X x)) (t : ↥ unit_interval)
-          → (⟦ to_loop p ⟧ t).0
+      pub to_lop_apply_coe : (p : ↥ (GenLop N X x)) (t : ↥ unit_interval)
+          → (⟦ to_lop p ⟧ t).0
             ≡ ⟦ ContinuousMap.curry (
                   ContinuousMap.comp
                     {α = ↥ unit_interval × (Subtype (λ (j : N). j ≢ᵖ i) → ↥ unit_interval)} p.0
                     (to_continuous_map (Cube.insert_at i))) ⟧
                 t
-      unfolding DFunLike.coe to_loop
-      to_loop_apply_coe p t = refl
+      unfolding DFunLike.coe to_lop
+      to_lop_apply_coe p t = refl
 
-      pub Continuous-to_loop : Continuous to_loop
-      unfolding ContinuousMap.curry DFunLike.coe Function.curry GenLoop to_loop Set ◌∈ᵖ◌
-      Continuous-to_loop = Path.Continuous-uncurry_iff.0 (
-          Continuous.Subtype-mk {p = ◌∈ᵖ GenLoop (Subtype λ j. j ≢ᵖ i) X x}
+      pub Continuous-to_lop : Continuous to_lop
+      unfolding ContinuousMap.curry DFunLike.coe Function.curry GenLop to_lop Set ◌∈ᵖ◌
+      Continuous-to_lop = Path.Continuous-uncurry_iff.0 (
+          Continuous.Subtype-mk {p = ◌∈ᵖ GenLop (Subtype λ j. j ≢ᵖ i) X x}
             (Continuous.comp {Z = (Subtype (λ j. j ≢ᵖ i) → ↥ unit_interval) →ᶜ X}
               {g = λ fx. ⟦ fx.0 ⟧ fx.1} continuous-eval
               (Continuous.prod_map
@@ -807,31 +807,31 @@ pub mod GenLoop where
                       to_continuous_map
                         {X = ↥ unit_interval × (Subtype (λ j. j ≢ᵖ i) → ↥ unit_interval)}
                         {Y = N → ↥ unit_interval} (Cube.insert_at i)))
-                    (continuous-Subtype-val {p = ◌∈ᵖ GenLoop N X x})))
+                    (continuous-Subtype-val {p = ◌∈ᵖ GenLop N X x})))
                 (Continuous.id {X = ↥ unit_interval})))
             λ q. in_all₂ λ y yH.
               q.0.1 ⬝ ⟦ Cube.insert_at i ⟧ (q.1, y) ⬝ Cube.insert_at-boundary i (or_inr (dec yH)))
 
-    pub from_loop-Continuous-to_fun : {x : X} (i : N)
+    pub from_lop-Continuous-to_fun : {x : X} (i : N)
         → Continuous
             λ (a : Subtype λ (x' : (Subtype (λ (j : N). j ≢ᵖ i) → ↥ unit_interval) →ᶜ X).
-                x' ∈ᵖ GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x).
+                x' ∈ᵖ GenLop (Subtype λ (j : N). j ≢ᵖ i) X x).
               a.0
-    from_loop-Continuous-to_fun i = continuous-Subtype-val
+    from_lop-Continuous-to_fun i = continuous-Subtype-val
 
     mod _ ⦃dN : DecidableEq N⦄ {x : X} (i : N) where
-      pub from_loop-mem_gen_loop :
-          (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
+      pub from_lop-mem_gen_lop :
+          (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
           → ContinuousMap.comp {α = N → ↥ unit_interval}
               (ContinuousMap.uncurry (
                 ContinuousMap.comp
                   (ContinuousMap.mk (λ a. a.0) continuous-Subtype-val)
                   p.to_continuous_map))
               (to_continuous_map (Cube.split_at i))
-            ∈ GenLoop N X x
-      unfolding ContinuousMap.const Cube.boundary DFunLike.coe Function.uncurry GenLoop const Set
+            ∈ GenLop N X x
+      unfolding ContinuousMap.const Cube.boundary DFunLike.coe Function.uncurry GenLop const Set
           ◌∈ᵖ◌
-      from_loop-mem_gen_loop p = dec (
+      from_lop-mem_gen_lop p = dec (
           in_all₂ λ y a. obtain (out_ex a) λ j Hj.
             simp (Homeomorph.fun_split_at_apply _, ContinuousMap.uncurry_apply)
               (or_elim (eq-or-ne j i)
@@ -842,32 +842,32 @@ pub mod GenLoop where
                   boundary (⟦ p.to_continuous_map ⟧ (y i)) (λ j. y j.0)
                     (dec (in_ex (j, enc Hne) Hj)))))
 
-      -- Generalized loop from a loop by uncurrying I → (I^(N∖{j}) → X) into I^N → X.
-      unfoldable pub from_loop :
-          (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const) → ↥ (GenLoop N X x)
-      from_loop p =
+      -- Generalized lop from a lop by uncurrying I → (I^(N∖{j}) → X) into I^N → X.
+      unfoldable pub from_lop :
+          (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const) → ↥ (GenLop N X x)
+      from_lop p =
           (ContinuousMap.comp
               (ContinuousMap.uncurry (
                 ContinuousMap.comp {γ = (Subtype (λ (j : N). j ≢ᵖ i) → ↥ unit_interval) →ᶜ X}
-                  (record { to_fun = λ a. a.0; continuous_to_fun' = from_loop-Continuous-to_fun i })
+                  (record { to_fun = λ a. a.0; continuous_to_fun' = from_lop-Continuous-to_fun i })
                   p.to_continuous_map))
               (to_continuous_map (Cube.split_at i)),
-            from_loop-mem_gen_loop p)
+            from_lop-mem_gen_lop p)
 
-      pub from_loop-coe : (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
-          → (from_loop p).0
+      pub from_lop-coe : (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
+          → (from_lop p).0
             ≡ ContinuousMap.comp
                 (ContinuousMap.uncurry (
                   ContinuousMap.comp
                     (ContinuousMap.mk (λ a. a.0) continuous-Subtype-val)
                     p.to_continuous_map))
                 (to_continuous_map (Cube.split_at i))
-      unfolding from_loop
-      from_loop-coe p = refl
+      unfolding from_lop
+      from_lop-coe p = refl
 
-      pub Continuous-from_loop : Continuous from_loop
-      unfolding DFunLike.coe from_loop
-      Continuous-from_loop =
+      pub Continuous-from_lop : Continuous from_lop
+      unfolding DFunLike.coe from_lop
+      Continuous-from_lop =
           Continuous.Subtype-mk
             (Continuous.comp
               (ContinuousMap.Continuous-precomp (to_continuous_map (Cube.split_at i)))
@@ -878,7 +878,7 @@ pub mod GenLoop where
                   Continuous.induced_dom)))
             (out_all (
               enc
-                {P = (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
+                {P = (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
                   → ContinuousMap.comp {α = N → ↥ unit_interval}
                       (ContinuousMap.uncurry (
                         ContinuousMap.comp
@@ -888,8 +888,8 @@ pub mod GenLoop where
                           })
                           p.to_continuous_map))
                       (to_continuous_map (Cube.split_at i))
-                    ∈ GenLoop N X x}
-                unfold ContinuousMap.const Cube.boundary Function.uncurry GenLoop const Set ◌∈ᵖ◌ in
+                    ∈ GenLop N X x}
+                unfold ContinuousMap.const Cube.boundary Function.uncurry GenLop const Set ◌∈ᵖ◌ in
                   λ p. dec (
                     in_all₂ λ y a. obtain (out_ex a) λ j Hj.
                       simp (Homeomorph.fun_split_at_apply _, ContinuousMap.uncurry_apply)
@@ -902,54 +902,54 @@ pub mod GenLoop where
                             boundary (⟦ p.to_continuous_map ⟧ (y i)) (λ j. y j.0)
                               (dec (in_ex (j, enc Hne) Hj)))))))
 
-      pub to_from : (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
-          → to_loop i (from_loop p) ≡ p
+      pub to_from : (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
+          → to_lop i (from_lop p) ≡ p
       unfolding ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe Function.curry
-          Function.uncurry from_loop to_loop Set ◌∈ᵖ◌
+          Function.uncurry from_lop to_lop Set ◌∈ᵖ◌
       to_from p = Path.ext (
           fun_ext λ t. ext _ _ λ y.
             ap (λ q. ⟦ (⟦ p ⟧ q.0) ⟧ q.1) (Homeomorph.apply_symm_apply (Cube.split_at i) (t, y)))
 
-      pub loop_homeo-left_inv : (p : ↥ (GenLoop N X x)) → from_loop (to_loop i p) ≐ p
+      pub lop_homeo-left_inv : (p : ↥ (GenLop N X x)) → from_lop (to_lop i p) ≐ p
       unfolding ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe Function.curry
-          Function.uncurry from_loop to_loop Homeomorph.symm
-      loop_homeo-left_inv p = in_eq (ext _ p λ _. simp Equiv.apply_symm_apply)
+          Function.uncurry from_lop to_lop Homeomorph.symm
+      lop_homeo-left_inv p = in_eq (ext _ p λ _. simp Equiv.apply_symm_apply)
 
-      -- The n+1-dimensional loops are in bijection with the loops in the space of `n`-dimensional
-      -- loops with base point `const`. We allow an arbitrary indexing type `N` in place of
+      -- The n+1-dimensional lops are in bijection with the lops in the space of `n`-dimensional
+      -- lops with base point `const`. We allow an arbitrary indexing type `N` in place of
       -- `Fin n` here.
-      unfoldable pub loop_homeo :
-          ↥ (GenLoop N X x) ≃ₜ LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const
-      loop_homeo = record {
-        to_equiv = Equiv.mk (to_loop i) from_loop (in_all loop_homeo-left_inv) (enc to_from);
-        continuous_to_fun' = Continuous-to_loop i;
-        continuous_inv_fun' = Continuous-from_loop;
+      unfoldable pub lop_homeo :
+          ↥ (GenLop N X x) ≃ₜ LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const
+      lop_homeo = record {
+        to_equiv = Equiv.mk (to_lop i) from_lop (in_all lop_homeo-left_inv) (enc to_from);
+        continuous_to_fun' = Continuous-to_lop i;
+        continuous_inv_fun' = Continuous-from_lop;
       }
 
-      pub loop_homeo_apply : (p : ↥ (GenLoop N X x)) → ⟦ loop_homeo ⟧ p ≡ to_loop i p
-      unfolding DFunLike.coe loop_homeo
-      loop_homeo_apply p = refl
+      pub lop_homeo_apply : (p : ↥ (GenLop N X x)) → ⟦ lop_homeo ⟧ p ≡ to_lop i p
+      unfolding DFunLike.coe lop_homeo
+      lop_homeo_apply p = refl
 
-      pub loop_homeo_symm_apply :
-          (p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
-          → ⟦ Homeomorph.symm loop_homeo ⟧ p ≡ from_loop p
-      unfolding DFunLike.coe loop_homeo Homeomorph.symm
-      loop_homeo_symm_apply p = refl
+      pub lop_homeo_symm_apply :
+          (p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const)
+          → ⟦ Homeomorph.symm lop_homeo ⟧ p ≡ from_lop p
+      unfolding DFunLike.coe lop_homeo Homeomorph.symm
+      lop_homeo_symm_apply p = refl
 
-      pub to_loop_apply :
-          {p : ↥ (GenLoop N X x)} {t : ↥ unit_interval}
+      pub to_lop_apply :
+          {p : ↥ (GenLop N X x)} {t : ↥ unit_interval}
           {tn : Subtype (λ (j : N). j ≢ᵖ i) → ↥ unit_interval}
-          → ⟦ ⟦ to_loop i p ⟧ t ⟧ tn ≡ ⟦ p ⟧ (⟦ Cube.insert_at i ⟧ (t, tn))
-      unfolding ContinuousMap.curry DFunLike.coe Function.curry to_loop
-      to_loop_apply = refl
+          → ⟦ ⟦ to_lop i p ⟧ t ⟧ tn ≡ ⟦ p ⟧ (⟦ Cube.insert_at i ⟧ (t, tn))
+      unfolding ContinuousMap.curry DFunLike.coe Function.curry to_lop
+      to_lop_apply = refl
 
-      pub from_loop_apply :
-          {p : LoopSpace (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) const}
+      pub from_lop_apply :
+          {p : LopSpace (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) const}
           {t : N → ↥ unit_interval}
-          → ⟦ from_loop p ⟧ t ≡ ⟦ ⟦ p ⟧ (t i) ⟧ (⟦ Cube.split_at i ⟧ t).1
-      unfolding ContinuousMap.uncurry DFunLike.coe Function.uncurry from_loop
+          → ⟦ from_lop p ⟧ t ≡ ⟦ ⟦ p ⟧ (t i) ⟧ (⟦ Cube.split_at i ⟧ t).1
+      unfolding ContinuousMap.uncurry DFunLike.coe Function.uncurry from_lop
           Homeomorph.fun_split_at Homeomorph.pi_split_at
-      from_loop_apply = refl
+      from_lop_apply = refl
 
     -- Composition with `Cube.insert_at` as a continuous map.
     abbrev pub c_comp_insert : ⦃dN : DecidableEq N⦄ (i : N)
@@ -961,8 +961,8 @@ pub mod GenLoop where
       continuous_to_fun' = ContinuousMap.Continuous-precomp (to_continuous_map (Cube.insert_at i));
     }
 
-    mod _ ⦃dN : DecidableEq N⦄ {x : X} (i : N) {p q : ↥ (GenLoop N X x)} where
-      -- A homotopy between n+1-dimensional loops `p` and `q` constant on the boundary
+    mod _ ⦃dN : DecidableEq N⦄ {x : X} (i : N) {p q : ↥ (GenLop N X x)} where
+      -- A homotopy between n+1-dimensional lops `p` and `q` constant on the boundary
       -- seen as a homotopy between two paths in the space of `n`-dimensional paths.
       unfoldable pub homotopy_to : (H : ContinuousMap.HomotopyRel p.0 q.0 (Cube.boundary N))
           → (↥ unit_interval × ↥ unit_interval)
@@ -985,15 +985,15 @@ pub mod GenLoop where
           Function.uncurry homotopy_to
       homotopy_to_apply H t tₙ = refl
 
-      pub homotopic_to : Homotopic p q → Path.Homotopic (to_loop i p) (to_loop i q)
-      unfolding ContinuousMap.HomotopicRelᵖ DFunLike.coe GenLoop Homotopicᵖ Path.Homotopicᵖ Set
+      pub homotopic_to : Homotopic p q → Path.Homotopic (to_lop i p) (to_lop i q)
+      unfolding ContinuousMap.HomotopicRelᵖ DFunLike.coe GenLop Homotopicᵖ Path.Homotopicᵖ Set
           Set.insert Set.singleton ◌∈ᵖ◌
       homotopic_to h =
           Nonempty.map
             (λ H.
               let G = homotopy_to H in
               let hp : (t : ↥ unit_interval × ↥ unit_interval)
-                  → El (⟦ G ⟧ t ∈ᵖ GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x) =
+                  → El (⟦ G ⟧ t ∈ᵖ GenLop (Subtype λ (j : N). j ≢ᵖ i) X x) =
                 λ t. in_all₂ λ y hy.
                   let hb = Cube.insert_at-boundary i {t₀ = t.1} {t = y} (or_inr hy) in
                   in_eq (
@@ -1010,25 +1010,25 @@ pub mod GenLoop where
                       ext _ _ λ y.
                         homotopy_to_apply H (𝟘, t) y
                         ∙ ContinuousMap.HomotopyWith.apply_zero H _
-                        ∙ sym (to_loop_apply i));
+                        ∙ sym (to_lop_apply i));
                   map_one_left' = λ t. in_eq (
                       ext _ _ λ y.
                         homotopy_to_apply H (𝟙, t) y
                         ∙ ContinuousMap.HomotopyWith.apply_one H _
-                        ∙ sym (to_loop_apply i));
+                        ∙ sym (to_lop_apply i));
                 };
                 prop'' = λ t. in_all₂ λ t' ht'. in_eq (
                     ext _ _ λ y.
                       homotopy_to_apply H (t, t') y
                       ∙ ContinuousMap.HomotopyRel.eq-fst H t
                           (Cube.insert_at-boundary i {t₀ = t'} {t = y} (or_inl (dec ht')))
-                      ∙ sym (to_loop_apply i));
+                      ∙ sym (to_lop_apply i));
               })
             h
 
-      -- The converse to `homotopy_to`: a homotopy between two loops in the space of
-      -- `n`-dimensional loops can be seen as a homotopy between two n+1-dimensional paths.
-      unfoldable pub homotopy_from : (H : Path.Homotopy (to_loop i p) (to_loop i q))
+      -- The converse to `homotopy_to`: a homotopy between two lops in the space of
+      -- `n`-dimensional lops can be seen as a homotopy between two n+1-dimensional paths.
+      unfoldable pub homotopy_from : (H : Path.Homotopy (to_lop i p) (to_lop i q))
           → (↥ unit_interval × (N → ↥ unit_interval)) →ᶜ X
       homotopy_from H =
           ContinuousMap.comp
@@ -1046,21 +1046,21 @@ pub mod GenLoop where
 
   unfoldable abbrev pub homotopy_from_apply-cast {ℓ κ} :
       {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄ ⦃tα₂ : TopologicalSpace α₂⦄
-      {a₂ : DecidableEq α₁} {a₁ : α₂} {a₃ : α₁} {a₄ a₅ : ↥ (GenLoop α₁ α₂ a₁)}
-      (x : Path.Homotopy (to_loop ⦃dN = a₂⦄ a₃ a₄) (to_loop ⦃dN = a₂⦄ a₃ a₅))
+      {a₂ : DecidableEq α₁} {a₁ : α₂} {a₃ : α₁} {a₄ a₅ : ↥ (GenLop α₁ α₂ a₁)}
+      (x : Path.Homotopy (to_lop ⦃dN = a₂⦄ a₃ a₄) (to_lop ⦃dN = a₂⦄ a₃ a₅))
       → let instance ia₂ = a₂ in
         ContinuousMap.HomotopyWith
-          (to_loop a₃ a₄).to_continuous_map
-          (to_loop a₃ a₅).to_continuous_map
+          (to_lop a₃ a₄).to_continuous_map
+          (to_lop a₃ a₅).to_continuous_map
           λ f. ∀ᵖ λ (x : ↥ unit_interval).
-            x ∈ᵖ ｛ 𝟘 {α = ↥ unit_interval} ， 𝟙 ｝ˢ →ᵖ ⟦ f ⟧ x ≡ᵖ ⟦ to_loop a₃ a₄ ⟧ x
+            x ∈ᵖ ｛ 𝟘 {α = ↥ unit_interval} ， 𝟙 ｝ˢ →ᵖ ⟦ f ⟧ x ≡ᵖ ⟦ to_lop a₃ a₄ ⟧ x
   unfolding DFunLike.coe
   homotopy_from_apply-cast x = x
 
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
-      ⦃dN : DecidableEq N⦄ {x : X} (i : N) {p q : ↥ (GenLoop N X x)} where
+      ⦃dN : DecidableEq N⦄ {x : X} (i : N) {p q : ↥ (GenLop N X x)} where
     pub homotopy_from_apply :
-        (H : Path.Homotopy (to_loop i p) (to_loop i q))
+        (H : Path.Homotopy (to_lop i p) (to_lop i q))
         (a : ↥ unit_interval × (N → ↥ unit_interval))
         → ⟦ homotopy_from i H ⟧ a
           ≡ Function.uncurry
@@ -1072,9 +1072,9 @@ pub mod GenLoop where
         DFunLike.coe Function.curry homotopy_from
     homotopy_from_apply H a = refl
 
-    pub homotopic_from : Path.Homotopic (to_loop i p) (to_loop i q) → Homotopic p q
+    pub homotopic_from : Path.Homotopic (to_lop i p) (to_lop i q) → Homotopic p q
     unfolding ContinuousMap.HomotopicRelᵖ ContinuousMap.curry Cube.boundary DFunLike.coe
-        Function.curry Function.uncurry GenLoop Homotopicᵖ to_loop Homeomorph.fun_split_at
+        Function.curry Function.uncurry GenLop Homotopicᵖ to_lop Homeomorph.fun_split_at
         Homeomorph.pi_split_at Homeomorph.symm Path.Homotopicᵖ Set Set.insert Set.singleton ◌∈ᵖ◌
     homotopic_from h = nonempty_elim h λ H. Nonempty.intro (record {
       to_homotopy = record {
@@ -1094,7 +1094,7 @@ pub mod GenLoop where
           or_elim (eq-or-ne j i)
             (λ e.
               let jH' = rw e at jH in
-              let z : (G : Path.Homotopy (to_loop {x = x} i p) (to_loop {x = x} i q))
+              let z : (G : Path.Homotopy (to_lop {x = x} i p) (to_lop {x = x} i q))
                   → Function.uncurry
                       (λ (a : ↥ unit_interval)
                           (b : ↥ unit_interval × (Subtype (λ (k : N). k ≢ᵖ i) → ↥ unit_interval)).
@@ -1115,27 +1115,27 @@ pub mod GenLoop where
               ∙ sym (out_eq (p.1 ⬝ y ⬝ in_ex j jH)));
     })
 
-  pub trans_at-eq_from_loop_trans {ℓ κ} :
+  pub trans_at-eq_from_lop_trans {ℓ κ} :
       {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
-      ⦃dN : DecidableEq N⦄ {x : X} (i : N) (f g : ↥ (GenLoop N X x))
+      ⦃dN : DecidableEq N⦄ {x : X} (i : N) (f g : ↥ (GenLop N X x))
       → (λ t.
           if (t i).0 ≤ᵖ 𝟙 / # 2
           then ⟦ f ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0)))
           else ⟦ g ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0 - 𝟙))))
-        ≐ ⟦ from_loop i (Path.trans (to_loop i f) (to_loop i g)) ⟧
+        ≐ ⟦ from_lop i (Path.trans (to_lop i f) (to_lop i g)) ⟧
   unfolding ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe Function.curry Function.uncurry
-      Function.update from_loop to_loop Homeomorph.fun_split_at Homeomorph.pi_split_at
+      Function.update from_lop to_lop Homeomorph.fun_split_at Homeomorph.pi_split_at
       Homeomorph.symm Path.extend Path.trans Set.icc_extend
-  trans_at-eq_from_loop_trans {N} {X} {x} i f g = in_eq (
+  trans_at-eq_from_lop_trans {N} {X} {x} i f g = in_eq (
       fun_ext λ t.
         let a : X = ⟦ f ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0))) in
         let b : X =
           ⟦ g ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0 - 𝟙))) in
-        let A : ↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x) =
-          ⟦ Path.extend (to_loop i f) ⟧ (# 2 * (t i).0) in
-        let B : ↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x) =
-          ⟦ Path.extend (to_loop i g) ⟧ (# 2 * (t i).0 - 𝟙) in
-        let F : ↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x) → X = λ z. ⟦ z.0 ⟧ λ j. t j.0 in
+        let A : ↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x) =
+          ⟦ Path.extend (to_lop i f) ⟧ (# 2 * (t i).0) in
+        let B : ↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x) =
+          ⟦ Path.extend (to_lop i g) ⟧ (# 2 * (t i).0 - 𝟙) in
+        let F : ↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x) → X = λ z. ⟦ z.0 ⟧ λ j. t j.0 in
         by_em ((t i).0 ≤ 𝟙 / # 2)
           (λ h. ite-eq_left h {e = b} ∙ sym (ap F (ite-eq_left h {t = A} {e = B})))
           λ h.
@@ -1144,29 +1144,29 @@ pub mod GenLoop where
 
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
       ⦃dN : DecidableEq N⦄ {x : X} where
-    -- Concatenation of two `GenLoop`s along the `i`th coordinate.
-    unfoldable pub trans_at : (i : N) (f g : ↥ (GenLoop N X x)) → ↥ (GenLoop N X x)
+    -- Concatenation of two `GenLop`s along the `i`th cordinate.
+    unfoldable pub trans_at : (i : N) (f g : ↥ (GenLop N X x)) → ↥ (GenLop N X x)
     trans_at i f g =
-        copy (from_loop i (Path.trans (to_loop i f) (to_loop i g)))
+        copy (from_lop i (Path.trans (to_lop i f) (to_lop i g)))
           (λ t.
             if (t i).0 ≤ᵖ 𝟙 / # 2
             then ⟦ f ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0)))
             else ⟦ g ⟧ (Function.update t i (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (t i).0 - 𝟙))))
-          (trans_at-eq_from_loop_trans i f g)
+          (trans_at-eq_from_lop_trans i f g)
 
-    -- Reversal of a `GenLoop` along the `i`th coordinate.
-    unfoldable pub symm_at : (i : N) (f : ↥ (GenLoop N X x)) → ↥ (GenLoop N X x)
+    -- Reversal of a `GenLop` along the `i`th cordinate.
+    unfoldable pub symm_at : (i : N) (f : ↥ (GenLop N X x)) → ↥ (GenLop N X x)
     unfolding ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe Function.curry Function.uncurry
-        from_loop to_loop Path.symm
+        from_lop to_lop Path.symm
     symm_at i f =
-        copy (from_loop i (Path.symm (to_loop i f)))
+        copy (from_lop i (Path.symm (to_lop i f)))
           (λ t. ⟦ f ⟧ λ j. if j ≡ᵖ i then unit_interval-symm (t i) else t j)
           (in_eq (
             fun_ext λ x. ap ⟦ f ⟧ (
               fun_ext
                 λ j. simp (Homeomorph.fun_split_at_apply _, Homeomorph.fun_split_at_symm_apply _))))
 
-    pub trans_at_distrib : {i j : N} (h : i ≢ j) (a b c d : ↥ (GenLoop N X x))
+    pub trans_at_distrib : {i j : N} (h : i ≢ j) (a b c d : ↥ (GenLop N X x))
         → trans_at i (trans_at j a b) (trans_at j c d)
           ≡ trans_at j (trans_at i a c) (trans_at i b d)
     unfolding DFunLike.coe copy trans_at
@@ -1211,7 +1211,7 @@ pub mod GenLoop where
                     ∙ ed
                     ∙ sym (ite-eq_right {h = dQ} nq ∙ ite-eq_right {h = dP} np)
 
-        T : (k : N) (f g : ↥ (GenLoop N X x)) (y : N → ↥ unit_interval)
+        T : (k : N) (f g : ↥ (GenLop N X x)) (y : N → ↥ unit_interval)
             → ⟦ trans_at k f g ⟧ y ≡ (
                 if (y k).0 ≤ᵖ 𝟙 / # 2
                 then ⟦ f ⟧ (Function.update y k (Set.proj_icc 𝟘 𝟙 zero-le-one (# 2 * (y k).0)))
@@ -1225,7 +1225,7 @@ pub mod GenLoop where
 
         S : (k l : N)
             → k ≢ l
-            → (f g : ↥ (GenLoop N X x)) (y : N → ↥ unit_interval) (s0 : ↥ unit_interval)
+            → (f g : ↥ (GenLop N X x)) (y : N → ↥ unit_interval) (s0 : ↥ unit_interval)
             → ⟦ trans_at l f g ⟧ (Function.update y k s0) ≡ (
                 if (y l).0 ≤ᵖ 𝟙 / # 2
                 then ⟦ f ⟧ (
@@ -1258,31 +1258,31 @@ pub mod GenLoop where
             simp Function.update_apply
               (ite-ite_comm (k ≡ᵖ j) (k ≡ᵖ i) s1 s0 λ e₁ e₂. h (sym (out_eq e₂) ∙ out_eq e₁))
 
-    pub from_loop_trans_to_loop : {i : N} {p q : ↥ (GenLoop N X x)}
-        → from_loop i (Path.trans (to_loop i p) (to_loop i q)) ≡ trans_at i p q
+    pub from_lop_trans_to_lop : {i : N} {p q : ↥ (GenLop N X x)}
+        → from_lop i (Path.trans (to_lop i p) (to_lop i q)) ≡ trans_at i p q
     unfolding trans_at
-    from_loop_trans_to_loop {i} {p} {q} = sym (copy-eq _ (trans_at-eq_from_loop_trans i p q))
+    from_lop_trans_to_lop {i} {p} {q} = sym (copy-eq _ (trans_at-eq_from_lop_trans i p q))
 
-    pub from_loop_symm_to_loop :
-        {i : N} {p : ↥ (GenLoop N X x)} → from_loop i (Path.symm (to_loop i p)) ≡ symm_at i p
+    pub from_lop_symm_to_lop :
+        {i : N} {p : ↥ (GenLop N X x)} → from_lop i (Path.symm (to_lop i p)) ≡ symm_at i p
     unfolding symm_at
-    from_loop_symm_to_loop {p} = sym (
+    from_lop_symm_to_lop {p} = sym (
         copy-eq _
           unfold ContinuousMap.curry ContinuousMap.uncurry DFunLike.coe Function.curry
-              Function.uncurry from_loop to_loop Path.symm in
+              Function.uncurry from_lop to_lop Path.symm in
             in_eq (
               fun_ext λ x. ap ⟦ p ⟧ (
                 fun_ext λ j.
                   simp (Homeomorph.fun_split_at_apply _, Homeomorph.fun_split_at_symm_apply _))))
 
-pub from GenLoop.Homotopic use setoid as GenLoop-Homotopic-setoid
+pub from GenLop.Homotopic use setoid as GenLop-Homotopic-setoid
 
--- The `n`th homotopy group at `x` defined as the quotient of `↥ (GenLoop N X x)` by the
--- `GenLoop.Homotopic` relation.
+-- The `n`th homotopy group at `x` defined as the quotient of `↥ (GenLop N X x)` by the
+-- `GenLop.Homotopic` relation.
 unfoldable pub HomotopyGroup {ℓ κ} :
     (N : Type ℓ) ⦃cN : Coded N⦄ (X : Type κ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (x : X)
     → Type (ℓ ⊔ κ)
-HomotopyGroup N X x = Quotient (GenLoop.Homotopic.setoid N x)
+HomotopyGroup N X x = Quotient (GenLop.Homotopic.setoid N x)
 
 pub mod HomotopyGroup where
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ where
@@ -1293,7 +1293,7 @@ pub mod HomotopyGroup where
 
     unfoldable abbrev pub wrap :
         {tX : TopologicalSpace X} {x : X}
-        (y : let instance itX = tX in Quotient (GenLoop.Homotopic.setoid N x))
+        (y : let instance itX = tX in Quotient (GenLop.Homotopic.setoid N x))
         → HomotopyGroup N X ⦃tX = tX⦄ x
     unfolding HomotopyGroup
     wrap y = y
@@ -1303,66 +1303,66 @@ pub mod HomotopyGroup where
     inhabited = record { default = wrap default }
 
     pub Equiv-FundamentalGroup-r-respects :
-        ⦃tX : TopologicalSpace X⦄ ⦃dN : DecidableEq N⦄ {x : X} (i : N) (x' x'' : ↥ (GenLoop N X x))
+        ⦃tX : TopologicalSpace X⦄ ⦃dN : DecidableEq N⦄ {x : X} (i : N) (x' x'' : ↥ (GenLop N X x))
         → Setoid-r x' x''
           ↔ Setoid-r
-              (⟦ (GenLoop.loop_homeo {x = x} i).to_equiv ⟧ x')
-              (⟦ (GenLoop.loop_homeo {x = x} i).to_equiv ⟧ x'')
-    unfolding DFunLike.coe GenLoop.loop_homeo
-    Equiv-FundamentalGroup-r-respects i _ _ = (GenLoop.homotopic_to i, GenLoop.homotopic_from i)
+              (⟦ (GenLop.lop_homeo {x = x} i).to_equiv ⟧ x')
+              (⟦ (GenLop.lop_homeo {x = x} i).to_equiv ⟧ x'')
+    unfolding DFunLike.coe GenLop.lop_homeo
+    Equiv-FundamentalGroup-r-respects i _ _ = (GenLop.homotopic_to i, GenLop.homotopic_from i)
 
     -- Equivalence between the homotopy group of X and the fundamental group of
-    -- `↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)`.
+    -- `↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)`.
     unfoldable pub Equiv-FundamentalGroup :
         ⦃tX : TopologicalSpace X⦄ ⦃dN : DecidableEq N⦄ {x : X} (i : N)
         → HomotopyGroup N X x
-          ≃ FundamentalGroup (↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)) GenLoop.const
+          ≃ FundamentalGroup (↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)) GenLop.const
     unfolding HomotopyGroup Path.Homotopic.Quotient
     Equiv-FundamentalGroup {x} i =
         Equiv.trans
           (Equiv.mk
             (λ a. ⇑ (
-              (Quotient.congr (GenLoop.loop_homeo {x = x} i).to_equiv
+              (Quotient.congr (GenLop.lop_homeo {x = x} i).to_equiv
                   (Equiv-FundamentalGroup-r-respects i)).0
                 a))
             (λ a.
               Equiv.inv_fun
-                (Quotient.congr (GenLoop.loop_homeo {x = x} i).to_equiv
+                (Quotient.congr (GenLop.lop_homeo {x = x} i).to_equiv
                   (Equiv-FundamentalGroup-r-respects i))
                 (⇓ a))
             (equiv_left (
-              Quotient.congr (GenLoop.loop_homeo {x = x} i).to_equiv
+              Quotient.congr (GenLop.lop_homeo {x = x} i).to_equiv
                 (Equiv-FundamentalGroup-r-respects i)))
             (in_all λ x'. in_eq (
               ap
-                {B = FundamentalGroupoid.mk (GenLoop.const {N = Subtype λ (j : N). j ≢ᵖ i})
-                  ⟶ₛ FundamentalGroupoid.mk GenLoop.const}
+                {B = FundamentalGroupoid.mk (GenLop.const {N = Subtype λ (j : N). j ≢ᵖ i})
+                  ⟶ₛ FundamentalGroupoid.mk GenLop.const}
                 (λ (x : Quotient (
-                    Path.Homotopic.setoid (GenLoop.const {N = Subtype λ (j : N). j ≢ᵖ i})
-                      GenLoop.const)).
+                    Path.Homotopic.setoid (GenLop.const {N = Subtype λ (j : N). j ≢ᵖ i})
+                      GenLop.const)).
                   ⇑ x)
                 {y = ⇓ x'}
                 (dec (
                   equiv_right (
-                    Quotient.congr (GenLoop.loop_homeo {x = x} i).to_equiv
+                    Quotient.congr (GenLop.lop_homeo {x = x} i).to_equiv
                       (Equiv-FundamentalGroup-r-respects i))
                   ⬝ ⇓ x')))))
           (Equiv.symm (End.hom_equiv (
               (FundamentalGroupoid.groupoid
-                {X = ↥ (GenLoop (Subtype λ (j : N). j ≢ᵖ i) X x)}).to_category ˢᵗ)))
+                {X = ↥ (GenLop (Subtype λ (j : N). j ≢ᵖ i) X x)}).to_category ˢᵗ)))
 
   mod _ {ℓ κ} {N : Type ℓ} ⦃cN : Coded N⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
       {x : X} where
     unfoldable abbrev pub unwrap :
-        (y : HomotopyGroup N X x) → Quotient (GenLoop.Homotopic.setoid N x)
+        (y : HomotopyGroup N X x) → Quotient (GenLop.Homotopic.setoid N x)
     unfolding HomotopyGroup
     unwrap y = y
 
     instance abbrev pub wrap-cast : Wrap (HomotopyGroup N X x)
-    wrap-cast = record { Inner = Quotient (GenLoop.Homotopic.setoid N x); fn = wrap }
+    wrap-cast = record { Inner = Quotient (GenLop.Homotopic.setoid N x); fn = wrap }
 
     instance abbrev pub unwrap-cast : Unwrap (HomotopyGroup N X x)
-    unwrap-cast = record { Inner = Quotient (GenLoop.Homotopic.setoid N x); fn = unwrap }
+    unwrap-cast = record { Inner = Quotient (GenLop.Homotopic.setoid N x); fn = unwrap }
 
   -- Homotopy group of finite index.
   abbrev pub Pi {ℓ} : (n : ℕ) (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (x : X) → Type ℓ
@@ -1380,31 +1380,31 @@ pub from HomotopyGroup use inhabited as HomotopyGroup-inhabited
 
 mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ (N : Type κ) ⦃cN : Coded N⦄
     (x : X) ⦃empN : IsEmpty N⦄ where
-  -- The 0-dimensional generalized loops based at `x` are in bijection with `X`.
-  unfoldable pub gen_loop_homeo_of_is_empty : ↥ (GenLoop N X x) ≃ₜ X
+  -- The 0-dimensional generalized lops based at `x` are in bijection with `X`.
+  unfoldable pub gen_lop_homeo_of_is_empty : ↥ (GenLop N X x) ≃ₜ X
   unfolding ContinuousMap.const ContinuousMap.const' ContinuousMap.curry ContinuousMap.fst
-      Cube.boundary DFunLike.coe Function.curry GenLoop Set ◌∈ᵖ◌
-  gen_loop_homeo_of_is_empty = record {
+      Cube.boundary DFunLike.coe Function.curry GenLop Set ◌∈ᵖ◌
+  gen_lop_homeo_of_is_empty = record {
     to_equiv =
         Equiv.mk (λ f. ⟦ f ⟧ 𝟘) (λ y. (ContinuousMap.const (N → ↥ unit_interval) y, b y))
-          (in_all λ f. in_eq (GenLoop.ext _ f λ y. ap ⟦ f ⟧ (Subsingleton.elim 𝟘 y)))
+          (in_all λ f. in_eq (GenLop.ext _ f λ y. ap ⟦ f ⟧ (Subsingleton.elim 𝟘 y)))
           (in_all λ _. in_refl);
     continuous_to_fun' = Continuous.eval-const {α = N → ↥ unit_interval} Continuous.id' 𝟘;
     continuous_inv_fun' =
         Continuous.Subtype-mk (ContinuousMap.Continuous-to_fun ContinuousMap.const') b;
   }
     where
-      b : (y : X) → ContinuousMap.const (N → ↥ unit_interval) y ∈ GenLoop N X x
+      b : (y : X) → ContinuousMap.const (N → ↥ unit_interval) y ∈ GenLop N X x
       b y = in_all₂ λ x' h. obtain (out_ex h) λ i _. absurd (is_empty_elim {p = λ _. ⊥} i)
 
   -- The homotopy "group" indexed by an empty type is in bijection with
   -- the path components of `X`, aka the `ZerothHomotopy`.
   unfoldable pub homotopy_group_equiv_zeroth_homotopy_of_is_empty :
       HomotopyGroup N X x ≃ ZerothHomotopy X
-  unfolding ContinuousMap.HomotopicRelᵖ Cube.boundary DFunLike.coe GenLoop.Homotopicᵖ HomotopyGroup
-      Joinedᵖ ZerothHomotopy gen_loop_homeo_of_is_empty
+  unfolding ContinuousMap.HomotopicRelᵖ Cube.boundary DFunLike.coe GenLop.Homotopicᵖ HomotopyGroup
+      Joinedᵖ ZerothHomotopy gen_lop_homeo_of_is_empty
   homotopy_group_equiv_zeroth_homotopy_of_is_empty =
-      Quotient.congr ⦃rb = path_setoid X⦄ (gen_loop_homeo_of_is_empty).to_equiv λ a₁ a₂.
+      Quotient.congr ⦃rb = path_setoid X⦄ (gen_lop_homeo_of_is_empty).to_equiv λ a₁ a₂.
         let e : N → ↥ unit_interval = λ a. is_empty_elim a in
         let s = Subsingleton.elim e 𝟘 in
         (λ a. nonempty_elim a λ H. dec (Nonempty.intro (record {
@@ -1439,10 +1439,10 @@ pub mod HomotopyGroup where
 
 mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x : X} (N : Type κ)
     ⦃cN : Coded N⦄ ⦃uqN : Unique N⦄ where
-  -- The 1-dimensional generalized loops based at `x` are in bijection with loops at `x`.
-  unfoldable pub gen_loop_equiv_of_unique : ↥ (GenLoop N X x) ≃ LoopSpace X x
-  unfolding Cube.boundary DFunLike.coe Function.const GenLoop Set ◌∈ᵖ◌
-  gen_loop_equiv_of_unique =
+  -- The 1-dimensional generalized lops based at `x` are in bijection with lops at `x`.
+  unfoldable pub gen_lop_equiv_of_unique : ↥ (GenLop N X x) ≃ LopSpace X x
+  unfolding Cube.boundary DFunLike.coe Function.const GenLop Set ◌∈ᵖ◌
+  gen_lop_equiv_of_unique =
       Equiv.mk
         (λ p. record {
           to_continuous_map = record {
@@ -1451,8 +1451,8 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {
                 Continuous.comp' {f = λ t _. t} {g = ⟦ p ⟧} (map-Continuous p)
                   (Continuous.pi λ _. Continuous.id');
           };
-          source'' = in_eq (GenLoop.boundary p (λ _. 𝟘) (in_ex default (in_left in_refl)));
-          target'' = in_eq (GenLoop.boundary p (λ _. 𝟙) (in_ex default (in_right in_refl)));
+          source'' = in_eq (GenLop.boundary p (λ _. 𝟘) (in_ex default (in_left in_refl)));
+          target'' = in_eq (GenLop.boundary p (λ _. 𝟙) (in_ex default (in_right in_refl)));
         })
         (λ p.
           (record {
@@ -1474,14 +1474,14 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {
         (in_all λ _. in_refl)
 
   -- The homotopy group at `x` indexed by a singleton is in bijection with the fundamental group,
-  -- i.e. the loops based at `x` up to homotopy.
+  -- i.e. the lops based at `x` up to homotopy.
   unfoldable pub homotopy_group_equiv_fundamental_group_of_unique :
       HomotopyGroup N X x ≃ FundamentalGroup X x
-  unfolding ContinuousMap.HomotopicRelᵖ Cube.boundary DFunLike.coe Function.const GenLoop.Homotopicᵖ
+  unfolding ContinuousMap.HomotopicRelᵖ Cube.boundary DFunLike.coe Function.const GenLop.Homotopicᵖ
       HomotopyGroup Path.Homotopic.Quotient Path.Homotopicᵖ Set Set.insert Set.singleton
-      gen_loop_equiv_of_unique ◌∈ᵖ◌
+      gen_lop_equiv_of_unique ◌∈ᵖ◌
   homotopy_group_equiv_fundamental_group_of_unique =
-      let e = Quotient.congr gen_loop_equiv_of_unique λ a₁ a₂.
+      let e = Quotient.congr gen_lop_equiv_of_unique λ a₁ a₂.
         (λ a. nonempty_elim a λ H. dec (Nonempty.intro (record {
           to_homotopy = record {
             to_continuous_map = record {
@@ -1530,15 +1530,15 @@ pub mod HomotopyGroup where
     unfoldable pub pi1_equiv_fundamental_group : Pi 1 X x ≃ FundamentalGroup X x
     pi1_equiv_fundamental_group = homotopy_group_equiv_fundamental_group_of_unique (Fin 1)
 
-    pub gen_loop_equiv_of_unique-trans_at {κ} :
-        (N : Type κ) ⦃cN : Coded N⦄ ⦃dN : DecidableEq N⦄ ⦃uqN : Unique N⦄ (p q : ↥ (GenLoop N X x))
-        → ⟦ gen_loop_equiv_of_unique {x = x} N ⟧ (GenLoop.trans_at default q p)
+    pub gen_lop_equiv_of_unique-trans_at {κ} :
+        (N : Type κ) ⦃cN : Coded N⦄ ⦃dN : DecidableEq N⦄ ⦃uqN : Unique N⦄ (p q : ↥ (GenLop N X x))
+        → ⟦ gen_lop_equiv_of_unique {x = x} N ⟧ (GenLop.trans_at default q p)
           ≡ Path.trans
-              (⟦ gen_loop_equiv_of_unique {x = x} N ⟧ q)
-              (⟦ gen_loop_equiv_of_unique {x = x} N ⟧ p)
-    unfolding DFunLike.coe GenLoop.copy GenLoop.trans_at Path.extend Path.trans Set.icc_extend
-        gen_loop_equiv_of_unique
-    gen_loop_equiv_of_unique-trans_at N p q = Path.ext (
+              (⟦ gen_lop_equiv_of_unique {x = x} N ⟧ q)
+              (⟦ gen_lop_equiv_of_unique {x = x} N ⟧ p)
+    unfolding DFunLike.coe GenLop.copy GenLop.trans_at Path.extend Path.trans Set.icc_extend
+        gen_lop_equiv_of_unique
+    gen_lop_equiv_of_unique-trans_at N p q = Path.ext (
         fun_ext λ t.
           ite_congr refl
             (λ _. ap ⟦ q ⟧ (fun_ext λ i. rw (Unique.eq_default i, Function.update_self) refl))
@@ -1562,9 +1562,9 @@ pub mod HomotopyGroup where
     pub IsUnital-aux_group : {x : X} (i : N)
         → EckmannHilton.IsUnital
             (◌*◌ ⦃i = (aux_group i).to_mul⦄)
-            (wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) GenLoop.const))
+            (wrap (Quotient.mk (GenLop.Homotopic.setoid N x) GenLop.const))
     unfolding CategoryStruct-id ContinuousMap.uncurry DFunLike.coe Equiv.trans Function.uncurry
-        GenLoop.const GenLoop.from_loop GenLoop.loop_homeo Equiv-FundamentalGroup Path.refl
+        GenLop.const GenLop.from_lop GenLop.lop_homeo Equiv-FundamentalGroup Path.refl
         Quot.congr Quot.map Quotient.congr Quotient.mk
     IsUnital-aux_group i =
         let c = coded in
@@ -1582,35 +1582,35 @@ pub mod HomotopyGroup where
         by_em (El (i ≡ᵖ j)) (λ h. subst (λ k. aux_group i ≡ aux_group {x = x} k) (out_eq h) refl)
           λ n'.
             let n : i ≢ j = λ e. n' (in_eq e) in
-            let w : ↥ GenLoop N X x → HomotopyGroup N X x =
-              λ a. wrap {N = N} {x = x} (Quotient.mk (GenLoop.Homotopic.setoid N x) a) in
-            let M : (k : N) (a b : ↥ GenLoop N X x)
-                → (aux_group k).mul (w a) (w b) ≡ w (GenLoop.trans_at k b a) =
+            let w : ↥ GenLop N X x → HomotopyGroup N X x =
+              λ a. wrap {N = N} {x = x} (Quotient.mk (GenLop.Homotopic.setoid N x) a) in
+            let M : (k : N) (a b : ↥ GenLop N X x)
+                → (aux_group k).mul (w a) (w b) ≡ w (GenLop.trans_at k b a) =
               λ k a b.
                 let s : (aux_group k).mul (w a) (w b)
                     ≡ w (
-                        ⟦ Homeomorph.symm (GenLoop.loop_homeo {x = x} k) ⟧ (
-                          Path.trans (⟦ GenLoop.loop_homeo {x = x} k ⟧ b)
-                            (⟦ GenLoop.loop_homeo {x = x} k ⟧ a))) =
+                        ⟦ Homeomorph.symm (GenLop.lop_homeo {x = x} k) ⟧ (
+                          Path.trans (⟦ GenLop.lop_homeo {x = x} k ⟧ b)
+                            (⟦ GenLop.lop_homeo {x = x} k ⟧ a))) =
                   unfold CategoryStruct-comp DFunLike.coe Equiv.trans Homeomorph.symm
                     Equiv-FundamentalGroup Path.Homotopic.Quotient.trans Quot.congr Quot.map
                     Quotient.congr Quotient.map₂ in
                   refl in
                 s
                 ∙ ap w (
-                    GenLoop.loop_homeo_symm_apply k _
-                    ∙ ap (GenLoop.from_loop k) (
-                        ap₂ Path.trans (GenLoop.loop_homeo_apply k b)
-                          (GenLoop.loop_homeo_apply k a))
-                    ∙ GenLoop.from_loop_trans_to_loop) in
-            let R : (a b c d : ↥ GenLoop N X x)
+                    GenLop.lop_homeo_symm_apply k _
+                    ∙ ap (GenLop.from_lop k) (
+                        ap₂ Path.trans (GenLop.lop_homeo_apply k b)
+                          (GenLop.lop_homeo_apply k a))
+                    ∙ GenLop.from_lop_trans_to_lop) in
+            let R : (a b c d : ↥ GenLop N X x)
                 → (aux_group i).mul ((aux_group j).mul (w a) (w b)) ((aux_group j).mul (w c) (w d))
                   ≡ (aux_group j).mul ((aux_group i).mul (w a) (w c))
                       ((aux_group i).mul (w b) (w d)) =
               λ a b c d.
                 ap₂ (aux_group i).mul (M j a b) (M j c d)
                 ∙ M i _ _
-                ∙ ap w (GenLoop.trans_at_distrib n d c b a)
+                ∙ ap w (GenLop.trans_at_distrib n d c b a)
                 ∙ sym (M j _ _)
                 ∙ sym (ap₂ (aux_group j).mul (M i a c) (M i b d)) in
             let E : (a b c d : HomotopyGroup N X x) → Ω = λ a b c d.
@@ -1632,63 +1632,63 @@ pub mod HomotopyGroup where
                     a) in
             Group.ext (EckmannHilton.mul (IsUnital-aux_group i) (IsUnital-aux_group j) D)
 
-    pub trans_at_indep : {x : X} {i : N} (j : N) (f g : ↥ (GenLoop N X x))
-        → Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.trans_at i f g)
-          ≡ Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.trans_at j f g)
-    unfolding CategoryStruct-comp DFunLike.coe Equiv.trans GenLoop.loop_homeo Equiv-FundamentalGroup
+    pub trans_at_indep : {x : X} {i : N} (j : N) (f g : ↥ (GenLop N X x))
+        → Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.trans_at i f g)
+          ≡ Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.trans_at j f g)
+    unfolding CategoryStruct-comp DFunLike.coe Equiv.trans GenLop.lop_homeo Equiv-FundamentalGroup
         Path.Homotopic.Quotient.trans Quot.congr Quot.map Quotient.congr Quotient.map₂ Quotient.mk
     trans_at_indep {x} {i} j f g =
         rw
-          (← GenLoop.from_loop_trans_to_loop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ ⦃dN = dN⦄ {x = x} {i = i}
+          (← GenLop.from_lop_trans_to_lop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ ⦃dN = dN⦄ {x = x} {i = i}
               {p = f} {q = g},
-            ← GenLoop.from_loop_trans_to_loop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ ⦃dN = dN⦄)
+            ← GenLop.from_lop_trans_to_lop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ ⦃dN = dN⦄)
           λ k.
             (has_hmul
                 ⦃mulα = (MulOneClass.to_mul_one
                   ⦃i = Monoid.to_mul_one_class
                     ⦃i = (aux_group_indep {x = x} i j k).to_monoid⦄⦄).to_mul⦄).hmul
-              (Quotient.mk (GenLoop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) g)
-              (Quotient.mk (GenLoop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) f)
+              (Quotient.mk (GenLop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) g)
+              (Quotient.mk (GenLop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) f)
 
-    pub symm_at_indep : {x : X} {i : N} (j : N) (f : ↥ (GenLoop N X x))
-        → Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.symm_at i f)
-          ≡ Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.symm_at j f)
-    unfolding DFunLike.coe Equiv.trans GenLoop.loop_homeo Equiv-FundamentalGroup Quot.congr Quot.map
+    pub symm_at_indep : {x : X} {i : N} (j : N) (f : ↥ (GenLop N X x))
+        → Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.symm_at i f)
+          ≡ Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.symm_at j f)
+    unfolding DFunLike.coe Equiv.trans GenLop.lop_homeo Equiv-FundamentalGroup Quot.congr Quot.map
         Quotient.congr Quotient.mk
     symm_at_indep {x} {i} j f =
-        rw (← GenLoop.from_loop_symm_to_loop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ {x = x} {i = i} {p = f},
-            ← GenLoop.from_loop_symm_to_loop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ {x = x})
+        rw (← GenLop.from_lop_symm_to_lop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ {x = x} {i = i} {p = f},
+            ← GenLop.from_lop_symm_to_lop ⦃cN = cN⦄ ⦃cX = cX⦄ ⦃tX = tX⦄ {x = x})
           λ k.
             let c = coded ⦃cN = cN⦄ ⦃cX = cX⦄ {tX = tX} {x = x} in
             (DivInvOneMonoid.to_inv_one_class
                 ⦃i = DivisionMonoid.to_div_inv_one_monoid
                   ⦃mα = Group.to_division_monoid ⦃gG = aux_group_indep {x = x} i j k⦄⦄⦄).inv
-              (Quotient.mk (GenLoop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) f)
+              (Quotient.mk (GenLop.Homotopic.setoid ⦃cX = cX⦄ ⦃tX = tX⦄ N ⦃cN = cN⦄ x) f)
 
     -- Characterization of multiplicative identity
     pub one_def : ⦃neN : Nonempty N⦄ {x : X}
-        → 𝟙 ≡ wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) GenLoop.const)
+        → 𝟙 ≡ wrap (Quotient.mk (GenLop.Homotopic.setoid N x) GenLop.const)
     unfolding CategoryStruct-id ContinuousMap.uncurry DFunLike.coe Equiv.trans Function.uncurry
-        GenLoop.const GenLoop.from_loop GenLoop.loop_homeo HomotopyGroup Equiv-FundamentalGroup
+        GenLop.const GenLop.from_lop GenLop.lop_homeo HomotopyGroup Equiv-FundamentalGroup
         Path.Homotopic.Quotient Path.refl Quot.congr Quot.map Quotient.congr Quotient.mk
     one_def = refl
 
     -- Characterization of multiplication
-    pub mul_spec : ⦃neN : Nonempty N⦄ {x : X} {i : N} {p q : ↥ (GenLoop N X x)}
-        → wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) p)
-            * wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) q)
-          ≡ wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.trans_at i q p))
-    unfolding CategoryStruct-comp DFunLike.coe Equiv.trans GenLoop.loop_homeo Equiv-FundamentalGroup
+    pub mul_spec : ⦃neN : Nonempty N⦄ {x : X} {i : N} {p q : ↥ (GenLop N X x)}
+        → wrap (Quotient.mk (GenLop.Homotopic.setoid N x) p)
+            * wrap (Quotient.mk (GenLop.Homotopic.setoid N x) q)
+          ≡ wrap (Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.trans_at i q p))
+    unfolding CategoryStruct-comp DFunLike.coe Equiv.trans GenLop.lop_homeo Equiv-FundamentalGroup
         Path.Homotopic.Quotient.trans Quot.congr Quot.map Quotient.congr Quotient.map₂ Quotient.mk
-    mul_spec = rw (trans_at_indep (Classical.arbitrary N), ← GenLoop.from_loop_trans_to_loop)
+    mul_spec = rw (trans_at_indep (Classical.arbitrary N), ← GenLop.from_lop_trans_to_lop)
 
     -- Characterization of multiplicative inverse
-    pub inv_spec : ⦃neN : Nonempty N⦄ {x : X} {i : N} {p : ↥ (GenLoop N X x)}
-        → (wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) p)) ⁻¹
-          ≡ wrap (Quotient.mk (GenLoop.Homotopic.setoid N x) (GenLoop.symm_at i p))
-    unfolding DFunLike.coe Equiv.trans GenLoop.loop_homeo Equiv-FundamentalGroup Quot.congr Quot.map
+    pub inv_spec : ⦃neN : Nonempty N⦄ {x : X} {i : N} {p : ↥ (GenLop N X x)}
+        → (wrap (Quotient.mk (GenLop.Homotopic.setoid N x) p)) ⁻¹
+          ≡ wrap (Quotient.mk (GenLop.Homotopic.setoid N x) (GenLop.symm_at i p))
+    unfolding DFunLike.coe Equiv.trans GenLop.lop_homeo Equiv-FundamentalGroup Quot.congr Quot.map
         Quotient.congr Quotient.mk
-    inv_spec = rw (symm_at_indep (Classical.arbitrary N), ← GenLoop.from_loop_symm_to_loop)
+    inv_spec = rw (symm_at_indep (Classical.arbitrary N), ← GenLop.from_lop_symm_to_lop)
 
   -- Multiplication on `HomotopyGroup N X x` is commutative for nontrivial `N`. In particular,
   -- multiplication on `Pi (n + 2) X x` is commutative.
@@ -1704,14 +1704,14 @@ pub mod HomotopyGroup where
           Quotient.map₂ Quotient.mk in
         let l = coded {N = N} {tX = tX} {x = x} in
         let E = enc (exists_ne (Classical.arbitrary N)) in
-        let m = ◌*◌ ⦃i = (aux_group {x = x} (Classical.choose E)).to_mul⦄ in
+        let m = ◌*◌ ⦃i = (aux_group {x = x} (Classical.chose E)).to_mul⦄ in
         let Q : HomotopyGroup N X x
             → HomotopyGroup N X x
             → HomotopyGroup N X x
             → HomotopyGroup N X x
             → Ω =
           λ a b c d. m (a * b) (c * d) ≡ᵖ m a c * m b d in
-        (EckmannHilton.comm_monoid ⦃cX = l⦄ (IsUnital-aux_group {x = x} (Classical.choose E))
+        (EckmannHilton.comm_monoid ⦃cX = l⦄ (IsUnital-aux_group {x = x} (Classical.chose E))
           λ a b c d.
             unfold HomotopyGroup Quotient in
             in_eq (
@@ -1725,10 +1725,10 @@ pub mod HomotopyGroup where
                             Quot.ind {β = λ d'. Q (Quot.mk _ a₀) (Quot.mk _ b₀) (Quot.mk _ c₀) d'}
                               (λ d₀. in_eq (
                                 ap (Quot.mk _) (
-                                  simp (GenLoop.loop_homeo_symm_apply, GenLoop.loop_homeo_apply,
-                                      GenLoop.from_loop_trans_to_loop)
-                                    (GenLoop.trans_at_distrib {X = X} {x = x}
-                                      (λ q. out_not (Classical.choose_spec E) (in_eq q)) d₀ c₀ b₀
+                                  simp (GenLop.lop_homeo_symm_apply, GenLop.lop_homeo_apply,
+                                      GenLop.from_lop_trans_to_lop)
+                                    (GenLop.trans_at_distrib {X = X} {x = x}
+                                      (λ q. out_not (Classical.chose_spec E) (in_eq q)) d₀ c₀ b₀
                                       a₀))))
                               d)
                           c)
@@ -1738,7 +1738,7 @@ pub mod HomotopyGroup where
 
   mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {x : X} where
     -- The homotopy group at `x` indexed by a singleton is isomorphic to the fundamental group,
-    -- i.e. the loops based at `x` up to homotopy.
+    -- i.e. the lops based at `x` up to homotopy.
     unfoldable pub homotopy_group_of_unique_mul_equiv_fundamental_group {κ} :
         (N : Type κ) ⦃cN : Coded N⦄ ⦃uqN : Unique N⦄
         → let instance i = group {x = x} N ⦃dN = λ a b. decidable_eq_of_subsingleton a b⦄ in
@@ -1752,10 +1752,10 @@ pub mod HomotopyGroup where
           let instance dN : DecidableEq N = λ a b. decidable_eq_of_subsingleton a b in
           let f = (homotopy_group_equiv_fundamental_group_of_unique N).0 in
           in_eq (
-            Quotient.induction_on₂ {s₁ = GenLoop.Homotopic.setoid N x}
-              {s₂ = GenLoop.Homotopic.setoid N x} {motive = λ a' b'. f (a' * b') ≡ f a' * f b'} a b
+            Quotient.induction_on₂ {s₁ = GenLop.Homotopic.setoid N x}
+              {s₂ = GenLop.Homotopic.setoid N x} {motive = λ a' b'. f (a' * b') ≡ f a' * f b'} a b
               λ p q. rw (mul_spec {N = N} {X = X} {x = x} {i = default} {p = p} {q = q},
-                gen_loop_equiv_of_unique-trans_at N p q));
+                gen_lop_equiv_of_unique-trans_at N p q));
     }
 
     -- The first homotopy group at `x` is isomorphic to the fundamental group.
@@ -1767,8 +1767,8 @@ pub mod HomotopyGroup where
             Path.Homotopic.Quotient.trans Quot.congr Quot.map Quotient.congr Quotient.map₂
             Quotient.mk homotopy_group_equiv_fundamental_group_of_unique in
           λ a b. in_eq (
-            Quotient.induction_on₂ {s₁ = GenLoop.Homotopic.setoid (Fin 1) x}
-              {s₂ = GenLoop.Homotopic.setoid (Fin 1) x}
+            Quotient.induction_on₂ {s₁ = GenLop.Homotopic.setoid (Fin 1) x}
+              {s₂ = GenLop.Homotopic.setoid (Fin 1) x}
               {motive = λ p q.
                 pi1_equiv_fundamental_group.0 (wrap p * wrap q)
                 ≡ pi1_equiv_fundamental_group.0 (wrap p) * pi1_equiv_fundamental_group.0 (wrap q)}
@@ -1778,17 +1778,17 @@ pub mod HomotopyGroup where
                   (λ z. record {
                     as_hom = record { out = Quotient.mk (Path.Homotopic.setoid x x) z };
                   })
-                  (gen_loop_equiv_of_unique-trans_at (Fin 1) _ _)));
+                  (gen_lop_equiv_of_unique-trans_at (Fin 1) _ _)));
     }
 
 pub from HomotopyGroup use group as HomotopyGroup-group, comm_group as HomotopyGroup-comm_group
 
 -- ── rulesets
-pub ruleset simps = (GenLoop.uncurry_apply, GenLoop.curry_sum_apply_coe,
-    GenLoop.homotopy_from_apply, GenLoop.loop_homeo_apply, GenLoop.loop_homeo_symm_apply,
-    GenLoop.from_loop-coe, GenLoop.mk_apply, GenLoop.apply_inl_apply_inr-eq_of_mem-boundary-sum,
-    GenLoop.curry_sum_apply_inl-inr, GenLoop.gen_loop_gen_loop_equiv_symm_apply_coe,
-    GenLoop.coe-coe, GenLoop.to_loop_apply_coe, GenLoop.const_apply,
-    GenLoop.gen_loop_gen_loop_equiv_apply_coe)
+pub ruleset simps = (GenLop.uncurry_apply, GenLop.curry_sum_apply_coe,
+    GenLop.homotopy_from_apply, GenLop.lop_homeo_apply, GenLop.lop_homeo_symm_apply,
+    GenLop.from_lop-coe, GenLop.mk_apply, GenLop.apply_inl_apply_inr-eq_of_mem-boundary-sum,
+    GenLop.curry_sum_apply_inl-inr, GenLop.gen_lop_gen_lop_equiv_symm_apply_coe,
+    GenLop.coe-coe, GenLop.to_lop_apply_coe, GenLop.const_apply,
+    GenLop.gen_lop_gen_lop_equiv_apply_coe)
 
-pub ruleset fun_prop = (GenLoop.Continuous-curry_sum)
+pub ruleset fun_prop = (GenLop.Continuous-curry_sum)

@@ -11,7 +11,7 @@ public import X86.Msr.VmxSupport
 namespace X86.Insn
 open Sem
 
-def VmxOp.offered (c : CpuModel) : VmxOp → Bool
+def VmxOp.offered (c : CpuModel) : VmxOp → Bol
   | .invept _ _ => c.vmx.allows .ept && c.vmx.eptVpid.bit EptCapability.invept
   | .invvpid _ _ => c.vmx.allows .enableVpid && c.vmx.eptVpid.bit EptCapability.invvpid
   | .seamcall => c.vmx.allows .seamWidth
@@ -19,7 +19,7 @@ def VmxOp.offered (c : CpuModel) : VmxOp → Bool
   | .vmfunc | .seamops | .seamret => false
   | _ => true
 
-/-- Holds in a guest too, except for VMCALL and VMFUNC. -/
+/-- Holds in a guest to, except for VMCALL and VMFUNC. -/
 def VmxOp.requireDefined (op : VmxOp) : Sem Unit := do
   let r ← regs
   udIf (r.in8086Mode || r.efer.lma != r.in64BitMode)
@@ -38,7 +38,7 @@ def VmxOp.requireOutside : VmxOp → Sem Unit
   | .vmcall | .vmfunc => hypercall
   | _ => udWithoutVm
 
-def VmxOp.requireInRoot : VmxOp → Sem Unit
+def VmxOp.requireInRot : VmxOp → Sem Unit
   | .enclv => do
     requireDefined .enclv
     when ((← regs).cpl != ring0) (maybe ud)
@@ -53,14 +53,14 @@ def VmxOp.requireInRoot : VmxOp → Sem Unit
     requireCpl0
 
 def VmxOp.require (op : VmxOp) : Sem Unit := do
-  if (← regs).virt.isBare then op.requireOutside else op.requireInRoot
+  if (← regs).virt.isBare then op.requireOutside else op.requireInRot
 
 def VmxOp.run (op : VmxOp) : Sem Unit := do
   op.require
   stuck .system
 
 /-- Runs even if EFER.SVME is clear. APM 3 STGI and SKINIT. -/
-def SvmOp.alwaysEnabled (c : CpuModel) : SvmOp → Bool
+def SvmOp.alwaysEnabled (c : CpuModel) : SvmOp → Bol
   | .stgi | .skinit => c.has .svmLock || c.has .skinit
   | _ => false
 

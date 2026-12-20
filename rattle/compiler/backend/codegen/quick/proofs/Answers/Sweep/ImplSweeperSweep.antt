@@ -14,7 +14,7 @@ from Rattle.flat_sweeping.specs.Lemmas.Stepping use stays_midway
 from Rattle.flat_sweeping.specs.Midway use IsMidway
 from Rattle.flat_sweeping.specs.Steps use Step
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from native.List use length
 from std.Logic use inl
 from std.Path use refl, subst, subst⁻¹, ◌≡◌
@@ -22,29 +22,29 @@ from std.Path use refl, subst, subst⁻¹, ◌≡◌
 pub sweep-impl-Sweeper-sweep-step-requires-clause-met :
     goal.sweep-impl-Sweeper-sweep-step-requires-clause-met-goal
 sweep-impl-Sweeper-sweep-step-requires-clause-met known =
-    let later-loop = known.loop-later.invariant in
-    let later-holds = later-loop.holds in
-    let later-starts = later-loop.starts in
+    let later-lop = known.lop-later.invariant in
+    let later-holds = later-lop.holds in
+    let later-starts = later-lop.starts in
     let (keeps, was, _, _) = later-holds in
     let count = length known.args.b.old.ops in
-    let later = known.loop-later.later in
+    let later = known.lop-later.later in
     let position = count - later in
     let place : (0 < position) × (position < count) =
-      omega only (later-starts, known.loop-later-test.is, known.position-count.ensures.value) in
+      omega only (later-starts, known.lop-later-test.is, known.position-count.ensures.value) in
     let is_at : known.position-count.result - later ≡ position =
       omega only known.position-count.ensures.value in
     rw is_at (
-      subst⁻¹ (IsMet known.loop-later.b known.loop-later.self)
+      subst⁻¹ (IsMet known.lop-later.b known.lop-later.self)
         (was.on_course.untouched position (inl (omega only place)))
         (is_met position place known.requires.ready keeps))
 
-pub sweep-impl-Sweeper-sweep-loop-later-preserved :
-    goal.sweep-impl-Sweeper-sweep-loop-later-preserved-goal
-sweep-impl-Sweeper-sweep-loop-later-preserved known =
-    let later-loop = known.loop-later.invariant in
-    let later-holds = later-loop.holds in
-    let later-starts = later-loop.starts in
-    loops.ranged_at (known.loop-later.later + 1) grind_qf (record {
+pub sweep-impl-Sweeper-sweep-lop-later-preserved :
+    goal.sweep-impl-Sweeper-sweep-lop-later-preserved-goal
+sweep-impl-Sweeper-sweep-lop-later-preserved known =
+    let later-lop = known.lop-later.invariant in
+    let later-holds = later-lop.holds in
+    let later-starts = later-lop.starts in
+    lops.ranged_at (known.lop-later.later + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -52,14 +52,14 @@ sweep-impl-Sweeper-sweep-loop-later-preserved known =
           let b = known.args.b.old in
           let ready = known.requires.ready in
           let count = length b.ops in
-          let later = known.loop-later.later in
+          let later = known.lop-later.later in
           let position = count - later in
-          let before = view_of known.loop-later.b known.loop-later.self known.loop-later.at in
+          let before = view_of known.lop-later.b known.lop-later.self known.lop-later.at in
           let after =
             view_of known.borrow-step-3.new known.borrow-step-2.new known.borrow-step.new in
           let place : (0 < position) × (position < count) =
             omega only
-              (later-starts, known.loop-later-test.is, known.position-count.ensures.value) in
+              (later-starts, known.lop-later-test.is, known.position-count.ensures.value) in
           let done : count + 1 - later ≡ suc position = omega only place in
           let next : count + 1 - (later + 1) ≡ position = omega only place in
           let is_at : known.position-count.result - later ≡ position =
@@ -77,15 +77,15 @@ sweep-impl-Sweeper-sweep-loop-later-preserved known =
 pub sweep-impl-Sweeper-sweep-returns-clause-sweeps :
     goal.sweep-impl-Sweeper-sweep-returns-clause-sweeps-goal
 sweep-impl-Sweeper-sweep-returns-clause-sweeps known = λ _.
-    let later-loop = known.loop-later.invariant in
-    let (keeps, was, _, marked) = later-loop.holds in
+    let later-lop = known.lop-later.invariant in
+    let (keeps, was, _, marked) = later-lop.holds in
     let ready = known.requires.ready in
     let inside = ready.is_indexed.0.has_any in
     let counted = known.position-count.ensures.value in
-    let last : length known.args.b.old.ops + 1 - known.loop-later.later ≡ 1 = omega only (inside,
-      counted, known.loop-later-test.is, later-loop.stays (omega only (inside, counted))) in
+    let last : length known.args.b.old.ops + 1 - known.lop-later.later ≡ 1 = omega only (inside,
+      counted, known.lop-later-test.is, later-lop.stays (omega only (inside, counted))) in
     let done = rw last at was in
-    let same : known.position-count.result ≡ length known.loop-later.b.ops =
+    let same : known.position-count.result ≡ length known.lop-later.b.ops =
       omega only (counted, keeps.count) in
     rw known.end-b (
       is_swept ready keeps done marked.ops _

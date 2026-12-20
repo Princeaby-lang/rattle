@@ -21,16 +21,16 @@ from Rattle.wide_run.specs.Run use
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use
     allowed, can_read, can_write, load_bytes, readable, store_bytes, unmapped, writable
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, store_bytes-lt, store_bytes_inside,
     store_bytes_outside
-from RattleLemmas.Proofs.Numbers use mul-add-mod_of_lt
-from RattleLemmas.Proofs.Tests use both_pass, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Numbers use mul-add-mod_of_lt
+from RattleLemmas.Profs.Tests use both_pass, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use add_comm, mul_comm
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -41,7 +41,7 @@ pub load-some : (m : Mem) (n a v : ℕ) → load m n a ≡ some v → load_bytes
 unfolding load
 load-some m n a v e = by (allowed can_read (perm_of m) n a) e
   where
-    by : (b : Bool) → only_if b (load_bytes m.at n a) ≡ some v → load_bytes m.at n a ≡ v
+    by : (b : Bol) → only_if b (load_bytes m.at n a) ≡ some v → load_bytes m.at n a ≡ v
     by true k = some-injective _ _ k
     by false k = absurd (none-ne-some _ k)
 
@@ -50,7 +50,7 @@ pub load-allowed :
 unfolding load
 load-allowed m n a v e = by (allowed can_read (perm_of m) n a) e
   where
-    by : (b : Bool) → only_if b (load_bytes m.at n a) ≡ some v → Passes b
+    by : (b : Bol) → only_if b (load_bytes m.at n a) ≡ some v → Passes b
     by true k = tt
     by false k = absurd (none-ne-some _ k)
 
@@ -63,7 +63,7 @@ abbrev pub loaded_at : Width → Addr → Value
 loaded_at w a = λ area ρ m. or_zero (load m (bytes (width w)) (Mid.address area ρ a))
 
 -- a line that passed the test of its address
-pub guard_drop : (b : Bool) (p : ℕ) (k : ℕ → Option Effect) (e : Effect)
+pub guard_drop : (b : Bol) (p : ℕ) (k : ℕ → Option Effect) (e : Effect)
     → (only_if b p >>= k) ≡ some e
     → k p ≡ some e
 guard_drop true p k e q = q
@@ -190,7 +190,7 @@ pub store_same : (at : ℕ → ℕ) (n a u v : ℕ)
 unfolding store_bytes
 store_same at n a u v e = fun_ext λ x. by x (leb a x && ltb x (a + n)) refl
   where
-    by : (x : ℕ) (b : Bool)
+    by : (x : ℕ) (b : Bol)
         → (leb a x && ltb x (a + n)) ≡ b
         → cond b (u / 256 ^ (x - a) % 256) (at x) ≡ cond b (v / 256 ^ (x - a) % 256) (at x)
     by x true k =
@@ -209,7 +209,7 @@ pub store_gave : (m : Mem) (n a v : ℕ) (e : Effect)
 unfolding store
 store_gave m n a v e q = by (allowed can_write (perm_of m) n a) q
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (only_if b (refill m (store_bytes m.at n a v) m.world) >>= λ m'. some (write m')) ≡ some e
         → (Passes b) × (e ≡ write (refill m (store_bytes m.at n a v) m.world))
     by true k = (tt, sym (some-injective _ _ k))
@@ -246,7 +246,7 @@ pub Copied-store : {m₀ m : Mem} {A D n c : ℕ} (off p v : ℕ)
     → off + p ≤ n
     → Bytes_of m₀ A off p v
     → Copied m₀ (refill m (store_bytes m.at p (D + off) v) m.world) A D n (c + (off + p - c))
-Copied-store {m₀} {m} {A} {D} {n} {c} off p v k l room held = record {
+Copied-store {m₀} {m} {A} {D} {n} {c} off p v k l rom held = record {
   ok = k.ok;
   world = k.world;
   outside = λ x h. store_bytes_outside m.at p (D + off) v x (by_side x h) ∙ k.outside x h;
@@ -319,7 +319,7 @@ perm_same a b e f x =
       e f
 
 -- ---- Mid's copy
-pub record CopyGave (m : Mem) (A D n : ℕ) (apart : Bool) (e : Effect) : Type 0 where
+pub record CopyGave (m : Mem) (A D n : ℕ) (apart : Bol) (e : Effect) : Type 0 where
   pub readable : Passes (allowed can_read (perm_of m) n A)
   pub writable : Passes (allowed can_write (perm_of m) n D)
   pub source_fits : A + n < 2 ^ 64
@@ -327,13 +327,13 @@ pub record CopyGave (m : Mem) (A D n : ℕ) (apart : Bool) (e : Effect) : Type 0
   pub disjoint : apart ≡ true → (D + n ≤ A) ⊎ (A + n ≤ D)
   pub effect_is : e ≡ write (refill m (store_bytes m.at n D (load_bytes m.at n A)) m.world)
 
-either_side : (x y : Bool) → Passes (not true || x || y) → Passes x ⊎ Passes y
+either_side : (x y : Bol) → Passes (not true || x || y) → Passes x ⊎ Passes y
 either_side true y t = inl tt
 either_side false true t = inr tt
 either_side false false t = elim t [ ]
 
 -- the test of a copy's operands, where it passes
-test_parts : (a d n : ℕ) (apart : Bool)
+test_parts : (a d n : ℕ) (apart : Bol)
     → Passes (
         ltb (a + n) (2 ^ 64)
         && ltb (d + n) (2 ^ 64)
@@ -346,13 +346,13 @@ test_parts a d n apart h e =
         (not apart || leb (d + n) a || leb (a + n) d) h in
     by (
       either_side (leb (d + n) a) (leb (a + n) d)
-        (subst (λ (x : Bool). Passes (not x || leb (d + n) a || leb (a + n) d)) e r.1))
+        (subst (λ (x : Bol). Passes (not x || leb (d + n) a || leb (a + n) d)) e r.1))
   where
     by : Passes (leb (d + n) a) ⊎ Passes (leb (a + n) d) → (d + n ≤ a) ⊎ (a + n ≤ d)
     by (inl t) = inl (le_of_Passes-leb (d + n) a t)
     by (inr t) = inr (le_of_Passes-leb (a + n) d t)
 
-guard_ok : (b : Bool) (n : ℕ) (k : ℕ → Option Effect) (e : Effect)
+guard_ok : (b : Bol) (n : ℕ) (k : ℕ → Option Effect) (e : Effect)
     → (only_if b n >>= k) ≡ some e
     → Passes b × (k n ≡ some e)
 guard_ok true n k e q = (tt, q)
@@ -364,7 +364,7 @@ bind_ok : (o : Option ℕ) (k : ℕ → Option Effect) (e : Effect)
 bind_ok none k e q = absurd (none-ne-some _ q)
 bind_ok (some v) k e q = (v, refl, q)
 
-bounds_of : (a d n : ℕ) (apart : Bool)
+bounds_of : (a d n : ℕ) (apart : Bol)
     → Passes (
         ltb (a + n) (2 ^ 64)
         && ltb (d + n) (2 ^ 64)
@@ -378,7 +378,7 @@ bounds_of a d n apart h =
     (lt_of_Passes-ltb _ _ k.0, lt_of_Passes-ltb _ _ k.1)
 
 pub Copy-gave :
-    (area : ℕ) (ρ : Words) (m : Mem) (dst src : Addr) (n : ℕ) (apart : Bool) (e : Effect)
+    (area : ℕ) (ρ : Words) (m : Mem) (dst src : Addr) (n : ℕ) (apart : Bol) (e : Effect)
     → effect area ρ m (MidInst.Copy dst src n apart) ≡ some e
     → CopyGave m (Mid.address area ρ src) (Mid.address area ρ dst) n apart e
 unfolding effect

@@ -6,7 +6,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from Rattle.check_reshape.specs.Lemmas.Ways use block_is, has_block
 from Rattle.check_reshape.specs.Paths use Known, code_at, line_at, lines
 from Rattle.columns.specs.Columning use
-    Holding, LookedUp, PlanLong, Writes, above_line, bound_of, column_of, columns_of, image_reg,
+    Holding, LokedUp, PlanLong, Writes, above_line, bound_of, column_of, columns_of, image_reg,
     label_of, no_column, none_yet, one_more, pairs, row_reg
 from Rattle.columns.specs.Lemmas.Columning use Code-pair, code_eta, otherwise_lists
 from Rattle.columns.types use Column, Plan
@@ -18,13 +18,13 @@ from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.specs.Meaning use meaning
 from Rattle.mid.types use Block-Type as Block, Func, Inst, Otherwise, Reg-Type as Reg, Term
 from Rattle.simplify.specs.Bounds.Marks use row_at
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Branching.Searching use run_in
 from Rattle.simplify.specs.Lemmas.Checking.Carrying use End-low, each-low, rows_same
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use
     Known-of, code_lines, lines_none, lines_step
 from Rattle.simplify.specs.Lemmas.Flattening.FlatMid use end_lists, line_lists
-from Rattle.simplify_theory.specs.Pooled use Lie
+from Rattle.simplify_theory.specs.Poled use Lie
 from Rattle.wide_run.specs.Lemmas.Endless use Refinement-trans, assuming_more
 from Rattle.wide_run.specs.Lemmas.Same use ⊑_refl
 from Rattle.wide_run.specs.Run use Refinement, ◌⊑◌
@@ -70,14 +70,14 @@ unfolding graph
 area_kept f g a = a
 
 mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run) (o : Otherwise)
-    (good : Good f) (good₂ : Good g) (near : b < f.nblocks)
+    (god : God f) (god₂ : God g) (near : b < f.nblocks)
     (term : (block_row f b).term ≡ Term.Switch on cases o) (long : PlanLong p)
     (H : Holding f ns p cases o) (W : Writes f g b p on o) where
   known₁ : Known f
-  known₁ = Known-of f good
+  known₁ = Known-of f god
 
   known₂ : Known g
-  known₂ = Known-of g good₂
+  known₂ = Known-of g god₂
 
   up : (x : ℕ) → x < f.nblocks → x < g.nblocks
   up x l = omega (W.nblocks, l)
@@ -89,11 +89,11 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
       → (code_at g x).0 ≡ (code_at f x).0
   same_lines x l e =
       let r = (block_row f x).insts in
-      let run = run_in f x good l in
+      let run = run_in f x god l in
       code_lines g x
       ∙ rw e (
-          rows_same f g r.first r.first r.len (omega (run, good.0.ninsts, good.0.insts))
-            (omega (run, good.0.ninsts, good₂.0.insts))
+          rows_same f g r.first r.first r.len (omega (run, god.0.ninsts, god.0.insts))
+            (omega (run, god.0.ninsts, god₂.0.insts))
             λ k m.
               ap (line_of g) (W.kept (r.first + k) (omega (run, m)))
               ∙ line_lists f g W.operands W.results (row_at f (r.first + k)))
@@ -118,7 +118,7 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
     area = area_kept f g W.area;
     params = params_kept f g W.results W.params;
     low = λ x c e.
-        (each-low f.nregs c.0 (good.1.lines x c e), End-low f.nregs c.1 (good.1.ends x c e));
+        (each-low f.nregs c.0 (god.1.lines x c e), End-low f.nregs c.1 (god.1.ends x c e));
     fresh = (omega, omega, λ e. absurd omega);
     source = has_block f known₁ b near ∙ ap some (Code-pair (code_at f b) _ (ap (end_of f) term));
     turned =
@@ -127,7 +127,7 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
             Code-eq (code_at g b) _ _ (same_lines b near (ap (λ (k : Block). k.insts) W.turned))
               (ap (λ (k : Block). end_of g k.term) W.turned));
     others = λ x c ne e.
-        let is = block_is f good.1.whole x c e in
+        let is = block_is f god.1.whole x c e in
         let row = W.others x is.0 ne in
         has_block g known₂ x (up x is.0)
         ∙ ap some (
@@ -143,7 +143,7 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
           code_lines g f.nblocks
           ∙ rw (W.checks,
                 lines_step g at (at + 1) omega
-                  (omega (W.ninsts, good₂.0.ninsts, good₂.0.insts, long.1)),
+                  (omega (W.ninsts, god₂.0.ninsts, god₂.0.insts, long.1)),
                 lines_none g (at + 1) (at + 1) omega)
               (ap (λ (l : Line). [ l ]) (ap (line_of g) W.above)) in
         has_block g known₂ f.nblocks (omega W.nblocks)
@@ -160,7 +160,7 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
         let few : length taken ≡ p.ncolumns =
           length-take_of_le p.ncolumns p.columns (omega (long.0, long.1)) in
         let in_table : f.ninsts + 2 + p.ncolumns ≤ length g.insts =
-          omega (W.ninsts, good₂.0.ninsts, good₂.0.insts) in
+          omega (W.ninsts, god₂.0.ninsts, god₂.0.insts) in
         let rest =
           loads_lines g (image_reg f) (row_reg f) taken (f.ninsts + 2) (rw few in_table) λ j m.
             rw (get_or-take p.ncolumns p.columns j no_column (rw few at m))
@@ -183,10 +183,10 @@ mod _ (ns : List ℕ) (f g : Func) (b : ℕ) (p : Plan) (on : Reg) (cases : Run)
     arms = H.arms;
   }
 
-pub LookedUp-refines : (ns : List ℕ) (first : Graph) {G : Graph}
-    → LookedUp ns first G
+pub LokedUp-refines : (ns : List ℕ) (first : Graph) {G : Graph}
+    → LokedUp ns first G
     → Refinement (Lie ns) (meaning first) (meaning G)
 unfolding ◌⊑◌
-LookedUp-refines _ first none_yet = assuming_more (λ _ _. tt) (⊑_refl (meaning first))
-LookedUp-refines ns first (one_more before step) =
-    Refinement-trans _ _ _ (LookedUp-refines ns first before) (columned_refines ns _ _ step)
+LokedUp-refines _ first none_yet = assuming_more (λ _ _. tt) (⊑_refl (meaning first))
+LokedUp-refines ns first (one_more before step) =
+    Refinement-trans _ _ _ (LokedUp-refines ns first before) (columned_refines ns _ _ step)

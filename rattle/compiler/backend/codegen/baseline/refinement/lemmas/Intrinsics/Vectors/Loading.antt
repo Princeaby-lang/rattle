@@ -18,7 +18,7 @@ from Rattle.x64_refinement.specs.Lemmas.Activation use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Arguments use giving, if_found
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Branches use run_if_active
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Bytes use run_load_bytes
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Choosing use typed_lane
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Chosing use typed_lane
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use
     AtLane, Yields, no_lanes_yet, run_fetch, with_fewer
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use
@@ -38,13 +38,13 @@ from RattleDenotation.Vectors use is_active, lane_pointer, read_lane_as
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.MemoryOp use load
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local, Mask, Operand, Ty, non_null, raw_pointer
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -62,7 +62,7 @@ lane_layout {this} it = by_type it.lane it.is_laid_out.has_lane
         → layout_of (the_declarations this) (scalar ty) ≡ some it.layout
         → type_layout (the_context this) ty ≡ some it.layout
     by_type Ty.unit found = found
-    by_type Ty.bool found = found
+    by_type Ty.bol found = found
     by_type (Ty.int _) found = found
     by_type (Ty.float _) found = found
     by_type (Ty.maybe_nan _) found = found
@@ -71,11 +71,11 @@ lane_layout {this} it = by_type it.lane it.is_laid_out.has_lane
     by_type _ never = absurd (cc only never)
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {loop lane : ℕ}
-    {local : Local} (it : VectorType this local) (here : AtLane aim scope locals loop it.count lane)
+    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {lop lane : ℕ}
+    {local : Local} (it : VectorType this local) (here : AtLane aim scope locals lop it.count lane)
     (ready : Ready scope scope.bottom locals h.shared (kept s)) (destination : Ty) (nans : ℕ) where
-  pub run_lane_pointer : (stores is_scattered : Bool) (source : Operand) (pointer : Pointer)
-      → LanePointer this.plan loop
+  pub run_lane_pointer : (stores is_scattered : Bol) (source : Operand) (pointer : Pointer)
+      → LanePointer this.plan lop
           (cond stores Rdi Rsi)
           is_scattered source
           (lane_repr this.plan local)
@@ -99,7 +99,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           run_load_scalar at to still _ _ (ptr pointer) code.rest (is_fetched ∙ ap some same)
             λ word represents.
               let is_word : word ≡ wrap pointer.address = omega only (represents.0, represents.1) in
-              let Goes = λ (b : Bool).
+              let Goes = λ (b : Bol).
                 ((u : Core)
                   → Ready scope scope.bottom locals h.shared (kept u)
                   → u.register (cond b Rdi Rsi) ≡ wrap pointer.address
@@ -131,9 +131,9 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           adds_offset stores word _ code.rest (rw (is_offset, moved.0) (omega only represents.1))
             λ t still is_at. rest t still is_at (rw moved.1 represents.2)
     where
-      adds_offset : (b : Bool) (word middle : ℕ)
+      adds_offset : (b : Bol) (word middle : ℕ)
           → let (r, log) : Register × ℕ = (cond b Rdi Rsi, log_size (lane_repr this.plan local)) in
-            (Is (Mov Rcx (Mem (index_at loop)))
+            (Is (Mov Rcx (Mem (index_at lop)))
                 ▹ Is (ShiftImm Shl Rcx log)
                 ▹ Is (Alu Add r (Reg Rcx)))
               at middle to
@@ -144,18 +144,18 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 → At aim tree h to t)
             → At aim tree h middle (set_register r word s)
       adds_offset true _ _ adds is_sum next =
-          run_load_lane_number at _ ready loop lane Rcx adds.first here.has_lane
+          run_load_lane_number at _ ready lop lane Rcx adds.first here.has_lane
             (go adds.rest.first tt tt refl (go adds.rest.rest tt tt refl (next _ ready is_sum)))
       adds_offset false _ _ adds is_sum next =
-          run_load_lane_number at _ ready loop lane Rcx adds.first here.has_lane
+          run_load_lane_number at _ ready lop lane Rcx adds.first here.has_lane
             (go adds.rest.first tt tt refl (go adds.rest.rest tt tt refl (next _ ready is_sum)))
 
 pub loads_yield :
     (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
-    (locals : Locals) (loop lane from to : ℕ) {local : Local} (it : VectorType this local)
-    (destination : Ty) (nans : ℕ) (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
-    → AtLane aim scope locals loop it.count lane
-    → Loads this.plan loop is_scattered mask pointer fallback (lane_repr this.plan local) at from to
+    (locals : Locals) (lop lane from to : ℕ) {local : Local} (it : VectorType this local)
+    (destination : Ty) (nans : ℕ) (is_scattered : Bol) (mask : Mask) (pointer fallback : Operand)
+    → AtLane aim scope locals lop it.count lane
+    → Loads this.plan lop is_scattered mask pointer fallback (lane_repr this.plan local) at from to
     → Yields aim scope locals from to (
         bind (is_active (the_context this) locals destination nans mask it.count lane) λ active.
           bind
@@ -169,7 +169,7 @@ pub loads_yield :
                   cond active
                     (performs (on_memory (load address layout.size layout.align)) layout.decode)
                     (gives other))
-loads_yield at {this} aim scope locals loop lane from to {local} it destination nans is_scattered
+loads_yield at {this} aim scope locals lop lane from to {local} it destination nans is_scattered
       mask pointer fallback here code h s next ready rest =
     let context = the_context this in
     let size = it.layout.size in
@@ -180,7 +180,7 @@ loads_yield at {this} aim scope locals loop lane from to {local} it destination 
             (lane_pointer context locals destination nans is_scattered pointer it.count lane size) _
             λ address is_address. by_mask active other address is_it is_other is_address)
   where
-    by_mask : (active : Bool) (other : Value) (address : Pointer)
+    by_mask : (active : Bol) (other : Value) (address : Pointer)
         → is_active (the_context this) locals destination nans mask it.count lane ≡ some active
         → read_lane_as (the_context this) locals destination nans it.lane fallback it.count lane
           ≡ some other
@@ -200,7 +200,7 @@ loads_yield at {this} aim scope locals loop lane from to {local} it destination 
     by_mask false other _ is_it is_other _ = giving next other (
         run_if_active at to here ready destination nans mask _ _ false code is_it
           λ t still start end way rejoins.
-            run_lane_of at end still loop it.count lane fallback other way here.has_lane
+            run_lane_of at end still lop it.count lane fallback other way here.has_lane
               (typed_lane this locals it.count lane destination nans it.lane fallback other
                 is_other)
               λ u near holds. rejoins _ h u (rest other h u (rw near.keeps still) λ _ _. holds))

@@ -164,8 +164,8 @@ pub fn where_bound(f: &str, g: &str) -> String {
     format!("{}.{g}", Made::Where.below(f))
 }
 
-/// Whether antt made the definition of this name, and numbered it. ([`Made::Belows`] and [`Made::Clauses`] count too: of each signature or function there is one.)
-pub fn numbered_by_antt(name: &str) -> bool {
+/// Whether antt made the definition of this name, and numbered it. ([`Made::Belows`] and [`Made::Clauses`] count to: of each signature or function there is one.)
+pub fn numbered_by_antt(name: &str) -> bol {
     use Made::{Again, Belows, Call, Clauses, Form, Passing, Shared};
     matches!(
         made_last(name),
@@ -174,17 +174,17 @@ pub fn numbered_by_antt(name: &str) -> bool {
 }
 
 /// Whether the definition of this name holds the term of a tactic's call.
-pub fn names_a_calls_term(name: &str) -> bool {
+pub fn names_a_calls_term(name: &str) -> bol {
     matches!(made_last(name), Some(Made::Call(_)))
 }
 
 /// Whether `name` is that of the constant of an `unfold … in`.
-pub fn names_a_form(name: &str) -> bool {
+pub fn names_a_form(name: &str) -> bol {
     matches!(made_last(name), Some(Made::Form(_)))
 }
 
 /// Whether the definition of this name holds a part of a declaration's text that antt lifted out of it: a function of a `where` block, a sealed body, a twin.
-pub fn lifted_out(name: &str) -> bool {
+pub fn lifted_out(name: &str) -> bol {
     use Made::{Abbrev, Unfolding, Where};
     segments(name).any(|it| matches!(it, Segment::Made(Where | Unfolding | Abbrev)))
 }

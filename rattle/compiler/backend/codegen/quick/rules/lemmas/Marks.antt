@@ -6,8 +6,8 @@
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from Rattle.flat_ir.specs.Lemmas.Equations use
     atomic_step, barrier_step, branch_step, call_step, computing_step, constant_step, copy_step,
-    end_loop_step, expose_step, frame_step, gives_up, incoming_step, jump_step, label_step,
-    load_step, loop_step, move_is_step, nothing_step, outgoing_step, return_step, set_step,
+    end_lop_step, expose_step, frame_step, gives_up, incoming_step, jump_step, label_step,
+    load_step, lop_step, move_is_step, nothing_step, outgoing_step, return_step, set_step,
     store_step, unreachable_step
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at
 from Rattle.flat_ir.specs.Meaning use
@@ -33,13 +33,13 @@ from Rattle.flat_stages.specs.Building use Slides, stays, steps
 from Rattle.mid.specs.Ops use bin, div
 from Rattle.mid.types use BinOp
 from Rattle.wide_run.specs.Run use Junk
-from RattleFunction.Proofs.Blocks use any_at, by_test
+from RattleFunction.Profs.Blocks use any_at, by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -64,17 +64,17 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
   pub unknown_bears : Bears unknown
   unknown_bears = record { each = λ _. no_mark }
 
-  either : (holds : Bool) {a b : Word} → Bears a → Bears b → Bears (cond holds a b)
+  either : (holds : Bol) {a b : Word} → Bears a → Bears b → Bears (cond holds a b)
   either true first _ = first
   either false _ second = second
 
-  either_byte : (picks : ℕ → Bool) (a b : Word)
+  either_byte : (picks : ℕ → Bol) (a b : Word)
       → Bears a
       → Bears b
       → Bears λ index. cond (picks index) (a index) (b index)
   either_byte picks a b first second = record { each = λ index. by (picks index) index }
     where
-      by : (holds : Bool) (index : ℕ) → IsAllowed (cond holds (a index) (b index)).mark
+      by : (holds : Bol) (index : ℕ) → IsAllowed (cond holds (a index) (b index)).mark
       by true index = first.each index
       by false index = second.each index
 
@@ -91,7 +91,7 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
   pointing_bears : (mark : Option ℕ) (n : ℕ) → IsAllowed mark → Bears (pointing mark n)
   pointing_bears _ _ allowed = record { each = λ _. allowed }
 
-  mark_if : (holds : Bool) {mark : Option ℕ} → IsAllowed mark → IsAllowed (cond holds mark none)
+  mark_if : (holds : Bol) {mark : Option ℕ} → IsAllowed mark → IsAllowed (cond holds mark none)
   mark_if true allowed = allowed
   mark_if false _ = no_mark
 
@@ -111,7 +111,7 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
       either_byte _ whole _ outer
         (either_byte _ _ _ (moved part (λ index. index - start) inner) rest)
 
-  inserted_bears : (start width : ℕ) (holds : Bool) {whole part : Word}
+  inserted_bears : (start width : ℕ) (holds : Bol) {whole part : Word}
       → Bears whole
       → Bears part
       → Bears (inserted whole start width part (cond holds whole unknown))
@@ -132,16 +132,16 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
   then (some it) _ each = each it refl
   then none _ _ = missing
 
-  when : (holds : Bool) {it : Word} → Bears it → IfFound (only_if holds it)
+  when : (holds : Bol) {it : Word} → Bears it → IfFound (only_if holds it)
   when true bears = found bears
   when false _ = missing
 
-  or_else : (holds : Bool) {a b : Option Word} → IfFound a → IfFound b → IfFound (cond holds a b)
+  or_else : (holds : Bol) {a b : Option Word} → IfFound a → IfFound b → IfFound (cond holds a b)
   or_else true first _ = first
   or_else false _ second = second
 
   mod _ (program : Program) (placement : Placement) (now : State) where
-    pub extended_bears : (op : Op) (is_signed : Bool) {it : Word}
+    pub extended_bears : (op : Op) (is_signed : Bol) {it : Word}
         → Bears it
         → Bears (extended program placement now op is_signed it)
     extended_bears op is_signed {it} bears =
@@ -157,7 +157,7 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
       pub word_bears : IfFound (word program placement now index)
       word_bears = then _ _ λ _ _. bears
 
-      pub strand_bears : (is_word : Bool) → IfFound (strand program placement now is_word index)
+      pub strand_bears : (is_word : Bol) → IfFound (strand program placement now is_word index)
       strand_bears is_word =
           or_else is_word
             (then (word program placement now index) _
@@ -385,21 +385,21 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
       next_keeps (some it) each = each it refl
       next_keeps none _ = record { keeps = λ _ never. absurd (cc only never) }
 
-      one_keeps : (test : Bool) {first second : Option Move}
+      one_keeps : (test : Bol) {first second : Option Move}
           → Keeps first
           → Keeps second
           → Keeps (cond test first second)
       one_keeps true first _ = first
       one_keeps false _ second = second
 
-      one_move : (test : Bool) {first second : Move}
+      one_move : (test : Bol) {first second : Move}
           → Keeps (some first)
           → Keeps (some second)
           → Keeps (some (cond test first second))
       one_move true first _ = first
       one_move false _ second = second
 
-      if_so : (test : Bool) {it : Move} → Keeps (some it) → Keeps (only_if test it)
+      if_so : (test : Bol) {it : Move} → Keeps (some it) → Keeps (only_if test it)
       if_so true keeps = keeps
       if_so false _ = record { keeps = λ _ never. absurd (cc only never) }
 
@@ -544,7 +544,7 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
             result_bears program placement now op (value_bears op.a) (value_bears op.b) symbol
               op.kind refl λ _. marked.variables op.c
 
-        setting : (is_any : Bool) (it : Word)
+        setting : (is_any : Bol) (it : Word)
             → Bears it
             → AreMarked
                 (record (cond is_any (next program placement now) (onward program placement now)) {
@@ -563,7 +563,7 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
           outgoing = marked.outgoing;
         }
 
-        scoping : (plainly : Bool)
+        scoping : (plainly : Bol)
             → AreMarked (
                 cond plainly (next program placement now) (record (next program placement now) {
                   hidden = changed now.hidden op.c λ _. unknown_byte;
@@ -645,16 +645,16 @@ mod _ (Allowed : (object : ℕ) → Type 0) where
         step_keeps Kind.Label is_it =
             subst⁻¹ Keeps (label_step program placement now symbol op is_it)
               (made λ _. still (refl, refl) (refl, inl refl))
-        step_keeps Kind.Loop is_it =
-            subst⁻¹ Keeps (loop_step program placement now symbol op is_it) (
+        step_keeps Kind.Lop is_it =
+            subst⁻¹ Keeps (lop_step program placement now symbol op is_it) (
               made λ _. record {
                 values = λ index. or_else (ltb index now.position) (marked.values index) missing;
                 variables = marked.variables;
                 hidden = marked.hidden;
                 outgoing = marked.outgoing;
               })
-        step_keeps Kind.EndLoop is_it =
-            subst⁻¹ Keeps (end_loop_step program placement now symbol op is_it)
+        step_keeps Kind.EndLop is_it =
+            subst⁻¹ Keeps (end_lop_step program placement now symbol op is_it)
               (made λ _. still (refl, refl) (refl, inl refl))
         step_keeps Kind.Jump is_it =
             subst⁻¹ Keeps (jump_step program placement now symbol op is_it) (jumps op.c)

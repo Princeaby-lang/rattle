@@ -5,9 +5,9 @@
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    is_inside, label_fields, listed_at, loop_fields, target_exists
+    is_inside, label_fields, listed_at, lop_fields, target_exists
 from Rattle.flat_ir.specs.Program use
-    IsLoop, IsShaped, Program, is_jump_to, is_label, is_loop, is_loop_end, op_at
+    IsLop, IsShaped, Program, is_jump_to, is_label, is_lop, is_lop_end, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Course use
     IsCourse, Reaches, Trace, is_cut, is_gone, is_jump_now, is_like
@@ -15,12 +15,12 @@ from Rattle.flat_sweeping.specs.Lemmas.Shaping use
     first, has_operands, has_sides, is_valid_at, stays_kind, still_between, tidy_at, unless_first,
     was_kind
 from Rattle.flat_sweeping.specs.Lemmas.Tidy use
-    binder_was, kept_as_is, label_stays, label_was, loop_stays, loop_was, was_as_is
+    binder_was, kept_as_is, label_stays, label_was, lop_stays, lop_was, was_as_is
 from Rattle.flat_sweeping.specs.Midway use IsGiven
 from Rattle.flat_sweeping.specs.Steps use Fixed
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use ltb
-from std.Bool use false, true
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use ltb
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -31,8 +31,8 @@ jump_label _ record { kind = Kind.Branch; .. } is_it = grind_qf only is_it
 jump_label _ _ never = absurd (cc only never)
 
 pub end_fields :
-    (label : ℕ) (op : Op) → is_loop_end label op ≡ true → (op.kind ≡ Kind.EndLoop) × (op.c ≡ label)
-end_fields _ record { kind = Kind.EndLoop; .. } is_it = (refl, grind_qf only is_it)
+    (label : ℕ) (op : Op) → is_lop_end label op ≡ true → (op.kind ≡ Kind.EndLop) × (op.c ≡ label)
+end_fields _ record { kind = Kind.EndLop; .. } is_it = (refl, grind_qf only is_it)
 end_fields _ _ never = absurd (cc only never)
 
 not_both : (label : ℕ) (op : Op) → is_jump_to label op ≡ true → ¬ (is_label label op ≡ true)
@@ -41,11 +41,11 @@ not_both _ _ _ never = cc only never
 
 pub one_binder : {program : Program} (shaped : IsShaped program) (label to start : ℕ)
     → is_label label (op_at program to) ≡ true
-    → ¬ (is_loop label (op_at program start) ≡ true)
+    → ¬ (is_lop label (op_at program start) ≡ true)
 one_binder {program} shaped label to start is_it other =
     let same = shaped.binds_once label to start (inl is_it) (inr other) in
     cc only ((label_fields label (op_at program start) (rw same at is_it)).0,
-      (loop_fields label (op_at program start) other).0)
+      (lop_fields label (op_at program start) other).0)
 
 mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixed)
     (course : IsCourse old fixed it new) where
@@ -68,26 +68,26 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
           ]
 
   end_was : (label position : ℕ)
-      → is_loop_end label (op_at new position) ≡ true
-      → is_loop_end label (op_at old position) ≡ true
+      → is_lop_end label (op_at new position) ≡ true
+      → is_lop_end label (op_at old position) ≡ true
   end_was label position is_it =
       rw
-        (← was_as_is shaped course position Kind.EndLoop
+        (← was_as_is shaped course position Kind.EndLop
           (end_fields label (op_at new position) is_it).0 (refl, cc only))
         is_it
 
-  pub was_loop : {label start end : ℕ} → IsLoop new label start end → IsLoop old label start end
-  was_loop {label} {start} {end} loop = record {
-    starts = loop_was shaped course label start loop.starts;
-    ends = end_was label end loop.ends;
+  pub was_lop : {label start end : ℕ} → IsLop new label start end → IsLop old label start end
+  was_lop {label} {start} {end} lop = record {
+    starts = lop_was shaped course label start lop.starts;
+    ends = end_was label end lop.ends;
   }
 
-  still_loop : {label start end : ℕ} → IsLoop old label start end → IsLoop new label start end
-  still_loop {label} {start} {end} loop = record {
-    starts = rw (loop_stays shaped course label start loop.starts) loop.starts;
+  still_lop : {label start end : ℕ} → IsLop old label start end → IsLop new label start end
+  still_lop {label} {start} {end} lop = record {
+    starts = rw (lop_stays shaped course label start lop.starts) lop.starts;
     ends =
-        rw (kept_as_is shaped course end (rw (end_fields label (op_at old end) loop.ends).0 refl))
-          loop.ends;
+        rw (kept_as_is shaped course end (rw (end_fields label (op_at old end) lop.ends).0 refl))
+          lop.ends;
   }
 
   goes_forward : (label from to : ℕ)
@@ -95,7 +95,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
       → is_label label (op_at old to) ≡ true
       → (from < to)
         × ((outer start end : ℕ)
-            → IsLoop old outer start end
+            → IsLop old outer start end
             → (start < to) × (to < end)
             → start < from)
   goes_forward label from to is_jump is_it = elim (reaches label from is_jump) [
@@ -105,7 +105,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
           not_both label (op_at new to) (rw equal at is_jump)
             (rw (label_stays shaped course label to is_it) is_it) in
         (omega only (later, same, differs), rw same at inside)
-    | inr (start, _, loop, _, _) ↦ absurd (one_binder shaped label to start is_it loop.starts)
+    | inr (start, _, lop, _, _) ↦ absurd (one_binder shaped label to start is_it lop.starts)
   ]
 
   is_later : (position : ℕ) → ¬ ((op_at new position).kind ≡ Kind.Constant) → 0 < position
@@ -208,26 +208,26 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
             grind_qf only (goes_forward label from to is_jump found).0 in
           target_exists new from label to
             (rw (ahead, label_stays shaped course label to found) found)
-      | inr (start, _, loop, inside, _) ↦
+      | inr (start, _, lop, inside, _) ↦
           let behind : ltb from start ≡ false = grind_qf only inside in
-          target_exists new from label start (rw behind (still_loop loop).starts)
+          target_exists new from label start (rw behind (still_lop lop).starts)
     ];
-    loops_have_one_way_in = λ outer start end label from to loop is_jump is_it.
+    lops_have_one_way_in = λ outer start end label from to lop is_jump is_it.
         (goes_forward label from to is_jump (label_was shaped course label to is_it)).1 outer start
-          end (was_loop loop);
+          end (was_lop lop);
     binds_once = λ label a b is_a is_b.
         shaped.binds_once label a b (binder_was shaped course a label is_a)
           (binder_was shaped course b label is_b);
-    loops_end = λ label start is_it.
-        let (end, loop) = shaped.loops_end label start (loop_was shaped course label start is_it) in
-        (end, still_loop loop);
+    lops_end = λ label start is_it.
+        let (end, lop) = shaped.lops_end label start (lop_was shaped course label start is_it) in
+        (end, still_lop lop);
     ends_once = λ label end is_it.
-        let (start, loop, order, only_one) = shaped.ends_once label end (end_was label end is_it) in
-        (start, still_loop loop, order, λ other also. only_one other (end_was label other also));
-    loops_nest = λ outer inner start end inner_start inner_end a b.
-        shaped.loops_nest outer inner start end inner_start inner_end (was_loop a) (was_loop b);
-    jumps_stay_inside = λ label start end from loop is_jump.
-        let before = was_loop loop in
+        let (start, lop, order, only_one) = shaped.ends_once label end (end_was label end is_it) in
+        (start, still_lop lop, order, λ other also. only_one other (end_was label other also));
+    lops_nest = λ outer inner start end inner_start inner_end a b.
+        shaped.lops_nest outer inner start end inner_start inner_end (was_lop a) (was_lop b);
+    jumps_stay_inside = λ label start end from lop is_jump.
+        let before = was_lop lop in
         let (_, _, _, only_one) = shaped.ends_once label end before.ends in
         elim (reaches label from is_jump) [
           | inl (to, found, _, _) ↦ absurd (one_binder shaped label to start found before.starts)

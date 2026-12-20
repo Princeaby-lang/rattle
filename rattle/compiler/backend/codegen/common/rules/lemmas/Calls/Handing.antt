@@ -25,7 +25,7 @@ from Rattle.o3_tracking.specs.Homes use
     Home, IsAtHome, IsImage, address_of, in_area, is_seen, read_from, seen, spot_of
 from Rattle.o3_tracking.specs.Invoking use AreHanded, IsHanded
 from Rattle.o3_tracking.specs.Known use
-    IsSettled, Known, Run, Scope, Shows, base, covers, room_of, size_of, this
+    IsSettled, Known, Run, Scope, Shows, base, covers, rom_of, size_of, this
 from Rattle.o3_tracking.specs.Statements use reader_of
 from Rattle.o3_tracking.specs.Within use AreEarly, IsEarly, Taken
 from Rattle.o3_tracking.specs.Words use Has, IsAboveCallee
@@ -40,9 +40,9 @@ from RattleLanguage.Bytes use range
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Value
-from RattleTables.Proofs.View use ◌then◌
+from RattleTables.Profs.View use ◌then◌
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -55,7 +55,7 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
     (settled : IsSettled it scope known now) (bytes : Bytes) where
   pub home_is_above : (local : Local) (start : ℕ)
       → address_of (base it) it.pin (it.plan.home local) ≡ some start
-      → IsAboveCallee (this it) now bytes (range start (room_of it local))
+      → IsAboveCallee (this it) now bytes (range start (rom_of it local))
   home_is_above local start is_at = record {
     is_above = elim (settled.is_placed.homes_are_inside local start is_at) [
       | inl inside ↦ inl (inside.0, grind_qf only inside)
@@ -63,13 +63,13 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
     ];
     each = λ address inside.
         (home_is_own it scope valid settled local address
-          (ap (λ found. covers found (room_of it local) address) is_at ∙ inside)).is_hidden;
+          (ap (λ found. covers found (rom_of it local) address) is_at ∙ inside)).is_hidden;
   }
 
   spot_is_above : (local : Local) (start : ℕ)
       → spot_of (it.plan.home local) ≡ some start
       → is_seen (it.plan.home local) ≡ true
-      → IsAboveCallee (this it) now bytes (range start (room_of it local))
+      → IsAboveCallee (this it) now bytes (range start (rom_of it local))
   spot_is_above local start is_at held = record {
     is_above = elim (settled.spots_are_taken local start is_at) [
       | inl inside ↦ inl (inside.0, grind_qf only (inside, settled.has_depth))
@@ -77,13 +77,13 @@ mod _ (it : Run) (scope : Scope) {known : Known} {now : MirState} {any_bytes : B
     ];
     each = λ address inside.
         settled.spots_are_hidden local address
-          (ap (λ found. covers found (room_of it local) address) is_at ∙ inside) (inr held);
+          (ap (λ found. covers found (rom_of it local) address) is_at ∙ inside) (inr held);
   }
 
   memory_is_above : (local : Local) (start : ℕ) (home : Home)
       → it.plan.home local ≡ home
       → read_from (base it) it.pin home ≡ some start
-      → IsAboveCallee (this it) now bytes (range start (room_of it local))
+      → IsAboveCallee (this it) now bytes (range start (rom_of it local))
   memory_is_above local start (seen _) is_it found =
       spot_is_above local start (ap spot_of is_it ∙ found) (ap is_seen is_it)
   memory_is_above local start _ is_it found =
@@ -165,19 +165,19 @@ passed_in_words _ _ _ (in_many_words _) _ _ has = has
 passed_in_words _ _ _ not_passed _ _ never = absurd never
 passed_in_words _ _ _ by_address _ _ never = absurd never
 
-mod _ (it : Run) (known : Known) (floor : ℕ) (taken : Taken) (now : MirState) (regs : Regs)
+mod _ (it : Run) (known : Known) (flor : ℕ) (taken : Taken) (now : MirState) (regs : Regs)
     (bytes : Bytes) where
   pub none_are_handed :
-      (values : List Value) → AreHanded it known floor taken [] values [] now regs bytes
+      (values : List Value) → AreHanded it known flor taken [] values [] now regs bytes
   none_are_handed _ = record { then = λ _ _ _ _ _ _ _ _ _ _. refl }
 
   pub one_more_is_handed :
       (passings : List Passing) (passing : Passing) (values others : List Value) (value : Value)
       (words own : List Operand)
       → length passings ≡ length values
-      → AreHanded it known floor taken passings (values ++ (value ∷ others)) words now regs bytes
-      → IsHanded it known floor taken passing value own now regs bytes
-      → AreHanded it known floor taken
+      → AreHanded it known flor taken passings (values ++ (value ∷ others)) words now regs bytes
+      → IsHanded it known flor taken passing value own now regs bytes
+      → AreHanded it known flor taken
           (passings ++ [ passing ])
           (values ++ (value ∷ others))
           (words ++ own)
@@ -190,13 +190,13 @@ mod _ (it : Run) (known : Known) (floor : ℕ) (taken : Taken) (now : MirState) 
             first second)
 
   pub nothing_is_handed :
-      (value : Value) → IsHanded it known floor taken not_passed value [] now regs bytes
+      (value : Value) → IsHanded it known flor taken not_passed value [] now regs bytes
   nothing_is_handed _ = record { then = λ _ _ _ _ _ _ _ _ _ _. refl }
 
   pub handed_in_words : (passing : Passing) (value : Value) (words : List Operand)
       → AreEarly taken words
       → IsInWords (this it) now bytes passing value (map (operand regs) words)
-      → IsHanded it known floor taken passing value words now regs bytes
+      → IsHanded it known flor taken passing value words now regs bytes
   handed_in_words passing value words early has = record {
     then = λ _ later new_regs new _ _ _ _ leaves _.
         rw (same_operands taken regs new_regs words leaves.registers early) (
@@ -211,7 +211,7 @@ mod _ (it : Run) (known : Known) (floor : ℕ) (taken : Taken) (now : MirState) 
       → (it.plan.is_open local ≡ false)
         × (read_from (base it) it.pin (it.plan.home local) ≡ some start)
       → operand regs word ≡ start
-      → IsHanded it known floor taken by_address value [ word ] now regs bytes
+      → IsHanded it known flor taken by_address value [ word ] now regs bytes
   handed_at_home local start value word early found (closed, is_home) points = record {
     then = λ scope later new_regs new _ _ settled valid leaves shows.
         passed_at (this it) later new value (size_of it local) start (operand new_regs word)
@@ -225,10 +225,10 @@ mod _ (it : Run) (known : Known) (floor : ℕ) (taken : Taken) (now : MirState) 
       → IsEarly taken word
       → size ≡ value_size it.context.declarations value
       → (0 < it.call.scene.area)
-        × (base it + floor ≤ operand regs word)
+        × (base it + flor ≤ operand regs word)
         × (operand regs word + padded size ≤ base it + taken.depth)
       → Has (this it) now bytes value (bytes_from (operand regs word) bytes)
-      → IsHanded it known floor taken by_address value [ word ] now regs bytes
+      → IsHanded it known flor taken by_address value [ word ] now regs bytes
   handed_in_scratch value word size early own_size lies has = record {
     then = λ scope later new_regs new _ fits settled valid leaves _.
         let has_size : size ≡ value_size (setting (this it)).program.declarations value =

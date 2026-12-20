@@ -8,7 +8,7 @@ from Rattle.o3_interface.specs.Boundary use
     CanAccess, IsAfter, IsAt, IsAtAtomic, IsReadyFor, with_bytes
 from Rattle.o3_interface.specs.Frame use CpuOf, Shows, is_spill, processor_of
 from Rattle.o3_interface.specs.Lowered use
-    GoesOn, IsFrom, MirState, Points, Soon, beside, may_read, mir_of
+    GoesOn, IsFrom, MirState, Points, Son, beside, may_read, mir_of
 from Rattle.o3_interface.specs.Names use Atomic, Callee, access_of, answer, atomic, is_jump, written
 from Rattle.o3_refinement.specs.Lemmas.Traps use only_jumps_stop
 from Rattle.o3_rules.specs.Lemmas.Machine.Passing use agrees_when_shown, passed
@@ -22,24 +22,24 @@ from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use IsAtomic, perform_atomic
 use RattleFunction.Processor as Processors
 from RattleFunction.Processor use Access
-from RattleFunction.Proofs.Frame use Grows, Slots, grows_transitive
+from RattleFunction.Profs.Frame use Grows, Slots, grows_transitive
 from RattleFunction.Simulation use Reaches, State
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Value use BlockId
 from RattleLemmas.Memory use load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use load_bytes-lt, store_bytes_outside
+from RattleLemmas.Profs.Memory use load_bytes-lt, store_bytes_outside
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use done
 from RattleTables.View use Extends
 from native.List use get_or
-from std.Bool use Bool, false, false≢true, not, or-true, true
+from std.Bol use Bol, false, false≢true, not, or-true, true
 from std.List use List
 from std.Logic use inl
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (number : ℕ)
-    (words : List ℕ) (operation : Atomic) (size : ℕ) (may_change : ℕ → Bool)
+    (words : List ℕ) (operation : Atomic) (size : ℕ) (may_change : ℕ → Bol)
     (After : (found : ℕ) → MirState → Type 0) where
   abbrev callee : Callee
   callee = this.scene.names.callee number
@@ -245,7 +245,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
               made.goes_on (mir_of this.scene after) second.thread to_after.memory
                 to_after.tables)))
 
-    pub by_access : {points : Points this.mid} {mir : Bool} {next : List ℕ → Junk → this.mid.S}
+    pub by_access : {points : Points this.mid} {mir : Bol} {next : List ℕ → Junk → this.mid.S}
         → ((found : ℕ) (later : MirState) (new : Bytes)
             → found < 256 ^ size
             → Passed this slots may_change now bytes later new
@@ -264,7 +264,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) (slots : Slots) (numb
               subst (λ it. IsAt this.frame callee words it bytes cpu) is_action at_call.1 in
             subst⁻¹
               (λ ready.
-                Soon this.scene (GoesOn this.frame number words Back ready cpu true)
+                Son this.scene (GoesOn this.frame number words Back ready cpu true)
                   (beside this.scene ready cpu count))
               same
               (Reaches.assumes λ valid.

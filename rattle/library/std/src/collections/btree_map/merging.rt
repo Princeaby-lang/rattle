@@ -61,7 +61,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
     }
 
     #[inline]
-    fn precedes<O: Order<K>>(&self, other: &RawMap<K, V>, order: O) -> bool
+    fn precedes<O: Order<K>>(&self, other: &RawMap<K, V>, order: O) -> bol
         ensures {
             result ≡ true → (cmp : _) → Compares O-Order.gives cmp
             → Ascends cmp self.now.entries → Ascends cmp other.now.entries
@@ -83,7 +83,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         ensures empties { (other.new.entries ≡ []) × ((cmp : _) → IsValid cmp other.new) }
     {
         let first = other.pop_first();
-        let tree = mem::replace(other, RawMap::new()).into_root();
+        let tree = mem::replace(other, RawMap::new()).into_rot();
         if let Some(before) = first {
             self.push_tree(before, tree);
         }
@@ -108,7 +108,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         self.push_leaf(before, entries);
     }
 
-    /// Inserts each entry while that is cheap, and merges the rest. A wrong `count` costs only time and room.
+    /// Inserts each entry while that is cheap, and merges the rest. A wrong `count` costs only time and rom.
     #[inline]
     fn interleave<O: Order<K>>(&mut self, new: &mut Source<K, V>, count: usize, order: O)
         requires { length (left new.old) < 2 ^ 63 × HasShortRuns new.old }
@@ -149,7 +149,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
 
 /// A join costs about as much as inserting a few entries, or less in a map that is one leaf.
 #[inline]
-fn should_join(ours: usize, theirs: usize) -> bool {
+fn should_join(ours: usize, theirs: usize) -> bol {
     theirs > FEW || (ours < MOST && theirs != 1)
 }
 
@@ -180,7 +180,7 @@ fn advance<K: Drop, V: Drop, O: Order<K>>(
     old: &mut Source<K, V>,
     new: &mut Source<K, V>,
     order: O,
-) -> bool
+) -> bol
     requires { IsReady all.old × HasShortRuns old.old × HasShortRuns new.old }
     ensures grows { result ≡ true → Grows all.old all.new }
     ensures ends { result ≡ false → (all.new ≡ all.old) × (left old.old ≡ []) × (left new.old ≡ []) }
@@ -209,7 +209,7 @@ fn advance<K: Drop, V: Drop, O: Order<K>>(
 
 /// Whether a whole run comes before the other. For a short one, that isn't worth a comparison.
 #[inline]
-fn leads<K, V, O: Order<K>>(run: &Taking<K, V>, other: &Taking<K, V>, order: O) -> bool
+fn leads<K, V, O: Order<K>>(run: &Taking<K, V>, other: &Taking<K, V>, order: O) -> bol
     ensures alone { result ≡ false → 0 < length other.now }
     ensures meets { result ≡ true → (cmp : _) → Compares O-Order.gives cmp → Meet cmp run.now other.now }
     ensures has_any { result ≡ true → 0 < length other.now → 0 < length run.now }
@@ -228,7 +228,7 @@ fn leads<K, V, O: Order<K>>(run: &Taking<K, V>, other: &Taking<K, V>, order: O) 
 #[derive(Drop)]
 struct Source<K, V> {
     run: Taking<K, V>,
-    /// The root, unless that was a leaf.
+    /// The rot, unless that was a leaf.
     rest: Option<Node<K, V>>,
 }
 
@@ -244,13 +244,13 @@ impl<K: Drop, V: Drop> Source<K, V> {
         ensures short { HasShortRuns result }
         ensures empties { (map.new.entries ≡ []) × (map.new.len ≡ 0) }
     {
-        if map.root.children.len() > 0 {
+        if map.rot.children.len() > 0 {
             return Source {
                 run: Taking::empty(),
-                rest: Some(mem::replace(map, RawMap::new()).into_root()),
+                rest: Some(mem::replace(map, RawMap::new()).into_rot()),
             };
         }
-        let leaf = mem::replace(&mut map.root.entries, Row::new());
+        let leaf = mem::replace(&mut map.rot.entries, Row::new());
         map.len = 0;
         Source {
             run: Taking::new(leaf),
@@ -271,22 +271,22 @@ impl<K: Drop, V: Drop> Source<K, V> {
         }
     {
         if self.run.is_empty()
-            && let Some(root) = &mut self.rest
+            && let Some(rot) = &mut self.rest
         {
-            refill(root, &mut self.run);
+            refill(rot, &mut self.run);
         }
         &mut self.run
     }
 }
 
 #[inline(never)]
-fn refill<K: Drop, V: Drop>(root: &mut Node<K, V>, run: &mut Taking<K, V>)
+fn refill<K: Drop, V: Drop>(rot: &mut Node<K, V>, run: &mut Taking<K, V>)
     requires { run.old ≡ [] }
-    ensures { root.old.all ≡ run.new ++ root.new.all }
-    ensures ends { length run.new ≡ 0 → root.new.all ≡ [] }
-    ensures small { StaysSmall root run.new }
+    ensures { rot.old.all ≡ run.new ++ rot.new.all }
+    ensures ends { length run.new ≡ 0 → rot.new.all ≡ [] }
+    ensures small { StaysSmall rot run.new }
 {
     let mut row = run.take_all();
-    take_first(root, &mut row);
+    take_first(rot, &mut row);
     *run = Taking::new(row);
 }

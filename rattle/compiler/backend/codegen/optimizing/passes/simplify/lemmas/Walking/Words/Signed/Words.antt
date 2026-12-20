@@ -13,18 +13,18 @@ from Rattle.walk_rules.specs.Lemmas.Shifts use shr_is
 from Rattle.walk_rules.specs.Lemmas.Signs use extend-neg, extend_pos, sx
 from Rattle.walk_rules.specs.Lemmas.Turns use sar_negative, sar_positive
 from Rattle.walk_rules.specs.Words use at, low, one
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Widths use bits, of_bool, w32, w64
+from RattleLemmas.Widths use bits, of_bol, w32, w64
 from RattleLemmas.Words use sign_bit, truncate
 from native.Bits use
     bit_and-two-pow-sub-one, bit_and_comm, bit_or-add-bit_and, bit_or-lt-two-pow, bit_or-zero,
     bit_or_comm, zero-bit_and
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.Nat use div-add-mod', mul-le-mul_left
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 abbrev W : ℕ
@@ -36,7 +36,7 @@ N = 4294967296
 eqb_same : (a b c d : ℕ) → (a ≡ b → c ≡ d) → (c ≡ d → a ≡ b) → eqb a b ≡ eqb c d
 eqb_same a b c d p q = by (eqb a b) refl
   where
-    by : (x : Bool) → eqb a b ≡ x → x ≡ eqb c d
+    by : (x : Bol) → eqb a b ≡ x → x ≡ eqb c d
     by true e = rw (p (eq_of_Passes-eqb a b (rw e tt))) (sym (true_of_Passes _ (Passes-eqb_self d)))
     by false e = sym (
         false_unless_Passes _ λ t. true≢false (
@@ -60,7 +60,7 @@ sign_is x = elim (dec_lt (x % W) 9223372036854775808) [
   | no b ↦ rw (top_set (x % W) omega) (sar_negative Size.S64 x 63 omega ∙ omega)
 ]
 
-masked : (m : Bool) (y : ℕ) → bit_and (cond m (W - 1) 0 % W) (y % W) % W ≡ cond m (y % W) 0
+masked : (m : Bol) (y : ℕ) → bit_and (cond m (W - 1) 0 % W) (y % W) % W ≡ cond m (y % W) 0
 masked true y = rw (bit_and_comm (W - 1) (y % W), bit_and-two-pow-sub-one 64 (y % W)) omega
 masked false y = rw (zero-bit_and (y % W)) refl
 
@@ -174,7 +174,7 @@ sign_with x p q e f = with_sign x q p (e ∙ bit_or_comm (p % W) (q % W)) f
 pub rounds : (x n g h l : ℕ)
     → x ≡ at Size.S64 BinOp.Sub n g
     → n ≡ at Size.S64 BinOp.Add h 1
-    → g ≡ of_bool (ltb (l % W) 9223372036854775808)
+    → g ≡ of_bol (ltb (l % W) 9223372036854775808)
     → eqb (x % W) 0 ≡ eqb (h % W) (at Size.S64 BinOp.Sar l 63 % W)
 rounds x n g h l e f k =
     rw (sign_is l)
@@ -310,7 +310,7 @@ past_wide Size.S32 a n x e f h = rw (e, f) (omega (le_of_Passes-leb 2147483648 (
 past_wide Size.S64 a n x e f h = rw (e, f) omega
 
 -- ---- the upper half, computed on whole words
-owed_lt : (m : Bool) (y n : ℕ) → y < n → cond m y 0 < n
+owed_lt : (m : Bol) (y n : ℕ) → y < n → cond m y 0 < n
 owed_lt true y n h = h
 owed_lt false y n h = omega
 

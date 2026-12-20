@@ -20,7 +20,7 @@ def Early.after (x : Early) : (q : Req) → q.Ans → Early
 
 /-- Make any number of a tree's requests, noting the loads, and resume with the rest. -/
 def Prog.advance (x : Early) : Prog β → (Early → Prog β → Prog α) → Prog α
-  | .ask q k, resume => anyBool.bind fun
+  | .ask q k, resume => anyBol.bind fun
     | false => resume x (.ask q k)
     | true => .ask q fun a => advance (x.after q a) (k a) resume
   | t, resume => resume x t
@@ -74,10 +74,10 @@ def allInTurn (d : Choice) : List (Sem α) → Sem (List α)
     let x ← inTurn d m (allInTurn d rest)
     pure (x.1 :: x.2)
 
-/-- The loads may come as in `loose`, but a fault is found as in `ordered`. Accessed flags that
-`loose` set before its fault stay set. -/
-def faultsInOrder (loose ordered : Sem α) : Sem α := do
-  if ← shows .loadsReorder then onFault loose fun _ => ordered else ordered
+/-- The loads may come as in `lose`, but a fault is found as in `ordered`. Accessed flags that
+`lose` set before its fault stay set. -/
+def faultsInOrder (lose ordered : Sem α) : Sem α := do
+  if ← shows .loadsReorder then onFault lose fun _ => ordered else ordered
 
 /-- Under `d`, loads may be made before their turn. One that faults is made again in its turn. -/
 def loadAhead (d : Choice) (f : Nat → Sem α) (ks : List Nat) :

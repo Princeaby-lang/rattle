@@ -4,7 +4,7 @@
 //! The recipes of functions, of their scopes, and of what runs before `main`.
 
 ghost { from Rattle.mir.specs.Items use generics_of };
-ghost { from Rattle.recipes.specs.Fitting use AreLoose };
+ghost { from Rattle.recipes.specs.Fitting use AreLose };
 ghost {
   from Rattle.recipes.specs.Functions use
     AddsAsks, AddsIfAny, AddsNothing, AddsPlain, AddsRow, AreInPlace, FinishesCode, IsInPlace,
@@ -46,7 +46,7 @@ pub fn function_recipe(
     id: ItemId,
     generics: &Generics<'_>,
     slots: &Slots,
-    has_thunk: bool,
+    has_thunk: bol,
     uses: &[Use],
     scratch: &mut Scratch,
 ) -> Result<Written, Error>
@@ -100,7 +100,7 @@ fn generic_recipe(
     id: ItemId,
     generics: &Generics<'_>,
     slots: &Slots,
-    has_thunk: bool,
+    has_thunk: bol,
     uses: &[Use],
     scratch: &mut Scratch,
 ) -> Result<Written, Error>
@@ -123,7 +123,7 @@ fn plain_recipe(
     id: ItemId,
     generics: &Generics<'_>,
     slots: &Slots,
-    has_thunk: bool,
+    has_thunk: bol,
     uses: &[Use],
     scratch: &mut Scratch,
 ) -> Result<Written, Error>
@@ -229,7 +229,7 @@ pub fn copy_recipe(
     finish(&mut sections, PLAIN_KIND, 0)
 }
 
-fn start_with_code(sections: &mut Sections, has_code: bool, code: Reference)
+fn start_with_code(sections: &mut Sections, has_code: bol, code: Reference)
     ensures { sections.new ≡ code_draft (cond has_code [ Datum.Distance code ] no_code) }
 {
     if has_code {
@@ -246,7 +246,7 @@ fn start_without_code(sections: &mut Sections)
 }
 
 fn start_with(sections: &mut Sections, code: &[Datum])
-    requires { AreLoose code.now }
+    requires { AreLose code.now }
     ensures { sections.new ≡ code_draft code.now }
 {
     sections.start(1);
@@ -332,7 +332,7 @@ fn add_asks(graph: &mut Graph, asks: &[Ask], uses: &[Use]) -> Result<(), Error>
     graph.add_asks(asks, uses)
 }
 
-fn may_be_zero(wanted: Wanted) -> bool
+fn may_be_zero(wanted: Wanted) -> bol
     ensures { result ≡ wants_offset wanted }
 {
     match wanted {
@@ -356,16 +356,16 @@ fn add_row(
         plan,
         work,
         values: types,
-        roots,
+        rots,
         slots,
         operands,
         data: ending,
     } = planning;
     let answers = graph.answers();
     graph.terms(List::new(required), types)?;
-    join(roots, answers, types.as_slice(), checked);
+    join(rots, answers, types.as_slice(), checked);
     let kept = after_first(answers);
-    plan.make(graph.nodes(), roots.as_slice(), kept, FIRST_WRITTEN, work)?;
+    plan.make(graph.nodes(), rots.as_slice(), kept, FIRST_WRITTEN, work)?;
 
     plan.operands(work.cells(), answers, slots);
     plan.operands(work.cells(), checked, operands);
@@ -450,7 +450,7 @@ fn lay_out(out: &mut Data, types: &[Operand]) -> Result<(), Error>
     ensures { OnOk result (out.new ≡ lay_out_data types.now) }
 {
     if types.len() > MAX_TERMS as usize {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     }
 
     out.clear();

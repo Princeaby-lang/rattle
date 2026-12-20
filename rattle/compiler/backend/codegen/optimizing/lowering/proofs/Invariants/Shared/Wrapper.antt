@@ -6,7 +6,7 @@ mod Wrapper {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Appends, Draft, ForEach
 from Rattle.assembler.specs.Labels use SettlesWithin
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.o3_graph.specs.Meaning use place_of
 from Rattle.o3_interface.specs.Names use stack_words
 from Rattle.o3_tracking.specs.Shared.Wrapper use
@@ -20,22 +20,22 @@ from std.Path use ◌≡◌
 
 abbrev pub shared-wrapper-are_below : goal.shared-wrapper-are_below-given {0}
 shared-wrapper-are_below = record {
-  loop-term = λ now. loops.Counted now.term-iterator-initial now.term-iterator λ term-index.
+  lop-term = λ now. lops.Counted now.term-iterator-initial now.term-iterator λ term-index.
       AreBelow (now.args.generics.now.parameter_count + length now.args.generics.now.terms)
         (take term-index now.terms.now);
 }
 
 abbrev pub shared-wrapper-are_in_scope : goal.shared-wrapper-are_in_scope-given {0}
 shared-wrapper-are_in_scope = record {
-  loop-chain = λ now. loops.Counted now.chain-iterator-initial now.chain-iterator λ chain-index.
+  lop-chain = λ now. lops.Counted now.chain-iterator-initial now.chain-iterator λ chain-index.
       AreInScope (now.args.generics.now.parameter_count + length now.args.generics.now.terms)
         (take chain-index now.chains.now);
 }
 
 abbrev pub shared-wrapper-forward_words : goal.shared-wrapper-forward_words-given {0}
 shared-wrapper-forward_words = record {
-  loop-index = λ now.
-      loops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
+  lop-index = λ now.
+      lops.Ranged now.index-initial (λ at. now.index-initial ≤ now.index-end → at ≤ now.index-end)
         now.index
         λ index-at.
           Appends now.asm-initial.old now.asm.old
@@ -45,7 +45,7 @@ shared-wrapper-forward_words = record {
 
 abbrev pub shared-wrapper-lower_all : goal.shared-wrapper-lower_all-given {0}
 shared-wrapper-lower_all = record {
-  loop-index = λ now.
+  lop-index = λ now.
       let index = now.index-iterator.end in
       (now.index-iterator.start ≡ 0)
       × (((it : Wrapper)
@@ -57,8 +57,8 @@ shared-wrapper-lower_all = record {
 
 abbrev pub shared-wrapper-pad : goal.shared-wrapper-pad-given {0}
 shared-wrapper-pad = record {
-  loop-_index = λ now.
-      loops.Ranged now._index-initial
+  lop-_index = λ now.
+      lops.Ranged now._index-initial
         (λ at. now._index-initial ≤ now._index-end → at ≤ now._index-end) now._index
         λ _index-at.
           ((it : Wrapper) → Appends now.asm-initial.old now.asm.old (Padding it))
@@ -67,7 +67,7 @@ shared-wrapper-pad = record {
 
 abbrev pub shared-wrapper-restore_all : goal.shared-wrapper-restore_all-given {0}
 shared-wrapper-restore_all = record {
-  loop-place = λ now. loops.Counted now.place-iterator-initial now.place-iterator λ place-index.
+  lop-place = λ now. lops.Counted now.place-iterator-initial now.place-iterator λ place-index.
       ((last : Draft)
         → Appends now.asm.old last
             (EachWord Restore now.next (map place_from (drop place-index now.places.now)))
@@ -79,7 +79,7 @@ shared-wrapper-restore_all = record {
 
 abbrev pub shared-wrapper-save_all : goal.shared-wrapper-save_all-given {0}
 shared-wrapper-save_all = record {
-  loop-place = λ now. loops.Counted now.place-iterator-initial now.place-iterator λ place-index.
+  lop-place = λ now. lops.Counted now.place-iterator-initial now.place-iterator λ place-index.
       ((last : Draft)
         → Appends now.asm.old last
             (EachWord Save now.next (map place_from (drop place-index now.places.now)))
@@ -91,23 +91,23 @@ shared-wrapper-save_all = record {
 
 abbrev pub shared-wrapper-saved : goal.shared-wrapper-saved-given {0}
 shared-wrapper-saved = record {
-  loop-location = λ now.
-      loops.Counted now.location-iterator-initial now.location-iterator λ location-index.
+  lop-location = λ now.
+      lops.Counted now.location-iterator-initial now.location-iterator λ location-index.
         let places = map place_of (take location-index now.locations.now) in
         AreSaved places (map place_from now.all) × (length now.all ≤ registers_in places);
 }
 
 abbrev pub shared-wrapper-stack_words : goal.shared-wrapper-stack_words-given {0}
 shared-wrapper-stack_words = record {
-  loop-first = λ now.
+  lop-first = λ now.
       (now.first ≤ length now.locations.now)
       × (now.words ≡ stack_words (map place_of (drop now.first now.locations.now)));
 }
 
 abbrev pub shared-wrapper-take_buffers : goal.shared-wrapper-take_buffers-given {0}
 shared-wrapper-take_buffers = record {
-  loop-position = λ now.
-      loops.Ranged now.position-initial
+  lop-position = λ now.
+      lops.Ranged now.position-initial
         (λ at. now.position-initial ≤ now.position-end → at ≤ now.position-end) now.position
         λ position-at.
           ((it : Wrapper) (last : Draft)
@@ -119,7 +119,7 @@ shared-wrapper-take_buffers = record {
 
 abbrev pub shared-wrapper-take_chains : goal.shared-wrapper-take_chains-given {0}
 shared-wrapper-take_chains = record {
-  loop-chain = λ now. loops.Counted now.chain-iterator-initial now.chain-iterator λ chain-index.
+  lop-chain = λ now. lops.Counted now.chain-iterator-initial now.chain-iterator λ chain-index.
       let rest = homes_of (drop chain-index now.it.now.chains) in
       let all = homes_of now.it.now.chains in
       record {

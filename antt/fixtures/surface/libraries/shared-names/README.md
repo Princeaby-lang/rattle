@@ -9,5 +9,5 @@ The warning is stated in the module's checked file. The oracles that go over eve
 | `R` | | a record of the module's own name; `f` is a field and a definition, `free` a definition alone |
 | `RecordBesideItsModule` | `R.f` | a record beside its own module, by two lines |
 | `AllHeader` | `R.f` | a header with no declaration below it, which passes both on |
-| `AGlobBringsBoth` | `R.f` | one glob brings both, from its child `Both`, which is warned of `R.f` too; a line that names the spelling brings one of the two |
+| `AGlobBringsBoth` | `R.f` | one glob brings both, from its child `Both`, which is warned of `R.f` to; a line that names the spelling brings one of the two |
 | `TheModuleIsIdle` | `R.f`, and the leaf `shared.R` as unused | a pair whose module nothing goes through |

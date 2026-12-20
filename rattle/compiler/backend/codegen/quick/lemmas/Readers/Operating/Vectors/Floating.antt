@@ -12,7 +12,7 @@ from Rattle.flat.specs.Internal.Operating.Floating use
 from Rattle.flat.specs.Internal.Operating.Long use OnTwo, long, on, spread
 from Rattle.flat.specs.Internal.Operating.Sides use TakesLane, as_lane, lane_start
 from Rattle.flat.specs.Internal.Operating.Slow use
-    DoesVector, HoldViews, HoldsLanes, Inputs, Sees, SeesAll, View, fair_in, is_cooked, is_true,
+    DoesVector, HoldViews, HoldsLanes, Inputs, Sees, SeesAll, View, fair_in, is_coked, is_true,
     right_in
 from Rattle.flat.specs.Internal.Operating.Vectors use IsLong, IsVector, Packs, Unpacks
 from Rattle.flat.specs.Internal.Scalars use IsTypeOf, bytes_of
@@ -82,11 +82,11 @@ from RattleLanguage.Bytes use digits, from_offset
 from RattleLanguage.Operators use binary_value
 from RattleLanguage.Value use Value, byte, no_provenance, uninit
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Widths use bits, bytes, of_bool, width_of
+from RattleLemmas.Widths use bits, bytes, of_bol, width_of
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -312,7 +312,7 @@ are_codes : (f : Float) (x y : ℕ)
       × Is 44 FloatLaneOp.Lt
       × Is 45 FloatLaneOp.Le
       × Is 55 (FloatLaneOp.Of FloatUn.Trunc)
-      × Is 56 (FloatLaneOp.Of FloatUn.Floor)
+      × Is 56 (FloatLaneOp.Of FloatUn.Flor)
       × Is 57 (FloatLaneOp.Of FloatUn.Ceil)
 are_codes Float.F32 _ _ = (refl, refl, refl, refl, refl, refl, refl, refl, refl, refl, refl, refl)
 are_codes Float.F64 _ _ = (refl, refl, refl, refl, refl, refl, refl, refl, refl, refl, refl, refl)
@@ -382,12 +382,12 @@ are_tests : (g : Format) (p q : ℕ)
 unfolding on_lane compare_floats
 are_tests _ _ _ = (refl, refl, refl, refl)
 
-abbrev is_flag : Option Value → Bool
-is_flag (some (Value.bool _)) = true
+abbrev is_flag : Option Value → Bol
+is_flag (some (Value.bol _)) = true
 is_flag none = true
 is_flag _ = false
 
-abbrev is_comparison : BinaryOp → Bool
+abbrev is_comparison : BinaryOp → Bol
 is_comparison BinaryOp.Eq = true
 is_comparison BinaryOp.Ne = true
 is_comparison BinaryOp.Lt = true
@@ -407,17 +407,17 @@ gives_flag BinaryOp.Gt _ _ _ = grind_qf only
 gives_flag BinaryOp.Ge _ _ _ = grind_qf only
 gives_flag _ _ _ never = absurd (cc only never)
 
-fills_by : (f : Float) (holds : Bool) (value : Value)
+fills_by : (f : Float) (holds : Bol) (value : Value)
     → is_flag (some value) ≡ true
-    → IsNumberOf (of_bool holds) value
+    → IsNumberOf (of_bol holds) value
     → truncate (width_of (format f)) (ones_if (width_of (format f)) holds)
       ≡ cond (is_true value) (256 ^ bytes_of f - 1) 0
-fills_by Float.F32 true (Value.bool true) _ _ = refl
-fills_by Float.F32 false (Value.bool false) _ _ = refl
-fills_by Float.F64 true (Value.bool true) _ _ = refl
-fills_by Float.F64 false (Value.bool false) _ _ = refl
-fills_by _ true (Value.bool false) _ never = absurd (omega only never)
-fills_by _ false (Value.bool true) _ never = absurd (omega only never)
+fills_by Float.F32 true (Value.bol true) _ _ = refl
+fills_by Float.F32 false (Value.bol false) _ _ = refl
+fills_by Float.F64 true (Value.bol true) _ _ = refl
+fills_by Float.F64 false (Value.bol false) _ _ = refl
+fills_by _ true (Value.bol false) _ never = absurd (omega only never)
+fills_by _ false (Value.bol true) _ never = absurd (omega only never)
 fills_by _ _ _ never _ = absurd (cc only never)
 
 mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
@@ -439,16 +439,16 @@ mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
         (sees.is_content.spells.is_number, rw lane at sees.is_content.spells.is_small)
 
   mod _ (operator : BinaryOp) (covered : covers_binary operator ≡ true)
-      (cooked : is_cooked made.lane a b c (Recipe.Binary operator) inputs index) where
+      (coked : is_coked made.lane a b c (Recipe.Binary operator) inputs index) where
     first : IsFloat f p (inputs.x.values index)
-    first = float_seen a inputs.x lanes.0 cooked.0
+    first = float_seen a inputs.x lanes.0 coked.0
 
     second : IsFloat f q (inputs.y.values index)
-    second = float_seen b inputs.y lanes.1 cooked.1
+    second = float_seen b inputs.y lanes.1 coked.1
 
     operated : IsNumberOf (operate choices f operator p q) (inputs.lanes index)
     operated =
-        (rw cooked.2 at (
+        (rw coked.2 at (
           operating choices f operator p q _ _ covered first.has_format first.holds second.holds)).1
 
     by_arithmetic : (code : ℕ) (own : FloatOp)
@@ -462,21 +462,21 @@ mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
                 computes f x y index p q inside seen (first.is_small, second.is_small) code own is))
           operated
 
-    by_flag : (holds : Bool) (n : ℕ)
+    by_flag : (holds : Bol) (n : ℕ)
         → is_comparison operator ≡ true
-        → operate choices f operator p q ≡ of_bool holds
+        → operate choices f operator p q ≡ of_bol holds
         → n ≡ truncate (width_of (format f)) (ones_if (width_of (format f)) holds)
         → n ≡ cond (is_true (inputs.lanes index)) (256 ^ made.lane.size - 1) 0
     by_flag holds _ is same found = rw lanes.2 (
         found
         ∙ fills_by f holds (inputs.lanes index)
-            (rw cooked.2 at
+            (rw coked.2 at
               (gives_flag operator (inputs.x.values index) (inputs.y.values index) is))
             (subst (λ n. IsNumberOf n (inputs.lanes index)) same operated))
 
     in_order : (code : ℕ) (operation : FloatLaneOp) (condition : FloatCond)
         → is_comparison operator ≡ true
-        → operate choices f operator p q ≡ of_bool (test f condition p q)
+        → operate choices f operator p q ≡ of_bol (test f condition p q)
         → on code (bytes_of f) x y ≡ long (float_lanes 16 operation (format f) x y)
         → on_lane operation (format f) p q
           ≡ ones_if (width_of (format f)) (compare_floats condition (format f) p q)
@@ -488,7 +488,7 @@ mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
 
     swapped : (code : ℕ) (operation : FloatLaneOp) (condition : FloatCond)
         → is_comparison operator ≡ true
-        → operate choices f operator p q ≡ of_bool (test f condition q p)
+        → operate choices f operator p q ≡ of_bol (test f condition q p)
         → on code (bytes_of f) y x ≡ long (float_lanes 16 operation (format f) y x)
         → on_lane operation (format f) q p
           ≡ ones_if (width_of (format f)) (compare_floats condition (format f) q p)
@@ -500,13 +500,13 @@ mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
 
   applies : (operator : UnaryOp) (n : ℕ)
       → n ≡ apply choices f operator (at f x index)
-      → is_cooked made.lane a b c (Recipe.Unary operator) inputs index
+      → is_coked made.lane a b c (Recipe.Unary operator) inputs index
       → IsNumberOf n (inputs.lanes index)
-  applies operator _ is cooked =
-      let own = float_seen a inputs.x lanes.0 cooked.0 in
+  applies operator _ is coked =
+      let own = float_seen a inputs.x lanes.0 coked.0 in
       subst (λ n. IsNumberOf n (inputs.lanes index))
         (sym (is ∙ ap (apply choices f operator) seen.0))
-        (rw cooked.2 at (applying choices f operator p _ own.has_format own.holds)).1
+        (rw coked.2 at (applying choices f operator p _ own.has_format own.holds)).1
 
   abbrev IsRightBy : Each → prelude-Option Way → Type 0
   IsRightBy _ None = Unit
@@ -540,7 +540,7 @@ mod _ (f : Float) (made a b c : Side) (inputs : Inputs) (x y index : ℕ)
         (calls f x index inside 55 FloatUn.Trunc (are_codes f x x).9)
   lane_is_right (Each.Computes (Recipe.Unary (UnaryOp.ToWhole mode Rounding.TowardNegative))) =
       applies (UnaryOp.ToWhole mode Rounding.TowardNegative) _
-        (calls f x index inside 56 FloatUn.Floor (are_codes f x x).10)
+        (calls f x index inside 56 FloatUn.Flor (are_codes f x x).10)
   lane_is_right (Each.Computes (Recipe.Unary (UnaryOp.ToWhole mode Rounding.TowardPositive))) =
       applies (UnaryOp.ToWhole mode Rounding.TowardPositive) _
         (calls f x index inside 57 FloatUn.Ceil (are_codes f x x).11)
@@ -603,23 +603,23 @@ format_of_side _ _ (form, inl (size, count), _, same) =
 format_of_side _ _ (form, inr (size, count), _, same) =
     (Float.F64, λ i. record { form = form i; size = (same ∙ size) i }, count)
 
-cooked_sees :
+coked_sees :
     (ty : Written-Type) (a b c : Side) (each : Each) (way : Way) (inputs : Inputs) (index : ℕ)
     → way_for each ≡ Some way
     → fair_in ty a b c each inputs index
     → Sees a inputs.x index × Sees b inputs.y index
-cooked_sees _ _ _ _ (Each.Computes _) _ _ _ _ fair = (fair.0, fair.1)
-cooked_sees _ _ _ _ (Each.Tests _) _ _ _ _ fair = (fair.0, fair.1)
-cooked_sees _ _ _ _ _ _ _ _ never _ = absurd (cc only never)
+coked_sees _ _ _ _ (Each.Computes _) _ _ _ _ fair = (fair.0, fair.1)
+coked_sees _ _ _ _ (Each.Tests _) _ _ _ _ fair = (fair.0, fair.1)
+coked_sees _ _ _ _ _ _ _ _ never _ = absurd (cc only never)
 
-either_vector : (l : Lowerer) (test : Bool) (first second : ℕ)
+either_vector : (l : Lowerer) (test : Bol) (first second : ℕ)
     → IsVector l first × IsVector l second
     → IsVector l (cond test first second)
 either_vector _ true _ _ both = both.0
 either_vector _ false _ _ both = both.1
 
 either_long :
-    (it : Run) (now : MirState) (test : Bool) (first second x y : ℕ) (regs : Regs) (held : Bytes)
+    (it : Run) (now : MirState) (test : Bol) (first second x y : ℕ) (regs : Regs) (held : Bytes)
     → IsLong it now first x regs held × IsLong it now second y regs held
     → IsLong it now (cond test first second) (cond test x y) regs held
 either_long _ _ true _ _ _ _ _ _ both = both.0
@@ -644,7 +644,7 @@ pub floats_at_once :
     → (each : Each) (ty : Written-Type) (c : Side) → IsWay each made a b way
     → DoesVector old new (Task.Builds each) ty made a b c result
 floats_at_once old one two three new way made a b first second whole result takes also operates
-      unpacks each ty c (fills, fills_too, found) =
+      unpacks each ty c (fills, fills_to, found) =
     record {
       was_supported = λ is. takes.was_supported (also.was_supported (operates.was_supported
             (unpacks.was_supported is)));
@@ -657,7 +657,7 @@ floats_at_once old one two three new way made a b first second whole result take
           let (more, is_second, next) =
             also.claim later fit_one ((still_there early.writes.extends fit.1 b.value y_is.0,
                 y_is.1, y_is.2),
-              grind_qf only fills_too) in
+              grind_qf only fills_to) in
           let fit_two = still_fit next.writes fit_one in
           let both : IsVector two first × IsVector two second =
             (side_stays (next.writes.extends.refines fit_one.1) is_first, is_second) in
@@ -668,8 +668,8 @@ floats_at_once old one two three new way made a b first second whole result take
             unpacks.claim is (still_fit adds.runs.writes fit_two) adds.is_vector in
           let (f, lane, counted) = format_of_side a made fills in
           let other : b.lane ≡ of_format f = λ i. record {
-            form = fills_too.0 i;
-            size = (fills_too.3 ∙ sym fills.3 ∙ ap size_of lane) i;
+            form = fills_to.0 i;
+            size = (fills_to.3 ∙ sym fills.3 ∙ ap size_of lane) i;
           } in
           let wide : made.lane.size ≡ bytes_of f = sym fills.3 ∙ ap size_of lane in
           let full : ty.size ≡ 16 = size ∙ (wide_facts made (inl fills.1)).1 in
@@ -681,15 +681,15 @@ floats_at_once old one two three new way made a b first second whole result take
               is_there = finds.is_there;
               runs =
                   runs_on (runs_both (runs_both early next) adds.runs) finds.runs
-                    λ it known now _ ((packs, packs_too), computes) spreads inputs fair.
+                    λ it known now _ ((packs, packs_to), computes) spreads inputs fair.
                       let sees = λ (index : ℕ) (inside : index < made.count).
-                        cooked_sees made.lane a b c each way inputs index found
+                        coked_sees made.lane a b c each way inputs index found
                           (fair index inside) in
                       let (x, (x_is_long, has_x), to_x) =
                         packs inputs.x
                           λ index inside. (sees index (rw counted (rw lane at inside))).0 in
                       let (y, (_, has_y), to_y) =
-                        packs_too inputs.y
+                        packs_to inputs.y
                           λ index inside. (sees index (rw counted (rw other at inside))).1 in
                       let asked : ℕ × ℕ =
                         (cond way.left_is_first x y, cond way.right_is_first x y) in

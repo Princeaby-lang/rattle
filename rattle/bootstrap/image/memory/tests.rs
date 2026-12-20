@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Compares each function with a loop over bytes, at every short length and around each boundary.
+//! Compares each function with a lop over bytes, at every short length and around each boundary.
 
 use super::*;
 

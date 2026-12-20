@@ -3,7 +3,7 @@
 module
 
 public import X86User.Exec.PlainHost
-public import X86User.Proofs.Tactic
+public import X86User.Profs.Tactic
 public import X86User.Theorems
 
 /-! `plainHost` is valid. -/
@@ -54,8 +54,8 @@ theorem plain_valid {c e} (few : c < 2 ^ 32) : (plainHost c e).Valid e :=
   ⟨plain_config few, by kernel_rfl, fun _ _ => plain_family _ _, rfl, nofun⟩
 
 theorem validHostExists : Theorems.ValidHostExists := fun c e few =>
-  .intro (plain_valid (e := e) few).settings fun settings good =>
-  ⟨{ plainHost c e with settings }, rfl, rfl, { plain_valid few with settings := good },
+  .intro (plain_valid (e := e) few).settings fun settings god =>
+  ⟨{ plainHost c e with settings }, rfl, rfl, { plain_valid few with settings := god },
     ⟨(plain_config few).config, fun _ _ h => ⟨0, h⟩⟩,
     rfl, fun _ => by rcases e with _ | family <;> (try cases family) <;> kernel_rfl⟩
 

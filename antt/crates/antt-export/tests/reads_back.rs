@@ -48,13 +48,13 @@ fn a_reader_written_from_the_description_takes_every_file_to_pieces() {
 }
 
 /// What `antt print` writes of a core session (`Session::print_all`) reads back as what is stored: the
-/// same items in the same order, and every root of each the same TREE. (Binder names and sharing are
+/// same items in the same order, and every rot of each the same TREE. (Binder names and sharing are
 /// not compared: the stream has no names, a text no sharing.)
 ///
 /// This fails if the printer spells a term by a shorter form that reads back as another term.
 #[test]
 fn a_printed_session_reads_back_as_the_same_trees() {
-    let (mut roots, mut other) = (0, Vec::new());
+    let (mut rots, mut other) = (0, Vec::new());
     for (path, stored) in common::loaded() {
         let mut again = core_session(antt_terms::StackBudget::UNLIMITED);
         again
@@ -75,13 +75,13 @@ fn a_printed_session_reads_back_as_the_same_trees() {
             "{path}"
         );
         for ((name, was), is) in stored.names.iter().zip(&stored.trees).zip(&again.trees) {
-            roots += was.len();
+            rots += was.len();
             if was != is {
                 other.push(format!("{path}: {name}"));
             }
         }
     }
-    assert!(roots > 10_000, "only {roots} roots");
+    assert!(rots > 10_000, "only {rots} rots");
     assert!(
         other.is_empty(),
         "printed and read again, these are other trees:\n{}",
@@ -91,7 +91,7 @@ fn a_printed_session_reads_back_as_the_same_trees() {
 
 /// The same of a session that the ELABORATOR made: the standard library, `lib/src`, from source. What `antt print --standalone` writes of it
 /// (`antt_text::session::print_items` of all that the kernel holds but the built-ins, each item after what it mentions) reads back as what is
-/// stored: the same items under the same names, of the same kinds and admitted the same way, and every root of each the same TREE.
+/// stored: the same items under the same names, of the same kinds and admitted the same way, and every rot of each the same TREE.
 #[test]
 fn a_printed_library_reads_back_as_the_same_trees() {
     use antt_elab::session::{CheckOptions, check_library};
@@ -161,7 +161,7 @@ fn a_term_put_under_further_variables_is_the_kernels_shift_of_it() {
     for t in [shared, ts.add(Tm::RecTy(fields)), ts.add(Tm::Pi(x, v0, v1))] {
         let stream = |t| {
             let mut out = Vec::new();
-            antt_export::stream::root(ts, &g, t, &mut out);
+            antt_export::stream::rot(ts, &g, t, &mut out);
             out
         };
         let (term, shifted) = (stream(t), stream(ts.shift(t, 0, 3)));

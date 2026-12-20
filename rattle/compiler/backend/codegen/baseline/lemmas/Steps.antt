@@ -8,7 +8,7 @@ from Rattle.assembler.specs.Assembler use
     Appends, Binds, ForEach, Fragment, Given, Label, Nothing, Placement, RefersToLabel, WithLabel,
     ◌▹◌
 from Rattle.assembler.specs.Lemmas.Appends use appends_nothing, given, weaken, with_label, ◌▸◌
-from Rattle.x64_backend.specs.Emits use Adds, Agrees, Emits, EmitsUsing, HasRoom, Writes
+from Rattle.x64_backend.specs.Emits use Adds, Agrees, Emits, EmitsUsing, HasRom, Writes
 from Rattle.x64_backend.specs.Types.Codegen use Codegen
 from Rattle.x64_refinement.specs.Instructions use Jump
 from Rattle.x64_refinement.specs.Internal.Frame use Plan
@@ -17,7 +17,7 @@ from native.Numerals use add-one
 from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
 
 pub emits_nothing : (it : Codegen) → Emits it it λ _. Nothing
-emits_nothing _ = (((refl, omega), refl), λ _ _. (refl, λ has_room. (has_room, appends_nothing)))
+emits_nothing _ = (((refl, omega), refl), λ _ _. (refl, λ has_rom. (has_rom, appends_nothing)))
 
 pub uses_nothing : (it : Codegen) → EmitsUsing it it λ _. Nothing
 uses_nothing = emits_nothing
@@ -41,7 +41,7 @@ pub record Uses (plan : Plan) (old new : Codegen) (fragment : Fragment) : Type 0
         depth = new.depth;
         greatest_depth = new.greatest_depth;
       })
-        × (HasRoom plan new → HasRoom plan old × Appends old.asm new.asm fragment)
+        × (HasRom plan new → HasRom plan old × Appends old.asm new.asm fragment)
 
 mod _ {plan : Plan} {old new : Codegen} where
   pub using :
@@ -56,7 +56,7 @@ mod _ {plan : Plan} {old new : Codegen} where
 
   pub writing : {fragment : Fragment} → Writes old new fragment → Uses plan old new fragment
   writing (same, code) = record {
-    run = λ _. (grind only same, λ has_room. (rw same at has_room, code));
+    run = λ _. (grind only same, λ has_rom. (rw same at has_rom, code));
   }
 
   pub adding : {fragment : Fragment} → Adds old new fragment → Uses plan old new fragment
@@ -75,7 +75,7 @@ mod _ {plan : Plan} {old new : Codegen} where
   knowing fact step = record {
     run = λ agrees.
         let (same, code) = step.run agrees in
-        (same, λ has_room. ((code has_room).0, given fact (code has_room).1));
+        (same, λ has_rom. ((code has_rom).0, given fact (code has_rom).1));
   }
 
   pub rearranged : {Strong Weak : Fragment}
@@ -85,7 +85,7 @@ mod _ {plan : Plan} {old new : Codegen} where
   rearranged step implies = record {
     run = λ agrees.
         let (same, code) = step.run agrees in
-        (same, λ has_room. ((code has_room).0, weaken (code has_room).1 implies));
+        (same, λ has_rom. ((code has_rom).0, weaken (code has_rom).1 implies));
   }
 
   pub agrees_after :
@@ -102,8 +102,8 @@ earlier ⊳ later = record {
       let (middle, code) = earlier.run agrees in
       let (last, rest) = later.run (agrees_after earlier agrees) in
       (grind only (middle, last),
-        λ has_room.
-          let (between, second) = rest has_room in ((code between).0, (code between).1 ▸ second));
+        λ has_rom.
+          let (between, second) = rest has_rom in ((code between).0, (code between).1 ▸ second));
 }
 
 pub labeling : {plan : Plan} {a b c : Codegen} (fragment : Label → Fragment) (label : Label)
@@ -114,8 +114,8 @@ labeling {plan} fragment label made step = record {
   run = λ agrees.
       let (last, code) = step.run (subst⁻¹ (Agrees plan) made.0 agrees) in
       (grind only (made.0, last),
-        λ has_room.
-          (rw made.0 at (code has_room).0, with_label fragment label made.1 (code has_room).1));
+        λ has_rom.
+          (rw made.0 at (code has_rom).0, with_label fragment label made.1 (code has_rom).1));
 }
 
 -- A check that emits nothing comes first.
@@ -135,10 +135,10 @@ pub record Puts (plan : Plan) (old new : Codegen) (fragment : Fragment) : Type 0
   pub run :
       Agrees plan old
       → (new ≡ record old { asm = new.asm; table = new.table })
-        × (HasRoom plan new → HasRoom plan old × Appends old.asm new.asm fragment)
+        × (HasRom plan new → HasRom plan old × Appends old.asm new.asm fragment)
 
 pub puts_nothing : {plan : Plan} {pass : Codegen} → Puts plan pass pass Nothing
-puts_nothing = record { run = λ _. (refl, λ has_room. (has_room, appends_nothing)) }
+puts_nothing = record { run = λ _. (refl, λ has_rom. (has_rom, appends_nothing)) }
 
 mod _ {plan : Plan} {old new : Codegen} where
   pub emitted :
@@ -147,7 +147,7 @@ mod _ {plan : Plan} {old new : Codegen} where
 
   pub written : {fragment : Fragment} → Writes old new fragment → Puts plan old new fragment
   written (same, code) = record {
-    run = λ _. (grind only same, λ has_room. (rw same at has_room, code));
+    run = λ _. (grind only same, λ has_rom. (rw same at has_rom, code));
   }
 
   pub added : {fragment : Fragment} → Adds old new fragment → Puts plan old new fragment
@@ -160,7 +160,7 @@ mod _ {plan : Plan} {old new : Codegen} where
   regrouped step implies = record {
     run = λ agrees.
         let (same, code) = step.run agrees in
-        (same, λ has_room. ((code has_room).0, weaken (code has_room).1 implies));
+        (same, λ has_rom. ((code has_rom).0, weaken (code has_rom).1 implies));
   }
 
   pub known : {Fact : Type 0} {fragment : Fragment}
@@ -182,8 +182,8 @@ earlier ▶ later = record {
       let (middle, code) = earlier.run agrees in
       let (last, rest) = later.run (still earlier agrees) in
       (grind only (middle, last),
-        λ has_room.
-          let (between, second) = rest has_room in ((code between).0, (code between).1 ▸ second));
+        λ has_rom.
+          let (between, second) = rest has_rom in ((code between).0, (code between).1 ▸ second));
 }
 
 pub emits_next : {a b c : Codegen} (i : ℕ) (fragment : Plan → ℕ → Fragment)
@@ -201,8 +201,8 @@ labeled {plan} fragment label made step = record {
   run = λ agrees.
       let (last, code) = step.run (subst⁻¹ (Agrees plan) made.0 agrees) in
       (grind only (made.0, last),
-        λ has_room.
-          (rw made.0 at (code has_room).0, with_label fragment label made.1 (code has_room).1));
+        λ has_rom.
+          (rw made.0 at (code has_rom).0, with_label fragment label made.1 (code has_rom).1));
 }
 
 pub either :

@@ -12,8 +12,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Pushing use
     symbol_count
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use bounds as rules, common_steps
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use bounds as rules, common_steps
 from RattleLists.Elements use take_next
 from RattleLists.Greatest use found_is_within
 from native.List use
@@ -21,8 +21,8 @@ from native.List use
 from std.List use [], append_assoc, ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
-pub calls-routine-loop-index-init : goal.calls-routine-loop-index-init-goal
-calls-routine-loop-index-init known = record {
+pub calls-routine-lop-index-init : goal.calls-routine-lop-index-init-goal
+calls-routine-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -37,10 +37,10 @@ calls-routine-loop-index-init known = record {
 
 pub calls-routine-push-requires : goal.calls-routine-push-requires-goal
 calls-routine-push-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let same_1 = sym (
-      bridge.element_is known.args.arguments.now known.loop-index.index
+      bridge.element_is known.args.arguments.now known.lop-index.index
         known.element-arguments.value 0 known.element-arguments.is) in
     let stays =
       ((simp (known.len.ensures.value, same_1) at (bridge.beside known.len.result index-holds)).0
@@ -49,7 +49,7 @@ calls-routine-push-requires known =
     let has = found_is_within suc arguments _ _ (
       get_elem?-eq-get_or arguments 0 (
         (simp (known.len.ensures.value, same_1) at
-          (bridge.beside known.len.result known.loop-index-test.is)).0)) in
+          (bridge.beside known.len.result known.lop-index-test.is)).0)) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, same_1)
         (rw
@@ -57,23 +57,23 @@ calls-routine-push-requires known =
               (bridge.beside known.len.result known.op.ensures.value)).0)
             (stays.0.0.0,
               omega only
-                (has, known.requires.1, stays.0.1.1, has_any known.loop-index.l-b stays.0.0.0)),
+                (has, known.requires.1, stays.0.1.1, has_any known.lop-index.l-b stays.0.0.0)),
           refl))
 
-pub calls-routine-loop-index-preserved : goal.calls-routine-loop-index-preserved-goal
-calls-routine-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub calls-routine-lop-index-preserved : goal.calls-routine-lop-index-preserved-goal
+calls-routine-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         meaning =
             (λ few.
-                let index = known.loop-index.index in
+                let index = known.lop-index.index in
                 let arguments = known.args.arguments.now in
                 let inside : index < length arguments =
-                  grind (usual, rw known.len.ensures.value at known.loop-index-test.is) in
+                  grind (usual, rw known.len.ensures.value at known.lop-index-test.is) in
                 let same : known.byte.result ≡ index =
                   grind (usual, known.byte.ensures.value, known.low.ensures.value, inside, few) in
                 let counted : 0 + length (take index arguments) ≡ index =
@@ -82,7 +82,7 @@ calls-routine-loop-index-preserved known =
                     in_order-append 0 (take index arguments) _, counted)
                   (rw
                     (rw
-                        (← bridge.element_is known.args.arguments.now known.loop-index.index
+                        (← bridge.element_is known.args.arguments.now known.lop-index.index
                           known.element-arguments.value 0 known.element-arguments.is)
                         at known.op.ensures.value,
                       known.word_register.ensures.value (grind (usual, same, inside, few)), same)
@@ -100,17 +100,17 @@ calls-routine-name-index-requires known = grind_qf
 
 pub calls-routine-push-2-requires : goal.calls-routine-push-2-requires-goal
 calls-routine-push-2-requires known = grind_qf only (known.requires, known.len.ensures.value,
-    known.loop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value)
+    known.lop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value)
 
 pub calls-routine-push-3-requires : goal.calls-routine-push-3-requires-goal
 calls-routine-push-3-requires known = grind_qf only (known.requires, known.len.ensures.value,
-    known.loop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value,
+    known.lop-index-test.is, known.name-index.ensures.exists, known.marker.ensures.value,
     known.push-2.ensures.exists, known.op-2.ensures.value)
 
 pub calls-routine-returns-clause-writes : goal.calls-routine-returns-clause-writes-goal
 calls-routine-returns-clause-writes known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-l)
         (λ (few, are_words).
@@ -118,7 +118,7 @@ calls-routine-returns-clause-writes known =
               rw
                 (take_of_length-le _ (
                   (simp (known.len.ensures.value, known.end-l) at
-                    (bridge.beside known.len.result known.loop-index-test.is)).0))
+                    (bridge.beside known.len.result known.lop-index-test.is)).0))
                 at
                 (((simp (known.len.ensures.value, known.end-l) at
                       (bridge.beside known.len.result index-holds)).0

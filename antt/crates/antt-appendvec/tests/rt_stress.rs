@@ -11,7 +11,7 @@
 //! variables have no effect there: Miri hides the host's environment from the program.
 use antt_appendvec::{AppendVec, AtomicIndex};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBol, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 fn val(i: usize, epoch: u64) -> u64 {
@@ -39,11 +39,11 @@ fn append_while_read_stress() {
         .and_then(|s| s.parse().ok())
         .map(|b: u32| 1usize << b)
         .unwrap_or(if cfg!(miri) { 1 << 12 } else { 1 << 22 });
-    // how many checks a reader makes between two looks at the published length
+    // how many checks a reader makes between two loks at the published length
     let round = if cfg!(miri) { 16 } else { 256 };
     let (vec, mut w) = AppendVec::<u64>::with_capacity(cap).expect("reserve");
     let (index, mut iw) = AtomicIndex::with_capacity(cap * 2).expect("index");
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = Arc::new(AtomicBol::new(false));
     let reads = Arc::new(AtomicUsize::new(0));
     // published slots are FINAL: value val(i, 0). Unpublished tail slots may be written with other epochs and truncated.
     let mut readers = Vec::new();

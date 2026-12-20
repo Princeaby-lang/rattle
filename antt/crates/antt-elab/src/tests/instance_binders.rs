@@ -119,7 +119,7 @@ fn advice_writes_the_brackets_of_the_binder() {
         ),
         (
             "t : Box → ℕ\nt (box n ⦃o⦄) = n\n",
-            "`⦃o = …⦄` is written too late",
+            "`⦃o = …⦄` is written to late",
         ),
         ("t : ⦃n : ℕ⦄ → ℕ\nt ⦃n = zero⦄ = zero\n", "t ⦃n = suc"),
     ] {

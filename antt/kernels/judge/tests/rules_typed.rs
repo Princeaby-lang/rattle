@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The kernel types its own fixed texts: rules.core.antt goes through the door.
+//! The kernel types its own fixed texts: rules.core.antt goes through the dor.
 
 mod common;
 

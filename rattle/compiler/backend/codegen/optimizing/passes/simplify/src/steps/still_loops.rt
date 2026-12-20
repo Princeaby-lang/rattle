@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Peels the loops that write no memory and load from a place that they do not move. It runs where
-//! walks follow anyway: after the first round of threading and, for a loop that is of this kind
+//! Peels the lops that write no memory and load from a place that they do not move. It runs where
+//! walks follow anyway: after the first round of threading and, for a lop that is of this kind
 //! only later, before rotation.
 
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, Stepped };
@@ -19,7 +19,7 @@ use equation_func::Tables as Equations;
 use mid::Func;
 
 /// Returns whether it may have changed `f`, which is then no longer in SSA form.
-pub fn peel_still_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn peel_still_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -53,19 +53,19 @@ pub fn peel_still_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
 
 /// Threads or flattens, and peels if this is the function's first round. Returns whether another
 /// round may find more.
-pub fn end_round(f: &mut Func, spare: &mut Func, s: &mut Scratch, rounds: u32) -> bool
+pub fn end_round(f: &mut Func, spare: &mut Func, s: &mut Scratch, rounds: u32) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new × (result ≡ false → Analyzed s.new.analyses f.new)
     }
 {
-    let peels = s.peels_still && s.analyses.has_loop();
+    let peels = s.peels_still && s.analyses.has_lop();
     s.peels_still = false;
     let changed = thread_or_flatten(f, spare, s, rounds);
     if !peels {
         return changed || spans::is_veiled(f);
     }
     s.analyses.update(f);
-    let peeled = peel_still_loops(f, spare, s);
+    let peeled = peel_still_lops(f, spare, s);
     peeled || changed
 }

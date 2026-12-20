@@ -4,7 +4,7 @@
 //! Where an open local's value is built.
 
 ghost { from Prim.Native.Nat use suc };
-ghost { from Rattle.o3_tracking.specs.Shared.Open use FindsRoom, room_loan };
+ghost { from Rattle.o3_tracking.specs.Shared.Open use FindsRom, rom_loan };
 ghost { from Rattle.to_mid.specs.Internal.Builtins.Acting use taken_by };
 ghost {
   from Rattle.to_mid.specs.Internal.Existing use
@@ -24,7 +24,7 @@ use mid::Addr;
 use mir::Local;
 
 /// The place, and whose bytes those are. If the local borrows, it is the result's place.
-pub(super) fn room_for<level l>(
+pub(super) fn rom_for<level l>(
     pass: &mut Lowering<'_>,
     shared: &mut Shared,
     local: Local,
@@ -37,7 +37,7 @@ where
     ensures value {
         Addresses pass.old pass.new shared.old shared.new result.0 λ it _ from to.
           it.plan.is_open local ≡ true
-          → FindsRoom it (taken_by pass.old.out) from to local (source_of result.1) result.0
+          → FindsRom it (taken_by pass.old.out) from to local (source_of result.1) result.0
     }
     ensures exists {
         Stays pass.old pass.new × HoldsFrame pass.new shared.new × HasAddress pass.new.out result.0
@@ -53,11 +53,11 @@ where
 }
 
 /// The value has been built there.
-pub(super) fn leave_room<level l>(
+pub(super) fn leave_rom<level l>(
     pass: &mut Lowering<'_>,
     shared: &Shared,
     local: Local,
-    room: Addr,
+    rom: Addr,
     within: Source,
 )
 where
@@ -66,17 +66,17 @@ where
     requires exist {
         IsSet_ pass.old
         × HoldsFrame pass.old shared.now
-        × HasAddress pass.old.out room
+        × HasAddress pass.old.out rom
         × Knows pass.old (suc local)
     }
     requires suits { MayStay shared.now local within }
     ensures value {
-        Defining pass.old pass.new shared.now shared.now (room_loan local (source_of within)) room
+        Defining pass.old pass.new shared.now shared.now (rom_loan local (source_of within)) rom
     }
     ensures exists { Stays pass.old pass.new }
 {
     if within.is_same(Source::Buffer(local)) {
-        return copy::end_definition(pass, shared, local, room);
+        return copy::end_definition(pass, shared, local, rom);
     }
 
     let loan = Loan {
@@ -84,5 +84,5 @@ where
         source: within,
         is_whole: true,
     };
-    copy::point(pass, loan, room);
+    copy::point(pass, loan, rom);
 }

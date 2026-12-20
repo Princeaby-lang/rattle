@@ -56,15 +56,15 @@ struct Reader<'r, 'a> {
     d: &'r mut Decoder,
 }
 
-/// A statement that waits for a body. A storage, a block or a loop has the position of its row.
+/// A statement that waits for a body. A storage, a block or a lop has the position of its row.
 #[derive(Drop)]
 enum Open<'a> {
     /// A condition whose test is a constant.
     Taken,
     Storage(u32),
     Block(u32),
-    /// Also the floor around the loop.
-    Loop(u32, u32),
+    /// Also the flor around the lop.
+    Lop(u32, u32),
     /// With the arms after this one.
     Arm(Arms, List<'a, Arm<'a>>, Body<'a>),
     /// The same, where the last of them stands for the default: the next one, and the others.
@@ -119,7 +119,7 @@ where
     requires { CanRead (b.old, d.old) }
     ensures { Goes reading (b.old, d.old) body (b.new, d.new) result }
 {
-    loop {
+    lop {
         let rest = body.clone();
         let Some(statement) = body.next() else {
             return Next::Done(());
@@ -162,7 +162,7 @@ where
         Open::Taken => None,
         Open::Storage(position) => after_storage(b, position),
         Open::Block(position) => after_block(b, d, position),
-        Open::Loop(position, outer) => after_loop(b, d, position, outer),
+        Open::Lop(position, outer) => after_lop(b, d, position, outer),
         Open::Arm(arms, keyed, otherwise) => open_arm(b, arms, keyed, otherwise),
         Open::Covering(arms, next, rest) => open_covering_arm(b, arms, next, rest),
         Open::LastArm(arms) => after_last_arm(b, arms),
@@ -176,7 +176,7 @@ fn read_leaf<'a, level l>(
     d: &mut Decoder,
     statement: &Statement<'a>,
     rest: Body<'a>,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -261,7 +261,7 @@ where
     match statement {
         Statement::WithStorage(pointer, ty, body) => open_storage(b, d, pointer, ty, body),
         Statement::Block(body) => open_block(b, d, body),
-        Statement::Loop(body) => open_loop(b, d, body),
+        Statement::Lop(body) => open_lop(b, d, body),
         Statement::Cond(test, on_true, on_false) => open_cond(b, d, test, on_true, on_false),
         Statement::Switch(test, keyed, otherwise) => open_any_switch(b, d, test, keyed, otherwise),
         _ => {
@@ -340,23 +340,23 @@ where
 
 #[inline(always)]
 #[never_panics]
-fn open_loop<'a, level l>(b: &mut Builder<'a>, d: &mut Decoder, body: Body<'a>) -> Inside<'a>
+fn open_lop<'a, level l>(b: &mut Builder<'a>, d: &mut Decoder, body: Body<'a>) -> Inside<'a>
 where
     l >= 1,
     logic l
     requires { CanRead (b.old, d.old) }
-    ensures { Opens (b.old, d.old) (Statement_variants_.Loop body) (b.new, d.new) result }
+    ensures { Opens (b.old, d.old) (Statement_variants_.Lop body) (b.new, d.new) result }
 {
-    let (position, outer) = (control::open_loop(b), b.floor);
-    b.floor = b.out.len();
-    d.loops = d.loops.wrapping_add(1);
+    let (position, outer) = (control::open_lop(b), b.flor);
+    b.flor = b.out.len();
+    d.lops = d.lops.wrapping_add(1);
     d.targets.push(position);
-    Some((body, Open::Loop(position, outer)))
+    Some((body, Open::Lop(position, outer)))
 }
 
 #[inline(always)]
 #[never_panics]
-fn after_loop<'a, level l>(
+fn after_lop<'a, level l>(
     b: &mut Builder<'a>,
     d: &mut Decoder,
     position: u32,
@@ -365,12 +365,12 @@ fn after_loop<'a, level l>(
 where
     l >= 1,
     logic l
-    ensures { Resumes (Open.Loop position outer) (b.old, d.old) (b.new, d.new) result }
+    ensures { Resumes (Open.Lop position outer) (b.old, d.old) (b.new, d.new) result }
 {
     d.targets.pop();
-    control::close_loop(b, position);
-    b.floor = outer;
-    d.loops = d.loops.wrapping_sub(1);
+    control::close_lop(b, position);
+    b.flor = outer;
+    d.lops = d.lops.wrapping_sub(1);
     None
 }
 
@@ -438,7 +438,7 @@ where
 
 #[inline(always)]
 #[never_panics]
-fn faults(body: &Body<'_>) -> bool
+fn faults(body: &Body<'_>) -> bol
     ensures { IsTrue result → StartsWith (body_of body.now) Syntax.unreachable }
 {
     match body.clone().next() {

@@ -44,14 +44,14 @@ from Rattle.x64.specs.Packed use lane_val, whole_val
 from Rattle.x64.specs.State use Core
 from Rattle.x64.specs.Vectors use four
 from Rattle.x64.types use vector-LaneOp as LaneOp, vector-Whole as Whole
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
 from RattleLemmas.Processor use IsWellFormed
 from RattleLemmas.Widths use bytes
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -191,15 +191,15 @@ mod _ (from : Place) (spare : ℕ) where
 mod _ (program : Program)
     (any_is_zero : op_at program 0 ≡ record nothing { kind = Kind.Constant; class = 0 }) (index : ℕ)
     (from : Place) (suits : Suits program index from) where
-  abbrev OnSide : Bool → Type 0
+  abbrev OnSide : Bol → Type 0
   OnSide is_word = is_on program any_is_zero index (not is_word) ≡ true
 
-  pub is_strand : (is_word : Bool) → OnSide is_word → IsStrandPlace is_word from
+  pub is_strand : (is_word : Bol) → OnSide is_word → IsStrandPlace is_word from
   is_strand true side _ =
       word_holder 0 omega from (is_word_place program any_is_zero index from suits side)
   is_strand false _ never = absurd (cc only never)
 
-  pub brought_to : (is_word : Bool) (spare : ℕ)
+  pub brought_to : (is_word : Bol) (spare : ℕ)
       → OnSide is_word
       → let own = brought from is_word spare in (own ≡ spare) ⊎ (IsXmm own × ¬ IsIn own scratch)
   brought_to true _ _ = inl refl
@@ -215,7 +215,7 @@ mod _ (program : Program)
   mod _ {placement : Placement} {now : State} {core : Core}
       (has : Has program placement now core index from) {later : Core}
       (spares : Spares scratch core later) where
-    can_bring : (is_word : Bool)
+    can_bring : (is_word : Bol)
         → OnSide is_word
         → CanRead later from × (is_word ≡ false → CanReadWhole later from)
     can_bring is_word side = (still_readable spares.0 grind_qf from has.can_read,
@@ -223,7 +223,7 @@ mod _ (program : Program)
           still_readable_whole grind_qf spares.0 from
             (is_readable program any_is_zero index from suits (rw is_whole at side) has))
 
-    spells_strand : (is_word : Bool) (spare : ℕ) (new : Core) (it : Word)
+    spells_strand : (is_word : Bol) (spare : ℕ) (new : Core) (it : Word)
         → OnSide is_word × IsXmm spare × IsWellFormed core
         → strand program placement now is_word index ≡ some it
         → (is_word ≡ true → new.vec (spare - 16) ≡ word_at later from % 2 ^ 64)
@@ -339,13 +339,13 @@ mod _ (program : Program) (op : Op) (first second : Place) (given : IsGiven prog
                   (also place a low spares.0.fits (
                     can_bring program given.any_is_zero op.b second given.has_second has_b spared _
                       weave_sides.1))
-                  λ b (more, brought_too).
+                  λ b (more, brought_to).
                     (spares_then spared more λ _ is. grind_qf only is,
                       rw (more.0.vectors x (grind_qf only x_is) (grind_qf only x_is)) (
                         spells_strand program given.any_is_zero op.a first given.has_first has_a
                           still _ 31 a one (weave_sides.0, (omega, omega), fits) is_one moved),
                       spells_strand program given.any_is_zero op.b second given.has_second has_b
-                        spared _ 30 b two (weave_sides.1, (omega, omega), fits) is_two brought_too))
+                        spared _ 30 b two (weave_sides.1, (omega, omega), fits) is_two brought_to))
             λ both (spares, has_x, has_y).
               reaches_then (fetches place both low spares.0.fits tt) λ ready (spared, fetched).
                 reaches_less (makes place ready low spared.0.fits tt) λ new (final, made).

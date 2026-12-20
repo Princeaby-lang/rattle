@@ -20,7 +20,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 const NAME: &str = "name";
-/// the key that names the source root, and the root where the key is absent
+/// the key that names the source rot, and the rot where the key is absent
 // TODO: the key goes once all sources lie under `src/`.
 const SRC: &str = "src";
 const MOUNTS: &str = "mounts";
@@ -118,7 +118,7 @@ impl Declared {
             // (a path that reads `src` and is another folder would hide what is checked)
             match names.find_map(|c| unreadable_name(c.as_os_str())) {
                 Some(why) => Err(bad(format!("in \"{key}\", {why}"))),
-                // (near the system's limit, what lies below the folder could not be looked at)
+                // (near the system's limit, what lies below the folder could not be loked at)
                 None if file.as_os_str().len() + written.len() > 2048 => Err(bad(format!(
                     "in \"{key}\", the path, with that of this file, has more than 2,048 bytes: shorten it"
                 ))),
@@ -185,14 +185,14 @@ impl Reading {
         }
         if let Some(other) = self.files.insert(name.clone(), it.file.clone()) {
             return Err(format!(
-                "{file}: {} names its library \"{name}\" too; two libraries that are checked together need different names",
+                "{file}: {} names its library \"{name}\" to; two libraries that are checked together need different names",
                 other.display()
             ));
         }
         let home = project_file_above(&resolved(&it.src));
         if let Some(home) = home.filter(|home| resolved(home) != resolved(&it.file)) {
             return Err(format!(
-                "{file}: the project file nearest to the source root {} is {}, so a file there would be checked under that one; a library's sources lie where its own file is the nearest",
+                "{file}: the project file nearest to the source rot {} is {}, so a file there would be checked under that one; a library's sources lie where its own file is the nearest",
                 it.src.display(),
                 home.display()
             ));
@@ -209,21 +209,21 @@ impl Reading {
     /// Takes in the library whose interface is `file`.
     fn admit_interface(&mut self, file: &Path) -> Result<usize, String> {
         let it = crate::interface::Interface::read(file, false)?;
-        if it.root.contains('.') {
+        if it.rot.contains('.') {
             return Err(format!(
                 "it is the interface of {}, which is no library: put it in that library's tree",
-                it.root
+                it.rot
             ));
         }
-        if let Some(other) = self.files.insert(it.root.clone(), file.to_path_buf()) {
+        if let Some(other) = self.files.insert(it.rot.clone(), file.to_path_buf()) {
             return Err(format!(
-                "{} names its library \"{}\" too; two libraries that are checked together need different names",
+                "{} names its library \"{}\" to; two libraries that are checked together need different names",
                 other.display(),
-                it.root
+                it.rot
             ));
         }
         let library = self.project.libraries.len();
-        self.comes_from(&it.root, file);
+        self.comes_from(&it.rot, file);
         let carried = it.libraries().into_iter();
         (self.carried).extend(carried.map(|name| (name.to_string(), file.to_path_buf())));
         self.met.insert(resolved(file), library);

@@ -29,8 +29,8 @@ struct OnValues<'x, 'a, 'h> {
     /// the data declaration, until the machine has taken it in
     own: Option<(DataId, &'x DataSig)>,
     /// the rules said no, and the place was not found
-    lost: bool,
-    passed: bool,
+    lost: bol,
+    passed: bol,
 }
 
 type Cx = (new::Cx, PVec<Name>);
@@ -73,7 +73,7 @@ impl Typing for OnValues<'_, '_, '_> {
         (new::Cx::empty(Lenv::NONE), PVec::new())
     }
 
-    fn sees_itself(&mut self) -> bool {
+    fn sees_itself(&mut self) -> bol {
         let Some((id, sig)) = self.own.take() else {
             return true;
         };
@@ -82,7 +82,7 @@ impl Typing for OnValues<'_, '_, '_> {
         self.r.own_names = sig.cons.iter().map(names).collect();
         // (it stays in the copy, where nothing meets it again: an id is issued once)
         #[expect(clippy::disallowed_methods, reason = "it writes what it is handed")]
-        let part = antt_text::door::data_part(self.r.g.showing(), id, sig);
+        let part = antt_text::dor::data_part(self.r.g.showing(), id, sig);
         self.r.m.install(&part).is_ok()
     }
 

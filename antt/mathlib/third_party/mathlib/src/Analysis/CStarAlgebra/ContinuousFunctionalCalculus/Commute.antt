@@ -17,9 +17,9 @@
 --
 -- ## Implementation notes
 --
--- The proof of `Commute.cfc_hom` and `Commute.cfcₙhom` could be made simpler by appealing to basic
+-- The prof of `Commute.cfc_hom` and `Commute.cfcₙhom` could be made simpler by appealing to basic
 -- facts about double commutants, but doing so would require extra class assumptions so that we can
--- talk about topological star algebras. Instead, we give a straightforward proof by induction.
+-- talk about topological star algebras. Instead, we give a straightforward prof by induction.
 
 use mathlib.Algebra.Algebra.Defs.Algebra
 use mathlib.Algebra.Algebra.Hom.AlgHomClass
@@ -136,7 +136,7 @@ mod IsClosed where
   pub from mathlib.Topology.Separation.Hausdorff.IsClosed use eq
 pub mod IsSelfAdjoint where
   pub from mathlib.Algebra.Star.SelfAdjoint.IsSelfAdjoint use star-eq
-mod Root where
+mod Rot where
   pub from mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital use cfc_hom, cfc
   pub from mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.NonUnital use cfcₙhom, cfcₙ
 
@@ -147,10 +147,10 @@ pub mod Commute where
       ⦃srA : IsSemitopologicalRing A⦄ ⦃t2A : T2Space A⦄ {p : A → Ω}
       ⦃cfc𝕜 : ContinuousFunctionalCalculus 𝕜 A p⦄ {a b : A} (ha : El (p a)) (hb₁ : Commute a b)
       (hb₂ : Commute (star a) b) (f : ↥ (spectrum 𝕜 a) →ᶜ 𝕜)
-      → Commute (⟦ Root.cfc_hom ⦃cfcR = cfc𝕜⦄ ha ⟧ f) b
+      → Commute (⟦ Rot.cfc_hom ⦃cfcR = cfc𝕜⦄ ha ⟧ f) b
   unfolding Commuteᵖ ContinuousMap.C ContinuousMap.const DFunLike.coe SemiconjByᵖ Set ◌∈ᵖ◌
   cfc_hom {𝕜} {A} {p} {a} {b} ha hb₁ hb₂ f =
-      let φ = Root.cfc_hom {R = 𝕜} {a = a} ha in
+      let φ = Rot.cfc_hom {R = 𝕜} {a = a} ha in
       let e = cfc_hom-id {R = 𝕜} {a = a} ha in
       ContinuousMap.induction_on_of_compact {s = spectrum 𝕜 a}
         ⦃cpts = ContinuousFunctionalCalculus-compact_space_spectrum {p = p} a⦄
@@ -197,7 +197,7 @@ pub mod Commute where
       ⦃srA : IsSemitopologicalRing A⦄ ⦃t2A : T2Space A⦄ {p : A → Ω}
       ⦃cfc𝕜 : ContinuousFunctionalCalculus 𝕜 A p⦄ {a b : A} (hb₁ : Commute a b)
       (hb₂ : Commute (star a) b) (f : 𝕜 → 𝕜)
-      → Commute (Root.cfc p f a) b
+      → Commute (Rot.cfc p f a) b
   cfc {𝕜} {a} {b} hb₁ hb₂ f =
       cfc_cases (λ x. El (Commuteᵖ x b)) a f (zero_left b)
         λ hf ha. cfc_hom ha hb₁ hb₂ (record {
@@ -226,7 +226,7 @@ pub mod Commute where
     -- A version of `cfc` or `IsSelfAdjoint.Commute-cfc` which does not require any
     -- interaction with `star` when the base ring is `ℝ`.
     pub cfc_real :
-        {a b : A} (hb : Commute a b) (f : ℝ → ℝ) → Commute (Root.cfc IsSelfAdjointᵖ f a) b
+        {a b : A} (hb : Commute a b) (f : ℝ → ℝ) → Commute (Rot.cfc IsSelfAdjointᵖ f a) b
     cfc_real {a} {b} hb f =
         cfc_cases (λ x. El (Commuteᵖ x b)) a f (zero_left b)
           λ hf ha. rw (← cfc_apply f a ha hf) (cfc hb (rw (IsSelfAdjoint.star-eq ha) hb) f)
@@ -236,7 +236,7 @@ pub mod Commute where
     pub cfc_nn_real :
         ⦃oA : PartialOrder A⦄ ⦃nsA : NonnegSpectrumClass ℝ A⦄ ⦃sorA : StarOrderedRing A⦄ {a b : A}
         (hb : Commute a b) (f : ℝ≥0 → ℝ≥0)
-        → Commute (Root.cfc (𝟘 ≤ᵖ◌) f a) b
+        → Commute (Rot.cfc (𝟘 ≤ᵖ◌) f a) b
     cfc_nn_real {a} {b} hb f =
         by_em (𝟘 ≤ a) (λ h. rw (cfc-NnReal-eq-Real f a h) (cfc_real hb _))
           λ n. subst (λ x. Commute x b) (sym (cfc_apply_of_not_predicate a n)) (zero_left b)
@@ -248,9 +248,9 @@ pub mod Commute where
       ⦃t2A : T2Space A⦄ {p : A → Ω} ⦃nucfc𝕜 : NonUnitalContinuousFunctionalCalculus 𝕜 A p⦄ {a b : A}
       (ha : El (p a)) (hb₁ : Commute a b) (hb₂ : Commute (star a) b)
       (f : ↥ (quasispectrum 𝕜 a) →ᶜ₀ 𝕜)
-      → Commute (⟦ Root.cfcₙhom {R = 𝕜} {p = p} ha ⟧ f) b
+      → Commute (⟦ Rot.cfcₙhom {R = 𝕜} {p = p} ha ⟧ f) b
   cfcₙhom {𝕜} {A} {p} {a} {b} ha hb₁ hb₂ f =
-      let c = Root.cfcₙhom {R = 𝕜} {p = p} {a = a} ha in
+      let c = Rot.cfcₙhom {R = 𝕜} {p = p} {a = a} ha in
       let K = λ (x : A). Commute x b in
       let i = cfcₙhom-id {R = 𝕜} {p = p} ha in
       ContinuousMapZero.induction_on_of_compact
@@ -310,7 +310,7 @@ pub mod Commute where
       ⦃sc𝕜 : SMulCommClass 𝕜 A A⦄ ⦃tA : TopologicalSpace A⦄ ⦃trA : IsTopologicalRing A⦄
       ⦃t2A : T2Space A⦄ {p : A → Ω} ⦃nucfc𝕜 : NonUnitalContinuousFunctionalCalculus 𝕜 A p⦄ {a b : A}
       (hb₁ : Commute a b) (hb₂ : Commute (star a) b) (f : 𝕜 → 𝕜)
-      → Commute (Root.cfcₙ p f a) b
+      → Commute (Rot.cfcₙ p f a) b
   cfcₙ {a} {b} hb₁ hb₂ f =
       cfcₙ_cases (λ x. El (Commuteᵖ x b)) a f (zero_left b)
         λ hf hf₀ ha. cfcₙhom ha hb₁ hb₂ (record {
@@ -343,7 +343,7 @@ pub mod Commute where
       ⦃stA : IsScalarTower ℝ A A⦄ ⦃scA : SMulCommClass ℝ A A⦄ ⦃tA : TopologicalSpace A⦄
       ⦃nucfcA : NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjointᵖ⦄
       ⦃trA : IsTopologicalRing A⦄ ⦃t2A : T2Space A⦄ {a b : A} (hb : Commute a b) (f : ℝ → ℝ)
-      → Commute (Root.cfcₙ IsSelfAdjointᵖ f a) b
+      → Commute (Rot.cfcₙ IsSelfAdjointᵖ f a) b
   unfolding DFunLike.coe Set.dom_restrict
   cfcₙ_real {a} {b} hb f =
       cfcₙ_cases (λ x. El (Commuteᵖ x b)) a f (zero_left b)
@@ -359,7 +359,7 @@ pub mod Commute where
       ⦃trA : IsTopologicalRing A⦄ ⦃t2A : T2Space A⦄ ⦃oA : PartialOrder A⦄
       ⦃nsA : NonnegSpectrumClass ℝ A⦄ ⦃sorA : StarOrderedRing A⦄ {a b : A} (hb : Commute a b)
       (f : ℝ≥0 → ℝ≥0)
-      → Commute (Root.cfcₙ (𝟘 ≤ᵖ◌) f a) b
+      → Commute (Rot.cfcₙ (𝟘 ≤ᵖ◌) f a) b
   cfcₙ_nn_real {a} {b} hb f =
       by_em (𝟘 ≤ a)
         (λ h. subst (λ x. Commute x b) (sym (cfcₙ-NnReal-eq-Real f a h)) (cfcₙ_real hb _))

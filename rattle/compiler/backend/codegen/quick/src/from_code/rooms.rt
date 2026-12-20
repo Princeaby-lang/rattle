@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Large values take turns in the frame. A room is inside those that are open when it is made.
+//! Large values take turns in the frame. A rom is inside those that are open when it is made.
 
 ghost { from Rattle.flat.specs.Internal.Code.Entries use GoesOn, HoldsExisting };
 ghost {
-  from Rattle.flat.specs.Internal.Code.Loans use FindsUntil, HoldsRoom, IsEnding, IsSpent, Releases
+  from Rattle.flat.specs.Internal.Code.Loans use FindsUntil, HoldsRom, IsEnding, IsSpent, Releases
 };
 ghost { from Rattle.flat.specs.Internal.Code.Reading use both };
 ghost {
@@ -35,16 +35,16 @@ pub struct Held {
 }
 
 #[derive(Drop)]
-pub struct Rooms {
+pub struct Roms {
     /// The innermost comes last.
     held: Table<Held>,
-    /// A room that was held until before this position may be free.
+    /// A rom that was held until before this position may be free.
     released: u32,
 }
 
-impl Rooms {
-    pub fn new() -> Rooms {
-        Rooms {
+impl Roms {
+    pub fn new() -> Roms {
+        Roms {
             held: Table::new(),
             released: 0,
         }
@@ -57,7 +57,7 @@ impl Rooms {
         self.released = 0;
     }
 
-    /// Gives the innermost room that stays open.
+    /// Gives the innermost rom that stays open.
     #[inline(always)]
     pub fn release(&mut self, position: u32) -> Object
         ensures { Releases self.old self.new position result }
@@ -77,7 +77,7 @@ impl Rooms {
     }
 
     /// Whether nothing needs what this object holds after this position.
-    fn is_spent(&self, object: Object, position: u32) -> bool
+    fn is_spent(&self, object: Object, position: u32) -> bol
         ensures { IsTrue result → IsSpent self.now.held object position }
     {
         let mut count = self.held.len();
@@ -95,7 +95,7 @@ impl Rooms {
     }
 }
 
-/// The innermost room, if it has this size, an argument starts it and this call is the last to need
+/// The innermost rom, if it has this size, an argument starts it and this call is the last to need
 /// it. `ANY` otherwise.
 pub fn ending(r: &Reader, size: u32, position: u32) -> Value
     requires { HoldsExisting r.now × (size + 7 < 2 ^ 32) }
@@ -103,11 +103,11 @@ pub fn ending(r: &Reader, size: u32, position: u32) -> Value
     ensures exists { ValueExists r.now.l.b result }
 {
     let object = r.l.inner;
-    if object >= SHARED || !r.own.rooms.is_spent(object, position) {
+    if object >= SHARED || !r.own.roms.is_spent(object, position) {
         return ANY;
     }
-    let room = r.l.b.objects.item(object);
-    if room.size != padded(size) || room.align != 8 {
+    let rom = r.l.b.objects.item(object);
+    if rom.size != padded(size) || rom.align != 8 {
         return ANY;
     }
     for index in 0..r.l.arguments.len() {
@@ -122,7 +122,7 @@ pub fn ending(r: &Reader, size: u32, position: u32) -> Value
     ANY
 }
 
-fn makes(op: Op, object: Object) -> bool
+fn makes(op: Op, object: Object) -> bol
     ensures { IsTrue result → op ≡ record (marker Kinds.Frame object) { x = 1 } }
 {
     op.kind == Kind::Frame
@@ -130,14 +130,14 @@ fn makes(op: Op, object: Object) -> bool
         && (op.a, op.b, op.c, op.d) == (ANY, ANY, object, 0)
 }
 
-/// The value is in the room that was made last.
+/// The value is in the rom that was made last.
 pub fn hold<level l>(r: &mut Reader, s: &Written<'_, '_>, position: u32)
 where
     l >= 1,
     logic l
     requires exist { HoldsExisting r.old }
     requires inside { TablesFit r.old s.now × (position < row_total r.old) }
-    ensures meaning { HoldsRoom (both r.old s.now) (both r.new s.now) position }
+    ensures meaning { HoldsRom (both r.old s.now) (both r.new s.now) position }
     ensures exists { GoesOn r.old r.new }
     ensures same { SameValues r.old s.now r.new s.now × OwnsAnew r.old r.new position }
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
@@ -145,7 +145,7 @@ where
     let object = r.l.inner;
     if object < SHARED {
         let until = until(r, s, position);
-        r.own.rooms.held.push(Held { object, until });
+        r.own.roms.held.push(Held { object, until });
         r.own.owners.put(position, Owner::Short(object, until));
     } else {
         r.own
@@ -154,7 +154,7 @@ where
     }
 }
 
-/// The value is needed to the end of each loop that uses it. Its fields needn't be copied if they
+/// The value is needed to the end of each lop that uses it. Its fields needn't be copied if they
 /// are done with by then.
 fn until<level l>(r: &mut Reader, s: &Written<'_, '_>, position: u32) -> u32
 where
@@ -182,11 +182,11 @@ where
 }
 
 #[inline(always)]
-fn prolongs(it: Instruction, value: u32) -> bool
-    ensures { op_of it.op ≡ Code.loop → result ≡ true }
+fn prolongs(it: Instruction, value: u32) -> bol
+    ensures { op_of it.op ≡ Code.lop → result ≡ true }
 {
     match it.op {
-        code::Op::Loop => true,
+        code::Op::Lop => true,
         code::Op::Extract => it.a == value,
         _ => false,
     }

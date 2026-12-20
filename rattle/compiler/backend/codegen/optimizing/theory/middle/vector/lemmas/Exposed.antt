@@ -24,33 +24,33 @@ from Rattle.wide_run.specs.Run use AreBytes, Mem, store
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use update
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, Passes-not, eq_of_Passes-eqb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-eqb_self, Passes-not, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub or_left : (a b : Bool) → Passes a → Passes (a || b)
+pub or_left : (a b : Bol) → Passes a → Passes (a || b)
 or_left true b h = tt
 or_left false b h = absurd h
 
-pub or_right : (a b : Bool) → Passes b → Passes (a || b)
+pub or_right : (a b : Bol) → Passes b → Passes (a || b)
 or_right true b h = tt
 or_right false b h = h
 
-pub or_cases : (a b : Bool) → Passes (a || b) → Passes a ⊎ Passes b
+pub or_cases : (a b : Bol) → Passes (a || b) → Passes a ⊎ Passes b
 or_cases true b h = inl tt
 or_cases false b h = inr h
 
-pub and_both : (a b : Bool) → Passes a → Passes b → Passes (a && b)
+pub and_both : (a b : Bol) → Passes a → Passes b → Passes (a && b)
 and_both true b x y = y
 and_both false b x y = absurd x
 
-pub and_parts : (a b : Bool) → Passes (a && b) → Passes a × Passes b
+pub and_parts : (a b : Bol) → Passes (a && b) → Passes a × Passes b
 and_parts true b h = (tt, h)
 and_parts false b h = absurd h
 
@@ -95,7 +95,7 @@ certain area ρ m i h =
     any none = tt
     any (some x) = tt
 
-mod _ (old : ℕ → Bool) where
+mod _ (old : ℕ → Bol) where
   abbrev pub Alike : List Line → Regs → Regs → Type 0
   Alike later ρ ρ' = (r : ℕ) → Passes (old r) ⊎ Passes (read_first r later) → ρ r ≡ ρ' r
 
@@ -126,7 +126,7 @@ mod _ (old : ℕ → Bool) where
         ∙ sym (update_other ρ' d v r ne)
   ]
 
-mod _ (old : ℕ → Bool) (G' : Graph) (area : ℕ) (t₀ : State) (n₀ : Mem) where
+mod _ (old : ℕ → Bol) (G' : Graph) (area : ℕ) (t₀ : State) (n₀ : Mem) where
   abbrev Came : Code → Regs → Mem → Type 1
   Came c ρ' m = (P : State → Mem → Type 0) → Flows G' P (state c ρ' area) m → Flows G' P t₀ n₀
 
@@ -180,7 +180,7 @@ mod _ (old : ℕ → Bool) (G' : Graph) (area : ℕ) (t₀ : State) (n₀ : Mem)
         small came λ ρ₁ ρ₁' m₁ alike₁ small₁ came₁. walking c is ρ₁ ρ₁' m₁ ok.1 alike₁ small₁ came₁
 
 -- lines that run on one side run on the other, on what they read first
-mod _ (old : ℕ → Bool) (area : ℕ) where
+mod _ (old : ℕ → Bol) (area : ℕ) where
   one-Alike : (i : Inst) (ls : List Line) (ρ ρ' : Regs) (m : Mem) (r : Regs × Mem) (e : Effect)
       → effect area ρ m i ≡ some e
       → after ρ m e ≡ some r
@@ -237,7 +237,7 @@ calm_lines (plain i ∷ ls) h =
     (ap (λ (x : List Line). plain i ∷ x) is, (λ a σ n. certain a σ n i first, all))
 calm_lines (call g args results ∷ ls) h = absurd h
 
-mod _ (old : ℕ → Bool) (G G' : Graph) (e : End) (rest : List Line) (c : Code)
+mod _ (old : ℕ → Bol) (G G' : Graph) (e : End) (rest : List Line) (c : Code)
     (walk : Walk old G G' e rest c) where
   in_one : (is : List Inst)
       → All (λ i. (a : ℕ) (σ : Regs) (n : Mem) → Certain (effect a σ n i)) is
@@ -262,7 +262,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (e : End) (rest : List Line) (c : Code
           (ls ++ c.0, c.1))
         (in-turn ls λ r t. fed r (or_right _ _ t))
 
-  either : (ls : List Line) (b : Bool)
+  either : (ls : List Line) (b : Bol)
       → calm ls ≡ b
       → ((r : ℕ) → Passes (cond b (read_first r ls) (read_any r ls)) → Passes (old r))
       → Walk old G G' e (ls ++ rest) (ls ++ c.0, c.1)
@@ -279,7 +279,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) (e : End) (rest : List Line) (c : Code
       → Walk old G G' e (ls ++ rest) (ls ++ c.0, c.1)
   Walk-kept ls end fed = either ls (calm ls) refl λ r t. fed r (or_right _ _ t)
 
-pub end_Needed : (old : ℕ → Bool) (c : Code)
+pub end_Needed : (old : ℕ → Bol) (c : Code)
     → ((r : ℕ) → Passes (exposes r c) → Passes (old r))
     → Needed old (end_inputs c.1)
 end_Needed old c fed = among-All _ (end_inputs c.1) λ r t. fed r (or_left _ _ t)
@@ -327,7 +327,7 @@ first_any r (x ∷ ls) t =
             (first_any r ls (and_parts (not (sets x r)) (read_first r ls) later).1)
     ]
 
-some_read : (r : ℕ) (ls : List Line) (b : Bool)
+some_read : (r : ℕ) (ls : List Line) (b : Bol)
     → Passes (cond b (read_first r ls) (read_any r ls))
     → Passes (read_any r ls)
 some_read r ls true t = first_any r ls t
@@ -342,7 +342,7 @@ exposes_read r c t = elim (or_cases _ _ t) [
   | inr lines ↦ inr (some_read r c.0 _ lines)
 ]
 
-first_either : (r : ℕ) (ls : List Line) (b : Bool)
+first_either : (r : ℕ) (ls : List Line) (b : Bol)
     → Passes (read_first r ls)
     → Passes (cond b (read_first r ls) (read_any r ls))
 first_either r ls true t = t
@@ -360,7 +360,7 @@ calm-exposes r c quiet t = elim (or_cases _ _ t) [
   | inr lines ↦ inr (by (calm c.0) quiet lines)
 ]
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Passes b
         → Passes (cond b (read_first r c.0) (read_any r c.0))
         → Passes (read_first r c.0)

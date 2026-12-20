@@ -20,7 +20,7 @@ from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateRvaluesKnowledg
     Knowledge as Declared-Knowledge
 from Rattle.mir_optimizer.types use writer-Writer as Writer
 from RattleDenotation.Context use Context
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, Rvalue, Statement, Ty, VectorOp, address_of, assign, constant,
     construct, copy, field_of, intrinsic, operand, skip, usize, with_addr, ◌⨾◌
@@ -32,7 +32,7 @@ from RattleMirOptimizer.Propagate use
     IsNumber, IsPlaceOf, IsVector, Knows, Replaced, Simplifies, Yields, is_further
 from RattlePlans.Checks use mentioned
 from native.List use get_elem?, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, some
@@ -64,19 +64,19 @@ abbrev pub AreIndicesIn : Facts → Operand → List ℕ → Type 0
 AreIndicesIn facts indices numbers = (x : Local) × (indices ≡ copy x) × HasIndices facts x numbers
 
 -- How many locals the function has.
-abbrev pub room : Declared-Knowledge → ℕ
-room k = length k.types
+abbrev pub rom : Declared-Knowledge → ℕ
+rom k = length k.types
 
 abbrev pub IsSized : Declared-Knowledge → Type 0
-IsSized k = k.facts.count ≡ room k
+IsSized k = k.facts.count ≡ rom k
 
 abbrev pub own_locals : Scoping Declared-Knowledge
 own_locals = record {
   IsSound = IsSized;
   Kept = ℕ;
-  kept = room;
+  kept = rom;
   given = up_to;
-  Suffices = λ count k. room k ≤ count;
+  Suffices = λ count k. rom k ≤ count;
 }
 
 abbrev pub types_of : Knowledge → List Ty
@@ -152,12 +152,12 @@ Computed k before after old new x e fact =
     (g : Rvalue) × Writes old new (assign x g ⨾ skip)
     × Learns before after λ c. Becomes c k e g × Justifies c k g fact
 
-abbrev pub IsFurther : Knowledge → List Operand → Local × MirOperand × MirTy × Bool → Type 0
+abbrev pub IsFurther : Knowledge → List Operand → Local × MirOperand × MirTy × Bol → Type 0
 IsFurther k operands it =
     (address : Local) × (operands ≡ [ copy it.0, copy address ])
     × Knows (facts_of k.facts) address (is_further (copy it.0) (operand_of it.1) (ty_of it.2) it.3)
 
-abbrev pub MovesOn : Context → Knowledge → Local × MirOperand × MirTy × Bool → Place → Type 0
+abbrev pub MovesOn : Context → Knowledge → Local × MirOperand × MirTy × Bol → Place → Type 0
 MovesOn c k it place =
     (address : Local)
     → Knows (facts_of k.facts) address (is_further (copy it.0) (operand_of it.1) (ty_of it.2) it.3)

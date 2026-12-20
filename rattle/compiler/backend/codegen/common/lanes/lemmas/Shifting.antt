@@ -11,20 +11,20 @@ from Rattle.o3_lanes.specs.Lemmas.Operators use lane_of_bits, same_width
 from Rattle.o3_lanes.specs.Operators use Shifts
 from Rattle.o3_tracking.specs.Numbers use UnlessNone, int_type
 from RattleIntegers.Integer use
-    floor_div, modulo, negsuc, negsuc as Z-negsuc, pos, pos as Z-pos, ℤ, ℤ as Z-ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-mul
+    flor_div, modulo, negsuc, negsuc as Z-negsuc, pos, pos as Z-pos, ℤ, ℤ as Z-ℤ, ◌*ℤ◌
+from RattleIntegers.Profs.Modulo use modulo-mul
 from RattleLanguage.Operators use shift, wrap
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Mode, Ty
 from RattleLanguage.Value use fits, int, to_bits, width
 from RattleLemmas.Widths use bits, of_ℤ, to_ℤ
 from RattleLemmas.Words use shift_left, shift_right, shift_right_signed, truncate
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use div-le_self, mod-eq_of_lt, mod-mod, mul-mod-mod
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 low_amount : (w : Width) (other : IntTy) (b : ℤ)
@@ -38,7 +38,7 @@ low_amount _ Mir.u8 (negsuc _) = omega only
 low_amount _ _ (pos _) = omega only
 low_amount _ _ (negsuc _) = omega only
 
-mod _ (w : Width) (signed : Bool) (word : ℕ → ℕ) (f : ℕ → ℤ)
+mod _ (w : Width) (signed : Bol) (word : ℕ → ℕ) (f : ℕ → ℤ)
     (holds : (amount : ℕ)
       → IsLane
           (Ty.int (int_type w signed))
@@ -47,7 +47,7 @@ mod _ (w : Width) (signed : Bool) (word : ℕ → ℕ) (f : ℕ → ℤ)
   abbrev ty : IntTy
   ty = int_type w signed
 
-  if_below : (amount : ℕ) (test : Bool)
+  if_below : (amount : ℕ) (test : Bol)
       → ltb amount (width ty) ≡ test
       → UnlessNone
           (IsLane (Ty.int ty) (word (amount % bits (Number-width w))))
@@ -67,7 +67,7 @@ mod _ (w : Width) (signed : Bool) (word : ℕ → ℕ) (f : ℕ → ℤ)
       rw (low_amount w other b, same_width w signed) (holds (modulo b (width ty)))
   shifting _ _ _ = tt
 
-pub shifts_left : (w : Width) (signed : Bool) (mode : Mode)
+pub shifts_left : (w : Width) (signed : Bol) (mode : Mode)
     → Shifts w signed (Mir.shl mode) (shift_left (Number-width w))
 shifts_left w signed mode =
     let ty = int_type w signed in
@@ -99,25 +99,25 @@ divided Width.W8 _ part less valid =
 divided _ _ part less valid =
     (grind_qf only valid, (pos part, refl, grind_qf only (less, valid), refl))
 
-unsigned_floor : (w : Width) (a : ℤ) (amount : ℕ)
+unsigned_flor : (w : Width) (a : ℤ) (amount : ℕ)
     → fits (int_type w false) a ≡ true
     → IsLane
         (Ty.int (int_type w false))
         (truncate
           (Number-width w)
           (shift_right (Number-width w) (to_bits (int_type w false) a) amount))
-        (int (int_type w false) (floor_div a (2 ^ amount)))
-unsigned_floor w (pos m) amount valid =
+        (int (int_type w false) (flor_div a (2 ^ amount)))
+unsigned_flor w (pos m) amount valid =
     let (same, lane) = divided w m (m / 2 ^ amount) (div-le_self m _) valid in rw same lane
-unsigned_floor Width.W8 (negsuc _) _ never = absurd (grind_qf only never)
-unsigned_floor _ (negsuc _) _ never = absurd (grind_qf only never)
+unsigned_flor Width.W8 (negsuc _) _ never = absurd (grind_qf only never)
+unsigned_flor _ (negsuc _) _ never = absurd (grind_qf only never)
 
 pub shifts_right :
     (w : Width) (mode : Mode) → Shifts w false (Mir.shr mode) (shift_right (Number-width w))
 shifts_right w mode = (refl,
     λ other a b valid _.
-      shifting w false _ (λ amount. floor_div a (2 ^ amount))
-        (λ amount. unsigned_floor w a amount valid) mode other b)
+      shifting w false _ (λ amount. flor_div a (2 ^ amount))
+        (λ amount. unsigned_flor w a amount valid) mode other b)
 
 read_back : (w : Width) (m : ℕ)
     → let ty = int_type w true in
@@ -138,22 +138,22 @@ nearer Width.W8 _ part less = (λ valid. (pos part, refl, grind_qf only (less, v
 nearer _ _ part less = (λ valid. (pos part, refl, grind_qf only (less, valid), refl),
     λ valid. (negsuc part, refl, grind_qf only (less, valid), grind_qf only (less, valid)))
 
-signed_floor : (w : Width) (a : ℤ) (amount : ℕ)
+signed_flor : (w : Width) (a : ℤ) (amount : ℕ)
     → fits (int_type w true) a ≡ true
     → IsLane
         (Ty.int (int_type w true))
         (truncate
           (Number-width w)
           (shift_right_signed (Number-width w) (to_bits (int_type w true) a) amount))
-        (int (int_type w true) (floor_div a (2 ^ amount)))
-signed_floor w (pos m) amount valid =
+        (int (int_type w true) (flor_div a (2 ^ amount)))
+signed_flor w (pos m) amount valid =
     rw ((read_back w m).0 valid) ((nearer w m (m / 2 ^ amount) (div-le_self m _)).0 valid)
-signed_floor w (negsuc m) amount valid =
+signed_flor w (negsuc m) amount valid =
     rw ((read_back w m).1 valid) ((nearer w m (m / 2 ^ amount) (div-le_self m _)).1 valid)
 
 pub shifts_right_signed :
     (w : Width) (mode : Mode) → Shifts w true (Mir.shr mode) (shift_right_signed (Number-width w))
 shifts_right_signed w mode = (refl,
     λ other a b valid _.
-      shifting w true _ (λ amount. floor_div a (2 ^ amount))
-        (λ amount. signed_floor w a amount valid) mode other b)
+      shifting w true _ (λ amount. flor_div a (2 ^ amount))
+        (λ amount. signed_flor w a amount valid) mode other b)

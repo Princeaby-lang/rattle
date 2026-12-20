@@ -12,8 +12,8 @@ ghost { from Rattle.mid_flow.specs.Entries use EntriesFound };
 ghost { from Rattle.mid_flow.specs.TheConstants use live_check-SET_WORDS as SET_WORDS };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.mid_flow.types use graph-Graph as Graph };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
@@ -143,7 +143,7 @@ fn lanes(t: &Tables, inst: Inst, own: Half, mate: Inst) -> Inst {
     if counts_once(op) {
         right = Half::Neither;
     }
-    if let LaneOp::Lookup { high } = op {
+    if let LaneOp::Lokup { high } = op {
         left = if high { Half::High } else { Half::Low };
     }
     if let LaneOp::Slide { .. } = op {
@@ -196,7 +196,7 @@ fn half_of(seat: Seat) -> Half {
     }
 }
 
-/// Two numbers go as they are, so that the pool may hold them side by side.
+/// Two numbers go as they are, so that the pol may hold them side by side.
 fn built_from(t: &Tables, built: Built) -> (Operand, Operand) {
     if built.numbers.are_known {
         return (imm(built.numbers.low), imm(built.numbers.high));
@@ -242,7 +242,7 @@ fn mate_move(f: &Func, t: &Tables, insts: Run, low: Reg) -> Operand
     reg(high_of(low))
 }
 
-fn has_low_move(f: &Func, t: &Tables, insts: Run, low: Reg) -> bool
+fn has_low_move(f: &Func, t: &Tables, insts: Run, low: Reg) -> bol
     requires { Sized f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
@@ -276,7 +276,7 @@ fn below(t: &Tables, src: Operand) -> Operand {
     named(t, src, Half::Low)
 }
 
-/// A move to a half goes with the move to the other half, where the low one stood.
+/// A move to a half goes with the move to the other half, where the low one stod.
 fn write_move(f: &Func, out: &mut Func, t: &Tables, insts: Run, dst: Reg, src: Operand)
     requires { Sized f.now × Within_ insts f.now.ninsts × Sized out.old }
     ensures { Sized out.new × RowsGrew out.old out.new }
@@ -306,12 +306,12 @@ fn write_move(f: &Func, out: &mut Func, t: &Tables, insts: Run, dst: Reg, src: O
 }
 
 /// A half has no store of one or two bytes.
-fn stores_a_half(w: Width) -> bool {
+fn stores_a_half(w: Width) -> bol {
     matches!(w, Width::W32 | Width::W64)
 }
 
 /// The half that a store reads of a word that is in both: that of its place in a pair of stores.
-fn store_half(f: &Func, insts: Run, row: u32, after_low: bool) -> Half
+fn store_half(f: &Func, insts: Run, row: u32, after_low: bol) -> Half
     requires { Sized f.now × Within_ insts f.now.ninsts × (row < f.now.ninsts) }
 {
     if after_low {
@@ -358,7 +358,7 @@ fn filled(out: &mut Func, t: &Tables, row: u32, src: Operand, half: Half) -> Ope
 
 /// Copies each listed word that sits in a half to its own register.
 fn copy_out(out: &mut Func, t: &Tables, list: &Regs)
-    requires { Sized out.old × Room_ list.now }
+    requires { Sized out.old × Rom_ list.now }
     ensures { Sized out.new × RowsGrew out.old out.new }
 {
     for k in 0..list.len {
@@ -372,8 +372,8 @@ fn copy_out(out: &mut Func, t: &Tables, list: &Regs)
 
 /// A line that reads no half. What it writes may go to both halves.
 fn write_plain(f: &Func, out: &mut Func, t: &Tables, row: u32, list: &mut Regs)
-    requires { Good f.now × (row < f.now.ninsts) × Sized out.old × Room_ list.old }
-    ensures { Sized out.new × Room_ list.new × RowsGrew out.old out.new }
+    requires { God f.now × (row < f.now.ninsts) × Sized out.old × Rom_ list.old }
+    ensures { Sized out.new × Rom_ list.new × RowsGrew out.old out.new }
 {
     regs::reads(f, &f.insts[row as usize], list);
     copy_out(out, t, list);
@@ -384,7 +384,7 @@ fn write_plain(f: &Func, out: &mut Func, t: &Tables, row: u32, list: &mut Regs)
     }
 }
 
-/// How far a line looks for another that reads the same high half.
+/// How far a line loks for another that reads the same high half.
 const NEAR: u32 = 4;
 
 /// The word in a high half that was last copied to its own register, for lines that work alone.
@@ -401,7 +401,7 @@ fn reads_of(inst: Inst, word: Reg) -> u32 {
 }
 
 /// Whether the first lines of the run read the word alone more than once.
-fn is_read_again(f: &Func, t: &Tables, rows: Run, word: Reg) -> bool {
+fn is_read_again(f: &Func, t: &Tables, rows: Run, word: Reg) -> bol {
     let mut reads = 0u32;
     for k in 0..rows.len.min(NEAR) {
         let inst = line(f, rows.first.saturating_add(k));
@@ -496,9 +496,9 @@ impl Lowered {
 
 fn write_block(f: &Func, out: &mut Func, t: &Tables, b: Label, list: &mut Regs)
     requires {
-        Good f.now × (b.id < f.now.nblocks) × Sized out.old × Room_ list.old × IsOpen out.old b.id
+        God f.now × (b.id < f.now.nblocks) × Sized out.old × Rom_ list.old × IsOpen out.old b.id
     }
-    ensures { Sized out.new × Room_ list.new }
+    ensures { Sized out.new × Rom_ list.new }
 {
     let insts = f.blocks[b.id as usize].insts;
     let end = insts.first + insts.len;
@@ -590,7 +590,7 @@ fn propose_built(t: &Tables, eq: &mut Equations, b: Label, old: Reg)
     }
 }
 
-fn is_built_from(t: &Tables, r: Reg) -> bool {
+fn is_built_from(t: &Tables, r: Reg) -> bol {
     for k in 0..t.built_len() {
         let built = t.built[k];
         if built.words.low.id == r.id || built.words.high.id == r.id || built.last.id == r.id {
@@ -667,11 +667,11 @@ fn enter_row(out: &mut Func, live: &Live, t: &Tables, eq: &mut Equations, b: Lab
     }
 }
 
-/// Proposes the block's equations, while there is room for them.
+/// Proposes the block's equations, while there is rom for them.
 fn enter(out: &mut Func, a: &Analyses, t: &Tables, eq: &mut Equations, b: Label)
     requires {
         Sized out.old
-        × ((f : Func) × Good f × Analyzed a.now f × EntriesFound a.now.live a.now.graph f)
+        × ((f : Func) × God f × Analyzed a.now f × EntriesFound a.now.live a.now.graph f)
         × InOrder a.now.graph b.id
         × StateOk eq.old.state
         × (eq.old.entries.len ≤ entry_rows)
@@ -702,12 +702,12 @@ pub fn function(
     list: &mut Regs,
 )
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × Analyzed a.now f.now
         × EntriesFound a.now.live a.now.graph f.now
         × StateOk eq.old.state
-        × Room_ list.old
+        × Rom_ list.old
         × (eq.old.entries.len ≡ 0)
     }
     ensures { Sized out.new × StateOk eq.new.state }

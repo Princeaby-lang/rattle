@@ -1,15 +1,15 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a plug-in looks at in other modules is recorded, so that no stale cached file is taken: the rows of the session's
-//! table of globals that it asks for, what it asks about the inside of an item, what antt looked at on the way to a refusal that the
+//! What a plug-in loks at in other modules is recorded, so that no stale cached file is taken: the rows of the session's
+//! table of globals that it asks for, what it asks about the inside of an item, what antt loked at on the way to a refusal that the
 //! plug-in then drops, and the tables that it reaches through rows that denote modules.
 //!
 //! Each case runs four checks, with a made-up plug-in that builds `z` or `s z` by what it sees: the first texts over an empty cache; the same
 //! again (the control: the watched module is loaded from its file); the edited texts over that cache; the edited texts over an empty cache.
-//! The last two must tell the same. (That the edit moves the answer at all is asserted too: else the case would see nothing.)
+//! The last two must tell the same. (That the edit moves the answer at all is asserted to: else the case would see nothing.)
 //!
-//! And no more than it looks at is recorded. A second made-up plug-in asks the tables by name. After an edit to what it did
+//! And no more than it loks at is recorded. A second made-up plug-in asks the tables by name. After an edit to what it did
 //! not ask for, the watched module's file is taken, and a check from scratch writes that file again byte for byte ([`kept`]).
 
 use super::nm;
@@ -34,14 +34,14 @@ fn place(src: &str, what: &str) -> Span {
     Span::new(at, at + what.len())
 }
 
-struct Looker;
+struct Loker;
 
-impl Plugin for Looker {
-    fn root(&self) -> &str {
+impl Plugin for Loker {
+    fn rot(&self) -> &str {
         "Sample"
     }
     fn describe(&self) -> String {
-        "a plug-in that looks".into()
+        "a plug-in that loks".into()
     }
     fn children(&self, name: &str) -> Option<Vec<crate::session::Child>> {
         Some(crate::session::Child::among(
@@ -93,7 +93,7 @@ impl Plugin for Looker {
     }
     fn build(&self, at: &Bracket<'_>, cx: &mut Scope<'_, '_, '_>) -> Result<Node, Refusal> {
         let text = at.text();
-        let number = |cx: &mut Scope<'_, '_, '_>, yes: bool| {
+        let number = |cx: &mut Scope<'_, '_, '_>, yes: bol| {
             let (z, s) = (cx.export("M", &nm("z")), cx.export("M", &nm("s")));
             let g = cx.group();
             let mut n = g.constructor_ref(z, at.whole);
@@ -108,18 +108,18 @@ impl Plugin for Looker {
             "sub" => {
                 let lib = cx.exports("Lib").expect("the exporter's text imports it");
                 let yes = (lib.module_named(&antt_text::atoms::Unmarked::of("Deep")))
-                    .is_some_and(|row| !row.table.named("foo").is_empty());
+                    .is_some_and(|row| !row.table.named("fo").is_empty());
                 Ok(number(cx, yes))
             }
             // the control for it: the reach set itself
             "lib" => {
-                let yes = !cx.export("Lib", &nm("foo")).is_empty();
+                let yes = !cx.export("Lib", &nm("fo")).is_empty();
                 Ok(number(cx, yes))
             }
-            // a look that the whole view holds
+            // a lok that the whole view holds
             "whole" => {
                 let m = cx.exports("M").expect("the text imports it");
-                let yes = !m.named("foo").is_empty();
+                let yes = !m.named("fo").is_empty();
                 Ok(number(cx, yes))
             }
             // a row's site
@@ -198,16 +198,16 @@ impl Plugin for Looker {
                     let none = crate::ast::GlobalId(u32::MAX - 7);
                     m.field(none, &nm("a")).is_some()
                         || m.global(none).is_some()
-                        || !table.named("foo").is_empty()
+                        || !table.named("fo").is_empty()
                 }
-                // the control: a look that the whole view holds
-                "Sample.Has" => !table.named("foo").is_empty(),
+                // the control: a lok that the whole view holds
+                "Sample.Has" => !table.named("fo").is_empty(),
                 // the order of two ids
                 "Sample.Order" => id("a").0 < id("b").0,
                 // the words of a refusal that the plug-in drops
                 "Sample.Words" => {
                     let scope = GuestScope {
-                        uses: super::leaves(&["M.{foo}"]),
+                        uses: super::leaves(&["M.{fo}"]),
                         ..Default::default()
                     };
                     match m.term(&mut names, &mut g, place("x", "x"), &scope) {
@@ -234,11 +234,11 @@ impl Plugin for Looker {
 /// A plug-in that learns of other modules' tables only what it asks for by name ([`Filling::named`], [`Scope::export`]) and what the terms tell that
 /// antt reads for it, but for `Ask.Own`. `edited`: its own sources are the edited ones, as in the third check of a case and the fourth.
 struct Asker {
-    edited: bool,
+    edited: bol,
 }
 
-const FOO_OR_Z: &str = "x foo z";
-const OWN: &str = "x ⟦foo⟧";
+const FOO_OR_Z: &str = "x fo z";
+const OWN: &str = "x ⟦fo⟧";
 const INFIX: &str = "x z ⊕ z ⊕ z";
 const BASE: &str = "b c d e";
 /// Each of these: the name that is declared, its type, and in the last word its body.
@@ -251,7 +251,7 @@ const BY_PATH: &str = "x M.K.U M.K.k";
 const PROJECTS: &str = "x M.N M.r.b";
 
 impl Plugin for Asker {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Ask"
     }
     fn describe(&self) -> String {
@@ -504,7 +504,7 @@ impl Plugin for Asker {
             uses: super::leaves(trees),
             ..Default::default()
         };
-        // of a module that holds a proof: where its text has the statement and the proof, and the trees under which antt reads them
+        // of a module that holds a prof: where its text has the statement and the prof, and the trees under which antt reads them
         let trees: &[&str] = match name {
             "Ask.Proves" | "Ask.Lemma" => &["Ask.Base.{c}", "M.{N, z}"],
             "Ask.Top" => &["Ask.Calls.{m}", "M.{N, z}"],
@@ -512,14 +512,14 @@ impl Plugin for Asker {
             "Ask.ByPath" | "Ask.BothWays" | "Ask.Projects" => &["M"],
             _ => &[],
         };
-        let proof = (!trees.is_empty()).then(|| {
+        let prof = (!trees.is_empty()).then(|| {
             let last = m.written(0).rfind(' ').expect("words");
             let scope = brings(trees);
             let (stated, proved) = (Span::new(2, last), Span::new(last + 1, m.written(0).len()));
             (stated, proved, scope)
         });
         let mut g = m.builder().group(&[], &[]);
-        let ty = match (&proof, name) {
+        let ty = match (&prof, name) {
             (Some((stated, _, scope)), _) => m.term(&mut names, &mut g, *stated, scope)?,
             (
                 None,
@@ -533,26 +533,26 @@ impl Plugin for Asker {
             (None, _) => g.global(id(&mut m, "M", "N"), at),
         };
         let body = match name {
-            _ if proof.is_some() => {
-                let (_, proved, scope) = proof.as_ref().expect("just asked");
+            _ if prof.is_some() => {
+                let (_, proved, scope) = prof.as_ref().expect("just asked");
                 m.term(&mut names, &mut g, *proved, scope)?
             }
             "Ask.Name" => {
-                let yes = !m.named("M", &nm("foo")).is_empty();
+                let yes = !m.named("M", &nm("fo")).is_empty();
                 number(&mut g, numerals.clone(), yes, at)
             }
             "Ask.Hidden" | "Ask.Block" => {
                 let of = if name == "Ask.Block" { "D.B" } else { "D" };
-                let yes = !m.named(of, &nm("foo")).is_empty();
+                let yes = !m.named(of, &nm("fo")).is_empty();
                 number(&mut g, numerals.clone(), yes, at)
             }
             "Ask.All" => {
                 let mut tables = m.imports().iter().filter_map(|(_, t)| t.as_ref().ok());
-                let yes = tables.any(|t| t.names.iter().any(|row| row.spelling == "foo"));
+                let yes = tables.any(|t| t.names.iter().any(|row| row.spelling == "fo"));
                 number(&mut g, numerals.clone(), yes, at)
             }
             "Ask.Mark" => {
-                let yes = m.named("M", &nm("foo"))[0].unfold;
+                let yes = m.named("M", &nm("fo"))[0].unfold;
                 number(&mut g, numerals.clone(), yes, at)
             }
             "Ask.Implicit" => {
@@ -573,14 +573,14 @@ impl Plugin for Asker {
             }
             // by the advice of a refusal that it drops
             "Ask.Hint" => {
-                let read = m.term(&mut names, &mut g, at, &brings(&["M.{K-foo}"]));
-                let yes = read.is_err_and(|it| it.message.to_string().contains("K.foo"));
+                let read = m.term(&mut names, &mut g, at, &brings(&["M.{K-fo}"]));
+                let yes = read.is_err_and(|it| it.message.to_string().contains("K.fo"));
                 number(&mut g, numerals.clone(), yes, at)
             }
-            // `foo` under a line that brings it; if antt refuses that, `z`
+            // `fo` under a line that brings it; if antt refuses that, `z`
             "Ask.Term" | "Ask.Handed" => {
-                let foo = brings(&["M.{foo}"]);
-                match m.term(&mut names, &mut g, place(FOO_OR_Z, "foo"), &foo) {
+                let fo = brings(&["M.{fo}"]);
+                match m.term(&mut names, &mut g, place(FOO_OR_Z, "fo"), &fo) {
                     Ok(n) => n,
                     Err(_) => {
                         let z = brings(&["M.{z}"]);
@@ -592,9 +592,9 @@ impl Plugin for Asker {
                 let z = brings(&["M.{z}"]);
                 m.term(&mut names, &mut g, place("x z", "z"), &z)?
             }
-            // `z` under a line that also brings `foo`, which nothing uses
+            // `z` under a line that also brings `fo`, which nothing uses
             "Ask.Idle" => {
-                let scope = brings(&["M.{z, foo}"]);
+                let scope = brings(&["M.{z, fo}"]);
                 m.term(&mut names, &mut g, place("x z", "z"), &scope)?
             }
             "Ask.Infix" => {
@@ -603,12 +603,12 @@ impl Plugin for Asker {
             }
             "Ask.Own" => {
                 let own = brings(&["Ask.Own.{syntax ⟦◌⟧}"]);
-                m.term(&mut names, &mut g, place(OWN, "⟦foo⟧"), &own)?
+                m.term(&mut names, &mut g, place(OWN, "⟦fo⟧"), &own)?
             }
             // (the syntax is another module's, and the leaf for `M` brings no item: it lets the use be handed `M`'s table)
             "Ask.Uses" => {
                 let scope = brings(&["Ask.Walk.{syntax ⟦◌⟧}", "M"]);
-                m.term(&mut names, &mut g, place(OWN, "⟦foo⟧"), &scope)?
+                m.term(&mut names, &mut g, place(OWN, "⟦fo⟧"), &scope)?
             }
             "Ask.Base" => number(&mut g, numerals.clone(), false, at),
             "Ask.Over" => g.global(id(&mut m, "Ask.Base", "b"), at),
@@ -708,7 +708,7 @@ fn by_number(m: &Filling<'_, '_>, name: &str) -> crate::ast::GlobalId {
 fn number(
     g: &mut Group<'_>,
     (z, s): (Vec<crate::ast::GlobalId>, Vec<crate::ast::GlobalId>),
-    yes: bool,
+    yes: bol,
     at: Span,
 ) -> Node {
     let mut n = g.constructor_ref(z, at);
@@ -719,11 +719,11 @@ fn number(
     n
 }
 
-type Seen = (bool, bool, String);
+type Seen = (bol, bol, String);
 
 /// The texts of the modules that the two plug-ins have and do not build, which the resolver behind them has. `edited`: `Ask.Mid` no
 /// longer imports `K`, of which it hands nothing on, and the `p` of `Ask.Home` is `pub`.
-fn texts(edited: bool) -> impl Iterator<Item = (String, String)> {
+fn texts(edited: bol) -> impl Iterator<Item = (String, String)> {
     [
         ("Sample.Syn", "from M use N\nuse Lib\n"),
         ("Sample.Syn2", "from M use N\n"),
@@ -754,23 +754,23 @@ fn texts(edited: bool) -> impl Iterator<Item = (String, String)> {
 
 /// One check of `User` over the cache `dir`: whether all was accepted, whether `watched` was taken from its cached file, and the value of `User`'s `y`.
 /// `session_wanted`: as [`CheckOptions::session_wanted`]. Without it, which is how `antt check` runs, a cached file is judged by the files of
-/// the modules that it looked at, with those modules unopened, and there is no value to be had. Where not all was accepted, the words of the
+/// the modules that it loked at, with those modules unopened, and there is no value to be had. Where not all was accepted, the words of the
 /// first refusal in `watched` stand in the value's place.
 /// `edited`: [`Asker::edited`].
 fn over(
     dir: &std::path::Path,
     files: &[(&str, String)],
     watched: &str,
-    session_wanted: bool,
-    edited: bool,
+    session_wanted: bol,
+    edited: bol,
 ) -> Seen {
     let dir = dir.to_path_buf();
     let files: Vec<(String, String)> =
         (files.iter().map(|(n, s)| (n.to_string(), s.clone()))).collect();
     let watched = watched.to_string();
     let (opened, a, b, c) = antt_terms::with_large_stack(move |stack| {
-        let plugins: Vec<Arc<dyn Plugin>> = vec![Arc::new(Looker), Arc::new(Asker { edited })];
-        let plugins = Plugins::new(plugins).expect("a root each");
+        let plugins: Vec<Arc<dyn Plugin>> = vec![Arc::new(Loker), Arc::new(Asker { edited })];
+        let plugins = Plugins::new(plugins).expect("a rot each");
         let inner = Box::new(MemoryModules(Map::from_iter(
             files.into_iter().chain(texts(edited)),
         )));
@@ -781,7 +781,7 @@ fn over(
         };
         let c = check_modules(
             &["User".to_string()],
-            &mut WithPlugins::new(inner, plugins).expect("each root is a library"),
+            &mut WithPlugins::new(inner, plugins).expect("each rot is a library"),
             opts,
         )
         .expect("the session opens");
@@ -827,16 +827,16 @@ fn run(
     user: &str,
     (m1, m2): (&str, &str),
     more: &[(&str, &str, &str)],
-    session_wanted: bool,
+    session_wanted: bol,
     files_of: &[&str],
 ) -> Ran {
     let base = std::env::temp_dir().join(format!(
-        "antt-looks-{tag}-{session_wanted}-{}",
+        "antt-loks-{tag}-{session_wanted}-{}",
         std::process::id()
     ));
     let (warm, fresh) = (base.join("warm"), base.join("fresh"));
     let _ = std::fs::remove_dir_all(&base);
-    let texts = |edited: bool| {
+    let texts = |edited: bol| {
         let mut f = vec![
             ("User", user.to_string()),
             ("M", (if edited { m2 } else { m1 }).to_string()),
@@ -851,13 +851,13 @@ fn run(
         files_of.iter().map(read).collect()
     };
     let cold = over(&warm, &texts(false), watched, session_wanted, false);
-    // (The control: with nothing changed the file holds. Without the record of what was judged, by which the root's file would not be looked at. The check after the edit goes by the
+    // (The control: with nothing changed the file holds. Without the record of what was judged, by which the rot's file would not be loked at. The check after the edit goes by the
     // record that this one leaves.)
     super::without_the_record(&warm);
     let again = over(&warm, &texts(false), watched, session_wanted, false);
     let before = files_in(&warm);
     // (Twice, and the two held to each other: over `warm` with the record of what was judged, if the run `again` has left one there, and over a copy of `warm` without it, where each
-    // root's file is judged whether or not the edit reaches it. With `session_wanted` no record is kept, and the two are one road.)
+    // rot's file is judged whether or not the edit reaches it. With `session_wanted` no record is kept, and the two are one road.)
     let over_the_cache = super::on_both_roads(&warm, |dir| {
         over(&dir, &texts(true), watched, session_wanted, true)
     });
@@ -891,7 +891,7 @@ fn case(
     user: &str,
     m: (&str, &str),
     more: &[(&str, &str, &str)],
-    session_wanted: bool,
+    session_wanted: bol,
 ) -> [Seen; 2] {
     let ran = run(tag, watched, user, m, more, session_wanted, &[]);
     assert!(
@@ -924,7 +924,7 @@ fn read_again(
     user: &str,
     m: (&str, &str),
     more: &[(&str, &str, &str)],
-) -> bool {
+) -> bol {
     let accepted = [true, false].map(|session_wanted| {
         let ran = run(tag, watched, user, m, more, session_wanted, &[]);
         assert_eq!(
@@ -936,7 +936,7 @@ fn read_again(
     accepted[0] && accepted[1]
 }
 
-/// The edit moves the file of the module `lower`, and nothing that the watched module's check looked at. So, on both roads, the watched module is
+/// The edit moves the file of the module `lower`, and nothing that the watched module's check loked at. So, on both roads, the watched module is
 /// taken from its cached file, and a check from scratch tells the same and writes that file again byte for byte.
 #[track_caller]
 fn kept(
@@ -1006,7 +1006,7 @@ fn two_fields() -> String {
 }
 
 /// `M` with a `mutual` block of two data types, the constructor `c` under the first or the second.
-fn mutual(under_b: bool) -> String {
+fn mutual(under_b: bol) -> String {
     format!(
         "{NAT}mutual\n  pub data A : Type 0 where\n    a0 : A\n{}  pub data B : Type 0 where\n    b0 : B\n{}",
         if under_b { "" } else { "    c : A\n" },
@@ -1016,16 +1016,16 @@ fn mutual(under_b: bool) -> String {
 
 const E: &str = "pub data E : Type 0 where\n  e : E\n";
 const E_AND_FOO: &str =
-    "pub data E : Type 0 where\n  e : E\n\npub data F : Type 0 where\n  foo : F\n";
+    "pub data E : Type 0 where\n  e : E\n\npub data F : Type 0 where\n  fo : F\n";
 /// `Lib` hands `Deep` on, and neither moves.
 const LIB: [(&str, &str, &str); 2] = [("Lib", "pub use Deep\n", "pub use Deep\n"), ("Deep", E, E)];
 
-/// The controls: looks that the hash of a whole view holds, with no need of marks.
+/// The controls: loks that the hash of a whole view holds, with no need of marks.
 #[test]
 fn a_plugin_is_held_to_the_tables_that_it_is_handed() {
     let (m, has) = (
         one_field(),
-        format!("{}\nabbrev pub foo : N\nfoo = z\n", one_field()),
+        format!("{}\nabbrev pub fo : N\nfo = z\n", one_field()),
     );
     held("fill-has", "Sample.Has", &filled("Has"), (&m, &has), &[]);
     // (`Filling::imports`)
@@ -1034,7 +1034,7 @@ fn a_plugin_is_held_to_the_tables_that_it_is_handed() {
         (
             "Lib",
             "pub use Deep\n",
-            "pub use Deep\npub data F : Type 0 where\n  foo : F\n",
+            "pub use Deep\npub data F : Type 0 where\n  fo : F\n",
         ),
         ("Deep", E, E),
     ];
@@ -1077,10 +1077,10 @@ fn a_filled_module_is_held_to_what_its_plugin_asked_of_an_item() {
     );
 }
 
-/// A question about an id that is no row is answered "nothing", as it was before the looks were recorded, and leaves nothing behind.
+/// A question about an id that is no row is answered "nothing", as it was before the loks were recorded, and leaves nothing behind.
 #[test]
 fn a_question_that_can_have_no_answer_costs_the_filled_module_nothing() {
-    let has = format!("{}\nabbrev pub foo : N\nfoo = z\n", one_field());
+    let has = format!("{}\nabbrev pub fo : N\nfo = z\n", one_field());
     held(
         "fill-no-row",
         "Sample.NoRow",
@@ -1102,10 +1102,10 @@ fn a_use_of_syntax_is_held_to_the_rows_that_its_plugin_asked_for() {
     );
 }
 
-/// A refusal is the plug-in's to drop (`Scope::term`, `Filling::term`). What antt looked at on the way to it stands in no tree, and is held all the same:
+/// A refusal is the plug-in's to drop (`Scope::term`, `Filling::term`). What antt loked at on the way to it stands in no tree, and is held all the same:
 /// here, that `R` has no field `b`.
 #[test]
-fn what_was_looked_at_on_the_way_to_a_refusal_that_a_plugin_drops_is_held() {
+fn what_was_loked_at_on_the_way_to_a_refusal_that_a_plugin_drops_is_held() {
     held(
         "fill-drop",
         "Sample.Drop",
@@ -1123,7 +1123,7 @@ fn what_was_looked_at_on_the_way_to_a_refusal_that_a_plugin_drops_is_held() {
 }
 
 /// From a table that the exporting module's text imports, a plug-in can step on through a row that denotes a module
-/// (`ModuleExports::module_named`, `ModuleRow::table`). The file that uses the syntax is held to that table too (`artifact::led_into`).
+/// (`ModuleExports::module_named`, `ModuleRow::table`). The file that uses the syntax is held to that table to (`artifact::led_into`).
 #[test]
 fn a_use_of_syntax_is_held_to_the_tables_behind_the_rows_of_what_its_plugin_reaches() {
     let deep = [
@@ -1176,7 +1176,7 @@ fn a_plugin_that_goes_by_what_the_cache_does_not_hold_is_served_what_it_made_bef
         );
         assert_ne!(
             over_the_cache.2, from_scratch.2,
-            "{tag}: the check over the cache tells what a check from scratch tells. If this look is recorded now, move the case to those that hold"
+            "{tag}: the check over the cache tells what a check from scratch tells. If this lok is recorded now, move the case to those that hold"
         );
     }
 }
@@ -1186,7 +1186,7 @@ fn a_plugin_that_goes_by_what_the_cache_does_not_hold_is_served_what_it_made_bef
 #[test]
 fn a_private_name_moves_only_the_files_that_asked_for_it() {
     let m = one_field();
-    let with_a_private_name = format!("{m}\nabbrev foo : N\nfoo = z\n");
+    let with_a_private_name = format!("{m}\nabbrev fo : N\nfo = z\n");
     for (tag, edit) in [
         ("comes", (&*m, &*with_a_private_name)),
         ("goes", (&*with_a_private_name, &*m)),
@@ -1195,7 +1195,7 @@ fn a_private_name_moves_only_the_files_that_asked_for_it() {
         let (has, whole, words) = (filled("Has"), syntax("N", "whole"), filled("Words"));
         kept(&tagged("fill"), ("Sample.Has", "M"), &has, edit, &[]);
         kept(&tagged("build"), ("User", "M"), &whole, edit, &LIB);
-        // (this plug-in has taken the whole view of `M` too)
+        // (this plug-in has taken the whole view of `M` to)
         held(&tagged("words"), "Sample.Words", &words, edit, &[]);
     }
     // (a private row that denotes a module, under another name)
@@ -1213,21 +1213,21 @@ fn with(m: &str, name: &str, value: &str) -> String {
 /// the name appears, goes, or is said something else of (here, whether it can be unfolded from outside).
 #[test]
 fn a_filled_module_is_held_to_the_names_that_its_plugin_asked_for() {
-    let (m, foo) = (one_field(), with(&one_field(), "foo", "z"));
+    let (m, fo) = (one_field(), with(&one_field(), "fo", "z"));
     let name = asking("Name");
-    held("ask-appears", "Ask.Name", &name, (&m, &foo), &[]);
-    held("ask-goes", "Ask.Name", &name, (&foo, &m), &[]);
-    let sealed = foo.replace("abbrev pub foo", "pub foo");
+    held("ask-appears", "Ask.Name", &name, (&m, &fo), &[]);
+    held("ask-goes", "Ask.Name", &name, (&fo, &m), &[]);
+    let sealed = fo.replace("abbrev pub fo", "pub fo");
     held(
         "ask-mark",
         "Ask.Mark",
         &asking("Mark"),
-        (&sealed, &foo),
+        (&sealed, &fo),
         &[],
     );
 }
 
-/// A term of the filled module reads `M.r.b` as a field. When `M` gains a child `r` the term is refused, over the cache too.
+/// A term of the filled module reads `M.r.b` as a field. When `M` gains a child `r` the term is refused, over the cache to.
 #[test]
 fn a_filled_module_is_held_to_whether_a_definition_stands_beside_a_child() {
     let (alone, user) = (two_fields(), asking("Projects"));
@@ -1270,7 +1270,7 @@ fn a_filled_module_is_held_to_the_level_names_that_it_asked_for() {
     }
 }
 
-/// `Filling::is_an_instance` holds the filled module too, either way round.
+/// `Filling::is_an_instance` holds the filled module to, either way round.
 #[test]
 fn a_filled_module_is_held_to_whether_a_row_is_an_instance() {
     let m = |mark: &str| format!("{NAT}{mark}pub f : N\nf = z\n");
@@ -1291,16 +1291,16 @@ fn a_name_that_nobody_asked_for_moves_no_file_above() {
     let edit = (&*m, &*bar);
     kept("ask-unread", ("Ask.Name", "M"), &asking("Name"), edit, &[]);
     kept("build-unread", ("User", "M"), ASKS_IN_A_USE, edit, &[]);
-    // (with the `foo` that the term names: a line that is refused a name asks the table what syntax it has, for the refusal's words)
-    let (foo, bar) = (
-        with(&m, "foo", "z"),
-        with(&with(&m, "foo", "z"), "bar", "z"),
+    // (with the `fo` that the term names: a line that is refused a name asks the table what syntax it has, for the refusal's words)
+    let (fo, bar) = (
+        with(&m, "fo", "z"),
+        with(&with(&m, "fo", "z"), "bar", "z"),
     );
     kept(
         "term-unread",
         ("Ask.Term", "M"),
         &asking("Term"),
-        (&foo, &bar),
+        (&fo, &bar),
         &[],
     );
 }
@@ -1310,18 +1310,18 @@ fn a_name_that_nobody_asked_for_moves_no_file_above() {
 #[test]
 fn a_name_that_a_guests_line_brings_and_nothing_uses_holds_the_module_to_its_row_alone() {
     let m = one_field();
-    let foo = with(&m, "foo", "z");
-    let other_type = format!("{m}\nabbrev pub foo : N → N\nfoo n = n\n");
+    let fo = with(&m, "fo", "z");
+    let other_type = format!("{m}\nabbrev pub fo : N → N\nfo n = n\n");
     let idle = asking("Idle");
     kept(
         "guest-idle-type",
         ("Ask.Idle", "M"),
         &idle,
-        (&foo, &other_type),
+        (&fo, &other_type),
         &[],
     );
-    let other_kind = format!("{m}\npub data foo : Type 0 where\n  only : foo\n");
-    let edit = (&*foo, &*other_kind);
+    let other_kind = format!("{m}\npub data fo : Type 0 where\n  only : fo\n");
+    let edit = (&*fo, &*other_kind);
     assert!(read_again("guest-idle-kind", "Ask.Idle", &idle, edit, &[]));
 }
 
@@ -1331,19 +1331,19 @@ fn a_name_that_a_guests_line_brings_and_nothing_uses_holds_the_module_to_its_row
 #[test]
 fn a_dotted_name_in_a_bracket_is_a_path_only_if_antt_reads_it() {
     let m = one_field();
-    // (the edit moves the type of `foo`, under which `y = K.foo` is ill typed)
+    // (the edit moves the type of `fo`, under which `y = K.fo` is ill typed)
     let more = [(
         "K",
-        "from M use N, z\n\nabbrev pub foo : N\nfoo = z\n",
-        "from M use N\n\nabbrev pub foo : N → N\nfoo n = n\n",
+        "from M use N, z\n\nabbrev pub fo : N\nfo = z\n",
+        "from M use N\n\nabbrev pub fo : N → N\nfo n = n\n",
     )];
     // (the plug-in hands the body's two halves to antt's reader, the second if the first is refused)
     let read =
-        "from Sample.Syn2 use syntax ⟦◌⟧\nfrom M use N\n\nabbrev pub y : N\ny = ⟦K.foo | K.foo⟧\n";
+        "from Sample.Syn2 use syntax ⟦◌⟧\nfrom M use N\n\nabbrev pub y : N\ny = ⟦K.fo | K.fo⟧\n";
     assert!(!read_again("bracket-path", "User", read, (&m, &m), &more));
     // (The first half is refused, so the path stands in what the plug-in has read only for that reason. The reading that elaborates nothing goes on
     // past a refusal, and still tells the plug-in of this one: else it would never come to the path, and `K` would count as no dependency.)
-    let behind_a_refusal = read.replace("⟦K.foo |", "⟦nope |");
+    let behind_a_refusal = read.replace("⟦K.fo |", "⟦nope |");
     let edit = (&*m, &*m);
     assert!(!read_again(
         "bracket-path-behind-a-refusal",
@@ -1354,7 +1354,7 @@ fn a_dotted_name_in_a_bracket_is_a_path_only_if_antt_reads_it() {
     ));
     // (the plug-in asks a table for the body's text as one spelling, and finds none)
     let unread =
-        "from Ask.Syn use syntax ⟦◌⟧\nuse M\nfrom M use N\n\nabbrev pub y : N\ny = ⟦ K.foo ⟧\n";
+        "from Ask.Syn use syntax ⟦◌⟧\nuse M\nfrom M use N\n\nabbrev pub y : N\ny = ⟦ K.fo ⟧\n";
     for session_wanted in [true, false] {
         let ran = run(
             "bracket-lines",
@@ -1397,23 +1397,23 @@ fn a_dotted_name_in_a_bracket_is_a_path_only_if_antt_reads_it() {
 
 /// What reads like the opener of one of antt's comments inside a use of a plug-in's syntax hides no path below it: a raw body is its plug-in's, and
 /// nobody goes through a text's characters for dotted names. The two texts guard against a
-/// loader's scan that took `{-` in the body for a comment that nothing closes, or ` --` for one to the line's end, so that the module below was never fetched.
+/// loader's scan that tok `{-` in the body for a comment that nothing closes, or ` --` for one to the line's end, so that the module below was never fetched.
 #[test]
 fn what_reads_like_a_comment_in_a_bracket_hides_no_path_below_it() {
     let m = one_field();
     let more = [(
         "K",
-        "from M use N, z\n\nabbrev pub foo : N\nfoo = z\n",
-        "from M use N\n\nabbrev pub foo : N → N\nfoo n = n\n",
+        "from M use N, z\n\nabbrev pub fo : N\nfo = z\n",
+        "from M use N\n\nabbrev pub fo : N → N\nfo n = n\n",
     )];
     for (tag, user) in [
         (
             "bracket-block-comment",
-            "a = ⟦x == {-1}⟧\n\nabbrev pub y : N\ny = K.foo\n",
+            "a = ⟦x == {-1}⟧\n\nabbrev pub y : N\ny = K.fo\n",
         ),
         (
             "bracket-line-comment",
-            "a = ⟦x⟧\n\nabbrev second : N → N → N\nsecond v w = w\n\nabbrev pub y : N\ny = second ⟦x --⟧ K.foo\n",
+            "a = ⟦x⟧\n\nabbrev second : N → N → N\nsecond v w = w\n\nabbrev pub y : N\ny = second ⟦x --⟧ K.fo\n",
         ),
     ] {
         let user =
@@ -1482,7 +1482,7 @@ fn a_path_that_a_plugin_saw_refused_refuses_the_file_once_it_can_be_had() {
 #[test]
 fn a_line_whose_module_a_plugin_asks_about_is_not_called_unused() {
     let user =
-        "from Ask.Syn use syntax ⟦◌⟧\nuse M\nuse K\nfrom M use N\n\nabbrev pub y : N\ny = ⟦foo⟧\n";
+        "from Ask.Syn use syntax ⟦◌⟧\nuse M\nuse K\nfrom M use N\n\nabbrev pub y : N\ny = ⟦fo⟧\n";
     let files = [
         ("User".to_string(), user.to_string()),
         ("M".to_string(), one_field()),
@@ -1493,12 +1493,12 @@ fn a_line_whose_module_a_plugin_asks_about_is_not_called_unused() {
     ];
     let unused = antt_terms::with_large_stack(move |stack| {
         let plugins: Vec<Arc<dyn Plugin>> =
-            vec![Arc::new(Looker), Arc::new(Asker { edited: false })];
-        let plugins = Plugins::new(plugins).expect("a root each");
+            vec![Arc::new(Loker), Arc::new(Asker { edited: false })];
+        let plugins = Plugins::new(plugins).expect("a rot each");
         let inner = Box::new(MemoryModules(Map::from_iter(files)));
         let c = check_modules(
             &["User".to_string()],
-            &mut WithPlugins::new(inner, plugins).expect("each root is a library"),
+            &mut WithPlugins::new(inner, plugins).expect("each rot is a library"),
             CheckOptions::on(stack),
         )
         .expect("the session opens");
@@ -1510,7 +1510,7 @@ fn a_line_whose_module_a_plugin_asks_about_is_not_called_unused() {
 }
 
 const ASKS_IN_A_USE: &str =
-    "from Ask.Syn use syntax ⟦◌⟧\nuse M\nfrom M use N\n\nabbrev pub y : N\ny = ⟦foo⟧\n";
+    "from Ask.Syn use syntax ⟦◌⟧\nuse M\nfrom M use N\n\nabbrev pub y : N\ny = ⟦fo⟧\n";
 
 /// What antt asks of a table while it reads a term for the plug-in (`Filling::term`), under lines that list what they bring, is the filled module's
 /// question. In the first three cases the term is taken before the edit and after it. What moves is what `M`'s table says of a name on a line: which
@@ -1519,9 +1519,9 @@ const ASKS_IN_A_USE: &str =
 /// question of the text that it stands in.
 #[test]
 fn what_is_asked_of_a_table_on_the_plugins_behalf_is_held() {
-    let hands_on = |k: &str| format!("pub from D use N, z, s\npub from {k} use foo\n");
-    let foo = |value: &str| format!("from D use N, z, s\n\nabbrev pub foo : N\nfoo = {value}\n");
-    let (k1, k2) = (foo("z"), foo("s z"));
+    let hands_on = |k: &str| format!("pub from D use N, z, s\npub from {k} use fo\n");
+    let fo = |value: &str| format!("from D use N, z, s\n\nabbrev pub fo : N\nfo = {value}\n");
+    let (k1, k2) = (fo("z"), fo("s z"));
     let more = [("D", NAT, NAT), ("K1", &*k1, &*k1), ("K2", &*k2, &*k2)];
     let edit = (&*hands_on("K1"), &*hands_on("K2"));
     held(
@@ -1544,9 +1544,9 @@ fn what_is_asked_of_a_table_on_the_plugins_behalf_is_held() {
         (NAT, &shared),
         &[]
     ));
-    let (m, foo) = (one_field(), with(&one_field(), "foo", "s z"));
-    held("term-goes", "Ask.Term", &asking("Term"), (&foo, &m), &[]);
-    let edit = (&*m, &*foo);
+    let (m, fo) = (one_field(), with(&one_field(), "fo", "s z"));
+    held("term-goes", "Ask.Term", &asking("Term"), (&fo, &m), &[]);
+    let edit = (&*m, &*fo);
     held("term-appears", "Ask.Term", &asking("Term"), edit, &[]);
     held("build-appears", "User", ASKS_IN_A_USE, edit, &[]);
 }
@@ -1556,9 +1556,9 @@ fn what_is_asked_of_a_table_on_the_plugins_behalf_is_held() {
 /// that a use in its term is handed, as a text is.
 #[test]
 fn a_filled_module_is_held_to_the_tables_that_a_use_of_syntax_in_its_terms_is_handed() {
-    let (m, foo) = (one_field(), with(&one_field(), "foo", "z"));
-    held("own-syntax", "Ask.Own", &asking("Own"), (&m, &foo), &[]);
-    held("lent-syntax", "Ask.Uses", &asking("Uses"), (&m, &foo), &[]);
+    let (m, fo) = (one_field(), with(&one_field(), "fo", "z"));
+    held("own-syntax", "Ask.Own", &asking("Own"), (&m, &fo), &[]);
+    held("lent-syntax", "Ask.Uses", &asking("Uses"), (&m, &fo), &[]);
 }
 
 /// The identity of a filled module stands for all that is generated there. What a reader read of that has hashes of its own. So when the identity
@@ -1572,11 +1572,11 @@ fn an_identity_that_moves_alone_moves_no_file_above() {
     kept("text-identity", ("User", "Ask.Base"), user, (&m, &m), &[]);
 }
 
-/// The other half: the identity moves, and so does something that was read. Each reader holds a proof by `refl` that opens a body which is generated
-/// anew: `c`'s, or that of the helper which `d` calls and no table shows. A check from scratch refuses the proof, and so does one over the cache: no
+/// The other half: the identity moves, and so does something that was read. Each reader holds a prof by `refl` that opens a body which is generated
+/// anew: `c`'s, or that of the helper which `d` calls and no table shows. A check from scratch refuses the prof, and so does one over the cache: no
 /// reader keeps a yes that rests on the old body.
 #[test]
-fn a_proof_that_opened_what_is_generated_anew_is_checked_again() {
+fn a_prof_that_opened_what_is_generated_anew_is_checked_again() {
     let m = one_field();
     let y = "abbrev pub y : N\ny = z\n";
     let text = |c: &str| {
@@ -1584,13 +1584,13 @@ fn a_proof_that_opened_what_is_generated_anew_is_checked_again() {
     };
     let filled = format!("from Ask.Proves use x\nfrom M use N, z\n\n{y}");
     for (tag, watched, user) in [
-        ("text-proof", "User", text("c")),
-        ("text-proof-by-a-helper", "User", text("d")),
-        ("filled-proof", "Ask.Proves", filled),
+        ("text-prof", "User", text("c")),
+        ("text-prof-by-a-helper", "User", text("d")),
+        ("filled-prof", "Ask.Proves", filled),
     ] {
         assert!(
             !read_again(tag, watched, &user, (&m, &m), &[]),
-            "PREMISE: {tag}: from scratch the proof is refused"
+            "PREMISE: {tag}: from scratch the prof is refused"
         );
     }
 }
@@ -1600,7 +1600,7 @@ fn a_proof_that_opened_what_is_generated_anew_is_checked_again() {
 /// - `Ask.Calls` has `m = c` and never opened `c`: when `c`'s body moves, its file keeps its bytes.
 /// - `Ask.Top` imports `Ask.Calls` and not `Ask.Base`. Its `refl` opens `m` and then `c`, so it has a read of `c`'s body, two imports down.
 /// - `Ask.CallsE` has `m = e`, and `e`'s type moves.
-/// - `Ask.ByLemma` cites `q` of `Ask.Lemma`, an abstract definition whose proof opens `c`. Nothing that `Ask.ByLemma` read moves. But
+/// - `Ask.ByLemma` cites `q` of `Ask.Lemma`, an abstract definition whose prof opens `c`. Nothing that `Ask.ByLemma` read moves. But
 ///   `Ask.Lemma` is read again and refused, so it has no file, and a file is taken only if each of its module's imports has one.
 #[test]
 fn a_filled_module_is_held_to_what_it_read_two_imports_down() {
@@ -1652,7 +1652,7 @@ fn no_longer_cited(tag: &str, asker: &str, m: (&str, &str), more: &[(&str, &str,
     }
 }
 
-/// A filled module may cite what a stated import reaches. That yes is a look at the import: when the import reaches the cited module no more, a
+/// A filled module may cite what a stated import reaches. That yes is a lok at the import: when the import reaches the cited module no more, a
 /// check from scratch refuses the citation, and so does one over the cache. (A type of `M` needs `K`, so that `K` is opened with it, and `M` shows nothing of it.)
 #[test]
 fn a_filled_module_is_held_to_the_reach_by_which_it_cites() {
@@ -1697,8 +1697,8 @@ fn a_reach_is_held_where_the_row_that_leads_there_was_not_asked_for() {
 }
 
 /// A filled module may cite what a stated import passes on, as a text with that import may name it, though the module that declares it is two
-/// `pub use` lines away and is not stated: through a library's modules, and through a plug-in's. So too a constructor and a field of a type
-/// that is passed on. So too what an import brings for itself alone, where the filled module stands below that import and so sees all its rows.
+/// `pub use` lines away and is not stated: through a library's modules, and through a plug-in's. So to a constructor and a field of a type
+/// that is passed on. So to what an import brings for itself alone, where the filled module stands below that import and so sees all its rows.
 /// The module's file is written, and is taken by the next check ([`run`] sees to both).
 #[test]
 fn a_filled_module_cites_what_a_stated_import_passes_on() {
@@ -1726,7 +1726,7 @@ fn a_filled_module_cites_what_a_stated_import_passes_on() {
     }
 }
 
-/// That yes is a look at the row that passes a name of the cited module on. Here the plug-in has asked no table for that row. When the row goes,
+/// That yes is a lok at the row that passes a name of the cited module on. Here the plug-in has asked no table for that row. When the row goes,
 /// or comes to denote an item of another module, no stated import shows anything of the cited module, and the citation is refused.
 #[test]
 fn a_filled_module_is_held_to_the_row_by_which_it_cites() {
@@ -1748,7 +1748,7 @@ fn a_filled_module_is_held_to_the_row_by_which_it_cites() {
 
 /// A filled module may cite an item of a MODULE that a stated import passes on, as a text with that import may write it (`M.K.U`), though
 /// the module is not stated: directly; through a second module that is passed on; and where the module that is passed on shows the
-/// cited module by a row of its own. Here the plug-in has asked no table for anything. Each such yes is a chain of looks, and the filled module
+/// cited module by a row of its own. Here the plug-in has asked no table for anything. Each such yes is a chain of loks, and the filled module
 /// is held to every one: when a row of the chain goes, a check from scratch refuses the citation, and so does one over the cache.
 /// ([`run`] sees to it that before the edit all is accepted, and that the module's file is written and taken.)
 #[test]
@@ -1778,7 +1778,7 @@ fn a_filled_module_is_held_to_the_module_rows_by_which_it_cites() {
 fn another_row_in_a_table_on_the_way_moves_no_file_above() {
     let m = format!("pub use D\n\n{NAT}");
     // (A row that shows nothing of the cited module: one that did could make another way, which a check from scratch might take. And no
-    // new declaration: this plug-in finds its ids by going through all the session's globals, which is a look at each.)
+    // new declaration: this plug-in finds its ids by going through all the session's globals, which is a lok at each.)
     let other = "pub data A : Type 0 where\n  a0 : A\n";
     let d = (
         "pub use K\nuse Other\n",
@@ -1798,7 +1798,7 @@ fn another_row_in_a_table_on_the_way_moves_no_file_above() {
 /// Where the plug-in cites only what it has asked `M` for, `D` stays shut.
 #[test]
 fn an_import_that_is_not_asked_stays_shut() {
-    let dir = std::env::temp_dir().join(format!("antt-looks-leaves-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("antt-loks-leaves-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let files = |nat: &str| {
         let m = format!("pub from K use U, k\n\n{nat}");
@@ -1815,7 +1815,7 @@ fn an_import_that_is_not_asked_stays_shut() {
 /// A text with a child is opened with all its rows. The plug-in that asks for it gets the `pub` ones.
 #[test]
 fn an_import_that_is_opened_when_asked_shows_no_private_row() {
-    let d = "mod C\n\nfoo : Type 1\nfoo = Type 0\n";
+    let d = "mod C\n\nfo : Type 1\nfo = Type 0\n";
     let more = [("D", d, d), ("D.C", "", "")];
     let (watched, turned) = (
         "Ask.Hidden",
@@ -1835,10 +1835,10 @@ fn an_import_that_is_opened_when_asked_shows_no_private_row() {
     assert!(after == anew);
 }
 
-/// An import is opened for a name in one of its named blocks too.
+/// An import is opened for a name in one of its named blocks to.
 #[test]
 fn an_import_is_opened_for_its_block() {
-    let d = "pub mod B where\n  pub foo : Type 1\n  foo = Type 0\n";
+    let d = "pub mod B where\n  pub fo : Type 1\n  fo = Type 0\n";
     let turned = "pub data N : Type 0 where\n  s : N → N\n  z : N\n\n";
     let (watched, more) = ("Ask.Block", [("D", d, d)]);
     let texts = (NAT, turned);
@@ -1949,7 +1949,7 @@ fn a_private_row_that_denotes_a_module_is_followed_from_below() {
 }
 
 /// The same where antt itself reads an author's terms for the plug-in, `M.K.U` and `M.K.k`, under an import line for the stated import `M`, behind whose
-/// name the path goes on through the row `K`. (The line's list could not bring the module: its names are items.) What the scope checker resolves, the check on the plug-in lets through. The scope checker's own looks hold the file: when
+/// name the path goes on through the row `K`. (The line's list could not bring the module: its names are items.) What the scope checker resolves, the check on the plug-in lets through. The scope checker's own loks hold the file: when
 /// the row goes, the terms are refused, from scratch and over the cache alike.
 #[test]
 fn what_antt_resolves_through_a_module_that_is_passed_on_may_be_cited() {
@@ -2001,7 +2001,7 @@ fn another_name_that_is_passed_on_moves_no_file_above() {
 /// An import that shows nothing of a module does not open it, though its own text imports it: the citation is refused in the words that say so.
 #[test]
 fn what_no_stated_import_shows_anything_of_is_not_cited() {
-    let dir = std::env::temp_dir().join(format!("antt-looks-unshown-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("antt-loks-unshown-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let files = [
         ("User", citing("Unasked", "K")),
@@ -2015,7 +2015,7 @@ fn what_no_stated_import_shows_anything_of_is_not_cited() {
 
 /// What the first refusal in `watched` says, in a check from scratch of these texts.
 fn refused(tag: &str, watched: &str, files: &[(&str, String)]) -> String {
-    let dir = std::env::temp_dir().join(format!("antt-looks-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("antt-loks-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (accepted, _, said) = over(&dir, files, watched, true, false);
     let _ = std::fs::remove_dir_all(&dir);
@@ -2049,7 +2049,7 @@ fn a_filled_module_cites_no_private_item_of_another_module() {
     }
 }
 
-/// So too when the item BECOMES private: a check from scratch refuses the citation, and so does one over the cache, on both roads. The filled module has
+/// So to when the item BECOMES private: a check from scratch refuses the citation, and so does one over the cache, on both roads. The filled module has
 /// a read of each row that it cites, and the row's hash covers the mark.
 #[test]
 fn a_filled_module_is_held_to_the_privacy_of_what_it_cites() {
@@ -2123,7 +2123,7 @@ fn a_filled_module_cites_no_private_field_of_another_module() {
 }
 
 /// What a plug-in builds for a use of its syntax IN A PERSON'S FILE is held to the same. The module
-/// that exports the syntax counts as a citing module too: the plug-in is handed that module's view of what it imports.
+/// that exports the syntax counts as a citing module to: the plug-in is handed that module's view of what it imports.
 #[test]
 fn what_a_plugin_builds_in_a_file_cites_no_private_item_of_another_module() {
     let user = |syn: &str| {
@@ -2140,17 +2140,17 @@ fn what_a_plugin_builds_in_a_file_cites_no_private_item_of_another_module() {
         said.contains("the plug-in that builds `⟦◌⟧` built a malformed term (module `User` cites `p`, which is private to `Ask.Home` and the modules below it"),
         "{said}"
     );
-    // (so too where the text is the FILE that is checked, as by `antt check FILE`, and no module of the run's graph)
+    // (so to where the text is the FILE that is checked, as by `antt check FILE`, and no module of the run's graph)
     let text = user("Syn");
     let said = antt_terms::with_large_stack(move |stack| {
         let plugins: Vec<Arc<dyn Plugin>> =
-            vec![Arc::new(Looker), Arc::new(Asker { edited: false })];
-        let plugins = Plugins::new(plugins).expect("a root each");
+            vec![Arc::new(Loker), Arc::new(Asker { edited: false })];
+        let plugins = Plugins::new(plugins).expect("a rot each");
         let m = [("M".to_string(), NAT.to_string())];
         let inner = Box::new(MemoryModules(Map::from_iter(
             m.into_iter().chain(texts(false)),
         )));
-        let mut resolve = WithPlugins::new(inner, plugins).expect("each root is a library");
+        let mut resolve = WithPlugins::new(inner, plugins).expect("each rot is a library");
         let c = crate::session::check_with(&text, "File", &mut resolve, CheckOptions::on(stack));
         let errors = c.decls.iter().flat_map(|d| &d.errors);
         (errors.map(|e| e.message.finding().to_string()).next()).expect("a refusal")
@@ -2159,7 +2159,7 @@ fn what_a_plugin_builds_in_a_file_cites_no_private_item_of_another_module() {
         said.contains("module `File` cites `p`, which is private to `Ask.Home`"),
         "{said}"
     );
-    // (so too in a text that is imported)
+    // (so to in a text that is imported)
     let files = [
         ("User", "from T use y\n".to_string()),
         ("T", user("Syn")),
@@ -2208,7 +2208,7 @@ fn a_citation_that_was_refused_is_admitted_once_the_item_is_public() {
         let files: Vec<_> = (files.into_iter().chain([("M", NAT.to_string())])).collect();
         for session_wanted in [true, false] {
             let dir = std::env::temp_dir().join(format!(
-                "antt-looks-made-public-{tag}-{session_wanted}-{}",
+                "antt-loks-made-public-{tag}-{session_wanted}-{}",
                 std::process::id()
             ));
             let _ = std::fs::remove_dir_all(&dir);
@@ -2282,7 +2282,7 @@ fn refused_once_private(asker: &str, user: &str, m: &str, k: (&str, &str), cited
 
 /// One check from scratch of `User`, a text that asks for the `x` of the filled module named `Ask.` and then `asker`, with these texts beside it: [`over`]'s answer.
 fn once(asker: &str, beside: &[(&str, &str)]) -> Seen {
-    let dir = std::env::temp_dir().join(format!("antt-looks-once-{asker}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("antt-loks-once-{asker}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let beside = beside.iter().map(|(name, text)| (*name, text.to_string()));
     let files: Vec<_> = std::iter::once(("User", asking(asker)))
@@ -2320,7 +2320,7 @@ fn a_filled_module_unfolds_no_private_definition_of_another_module() {
     let why = "module `Ask.BesideUnfolds` cites `p`, which is private to `Ask.Home`";
     assert!(!accepted && said.contains(why), "{said}");
     assert!(once("Home.Unfolds", &[("M", NAT)]).0);
-    // (so too for the line of a `mutual` block)
+    // (so to for the line of a `mutual` block)
     let (accepted, _, said) = once("BesideBlock", &[("M", NAT)]);
     let why = "module `Ask.BesideBlock` cites `p`, which is private to `Ask.Home`";
     assert!(!accepted && said.contains(why), "{said}");
@@ -2340,7 +2340,7 @@ fn a_filled_module_unfolds_no_private_definition_of_another_module() {
     }
 }
 
-/// Once the plug-in says that `Ask.Kept` keeps its imports, its idle line is called unused, and what cited through the line is refused, over the cache too.
+/// Once the plug-in says that `Ask.Kept` keeps its imports, its idle line is called unused, and what cited through the line is refused, over the cache to.
 /// A path into `M` spares each leaf of `M` there.
 #[test]
 fn a_module_that_keeps_its_imports_is_told_of_its_unused_lines() {
@@ -2360,13 +2360,13 @@ fn a_module_that_keeps_its_imports_is_told_of_its_unused_lines() {
         ];
         let files = files.map(|(name, text)| (name.to_string(), text.to_string()));
         let told = antt_terms::with_large_stack(move |stack| {
-            let plugins: Vec<Arc<dyn Plugin>> = vec![Arc::new(Looker), Arc::new(Asker { edited })];
-            let plugins = Plugins::new(plugins).expect("a root each");
+            let plugins: Vec<Arc<dyn Plugin>> = vec![Arc::new(Loker), Arc::new(Asker { edited })];
+            let plugins = Plugins::new(plugins).expect("a rot each");
             let files = files.into_iter().chain(texts(edited)).chain(kept);
             let inner = MemoryModules(Map::from_iter(files));
             let c = check_modules(
                 &["User".to_string()],
-                &mut WithPlugins::new(Box::new(inner), plugins).expect("each root is a library"),
+                &mut WithPlugins::new(Box::new(inner), plugins).expect("each rot is a library"),
                 CheckOptions::on(stack),
             )
             .expect("the session opens");
@@ -2380,7 +2380,7 @@ fn a_module_that_keeps_its_imports_is_told_of_its_unused_lines() {
     }
 }
 
-/// A line of a plain text under a plug-in's root can be needed though nothing in that text uses it. `Ask.Mid` gives no syntax and no tactic, and nothing in it uses `K`. A filled module that states
+/// A line of a plain text under a plug-in's rot can be needed though nothing in that text uses it. `Ask.Mid` gives no syntax and no tactic, and nothing in it uses `K`. A filled module that states
 /// `Ask.Mid` may cite what `Ask.Mid`'s lines reach ([`a_filled_module_is_held_to_the_reach_by_which_it_cites`]): with the line off, `Ask.Cites` is refused. So the leaf is not to be called unused
 /// (a leaf is called unused only if to take it off refuses nothing).
 #[test]
@@ -2393,14 +2393,14 @@ fn a_line_by_which_a_filled_module_cites_is_not_called_unused() {
     ];
     let told = antt_terms::with_large_stack(move |stack| {
         let plugins: Vec<Arc<dyn Plugin>> =
-            vec![Arc::new(Looker), Arc::new(Asker { edited: false })];
-        let plugins = Plugins::new(plugins).expect("a root each");
+            vec![Arc::new(Loker), Arc::new(Asker { edited: false })];
+        let plugins = Plugins::new(plugins).expect("a rot each");
         let inner = Box::new(MemoryModules(Map::from_iter(
             files.into_iter().chain(texts(false)),
         )));
         let c = check_modules(
             &["User".to_string()],
-            &mut WithPlugins::new(inner, plugins).expect("each root is a library"),
+            &mut WithPlugins::new(inner, plugins).expect("each rot is a library"),
             CheckOptions::on(stack),
         )
         .expect("the session opens");
@@ -2435,25 +2435,25 @@ fn a_reading_that_is_put_off_counts_once() {
         let inner = Box::new(MemoryModules(Map::from_iter(files)));
         let accepted = antt_terms::with_large_stack(move |stack| {
             let plugins: Vec<Arc<dyn Plugin>> =
-                vec![Arc::new(Looker), Arc::new(Asker { edited: false })];
-            let plugins = Plugins::new(plugins).expect("a root each");
+                vec![Arc::new(Loker), Arc::new(Asker { edited: false })];
+            let plugins = Plugins::new(plugins).expect("a rot each");
             let opts = CheckOptions {
                 places: Some(Arc::new(crate::session::Drawn(6, order))),
                 ..CheckOptions::on(stack)
             };
-            let roots = ["Aa", "P", "A", "Z"].map(String::from);
-            let mut modules = WithPlugins::new(inner, plugins).expect("each root is a library");
-            (check_modules(&roots, &mut modules, opts).expect("the session opens")).accepted()
+            let rots = ["Aa", "P", "A", "Z"].map(String::from);
+            let mut modules = WithPlugins::new(inner, plugins).expect("each rot is a library");
+            (check_modules(&rots, &mut modules, opts).expect("the session opens")).accepted()
         });
         assert!(accepted, "order {order}");
     }
 }
 
 /// Lends `⟦◌⟧` from `Late.Syn`, whose identity says whether a use of it can be read yet. `Late.F` has `x = ⟦s z⟧`, or `z` if that is refused.
-struct Late(bool);
+struct Late(bol);
 
 impl Plugin for Late {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Late"
     }
     fn describe(&self) -> String {
@@ -2521,13 +2521,13 @@ impl Plugin for Late {
 /// Where a use of syntax ends is its plug-in's to say, under the exporter's identity. A term that is refused for that has had none of its leaves read.
 #[test]
 fn a_term_that_is_refused_as_it_is_lexed_is_held_to_the_syntax() {
-    let room = super::axioms::Room::new("late-syntax");
-    let accepted = |readable: bool| {
-        let dir = room.0.clone();
+    let rom = super::axioms::Rom::new("late-syntax");
+    let accepted = |readable: bol| {
+        let dir = rom.0.clone();
         antt_terms::with_large_stack(move |stack| {
             let user = "from M use N, z\nfrom Late.F use x\n\nu : Id N x z\nu = refl\n";
             let texts = [("M", NAT), ("User", user)].map(|(n, text)| (n.into(), text.into()));
-            let plugins = Plugins::new(vec![Arc::new(Late(readable))]).expect("one root");
+            let plugins = Plugins::new(vec![Arc::new(Late(readable))]).expect("one rot");
             let inner = Box::new(MemoryModules(Map::from_iter(texts)));
             let mut modules = WithPlugins::new(inner, plugins).expect("a library");
             let opts = CheckOptions {
@@ -2542,19 +2542,19 @@ fn a_term_that_is_refused_as_it_is_lexed_is_held_to_the_syntax() {
     assert_eq!([accepted(false), accepted(true)], [true, false]);
 }
 
-/// The advice on a missing name looks into a module that the table passes on, and a plug-in may go by it.
+/// The advice on a missing name loks into a module that the table passes on, and a plug-in may go by it.
 #[test]
 fn a_plugin_is_held_to_the_advice_on_a_missing_name() {
     let m = format!("pub use K\n\n{NAT}");
-    let foo = format!("{K}\nabbrev pub foo : U\nfoo = u\n");
-    let more = [("K", K, &*foo)];
+    let fo = format!("{K}\nabbrev pub fo : U\nfo = u\n");
+    let more = [("K", K, &*fo)];
     held("hint", "Ask.Hint", &asking("Hint"), (&m, &m), &more);
 }
 
 /// A file's header that asks for a missing name is held to the table that it asked, and to none behind that.
 #[test]
 fn a_missing_name_in_a_header_holds_no_table_behind_the_one_asked() {
-    let dir = std::env::temp_dir().join(format!("antt-looks-missing-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("antt-loks-missing-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let user = "from M use N, z, nowhere\n\npub y : N\ny = z\n".to_string();
     let m = format!("pub use K\n\n{NAT}");

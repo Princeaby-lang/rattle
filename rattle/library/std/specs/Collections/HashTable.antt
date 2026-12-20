@@ -9,9 +9,9 @@ pub mod Layout
 pub mod Lent
 from Prim.Native.Nat use bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.std.specs.Collections.HashTable.Window use byte, has_lane, is_marked, size_for, tag
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, []
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Path use ◌≡◌
@@ -48,8 +48,8 @@ HasBlock table = length table.bytes ≡ size_for table.mask
 abbrev pub slot_count : Table → ℕ
 slot_count table = cond (eqb table.mask 0) table.capacity (table.mask + 1)
 
-abbrev pub room_in : (slots : ℕ) → ℕ
-room_in slots = cond (leb slots 16) slots (slots - slots / 8)
+abbrev pub rom_in : (slots : ℕ) → ℕ
+rom_in slots = cond (leb slots 16) slots (slots - slots / 8)
 
 pub record IsPower (n : ℕ) : Type 0 where
   pub exponent : ℕ
@@ -69,7 +69,7 @@ pub record IsTable (table : Table) : Type 0 where
 
 -- ---- Slots
 
-abbrev pub is_used : Table → (slot : ℕ) → Bool
+abbrev pub is_used : Table → (slot : ℕ) → Bol
 is_used table slot = ltb slot (slot_count table) && ltb 0 (byte table.bytes slot)
 
 abbrev pub IsBlank : Table → Type 0
@@ -148,7 +148,7 @@ abbrev pub KeepsOthers : (old : Table) (slot : ℕ) (new : Table) → Type 0
 KeepsOthers old slot new =
     (hash other : ℕ) → other ≢ slot → Reaches old hash other → Reaches new hash other
 
-pub record Toggles (slot : ℕ) (is_now : Bool) (old new : Table) : Type 0 where
+pub record Toggles (slot : ℕ) (is_now : Bol) (old new : Table) : Type 0 where
   pub inside : slot < slot_count old
   pub as_many : slot_count new ≡ slot_count old
   pub uses : (i : ℕ) → is_used new i ≡ cond (eqb i slot) is_now (is_used old i)
@@ -168,12 +168,12 @@ pub record Settles (hash from to : ℕ) (old new : Table) : Type 0 where
 
 -- ---- Cursors
 
-unfoldable pub is_ahead : Table → Cursor → (slot : ℕ) → Bool
+unfoldable pub is_ahead : Table → Cursor → (slot : ℕ) → Bol
 is_ahead table cursor slot =
     cond (ltb slot (cursor.start + 64))
       (leb cursor.start slot && has_lane cursor.used (slot - cursor.start)) (is_used table slot)
 
-abbrev pub AllAhead : Table → Cursor → (test : ℕ → Bool) → Type 0
+abbrev pub AllAhead : Table → Cursor → (test : ℕ → Bol) → Type 0
 AllAhead table cursor test = (slot : ℕ) → is_ahead table cursor slot ≡ true → test slot ≡ true
 
 abbrev pub distance : Cursor → ℕ

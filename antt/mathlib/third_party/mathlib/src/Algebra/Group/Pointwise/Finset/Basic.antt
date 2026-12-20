@@ -1,6 +1,6 @@
--- Copyright (c) 2020 Floris van Doorn. All rights reserved.
+-- Copyright (c) 2020 Floris van Dorn. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn, Yaël Dillies
+-- Authors: Floris van Dorn, Yaël Dillies
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Pointwise operations of finsets
@@ -289,7 +289,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use untop
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-one, map-zero
   pub from mathlib.Algebra.Order.Monoid.Unbundled.Pow use pow_right_Monotone
 
@@ -435,7 +435,7 @@ pub mod Finset where
         → OneHom (Finset α) (Finset β)
     image_one_hom ⦃flF⦄ f = record {
       to_fun = image ⟦ f ⟧⟨ flF ⟩;
-      map_one'' = rw (image-one, Root.map-one) in_refl;
+      map_one'' = rw (image-one, Rot.map-one) in_refl;
     }
 
     -- Lift a `ZeroHom` to `Finset` via `image`
@@ -445,7 +445,7 @@ pub mod Finset where
         → ZeroHom (Finset α) (Finset β)
     image_zero_hom ⦃flF⦄ f = record {
       to_fun = image ⟦ f ⟧⟨ flF ⟩;
-      map_zero'' = in_eq (rw (image-zero, Root.map-zero f, singleton-zero));
+      map_zero'' = in_eq (rw (image-zero, Rot.map-zero f, singleton-zero));
     }
 
     pub image_zero_hom_apply :
@@ -1823,7 +1823,7 @@ pub mod Finset where
 
     pub pow_right_Monotone :
         ⦃mα : Monoid α⦄ {s : Finset α} (hs : 𝟙 {α = α} ∈ s) → Monotone λ (x : ℕ). s ^ x
-    pow_right_Monotone hs = Root.pow_right_Monotone (one-subset.1 hs)
+    pow_right_Monotone hs = Rot.pow_right_Monotone (one-subset.1 hs)
 
     pub nsmul_right_Monotone :
         ⦃mα : AddMonoid α⦄ {s : Finset α} (hs : 𝟘 {α = α} ∈ s) → Monotone λ (x : ℕ). x • s
@@ -2389,18 +2389,18 @@ pub mod Finset where
                 ∣ (x, (hx'.0, add-eq-zero_iff_eq-neg.1 refl)) ∣₁)) ∣₁))
 
     pub zero-not_mem-sub_iff : ⦃gα : AddGroup α⦄ {s t : Finset α} → 𝟘 {α = α} ∉ s - t ↔ Disjoint s t
-    zero-not_mem-sub_iff = Root.Iff.not_left zero-mem-sub_iff
+    zero-not_mem-sub_iff = Rot.Iff.not_left zero-mem-sub_iff
 
     pub one-not_mem-div_iff : ⦃gα : Group α⦄ {s t : Finset α} → 𝟙 {α = α} ∉ s / t ↔ Disjoint s t
-    one-not_mem-div_iff = Root.Iff.not_left one-mem-div_iff
+    one-not_mem-div_iff = Rot.Iff.not_left one-mem-div_iff
 
     pub one-not_mem-inv-mul_iff :
         ⦃gα : Group α⦄ {s t : Finset α} → 𝟙 {α = α} ∉ t ⁻¹ * s ↔ Disjoint s t
-    one-not_mem-inv-mul_iff = Root.Iff.not_left one-mem-inv-mul_iff
+    one-not_mem-inv-mul_iff = Rot.Iff.not_left one-mem-inv-mul_iff
 
     pub zero-not_mem-neg-add_iff :
         ⦃gα : AddGroup α⦄ {s t : Finset α} → 𝟘 {α = α} ∉ - t + s ↔ Disjoint s t
-    zero-not_mem-neg-add_iff = Root.Iff.not_left zero-mem-neg-add_iff
+    zero-not_mem-neg-add_iff = Rot.Iff.not_left zero-mem-neg-add_iff
 
     pub IsAddUnit-singleton : ⦃gα : AddGroup α⦄ (a : α) → IsAddUnit ｛ a ｝ᶠ
     IsAddUnit-singleton a = IsAddUnit.finset (AddGroup.is_add_unit a)
@@ -2608,14 +2608,14 @@ pub mod Finset where
         ⦃mα : Monoid α⦄ ⦃mβ : Monoid β⦄ ⦃flF : FunLike F α β⦄ ⦃mhF : MonoidHomClass F α β⦄ (f : F)
         (s : Finset α) (n : ℕ)
         → image ⟦ f ⟧⟨ flF ⟩ (s ^ n) ≡ image ⟦ f ⟧⟨ flF ⟩ s ^ n
-    image-pow f s ℕ.zero = rw (pow-zero, pow-zero, image-one, Root.map-one f)
+    image-pow f s ℕ.zero = rw (pow-zero, pow-zero, image-one, Rot.map-one f)
     image-pow f s (suc n) = image-pow_of_ne-zero (Nat.succ-ne-zero n) f s
 
     pub image-nsmul :
         ⦃mα : AddMonoid α⦄ ⦃mβ : AddMonoid β⦄ ⦃flF : FunLike F α β⦄ ⦃amhF : AddMonoidHomClass F α β⦄
         (f : F) (s : Finset α) (n : ℕ)
         → image ⟦ f ⟧⟨ flF ⟩ (n • s) ≡ n • image ⟦ f ⟧⟨ flF ⟩ s
-    image-nsmul f s ℕ.zero = rw (zero-nsmul, zero-nsmul, image-zero, Root.map-zero f)
+    image-nsmul f s ℕ.zero = rw (zero-nsmul, zero-nsmul, image-zero, Rot.map-zero f)
     image-nsmul f s (suc n) = image-nsmul_of_ne-zero (Nat.succ-ne-zero n) f s
 
   pub mod Nontrivial where

@@ -7,15 +7,15 @@ from Prim.Native.Nat use compare, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌
 from RattleIeee.Float use Float, Format, canonical_nan, down, fin, inf, nan, neg, up
 from RattleIeee.Round use nearest, round, size
 from RattleIntegers.Integer use pos
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, beq, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, beq, cond, false, not, true, ◌&&◌
 
 -- The sign of a product or a quotient.
-abbrev pub unlike : Bool → Bool → Bool
+abbrev pub unlike : Bol → Bol → Bol
 unlike s t = not (beq s t)
 
 -- ±a / c + ±b / c. An exact zero is negative only if both terms are.
-abbrev pub sum : Format → Bool → ℕ → Bool → ℕ → ℕ → Float
+abbrev pub sum : Format → Bol → ℕ → Bol → ℕ → ℕ → Float
 sum f s a t b c =
     cond (beq s t) (round f s (a + b) c)
       (cond (ltb a b) (round f t (b - a) c) (round f (s && ltb b a) (a - b) c))
@@ -62,18 +62,18 @@ rem f (fin s m e) (fin t n d) =
     cond (eqb n 0) canonical_nan
       (round f s (m * up e * down d % (n * up d * down e)) (down e * down d))
 
--- The whole part of the square root of an n below 4 ^ k.
-abbrev pub root_below : ℕ → ℕ → ℕ
-root_below zero n = 0
-root_below (suc k) n =
-    let r = 2 * root_below k (n / 4) in cond (leb ((r + 1) * (r + 1)) n) (r + 1) r
+-- The whole part of the square rot of an n below 4 ^ k.
+abbrev pub rot_below : ℕ → ℕ → ℕ
+rot_below zero n = 0
+rot_below (suc k) n =
+    let r = 2 * rot_below k (n / 4) in cond (leb ((r + 1) * (r + 1)) n) (r + 1) r
 
--- Twice the square root of n if that is whole, and otherwise the nearest odd number.
-abbrev pub root_twice : ℕ → ℕ
-root_twice n = let r = root_below (size n) n in 2 * r + cond (eqb (r * r) n) 0 1
+-- Twice the square rot of n if that is whole, and otherwise the nearest odd number.
+abbrev pub rot_twice : ℕ → ℕ
+rot_twice n = let r = rot_below (size n) n in 2 * r + cond (eqb (r * r) n) 0 1
 
--- The root is taken to 2271 binary places, plus one bit that is set if it is inexact. No value of
--- a format, or midpoint of two, lies between that and the real root.
+-- The rot is taken to 2271 binary places, plus one bit that is set if it is inexact. No value of
+-- a format, or midpoint of two, lies between that and the real rot.
 abbrev pub sqrt : Format → Float → Float
 sqrt f (nan _ _ _) = canonical_nan
 sqrt f (inf false) = inf false
@@ -81,7 +81,7 @@ sqrt f (inf true) = canonical_nan
 sqrt f (fin s zero e) = fin s 0 (pos 0)
 sqrt f (fin true (suc m) e) = canonical_nan
 sqrt f (fin false (suc m) e) =
-    round f false (root_twice (suc m * up e * 2 ^ 4542 / down e)) (2 ^ 2272)
+    round f false (rot_twice (suc m * up e * 2 ^ 4542 / down e)) (2 ^ 2272)
 
 -- x * y + z.
 abbrev pub mul_add : Format → Float → Float → Float → Float
@@ -96,8 +96,8 @@ mul_add f (fin s m e) (fin t n d) (fin u k g) =
       (down e * down d * down g)
 
 -- Four ways from a fraction to a whole number.
-abbrev pub ratio_floor : ℕ → ℕ → ℕ
-ratio_floor n d = n / d
+abbrev pub ratio_flor : ℕ → ℕ → ℕ
+ratio_flor n d = n / d
 
 abbrev pub ratio_ceil : ℕ → ℕ → ℕ
 ratio_ceil n d = (n + d - 1) / d
@@ -119,8 +119,8 @@ pub data Rounding : Type 0 where
   toward_zero toward_negative toward_positive ties_away ties_even : Rounding
 
 abbrev pub to_whole : Rounding → Format → Float → Float
-to_whole toward_zero = round_with ratio_floor ratio_floor
-to_whole toward_negative = round_with ratio_floor ratio_ceil
-to_whole toward_positive = round_with ratio_ceil ratio_floor
+to_whole toward_zero = round_with ratio_flor ratio_flor
+to_whole toward_negative = round_with ratio_flor ratio_ceil
+to_whole toward_positive = round_with ratio_ceil ratio_flor
 to_whole ties_away = round_with ratio_round_half_up ratio_round_half_up
 to_whole ties_even = round_with closest closest

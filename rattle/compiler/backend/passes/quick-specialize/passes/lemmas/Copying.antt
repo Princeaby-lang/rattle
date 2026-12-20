@@ -15,15 +15,15 @@ from Rattle.specializer_passes.specs.Orderly use IsEarlier, IsOrderly
 from Rattle.specializer_rules.specs.Building use AreListed, can_be_read, has_list, list_end
 from Rattle.specializer_rules.specs.Finished use IsInside, IsTidy, operands_in
 from Rattle.specializer_rules.specs.Source use closes
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleSpecializer.Code use
     Instruction, Listing, Op, Other, Store, blank, reads_a, reads_b, slice
 from RattleSpecializer.Meaning use Written
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-append, length, length-append, length-map
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -64,7 +64,7 @@ row_is_in (_ ∷ _) zero _ = inl refl
 row_is_in (_ ∷ rest) (suc position) inside = inr (row_is_in rest position (omega inside))
 
 mod _ (store : Store) (listing : Listing) (plan : Plan) where
-  abbrev kept : ℕ → Bool
+  abbrev kept : ℕ → Bol
   kept = is_kept store listing plan
 
   abbrev at : ℕ → Instruction
@@ -94,7 +94,7 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
     rest = λ index apart. it.rest index λ position p. apart position (omega p);
   }
 
-  mod _ {floor : ℕ} (listed : AreListed store floor listing) where
+  mod _ {flor : ℕ} (listed : AreListed store flor listing) where
     is_apart : (earlier later index : ℕ)
         → earlier < later
         → has_list (at later).op ≡ true
@@ -146,14 +146,14 @@ mod _ (store : Store) (listing : Listing) (plan : Plan) where
           change.outside index off ∙ it.rest index λ position p. apart position (omega p);
     }
 
-mod _ (store : Store) (old : Written) (floor : ℕ) (plan : Plan) (more lists : List ℕ)
-    (orderly : IsOrderly store old.listing floor)
+mod _ (store : Store) (old : Written) (flor : ℕ) (plan : Plan) (more lists : List ℕ)
+    (orderly : IsOrderly store old.listing flor)
     (chosen : IsChosen store old.listing old.parameter_count plan)
     (done : Renumbers store old.listing plan (store.lists ++ more) (length old.listing) lists) where
   abbrev size : ℕ
   size = length old.listing
 
-  abbrev stays : ℕ → Bool
+  abbrev stays : ℕ → Bol
   stays = is_kept store old.listing plan
 
   abbrev old_row : ℕ → Instruction
@@ -167,9 +167,9 @@ mod _ (store : Store) (old : Written) (floor : ℕ) (plan : Plan) (more lists : 
       → get_or (store.lists ++ more) index 0 ≡ get_or store.lists index 0
   as_before = get_or-append store.lists more 0
 
-  pub below_floor :
-      (index : ℕ) → index < floor → get_or lists index 0 ≡ get_or (store.lists ++ more) index 0
-  below_floor index low =
+  pub below_flor :
+      (index : ℕ) → index < flor → get_or lists index 0 ≡ get_or (store.lists ++ more) index 0
+  below_flor index low =
       done.rest index
         λ position _ (has, p, _). omega ((orderly.lists.inside position has).0, p, low)
 
@@ -197,7 +197,7 @@ mod _ (store : Store) (old : Written) (floor : ℕ) (plan : Plan) (more lists : 
       → get_or lists index 0 ≡ get_or store.lists index 0
   same_terms here leaf index is found low high =
       let has = ap has_list is in
-      let ends : list_end store floor (old_row here)
+      let ends : list_end store flor (old_row here)
           ≡ (old_row here).a + (old_row here).b + leaf.term_count =
         rw (is, found) in
       done.rest index (λ position _ (own, p, q).
@@ -278,7 +278,7 @@ mod _ (store : Store) (old : Written) (floor : ℕ) (plan : Plan) (more lists : 
         (_, in_slice store.lists _ _ index low high, orderly.listed here index has low high,
           chosen.listed here index is has low high, same ∙ anew here index is (has, low, high))
 
-    from_fields : (here a b value : ℕ) (first second : Bool)
+    from_fields : (here a b value : ℕ) (first second : Bol)
         → (first ≡ true
             → IsEarlier store old.listing here a × IsAtHand store old.listing plan here a)
         → (second ≡ true

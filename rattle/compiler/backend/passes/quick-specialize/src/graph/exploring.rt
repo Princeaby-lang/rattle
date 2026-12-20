@@ -65,7 +65,7 @@ where
     ensures valid { IsValidLender lender.new }
     ensures ledger { s.new.ledger ≡ s.old.ledger }
 {
-    let node = s.b.terms.look(term);
+    let node = s.b.terms.lok(term);
     if node.memo != NONE {
         return node.memo;
     }
@@ -90,7 +90,7 @@ fn add_function<level l>(
     terms: &mut Terms<'_>,
     g: &mut Graph<'_>,
     term: TermId,
-    is_copied: bool,
+    is_copied: bol,
     plan: Plan,
 ) -> RecordId
 where
@@ -151,7 +151,7 @@ pub(crate) fn instance_of(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> Nod
     ensures is { IsInstanceNode terms.now g.now id result }
     ensures indices { IsFunctionNode terms.now g.now result }
 {
-    terms.look(g.records.item(id).instance)
+    terms.lok(g.records.item(id).instance)
 }
 
 #[never_panics]
@@ -171,14 +171,14 @@ pub(crate) fn item_of(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> ItemId
 }
 
 #[never_panics]
-pub(crate) fn is_leaf(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> bool
+pub(crate) fn is_leaf(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> bol
     requires { (id < length g.now.records) × IsIndexed terms.now g.now }
 {
     template_of(terms, g, id).sites.len == 0
 }
 
 #[never_panics]
-pub(crate) fn is_too_deep(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> bool
+pub(crate) fn is_to_deep(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> bol
     requires { (id < length g.now.records) × IsIndexed terms.now g.now }
 {
     instance_of(terms, g, id).depth > MAX_SPECIALIZED_NESTING
@@ -271,7 +271,7 @@ fn explore_function<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     id: RecordId,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -334,7 +334,7 @@ fn evaluate_all(
     open: Span,
     instance: TermId,
     out: &mut Table<TermId>,
-) -> bool
+) -> bol
     requires inside { Fits «open» lists.now × (instance < length terms.old.nodes) }
     requires terms { AreBelow (within lists.now «open») (length terms.old.nodes) }
     requires table { HasTable terms.old }
@@ -368,7 +368,7 @@ fn are_types(
     positions: Span,
     values: &Table<TermId>,
     first: u32,
-) -> bool
+) -> bol
     requires positions { HasPositions lists.now positions values.now first }
     requires terms { AreTermsAt terms.now lists.now positions values.now first }
     ensures types { IsTrue result → AreTypes terms.now lists.now positions values.now first }
@@ -410,9 +410,9 @@ where
 {
     let first_edge = s.graph.edges.len();
     for index in 0..sites.len {
-        let (position, loops) = s.decoder.sites.item(sites.at(index));
+        let (position, lops) = s.decoder.sites.item(sites.at(index));
         let callee = s.graph.evaluated.later(first_value, position);
-        add_edge(s, lender, callee, loops, first_edge);
+        add_edge(s, lender, callee, lops, first_edge);
     }
 }
 
@@ -421,7 +421,7 @@ fn add_edge<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     term: TermId,
-    loops: u32,
+    lops: u32,
     first: u32,
 )
 where
@@ -440,12 +440,12 @@ where
     ensures ledger { s.new.ledger ≡ s.old.ledger }
 {
     let callee = record_of(s, lender, term);
-    link(&mut s.graph, callee, loops, first);
+    link(&mut s.graph, callee, lops, first);
 }
 
 /// The caller's edges start at `first`, and it has one for each callee.
 #[never_panics]
-fn link<level l>(g: &mut Graph<'_>, callee: RecordId, loops: u32, first: u32)
+fn link<level l>(g: &mut Graph<'_>, callee: RecordId, lops: u32, first: u32)
 where
     l >= 1,
     logic l
@@ -460,14 +460,14 @@ where
         let edge = g.edge(link);
         let holds = edge.callee == callee;
         prove! { holds ≡ true };
-        let loops = edge.loops.max(loops);
-        g.edges.put(link, Edge { loops, ..edge });
+        let lops = edge.lops.max(lops);
+        g.edges.put(link, Edge { lops, ..edge });
         return;
     }
     let link = g.edges.push(Edge {
         callee,
         target: callee,
-        loops,
+        lops,
     });
     g.links.put(callee, link);
 }
@@ -536,7 +536,7 @@ pub(crate) fn read_template<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     item: Item,
-    is_written: bool,
+    is_written: bol,
 ) -> Option<()>
 where
     l >= 1,
@@ -591,7 +591,7 @@ where
         parameter_count: function.generics.parameter_count,
         hint,
         is_small: !is_large & s.graph.policy.is_small(&code, sized_as, defined.is_generic),
-        has_loop: code.has_loop,
+        has_lop: code.has_lop,
         has_others: s.b.store.others.len() != others,
         has_guard: defined.is_generic && guards::has_guard(&s.b.store, &code, first_row),
         takes_nothing: code.parameter_count == 0,

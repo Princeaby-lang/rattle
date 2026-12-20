@@ -221,7 +221,7 @@ mod Types where
   pub from mathlib.CategoryTheory.Limits.Types.Colimits.Types use JointlySurjective-of_IsColimit
   pub from mathlib.CategoryTheory.Limits.Types.Limits.Types use has_limit
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere, dec
 
 pub mod Presheaf where
@@ -317,7 +317,7 @@ pub mod Presheaf where
           (hg : El ((image_sieve ⦃conAFA = conAFA⦄ f s).arrows V g))
           → ToType 𝒜 FA CA ⦃flFC = flFA⦄ (F.obj (V ᵒᵖ₀))
       unfolding image_sieve
-      local_preimage f s g hg = Exists.choose hg
+      local_preimage f s g hg = Exists.chose hg
 
       pub app-local_preimage :
           ⦃flFA : (X Y : A) → FunLike (FA X Y) (CA X) (CA Y)⦄ ⦃conAFA : ConcreteCategory 𝒜 FA CA⦄
@@ -327,7 +327,7 @@ pub mod Presheaf where
               (local_preimage f s g hg)
             ≡ ⟦ hom⟨ conAFA ⟩ (G $₁ g ᵒᵖ₁) ⟧⟨ flFA (G.obj (U.unop ᵒᵖ₀)) (G.obj (V ᵒᵖ₀)) ⟩ s
       unfolding image_sieve local_preimage
-      app-local_preimage f s g hg = out_eq (Exists.choose_spec hg)
+      app-local_preimage f s g hg = out_eq (Exists.chose_spec hg)
 
   -- A morphism of presheaves `f : F ⟶ G` is locally surjective with respect to a Grothendieck
   -- topology if every section of `G` is locally in the image of `f`.
@@ -382,7 +382,7 @@ pub mod Presheaf where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsLocallySurjective J FA CA f)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
       mod _ {ℓ₃ ℓ₄ ℓ₅ ℓ₆} {A : Type ℓ₃} ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ₃, ℓ₄} A⦄
           {FA : A → A → Type ℓ₅} ⦃cFA : (a a' : A) → Coded (FA a a')⦄ {CA : A → Type ℓ₆}
@@ -400,7 +400,7 @@ pub mod Presheaf where
             {J : GrothendieckTopology 𝒞} {F G : 𝒞 ᵒᵖᶜ ⥤ 𝒜} {f : F ⟹ G}
             ⦃i : IsLocallySurjective J FA CA f⦄ {U : C} (s : ToType 𝒜 FA CA (G.obj (U ᵒᵖ₀)))
             → image_sieve ⦃conAFA = conAFA⦄ f s ∈ ⟦ J ⟧ U
-        image_sieve-mem ⦃i⦄ {U} s = Root.dec (i.image_sieve_mem' U s)
+        image_sieve-mem ⦃i⦄ {U} s = Rot.dec (i.image_sieve_mem' U s)
 
   from IsLocallySurjective use
       encodes as IsLocallySurjective-encodes, mere as IsLocallySurjective-mere
@@ -461,7 +461,7 @@ pub mod Presheaf where
       pub of_Surjective :
           (H : (U : C ᵒᵖ) → Surjective ⟦ hom⟨ conAFA ⟩ ((⇓ f).app U) ⟧⟨ flFA (F.obj U) (G.obj U) ⟩)
           → IsLocallySurjective J FA CA f
-      of_Surjective H = mk (Root.dec (
+      of_Surjective H = mk (Rot.dec (
             in_all λ U. in_all λ s.
               obtain (Surjective.unfold (H (Opposite.op U)) s)
                 λ t e. rw (← e, image_sieve-app f t) (GrothendieckTopology.top-mem J U)))
@@ -489,7 +489,7 @@ pub mod Presheaf where
     is_locally_surjective_comp J ⦃𝒜⦄ ⦃conAFA⦄ {F₃} f₁ f₂ ⦃lsJf₁⦄ ⦃lsJf₂⦄ =
         IsLocallySurjective.mk λ U s.
           let this : Sieve.bind (image_sieve ⦃conAFA = conAFA⦄ f₂ s).arrows
-                (λ _ _ h. image_sieve ⦃conAFA = conAFA⦄ f₁ (Exists.choose h))
+                (λ _ _ h. image_sieve ⦃conAFA = conAFA⦄ f₁ (Exists.chose h))
               ≤ image_sieve ⦃conAFA = conAFA⦄ (f₁ ≫ f₂) s =
             in_all₃ λ V i a.
               obtain
@@ -497,7 +497,7 @@ pub mod Presheaf where
                   ∃₃
                     λ (g : V ⟶⟨ 𝒞 ⟩ W) (f : W ⟶⟨ 𝒞 ⟩ U)
                         (H : El ((image_sieve ⦃conAFA = conAFA⦄ f₂ s).arrows W f)).
-                      El ((image_sieve ⦃conAFA = conAFA⦄ f₁ (Exists.choose H)).arrows V g)
+                      El ((image_sieve ⦃conAFA = conAFA⦄ f₁ (Exists.chose H)).arrows V g)
                       × g ≫ f ≡ i}
                 (dec a)
                 λ (_ : C) h. obtain₃ h λ g w H (left, right). obtain (out_ex left) λ t' ht'.
@@ -507,11 +507,11 @@ pub mod Presheaf where
                           ConcreteCategory.comp_apply ⦃i = conAFA⦄ ((⇓ f₁).app (V ᵒᵖ₀))
                             ((⇓ f₂).app (V ᵒᵖ₀)) t',
                           ConcreteCategory.comp_apply ⦃i = conAFA⦄ (F₃ $₁ w ᵒᵖ₁) (F₃ $₁ g ᵒᵖ₁) s,
-                          out_eq ht', NatTrans.naturality_apply, ← out_eq (Exists.choose_spec H))
+                          out_eq ht', NatTrans.naturality_apply, ← out_eq (Exists.chose_spec H))
                         in_refl)) in
           GrothendieckTopology.superset_covering J this (
             GrothendieckTopology.bind_covering J (image_sieve-mem J f₂ ⦃lsJf = lsJf₂⦄ s)
-              λ Y _ H. image_sieve-mem J f₁ ⦃lsJf = lsJf₁⦄ (Exists.choose H))
+              λ Y _ H. image_sieve-mem J f₁ ⦃lsJf = lsJf₁⦄ (Exists.chose H))
 
   pub mod IsLocallySurjective where
     mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆} {C : Type ℓ₁} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ₁, ℓ₂} C⦄
@@ -1101,7 +1101,7 @@ pub mod Sheaf where
       }
 
       instance pub mere : {φ : F₁ ⟶⟨ Sheafᶜ J 𝒜 ⟩ F₂} → Mere (IsLocallySurjective FA CA φ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub sheaf_to_presheaf-map_iff : (φ : F₁ ⟶⟨ Sheafᶜ J 𝒜 ⟩ F₂)
           → Presheaf.IsLocallySurjective J FA CA (sheaf_to_presheaf J 𝒜 $₁ φ)

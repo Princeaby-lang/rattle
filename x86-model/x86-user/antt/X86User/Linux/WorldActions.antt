@@ -5,7 +5,7 @@ use X86.Base.Address.{Bytes, pageBytes}
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, false, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, false, modNat, mulNat, none,
   some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.{AccessKind}
@@ -55,7 +55,7 @@ actionReads _ _ = []
 
 unfoldable pub State-view : (x : State) (i : Nat) (asked : U64) (signo : Signo) → TaskView
 State-view x i asked signo =
-    let queue = λ (shared : Bool). blockable (
+    let queue = λ (shared : Bol). blockable (
       asked
       &&& sigset (
           List.map (λ (g : SigInfo). g.signo)
@@ -72,14 +72,14 @@ State-view x i asked signo =
     }
 
 -- In a dying process only the mask counts.
-unfoldable pub State-shows : (x : State) (i : Nat) (signo : Signo) (found : TaskView) → Bool
+unfoldable pub State-shows : (x : State) (i : Nat) (signo : Signo) (found : TaskView) → Bol
 State-shows x i signo found =
     List.any x.tasks (λ (t : KernelTask). t.thread == i)
     && found.blocked == (State.task x i).blocked
     && (ThreadGroup-dying x.group || found == State-view x i found.asked signo)
 
 -- Linux may have the page mapped with these rights, or free.
-unfoldable pub MmState-mayHave : (x : MmState) (prot : Option U64) (page : Nat) → Bool
+unfoldable pub MmState-mayHave : (x : MmState) (prot : Option U64) (page : Nat) → Bol
 MmState-mayHave x prot page = elim (Table.get x.pages page) [
   | none ↦ elim prot [
     | none ↦ true
@@ -97,7 +97,7 @@ MmState-mayHave x prot page = elim (Table.get x.pages page) [
 ]
 
 -- Linux may have one such mapping at `p`, or a gap. A stack that is `whole` is one mapping.
-unfoldable pub MmState-mayShow : (x : MmState) (p : PageRange) (prot : Option U64) → Bool
+unfoldable pub MmState-mayShow : (x : MmState) (p : PageRange) (prot : Option U64) → Bol
 MmState-mayShow x p prot =
     let s = x.stack in
     List.all (PageRange.toList p) (MmState-mayHave x prot)
@@ -106,7 +106,7 @@ MmState-mayShow x p prot =
         || PageRange.disjoint p (MainStack-pages s)
         || (p.first == s.low && PageRange.stop p == s.top))
 
-unfoldable pub actionFinds : WorldAction → State → Bool
+unfoldable pub actionFinds : WorldAction → State → Bol
 actionFinds (dropWakes id calm) x =
     Option.all
       (λ (y : State). calm != List.any y.tasks λ (t : KernelTask). State-signalPending y t.thread)
@@ -132,7 +132,7 @@ unfoldable pub ifSignal : (signo : Signo) (f : State → State) (x : State) → 
 ifSignal signo f x = if validSigno signo then f x else x
 
 -- A page is promised no more if it is cut off, or is written and may be a copy.
-unfoldable pub applyAction : WorldAction → (atOnce : Bool) → State → State
+unfoldable pub applyAction : WorldAction → (atOnce : Bol) → State → State
 applyAction (signal id g) atOnce = onPid id (ifSignal g.signo (postExternal g atOnce))
 applyAction (WorldAction.setTimer id timer state) _ = onPid id (setTimer timer state)
 applyAction (expire id timer state g) atOnce =
@@ -171,7 +171,7 @@ applyAction (truncate file size) _ = onEachVm (
         else lost)
 
 -- The values of `atOnce`: a signal may take effect as it arrives, and a wake may be over.
-unfoldable pub WorldAction-timings : WorldAction → List Bool
+unfoldable pub WorldAction-timings : WorldAction → List Bol
 WorldAction-timings (signal _ _) = [ false, true ]
 WorldAction-timings (expire _ _ _ _) = [ false, true ]
 WorldAction-timings (spuriousWake _) = [ false, true ]

@@ -56,23 +56,23 @@ mod _ (signatures : Signatures) where
   doubling before _ (inl same) = rw same (⊑_refl (meaning before))
   doubling before after (inr doubled) = doubled-refines _ before after doubled
 
-  mod _ (pool : List ℕ) where
-    always : {one other : Fun} → one ⊑ other → Refinement (Assumed pool choices) one other
+  mod _ (pol : List ℕ) where
+    always : {one other : Fun} → one ⊑ other → Refinement (Assumed pol choices) one other
     unfolding ◌⊑◌
     always = assuming_more λ _ _. tt
 
     selecting : (before : MidGraph) (after : Graph)
         → Selected (places_at signatures) before after
-        → Refinement (Assumed pool choices) (Mid.meaning before) (meaning after)
+        → Refinement (Assumed pol choices) (Mid.meaning before) (meaning after)
     unfolding RefinesOn
     selecting before after selected =
         assuming_more (λ _ assumed. assumed.1) (Selected-refines _ before after selected)
 
     pub stages_refine : (first expanded : MidGraph) (doubled last : Graph)
-        → IsExpandedFrom first pool expanded
+        → IsExpandedFrom first pol expanded
         → IsSelectedAfter signatures expanded doubled
         → IsAllocatedFrom signatures doubled last
-        → Refinement (Assumed pool choices) (Mid.meaning first) (meaning last)
+        → Refinement (Assumed pol choices) (Mid.meaning first) (meaning last)
     stages_refine _ expanded doubled last middle selection allocation =
         let by = selection.selects in
         let (_, chosen, selects, sweeps) = by.selects.selects in
@@ -85,6 +85,6 @@ mod _ (signatures : Signatures) where
             ⊑_trans _ _ _ allocation.allocates.1
               (sweeping allocation.allocated last allocation.shortens))) in
         Refinement-trans _ _ _ (always middle.simplifies) (
-          Refinement-trans _ _ _ (assuming_more (λ _ assumed. assumed.0) middle.pools) (
+          Refinement-trans _ _ _ (assuming_more (λ _ assumed. assumed.0) middle.pols) (
             Refinement-trans _ _ _ (always late)
               (Refinement-trans _ _ _ (selecting _ chosen selects) (always back))))

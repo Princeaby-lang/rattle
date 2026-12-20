@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Equalities that are looked for: by conversion, and across the parts that keep two terms apart.
+//! Equalities that are loked for: by conversion, and across the parts that keep two terms apart.
 
-use super::proof::P;
+use super::prof::P;
 use super::says::{Says, St};
 use super::search::Goal;
 use super::splits::Split;
@@ -48,7 +48,7 @@ undone! {
         calls: Lists<(Head, N, usize), N>,
         called: Once<(Head, N, usize)>,
         seen_calls: Number,
-        /// how many terms were in sight when functions at two arguments were last looked for
+        /// how many terms were in sight when functions at two arguments were last loked for
         two_at: Number,
         opened: Number,
         shown: Once<N>,
@@ -61,8 +61,8 @@ undone! {
         beside_code: Lists<N, Function>,
         joins: Number,
         seen: Number,
-        /// the `epoch` at which codes were last compared; how far the case had grown when two other means last looked (`has_grown`)
-        looked_at: [Number; 3],
+        /// the `epoch` at which codes were last compared; how far the case had grown when two other means last loked (`has_grown`)
+        loked_at: [Number; 3],
         at_variables: Once<(N, N, u64)>,
         asked: Now<Option<Split>>,
         /// how many comparisons at new variables are under way
@@ -73,10 +73,10 @@ undone! {
 /// What lasts for the search.
 #[derive(Default)]
 pub struct Kept {
-    convert: Map<(N, N, bool), Option<bool>>,
+    convert: Map<(N, N, bol), Option<bol>>,
     in_vain: u64,
     /// for each term, its *outline*: a hash of its tree with all code left blank; and whether it holds code
-    outlines: Map<N, (u64, bool)>,
+    outlines: Map<N, (u64, bol)>,
     /// functions that were proved equal at new variables
     equal: Map<(N, N), P>,
     spent: u64,
@@ -84,7 +84,7 @@ pub struct Kept {
 
 /// The pairs of classes that have been gone through, each with whether only gaps keep it apart, and the most there may be.
 struct Left {
-    met: Map<(N, N), bool>,
+    met: Map<(N, N), bol>,
     most: usize,
 }
 
@@ -93,9 +93,9 @@ struct Left {
 enum Gap {
     Numbers(N, N),
     Functions(N, N),
-    /// two proofs of one proposition, with their path; two values whose proofs have types that move
-    Proofs(P),
-    OverProofs(N, N),
+    /// two profs of one proposition, with their path; two values whose profs have types that move
+    Profs(P),
+    OverProfs(N, N),
     Unread(N),
     Record(N),
     Flat(N),
@@ -163,17 +163,17 @@ impl Search<'_, '_, '_> {
         };
         let fields = self.tc.m.tele(ty, FIELDS);
         let mut plain = || !self.tc.m.named_later(fields).contains(&true);
-        let plain = self.ground || self.how.means.proofs || plain();
-        self.met.wants.proofs |= public && !plain && !self.call.for_search;
+        let plain = self.ground || self.how.means.profs || plain();
+        self.met.wants.profs |= public && !plain && !self.call.for_search;
         (public && plain).then_some(Gap::Record(n))
     }
 
-    pub fn show_unread(&mut self, n: N) -> bool {
+    pub fn show_unread(&mut self, n: N) -> bol {
         self.show(Gap::Unread(n))
     }
 
     /// Whether anything new was shown.
-    fn show(&mut self, it: Gap) -> bool {
+    fn show(&mut self, it: Gap) -> bol {
         self.sought.opened.0 += 1;
         match it {
             Gap::Unread(n) if self.sought.shown.insert(n) => {
@@ -188,7 +188,7 @@ impl Search<'_, '_, '_> {
         }
     }
 
-    pub fn is_code(&self, n: N) -> bool {
+    pub fn is_code(&self, n: N) -> bol {
         let code = |n| matches!(self.head(n), Head::Code(..) | Head::Unknown(_));
         code(n) || self.form(n).is_some_and(code)
     }
@@ -198,14 +198,14 @@ impl Search<'_, '_, '_> {
         match self.head(n) {
             Head::App => {
                 let (f, args) = self.spine(n);
-                (Head::App, Some(self.root(f)), args)
+                (Head::App, Some(self.rot(f)), args)
             }
             head => (head, None, self.kids(n).to_vec()),
         }
     }
 
     /// For each part: whether it is code, or an instance that has unfolded.
-    fn compared_whole(&mut self, n: N, parts: &[N]) -> Vec<bool> {
+    fn compared_whole(&mut self, n: N, parts: &[N]) -> Vec<bol> {
         let head = self.node(self.spine(n).0).val;
         let record = |s: &Self, it| matches!(s.form(it).map(|it| s.head(it)), Some(Head::Rec(_)));
         let whole = |(k, &it)| {
@@ -215,7 +215,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether two terms have one type and convert: within `A_LOOK`, or `at_length` on half the steps that are left, up to `IN_VAIN`.
-    pub fn convert(&mut self, a: N, b: N, at_length: bool) -> bool {
+    pub fn convert(&mut self, a: N, b: N, at_length: bol) -> bol {
         let at_length = at_length && self.of_sought.in_vain < IN_VAIN;
         if let Some(&known) = self.of_sought.convert.get(&(a, b, at_length)) {
             return known.or_broken(&self.broken) == Some(true);
@@ -223,7 +223,7 @@ impl Search<'_, '_, '_> {
         let (s, t, depth) = (self.type_of(a), self.type_of(b), self.cx.depth as usize);
         let (x, y) = (self.shown(a), self.shown(b));
         let typed = s.some().zip(t.some());
-        let look = |tc: &mut crate::Tc| {
+        let lok = |tc: &mut crate::Tc| {
             typed.is_some_and(|_| tc.m.conv_ty(depth, s, t) && tc.m.conv(depth, s, x, y))
         };
         let left = self.until.saturating_sub(self.steps()) / 2;
@@ -231,7 +231,7 @@ impl Search<'_, '_, '_> {
             self.steps(),
             left.min(IN_VAIN.saturating_sub(self.of_sought.in_vain)),
         );
-        let found = (self.tc).a_look(if at_length { left.max(A_LOOK) } else { A_LOOK }, look);
+        let found = (self.tc).a_lok(if at_length { left.max(A_LOOK) } else { A_LOOK }, lok);
         if found != Some(true) {
             self.of_sought.in_vain += self.steps() - began;
         }
@@ -242,11 +242,11 @@ impl Search<'_, '_, '_> {
         found == Some(true)
     }
 
-    pub fn join_if_they_convert(&mut self, a: N, b: N) -> bool {
+    pub fn join_if_they_convert(&mut self, a: N, b: N) -> bol {
         self.join_if_so(a, b, false)
     }
 
-    fn join_if_so(&mut self, a: N, b: N, at_length: bool) -> bool {
+    fn join_if_so(&mut self, a: N, b: N, at_length: bol) -> bol {
         let found = self.convert(a, b, at_length);
         if found {
             let path = self.converts(a, b);
@@ -256,7 +256,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Compares by conversion the calls, types and values that differ only in code, in unfolded instances or in `Head::Unknown`.
-    pub fn compare_codes(&mut self) -> Try<bool> {
+    pub fn compare_codes(&mut self) -> Try<bol> {
         let (mut moved, mut more) = (Vec::new(), false);
         while let Some(&n) = self.equal.seen.get(self.sought.seen.at()) {
             self.sought.seen.0 += 1;
@@ -267,41 +267,41 @@ impl Search<'_, '_, '_> {
             let applied = |it| self.head(it) == Head::App && self.kid(it, 0) == n;
             let goes_on = self.head(n) == Head::App && self.users_of(n).any(applied);
             if holds && !goes_on {
-                let on = matches!(head, Head::Elim(_)).then(|| self.root(parts[0]));
+                let on = matches!(head, Head::Elim(_)).then(|| self.rot(parts[0]));
                 let it = (head, f.or(on));
                 self.sought.with_code.push(it, n);
                 self.sought.functions.insert(it);
                 for part in parts.into_iter().chain(f) {
-                    self.sought.beside_code.push(self.root(part), it);
+                    self.sought.beside_code.push(self.rot(part), it);
                 }
                 moved.push(it);
             }
         }
         let mut stayed = Set::default();
-        while let Some(&(gone, root)) = self.equal.joined.get(self.sought.joins.at()) {
+        while let Some(&(gone, rot)) = self.equal.joined.get(self.sought.joins.at()) {
             self.sought.joins.0 += 1;
-            if stayed.insert(root) {
-                moved.extend(self.sought.beside_code.get(&root));
+            if stayed.insert(rot) {
+                moved.extend(self.sought.beside_code.get(&rot));
             }
             for it in self.sought.beside_code.get(&gone).to_vec() {
                 self.toil(2);
-                self.sought.beside_code.push(root, it);
+                self.sought.beside_code.push(rot, it);
                 moved.push(it);
                 for n in self.sought.with_code.get(&(it.0, Some(gone))).to_vec() {
-                    self.toil(1 + self.sought.with_code.get(&(it.0, Some(root))).len() as u64 / 16);
-                    if !self.sought.with_code.get(&(it.0, Some(root))).contains(&n) {
-                        self.sought.with_code.push((it.0, Some(root)), n);
+                    self.toil(1 + self.sought.with_code.get(&(it.0, Some(rot))).len() as u64 / 16);
+                    if !self.sought.with_code.get(&(it.0, Some(rot))).contains(&n) {
+                        self.sought.with_code.push((it.0, Some(rot)), n);
                     }
                 }
             }
         }
         let epoch = self.epoch();
-        if std::mem::replace(&mut self.sought.looked_at[0].0, epoch) != epoch {
+        if std::mem::replace(&mut self.sought.loked_at[0].0, epoch) != epoch {
             moved = self.sought.functions.all().to_vec();
         }
         self.toil(moved.len() as u64);
         let mut once = Set::default();
-        let moved = moved.iter().map(|it| (it.0, it.1.map(|n| self.root(n))));
+        let moved = moved.iter().map(|it| (it.0, it.1.map(|n| self.rot(n))));
         let waits =
             |it: &Function| it.0 == Head::App || it.1.is_none_or(|on| self.form(on).is_none());
         let moved = moved.filter(|&it| once.insert(it)).filter(waits);
@@ -312,7 +312,7 @@ impl Search<'_, '_, '_> {
             let (head, f, parts) = self.taken_apart(n);
             self.toil(parts.len() as u64);
             let whole = self.compared_whole(n, &parts);
-            let rest = (parts.iter().zip(whole)).map(|it| (!it.1).then(|| self.root_alike(*it.0)));
+            let rest = (parts.iter().zip(whole)).map(|it| (!it.1).then(|| self.rot_alike(*it.0)));
             let others = shapes.entry((head, f, Vec::from_iter(rest))).or_default();
             let twin = |&it: &N| self.same(it, n) && self.congruent(it, n);
             if others.iter().any(twin) {
@@ -334,7 +334,7 @@ impl Search<'_, '_, '_> {
         Ok(more)
     }
 
-    fn outline(&mut self, n: N) -> (u64, bool) {
+    fn outline(&mut self, n: N) -> (u64, bol) {
         self.probe();
         if let Head::Code(..) | Head::Unknown(_) | Head::Unread(_) = self.head(n) {
             return (0, true);
@@ -350,7 +350,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A call, a type or a value that differs from one in sight only in code, however deep that lies, is the same if the two convert.
-    fn join_a_like_outline(&mut self, n: N) -> bool {
+    fn join_a_like_outline(&mut self, n: N) -> bol {
         let whole = match self.head(n) {
             Head::App
             | Head::Data(..)
@@ -377,7 +377,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Joins the parts of two terms of one shape that are `compared_whole`, if all convert.
-    fn join_codes(&mut self, a: N, b: N) -> bool {
+    fn join_codes(&mut self, a: N, b: N) -> bol {
         if let Head::Elim(_) = self.head(a) {
             return self.join_matches(a, b);
         }
@@ -392,7 +392,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Cases have no type of their own, so the matches are compared, at one subject.
-    fn join_matches(&mut self, a: N, b: N) -> bool {
+    fn join_matches(&mut self, a: N, b: N) -> bol {
         let (x, y) = (self.kid(a, 0), self.kid(b, 0));
         if x == y {
             return self.join_if_so(a, b, true);
@@ -415,13 +415,13 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether only gaps keep two terms apart; `found` gets them.
-    fn gaps(&mut self, (a, b): (N, N), calls: u32, left: &mut Left, found: &mut Vec<Gap>) -> bool {
+    fn gaps(&mut self, (a, b): (N, N), calls: u32, left: &mut Left, found: &mut Vec<Gap>) -> bol {
         self.probe();
         self.toil(1);
         if self.alike(a, b) {
             return true;
         }
-        let classes = (self.root(a), self.root(b));
+        let classes = (self.rot(a), self.rot(b));
         if let Some(&known) = left.met.get(&classes) {
             return known;
         } else if left.met.len() >= left.most {
@@ -439,25 +439,25 @@ impl Search<'_, '_, '_> {
         calls: u32,
         left: &mut Left,
         found: &mut Vec<Gap>,
-    ) -> bool {
+    ) -> bol {
         let number = self.is_a_number(a);
         if number && self.is_a_number(b) && self.value(a) == self.value(b) {
             found.push(Gap::Numbers(a, b));
             return true;
-        } else if !number && let Some(path) = self.equal_proofs(a, b) {
-            found.push(Gap::Proofs(path));
+        } else if !number && let Some(path) = self.equal_profs(a, b) {
+            found.push(Gap::Profs(path));
             return true;
         } else if let Some(mut pairs) = self.like_fields(a, b) {
             let (all, had, x) = (pairs.len(), found.len(), self.form(a).expect("a value"));
             let mut place = 0..;
             pairs.retain(|&(u, v)| {
                 let k = place.next().expect("a place");
-                self.alike(u, v) || self.have_one_type(x, k, u, v) || !self.may_be_a_proof(u)
+                self.alike(u, v) || self.have_one_type(x, k, u, v) || !self.may_be_a_prof(u)
             });
             let moved = pairs.len() < all;
             let closed = (pairs.into_iter()).all(|it| self.gaps(it, calls, left, found));
             if closed && moved && found.len() == had {
-                found.push(Gap::OverProofs(x, self.form(b).expect("a value")));
+                found.push(Gap::OverProfs(x, self.form(b).expect("a value")));
             }
             return closed;
         } else if matches!(self.head(a), Head::Code(Code::Cases, _)) && self.head(a) == self.head(b)
@@ -491,7 +491,7 @@ impl Search<'_, '_, '_> {
             (n, args) = (self.kid(n, 0), args + 1);
         }
         match head {
-            Head::App => Some((head, self.root(n), args)),
+            Head::App => Some((head, self.rot(n), args)),
             Head::Elim(_) => Some((self.head(self.kid(n, 1)), N(0), 0)),
             Head::Op(_) | Head::Proj(_) | Head::Data(..) | Head::Record(..) | Head::Path => {
                 Some((head, N(0), 0))
@@ -520,15 +520,15 @@ impl Search<'_, '_, '_> {
         (self.says(goal.part) != Says::Empty).then_some(())?;
         let tops = self.terms_of(goal.part);
         let all = self.all_within(&tops);
-        Some(all.into_iter().map(|n| self.root(n)).collect())
+        Some(all.into_iter().map(|n| self.rot(n)).collect())
     }
 
     /// Pairs of calls in sight of one function that are not the same: each chosen call with the first few others. `of`: the terms whose
-    /// functions are looked at, if not all.
+    /// functions are loked at, if not all.
     fn pairs_of_calls(
         &mut self,
         of: Option<Vec<N>>,
-        mut chosen: impl FnMut(&mut Self, N) -> bool,
+        mut chosen: impl FnMut(&mut Self, N) -> bol,
     ) -> Vec<(N, N)> {
         let written = |s: &Self, n| s.function_of(n).map(|it| (it.0, s.spine_head(n), it.2));
         while let Some(&n) = self.equal.seen.get(self.sought.seen_calls.at()) {
@@ -545,11 +545,11 @@ impl Search<'_, '_, '_> {
         let wanted = of.map(|all| Set::from_iter(all.iter().filter_map(|&n| self.function_of(n))));
         let (mut groups, mut place, mut met) =
             (Vec::<Vec<N>>::new(), Map::default(), Map::default());
-        let mut looked = self.sought.called.all().len();
+        let mut loked = self.sought.called.all().len();
         for &(head, f, args) in self.sought.called.all() {
             let (calls, f) = (
                 self.sought.calls.get(&(head, f, args)),
-                (head, self.root(f), args),
+                (head, self.rot(f), args),
             );
             let f = if head == Head::App {
                 f
@@ -563,13 +563,13 @@ impl Search<'_, '_, '_> {
                 // (a call stands for another of its class, unless their last parts have two types, or, among the first few, other
                 // constructors build their parts)
                 let last = |it: N| self.kids(it).last().copied().unwrap_or(it);
-                let its: &mut Vec<N> = met.entry((f, self.root(n))).or_default();
+                let its: &mut Vec<N> = met.entry((f, self.rot(n))).or_default();
                 let few = head == Head::App && its.len() < BUILT_OTHERWISE;
                 let across = |&it: &N| {
                     self.alike(last(it), last(n)) && !self.same(last(it), last(n))
                         || few && self.built_otherwise(it, n)
                 };
-                looked += 1;
+                loked += 1;
                 if its.iter().all(across) {
                     its.push(n);
                     let at = *place.entry(f).or_insert(groups.len());
@@ -578,7 +578,7 @@ impl Search<'_, '_, '_> {
                 }
             }
         }
-        self.toil(looked as u64);
+        self.toil(loked as u64);
         let (mut all, most) = (Vec::new(), if self.ground { usize::MAX } else { OTHERS });
         for group in groups.into_iter().filter(|it| it.len() > 1) {
             if self.head(group[0]) == Head::App && self.type_head(group[0]).tag() == Tag::Pi {
@@ -602,7 +602,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// At some place among the parts of the two calls stand values of two constructors.
-    fn built_otherwise(&self, a: N, b: N) -> bool {
+    fn built_otherwise(&self, a: N, b: N) -> bol {
         let (xs, ys) = (self.taken_apart(a).2, self.taken_apart(b).2);
         let (mut todo, mut left) = (Vec::from_iter(xs.into_iter().zip(ys)), PARTS);
         while let Some((x, y)) = todo.pop().filter(|_| left > 0) {
@@ -626,7 +626,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// One of its parts, through constructors and records, might be split on or opened.
-    fn holds_what_is_shut(&mut self, n: N) -> bool {
+    fn holds_what_is_shut(&mut self, n: N) -> bol {
         let (mut todo, mut left) = (self.taken_apart(n).2, PARTS);
         while let Some(it) = todo.pop().filter(|_| left > 0) {
             left -= 1;
@@ -647,10 +647,10 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether the case has grown, or idle splits have become due, since this was last asked by the means `k`.
-    fn has_grown(&mut self, k: usize) -> bool {
+    fn has_grown(&mut self, k: usize) -> bol {
         let now = (self.equal.seen.len() + self.equal.joined.len() + self.facts.all.len()) as u64;
         let now = now + self.epoch() + u64::from(self.premises.idle.0);
-        std::mem::replace(&mut self.sought.looked_at[k].0, now) != now
+        std::mem::replace(&mut self.sought.loked_at[k].0, now) != now
     }
 
     fn gaps_between_calls(&mut self, (a, b): (N, N), calls: u32) -> Option<Vec<Gap>> {
@@ -667,7 +667,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Reads the unread values in sight that are known equal to another term.
-    pub fn read_what_is_equated(&mut self) -> bool {
+    pub fn read_what_is_equated(&mut self) -> bol {
         while let Some(&n) = self.equal.seen.get(self.sought.seen_unread.at()) {
             self.sought.seen_unread.0 += 1;
             if let Head::Unread(_) = self.head(n) {
@@ -682,13 +682,13 @@ impl Search<'_, '_, '_> {
     }
 
     /// Where one function stands at two arguments, one of unknown form is split on or opened.
-    pub fn two_arguments(&mut self) -> Try<bool> {
+    pub fn two_arguments(&mut self) -> Try<bol> {
         if self.read_what_is_equated() {
             return Ok(true);
         } else if !self.has_grown(1) {
             return Ok(false);
         }
-        // (a try looks at the functions of what it has brought)
+        // (a try loks at the functions of what it has brought)
         let new = (self.tries > 0).then(|| self.equal.seen[self.sought.two_at.at()..].to_vec());
         for pair in self.pairs_of_calls(new, Self::holds_what_is_shut) {
             let found = self.gaps_between_calls(pair, 0).unwrap_or_default();
@@ -705,14 +705,14 @@ impl Search<'_, '_, '_> {
 
     /// Where two terms that are wanted equal, or two calls near the goal, differ only in some parts, these are joined, opened, split on
     /// or compared at new variables.
-    pub fn join_across(&mut self, goal: Goal) -> Try<bool> {
+    pub fn join_across(&mut self, goal: Goal) -> Try<bol> {
         if !self.has_grown(2) {
             return Ok(false);
         }
         let calls = if self.ground { u32::MAX } else { CALLS };
         // (a comparison inside another concerns what the outer one has exposed)
         let (inner, near) = (self.sought.comparing.0 > 0, self.near(goal));
-        let is_near = |s: &Self, n| near.as_ref().is_none_or(|it| it.contains(&s.root(n)));
+        let is_near = |s: &Self, n| near.as_ref().is_none_or(|it| it.contains(&s.rot(n)));
         let serves = |s: &Self, (a, b)| !inner || is_near(s, a) && is_near(s, b);
         let (far, mut more) = (self.how.means.more, false);
         if self.ground && !(far || inner || self.met.wants.more) {
@@ -768,7 +768,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Closes them up to the first that stays. Whether anything was added or asked.
-    fn close_the_gaps(&mut self, all: Vec<Gap>) -> Try<bool> {
+    fn close_the_gaps(&mut self, all: Vec<Gap>) -> Try<bol> {
         let mut more = false;
         for gap in all {
             if !self.close_the_gap(gap)? {
@@ -782,7 +782,7 @@ impl Search<'_, '_, '_> {
         Ok(more)
     }
 
-    fn close_the_gap(&mut self, it: Gap) -> Try<bool> {
+    fn close_the_gap(&mut self, it: Gap) -> Try<bol> {
         let split = match it {
             Gap::Numbers(a, b) => match self.follows_eq(a, b)? {
                 Some(path) => {
@@ -791,13 +791,13 @@ impl Search<'_, '_, '_> {
                 }
                 None => Split::Equal(a, b),
             },
-            Gap::Proofs(path) => {
+            Gap::Profs(path) => {
                 self.join(path);
                 return Ok(true);
             }
-            Gap::OverProofs(a, b) => {
-                self.met.proofs_apart = true;
-                return Ok(self.join_over_proofs(a, b).is_some());
+            Gap::OverProfs(a, b) => {
+                self.met.profs_apart = true;
+                return Ok(self.join_over_profs(a, b).is_some());
             }
             Gap::Flat(n) if self.waits_as_idle(n) => return Ok(false),
             Gap::Flat(n) => Split::Term(n),
@@ -809,9 +809,9 @@ impl Search<'_, '_, '_> {
     }
 
     /// Joins two functions if they convert, or are proved equal at new arguments.
-    pub fn at_new_variables(&mut self, a: N, b: N) -> Try<bool> {
+    pub fn at_new_variables(&mut self, a: N, b: N) -> Try<bol> {
         let (s, t) = (self.type_of(a), self.type_of(b));
-        let (x, y) = (self.root(a), self.root(b));
+        let (x, y) = (self.rot(a), self.rot(b));
         let key = (x.min(y), x.max(y), self.epoch());
         if !self.sought.at_variables.insert(key) || !self.one_type(s, t) {
             return Ok(false);

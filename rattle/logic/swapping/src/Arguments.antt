@@ -43,11 +43,11 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Padding {𝓁} use pick_share
 from RattleSep.Places.Typing use is_int, is_non_null, size_fits
 from RattleSep.Script {𝓁} use putting_off, resuming, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', drop_emp, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSwapping.Bytes {𝓁} use numbers_at
 from RattleSwapping.Entries {𝓁} use AreLeft, Lent, Matches, Slot, a_place, a_scalar, pieces_in
 from RattleSwapping.Places {𝓁} use
@@ -70,7 +70,7 @@ from RattleTypes.Slice.Lengths {𝓁} use is_as_long
 from RattleTypes.Slice.References {𝓁} use mut_array_facts, mut_slice_out, ref_slice_out
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -83,7 +83,7 @@ Held kind it p =
     Found kind it p.address × Share × Fits (area p.address (size_of kind) (count_of kind) false)
 
 abbrev pub lent_of :
-    (kind : Kind) (it : Value kind) (p : Pointer) (is_writable : Bool) → Held kind it p → Slot
+    (kind : Kind) (it : Value kind) (p : Pointer) (is_writable : Bol) → Held kind it p → Slot
 lent_of kind _ p is_writable own = a_place (record {
   place = record {
     start = p;
@@ -119,7 +119,7 @@ Opened (shared_slice_shape kind) m v = HeldSlice kind m v
 Opened (unique_slice_shape kind) m v = HeldSlice kind (mut_now m) v
 
 abbrev pub slice_slots :
-    (kind : Kind) (m : Model) (v : MirValue) (is_writable : Bool) → HeldSlice kind m v → List Slot
+    (kind : Kind) (m : Model) (v : MirValue) (is_writable : Bol) → HeldSlice kind m v → List Slot
 slice_slots kind m v is_writable own =
     [ lent_of (as_array kind m) (elements kind m) (start_of v) is_writable own.0,
       a_scalar (word size64 (length (elements kind m))) ]
@@ -161,7 +161,7 @@ EndsAs memory π (unique_slice_shape kind) m v =
       (start_of v).address memory
 EndsAs _ _ _ _ _ = Unit {0}
 
--- ## What the author's proof is told
+-- ## What the author's prof is told
 
 mod _ (π : Ends) where
   pub are_valid : (shapes : List Shape) (m : Model) (values : Values)
@@ -246,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   IsTyped (unique_shape _) _ v = HasType non_null_type v
   IsTyped _ _ v = IsSliceValue v
 
-abbrev pub is_slice : Shape → Bool
+abbrev pub is_slice : Shape → Bol
 is_slice (shared_slice_shape _) = true
 is_slice (unique_slice_shape _) = true
 is_slice _ = false
@@ -276,7 +276,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           in_range)
 
   slice_pieces :
-      (kind : Kind) (m : Model) (v : MirValue) (is_writable : Bool) (own : HeldSlice kind m v)
+      (kind : Kind) (m : Model) (v : MirValue) (is_writable : Bol) (own : HeldSlice kind m v)
       → IsSliceValue v
       → (parameters : List Parameter) (values : List MirValue) (rest : List Slot)
       → pieces_of parameters values ≡ some (pieces_in rest)
@@ -390,7 +390,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     on_loan_lends _ _ _ _ there is_low =
         pick_share _ _
         ⨾ for_each λ q.
-          choosing _ (there, q, is_low)
+          chosing _ (there, q, is_low)
             (mono alone (
               for_all λ _. putting_off _ _ (
                 entailed (mono itself (first _) ⨾ applied _ ⨾ alone)
@@ -432,7 +432,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   ⨾ tracks_ends γ y.0
                   ⨾ observed_mono λ _ same. subst (Ended ready.0) (sym same) (y.1, kept)))
       finish [ "it", "opened" ] (
-          choosing _ (z.0, whole, place_fits flat p z.1)
+          chosing _ (z.0, whole, place_fits flat p z.1)
             (mono alone (for_all λ ready. putting_off _ _ (closes ready))))
 
     ending_so :
@@ -468,7 +468,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   ∙ ap some (
                       sym ((as_a_scalar kind is_scalar).is_passed _ ∙ ap (scalar_with kind) it.1))))
       finish [ "alive" ] (
-          choosing _ is_open (
+          chosing _ is_open (
             add_emp
             ⨾ mono itself
                 (for_all λ _. putting_off _ _ (entailed (mono itself (observed_always λ _. tt))))))
@@ -482,7 +482,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     one_lends τ _ _ m v (unique_shape kind) flat lasts _ =
         unique_lends τ kind _ m v flat lasts (λ _. Unit {0}) (λ _. forget ⨾ give tt)
         ▸ entailed (
-            for_each λ own. choosing _ own (
+            for_each λ own. chosing _ own (
               ending_so τ (own_slots (unique_shape kind) m v own) (HasValue kind (pointer_of v))
                 (λ memory π. EndsAs memory π (unique_shape kind) m v × Unit {0})
                 (λ memory π. EndsAs memory π (unique_shape kind) m v) λ _ _ both. both.0))
@@ -504,7 +504,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       finish [ "it" ] (
           on_loan_lends τ (array kind n) (elements kind m) p z.0
             (omega only (known.1, size, space), omega only (known.2, size, space))
-          ⨾ for_each λ own. choosing _ (own, same) itself)
+          ⨾ for_each λ own. chosing _ (own, same) itself)
     one_lends τ type name m v (unique_slice_shape kind) flat lasts _ = by do
       begin [ "it", "alive" ]
       let T = inner_name (unique_slice_shape kind) name
@@ -529,7 +529,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let Is = λ (memory : Memory) (x : Model).
           IsTheValue (array kind n) (elements kind x) (start_of v).address memory
       finish [ "it" ] (
-          choosing _ (own, same)
+          chosing _ (own, same)
             (ending_so τ (own_slots (unique_slice_shape kind) m v (own, same))
               (HasValue (array kind n) (start_of v))
               (λ memory π. Is memory (π (mut_name m)) × HasLength n (π (mut_name m)))
@@ -553,7 +553,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (λ memory. ForEach (IsReady memory) shapes m values)
               λ memory π. ForEach (EndsAs memory π) shapes m values
     all_lend [] _ _ _ _ _ _ _ _ = entailed (
-        choosing _ tt (
+        chosing _ tt (
           mono itself
             (for_all λ _. putting_off _ _ (entailed (mono itself (observed_always λ _. tt))))))
     all_lend (shape ∷ rest) τ types names m values flat last typed = by do
@@ -591,7 +591,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "tail" ] [ "b", "tail" ] itself
       have [ "a", "b" ] [ "bytes" ] (held_together as_found a b)
       finish [ "bytes", "head", "tail" ] (
-          choosing _ (own, each)
+          chosing _ (own, each)
             (mono itself (
               for_all λ z.
                 mono (picking _ (z.0, z.1.0)) (picking _ (z.0, z.1.1))

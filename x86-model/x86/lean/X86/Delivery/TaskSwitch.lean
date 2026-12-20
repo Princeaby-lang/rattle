@@ -21,12 +21,12 @@ inductive TaskSwitch
 
 namespace TaskSwitch
 
-def external : TaskSwitch → Bool
+def external : TaskSwitch → Bol
   | .interrupt e _ => e.setsExt
   | _ => false
 
 /-- INT1 is an instruction, though its faults are marked external. -/
-def byInstruction : TaskSwitch → Bool
+def byInstruction : TaskSwitch → Bol
   | .interrupt (.exception (.debug .int1)) _ => true
   | how => !how.external
 
@@ -52,7 +52,7 @@ def refuse {α : Type} (code : ErrorCode) : TaskSwitch → Sem α
     raise (.invalidTss code)
   | _ => raise (.generalProtection code)
 
-def popsShadow (r : Regs) : TaskSwitch → Bool
+def popsShadow (r : Regs) : TaskSwitch → Bol
   | .resume => r.shadowActive
   | _ => false
 
@@ -66,10 +66,10 @@ def admit (how : TaskSwitch) (s : Selector) : Sem Tss := do
   | some d => do
     let r ← regs
     stuckIf (r.cr4.cet && d.hasType r how.expected && (← quirk .taskSwitchBreaksShadow))
-    let checks : List (Bool × Sem Unit) := [(!d.hasType r how.expected, how.refuse code),
+    let checks : List (Bol × Sem Unit) := [(!d.hasType r how.expected, how.refuse code),
       (!d.present, raise (.segmentNotPresent code)),
       (d.limit.toNat <ᵇ (← leastLimit d.systemSize), raise (.invalidTss code))]
-    let shadow : List (Bool × Sem Unit) :=
+    let shadow : List (Bol × Sem Unit) :=
       [(r.cr4.cet && d.systemSize == .b16, raise (.invalidTss code)),
        (how.popsShadow r && r.ssp.toNat % 8 != 0, raise r.tr.invalidTss)]
     -- An SVM host may also see it before the check of the limit.
@@ -126,9 +126,9 @@ def leaveShadow (how : TaskSwitch) (old new : Tss) : Sem (Option ShadowFrame) :=
 /-- The accesses may come in any order, and CR3 changes among them (SDM 3B 25.28.3). For both
 vendors they are listed in AMD's order, which reads the first field (CR3 in a 32-bit task) once
 early and again last. Returns the trap bit. -/
-def exchange (how : TaskSwitch) (old new : Tss) : Sem Bool := do
+def exchange (how : TaskSwitch) (old new : Tss) : Sem Bol := do
   let reads := (new.slots.drop 1 ++ new.slots.take 1).map fun x => new.restore x.1 x.2
-  let early ← anyBool
+  let early ← anyBol
   let trap ← if early then new.trapsOnEntry 32 else pure false
   parModifyLocking ((how.writes old new ++ [void (new.read Tss.firstField)]).map unchanged ++ reads)
   if early then pure trap else new.trapsOnEntry 32
@@ -181,8 +181,8 @@ def loseRegisters (how : TaskSwitch) (new : Tss) : Sem Unit := do
   let r ← regs
   persist fun saved => { r with cr3 := saved.cr3 }
   maybe do
-    let root := Bits.zext 64 (← anyBits 32)
-    persist fun s => { s with cr3 := .ofBits root }
+    let rot := Bits.zext 64 (← anyBits 32)
+    persist fun s => { s with cr3 := .ofBits rot }
 
 /-- Let the trap wait for the handler of a fault, as it does after a load of SS. -/
 def postponeTrap : Sem Unit := do
@@ -190,18 +190,18 @@ def postponeTrap : Sem Unit := do
   persist fun r => { setDue .perhaps r with interruptShadow := .movSs }
 
 def marked (how : TaskSwitch) (e : Exception) : Sem Exception := do
-  pure (e.withExternal (how.external && (← anyBool)))
+  pure (e.withExternal (how.external && (← anyBol)))
 
 /-- A fault in the new task. The manuals do not say whether the delivery that asked for the
 switch, even of a double fault, has ended. A benign delivery escalates nothing, and marks the
 switch for `mayBeInNewTask`. -/
-def fail {α : Type} (how : TaskSwitch) (trap : Bool) (e : Exception) : Sem α := do
+def fail {α : Type} (how : TaskSwitch) (trap : Bol) (e : Exception) : Sem α := do
   when trap (maybe postponeTrap)
   maybe (persist fun r => { r with delivering := some .benign })
   raise (← how.marked e)
 
 /-- The local breakpoints may not have been cleared yet. -/
-def failLate {α : Type} (how : TaskSwitch) (before : Regs) (trap : Bool) (e : Exception) :
+def failLate {α : Type} (how : TaskSwitch) (before : Regs) (trap : Bol) (e : Exception) :
     Sem α := do
   maybe (persist fun r => { r with debug.dr7 := before.debug.dr7 })
   how.fail trap e
@@ -213,7 +213,7 @@ def loseGpr (g : Gpr) : Sem Unit := do
 /-- A fault in the exchange belongs to either task. A protection fault is reported as itself,
 without its selector, or as an invalid task, and may lose R8 to R11. -/
 def failEarly {α : Type} (how : TaskSwitch) (old new : Tss) (e : Exception) : Sem α := do
-  let trap ← if ← anyBool then onFault (new.trapsOnEntry 32) fun _ => pure false else pure false
+  let trap ← if ← anyBol then onFault (new.trapsOnEntry 32) fun _ => pure false else pure false
   let fault ← anyOf e.inTask [e, e.withoutIndex]
   how.abandon old new
   when e.protectionIndex.isSome (Sem.forM loseGpr [.r8, .r9, .r10, .r11])
@@ -227,7 +227,7 @@ def pushErrorCode (new : Tss) : TaskSwitch → Sem Unit
   | .interrupt _ (some code) => do
     let r ← regs
     let n ← anyOf new.bits [stackBits r, if r.mode == .protected32 then 32 else 16]
-    store (← frameSlot (← anyBool) n 1) (Bits.zext n code)
+    store (← frameSlot (← anyBol) n 1) (Bits.zext n code)
     moveStack (-Bits.ofNat 64 (n / 8))
   | _ => pure ()
 
@@ -242,14 +242,14 @@ def startShadow (how : TaskSwitch) (new : Tss) (before : Regs) (frame : Option S
 
 /-- A bad target faults before the push, after it, or when it is fetched. The trap bit may be
 read again last. -/
-def start (how : TaskSwitch) (new : Tss) (trap : Bool) : Sem Bool := do
+def start (how : TaskSwitch) (new : Tss) (trap : Bol) : Sem Bol := do
   let target := maybe (checkTarget (← regs).rip)
   target
   when how.byInstruction (fence .discardRewritten)
   how.pushErrorCode new
   maybe commit
   target
-  if ← anyBool then new.trapsOnEntry 16 else pure trap
+  if ← anyBol then new.trapsOnEntry 16 else pure trap
 
 /-- The trap on entry may also report a single step. Single-stepping a switch from a task to
 itself is not modelled. -/

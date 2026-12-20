@@ -39,35 +39,35 @@ from RattleDenotation.Expressions use Locals
 from RattleIntegers.Integer use eqb_ℤ, leb_ℤ, ltb_ℤ, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Bits use bit_at, count_places
 from RattleLanguage.Operators use bitwise, int_binary, int_result, ordering, unary_value
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use fits-from_bits
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use fits-from_bits
 from RattleLanguage.Syntax use
     BinaryOp, Mode, Operand, UnaryOp, abs, count_ones, eq, ge, gt, i8, le, leading_zeros, lt, ne,
     neg, reverse_bits, saturating, strict, swap_bytes, three_way, trailing_zeros, wrapping
-from RattleLanguage.Value use Provenance, Value, bool, fits, from_bits, int, to_bits, width
+from RattleLanguage.Value use Provenance, Value, bol, fits, from_bits, int, to_bits, width
 from RattleLemmas.Bits use count_ones as ones
-from RattleLemmas.Proofs.Bits.Counting use count_ones-le, count_ones_parts
+from RattleLemmas.Profs.Bits.Counting use count_ones-le, count_ones_parts
 from RattleMachine.Thread use Computation
 from native.Bits use
     bit_and-div-two-pow, bit_and-le_left, bit_and-mod-two-pow, bit_or-div-two-pow,
     bit_or-lt-two-pow, bit_or-mod-two-pow, bit_xor-div-two-pow, bit_xor-lt-two-pow,
     bit_xor-mod-two-pow
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub long_width : (signed : Bool) → width (long signed) ≡ 128
+pub long_width : (signed : Bol) → width (long signed) ≡ 128
 long_width true = refl
 long_width false = refl
 
-long_bits : (signed : Bool) (n : ℤ) → to_bits (long signed) n ≡ word n 1 * 2 ^ 64 + word n 0
+long_bits : (signed : Bol) (n : ℤ) → to_bits (long signed) n ≡ word n 1 * 2 ^ 64 + word n 0
 long_bits true n = sym (joined n)
 long_bits false n = sym (joined n)
 
-at_width : (bits : ℕ → ℕ) (signed : Bool) (result : Value)
+at_width : (bits : ℕ → ℕ) (signed : Bol) (result : Value)
     → some (int (long signed) (from_bits (long signed) (bits (width (long signed))))) ≡ some result
     → some (int (long signed) (from_bits (long signed) (bits 128))) ≡ some result
 at_width _ true _ gives = gives
@@ -76,7 +76,7 @@ at_width _ false _ gives = gives
 are_words : (n : ℤ) → (word n 0 < 2 ^ 64) × (word n 1 < 2 ^ 64)
 are_words n = (word-lt (2 ^ 64) omega n 0, word-lt (2 ^ 64) omega n 1)
 
-mod _ (Public : Provenance → Type 0) (low high : ℕ) (signed : Bool) (result : Value) where
+mod _ (Public : Provenance → Type 0) (low high : ℕ) (signed : Bol) (result : Value) where
   pub is_long_result : (n : ℤ)
       → some (int (long signed) n) ≡ some result
       → fits (long signed) n ≡ true
@@ -158,7 +158,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           (go code.rest.rest.rest tt tt refl (rest _ refl (total, refl)))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bool) (a : ℤ)
+    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bol) (a : ℤ)
     (result : Value) (source : Operand) (operand : HasOperand scope locals h s signed source a)
     (rest : WithPair scope locals h aim tree to result) where
   ready_at : (t : Core) → kept t ≡ kept s → Ready scope scope.bottom locals h.shared (kept t)
@@ -171,7 +171,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   has_bits = (omega only (operand.has_words, long_bits signed a),
       omega only (long_bits signed a, are_words a))
 
-  counted : (test : (bits place : ℕ) → Bool) (t : Core)
+  counted : (test : (bits place : ℕ) → Bol) (t : Core)
       → some (int (long signed) (pos (count_places (width (long signed)) (test bits))))
         ≡ some result
       → kept t ≡ kept s
@@ -239,11 +239,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 
 -- ## Comparisons
 
-abbrev is_below : (signed : Bool) (x y : ℕ) (borrow : Bool) → Bool
+abbrev is_below : (signed : Bol) (x y : ℕ) (borrow : Bol) → Bol
 is_below signed x y borrow =
     cond signed (ltb (flip_sign x) (flip_sign y + bit borrow)) (ltb x (y + bit borrow))
 
-less_by_words : (signed : Bool) (a b : ℤ)
+less_by_words : (signed : Bol) (a b : ℤ)
     → fits (long signed) a ≡ true
     → fits (long signed) b ≡ true
     → is_below signed (word a 1) (word b 1) (ltb (word a 0) (word b 0)) ≡ ltb_ℤ a b
@@ -277,26 +277,26 @@ ordering_word (pos _) (negsuc _) = grind_qf only
 ordering_word (negsuc _) (pos _) = grind_qf only
 ordering_word (negsuc _) (negsuc _) = grind_qf only
 
-chosen_words : (test : Bool) (x y z w : ℕ) (a b : ℤ)
+chosen_words : (test : Bol) (x y z w : ℕ) (a b : ℤ)
     → HasWords x y a
     → HasWords z w b
     → HasWords (cond test z x) (cond test w y) (cond test b a)
 chosen_words true _ _ _ _ _ _ _ second = second
 chosen_words false _ _ _ _ _ _ first _ = first
 
-chosen_fits : (test signed : Bool) (a b : ℤ)
+chosen_fits : (test signed : Bol) (a b : ℤ)
     → fits (long signed) a ≡ true
     → fits (long signed) b ≡ true
     → fits (long signed) (cond test b a) ≡ true
 chosen_fits true _ _ _ _ second = second
 chosen_fits false _ _ _ first _ = first
 
-set_low : (b : Bool) → 0 / 256 * 256 + bit b ≡ bit b
+set_low : (b : Bol) → 0 / 256 * 256 + bit b ≡ bit b
 set_low _ = omega only
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_second_is_less : (signed : Bool)
+  run_second_is_less : (signed : Bol)
       → IsLess Rsi R8 R9 Rax Rdx signed at from to
       → ((t : Core)
           → Changes [ Rsi, Rcx ] s t
@@ -323,7 +323,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               rest _ (record { keeps = refl; others = λ _ is_other. grind_qf only is_other })
                 (set_low _))))))
 
-  run_first_is_less : (signed : Bool)
+  run_first_is_less : (signed : Bol)
       → IsLess Rdi Rax Rdx R8 R9 signed at from to
       → ((t : Core)
           → Changes [ Rdi, Rcx ] s t
@@ -351,21 +351,21 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (set_low _))))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bool) (a b : ℤ)
+    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bol) (a b : ℤ)
     (result : Value) (left right : Operand)
     (operands : HasOperands scope locals h s signed left right a (long signed) b)
     (rest : WithPair scope locals h aim tree to result) where
-  gives_bool : (test : Bool) (t : Core)
-      → some (bool test) ≡ some result
+  gives_bol : (test : Bol) (t : Core)
+      → some (bol test) ≡ some result
       → kept t ≡ kept s
       → t.register Rax ≡ bit test
       → At aim tree h to t
-  gives_bool test t gives keeps has =
+  gives_bol test t gives keeps has =
       rest t (subst⁻¹ (Ready scope scope.bottom locals h.shared) keeps operands.first.ready) (
-        subst (InPair (PublicIn this h.shared) (t.register Rax) (t.register Rdx)) {x = bool test}
+        subst (InPair (PublicIn this h.shared) (t.register Rax) (t.register Rdx)) {x = bol test}
           (cc only gives) has)
 
-  gives_either : (test : Bool) (t : Core)
+  gives_either : (test : Bol) (t : Core)
       → some (int (long signed) (cond test b a)) ≡ some result
       → kept t ≡ kept s
       → (t.register Rax ≡ cond test (s.register R8) (s.register Rax))
@@ -384,17 +384,17 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → int_binary operator (long signed) a b ≡ some result
       → At aim tree h from s
   run_use_comparison eq code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).0))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).0))
   run_use_comparison ne code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit (not it)) (same_order a b).0))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit (not it)) (same_order a b).0))
   run_use_comparison lt code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).1))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).1))
   run_use_comparison le code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).2))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).2))
   run_use_comparison gt code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).3))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).3))
   run_use_comparison ge code has_flags gives = run_set_bit code (rw has_flags) λ t keeps has.
-      gives_bool _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).4))
+      gives_bol _ t gives keeps (has ∙ rw has_flags (ap (λ it. bit it) (same_order a b).4))
   run_use_comparison three_way code has_flags gives =
       run_ordering at to false _ _ code has_flags λ t keeps has.
         rest t (subst⁻¹ (Ready scope scope.bottom locals h.shared) keeps operands.first.ready) (
@@ -414,7 +414,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_use_comparison _ never _ _ = absurd never
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bool) (a b : ℤ)
+    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bol) (a b : ℤ)
     (result : Value) (left right : Operand)
     (operands : HasOperands scope locals h s signed left right a (long signed) b)
     (rest : WithPair scope locals h aim tree to result) where

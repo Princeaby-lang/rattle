@@ -9,42 +9,42 @@ from Rattle.flat_ir.specs.Operators use is_wide, is_width, widened
 from Rattle.flat_ir.specs.Program use
     Binds, Program, gives_value, is_jump_to, kind_at, mentions, nothing, op_at, target, third
 from Rattle.flat_ir.specs.Words use Word, low_part, plain, unknown
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_rules.specs.Cells use
     Cells, ClearsIn, IsWhole, ReadsIn, ReadsVectorIn, WritesIn, WritesVectorIn, loaded
 from Rattle.flat_rules.specs.Knowing use IsKnown
 from Rattle.flat_stages.specs.Building use
     GivesIn, IsQuiet, IsSound, Reading, falls_through, is_pure, is_quiet, result_of, the_value_as
 from RattleLanguage.Options use only_if, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- What is decided before anything is built.
 pub record Choice : Type 0 where
-  pub is_used : (position : ℕ) → Bool
-  pub is_read : (variable : ℕ) → Bool
+  pub is_used : (position : ℕ) → Bol
+  pub is_read : (variable : ℕ) → Bol
   pub cells : (object : ℕ) → Option Cells
 
 -- Where everything went.
 pub record Plan : Type 0 where
   pub value : ℕ → ℕ
   pub place : (position : ℕ) → ℕ  -- where its operations start
-  pub is_reached : (position : ℕ) → Bool
+  pub is_reached : (position : ℕ) → Bol
 
 abbrev pub missing : ℕ
 missing = 2 ^ 32 - 1
 
-abbrev pub may_be_dropped : Kind → Bool
+abbrev pub may_be_dropped : Kind → Bol
 may_be_dropped Kind.Nothing = true
 may_be_dropped Kind.Constant = true
 may_be_dropped Kind.Atomic = false
 may_be_dropped kind = gives_value kind
 
-abbrev pub may_be_copied : Kind → Bool
+abbrev pub may_be_copied : Kind → Bol
 may_be_copied Kind.Get = false
 may_be_copied Kind.Address = false
 may_be_copied Kind.Alu = false
@@ -59,15 +59,15 @@ may_be_copied Kind.FromFloat = false
 may_be_copied Kind.Load = false
 may_be_copied Kind.Store = false
 may_be_copied Kind.Set = false
-may_be_copied Kind.Loop = false
-may_be_copied Kind.EndLoop = false
+may_be_copied Kind.Lop = false
+may_be_copied Kind.EndLop = false
 may_be_copied Kind.Label = false
 may_be_copied Kind.Jump = false
 may_be_copied Kind.Branch = false
 may_be_copied _ = true
 
 -- A copy has a new third operand.
-abbrev pub copies_third : Kind → Bool
+abbrev pub copies_third : Kind → Bol
 copies_third Kind.Select = true
 copies_third Kind.FloatMulAdd = true
 copies_third Kind.DivideLong = true
@@ -75,10 +75,10 @@ copies_third Kind.Carry = true
 copies_third Kind.Atomic = true
 copies_third _ = false
 
-abbrev pub is_mark : Kind → Bool
+abbrev pub is_mark : Kind → Bol
 is_mark Kind.Set = true
-is_mark Kind.Loop = true
-is_mark Kind.EndLoop = true
+is_mark Kind.Lop = true
+is_mark Kind.EndLop = true
 is_mark _ = false
 
 abbrev pub address_in : Op → Op
@@ -100,17 +100,17 @@ abbrev pub answer_of : Op → Reading
 answer_of op = elim op.kind [ Kind.Constant ↦ λ _ _ _ _. some (plain op.c) | _ ↦ result_of op ]
 
 -- A count or an index that is `ANY` would read as none, but the old operation is stuck on it.
-abbrev pub keeps_index : Op → (second : ℕ) → Bool
+abbrev pub keeps_index : Op → (second : ℕ) → Bol
 keeps_index op second = eqb op.b 0 || not (eqb second 0)
 
-abbrev pub keeps_second : Op → (second : ℕ) → Bool
+abbrev pub keeps_second : Op → (second : ℕ) → Bol
 keeps_second op second = elim op.kind [
   | Kind.Shift ↦ keeps_index op second
   | Kind.Address ↦ keeps_index op second
   | _ ↦ true
 ]
 
-abbrev pub if_so : Bool → Reading → Reading
+abbrev pub if_so : Bol → Reading → Reading
 if_so test reading program placement symbol now =
     only_if test tt >>= λ _. reading program placement symbol now
 
@@ -155,7 +155,7 @@ mod _ (old : Program) (choice : Choice) where
   pub record AreCells : Type 0 where
     pub fit : (object : ℕ) (cells : Cells)
         → choice.cells object ≡ some cells
-        → (room : Room) × (get_elem? old.objects object ≡ some room) × (cells.size ≡ room.size)
+        → (rom : Rom) × (get_elem? old.objects object ≡ some rom) × (cells.size ≡ rom.size)
     pub are_new : (object variable : ℕ) (cells : Cells)
         → choice.cells object ≡ some cells
         → choice.is_read variable ≡ true
@@ -233,7 +233,7 @@ mod _ (old : Program) (choice : Choice) where
         is_unused : may_be_dropped op.kind ≡ true → ¬ (Matters position) → IsIdle
         is_unread : op.kind ≡ Kind.Set → choice.is_read op.c ≡ false → IsIdle
         is_unframed : op.kind ≡ Kind.Frame → (op.x ≡ 0) ⊎ (choice.cells op.c ≡ none) → IsIdle
-        is_marker : op.kind ≡ Kind.EndLoop → IsIdle
+        is_marker : op.kind ≡ Kind.EndLop → IsIdle
 
       -- The address is ready at `middle`.
       pub record Reaches (address : Op) (middle : ℕ) : Type 0 where

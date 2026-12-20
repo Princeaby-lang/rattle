@@ -7,15 +7,15 @@ pub mod Writes
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.ids.specs.Rows use rows
 from Rattle.mid.specs.Shape use operand_regs, operands_regs
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Operand
 use Rattle.mid_func.crate.needs {𝓁} as goal
 from Rattle.mid_func.specs.Filled use
-    Added-len, Added-none, Added-then, ids_set, operands_next, room_next, rows_next, take_same
-from RattleLemmas.Proofs.Rules use common_steps
+    Added-len, Added-none, Added-then, ids_set, operands_next, rom_next, rows_next, take_same
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use drop, get_or, length, length-set, take
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
@@ -51,11 +51,11 @@ regs-impl-Regs-put_operand-returns known = elim known.after-match-operand.branch
 abbrev none : Operand
 none = Operand.Reg (record { id = 0 })
 
-step_room : (a b c n : ℕ) → a ≡ b + c → b + c + n ≤ 256 → a + n ≤ 256
-step_room a b c n e h = omega
+step_rom : (a b c n : ℕ) → a ≡ b + c → b + c + n ≤ 256 → a + n ≤ 256
+step_rom a b c n e h = omega
 
-pub regs-impl-Regs-put_operands-loop-k-init : goal.regs-impl-Regs-put_operands-loop-k-init-goal
-regs-impl-Regs-put_operands-loop-k-init known = record {
+pub regs-impl-Regs-put_operands-lop-k-init : goal.regs-impl-Regs-put_operands-lop-k-init-goal
+regs-impl-Regs-put_operands-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (omega, Added-none known.args.self.old known.requires.0);
@@ -64,56 +64,56 @@ regs-impl-Regs-put_operands-loop-k-init known = record {
 pub regs-impl-Regs-put_operands-put_operand-requires :
     goal.regs-impl-Regs-put_operands-put_operand-requires-goal
 regs-impl-Regs-put_operands-put_operand-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
-      bridge.element_is known.args.f.now.operands (known.args.run.first + known.loop-k.k)
+      bridge.element_is known.args.f.now.operands (known.args.run.first + known.lop-k.k)
         known.element-f-operands.value (mid-types.Reg (record { id = 0 }))
         known.element-f-operands.is) in
     let p = known.requires in
-    let l = known.loop-k-test.is in
+    let l = known.lop-k-test.is in
     let t = known.args.f.now.operands in
     let r = known.args.run in
     let o = known.args.self.old in
     let a =
-      Added-len o known.loop-k.self (operands_regs (take known.loop-k.k (rows t r))) p.0
+      Added-len o known.lop-k.self (operands_regs (take known.lop-k.k (rows t r))) p.0
         ((simp same_0 at (bridge.beside known.element-f-operands.value k-holds)).0).1 in
     let h : r.first + r.len ≤ length t = omega (p.2.1, p.1.noperands, p.1.operands) in
-    let u = room_next t r known.loop-k.k o.len none l h p.3 in
+    let u = rom_next t r known.lop-k.k o.len none l h p.3 in
     bridge.but known.element-f-operands.value (
       simp same_0 ((((simp same_0 at (bridge.beside known.element-f-operands.value k-holds)).0).1.0,
-          step_room known.loop-k.self.len o.len
-            (length (operands_regs (take known.loop-k.k (rows t r))))
-            (length (operand_regs (get_or t (r.first + known.loop-k.k) none))) a u),
+          step_rom known.lop-k.self.len o.len
+            (length (operands_regs (take known.lop-k.k (rows t r))))
+            (length (operand_regs (get_or t (r.first + known.lop-k.k) none))) a u),
         refl))
 
-pub regs-impl-Regs-put_operands-loop-k-preserved :
-    goal.regs-impl-Regs-put_operands-loop-k-preserved-goal
-regs-impl-Regs-put_operands-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub regs-impl-Regs-put_operands-lop-k-preserved :
+    goal.regs-impl-Regs-put_operands-lop-k-preserved-goal
+regs-impl-Regs-put_operands-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.f.now.operands (known.args.run.first + known.loop-k.k)
+            bridge.element_is known.args.f.now.operands (known.args.run.first + known.lop-k.k)
               known.element-f-operands.value (mid-types.Reg (record { id = 0 }))
               known.element-f-operands.is) in
           let p = known.requires in
-          let l = known.loop-k-test.is in
+          let l = known.lop-k-test.is in
           let t = known.args.f.now.operands in
           let r = known.args.run in
           let o = known.args.self.old in
           let h : r.first + r.len ≤ length t = omega (p.2.1, p.1.noperands, p.1.operands) in
-          let xs = take known.loop-k.k (rows t r) in
-          let next = rows_next t r known.loop-k.k none l h in
-          let one : known.loop-k.k + 1 ≡ suc known.loop-k.k = omega in
+          let xs = take known.lop-k.k (rows t r) in
+          let next = rows_next t r known.lop-k.k none l h in
+          let one : known.lop-k.k + 1 ≡ suc known.lop-k.k = omega in
           bridge.but known.element-f-operands.value (
             simp same_0 ((omega,
-                rw (one, next, operands_next xs (get_or t (r.first + known.loop-k.k) none))
-                  (Added-then o known.loop-k.self known.borrow-put_operand.new (operands_regs xs)
-                    (operand_regs (get_or t (r.first + known.loop-k.k) none))
+                rw (one, next, operands_next xs (get_or t (r.first + known.lop-k.k) none))
+                  (Added-then o known.lop-k.self known.borrow-put_operand.new (operands_regs xs)
+                    (operand_regs (get_or t (r.first + known.lop-k.k) none))
                     ((simp same_0 at (bridge.beside known.element-f-operands.value k-holds)).0).1
                     ((simp same_0 at (
                       bridge.beside known.element-f-operands.value
@@ -123,14 +123,14 @@ regs-impl-Regs-put_operands-loop-k-preserved known =
 
 pub regs-impl-Regs-put_operands-returns : goal.regs-impl-Regs-put_operands-returns-goal
 regs-impl-Regs-put_operands-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let t = known.args.f.now.operands in
     let r = known.args.run in
-    let e : known.loop-k.k ≡ r.len =
+    let e : known.lop-k.k ≡ r.len =
       omega (((simp known.end-self at (bridge.beside known.args.self.new k-holds)).0).0,
-        known.loop-k-test.is) in
-    let whole : take known.loop-k.k (rows t r) ≡ rows t r =
+        known.lop-k-test.is) in
+    let whole : take known.lop-k.k (rows t r) ≡ rows t r =
       rw e (take_same (drop r.first t) r.len r.len omega) in
     bridge.but known.args.self.new (
       simp known.end-self

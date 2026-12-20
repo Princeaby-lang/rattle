@@ -14,15 +14,15 @@ use flat_ir::*;
 #[derive(Drop)]
 pub struct Lives {
     last_reads: Table<u32>,
-    /// The latest `Loop` up to each position.
-    loops: Table<u32>,
+    /// The latest `Lop` up to each position.
+    lops: Table<u32>,
 }
 
 impl Lives {
     pub fn new() -> Lives {
         Lives {
             last_reads: Table::new(),
-            loops: Table::new(),
+            lops: Table::new(),
         }
     }
 
@@ -31,30 +31,30 @@ impl Lives {
         ensures { AreFound b.now self.new }
     {
         self.last_reads.fill(b.position(), 0);
-        self.loops.clear();
+        self.lops.clear();
         let mut latest = 0;
         for position in 0..b.position() {
             let op = b.at(position);
             note(&mut self.last_reads, op.a, position);
             note(&mut self.last_reads, op.b, position);
             note(&mut self.last_reads, third(op), position);
-            latest = if op.kind == Kind::Loop {
+            latest = if op.kind == Kind::Lop {
                 position
             } else {
                 latest
             };
-            self.loops.push(latest);
+            self.lops.push(latest);
         }
     }
 
-    /// Zero if a loop starts while the value is in use, since it may then be read again.
+    /// Zero if a lop starts while the value is in use, since it may then be read again.
     #[inline(always)]
     pub fn last(&self, _b: &Builder, value: Value) -> u32
         requires { AreFound _b.now self.now × (0 < value) × (value < length _b.now.ops) }
         ensures { (result ≡ last_of self.now value) × (result < length _b.now.ops) }
     {
         let last = self.last_reads.item(value).max(value);
-        if self.loops.item(last) <= value {
+        if self.lops.item(last) <= value {
             last
         } else {
             0

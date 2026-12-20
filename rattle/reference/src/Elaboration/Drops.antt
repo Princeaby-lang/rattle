@@ -16,7 +16,7 @@ from RattleReference.Elaboration.Places use
 from RattleReference.Names.Items use Generic, Item, held_fuel, item
 from RattleReference.Names.Queries use declaration_of, has_written_drop, lang_bound
 from RattleReference.Prelude use
-    Bool, List, [], any, count_from, distinct, done, false, filter_map, flat_map, for_each, get,
+    Bol, List, [], any, count_from, distinct, done, false, filter_map, flat_map, for_each, get,
     map, modify, no_fuel, none, not, only_if, pure, skip, suc, take, try_filter, try_flat_map,
     try_map, undecided, when, without, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌||◌,
     ◌∷◌
@@ -24,13 +24,13 @@ from RattleReference.Types use
     Head, Ty, fold, has_parameter, leaf, of_parameter, of_pointer, of_projection, of_reference,
     reference_ty, shape
 
-abbrev pub needs_drop : Ty → Build Bool
+abbrev pub needs_drop : Ty → Build Bol
 needs_drop (reference_ty _ _) = pure false
 needs_drop τ = do pure (not (← has_trait "copy" τ) && (← has_trait "drop" τ))
 
 -- It has no `drop` to run, so what is left of it is dropped field by field. The borrow checker sees
 -- to it that no linear field is left, as in the `Err(_)` arm for a `Result<Linear, Box<u8>>`.
-abbrev pub is_dropped_by_fields : Ty → Build Bool
+abbrev pub is_dropped_by_fields : Ty → Build Bol
 is_dropped_by_fields τ = do pure (not ((← has_trait "drop" τ) || has_written_drop (← all_items) τ))
 
 abbrev variants_unpacked : Place → List (Place × Use) → List ℕ
@@ -68,7 +68,7 @@ emit_drops places = do
     emit (Code.drop found (← entry_of (lang_bound (← all_items) "drop" [ type_at place ])))
     pure found
 
-abbrev is_const_parameter : Item → Ty → Bool
+abbrev is_const_parameter : Item → Ty → Bol
 is_const_parameter owner (leaf (of_parameter number)) =
     any (λ (it : Generic). it.is_const) (take 1 (skip number owner.generics.parameters))
 is_const_parameter _ _ = false
@@ -100,7 +100,7 @@ check_no_leak τ = when (has_parameter τ) do
     for_each types
         λ it. do when (not (← has_trait "drop" it)) (undecided "a generic value has no drop")
 
-abbrev may_hold_drops : Ty → Build Bool
+abbrev may_hold_drops : Ty → Build Bol
 may_hold_drops (reference_ty access τ) = pure (is_owning (reference_ty access τ))
 may_hold_drops τ = do pure (not (← has_trait "copy" τ))
 

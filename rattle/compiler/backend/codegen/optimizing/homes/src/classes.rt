@@ -75,7 +75,7 @@ pub(crate) fn unite(rows: &[Row], links: &mut Vec<Link>) -> Classes
 }
 
 /// Marks the links whose copies stay, and says whether there are any.
-pub(crate) fn mark_missed(rows: &[Row], classes: &Classes, links: &mut Vec<Link>) -> bool
+pub(crate) fn mark_missed(rows: &[Row], classes: &Classes, links: &mut Vec<Link>) -> bol
     requires {
         AreClasses classes.now (length rows.now) × AreLinks links.old (length rows.now)
     }
@@ -111,7 +111,7 @@ fn alone(rows: &[Row]) -> Classes
             members: 1,
             anchor: Anchor::Free,
             low: MIDDLE,
-            high: MIDDLE.saturating_add(rows[row].room()),
+            high: MIDDLE.saturating_add(rows[row].rom()),
         });
     }
     Classes {
@@ -123,7 +123,7 @@ fn alone(rows: &[Row]) -> Classes
 }
 
 /// Whether the mention's relative is `whole`, and `part` lies where it says.
-fn is_in_place(mention: Mention, relative: usize, whole: u64, part: u64) -> bool {
+fn is_in_place(mention: Mention, relative: usize, whole: u64, part: u64) -> bol {
     match mention.relative {
         Some(it) => it.row == relative && part == whole.wrapping_add(it.offset),
         None => false,
@@ -131,7 +131,7 @@ fn is_in_place(mention: Mention, relative: usize, whole: u64, part: u64) -> bool
 }
 
 /// Whether the statement that writes at this point reads the victim only as a field in its place.
-fn is_read_in_place(victim: &Row, at: Laid, writer: Laid, written: u64) -> bool {
+fn is_read_in_place(victim: &Row, at: Laid, writer: Laid, written: u64) -> bol {
     let first = victim
         .reads
         .partition_point(|read| read.point < written.saturating_sub(1));
@@ -147,7 +147,7 @@ fn is_read_in_place(victim: &Row, at: Laid, writer: Laid, written: u64) -> bool 
 }
 
 /// Anything may write storage that others reach, from where it is filled to where it ends.
-fn are_live_together(storage: &Row, other: &Row) -> bool {
+fn are_live_together(storage: &Row, other: &Row) -> bol {
     let (Some(&first), Some(&end)) = (storage.live.first(), storage.live.last()) else {
         return false;
     };
@@ -156,7 +156,7 @@ fn are_live_together(storage: &Row, other: &Row) -> bool {
 }
 
 /// Whether a write of one local spoils another that is needed, if they share bytes.
-fn spoils(rows: &[Row], writer: Laid, victim: Laid) -> bool
+fn spoils(rows: &[Row], writer: Laid, victim: Laid) -> bol
     requires { (writer.row < length rows.now) × (victim.row < length rows.now) }
 {
     let other = &rows[victim.row];
@@ -173,18 +173,18 @@ fn spoils(rows: &[Row], writer: Laid, victim: Laid) -> bool
     false
 }
 
-fn clash(rows: &[Row], first: Laid, second: Laid) -> bool
+fn clash(rows: &[Row], first: Laid, second: Laid) -> bol
     requires { (first.row < length rows.now) × (second.row < length rows.now) }
 {
-    let overlap = first.start < second.start.saturating_add(rows[second.row].room())
-        && second.start < first.start.saturating_add(rows[first.row].room());
+    let overlap = first.start < second.start.saturating_add(rows[second.row].rom())
+        && second.start < first.start.saturating_add(rows[first.row].rom());
     let is_reached = rows[first.row].is_storage || rows[second.row].is_storage;
     let is_askew = is_reached && first.start % 8 != second.start % 8;
     is_askew || overlap && (spoils(rows, first, second) || spoils(rows, second, first))
 }
 
 /// An argument may lie where the result goes, so a write there may spoil any of them.
-fn spoil_arguments(rows: &[Row], in_result: &[usize], in_parameters: &[usize]) -> bool
+fn spoil_arguments(rows: &[Row], in_result: &[usize], in_parameters: &[usize]) -> bol
     requires {
         AreBelow in_result.now (length rows.now) × AreBelow in_parameters.now (length rows.now)
     }
@@ -207,7 +207,7 @@ fn nowhere(row: usize, start: u64) -> Laid
 }
 
 impl Classes {
-    fn lines_up(&self, link: Link) -> bool
+    fn lines_up(&self, link: Link) -> bol
         requires {
             AreClasses self.now (length self.now.places)
             × (link.whole < length self.now.places)
@@ -278,7 +278,7 @@ impl Classes {
         let place = self.places[row];
         let class = self.classes[place.class];
         let fits = place.start <= class.low
-            && class.high <= place.start.saturating_add(rows[row].room());
+            && class.high <= place.start.saturating_add(rows[row].rom());
         let suits = match anchor {
             Anchor::Result => !rows[row].is_parameter,
             _ => rows[row].writes.len() == 1 && class.members == 1,
@@ -295,7 +295,7 @@ impl Classes {
         }
     }
 
-    fn spoil_in_caller(&self, rows: &[Row], members: &[usize], anchor: Anchor) -> bool
+    fn spoil_in_caller(&self, rows: &[Row], members: &[usize], anchor: Anchor) -> bol
         requires { AreClasses self.now (length rows.now) × AreBelow members.now (length rows.now) }
     {
         match anchor {
@@ -377,7 +377,7 @@ impl Classes {
         self.list_anchored(&movers, united.anchor);
     }
 
-    fn any_clash(&self, rows: &[Row], movers: &[usize], others: &[usize], distance: u64) -> bool
+    fn any_clash(&self, rows: &[Row], movers: &[usize], others: &[usize], distance: u64) -> bol
         requires {
             AreClasses self.now (length rows.now)
             × AreBelow movers.now (length rows.now)
@@ -439,14 +439,14 @@ impl Classes {
 }
 
 /// Nothing may be written where an argument is, so only a field that is taken once may lie there.
-fn is_cut(link: Link, whole: &Row, part: &Row) -> bool {
+fn is_cut(link: Link, whole: &Row, part: &Row) -> bol {
     let is_field = link.way == Way::Out && part.cut.size < whole.cut.size;
-    let end = link.offset.saturating_add(part.room());
-    is_field && part.writes.len() == 1 && end <= whole.room()
+    let end = link.offset.saturating_add(part.rom());
+    is_field && part.writes.len() == 1 && end <= whole.rom()
 }
 
 /// Such storage lies in the frame.
-fn is_any_reached(rows: &[Row], members: &[usize]) -> bool
+fn is_any_reached(rows: &[Row], members: &[usize]) -> bol
     requires { AreBelow members.now (length rows.now) }
 {
     for &row in members {
@@ -458,7 +458,7 @@ fn is_any_reached(rows: &[Row], members: &[usize]) -> bool
 }
 
 /// A parameter lies where it arrived, or by itself.
-fn has_parameter(rows: &[Row], members: &[usize]) -> bool
+fn has_parameter(rows: &[Row], members: &[usize]) -> bol
     requires { AreBelow members.now (length rows.now) }
 {
     for &row in members {

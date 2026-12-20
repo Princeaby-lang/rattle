@@ -19,9 +19,9 @@ from RattleTables.Format use no_variant
 from RattleTables.Metadata use all_fields, first_field
 from RattleTables.Recipe use is_enum
 from RattleUsable.Conditions use is_order, is_valid_repr
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use
     Option, Option as prelude-Option, none, none as prelude-None, some, some as prelude-Some
@@ -68,7 +68,7 @@ abbrev pub widest : (given : ℕ) → ℕ
 widest given = cond (eqb given 0) 8 given
 
 mod _ (words : List ℕ) where
-  abbrev pub is_index : (variant : ℕ) → Bool
+  abbrev pub is_index : (variant : ℕ) → Bol
   is_index variant = eqb (get_or words variant variant) variant
 
   mod _ (size : ℕ) where
@@ -94,23 +94,23 @@ mod _ (words : List ℕ) where
 unfoldable pub in_order : (order : List ℕ) (count : ℕ) → List ℕ
 in_order order count = map (λ position. get_or order position position) (numbers_below count)
 
-abbrev pub digits_if : Bool → ℕ → List ℕ
+abbrev pub digits_if : Bol → ℕ → List ℕ
 digits_if is_explicit word = cond is_explicit (digits word) []
 
-pub record IsVariant (first count : ℕ) (order : List ℕ) (word : ℕ) (is_explicit : Bool)
+pub record IsVariant (first count : ℕ) (order : List ℕ) (word : ℕ) (is_explicit : Bol)
     (units : List ℕ) : Type 0 where
   pub has_order : is_order count order ≡ true
   pub same : units ≡ [ first, count ] ++ in_order order count ++ digits_if is_explicit word
 
 pub record AddsMember (old : Members) (types : List mir-Ty) (order : List ℕ) (word : ℕ)
-    (is_explicit : Bool) (new : Members) : Type 0 where
+    (is_explicit : Bol) (new : Members) : Type 0 where
   pub variants :
       (units : _) × (new.variants ≡ old.variants ++ [ units ])
       × IsVariant (length old.fields) (length types) order word is_explicit units
   pub fields : new.fields ≡ old.fields ++ types
 
 -- The first `count` variants.
-pub record AreListed (it : TypeDefinition) (words : List ℕ) (is_explicit : Bool) (count : ℕ)
+pub record AreListed (it : TypeDefinition) (words : List ℕ) (is_explicit : Bol) (count : ℕ)
     (own : Members) : Type 0 where
   pub as_many : length own.variants ≡ count
   pub fields : map ty_of own.fields ≡ all_fields (take count it.variants)

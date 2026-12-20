@@ -7,7 +7,7 @@ public import X86.Arith.Scalar
 public import X86.Sem.Progress
 
 /-! String instructions copy, fill, load or compare one element at RSI and RDI and step those
-registers. With a repeat prefix they loop RCX times. A repeated instruction saves its progress
+registers. With a repeat prefix they lop RCX times. A repeated instruction saves its progress
 after each batch of elements and is usually fetched again, so interrupts and faults can come
 between. -/
 
@@ -19,19 +19,19 @@ open Sem
 structure StringBatch where
   ahead : Nat
   order : MoveOrder
-  redo : Bool
+  redo : Bol
 
 def StringOp.rep : StringOp → Rep
-  | .cmps _ loop | .scas loop => loop
+  | .cmps _ lop | .scas lop => lop
   | .movs _ .once | .stos .once | .lods _ .once => .none
   | .movs _ .counted | .stos .counted | .lods _ .counted => .rep
 
 namespace StringInstr
 variable {α : Type}
 
-abbrev single (s : StringInstr) : Bool := s.op.rep == .none
+abbrev single (s : StringInstr) : Bol := s.op.rep == .none
 
-abbrev repeats (s : StringInstr) : Bool := s.op.rep != .none
+abbrev repeats (s : StringInstr) : Bol := s.op.rep != .none
 
 abbrev storeKind (s : StringInstr) : StoreKind := if s.single then .plain else .string
 
@@ -59,7 +59,7 @@ def batch (plan : StringBatch) (element : Nat → Sem α) : Sem (List α) := do
   pure ((results.takeWhile Option.isSome).filterMap fun x => x)
 
 /-- Whether a write to `la` would reach `loc`. Finding out may mark the page of `la` dirty. -/
-def writesInto (loc : Loc) (la : Bits 64) : Sem Bool := do
+def writesInto (loc : Loc) (la : Bits 64) : Sem Bol := do
   let a ← lift (Prog.toOption (Physical.translate la (← programAccess .write)))
   pure (overlap a.toList loc)
 
@@ -67,7 +67,7 @@ def remaining (s : StringInstr) : Sem Nat := do return (← readGpr s.addressSiz
 
 /-- Whether the byte at a short `distance` from target `k` is among those that the instruction
 writes, counting from when it was fetched. -/
-def isTarget (s : StringInstr) (k : Nat) (distance : Bits 64) : Sem Bool := do
+def isTarget (s : StringInstr) (k : Nat) (distance : Bits 64) : Sem Bol := do
   let all := (Bits.zext s.addressSize.bits ((← startRegs).gpr.get .rcx)).toNat
   let left := (← s.remaining) - k
   let below := if (← regs).flags.df then left - 1 else all - left
@@ -76,7 +76,7 @@ def isTarget (s : StringInstr) (k : Nat) (distance : Bits 64) : Sem Bool := do
 
 /-- Whether a repeated copy may store any value, because it also writes one of the source bytes
 `loc` through another address or tag, at `twin`, 1 to 63 bytes from the target. -/
-def aliased (s : StringInstr) (seg : Seg) (k : Nat) (loc : Loc) : Sem Bool := do
+def aliased (s : StringInstr) (seg : Seg) (k : Nat) (loc : Loc) : Sem Bol := do
   let src ← linearAddress seg (Bits.zext 64 (← s.pointer .rsi k)) 1 .read
   let dst ← linearAddress .es (Bits.zext 64 (← s.pointer .rdi k)) 1 .write
   let distance := Bits.sext 64 (Bits.slice (dst - src) 0 12)
@@ -151,7 +151,7 @@ def sourceBytes {n : Nat} : MoveSource n → Loc
   | .memory loc => loc
 
 /-- RF was set at the start. It always is after a suspension that counted no element. -/
-def resumed : Sem Bool := do return (← startRegs).systemFlags.rf
+def resumed : Sem Bol := do return (← startRegs).systemFlags.rf
 
 /-- How many trailing moves are done again: none if the batch overwrites its sources, and not
 all once the instruction is resumed. -/
@@ -171,9 +171,9 @@ def storeAll (s : StringInstr) (plan : StringBatch) (found : List (DataMove s.si
   let redone ← if plan.redo then uncounted moves else pure 0
   pure (moves.length - redone)
 
-def continues (s : StringInstr) (f : Flags) : Bool := f.zf == (s.op.rep == .rep)
+def continues (s : StringInstr) (f : Flags) : Bol := f.zf == (s.op.rep == .rep)
 
-/-- Use the comparisons up to the first that ends the loop. -/
+/-- Use the comparisons up to the first that ends the lop. -/
 def settle (s : StringInstr) (results : List Flags) : Sem Nat := do
   let used := results.take ((results.takeWhile s.continues).length + 1)
   Sem.forM (fun f => setFlags fun _ => f) used
@@ -205,13 +205,13 @@ def pointers (s : StringInstr) : List Gpr :=
 
 def advance (s : StringInstr) (k : Nat) : Sem Unit := Sem.forM (fun g => s.step g k) s.pointers
 
-def compares (s : StringInstr) : Bool :=
+def compares (s : StringInstr) : Bol :=
   match s.op with
   | .cmps _ _ | .scas _ => true
   | .movs _ _ | .stos _ | .lods _ _ => false
 
 /-- No element has been counted since the instruction was fetched. -/
-def stalled (s : StringInstr) : Sem Bool := do
+def stalled (s : StringInstr) : Sem Bol := do
   let count := fun (r : Regs) => Bits.zext s.addressSize.bits (r.gpr.get .rcx)
   pure (count (← regs) == count (← startRegs))
 
@@ -225,12 +225,12 @@ def suspend (s : StringInstr) (before : Flags) : Sem Unit := do
   when (← s.stalled) setResumeFlag
   suspendInstruction
 
-def showsIfStoring (s : StringInstr) (d : Choice) : Sem Bool :=
+def showsIfStoring (s : StringInstr) (d : Choice) : Sem Bol :=
   match s.op with
   | .movs _ _ | .stos _ => shows d
   | .lods _ _ | .cmps _ _ | .scas _ => pure false
 
-def chooseOrder : Sem MoveOrder := do
+def choseOrder : Sem MoveOrder := do
   if ← shows .stringLoadsReorder then do
     pure (if ← shows .stringStoresReorder then .free else .loadsFree)
   else pure .inOrder
@@ -242,15 +242,15 @@ def blockSize (s : StringInstr) : Sem Nat :=
   | _ => pure 1
 
 /-- A single step does one element. -/
-def choosePlan (s : StringInstr) (count : Nat) : Sem StringBatch := do
+def chosePlan (s : StringInstr) (count : Nat) : Sem StringBatch := do
   let stepping := (← regs).stepsInstructions
-  let order ← if stepping then pure .inOrder else chooseOrder
+  let order ← if stepping then pure .inOrder else choseOrder
   let redo ← if stepping then pure false else s.showsIfStoring .repeatedStores
   let block ← if stepping then pure 1 else s.blockSize
   let most := if order != .inOrder || redo then count else min count block
   pure ⟨← anyUpTo (most - 1), order, redo⟩
 
-def writable (s : StringInstr) : Sem Bool := do
+def writable (s : StringInstr) : Sem Bol := do
   return (← attempt (s.target .write 0)).getRight?.isSome
 
 /-- Faults only if the page is writable just before or after. -/
@@ -277,7 +277,7 @@ def runBatch (s : StringInstr) (next : (before : Flags) → Sem Unit) : Sem Unit
   let before := (← regs).flags
   let count ← s.remaining
   s.probeNext
-  let done ← s.elements (← s.choosePlan count)
+  let done ← s.elements (← s.chosePlan count)
   let last ← detach (s.recheck (done - 1))
   s.advance done
   writeGpr s.addressSize.size .rcx (Bits.ofNat s.addressSize.bits (count - done))

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Setting aside room for storage of open types.
+-- Setting aside rom for storage of open types.
 
 from Prim.Native.Nat use min, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Placement
@@ -30,18 +30,18 @@ from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use
     SeesCache, ShowsLayout, reading_layout, reads_below, run_load_known, seeing_cache
 from RattleDenotation.Denotation use can_start
 from RattleFunction.Processor use overflow
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Syntax use TermIndex
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 from RattleMachine.Thread use Computation
 from RattleTables.Requests use Home
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
 from native.Nat use div-add-mod', mod-lt
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -104,7 +104,7 @@ mod _ {linked : Linked} (this : Activation linked) (it : Wrapper) where
     pub changes : Changes this it 0 0 origin.bytes s.bytes
     pub same : others_of s ≡ others_of origin
     pub is_own : IsOwnTable this (heap this it tables) table
-    pub has_room : (stack_limit this ≤ s.register Rsp) × (s.register Rsp ≤ top)
+    pub has_rom : (stack_limit this ≤ s.register Rsp) × (s.register Rsp ≤ top)
 
 mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim this}
     {tree : Computation} (origin : Core) (table top : ℕ)
@@ -131,7 +131,7 @@ mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim th
         subst⁻¹ (Changes this it 0 0 origin.bytes) (λ i. (same_frame i).bytes) storing.changes;
     same = same.0 ∙ storing.same;
     is_own = storing.is_own;
-    has_room = omega only (same.1, storing.has_room);
+    has_rom = omega only (same.1, storing.has_rom);
   }
 
   mod _ (home : Home) (term : TermIndex) (from to end : ℕ) (code : Lower it home at from to)
@@ -146,7 +146,7 @@ mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim th
 
     -- From the size on.
     lowers_laid_out : (ty : Concrete) (tables : Tables) (s : Core)
-        → lookup this.environment term ≡ some ty
+        → lokup this.environment term ≡ some ty
         → ShowsLayout this (heap this it tables) s Rax ty
         → Storing tables s
         → s.register R11 ≡ end
@@ -290,7 +290,7 @@ mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim th
   run_lower_all [] (_ ∷ _) _ _ _ _ _ never _ _ _ _ = absurd never
   run_lower_all (_ ∷ _) [] _ _ _ _ _ never _ _ _ _ = absurd never
   run_lower_all [] [] _ _ tables s code _ _ storing r11 rest =
-      at_address code (rest tables s storing (refl, r11) (omega only storing.has_room))
+      at_address code (rest tables s storing (refl, r11) (omega only storing.has_rom))
   run_lower_all (home ∷ homes) (term ∷ outer) from to tables s code asked inside storing r11 rest =
       run_lower_all homes outer from _ tables s code.first asked.1
         (λ own listed. inside own (inr listed)) storing r11
@@ -333,14 +333,14 @@ mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim th
             changes = storing.changes;
             same = storing.same;
             is_own = storing.is_own;
-            has_room = storing.has_room;
+            has_rom = storing.has_rom;
           })
           refl
           λ later t still same limits.
             let least =
               cond (ltb (t.register R11) (t.register Rsp)) (t.register R11) (t.register Rsp) in
             let is_least : least ≡ min (t.register R11) (t.register Rsp) = grind_qf only in
-            let facts = is_least & same & limits & still.has_room in
+            let facts = is_least & same & limits & still.has_rom in
             let u =
               set_register Rsp least (set_flags (compared (t.register R11) (t.register Rsp)) t) in
             go code.first.rest.rest.first tt tt refl (
@@ -352,7 +352,7 @@ mod _ (at : Placement) {this : Activation at.image} (it : Wrapper) {aim : Aim th
                     changes = still.changes;
                     same = still.same;
                     is_own = still.is_own;
-                    has_room = omega only facts;
+                    has_rom = omega only facts;
                   })
                   λ last v now lower each. rest last v now (omega only (lower, facts)) λ own. elim [
                     | inl is_first ↦ rw is_first (omega only (lower, facts))

@@ -86,7 +86,7 @@ fn the_last_name_is_read_in_the_table_of_the_module_before_it() {
     }
 }
 
-/// A name whose first name is a declaration of the file's own is no module's path, though a library has the characters of that name: the declaration is looked up by its spelling, marks and all.
+/// A name whose first name is a declaration of the file's own is no module's path, though a library has the characters of that name: the declaration is loked up by its spelling, marks and all.
 /// So it is not told that it is a module: in a term, on an `unfolding` line and after `unfold`. Escaped as plain.
 #[test]
 fn a_name_behind_a_declaration_of_the_files_own_is_not_told_that_it_is_a_module() {
@@ -141,14 +141,14 @@ fn a_walk_that_begins_at_a_qualifier_uses_the_leaf_that_brought_it() {
 #[test]
 fn a_name_that_ends_at_a_child_is_told_of_the_child_whatever_else_the_file_names() {
     let d = format!("pub mod K\nmod Hid\npub mod Cyc\npub mod Torn\npub mod Par\n\n{Y}");
-    for (reader, root) in [BELOW_D, BESIDE_D] {
+    for (reader, rot) in [BELOW_D, BESIDE_D] {
         let needs_the_reader =
-            format!("from lib.{root} use base\n\nabbrev pub x : Type 1\nx = base\n");
+            format!("from lib.{rot} use base\n\nabbrev pub x : Type 1\nx = base\n");
         for (header, d_written) in D_AS_WRITTEN {
             for (tail, told) in [
                 (
                     "Hid",
-                    match root == BELOW_D.1 {
+                    match rot == BELOW_D.1 {
                         true => "is a module, which cannot stand here",
                         false => "is private to `lib.D`",
                     },
@@ -176,7 +176,7 @@ fn a_name_that_ends_at_a_child_is_told_of_the_child_whatever_else_the_file_names
                         ],
                     );
                     let said =
-                        [false, true, true].map(|cache| why_t_is_refused(&tree, root, cache));
+                        [false, true, true].map(|cache| why_t_is_refused(&tree, rot, cache));
                     assert!(said[0] == said[1] && said[0] == said[2], "{text}{said:?}");
                     said[0].clone()
                 });
@@ -231,7 +231,7 @@ fn a_path_through_a_private_mod_line_is_refused_whatever_else_has_the_lower_modu
     }
 }
 
-/// So too behind a line that brings the path's first name under its own spelling: `use C`, then `C.D`. No longer name of the file need have had the module fetched: the words do not hang
+/// So to behind a line that brings the path's first name under its own spelling: `use C`, then `C.D`. No longer name of the file need have had the module fetched: the words do not hang
 /// on what else the file names.
 #[test]
 fn a_name_that_is_all_a_modules_path_is_told_so_behind_a_line_for_its_first_name() {
@@ -239,8 +239,8 @@ fn a_name_that_is_all_a_modules_path_is_told_so_behind_a_line_for_its_first_name
         ("l.T.C", "pub mod D\n"),
         ("l.T.C.D", "pub x : Type 1\nx = Type 0\n"),
     ];
-    // (the library's root has a text here, since a line brings it)
-    let below_the_root = [
+    // (the library's rot has a text here, since a line brings it)
+    let below_the_rot = [
         ("l", "pub mod B\n"),
         ("l.B", "pub y : Type 1\ny = Type 0\n"),
     ];
@@ -254,7 +254,7 @@ fn a_name_that_is_all_a_modules_path_is_told_so_behind_a_line_for_its_first_name
             "C.D.x",
         ),
         (below_the_file, "pub mod C\nuse C as C\n", "C.D", "C.D.x"),
-        (below_the_root, "use l\n", "l.B", "l.B.y"),
+        (below_the_rot, "use l\n", "l.B", "l.B.y"),
     ] {
         for more in [String::new(), format!("\nu : Type 1\nu = {longer}\n")] {
             for text in [
@@ -274,7 +274,7 @@ fn a_name_that_is_all_a_modules_path_is_told_so_behind_a_line_for_its_first_name
     }
 }
 
-/// So too one step and two steps below a qualifier, and below a module that is passed on.
+/// So to one step and two steps below a qualifier, and below a module that is passed on.
 #[test]
 fn a_name_that_is_all_a_modules_path_is_told_so_behind_a_qualifier_and_behind_a_row() {
     let files = [

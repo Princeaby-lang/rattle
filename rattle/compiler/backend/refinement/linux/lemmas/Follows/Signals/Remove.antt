@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ
 from Rattle.linux.specs.Executable use Subscription
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Leaves, Stay
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsGroup, IsPlainTask, Mood, aims_at, is_trap_among, known_in, listing, threatens
+    Feels, IsGroup, IsPlainTask, Mod, aims_at, is_trap_among, known_in, listing, threatens
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     accounts_log, all_snoc, assigned_keeps, assigned_other, assigned_own, memory_unchanged,
     other_id, own_task, trace_snoc
@@ -44,8 +44,8 @@ from X86User.Linux.Interface use Notice, SigInfo
 use X86User.Linux.State
 from X86User.Linux.State use KernelTask, KernelTask-new, ProcessState, State
 use X86User.Machine.Interface
-from X86User.Proofs.Basics use mem_filter
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from X86User.Profs.Basics use mem_filter
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -95,7 +95,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ)
         ] in
       cases (listing kernel.tasks slot) refl
 
-  abbrev is_kept : SigInfo → Bool
+  abbrev is_kept : SigInfo → Bol
   is_kept it = it.processDirected || it.target != (State.task kernel slot).tid
 
   none_left : (pending : List SigInfo)
@@ -104,7 +104,7 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ)
   none_left [] = refl
   none_left (first ∷ rest) = grind_qf only (none_left rest)
 
-  -- The list of threads may lose this one too.
+  -- The list of threads may lose this one to.
   mod _ (threads : List ℕ) where
     pub removal_keeps :
         KeepsOthers slot kernel.current (record (without_task slot kernel) { threads = threads })
@@ -147,8 +147,8 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ)
       is_killable = group.is_killable;
       was_sent = group.was_sent;
       orders_once = group.orders_once;
-      is_single = λ never who is_thread other is_too.
-          group.is_single never who (were_threads who is_thread) other (were_threads other is_too);
+      is_single = λ never who is_thread other is_to.
+          group.is_single never who (were_threads who is_thread) other (were_threads other is_to);
       pipe_can_change = group.pipe_can_change;
       blocks_pipe = group.blocks_pipe;
       masks = λ it member.
@@ -240,15 +240,15 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
               ∙ seating.all_listed alive other 0 seated)
       ]
 
-  pub removes_task : (mood : Mood)
-      → Feels now.world slot mood (without_task slot now.kernel)
+  pub removes_task : (mod : Mod)
+      → Feels now.world slot mod (without_task slot now.kernel)
       → Becomes slot stay now
           (removeTask slot now.kernel)
           now.events
-          (record stay.local { mood = mood })
+          (record stay.local { mod = mod })
   unfolding removeTask
-  removes_task mood feels =
-      changes_group stay sees (without_task slot now.kernel) mood
+  removes_task mod feels =
+      changes_group stay sees (without_task slot now.kernel) mod
         (removal_is_group now.kernel slot sees.scene.group now.kernel.threads (λ _ _ it. it)
           λ _ it. it)
         (removal_keeps now.kernel slot sees.scene.group now.kernel.threads)
@@ -417,13 +417,13 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
                     | inl it ↦ inl (same ∙ it)
                     | inr it ↦ inr (it.0, same ∙ it.1)
                   ];
-                  mood =
-                      feels_kept sees.scene.group kept other differ theirs.mood
+                  mod =
+                      feels_kept sees.scene.group kept other differ theirs.mod
                         (λ _ alone who is_thread.
                           alone who (
                             grind_qf only
                               (is_thread, contains_without slot who now.kernel.threads)))
-                        knows.mood;
+                        knows.mod;
                   reserved = knows.reserved;
                   drained = knows.drained;
                   seen = knows.seen;

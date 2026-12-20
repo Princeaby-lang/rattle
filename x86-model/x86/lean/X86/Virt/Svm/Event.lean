@@ -22,16 +22,16 @@ def startEvent : Sem Unit := do
   persist Regs.beforeEvent
 
 /-- Unless `strict`, the bytes are read as data, from pages of either level. -/
-def translateCode (strict : Bool) (offset : Bits 64) : Sem Translation := do
+def translateCode (strict : Bol) (offset : Bits 64) : Sem Translation := do
   let la ← linearAddress .cs offset 1 .execute
   let fetch ← programAccess .execute
-  let look := fun acc => ask (.translate (fetch.width.wrap la) acc)
-  if strict then look fetch else do
-    let a ← look ⟨.read, .supervisor (!(← anyBool)), fetch.width⟩
-    if a.isPageFault then look ⟨.read, .user, fetch.width⟩ else pure a
+  let lok := fun acc => ask (.translate (fetch.width.wrap la) acc)
+  if strict then lok fetch else do
+    let a ← lok ⟨.read, .supervisor (!(← anyBol)), fetch.width⟩
+    if a.isPageFault then lok ⟨.read, .user, fetch.width⟩ else pure a
 
 /-- Up to `left` bytes of code, ending at the first fault. Uncached memory gives any bytes. -/
-def codeBytes (strict : Bool) (offset : Bits 64) : (left : Nat) → Sem (List Byte)
+def codeBytes (strict : Bol) (offset : Bits 64) : (left : Nat) → Sem (List Byte)
   | .zero => pure []
   | .succ left => do
     match ← attempt (translateCode strict offset) with
@@ -57,12 +57,12 @@ def pagingExit (during : ExitContext) (acc : Access) (code : Nat) (error address
   g.exit ⟨code, some error, some address, none, ← faultingCode during acc⟩ during
 
 /-- A fault that would have escalated is usually not marked as external, unless an earlier event
-led to it. #TS and real mode usually report a code too. -/
+led to it. #TS and real mode usually report a code to. -/
 def reportedError (during : ExitContext) : Exception → Sem (Option (Bits 64))
   | .doubleFault => pure none
   | e => do
     let odd ← shows .svmReportsFree
-    let inherited ← anyBoolIf (← startRegs).delivering.isSome
+    let inherited ← anyBolIf (← startRegs).delivering.isSome
     let marked := odd || inherited || (← regs).delivering.all (· == .benign)
     let real := (← regs).inRealMode
     let full := if real then e.withExternal (during.event.any (·.1.setsExt)) else e
@@ -244,8 +244,8 @@ def arrive (stopped : Option Stop) : Arrival → Sem Unit
   | .init => do
     when (g.vmcb.intercepts SvmExit.init) (exitFor SvmExit.init)
     g.abandon
-  | .doorbell => do
-    g.answerDoorbell false
+  | .dorbell => do
+    g.answerDorbell false
     resume (.ofStop stopped)
   | .nmi => exitFor SvmExit.nmi
   | _ => exitFor SvmExit.intr

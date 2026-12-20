@@ -11,7 +11,7 @@ use files::Disk;
 use known::{Listing, Source, admit_unproved};
 use lower::{Context, Lowered};
 use mir::{Constant, Declaration, List, Term};
-use pool::Pool;
+use pol::Pol;
 use std::thread::Builder;
 use types::{ItemKind, Tested};
 
@@ -32,12 +32,12 @@ fn main() {
 }
 
 fn run() {
-    let pool = Pool::new(1);
-    let mut core = open("core", "../../../../library/core/src/lib.rt", None, &pool);
-    print_constructors(&mut core, &pool);
+    let pol = Pol::new(1);
+    let mut core = open("core", "../../../../library/core/src/lib.rt", None, &pol);
+    print_constructors(&mut core, &pol);
 
-    let mut cases = open("cases", "cases/folded.rt", Some(&mut core), &pool);
-    println!("accepted: {}", cases.check(&pool).is_ok());
+    let mut cases = open("cases", "cases/folded.rt", Some(&mut core), &pol);
+    println!("accepted: {}", cases.check(&pol).is_ok());
     for module in cases.modules() {
         for (id, _) in cases.items_in(module.id()) {
             if let Ok(Some((bodies, _))) = cases.try_typed_bodies(id) {
@@ -47,11 +47,11 @@ fn run() {
     }
 }
 
-fn open(name: &str, root: &str, below: Option<&mut Session>, pool: &Pool) -> Session {
+fn open(name: &str, rot: &str, below: Option<&mut Session>, pol: &Pol) -> Session {
     let (mut interfaces, mut layouts) = (Vec::new(), Vec::new());
     if let Some(below) = below {
-        interfaces.push(below.interface(pool).ok().expect("it has an interface"));
-        layouts.push(below.codegen_interface(pool).ok().expect("it has layouts"));
+        interfaces.push(below.interface(pol).ok().expect("it has an interface"));
+        layouts.push(below.codegen_interface(pol).ok().expect("it has layouts"));
     }
     let mut session = Session::new(
         Mode::OneShot,
@@ -62,13 +62,13 @@ fn open(name: &str, root: &str, below: Option<&mut Session>, pool: &Pool) -> Ses
         &layouts,
     );
     session.omit_library();
-    session.load(&Disk, root, pool).ok().expect("it loads");
+    session.load(&Disk, rot, pol).ok().expect("it loads");
     session
 }
 
-fn print_constructors(core: &mut Session, pool: &Pool) {
+fn print_constructors(core: &mut Session, pol: &Pol) {
     let mut lines = Vec::new();
-    for batch in core.check(pool).ok().expect("core is accepted") {
+    for batch in core.check(pol).ok().expect("core is accepted") {
         for named in batch.functions() {
             let name = named.name().as_str();
             if CONSTRUCTORS.iter().any(|end| name.ends_with(end)) {
@@ -141,7 +141,7 @@ fn find<'a>(session: &'a Session, local: &'a [types::Item], id: ItemId) -> Optio
         .or(session.items().find(id))
 }
 
-fn is_value(session: &Session, local: &[types::Item], id: ItemId) -> bool {
+fn is_value(session: &Session, local: &[types::Item], id: ItemId) -> bol {
     matches!(
         find(session, local, id),
         Some(it) if it.constant().is_some() || matches!(it.kind(), ItemKind::Static(_))

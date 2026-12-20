@@ -16,30 +16,30 @@ use std::sync::{Arc, LazyLock, RwLock};
 pub const ALT: u32 = u32::MAX;
 #[derive(Default)]
 pub struct Memo {
-    pub on: bool,
-    /// The line of a shut definition may take in what its proofs need: what the last one needs, and all so far
-    pub grow: bool, pub need: Vec<String>, pub grown: Vec<String>,
+    pub on: bol,
+    /// The line of a shut definition may take in what its profs need: what the last one needs, and all so far
+    pub grow: bol, pub need: Vec<String>, pub grown: Vec<String>,
     pub hoists: Set<A>,
-    /// Proofs whose forms the readable text puts where antt refuses them; NONE for one that is not of proof_at
+    /// Profs whose forms the readable text puts where antt refuses them; NONE for one that is not of prof_at
     pub banned: Set<A>,
     fields: (Map<A, Vec<V>>, Vec<(V, A)>),
     /// The slot declares a type.
-    pub field: bool,
+    pub field: bol,
     /// The part that is being made readable is a statement, an open body, or a body that can be opened; the laws that its literals hold
-    pub seen: (bool, bool, bool), pub laws: Set<E>, calm: bool,
+    pub seen: (bol, bol, bol), pub laws: Set<E>, calm: bol,
     /// What the body unfolds
     pub opened: Set<Name>,
     /// It has a line, which takes in what the second translation unfolds
-    pub shut: bool, line: (String, Vec<String>),
+    pub shut: bol, line: (String, Vec<String>),
     shared: Option<Set<Name>>,
-    /// What a proof needs is unfolded where it stands
-    pub here: bool,
+    /// What a prof needs is unfolded where it stands
+    pub here: bol,
     /// The locals of the item's telescope
     pub xs: Vec<E>,
     pub busy: Set<A>,
     /// Lean's lets stay
-    pub lets: bool,
-    /// The field that a proof fills
+    pub lets: bol,
+    /// The field that a prof fills
     pub label: Map<E, String>,
     pub me: Option<crate::clauses::Me>,
     /// The slot of the path to Lean's value, and the call outside it and in it
@@ -48,11 +48,11 @@ pub struct Memo {
     /// A structure's constructor: the labels, and how many arguments a whole use has.
     mks: Map<Sym, (Arc<Vec<String>>, usize)>,
     /// A value of a structure that takes two fields or more from another: which, and from what
-    updates: Vec<(A, Arc<Vec<bool>>, A)>,
-    /// A proof that stands in data: what it was made of
-    pub proofs: Map<A, (E, E, Sh)>,
-    /// The slot that is being made readable, its unfolding line, and whether such proofs are decompiled
-    pub slot: (String, Vec<String>, bool, bool),
+    updates: Vec<(A, Arc<Vec<bol>>, A)>,
+    /// A prof that stands in data: what it was made of
+    pub profs: Map<A, (E, E, Sh)>,
+    /// The slot that is being made readable, its unfolding line, and whether such profs are decompiled
+    pub slot: (String, Vec<String>, bol, bol),
     /// A signature with its matchers as elim
     pub sigs: Map<String, (Vec<A>, A)>,
     /// The motives that an elim can go without
@@ -104,8 +104,8 @@ pub fn braces(t: &str) -> String {
     }).collect();
     if out.len() == 1 && ms.is_some() { out[0].clone() } else { format!("({})", out.join(" ")) }
 }
-fn plain_con(item: ItemId) -> Option<bool> {
-    static KNOWN: LazyLock<RwLock<Map<ItemId, Option<bool>>>> = LazyLock::new(Default::default);
+fn plain_con(item: ItemId) -> Option<bol> {
+    static KNOWN: LazyLock<RwLock<Map<ItemId, Option<bol>>>> = LazyLock::new(Default::default);
     let c = level::item_mask(item).0;
     let Kind::Ctor { ind, params, .. } = decl(c).kind else { return None };
     if let Some(&r) = KNOWN.read().unwrap().get(&item) { return r }
@@ -132,7 +132,7 @@ pub fn part<'a>(item: ItemId, part: &'a str) -> &'a str {
     match plain_con(item) { None => part, Some(true) if part == "main" => "at", _ => "main" }
 }
 /// Notes the constructor and the definition over it.
-pub fn constructor(item: ItemId, s: &Sig) -> bool {
+pub fn constructor(item: ItemId, s: &Sig) -> bol {
     if plain_con(item).is_none() { return false }
     let (main, con) = (crate::base::item_name(item, "main"), crate::base::item_name(item, "con"));
     if let Some(ms) = hidden(item, s) { MODES.write().unwrap().insert(con.clone(), ms); }
@@ -143,11 +143,11 @@ pub fn constructor(item: ItemId, s: &Sig) -> bool {
     false
 }
 pub fn raw(wrapper: &str) -> Option<String> { if !wrapper.contains("-at") { return None } RAW.read().unwrap().0.get(wrapper).cloned() }
-pub fn is_raw(s: &str) -> bool { RAW.read().unwrap().1.contains(s) }
+pub fn is_raw(s: &str) -> bol { RAW.read().unwrap().1.contains(s) }
 
 // Parents that a record opens
 
-struct Opens { at: Vec<bool>, labels: Set<String>, records: Set<Name> }
+struct Opens { at: Vec<bol>, labels: Set<String>, records: Set<Name> }
 fn labels_of(s: Name) -> Option<Vec<String>> {
     let Kind::Ind(i) = &decl(s).kind else { return None };
     if !i.structure_like() || i.fields.is_none() || crate::base::made(s).is_some() { return None }
@@ -179,22 +179,22 @@ fn opens(s: Name) -> Arc<Opens> {
     r
 }
 /// Field i of the record is a parent to be opened.
-pub fn opened(o: &Out, s: &Slot, i: usize, mut t: A) -> bool {
+pub fn opened(o: &Out, s: &Slot, i: usize, mut t: A) -> bol {
     let Some(c) = find(&s.lean).filter(|&c| matches!(decl(c).kind, Kind::Ind(_))) else { return false };
     if s.name != crate::base::item_name(c, "main") || !opens(c).at.get(i).is_some_and(|&b| b) { return false }
-    loop { match o.n(t) { AN::App(f, _) | AN::Named(f, ..) | AN::Site(_, f) | AN::Inst(_, f) | AN::Mark(_, f) | AN::Let(_, _, _, f) | AN::Ann(_, f) | AN::Unfold(_, f) => t = f, AN::Global(g, _) => return o.text(g) != "El" && !o.text(g).ends_with(['⁰', 'ˢ']), _ => return false } }
+    lop { match o.n(t) { AN::App(f, _) | AN::Named(f, ..) | AN::Site(_, f) | AN::Inst(_, f) | AN::Mark(_, f) | AN::Let(_, _, _, f) | AN::Ann(_, f) | AN::Unfold(_, f) => t = f, AN::Global(g, _) => return o.text(g) != "El" && !o.text(g).ends_with(['⁰', 'ˢ']), _ => return false } }
 }
 
 /// The record opens its field.
-pub fn passes_in(record: &str, label: &str) -> bool {
+pub fn passes_in(record: &str, label: &str) -> bol {
     if !label.contains("to_") { return false }
     let Some(c) = crate::names::names().constant(record).filter(|&c| crate::base::item_name(c, "main") == record) else { return false };
     labels_of(c).is_some_and(|ls| ls.iter().zip(&opens(c).at).any(|(l, &b)| b && l == label))
 }
 /// Every record with this label opens it.
-pub fn passes(label: &str) -> bool {
-    static ALL: LazyLock<Map<String, bool>> = LazyLock::new(|| {
-        let mut m: Map<String, bool> = Map::default();
+pub fn passes(label: &str) -> bol {
+    static ALL: LazyLock<Map<String, bol>> = LazyLock::new(|| {
+        let mut m: Map<String, bol> = Map::default();
         for c in crate::items::all_constants() { if let Some(ls) = attempt(|| labels_of(c)).ok().flatten() { let o = opens(c); for (l, &b) in ls.into_iter().zip(&o.at) { *m.entry(l).or_insert(true) &= b } } }
         m
     });
@@ -228,7 +228,7 @@ pub fn instance(tr: &mut Tr, c: Name, ls: Ls, xs: &[E], part: &'static str) -> O
     Some(names.iter().zip(args).fold(head, |f, ((m, n), x)| tr.l.o.named(f, if keep && *m == Mode::Inst { Mode::Inst } else { Mode::Implicit }, n, x)))
 }
 /// one: the record has the one field out.
-pub fn form_slots(tr: &mut Tr, item: ItemId, bs: &[Binder], one: bool, lev: &str) -> Vec<Slot> {
+pub fn form_slots(tr: &mut Tr, item: ItemId, bs: &[Binder], one: bol, lev: &str) -> Vec<Slot> {
     let name = |p: &str| crate::base::item_name(item, p);
     let levels = level::level_params(item);
     let all = |tr: &mut Tr, p: &str| { let f = tr.l.o.global(&name(p), &levels.join(", ")); tr.at_vars(f, bs) };
@@ -276,7 +276,7 @@ pub fn code_names(tr: &mut Tr, codes: &[A], named: &mut Vec<String>, fuel: u32) 
         if a == NONE || !seen.insert(a) { continue }
         if let AN::Global(g, _) = o.n(a) {
             let g = o.text(g);
-            if g.trim_end_matches('\'').ends_with("coded") && !matches!(g, "Π_coded'" | "Σ_coded'" | "El-coded'" | "Prod-coded" | "U-coded" | "Ω-coded" | "ℕ_coded" | "Bool-coded") && !more.iter().any(|n| n == g) { more.push(g.into()) }
+            if g.trim_end_matches('\'').ends_with("coded") && !matches!(g, "Π_coded'" | "Σ_coded'" | "El-coded'" | "Prod-coded" | "U-coded" | "Ω-coded" | "ℕ_coded" | "Bol-coded") && !more.iter().any(|n| n == g) { more.push(g.into()) }
         }
         o.parts(o.n(a), |x| todo.push(x));
     }
@@ -301,12 +301,12 @@ pub fn code_names(tr: &mut Tr, codes: &[A], named: &mut Vec<String>, fuel: u32) 
 
 // The second translation
 
-fn sparse(c: Name) -> bool { show(c).rsplit('.').next().unwrap().starts_with("_sparseCasesOn") }
+fn sparse(c: Name) -> bol { show(c).rsplit('.').next().unwrap().starts_with("_sparseCasesOn") }
 /// A matcher whose value is cases alone, down to its alternatives; with some: also cases with a default.
-fn simple(c: Name, some: bool) -> bool {
-    static KNOWN: LazyLock<RwLock<Map<(Name, bool), bool>>> = LazyLock::new(Default::default);
+fn simple(c: Name, some: bol) -> bol {
+    static KNOWN: LazyLock<RwLock<Map<(Name, bol), bol>>> = LazyLock::new(Default::default);
     if let Some(&r) = KNOWN.read().unwrap().get(&(c, some)) { return r }
-    fn go(cx: &Cx, mut e: E, some: bool) -> bool {
+    fn go(cx: &Cx, mut e: E, some: bol) -> bol {
         while let Lam(_, b) = cx.n(e) { e = b }
         let (h, xs) = cx.spine(e);
         let Const(k, _) = cx.n(h) else { return matches!(cx.n(h), Var(_)) };
@@ -331,7 +331,7 @@ fn simple(c: Name, some: bool) -> bool {
     r
 }
 /// A matcher with a default.
-pub fn has_default(k: Name) -> bool { decl(k).matcher && !simple(k, false) && simple(k, true) && !matches!(decl(k).kind, Kind::Def(w, _) if env().constants(w).iter().any(|k| env().casts.contains(k))) }
+pub fn has_default(k: Name) -> bol { decl(k).matcher && !simple(k, false) && simple(k, true) && !matches!(decl(k).kind, Kind::Def(w, _) if env().constants(w).iter().any(|k| env().casts.contains(k))) }
 fn lams(cx: &Cx, mut e: E) -> usize { let mut n = 0; while let Lam(_, b) = cx.n(e) { e = b; n += 1 } n }
 fn by(tr: &mut Tr, e: E, want: Want) -> A { match want { Want::Val => tr.val(e), Want::Ty => tr.ty(e), Want::Code => tr.code(e) } }
 /// An alternative at its arguments, which take its names.
@@ -354,17 +354,17 @@ pub fn alternative_at(tr: &mut Tr, h: E, xs: &[E]) -> E {
 }
 pub fn inline(tr: &mut Tr, c: Name, ls: Ls, xs: &[E], want: Want) -> Option<A> {
     let d = decl(c);
-    let second = tr.l.rec.on && !tr.l.in_proof;
+    let second = tr.l.rec.on && !tr.l.in_prof;
     match &d.kind {
         Kind::Ctor { ind, params, fields, .. } => {
             let Kind::Ind(i) = &decl(*ind).kind else { return None };
             if !i.structure_like() || xs.len() != params + fields { return None }
             let (u, sig) = tr.use_sig(c, ls);
-            let laws = matches!(sig.res, Res::Proof(s) if tr.shape(s) == Shape::Rec) && *fields > 1 && !u.uniform && sig.params.iter().skip(*params).all(|p| matches!(p.kind, PK::Proof(_))) && crate::base::all(*ind).is_empty();
+            let laws = matches!(sig.res, Res::Prof(s) if tr.shape(s) == Shape::Rec) && *fields > 1 && !u.uniform && sig.params.iter().skip(*params).all(|p| matches!(p.kind, PK::Prof(_))) && crate::base::all(*ind).is_empty();
             if sig.res != Res::Data && !laws || sig.params.len() != xs.len() { return None }
             let g = tr.global(&u, "main");
             let AN::Global(g, _) = tr.l.o.n(g) else { return None };
-            if !tr.l.in_proof && i.fields.is_some() { for k in 0..*fields { if let PK::Proof(_) = sig.params[params + k].kind { if decl(*ind).class || *fields > 2 { tr.l.rec.laws.insert(xs[params + k]); } if !tr.l.rec.label.contains_key(&xs[params + k]) { tr.l.rec.label.insert(xs[params + k], crate::names::field(*ind, k)); } } } }
+            if !tr.l.in_prof && i.fields.is_some() { for k in 0..*fields { if let PK::Prof(_) = sig.params[params + k].kind { if decl(*ind).class || *fields > 2 { tr.l.rec.laws.insert(xs[params + k]); } if !tr.l.rec.label.contains_key(&xs[params + k]) { tr.l.rec.label.insert(xs[params + k], crate::names::field(*ind, k)); } } } }
             if !tr.l.rec.mks.contains_key(&g) {
                 let t = tr.use_sig(*ind, ls).0.item;
                 if crate::base::is_base(t) && crate::base::row(t, "fields").is_none() || crate::base::made(t).is_some() { return None }
@@ -400,7 +400,7 @@ fn uncast(cx: &mut Cx, e: E, seen: &mut Map<E, E>) -> E {
 /// r is the constructor c at xs.
 pub fn made(tr: &mut Tr, c: Name, xs: &[E], r: A) {
     let Kind::Ctor { ind, params, fields, .. } = decl(c).kind else { return };
-    if tr.l.in_proof || fields < 3 || xs.len() != params + fields { return }
+    if tr.l.in_prof || fields < 3 || xs.len() != params + fields { return }
     let from: Vec<Option<E>> = (0..fields).map(|k| {
         let (h, ys) = tr.cx.spine(xs[params + k]);
         match tr.cx.n(h) { Proj(s, j, x) if s == ind && j as usize == k && ys.is_empty() => Some(x), Const(p, _) if decl(p).proj.is_some_and(|p| p.ctor == c && p.index == k && ys.len() == p.params + 1) => ys.last().copied(), _ => None }
@@ -416,7 +416,7 @@ pub fn made(tr: &mut Tr, c: Name, xs: &[E], r: A) {
     if same { let v = tr.val(x); tr.l.rec.updates.push((r, Arc::new(from.iter().map(|y| *y == Some(x)).collect()), v)) }
 }
 /// A whole use of casesOn, recOn or a simple matcher, unfolded.
-pub fn unfold_cases(tr: &mut Tr, c: Name, ls: Ls, xs: &[E], some: bool) -> Option<E> {
+pub fn unfold_cases(tr: &mut Tr, c: Name, ls: Ls, xs: &[E], some: bol) -> Option<E> {
     let d = decl(c);
     let last = show(c).rsplit('.').next().unwrap();
     let cases = d.aux_rec && matches!(last, "casesOn" | "recOn") || some && sparse(c);
@@ -447,8 +447,8 @@ fn guarded(tr: &mut Tr, f: impl FnOnce(&mut Tr) -> Option<A>) -> Option<A> {
     let (m, mode) = (tr.cx.mark(), tr.cx.k.mode);
     let r = match attempt(|| f(tr)) {
         Ok(r) => r,
-        Err(x) if matches!(x.kind, "deep" | "steps" | "too-large") => std::panic::resume_unwind(Box::new(x)),
-        Err(_) => { (tr.l.in_proof, tr.cx.k.mode) = (false, mode); None }
+        Err(x) if matches!(x.kind, "deep" | "steps" | "to-large") => std::panic::resume_unwind(Box::new(x)),
+        Err(_) => { (tr.l.in_prof, tr.cx.k.mode) = (false, mode); None }
     };
     // what the first translation left sealed stays so
     let r = r.filter(|_| { let t = tr.cx.squash(m); !tr.cx.shut_names(t).iter().any(|&c| sealed(c) && !tr.l.rec.opened.contains(&c) && (!tr.l.rec.shut || crate::pretty::flex(&crate::base::item_name(c, "main")))) });
@@ -457,14 +457,14 @@ fn guarded(tr: &mut Tr, f: impl FnOnce(&mut Tr) -> Option<A>) -> Option<A> {
 }
 pub fn con_name(tr: &mut Tr, k: Name, item: ItemId) -> Option<String> {
     Some(match show(k) {
-        "Nat.zero" => "zero".into(), "Nat.succ" => "suc".into(), "Bool.false" => "false".into(), "Bool.true" => "true".into(),
+        "Nat.zero" => "zero".into(), "Nat.succ" => "suc".into(), "Bol.false" => "false".into(), "Bol.true" => "true".into(),
         "Int.ofNat" | "Int.negSucc" if env().shut_rec.is_some() => return None,
         "Int.ofNat" => "Int-of_nat".into(), "Int.negSucc" => "Int-neg_succ".into(),
         _ => { if crate::base::is_base(item) { return None } let n = tr.name(item, "con"); if tr.l.rec.on { crate::note::pattern(tr, &n).map_or(n, String::from) } else { n } }
     })
 }
 /// For each field of the constructor: does its type end in the constructor's type?
-fn recursive(tr: &mut Tr, k: Name, ls: Ls) -> Vec<bool> {
+fn recursive(tr: &mut Tr, k: Name, ls: Ls) -> Vec<bol> {
     let Kind::Ctor { ind, params, .. } = decl(k).kind else { unreachable!() };
     let t = tr.cx.const_type(k, ls);
     let (xs, _) = tr.cx.open_pis(t, 1, usize::MAX);
@@ -476,15 +476,15 @@ fn recursive(tr: &mut Tr, k: Name, ls: Ls) -> Vec<bool> {
 }
 /// Cases on a decision, as dite or ite.
 fn conditional(tr: &mut Tr, d: &Rec, motive: E, minors: &[E], major: E, rest: &[E]) -> Option<E> {
-    if show(d.ind) != "Bool" || matches!(show(level::item_mask(tr.l.item).0), "dite" | "ite") { return None }
+    if show(d.ind) != "Bol" || matches!(show(level::item_mask(tr.l.item).0), "dite" | "ite") { return None }
     let (Proj(s, 0, x), Proj(_, 1, y)) = (tr.cx.n(major), tr.cx.n(*rest.first()?)) else { return None };
     let Lam(_, m) = tr.cx.n(motive) else { return None };
     let Pi(_, t) = tr.cx.n(m) else { return None };
-    if show(s) != "Decidable" || x != y || tr.cx.loose(t) > 0 || decl(named("dite")).module > decl(level::item_mask(tr.l.item).0).module { return None }
+    if show(s) != "Decidable" || x != y || tr.cx.lose(t) > 0 || decl(named("dite")).module > decl(level::item_mask(tr.l.item).0).module { return None }
     let w = tr.cx.quiet(|c| { let t = c.infer(x); c.whnf(t) });
     let App(_, p) = tr.cx.n(w) else { return None };
     let (l, no) = (tr.cx.sort_of(t), tr.cx.call("Not", &[], &[p]));
-    let idle = |cx: &Cx, f: E| matches!(cx.n(f), Lam(_, b) if cx.loose(b) == 0);
+    let idle = |cx: &Cx, f: E| matches!(cx.n(f), Lam(_, b) if cx.lose(b) == 0);
     let e = if idle(&tr.cx, minors[0]) && idle(&tr.cx, minors[1]) {
         let [a, b] = [minors[1], minors[0]].map(|f| { let Lam(_, b) = tr.cx.n(f) else { unreachable!() }; b });
         tr.cx.call("ite", &[l], &[t, p, x, a, b])
@@ -543,7 +543,7 @@ fn recursor(tr: &mut Tr, c: Name, d: &Rec, ls: Ls, xs: &[E], want: Want) -> Opti
         let ty = doms[d.params + 1 + j];
         // the hypotheses come behind the fields; a field is recursive if its type ends in the type
         let recs = recursive(tr, k, tl);
-        let (zs, _) = crate::ind::open_tagged(tr, ty, n, top, &mut |_, f, _| if let PK::Proof(h) = s.params[d.params + f].kind { proof_tag(h) } else { DATA });
+        let (zs, _) = crate::ind::open_tagged(tr, ty, n, top, &mut |_, f, _| if let PK::Prof(h) = s.params[d.params + f].kind { prof_tag(h) } else { DATA });
         let all = n + recs.iter().filter(|&&r| r).count();
         let tags: Vec<u32> = zs.iter().map(|&z| tr.cx.tag(z)).collect();
         let (zs, end) = crate::ind::open_tagged(tr, ty, all, top, &mut |_, f, _| tags.get(f).copied().unwrap_or(DATA));
@@ -576,17 +576,17 @@ fn recursor(tr: &mut Tr, c: Name, d: &Rec, ls: Ls, xs: &[E], want: Want) -> Opti
 }
 
 /// Literals and bare elims where the type is known.
-struct Tidy<'a> { o: &'a mut Out, m: &'a Memo, seen: Map<(A, bool), A>, update: bool, from: Map<A, (Arc<Vec<bool>>, A)> }
+struct Tidy<'a> { o: &'a mut Out, m: &'a Memo, seen: Map<(A, bol), A>, update: bol, from: Map<A, (Arc<Vec<bol>>, A)> }
 impl Tidy<'_> {
-    fn list(&mut self, l: List, checked: bool) -> List { let xs: Vec<A> = self.o.lists[l as usize].clone().into_iter().map(|x| self.go(x, checked)).collect(); self.o.list(&xs) }
-    fn go(&mut self, a: A, checked: bool) -> A {
+    fn list(&mut self, l: List, checked: bol) -> List { let xs: Vec<A> = self.o.lists[l as usize].clone().into_iter().map(|x| self.go(x, checked)).collect(); self.o.list(&xs) }
+    fn go(&mut self, a: A, checked: bol) -> A {
         if a == NONE { return a }
         if let Some(&r) = self.seen.get(&(a, checked)) { return r }
         deep();
         let n = match self.o.n(a) {
             AN::App(..) | AN::Named(..) | AN::Global(..) => {
                 let (mut h, mut xs) = (a, vec![]);
-                loop { match self.o.n(h) { AN::App(f, x) => { xs.push((Mode::Explicit, 0, x)); h = f } AN::Named(f, m, l, x) => { xs.push((m, l, x)); h = f } _ => break } }
+                lop { match self.o.n(h) { AN::App(f, x) => { xs.push((Mode::Explicit, 0, x)); h = f } AN::Named(f, m, l, x) => { xs.push((m, l, x)); h = f } _ => break } }
                 xs.reverse();
                 let r = 'r: {
                     if let AN::Global(g, l) = self.o.n(h) {
@@ -650,27 +650,27 @@ impl Tidy<'_> {
         r
     }
 }
-/// The decompiled form of a proof in data.
-pub fn proof_at(tr: &mut Tr, a: A) -> A {
-    let r = proof_bare(tr, a);
+/// The decompiled form of a prof in data.
+pub fn prof_at(tr: &mut Tr, a: A) -> A {
+    let r = prof_bare(tr, a);
     // A law of an open record is shut, since rw and simp walk all that the record unfolds to.
-    if !tr.l.rec.seen.0 && tr.l.rec.seen.1 && !tr.l.rec.busy.contains(&a) && tr.l.rec.proofs.get(&a).is_some_and(|x| tr.l.rec.laws.contains(&x.0)) && !slight(&tr.l.o, r, true) && !copied(&tr.l.o, r) {
-        if !may_shut(tr, a, r) { return if tr.cx.head_const(tr.l.rec.proofs[&a].0).is_some_and(is_aux_proof) { a } else { r } }
+    if !tr.l.rec.seen.0 && tr.l.rec.seen.1 && !tr.l.rec.busy.contains(&a) && tr.l.rec.profs.get(&a).is_some_and(|x| tr.l.rec.laws.contains(&x.0)) && !slight(&tr.l.o, r, true) && !copied(&tr.l.o, r) {
+        if !may_shut(tr, a, r) { return if tr.cx.head_const(tr.l.rec.profs[&a].0).is_some_and(is_aux_prof) { a } else { r } }
         let law = tr.l.o.global("law", "");
         return shut_form(tr, a, &[law], r);
     }
     if r == a || tr.l.o.inferable(r) || weight(&tr.l.o, r, 12, &mut Map::default()) < 12 { return r }
     // With its type at hand it can be bound where it stands twice.
-    let (_, p, s) = tr.l.rec.proofs[&a];
+    let (_, p, s) = tr.l.rec.profs[&a];
     let (m, aux) = (tr.cx.mark(), tr.l.aux.len());
     let u = attempt(|| { let u = tr.form_ty(s, p); crate::inst::calls(tr, u) }).ok().filter(|&u| tr.l.aux.len() == aux && tr.l.o.variables(&[u]).is_disjoint(&tr.l.sites.missing));
     tr.cx.drop_to(m); tr.l.give_up(aux);
     match u { Some(u) => tr.l.o.optional(u, r), None => r }
 }
-/// The proofs that stand as fields of the body, with the variables around them: antt takes unfold … in only there, and where it names them all.
+/// The profs that stand as fields of the body, with the variables around them: antt takes unfold … in only there, and where it names them all.
 pub fn at_fields(tr: &mut Tr, s: &Slot, body: A) {
     fn go(o: &Out, m: &Memo, a: A, around: &mut Vec<V>, r: &mut Map<A, Vec<V>>, other: &mut Vec<A>) {
-        if m.proofs.contains_key(&a) { r.insert(a, around.clone()); return }
+        if m.profs.contains_key(&a) { r.insert(a, around.clone()); return }
         match o.n(a) {
             AN::Lam(v, b) | AN::TLam(v, _, b) => { around.push(v); go(o, m, b, around, r, other); around.pop(); }
             AN::Let(_, _, e, b) => { other.push(e); go(o, m, b, around, r, other) }
@@ -701,35 +701,35 @@ fn said(tr: &mut Tr, p: E, r: A) -> Set<V> {
     let (m, mut todo, mut seen) = (tr.cx.mark(), vec![p], Set::default());
     let _ = attempt(|| while let Some(e) = todo.pop() {
         if tr.cx.level(e) == 0 || !seen.insert(e) || seen.len() > 3000 { continue }
-        let e = if tr.cx.loose(e) == 0 { tr.open_whnf(e) } else { e };
+        let e = if tr.cx.lose(e) == 0 { tr.open_whnf(e) } else { e };
         match tr.cx.n(e) {
             Local(..) => used.extend(tr.l.vars.get(&(e, false))),
-            Pi(a, b) | Lam(a, b) if tr.cx.loose(e) == 0 => { let l = tr.cx.above(&[e]); let x = tr.cx.local(l, a, 0); todo.push(a); todo.push(tr.cx.inst(b, &[x])) }
+            Pi(a, b) | Lam(a, b) if tr.cx.lose(e) == 0 => { let l = tr.cx.above(&[e]); let x = tr.cx.local(l, a, 0); todo.push(a); todo.push(tr.cx.inst(b, &[x])) }
             n => { n.map(|x, _| { todo.push(x); x }); }
         }
     });
     tr.cx.drop_to(m);
     used
 }
-/// May r, which stands for the proof a, go under unfold … in?
-fn may_shut(tr: &mut Tr, a: A, r: A) -> bool {
+/// May r, which stands for the prof a, go under unfold … in?
+fn may_shut(tr: &mut Tr, a: A, r: A) -> bol {
     if !tr.l.rec.seen.2 { return true }
     // what antt fills into the body would name a form of the signature
     if tr.l.rec.seen.0 { return false }
     let Some(around) = tr.l.rec.fields.0.get(&a).cloned().filter(|_| !tr.l.rec.banned.contains(&a)) else { return false };
-    let p = tr.l.rec.proofs[&a].1;
+    let p = tr.l.rec.profs[&a].1;
     let mut used = said(tr, p, r);
     for &(v, t) in tr.l.rec.fields.1.iter().rev() { if used.contains(&v) { used.extend(tr.l.o.variables(&[t])) } }
     around.iter().all(|v| used.contains(v))
 }
-/// unfold names in r, for the proof a.
+/// unfold names in r, for the prof a.
 fn shut_form(tr: &mut Tr, a: A, names: &[A], r: A) -> A {
     let text = format!("cunfold {} in $:\u{7}{a}", vec!["$g"; names.len()].join(" "));
     tr.l.o.raw(&text, &[names, &[r]].concat())
 }
-/// The forms of a readable body: the proofs of those that stand at fields, and of the others.
+/// The forms of a readable body: the profs of those that stand at fields, and of the others.
 pub fn standing(o: &Out, body: A) -> [Vec<A>; 2] {
-    fn go(o: &Out, a: A, free: bool, r: &mut [Vec<A>; 2], seen: &mut Set<(A, bool)>) {
+    fn go(o: &Out, a: A, free: bol, r: &mut [Vec<A>; 2], seen: &mut Set<(A, bol)>) {
         if a == NONE || !seen.insert((a, free)) { return }
         match o.n(a) {
             AN::Raw(t, _) if o.text(t).starts_with("cunfold ") => r[!free as usize].push(o.text(t).split('\u{7}').nth(1).map_or(NONE, |k| k.parse().unwrap())),
@@ -748,9 +748,9 @@ pub fn standing(o: &Out, body: A) -> [Vec<A>; 2] {
     r
 }
 /// A field of another record: it stays open, so that the two laws are one.
-fn copied(o: &Out, a: A) -> bool { match o.n(a) { AN::Mark(_, x) | AN::Site(_, x) => copied(o, x), AN::Proj(..) => true, _ => false } }
+fn copied(o: &Out, a: A) -> bol { match o.n(a) { AN::Mark(_, x) | AN::Site(_, x) => copied(o, x), AN::Proj(..) => true, _ => false } }
 /// A variable or its field, a name at such arguments, or what is shut already.
-fn slight(o: &Out, a: A, call: bool) -> bool {
+fn slight(o: &Out, a: A, call: bol) -> bol {
     match o.n(a) {
         AN::Var(_) => true,
         AN::Global(..) => call,
@@ -762,9 +762,9 @@ fn slight(o: &Out, a: A, call: bool) -> bool {
         _ => false,
     }
 }
-fn proof_bare(tr: &mut Tr, a: A) -> A {
+fn prof_bare(tr: &mut Tr, a: A) -> A {
     if !tr.l.rec.slot.2 || tr.l.rec.busy.contains(&a) { return a }
-    let Some(&(e, p, s)) = tr.l.rec.proofs.get(&a) else { return a };
+    let Some(&(e, p, s)) = tr.l.rec.profs.get(&a) else { return a };
     if !tr.has_shape(s, p) { return a }
     let (name, line, ..) = tr.l.rec.slot.clone();
     const MOST: [u32; 2] = [1500, 70];
@@ -794,7 +794,7 @@ fn proof_bare(tr: &mut Tr, a: A) -> A {
                 let need = std::mem::take(&mut tr.l.rec.need);
                 let grow = std::mem::take(&mut tr.l.rec.grow);
                 tr.l.dec.bare = true;
-                let plain = tr.dec_proof(&name, &line, whole, p, s).filter(|&x| fits(tr, x) && weight(&tr.l.o, x, 99, &mut Map::default()) < weight(&tr.l.o, r, 99, &mut Map::default()));
+                let plain = tr.dec_prof(&name, &line, whole, p, s).filter(|&x| fits(tr, x) && weight(&tr.l.o, x, 99, &mut Map::default()) < weight(&tr.l.o, r, 99, &mut Map::default()));
                 (tr.l.dec.bare, tr.l.rec.grow) = (false, grow);
                 count("inlined");
                 if let Some(x) = plain { return x }
@@ -806,7 +806,7 @@ fn proof_bare(tr: &mut Tr, a: A) -> A {
                 return r;
             }
             count(why)
-        } else if tr.cx.head_const(e).is_some_and(is_aux_proof) { count(if part_of(tr.cx.head_const(e).unwrap(), own) { "large" } else { "of another" }) }
+        } else if tr.cx.head_const(e).is_some_and(is_aux_prof) { count(if part_of(tr.cx.head_const(e).unwrap(), own) { "large" } else { "of another" }) }
     }
     if hoisted { return a }
     let grow = std::mem::take(&mut tr.l.rec.grow);
@@ -814,9 +814,9 @@ fn proof_bare(tr: &mut Tr, a: A) -> A {
     tr.l.rec.grow = grow;
     r
 }
-fn fits(tr: &Tr, r: A) -> bool { (tr.l.sites.missing.is_empty() || tr.l.o.variables(&[r]).is_disjoint(&tr.l.sites.missing)) && !(tr.l.rec.calm && (solves(&tr.l.o, r) || !rests(&tr.l.o, r) || tr.l.rec.banned.contains(&NONE) && standing(&tr.l.o, r).iter().any(|x| !x.is_empty()))) }
+fn fits(tr: &Tr, r: A) -> bol { (tr.l.sites.missing.is_empty() || tr.l.o.variables(&[r]).is_disjoint(&tr.l.sites.missing)) && !(tr.l.rec.calm && (solves(&tr.l.o, r) || !rests(&tr.l.o, r) || tr.l.rec.banned.contains(&NONE) && standing(&tr.l.o, r).iter().any(|x| !x.is_empty()))) }
 /// Under its λs it is a name or a variable at arguments, so a comparison finds nothing to compute.
-fn rests(o: &Out, a: A) -> bool {
+fn rests(o: &Out, a: A) -> bol {
     match o.n(a) {
         AN::Lam(_, b) | AN::TLam(_, _, b) | AN::Mark(_, b) | AN::Ann(_, b) | AN::Let(_, _, _, b) | AN::App(b, _) | AN::Named(b, ..) | AN::Proj(b, _) => rests(o, b),
         AN::Record(_, xs) | AN::Tuple(xs) => o.lists[xs as usize].iter().all(|&x| rests(o, x)),
@@ -826,7 +826,7 @@ fn rests(o: &Out, a: A) -> bool {
     }
 }
 const REFLECT: &[&str] = &["Omega-", "of_decide", "Grind-", "Solver-", "-Linear-", "Arith-"];
-pub fn names(o: &Out, a: A, words: &[&str]) -> bool {
+pub fn names(o: &Out, a: A, words: &[&str]) -> bol {
     let (mut todo, mut seen) = (vec![a], Set::default());
     while let Some(a) = todo.pop() {
         if a == NONE || !seen.insert(a) { continue }
@@ -835,8 +835,8 @@ pub fn names(o: &Out, a: A, words: &[&str]) -> bool {
     }
     false
 }
-/// A tactic's call, or a proof by reflection, stands in it.
-fn solves(o: &Out, a: A) -> bool {
+/// A tactic's call, or a prof by reflection, stands in it.
+fn solves(o: &Out, a: A) -> bol {
     let (mut todo, mut seen) = (vec![a], Set::default());
     while let Some(a) = todo.pop() {
         if a == NONE || !seen.insert(a) { continue }
@@ -851,22 +851,22 @@ fn solves(o: &Out, a: A) -> bool {
 }
 static COUNTS: LazyLock<std::sync::Mutex<Map<&'static str, u32>>> = LazyLock::new(Default::default);
 fn count(k: &'static str) { *COUNTS.lock().unwrap().entry(k).or_default() += 1 }
-pub fn report() { eprintln!("proofs in definitions: {:?}", COUNTS.lock().unwrap()) }
+pub fn report() { eprintln!("profs in definitions: {:?}", COUNTS.lock().unwrap()) }
 fn rest(tr: &mut Tr, a: A, name: &str, line: &[String], e: E, p: E, s: Sh) -> A {
-    let first = tr.dec_proof(name, line, e, p, s).filter(|&r| fits(tr, r));
-    // no look-up finds the way across a premise that is named
-    if let Some(r) = first.filter(|&r| !names(&tr.l.o, r, &["Π_proof_encodes"])) { return r }
+    let first = tr.dec_prof(name, line, e, p, s).filter(|&r| fits(tr, r));
+    // no lok-up finds the way across a premise that is named
+    if let Some(r) = first.filter(|&r| !names(&tr.l.o, r, &["Π_prof_encodes"])) { return r }
     tr.l.dec.bare = true;
-    let r = tr.dec_proof(name, line, e, p, s).filter(|&r| fits(tr, r));
+    let r = tr.dec_prof(name, line, e, p, s).filter(|&r| fits(tr, r));
     tr.l.dec.bare = false;
     r.or(first).unwrap_or(a)
 }
 /// An instance that Lean cut out of a term, put back.
 pub fn found_again(tr: &mut Tr, e: E) -> Option<E> {
-    static KNOWN: LazyLock<RwLock<Map<Name, bool>>> = LazyLock::new(Default::default);
+    static KNOWN: LazyLock<RwLock<Map<Name, bol>>> = LazyLock::new(Default::default);
     let (h, xs) = tr.cx.spine(e);
     let Const(k, ls) = tr.cx.n(h) else { return None };
-    if !is_aux_proof(k) { return None }
+    if !is_aux_prof(k) { return None }
     let Kind::Thm(v) = decl(k).kind else { return None };
     if env().size(v) > 600 { return None }
     let known = KNOWN.read().unwrap().get(&k).copied();
@@ -875,7 +875,7 @@ pub fn found_again(tr: &mut Tr, e: E) -> Option<E> {
             let ls = tr.own(k).1;
             let (t, mut b) = (tr.cx.const_type(k, ls), tr.cx.const_value(k, ls).unwrap());
             while let Lam(_, r) = tr.cx.n(b) { b = r }
-            tr.is_class(t) && match tr.cx.n(tr.cx.head(b)) { Const(c, _) => crate::inst::instance(c) || is_aux_proof(c) || show(c).starts_with("inferInstance"), Var(_) | Proj(..) => true, _ => false }
+            tr.is_class(t) && match tr.cx.n(tr.cx.head(b)) { Const(c, _) => crate::inst::instance(c) || is_aux_prof(c) || show(c).starts_with("inferInstance"), Var(_) | Proj(..) => true, _ => false }
         }).unwrap_or(false);
         KNOWN.write().unwrap().insert(k, r);
         r
@@ -888,16 +888,16 @@ pub fn found_again(tr: &mut Tr, e: E) -> Option<E> {
     Some(if tr.cx.head_const(h).is_some_and(|c| show(c).starts_with("inferInstance")) && ys.len() == 2 { ys[1] } else { r })
 }
 /// The codes that a names are among the binders.
-pub fn bound(tr: &Tr, a: A, bs: &[Binder]) -> bool {
+pub fn bound(tr: &Tr, a: A, bs: &[Binder]) -> bol {
     let free = tr.l.o.variables(&[a]);
     tr.l.vars.iter().all(|(k, v)| !k.1 || !free.contains(v) || bs.iter().any(|b| b.var == *v))
 }
 /// What Lean cut out of the definition c.
-fn part_of(k: Name, c: Name) -> bool {
+fn part_of(k: Name, c: Name) -> bol {
     let user = |s: &'static str| s.strip_prefix("_private.").and_then(|p| p.split_once(".0.")).map_or(s, |p| p.1);
-    is_aux_proof(k) && user(show(k)).rsplit_once('.').is_some_and(|p| p.0 == user(show(c)))
+    is_aux_prof(k) && user(show(k)).rsplit_once('.').is_some_and(|p| p.0 == user(show(c)))
 }
-/// e with the short proofs that were cut out of c put back.
+/// e with the short profs that were cut out of c put back.
 fn unfolded(tr: &mut Tr, c: Name, e: E, most: usize, seen: &mut Map<E, E>) -> E {
     if let Some(&r) = seen.get(&e) { return r }
     deep();
@@ -906,7 +906,7 @@ fn unfolded(tr: &mut Tr, c: Name, e: E, most: usize, seen: &mut Map<E, E>) -> E 
             let (f, xs) = tr.cx.spine(e);
             let xs: Vec<E> = xs.iter().map(|&x| unfolded(tr, c, x, most, seen)).collect();
             match tr.cx.n(f) {
-                Const(k, ls) if (is_aux_proof(k) || show(k).contains("definition._proof_")) && !crate::dec_arith::solver_made(k) && matches!(decl(k).kind, Kind::Thm(v) if env().size(v) <= if tr.l.rec.shared.get_or_insert_with(|| shared(c)).contains(&k) { 120 } else if part_of(k, c) || !is_aux_proof(k) { most } else { 400 }) => { let v = tr.cx.const_value(k, ls).unwrap(); let v = unfolded(tr, c, v, most, seen); tr.cx.beta(v, &xs) }
+                Const(k, ls) if (is_aux_prof(k) || show(k).contains("definition._prof_")) && !crate::dec_arith::solver_made(k) && matches!(decl(k).kind, Kind::Thm(v) if env().size(v) <= if tr.l.rec.shared.get_or_insert_with(|| shared(c)).contains(&k) { 120 } else if part_of(k, c) || !is_aux_prof(k) { most } else { 400 }) => { let v = tr.cx.const_value(k, ls).unwrap(); let v = unfolded(tr, c, v, most, seen); tr.cx.beta(v, &xs) }
                 Const(..) => tr.cx.apps(f, &xs),
                 _ => { let f = unfolded(tr, c, f, most, seen); tr.cx.apps(f, &xs) }
             }
@@ -922,14 +922,14 @@ fn mass(o: &Out, a: A, cap: u32) -> u32 {
     while let Some(a) = todo.pop() { n += 1; if n >= cap { break } if a != NONE { o.parts(o.n(a), |x| todo.push(x)); } }
     n
 }
-/// The proofs that stand in more than one part of c.
+/// The profs that stand in more than one part of c.
 fn shared(c: Name) -> Set<Name> {
     let value = |k: Name| match decl(k).kind { Kind::Thm(v) | Kind::Def(v, _) | Kind::Opaque(v) => env().constants(v), _ => vec![] };
     let (mut seen, mut r, mut todo): (Set<Name>, Set<Name>, Vec<Name>) = (Set::default(), Set::default(), vec![c]);
     while let Some(p) = todo.pop() {
         let mut ks = [value(p), env().constants(decl(p).ty)].concat();
         ks.sort(); ks.dedup();
-        for k in ks { if is_aux_proof(k) || show(k).contains("definition._proof_") { if !seen.insert(k) { r.insert(k); } else if part_of(k, c) { todo.push(k) } } }
+        for k in ks { if is_aux_prof(k) || show(k).contains("definition._prof_") { if !seen.insert(k) { r.insert(k); } else if part_of(k, c) { todo.push(k) } } }
     }
     r
 }
@@ -938,7 +938,7 @@ fn weight(o: &Out, a: A, cap: u32, seen: &mut Map<A, u32>) -> u32 {
     if a == NONE { return 0 }
     if let Some(&w) = seen.get(&a) { return w }
     let w = match o.n(a) {
-        AN::Named(f, Mode::Inst, _, x) if names(o, x, &["Π_proof_encodes"]) => weight(o, f, cap, seen) + 15,
+        AN::Named(f, Mode::Inst, _, x) if names(o, x, &["Π_prof_encodes"]) => weight(o, f, cap, seen) + 15,
         AN::Global(g, _) if o.text(g).starts_with("Omega-") => 30,
         AN::Named(f, m, _, x) => weight(o, f, cap, seen) + if matches!(o.n(x), AN::Lam(..) | AN::TLam(..)) && m == Mode::Implicit { weight(o, x, cap, seen) } else { mass(o, x, 40 * cap) / 40 },
         AN::App(f, x) => weight(o, f, cap, seen) + weight(o, x, cap, seen),
@@ -958,27 +958,27 @@ pub fn before(tr: &mut Tr, s: &mut Slot) {
     s.result = *r;
 }
 /// The bound variable stands in two places or more.
-fn twice(cx: &Cx, b: E) -> bool {
+fn twice(cx: &Cx, b: E) -> bol {
     let (mut todo, mut seen, mut n) = (vec![(b, 0)], Set::default(), 0);
     while let Some((e, k)) = todo.pop() {
-        if cx.loose(e) <= k { continue }
+        if cx.lose(e) <= k { continue }
         if cx.n(e) == Var(k) { n += 1; if n > 1 { return true } continue }
         if seen.insert((e, k)) { cx.n(e).map(|x, d| { todo.push((x, k + d)); x }); }
     }
     false
 }
-/// let x = v in b, where v is a datum that is worth a name, or a proof that serves twice
+/// let x = v in b, where v is a datum that is worth a name, or a prof that serves twice
 pub fn binding(tr: &mut Tr, e: E, want: Want) -> Option<A> {
     let Let(t, v, b) = tr.cx.n(e) else { return None };
-    if tr.l.rec.lets && !tr.l.in_proof && !matches!(tr.cx.n(v), Local(..)) && tr.cx.is_prop(t) && !tr.is_class(t) && twice(&tr.cx, b) {
+    if tr.l.rec.lets && !tr.l.in_prof && !matches!(tr.cx.n(v), Local(..)) && tr.cx.is_prop(t) && !tr.is_class(t) && twice(&tr.cx, b) {
         let s = tr.stored_shape(t, None, true);
-        let x = tr.fresh(e, t, proof_tag(s), &[e]);
+        let x = tr.fresh(e, t, prof_tag(s), &[e]);
         let b = tr.cx.inst(b, &[x]);
-        let (ta, tv) = (tr.form_ty(s, t), tr.proof_arg(v, t, s));
+        let (ta, tv) = (tr.form_ty(s, t), tr.prof_arg(v, t, s));
         let (r, x) = (by(tr, b, want), tr.v(x, false));
         return Some(tr.l.o.mk(AN::Let(x, ta, tv, r)));
     }
-    if !tr.l.rec.lets || tr.l.in_proof || !matches!(tr.cx.n(v), App(..) | Lam(..) | Let(..) | Proj(..)) || tr.family(t).is_some() || tr.cx.is_prop(t) || tr.is_class(t) || matches!(tr.cx.n(b), Var(0)) || tr.cx.loose(b) == 0 { return None }
+    if !tr.l.rec.lets || tr.l.in_prof || !matches!(tr.cx.n(v), App(..) | Lam(..) | Let(..) | Proj(..)) || tr.family(t).is_some() || tr.cx.is_prop(t) || tr.is_class(t) || matches!(tr.cx.n(b), Var(0)) || tr.cx.lose(b) == 0 { return None }
     let l = tr.cx.above(&[e]);
     let x = tr.cx.let_local(l, t, v, DATA);
     if let Some(&(n, _)) = tr.cx.binder.get(&e) { tr.l.hints.entry(x).or_insert(n); }
@@ -987,15 +987,15 @@ pub fn binding(tr: &mut Tr, e: E, want: Want) -> Option<A> {
     let (r, x) = (by(tr, b, want), tr.v(x, false));
     Some(tr.l.o.mk(AN::Let(x, ta, tv, r)))
 }
-/// λ xs. f xs as f, for a proof that Lean cut out
+/// λ xs. f xs as f, for a prof that Lean cut out
 pub fn contract(cx: &mut Cx, e: E) -> E {
     let (mut b, mut n) = (e, 0);
     while let Lam(_, r) = cx.n(b) { b = r; n += 1 }
-    if n == 0 || !cx.head_const(b).is_some_and(is_aux_proof) { return e }
+    if n == 0 || !cx.head_const(b).is_some_and(is_aux_prof) { return e }
     for k in 0..n { match cx.n(b) { App(f, x) if cx.n(x) == Var(k) => b = f, _ => return e } }
-    if cx.loose(b) == 0 { b } else { e }
+    if cx.lose(b) == 0 { b } else { e }
 }
-/// Gives a hoisted proof's binders the modes and names of the item's parameters; returns the proof's name.
+/// Gives a hoisted prof's binders the modes and names of the item's parameters; returns the prof's name.
 pub fn hoisted(tr: &mut Tr, a: E, xs: &[E], bs: &mut [Binder]) -> Option<String> {
     if tr.open.is_none() { return None }
     let (item, sig) = (tr.l.item, tr.sig(tr.l.item));
@@ -1011,12 +1011,12 @@ pub fn hoisted(tr: &mut Tr, a: E, xs: &[E], bs: &mut [Binder]) -> Option<String>
     let name = crate::base::item_name(item, tr.l.rec.label.get(&a)?.trim_end_matches('\''));
     (!tr.l.aux.iter().any(|x| x.name == name)).then_some(name)
 }
-/// A hoisted proof takes in what Lean cut out of the definition.
+/// A hoisted prof takes in what Lean cut out of the definition.
 pub fn whole(tr: &mut Tr, a: E, most: usize) -> E {
     let own = level::item_mask(tr.l.item).0;
     if matches!(decl(own).kind, Kind::Thm(_)) { a } else { unfolded(tr, own, a, most, &mut Map::default()) }
 }
-fn cased(e: Raw) -> bool { env().constants(e).iter().any(|&k| { let d = decl(k); d.matcher || d.aux_rec || matches!(d.kind, Kind::Rec(_)) }) }
+fn cased(e: Raw) -> bol { env().constants(e).iter().any(|&k| { let d = decl(k); d.matcher || d.aux_rec || matches!(d.kind, Kind::Rec(_)) }) }
 /// A half of ↔_refl is the identity, and λs in a row are one λ.
 fn polish(o: &mut Out, a: A, seen: &mut Map<A, A>) -> A {
     if a == NONE { return a }
@@ -1062,7 +1062,7 @@ fn literals(tr: &mut Tr, s: &mut Slot) {
     let mut t = Tidy { o: &mut tr.l.o, m: &tr.l.rec, seen: Map::default(), update: true, from };
     if tr.l.rec.sigs.contains_key(&s.name) { let mut r = s.clone(); if attempt(|| { for b in &mut r.binders { b.ty = t.go(b.ty, false) } r.result = t.go(r.result, false) }).is_ok() { *s = r } }
     if matches!(s.kind, "thm" | "aux") {
-        // a structure of proofs at the head is a literal
+        // a structure of profs at the head is a literal
         let Body::Term(a) = s.body else { return };
         let mut h = a;
         while let AN::Lam(_, f) | AN::TLam(_, _, f) | AN::Mark(_, f) | AN::Let(_, _, _, f) | AN::App(f, _) | AN::Named(f, ..) = t.o.n(h) { h = f }
@@ -1093,7 +1093,7 @@ impl Tr {
         self.l.forget_data();
         self.l.rec.on = true;
         let t = attempt(|| again(self));
-        (self.l.rec.on, self.l.in_proof, self.cx.k.mode) = (false, false, 0);
+        (self.l.rec.on, self.l.in_prof, self.cx.k.mode) = (false, false, 0);
         self.l.forget_data();
         self.cx.drop_to(m);
         match t { Ok((bs, r)) => { self.l.rec.sigs.insert(name.into(), (bs.iter().map(|b| b.ty).collect(), r)); } Err(_) => self.l.give_up(aux) }
@@ -1116,12 +1116,12 @@ impl Tr {
         if lets { self.l.rec.lets = true; self.again(name, b, r, res, exact, sig, xs); self.l.rec.lets = false; if self.l.rterms.contains_key(name) || !cased(v) { return } }
         self.again(name, b, r, res, exact, sig, xs)
     }
-    /// The body of a predicate as a plain statement, whose code a look-up finds.
+    /// The body of a predicate as a plain statement, whose code a lok-up finds.
     pub fn plainly(&mut self, name: &str, b: E, line: &[String]) {
         if self.open.is_none() || self.l.rterms.contains_key(name) { return }
         let t = self.cx.infer(b);
         if !matches!(self.cx.n(t), Sort(_)) { return }
-        fn plain(t: &mut Tr, s: Sh) -> bool {
+        fn plain(t: &mut Tr, s: Sh) -> bol {
             match t.shape(s) { Shape::Iff(..) => false, Shape::Pi(d, c) => d.is_none_or(|d| plain(t, d)) && plain(t, c), Shape::And(a, b) | Shape::Or(a, b) => plain(t, a) && plain(t, b), Shape::Not(a) | Shape::Ex(a) => plain(t, a), _ => true }
         }
         let s = self.shape_of(b, Style::Native, false);
@@ -1184,7 +1184,7 @@ impl Tr {
             Shape::Ex(b) => { let (x, q) = self.ex_body(&xs); family(self, "∃_reads", xs[0], x, b, q) }
             Shape::Pi(d, c) => {
                 let Pi(a, b) = self.cx.n(p) else { unreachable!() };
-                let x = self.fresh(p, a, d.map_or(DATA, proof_tag), &[p]);
+                let x = self.fresh(p, a, d.map_or(DATA, prof_tag), &[p]);
                 let b = self.cx.inst(b, &[x]);
                 family(self, "Π_reads", a, x, c, b)
             }
@@ -1197,7 +1197,7 @@ impl Tr {
         self.l.forget_data();
         (self.l.rec.on, self.cx.k.steps) = (true, 0);
         let t = attempt(|| self.code(b));
-        (self.l.rec.on, self.l.in_proof, self.cx.k.mode) = (false, false, 0);
+        (self.l.rec.on, self.l.in_prof, self.cx.k.mode) = (false, false, 0);
         self.cx.drop_to(m);
         self.l.forget_data();
         match t { Ok(t) if t != exact && self.l.aux.len() == aux => { self.l.rterms.entry(name.into()).or_insert(t); } _ => { self.l.give_up(aux); self.l.sig_extra.truncate(extra) } }
@@ -1207,9 +1207,9 @@ impl Tr {
         self.l.forget_data();
         (self.l.rec.on, self.cx.k.steps) = (true, 0);
         let t = attempt(|| if res == Res::Former { self.ty(b) } else { crate::clauses::body(self, self.l.item, sig, xs, false).unwrap_or_else(|| self.data_arg(b, r)) });
-        (self.l.rec.on, self.l.in_proof, self.cx.k.mode) = (false, false, 0);
+        (self.l.rec.on, self.l.in_prof, self.cx.k.mode) = (false, false, 0);
         let needs = self.cx.take(m);
-        // data that come out of a proof have no casts, so a statement over them may need what is sealed
+        // data that come out of a prof have no casts, so a statement over them may need what is sealed
         let shut = self.l.sig_extra[extra..].iter().any(|&t| self.cx.shut_names(t).iter().any(|&c| sealed(c)));
         let lacks = t.as_ref().is_ok_and(|&t| self.codes_in(xs, &[t]).iter().zip(&sig.takes).any(|(&a, &b)| a && !b));
         match t {
@@ -1217,7 +1217,7 @@ impl Tr {
                 self.l.rterms.insert(name.into(), t);
                 if self.l.rec.shut { let items = self.items_of(needs); self.l.rec.line = (name.into(), self.line(&items)) }
             },
-            t => { if logs("fold") { eprintln!("  again {name}: shut {shut}, {:?}", t.err().map(|f| f.msg)) } self.l.give_up(aux); self.l.sig_extra.truncate(extra); self.l.forget_proofs() }
+            t => { if logs("fold") { eprintln!("  again {name}: shut {shut}, {:?}", t.err().map(|f| f.msg)) } self.l.give_up(aux); self.l.sig_extra.truncate(extra); self.l.forget_profs() }
         }
     }
 }

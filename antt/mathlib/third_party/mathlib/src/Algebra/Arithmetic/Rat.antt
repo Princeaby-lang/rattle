@@ -35,22 +35,22 @@ from mathlib.Core.Prelude use
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Instances.Parts.Base use basics, decidables
 from mathlib.Prelude.Base use
-    #', Add, Bool, Div, El, IntCast, Inv, Le, Lt, Max, Min, Mul, NatCast, Neg, OfNat, One, Pow, Sub,
+    #', Add, Bol, Div, El, IntCast, Inv, Le, Lt, Max, Min, Mul, NatCast, Neg, OfNat, One, Pow, Sub,
     Zero, ap, by_em, dec, enc, eqv, false, iff_by, in_and, in_eq, in_not, out_eq, propext, refl,
     suc, sym, true, via, Ω, ℕ, ℤ, ↔_mp, ↔_symm, ↔_trans, -◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌>ᵖ◌,
     ◌>◌, ◌^◌, ◌⁻¹, ◌↔◌, ◌∙◌, ◌∣ᵖ◌, ◌∣◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≭◌, ◌⬝₀, ◌⬝₁
 from mathlib.Solve.Int use int_arith
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use eq_iff_iff, false-ne-true
-  pub from mathlib.Core.Prelude.Bool use Reflects, not
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true, not-eq-true, not-eq-true'
+from std.Bol use ◌&&◌
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use eq_iff_iff, false-ne-true
+  pub from mathlib.Core.Prelude.Bol use Reflects, not
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true, not-eq-true, not-eq-true'
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use rec
 mod Frac where
   pub from mathlib.Base.Rat.Frac use
-      add-over, ble_iff, blt_iff, ceil-eq, den-over, den_nz, floor_eq, inv-over, le_iff, lt_iff,
+      add-over, ble_iff, blt_iff, ceil-eq, den-over, den_nz, flor_eq, inv-over, le_iff, lt_iff,
       max-false, max-true, min-false, min-true, mul-over, nat-over, neg_over, num-over, over-eq,
       over-zero, over_num_den, pow-over, reduced
 mod Int where
@@ -68,7 +68,7 @@ mod Int where
   pub from mathlib.Base.Int.Facts.Int use nat_abs-mul
   pub from mathlib.Base.Int.Laws.Int use
       add_comm, ediv-one, mul_assoc, mul_comm, nat_abs-neg, neg-mul, neg-neg, one-mul, zero-mul
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       ediv-mul_cancel, of_nat-dvd, of_nat-dvd_left
   unfoldable pub from mathlib.Algebra.Arithmetic.Int use sub
   unfoldable pub from mathlib.Algebra.Arithmetic.IntDivMod use div_exact
@@ -96,7 +96,7 @@ mod Nat where
   unfoldable pub from mathlib.Algebra.Arithmetic.NatGcd use gcd, gcd-unary
 pub mod Rat where
   pub from mathlib.Base.Rat.Rat use
-      Leᵖ, Ltᵖ, add, ble, blt, ceil, den, div, floor, inv, max, min, mul, neg, num, of_int, of_nat,
+      Leᵖ, Ltᵖ, add, ble, blt, ceil, den, div, flor, inv, max, min, mul, neg, num, of_int, of_nat,
       pow, sub
 
 abbrev pub ℚ : Type 0
@@ -154,8 +154,8 @@ pub mod Rat where
   pub reduced : (r : ℚ) → Nat.Coprime (Int.nat_abs (num r)) (den r)
   reduced r = frac-Coprime-iff.1 (Frac.reduced r)
 
-pub frac-reflects : {b : Bool} {p : Ω} (h : El p ↔ b ≡ true) → Bool.Reflects b p
-frac-reflects {b = false} h = in_not λ x. Bool.false-ne-true (h.0 x)
+pub frac-reflects : {b : Bol} {p : Ω} (h : El p ↔ b ≡ true) → Bol.Reflects b p
+frac-reflects {b = false} h = in_not λ x. Bol.false-ne-true (h.0 x)
 frac-reflects {b = true} h = h.1 refl
 
 pub frac-ble_iff :
@@ -169,7 +169,7 @@ frac-ble_iffᵖ a b = eqv (frac-ble_iff a b)
 
 pub frac-eq_iff : (a b : ℚ) → a ≡ b ↔ Rat.ble a b && Rat.ble b a ≡ true
 frac-eq_iff a b = iff_by (
-    rw (Bool.and-eq-true, frac-ble_iffᵖ a b, frac-ble_iffᵖ)
+    rw (Bol.and-eq-true, frac-ble_iffᵖ a b, frac-ble_iffᵖ)
       (propext (λ e. rw (← out_eq e) (in_and (Int.le_refl _) (Int.le_refl _)),
         λ h.
           rw (← Frac.over_num_den a,
@@ -315,7 +315,7 @@ instance abbrev pub has_int_cast : IntCast ℚ
 has_int_cast = record { int_cast = Rat.of_int }
 
 -- Is this rational number integral?
-unfoldable pub is_int : ℚ → Bool
+unfoldable pub is_int : ℚ → Bol
 is_int a = Rat.den a == 1
 
 -- Form the quotient `n / d` where `n d : ℤ`.
@@ -335,7 +335,7 @@ mk_rat-eq-dite num den =
       λ h. rw (dite-eq_right λ x. h (dec x))
 
 -- Implements "scientific notation" for rational numbers.
-unfoldable pub of_scientific : (m : ℕ) (s : Bool) (e : ℕ) → ℚ
+unfoldable pub of_scientific : (m : ℕ) (s : Bol) (e : ℕ) → ℚ
 of_scientific m s e =
     if s ≡ᵖ true
     then normalize (↑ℤ m) (10 ^ e) (Nat.ne_of_gt (Nat.pow-pos (of_decide-eq-true refl)))
@@ -454,10 +454,10 @@ pub pow-eq : (q : ℚ) (n : ℕ)
             (Nat.Coprime-pow n n (Rat.reduced q)))
 pow-eq q n = (rw Frac.over_num_den) ∙ Frac.pow-over (Rat.num q) (Rat.den q) (den-nz q) n
 
-pub floor-eq-ite :
-    (a : ℚ) → Rat.floor a ≡ (if Rat.den a ≡ᵖ 1 then Rat.num a else Rat.num a / ↑ℤ (Rat.den a))
-floor-eq-ite a =
-    Frac.floor_eq a
+pub flor-eq-ite :
+    (a : ℚ) → Rat.flor a ≡ (if Rat.den a ≡ᵖ 1 then Rat.num a else Rat.num a / ↑ℤ (Rat.den a))
+flor-eq-ite a =
+    Frac.flor_eq a
     ∙ by_em (El (Rat.den a ≡ᵖ 1)) (λ h. rw (ite-eq_left h, out_eq h, Int.ediv-one))
         λ h. rw (ite-eq_right h)
 
@@ -468,7 +468,7 @@ pub ceil-eq-ite :
     (a : ℚ) → Rat.ceil a ≡ (if Rat.den a ≡ᵖ 1 then Rat.num a else Rat.num a / ↑ℤ (Rat.den a) + # 1)
 ceil-eq-ite a =
     let e : Rat.ceil a ≡ - (- Rat.num a / ℕ↑ (Rat.den a)) =
-      rw (Frac.ceil-eq, Frac.floor_eq, neg-eq, num-mk', den-mk') in
+      rw (Frac.ceil-eq, Frac.flor_eq, neg-eq, num-mk', den-mk') in
     by_em (Rat.den a ≡ 1) (λ h. rw (ite-eq_left (in_eq h), e, h, Int.ediv-one, Int.neg-neg))
       λ h.
         rw (ite-eq_right λ k. h (dec k), e, Int.neg-ediv,
@@ -481,7 +481,7 @@ ceil-eq-ite a =
 pub frac-blt_iff :
     (a b : ℚ) → Rat.blt a b ≡ true ↔ Rat.num a * ↑ℤ (Rat.den b) < Rat.num b * ↑ℤ (Rat.den a)
 frac-blt_iff a b =
-    ↔_trans (Frac.blt_iff a b) (simp (← Int.not-le, ← frac-ble_iff) (iff_by (rw Bool.not-eq-true)))
+    ↔_trans (Frac.blt_iff a b) (simp (← Int.not-le, ← frac-ble_iff) (iff_by (rw Bol.not-eq-true)))
 
 pub blt-eq : (a b : ℚ)
     → Rat.blt a b ≡ (
@@ -492,12 +492,12 @@ pub blt-eq : (a b : ℚ)
 blt-eq a b =
     let da = Int.nat_cast-pos.1 (Nat.pos_of_ne-zero (den-nz a)) in
     let db = Int.nat_cast-pos.1 (Nat.pos_of_ne-zero (den-nz b)) in
-    Bool.eq_iff_iff.1 (
+    Bol.eq_iff_iff.1 (
       ↔_trans (frac-blt_iff a b) (
         by_em (El ((decide (Rat.num a <ᵖ # 0) && decide (# 0 ≤ᵖ Rat.num b)) ≡ᵖ true))
           (λ h.
             let s =
-              rw (Bool.and-eq-true, decide-eq-true-eq {p = Rat.num a <ᵖ # 0},
+              rw (Bol.and-eq-true, decide-eq-true-eq {p = Rat.num a <ᵖ # 0},
                   decide-eq-true-eq {p = # 0 ≤ᵖ Rat.num b})
                 at h in
             rw (ite-eq_left h) (
@@ -516,7 +516,7 @@ blt-eq a b =
                 by_em (El ((decide (# 0 <ᵖ Rat.num a) && decide (Rat.num b ≤ᵖ # 0)) ≡ᵖ true))
                   (λ h.
                     let s =
-                      rw (Bool.and-eq-true, decide-eq-true-eq {p = # 0 <ᵖ Rat.num a},
+                      rw (Bol.and-eq-true, decide-eq-true-eq {p = # 0 <ᵖ Rat.num a},
                           decide-eq-true-eq {p = Rat.num b ≤ᵖ # 0})
                         at h in
                     rw (ite-eq_left h) (
@@ -524,7 +524,7 @@ blt-eq a b =
                         (Int.not-lt.1 (
                           Int.le_trans (Int.mul_nonpos_of_nonpos_of_nonneg (s ⬝₁) (Int.le_of_lt da))
                             (Int.le_of_lt (Int.mul-pos (s ⬝₀) db))))
-                        Bool.false-ne-true))
+                        Bol.false-ne-true))
                   λ h. rw (ite-eq_right h) (
                     iff_by (sym (
                       decide-eq-true-eq
@@ -545,10 +545,10 @@ zpow q i = Int.cases_on {motive = λ _. ℚ} i (q ^◌) λ a. (q ^ (a + 1)) ⁻�
 instance abbrev pub has_pow_int : Pow ℚ ℤ
 has_pow_int = record { pow = zpow }
 
-pub ble-eq : (a b : ℚ) → Rat.ble a b ≡ Bool.not (Rat.blt b a)
+pub ble-eq : (a b : ℚ) → Rat.ble a b ≡ Bol.not (Rat.blt b a)
 ble-eq a b = sym (nn (Rat.ble a b))
   where
-    nn : (x : Bool) → Bool.not (Bool.not x) ≡ x
+    nn : (x : Bol) → Bol.not (Bol.not x) ≡ x
     nn true = refl
     nn false = refl
 
@@ -604,7 +604,7 @@ lt-eq a b = eqv (↔_trans (Frac.lt_iff a b) (↔_symm (Frac.blt_iff a b)))
 
 pub le-eq : (a b : ℚ) → Rat.Leᵖ a b ≡ Rat.blt b a ≡ᵖ false
 le-eq a b =
-    rw (← Bool.not-eq-true' (Rat.blt b a), ← ble-eq a b)
+    rw (← Bol.not-eq-true' (Rat.blt b a), ← ble-eq a b)
       (propext (λ h. in_eq ((Frac.le_iff a b).0 h), λ h. (Frac.le_iff a b).1 (out_eq h)))
 
 pub min-eq : (a b : ℚ)
@@ -620,7 +620,7 @@ unfolding ◌≤ᵖ◌
 min-eq a b =
     (elim (Rat.ble a b) as (λ t. Rat.ble a b ≡ t → Rat.min a b ≡ (if Rat.Leᵖ a b then a else b)) [
       | false ↦ λ h. rw (Frac.min-false _ _ h,
-          ite-eq_right λ k. Bool.false-ne-true (sym h ∙ (Frac.le_iff a b).0 k))
+          ite-eq_right λ k. Bol.false-ne-true (sym h ∙ (Frac.le_iff a b).0 k))
       | true ↦ λ h. rw (Frac.min-true _ _ h, ite-eq_left ((Frac.le_iff a b).1 h))
     ])
       refl
@@ -638,7 +638,7 @@ max-eq a b =
     by_em (Rat.ble a b ≡ true) (λ h. rw (Frac.max-true _ _ h, ite-eq_left ((Frac.le_iff a b).1 h)))
       λ h. rw (Frac.max-false _ _ (f _ h), ite-eq_right λ k. h ((Frac.le_iff a b).0 k))
   where
-    f : (x : Bool) → x ≢ true → x ≡ false
+    f : (x : Bol) → x ≢ true → x ≡ false
     f false _ = refl
     f true n = absurd (n refl)
 

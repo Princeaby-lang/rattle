@@ -3,15 +3,15 @@
 -- Authors: Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
--- # `Finset`s are a Boolean algebra
+-- # `Finset`s are a Bolean algebra
 --
--- This file provides the `BooleanAlgebra (Finset α)` instance, under the assumption that `α` is a
+-- This file provides the `BoleanAlgebra (Finset α)` instance, under the assumption that `α` is a
 -- `Fintype`.
 --
 -- ## Main results
 --
 -- * `Finset.bounded_order`: `Finset.univ` is the top element of `Finset α`
--- * `Finset.boolean_algebra`: `Finset α` is a Boolean algebra if `α` is finite
+-- * `Finset.bolean_algebra`: `Finset α` is a Bolean algebra if `α` is finite
 
 use mathlib.Basic.FunLike.Basic.DFunLike
 from mathlib.Basic.IsEmpty.Basic use not-IsEmpty_iff
@@ -37,7 +37,7 @@ from mathlib.Data.Finset.Disjoint use Finset-decidable_disjoint
 from mathlib.Data.Finset.Empty use Finset-has_empty_collection, Finset-order_bot
 from mathlib.Data.Finset.Insert use Finset-has_insert, ｛◌｝ᶠ
 from mathlib.Data.Finset.Lattice.Basic use Finset-has_inter, Finset-has_union, Finset-lattice
-from mathlib.Data.Finset.SDiff use Finset-generalized_boolean_algebra, Finset-has_sdiff
+from mathlib.Data.Finset.SDiff use Finset-generalized_bolean_algebra, Finset-has_sdiff
 from mathlib.Data.Fintype.Defs use Fintype, Fintype-decidable_forall_fintype
 use mathlib.Data.Fintype.Defs.Fintype
 use mathlib.Data.Multiset.MapFold.Multiset
@@ -47,13 +47,13 @@ from mathlib.Instances.Parts.Order use basics, decidables, lattices
 from mathlib.Logic.Embedding.Basic use Embedding-fun_like-coe, ◌↪◌
 use mathlib.Logic.Embedding.Basic.Embedding
 from mathlib.Logic.Equiv.Defs use Equiv-equiv_like-coe
-from mathlib.Order.BooleanAlgebra.Basic use
-    BooleanAlgebra-to_biheyting_algebra, GeneralizedBooleanAlgebra-to_generalized_coheyting_algebra,
+from mathlib.Order.BoleanAlgebra.Basic use
+    BoleanAlgebra-to_biheyting_algebra, GeneralizedBoleanAlgebra-to_generalized_coheyting_algebra,
     compl-eq-bot, compl-eq-top, compl-inf, compl-le-compl_iff_le, compl-lt-compl_iff_lt, himp-eq,
     sdiff-eq, sup-compl-eq-top
-use mathlib.Order.BooleanAlgebra.Basic.GeneralizedBooleanAlgebra
-from mathlib.Order.BooleanAlgebra.Defs use
-    BooleanAlgebra, BooleanAlgebra-to_compl, BooleanAlgebra-to_himp
+use mathlib.Order.BoleanAlgebra.Basic.GeneralizedBoleanAlgebra
+from mathlib.Order.BoleanAlgebra.Defs use
+    BoleanAlgebra, BoleanAlgebra-to_compl, BoleanAlgebra-to_himp
 from mathlib.Order.BoundedOrder.Basic use
     BoundedOrder, BoundedOrder-to_order_top, OrderTop-to_top, lt-top_iff_ne-top, top-le_iff
 from mathlib.Order.BoundedOrder.Lattice use inf-eq-top_iff
@@ -115,7 +115,7 @@ mod Subtype where
   pub from mathlib.Core.Prelude.Subtype use mk
   pub from mathlib.Data.Subtype.Subtype use restrict
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Nonempty
   pub from mathlib.Basic.Nontrivial.Defs use Nontrivial
 
@@ -130,13 +130,13 @@ pub mod Finset where
           λ x hx. eq-univ_of_forall λ y. rw (Subsingleton.elim y x) hx
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ where
-    pub univ-Nonempty_iff : Nonempty (univ {α = α}) ↔ Root.Nonempty α
+    pub univ-Nonempty_iff : Nonempty (univ {α = α}) ↔ Rot.Nonempty α
     univ-Nonempty_iff = grind (coe-univ, coe-Nonempty, Set.Nonempty.iff_univ-Nonempty)
 
-    pub univ-Nonempty : ⦃neα : Root.Nonempty α⦄ → Nonempty (univ {α = α})
+    pub univ-Nonempty : ⦃neα : Rot.Nonempty α⦄ → Nonempty (univ {α = α})
     univ-Nonempty = grind univ-Nonempty_iff
 
-    pub univ-Nonemptyᵖ : ⦃neα : Root.Nonempty α⦄ → Nonemptyᵖ (univ {α = α}) ≡ ⊤ᵖ
+    pub univ-Nonemptyᵖ : ⦃neα : Rot.Nonempty α⦄ → Nonemptyᵖ (univ {α = α}) ≡ ⊤ᵖ
     univ-Nonemptyᵖ = eq-true univ-Nonempty
 
     pub univ-eq-empty_iff : univ {α = α} ≡ ∅ ↔ IsEmpty α
@@ -146,20 +146,20 @@ pub mod Finset where
           λ h.
             suppose_not λ n. not-IsEmpty_iff.1 (univ-Nonempty_iff.0 (Nonempty.iff_ne-empty.1 n)) h)
 
-    pub univ-Nontrivial_iff : Nontrivial (univ {α = α}) ↔ Root.Nontrivial α
+    pub univ-Nontrivial_iff : Nontrivial (univ {α = α}) ↔ Rot.Nontrivial α
     univ-Nontrivial_iff =
         let e : Nontrivial univ ↔ Set.Nontrivial ⟦ univ {α = α} ⟧ = Iff.rfl in
         Iff.trans e (rw coe-univ Set.Nontrivial.univ_iff)
 
   pub univ-neq-empty {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Root.Nonempty α⦄ → univ {α = α} ≢ ∅
+      (α : Type ℓ) ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Rot.Nonempty α⦄ → univ {α = α} ≢ ∅
   univ-neq-empty α h = IsEmpty.elim (univ-eq-empty_iff.0 h) {p = λ _. ⊥} (Classical.arbitrary α)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ where
-    pub univ-Nontrivial : ⦃h : Root.Nontrivial α⦄ → Nontrivial (univ {α = α})
+    pub univ-Nontrivial : ⦃h : Rot.Nontrivial α⦄ → Nontrivial (univ {α = α})
     univ-Nontrivial = grind univ-Nontrivial_iff
 
-    pub singleton-ne-univ : ⦃ntα : Root.Nontrivial α⦄ (a : α) → ｛ a ｝ᶠ ≢ univ
+    pub singleton-ne-univ : ⦃ntα : Rot.Nontrivial α⦄ (a : α) → ｛ a ｝ᶠ ≢ univ
     singleton-ne-univ a =
         (SetLike.coe-ne-coe {B = α}).0 (rw (coe-singleton a, coe-univ) (Set.singleton-ne-univ a))
 
@@ -193,16 +193,16 @@ pub mod Finset where
     Codisjoint-right = grind (Codisjoint-left, Codisjoint.comm)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃dα : DecidableEq α⦄ where
-    instance abbrev pub boolean_algebra : BooleanAlgebra (Finset α)
-    boolean_algebra = record GeneralizedBooleanAlgebra.to_boolean_algebra {
+    instance abbrev pub bolean_algebra : BoleanAlgebra (Finset α)
+    bolean_algebra = record GeneralizedBoleanAlgebra.to_bolean_algebra {
       to_distrib_lattice = record {
-        to_lattice = record GeneralizedBooleanAlgebra.to_boolean_algebra.to_lattice {
+        to_lattice = record GeneralizedBoleanAlgebra.to_bolean_algebra.to_lattice {
           to_semilattice_sup =
-              record GeneralizedBooleanAlgebra.to_boolean_algebra.to_semilattice_sup {
+              record GeneralizedBoleanAlgebra.to_bolean_algebra.to_semilattice_sup {
                 to_partial_order = partial_order;
               };
         };
-        le_sup_inf' = GeneralizedBooleanAlgebra.to_boolean_algebra.le_sup_inf';
+        le_sup_inf' = GeneralizedBoleanAlgebra.to_bolean_algebra.le_sup_inf';
       };
       le_top' = (BoundedOrder-to_order_top {α = Finset α}).le_top';
       bot_le' = order_bot.bot_le';
@@ -444,7 +444,7 @@ pub mod Finset where
             (λ x. enc (h.0 (dec x)), λ x. enc (h.1 (dec x)))
 
 pub from Finset use
-    bounded_order as Finset-bounded_order, boolean_algebra as Finset-boolean_algebra,
+    bounded_order as Finset-bounded_order, bolean_algebra as Finset-bolean_algebra,
     decidable_codisjoint as Finset-decidable_codisjoint,
     decidable_is_compl as Finset-decidable_is_compl
 

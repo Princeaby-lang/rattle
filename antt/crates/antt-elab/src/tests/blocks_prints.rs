@@ -204,8 +204,8 @@ fn what_a_block_passes_on_is_written_behind_it() {
     shows("use lib.File.X", "lib.Base.far", "X.near");
     let gathered = "mod X where\n  pub from lib.File.X use f";
     shows(gathered, "lib.File.X.f z", "(X.f 0)");
-    let bare_too = "mod W where\n  pub from lib.Base use s, far";
-    shows(bare_too, "s lib.Base.far", "(s W.far)");
+    let bare_to = "mod W where\n  pub from lib.Base use s, far";
+    shows(bare_to, "s lib.Base.far", "(s W.far)");
     shows("from lib.File.X use f", "lib.File.X.f z", "(f 0)");
     shows("from lib.File.X z use f", "lib.File.X.f z", "f");
 }

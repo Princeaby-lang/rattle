@@ -8,7 +8,7 @@ use crate::wait::{Late, On, Role, Site};
 use crate::{Cx, El};
 use antt_tree::call::{Answer, Around, Tactic, Tactics, Task};
 use antt_tree::finding::{BlankOrigin, LevelOrigin};
-use antt_tree::looks::Looks;
+use antt_tree::loks::Loks;
 use antt_tree::made::{Ask, Mode};
 use antt_tree::syntax::CallId;
 use antt_tree::{Item, Place, Tree};
@@ -46,7 +46,7 @@ impl Solver {
     fn with<T>(
         &mut self,
         m: &mut Machine,
-        looks: &dyn Looks,
+        loks: &dyn Loks,
         k: values::Cx,
         work: impl FnOnce(&mut El, Cx) -> T,
     ) -> T {
@@ -60,9 +60,9 @@ impl Solver {
             probe: None,
             steps: u64::MAX,
             bytes: 0,
-            floor: 0,
+            flor: 0,
         };
-        let mut el = El::new(m, &tree, looks, &NoCalls, &mode, Default::default());
+        let mut el = El::new(m, &tree, loks, &NoCalls, &mode, Default::default());
         let mut trade = |el: &mut El| {
             swap(&mut el.w, &mut kept.w);
             swap(&mut el.told, &mut kept.told);
@@ -86,21 +86,21 @@ impl Solver {
     pub fn blank(
         &mut self,
         m: &mut Machine,
-        looks: &dyn Looks,
+        loks: &dyn Loks,
         (k, ty): (values::Cx, Val),
         at: Place,
-        solvable: bool,
+        solvable: bol,
     ) -> (BlankId, Tm, Val) {
         let role = if solvable { Role::Free } else { Role::Hole };
-        let (b, out) = self.with(m, looks, k, |el, cx| {
+        let (b, out) = self.with(m, loks, k, |el, cx| {
             el.blank(cx, ty, at, BlankOrigin::Written, role)
         });
         (b, out.tm, out.val)
     }
 
-    pub fn level(&mut self, m: &mut Machine, looks: &dyn Looks, at: Place) -> Level {
+    pub fn level(&mut self, m: &mut Machine, loks: &dyn Loks, at: Place) -> Level {
         let k = values::Cx::empty(values::Lenv::NONE);
-        self.with(m, looks, k, |el, _| {
+        self.with(m, loks, k, |el, _| {
             el.level_blank(at, LevelOrigin::Written)
         })
     }
@@ -110,12 +110,12 @@ impl Solver {
     pub fn unify(
         &mut self,
         m: &mut Machine,
-        looks: &dyn Looks,
+        loks: &dyn Loks,
         k: values::Cx,
         ty: Option<Val>,
         [a, b]: [Val; 2],
-    ) -> bool {
-        let (held, frozen) = self.with(m, looks, k, |el, cx| {
+    ) -> bol {
+        let (held, frozen) = self.with(m, loks, k, |el, cx| {
             let (at, late, mark) = (Place::default(), Late::Types, el.mark());
             let found = match el.compare(Site::new(cx, at, late), ty, a, b, false) {
                 Ok(Compared::Waits) => el.hold_with_all_means(mark).ok(),
@@ -134,8 +134,8 @@ impl Solver {
         held
     }
 
-    pub fn give_units(&mut self, m: &mut Machine, looks: &dyn Looks) {
+    pub fn give_units(&mut self, m: &mut Machine, loks: &dyn Loks) {
         let k = values::Cx::empty(values::Lenv::NONE);
-        _ = self.with(m, looks, k, |el, _| unify::give_units(el, 0));
+        _ = self.with(m, loks, k, |el, _| unify::give_units(el, 0));
     }
 }

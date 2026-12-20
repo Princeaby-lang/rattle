@@ -6,15 +6,15 @@
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
 from RattleDenotation.Platform use
-    Event, Exchange, Footprint, SystemCall, SystemRequest, replied, requested
+    Event, Exchange, Fotprint, SystemCall, SystemRequest, replied, requested
 from RattleDenotation.Program use Program
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Target use signed_word
 from RattleLanguage.Value use Value, fits
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -36,7 +36,7 @@ RepliesOnce (_ ∷ rest) = RepliesOnce rest
 abbrev pub IsPaired : List Event → Type 0
 IsPaired trace = ((thread : ℕ) → next_reply trace thread ≡ none) × RepliesOnce trace
 
-mod _ (is_early : (name : String) → Bool) (result_of : SystemRequest → Option ℤ → ℤ) where
+mod _ (is_early : (name : String) → Bol) (result_of : SystemRequest → Option ℤ → ℤ) where
   abbrev pub early_calls : List Event → List Exchange
   early_calls [] = []
   early_calls (requested thread it ∷ rest) =
@@ -57,12 +57,12 @@ bare request result = record { request = request; received = []; result = result
 
 pub record MayBeEarly (row : SystemCall) : Type 0 where
   pub goes_on : row.exits ≡ false
-  pub fills_nothing : (header list : Bytes) (operands : List Value) (it : Footprint)
-      → row.footprint header list operands ≡ some it
+  pub fills_nothing : (header list : Bytes) (operands : List Value) (it : Fotprint)
+      → row.fotprint header list operands ≡ some it
       → it.filled ≡ []
   pub may_fail : (request : SystemRequest) → row.allows [] (bare request (negsuc 0)) ≡ true
 
-pub record CanReorder (program : Program) (is_early : String → Bool) : Type 0 where
+pub record CanReorder (program : Program) (is_early : String → Bol) : Type 0 where
   pub ignores_the_trace : (name : String) (row : SystemCall)
       → program.system_calls name ≡ some row
       → (trace : List Event) (call : Exchange) → row.allows trace call ≡ row.allows [] call
@@ -73,7 +73,7 @@ pub record CanReorder (program : Program) (is_early : String → Bool) : Type 0 
   pub an_error_fits : fits (signed_word program.declarations.target) (negsuc 0) ≡ true
 
 mod _ (program : Program) where
-  abbrev pub allowed_by : Option SystemCall → SystemRequest → ℤ → Bool
+  abbrev pub allowed_by : Option SystemCall → SystemRequest → ℤ → Bol
   allowed_by (some row) request result =
       fits (signed_word program.declarations.target) result && row.allows [] (bare request result)
   allowed_by none _ _ = false

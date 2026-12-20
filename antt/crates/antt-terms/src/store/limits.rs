@@ -10,12 +10,12 @@ use std::hash::{BuildHasherDefault, Hasher};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Limits {
     /// The most bytes a task may hold ([`super::Tables::holds_outside`]): past it the task unwinds with
-    /// [`ResourceLimitExceeded`], so that a definition too big for the machine is a clean rejection
+    /// [`ResourceLimitExceeded`], so that a definition to big for the machine is a clean rejection
     /// of that definition, not an OOM kill.
     pub max_bytes: u64,
     /// Where the stack of the thread running this task ends ([`StackBudget`]): deep recursions
     /// probe it ([`super::Tables::probe_stack`]) and unwind with [`ResourceLimitExceeded`]
-    /// below its floor, so that a term nested deeper than the thread's stack can take is
+    /// below its flor, so that a term nested deeper than the thread's stack can take is
     /// a rejection of that item, not a process abort. [`StackBudget::UNLIMITED`] probes nothing; the
     /// thread that knows its own size supplies a real one (`with_large_stack`, the parallel checker's
     /// workers).
@@ -23,7 +23,7 @@ pub struct Limits {
     /// The most steps a task may take ([`super::Tables::step`]): the step past it unwinds with
     /// [`ResourceLimitExceeded`] (`Resource::Steps`), so that a computation that would not
     /// finish in reasonable time is a rejection of that item, located at it. The count does not
-    /// vary with the machine, the build or the thread schedule (`docs/tooling.md`).
+    /// vary with the machine, the build or the thread schedule (`docs/toling.md`).
     pub max_steps: u64,
     /// How much address space the session's term arena reserves (`syntax::ArenaCapacity`);
     /// past it an item is refused with `Resource::TermArena`. `None`: what
@@ -53,7 +53,7 @@ impl Limits {
     pub const DEFAULT_MAX_STEPS: u64 = 50_000_000;
     /// The most that [`Limits::with_max_steps`] sets. No task comes to it but by one charge, and counts that reach it can still be added up and shared out.
     pub const MOST_STEPS: u64 = 10_000_000_000_000_000;
-    /// What a second look may take that only puts a refusal into words, however high the limit is.
+    /// What a second lok may take that only puts a refusal into words, however high the limit is.
     pub const STEPS_FOR_WORDS: u64 = Limits::DEFAULT_MAX_STEPS / 8;
 
     pub const fn with_max_bytes(self, max_bytes: u64) -> Limits {
@@ -91,12 +91,12 @@ impl Limits {
 }
 
 /// The payload with which a task unwinds past a limit. Whatever opens a task catches exactly this payload
-/// ([`catch_resource_limit`]), the doors report it as `ErrorKind::ResourceLimit`, and anything else
+/// ([`catch_resource_limit`]), the dors report it as `ErrorKind::ResourceLimit`, and anything else
 /// unwinding is raised again. The limits that a store raises itself (bytes, steps, stack) do not call the
-/// process's panic hook, so a program that links this crate sees the returned error and no "thread
+/// process's panic hok, so a program that links this crate sees the returned error and no "thread
 /// panicked" line. The same payload raised by code that also runs outside a task (the term arena, a
 /// refused allocation, the end of a list's ids) can unwind where nothing catches it, and does call
-/// the hook, inside a task too. A kernel reports its own limits in this form ([`crate::behind::Said::Limit`]).
+/// the hok, inside a task to. A kernel reports its own limits in this form ([`crate::behind::Said::Limit`]).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct ResourceLimitExceeded {
     pub resource: Resource,
@@ -123,7 +123,7 @@ pub enum Resource {
     Stack,
     /// The task's steps ([`Limits::max_steps`]).
     Steps,
-    /// The task's toil: rows copied or read again by loops that no step counts.
+    /// The task's toil: rows copied or read again by lops that no step counts.
     /// `limit` is in rows: [`TOIL_PER_STEP`] for each step of [`Limits::max_steps`].
     Toil,
     /// The body of a definition that is in by its type alone (`globals::DefBody::Withheld`). The figures are 0.
@@ -132,21 +132,21 @@ pub enum Resource {
     Rows,
     /// The end of the `u32` ids by which a list of the task's, or of the session's, names its
     /// entries (`table::next_id`; `limit` is in entries). The list knows nothing of the task, so
-    /// `bytes` is 0, and `steps` too outside a task.
+    /// `bytes` is 0, and `steps` to outside a task.
     Ids,
     /// The session's term arena (`syntax::SharedTerms`) cannot take more; the payload says how.
     /// `limit` is the arena's reserved NODE capacity (the figure `--arena-nodes` sets) when a table
     /// is full, 0 when the operating system would not commit more of the reservation,
     /// `u32::MAX` when a table met the `u32` id space, and 3 × 2³⁰ when the session's scratch ids of one
     /// kind are spent. The arena knows nothing of the task, so
-    /// `bytes` is 0, and `steps` too outside a task. A full table of the session's is met by later tasks too; a full
+    /// `bytes` is 0, and `steps` to outside a task. A full table of the session's is met by later tasks to; a full
     /// scratch table goes with its region or its task's arena.
     TermArena(crate::syntax::ArenaFull),
     /// The allocator refused to grow a structure of the task
     /// (`table::refuse_growth`): the process has met its address-space or memory limit (`ulimit -v`,
     /// a container's cap), the one limit here that is the machine's rather than the kernel's.
-    /// `bytes` is what that structure had room for (what it asked for, if new); `limit` is 0, and
-    /// `steps` too outside a task. Raised instead of the allocator's abort, so that the declaration gets its refusal.
+    /// `bytes` is what that structure had rom for (what it asked for, if new); `limit` is 0, and
+    /// `steps` to outside a task. Raised instead of the allocator's abort, so that the declaration gets its refusal.
     Memory,
 }
 
@@ -165,7 +165,7 @@ pub fn catch_resource_limit<R>(f: impl FnOnce() -> R) -> Result<R, ResourceLimit
     }
 }
 
-/// Unwind with a limit that code met which has no store in hand, and so says no steps. It calls the process's panic hook, since
+/// Unwind with a limit that code met which has no store in hand, and so says no steps. It calls the process's panic hok, since
 /// it can unwind where nothing catches it.
 #[cold]
 #[inline(never)]
@@ -195,7 +195,7 @@ impl TableCensus {
 /// A fixed, in-crate hasher (Fx-style multiply–rotate): `std`'s `RandomState` is seeded per
 /// process, and nothing here may depend on the process (an iteration over a table must be
 /// reproducible run to run). Not for adversarial keys; most keys are the crate's own ids.
-/// Some keys are the text's to choose, where a text made to collide would cost time and nothing
+/// Some keys are the text's to chose, where a text made to collide would cost time and nothing
 /// else. In this crate: one declaration's names, checked for repeats. Outside it, the tables of `antt_text::hashed`
 /// take this hasher by default, for antt's own ids; those keyed on a text's names are meant for
 /// its seeded one, where some twenty of the elaborator's have yet to go.

@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Many doors race on one session.
-use antt_proved::{Door, Kernel};
+//! Many dors race on one session.
+use antt_proved::{Dor, Kernel};
 use std::sync::Barrier;
 
 // The axioms are a type A, two functions from A to A (1 and 2), and a point of A.
@@ -89,7 +89,7 @@ fn equal(id: u64, base: u64, seeds: &[u64], size: u64) -> Vec<u64> {
     t.part(&[5], &[0, 0, 2, a, b, A])
 }
 
-fn tell(door: &mut Door, part: &[u64]) -> Said {
+fn tell(dor: &mut Dor, part: &[u64]) -> Said {
     let (mut frame, mut answer) = (Vec::new(), Vec::new());
     for &(mut n) in [1 << 30, 1 << 30].iter().chain(part) {
         while n >= 128 {
@@ -98,7 +98,7 @@ fn tell(door: &mut Door, part: &[u64]) -> Said {
         }
         frame.push(n as u8);
     }
-    match (door.exchange(&frame, 0, &mut answer), &answer[..]) {
+    match (dor.exchange(&frame, 0, &mut answer), &answer[..]) {
         (true, [0, ..]) => Yes,
         (true, [1, ..]) => Differ,
         (true, [2, ..]) => No,
@@ -134,7 +134,7 @@ fn only(all: &[Said], said: Said) -> u64 {
 fn threads_find_equal_terms_equal() {
     rounds(|ask, id, size| {
         race(|k| {
-            // (those on trust fill the pool while the others are drafted)
+            // (those on trust fill the pol while the others are drafted)
             let mut part = define(id + k, POINT, id, size);
             part[0] += k % 2 * 16;
             assert_eq!(ask(part), Yes);
@@ -207,7 +207,7 @@ fn threads_cannot_close_a_circle_of_gifts() {
 }
 
 #[test]
-fn threads_read_trees_that_outlast_a_shut_door() {
+fn threads_read_trees_that_outlast_a_shut_dor() {
     rounds(|ask, id, size| {
         race(|k| {
             let (kept, shelved) = (id + 2 * k, id + 2 * k + 1);

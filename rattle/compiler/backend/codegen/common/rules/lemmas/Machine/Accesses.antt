@@ -19,10 +19,10 @@ from RattleFunction.Agreement use
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use HasFaulted, IsShared, MayFollow, at_builtin, resumed
 from RattleFunction.Processor use program_in
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     PointsInto, any_at, by_test, load_is_possible, load_reads, store_is_possible, store_writes
-from RattleFunction.Proofs.Frame use Grows, Slots, block_found, change_agrees, grows_reflexive
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Frame use Grows, Slots, block_found, change_agrees, grows_reflexive
+from RattleFunction.Profs.Moves use
     frame_after_store, from_done, has_reached_bytes, loaded_from, mapped_done
 from RattleFunction.Simulation use Reaches
 from RattleInstances.Thread use ThreadStep
@@ -40,10 +40,10 @@ from RattleMemory.Memory use
     Block, Memory, block_id, find_block, holds_static, load_bytes, mark_exposed, perform_memory,
     pointer_into, store_bytes
 from RattleMemory.Result use done, impossible, required, ◌>>=◌
-from RattleTables.Proofs.View use same_view
-from native.Bool use eqb
+from RattleTables.Profs.View use same_view
+from native.Bol use eqb
 from native.List use get_elem?, set
-from std.Bool use Bool, false, false≢true, or-false, or-true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, or-false, or-true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -57,7 +57,7 @@ pub record HasStepped (this : Activation) (now later : MirState) (next : Thread)
   pub frames : later.frames ≡ frames_after now.thread now.frames
   pub tables : later.tables ≡ now.tables
 
-pub or_false : (b : Bool) → b || false ≡ b
+pub or_false : (b : Bol) → b || false ≡ b
 or_false = or-false
 
 -- The bytes are in the pointer's block, which is live.
@@ -68,7 +68,7 @@ IsLive memory pointer size =
 -- ## Statics
 
 found_block :
-    (test : Block → Bool) (first : BlockId) (memory : Memory) (id : BlockId) (block : Block)
+    (test : Block → Bol) (first : BlockId) (memory : Memory) (id : BlockId) (block : Block)
     → find_block test first memory ≡ some (id, block)
     → (first ≤ id) × (get_elem? memory (id - first) ≡ some block) × (test block ≡ true)
 found_block _ _ [] id block never = absurd (none-ne-some (id, block) never)
@@ -140,7 +140,7 @@ store_writes_to memory to size align stored after is_positive went =
             (λ aligned.
               let never = rw (aligned, is_full, has_id, found, is_live, no_hole, is_not) at went in
               absurd (cc only never))
-            λ crooked. let never = rw crooked at went in absurd (cc only never),
+            λ croked. let never = rw croked at went in absurd (cc only never),
       same)
 
 mod _ (this : Activation) (slots : Slots) (now : MirState) (to : Pointer) (size : ℕ)
@@ -414,7 +414,7 @@ mod _ (this : Activation) (slots : Slots) (now : MirState) (next : Thread) where
 -- ## The rules
 
 pub by_fault :
-    (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : MirState}
+    (this : Activation) {points : Points this.mid} {mir mid : Bol} {now : MirState}
     {Holds : this.mid.S → Bytes → Type 0}
     → HasFaulted now.thread
     → Goes this points mir mid now Holds
@@ -429,7 +429,7 @@ pub record IsRead (this : Activation) (now later : MirState) (address : ℕ) (lo
   pub is_in_block : any (has_byte address) now.memory ≡ true
   pub stands : (bytes : Bytes) → Agrees this now bytes → Stands this now loaded (bytes address)
 
-mod _ (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : MirState}
+mod _ (this : Activation) {points : Points this.mid} {mir mid : Bol} {now : MirState}
     {Holds : this.mid.S → Bytes → Type 0} {slots : Slots} where
   pub assuming :
       IsLaidOut this slots now

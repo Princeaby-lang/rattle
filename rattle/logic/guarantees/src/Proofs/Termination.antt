@@ -17,19 +17,19 @@ from RattleMachine.Machine use
     is_blocked, no_steps, pauses, running, schedules, trace_of, wakes_up
 from RattleMachine.Thread use Thread
 from RattleMachine.World use World
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, []
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌≡◌
 
-not_both : (asleep blocked excused ended : Bool)
+not_both : (asleep blocked excused ended : Bol)
     → cond asleep blocked ended ≡ true
     → ¬ (not (cond asleep blocked (excused || ended)) ≡ true)
 not_both _ _ _ _ stuck runs = grind_qf only (stuck, runs)
 
-fewer_excuses : (asleep blocked fewer more ended : Bool)
+fewer_excuses : (asleep blocked fewer more ended : Bol)
     → (fewer ≡ true → more ≡ true)
     → not (cond asleep blocked (more || ended)) ≡ true
     → not (cond asleep blocked (fewer || ended)) ≡ true
@@ -49,7 +49,7 @@ fair_with_more fewer more includes run fair =
       λ id. elim [
         | halted _ _ ↦ λ runs. runs
         | running threads w ↦
-            let can_run : MayHang → Option Thread → Bool = λ test found. elim found [
+            let can_run : MayHang → Option Thread → Bol = λ test found. elim found [
               | some thread ↦
                   not (cond (is_asleep w id) (is_blocked w id) (test thread || has_ended id thread))
               | none ↦ false
@@ -146,7 +146,7 @@ mod _ (program : Program) where
   from_deadlock : (state : State) → Deadlocked state → RunsOnFrom state
   from_deadlock (halted _ _) never = absurd never
   from_deadlock (running threads w) stuck =
-      let can_run : ℕ → Option Thread → Bool = λ id found. elim found [
+      let can_run : ℕ → Option Thread → Bol = λ id found. elim found [
         | some thread ↦
             not
               (cond (is_asleep w id) (is_blocked w id) (none_excused thread || has_ended id thread))

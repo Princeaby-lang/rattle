@@ -36,7 +36,7 @@ from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Formula.Forms {𝓁} use ffalse
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil, number, number_of
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
@@ -54,7 +54,7 @@ from RattleSep.Operations.Ledger {𝓁} use
     will_wake_objective, will_wake_twice
 from RattleSep.Operations.Reasons {𝓁} use heard_horizon, horizon_of, missed_unheard
 from RattleSep.Operations.Requests {𝓁} use requesting
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use unit_typed
 from RattleSep.Script {𝓁} use both_twice, in_left, refute, ◌▸◌
 from RattleSep.State.Messages {𝓁} use
@@ -66,26 +66,26 @@ from RattleSep.Statements.Steps {𝓁} use After, At, receiving
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, local_type, operand_in, operands_of, shown_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assuming, at_join, at_later, at_mono, at_objective, at_seen,
     at_split, both_objective, comm, emp_objective, first, forget, from_view, itself, mono, same,
     second, to_view, ⊆_refl, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, cases, entailed, exact, finish, from, have, others, taken, update, ◌>>=◌,
     ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use heard, receipt
 from RattleTriples.Obligations use
     Futex, Milestone, News, Obligation, PrecedesAll, Stage, Tells, is_kept, is_visible
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.State.Blocks {𝓁} use addresses_at
-from RattleTriples.State.Book use obligation
+from RattleTriples.State.Bok use obligation
 from RattleTriples.State.Ledger {𝓁} use promise, will_wake
 from RattleTriples.State.Messages use first_message, latest_of
 from RattleTriples.Triple {𝓁} use Triple
@@ -96,8 +96,8 @@ from RattleTypes.Rules.Invariants {𝓁} use atomic_new, atomic_twice
 from RattleTypes.Rules.Loans {𝓁} use make_loan, new_variable, on_ledger
 from RattleTypes.Rules.Words {𝓁} use Stores, step_world, still_represents, word_from, word_to_place
 from RattleTypes.Word {𝓁} use is_unset
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -164,17 +164,17 @@ mod _ ⦃D : Declarations⦄ (s : Signal) (g : SignalNames) where
   Holds n = Represents (int_type u32) s.flag (a_u32 n)
 
   -- Until someone reads the flag, its promise can be withdrawn.
-  abbrev pub fstage : (is_awaited : Bool) → Formula
+  abbrev pub fstage : (is_awaited : Bol) → Formula
   fstage false = fvariable g.stage (half whole) (number 0)
   fstage true = fsome Share λ q. fvariable g.stage q (number 1)
 
   mod _ (P : Formula) where
     abbrev pub fflag : List Message → Formula
     fflag [ unset ] =
-        fgiven (Holds 0 unset.bytes) (fsome Bool λ b. fatom (has_promise (debt_of s) b) ⋆ fstage b)
+        fgiven (Holds 0 unset.bytes) (fsome Bol λ b. fatom (has_promise (debt_of s) b) ⋆ fstage b)
     fflag [ latest, unset ] = fgiven (Holds 0 unset.bytes × Holds 1 latest.bytes) (
         fatom (is_due (debt_of s) (eqb latest.access))
-        ⋆ fsome Bool fstage
+        ⋆ fsome Bol fstage
         ⋆ fright g.setter
         ⋆ feither (fat latest.view (P ⋆ falive (half_of g.atom))) (fright g.taker))
     fflag _ = ffalse
@@ -199,7 +199,7 @@ abbrev IsDue : Option (Futex × Stage) → Type 0
 IsDue (some (_, Stage.due _)) = Unit {0}
 IsDue _ = ⊥
 
-abbrev is_due_by : (access : ℕ) → Option (Futex × Stage) → Bool
+abbrev is_due_by : (access : ℕ) → Option (Futex × Stage) → Bol
 is_due_by access (some (_, Stage.due V)) = V access
 is_due_by _ _ = false
 
@@ -213,13 +213,13 @@ stored_bytes u (some xs) h = (xs, refl, h)
 stored_bytes u none h = absurd h
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : Formula) where
-  abbrev stage_is : Bool → Assertion
+  abbrev stage_is : Bol → Assertion
   stage_is b = mean (fstage s g b)
 
   abbrev flag_is : List Message → Assertion
   flag_is messages = mean (fflag s g P messages)
 
-  stage_objective : (b : Bool) → Objective (stage_is b)
+  stage_objective : (b : Bol) → Objective (stage_is b)
   stage_objective false = variable_objective _ _ _ _
   stage_objective true = exists_objective λ _. variable_objective _ _ _ _
 
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
 
   pub awaited_twice : mean (fstage s g true) ⊢ mean (fstage s g true) ∗ mean (fstage s g true)
   awaited_twice =
-      for_each λ q. halve _ _ _ _ ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      for_each λ q. halve _ _ _ _ ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   one_stage : stage_is true ∗ stage_is false ⊢ never
   one_stage = for_each_beside _ _ λ q.
@@ -244,14 +244,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
       ⨾ for_each λ e. let clash : ◌≡◌ {A = ℕ} 1 0 = ap number_of e in absurd (omega only clash)
 
   now_awaited :
-      (a b : Bool) → Update step_world (stage_is a ∗ stage_is b) (stage_is true ∗ stage_is true)
+      (a b : Bol) → Update step_world (stage_is a ∗ stage_is b) (stage_is true ∗ stage_is true)
   now_awaited true _ = entailed (first _ ⨾ awaited_twice)
   now_awaited false true = entailed (second _ ⨾ awaited_twice)
   now_awaited false false =
       reset _ _ _ _ (number 1)
-      ▸ entailed (mono (choosing _ (half whole) itself) (choosing _ (half whole) itself))
+      ▸ entailed (mono (chosing _ (half whole) itself) (chosing _ (half whole) itself))
 
-  counted_on_it : (b : Bool) → Update step_world (promise (debt_of s) b) (promise (debt_of s) true)
+  counted_on_it : (b : Bol) → Update step_world (promise (debt_of s) b) (promise (debt_of s) true)
   counted_on_it b =
       entailed (alone ⨾ mono itself (give refl ⨾ on_right _ ⨾ same (receipt (debt_of s))))
       ▸ (in_left _) (ghost _ (on_ledger (await_by_receipt (debt_of s) b)))
@@ -302,8 +302,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
                   ⨾ mono (from_view _ (variable_objective _ _ _ _)) (at_later _ step.grows))
               have [ "cargo", "alive" ] [ "cargo" ] (at_join _ _ _)
               have [ "due", "stage", "right", "cargo" ] [ "flag" ] (
-                  choosing _ (is_unset, still_represents new.2)
-                    (mono itself (mono (choosing _ b itself) (mono itself (on_left _))))
+                  chosing _ (is_unset, still_represents new.2)
+                    (mono itself (mono (chosing _ b itself) (mono itself (on_left _))))
                   ⨾ along flag_is after
                   ⨾ to_view (join U step.view) (flag_objective (messages_after step)))
               exact [ "flag", "copy" ] (
@@ -313,8 +313,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
                         (to_view _ (will_wake_objective _ _))
                     ⨾ at_join _ _ _
                     ⨾ at_mono _ (
-                        choosing _ (it.answers (a_u32 0) _ found)
-                          (choosing _ (eqb step.access) itself))))))
+                        chosing _ (it.answers (a_u32 0) _ found)
+                          (chosing _ (eqb step.access) itself))))))
     sets_it V U [ latest, unset ] step _ _ = by do
       begin [ "flag", "mine" ]
       _ ← obtain "flag" (from_view _ (flag_objective [ latest, unset ]))
@@ -381,7 +381,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
     update [ "promise" ] [ "promise" ]
         (in_left _ (ghost _ (on_ledger (promise_unheard (debt_of s) true news))))
     unheard ← obtain "promise" itself
-    finish [ "promise", "nothing" ] (mono itself (choosing _ (none, inl (refl, unheard)) itself))
+    finish [ "promise", "nothing" ] (mono itself (chosing _ (none, inl (refl, unheard)) itself))
   still_promised news (some _) = entailed (
       for_each_beside _ _
         λ _. mono itself (second _) ⨾ agree _ _ _ _ _ _ ⨾ for_each λ e. absurd (subst IsDue e tt))
@@ -390,7 +390,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
       → horizon_of news ≤ access
       → (phase : Phase) → in_phase phase ∗ will_wake (debt_of s) (eqb access) ⊢ going_on news phase
   unfolding will_wake
-  passed_over_it news access late none = second _ ⨾ choosing _ (some access, inr omega) itself
+  passed_over_it news access late none = second _ ⨾ chosing _ (some access, inr omega) itself
   passed_over_it news access late (some earlier) = by do
     from [ "known", "due" ]
     e ←
@@ -399,7 +399,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
     let agreed : eqb earlier access ≡ eqb access access = ap (is_due_by access) e
     let is : earlier ≡ access = grind only agreed
     exact [ "known" ] (
-        choosing _ (some earlier, inl (refl, missed_unheard news earlier (omega only (is, late))))
+        chosing _ (some earlier, inl (refl, missed_unheard news earlier (omega only (is, late))))
           itself)
 
   abbrev pub flag_read : News → Phase → Bytes → Assertion
@@ -408,10 +408,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
         or given (Holds s g 1 xs) (mean P ∗ alive (half_of g.atom)))
       ∗ alive (half_of g.atom)
 
-  abbrev reader : News → Phase → Bool → Assertion
+  abbrev reader : News → Phase → Bol → Assertion
   reader news phase b = heard news ∗ mean (fright g.taker) ∗ stage_is b ∗ in_phase phase
 
-  reader_objective : (news : News) (phase : Phase) (b : Bool) → Objective (reader news phase b)
+  reader_objective : (news : News) (phase : Phase) (b : Bol) → Objective (reader news phase b)
   reader_objective news phase b = both_objective (heard_objective news) (
       both_objective (variable_objective _ _ _ _)
         (both_objective (stage_objective b) (phase_objective phase)))
@@ -434,7 +434,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
           (both_objective (stage_objective true) (exists_objective λ z. phase_objective z.0)))
       ⨾ at_mono _ (give is_unset ⨾ on_left _)
 
-  reads_it : (news : News) (phase : Phase) (b : Bool)
+  reads_it : (news : News) (phase : Phase) (b : Bol)
       → MovesFreshlyBy
           (horizon_of news)
           (int_type u32)
@@ -458,7 +458,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
     update [ "promise" ] [ "promise" ] (counted_on_it a)
     update [ "phase", "news", "promise" ] [ "promise", "phase" ] (still_promised news phase)
     have [ "promise", "theirs" ] [ "flag" ]
-        (choosing _ is_unset (choosing _ true itself) ⨾ same (flag_is [ unset ]))
+        (chosing _ is_unset (chosing _ true itself) ⨾ same (flag_is [ unset ]))
     finish [ "flag", "taker", "stage", "phase" ] (
         mono itself (
           found_unset news phase step.view step.position.found.bytes
@@ -478,7 +478,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
             have [ "due" ] [ "due", "copy" ] (will_wake_twice _ _)
             have [ "phase", "copy" ] [ "phase" ] (passed_over_it news latest.access old.1 phase)
             have [ "due", "theirs", "setter", "cargo" ] [ "flag" ] (
-                choosing _ values (mono itself (mono (choosing _ true itself) itself))
+                chosing _ values (mono itself (mono (chosing _ true itself) itself))
                 ⨾ same (flag_is [ latest, unset ]))
             finish [ "flag", "taker", "stage", "phase" ] (
                 mono itself (
@@ -488,7 +488,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
           | inl e ↦ do
             cases "cargo" itself do
               have [ "due", "theirs", "setter", "taker" ] [ "flag" ] (
-                  choosing _ values (mono itself (mono itself (mono itself (on_right _))))
+                  chosing _ values (mono itself (mono itself (mono itself (on_right _))))
                   ⨾ same (flag_is [ latest, unset ]))
               finish [ "flag", "cargo" ] (
                   mono itself (
@@ -503,7 +503,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
   reads_it news phase b V U _ step _ _ =
       entailed (first _ ⨾ from_view _ (flag_objective []) ⨾ anything)
 
-  pub reading_rule : {c : Claim} (news : News) (phase : Phase) (b : Bool)
+  pub reading_rule : {c : Claim} (news : News) (phase : Phase) (b : Bol)
       → Triple c
           (heard news
             ∗ mean (fsignal s g P)
@@ -539,7 +539,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
       → number_in position.found ≡ some 0
       → flag_is messages ∗ stage_is true ⊢ expects_wake (debt_of s).futex woken
   wake_is_coming V woken [ _ ] _ _ = for_each_beside _ _ λ _. for_each_beside _ _ (elim [
-    | true ↦ choosing _ s.promised (first _ ⨾ first _ ⨾ on_left _)
+    | true ↦ chosing _ s.promised (first _ ⨾ first _ ⨾ on_left _)
     | false ↦ mono (second _) itself ⨾ comm _ _ ⨾ one_stage ⨾ anything
   ])
   wake_is_coming V woken [ latest, unset ] position is_zero =
@@ -551,8 +551,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
               | inl e ↦ absurd (one_is_not_zero values.1 (ap (λ m. number_in m) e ∙ is_zero))
               | inr old ↦
                   let unseen = old.1 in
-                  choosing _ s.promised (
-                    choosing _ (eqb latest.access) (
+                  chosing _ s.promised (
+                    chosing _ (eqb latest.access) (
                       give λ h.
                         let seen_it = h.each latest.access grind in grind only (unseen, seen_it))
                     ⨾ on_right _)
@@ -582,7 +582,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
 
   pub signal_ended :
       alive (all_of g.atom) ∗ mean (faddresses s) ∗ mean (fowner s g P)
-      ⇛ room (int_type u32) s.flag ∗ exists λ messages. mean (fflag s g P messages)
+      ⇛ rom (int_type u32) s.flag ∗ exists λ messages. mean (fflag s g P messages)
   signal_ended = by do
     begin [ "alive", "addresses", "lender" ]
     update [ "alive" ] [ "_", "dead" ] (end_lifetime g.atom no_atoms)
@@ -590,11 +590,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (s : Signal) (g : SignalNames) (P : 
     z ← obtain "word" itself
     have [ "word" ] [ "word", "_", "flag" ] itself
     last ← learn [ "flag" ] (latest_value z.1)
-    have [ "word", "addresses" ] [ "room" ] (
+    have [ "word", "addresses" ] [ "rom" ] (
         mono itself (along (addresses_at whole s.flag.address) (sym four_bytes))
         ⨾ word_to_place z.0 z.1 last.1
-        ⨾ points_room _ _ _)
-    finish [ "room", "flag" ] (mono itself (choosing _ z.1 itself))
+        ⨾ points_rom _ _ _)
+    finish [ "rom", "flag" ] (mono itself (chosing _ z.1 itself))
     where
       latest_value : (messages : List Message)
           → flag_is messages ⊢ truth ((n : ℕ) × Holds s g n (latest_of messages).bytes)
@@ -647,9 +647,9 @@ new_signal s P = by do
       (mono itself (mono itself (along (addresses_at whole s.flag.address) four_bytes)))
   have [ "stage" ] [ "theirs", "stage" ] (halve _ _ _ _)
   have [ "word", "promise", "theirs" ] [ "word" ] (
-      choosing _ (w.0, [ unset ], ⊆_refl, λ e. cc only e)
+      chosing _ (w.0, [ unset ], ⊆_refl, λ e. cc only e)
         (mono itself
-          (add_emp ⨾ mono itself (choosing _ (still_represents w.2) (choosing _ false itself))))
+          (add_emp ⨾ mono itself (chosing _ (still_represents w.2) (chosing _ false itself))))
       ⨾ same (mean (fflag_word s g (P a))))
   update [ "word" ] [ "loan", "lender" ] (ghost _ (make_loan 0 [ a ] (fflag_word s g (P a))))
   update [ "loan", "alive" ] [ "signal", "alive" ]
@@ -658,4 +658,4 @@ new_signal s P = by do
   have [ "alive" ] [ "alive", "other" ] (alive_split (all_of a))
   have [ "signal", "alive", "setter" ] [ "setter" ] itself
   have [ "copy", "other", "taker", "stage" ] [ "waiter" ] itself
-  finish [ "setter", "waiter", "addresses", "lender" ] (choosing _ g itself)
+  finish [ "setter", "waiter", "addresses", "lender" ] (chosing _ g itself)

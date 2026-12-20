@@ -27,25 +27,25 @@ from Rattle.x64_refinement.specs.Internal.Generic use
 from RattleLanguage.Syntax use
     FunctionId, FunctionRef, GenericArg, Local, Operand, TermIndex, Ty, constant, copy, function,
     indirect, indirect_c, method
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use true, ◌||◌
+from std.Bol use true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- Enough stack for any call with this many arguments.
-abbrev pub stack_room : (count : ℕ) → ℕ
-stack_room count = 16 * (count - 3)
+abbrev pub stack_rom : (count : ℕ) → ℕ
+stack_rom count = 16 * (count - 3)
 
-abbrev pub MakeRoom : (count : ℕ) → Fragment
-MakeRoom count =
+abbrev pub MakeRom : (count : ℕ) → Fragment
+MakeRom count =
     Given (count ≤ 2 ^ 31)
-      (When (ltb 3 count) (Is (Lea Rsp (below Rsp (stack_room count))) ▹ CheckStack))
+      (When (ltb 3 count) (Is (Lea Rsp (below Rsp (stack_rom count))) ▹ CheckStack))
 
-abbrev pub FreeRoom : (count : ℕ) → Fragment
-FreeRoom count = When (ltb 3 count) (Is (Lea Rsp (above Rsp (stack_room count))))
+abbrev pub FreeRom : (count : ℕ) → Fragment
+FreeRom count = When (ltb 3 count) (Is (Lea Rsp (above Rsp (stack_rom count))))
 
 -- The register in which a slot's word is computed.
 abbrev pub carrier : Slot → Register
@@ -147,7 +147,7 @@ mod _ (plan : Plan) where
 
   abbrev pub PassDirectly : (depth : ℕ) → Local → Signature → List Operand → Fragment
   PassDirectly depth local signature arguments =
-      MakeRoom (length arguments)
+      MakeRom (length arguments)
       ▹ PassEach depth none_taken signature.parameters arguments
       ▹ Given (SuitsResult signature.result (local_repr plan local))
           (PointAtResult signature.result local)
@@ -242,11 +242,11 @@ mod _ (plan : Plan) where
 
   abbrev pub PassWords : (depth : ℕ) → Local → List Operand → Fragment
   PassWords depth local arguments =
-      MakeRoom (length arguments)
+      MakeRom (length arguments)
       ▹ PassEachWord depth none_taken arguments
       ▹ PointAtResult (returning_of (local_repr plan local)) local
 
-  -- Even an empty buffer has room for a word.
+  -- Even an empty buffer has rom for a word.
   abbrev pub TakeBySizeAs : Repr → Local → Fragment
   TakeBySizeAs (scalar_repr _) local = ReceiveWord local 0
   TakeBySizeAs (fixed_repr size _) local = TakeResult local (returning_by_size size)
@@ -322,17 +322,17 @@ mod _ (plan : Plan) where
 
   abbrev pub CallCode : (depth : ℕ) → Local → FunctionRef → List Operand → Fragment
   CallCode depth local callee arguments =
-      MakeCall depth local callee arguments ▹ FreeRoom (length arguments)
+      MakeCall depth local callee arguments ▹ FreeRom (length arguments)
 
   -- The callee's result goes to a place that isn't the local's, which `Point` puts in `r11`.
   abbrev pub CallInto :
       (depth : ℕ) → Local → (Point : Fragment) → FunctionRef → List Operand → Fragment
   CallInto depth local Point (function id []) arguments = Given (AreClosed local arguments) (
-      MakeRoom (length arguments)
+      MakeRom (length arguments)
       ▹ PassEach depth none_taken (callers_signature local arguments).parameters arguments
       ▹ Point
       ▹ RefersToSymbol Call (Symbol.Function id)
-      ▹ FreeRoom (length arguments))
+      ▹ FreeRom (length arguments))
   CallInto _ _ _ _ _ = Never
 
   abbrev pub PutResult : Passing → Operand → Fragment

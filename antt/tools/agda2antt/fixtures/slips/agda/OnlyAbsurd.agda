@@ -16,14 +16,14 @@ data ⊥ : Set where
 ¬_ : Set → Set
 ¬ A = A → ⊥
 
-not : Bool → Bool
+not : Bol → Bol
 not true = false
 not false = true
 
 data ⊤ : Set where
   tt : ⊤
 
-T : Bool → Set
+T : Bol → Set
 T true = ⊤
 T false = ⊥
 

@@ -6,7 +6,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, mulNat, none, some, subBits,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, false, mulNat, none, some, subBits,
   subNat, suc, true, zero, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌,
   ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -43,9 +43,9 @@ use X86User.Linux.Mm.PageRange
 use X86User.Linux.Mm.PageRange.{inBytes, misaligned, nowhere, pageOf, pagesFor}
 use X86User.Linux.Mm.Pages.{
   MmState-allPages, MmState-changeError, MmState-frame, MmState-sealedIn, MmState-staysData,
-  MmState-surelyUnmapped, State-isHigh, State-isPageRange, State-roomFor, State-spacePages, inDoubt,
+  MmState-surelyUnmapped, State-isHigh, State-isPageRange, State-romFor, State-spacePages, inDoubt,
   isProtection, mapFresh, markImmovable, onPages, readWrite, restoreProt, restrictProt, setLocked,
-  setPageState, setProt, setRightsExact, spareVdso, tooLarge, unmap, updatePages, updateTotals,
+  setPageState, setProt, setRightsExact, spareVdso, toLarge, unmap, updatePages, updateTotals,
 }
 use X86User.Linux.Mm.Stack.{splitStack}
 use X86User.Linux.Mm.Touch.{faultIn}
@@ -93,7 +93,7 @@ markFileBacked p x =
       })
 
 -- The pages still have the frames that were filled.
-unfoldable pub MmState-stillFilled : (x : MmState) (v : FileMap) → Bool
+unfoldable pub MmState-stillFilled : (x : MmState) (v : FileMap) → Bol
 MmState-stillFilled x v =
     List.all (List.range v.pages.count)
       λ k. Option.any (λ m. m.frame == v.frame + k) (Table.get x.pages (v.pages.first + k))
@@ -117,7 +117,7 @@ addFileMap v x =
 
 -- Past the end of the file, the rest of its page is zeroed and later pages fault.
 unfoldable pub populateFromFile :
-    (a size prot file offset : U64) (shared zeros segment : Bool) → M Unit
+    (a size prot file offset : U64) (shared zeros segment : Bol) → M Unit
 populateFromFile a size prot file offset shared zeros segment = do
   let p = PageRange.of a size
   let bytes = p.count * pageBytes
@@ -156,7 +156,7 @@ unfoldable pub MmState-mapErrors : (x : MmState) (cause : SyscallArgs) → List 
 MmState-mapErrors x cause = if MmState-mapsLocked x cause then EAGAIN ∷ mapDenied else mapDenied
 
 -- No file is named, and the pages are of ordinary size.
-unfoldable pub isZeros : (flags : U64) → Bool
+unfoldable pub isZeros : (flags : U64) → Bol
 isZeros flags = hasFlags flags MAP_ANONYMOUS (~~~ (MAP_ANONYMOUS ||| MAP_HUGETLB))
 
 -- The error for flags with which no mapping is made.
@@ -169,7 +169,7 @@ badMapFlags flags =
     then some EOPNOTSUPP
     else none
 
-unfoldable pub errorAmong : {α : Type 0} (allowed : Errno → Bool) → OrError α → Bool
+unfoldable pub errorAmong : {α : Type 0} (allowed : Errno → Bol) → OrError α → Bol
 errorAmong allowed (OrError.error number) = allowed number
 errorAmong allowed (OrError.ok _) = true
 
@@ -186,16 +186,16 @@ setBrk to x =
 -- The pages are in doubt before they are promised: an access may have begun while they were
 -- free.
 unfoldable pub mapWithin :
-    (A : Allocator) (cause : SyscallArgs) (room : Option PageRange) (hint : PageRange) (prot : U64)
+    (A : Allocator) (cause : SyscallArgs) (rom : Option PageRange) (hint : PageRange) (prot : U64)
     (usual : MmState → Errno)
     → M U64
-mapWithin A cause room hint prot usual = do
+mapWithin A cause rom hint prot usual = do
   let give : PageRange → MmState → MmState =
       λ p x. setPageState p [ normal ] inTransition (mapFresh p prot x)
-  elim (← allocateIn A cause nowhere hint room give) [
+  elim (← allocateIn A cause nowhere hint rom give) [
     | granted _ p ↦ do modifyMm (setPageState p [ inTransition ] normal); pure (PageRange.address p)
     | refused x error ↦
-        let free = Option.isSome room || MmState-allPages x hint Option.isNone in
+        let free = Option.isSome rom || MmState-allPages x hint Option.isNone in
         failRefused (usual x) (ENOMEM ∷ (if free then MmState-mapErrors x cause else mapDenied))
           error
   ]
@@ -203,7 +203,7 @@ mapWithin A cause room hint prot usual = do
 -- A refusal leaves what was there, unless it may come `late`, as for `shmat` and `mremap`. The old
 -- pages may show until their files are let go.
 unfoldable pub mapFixed :
-    (A : Allocator) (cause : SyscallArgs) (p : PageRange) (prot : U64) (late : Bool) → M U64
+    (A : Allocator) (cause : SyscallArgs) (p : PageRange) (prot : U64) (late : Bol) → M U64
 mapFixed A cause p prot late = do
   old ← getModifyMm (restrictProt p PROT_NONE)
   let held = if List.any old.files (MmState-endsIn old p) then p else nowhere
@@ -240,7 +240,7 @@ mapAnonymous A cause flags a size prot = do
       if p.first == 0
       then record { first = gibPages; count = gibPages }
       else PageRange.span 1 (2 * gibPages)
-  let room = if has flags MAP_32BIT then low else State-roomFor x p
+  let rom = if has flags MAP_32BIT then low else State-romFor x p
   let taken : MmState → Errno =
       λ y. if List.all (PageRange.toList p) (MmState-surelyUnmapped y) then ENOMEM else EEXIST
   let fixed = has flags (MAP_FIXED ||| MAP_FIXED_NOREPLACE)
@@ -249,7 +249,7 @@ mapAnonymous A cause flags a size prot = do
   when
       (if fixed
         then (State-spacePages x ≤ᵇ PageRange.stop p)
-        else (! State-isHigh x p && tooLarge size))
+        else (! State-isHigh x p && toLarge size))
       (failAmong ENOMEM mapDenied)
   when (fixed && misaligned a) (failAmong EINVAL (ENOMEM ∷ mapDenied))
   forM (λ y. failAmong y (noPlace ++ MmState-mapErrors x.mm cause))
@@ -263,11 +263,11 @@ mapAnonymous A cause flags a size prot = do
         if isPrivateZeros flags && MmState-staysData (← getMm) p prot
             then replaceData A cause p prot
             else mapFixed A cause p prot (cause.call != Sysno.mmap)
-      else mapWithin A cause (some room) p prot λ _. ENOMEM
+      else mapWithin A cause (some rom) p prot λ _. ENOMEM
 
 -- If placing fails, the call may fail as `other` does instead.
 unfoldable pub mapNamed :
-    (A : Allocator) (cause : SyscallArgs) (a size prot flags file offset : U64) (segment : Bool)
+    (A : Allocator) (cause : SyscallArgs) (a size prot flags file offset : U64) (segment : Bol)
     (other : M Unit)
     → M U64
 mapNamed A cause a size prot flags file offset segment other = do
@@ -281,7 +281,7 @@ mapNamed A cause a size prot flags file offset segment other = do
 
 -- A fixed mapping may fail once the old pages are split off or, if `late`, gone.
 unfoldable pub mayUnmapOld :
-    (A : Allocator) (cause : SyscallArgs) (flags a size : U64) (late : Bool) → M Unit
+    (A : Allocator) (cause : SyscallArgs) (flags a size : U64) (late : Bol) → M Unit
 mayUnmapOld A cause flags a size late =
     when (has flags MAP_FIXED && ! has flags MAP_FIXED_NOREPLACE) do
       let p = PageRange.of a size
@@ -301,7 +301,7 @@ mapFile A cause a size prot flags fd offset = do
   let q =
       openMapping size prot flags (flagIf (! zeros) (Param-truncate fd Param.int))
         (flagIf (! zeros) offset)
-  let allowed : Errno → Bool = λ error.
+  let allowed : Errno → Bol = λ error.
       if ! zeros
       then validErrno error
       else List.contains ([ ENOMEM, ENFILE, ENOSPC, EINVAL, EEXIST, EAGAIN ] ++ mapDenied) error
@@ -392,7 +392,7 @@ shmat A cause i id a flags = do
       (mapNamed A cause start found.1 prot (MAP_SHARED ||| fixed) found.0 (0 # 64) true failAny)
 
 -- All of the segment is still mapped, and `mremap` has added no mapping of its file.
-unfoldable pub MmState-wholeSegment : (x : MmState) (v : FileMap) → Bool
+unfoldable pub MmState-wholeSegment : (x : MmState) (v : FileMap) → Bol
 MmState-wholeSegment x v =
     v.segment
     && List.all (PageRange.toList v.pages) (MmState-stillMaps x v)

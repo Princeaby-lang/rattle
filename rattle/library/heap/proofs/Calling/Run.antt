@@ -12,11 +12,11 @@ from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
 use Rattle.heap.contracts {𝓁} as contracts
 use Rattle.heap.crate.contracts {𝓁} as private_contracts
 use Rattle.heap.crate.goals {𝓁} as goals
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use
-    Body, Call, Here, Lists, Spec, a_bool, a_flag, a_pointer, a_size, any_in, any_out,
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use
+    Body, Call, Here, Lists, Spec, a_bol, a_flag, a_pointer, a_size, any_in, any_out,
     arguments_read, before, by_body, callee, calling, entered, giving, giving_out, nothing_much,
     nth_flag, one_down, passing, starred_in, starred_out, starting_plain
-from Rattle.heap.crate.proofs.Calling.Ghosts use passing_ghost
+from Rattle.heap.crate.profs.Calling.Ghosts use passing_ghost
 use Rattle.heap.crate.src
 use Rattle.heap.specs as specs
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -26,27 +26,27 @@ from RattleOwnership.Formula {𝓁} use ftrue, ◌⋆◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_notes
 from RattleOwnership.Tokens use Token
-from RattleOwnership.Values use a_usize, bool_type, raw_pointer_type
+from RattleOwnership.Values use a_usize, bol_type, raw_pointer_type
 from RattleSep.Obtaining use learn
 from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Accounts use Thread
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget
 from RattleStatements.Use {𝓁} use calls_function
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  abbrev pub run_join : (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bool) → Spec
+  abbrev pub run_join : (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bol) → Spec
   run_join p i run is_small =
-      giving a_bool
+      giving a_bol
         [ (raw_pointer_type, ptr run),
           (raw_pointer_type, ptr (specs.page_at p)),
           (raw_pointer_type, ptr (specs.block_at p i)),
-          (bool_type, Value.bool is_small) ]
+          (bol_type, Value.bol is_small) ]
         (specs.known p ⋆ specs.whole_block p i ⋆ specs.run run)
         λ result. specs.run run ⋆ specs.unless_kept result p i
 
@@ -57,9 +57,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (raw_pointer_type, ptr page),
     ];
     pre = specs.run run;
-    result = bool_type;
-    Out = (result : Bool) × (result ≡ false);
-    value = λ o. Value.bool o.0;
+    result = bol_type;
+    Out = (result : Bol) × (result ≡ false);
+    value = λ o. Value.bol o.0;
     post = λ _. specs.run run;
   }
 
@@ -89,7 +89,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mod _ {uses : List Use} {B : Budget} {τ : Token} {t : Thread} (here : Here uses B t) where
     pub to_run_join :
         Lists uses (calls_function contracts.run-join-contract)
-        → (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bool)
+        → (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bol)
         → Call B τ t (callee contracts.run-join-contract) (run_join p i run is_small)
     to_run_join listed p i run is_small =
         calling here contracts.run-join-contract (record {}) listed
@@ -98,9 +98,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (before (refl, refl)
             ⨾ only_starred (and_scalar here.basics _ (ptr run) (and_scalar here.basics _ (ptr
                 (specs.page_at p)) (and_scalar here.basics _ (ptr (specs.block_at p i))
-                (and_scalar here.basics _ (Value.bool is_small) itself))))
+                (and_scalar here.basics _ (Value.bol is_small) itself))))
                 λ _. asking_fallibly refl B.wanted ⦃free = here.allocates⦄ tt)
-          (any_out here.basics a_bool)
+          (any_out here.basics a_bol)
 
     pub to_run_restart :
         Lists uses (calls_function private_contracts.run-restart-contract)
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (ptr page) itself))
                 λ _. asking_fallibly refl B.wanted ⦃free = here.allocates⦄ tt)
           λ _ typed.
-            starred_out here.basics a_bool (λ result. Lift {0, 𝓁} (result ≡ false))
+            starred_out here.basics a_bol (λ result. Lift {0, 𝓁} (result ≡ false))
               (λ _. mean (specs.run run)) typed
               λ x is holds. giving_out (run_restart run page) (x, holds.lower) is
 
@@ -162,7 +162,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub in_run_join :
       ((B : Budget) (t : Thread) (here : Here goals.run-join-uses B t) (τ : Token)
-          (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bool)
+          (p : specs.Page) (i : ℕ) (run : Pointer) (is_small : Bol)
         → Body here τ src.run-join (run_join p i run is_small))
       → goals.run-join
   in_run_join body G B x uses _ _ =
@@ -181,8 +181,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let here = entered goals.run-join-uses G uses allocates suits
           by_body here τ src.run-join (run_join p i run is_small) refl refl typed
               (are ∙ λ along_it. [ ptr run, ptr (fact1.0 along_it), ptr
-                  (fact1.1 along_it), Value.bool is_small ]) itself
-              (any_in G a_bool)
+                  (fact1.1 along_it), Value.bol is_small ]) itself
+              (any_in G a_bol)
               (body B t here τ p i run is_small)
 
   pub in_run_restart :
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let here = entered goals.run-restart-uses G uses allocates suits
           by_body here τ src.run-restart (run_restart run page) refl refl typed
               are itself
-              (starred_in G a_bool (λ result. Lift {0, 𝓁} (result ≡ false))
+              (starred_in G a_bol (λ result. Lift {0, 𝓁} (result ≡ false))
                 (λ _. mean (specs.run run))
                 (run_restart run page) (λ o. o.0) (λ o. (refl, record { lower = o.1 })) λ _. itself)
               (body B t here τ run page)

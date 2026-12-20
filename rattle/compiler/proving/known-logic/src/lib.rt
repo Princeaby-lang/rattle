@@ -6,9 +6,9 @@
 //! A build declares its logic as a list of libraries with their hashes. Each step compares the folders that
 //! it is given with that list, holds antt to those bytes, and puts the list in the files that it writes. The list has to start with the
 //! libraries that this compiler was built with, which define MIR and what a verdict or a contract is stated
-//! with. The rest has proofs, or is the build's own. Their order counts, since a library sees those before it.
+//! with. The rest has profs, or is the build's own. Their order counts, since a library sees those before it.
 //!
-//! A step adds the axioms that it accepts to its list, so a step that reads its files has to accept them too.
+//! A step adds the axioms that it accepts to its list, so a step that reads its files has to accept them to.
 
 #![targets("x86_64-linux")]
 #![never_panics]
@@ -23,7 +23,7 @@ pub enum Error {
     LeftOut(String),
     NotAsBuilt(String),
     GivenTwice(String),
-    TooFewLibraries,
+    ToFewLibraries,
 }
 
 /// What a file was made with, and this logic lacks.
@@ -70,7 +70,7 @@ impl KnownLogic {
         }
 
         if lines.next().is_some() || !list.starts_with(built) {
-            return Err(Error::TooFewLibraries);
+            return Err(Error::ToFewLibraries);
         }
         Ok((KnownLogic { list }, files))
     }
@@ -92,13 +92,13 @@ impl KnownLogic {
 
     /// Whether a file's list starts with this one. These libraries don't see the ones that follow.
     #[never_panics]
-    pub fn is_within(&self, file: &[u8]) -> bool {
+    pub fn is_within(&self, file: &[u8]) -> bol {
         file.starts_with(&self.list)
     }
 
     /// Whether this list starts with a file's.
     #[never_panics]
-    pub fn adds_to(&self, file: &[u8]) -> bool {
+    pub fn adds_to(&self, file: &[u8]) -> bol {
         matches!(split(file), Some((list, _)) if self.list.starts_with(list.as_bytes()))
     }
 
@@ -133,7 +133,7 @@ fn split(file: &[u8]) -> Option<(&str, &[u8])> {
     Some((list, file.get(end.checked_add(1)?..)?))
 }
 
-fn is_given_twice(libraries: &[(&str, &str)], name: &str) -> bool {
+fn is_given_twice(libraries: &[(&str, &str)], name: &str) -> bol {
     let mut is_given = false;
     for library in libraries {
         if library.0 == name {

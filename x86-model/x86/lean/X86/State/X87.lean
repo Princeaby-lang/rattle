@@ -16,19 +16,19 @@ structure X87Control where
   precision : Bits 2
   mode : RoundMode
   /-- Stored, with no effect. -/
-  infinity : Bool
+  infinity : Bol
 
 structure X87Status where
   raised : FloatExceptions
-  stackFault : Bool
-  (c0 c1 c2 c3 : Bool)
+  stackFault : Bol
+  (c0 c1 c2 c3 : Bol)
   /-- The register at the top of the stack. -/
   top : Bits 3
 
 structure X87 where
   /-- By physical number, not stack position. -/
   reg : Table (Bits 3) (Bits 80)
-  inUse : Table (Bits 3) Bool
+  inUse : Table (Bits 3) Bol
   control : X87Control
   status : X87Status
   lastOpcode : Bits 11
@@ -48,7 +48,7 @@ def X87Status.ofBits (x : Bits 16) : X87Status :=
     c0 := x.bit 8, c1 := x.bit 9, c2 := x.bit 10, c3 := x.bit 14, top := x.slice 11 3 }
 
 /-- An unmasked exception waits to be reported. -/
-def X87.pending (f : X87) : Bool := f.status.raised.toBits &&& ~~~f.control.masked.toBits != 0#6
+def X87.pending (f : X87) : Bol := f.status.raised.toBits &&& ~~~f.control.masked.toBits != 0#6
 
 def X87.statusWord (f : X87) : Bits 16 :=
   let s := f.status
@@ -69,7 +69,7 @@ def X87.physical (f : X87) (i : StackPos) : Bits 3 := f.status.top + i.depth
 
 /-- One bit per register, set if it is in use. -/
 def X87.shortTags (f : X87) : Bits 8 :=
-  Bits.ofLanes 8 1 fun r => Bits.ofBool 1 (f.inUse.get (Bits.ofNat 3 r))
+  Bits.ofLanes 8 1 fun r => Bits.ofBol 1 (f.inUse.get (Bits.ofNat 3 r))
 
 def X87.withShortTags (f : X87) (x : Bits 8) : X87 :=
   { f with inUse := Table.ofFn fun r => x.bit r.toNat }
@@ -93,12 +93,12 @@ def X87.initial : X87 :=
     control := X87Control.ofBits 0x37F#16, status := X87Status.ofBits 0#16
     lastOpcode := 0#11, lastIp := 0#64, lastData := 0#64, lastCs := 0#16, lastDs := 0#16 }
 
-def X87.holds (f : X87) (i : StackPos) : Bool := f.inUse.get (f.physical i)
+def X87.holds (f : X87) (i : StackPos) : Bol := f.inUse.get (f.physical i)
 
 def X87.st (f : X87) (i : StackPos) : Bits 80 := f.reg.get (f.physical i)
 
 /-- One of these exceptions is raised and unmasked. -/
-def X87.stopped (f : X87) (stops : List FloatException) : Bool :=
+def X87.stopped (f : X87) (stops : List FloatException) : Bol :=
   stops.any fun e => f.status.raised.get e && !f.control.masked.get e
 
 /-- Keep the old control word if an exception is pending. -/

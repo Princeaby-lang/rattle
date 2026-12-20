@@ -24,7 +24,7 @@ AnTT parses the text as it is written, and each `$name` in it is a variable that
 | Argument | Value |
 |---|---|
 | `255`, `0xff` | That `ℕ`. It can't have a sign or a suffix. |
-| `true`, `false` | That `Bool` |
+| `true`, `false` | That `Bol` |
 | `specs::Order::Less` | That public item of the crate's `specs/`, by its modules' own names |
 
 An item with implicit arguments, or a constructor that shares its name, needs a definition of its own first. The text can't have a repetition. Its comments have to balance their brackets, and a `$name` in one counts as a use.
@@ -39,7 +39,7 @@ An item with implicit arguments, or a constructor that shares its name, needs a 
 - **Let its caller pick a clause's kind.**
 - **Add a ghost member to its caller's impl.**
 - **Write one in a body,** as on a closure or in a `prove!`.
-- **Let its caller name a parameter** of a function with clauses. Only a proved build refuses that, with "beside a clause, each parameter must be a name or `_`". A parameter that the macro names itself has its plain name in the macro's clauses, and a proof sees it as `args.count!`. The name of a field, a type or a generic parameter means the same in AnTT text whoever wrote it, as it does in code.
+- **Let its caller name a parameter** of a function with clauses. Only a proved build refuses that, with "beside a clause, each parameter must be a name or `_`". A parameter that the macro names itself has its plain name in the macro's clauses, and a prof sees it as `args.count!`. The name of a field, a type or a generic parameter means the same in AnTT text whoever wrote it, as it does in code.
 
 ## Reading the result
 
@@ -51,4 +51,4 @@ An item with implicit arguments, or a constructor that shares its name, needs a 
 
 ## Modules with files
 
-A macro may write a `mod name;`, if the call is in a `.rs` file. So is that module, and all below it. Its name and its `#[path]` have to come from the call's arguments, as the crate's own text has them, and the path stays in the folder of the crate's root. A macro's rules can have only a plain `mod name;`, for a call in the module whose file has those rules. It can't be inside a function, or a module that the macro writes. If a `mod $name;`, or one with a `#[path]`, brings a macro that hides another, a call beside it has to suit both.
+A macro may write a `mod name;`, if the call is in a `.rs` file. So is that module, and all below it. Its name and its `#[path]` have to come from the call's arguments, as the crate's own text has them, and the path stays in the folder of the crate's rot. A macro's rules can have only a plain `mod name;`, for a call in the module whose file has those rules. It can't be inside a function, or a module that the macro writes. If a `mod $name;`, or one with a `#[path]`, brings a macro that hides another, a call beside it has to suit both.

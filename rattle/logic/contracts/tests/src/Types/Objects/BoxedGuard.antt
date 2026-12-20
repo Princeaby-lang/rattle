@@ -36,23 +36,23 @@ from RattleOwnership.Formula {𝓁} use Row, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Model use nil, number
 from RattleOwnership.Name {𝓁} use Name, nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use int_type, unit_type
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use releasing, reserving, storing
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Measure use Cost
@@ -61,7 +61,7 @@ from RattleTypes.Builtin.Shared {𝓁} use lend_shared, shared_back
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime
 from RattleTypes.Rules.Ownership {𝓁} use pack, shared_twice
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -76,7 +76,7 @@ main_contract =
 pub data AppDeclares : Callee → Row → Type (𝓁 + 1) where
   main_declared : AppDeclares (plain_callee 0) (row_of main_contract)
 
-abbrev app : (in_time : Bool) → Crate
+abbrev app : (in_time : Bol) → Crate
 app in_time =
     crate (record no_exports { specs = one_triple_each AppDeclares }) [ (0, guard_main in_time) ]
 
@@ -117,7 +117,7 @@ app_proved boxes locks glues _ _ main_declared =
       _ ←
           invoking _ _ (declares boxes (box_new_declared G guard_glue plain_heap plainly_covers))
             (guarding x, guard) [ "guard" ] "box" refl ⊑_static offers safely (first _)
-      slot ← reserving "slot" "room" refl
+      slot ← reserving "slot" "rom" refl
       storing "slot" refl itself
       let unlocks : Satisfied (drops guard_glue G α plainly) =
           impl_method guard_glue 0 0 in_view
@@ -131,21 +131,21 @@ app_proved boxes locks glues _ _ main_declared =
       _ ←
           invoking _ _ dropping (guarding x, slot) [ "slot", "box" ] "slot" refl ⊑_refl offers
             safely (place_in _ _ _ (Box G) ⨾ on_left _)
-      releasing "slot" "room" refl (mono (first _) itself)
+      releasing "slot" "rom" refl (mono (first _) itself)
       _ ← invoking _ _ locking p [ "again" ] "guard" refl ⊑_refl calm safely itself
       update [ "alive" ] [ "alive", "dead" ] (end_lifetime a τ)
       update [ "lent", "dead" ] [ "mutex", "_" ] (shared_back emp α M nil p)
-      releasing "mutex" "storage" refl (mono (for_each λ _. first _ ⨾ points_room _ _ _) itself)
+      releasing "mutex" "storage" refl (mono (for_each λ _. first _ ⨾ points_rom _ _ _) itself)
       returning refl
       leaving [] refl (give refl)
 
-abbrev boxing : (in_time : Bool) → Chip → Executable
+abbrev boxing : (in_time : Bol) → Chip → Executable
 boxing in_time chip = executable chip [ app in_time ] 0 (int_type u8) partial_fold (IsStatus 1)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
     → OverHeap (boxing true chip)
     → AllLinkable (boxing true chip).crates × RunsMain (with_heap (boxing true chip))
-proof chip over =
+prof chip over =
     ((apart (over.boxes & over.locks & over.glues & no_more) λ R S runtime boxes locks glues.
           app_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ boxes locks glues,
         tt),
@@ -159,7 +159,7 @@ a_guard_is_boxed little32 = passes_with_heap (boxing true little32) (record {
   chip = little32;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof little32 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof little32 over;
 })
 a_guard_is_boxed little64 = passes_with_heap (boxing true little64) (record {
   impls = [];
@@ -167,7 +167,7 @@ a_guard_is_boxed little64 = passes_with_heap (boxing true little64) (record {
   chip = little64;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof little64 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof little64 over;
 })
 a_guard_is_boxed big64 = passes_with_heap (boxing true big64) (record {
   impls = [];
@@ -175,7 +175,7 @@ a_guard_is_boxed big64 = passes_with_heap (boxing true big64) (record {
   chip = big64;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof big64 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof big64 over;
 })
 
 -- The second lock returns, so the drop did unlock.

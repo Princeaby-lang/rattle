@@ -17,7 +17,7 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use Pointer, Value, fits, ptr
 from RattleMemory.Memory use BlockKind
-from RattleOwnership.Atom {𝓁} use has_allocation, has_room, has_variant
+from RattleOwnership.Atom {𝓁} use has_allocation, has_rom, has_variant
 from RattleOwnership.Builtin {𝓁} use
     DataOf, HasBuiltins, Mut, Ref, Scalar, fshared_parts, fvariant_readable, variant_concretes
 from RattleOwnership.Formula {𝓁} use Definition, Formula, fatom, fown, fpoints, ◌⋆◌
@@ -34,7 +34,7 @@ from RattleOwnership.Tokens use Token, halved
 from RattleOwnership.Values use HasVariants, IsPlace, int_type, pointer_of, type_size
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_tag
-from RattleSep.Places.Laws {𝓁} use points_place, points_room, tag_place
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom, tag_place
 from RattleSep.Statements.Accesses {𝓁} use
     LoadsInto, is_leaving, loading, matching, releasing, reserving, storing
 from RattleSep.Statements.Control {𝓁} use
@@ -45,33 +45,33 @@ from RattleSep.Statements.Symbolic use
     type_in
 use RattleSep.Statements.Symbolic
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', assuming, comm, drop_emp, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use Plain, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Witness {𝓁} use froom
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each
+from RattleSpecs.Profs.SepScript {𝓁} use Plain, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Witness {𝓁} use from
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_open
 from RattleTypes.Builtin.Owned {𝓁} use data_facts, place_in as whole_place
 from RattleTypes.Builtin.Shared {𝓁} use
-    look_data, look_scalar, read_close, read_open, ref_out, variant_open
+    lok_data, lok_scalar, read_close, read_open, ref_out, variant_open
 from RattleTypes.Rules.Borrows {𝓁} use fractured_twice
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use sym, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   abbrev pub fstorage : Concrete → Pointer → Formula
-  fstorage c p = fatom (has_room c p) ⋆ fatom (has_allocation BlockKind.stack p (type_size c))
+  fstorage c p = fatom (has_rom c p) ⋆ fatom (has_allocation BlockKind.stack p (type_size c))
 
   -- The statement reads the variant of a c at p, which has a variant k.
   abbrev pub ReadsVariant :
       Frame → Assigned → ℕ → Place → Concrete → Pointer → (k : ℕ) → List Concrete → Type 0
   ReadsVariant F A x source c p k types =
       ◌≡◌
-        {A = Option Concrete × Option ((Concrete × Pointer) × Bool) × Option (List Concrete) × Bool}
+        {A = Option Concrete × Option ((Concrete × Pointer) × Bol) × Option (List Concrete) × Bol}
         (local_type F x, place_in F A source, field_types F.known c k, fits u32 (pos k))
         (some (int_type u32), some ((c, p), true), some types, true)
 
@@ -93,15 +93,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     pub vacating : {m : Model} {p : Pointer} (T : Name)
         → Supplies Δ (fplace T m p) Θ
         → (outs : List String)
-        → ((v : Value) → Derivation X τ O (with_rows outs (fown T m v ⋆ froom T p) Θ) g)
+        → ((v : Value) → Derivation X τ O (with_rows outs (fown T m v ⋆ from T p) Θ) g)
         → Derivation X τ O Δ g
     vacating {m} {p} T ins outs next = record {
       it = do
         have [ "rows" ] [ "place", "rows" ] (supplied ins)
         v ← obtain "place" itself
         have [ "place", "rows" ] [ "rows" ] (
-            mono (comm _ _ ⨾ mono itself (points_room _ _ _)) itself
-            ⨾ rows_added outs (fown T m v ⋆ froom T p) Θ)
+            mono (comm _ _ ⨾ mono itself (points_rom _ _ _)) itself
+            ⨾ rows_added outs (fown T m v ⋆ from T p) Θ)
         going_on (next v) itself;
     }
 
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         let p = pointer_of v
         let k = variant_number m
         have [ "rows" ] [ "reference", "rows" ] (supplied ins ⨾ mono (ref_out _ _ _ _) itself)
-        update [ "reference", "alive" ] [ "view", "alive" ] (look_data variants τ m p declared live)
+        update [ "reference", "alive" ] [ "view", "alive" ] (lok_data variants τ m p declared live)
         have [ "view" ] [ "copy", "view" ] (mono (fractured_twice _ _) itself ⨾ assoc _ _ _)
         update [ "copy", "alive" ] [ "tag" ] (variant_open emp τ c p k live)
         r ← obtain "tag" itself
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     -- ---- Storage. The rows are the empty place and the right to free it.
 
     pub storage_live : {x : ℕ} {ty : Ty} {body : Body} {c d : Concrete}
-        → ◌≡◌ {A = Option Concrete × Bool × Option Concrete}
+        → ◌≡◌ {A = Option Concrete × Bol × Option Concrete}
             (local_type X.frame x, is_pointer (kind_of d), type_in X.frame ty)
             (some d, true, some c)
         → (outs : List String)
@@ -206,14 +206,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → Before X τ O Δ A (with_storage x ty body) s
     storage_live {c} e outs next = record {
       it = do
-        p ← reserving "room" "right" e
-        have [ "room", "right", "rows" ] [ "rows" ]
+        p ← reserving "rom" "right" e
+        have [ "rom", "right", "rows" ] [ "rows" ]
             (assoc' _ _ _ ⨾ rows_added outs (fstorage c p) Δ)
         going_on (next p) itself;
     }
 
     pub storage_dead : {Θ : Rows} {focus : Focus} {ty : Ty} {p : Pointer} {c : Concrete}
-        → ◌≡◌ {A = Option Concrete × Bool} (type_in X.frame ty, is_leaving focus) (some c, true)
+        → ◌≡◌ {A = Option Concrete × Bol} (type_in X.frame ty, is_leaving focus) (some c, true)
         → Supplies Δ (fstorage c p) Θ
         → Plain
             (Derivation X τ O Θ (A, settled focus s))
@@ -221,8 +221,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     storage_dead e ins = record {
       run = λ next. record {
         it = do
-          have [ "rows" ] [ "room", "right", "rows" ] (supplied ins ⨾ assoc _ _ _)
-          releasing "room" "right" e itself
+          have [ "rows" ] [ "rom", "right", "rows" ] (supplied ins ⨾ assoc _ _ _)
+          releasing "rom" "right" e itself
           going_on next itself;
       };
     }
@@ -230,9 +230,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     pub taking_address : {x : ℕ} {source : Place} {c d outer : Concrete} {p start : Pointer}
         → ◌≡◌
             {A = Option Concrete
-              × Bool
-              × Option ((Concrete × Pointer) × Bool)
-              × Option ((Concrete × Pointer) × Bool)}
+              × Bol
+              × Option ((Concrete × Pointer) × Bol)
+              × Option ((Concrete × Pointer) × Bol)}
             (local_type X.frame x, is_pointer (kind_of d), place_in X.frame A source,
               place_in X.frame A (base_of source))
             (some d, true, some ((c, p), true), some ((outer, start), true))
@@ -252,7 +252,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → (outs : List String)
         → ((v : Value)
             → Past X τ O
-                (with_rows outs (fown T m v ⋆ froom T p) Θ)
+                (with_rows outs (fown T m v ⋆ from T p) Θ)
                 ((x, (concrete_of T, v)) ∷ A)
                 s)
         → Before X τ O Δ A (assign x (Rvalue.load source)) s
@@ -264,8 +264,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         loading _ _ "bytes" e itself
         have [ "value", "bytes", "rows" ] [ "rows" ] (
             assoc' _ _ _
-            ⨾ mono (mono itself (points_room _ _ _)) itself
-            ⨾ rows_added outs (fown T m v ⋆ froom T p) Θ)
+            ⨾ mono (mono itself (points_rom _ _ _)) itself
+            ⨾ rows_added outs (fown T m v ⋆ from T p) Θ)
         going_on (next v) itself;
     }
 
@@ -294,10 +294,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     pub moving_in :
         {Θ : Rows} {target : Place} {source : Operand} {p : Pointer} {v : Value} (T : Name)
         (m : Model)
-        → ◌≡◌ {A = Option Symbolic.Typed × Option ((Concrete × Pointer) × Bool)}
+        → ◌≡◌ {A = Option Symbolic.Typed × Option ((Concrete × Pointer) × Bol)}
             (operand_in A source, place_in X.frame A target)
             (some (concrete_of T, v), some ((concrete_of T, p), true))
-        → Supplies Δ (fown T m v ⋆ froom T p) Θ
+        → Supplies Δ (fown T m v ⋆ from T p) Θ
         → (out : String)
         → Plain
             (Past X τ O ((out, fplace T m p) ∷ Θ) A s)
@@ -305,9 +305,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     moving_in {p} {v} T m e ins out = record {
       run = λ next. record {
         it = do
-          have [ "rows" ] [ "value", "room", "rows" ] (supplied ins ⨾ assoc _ _ _)
-          storing "room" e itself
-          have [ "room", "value", "rows" ] [ "rows" ]
+          have [ "rows" ] [ "value", "rom", "rows" ] (supplied ins ⨾ assoc _ _ _)
+          storing "rom" e itself
+          have [ "rom", "value", "rows" ] [ "rows" ]
               (assoc' _ _ _ ⨾ mono (whole_place m p v T) itself)
           going_on next itself;
       };
@@ -316,7 +316,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     -- ---- Reads
 
     pub reading_variant :
-        {Θ : Rows} {x : ℕ} {source : Place} {c : Concrete} {hides : Bool} {variants : Name}
+        {Θ : Rows} {x : ℕ} {source : Place} {c : Concrete} {hides : Bol} {variants : Name}
         {m : Model} {p : Pointer} {types : List Concrete}
         → Supplies Δ (fplace (DataOf c variants) m p) Θ
         → HasVariants c hides (variant_concretes variants)
@@ -377,7 +377,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     reading_scalar {κ} {ty} {v} ins live e next = record {
       it = do
         have [ "rows" ] [ "reference", "rows" ] (supplied ins ⨾ mono (ref_out _ _ _ _) itself)
-        update [ "reference", "alive" ] [ "bytes", "alive" ] (look_scalar _ _ _ _ live)
+        update [ "reference", "alive" ] [ "bytes", "alive" ] (lok_scalar _ _ _ _ live)
         z ← obtain "bytes" itself
         update [ "bytes", "alive" ] [ "bytes" ]
             (read_open emp τ (scalar ty) (pointer_of v) z.0 live)

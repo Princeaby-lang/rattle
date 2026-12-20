@@ -8,13 +8,13 @@
 -- In this file we set up the basic theory of Henselian (local) rings.
 -- A ring `R` is *Henselian* at an ideal `I` if the following conditions hold:
 -- * `I` is contained in the Jacobson radical of `R`
--- * for every polynomial `f` over `R`, with a *simple* root `a₀` over the quotient ring R/I,
---   there exists a lift `a : R` of `a₀` that is a root of `f`.
+-- * for every polynomial `f` over `R`, with a *simple* rot `a₀` over the quotient ring R/I,
+--   there exists a lift `a : R` of `a₀` that is a rot of `f`.
 --
--- (Here, saying that a root `b` of a polynomial `g` is *simple* means that
+-- (Here, saying that a rot `b` of a polynomial `g` is *simple* means that
 -- `Polynomial.eval b (Polynomial.derivative· g)` is a unit. Warning: if R/I is not a field then it
 -- is not enough to assume that `g` has a factorization into monic linear factors in which X - b
--- shows up only once; for example 1 is not a simple root of X^2 - 1 over ℤ/4ℤ.)
+-- shows up only once; for example 1 is not a simple rot of X^2 - 1 over ℤ/4ℤ.)
 --
 -- A local ring `R` is *Henselian* if it is Henselian at its maximal ideal. In this case the first
 -- condition is automatic, and in the second condition we may ask for
@@ -147,13 +147,13 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Support.Polynomial use sum-over-range'
   pub from mathlib.Algebra.Polynomial.Derivative.Polynomial use derivative, derivative·
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, IsRootᵖ, eval, eval-eq-sum, eval₂, eval₂_at_apply
+      IsRot, IsRotᵖ, eval, eval-eq-sum, eval₂, eval₂_at_apply
   pub from mathlib.Algebra.Polynomial.Taylor.Polynomial use
       exists_mul-sq-add_linear_part_eq-eval-add, taylor, taylor-coeff-one, taylor-coeff-zero,
       taylor-eval-sub
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold
 
 mod RingHom where
   pub from mathlib.Algebra.Ring.Hom.Defs.RingHom use map-mul, map-one, map-sub
@@ -167,7 +167,7 @@ mod Tactic where
   pub mod Ring where
     pub from mathlib.Tactic.Ring.Common.Tactic.Ring use mul-zero
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod IsLocalHom where
@@ -186,13 +186,13 @@ pub mod IsLocalHom where
         (IsUnit.mul_iff.0 u').0
 
 -- A ring `R` is *Henselian* at an ideal `I` if the following condition holds:
--- for every polynomial `f` over `R`, with a *simple* root `a₀` over the quotient ring R/I,
--- there exists a lift `a : R` of `a₀` that is a root of `f`.
+-- for every polynomial `f` over `R`, with a *simple* rot `a₀` over the quotient ring R/I,
+-- there exists a lift `a : R` of `a₀` that is a rot of `f`.
 --
--- (Here, saying that a root `b` of a polynomial `g` is *simple* means that
+-- (Here, saying that a rot `b` of a polynomial `g` is *simple* means that
 -- `Polynomial.eval b (Polynomial.derivative· g)` is a unit. Warning: if R/I is not a field then it
 -- is not enough to assume that `g` has a factorization into monic linear factors in which X - b
--- shows up only once; for example 1 is not a simple root of X^2 - 1 over ℤ/4ℤ.)
+-- shows up only once; for example 1 is not a simple rot of X^2 - 1 over ℤ/4ℤ.)
 pub record HenselianRing {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (I : Ideal R)
     : Type ℓ where
   pub jac' : I ≤ Ideal.jacobson ⊥ₒ
@@ -200,7 +200,7 @@ pub record HenselianRing {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRin
       → Polynomial.Monic f
       → (a₀ : R) → Polynomial.eval a₀ f ∈ I
       → IsUnit (⟦ Ideal.Quotient.mk I ⟧ (Polynomial.eval a₀ (Polynomial.derivative· f)))
-      → El (∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ a - a₀ ∈ᵖ I)
+      → El (∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ a - a₀ ∈ᵖ I)
 
 abbrev pub HenselianRingᵖ {ℓ} : (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (I : Ideal R) → Ω
 HenselianRingᵖ R I = ⟪ HenselianRing R I ⟫
@@ -210,7 +210,7 @@ pub mod HenselianRing {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R
   encodes = by_prf λ x _ _. x
 
   instance pub mere : Mere (HenselianRing R I)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub mk :
       (jac : I ≤ Ideal.jacobson ⊥ₒ)
@@ -218,7 +218,7 @@ pub mod HenselianRing {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R
         → Polynomial.Monic f
         → (a₀ : R) → Polynomial.eval a₀ f ∈ I
         → IsUnit (⟦ Ideal.Quotient.mk I ⟧ (Polynomial.eval a₀ (Polynomial.derivative· f)))
-        → El (∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ a - a₀ ∈ᵖ I))
+        → El (∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ a - a₀ ∈ᵖ I))
       → HenselianRing R I
   mk jac is_henselian = record { jac' = jac; is_henselian' = is_henselian }
 
@@ -226,7 +226,7 @@ pub mod HenselianRing {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R
       → Polynomial.Monic f
       → (a₀ : R) → Polynomial.eval a₀ f ∈ I
       → IsUnit (⟦ Ideal.Quotient.mk I ⟧ (Polynomial.eval a₀ (Polynomial.derivative· f)))
-      → ∃ λ (a : R). Polynomial.IsRoot f a × a - a₀ ∈ I
+      → ∃ λ (a : R). Polynomial.IsRot f a × a - a₀ ∈ I
   is_henselian ⦃i⦄ = recode i.is_henselian'
 
   pub intro :
@@ -235,7 +235,7 @@ pub mod HenselianRing {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R
         → Polynomial.Monic f
         → (a₀ : R) → Polynomial.eval a₀ f ∈ I
         → IsUnit (⟦ Ideal.Quotient.mk I ⟧ (Polynomial.eval a₀ (Polynomial.derivative· f)))
-        → ∃ λ (a : R). Polynomial.IsRoot f a × a - a₀ ∈ I)
+        → ∃ λ (a : R). Polynomial.IsRot f a × a - a₀ ∈ I)
       → HenselianRing R I
   intro jac is_henselian = record { jac' = jac; is_henselian' = recode is_henselian }
 
@@ -245,9 +245,9 @@ pub mod HenselianRing {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R
 pub from HenselianRing use encodes as HenselianRing-encodes, mere as HenselianRing-mere
 
 -- A local ring `R` is *Henselian* if the following condition holds: for every polynomial `f` over
--- `R`, with a *simple* root `a₀` over the residue field, there exists a lift `a : R` of `a₀` that
--- is a root of `f`. (Recall that a root `b` of a polynomial `g` is *simple* if it is not a double
--- root, so if `Polynomial.eval b (Polynomial.derivative· g) ≢ 𝟘`.)
+-- `R`, with a *simple* rot `a₀` over the residue field, there exists a lift `a : R` of `a₀` that
+-- is a rot of `f`. (Recall that a rot `b` of a polynomial `g` is *simple* if it is not a double
+-- rot, so if `Polynomial.eval b (Polynomial.derivative· g) ≢ 𝟘`.)
 --
 -- In other words, `R` is local Henselian if it is Henselian at the ideal `I`,
 -- in the sense of `HenselianRing`.
@@ -260,7 +260,7 @@ pub record HenselianLocalRing {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : Co
       → Polynomial.Monic f
       → (a₀ : R) → Polynomial.eval a₀ f ∈ IsLocalRing.maximal_ideal R
       → IsUnit (Polynomial.eval a₀ (Polynomial.derivative· f))
-      → El (∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ a - a₀ ∈ᵖ IsLocalRing.maximal_ideal R)
+      → El (∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ a - a₀ ∈ᵖ IsLocalRing.maximal_ideal R)
 
 abbrev pub HenselianLocalRingᵖ {ℓ} : (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ → Ω
 HenselianLocalRingᵖ R = ⟪ HenselianLocalRing R ⟫
@@ -271,7 +271,7 @@ pub mod HenselianLocalRing where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (HenselianLocalRing R)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃to_is_local_ring : IsLocalRing R⦄
@@ -279,7 +279,7 @@ pub mod HenselianLocalRing where
           → Polynomial.Monic f
           → (a₀ : R) → Polynomial.eval a₀ f ∈ IsLocalRing.maximal_ideal R
           → IsUnit (Polynomial.eval a₀ (Polynomial.derivative· f))
-          → El (∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ a - a₀ ∈ᵖ IsLocalRing.maximal_ideal R))
+          → El (∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ a - a₀ ∈ᵖ IsLocalRing.maximal_ideal R))
         → HenselianLocalRing R
     mk ⦃to_is_local_ring⦄ is_henselian = record {
       to_is_local_ring = to_is_local_ring;
@@ -299,7 +299,7 @@ pub mod HenselianLocalRing where
         → Polynomial.Monic f
         → (a₀ : R) → Polynomial.eval a₀ f ∈ IsLocalRing.maximal_ideal R
         → IsUnit (Polynomial.eval a₀ (Polynomial.derivative· f))
-        → ∃ λ (a : R). Polynomial.IsRoot f a × a - a₀ ∈ IsLocalRing.maximal_ideal R
+        → ∃ λ (a : R). Polynomial.IsRot f a × a - a₀ ∈ IsLocalRing.maximal_ideal R
     is_henselian ⦃i⦄ = recode i.is_henselian'
 
     pub intro :
@@ -308,7 +308,7 @@ pub mod HenselianLocalRing where
           → Polynomial.Monic f
           → (a₀ : R) → Polynomial.eval a₀ f ∈ IsLocalRing.maximal_ideal R
           → IsUnit (Polynomial.eval a₀ (Polynomial.derivative· f))
-          → ∃ λ (a : R). Polynomial.IsRoot f a × a - a₀ ∈ IsLocalRing.maximal_ideal R)
+          → ∃ λ (a : R). Polynomial.IsRot f a × a - a₀ ∈ IsLocalRing.maximal_ideal R)
         → HenselianLocalRing R
     intro ⦃to_is_local_ring⦄ is_henselian = record {
       to_is_local_ring = to_is_local_ring;
@@ -321,7 +321,7 @@ pub mod Field where
       let e : IsLocalRing.maximal_ideal K ≡ ⊥ₒ =
         Ideal.eq-bot_of_IsPrime (IsLocalRing.maximal_ideal K) in
       ∣ (a₀,
-        (Polynomial.IsRoot.fold {R = K}
+        (Polynomial.IsRot.fold {R = K}
           ((Ideal.mem-bot ⦃cR = cK⦄).0 (subst (λ I. ◌∈◌ {α = K} (Polynomial.eval a₀ f) I) e h₁)),
         subst (λ I. ◌∈◌ {α = K} (a₀ - a₀) I) (sym e)
           ((Ideal.mem-bot ⦃cR = cK⦄).1 (sub_self a₀)))) ∣₁
@@ -337,7 +337,7 @@ pub mod HenselianLocalRing where
             →ᵖ ∀ᵖ λ (a₀ : IsLocalRing.ResidueField R).
               Polynomial.aeval· a₀ f ≡ᵖ 𝟘
               →ᵖ Polynomial.aeval· a₀ (Polynomial.derivative· f) ≢ᵖ 𝟘
-              →ᵖ ∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ ⟦ IsLocalRing.residue R ⟧ a ≡ᵖ a₀)
+              →ᵖ ∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ ⟦ IsLocalRing.residue R ⟧ a ≡ᵖ a₀)
           ∷ ∀₃ᵖ (λ (K : U {ℓ}).
             let instance cK = K.coded in
             λ (i : Field K.carrier).
@@ -349,7 +349,7 @@ pub mod HenselianLocalRing where
                   →ᵖ ∀ᵖ λ (a₀ : K.carrier).
                     Polynomial.eval₂ φ a₀ f ≡ᵖ 𝟘
                     →ᵖ Polynomial.eval₂ φ a₀ (Polynomial.derivative· f) ≢ᵖ 𝟘
-                    →ᵖ ∃ᵖ λ (a : R). Polynomial.IsRootᵖ f a ∧ᵖ ⟦ φ ⟧ a ≡ᵖ a₀)
+                    →ᵖ ∃ᵖ λ (a : R). Polynomial.IsRotᵖ f a ∧ᵖ ⟦ φ ⟧ a ≡ᵖ a₀)
           ∷ [])
   tfae R =
       List.Tfae.of_cycle
@@ -385,11 +385,11 @@ pub mod HenselianLocalRing where
                 → (f : R [X]) → Polynomial.Monic f
                 → (a₀ : K.carrier) → Polynomial.eval₂ φ a₀ f ≡ 𝟘
                 → Polynomial.eval₂ φ a₀ (Polynomial.derivative· f) ≢ 𝟘
-                → ∃ λ (a : R). Polynomial.IsRoot f a × ⟦ φ ⟧ a ≡ a₀)
+                → ∃ λ (a : R). Polynomial.IsRot f a × ⟦ φ ⟧ a ≡ a₀)
           → (f : R [X]) → Polynomial.Monic f
           → (a₀ : IsLocalRing.ResidueField R) → Polynomial.aeval· a₀ f ≡ 𝟘
           → Polynomial.aeval· a₀ (Polynomial.derivative· f) ≢ 𝟘
-          → ∃ λ (a : R). Polynomial.IsRoot f a × ⟦ IsLocalRing.residue R ⟧ a ≡ a₀
+          → ∃ λ (a : R). Polynomial.IsRot f a × ⟦ IsLocalRing.residue R ⟧ a ≡ a₀
       A H f h a₀ u w =
           H ⟨ IsLocalRing.ResidueField R ⟩ (IsLocalRing.ResidueField.field R)
             (IsLocalRing.residue R)
@@ -401,7 +401,7 @@ pub mod HenselianLocalRing where
             → Polynomial.Monic f
             → (a₀ : IsLocalRing.ResidueField R) → Polynomial.aeval· a₀ f ≡ 𝟘
             → Polynomial.aeval· a₀ (Polynomial.derivative· f) ≢ 𝟘
-            → ∃ λ (a : R). Polynomial.IsRoot f a × ⟦ IsLocalRing.residue R ⟧ a ≡ a₀)
+            → ∃ λ (a : R). Polynomial.IsRot f a × ⟦ IsLocalRing.residue R ⟧ a ≡ a₀)
           → HenselianLocalRing R
       B H = mk λ f h a₀ u w.
           obtain
@@ -423,7 +423,7 @@ pub mod HenselianLocalRing where
               → (f : R [X]) → Polynomial.Monic f
               → (a₀ : K.carrier) → Polynomial.eval₂ φ a₀ f ≡ 𝟘
               → Polynomial.eval₂ φ a₀ (Polynomial.derivative· f) ≢ 𝟘
-              → ∃ λ (a : R). Polynomial.IsRoot f a × ⟦ φ ⟧ a ≡ a₀
+              → ∃ λ (a : R). Polynomial.IsRot f a × ⟦ φ ⟧ a ≡ a₀
       C r K i φ hφ f h a₀ u w =
           let instance c = K.coded in
           let instance j = i in
@@ -463,7 +463,7 @@ pub mod IsAdicComplete where
           subst (λ (J : Ideal R). c f a m ≡smod⟨ J ⟩ c f a n) (sym (sm m))
             (subst (λ z. c f a m ≡smod⟨ I ^ m ⟩ c f a z) (sym e) (cs f a h₁ h₂ m k)))
         λ L ha. ∣ (L,
-          (Polynomial.IsRoot.fold (
+          (Polynomial.IsRot.fold (
             IsHausdorff.haus' _ λ n.
               subst (λ (J : Ideal R). Polynomial.eval L f ≡smod⟨ J ⟩ 𝟘) (sym (sm n))
                 (SModEq.trans

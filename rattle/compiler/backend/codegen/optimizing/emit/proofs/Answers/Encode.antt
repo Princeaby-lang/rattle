@@ -6,7 +6,7 @@ mod Encode {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use min, suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.image.specs.View use IsOk, placed_at
 use Rattle.machine.types as machine-types
 use Rattle.o3_emit.crate.needs {𝓁} as goal
@@ -19,20 +19,20 @@ from Rattle.x64_asm.types use Item
 from Rattle.x64_assemble.specs.View use label_of, piece_of, size_at, sizes_below
 from Rattle.x64_assemble.types use places-Places as Places
 from RattleLemmas.Lists use slice
-from RattleLemmas.Proofs.Lists.Appending use get_or-push, length-push
-from RattleLemmas.Proofs.Lists.Parts use get_or-slice, length-slice
-from RattleLemmas.Proofs.Numbers use below_next
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Lists.Appending use get_or-push, length-push
+from RattleLemmas.Profs.Lists.Parts use get_or-slice, length-slice
+from RattleLemmas.Profs.Numbers use below_next
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLemmas.Tests use Passes
 from native.List use drop-take, get_or, get_or-append, length
 from native.Numerals use add-one
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 label_is_after : (start : ℕ) (places : Places) (label : ℕ) → start ≤ label_of start places label
 label_is_after start places label = grind_qf
 
-or_true : (t u : Bool) → u ≡ true → Passes (t || u)
+or_true : (t u : Bol) → u ≡ true → Passes (t || u)
 or_true true u e = tt
 or_true false u e = rw e tt
 
@@ -66,7 +66,7 @@ encode-encode-returns known =
       is_copy ∙ rw (is_first, ← is_draft) is_range in
     let is_whole : start + length bytes ≡ start + places.len =
       omega only (ap length is_part, length-slice draft start image.len done.2, done.1) in
-    let has_room : length draft + 15 < 2 ^ 31 = grind_qf only (known.deref_mut.range-last_length,
+    let has_rom : length draft + 15 < 2 ^ 31 = grind_qf only (known.deref_mut.range-last_length,
       known.deref_mut.ensures, known.vec!from_zero-bytes.ensures.len, loaded.0.items) in
     record {
       draft = draft;
@@ -76,7 +76,7 @@ encode-encode-returns known =
       has_labels = label_is_after start places;
       can_run = λ i x _. item_runs x;
       is_whole = (is_whole, omega only (is_whole, done.3));
-      is_short = omega only (is_whole, done.1, done.2, has_room);
+      is_short = omega only (is_whole, done.1, done.2, has_rom);
       has_bytes = λ i inside.
           ap (λ it. get_or it i 0) is_part
           ∙ get_or-slice draft start image.len i 0 (omega only (inside, is_whole, done.1));
@@ -86,30 +86,30 @@ encode-encode-returns known =
             rw (same, known.ends.ensures.sums i (omega only (inside, known.len.ensures.value))));
     }
 
-pub encode-ends-loop-position-init : goal.encode-ends-loop-position-init-goal
+pub encode-ends-lop-position-init : goal.encode-ends-lop-position-init-goal
 unfolding sizes_below
-encode-ends-loop-position-init known = record { starts = omega; stays = grind_qf; holds = grind }
+encode-ends-lop-position-init known = record { starts = omega; stays = grind_qf; holds = grind }
 
-pub encode-ends-loop-position-preserved : goal.encode-ends-loop-position-preserved-goal
+pub encode-ends-lop-position-preserved : goal.encode-ends-lop-position-preserved-goal
 unfolding sizes_below
-encode-ends-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+encode-ends-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.places.now.sizes known.loop-position.position
+            bridge.element_is known.args.places.now.sizes known.lop-position.position
               known.element-places-sizes.value (record { len = 0; short = bridge.no })
               known.element-places-sizes.is) in
           let places = known.args.places.now in
-          let position = known.loop-position.position in
-          let ends = known.loop-position.ends in
+          let position = known.lop-position.position in
+          let ends = known.lop-position.ends in
           let before =
             (simp (same_0, known.next.is) at
               (bridge.beside known.element-places-sizes.value position-holds)).0 in
-          let end = known.loop-position.next + size_at places position in
+          let end = known.lop-position.next + size_at places position in
           let next : end ≡ sizes_below places (suc position) = rw before.next refl in
           let is_small : end ≤ 255 * (position + 1) = grind_qf in
           bridge.but known.element-places-sizes.value (
@@ -131,14 +131,14 @@ encode-ends-loop-position-preserved known =
                 refl));
     })
 
-pub encode-load-loop-position-preserved : goal.encode-load-loop-position-preserved-goal
-encode-load-loop-position-preserved known =
-    loops.ranged_at (known.loop-position.position + 1) (grind usual) (record {
+pub encode-load-lop-position-preserved : goal.encode-load-lop-position-preserved-goal
+encode-load-lop-position-preserved known =
+    lops.ranged_at (known.lop-position.position + 1) (grind usual) (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_2 = sym (
-            bridge.element_is known.args.lines.now known.loop-position.position
+            bridge.element_is known.args.lines.now known.lop-position.position
               known.element-lines.value
               (o3_emit-types.Item (x64_asm-types.Inst (
                   x64-types.Op x64-types.Plain (
@@ -146,7 +146,7 @@ encode-load-loop-position-preserved known =
                       (x64-types.Reg (record { n = 0 }))))))
               known.element-lines.is) in
           let same_3 = sym (
-            bridge.element_is known.loop-position.code-items known.loop-position.position
+            bridge.element_is known.lop-position.code-items known.lop-position.position
               known.element-code-items.value
               (x64_asm-types.Inst (
                 x64-types.Op x64-types.Plain (

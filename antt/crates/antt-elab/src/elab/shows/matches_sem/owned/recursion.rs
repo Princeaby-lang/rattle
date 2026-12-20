@@ -21,7 +21,7 @@ fn member_named(r: &Reads<'_, '_, '_, '_, '_>, f: FunctionId) -> Option<NamedIte
 }
 
 /// Of each function of the block, those that it calls; `back`: those that call it. A hole may come to call any.
-fn calls(r: &Reads<'_, '_, '_, '_, '_>, back: bool) -> Vec<Vec<usize>> {
+fn calls(r: &Reads<'_, '_, '_, '_, '_>, back: bol) -> Vec<Vec<usize>> {
     let members = &r.judge.members;
     let mut next = vec![Vec::new(); members.len()];
     for (caller, member) in members.iter().enumerate() {
@@ -38,7 +38,7 @@ fn calls(r: &Reads<'_, '_, '_, '_, '_>, back: bool) -> Vec<Vec<usize>> {
 }
 
 /// What `next` leads to from `from`, itself included, but for what was `met` before: each after all that it leads to, if that does not lead back.
-fn led_to(next: &[Vec<usize>], from: usize, met: &mut [bool]) -> Vec<usize> {
+fn led_to(next: &[Vec<usize>], from: usize, met: &mut [bol]) -> Vec<usize> {
     let (mut left, mut todo) = (Vec::new(), vec![(from, false)]);
     while let Some((f, done)) = todo.pop() {
         if done {
@@ -52,14 +52,14 @@ fn led_to(next: &[Vec<usize>], from: usize, met: &mut [bool]) -> Vec<usize> {
 }
 
 /// Of each function of the block, whether `from` calls it, directly or through others, or is it. `back`: whether it calls `from`.
-fn reached(r: &Reads<'_, '_, '_, '_, '_>, from: usize, back: bool) -> Vec<bool> {
+fn reached(r: &Reads<'_, '_, '_, '_, '_>, from: usize, back: bol) -> Vec<bol> {
     let mut met = vec![false; r.judge.members.len()];
     led_to(&calls(r, back), from, &mut met);
     met
 }
 
 /// The cut with those functions first, unless that is none or all of them.
-fn cut_at(r: &Reads<'_, '_, '_, '_, '_>, first: &[bool]) -> Option<Box<m::Cut>> {
+fn cut_at(r: &Reads<'_, '_, '_, '_, '_>, first: &[bol]) -> Option<Box<m::Cut>> {
     let ([forth, back], mut met) = ([false, true].map(|b| calls(r, b)), vec![false; first.len()]);
     let left = Vec::from_iter((0..first.len()).flat_map(|f| led_to(&forth, f, &mut met)));
     met.fill(false);
@@ -171,7 +171,7 @@ pub(super) fn recursion<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> 
             family,
             closed_by: by,
         } => told.error(
-            ns::Finding::MatchCallTooDeepForItsType {
+            ns::Finding::MatchCallToDeepForItsType {
                 of,
                 call: r.call(call),
                 pattern,
@@ -430,7 +430,7 @@ pub(super) fn recursion<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> 
                         .into(),
                     )
                 }
-                // (A finding that stood before this compiler, with the fields that it had.)
+                // (A finding that stod before this compiler, with the fields that it had.)
                 MutualWhy::Universes { differs, first } => told.error(
                     tm::Finding::MutualFunctionsInDifferentUniverses {
                         function: named(differs),
@@ -492,7 +492,7 @@ pub(super) fn recursion<'v>(teller: Teller<'_, '_, '_, '_, 'v>, why: Why<K>) -> 
                 ),
                 NoArgument::Dimension => of_a_sort(BinderSort::Interval),
                 NoArgument::Cofibration => of_a_sort(BinderSort::Cofibrations),
-                NoArgument::Proof => of_a_sort(BinderSort::Proofs),
+                NoArgument::Prof => of_a_sort(BinderSort::Profs),
                 NoArgument::AtNoDataType { ty, head } => (
                     Lacks::AtNoDataType {
                         ty: r.term(ty),

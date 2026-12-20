@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A program that chooses between words, bytes, floats, constants and pointers.
+//! A program that choses between words, bytes, floats, constants and pointers.
 
 use crate::writer::{FLOAT, WORD, Writer, at};
 use base::ItemId;
@@ -22,7 +22,7 @@ const WORDS: (u64, u64) = (0x0123_4567_89AB_CD81, 0x7FF8_0000_0000_1234);
 
 fn subject() -> PackedFunction {
     let mut w = Writer {
-        locals: vec![Ty::Bool, WORD, WORD, Ty::NonNull, Ty::NonNull, WORD],
+        locals: vec![Ty::Bol, WORD, WORD, Ty::NonNull, Ty::NonNull, WORD],
         body: BodyBuf::new(),
     };
     let (flag, first, second) = (Copy(0), Copy(1), Copy(2));
@@ -44,7 +44,7 @@ fn subject() -> PackedFunction {
         w.compute(WORD, Rvalue::BitCast(FLOAT, WORD, float)),
         w.select(WORD, flag, Constant(WORD, 0), Constant(WORD, 7)),
         w.select(WORD, flag, Constant(WORD, 7), Constant(WORD, 0)),
-        w.select(WORD, Constant(Ty::Bool, 1), first, second),
+        w.select(WORD, Constant(Ty::Bol, 1), first, second),
     ];
     for index in 0..MANY {
         let more = w.add(first, Constant(WORD, index));
@@ -59,7 +59,7 @@ fn subject() -> PackedFunction {
     w.finish(3, WORD, sum)
 }
 
-fn expected(flag: bool) -> u64 {
+fn expected(flag: bol) -> u64 {
     let (first, second) = WORDS;
     let word = if flag { first } else { second };
     let (zero, seven) = if flag { (0, 7) } else { (7, 0) };
@@ -85,10 +85,10 @@ fn main_function() -> PackedFunction {
         locals: vec![Ty::NonNull, WORD, WORD],
         body: BodyBuf::new(),
     };
-    let mut differs = Constant(Ty::Bool, 0);
+    let mut differs = Constant(Ty::Bol, 0);
     for flag in [false, true] {
         let arguments = [
-            Constant(Ty::Bool, flag as u64),
+            Constant(Ty::Bol, flag as u64),
             Constant(WORD, WORDS.0),
             Constant(WORD, WORDS.1),
         ];
@@ -97,8 +97,8 @@ fn main_function() -> PackedFunction {
         w.body
             .push(&Statement::Call(sum, callee, List::new(&arguments)));
         let wanted = Constant(WORD, expected(flag));
-        let wrong = w.compute(Ty::Bool, Rvalue::Binary(Ne, WORD, Copy(sum), wanted));
-        differs = w.compute(Ty::Bool, Rvalue::Binary(BitOr, Ty::Bool, differs, wrong));
+        let wrong = w.compute(Ty::Bol, Rvalue::Binary(Ne, WORD, Copy(sum), wanted));
+        differs = w.compute(Ty::Bol, Rvalue::Binary(BitOr, Ty::Bol, differs, wrong));
     }
 
     w.report(differs)

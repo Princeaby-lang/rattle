@@ -28,11 +28,11 @@ from Rattle.walk_theory.specs.Walked use
     Tree, Visible, Walk, Walked, Wordy, writes, ◌∈◌
 from Rattle.wide_run.specs.Run use AreBytes, AreWords, Junk, Mem, refill, ◌⊑◌
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update-lt
+from RattleLemmas.Profs.Memory use update-lt
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -94,7 +94,7 @@ pub leads : (T : Tree) (b : ℕ) (ρ : Regs) (e : End) (l : ℕ) → next e ρ �
 leads T b ρ (jump x) l p = sym (some-injective x l p)
 leads T b ρ (branch t x y) l p = by (test ρ t) (some-injective _ l p)
   where
-    by : (s : Bool) → cond s x y ≡ l → (l ≡ x) ⊎ (l ≡ y)
+    by : (s : Bol) → cond s x y ≡ l → (l ≡ x) ⊎ (l ≡ y)
     by true e = inl (sym e)
     by false e = inr (sym e)
 leads T b ρ (switch r cases o) l p = found cases p
@@ -105,7 +105,7 @@ leads T b ρ (switch r cases o) l p = found cases p
     found [] e = inr e
     found (c ∷ cs) e = hit (eqb c.0 (ρ r % 2 ^ 64)) e (found cs)
       where
-        hit : (s : Bool)
+        hit : (s : Bol)
             → cond s (some c.1) (target cs o (ρ r % 2 ^ 64)) ≡ some l
             → (target cs o (ρ r % 2 ^ 64) ≡ some l → (l ∈ map (λ d. d.1) cs) ⊎ (o ≡ some l))
             → (l ∈ map (λ d. d.1) (c ∷ cs)) ⊎ (o ≡ some l)
@@ -120,9 +120,9 @@ after_List [] f ys i = i
 after_List (x ∷ xs) f ys i = Memᴰ.tail (after_List xs f ys i)
 
 -- a test, taken both ways
-choose : {A : Type 0} (t : Bool) → (Passes t → A) → (¬ (Passes t) → A) → A
-choose true y n = y tt
-choose false y n = n λ u. u
+chose : {A : Type 0} (t : Bol) → (Passes t → A) → (¬ (Passes t) → A) → A
+chose true y n = y tt
+chose false y n = n λ u. u
 
 -- what the target's lines keep of a state, as lines go by
 pub record Keeps (P : List Line → Regs → Type 0) : Type 0 where
@@ -458,7 +458,7 @@ mod _ (G G' : Graph) (H : Walked G G') (word : LineWord) where
         λ l c p q.
           let (c', found', walk) = H.blocks l c q in
           let leading = leads T b ρ e l p in
-          choose (onward l)
+          chose (onward l)
             (λ t.
               let (way, edge) = together l leading t in
               let taken : Here b (gs l ++ local) area ρ ρ' ε m = (h.0,
@@ -502,7 +502,7 @@ mod _ (G G' : Graph) (H : Walked G G') (word : LineWord) where
           let zero : 0 ≡ l = some-injective 0 l p in
           go_both G G' At base ρ ρ m (jump 0) (jump 0) l l c c' p q p found' (refl,
             (H.first base ρ m sound).0, (sound, rw (← zero) (H.first base ρ m sound).1,
-            λ a s. absurd (none-ne-some _ (sym H.root ∙ rw (← zero) at s.of))))
+            λ a s. absurd (none-ne-some _ (sym H.rot ∙ rw (← zero) at s.of))))
 
   pub walked_Simulates : SimulatesPlaced G G' At
   walked_Simulates = record {

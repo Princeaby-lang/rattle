@@ -1,13 +1,13 @@
 # 8. The time goes into loading, the cache or `-j`
 
-*[The index](../slow-checks.md) has the looks and the words.*
+*[The index](../slow-checks.md) has the loks and the words.*
 
 **Symptom.**
 Seconds at every run, and few steps in your own file.
 
 **Test.**
 The summary line of `antt check` says what came from the cache; lines on axioms or on the verdict may follow it.
-Look 1 with `--no-cache` gives your own declarations' microseconds: if they are small, it is the imports.
+Lok 1 with `--no-cache` gives your own declarations' microseconds: if they are small, it is the imports.
 If they are large and the steps are few, it is work that no step counts (a known fault).
 
 A file on cardinality in a math library has 336 imported modules, and E 22,233, K 2,958 of its own (release build, one run each, a busy machine):
@@ -34,7 +34,7 @@ A cached verdict rests on the cache directory; N threads can hold N tasks' memor
 
 | what happens | way round |
 |---|---|
-| one costly proof, or definitions that aren't abstract, set the time of the whole check | split the proof |
+| one costly prof, or definitions that aren't abstract, set the time of the whole check | split the prof |
 | after a run with `--allow-holes`, the first plain run checks again what rests on a hole | keep to the flag, or give flagged runs a cache of their own |
 | some modules that stop are read anew at each check, with all above them | mend that line first |
 | a tactic's kept refusal is made again when only the spelling of a name in its words has moved | an import that gives the file its own way to the name |

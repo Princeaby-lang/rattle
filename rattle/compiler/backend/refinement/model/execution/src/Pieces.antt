@@ -8,13 +8,13 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
 from RattleX86Execution.Environment use Environment, place_of
 from RattleX86Execution.Sharing use Finds, Rely
 from X86.Base.Address use Contents, PAddr
-from X86.Init use Bool, List, [], false, ◌&&◌, ◌||◌, ◌∷◌, ◌≡◌
+from X86.Init use Bol, List, [], false, ◌&&◌, ◌||◌, ◌∷◌, ◌≡◌
 from X86.Machine.Prog use Prog
 from X86.Sem.Physical use Piece
 from X86.Std.List use map, range'
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 
-abbrev pub in_range : (first count index : ℕ) → Bool
+abbrev pub in_range : (first count index : ℕ) → Bol
 in_range first count index = leb first index && ltb index (first + count)
 
 -- Some consecutive bytes of an operand.
@@ -28,10 +28,10 @@ whole_span size = record { first = 0; count = size; is_inside = omega }
 
 -- Each item stands for a span, and the spans together have exactly the wanted bytes.
 pub data Covers {A : Type 0} (size : ℕ) (StandsFor : A → Span size → Type 0)
-    : List A → (wanted : ℕ → Bool) → Type 0 where
+    : List A → (wanted : ℕ → Bol) → Type 0 where
   nothing :
-      {wanted : ℕ → Bool} → ((index : ℕ) → wanted index ≡ false) → Covers size StandsFor [] wanted
-  also : {item : A} {rest : List A} {wanted others : ℕ → Bool} (span : Span size)
+      {wanted : ℕ → Bol} → ((index : ℕ) → wanted index ≡ false) → Covers size StandsFor [] wanted
+  also : {item : A} {rest : List A} {wanted others : ℕ → Bol} (span : Span size)
       → StandsFor item span
       → Covers size StandsFor rest others
       → ((index : ℕ) → wanted index ≡ in_range span.first span.count index || others index)

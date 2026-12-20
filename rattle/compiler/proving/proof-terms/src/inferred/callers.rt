@@ -32,7 +32,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether it is a closure's method whose inferred `pre` may have a field.
-    pub(crate) fn has_inferred_goals(&self, method: Callable<'a>) -> bool {
+    pub(crate) fn has_inferred_goals(&self, method: Callable<'a>) -> bol {
         match self.inferred_contract(method.id()) {
             Some(contract) => !contract.goals.is_empty(),
             None => matches!(
@@ -43,7 +43,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether it is a closure's method for a weaker trait than the closure's own.
-    pub(super) fn forwards_to_body(&self) -> bool {
+    pub(super) fn forwards_to_body(&self) -> bol {
         self.asked.reading.is_some()
             && matches!(closure_of(self.own.declared), Some(it) if it.get().body() != Some(self.own.id()))
     }
@@ -68,7 +68,7 @@ impl<'a> Builder<'a> {
         text
     }
 
-    fn uses_closure_of(&self, method: base::ItemId) -> bool {
+    fn uses_closure_of(&self, method: base::ItemId) -> bol {
         if let Some(item) = self.plan.closed().find(method)
             && let KindRef::Function(function) = item.kind()
             && let Some(closure) = closure_of(function)
@@ -79,7 +79,7 @@ impl<'a> Builder<'a> {
         false
     }
 
-    /// A proof of a call's `requires`, if it calls such a closure.
+    /// A prof of a call's `requires`, if it calls such a closure.
     pub(crate) fn ask_of_closure(
         &mut self,
         called: &Called<'a>,
@@ -108,11 +108,11 @@ impl<'a> Builder<'a> {
             };
             fields.push((name.as_str(), self.ask(&asked, claim)));
         }
-        let proof = x.lifted(x.value(&fields));
-        Some(whole.backward(x, x.convert(whole.term, proof, true)))
+        let prof = x.lifted(x.value(&fields));
+        Some(whole.backward(x, x.convert(whole.term, prof, true)))
     }
 
-    /// A proof of a clause that ends in the `pre` of this witness, after so many binders, if that is such a
+    /// A prof of a clause that ends in the `pre` of this witness, after so many binders, if that is such a
     /// closure's. Each goal is the clause with one field in place of the `pre`.
     pub(crate) fn ask_of_passed(
         &mut self,
@@ -128,18 +128,18 @@ impl<'a> Builder<'a> {
 
         for (name, claim) in self.split_clause(witness, x.as_written(whole.term))? {
             let answer = self.ask(&format!("{goal}-{name}"), Typed::fixed(claim));
-            let mut proof = x.call("as_typed", &[claim, answer]);
+            let mut prof = x.call("as_typed", &[claim, answer]);
             for binder in &binders {
-                proof = x.apply(proof, &[x.bound(*binder)]);
+                prof = x.apply(prof, &[x.bound(*binder)]);
             }
-            fields.push((name, x.lowered(proof)));
+            fields.push((name, x.lowered(prof)));
         }
 
-        let mut proof = x.lifted(x.value(&fields));
+        let mut prof = x.lifted(x.value(&fields));
         while let Some(binder) = binders.pop() {
-            proof = x.lambda(binder, proof);
+            prof = x.lambda(binder, prof);
         }
-        Some(whole.backward(x, x.convert(whole.term, proof, true)))
+        Some(whole.backward(x, x.convert(whole.term, prof, true)))
     }
 
     fn split_clause(

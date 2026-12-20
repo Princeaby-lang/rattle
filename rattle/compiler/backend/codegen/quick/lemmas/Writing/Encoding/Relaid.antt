@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The tables of the code as it is laid out anew are in order too.
+-- The tables of the code as it is laid out anew are in order to.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Finished use jump_in, no_jump, point_in, resumes
@@ -20,26 +20,26 @@ from Rattle.flat.types use
     encode-Jump as Jump, encode-Point as Point, encode-Reference as Reference,
     encode-outline-Outline as Outline
 from Rattle.object.specs.Code use width
-from RattleLemmas.Proofs.Lists.Appending use get_or-append-cons
+from RattleLemmas.Profs.Lists.Appending use get_or-append-cons
 from RattleLists.Cases use by_test, not_none, same_some
 from RattleLists.Elements use front_or_back, is_below, or_is
 from native.Decide use dec_lt
 from native.List use get_elem?, get_elem?-eq-get_or, get_or-append, length, length-append
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, ◌≡◌
 
-more_room : (jumps : List Jump) {count bytes more labels : ℕ}
+more_rom : (jumps : List Jump) {count bytes more labels : ℕ}
     → AreInOrder jumps count bytes labels
     → bytes ≤ more
     → AreInOrder jumps count more labels
-more_room _ ordered grows index inside =
+more_rom _ ordered grows index inside =
     let it = ordered index inside in (it.0, omega only (it.1, grows), it.2, it.3)
 
-mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
-  pub references_add : (side : Bool) (front back : List Reference)
+mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bol) where
+  pub references_add : (side : Bol) (front back : List Reference)
       → references_on bytes jumps moves side (front ++ back)
         ≡ references_on bytes jumps moves side front ++ references_on bytes jumps moves side back
   unfolding references_on
@@ -56,7 +56,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         × (jump_in list index ≡ new_jump bytes jumps moves old)
         × ((start_of bytes jumps moves old).jumps ≡ index)
 
-  pub counts_before : (side : Bool) (count : ℕ)
+  pub counts_before : (side : Bol) (count : ℕ)
       → length (jumps_before bytes jumps moves side ++ jumps_on bytes jumps moves side count)
         ≡ count_before bytes jumps moves side + count_on bytes jumps moves side count
   counts_before true count =
@@ -77,7 +77,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         rw (is_last, get_or-append-cons list _ [] no_jump _ refl) (inside, refl, is_next)
   ]
 
-  are_new : (side : Bool) (count : ℕ)
+  are_new : (side : Bol) (count : ℕ)
       → count ≤ length jumps
       → AreNew (jumps_before bytes jumps moves side)
       → AreNew (jumps_before bytes jumps moves side ++ jumps_on bytes jumps moves side count)
@@ -94,11 +94,11 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
 
   mod _ {labels : List Point} {references : List Reference}
       (tables : AreTables (length bytes) jumps labels references) where
-    abbrev laid_to : (side : Bool) (count end : ℕ) → ℕ
+    abbrev laid_to : (side : Bol) (count end : ℕ) → ℕ
     laid_to side count end =
         length (bytes_before bytes jumps moves side ++ bytes_on bytes jumps moves side count end)
 
-    in_order : (side : Bool) (count : ℕ)
+    in_order : (side : Bol) (count : ℕ)
         → count ≤ length jumps
         → let before = jumps_before bytes jumps moves side in
           AreInOrder before
@@ -108,7 +108,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
           → let list = before ++ jumps_on bytes jumps moves side count in
             AreInOrder list (length list) (laid_to side count (resumes jumps count)) (length jumps)
     unfolding jumps_on
-    in_order _ zero _ before = rw append-nil (more_room _ before (rw length-append (omega only)))
+    in_order _ zero _ before = rw append-nil (more_rom _ before (rw length-append (omega only)))
     in_order side (suc index) inside before =
         let so_far = in_order side index (omega only inside) before in
         let ends = ends_in bytes jumps moves tables.ordered index inside in
@@ -128,12 +128,12 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
             let condition = (jump_in jumps index).condition in
             rw (is, ← append_assoc, same)
               (ordered_with _ (new_jump bytes jumps moves index)
-                (more_room _ so_far (rw (← same) more)) (omega only, inside,
+                (more_rom _ so_far (rw (← same) more)) (omega only, inside,
                   by_test (turns moves (jump_in jumps index) index)
                     (λ turned.
                       rw turned (omega only (other_is_small condition (grind_qf only turned))))
                     λ kept. rw kept (tables.ordered index inside).3)))
-          λ is. rw (is, append-nil) (more_room _ so_far more)
+          λ is. rw (is, append-nil) (more_rom _ so_far more)
 
     pub aim_is_place : (index : ℕ)
         → index < length jumps
@@ -166,7 +166,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
           (λ turned. (_, next_is_place index inside, rw turned (starts_after index)))
           λ kept. (_, aim_is_place index inside, rw kept)
 
-    still_within : (side : Bool) (list : List Reference)
+    still_within : (side : Bol) (list : List Reference)
         → ((index : ℕ) (it : Reference)
             → get_elem? list index ≡ some it
             → IsPlace bytes jumps moves tables.ordered it.start
@@ -225,12 +225,12 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
       laid_in_order =
           let all : (resumes jumps (length jumps) ≤ length bytes) × (length bytes ≤ length bytes) =
             (resumes_within jumps _ tables.ordered, omega only) in
-          let grown = λ (side : Bool).
+          let grown = λ (side : Bol).
             grows_by_own bytes jumps moves tables.ordered side _ (length bytes) all in
           let first = in_order false _ (omega only) λ _ never. absurd (omega only never) in
           rw (laid.targets.0, laid.has_jumps, same)
-            (more_room _
-              (in_order true _ (omega only) (more_room _ first (omega only (grown false))))
+            (more_rom _
+              (in_order true _ (omega only) (more_rom _ first (omega only (grown false))))
               (rw length-append (
                 omega only (grown true,
                   sizes_add_up bytes jumps moves tables.ordered _ _ (omega only) all))))

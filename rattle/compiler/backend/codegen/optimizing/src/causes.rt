@@ -7,13 +7,13 @@ use crate::{Declined, Tables};
 use fallback::{Cause, Loss};
 use o3_pipeline::Pass;
 use refusal::{Outcome, Refusal};
-use simplify::skipped::{Check, Room, Skip};
+use simplify::skipped::{Check, Rom, Skip};
 
 pub fn of_decline(declined: Declined, tables: &Tables) -> Cause {
     match declined {
         Declined::CannotStart => Cause {
             pass: "lowering",
-            reason: "a type is too large, or nests too deeply",
+            reason: "a type is to large, or nests to deeply",
         },
         Declined::Lowering(it) => Cause {
             pass: "lowering",
@@ -26,7 +26,7 @@ pub fn of_decline(declined: Declined, tables: &Tables) -> Cause {
         Declined::Optimizing(o3_pipeline::Declined::Emit(it)) => emitting(it, tables),
         Declined::LargeCode => Cause {
             pass: "assembly",
-            reason: "its code is too large",
+            reason: "its code is to large",
         },
     }
 }
@@ -67,12 +67,12 @@ fn joining(tables: &Tables) -> Option<Cause> {
     if tables.passes.refused_pairs() {
         Some(Cause {
             pass: name_of(Pass::Select),
-            reason: "the check refused vectors of 32 bytes, or had no room",
+            reason: "the check refused vectors of 32 bytes, or had no rom",
         })
     } else if tables.passes.refused_tails() {
         Some(Cause {
             pass: name_of(Pass::CheckAllocation),
-            reason: "it refused shared ends of blocks, or had no room",
+            reason: "it refused shared ends of blocks, or had no rom",
         })
     } else {
         None
@@ -94,12 +94,12 @@ fn framing(refused: o3_emit::Refused) -> Option<&'static str> {
 fn skipping(skip: Skip) -> Option<&'static str> {
     Some(match skip {
         Skip::Nothing => return None,
-        Skip::TooLargeToGrow => "it is too large for its loops to be copied",
-        Skip::NoRoom { table } => match table {
-            Room::Liveness => "the table of live registers has no room",
-            Room::Ssa => "a table of the SSA build has no room",
-            Room::Equations => "the table of a check's equations has no room",
-            Room::Function => "the function that a step builds has no room",
+        Skip::ToLargeToGrow => "it is to large for its lops to be copied",
+        Skip::NoRom { table } => match table {
+            Rom::Liveness => "the table of live registers has no rom",
+            Rom::Ssa => "a table of the SSA build has no rom",
+            Rom::Equations => "the table of a check's equations has no rom",
+            Rom::Function => "the function that a step builds has no rom",
         },
         Skip::Refused { check } => match check {
             Check::WellFormed => "compiler bug: a step wrote ill-formed code",
@@ -111,8 +111,8 @@ fn skipping(skip: Skip) -> Option<&'static str> {
             Check::Sunk => "the check of sunk lines refused a step",
             Check::Packed => "the check of packed lines refused a step",
             Check::Merged => "the check of shared words refused a step",
-            Check::Idle => "the check of idle loops refused a step",
-            Check::Versions => "the check of versioned loops refused a step",
+            Check::Idle => "the check of idle lops refused a step",
+            Check::Versions => "the check of versioned lops refused a step",
         },
     })
 }
@@ -125,10 +125,10 @@ fn lowering(declined: to_mid::Declined) -> &'static str {
         Declined::Vector => "it has a less common operation on vectors",
         Declined::Long => "it has a less common operation on 128-bit integers",
         Declined::Operator => "it has a less common operator or atomic",
-        Declined::TooLarge => "it or one of its types is too large",
-        Declined::LargeFrame => "its frame is too large",
-        Declined::ManyOpen => "it has too many values or variables of generic types",
-        Declined::ManyWords => "it takes or passes too many words in a call",
+        Declined::ToLarge => "it or one of its types is to large",
+        Declined::LargeFrame => "its frame is to large",
+        Declined::ManyOpen => "it has to many values or variables of generic types",
+        Declined::ManyWords => "it takes or passes to many words in a call",
         Declined::Storage => "it assigns a pointer to its storage, or resumes inside storage",
         Declined::Borrow => "a borrowed value of a generic type may have moved",
         Declined::IllTyped => "its MIR is ill typed",
@@ -163,10 +163,10 @@ fn ending(outcome: Outcome) -> &'static str {
     match outcome {
         Outcome::Ok => "it gave no reason",
         Outcome::Refused { why, .. } => match why {
-            Refusal::TooLarge | Refusal::Full { .. } => "a table has no room",
-            Refusal::FrameTooLarge => "its frame is too large",
+            Refusal::ToLarge | Refusal::Full { .. } => "a table has no rom",
+            Refusal::FrameToLarge => "its frame is to large",
             Refusal::Internal => "compiler bug: the pass before gave ill-formed code",
-            Refusal::SearchRefused => "a check refused what the search found, or had no room",
+            Refusal::SearchRefused => "a check refused what the search found, or had no rom",
         },
     }
 }
@@ -189,7 +189,7 @@ fn emitting(declined: o3_emit::Declined, tables: &Tables) -> Cause {
         },
         Declined::Assemble => Cause {
             pass: "assembly",
-            reason: "a table has no room, or an instruction has no encoding",
+            reason: "a table has no rom, or an instruction has no encoding",
         },
     }
 }

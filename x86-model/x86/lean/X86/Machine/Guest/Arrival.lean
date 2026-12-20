@@ -19,12 +19,12 @@ inductive Arrival
   | owed
   /-- Intel's preemption timer has run out. -/
   | preemption
-  /-- A virtual interrupt was posted: AMD's doorbell, or Intel's notification vector. -/
-  | doorbell
+  /-- A virtual interrupt was posted: AMD's dorbell, or Intel's notification vector. -/
+  | dorbell
   deriving DecidableEq
 
 def Arrival.all : List Arrival :=
-  [.init, .sipi, .nmi, .interrupt, .user, .virtualNmi, .owed, .preemption, .doorbell]
+  [.init, .sipi, .nmi, .interrupt, .user, .virtualNmi, .owed, .preemption, .dorbell]
 
 inductive Route
   /-- Treat it as a processor without virtual machines does. -/
@@ -35,8 +35,8 @@ inductive Route
   | divert
   deriving DecidableEq
 
-def Route.divertIf (b : Bool) : Route := if b then .divert else .deliver
+def Route.divertIf (b : Bol) : Route := if b then .divert else .deliver
 
-def Route.unless (x : Route) (b : Bool) : Route := if b then .block else x
+def Route.unless (x : Route) (b : Bol) : Route := if b then .block else x
 
 end X86

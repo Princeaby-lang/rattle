@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The right sides of the Kan operations at data, and of the eliminator on formal composites, as the proof's rules write them.
+//! The right sides of the Kan operations at data, and of the eliminator on formal composites, as the prof's rules write them.
 //!
 //! Nothing here computes. `x` is a node that names the sort and its levels, and `d` the declaration.
 use crate::line::*;

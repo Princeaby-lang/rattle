@@ -7,7 +7,7 @@ mod Built {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Traits.Calls use each_call
 from Rattle.core.specs.Lemmas.Traits.Cmp use
-    by_bool, by_ordering, flipped, less_then_at_most, same_on_the_right, tied, total_on
+    by_bol, by_ordering, flipped, less_then_at_most, same_on_the_right, tied, total_on
 from Rattle.core.specs.Sequences.Array use Steps
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Sequences.Sort use IsStable
@@ -16,15 +16,15 @@ from Rattle.core.specs.Traits.Cmp use
 from Rattle.core.specs.Traits.Iterator use YieldsLast
 from Rattle.core.specs.Traits.Iterator.Drained use kept
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use is_nil, take_at, takes_all
-from Rattle.std.crate.proofs.Collections.Ordered.Rising {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use is_nil, take_at, takes_all
+from Rattle.std.crate.profs.Collections.Ordered.Rising {𝓁} use
     after_all, after_last, by_key, lasts_ascend
-from Rattle.std.specs.Collections.BTree use altered, both_now, is_some, lookup, lookup_key, pick
+from Rattle.std.specs.Collections.BTree use altered, both_now, is_some, lokup, lokup_key, pick
 from Rattle.std.specs.Collections.Built use HoldsLasts, KeepsStored, as_entries, last_of, last_with
 from Rattle.std.specs.Collections.Nodes use lasts, lasts_after, lasts_from
 from Rattle.std.specs.Collections.OrderedSets use is_among
 from native.List use drop, length, lengths, take, take-append_of_le
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, Permᴰ, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -52,15 +52,15 @@ mod _ {A : Type 0} where
   is_all _ (first ∷ rest) (inr (others, is, later)) long =
       is ∙ ap (λ it. first ∷ it) (is_all others rest later (grind only (is, long)))
 
-  mod _ (test : A → Bool) where
+  mod _ (test : A → Bol) where
     as_many : {one other : List A} → Permᴰ one other → length (kept test one) ≡ length (kept test other)
     as_many Permᴰ.nil = refl
     as_many (Permᴰ.cons {b = b} same rest) =
-        let later = as_many rest in rw same (by_bool (test b) (λ is. rw is (grind only later)) λ is. rw is later)
+        let later = as_many rest in rw same (by_bol (test b) (λ is. rw is (grind only later)) λ is. rw is later)
     as_many (Permᴰ.swap {a' = a} {b' = b} one other) =
         rw (one, other) (
-          by_bool (test a) (λ first. by_bool (test b) (λ next. rw (first, next) refl) λ next. rw (first, next) refl)
-            λ first. by_bool (test b) (λ next. rw (first, next) refl) λ next. rw (first, next) refl)
+          by_bol (test a) (λ first. by_bol (test b) (λ next. rw (first, next) refl) λ next. rw (first, next) refl)
+            λ first. by_bol (test b) (λ next. rw (first, next) refl) λ next. rw (first, next) refl)
     as_many (Permᴰ.trans first second) = as_many first ∙ as_many second
 
     from_later : (items : List A) (start index : ℕ) (it : A) (others : List A)
@@ -75,7 +75,7 @@ mod _ {A : Type 0} where
         rw is (inr (others, ap (λ x. x ∷ others) same, later))
     from_later (first ∷ rest) zero (suc index) it others _ at passes later =
         let inside = from_later rest 0 index it others (omega only) at passes later in
-        by_bool (test first) (λ is. rw is (inl inside)) λ is. rw is inside
+        by_bol (test first) (λ is. rw is (inl inside)) λ is. rw is inside
     from_later (_ ∷ rest) (suc start) (suc index) it others low at passes later =
         from_later rest start index it others (omega only low) at passes later
 
@@ -90,7 +90,7 @@ mod _ {A : Type 0} where
         let later = λ (from : ℕ).
           in_order items rest (λ i. source (suc i)) from (λ i. was (suc i))
             λ i j x y earlier. keeps (suc i) (suc j) x y (omega only earlier) in
-        by_bool (test first)
+        by_bol (test first)
           (λ is. rw is (
             from_later items start (source 0) first _ (after 0 first refl is) (was 0 first refl) is
               (later (suc (source 0)) λ i x at passes. keeps 0 (suc i) first x (omega only) refl at is passes)))
@@ -115,13 +115,13 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) (ke
   found (first ∷ rest) = pick (cmp key first.0) none (some first) (found rest)
 
   found_parts : (list : List (K × V))
-      → (lookup_key (cmp key) list ≡ elim (found list) [ some it ↦ some it.0 | none ↦ none ])
-        × (lookup (cmp key) list ≡ elim (found list) [ some it ↦ some it.1 | none ↦ none ])
+      → (lokup_key (cmp key) list ≡ elim (found list) [ some it ↦ some it.0 | none ↦ none ])
+        × (lokup (cmp key) list ≡ elim (found list) [ some it ↦ some it.1 | none ↦ none ])
   found_parts [] = (refl, refl)
   found_parts (first ∷ rest) =
       by_ordering (cmp key first.0) (λ is. rw is (refl, refl)) (λ is. rw is (refl, refl)) λ is. rw is (found_parts rest)
 
-  abbrev ties : K × V → Bool
+  abbrev ties : K × V → Bol
   ties it = is_eq (cmp key it.0)
 
   sorted_rest : (first : K × V) (rest : List (K × V)) → IsSorted (by_key cmp) (first ∷ rest) → IsSorted (by_key cmp) rest
@@ -157,7 +157,7 @@ mod _ {K V : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) (ke
         (λ tie.
           let same : cmp key next.0 ≡ cmp key first.0 = same_on_the_right order key first.0 next.0 tie in
           rw tie (
-            later ∙ by_bool (ties first)
+            later ∙ by_bol (ties first)
               (λ is.
                 let also : ties next ≡ true = ap is_eq same ∙ is in
                 rw (is, also) (sym (last_of_two first next (kept ties rest))))
@@ -182,7 +182,7 @@ pub has_listed : {K : Type 0} (cmp : K → K → Ordering) (key : K) (keys : Lis
     → is_some (elim (last_with cmp key (as_entries keys)) [ some it ↦ some it.1 | none ↦ none ]) ≡ is_among cmp key keys
 has_listed _ _ [] = refl
 has_listed cmp key (first ∷ rest) =
-    by_bool (is_eq (cmp key first))
+    by_bol (is_eq (cmp key first))
       (λ is. rw is (has_last (λ it. it.1) (first, tt) (kept (λ it. is_eq (cmp key it.0)) (as_entries rest))))
       λ is. rw is (has_listed cmp key rest)
 
@@ -226,17 +226,17 @@ collections-btree_map-building-impl-RawMap-K-V-from_entries-returns-clause-holds
       holds_lasts g.K-Ord.total it.as_mut_slice.result.old it.borrow.new it.sort_by.ensures.moves sorts.0 sorts.1 in
     rw (it.from_sorted.ensures.all, it.deduped.ensures.value, ← is, ← was) holds
 
-pub collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-loop-key-preserved :
-    needs.collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-loop-key-preserved-goal
-collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-loop-key-preserved g it key stored was =
+pub collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-lop-key-preserved :
+    needs.collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-lop-key-preserved-goal
+collections-btree_map-impl-Extend-K-V-for-BTreeMap-K-V-extend-lop-key-preserved g it key stored was =
     rw it.insert.ensures.value.1.1
-      (stays_stored g.K-Ord.total it.in-Some.field-0 _ key stored (it.loop-key.invariant key stored was))
+      (stays_stored g.K-Ord.total it.in-Some.field-0 _ key stored (it.lop-key.invariant key stored was))
 
-pub collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-loop-key-preserved :
-    needs.collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-loop-key-preserved-goal
-collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-loop-key-preserved g it key stored was =
+pub collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-lop-key-preserved :
+    needs.collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-lop-key-preserved-goal
+collections-btree_set-impl-Extend-K-for-BTreeSet-K-extend-lop-key-preserved g it key stored was =
     rw it.insert.ensures.value.1.1
-      (stays_stored g.K-Ord.total (it.in-Some.field-0, tt) _ key stored (it.loop-key.invariant key stored was))
+      (stays_stored g.K-Ord.total (it.in-Some.field-0, tt) _ key stored (it.lop-key.invariant key stored was))
 
 without_last : {A : Type 0} (old : List A) (last : Option A) (new : List A)
     → YieldsLast old last new → new ≡ take (length old - 1) old
@@ -255,11 +255,11 @@ one_more cmp leaf last entry rest at =
     grind only (parts, after_last cmp front last (entry ∷ rest), after_last cmp front entry rest,
       after_last cmp leaf entry rest, append_assoc front [ last ] (lasts cmp (entry ∷ rest)))
 
-pub collections-btree_map-building-impl-RawMap-K-V-2-from_few-loop-entry-preserved :
-    needs.collections-btree_map-building-impl-RawMap-K-V-2-from_few-loop-entry-preserved-goal
-collections-btree_map-building-impl-RawMap-K-V-2-from_few-loop-entry-preserved g it =
-    let (fits, same) = it.loop-entry.invariant in
-    let leaf = it.loop-entry.leaf in
+pub collections-btree_map-building-impl-RawMap-K-V-2-from_few-lop-entry-preserved :
+    needs.collections-btree_map-building-impl-RawMap-K-V-2-from_few-lop-entry-preserved-goal
+collections-btree_map-building-impl-RawMap-K-V-2-from_few-lop-entry-preserved g it =
+    let (fits, same) = it.lop-entry.invariant in
+    let leaf = it.lop-entry.leaf in
     (grind lengths, λ cmp compares.
       let step = λ (last : g.K.Value × g.V.Value). one_more cmp leaf last it.in-Some.field-0 it.borrow-next.new in
       elim it.after-if-len-gt0.branch [
@@ -280,7 +280,7 @@ collections-btree_map-building-impl-RawMap-K-V-2-from_few-returns _ it cmp compa
     let (ascends, holds) = it.sort_by_keys.ensures.value cmp compares in
     let was : it.as_mut_slice.result.old ≡ it.args.entries = grind in
     let is : it.of_leaf.result.entries ≡ lasts cmp it.borrow.new =
-      grind (it.loop-entry.invariant.1 cmp compares, after_all cmp it.loop-entry.leaf) in
+      grind (it.lop-entry.invariant.1 cmp compares, after_all cmp it.lop-entry.leaf) in
     (record { ascends = rw is ascends; counts = it.of_leaf.ensures.value.1 }, rw (is, ← was) holds)
 
 paired {κ} : {State K : Type 0} (gives : State → K → K × Unit {0} → State → Type κ)
@@ -292,18 +292,18 @@ paired _ _ _ (_ ∷ _) [] never = absurd never.lower
 paired gives pairs state (key ∷ keys) (entry ∷ rest) (next, first, others) =
     λ i. pairs state key entry next first i ∷ paired gives pairs next keys rest others i
 
-pub collections-btree_set-as_entries-loop-key-preserved :
-    needs.collections-btree_set-as_entries-loop-key-preserved-goal
-collections-btree_set-as_entries-loop-key-preserved _ it =
+pub collections-btree_set-as_entries-lop-key-preserved :
+    needs.collections-btree_set-as_entries-lop-key-preserved-goal
+collections-btree_set-as_entries-lop-key-preserved _ it =
     let step = rw it.in-Some.is at it.next.ensures.value.lower in
     let regrouped =
-      append_assoc it.loop-key.entries [ (it.in-Some.field-0, tt) ] (as_entries it.borrow-next.new) in
-    grind only (it.push.ensures.value, regrouped, rw step at it.loop-key.invariant)
+      append_assoc it.lop-key.entries [ (it.in-Some.field-0, tt) ] (as_entries it.borrow-next.new) in
+    grind only (it.push.ensures.value, regrouped, rw step at it.lop-key.invariant)
 
 pub collections-btree_set-as_entries-returns : needs.collections-btree_set-as_entries-returns-goal
 collections-btree_set-as_entries-returns _ it =
     let ended = (rw it.in-None.is at it.next.ensures.value.lower).0 in
-    sym (append-nil it.loop-key.entries) ∙ rw ended at it.loop-key.invariant
+    sym (append-nil it.lop-key.entries) ∙ rw ended at it.lop-key.invariant
 
 pub collections-btree_set-from_few-returns :
     needs.collections-btree_set-from_few-returns-goal

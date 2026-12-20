@@ -19,7 +19,7 @@ from RattleDenotation.Operations use
     AtomicAnswer, AtomicOp, atomic, compare_exchange, swap, wait, wake
 from RattleLanguage.Bytes use Bytes, number_bytes, overwrite, range, read_number
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use acquire_release
 from RattleLanguage.Target use Endianness, big_endian, little_endian
 from RattleLanguage.Types use Declarations
@@ -43,29 +43,29 @@ from RattleSep.State.Messages {𝓁} use
 from RattleSep.State.Wait {𝓁} use AreNumbers
 from RattleSep.Triple {𝓁} use
     bind_rule, doing, every_next, frame, pure_rule, starting, waiting_post, waiting_rule, yielding
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', at_join, at_mono, at_seen, at_split,
     both_objective, comm, emp_objective, first, forget, from_view, itself, mono, rotate, same,
     second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right, seen_at
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right, seen_at
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, framed, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTrees.Tree use iterate, pure, ◌>>=◌ as followed_by
 from RattleTriples.Memory {𝓁} use Machine, obligations, word_at
 from RattleTriples.Milestones {𝓁} use heard
 from RattleTriples.Obligations use Futex, IsBelow, News, Obligation, Patience, no_milestone
 from RattleTriples.Rule {𝓁} use Claim, Code, Logic
-from RattleTriples.State.Book use obligation
+from RattleTriples.State.Bok use obligation
 from RattleTriples.State.Ledger {𝓁} use ledger, promise, will_wake
 from RattleTriples.State.Reasons {𝓁} use reason
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -143,7 +143,7 @@ mod _ ⦃D : Declarations⦄ (p : Pointer) where
   abbrev pub unlock : Code (Unit {0})
   unlock = followed_by (swap_in unlocked) after_unlock
 
--- ---- The proof
+-- ---- The prof
 
 not_empty : (passed : List Message) (found : Message) (older : List Message)
     → ¬ (passed ++ found ∷ older ≡ [])
@@ -173,7 +173,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
     abbrev key : ℕ → Assertion
     key = variable l.names l.holder (half whole)
 
-    abbrev holding_by : Bool → Assertion
+    abbrev holding_by : Bol → Assertion
     holding_by is_awaited = exists λ i. key i ∗ promise (obligation i futex) is_awaited
 
     abbrev now : Word → Assertion
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
         → past v (passed ++ found ∷ older)
           ⊢ truth (
               (u : Word) × Reads found.bytes u
-              × ((above : Bool)
+              × ((above : Bol)
                   → is_claimed above passed ≡ false
                   → (above ≡ false) × ([] ≡ passed) × (v ≡ u)))
     found_as v [] found older = for_each λ e. forget ⨾ give (v, e, λ above h. (h, refl, refl))
@@ -240,8 +240,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
         → edge contended v m ⊢ truth (contended ≡ v) or expects_wake futex woken
     over_edge V woken contended m unseen = give refl ⨾ on_left _
     over_edge V woken _ m unseen = for_each λ i.
-        choosing _ i (
-          choosing _ (eqb m.access) (give λ h. let seen_it = h.each m.access grind in grind)
+        chosing _ i (
+          chosing _ (eqb m.access) (give λ h. let seen_it = h.each m.access grind in grind)
           ⨾ on_right _)
         ⨾ on_right _
 
@@ -276,7 +276,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
           do
             e ← obtain "past" itself
             i ← obtain "now" (along now (sym e))
-            exact [ "now" ] (choosing _ i (second _ ⨾ on_left _))
+            exact [ "now" ] (chosing _ i (second _ ⨾ on_left _))
       exact [ "past" ] itself
 
     abbrev pub holds : (me : ℕ) → List Obligation → Assertion
@@ -297,7 +297,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       have [ "mine" ] [ "mine", "promise" ] itself
       update [ "keys" ] [ "key", "my key" ] (reset _ _ _ _ i)
       finish [ "key", "promise", "my key", "mine" ]
-          (assoc' _ _ _ ⨾ mono (choosing _ i itself) (choosing _ i itself))
+          (assoc' _ _ _ ⨾ mono (chosing _ i itself) (chosing _ i itself))
 
     counting_on_it : Update ledger (holding_by false ∗ credit_below l.credits) (holding_by true)
     counting_on_it = by do
@@ -306,7 +306,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       paid ← obtain "credit" itself
       have [ "now" ] [ "key", "promise" ] itself
       update [ "promise", "credit" ] [ "promise" ] (await_promise _ _ paid.0 paid.1)
-      finish [ "key", "promise" ] (choosing _ i itself)
+      finish [ "key", "promise" ] (chosing _ i itself)
 
     abbrev outcome : (me : ℕ) → List Obligation → (Lost : Assertion) → Word → Assertion
     outcome me O Lost unlocked = holds me O
@@ -339,7 +339,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       i ← obtain "now" itself
       have [ "now" ] [ "key", "promise" ] itself
       update [ "news", "promise" ] [ "promise", "reason" ] (promise_reason _ news refl)
-      have [ "key", "promise" ] [ "now" ] (choosing _ i itself ⨾ same (holding_by true))
+      have [ "key", "promise" ] [ "now" ] (chosing _ i itself ⨾ same (holding_by true))
       finish [ "now", "reason", "mine", "credit" ] itself
 
     swapping_two : (me : ℕ) (O : List Obligation) (news : News) (v : Word)
@@ -354,7 +354,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       update [ "now", "credit" ] [ "now" ] counting_on_it
       finish [ "now", "mine" ] itself
 
-    releasing : (me : ℕ) (O : List Obligation) (is_awaited : Bool)
+    releasing : (me : ℕ) (O : List Obligation) (is_awaited : Bol)
         → holding_by is_awaited ∗ holds me O
           ⊢ now unlocked
             ∗ exists λ i.
@@ -368,7 +368,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
           (along (λ k. key k ∗ promise (obligation k futex) is_awaited) e)
       have [ "mine" ] [ "my key", "mine" ] itself
       exact [ "key", "my key", "mine", "promise" ]
-          (assoc' _ _ _ ⨾ mono (choosing _ i itself) (choosing _ i itself))
+          (assoc' _ _ _ ⨾ mono (chosing _ i itself) (chosing _ i itself))
 
     abbrev released : (me : ℕ) → List Obligation → Word → Assertion
     released me O contended = exists λ (z : ℕ × View).
@@ -403,12 +403,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       }
       finish [ "now", "edge", "mine", "due" ] (
           mono itself (
-            mono (choosing _ i itself) (
+            mono (chosing _ i itself) (
               add_emp
               ⨾ mono (at_seen within)
                   (to_view _ (both_objective (obligations_objective _ _) (will_wake_objective _ _)))
               ⨾ at_join _ _ _
-              ⨾ at_mono _ (choosing _ (i, eqb m.access) itself))))
+              ⨾ at_mono _ (chosing _ (i, eqb m.access) itself))))
 
   mod _ ⦃L : Logic⦄ (has : HasLedger) (l : Lock)
       (kept : L.outer ⊢ lock_invariant l ∗ (lock_invariant l -∗ L.outer)) where
@@ -433,8 +433,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
       have [ "invariant" ] [ "word", "protocol" ] itself
       numbers ← learn [ "protocol" ] (for_each λ v. second _ ⨾ all_numbers l v z.1)
       exact [ "word", "protocol", "outer", "p" ] (
-          choosing _ (record { start = l.start; view = z.0; messages = z.1 })
-            (choosing _ (has_seen, numbers) (mono itself (give refl))))
+          chosing _ (record { start = l.start; view = z.0; messages = z.1 })
+            (chosing _ (has_seen, numbers) (mono itself (give refl))))
 
     closing : (start U : View) (messages : List Message)
         → start ≡ l.start
@@ -444,7 +444,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
           ⊢ L.outer
     closing start U messages e =
         mono itself (
-          choosing _ (U, messages) (mono (along (λ V. word_at l.place 4 V messages at U) e) itself))
+          chosing _ (U, messages) (mono (along (λ V. word_at l.place 4 V messages at U) e) itself))
         ⨾ applied _
 
     -- What an operation does when it finds the word u: nothing, or a step of the protocol.
@@ -477,7 +477,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
             have [ "outer", "mine" ] [ "word" ] (opening P objective V)
             x ← obtain "word" itself
             facts ← obtain "word" itself
-            finish [ "word", "world" ] (choosing _ x (choosing _ facts.0 (assoc _ _ _)));
+            finish [ "word", "world" ] (chosing _ x (chosing _ facts.0 (assoc _ _ _)));
           closes = λ V x s. by do
             begin [ "word", "rest", "world" ]
             update [ "world", "word", "rest" ] [ "all" ] (basic (stepping V x s).it)
@@ -514,7 +514,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
             | inl nothing ↦ do
               have [ "word" ] [ "word" ] (along (λ y. word (after_writing s y)) nothing.0)
               have [ "outer", "word", "now", "past" ] [ "outer" ] (
-                  mono itself (mono itself (choosing _ v itself))
+                  mono itself (mono itself (chosing _ v itself))
                   ⨾ closing x.start (join x.view s.view) x.messages same_start)
               finish [ "outer", "p" ]
                   (mono itself (to_view _ objective ⨾ at_mono _ nothing.1 ⨾ result))
@@ -532,11 +532,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ where
               update [ "now", "p" ] [ "now", "edge", "result" ]
                   (has.steps _ _ (step.2 m s.has_access))
               have [ "edge", "past" ] [ "past" ] (
-                  choosing _ (stored step.0)
-                    (choosing _ is_update (choosing _ z.0 itself) ⨾ on_right _)
+                  chosing _ (stored step.0)
+                    (chosing _ is_update (chosing _ z.0 itself) ⨾ on_right _)
                   ⨾ same (past l step.0 (m ∷ before)))
               have [ "outer", "word", "now", "past" ] [ "outer" ] (
-                  mono itself (mono itself (choosing _ step.0 itself))
+                  mono itself (mono itself (chosing _ step.0 itself))
                   ⨾ closing x.start (join x.view s.view) (m ∷ before) same_start)
               finish [ "outer", "result" ] (mono itself result)
           ]

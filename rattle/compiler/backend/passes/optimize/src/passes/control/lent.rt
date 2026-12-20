@@ -39,7 +39,7 @@ struct Loan {
     pointer: Local,
 }
 
-/// The local that last took the address of a place inside the statement, or a copy of it.
+/// The local that last tok the address of a place inside the statement, or a copy of it.
 fn lent_in(compound: &Statement<'_>) -> Option<Loan> {
     let (mut owner, mut found, mut count) = (Operand::Constant(Ty::Unit, 0), None, 0);
     let mut walk = Preorder::new(Body::empty(), ());
@@ -150,7 +150,7 @@ impl<'b> Survey<'b> {
         }
     }
 
-    fn pay_for(&mut self, copies: u32) -> bool {
+    fn pay_for(&mut self, copies: u32) -> bol {
         let Some(left) = self.copies_left.checked_sub(copies) else {
             return false;
         };
@@ -159,7 +159,7 @@ impl<'b> Survey<'b> {
     }
 
     /// Whether `owner` is a variable that the function lends in few places, and hands to nothing.
-    fn may_be_freed(&mut self, owner: Operand) -> bool {
+    fn may_be_freed(&mut self, owner: Operand) -> bol {
         let Operand::Copy(owner) = owner else {
             return false;
         };
@@ -170,7 +170,7 @@ impl<'b> Survey<'b> {
 }
 
 /// Whether one way alone sets the local. Where two do, the choice needs no branch.
-fn is_set_once(compound: &Statement<'_>, pointer: Local) -> bool {
+fn is_set_once(compound: &Statement<'_>, pointer: Local) -> bol {
     let mut is_set = false;
     let mut walk = Preorder::new(Body::empty(), ());
     walk.enter(compound, ());
@@ -186,12 +186,12 @@ fn is_set_once(compound: &Statement<'_>, pointer: Local) -> bool {
     true
 }
 
-fn is_behind(place: &Place<'_>, pointer: Local) -> bool {
+fn is_behind(place: &Place<'_>, pointer: Local) -> bol {
     matches!(place.pointer, Operand::Copy(own) if own == pointer)
 }
 
-/// Whether the code is short, and reads or writes there before any loop or call.
-fn goes_through(body: Body<'_>, pointer: Local) -> bool {
+/// Whether the code is short, and reads or writes there before any lop or call.
+fn goes_through(body: Body<'_>, pointer: Local) -> bol {
     let (mut found, mut count) = (false, 0);
     let mut walk = Preorder::new(body, ());
     while let Some(statement) = &walk.next_untagged() {
@@ -206,7 +206,7 @@ fn goes_through(body: Body<'_>, pointer: Local) -> bool {
                 if is_behind(place, pointer) => {
                 found = true;
             }
-            Statement::Loop(_) | Statement::Call(..) if !found => return false,
+            Statement::Lop(_) | Statement::Call(..) if !found => return false,
             // What follows a block with one exit is written out there, so each copy would repeat it.
             Statement::Exit(_) => return false,
             _ => {}
@@ -221,7 +221,7 @@ pub fn is_read_after(
     from: &Body<'_>,
     own: Shape,
     rest: &Body<'_>,
-) -> bool {
+) -> bol {
     if own.edges < 2 || own.edges > MAX_EDGES || own.is_pinned || own.inside > MAX_SHAPES {
         return false;
     }

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop over positions.
+-- The lop over positions.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Effects use Writes, place_of
@@ -10,10 +10,10 @@ from Rattle.flat.specs.Internal.Writing.Emitting use
     IsReady, IsSized, SameTables, Tabled, Turned, holding, none_came, none_goes, one_came, setup_of,
     since, start_of, waiting_of, walking
 from Rattle.flat.specs.Internal.Writing.Heads use Marked, Turns
-from Rattle.flat.specs.Lemmas.Writing.Choosing.CatchingUp use chosen_after
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Quiet use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.CatchingUp use chosen_after
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Quiet use
     AreWords, does_nothing, drops_product, settles_nothing
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use
     added_extends, bind_extends, extends_then, none_depart, still_due, still_given,
     straight_binds_none
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use adds_nothing, register_fits
@@ -32,13 +32,13 @@ from Rattle.flat_machine.specs.Lines use here
 from Rattle.flat_machine.specs.Live use goes_on, returns_here
 from Rattle.x64.specs.State use Core
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
 from RattleLists.Cases use by_test
 from RattleLists.Members use in_back, in_front_or_last, in_mapped, in_parts
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use some
@@ -248,12 +248,12 @@ mod _ (it : Setup) (position : ℕ) where
     none_first : (label : ℕ) → ¬ IsIn (here label) caught.lines
     none_first = straight_binds_none caught.lines caught.are_straight
 
-    pub passes_label : (new : Emitter) (is_reached : Bool)
-        → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop)
+    pub passes_label : (new : Emitter) (is_reached : Bol)
+        → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop)
         → left ≡ 0
         → SameTables middle new × (new.oldest ≡ middle.oldest) × (new.moves.old ≡ middle.moves.old)
         → Written.Binds middle.out.old new.out.old op.c
-        → ((walk.is_reached ≡ true) ⊎ (op.kind ≡ Kind.Loop) ⊎ (is_used middle.out.old op.c ≡ true)
+        → ((walk.is_reached ≡ true) ⊎ (op.kind ≡ Kind.Lop) ⊎ (is_used middle.out.old op.c ≡ true)
             → is_reached ≡ true)
         → TurnsTo old new walk (walking is_reached left)
     passes_label new is_reached kind is_home (same, oldest, moves) bound reaches =
@@ -281,7 +281,7 @@ mod _ (it : Setup) (position : ℕ) where
                   λ short. rw is (bound.uses (rw bound.bytes at short)),
                   rw (is_home, moves, none_left) refl,
                   elim [
-                    | inl loop ↦ reaches (inr (inl (grind_qf only (loop, kind))))
+                    | inl lop ↦ reaches (inr (inl (grind_qf only (lop, kind))))
                     | inr used ↦ reaches (inr (inr (rw (caught.adds.labels, ← is) used)))
                   ]);
             falls = λ reached _ _. reaches (inl reached);
@@ -305,7 +305,7 @@ mod _ (it : Setup) (position : ℕ) where
     pub passes_unreached :
         walk.is_reached ≡ false
         → (walk.call ≡ 0 → left ≡ 0)
-        → ¬ ((op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop))
+        → ¬ ((op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop))
         → TurnsTo old middle walk (walking false walk.call)
     passes_unreached unreached stays other =
         let (is_home, none_wait) = ready.is_idle unreached in
@@ -331,8 +331,8 @@ mod _ (it : Setup) (position : ℕ) where
               holds_alone = λ never. absurd (never refl);
             })
 
-    pub passes_operation : (new : Emitter) (is_reached : Bool) (next : ℕ)
-        → ¬ ((op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop))
+    pub passes_operation : (new : Emitter) (is_reached : Bol) (next : ℕ)
+        → ¬ ((op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop))
         → ¬ IsMarked it position
         → (left ≡ 0) × ¬ (op.kind ≡ Kind.Incoming) ⊎ ¬ (left ≡ 0) × (op.kind ≡ Kind.Incoming)
         → SameTables middle new × (new.oldest ≡ middle.oldest)
@@ -462,7 +462,7 @@ mod _ (it : Setup) (position : ℕ) where
       | inr (is_out, _, _, _) ↦ absurd (is_out is_home)
     ]
 
-    still_ready : (new : Emitter) (is_reached : Bool)
+    still_ready : (new : Emitter) (is_reached : Bol)
         → ((op.kind ≡ Kind.Branch) ⊎ (op.kind ≡ Kind.Jump)) × (left ≡ 0)
         → (SameTables middle new × (new.oldest ≡ middle.oldest)) × (new.moves.old ≡ [])
         → IsReady it (suc position) new (walking is_reached 0)

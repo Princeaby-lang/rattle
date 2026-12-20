@@ -6,7 +6,7 @@
 ghost { from Rattle.backend.specs.Internal use Implements, IsHollowed, IsSourceFor };
 ghost { from Rattle.beside.specs.Beside use LacksAll };
 ghost { from Rattle.codegen.specs.Internal.Index use Every };
-ghost { from Rattle.pruning.specs.Roots use PrunesFrom };
+ghost { from Rattle.pruning.specs.Rots use PrunesFrom };
 ghost { from Rattle.rewrite.specs.Internal.Applied use Applies };
 ghost { from RattleLemmas.Results use IfOk };
 
@@ -20,7 +20,7 @@ use limits::CompilationConfig;
 use mir::PackedFunction;
 use mir_optimizer::Outgrown;
 use plain_atomics::make_plain;
-use pool::Pool;
+use pol::Pol;
 use profile::Profile;
 use rewrite::Rewrite;
 use static_loads::fold_loads;
@@ -41,7 +41,7 @@ pub(crate) fn run<'a, level l>(
     program: Program<'_>,
     profile: &Profile,
     outgrown: &Outgrown,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Optimized<'a>, BuildError>
 where
     l >= 1,
@@ -63,17 +63,17 @@ where
 
     let plain = remove_atomics(original, optimizer);
     let source = plain.as_slice();
-    let runs = rewrites::run(original, source, *optimizer, program, profile, outgrown, pool);
+    let runs = rewrites::run(original, source, *optimizer, program, profile, outgrown, pol);
     check_ids(program, &runs)?;
 
     // These aren't `Pass`es, since they have to keep the copies, which `main` may not reach.
     let copies = exposed::all(&runs);
-    let roots = exposed::ids(&copies);
+    let rots = exposed::ids(&copies);
     let applied = apply(source, &runs, program.limits)?;
-    let recurred = recur::crates(&applied, pool);
-    let folded = fold_loads(&recurred, pool);
-    let hollowed = hollow(folded, program.main, &roots, pool);
-    let kept = prune(&hollowed, program.main, roots, pool)?;
+    let recurred = recur::crates(&applied, pol);
+    let folded = fold_loads(&recurred, pol);
+    let hollowed = hollow(folded, program.main, &rots, pol);
+    let kept = prune(&hollowed, program.main, rots, pol)?;
 
     Ok(Optimized {
         units: Units::Changed(kept),
@@ -120,10 +120,10 @@ pub(crate) fn apply(
     }
 }
 
-fn hollow(crates: Vec<Unit>, main: ItemId, roots: &[ItemId], pool: &Pool) -> Vec<Unit>
-    ensures { IsHollowed crates main roots.now result }
+fn hollow(crates: Vec<Unit>, main: ItemId, rots: &[ItemId], pol: &Pol) -> Vec<Unit>
+    ensures { IsHollowed crates main rots.now result }
 {
-    match pruning::hollow(&crates, main, roots, pool) {
+    match pruning::hollow(&crates, main, rots, pol) {
         Some(hollowed) => hollowed,
         None => crates,
     }
@@ -132,12 +132,12 @@ fn hollow(crates: Vec<Unit>, main: ItemId, roots: &[ItemId], pool: &Pool) -> Vec
 pub(crate) fn prune(
     crates: &[Unit],
     main: ItemId,
-    roots: Vec<ItemId>,
-    pool: &Pool,
+    rots: Vec<ItemId>,
+    pol: &Pol,
 ) -> Result<Vec<Unit>, BuildError>
-    ensures { IfOk result (PrunesFrom crates.now main roots) }
+    ensures { IfOk result (PrunesFrom crates.now main rots) }
 {
-    match pruning::prune_from(crates, main, roots, pool) {
+    match pruning::prune_from(crates, main, rots, pol) {
         Ok(kept) => Ok(kept),
         Err(same) => Err(BuildError::SameId(same.0)),
     }

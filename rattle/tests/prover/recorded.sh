@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Edits what a proof was made from, after its step has ended. The next step has to notice.
+# Edits what a prof was made from, after its step has ended. The next step has to notice.
 source "$(dirname "$0")/steps.sh"
 library=core
 

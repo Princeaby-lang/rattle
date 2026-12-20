@@ -17,7 +17,7 @@ abbrev Precision.format : Precision → FloatFormat
   | .double => Ieee.double
   | .bfloat16 => Ieee.bfloat16
 
-def CompareKind.invalidOn : CompareKind → FloatValue → Bool
+def CompareKind.invalidOn : CompareKind → FloatValue → Bol
   | .quiet => Ieee.isSignaling
   | .signaling => Ieee.isNan
 
@@ -35,7 +35,7 @@ def pickFloat (wanted : FloatOrder) (t : FloatFormat) (c : Mxcsr) (x y : Bits t.
   ⟨Ieee.asRead t c (if Ieee.compare a b == wanted then x else y),
    CompareKind.signaling.raises t a b⟩
 
-def FloatPredicate.answer (q : FloatPredicate) : FloatOrder → Bool
+def FloatPredicate.answer (q : FloatPredicate) : FloatOrder → Bol
   | .less => q.less
   | .equal => q.equal
   | .greater => q.greater
@@ -45,7 +45,7 @@ def FloatPredicate.bit (q : FloatPredicate) (t : FloatFormat) (c : Mxcsr) (x y :
     FloatResult 1 :=
   let a := Ieee.unpack t c x
   let b := Ieee.unpack t c y
-  ⟨Bits.ofBool 1 (q.answer (Ieee.compare a b)), q.kind.raises t a b⟩
+  ⟨Bits.ofBol 1 (q.answer (Ieee.compare a b)), q.kind.raises t a b⟩
 
 end Insn
 

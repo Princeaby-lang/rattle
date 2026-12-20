@@ -11,9 +11,9 @@ const OTHER: [&str; 11] = ["Nat.add", "Nat.mul", "Nat.pow", "Nat.sub", "Nat.beq"
 static HELD: std::sync::Mutex<std::collections::BTreeMap<ItemId, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 /// For each item that was held: Lean's name, the pattern, and what of it.
 pub fn table() -> String { HELD.lock().unwrap().values().cloned().collect() }
-pub fn on() -> bool { static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("TR_SIGS").is_some()); *ON }
-pub fn roots() -> Vec<ItemId> {
-    let mask = |p: &[bool]| p.iter().enumerate().fold(0, |z, (k, &x)| z | (x as level::Mask) << k);
+pub fn on() -> bol { static ON: std::sync::LazyLock<bol> = std::sync::LazyLock::new(|| std::env::var_os("TR_SIGS").is_some()); *ON }
+pub fn rots() -> Vec<ItemId> {
+    let mask = |p: &[bol]| p.iter().enumerate().fold(0, |z, (k, &x)| z | (x as level::Mask) << k);
     let all = (0..env().decls.len() as Name).filter(|&c| env().decls[c as usize].is_some());
     all.flat_map(|c| base::rows(c).into_iter().map(move |r| level::item(c, mask(&r.pattern)))).collect()
 }
@@ -34,7 +34,7 @@ impl Tr {
         let alias = sig.res == Res::Pred && { let p = self.cx.mk(Const(c, ls)); let p = self.cx.apps(p, &xs); self.unalias(p) != p };
         let m = self.cx.mark();
         let levels = level::level_params(item);
-        let at = |t: &mut Tr, part: &'static str, takes: &[bool]| {
+        let at = |t: &mut Tr, part: &'static str, takes: &[bol]| {
             let (mut f, mut bs) = (t.own_global(item, part), vec![]);
             for (i, p) in sig.params.iter().enumerate() {
                 let (mut own, mut code) = ((if row { p.mode } else { sig.mode(p, part == "coded") }, &p.name), (p.code_mode, &p.code));
@@ -70,7 +70,7 @@ impl Tr {
             let out = self.l.o.proj(it, "out");
             put("form", bs, result, out);
         }
-        let def = matches!(decl(c).kind, Kind::Def(..)) && !matches!(sig.res, Res::Proof(_));
+        let def = matches!(decl(c).kind, Kind::Def(..)) && !matches!(sig.res, Res::Prof(_));
         let alone = if ours { "the translator's own" } else if OTHER.contains(&show(c).trim_end_matches(".nat")) { "other rules" } else if decl(c).proj.is_some() { "projection" } else if base::twin(item).is_some() { "antt's type" } else if crate::kernel::boxed(c).is_some() { "box" } else { "" };
         let tell = |what: &str| { HELD.lock().unwrap().insert(item, format!("{}\t{}\t{}{what}\n", show(c), base::pattern_text(&level::item_const(item).1), if row { "base " } else { "" })); };
         tell(&if def { format!("type alone: {alone}") } else { match decl(c).kind { Kind::Ind(_) => "inductive type", Kind::Ctor { .. } | Kind::Rec(_) => "constructor or recursor", Kind::Def(..) | Kind::Thm(_) => "statement", _ => "type alone: opaque or axiom" }.into() });
@@ -89,33 +89,33 @@ impl Tr {
             if !row { return self.held_body(item, &sig, &xs, r, main, result, bs, &stem, done) }
             let (l, b) = (self.alev(r), self.body(c, ls, &xs, r, sig.res).0);
             let same = self.l.o.call("Path", &l, &[result, main, b]);
-            let proof = if env().laws.contains_key(&c) || env().clean.contains_key(&c) {
+            let prof = if env().laws.contains_key(&c) || env().clean.contains_key(&c) {
                 // along its law
                 let (f, v, u, k) = (self.cx.mk(Const(c, ls)), self.value_at(c, ls, &xs), self.cx.sort_of(r), self.cx.mark());
                 let e = self.cx.apps(f, &xs);
                 let (h, p, path) = (self.cx.call("Eq.refl", &[u], &[r, e]), self.cx.call("Eq", &[u], &[r, e, v]), self.sh(Shape::Path));
-                self.l.in_proof = true;
-                let proof = self.check(h, p, path);
-                self.l.in_proof = false;
+                self.l.in_prof = true;
+                let prof = self.check(h, p, path);
+                self.l.in_prof = false;
                 let t = self.cx.take(k);
                 let needs = self.items_of(t);
                 line = self.line(&needs);
-                proof
+                prof
             } else { line = self.line(&[item]); let i = self.l.o.blank(); self.l.o.lam(i, main) };
-            put("body", bs, same, proof);
+            put("body", bs, same, prof);
         }
         if let Some(s) = done.slots.last_mut() { s.unfolding = line }
         let t = self.cx.take(m);
         done.sig_needs = self.items_of(t);
     }
-    fn is_ruleset(&mut self, item: ItemId) -> bool { crate::dec_arith::ruleset(self, item).is_some() }
+    fn is_ruleset(&mut self, item: ItemId) -> bol { crate::dec_arith::ruleset(self, item).is_some() }
     fn held_body(&mut self, item: ItemId, sig: &Sig, xs: &[E], r: E, main: A, result: A, binders: Vec<Binder>, stem: &str, done: &mut Done) {
         let (c, ls) = self.own(item);
         let m = self.cx.mark();
-        self.l.in_proof = true;
+        self.l.in_prof = true;
         let v = self.value_at(c, ls, xs);
         let b = if sig.res == Res::Former { self.ty(v) } else { self.data_arg(v, r) };
-        self.l.in_proof = false;
+        self.l.in_prof = false;
         let t = self.cx.take(m);
         let mut needs = self.items_of(t);
         needs.push(item);
@@ -125,7 +125,7 @@ impl Tr {
         let (body, unit) = (self.l.o.mk(AN::Ann(same, refl)), self.l.o.call("Unit", "0", &[]));
         let (x, tt) = (self.l.o.new_var("same", 0), self.l.o.call("tt", "0", &[]));
         let body = self.l.o.mk(AN::Let(x, same, body, tt));
-        // proofs in Lean's body may want codes that the definition doesn't take
+        // profs in Lean's body may want codes that the definition doesn't take
         let mut binders = binders;
         for (k, wanted) in self.codes_in(xs, &[body]).into_iter().enumerate() {
             let (var, code) = (self.v(xs[k], false), if wanted { self.v(xs[k], true) } else { continue });

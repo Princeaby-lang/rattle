@@ -66,7 +66,7 @@ fn parts_make_the_module_that_one_thread_would() {
 }
 
 /// Checks a module of `total` definitions whose parts have these positions, and one definition each.
-fn is_accepted(positions: [usize; 3], total: usize) -> bool {
+fn is_accepted(positions: [usize; 3], total: usize) -> bol {
     let mut module = Module::default();
     let parts = Parts::of(&module, total);
     for (number, position) in positions.into_iter().enumerate() {
@@ -176,7 +176,7 @@ fn nodes_that_are_sent_make_the_term_that_they_spell() {
 }
 
 /// The definition is `it : Type 1 = Type 0`, but for what `stray` sends before its terms and after each.
-fn is_accepted_with(step: &str, stray: impl Fn(&mut Packer, u32)) -> bool {
+fn is_accepted_with(step: &str, stray: impl Fn(&mut Packer, u32)) -> bol {
     let mut module = Module::default();
     let mut terms = Packer::of(&module);
     stray(&mut terms, 0);

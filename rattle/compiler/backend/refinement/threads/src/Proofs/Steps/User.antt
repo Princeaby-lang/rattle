@@ -5,15 +5,15 @@
 
 from Prim.Native.Nat use ℕ, ◌<◌
 from RattleFunction.Processor use Cpu, Image, Processor, Rights
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use InSync, State
 from RattleInstances.Machine use wakes_up
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Value use Value
 use RattleMachine.History
 from RattleMachine.Machine use awaken, is_asleep
-from RattleMachine.Proofs.Progress use by_option
+from RattleMachine.Profs.Progress use by_option
 from RattleMachine.Thread use at_node
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
@@ -26,30 +26,30 @@ from RattleThreads.Machine use
     Label, MayBeAlone, Process, Task, UserStep, absent, acts, advancing, begins, code_bytes,
     entered, enters, executing, in_kernel, leaves, other_step, ready, resumes, retires, with_action,
     with_task
-from RattleThreads.Proofs.Foresight use Retags, Tags
-from RattleThreads.Proofs.Forward use IsRecent, no_stretch, starts_with
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use Retags, Tags
+from RattleThreads.Profs.Forward use IsRecent, no_stretch, starts_with
+from RattleThreads.Profs.Protocol use
     CodeMove, RealMove, Serves, Spare, plainly, transfer_in, with_registers
-from RattleThreads.Proofs.SharingLaws use Local, Whole, rights_of, with_local
-from RattleThreads.Proofs.Steps.Alone use move_alone, own_rights, replays_last, runs_alone
-from RattleThreads.Proofs.Steps.Calling use makes_request
-from RattleThreads.Proofs.Steps.Invariant use
-    AreWithin, Books, Core, Delay, Ghost, IsExecuting, IsLeaving, IsLiving, IsShorter, Premises,
+from RattleThreads.Profs.SharingLaws use Local, Whole, rights_of, with_local
+from RattleThreads.Profs.Steps.Alone use move_alone, own_rights, replays_last, runs_alone
+from RattleThreads.Profs.Steps.Calling use makes_request
+from RattleThreads.Profs.Steps.Invariant use
+    AreWithin, Boks, Core, Delay, Ghost, IsExecuting, IsLeaving, IsLiving, IsShorter, Premises,
     Scene, WereBuilt, in_code, in_service, leaving, leaving_rights, living, local_of, rights_for,
     scene_of, sequel_of, slice_of, unborn, whole_of
-from RattleThreads.Proofs.Steps.Mir use stays_safe
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Mir use stays_safe
+from RattleThreads.Profs.Steps.Moves use
     Followed, GhostLeads, Inside, IsAwake, Moves, assigned_elsewhere, assigned_here, changes_local,
     followed, inside_of, moves_then, no_moves, own_built, plain_of, sets_local, sync_of, valid_of
-from RattleThreads.Proofs.Steps.Outcomes use Alone, or_left, same_tags
-from RattleThreads.Proofs.Steps.Owing use StaysAway
-from RattleThreads.Proofs.Steps.Settle use settle
-from RattleThreads.Proofs.Steps.Sleepers use awakened, has_no_naps, naps_of, others_sleep_on
+from RattleThreads.Profs.Steps.Outcomes use Alone, or_left, same_tags
+from RattleThreads.Profs.Steps.Owing use StaysAway
+from RattleThreads.Profs.Steps.Settle use settle
+from RattleThreads.Profs.Steps.Sleepers use awakened, has_no_naps, naps_of, others_sleep_on
 from RattleThreads.Runs use is_advance_of, is_leaving
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -68,7 +68,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
   pub may_be_alone :
       {scene : Scene} {ghost : Ghost processor} {region : Region} {spare : Spare}
       {rank : given.protocol.Rank} {start : processor.Registers} {log : Log} {rights : Rights}
-      (alone : Alone given id scene ghost region spare rank start log rights) (stable : ℕ → Bool)
+      (alone : Alone given id scene ghost region spare rank start log rights) (stable : ℕ → Bol)
       → AreWithin given rights stable
       → MayBeAlone given.build.host stable start log rights alone.bytes
   may_be_alone alone _ within = record {
@@ -88,7 +88,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
   -- A thread whose MIR has ended runs on nothing but the image.
   pub leaves_alone : (whole : Whole processor)
       → given.Shared whole
-      → (stable : ℕ → Bool) (start : processor.Registers) (log : Log)
+      → (stable : ℕ → Bol) (start : processor.Registers) (log : Log)
       → IsLeaving given (executing start log)
       → MayBeAlone given.build.host stable start log (leaving_rights given) bare_image
         × ((cpu : Cpu processor.Registers)
@@ -149,7 +149,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
             starts_with (wakes_up ghost.threads ghost.world id sleeping)
               (λ _ write never. absurd (none-ne-some write never)) no_stretch,
             λ never. never) in
-          let books = inside.books in
+          let boks = inside.boks in
           (later,
             record {
               leads = leads;
@@ -159,15 +159,15 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
               owes = λ _ same. same;
             },
             record {
-              books = record {
+              boks = record {
                 is_safe =
-                    stays_safe (source_in given.build) (IsRecent scene.tags) leads.1 books.is_safe;
-                same_count = books.same_count;
-                same_trace = books.same_trace;
-                few_failures = books.few_failures;
-                balances = books.balances;
-                tables_built = books.tables_built;
-                own_tables_built = books.own_tables_built;
+                    stays_safe (source_in given.build) (IsRecent scene.tags) leads.1 boks.is_safe;
+                same_count = boks.same_count;
+                same_trace = boks.same_trace;
+                few_failures = boks.few_failures;
+                balances = boks.balances;
+                tables_built = boks.tables_built;
+                own_tables_built = boks.own_tables_built;
               };
               shared =
                   given.laws.ignores (whole_of scene ghost) later.world.sleepers ghost.world.trace
@@ -201,14 +201,14 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
   lets_go {scene} {ghost} {region} {spare} {state} _ inside (inr (is_empty, in_sync)) =
       let own = local_of region spare state in
       let changed =
-        sets_local given id inside.books scene.tags (some own) ghost.tables
-          inside.books.tables_built
+        sets_local given id inside.boks scene.tags (some own) ghost.tables
+          inside.boks.tables_built
           λ it same.
             subst (λ (it : Local processor). WereBuilt given it.tables) (some-injective own it same)
               (own_built given id inside) in
       (_, changed.1,
         record {
-          books = changed.0;
+          boks = changed.0;
           shared =
               subst
                 (λ it.
@@ -275,7 +275,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
           subst (RealMove given.build id it.region sequel it.spare settled.now)
             (ap given.build.host.kernel.service_at registers ∙ no_service) settled.move in
         let rights = rights_for given id it.region it.spare sequel settled.now move in
-        let within : (stable : ℕ → Bool)
+        let within : (stable : ℕ → Bol)
             → AreWithin given rights stable
             → IsExecuting given id (in_code settled.code) (slice_of settled.later id) stable start
                 [] =
@@ -300,7 +300,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
             settled.inside).is_mapped in
         same_buffer other_step _ refl (
           followed given id core false begun tags (executing start []) (in_code settled.code)
-            settled.moves settled.inside.books settled.inside.shared
+            settled.moves settled.inside.boks settled.inside.shared
             (λ other differs. (refl, assigned_elsewhere now.stable id now.mapped other differs))
             (λ _ away. away)
             (living (
@@ -322,7 +322,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
         same_buffer (advancing id) _ refl (
           followed given id core (eqb id id) now tags
             (in_kernel registers (found_in (seen_by now.memory id) service) entered)
-            (in_service settled.code) settled.moves settled.inside.books settled.inside.shared
+            (in_service settled.code) settled.moves settled.inside.boks settled.inside.shared
             (λ _ _. (refl, refl)) (λ _ away. away)
             (living (record {
               region = it.region;
@@ -353,7 +353,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
               ])))
             ]))
     while_living (acts {start} {log} action can_act is_its_own) it = λ new_tags retags.
-        let alone = runs_alone given id it (scene_of now tags) ghost core.books core.shared refl in
+        let alone = runs_alone given id it (scene_of now tags) ghost core.boks core.shared refl in
         let (is_plain, permits) =
           is_its_own (own_rights given id it) alone.bytes
             (may_be_alone alone (now.stable id) it.is_stable) in
@@ -372,7 +372,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
             (replayed (action ∷ log) it.now.cpu.bytes)
             (laws.on_action action new_tags may can_act retags) in
         followed given id core false (with_action now id action) new_tags
-          (executing start (action ∷ log)) (delays id) changed.1 changed.2.books changed.2.shared
+          (executing start (action ∷ log)) (delays id) changed.1 changed.2.boks changed.2.shared
           (λ _ _. (refl, refl)) (λ _ away. away)
           (living (record {
             region = it.region;
@@ -396,7 +396,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
           }))
           (inr (inr (inr (refl, refl))))
     while_living (retires last registers can_act may_retire) it = λ new_tags retags.
-        let alone = runs_alone given id it (scene_of now tags) ghost core.books core.shared refl in
+        let alone = runs_alone given id it (scene_of now tags) ghost core.boks core.shared refl in
         let (permits, went) =
           may_retire (own_rights given id it) alone.bytes
             (may_be_alone alone (now.stable id) it.is_stable) in
@@ -404,7 +404,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
           (went (replays_last given id alone last permits can_act))) [
             | inl retired ↦
                 followed given id core (eqb id id) (with_action now id last) new_tags
-                  (ready registers) (in_code retired.code) retired.moves retired.inside.books
+                  (ready registers) (in_code retired.code) retired.moves retired.inside.boks
                   retired.inside.shared (λ _ _. (refl, refl)) (λ _ away. away)
                   (living (record {
                     region = it.region;
@@ -425,7 +425,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
                   ])
             | inr left ↦
                 followed given id core (eqb id id) (with_action now id last) new_tags
-                  (ready registers) (delays id) left.moves left.books left.shared
+                  (ready registers) (delays id) left.moves left.boks left.shared
                   (λ _ _. (refl, refl)) (λ _ away. away)
                   (leaving left.value left.not_main left.found left.awake left.is_leaving)
                   (inr (inl (left.not_main, left.value, left.found, left.awake)))
@@ -437,7 +437,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
         let (code, mir, is_shorter, obeys) = it.goes_on registers has_resumed in
         same_buffer other_step _ refl (
           followed given id core false now tags (ready registers) (in_code code)
-            (moves_then given id woke freed) inside.books inside.shared (λ _ _. (refl, refl))
+            (moves_then given id woke freed) inside.boks inside.shared (λ _ _. (refl, refl))
             (λ _ away. away)
             (living (record {
               region = it.region;
@@ -474,8 +474,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
             (ap (λ (it : Scene). length (it.real.buffers id)) (sym same))
             (followed given id core (is_advance_of id label) after tags task (delays id)
               (no_moves given id tags ghost)
-              (subst (λ (it : Scene). Books given it.count it.trace it.ledger ghost) same
-                core.books)
+              (subst (λ (it : Scene). Boks given it.count it.trace it.ledger ghost) same
+                core.boks)
               (subst (λ it. given.Shared (whole_of it ghost)) same core.shared) others
               (subst (λ (it : Scene). StaysAway now.mapped now.leaving it.mapped it.leaving) same
                 λ _ away. away)
@@ -489,10 +489,10 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
           → Follows label (with_task (with_action now id action) id task)
       acts_idly label action task can_act is_idle is_leaving = λ new_tags retags.
           let is_born : id < now.task_count =
-            subst (λ it. id < it) core.books.same_count
+            subst (λ it. id < it) core.boks.same_count
               (index_in_bounds ghost.threads id _ has_ended) in
           followed given id core (is_advance_of id label) (with_action now id action) new_tags task
-            (delays id) (no_moves given id tags ghost) core.books
+            (delays id) (no_moves given id tags ghost) core.boks
             (given.laws.on_idle_action (whole_of (scene_of now tags) ghost) id action new_tags
               core.shared is_born is_idle can_act retags)
             (λ _ _. (refl, refl)) (λ _ away. away)

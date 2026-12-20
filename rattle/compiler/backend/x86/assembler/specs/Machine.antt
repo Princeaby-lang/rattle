@@ -30,8 +30,8 @@ from RattleLanguage.Bytes use range
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use fits, from_bits, to_bits
 from RattleLemmas.Bits use count_leading_zeros, count_low_ones, count_trailing_zeros
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
@@ -46,10 +46,10 @@ negate a = wrap (2 ^ 64 - a)
 abbrev pub invert : ℕ → ℕ
 invert a = 2 ^ 64 - 1 - a
 
-abbrev pub is_negative : ℕ → Bool
+abbrev pub is_negative : ℕ → Bol
 is_negative a = leb (2 ^ 63) a
 
-abbrev pub negate_if : Bool → ℕ → ℕ
+abbrev pub negate_if : Bol → ℕ → ℕ
 negate_if flips a = cond flips (negate a) a
 
 abbrev pub magnitude : ℕ → ℕ
@@ -100,9 +100,9 @@ pub data Flags : Type 0 where
   unknown_flags : Flags
   compared : (left right : ℕ) → Flags
   compared_floats : (left right : Ieee.Float) → Flags
-  carried : Bool → Flags
-  borrowed : (carry less : Bool) → Flags  -- `less` is the same for signed numbers
-  exchanged : Bool → Flags  -- after a compare-exchange, or whether an `and` or an `or` gave zero
+  carried : Bol → Flags
+  borrowed : (carry less : Bol) → Flags  -- `less` is the same for signed numbers
+  exchanged : Bol → Flags  -- after a compare-exchange, or whether an `and` or an `or` gave zero
 
 pub record Core : Type 0 where
   pub register : Register → ℕ
@@ -151,7 +151,7 @@ source_word (Imm n) _ = immediate_word n
 
 -- ## Conditions
 
-abbrev pub is_known : Condition → Flags → Bool
+abbrev pub is_known : Condition → Flags → Bol
 is_known _ unknown_flags = false
 is_known _ (compared_floats _ _) = true
 is_known Parity _ = false
@@ -169,7 +169,7 @@ is_known Equal (exchanged _) = true
 is_known NotEqual (exchanged _) = true
 is_known _ (exchanged _) = false
 
-abbrev pub test_words : Condition → (left right : ℕ) → Bool
+abbrev pub test_words : Condition → (left right : ℕ) → Bol
 test_words Equal a b = eqb a b
 test_words NotEqual a b = not (eqb a b)
 test_words Below a b = ltb a b
@@ -183,7 +183,7 @@ test_words GreaterOrEqual a b = leb (flip_sign b) (flip_sign a)
 test_words _ _ _ = false
 
 -- A NaN counts as both equal and below.
-abbrev pub test_floats : Condition → (left right : Ieee.Float) → Bool
+abbrev pub test_floats : Condition → (left right : Ieee.Float) → Bol
 test_floats Parity x y = Ieee.is_nan x || Ieee.is_nan y
 test_floats NoParity x y = not (Ieee.is_nan x || Ieee.is_nan y)
 test_floats Equal x y = Ieee.is_nan x || Ieee.is_nan y || Compare.eq x y
@@ -197,7 +197,7 @@ test_floats GreaterOrEqual _ _ = true
 test_floats LessOrEqual x y = Ieee.is_nan x || Ieee.is_nan y || Compare.eq x y
 test_floats Greater x y = not (Ieee.is_nan x || Ieee.is_nan y || Compare.eq x y)
 
-abbrev pub test : Condition → Flags → Bool
+abbrev pub test : Condition → Flags → Bol
 test c (compared a b) = test_words c a b
 test c (compared_floats x y) = test_floats c x y
 test Below (carried carry) = carry
@@ -210,7 +210,7 @@ test Equal (exchanged same) = same
 test _ (exchanged same) = not same
 test _ unknown_flags = false
 
-abbrev pub bit : Bool → ℕ
+abbrev pub bit : Bol → ℕ
 bit b = cond b 1 0
 
 abbrev pub quarter : (index wide : ℕ) → ℕ

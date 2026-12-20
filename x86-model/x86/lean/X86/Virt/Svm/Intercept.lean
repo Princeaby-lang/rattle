@@ -23,7 +23,7 @@ def Insn.SvmOp.exitCode : SvmOp → Nat
   | .clgi => SvmExit.clgi
   | .skinit => SvmExit.skinit
 
-def Req.onlyReads : Req → Bool
+def Req.onlyReads : Req → Bol
   | .translate _ _ | .load _ | .fence _ | .virt (.isRam _) => true
   | q => q.isCheck
 
@@ -38,7 +38,7 @@ def exitAfter (first : Sem Unit) (code : Nat) (assist : Option (Bits 64)) : Sem 
   when (g.vmcb.intercepts code) do
     first
     let c ← cpu
-    let hidden ← anyBoolIf (assist.isSome && c.has .hypervisor && !c.has .decodeAssists)
+    let hidden ← anyBolIf (assist.isSome && c.has .hypervisor && !c.has .decodeAssists)
     exitWith code (if c.has .decodeAssists || hidden then assist else none) none
 
 def exitFirst (code : Nat) : Sem Unit := g.exitAfter (pure ()) code none
@@ -59,7 +59,7 @@ def portAddressing : PortInstr → Sem (Bits 6)
 /-- The task's map of ports may be read before the host's. -/
 def execPort (i : PortInstr) : Sem Unit := do
   let u ← portUse i
-  let early ← anyBool
+  let early ← anyBol
   let closed := anyMapBit (g.page iopmBase) u.numbers
   when (← par (when early u.port.authorize) closed).2 do
     when (!early) u.port.authorize
@@ -100,11 +100,11 @@ def requireInvlpgb : Sem Unit := do
 
 /-- No virtual event would end a halt, whatever the interrupt shadow. One that is held back counts
 as pending under `heldEventNotIdle`, and may under a clear GIF or a trap that is due. -/
-def idle : Sem Bool := do
+def idle : Sem Bol := do
   let r := { (← regs) with interruptShadow := .none }
   let requests ← if g.vmcb.flag avicEnable then g.apic.vectors VirtualApic.irr else pure 0#256
   let pending := g.requested || g.nmiPending || requests != 0#256
-  let counts ← if pending && !acceptsEvents r then anyBool
+  let counts ← if pending && !acceptsEvents r then anyBol
     else showsIf .heldEventNotIdle pending
   pure (!(counts || g.nmiDue r || g.interruptDue r))
 

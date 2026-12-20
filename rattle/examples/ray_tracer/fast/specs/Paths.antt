@@ -17,14 +17,14 @@ from Rattle.lemmas.specs.Floats use real
 from Rattle.lemmas.specs.Integers use IsLight, die
 from Rattle.lemmas.specs.Picks use ◌allows◌
 from Rattle.lemmas.specs.Prelude use
-    Bool, Color, Scene, Vec, color, cond, false, fixed, lt, point, true, whole, ℕ, ℝ, ℝ_field, 𝟘, 𝟙,
+    Bol, Color, Scene, Vec, color, cond, false, fixed, lt, point, true, whole, ℕ, ℝ, ℝ_field, 𝟘, 𝟙,
     ◌*◌, ◌/◌, ◌·◌, ◌≡◌, ◌≺◌, ◌⊎◌, ◌⊕◌, ◌⊖◌, ◌⊙◌, ◌⊛◌
 from Rattle.lemmas.specs.Scalars use step
 from Rattle.optics.specs.Light use Dice, Reaches, after, black, on_sphere, radiance, sunlight
 from Rattle.optics.specs.May use May, ◌>>=◌, ◌∈◌
 from Rattle.optics.specs.Picture use sample
 from Rattle.optics.specs.Solids use Ray, aim
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 
 -- ---- Light and weight
 
@@ -79,13 +79,13 @@ mod _ (it : Packet) where
   abbrev pub onward : (bounces lane : ℕ) → Ray → May Vec
   onward b i = radiance ε it.scene (sun_of i) (4 Nat.- b) (after (4 Nat.+ 3 Nat.* b) (dice_of i))
 
-  abbrev pub scattered : (bounces lane : ℕ) (matte : Bool) (d n : Vec) → Vec
+  abbrev pub scattered : (bounces lane : ℕ) (matte : Bol) (d n : Vec) → Vec
   scattered b i true d n =
       n ⊕ on_sphere (dice_of i (4 Nat.+ 3 Nat.* b)) (dice_of i (4 Nat.+ 3 Nat.* b Nat.+ 1))
   scattered b i false d n = d ⊖ n ⊛ (whole 2 * (d · n))
 
-  abbrev pub look : (bounces lane : ℕ) (matte : Bool) (p n d : Vec) → May Vec
-  look b i matte p n d = aim ε p (scattered b i matte d n) >>= onward (b Nat.+ 1) i
+  abbrev pub lok : (bounces lane : ℕ) (matte : Bol) (p n d : Vec) → May Vec
+  lok b i matte p n d = aim ε p (scattered b i matte d n) >>= onward (b Nat.+ 1) i
 
   abbrev pub gloss_die : (bounces lane : ℕ) → ℝ
   gloss_die b i = dice_of i (4 Nat.+ 3 Nat.* b Nat.+ 2)
@@ -150,7 +150,7 @@ mod _ (it : Packet) (b : ℕ) (paths : Paths) (rays : Rays) where
       ⊎ ((rays.t i ≡ far)
           × (p n d : Vec) × IsOn i p n
           × IsAlong (triple rays.toward i) d
-          × (look it b i (paths.matte i) p n d ⊆ wanted))
+          × (lok it b i (paths.matte i) p n d ⊆ wanted))
 
   abbrev pub Waits : (lane : ℕ) → May Vec → Type 1
   Waits i wanted =
@@ -172,8 +172,8 @@ unfoldable pub AreSunward : Packet → (toward inverse : Vectors) → Type 1
 AreSunward it toward inverse =
     (i : ℕ) → i Nat.< 8 → AimsAt (triple toward i) (triple inverse i) (sun_of it i)
 
-unfoldable pub HaveLooked : Packet → Paths → (from : Vectors) (sun : Rays) → Type 1
-HaveLooked it paths from sun =
+unfoldable pub HaveLoked : Packet → Paths → (from : Vectors) (sun : Rays) → Type 1
+HaveLoked it paths from sun =
     AreSunward it sun.toward sun.inverse
     × ((i : ℕ)
         → i Nat.< 8
@@ -188,7 +188,7 @@ HaveLooked it paths from sun =
 abbrev pub IsColor : Vectors → Color → Type 0
 IsColor v c = (i : ℕ) → triple v i ≋ color c
 
-abbrev pub IsEscape : (old new : Paths) → Rays → (sky : Vectors) (some_left : Bool) → Type 1
+abbrev pub IsEscape : (old new : Paths) → Rays → (sky : Vectors) (some_left : Bol) → Type 1
 IsEscape old new rays sky some_left =
     (it : Packet) (b : ℕ)
     → b Nat.< 4
@@ -211,7 +211,7 @@ IsBask old new sun light =
     → b Nat.< 4
     → HaveLanded it b old rays
     → IsColor light it.scene.sun.color
-    → HaveLooked it old rays.from sun
+    → HaveLoked it old rays.from sun
     → AreLeaving it b new rays
 
 abbrev pub IsScatter : Paths → (before later : Rays) → Vectors → Type 1

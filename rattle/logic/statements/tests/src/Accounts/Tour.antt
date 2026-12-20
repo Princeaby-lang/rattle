@@ -21,17 +21,17 @@ from RattleOwnership.Source {𝓁} use SourceType, unit_source
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleStatements.Changing {𝓁} use ChangingGoal
 from RattleStatements.Locking {𝓁} use lending_half, regaining
-from RattleStatements.Proofs.Triples {𝓁} use
+from RattleStatements.Profs.Triples {𝓁} use
     never_entered, partial_is_a_triple, total_is_a_triple, triple_is_partial, triple_is_total
 from RattleStatementsTests.Accounts.Guards {𝓁} use
     MayLock, Meets, Runs, a_lie_would_link, byte, guard, has_a_level, has_guards, it_returns_seven,
-    lock, lock-mir, lock-proof, never_returns, not_while_free, owes_nothing, release-mir,
-    release-proof, releasing_links, serve-mir, serve-proof, serving_links, unlock, unlock-mir,
-    unlock-proof, unlocking
+    lock, lock-mir, lock-prof, never_returns, not_while_free, owes_nothing, release-mir,
+    release-prof, releasing_links, serve-mir, serve-prof, serving_links, unlock, unlock-mir,
+    unlock-prof, unlocking
 from RattleStatementsTests.Accounts.Handles {𝓁} use
     JoiningLinks, joining_links, handle, joining, main_is_accepted, spawning
 from RattleTriples.Obligations use Obligation
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use some
@@ -86,7 +86,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   both_are_accepted :
       ChangingGoal [ has_guards ] lock-mir (changes_from lock)
       × ChangingGoal [ has_guards ] unlock-mir (changes_from unlock)
-  both_are_accepted = (lock-proof, unlock-proof)
+  both_are_accepted = (lock-prof, unlock-prof)
 
   -- ---- fn spawn() -> Handle, and fn finish(h: Handle)
 
@@ -116,7 +116,7 @@ main_joins = joining_links main_is_accepted
 -- A triple for threads that owe nothing says nothing of it, whatever its code and postcondition.
 no_row_while_free :
     ⦃R : Resources⦄ ⦃S : Setting⦄ (run : SourceRun [ guard ] unit_source)
-    (post : PostAt [ guard ] unit_source) (may : Builtin → Bool)
+    (post : PostAt [ guard ] unit_source) (may : Builtin → Bol)
     → let wanted : Wanted = record { is_total = false; may = may } in
       let pre : Pre [ guard ] =
         λ _ g. Lift {0, 𝓁} (Owes (first_account run) g [] × (g.is_owed ≡ true)) in
@@ -127,9 +127,9 @@ no_row_while_free run post may =
         not_while_free (first_account run) (guard.decode π (left_of run.arguments)) offers.0
           given.0.lower.0 given.0.lower.1
 
--- `partial_triple` also has a row for threads in debt. fn serve(g) { unlock(g); loop {} } meets it,
+-- `partial_triple` also has a row for threads in debt. fn serve(g) { unlock(g); lop {} } meets it,
 serve_is_accepted : Meets serve-mir never_returns
-serve_is_accepted R S = serve-proof ⦃R = R⦄ ⦃S = S⦄
+serve_is_accepted R S = serve-prof ⦃R = R⦄ ⦃S = S⦄
 
 -- and main { let g = lock(1); serve(g); .. } calls it with the lock held.
 serve_is_called : Runs serve-mir 7
@@ -137,11 +137,11 @@ serve_is_called = serving_links serve_is_accepted
 
 -- fn release(g) { unlock(g) } returns owing nothing,
 release_is_accepted : Meets release-mir owes_nothing
-release_is_accepted R S = release-proof ⦃R = R⦄ ⦃S = S⦄
+release_is_accepted R S = release-prof ⦃R = R⦄ ⦃S = S⦄
 
 release_is_called : Runs release-mir 7
 release_is_called = releasing_links release_is_accepted
 
 -- and can't claim that it never returns.
 a_false_postcondition_is_refused : ¬ (Meets release-mir never_returns)
-a_false_postcondition_is_refused proof = it_returns_seven (a_lie_would_link proof)
+a_false_postcondition_is_refused prof = it_returns_seven (a_lie_would_link prof)

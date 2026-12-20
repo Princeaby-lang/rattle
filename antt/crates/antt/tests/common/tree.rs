@@ -6,9 +6,9 @@
 #![allow(dead_code)] // (each test crate uses some of these)
 
 /// [`std::fs::write`] for a test that lays out a project on disk. After the write, every `.antt` file under the `src` of
-/// each library of the project above `path` is named by a `pub mod` line of its parent, from the root `src/Lib.antt`
+/// each library of the project above `path` is named by a `pub mod` line of its parent, from the rot `src/Lib.antt`
 /// down ([`lay_tree`]): antt checks no file that no `mod` line names (docs/packaging.md §2.2). With no project file
-/// above `path` yet, nothing more is done: writing the project file through this function lays the tree too.
+/// above `path` yet, nothing more is done: writing the project file through this function lays the tree to.
 ///
 /// A test of what antt says of a file that no `mod` line names, of a `mod` line with no file or of a private module
 /// writes those files with `std::fs::write`, and its headers by hand.
@@ -18,7 +18,7 @@ pub fn write(path: impl AsRef<std::path::Path>, contents: impl AsRef<[u8]>) -> s
     Ok(())
 }
 
-/// [`std::fs::remove_file`], after which the parent's `pub mod` line for the file is gone too.
+/// [`std::fs::remove_file`], after which the parent's `pub mod` line for the file is gone to.
 pub fn remove_file(path: impl AsRef<std::path::Path>) -> std::io::Result<()> {
     std::fs::remove_file(&path)?;
     lay_trees_above(path.as_ref());
@@ -49,7 +49,7 @@ fn sources_listed(project: &str) -> Vec<&str> {
     let (mut found, mut rest) = (Vec::new(), project);
     while let Some(at) = rest.find("\"src\"") {
         rest = &rest[at + "\"src\"".len()..];
-        // (a value may itself be "src": what is read as a value is not looked at again)
+        // (a value may itself be "src": what is read as a value is not loked at again)
         let Some(value) = rest.trim_start().strip_prefix(':') else {
             continue;
         };
@@ -62,15 +62,15 @@ fn sources_listed(project: &str) -> Vec<&str> {
         }
         rest = &value[end + 1..];
     }
-    // (the source root of a project that names none)
+    // (the source rot of a project that names none)
     if !project.contains("\"src\"") && project.contains("\"name\"") {
         found.push("src");
     }
     found
 }
 
-/// Makes every `.antt` file under `src`, a library's source root, a module: its parent's header gets the line `pub mod X`
-/// if it has neither that nor `mod X`, at the top, and a parent or a root `Lib.antt` that is missing is made, holding
+/// Makes every `.antt` file under `src`, a library's source rot, a module: its parent's header gets the line `pub mod X`
+/// if it has neither that nor `mod X`, at the top, and a parent or a rot `Lib.antt` that is missing is made, holding
 /// such lines alone. A `pub mod X` line whose `X` has neither a file nor a folder any more is taken out. A file that
 /// needs no change is not written.
 pub fn lay_tree(src: &std::path::Path) {
@@ -81,7 +81,7 @@ pub fn lay_tree(src: &std::path::Path) {
 }
 
 /// The children of the module whose file is `parent` are the modules of the folder `dir`.
-fn lay_children(dir: &std::path::Path, parent: &std::path::Path, root: bool) {
+fn lay_children(dir: &std::path::Path, parent: &std::path::Path, rot: bol) {
     let mut children = std::collections::BTreeSet::new();
     for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         // (a symbolic link is passed over: a test that plants one writes its headers by hand)
@@ -98,7 +98,7 @@ fn lay_children(dir: &std::path::Path, parent: &std::path::Path, root: bool) {
         } else if let Some(stem) = name.strip_suffix(".antt")
             // (no core text, and no file whose name is not one segment of a module's name)
             && !stem.contains('.')
-            && !(root && stem == "Lib")
+            && !(rot && stem == "Lib")
         {
             children.insert(stem.to_string());
         }
@@ -141,7 +141,7 @@ fn lay_children(dir: &std::path::Path, parent: &std::path::Path, root: bool) {
     }
 }
 
-fn holds_a_module(dir: &std::path::Path) -> bool {
+fn holds_a_module(dir: &std::path::Path) -> bol {
     (std::fs::read_dir(dir).into_iter().flatten().flatten()).any(|entry| {
         if entry.file_type().is_ok_and(|t| t.is_symlink()) {
             return false;

@@ -9,7 +9,7 @@ use Rattle.flat.specs.Internal.Operating.Slow
 from Rattle.flat.specs.Internal.Operating.Slow use
     FairHere, Inputs, RightHere, Sees, SeesAll, SeesIndex, View, block_size, block_start, is_whole
 from Rattle.flat.specs.Internal.Scalars use IsTypeOf
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Cooking use
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Coking use
     IsPlainNumber, bad_or_all, spoils
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Stating use IsTyped, Plans
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Views use
@@ -34,7 +34,7 @@ from Rattle.o3_rules.specs.Lemmas.Values.Numbers use unless_none, when_true
 from Rattle.o3_tracking.specs.Numbers use CanGive, IsNumberOf
 from Rattle.o3_tracking.specs.Reading.Vectors use CanFollow, CanOperate
 from Rattle.x64_refinement.specs.Convention use type_of
-from Rattle.x64_refinement.specs.Internal.Frame use a_bool, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use a_bol, an_int
 from Rattle.x64_refinement.specs.Lemmas.Places.Encodings use from_values-to_values
 from RattleDenotation.Context use Action, gives
 from RattleDenotation.Expressions use Locals, read
@@ -42,16 +42,16 @@ from RattleDenotation.Vectors use
     Vector, as_index, as_vector, build, is_active, lane_of, plan_for, read_lane_as, read_vector
 from RattleIntegers.Integer use negsuc, pos
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Operand
 from RattleLanguage.Value use Value, fits, from_values, to_bits, to_values
 from RattleLists.Cases use by_test
 from RattleLists.Elements use is_below
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?, get_elem?-eq-none, get_or, length, take
 from native.Nat use div-mul-le_self
-from std.Bool use cond, true, ◌&&◌
+from std.Bol use cond, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, some, some-injective
@@ -70,12 +70,12 @@ top_of _ _ (Value.int own _) (kind, is_kind, same) number top found =
 top_of _ _ _ _ _ _ never = absurd (cc only never)
 
 flag_of_lane : (lane : Written-Type) (n : ℕ) (value : Value)
-    → ¬ (lane.form ≡ Form.Bool)
+    → ¬ (lane.form ≡ Form.Bol)
     → IsTypeOf lane value
     → IsNumberOf n value
     → HasFlag (width_for lane.size) n value
-flag_of_lane _ _ (Value.bool _) other (kind, is_kind, same) _ =
-    absurd (other (rw (same, ← some-injective a_bool kind is_kind)))
+flag_of_lane _ _ (Value.bol _) other (kind, is_kind, same) _ =
+    absurd (other (rw (same, ← some-injective a_bol kind is_kind)))
 flag_of_lane lane n value _ typed number = top_of lane n value typed number
 
 index_bits : (lane : Written-Type) (n place : ℕ) (value : Value)
@@ -211,8 +211,8 @@ has_block (some size) it total lane inside =
     by_test (eqb (length it.values) total && eqb (total % size) 0)
       (λ suits.
         let same : length it.values ≡ total = grind_qf only suits in
-        let room = block_fits total size lane (grind_qf only suits) inside in
-        inr (omega only (same, room, inside, div-mul-le_self lane size)))
+        let rom = block_fits total size lane (grind_qf only suits) inside in
+        inr (omega only (same, rom, inside, div-mul-le_self lane size)))
       λ misfits. inl (rw misfits)
 
 mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (sides : Sides)
@@ -279,19 +279,19 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
             (λ index _. FairHere l new task ty sides result inputs index × Also index)
             λ index inside. elim (outcome index inside) [
               | inl bad ↦ inl bad
-              | inr good ↦ inr (Value.unit, good)
+              | inr god ↦ inr (Value.unit, god)
             ]) [
               | inl (bad, inside, misfits) ↦ inl (
                   rw (operates _) (0,
                     spoils it.context locals destination target.lane count bad IsValid action
                       target.is_vector target.lanes_valid inside misfits λ index _. any index))
-              | inr (_, good) ↦ inr (record {
+              | inr (_, god) ↦ inr (record {
                 inputs = inputs;
                 are_of = viewed.are_of λ _. Value.unit;
-                are_fair = rw whole λ index inside. (good index inside).0;
+                are_fair = rw whole λ index inside. (god index inside).0;
                 follows = λ bits are_right.
                     let (_, going) = rw (operates _) at (
-                      follows bits (λ index inside. (good index inside).1)
+                      follows bits (λ index inside. (god index inside).1)
                         (rw whole at are_right)) in
                     rw (operates _) (0,
                       follows_less (build it.context locals destination 0 action)
@@ -307,9 +307,9 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
           (λ index. CanGive (IsNumberOf index) (counted target.lane 0 index)) counted refl
           (λ _. refl) (λ index. (counts_or_not target.lane index).0)
           (λ index _. (counts_or_not target.lane index).1)
-          λ bits good right. (0,
+          λ bits god right. (0,
             builds it.context locals count destination target.lane target.is_vector IsNumberOf bits
-              0 counted λ index inside. rw (right index inside) (good index inside))
+              0 counted λ index inside. rw (right index inside) (god index inside))
 
     pub plans_selecting : (mask a b : Operand)
         → Viewed it locals sides l given [ mask, a, b ]
@@ -572,8 +572,8 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
               | inr (own, is_own) ↦ elim (has_block (option_of block) whole count index inside) [
                 | inl none_is ↦
                     inl (rw (x.is_read, is_listed, found, none_is) (ends_badly (nothing_in whole)))
-                | inr room ↦ inr ((sees_all first viewed.x x.value x.is_view,
-                      (placed index place inside found).0, rw (← as_many) room),
+                | inr rom ↦ inr ((sees_all first viewed.x x.value x.is_view,
+                      (placed index place inside found).0, rw (← as_many) rom),
                     (listed, own, is_own))
               ]
             ]
@@ -638,7 +638,7 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
         let x = viewed.first a refl in
         let w = width_for first.lane.size in
         elim (listed_or_not first viewed.x x.value x.is_view (HasFlag w) λ _ sees.
-          flag_of_lane first.lane _ _ x.is_view.is_no_bool sees.is_content.is_type
+          flag_of_lane first.lane _ _ x.is_view.is_no_bol sees.is_content.is_type
             sees.is_content.spells.is_number) [
               | inl none_is ↦ inl (0, rw (x.is_read, none_is) tt)
               | inr (whole, _, in_x) ↦ inr (record {

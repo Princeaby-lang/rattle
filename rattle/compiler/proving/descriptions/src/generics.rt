@@ -43,7 +43,7 @@ enum Binder<'a> {
     /// With its limit, if that is narrower than a word's.
     Constant(Option<u64>),
     /// MIR passes only what the source declares.
-    Type { is_declared: bool },
+    Type { is_declared: bol },
     /// An associated type that takes this many lifetimes.
     ByLifetimes(usize),
     /// One that takes this many types after the first.
@@ -51,7 +51,7 @@ enum Binder<'a> {
     /// Any value of this antt type. A trait's or an impl's description doesn't take it.
     InHeader(Term),
     Bound {
-        is_declared: bool,
+        is_declared: bol,
         subject: Value<'a>,
         binds: usize,
         arguments: usize,
@@ -83,7 +83,7 @@ pub(crate) struct Assumed<'a> {
     at: Arguments<'a>,
     witness: Value<'a>,
     /// Whether it is asked at all lifetimes, as a generic associated type's bound is.
-    is_by_lifetimes: bool,
+    is_by_lifetimes: bol,
     /// Which of `Lives::provisos` it has, if such a type declares it.
     provisos: Option<usize>,
 }
@@ -130,7 +130,7 @@ pub struct Generics<'a> {
     naming: Naming,
     lives: lives::Lives<'a>,
     /// Whether it binds those. A trait's description of a generic method doesn't.
-    pub is_header: bool,
+    pub is_header: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -325,7 +325,7 @@ impl<'a> Generics<'a> {
         }
     }
 
-    fn bind_laws(&mut self, calls_closures: bool) -> Result<(), Error>
+    fn bind_laws(&mut self, calls_closures: bol) -> Result<(), Error>
         ensures { Grows self.old self.new }
     {
         if calls_closures {
@@ -441,7 +441,7 @@ impl<'a> Generics<'a> {
     pub fn narrow(
         &mut self,
         name: &str,
-        methods: &[(types::FunctionRef<'a>, bool)],
+        methods: &[(types::FunctionRef<'a>, bol)],
     ) -> Result<(), Error> {
         let (mut plain, mut generic, mut are_kept) = (Vec::new(), Vec::new(), Vec::new());
         for (index, &(method, is_kept)) in methods.iter().enumerate() {
@@ -502,7 +502,7 @@ impl<'a> Generics<'a> {
         self.passed_over.append(&mut left_out);
     }
 
-    pub fn has_droppable_dyn(&self) -> bool {
+    pub fn has_droppable_dyn(&self) -> bol {
         for (_, binder) in &self.binders {
             if let Binder::Droppable(..) = binder {
                 return true;
@@ -598,7 +598,7 @@ impl<'a> Generics<'a> {
             .push((String::from("_"), Binder::Marked(marker, ty.clone())));
     }
 
-    fn bind_type(&mut self, name: String, is_declared: bool) -> Value<'a>
+    fn bind_type(&mut self, name: String, is_declared: bol) -> Value<'a>
         ensures { Grows self.old self.new }
     {
         self.binders

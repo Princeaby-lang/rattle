@@ -28,7 +28,7 @@ from mathlib.Core.Data.Order.Lemmas use Std-refl_le
 use mathlib.Core.Data.Order.Lemmas.Std
 use mathlib.Core.Prelude
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Nat-dec_le, Nat-has_min, decide, decide-eq-true, of_decide-eq-true,
+    Bol-decidable_eq, Nat-dec_le, Nat-has_min, decide, decide-eq-true, of_decide-eq-true,
     if◌then◌else◌, ⟮◌，◌⟯
 use mathlib.Core.Prelude.Subtype
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
@@ -37,17 +37,17 @@ from mathlib.Core.Wf use Prod-well_founded_relation, size_of_wf_rel
 use mathlib.Core.Wf.WellFounded
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Subtype, ap, ap₂, by_em, dec, enc, false, in_all, in_eq, in_refl, obtain,
+    Bol, Coded, El, List, Subtype, ap, ap₂, by_em, dec, enc, false, in_all, in_eq, in_refl, obtain,
     obtain₂, or_elim, or_inl, or_inr, out_eq, out_false, out_or, refl, subst, suc, suppose_not, sym,
     true, witness₂, zero, Ω, ℕ, ∃₂, ◌++◌, ◌+◌, ◌/◌, ◌<ᵖ◌, ◌→ᵖ◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.List use [], ◌∷◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use eq-not_self, false-eq-true
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use false-or, not-false, or-eq-true, or-true
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use eq-not_self, false-eq-true
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use false-or, not-false, or-eq-true, or-true
 
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use
@@ -205,7 +205,7 @@ pub mod List where
     -- ### `List.zip_idx_le`
 
     pub zip_idx_le_trans :
-        {le : α → α → Bool} (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
+        {le : α → α → Bol} (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
         (a b c : α × ℕ)
         → zip_idx_le le a b ≡ true
         → zip_idx_le le b c ≡ true
@@ -214,10 +214,10 @@ pub mod List where
     zip_idx_le_trans {le} trans a b c h₁ h₂ =
         let ab : le a.0 b.0 ≡ true = dec (
           suppose_not
-            λ n. out_false (rw Bool.false-eq-true at (enc (rw (ite-eq_right n) at h₁)))) in
+            λ n. out_false (rw Bol.false-eq-true at (enc (rw (ite-eq_right n) at h₁)))) in
         let bc : le b.0 c.0 ≡ true = dec (
           suppose_not
-            λ n. out_false (rw Bool.false-eq-true at (enc (rw (ite-eq_right n) at h₂)))) in
+            λ n. out_false (rw Bol.false-eq-true at (enc (rw (ite-eq_right n) at h₂)))) in
         rw (ite-eq_left (enc (trans a.0 b.0 c.0 ab bc))) (
           by_em (El (le c.0 a.0 ≡ᵖ true))
             (λ ca.
@@ -232,7 +232,7 @@ pub mod List where
             λ n. rw (ite-eq_right n))
 
     pub zip_idx_le_total :
-        {le : α → α → Bool} (total : (a b : α) → le a b || le b a ≡ true) (a b : α × ℕ)
+        {le : α → α → Bol} (total : (a b : α) → le a b || le b a ≡ true) (a b : α × ℕ)
         → zip_idx_le le a b || zip_idx_le le b a ≡ true
     unfolding zip_idx_le
     zip_idx_le_total {le} total a b =
@@ -248,32 +248,32 @@ pub mod List where
                   λ l.
                     let e : decide (b.1 ≤ᵖ a.1) ≡ true =
                       out_eq (rw (← decide-eq-true-eq {p = b.1 ≤ᵖ a.1}) at l) in
-                    simp (ite-eq_left h1, ite-eq_left h2, e, Bool.or-true))
+                    simp (ite-eq_left h1, ite-eq_left h2, e, Bol.or-true))
               λ n2. simp (ite-eq_left h1, ite-eq_right n2))
           λ n1.
             let h2 : El (le b.0 a.0 ≡ᵖ true) =
               or_elim
-                (out_or (rw (Bool.or-eq-true (le a.0 b.0) (le b.0 a.0)) at (enc (total a.0 b.0))))
+                (out_or (rw (Bol.or-eq-true (le a.0 b.0) (le b.0 a.0)) at (enc (total a.0 b.0))))
                 (λ x. absurd (n1 x)) λ y. y in
-            simp (ite-eq_right n1, ite-eq_left h2, Bool.false-or)
+            simp (ite-eq_right n1, ite-eq_left h2, Bol.false-or)
 
     -- ### merge
 
-    pub cons-merge-cons : (s : α → α → Bool) (a b : α) (l r : List α)
+    pub cons-merge-cons : (s : α → α → Bol) (a b : α) (l r : List α)
         → merge_by (a ∷ l) (b ∷ r) s
           ≡ (if s a b ≡ᵖ true then a ∷ merge_by l (b ∷ r) s else b ∷ merge_by (a ∷ l) r s)
     unfolding merge_by merge-unary
     cons-merge-cons s a b l r = rw WellFounded.fix-eq
 
-    pub cons-merge-cons-pos : {a b : α} (s : α → α → Bool) (l r : List α) (h : s a b ≡ true)
+    pub cons-merge-cons-pos : {a b : α} (s : α → α → Bol) (l r : List α) (h : s a b ≡ true)
         → merge_by (a ∷ l) (b ∷ r) s ≡ a ∷ merge_by l (b ∷ r) s
     cons-merge-cons-pos {a} {b} s l r h = rw (cons-merge-cons s a b l r, ite-eq_left (enc h))
 
-    pub cons-merge-cons-neg : {a b : α} (s : α → α → Bool) (l r : List α) (h : s a b ≢ true)
+    pub cons-merge-cons-neg : {a b : α} (s : α → α → Bol) (l r : List α) (h : s a b ≢ true)
         → merge_by (a ∷ l) (b ∷ r) s ≡ b ∷ merge_by (a ∷ l) r s
     cons-merge-cons-neg s l r h = rw (cons-merge-cons, ite-eq_right λ e. h (out_eq e))
 
-  pub length-merge {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (s : α → α → Bool) (l r : List α)
+  pub length-merge {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (s : α → α → Bol) (l r : List α)
       → length (merge_by l r s) ≡ length l + length r
   length-merge s [] r = rw (nil-merge r) (sym (Nat.zero-add _))
   length-merge s (a ∷ l) [] = rw (merge_right (a ∷ l)) refl
@@ -283,7 +283,7 @@ pub mod List where
         λ q. rw (ite-eq_right q) (ap suc (length-merge s (a ∷ l) r) ∙ omega nat_arith))
 
   -- The elements of `List.merge_by xs ys le` are exactly the elements of `xs` and `ys`.
-  pub mem-merge {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool} {a : α} {xs ys : List α}
+  pub mem-merge {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol} {a : α} {xs ys : List α}
       → a ∈ merge_by xs ys le ↔ a ∈ xs ∨₁ a ∈ ys
   mem-merge {xs = []} = rw nil-merge (or_inr, λ o. or_elim o (λ m. absurd (not-mem-nil m)) λ m. m)
   mem-merge {xs = x ∷ xs} {ys = []} =
@@ -316,14 +316,14 @@ pub mod List where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub mem-merge_left :
-        {l : List α} {x : α} {r : List α} (s : α → α → Bool) (h : x ∈ l) → x ∈ merge_by l r s
+        {l : List α} {x : α} {r : List α} (s : α → α → Bol) (h : x ∈ l) → x ∈ merge_by l r s
     mem-merge_left s h = grind mem-merge
 
     pub mem-merge_right :
-        {r : List α} {x : α} {l : List α} (s : α → α → Bool) (h : x ∈ r) → x ∈ merge_by l r s
+        {r : List α} {x : α} {l : List α} (s : α → α → Bol) (h : x ∈ r) → x ∈ merge_by l r s
     mem-merge_right s h = mem-merge.1 (or_inr h)
 
-  pub merge_stable {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool} (xs ys : List (α × ℕ))
+  pub merge_stable {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol} (xs ys : List (α × ℕ))
       → ((x y : α × ℕ) → x ∈ xs → y ∈ ys → x.1 ≤ y.1)
       → map (λ x. x.0) (merge_by xs ys (zip_idx_le le))
         ≡ merge_by (map (λ x. x.0) xs) (map (λ x. x.0) ys) le
@@ -341,7 +341,7 @@ pub mod List where
                 merge_stable (p ∷ xs) ys λ x y mx my. h x y mx (mem-cons_of_mem q my), map-cons)
               refl)
     where
-      bf : (b : Bool) → ¬ El (b ≡ᵖ true) → false ≡ b
+      bf : (b : Bol) → ¬ El (b ≡ᵖ true) → false ≡ b
       bf false n = refl
       bf true n = absurd (n in_refl)
 
@@ -360,7 +360,7 @@ pub mod List where
   -- If the ordering relation `le` is transitive and total (i.e. `le a b || le b a` for all `a, b`)
   -- then the `List.merge` of two sorted lists is sorted.
   pub pairwise_merge {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol}
       (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
       (total : (a b : α) → le a b || le b a ≡ true) (l₁ l₂ : List α)
       (h₁ : Pairwise (λ a b. le a b ≡ᵖ true) l₁) (h₂ : Pairwise (λ a b. le a b ≡ᵖ true) l₂)
@@ -388,11 +388,11 @@ pub mod List where
                   (rel_of_Pairwise-cons h₂))
               (pairwise_merge trans total (x ∷ l₁) l₂ h₁ (Pairwise-tail h₂))))
     where
-      orr : (c d : Bool) → c ≢ true → c || d ≡ true → d ≡ true
+      orr : (c d : Bol) → c ≢ true → c || d ≡ true → d ≡ true
       orr true d n _ = absurd (n refl)
-      orr false d _ e = sym (Bool.false-or d) ∙ e
+      orr false d _ e = sym (Bol.false-or d) ∙ e
 
-  pub merge_of_le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool} {xs ys : List α}
+  pub merge_of_le {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol} {xs ys : List α}
       → ((a b : α) → a ∈ xs → b ∈ ys → le a b ≡ true)
       → merge_by xs ys le ≡ xs ++ ys
   merge_of_le {xs = []} {ys} h = nil-merge ys
@@ -402,7 +402,7 @@ pub mod List where
           merge_of_le {xs = xs} {ys = y ∷ ys} λ a b ma. h a b (mem-cons_of_mem x ma))
         refl
 
-  pub merge-perm-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (le : α → α → Bool) {xs ys : List α}
+  pub merge-perm-append {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (le : α → α → Bol) {xs ys : List α}
       → merge_by xs ys le ~ xs ++ ys
   merge-perm-append {α} le {xs} {ys} = go xs ys
     where
@@ -418,7 +418,7 @@ pub mod List where
 
   pub mod Perm where
     pub merge {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ r₁ r₂ : List α} (s₁ s₂ : α → α → Bool) (hl : l₁ ~ l₂)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ r₁ r₂ : List α} (s₁ s₂ : α → α → Bol) (hl : l₁ ~ l₂)
         (hr : r₁ ~ r₂)
         → List.merge_by l₁ r₁ s₁ ~ List.merge_by l₂ r₂ s₂
     merge s₁ s₂ hl hr =
@@ -427,11 +427,11 @@ pub mod List where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- ### `List.merge_sort`
 
-    pub merge_sort-nil : {r : α → α → Bool} → merge_sort_by [] r ≡ []
+    pub merge_sort-nil : {r : α → α → Bol} → merge_sort_by [] r ≡ []
     unfolding merge_sort_by merge_sort-unary
     merge_sort-nil = refl
 
-    pub merge_sort-singleton : {r : α → α → Bool} (a : α) → merge_sort_by (a ∷ []) r ≡ a ∷ []
+    pub merge_sort-singleton : {r : α → α → Bol} (a : α) → merge_sort_by (a ∷ []) r ≡ a ∷ []
     unfolding merge_sort_by merge_sort-unary
     merge_sort-singleton a = refl
 
@@ -439,7 +439,7 @@ pub mod List where
     -- list. A split into contiguous halves is balanced when the first half has the same length
     -- as the second, or is one element longer.
     pub merge_sort-append :
-        {le : α → α → Bool} (l₁ l₂ : List α) (h₁ : length l₂ ≤ length l₁)
+        {le : α → α → Bol} (l₁ l₂ : List α) (h₁ : length l₂ ≤ length l₁)
         (h₂ : length l₁ ≤ length l₂ + 1)
         → merge_sort_by (l₁ ++ l₂) le ≡ merge_by (merge_sort_by l₁ le) (merge_sort_by l₂ le) le
     unfolding merge_sort_by merge_sort-unary
@@ -453,11 +453,11 @@ pub mod List where
             → (length (x ∷ y ∷ xs) + 1) / 2 ≡ length P
             → merge_sort_by (x ∷ y ∷ xs) le ≡ merge_by (merge_sort_by P le) (merge_sort_by Q le) le
         fin x y xs P Q e1 e2 =
-            WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bool} (λ z. length z.0)
+            WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bol} (λ z. length z.0)
               (λ p.
                 elim p.0
                   as (λ w.
-                    ((q : PSigma λ _. α → α → Bool)
+                    ((q : PSigma λ _. α → α → Bol)
                       → InvImage ◌<ᵖ◌ (λ z. length z.0) q (w, p.1)
                       → List α)
                     → List α) [
@@ -465,7 +465,7 @@ pub mod List where
                       | ◌∷◌ c t ↦
                           elim t
                             as (λ w.
-                              ((q : PSigma λ _. α → α → Bool)
+                              ((q : PSigma λ _. α → α → Bol)
                                 → InvImage ◌<ᵖ◌ (λ z. length z.0) q (c ∷ w, p.1)
                                 → List α)
                               → List α) [
@@ -519,13 +519,13 @@ pub mod List where
             let la : length (p ++ q) ≡ length p + length q = length-append in
             fin a b (p ++ q) (a ∷ b ∷ p) q refl (omega nat_arith)
 
-    pub merge_sort-pair : {le : α → α → Bool} (a b : α)
+    pub merge_sort-pair : {le : α → α → Bol} (a b : α)
         → merge_sort_by (a ∷ b ∷ []) le ≡ (if le a b ≡ᵖ true then a ∷ b ∷ [] else b ∷ a ∷ [])
     merge_sort-pair {le} a b =
         rw (merge_sort-singleton a, merge_sort-singleton b, cons-merge-cons, nil-merge, merge_right)
           at (merge_sort-append {le = le} (a ∷ []) (b ∷ []) (Std.le_refl 1) (omega nat_arith))
 
-    pub merge_sort-perm : (l : List α) (le : α → α → Bool) → merge_sort_by l le ~ l
+    pub merge_sort-perm : (l : List α) (le : α → α → Bol) → merge_sort_by l le ~ l
     unfolding merge_sort_by merge_sort-unary Nat.pred Nat.sub
     merge_sort-perm l le = go (length l) l (omega nat_arith)
       where
@@ -539,11 +539,11 @@ pub mod List where
                   (merge_sort_by (MergeSort.split_in_two (L a b xs)).1.0 le)
                   le
         E a b xs =
-            WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bool} (λ x. length x.0)
+            WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bol} (λ x. length x.0)
               (λ x.
                 elim x.0
                   as (λ x''.
-                    ((y : PSigma λ x3. α → α → Bool)
+                    ((y : PSigma λ x3. α → α → Bol)
                       → CoreCore.InvImage mathlib.Base.Notation.◌<ᵖ◌ (λ x3. length x3.0) y
                           (x'', x.1)
                       → List α)
@@ -552,7 +552,7 @@ pub mod List where
                       | ◌∷◌ head tail ↦
                           elim tail
                             as (λ x''.
-                              ((y : PSigma λ x3. α → α → Bool)
+                              ((y : PSigma λ x3. α → α → Bol)
                                 → CoreCore.InvImage mathlib.Base.Notation.◌<ᵖ◌ (λ x3. length x3.0) y
                                     (head ∷ x'', x.1)
                                 → List α)
@@ -595,10 +595,10 @@ pub mod List where
                   (Perm.of_eq (MergeSort.split_in_two-fst-append-split_in_two-snd _))))
 
     pub length-merge_sort :
-        {le : α → α → Bool} (l : List α) → length (merge_sort_by l le) ≡ length l
+        {le : α → α → Bol} (l : List α) → length (merge_sort_by l le) ≡ length l
     length-merge_sort l = search (merge_sort-perm, Perm.length-eq)
 
-    pub mem-merge_sort : {le : α → α → Bool} {a : α} {l : List α} → a ∈ merge_sort_by l le ↔ a ∈ l
+    pub mem-merge_sort : {le : α → α → Bol} {a : α} {l : List α} → a ∈ merge_sort_by l le ↔ a ∈ l
     mem-merge_sort = search (merge_sort-perm, Perm.mem_iff)
 
   pub mod Pairwise where
@@ -609,7 +609,7 @@ pub mod List where
     -- The comparison function need not be irreflexive, i.e. `le a b` and `le b a` is allowed even
     -- when `a ≢ b`.
     pub merge_sort {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bool}
+        {α : Type ℓ} ⦃cα : Coded α⦄ {le : α → α → Bol}
         (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
         (total : (a b : α) → le a b || le b a ≡ true) (l : List α)
         → Pairwise (λ a b. le a b ≡ᵖ true) (List.merge_sort_by l le)
@@ -628,11 +628,11 @@ pub mod List where
             let lr = MergeSort.split_in_two (a ∷ b ∷ xs, in_refl) in
             let e : List.merge_sort_by (a ∷ b ∷ xs) le
                 ≡ merge_by (List.merge_sort_by lr.0.0 le) (List.merge_sort_by lr.1.0 le) le =
-              WellFounded.Nat.fix-eq {α = PSigma λ (_ : List α). α → α → Bool} (λ x. length x.0)
+              WellFounded.Nat.fix-eq {α = PSigma λ (_ : List α). α → α → Bol} (λ x. length x.0)
                 (λ x.
                   elim x.0
                     as (λ z.
-                      ((y : PSigma λ (_ : List α). α → α → Bool)
+                      ((y : PSigma λ (_ : List α). α → α → Bol)
                         → El (InvImageᵖ ◌<ᵖ◌ (λ x. length x.0) y (z, x.1))
                         → List α)
                       → List α) [
@@ -640,7 +640,7 @@ pub mod List where
                         | hd ∷ tl ↦
                             elim tl
                               as (λ z.
-                                ((y : PSigma λ (_ : List α). α → α → Bool)
+                                ((y : PSigma λ (_ : List α). α → α → Bol)
                                   → El (InvImageᵖ ◌<ᵖ◌ (λ x. length x.0) y (hd ∷ z, x.1))
                                   → List α)
                                 → List α) [
@@ -658,7 +658,7 @@ pub mod List where
                 (ih lr.1.0 (rw (out_eq lr.1.1) (omega nat_arith))))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    mod _ {le : α → α → Bool} where
+    mod _ {le : α → α → Bol} where
       -- If the input list is already sorted, then `List.merge_sort` does not change the list.
       pub merge_sort_of_Pairwise :
           {l : List α} → Pairwise (λ a b. le a b ≡ᵖ true) l → merge_sort_by l le ≡ l
@@ -675,11 +675,11 @@ pub mod List where
                     (merge_sort_by (MergeSort.split_in_two (L a b xs)).1.0 le)
                     le
           eqn a b xs =
-              WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bool} (λ x. length x.0)
+              WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bol} (λ x. length x.0)
                 (λ x.
                   elim x.0
                     as (λ x''.
-                      ((y : PSigma λ x3. α → α → Bool)
+                      ((y : PSigma λ x3. α → α → Bol)
                         → CoreCore.InvImage mathlib.Base.Notation.◌<ᵖ◌ (λ x3. length x3.0) y
                             (x'', x.1)
                         → List α)
@@ -688,7 +688,7 @@ pub mod List where
                         | ◌∷◌ head tail ↦
                             elim tail
                               as (λ x''.
-                                ((y : PSigma λ x3. α → α → Bool)
+                                ((y : PSigma λ x3. α → α → Bol)
                                   → CoreCore.InvImage mathlib.Base.Notation.◌<ᵖ◌ (λ x3. length x3.0)
                                       y (head ∷ x'', x.1)
                                   → List α)
@@ -760,12 +760,12 @@ pub mod List where
               let Z = zip_idx_le le in
               let k = i + (length xs + 3) / 2 in
               ap (map λ x. x.0) (
-                WellFounded.Nat.fix-eq {α = PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bool}
+                WellFounded.Nat.fix-eq {α = PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bol}
                   {motive = λ _. List (α × ℕ)} (λ w. length w.0)
                   (λ x.
                     elim x.0
                       as (λ z.
-                        ((y : PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bool)
+                        ((y : PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bol)
                           → InvImage ◌<ᵖ◌ (λ w. length w.0) y (z, x.1)
                           → List (α × ℕ))
                         → List (α × ℕ)) [
@@ -773,7 +773,7 @@ pub mod List where
                           | p ∷ t ↦
                               elim t
                                 as (λ z.
-                                  ((y : PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bool)
+                                  ((y : PSigma λ (_ : List (α × ℕ)). α × ℕ → α × ℕ → Bol)
                                     → InvImage ◌<ᵖ◌ (λ w. length w.0) y (p ∷ z, x.1)
                                     → List (α × ℕ))
                                   → List (α × ℕ)) [
@@ -794,12 +794,12 @@ pub mod List where
               ∙ ap₂ (λ u v. merge_by u v le) (go n i S.0.0 (omega nat_arith))
                   (go n k S.1.0 (omega nat_arith))
               ∙ sym (
-                  WellFounded.Nat.fix-eq {α = PSigma λ (_ : List α). α → α → Bool}
+                  WellFounded.Nat.fix-eq {α = PSigma λ (_ : List α). α → α → Bol}
                     {motive = λ _. List α} (λ w. length w.0)
                     (λ x.
                       elim x.0
                         as (λ z.
-                          ((y : PSigma λ (_ : List α). α → α → Bool)
+                          ((y : PSigma λ (_ : List α). α → α → Bol)
                             → InvImage ◌<ᵖ◌ (λ w. length w.0) y (z, x.1)
                             → List α)
                           → List α) [
@@ -807,7 +807,7 @@ pub mod List where
                             | p ∷ t ↦
                                 elim t
                                   as (λ z.
-                                    ((y : PSigma λ (_ : List α). α → α → Bool)
+                                    ((y : PSigma λ (_ : List α). α → α → Bol)
                                       → InvImage ◌<ᵖ◌ (λ w. length w.0) y (p ∷ z, x.1)
                                       → List α)
                                     → List α) [
@@ -838,7 +838,7 @@ pub mod List where
           (total : (a b : α) → le a b || le b a ≡ true) (a : α) (l : List α)
           → ∃₂ λ (l₁ l₂ : List α).
             merge_sort_by (a ∷ l) le ≡ l₁ ++ a ∷ l₂
-            × (merge_sort_by l le ≡ l₁ ++ l₂ × ((b : α) → b ∈ l₁ → Bool.not (le a b) ≡ true))
+            × (merge_sort_by l le ≡ l₁ ++ l₂ × ((b : α) → b ∈ l₁ → Bol.not (le a b) ≡ true))
       unfolding zip_idx_le
       merge_sort-cons trans total a l = obtain₂ (append_of_mem m₁) λ l₁ l₂ h.
           let L = zip_idx_le le in
@@ -874,12 +874,12 @@ pub mod List where
           witness₂ (P l₁) (P l₂) (sym merge_sort-zip_idx ∙ ap P h ∙ map-append,
             (sym (merge_sort-zip_idx-go 1 l) ∙ ap P E ∙ map-append,
             λ b m. obtain (mem-map.0 m) λ x hx.
-              subst (λ c. Bool.not (le a c) ≡ true) hx.1
+              subst (λ c. Bol.not (le a c) ≡ true) hx.1
                 (key2 (le x.0 a) (le a x.0) x.1
                   (dec (Pairwise.rel_of_mem-append pw (mem-map_of_mem hx.0) mem-cons_self))
                   (out_eq (Pairwise.rel_of_mem-append s hx.0 mem-cons_self)))))
         where
-          T : Bool → Type 0
+          T : Bol → Type 0
           T true = ⊥
           T false = Unit
 
@@ -889,7 +889,7 @@ pub mod List where
           m₁ : ◌∈◌ {α = α × ℕ} (a, 0) (merge_sort_by (zip_idx_from (a ∷ l) 0) (zip_idx_le le))
           m₁ = (mem-merge_sort).1 (rw zip_idx-cons mem-cons_self)
 
-          key : (u' v : Bool) (i j : ℕ)
+          key : (u' v : Bol) (i j : ℕ)
               → (if u' ≡ᵖ true then if v ≡ᵖ true then decide (i ≤ᵖ j) else true else false) ≡ true
               → (if v ≡ᵖ true then if u' ≡ᵖ true then decide (j ≤ᵖ i) else true else false) ≡ true
               → i ≡ j
@@ -897,11 +897,11 @@ pub mod List where
           key true false i j h₁ h₂ = absurd (subst T h₂ tt)
           key false v i j h₁ h₂ = absurd (subst T h₁ tt)
 
-          key2 : (u' v : Bool) (i : ℕ)
+          key2 : (u' v : Bol) (i : ℕ)
               → i ≢ 0
               → (if u' ≡ᵖ true then if v ≡ᵖ true then decide (i ≤ᵖ 0) else true else false) ≡ true
-              → Bool.not v ≡ true
-          key2 u' false i n h = Bool.not-false
+              → Bol.not v ≡ true
+          key2 u' false i n h = Bol.not-false
           key2 true true i n h =
               let hi : i ≤ 0 = of_decide-eq-true h in absurd (n (omega nat_arith))
           key2 false true i n h = absurd (subst T h tt)
@@ -909,7 +909,7 @@ pub mod List where
     -- Another statement of stability of merge sort. If `c` is a sorted sublist of `l`, then `c` is
     -- still a sublist of `List.merge_sort_by l le`.
     pub sublist-merge_sort :
-        {le : α → α → Bool} {xs : List α}
+        {le : α → α → Bol} {xs : List α}
         (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
         (total : (a b : α) → le a b || le b a ≡ true) {ys : List α}
         → Pairwise (λ a b. le a b ≡ᵖ true) ys
@@ -931,15 +931,15 @@ pub mod List where
                 Sublist.cons_cons a (
                   Sublist.of_sublist-append_right
                     (λ b m₁ m₃.
-                      (Bool.eq-not_self true).0
-                        (sym (hx.1.1 b m₃) ∙ ap Bool.not (out_eq (rel_of_Pairwise-cons hp m₁))))
+                      (Bol.eq-not_self true).0
+                        (sym (hx.1.1 b m₃) ∙ ap Bol.not (out_eq (rel_of_Pairwise-cons hp m₁))))
                     (rw hx.1.0 at h')))).out)
         ⬝ h₁.out)
 
     -- Another statement of stability of merge sort. If a pair `a ∷ b ∷ []` is a sublist of `l` and
     -- `le a b`, then `a ∷ b ∷ []` is still a sublist of `List.merge_sort_by l le`.
     pub pair-sublist-merge_sort :
-        {le : α → α → Bool} {a b : α} {l : List α}
+        {le : α → α → Bol} {a b : α} {l : List α}
         (trans : (a b c : α) → le a b ≡ true → le b c ≡ true → le a c ≡ true)
         (total : (a b : α) → le a b || le b a ≡ true) (hab : le a b ≡ true) (h : a ∷ b ∷ [] <+ l)
         → a ∷ b ∷ [] <+ merge_sort_by l le
@@ -947,8 +947,8 @@ pub mod List where
         sublist-merge_sort trans total (Pairwise.pair.1 (in_eq hab)) h
 
   pub map-merge {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {r : α → α → Bool}
-      {s : β → β → Bool} {l l' : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {f : α → β} {r : α → α → Bol}
+      {s : β → β → Bol} {l l' : List α}
       (hl : (a : α) → a ∈ l → (b : α) → b ∈ l' → r a b ≡ s (f a) (f b))
       → map f (merge_by l l' r) ≡ merge_by (map f l) (map f l') s
   map-merge {l = []} hl = simp (nil-merge, map-nil) refl
@@ -967,7 +967,7 @@ pub mod List where
                 (map-merge {l = a ∷ l} {l' = l'} λ x hx y hy. hl x hx y (mem-cons.1 (or_inr hy)))))
 
   pub map-merge_sort {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {r : α → α → Bool} {s : β → β → Bool}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {r : α → α → Bol} {s : β → β → Bol}
       {f : α → β} {l : List α} (hl : (a : α) → a ∈ l → (b : α) → b ∈ l → r a b ≡ s (f a) (f b))
       → map f (merge_sort_by l r) ≡ merge_sort_by (map f l) s
   unfolding merge_sort_by merge_sort-unary
@@ -980,11 +980,11 @@ pub mod List where
                 (merge_sort_by (drop ((length (x ∷ y ∷ t) + 1) / 2) (x ∷ y ∷ t)) r)
                 r
       eA x y t =
-          WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bool} (λ p. length p.0)
+          WellFounded.Nat.fix-eq {α = PSigma λ _. α → α → Bol} (λ p. length p.0)
             (λ p.
               elim p.0
                 as (λ z.
-                  ((q : PSigma λ _. α → α → Bool)
+                  ((q : PSigma λ _. α → α → Bol)
                     → InvImage ◌<ᵖ◌ (λ w. length w.0) q (z, p.1)
                     → List α)
                   → List α) [
@@ -992,7 +992,7 @@ pub mod List where
                     | ◌∷◌ h u ↦
                         elim u
                           as (λ z.
-                            ((q : PSigma λ _. α → α → Bool)
+                            ((q : PSigma λ _. α → α → Bol)
                               → InvImage ◌<ᵖ◌ (λ w. length w.0) q (h ∷ z, p.1)
                               → List α)
                             → List α) [
@@ -1026,11 +1026,11 @@ pub mod List where
                 (merge_sort_by (drop ((length (x ∷ y ∷ t) + 1) / 2) (x ∷ y ∷ t)) s)
                 s
       eB x y t =
-          WellFounded.Nat.fix-eq {α = PSigma λ _. β → β → Bool} (λ p. length p.0)
+          WellFounded.Nat.fix-eq {α = PSigma λ _. β → β → Bol} (λ p. length p.0)
             (λ p.
               elim p.0
                 as (λ z.
-                  ((q : PSigma λ _. β → β → Bool)
+                  ((q : PSigma λ _. β → β → Bol)
                     → InvImage ◌<ᵖ◌ (λ w. length w.0) q (z, p.1)
                     → List β)
                   → List β) [
@@ -1038,7 +1038,7 @@ pub mod List where
                     | ◌∷◌ h u ↦
                         elim u
                           as (λ z.
-                            ((q : PSigma λ _. β → β → Bool)
+                            ((q : PSigma λ _. β → β → Bol)
                               → InvImage ◌<ᵖ◌ (λ w. length w.0) q (h ∷ z, p.1)
                               → List β)
                             → List β) [

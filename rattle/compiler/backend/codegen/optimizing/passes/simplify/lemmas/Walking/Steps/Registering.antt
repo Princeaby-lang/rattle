@@ -41,16 +41,16 @@ from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use known
 from Rattle.walk_theory.specs.Facts use AllHold, Fact, Holds, Known as Fact_known, current, is
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from native.List use length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Std-Option, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- what is read of a word turns on the scope alone
-Expr-Agrees : (sc : ℕ → Bool) (e : Expr) (area : ℕ) (ρ τ : Regs) (m : Mem)
+Expr-Agrees : (sc : ℕ → Bol) (e : Expr) (area : ℕ) (ρ τ : Regs) (m : Mem)
     → All (Has sc) (inputs (inst_of e no_reg))
     → Agrees sc ρ τ
     → expr_word e area τ m ≡ expr_word e area ρ m
@@ -61,9 +61,9 @@ Expr-Agrees sc e area ρ τ m has agrees =
           (λ o h. Agrees-Has sc ρ τ o h agrees) has))
       refl
 
-pub Bool-cases : (b : Bool) → (b ≡ false) ⊎ (b ≡ true)
-Bool-cases true = inr refl
-Bool-cases false = inl refl
+pub Bol-cases : (b : Bol) → (b ≡ false) ⊎ (b ≡ true)
+Bol-cases true = inr refl
+Bol-cases false = inl refl
 
 -- ---- steps
 pub Stepped-Narrows : (w w' : Walk) (o : Operand) (k : Known) → Narrows w w' o k → Stepped w w'
@@ -110,7 +110,7 @@ Stepped-Noted w w' key value noted =
     }
 
 pub Extended-push : (f : Func) (i : Inst) → f.ninsts < length f.insts → Extended f (push_row f i)
-Extended-push f i room = record {
+Extended-push f i rom = record {
   rows = omega;
   kept = λ x l. get_or-set_other f.insts f.ninsts x i Inst.Nop λ e. omega e;
   classes = λ r l. refl;
@@ -132,7 +132,7 @@ pub Stepped-Pushed : (w w' : Walk) (inst : Inst) (dst : Reg) (k : Known)
 Stepped-Pushed w w' inst dst k sized p =
     let table_is = p.table in
     let either : ((out_of w').full ≡ false) ⊎ ((out_of w').full ≡ true) =
-      Bool-cases (out_of w').full in
+      Bol-cases (out_of w').full in
     record {
       fixed = p.fixed;
       nlog = elim either [ inl e ↦ rw (p.wrote e).nlog omega | inr e ↦ rw (p.stays e) omega ];
@@ -224,7 +224,7 @@ pub Registered-made : (w w₁ w₂ w₃ w₄ : Walk) (dest : Dest) (e e' : Expr)
     → dst.id < (out_of w₄).nregs
     → HeldExpr w w₁ e e'
     → Stepped w₁ w₂
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → (out_of w₂).full ≡ false
         → ToldAt fs sc w₁
         → Open sc (out_of w₁) dest
@@ -237,7 +237,7 @@ Registered-made w w₁ w₂ w₃ w₄ dest e e' dst k ok₃ ok₄ low h s₂ tar
     let s₃ = Stepped-Noted w₂ w₃ (Key.Pure e) (Operand.Reg dst) noted in
     let s₄ = Stepped-Pushed w₃ w₄ (inst_of e' dst) dst k ok₃.readable.sized pushed in
     let s₂₄ = Stepped-then w₁ w₂ w₄ s₂ (Stepped-then w₂ w₃ w₄ s₃ s₄) in
-    let made : (whole : (out_of w₄).full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+    let made : (whole : (out_of w₄).full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
           (told : ToldAt fs sc w) (op : Open sc (out_of w) dest) (pre : Worded e k fs sc)
         → Gave fs sc w w₄ dest (expr_word e) (Operand.Reg dst) =
       λ whole fs sc told op pre.
@@ -293,7 +293,7 @@ held_number w w' dest n k r eq h = record {
 }
 
 -- lines that gave a word, as lines that only run
-unfoldable pub held_of : (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (o r : Operand)
+unfoldable pub held_of : (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (o r : Operand)
     → Gave fs sc w w' Dest.Fresh (operand_word o) r
     → Held fs sc w w'
 held_of fs sc w w' o r g = record {
@@ -322,7 +322,7 @@ held_of fs sc w w' o r g = record {
 
 -- no lines
 unfoldable pub no_lines :
-    (fs : List Fact) (sc : ℕ → Bool) (w : Walk) → ToldAt fs sc w → Held fs sc w w
+    (fs : List Fact) (sc : ℕ → Bol) (w : Walk) → ToldAt fs sc w → Held fs sc w w
 no_lines fs sc w told = Gave-read fs sc w Dest.Fresh no_word (Operand.Imm 0) told omega (
     Gets-none (current w.version.nth ∷ fs) no_word (Operand.Imm 0)
       λ area ρ ρ' ε m under v e. some-injective _ _ e)
@@ -416,7 +416,7 @@ held_test_Int w w' c wd l r o live h = record {
 pub Targets-of : (w w₂ : Walk) (dest : Dest) (dst : Reg)
     → Targeted w w₂ dest dst
     → length (roles_of w).of ≡ REGS
-    → (fs : List Fact) (sc : ℕ → Bool) → (out_of w₂).full ≡ false
+    → (fs : List Fact) (sc : ℕ → Bol) → (out_of w₂).full ≡ false
     → ToldAt fs sc w
     → Open sc (out_of w) dest
     → Targets fs sc w w₂ dest dst

@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Which bodies of constants are expressions whose value a proof can compute, on every target.
+//! Which bodies of constants are expressions whose value a prof can compute, on every target.
 
 ghost { from Rattle.body.specs.Ranges use HasVariable };
 
 use base::ItemId;
 use body::{BinaryOp, Callee, Place, Point, Ranged, Rvalue, Statement, Step, UnaryOp, Variable};
 use statements::Summaries;
-use types::{Access, ClosedItems, Head, IntTy, KindRef, LangItem, ProofView, Scalar};
+use types::{Access, ClosedItems, Head, IntTy, KindRef, LangItem, ProfView, Scalar};
 
 /// The other constants that such a body uses.
 #[never_panics]
@@ -63,12 +63,12 @@ fn has_plain_places(
     function: Ranged<'_>,
     krate: &str,
     described: &[ItemId],
-) -> bool {
+) -> bol {
     let places = function.places();
     for index in 0..places.len() {
         let place = Place::from_index(index);
         let is_plain = match places.split(place) {
-            None => !function.declaration(places.root(place)).site.has_name(),
+            None => !function.declaration(places.rot(place)).site.has_name(),
             Some((_, Step::Deref)) => true,
             Some((parent, Step::Field(_))) => is_record(
                 items,
@@ -88,7 +88,7 @@ fn has_plain_places(
 
 /// Whether a goal sees its values as records of their fields.
 #[never_panics]
-fn is_record(items: ClosedItems<'_>, head: Head, krate: &str, described: &[ItemId]) -> bool {
+fn is_record(items: ClosedItems<'_>, head: Head, krate: &str, described: &[ItemId]) -> bol {
     let Head::Named(id) = head else {
         return head == Head::Tuple;
     };
@@ -96,13 +96,13 @@ fn is_record(items: ClosedItems<'_>, head: Head, krate: &str, described: &[ItemI
         return false;
     };
     !statements::is_recursive(it)
-        && (it.get().proof_view() == ProofView::Plain
+        && (it.get().prof_view() == ProfView::Plain
             || it.item().krate() == krate && !described.contains(&id))
 }
 
 /// `word` is the result's type, if that is a `usize` or an `isize`.
 #[never_panics]
-fn computes(value: Rvalue, word: Option<IntTy>) -> bool {
+fn computes(value: Rvalue, word: Option<IntTy>) -> bol {
     match value {
         Rvalue::Unary(UnaryOp::Not, _) | Rvalue::Binary(BinaryOp::Shl, ..) => word.is_none(),
         Rvalue::Binary(BinaryOp::Shr | BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor, ..) =>

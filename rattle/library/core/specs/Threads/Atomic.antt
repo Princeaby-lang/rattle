@@ -22,12 +22,12 @@ from RattleOwnership.Name use Name, concrete_of
 from RattleOwnership.Needs use Needs
 from RattleOwnership.References use reference
 from RattleOwnership.Values use
-    IsPlace, bool_type, field_pointer, raw_pointer_type, type_size, unit_type
+    IsPlace, bol_type, field_pointer, raw_pointer_type, type_size, unit_type
 from RattleOwnership.Word use fseen
 from RattleSpecs.Forms.Picking use Contract, contract, row_of
 from RattleTriples.State.Messages use AtomicStep, messages_after, stored_by
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -36,7 +36,7 @@ pub data Method : Type 0 where
   load store swap fetch_add exchange : Method
 
 -- `SeqCst` is the last of `Ordering`'s five variants.
-abbrev pub is_seq_cst : (variant : ℕ) → Bool
+abbrev pub is_seq_cst : (variant : ℕ) → Bol
 is_seq_cst order = eqb order 4
 
 abbrev pub contains {𝓁} : (self word : Value) → Formula {𝓁}
@@ -70,11 +70,11 @@ mod _ ⦃kind : Kind⦄ where
   operands (adds n) = [ n ]
   operands (exchanges expected n) = [ expected, n ]
 
-  abbrev pub is_read : Operation → Bool
+  abbrev pub is_read : Operation → Bol
   is_read (stores _) = false
   is_read _ = true
 
-  abbrev pub matches : (old expected : Content) → Bool
+  abbrev pub matches : (old expected : Content) → Bol
   matches old expected = eqb (kind.bits old) (kind.bits expected)
 
   abbrev pub new_content : Operation → (old : Content) → Option Content
@@ -84,7 +84,7 @@ mod _ ⦃kind : Kind⦄ where
   new_content (adds n) old = some (kind.sum old n)
   new_content (exchanges expected n) old = cond (matches old expected) (some n) none
 
-  abbrev pub FindsLatest : Writers → Operation → (is_seq_cst : Bool) → Type 0
+  abbrev pub FindsLatest : Writers → Operation → (is_seq_cst : Bol) → Type 0
   FindsLatest only_updates (swaps _) _ = Unit {0}
   FindsLatest only_updates (adds _) _ = Unit {0}
   FindsLatest only_updates _ _ = ⊥
@@ -117,7 +117,7 @@ mod _ ⦃kind : Kind⦄ where
       flaw (Content × View) (λ (old, W). before action K old W ⋆ P)
         λ (old, W). fat W (K old) ⋆ if_written (new_content action old) K ⋆ Q old
 
-  abbrev pub Finding : (expected : Content) (is_match : Bool) → Type 0
+  abbrev pub Finding : (expected : Content) (is_match : Bol) → Type 0
   Finding expected is_match = (old : Content) × View × (matches old expected ≡ is_match)
 
   -- An exchange that writes has found the latest value. One that doesn't may have found any.
@@ -131,7 +131,7 @@ mod _ ⦃kind : Kind⦄ where
           λ z. fat z.1 (K z.0) ⋆ Q z.0
 
   -- Which of the three a caller may use.
-  pub data MayUse {𝓁} (action : Operation) (is_seq_cst : Bool) (P : Formula {𝓁}) (Q : Content → Formula {𝓁})
+  pub data MayUse {𝓁} (action : Operation) (is_seq_cst : Bol) (P : Formula {𝓁}) (Q : Content → Formula {𝓁})
       : AtomicInvariant {𝓁} → Formula {𝓁} → Type (𝓁 + 1) where
     on_latest : (writers : Writers) (I K : Content → Formula {𝓁})
         → FindsLatest writers action is_seq_cst
@@ -177,7 +177,7 @@ mod _ ⦃kind : Kind⦄ where
   content_in self = kind.content (only_field (only_field self))
 
 mod _ {𝓁} ⦃D : Declarations⦄ where
-  -- Another crate's proofs can't see an atomic's private field, so making one tells them its layout.
+  -- Another crate's profs can't see an atomic's private field, so making one tells them its layout.
   abbrev pub is_made_from : (self : Concrete) (result word : Value) → Formula {𝓁}
   is_made_from self result word =
       ftruth (IsJustItsContent self × (only_field (only_field result) ≡ word))
@@ -359,9 +359,9 @@ mod _ {𝓁} ⦃D : Declarations⦄ where
 -- The rows of the test in a pointer's `compare_exchange`.
 abbrev pub address_test {𝓁} : Needs → Lifetime → (one other : Pointer) → Contract {𝓁, 𝓁}
 address_test needs κ one other =
-    contract [ raw_pointer_type, raw_pointer_type ] bool_type (Unit {𝓁})
+    contract [ raw_pointer_type, raw_pointer_type ] bol_type (Unit {𝓁})
       (λ _. [ ptr one, ptr other ]) (λ _. needs) (λ _. κ) (λ _. ftrue)
-      λ _ result. ftruth (result ≡ Value.bool (eqb one.address other.address))
+      λ _ result. ftruth (result ≡ Value.bol (eqb one.address other.address))
 
 pub data ComparesAddresses {𝓁} (asked : Asked) : Row {𝓁} → Type (𝓁 + 1) where
   address_row : (κ : Lifetime) (one other : Pointer)

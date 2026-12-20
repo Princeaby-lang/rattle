@@ -40,13 +40,13 @@ from Rattle.x64_refinement.specs.Internal.Uses use arms_uses, body_uses
 from RattleDenotation.Context use as_bits
 from RattleDenotation.Denotation use and_then, run_arms, run_body
 from RattleDenotation.Expressions use read
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use bind, find, is_some
 use RattleLanguage.Syntax as Mir
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -114,17 +114,17 @@ only_otherwise _ _ _ _ _ _ _ cases _ walks may walking covers =
       arrive _ arm refl
         λ _ _ _ _ _ _ is_arm used. let (it, resumes) = is_arm used in (λ _. it, resumes))
 
-chooses_by_key :
+choses_by_key :
     (keys : List ℕ) (to : Label) (others : List Choice) (default : Otherwise) (bits : ℕ)
     → chosen (choices_for keys to ++ others) default bits
       ≡ cond (is_some (find (eqb bits) keys)) (Otherwise.Goto to) (chosen others default bits)
-chooses_by_key [] _ _ _ _ = refl
-chooses_by_key (key ∷ keys) to others default bits =
+choses_by_key [] _ _ _ _ = refl
+choses_by_key (key ∷ keys) to others default bits =
     by_test (eqb bits key)
       (λ same. let flipped : eqb key bits ≡ true = grind_qf only same in rw (same, flipped) refl)
       λ differs.
         let flipped : eqb key bits ≡ false = grind_qf only differs in
-        rw (differs, flipped) (chooses_by_key keys to others default bits)
+        rw (differs, flipped) (choses_by_key keys to others default bits)
 
 arm_goes_on :
     (pass other : Lowering) (there : Loans) (end later : Code) (it : Run) (graph : Graph)
@@ -149,21 +149,21 @@ pub arm_then :
 arm_then old middle _ _ _ _ label done there keys body rest first _ _ default walks_first keyed
       walks_rest may walking covers =
     let (covers_first, covers_rest) = covers_parts _ _ _ _ covers in
-    let (level, loans, sooner) = walks_first may walking covers_first in
+    let (level, loans, soner) = walks_first may walking covers_first in
     let (added, has_added, later_level, later_loans, later) =
-      walks_rest (still_lends there sooner.same_kind may) sooner.is_walking
-        (still_covers_arms sooner refl rest covers_rest) in
-    let same = beside old middle sooner.nests level in
+      walks_rest (still_lends there soner.same_kind may) soner.is_walking
+        (still_covers_arms soner refl rest covers_rest) in
+    let same = beside old middle soner.nests level in
     (choices_for keys label ++ added,
       has_added ∙ ap (λ it. it ++ added) keyed ∙ append_assoc first (choices_for keys label) added,
       later_level ∙ level, later_loans ∙ loans,
-      arrive _ (sooner ⊳ later) refl λ it graph _ _ _ _ (_, is_first, is_later) used.
+      arrive _ (soner ⊳ later) refl λ it graph _ _ _ _ (_, is_first, is_later) used.
         let parts = both_used it (body_uses body) (arms_uses rest) used in
         let (arm, resumes) = is_first parts.0 in
         let (arms, again) = is_later parts.1 in
         (λ bits.
             let other = run_arms it.context (types it) rest bits in
-            let by_key : (taken : Bool)
+            let by_key : (taken : Bol)
                 → IsArm old there (jump_to done) it graph
                     (λ locals.
                       cond taken (run_body it.context (types it) body locals) (other locals))
@@ -178,7 +178,7 @@ arm_then old middle _ _ _ _ label done there keys body rest first _ _ default wa
             subst⁻¹
               (IsArm old there (jump_to done) it graph
                 (run_arms it.context (types it) (Mir.arm keys body rest) bits))
-              (chooses_by_key keys label added default bits)
+              (choses_by_key keys label added default bits)
               (by_key (is_some (find (eqb bits) keys))),
           λ number.
             resumes_then {b = middle} same.scope (resumes number)

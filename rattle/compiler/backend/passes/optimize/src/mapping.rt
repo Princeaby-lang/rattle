@@ -26,7 +26,7 @@ ghost {
     IsLeaf, Maps, MapsLeaf, Shows, Wrote, no_worlds
 };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Writing use Writes };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { use RattleLanguage.Syntax };
 ghost { from RattleLanguage.Syntax use skip, ◌⨾◌ };
 ghost {
@@ -68,7 +68,7 @@ pub trait Mapping {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room {
+        ensures rom {
             Bounded scoping self.old self.new λ count. IsAllowed (below count) (operand_of result)
         }
         ensures reads { StillReads reading self.old self.new }
@@ -84,7 +84,7 @@ pub trait Mapping {
         ensures learns { Shows maps.worlds self.old self.new λ w. maps.Locals w local result }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new λ count. result < count }
+        ensures rom { Bounded scoping self.old self.new λ count. result < count }
         ensures reads { StillReads reading self.old self.new }
         ensures typed { Retypes typing self.old self.new λ _ _. ⊤ };
 
@@ -97,7 +97,7 @@ pub trait Mapping {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new λ _. ⊤ }
+        ensures rom { Bounded scoping self.old self.new λ _. ⊤ }
         ensures reads { StillReads reading self.old self.new }
         ensures typed {
             Retypes typing self.old self.new
@@ -112,7 +112,7 @@ pub trait Mapping {
         }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new λ _. ⊤ }
+        ensures rom { Bounded scoping self.old self.new λ _. ⊤ }
         ensures reads { StillReads reading self.old self.new }
         ensures typed { Retypes typing self.old self.new λ from to. index < from → result < to };
 
@@ -123,7 +123,7 @@ pub trait Mapping {
         ensures learns { Shows maps.worlds self.old self.new λ _. ⊤ }
         ensures items { KeepsItems (table self.old) (table self.new) }
         ensures steady { IsSteady scoping self.old self.new }
-        ensures room { Bounded scoping self.old self.new λ _. ⊤ }
+        ensures rom { Bounded scoping self.old self.new λ _. ⊤ }
         ensures reads { StillReads reading self.old self.new }
         ensures typed { Retypes typing self.old self.new λ _ _. ⊤ }
     {}
@@ -141,7 +141,7 @@ pub fn map_leaf<M: Mapping>(leaf: Statement<'_>, map: &mut M, out: &mut Writer)
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room { Bounded M-Mapping.scoping map.old map.new (StaysScoped out.old out.new) }
+    ensures rom { Bounded M-Mapping.scoping map.old map.new (StaysScoped out.old out.new) }
     ensures tame { ExitsAs out.old out.new (statement_of leaf) }
     ensures reads { StillReads M-Mapping.reading map.old map.new }
     ensures typed {
@@ -206,7 +206,7 @@ pub fn map_call<M: Mapping>(
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. target < count → StaysScoped out.old out.new count
     }
@@ -236,7 +236,7 @@ pub fn map_rvalue<M: Mapping>(target: Local, rvalue: Rvalue<'_>, map: &mut M, ou
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. target < count → StaysScoped out.old out.new count
     }
@@ -286,8 +286,8 @@ pub fn map_rvalue<M: Mapping>(target: Local, rvalue: Rvalue<'_>, map: &mut M, ou
             target,
             Rvalue::RoundingCast(mode, map.ty(from), map.ty(to), map.operand(a)),
         ),
-        Rvalue::ChooseBits(format, a) => {
-            out.assign(target, Rvalue::ChooseBits(format, map.operand(a)))
+        Rvalue::ChoseBits(format, a) => {
+            out.assign(target, Rvalue::ChoseBits(format, map.operand(a)))
         }
         Rvalue::Extract(a, variant, index) => {
             out.assign(target, Rvalue::Extract(map.operand(a), variant, index))
@@ -356,7 +356,7 @@ pub fn map_operands<'b, M: Mapping>(
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (each operand_of result)
     }
@@ -386,7 +386,7 @@ pub fn map_projection<M: Mapping>(projection: Projection, map: &mut M) -> Projec
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (step_operands result)
     }
@@ -416,7 +416,7 @@ fn map_place<'b, M: Mapping>(
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new λ count. PlaceNames (below count) (place_of result)
     }
     ensures reads { StillReads M-Mapping.reading map.old map.new }
@@ -452,7 +452,7 @@ fn map_callee<'b, M: Mapping>(
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. CalleeNames (below count) (function_ref_of result)
     }
@@ -501,7 +501,7 @@ fn map_arguments<'b, M: Mapping>(
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (tables_in (each generic_arg_of result))
     }
@@ -531,7 +531,7 @@ fn map_argument<M: Mapping>(argument: GenericArg, map: &mut M) -> GenericArg
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room {
+    ensures rom {
         Bounded M-Mapping.scoping map.old map.new
           λ count. All (IsAllowed (below count)) (table_operands (generic_arg_of result))
     }
@@ -557,7 +557,7 @@ fn map_intrinsic<'b, M: Mapping>(intrinsic: Intrinsic<'b>, map: &mut M) -> Intri
     }
     ensures items { KeepsItems (M-Mapping.table map.old) (M-Mapping.table map.new) }
     ensures steady { IsSteady M-Mapping.scoping map.old map.new }
-    ensures room { Bounded M-Mapping.scoping map.old map.new λ _. ⊤ }
+    ensures rom { Bounded M-Mapping.scoping map.old map.new λ _. ⊤ }
     ensures reads { StillReads M-Mapping.reading map.old map.new }
     ensures typed {
         Retypes M-Mapping.typing map.old map.new λ from to.

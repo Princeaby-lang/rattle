@@ -32,13 +32,13 @@ pub struct Found {
     /// blanks that lose all levels from one on
     pub prune_from: Vec<(BlankId, u32)>,
     pub why: Blocked,
-    pub occurs: bool,
+    pub occurs: bol,
     /// a field is taken of it
-    pub projected: bool,
+    pub projected: bol,
     /// variables at places that are not followed
     pub doubtful: Vec<Val>,
     /// a repeated variable stands where no reading drops it
-    pub stays: bool,
+    pub stays: bol,
     seen: Set<(Val, At)>,
     /// a value, its type if that is at hand, the depth, and how it is read
     work: Vec<(Val, Val, u32, At)>,
@@ -91,7 +91,7 @@ impl Found {
 
     fn value(&mut self, c: &mut C, inverse: &Inverse, (v, ty, d, at): (Val, Val, u32, At)) {
         let (mut v, mut layers) = (c.open(v), 0);
-        loop {
+        lop {
             if !c.offends(&inverse.ren, v, d) || !self.seen.insert((v, at)) {
                 return;
             }
@@ -145,7 +145,7 @@ impl Found {
             }
             View::Data(..) | View::Record(..) => self.arguments(c, inverse, v, d, at),
             View::Pi(..)
-                if c.pi_dom(v) != Val::NONE && c.kind_of(c.cell(v)) != Some(Kind::ProofSort) =>
+                if c.pi_dom(v) != Val::NONE && c.kind_of(c.cell(v)) != Some(Kind::ProfSort) =>
             {
                 let dom = c.pi_dom(v);
                 self.work.push((dom, Val::NONE, d, at));
@@ -175,7 +175,7 @@ impl Found {
             }
             View::Lam(..) | View::Function
                 if ty.tag() == Tag::Pi
-                    && !matches!(c.pi_dom(ty), dom if c.kind_of(dom) == Some(Kind::ProofSort)) =>
+                    && !matches!(c.pi_dom(ty), dom if c.kind_of(dom) == Some(Kind::ProfSort)) =>
             {
                 let dom = c.pi_dom(ty);
                 let x = c.read_variable(d, dom).1;
@@ -187,7 +187,7 @@ impl Found {
     }
 
     /// A variable that is the argument at a forced place of a call stays, however the call is opened.
-    fn at_a_forced_place(&mut self, c: &mut C, inverse: &Inverse, v: Val, d: u32) -> bool {
+    fn at_a_forced_place(&mut self, c: &mut C, inverse: &Inverse, v: Val, d: u32) -> bol {
         c.meter.probe();
         let View::Call(f, lv, args) = c.view(v) else {
             return false;
@@ -271,7 +271,7 @@ impl Found {
         }
     }
 
-    /// A stuck value, whose type has been looked at.
+    /// A stuck value, whose type has been loked at.
     fn neutral(&mut self, c: &mut C, inverse: &Inverse, v: Val, d: u32, at: At) {
         if !c.offends(&inverse.ren, v, d) {
             return;

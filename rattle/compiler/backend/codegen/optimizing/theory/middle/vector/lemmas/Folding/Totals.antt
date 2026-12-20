@@ -20,8 +20,8 @@ from Rattle.vector_theory.specs.Lemmas.Folding.Sums use
 from Rattle.vector_theory.specs.Picks use Lanewise
 from Rattle.vector_theory.specs.Sums use Gathers, Owes, gather, held
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Numbers use div-two-pow-div
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Numbers use div-two-pow-div
 from RattleLemmas.Widths use bits, w16, w64
 from RattleLemmas.Words use shift_right, truncate
 from native.Nat use
@@ -32,18 +32,18 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- a lane loses nothing of a sum if it is as wide as the sum or if this lane's sum does not
 -- overflow, and nothing of bits
-abbrev pub Room : BinOp → Size → Width → ℕ → ℕ → Type 0
-Room op s w x y =
+abbrev pub Rom : BinOp → Size → Width → ℕ → ℕ → Type 0
+Rom op s w x y =
     (op ≡ BinOp.Add → (bits (size s) ≤ bits (width w)) ⊎ (x + y < 2 ^ bits (width w)))
     × (op ≡ BinOp.Mul → bits (size s) ≤ bits (width w))
 
-pub lane-Room : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (a b i : ℕ)
+pub lane-Rom : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (a b i : ℕ)
     → Gathers op
-    → Room op s w (lane w a i) (lane w b i)
+    → Rom op s w (lane w a i) (lane w b i)
     → i < per w
     → Owes op (size s) (lane w (result φ (LaneOp.Each op) w a b) i) (lane w a i) (lane w b i)
 unfolding bin
-lane-Room op s φ w a b i Gathers.adds room h = elim (room.0 refl) [
+lane-Rom op s φ w a b i Gathers.adds rom h = elim (rom.0 refl) [
   | inl fit ↦ lane-Owes BinOp.Add s φ w a b i Gathers.adds (inl fit) h
   | inr small ↦
       let x = lane w a i in
@@ -53,36 +53,36 @@ lane-Room op s φ w a b i Gathers.adds room h = elim (room.0 refl) [
         (lane-Each φ BinOp.Add w a b i h ∙ mod-mod (x + y) B ∙ mod-eq_of_lt small)
       ∙ add-mod x y (2 ^ bits (size s))
 ]
-lane-Room op s φ w a b i Gathers.ors room h = lane-or-Owes s φ w a b i h
-lane-Room op s φ w a b i Gathers.xors room h = lane-xor-Owes s φ w a b i h
-lane-Room op s φ w a b i Gathers.muls room h =
-    lane-Owes BinOp.Mul s φ w a b i Gathers.muls (inl (room.1 refl)) h
+lane-Rom op s φ w a b i Gathers.ors rom h = lane-or-Owes s φ w a b i h
+lane-Rom op s φ w a b i Gathers.xors rom h = lane-xor-Owes s φ w a b i h
+lane-Rom op s φ w a b i Gathers.muls rom h =
+    lane-Owes BinOp.Mul s φ w a b i Gathers.muls (inl (rom.1 refl)) h
 
-pub word_room : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (a b : ℕ)
+pub word_rom : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (a b : ℕ)
     → Gathers op
-    → ((i : ℕ) → i < per w → Room op s w (lane w a i) (lane w b i))
+    → ((i : ℕ) → i < per w → Rom op s w (lane w a i) (lane w b i))
     → Owes op
         (size s)
         (gather op (per w) (lane w (result φ (LaneOp.Each op) w a b)))
         (gather op (per w) (lane w a))
         (gather op (per w) (lane w b))
-word_room op s φ w a b g room =
+word_rom op s φ w a b g rom =
     gather_pairs op s (per w) (lane w a) (lane w b) (lane w (result φ (LaneOp.Each op) w a b)) g
-      λ i h. lane-Room op s φ w a b i g (room i h) h
+      λ i h. lane-Rom op s φ w a b i g (rom i h) h
 
-pub held_halved_Room : (op : BinOp) (s : Size) (φ : Floats) (ρ ρ' : Regs) (g h : Group) (words : ℕ)
+pub held_halved_Rom : (op : BinOp) (s : Size) (φ : Floats) (ρ ρ' : Regs) (g h : Group) (words : ℕ)
     → Gathers op
     → h.w ≡ g.w
     → ((q i : ℕ)
         → q < words
         → i < per g.w
-        → Room op s g.w (lane g.w (ρ (word_of g q)) i) (lane g.w (ρ (word_of g (words + q))) i))
+        → Rom op s g.w (lane g.w (ρ (word_of g q)) i) (lane g.w (ρ (word_of g (words + q))) i))
     → ((q : ℕ)
         → q < words
         → ρ' (word_of h q)
           ≡ result φ (LaneOp.Each op) g.w (ρ (word_of g q)) (ρ (word_of g (words + q))))
     → truncate (size s) (held op ρ' h words) ≡ truncate (size s) (held op ρ g (2 * words))
-held_halved_Room op s φ ρ ρ' g h words gathers same_width_lem room same =
+held_halved_Rom op s φ ρ ρ' g h words gathers same_width_lem rom same =
     let w = g.w in
     let inner = λ (q : ℕ). gather op (per w) (lane w (ρ (word_of g q))) in
     let upper = λ (q : ℕ). inner (words + q) in
@@ -90,8 +90,8 @@ held_halved_Room op s φ ρ ρ' g h words gathers same_width_lem room same =
     let twice : words + words ≡ 2 * words = omega in
     rw same_width_lem (
       gather_pairs op s words inner upper outer gathers (λ q l. rw (same q l) (
-        word_room op s φ w (ρ (word_of g q)) (ρ (word_of g (words + q))) gathers
-          λ i k. room q i l k))
+        word_rom op s φ w (ρ (word_of g q)) (ρ (word_of g (words + q))) gathers
+          λ i k. rom q i l k))
       ∙ sym (gather_append op s words words inner gathers)
       ∙ ap (λ (m : ℕ). truncate (size s) (gather op m inner)) twice)
 
@@ -129,7 +129,7 @@ Shr-lane φ w v n i h =
 pub word_total : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (v n : ℕ)
     → Gathers op
     → 2 * n ≤ per w
-    → ((i : ℕ) → i < n → Room op s w (lane w v i) (lane w v (n + i)))
+    → ((i : ℕ) → i < n → Rom op s w (lane w v i) (lane w v (n + i)))
     → truncate (size s) (
         gather op n (
           lane w (
@@ -138,14 +138,14 @@ pub word_total : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (v n : ℕ)
               w v
               (result φ (LaneOp.Vector VectorOp.Shr) Width.W64 v (n * bits (width w))))))
       ≡ truncate (size s) (gather op (2 * n) (lane w v))
-word_total op s φ w v n gathers few room =
+word_total op s φ w v n gathers few rom =
     let u = result φ (LaneOp.Vector VectorOp.Shr) Width.W64 v (n * bits (width w)) in
     let twice : n + n ≡ 2 * n = omega in
     gather_pairs op s n (lane w v) (λ i. lane w v (n + i))
       (lane w (result φ (LaneOp.Each op) w v u)) gathers
       (λ i l.
         let upper = Shr-lane φ w v n i omega in
-        rw (sym upper) (lane-Room op s φ w v u i gathers (rw upper (room i l)) omega))
+        rw (sym upper) (lane-Rom op s φ w v u i gathers (rw upper (rom i l)) omega))
     ∙ sym (gather_append op s n n (lane w v) gathers)
     ∙ ap (λ (m : ℕ). truncate (size s) (gather op m (lane w v))) twice
 

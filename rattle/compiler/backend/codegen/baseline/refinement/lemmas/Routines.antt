@@ -36,8 +36,8 @@ from Rattle.x64_refinement.specs.Lemmas.Routines.Few use run_few_bytes
 pub from Rattle.x64_refinement.specs.Lemmas.Routines.Few use CanLoad, run_load
 from RattleFunction.Operations use is_writable
 from RattleLanguage.Bytes use range
-from native.Bool use ltb-eq-false_iff, ltb-eq-true_iff
-from std.Bool use Bool, false, true
+from native.Bol use ltb-eq-false_iff, ltb-eq-true_iff
+from std.Bol use Bol, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -47,7 +47,7 @@ has_size : (piece : Piece) → (1 ≤ piece_bytes piece) × (piece_bytes piece �
 has_size (narrow width) = omega only (byte_count-range width)
 has_size wide = omega only
 
-abbrev is_wide : Piece → Bool
+abbrev is_wide : Piece → Bol
 is_wide (narrow _) = false
 is_wide wide = true
 
@@ -160,12 +160,12 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
     HasSource way count rsi _ = rsi ≡ source + edge way size count
 
     -- A fill has its byte in every place of the wide register, while it writes from there.
-    abbrev HasSpread : Way → (spreads : Bool) (word : ℕ) → Type 0
+    abbrev HasSpread : Way → (spreads : Bol) (word : ℕ) → Type 0
     HasSpread fill true word = word ≡ four_times (repeated source)
     HasSpread _ _ _ = Unit
 
     -- The registers have counted `count` bytes, and `done` are written.
-    record Progress (way : Way) (spreads : Bool) (count done : ℕ) (t : Core) : Type 0 where
+    record Progress (way : Way) (spreads : Bol) (count done : ℕ) (t : Core) : Type 0 where
       counts : (t.register Rdi ≡ target + edge way size count) × (t.register Rdx + count ≡ size)
       has_source : HasSource way count (t.register Rsi) (t.register Rax)
       has_spread : HasSpread way spreads t.wide
@@ -177,7 +177,7 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
             (wanted way)
             first.bytes t.bytes
 
-    abbrev Then : Way → (spreads : Bool) (count done pc : ℕ) → Type 0
+    abbrev Then : Way → (spreads : Bol) (count done pc : ℕ) → Type 0
     Then way spreads count done pc =
         (t : Core) → Progress way spreads count done t → From goal w pc t
 
@@ -324,7 +324,7 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
             run_steps way piece steps count _ _ last _ to t code.rest can_go further
               (omega only fits) rest
 
-    run_advance : (way : Way) (spreads : Bool) (more count done from to : ℕ) (s : Core)
+    run_advance : (way : Way) (spreads : Bol) (more count done from to : ℕ) (s : Core)
         → Advance way more at from to
         → CanGo way
         → Progress way spreads count done s
@@ -458,7 +458,7 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
       run_while_fits piece steps from to code is_some rest count =
           run_turns piece steps from to code is_some rest (suc size) count (omega only)
 
-      -- It may stop at any turn, so the mask needs no proof.
+      -- It may stop at any turn, so the mask needs no prof.
       run_until_aligned : (width : Width) (mask from to : ℕ)
           → UntilAligned way width mask at from to
           → ((count : ℕ) → Then way false count count to)
@@ -615,8 +615,8 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
           → Then way false 0 0 from
       run_wide_pieces _ _ code rest s progress =
           let parts = code.code in
-          let loops = parts.rest.rest.rest in
-          let ending = loops.rest.rest in
+          let lops = parts.rest.rest.rest in
+          let ending = lops.rest.rest in
           let still : (flags : Flags) → Progress way false 0 0 (set_flags flags s) = λ _. record {
             counts = progress.counts;
             has_source = progress.has_source;
@@ -630,9 +630,9 @@ mod _ (at : Placement) {runner : Runner at.image} (goal : Goal runner) (w : Worl
               λ _.
                 run_align way can_go _ _ parts.rest.first
                   (λ words. run_spread way words _ _ parts.rest.rest.first (
-                    run_while_fits way can_go wide 4 _ _ loops.first (omega only)
+                    run_while_fits way can_go wide 4 _ _ lops.first (omega only)
                       (λ fours _.
-                        run_while_fits way can_go wide 1 _ _ loops.rest.first (omega only)
+                        run_while_fits way can_go wide 1 _ _ lops.rest.first (omega only)
                           (λ count _ t last. run_any ending.first tt tt λ result _.
                             same_address ending.rest.0 (
                               rest count _ (record {

@@ -26,7 +26,7 @@ from Rattle.x64_refinement.specs.Internal.Number.Integer use Narrow, SignOf, bit
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use ConvertScalar
 from RattleIeee.Float use Format
 from RattleLanguage.Syntax use Operand, saturating, shl, shr, strict
-from std.Bool use Bool, cond, true, ◌||◌
+from std.Bol use Bol, cond, true, ◌||◌
 from std.Path use ◌≡◌
 
 abbrev pub Excess : (over : ℕ) → Fragment
@@ -47,7 +47,7 @@ GiveIf format condition bound number finished =
     ▹ RefersToLabel (JumpIf condition) finished
 
 -- The ends of an integer type's range, in 128 bits, and the floats at which they are reached.
-mod _ (width : ℕ) (signed : Bool) where
+mod _ (width : ℕ) (signed : Bol) where
   abbrev pub largest_long : ℕ
   largest_long = (2 ^ 128 - 1) / 2 ^ (128 - (width - bit signed))
 
@@ -72,7 +72,7 @@ mod _ (plan : Plan) where
       ▹ SignOf Rdx Rax true
       ▹ LongShift plan depth (shl strict) true
 
-  abbrev pub LongToFloat : (depth : ℕ) (signed : Bool) → Format → Fragment
+  abbrev pub LongToFloat : (depth : ℕ) (signed : Bol) → Format → Fragment
   LongToFloat depth signed format =
       Widen plan depth signed
       ▹ CountZeros Tzcnt Rax Rdx
@@ -113,7 +113,7 @@ mod _ (plan : Plan) where
   abbrev pub width_of : Repr → ℕ
   width_of to = cond (is_long plan.shapes to) 128 (bits_in (as_scalar to))
 
-  abbrev pub sign_of : Repr → Bool
+  abbrev pub sign_of : Repr → Bol
   sign_of to =
       cond (is_long plan.shapes to) (is_signed_long plan.shapes to) (has_sign (as_scalar to))
 
@@ -134,7 +134,7 @@ mod _ (plan : Plan) where
         ▹ ConvertInRange depth format to
         ▹ Binds finished)
 
-  abbrev pub SaturatePair : (depth : ℕ) (read_signed : Bool) (to : Repr) → Fragment
+  abbrev pub SaturatePair : (depth : ℕ) (read_signed : Bol) (to : Repr) → Fragment
   SaturatePair depth read_signed to =
       cond (is_long plan.shapes to)
         (Widen plan depth read_signed

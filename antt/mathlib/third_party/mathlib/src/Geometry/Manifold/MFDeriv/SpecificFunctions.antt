@@ -1,6 +1,6 @@
 -- Copyright (c) 2020 Sébastien Gouëzel. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Sébastien Gouëzel, Floris van Doorn
+-- Authors: Sébastien Gouëzel, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Differentiability of specific functions
@@ -149,7 +149,7 @@ from mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap use
     ContinuousLinearMap-topological_space
 from mathlib.Topology.Algebra.UniformMulAction use UniformContinuousConstSMul-continuous_const_smul
 from mathlib.Topology.MetricSpace.Algebra use IsBoundedSMul-to_uniform_continuous_const_smul
-use mathlib.Topology.Neighborhoods.IsOpen
+use mathlib.Topology.Neighborhods.IsOpen
 from mathlib.Topology.NhdsWithin use self_mem-nhds_within
 from mathlib.Topology.OpenPartialHomeomorph.Defs use ⟦◌⟧ʰ
 use mathlib.Topology.PartialHomeomorph.Defs.PartialHomeomorph
@@ -365,7 +365,7 @@ mod Sum where
   pub from mathlib.Data.Sum.Basic.Sum use inl-Injective, inr-Injective
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim», swap
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id
   pub from mathlib.Geometry.Manifold.MFDeriv.Defs use mfderiv
 
@@ -475,14 +475,14 @@ pub mod HasMFDerivAt where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} (x : M)
-      → HasMFDerivAt I I Root.id x (ContinuousLinearMap.id 𝕜 (TangentSpace I x))
+      → HasMFDerivAt I I Rot.id x (ContinuousLinearMap.id 𝕜 (TangentSpace I x))
   unfolding ContinuousLinearEquiv.symm ContinuousLinearEquiv.to_continuous_linear_map
       ContinuousLinearMap.comp EventuallyEqᵖ Eventuallyᵖ ModelWithCorners.symm
       ModelWithCorners.to_fun' OpenPartialHomeomorph.extend OpenPartialHomeomorph.symm
       OpenPartialHomeomorph.to_fun' PartialEquiv.trans PartialEquiv.trans' PartialHomeomorph.symm
       ext_chart_at written_in_ext_chart_at ◌∈ᵖ◌ ◌≤ᵖ◌
   id {𝕜} {E} {H} {I} x =
-      let d : HasFDerivWithinAt (written_in_ext_chart_at I I x Root.id) (ContinuousLinearMap.id 𝕜 E)
+      let d : HasFDerivWithinAt (written_in_ext_chart_at I I x Rot.id) (ContinuousLinearMap.id 𝕜 E)
           (Set.range (ModelWithCorners.to_fun' I)) ((ext_chart_at I x).to_fun x) =
         HasFDerivWithinAt.congr_of_EventuallyEq (HasFDerivWithinAt.id _ _)
           (Filter.mem_of_superset
@@ -496,7 +496,7 @@ pub mod HasMFDerivAt where
     where
       key : (y : E)
           → y ∈ (ext_chart_at I x).target
-          → y ∈ set_of λ z. written_in_ext_chart_at I I x Root.id z ≡ᵖ z
+          → y ∈ set_of λ z. written_in_ext_chart_at I I x Rot.id z ≡ᵖ z
       key y hy =
           let h : y ∈ I.target ∩ ((ModelWithCorners.symm I).to_fun ⁻¹' (chart_at H x).target) =
             hy in
@@ -515,7 +515,7 @@ pub mod HasMFDerivWithinAt where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} (s : Set M) (x : M)
-      → HasMFDerivWithinAt I I Root.id s x (ContinuousLinearMap.id 𝕜 (TangentSpace I x))
+      → HasMFDerivWithinAt I I Rot.id s x (ContinuousLinearMap.id 𝕜 (TangentSpace I x))
   id s x = search (HasMFDerivAt.id, HasMFDerivAt.has_mfderiv_within_at)
 
 pub mod MDifferentiableAt where
@@ -524,7 +524,7 @@ pub mod MDifferentiableAt where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {x : M}
-      → MDifferentiableAt I I Root.id x
+      → MDifferentiableAt I I Rot.id x
   id {x} = HasMFDerivAt.mdifferentiable_at (HasMFDerivAt.id x)
 
 pub mod MDifferentiableWithinAt where
@@ -533,7 +533,7 @@ pub mod MDifferentiableWithinAt where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {s : Set M} {x : M}
-      → MDifferentiableWithinAt I I Root.id s x
+      → MDifferentiableWithinAt I I Rot.id s x
   id = search (MDifferentiableAt.id, MDifferentiableAt.mdifferentiable_within_at)
 
 pub mod MDifferentiable where
@@ -542,7 +542,7 @@ pub mod MDifferentiable where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H}
-      → MDifferentiable I I (Root.id {α = M})
+      → MDifferentiable I I (Rot.id {α = M})
   id = fold λ x. MDifferentiableAt.id
 
 pub mod MDifferentiableOn where
@@ -551,7 +551,7 @@ pub mod MDifferentiableOn where
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type μ} ⦃cH : Coded H⦄
       ⦃tH : TopologicalSpace H⦄ {M : Type ν} ⦃cM : Coded M⦄ ⦃tM : TopologicalSpace M⦄
       ⦃chaHM : ChartedSpace H M⦄ {I : ModelWithCorners 𝕜 E H} {s : Set M}
-      → MDifferentiableOn I I Root.id s
+      → MDifferentiableOn I I Rot.id s
   id = search (MDifferentiable.id, MDifferentiable.mdifferentiable_on)
 
 mod _ {ℓ κ μ ν} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ}
@@ -1701,14 +1701,14 @@ pub mod HasMFDerivAt where
       (hg : HasMFDerivAt I' J' g p.1 dg)
       → HasMFDerivAt (ModelWithCorners.prod I I') (ModelWithCorners.prod J J') (Prod.map f g) p (
           ContinuousLinearMap.cast_prod {a₆ = f} {a₇ = g}
-            (ContinuousLinearMap.prod_map (Root.mfderiv I J f p.0) (Root.mfderiv I' J' g p.1)))
+            (ContinuousLinearMap.prod_map (Rot.mfderiv I J f p.0) (Rot.mfderiv I' J' g p.1)))
   prod_map {𝕜} {E} {H} {E'} {H'} {F} {G} {F'} {G'} {I} {I'} {J} {J'} {p} {f} {g} {df} hf {dg} hg =
       let K : ModelWithCorners 𝕜 (E × E') (ModelProd H H') = ModelWithCorners.prod I I' in
       let L : ModelWithCorners 𝕜 (F × F') (ModelProd G G') = ModelWithCorners.prod J J' in
       subst
         (λ a. HasMFDerivAt K L (Prod.map f g) p (
           ContinuousLinearMap.cast_prod {a₆ = f} {a₇ = g}
-            (ContinuousLinearMap.prod_map a (Root.mfderiv I' J' g p.1))))
+            (ContinuousLinearMap.prod_map a (Rot.mfderiv I' J' g p.1))))
         (sym (mfderiv hf))
         (subst
           (λ b.
@@ -2202,7 +2202,7 @@ pub mod MDifferentiable where
     pi-space_iff = (λ h i. in_all λ x. MDifferentiableAt.pi-space.0 (h ⬝ x) i,
         λ h. in_all λ x. MDifferentiableAt.pi-space.1 λ i. h i ⬝ x)
 
--- In extended charts at `p`, `Sum.swap` looks like the identity near `p`.
+-- In extended charts at `p`, `Sum.swap` loks like the identity near `p`.
 pub written_in_ext_chart_at-sum_swap-EventuallyEq-id {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
     {𝕜 : Type ℓ₁} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type ℓ₂} ⦃cE : Coded E⦄
     ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {H : Type ℓ₃} ⦃cH : Coded H⦄

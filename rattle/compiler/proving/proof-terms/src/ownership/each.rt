@@ -48,7 +48,7 @@ struct Obligation<'a> {
     depth: usize,
     value: Expr<'a>,
     conditions: Vec<Condition<'a>>,
-    proof: Hole,
+    prof: Hole,
 }
 
 pub(crate) fn last_write<'a>(x: &'a Exprs, list: Expr<'a>) -> Option<Write<'a>> {
@@ -86,11 +86,11 @@ fn provided<'a>(x: &'a Exprs, conditions: &[Condition<'a>], mut claim: Expr<'a>)
     claim
 }
 
-fn assuming<'a>(x: &'a Exprs, conditions: &[Condition<'a>], mut proof: Expr<'a>) -> Expr<'a> {
+fn assuming<'a>(x: &'a Exprs, conditions: &[Condition<'a>], mut prof: Expr<'a>) -> Expr<'a> {
     for it in conditions.iter().rev() {
-        proof = x.lambda(it.binder, proof);
+        prof = x.lambda(it.binder, prof);
     }
-    proof
+    prof
 }
 
 impl<'a> Builder<'a> {
@@ -107,7 +107,7 @@ impl<'a> Builder<'a> {
 
     /// Whether a change to the place breaks an invariant that goals can't state of every such element. That
     /// is one behind a reference, or one that an element's value doesn't show.
-    pub(crate) fn is_kept_by_statement(&self, element: Place<'a>, place: Place<'a>) -> bool {
+    pub(crate) fn is_kept_by_statement(&self, element: Place<'a>, place: Place<'a>) -> bol {
         let (mut climb, mut is_broken) = (Climb::at(self.function.places(), place), false);
         while climb.top() != element
             && let Some(link) = climb.up()
@@ -128,7 +128,7 @@ impl<'a> Builder<'a> {
         place: Place<'a>,
         one: &State<'a>,
         other: &State<'a>,
-    ) -> bool {
+    ) -> bol {
         let Some(array) = self.array_around(place) else {
             return false;
         };
@@ -147,7 +147,7 @@ impl<'a> Builder<'a> {
                 return None;
             }
         }
-        if !way.binding(places.root(place))?.has_value {
+        if !way.binding(places.rot(place))?.has_value {
             return None;
         }
         Some(self.value_in(way, place).typed.term)
@@ -214,7 +214,7 @@ impl<'a> Builder<'a> {
     /// Takes a step about every element. It gives the claim, and the lemma applied to the array's model.
     fn step_in_each(
         &mut self,
-        is_goal: bool,
+        is_goal: bol,
         owner: Place<'a>,
         levels: &[Level<'a>],
     ) -> Result<(Typed<'a>, Expr<'a>), Unsupported> {
@@ -306,22 +306,22 @@ impl<'a> Builder<'a> {
     }
 
     fn note_unwritten(&mut self, level: &Level<'a>, element: Place<'a>, owner: Place<'a>) {
-        if let Some((claim, proof)) = self.if_unwritten(level, element)
+        if let Some((claim, prof)) = self.if_unwritten(level, element)
             && !self.is_known(claim)
         {
             let entry = self.begin_entry(&format!("invariant_of-{}", self.place_name(owner)));
-            self.add_part(entry, "", claim, proof);
+            self.add_part(entry, "", claim, prof);
         }
     }
 
-    /// The claim and its proof.
+    /// The claim and its prof.
     fn if_unwritten(&self, level: &Level<'a>, element: Place<'a>) -> Option<(Expr<'a>, Expr<'a>)> {
         let (x, it) = (self.exprs, self.reached_at(element)?);
         let (index, item) = (it.index, it.value.typed.term);
         let (mut list, mut is_item) = (it.all.typed.term, self.shows_item(it));
         let mut conditions = Vec::new();
-        loop {
-            if let Some(each) = self.known_proof(self.about("EachItem", level, &[list])) {
+        lop {
+            if let Some(each) = self.known_prof(self.about("EachItem", level, &[list])) {
                 return Some((
                     provided(x, &conditions, self.holds_of(level, item)),
                     assuming(x, &conditions, x.apply(each, &[index, item, is_item])),
@@ -362,7 +362,7 @@ impl<'a> Builder<'a> {
             depth: 0,
             value: self.elements_in(array).typed.term,
             conditions: Vec::new(),
-            proof: whole,
+            prof: whole,
         });
         self.asked.advice = self.invariant_text(self.named_at(owner), 0);
         while let Some(it) = pending.next() {
@@ -371,7 +371,7 @@ impl<'a> Builder<'a> {
                 None => {
                     let ty = self.type_of(owner);
                     let holds = x.apply(self.written_invariant(&ty), &[it.value]);
-                    x.fill(it.proof, self.ask_provided(name, &it.conditions, holds));
+                    x.fill(it.prof, self.ask_provided(name, &it.conditions, holds));
                 }
             }
         }
@@ -386,20 +386,20 @@ impl<'a> Builder<'a> {
         whole: &Obligation<'a>,
         name: &str,
     ) -> Vec<Obligation<'a>> {
-        let (x, mut list, mut proof) = (self.exprs, whole.value, whole.proof);
+        let (x, mut list, mut prof) = (self.exprs, whole.value, whole.prof);
         let (mut later, mut parts) = (Vec::new(), Vec::new());
-        loop {
+        lop {
             let skipped = x.list(&later);
-            if let Some(each) = self.known_proof(self.about("EachItem", level, &[list])) {
+            if let Some(each) = self.known_prof(self.about("EachItem", level, &[list])) {
                 x.fill(
-                    proof,
+                    prof,
                     self.about("before_writes", level, &[skipped, list, each]),
                 );
                 break;
             }
             let Some(write) = last_write(x, list) else {
                 let others = self.about("EachItemBut", level, &[skipped, list]);
-                x.fill(proof, self.ask_provided(name, &whole.conditions, others));
+                x.fill(prof, self.ask_provided(name, &whole.conditions, others));
                 break;
             };
 
@@ -419,7 +419,7 @@ impl<'a> Builder<'a> {
                 assuming(x, &unless, x.at(this)),
                 x.at(others),
             ];
-            x.fill(proof, self.about("after_write", level, &arguments));
+            x.fill(prof, self.about("after_write", level, &arguments));
             if let Some(it) = same {
                 let holds = self.holds_of(level, write.item);
                 x.fill(
@@ -435,13 +435,13 @@ impl<'a> Builder<'a> {
                     depth: whole.depth.saturating_add(1),
                     value: self.past_fields(level, write.item),
                     conditions,
-                    proof: this,
+                    prof: this,
                 });
             }
 
             let mut all = vec![write.index];
             all.append(&mut later);
-            (later, list, proof) = (all, write.earlier, others);
+            (later, list, prof) = (all, write.earlier, others);
         }
         parts.reverse();
         parts

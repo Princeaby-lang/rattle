@@ -8,13 +8,13 @@ from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core
 from Rattle.x64_refinement.specs.Lemmas.Activation use Activation, Aim, At, Heap, Shared
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
-    Kept, Places, Ready, Scope, buffer_size, loan_at, local_place, room_size
+    Kept, Places, Ready, Scope, buffer_size, loan_at, local_place, rom_size
 from RattleDenotation.Expressions use Locals
 from RattleLanguage.Syntax use Local, local_types
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
 
@@ -26,10 +26,10 @@ pub lent_buffer_size : {linked : Linked} (this : Activation linked) (local : Loc
 unfolding buffer_size
 lent_buffer_size _ _ = refl
 
-pub lent_room_size : {linked : Linked} (this : Activation linked) (local : Local)
-    → room_size (lending this) local ≡ room_size this local
-unfolding room_size buffer_size
-lent_room_size _ _ = refl
+pub lent_rom_size : {linked : Linked} (this : Activation linked) (local : Local)
+    → rom_size (lending this) local ≡ rom_size this local
+unfolding rom_size buffer_size
+lent_rom_size _ _ = refl
 
 mod _ {linked : Linked} {this : Activation linked} where
   abbrev pub lent_places : Places this → Places (lending this)
@@ -48,17 +48,17 @@ mod _ {linked : Linked} {this : Activation linked} where
     is_ordered = places.is_ordered;
     has_locals = places.has_locals;
     has_buffer = λ local is_own.
-        rw (lent_buffer_size this local, lent_room_size this local)
+        rw (lent_buffer_size this local, lent_rom_size this local)
           (places.has_buffer local is_own);
     are_disjoint = λ a b is_before is_own.
-        rw (lent_buffer_size this a, lent_buffer_size this b, lent_room_size this a,
-            lent_room_size this b)
+        rw (lent_buffer_size this a, lent_buffer_size this b, lent_rom_size this a,
+            lent_rom_size this b)
           (places.are_disjoint a b is_before is_own);
     finds_alone = places.finds_alone;
-    finds_pooled = places.finds_pooled;
+    finds_poled = places.finds_poled;
     are_whole = λ local address is_own inside.
         places.are_whole local address is_own
-          (rw (lent_buffer_size this local, lent_room_size this local) at inside);
+          (rw (lent_buffer_size this local, lent_rom_size this local) at inside);
   }
 
   abbrev pub lent_scope : Scope this → Scope (lending this)
@@ -69,7 +69,7 @@ mod _ {linked : Linked} {this : Activation linked} where
     blocks = scope.blocks;
     pinned = scope.pinned;
     since = scope.since;
-    rooms = none;
+    roms = none;
     outcome = scope.outcome;
   }
 
@@ -125,7 +125,7 @@ mod _ {linked : Linked} {this : Activation linked} where
         has_advanced = λ old is_since.
             let advances = ready.frame.has_advanced old is_since in
             record { memory = advances.memory; tables = advances.tables };
-        keeps_rooms = λ _ _ never. absurd (cc only never);
+        keeps_roms = λ _ _ never. absurd (cc only never);
         has_values = λ local value found.
             let it = ready.frame.has_values local value found in
             record {
@@ -193,7 +193,7 @@ mod _ {linked : Linked} {this : Activation linked} where
         has_advanced = λ old is_since.
             let advances = ready.frame.has_advanced old is_since in
             record { memory = advances.memory; tables = advances.tables };
-        keeps_rooms = λ never. absurd (cc only (never, keeps_spares));
+        keeps_roms = λ never. absurd (cc only (never, keeps_spares));
         has_values = λ local value found.
             let (still_found, is_own) = are_own local value found in
             let it = ready.frame.has_values local value still_found in

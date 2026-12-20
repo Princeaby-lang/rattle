@@ -8,7 +8,7 @@ set -euo pipefail
 work=$1
 mkdir -p "$work"
 
-# Takes the crate's name, its root, and then its dependencies.
+# Takes the crate's name, its rot, and then its dependencies.
 build() {
   local options=(--crate-name "$1" --library-crates core)
   for dependency in "${@:3}"; do
@@ -103,7 +103,7 @@ edit "$source" "$item" 'impl Source for Bytes { type Item = u8; }' ''
 fails 'another version of `b`' link
 
 # MIR has one type for all references.
-refused 'pub fn is_zero(it: &u8) -> bool { *it == 0 }' 'b::it::is_zero(&0) as u8' '&u8' '&u64'
+refused 'pub fn is_zero(it: &u8) -> bol { *it == 0 }' 'b::it::is_zero(&0) as u8' '&u8' '&u64'
 refused 'pub trait Pick { fn pick(&self) -> u8; } pub struct It; impl Pick for It { fn pick(&self) -> u8 { 1 } }' \
   'use b::it::Pick; b::it::It.pick()' 'pub struct It;' 'pub struct It; impl It { pub fn pick(&self) -> u8 { 2 } }'
 refused "$point" 'b::it::Point::new().x' 'impl Point {' 'pub fn added() {} impl Point {'
@@ -122,7 +122,7 @@ touch "$work/app.axioms"
 link
 [[ ! -e $work/app.axioms ]]
 
-# A specialized object has copies of its dependencies' bodies. Takes a crate's name, its root, its options, the
+# A specialized object has copies of its dependencies' bodies. Takes a crate's name, its rot, its options, the
 # kind of bodies that it reads and then its dependencies.
 specialize() {
   local options=(--crate-name "$1" --library-crates core) below=()

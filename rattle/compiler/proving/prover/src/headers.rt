@@ -24,7 +24,7 @@ use antt::Location;
 use base::{ItemId, Name, Span, checked};
 use codegen::Unit;
 use mir::{Declaration, PackedDeclaration};
-use pool::Pool;
+use pol::Pol;
 use resolve::Definitions;
 use statements::{Located, Mentions, Stated, Summaries};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,11 +36,11 @@ pub struct Headers {
     /// Of this crate and those below it, like `unstated`.
     pub summaries: Summaries,
     pub unstated: BTreeSet<ItemId>,
-    /// Each of these is in `unstated` too.
+    /// Each of these is in `unstated` to.
     pub unsupported: Unsupported,
     pub locations: BTreeMap<ItemId, Location>,
     pub valued: Valued,
-    /// The private constants that are stated as functions. Only a use asks for their proofs.
+    /// The private constants that are stated as functions. Only a use asks for their profs.
     pub private_constants: BTreeSet<ItemId>,
     /// The crate's statics, with one for each constant that isn't a scalar.
     pub statics: BTreeMap<ItemId, PackedDeclaration>,
@@ -58,7 +58,7 @@ pub fn state(
     below: &[Contracts],
     specs: &[antt::File],
     solved: &[SolvedItem<'_>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Headers, Stated, Validation), Vec<Error>>
     ensures { IfOk result λ it. AreIn source.now it.0.locations }
     panics_only_if { AnttMayPanic }
@@ -99,7 +99,7 @@ pub fn state(
                 let error = statements::Error::UnclearAllowances;
                 return Err(vec![Error::Statement(file.location(), error)]);
             };
-            summaries.insert(ItemId::root(source.name), table);
+            summaries.insert(ItemId::rot(source.name), table);
         }
     }
 
@@ -143,7 +143,7 @@ pub fn state(
         &mentions_in(items, whole, &own, below),
         marks,
         &mut summaries,
-        pool,
+        pol,
     );
     let mut unsupported = Unsupported::below(items.get(), source.name, below);
     leave_out(
@@ -152,7 +152,7 @@ pub fn state(
         &summaries,
         &mut unsupported,
         &mut stated,
-        pool,
+        pol,
     );
     own.retain(|it| it.item.get().defines().is_none());
     for number in 0..source.file_count() {
@@ -206,15 +206,15 @@ pub fn state(
         below,
         specs,
         stated.declared.imports(),
-        pool,
+        pol,
     );
     drop(own);
 
-    metavariables::bind_on(source, &mut stated.values, pool);
-    metavariables::bind_on(source, &mut stated.contracts, pool);
-    metavariables::bind_on(source, &mut stated.private_contracts, pool);
-    metavariables::bind_on(source, &mut validation.descriptions, pool);
-    metavariables::bind_on(source, &mut validation.checks, pool);
+    metavariables::bind_on(source, &mut stated.values, pol);
+    metavariables::bind_on(source, &mut stated.contracts, pol);
+    metavariables::bind_on(source, &mut stated.private_contracts, pol);
+    metavariables::bind_on(source, &mut validation.descriptions, pol);
+    metavariables::bind_on(source, &mut validation.checks, pol);
     metavariables::bind_in(source, validation.assembly.goals_mut());
 
     let mut headers = Headers {
@@ -252,7 +252,7 @@ fn leave_out(
     summaries: &Summaries,
     unsupported: &mut Unsupported,
     stated: &mut Stated,
-    pool: &Pool,
+    pol: &Pol,
 )
     panics_only_if { AnttMayPanic }
 {
@@ -270,7 +270,7 @@ fn leave_out(
     let mut errors = stated.errors.clone();
     errors.retain(|it| found.has(it.0) && matches!(it.2, statements::Error::Unsupported(_)));
     let reading_ends = stated.reading_ends.clone();
-    *stated = statements::state_items(krate, own, stated.marks, reading_ends, summaries, pool);
+    *stated = statements::state_items(krate, own, stated.marks, reading_ends, summaries, pol);
     stated.errors.append(&mut errors);
 
     // The order of thread locals still counts them.
@@ -460,7 +460,7 @@ fn check_allowance(
 }
 
 #[never_panics]
-fn is_of_allocator(located: &Located<'_>) -> bool {
+fn is_of_allocator(located: &Located<'_>) -> bol {
     let Some(declared) = located.item.get().defines() else {
         return false;
     };
@@ -553,10 +553,10 @@ fn explain(definitions: &Definitions, id: ItemId, flaw: Flaw) -> Vec<Error> {
 
 #[never_panics]
 pub fn crate_attribute<'a>(
-    root: &'a syntax::File<'_>,
+    rot: &'a syntax::File<'_>,
     name: &str,
 ) -> Option<syntax::Attribute<'a>> {
-    let items = root.items();
+    let items = rot.items();
     for index in 0..items.len() {
         if let syntax::ItemKind::InnerAttribute(attribute) = items.element(index).kind()
             && attribute.name().as_str() == name
@@ -594,7 +594,7 @@ fn start_of_derive(items: ClosedItems<'_>, id: ItemId, written: syntax::Item<'_>
 }
 
 #[never_panics]
-fn ends_in(path: syntax::Path<'_>, name: &str) -> bool {
+fn ends_in(path: syntax::Path<'_>, name: &str) -> bol {
     let (segments, mut is_last) = (path.segments(), false);
     for index in 0..segments.len() {
         is_last = segments.element(index).name().as_str() == name;

@@ -10,7 +10,7 @@ use super::{NamedItem, ShownTerm, Worded, Wording};
 shaped! {
 /// What is found.
 pub enum Finding in ImplicitRequired {
-    /// An implicit argument that is left out is a dimension, a cofibration or a proof.
+    /// An implicit argument that is left out is a dimension, a cofibration or a prof.
     ImplicitArgumentOfABinderSort = "implicit-argument-of-a-binder-sort" {
         binder: NamedItem,
         head: NamedItem,
@@ -18,19 +18,19 @@ pub enum Finding in ImplicitRequired {
     },
     /// An `open` line opens a name, or a projection of one, whose instance argument is left out.
     InstanceOfAnOpenedName = "instance-of-an-opened-name" { binder: NamedItem, head: NamedItem },
-    /// An instance argument is left out, and the look-up does not fill it.
+    /// An instance argument is left out, and the lok-up does not fill it.
     InstanceIsNotFilled = "instance-is-not-filled" {
         binder: NamedItem,
         head: Box<NamedItem>,
         /// its type
         wanted: ShownTerm,
         /// that type says `IsProp` or `IsSet`
-        level: bool,
+        level: bol,
         /// antt reads the term for a host: the `use` leaves that come with such a term bring no instance
-        for_a_host: bool,
+        for_a_host: bol,
         why: Box<NotFilled>,
         /// the types say what it is
-        forced: bool,
+        forced: bol,
         /// what they say, if the text can write that here
         forced_to: Option<Box<ShownTerm>>,
     },
@@ -38,7 +38,7 @@ pub enum Finding in ImplicitRequired {
 }
 
 shaped! {
-/// Why a look-up fills nothing. `goal` is the type that is wanted, or a premise on the way to it.
+/// Why a lok-up fills nothing. `goal` is the type that is wanted, or a premise on the way to it.
 pub enum NotFilled {
     /// no instance fits; `premise`: one would, but nothing fits this premise of it
     NoneFits { premise: Option<ShownTerm> },
@@ -48,17 +48,17 @@ pub enum NotFilled {
     ArgumentLeftOpen { goal: ShownTerm, instance: NamedItem },
     /// the instance fits the goal, an enclosing `elim` with no motive takes it apart, and no other fit equals it
     IsTakenApart { goal: ShownTerm, instance: NamedItem },
-    /// the instance may fit a premise of `of` that can lead back to itself and need not get smaller, so its own premise is not looked up;
+    /// the instance may fit a premise of `of` that can lead back to itself and need not get smaller, so its own premise is not loked up;
     /// `ring`: the instances on that way, if none of them gets smaller, or else those on one shortest way from `premise` back to `of`; `fits`: another one fits the argument's type
     PremiseNotFollowed { instance: NamedItem, premise: ShownTerm, of: NamedItem, ring: Vec<NamedItem>, fits: Option<ShownTerm> },
-    /// the goal says what stands for a premise of the instance, and the look-up finds another or none
+    /// the goal says what stands for a premise of the instance, and the lok-up finds another or none
     GoalNamesAnother { instance: NamedItem, premise: ShownTerm },
-    /// the goal or the instance binds a dimension, a cofibration or a proof of one
+    /// the goal or the instance binds a dimension, a cofibration or a prof of one
     BindsADimension { goal: ShownTerm },
     /// the goal is a function type, and the result type of the instance is one of its arguments or is computed from one, so it may fit the whole or only what that returns
     EndsInAnArgument { goal: ShownTerm, instance: NamedItem },
     /// what fits holds a private instance, and other modules read the text; `generated`: its name was generated, so no text can write it; `shows`: it is an `abbrev` whose body leads to this private item (for a constructor, its type); `a_type`: that item is a data type or a record
-    IsPrivate { instance: NamedItem, generated: bool, shows: Option<NamedItem>, a_type: bool },
+    IsPrivate { instance: NamedItem, generated: bol, shows: Option<NamedItem>, a_type: bol },
     /// what the types say of the argument does not hold of the one instance that fits; `shut`: why that instance does not compute here; empty if the types fix the argument, or if it waits on no definition
     DiffersFromTheTypes { found: ShownTerm, shut: Reason },
 }
@@ -72,7 +72,7 @@ impl Worded for Finding {
                     .braced(binder)
                     .words("` of `")
                     .name(head)
-                    .words("` is a dimension, cofibration or proof, which is never inferred")
+                    .words("` is a dimension, cofibration or prof, which is never inferred")
                     .advice()
                     .words("write it as `")
                     .braced_given(binder)
@@ -83,7 +83,7 @@ impl Worded for Finding {
                     .braced(binder)
                     .words("` of `")
                     .name(head)
-                    .words("` is left out on an `open` line: each use of an opened name would look it up again, and could find another instance")
+                    .words("` is left out on an `open` line: each use of an opened name would lok it up again, and could find another instance")
                     .advice()
                     .words("write `")
                     .braced_given(binder)
@@ -120,11 +120,11 @@ impl Worded for Finding {
                     }
                     NotFilled::IsTakenApart { goal, instance } => {
                         to.words("the instance `").name(instance).words("` fits `").term(goal);
-                        to.words("`, but in the cases of an `elim` on it with no motive a look-up takes neither it nor an instance that differs from it")
+                        to.words("`, but in the cases of an `elim` on it with no motive a lok-up takes neither it nor an instance that differs from it")
                     }
                     NotFilled::PremiseNotFollowed { instance, premise, of, ring, .. } => {
                         to.words("the instance `").name(instance).words("` needs `").term(premise);
-                        to.words("`, which is not looked up, because `").name(instance).words("` would fill a premise of `").name(of);
+                        to.words("`, which is not loked up, because `").name(instance).words("` would fill a premise of `").name(of);
                         to.words("` that can lead back to itself through the instances in scope, and need not get smaller on the way");
                         let [before, after] = if ring.is_empty() { [""; 2] } else { [" (through `", "`)"] };
                         to.words(before).list(ring, "`, `", |to, it| _ = to.name(it)).words(after)
@@ -134,7 +134,7 @@ impl Worded for Finding {
                         to.words("`, for which that type names something that is not the instance in scope")
                     }
                     NotFilled::BindsADimension { goal } => {
-                        to.words("`").term(goal).words("`, or an instance that may fit it, binds a dimension or a cofibration, which the look-up does not enter")
+                        to.words("`").term(goal).words("`, or an instance that may fit it, binds a dimension or a cofibration, which the lok-up does not enter")
                     }
                     NotFilled::EndsInAnArgument { goal, instance } => {
                         to.words("the result type of the instance `").name(instance);
@@ -215,7 +215,7 @@ impl Worded for Finding {
                 | NotFilled::EndsInAnArgument { instance, .. }
                 | NotFilled::PremiseNotFollowed { of: instance, .. } = &**why
                 {
-                    to.words("; or, if `").name(instance).words("` is marked `instance`, keep it out of look-ups: take the mark off it, or take its name off the `use` line");
+                    to.words("; or, if `").name(instance).words("` is marked `instance`, keep it out of lok-ups: take the mark off it, or take its name off the `use` line");
                 }
                 if matches!(**why, NotFilled::NoneFits { .. }) && !for_a_host {
                     to.words("; or name an instance on a `use` line");

@@ -174,7 +174,7 @@ impl<'src> Checker<'src> {
             × IfSome result (λ it. HasMethod self.new.cx it.0 × HasTy self.new.cx it.1)
         }
     {
-        let (expected, (usual, ty)) = (self.lookup_result?, inherent?);
+        let (expected, (usual, ty)) = (self.lokup_result?, inherent?);
         if in_scope.is_empty()
             || !usual.item.is_in_library()
             || !self.lends_another(usual, expected)
@@ -219,7 +219,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether the method gives text or a slice, and something else is expected.
-    fn lends_another(&self, method: Method, expected: Head) -> bool
+    fn lends_another(&self, method: Method, expected: Head) -> bol
         requires { HasMethod self.now.cx method }
     {
         let Some(Head::Named(id)) = result_head(method) else {
@@ -230,7 +230,7 @@ impl<'src> Checker<'src> {
                 || self.cx.lang(LangItem::RefSlice) == Some(id))
     }
 
-    fn has_forms(&self, method: Method) -> bool {
+    fn has_forms(&self, method: Method) -> bol {
         let Some(trait_id) = method.signature.owner().enclosing_trait() else {
             return false;
         };
@@ -245,7 +245,7 @@ impl<'src> Checker<'src> {
         ty: Ty,
         taken: Receiver,
         methods: &[Method<'src>],
-        are_assumed: bool,
+        are_assumed: bol,
     ) -> Probe<'src>
         requires { HasTy self.old.cx ty × All (HasMethod self.old.cx) methods.now }
         ensures {
@@ -266,7 +266,7 @@ impl<'src> Checker<'src> {
             };
 
             let origin = self.cx.scope().origin_of(trait_id);
-            let fits = self.lookup_result.is_some() && self.lookup_result == result_head(method);
+            let fits = self.lokup_result.is_some() && self.lokup_result == result_head(method);
             if shared.unwrap_or(origin) != origin
                 || fits && found.is_some()
                 || !are_assumed && self.may_be_assumed(origin, ty)
@@ -307,7 +307,7 @@ impl<'src> Checker<'src> {
         ty: Ty,
         taken: Receiver,
         in_scope: &[Method<'src>],
-    ) -> bool
+    ) -> bol
         requires { HasMethod self.old.cx method × HasTy self.old.cx ty }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -333,7 +333,7 @@ impl<'src> Checker<'src> {
         if let Owner::Impl(id) = method.signature.owner()
             && self.cx.is_contested_impl(id, ty)
         {
-            self.lookup_doubt = self.lookup_doubt.or(Some(Feature::ContestedBound));
+            self.lokup_doubt = self.lokup_doubt.or(Some(Feature::ContestedBound));
         }
     }
 
@@ -371,9 +371,9 @@ impl<'src> Checker<'src> {
         match self.probe_lender(trait_id, self_ty) {
             Implements::Maybe => return Some(self_ty),
             Implements::No => {}
-            Implements::TooComplex => self.lookup_doubt = Some(Feature::ComplexBound),
+            Implements::ToComplex => self.lokup_doubt = Some(Feature::ComplexBound),
             Implements::Contested => {
-                self.lookup_doubt = self.lookup_doubt.or(Some(Feature::ContestedBound));
+                self.lokup_doubt = self.lokup_doubt.or(Some(Feature::ContestedBound));
                 return Some(self_ty);
             }
         }
@@ -386,7 +386,7 @@ impl<'src> Checker<'src> {
         ensures { Grows self.old.cx self.new.cx }
     {
         let scope = self.cx.scope();
-        if self.lookup_calls
+        if self.lokup_calls
             && matches!(self.cx.head(self_ty), Head::Named(_))
             && self.cx.has_candidate(trait_id, self_ty)
             && scope.forms_of(scope.origin_of(trait_id)).is_empty()

@@ -7,7 +7,7 @@ from RattleReference.Names.Items use
     Id, a_constant, a_function, a_static, attribute, bare, item, lang, own_arguments
 from RattleReference.Names.Queries use callable_traits, parameter_types, result_of
 from RattleReference.Prelude use
-    Bool, List, Option, Text, [], any, attempt, count_from, expect, false, filter, first_some,
+    Bol, List, Option, Text, [], any, attempt, count_from, expect, false, filter, first_some,
     internal_error, invalid, is_some, length, lift, map, nested, none, not, numbered, pure, require,
     skip, some, sort_by_key, spells, try_map, undecided, unwrap_or, when, zip, ℕ, if◌then◌else◌,
     ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌||◌, ◌∷◌
@@ -21,7 +21,7 @@ from RattleReference.Typing.Tree use
     construct, construction, fraction, literal, local, operation, static, to_many, to_pointer,
     to_raw, type_of, wild, written
 mod Calls (env : ParamEnv) (here : Id) where
-from RattleReference.Names.Lookups env.items here use
+from RattleReference.Names.Lokups env.items here use
     Meaning, a_constructor, a_const_parameter, a_member, an_item
 from RattleReference.Typing.Coercions env use autoderef, coerce, dyn_behind, owner
 from RattleReference.Typing.Fields env here use positional_fields, variant_of
@@ -31,7 +31,7 @@ from RattleReference.Typing.Rules env use
     Checker, Expectation, Rule, associated, bounds_of, equate, expecting, function_type, has_type,
     instantiate, known, known_type, needs, new_number, sequence, solver, suppose, unknown
 
-abbrev names_self : Ty → Bool
+abbrev names_self : Ty → Bol
 names_self = fold λ top below. elim top [
   | of_parameter number ↦ number == 0
   | of_projection _ ↦ false
@@ -53,7 +53,7 @@ signature callee = elim callee.definition.kind [
 ]
 
 pub record Argument : Type 0 where
-  pub is_closure : Bool
+  pub is_closure : Bol
   pub checker : Checker
 
 -- What the parameters would be if the result were as expected. For `Box::new` that may be a `dyn`.
@@ -81,7 +81,7 @@ abbrev pass : List Argument → (parameters : List Ty) (result : Ty) → Expecta
 pass arguments parameters result expected = do
   require (length arguments == length parameters) "the wrong number of arguments"
   let types = zip parameters (← expected_inputs parameters result expected)
-  let pass_those = λ (is_due : Argument → Bool).
+  let pass_those = λ (is_due : Argument → Bol).
       try_map (filter (λ it. is_due it.0.1) (zip (numbered arguments) types))
         λ ((n, argument), (parameter, input)). do
           pure {A = ℕ × Expr} (n, (← pass_one argument parameter input))

@@ -4,7 +4,7 @@
 -- Kinds of events and named vectors. FRED frames, the VMCS and the VMCB use the same numbers for
 -- the kinds. SDM 3A 8.3.2 and 3C Table 27-18, APM 2 15.20.
 use X86.Base.Bits.{Bits}
-use X86.Init.{Bool, DecidableEq, List, Nat, [], ofDiscrete, !◌, ◌#◌, ◌==◌, ◌∷◌}
+use X86.Init.{Bol, DecidableEq, List, Nat, [], ofDiscrete, !◌, ◌#◌, ◌==◌, ◌∷◌}
 use X86.State.Interrupt.{
   DebugCause, ErrorCode, ErrorIndex, Exception, InjectedKind, Interrupt,
   exceptionClass as Interrupt-exceptionClass, isSoftware as Interrupt-isSoftware,
@@ -94,16 +94,16 @@ Interrupt-kind (Interrupt.software trap _) = softwareException
 Interrupt-kind (Interrupt.software systemCall _) = other
 
 -- An instruction asked for `e`. Unlike `isSoftware`, this includes INT1.
-unfoldable pub Interrupt-byInstruction : (e : Interrupt) → Bool
+unfoldable pub Interrupt-byInstruction : (e : Interrupt) → Bol
 Interrupt-byInstruction e =
     List.contains [ softwareInterrupt, privilegedException, softwareException, other ]
       (Interrupt-kind e)
 
-abbrev pub Interrupt-isDoubleFault : (e : Interrupt) → Bool
+abbrev pub Interrupt-isDoubleFault : (e : Interrupt) → Bol
 Interrupt-isDoubleFault e = Interrupt-exceptionClass e == ExceptionClass.doubleFault
 
 -- Whether a fault during the delivery of `e` sets the external bit of its error code.
-abbrev pub Interrupt-setsExt : (e : Interrupt) → Bool
+abbrev pub Interrupt-setsExt : (e : Interrupt) → Bol
 Interrupt-setsExt e = ! Interrupt-isSoftware e
 
 -- The code of a fault during the delivery.

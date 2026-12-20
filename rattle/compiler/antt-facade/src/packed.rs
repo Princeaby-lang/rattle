@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Keeps a module's terms small until antt asks for them. As trees, a crate's proofs take gigabytes.
+//! Keeps a module's terms small until antt asks for them. As trees, a crate's profs take gigabytes.
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;
@@ -173,7 +173,7 @@ pub(crate) struct Tree<'a> {
 
 impl Tree<'_> {
     /// It is `Term::Missing` if some nodes are left over.
-    pub(crate) fn root(&self) -> Subterm<'_> {
+    pub(crate) fn rot(&self) -> Subterm<'_> {
         let count = self.ends.len();
         let is_whole = self.ends.first() == Some(&count);
         Subterm {
@@ -267,13 +267,13 @@ const SHARDS: usize = 64;
 pub(crate) struct Shared<T>(Arc<Shards<T>>);
 
 struct Shards<T> {
-    chooser: RandomState,
+    choser: RandomState,
     sets: [Mutex<HashSet<Arc<T>>>; SHARDS],
 }
 
 impl<T: Eq + Hash> Shared<T> {
     pub(crate) fn share(&self, value: T) -> Arc<T> {
-        let shard = self.0.chooser.hash_one(&value) as usize % SHARDS;
+        let shard = self.0.choser.hash_one(&value) as usize % SHARDS;
         let set = self.0.sets[shard].lock();
         let mut set = set.unwrap_or_else(PoisonError::into_inner);
 
@@ -289,7 +289,7 @@ impl<T: Eq + Hash> Shared<T> {
 impl<T> Default for Shared<T> {
     fn default() -> Self {
         Shared(Arc::new(Shards {
-            chooser: RandomState::new(),
+            choser: RandomState::new(),
             sets: std::array::from_fn(|_| Mutex::default()),
         }))
     }

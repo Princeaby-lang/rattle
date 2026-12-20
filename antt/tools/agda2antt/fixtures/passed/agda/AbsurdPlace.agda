@@ -15,15 +15,15 @@ data Lt : ℕ → ℕ → Set where
   lz : {m : ℕ} → Lt zero (suc m)
   ls : {k m : ℕ} → Lt k m → Lt (suc k) (suc m)
 
-or : Bool → Bool → Bool
+or : Bol → Bol → Bol
 or true b = true
 or false b = b
 
-or-true : (a b : Bool) → or a b ≡ true → Or (a ≡ true) (b ≡ true)
+or-true : (a b : Bol) → or a b ≡ true → Or (a ≡ true) (b ≡ true)
 or-true true b e = inl refl
 or-true false b e = inr e
 
-anyB : ℕ → (ℕ → Bool) → Bool
+anyB : ℕ → (ℕ → Bol) → Bol
 anyB zero p = false
 anyB (suc m) p = or (anyB m p) (p m)
 
@@ -41,7 +41,7 @@ split (suc k) (suc m) (ls l) = step (split k m l)
   step (inr e) = inr (cong-suc e)
 
 -- the place is the last one
-a1 : (m : ℕ) (p : ℕ → Bool) → anyB m p ≡ true → ℕ
+a1 : (m : ℕ) (p : ℕ → Bol) → anyB m p ≡ true → ℕ
 a1 zero p ()
 a1 (suc m) p e = pick (or-true (anyB m p) (p m) e)
   where
@@ -49,7 +49,7 @@ a1 (suc m) p e = pick (or-true (anyB m p) (p m) e)
   pick (inl e′) = a1 m p e′
   pick (inr q) = m
 
--- another argument of the call differs from the clause's too
+-- another argument of the call differs from the clause's to
 a2 : (m : ℕ) → L → (k : ℕ) → Lt k m → L
 a2 zero xs k ()
 a2 (suc m) xs k l = pick (split k m l)

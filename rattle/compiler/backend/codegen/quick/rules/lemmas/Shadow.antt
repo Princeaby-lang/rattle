@@ -8,7 +8,7 @@ from Rattle.flat_ir.specs.Meaning use State, changed, hidden_offset, mark_of
 from Rattle.flat_ir.specs.Program use Placement, Program, address_of
 use Rattle.flat_ir.specs.Words as Flat
 from Rattle.flat_ir.specs.Words use Word, unknown_byte
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Holding use AreHidden, Hiding, Stands
 from Rattle.flat_rules.specs.Lemmas.Accesses use StandsFor, still_stands
 from Rattle.flat_rules.specs.Lemmas.Idling use HasIdled
@@ -26,13 +26,13 @@ from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_own, is_private, is_real, own_part
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use MayFollow, at_builtin, resumed
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     PointsInto, by_equality, by_test, load_is_possible, load_reads, set_changes, store_is_possible,
     store_writes
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, Slots, change_agrees, change_grows, or_else, own_found, same_place, stack_is_low,
     with_slot, with_slot_elsewhere, with_slot_here
-from RattleFunction.Proofs.Moves use loaded_byte, mapped_done
+from RattleFunction.Profs.Moves use loaded_byte, mapped_done
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use from_offset, in_range, is_inside, overwrite, range
 from RattleLanguage.MemoryOp use load, store
@@ -42,10 +42,10 @@ from RattleMachine.Thread use Caller, Computation, Thread
 from RattleMachine.World use access_at
 from RattleMemory.Memory use Block, Memory, block_id, load_bytes, new_block, stack, store_bytes
 from RattleMemory.Result use done
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, set
 from native.Nat use dvd-add, dvd_of_mod-eq-zero, dvd_trans, mod-eq-zero_of_dvd
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -64,20 +64,20 @@ aligned_sum _ _ align most whole divides part = mod-eq-zero_of_dvd align (
       (dvd_of_mod-eq-zero align part))
 
 mod _ {call : Activation} {program : Program} {placement : Placement}
-    (running : IsRunning call program placement) (object : ℕ) (room : Room)
-    (found : get_elem? program.objects object ≡ some room) where
+    (running : IsRunning call program placement) (object : ℕ) (rom : Rom)
+    (found : get_elem? program.objects object ≡ some rom) where
   pub object_is_aligned :
-      64 % room.align ≡ 0 → address_of placement call.frame.base object % room.align ≡ 0
+      64 % rom.align ≡ 0 → address_of placement call.frame.base object % rom.align ≡ 0
   object_is_aligned divides =
       let is_placement = running.is_placement in
-      let inside = is_placement.inside object room found in
-      let part = is_placement.aligned object room found in
+      let inside = is_placement.inside object rom found in
+      let part = is_placement.aligned object rom found in
       by_test (placement.is_hidden object)
-        (λ hidden. aligned_sum _ _ room.align 64 (rw hidden (omega only)) divides part)
+        (λ hidden. aligned_sum _ _ rom.align 64 (rw hidden (omega only)) divides part)
         λ shown.
-          aligned_sum _ _ room.align 16
+          aligned_sum _ _ rom.align 16
             (rw shown (call.is_placed.is_aligned (grind_qf only (inside, shown, running.has_area))))
-            (is_placement.narrow object room found shown) part
+            (is_placement.narrow object rom found shown) part
 
   mod _ {memory : Memory} {any_bytes : Bytes}
       (well_formed : IsWellFormed (setting call) memory any_bytes) where
@@ -89,28 +89,28 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
     abbrev pub Holds : (start size : ℕ) → Type 0
     Holds start size =
         let first = address_of placement call.frame.base object in
-        (first ≤ start) × (start + size ≤ first + room.size)
+        (first ≤ start) × (start + size ≤ first + rom.size)
 
     pub part_is_placed : (start size : ℕ)
         → Holds start size
         → IsInFrame call (range start size) ⊎ IsUnderFrame call (range start size)
     part_is_placed _ _ fits =
-        let inside = running.is_placement.inside object room found in
+        let inside = running.is_placement.inside object rom found in
         by_test (placement.is_hidden object)
           (λ hidden.
-            let ends : placement.offset object + room.size ≤ 2 ^ 15 * (placement.area + 1) =
+            let ends : placement.offset object + rom.size ≤ 2 ^ 15 * (placement.area + 1) =
               grind_qf only (inside, hidden) in
             inr (
               grind_qf only
                 (ends, rw hidden at fits, base_is_low, call.is_placed.is_inside, running.has_area)))
           λ shown.
-            let ends : (placement.offset object + room.size ≤ placement.area)
+            let ends : (placement.offset object + rom.size ≤ placement.area)
                 × (0 < placement.area) =
               grind_qf only (inside, shown) in
             inl (inl (grind_qf only (ends, rw shown at fits, running.has_area)))
 
     pub object_is_placed : (size : ℕ)
-        → size ≤ room.size
+        → size ≤ rom.size
         → let part = range (address_of placement call.frame.base object) size in
           IsInFrame call part ⊎ IsUnderFrame call part
     object_is_placed size fits = part_is_placed _ size (omega only, omega only fits)
@@ -121,15 +121,15 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
         → placement.may_call ≡ true
         → IsInFrame call (range start size)
     part_is_in_frame _ _ fits may_call =
-        let inside = running.is_placement.inside object room found in
+        let inside = running.is_placement.inside object rom found in
         by_test (placement.is_hidden object)
           (λ hidden.
-            let ends : (placement.offset object + room.size ≤ 2 ^ 15 * placement.area)
+            let ends : (placement.offset object + rom.size ≤ 2 ^ 15 * placement.area)
                 × (0 < placement.area) =
               grind_qf only (inside, hidden, may_call) in
             inl (grind_qf only (ends, rw hidden at fits, base_is_low, running.has_area)))
           λ shown.
-            let ends : (placement.offset object + room.size ≤ placement.area)
+            let ends : (placement.offset object + rom.size ≤ placement.area)
                 × (0 < placement.area) =
               grind_qf only (inside, shown) in
             inl (grind_qf only (ends, rw shown at fits, running.has_area))
@@ -137,21 +137,21 @@ mod _ {call : Activation} {program : Program} {placement : Placement}
     pub object_is_word :
         let start = address_of placement call.frame.base object in
         (0 < start)
-        × (start + room.size < 2 ^ 64)
-        × (placement.is_hidden object ≡ false → start + room.size < 2 ^ 47)
+        × (start + rom.size < 2 ^ 64)
+        × (placement.is_hidden object ≡ false → start + rom.size < 2 ^ 47)
     object_is_word =
-        let inside = running.is_placement.inside object room found in
+        let inside = running.is_placement.inside object rom found in
         let is_positive =
           (stack_is_low (setting call) memory any_bytes call.frame.base well_formed
             (grind_qf only (call.is_placed.is_inside, call.is_at_entry.is_on_stack))).0 in
         by_test (placement.is_hidden object)
           (λ hidden.
-            let ends : placement.offset object + room.size ≤ 2 ^ 15 * (placement.area + 1) =
+            let ends : placement.offset object + rom.size ≤ 2 ^ 15 * (placement.area + 1) =
               grind_qf only (inside, hidden) in
             rw hidden (omega only, omega only (ends, base_is_low),
               λ never. absurd (false≢true (sym never))))
           λ shown.
-            let ends : placement.offset object + room.size ≤ placement.area =
+            let ends : placement.offset object + rom.size ≤ placement.area =
               grind_qf only (inside, shown) in
             rw shown (omega only is_positive, omega only (ends, base_is_low),
               λ _. omega only (ends, base_is_low))
@@ -163,18 +163,18 @@ hidden_is_high _ _ _ hidden = rw hidden (omega only)
 
 pub hidden_offset_is :
     (program : Program) (placement : Placement) (now : State) (pointer start width object : ℕ)
-    (room : Room)
+    (rom : Rom)
     → let first = address_of placement now.base object in
       mark_of program placement now pointer ≡ some object
-      → get_elem? program.objects object ≡ some room
+      → get_elem? program.objects object ≡ some rom
       → placement.is_hidden object ≡ true
-      → (first ≤ start) × (start + width ≤ first + room.size)
+      → (first ≤ start) × (start + width ≤ first + rom.size)
       → hidden_offset program placement now pointer start width ≡ some (object, start - first)
-hidden_offset_is _ placement now _ start width object room marked found hidden inside =
+hidden_offset_is _ placement now _ start width object rom marked found hidden inside =
     let first = address_of placement now.base object in
     let reaches : placement.is_hidden object
           && leb first start
-          && leb (start + width) (first + room.size)
+          && leb (start + width) (first + rom.size)
         ≡ true =
       grind_qf only (hidden, inside) in
     rw (marked, found) (ap (λ test. only_if test (object, start - first)) reaches)
@@ -184,7 +184,7 @@ hidden_offset_is _ placement now _ start width object room marked found hidden i
 mod _ (this : Activation) {slots : Slots} {now : MirState} (laid_out : IsLaidOut this slots now)
     (id : BlockId) (part : Block) (is_slot : slots id ≡ some part)
     (is_hidden : is_real part ≡ false) where
-  -- This follows `hidden_block` in `RattleFunction.Proofs.Moves`.
+  -- This follows `hidden_block` in `RattleFunction.Profs.Moves`.
   slot_is_block :
       (get_elem? now.memory id ≡ some part) × (part.live && is_own (setting this) part ≡ true)
   slot_is_block =
@@ -293,7 +293,7 @@ mod _ (this : Activation) {slots : Slots} {now : MirState} (laid_out : IsLaidOut
           same_private = same_private;
         }
 
-    mod _ {points : Points this.mid} {mir mid : Bool} {Holds : this.mid.S → Bytes → Type 0}
+    mod _ {points : Points this.mid} {mir mid : Bol} {Holds : this.mid.S → Bytes → Type 0}
         (size align : ℕ) (callers : List Caller) (has_bytes : 0 < size) where
       pub by_hidden_load : (next : Mir.Bytes → Computation)
           → now.thread ≡ at_builtin (on_memory (load pointer size align)) next callers

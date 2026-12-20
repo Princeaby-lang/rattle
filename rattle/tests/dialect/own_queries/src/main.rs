@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use std::lang::rust::collections::LooseEquivalent;
+use std::lang::rust::collections::LoseEquivalent;
 
 trait Shows<Q> {
     fn shown(&self) -> &Q;
@@ -33,8 +33,8 @@ impl<Q: Hash> Hash for By<'_, Q> {
     }
 }
 
-impl<K: Shows<Q>, Q: Eq + Hash> LooseEquivalent<K> for By<'_, Q> {
-    fn equivalent(&self, key: &K) -> bool {
+impl<K: Shows<Q>, Q: Eq + Hash> LoseEquivalent<K> for By<'_, Q> {
+    fn equivalent(&self, key: &K) -> bol {
         self.0 == key.shown()
     }
 }

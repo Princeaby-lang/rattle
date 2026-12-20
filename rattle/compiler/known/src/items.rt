@@ -36,13 +36,13 @@ use types::{
 };
 
 /// Which items had been tested. It takes no memory.
-pub type Marks = Snapshot<Vec<bool>>;
+pub type Marks = Snapshot<Vec<bol>>;
 
 /// A crate's items, and those of one function's closures.
 #[derive(Clone, Copy)]
 pub struct Known<'a> {
     items: &'a Items,
-    marks: &'a Snapshot<Vec<bool>>,
+    marks: &'a Snapshot<Vec<bol>>,
     local: &'a [Item],
     index: LocalIndex<'a>,
     /// One or none, as for the index.
@@ -87,8 +87,8 @@ impl<'a> Known<'a> {
         view: View<'_>,
         inherited: usize,
         bodies: &[(ItemId, Ranged<'_>)],
-        may_await: &[bool],
-    ) -> bool
+        may_await: &[bol],
+    ) -> bol
         requires view { (view.items.now ≡ self.items.now) × (view.local.now ≡ self.local.now) }
         requires reached { All (IsInReach self) bodies.now }
         ensures ready { IsTrue result → AreReady self inherited bodies.now }
@@ -154,27 +154,27 @@ impl<'a> Known<'a> {
         (Snapshot::of(self.items), local)
     }
 
-    pub(crate) fn holds_witnesses(self, holder: &'a Item) -> bool
+    pub(crate) fn holds_witnesses(self, holder: &'a Item) -> bol
         ensures { IsTrue result → HoldsWitnesses (seen_by self) holder.now }
     {
         holds_witnesses(self.view(), holder)
     }
 
     /// Whether an impl has a further witness for each field of its `Self`.
-    pub fn covers_fields(self, extended: &Item) -> bool
+    pub fn covers_fields(self, extended: &Item) -> bol
         ensures { IsTrue result → CoversFields (seen_by self) extended.now }
     {
         covers_fields(self.view(), extended)
     }
 
     /// Whether the second item's generics start with those of the first.
-    pub fn extends(self, outer: &Item, inner: &Item) -> bool
+    pub fn extends(self, outer: &Item, inner: &Item) -> bol
         ensures { IsTrue result → Extends (seen_by self) outer.now inner.now }
     {
         extends(self.view(), outer, inner)
     }
 
-    pub fn marks(self) -> Snapshot<Snapshot<Vec<bool>>>
+    pub fn marks(self) -> Snapshot<Snapshot<Vec<bol>>>
         ensures { result.value.value ≡ self.marks.now.value }
     {
         Snapshot::of(self.marks)
@@ -197,7 +197,7 @@ impl<'a> Known<'a> {
         self.view().find(id)
     }
 
-    // These take a proof that there is such an item.
+    // These take a prof that there is such an item.
 
     #[inline]
     pub fn item(self, id: ItemId) -> &'a Item
@@ -293,7 +293,7 @@ impl<'a> Known<'a> {
     }
 
     /// Whether the part is a bound on `Self`.
-    pub fn is_supertrait(self, trait_id: ItemId, index: u32) -> bool
+    pub fn is_supertrait(self, trait_id: ItemId, index: u32) -> bol
         requires is_trait { IsTrait (reach_by self) trait_id }
         requires index { index < parts_seen (seen_by self) trait_id }
         ensures { result ≡ is_some (supertrait_of (seen_by self) trait_id index) }
@@ -401,11 +401,11 @@ impl<'a> Known<'a> {
     }
 
     /// Whether the function returns `impl Trait`.
-    pub fn has_real_types(self) -> bool {
+    pub fn has_real_types(self) -> bol {
         types::real_count(self.local) > 0
     }
 
-    pub fn is_async(self, id: ItemId) -> bool {
+    pub fn is_async(self, id: ItemId) -> bol {
         match self.items.find(id) {
             Some(item) => matches!(item.kind(), ItemKind::Function(it) if it.is_async()),
             None => false,

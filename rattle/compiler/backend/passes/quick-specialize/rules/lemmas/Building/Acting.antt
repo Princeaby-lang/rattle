@@ -26,24 +26,24 @@ from Rattle.specializer_rules.specs.Remembering use spares_store
 from RattleDenotation.Context use Action
 from RattleDenotation.Denotation use Flow, finish_with, normally, run_action
 from RattleDenotation.Expressions use Locals, evaluate, update
-from RattleLanguage.Syntax use Local, Operand, Place, Rvalue, Statement, assign, loop, skip, ◌⨾◌
+from RattleLanguage.Syntax use Local, Operand, Place, Rvalue, Statement, assign, lop, skip, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use Value
 from RattleLists.Ends use length_next
-from RattleMirOptimizer.Proofs.Hiding.Confined use Confined, KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Confined use Confined, KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Carries, Hides, Known, KnowsValue, Relation, Secrets, knowing
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleSpecializer.Code use Instruction, Op, is_address
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     Acts, AreAmong, Computes, Frame, HasType, Ready, Steps, also, at, local_of, of_position
 use RattleTrees.Node
-from RattleTrees.Node use Arity, Choice, Node, choose, ret
+from RattleTrees.Node use Arity, Choice, Node, chose, ret
 from native.List use length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -82,7 +82,7 @@ pub added_or_was : (here : ℕ) (ready : Ready) (value : ℕ)
     → (ready value ≡ true) ⊎ (value ≡ here)
 added_or_was here ready value p = by_test (ready value) refl
   where
-    by_test : (test : Bool) → ready value ≡ test → (ready value ≡ true) ⊎ (value ≡ here)
+    by_test : (test : Bol) → ready value ≡ test → (ready value ≡ true) ⊎ (value ≡ here)
     by_test true q = inl q
     by_test false q = inr (grind_qf only (p, q))
 
@@ -100,7 +100,7 @@ pub computed_is_plain : (it : Frame) (row : Instruction) (op : Op) (e : Rvalue)
     → Computes it row op e
     → (spares_store it.context e ≡ true)
       × (is_lasting op ≡ true)
-      × ¬ (op ≡ Op.loop)
+      × ¬ (op ≡ Op.lop)
       × (can_be_read op ≡ true)
       × (is_address op ≡ false)
 computed_is_plain _ _ Op.literal _ (_, _, _, _, _, _, is) =
@@ -239,10 +239,10 @@ assign_alike {setting} {After} new old x y e own now l m used sparing (knows, sa
                 gives_is_known old y own used now.known value sparing.1 knows (sym same ∙ is) fit)
               (alike _ is, λ other p. cc only p, refl) fit)
     by_result (some Node.fault) is = chosen _ is λ _ p. cc only p
-    by_result (some (choose _ _)) is = chosen _ is λ _ p. not_plain p
+    by_result (some (chose _ _)) is = chosen _ is λ _ p. not_plain p
       where
         not_plain : {other : Value} {arity : Arity} {next : Choice arity → Option Value}
-            → ¬ (Path Action (choose arity next) (ret other))
+            → ¬ (Path Action (chose arity next) (ret other))
         not_plain p = subst (elim [ ret _ ↦ ⊥ | _ ↦ Unit ]) p tt
     by_result (some (Node.op o next)) is =
         chosen _ is λ _ p. subst (elim [ ret _ ↦ ⊥ | _ ↦ Unit ]) p tt
@@ -301,7 +301,7 @@ mod _ {scene : Scene} (is_world : IsWorld scene.world) {old : State} {ready : Re
         keeps_later scene is_world kept_is_spared later keeps)
 
   mod _ (new : Instruction) (expects : Expects scene.world (with_row old new))
-      (lasts : (is_lasting new.op ≡ true) × ¬ (new.op ≡ Op.loop)) where
+      (lasts : (is_lasting new.op ≡ true) × ¬ (new.op ≡ Op.lop)) where
     abbrev stands : at it here ≡ new
     stands = (stands_at old new expects lasts.0 lasts.1).0
 

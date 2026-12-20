@@ -18,12 +18,12 @@ const O_ACCMODE: u32 = 3;
 
 #[derive(Clone, Debug, Drop)]
 pub struct OpenOptions {
-    read: bool,
-    write: bool,
-    append: bool,
-    truncate: bool,
-    create: bool,
-    create_new: bool,
+    read: bol,
+    write: bol,
+    append: bol,
+    truncate: bol,
+    create: bol,
+    create_new: bol,
     mode: u32,
     custom: u32,
 }
@@ -54,14 +54,14 @@ impl OpenOptions {
         }
     }
 
-    pub fn read(&mut self, read: bool) -> &mut OpenOptions
+    pub fn read(&mut self, read: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { read = read }) × (self.new ≡ result.new) }
     {
         self.read = read;
         self
     }
 
-    pub fn write(&mut self, write: bool) -> &mut OpenOptions
+    pub fn write(&mut self, write: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { write = write }) × (self.new ≡ result.new) }
     {
         self.write = write;
@@ -69,21 +69,21 @@ impl OpenOptions {
     }
 
     /// Each write goes to the end of the file. This implies `write`.
-    pub fn append(&mut self, append: bool) -> &mut OpenOptions
+    pub fn append(&mut self, append: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { append = append }) × (self.new ≡ result.new) }
     {
         self.append = append;
         self
     }
 
-    pub fn truncate(&mut self, truncate: bool) -> &mut OpenOptions
+    pub fn truncate(&mut self, truncate: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { truncate = truncate }) × (self.new ≡ result.new) }
     {
         self.truncate = truncate;
         self
     }
 
-    pub fn create(&mut self, create: bool) -> &mut OpenOptions
+    pub fn create(&mut self, create: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { create = create }) × (self.new ≡ result.new) }
     {
         self.create = create;
@@ -91,7 +91,7 @@ impl OpenOptions {
     }
 
     /// Fails if the path exists, even as a broken link. This overrides `create` and `truncate`.
-    pub fn create_new(&mut self, create_new: bool) -> &mut OpenOptions
+    pub fn create_new(&mut self, create_new: bol) -> &mut OpenOptions
         ensures { (result.old ≡ record self.old { create_new = create_new }) × (self.new ≡ result.new) }
     {
         self.create_new = create_new;
@@ -185,7 +185,7 @@ impl OpenOptionsExt for OpenOptions {
     }
 }
 
-fn with_choices(access: u32, is_new: bool, truncates: bool, appends: bool) -> u32
+fn with_choices(access: u32, is_new: bol, truncates: bol, appends: bol) -> u32
     requires { access < 3 }
     ensures { result ≡ access + cond is_new 0x80 0 + cond truncates 0x200 0 + cond appends 0x400 0 }
 {
@@ -195,7 +195,7 @@ fn with_choices(access: u32, is_new: bool, truncates: bool, appends: bool) -> u3
     access + exclusion + truncation + appending
 }
 
-fn flags_and_mode(others: u32, create: bool, mode: u32, custom: u32) -> (u32, u32)
+fn flags_and_mode(others: u32, create: bol, mode: u32, custom: u32) -> (u32, u32)
     requires others { others < 2048 × others % 512 < 256 × others % 128 < 3 }
     requires custom { specs.control.may_add custom ≡ true }
     ensures may_open { specs.fs.may_open result.0 result.1 ≡ true }
@@ -207,7 +207,7 @@ fn flags_and_mode(others: u32, create: bool, mode: u32, custom: u32) -> (u32, u3
     (custom | chosen, if needs_mode { mode } else { 0 })
 }
 
-fn has_flag(flags: u32, flag: u32) -> bool
+fn has_flag(flags: u32, flag: u32) -> bol
     requires { 0 < flag }
     ensures { result ≡ eqb (flags / flag % 2) 1 }
 {

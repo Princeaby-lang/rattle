@@ -4,10 +4,10 @@
 -- Passing between a test's answer and the fact that it decides.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
-from RattleLemmas.Tests use Decides, MatchBool, OneOf, Passes, is_one_of, neqb
+from RattleLemmas.Tests use Decides, MatchBol, OneOf, Passes, is_one_of, neqb
 from RattleLists.Cases use below_or_beyond, same_or_not
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Path use refl, ◌≡◌
@@ -24,7 +24,7 @@ mod _ {ℓ} {Goal : Type ℓ} (a b : ℕ) where
 pub trichotomy : (a b : ℕ) → (a ≡ b) ⊎ (a < b) ⊎ (b < a)
 trichotomy _ _ = omega
 
-mod _ {ℓ} {A : Type ℓ} (test : Bool) (a b : A) where
+mod _ {ℓ} {A : Type ℓ} (test : Bol) (a b : A) where
   pub cond_of_true : test ≡ true → cond test a b ≡ a
   cond_of_true is = rw is
 
@@ -33,13 +33,13 @@ mod _ {ℓ} {A : Type ℓ} (test : Bool) (a b : A) where
 
 -- ## Connectives
 
-pub false_of_not : (test : Bool) → not test ≡ true → test ≡ false
+pub false_of_not : (test : Bol) → not test ≡ true → test ≡ false
 false_of_not _ p = grind_qf
 
-pub true_of_not : (test : Bool) → not test ≡ false → test ≡ true
+pub true_of_not : (test : Bol) → not test ≡ false → test ≡ true
 true_of_not _ p = grind_qf
 
-mod _ (a b : Bool) where
+mod _ (a b : Bol) where
   pub and_of_both : a ≡ true → b ≡ true → (a && b) ≡ true
   and_of_both p q = grind_qf
 
@@ -114,36 +114,36 @@ eqb_self _ = grind_qf
 
 -- ## `Passes`
 
-pub Passes_of_true : (test : Bool) → test ≡ true → Passes test
+pub Passes_of_true : (test : Bol) → test ≡ true → Passes test
 Passes_of_true _ is = rw is tt
 
-pub true_of_Passes : (test : Bool) → Passes test → test ≡ true
+pub true_of_Passes : (test : Bol) → Passes test → test ≡ true
 true_of_Passes true _ = refl
 true_of_Passes false never = absurd never
 
-pub false_unless_Passes : (test : Bool) → ¬ (Passes test) → test ≡ false
+pub false_unless_Passes : (test : Bol) → ¬ (Passes test) → test ≡ false
 false_unless_Passes true fails = absurd (fails tt)
 false_unless_Passes false _ = refl
 
-pub Passes-not : (test : Bool) → ¬ (Passes test) → Passes (not test)
+pub Passes-not : (test : Bol) → ¬ (Passes test) → Passes (not test)
 Passes-not test fails = rw (false_unless_Passes test fails) tt
 
-pub not_both_pass : (test : Bool) → Passes (not test) → ¬ (Passes test)
+pub not_both_pass : (test : Bol) → Passes (not test) → ¬ (Passes test)
 not_both_pass test fails holds = rw (true_of_Passes test holds) at fails
 
-pub Passes-and : (a b : Bool) → Passes a → Passes b → Passes (a && b)
+pub Passes-and : (a b : Bol) → Passes a → Passes b → Passes (a && b)
 Passes-and true _ _ second = second
 Passes-and false _ never _ = never
 
-pub both_pass : (a b : Bool) → Passes (a && b) → Passes a × Passes b
+pub both_pass : (a b : Bol) → Passes (a && b) → Passes a × Passes b
 both_pass true _ second = (tt, second)
 both_pass false _ never = absurd never
 
-pub either_passes : (a b : Bool) → Passes (a || b) → Passes a ⊎ Passes b
+pub either_passes : (a b : Bol) → Passes (a || b) → Passes a ⊎ Passes b
 either_passes true _ first = inl first
 either_passes false _ second = inr second
 
-pub neither_passes : (a b : Bool) → Passes (not (a || b)) → Passes (not a) × Passes (not b)
+pub neither_passes : (a b : Bol) → Passes (not (a || b)) → Passes (not a) × Passes (not b)
 neither_passes true _ never = absurd never
 neither_passes false _ second = (tt, second)
 
@@ -191,12 +191,12 @@ mod _ {m n : ℕ} where
   pub le_of_numerals : Passes (leb m n) → m ≤ n
   le_of_numerals = le_of_Passes-leb m n
 
--- ## `MatchBool`
+-- ## `MatchBol`
 
-pub MatchBool-prop {ℓ} :
-    (test : Bool) (Yes No : Type ℓ) → IsProp Yes → IsProp No → IsProp (MatchBool test Yes No)
-MatchBool-prop true _ _ prop _ = prop
-MatchBool-prop false _ _ _ prop = prop
+pub MatchBol-prop {ℓ} :
+    (test : Bol) (Yes No : Type ℓ) → IsProp Yes → IsProp No → IsProp (MatchBol test Yes No)
+MatchBol-prop true _ _ prop _ = prop
+MatchBol-prop false _ _ _ prop = prop
 
 -- ## `OneOf`
 

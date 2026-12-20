@@ -12,7 +12,7 @@ namespace X86
 /-- Whether the program reads what it located for a write to `la`, on a path where memory is zero
 and no page faults. Places located for a write lie above all others. The answer is open if the
 place is read by an access of its own, or is not reached after a load was `guessed`. -/
-def Prog.readsFirst {α : Type} (la : Bits 64) (guessed : Bool) : Prog α → Option Bool
+def Prog.readsFirst {α : Type} (la : Bits 64) (guessed : Bol) : Prog α → Option Bol
   | .ask (.translate x acc) k =>
     readsFirst la guessed (k (.ok (x.toNat + if acc.stores then 2 ^ 64 else 0)))
   | .ask (.load loc) k | .ask (.rmw _ loc _) k =>
@@ -30,7 +30,7 @@ def Prog.readsFirst {α : Type} (la : Bits 64) (guessed : Bool) : Prog α → Op
   | _ => none
 
 /-- An exit for the fault reports the length of the instruction. -/
-def Exception.tellsLength : Exception → Bool
+def Exception.tellsLength : Exception → Bol
   | .divideError | .boundRange | .invalidTss _ | .segmentNotPresent _ | .stackFault _
   | .generalProtection _ | .pageFault _ _ _ | .x87Error | .alignmentCheck _ | .simdError => true
   | _ => false

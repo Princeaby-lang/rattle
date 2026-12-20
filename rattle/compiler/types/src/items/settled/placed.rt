@@ -80,7 +80,7 @@ impl<'a> Placed<'a> {
         self.add(u32::try_from(number).ok()?, libraries[number], is_part)
     }
 
-    fn new(first_ids: Keys, second_ids: Keys, first: Whole, second: Whole, room: usize) -> Self
+    fn new(first_ids: Keys, second_ids: Keys, first: Whole, second: Whole, rom: usize) -> Self
         ensures files { spec.HasFiles result first_ids second_ids }
         ensures wholes { (result.first ≡ first) × (result.second ≡ second) }
         ensures rest { (length result.index.rest.ids ≡ 0) × (result.rest ≡ []) }
@@ -89,7 +89,7 @@ impl<'a> Placed<'a> {
             index: Below {
                 first: first_ids,
                 second: second_ids,
-                rest: FixedIndex::with_room(room),
+                rest: FixedIndex::with_rom(rom),
             },
             first,
             second,
@@ -117,8 +117,8 @@ impl<'a> Placed<'a> {
     {
         let first = (pair.first, u32::try_from(ids.len()).ok()?);
         let second = (pair.second, u32::try_from(others.len()).ok()?);
-        let room = count.saturating_sub(ids.len()).saturating_sub(others.len());
-        Some(Placed::new(ids, others, first, second, room))
+        let rom = count.saturating_sub(ids.len()).saturating_sub(others.len());
+        Some(Placed::new(ids, others, first, second, rom))
     }
 
     fn in_index(pair: Pair, ids: &[ItemId], others: &[ItemId], count: usize) -> Option<Self>
@@ -132,7 +132,7 @@ impl<'a> Placed<'a> {
         Some(placed)
     }
 
-    fn add(&mut self, number: u32, library: &'a Library, is_part: bool) -> Option<()>
+    fn add(&mut self, number: u32, library: &'a Library, is_part: bol) -> Option<()>
         ensures keeps { OnSome result (spec.Adds self.old self.new number library.now) }
         ensures covers {
             spec.IsEven self.old
@@ -153,7 +153,7 @@ impl<'a> Placed<'a> {
         library: &'a Library,
         position: usize,
         id: ItemId,
-        is_part: bool,
+        is_part: bol,
     ) -> Option<()>
         requires { spec.IsIdAt library.now position id }
         ensures keeps { OnSome result (spec.Adds self.old self.new number library.now) }
@@ -182,7 +182,7 @@ impl<'a> Placed<'a> {
         _library: &Library,
         position: usize,
         id: ItemId,
-    ) -> Option<bool>
+    ) -> Option<bol>
         requires is_id { spec.IsIdAt _library.now position id }
         requires outside { ¬ IsInFiles self.old.index id }
         ensures adds { result ≡ Some true → spec.Adds self.old self.new number _library.now }
@@ -221,7 +221,7 @@ fn item_count(libraries: &[&Arc<Library>]) -> usize {
     count
 }
 
-fn is_among(parts: &[usize], number: usize) -> bool
+fn is_among(parts: &[usize], number: usize) -> bol
     ensures { result ≡ true → Contains parts.now number }
 {
     for index in 0..parts.len() {
@@ -232,7 +232,7 @@ fn is_among(parts: &[usize], number: usize) -> bool
     false
 }
 
-fn is_in(pair: Option<Pair>, number: usize) -> bool
+fn is_in(pair: Option<Pair>, number: usize) -> bol
     ensures { result ≡ true → spec.IsIn pair number }
 {
     match pair {

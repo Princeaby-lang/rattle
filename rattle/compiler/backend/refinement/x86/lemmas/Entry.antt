@@ -17,15 +17,15 @@ from Rattle.x86_processor.specs.Lemmas.Text use
 from RattleFunction.Processor use Cpu, Image, Rights
 from RattleX86Execution.Environment use
     CanEnter, Environment, IsPaging, OnlyPages, SavingWp, context_of as env
-from RattleX86Execution.Proofs.Rules use CanEnter-general, Wp-Yields, Wp-regs, Wp-when
-from RattleX86Execution.Proofs.Saving use SavingWp-bind, SavingWp_of_Wp
+from RattleX86Execution.Profs.Rules use CanEnter-general, Wp-Yields, Wp-regs, Wp-when
+from RattleX86Execution.Profs.Saving use SavingWp-bind, SavingWp_of_Wp
 from RattleX86Execution.Trees use saving_wp
 from RattleX86Execution.User use IsUserState
 from RattleX86Instructions.Atomicity use OnlyAsks, at_most_once
 from RattleX86Instructions.Cycle use after_fetch
-from RattleX86Instructions.Proofs.Atomicity use at_most_once-instructionCycle
-from RattleX86Instructions.Proofs.Checks use Yields-checkEndbranch
-from RattleX86Instructions.Proofs.Cycle use SavingWp-instructionCycle, saving_wp-run
+from RattleX86Instructions.Profs.Atomicity use at_most_once-instructionCycle
+from RattleX86Instructions.Profs.Checks use Yields-checkEndbranch
+from RattleX86Instructions.Profs.Cycle use SavingWp-instructionCycle, saving_wp-run
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, toNat
 use X86.Cycle
@@ -44,20 +44,20 @@ use X86.Syntax.General
 from X86.Syntax.General use FarInstr
 from X86.Syntax.Instr use Instr
 from X86User.Machine.Entry use clobber, clobberSegment, nullDataSegments
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 pub clobber_is_harmless : (u : UserRegs) (junk : Bits 896)
     → IsOrdinary u
     → IsOrdinary (clobber u junk)
-      × ((resumes : Bool) → MayResume resumes u → MayResume resumes (clobber u junk))
+      × ((resumes : Bol) → MayResume resumes u → MayResume resumes (clobber u junk))
 unfolding clobber clobberSegment nullDataSegments Segment.readable Segment.isCode
 clobber_is_harmless _ _ ordinary = (assumption ordinary, λ _ may set. rw (may set) refl)
 
 mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
     (attempt : Attempt host image rights cpu) where
-  abbrev pub has_opcode : (second : ℕ) → Bool
+  abbrev pub has_opcode : (second : ℕ) → Bol
   has_opcode = has_byte image (toNat cpu.registers.rip + 1)
 
   abbrev pub IsEntering : (saved : Regs) → Prog Regs → Type 0
@@ -66,7 +66,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   IsEntering saved (Prog.exit (Exit.raise fault)) =
       (saved ≡ attempt.start)
       × (IsAllowed attempt (Prog.exit (Exit.raise fault))
-          ⊎ ((is_panic : Bool) × IsTrapFault is_panic fault
+          ⊎ ((is_panic : Bol) × IsTrapFault is_panic fault
               × (has_opcode (trap_byte is_panic) ≡ true)))
   IsEntering _ (Prog.exit _) = ⊥
   IsEntering saved (Prog.ask request next) =
@@ -117,7 +117,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
   stops : OnlyPages own_environment Faults attempt.start
   stops = (λ _ never. never, is_paging)
 
-  is_entering : (rest : Prog Regs) (saved : Regs) (contents : Contents) (has_accessed : Bool)
+  is_entering : (rest : Prog Regs) (saved : Regs) (contents : Contents) (has_accessed : Bol)
       → KeepsControl attempt saved
       → saving_wp (space_of attempt λ _. ⊥) Faults Retires rest saved contents
       → AsksOnce attempt (λ _. ⊥) false rest has_accessed

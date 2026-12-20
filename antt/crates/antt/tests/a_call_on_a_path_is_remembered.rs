@@ -15,10 +15,10 @@ abbrev both : B → B → B
 both yes b = b
 both no b = no
 
-abbrev Loop : Type 0
-Loop = (i : 𝕀) → B [ i = 0 ↦ yes | i = 1 ↦ yes ]
+abbrev Lop : Type 0
+Lop = (i : 𝕀) → B [ i = 0 ↦ yes | i = 1 ↦ yes ]
 
-abbrev twice : ℕ → Loop → B
+abbrev twice : ℕ → Lop → B
 twice zero p = p 0
 twice (suc n) p = both (twice n p) (twice n p)
 

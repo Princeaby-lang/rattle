@@ -4,7 +4,7 @@
 //! Numerals and quoted texts (s4 §4.5).
 
 use crate::{Cx, El, Goal, Out, Res, told};
-use antt_tree::finding::{CannotInfer, NumeralTooLarge, TypeMismatch};
+use antt_tree::finding::{CannotInfer, NumeralToLarge, TypeMismatch};
 use antt_tree::syntax::{Tm as Text, TmId};
 use antt_values::globals::{Extension, Field};
 use antt_values::{ConId, DataId, Node, Tm, Val, View};
@@ -86,7 +86,7 @@ impl El<'_, '_> {
                 Some(cons) => match written.parse() {
                     Ok(n @ ..=MOST) => Some(self.successors(cons, n)),
                     _ => {
-                        let it = NumeralTooLarge::WrittenOutInConstructors {
+                        let it = NumeralToLarge::WrittenOutInConstructors {
                             at: self.show(cx, ty),
                         };
                         return Err(it.at(at));
@@ -110,8 +110,8 @@ impl El<'_, '_> {
 
     /// The extension whose literals inhabit the declaration.
     fn extension_of(&mut self, d: DataId) -> Option<Extension> {
-        let (looks, wire) = (self.looks, self.m.outer_id(d.0).1);
-        let ask = |x| looks.literals(x).map(|it| it.data);
+        let (loks, wire) = (self.loks, self.m.outer_id(d.0).1);
+        let ask = |x| loks.literals(x).map(|it| it.data);
         let mut bound = self.records.bound.iter_mut().zip(["nat", "char", "string"]);
         let k = bound.position(|(it, x)| *it.get_or_insert_with(|| ask(x)) == Some(wire))?;
         Some([Extension::Nat, Extension::Char, Extension::String][k])

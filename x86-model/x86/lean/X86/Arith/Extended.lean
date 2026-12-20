@@ -13,28 +13,28 @@ namespace X86.Insn
 
 /-- An operand of arithmetic, in the units of the register format. -/
 inductive X87Value
-  | number (v : FloatValue) (denormal : Bool)
+  | number (v : FloatValue) (denormal : Bol)
   | nan (x : Bits 80)
   | unsupported
 
-def X87Value.isZero : X87Value → Bool
+def X87Value.isZero : X87Value → Bol
   | .number (.finite _ u) _ => u == 0
   | _ => false
 
-def X87Value.isInfinite : X87Value → Bool
+def X87Value.isInfinite : X87Value → Bol
   | .number (.infinity _) _ => true
   | _ => false
 
-/-- A finite number whose magnitude in units is `tooLarge`. -/
-def X87Value.isBeyond (tooLarge : Nat → Bool) : X87Value → Bool
-  | .number (.finite _ u) _ => tooLarge u
+/-- A finite number whose magnitude in units is `toLarge`. -/
+def X87Value.isBeyond (toLarge : Nat → Bol) : X87Value → Bol
+  | .number (.finite _ u) _ => toLarge u
   | _ => false
 
 /-- `up` says that rounding increased the magnitude. -/
 structure Rounded (n : Nat) where
   value : Bits n
   raised : List FloatException
-  up : Bool
+  up : Bol
 
 namespace Extended
 
@@ -90,7 +90,7 @@ def propagate : X87Value → X87Value → Rounded 80
   | .nan x, .number _ _ | .number _ _, .nan x => ⟨x.setBit quietBit true, signals x, false⟩
   | _, _ => ⟨indefinite, [.invalid], false⟩
 
-def exceeds : FloatValue → ExactResult → Bool
+def exceeds : FloatValue → ExactResult → Bol
   | .finite _ u, .ratio _ a b => a <ᵇ u * b
   | .infinity _, .ratio _ _ _ => true
   | _, _ => false
@@ -132,7 +132,7 @@ def toFloat (t : FloatFormat) (c : X87Control) : X87Value → Rounded t.width
   | .unsupported => ⟨Ieee.defaultNan t, [.invalid], false⟩
 
 /-- Round to a whole number, which `encode` may refuse. -/
-def toWhole {n : Nat} (mode : RoundMode) (encode : (negative : Bool) → Nat → Option (Bits n))
+def toWhole {n : Nat} (mode : RoundMode) (encode : (negative : Bol) → Nat → Option (Bits n))
     (refused : Bits n) : X87Value → Rounded n
   | .number (.finite s u) _ =>
     let whole := Ieee.roundDiv mode s u one
@@ -142,14 +142,14 @@ def toWhole {n : Nat} (mode : RoundMode) (encode : (negative : Bool) → Nat →
   | _ => ⟨refused, [.invalid], false⟩
 
 def toSigned (n : Nat) (mode : RoundMode) : X87Value → Rounded n :=
-  let encode := fun (s : Bool) (k : Nat) =>
+  let encode := fun (s : Bol) (k : Nat) =>
     if 2 ^ (n - 1) + s.toNat ≤ᵇ k then none
     else some (if s then -Bits.ofNat n k else Bits.ofNat n k)
   toWhole mode encode (Bits.ofNat n (2 ^ (n - 1)))
 
 /-- Eighteen decimal digits and a sign. SDM 1 4.7. -/
 def toDecimal (mode : RoundMode) : X87Value → Rounded 80 :=
-  let encode := fun (s : Bool) (k : Nat) =>
+  let encode := fun (s : Bol) (k : Nat) =>
     if 10 ^ 18 ≤ᵇ k then none
     else some ((Bits.ofLanes 80 4 fun i => Bits.ofNat 4 (k / 10 ^ i % 10)).setBit signBit s)
   toWhole mode encode indefinite

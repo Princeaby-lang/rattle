@@ -34,7 +34,7 @@ impl Imports {
     /// The modules for which `keep` holds, in the order of their names.
     pub fn sorted_where(
         &self,
-        keep: impl Fn(&String) -> bool,
+        keep: impl Fn(&String) -> bol,
     ) -> std::vec::IntoIter<(&String, Imported<'_>)> {
         let all = self.numbers.sorted_where(keep);
         Vec::from_iter(all.filter_map(|(name, &k)| Some((name, self.at(k)?)))).into_iter()
@@ -74,7 +74,7 @@ impl Imports {
 }
 
 impl PartialEq for Imports {
-    fn eq(&self, other: &Imports) -> bool {
+    fn eq(&self, other: &Imports) -> bol {
         let (mut a, mut b) = (self.sorted_where(|_| true), other.sorted_where(|_| true));
         a.all(|(name, its)| b.next().is_some_and(|it| name == it.0 && its.eq(it.1)))
             && b.next().is_none()

@@ -4,7 +4,7 @@
 //! The check: under the facts at this place, a proposed value is the same as an arm's.
 
 ghost {
-  from Rattle.simplify.specs.Walk.Lookup use
+  from Rattle.simplify.specs.Walk.Lokup use
     AboveIs, Agrees, Alike, BelowEnd, ChosenIs, CombinedIs, ConstantIs, CountIs, Covers, FitsAbove,
     HintLive, IsShift, MaskedIs, NumberIs, Picks, ReadsHere, RuledOut, ShiftsAlike, Stands,
     TurnedIs, WorthIs
@@ -18,9 +18,9 @@ ghost { from RattleLemmas.Tests use Passes as T };
 use crate::values::known::{Known, Truth};
 use crate::values::{eval, known};
 use crate::walk::deciding::conditions;
-use crate::walk::deciding::lookup::Hint;
-use crate::walk::deciding::lookup::arms::Masked;
-use crate::walk::deciding::lookup::chain::KEYS;
+use crate::walk::deciding::lokup::Hint;
+use crate::walk::deciding::lokup::arms::Masked;
+use crate::walk::deciding::lokup::chain::KEYS;
 use crate::walk::state::Tables;
 use crate::walk::tables::values::{Values, def, resolved};
 use ids::Label;
@@ -39,7 +39,7 @@ struct Supposed {
     bits: u64,
 }
 
-/// How many instructions are looked through, one behind another.
+/// How many instructions are loked through, one behind another.
 const MAX_DEPTH: usize = 8;
 
 fn immediate(operand: Operand) -> Option<u64>
@@ -180,7 +180,7 @@ fn combined(op: BinOp, s: Size, a: Option<u64>, b: Option<u64>) -> Option<u64>
 }
 
 /// Whether the test is that the key is below a number no greater than `end`.
-fn is_below_end(hint: &Hint, test: Test) -> bool
+fn is_below_end(hint: &Hint, test: Test) -> bol
     ensures { T result → BelowEnd hint.now test }
 {
     let Test::Int { cond, w, lhs, rhs } = test else {
@@ -231,7 +231,7 @@ fn constant(out: &Func, v: &Values, operand: Operand) -> Option<u64>
     None
 }
 
-fn is_ruled_out(out: &Func, t: &Tables, dom: &Dom, block: Label, at: Supposed) -> bool
+fn is_ruled_out(out: &Func, t: &Tables, dom: &Dom, block: Label, at: Supposed) -> bol
     requires { ReadsHere out.now t.now dom.now block × (at.key.id < out.now.nregs) }
     ensures { T result → RuledOut out.now t.now dom.now block at }
 {
@@ -247,7 +247,7 @@ fn is_ruled_out(out: &Func, t: &Tables, dom: &Dom, block: Label, at: Supposed) -
     true
 }
 
-fn is_number(found: Option<u64>, bits: u64) -> bool
+fn is_number(found: Option<u64>, bits: u64) -> bol
     ensures { T result → found ≡ Option.some bits }
 {
     match found {
@@ -265,7 +265,7 @@ fn covers(
     hint: &Hint,
     at: Supposed,
     bits: u64,
-) -> bool
+) -> bol
     requires {
         ReadsHere out.now t.now dom.now block × HintLive out.now hint.now × (at.key ≡ hint.now.key)
     }
@@ -279,7 +279,7 @@ fn covers(
 }
 
 /// Whether `picked` holds `bits` at each value of the key from `end` up that `k` allows.
-fn fits_above(out: &Func, v: &Values, hint: &Hint, k: Known, bits: u64) -> bool
+fn fits_above(out: &Func, v: &Values, hint: &Hint, k: Known, bits: u64) -> bol
     requires { Readable_ out.now v.now × Live out.now hint.now.picked }
     ensures { T result → FitsAbove out.now v.now hint.now k bits }
 {
@@ -290,7 +290,7 @@ fn fits_above(out: &Func, v: &Values, hint: &Hint, k: Known, bits: u64) -> bool
 }
 
 /// Whether `picked` holds `bits` at each value that the key may have here.
-fn picks(out: &Func, t: &Tables, dom: &Dom, block: Label, hint: &Hint, bits: u64) -> bool
+fn picks(out: &Func, t: &Tables, dom: &Dom, block: Label, hint: &Hint, bits: u64) -> bol
     requires { ReadsHere out.now t.now dom.now block × HintLive out.now hint.now }
     ensures { T result → Picks out.now t.now dom.now block hint.now bits }
 {
@@ -354,7 +354,7 @@ fn masked_here(out: &Func, v: &Values, operand: Operand) -> Masked
     }
 }
 
-fn is_shift(op: BinOp) -> bool
+fn is_shift(op: BinOp) -> bol
     ensures { T result → IsShift op }
 {
     match op {
@@ -412,7 +412,7 @@ fn shifts_alike(
     hint: &Hint,
     shifted: Operand,
     input: Operand,
-) -> bool
+) -> bol
     requires {
         ReadsHere out.now t.now dom.now block
         × HintLive out.now hint.now
@@ -450,7 +450,7 @@ fn shifts_alike(
     picks(out, t, dom, block, hint, bits)
 }
 
-fn is_live(out: &Func, operand: Operand) -> bool
+fn is_live(out: &Func, operand: Operand) -> bol
     ensures { T result → Live out.now operand }
 {
     match operand {
@@ -460,7 +460,7 @@ fn is_live(out: &Func, operand: Operand) -> bool
 }
 
 /// Whether the hint's registers are in scope here: the log still holds them.
-pub fn stands(out: &Func, v: &Values, hint: &Hint) -> bool
+pub fn stands(out: &Func, v: &Values, hint: &Hint) -> bol
     requires { ValuesOk v.now }
     ensures { T result → Stands out.now v.now hint.now }
 {
@@ -480,12 +480,12 @@ pub fn stands(out: &Func, v: &Values, hint: &Hint) -> bool
 }
 
 /// Whether `value` is `input` here, past selects whose tests are decided.
-fn follows(out: &Func, t: &Tables, dom: &Dom, block: Label, value: Operand, input: Operand) -> bool
+fn follows(out: &Func, t: &Tables, dom: &Dom, block: Label, value: Operand, input: Operand) -> bol
     requires { ReadsHere out.now t.now dom.now block × Live out.now value }
     ensures { T result → Alike out.now t.now dom.now block value input }
 {
     let (mut side, mut depth) = (value, MAX_DEPTH);
-    'sides: loop {
+    'sides: lop {
         if same(side, input) {
             return true;
         }
@@ -528,7 +528,7 @@ pub fn settled(out: &Func, t: &Tables, dom: &Dom, block: Label, value: Operand) 
 }
 
 /// Whether the hint's value is the same as `input` here.
-pub fn holds(out: &Func, t: &Tables, dom: &Dom, block: Label, hint: &Hint, input: Operand) -> bool
+pub fn holds(out: &Func, t: &Tables, dom: &Dom, block: Label, hint: &Hint, input: Operand) -> bol
     requires {
         ReadsHere out.now t.now dom.now block
         × HintLive out.now hint.now

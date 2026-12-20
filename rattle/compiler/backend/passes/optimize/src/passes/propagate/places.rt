@@ -47,7 +47,7 @@ pub fn address_of(target: Local, place: &PlaceBuf, out: &mut Writer) -> Fact
 }
 
 /// An unknown index costs something to apply again, so only the statement just after may do so.
-pub fn is_cheap(steps: &Table<Projection>, more: usize, is_next: bool) -> bool {
+pub fn is_cheap(steps: &Table<Projection>, more: usize, is_next: bol) -> bol {
     if more.saturating_add(steps.len() as usize) > MAX_COMPOSED_STEPS {
         return false;
     }
@@ -63,7 +63,7 @@ pub fn is_cheap(steps: &Table<Projection>, more: usize, is_next: bool) -> bool {
     true
 }
 
-pub fn has_type(place: &PlaceBuf, ty: Ty, terms: &mut Terms<'_>) -> bool
+pub fn has_type(place: &PlaceBuf, ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) place.now.ty }
     ensures learns {
         Learns terms.old terms.new λ c. IsTrue result → IsPlaceOf c (place_at place.now) (ty_of ty)
@@ -77,7 +77,7 @@ pub fn has_type(place: &PlaceBuf, ty: Ty, terms: &mut Terms<'_>) -> bool
 }
 
 /// Whether the place's first field or element has this type, and the place's address.
-pub fn starts_with(place: &PlaceBuf, ty: Ty, terms: &mut Terms<'_>) -> bool
+pub fn starts_with(place: &PlaceBuf, ty: Ty, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) place.now.ty }
     ensures learns {
         Learns terms.old terms.new λ c.
@@ -159,7 +159,7 @@ fn type_after_step(ty: Ty, step: Projection, terms: &mut Terms<'_>) -> Option<Ty
     }
 }
 
-pub fn has_size(ty: Ty, bytes: u64, terms: &mut Terms<'_>) -> bool
+pub fn has_size(ty: Ty, bytes: u64, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) ty }
     ensures learns { Learns terms.old terms.new λ c. IsTrue result → HasSize c (ty_of ty) bytes }
     ensures items { KeepsItems terms.old terms.new }

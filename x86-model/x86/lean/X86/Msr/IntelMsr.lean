@@ -16,7 +16,7 @@ def CpuModel.counterLeaf (c : CpuModel) : CpuidResult := c.cpuid 0xA 0
 def CpuModel.counterVersion (c : CpuModel) : Nat := c.counterLeaf.eax.field 0 8
 
 /-- Kind 0 is the general counters and kind 4000H the fixed ones. SDM 2 RDPMC. -/
-def CpuModel.listsIntelCounter (c : CpuModel) (kind i : Nat) : Bool :=
+def CpuModel.listsIntelCounter (c : CpuModel) (kind i : Nat) : Bol :=
   let leaf := c.counterLeaf
   let more := c.cpuid 0x23 1
   if kind == 0 then i <ᵇ leaf.eax.field 8 8 || more.eax.bit i
@@ -24,7 +24,7 @@ def CpuModel.listsIntelCounter (c : CpuModel) (kind i : Nat) : Bool :=
 
 /-- A hypervisor may hide counters, and a chip with two kinds of core may list only those that both
 have. SDM 3B 22.2.9.2. -/
-def CpuModel.hidesCounters (c : CpuModel) : Bool := c.has .hypervisor || c.has .hybrid
+def CpuModel.hidesCounters (c : CpuModel) : Bol := c.has .hypervisor || c.has .hybrid
 
 namespace Insn
 open Sem
@@ -63,7 +63,7 @@ def featureControlRule (c : CpuModel) : MsrRule :=
   { control (1#64 ||| offered) defined with access := .lockable }
 
 /-- Firmware enabled enclaves (bit 18) and locked the choice (bit 0). SDM 3D 37.7.1. -/
-def enablesEnclaves (v : Bits 64) : Bool := v.bit 0 && v.bit 18
+def enablesEnclaves (v : Bits 64) : Bol := v.bit 0 && v.bit 18
 
 /-- Any processor of the package may change the `shared` bits. Bit 34 turns no-execute off. -/
 def miscEnableRule (c : CpuModel) (r : Regs) : MsrRule :=

@@ -9,7 +9,7 @@ from Rattle.o3_interface.specs.Emitted use Performs
 from Rattle.o3_interface.specs.Frame use Scene, processor_of, space
 from Rattle.o3_interface.specs.Held use Held, ◌≼◌
 from Rattle.o3_interface.specs.Lowered use
-    Follows, MirState, Soon, held_at, is_impossible, memory_at, mir_of
+    Follows, MirState, Son, held_at, is_impossible, memory_at, mir_of
 from Rattle.o3_refinement.specs.Lemmas.Following use
     Aim, Halves, IsPossible, IsTracked, Moment, OrDropped, Planned, Tracks, executes, follow,
     is_not_dropped, memory_with, never_calls
@@ -22,14 +22,14 @@ from Rattle.wide_run.specs.Lemmas.Endless use explains_after
 from Rattle.wide_run.specs.Run use
     Act, Bytes, MayDo, MayDoLikewise, Mem, call, comes_now, go, ret, stuck
 from RattleFunction.Function use BothMoved, CallsThen
-from RattleFunction.Proofs.Compose use reaches_then
+from RattleFunction.Profs.Compose use reaches_then
 from RattleFunction.Simulation use Reaches
 from RattleLemmas.Memory use unmapped
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, ◌≡◌
 
-by_cases : (test : Bool) → (test ≡ false) ⊎ (test ≡ true)
+by_cases : (test : Bol) → (test ≡ false) ⊎ (test ≡ true)
 by_cases false = inl refl
 by_cases true = inr refl
 
@@ -47,7 +47,7 @@ mod _ {scene : Scene} (it : Halves scene)
       → origin.steps < now.steps
       → origin.instructions < now.instructions
       → IsTracked it now
-      → Soon scene Round now
+      → Son scene Round now
   ends_round _ stepped executed tracked =
       Reaches.arrives (inr ((stepped, executed), inl (Plan.arrives (inr tracked))))
 
@@ -59,11 +59,11 @@ mod _ {scene : Scene} (it : Halves scene)
       → origin.instructions ≤ now.instructions
       → tracked.1.rank < above
       → least ≤ weight (held_at it.frame (mir_of scene now)) (2 ^ 64)
-      → Soon scene Round now
+      → Son scene Round now
 
   mod _ (rank : ℕ) (lower : Finishes rank 0) where
     mod _ (held : Held) (retry : Finishes (suc rank) (suc (weight held (2 ^ 64)))) where
-      -- The source follows MIR, so it can't soon stop unless MIR soon holds more or ends its
+      -- The source follows MIR, so it can't son stop unless MIR son holds more or ends its
       -- stretch.
       catches_up : (left : ℕ) (now : Moment it) (tracked : IsTracked it now)
           → origin.steps < now.steps
@@ -72,7 +72,7 @@ mod _ {scene : Scene} (it : Halves scene)
           → held ≼ held_at it.frame (mir_of scene now)
           → (s : it.source.S) × (bytes : Bytes) × it.points.Related tracked.0 s bytes
             × StopsWithin it.source (IsPossible it) left s (memory_with it held bytes)
-          → Soon scene Round now
+          → Son scene Round now
       catches_up zero _ _ _ _ _ _ stops = absurd stops.3
       catches_up (suc left) now (point, tracks) stepped executed most grown stops =
           let aim : Aim it = record {
@@ -95,8 +95,8 @@ mod _ {scene : Scene} (it : Halves scene)
                   lower later next moved counted (omega only (fell, most)) (omega only)
               | inr (same, (_, inl heavier)) ↦
                   retry later next moved counted (omega only (same, most)) heavier
-              | inr (same, (grows, inr sooner)) ↦
-                  catches_up left later next moved counted (omega only (same, most)) grows sooner
+              | inr (same, (grows, inr soner)) ↦
+                  catches_up left later next moved counted (omega only (same, most)) grows soner
             ];
           } in
           follow it aim (is_kept (mir_of scene now) point) now.cpu now.instructions tracks
@@ -122,7 +122,7 @@ mod _ {scene : Scene} (it : Halves scene)
           → IsStop action
           → IsPossible it action
           → MayDo it.source tracks.start (with_held tracks.first) action last
-          → Soon scene Round now
+          → Son scene Round now
       waits _ _ is_stop is_possible (junk, comes) =
           let held = held_at it.frame (mir_of scene now) in
           let (left, stops) = comes_to_stop it.source (IsPossible it) is_stop is_possible comes in
@@ -143,7 +143,7 @@ mod _ {scene : Scene} (it : Halves scene)
               (with_held tracks.first)
               action
               (with_held tracks.bytes)
-          → Soon scene Round now
+          → Son scene Round now
       steps_or_waits stuck _ never = absurd never
       steps_or_waits (call callee words later) went (next, does, _) =
           let mir = mir_of scene now in
@@ -189,7 +189,7 @@ mod _ {scene : Scene} (it : Halves scene)
                       (omega only (less, most)) (omega only)
               ]
 
-      tries : Soon scene Round now
+      tries : Son scene Round now
       tries =
           let held = held_at it.frame (mir_of scene now) in
           let explains = tracks.explains held (≼_refl held) in
@@ -217,7 +217,7 @@ mod _ {scene : Scene} (it : Halves scene)
       → origin.steps ≤ now.steps
       → origin.instructions ≤ now.instructions
       → IsTracked it now
-      → Soon scene Round now
+      → Son scene Round now
   from_point now stepped executed (point, tracks) =
       let aim : Aim it = record {
         Goal = Round;
@@ -248,7 +248,7 @@ mod _ {scene : Scene} (it : Halves scene)
       → origin.steps ≤ now.steps
       → origin.instructions ≤ now.instructions
       → Planned it now
-      → Soon scene Round now
+      → Son scene Round now
   finishes_round now stepped executed planned =
       reaches_then origin.steps origin.instructions
         (λ later later_steps later_count. elim [

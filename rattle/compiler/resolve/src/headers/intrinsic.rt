@@ -13,7 +13,7 @@ use types::{Head, Implementation, IntTy, Items, LangItem, Scalar, Ty};
 enum Is {
     Unit,
     Never,
-    Bool,
+    Bol,
     U32,
     U64,
     Usize,
@@ -33,7 +33,7 @@ pub(crate) fn has_its_signature(
     types: &Inference,
     implementation: &Implementation,
     signature: Ty,
-) -> bool
+) -> bol
     requires { Has types.now.table signature }
 {
     match implementation {
@@ -46,24 +46,24 @@ pub(crate) fn has_its_signature(
 }
 
 /// The result comes first. Lowering refuses a call to an intrinsic that it doesn't know.
-fn fits(name: &str, found: &[Is]) -> bool {
+fn fits(name: &str, found: &[Is]) -> bol {
     let expected: &[Is] = match name.strip_suffix("_seq_cst").unwrap_or(name) {
         "abort" | "heap_overflow" => &[Is::Never],
         "size_of" | "align_of" => &[Is::Usize],
         "uninit" => &[Is::A],
         "forget" => &[Is::Unit, Is::A],
         "table_of" => &[Is::Pointer],
-        "is_same" => &[Is::Bool, Is::Pointer, Is::Pointer],
+        "is_same" => &[Is::Bol, Is::Pointer, Is::Pointer],
 
         "abs" | "sqrt" => &[Is::A, Is::A],
-        "ceil" | "floor" | "round" | "round_ties_even" | "trunc" => &[Is::A, Is::A],
+        "ceil" | "flor" | "round" | "round_ties_even" | "trunc" => &[Is::A, Is::A],
         "wrapping_add" | "wrapping_sub" | "wrapping_mul" => &[Is::A, Is::A, Is::A],
         "count_ones" | "leading_zeros" | "trailing_zeros" => &[Is::A, Is::A],
         "rotate_left" | "rotate_right" => &[Is::A, Is::A, Is::U32],
         "mul_add" => &[Is::A, Is::A, Is::A, Is::A],
-        "select" => &[Is::A, Is::Bool, Is::A, Is::A],
+        "select" => &[Is::A, Is::Bol, Is::A, Is::A],
         "black_box" => &[Is::A, Is::A],
-        "retype" | "bit_cast" | "choose_bits" | "transmute" => &[Is::B, Is::A],
+        "retype" | "bit_cast" | "chose_bits" | "transmute" => &[Is::B, Is::A],
         "truncating_cast" | "saturating_cast" | "rounding_cast" => &[Is::B, Is::A],
 
         "load" | "atomic_load" => &[Is::A, Is::Pointer],
@@ -88,8 +88,8 @@ fn fits(name: &str, found: &[Is]) -> bool {
         "drop_in_place" => &[Is::Unit, Is::Pointer],
         "drop_from" => &[Is::Unit, Is::Pointer, Is::Pointer],
 
-        "spin_loop" | "fence" => &[Is::Unit],
-        "spawn" => &[Is::Bool, Is::Function, Is::Pointer, Is::U64],
+        "spin_lop" | "fence" => &[Is::Unit],
+        "spawn" => &[Is::Bol, Is::Function, Is::Pointer, Is::U64],
         "wait" if found.len() == 3 => &[Is::Unit, Is::Pointer, Is::U32],
         "wait" => &[Is::Unit, Is::Pointer, Is::U32, Is::U64],
         "wake" if found.len() == 2 => &[Is::Unit, Is::Pointer],
@@ -100,7 +100,7 @@ fn fits(name: &str, found: &[Is]) -> bool {
 }
 
 /// It takes integers and pointers, and gives an `isize`.
-fn fits_system_call(found: &[Is]) -> bool {
+fn fits_system_call(found: &[Is]) -> bol {
     for &it in found {
         if !matches!(
             it,
@@ -126,7 +126,7 @@ fn classify(items: &Items, head: Head) -> Is {
     match head {
         Head::Scalar(Scalar::Unit) => Is::Unit,
         Head::Never => Is::Never,
-        Head::Scalar(Scalar::Bool) => Is::Bool,
+        Head::Scalar(Scalar::Bol) => Is::Bol,
         Head::Scalar(Scalar::Int(IntTy::U32)) => Is::U32,
         Head::Scalar(Scalar::Int(IntTy::U64)) => Is::U64,
         Head::Scalar(Scalar::Int(IntTy::Usize)) => Is::Usize,

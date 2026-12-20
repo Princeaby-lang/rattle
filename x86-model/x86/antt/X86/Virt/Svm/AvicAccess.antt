@@ -9,7 +9,7 @@ use X86.Config.Choice.Choice.{apicWriteKeepsBuffer, avicFree}
 use X86.Config.Config.{CpuModel-has}
 use X86.Config.Feature
 use X86.Init.{
-  Bool, Nat, Option, [], addNat, eqNat, false, modNat, mulNat, none, some, true, !◌, if◌then◌else◌,
+  Bol, Nat, Option, [], addNat, eqNat, false, modNat, mulNat, none, some, true, !◌, if◌then◌else◌,
   ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Memory.Fence.{drain}
@@ -24,7 +24,7 @@ use X86.Sem.BusLock.{detectsBusLocks}
 use X86.Sem.Fault.{gp, gpIf, mayGpIf, stuckIf, stuckUnless}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, ask, cpu, maybe, pure, shows, showsIf, unlessShown, when, whenShown, whenShownIf,
+  Sem, anyBol, ask, cpu, maybe, pure, shows, showsIf, unlessShown, when, whenShown, whenShownIf,
   ◌>>=◌, ◌>>◌,
 }
 use X86.State.Apic.{DeliveryMode-of, eqDeliveryMode, legalVector}
@@ -49,18 +49,18 @@ use X86.Virt.VirtualApic.{
 }
 
 -- `count` registers from `first` on.
-unfoldable pub SvmGuest-among : (first count register : Nat) → Bool
+unfoldable pub SvmGuest-among : (first count register : Nat) → Bol
 SvmGuest-among first count register = first ≤ᵇ register && register <ᵇ first + 16 * count
 
-unfoldable pub SvmGuest-isExtendedLvt : Nat → Bool
+unfoldable pub SvmGuest-isExtendedLvt : Nat → Bol
 SvmGuest-isExtendedLvt = SvmGuest-among extendedLvt 8
 
 -- Extended LVT entries may fault even with the feature (AMD erratum 1458). Unused numbers
 -- among the extended registers usually fault (against APM 2 15.29.8.1; from 580H, Table 15-22).
-unfoldable pub SvmGuest-faults : (register : Nat) (writes : Bool) → Sem Bool
+unfoldable pub SvmGuest-faults : (register : Nat) (writes : Bol) → Sem Bol
 SvmGuest-faults register writes = do
   if SvmGuest-isExtendedLvt register
-      then do if CpuModel-has (← cpu) Feature.avicExtendedLvt then anyBool else pure true
+      then do if CpuModel-has (← cpu) Feature.avicExtendedLvt then anyBol else pure true
       else if SvmGuest-among (extended + 0x30) 5 register || extendedLvt <ᵇ register
       then do pure (! (← shows avicFree))
       else pure (
@@ -69,14 +69,14 @@ SvmGuest-faults register writes = do
           || (writes
               && (List.contains [ version, ppr ] register || SvmGuest-among isr 24 register)))
 
-unfoldable pub SvmGuest-traps : (register : Nat) → Bool
+unfoldable pub SvmGuest-traps : (register : Nat) → Bol
 SvmGuest-traps register =
     List.contains [ apicId, esr, divider ] register
     || SvmGuest-among remoteRead 4 register
     || SvmGuest-among timer 7 register
     || SvmGuest-isExtendedLvt register
 
-unfoldable pub SvmGuest-exitIfFaults : (register : Nat) (writes : Bool) → Sem Unit
+unfoldable pub SvmGuest-exitIfFaults : (register : Nat) (writes : Bol) → Sem Unit
 SvmGuest-exitIfFaults register writes = do
   when (← SvmGuest-faults register writes) do
     Virt-vmExit (VmExit.svm (record {
@@ -125,7 +125,7 @@ SvmGuest-throughAvic g m = do
   uses ← Virt-throughApicPage (SvmGuest-apic g) (SvmGuest-admit g) m
   Sem.forM
       (λ x. do
-        waits ← anyBool
+        waits ← anyBol
         if waits then fence drain else VirtualApic.awaitWrite (SvmGuest-apic g) x.offset
         SvmGuest-afterWrite g x.offset
         when (! waits) (fence drain))
@@ -133,7 +133,7 @@ SvmGuest-throughAvic g m = do
         (λ x. x.writes && (List.contains [ tpr, eoi, icrLow ] x.offset || SvmGuest-traps x.offset))
         uses)
 
-unfoldable pub SvmGuest-isVirtualMsr : (g : SvmGuest) (index : Bits 32) → Bool
+unfoldable pub SvmGuest-isVirtualMsr : (g : SvmGuest) (index : Bits 32) → Bol
 SvmGuest-isVirtualMsr g index = Vmcb.flag g.vmcb x2AvicEnable && ApicMsr.inRange index
 
 -- The checks of x2APIC mode come first. The host must be in that mode.

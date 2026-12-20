@@ -42,7 +42,7 @@ impl<'a> Walk<'a> {
         self.operand_or_last(todo, expr, true);
     }
 
-    pub(crate) fn operand_or_last(&mut self, todo: &mut Tasks<'a>, expr: Expr, is_last: bool)
+    pub(crate) fn operand_or_last(&mut self, todo: &mut Tasks<'a>, expr: Expr, is_last: bol)
         requires known { IsReady self.old × HasExpr self.old expr }
         requires todo { OwesValue self.old todo.old }
         ensures { Settles self.old self.new todo.new }
@@ -54,7 +54,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Gives the value if no other expression has to be evaluated for it.
-    pub(crate) fn start_operand(&mut self, expr: Expr, is_last: bool) -> Result<Value, Unfinished>
+    pub(crate) fn start_operand(&mut self, expr: Expr, is_last: bol) -> Result<Value, Unfinished>
         requires known { IsReady self.old × HasExpr self.old expr }
         ensures keeps { Keeps self.old self.new }
         ensures has { IfOk result (HasValue self.new) }
@@ -85,7 +85,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether it surely can't be assigned from here on. A `pin` parameter needs no `mut` for that.
-    fn stays_the_same(&self, variable: Variable) -> bool
+    fn stays_the_same(&self, variable: Variable) -> bol
         requires known { IsReady self.now × HasVariable self.now variable }
     {
         let (declared, draft) = (self.tree.variable(variable), &self.open.draft);
@@ -162,7 +162,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether nothing runs between an operand and its use. Only a short list is searched.
-    pub(crate) fn is_used_in_place(&self, expr: Expr, later: &[Expr]) -> bool
+    pub(crate) fn is_used_in_place(&self, expr: Expr, later: &[Expr]) -> bol
         requires known {
             IsReady self.now × HasExpr self.now expr × All (HasExpr self.now) later.now
         }
@@ -179,14 +179,14 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether an operator's operand is a reference to a number, which stays borrowed until the operator runs.
-    pub(crate) fn is_lent(&self, operand: Expr) -> bool
+    pub(crate) fn is_lent(&self, operand: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now operand }
     {
         matches!(self.tree.kind(operand), ExprKind::Deref(_))
             && self.tree.written(operand) != operand
     }
 
-    pub(super) fn is_plain(&self, expr: Expr) -> bool
+    pub(super) fn is_plain(&self, expr: Expr) -> bol
         requires known { HasExpr self.now expr }
     {
         matches!(

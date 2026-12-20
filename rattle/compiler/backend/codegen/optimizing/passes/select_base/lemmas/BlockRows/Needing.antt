@@ -7,7 +7,7 @@ from Rattle.mid.types use Reg-Type as Reg
 from Rattle.mid_flow.specs.Checked use TablesSized as CheckSized
 from Rattle.mid_flow.specs.Crossing use ids_at
 from Rattle.mid_flow.specs.Sets use LiveSized
-from Rattle.mid_func.specs.Filled use Room, ids_of
+from Rattle.mid_func.specs.Filled use Rom, ids_of
 from Rattle.mid_func.types use regs-Regs as Regs
 from Rattle.select_base.specs.Appends use Did-nothing
 from Rattle.select_base.specs.Emits use OnlyTables, live_same
@@ -22,19 +22,19 @@ from Rattle.select_base.types use Scratch, cx-Cx as Cx, cx-Seen as Seen, cx-Tabl
 from Rattle.selected.specs.Chip use Chip
 from Rattle.wide_low.specs.Graph use graph
 from Rattle.wide_low.specs.Target use Target
-from RattleLemmas.Proofs.Tests use Passes-ltb
+from RattleLemmas.Profs.Tests use Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length, length-map, length-take, take, take_of_length-le
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-and-true : (x : Bool) → (x && true) ≡ x
+and-true : (x : Bol) → (x && true) ≡ x
 and-true true = refl
 and-true false = refl
 
-or-false : (x : Bool) → (x || false) ≡ x
+or-false : (x : Bol) → (x || false) ≡ x
 or-false true = refl
 or-false false = refl
 
@@ -58,11 +58,11 @@ mod _ {S O C : Type 0} where
   any_same c c' [] e = refl
   any_same c c' (r ∷ rs) e = rw (e r, any_same c c' rs e) refl
 
-or_assoc : (a b d : Bool) → (a || (b || d)) ≡ ((a || b) || d)
+or_assoc : (a b d : Bol) → (a || (b || d)) ≡ ((a || b) || d)
 or_assoc true b d = refl
 or_assoc false b d = refl
 
-or-true : (a : Bool) → (a || true) ≡ true
+or-true : (a : Bol) → (a || true) ≡ true
 or-true true = refl
 or-true false = refl
 
@@ -127,7 +127,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
               })),
         λ q. R.1 q ∙ and-true (live_of c q))
 
-and_left : (a b : Bool) → Passes a → (a && b) ≡ b
+and_left : (a b : Bol) → Passes a → (a && b) ≡ b
 and_left true b t = refl
 and_left false b t = absurd t
 
@@ -143,61 +143,61 @@ mod _ {S O C : Type 0} where
 
 pub listed_at : (x : Regs) (k : ℕ) (r : Reg)
     → k < x.len
-    → Room x
+    → Rom x
     → get_or x.regs k record { id = 0 } ≡ r
     → (k < length (ids_of x)) × (get_or (ids_of x) k 0 ≡ r.id)
-listed_at x k r low room e =
+listed_at x k r low rom e =
     let long : length (ids_of x) ≡ x.len =
       length-map (take x.len x.regs) (λ (g : Reg). g.id)
       ∙ length-take x.len x.regs
-      ∙ omega (room.0, room.1) in
+      ∙ omega (rom.0, rom.1) in
     (omega long, ids_at x.regs x.len k low ∙ ap (λ (g : Reg). g.id) e)
 
 mod _ {S O C : Type 0} where
   pub needed_here : (c c' : Cx S O C) (ws : List ℕ) (k : ℕ) (x : Regs) (r : Reg)
       → ((q : ℕ) → live_of c' q ≡ live_of c q)
       → k < x.len
-      → Room x
+      → Rom x
       → ids_of x ≡ ws
       → get_or x.regs k record { id = 0 } ≡ r
       → r.id < (source c').nregs
       → live_in (tables c') (block_of c') r.id ≡ true
       → any_live c ws ≡ true
-  needed_here c c' ws k x r same low room e at small live =
-      let l = listed_at x k r low room at in
+  needed_here c c' ws k x r same low rom e at small live =
+      let l = listed_at x k r low rom at in
       let here = any_here c' (ids_of x) k l.0 (rw l.1 (live_of_lem c' r.id small ∙ live)) in
       rw (← e) (sym (any_same c c' (ids_of x) same) ∙ here)
 
   pub none_so_far : (c : Cx S O C) (k : ℕ) (x : Regs) (r : Reg)
       → k < x.len
-      → Room x
+      → Rom x
       → get_or x.regs k record { id = 0 } ≡ r
       → r.id < (source c).nregs
       → any_live c (take k (ids_of x)) ≡ false
       → live_in (tables c) (block_of c) r.id ≡ false
       → any_live c (take (k + 1) (ids_of x)) ≡ false
-  none_so_far c k x r low room at small e dead =
-      let l = listed_at x k r low room at in
+  none_so_far c k x r low rom at small e dead =
+      let l = listed_at x k r low rom at in
       any_next c (ids_of x) k l.0 e (rw l.1 (live_of_lem c r.id small ∙ dead))
 
   pub none_needed : (c c' : Cx S O C) (ws : List ℕ) (k : ℕ) (x : Regs)
       → ((q : ℕ) → live_of c' q ≡ live_of c q)
       → x.len ≤ k
-      → Room x
+      → Rom x
       → ids_of x ≡ ws
       → any_live c' (take k (ids_of x)) ≡ false
       → any_live c ws ≡ false
-  none_needed c c' ws k x same stop room e none =
+  none_needed c c' ws k x same stop rom e none =
       let long : length (ids_of x) ≡ x.len =
         length-map (take x.len x.regs) (λ (g : Reg). g.id)
         ∙ length-take x.len x.regs
-        ∙ omega (room.0, room.1) in
+        ∙ omega (rom.0, rom.1) in
       rw (← e) (
         sym (any_same c c' (ids_of x) same)
         ∙ rw (take_of_length-le (ids_of x) {i = k} (omega (long, stop))) at none)
 
 mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
-  pub listed_answer : (c c' : Cx S O C) (ws : List ℕ) (b : Bool)
+  pub listed_answer : (c c' : Cx S O C) (ws : List ℕ) (b : Bol)
       → OnlyTables c c'
       → Ready χ c
       → TablesSized (tables c')

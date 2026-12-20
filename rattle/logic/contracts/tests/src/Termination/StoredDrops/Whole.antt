@@ -5,13 +5,13 @@
 mod Whole {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use declares
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Theorem {𝓁} use apart, apart_where, no_more, ◌&◌
 from RattleContractsTests.Memory.Heap.Box {𝓁} use box_crate, box_defined, box_proved, public_boxes
 from RattleContractsTests.Memory.Heap.Dependencies {𝓁} use
     allocator_seen, an_allocator, box_inside_seen
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, has_depth, passes, plain_main, plain_proof, portable
+    HasARun, has_depth, passes, plain_main, plain_prof, portable
 from RattleContractsTests.Support.Hosted {𝓁} use hosted, is_hosted
 from RattleContractsTests.Support.Status use IsStatus
 from RattleContractsTests.Support.Targets use HasDepth, ValidTarget, as_target, with_an_os
@@ -27,7 +27,7 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use int_type
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
 from std.List use [], ◌∷◌
 from std.Path use refl
 
@@ -37,10 +37,10 @@ with_errors target =
       [ simple_allocator error_heap, glue, box_crate error_heap, dyn_boxes error_heap, error_crate ]
       errors_main_id (int_type u8) (errors_main_contract.fold tt) (IsStatus 0)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (with_errors target)
-    → ExecutableProof (with_errors target)
-proof target inside =
+    → ExecutableProf (with_errors target)
+prof target inside =
     let (heap, (glues, (boxes, (objects, (errors, _))))) = inside.sees in
     let allocator = has_allocator error_heap heap in
     let of_glue = apart (glues & no_more) λ R S runtime glues.
@@ -55,7 +55,7 @@ proof target inside =
         (glues & public_boxes error_heap boxes & objects & errors & no_more)
         λ R S runtime met glues boxes objects errors.
           errors_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ glues boxes objects errors met.0 in
-    plain_proof inside refl
+    plain_prof inside refl
       (hosted (is_hosted inside refl) no_more λ R S os _.
           let instance mapping = os.mapping in allocator_proved ⦃R = R⦄ ⦃S = S⦄ error_heap,
         (of_glue, (of_box,
@@ -74,7 +74,7 @@ proof target inside =
 
 pub errors_are_dropped : (target : ValidTarget) → IsAdequate (with_errors target)
 errors_are_dropped target =
-    passes (with_errors target) (record { checks = refl; proof = proof target })
+    passes (with_errors target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. with_errors (as_target chip)
 it_runs = refl

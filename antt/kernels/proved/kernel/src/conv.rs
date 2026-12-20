@@ -36,7 +36,7 @@ fn advance(m: &mut M, g: &G, cx: T, v: T, side: usize) -> T {
 }
 
 /// The sides are computed some way. A neutral that is left behind still tells the type.
-fn computed(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn computed(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let (x, y) = (advance(m, g, cx, a, 0), advance(m, g, cx, b, 1));
     if !advice::conv::moved(&mut m.adv, a, b, x, y) {
         return false;
@@ -46,7 +46,7 @@ fn computed(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 }
 
 #[inline(always)]
-fn perform(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, what: u8) -> bool {
+fn perform(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, what: u8) -> bol {
     match what {
         MOVE_SPINES => neutrals(m, g, cx, a, b),
         MOVE_HEADS => heads(m, g, cx, a, b),
@@ -66,7 +66,7 @@ fn perform(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T, what: u8) -> bool {
 }
 
 #[inline(always)]
-fn search(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn search(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let (p, q) = (eval::waits(m, g, cx, a), eval::waits(m, g, cx, b));
     let mut what = advice::conv::begin(&mut m.adv, &m.memo, g, cx, ty, a, b, p, q);
     while what != MOVE_NONE {
@@ -79,7 +79,7 @@ fn search(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 }
 
 /// `eq`, of sides that have been opened.
-pub fn eq_opened(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn eq_opened(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if same(a, b) {
         return true;
     }
@@ -104,7 +104,7 @@ pub fn eq_opened(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 
 /// Two terms of one type, of which `ty` tells as conv_base.rs says.
 #[inline(always)]
-pub fn eq(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn eq(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if same(a, b) {
         return true;
     }
@@ -113,7 +113,7 @@ pub fn eq(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 }
 
 #[inline(never)]
-fn outermost(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn outermost(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     advice::conv::enter(&mut m.adv);
     let yes = eq(m, g, cx, ty, a, b);
     advice::conv::leave(&mut m.adv);
@@ -122,12 +122,12 @@ fn outermost(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 
 /// Two elements of `ty`.
 #[inline(always)]
-pub fn conv(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn conv(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     same(a, b) || outermost(m, g, cx, given(ty), a, b)
 }
 
 /// Two types, pretypes or binder sorts.
 #[inline(always)]
-pub fn conv_ty(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn conv_ty(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     same(a, b) || outermost(m, g, cx, none(), a, b)
 }

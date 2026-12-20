@@ -47,21 +47,21 @@ from RattleDenotation.Denotation use finish_with
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Intrinsics use as_struct, intrinsic_action
-from RattleIntegers.Integer use floor_div, ℤ
+from RattleIntegers.Integer use flor_div, ℤ
 from RattleLanguage.Operators use as_integer, wide_values
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use to_bits-lt
 from RattleLanguage.Syntax use
     IntTy, Intrinsic, Local, Operand, Ty, WideOp, assign, constant, copy, intrinsic, local_types, u8
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
-    Value, aggregate, bool, fits, int, to_bits, to_values, unsigned_of, width
+    Value, aggregate, bol, fits, int, to_bits, to_values, unsigned_of, width
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -103,25 +103,25 @@ mod _ {linked : Linked} (this : Activation linked) (shared : Shared) (number : �
           (DescribedIn this shared.tables) shared.memory ty n number).1
         (does_fit, rw (whole_bytes ty).0 (same ∙ sym (mod-eq_of_lt (to_bits-lt ty n))))
 
-  holds_flag : (b : Bool) → number % 256 ≡ bit b → HoldsIn this shared (bool b) (word_bytes number)
+  holds_flag : (b : Bol) → number % 256 ≡ bit b → HoldsIn this shared (bol b) (word_bytes number)
   holds_flag b same =
-      holds_moves _ (in_word_bytes this shared (bit b) (bool b) refl)
+      holds_moves _ (in_word_bytes this shared (bit b) (bol b) refl)
         (bytes_of_low_part 1 number (bit b) (omega only same))
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation) (h : Heap)
     (scope : Scope this) (locals : Locals) (is_running : IsRunning this aim.frames) (target : Local)
     (pair : Concrete) (ty : IntTy) (n : ℤ) where
-  abbrev CanTake : (tests : Bool) → Type 0
+  abbrev CanTake : (tests : Bol) → Type 0
   CanTake tests =
       CanHold this target
         (aggregate pair 0 (to_values [ first_result tests ty n, second_result tests ty n ]))
 
-  abbrev SpellsResult : (tests : Bool) → CanTake tests → (number size : ℕ) → Value → Type 0
+  abbrev SpellsResult : (tests : Bol) → CanTake tests → (number size : ℕ) → Value → Type 0
   SpellsResult tests =
       Spells at aim tree h scope locals is_running target pair (first_result tests ty n)
         (second_result tests ty n)
 
-  spells_first : (tests : Bool) (can_hold : CanTake tests) (number size : ℕ)
+  spells_first : (tests : Bol) (can_hold : CanTake tests) (number size : ℕ)
       → number % 2 ^ width ty ≡ to_bits ty n
       → width ty / 8 ≡ size
       → SpellsResult tests can_hold number size (first_result tests ty n)
@@ -139,7 +139,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         ap (λ it. it / 8) has_width ∙ has_size)
 
   spells_high : (can_hold : CanTake false) (number size : ℕ)
-      → number % 2 ^ width ty ≡ to_bits ty (floor_div n (2 ^ width ty))
+      → number % 2 ^ width ty ≡ to_bits ty (flor_div n (2 ^ width ty))
       → width ty / 8 ≡ size
       → SpellsResult false can_hold number size (second_result false ty n)
   spells_high can_hold number _ same has_size =
@@ -148,7 +148,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
           same,
         has_size)
 
-  spells_second_word : (tests : Bool) (can_hold : CanTake tests) (number : ℕ)
+  spells_second_word : (tests : Bol) (can_hold : CanTake tests) (number : ℕ)
       → IsWordSized ty
       → IsSecond tests ty n number
       → SpellsResult tests can_hold number
@@ -158,15 +158,15 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   spells_second_word false can_hold number is_sized same =
       spells_high can_hold number _ same (int_size ty is_sized)
 
-long_size : (signed : Bool) → width (long signed) / 8 ≡ 16
+long_size : (signed : Bol) → width (long signed) / 8 ≡ 16
 long_size true = refl
 long_size false = refl
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation) (h : Heap)
     (scope : Scope this) (locals : Locals) (is_running : IsRunning this aim.frames) (target : Local)
-    (pair : Concrete) (signed : Bool) (n : ℤ) where
+    (pair : Concrete) (signed : Bol) (n : ℤ) where
   spells_second_long :
-      (tests : Bool)
+      (tests : Bol)
       (can_hold : CanTake at aim tree h scope locals is_running target pair (long signed) n tests)
       → (tests ≡ true → IsWithin (2 ^ 256 - 2 ^ 128) n)
       → SpellsSecond at aim tree h scope locals is_running target pair
@@ -239,7 +239,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                             (exact ty) tests can_hold _ is_sized is_second)
                           rest
 
-  run_long_wide : (signed : Bool)
+  run_long_wide : (signed : Bol)
       → LongWide this.plan scope.depth target operator signed left right others at from to
       → FillsBoth (long signed)
   run_long_wide signed code is_a is_b it can_hold rest =

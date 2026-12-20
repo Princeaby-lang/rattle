@@ -44,15 +44,15 @@ from RattleIntegers.Integer use negsuc, pos
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Instructions use perform, read
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, sign_place, to_ℤ, w64
 from RattleLemmas.Words use divide, divide_signed, low_part, sign_bit, sign_extend, truncate, twice
 from native.Bits use two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use div-lt_iff_lt-mul, mod-eq_of_lt, mod-lt, suc-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -198,18 +198,18 @@ pair_found none sel d v e = absurd (none-ne-some _ e)
 pair_found (some p) sel d v e = (p, refl, ap value (some-injective _ _ e))
 
 -- where a division leaves its quotient, or what is left
-abbrev pub long_result : Bool → XReg
+abbrev pub long_result : Bol → XReg
 long_result true = rdx_reg
 long_result false = rax_reg
 
 given_below : (a c : ℕ) (e e' : Effect) → only_if (ltb a c) e ≡ some e' → a < c
 given_below a c e e' q = by (ltb a c) refl q
   where
-    by : (t : Bool) → ltb a c ≡ t → only_if t e ≡ some e' → a < c
+    by : (t : Bol) → ltb a c ≡ t → only_if t e ≡ some e' → a < c
     by true k q = lt_of_Passes-ltb a c (rw k tt)
     by false k q = absurd (none-ne-some _ q)
 
-is_true : (t : Bool) → Passes t → t ≡ true
+is_true : (t : Bol) → Passes t → t ≡ true
 is_true true h = refl
 is_true false h = absurd h
 
@@ -228,7 +228,7 @@ long_divides a b c below word small =
       is_true _ (Passes-ltb _ _ (long_fits a b c below word)) in
     rw (positive, fits)
 
-long_answer : (rest : Bool) (φ : Floats) (c : Core) (x y z : ℕ)
+long_answer : (rest : Bol) (φ : Floats) (c : Core) (x y z : ℕ)
     → truncate w64 x < truncate w64 z
     → (paired c undefined
           ((truncate w64 x * 2 ^ 64 + truncate w64 y) / truncate w64 z)
@@ -356,7 +356,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
                   (mov_word (vreg lo) rax_reg t₂ m₁))))
           (Runs-Fit chip pre t m _ st.fit st.bytes (prepared area ρ m t first past' st)))
 
-  -- a division in the pair: op finds the pair of numbers that Mid's division chooses from, with
+  -- a division in the pair: op finds the pair of numbers that Mid's division choses from, with
   -- sel. The register into holds the left operand and the register other holds hi of its word.
   div-Core :
       (past : List Line) (live after : Live) (tidy : Tidy κ) (o : DivOp) (s : Size) (d : Reg)
@@ -419,7 +419,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
 
   -- a division of the pair as it stands
   pub long-Line :
-      (past : List Line) (live after : Live) (tidy : Tidy κ) (rest : Bool) (d x y z : Reg) (p : Rm)
+      (past : List Line) (live after : Live) (tidy : Tidy κ) (rest : Bol) (d x y z : Reg) (p : Rm)
       (pre : List LowInst)
       → d.id < κ.regs
       → κ.class d.id ≡ Class.Int

@@ -22,9 +22,9 @@ use refusal::{Outcome, Refusal};
 
 #[derive(Clone, Copy)]
 pub struct Options {
-    pub shares: bool,
+    pub shares: bol,
     /// Whether to keep the allocation as it was when its shared form is refused.
-    pub falls_back: bool,
+    pub falls_back: bol,
     /// A register that holds no value, which the allocation may point into its frame.
     pub base: Option<Reg>,
 }
@@ -61,18 +61,18 @@ where
 
 fn reason(equations: &equation_func::Tables) -> Refusal {
     if equations.is_full() {
-        Refusal::TooLarge
+        Refusal::ToLarge
     } else {
         Refusal::SearchRefused
     }
 }
 
 /// The check read each block whole, so it would fill its tables again.
-fn had_no_room(checked: Outcome) -> bool {
+fn had_no_rom(checked: Outcome) -> bol {
     matches!(
         checked,
         Outcome::Refused {
-            why: Refusal::TooLarge,
+            why: Refusal::ToLarge,
             ..
         }
     )
@@ -138,7 +138,7 @@ where
         return check_allocation::<M>(sigs, before, after, options.base, equations);
     }
     let shared = check_shared::<M>(sigs, before, after, whole, tails, options.base, equations);
-    if matches!(shared, Outcome::Ok) || !options.falls_back || had_no_room(shared) {
+    if matches!(shared, Outcome::Ok) || !options.falls_back || had_no_rom(shared) {
         return shared;
     }
     tails.was_refused = true;

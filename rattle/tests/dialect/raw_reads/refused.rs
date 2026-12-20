@@ -13,7 +13,7 @@ fn from_the_receiver(all: &mut &mut Vec<usize>) {
     all.push(unsafe { std::mem::transmute_copy::<_, &mut &mut Vec<usize>>(&all) }.len());
 }
 
-fn between_two_borrows(pair: &mut Pair, other: *const Pair) -> bool {
+fn between_two_borrows(pair: &mut Pair, other: *const Pair) -> bol {
     let first = &mut pair.0;
     let is_there = unsafe { other.as_ref() }.is_some();
     let second = &mut pair.1;

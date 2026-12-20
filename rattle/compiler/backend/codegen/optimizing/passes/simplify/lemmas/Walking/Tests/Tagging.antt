@@ -21,9 +21,9 @@ from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest, TestHas
 from Rattle.simplify.specs.Walk.Conditions.Tags use
     Counts, From, LowOf, OfIndex, Offset, SideOf, SidedBy, is_on, number
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Reading use PartsOf, SpanOk, Tested, Unmoved, among, in_span
-from Rattle.simplify.specs.Walk.Told use Has, Live, Readable, looked, out_of, values_of
+from Rattle.simplify.specs.Walk.Told use Has, Live, Readable, loked, out_of, values_of
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs, Resolved
 from Rattle.simplify.types use
     values-known-Known as Known, walk-arith-Parts as Parts, walk-deciding-flags-Span as Span,
@@ -40,18 +40,18 @@ from Rattle.walk_rules.specs.Words use at, low
 from RattleLemmas.Tests use Passes, differ
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- the number and its index
-not_nop : (i : Inst) → Passes (looked i) → ¬ (i ≡ Inst.Nop)
-not_nop i l e = subst (λ (j : Inst). Passes (looked j)) e l
+not_nop : (i : Inst) → Passes (loked i) → ¬ (i ≡ Inst.Nop)
+not_nop i l e = subst (λ (j : Inst). Passes (loked j)) e l
 
 below_read : (i n : ℕ)
     → i < 2 ^ 64
@@ -140,11 +140,11 @@ LowOf-word out v whole live = record {
 }
 
 -- ---- the side of a span
-flag_is : (b : Bool) → eqb (cond b 1 0) 1 ≡ b
+flag_is : (b : Bol) → eqb (cond b 1 0) 1 ≡ b
 flag_is true = refl
 flag_is false = refl
 
-twice : (b : Bool) → b ≡ not (not b)
+twice : (b : Bol) → b ≡ not (not b)
 twice true = refl
 twice false = refl
 
@@ -293,7 +293,7 @@ pub From-self : (out : Func) (v : Values) (c : Counted)
     → From out v c record { on = c.index; least = 0 }
 From-self out v c live word = record {
   live = live;
-  room = omega word;
+  rom = omega word;
   reads = λ fs sc k has. (has, λ area ρ ρ' ε m under. (λ l. omega, λ l. inr omega));
 }
 
@@ -351,9 +351,9 @@ pub From-tag :
     → KnownIs known v p.from
     → Fits (width l.w) (k_of known)
     → From out v c record { on = on; least = least }
-From-tag out v c l p on least known h parts from word is room knows fits = record {
+From-tag out v c l p on least known h parts from word is rom knows fits = record {
   live = rw from at parts.live;
-  room = within_word l.w _ room;
+  rom = within_word l.w _ rom;
   reads = λ fs sc k has.
       let a = h.reads fs sc k has in
       let b = parts.reads fs sc k a.0 in
@@ -368,5 +368,5 @@ From-tag out v c l p on least known h parts from word is room knows fits = recor
             ∙ sym (low-cut l.w (ρ' l.of.id))
             ∙ ap (λ (z : ℕ). z % 2 ^ bits (width l.w)) (b.1 area ρ ρ' ε m under)
             ∙ sum_low l.w (operand ρ' p.from) p.by in
-          offset_of l.w _ _ p.by least c.count word (rw tag at small) (rw tag at sum) is room);
+          offset_of l.w _ _ p.by least c.count word (rw tag at small) (rw tag at sum) is rom);
 }

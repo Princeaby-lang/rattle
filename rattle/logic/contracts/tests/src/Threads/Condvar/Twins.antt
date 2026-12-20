@@ -6,7 +6,7 @@
 --
 -- One word serves as lock, condition and futex: 0 is free, 1 is locked, and 2 is free and ready.
 --
---     fn lock() -> u32 { loop { let old = WORD.swap(1); if old != 1 { return old } wait(&WORD, 1) } }
+--     fn lock() -> u32 { lop { let old = WORD.swap(1); if old != 1 { return old } wait(&WORD, 1) } }
 --     fn unlock(state: u32) { WORD.store(state); wake_all(&WORD) }
 --     fn notifier() { lock(); unlock(2) }
 --     fn main() { spawn(notifier); while lock() != 2 { unlock(0); wait(&WORD, 0) } }
@@ -17,17 +17,17 @@ from RattleContractsTests.Threads.Fifo.Starving use unfair
 from RattleDenotation.Program use Program
 from RattleLanguage.Syntax use
     Function, Intrinsic, Ty, acquire_release, arm, call, constant, copy, function, function_pointer,
-    int, intrinsic, loop, non_null, otherwise, return, skip, static_pointer, switch, u32, u64, ◌⨾◌
+    int, intrinsic, lop, non_null, otherwise, return, skip, static_pointer, switch, u32, u64, ◌⨾◌
 from RattleMachineTests.Build use first_call, fn, program, ◌≔◌
 from RattleSep.Conclusion use Guarantee, Guarantees
 from RattleTriples.Fold use may_deadlock
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
 abbrev lock : Function
 lock = fn [] (Ty.int u32) [ non_null, Ty.int u32, Ty.unit ] λ word old done.
-    loop (
+    lop (
       word ≔ static_pointer 0
       ⨾ old ≔ intrinsic (Intrinsic.swap acquire_release (Ty.int u32))
           [ copy word, constant (Ty.int u32) 1 ]
@@ -54,12 +54,12 @@ notifier = fn [ non_null ] Ty.unit [ Ty.int u32, Ty.unit ] λ _ state done.
 
 abbrev main : Function
 main =
-    fn [] Ty.unit [ non_null, non_null, Ty.bool, Ty.int u32, Ty.unit ]
+    fn [] Ty.unit [ non_null, non_null, Ty.bol, Ty.int u32, Ty.unit ]
       λ word entry has_started state done.
         word ≔ static_pointer 0
         ⨾ entry ≔ function_pointer (function 3 [])
         ⨾ has_started ≔ intrinsic Intrinsic.spawn [ copy entry, copy word, constant (int u64) 0 ]
-        ⨾ loop (
+        ⨾ lop (
             call state (function 1 []) []
             ⨾ switch (copy state) (arm [ 2 ] (return (constant Ty.unit 0) ⨾ skip) (otherwise skip))
             ⨾ call done (function 2 []) [ constant (Ty.int u32) 0 ]

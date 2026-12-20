@@ -209,7 +209,7 @@ mod Units where
   pub from mathlib.Algebra.Group.Invertible.Basic.Units use invertible
   pub from mathlib.Algebra.Group.Units.Defs.Units use ext, is_unit
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
   pub from mathlib.Algebra.Group.Monoid use mul-one
 
@@ -300,7 +300,7 @@ pub mod Matrix where
     unfolding DFunLike.coe invertible_equiv_det_invertible
     invertible_equiv_det_invertible_apply = refl
 
-    -- Given a proof that `Matrix.det A` has a constructive inverse, lift `A` to `(Matrix n n α) ˣ`
+    -- Given a prof that `Matrix.det A` has a constructive inverse, lift `A` to `(Matrix n n α) ˣ`
     unfoldable pub unit_of_det_invertible : ⦃invA : Invertible (det A)⦄ → (Matrix n n α) ˣ
     unit_of_det_invertible = unit_of_invertible A ⦃inva = invertible_of_det_invertible⦄
 
@@ -309,7 +309,7 @@ pub mod Matrix where
     pub iff_IsUnit-det {ℓ κ} :
         {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
         ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α)
-        → Root.IsUnit A ↔ Root.IsUnit (det A)
+        → Rot.IsUnit A ↔ Rot.IsUnit (det A)
     iff_IsUnit-det A = Iff.trans (Iff.symm (Nonempty.Invertible_iff_IsUnit A)) (
         Iff.trans (Equiv.Nonempty-congr (invertible_equiv_det_invertible A))
           (Nonempty.Invertible_iff_IsUnit (det A)))
@@ -317,7 +317,7 @@ pub mod Matrix where
   pub is_units-det-Units {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄
       ⦃rα : CommRing α⦄ (A : (Matrix n n α) ˣ)
-      → Root.IsUnit (det A.val)
+      → Rot.IsUnit (det A.val)
   is_units-det-Units A = (Matrix.IsUnit.iff_IsUnit-det A.val).0 (Units.is_unit A)
 
   pub mod IsUnit where
@@ -325,31 +325,31 @@ pub mod Matrix where
         ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ where
       -- #### Variants of the statements above with `IsUnit`
 
-      pub det_of_Invertible : (A : Matrix n n α) ⦃invA : Invertible A⦄ → Root.IsUnit (det A)
+      pub det_of_Invertible : (A : Matrix n n α) ⦃invA : Invertible A⦄ → Rot.IsUnit (det A)
       det_of_Invertible A =
-          Root.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_invertible A⦄
+          Rot.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_invertible A⦄
 
-      pub det_of_LeftInverse : {A B : Matrix n n α} (h : B *ₘ A ≡ 𝟙) → Root.IsUnit (det A)
+      pub det_of_LeftInverse : {A B : Matrix n n α} (h : B *ₘ A ≡ 𝟙) → Rot.IsUnit (det A)
       det_of_LeftInverse {A} {B} h =
-          Root.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_left_inverse A B (enc h)⦄
+          Rot.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_left_inverse A B (enc h)⦄
 
-      pub det_of_RightInverse : {A B : Matrix n n α} (h : A *ₘ B ≡ 𝟙) → Root.IsUnit (det A)
+      pub det_of_RightInverse : {A B : Matrix n n α} (h : A *ₘ B ≡ 𝟙) → Rot.IsUnit (det A)
       det_of_RightInverse {A} {B} h =
-          Root.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_right_inverse A B (enc h)⦄
+          Rot.IsUnit.of_Invertible (det A) ⦃inva = det_invertible_of_right_inverse A B (enc h)⦄
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
       ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ ⦃ntα : Nontrivial α⦄ {A B : Matrix n n α} where
     pub det-ne-zero_of_LeftInverse : (h : B *ₘ A ≡ 𝟙) → det A ≢ 𝟘
-    det-ne-zero_of_LeftInverse h = search (Matrix.IsUnit.det_of_LeftInverse, Root.IsUnit.ne-zero)
+    det-ne-zero_of_LeftInverse h = search (Matrix.IsUnit.det_of_LeftInverse, Rot.IsUnit.ne-zero)
 
     pub det-ne-zero_of_RightInverse : (h : A *ₘ B ≡ 𝟙) → det A ≢ 𝟘
-    det-ne-zero_of_RightInverse h = search (Matrix.IsUnit.det_of_RightInverse, Root.IsUnit.ne-zero)
+    det-ne-zero_of_RightInverse h = search (Matrix.IsUnit.det_of_RightInverse, Rot.IsUnit.ne-zero)
 
   pub mod IsUnit where
     pub det-transpose {ℓ κ} :
         {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
-        ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Root.IsUnit (det A))
-        → Root.IsUnit (det (A ᵀ))
+        ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Rot.IsUnit (det A))
+        → Rot.IsUnit (det (A ᵀ))
     det-transpose A h = rw (Matrix.det-transpose A) h
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
@@ -361,16 +361,16 @@ pub mod Matrix where
     pub inv_def : (A : Matrix n n α) → A ⁻¹ ≡ Ring.inverse (det A) • adjugate A
     inv_def A = refl
 
-    pub nonsing_inv_apply_not-IsUnit : (A : Matrix n n α) (h : ¬ Root.IsUnit (det A)) → A ⁻¹ ≡ 𝟘
+    pub nonsing_inv_apply_not-IsUnit : (A : Matrix n n α) (h : ¬ Rot.IsUnit (det A)) → A ⁻¹ ≡ 𝟘
     nonsing_inv_apply_not-IsUnit A h =
         inv_def A
         ∙ ap (λ r. r • adjugate A) (Ring.inverse_non_IsUnit (det A) h)
         ∙ zero-smul α (adjugate A)
 
-    pub nonsing_inv_apply : (A : Matrix n n α) (h : Root.IsUnit (det A))
-        → A ⁻¹ ≡ ((Root.IsUnit.unit h) ⁻¹).val • adjugate A
+    pub nonsing_inv_apply : (A : Matrix n n α) (h : Rot.IsUnit (det A))
+        → A ⁻¹ ≡ ((Rot.IsUnit.unit h) ⁻¹).val • adjugate A
     nonsing_inv_apply A h =
-        rw (inv_def A, ← Ring.inverse-unit (Root.IsUnit.unit h), Root.IsUnit.unit_spec h) refl
+        rw (inv_def A, ← Ring.inverse-unit (Rot.IsUnit.unit h), Rot.IsUnit.unit_spec h) refl
 
     -- The nonsingular inverse is the same as `inv_of` when `A` is invertible.
     pub inv_of-eq-nonsing_inv : (A : Matrix n n α) ⦃invA : Invertible A⦄ → ⅟ A ≡ A ⁻¹
@@ -387,10 +387,10 @@ pub mod Matrix where
     -- The nonsingular inverse is the same as the general `Ring.inverse`.
     pub nonsing_inv-eq-ring_inverse : (A : Matrix n n α) → A ⁻¹ ≡ Ring.inverse A
     nonsing_inv-eq-ring_inverse A =
-        by_em (Root.IsUnit (det A))
+        by_em (Rot.IsUnit (det A))
           (λ h. out_eq (
             Nonempty.cases_on {motive = λ _. A ⁻¹ ≡ᵖ Ring.inverse A}
-              (Root.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
+              (Rot.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
               λ iv. in_eq (
                 sym (inv_of-eq-nonsing_inv A ⦃invA = iv⦄)
                 ∙ sym (Ring.inverse-Invertible A ⦃invx = iv⦄))))
@@ -412,17 +412,17 @@ pub mod Matrix where
         ∙ sym (inv_def _)
 
     -- The nonsingular inverse `A ⁻¹` of `A` is a right inverse.
-    pub mul-nonsing_inv : (A : Matrix n n α) (h : Root.IsUnit (det A)) → A *ₘ A ⁻¹ ≡ 𝟙
+    pub mul-nonsing_inv : (A : Matrix n n α) (h : Rot.IsUnit (det A)) → A *ₘ A ⁻¹ ≡ 𝟙
     mul-nonsing_inv A h = out_eq (
         Nonempty.cases_on {motive = λ _. A *ₘ A ⁻¹ ≡ᵖ 𝟙}
-          (Root.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
+          (Rot.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
           λ iv. in_eq (rw (← inv_of-eq-nonsing_inv A ⦃invA = iv⦄, mul-inv_of_self A ⦃inva = iv⦄)))
 
     -- The nonsingular inverse of `A` is a left inverse.
-    pub nonsing_inv-mul : (A : Matrix n n α) (h : Root.IsUnit (det A)) → A ⁻¹ *ₘ A ≡ 𝟙
+    pub nonsing_inv-mul : (A : Matrix n n α) (h : Rot.IsUnit (det A)) → A ⁻¹ *ₘ A ≡ 𝟙
     nonsing_inv-mul A h = out_eq (
         Nonempty.cases_on {motive = λ _. A ⁻¹ *ₘ A ≡ᵖ 𝟙}
-          (Root.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
+          (Rot.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.iff_IsUnit-det A).1 h))
           λ iv. in_eq (rw (← inv_of-eq-nonsing_inv A ⦃invA = iv⦄, inv_of-mul_self A ⦃inva = iv⦄)))
 
     abbrev pub invertible_inv : (A : Matrix n n α) ⦃invA : Invertible A⦄ → Invertible (A ⁻¹)
@@ -446,22 +446,22 @@ pub mod Matrix where
   mod _ {ℓ κ μ} {m : Type ℓ} ⦃cm : Coded m⦄ {n : Type κ} ⦃cn : Coded n⦄ {α : Type μ} ⦃cα : Coded α⦄
       ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) where
     pub mul-nonsing_inv_cancel_right :
-        (B : Matrix m n α) (h : Root.IsUnit (det A)) → B *ₘ A *ₘ A ⁻¹ ≡ B
+        (B : Matrix m n α) (h : Rot.IsUnit (det A)) → B *ₘ A *ₘ A ⁻¹ ≡ B
     mul-nonsing_inv_cancel_right B h =
         mul_assoc B A (A ⁻¹) ∙ ap (B *ₘ◌) (mul-nonsing_inv A h) ∙ mul-one B
 
     pub mul-nonsing_inv_cancel_left :
-        (B : Matrix n m α) (h : Root.IsUnit (det A)) → A *ₘ (A ⁻¹ *ₘ B) ≡ B
+        (B : Matrix n m α) (h : Rot.IsUnit (det A)) → A *ₘ (A ⁻¹ *ₘ B) ≡ B
     mul-nonsing_inv_cancel_left B h =
         sym (mul_assoc A (A ⁻¹) B) ∙ ap (◌*ₘ B) (mul-nonsing_inv A h) ∙ one-mul B
 
     pub nonsing_inv-mul_cancel_right :
-        (B : Matrix m n α) (h : Root.IsUnit (det A)) → B *ₘ A ⁻¹ *ₘ A ≡ B
+        (B : Matrix m n α) (h : Rot.IsUnit (det A)) → B *ₘ A ⁻¹ *ₘ A ≡ B
     nonsing_inv-mul_cancel_right B h =
         mul_assoc B (A ⁻¹) A ∙ ap (B *ₘ◌) (nonsing_inv-mul A h) ∙ mul-one B
 
     pub nonsing_inv-mul_cancel_left :
-        (B : Matrix n m α) (h : Root.IsUnit (det A)) → A ⁻¹ *ₘ (A *ₘ B) ≡ B
+        (B : Matrix n m α) (h : Rot.IsUnit (det A)) → A ⁻¹ *ₘ (A *ₘ B) ≡ B
     nonsing_inv-mul_cancel_left B h =
         sym (mul_assoc (A ⁻¹) A B) ∙ ap (◌*ₘ B) (nonsing_inv-mul A h) ∙ one-mul B
 
@@ -564,7 +564,7 @@ pub mod Matrix where
     pub vec_mul-Surjective_iff_exists_LeftInverse :
         ⦃dn : DecidableEq n⦄ ⦃ftm : Fintype m⦄ ⦃finn : Finite n⦄ {A : Matrix m n R}
         → Surjective (λ (v : m → R). v ᵥ* A) ↔ ∃ λ (B : Matrix n m R). B *ₘ A ≡ 𝟙
-    unfolding Classical.choose Classical.indefinite_description DFunLike.coe Equiv.refl diagonal of
+    unfolding Classical.chose Classical.indefinite_description DFunLike.coe Equiv.refl diagonal of
     vec_mul-Surjective_iff_exists_LeftInverse {A} =
         (λ h. ∣ (⟦ of {m = n} {n = m} {α = R} ⟧ (rows h),
             ext λ i j.
@@ -580,12 +580,12 @@ pub mod Matrix where
         ex h i = ∥∥₁_map (Surjective.unfold h (Pi.single i 𝟙)) λ (x, e). (x, in_eq e)
 
         rows : (h : Surjective λ v. v ᵥ* A) → n → m → R
-        rows h i = Classical.choose (
+        rows h i = Classical.chose (
             ∃ᵖ_intro (m → R) (λ x. x ᵥ* A ≡ᵖ Pi.single i 𝟙) (λ x. El (x ᵥ* A ≡ᵖ Pi.single i 𝟙))
               (λ _ x. x) (ex h i))
 
         spec : (h : Surjective λ v. v ᵥ* A) (i : n) → rows h i ᵥ* A ≡ Pi.single i 𝟙
-        spec h i = out_eq (Classical.choose_spec (in_exists (ex h i)))
+        spec h i = out_eq (Classical.chose_spec (in_exists (ex h i)))
 
     pub mul_vec-Surjective_iff_exists_RightInverse :
         ⦃dm : DecidableEq m⦄ ⦃finm : Finite m⦄ ⦃ftn : Fintype n⦄ {A : Matrix m n R}
@@ -594,10 +594,10 @@ pub mod Matrix where
     mul_vec-Surjective_iff_exists_RightInverse {A} = nonempty_elim (Nonempty.fintype m) λ val.
         (λ h.
             let hcols : (x : m)
-                → A *ᵥ Classical.choose (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))
+                → A *ᵥ Classical.chose (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))
                   ≡ Pi.single₁ x 𝟙 =
-              λ x. dec (Classical.choose_spec (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))) in
-            ∣ ((of· λ x. Classical.choose (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))) ᵀ,
+              λ x. dec (Classical.chose_spec (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))) in
+            ∣ ((of· λ x. Classical.chose (enc (Surjective.unfold h (Pi.single₁ x 𝟙)))) ᵀ,
               ext λ _ j.
                 unfold DFunLike.coe Matrix in rw (one-eq-pi-single, Pi.single_comm, ← hcols j)) ∣₁,
           λ x. Surjective.fold λ y. obtain x λ B hBA. ∣ (◌*ᵥ◌ ⦃ftn = val⦄ B y,
@@ -606,19 +606,19 @@ pub mod Matrix where
   mod _ {ℓ} {m : Type ℓ} ⦃cm : Coded m⦄ ⦃dm : DecidableEq m⦄ where
     pub vec_mul-Surjective_iff_IsUnit {κ} :
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃ftm : Fintype m⦄ {A : Matrix m m R}
-        → Surjective (λ (v : m → R). v ᵥ* A) ↔ Root.IsUnit A
+        → Surjective (λ (v : m → R). v ᵥ* A) ↔ Rot.IsUnit A
     vec_mul-Surjective_iff_IsUnit =
-        Iff.trans vec_mul-Surjective_iff_exists_LeftInverse (Iff.symm Root.IsUnit.iff_exists_inv')
+        Iff.trans vec_mul-Surjective_iff_exists_LeftInverse (Iff.symm Rot.IsUnit.iff_exists_inv')
 
     pub mul_vec-Surjective_iff_IsUnit {κ} :
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃ftm : Fintype m⦄ {A : Matrix m m R}
-        → Surjective (A *ᵥ◌) ↔ Root.IsUnit A
+        → Surjective (A *ᵥ◌) ↔ Rot.IsUnit A
     mul_vec-Surjective_iff_IsUnit =
-        Iff.trans mul_vec-Surjective_iff_exists_RightInverse (Iff.symm Root.IsUnit.iff_exists_inv)
+        Iff.trans mul_vec-Surjective_iff_exists_RightInverse (Iff.symm Rot.IsUnit.iff_exists_inv)
 
     pub vec_mul-Injective_iff_IsUnit {κ} :
         {K : Type κ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftm : Fintype m⦄ {A : Matrix m m K}
-        → Injective (λ (v : m → K). v ᵥ* A) ↔ Root.IsUnit A
+        → Injective (λ (v : m → K). v ᵥ* A) ↔ Rot.IsUnit A
     unfolding DFunLike.coe LinearMap.flip LinearMap.mk₂'ₛₗ vec_mul_bilin
     vec_mul-Injective_iff_IsUnit {A} =
         (λ h.
@@ -628,15 +628,15 @@ pub mod Matrix where
 
     pub mul_vec-Injective_iff_IsUnit {κ} :
         {K : Type κ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftm : Fintype m⦄ {A : Matrix m m K}
-        → Injective (A *ᵥ◌) ↔ Root.IsUnit A
+        → Injective (A *ᵥ◌) ↔ Rot.IsUnit A
     mul_vec-Injective_iff_IsUnit {A} =
-        subst (λ f. Injective f ↔ Root.IsUnit A) (fun_ext (vec_mul-transpose A))
+        subst (λ f. Injective f ↔ Rot.IsUnit A) (fun_ext (vec_mul-transpose A))
           (Iff.trans vec_mul-Injective_iff_IsUnit (Matrix.IsUnit.transpose A))
 
     pub LinearIndependent-row_iff_IsUnit {κ} :
         ⦃ftm : Fintype m⦄ {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ ⦃arR : IsArtinianRing R⦄
         {A : Matrix m m R}
-        → LinearIndependent R (row A) ↔ Root.IsUnit A
+        → LinearIndependent R (row A) ↔ Rot.IsUnit A
     LinearIndependent-row_iff_IsUnit = Iff.trans (Iff.symm vec_mul-Injective_iff) (
         Iff.trans (Iff.symm IsRightRegular-iff_vec_mul-Injective)
           (Iff.symm IsArtinianRing.IsUnit-iff_IsRightRegular))
@@ -644,9 +644,9 @@ pub mod Matrix where
     pub LinearIndependent-col_iff_IsUnit {κ} :
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃ftm : Fintype m⦄ ⦃arR : IsArtinianRing R⦄
         {A : Matrix m m R}
-        → LinearIndependent R (col A) ↔ Root.IsUnit A
+        → LinearIndependent R (col A) ↔ Rot.IsUnit A
     LinearIndependent-col_iff_IsUnit {R} {A} =
-        subst (λ f. LinearIndependent R f ↔ Root.IsUnit A) (row-transpose A)
+        subst (λ f. LinearIndependent R f ↔ Rot.IsUnit A) (row-transpose A)
           (Iff.trans LinearIndependent-row_iff_IsUnit (Matrix.IsUnit.transpose A))
 
     pub vec_mul-Surjective_of_Invertible {κ} :
@@ -654,55 +654,55 @@ pub mod Matrix where
         ⦃invA : Invertible A⦄
         → Surjective λ (v : m → R). v ᵥ* A
     vec_mul-Surjective_of_Invertible A =
-        vec_mul-Surjective_iff_IsUnit.1 (Root.IsUnit.of_Invertible A)
+        vec_mul-Surjective_iff_IsUnit.1 (Rot.IsUnit.of_Invertible A)
 
     pub mul_vec-Surjective_of_Invertible {κ} :
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃ftm : Fintype m⦄ (A : Matrix m m R)
         ⦃invA : Invertible A⦄
         → Surjective (A *ᵥ◌)
     mul_vec-Surjective_of_Invertible A =
-        mul_vec-Surjective_iff_IsUnit.1 (Root.IsUnit.of_Invertible A)
+        mul_vec-Surjective_iff_IsUnit.1 (Rot.IsUnit.of_Invertible A)
 
     pub vec_mul-Injective_of_Invertible {κ} :
         {K : Type κ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftm : Fintype m⦄ (A : Matrix m m K)
         ⦃invA : Invertible A⦄
         → Injective λ (v : m → K). v ᵥ* A
-    vec_mul-Injective_of_Invertible A = vec_mul-Injective_iff_IsUnit.1 (Root.IsUnit.of_Invertible A)
+    vec_mul-Injective_of_Invertible A = vec_mul-Injective_iff_IsUnit.1 (Rot.IsUnit.of_Invertible A)
 
     pub mul_vec-Injective_of_Invertible {κ} :
         {K : Type κ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftm : Fintype m⦄ (A : Matrix m m K)
         ⦃invA : Invertible A⦄
         → Injective (A *ᵥ◌)
-    mul_vec-Injective_of_Invertible A = mul_vec-Injective_iff_IsUnit.1 (Root.IsUnit.of_Invertible A)
+    mul_vec-Injective_of_Invertible A = mul_vec-Injective_iff_IsUnit.1 (Rot.IsUnit.of_Invertible A)
 
     pub LinearIndependent-row_of_Invertible {κ} :
         ⦃ftm : Fintype m⦄ {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ ⦃arR : IsArtinianRing R⦄
         (A : Matrix m m R) ⦃invA : Invertible A⦄
         → LinearIndependent R (row A)
     LinearIndependent-row_of_Invertible A =
-        grind (LinearIndependent-row_iff_IsUnit, Root.IsUnit.of_Invertible)
+        grind (LinearIndependent-row_iff_IsUnit, Rot.IsUnit.of_Invertible)
 
     pub LinearIndependent-col_of_Invertible {κ} :
         {R : Type κ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃ftm : Fintype m⦄ ⦃arR : IsArtinianRing R⦄
         (A : Matrix m m R) ⦃invA : Invertible A⦄
         → LinearIndependent R (col A)
     LinearIndependent-col_of_Invertible A =
-        grind (LinearIndependent-col_iff_IsUnit, Root.IsUnit.of_Invertible)
+        grind (LinearIndependent-col_iff_IsUnit, Rot.IsUnit.of_Invertible)
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
       ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) where
     pub nonsing_inv_cancel_or-zero : A ⁻¹ *ₘ A ≡ 𝟙 × A *ₘ A ⁻¹ ≡ 𝟙 ∨₁ A ⁻¹ ≡ 𝟘
     nonsing_inv_cancel_or-zero =
-        by_em (Root.IsUnit (det A)) (λ h. or_inl (nonsing_inv-mul A h, mul-nonsing_inv A h))
+        by_em (Rot.IsUnit (det A)) (λ h. or_inl (nonsing_inv-mul A h, mul-nonsing_inv A h))
           λ h. or_inr (nonsing_inv_apply_not-IsUnit A h)
 
-    pub det-nonsing_inv-mul-det : (h : Root.IsUnit (det A)) → det (A ⁻¹) * det A ≡ 𝟙
+    pub det-nonsing_inv-mul-det : (h : Rot.IsUnit (det A)) → det (A ⁻¹) * det A ≡ 𝟙
     det-nonsing_inv-mul-det h = rw (← det-mul (A ⁻¹) A, nonsing_inv-mul A h, det-one)
 
     pub det-nonsing_inv : det (A ⁻¹) ≡ Ring.inverse (det A)
     det-nonsing_inv =
-        by_em (Root.IsUnit (det A))
-          (λ h. nonempty_elim (Root.IsUnit.Nonempty-Invertible h) λ inv.
+        by_em (Rot.IsUnit (det A))
+          (λ h. nonempty_elim (Rot.IsUnit.Nonempty-Invertible h) λ inv.
             let iA = invertible_of_det_invertible A ⦃invA = inv⦄ in
             ap det (sym (inv_of-eq-nonsing_inv A ⦃invA = iA⦄))
             ∙ det-inv_of A ⦃invA = iA⦄ ⦃invA' = inv⦄
@@ -720,13 +720,13 @@ pub mod Matrix where
   pub mod IsUnit where
     pub nonsing_inv-det {ℓ κ} :
         {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
-        ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Root.IsUnit (det A))
-        → Root.IsUnit (det (A ⁻¹))
-    nonsing_inv-det A h = search (det-nonsing_inv-mul-det, Root.IsUnit.of_mul-eq-one)
+        ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Rot.IsUnit (det A))
+        → Rot.IsUnit (det (A ⁻¹))
+    nonsing_inv-det A h = search (det-nonsing_inv-mul-det, Rot.IsUnit.of_mul-eq-one)
 
   pub nonsing_inv-nonsing_inv {ℓ κ} :
       {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄
-      ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Root.IsUnit (det A))
+      ⦃rα : CommRing α⦄ (A : Matrix n n α) (h : Rot.IsUnit (det A))
       → A ⁻¹ ⁻¹ ≡ A
   nonsing_inv-nonsing_inv A h =
       sym (one-mul (A ⁻¹ ⁻¹))
@@ -738,13 +738,13 @@ pub mod Matrix where
   pub mod IsUnit where
     mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
         ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ {A : Matrix n n α} where
-      pub nonsing_inv-det_iff : Root.IsUnit (det (A ⁻¹)) ↔ Root.IsUnit (det A)
+      pub nonsing_inv-det_iff : Rot.IsUnit (det (A ⁻¹)) ↔ Rot.IsUnit (det A)
       nonsing_inv-det_iff = rw (det-nonsing_inv A) is_unit-ring_inverse
 
       pub nonsing_inv-det_iffᵖ : IsUnitᵖ (det (A ⁻¹)) ≡ IsUnitᵖ (det A)
       nonsing_inv-det_iffᵖ = propext nonsing_inv-det_iff
 
-      pub nonsing_inv_iff : Root.IsUnit (A ⁻¹) ↔ Root.IsUnit A
+      pub nonsing_inv_iff : Rot.IsUnit (A ⁻¹) ↔ Rot.IsUnit A
       nonsing_inv_iff =
           Iff.trans (iff_IsUnit-det (A ⁻¹))
             (Iff.trans nonsing_inv-det_iff (Iff.symm (iff_IsUnit-det A)))
@@ -753,7 +753,7 @@ pub mod Matrix where
       ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ where
     -- A version of `invertible_of_det_invertible` with the inverse equal to `A ⁻¹`.
     abbrev pub invertible_of_is_unit_det :
-        (A : Matrix n n α) (h : Root.IsUnit (det A)) → Invertible A
+        (A : Matrix n n α) (h : Rot.IsUnit (det A)) → Invertible A
     invertible_of_is_unit_det A h = record {
       inv_of = A ⁻¹;
       inv_of_mul_self' = unfold law in in_eq (nonsing_inv-mul A h);
@@ -762,11 +762,11 @@ pub mod Matrix where
 
     -- A version of `unit_of_det_invertible` whose inverse is `A ⁻¹`.
     unfoldable pub nonsing_inv_unit :
-        (A : Matrix n n α) (h : Root.IsUnit (det A)) → (Matrix n n α) ˣ
+        (A : Matrix n n α) (h : Rot.IsUnit (det A)) → (Matrix n n α) ˣ
     nonsing_inv_unit A h = unit_of_invertible A ⦃inva = invertible_of_is_unit_det A h⦄
 
     pub unit_of_det_invertible-eq-nonsing_inv_unit : (A : Matrix n n α) ⦃invA : Invertible (det A)⦄
-        → unit_of_det_invertible A ≡ nonsing_inv_unit A (Root.IsUnit.of_Invertible (det A))
+        → unit_of_det_invertible A ≡ nonsing_inv_unit A (Rot.IsUnit.of_Invertible (det A))
     unfolding nonsing_inv_unit unit_of_det_invertible unit_of_invertible
     unit_of_det_invertible-eq-nonsing_inv_unit A = Units.ext refl
 
@@ -792,9 +792,9 @@ pub mod Matrix where
     pub right_inv-eq_left_inv : {A B C : Matrix n n α} (h : A *ₘ B ≡ 𝟙) (g : C *ₘ A ≡ 𝟙) → B ≡ C
     right_inv-eq_left_inv h g = sym (inv-eq_right_inv h) ∙ inv-eq_left_inv g
 
-    pub inv_inj : {A B : Matrix n n α} (h : A ⁻¹ ≡ B ⁻¹) (h' : Root.IsUnit (det A)) → A ≡ B
+    pub inv_inj : {A B : Matrix n n α} (h : A ⁻¹ ≡ B ⁻¹) (h' : Rot.IsUnit (det A)) → A ≡ B
     inv_inj {A} {B} h h' =
-        let hb : Root.IsUnit (det B) =
+        let hb : Rot.IsUnit (det B) =
           Matrix.IsUnit.nonsing_inv-det_iff.0 (rw h at (Matrix.IsUnit.nonsing_inv-det_iff.1 h')) in
         left_inv-eq_left_inv (mul-nonsing_inv A h') (rw h (mul-nonsing_inv B hb))
 
@@ -817,10 +817,10 @@ pub mod Matrix where
       to_one = one;
       to_inv = inv;
       inv_one' =
-          unfold law in in_eq (inv-eq_left_inv {A = 𝟙} (simp (Root.mul-one {M = Matrix n n α} _)));
+          unfold law in in_eq (inv-eq_left_inv {A = 𝟙} (simp (Rot.mul-one {M = Matrix n n α} _)));
     }
 
-    pub inv-smul : (A : Matrix n n α) (k : α) ⦃invk : Invertible k⦄ (h : Root.IsUnit (det A))
+    pub inv-smul : (A : Matrix n n α) (k : α) ⦃invk : Invertible k⦄ (h : Rot.IsUnit (det A))
         → (k • A) ⁻¹ ≡ ⅟ k • A ⁻¹
     inv-smul A k h = inv-eq_left_inv (
         rw (Algebra.smul-mul_assoc {R = α} {A = Matrix n n α} _ (A ⁻¹),
@@ -829,7 +829,7 @@ pub mod Matrix where
           one-smul α ((A ⁻¹) * A), nonsing_inv-mul A h))
 
     pub inv-smul' :
-        (A : Matrix n n α) (k : α ˣ) (h : Root.IsUnit (det A)) → (k • A) ⁻¹ ≡ k ⁻¹ • A ⁻¹
+        (A : Matrix n n α) (k : α ˣ) (h : Rot.IsUnit (det A)) → (k • A) ⁻¹ ≡ k ⁻¹ • A ⁻¹
     inv-smul' A k h = inv-eq_left_inv (
         smul-mul (k ⁻¹) (A ⁻¹) (k • A)
         ∙ ap (k ⁻¹ •◌) (mul-smul (A ⁻¹) k A)
@@ -839,12 +839,12 @@ pub mod Matrix where
         ∙ nonsing_inv-mul A h)
 
     pub inv-adjugate :
-        (A : Matrix n n α) (h : Root.IsUnit (det A)) → (adjugate A) ⁻¹ ≡ (Root.IsUnit.unit h) ⁻¹ • A
+        (A : Matrix n n α) (h : Rot.IsUnit (det A)) → (adjugate A) ⁻¹ ≡ (Rot.IsUnit.unit h) ⁻¹ • A
     inv-adjugate A h = inv-eq_left_inv (
-        rw (smul-mul (Root.IsUnit.unit h ⁻¹) A (adjugate A), mul-adjugate {n = n} {α = α} A,
-          Units.smul_def {M = α} {α = Matrix n n α} (Root.IsUnit.unit h ⁻¹),
-          smul-smul {M = α} {α = Matrix n n α} (Root.IsUnit.unit h ⁻¹).val,
-          Root.IsUnit.val-inv-mul {M = α} h, one-smul α))
+        rw (smul-mul (Rot.IsUnit.unit h ⁻¹) A (adjugate A), mul-adjugate {n = n} {α = α} A,
+          Units.smul_def {M = α} {α = Matrix n n α} (Rot.IsUnit.unit h ⁻¹),
+          smul-smul {M = α} {α = Matrix n n α} (Rot.IsUnit.unit h ⁻¹).val,
+          Rot.IsUnit.val-inv-mul {M = α} h, one-smul α))
 
   mod _ {ℓ κ} {n : Type ℓ} ⦃cn : Coded n⦄ ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ {α : Type κ}
       ⦃cα : Coded α⦄ where
@@ -922,7 +922,7 @@ pub mod Matrix where
     pub diagonal {ℓ κ} :
         {n : Type ℓ} ⦃cn : Coded n⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃ftn : Fintype n⦄
         ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ {v : n → α}
-        → Root.IsUnit (Matrix.diagonal v) ↔ Root.IsUnit v
+        → Rot.IsUnit (Matrix.diagonal v) ↔ Rot.IsUnit v
     diagonal {v} = Iff.trans (Iff.symm (Nonempty.Invertible_iff_IsUnit (Matrix.diagonal v))) (
         Iff.trans (Equiv.Nonempty-congr (diagonal_invertible-Equiv-Invertible v))
           (Nonempty.Invertible_iff_IsUnit v))
@@ -932,10 +932,10 @@ pub mod Matrix where
       ⦃rα : CommRing α⦄ (v : n → α)
       → (diagonal v) ⁻¹ ≡ diagonal (Ring.inverse v)
   inv-diagonal {n} {α} v = rw nonsing_inv-eq-ring_inverse (
-      by_em (Root.IsUnit v)
+      by_em (Rot.IsUnit v)
         (λ h.
-          nonempty_elim (Root.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.diagonal {v = v}).1 h))
-            λ d. nonempty_elim (Root.IsUnit.Nonempty-Invertible h) λ iv.
+          nonempty_elim (Rot.IsUnit.Nonempty-Invertible ((Matrix.IsUnit.diagonal {v = v}).1 h))
+            λ d. nonempty_elim (Rot.IsUnit.Nonempty-Invertible h) λ iv.
               rw (Ring.inverse-Invertible (diagonal v) ⦃invx = d⦄,
                 Ring.inverse-Invertible _ ⦃invx = iv⦄,
                 inv_of-diagonal-eq v ⦃invv = iv⦄ ⦃invv' = d⦄))
@@ -963,15 +963,15 @@ pub mod Matrix where
   mod _ {ℓ κ μ} {m : Type ℓ} ⦃cm : Coded m⦄ {n : Type κ} ⦃cn : Coded n⦄ {α : Type μ} ⦃cα : Coded α⦄
       ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ ⦃ftm : Fintype m⦄
       ⦃dm : DecidableEq m⦄ (A : Matrix n n α) (U : Matrix n m α) (C : Matrix m m α)
-      (V : Matrix m n α) (hA : Root.IsUnit A) where
-    -- The **Woodbury Identity** (`⁻¹` version).
+      (V : Matrix m n α) (hA : Rot.IsUnit A) where
+    -- The **Wodbury Identity** (`⁻¹` version).
     --
     -- See `Matrix.add-mul-mul-inv-eq-sub'` for the binomial inverse theorem.
-    pub add-mul-mul-inv-eq-sub : (hC : Root.IsUnit C) (hAC : Root.IsUnit (C ⁻¹ + V *ₘ A ⁻¹ *ₘ U))
+    pub add-mul-mul-inv-eq-sub : (hC : Rot.IsUnit C) (hAC : Rot.IsUnit (C ⁻¹ + V *ₘ A ⁻¹ *ₘ U))
         → (A + U *ₘ C *ₘ V) ⁻¹ ≡ A ⁻¹ - A ⁻¹ *ₘ U *ₘ (C ⁻¹ + V *ₘ A ⁻¹ *ₘ U) ⁻¹ *ₘ V *ₘ A ⁻¹
-    add-mul-mul-inv-eq-sub hC hAC = nonempty_elim (Root.IsUnit.Nonempty-Invertible hA) λ iA.
-        nonempty_elim (Root.IsUnit.Nonempty-Invertible hC) λ iC.
-          nonempty_elim (Root.IsUnit.Nonempty-Invertible hAC) λ iAC.
+    add-mul-mul-inv-eq-sub hC hAC = nonempty_elim (Rot.IsUnit.Nonempty-Invertible hA) λ iA.
+        nonempty_elim (Rot.IsUnit.Nonempty-Invertible hC) λ iC.
+          nonempty_elim (Rot.IsUnit.Nonempty-Invertible hAC) λ iAC.
             let iCV =
               simp (← inv_of-eq-nonsing_inv A ⦃invA = iA⦄, ← inv_of-eq-nonsing_inv C ⦃invA = iC⦄) at
                 iAC in
@@ -981,12 +981,12 @@ pub mod Matrix where
                 ← inv_of-eq-nonsing_inv _ ⦃invA = iCV⦄)
               (inv_of-add-mul-mul A U C V ⦃invA = iA⦄ ⦃invC = iC⦄ ⦃invCV = iCV⦄ ⦃invAU = iAU⦄)
 
-    -- The **binomial inverse theorem** (variant of the Woodbury identity).
-    pub add-mul-mul-inv-eq-sub' : (h : Root.IsUnit (C + C *ₘ V *ₘ A ⁻¹ *ₘ U *ₘ C))
+    -- The **binomial inverse theorem** (variant of the Wodbury identity).
+    pub add-mul-mul-inv-eq-sub' : (h : Rot.IsUnit (C + C *ₘ V *ₘ A ⁻¹ *ₘ U *ₘ C))
         → (A + U *ₘ C *ₘ V) ⁻¹
           ≡ A ⁻¹ - A ⁻¹ *ₘ U *ₘ C *ₘ (C + C *ₘ V *ₘ A ⁻¹ *ₘ U *ₘ C) ⁻¹ *ₘ C *ₘ V *ₘ A ⁻¹
-    add-mul-mul-inv-eq-sub' h = nonempty_elim (Root.IsUnit.Nonempty-Invertible hA) λ iA.
-        nonempty_elim (Root.IsUnit.Nonempty-Invertible h) λ ih.
+    add-mul-mul-inv-eq-sub' h = nonempty_elim (Rot.IsUnit.Nonempty-Invertible hA) λ iA.
+        nonempty_elim (Rot.IsUnit.Nonempty-Invertible h) λ ih.
           let iCV = simp (← inv_of-eq-nonsing_inv A ⦃invA = iA⦄) at ih in
           let iAU = invertible_add_mul_mul' A U C V ⦃invA = iA⦄ ⦃invCV = iCV⦄ in
           simp (← inv_of-eq-nonsing_inv (A + U *ₘ C *ₘ V) ⦃invA = iAU⦄,
@@ -997,18 +997,18 @@ pub mod Matrix where
       ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ where
     pub inv-inv-inv : (A : Matrix n n α) → A ⁻¹ ⁻¹ ⁻¹ ≡ A ⁻¹
     inv-inv-inv A =
-        by_em (Root.IsUnit (det A)) (λ h. rw (nonsing_inv-nonsing_inv A h))
+        by_em (Rot.IsUnit (det A)) (λ h. rw (nonsing_inv-nonsing_inv A h))
           λ h. rw (nonsing_inv_apply_not-IsUnit A h, inv-zero, inv-zero)
 
     -- The `Matrix` version of `inv-add-inv'`
-    pub inv-add-inv : {A B : Matrix n n α} (h : Root.IsUnit A ↔ Root.IsUnit B)
+    pub inv-add-inv : {A B : Matrix n n α} (h : Rot.IsUnit A ↔ Rot.IsUnit B)
         → A ⁻¹ + B ⁻¹ ≡ A ⁻¹ *ₘ (A + B) *ₘ B ⁻¹
     inv-add-inv {A} {B} h =
         rw (nonsing_inv-eq-ring_inverse A, nonsing_inv-eq-ring_inverse B)
           (Ring.inverse-add-inverse h)
 
     -- The `Matrix` version of `inv-sub-inv'`
-    pub inv-sub-inv : {A B : Matrix n n α} (h : Root.IsUnit A ↔ Root.IsUnit B)
+    pub inv-sub-inv : {A B : Matrix n n α} (h : Rot.IsUnit A ↔ Rot.IsUnit B)
         → A ⁻¹ - B ⁻¹ ≡ A ⁻¹ *ₘ (B - A) *ₘ B ⁻¹
     inv-sub-inv {A} {B} h =
         rw (nonsing_inv-eq-ring_inverse A, nonsing_inv-eq-ring_inverse B)
@@ -1027,15 +1027,15 @@ pub mod Matrix where
         List.prod-cons, mul-inv_rev, List-prod-inv-reverse tail)
 
     -- One form of **Cramer's rule**. See `Matrix.mul_vec-cramer` for a stronger form.
-    pub det-smul-inv-mul_vec-eq-cramer : (A : Matrix n n α) (b : n → α) (h : Root.IsUnit (det A))
+    pub det-smul-inv-mul_vec-eq-cramer : (A : Matrix n n α) (b : n → α) (h : Rot.IsUnit (det A))
         → det A • A ⁻¹ *ᵥ b ≡ ⟦ cramer A ⟧ b
     det-smul-inv-mul_vec-eq-cramer A b h = rw (cramer-eq-adjugate-mul_vec, nonsing_inv_apply _ h,
         ← smul-mul_vec {m = n} {n = n} {R = α} {α = α} _, smul-smul {M = α} {α = Matrix n n α} _,
-        Root.IsUnit.mul-val-inv {M = α}, one-smul α (adjugate A))
+        Rot.IsUnit.mul-val-inv {M = α}, one-smul α (adjugate A))
 
     -- One form of **Cramer's rule**. See `Matrix.mul_vec-cramer` for a stronger form.
     pub det-smul-inv-vec_mul-eq-cramer-transpose :
-        (A : Matrix n n α) (b : n → α) (h : Root.IsUnit (det A))
+        (A : Matrix n n α) (b : n → α) (h : Rot.IsUnit (det A))
         → det A • (b ᵥ* A ⁻¹) ≡ ⟦ cramer (A ᵀ) ⟧ b
     det-smul-inv-vec_mul-eq-cramer-transpose A b h =
         ap (λ v'. det A • v')
@@ -1112,7 +1112,7 @@ pub mod Matrix where
         {m : Type ℓ} ⦃cm : Coded m⦄ {n : Type κ} ⦃cn : Coded n⦄ {α : Type μ} ⦃cα : Coded α⦄
         ⦃ftn : Fintype n⦄ ⦃dn : DecidableEq n⦄ ⦃rα : CommRing α⦄ ⦃ftm : Fintype m⦄
         ⦃dm : DecidableEq m⦄ {A : Matrix m m α} (e₁ e₂ : n ≃ m)
-        → Root.IsUnit (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) ↔ Root.IsUnit A
+        → Rot.IsUnit (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) ↔ Rot.IsUnit A
     submatrix-equiv {A} e₁ e₂ =
         Iff.trans (Iff.symm (Nonempty.Invertible_iff_IsUnit (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧))) (
           Iff.trans (Equiv.Nonempty-congr (submatrix_equiv_invertible_equiv_invertible A e₁ e₂))
@@ -1125,14 +1125,14 @@ pub mod Matrix where
       → (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) ⁻¹ ≡ submatrix (A ⁻¹) ⟦ e₂ ⟧ ⟦ e₁ ⟧
   unfolding DFunLike.coe Equiv.refl of submatrix
   inv-submatrix-equiv A e₁ e₂ =
-      by_em (Root.IsUnit ⦃mM = _⦄ A)
-        (λ h. nonempty_elim (Root.IsUnit.Nonempty-Invertible ⦃mα = _⦄ h) λ v'.
+      by_em (Rot.IsUnit ⦃mM = _⦄ A)
+        (λ h. nonempty_elim (Rot.IsUnit.Nonempty-Invertible ⦃mα = _⦄ h) λ v'.
           let S = submatrix_equiv_invertible A e₁ e₂ ⦃invA = v'⦄ in
           sym (inv_of-eq-nonsing_inv (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) ⦃invA = S⦄)
           ∙ inv_of-submatrix-equiv-eq A e₁ e₂ ⦃invA = v'⦄ ⦃invAe₁ = S⦄
           ∙ ap (λ X. submatrix X ⟦ e₂ ⟧ ⟦ e₁ ⟧) (inv_of-eq-nonsing_inv A ⦃invA = v'⦄))
         λ nu.
-          let h2 : ¬ Root.IsUnit ⦃mM = _⦄ (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) =
+          let h2 : ¬ Rot.IsUnit ⦃mM = _⦄ (submatrix A ⟦ e₁ ⟧ ⟦ e₂ ⟧) =
             λ u''. nu ((Matrix.IsUnit.submatrix-equiv e₁ e₂).0 u'') in
           nonsing_inv-eq-ring_inverse _
           ∙ Ring.inverse_non_IsUnit ⦃mM₀ = _⦄ _ h2
@@ -1150,9 +1150,9 @@ pub mod Matrix where
 
     pub inv-kronecker : (A : Matrix m m α) (B : Matrix n n α) → (A ⊗ᴷ B) ⁻¹ ≡ A ⁻¹ ⊗ᴷ B ⁻¹
     inv-kronecker A B =
-        by_em (Root.IsUnit (det A))
+        by_em (Rot.IsUnit (det A))
           (λ hA.
-            by_em (Root.IsUnit (det B))
+            by_em (Rot.IsUnit (det B))
               (λ hB. inv-eq_right_inv (
                 sym (mul-kronecker-mul A (A ⁻¹) B (B ⁻¹))
                 ∙ ap₂ ◌⊗ᴷ◌ (mul-nonsing_inv A hA) (mul-nonsing_inv B hB)
@@ -1161,47 +1161,47 @@ pub mod Matrix where
                 or_elim (IsEmpty.or-Nonempty m)
                   (λ e. unfold Matrix in fun_ext λ i. absurd (e.false' i.0))
                   λ ne.
-                    let hAB : ¬ Root.IsUnit (det (A ⊗ᴷ B)) = λ hAB. hB (
-                      (Root.IsUnit.pow_iff (Fintype.card-ne-zero ⦃neα = ne⦄)).0
-                        (Root.IsUnit.of_mul-IsUnit_right (rw (det-kronecker A B) at hAB))) in
+                    let hAB : ¬ Rot.IsUnit (det (A ⊗ᴷ B)) = λ hAB. hB (
+                      (Rot.IsUnit.pow_iff (Fintype.card-ne-zero ⦃neα = ne⦄)).0
+                        (Rot.IsUnit.of_mul-IsUnit_right (rw (det-kronecker A B) at hAB))) in
                     rw (nonsing_inv_apply_not-IsUnit (A ⊗ᴷ B) hAB,
                       nonsing_inv_apply_not-IsUnit B hB, kronecker-zero (A ⁻¹)))
           λ hA.
             or_elim (IsEmpty.or-Nonempty n)
               (λ e. unfold Matrix in fun_ext λ i. absurd (e.false' i.1))
               λ ne.
-                let hAB : ¬ Root.IsUnit (det (A ⊗ᴷ B)) = λ hAB. hA (
-                  (Root.IsUnit.pow_iff (Fintype.card-ne-zero ⦃neα = ne⦄)).0
-                    (Root.IsUnit.of_mul-IsUnit_left (rw (det-kronecker A B) at hAB))) in
+                let hAB : ¬ Rot.IsUnit (det (A ⊗ᴷ B)) = λ hAB. hA (
+                  (Rot.IsUnit.pow_iff (Fintype.card-ne-zero ⦃neα = ne⦄)).0
+                    (Rot.IsUnit.of_mul-IsUnit_left (rw (det-kronecker A B) at hAB))) in
                 rw (nonsing_inv_apply_not-IsUnit (A ⊗ᴷ B) hAB, nonsing_inv_apply_not-IsUnit A hA,
                   zero-kronecker (B ⁻¹))
 
   mod _ {ℓ κ} {m : Type ℓ} ⦃cm : Coded m⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃rα : CommRing α⦄
-      ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ {M : Matrix m m α} (h : Root.IsUnit M)
+      ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ {M : Matrix m m α} (h : Rot.IsUnit M)
       (N : Matrix m m α) where
     -- ### More results about determinants
 
     -- A variant of `Matrix.det-Units-conj`.
     pub det-conj : det (M *ₘ N *ₘ M ⁻¹) ≡ det N
-    det-conj = rw (← Root.IsUnit.unit_spec h, ← coe-Units-inv (Root.IsUnit.unit h), det-Units-conj)
+    det-conj = rw (← Rot.IsUnit.unit_spec h, ← coe-Units-inv (Rot.IsUnit.unit h), det-Units-conj)
 
     -- A variant of `Matrix.det-Units-conj'`.
     pub det-conj' : det (M ⁻¹ *ₘ N *ₘ M) ≡ det N
     det-conj' =
-        rw (← Root.IsUnit.unit_spec h, ← coe-Units-inv (Root.IsUnit.unit h))
-          (det-Units-conj' (Root.IsUnit.unit h) N)
+        rw (← Rot.IsUnit.unit_spec h, ← coe-Units-inv (Rot.IsUnit.unit h))
+          (det-Units-conj' (Rot.IsUnit.unit h) N)
 
     -- ### More results about traces
 
     -- A variant of `Matrix.trace-Units-conj`.
     pub trace-conj : trace (M *ₘ N *ₘ M ⁻¹) ≡ trace N
     trace-conj =
-        rw (← Root.IsUnit.unit_spec h, ← coe-Units-inv (Root.IsUnit.unit h), trace-Units-conj)
+        rw (← Rot.IsUnit.unit_spec h, ← coe-Units-inv (Rot.IsUnit.unit h), trace-Units-conj)
 
     -- A variant of `Matrix.trace-Units-conj'`.
     pub trace-conj' : trace (M ⁻¹ *ₘ N *ₘ M) ≡ trace N
     trace-conj' =
-        rw (← Root.IsUnit.unit_spec h, ← coe-Units-inv (Root.IsUnit.unit h), trace-Units-conj')
+        rw (← Rot.IsUnit.unit_spec h, ← coe-Units-inv (Rot.IsUnit.unit h), trace-Units-conj')
 
 pub from Matrix use inv as Matrix-inv, inv_one_class as Matrix-inv_one_class
 

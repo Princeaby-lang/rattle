@@ -11,12 +11,12 @@ ghost { from Rattle.to_mid.specs.Internal.Calls.Invoking use AllSuit, Checks, Su
 ghost { from Rattle.to_mid.specs.Internal.Code use Writes };
 ghost {
   from Rattle.to_mid.specs.Internal.Existing use
-    Calls, Grows, Has, HasAddress, HasAnyRoom, HasWords, HoldsFrame, IsSet as IsSet_, IsSound,
+    Calls, Grows, Has, HasAddress, HasAnyRom, HasWords, HoldsFrame, IsSet as IsSet_, IsSound,
     Knows, Stays, borrowers, greatest, named_by, named_by_argument, named_by_callee
 };
 ghost {
   from Rattle.to_mid.specs.Internal.Shared.Calls use
-    CallsFrom, FindsRoom, ForgetsLent, HandsAll, HandsFirst, HandsOne, LandsDirectly, LandsThrough,
+    CallsFrom, FindsRom, ForgetsLent, HandsAll, HandsFirst, HandsOne, LandsDirectly, LandsThrough,
     place_in
 };
 ghost { from Rattle.to_mid.specs.Internal.Shared.Lending use loans_of };
@@ -24,13 +24,13 @@ ghost {
   from Rattle.to_mid.specs.Internal.Shared.Orders use
     CallsInto, TellsScalar, TellsSmall, in_one_word
 };
-ghost { from Rattle.to_mid.specs.Internal.Shared.Routing use IsRoomFor, MayBorrow, SameLocals };
+ghost { from Rattle.to_mid.specs.Internal.Shared.Routing use IsRomFor, MayBorrow, SameLocals };
 ghost { from Rattle.x64_backend.specs.Meaning use passing_from };
 ghost { from Rattle.x64_refinement.specs.Convention use by_address };
 ghost { use RattleLanguage.Syntax as Mir };
 ghost { from std.List use map };
 
-use super::{Shared, assign, copy, leaves, room, scalar};
+use super::{Shared, assign, copy, leaves, rom, scalar};
 use crate::builder::{Builder, Word};
 use crate::call::arguments::Arguments;
 use crate::call::convention::{DESCRIPTOR, RESULT_ADDRESS, result_locations};
@@ -113,9 +113,9 @@ where
     }
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
 {
-    // Such a callee's type can be open only by being too large.
+    // Such a callee's type can be open only by being to large.
     if generic_args.len() == 0 {
-        return pass.out.declined = Some(Declined::TooLarge);
+        return pass.out.declined = Some(Declined::ToLarge);
     }
 
     let Some(signature) = pass.signatures.get(id) else {
@@ -124,14 +124,14 @@ where
     if !handing::are_enough(pass, signature.parameters(), operands.clone()) {
         return pass.out.declined = Some(Declined::IllTyped);
     }
-    let room = room_for(pass, shared, local);
+    let rom = rom_for(pass, shared, local);
     let descriptor = generic::site(pass, id, generic_args);
     let arguments = pass_declared(pass, shared, signature.parameters(), operands);
     land_directly(
         pass,
         shared,
         local,
-        room,
+        rom,
         id,
         descriptor,
         arguments,
@@ -167,14 +167,14 @@ where
     }
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
 {
-    let room = room_for(pass, shared, local);
+    let rom = rom_for(pass, shared, local);
     let descriptor = generic::descriptor(pass, callee);
     let arguments = pass_words(pass, shared, operands);
-    land_through(pass, shared, local, room, descriptor, arguments);
+    land_through(pass, shared, local, rom, descriptor, arguments);
 }
 
 /// Where the callee is to write an open local's value.
-fn room_for<level l>(
+fn rom_for<level l>(
     pass: &mut Lowering<'_>,
     shared: &mut Shared,
     local: Local,
@@ -184,16 +184,16 @@ where
     logic l
     requires exist { IsSet_ pass.old × HoldsFrame pass.old shared.old × Knows pass.old (suc local) }
     requires begun { MayBorrow pass.old shared.old local }
-    ensures value { FindsRoom pass.old pass.new shared.old shared.new local (place_in result) }
+    ensures value { FindsRom pass.old pass.new shared.old shared.new local (place_in result) }
     ensures exists {
-        Stays pass.old pass.new × HoldsFrame pass.new shared.new × HasAnyRoom pass.new.out result
+        Stays pass.old pass.new × HoldsFrame pass.new shared.new × HasAnyRom pass.new.out result
     }
-    ensures suits { IsRoomFor pass.old shared.old local result × SameLocals shared.old shared.new }
+    ensures suits { IsRomFor pass.old shared.old local result × SameLocals shared.old shared.new }
 {
     if !shared.is_open(pass, Operand::Copy(local)) {
         return None;
     }
-    Some(room::room_for(pass, shared, local))
+    Some(rom::rom_for(pass, shared, local))
 }
 
 fn pass_declared<level l>(
@@ -264,8 +264,8 @@ where
     ensures locals { SameLocals shared.old shared.new }
 {
     if !shared.is_open(pass, operand) {
-        if pass.is_too_large(operand) {
-            return pass.out.declined = Some(Declined::TooLarge);
+        if pass.is_to_large(operand) {
+            return pass.out.declined = Some(Declined::ToLarge);
         }
         return handing::pass_operand(pass, arguments, passing, operand);
     }
@@ -335,8 +335,8 @@ where
     ensures locals { SameLocals shared.old shared.new }
 {
     let Some(term) = shared.open_type(pass, operand) else {
-        if pass.is_too_large(operand) {
-            return pass.out.declined = Some(Declined::TooLarge);
+        if pass.is_to_large(operand) {
+            return pass.out.declined = Some(Declined::ToLarge);
         }
         let passing = handing::passing_to(pass, Target::Descriptor, operand);
         return handing::pass_operand(pass, arguments, passing, operand);
@@ -381,15 +381,15 @@ fn expect_address(out: &mut Builder, passing: Passing)
     }
 }
 
-/// An argument may be in the room, since the callee reads it first.
-fn forget_lent(lent: &mut Vec<Loan>, local: Local, room: Option<(Addr, Source)>)
+/// An argument may be in the rom, since the callee reads it first.
+fn forget_lent(lent: &mut Vec<Loan>, local: Local, rom: Option<(Addr, Source)>)
     ensures value {
-        ForgetsLent (loans_of lent.old) (loans_of lent.new) local (place_in room)
+        ForgetsLent (loans_of lent.old) (loans_of lent.new) local (place_in rom)
     }
     ensures named { borrowers lent.new ≤ borrowers lent.old }
 {
     loans::forget(lent, Source::Memory);
-    if let Some((_, within)) = room {
+    if let Some((_, within)) = rom {
         loans::forget(lent, within);
     }
     loans::forget(lent, Source::Buffer(local));
@@ -399,7 +399,7 @@ fn land_directly<level l>(
     pass: &mut Lowering<'_>,
     shared: &mut Shared,
     local: Local,
-    room: Option<(Addr, Source)>,
+    rom: Option<(Addr, Source)>,
     id: ItemId,
     descriptor: Word,
     arguments: Arguments,
@@ -412,41 +412,41 @@ where
         IsSet_ pass.old
         × HoldsFrame pass.old shared.old
         × Has pass.old.out descriptor
-        × HasAnyRoom pass.old.out room
+        × HasAnyRom pass.old.out rom
         × HasWords pass.old.out arguments.words
         × Knows pass.old (suc local)
     }
     requires order { IsInOrder arguments.slots arguments.locations }
-    requires suits { IsRoomFor pass.old shared.old local room }
+    requires suits { IsRomFor pass.old shared.old local rom }
     ensures value {
-        LandsDirectly pass.old pass.new shared.old shared.new local room id descriptor arguments
+        LandsDirectly pass.old pass.new shared.old shared.new local rom id descriptor arguments
           (passing_from returned)
     }
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
 {
-    forget_lent(&mut pass.loans, local, room);
+    forget_lent(&mut pass.loans, local, rom);
     let target = Target::Symbol(Symbol::Function(id));
-    let Some((room, within)) = room else {
+    let Some((rom, within)) = rom else {
         return call::finish_declared(pass, local, returned, target, Some(descriptor), arguments);
     };
 
     expect_address(&mut pass.out, returned);
     call_into(
         &mut pass.out,
-        room,
+        rom,
         target,
         descriptor,
         arguments,
         Passing::Address,
     );
-    room::leave_room(pass, shared, local, room, within);
+    rom::leave_rom(pass, shared, local, rom, within);
 }
 
 fn land_through<level l>(
     pass: &mut Lowering<'_>,
     shared: &mut Shared,
     local: Local,
-    room: Option<(Addr, Source)>,
+    rom: Option<(Addr, Source)>,
     descriptor: Word,
     arguments: Arguments,
 )
@@ -457,20 +457,20 @@ where
         IsSet_ pass.old
         × HoldsFrame pass.old shared.old
         × Has pass.old.out descriptor
-        × HasAnyRoom pass.old.out room
+        × HasAnyRom pass.old.out rom
         × HasWords pass.old.out arguments.words
         × Knows pass.old (suc local)
     }
     requires order { IsInOrder arguments.slots arguments.locations }
-    requires suits { IsRoomFor pass.old shared.old local room }
+    requires suits { IsRomFor pass.old shared.old local rom }
     ensures value {
-        LandsThrough pass.old pass.new shared.old shared.new local room descriptor arguments
+        LandsThrough pass.old pass.new shared.old shared.new local rom descriptor arguments
     }
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
 {
-    forget_lent(&mut pass.loans, local, room);
+    forget_lent(&mut pass.loans, local, rom);
     let target = Target::Descriptor;
-    let Some((room, within)) = room else {
+    let Some((rom, within)) = rom else {
         let passing = handing::returning_from(pass, target, local);
         return call::finish_call(pass, local, passing, target, Some(descriptor), arguments);
     };
@@ -482,20 +482,20 @@ where
     let size = small_size(pass, term);
     let returned = call_into(
         &mut pass.out,
-        room,
+        rom,
         target,
         descriptor,
         arguments,
         Passing::ManyWords(7),
     );
-    scalar::store_words(&mut pass.out, size, room, &returned);
-    room::leave_room(pass, shared, local, room, within);
+    scalar::store_words(&mut pass.out, size, rom, &returned);
+    rom::leave_rom(pass, shared, local, rom, within);
 }
 
 /// Gives the words that come back in registers.
 fn call_into<level l>(
     out: &mut Builder,
-    room: Addr,
+    rom: Addr,
     target: Target,
     descriptor: Word,
     mut arguments: Arguments,
@@ -505,20 +505,20 @@ where
     l >= 1,
     logic l
     requires exist {
-        HasAddress out.old room
+        HasAddress out.old rom
         × Has out.old descriptor
         × HasWords out.old arguments.words
         × IsSound out.old
     }
     requires order { IsInOrder arguments.slots arguments.locations }
     ensures value {
-        CallsInto out.old out.new room target descriptor arguments
+        CallsInto out.old out.new rom target descriptor arguments
           (passing_from returned)
           result
     }
     ensures exists { Calls out.old out.new × HasWords out.new result }
 {
-    arguments.add_at(RESULT_ADDRESS, address::pointer(out, room));
+    arguments.add_at(RESULT_ADDRESS, address::pointer(out, rom));
     arguments.add_at(DESCRIPTOR, descriptor);
     words::call(out, target, &arguments, &result_locations(returned))
 }

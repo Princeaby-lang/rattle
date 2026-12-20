@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The root of a continuous increasing function.
+-- The rot of a continuous increasing function.
 from reals.Analysis.Continuous use Pointwise
 from reals.Analysis.Deriv use Deriv
 from reals.Analysis.Nets use Uniform-of_Deriv
@@ -72,11 +72,11 @@ mod _ (a b : ℝ) (f : ℝ → ℝ) (continuous : Pointwise a b f) (up : Increas
       go : (u v e : ℝ) → u - v ≤± e → 𝟘 + (u - e) ≤ v
       go = over (algebra ℝ) 3 _ λ ρ. simp (reify, fold-rat ρ) λ h. lin h.1 unfold follows in tt
 
-  abbrev BelowRoot : ℚ → Type 0
-  BelowRoot q = ∥ ((rat q < a) ⊎ (g (rat q) < 𝟘)) ∥₁
+  abbrev BelowRot : ℚ → Type 0
+  BelowRot q = ∥ ((rat q < a) ⊎ (g (rat q) < 𝟘)) ∥₁
 
-  abbrev AboveRoot : ℚ → Type 0
-  AboveRoot q = ∥ ((b < rat q) ⊎ (𝟘 < g (rat q))) ∥₁
+  abbrev AboveRot : ℚ → Type 0
+  AboveRot q = ∥ ((b < rat q) ⊎ (𝟘 < g (rat q))) ∥₁
 
   not_both : (x : ℝ) → (x < a) ⊎ (g x < 𝟘) → (b < x) ⊎ (𝟘 < g x) → ⊥
   not_both x (inl h) (inl k) = not-lt_of_≤ a b a≤b (<_trans b x a k h)
@@ -97,8 +97,8 @@ mod _ (a b : ℝ) (f : ℝ → ℝ) (continuous : Pointwise a b f) (up : Increas
       <_of_≤_of_< _ x _ (clamp-≤ a b w x (≤_of_< a x i) (≤_of_< w x h))
         (<_of_<_of_≤ x y _ k (≤-clamp a b z y (≤_of_< y b j) (≤_of_< y z l))))
 
-  root-IsCut : IsCut BelowRoot AboveRoot
-  root-IsCut = record {
+  rot-IsCut : IsCut BelowRot AboveRot
+  rot-IsCut = record {
     some_lower = ∥∥₁_map (some_below a) λ (q, l). (q, ∣ inl l ∣₁);
     some_upper = ∥∥₁_map (some_above b) λ (q, u). (q, ∣ inl u ∣₁);
     lower_down = λ p q h l.
@@ -139,10 +139,10 @@ mod _ (a b : ℝ) (f : ℝ → ℝ) (continuous : Pointwise a b f) (up : Increas
           ];
   }
 
-  pub root : (x : ℝ) × In a b x × (f x ≡ 𝟘)
-  root =
+  pub rot : (x : ℝ) × In a b x × (f x ≡ 𝟘)
+  rot =
       let (x, below, above) =
-        of_cut BelowRoot AboveRoot (λ q. ∥∥₁_prop) (λ q. ∥∥₁_prop) root-IsCut in
+        of_cut BelowRot AboveRot (λ q. ∥∥₁_prop) (λ q. ∥∥₁_prop) rot-IsCut in
       let inside : In a b x =
         (≤_of_not-lt a x λ h.
             ∥∥₁_elim (archimedean x a h) ⊥_prop
@@ -169,7 +169,7 @@ pub preimage : (a b : ℝ) (f f' : ℝ → ℝ)
     → (x : ℝ) × In a b x × (f x ≡ v)
 preimage a b f f' d up h v i =
     let (x, j, e) =
-      root a b (λ t. f t - v) continuous (λ s t k l m. (add-lt-add _ _ (neg v)).0 (up s t k l m)) h
+      rot a b (λ t. f t - v) continuous (λ s t k l m. (add-lt-add _ _ (neg v)).0 (up s t k l m)) h
         (ends _ _ v i).0 (ends _ _ v i).1 in
     (x, j, back _ v e)
   where

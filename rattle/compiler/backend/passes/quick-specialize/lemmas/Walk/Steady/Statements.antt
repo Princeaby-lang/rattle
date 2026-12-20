@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What `copy_control` looks up, for each kind of row.
+-- What `copy_control` loks up, for each kind of row.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌
 from Rattle.specializer.specs.Internal.Building use
@@ -17,7 +17,7 @@ from Rattle.specializer.specs.Internal.Walking use
 from Rattle.specializer.specs.Lemmas.Builder.Terms use names_found, valued_is_term
 from Rattle.specializer.specs.Lemmas.Building use state_with_row
 use Rattle.specializer.specs.Lemmas.Walk.Control.Blocks
-use Rattle.specializer.specs.Lemmas.Walk.Control.Loops
+use Rattle.specializer.specs.Lemmas.Walk.Control.Lops
 from Rattle.specializer.specs.Lemmas.Walk.Control.Statements use is_binding, is_fetched, is_operand
 use Rattle.specializer.specs.Lemmas.Walk.Control.Storage
 from Rattle.specializer.specs.Lemmas.Walk.Keeping use still_means
@@ -45,16 +45,16 @@ from Rattle.specializer_rules.specs.Source use closes
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use Frame, at, operands_of
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, set
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub steady_with_bare_row :
     {b : Builder} {w : Walker} {own : Own-Frame} {len : ℕ} (it : Row-Instruction)
-    (is_reachable : Bool) (stored : Stored)
+    (is_reachable : Bol) (stored : Stored)
     → (is_bare (op_of it.op) ≡ true) ⊎ ((op_of it.op ≡ Op.block) × (it.ty ≡ no_index))
     → (stored ≡ b.stored) ⊎ (stored.storage ≡ no_index)
     → IsSteady b w own len
@@ -68,10 +68,10 @@ steady_with_bare_row {b} it is_reachable stored bare held steady =
           held,
         refl)
 
-pub steady_with_loops : {b : Builder} {w : Walker} {own : Own-Frame} {len : ℕ} (loops : ℕ)
+pub steady_with_lops : {b : Builder} {w : Walker} {own : Own-Frame} {len : ℕ} (lops : ℕ)
     → IsSteady b w own len
-    → IsSteady b (record w { loops = loops }) own len
-steady_with_loops _ steady = record {
+    → IsSteady b (record w { lops = lops }) own len
+steady_with_lops _ steady = record {
   intact = steady.intact;
   bound = steady.bound;
   returned = steady.returned;
@@ -300,7 +300,7 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
           (Blocks.can_close job source own route old w from can_go is_row op block with_block state
             step short.0 final later went).0)
 
-  -- ## A loop
+  -- ## A lop
 
   pub can_forget : CanForget own old position len
   can_forget = record {
@@ -315,39 +315,39 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
           can_go.0.written.are_few);
   }
 
-  pub can_copy_loop : {start : Builder} (loops : ℕ)
-      → (it.op ≡ Kind.Loop) × (len < 2 ^ 32)
+  pub can_copy_lop : {start : Builder} (lops : ℕ)
+      → (it.op ≡ Kind.Lop) × (len < 2 ^ 32)
       → ForgetsAssigned own old start position len
       → CanCopyBody g own
           (record start {
-            out = start.out ++ [ row_of Kind.Loop 64 0 0 4294967295 0 ];
+            out = start.out ++ [ row_of Kind.Lop 64 0 0 4294967295 0 ];
             stored = nothing_stored;
           })
-          (record (binding (length start.out)) { loops = loops })
+          (record (binding (length start.out)) { lops = lops })
           (position + 1)
           len
-  can_copy_loop {start} loops (is, short) forgets =
+  can_copy_lop {start} lops (is, short) forgets =
       let op = op_is is in
-      let loop = Loops.is_loop job source own route old w from can_go is_row op in
+      let lop = Lops.is_lop job source own route old w from can_go is_row op in
       let forgot = subst (λ x. ForgetsAssigned own old start x len) (sym is_here) forgets in
       let (stays, rows) =
         stays_knowing_less old start (can_go.0.written.sound, walking.steady.intact)
           forgets.only_forgets in
       enters
-        (Loops.loop_route job source own route old w from can_go is_row op loop start len
+        (Lops.lop_route job source own route old w from can_go is_row op lop start len
           walking.is_at.1 forgot)
-        (Loops.loop_place job source own route old w from can_go is_row op loop start len
+        (Lops.lop_place job source own route old w from can_go is_row op lop start len
           walking.is_at.1 forgot)
-        _ _ (refl, loop.is_end.0, short) (ap closes loop.is_end.2)
+        _ _ (refl, lop.is_end.0, short) (ap closes lop.is_end.2)
         (rw
             (ap (λ (x : Walker). x.values)
               (is_binding job source own route old w from can_go is_row position is_here w
                 (length start.out)))
-            (Loops.enters job source own route old w from can_go is_row op loop start len
-              walking.is_at.1 forgot loops loops),
-          steady_with_loops loops (
+            (Lops.enters job source own route old w from can_go is_row op lop start len
+              walking.is_at.1 forgot lops lops),
+          steady_with_lops lops (
             bound_to_opener _ (rw op refl) rows (
-              steady_with_bare_row (row_of Kind.Loop 64 0 0 4294967295 0) start.is_reachable
+              steady_with_bare_row (row_of Kind.Lop 64 0 0 4294967295 0) start.is_reachable
                 nothing_stored (inl refl) (inr refl) (steady_after walking.steady (stays, rows)))))
 
   -- ## Leaving
@@ -425,7 +425,7 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
       by_kind (Kind.Abort _) _ _ _ _ = refl
       by_kind Kind.Unreachable _ _ _ _ = refl
       by_kind Kind.Storage never _ _ _ = absurd (never refl)
-      by_kind Kind.Loop _ _ _ _ = refl
+      by_kind Kind.Lop _ _ _ _ = refl
       by_kind Kind.Call _ (never, _, _, _, _) _ _ = absurd (never refl)
       by_kind Kind.Block _ (_, never, _, _, _) _ _ = absurd (never refl)
       by_kind Kind.Switch _ (_, _, never, _, _) _ _ = absurd (never refl)

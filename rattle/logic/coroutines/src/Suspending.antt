@@ -3,7 +3,7 @@
 
 -- A coroutine's body is proved from top to bottom, as any other body is.
 --
--- Each label is a place where that proof could also have started. So one pass over the body shows that
+-- Each label is a place where that prof could also have started. So one pass over the body shows that
 -- it can be resumed or dropped at each label, given whatever the pass held when it got there.
 mod Suspending {𝓁} where
 from Prim.Native.Nat use ℕ
@@ -11,13 +11,13 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌�
 from RattleAssertions.Derived {𝓁} use ◌or◌
 from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use whole
-from RattleCoroutines.Proofs.Resuming {𝓁} use
-    RunsPart, after_skip, before_skip, by_arm, innermost_cut, out_of_join, out_of_loop, out_to_cut,
+from RattleCoroutines.Profs.Resuming {𝓁} use
+    RunsPart, after_skip, before_skip, by_arm, innermost_cut, out_of_join, out_of_lop, out_to_cut,
     up_to_cut
 from RattleDenotation.Coroutine use inside
 from RattleIntegers.Integer use pos
 from RattleLanguage.Syntax use
-    Arms, Body, Place, Rvalue, Statement, assign, block, copy, loop, seq, skip, switch, u32
+    Arms, Body, Place, Rvalue, Statement, assign, block, copy, lop, seq, skip, switch, u32
 from RattleLanguage.Value use Pointer, Value, to_bits
 from RattleOwnership.Formula {𝓁} use Formula, feither, fpoints, ◌⋆◌
 from RattleOwnership.Formula.Binders use fsome
@@ -30,22 +30,22 @@ from RattleOwnership.Values use int_type
 from RattleSep.Statements.Accesses {𝓁} use LoadsInto, loading
 from RattleSep.Statements.Control {𝓁} use
     Activation, Cut, Executes, Stack, about, before_body, before_join, executing, execution_laws,
-    from_settled, in_function, in_loop, settled, to_go_on, to_run
+    from_settled, in_function, in_lop, settled, to_go_on, to_run
 from RattleSep.Statements.Rules {𝓁} use
-    HasValues, executes_given, join_rule, knows_fewer, loop_statement_rule
+    HasValues, executes_given, join_rule, knows_fewer, lop_statement_rule
 use RattleSep.Statements.Symbolic as Symbolic
 from RattleSep.Statements.Symbolic use Assigned, chosen_arm, local_value, operand_in
 from RattleSep.Triple {𝓁} use Descends
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, itself, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use have, held, started, taking, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, itself, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each_beside, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use have, held, started, taking, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Milestones {𝓁} use free
-from native.Bool use eqb
-from std.Bool use cond, false, true
+from native.Bol use eqb
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub MayStop : Resume → (state : ℕ) → States → Type (𝓁 + 1)
   MayStop c k P = (m : Model) → mean (fin_state c.tag k ⋆ P m) ⊢ mean (c.states m)
 
-  -- The innermost loop or join around some code, and what runs when control starts in that code.
+  -- The innermost lop or join around some code, and what runs when control starts in that code.
   pub record Enclosing : Type (𝓁 + 2) where
     pub cut : Stack
     pub code : Body → Body
@@ -113,8 +113,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub enclosing : Stack → (Body → Body) → Enclosing
   enclosing s code = record { cut = innermost_cut s; code = code }
 
-  abbrev pub then_loop : Stack → (code : Body → Body) (body part : Body) → Body
-  then_loop s code body part = code (up_to_cut s (seq (block part) (seq (loop body) skip)))
+  abbrev pub then_lop : Stack → (code : Body → Body) (body part : Body) → Body
+  then_lop s code body part = code (up_to_cut s (seq (block part) (seq (lop body) skip)))
 
   abbrev pub IsProved : Activation → Enclosing → Type (𝓁 + 2)
   IsProved X e =
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → RunsPart X P A part e.cut
       → RunsPart X P A (e.code part) in_function
 
-  -- A proof of `Goal` for some code, whose labels add the states Y.
+  -- A prof of `Goal` for some code, whose labels add the states Y.
   pub record Suspends (c : Resume) (e : Enclosing) (Y : States) (Goal : Type (𝓁 + 2))
       : Type (𝓁 + 2) where
     pub it :
@@ -137,7 +137,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     enters_any Φ each =
         (execution_laws e.call).weaken _ (exists λ i. Φ i ∗ e.passed)
           (e.arguments, settled to_go_on (before_body (dispatching e.body) in_function))
-          (for_each_beside _ _ λ i. choosing _ i itself) (executes_given each)
+          (for_each_beside _ _ λ i. chosing _ i itself) (executes_given each)
 
     pub enters_either : (P Q : Assertion) → Enters e P → Enters e Q → Enters e (P or Q)
     unfolding ◌or◌
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         eqb_itself n = grind_qf
 
   mod _ {c : Resume} where
-    -- The theorem. A proof of the whole body covers every state.
+    -- The theorem. A prof of the whole body covers every state.
     pub from_every_state : {Goal : Type (𝓁 + 2)}
         → Suspends c outermost c.states Goal
         → Enters c.resuming (mean (c.states c.now)) × Enters c.dropping (mean (c.states c.dropped))
@@ -220,7 +220,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               λ outer. enters_either c.resuming _ _ (a.2 outer) (b.2 outer));
       }
 
-    -- ---- Joins and loops. Each has the premises of the ordinary rule.
+    -- ---- Joins and lops. Each has the premises of the ordinary rule.
 
     mod _ {s : Stack} {code : Body → Body} where
       pub around_join :
@@ -252,7 +252,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (b.2 outer));
       }
 
-      pub around_loop :
+      pub around_lop :
           {A : Assigned} {body : Body} (cut : Cut) (Next : cut.Ghost → cut.Ghost → Type 0)
           {Y : cut.Ghost → States}
           → ((g : cut.Ghost) → Descends Next g)
@@ -262,11 +262,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       ⊢ free c.resuming.call.claim.thread (cut.holds g ∗ held cut.kept)))
           → ((g : cut.Ghost)
               → Suspends c
-                  (enclosing (in_loop (record cut { Allowed = Next g }) s) (then_loop s code body))
+                  (enclosing (in_lop (record cut { Allowed = Next g }) s) (then_lop s code body))
                   (Y g)
                   (Executes c.resuming.call (cut.holds g ∗ held cut.kept) (cut.assigned g) (
                     settled to_go_on
-                      (before_body body (in_loop (record cut { Allowed = Next g }) s)))))
+                      (before_body body (in_lop (record cut { Allowed = Next g }) s)))))
           → (g : cut.Ghost) → HasValues A (cut.assigned g)
           → Suspends c
               (enclosing s code)
@@ -274,21 +274,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (Executes c.resuming.call
                 (cut.holds g ∗ held cut.kept)
                 A
-                (about (to_run (loop body)) s))
-      around_loop {A} {body} cut Next {Y} descends each g has = record {
+                (about (to_run (lop body)) s))
+      around_lop {A} {body} cut Next {Y} descends each g has = record {
         it = λ stored.
             let one =
               λ (h : cut.Ghost). (each h).it λ m. there_is (λ j. mean (Y j m)) h ⨾ stored m in
-            let looped = λ (B : Assigned).
-              loop_statement_rule {X = c.resuming.call} {A = B} {s = s} {body = body} cut Next
+            let loped = λ (B : Assigned).
+              lop_statement_rule {X = c.resuming.call} {A = B} {s = s} {body = body} cut Next
                 descends λ h. (one h).0 in
-            (looped A g has, enters_any c.dropping (λ h. mean (Y h c.dropped)) λ h. (one h).1,
+            (loped A g has, enters_any c.dropping (λ h. mean (Y h c.dropped)) λ h. (one h).1,
               λ outer.
                 enters_any c.resuming (λ h. mean (Y h c.now))
                   λ h. (one h).2 λ Q B part rest. outer Q B _ (
                     out_to_cut s _ (
-                      out_of_loop (record cut { Allowed = Next h }) body s part
-                        (λ j. looped (cut.assigned j) j refl) rest)));
+                      out_of_lop (record cut { Allowed = Next h }) body s part
+                        (λ j. loped (cut.assigned j) j refl) rest)));
       }
 
     -- ---- Labels

@@ -35,18 +35,18 @@ use X86.Encode.Prefixes.{
   legacyPrefixes, notRxb, vexEscape, vvvvByte, wrxb,
 }
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, inl,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, inl,
   inr, max, none, refl, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
   ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, beq_self, by_cases, by_option, eq_of_beq, or_true}
-use X86.Proofs.Encode.Feed.{bits}
-use X86.Proofs.Encode.Reads.{granted}
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Basics.{and_left, and_right, beq_self, by_cases, by_option, eq_of_beq, or_true}
+use X86.Profs.Encode.Feed.{bits}
+use X86.Profs.Encode.Reads.{granted}
+use X86.Profs.Encode.Slots.{
   Need-steady, Only, Only-blank, Only-out, Slot, Slots, eqSlot, fields, keep, marked, stable,
 }
-use X86.Proofs.Encode.Sound.{Good, Slotted, portable}
-use X86.Proofs.Unfold
+use X86.Profs.Encode.Sound.{God, Slotted, portable}
+use X86.Profs.Unfold
 use X86.State.Mode
 use X86.State.Mode.{Mode}
 use X86.State.Regs.{Gpr, eqSeg}
@@ -56,7 +56,7 @@ use X86.Syntax.General.{Branch, Move, Sign}
 use X86.Syntax.Instr.{Instr}
 use X86.Syntax.Operand.{Address, Encoding, Reg, RegMem, eqLength}
 use X86.Syntax.System.{Confidential, SvmOp}
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
 long_eq : (d c : Dialect)
@@ -69,7 +69,7 @@ long_eq d c e = long d.mode ∙ ap (◌== Size16Up.b64) e ∙ sym (long c.mode)
     long Mode.long64 = refl
     long _ = refl
 
-abbrev anyVendor : Form → Bool
+abbrev anyVendor : Form → Bol
 anyVendor f = List.all f.variant.conditions (◌!= When.intel)
 
 -- The form does not ask for Intel.
@@ -95,18 +95,18 @@ unfolding stable
 not_intel When.intel e = absurd (false≢true e)
 not_intel _ e = refl
 
-both : (a b x y : Bool)
+both : (a b x y : Bol)
     → (a ≡ true → x ≡ true)
     → (b ≡ true → y ≡ true)
     → (a && b) ≡ true
     → (x && y) ≡ true
 both a b x y = grind_qf
 
-kept : (a x b : Bool) → (a ≡ true → x ≡ true) → (a && b) ≡ true → (x && b) ≡ true
+kept : (a x b : Bol) → (a ≡ true → x ≡ true) → (a && b) ≡ true → (x && b) ≡ true
 kept a x b = grind_qf
 
 module _ {α : Type 0} where
-  all_both : (p q r : α → Bool) (l : List α)
+  all_both : (p q r : α → Bol) (l : List α)
       → ((x : α) → p x ≡ true → q x ≡ true → r x ≡ true)
       → List.all l p ≡ true
       → List.all l q ≡ true
@@ -114,20 +114,20 @@ module _ {α : Type 0} where
   all_both p q r [] h a b = refl
   all_both p q r (x ∷ l) h a b = grind_qf (h x, all_both p q r l h)
 
-  all_more : (p r : α → Bool) (l : List α)
+  all_more : (p r : α → Bol) (l : List α)
       → ((x : α) → p x ≡ true → r x ≡ true)
       → List.all l p ≡ true
       → List.all l r ≡ true
   all_more p r l h a = all_both p p r l (λ x e _. h x e) a a
 
-  option_more : (p r : α → Bool) (o : Option α)
+  option_more : (p r : α → Bol) (o : Option α)
       → ((x : α) → p x ≡ true → r x ≡ true)
       → Option.all p o ≡ true
       → Option.all r o ≡ true
   option_more p r none h a = refl
   option_more p r (some x) h a = h x a
 
-  of_all : (p : α → Bool) (x : α) (l : List α) → x ∈ l → List.all l p ≡ true → p x ≡ true
+  of_all : (p : α → Bol) (x : α) (l : List α) → x ∈ l → List.all l p ≡ true → p x ≡ true
   of_all p x _ ◌∈◌.head a = and_left _ _ a
   of_all p x _ (◌∈◌.tail m) a = of_all p x _ m (and_right _ _ a)
 
@@ -135,7 +135,7 @@ module _ {α : Type 0} where
   of_cons a _ l ◌∈◌.head = inl refl
   of_cons a x l (◌∈◌.tail m) = inr m
 
-  pub of_filter : (p : α → Bool) (x : α) (l : List α) → x ∈ List.filter p l → (x ∈ l) × (p x ≡ true)
+  pub of_filter : (p : α → Bol) (x : α) (l : List α) → x ∈ List.filter p l → (x ∈ l) × (p x ≡ true)
   of_filter p x [] m = elim m [ ]
   of_filter p x (y ∷ l) m =
       let later : x ∈ List.filter p l → (x ∈ y ∷ l) × (p x ≡ true) =
@@ -144,7 +144,7 @@ module _ {α : Type 0} where
         (λ e. elim (of_cons x y _ (rw e at m)) [ inl s ↦ rw s (◌∈◌.head, e) | inr k ↦ later k ])
         λ e. later (rw e at m)
 
-  in_filter : (p : α → Bool) {x : α} {l : List α} → x ∈ l → p x ≡ true → x ∈ List.filter p l
+  in_filter : (p : α → Bol) {x : α} {l : List α} → x ∈ l → p x ≡ true → x ∈ List.filter p l
   in_filter p ◌∈◌.head e = rw e ◌∈◌.head
   in_filter p {l = y ∷ _} (◌∈◌.tail m) e =
       let later = in_filter p m e in by_cases (p y) (λ s. rw s (◌∈◌.tail later)) λ s. rw s later
@@ -154,7 +154,7 @@ module _ {α : Type 0} where
   in_contains (◌∈◌.tail m) = rw (in_contains m) (or_true _)
 
   -- The last element, if the others pass the test and this one does not.
-  last : (p : α → Bool) (x y : α) (l : List α)
+  last : (p : α → Bol) (x y : α) (l : List α)
       → x ∈ l ++ [ y ]
       → List.all l p ≡ true
       → p x ≡ false
@@ -171,7 +171,7 @@ module _ {α : Type 0} where
       let later = of_contains x l in
       by_cases (x == y) (λ s. rw (← eq_of_beq x y s) ◌∈◌.head) λ s. ◌∈◌.tail (later (rw s at e))
 
-  of_kept : (p : α → Bool) (o : Option α) (x : α)
+  of_kept : (p : α → Bol) (o : Option α) (x : α)
       → Option.filter p o ≡ some x
       → (o ≡ some x) × (p x ≡ true)
   of_kept p none x e = absurd cc
@@ -216,7 +216,7 @@ module _ {f : Form} {d c : Dialect} (a : Above f d c) where
   Above-version e =
       (leb_iff 2 _).1 (omega ((leb_iff 2 (CpuModel-avx10Version c.cpu)).0 e, a.more.avx10))
 
-  Above-w : (w : Bool) (b : WBit) → wAllows d w b ≡ wAllows c w b
+  Above-w : (w : Bol) (b : WBit) → wAllows d w b ≡ wAllows c w b
   unfolding wAllows
   Above-w w WBit.size32 = rw Above-long
   Above-w w WBit.size64 = rw Above-long
@@ -396,10 +396,10 @@ lastingNeeds {d} w b f i bs a m v mode e =
     in_filterMap (Form.bytes w d) bs f (forms i) k.0
       (bytes_of_valid w d b f bs mode (Above-valid a k.1 v) e)
 
-abbrev vary : Dialect → Vendor → Bool → Dialect
+abbrev vary : Dialect → Vendor → Bol → Dialect
 vary base v s = record base { cpu = record (base.cpu) { vendor = v }; allSegments = s }
 
-listed : (base : Dialect) (v : Vendor) (s : Bool) → vary base v s ∈ variations base
+listed : (base : Dialect) (v : Vendor) (s : Bol) → vary base v s ∈ variations base
 unfolding variations
 listed base intel false = ◌∈◌.head
 listed base intel true = ◌∈◌.tail ◌∈◌.head
@@ -463,7 +463,7 @@ portable_of_valid base f i w bs width m v e =
       (in_filterMap _ bs f (lastingForms i) m
         (rw (e, all_more (λ c. Form.valid c f) allows (variations base) (λ c k. rw k) v)))
 
-version_le : (a b x y : Bool) (n : Nat)
+version_le : (a b x y : Bol) (n : Nat)
     → (a ≡ true → x ≡ true)
     → (b ≡ true → y ≡ true)
     → (if a then max 0 (if b then 2 else 0) else 0) ≤ (if x then max n (if y then 2 else 0) else 0)
@@ -491,7 +491,7 @@ extends_baseline d features e =
 -- Portable bytes exist
 
 extends_vary :
-    (base : Dialect) (v w : Vendor) (s t : Bool) → Dialect-Extends (vary base v s) (vary base w t)
+    (base : Dialect) (v w : Vendor) (s t : Bol) → Dialect-Extends (vary base v s) (vary base w t)
 unfolding CpuModel-has CpuModel-avx10Version
 extends_vary base v w s t = record {
   codeSize = refl;
@@ -506,7 +506,7 @@ Lasts f = List.all f.operands.needs Need-lasts ≡ true
 
 abbrev Everywhere : Dialect → Instr → Type 0
 Everywhere base i =
-    (bs : List Byte) × ((v : Vendor) (s : Bool)
+    (bs : List Byte) × ((v : Vendor) (s : Bol)
       → (f : Form) × (f ∈ forms i) × Lasts f × (Form.bytes 0 (vary base v s) f ≡ some bs))
 
 Everywhere-portable : (base : Dialect) (i : Instr)
@@ -516,14 +516,14 @@ unfolding portableBytes
 Everywhere-portable base i (bs, h) =
     let lasting : (f : Form) → f ∈ forms i → Lasts f → f ∈ lastingForms i =
       unfold lastingForms in λ f. in_filter λ (x : Form). List.all x.operands.needs Need-lasts in
-    let at = λ (v : Vendor) (s : Bool).
+    let at = λ (v : Vendor) (s : Bol).
       let (g, m, l, e) = h v s in
       in_contains (in_filterMap (Form.bytes 0 (vary base v s)) bs g _ (lasting g m l) e) in
     let (f, m, l, e) = h base.cpu.vendor base.allSegments in
     let e : Form.bytes 0 base f ≡ some bs = e in
     let allows = λ (c : Dialect).
       Form.valid c f || List.contains (List.filterMap (Form.bytes 0 c) (lastingForms i)) bs in
-    let each : (v : Vendor) (s : Bool) → allows (vary base v s) ≡ true =
+    let each : (v : Vendor) (s : Bol) → allows (vary base v s) ≡ true =
       λ v s. rw (at v s) (or_true _) in
     let all : List.all (variations base) allows ≡ true =
       unfold variations in rw (each intel false, each intel true, each amd false, each amd true) in
@@ -556,7 +556,7 @@ module _ {E : Slots} (f : Form) (l : Only E f.operands) where
       → (! List.contains E Slot.fails && ! List.contains E Slot.noTrack) ≡ true
       → anyVendor f ≡ true
       → Form.bytes 0 (vary base intel false) f ≡ some bs
-      → (v : Vendor) (s : Bool) → Lasts f × (Form.bytes 0 (vary base v s) f ≡ some bs)
+      → (v : Vendor) (s : Bol) → Lasts f × (Form.bytes 0 (vary base v s) f ≡ some bs)
   unfolding fields keep blank
   spread base bs k n e v s =
       let valid = valid_of_bytes 0 _ f bs e in
@@ -586,7 +586,7 @@ Somewhere base i = (d : Dialect) → Dialect-Extends d base → Written d i
 
 varied : (base : Dialect) (i : Instr)
     → Somewhere base i
-    → (v : Vendor) (s : Bool) → Written (vary base v s) i
+    → (v : Vendor) (s : Bol) → Written (vary base v s) i
 varied base i h v s = h _ (extends_vary base v base.cpu.vendor s base.allSegments)
 
 Somewhere-single : (base : Dialect) (i : Instr) (g : Form)
@@ -673,7 +673,7 @@ wordForm cs o = record {
   operands = o;
 }
 
-same_word : (base : Dialect) (s : Bool) (o : Operands)
+same_word : (base : Dialect) (s : Bol) (o : Operands)
     → (Form.bytes 0 (vary base intel s) (wordForm [ When.intel ] o)
         ≡ Form.bytes 0 (vary base intel s) (wordForm [] o))
       × (Form.bytes 0 (vary base amd s) (wordForm [ When.amd ] o)
@@ -697,7 +697,7 @@ Everywhere-twins base i bs o m n l k e =
         | amd ↦ λ s. (_, n, (all amd s).0, (same_word base s o).1 ∙ (all amd s).1)
       ])
 
-neutral_onlyIf : (b : Bool) (fs : List Form)
+neutral_onlyIf : (b : Bol) (fs : List Form)
     → List.all fs anyVendor ≡ true
     → List.all (Form.onlyIf b fs) anyVendor ≡ true
 unfolding Form.onlyIf
@@ -737,11 +737,11 @@ narrow base dst (RegMem.mem a) = sized a a.addressSize
 
 Somewhere-narrow : (base : Dialect) (dst : Gpr) (src : RegMem (Size32Down-size Size32Down.b16))
     → let i = movsx Size16Up.b16 dst Size32Down.b16 src in
-      Good i (forms i) → Somewhere base i → Everywhere base i
+      God i (forms i) → Somewhere base i → Everywhere base i
 unfolding portable
-Somewhere-narrow base dst src good h =
+Somewhere-narrow base dst src god h =
     let (g, m, bs, e) = varied base _ h amd false in
-    let (E, l, k) = good.slots g m in
+    let (E, l, k) = god.slots g m in
     let (a, b, o, is, na, nb, ea, eb) = narrow base dst src in
     elim (of_cons g a _ (subst (g ∈◌) is m)) [
       | inl s ↦ Everywhere-of g l base _ bs m k (rw s na) (rw s ea ∙ e)
@@ -762,7 +762,7 @@ intel_only :
     (base : Dialect) (sz : Size16Up) (dst : Gpr) (half : Size32Down)
     (src : RegMem (Size32Down-size half))
     → let i = movsx sz dst half src in
-      Good i (forms i)
+      God i (forms i)
       → Somewhere base i
       → (f : Form) → f ∈ extend sz [ regGpr dst, rm src ] Sign.signed half
       → anyVendor f ≡ false
@@ -772,29 +772,29 @@ intel_only :
           → Everywhere base i)
       → Everywhere base i
 unfolding extend X86.Encode.Map.Move.extendDouble X86.Encode.Map.Move.movsxd Form.op Form.onlyIf
-intel_only base Size16Up.b16 dst Size32Down.b16 src good h f m n twin =
-    Somewhere-narrow base dst src good h
-intel_only base Size16Up.b32 dst Size32Down.b32 src good h f m n twin =
+intel_only base Size16Up.b16 dst Size32Down.b16 src god h f m n twin =
+    Somewhere-narrow base dst src god h
+intel_only base Size16Up.b32 dst Size32Down.b32 src god h f m n twin =
     twin _ (last anyVendor f _ [ _, _ ] m refl n) ◌∈◌.head
-intel_only base Size16Up.b64 dst Size32Down.b32 src good h f m n twin =
+intel_only base Size16Up.b64 dst Size32Down.b32 src god h f m n twin =
     twin _ (last anyVendor f _ [ _, _, _ ] m refl n) (◌∈◌.tail ◌∈◌.head)
-intel_only base _ dst _ src good h f m n twin =
+intel_only base _ dst _ src god h f m n twin =
     absurd (false≢true (sym n ∙ of_all anyVendor f _ m refl))
 
 Somewhere-extend :
     (base : Dialect) (sz : Size16Up) (dst : Gpr) (half : Size32Down)
     (src : RegMem (Size32Down-size half))
-    → let i = movsx sz dst half src in Good i (forms i) → Somewhere base i → Everywhere base i
+    → let i = movsx sz dst half src in God i (forms i) → Somewhere base i → Everywhere base i
 unfolding portable forms moveForms
-Somewhere-extend base sz dst half src good h =
+Somewhere-extend base sz dst half src god h =
     let i = movsx sz dst half src in
     let (f, m, bs, e) = varied base i h intel false in
-    let (E, l, k) = good.slots f m in
+    let (E, l, k) = god.slots f m in
     by_cases (anyVendor f) (λ n. Everywhere-of f l base i bs m k n e)
       λ n. elim (of_append (extendRax sz dst _ src) _ m) [
         | inl x ↦
             absurd (false≢true (sym n ∙ of_all anyVendor f _ x (neutral_extendRax sz dst _ src)))
-        | inr x ↦ intel_only base sz dst half src good h f x n λ o s t.
+        | inr x ↦ intel_only base sz dst half src god h f x n λ o s t.
             Everywhere-twins base i bs o (subst (◌∈ forms i) s m) (in_right _ t)
               (subst (λ (g : Form). Only E g.operands) s l) k (rw s at e)
       ]
@@ -809,20 +809,20 @@ Somewhere-usual base i h slots =
     let (E, l, k) = slots f m in Everywhere-of f l base i bs m (and_left _ _ k) (and_right _ _ k) e
 
 Somewhere-everywhere :
-    (base : Dialect) (i : Instr) → Good i (forms i) → Somewhere base i → Everywhere base i
+    (base : Dialect) (i : Instr) → God i (forms i) → Somewhere base i → Everywhere base i
 unfolding portable forms branchForms Form.op
-Somewhere-everywhere base (Instr.svm SvmOp.skinit) good h = Somewhere-skinit base h
-Somewhere-everywhere base (Instr.confidential Confidential.tdcall) good h = Somewhere-tdcall base h
-Somewhere-everywhere base (Instr.branch (Branch.jmpIndirect t s x)) good h =
-    Somewhere-single base (Instr.branch (Branch.jmpIndirect t s x)) _ h refl good.slots
-Somewhere-everywhere base (Instr.branch (Branch.callIndirect t s x)) good h =
-    Somewhere-single base (Instr.branch (Branch.callIndirect t s x)) _ h refl good.slots
-Somewhere-everywhere base (Instr.move (Move.extend Sign.signed sz dst half src)) good h =
-    Somewhere-extend base sz dst half src good h
-Somewhere-everywhere base i good h = Somewhere-usual base i h good.slots
+Somewhere-everywhere base (Instr.svm SvmOp.skinit) god h = Somewhere-skinit base h
+Somewhere-everywhere base (Instr.confidential Confidential.tdcall) god h = Somewhere-tdcall base h
+Somewhere-everywhere base (Instr.branch (Branch.jmpIndirect t s x)) god h =
+    Somewhere-single base (Instr.branch (Branch.jmpIndirect t s x)) _ h refl god.slots
+Somewhere-everywhere base (Instr.branch (Branch.callIndirect t s x)) god h =
+    Somewhere-single base (Instr.branch (Branch.callIndirect t s x)) _ h refl god.slots
+Somewhere-everywhere base (Instr.move (Move.extend Sign.signed sz dst half src)) god h =
+    Somewhere-extend base sz dst half src god h
+Somewhere-everywhere base i god h = Somewhere-usual base i h god.slots
 
 pub Somewhere-portable : (base : Dialect) (i : Instr)
-    → Good i (forms i)
+    → God i (forms i)
     → Somewhere base i
     → (f : Form) × (f ∈ lastingForms i) × (Option.isSome (portableBytes base i 0 f) ≡ true)
-Somewhere-portable base i good h = Everywhere-portable base i (Somewhere-everywhere base i good h)
+Somewhere-portable base i god h = Everywhere-portable base i (Somewhere-everywhere base i god h)

@@ -4,10 +4,10 @@
 -- `atanh` outside the range of the table's way.
 
 from Prim.Native.Nat use suc, ℕ
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Basics use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Basics use
     abs_of, one, one_is, one_or_away, rat_size, sqrt_negative, which
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Ln1p use held, ltb_false, ltb_true
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Tools use tiny_argument
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Ln1p use held, ltb_false, ltb_true
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Tols use tiny_argument
 from Rattle.core.specs.Numbers.Elementary use Near64, near, up_to
 use Rattle.core.specs.Numbers.Elementary.Functions as Functions
 from Rattle.core.specs.Numbers.Elementary.Models.Exp use odd, small
@@ -18,14 +18,14 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use sign_is, size_fits, 
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use atanh_tiny
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, canonical_nan, fin, fits, inf, is_nan, lt
-from RattleFloats.Proofs.ErrorFree use Good, Good-neg
-from RattleFloats.Proofs.FloatOps use add_val, lt_iff
-from RattleFloats.Proofs.Patterns use Good_in_range, sign_bit
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use rat-mul, rat_mono, rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.Results use Close-of_Within, Within-of_Close, mul_rounds, round_rat_scaled
-from RattleFloats.Proofs.RoundRat use same_val, val-round_rat
-from RattleFloats.Proofs.Rounding use fl_mono
+from RattleFloats.Profs.ErrorFree use God, God-neg
+from RattleFloats.Profs.FloatOps use add_val, lt_iff
+from RattleFloats.Profs.Patterns use God_in_range, sign_bit
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use rat-mul, rat_mono, rat_reflects, ℝ_algebra
+from RattleFloats.Profs.Results use Close-of_Within, Within-of_Close, mul_rounds, round_rat_scaled
+from RattleFloats.Profs.RoundRat use same_val, val-round_rat
+from RattleFloats.Profs.Rounding use fl_mono
 from RattleFloats.Rounds use RoundsWithin, bit
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as Solve
@@ -41,14 +41,14 @@ use reals.Rational.Rat as Q
 from reals.Rational.Rat use computes, ◌//◌
 from reals.Rational.RatLaws use total, ℚ_algebra, ≤_antisymm
 use reals.Solver.Order as Ord
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev half : Float
 half = lit 0x3fe0000000000000
 
-pub literals : (Good small × (val small ≡ bit 30)) × (Good half × (val half ≡ 1 // 2))
+pub literals : (God small × (val small ≡ bit 30)) × (God half × (val half ≡ 1 // 2))
 unfolding tests
 literals = (((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), ≤_antisymm _ _ tt tt))
 
@@ -57,20 +57,20 @@ unfolding computes fl grid_of
 held_small = ≤_antisymm _ _ tt tt
 
 pub halved : (L : ℝ) (r : Float)
-    → Good r
+    → God r
     → rat (bit 31) ≤ L
     → RoundsWithin binary64 56 L r
-    → Good (Ops.◌*◌ r half) × RoundsWithin binary64 56 (½ * L) (Ops.◌*◌ r half)
+    → God (Ops.◌*◌ r half) × RoundsWithin binary64 56 (½ * L) (Ops.◌*◌ r half)
 unfolding RoundsWithin
 halved L r G least h =
     let hv = literals.1.1 in
-    let (lo, hi) = Good_in_range r G in
+    let (lo, hi) = God_in_range r G in
     let w : Q.◌*◌ (val r) (val half) ≡ Q.◌*◌ (1 // 2) (val r) =
       lin (multiple (val r) hv) (reify atom) unfold follows in tt in
-    (RattleFloats.Proofs.FloatOps.mul_val binary64 r half G.0 tt
+    (RattleFloats.Profs.FloatOps.mul_val binary64 r half G.0 tt
           (lin (w & lo & hi) (reify atom) unfold follows in tt,
             lin (w & lo & hi) (reify atom) unfold follows in tt)
-        ▸ λ it. (it.0, RattleFloats.Proofs.ErrorFree.mul-fits binary64 r half),
+        ▸ λ it. (it.0, RattleFloats.Profs.ErrorFree.mul-fits binary64 r half),
       λ k. h λ (q, within, is).
         let (a, b) = Real.of_abs_le _ _ (Close-of_Within 56 L q within) in
         let size =
@@ -113,11 +113,11 @@ pub odd_nan : (x : Float) → is_nan (odd x canonical_nan) ≡ true
 unfolding odd
 odd_nan x = go _
   where
-    go : (b : Bool) → is_nan (cond b (Ops.neg canonical_nan) canonical_nan) ≡ true
+    go : (b : Bol) → is_nan (cond b (Ops.neg canonical_nan) canonical_nan) ≡ true
     go true = refl
     go false = refl
 
-mod _ (s : Bool) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e))) where
+mod _ (s : Bol) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e))) where
   abbrev x : Float
   x = fin s (suc m) e
 
@@ -163,7 +163,7 @@ mod _ (s : Bool) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e)))
             same
           ∙ go s)
     where
-      go : (s : Bool) → cond s (Ops.neg (inf false)) (inf false) ≡ inf s
+      go : (s : Bol) → cond s (Ops.neg (inf false)) (inf false) ≡ inf s
       go true = refl
       go false = refl
 
@@ -173,9 +173,9 @@ mod _ (s : Bool) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e)))
   beyond h =
       let a = size_val s (suc m) e in
       let G = size_fits s (suc m) e fit in
-      let n = (Good-neg size G).1 in
+      let n = (God-neg size G).1 in
       let o = one_is.1 in
-      let (lo, hi) = Good_in_range size G in
+      let (lo, hi) = God_in_range size G in
       let (H, v) =
         add_val binary64 (F.neg size) one tt tt (lin (hi & o & n) (reify atom) unfold follows in tt,
           lin (h & o & n & hi) (reify atom) unfold follows in tt) in

@@ -14,14 +14,14 @@ from RattleChecker.Meaning {𝓁} use
     Carrying, HandGoal, HandLaw, Handed, Laws, Scene, atom_for, hand_cut, handed_in, handed_locals,
     handed_out, kept_locals, lent_to_hand, lifetimes_of, slot_locals, with_frame, with_storages
 from RattleChecker.Places {𝓁} use binding_of
-from RattleChecker.Proofs.Invariant {𝓁} use flag_value
-from RattleChecker.Proofs.Invariant.Slots {𝓁} use AreAmong, giving_slots, taking_slots, value_in
-from RattleChecker.Proofs.Invariant.Snapshots {𝓁} use bound_listed
-from RattleChecker.Proofs.Paths.Ties {𝓁} use flags_kept
-from RattleChecker.Proofs.Regions {𝓁} use live_within
-from RattleChecker.Proofs.Soundness.Blocks {𝓁} use into_blocks
-from RattleChecker.Proofs.Steps.Calls {𝓁} use all_alive_means
-from RattleChecker.Proofs.Tests {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use flag_value
+from RattleChecker.Profs.Invariant.Slots {𝓁} use AreAmong, giving_slots, taking_slots, value_in
+from RattleChecker.Profs.Invariant.Snapshots {𝓁} use bound_listed
+from RattleChecker.Profs.Paths.Ties {𝓁} use flags_kept
+from RattleChecker.Profs.Regions {𝓁} use live_within
+from RattleChecker.Profs.Soundness.Blocks {𝓁} use into_blocks
+from RattleChecker.Profs.Steps.Calls {𝓁} use all_alive_means
+from RattleChecker.Profs.Tests {𝓁} use
     by_truth, for_listed, in_or_beyond, never_both, one_below, passed, same_number
 from RattleChecker.Rules {𝓁} use is_a_variable's
 from RattleChecker.Rules.Flags {𝓁} use may_test_flag
@@ -51,22 +51,22 @@ from RattleSep.Statements.Control {𝓁} use
 from RattleSep.Statements.Rules {𝓁} use join_rule
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assoc', first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Proof, by, exact, from, have, held, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Prof, by, exact, from, have, held, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Observing use observed_both, observed_mono, observed_twice
 from RattleTyping.Context {𝓁} use
     activation, atoms_of, foperands, fvariables, going_by_names, going_on, with_atoms
 from RattleTyping.Context.Reserves {𝓁} use reserves, tally
 from RattleTyping.Holder {𝓁} use all_dead
 from RattleTyping.Loans {𝓁} use has_key
-from RattleTyping.Proofs.Loans {𝓁} use one_of
+from RattleTyping.Profs.Loans {𝓁} use one_of
 from RattleTyping.Rules.Variables {𝓁} use by_unreachable
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb
-from std.Bool use false, not, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -202,19 +202,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
             (handed_in Z it clauses h)
             (handed_locals Z it clauses h it.inputs h.values)
             (ahead n to_go_on (before_body (hand_code code following rest) stack))
-    running_hand none _ n _ proof next = do
-      update [ "alive", "slots" ] [ "alive", "slots" ] proof.steps
+    running_hand none _ n _ prof next = do
+      update [ "alive", "slots" ] [ "alive", "slots" ] prof.steps
       new ← obtain "slots" itself
       going_by_names
           (subst
             (λ A.
               Carrying Z it clauses h frame (handed_out Z it clauses h new h.values) A
                 (ahead n to_go_on (before_body rest stack)))
-            proof.same_locals (next n new h.values))
+            prof.same_locals (next n new h.values))
           itself
-    running_hand (some statement) (some others) n works proof next =
+    running_hand (some statement) (some others) n works prof next =
         let P = held (handed_in Z it clauses h) ∗ held (lent_to_hand Z it clauses h frame) in
-        let whole = (proof frame rest stack (record { proof = next 31 })).it in
+        let whole = (prof frame rest stack (record { prof = next 31 })).it in
         let outside = before_body (with_statements others rest) stack in
         record {
           it = record {
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                   (whole.it begun l knows) n;
           };
         }
-    running_hand (some statement) none n works proof next =
+    running_hand (some statement) none n works prof next =
         let A = handed_locals Z it clauses h it.inputs h.values in
         let its_cut = hand_cut Z it clauses h frame in
         let X = activation Z.typing in
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
             ((execution_laws X).weaken _ _
               (A, settled (to_run statement) (before_join its_cut outside))
               (both_held (handed_in Z it clauses h) (lent_to_hand Z it clauses h frame))
-              (proof frame outside).it)
+              (prof frame outside).it)
             λ g. (next 31 g.0 g.1).it in
         record {
           it = record {
@@ -245,8 +245,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
 
   with_fewer_locals : {X : Activation} {Δ : Hypotheses} {position : Position} (few many : Assigned)
       → AreAmong few many
-      → Proof (executing X) Δ (few, position)
-      → Proof (executing X) Δ (many, position)
+      → Prof (executing X) Δ (few, position)
+      → Prof (executing X) Δ (many, position)
   with_fewer_locals few many among h = record {
     it = record {
       it = λ begun l knows.
@@ -269,7 +269,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       → Safe laws s around
           (λ π all. HandGoals it clauses π all (Next π))
           (ahead n to_go_on (before_body (hand_code it.code it.following rest) stack))
-  hand_is_sound it clauses regions s around Next rest stack proof
+  hand_is_sound it clauses regions s around Next rest stack prof
         (all_last, (may_take, (are_set, (are_kept, (may_give, works))))) next n W holds goal =
       let κ = lifetimes_of Z W.atoms regions in
       let Γ = context_of Z s around W [] in
@@ -286,7 +286,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
               (taken.locals kept among)
               do
                 let E = atoms_of Γ ended
-                update [ "tools", "variables" ] [ "tools", "variables", "slots" ] (taken.steps E)
+                update [ "tols", "variables" ] [ "tols", "variables", "slots" ] (taken.steps E)
                 m ← obtain "slots" itself
                 let Known = λ (π : Ends). W.Facts π × (inputs π ≡ m)
                 let h : Handed Z = record {
@@ -307,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                         observed_mono {P = Known} {Q = λ π. clauses.Requires π m}
                           λ π facts. subst (clauses.Requires π) facts.1 (goal π facts.0).0))
                 have [ "requires", "slots" ] [ "slots" ] itself
-                have [ "tools" ] [ "alive", "dead" ] itself
+                have [ "tols" ] [ "alive", "dead" ] itself
                 have [ "others" ] [ "storages", "others" ]
                     (storages_apart (moment_of Z s around W []).frame around.storages).0
                 have [ "dead", "variables", "operands", "facts", "reserves", "storages" ]
@@ -323,7 +323,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                           (with_frame (moment_of Z s around W []).frame []))
                 going_by_names
                     (running_hand it clauses h frame rest stack it.code it.following n works
-                      (proof h)
+                      (prof h)
                       λ later new returned. do
                         let given =
                             giving_slots laws around W.atoms regions returned it.outputs new between
@@ -343,7 +343,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                         update [ "slots", "variables" ] [ "variables" ] (given.steps E)
                         have [ "facts", "ensures" ] [ "facts" ]
                             (observed_both Known λ π. clauses.Ensures π m new)
-                        have [ "alive", "dead" ] [ "tools" ] itself
+                        have [ "alive", "dead" ] [ "tols" ] itself
                         have [ "storages", "others" ] [ "others" ]
                             (storages_apart (moment_of Z s around W []).frame around.storages).1
                         going_on

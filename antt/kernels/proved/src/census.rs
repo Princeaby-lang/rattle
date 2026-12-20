@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether items meet the premises of the theorems (`Cone` and `AxiomFree` in the proof). Not proved.
+//! Whether items meet the premises of the theorems (`Cone` and `AxiomFree` in the prof). Not proved.
 use crate::*;
 use std::collections::HashSet;
 use store::{aux, kid, len, tag};
@@ -46,7 +46,7 @@ impl Kernel {
             if tag(row) == NONE {
                 it.absent += 1;
             } else if k == key(DEF, k / 6) && tag(row) == LIST && tag(kid(row, 1)) == NONE {
-                let shelved = advice::door::shelf_place(row).is_some();
+                let shelved = advice::dor::shelf_place(row).is_some();
                 it.without_a_body
                     .extend((!shelved).then_some((k / 6) as u32));
             }

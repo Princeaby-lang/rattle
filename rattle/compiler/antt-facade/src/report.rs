@@ -43,7 +43,7 @@ pub(crate) struct Accepted {
 }
 
 impl Report {
-    pub fn is_accepted(&self) -> bool {
+    pub fn is_accepted(&self) -> bol {
         self.0.is_ok()
     }
 
@@ -85,7 +85,7 @@ pub struct Error {
     location_id: u32,
     /// The bytes at fault, if the error is in a file or a snippet.
     range: Option<Range<u32>>,
-    is_undefined: bool,
+    is_undefined: bol,
     message: String,
 }
 
@@ -94,7 +94,7 @@ impl Error {
         self.location_id
     }
 
-    pub fn has_range(&self) -> bool {
+    pub fn has_range(&self) -> bol {
         self.range.is_some()
     }
 
@@ -106,7 +106,7 @@ impl Error {
         self.range.as_ref().map_or(0, |range| range.end)
     }
 
-    pub fn is_undefined(&self) -> bool {
+    pub fn is_undefined(&self) -> bol {
         self.is_undefined
     }
 
@@ -114,7 +114,7 @@ impl Error {
         &self.message
     }
 
-    pub(crate) fn has_location(&self) -> bool {
+    pub(crate) fn has_location(&self) -> bol {
         self.location_id != NO_LOCATION
     }
 
@@ -264,14 +264,14 @@ fn notes_of(module: &ModuleReport) -> impl Iterator<Item = &(Span, String)> {
 
 /// antt only warns of a pattern that binds a variable where a constructor was likely meant. After a
 /// fault of its own, it may accept a definition and lose that warning.
-fn is_refused(note: &str) -> bool {
+fn is_refused(note: &str) -> bol {
     is_a_warning(note) || note.starts_with(INTERNAL_NOTE)
 }
 
-fn is_level(blank: &str) -> bool {
+fn is_level(blank: &str) -> bol {
     blank.starts_with("a level ") || blank.starts_with("the level ")
 }
 
-fn is_cause(error: &ElabError) -> bool {
+fn is_cause(error: &ElabError) -> bol {
     error.kind != ElabErrorKind::DependsOnUnadmitted
 }

@@ -8,7 +8,7 @@ from RattleDenotation.Context use concrete
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Expressions use holds_of, read
 from RattleLanguage.Options use any, bind, find, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Place, Rvalue, Statement, Ty, abort, arm, assign, bulk, call,
     constant, copy, deref, exit, label, load, otherwise, return, skip, store, switch, unreachable,
@@ -17,34 +17,34 @@ from RattleLanguage.Value use Value
 from RattleMirOptimizer.Promote use
     Accesses, Implies, Known, Promotes, Promotion, Steps, Tags, are_kept, at_end, by_load, by_store,
     by_tag, clearing, forgetting, is_kept, is_unrelated, loading, of_part, of_seen, promoting,
-    reading_variant, same_block, same_cond, same_exit, same_final, same_leaf, same_loop,
-    same_storage, same_switch, staying, storing, storing_too, testing_again, testing_variant,
+    reading_variant, same_block, same_cond, same_exit, same_final, same_leaf, same_lop,
+    same_storage, same_switch, staying, storing, storing_to, testing_again, testing_variant,
     viewing
 from RattleMirOptimizer.Promote.Parts use NewLocals, arm_for, blank_value, is_enum, variant_in
-from RattleMirOptimizer.Proofs.Bodies use append_assoc
-from RattleMirOptimizer.Proofs.Promote.Assignments use compared
-from RattleMirOptimizer.Proofs.Promote.Fields use enum_facts
+from RattleMirOptimizer.Profs.Bodies use append_assoc
+from RattleMirOptimizer.Profs.Promote.Assignments use compared
+from RattleMirOptimizer.Profs.Promote.Fields use enum_facts
 from RattlePlans.Checks use
     AllKept, Checks, ChecksInside, Fewer, InAllArms, IsJustified, IsKept, IsSafe, OrWithin, Outlast,
     Spares, Throughout, UseIsSafe, UseSpares, checked_again, checked_block, checked_cond,
-    checked_end, checked_jump, checked_leaf, checked_loop, checked_next, checked_storage,
+    checked_end, checked_jump, checked_leaf, checked_lop, checked_next, checked_storage,
     checked_switch, is_jump, is_simple, mentioned, scope_in, tag_read
 from RattlePlans.Code use
     ArmReplaced, LeafCode, Replaced, Replaces, Site, Started, StorageCode, tree, variant_code,
     whole_type
 from RattlePlans.Plan use
-    IsFresh, IsReachable, IsReady, NamesRoots, NeedsBytes, PartId, Plan, Tests, Under, Use, Writes,
-    begins, clears, fresh_root, is_cleared, loads, moved, moved_at, part_at, pieces, reads_variant,
+    IsFresh, IsReachable, IsReady, NamesRots, NeedsBytes, PartId, Plan, Tests, Under, Use, Writes,
+    begins, clears, fresh_rot, is_cleared, loads, moved, moved_at, part_at, pieces, reads_variant,
     stores, use_in, with_test
-from RattlePlans.Proofs.Paths use
+from RattlePlans.Profs.Paths use
     after_storing, after_testing, all_kept, facts_of, fewer_facts, follow, has_type, name_of,
-    one_kept, root_is_listed, seen_at, staying_in
-from RattlePlans.Proofs.Trees use
+    one_kept, rot_is_listed, seen_at, staying_in
+from RattlePlans.Profs.Trees use
     are_variants, by_flag, has_no_place, is_an_enum, is_split, is_whole, promotion, splits,
     storage_of, typed
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -59,7 +59,7 @@ mod _ (plan : Plan) (frame : NewLocals) where
     where
       go :
           (ArmReplaced plan frame rest bits new → Replaced plan frame (arm_for rest bits) new)
-          → (b : Bool) → is_some (find (eqb bits) keys) ≡ b
+          → (b : Bol) → is_some (find (eqb bits) keys) ≡ b
           → ArmReplaced plan frame (arm keys body rest) bits new
           → Replaced plan frame (arm_for (arm keys body rest) bits) new
       go _ true e = rw e λ it. it
@@ -80,7 +80,7 @@ in_its_arm _ (otherwise _) _ each = each
 abbrev either : Tests → Tests → Tests
 either a b id variant = a id variant || b id variant
 
-from_either : {P : Type 0} (a b : Bool) → (a ≡ true → P) → (b ≡ true → P) → a || b ≡ true → P
+from_either : {P : Type 0} (a b : Bol) → (a ≡ true → P) → (b ≡ true → P) → a || b ≡ true → P
 from_either true _ left _ _ = left refl
 from_either false _ _ right holds = right holds
 
@@ -108,7 +108,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
     pub pointer : Local
     pub steps : Steps
     pub exists : id < plan.size
-    pub found : follow plan (plan.root pointer) steps ≡ some id
+    pub found : follow plan (plan.rot pointer) steps ≡ some id
     pub tags :
         Tags
           (promotion plan frame old_types)
@@ -188,7 +188,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
       where
         For : Statement → Option Use → Type 0
         For leaf found =
-            NamesRoots plan leaf × UseIsSafe plan scope tests leaf found
+            NamesRots plan leaf × UseIsSafe plan scope tests leaf found
             → ((id variant : ℕ) → joined id variant ≡ true → UseSpares plan id found)
             → LeafCode plan frame leaf found code
             → Continues joined (tag_read plan found) rest later
@@ -240,7 +240,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
             each id e (at ∙ ap some same) (ap plan.stays (sym same) ∙ free)
 
         cleared : (pointer : Local) (ty : Ty) (id : PartId)
-            → plan.root pointer ≡ some id
+            → plan.rot pointer ≡ some id
             → plan.cover id ≡ some ty
             → IsReachable plan scope tests id
             → plan.holds id ≡ false
@@ -252,14 +252,14 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                 (append code later)
                 after
         cleared pointer ty id found covered reachable free spared started next =
-            let (exists, parent, index) = ready.roots pointer id found in
+            let (exists, parent, index) = ready.rots pointer id found in
             let (position, listed) =
-              root_is_listed ready old_types count pointer id found reachable in
+              rot_is_listed ready old_types count pointer id found reachable in
             let (laid, covers) = (ready.parts id exists).3 ty covered in
             clearing pointer ty (storage_of plan frame.context id) position code listed (rw found)
               (covers _ (typed ready id exists).0) laid
               (has_no_place ready plan.size id exists free)
-              ((started (fresh_root id (omega only parent) (ap plan.root index ∙ found))).out
+              ((started (fresh_rot id (omega only parent) (ap plan.rot index ∙ found))).out
                 plan.size (record { ready = ready; exists = exists; deep = omega only exists }))
               (forgetting (after_storing ready joined before pointer id [] found framed spared)
                 (next joined λ _ _ holds. holds))
@@ -268,7 +268,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
         writing : (place : Place) (source : Operand) (id : PartId)
             → moved_at plan place ≡ some id
             → part_at plan place ≡ some id
-            → (is : Bool) → is_cleared plan source id ≡ is
+            → (is : Bol) → is_cleared plan source id ≡ is
             → For (store place source) (some (cond is (clears id) (stores id source)))
         writing place source id moving found true is = λ safe spared started next.
             let (pointer, ty, at, from, covered) =
@@ -289,7 +289,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                 storing source first kept own.names
                   (has_no_place ready own.depth id own.site.exists free) apart others refl))
               λ holds.
-                written (rw holds at e) (storing_too source first kept own.names apart others refl)
+                written (rw holds at e) (storing_to source first kept own.names apart others refl)
 
         go : (leaf : Statement)
             → is_simple leaf ≡ true
@@ -330,7 +330,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                   (λ kept. by_tag x (one_kept ready old_types count x kept)) safe.1)
               λ id moving found free safe _ read next.
                 let tests = λ (exists : id < plan.size).
-                  ap₂ (λ (a b : Bool). a && b) (one_kept ready old_types count x safe.1.0)
+                  ap₂ (λ (a b : Bol). a && b) (one_kept ready old_types count x safe.1.0)
                     (is_an_enum ready id exists ((ready.parts id exists).2 safe.1.2)) in
                 by_flag (plan.is_seen id)
                   (λ outside.
@@ -395,7 +395,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
     pub leaving : (depth : ℕ) → Implies (facts_of plan kept) (get_or exits depth λ _ _ _. false)
 
   abbrev pub BodyPromotes :
-      List Local → Tests → Option (Local × PartId) → Body → (goes_on : Bool) → Type 0
+      List Local → Tests → Option (Local × PartId) → Body → (goes_on : Bol) → Type 0
   BodyPromotes scope tests previous old goes_on =
       (exits : List Known) (before kept after : Tests) (new : Body)
       → Given exits tests before kept
@@ -480,10 +480,10 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
 
   storage_promotes :
       (scope : List Local) (tests : Tests) (previous : Option (Local × PartId)) (x : Local)
-      (ty : Ty) (body : Body) (goes_on : Bool)
-      → BodyPromotes (scope_in plan x (plan.root x) scope) tests none body goes_on
+      (ty : Ty) (body : Body) (goes_on : Bol)
+      → BodyPromotes (scope_in plan x (plan.rot x) scope) tests none body goes_on
       → ((id : PartId)
-          → plan.root x ≡ some id
+          → plan.rot x ≡ some id
           → (tested variant : ℕ) → tests tested variant ≡ true
           → Under plan id tested
           → ⊥)
@@ -494,7 +494,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
         let spared =
           λ (id variant : ℕ) (holds : joined id variant ≡ true). outlast id variant holds in
         let go : (found : Option PartId)
-            → plan.root x ≡ found
+            → plan.rot x ≡ found
             → BodyPromotes (scope_in plan x found scope) tests none body goes_on
             → UseIsSafe plan scope tests (with_storage x ty body)
                 (bind found λ id. some (begins id))
@@ -515,7 +515,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                       (λ id variant holds. (spared id variant holds).1) replaced)
                     (others joined λ _ _ holds. holds))
             | some id ↦ λ found promotes outermost apart (first, started, e) others.
-                let (exists, _, index) = ready.roots x id found in
+                let (exists, _, index) = ready.rots x id found in
                 let is_type = (typed ready id exists).0 in
                 let now = either tests joined in
                 as_written previous scope exits before after _ later e (
@@ -539,7 +539,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                         (λ _ _ _ holds. holds) (λ j v holds. (spared j v holds).1) replaced))
                     (others joined λ _ _ holds. holds))
           ] in
-        go (plan.root x) refl inner safe.1 (λ id variant holds. (spared id variant holds).0) is next
+        go (plan.rot x) refl inner safe.1 (λ id variant holds. (spared id variant holds).0) is next
 
   any_tests :
       (scope : List Local) (a b : Tests) (x : Local) (ty : Ty) (body : Body) (found : Option PartId)
@@ -550,7 +550,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
 
   switch_promotes :
       (scope : List Local) (tests : Tests) (previous : Option (Local × PartId)) (source : Operand)
-      (arms : Arms) (passed : ℕ → Option (PartId × ℕ)) (goes_on : ℕ → Bool)
+      (arms : Arms) (passed : ℕ → Option (PartId × ℕ)) (goes_on : ℕ → Bol)
       (more : Option (PartId × ℕ))
       → ((bits : ℕ)
           → BodyPromotes scope
@@ -582,7 +582,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                   (λ id v holds.
                     in_its_arm (Spares plan id) arms bits (outlast id v (less id v holds)).1)
                   (arm_replaced plan frame arms bits _ (replaced bits)) in
-            let by_end : (b : Bool)
+            let by_end : (b : Bol)
                 → goes_on bits ≡ b
                 → Goal scope exits now (arm_for arms bits) (arm_for new bits) joined =
               elim [
@@ -643,7 +643,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
 
   again_promotes :
       (scope : List Local) (tests : Tests) (x : Local) (id : PartId) (arms : Arms) (found : ℕ)
-      (goes_on : Bool)
+      (goes_on : Bol)
       → 1 < plan.variants id
       → tests id found ≡ true
       → BodyPromotes scope tests none (arm_for arms found) goes_on
@@ -669,7 +669,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
   mutual
     pub checks_promotes :
         {scope : List Local} {tests : Tests} {previous : Option (Local × PartId)} {old : Body}
-        {goes_on : Bool}
+        {goes_on : Bol}
         → Checks plan scope tests previous old goes_on
         → BodyPromotes scope tests previous old goes_on
     checks_promotes (checked_end {scope} {previous}) = λ exits before _ after new given less _ e.
@@ -725,7 +725,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
             joined after code rest later
             (keeping fewer before kept given (λ id v holds. given.known id v (less id v holds))
               (λ _ _ holds. holds, given.framed))
-            between (safe.0, any_tests scope tests fewer x ty body (plan.root x) safe.1)
+            between (safe.0, any_tests scope tests fewer x ty body (plan.rot x) safe.1)
     inside_promotes (checked_block {scope} {tests} {previous} inner) =
         λ exits before _ joined after _ _ later given between _ outlast (new, replaced, e) next.
           as_written previous scope exits before after _ later e (
@@ -734,7 +734,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
                 (entering (keeping tests before joined given given.known between))
                 (λ _ _ _ holds. holds) (λ id v holds. (outlast id v holds).1) replaced)
               (next joined λ _ _ holds. holds))
-    inside_promotes (checked_loop {scope} {fewer} {previous} less lasting inner) =
+    inside_promotes (checked_lop {scope} {fewer} {previous} less lasting inner) =
         λ exits before _ joined after _ rest later given between _ outlast (new, replaced, e) _.
           let always = either fewer joined in
           as_written previous scope exits before after _ later e (
@@ -742,7 +742,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
               (fewer_facts plan always before λ id v.
                 from_either (fewer id v) (joined id v) (λ holds. given.known id v (less id v holds))
                   (between.1 id v))
-              (same_loop rest later _ (
+              (same_lop rest later _ (
                 checks_promotes inner _ always always always new
                   (entering (
                     keeping fewer always always given (λ _ _ holds. rw holds)
@@ -770,7 +770,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
         switch_promotes scope tests previous source arms passed goes_on more
           (λ bits. checks_promotes (each bits)) justified survives
 
-  pub body_promotes : {old : Body} {goes_on : Bool} (new : Body)
+  pub body_promotes : {old : Body} {goes_on : Bol} (new : Body)
       → Checks plan [] (λ _ _. false) none old goes_on
       → Replaced plan frame old new
       → Promotes
@@ -782,7 +782,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) (old_types 
   body_promotes {old} new checks replaced =
       let nothing : Tests = λ _ _. false in
       let e : facts_of plan nothing ≡ λ _ _ _. false = fun_ext λ p. fun_ext λ steps. fun_ext λ _.
-        elim (follow plan (plan.root p) steps) as (λ o. holds_of o (λ _. false) ≡ false) [
+        elim (follow plan (plan.rot p) steps) as (λ o. holds_of o (λ _. false) ≡ false) [
           | none ↦ refl
           | some _ ↦ refl
         ] in

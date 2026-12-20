@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The words that a loop keeps in the frame, and how they outlast the code for a lane.
+-- The words that a lop keeps in the frame, and how they outlast the code for a lane.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Placement
@@ -19,17 +19,17 @@ from Rattle.x64_refinement.specs.Lemmas.Control.Scopes use
     can_deepen, holding, pinned_byte, pinning, watching, with_hold, with_pins, with_watch,
     without_hold, without_pins, without_watch
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
-    IsFrame, IsInRoom, IsScratch, Kept, Ready, Scope, bounds, kept
+    IsFrame, IsInRom, IsScratch, Kept, Ready, Scope, bounds, kept
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     can_read_private, can_write_private, effective-below
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use ReadsAs, reads_at
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst⁻¹, ◌≡◌
 
@@ -62,18 +62,18 @@ mod _ {linked : Linked} {this : Activation linked} (scope : Scope this) where
   IsPast depth address =
       (frame_base this ≤ address + depth) × (address + scope.depth < frame_base this)
 
-  -- The scope in which that part and the rooms keep these bytes.
+  -- The scope in which that part and the roms keep these bytes.
   abbrev pub guarded : (depth : ℕ) → Shared → (bytes : ℕ → ℕ) → Scope this
   guarded depth shared bytes =
       holding (watching (pinning scope depth scope.bottom bytes) shared) bytes
 
 mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals : Locals} {rsp : ℕ}
     (h : Heap) (s : Core) (ready : Ready scope rsp locals h.shared (kept s)) (depth : ℕ)
-    (has_room : depth ≤ this.plan.greatest_depth) where
+    (has_rom : depth ≤ this.plan.greatest_depth) where
   pub effective-depth :
       (effective (below Rbp depth) s ≡ frame_base this - depth) × (depth ≤ frame_base this)
   effective-depth =
-      let is_inside : depth ≤ frame_base this = omega only (has_room, scope.places.is_ordered) in
+      let is_inside : depth ≤ frame_base this = omega only (has_rom, scope.places.is_ordered) in
       (omega only (ready.has_rbp,
           effective-below Rbp depth s (omega only (is_inside, ready.has_rbp, bounds this))),
         is_inside)
@@ -86,7 +86,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
       reads_at this h s _ (frame_base this - depth) _ effective-depth.0
         (can_read_private this h _ 8 λ a low high.
           is_unreachable ready.frame well_formed a
-            (inr (inr (omega only (low, high, is_past, has_room, effective-depth.1)))))
+            (inr (inr (omega only (low, high, is_past, has_rom, effective-depth.1)))))
         refl
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
@@ -123,13 +123,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           })))
 
 mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} (depth : ℕ)
-    (has_room : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth)) where
+    (has_rom : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth)) where
   mod _ {locals : Locals} {old : Shared} {first : Kept}
       (before : Ready scope scope.bottom locals old first) where
     first_pinned : IsFrame (pinning scope depth scope.bottom first.bytes) locals old first.bytes
     first_pinned =
         with_pins before.frame depth scope.bottom
-          (can_deepen before.frame.is_scope depth has_room.0 has_room.1)
+          (can_deepen before.frame.is_scope depth has_rom.0 has_rom.1)
 
     still_pinned : {others : Locals} {shared : Shared} {bytes : ℕ → ℕ}
         → IsFrame (guarded scope depth old first.bytes) others shared bytes
@@ -149,16 +149,16 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} (depth :
       pub ready : Ready scope scope.bottom others shared k
       pub advances : Advances this old shared
       pub keeps : (address : ℕ) → IsPast scope depth address → k.bytes address ≡ first.bytes address
-      pub keeps_rooms :
+      pub keeps_roms :
           this.lends ≡ true
-          → (address : ℕ) → IsInRoom this scope.places address
+          → (address : ℕ) → IsInRom this scope.places address
           → k.bytes address ≡ first.bytes address
 
     pub has_guarded : {others : Locals} {shared : Shared} {k : Kept}
         → Ready (guarded scope depth old first.bytes) scope.bottom others shared k
         → HasGuarded others shared k
     has_guarded inner =
-        let can = can_deepen before.frame.is_scope depth has_room.0 has_room.1 in
+        let can = can_deepen before.frame.is_scope depth has_rom.0 has_rom.1 in
         let (pinned, advances) = still_pinned inner.frame in
         record {
           ready = record {
@@ -171,7 +171,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} (depth :
           keeps = λ address is_past.
               (pinned_byte before.frame.is_scope depth scope.bottom first.bytes pinned address
                 (grind_qf only is_past)).0;
-          keeps_rooms = λ lends. inner.frame.keeps_rooms lends first.bytes refl;
+          keeps_roms = λ lends. inner.frame.keeps_roms lends first.bytes refl;
         }
 
     pub guarded_word : (own : ℕ)
@@ -179,7 +179,7 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} (depth :
         → HasWord (guarded scope depth old first.bytes) own (word_at_depth this own first.bytes)
     guarded_word own is_inside others h s rsp inner well_formed =
         let slot = frame_base this - own in
-        let (is_slot, is_low) = effective-depth h s inner own (omega only (is_inside, has_room)) in
+        let (is_slot, is_low) = effective-depth h s inner own (omega only (is_inside, has_rom)) in
         let (pinned, _) = still_pinned inner.frame in
         let each = λ (a : ℕ) (inside : (slot ≤ a) × (a < slot + 8)).
           pinned_byte before.frame.is_scope depth scope.bottom first.bytes pinned a

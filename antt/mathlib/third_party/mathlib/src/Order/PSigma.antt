@@ -24,7 +24,7 @@
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Base.Steps use in_all₂
 from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 from mathlib.Core.Wf use PSigma-Lex-encodes
 from mathlib.Data.Sigma.Basic use PSigma-decidable_eq
@@ -59,23 +59,23 @@ pub mod PSigma where
     pub from mathlib.Core.Wf.PSigma.Lex use left, right
     pub from mathlib.Order.Sigma.Lex.PSigma.Lex use decidable, mono_right
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Lex use Lex
 
 pub mod PSigma where
   pub mod Lex where
     mod _ {ℓ κ} {ι : Type ℓ} {α : ι → Type κ} ⦃ltι : Lt ι⦄ where
       -- The lexicographical `≤` on a sigma type.
-      instance abbrev pub le : ⦃leα : (i : ι) → Le (α i)⦄ → Le (Root.Lex (PSigma α))
+      instance abbrev pub le : ⦃leα : (i : ι) → Le (α i)⦄ → Le (Rot.Lex (PSigma α))
       le = record { le = λ a a'. Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ ≤ᵖ x₂) (⇓ a) (⇓ a') }
 
       -- The lexicographical `<` on a sigma type.
-      instance abbrev pub lt : ⦃ltα : (i : ι) → Lt (α i)⦄ → Lt (Root.Lex (PSigma α))
+      instance abbrev pub lt : ⦃ltα : (i : ι) → Lt (α i)⦄ → Lt (Rot.Lex (PSigma α))
       lt = record { lt = λ a a'. Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ <ᵖ x₂) (⇓ a) (⇓ a') }
 
     mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {α : ι → Type κ} ⦃cα : (a : ι) → Coded (α a)⦄ where
       instance abbrev pub preorder :
-          ⦃oι : Preorder ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄ → Preorder (Root.Lex (PSigma α))
+          ⦃oι : Preorder ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄ → Preorder (Rot.Lex (PSigma α))
       preorder = record {
         to_le = le;
         to_lt = lt;
@@ -140,7 +140,7 @@ pub mod PSigma where
 
       -- Dictionary / lexicographic `PartialOrder` for dependent pairs.
       instance abbrev pub partial_order : ⦃oι : PartialOrder ι⦄ ⦃oα : (i : ι) → PartialOrder (α i)⦄
-          → PartialOrder (Root.Lex (PSigma α))
+          → PartialOrder (Rot.Lex (PSigma α))
       partial_order = record {
         to_preorder = preorder;
         le_antisymm' =
@@ -169,7 +169,7 @@ pub mod PSigma where
       }
 
       mod _ ⦃oι : LinearOrder ι⦄ ⦃oα : (i : ι) → LinearOrder (α i)⦄ where
-        pub linear_order-le_total : (a b : Root.Lex (PSigma α)) → El (a ≤ᵖ b ∨ᵖ b ≤ᵖ a)
+        pub linear_order-le_total : (a b : Rot.Lex (PSigma α)) → El (a ≤ᵖ b ∨ᵖ b ≤ᵖ a)
         unfolding mathlib.Order.Lex.Lex ◌≤ᵖ◌
         linear_order-le_total = λ (i, a) (j, b).
             or_elim (lt_trichotomy i j) (λ h. in_left (left a b h).out)
@@ -183,16 +183,16 @@ pub mod PSigma where
                     enc (x b))
                   λ h. in_right (left b a h).out
 
-        pub linear_order-reflects_decide : (a b : Root.Lex (PSigma α))
-            → Bool.Reflects (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ ≤ᵖ x₂) (⇓ a) (⇓ b))) (a ≤ᵖ b)
+        pub linear_order-reflects_decide : (a b : Rot.Lex (PSigma α))
+            → Bol.Reflects (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ ≤ᵖ x₂) (⇓ a) (⇓ b))) (a ≤ᵖ b)
         linear_order-reflects_decide a b =
             unfold ◌≤ᵖ◌ in
             (decidable ◌<ᵖ◌ (λ _ x₁ x₂. x₁ ≤ᵖ x₂) ⦃dι = LinearOrder-to_decidable_eq⦄
               ⦃dr = oι.to_decidable_lt⦄ ⦃ds = λ i. (oα i).to_decidable_le⦄ (⇓ a)
               (⇓ b)).reflects_decide'
 
-        pub linear_order-reflects_decide-lt : (a b : Root.Lex (PSigma α))
-            → Bool.Reflects (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ <ᵖ x₂) (⇓ a) (⇓ b))) (a <ᵖ b)
+        pub linear_order-reflects_decide-lt : (a b : Rot.Lex (PSigma α))
+            → Bol.Reflects (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ <ᵖ x₂) (⇓ a) (⇓ b))) (a <ᵖ b)
         unfolding ◌<ᵖ◌
         linear_order-reflects_decide-lt a b =
             (decidable ◌<ᵖ◌ (λ _ x₁ x₂. x₁ <ᵖ x₂) ⦃dι = LinearOrder-to_decidable_eq⦄
@@ -200,14 +200,14 @@ pub mod PSigma where
               (⇓ b)).reflects_decide'
 
         pub linear_order-reflects_decide-eq :
-            (a b : Root.Lex (PSigma α)) → Bool.Reflects (decide (⇓ a ≡ᵖ ⇓ b)) (a ≡ᵖ b)
+            (a b : Rot.Lex (PSigma α)) → Bol.Reflects (decide (⇓ a ≡ᵖ ⇓ b)) (a ≡ᵖ b)
         unfolding mathlib.Order.Lex.Lex
         linear_order-reflects_decide-eq a b = (decidable_eq a b).reflects_decide'
 
     mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {α : ι → Type κ} ⦃cα : (a : ι) → Coded (α a)⦄ where
       -- Dictionary / lexicographic `LinearOrder` for pairs.
       instance abbrev pub linear_order : ⦃oι : LinearOrder ι⦄ ⦃oα : (i : ι) → LinearOrder (α i)⦄
-          → LinearOrder (Root.Lex (PSigma α))
+          → LinearOrder (Rot.Lex (PSigma α))
       linear_order = record {
         to_partial_order = partial_order;
         to_min = record { min = λ a b. if◌then◌else◌ (a ≤ᵖ b) ⦃dc = dle a b⦄ a b };
@@ -222,24 +222,24 @@ pub mod PSigma where
         compare_eq_compare_of_less_and_eq' = λ a b. in_eq refl;
       }
         where
-          dle : (a b : Root.Lex (PSigma α)) → Decidable (a ≤ᵖ b)
+          dle : (a b : Rot.Lex (PSigma α)) → Decidable (a ≤ᵖ b)
           dle a b =
               Decidable.intro (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ ≤ᵖ x₂) (⇓ a) (⇓ b)))
                 (linear_order-reflects_decide a b)
 
-          dlt : (a b : Root.Lex (PSigma α)) → Decidable (a <ᵖ b)
+          dlt : (a b : Rot.Lex (PSigma α)) → Decidable (a <ᵖ b)
           dlt a b =
               Decidable.intro (decide (Lexᵖ ◌<ᵖ◌ (λ _ x₁ x₂. x₁ <ᵖ x₂) (⇓ a) (⇓ b)))
                 (linear_order-reflects_decide-lt a b)
 
-          deq : (a b : Root.Lex (PSigma α)) → Decidable (a ≡ᵖ b)
+          deq : (a b : Rot.Lex (PSigma α)) → Decidable (a ≡ᵖ b)
           deq a b = Decidable.intro (decide (⇓ a ≡ᵖ ⇓ b)) (linear_order-reflects_decide-eq a b)
 
       -- The lexicographical order on a sigma type has a bottom element.
       instance abbrev pub order_bot :
           ⦃oι : PartialOrder ι⦄ ⦃oι' : OrderBot ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄
           ⦃oα' : OrderBot (α ⊥ₒ)⦄
-          → OrderBot (Root.Lex (PSigma α))
+          → OrderBot (Rot.Lex (PSigma α))
       order_bot = record {
         to_bot = record { bot = ⇑ (⊥ₒ, ⊥ₒ) };
         bot_le' =
@@ -257,7 +257,7 @@ pub mod PSigma where
       instance abbrev pub order_top :
           ⦃oι : PartialOrder ι⦄ ⦃oι' : OrderTop ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄
           ⦃oα' : OrderTop (α ⊤)⦄
-          → OrderTop (Root.Lex (PSigma α))
+          → OrderTop (Rot.Lex (PSigma α))
       order_top = record {
         to_top = record { top = ⇑ (⊤, ⊤) };
         le_top' =
@@ -275,13 +275,13 @@ pub mod PSigma where
       instance abbrev pub bounded_order :
           ⦃oι : PartialOrder ι⦄ ⦃oι' : BoundedOrder ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄
           ⦃oα' : OrderBot (α ⊥ₒ)⦄ ⦃oα'' : OrderTop (α ⊤)⦄
-          → BoundedOrder (Root.Lex (PSigma α))
+          → BoundedOrder (Rot.Lex (PSigma α))
       bounded_order = record { to_order_top = order_top; to_order_bot = order_bot }
 
       instance pub densely_ordered :
           ⦃oι : Preorder ι⦄ ⦃doι : DenselyOrdered ι⦄ ⦃neα : (i : ι) → Nonempty (α i)⦄
           ⦃oα : (i : ι) → Preorder (α i)⦄ ⦃doα : (i : ι) → DenselyOrdered (α i)⦄
-          → DenselyOrdered (Root.Lex (PSigma α))
+          → DenselyOrdered (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       densely_ordered ⦃neα⦄ = DenselyOrdered.mk λ x y h.
           Lex-unfold _ _ x y h (λ x y. ∃ᵖ λ z. x <ᵖ z ∧ᵖ z <ᵖ y)
@@ -295,7 +295,7 @@ pub mod PSigma where
       instance pub densely_ordered_of_no_max_order :
           ⦃oι : Preorder ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄ ⦃doα : (i : ι) → DenselyOrdered (α i)⦄
           ⦃nmoα : (i : ι) → NoMaxOrder (α i)⦄
-          → DenselyOrdered (Root.Lex (PSigma α))
+          → DenselyOrdered (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       densely_ordered_of_no_max_order = DenselyOrdered.mk λ x y h.
           Lex-unfold _ _ x y h (λ x y. ∃ᵖ λ z. x <ᵖ z ∧ᵖ z <ᵖ y)
@@ -309,7 +309,7 @@ pub mod PSigma where
       instance pub densely_ordered_of_no_min_order :
           ⦃oι : Preorder ι⦄ ⦃oα : (i : ι) → Preorder (α i)⦄ ⦃doα : (i : ι) → DenselyOrdered (α i)⦄
           ⦃nmoα : (i : ι) → NoMinOrder (α i)⦄
-          → DenselyOrdered (Root.Lex (PSigma α))
+          → DenselyOrdered (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       densely_ordered_of_no_min_order = DenselyOrdered.mk λ x y h.
           Lex-unfold _ _ x y h (λ x y. ∃ᵖ λ z. x <ᵖ z ∧ᵖ z <ᵖ y)
@@ -323,28 +323,28 @@ pub mod PSigma where
     mod _ {ℓ κ} {ι : Type ℓ} {α : ι → Type κ} ⦃oι : Preorder ι⦄
         ⦃oα : (i : ι) → Preorder (α i)⦄ where
       instance pub no_max_order_of_nonempty :
-          ⦃nmoι : NoMaxOrder ι⦄ ⦃neα : (i : ι) → Nonempty (α i)⦄ → NoMaxOrder (Root.Lex (PSigma α))
+          ⦃nmoι : NoMaxOrder ι⦄ ⦃neα : (i : ι) → Nonempty (α i)⦄ → NoMaxOrder (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       no_max_order_of_nonempty ⦃nmoι⦄ ⦃neα⦄ = NoMaxOrder.mk λ (i, a').
           obtain (out_ex (nmoι.exists_gt' i))
             λ j h. nonempty_elim (neα j) λ b. in_ex (j, b) (left a' b h).out
 
       instance pub no_min_order_of_nonempty :
-          ⦃nmoι : NoMinOrder ι⦄ ⦃neα : (i : ι) → Nonempty (α i)⦄ → NoMinOrder (Root.Lex (PSigma α))
+          ⦃nmoι : NoMinOrder ι⦄ ⦃neα : (i : ι) → Nonempty (α i)⦄ → NoMinOrder (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       no_min_order_of_nonempty ⦃nmoι⦄ ⦃neα⦄ = NoMinOrder.mk λ (i, a').
           obtain (out_ex (nmoι.exists_lt' i))
             λ j h. nonempty_elim (neα j) λ b. in_ex (j, b) (left b a' h).out
 
       instance pub no_max_order :
-          ⦃nmoα : (i : ι) → NoMaxOrder (α i)⦄ → NoMaxOrder (Root.Lex (PSigma α))
+          ⦃nmoα : (i : ι) → NoMaxOrder (α i)⦄ → NoMaxOrder (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       no_max_order ⦃nmoα⦄ =
           NoMaxOrder.mk
             λ (i, a). obtain (out_ex ((nmoα i).exists_gt' a)) λ b h. in_ex (i, b) (right i h).out
 
       instance pub no_min_order :
-          ⦃nmoα : (i : ι) → NoMinOrder (α i)⦄ → NoMinOrder (Root.Lex (PSigma α))
+          ⦃nmoα : (i : ι) → NoMinOrder (α i)⦄ → NoMinOrder (Rot.Lex (PSigma α))
       unfolding mathlib.Order.Lex.Lex ◌<ᵖ◌
       no_min_order ⦃nmoα⦄ =
           NoMinOrder.mk

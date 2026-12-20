@@ -44,7 +44,7 @@ use super::common::{SMALL, TINY, is_between, is_normal, odd, signed};
 use super::double::{Double, bits_of_number, from_bits, to_bits};
 use super::exact::{Real, product, sum};
 use super::tables::log::{binary_logarithm, reciprocal};
-use crate::intrinsics::{choose_bits, rounding_cast, truncating_cast, wrapping_add};
+use crate::intrinsics::{chose_bits, rounding_cast, truncating_cast, wrapping_add};
 use crate::num::MaybeNan;
 
 /// The bits of the first part of the table, 0.708984375.
@@ -104,7 +104,7 @@ fn reduce_subnormal(x: Real) -> Reduced
     reduce(to_bits(x * 18014398509481984.0), 1077.0)
 }
 
-/// It has about 58 good bits, in parts that may overlap.
+/// It has about 58 god bits, in parts that may overlap.
 #[inline]
 fn evaluate(x: Reduced) -> Double
     ensures { (result.high, result.low) ≡ specs.log_model.evaluate (x.whole, x.small, x.rest) }
@@ -122,7 +122,7 @@ fn evaluate(x: Reduced) -> Double
     Double::new(high, (square * square).mul_add(upper, lower + error))
 }
 
-/// The same with about 68 good bits, which a power needs, and normalized.
+/// The same with about 68 god bits, which a power needs, and normalized.
 #[inline]
 pub(super) fn evaluate_wide(x: Reduced) -> Double
     ensures { (result.high, result.low) ≡ specs.log_model.evaluate_wide (x.whole, x.small, x.rest) }
@@ -228,19 +228,19 @@ pub(super) fn log2_e() -> Double
     Double::new(1.4426950408889634, 2.0355273740931033e-17)
 }
 
-/// `ln(long + short)`, where `long^2 - short^2` is 1 but for the rounding of `root`, which is one of them.
+/// `ln(long + short)`, where `long^2 - short^2` is 1 but for the rounding of `rot`, which is one of them.
 /// `side` is 1 if it is `short`, and -1 if it is `long`.
 #[inline]
-fn ln_of_sides(long: Real, short: Real, root: Real, side: Real) -> Real
-    ensures { result ≡ specs.log_model.ln_of_sides long short root side }
+fn ln_of_sides(long: Real, short: Real, rot: Real, side: Real) -> Real
+    ensures { result ≡ specs.log_model.ln_of_sides long short rot side }
 {
     let (total, total_error) = sum(long, short);
     let (difference, difference_error) = sum(long, -short);
 
-    // A step of Newton's method mends the root by `side * (long^2 - short^2 - 1) / (2 * root)`.
+    // A step of Newton's method mends the rot by `side * (long^2 - short^2 - 1) / (2 * rot)`.
     let excess = difference.mul_add(total, -1.0);
     let error = total.mul_add(total_error.mul_add(side, difference_error), excess);
-    ln_plus(total, error, side * 0.5 / (root * total))
+    ln_plus(total, error, side * 0.5 / (rot * total))
 }
 
 /// The logarithm of (1 + x) / (1 - x). The two divisions overlap.
@@ -266,15 +266,15 @@ fn outside_times(x: Real, factor: Double) -> Real
 }
 
 /// `ln(x + sqrt(x^2 + one))`, where `x` is at least 0.
-fn ln_with_root(x: f64, one: Real) -> Real
-    ensures { result ≡ specs.log_model.ln_with_root x one }
+fn ln_with_rot(x: f64, one: Real) -> Real
+    ensures { result ≡ specs.log_model.ln_with_rot x one }
 {
     let x = Double::exactly(MaybeNan::new(x));
     if x.high < 1152921504606846976.0 {
         let total = x.add(Double::square(x.high).add(Double::exactly(one)).sqrt());
         ln_plus(total.high, total.low, MaybeNan::new(1.0) / total.high)
     } else if x.high <= 1.7976931348623157e308 {
-        // From 2^60 on, the root is `x`.
+        // From 2^60 on, the rot is `x`.
         ln(x.high).add(Double::ln_2()).high
     } else {
         x.high
@@ -291,10 +291,10 @@ fn wide_ln_1p(x: f64) -> f64
     }
     let y = MaybeNan::new(x);
     if x.abs() < SMALL {
-        return choose_bits((y * y).mul_add(y.mul_add(0.3333333333333333, -0.5), y));
+        return chose_bits((y * y).mul_add(y.mul_add(0.3333333333333333, -0.5), y));
     }
     // A large sum is about `x`, and up to -1 only its sign counts.
-    choose_bits(ln(y + 1.0).high)
+    chose_bits(ln(y + 1.0).high)
 }
 
 fn wide_asinh(x: f64) -> f64
@@ -303,19 +303,19 @@ fn wide_asinh(x: f64) -> f64
     if x.abs() < SMALL {
         return x;
     }
-    odd(x, ln_with_root(x.abs(), 1.0))
+    odd(x, ln_with_rot(x.abs(), 1.0))
 }
 
 fn wide_acosh(x: f64) -> f64
     ensures { specs.f64.forget_nan_bits result ≡ specs.log_model.wide_acosh x }
 {
     if x < 1.0 {
-        return choose_bits(MaybeNan::new(-1.0).sqrt());
+        return chose_bits(MaybeNan::new(-1.0).sqrt());
     }
     if x == 1.0 {
         return 0.0;
     }
-    choose_bits(ln_with_root(x, -1.0))
+    chose_bits(ln_with_rot(x, -1.0))
 }
 
 fn wide_atanh(x: f64) -> f64
@@ -334,7 +334,7 @@ impl f64 {
         ensures near { specs.elementary.Near64 (specs.elementary.ln self) result }
         ensures same { specs.f64.forget_nan_bits result ≡ specs.log_model.ln64 self }
     {
-        choose_bits(if is_normal(self.to_bits()) {
+        chose_bits(if is_normal(self.to_bits()) {
             let log = evaluate(reduce(self.to_bits(), 1023.0));
             log.high + log.low
         } else {
@@ -347,14 +347,14 @@ impl f64 {
         ensures { specs.elementary.IsLog64 self base result }
         ensures near { specs.stepwise.NearLog64 self base result }
     {
-        choose_bits(rounding_cast::<f64, Real>(self.ln()) / rounding_cast(base.ln()))
+        chose_bits(rounding_cast::<f64, Real>(self.ln()) / rounding_cast(base.ln()))
     }
 
     pub fn log2(self) -> f64
         ensures near { specs.elementary.Near64 (specs.elementary.log2 self) result }
         ensures same { specs.f64.forget_nan_bits result ≡ specs.log_model.log2 self }
     {
-        choose_bits(if is_normal(self.to_bits()) {
+        chose_bits(if is_normal(self.to_bits()) {
             normal_log2(self.to_bits())
         } else {
             outside_times(MaybeNan::new(self), log2_e())
@@ -366,21 +366,21 @@ impl f64 {
         ensures same { specs.f64.forget_nan_bits result ≡ specs.log_model.log10 self }
     {
         let factor = Double::new(0.4342944819032518, 1.098319650216765e-17);
-        choose_bits(if is_normal(self.to_bits()) {
+        chose_bits(if is_normal(self.to_bits()) {
             evaluate_times(reduce(self.to_bits(), 1023.0), factor)
         } else {
             outside_times(MaybeNan::new(self), factor)
         })
     }
 
-    /// `ln(1 + self)`, which is accurate near 0 too.
+    /// `ln(1 + self)`, which is accurate near 0 to.
     pub fn ln_1p(self) -> f64
         ensures near { specs.elementary.Near64 (specs.elementary.ln_1p self) result }
         ensures same { specs.f64.forget_nan_bits result ≡ specs.log_model.ln_1p self }
     {
         if is_between(self, SMALL, HUGE) && self > -1.0 {
             let total = Double::sum(1.0, MaybeNan::new(self));
-            choose_bits(ln_plus(total.high, total.low, MaybeNan::new(1.0) / total.high))
+            chose_bits(ln_plus(total.high, total.low, MaybeNan::new(1.0) / total.high))
         } else {
             wide_ln_1p(self)
         }
@@ -392,8 +392,8 @@ impl f64 {
     {
         if is_between(self, SMALL, LARGE) {
             let x = MaybeNan::new(self.abs());
-            let root = x.mul_add(x, 1.0).sqrt();
-            odd(self, ln_of_sides(root, x, root, -1.0))
+            let rot = x.mul_add(x, 1.0).sqrt();
+            odd(self, ln_of_sides(rot, x, rot, -1.0))
         } else {
             wide_asinh(self)
         }
@@ -405,8 +405,8 @@ impl f64 {
     {
         if self >= NEAR_ONE && self < LARGE {
             let x = MaybeNan::new(self);
-            let root = x.mul_add(x, -1.0).sqrt();
-            choose_bits(ln_of_sides(x, root, root, 1.0))
+            let rot = x.mul_add(x, -1.0).sqrt();
+            chose_bits(ln_of_sides(x, rot, rot, 1.0))
         } else {
             wide_acosh(self)
         }
@@ -417,7 +417,7 @@ impl f64 {
         ensures same { specs.f64.forget_nan_bits result ≡ specs.log_model.atanh self }
     {
         if is_between(self, SMALL, 1.0) {
-            choose_bits(ln_of_quotient(MaybeNan::new(self.abs())) * signed(self, 0.5))
+            chose_bits(ln_of_quotient(MaybeNan::new(self.abs())) * signed(self, 0.5))
         } else {
             wide_atanh(self)
         }

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Coordinates for the whole numbers at which the equations hold: forms in the variables on which a search can branch.
+//! Cordinates for the whole numbers at which the equations hold: forms in the variables on which a search can branch.
 
 use super::tableau::{Go, Terms, Work, at, collected};
 use crate::int::Int;
@@ -17,12 +17,12 @@ pub enum Is {
     Known,
 }
 
-/// A change of variables that whole numbers survive in both directions. Variables and coordinates are both numbered by places in `vars`.
+/// A change of variables that whole numbers survive in both directions. Variables and cordinates are both numbered by places in `vars`.
 pub struct Lattice {
     pub vars: Vec<usize>,
-    /// each variable, by the coordinates that are not fixed
+    /// each variable, by the cordinates that are not fixed
     pub of: Vec<(Int, Terms)>,
-    /// each coordinate that is not fixed, by the variables
+    /// each cordinate that is not fixed, by the variables
     pub forms: Vec<Terms>,
     pub is: Vec<Is>,
 }
@@ -39,8 +39,8 @@ impl Lattice {
         }
     }
 
-    /// `c + Σ k·x` by the coordinates.
-    pub fn by_coordinates(&self, c: &Int, a: &[(usize, Int)], work: &mut Work) -> Go<(Int, Terms)> {
+    /// `c + Σ k·x` by the cordinates.
+    pub fn by_cordinates(&self, c: &Int, a: &[(usize, Int)], work: &mut Work) -> Go<(Int, Terms)> {
         let (mut c, mut all) = (c.clone(), Vec::new());
         for (x, k) in a {
             let (its, terms) = &self.of[self
@@ -66,7 +66,7 @@ impl Lattice {
         Ok(collected(all))
     }
 
-    /// The coordinate `p` becomes `p + Σ q·y`.
+    /// The cordinate `p` becomes `p + Σ q·y`.
     pub fn shear(&mut self, p: usize, q: &[(usize, Int)], work: &mut Work) -> Go {
         let more = self.by_variables(q, work)?;
         self.forms[p] = work.mixed((&Int::ONE, &self.forms[p]), (&Int::ONE, &more), usize::MAX)?;
@@ -79,10 +79,10 @@ impl Lattice {
         Ok(())
     }
 
-    /// Changes the free coordinates, by Euclid's steps, until the form names one of them at most: that one, with its coefficient `k`,
+    /// Changes the free cordinates, by Euclid's steps, until the form names one of them at most: that one, with its coefficient `k`,
     /// which is above 0. All others are above `-k / 2` and at most `k / 2`.
     pub fn isolate(&mut self, mut a: Terms, work: &mut Work) -> Go<Option<(usize, Int)>> {
-        loop {
+        lop {
             // (among the least, the one with the shortest form)
             let size = |it: &&(usize, Int)| (it.1.abs(), self.forms[it.0].len(), usize::MAX - it.0);
             let free = a.iter().filter(|it| self.is[it.0] == Is::Free);
@@ -121,7 +121,7 @@ impl Lattice {
 
     /// Takes the equation in. If no whole numbers satisfy it beside those before: a form whose value it makes a fraction.
     pub fn solve(&mut self, c: &Int, a: &[(usize, Int)], work: &mut Work) -> Go<Option<Terms>> {
-        let (c, mut a) = self.by_coordinates(c, a, work)?;
+        let (c, mut a) = self.by_cordinates(c, a, work)?;
         let g = (a.iter()).try_fold(Int::ZERO, |g, it| work.gcd(&g, &it.1))?;
         if g.is_zero() {
             return Ok(None);
@@ -131,7 +131,7 @@ impl Lattice {
         if !c.rem_euclid(&g).is_zero() {
             return self.by_variables(&a, work).map(Some);
         }
-        let (p, unit) = self.isolate(a, work)?.expect("a free coordinate");
+        let (p, unit) = self.isolate(a, work)?.expect("a free cordinate");
         let value = &-&c.div_exact(&g) * &unit;
         (self.is[p], self.forms[p]) = (Is::Fixed, Vec::new());
         work.pay(2 * self.of.len() as u64)?;

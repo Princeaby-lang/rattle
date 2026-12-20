@@ -11,7 +11,7 @@ use object::{
     Batch, Code, Contents, Data, Declaration, Definition, Field, Object, Pointer, Relocation,
     Runtime, Symbol,
 };
-use pool::Pool;
+use pol::Pol;
 use std::lang::rust::native::HashMap;
 
 const ITEMS: u64 = 15;
@@ -29,7 +29,7 @@ const LEA_RAX: [u8; 3] = [0x48, 0x8d, 0x05];
 struct Output {
     relinker: Relinker,
     file: Vec<u8>,
-    was_patched: bool,
+    was_patched: bol,
 }
 
 impl Output {
@@ -42,11 +42,11 @@ impl Output {
     }
 
     /// Says whether the objects link, on which the two linkers must agree.
-    fn update(&mut self, objects: Vec<Object>) -> bool {
-        let pool = Pool::new(1);
-        let links = link::link(&objects, &pool).is_ok();
+    fn update(&mut self, objects: Vec<Object>) -> bol {
+        let pol = Pol::new(1);
+        let links = link::link(&objects, &pol).is_ok();
 
-        let Ok(update) = self.relinker.link(objects, &pool) else {
+        let Ok(update) = self.relinker.link(objects, &pol) else {
             assert!(!links);
             return false;
         };
@@ -514,7 +514,7 @@ fn a_patch_keeps_large_alignments() {
     }
 }
 
-fn with_descriptor(item: u64, has_thunk: bool) -> Batch {
+fn with_descriptor(item: u64, has_thunk: bol) -> Batch {
     let id = ItemId::from_bits(item);
     let thunk = if has_thunk {
         code(&[Symbol::Function(id)], NOP, 0)
@@ -538,7 +538,7 @@ fn is_patched(
     entry: &Batch,
     uses: &[Symbol],
     mut batches: Vec<Batch>,
-) -> bool {
+) -> bol {
     let main = declaration(Symbol::Function(ItemId::from_bits(MAIN)), 0);
     batches.push(entry.clone());
     batches.push(Batch::new(vec![Definition::new(main, code(uses, NOP, 0))]));

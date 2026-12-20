@@ -14,19 +14,19 @@ from Rattle.mir_optimizer.specs.Traversal.Scoping use IsAllowed, StepsName
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsEvent use Event
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsFact use Fact as Recorded
 from Rattle.mir_optimizer.types use passes-propagate-facts-Fact as Recorded-variants
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Local, Operand, Place, copy, deref, element_of, field_of, further, unaligned
 from RattleLists.Cases use by_test
 from RattleMirOptimizer.Propagate use Fact, Facts, ignores, operand_ignores, place_ignores
-from native.Bool use eqb, eqb-eq-false_iff
+from native.Bol use eqb, eqb-eq-false_iff
 from native.Decide use ℕ_discrete
 from native.List use get_or, get_or-set-ne, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-all_if : {A : Type 0} (P : A → Type 0) (first : A) (rest : List A) (test : Bool)
+all_if : {A : Type 0} (P : A → Type 0) (first : A) (rest : List A) (test : Bol)
     → (test ≡ true → P first)
     → All P rest
     → All P (cond test (first ∷ rest) rest)
@@ -94,7 +94,7 @@ mod _ (x : Local) where
   spared_without y (first ∷ rest) h =
       all_if IsSpared first (forget y rest) (spares y first) (λ _. h.0) (spared_without y rest h.1)
 
-  spared_with : (y : Local) (test : Fact → Bool) (list : List Fact) (facts : Facts)
+  spared_with : (y : Local) (test : Fact → Bol) (list : List Fact) (facts : Facts)
       → other_than x y
       → AllIgnore list
       → All IsSpared facts
@@ -134,7 +134,7 @@ mod _ (x : Local) where
   nothing_to_forget events h = forget_spared (facts_of events) (all_spared events h)
 
 -- An entry that is set was set here, or was so before.
-set_entry : (table : List Bool) (y : Local) (value : Bool) (x : Local)
+set_entry : (table : List Bol) (y : Local) (value : Bol) (x : Local)
     → y < length table
     → get_or (set table y value) x false ≡ true
     → (y ≡ x → value ≡ true) × (other_than x y → get_or table x false ≡ true)
@@ -142,7 +142,7 @@ set_entry table y value x inside is =
     (λ same. sym (get_or-set_same table y value false inside) ∙ (rw (← same) at is),
       λ other. sym (get_or-set-ne table y x value false other) ∙ is)
 
-pub named : (table : List Bool) (y : Local)
+pub named : (table : List Bol) (y : Local)
     → y < length table
     → Narrows table (set table y false) λ x. other_than x y
 named table y inside = record {
@@ -153,10 +153,10 @@ named table y inside = record {
 }
 
 pub narrows_nothing :
-    (table : List Bool) (P : Local → Type 0) → ((x : Local) → P x) → Narrows table table P
+    (table : List Bol) (P : Local → Type 0) → ((x : Local) → P x) → Narrows table table P
 narrows_nothing _ _ always = record { same = refl; each = λ x is. (is, always x) }
 
-pub narrows_twice : {a b c : List Bool} {P Q : Local → Type 0} (R : Local → Type 0)
+pub narrows_twice : {a b c : List Bol} {P Q : Local → Type 0} (R : Local → Type 0)
     → Narrows a b P
     → Narrows b c Q
     → ((x : Local) → P x → Q x → R x)
@@ -168,9 +168,9 @@ narrows_twice _ first second both = record {
       let earlier = first.each x later.0 in (earlier.0, both x earlier.1 later.1);
 }
 
-mod _ (count : ℕ) (events : List Event) (last : Event) (old : List Bool)
+mod _ (count : ℕ) (events : List Event) (last : Event) (old : List Bol)
     (inside : last.local < count) where
-  pub unnamed_after_push : (new : List Bool) (forgets : Bool)
+  pub unnamed_after_push : (new : List Bol) (forgets : Bol)
       → AreUnnamed count events old
       → Narrows old new (λ x. Avoids x last.fact)
       → (forgets ≡ true → (last.is_assignment ≡ true) × (claims last.fact ≡ []))

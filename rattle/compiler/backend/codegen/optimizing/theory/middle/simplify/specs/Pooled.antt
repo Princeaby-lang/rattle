@@ -45,32 +45,32 @@ Serves held wanted = (wanted ≡ none) ⊎ (wanted ≡ held)
 
 -- the source's registers are below n, the index is the register that holds the symbol, if one
 -- does, and `last` is the one that has to hold it at the end
-pub data Pools (ns : List ℕ) (n : ℕ) (last : Option Reg)
+pub data Pols (ns : List ℕ) (n : ℕ) (last : Option Reg)
     : Option Reg → List Line → List Line → Type 0 where
-  done : {o : Option Reg} → Serves o last → Pools ns n last o [] []
+  done : {o : Option Reg} → Serves o last → Pols ns n last o [] []
   stays : {o : Option Reg} {xs ys : List Line} (i : Inst)
       → Low n (plain i)
-      → Pools ns n last o xs ys
-      → Pools ns n last o (plain i ∷ xs) (plain i ∷ ys)
+      → Pols ns n last o xs ys
+      → Pols ns n last o (plain i ∷ xs) (plain i ∷ ys)
   calls : {o : Option Reg} {xs ys : List Line} (g : ℕ) (args : List Operand) (results : List ℕ)
       → Reads n args
-      → Pools ns n last none xs ys
-      → Pools ns n last o (call g args results ∷ xs) (call g args results ∷ ys)
+      → Pols ns n last none xs ys
+      → Pols ns n last o (call g args results ∷ xs) (call g args results ∷ ys)
   sets : {o : Option Reg} {xs ys : List Line} (image : Reg)
       → n ≤ image.id
-      → Pools ns n last (some image) xs ys
-      → Pools ns n last o xs (plain (Inst.Address image 0) ∷ ys)
+      → Pols ns n last (some image) xs ys
+      → Pols ns n last o xs (plain (Inst.Address image 0) ∷ ys)
   loads : {xs ys : List Line} (image d : Reg) (k v : ℕ)
       → get_elem? ns k ≡ some v
       → v < 2 ^ 64
       → d.id < n
-      → Pools ns n last (some image) xs ys
-      → Pools ns n last
+      → Pols ns n last (some image) xs ys
+      → Pols ns n last
           (some image)
           (plain (Inst.Move d (Operand.Imm v)) ∷ xs)
           (plain (load_of image d k) ∷ ys)
 
-pub record Pooled (ns : List ℕ) (G G' : Graph) : Type 0 where
+pub record Poled (ns : List ℕ) (G G' : Graph) : Type 0 where
   pub n : ℕ
   pub area : G'.area ≡ G.area
   pub params : G'.params ≡ G.params
@@ -80,7 +80,7 @@ pub record Pooled (ns : List ℕ) (G G' : Graph) : Type 0 where
   pub first : enters 0 ≡ none
   pub blocks : (l : ℕ) (c : Code)
       → get_elem? G.blocks l ≡ some c
-      → (ys : List Line) × Pools ns n (leaves l) (enters l) c.0 ys
+      → (ys : List Line) × Pols ns n (leaves l) (enters l) c.0 ys
         × (get_elem? G'.blocks l ≡ some (ys, c.1))
         × Reads n (end_inputs c.1)
         × ((k : ℕ) → Successor c.1 k → Serves (leaves l) (enters k))

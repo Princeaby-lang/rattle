@@ -29,14 +29,14 @@ from RattleLists.Elements use mapped_at
 from RattleLists.Members use at_in, in_map, in_mapped
 from RattleLists.Tests use any_found, any_holds
 from RattleTables.Table use IsIn
-from native.Bool use all_below, all_below_of_forall, eqb, ltb, of_all_below
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use all_below, all_below_of_forall, eqb, ltb, of_all_below
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use refl, ◌∙◌, ◌≡◌
 
-abbrev is_uninit : Byte → Bool
+abbrev is_uninit : Byte → Bol
 is_uninit uninit = true
 is_uninit (byte _ _) = false
 
@@ -44,7 +44,7 @@ uninit_by_test : (it : Byte) → is_uninit it ≡ true → it ≡ uninit
 uninit_by_test uninit _ = refl
 uninit_by_test (byte _ _) never = absurd (cc only never)
 
-abbrev covers : (i : ℕ) → ℕ × Datum → Bool
+abbrev covers : (i : ℕ) → ℕ × Datum → Bol
 covers i field = in_range (range field.0 field.1.ty.size) i
 
 abbrev source_in : List Piece → (offset : ℕ) → ℕ
@@ -74,31 +74,31 @@ own_source (first ∷ rest) piece separate (inr later) has_bytes =
         own_source rest piece (λ i j a b before. separate (suc i) (suc j) a b (omega only before))
           later has_bytes)
 
-mod _ (it : Run) (old new : Lowerer) (ty : Kept) (room : ℕ) (result : Datum) (known : Known)
+mod _ (it : Run) (old new : Lowerer) (ty : Kept) (rom : ℕ) (result : Datum) (known : Known)
     (now : MirState) (mark : Option ℕ) (target : ℕ) where
   -- What `Constructs` says of one run.
   abbrev pub Assembles : Type 1
   Assembles =
       (asked : Bytes × (ℕ → ℕ))
-      → AreFields old new ty room asked.0 asked.1 target
+      → AreFields old new ty rom asked.0 asked.1 target
       → Moves it (made_of old) (some (count new.b)) known now
-          (filling old new ty room it mark target)
+          (filling old new ty rom it mark target)
           (λ regs bytes.
-            HoldsFields old new ty room it now asked.0 asked.1 regs bytes
-            × (IsGiven ty room → IsFree it now room mark target ty.size regs bytes))
+            HoldsFields old new ty rom it now asked.0 asked.1 regs bytes
+            × (IsGiven ty rom → IsFree it now rom mark target ty.size regs bytes))
           λ _ _. Holds it now new result target asked.0
 
   abbrev pub IsClear : Piece → Type 0
   IsClear piece =
       (0 < piece.held.ty.size) × ¬ (piece.held.at ≡ 2 ^ 32 - 1)
-      → (¬ (room ≡ 0) × (piece.address ≡ target + piece.offset))
-        ⊎ IsElsewhere piece.held piece.address target (span ty room)
+      → (¬ (rom ≡ 0) × (piece.address ≡ target + piece.offset))
+        ⊎ IsElsewhere piece.held piece.address target (span ty rom)
 
   mod _ (pieces : List Piece) (whole : Bytes) (gathers : Gathers (map entry_of pieces) old.fields)
       (parts : MakeUp pieces ty.size whole)
       (there : ((piece : Piece) → IsIn piece pieces → IsThere old piece.held)
         × (count old.b < 2 ^ 32 - 1)) where
-    abbrev is_accounted : ℕ → Bool
+    abbrev is_accounted : ℕ → Bol
     is_accounted i = is_uninit (whole i) || any (covers i) old.fields
 
     accounts : (regs : Regs) (bytes : Machine.Bytes) (i : ℕ)
@@ -130,10 +130,10 @@ mod _ (it : Run) (old new : Lowerer) (ty : Kept) (room : ℕ) (result : Datum) (
             (made_of old)
             (some (count new.b))
             known now
-            (filling old new ty room it mark target)
+            (filling old new ty rom it mark target)
             (λ regs bytes.
               HoldsAll it now old pieces regs bytes
-              × (IsGiven ty room → IsFree it now room mark target ty.size regs bytes))
+              × (IsGiven ty rom → IsFree it now rom mark target ty.size regs bytes))
             λ _ _. Holds it now new result target whole
     fills clear assembles =
         let source = source_in pieces in

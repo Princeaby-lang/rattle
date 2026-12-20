@@ -5,7 +5,7 @@ use X86.Base.Address.{Bytes-loc, Contents, overlap}
 use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Init.{
-  Bool, List, Nat, Option, eqBits, false, none, some, true, !◌, ◌#◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌, ◌≢◌,
+  Bol, List, Nat, Option, eqBits, false, none, some, true, !◌, ◌#◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌, ◌≢◌,
   ◌⊎◌,
 }
 use X86.Machine.Prog.{Prog}
@@ -38,7 +38,7 @@ use X86User.Machine.Kernel.{Kernel, NewImage, Unpromised, eqUnpromised}
 use X86User.Machine.KernelProg
 use X86User.Machine.KernelProg.{KernelExit, KernelProg}
 use X86User.Machine.KernelProg.KernelProg.{ask, exit}
-use X86User.Machine.KernelProg.KernelReq.{choose, exec, receive}
+use X86User.Machine.KernelProg.KernelReq.{chose, exec, receive}
 use X86User.Machine.Pins
 use X86User.Machine.Pins.{
   Thread-pinned, UserMachine-accepts, UserMachine-disturbed, UserMachine-racesWith,
@@ -100,14 +100,14 @@ Req-Modelled space r (fence _) = Unit
 
 -- INT3, INT 3 or IRET reads its table, under a kernel that intercepts this.
 unfoldable pub Req-isEmulatedAccess :
-    {I : Interface} {κ : Type 0} (K : Kernel I κ) (x : κ) → Req → Bool
+    {I : Interface} {κ : Type 0} (K : Kernel I κ) (x : κ) → Req → Bol
 Req-isEmulatedAccess K x (translate la acc) =
     (readsBreakpointGate la acc || readsUserCodeEntry la acc)
     && K.unpromised x acc.kind la == Unpromised.emulated
 Req-isEmulatedAccess K x _ = false
 
 -- An instruction stays in user code, or is SYSCALL.
-abbrev pub CommitsInModel : (saved r : Regs) (user : Bool) → Type 0
+abbrev pub CommitsInModel : (saved r : Regs) (user : Bol) → Type 0
 CommitsInModel saved r true = PrivilegedUnchanged saved r
 CommitsInModel saved r false = SyscallEntry saved r
 
@@ -124,7 +124,7 @@ Thread-Modelled K x i (running r _ (ask q _)) =
 Thread-Modelled K x i (running saved _ (ret r)) = CommitsInModel saved r (Regs-inUserMode r)
 Thread-Modelled K x i (inKernel _ (exit (KernelExit.fail _))) = ⊥
 Thread-Modelled K x i (inKernel _ (exit KernelExit.unmodelled)) = ⊥
-Thread-Modelled {I} K x i (inKernel pins (ask (choose c) _)) =
+Thread-Modelled {I} K x i (inKernel pins (ask (chose c) _)) =
     ((a : I.Answer c) × (I.allows c a ≡ true)) × (Pins.intact pins (Kernel.reach K x) ≡ true)
 Thread-Modelled {κ} K x i (inKernel pins (ask (exec g _) _)) =
     ((y : NewImage κ) × K.Loads x i g y) × (Pins.intact pins (Kernel.reach K x) ≡ true)
@@ -147,7 +147,7 @@ pub record UserMachine-Modelled {I : Interface} {κ : Type 0} (K : Kernel I κ) 
 pub record Closed-KeepsPromises {I : Interface} {κ ω : Type 0} (K : Kernel I κ) (W : World I ω)
     (s : Closed I κ ω) : Type 0 where
   pub replies :
-      (i : Nat) (pins : Pins) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bool)
+      (i : Nat) (pins : Pins) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bol)
       (k : Option (I.Reply q) → KernelProg I κ UserRegs)
       → Threads-get s.threads i ≡ inKernel pins (ask (receive q admit ready) k)
       → ready (UserMachine.seenBy K s.machine i).kernel ≡ false
@@ -156,7 +156,7 @@ pub record Closed-KeepsPromises {I : Interface} {κ ω : Type 0} (K : Kernel I �
           ≡ some x)
         × W.Replies s.world i q a w
   pub samples :
-      (i : Nat) (r : Regs) (d : Bool) (x : SampleSource)
+      (i : Nat) (r : Regs) (d : Bol) (x : SampleSource)
       (k : PlatformReq-Ans (SampleSource-req x) → Prog Regs)
       → Threads-get s.threads i ≡ running r d (ask (platform (SampleSource-req x)) k)
       → (a : PlatformReq-Ans (SampleSource-req x)) × (w : ω) × W.Samples s.world i x
@@ -186,7 +186,7 @@ pub record Closed-Modelled {I : Interface} {κ ω : Type 0} (K : Kernel I κ) (W
       → W.Moves s.world task (some a) w
       → I.modelled a ≡ true
   pub describes :
-      (i : Nat) (pins : Pins) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bool)
+      (i : Nat) (pins : Pins) (q : I.Request) (admit : I.Reply q → κ → Option κ) (ready : κ → Bol)
       (k : Option (I.Reply q) → KernelProg I κ UserRegs)
       → Threads-get s.threads i ≡ inKernel pins (ask (receive q admit ready) k)
       → W.describes s.world i q ≡ true

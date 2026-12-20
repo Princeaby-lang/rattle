@@ -23,16 +23,16 @@ use X86.Encode.Operands.{
 }
 use X86.Encode.Prefixes
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqNat, false, inl, inr, modNat, none, ofDiscrete, refl,
+  Bol, DecidableEq, List, Nat, Option, [], eqNat, false, inl, inr, modNat, none, ofDiscrete, refl,
   some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{beq_false_of_ne, by_cases, by_option}
-use X86.Proofs.Encode.Address.{
+use X86.Profs.Basics.{beq_false_of_ne, by_cases, by_option}
+use X86.Profs.Encode.Address.{
   addressParser, monad, originOf, run, run_bind, run_dialect, run_head, run_long, run_pure,
   run_state,
 }
-use X86.Proofs.Encode.Slots
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Encode.Slots
+use X86.Profs.Encode.Slots.{
   Need-never, Need-steady, Only, Only-blank, Only-both, Only-impossible, Only-need, Only-out,
   Only-widen, RmField-bare, Slot, Slots, align, apart, apart_out, apart_rm, blank_merge, by_slots,
   eqSlot, has_seq, lows_out, merge_blank, need_merge, one, one_fields, one_merge, seq, seq_left,
@@ -74,7 +74,7 @@ pub record Ctx (f : Form) : Type 0 where
         × (Bits.field m 0 3 ≡ Operands-RegField-number (Operands-RmField-register (Form.rm f)) % 8
             × (rest ≡ [] × found ≡ none))
   pub notReg : Operands-RmField-isMemory (Form.rm f) ≡ true → Bits.field m 6 2 ≢ 3
-  pub mem : (origin : AddrOrigin) (disp : Bits 0x40) (sib : Bool)
+  pub mem : (origin : AddrOrigin) (disp : Bits 0x40) (sib : Bol)
       → Form.rm f ≡ RmField.mem origin disp sib
       → (Option.getD f.operands.addressSize (Mode.codeSize d.mode) ≢ Size16Up.b16
           → sib ≡ true
@@ -133,7 +133,7 @@ Pos-sawRm p = record p { phase = Phase.address }
 unfoldable pub Pos-use : (p : Pos) (g : PrefixField) → Pos
 Pos-use p g = record p { used = g ∷ p.used }
 
-unfoldable pub Pos-uses : (p : Pos) (g : PrefixField) → Bool
+unfoldable pub Pos-uses : (p : Pos) (g : PrefixField) → Bol
 Pos-uses p g = List.contains p.used g || p.phase == Phase.address && g == PrefixField.x4
 
 abbrev pub Ctx-h : {f : Form} (c : Ctx f) → Head
@@ -213,18 +213,18 @@ unfolding Ctx-stateWith
 Reads-dialect {c} {p} = record { out = run_dialect (Ctx-state c p) _ }
 
 pub Reads-require :
-    {f : Form} {c : Ctx f} {p : Pos} {b : Bool} (e : b ≡ true) → Reads c (DecodeM.require b) p tt p
+    {f : Form} {c : Ctx f} {p : Pos} {b : Bol} (e : b ≡ true) → Reads c (DecodeM.require b) p tt p
 unfolding DecodeM.require
 Reads-require {c} {p} e = subst (λ x. Reads c (DecodeM.require x) p tt p) (sym e) Reads-pure
 
 pub Reads-yes :
-    {α : Type 0} {f : Form} {c : Ctx f} {p q : Pos} {b : Bool} {x : DecodeM α} (y : DecodeM α)
+    {α : Type 0} {f : Form} {c : Ctx f} {p q : Pos} {b : Bol} {x : DecodeM α} (y : DecodeM α)
     {a : α} (e : b ≡ true) (h : Reads c x p a q)
     → Reads c (if b then x else y) p a q
 Reads-yes y e h = rw e h
 
 pub Reads-no :
-    {α : Type 0} {f : Form} {c : Ctx f} {p q : Pos} {b : Bool} (x : DecodeM α) {y : DecodeM α}
+    {α : Type 0} {f : Form} {c : Ctx f} {p q : Pos} {b : Bol} (x : DecodeM α) {y : DecodeM α}
     {a : α} (e : b ≡ false) (h : Reads c y p a q)
     → Reads c (if b then x else y) p a q
 Reads-no x e h = rw e h
@@ -233,13 +233,13 @@ pub Reads-modrm : {f : Form} {c : Ctx f} {p : Pos} (e : RmField-bare (Form.rm f)
     → Reads c DecodeM.modrm p c.m (Pos-sawModrm p)
 Reads-modrm {f} {c} {p} e = record { out = modrm_any c p f.variant.tuple e }
 
-filter_filter : {α : Type 0} (p q r : α → Bool) (l : List α)
+filter_filter : {α : Type 0} (p q r : α → Bol) (l : List α)
     → ((x : α) → r x ≡ p x && q x)
     → List.filter p (List.filter q l) ≡ List.filter r l
 filter_filter p q r [] h = refl
 filter_filter p q r (x ∷ l) h = grind_qf (filter_filter p q r l h, h x)
 
-pub filter_congr : {α : Type 0} (p q : α → Bool) (l : List α)
+pub filter_congr : {α : Type 0} (p q : α → Bol) (l : List α)
     → ((x : α) → x ∈ l → p x ≡ q x)
     → List.filter p l ≡ List.filter q l
 filter_congr p q [] h = refl
@@ -278,16 +278,16 @@ unfolding Ctx-bytes Prefixes.byteIf RmField-bare
 ready c p e = grind_qf c.notMem
 
 -- Only the size decides 66 and W.
-unfoldable pub plainSize : (map : Nat) (v : Variant) → Bool
+unfoldable pub plainSize : (map : Nat) (v : Variant) → Bol
 plainSize map v =
     (v.encoding == Encoding.legacy || map == 4)
     && Form.prefixIn v.conditions != MandatoryPrefix.p66
     && ! List.any v.conditions Form.setsW
 
-unfoldable pub longOnly : (v : Variant) → Bool
+unfoldable pub longOnly : (v : Variant) → Bol
 longOnly v = List.contains v.conditions When.only64 && ! List.any v.conditions Form.setsW
 
-unfoldable pub setBy : (o : Operands) (a : PrefixField) → Bool
+unfoldable pub setBy : (o : Operands) (a : PrefixField) → Bol
 setBy o PrefixField.lock = o.lock
 setBy _ PrefixField.x4 = false
 setBy o PrefixField.vvvv = Option.isSome o.vvvv
@@ -365,7 +365,7 @@ pub Carries-at : {f : Form} {c : Ctx f} {T : Slots} {o : Operands} (h : Carries 
 Carries-at {f} {T} {o} h s e =
     sym (rw e at (one_fields T s f.operands)) ∙ ap (one s) h.same ∙ rw e at (one_fields T s o)
 
-abbrev lost : Slot → Bool
+abbrev lost : Slot → Bol
 lost s = s == Slot.immFirst || s == Slot.notReg || s == Slot.vexOnly
 
 one_lost : (s : Slot) (a b : Operands) → lost s ≡ true → one s a ≡ one s b

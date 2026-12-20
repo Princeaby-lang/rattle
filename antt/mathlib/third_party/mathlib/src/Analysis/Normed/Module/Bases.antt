@@ -33,9 +33,9 @@
 -- * `UnconditionalSchauderBasis β 𝕜 X`: An unconditional Schauder basis, an abbreviation for
 --   `GeneralSchauderBasis β 𝕜 X (SummationFilter.unconditional β)`.
 -- * `GeneralSchauderBasis.proj b A`: The projection onto a finite set `A` of basis vectors, mapping
---   `λ x. ∑∈ A λ i. ⟦ b.coord i ⟧ x • b.basis i`.
+--   `λ x. ∑∈ A λ i. ⟦ b.cord i ⟧ x • b.basis i`.
 -- * `SchauderBasis.proj b n`: The `n`-th projection `X → X`,
---   mapping `λ x. ∑∈ (Finset.range n) λ i. b.coord i x • b i`.
+--   mapping `λ x. ∑∈ (Finset.range n) λ i. b.cord i x • b i`.
 -- * `UnconditionalSchauderBasis.enorm_proj_bound`: The supremum of projection norms (`ℝ≥0∞`).
 -- * `UnconditionalSchauderBasis.nnnorm_proj_bound`: The supremum of projection norms (`ℝ≥0`),
 --   requires `CompleteSpace X`.
@@ -226,7 +226,7 @@ mod Submodule where
 --
 -- The key fields are:
 -- * `basis`: The basis vectors `e i` for `i : β`
--- * `coord`: The coordinate functionals `f i` for `i : β` in the dual space
+-- * `cord`: The cordinate functionals `f i` for `i : β` in the dual space
 -- * `GeneralSchauderBasis.ortho`: Biorthogonality condition `f i (e j) ≡ if i ≡ᵖ j then 𝟙 else 𝟘`
 -- * `expansion'`: Every `x` equals the sum over `i` of `f i x • e i`, converging along `L`
 --
@@ -237,12 +237,12 @@ pub record GeneralSchauderBasis {ℓ κ μ} (β : Type ℓ) ⦃cβ : Coded β⦄
     ⦃n𝕜X : NormedSpace 𝕜 X⦄ (L : SummationFilter β) : Type (ℓ ⊔ κ ⊔ μ) where
   -- The basis vectors.
   pub basis : β → X
-  -- Coordinate functionals.
-  pub coord : β → StrongDual 𝕜 X
+  -- Cordinate functionals.
+  pub cord : β → StrongDual 𝕜 X
   -- Biorthogonality.
-  pub ortho' : (i j : β) → ⟦ coord i ⟧ (basis j) ≐ Pi.single₁ ⦃dι = classical_eq⦄ j 𝟙 i
+  pub ortho' : (i j : β) → ⟦ cord i ⟧ (basis j) ≐ Pi.single₁ ⦃dι = classical_eq⦄ j 𝟙 i
   -- The sum converges to `x` along the provided `SummationFilter L`.
-  pub expansion' : (x : X) → HasSum (λ i. ⟦ coord i ⟧ x • basis i) x L
+  pub expansion' : (x : X) → HasSum (λ i. ⟦ cord i ⟧ x • basis i) x L
 
 pub mod GeneralSchauderBasis where
   mod _ {ℓ κ μ} {β : Type ℓ} ⦃cβ : Coded β⦄ {𝕜 : Type κ} ⦃c𝕜 : Coded 𝕜⦄ {X : Type μ} ⦃cX : Coded X⦄
@@ -252,28 +252,28 @@ pub mod GeneralSchauderBasis where
     coded = hlevel (codes, ContinuousLinearMap.coded)
 
     pub ortho : (s : GeneralSchauderBasis β 𝕜 X L) (i j : β)
-        → ⟦ s.coord i ⟧ (s.basis j) ≡ Pi.single₁ ⦃dι = classical_eq⦄ j 𝟙 i
+        → ⟦ s.cord i ⟧ (s.basis j) ≡ Pi.single₁ ⦃dι = classical_eq⦄ j 𝟙 i
     ortho s i j = out_eq (s.ortho' i j)
 
     pub ext :
-        {x y : GeneralSchauderBasis β 𝕜 X L} (basis : x.basis ≡ y.basis) (coord : x.coord ≡ y.coord)
+        {x y : GeneralSchauderBasis β 𝕜 X L} (basis : x.basis ≡ y.basis) (cord : x.cord ≡ y.cord)
         → x ≡ y
-    ext {x} basis coord i = record {
+    ext {x} basis cord i = record {
       basis = basis i;
-      coord = coord i;
-      ortho' = rw (back basis i, back coord i) x.ortho';
-      expansion' = rw (back basis i, back coord i) x.expansion';
+      cord = cord i;
+      ortho' = rw (back basis i, back cord i) x.ortho';
+      expansion' = rw (back basis i, back cord i) x.expansion';
     }
 
     pub ext_iff :
-        {x y : GeneralSchauderBasis β 𝕜 X L} → x ≡ y ↔ x.basis ≡ y.basis × x.coord ≡ y.coord
-    ext_iff = (λ h. (ap (λ z. z.basis) h, ap (λ z. z.coord) h), λ p. ext p.0 p.1)
+        {x y : GeneralSchauderBasis β 𝕜 X L} → x ≡ y ↔ x.basis ≡ y.basis × x.cord ≡ y.cord
+    ext_iff = (λ h. (ap (λ z. z.basis) h, ap (λ z. z.cord) h), λ p. ext p.0 p.1)
 
   pub expansion {ℓ κ μ} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {𝕜 : Type κ} ⦃c𝕜 : Coded 𝕜⦄ {X : Type μ} ⦃cX : Coded X⦄
       ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gX : NormedAddCommGroup X⦄ ⦃n𝕜X : NormedSpace 𝕜 X⦄
       {L : SummationFilter β} (s : GeneralSchauderBasis β 𝕜 X L) (x : X)
-      → HasSum (λ i. ⟦ s.coord i ⟧ x • s.basis i) x L
+      → HasSum (λ i. ⟦ s.cord i ⟧ x • s.basis i) x L
   expansion s = s.expansion'
 
 pub from GeneralSchauderBasis use coded as GeneralSchauderBasis-coded
@@ -327,23 +327,23 @@ pub mod GeneralSchauderBasis where
         (LinearIndependent.iff).1 λ l hl. Finsupp.ext λ a.
           let h : (if a ∈ᵖ l.support then ⟦ l ⟧ a else 𝟘) ≡ 𝟘 =
             sym (
-              ap ⟦ b.coord a ⟧ (Finsupp.linear_combination_apply 𝕜 l)
-              ∙ map-sum (b.coord a) (λ x. ⟦ l ⟧ x • b.basis x) l.support
+              ap ⟦ b.cord a ⟧ (Finsupp.linear_combination_apply 𝕜 l)
+              ∙ map-sum (b.cord a) (λ x. ⟦ l ⟧ x • b.basis x) l.support
               ∙ Finset.sum_congr refl (λ x _.
                 map-smul ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id 𝕜}⦄
-                  (b.coord a) (⟦ l ⟧ x) (b.basis x)
+                  (b.cord a) (⟦ l ⟧ x) (b.basis x)
                 ∙ ap (⟦ l ⟧ x •◌) (ortho b a x ∙ Pi.single_apply x 𝟙 a)
                 ∙ smul-ite (a ≡ᵖ x) 𝟙 𝟘 (⟦ l ⟧ x)
                 ∙ ite_congr refl (λ _. smul-eq-mul _ _ ∙ mul-one _) λ _. smul-zero {M = 𝕜} _)
               ∙ Finset.sum-ite-eq l.support a ⟦ l ⟧)
-            ∙ ap ⟦ b.coord a ⟧ hl
-            ∙ map-zero {M = X} (b.coord a) in
+            ∙ ap ⟦ b.cord a ⟧ hl
+            ∙ map-zero {M = X} (b.cord a) in
           by_em (⟦ l ⟧ a ≡ 𝟘) (λ z. z)
             λ n. absurd (n (sym (ite-eq_left ((Finsupp.mem-support_iff {f = l}).1 n) {e = 𝟘}) ∙ h))
 
     -- Projection onto a finite set of basis vectors.
     unfoldable pub proj : (A : Finset β) → X →L⟨ 𝕜 ⟩ X
-    proj A = ∑∈ A λ i. ContinuousLinearMap.smul_right (b.coord i) (b.basis i)
+    proj A = ∑∈ A λ i. ContinuousLinearMap.smul_right (b.cord i) (b.basis i)
 
     -- The projection on the empty set is the zero map.
     pub proj-empty : proj ∅ ≡ 𝟘
@@ -352,9 +352,9 @@ pub mod GeneralSchauderBasis where
     proj-empty = refl
 
     -- The action of the projection on a vector `x`.
-    pub proj_apply : (A : Finset β) (x : X) → ⟦ proj A ⟧ x ≡ ∑∈ A λ i. ⟦ b.coord i ⟧ x • b.basis i
+    pub proj_apply : (A : Finset β) (x : X) → ⟦ proj A ⟧ x ≡ ∑∈ A λ i. ⟦ b.cord i ⟧ x • b.basis i
     unfolding ContinuousLinearMap.smul_right DFunLike.coe proj
-    proj_apply A x = sum_apply A (λ i. ContinuousLinearMap.smul_right (b.coord i) (b.basis i)) x
+    proj_apply A x = sum_apply A (λ i. ContinuousLinearMap.smul_right (b.cord i) (b.basis i)) x
 
     -- The action of the projection on a basis element `e i`.
     pub proj_apply_basis-mem : (A : Finset β) (i : β)
@@ -388,7 +388,7 @@ pub mod GeneralSchauderBasis where
                 (subst⁻¹ (λ x. El (x y ∈ᵖ S)) c
                   (rw (proj_apply A y) (
                     Submodule.sum-mem S λ i hi.
-                      Submodule.smul-mem S (⟦ b.coord i ⟧ y)
+                      Submodule.smul-mem S (⟦ b.cord i ⟧ y)
                         (dec (Submodule.subset-span ⬝ b.basis i ⬝ in_ex i (in_and hi in_refl))))))))
           ((Submodule.span-le {p = LinearMap.range p.to_linear_map}).1 (
             dec (
@@ -407,18 +407,18 @@ pub mod GeneralSchauderBasis where
         rw (proj_apply A, proj_apply B, proj_apply (A ∩ B), ← Finset.sum-ite-mem A B)
           (Finset.sum_congr refl λ i _.
             ap (◌• b.basis i) (
-              map-sum (b.coord i) (λ j. ⟦ b.coord j ⟧ x • b.basis j) B
+              map-sum (b.cord i) (λ j. ⟦ b.cord j ⟧ x • b.basis j) B
               ∙ Finset.sum_congr refl (λ j _.
                 map-smulₛₗ ⦃i = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id 𝕜}⦄
-                  (b.coord i) (⟦ b.coord j ⟧ x) (b.basis j)
-                ∙ ap (◌• ⟦ b.coord i ⟧ (b.basis j)) (RingHom.id_apply (⟦ b.coord j ⟧ x))
-                ∙ ap (⟦ b.coord j ⟧ x •◌) (ortho b i j ∙ Pi.single_apply j 𝟙 i)
-                ∙ smul-ite (i ≡ᵖ j) 𝟙 𝟘 (⟦ b.coord j ⟧ x)
+                  (b.cord i) (⟦ b.cord j ⟧ x) (b.basis j)
+                ∙ ap (◌• ⟦ b.cord i ⟧ (b.basis j)) (RingHom.id_apply (⟦ b.cord j ⟧ x))
+                ∙ ap (⟦ b.cord j ⟧ x •◌) (ortho b i j ∙ Pi.single_apply j 𝟙 i)
+                ∙ smul-ite (i ≡ᵖ j) 𝟙 𝟘 (⟦ b.cord j ⟧ x)
                 ∙ ite_congr {b = i ≡ᵖ j} {c = j ≡ᵖ i}
                     (propext (λ h. in_eq (sym (out_eq h)), λ h. in_eq (sym (out_eq h))))
                     (λ _. smul-eq-mul _ _ ∙ mul-one _) λ _. smul-zero {M = 𝕜} _)
-              ∙ Finset.sum-ite-eq' B i λ j. ⟦ b.coord j ⟧ x)
-            ∙ ite-smul (i ∈ᵖ B) (b.basis i) (⟦ b.coord i ⟧ x) 𝟘
+              ∙ Finset.sum-ite-eq' B i λ j. ⟦ b.cord j ⟧ x)
+            ∙ ite-smul (i ∈ᵖ B) (b.basis i) (⟦ b.cord i ⟧ x) 𝟘
             ∙ ite_congr {b = i ∈ᵖ B} refl (λ _. refl) λ _. zero-smul 𝕜 _)
 
     -- The dimension of the range of the projection `proj A` equals the cardinality of `A`.
@@ -531,7 +531,7 @@ pub mod SchauderBasis where
       -- ### ℕ-indexed Schauder bases with conditional convergence
 
       -- The `n`-th projection P_n = `GeneralSchauderBasis.proj b (Finset.range n)`, given by: P_n
-      -- x = ∑_{i ∈ range n} c_i(x) • b i, where c_i(x) is the i-th coordinate of x.
+      -- x = ∑_{i ∈ range n} c_i(x) • b i, where c_i(x) is the i-th cordinate of x.
       unfoldable pub proj : (n : ℕ) → X →L⟨ 𝕜 ⟩ X
       proj n = GeneralSchauderBasis.proj b (Finset.range n)
 
@@ -542,7 +542,7 @@ pub mod SchauderBasis where
 
       -- The action of the projection on a vector.
       pub proj_apply :
-          (n : ℕ) (x : X) → ⟦ proj n ⟧ x ≡ ∑∈ (Finset.range n) λ i. ⟦ b.coord i ⟧ x • b.basis i
+          (n : ℕ) (x : X) → ⟦ proj n ⟧ x ≡ ∑∈ (Finset.range n) λ i. ⟦ b.cord i ⟧ x • b.basis i
       unfolding proj
       proj_apply n x = GeneralSchauderBasis.proj_apply b (Finset.range n) x
 
@@ -802,7 +802,7 @@ pub mod SchauderBasis where
   -- * `P n x` tends to `x` for every `x` (pointwise convergence to the identity),
   --
   -- the differences `succ_sub P n ≡ P (n + 1) - P n` are rank-one operators (see
-  -- `finrank-range-succ_sub-eq-one`). Choosing a nonzero vector `e n` in the range of
+  -- `finrank-range-succ_sub-eq-one`). Chosing a nonzero vector `e n` in the range of
   -- each `succ_sub P n` yields a Schauder basis for `X`.
   --
   -- Use `SchauderBasis.RankOneDecomposition.basis` to construct the `SchauderBasis` from this data.
@@ -869,14 +869,14 @@ pub mod SchauderBasis where
 
       -- The coefficient functional value for the basis construction.
       unfoldable pub basis_coeff : (D : RankOneDecomposition 𝕜 X) (n : ℕ) (x : X) → 𝕜
-      basis_coeff D n x = Classical.choose (enc (exists_coeff D n x))
+      basis_coeff D n x = Classical.chose (enc (exists_coeff D n x))
 
       -- The coefficient satisfies `basis_coeff D n x • D.e n ≡
       -- (succ_sub D.P n) x`.
       pub basis_coeff_spec : (D : RankOneDecomposition 𝕜 X) (n : ℕ) (x : X)
           → basis_coeff D n x • D.e n ≡ ⟦ succ_sub D.P n ⟧ x
       unfolding basis_coeff
-      basis_coeff_spec D n x = dec (Classical.choose_spec (enc (exists_coeff D n x)))
+      basis_coeff_spec D n x = dec (Classical.chose_spec (enc (exists_coeff D n x)))
 
     pub finrank-range {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {X : Type κ} ⦃cX : Coded X⦄
@@ -892,7 +892,7 @@ pub mod SchauderBasis where
       unfolding HasSumᵖ
       basis = record {
         basis = D.e;
-        coord = λ n. LinearMap.mk_continuous (L n) (‖ succ_sub D.P n ‖ / ‖ D.e n ‖) (bd n);
+        cord = λ n. LinearMap.mk_continuous (L n) (‖ succ_sub D.P n ‖ / ‖ D.e n ‖) (bd n);
         ortho' = λ i j. in_eq (
             inj i (
               obtain (LinearMap.mem-range.0 (e-mem-range D j)) λ x hx.

@@ -24,7 +24,7 @@ pub(crate) use witnesses::{
 
 /// The top of a type, as a typed body has it. Its parts are still in the table that it came from.
 #[derive(Drop)]
-pub(crate) struct Root {
+pub(crate) struct Rot {
     pub(crate) head: Head,
     pub(crate) lifetimes: SmallVec<Lifetime>,
     pub(crate) parts: SmallVec<Ty>,
@@ -48,7 +48,7 @@ pub(crate) struct Writing {
     style: Style,
     binders: u32,
     /// In a closure's shape, whether no binder reaches behind an unknown.
-    stops_at_unknowns: bool,
+    stops_at_unknowns: bol,
 }
 
 impl Writing {
@@ -61,7 +61,7 @@ impl Writing {
         }
     }
 
-    pub fn of_signature(span: Span, stops_at_unknowns: bool) -> Self {
+    pub fn of_signature(span: Span, stops_at_unknowns: bol) -> Self {
         Writing {
             stops_at_unknowns,
             ..Writing::new(span, Style::Numbered)
@@ -84,7 +84,7 @@ impl Writing {
 #[derive(Drop)]
 pub(crate) enum Top {
     Inferred(Ty),
-    Made(Root),
+    Made(Rot),
 }
 
 /// A type whose first parts are written. `binders` includes the type's own.
@@ -100,7 +100,7 @@ pub(crate) struct Writer {
     interner: Interner,
     /// The types that closures' impls share. It lasts for the whole function.
     shapes: Interner,
-    has_shapes: bool,
+    has_shapes: bol,
     spare: Vec<Table>,
     parameter_count: usize,
     pub(crate) opened: Opened,
@@ -115,10 +115,10 @@ pub(crate) struct Writer {
     /// In the shape that is being numbered.
     next_lifetime: u32,
     /// What `holds_witness_by_parts` has found for this item.
-    holds_drop_by_parts: Option<bool>,
-    holds_clone_by_parts: Option<bool>,
+    holds_drop_by_parts: Option<bol>,
+    holds_clone_by_parts: Option<bol>,
     /// Whether it was asked for a type that a table lacks.
-    is_flawed: bool,
+    is_flawed: bol,
 }
 
 impl Writer {
@@ -230,7 +230,7 @@ impl Writer {
         self.interner.add(Head::Never, &[], &[])
     }
 
-    pub fn take_flaw(&mut self) -> bool {
+    pub fn take_flaw(&mut self) -> bol {
         std::mem::replace(&mut self.is_flawed, false)
     }
 
@@ -277,24 +277,24 @@ impl Writer {
         rest
     }
 
-    pub fn is_bare_shape(&self, shape: Ty) -> bool {
+    pub fn is_bare_shape(&self, shape: Ty) -> bol {
         let table = self.shapes.table();
         table.has(shape)
             && table.children_at(shape).is_empty()
             && table.lifetimes_at(shape).is_empty()
     }
 
-    pub fn shape_root(&mut self, shape: Ty) -> Root {
+    pub fn shape_rot(&mut self, shape: Ty) -> Rot {
         let table = self.shapes.table();
         if !table.has(shape) {
             self.is_flawed = true;
-            return Root {
+            return Rot {
                 head: Head::Never,
                 lifetimes: SmallVec::new(),
                 parts: SmallVec::new(),
             };
         }
-        Root {
+        Rot {
             head: table.head_at(shape),
             lifetimes: SmallVec::from_slice(table.lifetimes_at(shape)),
             parts: SmallVec::from_slice(table.children_at(shape)),
@@ -319,7 +319,7 @@ impl Writer {
         &mut self,
         old: &[Lifetime],
         binders: u32,
-        keeps_declared: bool,
+        keeps_declared: bol,
     ) -> SmallVec<Lifetime> {
         let mut lifetimes = SmallVec::new();
         for &lifetime in old {
@@ -432,7 +432,7 @@ impl Writer {
             return self.flawed();
         }
         let mut walk = Postorder::new(ty);
-        loop {
+        lop {
             let table = self.interner.table();
             match walk.step() {
                 Visit::Enter(part) => walk.open(part, table.children_at(part)),
@@ -464,7 +464,7 @@ fn copy(into: &mut Interner, opened: &mut Opened, from: &Table, ty: Ty) -> Optio
         return copy_top(into, opened, from, ty, &[]);
     }
     let mut walk = Postorder::new(ty);
-    loop {
+    lop {
         match walk.step() {
             Visit::Enter(part) => match copy_shallow(into, opened, from, part) {
                 Some(entry) => walk.finish(entry),

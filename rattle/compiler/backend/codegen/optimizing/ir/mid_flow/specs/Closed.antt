@@ -11,13 +11,13 @@ from Rattle.mid.types use Func
 from Rattle.mid_flow.types use graph-Graph as Graph, live-Live as Live
 from RattleLemmas.Tests use Passes, is_one_of
 from native.List use drop, get_elem?, get_or, take
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
 
 -- what a block reads before it writes it, from what is wanted after its lines
-abbrev pub wanted : List Line → (ℕ → Bool) → ℕ → Bool
+abbrev pub wanted : List Line → (ℕ → Bol) → ℕ → Bol
 wanted [] after r = after r
 wanted (x ∷ xs) after r =
     is_one_of (line_reads x) r || (wanted xs after r && not (is_one_of (line_writes x) r))
@@ -33,17 +33,17 @@ mod _ (l : Live) (g : Graph) where
   abbrev pub exit_set : ℕ → List ℕ
   exit_set b = cond l.coarse (take l.stride l.entry) (take l.stride (drop (row_of b) l.exit))
 
-  abbrev pub crossing : ℕ → Bool
+  abbrev pub crossing : ℕ → Bol
   crossing r = get_or l.crosses r false
 
   -- whether r is live at a block's entry or its exit
-  abbrev pub at_entry : ℕ → ℕ → Bool
+  abbrev pub at_entry : ℕ → ℕ → Bol
   at_entry b r = crossing r && member (entry_set b) (get_or l.number r 0)
 
-  abbrev pub at_exit : ℕ → ℕ → Bool
+  abbrev pub at_exit : ℕ → ℕ → Bol
   at_exit b r = crossing r && member (exit_set b) (get_or l.number r 0)
 
-  abbrev pub is_reached : ℕ → Bool
+  abbrev pub is_reached : ℕ → Bol
   is_reached b = get_or g.reached b false
 
   pub record Closed (f : Func) : Type 0 where

@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, min, none, some, subNat, !◌,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqNat, min, none, some, subNat, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{UserRegs}
@@ -14,13 +14,13 @@ use X86.Std.List
 use X86.Std.Option
 use X86User.Abi.Flags.{PROT_NONE}
 use X86User.Abi.Limits.{maxPages}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{KernelChoice, interface}
 use X86User.Linux.Mm.PageRange
 use X86User.Linux.Mm.PageRange.{pageOf}
 use X86User.Linux.Mm.Pages.{
   MainStack-pages, MmState-clearBelowStack, MmState-frame, MmState-isStack, MmState-mayGrowTo,
-  MmState-rightsAt, MmState-stackFloor, MmState-triesToGrow, mappingOf,
+  MmState-rightsAt, MmState-stackFlor, MmState-triesToGrow, mappingOf,
 }
 use X86User.Linux.Monad.{M, demand, forM, getMm, modifyMm, when}
 use X86User.Linux.State.{
@@ -31,10 +31,10 @@ use X86User.Machine.AddressSpace.{AddressSpace, Buffer, Buffer-word32}
 use X86User.Machine.Interface.{U64}
 use X86User.Machine.KernelOps.{request}
 use X86User.Machine.KernelProg.{KernelProg, KernelReq, KernelReq-ranges, pure, ◌>>=◌, ◌>>◌}
-use X86User.Machine.KernelProg.KernelReq.{peek, pin, pinLoose, pinRead, rmw, store, unpin}
+use X86User.Machine.KernelProg.KernelReq.{peek, pin, pinLose, pinRead, rmw, store, unpin}
 
 -- The pages are in the stack, which is still one mapping and is not locked or sealed.
-unfoldable pub MmState-inWholeStack : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-inWholeStack : (x : MmState) (p : PageRange) → Bol
 MmState-inWholeStack x p =
     let last = x.stack.top - 1 in
     MainStack-whole x.stack
@@ -65,14 +65,14 @@ setAsideFrames x =
 -- If a call `removed` the lowest page, the stack starts at the next page that it still has, or is
 -- empty. `low` stays, and growth is then in doubt, if an older hole or a page that `execve` loaded
 -- or a call discarded comes first.
-unfoldable pub liftStack : (removed : Nat → Bool) (x : MmState) → MmState
+unfoldable pub liftStack : (removed : Nat → Bol) (x : MmState) → MmState
 liftStack removed x =
     if ! removed x.stack.low || MmState-isStack x x.stack.low
     then x
-    else let left : Nat → Bool = λ page.
+    else let left : Nat → Bol = λ page.
       MmState-isStack x page || (Option.isNone (Table.get x.pages page) && ! removed page) in
       let next = List.find? left (PageRange.toList (MainStack-pages x.stack)) in
-      let gained : Nat → FrameRange → Bool =
+      let gained : Nat → FrameRange → Bol =
         λ page y. page <ᵇ y.count && y.first + page == MmState-frame x page in
       if Option.all (λ page. List.any x.stack.frames (gained page)) next
       then setAsideFrames (record x { stack.low = Option.getD next x.stack.top })
@@ -83,16 +83,16 @@ liftStack removed x =
 -- An access surely grows the stack: the page is within the limit counted from the top, and the gap
 -- below it is free or the mapping there has no rights. Growing locks the space, so a call that maps
 -- higher pages comes wholly before or after.
-unfoldable pub MmState-mustGrowTo : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-mustGrowTo : (x : MmState) (page : Nat) → Bol
 MmState-mustGrowTo x page =
     MmState-triesToGrow x page
     && MmState-clearBelowStack x page
-    && x.boot.lowestPage ≤ᵇ page
+    && x.bot.lowestPage ≤ᵇ page
     && MmState-isStack x x.stack.low
     && x.stack.top ≤ᵇ page + MainStack-limitPages x.stack
-    && let floor = MmState-stackFloor x in
-      floor + x.boot.guard ≤ᵇ page
-      || (Table.get x.rightsExact (floor - 1) && MmState-rightsAt x (floor - 1) == PROT_NONE)
+    && let flor = MmState-stackFlor x in
+      flor + x.bot.guard ≤ᵇ page
+      || (Table.get x.rightsExact (flor - 1) && MmState-rightsAt x (flor - 1) == PROT_NONE)
 
 -- What a page will be once the stack has it. That is not known if the lowest page is gone.
 unfoldable pub MmState-gainedPage : (x : MmState) (page : Nat) → Option UserPage
@@ -113,7 +113,7 @@ extendStack page x =
       let gained = PageRange.span page low in
       let settled : PageRange → PageRange = λ p.
         if PageRange.stop p ≤ᵇ low
-        then PageRange.span p.first (min (PageRange.stop p) (MmState-stackFloor x))
+        then PageRange.span p.first (min (PageRange.stop p) (MmState-stackFlor x))
         else p in
       record x {
         pages = PageRange.cover gained (MmState-gainedPage x) x.pages;
@@ -140,10 +140,10 @@ MmState-stackAhead x = Table.ofFn λ page.
 unfoldable pub growTowards : (page : Nat) → M Unit
 growTowards page = do
   when (page <ᵇ (← getMm).stack.low)
-      do forM (λ k. modifyMm (extendStack k)) (← choose (KernelChoice.growth page))
+      do forM (λ k. modifyMm (extendStack k)) (← chose (KernelChoice.growth page))
 
 -- The buffer starts in a page that the stack may yet gain.
-unfoldable pub MmState-unreached : (x : MmState) (r : Buffer) → Bool
+unfoldable pub MmState-unreached : (x : MmState) (r : Buffer) → Bol
 MmState-unreached x r = r.size != 0 && MmState-mayGrowTo x (pageOf r.start)
 
 -- The stack may grow to the lowest of these parts, given in rising order, before Linux finds that
@@ -179,7 +179,7 @@ growTo a = modifyMm λ x. if MmState-mustGrowTo x (pageOf a) then extendStack (p
 unfoldable pub stillHeld : (new held : List Buffer) → KernelReq interface State → List Buffer
 stillHeld new held (pinRead _) = new ++ held
 stillHeld new held (pin _) = new ++ held
-stillHeld new held (pinLoose _) = new ++ held
+stillHeld new held (pinLose _) = new ++ held
 stillHeld new held (unpin kept) = List.filter kept held
 stillHeld new held _ = held
 

@@ -8,7 +8,7 @@ from Prim.Native.Nat use ◌-◌, ◌≤◌
 from Rattle.core.specs.Traits.Clone use all_equal, both_equal, same
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir.specs.Meaning use rvalue_of
 from Rattle.mir.types use rvalue-Operand as Operand
@@ -19,7 +19,7 @@ from Rattle.recursion.specs.Lemmas.Levels use
 from Rattle.recursion.specs.Views use holds_of
 from Rattle.recursion.specs.Walking use ending_inside
 from Rattle.recursion.types use owed-Held as Held, owed-Level as Level
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use length, take
 from std.List use [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -30,18 +30,18 @@ pub owed-impl-Holds-in_arm-returns-clause-written :
 owed-impl-Holds-in_arm-returns-clause-written known =
     grind_qf (all_equal (both_equal same same) _ _ known.to_vec.ensures.value)
 
-pub owed-impl-Holds-of_local-loop-entry-preserved :
-    goal.owed-impl-Holds-of_local-loop-entry-preserved-goal
-owed-impl-Holds-of_local-loop-entry-preserved known =
+pub owed-impl-Holds-of_local-lop-entry-preserved :
+    goal.owed-impl-Holds-of_local-lop-entry-preserved-goal
+owed-impl-Holds-of_local-lop-entry-preserved known =
     let entry-same : known.into_iter.result ≡ known.args.self.now.written = grind_qf in
-    let entry-loop = known.loop-entry.invariant in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
+    let entry-lop = known.lop-entry.invariant in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let entry-test = loops.counted_inside entry-loop entry-same entry-steps in
-    loops.counted_step entry-loop entry-steps
+    let entry-test = lops.counted_inside entry-lop entry-same entry-steps in
+    lops.counted_step entry-lop entry-steps
       let more =
-          last_entry_more known.args.self.now.written entry-loop.index
+          last_entry_more known.args.self.now.written entry-lop.index
             (0, Held.Earlier (Operand.Copy 0)) (Held.Earlier (Operand.Copy known.args.local))
             known.args.local entry-test in
         grind (usual, common_steps)
@@ -49,16 +49,16 @@ owed-impl-Holds-of_local-loop-entry-preserved known =
 pub owed-impl-Holds-of_local-returns : goal.owed-impl-Holds-of_local-returns-goal
 owed-impl-Holds-of_local-returns known = grind (usual, common_steps)
 
-pub owed-impl-Walk-a-body-loop-body-preserved : goal.owed-impl-Walk-a-body-loop-body-preserved-goal
-owed-impl-Walk-a-body-loop-body-preserved known = elim known.match-statement.branch [
+pub owed-impl-Walk-a-body-lop-body-preserved : goal.owed-impl-Walk-a-body-lop-body-preserved-goal
+owed-impl-Walk-a-body-lop-body-preserved known = elim known.match-statement.branch [
   | inl way ↦
       let holds = record known.args.holds {
-        written = known.loop-body.holds-written;
+        written = known.lop-body.holds-written;
         tested = known.args.holds.tested;
       } in
       bridge.but (way.holds-written-is 0) (
         simp (way.holds-written-is, way.statement-is, way.statement-is_full-is)
-          (known.loop-body.invariant
+          (known.lop-body.invariant
               ∙ at_statement known.args.self.now known.args.depth (holds_of holds)
                   (rw known.in-Some.is at known.next.ensures.value.lower) way.in-Assign.is
               ∙ passes_assignment known.args.self.now known.args.depth way.in-Assign.field-0
@@ -77,7 +77,7 @@ owed-impl-Walk-a-nested-returns known =
     let it = known.args.it in
     let pushed = rw known.split_off-above.ensures.front at known.push.ensures.value in
     rw known.end-self
-      let inside = λ (is_block : std.Bool.Bool).
+      let inside = λ (is_block : std.Bol.Bol).
           ending_inside old it.depth (body_of it.rest) is_block (body_of it.inner)
             (holds_of it.holds) in
         let within : known.len.result ≤ length new.levels = omega in

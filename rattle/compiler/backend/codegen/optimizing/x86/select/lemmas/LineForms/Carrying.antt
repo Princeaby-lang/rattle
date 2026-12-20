@@ -50,28 +50,28 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use low-cut
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use
     CarryOp, carry_imm_word, carry_to_word, cut-lt, exec_carry_imm, exec_carry_to, pick
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry.Chains use adc_after, adc_inside
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use Answers, when
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use Answers, when
 from Rattle.x64_select_theory.specs.Lemmas.Rules.OneBit use Writes, bit_value, exec_bit_write
 from RattleLanguage.Bits use bit_at
 from RattleLemmas.Processor use set_flags, set_gpr
 from RattleLemmas.Tests use Passes, is_one_of
-from RattleLemmas.Widths use bits, of_bool, w32
+from RattleLemmas.Widths use bits, of_bol, w32
 from RattleLemmas.Words use low_part as low, truncate
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- a test that agrees with another has its borrow
-pub borrow_same : (g : Flag) (X Y : Words → Bool) (below : Bool) (r : Option Borrow)
+pub borrow_same : (g : Flag) (X Y : Words → Bol) (below : Bol) (r : Option Borrow)
     → BorrowFor g Y below r
     → ((ρ : Words) → X ρ ≡ Y ρ)
     → BorrowFor g X below r
 borrow_same g X Y below Option.none h e = tt
 borrow_same g X Y below (Option.some b) h e = (h.0, h.1, λ ρ. ap (pick below) (e ρ) ∙ h.2 ρ)
 
-pub borrow_turned : (g : Flag) (X Y : Words → Bool) (r : Option Borrow)
+pub borrow_turned : (g : Flag) (X Y : Words → Bol) (r : Option Borrow)
     → BorrowFor g Y false r
     → ((ρ : Words) → X ρ ≡ not (Y ρ))
     → BorrowFor g X true r
@@ -88,7 +88,7 @@ side_ok c g v (inl e) l r = rw e l
 side_ok c g v (inr (inl e)) l r = rw e r
 side_ok c g v (inr (inr u)) l r = rw u.1 (record { below = tt; reads = λ q t. absurd t })
 
-pub cut-byte : (s : Size) (b : Bool) → truncate (size s) (of_bool b) ≡ of_bool b
+pub cut-byte : (s : Size) (b : Bol) → truncate (size s) (of_bol b) ≡ of_bol b
 cut-byte Size.S32 true = refl
 cut-byte Size.S32 false = refl
 cut-byte Size.S64 true = refl
@@ -96,40 +96,40 @@ cut-byte Size.S64 false = refl
 
 -- a word that holds the outcome of a test holds it in its low bit
 pub low_of_flag :
-    (x : ℕ) (v u : Bool) → x ≡ of_bool v → pick true v ≡ pick true u → bit_at (truncate w32 x) 0 ≡ u
+    (x : ℕ) (v u : Bol) → x ≡ of_bol v → pick true v ≡ pick true u → bit_at (truncate w32 x) 0 ≡ u
 low_of_flag x true true e p = rw e refl
 low_of_flag x false false e p = rw e refl
 low_of_flag x true false e p = absurd (true≢false p)
 low_of_flag x false true e p = absurd (true≢false (sym p))
 
--- adc of a number where a sum of a word and a flag stood
-pub adc_value : (s : Size) (l r u n : ℕ) (v : Bool)
-    → of_bool v ≡ r
+-- adc of a number where a sum of a word and a flag stod
+pub adc_value : (s : Size) (l r u n : ℕ) (v : Bol)
+    → of_bol v ≡ r
     → u ≡ bin BinOp.Add (size s) (truncate (size s) l) (truncate (size s) r)
-    → alu_val AluOp.Adc (of_bool v) (size s) (truncate (size s) l) (truncate (size s) n)
+    → alu_val AluOp.Adc (of_bol v) (size s) (truncate (size s) l) (truncate (size s) n)
       ≡ bin BinOp.Add (size s) (truncate (size s) u) (truncate (size s) n)
 adc_value s l r u n v o e =
     adc_after s (truncate (size s) l) (truncate (size s) n) v (cut-lt s l) (cut-lt s n)
     ∙ rw (e, ← o, cut-byte s v) refl
 
--- adc of a number where a sum of a flag and that number stood
-pub adc_inner : (s : Size) (l r u n : ℕ) (v : Bool)
-    → of_bool v ≡ r
+-- adc of a number where a sum of a flag and that number stod
+pub adc_inner : (s : Size) (l r u n : ℕ) (v : Bol)
+    → of_bol v ≡ r
     → u ≡ bin BinOp.Add (size s) (truncate (size s) r) (truncate (size s) n)
-    → alu_val AluOp.Adc (of_bool v) (size s) (truncate (size s) l) (truncate (size s) n)
+    → alu_val AluOp.Adc (of_bol v) (size s) (truncate (size s) l) (truncate (size s) n)
       ≡ bin BinOp.Add (size s) (truncate (size s) u) (truncate (size s) l)
 adc_inner s l r u n v o e =
     adc_inside s (truncate (size s) l) (truncate (size s) n) v (cut-lt s l) (cut-lt s n)
     ∙ rw (e, ← o, cut-byte s v) refl
 
 -- what the flags and the first word leave
-abbrev Ready₁ : (Words → Bool) → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
+abbrev Ready₁ : (Words → Bol) → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
 Ready₁ X acc l area ρ t₀ t₁ m =
     Answers (when XCond.B) t₁.flags (X ρ) × (t₁.gpr acc.n ≡ operand ρ l) × Fit t₁
 
 -- the same with the second word in a register
 abbrev Ready₂ :
-    (Words → Bool) → XReg → Operand → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
+    (Words → Bol) → XReg → Operand → XReg → Operand → ℕ → Words → Regs → Regs → Mem → Type 0
 Ready₂ X acc l g r area ρ t₀ t₁ m = Ready₁ X acc l area ρ t₀ t₁ m × (t₁.gpr g.n ≡ operand ρ r)
 
 -- the code of the line, at the end of its stages
@@ -144,7 +144,7 @@ to_code a b p z y =
 
 pub carry_selected :
     (c c₁ c₂ c₃ c₄ c₅ : Cx) (o : AluOp) (s : Size) (to : Reg) (l r : Operand) (acc : XReg)
-    (X : Words → Bool) (f : Value)
+    (X : Words → Bol) (f : Value)
     → Ready c
     → RegOk c to
     → CarryOp o
@@ -164,7 +164,7 @@ pub carry_selected :
     → ((area : ℕ) (ρ : Words) (m : Mem)
         → Past area (past_of c) ρ m
         → alu_val o
-            (of_bool (X ρ))
+            (of_bol (X ρ))
             (size s)
             (truncate (size s) (operand ρ l))
             (truncate (size s) (operand ρ r))
@@ -248,13 +248,13 @@ carry_selected c c₁ c₂ c₃ c₄ c₅ o s to l r acc X f ready low' op compa
                       (λ t₁ m₁ h.
                         let a = h.2 in
                         let fl =
-                          alu_flags o (of_bool (X ρ)) (imm_width u.0)
+                          alu_flags o (of_bol (X ρ)) (imm_width u.0)
                             (low (imm_width u.0) (t₁.gpr acc.n))
                             (low (imm_width u.0) (imm_val u.0)) in
                         (h.0, (Keeps-line κ more dead h.1, fl,
                           exec_carry_imm o op acc u.0 (core t₁ m₁) (X ρ) a.0
                             ∙ ap (λ (n : ℕ). some (set_gpr (set_flags (core t₁ m₁) fl) acc.n n))
-                                (carry_imm_word s o (of_bool (X ρ)) (t₁.gpr acc.n) (operand ρ l)
+                                (carry_imm_word s o (of_bol (X ρ)) (t₁.gpr acc.n) (operand ρ l)
                                     (operand ρ r) u.0 (rw v.2 (imm_width_lem s v.0))
                                     (rw (v.2, v.1) (imm_low s v.0 v.3)) (a.2.general acc.n) a.1
                                   ∙ value area ρ m p
@@ -299,13 +299,13 @@ carry_selected c c₁ c₂ c₃ c₄ c₅ o s to l r acc X f ready low' op compa
                       (λ t₁ m₁ h.
                         let a = h.2.0 in
                         let fl =
-                          alu_flags o (of_bool (X ρ)) (width (width_of s))
+                          alu_flags o (of_bol (X ρ)) (width (width_of s))
                             (low (width (width_of s)) (t₁.gpr acc.n))
                             (low (width (width_of s)) (t₁.gpr gr.n)) in
                         (h.0, (Keeps-line κ more dead h.1, fl,
                           exec_carry_to o op (width_of s) acc gr (core t₁ m₁) (X ρ) a.0
                             ∙ ap (λ (n : ℕ). some (set_gpr (set_flags (core t₁ m₁) fl) acc.n n))
-                                (carry_to_word s (width_of s) (wide_is s) o (of_bool (X ρ))
+                                (carry_to_word s (width_of s) (wide_is s) o (of_bol (X ρ))
                                     (t₁.gpr acc.n) (t₁.gpr gr.n) (operand ρ l) (operand ρ r)
                                     (a.2.general acc.n) (a.2.general gr.n) a.1 h.2.1
                                   ∙ value area ρ m p

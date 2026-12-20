@@ -4,7 +4,7 @@
 //! The program around the cases. It runs each on many operands and hashes what they give.
 
 use crate::cases::{Case, Input, Style, TURNS};
-use crate::pools::{PERIOD, Pool, bits_in, words};
+use crate::pols::{PERIOD, Pol, bits_in, words};
 use crate::writer::{Shape, WORD, WRAP, Writer, item};
 use base::ItemId;
 use mir::BinaryOp::{Add, Eq, Mul, Ne, Rem, RotateLeft};
@@ -44,7 +44,7 @@ pub fn program(cases: &[Case], expected: Option<&[u64]>) -> Program {
         functions: Vec::new(),
         declarations: Vec::new(),
     };
-    let (mut pools, mut names) = (Vec::new(), Vec::new());
+    let (mut pols, mut names) = (Vec::new(), Vec::new());
     let mut main = Writer::new(&[]);
 
     for at in 0..cases.len() {
@@ -57,7 +57,7 @@ pub fn program(cases: &[Case], expected: Option<&[u64]>) -> Program {
         if case.is_passed() {
             add(&mut program, id + 1, case.passed());
         }
-        let hash = run(&mut main, &mut pools, case, id);
+        let hash = run(&mut main, &mut pols, case, id);
         let wanted = expected.map_or(0, |hashes| hashes[at]);
         report(&mut main, &mut names, hash, wanted, &case.name());
     }
@@ -74,10 +74,10 @@ pub fn program(cases: &[Case], expected: Option<&[u64]>) -> Program {
     program.declarations.push(wrapper());
     program.declarations.push(table(TURNS, &[3]));
     program.declarations.push(table(NAMES, &names));
-    for at in 0..pools.len() {
-        let (pool, ty) = pools[at];
+    for at in 0..pols.len() {
+        let (pol, ty) = pols[at];
         let id = FIRST_POOL + at as u64;
-        program.declarations.push(table(id, &words(pool, ty)));
+        program.declarations.push(table(id, &words(pol, ty)));
     }
     program
 }
@@ -86,20 +86,20 @@ fn add(program: &mut Program, id: u64, function: PackedFunction) {
     program.functions.push((item(id), function));
 }
 
-fn run(main: &mut Writer, pools: &mut Vec<(Pool, Ty)>, case: &Case, id: u64) -> Operand {
+fn run(main: &mut Writer, pols: &mut Vec<(Pol, Ty)>, case: &Case, id: u64) -> Operand {
     let callee = FunctionRef::Function(item(id), List::new(&[]));
     let mut arguments = vec![main.compute(POINTER, Rvalue::FunctionPointer(callee))];
     let (mut step, mut next_step) = (PERIOD, PERIOD);
 
     for at in 0..3 {
-        let (pool, ty, count) = match case.inputs[at] {
-            Input::Vector(ty, count, pool) => (pool, ty, count),
-            Input::Loaded(ty, pool) => (pool, ty, 1),
-            _ => (Pool::Edges, Ty::Unit, 0),
+        let (pol, ty, count) = match case.inputs[at] {
+            Input::Vector(ty, count, pol) => (pol, ty, count),
+            Input::Loaded(ty, pol) => (pol, ty, 1),
+            _ => (Pol::Edges, Ty::Unit, 0),
         };
         let is_read = count > 0 && !(at == 1 && matches!(case.style, Style::Doubled(_)));
         // Lanes that are only moved needn't meet each value of the other operand.
-        let least = if pool == Pool::Distinct {
+        let least = if pol == Pol::Distinct {
             PERIOD / 2
         } else {
             1
@@ -114,10 +114,10 @@ fn run(main: &mut Writer, pools: &mut Vec<(Pool, Ty)>, case: &Case, id: u64) -> 
             };
             next_step = next_step.min(own.max(least));
         }
-        let known = pools.iter().position(|it| it.0 == pool && it.1 == ty);
-        let index = known.unwrap_or(pools.len());
+        let known = pols.iter().position(|it| it.0 == pol && it.1 == ty);
+        let index = known.unwrap_or(pols.len());
         if known.is_none() {
-            pools.push((pool, ty));
+            pols.push((pol, ty));
         }
         arguments.push(main.static_pointer(FIRST_POOL + index as u64));
         arguments.push(Constant(WORD, bits_in(ty) as u64 / 8));
@@ -151,7 +151,7 @@ fn report(main: &mut Writer, names: &mut Vec<u64>, hash: Operand, wanted: u64, n
     main.call(UNIT, REPORT, &arguments);
 }
 
-/// Takes the case, each pool with the size of its lanes, the steps through the first two, the
+/// Takes the case, each pol with the size of its lanes, the steps through the first two, the
 /// words to hash and the width of the floats.
 fn drive() -> PackedFunction {
     let mut writer = Writer::new(&[
@@ -160,48 +160,48 @@ fn drive() -> PackedFunction {
     let (hash, done) = (writer.local(NUMBER), writer.local(UNIT));
     writer.set(hash, Rvalue::Operand(Constant(WORD, 0)));
 
-    let room = writer.local(POINTER);
+    let rom = writer.local(POINTER);
     writer.open();
     let (ty, filler) = (writer.ty(ROOM), [Constant(WORD, 0x1122_3344_5566_7788); 9]);
     let filled = writer.compute(ROOM, Rvalue::Construct(ty, 0, List::new(&filler)));
-    writer.store(Copy(room), ROOM, filled);
+    writer.store(Copy(rom), ROOM, filled);
 
-    let first = writer.open_loop();
-    let second = writer.open_loop();
+    let first = writer.open_lop();
+    let second = writer.open_lop();
     let tripled = writer.words(Mul(Strict), Copy(second), Constant(WORD, 3));
     let sum = writer.words(Add(Strict), tripled, Copy(first));
     let third = writer.words(Rem(Strict), sum, Constant(WORD, PERIOD as u64));
 
     let mut arguments = Vec::new();
-    for (pool, lane) in [(1, Copy(first)), (3, Copy(second)), (5, third)] {
-        let bytes = writer.words(Mul(Strict), lane, Copy(pool + 1));
-        arguments.push(writer.offset(Copy(pool), bytes));
+    for (pol, lane) in [(1, Copy(first)), (3, Copy(second)), (5, third)] {
+        let bytes = writer.words(Mul(Strict), lane, Copy(pol + 1));
+        arguments.push(writer.offset(Copy(pol), bytes));
     }
-    arguments.push(Copy(room));
+    arguments.push(Copy(rom));
     let callee = FunctionRef::Indirect(Copy(0));
     writer.push(Statement::Call(done, callee, List::new(&arguments)));
 
     for (format, width) in [(Format::Binary32, 32), (Format::Binary64, 64)] {
         let test = Rvalue::Binary(Eq, WORD, Copy(10), Constant(WORD, width as u64));
-        let applies = writer.compute(Shape::Scalar(Ty::Bool), test);
+        let applies = writer.compute(Shape::Scalar(Ty::Bol), test);
         writer.open();
-        make_canonical(&mut writer, Copy(room), Ty::Float(format), 512 / width);
+        make_canonical(&mut writer, Copy(rom), Ty::Float(format), 512 / width);
         writer.close_if(applies);
     }
 
-    let at = writer.open_loop();
+    let at = writer.open_lop();
     let bytes = writer.words(Mul(Strict), Copy(at), Constant(WORD, 8));
-    let pointer = writer.offset(Copy(room), bytes);
+    let pointer = writer.offset(Copy(rom), bytes);
     let word = writer.load(pointer, NUMBER);
     let turned = writer.words(RotateLeft, Copy(hash), Constant(WORD, 23));
     let sum = writer.words(Add(Wrapping), turned, word);
     let key = Constant(WORD, 0x9E37_79B9_7F4A_7C15);
     writer.set(hash, Rvalue::Binary(Mul(Wrapping), WORD, sum, key));
-    writer.close_loop(at, Constant(WORD, 1), Copy(9));
+    writer.close_lop(at, Constant(WORD, 1), Copy(9));
 
-    writer.close_loop(second, Copy(8), Constant(WORD, PERIOD as u64));
-    writer.close_loop(first, Copy(7), Constant(WORD, PERIOD as u64));
-    writer.close_storage(room, ROOM);
+    writer.close_lop(second, Copy(8), Constant(WORD, PERIOD as u64));
+    writer.close_lop(first, Copy(7), Constant(WORD, PERIOD as u64));
+    writer.close_storage(rom, ROOM);
     writer.finish(NUMBER, Copy(hash))
 }
 
@@ -216,22 +216,22 @@ fn make_canonical(writer: &mut Writer, pointer: Operand, ty: Ty, count: u32) {
 }
 
 /// Takes a hash, the one to expect, and where the name is.
-fn reporter(is_checking: bool) -> PackedFunction {
+fn reporter(is_checking: bol) -> PackedFunction {
     let mut writer = Writer::new(&[NUMBER, NUMBER, NUMBER, Shape::Scalar(Ty::Usize)]);
     if is_checking {
         let test = Rvalue::Binary(Ne, WORD, Copy(0), Copy(1));
-        let differs = writer.compute(Shape::Scalar(Ty::Bool), test);
+        let differs = writer.compute(Shape::Scalar(Ty::Bol), test);
         writer.open();
         let names = writer.static_pointer(NAMES);
         let name = writer.offset(names, Copy(2));
         write(&mut writer, name, Copy(3));
         writer.close_if(differs);
     } else {
-        let room = writer.local(POINTER);
+        let rom = writer.local(POINTER);
         writer.open();
-        writer.store(Copy(room), NUMBER, Copy(0));
-        write(&mut writer, Copy(room), Constant(Ty::Usize, 8));
-        writer.close_storage(room, NUMBER);
+        writer.store(Copy(rom), NUMBER, Copy(0));
+        write(&mut writer, Copy(rom), Constant(Ty::Usize, 8));
+        writer.close_storage(rom, NUMBER);
     }
     writer.finish(UNIT, Constant(Ty::Unit, 0))
 }

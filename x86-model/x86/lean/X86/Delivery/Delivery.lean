@@ -7,7 +7,7 @@ public import X86.Delivery.LegacyDelivery
 public import X86.Delivery.LongDelivery
 public import X86.Sem.Progress
 
-/-! Delivering an interrupt is a forced call: look the vector up in the interrupt descriptor table
+/-! Delivering an interrupt is a forced call: lok the vector up in the interrupt descriptor table
 (IDT), switch to the handler's privilege level and stack, save where to return to, and jump.
 Delivery reads and writes memory, so it can itself fault. SDM 3A 7.14 and 2A INT n, APM 2 8.9. -/
 
@@ -28,10 +28,10 @@ during a double fault, so that case may be stuck. SDM 3A 7.15 (vectors 8, 17), A
 def raiseDuring (e : Interrupt) : Exception → Sem Unit
   | .alignmentCheck _ => do
     when e.isDoubleFault (maybe (stuck .system))
-    raise (.alignmentCheck (e.setsExt && (← anyBool)))
+    raise (.alignmentCheck (e.setsExt && (← anyBol)))
   | fault => raise fault
 
-def isDebug : Interrupt → Bool
+def isDebug : Interrupt → Bol
   | .exception (.debug _) => true
   | _ => false
 
@@ -44,7 +44,7 @@ def enter (e : Interrupt) : Sem Unit := do
 
 /-- Whether a page fault shows any value in place of AMD's tag, as it may for an access that ran
 into the tag's bits. APM 2 5.10.3. -/
-def losesTag (address : Bits 64) : Sem Bool := do
+def losesTag (address : Bits 64) : Sem Bol := do
   let r ← regs
   pure ((← showsIf .faultTagFree r.efer.uaie) || (r.efer.uaie && Segmentation.tagged r address))
 

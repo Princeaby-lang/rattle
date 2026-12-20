@@ -27,8 +27,8 @@ fn cold() -> Kettle {
 
 fn finish<F: Future>(work: F) -> F::Output {
     let mut work = pin!(work);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(answer) = work.as_mut().poll(&mut context) {
             break answer;
         }
@@ -36,8 +36,8 @@ fn finish<F: Future>(work: F) -> F::Output {
 }
 
 /// One visit, after which the borrower is dropped.
-fn glance<F: Future>(work: F) -> bool {
-    let mut context = Context::from_waker(Waker::noop());
+fn glance<F: Future>(work: F) -> bol {
+    let mut context = Context::from_waker(Waker::nop());
     pin!(work).poll(&mut context).is_ready()
 }
 

@@ -15,13 +15,13 @@ from Rattle.selected.specs.Lemmas.Lines use Gives, Value
 from Rattle.selected.specs.Lemmas.Memory use or_zero
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLemmas.Widths use Width as W, bits, of_bool, w64
+from RattleLemmas.Widths use Width as W, bits, of_bol, w64
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use
     bit_and-le_right, bit_and-mod-two-pow, bit_and_comm, bit_or_comm, bit_xor_comm, two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use add_comm, lt_of_le_of_lt, mod-eq_of_lt, mod-lt, mul_comm
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, sym, ◌∙◌, ◌≡◌
 
@@ -44,22 +44,22 @@ Bin-Gives b s d x y area ρ m e q = sym (some-injective _ _ q)
 abbrev pub three_of : ThreeOp → Reg → Reg → Reg → Value
 three_of op a b c = λ area ρ m. truncate w64 (three m.space.floats op (ρ a.id) (ρ b.id) (ρ c.id))
 
-pub Sum-Gives : (l : Bool) (d a b c : Reg)
+pub Sum-Gives : (l : Bol) (d a b c : Reg)
     → Gives (MidInst.Three (ThreeOp.Sum l) d a b c) d.id (three_of (ThreeOp.Sum l) a b c)
 unfolding effect
 Sum-Gives l d a b c area ρ m e q = sym (some-injective _ _ q)
 
-pub Carry-Gives : (l : Bool) (d a b c : Reg)
+pub Carry-Gives : (l : Bol) (d a b c : Reg)
     → Gives (MidInst.Three (ThreeOp.Carry l) d a b c) d.id (three_of (ThreeOp.Carry l) a b c)
 unfolding effect
 Carry-Gives l d a b c area ρ m e q = sym (some-injective _ _ q)
 
-pub Divide-Gives : (l : Bool) (d a b c : Reg)
+pub Divide-Gives : (l : Bol) (d a b c : Reg)
     → Gives (MidInst.Three (ThreeOp.Divide l) d a b c) d.id (three_of (ThreeOp.Divide l) a b c)
 unfolding effect
 Divide-Gives l d a b c area ρ m e q = by (ltb (truncate w64 (ρ a.id)) (truncate w64 (ρ c.id))) q
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → only_if t (set d.id (three_of (ThreeOp.Divide l) a b c area ρ m)) ≡ some e
         → e ≡ set d.id (three_of (ThreeOp.Divide l) a b c area ρ m)
     by true k = sym (some-injective _ _ k)
@@ -175,7 +175,7 @@ pub sext_Gives : (w : Width) (s : Size) (d a : Reg)
 unfolding effect
 sext_Gives w s d a area ρ m e q = by (leb (bits (width w)) (bits (size s))) q
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → only_if b (
             set d.id
               (truncate (size s) (sign_extend (width w) (size s) (truncate (width w) (ρ a.id)))))
@@ -214,7 +214,7 @@ unfolding effect
 Address-Gives d at area ρ m e q = sym (some-injective _ _ q)
 
 pub set_Gives :
-    (tst : Test) (d : Reg) → Gives (MidInst.Set tst d) d.id λ area ρ m. of_bool (test ρ tst)
+    (tst : Test) (d : Reg) → Gives (MidInst.Set tst d) d.id λ area ρ m. of_bol (test ρ tst)
 unfolding effect
 set_Gives tst d area ρ m e q = sym (some-injective _ _ q)
 

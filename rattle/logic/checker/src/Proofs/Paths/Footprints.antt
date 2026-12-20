@@ -1,15 +1,15 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Damage, and that a rule which passes also does with less of it outside the rule's footprint.
-mod Footprints {𝓁} where
+-- Damage, and that a rule which passes also does with less of it outside the rule's fotprint.
+mod Fotprints {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleChecker.Places {𝓁} use
-    Access, IsShallow, Spot, StaysIn, are_present, changed_along, footprint_of, is_present,
+    Access, IsShallow, Spot, StaysIn, are_present, changed_along, fotprint_of, is_present,
     loans_past, may_enter, may_enter_field, may_follow, may_park, spot_past
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both
 from RattleChecker.Rules.Damage {𝓁} use
-    Footprint, all_marks, damage_fits, grafted, narrowed, narrowed_marks, no_marks, own_marks,
+    Fotprint, all_marks, damage_fits, grafted, narrowed, narrowed_marks, no_marks, own_marks,
     through, through_variant
 from RattleChecker.Steps {𝓁} use
     Field, Projection, State, behind_mut, extracted, in_field, index_of_field, indexed, loaded,
@@ -22,9 +22,9 @@ from RattleTyping.Loans {𝓁} use
     Atoms, Fits, IsUnguarded, Key, Lacks, Loans, Marks, MarksFit, Side, Trouble, a_break, a_guard,
     a_move, after_end, any_of, anywhere, behind, below, clean, has, in_variant, left, marks,
     marks_at, node, only, right, with_below, with_marks, with_variant
-from RattleTyping.Proofs.Loans {𝓁} use computed, each_of, implied, marks_fit_refl, sees_all
+from RattleTyping.Profs.Loans {𝓁} use computed, each_of, implied, marks_fit_refl, sees_all
 from RattleTyping.Rules.Escapes {𝓁} use for_caller, guard_has, is_guarded_by
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -164,7 +164,7 @@ narrowed_unguarded L K e = record {
 
 -- ---- Grafting
 
-abbrev is_inside : Footprint → List Side → Bool
+abbrev is_inside : Fotprint → List Side → Bol
 is_inside no_marks _ = false
 is_inside all_marks _ = true
 is_inside own_marks [] = true
@@ -175,7 +175,7 @@ is_inside (through right it) (right ∷ path) = is_inside it path
 is_inside (through behind it) (behind ∷ path) = is_inside it path
 is_inside (through _ _) (_ ∷ _) = false
 
-grafted_at : (it : Footprint) (path : List Side) (L K : Loans)
+grafted_at : (it : Fotprint) (path : List Side) (L K : Loans)
     → cond (is_inside it path) (marks_at path L) (marks_at path K) ≡ marks_at path (grafted it L K)
 grafted_at no_marks _ _ _ = refl
 grafted_at all_marks _ _ _ = refl
@@ -191,7 +191,7 @@ grafted_at (through behind it) (behind ∷ path) L K =
     grafted_at it path (below behind L) (below behind K)
 grafted_at (through _ _) (_ ∷ _) _ _ = refl
 
-on_either_side : (P : Marks → Type 0) (it : Footprint) (path : List Side) (L K : Loans)
+on_either_side : (P : Marks → Type 0) (it : Fotprint) (path : List Side) (L K : Loans)
     → P (marks_at path L)
     → P (marks_at path K)
     → P (marks_at path (grafted it L K))
@@ -200,14 +200,14 @@ on_either_side P it path L K inside outside = subst P (grafted_at it path L K) (
       λ _. outside)
 
 pub fits_grafted :
-    {E : Atoms} {A L : Loans} (it : Footprint) → Fits E A E L → Fits E A E (grafted it L A)
+    {E : Atoms} {A L : Loans} (it : Fotprint) → Fits E A E L → Fits E A E (grafted it L A)
 fits_grafted {E} {A} {L} it fits = record {
   at_path = λ path.
       on_either_side (MarksFit E (marks_at path A) E) it path L A (fits.at_path path)
         marks_fit_refl;
 }
 
-grafted_alike : (Is : Marks → Marks → Type 0) (it : Footprint) (path : List Side) (L A K : Loans)
+grafted_alike : (Is : Marks → Marks → Type 0) (it : Fotprint) (path : List Side) (L A K : Loans)
     → Is (marks_at path L) (marks_at path L)
     → Is (marks_at path A) (marks_at path K)
     → Is (marks_at path (grafted it L A)) (marks_at path (grafted it L K))
@@ -219,14 +219,14 @@ grafted_alike Is it path L A K inside outside =
         (λ b. Is (cond b m (marks_at path A)) (cond b m (marks_at path K))) (λ _. inside)
         λ _. outside)
 
-pub grafted_within : {A K : Loans} (it : Footprint) (L : Loans)
+pub grafted_within : {A K : Loans} (it : Fotprint) (L : Loans)
     → Within A K
     → Within (grafted it L A) (grafted it L K)
 grafted_within {A} {K} it L h = record {
   at_path = λ path. grafted_alike MarksWithin it path L A K (λ e. e, λ e. e) (h.at_path path);
 }
 
-mod _ (it : Footprint) (change : Loans → Loans) (stays : StaysIn it change) where
+mod _ (it : Fotprint) (change : Loans → Loans) (stays : StaysIn it change) where
   pub changed_fits :
       {E : Atoms} {A L : Loans} → Fits E A E L → Fits E (change (grafted it L A)) E (change L)
   changed_fits {E} {A} {L} fits =
@@ -262,7 +262,7 @@ mod _ (it : Footprint) (change : Loans → Loans) (stays : StaysIn it change) wh
             | behind ↦ (first behind, second behind)
           ]
 
-stays_in_variant : (it : Footprint) (change : Loans → Loans) (k : ℕ)
+stays_in_variant : (it : Fotprint) (change : Loans → Loans) (k : ℕ)
     → StaysIn it change
     → StaysIn (through_variant k it) λ L. with_variant k (change (in_variant k L)) L
 stays_in_variant it change zero stays = stays_below it change stays left
@@ -270,7 +270,7 @@ stays_in_variant it change (suc k) stays =
     stays_below (through_variant k it) (λ L. with_variant k (change (in_variant k L)) L)
       (stays_in_variant it change k stays) right
 
-stays_in_field : (it : Footprint) (change : Loans → Loans) (f : Field)
+stays_in_field : (it : Fotprint) (change : Loans → Loans) (f : Field)
     → StaysIn it change
     → StaysIn
         (through_variant (variant_of_field f) (through_variant (index_of_field f) it))
@@ -281,7 +281,7 @@ stays_in_field it change f stays =
       (variant_of_field f) (stays_in_variant it change i stays)
 
 pub access_stays : (access : Access) (path : List Projection)
-    → StaysIn (footprint_of access path) (changed_along path access.change)
+    → StaysIn (fotprint_of access path) (changed_along path access.change)
 access_stays access [] =
     elim access.is_shallow
       as (λ (o : Option (IsShallow access.allows access.change)).
@@ -290,10 +290,10 @@ access_stays access [] =
           | some h ↦ h.1
         ]
 access_stays access (p ∷ path) =
-    let it = footprint_of access path in
+    let it = fotprint_of access path in
     let change = changed_along path access.change in
     let stays = access_stays access path in
-    elim p as (λ q. StaysIn (footprint_of access (q ∷ path)) (changed_along [ q ] change)) [
+    elim p as (λ q. StaysIn (fotprint_of access (q ∷ path)) (changed_along [ q ] change)) [
       | in_field f ↦ stays_in_field it change f stays
       | extracted f _ ↦ stays_in_field it change f stays
       | loaded _ ↦ stays_below it change stays left
@@ -303,7 +303,7 @@ access_stays access (p ∷ path) =
 
 -- ---- An access's test
 
-variant_grafted : (k : ℕ) (it : Footprint) (L A : Loans)
+variant_grafted : (k : ℕ) (it : Fotprint) (L A : Loans)
     → let M = grafted (through_variant k it) L A in
       (marks L ≡ marks M)
       × (grafted it (in_variant k L) (in_variant k A) ≡ in_variant k M)
@@ -326,14 +326,14 @@ nowhere_in t (node _ a b c) h = λ i.
 pub still_parked :
     (L : Loans) {A K : Loans} → Within A K → Passes (may_park L K) → Passes (may_park L A)
 still_parked L {A} {K} within =
-    let Parks = λ (is_damaged : Bool). (has a_guard (marks L) || not is_damaged) ≡ true in
+    let Parks = λ (is_damaged : Bol). (has a_guard (marks L) || not is_damaged) ≡ true in
     by_truth (any_of true [ a_move, a_break ] K) (λ b. Parks b → Passes (may_park L A))
       (λ _ e. grind only e)
       λ is_intact.
         let lacks = λ (path : List Side).
           (computed {deep = true} {troubles = [ a_move, a_break ]} {L = K} is_intact).at_path path
             (sees_all path) in
-        let neither = λ (a b : Bool) (h : a ≡ true → b ≡ true) (e : b ≡ false).
+        let neither = λ (a b : Bol) (h : a ≡ true → b ≡ true) (e : b ≡ false).
           by_truth a (λ c. c ≡ false) (λ is_so. never_both e (h is_so)) λ _. refl in
         subst Parks (
           sym λ i.
@@ -348,7 +348,7 @@ mod _ (P : Tables) (s : State) (entered : Region) (access : Access) where
       Passes (
         is_present L & may_enter_field P access.purpose f type L & rest (loans_past (in_field f) L))
 
-  pub field_grafted : (f : Field) (type : ℕ) (rest : Loans → Test) (it : Footprint) (L A : Loans)
+  pub field_grafted : (f : Field) (type : ℕ) (rest : Loans → Test) (it : Fotprint) (L A : Loans)
       → ((K J : Loans) → Within J K → Passes (rest K) → Passes (rest (grafted it K J)))
       → Within A L
       → IntoField f type rest L
@@ -376,7 +376,7 @@ mod _ (P : Tables) (s : State) (entered : Region) (access : Access) where
   pub still_follows : (path : List Projection) (t : Spot) (L A : Loans)
       → Within A L
       → Passes (may_follow P s entered access path t L)
-      → Passes (may_follow P s entered access path t (grafted (footprint_of access path) L A))
+      → Passes (may_follow P s entered access path t (grafted (fotprint_of access path) L A))
   still_follows [] _ L A _ test =
       elim access.is_shallow
         as (λ (o : Option (IsShallow access.allows access.change)).
@@ -388,12 +388,12 @@ mod _ (P : Tables) (s : State) (entered : Region) (access : Access) where
       let next = spot_past P (in_field f) t in
       (projects,
         field_grafted f t.kind.type (may_follow P s entered access path next)
-          (footprint_of access path) L A (still_follows path next) within test)
+          (fotprint_of access path) L A (still_follows path next) within test)
   still_follows (extracted f to ∷ path) t L A within (projects, test) =
       let next = spot_past P (extracted f to) t in
       (projects,
         field_grafted f t.kind.type (may_follow P s entered access path next)
-          (footprint_of access path) L A (still_follows path next) within test)
+          (fotprint_of access path) L A (still_follows path next) within test)
   still_follows (loaded to ∷ path) t L A within (projects, (here, (_, later))) = (projects, (here,
       (tt,
       still_follows path (spot_past P (loaded to) t) (below left L) (below left A)
@@ -401,7 +401,7 @@ mod _ (P : Tables) (s : State) (entered : Region) (access : Access) where
   still_follows (behind_mut type ∷ path) t L A within (projects, (here, (parks, later))) =
       let K = below behind L in
       let J = below behind A in
-      let it = footprint_of access path in
+      let it = fotprint_of access path in
       let change = changed_along path access.change in
       let stays = access_stays access path in
       let less =

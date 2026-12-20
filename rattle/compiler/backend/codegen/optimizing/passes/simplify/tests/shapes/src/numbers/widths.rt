@@ -5,7 +5,7 @@
 
 use crate::Run;
 use crate::lines::{at, bin, branch, give, jump, load, local, open, set, store, stores, words};
-use crate::looping::scans;
+use crate::loping::scans;
 use ids::Class;
 use machine::{Scale, Width};
 use mid::{Addr, Base, BinOp, Cond, Func, Index, Inst, LaneOp, Operand, Reg, Test, VectorOp};
@@ -16,7 +16,7 @@ const PLACE: Reg = Reg { id: 0 };
 
 const END: Reg = Reg { id: 1 };
 
-/// A loop that lowers each byte by 40, or to 0, and stores the greater of that and another byte.
+/// A lop that lowers each byte by 40, or to 0, and stores the greater of that and another byte.
 pub fn greater_bytes(f: &mut Func) {
     let entry = open(f, 3);
     let (i, x, y, less, most) = (local(f), local(f), local(f), local(f), local(f));
@@ -144,7 +144,7 @@ fn through_narrowing(f: &mut Func, how: Cut) {
 
 /// Lanes of 32 bits packed beside a word of any lanes, and the upper half widened again. With
 /// `first` the small lanes are the pack's first word, and the upper half is the other's.
-fn through_upper_half(f: &mut Func, how: Cut, first: bool) {
+fn through_upper_half(f: &mut Func, how: Cut, first: bol) {
     let entry = open(f, 2);
     let (small, other) = (cut(f, how), word_at(f, 16));
     let (lhs, rhs) = if first {
@@ -159,7 +159,7 @@ fn through_upper_half(f: &mut Func, how: Cut, first: bool) {
 }
 
 /// Lanes of 32 bits packed to bytes and widened again. The first zip takes a word beside the bytes.
-fn through_bytes(f: &mut Func, how: Cut, other: bool) {
+fn through_bytes(f: &mut Func, how: Cut, other: bol) {
     let entry = open(f, 2);
     let small = cut(f, how);
     let beside = if other { word_at(f, 16) } else { imm(0) };
@@ -195,9 +195,9 @@ fn packs_and_zips(f: &Func) -> u32 {
     count
 }
 
-/// A loop that stores `bytes` bytes of a word one by one, each above the last, or with `other`
+/// A lop that stores `bytes` bytes of a word one by one, each above the last, or with `other`
 /// bytes that it loads apart.
-fn stores_parts(f: &mut Func, other: bool, bytes: i32) {
+fn stores_parts(f: &mut Func, other: bol, bytes: i32) {
     let entry = open(f, 2);
     let (n, place, out, word, part) = (local(f), local(f), local(f), local(f), local(f));
     let (head, body, after) = (build::label(f), build::label(f), build::label(f));
@@ -245,7 +245,7 @@ fn packs(f: &Func) -> u32 {
     count
 }
 
-/// The bytes of a word, stored one by one in a loop, go as a word before the loop gets lanes. Other
+/// The bytes of a word, stored one by one in a lop, go as a word before the lop gets lanes. Other
 /// bytes stay as they are, and so do three in a row, which would merge only in part.
 pub fn joined_bytes(r: &mut Run) {
     let before = r.lanes;

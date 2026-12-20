@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Scan use Follows, Keeps, plan_of
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Sets use still_descend
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use swept_count as same_count
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use swept_count as same_count
 from Rattle.flat.specs.Placed use all_may_wait
 from Rattle.flat.specs.Swept use IsSwept, count, keep_from, kept, life_at, life_of, start_of, swept
 from Rattle.flat.specs.Types.SweepSweeper use Sweeper
@@ -17,11 +17,11 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use
     Item, is_last, is_unreachable, may_jump, may_wait, returns_here, value, variable
 from Rattle.o3_interface.specs.Names use is_trap, may_overflow, to_symbol
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
 from RattleLists.Cases use by_test
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem? as slice_get, get_or, get_or-eq_default, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some as Some
@@ -37,7 +37,7 @@ found_is_found (_ ∷ rest) (suc index) it found = found_is_found rest index it 
 abbrev IsLike : Kind → (class : ℕ) → Op → Type 0
 IsLike kind class new = (new ≡ nothing) ⊎ ((new.kind ≡ kind) × (new.class ≡ class))
 
-like_either : {kind : Kind} {class : ℕ} (test : Bool) {first second : Op}
+like_either : {kind : Kind} {class : ℕ} (test : Bol) {first second : Op}
     → IsLike kind class first
     → IsLike kind class second
     → IsLike kind class (cond test first second)
@@ -94,7 +94,7 @@ mod _ (b : Builder) (s : Sweeper) where
       keeps_way record { kind = Kind.Get; .. } is = absurd (grind_qf only is)
       keeps_way _ is = absurd (grind_qf only is)
 
-  abbrev waits : (position : ℕ) → Op → Bool
+  abbrev waits : (position : ℕ) → Op → Bol
   waits position op =
       let action = to_symbol (symbol_at (program_of b) op.c) in
       elim op.kind [
@@ -135,7 +135,7 @@ mod _ (b : Builder) (s : Sweeper) where
             λ gone. rw gone refl
       keeps_waiting record { kind = Kind.Constant; .. } _ = refl
       keeps_waiting record { kind = Kind.Set; .. } _ = refl
-      keeps_waiting record { kind = Kind.EndLoop; .. } _ = refl
+      keeps_waiting record { kind = Kind.EndLop; .. } _ = refl
       keeps_waiting record { kind = Kind.Unreachable; .. } _ = refl
       keeps_waiting _ _ =
           by_test (eqb (life_at b s position).end 0) (λ gone. rw gone refl) λ stays. rw stays refl
@@ -151,7 +151,7 @@ mod _ (b : Builder) (s : Sweeper) where
   kept_is_like _ record { kind = Kind.Constant; .. } = inr (refl, refl)
   kept_is_like _ record { kind = Kind.Frame; .. } = like_either _ (inr (refl, refl)) (inl refl)
   kept_is_like _ record { kind = Kind.Set; .. } = inr (refl, refl)
-  kept_is_like _ record { kind = Kind.EndLoop; .. } = inr (refl, refl)
+  kept_is_like _ record { kind = Kind.EndLop; .. } = inr (refl, refl)
   kept_is_like _ record { kind = Kind.Unreachable; .. } = inr (refl, refl)
   kept_is_like _ _ = like_either _ (inl refl) (inr (refl, refl))
 

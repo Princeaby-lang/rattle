@@ -24,33 +24,33 @@ from RattleThreads.Machine use
     Host, KernelStep, Label, Phase, Process, ProcessStep, Task, UserStep, absent, by_kernel,
     by_user, grants_stack, leaves, ready, set_up
 from RattleThreads.Needs use IsNeeded
-from RattleThreads.Proofs.Foresight use Foresees, Foresight
-from RattleThreads.Proofs.Forward use Forward, IsRecent, Stretch, history_length
-from RattleThreads.Proofs.MainStack use same_main_stack
-from RattleThreads.Proofs.Past use HasPast
-from RattleThreads.Proofs.Protocol use no_spare
-from RattleThreads.Proofs.Sharing.Start use first_local, first_whole
-from RattleThreads.Proofs.SharingLaws use Local
-from RattleThreads.Proofs.Steps.Accounts use Excuses, asks_no_more
-from RattleThreads.Proofs.Steps.Background use delays_are_well_founded
-from RattleThreads.Proofs.Steps.Flushing use step_keeps_core
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Foresight use Foresees, Foresight
+from RattleThreads.Profs.Forward use Forward, IsRecent, Stretch, history_length
+from RattleThreads.Profs.MainStack use same_main_stack
+from RattleThreads.Profs.Past use HasPast
+from RattleThreads.Profs.Protocol use no_spare
+from RattleThreads.Profs.Sharing.Start use first_local, first_whole
+from RattleThreads.Profs.SharingLaws use Local
+from RattleThreads.Profs.Steps.Accounts use Excuses, asks_no_more
+from RattleThreads.Profs.Steps.Background use delays_are_well_founded
+from RattleThreads.Profs.Steps.Flushing use step_keeps_core
+from RattleThreads.Profs.Steps.Invariant use
     Delay, Ghost, IsSetUp, IsShorter, Premises, WereBuilt, living, local_of, unborn, unranked
-from RattleThreads.Proofs.Steps.Looks use
+from RattleThreads.Profs.Steps.Loks use
     ahead_is_awake, ended_is_at_rest, rest_is_not_runnable, stays_alike, stuck_is_at_rest
-from RattleThreads.Proofs.Steps.Moves use behaves_alike
-from RattleThreads.Proofs.Steps.Needed use asks_for_a_need
-from RattleThreads.Proofs.Steps.Owing use IsOwed, owed_by
-from RattleThreads.Proofs.Steps.Services use follows_end
-from RattleThreads.Proofs.Steps.Serving use has_entered
-from RattleThreads.Proofs.Steps.Tidied use HasCore, veiled_of
-from RattleThreads.Proofs.Steps.Tidy use spoiled_by, tidy_task
-from RattleThreads.Proofs.Steps.Unveil use is_really_sound, tidy_at
-from RattleThreads.Proofs.Steps.Veil use stores_veil_themselves
-from RattleThreads.Runs use AsksOnly, HasStatus, IsSound, LooksLike, is_advance_of, may_stay
+from RattleThreads.Profs.Steps.Moves use behaves_alike
+from RattleThreads.Profs.Steps.Needed use asks_for_a_need
+from RattleThreads.Profs.Steps.Owing use IsOwed, owed_by
+from RattleThreads.Profs.Steps.Services use follows_end
+from RattleThreads.Profs.Steps.Serving use has_entered
+from RattleThreads.Profs.Steps.Tidied use HasCore, veiled_of
+from RattleThreads.Profs.Steps.Tidy use spoiled_by, tidy_task
+from RattleThreads.Profs.Steps.Unveil use is_really_sound, tidy_at
+from RattleThreads.Profs.Steps.Veil use stores_veil_themselves
+from RattleThreads.Runs use AsksOnly, HasStatus, IsSound, LoksLike, is_advance_of, may_stay
 from RattleTrees.Tree use step
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -202,12 +202,12 @@ mod _ {processor : Processor} (given : Premises processor) where
     shows_status _ goes_on _ status has_ended =
         absurd (none-ne-some status (sym goes_on ∙ has_ended))
 
-    pub related_looks_alike : {state : State} {used : Usage}
+    pub related_loks_alike : {state : State} {used : Usage}
         → IsRelated now old delays state used
-        → (seen : Snapshot) → LooksLike now seen
+        → (seen : Snapshot) → LoksLike now seen
         → Shows state seen.status seen.trace
           × MayAsk given.build.source.config state used seen.ledger.asked
-          × ((has_size : ℕ → Bool)
+          × ((has_size : ℕ → Bol)
               → refusals_in has_size (λ _. false) (trace_of state)
                 ≤ seen.ledger.refused_maps has_size)
           × ((most : ℕ)
@@ -216,23 +216,23 @@ mod _ {processor : Processor} (given : Premises processor) where
                   (takes_at_most given.build.source.config most)
                   (trace_of state)
                 ≤ seen.ledger.refused_maps (at_most most) + seen.ledger.refused_threads)
-    related_looks_alike (both_ended status outcome trace _ has_ended shows few) seen looks =
+    related_loks_alike (both_ended status outcome trace _ has_ended shows few) seen loks =
         (subst (λ it. Shows (halted outcome trace) it seen.trace)
-            (ended_as now status seen.status has_ended looks.status)
-            (subst (Shows (halted outcome trace) status) looks.trace shows),
-          tt, λ has_size. omega (few.maps has_size, looks.refused_maps has_size),
-          λ most. omega (few.both most, looks.refused_maps (at_most most), looks.refused_threads))
-    related_looks_alike (both_run ghost goes_on has) seen looks =
+            (ended_as now status seen.status has_ended loks.status)
+            (subst (Shows (halted outcome trace) status) loks.trace shows),
+          tt, λ has_size. omega (few.maps has_size, loks.refused_maps has_size),
+          λ most. omega (few.both most, loks.refused_maps (at_most most), loks.refused_threads))
+    related_loks_alike (both_run ghost goes_on has) seen loks =
         (subst (Shows (running ghost.threads ghost.world) seen.status)
-            (has.core.books.same_trace ∙ looks.trace)
-            (shows_status ghost goes_on has seen.status looks.status),
-          λ resource. omega (looks.asked resource,
-            asks_no_more given.build.source.config has.core.books.balances (is_asleep ghost.world)
+            (has.core.boks.same_trace ∙ loks.trace)
+            (shows_status ghost goes_on has seen.status loks.status),
+          λ resource. omega (loks.asked resource,
+            asks_no_more given.build.source.config has.core.boks.balances (is_asleep ghost.world)
               resource λ id. ahead_is_awake given id has.core),
           λ has_size.
-            omega (has.core.books.few_failures.maps has_size, looks.refused_maps has_size),
-          λ most. omega (has.core.books.few_failures.both most, looks.refused_maps (at_most most),
-            looks.refused_threads))
+            omega (has.core.boks.few_failures.maps has_size, loks.refused_maps has_size),
+          λ most. omega (has.core.boks.few_failures.both most, loks.refused_maps (at_most most),
+            loks.refused_threads))
 
     pub related_rests_alike : {state : State} {used : Usage}
         → IsRelated now old delays state used
@@ -281,7 +281,7 @@ mod _ {processor : Processor} (given : Premises processor) where
     pub related_at_start :
         IsSafe (source_in given.build)
         → (main : ThreadState processor) → IsFirst main
-        → (will_retry : ThreadId → Bool)
+        → (will_retry : ThreadId → Bol)
         → IsRelated first
             (record { tags = λ _. []; will_retry = will_retry })
             (λ _. unranked)
@@ -308,7 +308,7 @@ mod _ {processor : Processor} (given : Premises processor) where
             buffers = λ id. stores_veil_themselves (spoiled_by first) id (first.memory.buffers id);
           };
           core = record {
-            books = record {
+            boks = record {
               is_safe = record {
                 ends_well = λ outcome trace path. safe outcome trace (first_state, it.starts, path);
                 leads_on = λ _ path. (first_state, it.starts, path);
@@ -396,6 +396,6 @@ mod _ {processor : Processor} (given : Premises processor) where
           related_follows now old delays related goes_on after new id label;
       is_sound = λ now foresight _ _ delays. related_is_sound now foresight delays;
       is_needed = λ now foresight _ _ delays. related_is_needed now foresight delays;
-      looks_alike = λ now foresight _ _ delays. related_looks_alike now foresight delays;
+      loks_alike = λ now foresight _ _ delays. related_loks_alike now foresight delays;
       rests_alike = λ now foresight _ _ delays. related_rests_alike now foresight delays;
     }

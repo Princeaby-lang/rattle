@@ -7,9 +7,9 @@ from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use
     Action, Context, as_pointer, as_usize, concrete, gives, performs, type_layout, with_layout
 from RattleDenotation.Denotation use
-    aborting, choose_nans, finish_with, normally, or_fault, returning, run_action, run_statement
+    aborting, chose_nans, finish_with, normally, or_fault, returning, run_action, run_statement
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, needed_align, offset_by, read, read_callee, with_field, with_place
+    Locals, callee_to_deep, needed_align, offset_by, read, read_callee, with_field, with_place
 from RattleDenotation.Intrinsics use as_word, intrinsic_action, moved_by
 from RattleDenotation.Operations use on_memory
 from RattleIntegers.Integer use pos, ◌*ℤ◌
@@ -22,19 +22,19 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use Concrete, array_of, simd_of, variants_of
 from RattleLanguage.Value use Callee, Pointer, Value, unit
-from RattleMirOptimizer.Operands use root_type
-from RattleMirOptimizer.Proofs.Locals.Aggregates use IsLaidOut, field_is_laid_out, some_of_is_some
-from RattleMirOptimizer.Proofs.Locals.Numbers use and_true
-from RattleMirOptimizer.Proofs.Locals.Operands use Next
-from RattleMirOptimizer.Proofs.Locals.Running use assign_faults
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Operands use rot_type
+from RattleMirOptimizer.Profs.Locals.Aggregates use IsLaidOut, field_is_laid_out, some_of_is_some
+from RattleMirOptimizer.Profs.Locals.Numbers use and_true
+from RattleMirOptimizer.Profs.Locals.Operands use Next
+from RattleMirOptimizer.Profs.Locals.Running use assign_faults
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleMirOptimizer.Split use
     ReadsFirst, is_method, to_call, to_construct, to_copy, to_intrinsic, to_return, to_store
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, trigger, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -103,7 +103,7 @@ mod _ (context : Context) (locals : Locals) where
                   ∙ has_own))
 
   place_faults : (place : Place)
-      → is_some (type_layout context (root_type place)) ≡ true
+      → is_some (type_layout context (rot_type place)) ≡ true
       → (next : Next) → FaultsIfLaidOut next
       → with_place context locals place next ≡ none
   place_faults (deref a ty) has_layout next faults =
@@ -190,12 +190,12 @@ mod _ (context : Context) (locals : Locals) where
           with_place context locals place
             λ pointer ty. with_layout context ty (writing value nans pointer) in
         let after = λ (it : Option Action). run_action it >>= λ _. pure (normally locals) in
-        ap (λ (value : Option Value). choose_nans value >>= λ nans. after (action value nans))
+        ap (λ (value : Option Value). chose_nans value >>= λ nans. after (action value nans))
           is_unassigned
         ∙ pure-bind 0 (λ nans. after (action none nans))
         ∙ ap after (
             place_faults place
-              (and_true (is_some (type_layout context (root_type place))) true has_layout).0
+              (and_true (is_some (type_layout context (rot_type place))) true has_layout).0
               (λ pointer ty. with_layout context ty (writing none 0 pointer))
               λ pointer ty it. layout_faults ty (writing none 0 pointer) it λ _. refl)
         ∙ fault-bind {A = Value} λ _. pure (normally locals)
@@ -206,7 +206,7 @@ mod _ (context : Context) (locals : Locals) where
           trigger (inr (RattleDenotation.Operations.call it values result))
           >>= finish_with context types locals y in
         ap
-          (λ (deep : Bool).
+          (λ (deep : Bol).
             cond deep (aborting type_overflow) (or_fault (read_callee context locals callee))
             >>= rest)
           (never_deep callee is_direct)
@@ -215,6 +215,6 @@ mod _ (context : Context) (locals : Locals) where
             λ values h. unread arguments index found values h
       where
         never_deep :
-            (f : FunctionRef) → is_method f ≡ false → callee_too_deep context locals f ≡ false
-        never_deep (method _ _ _ _) h = absurd (std.Bool.true≢false h)
+            (f : FunctionRef) → is_method f ≡ false → callee_to_deep context locals f ≡ false
+        never_deep (method _ _ _ _) h = absurd (std.Bol.true≢false h)
         never_deep _ _ = refl

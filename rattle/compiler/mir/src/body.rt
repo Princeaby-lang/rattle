@@ -58,8 +58,8 @@ pub enum Statement<'a> {
     /// Takes the first arm whose keys include the integer's bits, or else the last body.
     Switch(Operand, List<'a, Arm<'a>>, Body<'a>),
     Block(Body<'a>),
-    Loop(Body<'a>),
-    /// Jumps to the end of an enclosing block or the top of an enclosing loop. The innermost is 0.
+    Lop(Body<'a>),
+    /// Jumps to the end of an enclosing block or the top of an enclosing lop. The innermost is 0.
     Exit(u32),
     Return(Operand),
     Label(u32),
@@ -118,14 +118,14 @@ impl<'a> Body<'a> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { IsTrue result ↔ (body_of self.now ≡ skip) }
     {
         self.raw.len() == 0
     }
 
     /// Compares the bytes.
-    pub fn is_same(&self, other: &Body<'_>) -> bool
+    pub fn is_same(&self, other: &Body<'_>) -> bol
         ensures { IsTrue result → self.now ≡ other.now }
     {
         if self.raw.len() != other.raw.len() {
@@ -179,7 +179,7 @@ impl<'a> Pack<'a> for Body<'a> {
     }
 
     #[inline]
-    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bool {
+    fn check(input: &mut Reader<'a>, pending: &mut Pending<'a>) -> bol {
         let Some(list) = RawList::take(input) else {
             return false;
         };
@@ -310,10 +310,10 @@ impl BodyBuf {
         body.move_to(&mut self.raw);
     }
 
-    pub fn push_loop(&mut self, body: &mut BodyBuf)
+    pub fn push_lop(&mut self, body: &mut BodyBuf)
         ensures {
             body_of self.new
-            ≡ append (body_of self.old) (statement_of (Statement_variants_.Loop body.old) ⨾ skip)
+            ≡ append (body_of self.old) (statement_of (Statement_variants_.Lop body.old) ⨾ skip)
         }
     {
         self.raw.start_variant(LOOP);

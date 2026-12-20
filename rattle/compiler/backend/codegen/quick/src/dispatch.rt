@@ -20,7 +20,7 @@ mod plan;
 use crate::builder::{Builder, Target, UNAIMED};
 use crate::improve::prune::Pruner;
 use crate::table::Table;
-pub use check::has_room;
+pub use check::has_rom;
 use flat_ir::*;
 use limits::{FEWEST_SEARCHED_KEYS, FEWEST_SHARED_KEYS};
 pub use plan::{Head, Plan};
@@ -87,7 +87,7 @@ pub fn insert(b: &mut Builder, plan: &Plan, ops: &mut Table<Op>)
     ensures { IsInserted b.old b.new plan.now }
 {
     copy(b, plan, ops);
-    renumber_loops(b, plan);
+    renumber_lops(b, plan);
     add_labels(b, plan.landings.len());
     std::mem::swap(ops, &mut b.ops);
 }
@@ -135,12 +135,12 @@ pub fn moved(plan: &Plan, op: Op) -> Op
     Op { a, b, c, ..op }
 }
 
-fn renumber_loops(b: &mut Builder, plan: &Plan)
+fn renumber_lops(b: &mut Builder, plan: &Plan)
     requires { HasTables plan.now × (length plan.now.heads ≡ length b.old.ops) }
     ensures { HasRenumbered b.old b.new plan.now (length b.old.targets) }
 {
     let end = b.position();
-    b.latest_loop = plan.shifted(b.latest_loop.min(end));
+    b.latest_lop = plan.shifted(b.latest_lop.min(end));
     for label in 0..b.targets.len() {
         let target = renumbered(plan, b.targets.item(label), end);
         b.targets.put(label, target);

@@ -54,7 +54,7 @@ fn a_cast_finds_the_exposed_block_that_it_is_inside() {
 
 /// Frees a page and maps another. If that lands at the same address, it reads through one of the
 /// two pointers, and otherwise it returns 1.
-fn reuse(is_stale: bool) -> Program {
+fn reuse(is_stale: bol) -> Program {
     let mut f = Code::new("main", U64);
     let old = f.map_pages(4096);
     f.intrinsic(Ty::Unit, Intrinsic::UnmapPages, &[old, long(4096)]);
@@ -63,7 +63,7 @@ fn reuse(is_stale: bool) -> Program {
     let old_address = f.intrinsic(U64, Intrinsic::Addr, &[old]);
     let new_address = f.intrinsic(U64, Intrinsic::Addr, &[new]);
     let has_moved = f.bind(
-        Ty::Bool,
+        Ty::Bol,
         Rvalue::Binary(BinaryOp::Ne, U64, old_address, new_address),
     );
     f.begin(Scope::If(has_moved));
@@ -149,7 +149,7 @@ fn a_cast_finds_nothing_in_an_unmapped_page() {
 }
 
 /// Stores 7 in a mapping of 16 bytes, grows it, and reads at an offset through one of its pointers.
-fn after_remapping(is_stale: bool, offset: u64) -> Program {
+fn after_remapping(is_stale: bol, offset: u64) -> Program {
     let mut f = Code::new("main", U64);
     let old = f.map_pages(16);
     f.store(old, U64, long(7));
@@ -188,7 +188,7 @@ fn loads_check_their_bytes() {
     faults(&reinterpret(U8, 1, 0, U64), Fault::Uninitialized);
     faults(&reinterpret(U64, 1, 1, U16), Fault::Misaligned);
     faults(&reinterpret(U64, 1, 8, U8), Fault::OutOfBounds);
-    faults(&reinterpret(U64, 2, 0, Ty::Bool), Fault::InvalidValue);
+    faults(&reinterpret(U64, 2, 0, Ty::Bol), Fault::InvalidValue);
     faults(&reinterpret(U64, 0, 0, Ty::NonNull), Fault::InvalidValue);
     gives(&reinterpret(U64, 1, 100, Ty::Unit), 0);
 }

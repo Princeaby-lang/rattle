@@ -23,22 +23,22 @@ from RattleLanguage.Syntax use u8
 from RattleLanguage.Target use Target, address_space, big_endian, little_endian, x86_64
 from RattleLanguage.Types use Concrete, Declarations, array_of
 from RattleLanguage.Value use Byte, Pointer, byte, from_bits, int, no_provenance
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Values use
     AreBytes, IsPlace, field_pointer, fields_for, int_type, offset_in, type_size
 from RattleSep.Ghost {𝓁} use each_mono
-from RattleSep.Places.Laws {𝓁} use raw_join, raw_room, raw_split, room_place, room_raw
+from RattleSep.Places.Laws {𝓁} use raw_join, raw_rom, raw_split, rom_place, rom_raw
 from RattleSep.Places.Offsets {𝓁} use element_found, element_pointer
 from RattleSep.Places.Runs {𝓁} use each_append, each_cut, offset_twice
 from RattleSep.Places.Typing use array_variants, field_inside, layout_is, the_variant
 from RattleSep.Quantifiers use learned
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assuming, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assuming, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, byte_at, bytes_at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length, take
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -250,18 +250,18 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ (last : ℕ) 
       omega only (byte_size, inside, offset)
 
   pub byte_array :
-      room (array_of (int_type u8) (suc last)) p
+      rom (array_of (int_type u8) (suc last)) p
       ⊢ given (p.address + suc last < address_space D.target) (
           raw_bytes p (suc last)
-          ∗ (raw_bytes p (suc last) -∗ room (array_of (int_type u8) (suc last)) p))
+          ∗ (raw_bytes p (suc last) -∗ rom (array_of (int_type u8) (suc last)) p))
   byte_array =
-      learned _ (room_place the_array p)
+      learned _ (rom_place the_array p)
       ⨾ for_each λ place.
         let enough = has_every_byte place in
         let in_space = place.in_space in
         let spare = type_size the_array - suc last in
         let sum : type_size the_array ≡ suc last + spare = omega only enough in
-        room_raw the_array p
+        rom_raw the_array p
         ⨾ along (raw_bytes p) sum
         ⨾ raw_split p (suc last) spare
         ⨾ mono itself (
@@ -269,5 +269,5 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ (last : ℕ) 
               comm _ _
               ⨾ raw_join p (suc last) spare
               ⨾ along (raw_bytes p) (sym sum)
-              ⨾ raw_room place))
+              ⨾ raw_rom place))
         ⨾ give (omega only (enough, in_space))

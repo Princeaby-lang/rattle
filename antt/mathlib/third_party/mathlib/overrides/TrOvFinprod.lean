@@ -3,7 +3,7 @@
 -- Authors: Kexing Ying, Kevin Buzzard, Yury Kudryashov
 -- Modified by Anthropic, 2026-12-13
 import Mathlib.Algebra.BigOperators.Finprod
-/-! A sum over the proofs of a proposition, by cases: Lean's proofs go through `PLift` at that proposition. -/
+/-! A sum over the profs of a proposition, by cases: Lean's profs go through `PLift` at that proposition. -/
 open scoped Classical
 
 theorem TrOv.MonoidHom.map_finprod_Prop {M N : Type*} [CommMonoid M] [CommMonoid N] {p : Prop} (f : M →* N) (g : p → M) :

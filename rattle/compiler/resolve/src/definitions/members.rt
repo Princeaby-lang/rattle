@@ -18,7 +18,7 @@ ghost { from RattleLemmas.Results use IfOk };
 use crate::definitions::index::{ANY_TYPE, UNSIZED};
 use crate::definitions::is_filed_at;
 use crate::definitions::supertraits::Supertraits;
-use crate::names::is_loose_item;
+use crate::names::is_lose_item;
 use crate::scope::Scope;
 use crate::terms::{are_same, trait_of};
 use crate::{Error, Feature};
@@ -36,7 +36,7 @@ pub struct Method<'a> {
 }
 
 impl<'a> Scope<'a> {
-    /// Looks among the type's own members, then in the traits that bound it, and then in the traits
+    /// Loks among the type's own members, then in the traits that bound it, and then in the traits
     /// that are in scope.
     pub(crate) fn find_member(
         &mut self,
@@ -70,8 +70,8 @@ impl<'a> Scope<'a> {
             return Ok(found.member);
         }
 
-        self.note_read(ItemId::root(name));
-        let traits = definitions.index().traits_with(ItemId::root(name));
+        self.note_read(ItemId::rot(name));
+        let traits = definitions.index().traits_with(ItemId::rot(name));
         if !traits.is_empty() {
             let bounds = self.lending_bounds(types, ty);
             for &bounding in bounds.as_slice() {
@@ -138,8 +138,8 @@ impl<'a> Scope<'a> {
         // A `dyn`'s own trait may have the method.
         let is_to_dyn = matches!(head, Head::Named(id)
             if Some(id) == self.items().lang(LangItem::RefDyn) || Some(id) == self.items().lang(LangItem::MutDyn));
-        self.note_read(ItemId::root(name));
-        for &id in definitions.index().traits_with(ItemId::root(name)) {
+        self.note_read(ItemId::rot(name));
+        for &id in definitions.index().traits_with(ItemId::rot(name)) {
             self.note_read(id);
             if let Some(item) = self.items().find(id)
                 && item.is_in_library()
@@ -203,8 +203,8 @@ impl<'a> Scope<'a> {
         ensures found { IfOk result (λ it. IfSome it (HasMember (items_of self.old))) }
     {
         let (definitions, mut found) = (self.definitions(), None);
-        self.note_read(ItemId::root(name));
-        for &id in definitions.index().traits_with(ItemId::root(name)) {
+        self.note_read(ItemId::rot(name));
+        for &id in definitions.index().traits_with(ItemId::rot(name)) {
             if (own_trait == Some(id) || definitions.is_trait_in_scope(self.module(), id))
                 && definitions.member(id, name).is_some()
                 && let Some(member) = self.find_unsized_member(types, id, shared, name)?
@@ -330,7 +330,7 @@ impl<'a> Scope<'a> {
         ensures keeps { Stays self.old self.new }
         ensures methods { AreMethods (items_of self.old) methods.new }
     {
-        let (definitions, key) = (self.definitions(), ItemId::root(name));
+        let (definitions, key) = (self.definitions(), ItemId::rot(name));
         self.note_read(key);
         for &id in definitions.index().traits_with(key) {
             self.add_method_of_trait(own_trait, id, name, methods);
@@ -375,7 +375,7 @@ impl<'a> Scope<'a> {
     /// The library has a second version of some members, which panics or gives a NaN where the first
     /// has a precondition. A module sees one of them, by whether its operations are checked. `rivals`
     /// has each impl for the head that may have the name.
-    fn is_in_use(&mut self, head: Head, owner: &Item, name: &str, rivals: &[ItemId]) -> bool
+    fn is_in_use(&mut self, head: Head, owner: &Item, name: &str, rivals: &[ItemId]) -> bol
         requires { IsClosed (items_of self.old) }
         ensures { Stays self.old self.new }
     {
@@ -409,7 +409,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn has_member(&mut self, owner: ItemId, name: &str) -> bool
+    fn has_member(&mut self, owner: ItemId, name: &str) -> bol
         ensures { Stays self.old self.new }
     {
         self.note_name(owner, name);
@@ -435,7 +435,7 @@ impl<'a> Scope<'a> {
         if let ItemKind::Function(signature) = item.kind()
             && signature.receiver().is_some()
             && self.can_see_member(outer, item)
-            && !self.has_loose_twin(item)
+            && !self.has_lose_twin(item)
         {
             Some((Method { item, signature }, outer))
         } else {
@@ -443,8 +443,8 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// Whether the impl gives a loose trait to each type with the lawful one, and no type with this head has that.
-    fn lacks_laws(&self, impl_id: ItemId, declared: &Item, head: Head) -> bool {
+    /// Whether the impl gives a lose trait to each type with the lawful one, and no type with this head has that.
+    fn lacks_laws(&self, impl_id: ItemId, declared: &Item, head: Head) -> bol {
         if let Some(lang) = declared.lang()
             && lang.lawful() != lang
             && matches!(head, Head::Named(_))
@@ -456,16 +456,16 @@ impl<'a> Scope<'a> {
         false
     }
 
-    /// A trait of loose twins is for whatever has its supertrait, so that says which types may have it.
+    /// A trait of lose twins is for whatever has its supertrait, so that says which types may have it.
     fn deciding_trait(&self, declared: &'a Item) -> &'a Item {
-        if is_loose_item(declared)
+        if is_lose_item(declared)
             && declared.lang().is_none()
             && self.items().has(declared.id(), types::Sort::Trait)
         {
             let mut walk = Supertraits::new(self.definitions(), declared.id());
             while let Some(id) = walk.next() {
                 if let Some(above) = self.items().find(id)
-                    && !is_loose_item(above)
+                    && !is_lose_item(above)
                 {
                     return above;
                 }
@@ -476,22 +476,22 @@ impl<'a> Scope<'a> {
 
     /// Whether a method of one of the library's traits needs a lawful comparison, and `lang::rust` has a trait
     /// with a method that takes its place here.
-    fn has_loose_twin(&self, member: &Item) -> bool {
+    fn has_lose_twin(&self, member: &Item) -> bol {
         let (items, path) = (self.items(), member.path());
         let ItemKind::Function(signature) = member.kind() else {
             return false;
         };
         if signature.owner().enclosing_trait().is_none()
             || !member.is_in_library()
-            || !self.settings().loose_comparisons
+            || !self.settings().lose_comparisons
             || !needs_laws(items, member)
         {
             return false;
         }
 
-        let name = ItemId::root(member.name());
+        let name = ItemId::rot(member.name());
         for &id in self.definitions().index().traits_with(name) {
-            if matches!(items.find(id), Some(it) if is_loose_item(it) && it.lang().is_none()) {
+            if matches!(items.find(id), Some(it) if is_lose_item(it) && it.lang().is_none()) {
                 return true;
             }
         }
@@ -499,7 +499,7 @@ impl<'a> Scope<'a> {
     }
 
     /// A trait's method is as visible as the trait, which a bound may reach as a supertrait.
-    fn can_see_member(&self, owner: &Item, member: &Item) -> bool {
+    fn can_see_member(&self, owner: &Item, member: &Item) -> bol {
         let names = self.definitions().names();
         names.can_see(self.module(), member.visibility())
             && names.can_see(self.module(), owner.visibility())
@@ -647,7 +647,7 @@ impl<'a> Scope<'a> {
     }
 
     /// An impl's own trait is in scope inside it.
-    fn has_in_scope(&self, types: &Inference, trait_id: ItemId, name: &str) -> bool
+    fn has_in_scope(&self, types: &Inference, trait_id: ItemId, name: &str) -> bol
         requires { IsReady self.now types.now }
     {
         for fact in self.facts() {
@@ -661,7 +661,7 @@ impl<'a> Scope<'a> {
     }
 
     /// This ignores an impl's bounds, unless the caller has ruled the trait out.
-    fn may_implement(&self, types: &Inference, ty: Ty, declared: &Item) -> bool
+    fn may_implement(&self, types: &Inference, ty: Ty, declared: &Item) -> bol
         requires ready { IsReady self.now types.now }
         requires closed { IsClosed (items_of self.now) × Knows (items_of self.now) types.now.table }
         requires has { Has types.now.table ty }
@@ -705,11 +705,11 @@ impl<'a> Scope<'a> {
         matches!(head, Head::Unknown(_)) || may_be_built_in(head, declared.lang())
     }
 
-    fn is_ruled_out(&self, trait_id: ItemId) -> bool {
+    fn is_ruled_out(&self, trait_id: ItemId) -> bol {
         self.ruled_out.contains(&trait_id)
     }
 
-    fn impl_may_apply(&self, types: &Inference, id: ItemId, ty: Ty) -> bool
+    fn impl_may_apply(&self, types: &Inference, id: ItemId, ty: Ty) -> bol
         requires ready { IsReady self.now types.now }
         requires has { Has types.now.table ty }
         requires is_impl { HasImpl (items_of self.now) id }
@@ -723,7 +723,7 @@ impl<'a> Scope<'a> {
 }
 
 /// Whether one of the method's own bounds is a lawful comparison or `Hash`.
-fn needs_laws(items: &types::Items, method: &Item) -> bool {
+fn needs_laws(items: &types::Items, method: &Item) -> bol {
     let generics = method.generics();
     for parameter in generics
         .parameters()
@@ -733,7 +733,7 @@ fn needs_laws(items: &types::Items, method: &Item) -> bool {
         if let types::Parameter::Witness(bound) = parameter
             && let Head::Bound { trait_id, .. } = method.own_table().head_at(*bound)
             && let Some(lang) = items.find(trait_id).and_then(|it| it.lang())
-            && lang.loose() != lang
+            && lang.lose() != lang
         {
             return true;
         }
@@ -741,7 +741,7 @@ fn needs_laws(items: &types::Items, method: &Item) -> bool {
     false
 }
 
-fn may_be_built_in(head: Head, lang: Option<LangItem>) -> bool {
+fn may_be_built_in(head: Head, lang: Option<LangItem>) -> bol {
     match lang {
         Some(LangItem::Fn | LangItem::FnMut | LangItem::FnOnce) =>
             matches!(head, Head::Closure(_) | Head::Function { .. }),
@@ -754,7 +754,7 @@ fn may_be_built_in(head: Head, lang: Option<LangItem>) -> bool {
     }
 }
 
-fn takes_self_by_value(member: Option<&Item>) -> bool {
+fn takes_self_by_value(member: Option<&Item>) -> bol {
     match member {
         Some(item) =>
             matches!(item.kind(), ItemKind::Function(it) if it.receiver() == Some(Receiver::Value)),
@@ -762,7 +762,7 @@ fn takes_self_by_value(member: Option<&Item>) -> bool {
     }
 }
 
-fn has_method(methods: &[Method], id: ItemId) -> bool {
+fn has_method(methods: &[Method], id: ItemId) -> bol {
     for method in methods {
         if method.item.id() == id {
             return true;

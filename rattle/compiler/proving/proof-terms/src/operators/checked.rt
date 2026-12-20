@@ -3,7 +3,7 @@
 
 //! The dialect's operators, which panic where a plain one has a goal.
 //!
-//! Each is a scope of a few statements. Its tests don't branch the proof, and what they show answers the plain
+//! Each is a scope of a few statements. Its tests don't branch the prof, and what they show answers the plain
 //! operator's goal.
 //!
 //! The tests repeat the operands. So they see each as its decoded model, which is small however it was computed.
@@ -30,7 +30,7 @@ type Inputs<'a> = (Input<'a>, Input<'a>);
 struct Checked<'a> {
     op: BinaryOp,
     /// `-a` is written as `0 - a`.
-    negates: bool,
+    negates: bol,
     int: IntTy,
     in_goals: Inputs<'a>,
     in_tests: Inputs<'a>,
@@ -265,9 +265,9 @@ impl<'a> Builder<'a> {
 
         let (x, (argument, value)) = (self.exprs, self.argument(test)?);
         let fails = self.as_answer(value.typed, true, x.the("fails"));
-        let (call, proof) = self.failure(failure, name, self.show_may_panic(it, progress, fails))?;
+        let (call, prof) = self.failure(failure, name, self.show_may_panic(it, progress, fails))?;
         self.step("fail_if", &[argument, call]);
-        self.show(x.function(&["fails"], proof));
+        self.show(x.function(&["fails"], prof));
 
         let passes = self.assume("passes");
         let passed = Some(self.as_answer(value.typed, false, passes));
@@ -279,10 +279,10 @@ impl<'a> Builder<'a> {
         Ok(progress)
     }
 
-    fn as_answer(&self, test: Typed<'a>, answer: bool, proof: Expr<'a>) -> Expr<'a> {
+    fn as_answer(&self, test: Typed<'a>, answer: bol, prof: Expr<'a>) -> Expr<'a> {
         let x = self.exprs;
-        self.equation(x.library("Boolean"), test, Typed::fixed(x.truth(answer)))
-            .forward(x, proof)
+        self.equation(x.library("Bolean"), test, Typed::fixed(x.truth(answer)))
+            .forward(x, prof)
     }
 
     fn operate_after_tests(
@@ -401,7 +401,7 @@ impl<'a> Builder<'a> {
 
     // Lemmas
 
-    /// From a proof that the next test is true.
+    /// From a prof that the next test is true.
     fn show_cause(&self, it: Checked<'a>, progress: Progress<'a>, fails: Expr<'a>) -> Expr<'a> {
         let (x, plain) = (self.exprs, &[it.left, it.right, fails]);
         let ranged = &[
@@ -471,7 +471,7 @@ impl<'a> Builder<'a> {
     }
 
     /// From the answer to `left < right`.
-    fn show_order(&self, it: Checked<'a>, answer: bool, proof: Expr<'a>) -> Expr<'a> {
+    fn show_order(&self, it: Checked<'a>, answer: bol, prof: Expr<'a>) -> Expr<'a> {
         let (x, sort) = (self.exprs, self.sort(Scalar::Int(it.int)).term);
         x.call(
             "compared",
@@ -481,7 +481,7 @@ impl<'a> Builder<'a> {
                 x.truth(answer),
                 it.left,
                 it.right,
-                proof,
+                prof,
             ],
         )
     }

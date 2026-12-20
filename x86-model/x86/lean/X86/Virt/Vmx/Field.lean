@@ -12,9 +12,9 @@ public import X86.Insn.System.Privileged
 namespace X86
 open Insn Sem Virt Vmcs VmxError
 
-namespace VmxRoot
+namespace VmxRot
 
-def hold (x : VmxRoot) (address : PAddr) (v : Vmcs) : VmxRoot :=
+def hold (x : VmxRot) (address : PAddr) (v : Vmcs) : VmxRot :=
   { x with active := (address, v) :: x.active.filter (·.1 != address) }
 
 def vmSucceed : Sem Unit := setOnlyFlag .cf false
@@ -36,8 +36,8 @@ def activate (a : PAddr) : Sem Vmcs := do
   occupyFrom a 8
   pure v
 
-def activated (x : VmxRoot) (a : PAddr) : Sem Vmcs :=
-  ((x.active.lookup a).map pure).getD (activate a)
+def activated (x : VmxRot) (a : PAddr) : Sem Vmcs :=
+  ((x.active.lokup a).map pure).getD (activate a)
 
 variable (fail : (error : Nat) → Sem Unit)
 
@@ -66,5 +66,5 @@ def writeField (update : Vmcs → Sem Unit) (v : Vmcs) (size : Size32Up) (number
       update (v.set field ((v.get field).splice shift value &&& kept))
       vmSucceed
 
-end VmxRoot
+end VmxRot
 end X86

@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 /// `hash.rs` offers whole blocks to a function of this name first. In antt-bytes it is antt-appendvec's code for the CPU's
 /// SHA instructions. A build script cannot use that crate's dependencies, so here it always says no, and `hash.rs` uses
 /// its portable code.
-fn sha256_by_the_cpu(_: &mut [u32; 8], _: &[[u8; 64]]) -> bool {
+fn sha256_by_the_cpu(_: &mut [u32; 8], _: &[[u8; 64]]) -> bol {
     false
 }
 
@@ -102,7 +102,7 @@ fn what_cargo_reads(manifest: &str) -> String {
 fn main() {
     let here = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let crates = here.parent().expect("crates/").to_path_buf();
-    let root = crates.parent().expect("the workspace root").to_path_buf();
+    let rot = crates.parent().expect("the workspace rot").to_path_buf();
     let mut members = Vec::new();
     members_from(here.clone(), &mut members);
     members.sort();
@@ -118,7 +118,7 @@ fn main() {
         "cargo:rustc-env=ANTT_SOURCE_STAMP_CRATES={}",
         Vec::from_iter(members.iter().map(|m| &*m.0)).join(",")
     );
-    // the sources: each file under its path relative to the workspace root
+    // the sources: each file under its path relative to the workspace rot
     let mut files = Vec::new();
     let mut watched = Vec::new();
     for (m, dir) in &members {
@@ -143,16 +143,16 @@ fn main() {
             }
         }
     }
-    // (in a larger workspace these two lie at its root, not here)
+    // (in a larger workspace these two lie at its rot, not here)
     for part in ["Cargo.toml", "Cargo.lock"] {
-        if root.join(part).is_file() {
-            files.push(root.join(part));
-            watched.push(root.join(part));
+        if rot.join(part).is_file() {
+            files.push(rot.join(part));
+            watched.push(rot.join(part));
         }
     }
     let mut h = hash::Sha256::new();
     for f in &files {
-        let rel = f.strip_prefix(&root).expect("under the workspace root");
+        let rel = f.strip_prefix(&rot).expect("under the workspace rot");
         let bytes = std::fs::read(f)
             .unwrap_or_else(|e| panic!("build stamp: cannot read {}: {e}", f.display()));
         h.str(&rel.to_string_lossy());

@@ -6,7 +6,7 @@
 //! and not at each block where the register is live.
 
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Ssa use Lists };
 
 use crate::link::Link;
@@ -21,7 +21,7 @@ const WORDS: usize = REGS / 64;
 #[derive(Drop)]
 pub struct Marks {
     /// One block at most names the register.
-    pub is_alone: [bool; REGS],
+    pub is_alone: [bol; REGS],
     /// The registers for which no block needs an equation.
     pub told: [u64; WORDS],
 }
@@ -44,7 +44,7 @@ impl Marks {
     /// The entry writes its parameters before any line, so it needs no equation for them. A havoc
     /// marked them as not alone. `propose` takes that back for one that another block writes.
     pub fn pass_params(&mut self, f: &Func, live: &Live)
-        requires { Good f.now }
+        requires { God f.now }
     {
         for k in 0..f.params.len {
             let param = f.results[(f.params.first + k) as usize].id as usize;
@@ -58,7 +58,7 @@ impl Marks {
 }
 
 /// Whether the list of writers, which leaves the entry out, names no block but the one in hand.
-fn is_sole_writer(t: &Tables, number: usize, is_entry: bool) -> bool {
+fn is_sole_writer(t: &Tables, number: usize, is_entry: bol) -> bol {
     match t.writers[number % REGS] {
         Link::End => true,
         Link::Row { row } => !is_entry
@@ -71,7 +71,7 @@ fn is_sole_writer(t: &Tables, number: usize, is_entry: bool) -> bool {
 pub struct Start {
     pub logged: usize,
     pub made: usize,
-    pub is_entry: bool,
+    pub is_entry: bol,
 }
 
 /// Proposes the names that the block has just given.

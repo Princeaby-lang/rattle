@@ -11,10 +11,10 @@ from Rattle.flat.specs.Passes.Tracing use is_floats
 from Rattle.flat_ir.types use Kind
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use ◌||◌
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -30,26 +30,26 @@ improve-decide-check-accepts-returns known = λ agree.
     },
       checked)
 
-pub improve-decide-check-agrees-loop-index-preserved :
-    goal.improve-decide-check-agrees-loop-index-preserved-goal
-improve-decide-check-agrees-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub improve-decide-check-agrees-lop-index-preserved :
+    goal.improve-decide-check-agrees-lop-index-preserved-goal
+improve-decide-check-agrees-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ position inside.
-          by_test (eqb position known.loop-index.index)
+          by_test (eqb position known.lop-index.index)
             (λ here.
-              let same : position ≡ known.loop-index.index = grind_qf only here in
+              let same : position ≡ known.lop-index.index = grind_qf only here in
               rw same ((rw known.if-not-leave_same.is at known.leave_same.ensures.value) refl))
             λ earlier. index-holds position (grind_qf only (earlier, inside));
     })
 
 pub improve-decide-check-agrees-returns : goal.improve-decide-check-agrees-returns-goal
 improve-decide-check-agrees-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.args.new_cells.new (
       simp (known.end-new_cells, known.end-cells)
         (λ _.
@@ -62,32 +62,32 @@ improve-decide-check-agrees-returns known =
               λ index inside.
                 ((simp (known.end-new_cells, known.end-cells) at
                     (bridge.beside known.args.new_cells.new index-holds)).0)
-                  index (omega only (inside, known.loop-index-test.is)),
+                  index (omega only (inside, known.lop-index-test.is)),
           refl))
 
-pub improve-decide-check-has_places-loop-position-preserved :
-    goal.improve-decide-check-has_places-loop-position-preserved-goal
-improve-decide-check-has_places-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-decide-check-has_places-lop-position-preserved :
+    goal.improve-decide-check-has_places-lop-position-preserved-goal
+improve-decide-check-has_places-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ position inside.
-          by_test (eqb position known.loop-position.position)
+          by_test (eqb position known.lop-position.position)
             (λ here.
-              let same : position ≡ known.loop-position.position = grind_qf only here in
+              let same : position ≡ known.lop-position.position = grind_qf only here in
               rw same ((rw known.if-not-is_place.is at known.is_place.ensures.value) refl))
             λ earlier. position-holds position (grind_qf only (earlier, inside));
     })
 
 pub improve-decide-check-has_places-returns : goal.improve-decide-check-has_places-returns-goal
 improve-decide-check-has_places-returns known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     λ _ position inside.
       position-holds position
-        (omega only (inside, known.loop-position-test.is, known.end.ensures.value))
+        (omega only (inside, known.lop-position-test.is, known.end.ensures.value))
 
 pub improve-decide-check-is_place-is_inner-requires :
     goal.improve-decide-check-is_place-is_inner-requires-goal

@@ -18,8 +18,8 @@ from RattleChecker.Invariant {𝓁} use
     Always, Around, Holds, Safe, World, ahead, context_of, with_address
 from RattleChecker.Lowering {𝓁} use code, opening_code, operand_of
 from RattleChecker.Meaning {𝓁} use Laws, Scene, When
-from RattleChecker.Proofs.Invariant.Retyping {𝓁} use safe_arriving
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Invariant.Retyping {𝓁} use safe_arriving
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Steps {𝓁} use
     Argument, Jump, Label, Opening, State, Steps, TaskStep, is_await, new_resident, tables_inside
 from RattleChecker.Tests use Passes, Table, find, for_every
@@ -31,12 +31,12 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Control {𝓁} use
     Focus, Stack, about, advance_by, before_body, before_join, from_settled, in_block, in_function,
-    in_loop, to_exit, to_go_on, to_return
+    in_lop, to_exit, to_go_on, to_return
 from RattleSep.Statements.Symbolic use Assigned, operand_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use second
+from RattleSpecs.Profs.SepAssertion {𝓁} use second
 from RattleTyping.Context {𝓁} use Context, Derivation, Typing
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl, transport, ◌≡◌
@@ -64,11 +64,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   focus_of (exits depth _) _ = to_exit depth
   focus_of _ r = to_return r
 
-  abbrev pub has_storage : Stack → Bool
+  abbrev pub has_storage : Stack → Bol
   has_storage in_function = false
   has_storage (before_body _ s) = has_storage s
   has_storage (in_block s) = has_storage s
-  has_storage (in_loop _ s) = has_storage s
+  has_storage (in_lop _ s) = has_storage s
   has_storage (before_join _ s) = has_storage s
   has_storage _ = true
 
@@ -81,12 +81,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     Carries (returns a) A r = operand_in A (operand_of a) ≡ some (Z.typing.frame.result, r)
     Carries _ _ _ = Unit {0}
 
-    -- On the way to a loop's head, the measure is known as a plain number.
+    -- On the way to a lop's head, the measure is known as a plain number.
     abbrev pub Lands : Jump → (sizes : List ℕ) (size : ℕ) → Ends → Models → Type 𝓁
     Lands jump sizes size π all =
         JumpGoals Z.claims cuts jump sizes π all
         × When jump.is_to_head
-            (size_again (find cuts jump.label) (outer_sizes jump.loops sizes) all ≡ size)
+            (size_again (find cuts jump.label) (outer_sizes jump.lops sizes) all ≡ size)
 
     abbrev pub WayGoals : Way → (sizes : List ℕ) (size : ℕ) → Ends → Models → Type 𝓁
     WayGoals (falls jump) sizes size = Lands jump sizes size
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     AllLeaveSafely it (e ∷ rest) = LeavesSafely it e.0 e.1 × AllLeaveSafely it rest
 
     pub record OpeningIsSound (it : Opening) (body : Steps) : Type (𝓁 + 2) where
-      pub proof : (s : State) (original rest : Mir.Body) (outside : Outside)
+      pub prof : (s : State) (original rest : Mir.Body) (outside : Outside)
           → let P = tables_inside Z.tables it in
             let inside =
               opened Z.tables it s (check P (λ label. (find cuts label).measured) body) in
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (one_fate it e.1 (going_past fate rest later) (fate e.0) h).1
 
     abbrev pub Passage :
-        (inner outer : Outside) → (Way → Fate) → (is_to_head : Bool) → Label → State → Type (𝓁 + 2)
+        (inner outer : Outside) → (Way → Fate) → (is_to_head : Bol) → Label → State → Type (𝓁 + 2)
     Passage inner outer fate is_to_head label stated =
         (way : Way) (s : State)
         → Passes (meets_fate is_to_head label stated s (fate way))
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → ExitIsSafe inner way s
 
     pub all_are_safe :
-        (inner outer : Outside) (fate : Way → Fate) (is_to_head : Bool) (label : Label)
+        (inner outer : Outside) (fate : Way → Fate) (is_to_head : Bol) (label : Label)
         (stated : State) (all later : List Exit)
         → Passage inner outer fate is_to_head label stated
         → Passes (all_meet fate is_to_head label stated all)
@@ -239,14 +239,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         stops_safely : (jump : Jump) (s : State)
             → Passes (meets_fate false label stated s (stops jump))
             → ExitIsSafe (before_code rest outer) (falls jump) s
-        stops_safely jump s ((is_its, (no_loops, is_forward)), weakens) _ _ W holds _ goal n =
+        stops_safely jump s ((is_its, (no_lops, is_forward)), weakens) _ _ W holds _ goal n =
             safe_arriving laws s outer.around stated ((find cuts label).Known outer.sizes)
               (ahead n to_go_on (before_body rest outer.stack)) weakens (next n) W holds
               λ π facts.
                 transport
                   (λ i.
                     Arrives Z.claims cuts (is_forward i) (is_its i)
-                      (outer_sizes (no_loops i) outer.sizes) π (W.models π))
+                      (outer_sizes (no_lops i) outer.sizes) π (W.models π))
                   (goal π facts).0
 
         pub through_arm : Passage (before_code rest outer) outer out_of_arm false label stated

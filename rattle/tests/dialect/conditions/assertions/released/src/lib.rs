@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-pub const ARE_ON: bool = cfg!(debug_assertions);
+pub const ARE_ON: bol = cfg!(debug_assertions);
 
 pub fn count() -> u32 {
     let mut calls = 0;

@@ -28,7 +28,7 @@ from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from native.List use get_elem?
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some as Some
 from std.Path use ◌≡◌
@@ -36,12 +36,12 @@ from std.Path use ◌≡◌
 abbrev pub lang_of : View → LangItem → Option ℕ
 lang_of view = lang_id view.items.now
 
-abbrev pub address_after : Step → (parent_has : Bool) → Bool
+abbrev pub address_after : Step → (parent_has : Bol) → Bol
 address_after (Step.Field _) parent_has = parent_has
 address_after (Step.Payload _ _) parent_has = parent_has
 address_after _ _ = true
 
-abbrev pub indexed_after : Step → (parent_is : Bool) → Bool
+abbrev pub indexed_after : Step → (parent_is : Bol) → Bol
 indexed_after (Step.Element _) _ = true
 indexed_after _ parent_is = parent_is
 
@@ -64,17 +64,17 @@ mod _ (view : View) (of : Ranged) where
   marks_of = marks_below (places_of (read of))
 
 -- One pass over the places, and one over the statements, also test their types if `types` is true.
-mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) (types : Bool) where
+mod _ (world : World) (lang : LangItem → Option ℕ) (it : Function) (types : Bol) where
   pub record PlacePasses (entry : Entry) : Type 0 where
     pub erased : IsErased world lang it entry.ty
     pub typed : IsTrue types → IsTypedPlace world it entry
 
-  pub record NodePasses (may_await : Bool) (node : Node) : Type 0 where
+  pub record NodePasses (may_await : Bol) (node : Node) : Type 0 where
     pub structured : IsStatement world lang it may_await node.statement
     pub typed : IsTrue types → IsTypedStatement world it node.statement
     pub laid_out : IsTrue (is_laid_out world lang it node.statement)
 
-  pub record Passes (may_await : Bool) : Type 0 where
+  pub record Passes (may_await : Bol) : Type 0 where
     pub structured : IsStructured world lang it may_await
     pub places : IsTrue types → All (IsTypedPlace world it) it.tables.places.entries
     pub statements :

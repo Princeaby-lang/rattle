@@ -5,14 +5,14 @@
 mod Paths {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌≤◌
 from Rattle.core.specs.Traits.Cmp use
-    Equal, Greater, Less, Ordering, bool_cmp, int_cmp, is_eq, nat_cmp
+    Equal, Greater, Less, Ordering, bol_cmp, int_cmp, is_eq, nat_cmp
 from Rattle.core.specs.Derive.Shapes {𝓁} use
     Field, Fields, Kind, Shape, Variants, by_side, compare, either, first_unequal, has_fields,
     has_one_variant, of_fields, rank
 from RattleIntegers.Integer use ℤ, ◌<ℤ◌, ◌≤ℤ◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, beq, cond, false, true
+from std.Bol use Bol, beq, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -46,7 +46,7 @@ nat-apart {x} {y} test = by_order (nat_cmp x y) refl
 nat-tested : (x y : ℕ) → (x ≡ y × eqb x y ≡ true) ⊎ (¬ (x ≡ y) × eqb x y ≡ false)
 nat-tested x y = by_answer (eqb x y) refl
   where
-    by_answer : (b : Bool) → eqb x y ≡ b → (x ≡ y × eqb x y ≡ true) ⊎ (¬ (x ≡ y) × eqb x y ≡ false)
+    by_answer : (b : Bol) → eqb x y ≡ b → (x ≡ y × eqb x y ≡ true) ⊎ (¬ (x ≡ y) × eqb x y ≡ false)
     by_answer true e = inl (grind only e, e)
     by_answer false e = inr (grind only e, e)
 
@@ -71,11 +71,11 @@ int-same test = grind only test
 pub int-differ : {x y : ℤ} → ¬ (x ≡ y) → is_eq (int_cmp x y) ≡ false
 int-differ test = grind only test
 
-pub bool-tested : (x y : Bool) {answer : Bool} → beq x y ≡ answer → is_eq (bool_cmp x y) ≡ answer
-bool-tested true true e = e
-bool-tested true false e = e
-bool-tested false true e = e
-bool-tested false false e = e
+pub bol-tested : (x y : Bol) {answer : Bol} → beq x y ≡ answer → is_eq (bol_cmp x y) ≡ answer
+bol-tested true true e = e
+bol-tested true false e = e
+bol-tested false true e = e
+bol-tested false false e = e
 
 pub from_call :
     {A : Type 0} {result member answer : A} → result ≡ answer → result ≡ member → member ≡ answer
@@ -134,7 +134,7 @@ mod _ {Self : Type 0} (it : Steps Self) where
   pub as_answer : {found r : Ordering} → found ≡ r → it.K.of found ≡ it.K.of r
   as_answer = ap it.K.of
 
-  -- These are records so that antt needn't look inside them on each of a large enum's paths.
+  -- These are records so that antt needn't lok inside them on each of a large enum's paths.
   pub record HasRank (x : Self) (n : ℕ) : Type 0 where
     pub is : it.rank_of x ≡ n
 
@@ -151,7 +151,7 @@ mod _ {Self : Type 0} (it : Steps Self) where
     pub is : result ≡ it.member x y
 
   pub returns : (x y : Self) (result : it.K.Answer) → Returns x y result → result ≡ it.member x y
-  returns _ _ _ proof = proof.is
+  returns _ _ _ prof = prof.is
 
   pub has_rank : {x variant : Self} {n : ℕ} → x ≡ variant → n ≡ it.rank_of variant → HasRank x n
   has_rank is value = record { is = ap it.rank_of is ∙ sym value }
@@ -260,12 +260,12 @@ mod _ {Self : Type 0} (it : Steps Self) where
         λ e. other_rank {x = x} {y = y} {r = Greater} (record { is = e }) if_greater
 
   -- For a method that returns its test.
-  pub by_test : (x y : Self) (a b : ℕ) (result : Bool → it.K.Answer)
+  pub by_test : (x y : Self) (a b : ℕ) (result : Bol → it.K.Answer)
       → (a ≡ b → Returns x y (result true))
       → (¬ (a ≡ b) → Returns x y (result false))
       → Returns x y (result (eqb a b))
   by_test x y a b result if_same otherwise =
-      let At = λ (test : Bool). Returns x y (result test) in
+      let At = λ (test : Bol). Returns x y (result test) in
       by_cases (nat-tested a b) (λ e. subst At (sym e.1) (if_same e.0))
         λ e. subst At (sym e.1) (otherwise e.0)
 
@@ -312,7 +312,7 @@ mod _ {Has : Type 0 → Type 0} (K : Kind) (member : (A : Type 0) → Has A → 
   unranked (_ ∷ _) (inr _) (inl _) = K.ends _
   unranked (_ ∷ rest) (inr x) (inr y) = unranked rest x y
 
-  -- Like the method, this doesn't look at `y` if `x` has no fields.
+  -- Like the method, this doesn't lok at `y` if `x` has no fields.
   abbrev pub if_same_variant :
       (shape : Shape Has) → Variants shape → Option (Variants shape) → List K.Answer
   if_same_variant [] _ _ = []
@@ -359,7 +359,7 @@ mod _ {Has : Type 0 → Type 0} (K : Kind) (member : (A : Type 0) → Has A → 
   unless_bare [] _ _ = refl
   unless_bare ([] ∷ rest) (inl _) _ = either_way (has_fields rest)
     where
-      either_way : (b : Bool) → let nothing : List K.Answer = [] in cond b nothing nothing ≡ nothing
+      either_way : (b : Bol) → let nothing : List K.Answer = [] in cond b nothing nothing ≡ nothing
       either_way true = refl
       either_way false = refl
   unless_bare ([] ∷ rest) (inr x) y = unless_bare rest x (as_right y)

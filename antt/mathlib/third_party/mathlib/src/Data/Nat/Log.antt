@@ -6,7 +6,7 @@
 -- # Natural number logarithms
 --
 -- This file defines two `ℕ`-valued analogs of the logarithm of `n` with base `b`:
--- * `Nat.log b n`: Lower logarithm, or floor **log**. Greatest `k` such that `b ^ k ≤ n`.
+-- * `Nat.log b n`: Lower logarithm, or flor **log**. Greatest `k` such that `b ^ k ≤ n`.
 -- * `Nat.clog b n`: Upper logarithm, or **c**eil **log**. Least `k` such that `n ≤ b ^ k`.
 --
 -- These are interesting because, for `1 < b`, `Nat.log b` and `Nat.clog b` are respectively right
@@ -46,7 +46,7 @@ from mathlib.Order.Defs.PartialOrder use
 from mathlib.Order.Monotone.Defs use AntitoneOn, Monotone, Monotoneᵖ
 use mathlib.Order.Monotone.Defs.AntitoneOn
 from mathlib.Prelude.Base use
-    Bool, El, ap, ap₂, by_em, dec_iff, enc, false, in_and, logic, or_elim, or_inl, out_and, refl,
+    Bol, El, ap, ap₂, by_em, dec_iff, enc, false, in_and, logic, or_elim, or_inl, out_and, refl,
     suc, sym, zero, ℕ, ↔-true, ∀ᵖ, -◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌↔◌, ◌∈ᵖ◌, ◌∙◌, ◌∧ᵖ◌,
     ◌∨₁◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌
 from mathlib.Solve.Omega use nat_arith
@@ -94,12 +94,12 @@ mod Set where
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.LinearOrder use lt-or-ge
   pub from mathlib.Order.Defs.PartialOrder use
       not-lt_of_ge, le_of_lt, lt_of_le_of_lt, le_trans, ne_of_gt, lt_of_lt_of_le
 
--- ### Floor logarithm
+-- ### Flor logarithm
 
 pub mod Nat where
   abbrev pub log-go-cases_pair {ℓ} :
@@ -281,7 +281,7 @@ pub mod Nat where
   log-one_left n = refl
 
   pub log-one_right : (b : ℕ) → log b 1 ≡ 0
-  log-one_right b = grind (nat_arith, log-eq-zero_iff, Root.lt-or-ge)
+  log-one_right b = grind (nat_arith, log-eq-zero_iff, Rot.lt-or-ge)
 
   -- `λ k. b ^ k` and `log b` (almost) form a Galois connection. See also `Nat.pow-le_of_le-log`
   -- and `Nat.le-log_of_pow-le` for individual implications under weaker assumptions.
@@ -299,7 +299,7 @@ pub mod Nat where
   pub le-log_of_pow-le : {b x y : ℕ} (hb : 1 < b) (h : b ^ x ≤ y) → x ≤ log b y
   le-log_of_pow-le {y} hb h =
       or_elim (ne-or-eq y 0) (λ hy. (le-log_iff_pow-le hb hy).1 h)
-        λ e. absurd (Root.not-lt_of_ge h (rw e (pow-pos (lt_trans zero-lt-one hb))))
+        λ e. absurd (Rot.not-lt_of_ge h (rw e (pow-pos (lt_trans zero-lt-one hb))))
 
   pub pow-log-le_self : (b : ℕ) {x : ℕ} (hx : x ≢ 0) → b ^ log b x ≤ x
   pow-log-le_self b hx = search (pow-le_of_le-log, le_rfl)
@@ -326,7 +326,7 @@ pub mod Nat where
   pub log-le_self : (b x : ℕ) → log b x ≤ x
   log-le_self b x =
       by_em (x ≡ 0) (λ hx. rw (hx, log-zero_right b) (zero-le 0))
-        λ hx. Root.le_of_lt (log-lt_self b hx)
+        λ hx. Rot.le_of_lt (log-lt_self b hx)
 
   pub lt-pow-succ-log_self : {b : ℕ} (hb : 1 < b) (x : ℕ) → x < b ^ suc (log b x)
   lt-pow-succ-log_self hb x = search (lt-pow_of_log-lt, lt-succ_self)
@@ -358,14 +358,14 @@ pub mod Nat where
             (λ hb.
               or_elim (le-one_iff_eq-zero-or-eq-one.0 hb)
                 (λ e0.
-                  Root.not-lt_of_ge (zero-le n)
+                  Rot.not-lt_of_ge (zero-le n)
                     (rw (e0, pow-eq-zero.1 (refl, succ-ne-zero m)) at h2))
-                λ e1. Root.not-lt_of_ge (rw (e1, one-pow m) at h1) (rw (e1, one-pow (m + 1)) at h2))
+                λ e1. Rot.not-lt_of_ge (rw (e1, one-pow m) at h1) (rw (e1, one-pow (m + 1)) at h2))
             λ hb.
               by_em (n ≡ 0)
                 (λ hn.
                   let e : b ≡ 0 = (pow-eq-zero.0 (le-zero.0 (rw hn at h1))).0 in
-                  Root.not-lt_of_ge (zero-le 1) (rw e at hb))
+                  Rot.not-lt_of_ge (zero-le 1) (rw e at hb))
                 λ hn. hbn (hb, hn)
 
   pub log-eq_of_pow-le_of_lt-pow : {b m n : ℕ} (h₁ : b ^ m ≤ n) (h₂ : n < b ^ (m + 1)) → log b n ≡ m
@@ -384,7 +384,7 @@ pub mod Nat where
   pub log-eq-one_iff : {b n : ℕ} → log b n ≡ 1 ↔ n < b * b × (1 < b × b ≤ n)
   log-eq-one_iff =
       Iff.trans log-eq-one_iff'
-        (λ h. (h.1, (lt-mul_self_iff.0 (Root.lt_of_le_of_lt h.0 h.1), h.0)), λ h. (h.1.1, h.0))
+        (λ h. (h.1, (lt-mul_self_iff.0 (Rot.lt_of_le_of_lt h.0 h.1), h.0)), λ h. (h.1.1, h.0))
 
   pub log-mul-base : {b n : ℕ} (hb : 1 < b) (hn : n ≢ 0) → log b (n * b) ≡ log b n + 1
   log-mul-base {b} hb hn =
@@ -398,7 +398,7 @@ pub mod Nat where
     where
       go : (x : ℕ) → b ^ log b x ≤ x + 1
       go zero = rw (log-zero_right b, pow-zero b) (le_refl 1)
-      go (suc x) = Root.le_trans (pow-log-le_self b (succ-ne-zero x)) (le-succ (suc x))
+      go (suc x) = Rot.le_trans (pow-log-le_self b (succ-ne-zero x)) (le-succ (suc x))
 
   pub log-Monotone : {b : ℕ} → Monotone (log b)
   log-Monotone {b} = Monotone.Nat_of_le-succ λ n.
@@ -426,21 +426,21 @@ pub mod Nat where
   pub log_anti_left : {b c n : ℕ} (hc : 1 < c) (hb : c ≤ b) → log b n ≤ log c n
   log_anti_left {b} {c} {n} hc hb =
       or_elim (eq-or-ne n 0) (λ e. rw (e, log-zero_right b, log-zero_right c) (le_refl 0))
-        λ hn. le-log_of_pow-le hc (Root.le_trans (pow-le-pow_left hb _) (pow-log-le_self b hn))
+        λ hn. le-log_of_pow-le hc (Rot.le_trans (pow-le-pow_left hb _) (pow-log-le_self b hn))
 
   pub log_antitone_left : {n : ℕ} → AntitoneOn (λ (b : ℕ). log b n) (Set.Ioi 1)
   unfolding Leᵖ Set.Ioi Set.Unwrapᵖ ◌<ᵖ◌ ◌∈ᵖ◌
   log_antitone_left = AntitoneOn.fold λ a hc b _. log_anti_left hc
 
   pub log_mono : {b c m n : ℕ} (hc : 1 < c) (hb : c ≤ b) (hmn : m ≤ n) → log b m ≤ log c n
-  log_mono hc hb hmn = Root.le_trans (log_anti_left hc hb) (log_mono_right hmn)
+  log_mono hc hb hmn = Rot.le_trans (log_anti_left hc hb) (log_mono_right hmn)
 
   pub log-div-base : (b n : ℕ) → log b (n / b) ≡ log b n - 1
   unfolding sub
   log-div-base b n =
       or_elim (le-or-gt b 1) (λ hb. rw (log_of_left_le-one hb, log_of_left_le-one hb, zero-sub 1))
         λ hb.
-          or_elim (Root.lt-or-ge n b) (λ h. rw (div-eq_of_lt h, log_of_lt h, log-zero_right b))
+          or_elim (Rot.lt-or-ge n b) (λ h. rw (div-eq_of_lt h, log_of_lt h, log-zero_right b))
             λ h. rw (log_of_one-lt_of_le hb h, add-sub_cancel_right)
 
   pub log-div-base-pow : (b n k : ℕ) → log b (n / b ^ k) ≡ log b n - k
@@ -453,11 +453,11 @@ pub mod Nat where
   log-div-mul_self b n =
       or_elim (le-or-gt b 1) (λ hb. rw (log_of_left_le-one hb (n / b * b), log_of_left_le-one hb n))
         λ hb.
-          or_elim (Root.lt-or-ge n b)
+          or_elim (Rot.lt-or-ge n b)
             (λ h. rw (div-eq_of_lt h, zero-mul, log-zero_right, log_of_lt h))
             λ h.
               let hb0 : 0 < b = omega nat_arith in
-              rw (log-mul-base hb (Root.ne_of_gt (div-pos h hb0)), log-div-base,
+              rw (log-mul-base hb (Rot.ne_of_gt (div-pos h hb0)), log-div-base,
                 sub-add_cancel (succ-le_iff.1 (log-pos hb h)))
 
   pub add-pred-div-lt : {b n : ℕ} (hb : 1 < b) (hn : 2 ≤ n) → (n + b - 1) / b < n
@@ -466,7 +466,7 @@ pub mod Nat where
       let h2 : n + b ≤ n * b = add-le-mul hn (succ-le_iff.1 hb) in
       (div-lt_iff_lt-mul hb0).1 (omega nat_arith)
 
-  pub log-two-bit : {b : Bool} {n : ℕ} (hn : n ≢ 0) → log 2 (bit b n) ≡ log 2 n + 1
+  pub log-two-bit : {b : Bol} {n : ℕ} (hn : n ≢ 0) → log 2 (bit b n) ≡ log 2 n + 1
   log-two-bit {b} {n} hn =
       rw (← log-div-mul_self 2 (bit b n), bit-div-two, log-mul-base one-lt-two hn)
 
@@ -588,7 +588,7 @@ pub mod Nat where
                 ite-eq_right (not-le_of_gt h₁) {t = （◌，◌） (◌/◌ m n) 0}
                 ∙ ite-eq_left
                     {h = record {
-                      decide = elim m as (λ m'. std.Bool.Bool) [
+                      decide = elim m as (λ m'. std.Bol.Bol) [
                         | zero ↦ false
                         | suc m' ↦ ble (clog-go n (◌*◌ m m) t).0 m'
                       ];
@@ -602,7 +602,7 @@ pub mod Nat where
                 ite-eq_right (not-le_of_gt h₁) {t = （◌，◌） (◌/◌ m n) 0}
                 ∙ ite-eq_right
                     {h = record {
-                      decide = elim m as (λ m'. std.Bool.Bool) [
+                      decide = elim m as (λ m'. std.Bol.Bol) [
                         | zero ↦ false
                         | suc m' ↦ ble (clog-go n (◌*◌ m m) t).0 m'
                       ];
@@ -713,7 +713,7 @@ pub mod Nat where
       eq_of_forall_ge_iff λ z. Iff.trans (clog-le_iff_le-pow hb) (pow-le-pow_iff_right hb)
 
   pub pow-pred-clog-lt_self : {b : ℕ} (hb : 1 < b) {x : ℕ} (hx : 1 < x) → b ^ pred (clog b x) < x
-  pow-pred-clog-lt_self hb hx = (lt-clog_iff_pow-lt hb).0 (pred-lt (Root.ne_of_gt (clog-pos hb hx)))
+  pow-pred-clog-lt_self hb hx = (lt-clog_iff_pow-lt hb).0 (pred-lt (Rot.ne_of_gt (clog-pos hb hx)))
 
   pub le-pow-clog : {b : ℕ} (hb : 1 < b) (x : ℕ) → x ≤ b ^ clog b x
   le-pow-clog hb x = grind (nat_arith, clog-le_iff_le-pow, le_rfl)
@@ -721,12 +721,12 @@ pub mod Nat where
   pub clog_mono_right : (b : ℕ) {n m : ℕ} (h : n ≤ m) → clog b n ≤ clog b m
   clog_mono_right b {n} {m} h =
       or_elim (le-or-gt b 1) (λ hb. rw (clog_of_left_le-one hb n) (zero-le _))
-        λ hb. (clog-le_iff_le-pow hb).1 (Root.le_trans h (le-pow-clog hb m))
+        λ hb. (clog-le_iff_le-pow hb).1 (Rot.le_trans h (le-pow-clog hb m))
 
   pub clog_anti_left : {b c n : ℕ} (hc : 1 < c) (hb : c ≤ b) → clog b n ≤ clog c n
   clog_anti_left {n} hc hb =
-      (clog-le_iff_le-pow (Root.lt_of_lt_of_le hc hb)).1
-        (Root.le_trans (le-pow-clog hc n) (pow-le-pow_left hb _))
+      (clog-le_iff_le-pow (Rot.lt_of_lt_of_le hc hb)).1
+        (Rot.le_trans (le-pow-clog hc n) (pow-le-pow_left hb _))
 
   pub clog-Monotone : (b : ℕ) → Monotone (clog b)
   clog-Monotone b = Monotone.fold λ _ _. clog_mono_right b
@@ -736,7 +736,7 @@ pub mod Nat where
   clog_antitone_left = AntitoneOn.fold λ a hc b _. clog_anti_left hc
 
   pub clog_mono : {b c m n : ℕ} (hc : 1 < c) (hb : c ≤ b) (hmn : m ≤ n) → clog b m ≤ clog c n
-  clog_mono {c} hc hb hmn = Root.le_trans (clog_anti_left hc hb) (clog_mono_right c hmn)
+  clog_mono {c} hc hb hmn = Rot.le_trans (clog_anti_left hc hb) (clog_mono_right c hmn)
 
   pub log-le-clog : (b n : ℕ) → log b n ≤ clog b n
   log-le-clog b n =
@@ -746,7 +746,7 @@ pub mod Nat where
       go hb zero = rw (log-zero_right b) (zero-le _)
       go hb (suc m) =
           (pow-le-pow_iff_right hb).0
-            (Root.le_trans (pow-log-le_self b (succ-ne-zero m)) (le-pow-clog hb _))
+            (Rot.le_trans (pow-log-le_self b (succ-ne-zero m)) (le-pow-clog hb _))
 
   pub clog-lt-clog-succ_iff : {b n : ℕ} (hb : 1 < b) → clog b n < clog b (n + 1) ↔ b ^ clog b n ≡ n
   clog-lt-clog-succ_iff {n} hb =
@@ -760,7 +760,7 @@ pub mod Nat where
           not-lt.1 (le_of_lt-succ (lt-add-one (clog b (n + 1)))) (rw e at h),
         λ H.
           le_antisymm
-            ((clog-le_iff_le-pow hb).1 (Root.le_trans (le-add_right n 1) (le-pow-clog hb (n + 1))))
+            ((clog-le_iff_le-pow hb).1 (Rot.le_trans (le-add_right n 1) (le-pow-clog hb (n + 1))))
             (not-lt.0 λ h. H ((clog-lt-clog-succ_iff hb).0 h)))
 
   -- This lemma says that ⌈log_{b^k} n⌉ = ⌈⌈log_b n⌉ / k⌉, using operations on natural numbers to

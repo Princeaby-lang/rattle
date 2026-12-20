@@ -34,7 +34,7 @@ pub struct Checked {
     /// The generic functions that the unit calls directly.
     pub(crate) callees: Vec<ItemId>,
     pub(crate) failures: Vec<Failure>,
-    /// The definitions that the items looked up. A one-shot build records none.
+    /// The definitions that the items loked up. A one-shot build records none.
     pub(crate) reads: Vec<ItemId>,
     /// The ids of the parts that were made up for the items.
     pub(crate) claims: Vec<Claim>,
@@ -67,11 +67,11 @@ pub struct Positions {
 pub struct OwnHeader {
     pub(crate) id: ItemId,
     /// Only a call of a generic function depends on its header.
-    pub(crate) may_be_generic: bool,
+    pub(crate) may_be_generic: bol,
     /// Whether it is what `checked_header` gave, and not a body's with the body left out.
-    is_declared: bool,
+    is_declared: bol,
     /// Whether it was made up for a constant or a `const fn`, and running that may run it.
-    is_computable: bool,
+    is_computable: bol,
     pub(crate) function: PackedFunction,
 }
 
@@ -145,7 +145,7 @@ impl Checked {
     }
 
     #[total]
-    pub fn is_same(&self, other: &Checked) -> bool {
+    pub fn is_same(&self, other: &Checked) -> bol {
         self.failures.is_empty()
             && other.failures.is_empty()
             && self.unit.is_same(&other.unit)
@@ -192,7 +192,7 @@ pub struct Gathering {
 pub type Output = Box<Gathering>;
 
 impl Gathering {
-    pub fn new(item_count: usize, records_reads: bool) -> Output {
+    pub fn new(item_count: usize, records_reads: bol) -> Output {
         Box::new(Gathering {
             lowered: Lowered::new(),
             failures: Vec::new(),
@@ -260,7 +260,7 @@ impl Gathering {
         tested: &mut Tested<'_>,
         local: &[Item],
         id: ItemId,
-        is_shared: bool,
+        is_shared: bol,
         scratch: &mut lower::Scratch,
     ) {
         let items = tested.items();
@@ -360,13 +360,13 @@ fn by_id(declarations: &[Named<PackedDeclaration>]) -> Vec<(ItemId, usize)> {
 }
 
 /// A dependent has only the body of a `const fn` that returns `impl Trait`, and takes the header from that.
-fn is_read_from_body(items: &types::Items, item: &Item) -> bool {
+fn is_read_from_body(items: &types::Items, item: &Item) -> bol {
     matches!(item.kind(), types::ItemKind::Function(it) if it.is_const())
         && items.find_child(item.id(), types::RETURNED).is_some()
 }
 
 /// Of the functions that are made up for an item, a constant can run only upcasts and closures' drops.
-fn is_run_with(items: &Items, local: View<'_>, owner: ItemId, id: ItemId) -> bool {
+fn is_run_with(items: &Items, local: View<'_>, owner: ItemId, id: ItemId) -> bol {
     let made_up = local.find_local(id).or_else(|| items.find(id));
     matches!(made_up, Some(it) if it.is_upcast() || it.name() == "drop")
         && matches!(items.find(owner), Some(it) if batch::is_computable(items, it))
@@ -376,8 +376,8 @@ fn own_header(
     tested: &mut Tested<'_>,
     id: ItemId,
     function: &PackedFunction,
-    is_shared: bool,
-    is_computable: bool,
+    is_shared: bol,
+    is_computable: bol,
     scratch: &mut lower::Scratch,
 ) -> Result<Option<OwnHeader>, IllFormed> {
     if let Some(item) = tested.items().find(id)

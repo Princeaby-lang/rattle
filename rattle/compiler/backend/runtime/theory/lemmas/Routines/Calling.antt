@@ -18,7 +18,7 @@ from Rattle.runtime_theory.specs.Lemmas.Requests use CallsLinux, Goal, HasFrame,
 from Rattle.runtime_theory.specs.Lemmas.Runs use Performs, Runs
 from Rattle.runtime_theory.specs.Lemmas.Threads use site_of
 from Rattle.runtime_theory.specs.Lemmas.Words use
-    read_pointer, read_u32, read_u64, sign_of, write_bool, write_pointer, write_unit
+    read_pointer, read_u32, read_u64, sign_of, write_bol, write_pointer, write_unit
 from Rattle.runtime_theory.specs.Linux use Means
 use Rattle.x64_refinement.specs.Convention
 from Rattle.x64_refinement.specs.Convention use
@@ -30,7 +30,7 @@ from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Syntax use u32, u64
 from RattleLanguage.Types use Concrete
-from RattleLanguage.Value use BlockId, Callee, Pointer, Provenance, Value, bool, int, ptr, unit
+from RattleLanguage.Value use BlockId, Callee, Pointer, Provenance, Value, bol, int, ptr, unit
 from RattleMemory.Memory use pointer_into
 from RattleTables.View use View
 from RattleThreads.Build use Build, IsRegion, Region, setting_of
@@ -39,7 +39,7 @@ use RattleThreads.Stubs
 from RattleThreads.Stubs use
     IsCalled, IsPublicIn, Knowledge, OnResult, Requests, RunsWithin, encoding_in, provenance_of,
     stack_below
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List
 from std.Option use some
 from std.Path use ◌≡◌
@@ -51,7 +51,7 @@ mod Calling {chip : Chip} {interface : Interface} {linked : Linked}
 abbrev pub first : Core
 first = core_of chip start
 
-abbrev pub scratch : ℕ → Bool
+abbrev pub scratch : ℕ → Bol
 scratch = stack_below build region (first.register Rsp + 8 + 8 * 0)
 
 abbrev pub IsCalledAs : Routine → List Value → Type 0
@@ -69,7 +69,7 @@ Described it =
     ((abi_for chip interface).cache build.source.program build.host.image).Describes it.tables
 
 pub has_frame :
-    {signature : Signature} {Stands : Encoding} {is_own : ℕ → Bool} {view : View} {callee : Callee}
+    {signature : Signature} {Stands : Encoding} {is_own : ℕ → Bol} {view : View} {callee : Callee}
     {arguments : List Value} {result : Concrete}
     → Convention.IsStart
         (setting_of build region)
@@ -89,7 +89,7 @@ has_frame passed in_register =
 
 -- The routine's code runs from where the processor is.
 pub starts :
-    {area : ℕ → Bool} {symbol : Symbol} {Code : Fragment} {Then : Goal}
+    {area : ℕ → Bol} {symbol : Symbol} {Code : Fragment} {Then : Goal}
     (has : HasFragment linked (linked.address symbol) Code)
     → some (linked.address symbol) ≡ some (chip.program_counter start.registers)
     → Performs (task_of (site_of build.host.image built.has_code has) area Then) Code first
@@ -99,7 +99,7 @@ starts {symbol} has is_at runs =
     rw same at (runs.from has.meets)
 
 pub begins_with :
-    {area : ℕ → Bool} {words : List ℕ} {Next : ℕ → Goal} {service : Service}
+    {area : ℕ → Bol} {words : List ℕ} {Next : ℕ → Goal} {service : Service}
     (Done : Stubs.Condition build)
     → CallsLinux build.host.image area words Next (chip.program_counter start.registers) first
     → Means words service
@@ -117,7 +117,7 @@ HasGiven parameters value last =
         (core_of chip last)
 
 pub gives :
-    {area : ℕ → Bool} {Result : ℕ → Type 0} {pc : ℕ} {s : Core} (parameters : List Passing)
+    {area : ℕ → Bol} {Result : ℕ → Type 0} {pc : ℕ} {s : Core} (parameters : List Passing)
     (value : Value)
     → Returning build.host.image area first Result pc s
     → ((word : ℕ) → Result word → IsResult value word)
@@ -141,12 +141,12 @@ gives_unit parameters waiting result = on_result built result _ waiting λ _ _ _
     gives parameters unit runs
       λ _ _ after _. write_unit (Described after) after.memory _ built.is_for_x86 _
 
-pub gives_bool : {pc : ℕ} {s : Core} (parameters : List Passing) (b : Bool)
+pub gives_bol : {pc : ℕ} {s : Core} (parameters : List Passing) (b : Bol)
     → Returning build.host.image scratch first (λ it. it ≡ cond b 1 0) pc s
-    → At chip (RunsWithin build scratch (λ _. false) (HasGiven parameters (bool b))) pc s
-gives_bool parameters b runs =
-    gives parameters (bool b) runs
-      λ word same after _. write_bool (Described after) after.memory _ built.is_for_x86 b word same
+    → At chip (RunsWithin build scratch (λ _. false) (HasGiven parameters (bol b))) pc s
+gives_bol parameters b runs =
+    gives parameters (bol b) runs
+      λ word same after _. write_bol (Described after) after.memory _ built.is_for_x86 b word same
 
 pub gives_pointer : {pc : ℕ} {s : Core} (parameters : List Passing) (p : Pointer)
     → p.address < 2 ^ 64

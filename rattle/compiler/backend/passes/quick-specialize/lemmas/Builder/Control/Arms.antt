@@ -54,9 +54,9 @@ from RattleLists.Members use in_back, in_front, in_front_or_last, in_parts
 from RattleSpecializer.Code use Op, Store
 from RattleSpecializer.Meaning use at
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-map, length-take_of_le
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Maybe, none as None, some, some as Some
@@ -121,7 +121,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
           };
           types = advances.types;
           opens = advances.opens;
-          floor = refl;
+          flor = refl;
           first_list = refl;
         })
 
@@ -152,7 +152,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
                     ≡ row (state_of old).out old.stored.storage =
                   elim (row_in_world expects old.stored.storage inside lasts).1 [
                     | inl is ↦ is
-                    | inr (loops, is) ↦ absurd (cc only (loops, rw is at is_storage))
+                    | inr (lops, is) ↦ absurd (cc only (lops, rw is at is_storage))
                   ] in
                 narrowed scene (state_of old) sound.built first count arm variant
                   (elim shown [
@@ -168,7 +168,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
 -- ## A row that ends an arm
 
 abbrev pub after_arm :
-    Builder → List Variable → List ℕ → Stored → Kind → (position : ℕ) → Bool → Builder
+    Builder → List Variable → List ℕ → Stored → Kind → (position : ℕ) → Bol → Builder
 after_arm old variables trail stored op position is_reachable = record old {
   out = old.out ++ [ row_of op (flags_of (op_of op)) 0 0 0 position ];
   variables = variables;
@@ -181,7 +181,7 @@ abbrev IsMarker : Kind → Type 0
 IsMarker op = (op ≡ Kind.Case) ⊎ (op ≡ Kind.EndSwitch)
 
 mod _ (old : Builder) (variables : List Variable) (trail : List ℕ) (stored : Stored)
-    (position mark : ℕ) (is_reachable : Bool) where
+    (position mark : ℕ) (is_reachable : Bol) where
   marker_is_sound : (declarations : Declarations) (op : Kind)
       → let new = after_arm old variables trail stored op position is_reachable in
         IsMarker op
@@ -229,7 +229,7 @@ mod _ (old : Builder) (variables : List Variable) (trail : List ℕ) (stored : S
           };
           types = both.types;
           opens = both.opens;
-          floor = refl;
+          flor = refl;
           first_list = refl;
         },
         gains)
@@ -317,7 +317,7 @@ value_is_fair : (Fair : ℕ → Type 0) (it : Stored)
     → Fair value
 value_is_fair Fair it fair value = by_test (eqb it.storage no_index) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb it.storage no_index ≡ test
         → IsIn value (cond test [] [ it.value ])
         → Fair value
@@ -334,11 +334,11 @@ joined_is : (P : Held → Type 0) (old : Builder) (after : Maybe Stored) (it : H
 joined_is P old after it joins (nothing, here) earlier =
     by_cases old.is_reachable after joins earlier
   where
-    either : (test : Bool) → some (cond test (held_of old.stored) unknown) ≡ some it → P it
+    either : (test : Bol) → some (cond test (held_of old.stored) unknown) ≡ some it → P it
     either true is = subst P (same_some is) here
     either false is = subst P (same_some is) nothing
 
-    by_cases : (is_reachable : Bool) (left : Maybe Stored)
+    by_cases : (is_reachable : Bol) (left : Maybe Stored)
         → joined (held_after left) (record (state_of old) { is_reachable = is_reachable }) ≡ some it
         → ((other : Stored) → left ≡ Some other → P (held_of other))
         → P it
@@ -397,7 +397,7 @@ arms_go_on old new arms _ after (last, out) still exist held = record {
     by_cases (Some it) there = can_still_store old new it (still, storages) there
     by_cases None _ = tt
 
--- What the look-ups at the start of an arm need.
+-- What the lok-ups at the start of an arm need.
 pub record HasBegun (old new : Builder) (arms : Arms) : Type 0 where
   pub stays : StaysWhole old new []
   pub inside : arms.position < length new.out
@@ -523,7 +523,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
     arm_is_narrowed switch test terms variant has_switch (small, has_test, is_test) narrows =
         let new = narrowed_to opened terms variant in
         let (between, first, opens, gains) = arm_is_opened in
-        let (it, second, narrowing, gains_too) = narrows.at declarations between tt in
+        let (it, second, narrowing, gains_to) = narrows.at declarations between tt in
         let earlier = λ (scene : Scene) (seen : Foresees scene (state_of new)).
           let seen_before : Foresees scene (state_of opened) = record {
             expects = record {
@@ -573,7 +573,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
                     (small, rw tested so_far.can_fork.has_test.is_ready, rw (is_row, is_test) refl)
                     knows (rw tested has, is_key) in
                 (own, key, fields, rw is_row at whole, rw (keyed, counted) takes),
-          λ target p. elim (gains_too target p) [
+          λ target p. elim (gains_to target p) [
             | inl was ↦ gains target was
             | inr never ↦ absurd never
           ])

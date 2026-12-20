@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One item after another, each in a slot with room to align it.
+-- One item after another, each in a slot with rom to align it.
 
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from Rattle.link.specs.Internal.Sections use same_section, section_of
@@ -22,14 +22,14 @@ from RattleMini.Item use Item, routine_item, static_item
 from RattleMini.Linker.Directory use
     Entry, Hints, is_defined, offset_of, places, same_symbol, start_of
 from RattleMini.Symbols use symbol_at
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length, replicate
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
 -- The static is the one that points to the program's arguments.
-abbrev pub is_from_runtime : Item → Bool
+abbrev pub is_from_runtime : Item → Bol
 is_from_runtime (routine_item _) = true
 is_from_runtime (static_item id) = eqb id 2001
 is_from_runtime _ = false
@@ -59,13 +59,13 @@ needed size align = (size + (align - 1) + 15) / 16 * 16
 unfoldable pub slot_for : (size align : ℕ) → ℕ
 slot_for size align = max 16 (needed size align)
 
-abbrev pub is_in_file : Section → Bool
+abbrev pub is_in_file : Section → Bol
 is_in_file Rodata = true
 is_in_file Text = true
 is_in_file Data = true
 is_in_file _ = false
 
-abbrev pub has_place : ℕ → Option ℕ → Bool
+abbrev pub has_place : ℕ → Option ℕ → Bol
 has_place n (some m) = eqb m n
 has_place _ none = false
 
@@ -84,7 +84,7 @@ mod _ (hints : Hints) where
             offset_of hints pointer.target + pointer.addend ])
         (pointers_of it.contents)
 
-  abbrev pub is_in_slot : (cursor next start size align : ℕ) → Bool
+  abbrev pub is_in_slot : (cursor next start size align : ℕ) → Bol
   is_in_slot cursor next start size align =
       leb cursor start
       && (leb (start + size) next
@@ -93,13 +93,13 @@ mod _ (hints : Hints) where
                   && (eqb (2 ^ 63 % align) 0
                       && (leb align 4096 && (eqb (start % align) 0 && eqb (start % 16) 0))))))
 
-  abbrev pub suits_section : Section → (start size align : ℕ) → Bool
+  abbrev pub suits_section : Section → (start size align : ℕ) → Bol
   suits_section ThreadLocals start size align =
       eqb (slot_for size align) (needed size align)
       && eqb ((start - start_of hints.sizes ThreadLocals) % align) 0
   suits_section _ _ _ _ = true
 
-  abbrev pub has_targets : (size : ℕ) → Contents → Bool
+  abbrev pub has_targets : (size : ℕ) → Contents → Bol
   has_targets size contents =
       all (λ (it : Relocation Symbol). is_defined hints it.target) (relocations_of contents)
       && all
@@ -107,7 +107,7 @@ mod _ (hints : Hints) where
             leb (it.offset + 8) size && (ltb it.addend (2 ^ 32) && is_defined hints it.target))
           (pointers_of contents)
 
-  unfoldable pub is_fine : Section → (cursor size : ℕ) → Entry → Definition → Bool
+  unfoldable pub is_fine : Section → (cursor size : ℕ) → Entry → Definition → Bol
   is_fine section cursor size at it =
       let align = align_of it.contents in
       has_place at.offset (places hints at.item)

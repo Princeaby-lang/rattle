@@ -31,7 +31,7 @@
 //! # What rustc refuses
 //!
 //! Each of these texts tries what the design forbids, from outside the crate, and `cargo test` holds
-//! that it does not compile. (The error's number is checked on a nightly toolchain alone; so each
+//! that it does not compile. (The error's number is checked on a nightly tolchain alone; so each
 //! stands beside a text of the same shape that does compile.) The same attempts, and those that can
 //! only be made inside the crate or by an implementation, are the specification's eleven texts
 //! `bad4_*.rs` (19.1, "Tried").
@@ -39,14 +39,14 @@
 //! What is allowed: to hand a value back to a judgment, and to read the answer.
 //! ```
 //! use antt_matches::{judge, sem::{Ask, Sem, V}};
-//! fn asked<S: Sem>(s: &mut S, a: V<S>, b: V<S>, ty: V<S>) -> Ask<bool> {
+//! fn asked<S: Sem>(s: &mut S, a: V<S>, b: V<S>, ty: V<S>) -> Ask<bol> {
 //!     Ok(judge::converts(s, a, b, ty)?.is_ok())
 //! }
 //! ```
 //! A value cannot be compared:
 //! ```compile_fail,E0369
 //! use antt_matches::sem::{Sem, V};
-//! fn same<S: Sem>(a: V<S>, b: V<S>) -> bool { a == b }
+//! fn same<S: Sem>(a: V<S>, b: V<S>) -> bol { a == b }
 //! ```
 //! nor printed:
 //! ```compile_fail,E0277
@@ -75,7 +75,7 @@
 //! 6.4's fast yes, whose `false` hangs on a spelling, cannot be asked: its key cannot be made.
 //! ```compile_fail,E0423
 //! use antt_matches::{judge::Key, sem::{Segment, Sem, V}};
-//! fn names<S: Sem>(s: &mut S, v: V<S>, seg: &Segment<S::T>) -> bool {
+//! fn names<S: Sem>(s: &mut S, v: V<S>, seg: &Segment<S::T>) -> bol {
 //!     !s.surely_free_of(v, seg, Key(()))
 //! }
 //! ```
@@ -83,7 +83,7 @@
 //! type comes out of the token, which comes of the question about that type.
 //! ```
 //! use antt_matches::{judge::{self, Head}, sem::{Ask, Sem, V}};
-//! fn is_a_variable<S: Sem>(s: &mut S, value: V<S>, ty: V<S>) -> Ask<bool> {
+//! fn is_a_variable<S: Sem>(s: &mut S, value: V<S>, ty: V<S>) -> Ask<bol> {
 //!     Ok(match judge::elements(s, ty)? {
 //!         Ok(_one_element) => false,
 //!         Err(more) => matches!(judge::value_head(s, value, &more)?, Head::Variable(_)),
@@ -108,7 +108,7 @@
 //! ```
 //! A neutral's parts (2.3b) are seen by 2.3c's reading alone, at a type that is KNOWN to be firm (2.3a): neither that token nor
 //! the one that says "no η at any instance" (2.3d) can be made by hand, and the plain operation wants the key. (2.3e's parts
-//! ask the form too, above one element; they see whether it is one, and its head, and no part of its spine.)
+//! ask the form to, above one element; they see whether it is one, and its head, and no part of its spine.)
 //! ```compile_fail,E0451
 //! use antt_matches::{judge::Firm, sem::{Sem, V}};
 //! fn forged<S: Sem>(ty: V<S>) -> Firm<S::T> { Firm { ty } }
@@ -136,7 +136,7 @@
 //! use antt_matches::{judge::{self, NotAsked}, sem::{Sem, V}};
 //! fn asked<S: Sem>(s: &mut S, ty: V<S>) { let _ = judge::one_element(s, NotAsked { ty }); }
 //! ```
-//! What stopped a match cannot be looked into (19.7):
+//! What stopped a match cannot be loked into (19.7):
 //! ```compile_fail,E0616
 //! use antt_matches::sem::Sem;
 //! fn peek<S: Sem>(s: &mut S) { let _ = s.first_stop().0; }

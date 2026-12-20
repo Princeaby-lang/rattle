@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Jumps, labels, and the starts and ends of loops.
+-- Jumps, labels, and the starts and ends of lops.
 
 from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Flow use
@@ -11,19 +11,19 @@ from Rattle.flat.specs.Lemmas.Fine.Flow.Adding use
     Appends, bound_is_inside, end_is_inside, is_last, jump_is_inside, jump_names, old_or_new,
     only_old, stay_aimed, stay_inside, stays_open, still_bound, still_end, still_start
 from Rattle.flat.specs.Open use marker
-from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_loop, is_loop_end
+from Rattle.flat_ir.specs.Program use is_jump_to, is_label, is_lop, is_lop_end
 from Rattle.flat_ir.types use Kind, Op
 from RattleLists.Cases use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 abbrev BindsNothing : Op → (label : ℕ) → Type 0
 BindsNothing op label =
-    (is_label label op ≡ false) × (is_loop label op ≡ false) × (is_loop_end label op ≡ false)
+    (is_label label op ≡ false) × (is_lop label op ≡ false) × (is_lop_end label op ≡ false)
 
 jump_binds_nothing : (op : Op) → is_jump_to op.c op ≡ true → (label : ℕ) → BindsNothing op label
 jump_binds_nothing record { kind = Kind.Jump; .. } _ _ = (refl, refl, refl)
@@ -41,8 +41,8 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
   jumps_flow is_jump may counted aimed =
       let other = jump_binds_nothing op is_jump in
       let was_label = λ (label at : ℕ). only_old adds was (is_label label) at (other label).0 in
-      let was_start = λ (label at : ℕ). only_old adds was (is_loop label) at (other label).1 in
-      let was_end = λ (label at : ℕ). only_old adds was (is_loop_end label) at (other label).2 in
+      let was_start = λ (label at : ℕ). only_old adds was (is_lop label) at (other label).1 in
+      let was_end = λ (label at : ℕ). only_old adds was (is_lop_end label) at (other label).2 in
       let was_bound : (label at : ℕ) → IsBound new label at → IsBound old label at = λ label at.
         elim [ inl it ↦ inl (was_label label at it) | inr it ↦ inr (was_start label at it) ] in
       let cases : (label from : ℕ)
@@ -52,7 +52,7 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
           | inl early ↦ inl early
           | inr (last, own) ↦ inr (last, (jump_names label op own).1)
         ] in
-      -- The label is open, or this is its loop.
+      -- The label is open, or this is its lop.
       let unless_free : (at : ℕ)
           → IsBound old op.c at
           → IsStart old op.c at × ((end : ℕ) → ¬ IsEnd old op.c end) =
@@ -77,9 +77,9 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
                   is_few = omega only (it.is_few, more it.is_few, adds.sizes);
                   if_unused = λ unused. elim may [
                     | inl (_, used) ↦ absurd (cc only (used, unused, same))
-                    | inr (loop, listed, names) ↦ absurd (
-                        it.is_free loop.start
-                          (inr (rw (names ∙ same) at (was.are_running loop listed).0)))
+                    | inr (lop, listed, names) ↦ absurd (
+                        it.is_free lop.start
+                          (inr (rw (names ∙ same) at (was.are_running lop listed).0)))
                   ];
                   counts = λ from is_it.
                       let is_new : new.jumps label ≡ 1
@@ -122,8 +122,8 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
                   let both = (unless_free to (inl (rw same placed))).0 in
                   absurd (both_kinds (old.op to) label op.c placed both)
             ];
-        stay_inside = λ label start from loop is_it.
-            let started = was_start label start loop in
+        stay_inside = λ label start from lop is_it.
+            let started = was_start label start lop in
             elim (cases label from is_it) [
               | inl early ↦
                   let (after, lasts) = was.stay_inside label start from started early in
@@ -134,8 +134,8 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
                       (unless_free start (inr (rw same started))).1 end
                         (rw same (was_end label end ends))))
             ];
-        one_way_in = λ outer start label from to loop (is_it, there) (inside, lasts).
-            let started = was_start outer start loop in
+        one_way_in = λ outer start label from to lop (is_it, there) (inside, lasts).
+            let started = was_start outer start lop in
             elim (cases label from is_it) [
               | inl early ↦
                   was.one_way_in outer start label from to started (early, was_label label to there)
@@ -148,8 +148,8 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
               λ end ends. runs end (was_end it.label end ends));
         are_aimed = stay_aimed adds was λ _. aimed;
         are_nested = was.are_nested;
-        will_end = λ label start loop.
-            elim (was.will_end label start (was_start label start loop)) [
+        will_end = λ label start lop.
+            elim (was.will_end label start (was_start label start lop)) [
               | inl listed ↦ inl listed
               | inr (end, ends) ↦ inr (end, still_end adds was label end ends)
             ];
@@ -168,7 +168,7 @@ mod _ {old new : Written} {op : Op} {flow : Flow} (adds : Appends old new op)
       }
     where
       both_kinds :
-          (it : Op) (label loop : ℕ) → is_label label it ≡ true → ¬ (is_loop loop it ≡ true)
+          (it : Op) (label lop : ℕ) → is_label label it ≡ true → ¬ (is_lop lop it ≡ true)
       both_kinds record { kind = Kind.Label; .. } _ _ _ never = cc only never
       both_kinds _ _ _ never _ = cc only never
 
@@ -186,13 +186,13 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
       Appends old new (marker Kind.Label label)
       → new.first label ≡ old.first label
       → flow.is_open label ≡ true
-      → ((it : Running) (from : ℕ) → IsIn it flow.loops → IsJump old label from → it.start < from)
+      → ((it : Running) (from : ℕ) → IsIn it flow.lops → IsJump old label from → it.start < from)
       → FlowsIn new (closing label flow)
   places_label adds aimed is_open inside =
       let own = was.are_open label is_open in
       let was_jump = λ (it at : ℕ). only_old adds was (is_jump_to it) at refl in
-      let was_start = λ (it at : ℕ). only_old adds was (is_loop it) at refl in
-      let was_end = λ (it at : ℕ). only_old adds was (is_loop_end it) at refl in
+      let was_start = λ (it at : ℕ). only_old adds was (is_lop it) at refl in
+      let was_end = λ (it at : ℕ). only_old adds was (is_lop_end it) at refl in
       let cases : (it at : ℕ)
           → IsLabel new it at
           → IsLabel old it at ⊎ ((at ≡ old.size) × (label ≡ it)) =
@@ -236,12 +236,12 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
               | inl early ↦ was.go_forward it from to jumped early
               | inr (last, _) ↦ omega only (last, jump_is_inside was it from jumped)
             ];
-        stay_inside = λ it start from loop is_it.
+        stay_inside = λ it start from lop is_it.
             let (after, lasts) =
-              was.stay_inside it start from (was_start it start loop) (was_jump it from is_it) in
+              was.stay_inside it start from (was_start it start lop) (was_jump it from is_it) in
             (after, λ end ends. lasts end (was_end it end ends));
-        one_way_in = λ outer start it from to loop (is_it, there) (within, lasts).
-            let started = was_start outer start loop in
+        one_way_in = λ outer start it from to lop (is_it, there) (within, lasts).
+            let started = was_start outer start lop in
             let jumped = was_jump it from is_it in
             elim (cases it to there) [
               | inl early ↦
@@ -260,7 +260,7 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
               λ end ends. runs end (was_end it.label end ends));
         are_aimed = stay_aimed adds was (rw aimed λ it. it);
         are_nested = was.are_nested;
-        will_end = λ it start loop. elim (was.will_end it start (was_start it start loop)) [
+        will_end = λ it start lop. elim (was.will_end it start (was_start it start lop)) [
           | inl listed ↦ inl listed
           | inr (end, ends) ↦ inr (end, still_end adds was it end ends)
         ];
@@ -278,21 +278,21 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
               ];
       }
 
-  pub enters_loop :
-      Appends old new (marker Kind.Loop label)
+  pub enters_lop :
+      Appends old new (marker Kind.Lop label)
       → new.first label < 2 ^ 32 - 1
       → flow.is_open label ≡ true
       → ((from : ℕ) → ¬ IsJump old label from)
       → FlowsIn new (entering label old.size flow)
-  enters_loop adds aimed is_open unused =
+  enters_lop adds aimed is_open unused =
       let own = was.are_open label is_open in
       let was_jump = λ (it at : ℕ). only_old adds was (is_jump_to it) at refl in
       let was_label = λ (it at : ℕ). only_old adds was (is_label it) at refl in
-      let was_end = λ (it at : ℕ). only_old adds was (is_loop_end it) at refl in
+      let was_end = λ (it at : ℕ). only_old adds was (is_lop_end it) at refl in
       let cases : (it at : ℕ)
           → IsStart new it at
           → IsStart old it at ⊎ ((at ≡ old.size) × (label ≡ it)) =
-        λ it at is_it. elim (old_or_new adds was (is_loop it) at is_it) [
+        λ it at is_it. elim (old_or_new adds was (is_lop it) at is_it) [
           | inl early ↦ inl early
           | inr (last, names) ↦ inr (last, grind_qf only names)
         ] in
@@ -334,17 +334,17 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
               ];
         go_forward = λ it from to is_it there.
             was.go_forward it from to (was_jump it from is_it) (was_label it to there);
-        stay_inside = λ it start from loop is_it.
+        stay_inside = λ it start from lop is_it.
             let jumped = was_jump it from is_it in
-            elim (cases it start loop) [
+            elim (cases it start lop) [
               | inl early ↦
                   let (after, lasts) = was.stay_inside it start from early jumped in
                   (after, λ end ends. lasts end (was_end it end ends))
               | inr (_, same) ↦ absurd (unused from (rw same jumped))
             ];
-        one_way_in = λ outer start it from to loop (is_it, there) (within, lasts).
+        one_way_in = λ outer start it from to lop (is_it, there) (within, lasts).
             let placed = was_label it to there in
-            elim (cases outer start loop) [
+            elim (cases outer start lop) [
               | inl early ↦
                   was.one_way_in outer start it from to early (was_jump it from is_it, placed)
                     (within, λ end ends. lasts end (still_end adds was outer end ends))
@@ -352,7 +352,7 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
                   absurd (omega only (last, within, bound_is_inside was it to (inl placed)))
             ];
         are_running = λ it. elim [
-          | inl same ↦ rw same (is_last adds was (is_loop label) (grind_qf only),
+          | inl same ↦ rw same (is_last adds was (is_lop label) (grind_qf only),
               λ end ends. has_no_end end (was_end label end ends))
           | inr listed ↦
               let (starts, runs) = was.are_running it listed in
@@ -367,7 +367,7 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
             (λ it listed.
                 (bound_is_inside was it.label it.start (inr (was.are_running it listed).0)).0,
               was.are_nested);
-        will_end = λ it start loop. elim (cases it start loop) [
+        will_end = λ it start lop. elim (cases it start lop) [
           | inl early ↦ elim (was.will_end it start early) [
             | inl listed ↦ inl (inr listed)
             | inr (end, ends) ↦ inr (end, still_end adds was it end ends)
@@ -394,18 +394,18 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
             ];
       }
 
-  pub leaves_loop : (first : ℕ) (outside : List Running)
-      → Appends old new (marker Kind.EndLoop label)
+  pub leaves_lop : (first : ℕ) (outside : List Running)
+      → Appends old new (marker Kind.EndLop label)
       → new.first label ≡ old.first label
-      → flow.loops ≡ record { label = label; start = first } ∷ outside
-      → FlowsIn new (record flow { loops = outside })
-  leaves_loop first outside adds aimed top =
+      → flow.lops ≡ record { label = label; start = first } ∷ outside
+      → FlowsIn new (record flow { lops = outside })
+  leaves_lop first outside adds aimed top =
       let own : Running = record { label = label; start = first } in
       let (started, running) = was.are_running own (subst⁻¹ (IsIn own) top (inl refl)) in
       let (earlier, nested) = rw top at was.are_nested in
       let was_jump = λ (it at : ℕ). only_old adds was (is_jump_to it) at refl in
       let was_label = λ (it at : ℕ). only_old adds was (is_label it) at refl in
-      let was_start = λ (it at : ℕ). only_old adds was (is_loop it) at refl in
+      let was_start = λ (it at : ℕ). only_old adds was (is_lop it) at refl in
       let was_bound : (it at : ℕ) → IsBound new it at → IsBound old it at = λ it at. elim [
         | inl one ↦ inl (was_label it at one)
         | inr one ↦ inr (was_start it at one)
@@ -413,12 +413,12 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
       let cases : (it at : ℕ)
           → IsEnd new it at
           → IsEnd old it at ⊎ ((at ≡ old.size) × (label ≡ it)) =
-        λ it at is_it. elim (old_or_new adds was (is_loop_end it) at is_it) [
+        λ it at is_it. elim (old_or_new adds was (is_lop_end it) at is_it) [
           | inl early ↦ inl early
           | inr (last, names) ↦ inr (last, grind_qf only names)
         ] in
       let ends_here : IsEnd new label old.size =
-        is_last adds was (is_loop_end label) (grind_qf only) in
+        is_last adds was (is_lop_end label) (grind_qf only) in
       record {
         are_inside = stay_inside adds was;
         are_open = λ it is_open.
@@ -433,16 +433,16 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
         ];
         go_forward = λ it from to is_it there.
             was.go_forward it from to (was_jump it from is_it) (was_label it to there);
-        stay_inside = λ it start from loop is_it.
+        stay_inside = λ it start from lop is_it.
             let jumped = was_jump it from is_it in
-            let (after, lasts) = was.stay_inside it start from (was_start it start loop) jumped in
+            let (after, lasts) = was.stay_inside it start from (was_start it start lop) jumped in
             (after,
               λ end ends. elim (cases it end ends) [
                 | inl early ↦ lasts end early
                 | inr (last, _) ↦ omega only (last, jump_is_inside was it from jumped)
               ]);
-        one_way_in = λ outer start it from to loop (is_it, there) (within, lasts).
-            was.one_way_in outer start it from to (was_start outer start loop)
+        one_way_in = λ outer start it from to lop (is_it, there) (within, lasts).
+            was.one_way_in outer start it from to (was_start outer start lop)
               (was_jump it from is_it, was_label it to there)
               (within, λ end ends. lasts end (still_end adds was outer end ends));
         are_running = λ it listed.
@@ -456,7 +456,7 @@ mod _ {old new : Written} {label : ℕ} {flow : Flow} (was : FlowsIn old flow) w
         are_aimed = λ it listed.
             stay_aimed adds was (rw aimed λ own. own) it (subst⁻¹ (IsIn it) top (inr listed));
         are_nested = nested;
-        will_end = λ it start loop. elim (was.will_end it start (was_start it start loop)) [
+        will_end = λ it start lop. elim (was.will_end it start (was_start it start lop)) [
           | inl listed ↦ elim (subst (IsIn _) top listed) [
             | inl same ↦
                 let is_own : it ≡ label = cc only same in inr (old.size, rw is_own ends_here)

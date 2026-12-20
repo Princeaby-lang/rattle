@@ -9,12 +9,12 @@ mod common;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// `logic/antt-project.json` lists the library `l` at `../gen/l`, beside the project's folder and not below it. `gen/l` has the root module, a child, and a child of that in a folder.
+/// `logic/antt-project.json` lists the library `l` at `../gen/l`, beside the project's folder and not below it. `gen/l` has the rot module, a child, and a child of that in a folder.
 struct Tree(PathBuf);
 
 const PROJECT: &str = r#"{"name": "l", "src": "../gen/l"}"#;
 const ROOT: &str =
-    "pub mod proofs\n\npub data U : Type 0 where\n  u : U\n\nabbrev pub one : U\none = u\n";
+    "pub mod profs\n\npub data U : Type 0 where\n  u : U\n\nabbrev pub one : U\none = u\n";
 const PROOFS: &str = "pub mod f\n";
 const PROOF: &str = "from l use U\n\nabbrev pub p : U → U\np x = x\n";
 
@@ -29,8 +29,8 @@ impl Tree {
         tree.write("logic/notes/keep.txt", "");
         tree.write("elsewhere/keep.txt", "");
         tree.write("gen/l/Lib.antt", ROOT);
-        tree.write("gen/l/proofs.antt", PROOFS);
-        tree.write("gen/l/proofs/f.antt", PROOF);
+        tree.write("gen/l/profs.antt", PROOFS);
+        tree.write("gen/l/profs/f.antt", PROOF);
         tree
     }
 
@@ -84,7 +84,7 @@ const BOTH_PLACES: &str = "For a file of a library whose `src` lies outside its 
 fn from_the_projects_folder_a_file_beside_it_is_a_module_of_its_library() {
     let tree = Tree::new("beside");
     for (file, name, place, module) in [
-        ("../gen/l/proofs/f.antt", "p", "3:12", "l.proofs.f"),
+        ("../gen/l/profs/f.antt", "p", "3:12", "l.profs.f"),
         ("../gen/l/Lib.antt", "one", "3:10", "l"),
     ] {
         let at = format!("{file}:{place}");
@@ -110,9 +110,9 @@ fn from_the_projects_folder_a_file_beside_it_is_a_module_of_its_library() {
 #[test]
 fn from_below_the_projects_folder_and_by_an_absolute_path() {
     let tree = Tree::new("below");
-    let absolute = tree.0.join("gen/l/proofs/f.antt").display().to_string();
+    let absolute = tree.0.join("gen/l/profs/f.antt").display().to_string();
     for (from, file) in [
-        ("logic/notes", "../../gen/l/proofs/f.antt"),
+        ("logic/notes", "../../gen/l/profs/f.antt"),
         ("logic", absolute.as_str()),
         ("logic/notes", absolute.as_str()),
     ] {
@@ -129,9 +129,9 @@ fn from_below_the_projects_folder_and_by_an_absolute_path() {
 fn from_elsewhere_the_file_is_no_module_and_both_places_are_named() {
     let tree = Tree::new("elsewhere");
     for (from, file) in [
-        ("elsewhere", "../gen/l/proofs/f.antt"),
-        ("gen/l", "proofs/f.antt"),
-        (".", "gen/l/proofs/f.antt"),
+        ("elsewhere", "../gen/l/profs/f.antt"),
+        ("gen/l", "profs/f.antt"),
+        (".", "gen/l/profs/f.antt"),
     ] {
         let at = format!("{file}:1:1");
         for args in commands(file, &at, "p") {
@@ -179,7 +179,7 @@ fn of_the_project_files_above_the_working_directory_the_nearest_alone_is_asked()
     );
 }
 
-/// A project file above the FILE goes first, as ever: here it lists no library that holds the file, and the file is told so, though the working directory's project holds it. So too
+/// A project file above the FILE goes first, as ever: here it lists no library that holds the file, and the file is told so, though the working directory's project holds it. So to
 /// where it stands above the folder that the file really lies in, and the path leads there through a link.
 #[test]
 fn a_project_file_above_the_file_goes_first() {
@@ -217,10 +217,10 @@ fn a_project_file_of_the_working_directory_that_cannot_be_read_is_said() {
     );
 }
 
-/// `antt check DIR` and `antt report DIR` with the library's source root as DIR: that library, from the project's folder; from elsewhere exit 2, with both places named.
+/// `antt check DIR` and `antt report DIR` with the library's source rot as DIR: that library, from the project's folder; from elsewhere exit 2, with both places named.
 #[test]
-fn the_source_root_of_such_a_library_can_be_given_as_the_folder() {
-    let tree = Tree::new("root");
+fn the_source_rot_of_such_a_library_can_be_given_as_the_folder() {
+    let tree = Tree::new("rot");
     for command in ["check", "report"] {
         let (code, out, err) = tree.antt("logic", &[command, "--no-cache", "../gen/l"]);
         assert_eq!(code, Some(0), "{command}:\n{out}{err}");

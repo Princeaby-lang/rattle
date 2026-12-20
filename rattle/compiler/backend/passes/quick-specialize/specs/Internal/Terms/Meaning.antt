@@ -11,19 +11,19 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, a_const, add_terms, apply_witness, array_of, as_const,
-    concrete_type, from_args, instance_of, instantiate, lookup, maybe_uninit_of, part_of, simd_of,
+    concrete_type, from_args, instance_of, instantiate, lokup, maybe_uninit_of, part_of, simd_of,
     to_args, witness_of
 from RattleLanguage.Value use Callee
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 abbrev pub scalars : List Mir.Ty
-scalars = [ Mir.unit, Mir.bool, Mir.usize, Mir.isize, Mir.raw_pointer, Mir.non_null, Mir.int Mir.u8,
+scalars = [ Mir.unit, Mir.bol, Mir.usize, Mir.isize, Mir.raw_pointer, Mir.non_null, Mir.int Mir.u8,
     Mir.int Mir.i8, Mir.int Mir.u16, Mir.int Mir.i16, Mir.int Mir.u32, Mir.int Mir.i32,
     Mir.int Mir.u64, Mir.int Mir.i64, Mir.int Mir.u128, Mir.int Mir.i128, Mir.float binary32,
     Mir.float binary64, Mir.maybe_nan binary32, Mir.maybe_nan binary64 ]
@@ -34,7 +34,7 @@ nothing = 20
 
 -- ## Kinds
 
-abbrev pub is_type : Kind → Bool
+abbrev pub is_type : Kind → Bol
 is_type Kind.Scalar = true
 is_type Kind.MaybeUninit = true
 is_type Kind.Array = true
@@ -42,37 +42,37 @@ is_type Kind.Simd = true
 is_type Kind.Named = true
 is_type _ = false
 
-abbrev pub is_value : Kind → Bool
+abbrev pub is_value : Kind → Bol
 is_value Kind.Const = true
 is_value Kind.Impl = true
 is_value kind = is_type kind
 
-abbrev pub is_wrapper : Kind → Bool
+abbrev pub is_wrapper : Kind → Bol
 is_wrapper Kind.Partial = true
 is_wrapper Kind.Private = true
 is_wrapper Kind.Shared = true
 is_wrapper _ = false
 
-abbrev pub is_callee : Kind → Bool
+abbrev pub is_callee : Kind → Bol
 is_callee Kind.Function = true
 is_callee kind = is_wrapper kind
 
 -- The memo of such a node is the number of a record.
-abbrev pub has_record : Kind → Bool
+abbrev pub has_record : Kind → Bol
 has_record kind = is_callee kind
 
--- It looks into the witness that is its first argument.
-abbrev pub is_reduced : Kind → Bool
+-- It loks into the witness that is its first argument.
+abbrev pub is_reduced : Kind → Bol
 is_reduced Kind.Part = true
 is_reduced Kind.Method = true
 is_reduced Kind.Apply = true
 is_reduced _ = false
 
-abbrev pub has_meaning : Kind → Bool
+abbrev pub has_meaning : Kind → Bol
 has_meaning Kind.Function = true
 has_meaning kind = is_value kind
 
-abbrev pub names_item : Kind → Bool
+abbrev pub names_item : Kind → Bol
 names_item Kind.Named = true
 names_item Kind.Impl = true
 names_item Kind.Function = true
@@ -86,7 +86,7 @@ pub record Head : Type 0 where
   pub payload : ℕ
   pub item : ℕ  -- the id that the payload names, if it names one
   pub arguments : List ℕ
-  pub is_open : Bool
+  pub is_open : Bol
 
 abbrev pub Graph : Type 0
 Graph = List Head
@@ -170,7 +170,7 @@ bound_by graph term =
 
 mod _ (declarations : Declarations) where
   abbrev pub method_by : Environment → Mir.FunctionId × List Mir.TermIndex → Option Callee
-  method_by environment entry = traverse (lookup environment) entry.1 >>= λ own.
+  method_by environment entry = traverse (lokup environment) entry.1 >>= λ own.
       some (record { id = entry.0; generic_args = own })
 
   -- `method_of`, whatever trait the call names.
@@ -200,7 +200,7 @@ mod _ (declarations : Declarations) where
       add_terms declarations.target (part_of declarations depth) generics.terms (map some arguments)
 
   abbrev pub known : Environment → Mir.GenericArg → Option Concrete
-  known environment (Mir.known index) = lookup environment index
+  known environment (Mir.known index) = lokup environment index
   known _ _ = none
 
   abbrev pub callee_in : Environment → Mir.FunctionRef → Option Callee

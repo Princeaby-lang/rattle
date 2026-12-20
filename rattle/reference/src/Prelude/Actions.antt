@@ -5,13 +5,13 @@
 
 from Prim.Native.String use String
 from RattleReference.Prelude.Failures use Failure
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
 infix 5 if◌then◌else◌
-abbrev pub if◌then◌else◌ {ℓ} : {A : Type ℓ} → Bool → A → A → A
-if test then a else b = elim test [ Bool.true ↦ a | Bool.false ↦ b ]
+abbrev pub if◌then◌else◌ {ℓ} : {A : Type ℓ} → Bol → A → A → A
+if test then a else b = elim test [ Bol.true ↦ a | Bol.false ↦ b ]
 
 pub data Outcome (A : Type 0) : Type 0 where
   accepted : A → Outcome A
@@ -74,10 +74,10 @@ mod _ {S : Type 0} where
   abbrev pub modify : (S → S) → Action S Unit
   modify f = λ state. accepted (tt, f state)
 
-  abbrev pub require : Bool → (otherwise : String) → Action S Unit
+  abbrev pub require : Bol → (otherwise : String) → Action S Unit
   require condition reason = if condition then done else invalid reason
 
-  abbrev pub when : Bool → Action S Unit → Action S Unit
+  abbrev pub when : Bol → Action S Unit → Action S Unit
   when condition action = if condition then action else done
 
 -- Runs an action on a state of its own.
@@ -102,7 +102,7 @@ try_flat_map (first ∷ rest) f =
 abbrev pub for_each : {S A : Type 0} → List A → (A → Action S Unit) → Action S Unit
 for_each list f = try_map list f >> done
 
-abbrev pub try_filter : {S A : Type 0} → List A → (A → Action S Bool) → Action S (List A)
+abbrev pub try_filter : {S A : Type 0} → List A → (A → Action S Bol) → Action S (List A)
 try_filter list test =
     try_flat_map list λ a. test a >>= λ passes. pure (if passes then [ a ] else [])
 

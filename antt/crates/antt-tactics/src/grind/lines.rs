@@ -7,7 +7,7 @@
 //! The typing rules judge it before it is used.
 
 use super::facts::From;
-use super::proof::{Of, P, Pf, V};
+use super::prof::{Of, P, Pf, V};
 use super::read::quoted;
 use super::terms::{Head, N};
 use super::trail::kept;
@@ -26,7 +26,7 @@ const A_CHECK: u64 = 5_000;
 undone! {
     pub struct Lines {
         /// plans that were checked, by their ends and paths
-        tried: Once<(N, N, bool, Vec<(N, N)>)>,
+        tried: Once<(N, N, bol, Vec<(N, N)>)>,
         /// for a term that computes, but maybe to another type: the form that its first part has
         moving: Table<N, N>,
         pub some_move: Flag,
@@ -38,7 +38,7 @@ undone! {
 #[derive(Default)]
 pub struct Kept {
     /// whether two terms have one type
-    one_type: Map<(N, N), bool>,
+    one_type: Map<(N, N), bol>,
     /// by a term, the match or projection on which it stands, and the form for which that waits
     carried: Map<(N, N, N), Carried>,
 }
@@ -67,12 +67,12 @@ enum Step {
 #[derive(Default)]
 struct Plan {
     /// two terms that are the same go by their path, even if their parts would lead them
-    directly: bool,
+    directly: bol,
     steps: Vec<Step>,
     paths: Vec<(N, N)>,
     known: Map<(N, N), Option<usize>>,
     /// a part was led from, or to, another term of its class
-    stood_in: bool,
+    stod_in: bol,
 }
 
 impl Plan {
@@ -99,7 +99,7 @@ impl Search<'_, '_, '_> {
                 ..Plan::default()
             };
             if let Some(top) = self.led_by_parts(&mut plan, a, b)
-                && (self.lines.tried).insert((a, b, plan.stood_in, plan.paths.clone()))
+                && (self.lines.tried).insert((a, b, plan.stod_in, plan.paths.clone()))
             {
                 self.has_steps()?;
                 let work = |s: &mut Self| s.checked(&plan, top, a, b);
@@ -140,12 +140,12 @@ impl Search<'_, '_, '_> {
 
     fn on_a_check<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let brought = self.terms.brought;
-        let done = self.unless_deep(|s| s.at_a_look(A_CHECK, work));
+        let done = self.unless_deep(|s| s.at_a_lok(A_CHECK, work));
         self.terms.brought = brought;
         done?
     }
 
-    fn of_one_type(&mut self, a: N, b: N) -> bool {
+    fn of_one_type(&mut self, a: N, b: N) -> bol {
         kept!(self.of_lines.one_type, (a, b), {
             let (x, y) = (self.type_of(a), self.type_of(b));
             self.one_type(x, y)
@@ -233,7 +233,7 @@ impl Search<'_, '_, '_> {
             for &v in vs.iter().take(STAND_INS).filter(|&&v| (u, v) != (x, y)) {
                 self.toil(1);
                 if let Some(it) = self.led_by_parts(plan, u, v) {
-                    plan.stood_in = true;
+                    plan.stod_in = true;
                     return Some(it);
                 }
             }
@@ -270,7 +270,7 @@ impl Search<'_, '_, '_> {
             let at = self.tc.m.eval_with(cx.env, &[r], body);
             let shown = self.shown(*end);
             if !self.tc.m.conv(cx.depth as usize, ty, at, shown) {
-                plan.stood_in.then_some(())?;
+                plan.stod_in.then_some(())?;
                 *end = self.read_from(&[*end], at, ty);
             }
         }
@@ -410,7 +410,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// What it comes to at another type is of no use: it is no projection, and is only applied, projected or matched.
-    fn only_waits(&self, n: N) -> bool {
+    fn only_waits(&self, n: N) -> bol {
         !matches!(self.head(n), Head::Proj(_)) && self.users_of(n).all(|it| self.kid(it, 0) == n)
     }
 
@@ -441,7 +441,7 @@ impl Search<'_, '_, '_> {
         on: N,
         (cx, path): (Cx, Val),
         frames: &[N],
-        all: bool,
+        all: bol,
     ) -> Option<Carried> {
         let (under, i) = self.tc.m.assume(cx, Val::INTERVAL);
         let (mut at, mut moved) = (self.tc.m.ext_at(path, &[i]), Vec::new());

@@ -36,11 +36,11 @@ use RattleAssembly.Scalar as S
 from RattleAssembly.State use Register, Size, bits, number, size16, size32, size64, size8
 use RattleAssembly.Vector as V
 from RattleIntegers.Integer use ℤ
-from RattleLemmas.Widths use FitsSigned, of_bool, of_ℤ, to_ℤ, w32, w64, w8
+from RattleLemmas.Widths use FitsSigned, of_bol, of_ℤ, to_ℤ, w32, w64, w8
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-lt, mod-mod
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -90,7 +90,7 @@ offset_is_signed a is_valid = is_signed a.offset (grind_qf only is_valid) (grind
 
 -- ## Forms
 
-abbrev pub is_real : Place → Bool
+abbrev pub is_real : Place → Bol
 is_real (direct r) = ltb r 16
 is_real (indirect a) = is_address a
 
@@ -100,7 +100,7 @@ offset-eq : (a : Address) (rest : List ℕ)
 unfolding lay_disp
 offset-eq a rest is_valid = by_mode _ _
   where
-    by_mode : (is_none is_short : Bool)
+    by_mode : (is_none is_short : Bol)
         → let m = cond is_none 0 (cond is_short 1 2) in
           lay_disp m (to_ℤ w64 a.offset) rest ≡ low_bytes (m * m) a.offset ++ rest
     by_mode true _ = refl
@@ -165,13 +165,13 @@ laid (load_constant is_wide r constant) =
 laid (exactly all) = all
 laid (evex _ _ _ _ _ _ _ _) = []
 
-abbrev pub is_form : Form → Bool
+abbrev pub is_form : Form → Bol
 is_form (legacy _ _ _ opcode _ place _) = ltb opcode 0x1000 && is_real place
 is_form (vex _ _ _ opcode r _ place _) = (ltb opcode 0x400 && ltb r 16) && is_real place
 is_form (evex _ _ _ _ _ _ _ _) = false
 is_form _ = true
 
-head-eq : (prefix : Prefix) (has_rex is_long : Bool) (rex last : ℕ) (rest : List ℕ)
+head-eq : (prefix : Prefix) (has_rex is_long : Bol) (rex last : ℕ) (rest : List ℕ)
     → Lay.lay_prefix
         (to_prefix prefix)
         (optionally has_rex rex (optionally is_long 0x0f (last ∷ rest)))
@@ -183,7 +183,7 @@ prefix_code-eq : (prefix : Prefix) → Lay.prefix_bits (to_prefix prefix) ≡ pr
 prefix_code-eq no_prefix = refl
 prefix_code-eq _ = refl
 
-bit-eq : (it : Bool) → of_bool it ≡ bit it
+bit-eq : (it : Bol) → of_bol it ≡ bit it
 bit-eq true = refl
 bit-eq false = refl
 
@@ -241,7 +241,7 @@ integer_opcode-lt V.sum _ = grind_qf
 integer_opcode-lt _ _ = grind_qf
 
 block_opcode-lt : (o : V.InBlocks) → block_opcode o < 0x400
-block_opcode-lt V.look_up = omega
+block_opcode-lt V.lok_up = omega
 block_opcode-lt _ = grind_qf
 
 scalar_is_form :
@@ -345,7 +345,7 @@ product_spelled width64 _ _ n is_short =
       by_cases (fits 8 64 x) (λ small. rw (small, it.one_byte small))
         λ large. rw (large, four_bytes _ x [] it.four))
 
-swap_laid : (is_wide : Bool) (r : ℕ)
+swap_laid : (is_wide : Bol) (r : ℕ)
     → lay_head Prefixes-Prefix.Bare false is_wide (0, 0, r) (0x0fc8 + r % 8) []
       ≡ rex_bytes false (bit is_wide * 8 + r / 8) ++ [ 0x0f, 0xc8 + r % 8 ]
 unfolding lay_head
@@ -439,7 +439,7 @@ is_encodable (scalar (S.move _ to (imm _))) _given = grind_qf (number-lt to)
 is_encodable (scalar (S.binary S.plus _ _ _)) _given = grind (number-lt, is_real_mem)
 is_encodable (vector (V.integers V.sum _ _ _ _ b)) _given = grind (is_real_source b)
 is_encodable (vector (V.integers _ _ _ _ _ b)) _given = grind (is_real_source b)
-is_encodable (vector (V.blocks V.look_up _ _ _ b)) _given = grind (is_real_source b)
+is_encodable (vector (V.blocks V.lok_up _ _ _ b)) _given = grind (is_real_source b)
 is_encodable (vector (V.blocks _ _ _ _ b)) _given = grind (is_real_source b)
 is_encodable (vector (V.first_float _ _ _ _ b)) _given = grind (is_real_source b)
 is_encodable (vector _) _given = grind (number-lt, is_real_mem)

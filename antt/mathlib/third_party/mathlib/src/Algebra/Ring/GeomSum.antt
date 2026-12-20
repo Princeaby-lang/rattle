@@ -113,7 +113,7 @@ mod Finset where
   unfoldable pub from mathlib.Data.Finset.Range.Finset use range
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivModLemmas use nat_cast-dvd-nat_cast
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use of_nat-dvd
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use of_nat-dvd
 mod Multiset where
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Multiset.Defs.Multiset use sum
   unfoldable pub from mathlib.Data.Multiset.Defs.Multiset use of_list
@@ -142,7 +142,7 @@ pub mod Odd where
 pub mod RingHom where
   pub from mathlib.Algebra.Ring.Hom.Defs.RingHom use map-mul, map-pow
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-pow
 
   pub mod Commute where
@@ -163,7 +163,7 @@ mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
   geom_sum-succ' = rw (Finset.sum-range-succ, add_comm)
 
   pub geom_sum-zero : (x : R) → ∑∈ (Finset.range 0) (x ^◌) ≡ 𝟘
-  unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr
+  unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr
       Multiset.map Multiset.range Multiset.sum
   geom_sum-zero x = refl
 
@@ -171,12 +171,12 @@ mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
   geom_sum-one x = rw (Finset.range-one, Finset.sum-singleton {ι = ℕ} (λ i. x ^ i) 0, pow-zero x)
 
   pub geom_sum-two : {x : R} → ∑∈ (Finset.range 2) (x ^◌) ≡ x + 𝟙
-  unfolding Finset.range List.range List.range-loop Multiset.cons Multiset.range Multiset.zero
+  unfolding Finset.range List.range List.range-lop Multiset.cons Multiset.range Multiset.zero
   geom_sum-two {x} =
       geom_sum-succ' ∙ ap₂ ◌+◌ (pow-one x) (Finset.sum-singleton (λ i. x ^ i) 0 ∙ pow-zero x)
 
   pub zero_geom_sum : {n : ℕ} → ∑∈ {M = R} (Finset.range n) (𝟘 ^◌) ≡ (if n ≡ᵖ 0 then 𝟘 else 𝟙)
-  unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr
+  unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr
       Multiset.map Multiset.range Multiset.sum
   zero_geom_sum {n = zero} =
       rw (ite-eq_left_of_eq-true 𝟘 𝟙 (propext (λ _. in_true, λ _. in_refl))) z
@@ -243,14 +243,14 @@ pub mod Commute where
             λ i hi.
               let lt : i < k = Finset.mem-range.0 hi in
               let ei : suc k - 1 - i ≡ k - 1 - i + 1 = omega (nat_arith, lt) in
-              let c = pow_right (add_right (symm h) (Root.Commute.refl y)) i in
+              let c = pow_right (add_right (symm h) (Rot.Commute.refl y)) i in
               ap (λ j. (x + y) ^ i * y ^ j) ei
               ∙ ap (λ z. (x + y) ^ i * z) (pow-succ' y (k - 1 - i))
               ∙ sym (mul_assoc _ _ _)
               ∙ ap (λ z. z * y ^ (k - 1 - i)) (sym (eq c))
               ∙ mul_assoc _ _ _ in
           let se = Finset.sum_congr refl fs ∙ sym (Finset.mul-sum _ _ y) in
-          let cx = pow_right (add_right (Root.Commute.refl x) h) k in
+          let cx = pow_right (add_right (Rot.Commute.refl x) h) k in
           rw (Finset.sum-range-succ_comm (λ i. (x + y) ^ i * y ^ (suc k - 1 - i)) k,
             add-mul {R = R}, fl, se, pow-succ' (x + y) k, add-mul {R = R} x y, eq {M = R} cx,
             pow-succ' {M = R} y k, mul_assoc {G = R} y, add_assoc {G = R}, ← mul-add {R = R} y,
@@ -294,7 +294,7 @@ pub mod RingHom where
       ⦃sS : Semiring S⦄ (x : R) where
     pub map_geom_sum : (n : ℕ) (f : R →+* S)
         → ⟦ f ⟧ (∑∈ (Finset.range n) (x ^◌)) ≡ ∑∈ (Finset.range n) (⟦ f ⟧ x ^◌)
-    map_geom_sum n f = simp (map-sum, Root.map-pow)
+    map_geom_sum n f = simp (map-sum, Rot.map-pow)
 
     pub map_geom_sum₂ : (y : R) (n : ℕ) (f : R →+* S)
         → ⟦ f ⟧ (∑∈ (Finset.range n) λ i. x ^ i * y ^ (n - 1 - i))
@@ -344,7 +344,7 @@ mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ where
 
 pub neg-one_geom_sum {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {n : ℕ}
     → ∑∈ {M = R} (Finset.range n) ((- 𝟙) ^◌) ≡ (if Evenᵖ n then 𝟘 else 𝟙)
-unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr Multiset.map
+unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr Multiset.map
     Multiset.of_list Multiset.range Multiset.sum
 neg-one_geom_sum {R} {n} = go n
   where
@@ -363,7 +363,7 @@ pub mod Commute where
     pub geom_sum₂-mul : {x y : R} (h : Commute x y) (n : ℕ)
         → ∑∈ (Finset.range n) (λ i. x ^ i * y ^ (n - 1 - i)) * (x - y) ≡ x ^ n - y ^ n
     geom_sum₂-mul {y} h n =
-        let t = simp sub-add_cancel at (geom_sum₂-mul-add (sub_left h (Root.Commute.refl y)) n) in
+        let t = simp sub-add_cancel at (geom_sum₂-mul-add (sub_left h (Rot.Commute.refl y)) n) in
         sym (add-sub_cancel_right _ (y ^ n)) ∙ ap (λ z. z - y ^ n) t
 
     mod _ {x y : R} (h : Commute x y) (n : ℕ) where
@@ -372,8 +372,8 @@ pub mod Commute where
       mul-neg_geom_sum₂ =
           let ct : (i : ℕ) → Commute (y - x) (y ^ i * x ^ (n - 1 - i)) = λ i.
             sub_left
-              (mul_right (pow_right (Root.Commute.refl y) i) (pow_right (symm h) (n - 1 - i)))
-              (mul_right (pow_right h i) (pow_right (Root.Commute.refl x) (n - 1 - i))) in
+              (mul_right (pow_right (Rot.Commute.refl y) i) (pow_right (symm h) (n - 1 - i)))
+              (mul_right (pow_right h i) (pow_right (Rot.Commute.refl x) (n - 1 - i))) in
           ap ((y - x) *◌) (geom_sum₂_comm n h)
           ∙ Finset.mul-sum (Finset.range n) (λ i. y ^ i * x ^ (n - 1 - i)) (y - x)
           ∙ Finset.sum_congr refl (λ i _. eq (ct i))
@@ -492,9 +492,9 @@ pub mod Commute where
         → ∑∈ (Finset.Ico m n) (λ i. x ^ i * y ^ (n - 1 - i)) * (x - y) ≡ x ^ n - y ^ (n - m) * x ^ m
     geom_sum₂-Ico-mul {m} {n} hmn =
         let c : (i : ℕ) → Commute (x ^ i * y ^ (n - 1 - i)) (x - y) = λ i.
-          mul_left (sub_right (pow_left (Root.Commute.refl x) i) (pow_left h i)) (
+          mul_left (sub_right (pow_left (Rot.Commute.refl x) i) (pow_left h i)) (
             sub_right (pow_left (symm h) (n - 1 - i))
-              (pow_left (Root.Commute.refl y) (n - 1 - i))) in
+              (pow_left (Rot.Commute.refl y) (n - 1 - i))) in
         let s1 = Finset.sum_congr refl λ i _. eq (c i) in
         Finset.sum-mul (Finset.Ico m n) (λ i. x ^ i * y ^ (n - 1 - i)) (x - y)
         ∙ s1

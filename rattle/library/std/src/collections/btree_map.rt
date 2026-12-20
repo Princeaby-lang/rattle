@@ -25,7 +25,7 @@ mod position;
 mod ranges;
 mod raw;
 pub(crate) mod raw_entry;
-mod room;
+mod rom;
 mod row;
 mod runs;
 mod search;
@@ -134,7 +134,7 @@ impl<K: Ord, V> BTreeMap<K, V> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length (specs.btree.entries self.now)) 0 }
         ensures valid { specs.btree.IsValid K-Ord.cmp self.now }
     {
@@ -249,7 +249,7 @@ impl<K: Ord, V> BTreeMap<K, V> {
         K: OrdKey<Q>,
         ensures {
             specs.btree.seen result
-            ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
+            ≡ specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
         }
     {
         self.sorted.raw.get(key)
@@ -270,18 +270,18 @@ impl<K: Ord, V> BTreeMap<K, V> {
         K: OrdKey<Q>,
         ensures key {
             elim result [ Some it ↦ Some it.0.now | None ↦ None ]
-            ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
+            ≡ specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
         }
         ensures value {
             elim result [ Some it ↦ Some it.1.now | None ↦ None ]
-            ≡ specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
+            ≡ specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
         }
     {
         self.sorted.raw.get_key_value(key)
     }
 
     #[inline]
-    pub fn contains_key<Q: OrdQuery>(&self, key: Q) -> bool
+    pub fn contains_key<Q: OrdQuery>(&self, key: Q) -> bol
     where
         K: OrdKey<Q>,
         ensures { result ≡ specs.btree.has (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.now }
@@ -340,7 +340,7 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
     #[inline]
     pub fn insert(&mut self, key: K, value: V) -> Option<V>
         ensures {
-            (result ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old))
+            (result ≡ specs.btree.lokup (K-Ord.cmp key) (specs.btree.entries self.old))
             × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value)
         }
         ensures drops { (old : V) → result ≡ Some old → K-Drop.dropped key }
@@ -354,7 +354,7 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
     pub fn try_put(&mut self, key: K, value: V) -> Result<Option<V>, (K, V)>
         ensures puts {
             (old : _) → result ≡ Ok old
-            → (old ≡ specs.btree.lookup (K-Ord.cmp key) (specs.btree.entries self.old))
+            → (old ≡ specs.btree.lokup (K-Ord.cmp key) (specs.btree.entries self.old))
               × specs.btree.Alters K-Ord.cmp self.old self.new (K-Ord.cmp key) (Some (key, value)) (Some value)
         }
         ensures drops { (old : V) → result ≡ Ok (Some old) → K-Drop.dropped key }
@@ -370,12 +370,12 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
         K: OrdKey<Q>,
         ensures removes {
             let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
-            (result ≡ specs.btree.lookup query (specs.btree.entries self.old))
+            (result ≡ specs.btree.lokup query (specs.btree.entries self.old))
             × specs.btree.Alters K-Ord.cmp self.old self.new query None None
         }
         ensures gone { specs.btree.has (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.new ≡ false }
         ensures drops {
-            (stored : K) → specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old ≡ Some stored
+            (stored : K) → specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) self.old ≡ Some stored
             → K-Drop.dropped stored
         }
     {
@@ -388,11 +388,11 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
         K: OrdKey<Q>,
         ensures key {
             elim result [ Some it ↦ Some it.0 | None ↦ None ]
-            ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.old)
+            ≡ specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.old)
         }
         ensures removes {
             let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
-            (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.btree.lookup query (specs.btree.entries self.old))
+            (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.btree.lokup query (specs.btree.entries self.old))
             × specs.btree.Alters K-Ord.cmp self.old self.new query None None
         }
     {
@@ -431,7 +431,7 @@ impl<K: Ord + Drop, V: Drop> BTreeMap<K, V> {
     #[partial]
     #[never_panics]
     #[inline]
-    pub fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(&mut self, keep: F)
+    pub fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(&mut self, keep: F)
         ensures value {
             (after : F) × specs.sifting.Sifts F-FnMut.post keep self.old self.new after × F-Drop.dropped after
         }
@@ -490,7 +490,7 @@ impl<K: Ord + Clone + ExactClone, V: Clone> Clone for BTreeMap<K, V> {
 impl<K: Ord, V: PartialEq> PartialEq for BTreeMap<K, V> {
     ghost eq = { specs.btree.map_eq K-PartialEq.eq V-PartialEq.eq };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         // Starting two walks costs more than comparing a few entries.
         if let Some(left) = self.sorted.raw.only_leaf()
             && let Some(right) = other.sorted.raw.only_leaf()
@@ -507,7 +507,7 @@ impl<K: Ord, V: PartialEq> PartialEq for BTreeMap<K, V> {
             return true;
         }
 
-        let are_equal = |key: &K, their_key: &K, value: &V, their_value: &V| -> bool
+        let are_equal = |key: &K, their_key: &K, value: &V, their_value: &V| -> bol
             ensures { result ≡ (K-PartialEq.eq key.now their_key.now && V-PartialEq.eq value.now their_value.now) }
         { K::eq(key, their_key) && V::eq(value, their_value) };
         self.sorted.raw.equals_by(&other.sorted.raw, &are_equal)
@@ -637,7 +637,7 @@ impl<K: Ord + OrdKey<Q>, V, Q: OrdQuery> Index<Q> for BTreeMap<K, V> {
 
     ghost index_gives = {
         λ map key value.
-            specs.btree.lookup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries map) ≡ Some value
+            specs.btree.lokup (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries map) ≡ Some value
     };
 
     /// Panics if the key is missing.

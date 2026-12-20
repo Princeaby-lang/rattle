@@ -70,7 +70,7 @@ mod Std where
       IsLinearPreorder, LawfulOrderLeftLeaningMax, LawfulOrderLeftLeaningMin, LawfulOrderLt
   pub from mathlib.Core.Data.Order.Lemmas.Std use le_refl, le_trans, not-le, not-leᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Data.Order.MinMaxOn use min_on, min_on-id, max_on
 
 pub mod List where
@@ -86,7 +86,7 @@ pub mod List where
     min_on f l h =
         (elim l as (λ x. x ≭ [] → α) [
           | [] ↦ λ h. False.elim (absurd (out_false (h ⬝ in_refl)))
-          | x ∷ xs ↦ λ _. foldl (Root.min_on f) x xs
+          | x ∷ xs ↦ λ _. foldl (Rot.min_on f) x xs
         ])
           (enc h)
 
@@ -108,7 +108,7 @@ pub mod List where
     -- The property that `min_on?` is the first minimizer in the list is guaranteed by the lemma
     -- `List.get_elem-get-min_idx_on?`
     unfoldable pub min_on? : ⦃leβ : Le β⦄ ⦃dβ : DecidableLe β⦄ (f : α → β) (l : List α) → Option α
-    min_on? f l = elim l [ [] ↦ none | x ∷ xs ↦ some (foldl (Root.min_on f) x xs) ]
+    min_on? f l = elim l [ [] ↦ none | x ∷ xs ↦ some (foldl (Rot.min_on f) x xs) ]
 
     -- Returns an element of `l` that maximizes `f`. If `x, y` are such that
     -- `f x ≡ f y`, it returns whichever comes first in the list. Returns `none` if the list is
@@ -134,19 +134,19 @@ pub mod List where
       ⦃dβ : DecidableLe β⦄ where
     pub min_on-cons : ⦃lpβ : Std.IsLinearPreorder β⦄ {x : α} {xs : List α} {f : α → β}
         → min_on f (x ∷ xs) min_on-cons-cons-ne-nil
-          ≡ dite (xs ≡ᵖ []) (λ _. x) λ h. Root.min_on f x (min_on f xs (dec h))
+          ≡ dite (xs ≡ᵖ []) (λ _. x) λ h. Rot.min_on f x (min_on f xs (dec h))
     unfolding min_on foldl
     min_on-cons {xs = []} = refl
     min_on-cons {xs = y ∷ xs'} = simp (foldl-cons, foldl_assoc)
 
     pub min_on-cons-cons : {a b : α} {l : List α} {f : α → β}
         → min_on f (a ∷ b ∷ l) (unfold law in λ h. cc only h)
-          ≡ min_on f (Root.min_on f a b ∷ l) unfold law in λ h. cc only h
+          ≡ min_on f (Rot.min_on f a b ∷ l) unfold law in λ h. cc only h
     unfolding min_on foldl
     min_on-cons-cons = refl
 
     pub min_on-cons-cons-nil :
-        {a b : α} {f : α → β} → min_on f [ a, b ] (unfold law in λ h. cc only h) ≡ Root.min_on f a b
+        {a b : α} {f : α → β} → min_on f [ a, b ] (unfold law in λ h. cc only h) ≡ Rot.min_on f a b
     unfolding min_on foldl
     min_on-cons-cons-nil = refl
 
@@ -156,7 +156,7 @@ pub mod List where
       → min_on id xs h ≡ min xs h
   unfolding min_on min
   min_on-id {xs = []} h = absurd (h refl)
-  min_on-id {xs = x ∷ xs} h = ap (λ g. foldl g x xs) (fun_ext λ a. fun_ext λ b. Root.min_on-id)
+  min_on-id {xs = x ∷ xs} h = ap (λ g. foldl g x xs) (fun_ext λ a. fun_ext λ b. Rot.min_on-id)
 
   mod _ {ℓ κ} {β : Type ℓ} ⦃cβ : Coded β⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃leβ : Le β⦄
       ⦃dβ : DecidableLe β⦄ where
@@ -306,7 +306,7 @@ pub mod List where
     pub min_on-append :
         ⦃lpβ : Std.IsLinearPreorder β⦄ {xs ys : List α} {f : α → β} (hxs : xs ≢ []) (hys : ys ≢ [])
         → min_on f (xs ++ ys) (unfold law in simp (append-eq-nil_iff, ↔-false hxs, logic) tt)
-          ≡ Root.min_on f (min_on f xs hxs) (min_on f ys hys)
+          ≡ Rot.min_on f (min_on f xs hxs) (min_on f ys hys)
     unfolding min_on foldl
     min_on-append {xs = []} hxs hys = absurd (hxs refl)
     min_on-append {xs = x ∷ xs} {ys = []} hxs hys = absurd (hys refl)
@@ -394,20 +394,20 @@ pub mod List where
         ⦃leβ : Le β⦄ ⦃dβ : DecidableLe β⦄ ⦃lpβ : Std.IsLinearPreorder β⦄ {x : α} {xs : List α}
         {f : α → β}
         → max_on f (x ∷ xs) min_on-cons-cons-ne-nil
-          ≡ dite (xs ≡ᵖ []) (λ _. x) λ h. Root.max_on f x (max_on f xs (dec h))
+          ≡ dite (xs ≡ᵖ []) (λ _. x) λ h. Rot.max_on f x (max_on f xs (dec h))
     unfolding mathlib.Core.Data.Order.MinMaxOn.max_on max_on
     max_on-cons ⦃leβ⦄ = min_on-cons ⦃leβ = Le.opposite leβ⦄
 
     pub max_on-cons-cons : ⦃leβ : Le β⦄ ⦃dβ : DecidableLe β⦄ {a b : α} {l : List α} {f : α → β}
         → max_on f (a ∷ b ∷ l) (unfold law in λ h. cc only h)
-          ≡ max_on f (Root.max_on f a b ∷ l) unfold law in λ h. cc only h
+          ≡ max_on f (Rot.max_on f a b ∷ l) unfold law in λ h. cc only h
     unfolding mathlib.Core.Data.Order.MinMaxOn.max_on max_on
     max_on-cons-cons ⦃leβ⦄ = min_on-cons-cons ⦃leβ = Le.opposite leβ⦄
 
   pub max_on-cons-cons-nil {ℓ κ} :
       {β : Type ℓ} ⦃cβ : Coded β⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃leβ : Le β⦄ ⦃dβ : DecidableLe β⦄
       {a b : α} {f : α → β}
-      → max_on f [ a, b ] (unfold law in λ h. cc only h) ≡ Root.max_on f a b
+      → max_on f [ a, b ] (unfold law in λ h. cc only h) ≡ Rot.max_on f a b
   max_on-cons-cons-nil = max_on-cons-cons ∙ max_on-singleton
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -502,7 +502,7 @@ pub mod List where
 
       pub max_on-append : {ys : List α} {f : α → β} (hxs : xs ≢ []) (hys : ys ≢ [])
           → max_on f (xs ++ ys) (unfold law in simp (append-eq-nil_iff, ↔-false hxs, logic) tt)
-            ≡ Root.max_on f (max_on f xs hxs) (max_on f ys hys)
+            ≡ Rot.max_on f (max_on f xs hxs) (max_on f ys hys)
       unfolding mathlib.Core.Data.Order.MinMaxOn.max_on max_on
       max_on-append hxs hys = min_on-append ⦃leβ = Le.opposite leβ⦄ hxs hys
 
@@ -576,7 +576,7 @@ pub mod List where
     min_on?-cons-eq-some-min_on = refl
 
     pub min_on?-cons : ⦃lpβ : Std.IsLinearPreorder β⦄ {f : α → β} {x : α} {xs : List α}
-        → min_on? f (x ∷ xs) ≡ some (Option.elim (min_on? f xs) x (Root.min_on f x))
+        → min_on? f (x ∷ xs) ≡ some (Option.elim (min_on? f xs) x (Rot.min_on f x))
     unfolding min_on? foldl Option.elim
     min_on?-cons {xs = []} = refl
     min_on?-cons {xs = cons y ys} = ap some (foldl_assoc {l = ys})
@@ -670,7 +670,7 @@ pub mod List where
           min_on?-replicate ∙ ite-eq_right (λ e. Nat.ne-zero_of_lt h (dec e)) {t = none-at}
 
       pub min_on?-append : ⦃lpβ : Std.IsLinearPreorder β⦄ (xs ys : List α) (f : α → β)
-          → min_on? f (xs ++ ys) ≡ Option.merge (Root.min_on f) (min_on? f xs) (min_on? f ys)
+          → min_on? f (xs ++ ys) ≡ Option.merge (Rot.min_on f) (min_on? f xs) (min_on? f ys)
       unfolding min_on? foldl Option.merge
       min_on?-append [] [] f = refl
       min_on?-append [] (y ∷ ys) f = refl
@@ -700,7 +700,7 @@ pub mod List where
       max_on?-cons-eq-some-max_on = min_on?-cons-eq-some-min_on ⦃leβ = Le.opposite leβ⦄
 
       pub max_on?-cons : ⦃lpβ : Std.IsLinearPreorder β⦄ {f : α → β} {x : α} {xs : List α}
-          → max_on? f (x ∷ xs) ≡ some (Option.elim (max_on? f xs) x (Root.max_on f x))
+          → max_on? f (x ∷ xs) ≡ some (Option.elim (max_on? f xs) x (Rot.max_on f x))
       unfolding mathlib.Core.Data.Order.MinMaxOn.max_on max_on?
       max_on?-cons = min_on?-cons ⦃leβ = Le.opposite leβ⦄
 
@@ -774,7 +774,7 @@ pub mod List where
     max_on?-replicate_of_pos h = min_on?-replicate_of_pos ⦃leβ = Le.opposite leβ⦄ h
 
     pub max_on?-append : ⦃lpβ : Std.IsLinearPreorder β⦄ (xs ys : List α) (f : α → β)
-        → max_on? f (xs ++ ys) ≡ Option.merge (Root.max_on f) (max_on? f xs) (max_on? f ys)
+        → max_on? f (xs ++ ys) ≡ Option.merge (Rot.max_on f) (max_on? f xs) (max_on? f ys)
     unfolding mathlib.Core.Data.Order.MinMaxOn.max_on max_on?
     max_on?-append xs ys f = min_on?-append ⦃leβ = Le.opposite leβ⦄ xs ys f
 

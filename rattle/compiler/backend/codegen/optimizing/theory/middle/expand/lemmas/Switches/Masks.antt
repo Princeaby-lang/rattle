@@ -5,8 +5,8 @@
 -- rows that are left.
 from Prim.Native.Nat use bit_or, min, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.bits_theory.specs.Lemmas.Bit use bit-pow, bit-zero, bit_or_lem
-from Rattle.expand_theory.specs.Choosing use
-    Chooses, Going, InReach, Inserted, Inside, Leads, Learns, Marks, Placed, Rebased, Rising,
+from Rattle.expand_theory.specs.Chosing use
+    Choses, Going, InReach, Inserted, Inside, Leads, Learns, Marks, Placed, Rebased, Rising,
     SameBelow, SetOf, Settled, Sifted, Sifts, Stays, Without, case_at, cases_of, else_of, has_gaps,
     hits, key_at, slot, sorted_from, to_at
 from Rattle.expand_theory.specs.Lemmas.Parked use patched
@@ -35,17 +35,17 @@ from Rattle.mid.types use
     BinOp, Cond, Func, Inst, Operand, Otherwise, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Bits use bit_at
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, none, some, some-injective
@@ -56,8 +56,8 @@ pub hits-Lacks : (o : Func) (first n to x : ℕ)
     → first + n ≤ length o.cases
     → Lacks o first n x
     → hits (cases_of o (run first n)) to x ≡ false
-hits-Lacks o first zero to x room lacks = refl
-hits-Lacks o first (suc n) to x room lacks =
+hits-Lacks o first zero to x rom lacks = refl
+hits-Lacks o first (suc n) to x rom lacks =
     rw (cases_step o first n omega,
         false_unless_Passes (eqb (key_at o first) x)
           λ t. lacks first omega omega (eq_of_Passes-eqb _ _ t))
@@ -70,8 +70,8 @@ pub hits_found : (o : Func) (first n to x i : ℕ)
     → key_at o i ≡ x
     → Lacks o first (i - first) x
     → hits (cases_of o (run first n)) to x ≡ eqb (to_at o i) to
-hits_found o first zero to x i room far near is before = absurd omega
-hits_found o first (suc n) to x i room far near is before = elim (ℕ_discrete first i) [
+hits_found o first zero to x i rom far near is before = absurd omega
+hits_found o first (suc n) to x i rom far near is before = elim (ℕ_discrete first i) [
   | yes same ↦
       rw (cases_step o first n omega, same, is, true_of_Passes (eqb x x) (Passes-eqb_self x)) refl
   | no other ↦
@@ -86,7 +86,7 @@ hits_target :
 hits_target [] to x d e = absurd (true≢false (sym e))
 hits_target (c ∷ cs) to x d e = by (eqb c.0 x) (hits_target cs to x d) e
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (hits cs to x ≡ true → target cs d x ≡ some to)
         → cond b (eqb c.1 to) (hits cs to x) ≡ true
         → cond b (some c.1) (target cs d x) ≡ some to
@@ -98,7 +98,7 @@ hits_before :
 hits_before [] ys to x e = refl
 hits_before (c ∷ cs) ys to x e = by (eqb c.0 x) (hits_before cs ys to x) e
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (hits (cs ++ ys) to x ≡ false → hits cs to x ≡ false)
         → cond b (eqb c.1 to) (hits (cs ++ ys) to x) ≡ false
         → cond b (eqb c.1 to) (hits cs to x) ≡ false
@@ -111,12 +111,12 @@ target_passed : (xs : List (ℕ × ℕ)) (k to x : ℕ) (d : Option ℕ)
     → target (xs ++ (k, to) ∷ []) d x ≡ target xs d x
 target_passed [] k to x d e = by (eqb k x) e
   where
-    by : (b : Bool) → cond b (eqb to to) false ≡ false → cond b (some to) d ≡ d
+    by : (b : Bol) → cond b (eqb to to) false ≡ false → cond b (some to) d ≡ d
     by true h = absurd (true≢false (sym (true_of_Passes (eqb to to) (Passes-eqb_self to)) ∙ h))
     by false h = refl
 target_passed (c ∷ cs) k to x d e = by (eqb c.0 x) (target_passed cs k to x d) e
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → (hits (cs ++ (k, to) ∷ []) to x ≡ false → target (cs ++ (k, to) ∷ []) d x ≡ target cs d x)
         → cond b (eqb c.1 to) (hits (cs ++ (k, to) ∷ []) to x) ≡ false
         → cond b (some c.1) (target (cs ++ (k, to) ∷ []) d x) ≡ cond b (some c.1) (target cs d x)
@@ -147,12 +147,12 @@ pub Sifting-keep : (o₀ o o' : Func) (r : Run) (to k : ℕ) (c : Case)
     → Whole o'
     → Inserted o₀.ncases c o o'
     → Sifting o₀ r to o' (suc k)
-Sifting-keep o₀ o o' r to k c room is (before, (same, rows), settled, targets) whole' inserted =
+Sifting-keep o₀ o o' r to k c rom is (before, (same, rows), settled, targets) whole' inserted =
     let (w, (same', rows'), more) = inserted whole' in
     let (settled', targets') = more settled in
     let xs = cases_of o₀ (run r.first k) in
     let split : cases_of o₀ (run r.first (suc k)) ≡ xs ++ pair c ∷ [] =
-      rw is (cases_last o₀ r.first k room) in
+      rw is (cases_last o₀ r.first k rom) in
     (before, (same' ∙ rw same refl, λ i l. rows' i l ∙ rows i l), settled',
       λ d x e.
         let early = hits_before xs [ pair c ] to x (rw split at e) in
@@ -164,11 +164,11 @@ pub Sifting-pass : (o₀ o : Func) (r : Run) (to k : ℕ)
     → to_at o₀ (r.first + k) ≡ to
     → Sifting o₀ r to o k
     → Sifting o₀ r to o (suc k)
-Sifting-pass o₀ o r to k room is (before, same, settled, targets) =
+Sifting-pass o₀ o r to k rom is (before, same, settled, targets) =
     let xs = cases_of o₀ (run r.first k) in
     let key = key_at o₀ (r.first + k) in
     let split : cases_of o₀ (run r.first (suc k)) ≡ xs ++ (key, to) ∷ [] =
-      cases_last o₀ r.first k room ∙ ap (λ (t : ℕ). xs ++ (key, t) ∷ []) is in
+      cases_last o₀ r.first k rom ∙ ap (λ (t : ℕ). xs ++ (key, t) ∷ []) is in
     (before, same, settled,
       λ d x e.
         let late : hits (xs ++ (key, to) ∷ []) to x ≡ false = rw split at e in
@@ -190,19 +190,19 @@ Without-of o₀ o r rest to sized₀ sized all more first_is len_is =
         (rw is settled.1, λ d x e. rw is (targets d x e)))
 
 -- ---- the bits of a mask
-pub Marks-none : (P : ℕ → Bool) → Marks 0 0 P
+pub Marks-none : (P : ℕ → Bol) → Marks 0 0 P
 Marks-none P j =
     bit-zero j ∙ rw (false_unless_Passes (ltb j 0) λ t. omega (lt_of_Passes-ltb j 0 t)) refl
 
-or_none : (a : Bool) → (a || false) ≡ a
+or_none : (a : Bol) → (a || false) ≡ a
 or_none true = refl
 or_none false = refl
 
-or_all : (a : Bool) → (a || true) ≡ true
+or_all : (a : Bol) → (a || true) ≡ true
 or_all true = refl
 or_all false = refl
 
-and_none : (a : Bool) → (a && false) ≡ false
+and_none : (a : Bol) → (a && false) ≡ false
 and_none true = refl
 and_none false = refl
 
@@ -216,7 +216,7 @@ below_next j k apart = elim (dec_lt j k) [
 ]
 
 pub Marks-set :
-    (m k : ℕ) (P : ℕ → Bool) → P k ≡ true → Marks k m P → Marks (k + 1) (bit_or m (2 ^ k)) P
+    (m k : ℕ) (P : ℕ → Bol) → P k ≡ true → Marks k m P → Marks (k + 1) (bit_or m (2 ^ k)) P
 Marks-set m k P here h j =
     bit_or_lem m (2 ^ k) j ∙ ap (λ t. bit_at m j || t) (bit-pow k j) ∙ elim (ℕ_discrete j k) [
       | yes e ↦
@@ -228,7 +228,7 @@ Marks-set m k P here h j =
             (or_none (bit_at m j) ∙ h j)
     ]
 
-pub Marks-clear : (m k : ℕ) (P : ℕ → Bool) → P k ≡ false → Marks k m P → Marks (k + 1) m P
+pub Marks-clear : (m k : ℕ) (P : ℕ → Bol) → P k ≡ false → Marks k m P → Marks (k + 1) m P
 Marks-clear m k P here h j = h j ∙ elim (ℕ_discrete j k) [
   | yes e ↦ rw (e, here) (and_none (ltb k k) ∙ sym (and_none (ltb k (k + 1))))
   | no e ↦ rw (below_next j k e) refl
@@ -267,10 +267,10 @@ pub SetOf-of : (o : Func) (r : Run) (to least m : ℕ)
     → key_at o (r.first + r.len - 1) < least + 63
     → Marks 63 m (λ j. hits (cases_of o r) to (least + j))
     → SetOf (cases_of o r) to least m
-SetOf-of o r to least m room rising some_rows low high marks =
+SetOf-of o r to least m rom rising some_rows low high marks =
     let cs = cases_of o r in
     let keyed : (x l : ℕ) → target cs none x ≡ some l → InReach least x =
-      λ x l e. let k = keyed_between o r x l room rising some_rows e in (omega k.0, omega k.1) in
+      λ x l e. let k = keyed_between o r x l rom rising some_rows e in (omega k.0, omega k.1) in
     (λ x.
         in_reach least x (bit_at m (slot least x) ≡ hits cs to x)
           (λ inside.
@@ -505,7 +505,7 @@ going_on : (cs : List (ℕ × ℕ)) (ot : Otherwise) (least x l : ℕ)
 going_on cs Otherwise.Stuck least x l keyed picked flat = keyed x l picked
 going_on cs (Otherwise.Goto g) least x l keyed picked flat = absurd (true≢false flat)
 
-pub Chooses-set :
+pub Choses-set :
     (o o₁ g g₁ g₂ o' : Func) (h : ℕ) (on : Reg) (ot : Otherwise) (r rest : Run) (lo hi least m : ℕ)
     (t : Test) (to other : Label)
     → SetOf (cases_of o r) to.id least m
@@ -515,8 +515,8 @@ pub Chooses-set :
     → Leads g₁ g₂ on.id ot rest lo hi other.id
     → Stays g₁ g₂ g₁.nblocks
     → (o' ≡ patched g₂ h (Term.Branch t to other))
-    → Chooses o o' h on.id ot r lo hi
-Chooses-set o o₁ g g₁ g₂ o' h on ot r rest lo hi least m t to other members without sifted parking
+    → Choses o o' h on.id ot r lo hi
+Choses-set o o₁ g g₁ g₂ o' h on ot r rest lo hi least m t to other members without sifted parking
       leg stays at whole =
     let w₂ : Whole g₂ = rw at at whole in
     let y = leg w₂ in

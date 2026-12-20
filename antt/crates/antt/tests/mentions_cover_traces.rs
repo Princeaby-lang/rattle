@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The premise of the parallel checker's readiness rule (`docs/parallelism.md`, stage two): an
-//! item may be checked as soon as everything its terms MENTION is published, because everything
+//! item may be checked as son as everything its terms MENTION is published, because everything
 //! its check can read — its recorded trace — lies within those items, the items they mention,
 //! transitively, and the built-in prelude. `Globals` holds every admission to it in debug builds;
 //! this test runs it explicitly, in whatever profile the tests are built in, over every fixture,
@@ -11,7 +11,7 @@
 
 use std::path::{Path, PathBuf};
 
-fn antt_root() -> PathBuf {
+fn antt_rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
@@ -33,10 +33,10 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 #[test]
 fn every_trace_stays_within_the_items_mentions() {
     antt_terms::with_large_stack(|stack| {
-        let root = antt_root();
+        let rot = antt_rot();
         let mut files = Vec::new();
-        walk(&root.join("fixtures"), &mut files);
-        walk(&root.join("bench"), &mut files);
+        walk(&rot.join("fixtures"), &mut files);
+        walk(&rot.join("bench"), &mut files);
         assert!(files.len() > 50, "found only {} files", files.len());
         let mut items = 0usize;
         let mut failures = String::new();

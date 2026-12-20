@@ -14,11 +14,11 @@ from RattleChecker.Generics.Meets {𝓁} use stated_bounds, stated_bounds_hold
 from RattleChecker.Goals {𝓁} use CallClauses, clauses_of
 from RattleChecker.Meaning {𝓁} use
     BoundsHold, CallLaw, CalleeLaws, DropLaw, ForEachBelow, HasPostcondition, HasScratch,
-    InPlaceLaw, ListedLaws, LoopLaw, MeetsBounds, Moment, PinnedLaw, Scene, TypeMeaning, context_at,
+    InPlaceLaw, ListedLaws, LopLaw, MeetsBounds, Moment, PinnedLaw, Scene, TypeMeaning, context_at,
     fixing, known_lifetimes, lifetime_for, meaning_of, typed_operands, with_frame, with_scratch,
     with_storages, without_dangling
-from RattleChecker.Proofs.Invariant {𝓁} use with_typed
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Invariant {𝓁} use with_typed
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Tables {𝓁} use
     CalleeInfo, PointerUse, Starring, Tables, call_rest, call_statement, callee, is_in_place,
     is_well_formed, takes_pinned
@@ -39,7 +39,7 @@ from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, listed, nil, pair
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use non_null_type
@@ -48,10 +48,10 @@ from RattleSep.Statements.Control {𝓁} use
     Position, about, before_body, in_function, settled, to_go_on, to_return
 from RattleSep.Statements.Symbolic use Assigned, Typed, types_of, values_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, first, forget, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, finish, have, held, hypothesis, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Observing use observed_both, observed_mono, observed_possible
@@ -68,10 +68,10 @@ from RattleTyping.Rules.Calls {𝓁} use operand_models, operand_types, operand_
 from RattleTyping.Rules.Calls.Callees {𝓁} use
     AllLast, CallGoals, IsUnder, Requirement, by_invoke, call_with_models, drop_in_place, given_out,
     invoke_in_place, no_requirement, requirement, thread_back, thread_out, with_result
-from RattleTyping.Rules.Goals {𝓁} use by_result, by_result*, left_behind, may_loop, recall_total
+from RattleTyping.Rules.Goals {𝓁} use by_result, by_result*, left_behind, may_lop, recall_total
 from RattleTyping.Values {𝓁} use Later
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Option use Option, none, some
@@ -109,13 +109,13 @@ pub not_in_place : (it : Receiver) → is_in_place it ≡ false → as_a_value �
 not_in_place as_a_value _ = refl
 not_in_place (in_place _) e = never_both e refl
 
-pub named_in_place : {may_be_pinned : Bool} (it : CalleeInfo)
+pub named_in_place : {may_be_pinned : Bol} (it : CalleeInfo)
     → in_place may_be_pinned ≡ it.receiver
     → none ≡ cond (is_in_place it.receiver) none it.pointer_use
 named_in_place it e i = cond (is_in_place (e i)) none it.pointer_use
 
 pub some_place :
-    (it : Receiver) → is_in_place it ≡ true → (may_be_pinned : Bool) × (in_place may_be_pinned ≡ it)
+    (it : Receiver) → is_in_place it ≡ true → (may_be_pinned : Bol) × (in_place may_be_pinned ≡ it)
 some_place as_a_value e = never_both refl e
 some_place (in_place may_be_pinned) _ = (may_be_pinned, refl)
 
@@ -379,7 +379,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         let clauses : claimed ≡ clauses_for G f κ = is_listed ∙ λ i. (d i).4
         let same_types : [ non_null_type ] ≡ c.parameters =
             (λ i. passed_as (receiver i) (concretes (typed i))) ∙ λ i. (d i).1.1
-        have [ "tools" ] [ "alive", "dead" ] itself
+        have [ "tols" ] [ "alive", "dead" ] itself
         have [ "others" ] [ "given", "others" ] (given_out G Z.typing Γ (is_under now))
         have [ "place" ] [ "place", "starred" ] (
             alone
@@ -409,7 +409,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
             along (λ (b : Passing). mean (fleft b.0 b.1 a.values (fown it.result z.1 z.0)))
               (sym form)
             ⨾ first _)
-        have [ "alive", "dead" ] [ "tools" ] itself
+        have [ "alive", "dead" ] [ "tols" ] itself
         have [ "facts" ] [ "facts" ] (
             along (λ (own : CallClauses). observed λ π. Γ.Facts π × own.Ensures π a.models z.1)
               (sym clauses))
@@ -451,8 +451,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         (laws_from account (λ i. i) callees
           (λ n i. clauses_of (record Z.claims { calls = are_listed i }) account n) described)
 
-  pub loop_law : LoopLaw Z (IsWantedTotal G)
-  loop_law =
+  pub lop_law : LopLaw Z (IsWantedTotal G)
+  lop_law =
       let now : Moment = record {
         live = [];
         variables = [];
@@ -462,7 +462,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         guards = [];
         frame = none;
       } in
-      elim (may_loop G Z.typing (context_at Z now) (is_under now)) [
+      elim (may_lop G Z.typing (context_at Z now) (is_under now)) [
         | inl must ↦ inl must
         | inr it ↦ inr (it.0, λ _ _. entailed (mono itself it.1))
       ]
@@ -535,7 +535,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
         guards = [];
         frame = Z.frame [] [];
       })
-      update [ "tools", "variables" ] [ "tools", "rest" ] (take_it (atoms_of Γ ended))
+      update [ "tols", "variables" ] [ "tols", "rest" ] (take_it (atoms_of Γ ended))
       m ← obtain "rest" itself
       have [ "rest" ] [ "rest", "its model" ] itself
       have [ "facts", "its model" ] [ "facts", "variables" ]

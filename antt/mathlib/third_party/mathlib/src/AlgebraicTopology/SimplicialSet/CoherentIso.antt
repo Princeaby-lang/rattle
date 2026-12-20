@@ -40,7 +40,7 @@ use mathlib.Order.Hom.Lattice.OrderHomClass
 use mathlib.Order.RelIso.Basic.RelEmbedding
 from mathlib.Prelude.Algebra use Fin-has_of_nat, Nat-ne_zero_succ
 from mathlib.Prelude.Base use
-    Bool, Coded, dec, false, in_all, in_eq, in_refl, out_eq, refl, sym, true, ⇓, ◌≐◌, ◌≡◌, ⟦◌⟧
+    Bol, Coded, dec, false, in_all, in_eq, in_refl, out_eq, refl, sym, true, ⇓, ◌≐◌, ◌≡◌, ⟦◌⟧
 from mathlib.Prelude.Basic use Equiv-equiv_like-coe, Sigma, ◌ᵒᵖ₀
 from mathlib.Prelude.Category use
     Category, CategoryStruct-comp, ◌$₁◌, ◌ˢᵗ, ◌≅⟨◌⟩◌, ◌≫◌, ◌⟶⟨◌⟩◌, ◌⟹◌, ◌⥤◌, 𝟙⟨◌⟩
@@ -86,17 +86,17 @@ mod SimplexCategory where
     unfoldable pub from mathlib.AlgebraicTopology.SimplexCategory.Defs.SimplexCategory.Hom use
         mk, to_order_hom
 
--- This is the free-living isomorphism as the codiscrete category on `Bool`.
+-- This is the free-living isomorphism as the codiscrete category on `Bol`.
 abbrev pub WalkingIso {ℓ} : Type ℓ
-WalkingIso = Codiscrete (ULift Bool)
+WalkingIso = Codiscrete (ULift Bol)
 
 pub mod WalkingIso where
   abbrev pub coded {ℓ} : Coded (WalkingIso {ℓ})
   coded = Codiscrete.coded
 
-  -- The underlying type of `WalkingIso` is equivalent to `Bool`, since they both have 2 elements.
-  unfoldable pub equiv_bool {ℓ} : WalkingIso {ℓ} ≃ Bool
-  equiv_bool = Equiv.trans codiscrete_equiv Equiv.ulift
+  -- The underlying type of `WalkingIso` is equivalent to `Bol`, since they both have 2 elements.
+  unfoldable pub equiv_bol {ℓ} : WalkingIso {ℓ} ≃ Bol
+  equiv_bol = Equiv.trans codiscrete_equiv Equiv.ulift
 
   -- The domain of the isomorphism
   abbrev pub zero {ℓ} : WalkingIso {ℓ}
@@ -107,17 +107,17 @@ pub mod WalkingIso where
   one = record { as' = record { lower = true } }
 
   -- The isomorphism between `zero` and `one` in `WalkingIso`.
-  unfoldable pub iso {ℓ} : zero ≅⟨ Codiscrete.category (ULift {ℓ, 0} Bool) ⟩ one
+  unfoldable pub iso {ℓ} : zero ≅⟨ Codiscrete.category (ULift {ℓ, 0} Bol) ⟩ one
   iso = Codiscrete.iso zero one
 
-  pub eq-iso-hom {ℓ} : (f : zero ⟶⟨ Codiscrete.category (ULift {ℓ, 0} Bool) ⟩ one) → f ≡ iso.hom
+  pub eq-iso-hom {ℓ} : (f : zero ⟶⟨ Codiscrete.category (ULift {ℓ, 0} Bol) ⟩ one) → f ≡ iso.hom
   eq-iso-hom f = Codiscrete.eq-iso-hom f
 
-  pub eq-iso-inv {ℓ} : (f : one ⟶⟨ Codiscrete.category (ULift {ℓ, 0} Bool) ⟩ zero) → f ≡ iso.inv
+  pub eq-iso-inv {ℓ} : (f : one ⟶⟨ Codiscrete.category (ULift {ℓ, 0} Bol) ⟩ zero) → f ≡ iso.inv
   eq-iso-inv f = Codiscrete.eq-iso-inv f
 
   mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄
-      (F : Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞) where
+      (F : Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞) where
     -- Functors out of `WalkingIso` define isomorphisms in the target category.
     unfoldable pub to_iso : F.obj zero ≅⟨ 𝒞 ⟩ F.obj one
     to_iso = Functor.map_iso F iso
@@ -154,7 +154,7 @@ pub mod WalkingIso where
   -- From an isomorphism in a category, we can build a functor out of `WalkingIso` to
   -- that category.
   abbrev pub from_iso {ℓ κ μ} : {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (e : X ≅⟨ 𝒞 ⟩ Y)
-      → Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞
+      → Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞
   from_iso {C} ⦃𝒞⦄ {X} {Y} e = record {
     obj = o;
     map = λ x y f. m x y f;
@@ -166,7 +166,7 @@ pub mod WalkingIso where
       o = rec {motive = λ _. C} X Y
 
       Hm : WalkingIso {μ} → WalkingIso {μ} → Type 0
-      Hm x y = x ⟶⟨ Codiscrete.category (ULift Bool) ⟩ y
+      Hm x y = x ⟶⟨ Codiscrete.category (ULift Bol) ⟩ y
 
       H : WalkingIso {μ} → WalkingIso {μ} → Type κ
       H x y = Hm x y → o x ⟶⟨ 𝒞 ⟩ o y
@@ -210,24 +210,24 @@ pub mod WalkingIso where
     from_iso-one = refl
 
     pub from_iso-map-zero-zero {μ} :
-        (f : zero ⟶⟨ Codiscrete.category (ULift {μ, 0} Bool) ⟩ zero) → from_iso e $₁ f ≡ 𝟙⟨ 𝒞 ⟩ X
+        (f : zero ⟶⟨ Codiscrete.category (ULift {μ, 0} Bol) ⟩ zero) → from_iso e $₁ f ≡ 𝟙⟨ 𝒞 ⟩ X
     from_iso-map-zero-zero f = refl
 
     pub from_iso-hom {μ} :
-        (f : zero ⟶⟨ Codiscrete.category (ULift {μ, 0} Bool) ⟩ one) → from_iso e $₁ f ≡ e.hom
+        (f : zero ⟶⟨ Codiscrete.category (ULift {μ, 0} Bol) ⟩ one) → from_iso e $₁ f ≡ e.hom
     from_iso-hom f = refl
 
     pub from_iso-inv {μ} :
-        (f : one ⟶⟨ Codiscrete.category (ULift {μ, 0} Bool) ⟩ zero) → from_iso e $₁ f ≡ e.inv
+        (f : one ⟶⟨ Codiscrete.category (ULift {μ, 0} Bol) ⟩ zero) → from_iso e $₁ f ≡ e.inv
     from_iso-inv f = refl
 
     pub from_iso-map-one-one {μ} :
-        (f : one ⟶⟨ Codiscrete.category (ULift {μ, 0} Bool) ⟩ one) → from_iso e $₁ f ≡ 𝟙⟨ 𝒞 ⟩ Y
+        (f : one ⟶⟨ Codiscrete.category (ULift {μ, 0} Bol) ⟩ one) → from_iso e $₁ f ≡ 𝟙⟨ 𝒞 ⟩ Y
     from_iso-map-one-one f = refl
 
   -- An equivalence between the type of `WalkingIso`s in `C` and the type of isomorphisms in `C`.
   unfoldable pub equiv {ℓ κ μ} : {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C)
-      → Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞 ≃ Sigma λ (X : C). Sigma λ (Y : C). X ≅⟨ 𝒞 ⟩ Y
+      → Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞 ≃ Sigma λ (X : C). Sigma λ (Y : C). X ≅⟨ 𝒞 ⟩ Y
   unfolding to_iso
   equiv 𝒞 =
       let instance i𝒞 = 𝒞 in
@@ -235,21 +235,21 @@ pub mod WalkingIso where
         (λ p. from_iso p.snd.snd) (in_all λ F. in_eq (Functor.ext (ob F) (mp F)))
         (in_all λ _. in_refl)
     where
-      ob : (F : Codiscrete.category (ULift Bool) ⥤ 𝒞) (X : WalkingIso {μ})
+      ob : (F : Codiscrete.category (ULift Bol) ⥤ 𝒞) (X : WalkingIso {μ})
           → (from_iso ⦃𝒞 = _⦄ (to_iso ⦃𝒞 = _⦄ F)).obj X ≡ F.obj X
       ob F X = rec {motive = λ X. (from_iso ⦃𝒞 = _⦄ (to_iso ⦃𝒞 = _⦄ F)).obj X ≡ F.obj X} refl refl X
 
-      P : (F : Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞) (X Y : WalkingIso {μ}) → Type κ
+      P : (F : Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞) (X Y : WalkingIso {μ}) → Type κ
       P F X Y =
           let instance j = 𝒞 in
-          (f : X ⟶⟨ Codiscrete.category (ULift Bool) ⟩ Y)
+          (f : X ⟶⟨ Codiscrete.category (ULift Bol) ⟩ Y)
           → from_iso (to_iso F) $₁ f
             ≡ eq_to_hom (𝒞 ˢᵗ) (in_eq (ob F X)) ≫ F $₁ f ≫ eq_to_hom (𝒞 ˢᵗ) (in_eq (sym (ob F Y)))
 
-      mp : (F : Codiscrete.category (ULift Bool) ⥤ 𝒞) (X Y : WalkingIso) → P F X Y
+      mp : (F : Codiscrete.category (ULift Bol) ⥤ 𝒞) (X Y : WalkingIso) → P F X Y
       mp F X Y =
           rec {motive = λ X. P F X Y} (rec {motive = λ Y. P F zero Y} zz zo Y)
-            (rec {motive = λ Y. P F one Y} oz oo Y) X
+            (rec {motive = λ Y. P F one Y} oz o Y) X
         where
           zz : P F zero zero
           zz f =
@@ -265,8 +265,8 @@ pub mod WalkingIso where
           oz f =
               let instance j = 𝒞 in simp (eq_to_hom_refl, Category.id-comp, Category.comp-id) refl
 
-          oo : P F one one
-          oo f =
+          o : P F one one
+          o f =
               let instance j = 𝒞 in
               simp (eq_to_hom_refl, Category.id-comp, Category.comp-id, Codiscrete.eq-id f)
                 (sym (Functor.map-id F one))
@@ -274,7 +274,7 @@ pub mod WalkingIso where
 pub mod Sigma where
   unfoldable abbrev pub cast_zero {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃catα : Category {ℓ, κ} α⦄
-      {a : Codiscrete.category (ULift {μ, 0} Bool) ⥤ catα}
+      {a : Codiscrete.category (ULift {μ, 0} Bol) ⥤ catα}
       (x : Sigma λ (Y : α). (⟦ WalkingIso.equiv {ℓ, κ, μ} catα ⟧ a).fst ≅⟨ catα ⟩ Y)
       → Sigma λ (Y : α). a.obj WalkingIso.zero ≅⟨ catα ⟩ Y
   unfolding DFunLike.coe WalkingIso.equiv
@@ -283,14 +283,14 @@ pub mod Sigma where
 pub mod WalkingIso where
   unfoldable abbrev pub equiv_apply_snd-snd-cast {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃catα : Category {ℓ, κ} α⦄
-      {a : Codiscrete.category (ULift {μ, 0} Bool) ⥤ catα}
+      {a : Codiscrete.category (ULift {μ, 0} Bol) ⥤ catα}
       (x : a.obj zero ≅⟨ catα ⟩ (Sigma.cast_zero (⟦ equiv {ℓ, κ, μ} catα ⟧ a).snd).fst)
       → a.obj zero ≅⟨ catα ⟩ a.obj one
   unfolding DFunLike.coe equiv
   equiv_apply_snd-snd-cast x = x
 
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
-    pub equiv_apply_snd-snd {μ} : (F : Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞)
+    pub equiv_apply_snd-snd {μ} : (F : Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞)
         → equiv_apply_snd-snd-cast (Sigma.cast_zero (⟦ equiv {ℓ, κ, μ} 𝒞 ⟧ F).snd).snd ≡ to_iso F
     unfolding DFunLike.coe Sigma.cast_zero equiv
     equiv_apply_snd-snd F = refl
@@ -300,12 +300,12 @@ pub mod WalkingIso where
     unfolding DFunLike.coe equiv
     equiv_symm_apply p = refl
 
-    pub equiv_apply_fst {μ} : (F : Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞)
+    pub equiv_apply_fst {μ} : (F : Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞)
         → (⟦ equiv {ℓ, κ, μ} 𝒞 ⟧ F).fst ≡ F.obj zero
     unfolding DFunLike.coe equiv
     equiv_apply_fst F = refl
 
-    pub equiv_apply_snd-fst {μ} : (F : Codiscrete.category (ULift {μ, 0} Bool) ⥤ 𝒞)
+    pub equiv_apply_snd-fst {μ} : (F : Codiscrete.category (ULift {μ, 0} Bol) ⥤ 𝒞)
         → (Sigma.cast_zero (⟦ equiv {ℓ, κ, μ} 𝒞 ⟧ F).snd).fst ≡ F.obj one
     unfolding Sigma.cast_zero
     equiv_apply_snd-fst F = refl
@@ -314,15 +314,15 @@ pub mod SSet where
   -- The simplicial set that encodes a single isomorphism.
   -- Its n-simplices are formal compositions of arrows in WalkingIso.
   abbrev pub coherent_iso {ℓ} : SSet {ℓ}
-  coherent_iso = nerve (Codiscrete.category (ULift Bool))
+  coherent_iso = nerve (Codiscrete.category (ULift Bol))
 
   -- The source vertex of `coherent_iso`.
   unfoldable pub coherent_iso-x₀ {ℓ} : ((coherent_iso {ℓ}).obj (⦋ 0 ⦌ ᵒᵖ₀)).carrier
-  coherent_iso-x₀ = ComposableArrows.mk₀ (Codiscrete.category (ULift Bool)) WalkingIso.zero
+  coherent_iso-x₀ = ComposableArrows.mk₀ (Codiscrete.category (ULift Bol)) WalkingIso.zero
 
   -- The target vertex of `coherent_iso`.
   unfoldable pub coherent_iso-x₁ {ℓ} : ((coherent_iso {ℓ}).obj (⦋ 0 ⦌ ᵒᵖ₀)).carrier
-  coherent_iso-x₁ = ComposableArrows.mk₀ (Codiscrete.category (ULift Bool)) WalkingIso.one
+  coherent_iso-x₁ = ComposableArrows.mk₀ (Codiscrete.category (ULift Bol)) WalkingIso.one
 
   -- The forward edge of `coherent_iso`.
   unfoldable pub coherent_iso-hom {ℓ} : Edge {ℓ} {X = coherent_iso} coherent_iso-x₀ coherent_iso-x₁
@@ -380,9 +380,9 @@ pub mod SSet where
       SimplexCategory.δ WalkingIso.iso
   coherent_iso-hom_inv_id = record {
     simplex = ComposableArrows.mk₂ WalkingIso.iso.hom WalkingIso.iso.inv;
-    d₂' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bool)⦄ in_refl refl refl);
-    d₀' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bool)⦄ in_refl refl refl);
-    d₁' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bool)⦄ in_refl refl refl);
+    d₂' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bol)⦄ in_refl refl refl);
+    d₀' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bol)⦄ in_refl refl refl);
+    d₁' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bol)⦄ in_refl refl refl);
   }
 
   -- The backward and forward edge of `coherent_iso` compose to the identity.
@@ -401,9 +401,9 @@ pub mod SSet where
       SimplexCategory.δ WalkingIso.iso
   coherent_iso-inv_hom_id = record {
     simplex = ComposableArrows.mk₂ WalkingIso.iso.inv WalkingIso.iso.hom;
-    d₂' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bool)⦄ in_refl refl refl);
+    d₂' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bol)⦄ in_refl refl refl);
     d₀' = in_eq (ComposableArrows.ext₁ in_refl refl refl);
-    d₁' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bool)⦄ in_refl refl refl);
+    d₁' = in_eq (ComposableArrows.ext₁ ⦃𝒞 = Codiscrete.category (ULift Bol)⦄ in_refl refl refl);
   }
 
   -- The forward edge of `coherent_iso` has an inverse.

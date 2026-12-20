@@ -26,7 +26,7 @@ from RattleLanguage.Syntax use
     BinaryOp, Mode, UnaryOp, abs, bit_deposit, bit_extract, carryless_mul, count_ones,
     leading_zeros, reverse_bits, rotate_left, rotate_right, saturating, shl, shr, swap_bytes,
     trailing_zeros
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 
 abbrev pub all_ones : Source
 all_ones = Imm (negsuc 0)
@@ -40,19 +40,19 @@ largest kind = 2 ^ (bits_in kind - bit (has_sign kind)) - 1
 abbrev pub smallest : Scalar → ℕ
 smallest kind = cond (has_sign kind) (2 ^ 64 - 1 - largest kind) 0
 
-abbrev pub less : (signed : Bool) → Condition
+abbrev pub less : (signed : Bol) → Condition
 less signed = cond signed Less Below
 
-abbrev pub rightward : (signed : Bool) → ShiftOp
+abbrev pub rightward : (signed : Bol) → ShiftOp
 rightward signed = cond signed Sar Shr
 
 -- ## Exact arithmetic, in `rdx:rax`
 
-abbrev pub SignOf : (to from : Register) (signed : Bool) → Fragment
+abbrev pub SignOf : (to from : Register) (signed : Bol) → Fragment
 SignOf to from true = Is (Mov to (Reg from)) ▹ Is (ShiftImm Sar to 63)
 SignOf to _ false = Is (Mov to (small 0))
 
-abbrev pub AddExactly : (low high : AluOp) (signed : Bool) → Fragment
+abbrev pub AddExactly : (low high : AluOp) (signed : Bol) → Fragment
 AddExactly low high signed =
     SignOf Rsi Rcx signed ▹ Is (Alu low Rax (Reg Rcx)) ▹ Is (Alu high Rdx (Reg Rsi))
 
@@ -60,7 +60,7 @@ abbrev pub TakeBackSign : (factor other : Register) → Fragment
 TakeBackSign factor other =
     SignOf Rsi factor true ▹ Is (Alu And Rsi (Reg other)) ▹ Is (Alu Sub Rdx (Reg Rsi))
 
-abbrev pub ExactProduct : (signed : Bool) → Fragment
+abbrev pub ExactProduct : (signed : Bol) → Fragment
 ExactProduct signed =
     Is (Mov Rdi (Reg Rax))
     ▹ Is (Mul Rcx)
@@ -75,20 +75,20 @@ WrapAndTest kind =
     ▹ Is (Alu Xor Rsi (Reg Rdx))
     ▹ Is (Alu Or Rsi (Reg Rdi))
 
-abbrev pub ChooseLimit : Scalar → (signed : Bool) → Fragment
-ChooseLimit kind true =
+abbrev pub ChoseLimit : Scalar → (signed : Bol) → Fragment
+ChoseLimit kind true =
     LoadWord Rsi (smallest kind) ▹ Is (Alu Cmp Rdx (small 0)) ▹ Is (Cmov Less Rcx Rsi)
-ChooseLimit _ false = Is (Bits Popcnt Rdx Rdx)
+ChoseLimit _ false = Is (Bits Popcnt Rdx Rdx)
 
-abbrev pub Narrow : Mode → Scalar → (signed : Bool) → Fragment
+abbrev pub Narrow : Mode → Scalar → (signed : Bol) → Fragment
 Narrow saturating kind signed =
     LoadWord Rcx (largest kind)
-    ▹ ChooseLimit kind signed
+    ▹ ChoseLimit kind signed
     ▹ WrapAndTest kind
     ▹ Is (Cmov NotEqual Rax Rcx)
 Narrow _ kind _ = Extend kind
 
-abbrev pub Ordering : (signed : Bool) → Fragment
+abbrev pub Ordering : (signed : Bol) → Fragment
 Ordering signed = SetBit NotEqual ▹ Is (Mov Rcx all_ones) ▹ Is (Cmov (less signed) Rax Rcx)
 
 -- ## Moving bits
@@ -127,11 +127,11 @@ FunnelBy kind forward kept back other =
     ▹ Is (Shift back other)
     ▹ Is (Alu Or Rax (Reg Rdx))
 
-abbrev pub Funnel : (to_the_left : Bool) → Scalar → Fragment
+abbrev pub Funnel : (to_the_left : Bol) → Scalar → Fragment
 Funnel true kind = FunnelBy kind Shl Rdx Shr Rax
 Funnel false kind = FunnelBy kind Shr Rax Shl Rdx
 
-abbrev pub MoveByMask : (deposits : Bool) → Fragment
+abbrev pub MoveByMask : (deposits : Bol) → Fragment
 MoveByMask deposits = WithLabel λ start. WithLabel λ next. WithLabel λ finished.
     Is (Mov Rdi (Reg Rax))
     ▹ Is (Mov Rax (small 0))
@@ -170,7 +170,7 @@ CarrylessProduct = WithLabel λ start.
 abbrev pub LimitAmount : Scalar → Fragment
 LimitAmount kind = Is (Alu And Rcx (small (bits_in kind - 1)))
 
-abbrev pub Rotate : (to_the_left : Bool) → Scalar → Fragment
+abbrev pub Rotate : (to_the_left : Bol) → Scalar → Fragment
 Rotate to_the_left kind = LimitAmount kind ▹ Is (Mov Rdx (Reg Rax)) ▹ Funnel to_the_left kind
 
 -- The `match` in `move_bits`.

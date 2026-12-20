@@ -50,7 +50,7 @@ pub const RESULT: Address = Address {
 /// A value that fits in a register. In the frame it is extended to 64 bits.
 #[derive(Clone, Copy)]
 pub enum Scalar {
-    Bool,
+    Bol,
     /// It has at most 64 bits. A pointer is a `u64`.
     Int(IntTy),
     Float(Format),
@@ -73,7 +73,7 @@ pub struct Home {
     pub address: Address,
     pub repr: Repr,
     /// The value is built where it goes, or stays where the caller has it.
-    pub is_away: bool,
+    pub is_away: bol,
     pub ghost is_below: { height address ≡ 0 },
     pub ghost is_small: { IsSmall repr },
 }
@@ -130,7 +130,7 @@ impl<'a> Frame<'a> {
         function: &Function<'_>,
         layouts: &'a Layouts<'a>,
         mut homes: Vec<Home>,
-        placed: &[bool],
+        placed: &[bol],
     ) -> Result<Frame<'a>, Refusal>
         ensures homes {
             IfOk result λ it. (plan : spec.Plan)
@@ -179,7 +179,7 @@ impl<'a> Frame<'a> {
     }
 
     /// Whether the layouts say that some local is a vector.
-    pub fn shows_vectors(&self) -> bool {
+    pub fn shows_vectors(&self) -> bol {
         for home in self.homes.as_slice() {
             if shows_lanes(home.repr, self.layouts) {
                 return true;
@@ -188,7 +188,7 @@ impl<'a> Frame<'a> {
         false
     }
 
-    /// A copy with homes for a scope's variables too. `generics` are the scope's.
+    /// A copy with homes for a scope's variables to. `generics` are the scope's.
     pub fn with_more(
         &self,
         variables: List<'_, Ty>,
@@ -258,8 +258,8 @@ impl<'a> Frame<'a> {
     pub fn add_all(
         &mut self,
         types: List<'_, Ty>,
-        placed: &[bool],
-        lends: bool,
+        placed: &[bol],
+        lends: bol,
     ) -> Result<(), Refusal>
         ensures homes {
             OnOk result (
@@ -279,7 +279,7 @@ impl<'a> Frame<'a> {
         Ok(())
     }
 
-    fn add(&mut self, repr: Repr, is_away: bool) -> Result<(), Refusal>
+    fn add(&mut self, repr: Repr, is_away: bol) -> Result<(), Refusal>
         requires small { IsSmall repr }
         requires current { IsCurrentRepr self.old.layouts repr }
         ensures size {
@@ -325,7 +325,7 @@ impl<'a> Frame<'a> {
         self.size
     }
 
-    pub fn has_open_locals(&self) -> bool
+    pub fn has_open_locals(&self) -> bol
         ensures { result ≡ false → All (λ it. is_open (repr_from it.repr) ≡ false) self.now.homes }
     {
         self.homes
@@ -343,7 +343,7 @@ impl<'a> Frame<'a> {
         Ok(self.homes.len() as u32)
     }
 
-    pub fn has_spares(&self) -> bool
+    pub fn has_spares(&self) -> bol
         ensures { result ≡ false → self.now.spare ≡ [] }
     {
         !self.spare.is_empty()
@@ -374,7 +374,7 @@ impl<'a> Frame<'a> {
     }
 
     /// Whether this local has a spare that is used.
-    pub fn has_spare(&self, local: Local) -> bool
+    pub fn has_spare(&self, local: Local) -> bol
         ensures { (plan : spec.Plan) → HasHomes plan self.now → result ≡ has_lane_spare plan local }
     {
         match self.homes.get(self.own as usize + local as usize) {
@@ -416,7 +416,7 @@ impl<'a> Frame<'a> {
 }
 
 /// A large result may be built early, over an argument.
-fn lendable(placed: &[bool], returned: Repr) -> &[bool]
+fn lendable(placed: &[bol], returned: Repr) -> &[bol]
     ensures { result.now ≡ cond (spec.is_large (repr_from returned)) [] placed.now }
 {
     match returned {
@@ -425,7 +425,7 @@ fn lendable(placed: &[bool], returned: Repr) -> &[bool]
     }
 }
 
-fn is_marked(placed: &[bool], local: usize) -> bool
+fn is_marked(placed: &[bol], local: usize) -> bol
     ensures { result ≡ marked placed.now local }
 {
     match placed.get(local) {
@@ -435,7 +435,7 @@ fn is_marked(placed: &[bool], local: usize) -> bool
 }
 
 impl Repr {
-    fn may_be_away(self, lends: bool) -> bool
+    fn may_be_away(self, lends: bol) -> bol
         ensures {
             result ≡ cond lends (spec.is_far (repr_from self)) (spec.is_fixed (repr_from self))
         }
@@ -487,7 +487,7 @@ impl Repr {
     {
         match ty {
             Ty::Unit => Repr::Unit,
-            Ty::Bool => Repr::Scalar(Scalar::Bool),
+            Ty::Bol => Repr::Scalar(Scalar::Bol),
             Ty::Usize | Ty::RawPointer | Ty::NonNull => Repr::Scalar(Scalar::Int(IntTy::U64)),
             Ty::Isize => Repr::Scalar(Scalar::Int(IntTy::I64)),
             Ty::Int(IntTy::U128 | IntTy::I128) => Repr::Fixed(16, scalar_shape(ty, layouts)),
@@ -499,7 +499,7 @@ impl Repr {
 
     /// Whether it is a 128-bit integer.
     #[inline(always)]
-    pub fn is_long(self, layouts: &Layouts<'_>) -> bool
+    pub fn is_long(self, layouts: &Layouts<'_>) -> bol
         ensures { result ≡ spec.is_long (shapes_of layouts.now) (repr_from self) }
     {
         let Repr::Fixed(size, shape) = self else {
@@ -575,7 +575,7 @@ fn scalar_shape(ty: Ty, layouts: &Layouts<'_>) -> ShapeId
 
 /// Whether a value of this type has a fixed place in a frame. Any other term is open.
 #[inline]
-pub fn fits_frame(term: TermIndex, layouts: &Layouts<'_>) -> bool
+pub fn fits_frame(term: TermIndex, layouts: &Layouts<'_>) -> bol
     ensures {
         result ≡ true → is_open (spec.repr_of (shapes_of layouts.now) (Syntax.generic term)) ≡ false
     }

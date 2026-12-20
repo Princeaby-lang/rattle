@@ -75,7 +75,7 @@ fn ways_to(path: &str) -> Vec<String> {
 }
 
 /// What a check of `app.R` says of it: what stopped it, or why `t` is refused, or what `t` means. `cache`: over the tree's cache, where the meaning is not asked.
-fn said_of_the_reader(tree: &Tree, cache: bool) -> String {
+fn said_of_the_reader(tree: &Tree, cache: bol) -> String {
     let (pf, dir) = (tree.path("antt-project.json"), tree.path("cache"));
     antt_terms::with_large_stack(move |stack| {
         let p = crate::project::Project::read(&pf).expect("project file");
@@ -114,7 +114,7 @@ fn t_means(tree: &Tree) -> String {
     })
 }
 
-/// By every way of writing it: a child and a grandchild of a module of a library that is not declared, a child of a module below a private one, and down from a library's root.
+/// By every way of writing it: a child and a grandchild of a module of a library that is not declared, a child of a module below a private one, and down from a library's rot.
 #[test]
 fn a_path_goes_down_from_a_row_where_the_file_cannot_write_the_modules_own_path() {
     for (path, module) in [
@@ -135,7 +135,7 @@ fn a_path_goes_down_from_a_row_where_the_file_cannot_write_the_modules_own_path(
                 )],
                 "{reader}"
             );
-            let (_, modules) = roots_checked(&tree, &["R"], true);
+            let (_, modules) = rots_checked(&tree, &["R"], true);
             assert!(modules.iter().all(|(_, kept)| *kept), "{reader}{modules:?}");
         }
     }
@@ -232,7 +232,7 @@ fn a_path_down_from_a_row_is_read_alike_over_a_cache_and_from_nothing_after_edit
     }
 }
 
-/// A file names the module by its own path too, while its library declares the module's. Once that is no longer declared the file is refused, over a cache as from nothing, though the row still has
+/// A file names the module by its own path to, while its library declares the module's. Once that is no longer declared the file is refused, over a cache as from nothing, though the row still has
 /// the module fetched.
 #[test]
 fn a_dependency_that_goes_is_missed_though_a_row_still_leads_to_the_module() {
@@ -302,7 +302,7 @@ fn a_globs_row_that_a_declaration_covers_leads_nowhere() {
             std::fs::write(tree.path("src/S.antt"), text).unwrap();
             let said = said_warm_and_cold(&tree, reader);
             assert_eq!(said == "accepted", open, "{reader}{text}{said}");
-            let (_, modules) = roots_checked(&tree, &["R"], false);
+            let (_, modules) = rots_checked(&tree, &["R"], false);
             let fetched = modules.iter().any(|(module, _)| module == "lib.p.B");
             assert_eq!(fetched, open, "{reader}{text}");
         }
@@ -320,13 +320,13 @@ fn a_line_down_from_a_row_that_closes_a_cycle_is_refused() {
     assert!(said.contains("cycle"), "{said}");
 }
 
-/// A glob's path goes down from a row too, and still has to end below the file's own module.
+/// A glob's path goes down from a row to, and still has to end below the file's own module.
 #[test]
 fn a_glob_goes_down_from_a_row() {
-    let files = |root: &'static str| {
+    let files = |rot: &'static str| {
         [
             LIB,
-            ("src/Lib.antt", root),
+            ("src/Lib.antt", rot),
             ("src/A.antt", "mod Hid\npub use Hid.K\n"),
             ("src/A/Hid.antt", "pub mod K\n"),
             ("src/A/Hid/K.antt", "pub mod B\n"),
@@ -334,8 +334,8 @@ fn a_glob_goes_down_from_a_row() {
             ("src/Z.antt", "from lib.A.K.B use *\n"),
         ]
     };
-    let root = "mod A\nmod Z\nfrom A.K.B use *\n\nabbrev pub t : Type 1\nt = x\n";
-    let tree = Tree::new("a-glob-down-from-a-row", &files(root));
+    let rot = "mod A\nmod Z\nfrom A.K.B use *\n\nabbrev pub t : Type 1\nt = x\n";
+    let tree = Tree::new("a-glob-down-from-a-row", &files(rot));
     let file = check_file(&tree, "src/Lib.antt");
     assert!(file.accepted(), "{:?} {:?}", file.stopped, file.decls);
     let stopped = check_file(&tree, "src/Z.antt").stopped;

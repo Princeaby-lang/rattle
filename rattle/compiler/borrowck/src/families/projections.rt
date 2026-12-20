@@ -74,7 +74,7 @@ impl Relations {
         } else {
             0
         };
-        // The map is cleared with the tables, so the second test always passes. The proof needs it.
+        // The map is cleared with the tables, so the second test always passes. The prof needs it.
         if let Some(&known) = self.projections.get(&(family, start, count))
             && known.end().index() <= self.tables.next_region().index()
         {
@@ -174,7 +174,7 @@ impl Relations {
         ensures { Grows self.old.tables self.new.tables }
     {
         let mut outer = Stack::new();
-        'regions: loop {
+        'regions: lop {
             let Some(first) = longer.pop_front() else {
                 let Some((rest, target)) = outer.pop() else {
                     return;
@@ -273,7 +273,7 @@ fn assume_if_same(
     assume_origin(relations, other.origin, placeholder);
 }
 
-fn assumes_of(relations: &Relations, family: OriginId) -> bool {
+fn assumes_of(relations: &Relations, family: OriginId) -> bol {
     let mut index: u32 = 0;
     while let Some(it) = relations.tables.assumed(index) {
         if it.family == family {
@@ -292,7 +292,7 @@ pub fn opaque_family(
     instance: Instance,
     own: Instance,
     outer: OriginId,
-    root: EvidenceId,
+    rot: EvidenceId,
     earlier: Regions,
 ) -> Source
     requires instance { IsInstance relations.old.tables instance }
@@ -301,7 +301,7 @@ pub fn opaque_family(
         IsFamilyOf (reach scope.now) family × IsApplied relations.old.tables instance family
     }
     requires outer { HasOrigin relations.old.tables outer }
-    requires root { HasEvidence relations.old.tables root }
+    requires rot { HasEvidence relations.old.tables rot }
     requires earlier { earlier.end ≤ relations.old.tables.regions }
     ensures grows { Grows relations.old.tables relations.new.tables }
     ensures valid { IsSource relations.new.tables result }
@@ -309,10 +309,10 @@ pub fn opaque_family(
         (trait : ℕ) → Implements (world relations.new.tables) relations.new.tables.rows trait result
     }
 {
-    let at_any = opaque_part(relations, outer, family.index(), root);
-    let origin = at_choices(relations, scope.items.items(), at_any, own, root);
+    let at_any = opaque_part(relations, outer, family.index(), rot);
+    let origin = at_choices(relations, scope.items.items(), at_any, own, rot);
     if let Some(promise) = promise_of(relations, scope, family, instance, own, earlier) {
-        let of_type = opaque_part(relations, origin, FAMILY_TYPE, root);
+        let of_type = opaque_part(relations, origin, FAMILY_TYPE, rot);
         if relations.promise(of_type).is_none() {
             relations.tables.push_promise((of_type, promise));
         }
@@ -324,28 +324,28 @@ pub fn opaque_family(
     );
     Source::Applied {
         origin,
-        root,
+        rot,
         arguments: relations.concat(front, types),
     }
 }
 
-/// An impl may choose its value by the witnesses that it gets, so other witnesses give another origin.
+/// An impl may chose its value by the witnesses that it gets, so other witnesses give another origin.
 /// It may also keep only some of the types, so it matters how many regions each argument has.
 fn at_choices(
     relations: &mut Relations,
     items: &Items,
     mut origin: OriginId,
     own: Instance,
-    root: EvidenceId,
+    rot: EvidenceId,
 ) -> OriginId
     requires origin { HasOrigin relations.old.tables origin }
     requires own { IsInstance relations.old.tables own }
-    requires root { HasEvidence relations.old.tables root }
+    requires rot { HasEvidence relations.old.tables rot }
     ensures grows { Grows relations.old.tables relations.new.tables }
     ensures valid { HasOrigin relations.new.tables result }
 {
     for &step in &choices(relations, items, own) {
-        origin = opaque_part(relations, origin, step, root);
+        origin = opaque_part(relations, origin, step, rot);
     }
     origin
 }
@@ -418,7 +418,7 @@ fn choice_in(relations: &Relations, items: &Items, argument: ArgumentId) -> Opti
 }
 
 /// Any but `Self`.
-fn has_parts(items: &Items, trait_id: ItemId) -> bool {
+fn has_parts(items: &Items, trait_id: ItemId) -> bol {
     match items.find(trait_id) {
         Some(item) => matches!(item.kind(), ItemKind::Trait(it) if it.parts().len() > 1),
         None => true,
@@ -551,7 +551,7 @@ pub fn is_projection_at(
     mut regions: Regions,
     position: u32,
     origin: OriginId,
-) -> bool
+) -> bol
     requires ids { regions.end ≤ relations.now.tables.regions }
     requires position { position < regions.end - regions.start }
 {
@@ -592,7 +592,7 @@ pub fn decide_projections(relations: &mut Relations, first: OriginId)
 
         relations.tables.set_step(step);
         match find_assumed(relations, projection.family, projection.arguments) {
-            // The flows that tie them may be on another path, so they are tied here too.
+            // The flows that tie them may be on another path, so they are tied here to.
             Some(assumed) => {
                 relations.equate(assumed.arguments, projection.arguments);
                 relations.flow(assumed.origin, projection.origin);
@@ -614,7 +614,7 @@ fn find_assumed(
     ensures valid { IfSome result (IsProjection relations.new.tables) }
 {
     let mut position: u32 = 0;
-    loop {
+    lop {
         let assumed = relations.tables.assumed(position)?;
         if assumed.family == family && are_tied(relations, assumed.arguments, arguments) {
             return Some(assumed);
@@ -624,7 +624,7 @@ fn find_assumed(
 }
 
 /// Whether each origin of two lists flows into the other's at some step.
-fn are_tied(relations: &mut Relations, mut left: Regions, mut right: Regions) -> bool
+fn are_tied(relations: &mut Relations, mut left: Regions, mut right: Regions) -> bol
     requires left { left.end ≤ relations.old.tables.regions }
     requires right { right.end ≤ relations.old.tables.regions }
     ensures { Grows relations.old.tables relations.new.tables }
@@ -649,7 +649,7 @@ fn are_tied(relations: &mut Relations, mut left: Regions, mut right: Regions) ->
     true
 }
 
-pub fn flows_to(relations: &mut Relations, from: OriginId, to: OriginId) -> bool
+pub fn flows_to(relations: &mut Relations, from: OriginId, to: OriginId) -> bol
     requires from { HasOrigin relations.old.tables from }
     requires to { HasOrigin relations.old.tables to }
     ensures { Grows relations.old.tables relations.new.tables }

@@ -14,7 +14,7 @@ ghost {
     RvalueIn, StatementIn, StepIn, VectorIn, terms_of
 };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { from RattleLemmas.Tests use IsTrue };
 ghost { from std.List use map };
 
@@ -26,7 +26,7 @@ use mir::{
 };
 use mir_library::has_terms_in_order;
 
-pub fn has_its_terms(function: &Function<'_>) -> bool
+pub fn has_its_terms(function: &Function<'_>) -> bol
     ensures { IsTrue result → HasItsTerms function.now }
 {
     let count = count_terms(function);
@@ -34,7 +34,7 @@ pub fn has_its_terms(function: &Function<'_>) -> bool
 }
 
 /// This tests all but the body.
-pub fn header_is_in(function: &Function<'_>, count: u64) -> bool
+pub fn header_is_in(function: &Function<'_>, count: u64) -> bol
     requires { count ≤ terms_of function.now }
     ensures { IsTrue result → IsTyped count (body_of function.now.body) → HasItsTerms function.now }
 {
@@ -52,7 +52,7 @@ pub fn count_terms(function: &Function<'_>) -> u64
 }
 
 /// Whether each term that the body names is below the count.
-fn are_terms_below(body: &Body<'_>, count: u64) -> bool
+fn are_terms_below(body: &Body<'_>, count: u64) -> bol
     ensures { IsTrue result → IsTyped count (body_of body.now) }
 {
     let mut named = Named {
@@ -66,7 +66,7 @@ fn are_terms_below(body: &Body<'_>, count: u64) -> bool
 #[derive(Clone, Copy)]
 struct Named {
     count: u64,
-    are_below: bool,
+    are_below: bol,
 }
 
 impl Visitor for Named {
@@ -85,7 +85,7 @@ impl Visitor for Named {
     }
 }
 
-pub fn statement_is_in(statement: &Statement<'_>, count: u64) -> bool
+pub fn statement_is_in(statement: &Statement<'_>, count: u64) -> bol
     ensures { IsTrue result → StatementIn count (statement_of statement.now) }
 {
     match statement {
@@ -104,13 +104,13 @@ pub fn statement_is_in(statement: &Statement<'_>, count: u64) -> bool
     }
 }
 
-fn vector_is_in(operation: &VectorOp<'_>, count: u64) -> bool
+fn vector_is_in(operation: &VectorOp<'_>, count: u64) -> bol
     ensures { IsTrue result → VectorIn count (vector_op_of operation.now) }
 {
     match operation {
         VectorOp::EachLane(lane) | VectorOp::AllOnesIf(lane) => rvalue_is_in(lane, count),
         VectorOp::LaneIndices => true,
-        VectorOp::ToBools(mask) => operand_is_in(operand_in(*mask), count),
+        VectorOp::ToBols(mask) => operand_is_in(operand_in(*mask), count),
         VectorOp::ToBitmask(a)
         | VectorOp::FromArray(a)
         | VectorOp::ToArray(a)
@@ -136,12 +136,12 @@ fn vector_is_in(operation: &VectorOp<'_>, count: u64) -> bool
     }
 }
 
-pub fn rvalue_is_in(rvalue: &Rvalue<'_>, count: u64) -> bool
+pub fn rvalue_is_in(rvalue: &Rvalue<'_>, count: u64) -> bol
     ensures { IsTrue result → RvalueIn count (rvalue_of rvalue.now) }
 {
     match rvalue {
         Rvalue::Operand(a)
-        | Rvalue::ChooseBits(_, a)
+        | Rvalue::ChoseBits(_, a)
         | Rvalue::Extract(a, _, _)
         | Rvalue::VariantOf(a) => operand_is_in(*a, count),
         Rvalue::Unary(_, ty, a) => is_in(*ty, count) & operand_is_in(*a, count),
@@ -177,7 +177,7 @@ pub fn rvalue_is_in(rvalue: &Rvalue<'_>, count: u64) -> bool
     }
 }
 
-fn intrinsic_is_in(intrinsic: &Intrinsic<'_>, count: u64) -> bool
+fn intrinsic_is_in(intrinsic: &Intrinsic<'_>, count: u64) -> bol
     ensures { IsTrue result → IntrinsicIn count (intrinsic_of intrinsic.now) }
 {
     match intrinsic {
@@ -195,7 +195,7 @@ fn intrinsic_is_in(intrinsic: &Intrinsic<'_>, count: u64) -> bool
     }
 }
 
-fn has_arity(intrinsic: &Intrinsic<'_>, operands: &List<'_, Operand>) -> bool
+fn has_arity(intrinsic: &Intrinsic<'_>, operands: &List<'_, Operand>) -> bol
     ensures {
         IsTrue result → HasArity (intrinsic_of intrinsic.now) (length (map operand_of operands.now))
     }
@@ -207,7 +207,7 @@ fn has_arity(intrinsic: &Intrinsic<'_>, operands: &List<'_, Operand>) -> bool
     }
 }
 
-pub fn callee_is_in(callee: &FunctionRef<'_>, count: u64) -> bool
+pub fn callee_is_in(callee: &FunctionRef<'_>, count: u64) -> bol
     ensures { IsTrue result → CalleeIn count (function_ref_of callee.now) }
 {
     match callee {
@@ -221,7 +221,7 @@ pub fn callee_is_in(callee: &FunctionRef<'_>, count: u64) -> bool
     }
 }
 
-fn arguments_are_in(arguments: &List<'_, GenericArg>, count: u64) -> bool
+fn arguments_are_in(arguments: &List<'_, GenericArg>, count: u64) -> bol
     ensures { IsTrue result → All (ArgumentIn count) (map generic_arg_of arguments.now) }
 {
     let mut rest = arguments.clone();
@@ -233,7 +233,7 @@ fn arguments_are_in(arguments: &List<'_, GenericArg>, count: u64) -> bool
     true
 }
 
-fn argument_is_in(argument: GenericArg, count: u64) -> bool
+fn argument_is_in(argument: GenericArg, count: u64) -> bol
     ensures { IsTrue result → ArgumentIn count (generic_arg_of argument) }
 {
     match argument {
@@ -244,7 +244,7 @@ fn argument_is_in(argument: GenericArg, count: u64) -> bool
     }
 }
 
-fn place_is_in(place: &Place<'_>, count: u64) -> bool
+fn place_is_in(place: &Place<'_>, count: u64) -> bol
     ensures { IsTrue result → PlaceIn count (place_of place.now) }
 {
     operand_is_in(place.pointer, count)
@@ -252,7 +252,7 @@ fn place_is_in(place: &Place<'_>, count: u64) -> bool
         & steps_are_in(&place.projections, count)
 }
 
-fn steps_are_in(steps: &List<'_, Projection>, count: u64) -> bool
+fn steps_are_in(steps: &List<'_, Projection>, count: u64) -> bol
     ensures { IsTrue result → All (StepIn count) steps.now }
 {
     let mut rest = steps.clone();
@@ -265,7 +265,7 @@ fn steps_are_in(steps: &List<'_, Projection>, count: u64) -> bool
 }
 
 #[inline]
-fn step_is_in(step: Projection, count: u64) -> bool
+fn step_is_in(step: Projection, count: u64) -> bol
     ensures { IsTrue result → StepIn count step }
 {
     match step {
@@ -274,7 +274,7 @@ fn step_is_in(step: Projection, count: u64) -> bool
     }
 }
 
-fn operands_are_in(operands: &List<'_, Operand>, count: u64) -> bool
+fn operands_are_in(operands: &List<'_, Operand>, count: u64) -> bol
     ensures { IsTrue result → All (OperandIn count) (map operand_of operands.now) }
 {
     let mut rest = operands.clone();
@@ -287,7 +287,7 @@ fn operands_are_in(operands: &List<'_, Operand>, count: u64) -> bool
 }
 
 #[inline]
-fn operand_is_in(operand: Operand, count: u64) -> bool
+fn operand_is_in(operand: Operand, count: u64) -> bol
     ensures { IsTrue result → OperandIn count (operand_of operand) }
 {
     match operand {
@@ -297,7 +297,7 @@ fn operand_is_in(operand: Operand, count: u64) -> bool
     }
 }
 
-fn are_in(mut tys: List<'_, Ty>, count: u64) -> bool
+fn are_in(mut tys: List<'_, Ty>, count: u64) -> bol
     ensures { IsTrue result → AreTyped count tys }
 {
     while let Some(ty) = tys.next() {
@@ -309,7 +309,7 @@ fn are_in(mut tys: List<'_, Ty>, count: u64) -> bool
 }
 
 #[inline]
-fn is_in(ty: Ty, count: u64) -> bool
+fn is_in(ty: Ty, count: u64) -> bol
     ensures { IsTrue result → IsTypeBelow count ty }
 {
     match ty {

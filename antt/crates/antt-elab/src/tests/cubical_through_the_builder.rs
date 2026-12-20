@@ -125,7 +125,7 @@ struct Front<'s, 't> {
 
 /// How this front end finds antt modules: the files of antt's own library, `lib/src`. (A front end brings its
 /// own [`Modules`]; `antt_elab::session` has three: none, a project's, in memory.) It names them as their own `use` lines
-/// do, behind the library's name: `std` is the root, `lib/src/Lib.antt`, and `std.Nat.Fin` is `lib/src/Nat/Fin.antt`.
+/// do, behind the library's name: `std` is the rot, `lib/src/Lib.antt`, and `std.Nat.Fin` is `lib/src/Nat/Fin.antt`.
 struct Lib(std::path::PathBuf);
 
 impl Lib {
@@ -853,7 +853,7 @@ impl<'t> Front<'_, 't> {
     ) -> Built<'t> {
         // (private declaration)   (infixl n declaration)
         // (unfolding (g …) declaration): its body computes with the definitions g …. The lists in the programs below name
-        // all that a body computes with, abbreviations too: a name that unfolds everywhere already is idle on such a list,
+        // all that a body computes with, abbreviations to: a name that unfolds everywhere already is idle on such a list,
         // so a list holds whichever of its names a library makes abstract. (An abstract one must be `unfoldable` there.)
         let (private, fixity, unfolded, d) = match d[0].atom().0 {
             "private" => (true, None, &[][..], d[1].list()),
@@ -1014,7 +1014,7 @@ fn check(src: &str) -> Vec<(String, Status, String)> {
 }
 
 /// [`check_under`], and the definitions that the kernel then holds by their type alone.
-fn check_with_holes(src: &str, allowed: bool) -> Under<Vec<String>> {
+fn check_with_holes(src: &str, allowed: bol) -> Under<Vec<String>> {
     check_under(src, allowed, |g| {
         let assumed = antt_elab::session::trust_but_for_idle_axioms(g).assumed;
         assumed.iter().map(|n| n.to_string()).collect()
@@ -1023,7 +1023,7 @@ fn check_with_holes(src: &str, allowed: bool) -> Under<Vec<String>> {
 
 /// One item as the kernel holds it.
 struct Held {
-    /// whether the kernel checked it, or took it by its type alone or on trust
+    /// whether the kernel checked it, or tok it by its type alone or on trust
     admission: antt_terms::trust::Admission,
     /// The item's content hashes (SHA-256). A definition has two: of its type with the number of its level
     /// parameters, and of its body. A data type or a record has one, of its whole signature.
@@ -1032,14 +1032,14 @@ struct Held {
     text: Vec<String>,
 }
 
-/// Every item of a finished module's kernel session, the prelude's and the imports' too, by its
+/// Every item of a finished module's kernel session, the prelude's and the imports' to, by its
 /// kernel name (a `mutual` block of data types is one item, under its first type's name).
 fn held(g: &antt_terms::Globals) -> BTreeMap<String, Held> {
     let print = antt_text::print::Printer::of(g, antt_terms::StackBudget::UNLIMITED);
     let defs = g.defs().iter().flatten().map(|d| {
         let held = Held {
             admission: d.admission,
-            digests: [g.lookup(&d.name).expect("held")]
+            digests: [g.lokup(&d.name).expect("held")]
                 .into_iter()
                 .flat_map(|id| [g.iface_hash(id), g.body_hash(id)])
                 .map(|h| h.expect("held").to_hex())
@@ -1128,7 +1128,7 @@ const LIB: Home = Home {
 /// [`check_then`] with or without `CheckOptions::allow_holes`, and with the reports whole as well.
 fn check_under<T: Send + 'static>(
     src: &str,
-    allow_holes: bool,
+    allow_holes: bol,
     then: fn(&antt_terms::Globals) -> T,
 ) -> Under<T> {
     check_at(LIB, src, allow_holes, then)
@@ -1138,7 +1138,7 @@ fn check_under<T: Send + 'static>(
 fn check_at<T: Send + 'static>(
     home: Home,
     src: &str,
-    allow_holes: bool,
+    allow_holes: bol,
     then: fn(&antt_terms::Globals) -> T,
 ) -> Under<T> {
     check_as(home, src, allow_holes, None, then)
@@ -1149,7 +1149,7 @@ fn check_at<T: Send + 'static>(
 fn check_as<T: Send + 'static>(
     home: Home,
     src: &str,
-    allow_holes: bool,
+    allow_holes: bol,
     earlier: Option<Vec<Vec<u8>>>,
     then: fn(&antt_terms::Globals) -> T,
 ) -> Under<T> {
@@ -1338,7 +1338,7 @@ fn from_records_as_fresh(home: Home, src: &str) {
 }
 
 const BASE: &str = "
-(data Bool () (Type 0) (true Bool) (false Bool))
+(data Bol () (Type 0) (true Bol) (false Bol))
 (data Nat () (Type 0) (zero Nat) (suc (-> (dom Nat) Nat)))
 (def Path (-> (A (Type 0)) (a A) (b A) (Type 0))
   (fn A a b (ext (i) A ((= i 0) a) ((= i 1) b))))
@@ -1364,13 +1364,13 @@ fn the_interval_dimensions_and_extension_types() {
 ; a function that takes a dimension
 (def along (-> (A (Type 0)) (a A) (i I) A) (fn A a i a))
 ; not cubical, but arms of this front end: products, implicit arguments found and given by name
-(def pair (times (dom Bool) (dom Nat)) (tuple true zero))
+(def pair (times (dom Bol) (dom Nat)) (tuple true zero))
 (def second Nat (proj 1 pair))
 (def Sig (Type 1) (times (A (Type 0)) (dom A)))
-(def sig Sig (tuple Bool true))
+(def sig Sig (tuple Bol true))
 (def idi (-> (imp A (Type 0)) (a A) A) (fn a a))
-(def found Bool (idi true))
-(def given Bool (idi (named A Bool) true))
+(def found Bol (idi true))
+(def given Bol (idi (named A Bol) true))
 "
     ));
 }
@@ -1379,32 +1379,32 @@ fn the_interval_dimensions_and_extension_types() {
 fn cofibrations_partial_elements_and_subtypes() {
     admitted(&format!(
         "{BASE}
-; [φ] → A: a partial element, by a system. A proof of φ is never written: no λ binds one, no argument gives one
-(def partial (-> (i I) (cof (or (= i 0) (= i 1))) Bool) (fn i (sys ((= i 0) true) ((= i 1) false))))
+; [φ] → A: a partial element, by a system. A prof of φ is never written: no λ binds one, no argument gives one
+(def partial (-> (i I) (cof (or (= i 0) (= i 1))) Bol) (fn i (sys ((= i 0) true) ((= i 1) false))))
 ; 𝔽 as a binder's type, a cofibration variable in a [φ]
-(def constant (-> (p F) (cof p) Bool) (fn p true))
+(def constant (-> (p F) (cof p) Bol) (fn p true))
 ; each cofibration former, where a term stands: an argument for a (p : 𝔽)
-(def face (-> (i I) (j I) (cof (or (and (= i 0) (= j 1)) (= i 1))) Bool)
+(def face (-> (i I) (j I) (cof (or (and (= i 0) (= j 1)) (= i 1))) Bol)
   (fn i j (constant (the-cof (or (and (= i 0) (= j 1)) (= i 1))))))
-(def every (-> (j I) (cof (all i (or (= i 0) (or (= i 1) (= j 0))))) Bool)
+(def every (-> (j I) (cof (all i (or (= i 0) (or (= i 1) (= j 0))))) Bol)
   (fn j (constant (the-cof (all i (or (= i 0) (or (= i 1) (= j 0))))))))
-(def variable (-> (p F) (cof p) Bool) (fn p (constant (the-cof p))))
+(def variable (-> (p F) (cof p) Bol) (fn p (constant (the-cof p))))
 ; ∀ computes: the formula above holds just where j = 0
-(def every-computes (-> (j I) (cof (= j 0)) Bool)
+(def every-computes (-> (j I) (cof (= j 0)) Bol)
   (fn j (constant (the-cof (all i (or (= i 0) (or (= i 1) (= j 0))))))))
 ; [φ] standing as a type in an unnamed domain
-(def proof-domain (-> (i I) (dom (prf (= i 0))) Bool) (fn i true))
+(def prof-domain (-> (i I) (dom (prf (= i 0))) Bol) (fn i true))
 ; A [φ ↦ u]: the elaborator puts in_s and out_s in where a subtype meets its base
-(def inside (-> (i I) (sub Bool ((= i 0) true))) (fn i true))
-(def outside (-> (i I) (s (sub Bool ((= i 0) true))) Bool) (fn i s s))
+(def inside (-> (i I) (sub Bol ((= i 0) true))) (fn i true))
+(def outside (-> (i I) (s (sub Bol ((= i 0) true))) Bol) (fn i s s))
 "
     ));
     // WRITTEN, they are rejected, in antt's own text as through the builder: the formers are there,
     // the elaborator's rule is not. (When the rule is written, move these two among the admitted
     // programs above.)
     for written in [
-        "(def inside (-> (i I) (sub Bool ((= i 0) true))) (fn i (in_s true)))",
-        "(def outside (-> (i I) (s (sub Bool ((= i 0) true))) Bool) (fn i s (out_s s)))",
+        "(def inside (-> (i I) (sub Bol ((= i 0) true))) (fn i (in_s true)))",
+        "(def outside (-> (i I) (s (sub Bol ((= i 0) true))) Bol) (fn i s (out_s s)))",
     ] {
         let reports = check(&format!("{BASE}{written}"));
         let (name, status, errors) = reports.last().unwrap();
@@ -1431,7 +1431,7 @@ fn the_kan_operations() {
 (def com-tube (-> (A (Type 0)) (B (Type 0)) (p (Path1 (Type 0) A B)) (a A) (i I) B)
   (fn A B p a i (com 0 1 k (p k) a ((= i 0) j (coe 0 j m (p m) a)))))
 ; it computes: coe in a closed data type is the identity
-(def computes (Path Bool (transport Bool Bool (fn i Bool) true) true) (refl Bool true))
+(def computes (Path Bol (transport Bol Bol (fn i Bol) true) true) (refl Bol true))
 ; rw: rewrite the goal along a path
 (def by-rw (-> (P (-> (dom Nat) (Type 0))) (m Nat) (n Nat) (e (Path Nat m n)) (x (P n)) (P m))
   (fn P m n e x (rw e x)))
@@ -1447,13 +1447,13 @@ fn higher_inductive_types() {
         "{BASE}
 (data S1 () (Type 0)
   (base S1)
-  (loop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
-(def loop-path (Path S1 base base) (fn i (loop i)))
+  (lop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
+(def lop-path (Path S1 base base) (fn i (lop i)))
 ; elim: the path constructor's case binds its dimension
 (def flip (-> (dom S1) S1)
-  (fn x (elim x (base base) (loop i (hcom 0 1 base ((= i 0) j (loop j)) ((= i 1) j base))))))
+  (fn x (elim x (base base) (lop i (hcom 0 1 base ((= i 0) j (lop j)) ((= i 1) j base))))))
 ; by clauses
-(fun same (-> (dom S1) S1) (((base)) base) (((loop i)) (loop i)))
+(fun same (-> (dom S1) S1) (((base)) base) (((lop i)) (lop i)))
 ; propositional truncation: a recursive path constructor over a parameter
 (data Trunc ((A (Type 0))) (Type 0)
   (inc (-> (dom A) (Trunc A)))
@@ -1510,16 +1510,16 @@ fn the_librarys_paths_and_univalence_by_import() {
     admitted(
         "
 (import std.Path) (import std.Equiv) (import std.Univalence)
-(data Bool () (Type 0) (true Bool) (false Bool))
+(data Bol () (Type 0) (true Bol) (false Bol))
 ; operators are names like any other: ◌≡◌ a b, with its implicit A found
 (def same (◌≡◌ true true) refl)
-(def back (-> (a Bool) (b Bool) (p (◌≡◌ a b)) (◌≡◌ b a)) (fn a b p (sym p)))
-(def both (-> (a Bool) (b Bool) (c Bool) (p (◌≡◌ a b)) (q (◌≡◌ b c)) (◌≡◌ a c)) (fn a b c p q (◌∙◌ p q)))
+(def back (-> (a Bol) (b Bol) (p (◌≡◌ a b)) (◌≡◌ b a)) (fn a b p (sym p)))
+(def both (-> (a Bol) (b Bol) (c Bol) (p (◌≡◌ a b)) (q (◌≡◌ b c)) (◌≡◌ a c)) (fn a b c p q (◌∙◌ p q)))
 (def moved (-> (A (Type 0)) (B (Type 0)) (p (◌≡◌ A B)) (a A) B) (fn A B p a (transport p a)))
-(def pointwise (-> (f (-> (dom Bool) Bool)) (h (-> (dom Bool) Bool)) (e (-> (x Bool) (◌≡◌ (f x) (h x)))) (◌≡◌ f h))
+(def pointwise (-> (f (-> (dom Bol) Bol)) (h (-> (dom Bol) Bol)) (e (-> (x Bol) (◌≡◌ (f x) (h x)))) (◌≡◌ f h))
   (fn f h e (fun_ext e)))
 ; univalence, and that it computes at a closed type
-(def by-ua (◌≡◌ Bool Bool) (ua (id_equiv Bool)))
+(def by-ua (◌≡◌ Bol Bol) (ua (id_equiv Bol)))
 (unfolding (transport) (def computes (◌≡◌ (transport by-ua true) true) refl))
 ",
     );
@@ -1534,8 +1534,8 @@ const IN_THE_PORT: Home = Home {
     modules: || {
         let file = antt().join("port/seplogic/antt-project.json");
         let project = Project::read(&file).unwrap_or_else(|why| panic!("{why}"));
-        let root = project.library("seplogic").expect("the file declares it");
-        Box::new(ProjectModules::new(project, root))
+        let rot = project.library("seplogic").expect("the file declares it");
+        Box::new(ProjectModules::new(project, rot))
     },
 };
 
@@ -1543,16 +1543,16 @@ const IN_THE_PORT: Home = Home {
 fn over_seplogic() -> ProjectModules {
     let file = antt().join("port/seplogic/antt-project.json");
     let mut project = Project::read(&file).unwrap_or_else(|why| panic!("{why}"));
-    let root = project.libraries.len();
-    let front = Library::of_files("front", "no-such-folder", (0..root).collect());
+    let rot = project.libraries.len();
+    let front = Library::of_files("front", "no-such-folder", (0..rot).collect());
     project.libraries.push(front);
-    ProjectModules::new(project, root)
+    ProjectModules::new(project, rot)
 }
 
 /// The same port under a library of the front end's own, which holds no antt file and has no folder.
 /// It is added to the project as data, and no file is written. The port is a dependency now, so
 /// its modules are `seplogic.…`. Dependencies are strict: to import `std.…` itself
-/// the front end's library declares `std` too.
+/// the front end's library declares `std` to.
 const OVER_THE_PORT: Home = Home {
     module: "Front.Logic",
     modules: || Box::new(over_seplogic()),
@@ -1579,7 +1579,7 @@ fn over_the_port(text: &str) {
 }
 
 /// The abstract interface of a logic of bunched implications. The statement is made of the
-/// interface's projections, applied; the proof, of its laws.
+/// interface's projections, applied; the prof, of its laws.
 #[test]
 fn the_ported_bi_interface_by_import() {
     const COMMUTES: &str = "(-> (PROP (Type u)) (B (BiClass (levels u l) PROP)) (P PROP) (Q PROP)
@@ -1604,7 +1604,7 @@ fn the_ported_bi_interface_by_import() {
 fn the_ported_tree_shares_by_import() {
     over_the_port(
         "
-(import @SL.Ra.TreeShare) (import std.Path) (import std.Bool)
+(import @SL.Ra.TreeShare) (import std.Path) (import std.Bol)
 ; a lemma of the port, used
 (def the-halves-join (◌≡◌ (sup left_half right_half) top)
   left_half-sup-right_half)
@@ -1650,7 +1650,7 @@ fn the_ported_predicate_transformers_by_import() {
 }
 
 /// A library of the front end's own over the port and over antt's own library, which is named `std`: here
-/// that library's modules are `std.Identity`, `std.Path` and so on. Rattle's own unit is named `std` too.
+/// that library's modules are `std.Identity`, `std.Path` and so on. Rattle's own unit is named `std` to.
 /// The text's first module is `std.Prelude`, which is none of antt's: no module of the text can have the
 /// name of one that the import lines load.
 const OVER_THE_PORT_AND_THE_LIBRARY: Home = Home {
@@ -1764,7 +1764,7 @@ fn the_ported_tree_share_laws_by_the_inductive_identity_fresh_and_from_records()
     let second = run(&whole, &first.records);
     assert_eq!(second.installed, admitted);
     alike(&second, &first);
-    // On trust is what was installed. What was imported the kernel checked, in this run too.
+    // On trust is what was installed. What was imported the kernel checked, in this run to.
     let own =
         |item: &std::sync::Arc<str>| modules.iter().any(|m| item.starts_with(&format!("{m}.")));
     let trust = &second.made.0;
@@ -1795,19 +1795,19 @@ fn what_plain_lambda_and_application_reach() {
     );
 }
 
-/// A constructor is named by its candidate set, a path constructor too. Named the way a definition
+/// A constructor is named by its candidate set, a path constructor to. Named the way a definition
 /// is, it is the front end's mistake, and the session says so. (It does not reach the elaborator,
 /// which would blame antt.)
 #[test]
 fn a_constructor_named_the_way_a_definition_is_is_refused_by_the_session() {
     for wrong in [
         "(def wrong S1 (as-global base))",
-        "(def wrong (Path S1 base base) (fn i ((as-global loop) i)))",
+        "(def wrong (Path S1 base base) (fn i ((as-global lop) i)))",
         "(def wrong (-> (A (Type 0)) (a A) (∥◌∥₁ A)) (fn A a (op-global ∣◌∣₁ a)))",
     ] {
         let reports = check(&format!(
             "{BASE}
-(data S1 () (Type 0) (base S1) (loop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
+(data S1 () (Type 0) (base S1) (lop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
 {wrong}"
         ));
         let (name, status, errors) = reports.last().unwrap();
@@ -1861,12 +1861,12 @@ fn a_tactic_misused_is_refused_by_the_session() {
 }
 
 /// A numeral that a front end builds with `Group::numeral` is a number wherever it stands, `0` and
-/// `1` too. It is read by the type expected, and refused wherever a dimension is expected, where
+/// `1` to. It is read by the type expected, and refused wherever a dimension is expected, where
 /// the node of `Group::dim` is taken.
 #[test]
 fn a_numeral_is_a_number_wherever_it_stands() {
     const S1: &str =
-        "(data S1 () (Type 0) (base S1) (loop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
+        "(data S1 () (Type 0) (base S1) (lop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
 (def along (-> (i I) Nat) (fn i zero))";
     admitted(&format!(
         "{BASE}
@@ -1876,13 +1876,13 @@ fn a_numeral_is_a_number_wherever_it_stands() {
 ; leading zeros mean nothing
 (def none-at-length (Path Nat zero (num 000)) (refl Nat zero))
 (def one-at-length (Path Nat (suc zero) (num 001)) (refl Nat (suc zero)))
-; the node of `Group::dim` is the number too, where a term is checked against a type
+; the node of `Group::dim` is the number to, where a term is checked against a type
 (def either (Path Nat (num 1) 1) (refl Nat 1))"
     ));
     for place in [
         "(def here (-> (p (Path Nat zero zero)) Nat) (fn p (p END)))",
         "(def here Nat (along END))",
-        "(def here S1 (loop END))",
+        "(def here S1 (lop END))",
         "(def here (-> (n Nat) Nat) (fn n (coe END 1 i Nat n)))",
         "(def here (-> (n Nat) Nat) (fn n (coe 0 END i Nat n)))",
         "(def here (-> (n Nat) Nat) (fn n (hcom END 1 n)))",
@@ -1977,7 +1977,7 @@ fn laws_carried_from_unary_to_binary_numbers_by_import() {
 
 /// Function extensionality for the INDUCTIVE identity type, `Id`, in which a host's theories may state
 /// their equations: across `lib`'s bridge, `id_to_path` and `path_to_id`, with `fun_ext` between. The
-/// statement names nothing cubical; only the proof does. (The proof is a formal coercion in `Id`
+/// statement names nothing cubical; only the prof does. (The prof is a formal coercion in `Id`
 /// and never `refl`. A `J` or a match on it is not stuck: antt's eliminator computes on it, by a
 /// coercion in the motive; `fixtures/accept/indexed-families/CanonicityThroughId.core.antt`.)
 #[test]
@@ -1996,13 +1996,13 @@ fn function_extensionality_for_the_inductive_identity_type() {
 
 const WITH_HOLES: &str = "
 ; a path to fill: the goal has a context, a type and a boundary
-(def half (-> (b Bool) (Path Bool b b)) (fn b i (? rest)))
+(def half (-> (b Bol) (Path Bol b b)) (fn b i (? rest)))
 ; mentions it, and has no hole of its own
-(def uses (Path Bool true true) (half true))
+(def uses (Path Bol true true) (half true))
 ; rests on it at one remove, and does not mention it
-(def further (Path Bool true true) uses)
+(def further (Path Bol true true) uses)
 ; rests on nothing with a hole
-(def apart Bool true)
+(def apart Bol true)
 ";
 
 /// A hole is a node like any other (`Group::hole`), and what it leaves is in its declaration's
@@ -2011,7 +2011,7 @@ const WITH_HOLES: &str = "
 /// shows them shows antt's spelling of its user's terms. The hole's name and place are the front
 /// end's own.
 ///
-/// A name that the module declares comes back as it is written inside the module, `Bool`, as for a
+/// A name that the module declares comes back as it is written inside the module, `Bol`, as for a
 /// module written in antt's own text.
 #[test]
 fn a_hole_comes_back_as_a_goal_with_its_context_its_type_and_its_boundary() {
@@ -2031,8 +2031,8 @@ fn a_hole_comes_back_as_a_goal_with_its_context_its_type_and_its_boundary() {
     let context: Vec<(&str, Option<&str>)> = (goal.context.iter())
         .map(|e| (&*e.name, e.ty.as_ref().map(|t| &*t.glued)))
         .collect();
-    assert_eq!(context, [("b", Some("Bool")), ("i", Some("𝕀"))]);
-    assert_eq!(goal.goal.as_ref().map(|t| &*t.glued), Some("Bool"));
+    assert_eq!(context, [("b", Some("Bol")), ("i", Some("𝕀"))]);
+    assert_eq!(goal.goal.as_ref().map(|t| &*t.glued), Some("Bol"));
     let boundary: Vec<(&str, Option<&str>)> = (goal.boundary.iter())
         .map(|f| (&*f.face, f.term.as_ref().map(|t| &*t.glued)))
         .collect();
@@ -2055,7 +2055,7 @@ fn under_allow_holes_a_definition_with_a_hole_stands_by_its_type_and_is_listed()
         let r = reports.iter().find(|r| r.name == name).expect("reported");
         (r.status, r.assumed, r.depends_on_holes.clone())
     };
-    let told = |allowed: bool| {
+    let told = |allowed: bol| {
         let told = check_with_holes(&src, allowed);
         let of = |name| of(&told.at_the_end, name);
         let four = [of("half"), of("uses"), of("further"), of("apart")];
@@ -2089,7 +2089,7 @@ fn under_allow_holes_a_definition_with_a_hole_stands_by_its_type_and_is_listed()
 #[test]
 fn the_contents_of_a_hole_are_tried_against_its_type_and_its_boundary() {
     let tried = |contents: &str| {
-        let src = format!("{BASE}(def half (-> (b Bool) (Path Bool b b)) (fn b i (! {contents})))");
+        let src = format!("{BASE}(def half (-> (b Bol) (Path Bol b b)) (fn b i (! {contents})))");
         let reports = check_with_holes(&src, false).at_once;
         let half = reports.last().expect("reported");
         assert_eq!(half.status, Status::HasHoles, "{:?}", half.errors);
@@ -2130,7 +2130,7 @@ fn a_remedy_in_antts_syntax_holds_none_of_the_front_ends_text() {
     let fared = check(&format!(
         "{BASE}
 (def outer (-> (A (Type 0)) (a A) (k I) (Type 0))
-  (fn A a k (ext (i) (-> (dom Bool) A) ((= k 0) (fn x a)))))
+  (fn A a k (ext (i) (-> (dom Bol) A) ((= k 0) (fn x a)))))
 "
     ));
     let (_, status, errors) = fared.last().expect("reported");
@@ -2138,21 +2138,21 @@ fn a_remedy_in_antts_syntax_holds_none_of_the_front_ends_text() {
     assert!(errors.contains("ExtBoundaryScope"), "{errors}");
     // the family as antt prints it, the face's value left open
     assert!(errors.contains("[ k = 0 ↦ … ]"), "{errors}");
-    assert!(errors.contains("Bool → A"), "{errors}");
-    for theirs in ["(-> (dom Bool) A)", "(= k 0)", "(fn x a)"] {
+    assert!(errors.contains("Bol → A"), "{errors}");
+    for theirs in ["(-> (dom Bol) A)", "(= k 0)", "(fn x a)"] {
         assert!(!errors.contains(theirs), "{theirs}: {errors}");
     }
 }
 
 /// Where a TYPE stands, a hole is a goal, and a definition with one in its signature is not admitted, with the option
-/// too. A `_` there is a blank and no goal. A definition WHOSE VALUE is a type may have a hole for it, and is admitted by its signature.
+/// to. A `_` there is a blank and no goal. A definition WHOSE VALUE is a type may have a hole for it, and is admitted by its signature.
 #[test]
 fn a_hole_where_a_type_stands_is_a_goal_and_is_never_admitted() {
     let src = format!(
         "{BASE}
 (def signature ? true)
-(def codomain (-> (b Bool) ?) (fn b b))
-(def domain (-> (x _) Bool) (fn x true))
+(def codomain (-> (b Bol) ?) (fn b b))
+(def domain (-> (x _) Bol) (fn x true))
 (def value (Type 0) ?)
 (def at-it value ?)
 "
@@ -2179,13 +2179,13 @@ fn a_hole_where_a_type_stands_is_a_goal_and_is_never_admitted() {
 
 /// `a == b` from its two ends alone. `Group::ext` wants the type: a `_` there is a blank, which the ends do not
 /// decide, so the definition is not admitted. A definition with the type as an implicit argument finds it, as
-/// `lib`'s `◌≡◌` does (which has a level parameter too). It is one definition, and needs no import.
+/// `lib`'s `◌≡◌` does (which has a level parameter to). It is one definition, and needs no import.
 #[test]
 fn a_path_type_from_its_two_ends_alone() {
     let fared = check(&format!(
         "{BASE}
 (def closed (ext (i) _ ((= i 0) true) ((= i 1) true)) (fn i true))
-(def open (-> (b Bool) (ext (i) _ ((= i 0) b) ((= i 1) b))) (fn b i b))
+(def open (-> (b Bol) (ext (i) _ ((= i 0) b) ((= i 1) b))) (fn b i b))
 "
     ));
     for (name, status, _) in &fared[fared.len() - 2..] {
@@ -2196,8 +2196,8 @@ fn a_path_type_from_its_two_ends_alone() {
 (def Eq (-> (imp A (Type 0)) (a A) (b A) (Type 0))
   (fn (imp A) a b (ext (i) A ((= i 0) a) ((= i 1) b))))
 (def closed (Eq true true) (fn i true))
-(def open (-> (b Bool) (Eq b b)) (fn b i b))
-(def pointwise (-> (f (-> (dom Bool) Nat)) (h (-> (dom Bool) Nat)) (e (-> (x Bool) (Eq (f x) (h x)))) (Eq f h))
+(def open (-> (b Bol) (Eq b b)) (fn b i b))
+(def pointwise (-> (f (-> (dom Bol) Nat)) (h (-> (dom Bol) Nat)) (e (-> (x Bol) (Eq (f x) (h x)))) (Eq f h))
   (fn f h e i x (e x i)))
 "
     ));
@@ -2243,7 +2243,7 @@ data Nat : Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 abbrev Path : (A : Type 0) (a : A) (b : A) → Type 0
 Path = λ A a b. (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
@@ -2273,7 +2273,7 @@ fn moved(a: &BTreeMap<String, Held>, b: &BTreeMap<String, Held>) -> Vec<String> 
 }
 
 /// Whether two texts put the same items into the kernel can be asked of the kernel.
-/// `Finished::globals` is the kernel session, and each item in it carries the digests the kernel took
+/// `Finished::globals` is the kernel session, and each item in it carries the digests the kernel tok
 /// when it admitted the item. They leave out places and the names of bound variables (but not of a
 /// record's parameters), and name other items by name.
 ///
@@ -2290,7 +2290,7 @@ fn moved(a: &BTreeMap<String, Held>, b: &BTreeMap<String, Held>) -> Vec<String> 
 fn what_the_kernel_holds_can_be_compared_between_two_texts() {
     let one = "
 (data Nat () (Type 0) (zero Nat) (suc (-> (dom Nat) Nat)))
-(data S1 () (Type 0) (base S1) (loop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
+(data S1 () (Type 0) (base S1) (lop (ext (i) S1 ((= i 0) base) ((= i 1) base))))
 (def Path (-> (A (Type 0)) (a A) (b A) (Type 0)) (fn A a b (ext (i) A ((= i 0) a) ((= i 1) b))))
 (def sym (-> (A (Type 0)) (a A) (b A) (p (Path A a b)) (Path A b a))
   (fn A a b p i (hcom 0 1 a ((= i 0) j (p j)) ((= i 1) j a))))
@@ -2303,7 +2303,7 @@ fn what_the_kernel_holds_can_be_compared_between_two_texts() {
 (data Nat () (Type 0)
   (zero Nat)
   (suc (-> (dom Nat) Nat)))
-(data S1 () (Type 0) (base S1) (loop (ext (k) S1 ((= k 0) base) ((= k 1) base))))
+(data S1 () (Type 0) (base S1) (lop (ext (k) S1 ((= k 0) base) ((= k 1) base))))
 ; the type of paths
 (def Path (-> (X (Type 0)) (x X) (y X) (Type 0)) (fn X x y (ext (k) X ((= k 0) x) ((= k 1) y))))
 (def sym (-> (X (Type 0)) (x X) (y X) (q (Path X x y)) (Path X y x))
@@ -2342,13 +2342,13 @@ fn what_the_kernel_holds_can_be_compared_between_two_texts() {
     );
 }
 
-/// `BASE`'s `Bool` and `Nat`, in this front end's language and in antt's.
+/// `BASE`'s `Bol` and `Nat`, in this front end's language and in antt's.
 const NUMBERS: [&str; 2] = [
-    "(data Bool () (Type 0) (true Bool) (false Bool))
+    "(data Bol () (Type 0) (true Bol) (false Bol))
 (data Nat () (Type 0) (zero Nat) (suc (-> (dom Nat) Nat)))",
-    "pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+    "pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 pub data Nat : Type 0 where
   zero : Nat
@@ -2444,7 +2444,7 @@ fn an_occurrence_bound_again_beside_its_own_scope_elaborates_as_two_occurrences_
     let built = "
 (data T () (Type 0) (l (-> (dom Nat) T)) (r (-> (dom Nat) T)))
 (def cases (-> (t T) Nat) (fn t (elim t (l m m) (r @m (suc m)))))
-(def elims (-> (n Nat) (b Bool) Nat)
+(def elims (-> (n Nat) (b Bol) Nat)
   (fn n b (elim b (true (elim n (zero zero) (suc m m))) (false (elim n (zero zero) (suc @m (suc m)))))))
 (def path (-> (A (Type 0)) (a A) (ext (i) A ((= i 0) a) ((= i 1) a))) (fn @A @a @i a))
 (def tubes (-> (A (Type 0)) (a A) (i I) A) (fn A a i (hcom 0 1 a ((= i 0) j a) ((= i 1) @j a))))
@@ -2457,7 +2457,7 @@ pub data T : Type 0 where
 abbrev pub cases : (t : T) → Nat
 cases = λ t. elim t [ l m ↦ m | r m ↦ suc m ]
 
-abbrev pub elims : (n : Nat) (b : Bool) → Nat
+abbrev pub elims : (n : Nat) (b : Bol) → Nat
 elims = λ n b. elim b [ true ↦ elim n [ zero ↦ zero | suc m ↦ m ] | false ↦ elim n [ zero ↦ zero | suc m ↦ suc m ] ]
 
 abbrev pub path : (A : Type 0) (a : A) → (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ a ]
@@ -2557,7 +2557,7 @@ f (suc m) j k = go j
 /// names stand in the text.
 #[test]
 fn a_goal_marks_the_inner_of_two_binders_of_one_spelling_wherever_they_are_written() {
-    let context = |decl: &str| -> Vec<(String, bool)> {
+    let context = |decl: &str| -> Vec<(String, bol)> {
         let under = check_with_holes(&format!("{}{decl}", NUMBERS[0]), false);
         let report = under.at_once.last().expect("the declaration");
         assert_eq!(
@@ -2569,7 +2569,7 @@ fn a_goal_marks_the_inner_of_two_binders_of_one_spelling_wherever_they_are_writt
         let entries = report.goals[0].context.iter();
         entries.map(|e| (e.name.clone(), e.in_scope)).collect()
     };
-    let of = |names: &[(&str, bool)]| -> Vec<(String, bool)> {
+    let of = |names: &[(&str, bol)]| -> Vec<(String, bol)> {
         names.iter().map(|(n, s)| (n.to_string(), *s)).collect()
     };
     // f (suc m) m = ?: the arm's m is bound first, and is written after the parameter's place in the list
@@ -2592,7 +2592,7 @@ fn a_goal_marks_the_inner_of_two_binders_of_one_spelling_wherever_they_are_writt
 /// The rule on declared names holds at any depth: here `go` is minted anew for each clause, and the
 /// `h` under it is not.
 #[test]
-fn a_where_function_under_a_where_function_needs_a_name_of_its_own_too() {
+fn a_where_function_under_a_where_function_needs_a_name_of_its_own_to() {
     let built = "
 (fn f ((n Nat) (k Nat)) Nat
   (where go (-> (dom Nat) Nat) (fn x (h x)) (where h (-> (dom Nat) Nat) (fn y k)))
@@ -2705,11 +2705,11 @@ const THE_REST: [&str; 2] = [
 ; levels: a successor, a maximum
 (def (U l) (Type (+ l 1)) (Type l))
 (record (Pair l l') ((A (Type l)) (B (-> (dom A) (Type l')))) (Type (max l l')) (fst A) (snd (B fst)))
-(def a_pair (Pair Bool (fn _ Nat)) (record (fst true) (snd zero)))
-(def its-first Bool (field fst a_pair))
+(def a_pair (Pair Bol (fn _ Nat)) (record (fst true) (snd zero)))
+(def its-first Bol (field fst a_pair))
 ; the record value is opened: a use of an opened name is the projection, built at the use
 (open fst Pair a_pair)
-(def opened Bool (field fst a_pair))
+(def opened Bol (field fst a_pair))
 ; what antt derives for a data type
 (def suc-injective (-> (m Nat) (n Nat) (e (Id Nat (suc m) (suc n))) (Id Nat m n))
   (fn m n e ((derived Nat no_confusion) (levels 0) (Id Nat m n) (suc m) (suc n) e (fn e₁ α e₁))))
@@ -2737,14 +2737,14 @@ const THE_REST: [&str; 2] = [
   (mutual
     (data T () (Type l) (tn (-> (dom A) (dom Fo) T)))
     (data Fo () (Type l) (fn0 Fo) (fc (-> (dom T) (dom Fo) Fo)))))
-(def outside Bool (const-a Bool true))
+(def outside Bol (const-a Bol true))
 ; let, with and without a type; tuple patterns in a λ, a let and a clause; a typed λ
 (def let-typed Nat (let x Nat zero (suc x)))
 (def let-bare Nat (let x zero (suc x)))
-(def swap (-> (dom (times (dom Bool) (dom Nat))) (times (dom Nat) (dom Bool))) (fn (tup x y) (tuple y x)))
-(def swap-let (-> (p (times (dom Bool) (dom Nat))) (times (dom Nat) (dom Bool))) (fn p (let (tup x y) p (tuple y x))))
-(def inner (-> (dom (times (dom Bool) (dom (times (dom Nat) (dom Nat))))) Nat) (fn (tup _ (tup m _)) m))
-(fun first (-> (dom (times (dom Bool) (dom Nat))) Bool) (((tup b _)) b))
+(def swap (-> (dom (times (dom Bol) (dom Nat))) (times (dom Nat) (dom Bol))) (fn (tup x y) (tuple y x)))
+(def swap-let (-> (p (times (dom Bol) (dom Nat))) (times (dom Nat) (dom Bol))) (fn p (let (tup x y) p (tuple y x))))
+(def inner (-> (dom (times (dom Bol) (dom (times (dom Nat) (dom Nat))))) Nat) (fn (tup _ (tup m _)) m))
+(fun first (-> (dom (times (dom Bol) (dom Nat))) Bol) (((tup b _)) b))
 (def typed (-> (dom Nat) Nat) (fn (: n Nat) n))
 ; private, a fixity, an operator applied
 (private (def hidden Nat zero))
@@ -2759,15 +2759,15 @@ pub record Pair {ℓ ℓ'} (A : Type ℓ) (B : A → Type ℓ') : Type (ℓ ⊔ 
   pub fst : A
   pub snd : B fst
 
-abbrev pub a_pair : Pair Bool (λ _. Nat)
+abbrev pub a_pair : Pair Bol (λ _. Nat)
 a_pair = record { fst = true; snd = zero }
 
-abbrev pub its-first : Bool
+abbrev pub its-first : Bol
 its-first = a_pair.fst
 
 open a_pair use fst
 
-abbrev pub opened : Bool
+abbrev pub opened : Bol
 opened = fst
 
 abbrev pub suc-injective : (m : Nat) (n : Nat) (e : Id Nat (suc m) (suc n)) → Id Nat m n
@@ -2820,8 +2820,8 @@ mod _ {ℓ} (A : Type ℓ) (a : A) where
       fn0 : Fo
       fc : T → Fo → Fo
 
-abbrev pub outside : Bool
-outside = const-a Bool true
+abbrev pub outside : Bol
+outside = const-a Bol true
 
 abbrev pub let-typed : Nat
 let-typed = let x : Nat = zero in suc x
@@ -2829,16 +2829,16 @@ let-typed = let x : Nat = zero in suc x
 abbrev pub let-bare : Nat
 let-bare = let x = zero in suc x
 
-abbrev pub swap : Bool × Nat → Nat × Bool
+abbrev pub swap : Bol × Nat → Nat × Bol
 swap = λ (x , y). (y , x)
 
-abbrev pub swap-let : (p : Bool × Nat) → Nat × Bool
+abbrev pub swap-let : (p : Bol × Nat) → Nat × Bol
 swap-let = λ p. let (x , y) = p in (y , x)
 
-abbrev pub inner : Bool × (Nat × Nat) → Nat
+abbrev pub inner : Bol × (Nat × Nat) → Nat
 inner = λ (_ , (m , _)). m
 
-abbrev pub first : Bool × Nat → Bool
+abbrev pub first : Bol × Nat → Bol
 first (b , _) = b
 
 abbrev pub typed : Nat → Nat

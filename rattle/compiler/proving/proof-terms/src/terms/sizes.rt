@@ -29,7 +29,7 @@ pub(crate) enum Counted {
 pub(crate) struct Size {
     /// With the value itself. It stays at its greatest value.
     pub(crate) parts: u32,
-    pub(crate) has_fact: bool,
+    pub(crate) has_fact: bol,
 }
 
 type Part<'a> = (Type<'a>, Counted);
@@ -43,7 +43,7 @@ const NO_SIZE: Size = Size {
 struct Measured<'a> {
     ty: Type<'a>,
     counted: Counted,
-    has_target: bool,
+    has_target: bol,
     size: Size,
 }
 
@@ -52,7 +52,7 @@ impl<'a> Key<Measured<'a>> for Measured<'a> {
         mix(self.ty.digest.hash, self.counted as u64)
     }
 
-    fn is_of(&self, row: &Measured<'a>) -> bool {
+    fn is_of(&self, row: &Measured<'a>) -> bol {
         self.counted == row.counted
             && self.has_target == row.has_target
             && are_equal(from_ref(&self.ty), from_ref(&row.ty))
@@ -69,13 +69,13 @@ impl<'a> Sizes<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// With the same lifetimes too.
-    pub(crate) fn is_same_part(&self, ty: &Type<'a>, other: &Type<'a>) -> bool {
+    /// With the same lifetimes to.
+    pub(crate) fn is_same_part(&self, ty: &Type<'a>, other: &Type<'a>) -> bol {
         self.is_same_type(ty, other) && self.lifetimes_in(ty) == self.lifetimes_in(other)
     }
 
     /// Adds the type, unless it is there.
-    pub(crate) fn is_first_visit(&self, ty: &Type<'a>, seen: &mut Vec<Type<'a>>) -> bool {
+    pub(crate) fn is_first_visit(&self, ty: &Type<'a>, seen: &mut Vec<Type<'a>>) -> bol {
         for other in seen.as_slice() {
             if self.is_same_part(ty, other) {
                 return false;
@@ -85,10 +85,10 @@ impl<'a> Builder<'a> {
         true
     }
 
-    /// Refuses the function if too many of the value's parts have a lifetime.
+    /// Refuses the function if to many of the value's parts have a lifetime.
     pub(crate) fn check_size(&mut self, ty: &Type<'a>) {
         if self.size_of_value(ty, Counted::Lent).is_none() {
-            self.refuse("a loan in a value that has too many parts for `--search-depth`");
+            self.refuse("a loan in a value that has to many parts for `--search-depth`");
         }
     }
 
@@ -141,7 +141,7 @@ impl<'a> Builder<'a> {
     }
 
     /// With which of their parts count, and whether it has a fact of its own.
-    fn counted_parts(&mut self, ty: &Type<'a>, counted: Counted) -> (Vec<Type<'a>>, Counted, bool) {
+    fn counted_parts(&mut self, ty: &Type<'a>, counted: Counted) -> (Vec<Type<'a>>, Counted, bol) {
         let parts = match counted {
             Counted::Shown | Counted::Nested => return self.parts_and_fact(ty, counted),
             Counted::Lent if self.lifetimes_in(ty).is_empty() => Vec::new(),
@@ -160,7 +160,7 @@ fn each_with<'a>(types: Vec<Type<'a>>, counted: Counted) -> Vec<Part<'a>> {
     parts
 }
 
-fn sum(has_fact: bool, parts: &[Size]) -> Size {
+fn sum(has_fact: bol, parts: &[Size]) -> Size {
     let mut all = Size { parts: 1, has_fact };
     for it in parts {
         all.parts = all.parts.saturating_add(it.parts);

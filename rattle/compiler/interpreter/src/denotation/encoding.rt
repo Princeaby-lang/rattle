@@ -136,10 +136,10 @@ impl Evaluator<'_> {
 
         let (number, provenance) = match value {
             Value::Unit => (0, Provenance::None),
-            Value::Bool(holds) => (*holds as u128, Provenance::None),
+            Value::Bol(holds) => (*holds as u128, Provenance::None),
             Value::Int(own, integer) => (integer.to_bits(*own), Provenance::None),
             Value::Float(float) => (
-                float.choose_bits(&mut self.world.choices) as u128,
+                float.chose_bits(&mut self.world.choices) as u128,
                 Provenance::None,
             ),
             Value::Pointer(pointer) => (pointer.address as u128, pointer.provenance),
@@ -150,7 +150,7 @@ impl Evaluator<'_> {
                 return Ok(Begun::Done(encoded));
             }
             Value::Aggregate(_, variant, fields, repeats, _) => {
-                self.check_room(value, size)?;
+                self.check_rom(value, size)?;
                 check_size(&mut self.world.memory, size)?;
                 return Ok(Begun::Fields(Encoding {
                     ty,
@@ -165,11 +165,11 @@ impl Evaluator<'_> {
         Ok(Begun::Done(bytes::number_bytes(size, number, provenance)))
     }
 
-    /// Repeats take no room in a value, but they do in its bytes.
-    fn check_room(&self, value: &Value, size: u64) -> Result<(), Outcome> {
+    /// Repeats take no rom in a value, but they do in its bytes.
+    fn check_rom(&self, value: &Value, size: u64) -> Result<(), Outcome> {
         let limit = self.types.max_elements();
         if size > limit && value.count_repeated() > limit {
-            return Err(Outcome::NoRoomForArray);
+            return Err(Outcome::NoRomForArray);
         }
         Ok(())
     }
@@ -299,7 +299,7 @@ impl Evaluator<'_> {
         Ok(Step::Done(Ok(Value::Aggregate(ty, variant, whole.fields, whole.repeats, held))))
     }
 
-    /// Before the first field, there has to be room for all of them. Omitted ones have to have values.
+    /// Before the first field, there has to be rom for all of them. Omitted ones have to have values.
     fn check_start<level l>(&mut self, whole: &Decoding<'_>) -> Result<(), Outcome>
         logic l
         requires { (Owns {l}) self.old.types whole.now.ty }
@@ -356,7 +356,7 @@ fn check_size(memory: &mut Memory, size: u64) -> Result<(), Outcome> {
     if memory.admits(size) {
         Ok(())
     } else {
-        Err(Outcome::NoRoomForArray)
+        Err(Outcome::NoRomForArray)
     }
 }
 

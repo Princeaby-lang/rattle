@@ -46,16 +46,16 @@ from Rattle.object.types use symbol-Symbol as Symbol
 from Rattle.x64.specs.State use Core
 from Rattle.x64.types use Narrow, Op-Type as Machine-Op
 from Rattle.x64_theory.specs.Lemmas.Unary use extend_is
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Memory use allowed, can_read, load_bytes
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt
+from RattleLemmas.Profs.Memory use load_bytes-lt
 from RattleLemmas.Widths use w16, w32, w64, w8
 from RattleLemmas.Words use sign_extend
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -63,13 +63,13 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Extending loads
 
-abbrev extended_to : (width word : ℕ) (is_signed : Bool) → ℕ
+abbrev extended_to : (width word : ℕ) (is_signed : Bol) → ℕ
 extended_to width word is_signed =
     cond is_signed (sign_extend (width_of width) w64 (word % 256 ^ width)) (word % 256 ^ width)
 
 mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) (to : ℕ) (is_word : to < 16)
     (from : Rm) (is_memory : IsMemory from) where
-  abbrev Extends : (width : ℕ) (is_signed : Bool) → Type 0
+  abbrev Extends : (width : ℕ) (is_signed : Bol) → Type 0
   Extends width is_signed =
       let at = address_in core from in
       allowed can_read core.perm width at ≡ true
@@ -82,7 +82,7 @@ mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) (to : ℕ) (is_
       → Reaches place lines core (Sets to other core)
   changes_word _ reaches same = rw same at reaches
 
-  extends : (width : ℕ) → IsWidth width → (is_signed : Bool) → Extends width is_signed
+  extends : (width : ℕ) → IsWidth width → (is_signed : Bol) → Extends width is_signed
   extends _ (inl one) false = rw one λ may.
       zero_extends place core fits to is_word Narrow.N8 _ (finds_memory core w8 from is_memory may)
   extends _ (inl one) true = rw one λ may.
@@ -111,7 +111,7 @@ mod _ (place : Symbols) (core : Core) (fits : IsWellFormed core) (to : ℕ) (is_
         (moves place core fits to is_word Size.S64 _ (finds_memory core w64 from is_memory may))
         (grind_qf only small)
 
-mod _ (program : Program) (placement : Placement) (now : State) (op : Op) (is_signed : Bool)
+mod _ (program : Program) (placement : Placement) (now : State) (op : Op) (is_signed : Bol)
     (bits : ℕ) (is_width : IsWidth op.width) where
   abbrev whole : Word
   whole = extended program placement now op is_signed (plain bits)
@@ -286,7 +286,7 @@ mod _ (program : Program) (op : Op) (base index : Place)
 
   -- ## Through `rax`
 
-  mod _ (is_held : Bool) (through : IsThrough op) where
+  mod _ (is_held : Bol) (through : IsThrough op) where
     abbrev from : Rm
     from = record { base = 0; index = 4; scale = 0; offset = op.d }
 

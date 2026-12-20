@@ -40,11 +40,11 @@ from mathlib.Prelude.Algebra use
     CommRing-to_comm_semiring, CommSemiring-to_semiring, Fin-has_add, Fin-has_sub,
     MulZeroClass-to_zero, add-eq_of_eq-sub', zero-le, #◌
 from mathlib.Prelude.Base use
-    #', Bool, Coded, El, Fin, ap, by_em, dec, enc, enc_iff, in_eq, obtain, or_elim, or_inl, or_inr,
+    #', Bol, Coded, El, Fin, ap, by_em, dec, enc, enc_iff, in_eq, obtain, or_elim, or_inl, or_inr,
     out_eq, out_false, refl, suc, sym, true, zero, ℕ, ↔_refl, ∨_congr, -◌, ↥◌, ◌%◌, ◌+◌, ◌-◌, ◌<ᵖ◌,
     ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    Bool-fintype, ChainCompletePartialOrder-to_partial_order, RelHom-coded, RelHom-fun_like-coe,
+    Bol-fintype, ChainCompletePartialOrder-to_partial_order, RelHom-coded, RelHom-fun_like-coe,
     SemilatticeInf-to_partial_order, decide, decide-eq-decide, decide-eq-true, fin_two_equiv, id,
     ite-eq_left, ite-eq_right, le_antisymm, le_trans, not-le, not_iff, of_decide-eq-true,
     if◌then◌else◌
@@ -63,14 +63,14 @@ mod Fin where
   pub from mathlib.Data.Fin.Parity.Fin use
       Even-add-one_iff_Odd, Even-iff_mod_of_Evenᵖ, not-Odd_iff_Even_of_Even
   pub from mathlib.Order.SuccPred.Nat.Fin use CovBy-iff
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
 mod Finset where
   unfoldable pub from mathlib.Data.Finset.Card.Finset use card
   unfoldable pub from mathlib.Data.Fintype.Defs.Finset use univ
 
 mod Grind where
-  pub mod Bool where
-    pub from mathlib.Core.Grind.Lemmas.Grind.Bool use
+  pub mod Bol where
+    pub from mathlib.Core.Grind.Lemmas.Grind.Bol use
         eq-false_of_not-eq-true', eq-true_of_not-eq-false'
 
 mod Multiset where
@@ -147,7 +147,7 @@ mod WithTop where
 
 pub mod SimpleGraph where
   -- Bicoloring of a path graph
-  unfoldable pub path_graph-bicoloring : (n : ℕ) → Coloring (path_graph n) Bool
+  unfoldable pub path_graph-bicoloring : (n : ℕ) → Coloring (path_graph n) Bol
   path_graph-bicoloring n =
       Coloring.mk {G = path_graph n} (λ u. decide (u.val % 2 ≡ᵖ 0))
         λ u v a e.
@@ -192,7 +192,7 @@ pub mod SimpleGraph where
 
   pub mod Coloring where
     pub Even-length_iff_congr {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α} (c : Coloring G Bool) {u v : α}
+        {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α} (c : Coloring G Bol) {u v : α}
         (p : Walk G u v)
         → Even (Walk.length p) ↔ (⟦ c ⟧ u ≡ true ↔ ⟦ c ⟧ v ≡ true)
     Even-length_iff_congr c Walk.nil =
@@ -202,10 +202,10 @@ pub mod SimpleGraph where
         let e = Even-length_iff_congr c q in
         let f = Nat.Even.add-one {n = Walk.length q} in
         rw (Walk.length-cons h q) (
-          grind (d, e, f, Grind.Bool.eq-false_of_not-eq-true', Grind.Bool.eq-true_of_not-eq-false'))
+          grind (d, e, f, Grind.Bol.eq-false_of_not-eq-true', Grind.Bol.eq-true_of_not-eq-false'))
 
     pub Odd-length_iff_not_congr {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α} (c : Coloring G Bool) {u v : α}
+        {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α} (c : Coloring G Bol) {u v : α}
         (p : Walk G u v)
         → Odd (Walk.length p) ↔ (⟦ c ⟧ u ≢ true ↔ ⟦ c ⟧ v ≡ true)
     Odd-length_iff_not_congr c p =
@@ -213,12 +213,12 @@ pub mod SimpleGraph where
           (Iff.trans (Iff.not (Even-length_iff_congr c p)) (dec (by_tauto (reify prop) tt)))
 
   pub mod Walk where
-    pub three-le-chromatic_number_of_Odd_loop {ℓ} :
+    pub three-le-chromatic_number_of_Odd_lop {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α} {u : α} (p : Walk G u u)
         (h_odd : Odd (length p))
         → # 3 ≤ chromatic_number G
     unfolding ENat Option.map₂ Colorableᵖ WithTop.map₂ WithTop.some
-    three-le-chromatic_number_of_Odd_loop {G} p h_odd = Classical.by_contradiction'' λ h.
+    three-le-chromatic_number_of_Odd_lop {G} p h_odd = Classical.by_contradiction'' λ h.
         let h' : chromatic_number G ≤ # 2 = Order.le_of_lt-add-one (not-le.0 h) in
         let this =
           (Coloring.Odd-length_iff_not_congr
@@ -230,7 +230,7 @@ pub mod SimpleGraph where
 
   -- Bicoloring of a cycle graph of even size
   unfoldable pub cycle_graph-bicoloring_of_even :
-      (n : ℕ) (h : Even n) → Coloring (cycle_graph n) Bool
+      (n : ℕ) (h : Even n) → Coloring (cycle_graph n) Bol
   cycle_graph-bicoloring_of_even n h =
       Coloring.mk {G = cycle_graph n} (λ u. decide (u.val % 2 ≡ᵖ 0)) (g n h)
     where
@@ -326,14 +326,14 @@ pub mod SimpleGraph where
 
   pub chromatic_number-cycle_graph_of_Odd :
       (n : ℕ) (h : 2 ≤ n) (h_odd : Odd n) → chromatic_number (cycle_graph n) ≡ # 3
-  unfolding Fin.foldr Fin.foldr-loop Finset.card Finset.univ Fintype.card List.of_fn Multiset.card
+  unfolding Fin.foldr Fin.foldr-lop Finset.card Finset.univ Fintype.card List.of_fn Multiset.card
       Multiset.of_list
   chromatic_number-cycle_graph_of_Odd n h h_odd =
       let hn3 : n - 3 + 3 ≡ n = Nat.sub-add_cancel (Nat.succ-le_of_lt
           (Nat.lt_of_le_of_ne h λ h2. Nat.not-Odd_iff.1 refl (rw (← h2) at h_odd))) in
       le_antisymm (Colorable.chromatic_number-le (Coloring.colorable (cycle_graph-tricoloring n h)))
         (rw (← hn3) (
-          Walk.three-le-chromatic_number_of_Odd_loop (cycle_graph-cycle (n - 3))
+          Walk.three-le-chromatic_number_of_Odd_lop (cycle_graph-cycle (n - 3))
             (rw (cycle_graph-length-cycle, hn3) h_odd)))
 
   pub mod Coloring where
@@ -371,13 +371,13 @@ pub mod SimpleGraph where
     unfolding Colorableᵖ
     turan_graph n r = Nonempty.intro (Coloring.turan_graph n r)
 
-  pub two-Colorable_iff_forall_loop_Even {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α}
+  pub two-Colorable_iff_forall_lop_Even {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {G : SimpleGraph α}
       → Colorable G 2 ↔ ((u : α) (w : Walk G u u) → Even (Walk.length w))
   unfolding SetLike.coe Colorableᵖ Preconnectedᵖ Reachableᵖ ◌∈ᵖ◌
-  two-Colorable_iff_forall_loop_Even {G} =
+  two-Colorable_iff_forall_lop_Even {G} =
       (λ hc u w. Nat.not-Odd_iff_Even.0 λ ho.
           let r : 3 ≤ 2 = ENat.nat_cast-le-nat_cast.0 (
-            le_trans (Walk.three-le-chromatic_number_of_Odd_loop w ho)
+            le_trans (Walk.three-le-chromatic_number_of_Odd_lop w ho)
               (Colorable.chromatic_number-le hc)) in
           omega nat_arith,
         λ h. Colorable.iff_forall_ConnectedComponent.1 λ c.

@@ -21,7 +21,7 @@ pub enum Finding in ConstructorArity {
         given: usize,
     },
     /// In a face, at an infinitary field `(ȳ : B̄) → X ē` of an earlier constructor, the λs bind more names than the field has arguments.
-    InfinitaryFieldBindsTooMany = "infinitary-field-binds-too-many" {
+    InfinitaryFieldBindsToMany = "infinitary-field-binds-to-many" {
         constructor: NamedItem,
         /// which of the constructor's fields, from 1
         nth_field: usize,
@@ -82,13 +82,13 @@ shaped! {
 /// On which side of its place `{z = p}` or `⦃z = p⦄` stands.
 pub enum OutOfOrder {
     /// the field comes later in the constructor's type: after an explicit field for which no pattern is written yet
-    TooEarly,
+    ToEarly,
     /// the field comes earlier in the constructor's type than the patterns before the name reach
-    TooLate,
-    /// too early, and the field is an instance field, written in `⦃ ⦄`
-    InstanceTooEarly,
-    /// too late, likewise
-    InstanceTooLate,
+    ToLate,
+    /// to early, and the field is an instance field, written in `⦃ ⦄`
+    InstanceToEarly,
+    /// to late, likewise
+    InstanceToLate,
 }
 }
 
@@ -113,7 +113,7 @@ impl Worded for Finding {
                         .words(" dimension(s)"),
                 };
             }
-            Finding::InfinitaryFieldBindsTooMany {
+            Finding::InfinitaryFieldBindsToMany {
                 constructor,
                 nth_field,
                 arguments,
@@ -181,12 +181,12 @@ impl Worded for Finding {
                 stands,
                 ..
             } => {
-                use OutOfOrder::{InstanceTooEarly, InstanceTooLate, TooLate};
-                let instance = matches!(stands, InstanceTooEarly | InstanceTooLate);
-                if matches!(stands, TooLate | InstanceTooLate) {
+                use OutOfOrder::{InstanceToEarly, InstanceToLate, ToLate};
+                let instance = matches!(stands, InstanceToEarly | InstanceToLate);
+                if matches!(stands, ToLate | InstanceToLate) {
                     to.words("`")
                         .braced_quoted_given(name, instance)
-                        .words("` is written too late: constructor `")
+                        .words("` is written to late: constructor `")
                         .name(constructor)
                         .words("`'s implicit `")
                         .braced_quoted(name, instance)

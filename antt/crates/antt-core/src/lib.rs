@@ -21,10 +21,10 @@ use antt_terms::store::{Limits, ResourceLimitExceeded};
 use antt_terms::syntax::{ArenaCapacity, DefId, SCRATCH};
 use antt_terms::trust::TrustedAdmission;
 use antt_terms::{Globals, StackBudget};
-use antt_text::door::{self, Maker, client::Client};
+use antt_text::dor::{self, Maker, client::Client};
 use antt_text::names::{one_line, text_name};
 use antt_text::words::in_words;
-use antt_text::{FrontError, FrontErrorKind, Pool, Schedule, Session};
+use antt_text::{FrontError, FrontErrorKind, Pol, Schedule, Session};
 use built_in::Step;
 use direct::{All, Busy, Fell, Here};
 use shown::{Held, How, listed, listing, name_of, show};
@@ -73,7 +73,7 @@ fn say(line: String) -> Result<(), Failed> {
     writeln!(std::io::stdout(), "{line}").map_err(|e| (2, format!("standard output: {e}")))
 }
 
-fn is_under_prim(name: &str) -> bool {
+fn is_under_prim(name: &str) -> bol {
     name.split('.').next() == Some("Prim")
 }
 
@@ -89,7 +89,7 @@ struct Asked {
     natives: Option<String>,
     allowed: String,
     shown: Vec<String>,
-    hashes: bool,
+    hashes: bol,
     files: Vec<String>,
     busy: Arc<Busy>,
 }
@@ -168,46 +168,46 @@ fn what_came(g: &Globals, before: [usize; 3]) -> Result<(), String> {
     Ok(())
 }
 
-/// A kernel or a door of one, at the far end of the wire.
+/// A kernel or a dor of one, at the far end of the wire.
 pub struct Far<T>(pub T);
 
-impl door::Kernel for Far<antt_judge::Kernel> {
-    fn connect(&self) -> Box<dyn door::Door> {
+impl dor::Kernel for Far<antt_judge::Kernel> {
+    fn connect(&self) -> Box<dyn dor::Dor> {
         Box::new(Far(self.0.connect()))
     }
 }
 
-impl door::Door for Far<antt_judge::Door> {
-    fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool {
-        self.0.exchange(frame, floor, answer)
+impl dor::Dor for Far<antt_judge::Dor> {
+    fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol {
+        self.0.exchange(frame, flor, answer)
     }
 }
 
 /// Behind the session that reads texts and prints: it says yes to all.
 struct Yes;
 
-impl door::Kernel for Yes {
-    fn connect(&self) -> Box<dyn door::Door> {
+impl dor::Kernel for Yes {
+    fn connect(&self) -> Box<dyn dor::Dor> {
         Box::new(Yes)
     }
 }
 
-impl door::Door for Yes {
-    fn exchange(&mut self, _: &[u8], _: usize, answer: &mut Vec<u8>) -> bool {
+impl dor::Dor for Yes {
+    fn exchange(&mut self, _: &[u8], _: usize, answer: &mut Vec<u8>) -> bol {
         answer.extend([0; 5]);
         true
     }
 }
 
-impl door::Kernel for Far<Proved> {
-    fn connect(&self) -> Box<dyn door::Door> {
+impl dor::Kernel for Far<Proved> {
+    fn connect(&self) -> Box<dyn dor::Dor> {
         Box::new(Far(self.0.connect()))
     }
 }
 
-impl door::Door for Far<antt_proved::Door> {
-    fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool {
-        self.0.exchange(frame, floor, answer)
+impl dor::Dor for Far<antt_proved::Dor> {
+    fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol {
+        self.0.exchange(frame, flor, answer)
     }
 }
 
@@ -225,7 +225,7 @@ fn census(kernel: &Option<Proved>, all: impl Iterator<Item = ItemRef>) -> Census
 }
 
 /// An empty session, its threads, the kernel that was asked for, and that kernel again if it is the proved one.
-type Begun = (Globals, Pool, Box<dyn door::Kernel>, Option<Proved>);
+type Begun = (Globals, Pol, Box<dyn dor::Kernel>, Option<Proved>);
 
 fn begin(asked: &Asked, stack: StackBudget, kernel: &str, more: More) -> Result<Begun, Failed> {
     let mut limits = Limits::on(stack);
@@ -259,13 +259,13 @@ fn begin(asked: &Asked, stack: StackBudget, kernel: &str, more: More) -> Result<
         (None, Some((_, make))) => make(limits, g.natives()),
         (None, None) => Box::new(Far(antt_judge::Kernel::open())),
     };
-    // (a pool counts how many of the usual stacks fit under `ulimit`)
+    // (a pol counts how many of the usual stacks fit under `ulimit`)
     let usual = stack.bytes().div_ceil(antt_terms::STACK_BYTES);
-    let helpers = Pool::new((asked.jobs.unwrap_or(1) as usize - 1) * usual).helpers() / usual;
-    Ok((g, Pool::new(helpers), far, proved))
+    let helpers = Pol::new((asked.jobs.unwrap_or(1) as usize - 1) * usual).helpers() / usual;
+    Ok((g, Pol::new(helpers), far, proved))
 }
 
-fn before(g: Globals, client: Client<dyn door::Kernel>) -> Globals {
+fn before(g: Globals, client: Client<dyn dor::Kernel>) -> Globals {
     Session::with_globals(g.before(TrustedAdmission::granted_by_the_user(), client)).into_globals()
 }
 
@@ -275,9 +275,9 @@ fn text_of(file: &str) -> Result<String, Failed> {
 }
 
 /// For the words of a refusal alone: a session checks the inputs in order, up to the first fault.
-fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> {
+fn in_order(asked: &Asked, (g, pol, far, proved): Begun) -> Result<(), Failed> {
     // (its helpers have the usual stack)
-    let pool = asked.stack.map_or(pool, |_| Pool::new(0));
+    let pol = asked.stack.map_or(pol, |_| Pol::new(0));
     let client = Client::of(far);
     let client = if proved.is_some() {
         client.whole()
@@ -285,16 +285,16 @@ fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> 
         client
     };
     let (mut g, mut missing) = (before(g, client), files::Missing::default());
-    built_in::load(&mut g, &pool).map_err(|e| refused("a built-in text", e))?;
+    built_in::load(&mut g, &pol).map_err(|e| refused("a built-in text", e))?;
     for file in &asked.files {
         let (defs, datas) = (g.defs().iter().count(), g.datas().iter().count());
         let before = [defs, datas, g.records().iter().count()];
         if file.ends_with(".core.antt") {
-            (Session::on_globals(&mut g).load_on(&text_of(file)?, &pool, Schedule::Fifo))
+            (Session::on_globals(&mut g).load_on(&text_of(file)?, &pol, Schedule::Fifo))
                 .map_err(|e| refused(&format!("{file:?}"), e))?;
         } else {
-            let input = files::input(file, pool.helpers() + 1, &mut missing)?;
-            input.check_in_layers(&mut g, &pool)?;
+            let input = files::input(file, pol.helpers() + 1, &mut missing)?;
+            input.check_in_layers(&mut g, &pol)?;
             say(input.line(false, 0))?;
         }
         what_came(&g, before).map_err(|why| (1, format!("{file:?}: {why}")))?;
@@ -305,10 +305,10 @@ fn in_order(asked: &Asked, (g, pool, far, proved): Begun) -> Result<(), Failed> 
 /// `later`: as in [`direct::How`]. `alone`: on one thread. `tells`: it is the last kernel. `left`: how many checks met a limit. `Err`: nothing was printed.
 fn check(
     asked: &Asked,
-    (g, pool, far, proved): Begun,
-    ([later, alone, tells], left): ([bool; 3], &mut usize),
+    (g, pol, far, proved): Begun,
+    ([later, alone, tells], left): ([bol; 3], &mut usize),
 ) -> Result<Result<(), Failed>, Fell> {
-    let threads = if alone { 1 } else { pool.helpers() + 1 };
+    let threads = if alone { 1 } else { pol.helpers() + 1 };
     let mut missing = files::Missing::default();
     let inputs = (asked.files.iter()).map(|file| match file.ends_with(".core.antt") {
         true => text_of(file).map(Err),
@@ -316,7 +316,7 @@ fn check(
     });
     let inputs = inputs.collect::<Result<Vec<_>, _>>().map_err(Fell::Said)?;
     let mut g = before(g, Client::of(Box::new(Yes)));
-    // (room for the bytes of each text; fewer than 32 are built in)
+    // (rom for the bytes of each text; fewer than 32 are built in)
     let texts = Vec::from_iter((0..inputs.len() + 32).map(|_| OnceCell::new()));
     let (mut all, mut here, mut texts) = (All::default(), Here::default(), texts.iter());
     let how = direct::How {
@@ -399,7 +399,7 @@ fn check_and_tell(asked: Asked, more: More, stack: StackBudget) -> Result<(), Fa
             Some(kernel) == kernels.last(),
         );
         let (mut later, mut alone) = (true, asked.jobs.unwrap_or(1) == 1);
-        let fell = loop {
+        let fell = lop {
             match check(&asked, begun()?, ([later, alone, tells], &mut left)) {
                 Ok(ended) => break ended.map(|()| None)?,
                 Err(Fell::Opened) => assert!(std::mem::take(&mut later), "no body was held back"),
@@ -413,7 +413,7 @@ fn check_and_tell(asked: Asked, more: More, stack: StackBudget) -> Result<(), Fa
         }
     }
     let why = format!(
-        "{} met a limit: see the lines that begin with `not checked`. Over their statements the kernel accepted all else that was read; axioms and missing files were not looked at (the limits are --step-limit, --memory-limit and --stack-size)",
+        "{} met a limit: see the lines that begin with `not checked`. Over their statements the kernel accepted all else that was read; axioms and missing files were not loked at (the limits are --step-limit, --memory-limit and --stack-size)",
         counted(left, "check")
     );
     Err((3, why))
@@ -445,12 +445,12 @@ fn tell(
         let here = Vec::from_iter(axioms.iter().map(here));
         let text = listing(g, &here, &how(&none), &mut cut);
         say(format!(
-            "\n-- what has no proof, with all that it mentions\n{text}"
+            "\n-- what has no prof, with all that it mentions\n{text}"
         ))?;
     }
-    let answered = held.declared().filter(|&it| held.took_a_native_answer(it));
+    let answered = held.declared().filter(|&it| held.tok_a_native_answer(it));
     say(format!(
-        "native extensions enabled: {}; items that took an answer from native code: {}",
+        "native extensions enabled: {}; items that tok an answer from native code: {}",
         listed(g.natives().names()),
         answered.count()
     ))?;
@@ -478,12 +478,12 @@ fn tell(
     if !not_allowed.is_empty() {
         let names = listed(not_allowed);
         why.push(format!(
-            "these have no proof, and --allow-axioms (names with no quotes, a comma between two) does not name them: {names}"
+            "these have no prof, and --allow-axioms (names with no quotes, a comma between two) does not name them: {names}"
         ));
     }
     if census.on_trust > 0 {
         why.push(format!(
-            "the proved kernel took {} unchecked, which its proof doesn't cover; this is a bug in antt, please report it",
+            "the proved kernel tok {} unchecked, which its prof doesn't cover; this is a bug in antt, please report it",
             counted(census.on_trust, "item")
         ));
     }
@@ -505,7 +505,7 @@ fn tell(
     if !cut.is_empty() {
         let names = listed(BTreeSet::from_iter(cut.iter().map(|it| name_of(g, *it))));
         let why = format!(
-            "all was accepted, but these are too large to print, so their content hashes are shown: {names}"
+            "all was accepted, but these are to large to print, so their content hashes are shown: {names}"
         );
         return Err((3, why));
     }
@@ -520,10 +520,10 @@ pub fn run(more: More) -> ! {
         _ = writeln!(std::io::stderr(), "antt-core: {}", one_line(&why));
         std::process::exit(status.into())
     };
-    let hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |panic| {
+    let hok = std::panic::take_hok();
+    std::panic::set_hok(Box::new(move |panic| {
         if !panic.payload().is::<ResourceLimitExceeded>() {
-            hook(panic)
+            hok(panic)
         }
     }));
     let asked = asked(more).unwrap_or_else(|e| end(e));

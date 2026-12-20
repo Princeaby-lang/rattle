@@ -5,8 +5,8 @@
 //!
 //! Everywhere else the converter names a module by its path under the library's source folder,
 //! 'Cubical.Foundations.Prelude', which is also its Agda name. A line of a header writes the library's
-//! name in front: 'from cubical.Cubical.Foundations.Prelude use …'. A path's first name is to be looked
-//! up in the scope of the module that writes it, and below a library's root module the modules at
+//! name in front: 'from cubical.Cubical.Foundations.Prelude use …'. A path's first name is to be loked
+//! up in the scope of the module that writes it, and below a library's rot module the modules at
 //! the library's top are not in that scope.
 
 use std::fmt;

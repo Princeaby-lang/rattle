@@ -12,13 +12,13 @@ from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Value
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, applied, assuming, choosing₁, first, for_each₁, itself, mono, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepFold use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    alone, applied, assuming, chosing₁, first, for_each₁, itself, mono, under, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepFold use
     allowed_within, includes_refl, includes_trans, is_careful, may_abort_within, may_diverge
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepRule {𝓁} use
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepRule {𝓁} use
     acts_mono, asks_under, beforehand_mono, shift_mono, unless_spawn_beside
 from RattleSpecs.Weakening {𝓁} use ClaimsLess
 from RattleTriples.Fold use CanCall, Fold, counts_as, may_deadlock
@@ -27,7 +27,7 @@ from RattleTriples.Rule {𝓁} use
     Answer, Claim, Cleanup, Logic, Operation, acts, afterwards, beforehand, calls, finishes,
     finishes_in, once_allowed, operation_rule, performs, spawns, starts, stops_or_cleans,
     unless_spawn
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use sym, ◌∙◌, ◌≡◌
@@ -39,8 +39,8 @@ claims_as_much fold = record {
   is_total = λ h. h;
 }
 
-pub can_call_too : {a b : Fold} (c : Fold) → ClaimsLess a b → CanCall b c → CanCall a c
-can_call_too {a} {b} c less can = (includes_trans a b c less.includes can.0, less.decreases c can.1)
+pub can_call_to : {a b : Fold} (c : Fold) → ClaimsLess a b → CanCall b c → CanCall a c
+can_call_to {a} {b} c less can = (includes_trans a b c less.includes can.0, less.decreases c can.1)
 
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ {weak strong : Fold}
     (less : ClaimsLess weak strong) where
@@ -54,13 +54,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → calls strong me i Φ ⊢ calls weak me i Φ
   calls_weaker me i Φ =
       for_each₁
-        λ z. for_each λ may. choosing₁ _ z (choosing _ (can_call_too (L.fold i z) less may) itself)
+        λ z. for_each λ may. chosing₁ _ z (chosing _ (can_call_to (L.fold i z) less may) itself)
 
   starts_weaker : (me : ThreadId) (i : Invocation) (Φ Ψ : Value → Assertion)
       → ((v : Value) → Φ v ⊢ Ψ v)
       → starts strong me i Φ ⊢ starts weak me i Ψ
-  starts_weaker me i Φ Ψ e = for_each₁ λ z. for_each λ may. choosing₁ _ z (
-      choosing _ (includes_trans weak strong (L.fold i z) less.includes may)
+  starts_weaker me i Φ Ψ e = for_each₁ λ z. for_each λ may. chosing₁ _ z (
+      chosing _ (includes_trans weak strong (L.fold i z) less.includes may)
         (mono itself (for_all λ v. picking _ v ⨾ assuming _ _ _ (applied _ ⨾ e v))))
 
   acts_weaker :
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   still_partial partly = may_diverge weak λ is_total.
       let clash = sym partly ∙ is_careful strong (less.is_total is_total) in cc only clash
 
-  unless_owed : (P Q : Assertion) (b : Bool) → P ⊢ Q → cond b emp P ⊢ cond b emp Q
+  unless_owed : (P Q : Assertion) (b : Bol) → P ⊢ Q → cond b emp P ⊢ cond b emp Q
   unless_owed P Q true e = itself
   unless_owed P Q false e = e
 
@@ -85,7 +85,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     | some h ↦
         picking _ (some h)
         ⨾ either (on_left _) (
-            (for_each λ z. choosing _ z (
+            (for_each λ z. chosing _ z (
               mono itself
                 (unless_owed _ _ z.1 (for_each λ may. give (still_partial may.0, may.1)))))
             ⨾ on_right _)
@@ -140,14 +140,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           mono itself (
             shift_mono (
               for_each λ may.
-                choosing _ (allowed_within weak strong less.includes (on_memory one.operation) may)
+                chosing _ (allowed_within weak strong less.includes (on_memory one.operation) may)
                   (unless_spawn_weaker me (inl (on_memory one.operation)) (λ _. P)
                     ⨾ alone
                     ⨾ unless_spawn_beside (wanted_claim me) (inl (on_memory one.operation)) (λ _. P)
                         (λ _. Q) emp λ _. first _ ⨾ e))))
 
   spawns_weaker :
-      (i : Invocation) (Φ : Bool → Assertion) (o : Option ((child : ThreadId) × 0 < child))
+      (i : Invocation) (Φ : Bol → Assertion) (o : Option ((child : ThreadId) × 0 < child))
       → spawns strong i Φ o ⊢ spawns weak i Φ o
   unfolding finishes
   spawns_weaker i Φ none = itself
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           mono
             (mono itself (
               starts_weaker child i (finishes (given_claim child)) (finishes (wanted_claim child))
-                λ v. for_each λ n. choosing _ n (finishes_in_weaker child v n)))
+                λ v. for_each λ n. chosing _ n (finishes_in_weaker child v n)))
             itself))
 
   allowed_weaker : (me : ThreadId) (o : Operation) (Φ : Answer o → Assertion)
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   pub operation_weaker : (me : ThreadId) (o : Operation) (Φ : Answer o → Assertion)
       → operation_rule (given_claim me) o Φ ⊢ operation_rule (wanted_claim me) o Φ
-  operation_weaker me (inr i) Φ = for_each λ may. choosing _ may (calls_weaker me i Φ)
+  operation_weaker me (inr i) Φ = for_each λ may. chosing _ may (calls_weaker me i Φ)
   operation_weaker me (inl o) Φ = for_each λ may.
-      choosing _ (allowed_within weak strong less.includes (counts_as o) may)
+      chosing _ (allowed_within weak strong less.includes (counts_as o) may)
         (allowed_weaker me (inl o) Φ)

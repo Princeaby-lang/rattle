@@ -36,11 +36,11 @@ pub(super) fn derived_for_one(word: &str) -> Option<(&str, Option<u32>)> {
 impl<'a, 't> Scoper<'a, 't> {
     /// For the words of a refusal at a place that reads no member (after `unfolding` and `unfold`, the value of an `open`). If what stands
     /// before the last dot of `name` names a record or a data type here: what that is ([`OwnerBehind`]), and
-    /// what `name` is of it. `None` under a variable spelled like the first segment: in a term a member behind it is refused there too.
+    /// what `name` is of it. `None` under a variable spelled like the first segment: in a term a member behind it is refused there to.
     pub(super) fn member_behind<'n>(&self, name: Dotted<'n>) -> Option<(OwnerBehind<'n>, Behind)> {
         use crate::matter::scope::OwnerKind;
         let (m, f) = name.names.rsplit_once('.')?;
-        if !name.rooted && self.lookup_local(name.names.split('.').next()?).is_some() {
+        if !name.roted && self.lokup_local(name.names.split('.').next()?).is_some() {
             return None;
         }
         let head = match self.path_begins(name) {
@@ -55,14 +55,14 @@ impl<'a, 't> Scoper<'a, 't> {
                 (_, Visible::Global(g)) => *g,
                 _ => return None,
             },
-            _ if name.rooted => return None,
-            _ => match self.lookup_frames(m) {
+            _ if name.roted => return None,
+            _ => match self.lokup_frames(m) {
                 Some(Visible::Global(g)) => g,
                 _ => return None,
             },
         };
-        let looks = self.globals.looks();
-        let generated = |found: bool| {
+        let loks = self.globals.loks();
+        let generated = |found: bol| {
             if found {
                 Behind::Generated
             } else {
@@ -72,12 +72,12 @@ impl<'a, 't> Scoper<'a, 't> {
         let (kind, what) = match self.globals.get(head).kind {
             GlobalKind::Record => (
                 OwnerKind::Record,
-                generated(looks.field_of(head, f).is_some()),
+                generated(loks.field_of(head, f).is_some()),
             ),
             GlobalKind::Sort if self.derived_named(head, f).is_some() => {
                 (OwnerKind::DataType, Behind::DerivedName)
             }
-            GlobalKind::Sort if looks.con_of(head, f).is_some() => {
+            GlobalKind::Sort if loks.con_of(head, f).is_some() => {
                 (OwnerKind::DataType, Behind::Constructor)
             }
             GlobalKind::Sort => (OwnerKind::DataType, Behind::Nothing),
@@ -171,14 +171,14 @@ impl<'a, 't> Scoper<'a, 't> {
     /// Whether `of`, another module's item, has a member `name`: a record's field, whether or not this file may name it; a data type's constructor, or a
     /// definition that antt has derived for the type. It is asked where a module shares the item's spelling:
     /// a member covers the module's name, and what the item does not have covers nothing.
-    pub(super) fn has_member(&self, of: GlobalId, name: &str) -> bool {
-        let looks = self.globals.looks();
-        match looks.get(of).kind {
+    pub(super) fn has_member(&self, of: GlobalId, name: &str) -> bol {
+        let loks = self.globals.loks();
+        match loks.get(of).kind {
             GlobalKind::Record => self.fields_or_constructors(of).contains(name),
             GlobalKind::Sort => {
                 self.fields_or_constructors(of).contains(name)
                     || (self.derived_named(of, name)).is_some_and(|which| {
-                        looks.file_of(of) == self.file || looks.has_derived(of, which)
+                        loks.file_of(of) == self.file || loks.has_derived(of, which)
                     })
             }
             _ => false,
@@ -188,17 +188,17 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The names of the fields of the record `of`, or of the constructors of the data type `of`. They are gathered once: to find one takes a walk of the
     /// session's table, and `List.map` is asked for as often as it is written. Each call leaves the same marks: `of` and its members.
     pub(super) fn fields_or_constructors(&self, of: GlobalId) -> Arc<TextSet<String>> {
-        let looks = self.globals.looks();
+        let loks = self.globals.loks();
         if let Some((rows, names)) = self.members_known.borrow().get(&of) {
-            looks.again(of, rows);
+            loks.again(of, rows);
             return Arc::clone(names);
         }
-        let rows = match looks.get(of).kind {
-            GlobalKind::Record => looks.fields_of(of),
-            _ => looks.cons_of(of),
+        let rows = match loks.get(of).kind {
+            GlobalKind::Record => loks.fields_of(of),
+            _ => loks.cons_of(of),
         };
         let names: TextSet<String> =
-            (rows.iter().map(|g| bare(looks.get(*g).name).to_string())).collect();
+            (rows.iter().map(|g| bare(loks.get(*g).name).to_string())).collect();
         let names = Arc::new(names);
         (self.members_known.borrow_mut()).insert(of, (rows, Arc::clone(&names)));
         names
@@ -207,19 +207,19 @@ impl<'a, 't> Scoper<'a, 't> {
     /// Whether `item` has a member that is spelled like `row`, a row of the table of a module that shares the item's spelling, and is another thing than what the
     /// row denotes: then `Q.x` is the member, and the module's `x` is covered. A data type's constructor under its own name is one thing by
     /// both roads. Under the name of another constructor of the type, `pub use c.D.{T.a as b}`, it is covered like anything else.
-    pub(super) fn covers(&self, item: GlobalId, row: &Import) -> bool {
-        let looks = self.globals.looks();
+    pub(super) fn covers(&self, item: GlobalId, row: &Import) -> bol {
+        let loks = self.globals.loks();
         let name = row.spelling.as_str();
-        match looks.get(item).kind {
+        match loks.get(item).kind {
             GlobalKind::Record => {
                 self.fields_or_constructors(item).contains(name)
-                    && looks.field_of(item, name) != Some(row.global)
+                    && loks.field_of(item, name) != Some(row.global)
             }
             GlobalKind::Sort => {
                 (self.derived_named(item, name)).is_some_and(|which| {
-                    looks.file_of(item) == self.file || looks.has_derived(item, which)
+                    loks.file_of(item) == self.file || loks.has_derived(item, which)
                 }) || (self.fields_or_constructors(item).contains(name)
-                    && looks.con_of(item, name) != Some(row.global))
+                    && loks.con_of(item, name) != Some(row.global))
             }
             _ => false,
         }
@@ -228,14 +228,14 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The names of the module whose table is `table` that a member of `item` covers where the two share a spelling ([`Self::covers`]), sorted. Of a data type or a
     /// record the table is asked for each member's name, and for nothing else: the type's own row says which members it has. A definition has none.
     pub(super) fn covered_by(&self, item: GlobalId, table: &ModuleExports) -> Vec<String> {
-        let looks = self.globals.looks();
-        let mut members: Vec<String> = match looks.get(item).kind {
+        let loks = self.globals.loks();
+        let mut members: Vec<String> = match loks.get(item).kind {
             GlobalKind::Def | GlobalKind::Bundle => Vec::new(),
             _ => (self.fields_or_constructors(item).sorted().cloned()).collect(),
         };
-        for which in looks.all_derived(item) {
+        for which in loks.all_derived(item) {
             let constructors = self.fields_or_constructors(item);
-            let name_of = |c| bare(looks.get(c).name).to_string();
+            let name_of = |c| bare(loks.get(c).name).to_string();
             members.push(which.written(name_of, |name| constructors.contains(name)));
         }
         members.sort();
@@ -247,13 +247,13 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Which derived definition `f` names behind the name of the data sort `head` (§6.7), going by the name alone: whether the type has it is another
-    /// question ([`Looks::has_derived`]), which can be asked only of another module's type. None is named like a constructor of the type ([`crate::names::given_way`]).
+    /// question ([`Loks::has_derived`]), which can be asked only of another module's type. None is named like a constructor of the type ([`crate::names::given_way`]).
     pub(super) fn derived_named(
         &self,
         head: GlobalId,
         written: &str,
     ) -> Option<crate::ast::Derived> {
-        let con_named = |c: &str| self.globals.looks().con_of(head, c);
+        let con_named = |c: &str| self.globals.loks().con_of(head, c);
         let f = &*crate::names::before_it_gave_way(written);
         let which = derived_for_all(f).or_else(|| match derived_for_one(f)? {
             (c, None) => con_named(c).map(crate::ast::Derived::Ap),
@@ -271,7 +271,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// projection function or a derived definition is meant as other modules see it. `m` and `name` are for messages.
     pub(super) fn dotted_member(
         &mut self,
-        (head, from_outside, passes): (GlobalId, bool, Passes),
+        (head, from_outside, passes): (GlobalId, bol, Passes),
         m: &str,
         f: &str,
         span: Span,
@@ -296,7 +296,7 @@ impl<'a, 't> Scoper<'a, 't> {
             })
         };
         match self.globals.get(head).kind {
-            GlobalKind::Record => match self.globals.looks().field_of(head, f) {
+            GlobalKind::Record => match self.globals.loks().field_of(head, f) {
                 Some(g) => {
                     self.field_refused(g, crate::names::shown(&m), span)?;
                     let s = self.globals.for_the_editor(g);
@@ -312,7 +312,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 None => no_such(self, OwnerOfMembers::Record),
             },
             GlobalKind::Sort => {
-                let con = || self.globals.looks().con_of(head, f);
+                let con = || self.globals.loks().con_of(head, f);
                 match self.derived_named(head, f).ok_or_else(con) {
                     Ok(which) => {
                         let s = self.globals.for_the_editor(head);
@@ -343,21 +343,21 @@ impl<'a, 't> Scoper<'a, 't> {
         head: &str,
         span: Span,
         name: Dotted<'_>,
-    ) -> SResult<(bool, Visible)> {
+    ) -> SResult<(bol, Visible)> {
         if let Some((in_an_open_block, found)) = self.frames.of_the_module(head) {
             return Ok((in_an_open_block, found.clone()));
         }
         use crate::matter::scope::{Finding, NotDeclaredSoFar};
         use fixity::Operators;
         let brought = self.frames.means(head).is_some_and(|it| !it.own)
-            || matches!(self.lookup_blocks(head), Some(Visible::Opened(_)));
+            || matches!(self.lokup_blocks(head), Some(Visible::Opened(_)));
         let has_the_part = |it: &&str| {
             atoms::atoms(it).next() == Some(head) && self.frames.of_the_module(it).is_some()
         };
         let ops = self.ops_at(usize::MAX);
         let operators = || ops.with_part(head).into_iter().map(|op| ops.name(op));
         let in_the_file = |frame| self.frames.scope_of(frame) == FILE;
-        let why = match self.lookup_pending(head) {
+        let why = match self.lokup_pending(head) {
             Some(it) if !brought || in_the_file(it.frame) => NotDeclaredSoFar::BeingDeclared,
             _ if brought => NotDeclaredSoFar::BroughtIn,
             _ => match operators().find(has_the_part) {
@@ -390,7 +390,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// What remains of the whole path of the file's own module after the module's names: an item `f` that the module has declared
-    /// so far, meant as other modules see it, or `R.f` for a member of such a record or data type. A private item too: the place is inside its module.
+    /// so far, meant as other modules see it, or `R.f` for a member of such a record or data type. A private item to: the place is inside its module.
     pub(super) fn own_member(
         &mut self,
         rest: &str,
@@ -454,7 +454,7 @@ impl<'a, 't> Scoper<'a, 't> {
         Ok(Named::Term(n))
     }
 
-    /// The refusal of the dotted `name` if a module below that of `exports` stands in its way: one that the loader looked for because the text holds this path, and
+    /// The refusal of the dotted `name` if a module below that of `exports` stands in its way: one that the loader loked for because the text holds this path, and
     /// could not fetch, or that this file may not name. `rest`: what is left of `name` after the names that lead to `exports`.
     fn barred_below(
         &self,
@@ -509,7 +509,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
             },
             Begins::NotHad(module, rest) => self.not_had(&module, rest, name),
-            Begins::Nothing if name.rooted => self.no_path_behind_package(name),
+            Begins::Nothing if name.roted => self.no_path_behind_package(name),
             Begins::Nothing => {
                 if let Some(a_module) = self.a_name_that_is_all_a_modules_path(name, None) {
                     return crate::message::Message::of(a_module);
@@ -656,7 +656,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     Finding::NoSuchNameBehindAModule {
                         written: Self::dotted_name(name),
                         name: self.named_by(head, &[]),
-                        stood_in: Box::new(self.module_led_to(exports, name, rest)),
+                        stod_in: Box::new(self.module_led_to(exports, name, rest)),
                         hint: known.map(Box::new),
                     },
                 )

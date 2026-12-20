@@ -65,7 +65,7 @@ from mathlib.Computability.TuringMachine.Tape use
     Turing-Dir-coded, Turing-ListBlank-coded, Turing-Tape-coded, Turing-Tape-inhabited
 use mathlib.Core.Data.Function.Injective
 from mathlib.Core.Data.Option.Instances use Option-has_membership
-use mathlib.Data.Bool.Basic.Bool
+use mathlib.Data.Bol.Basic.Bol
 from mathlib.Data.Finset.Prod use ◌×ˢᶠ◌
 from mathlib.Data.Part use Part, Part-monad
 use mathlib.Data.Part.Part
@@ -81,13 +81,13 @@ from mathlib.Prelude.Algebra use
     CommMagma-to_mul, CommSemigroup-to_comm_magma, Nat-add_comm_semigroup, Nat-comm_semigroup,
     Nat-has_add, Nat-has_mul
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Option, Prf, V⁰, ap, ap₂, code_of, codes, dec, enc, false, fun_ext⁻,
+    Bol, Coded, El, List, Option, Prf, V⁰, ap, ap₂, code_of, codes, dec, enc, false, fun_ext⁻,
     in_all₆, in_and, in_eq, in_ex, in_refl, in_true, insert, no_confusion_of_nat, none,
     nonempty_elim, obtain, obtain₂, or_elim, or_inl, or_inr, out_eq, out_ex, out_false, refl, some,
     subst, suc, sym, true, witness₃, zero, Π_coded, Ω, ℕ, ∀₂ᵖ, ∃, ∃ᵖ, ∃₃, ∅, ∥∥₁_map, ⊤ᵖ, ◌∈ᵖ◌, ◌∈◌,
     ◌∙◌, ◌∧ᵖ◌, ◌∨₁◌, ◌∪◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Bool-inhabited, Fin-decidable_eq, Finite, Finset, Fintype, Inhabited,
+    Bol-decidable_eq, Bol-inhabited, Fin-decidable_eq, Finite, Finset, Fintype, Inhabited,
     List-has_append, Option-inhabited, Pi-inhabited, RightInverse, Set, Set-has_membership,
     classical_eq, cond, decide, default, has_trans_eq, nonempty_of_inhabited, ◌⊆◌, （◌，◌）, ｛◌｝ᶠ
 from std.List use [], ◌∷◌
@@ -179,7 +179,7 @@ pub mod Turing where
         move_left_mk', move_left_right, move_right_mk', right₀, write, write-mk', write_self
     unfoldable pub from mathlib.Computability.TuringMachine.Tape.Turing.Tape use map, mk', move
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₂, cong₃
 
@@ -223,8 +223,8 @@ pub mod Turing where
         code (Stmt.write a) = ind_tag 1 (leaf a)
 
         abbrev pub code_inj : (x y : Stmt Γ) → Prf (code x ≡ code y) → Id {ℓ} (Stmt Γ) x y
-        code_inj (Stmt.move _) (Stmt.move _) p = Root.Id.cong Stmt.move (leaf_inj (untag p))
-        code_inj (Stmt.write _) (Stmt.write _) p = Root.Id.cong Stmt.write (leaf_inj (untag p))
+        code_inj (Stmt.move _) (Stmt.move _) p = Rot.Id.cong Stmt.move (leaf_inj (untag p))
+        code_inj (Stmt.write _) (Stmt.write _) p = Rot.Id.cong Stmt.write (leaf_inj (untag p))
         code_inj _ _ p = tags_apart p tt
 
         instance abbrev pub coded : Coded (Stmt Γ)
@@ -279,7 +279,7 @@ pub mod Turing where
 
     -- The configuration state of a Turing machine during operation consists of a label
     -- (machine state), and a tape. The tape is represented in the form `(a, L, R)`, meaning the
-    -- tape looks like the reverse of L, followed by a, followed by R, with the machine currently
+    -- tape loks like the reverse of L, followed by a, followed by R, with the machine currently
     -- reading the `a`. The lists are automatically extended with blanks as the machine moves
     -- around.
     pub record Cfg {ℓ κ} (Γ : Type ℓ) ⦃cΓ : Coded Γ⦄ (Λ : Type κ) ⦃inhΓ : Inhabited Γ⦄
@@ -498,7 +498,7 @@ pub mod Turing where
   -- * `move d q`: move left or right, and then do `q`
   -- * write f q, with f : Γ → σ → Γ: write f a h to the tape, where h is the head of T, then do `q`
   -- * `Turing.Tm1.Stmt.load f q` with `f : Γ → σ → σ`: change the internal state to `f a T.head`
-  -- * `Turing.Tm1.Stmt.branch f qtrue qfalse` with `f : Γ → σ → Bool`: If `f a T.head` is true, do
+  -- * `Turing.Tm1.Stmt.branch f qtrue qfalse` with `f : Γ → σ → Bol`: If `f a T.head` is true, do
   --   `qtrue`, else `qfalse`
   -- * `Turing.Tm1.Stmt.goto f` with `f : Γ → σ → Λ`: Go to label `f a T.head`
   -- * `halt`: Transition to the halting state, which halts on the following step
@@ -531,7 +531,7 @@ pub mod Turing where
       move : Dir → Stmt Γ Λ σ → Stmt Γ Λ σ
       write : (Γ → σ → Γ) → Stmt Γ Λ σ → Stmt Γ Λ σ
       load : (Γ → σ → σ) → Stmt Γ Λ σ → Stmt Γ Λ σ
-      branch : (Γ → σ → Bool) → Stmt Γ Λ σ → Stmt Γ Λ σ → Stmt Γ Λ σ
+      branch : (Γ → σ → Bol) → Stmt Γ Λ σ → Stmt Γ Λ σ → Stmt Γ Λ σ
       goto : (Γ → σ → Λ) → Stmt Γ Λ σ
       halt : Stmt Γ Λ σ
 
@@ -549,19 +549,19 @@ pub mod Turing where
         abbrev pub code_inj :
             (x y : Stmt Γ Λ σ) → Prf (code x ≡ code y) → Id {ℓ ⊔ κ ⊔ μ} (Stmt Γ Λ σ) x y
         code_inj (Stmt.move _ a) (Stmt.move _ a') p =
-            Root.Id.cong₂ Stmt.move (leaf_inj (first_of (untag p)))
+            Rot.Id.cong₂ Stmt.move (leaf_inj (first_of (untag p)))
               (code_inj a a' (rest_of (untag p)))
         code_inj (Stmt.write _ a) (Stmt.write _ a') p =
-            Root.Id.cong₂ Stmt.write (leaf_inj (first_of (untag p)))
+            Rot.Id.cong₂ Stmt.write (leaf_inj (first_of (untag p)))
               (code_inj a a' (rest_of (untag p)))
         code_inj (Stmt.load _ a) (Stmt.load _ a') p =
-            Root.Id.cong₂ Stmt.load (leaf_inj (first_of (untag p)))
+            Rot.Id.cong₂ Stmt.load (leaf_inj (first_of (untag p)))
               (code_inj a a' (rest_of (untag p)))
         code_inj (Stmt.branch _ a a') (Stmt.branch _ a'' a''') p =
-            Root.Id.cong₃ Stmt.branch (leaf_inj (first_of (untag p)))
+            Rot.Id.cong₃ Stmt.branch (leaf_inj (first_of (untag p)))
               (code_inj a a'' (first_of (rest_of (untag p))))
               (code_inj a' a''' (rest_of (rest_of (untag p))))
-        code_inj (Stmt.goto _) (Stmt.goto _) p = Root.Id.cong Stmt.goto (leaf_inj (untag p))
+        code_inj (Stmt.goto _) (Stmt.goto _) p = Rot.Id.cong Stmt.goto (leaf_inj (untag p))
         code_inj Stmt.halt Stmt.halt _ = Id.refl
         code_inj _ _ p = tags_apart p tt
 
@@ -912,7 +912,7 @@ pub mod Turing where
                 ⦃cσ₂ = Tm0.Cfg.coded {Γ = Γ} {Λ = Λ' M} ⦃cΛ = Λ'-coded {M = M}⦄⦄ {tr = tr_cfg M}).1
               λ c. fr c.l c.var c.Tape
           where
-            br : (p : Γ → σ → Bool) (q₁ q₂ : Tm1.Stmt Γ Λ σ) (v : σ) (T : Tape Γ) (b : Bool)
+            br : (p : Γ → σ → Bol) (q₁ q₂ : Tm1.Stmt Γ Λ σ) (v : σ) (T : Tape Γ) (b : Bol)
                 → p T.head v ≡ b
                 → StateTransition.Reaches₁
                     (Tm0.step ⦃inhΛ = Λ'-inhabited M⦄ (tr M))
@@ -929,7 +929,7 @@ pub mod Turing where
             br p q₁ q₂ v T false e i₁ i₂ =
                 let instance cq = Λ'-coded {M = M} in
                 let instance cc = Tm0.Cfg.coded {Γ = Γ} {Λ = Λ' M} ⦃cΛ = cq⦄ in
-                let k : Bool → Option (Tm0.Cfg Γ (Λ' M)) = λ c.
+                let k : Bol → Option (Tm0.Cfg Γ (Λ' M)) = λ c.
                   Tm0.step ⦃inhΛ = Λ'-inhabited M⦄ (tr M) (record {
                     q = Λ'-wrap {M = M} (some (Tm1.Stmt.branch (λ _ _. c) q₁ q₂), v);
                     Tape = T;
@@ -943,7 +943,7 @@ pub mod Turing where
             br p q₁ q₂ v T true e i₁ i₂ =
                 let instance cq = Λ'-coded {M = M} in
                 let instance cc = Tm0.Cfg.coded {Γ = Γ} {Λ = Λ' M} ⦃cΛ = cq⦄ in
-                let k : Bool → Option (Tm0.Cfg Γ (Λ' M)) = λ c.
+                let k : Bol → Option (Tm0.Cfg Γ (Λ' M)) = λ c.
                   Tm0.step ⦃inhΛ = Λ'-inhabited M⦄ (tr M) (record {
                     q = Λ'-wrap {M = M} (some (Tm1.Stmt.branch (λ _ _. c) q₁ q₂), v);
                     Tape = T;
@@ -1088,14 +1088,14 @@ pub mod Turing where
                       (go a x v h₃.0 (Tm1.stmts-SupportsStmt ss h₃.0)),
                     Finset.mem-univ _))
 
-  -- ## TM1(Γ) emulator in TM1(Bool)
+  -- ## TM1(Γ) emulator in TM1(Bol)
   --
   -- The most parsimonious Turing machine model that is still Turing complete is TM0 with
-  -- `Γ ≡ Bool`. Because our construction in the previous section reducing TM1 to TM0 doesn't change
+  -- `Γ ≡ Bol`. Because our construction in the previous section reducing TM1 to TM0 doesn't change
   -- the alphabet, we can do the alphabet reduction on TM1 instead of TM0 directly.
   --
-  -- The basic idea is to use a bijection between `Γ` and a subset of `List.Vector Bool n`, where
-  -- `n` is a fixed constant. Each tape element is represented as a block of `n` `Bool`s. Whenever
+  -- The basic idea is to use a bijection between `Γ` and a subset of `List.Vector Bol n`, where
+  -- `n` is a fixed constant. Each tape element is represented as a block of `n` `Bol`s. Whenever
   -- the machine wants to read a symbol from the tape, it traverses over the block, performing `n`
   -- `branch` instructions to reach any of the 2^n results.
   --
@@ -1111,7 +1111,7 @@ pub mod Turing where
 
   pub mod Tm1to1 where
     pub exists_enc-dec {ℓ} : {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ ⦃inhΓ : Inhabited Γ⦄ ⦃finΓ : Finite Γ⦄
-        → ∃₃ λ (n : ℕ) (enc : Γ → List.Vector Bool n) (dec : List.Vector Bool n → Γ).
+        → ∃₃ λ (n : ℕ) (enc : Γ → List.Vector Bol n) (dec : List.Vector Bol n → Γ).
           enc default ≡ List.Vector.replicate n false × ((a : Γ) → dec (enc a) ≡ a)
     unfolding DFunLike.coe
     exists_enc-dec {Γ} = obtain (Finite.exists_equiv-Fin Γ) λ n h. nonempty_elim h λ e.
@@ -1122,7 +1122,7 @@ pub mod Turing where
               (Embedding.trans (Equiv.to_embedding e) (record {
                 to_fun = λ a b. decide (a ≡ᵖ b);
                 inj'' = Injective.fold λ _ b h.
-                    dec (Bool.of_decide-true (fun_ext⁻ h b ∙ Bool.decide-true (in_refl {a = b})));
+                    dec (Bol.of_decide-true (fun_ext⁻ h b ∙ Bol.decide-true (in_refl {a = b})));
               }))
               (Equiv.to_embedding (Equiv.symm (Equiv.vector-Equiv-fin _ _))))
             default (List.Vector.replicate n false) in
@@ -1142,9 +1142,9 @@ pub mod Turing where
 
       abbrev pub Λ'-code_inj :
           (x y : Λ' Γ Λ σ) → Prf (Λ'-code x ≡ Λ'-code y) → Id {ℓ ⊔ κ ⊔ μ} (Λ' Γ Λ σ) x y
-      Λ'-code_inj (Λ'.normal _) (Λ'.normal _) p = Root.Id.cong Λ'.normal (leaf_inj (untag p))
+      Λ'-code_inj (Λ'.normal _) (Λ'.normal _) p = Rot.Id.cong Λ'.normal (leaf_inj (untag p))
       Λ'-code_inj (Λ'.write _ _) (Λ'.write _ _) p =
-          Root.Id.cong₂ Λ'.write (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Λ'.write (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       Λ'-code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub Λ'-coded : Coded (Λ' Γ Λ σ)
@@ -1159,7 +1159,7 @@ pub mod Turing where
 
       -- Read a vector of length `n` from the tape.
       unfoldable pub read_aux :
-          (n : ℕ) → (List.Vector Bool n → Tm1.Stmt Bool (Λ' Γ Λ σ) σ) → Tm1.Stmt Bool (Λ' Γ Λ σ) σ
+          (n : ℕ) → (List.Vector Bol n → Tm1.Stmt Bol (Λ' Γ Λ σ) σ) → Tm1.Stmt Bol (Λ' Γ Λ σ) σ
       read_aux zero f' = f' List.Vector.nil
       read_aux (suc i) f' =
           Tm1.Stmt.branch (λ a _. a)
@@ -1168,14 +1168,14 @@ pub mod Turing where
 
       -- A move left or right corresponds to `n` moves across the super-cell.
       unfoldable pub move :
-          (n : ℕ) (d : Dir) (q : Tm1.Stmt Bool (Λ' Γ Λ σ) σ) → Tm1.Stmt Bool (Λ' Γ Λ σ) σ
+          (n : ℕ) (d : Dir) (q : Tm1.Stmt Bol (Λ' Γ Λ σ) σ) → Tm1.Stmt Bol (Λ' Γ Λ σ) σ
       move n d q = (Tm1.Stmt.move d ^⟨ n ⟩) q
 
       -- To read a symbol from the tape, we use `read_aux` to traverse the symbol,
       -- then return to the original position with `n` moves to the left.
       unfoldable pub read :
-          {n : ℕ} (dec : List.Vector Bool n → Γ) (f : Γ → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
-          → Tm1.Stmt Bool (Λ' Γ Λ σ) σ
+          {n : ℕ} (dec : List.Vector Bol n → Γ) (f : Γ → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
+          → Tm1.Stmt Bol (Λ' Γ Λ σ) σ
       read {n} dec f = read_aux n λ v. move n Dir.left (f (dec v))
 
   from Tm1to1 use Λ'-coded as Tm1to1-Λ'-coded, Λ'-inhabited as Tm1to1-Λ'-inhabited
@@ -1195,11 +1195,11 @@ pub from Turing.Tm1to0 use Λ'-inhabited as Turing-Tm1to0-Λ'-inhabited
 pub from Turing.Tm1to1 use
     Λ'-coded as Turing-Tm1to1-Λ'-coded, Λ'-inhabited as Turing-Tm1to1-Λ'-inhabited
 
--- Write a list of `Bool`s on the tape.
+-- Write a list of `Bol`s on the tape.
 unfoldable pub Turing-Tm1to1-write {ℓ κ μ} : {Γ : Type ℓ} {Λ : Type κ} {σ : Type μ}
-    → List Bool
-    → Turing.Tm1.Stmt Bool (Turing.Tm1to1.Λ' Γ Λ σ) σ
-    → Turing.Tm1.Stmt Bool (Turing.Tm1to1.Λ' Γ Λ σ) σ
+    → List Bol
+    → Turing.Tm1.Stmt Bol (Turing.Tm1to1.Λ' Γ Λ σ) σ
+    → Turing.Tm1.Stmt Bol (Turing.Tm1to1.Λ' Γ Λ σ) σ
 Turing-Tm1to1-write [] q = q
 Turing-Tm1to1-write (a' ∷ l') q =
     Turing.Tm1.Stmt.write (λ _ _. a')
@@ -1210,9 +1210,9 @@ pub mod Turing where
     -- Translate a normal instruction. For the `write` command, we use a `goto` indirection so that
     -- we can access the current value of the tape.
     unfoldable pub tr_normal {ℓ κ μ} :
-        {Γ : Type ℓ} {Λ : Type κ} {σ : Type μ} {n : ℕ} (dec : List.Vector Bool n → Γ)
+        {Γ : Type ℓ} {Λ : Type κ} {σ : Type μ} {n : ℕ} (dec : List.Vector Bol n → Γ)
         → Tm1.Stmt Γ Λ σ
-        → Tm1.Stmt Bool (Λ' Γ Λ σ) σ
+        → Tm1.Stmt Bol (Λ' Γ Λ σ) σ
     tr_normal {n} dec (Tm1.Stmt.move d q) = move n d (tr_normal dec q)
     tr_normal dec (Tm1.Stmt.write f q) = read dec λ a. Tm1.Stmt.goto λ _ s. Λ'.write (f a s) q
     tr_normal dec (Tm1.Stmt.load f q) = read dec λ a. Tm1.Stmt.load (λ _ s. f a s) (tr_normal dec q)
@@ -1223,12 +1223,12 @@ pub mod Turing where
 
     mod _ {ℓ κ μ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ {Λ : Type κ} ⦃cΛ : Coded Λ⦄ {σ : Type μ}
         ⦃cσ : Coded σ⦄ where
-      pub step_aux-move : {n : ℕ} (d : Dir) (q : Tm1.Stmt Bool (Λ' Γ Λ σ) σ) (v : σ) (T : Tape Bool)
+      pub step_aux-move : {n : ℕ} (d : Dir) (q : Tm1.Stmt Bol (Λ' Γ Λ σ) σ) (v : σ) (T : Tape Bol)
           → Tm1.step_aux (move n d q) v T ≡ Tm1.step_aux q v ((Tape.move d ^⟨ n ⟩) T)
       unfolding Nat.iterate Tm1.step_aux move
       step_aux-move {n} d q v T = go n q T
         where
-          go : (k : ℕ) (q' : Tm1.Stmt Bool (Λ' Γ Λ σ) σ) (T' : Tape Bool)
+          go : (k : ℕ) (q' : Tm1.Stmt Bol (Λ' Γ Λ σ) σ) (T' : Tape Bol)
               → Tm1.step_aux (Nat.iterate (Tm1.Stmt.move d) k q') v T'
                 ≡ Tm1.step_aux q' v (Nat.iterate (Tape.move d) k T')
           go zero q' T' = refl
@@ -1241,36 +1241,36 @@ pub mod Turing where
                     T')
 
       pub SupportsStmt-move :
-          {n : ℕ} {S : Finset (Λ' Γ Λ σ)} {d : Dir} {q : Tm1.Stmt Bool (Λ' Γ Λ σ) σ}
+          {n : ℕ} {S : Finset (Λ' Γ Λ σ)} {d : Dir} {q : Tm1.Stmt Bol (Λ' Γ Λ σ) σ}
           → Tm1.SupportsStmtᵖ S (move n d q) ≡ Tm1.SupportsStmtᵖ S q
       unfolding Nat.iterate Tm1.SupportsStmtᵖ move
       SupportsStmt-move {n} {S} {d} {q} = go n q
         where
-          go : (i : ℕ) (r : Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+          go : (i : ℕ) (r : Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
               → Tm1.SupportsStmtᵖ S ((Tm1.Stmt.move d ^⟨ i ⟩) r) ≡ Tm1.SupportsStmtᵖ S r
           go zero r = refl
           go (suc i) r = go i (Tm1.Stmt.move d r)
 
       pub SupportsStmt-write :
-          {S : Finset (Λ' Γ Λ σ)} {l : List Bool} {q : Tm1.Stmt Bool (Λ' Γ Λ σ) σ}
+          {S : Finset (Λ' Γ Λ σ)} {l : List Bol} {q : Tm1.Stmt Bol (Λ' Γ Λ σ) σ}
           → Tm1.SupportsStmtᵖ S (Turing-Tm1to1-write l q) ≡ Tm1.SupportsStmtᵖ S q
       unfolding Tm1.SupportsStmtᵖ Turing-Tm1to1-write
       SupportsStmt-write {S} {l} {q} = go l
         where
-          go : (k : List Bool)
+          go : (k : List Bol)
               → Tm1.SupportsStmtᵖ S (Turing-Tm1to1-write k q) ≡ Tm1.SupportsStmtᵖ S q
           go [] = refl
           go (a ∷ k) = go k
 
       pub SupportsStmt-read :
-          {n : ℕ} (dec : List.Vector Bool n → Γ) {S : Finset (Λ' Γ Λ σ)}
-          {f : Γ → Tm1.Stmt Bool (Λ' Γ Λ σ) σ}
+          {n : ℕ} (dec : List.Vector Bol n → Γ) {S : Finset (Λ' Γ Λ σ)}
+          {f : Γ → Tm1.Stmt Bol (Λ' Γ Λ σ) σ}
           → ((a : Γ) → Tm1.SupportsStmt S (f a))
           → Tm1.SupportsStmt S (read dec f)
       unfolding Tm1.SupportsStmtᵖ read read_aux
       SupportsStmt-read {n} dec {S} h = go n _ λ v'. rw SupportsStmt-move (h _)
         where
-          go : (i : ℕ) (g : List.Vector Bool i → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+          go : (i : ℕ) (g : List.Vector Bol i → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
               → ((v' : _) → Tm1.SupportsStmt S (g v'))
               → Tm1.SupportsStmt S (read_aux i g)
           go zero g k = k List.Vector.nil
@@ -1278,7 +1278,7 @@ pub mod Turing where
               in_and (go i _ λ v'. k (List.Vector.cons true v'))
                 (go i _ λ v'. k (List.Vector.cons false v'))
 
-    mod _ {ℓ} {Γ : Type ℓ} ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bool n}
+    mod _ {ℓ} {Γ : Type ℓ} ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bol n}
         (enc0 : enc default ≐ List.Vector.replicate n false) where
       pub tr_tape'-enc_default :
           El (∃ᵖ λ (n : ℕ). List.Vector.to_list (enc default) ≡ᵖ List.replicate n default)
@@ -1292,9 +1292,9 @@ pub mod Turing where
       tr_tape'-reverse-enc_default = in_ex n (in_eq (simp (out_eq enc0, List.reverse-replicate)))
 
     mod _ {ℓ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ ⦃inhΓ : Inhabited Γ⦄ {n : ℕ}
-        {enc : Γ → List.Vector Bool n} (enc0 : enc default ≐ List.Vector.replicate n false) where
+        {enc : Γ → List.Vector Bol n} (enc0 : enc default ≐ List.Vector.replicate n false) where
       -- The low level tape corresponding to the given tape over alphabet `Γ`.
-      unfoldable pub tr_tape' : (L R : ListBlank Γ) → Tape Bool
+      unfoldable pub tr_tape' : (L R : ListBlank Γ) → Tape Bol
       tr_tape' L R =
           Tape.mk'
             (ListBlank.flat_map L (λ x. List.reverse (List.Vector.to_list (enc x)))
@@ -1303,7 +1303,7 @@ pub mod Turing where
               (tr_tape'-enc_default {enc = enc} enc0))
 
       -- The low level tape corresponding to the given tape over alphabet `Γ`.
-      unfoldable pub tr_tape : (T : Tape Γ) → Tape Bool
+      unfoldable pub tr_tape : (T : Tape Γ) → Tape Bol
       tr_tape T = tr_tape' T.left (Tape.right₀ T)
 
       pub tr_tape-mk' : (L R : ListBlank Γ) → tr_tape (Tape.mk' L R) ≡ tr_tape' L R
@@ -1312,10 +1312,10 @@ pub mod Turing where
 
     -- The top level program.
     unfoldable pub tr {ℓ κ μ} :
-        {Γ : Type ℓ} {Λ : Type κ} {σ : Type μ} {n : ℕ} (enc : Γ → List.Vector Bool n)
-        (dec : List.Vector Bool n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
+        {Γ : Type ℓ} {Λ : Type κ} {σ : Type μ} {n : ℕ} (enc : Γ → List.Vector Bol n)
+        (dec : List.Vector Bol n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
         → Tm1to1.Λ' Γ Λ σ
-        → Tm1.Stmt Bool (Tm1to1.Λ' Γ Λ σ) σ
+        → Tm1.Stmt Bol (Tm1to1.Λ' Γ Λ σ) σ
     tr {n} enc dec M a = elim a [
       | Tm1to1.Λ'.normal l ↦ Tm1to1.tr_normal dec (M l)
       | Tm1to1.Λ'.write a q ↦
@@ -1326,10 +1326,10 @@ pub mod Turing where
     mod _ {ℓ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ where
       -- The machine configuration translation.
       unfoldable pub tr_cfg {κ μ} :
-          {Λ : Type κ} {σ : Type μ} {n : ℕ} (enc : Γ → List.Vector Bool n) ⦃inhΓ : Inhabited Γ⦄
+          {Λ : Type κ} {σ : Type μ} {n : ℕ} (enc : Γ → List.Vector Bol n) ⦃inhΓ : Inhabited Γ⦄
           (enc0 : enc default ≐ List.Vector.replicate n false)
           → Tm1.Cfg Γ Λ σ
-          → Tm1.Cfg Bool (Λ' Γ Λ σ) σ
+          → Tm1.Cfg Bol (Λ' Γ Λ σ) σ
       tr_cfg enc enc0 a = record {
         l = Option.map Λ'.normal a.l;
         var = a.var;
@@ -1337,7 +1337,7 @@ pub mod Turing where
       }
 
       pub tr_tape'-move_left :
-          ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bool n}
+          ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bol n}
           (enc0 : enc default ≐ List.Vector.replicate n false) (L R : ListBlank Γ)
           → (Tape.move Dir.left ^⟨ n ⟩) (tr_tape' {enc = enc} enc0 L R)
             ≡ tr_tape' {enc = enc} enc0 (ListBlank.tail L) (ListBlank.cons (ListBlank.head L) R)
@@ -1346,7 +1346,7 @@ pub mod Turing where
           obtain₂ (ListBlank.exists_cons L)
             λ a L' e. rw (e, ListBlank.tail-cons a L', ListBlank.head-cons a L') (mn a L')
         where
-          go : (x : List Bool) (A B : ListBlank Bool) (l₁ l₂ : List Bool)
+          go : (x : List Bol) (A B : ListBlank Bol) (l₁ l₂ : List Bol)
               → x ≡ List.reverse_aux l₁ l₂
               → (Tape.move Dir.left ^⟨ List.length l₁ ⟩)
                   (Tape.mk' (ListBlank.append l₁ A) (ListBlank.append l₂ B))
@@ -1374,7 +1374,7 @@ pub mod Turing where
                   (sym (ListBlank.cons-flat_map a R (λ x. List.Vector.to_list (enc x)) (dec p₂)))
 
       pub tr_tape'-move_right :
-          ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bool n}
+          ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bol n}
           (enc0 : enc default ≐ List.Vector.replicate n false) (L R : ListBlank Γ)
           → (Tape.move Dir.right ^⟨ n ⟩) (tr_tape' {enc = enc} enc0 L R)
             ≡ tr_tape' {enc = enc} enc0 (ListBlank.cons (ListBlank.head R) L) (ListBlank.tail R)
@@ -1388,7 +1388,7 @@ pub mod Turing where
                   ∙ ListBlank.cons-head-tail R)))
           ∙ go n _
         where
-          go : (i : ℕ) (T : Tape Bool)
+          go : (i : ℕ) (T : Tape Bol)
               → (Tape.move Dir.right ^⟨ i ⟩) ((Tape.move Dir.left ^⟨ i ⟩) T) ≡ T
           go zero T = refl
           go (suc i) T = rw (Function.iterate-succ_apply (Tape.move Dir.right) i,
@@ -1396,8 +1396,8 @@ pub mod Turing where
 
       mod _ {κ μ} {Λ : Type κ} ⦃cΛ : Coded Λ⦄ {σ : Type μ} ⦃cσ : Coded σ⦄ where
         pub step_aux-write :
-            ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bool n}
-            (enc0 : enc default ≐ List.Vector.replicate n false) (q : Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+            ⦃inhΓ : Inhabited Γ⦄ {n : ℕ} {enc : Γ → List.Vector Bol n}
+            (enc0 : enc default ≐ List.Vector.replicate n false) (q : Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
             (v : σ) (a b : Γ) (L R : ListBlank Γ)
             → Tm1.step_aux
                 (Turing-Tm1to1-write (List.Vector.to_list (enc a)) q)
@@ -1410,7 +1410,7 @@ pub mod Turing where
             ap
               (λ Rr. Tm1.step_aux (Turing-Tm1to1-write (enc a).0 q) v (
                 Tape.mk'
-                  (ListBlank.flat_map {Γ = Γ} ⦃cΓ = cΓ⦄ {Γ' = Bool} ⦃inhΓ = inhΓ⦄ L
+                  (ListBlank.flat_map {Γ = Γ} ⦃cΓ = cΓ⦄ {Γ' = Bol} ⦃inhΓ = inhΓ⦄ L
                     (λ x. List.reverse (List.Vector.to_list (enc x)))
                     (mathlib.Base.Encode.enc (
                       dec
@@ -1426,14 +1426,14 @@ pub mod Turing where
             ∙ ap
                 (λ Ll. Tm1.step_aux q v (
                   Tape.mk' Ll (
-                    ListBlank.flat_map {Γ = Γ} ⦃cΓ = cΓ⦄ {Γ' = Bool} ⦃inhΓ = inhΓ⦄ R
+                    ListBlank.flat_map {Γ = Γ} ⦃cΓ = cΓ⦄ {Γ' = Bol} ⦃inhΓ = inhΓ⦄ R
                       (λ x. List.Vector.to_list (enc x))
                       (tr_tape'-enc_default {Γ = Γ} ⦃inhΓ = inhΓ⦄ {n = n} {enc = enc} enc0))))
                 (sym (
                   ListBlank.cons-flat_map a L (λ x. List.reverse (List.Vector.to_list (enc x)))
                     (dec (tr_tape'-reverse-enc_default {enc = enc} enc0))))
           where
-            go : (L' R' : ListBlank Bool) (l₁ l₂ l₂' : List Bool)
+            go : (L' R' : ListBlank Bol) (l₁ l₂ l₂' : List Bol)
                 → List.length l₂' ≡ List.length l₂
                 → Tm1.step_aux
                     (Turing-Tm1to1-write l₂ q)
@@ -1449,9 +1449,9 @@ pub mod Turing where
                   (go L' R' (c ∷ l₁) l₂ l₂' (Nat.succ_inj.0 e))
 
         pub step_aux-read :
-            {n : ℕ} {enc : Γ → List.Vector Bool n} (dec : List.Vector Bool n → Γ)
+            {n : ℕ} {enc : Γ → List.Vector Bol n} (dec : List.Vector Bol n → Γ)
             ⦃inhΓ : Inhabited Γ⦄ (enc0 : enc default ≐ List.Vector.replicate n false)
-            (encdec : (a : Γ) → dec (enc a) ≡ a) (f : Γ → Tm1.Stmt Bool (Λ' Γ Λ σ) σ) (v : σ)
+            (encdec : (a : Γ) → dec (enc a) ≡ a) (f : Γ → Tm1.Stmt Bol (Λ' Γ Λ σ) σ) (v : σ)
             (L R : ListBlank Γ)
             → Tm1.step_aux (read dec f) v (tr_tape' {enc = enc} enc0 L R)
               ≡ Tm1.step_aux (f (ListBlank.head R)) v (tr_tape' {enc = enc} enc0 L R)
@@ -1464,25 +1464,25 @@ pub mod Turing where
                 ≡ Tm1.step_aux (f (ListBlank.head R)) v (tr_tape' {enc = enc} enc0 L X))
               (ListBlank.cons-head-tail R) (M (ListBlank.head R) (ListBlank.tail R))
           where
-            hx : (h : Γ → List Bool)
+            hx : (h : Γ → List Bol)
                 → El (∃ᵖ λ (m : ℕ). h default ≡ᵖ List.replicate m default)
                 → ∃ λ (m : ℕ). h default ≡ List.replicate m default
             hx h p = ∥∥₁_map (out_ex p) λ (m, e). (m, out_eq e)
 
-            cd : (b : Bool) (x : Bool → Tm1.Cfg Bool (Λ' Γ Λ σ) σ) → cond b (x true) (x false) ≡ x b
+            cd : (b : Bol) (x : Bol → Tm1.Cfg Bol (Λ' Γ Λ σ) σ) → cond b (x true) (x false) ≡ x b
             cd true x = refl
             cd false x = refl
 
             S :
-                (b : Bool) (k : ℕ) (h : List.Vector Bool (suc k) → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
-                (A B : ListBlank Bool)
+                (b : Bol) (k : ℕ) (h : List.Vector Bol (suc k) → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
+                (A B : ListBlank Bol)
                 → Tm1.step_aux (read_aux (suc k) h) v (Tape.mk' A (ListBlank.cons b B))
                   ≡ Tm1.step_aux
                       (read_aux k λ w. h (List.Vector.cons b w))
                       v
                       (Tape.mk' (ListBlank.cons b A) B)
             S b k h A B =
-                let G : Bool → Tape Bool → Tm1.Cfg Bool (Λ' Γ Λ σ) σ =
+                let G : Bol → Tape Bol → Tm1.Cfg Bol (Λ' Γ Λ σ) σ =
                   λ c. Tm1.step_aux (read_aux k λ w. h (List.Vector.cons c w)) v in
                 let T = Tape.move Dir.right (Tape.mk' A (ListBlank.cons b B)) in
                 ap (λ x. cond x (G true T) (G false T)) (ListBlank.head-cons b B)
@@ -1493,8 +1493,8 @@ pub mod Turing where
                         (ListBlank.tail-cons b B))
 
             K :
-                (l₂ l₁ : List Bool) (L' R' : ListBlank Bool)
-                (g : List.Vector Bool (List.length l₂) → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+                (l₂ l₁ : List Bol) (L' R' : ListBlank Bol)
+                (g : List.Vector Bol (List.length l₂) → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
                 → Tm1.step_aux
                     (read_aux (List.length l₂) g)
                     v
@@ -1509,8 +1509,8 @@ pub mod Turing where
                 ∙ K l₂ (b ∷ l₁) L' R' λ w. g (List.Vector.cons b w)
 
             K1 :
-                (i : ℕ) (l₂ l₁ : List Bool) (L' R' : ListBlank Bool) (hh : El (List.length l₂ ≡ᵖ i))
-                (g : List.Vector Bool i → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+                (i : ℕ) (l₂ l₁ : List Bol) (L' R' : ListBlank Bol) (hh : El (List.length l₂ ≡ᵖ i))
+                (g : List.Vector Bol i → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
                 → Tm1.step_aux
                     (read_aux i g)
                     v
@@ -1523,7 +1523,7 @@ pub mod Turing where
                 subst
                   (λ j.
                     (hh' : El (List.length l₂ ≡ᵖ j))
-                    (g : List.Vector Bool j → Tm1.Stmt Bool (Λ' Γ Λ σ) σ)
+                    (g : List.Vector Bol j → Tm1.Stmt Bol (Λ' Γ Λ σ) σ)
                     → Tm1.step_aux (read_aux j g) v
                         (Tape.mk' (ListBlank.append l₁ L') (ListBlank.append l₂ R'))
                       ≡ Tm1.step_aux (g (l₂, hh')) v
@@ -1578,7 +1578,7 @@ pub mod Turing where
 
     pub tr-Respects {ℓ κ μ} :
         {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ {Λ : Type κ} ⦃cΛ : Coded Λ⦄ {σ : Type μ} ⦃cσ : Coded σ⦄ {n : ℕ}
-        {enc : Γ → List.Vector Bool n} (dec : List.Vector Bool n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
+        {enc : Γ → List.Vector Bol n} (dec : List.Vector Bol n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
         ⦃inhΓ : Inhabited Γ⦄ {enc0 : enc default ≐ List.Vector.replicate n false}
         (encdec : (a : Γ) → dec (enc a) ≡ a)
         → StateTransition.Respects
@@ -1590,7 +1590,7 @@ pub mod Turing where
     tr-Respects {Γ} {Λ} {σ} {n} {enc} dec M {enc0} encdec =
         StateTransition.fun-Respects.1 λ c. top c.l c.var c.Tape
       where
-        br : (c : Bool) {X₁ X₂ : Tm1.Cfg Bool (Λ' Γ Λ σ) σ} {Y₁ Y₂ : Tm1.Cfg Γ Λ σ}
+        br : (c : Bol) {X₁ X₂ : Tm1.Cfg Bol (Λ' Γ Λ σ) σ} {Y₁ Y₂ : Tm1.Cfg Γ Λ σ}
             → StateTransition.Reaches (Tm1.step (tr enc dec M)) X₁ (tr_cfg enc enc0 Y₁)
             → StateTransition.Reaches (Tm1.step (tr enc dec M)) X₂ (tr_cfg enc enc0 Y₂)
             → StateTransition.Reaches
@@ -1685,7 +1685,7 @@ pub mod Turing where
   pub mod Tm1to1 where
     pub tr-Supports {ℓ κ μ} :
         {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ {Λ : Type κ} ⦃cΛ : Coded Λ⦄ {σ : Type μ} ⦃cσ : Coded σ⦄ {n : ℕ}
-        (enc : Γ → List.Vector Bool n) (dec : List.Vector Bool n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
+        (enc : Γ → List.Vector Bol n) (dec : List.Vector Bol n → Γ) (M : Λ → Tm1.Stmt Γ Λ σ)
         ⦃ftΓ : Fintype Γ⦄ ⦃inhΛ : Inhabited Λ⦄ {S : Finset Λ} (ss : Tm1.Supports M S)
         → Tm1.Supports (tr enc dec M) (tr_supp M S)
     unfolding Tm1.SupportsStmtᵖ tr tr_normal tr_supp writes
@@ -1761,9 +1761,9 @@ pub mod Turing where
 
       abbrev pub Λ'-code_inj :
           (x y : Λ' Γ Λ) → Prf (Λ'-code x ≡ Λ'-code y) → Id {ℓ ⊔ κ} (Λ' Γ Λ) x y
-      Λ'-code_inj (Λ'.normal _) (Λ'.normal _) p = Root.Id.cong Λ'.normal (leaf_inj (untag p))
+      Λ'-code_inj (Λ'.normal _) (Λ'.normal _) p = Rot.Id.cong Λ'.normal (leaf_inj (untag p))
       Λ'-code_inj (Λ'.act _ _) (Λ'.act _ _) p =
-          Root.Id.cong₂ Λ'.act (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
+          Rot.Id.cong₂ Λ'.act (leaf_inj (first_of (untag p))) (leaf_inj (rest_of (untag p)))
       Λ'-code_inj _ _ p = tags_apart p tt
 
       instance abbrev pub Λ'-coded : Coded (Λ' Γ Λ)
@@ -1840,7 +1840,7 @@ pub mod Turing where
               Relation.TransGen.head'
                 {b = record {
                   l = some (Λ'.act (Tm0.Stmt.move d) q');
-                  var = Root.Unit.unit;
+                  var = Rot.Unit.unit;
                   Tape = c.Tape;
                 }}
                 (Option.mem_def.1 (rw e refl))
@@ -1849,7 +1849,7 @@ pub mod Turing where
               Relation.TransGen.head'
                 {b = record {
                   l = some (Λ'.act (Tm0.Stmt.write a) q');
-                  var = Root.Unit.unit;
+                  var = Rot.Unit.unit;
                   Tape = c.Tape;
                 }}
                 (Option.mem_def.1 (rw e refl))

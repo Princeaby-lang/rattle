@@ -18,7 +18,7 @@
 --   represented by a linear equiv `M ≃ₗ⟨ R ⟩ ι →₀ R`.
 -- * the basis vectors of a basis `b : Basis ι R M` are available as `b i`, where `i : ι`
 --
--- * `Basis.repr` is the isomorphism sending `x : M` to its coordinates `Basis.repr x : ι →₀ R`.
+-- * `Basis.repr` is the isomorphism sending `x : M` to its cordinates `Basis.repr x : ι →₀ R`.
 --   The converse, turning this isomorphism into a basis, is called `Basis.of_repr`.
 -- * If `ι` is finite, there is a variant of `repr` called `Basis.equiv_fun b : M ≃ₗ⟨ R ⟩ (ι → R)`
 --   (saving you from having to work with `Finsupp`). The converse, turning this isomorphism into
@@ -31,14 +31,14 @@
 -- * `Basis.constr`: given `b : Basis ι R M` and `f : ι → M`, construct a linear map `g` so that
 --   `g (b i) ≡ f i`.
 --
--- * `Basis.coord`: `Basis.coord b i x` is the `i`-th coordinate of a vector `x` with respect to the
+-- * `Basis.cord`: `Basis.cord b i x` is the `i`-th cordinate of a vector `x` with respect to the
 --   basis `b`.
 --
 -- ## Main results
 --
 -- * `Basis.ext` states that two linear maps are equal if they coincide on a basis.
 --   Similar results are available for linear equivs (if they coincide on the basis vectors),
---   elements (if their coordinates coincide) and the functions `b.repr` and `⟦ b ⟧`.
+--   elements (if their cordinates coincide) and the functions `b.repr` and `⟦ b ⟧`.
 --
 -- ## Implementation notes
 --
@@ -253,7 +253,7 @@ mod Set where
 -- represented as linear equivs `M ≃ₗ⟨ R ⟩ (ι →₀ R)`, available as `Basis.repr`.
 pub record Basis {ℓ κ μ} (ι : Type ℓ) ⦃cι : Coded ι⦄ (R : Type κ) ⦃cR : Coded R⦄ (M : Type μ)
     ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ : Type (ℓ ⊔ κ ⊔ μ) where
-  -- `repr` is the linear equivalence sending a vector `x` to its coordinates:
+  -- `repr` is the linear equivalence sending a vector `x` to its cordinates:
   -- the `c`s such that `x ≡ ∑ λ i. c i`.
   pub repr : M ≃ₗ⟨ R ⟩ (ι →₀ R)
 
@@ -531,7 +531,7 @@ pub mod Basis where
       repr-sum_self b c = rw (← equiv_fun_symm_apply b c, ← equiv_fun_apply,
           LinearEquiv.apply_symm_apply (equiv_fun b) c)
 
-      -- Define a basis by mapping each vector `x : M` to its coordinates `e x : ι → R`,
+      -- Define a basis by mapping each vector `x : M` to its cordinates `e x : ι → R`,
       -- as long as `ι` is finite.
       unfoldable pub of_equiv_fun : ⦃finι : Finite ι⦄ (e : M ≃ₗ⟨ R ⟩ (ι → R)) → Basis ι R M
       of_equiv_fun e = record {
@@ -589,7 +589,7 @@ pub mod Basis where
 
   mod _ {ℓ κ μ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
       ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ where
-    -- Two elements are equal iff their coordinates are equal.
+    -- Two elements are equal iff their cordinates are equal.
     pub ext_elem_iff :
         (b : Basis ι R M) {x y : M} → x ≡ y ↔ ((i : ι) → ⟦ ⟦ b.repr ⟧ x ⟧ i ≡ ⟦ ⟦ b.repr ⟧ y ⟧ i)
     ext_elem_iff b = Iff.trans (Iff.symm (EmbeddingLike.apply_eq_iff_eq b.repr)) DFunLike.ext_iff
@@ -634,7 +634,7 @@ pub mod Basis where
         this : LinearMap.comp (Finsupp.lapply i) (LinearEquiv-to_linear_map b.repr) ≡ fi
         this = ext b λ j. rw (repr_self b j, f_eq j) refl
 
-    -- Two bases are equal if they assign the same coordinates.
+    -- Two bases are equal if they assign the same cordinates.
     pub eq-of_repr-eq-repr :
         {b₁ b₂ : Basis ι R M} (h : (x : M) (i : ι) → ⟦ ⟦ b₁.repr ⟧ x ⟧ i ≡ ⟦ ⟦ b₂.repr ⟧ x ⟧ i)
         → b₁ ≡ b₂
@@ -1061,50 +1061,50 @@ pub mod Basis where
           ∙ smul-eq-mul _ _
           ∙ mul_comm _ _)
 
-    -- `coord b i` is the linear function giving the `i`-th coordinate of a vector
+    -- `cord b i` is the linear function giving the `i`-th cordinate of a vector
     -- with respect to the basis `b`.
     --
-    -- `coord b i` is an element of the dual space. In particular, for
+    -- `cord b i` is an element of the dual space. In particular, for
     -- finite-dimensional spaces it is the `ι`th basis vector of the dual space.
-    unfoldable pub coord :
+    unfoldable pub cord :
         ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ (b : Basis ι R M) (i : ι)
         → M →ₗ⟨ R ⟩ R
-    coord b i = Finsupp.lapply i ∘ₗ b.repr.to_linear_map
+    cord b i = Finsupp.lapply i ∘ₗ b.repr.to_linear_map
 
-    pub coord_apply :
+    pub cord_apply :
         ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
         (b : Basis ι R M) (i : ι) (x : M)
-        → ⟦ coord b i ⟧ x ≡ ⟦ ⟦ b.repr ⟧ x ⟧ i
-    unfolding coord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply
-    coord_apply b i x = refl
+        → ⟦ cord b i ⟧ x ≡ ⟦ ⟦ b.repr ⟧ x ⟧ i
+    unfolding cord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply
+    cord_apply b i x = refl
 
-    pub forall_coord-eq-zero_iff :
+    pub forall_cord-eq-zero_iff :
         ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
         (b : Basis ι R M) {x : M}
-        → ((i : ι) → ⟦ coord b i ⟧ x ≡ 𝟘) ↔ x ≡ 𝟘
+        → ((i : ι) → ⟦ cord b i ⟧ x ≡ 𝟘) ↔ x ≡ 𝟘
     unfolding DFunLike.coe
-    forall_coord-eq-zero_iff b =
-        Iff.trans (simp (coord_apply b) (Iff.symm DFunLike.ext_iff))
+    forall_cord-eq-zero_iff b =
+        Iff.trans (simp (cord_apply b) (Iff.symm DFunLike.ext_iff))
           (LinearEquiv.map-eq-zero_iff b.repr)
 
-    -- The sum of the coordinates of an element `m : M` with respect to a basis.
-    unfoldable pub sum_coords :
+    -- The sum of the cordinates of an element `m : M` with respect to a basis.
+    unfoldable pub sum_cords :
         ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ (b : Basis ι R M)
         → M →ₗ⟨ R ⟩ R
-    sum_coords b =
+    sum_cords b =
         ⟦ Finsupp.lsum {α = ι} {M = R} {N = R} ℕ {σ = RingHom.id R} ⟧ (λ _. LinearMap.id)
         ∘ₗ b.repr.to_linear_map
 
     mod _ ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
         (b : Basis ι R M) where
-      pub coe-sum_coords : ⟦ sum_coords b ⟧ ≡ λ m. Finsupp.sum (⟦ b.repr ⟧ m) λ _. id
-      unfolding sum_coords DFunLike.coe Finset.sum Finsupp.lsum Finsupp.sum
-      coe-sum_coords = refl
+      pub coe-sum_cords : ⟦ sum_cords b ⟧ ≡ λ m. Finsupp.sum (⟦ b.repr ⟧ m) λ _. id
+      unfolding sum_cords DFunLike.coe Finset.sum Finsupp.lsum Finsupp.sum
+      coe-sum_cords = refl
 
-      pub coe-sum_coords_of_Fintype :
-          ⦃ftι : Fintype ι⦄ → ⟦ sum_coords b ⟧ ≡ ⟦ ∑ (λ (i : ι). coord b i) ⟧
-      unfolding sum_coords DFunLike.coe Finsupp.lsum
-      coe-sum_coords_of_Fintype = fun_ext λ m.
+      pub coe-sum_cords_of_Fintype :
+          ⦃ftι : Fintype ι⦄ → ⟦ sum_cords b ⟧ ≡ ⟦ ∑ (λ (i : ι). cord b i) ⟧
+      unfolding sum_cords DFunLike.coe Finsupp.lsum
+      coe-sum_cords_of_Fintype = fun_ext λ m.
           LinearMap.comp_apply
             {σ₂₃ = RingHom.id R ⦃sα = Semiring.to_non_assoc_semiring {α = R} ⦃i = sR⦄⦄}
             {σ₁₃ = RingHom.id R}
@@ -1112,28 +1112,28 @@ pub mod Basis where
             b.repr.to_linear_map m
           ∙ Finsupp.lsum_apply ℕ (λ (_ : ι). LinearMap.id {R = R} {M = R}) _
           ∙ Finsupp.sum-Fintype _ _ (λ i. refl)
-          ∙ Finset.sum_congr refl (λ i _. sym (coord_apply b i m))
+          ∙ Finset.sum_congr refl (λ i _. sym (cord_apply b i m))
           ∙ sym (Fintype.sum_apply m _)
           ∙ sym (fun_ext⁻ (LinearMap.coe-sum _ _) m)
 
-      pub sum_coords_self_apply : (i : ι) → ⟦ sum_coords b ⟧ (⟦ b ⟧ᵇ i) ≡ 𝟙
-      unfolding sum_coords DFunLike.coe Finsupp.lsum
-      sum_coords_self_apply i = rw (repr_self b i) (Finsupp.sum-single_index refl)
+      pub sum_cords_self_apply : (i : ι) → ⟦ sum_cords b ⟧ (⟦ b ⟧ᵇ i) ≡ 𝟙
+      unfolding sum_cords DFunLike.coe Finsupp.lsum
+      sum_cords_self_apply i = rw (repr_self b i) (Finsupp.sum-single_index refl)
 
-      pub dvd-coord-smul : (i : ι) (m : M) (r : R) → r ∣ ⟦ coord b i ⟧ (r • m)
+      pub dvd-cord-smul : (i : ι) (m : M) (r : R) → r ∣ ⟦ cord b i ⟧ (r • m)
       unfolding ◌∣ᵖ◌
-      dvd-coord-smul i m r =
-          in_ex (⟦ coord b i ⟧ m)
-            (in_eq (rw (LinearMap.map-smul (coord b i) r m, smul-eq-mul {α = R})))
+      dvd-cord-smul i m r =
+          in_ex (⟦ cord b i ⟧ m)
+            (in_eq (rw (LinearMap.map-smul (cord b i) r m, smul-eq-mul {α = R})))
 
-      pub coord-repr_symm :
-          (i : ι) (f : ι →₀ R) → ⟦ coord b i ⟧ (⟦ LinearEquiv.symm b.repr ⟧ f) ≡ ⟦ f ⟧ i
-      coord-repr_symm i f = rw (coord_apply, repr_symm_apply b f, repr-linear_combination b f)
+      pub cord-repr_symm :
+          (i : ι) (f : ι →₀ R) → ⟦ cord b i ⟧ (⟦ LinearEquiv.symm b.repr ⟧ f) ≡ ⟦ f ⟧ i
+      cord-repr_symm i f = rw (cord_apply, repr_symm_apply b f, repr-linear_combination b f)
 
-      pub coe-sum_coords-eq-finsum : ⟦ sum_coords b ⟧ ≡ λ m. ∑ᶠ λ (i : ι). ⟦ coord b i ⟧ m
-      unfolding coord sum_coords DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply Finsupp.lsum
+      pub coe-sum_cords-eq-finsum : ⟦ sum_cords b ⟧ ≡ λ m. ∑ᶠ λ (i : ι). ⟦ cord b i ⟧ m
+      unfolding cord sum_cords DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply Finsupp.lsum
           Finsupp.sum HasFiniteSupportᵖ
-      coe-sum_coords-eq-finsum = fun_ext λ m.
+      coe-sum_cords-eq-finsum = fun_ext λ m.
           let r = ⟦ b.repr ⟧ m in
           sym (
             finsum-eq-sum _ (Finsupp.has_finite_support r)
@@ -1141,32 +1141,32 @@ pub mod Basis where
                 (subst (λ s. (h : Set.Finite s) → Set.Finite.to_finset h ≡ r.support)
                   (sym (Finsupp.fun-support-eq r)) (λ _. Finset.finite_to_set-to_finset _) _))
 
-  pub sum_coords-reindex {ℓ κ μ ν} :
+  pub sum_cords-reindex {ℓ κ μ ν} :
       {ι' : Type ℓ} ⦃cι' : Coded ι'⦄ {ι : Type κ} ⦃cι : Coded ι⦄ {R : Type μ} ⦃cR : Coded R⦄
       {M : Type ν} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
       (b : Basis ι R M) (e : ι ≃ ι')
-      → sum_coords (reindex b e) ≡ sum_coords b
-  unfolding sum_coords DFunLike.coe Finsupp.lsum
-  sum_coords-reindex b e = LinearMap.ext λ x. rw (repr-reindex b x e, Finsupp.sum-equiv_map_domain)
+      → sum_cords (reindex b e) ≡ sum_cords b
+  unfolding sum_cords DFunLike.coe Finsupp.lsum
+  sum_cords-reindex b e = LinearMap.ext λ x. rw (repr-reindex b x e, Finsupp.sum-equiv_map_domain)
 
-  pub coord-equiv_fun_symm {ℓ κ μ} :
+  pub cord-equiv_fun_symm {ℓ κ μ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ {R : Type κ} ⦃cR : Coded R⦄ {M : Type μ} ⦃cM : Coded M⦄
       ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃finι : Finite ι⦄
       (b : Basis ι R M) (i : ι) (f : ι → R)
-      → ⟦ coord b i ⟧ (⟦ LinearEquiv.symm (equiv_fun b) ⟧ f) ≡ f i
+      → ⟦ cord b i ⟧ (⟦ LinearEquiv.symm (equiv_fun b) ⟧ f) ≡ f i
   unfolding equiv_fun DFunLike.coe Equiv.trans LinearEquiv.trans
-  coord-equiv_fun_symm {ι} {R} {M} b i f =
-      coord-repr_symm b i (⟦ Equiv.symm (Finsupp.equiv_fun_on_finite {α = ι} {M = R}) ⟧ f)
+  cord-equiv_fun_symm {ι} {R} {M} b i f =
+      cord-repr_symm b i (⟦ Equiv.symm (Finsupp.equiv_fun_on_finite {α = ι} {M = R}) ⟧ f)
 
 -- ── rulesets
-pub ruleset simps = (Basis.repr-reindex, Basis.sum_coords-reindex, Basis.repr_symm_apply,
+pub ruleset simps = (Basis.repr-reindex, Basis.sum_cords-reindex, Basis.repr_symm_apply,
     Basis.coe-repr_symm, Basis.linear_combination-repr, Basis.repr_self, Basis.constr-Basis,
     Basis.reindex_refl, Basis.equiv_fun_symm_apply, Basis.coe-reindex, Basis.equiv_apply,
-    Basis.equiv_refl, Basis.constr_symm_apply, Basis.coord_apply, Basis.coe-sum_coords_of_Fintype,
+    Basis.equiv_refl, Basis.constr_symm_apply, Basis.cord_apply, Basis.coe-sum_cords_of_Fintype,
     Basis.equiv_trans, Basis.map_apply, Basis.of_equiv_fun-repr_apply, Basis.coe-of_equiv_fun,
-    Basis.coe-of_repr, Basis.map_coeffs-repr, Basis.coe-map_coeffs, Basis.sum_coords_self_apply,
+    Basis.coe-of_repr, Basis.map_coeffs-repr, Basis.coe-map_coeffs, Basis.sum_cords_self_apply,
     Basis.equiv_fun-of_equiv_fun, Basis.reindex_range-repr, Basis.reindex_finset_range-repr,
-    Basis.repr-linear_combination, Basis.constr_apply_Fintype, Basis.coe-sum_coords,
+    Basis.repr-linear_combination, Basis.constr_apply_Fintype, Basis.coe-sum_cords,
     Basis.map-equiv, Basis.equiv_symm, Basis.equiv'_apply, Basis.of_equiv_fun-equiv_fun,
     Basis.equiv_fun_apply, Basis.sum-repr, Basis.equiv_fun_self, Basis.reindex_range_apply,
     Basis.reindex_finset_range_apply, Basis.map-equiv_fun, Basis.equiv'_symm_apply, Basis.map-repr,

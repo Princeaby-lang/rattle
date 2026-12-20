@@ -30,7 +30,7 @@ use crate::library::needs::owner_of;
 use crate::{Head, Item, ItemKind, Owner, Part, RETURNED, Sort, Table, Ty, returned_impl_name};
 use base::ItemId;
 
-pub(super) fn is_strict(view: View<'_>, item: &Item) -> bool
+pub(super) fn is_strict(view: View<'_>, item: &Item) -> bol
     ensures { IsTrue result ↔ IsStrict (seen view) item.now }
 {
     In::new(view, item.table(), item.generics()).has_exact_entries()
@@ -45,13 +45,13 @@ pub(super) fn is_strict(view: View<'_>, item: &Item) -> bool
             || is_like_any_returned(view, item))
 }
 
-pub(super) fn names_returned(function: &Item) -> bool
+pub(super) fn names_returned(function: &Item) -> bol
     ensures { IsTrue result ↔ Names function.now.table (returned_id function.now) }
 {
     names(function.table(), function.id().child(RETURNED))
 }
 
-fn names(table: &Table, named: ItemId) -> bool
+fn names(table: &Table, named: ItemId) -> bol
     ensures { IsTrue result ↔ Names table.now named }
 {
     for index in 0..table.len() {
@@ -63,13 +63,13 @@ fn names(table: &Table, named: ItemId) -> bool
 }
 
 #[inline]
-fn is_named(head: Head, named: ItemId) -> bool
+fn is_named(head: Head, named: ItemId) -> bol
     ensures { IsTrue result ↔ (head ≡ Head.Named named) }
 {
     matches!(head, Head::Named(id) if id == named)
 }
 
-fn extends_owner(view: View<'_>, item: &Item) -> bool
+fn extends_owner(view: View<'_>, item: &Item) -> bol
     ensures {
         IsTrue result
         ↔ IfSome
@@ -106,7 +106,7 @@ fn members_of(item: &Item) -> &[ItemId]
     }
 }
 
-fn members_extend(view: View<'_>, item: &Item, members: &[ItemId]) -> bool
+fn members_extend(view: View<'_>, item: &Item, members: &[ItemId]) -> bol
     ensures {
         IsTrue result
         ↔ All (λ id. IfSome (seen view id) (Extends (seen view) item.now)) members.now
@@ -129,7 +129,7 @@ fn methods_of(item: &Item) -> &[ItemId]
     }
 }
 
-fn owns_methods(view: View<'_>, owner: ItemId, methods: &[ItemId]) -> bool
+fn owns_methods(view: View<'_>, owner: ItemId, methods: &[ItemId]) -> bol
     ensures {
         IsTrue result ↔ (
           (index id : ℕ)
@@ -145,7 +145,7 @@ fn owns_methods(view: View<'_>, owner: ItemId, methods: &[ItemId]) -> bool
     true
 }
 
-fn is_method_of(view: View<'_>, owner: ItemId, index: usize, id: ItemId) -> bool
+fn is_method_of(view: View<'_>, owner: ItemId, index: usize, id: ItemId) -> bol
     ensures { IsTrue result ↔ IsMethodOf (seen view) owner index id }
 {
     match view.find(id) {
@@ -155,7 +155,7 @@ fn is_method_of(view: View<'_>, owner: ItemId, index: usize, id: ItemId) -> bool
     }
 }
 
-fn hides_its_families(view: View<'_>, item: &Item) -> bool
+fn hides_its_families(view: View<'_>, item: &Item) -> bol
     ensures {
         IsTrue result
         ↔ IfSome
@@ -173,7 +173,7 @@ fn hides_its_families(view: View<'_>, item: &Item) -> bool
     true
 }
 
-fn hides_families(view: View<'_>, item: &Item, parts: &[Part]) -> bool
+fn hides_families(view: View<'_>, item: &Item, parts: &[Part]) -> bol
     ensures { IsTrue result ↔ All (HidesFamily (seen view) item.now) parts.now }
 {
     for it in parts {
@@ -184,7 +184,7 @@ fn hides_families(view: View<'_>, item: &Item, parts: &[Part]) -> bool
     true
 }
 
-fn hides_family(view: View<'_>, item: &Item, part: &Part) -> bool
+fn hides_family(view: View<'_>, item: &Item, part: &Part) -> bol
     ensures { IsTrue result ↔ HidesFamily (seen view) item.now part.now }
 {
     if let Part::Family(id) = part
@@ -196,7 +196,7 @@ fn hides_family(view: View<'_>, item: &Item, part: &Part) -> bool
     true
 }
 
-fn are_listed_once(parts: &[Part]) -> bool
+fn are_listed_once(parts: &[Part]) -> bol
     ensures { IsTrue result ↔ AreListedOnce parts.now }
 {
     for index in 0..parts.len() {
@@ -209,7 +209,7 @@ fn are_listed_once(parts: &[Part]) -> bool
     true
 }
 
-fn lacks_after(parts: &[Part], index: usize, family: ItemId) -> bool
+fn lacks_after(parts: &[Part], index: usize, family: ItemId) -> bol
     requires { index < length parts.now }
     ensures {
         IsTrue result ↔ AllWithin (IsOtherThan family) parts.now (index + 1) (length parts.now)
@@ -223,7 +223,7 @@ fn lacks_after(parts: &[Part], index: usize, family: ItemId) -> bool
     true
 }
 
-fn is_like_any_future(view: View<'_>, item: &Item) -> bool
+fn is_like_any_future(view: View<'_>, item: &Item) -> bol
     ensures {
         IsTrue result
         ↔ (IsTrue (is_async item.now.kind) → IsLikeItsFuture (seen view) item.now)
@@ -238,7 +238,7 @@ fn is_like_any_future(view: View<'_>, item: &Item) -> bool
         && has_counts_of(item, find_child(view, future, "impl-Drop"))
 }
 
-fn is_like_any_returned(view: View<'_>, item: &Item) -> bool
+fn is_like_any_returned(view: View<'_>, item: &Item) -> bol
     ensures {
         IsTrue result
         ↔ IfSome
@@ -252,7 +252,7 @@ fn is_like_any_returned(view: View<'_>, item: &Item) -> bool
     }
 }
 
-fn impls_keep_generics(view: View<'_>, ty: &Item) -> bool
+fn impls_keep_generics(view: View<'_>, ty: &Item) -> bol
     ensures { IsTrue result ↔ ImplsKeepGenerics (seen view) ty.now }
 {
     let mut index = 0;
@@ -276,7 +276,7 @@ fn find_child<'a>(view: View<'a>, parent: ItemId, name: &str) -> Option<&'a Item
     }
 }
 
-fn has_counts_of(other: &Item, found: Option<&Item>) -> bool
+fn has_counts_of(other: &Item, found: Option<&Item>) -> bol
     ensures { IsTrue result ↔ IfSome (option_copied found) (HasCountsOf other.now) }
 {
     match found {

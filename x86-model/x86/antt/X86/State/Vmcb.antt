@@ -6,7 +6,7 @@
 use X86.Base.Address.{pageBytes}
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
-use X86.Init.{Bool, List, Nat, addNat, divNat, mulNat, !◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌}
+use X86.Init.{Bol, List, Nat, addNat, divNat, mulNat, !◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌}
 use X86.State.SvmState.{Vmcb}
 use X86.Std.List
 
@@ -20,7 +20,7 @@ unfoldable pub setWords : (v : Vmcb) (xs : List (Nat × Bits 64)) → Vmcb
 setWords v xs = List.foldl (λ w x. Bits.splice w (8 * x.0) x.1) v xs
 
 -- The block starts with one bit for each exit code below A7H.
-unfoldable pub intercepts : (v : Vmcb) (code : Nat) → Bool
+unfoldable pub intercepts : (v : Vmcb) (code : Nat) → Bol
 intercepts v code = Bits.bit v code
 
 unfoldable pub exceptionIntercepts : Nat
@@ -269,10 +269,10 @@ x2AvicEnable = 30
 unfoldable pub avicEnable : Nat
 avicEnable = 31
 
-unfoldable pub flag : (v : Vmcb) (bit : Nat) → Bool
+unfoldable pub flag : (v : Vmcb) (bit : Nat) → Bol
 flag v bit = Bits.bit v (8 * intControl + bit)
 
-unfoldable pub setFlag : (v : Vmcb) (bit : Nat) (b : Bool) → Vmcb
+unfoldable pub setFlag : (v : Vmcb) (bit : Nat) (b : Bol) → Vmcb
 setFlag v bit b = Bits.setBit v (8 * intControl + bit) b
 
 -- Bits of the word at `nestedControl`.
@@ -294,7 +294,7 @@ tlbiEnable = 7
 unfoldable pub pmlEnable : Nat
 pmlEnable = 11
 
-unfoldable pub control : (v : Vmcb) (bit : Nat) → Bool
+unfoldable pub control : (v : Vmcb) (bit : Nat) → Bol
 control v bit = Bits.bit v (8 * nestedControl + bit)
 
 unfoldable pub vTpr : (v : Vmcb) → Nat
@@ -315,28 +315,28 @@ guestAsid v = Bits.slice v (8 * asid) 32
 unfoldable pub tlbCommand : (v : Vmcb) → Nat
 tlbCommand v = Bits.field v (8 * tlbControl) 8
 
-unfoldable pub xAvic : (v : Vmcb) → Bool
+unfoldable pub xAvic : (v : Vmcb) → Bol
 xAvic v = flag v avicEnable && ! flag v x2AvicEnable
 
 unfoldable pub lastApic : (v : Vmcb) → Nat
 lastApic v = Bits.field v (8 * physicalTable) 12
 
-unfoldable pub nests : (v : Vmcb) → Bool
+unfoldable pub nests : (v : Vmcb) → Bol
 nests v = control v npEnable
 
-unfoldable pub allowsInvlpgb : (v : Vmcb) → Bool
+unfoldable pub allowsInvlpgb : (v : Vmcb) → Bol
 allowsInvlpgb v = control v tlbiEnable
 
-unfoldable pub logs : (v : Vmcb) → Bool
+unfoldable pub logs : (v : Vmcb) → Bol
 logs v = nests v && control v pmlEnable
 
 unfoldable pub logIndex : (v : Vmcb) → Bits 64
 logIndex v = word v pmlIndex &&& 0xFFFF # 64
 
-unfoldable pub swapsBranches : (v : Vmcb) → Bool
+unfoldable pub swapsBranches : (v : Vmcb) → Bol
 swapsBranches v = Bits.bit v (8 * virtEnables)
 
-unfoldable pub virtualVmsave : (v : Vmcb) → Bool
+unfoldable pub virtualVmsave : (v : Vmcb) → Bol
 virtualVmsave v = Bits.bit v (8 * virtEnables + 1)
 
 unfoldable pub pauseCount : (v : Vmcb) → Nat

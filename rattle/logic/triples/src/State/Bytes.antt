@@ -11,14 +11,14 @@ from RattleAssertions.Quantifiers use exists, given, truth
 from RattleAssertions.Shares use Piece, Share, half, whole
 from RattleAssertions.Views use ◌⊆◌
 from RattleLanguage.Bytes use in_range, overwrite, range
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Value use BlockId, Byte, uninit
 from RattleMachine.History use Access, History, Location, Message, View, collide
 from RattleMemory.Memory use Block, Memory, ThreadId, has_address
 from RattleTriples.Memory {𝓁} use Machine, over
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -26,7 +26,7 @@ from std.Path use ◌≡◌
 
 pub data Stored : Type 0 where
   absent : Stored
-  stored : Byte → (writable : Bool) → Stored
+  stored : Byte → (writable : Bol) → Stored
 
 abbrev pub Contents : Type 0
 Contents = (block address : ℕ) → Stored
@@ -39,7 +39,7 @@ abbrev pub contents_of : Memory → Contents
 contents_of memory b = stored_in (get_elem? memory b)
 
 -- Nobody gets the whole of a read-only byte.
-abbrev pub share_of : (writable : Bool) → Share
+abbrev pub share_of : (writable : Bol) → Share
 share_of writable = cond writable whole (half whole)
 
 -- What is left of a byte's cells when threads have all that they can.
@@ -82,7 +82,7 @@ pub record Extends (old new : History) : Type 0 where
   pub fenced : old.fenced ⊆ new.fenced
   pub woken : (address : ℕ) → old.woken address ⊆ new.woken address
 
-abbrev pub left_pieces : ℕ → Share → Bool → ℕ → ℕ → Piece Bool
+abbrev pub left_pieces : ℕ → Share → Bol → ℕ → ℕ → Piece Bol
 left_pieces n q writes _ k = cond (eqb n k) (some (q, writes)) none
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where

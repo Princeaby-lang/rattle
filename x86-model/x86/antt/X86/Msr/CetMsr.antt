@@ -8,7 +8,7 @@ use X86.Base.Table
 use X86.Config.Config.{CpuModel, CpuModel-asReported, CpuModel-canonical, CpuModel-has}
 use X86.Config.Feature.{cetIbt, cetSs, fred}
 use X86.Init.{
-  Bool, Option, [], eqBits, some, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌>>>◌,
+  Bol, Option, [], eqBits, some, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌==◌, ◌>>>◌,
   ◌||◌, ◌∷◌,
 }
 use X86.Msr.MsrSpec
@@ -28,9 +28,9 @@ unfoldable pub ofIndex : (index : Bits 32) → Option CetMsr
 ofIndex index =
     if index &&& ~~~ 3 # 32 == 0x6A4 # 32
     then some (plSsp (Bits.slice index 0 2))
-    else List.lookup index [ (0x6A0 # 32, uCet), (0x6A2 # 32, sCet), (0x6A8 # 32, isstAddr) ]
+    else List.lokup index [ (0x6A0 # 32, uCet), (0x6A2 # 32, sCet), (0x6A8 # 32, isstAddr) ]
 
-unfoldable pub implemented : (c : CpuModel) → CetMsr → Bool
+unfoldable pub implemented : (c : CpuModel) → CetMsr → Bol
 implemented c uCet = CpuModel-has c cetSs || CpuModel-has c cetIbt
 implemented c sCet = CpuModel-has c cetSs || CpuModel-has c cetIbt
 implemented c isstAddr = CpuModel-has c cetSs
@@ -48,7 +48,7 @@ assign x v sCet = record x { kernel = CetControl-ofBits v }
 assign x v isstAddr = record x { isstAddr = v }
 assign x v (plSsp level) = Cet.save x level v
 
-unfoldable pub lacksBits : (c : CpuModel) (v : Bits 64) → Bool
+unfoldable pub lacksBits : (c : CpuModel) (v : Bits 64) → Bol
 lacksBits c v =
     (! CpuModel-has c cetSs && Bits.slice v 0 2 != 0 # 2)
     || (! CpuModel-has c cetIbt && v >>> 2 != 0 # 64)

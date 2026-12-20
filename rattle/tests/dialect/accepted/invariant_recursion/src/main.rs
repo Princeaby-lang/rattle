@@ -26,6 +26,6 @@ fn main() {
     };
     assert!(second.lap == 2 && second.earlier.take().unwrap().lap == 1);
 
-    let trail = Trail::<bool>::End(7);
+    let trail = Trail::<bol>::End(7);
     assert!(matches!(trail, Trail::End(7)));
 }

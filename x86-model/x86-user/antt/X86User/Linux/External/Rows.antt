@@ -4,7 +4,7 @@
 -- accepts its arguments counts. Where a size or an address is kept in memory, the model reads it
 -- first and passes it to the row as an argument. More rules by call are in `Replies` (results and
 -- output), `FdPromises` and `OpenFiles` (descriptors) and `AttrUses` (users).
--- How a row reads: `fd` and `lateFd` say when Linux looks up a descriptor. A result may be any
+-- How a row reads: `fd` and `lateFd` say when Linux loks up a descriptor. A result may be any
 -- error unless it is `infallible` or `failsWith` a list. `cutWith`, `prompt` and `noWait` say what
 -- a signal does.
 use X86.Base.Bits
@@ -85,7 +85,7 @@ use X86User.Abi.Flags.{CLOCK_MONOTONIC}
 use X86User.Abi.Sysno.{Sysno}
 use X86User.Abi.Sysno.Sysno.{
   accept, accept4, access, add_key, adjtimex, alarm, bind, cachestat, capget, capset, chdir, chmod,
-  chown, chroot, clock_adjtime, clock_getres, clock_gettime, clock_nanosleep, clock_settime, close,
+  chown, chrot, clock_adjtime, clock_getres, clock_gettime, clock_nanosleep, clock_settime, close,
   close_range, connect, copy_file_range, creat, dup, dup2, dup3, epoll_create, epoll_create1,
   epoll_ctl, epoll_pwait, epoll_pwait2, epoll_wait, eventfd, eventfd2, faccessat, faccessat2,
   fadvise64, fallocate, fchdir, fchmod, fchmodat, fchmodat2, fchown, fchownat, fcntl, fdatasync,
@@ -101,7 +101,7 @@ use X86User.Abi.Sysno.Sysno.{
   mount_setattr, move_mount, mq_getsetattr, mq_notify, mq_open, mq_timedreceive, mq_timedsend,
   mq_unlink, msgctl, msgget, msgrcv, msgsnd, msync, name_to_handle_at, nanosleep, newfstatat, open_,
   open_tree, open_tree_attr, openat, openat2, personality, pidfd_getfd, pidfd_open,
-  pidfd_send_signal, pipe, pipe2, pivot_root, pkey_alloc, poll, ppoll, prctl, pread64, preadv,
+  pidfd_send_signal, pipe, pipe2, pivot_rot, pkey_alloc, poll, ppoll, prctl, pread64, preadv,
   preadv2, prlimit64, process_vm_readv, process_vm_writev, pselect6, pwrite64, pwritev, pwritev2,
   quotactl, quotactl_fd, read, readahead, readlink, readlinkat, readv, recvfrom, recvmmsg, recvmsg,
   removexattr, removexattrat, rename, renameat, renameat2, request_key, rmdir, rt_sigqueueinfo,
@@ -456,7 +456,7 @@ changes = [
   -- Changing directories and file attributes.
   locking chdir zero [ cString ],
   locking fchdir zero [ int ],
-  locking chroot zero [ cString ],
+  locking chrot zero [ cString ],
   locking umask (infallible (passing (bits S_IRWXUGO))) [ int ],
   mayGrowFile truncate zero [ cString, long ],
   mayGrowFile rename zero [ cString, cString ],
@@ -545,7 +545,7 @@ mounts = [
   -- Mounting. The row for `mount` holds if its options are text.
   locking mount small [ optional cString, cString, optional cString, long, optional cString ],
   locking umount2 zero [ cString, int ],
-  locking pivot_root zero [ cString, cString ],
+  locking pivot_rot zero [ cString, cString ],
   opening open_tree other (ifCloexec 2) [ dirFd, cString, int ],
   opening open_tree_attr other (ifCloexec 2) [ dirFd, cString, int, inSized 4, long ],
   locking move_mount zero [ dirFd, optional cString, dirFd, optional cString, int ],
@@ -721,7 +721,7 @@ hangs = flagsBut (Bits.toNat WNOHANG)
 unfoldable pub waits : List Signature
 waits = [
   -- Time and waiting. Clocks 0 to 7 always exist. The world is not shown signal masks. The first
-  -- two rows for `select` are the model's question how many descriptors Linux looks at. The model
+  -- two rows for `select` are the model's question how many descriptors Linux loks at. The model
   -- sets the sixth argument itself. `Linux/Wait` says more of waits for children.
   lockless clock_gettime (infallible zero) [ flags 7, outTime (10 ^ 9) ],
   lockless clock_gettime (noWait zero) [ int, outTime (10 ^ 9) ],

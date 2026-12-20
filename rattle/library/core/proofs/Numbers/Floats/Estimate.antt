@@ -7,10 +7,10 @@ mod Estimate {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.core.crate.contracts {𝓁} as contracts
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Numbers.Floats.Exact use over_ten_to, ten_at, times_ten_to
-from Rattle.core.crate.proofs.Numbers.Floats.Patterns use bits_of_round, shape
-from Rattle.core.crate.proofs.Numbers.Floats.Powers use high_is, row, wide_is
-from Rattle.core.crate.proofs.Numbers.Floats.Settle use
+from Rattle.core.crate.profs.Numbers.Floats.Exact use over_ten_to, ten_at, times_ten_to
+from Rattle.core.crate.profs.Numbers.Floats.Patterns use bits_of_round, shape
+from Rattle.core.crate.profs.Numbers.Floats.Powers use high_is, row, wide_is
+from Rattle.core.crate.profs.Numbers.Floats.Settle use
     lies_above, rounds_down, rounds_to_zero, rounds_up, significand_of, within
 from Rattle.core.specs.Lemmas.Numbers.Integers.Bits use one_shifted
 from Rattle.core.specs.Numbers.Rounding use IsCut, IsNearest, IsSize, scaled_bits
@@ -19,15 +19,15 @@ from RattleIeee.Bits use to_bits
 from RattleIeee.Float use Float, Format, binary32, binary64, canonical_nan, is_nan
 from RattleIeee.Round use round
 from RattleLanguage.Bits use count_places
-from RattleSep.Proofs.Ieee.Nan use is_nan-round
-from RattleSep.Proofs.Ieee.Numbers use pow-add, pow_mono, pow_pos, shl_lt
+from RattleSep.Profs.Ieee.Nan use is_nan-round
+from RattleSep.Profs.Ieee.Numbers use pow-add, pow_mono, pow_pos, shl_lt
 from RattleTriples.Tests use T
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.Nat use
     add-zero, div-eq_of_lt, eq-zero-or-pos, le-div_iff_mul-le, lt_of_not-le, mod-eq_of_lt,
     mul-le-mul, mul-le-mul_right, mul-one
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -200,10 +200,10 @@ shifted_up : (word zeros : ℕ)
 shifted_up word zeros any fits is =
     let t = top_bit word 64 any fits in
     let places : suc t.0 + zeros ≡ 64 = omega only (t.1, is) in
-    let room : word * 2 ^ zeros < 2 ^ 64 = subst (λ x. word * 2 ^ zeros < 2 ^ x) places (shl_lt (suc t.0) zeros t.3) in
+    let rom : word * 2 ^ zeros < 2 ^ 64 = subst (λ x. word * 2 ^ zeros < 2 ^ x) places (shl_lt (suc t.0) zeros t.3) in
     let top : 2 ^ t.0 * 2 ^ zeros ≡ 2 ^ 63 =
       sym (pow-add 2 t.0 zeros) ∙ ap (λ x. 2 ^ x) {y = 63} (omega only places) in
-    (omega only places, mod-eq_of_lt room, omega only (top, mul-le-mul_right (2 ^ zeros) t.2),
+    (omega only places, mod-eq_of_lt rom, omega only (top, mul-le-mul_right (2 ^ zeros) t.2),
       λ h. let l : 58 < suc t.0 = lt_of_not-le λ g. omega only (pow_mono g, t.3, h) in omega only (l, places))
 
 pub str-parse_float-estimate-normalized-overflow_shl-result :
@@ -293,14 +293,14 @@ str-parse_float-estimate-settle-returns it num den bits D near e =
     let f = it.args.format in
     let r = it.cut-kept.result in
     let cut = it.cut-kept.ensures.value in
-    let room : 2 ^ 10 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.1 in
-    let by_test : (b : Bool)
+    let rom : 2 ^ 10 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.1 in
+    let by_test : (b : Bol)
         → ltb r.2 r.1 ≡ b
         → IsNearest f num den (scaled_bits f (r.0 + cond b 1 0) it.args.exponent) =
       elim [
         | true ↦ λ t.
             rounds_up it.requires.kept cut D near ((ltb-eq-true_iff _ _).0 t)
-              (omega only (room, cut.twice, it.requires.sizes.0))
+              (omega only (rom, cut.twice, it.requires.sizes.0))
         | false ↦ λ t.
             simp add-zero (
               rounds_down it.requires.kept cut D near
@@ -313,16 +313,16 @@ str-parse_float-estimate-settle-returns it num den bits D near e =
 pub str-parse_float-estimate-settle_wide-returns-then-dropped-gt127 :
     needs.str-parse_float-estimate-settle_wide-returns-then-dropped-gt127-goal
 str-parse_float-estimate-settle_wide-returns-then-dropped-gt127 it num den D near =
-    let room : 2 ^ 128 ≤ 2 ^ it.args.dropped = pow_mono it.if-dropped-gt127.is in
-    rounds_to_zero _ num den _ _ _ _ D it.requires.kept near (omega only (room, it.requires.sizes))
+    let rom : 2 ^ 128 ≤ 2 ^ it.args.dropped = pow_mono it.if-dropped-gt127.is in
+    rounds_to_zero _ num den _ _ _ _ D it.requires.kept near (omega only (rom, it.requires.sizes))
 
 pub str-parse_float-estimate-settle_wide-returns-then-rest-half :
     needs.str-parse_float-estimate-settle_wide-returns-then-rest-half-goal
 str-parse_float-estimate-settle_wide-returns-then-rest-half it num den D near =
     let cut = it.cut_wide-kept.ensures.value in
-    let room : 2 ^ 72 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.2 in
+    let rom : 2 ^ 72 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.2 in
     rw (it.join.ensures.value, it.significand.is) (
-      rounds_up it.requires.kept cut D near it.if-rest-half.is (omega only (room, cut.twice, it.requires.sizes.1)))
+      rounds_up it.requires.kept cut D near it.if-rest-half.is (omega only (rom, cut.twice, it.requires.sizes.1)))
 
 pub str-parse_float-estimate-settle_wide-returns-then-half-width :
     needs.str-parse_float-estimate-settle_wide-returns-then-half-width-goal
@@ -335,9 +335,9 @@ pub str-parse_float-estimate-settle_wide-returns :
     needs.str-parse_float-estimate-settle_wide-returns-goal
 str-parse_float-estimate-settle_wide-returns it num den D near =
     let cut = it.cut_wide-kept.ensures.value in
-    let room : 2 ^ 72 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.2 in
+    let rom : 2 ^ 72 ≤ 2 ^ it.args.dropped = pow_mono it.requires.sizes.2 in
     rw it.significand.is (
-      lies_above it.requires.kept cut D near it.if-rest-half.is (omega only (room, cut.twice, it.requires.sizes.1))
+      lies_above it.requires.kept cut D near it.if-rest-half.is (omega only (rom, cut.twice, it.requires.sizes.1))
         it.requires.sizes.3)
 
 pub str-parse_float-estimate-estimate-settle-requires-clause-kept :

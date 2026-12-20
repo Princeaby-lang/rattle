@@ -8,7 +8,7 @@ from RattleDenotation.Platform use Buffer
 from RattleFunction.Agreement use Encodes, has_byte, is_own, is_private, is_real, is_visible
 from RattleFunction.Operations use IsShared, MayFollow, perform_local, touched_after
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test, load_is_possible, store_is_possible
+from RattleFunction.Profs.Blocks use by_test, load_is_possible, store_is_possible
 from RattleLanguage.Bytes use Bytes, Range, from_list, in_range, overwrite, range
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, load, store
@@ -24,30 +24,30 @@ from RattleMemory.Result use Result, done, impossible, undefined, ◌>>=◌
 from RattleThreads.Buffers use assigned
 from RattleThreads.Build use Build, setting_of
 from RattleThreads.Kernel use bytes_in, filled_with, fits_buffers, in_ranges
-from RattleThreads.Proofs.Protocol use AreShared, ranges_of
-from RattleThreads.Proofs.Sharing.Births use replaced_each
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Protocol use AreShared, ranges_of
+from RattleThreads.Profs.Sharing.Births use replaced_each
+from RattleThreads.Profs.Sharing.Blocks use
     Replaces, SameShape, agree_at, agree_each, becomes_each, block_at, block_is_at, encodes_grows,
     own_view, real_at, same_own_view, shape_has, some_has, which_has
-from RattleThreads.Proofs.Sharing.Buffers use
+from RattleThreads.Profs.Sharing.Buffers use
     after_store, are_bytes, as_bytes, byte_at, byte_listed, bytes_length, fills_first, first_fits,
     keeps_outside, load_answer, load_cases, load_of_nothing, merged, not_done, once_loaded,
     one_filled, overwritten, sends_actual, sent_as, store_answer, store_of_nothing, store_sets
-from RattleThreads.Proofs.Sharing.Invariant use Shared, shared_with
-from RattleThreads.Proofs.Sharing.Lookup use Spans, spans_has
-from RattleThreads.Proofs.Sharing.Pictured use
+from RattleThreads.Profs.Sharing.Invariant use Shared, shared_with
+from RattleThreads.Profs.Sharing.Lokup use Spans, spans_has
+from RattleThreads.Profs.Sharing.Pictured use
     accessed_range, overwrites, pictured_once, plain_at, reaches
-from RattleThreads.Proofs.Sharing.Recorded use
+from RattleThreads.Profs.Sharing.Recorded use
     Notes, done_injective, either_true, or_first, or_second, plain_outcome
-from RattleThreads.Proofs.Sharing.Rewrites use
+from RattleThreads.Profs.Sharing.Rewrites use
     LocalOutcome, on_load, on_store, seen_is_current, spans_in_picture
-from RattleThreads.Proofs.Sharing.Space use both_true
-from RattleThreads.Proofs.Sharing.Sync use assigned_elsewhere, assigned_here
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.Sharing.Space use both_true
+from RattleThreads.Profs.Sharing.Sync use assigned_elsewhere, assigned_here
+from RattleThreads.Profs.SharingLaws use
     Agrees, HoldsBuffers, LoadsAs, Local, Whole, cache_of, with_local
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -91,7 +91,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
       (any (has_byte address) own.memory ≡ true) × (overwrites touched address ≡ true)
 
   abbrev Extends : (touched more : List Access) → Type 0
-  Extends touched more = (test : Access → Bool) → any test touched ≡ true → any test more ≡ true
+  Extends touched more = (test : Access → Bol) → any test touched ≡ true → any test more ≡ true
 
   extends_by :
       (made : Option Access) (touched : List Access) → Extends touched (touched_after made touched)
@@ -167,9 +167,9 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
           (address : ℕ) → in_range (range pointer.address size) address ≡ true → eqb size 0 ≡ false
       is_not_empty _ is_in = grind_qf only is_in
 
-      newly_touched : (is_write : Bool) (block : BlockId)
+      newly_touched : (is_write : Bol) (block : BlockId)
           → block_id pointer ≡ some block
-          → (test : Access → Bool)
+          → (test : Access → Bol)
           → test (plain_at block (range pointer.address size) is_write) ≡ true
           → any test (touched_after (access_at pointer size is_write false) now.touched) ≡ true
       newly_touched is_write _ has_block test passes =
@@ -512,7 +512,7 @@ mod _ {processor : Processor} (build : Build processor) (whole : Whole processor
               (one_filled part numbers wanted address)
       merges part numbers old address is_in before =
           let index = address - part.start in
-          let Goal : Bool → Bool → Type 0 = λ is_new is_received.
+          let Goal : Bol → Bol → Type 0 = λ is_new is_received.
             Means
               (elim is_new as (λ _. Byte) [
                 | true ↦ from_list (as_bytes numbers) (index - 0)

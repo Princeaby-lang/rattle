@@ -152,7 +152,7 @@ def main():
             os.path.join(out, "antt", f"idTest{d}.antt"), "w", encoding="utf-8"
         ) as f:
             f.write(ANTT_ID_PRELUDE + antt_id(d))
-    # the library's root names every case as a module
+    # the library's rot names every case as a module
     cases = sorted(
         f[: -len(".antt")]
         for f in os.listdir(os.path.join(out, "antt"))

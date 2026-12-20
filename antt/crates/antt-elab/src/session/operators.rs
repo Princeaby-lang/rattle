@@ -26,7 +26,7 @@ use std::rc::Rc;
 pub type Operator = (String, Option<Fixity>);
 
 /// Whether the dotted `name` is the first part of one of `all`, or may be.
-pub(crate) fn may_begin_one(all: &[Operator], name: &str) -> bool {
+pub(crate) fn may_begin_one(all: &[Operator], name: &str) -> bol {
     (all.iter()).any(|it| atoms::atoms(&it.0).next() == Some(name))
 }
 
@@ -57,12 +57,12 @@ struct Said {
     /// the names that lines below its header bring
     late: TextSet<String>,
     module: String,
-    has_children: bool,
+    has_children: bol,
     /// a host fills it, or its text is empty, as a host may hand over for a module that it makes
-    unseen: bool,
+    unseen: bol,
     /// those that it declares
     own: TextMap<String, Option<Fixity>>,
-    /// the names that it declares, private ones too
+    /// the names that it declares, private ones to
     declares: TextSet<String>,
     /// the fields and the constructors of its types, as `Type.◌op◌`
     members: TextMap<String, Option<Fixity>>,
@@ -97,7 +97,7 @@ impl Said {
             Ok(_) => a_block && declared,
             Err(_) => a_block || declared,
         };
-        if own && path.block.is_some() && !path.rooted {
+        if own && path.block.is_some() && !path.roted {
             let rest = path.whole.split('.').map(String::from).collect();
             return Ok(vec![(self.kept_as.clone(), rest)]);
         }
@@ -129,7 +129,7 @@ impl Said {
     }
 }
 
-fn brings_an_item(path: &UsePath, found: &Found) -> bool {
+fn brings_an_item(path: &UsePath, found: &Found) -> bol {
     path.groups > 0 && !found.all
 }
 
@@ -148,7 +148,7 @@ struct Reader<'r, 'm> {
     stack: StackBudget,
     said: TextMap<String, Rc<Said>>,
     /// it is not known which module the text in hand is
-    astray: bool,
+    astray: bol,
 }
 
 /// The operators that are in scope in `src`, the text of `module`, by its header and the prelude, less those that the text cannot be using. Of `natives` only the registry counts.
@@ -168,7 +168,7 @@ pub fn brought(
 
 /// [`brought`]. Unless `its_own`, `src` only stands where `module` does, whose children are those of its own text, and nothing is sure that is read off a file.
 fn brought_to(
-    (module, its_own): (&str, bool),
+    (module, its_own): (&str, bol),
     src: &str,
     resolve: &mut Resolve<'_>,
     natives: NativeSet,
@@ -213,7 +213,7 @@ fn brought_to(
 }
 
 /// [`brought`] for the terms of a host's text, into which the leaves of its `use` trees bring names ([`crate::plugin::use_tree_at`]). `module` is the one that the host fills from
-/// that text. A leaf may name a record's field, `lib.M.{Record.◌op◌}`. The terms are not at hand, so every operator is looked for.
+/// that text. A leaf may name a record's field, `lib.M.{Record.◌op◌}`. The terms are not at hand, so every operator is loked for.
 pub fn brought_by_leaves(
     module: &str,
     leaves: &[GuestUse],
@@ -243,7 +243,7 @@ pub fn brought_by_leaves(
 }
 
 /// [`brought`] for the file at `path`, in the project that governs it. No `mod` line has to lead to the file, and one that lies outside the project's sources is read as
-/// the root module's text is. With no project only the built-in modules can be read. `Err` also where the file's own project file, which names the edition, is refused.
+/// the rot module's text is. With no project only the built-in modules can be read. `Err` also where the file's own project file, which names the edition, is refused.
 pub fn of_file(
     path: &std::path::Path,
     src: &str,
@@ -394,13 +394,13 @@ impl<'r, 'm> Reader<'r, 'm> {
     }
 
     /// Whether `path` may lead elsewhere from where the text is checked.
-    fn may_stray(&self, path: &UsePath) -> bool {
+    fn may_stray(&self, path: &UsePath) -> bol {
         self.astray && antt_text::show::first_name(&path.whole) != PRIM_MODULE_NAME
     }
 
     fn said(
         &mut self,
-        (module, built): (&str, bool),
+        (module, built): (&str, bol),
         header: Header,
         (src, toks, cst): (&str, &Tokens, &Cst),
     ) -> Rc<Said> {
@@ -480,7 +480,7 @@ impl<'r, 'm> Reader<'r, 'm> {
     fn passed_on(
         &mut self,
         text: Rc<Said>,
-        spelled: &dyn Fn(&str) -> bool,
+        spelled: &dyn Fn(&str) -> bol,
         named: &dyn Fn(&UsePath) -> String,
     ) -> Result<Vec<Operator>, String> {
         let (mut all, mut seen) = (Vec::new(), TextSet::default());
@@ -506,7 +506,7 @@ impl<'r, 'm> Reader<'r, 'm> {
                 if path.local.is_empty() {
                     // (the lines of the text's own block are among these)
                     let first = antt_text::show::first_name(&path.whole);
-                    if (path.rooted || !said.blocks.contains(first))
+                    if (path.roted || !said.blocks.contains(first))
                         && let Some(below) = self.globbed(&said, found).map_err(stops)?
                         && seen.insert(below.clone())
                     {
@@ -557,7 +557,7 @@ impl<'r, 'm> Reader<'r, 'm> {
             let behind = names.strip_prefix("package.");
             crate::scope::PathRead {
                 names: behind.unwrap_or(names).to_string(),
-                rooted: behind.is_some(),
+                roted: behind.is_some(),
                 at: toks.span(t),
                 after_a_refusal: false,
             }
@@ -582,7 +582,7 @@ impl<'r, 'm> Reader<'r, 'm> {
             ..Said::default()
         };
         let (lines, mut all) = (text.header.paths.len(), Vec::new());
-        // (with no block of names, one is in doubt if several lines bring it, or if a path of the header, a child or a library has it too)
+        // (with no block of names, one is in doubt if several lines bring it, or if a path of the header, a child or a library has it to)
         let header = Vec::from_iter(cst.uses().iter().map(|it| it.whole(src, toks)));
         let mut named = TextSet::from_iter(text.header.mods.iter().map(|it| &*it.name));
         let brought = text.header.paths.iter().map(|it| &*it.local);
@@ -596,11 +596,11 @@ impl<'r, 'm> Reader<'r, 'm> {
                     || nearer.is_some_and(|it| it.covers_a_library))
         };
         for (path, found) in with.header.paths.iter().zip(&with.found).skip(lines) {
-            let rooted = if path.rooted { "package." } else { "" };
-            let written = format!("{rooted}{}", path.whole);
+            let roted = if path.roted { "package." } else { "" };
+            let written = format!("{roted}{}", path.whole);
             let first = antt_text::show::first_name(&path.whole);
             // (what leads to no module is a value's field, if the text can have bound the value)
-            let a_value = !path.rooted && !named.contains(first) && names.contains(first);
+            let a_value = !path.roted && !named.contains(first) && names.contains(first);
             let those = match with.ways(path, found) {
                 _ if text.blocks.contains(first) || late(first, path) => None,
                 Ok(mut ways) => self.at_the_end_of(ways.swap_remove(0)),
@@ -639,7 +639,7 @@ impl<'r, 'm> Reader<'r, 'm> {
         None
     }
 
-    /// The operators in the table of `module` whose first part is `part`. `None`: the table cannot be read off texts, or has that name too, which the text may or may not see.
+    /// The operators in the table of `module` whose first part is `part`. `None`: the table cannot be read off texts, or has that name to, which the text may or may not see.
     fn beginning_with(&mut self, module: &str, part: &str) -> Option<Vec<Operator>> {
         let (mut todo, mut seen, mut all) =
             (vec![module.to_string()], TextSet::default(), Vec::new());
@@ -665,8 +665,8 @@ impl<'r, 'm> Reader<'r, 'm> {
     }
 
     /// Whether every fixity line that could be meant for what a leaf names has this association: each line for the name that it has in a module, in each module on any way.
-    /// The checker goes by one of them. No, too, if a module on a way is unseen, or a row is reached by two paths.
-    fn all_associate(&mut self, mut todo: Vec<Way>, assoc: Assoc) -> Result<bool, String> {
+    /// The checker goes by one of them. No, to, if a module on a way is unseen, or a row is reached by two paths.
+    fn all_associate(&mut self, mut todo: Vec<Way>, assoc: Assoc) -> Result<bol, String> {
         let mut seen = TextMap::default();
         while let Some((module, rest)) = todo.pop() {
             let (Some(first), Some(name)) = (rest.first(), rest.last()) else {
@@ -706,7 +706,7 @@ impl<'r, 'm> Reader<'r, 'm> {
         Ok(true)
     }
 
-    /// The fixity of what a leaf names ([`Said::ways`]): an operator, or a type's member that is one. A plain name has none, and is not looked for.
+    /// The fixity of what a leaf names ([`Said::ways`]): an operator, or a type's member that is one. A plain name has none, and is not loked for.
     fn fixity_of(&mut self, mut todo: Vec<Way>) -> Result<Option<Fixity>, String> {
         let (from, wanted) = (todo[0].0.clone(), todo[0].1.join("."));
         if wanted.is_empty() {

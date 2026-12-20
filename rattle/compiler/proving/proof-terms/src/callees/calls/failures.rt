@@ -16,7 +16,7 @@ use crate::terms::expr::Expr;
 use crate::terms::instances::Type;
 
 impl<'a> Builder<'a> {
-    /// Gives its step, and the proof of its goals. `allowed` shows that the function may do what it does.
+    /// Gives its step, and the prof of its goals. `allowed` shows that the function may do what it does.
     pub(crate) fn failure(
         &mut self,
         body: Body<'a>,
@@ -73,8 +73,8 @@ impl<'a> Builder<'a> {
         ty: &Type<'a>,
         allowed: Expr<'a>,
     ) -> Expr<'a> {
-        let (x, proof) = (self.exprs, self.exprs.hole());
-        let outer = std::mem::replace(&mut self.state.rest.proof, proof);
+        let (x, prof) = (self.exprs, self.exprs.hole());
+        let outer = std::mem::replace(&mut self.state.rest.prof, prof);
         let bound_count = self.state.since_cut.bound.len();
 
         self.enter_under_locks(called.function);
@@ -92,14 +92,14 @@ impl<'a> Builder<'a> {
         values.push(Typed::fixed(self.decode(ty, model)));
         let claim = self.clause(called.function, "ensures", &called.arguments, &values);
         x.fill(
-            self.state.rest.proof,
+            self.state.rest.prof,
             x.call(
                 "from_empty",
                 &[x.convert(claim.term, claim.forward(x, ensured), false)],
             ),
         );
-        self.state.rest.proof = outer;
+        self.state.rest.prof = outer;
         self.state.since_cut.bound.truncate(bound_count);
-        x.at(proof)
+        x.at(prof)
     }
 }

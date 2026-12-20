@@ -17,7 +17,7 @@ pub(crate) struct Budget {
     /// The most that `Inference::spent` may reach. Each step makes types.
     pub(super) types: u64,
     /// A bound that is waiting for this one. It moves when `counted` passes a power of two, so a
-    /// search that goes in a circle soon comes back to it.
+    /// search that goes in a circle son comes back to it.
     marked_trait: ItemId,
     marked_type: Ty,
     /// What the latest step was about.
@@ -30,7 +30,7 @@ pub(crate) struct Budget {
     /// How many bounds were about a type that wasn't smaller.
     counted: u32,
     /// Whether a bound with no witness ends the whole search, since nothing asks how it failed.
-    pub(super) stops_early: bool,
+    pub(super) stops_early: bol,
 }
 
 /// A trait and its `Self`, or the whole bound if there is more to it.
@@ -62,7 +62,7 @@ impl Budget {
         }
     }
 
-    pub(super) fn stopping_early(self, stops_early: bool) -> Self {
+    pub(super) fn stopping_early(self, stops_early: bol) -> Self {
         Budget {
             stops_early,
             ..self
@@ -71,7 +71,7 @@ impl Budget {
 
     /// With `cuts_circles` false, a circle goes on until the depth runs out.
     #[inline]
-    pub(super) fn step_to(&self, inference: &Inference, goal: Goal, cuts_circles: bool) -> Stepped
+    pub(super) fn step_to(&self, inference: &Inference, goal: Goal, cuts_circles: bol) -> Stepped
         requires { HasGoal inference.now.table goal }
     {
         let (subject, sought) = subject_of(inference, goal);
@@ -129,7 +129,7 @@ impl Budget {
 
     /// There are only so many traits to ask of one type, and so many types with no arguments.
     #[inline]
-    fn ends_or_repeats(&self, inference: &Inference, subject: Ty, sought: Option<Sought>) -> bool {
+    fn ends_or_repeats(&self, inference: &Inference, subject: Ty, sought: Option<Sought>) -> bol {
         let table = inference.table();
         matches!(sought, Some((_, whole)) if whole == subject)
             && table.has(subject)
@@ -139,7 +139,7 @@ impl Budget {
     }
 
     #[inline]
-    fn is_marked(&self, inference: &Inference, sought: Option<Sought>) -> bool {
+    fn is_marked(&self, inference: &Inference, sought: Option<Sought>) -> bol {
         let Some((trait_id, whole)) = sought else {
             return false;
         };

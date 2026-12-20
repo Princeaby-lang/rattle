@@ -9,16 +9,16 @@ from RattleDenotation.Vectors use bitmask
 from RattleLemmas.Bits use
     count_leading_zeros, count_low_ones, count_trailing_zeros, deposit, extract
 from RattleLemmas.Digits use of_digits
-from RattleLemmas.Proofs.Bits.Counting use
+from RattleLemmas.Profs.Bits.Counting use
     count_leading_zeros-zero, count_leading_zeros_highest, count_trailing_zeros-le,
     count_trailing_zeros_even, count_trailing_zeros_odd
-from RattleLemmas.Proofs.Bits.Packing use
+from RattleLemmas.Profs.Bits.Packing use
     deposit-zero, deposit_even, deposit_odd, extract-lt, extract-zero, extract_even, extract_odd
 from RattleLists.Cases use by_test
-from RattleX86Arithmetic.Proofs.Logarithm use log2_unique
-from RattleX86Words.Proofs.Bits use bit_as_number, toNat-setBit
-from RattleX86Words.Proofs.Lanes use ofList-eq-ofNat
-from RattleX86Words.Proofs.Words use beq-zero, toNat-lane, toNat-ofNat_of_lt, toNat-zero
+from RattleX86Arithmetic.Profs.Logarithm use log2_unique
+from RattleX86Words.Profs.Bits use bit_as_number, toNat-setBit
+from RattleX86Words.Profs.Lanes use ofList-eq-ofNat
+from RattleX86Words.Profs.Words use beq-zero, toNat-lane, toNat-ofNat_of_lt, toNat-zero
 from X86.Arith.Lanes use leadingZeros, trailingZeros
 from X86.Arith.Packed use gatherBits
 from X86.Base.Bits use Bits, bit, lane, ofFlags, ofNat, onePositions, pdep, pext, setBit, toNat
@@ -26,9 +26,9 @@ from X86.Std.BitVec use toNat_lt
 use X86.Std.List as ModelList
 from X86.Std.List use filter, foldl, headD, range, range', zipIdxFrom
 from X86.Std.Nat use log2
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-div-eq-div-mul, div-eq_of_lt, div-one, one-mul, pow-suc
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], map, ◌∷◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
@@ -112,7 +112,7 @@ leadingZeros-eq-count_leading_zeros {n} x = rw (beq-zero x) (of_number (toNat x)
 
 -- ## Building a word from its lowest bit up
 
-pub toNat-setBit_above : {n : ℕ} (built : Bits n) (place : ℕ) (flag : Bool)
+pub toNat-setBit_above : {n : ℕ} (built : Bits n) (place : ℕ) (flag : Bol)
     → place < n
     → toNat built < 2 ^ place
     → (toNat (setBit built place flag) ≡ toNat built + cond flag 1 0 * 2 ^ place)
@@ -122,14 +122,14 @@ toNat-setBit_above built place flag inside is_below =
       rw (div-eq_of_lt is_below) omega in
     grind_qf (toNat-setBit built place flag inside)
 
-abbrev set_all : {n : ℕ} → Bits n → List (ℕ × Bool) → Bits n
-set_all = foldl λ word (flag : ℕ × Bool). setBit word flag.0 flag.1
+abbrev set_all : {n : ℕ} → Bits n → List (ℕ × Bol) → Bits n
+set_all = foldl λ word (flag : ℕ × Bol). setBit word flag.0 flag.1
 
-pub toNat-gatherBits : (n count : ℕ) (flag_at : ℕ → Bool)
+pub toNat-gatherBits : (n count : ℕ) (flag_at : ℕ → Bol)
     → count ≤ n
     → toNat (gatherBits n count flag_at) ≡ bitmask (map flag_at (range count))
 unfolding gatherBits ofFlags
-toNat-gatherBits n count flag_at has_room =
+toNat-gatherBits n count flag_at has_rom =
     let empty = toNat-zero n in omega (from count 0 (ofNat n 0) omega omega)
   where
     from : (count start : ℕ) (built : Bits n)
@@ -139,7 +139,7 @@ toNat-gatherBits n count flag_at has_room =
           toNat (set_all built (map (λ i. (i, flag_at i)) places))
           ≡ toNat built + bitmask (map flag_at places) * 2 ^ start
     from zero _ _ _ _ = omega
-    from (suc count) start built has_room is_below =
+    from (suc count) start built has_rom is_below =
         let step = toNat-setBit_above built start (flag_at start) omega is_below in
         omega (step.0, from count (suc start) _ omega step.1)
 
@@ -171,7 +171,7 @@ mod _ {n : ℕ} (source mask : Bits n) where
           → rest % 2 ≡ 1
           → Deposits count (suc start) (rest / 2) places
           → Deposits (suc count) start rest (start ∷ places)
-      odd count start rest _ is_odd later built used left has_room is_below is_left =
+      odd count start rest _ is_odd later built used left has_rom is_below is_left =
           let step = toNat-setBit_above built start (bit source used) omega is_below in
           later _ (suc used) (left / 2) omega step.1
             (rw (is_left, div-div-eq-div-mul, pow-suc 2 used))
@@ -181,7 +181,7 @@ mod _ {n : ℕ} (source mask : Bits n) where
           → rest % 2 ≡ 0
           → Deposits count (suc start) (rest / 2) places
           → Deposits (suc count) start rest places
-      even count _ rest _ is_even later built used left has_room is_below is_left =
+      even count _ rest _ is_even later built used left has_rom is_below is_left =
           rw (deposit_even count left rest is_even)
             (omega (later built used left omega omega is_left))
 

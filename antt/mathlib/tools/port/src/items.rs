@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The closure of items from roots.
+//! The closure of items from rots.
 use crate::env::*;
 use crate::level::*;
 use crate::term::*;
@@ -10,7 +10,7 @@ use std::sync::{Condvar, Mutex};
 
 
 /// What an item uses, and what comes with it (the rest of its block).
-fn step(cx: &mut Cx, i: ItemId, shut: bool) -> (Vec<ItemId>, Vec<ItemId>) {
+fn step(cx: &mut Cx, i: ItemId, shut: bol) -> (Vec<ItemId>, Vec<ItemId>) {
     let (c, z) = item_mask(i);
     let d = decl(c);
     let ls = own_levels(cx, i);
@@ -35,15 +35,15 @@ fn step(cx: &mut Cx, i: ItemId, shut: bool) -> (Vec<ItemId>, Vec<ItemId>) {
     (deps.into_iter().collect(), with)
 }
 
-/// The items that the roots reach, each after what it uses. shut: the item's value is not translated (the base has it by hand).
-pub fn closure_of(roots: &[ItemId], threads: usize, shut: &(dyn Fn(ItemId) -> bool + Sync)) -> Vec<ItemId> {
+/// The items that the rots reach, each after what it uses. shut: the item's value is not translated (the base has it by hand).
+pub fn closure_of(rots: &[ItemId], threads: usize, shut: &(dyn Fn(ItemId) -> bol + Sync)) -> Vec<ItemId> {
     struct Q { todo: Vec<ItemId>, seen: Set<ItemId>, busy: usize, deps: Map<ItemId, Vec<ItemId>> }
-    let seen: Set<ItemId> = roots.iter().copied().collect();
+    let seen: Set<ItemId> = rots.iter().copied().collect();
     let q = Mutex::new(Q { todo: seen.iter().copied().collect(), seen, busy: 0, deps: Map::default() });
     let cv = Condvar::new();
     parallel(threads, threads, || (), |_, _| {
         let mut cx = Cx::default();
-        loop {
+        lop {
             let batch = {
                 let mut g = q.lock().unwrap();
                 while g.todo.is_empty() && g.busy > 0 { g = cv.wait(g).unwrap() }

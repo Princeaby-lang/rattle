@@ -4,51 +4,51 @@
 -- Visits the points where a line passes just above a multiple of d, in as many steps as Euclid's algorithm takes.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from native.Bool use all_below, ltb, of_all_below
+from native.Bol use all_below, ltb, of_all_below
 from native.Decide use dec_le
 from native.Nat use div-add-mod, le_dest, mod-lt, mul-div_cancel, mul-le-mul_left, mul-le-mul_right
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst₂, ◌∙◌, ◌≡◌
 
 -- Unlike `cond`, this computes only one side under a strict evaluator.
-abbrev pub choose : Bool → (if_so if_not : Unit {0} → Bool) → Bool
-choose test if_so if_not = cond test if_so if_not tt
+abbrev pub chose : Bol → (if_so if_not : Unit {0} → Bol) → Bol
+chose test if_so if_not = cond test if_so if_not tt
 
 abbrev pub Visit : Type 0
-Visit = (index excess : ℕ) → Bool
+Visit = (index excess : ℕ) → Bol
 
 -- Once the first point is dealt with, the multiples that the line passes are the indexes of a shorter problem.
-unfoldable pub line : (fuel width : ℕ) → Visit → (d slope start count : ℕ) → Bool
+unfoldable pub line : (fuel width : ℕ) → Visit → (d slope start count : ℕ) → Bol
 line zero _ _ _ _ _ _ = false
 line (suc _) _ _ _ _ _ zero = true
 line (suc fuel) w ok d slope start (suc n) =
     let a = slope % d in
     let b = start % d in
     let c = d + w - b in
-    choose (ltb w b)
+    chose (ltb w b)
       (λ _. line fuel w (λ k r. ok ((d * k + c - r) / a) (w - r)) a d c ((a * n + b) / d))
       λ _.
         all_below (suc ((w - b) / d)) (λ k. ok 0 (d * k + b))
         && line fuel w (λ i. ok (suc i)) d a (a + b) n
 
-pub both : {a b : Bool} → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub both : {a b : Bol} → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both h = grind_qf
 
-pub either : {a b : Bool} → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
+pub either : {a b : Bol} → (a || b) ≡ true → (a ≡ true) ⊎ (b ≡ true)
 either {a = true} _ = inl refl
 either {a = false} h = inr h
 
-pub branch : (test a b : Bool)
-    → choose test (λ _. a) (λ _. b) ≡ true
+pub branch : (test a b : Bol)
+    → chose test (λ _. a) (λ _. b) ≡ true
     → ((test ≡ true) × (a ≡ true)) ⊎ ((test ≡ false) × (b ≡ true))
 branch true _ _ h = inl (refl, h)
 branch false _ _ h = inr (refl, h)
 
-abbrev pub unless : Bool → (Unit {0} → Bool) → Bool
-unless test = choose test λ _. true
+abbrev pub unless : Bol → (Unit {0} → Bol) → Bol
+unless test = chose test λ _. true
 
-pub otherwise : (test b : Bool) → unless test (λ _. b) ≡ true → ¬ (test ≡ true) → b ≡ true
+pub otherwise : (test b : Bol) → unless test (λ _. b) ≡ true → ¬ (test ≡ true) → b ≡ true
 otherwise true _ _ h = absurd (h refl)
 otherwise false _ h _ = h
 

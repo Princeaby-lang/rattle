@@ -12,11 +12,11 @@ from Rattle.flat.specs.Lemmas.Tables.Undoing use forgets, rewinds, skips, undoes
 from Rattle.flat.specs.Open use count
 from Rattle.flat.types use builder-Builder as Builder
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from RattleLists.Elements use found_in_take, same_or_set
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length-set
-from std.Bool use cond
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -54,20 +54,20 @@ builder-impl-Builder-restore-returns-clause-exists known = bridge.but known.args
             },
         refl))
 
-pub builder-impl-Builder-rewind-loop-index-preserved :
-    goal.builder-impl-Builder-rewind-loop-index-preserved-goal
-builder-impl-Builder-rewind-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub builder-impl-Builder-rewind-lop-index-preserved :
+    goal.builder-impl-Builder-rewind-lop-index-preserved-goal
+builder-impl-Builder-rewind-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (below, same_length, later) = index-holds.meaning in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           record {
             meaning =
-                (skips known.args.self.old known.loop-index.self known.args.position
+                (skips known.args.self.old known.lop-index.self known.args.position
                     known.args.is_only_way _ index _ below known.item-change.result
                     (sym (later index omega) ∙ got _ index known.item-change.ensures.value)
                     known.if-changed-position.is,
@@ -76,23 +76,23 @@ builder-impl-Builder-rewind-loop-index-preserved known =
           };
     })
 
-pub builder-impl-Builder-rewind-loop-index-preserved-2 :
-    goal.builder-impl-Builder-rewind-loop-index-preserved-2-goal
-builder-impl-Builder-rewind-loop-index-preserved-2 known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub builder-impl-Builder-rewind-lop-index-preserved-2 :
+    goal.builder-impl-Builder-rewind-lop-index-preserved-2-goal
+builder-impl-Builder-rewind-lop-index-preserved-2 known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (below, same_length, later) = index-holds.meaning in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let restores = known.restore.ensures.meaning in
           let changes = ap (λ (b : Builder). b.changes) restores.keeps in
           let grows = known.restore.ensures.exists in
           record {
             meaning =
-                (forgets known.args.self.old known.loop-index.self known.args.position
+                (forgets known.args.self.old known.lop-index.self known.args.position
                     known.args.is_only_way _ index _ below known.item-change.result
                     (sym (later index omega) ∙ got _ index known.item-change.ensures.value)
                     known.borrow-restore.new known.if-changed-position.is restores,
@@ -101,19 +101,19 @@ builder-impl-Builder-rewind-loop-index-preserved-2 known =
           };
     })
 
-pub builder-impl-Builder-rewind-loop-index-preserved-3 :
-    goal.builder-impl-Builder-rewind-loop-index-preserved-3-goal
-builder-impl-Builder-rewind-loop-index-preserved-3 known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub builder-impl-Builder-rewind-lop-index-preserved-3 :
+    goal.builder-impl-Builder-rewind-lop-index-preserved-3-goal
+builder-impl-Builder-rewind-lop-index-preserved-3 known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (below, same_length, later) = index-holds.meaning in
-          let index = known.loop-index.index in
-          let kept = known.loop-index.kept in
-          let so_far = known.loop-index.self in
+          let index = known.lop-index.index in
+          let kept = known.lop-index.kept in
+          let so_far = known.lop-index.self in
           let change = known.item-change.result in
           let restored = known.borrow-restore-2.new in
           let joined = known.if-since-ne0 in
@@ -180,9 +180,9 @@ builder-impl-Builder-rewind-loop-index-preserved-3 known =
 pub builder-impl-Builder-rewind-returns-clause-meaning :
     goal.builder-impl-Builder-rewind-returns-clause-meaning-goal
 builder-impl-Builder-rewind-returns-clause-meaning known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     let (below, same_length, _) =
       ((simp (known.len.ensures.value, known.end-self) at
         (bridge.beside known.len.result index-holds)).0
@@ -190,11 +190,11 @@ builder-impl-Builder-rewind-returns-clause-meaning known =
     let is_start = known.requires.1 in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-self)
-        (rewinds known.args.self.old known.loop-index.self known.args.position
+        (rewinds known.args.self.old known.lop-index.self known.args.position
             known.args.is_only_way _ _ _ below _ is_start
             (omega only
                 ((simp (known.len.ensures.value, known.end-self) at
-                    (bridge.beside known.len.result known.loop-index-test.is)).0,
+                    (bridge.beside known.len.result known.lop-index-test.is)).0,
                   known.len.ensures.value, is_start.0, index-stays),
               same_length)
             known.truncate.ensures.value refl,
@@ -203,15 +203,15 @@ builder-impl-Builder-rewind-returns-clause-meaning known =
 pub builder-impl-Builder-rewind-returns-clause-exists :
     goal.builder-impl-Builder-rewind-returns-clause-exists-goal
 builder-impl-Builder-rewind-returns-clause-exists known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let before =
       ((simp (known.len.ensures.value, known.end-self) at
         (bridge.beside known.len.result index-holds)).0
       ).exists in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-self)
-        (let cut = relogs known.loop-index.self before.0 known.borrow-truncate.new λ index it found.
+        (let cut = relogs known.lop-index.self before.0 known.borrow-truncate.new λ index it found.
               before.0.0.logged index it
                 (found_in_take _ _ index (rw known.truncate.ensures.value at found)).1 in
             (cut.0, before.1),

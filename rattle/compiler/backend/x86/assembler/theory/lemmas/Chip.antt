@@ -42,8 +42,8 @@ from X86.Config.Feature use avx, avx2, bmi1, bmi2, fma, lzcnt, popcnt, sse41
 from X86.Init use [], if◌then◌else◌, ◌∷◌
 from X86.Std.BitVec use toNat_lt
 from X86User.Machine.UserConfig use Supports
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, transport, ◌∙◌, ◌≡◌
 
@@ -81,7 +81,7 @@ can_run host extended _ =
 
 -- ## Rights
 
-all_allowed : (can : Permission → Bool) (perm : ℕ → Permission) (size start : ℕ)
+all_allowed : (can : Permission → Bol) (perm : ℕ → Permission) (size start : ℕ)
     → ((address : ℕ) → start ≤ address → address < start + size → can (perm address) ≡ true)
     → allowed can perm size start ≡ true
 unfolding allowed
@@ -97,7 +97,7 @@ is_in_range : (part : Range) (address : ℕ)
 is_in_range part address above below = grind_qf
 
 mod _ (image : Image) (rights : Rights) (part : Range) where
-  abbrev Grants : ((address : ℕ) → Bool) → Type 0
+  abbrev Grants : ((address : ℕ) → Bol) → Type 0
   Grants grants =
       (address : ℕ)
       → part.start ≤ address
@@ -201,14 +201,14 @@ mod _ (host : Host) where
       },
         λ j address. shown.bytes address j)
     where
-      low_half : (is_wide : Bool) (whole low high : ℕ)
+      low_half : (is_wide : Bol) (whole low high : ℕ)
           → whole % 2 ^ (if is_wide then 512 else 256)
             ≡ (low + 2 ^ 128 * high) % 2 ^ (if is_wide then 512 else 256)
           → whole % 2 ^ 128 % 2 ^ 64 ≡ low % 2 ^ 64
       low_half true whole low high same = omega
       low_half false whole low high same = omega
 
-      low_bytes : (is_wide : Bool) (whole low high : ℕ)
+      low_bytes : (is_wide : Bol) (whole low high : ℕ)
           → whole % 2 ^ (if is_wide then 512 else 256)
             ≡ (low + 2 ^ 128 * high) % 2 ^ (if is_wide then 512 else 256)
           → (whole % 2 ^ 128 + 2 ^ 128 * (whole / 2 ^ 128)) % 256 ^ 32

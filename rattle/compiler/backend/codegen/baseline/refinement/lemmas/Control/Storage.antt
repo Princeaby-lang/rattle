@@ -19,10 +19,10 @@ from RattleDenotation.Operations use Call, Op, on_memory
 from RattleFunction.Agreement use lies_on
 from RattleFunction.Frames use Frame, storage_frame
 from RattleFunction.Operations use touched_after
-from RattleFunction.Proofs.Blocks use by_equality, free_is_possible
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_equality, free_is_possible
+from RattleFunction.Profs.Frame use
     InFrame, Slots, or_else, own_view, with_slot, with_slot_elsewhere, with_slot_here
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_allocation, frame_after_free, from_done, mapped_done, may_follow_slot
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.MemoryOp use allocate_stack, free_stack
@@ -31,11 +31,11 @@ from RattleMachine.Thread use Computation, at_node
 from RattleMachine.World use plain_access
 from RattleMemory.Memory use Block, Memory, deallocate, is_stack, new_block, pointer_into, stack
 from RattleMemory.Result use done
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTrees.Node use Node, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -56,13 +56,13 @@ mod _ {linked : Linked} {this : Activation linked} where
       rescoped scope depth bottom (with_slot scope.blocks id (some (storage_block address size)))
         scope.pinned
 
-  pub at_root :
+  pub at_rot :
       {aim : Aim this} {h : Heap} {pc : ℕ} {s : Core} (n : Node (Op ⊕ Call) Value Computation)
       → From aim.goal
           (record (world_at this aim.frames (node n) h) { thread = at_node n this.site.callers })
           pc s
       → At aim (node n) h pc s
-  at_root {aim} {h} {pc} {s} n rest = past_reserves (record {
+  at_rot {aim} {h} {pc} {s} n rest = past_reserves (record {
     from =
         subst⁻¹
           (λ it.
@@ -71,7 +71,7 @@ mod _ {linked : Linked} {this : Activation linked} where
                 thread = at_node it this.site.callers;
               })
               pc s)
-          (root-node n) rest;
+          (rot-node n) rest;
   })
 
 in_slots : (blocks : Slots) (id other : BlockId) (new part : Block)
@@ -134,12 +134,12 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
           (aiming this goal frames)
           (node (op (inl (on_memory (allocate_stack size align))) next))
           h pc s
-  run_allocate next frame can_widen is_new_room is_aligned rest = assuming λ well_formed _.
+  run_allocate next frame can_widen is_new_rom is_aligned rest = assuming λ well_formed _.
       let is_scope = frame.is_scope in
       let inside : (this.host.setting.stack.start ≤ address)
           × (address + size ≤ arguments_top this) =
         omega only
-          (bounds this, can_widen, is_new_room, is_scope.has_bottom, scope.places.is_ordered) in
+          (bounds this, can_widen, is_new_rom, is_scope.has_bottom, scope.places.is_ordered) in
       let made = λ (skipped : ℕ).
         frame_after_allocation frame.in_frame well_formed address size align skipped
           (omega only (bounds this, scope.places.is_ordered)) is_aligned (omega only (bounds this))
@@ -147,7 +147,7 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
           λ id part is_block.
             are_apart part.addresses (range address size)
               (is_clear _ _ (is_scope.has_blocks id part is_block)) in
-      at_root _ (
+      at_rot _ (
         use_memory (allocate_stack size align) next this.site.callers refl address
           (grind_qf only (inside, (bounds this).3))
           (λ skipped fails. cc only (fails, (made skipped).2))
@@ -176,7 +176,7 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
           (start end : ℕ) → IsTaken scope start end → (end ≤ address) ⊎ (address + size ≤ start)
       is_clear start end is_taken =
           omega only
-            (is_taken, is_new_room, can_widen, frame.is_scope.has_bottom, scope.places.is_ordered)
+            (is_taken, is_new_rom, can_widen, frame.is_scope.has_bottom, scope.places.is_ordered)
 
       is_holding : (id : BlockId) → IsScope (holding scope depth bottom id address size)
       is_holding id =
@@ -190,7 +190,7 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
                     (λ (it : Block).
                       IsTaken (widened scope depth bottom) it.addresses.start (end_of it.addresses))
                     same
-                    (omega only (is_new_room, frame.is_scope.has_depth, frame.is_scope.has_bottom,
+                    (omega only (is_new_rom, frame.is_scope.has_depth, frame.is_scope.has_bottom,
                       scope.places.is_ordered))
               | inr is_old ↦ wide.has_blocks other part is_old
             ];
@@ -209,7 +209,7 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
               no_block = λ other part found. elim (in_slots scope.blocks id other _ part found) [
                 | inl same ↦
                     subst (λ (it : Block). ¬ (in_range it.addresses a ≡ true)) same
-                      λ inside. grind_qf only (inside, among.0, among.1, is_new_room, can_widen,
+                      λ inside. grind_qf only (inside, among.0, among.1, is_new_rom, can_widen,
                         frame.is_scope.has_bottom)
                 | inr is_old ↦ (wide.spares_buffers a among).no_block other part is_old
               ];
@@ -235,7 +235,7 @@ mod _ {linked : Linked} {this : Activation linked} (goal : Goal (runner_of this.
           × (address + size ≤ end_of this.host.setting.stack) =
         omega only (frame.is_scope.has_blocks id new is_slot, frame.is_scope.has_depth,
           frame.is_scope.has_bottom, scope.places.is_ordered, bounds this) in
-      at_root _ (
+      at_rot _ (
         use_memory (free_stack (pointer_into id address) size) next this.site.callers refl tt
           (may_follow_slot frame.in_frame id new is_slot address size, grind_qf only inside)
           (λ _. free_is_possible h.shared.memory (pointer_into id address) size)

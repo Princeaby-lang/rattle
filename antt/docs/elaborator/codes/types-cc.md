@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/elab/forms/cc.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -13,7 +13,7 @@ What `cc` computes only within a bound.
 | `a-later-type` | `ALaterType` | the reading of the normal form of a type, after two such readings were thrown away | none |
 | `constructors-put-in` | `ConstructorsPutIn` | putting the constructors that the equations give into the terms | none |
 | `forms-in-between` | `FormsInBetween` | all the forms of terms that come of opening their definitions one at a time | none |
-| `kernels-look` | `KernelsLook` | the kernel's look at the terms into which constructors were put | none |
+| `kernels-lok` | `KernelsLok` | the kernel's lok at the terms into which constructors were put | none |
 | `normal-forms` | `NormalForms` | all the normal forms of terms | none |
 | `one-form` | `OneForm` | the reading of one form of a term or of a type | none |
 | `sides` | `Sides` | the normal forms of the sides of the goal and of the equations | none |
@@ -57,8 +57,8 @@ Two applications of constructors that the equations have joined, `from`, of whic
 |---|---|---|---|
 | `field-depends-on-an-earlier-one` | `FieldDependsOnAnEarlierOne` | the type of a field depends on an earlier field `field`: the field's two values. | `from: ShownSides`; `field: ShownSides` |
 | `path-constructor` | `PathConstructor` | the declaration of their data type has a path constructor | `from: ShownSides`; `data_type: ShownTerm` |
-| `proof-is-not-well-typed` | `ProofIsNotWellTyped` | the kernel refused the proof that the two are equal | `from: ShownSides` |
-| `proof-takes-an-open-entry` | `ProofTakesAnOpenEntry` | the proof that the two are equal takes an entry of the list that leaves an argument open and cannot be copied | `from: ShownSides` |
+| `prof-is-not-well-typed` | `ProfIsNotWellTyped` | the kernel refused the prof that the two are equal | `from: ShownSides` |
+| `prof-takes-an-open-entry` | `ProfTakesAnOpenEntry` | the prof that the two are equal takes an entry of the list that leaves an argument open and cannot be copied | `from: ShownSides` |
 
 ## `ShownSides`
 
@@ -79,17 +79,17 @@ A call of `cc` that has left the goal's two sides apart: what it went by, and wh
 | `right` | `ShownTerm` | the goal's right side |
 | `bounds_met` | `Vec<MetSoOften>` | the bounds of `BoundOnComputing` that were met |
 | `literals` | `Option<TwoLiterals>` | if the laws of constructors were broken off: the first two different native literals that the equations had joined |
-| `taken` | `Vec<Taken>` | the first equations that were taken, 24 at most; not one that a law gave whose sides are too long to show whole |
-| `taken_in_all` | `usize` | how many equations were taken; one that a law gave past those named may have no proof |
+| `taken` | `Vec<Taken>` | the first equations that were taken, 24 at most; not one that a law gave whose sides are to long to show whole |
+| `taken_in_all` | `usize` | how many equations were taken; one that a law gave past those named may have no prof |
 | `more_instances_fitted` | `Vec<Quoted>` | the entries of which more instances fitted than were taken, as they are written, each cut after 120 bytes |
 | `instances_at_most` | `usize` | how many instances of one entry are taken at most |
-| `fields` | `NotLookedInto` | what the look through the fields of the hypotheses that are records could not look into |
-| `not_concluded` | `Vec<NotConcluded>` | what was not concluded by the laws of constructors, and why: of the first 6, all but the fields whose values are too long to show whole |
+| `fields` | `NotLokedInto` | what the lok through the fields of the hypotheses that are records could not lok into |
+| `not_concluded` | `Vec<NotConcluded>` | what was not concluded by the laws of constructors, and why: of the first 6, all but the fields whose values are to long to show whole |
 | `not_concluded_in_all` | `usize` | at how many constructors or data types something was not concluded |
 
 ## `Taken`
 
-An equation that a call of `cc` took.
+An equation that a call of `cc` tok.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
@@ -103,13 +103,13 @@ An equation that a call of `cc` took.
 
 ## `TriedAgain`
 
-Whether `cc` tried again without one or another of the equations of a proof that the kernel refused.
+Whether `cc` tried again without one or another of the equations of a prof that the kernel refused.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `not-since-an-entry-waits` | `NotSinceAnEntryWaits` | not at all: an entry leaves an argument open | none |
-| `not-since-the-steps-were-spent` | `NotSinceTheStepsWereSpent` | not at all: the first proof spent the steps for that | none |
-| `nothing-to-leave-out` | `NothingToLeaveOut` | the proof took no equation | none |
+| `not-since-the-steps-were-spent` | `NotSinceTheStepsWereSpent` | not at all: the first prof spent the steps for that | none |
+| `nothing-to-leave-out` | `NothingToLeaveOut` | the prof tok no equation | none |
 | `without-each` | `WithoutEach` | without each in turn | none |
 | `without-some` | `WithoutSome` | without some, until the steps for that were spent | none |
 
@@ -120,4 +120,4 @@ Two literals of one type.
 | Field | Type | What it is |
 |---|---|---|
 | `sides` | `ShownSides` |  |
-| `numbers` | `bool` | they are numbers: their outermost constructor has one field |
+| `numbers` | `bol` | they are numbers: their outermost constructor has one field |

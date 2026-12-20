@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86.Proofs.Reachable
+import X86.Profs.Reachable
 import X86User.Linux.Interface
-import X86User.Proofs.Interp
+import X86User.Profs.Interp
 import X86Run.Run.Engine.Live
 import X86Run.Run.Engine.Ram
 
@@ -57,7 +57,7 @@ def Split.seen (s : RunState κ) (K : Kernel interface κ) (i : Nat) : κ :=
   K.viewOf i s.kernel
 
 /-- Thread `i` has no buffered store and no early copy of code. -/
-def Split.clean (s : RunState κ) (i : Nat) : Bool :=
+def Split.clean (s : RunState κ) (i : Nat) : Bol :=
   (s.queue.get (.processor i)).isEmpty && (s.copies.getD i []).isEmpty
 
 variable (h : UserConfig) (K : Kernel interface κ)
@@ -128,7 +128,7 @@ def updated (K : Kernel interface κ) (s : UserMachine interface κ)
 
 /-- The step fills whole frames, which the runner leaves to a new start. -/
 def fills (K : Kernel interface κ) (s : UserMachine interface κ)
-    (a : UserMachineAction c interface κ) (thread := s.threads.get) : Bool :=
+    (a : UserMachineAction c interface κ) (thread := s.threads.get) : Bol :=
   match a with
   | .exec .. => true
   | .kernel i _ =>
@@ -213,7 +213,7 @@ theorem next_contents {s t : UserMachine interface κ} {a l}
       case store => cases ‹UserMachine.Serves ..›; rfl
       case exec => cases small
       case fork =>
-        simp only [‹ForkChild.inModel _ = true›, Bool.true_and, bne_eq_false_iff_eq] at small
+        simp only [‹ForkChild.inModel _ = true›, Bol.true_and, bne_eq_false_iff_eq] at small
         refine Table.ext _ _ fun a => ?_
         simp [UserMachine.afterFork, UserMachine.setThread, fillFrames, Memory.setPrefetched, small]
         rfl
@@ -458,7 +458,7 @@ end
 
 /-- One step of the interpreter, if the action is legal. -/
 def Split.act (s : RunState κ) (h : UserConfig) (K : Kernel interface κ)
-    (a : UserMachineAction h.lastCore interface κ) : Bool × RunState κ :=
+    (a : UserMachineAction h.lastCore interface κ) : Bol × RunState κ :=
   match attempt h K s a with
   | some t => (true, { t with ram := s.ram.write t.ram })
   | none => (false, s)
@@ -472,7 +472,7 @@ theorem Steps.act {a} (offered : a.Valid h K s.machine) : Steps h K s (s.act h K
     obtain ⟨⟨_, _, t⟩, quick, rfl⟩ := Option.map_eq_some_iff.1 found
     have ⟨_, legal⟩ := next_eq s.pinned_machine.symm quick
     have written : t.mem.contents = s.ram.contents.write (updated K s.machine a) :=
-      (next_contents legal (Bool.eq_false_iff.2 small) :)
+      (next_contents legal (Bol.eq_false_iff.2 small) :)
     have copied : _ = t.mem.prefetched := copiesOf_gather fun _ bare other =>
       (Bare.next (s := s.machine) bare other legal :)
     simp only [Steps, Split.machine, Split.with, Split.mem, Ram.contents_write, copied]

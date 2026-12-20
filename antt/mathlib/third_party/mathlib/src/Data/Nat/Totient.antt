@@ -137,7 +137,7 @@ mod IsUnit where
   pub from mathlib.Algebra.Divisibility.Units.IsUnit use dvd
   pub from mathlib.Algebra.Group.Units.Defs.IsUnit use fold
 mod List where
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use filter, foldr, range, range-loop
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use filter, foldr, range, range-lop
   unfoldable pub from mathlib.Data.Finset.Dedup.List use to_finset
 mod Multiset where
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Multiset.Defs.Multiset use prod, sum
@@ -232,7 +232,7 @@ pub mod ZMod where
   pub from mathlib.Data.ZMod.Defs.ZMod use coded, fintype
   unfoldable pub from mathlib.Data.ZMod.Basic.ZMod use val
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Ring.Parity use Odd
   pub from mathlib.Algebra.Ring.Defs use sub-mul
   pub from mathlib.Algebra.Divisibility.Basic use pow-dvd-pow
@@ -247,12 +247,12 @@ pub mod Nat where
   totient n = ♯ (Finset.filter (Coprimeᵖ n) (Finset.range n))
 
   pub totient-zero : totient 0 ≡ 0
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range totient
   totient-zero = refl
 
   pub totient-one : totient 1 ≡ 1
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range totient gcd gcd-unary
   totient-one = refl
 
@@ -289,7 +289,7 @@ pub mod Nat where
         (Finset.card-range n)
 
   pub totient-eq-zero : {n : ℕ} → totient n ≡ 0 ↔ n ≡ 0
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range totient
   totient-eq-zero {n = zero} = (λ _. refl, λ _. refl)
   totient-eq-zero {n = suc m} =
@@ -402,7 +402,7 @@ pub mod Nat where
         (rw (← ZMod.card-Units-eq-totient n) (rw e at (order_of-dvd-card {x = - 𝟙 {α = ZMod n ˣ}})))
 
   pub totient-mul : {m n : ℕ} (h : Coprime m n) → totient (m * n) ≡ totient m * totient n
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.of_list Multiset.range totient Subtype.denumerable pow
       pred sub
   totient-mul {m} {n} h =
@@ -438,7 +438,7 @@ pub mod Nat where
   -- For `d ∣ n`, the totient of `n / d` equals the number of values `k < n` such that `gcd n k ≡ d`
   pub totient-div_of_dvd : {n d : ℕ} (hnd : d ∣ n)
       → totient (n / d) ≡ ♯ (Finset.filter (λ k. gcd n k ≡ᵖ d) (Finset.range n))
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range totient ◌∣ᵖ◌
   totient-div_of_dvd {d} hnd =
       or_elim (eq-zero-or-pos d) (λ h. let hnd' = rw h at hnd in rw (h, eq-zero_of_zero-dvd hnd'))
@@ -482,7 +482,7 @@ pub mod Nat where
       (n : ℕ) → ∑∈ (Finset.filter (◌∣ᵖ n) (Finset.range (suc n))) (λ m. totient m) ≡ n
   sum-totient' n =
       let t0 : totient 0 ≡ 0 =
-        unfold Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+        unfold Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
           Multiset.card Multiset.filter Multiset.range totient in
         refl in
       let a : ∑∈ (Finset.filter (◌∣ᵖ n) (Finset.range (suc n))) totient
@@ -594,25 +594,25 @@ pub mod Nat where
               (Iff.symm (totient-eq_iff_Prime (NeZero.pos p ⦃nza = hp⦄)))
 
   pub totient-two : totient 2 ≡ 1
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range totient gcd gcd-unary
   totient-two = refl
 
   pub mod Odd where
     -- Euler's totient function is only odd at `1` or `2`.
-    pub totient_iff : {n : ℕ} → Root.Odd (totient n) ↔ n ≡ 1 ∨₁ n ≡ 2
-    unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+    pub totient_iff : {n : ℕ} → Rot.Odd (totient n) ↔ n ≡ 1 ∨₁ n ≡ 2
+    unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
         Multiset.card Multiset.filter Multiset.range pred
     totient_iff {n} = go n
       where
-        go : (k : ℕ) → Root.Odd (totient k) ↔ k ≡ 1 ∨₁ k ≡ 2
+        go : (k : ℕ) → Rot.Odd (totient k) ↔ k ≡ 1 ∨₁ k ≡ 2
         go zero =
             (λ h.
                 let t0 : totient 0 ≡ 0 = unfold totient in refl in
-                absurd (not-Odd-zero (subst Root.Odd t0 h)),
+                absurd (not-Odd-zero (subst Rot.Odd t0 h)),
               λ e. or_elim e (λ a. absurd (zero-ne-one a)) λ b. absurd (zero-ne-one (ap pred b)))
-        go (suc zero) = (λ _. or_inl refl, λ _. subst Root.Odd (sym totient-one) Root.Odd.one)
-        go (suc (suc zero)) = (λ _. or_inr refl, λ _. subst Root.Odd (sym totient-two) Root.Odd.one)
+        go (suc zero) = (λ _. or_inl refl, λ _. subst Rot.Odd (sym totient-one) Rot.Odd.one)
+        go (suc (suc zero)) = (λ _. or_inr refl, λ _. subst Rot.Odd (sym totient-two) Rot.Odd.one)
         go (suc (suc (suc m))) =
             (λ h. absurd (not-Odd_iff_Even.1 (totient-Even (omega nat_arith)) h),
               λ e.
@@ -620,7 +620,7 @@ pub mod Nat where
                   λ b. absurd (succ-succ-ne-one m (ap pred b)))
 
   pub totient-eq-one_iff : {n : ℕ} → totient n ≡ 1 ↔ n ≡ 1 ∨₁ n ≡ 2
-  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-loop
+  unfolding Finset.card Finset.filter Finset.range List.filter List.range List.range-lop
       Multiset.card Multiset.filter Multiset.range pred
   totient-eq-one_iff {n} = go n
     where
@@ -648,7 +648,7 @@ pub mod Nat where
     pub totient_iffᵖ : {n : ℕ} → Oddᵖ (totient n) ≡ n ≡ᵖ 1 ∨ᵖ n ≡ᵖ 2
     totient_iffᵖ {n} = eqv (totient_iff {n = n})
 
-    pub totient_iff_eq-one : {n : ℕ} → Root.Odd (totient n) ↔ totient n ≡ 1
+    pub totient_iff_eq-one : {n : ℕ} → Rot.Odd (totient n) ↔ totient n ≡ 1
     totient_iff_eq-one = Iff.trans totient_iff (Iff.symm totient-eq-one_iff)
 
   -- `totient m` and `totient n` are coprime iff one of them is 1.
@@ -684,7 +684,7 @@ pub mod Nat where
   pub totient-mul-prod-prime_factors :
       (n : ℕ) → totient n * ∏∈ (prime_factors n) (λ p. p) ≡ n * ∏∈ (prime_factors n) (◌- 1)
   unfolding Finset.card Finset.empty Finset.filter Finset.prod Finset.range List.filter List.foldr
-      List.range List.range-loop Multiset.card Multiset.filter Multiset.foldr Multiset.map
+      List.range List.range-lop Multiset.card Multiset.filter Multiset.foldr Multiset.map
       Multiset.prod Multiset.range Multiset.zero totient pow sub
   totient-mul-prod-prime_factors n =
       by_em (n ≡ 0) (λ hn. rw (hn, prime_factors-zero))
@@ -729,7 +729,7 @@ pub mod Nat where
         Finset.prod_congr refl (λ p hp.
           let hp0 : 0 < p = pos_of_mem-prime_factors hp in
           let hp' : ℕ↑ {R = ℚ} p ≢ 𝟘 = cast-ne-zero.1 (Ne.symm (ne_of_lt hp0)) in
-          rw (Root.sub-mul, one-mul (ℕ↑ {R = ℚ} p), mul_comm (ℕ↑ {R = ℚ} p ⁻¹) (ℕ↑ p),
+          rw (Rot.sub-mul, one-mul (ℕ↑ {R = ℚ} p), mul_comm (ℕ↑ {R = ℚ} p ⁻¹) (ℕ↑ p),
             mul-inv_cancel₀ hp', cast-pred hp0))
         ∙ Finset.prod-mul_distrib {f = λ p. # 1 - ℕ↑ {R = ℚ} p ⁻¹} {g = ℕ↑}) in
       rw (totient-eq-div-prime_factors-mul n, cast-mul {α = ℚ},
@@ -790,7 +790,7 @@ pub mod Nat where
               rw (totient-eq-prod-factorization ha0, totient-eq-prod-factorization hb0)
                 (Finsupp.prod-dvd-prod_of_subset_of_dvd (prime_factors_mono h hb0) λ p _.
                   mul-dvd-mul
-                    (Root.pow-dvd-pow p
+                    (Rot.pow-dvd-pow p
                       (tsub-le-tsub_right {α = ℕ} ((factorization-le_iff_dvd ha0 hb0).1 h ⬝ p) 1))
                     dvd_rfl)
 
@@ -812,10 +812,10 @@ pub mod Nat where
   pub totient-two-mul_of_Even : {n : ℕ} (hn : Even n) → totient (2 * n) ≡ 2 * totient n
   totient-two-mul_of_Even hn = search (totient-mul_of_Prime_of_dvd, Prime.two, Even.two-dvd)
 
-  pub totient-two-mul_of_Odd : {n : ℕ} (hn : Root.Odd n) → totient (2 * n) ≡ totient n
+  pub totient-two-mul_of_Odd : {n : ℕ} (hn : Rot.Odd n) → totient (2 * n) ≡ totient n
   unfolding totient sub
   totient-two-mul_of_Odd {n} hn =
-      rw (totient-mul_of_Prime_of_not-dvd Prime.two (Root.Odd.not-two-dvd_nat hn))
+      rw (totient-mul_of_Prime_of_not-dvd Prime.two (Rot.Odd.not-two-dvd_nat hn))
         (one-mul (totient n))
 
   pub eq-or-eq_of_totient-eq-totient :

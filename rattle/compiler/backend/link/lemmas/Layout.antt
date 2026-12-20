@@ -6,19 +6,19 @@
 from Prim.Native.Nat use max, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.limits.specs.TheConstants use MAX_IMAGE_BYTES
 from Rattle.link.specs.Internal.Measure use AreSizesOf, IsMeasureOf, definitions_in, slot_after
-from Rattle.link.specs.Internal.Sections use Grows, room_in, section_of, total
+from Rattle.link.specs.Internal.Sections use Grows, rom_in, section_of, total
 from Rattle.link.specs.Internal.Table use AreDistinct
 from Rattle.link.specs.Lemmas.Lists use split_at_item, sum_by-take_earlier, take-item
-from Rattle.link.specs.Lemmas.Sections use room_in-own, size_is_small
-from Rattle.link.specs.Link use CanLayOut, IsAlignment, IsPlaceable, footprint, max_footprint
+from Rattle.link.specs.Lemmas.Sections use rom_in-own, size_is_small
+from Rattle.link.specs.Link use CanLayOut, IsAlignment, IsPlaceable, fotprint, max_fotprint
 from Rattle.link.specs.Types.SectionSizes use Sizes
 from Rattle.link.types use ThreadLocals, layout-measure-Placed as Placed
 from Rattle.object.specs.Contents use align_of
 from Rattle.object.specs.Object use Definition
 from RattleLemmas.Lists use sum_by
-from RattleLemmas.Proofs.Lists.Appending use get_or-append-cons
-from RattleLemmas.Proofs.Lists.Sums use sum_by-append, sum_by-push
-from RattleLemmas.Proofs.Quantifiers use All-push
+from RattleLemmas.Profs.Lists.Appending use get_or-append-cons
+from RattleLemmas.Profs.Lists.Sums use sum_by-append, sum_by-push
+from RattleLemmas.Profs.Quantifiers use All-push
 from RattleLemmas.Quantifiers use All
 from RattleLists.Ends use map_next
 from native.List use
@@ -28,8 +28,8 @@ from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl as the-refl, sym, ◌≡◌
 
-abbrev footprint_of : Definition → ℕ
-footprint_of it = footprint it.contents
+abbrev fotprint_of : Definition → ℕ
+fotprint_of it = fotprint it.contents
 
 pub CanLayOut-prefix : (xs ys : List Definition) → CanLayOut (xs ++ ys) → CanLayOut xs
 CanLayOut-prefix xs ys whole = record {
@@ -39,8 +39,8 @@ CanLayOut-prefix xs ys whole = record {
   are_placeable = λ k d inside.
       rw (get_or-append xs ys d k inside) at
         (whole.are_placeable k d (omega (length-append xs ys)));
-  fits = omega only (whole.fits, sum_by-append footprint_of xs ys);
-  can_align = λ k d inside. omega only (sum_by-append footprint_of xs ys,
+  fits = omega only (whole.fits, sum_by-append fotprint_of xs ys);
+  can_align = λ k d inside. omega only (sum_by-append fotprint_of xs ys,
       rw (get_or-append xs ys d k inside) at (whole.can_align k d (omega (length-append xs ys))));
 }
 
@@ -73,12 +73,12 @@ mod _ {old : Sizes} {before : List Definition} (sizes_of : AreSizesOf old before
           rw (get_or-append-cons before added [] added _ the-refl) at
             (all (length before) added last_is_inside))
 
-  pub has_no_room :
-      max_footprint + 4096
-        < total old + footprint added.contents + max old.align (align_of added.contents)
+  pub has_no_rom :
+      max_fotprint + 4096
+        < total old + fotprint added.contents + max old.align (align_of added.contents)
       → ¬ CanLayOut (before ++ [ added ])
-  has_no_room is_full whole = omega only (is_full, whole.fits, sizes_of.in_total,
-      sum_by-push footprint_of before added, largest_is_least _ omega whole.can_align)
+  has_no_rom is_full whole = omega only (is_full, whole.fits, sizes_of.in_total,
+      sum_by-push fotprint_of before added, largest_is_least _ omega whole.can_align)
 
   pub AreSizesOf-push : (new : Sizes)
       → IsPlaceable added
@@ -87,9 +87,9 @@ mod _ {old : Sizes} {before : List Definition} (sizes_of : AreSizesOf old before
   AreSizesOf-push new is_placeable grows = record {
     are_placeable = All-push IsPlaceable before added sizes_of.are_placeable is_placeable;
     each = λ section. omega only (grows.each section, sizes_of.each section,
-        sum_by-push (λ it. room_in section it.contents) before added);
+        sum_by-push (λ it. rom_in section it.contents) before added);
     in_total =
-        omega only (grows.in_total, sizes_of.in_total, sum_by-push footprint_of before added);
+        omega only (grows.in_total, sizes_of.in_total, sum_by-push fotprint_of before added);
     align_is_least =
         λ bound is_page all. omega only (grows.aligns, largest_is_least bound is_page all);
     are_counted = λ k d inside.
@@ -104,13 +104,13 @@ mod _ {old : Sizes} {before : List Definition} (sizes_of : AreSizesOf old before
                   | inl same ↦ omega only (same, has.is_beside is_local)
                   | inr later ↦
                       let in_order = rw (take_of_length-le before {i = length before} omega) at (
-                        sum_by-take_earlier (λ it. room_in ThreadLocals it.contents) before k
+                        sum_by-take_earlier (λ it. rom_in ThreadLocals it.contents) before k
                           (length before) d earlier earlier) in
                       (omega only ((has.is_beside is_local).0, grows.widens.0),
                         inl (
                           rw is_local (
                             omega only (later, in_order, sizes_of.each ThreadLocals,
-                              rw is_local at (room_in-own (get_or before k d).contents)))))
+                              rw is_local at (rom_in-own (get_or before k d).contents)))))
                 ];
               })
           | inr last ↦
@@ -175,7 +175,7 @@ is_next {sizes} {items} measured k item inside is_item =
     let is_it : get_or all k it ≡ it = rw (get_or-map_of_lt items item it k _ inside, ← is_item) in
     let slot = rw (← is_item) at (measured.slots k item inside) in
     let in_order = rw (take_of_length-le all {i = length all} omega) at (
-      sum_by-take_earlier (λ other. room_in section other.contents) all k (length all) it within
+      sum_by-take_earlier (λ other. rom_in section other.contents) all k (length all) it within
         within) in
     record {
       fits =

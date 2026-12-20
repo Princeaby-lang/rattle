@@ -6,7 +6,7 @@
 from Prim.Native.Nat use bit_and, bit_or, suc, zero, ℕ, ◌%◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.lanes_theory.specs.Lane use Floating, lane, per, result
 from Rattle.lanes_theory.specs.Lemmas.Bits use Each-and, Each-or, lane_and, lane_and_not, lane_or
-from Rattle.lanes_theory.specs.Lemmas.Choosing use either_lt
+from Rattle.lanes_theory.specs.Lemmas.Chosing use either_lt
 from Rattle.lanes_theory.specs.Lemmas.Each use lane_float_test
 from Rattle.lanes_theory.specs.Lemmas.Units use or-zero_left, or-zero_right
 from Rattle.lanes_theory.specs.Lemmas.Words use lane-cut, lane_field, lane_past, lanes_decide
@@ -36,7 +36,7 @@ from Rattle.simplify.specs.Walk.Conditions.Cheaper use joining
 from Rattle.simplify.specs.Walk.Known use k_of
 from Rattle.simplify.specs.Walk.Reading use lanes_word
 from Rattle.simplify.specs.Walk.Told use
-    Both, Has, HeldIn, Knows, Live, Valued, WalkOk, inst_word, looked, out_of, values_of, widen
+    Both, Has, HeldIn, Knows, Live, Valued, WalkOk, inst_word, loked, out_of, values_of, widen
 from Rattle.simplify.specs.Walk.Told.Blends use
     AsFloat, JoinTests, LineTests, Opposed, ReadsNumber, blended, blended_word, joined, line_word
 from Rattle.simplify.specs.Walk.Told.Sides use LineOf, Reads, Stands
@@ -55,15 +55,15 @@ from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Floats, Mem
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, of_bool, w64, width_of
+from RattleLemmas.Widths use bits, of_bol, w64, width_of
 from RattleLemmas.Words use truncate
 from native.Bits use
     bit_and-two-pow-sub-one, bit_and-zero, bit_and_comm, bit_and_self, bit_or-zero, bit_or_self,
     zero-bit_and, zero-bit_or
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -96,12 +96,12 @@ pub has_lane : (w : Width) → Floating w → 0 < per w
 has_lane w Floating.single = omega
 has_lane w Floating.double = omega
 
-and_ones : (u : ℕ) (t : Bool) (y : ℕ) → y < 2 ^ u → bit_and (cond t (2 ^ u - 1) 0) y ≡ cond t y 0
+and_ones : (u : ℕ) (t : Bol) (y : ℕ) → y < 2 ^ u → bit_and (cond t (2 ^ u - 1) 0) y ≡ cond t y 0
 and_ones u true y small =
     bit_and_comm (2 ^ u - 1) y ∙ bit_and-two-pow-sub-one u y ∙ mod-eq_of_lt small
 and_ones u false y small = zero-bit_and y
 
-not_ones : (u : ℕ) (t : Bool) (y : ℕ)
+not_ones : (u : ℕ) (t : Bol) (y : ℕ)
     → y < 2 ^ u
     → bit_and (2 ^ u - 1 - cond t (2 ^ u - 1) 0) y ≡ cond t 0 y
 not_ones u true y small =
@@ -115,7 +115,7 @@ not_ones u false y small =
     ∙ mod-eq_of_lt small
 
 -- the word that a mask in the lowest lane keeps of a word that fits the lane
-kept_word : (φ : Floats) (w u : Width) (m y : ℕ) (t : Bool)
+kept_word : (φ : Floats) (w u : Width) (m y : ℕ) (t : Bol)
     → Floating w
     → lane w m 0 ≡ ones_if (width w) t
     → y < 2 ^ bits (width w)
@@ -142,7 +142,7 @@ kept_word φ w u m y t fl low small =
           ∙ sym (later_lane w z j fl fits))
 
 -- the word that the mask keeps of the other side
-rest_word : (φ : Floats) (w u : Width) (m n : ℕ) (t : Bool)
+rest_word : (φ : Floats) (w u : Width) (m n : ℕ) (t : Bol)
     → Floating w
     → lane w m 0 ≡ ones_if (width w) t
     → n < 2 ^ bits (width w)
@@ -162,14 +162,14 @@ rest_word φ w u m n t fl low small =
           ∙ rw (later_lane w n j fl small) (bit_and-zero _)
           ∙ sym (later_lane w z j fl fits))
 
-chosen_word : (φ : Floats) (u : Width) (y n : ℕ) (t : Bool)
+chosen_word : (φ : Floats) (u : Width) (y n : ℕ) (t : Bol)
     → y < 2 ^ 64
     → n < 2 ^ 64
     → result φ (LaneOp.Each BinOp.Or) u (cond t y 0) (cond t 0 n) ≡ cond t y n
 chosen_word φ u y n true p q = or-zero_right φ u y p
 chosen_word φ u y n false p q = or-zero_left φ u n q
 
-pub lone_blend : (φ : Floats) (w : Width) (m y n : ℕ) (t : Bool)
+pub lone_blend : (φ : Floats) (w : Width) (m y n : ℕ) (t : Bol)
     → Floating w
     → lane w m 0 ≡ ones_if (width w) t
     → y < 2 ^ bits (width w)
@@ -223,7 +223,7 @@ floating_at f u (inl e) = rw e.1 Floating.single
 floating_at f u (inr e) = rw e.1 Floating.double
 
 -- ---- two masks joined
-low_32 : (u : Width) (m : ℕ) (t : Bool)
+low_32 : (u : Width) (m : ℕ) (t : Bol)
     → Floating u
     → lane u m 0 ≡ ones_if (width u) t
     → lane Width.W32 m 0 ≡ ones_if (width Width.W32) t
@@ -235,21 +235,21 @@ low_32 u m false Floating.double h =
     let wide : m % 2 ^ 64 ≡ 0 = sym (lowest_lane Width.W64 m Floating.double) ∙ h in
     lowest_lane Width.W32 m Floating.single ∙ omega
 
-or_ones : (u : ℕ) (s t : Bool)
+or_ones : (u : ℕ) (s t : Bol)
     → bit_or (cond s (2 ^ u - 1) 0) (cond t (2 ^ u - 1) 0) ≡ cond (s || t) (2 ^ u - 1) 0
 or_ones u true true = bit_or_self (2 ^ u - 1)
 or_ones u true false = bit_or-zero (2 ^ u - 1)
 or_ones u false true = zero-bit_or (2 ^ u - 1)
 or_ones u false false = refl
 
-both_ones : (u : ℕ) (s t : Bool)
+both_ones : (u : ℕ) (s t : Bol)
     → bit_and (cond s (2 ^ u - 1) 0) (cond t (2 ^ u - 1) 0) ≡ cond (s && t) (2 ^ u - 1) 0
 both_ones u true true = bit_and_self (2 ^ u - 1)
 both_ones u true false = bit_and-zero (2 ^ u - 1)
 both_ones u false true = zero-bit_and (2 ^ u - 1)
 both_ones u false false = refl
 
-joined_lane : (φ : Floats) (e : Bool) (w u : Width) (a b : ℕ) (s t : Bool)
+joined_lane : (φ : Floats) (e : Bol) (w u : Width) (a b : ℕ) (s t : Bol)
     → Floating w
     → lane w a 0 ≡ ones_if (width w) s
     → lane w b 0 ≡ ones_if (width w) t
@@ -268,7 +268,7 @@ joined_lane φ false w u a b s t fl p q =
     ∙ both_ones (bits (width w)) s t
 
 -- two tests at any widths that both sides fit
-joined_blend : (φ : Floats) (e : Bool) (u₁ u₂ : Width) (a b y n : ℕ) (s t : Bool)
+joined_blend : (φ : Floats) (e : Bol) (u₁ u₂ : Width) (a b y n : ℕ) (s t : Bol)
     → Floating u₁
     → Floating u₂
     → lane u₁ a 0 ≡ ones_if (width u₁) s
@@ -292,7 +292,7 @@ joined_blend φ e u₁ u₂ a b y n s t Floating.double Floating.double p q y₁
 
 -- ---- flags
 pub flag_join :
-    (s : Size) (e x y : Bool) → at s (joining e) (of_bool x) (of_bool y) ≡ of_bool (joined e x y)
+    (s : Size) (e x y : Bol) → at s (joining e) (of_bol x) (of_bol y) ≡ of_bol (joined e x y)
 unfolding bin
 flag_join Size.S32 true true true = refl
 flag_join Size.S32 true true false = refl
@@ -311,7 +311,7 @@ flag_join Size.S64 false true false = refl
 flag_join Size.S64 false false true = refl
 flag_join Size.S64 false false false = refl
 
-cut_flag : (u : Width) (b : Bool) → truncate (width u) (of_bool b) ≡ of_bool b
+cut_flag : (u : Width) (b : Bol) → truncate (width u) (of_bol b) ≡ of_bol b
 cut_flag Width.W8 true = refl
 cut_flag Width.W8 false = refl
 cut_flag Width.W16 true = refl
@@ -321,23 +321,23 @@ cut_flag Width.W32 false = refl
 cut_flag Width.W64 true = refl
 cut_flag Width.W64 false = refl
 
-pub flag_test : (u : Width) (x : ℕ) (b : Bool)
-    → x ≡ of_bool b
+pub flag_test : (u : Width) (x : ℕ) (b : Bol)
+    → x ≡ of_bol b
     → compare Cond.Ne (width u) (truncate (width u) x) (truncate (width u) 0) ≡ b
 flag_test u x b e = rw (e, cut_flag u b, cut-zero u) (set_ne-zero (width u) b)
 
 -- what a flag that a test set reads
 pub set_Shown :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand) (t : Test) (d : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand) (t : Test) (d : Reg)
     → Knows fs sc out v
     → Has sc o
     → DefIs (Inst.Set t d) out v o
     → TestHas sc t
       × ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
           → Under fs area ρ ρ' ε m
-          → operand ρ' o ≡ of_bool (test ρ' t))
+          → operand ρ' o ≡ of_bol (test ρ' t))
 set_Shown fs sc out v (Operand.Imm n) t d k has e =
-    absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+    absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 set_Shown fs sc out v (Operand.Reg r) t d k has e =
     let shown = def_Shown fs sc out v r (Inst.Set t d) k has e tt in
     (shown.1,
@@ -371,7 +371,7 @@ LineTests-of w c f x y a b u k l on ka kb p q = record {
 }
 
 pub JoinTests-of :
-    (w : Walk) (u : Width) (flag z lhs rhs a b : Operand) (s : Size) (d : Reg) (e : Bool)
+    (w : Walk) (u : Width) (flag z lhs rhs a b : Operand) (s : Size) (d : Reg) (e : Bol)
     (l₁ l₂ : Line) (t₁ t₂ : Test)
     → z ≡ Operand.Imm 0
     → DefIs (Inst.Bin (joining e) s d lhs rhs) (out_of w) (values_of w) flag
@@ -403,7 +403,7 @@ JoinTests-of w u flag z lhs rhs a b s d e l₁ l₂ t₁ t₂ is_zero D S₁ S�
           D in
       let a₁ = set_Shown fs sc (out_of w) (values_of w) lhs t₁ S₁.0 told.knows sh.0 S₁.1 in
       let a₂ = set_Shown fs sc (out_of w) (values_of w) rhs t₂ S₂.0 told.knows sh.1 S₂.1 in
-      let word : operand ρ' flag ≡ of_bool (joined e (test ρ' t₁) (test ρ' t₂)) =
+      let word : operand ρ' flag ≡ of_bol (joined e (test ρ' t₁) (test ρ' t₂)) =
         sh.2 area ρ ρ' ε m under₀
         ∙ rw (a₁.1 area ρ ρ' ε m under₀, a₂.1 area ρ ρ' ε m under₀)
             (flag_join s e (test ρ' t₁) (test ρ' t₂)) in
@@ -512,7 +512,7 @@ OR = LaneOp.Each BinOp.Or
 abbrev AND_NOT : LaneOp
 AND_NOT = LaneOp.Vector VectorOp.AndNot
 
-abbrev Blending : Operand → Operand → Operand → Line → List Fact → (ℕ → Bool) → Type 0
+abbrev Blending : Operand → Operand → Operand → Line → List Fact → (ℕ → Bol) → Type 0
 Blending s y n l fs sc = Reads [ s, y, n, l.lhs, l.rhs ] fs sc
 
 -- the word of one line, where the other side is 0
@@ -595,7 +595,7 @@ Blend-both {w} {w₁} {w₂} {w₃} {w₄} {w₅} {r} {a} {b} {kept} {rest} dst 
           (some-injective _ _ e)
 
 -- ---- the test's lines, then the blend
-abbrev Masking : Test → Operand → Operand → Line → List Fact → (ℕ → Bool) → Type 0
+abbrev Masking : Test → Operand → Operand → Line → List Fact → (ℕ → Bol) → Type 0
 Masking t y n l fs sc = Selecting t y n fs sc × Both l.lhs l.rhs fs sc
 
 pub Blend-test : {w w₁ w₂ : Walk} {s r : Operand} (dst : Reg) (t : Test) (y n : Operand) (l : Line)
@@ -630,7 +630,7 @@ Blend-test {w} {w₁} {w₂} {s} {r} dst t y n l M L V =
       (inst_word (Inst.Select t dst y n)) (inst_word (Inst.Select t dst y n)) r W
       λ fs sc told pre. ((pre, M.has fs sc told pre), λ area ρ ρ' ε m under v e. e)
 
-abbrev Joining : Test → Operand → Operand → Joined → List Fact → (ℕ → Bool) → Type 0
+abbrev Joining : Test → Operand → Operand → Joined → List Fact → (ℕ → Bol) → Type 0
 Joining t y n j fs sc =
     Selecting t y n fs sc
     × Has sc j.first.lhs
@@ -691,7 +691,7 @@ Blend-join {w} {w₁} {w₂} {w₃} {w₄} {a} {b} {s} {r} dst t y n j J L₁ L�
         let has = J.has fs sc told pre in
         ((pre, has.0, has.1, has.2, has.3), λ area ρ ρ' ε m under v e. e)
 
-cond_not : (b : Bool) (x y : ℕ) → cond b y x ≡ cond (not b) x y
+cond_not : (b : Bol) (x y : ℕ) → cond b y x ≡ cond (not b) x y
 cond_not true x y = refl
 cond_not false x y = refl
 

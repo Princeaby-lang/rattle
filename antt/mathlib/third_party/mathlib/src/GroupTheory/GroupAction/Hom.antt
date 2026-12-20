@@ -63,7 +63,7 @@ use mathlib.Algebra.Group.Equiv.Defs.AddEquiv
 use mathlib.Algebra.Group.Equiv.Defs.MulEquiv
 from mathlib.Algebra.Group.Hom.CompTypeclasses use
     MonoidHom-CompTriple-comp_id, MonoidHom-CompTriple-id_comp, MonoidHom-CompTriple-is_id,
-    MonoidHom-CompTriple-root_comp_triple
+    MonoidHom-CompTriple-rot_comp_triple
 from mathlib.Algebra.Group.Hom.Defs use
     AddMonoidHom-coded, AddMonoidHom-fun_like, AddMonoidHom-fun_like-coe, AddMonoidHom-has_zero,
     AddMonoidHomClass, AddMonoidHomClass-to_add_hom_class, AddMonoidHomClass-to_zero_hom_class,
@@ -161,7 +161,7 @@ pub mod Pi where
 mod Prod where
   pub from mathlib.Core.Core.Prod use map
   pub from mathlib.Core.Ext.Prod use ext
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use id
   pub from mathlib.Prelude.Base use congr_fun, mere
   pub from mathlib.Algebra.Group.Hom.Defs use
@@ -314,7 +314,7 @@ pub mod AddActionSemiHomClass where
         {φ : M → N} {X : Type ℓ₄} {Y : Type ℓ₅} ⦃vaddMX : VAdd M X⦄ ⦃vaddNY : VAdd N Y⦄
         ⦃flF : FunLike F X Y⦄
         → Mere (AddActionSemiHomClass F φ X Y)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ₄ ℓ₅} :
         {X : Type ℓ₄} {Y : Type ℓ₅} ⦃vaddMX : VAdd M X⦄ ⦃vaddNY : VAdd N Y⦄ ⦃flF : FunLike F X Y⦄
@@ -368,7 +368,7 @@ pub mod MulActionSemiHomClass where
         {φ : M → N} {X : Type ℓ₄} {Y : Type ℓ₅} ⦃smulMX : SMul M X⦄ ⦃smulNY : SMul N Y⦄
         ⦃flF : FunLike F X Y⦄
         → Mere (MulActionSemiHomClass F φ X Y)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ₄ ℓ₅} :
         {X : Type ℓ₄} {Y : Type ℓ₅} ⦃smulMX : SMul M X⦄ ⦃smulNY : SMul N Y⦄ ⦃flF : FunLike F X Y⦄
@@ -559,7 +559,7 @@ pub from AddActionHom use fun_like-coe as AddActionHom-fun_like-coe
 pub mod AddActionHom where
   pub map-vadd {ℓ κ μ} :
       {M' : Type ℓ} ⦃cM' : Coded M'⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃vaddM'X : VAdd M' X⦄ {Y : Type μ}
-      ⦃cY : Coded Y⦄ ⦃vaddM'Y : VAdd M' Y⦄ (f : AddActionHom (Root.id {α = M'}) X Y) (m : M')
+      ⦃cY : Coded Y⦄ ⦃vaddM'Y : VAdd M' Y⦄ (f : AddActionHom (Rot.id {α = M'}) X Y) (m : M')
       (x : X)
       → ⟦ f ⟧ (m +ᵥ x) ≡ m +ᵥ ⟦ f ⟧ x
   map-vadd f m x = simp Up.Hom.map-vadd
@@ -695,7 +695,7 @@ pub mod MulActionHom where
 pub mod AddActionHom where
   -- The identity map as an equivariant map.
   abbrev pub id {ℓ κ} :
-      (M : Type ℓ) {X : Type κ} ⦃vaddMX : VAdd M X⦄ → AddActionHom (Root.id {α = M}) X X
+      (M : Type ℓ) {X : Type κ} ⦃vaddMX : VAdd M X⦄ → AddActionHom (Rot.id {α = M}) X X
   id M = record { to_fun = λ x. x; map_vadd'' = in_all₂ λ _ _. in_refl }
 
   pub id_apply {ℓ κ} :
@@ -840,10 +840,10 @@ pub mod MulActionHom where
 
 pub mod AddActionHom where
   mod _ {ℓ κ μ} {M : Type ℓ} ⦃cM : Coded M⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃vaddMX : VAdd M X⦄
-      {Y₁ : Type μ} ⦃cY₁ : Coded Y₁⦄ ⦃vaddMY₁ : VAdd M Y₁⦄ (f : AddActionHom (Root.id {α = M}) X Y₁)
+      {Y₁ : Type μ} ⦃cY₁ : Coded Y₁⦄ ⦃vaddMY₁ : VAdd M Y₁⦄ (f : AddActionHom (Rot.id {α = M}) X Y₁)
       (g : Y₁ → X) (h₁ : LeftInverse g ⟦ f ⟧) (h₂ : RightInverse g ⟦ f ⟧) where
     -- The inverse of a bijective equivariant map is equivariant.
-    unfoldable pub inverse : AddActionHom (Root.id {α = M}) Y₁ X
+    unfoldable pub inverse : AddActionHom (Rot.id {α = M}) Y₁ X
     inverse = record {
       to_fun = g;
       map_vadd'' =
@@ -927,17 +927,17 @@ pub mod MulActionHom where
         ⦃smulMY₁ : SMul M Y₁⦄ (f : X →⟨ M ⟩ Y₁) (g : Y₁ → X) (h₁ : LeftInverse g ⟦ f ⟧)
         (h₂ : RightInverse g ⟦ f ⟧)
         → inverse f g h₁ h₂
-          ≡ inverse' f g (enc (Root.congr_fun (refl {A = M → M} {a = λ x. x}))) h₁ h₂
+          ≡ inverse' f g (enc (Rot.congr_fun (refl {A = M → M} {a = λ x. x}))) h₁ h₂
     unfolding inverse inverse'
     inverse-eq-inverse' f g h₁ h₂ = refl
 
 pub mod AddActionHom where
   pub inverse-eq-inverse' {ℓ κ μ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃vaddMX : VAdd M X⦄ {Y₁ : Type μ}
-      ⦃cY₁ : Coded Y₁⦄ ⦃vaddMY₁ : VAdd M Y₁⦄ (f : AddActionHom Root.id X Y₁) (g : Y₁ → X)
+      ⦃cY₁ : Coded Y₁⦄ ⦃vaddMY₁ : VAdd M Y₁⦄ (f : AddActionHom Rot.id X Y₁) (g : Y₁ → X)
       (h₁ : LeftInverse g ⟦ f ⟧) (h₂ : RightInverse g ⟦ f ⟧)
       → inverse f g h₁ h₂
-        ≡ inverse' f g (enc (Root.congr_fun (refl {A = M → M} {a = λ x. x}))) h₁ h₂
+        ≡ inverse' f g (enc (Rot.congr_fun (refl {A = M → M} {a = λ x. x}))) h₁ h₂
   unfolding inverse inverse'
   inverse-eq-inverse' f g h₁ h₂ = refl
 
@@ -1087,7 +1087,7 @@ pub mod AddActionHom where
   -- `Prod.fst` as a bundled `AddActionHom`.
   unfoldable pub fst {ℓ κ μ} :
       (M : Type ℓ) (α : Type κ) (β : Type μ) ⦃vaddMα : VAdd M α⦄ ⦃vaddMβ : VAdd M β⦄
-      → AddActionHom (Root.id {α = M}) (α × β) α
+      → AddActionHom (Rot.id {α = M}) (α × β) α
   fst M α β = record { to_fun = λ a. a.0; map_vadd'' = in_all₂ λ _ _. in_refl }
 
   pub fst_apply {ℓ κ μ} :
@@ -1115,7 +1115,7 @@ pub mod AddActionHom where
   -- `Prod.snd` as a bundled `AddActionHom`.
   unfoldable pub snd {ℓ κ μ} :
       (M : Type ℓ) (α : Type κ) (β : Type μ) ⦃vaddMα : VAdd M α⦄ ⦃vaddMβ : VAdd M β⦄
-      → AddActionHom (Root.id {α = M}) (α × β) β
+      → AddActionHom (Rot.id {α = M}) (α × β) β
   snd M α β = record { to_fun = λ a. a.1; map_vadd'' = in_all₂ λ _ _. in_refl }
 
   pub snd_apply {ℓ κ μ} :
@@ -1689,7 +1689,7 @@ pub mod MulActionHom where
   pub mod End where
     mod _ {ℓ κ} {M : Type ℓ} ⦃cM : Coded M⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃smulMX : SMul M X⦄ where
       pub monoid-mul_assoc : (a b c : X →⟨ M ⟩ X)
-          → comp {χ = Root.id} (comp {χ = Root.id} a b) c ≐ comp a (comp {χ = Root.id} b c)
+          → comp {χ = Rot.id} (comp {χ = Rot.id} a b) c ≐ comp a (comp {χ = Rot.id} b c)
       unfolding DFunLike.coe
       monoid-mul_assoc _ _ _ = in_refl
 
@@ -1723,7 +1723,7 @@ pub mod AddActionHom where
   pub mod End where
     instance abbrev pub add_monoid {ℓ κ} :
         {M : Type ℓ} ⦃cM : Coded M⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃vaddMX : VAdd M X⦄
-        → AddMonoid (AddActionHom (Root.id {α = M}) X X)
+        → AddMonoid (AddActionHom (Rot.id {α = M}) X X)
     add_monoid {M} =
         AddMonoid.of_defaults ⦃zeroM = record { zero = id M }⦄
           ⦃addM = record { add = λ f g. comp f g }⦄ (λ a b c. in_eq (sym (comp_assoc a b c)))
@@ -1745,7 +1745,7 @@ pub mod AddActionHom where
   pub mod End where
     pub add_def {ℓ κ} :
         {M : Type ℓ} ⦃cM : Coded M⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃vaddMX : VAdd M X⦄
-        {f g : AddActionHom (Root.id {α = M}) X X}
+        {f g : AddActionHom (Rot.id {α = M}) X X}
         → f + g ≡ comp f g
     add_def = refl
 
@@ -1780,7 +1780,7 @@ pub mod AddActionHom where
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddMonoid M⦄ where
       -- The `M`-equivariant functions from an additive monoid `M` to itself are exactly
       -- right additions by elements of `M`.
-      unfoldable pub equiv_add_opposite : AddActionHom (Root.id {α = M}) M M ≃+ M ᵃᵒᵖ
+      unfoldable pub equiv_add_opposite : AddActionHom (Rot.id {α = M}) M M ≃+ M ᵃᵒᵖ
       unfolding AddOpposite.op AddOpposite.unop DFunLike.coe
       equiv_add_opposite = record {
         to_equiv =
@@ -1803,7 +1803,7 @@ pub mod AddActionHom where
       }
 
       pub equiv_add_opposite_apply :
-          (f : AddActionHom Root.id M M) → ⟦ equiv_add_opposite ⟧ f ≡ AddOpposite.op (⟦ f ⟧ 𝟘)
+          (f : AddActionHom Rot.id M M) → ⟦ equiv_add_opposite ⟧ f ≡ AddOpposite.op (⟦ f ⟧ 𝟘)
       unfolding equiv_add_opposite AddOpposite.op DFunLike.coe
       equiv_add_opposite_apply f = refl
 
@@ -1857,7 +1857,7 @@ pub mod AddActionHom where
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddMonoid M⦄ where
       -- The functions from an additive monoid `M` to itself equivariant with respect to
       -- the right `M`-action are exactly left additions by elements of `M`.
-      unfoldable pub add_opposite_equiv : AddActionHom (Root.id {α = M ᵃᵒᵖ}) M M ≃+ M
+      unfoldable pub add_opposite_equiv : AddActionHom (Rot.id {α = M ᵃᵒᵖ}) M M ≃+ M
       unfolding AddOpposite.op AddOpposite.unop DFunLike.coe
       add_opposite_equiv = record {
         to_equiv =
@@ -1897,7 +1897,7 @@ pub mod MulActionHom where
 pub mod AddActionHom where
   pub mod End where
     pub add_opposite_equiv_apply {ℓ} :
-        {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddMonoid M⦄ (f : AddActionHom Root.id M M)
+        {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : AddMonoid M⦄ (f : AddActionHom Rot.id M M)
         → ⟦ add_opposite_equiv {M = M} ⟧ f ≡ ⟦ f ⟧ 𝟘
     unfolding add_opposite_equiv DFunLike.coe
     add_opposite_equiv_apply f = refl
@@ -2137,7 +2137,7 @@ pub mod DistribMulActionSemiHomClass where
       ⦃mM : Monoid M⦄ ⦃mN : Monoid N⦄ ⦃mA : AddMonoid A⦄ ⦃mB : AddMonoid B⦄
       ⦃actMA : DistribMulAction M A⦄ ⦃actNB : DistribMulAction N B⦄ ⦃flF : FunLike F A B⦄
       → Mere (DistribMulActionSemiHomClass F φ A B)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
 pub from DistribMulActionSemiHomClass use
     encodes as DistribMulActionSemiHomClass-encodes, mere as DistribMulActionSemiHomClass-mere
@@ -2185,7 +2185,7 @@ pub mod MulDistribMulActionSemiHomClass where
         ⦃mB : Monoid B⦄ ⦃actMA : MulDistribMulAction M A⦄ ⦃actNB : MulDistribMulAction N B⦄
         ⦃flF : FunLike F A B⦄
         → Mere (MulDistribMulActionSemiHomClass F φ A B)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ₄ ℓ₅} :
         {A : Type ℓ₄} {B : Type ℓ₅} ⦃mM : Monoid M⦄ ⦃mN : Monoid N⦄ ⦃mA : Monoid A⦄ ⦃mB : Monoid B⦄
@@ -2570,7 +2570,7 @@ pub mod MulDistribMulActionHom where
         (f : A →ₑ*⟨ φ ⟩ B) (x y : A)
         → ⟦ f ⟧ (x * y) ≡ ⟦ f ⟧ x * ⟦ f ⟧ y
     map-mul {φ} f x y =
-        Root.map-mul
+        Rot.map-mul
           ⦃mhF = MonoidHomClass-to_mul_hom_class
             ⦃i = MulDistribMulActionSemiHomClass-to_monoid_hom_class {φ = ⟦ φ ⟧}⦄⦄
           f x y
@@ -2581,7 +2581,7 @@ pub mod MulDistribMulActionHom where
         ⦃actNB' : MulDistribMulAction N B'⦄ (f : A' →ₑ*⟨ φ ⟩ B') (x : A')
         → ⟦ f ⟧ (x ⁻¹) ≡ (⟦ f ⟧ x) ⁻¹
     map-inv {φ} A' B' f x =
-        Root.map-inv ⦃mhF = MulDistribMulActionSemiHomClass-to_monoid_hom_class {φ = ⟦ φ ⟧}⦄ f x
+        Rot.map-inv ⦃mhF = MulDistribMulActionSemiHomClass-to_monoid_hom_class {φ = ⟦ φ ⟧}⦄ f x
 
 pub mod DistribMulActionHom where
   mod _ {ℓ κ μ ν} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄ {N : Type κ} ⦃cN : Coded N⦄
@@ -2589,10 +2589,10 @@ pub mod DistribMulActionHom where
       ⦃actMA' : DistribMulAction M A'⦄ (B' : Type ν) ⦃cB' : Coded B'⦄ ⦃gB' : AddGroup B'⦄
       ⦃actNB' : DistribMulAction N B'⦄ (f : A' →ₑ+⟨ φ ⟩ B') (x : A') where
     pub map-neg : ⟦ f ⟧ (- x) ≡ - ⟦ f ⟧ x
-    map-neg = Root.map-neg f x
+    map-neg = Rot.map-neg f x
 
     pub map-sub : (y : A') → ⟦ f ⟧ (x - y) ≡ ⟦ f ⟧ x - ⟦ f ⟧ y
-    map-sub y = Root.map-sub f x y
+    map-sub y = Rot.map-sub f x y
 
 pub mod MulDistribMulActionHom where
   pub map-sub {ℓ κ μ ν} :
@@ -2727,7 +2727,7 @@ pub mod DistribMulActionHom where
   pub coe-zero {ℓ κ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃mA : AddMonoid A⦄
       ⦃actMA : DistribMulAction M A⦄
-      → ⟦ 𝟘 {α = A →+⟨ M ⟩ A} ⦃i = has_zero⦄ ⟧ ≡ Root.id
+      → ⟦ 𝟘 {α = A →+⟨ M ⟩ A} ⦃i = has_zero⦄ ⟧ ≡ Rot.id
   unfolding DFunLike.coe
   coe-zero = refl
 
@@ -2735,7 +2735,7 @@ pub mod MulDistribMulActionHom where
   pub coe-one {ℓ κ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mM : Monoid M⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃mA : Monoid A⦄
       ⦃actMA : MulDistribMulAction M A⦄
-      → ⟦ 𝟙 {α = A →*⟨ M ⟩ A} ⟧ ≡ Root.id
+      → ⟦ 𝟙 {α = A →*⟨ M ⟩ A} ⟧ ≡ Rot.id
   unfolding DFunLike.coe
   coe-one = refl
 
@@ -3195,7 +3195,7 @@ pub mod MulSemiringActionSemiHomClass where
       {R : Type ℓ₄} {S : Type ℓ₅} ⦃sR : Semiring R⦄ ⦃sS : Semiring S⦄ ⦃actMR : DistribMulAction M R⦄
       ⦃actNS : DistribMulAction N S⦄ ⦃flF : FunLike F R S⦄
       → Mere (MulSemiringActionSemiHomClass F φ R S)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
 pub from MulSemiringActionSemiHomClass use
     encodes as MulSemiringActionSemiHomClass-encodes, mere as MulSemiringActionSemiHomClass-mere
@@ -3287,28 +3287,28 @@ pub mod MulSemiringActionHom where
       ext_iff = (λ e x. ap (λ h. ⟦ h ⟧ x) e, ext)
 
       pub map-zero : (f : R →ₑ+*⟨ φ ⟩ S) → ⟦ f ⟧ 𝟘 ≡ 𝟘
-      map-zero f = Root.map-zero f
+      map-zero f = Rot.map-zero f
 
       pub map-add : (f : R →ₑ+*⟨ φ ⟩ S) (x y : R) → ⟦ f ⟧ (x + y) ≡ ⟦ f ⟧ x + ⟦ f ⟧ y
-      map-add f x y = Root.map-add f x y
+      map-add f x y = Rot.map-add f x y
 
     mod _ {μ ν} {φ : M →* N} (R' : Type μ) ⦃cR' : Coded R'⦄ ⦃rR' : Ring R'⦄
         ⦃actMR' : MulSemiringAction M R'⦄ (S' : Type ν) ⦃cS' : Coded S'⦄ ⦃rS' : Ring S'⦄
         ⦃actNS' : MulSemiringAction N S'⦄ (f : R' →ₑ+*⟨ φ ⟩ S') (x : R') where
       pub map-neg : ⟦ f ⟧ (- x) ≡ - ⟦ f ⟧ x
-      map-neg = Root.map-neg f x
+      map-neg = Rot.map-neg f x
 
       pub map-sub : (y : R') → ⟦ f ⟧ (x - y) ≡ ⟦ f ⟧ x - ⟦ f ⟧ y
-      map-sub y = Root.map-sub f x y
+      map-sub y = Rot.map-sub f x y
 
     mod _ {μ ν} {R : Type μ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ ⦃actMR : MulSemiringAction M R⦄
         {S : Type ν} ⦃cS : Coded S⦄ ⦃sS : Semiring S⦄ ⦃actNS : MulSemiringAction N S⦄ {φ : M →* N}
         (f : R →ₑ+*⟨ φ ⟩ S) where
       pub map-one : ⟦ f ⟧ 𝟙 ≡ 𝟙
-      map-one = Root.map-one f
+      map-one = Rot.map-one f
 
       pub map-mul : (x y : R) → ⟦ f ⟧ (x * y) ≡ ⟦ f ⟧ x * ⟦ f ⟧ y
-      map-mul x y = Root.map-mul f x y
+      map-mul x y = Rot.map-mul f x y
 
 pub from MulSemiringActionHom use fun_like-coe as MulSemiringActionHom-fun_like-coe
 
@@ -3421,11 +3421,11 @@ pub mod MulSemiringActionHom where
                 ⦃mashF = (mul_semiring_action_semi_hom_class φ R S).to_mul_action_semi_hom_class⦄ f)
               g k h₁ h₂).map_smul'';
       };
-      map_zero'' = in_eq (tr 𝟘 (Root.map-zero f));
-      map_add'' = λ x y. in_eq (tr _ (Root.map-add f (g x) (g y) ∙ ap₂ ◌+◌ (rb x) (rb y)));
+      map_zero'' = in_eq (tr 𝟘 (Rot.map-zero f));
+      map_add'' = λ x y. in_eq (tr _ (Rot.map-add f (g x) (g y) ∙ ap₂ ◌+◌ (rb x) (rb y)));
     };
-    map_one'' = in_eq (tr 𝟙 (Root.map-one f));
-    map_mul'' = λ x y. in_eq (tr _ (Root.map-mul f (g x) (g y) ∙ ap₂ ◌*◌ (rb x) (rb y)));
+    map_one'' = in_eq (tr 𝟙 (Rot.map-one f));
+    map_mul'' = λ x y. in_eq (tr _ (Rot.map-mul f (g x) (g y) ∙ ap₂ ◌*◌ (rb x) (rb y)));
   }
     where
       rb : (x : S) → ⟦ f ⟧ (g x) ≡ x

@@ -16,40 +16,40 @@ from RattleLanguage.Value use BlockId, Byte, Pointer, Provenance, byte, uninit
 from RattleMachine.History use Location, Message, View, collide, same_location
 from RattleMachine.World use World, atomic_answer, latest_writes, perform, written
 from RattleMemory.Memory use Block, Memory, ThreadId, access, load_bytes, store_bytes, write_block
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, done, impossible, require, undefined, ◌>>=◌
 from RattleThreads.Buffers use
     Action, Buffered, CanAct, Covers, Holds, Patch, Permits, Store, after_action, assigned, loads,
     locks, patched, seen_by, stores, through, written_by
 from RattleThreads.Machine use word_at
-from RattleThreads.Proofs.Foresight use MayAppend, Retags, Tag, Tags
-from RattleThreads.Proofs.Forward use IsRecent
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Foresight use MayAppend, Retags, Tag, Tags
+from RattleThreads.Profs.Forward use IsRecent
+from RattleThreads.Profs.Landing.Facts use
     Cut, IsAmong, IsSorted, StartsWith, cut_at, eqb_differs, eqb_same, never_both, none_or_some,
     not_both, patched_at, patched_off, sorted_parts, true_or_false
-from RattleThreads.Proofs.Landing.Ghost use
+from RattleThreads.Profs.Landing.Ghost use
     Lands, LandsAfter, MatchesAtomic, MatchesWait, message_of, scene_of
-from RattleThreads.Proofs.Landing.Invariant use AnyPuts, Final, IsSettled, IsTrimmed, Release
-from RattleThreads.Proofs.Landing.Ledger use
+from RattleThreads.Profs.Landing.Invariant use AnyPuts, Final, IsSettled, IsTrimmed, Release
+from RattleThreads.Profs.Landing.Ledger use
     Appends, CanPerform, HoldsNothing, IsPlaced, Ledger, MeansAt, atomic_at, location_at
-from RattleThreads.Proofs.Landing.Performing use
+from RattleThreads.Profs.Landing.Performing use
     AtomicOutcome, HasPerformed, MayKnow, Pick, WaitOutcome, atomic_succeeds, new_message,
     passes_newer, succeeded, wait_succeeds
-from RattleThreads.Proofs.Landing.Plain use length_after_store, one_more_tag, same_tags
-from RattleThreads.Proofs.Landing.Queue use QueuePuts, drained_puts_nothing, new_is_due_last
-from RattleThreads.Proofs.Landing.Reading use
+from RattleThreads.Profs.Landing.Plain use length_after_store, one_more_tag, same_tags
+from RattleThreads.Profs.Landing.Queue use QueuePuts, drained_puts_nothing, new_is_due_last
+from RattleThreads.Profs.Landing.Reading use
     Base, back_is_listed, base_at, base_is_settled, beyond_is_old, found_and_older, found_of,
     front_is_listed, front_is_recent, lands_accessed, loaded_is_trimmed, no_held_conflict, older_of,
     own_or_listed, pick_at, read_is_known, read_is_seen
-from RattleThreads.Proofs.Landing.Releases use Carries
-from RattleThreads.Proofs.Landing.Stores use AlsoPuts
-from RattleThreads.Proofs.Landing.Views use SeesConflicts, listed_puts
-from RattleThreads.Proofs.Landing.Writing use
+from RattleThreads.Profs.Landing.Releases use Carries
+from RattleThreads.Profs.Landing.Stores use AlsoPuts
+from RattleThreads.Profs.Landing.Views use SeesConflicts, listed_puts
+from RattleThreads.Profs.Landing.Writing use
     Rewrites, lands_released, lands_updated, lock_is_hidden, lock_is_latest, store_is_hidden,
     store_is_latest
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -94,7 +94,7 @@ store_of_load memory after pointer size current is_loaded is_stored =
           ≡ contents address
     restores contents address = grind_qf only tt
 
-    by_cases : (aligned empty : Bool) (found : Result (BlockId × Block))
+    by_cases : (aligned empty : Bol) (found : Result (BlockId × Block))
         → IfDone found (λ (it : BlockId × Block). get_elem? memory it.0 ≡ some it.1)
         → IfDone
             (require aligned >>= λ _. cond empty (done λ _. uninit) (
@@ -115,7 +115,7 @@ store_of_load memory after pointer size current is_loaded is_stored =
           (λ i address. restores block.contents address i)
         ∙ set_same memory id block found)
       where
-        if_required : (b : Bool) (new : Memory)
+        if_required : (b : Bol) (new : Memory)
             → new ≡ memory
             → IfDone (require b >>= λ _. done new) λ (it : Memory). it ≡ memory
         if_required true _ same = same
@@ -168,7 +168,7 @@ suits_load _ _ (stores _) never = absurd never
 suits_load _ _ (locks _ _) never = absurd never
 
 suits :
-    (setting : Setting) (part : Range) (order : Ordering) (o : AtomicOp) (is_locked : Bool)
+    (setting : Setting) (part : Range) (order : Ordering) (o : AtomicOp) (is_locked : Bol)
     (action : Action)
     → Permits (atomic (atomic_access setting order o is_locked part)) action
     → Suits part order o action
@@ -227,7 +227,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
               placed.has_block holds.fenced))
         ∙ found)
 
-  mod _ (is_write : Bool)
+  mod _ (is_write : Bol)
       (sees : SeesConflicts
         (scene_of real.ram holds.ghost ledger).known
         id
@@ -311,7 +311,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
               (two_reads (collide location other) (not (same_location location other))))
         fenced ledger.Held λ _ _ it. inl it
     where
-      two_reads : (a b : Bool) → false ≡ a && false && b
+      two_reads : (a b : Bol) → false ≡ a && false && b
       two_reads true _ = refl
       two_reads false _ = refl
 
@@ -497,7 +497,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
       all_earlier (first ∷ _) passes sorted it (inr later) =
           omega ((ltb-eq-true_iff first.due due).0 passes, sorted.0 it later)
 
-  pub does_atomic : (setting : Setting) (order : Ordering) (o : AtomicOp) (is_locked : Bool)
+  pub does_atomic : (setting : Setting) (order : Ordering) (o : AtomicOp) (is_locked : Bol)
       → ((age : ℕ)
           → ¬ (
               perform x86_64 id
@@ -597,7 +597,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
 pub does_wait : {real : Buffered} {tags : Tags} {ledger : Ledger}
     → Lands real tags ledger
     → (id : ThreadId) → HoldsNothing ledger id
-    → (rest : World) (pointer : Pointer) (block : BlockId) (expected : ℕ) (has_timeout : Bool)
+    → (rest : World) (pointer : Pointer) (block : BlockId) (expected : ℕ) (has_timeout : Bol)
       (current : Bytes)
     → IsPlaced ledger pointer 4 block
     → pointer.address + 4096 < 2 ^ 47

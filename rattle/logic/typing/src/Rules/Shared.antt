@@ -39,15 +39,15 @@ from RattleSep.Statements.Steps {𝓁} use typing
 from RattleSep.Statements.Symbolic use Assigned, local_value
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, assuming, drop_emp, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Plain, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use IsVariantOf, is_variant
 from RattleTypes.Builtin.Shared {𝓁} use
-    data_view, look_data, look_padded, mut_view, read_close, read_open, ref_in, ref_out,
+    data_view, lok_data, lok_padded, mut_view, read_close, read_open, ref_in, ref_out,
     variant_open
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet
 from RattleTypes.Observing use observed_both, observed_from_both, observed_twice, plain_fact
@@ -65,9 +65,9 @@ from RattleTyping.Rules.Places {𝓁} use HasSomeVariant, IsAtVariant
 from RattleTyping.Rules.Switches {𝓁} use IsSomeVariant, ReadsTag, push_tag, reads_variant, with_tag
 from RattleTyping.Rules.Variables {𝓁} use IsOnTop, pop
 from RattleTyping.Values {𝓁} use Later, ends_as, ends_as_under, valued
-from native.Bool use ltb, ltb-eq-true_iff
+from native.Bol use ltb, ltb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   abbrev pub with_sight : Name → Sight → Context → Context
   with_sight T it = with_operand (Ref it.lifetime T) (ptr it.pointer) it.value
 
-  pub record Looking (X : Typing) (Γ : Context) (T : Name) (sight : Sight) (g : Assigned × Position)
+  pub record Loking (X : Typing) (Γ : Context) (T : Name) (sight : Sight) (g : Assigned × Position)
       : Type (𝓁 + 2) where
     pub it :
         HasType non_null_type (ptr sight.pointer)
@@ -114,7 +114,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         ⊢ exists λ m. shared T it.lifetime m it.pointer ∗ ends_as it.value (λ _. m) ∗ P
   in_sight T it P =
       for_each_beside _ _
-        λ m. choosing _ m (assoc _ _ _ ⨾ mono (ref_out it.lifetime T m (ptr it.pointer)) itself)
+        λ m. chosing _ m (assoc _ _ _ ⨾ mono (ref_out it.lifetime T m (ptr it.pointer)) itself)
 
   pub new_sight : (T : Name) (it : Sight) (m : Model) (P : Assertion)
       → shared T it.lifetime m it.pointer ∗ ends_as it.value (λ _. m) ∗ P
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       second _ ⨾ one_field α rest i (right_of m) (λ j. address (suc j)) found
   one_field α _ _ m address found = absurd found
 
-  look_inside : {d : Datatype}
+  lok_inside : {d : Datatype}
       → IsDeclared d
       → (it : Sight) (σ : Token) (m : Model) → σ.lifetime ⊑ it.lifetime
       → let c = concrete_of d.name in
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             (IsVariantOf d.variants m × IsPlace c it.pointer)
             (data_view c d.variants it.lifetime m it.pointer)
           ∗ alive σ
-  look_inside {d} declared it σ m lasts = by do
+  lok_inside {d} declared it σ m lasts = by do
     begin [ "both" ]
     let c = concrete_of d.name
     let k = variant_number m
@@ -149,10 +149,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     have [ "value" ] [ "value", "view" ]
         (second _ ⨾ shared_twice (structure_of d) it.lifetime m it.pointer)
     update [ "view", "alive" ] [ "view", "alive" ]
-        (look_padded d.variants σ m it.pointer declared.has_variants lasts)
+        (lok_padded d.variants σ m it.pointer declared.has_variants lasts)
     is ← obtain "view" (first _)
     update [ "value", "alive" ] [ "value", "alive" ]
-        (look_data d.variants σ m it.pointer declared.has_variants lasts)
+        (lok_data d.variants σ m it.pointer declared.has_variants lasts)
     have [ "value" ] [ "tag", "value" ] (mono (fractured_twice _ _) itself ⨾ assoc _ _ _)
     update [ "tag", "alive" ] [ "tag" ] (variant_open emp σ c it.pointer k lasts)
     r ← obtain "tag" itself
@@ -163,20 +163,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   mod _ {X : Typing} {Γ : Context} where
     -- The last operand is a `&`, which the local x holds.
-    pub look_through :
+    pub lok_through :
         {A : Assigned} {position : Position} {α : Lifetime} {T : Name} {r : Value} {v : Later}
         {rest : List Evaluated} (x : ℕ)
         → IsOnTop Γ (Ref α T) r v rest
         → local_value A x ≡ some (reference, r)
         → all_alive Γ ⊑ α
         → Plain
-            (Looking X
+            (Loking X
               (with_operands rest Γ)
               T
               (record { lifetime = α; pointer = pointer_of r; value = v })
               (A, position))
             (Derivation X Γ (A, position))
-    look_through {α} {T} {r} {v} x top code lasts = record {
+    lok_through {α} {T} {r} {v} x top code lasts = record {
       run = λ next. record {
         it = λ ended. do
           typed ← typing x code
@@ -197,14 +197,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → (k i : ℕ) → HasField (name_at d.variants k) i
           → Shows Γ (λ π. IsAtVariant d k (it.value π))
           → Plain
-              (Looking X Γ
+              (Loking X Γ
                 (name_at (name_at d.variants k) i)
                 (record it {
                   pointer = field_pointer (concrete_of d.name) k i it.pointer;
                   value = λ π. field_model i (right_of (it.value π));
                 })
                 g)
-              (Looking X Γ d.name it g)
+              (Loking X Γ d.name it g)
       shared_field {d} declared k i found known = record {
         run = λ next. record {
           it = λ _ lasts. record {
@@ -215,9 +215,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               let part : Sight = record it { pointer = address k i; value = λ π. get (it.value π) }
               m ← obtain "operands" (in_sight d.name it _)
               have [ "operands" ] [ "value", "same", "operands" ] itself
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "value", "alive" ] [ "value", "alive" ]
-                  (look_inside declared it (with_atoms Γ.live Γ.token) m lasts)
+                  (lok_inside declared it (with_atoms Γ.live Γ.token) m lasts)
               valid ← obtain "value" itself
               same_variant ← learn [ "facts", "same" ] (
                   plain_fact Γ.Facts (λ π. it.value π ≡ m) (variant_number m ≡ k)
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [ "same" ] [ "same" ] (ends_as_under get it.value λ _. m)
               have [ "value", "same", "operands" ] [ "operands" ]
                   (new_sight (name_at fields i) part (get m) _)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               let in_range =
                   subst (λ n. ltb n (name_count d.variants) ≡ true) same_variant valid.0.0
               let is_place =
@@ -248,8 +248,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       pub shared_is_built : {g : Assigned × Position} {d : Datatype}
           → IsDeclared d
           → Plain
-              (Looking X (with_fact (λ π. IsBuilt (it.value π)) Γ) d.name it g)
-              (Looking X Γ d.name it g)
+              (Loking X (with_fact (λ π. IsBuilt (it.value π)) Γ) d.name it g)
+              (Loking X Γ d.name it g)
       shared_is_built {d} declared = record {
         run = λ next. record {
           it = λ typed lasts. record {
@@ -258,9 +258,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [ "operands" ] [ "value", "same", "operands" ] itself
               have [ "value" ] [ "value", "view" ] (shared_twice d.name it.lifetime m it.pointer)
               have [ "same" ] [ "same", "copy" ] (observed_twice _)
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "view", "alive" ] [ "view", "alive" ]
-                  (look_inside declared it (with_atoms Γ.live Γ.token) m lasts)
+                  (lok_inside declared it (with_atoms Γ.live Γ.token) m lasts)
               found ← obtain "view" itself
               have [ "facts", "view", "copy" ] [ "facts" ] (
                   mono itself (second _)
@@ -268,7 +268,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                       (λ π. it.value π ≡ m)
                       λ _ facts e. (facts, subst IsBuilt (sym e) (variant_number m, sym found.0.1)))
               have [ "value", "same", "operands" ] [ "operands" ] (new_sight d.name it m _)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               going_on (next.it typed lasts) ended itself;
           };
         };
@@ -277,8 +277,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       pub recall_shared : {g : Assigned × Position} {d : Datatype}
           → IsDeclared d
           → Plain
-              (Looking X (with_fact (λ π. d.IsValid (it.value π) π) Γ) d.name it g)
-              (Looking X Γ d.name it g)
+              (Loking X (with_fact (λ π. d.IsValid (it.value π) π) Γ) d.name it g)
+              (Loking X Γ d.name it g)
       recall_shared {d} declared = record {
         run = λ next. record {
           it = λ typed lasts. record {
@@ -287,7 +287,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [ "operands" ] [ "value", "same", "operands" ] itself
               have [ "value" ] [ "value", "view" ] (shared_twice d.name it.lifetime m it.pointer)
               have [ "same" ] [ "same", "copy" ] (observed_twice _)
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "view", "alive" ] [ "view", "alive" ]
                   (declared.opens_shared it.lifetime (with_atoms Γ.live Γ.token) m it.pointer lasts)
               have [ "facts", "view", "copy" ] [ "facts" ] (
@@ -297,31 +297,31 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                         λ π valid e. subst (λ n. d.IsValid n π) (sym e) valid)
                   ⨾ observed_both Γ.Facts λ π. d.IsValid (it.value π) π)
               have [ "value", "same", "operands" ] [ "operands" ] (new_sight d.name it m _)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               going_on (next.it typed lasts) ended itself;
           };
         };
       }
 
       mod _ {A : Assigned} {s : Stack} {x : ℕ} {source : Place} where
-        -- Loads a `&mut` or a `&pin mut`, whose referent is shared too.
+        -- Loads a `&mut` or a `&pin mut`, whose referent is shared to.
         pub shared_referent : {β : Lifetime} {T : Name} (id : ℕ)
             → ShowsReferent (elastic reference id (args (region β) (fixed T))) β T
             → all_alive Γ ⊑ β
             → LoadsInto X.frame A x source reference reference it.pointer
             → ((q : Pointer)
-                → Looking X Γ T
+                → Loking X Γ T
                     (record it {
                       lifetime = meet it.lifetime β;
                       pointer = q;
                       value = λ π. mut_now (it.value π);
                     })
                     ((x, (reference, ptr q)) ∷ A, settled to_go_on s))
-            → Looking X Γ
+            → Loking X Γ
                 (elastic reference id (args (region β) (fixed T)))
                 it
                 (A, about (to_run (assign x (Rvalue.load source))) s)
-        shared_referent {β} {T} id look inner code next = record {
+        shared_referent {β} {T} id lok inner code next = record {
           it = λ _ outer. record {
             it = λ ended. do
               let U = elastic reference id (args (region β) (fixed T))
@@ -333,9 +333,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [] [ "included" ] (included_statically (meet_left it.lifetime β))
               have [ "included", "value" ] [ "value" ]
                   (shared_included U κ it.lifetime m it.pointer)
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "value", "alive" ] [ "value", "alive" ]
-                  (look κ σ m it.pointer lasts (meet_right it.lifetime β))
+                  (lok κ σ m it.pointer lasts (meet_right it.lifetime β))
               z ← obtain "value" itself
               let part : Sight = record it {
                 lifetime = κ;
@@ -353,7 +353,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (read_close emp κ σ (fpoints reference r it.pointer (ptr z.0)))
               have [ "same" ] [ "same" ] (ends_as_under mut_now it.value λ _. m)
               have [ "value", "same", "operands" ] [ "operands" ] (new_sight T part (mut_now m) _)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               going_on ((next z.0).it typed lasts) ended itself;
           };
         }
@@ -362,14 +362,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             → CopyLaws T
             → LoadsInto X.frame A x source (concrete_of T) (concrete_of T) it.pointer
             → ((w : Value) → Past X (with_operand T w it.value Γ) ((x, (concrete_of T, w)) ∷ A) s)
-            → Looking X Γ T it (A, about (to_run (assign x (Rvalue.load source))) s)
+            → Loking X Γ T it (A, about (to_run (assign x (Rvalue.load source))) s)
         read_shared {T} copies code next = record {
           it = λ _ lasts. record {
             it = λ ended. do
               let σ = with_atoms Γ.live Γ.token
               m ← obtain "operands" (in_sight T it _)
               have [ "operands" ] [ "value", "same", "operands" ] itself
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               update [ "value", "alive" ] [ "value" ] (copies.read it.lifetime σ m it.pointer lasts)
               w ← obtain "value" itself
               have [ "value" ] [ "bytes", "value" ] itself
@@ -378,7 +378,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               loading q w "bytes" code itself
               update [ "back", "bytes" ] [ "alive" ] (done_reading _ σ)
               have [ "value", "same", "operands" ] [ "operands" ] (push T w it.value m _)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               going_on (next w) ended itself;
           };
         }
@@ -387,7 +387,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             → IsDeclared d
             → ReadsTag X.frame A x source d it.pointer
             → ((tag : Value) → Past X (with_tag d tag it.value Γ) ((x, (int_type u32, tag)) ∷ A) s)
-            → Looking X Γ d.name it (A, about (to_run (assign x (variant_at source))) s)
+            → Loking X Γ d.name it (A, about (to_run (assign x (variant_at source))) s)
         shared_variant {d} declared code next = record {
           it = λ _ lasts. record {
             it = λ ended. do
@@ -396,8 +396,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               m ← obtain "operands" (in_sight d.name it _)
               let k = variant_number m
               have [ "operands" ] [ "value", "same", "operands" ] itself
-              have [ "tools" ] [ "alive", "dead" ] itself
-              update [ "value", "alive" ] [ "value", "alive" ] (look_inside declared it σ m lasts)
+              have [ "tols" ] [ "alive", "dead" ] itself
+              update [ "value", "alive" ] [ "value", "alive" ] (lok_inside declared it σ m lasts)
               valid ← obtain "value" itself
               let is : IsSomeVariant d.variants m =
                   ((ltb-eq-true_iff k (name_count d.variants)).0 valid.0.0,
@@ -413,7 +413,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (read_close emp it.lifetime σ (fatom (has_variant c r it.pointer k)))
               have [ "same", "facts", "operands" ] [ "facts", "operands" ]
                   (push_tag d it.value m Γ.Facts _ is)
-              have [ "alive", "dead" ] [ "tools" ] itself
+              have [ "alive", "dead" ] [ "tols" ] itself
               going_on (next (Value.int u32 (pos k))) ended itself;
           };
         }
@@ -427,7 +427,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                   (with_operand (Ref α T) (ptr it.pointer) it.value Γ)
                   ((x, (d, ptr it.pointer)) ∷ A)
                   s)
-                (Looking X Γ T it (A, about (to_run (assign x (address_of source))) s))
+                (Loking X Γ T it (A, about (to_run (assign x (address_of source))) s))
         reborrow_shared {T} α shorter code = record {
           run = λ next. record {
             it = λ typed _. record {

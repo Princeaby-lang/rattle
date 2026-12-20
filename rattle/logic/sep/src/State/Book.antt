@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/State/Book.antt`.
-mod Book {𝓁} where
+-- What profs need about `triples/src/State/Bok.antt`.
+mod Bok {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌
 from RattleAssertions.Views use ⊆_trans, ◌⊆◌
 from RattleMachine.History use View
@@ -10,11 +10,11 @@ from RattleMemory.Memory use ThreadId
 from RattleSep.State.Halves {𝓁} use by_replaced, replaced, replaced_elsewhere
 from RattleTriples.Obligations use
     Futex, IsSole, Obligation, Precedes, Stage, awaited, due, forsaken, owner_of, parting, quiet
-from RattleTriples.State.Book use
-    Book, Covered, Debts, Forsaken, IsFirm, Lists, Owed, Pays, Promises, Stands, obligation,
+from RattleTriples.State.Bok use
+    Bok, Covered, Debts, Forsaken, IsFirm, Lists, Owed, Pays, Promises, Stands, obligation,
     stage_of
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -57,7 +57,7 @@ was_owed debts me new o h =
     by_replaced (λ u x. Lists x o → Lists (debts u) o) debts me new h (λ _ _ same_list. same_list)
       (owner_of o.name)
 
-pub still_absent : (b : Book) (me : ThreadId) (old new : List Obligation)
+pub still_absent : (b : Bok) (me : ThreadId) (old new : List Obligation)
     → b.debts me ≡ old
     → ((o : Obligation) → Lists b.retired o → Lists new o → Lists old o)
     → (o : Obligation) → Lists b.retired o
@@ -140,13 +140,13 @@ still_covers {promises} new i x owed _ instead (inl c) = elim (ℕ_discrete c.na
 ]
 still_covers new i x _ may_change _ (inr c) = inr (still_forsaken i x may_change c)
 
-pub owed_by : (b : Book) (o : Obligation) (is_awaited : Bool)
+pub owed_by : (b : Bok) (o : Obligation) (is_awaited : Bol)
     → b.promises o.name ≡ some (o.futex, stage_of is_awaited)
     → Owed b.debts o
 owed_by b o true e = subst (Stands b.debts b.woken o.name) e (b.stands o.name)
 owed_by b o false e = subst (Stands b.debts b.woken o.name) e (b.stands o.name)
 
-pub owed_until : (b : Book) (i : ℕ) (f : Futex) (V : View)
+pub owed_until : (b : Bok) (i : ℕ) (f : Futex) (V : View)
     → b.promises i ≡ some (f, due V)
     → ¬ (V ⊆ b.woken f.address)
     → Owed b.debts (obligation i f)
@@ -161,7 +161,7 @@ pub same_promise : {x y : Futex × Stage} {z : Option (Futex × Stage)}
     → (x.0 ≡ y.0) × (x.1 ≡ y.1)
 same_promise {x} {y} p q = let e : x ≡ y = cc in (λ i. (e i).0, λ i. (e i).1)
 
-pub not_forsaken : {x : Option (Futex × Stage)} (f : Futex) (is_awaited : Bool)
+pub not_forsaken : {x : Option (Futex × Stage)} (f : Futex) (is_awaited : Bol)
     → x ≡ some (f, stage_of is_awaited)
     → (g : Futex) → ¬ (x ≡ some (g, forsaken))
 not_forsaken f true made g e =
@@ -175,7 +175,7 @@ pub record StandsFor (o : Obligation) (f : Futex) : Type 0 where
   pub if_sole : IsSole o → f ≡ o.futex
   pub as_dear : o.futex.credits ≡ f.credits
 
-pub record CountsOn (b : Book) (f : Futex) : Type 0 where
+pub record CountsOn (b : Bok) (f : Futex) : Type 0 where
   pub promise : Obligation
   pub stage : Stage
   pub made : b.promises promise.name ≡ some (promise.futex, stage)
@@ -183,7 +183,7 @@ pub record CountsOn (b : Book) (f : Futex) : Type 0 where
   pub owed : Owed b.debts promise
   pub stands_for : StandsFor promise f
 
-pub counts_on : (b : Book) (f : Futex) → Covered b.debts b.promises f → CountsOn b f
+pub counts_on : (b : Bok) (f : Futex) → Covered b.debts b.promises f → CountsOn b f
 counts_on b f (inl c) = record {
   promise = obligation c.name f;
   stage = c.stage;

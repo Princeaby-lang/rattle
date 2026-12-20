@@ -18,8 +18,8 @@ from Rattle.plain_atomics.specs.Lemmas.Nesting use
 from Rattle.plain_atomics.specs.Lemmas.Pieces use by_staying
 from Rattle.plain_atomics.specs.Nesting use Leads
 from Rattle.stack.contracts {𝓁} use stack-Stack-read-Hidden
-from RattleOneThread.Plain use in_block, in_cond, in_loop, in_storage, in_switch, may_stay
-from std.Bool use true
+from RattleOneThread.Plain use in_block, in_cond, in_lop, in_storage, in_switch, may_stay
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -61,7 +61,7 @@ bodies-impl-Rewrite-a-close-returns known = elim known.match-inner.branch [
   | inr (inr (inl way)) ↦ bridge.but known.args.self.new (
       simp
         (way.end-self, way.inner-is, way.written-is, way.inner-is_full-is, way.written-is_full-is)
-        (rw way.in-Loop.is λ new ready.
+        (rw way.in-Lop.is λ new ready.
             closes new _ known.args.outer _ _ _ _ _ ready
               (rw
                 ((simp (way.end-self, way.inner-is, way.written-is, way.inner-is_full-is,
@@ -71,7 +71,7 @@ bodies-impl-Rewrite-a-close-returns known = elim known.match-inner.branch [
                       way.written-is_full-is)
                     at
                     (bridge.beside known.args.self.new known.replace-written.ensures.unnamed-2)).0)
-                at way.push_loop.ensures.value)
+                at way.push_lop.ensures.value)
               λ _ _ it. it,
           refl))
   | inr (inr (inr (inl way))) ↦ bridge.but (way.inner-is 0) (
@@ -141,7 +141,7 @@ stays : (it : Statement)
     → ((a b c : _) → ¬ (it ≡ Statement-variants.Cond a b c))
     → ((a b c : _) → ¬ (it ≡ Statement-variants.Switch a b c))
     → ((a : _) → ¬ (it ≡ Statement-variants.Block a))
-    → ((a : _) → ¬ (it ≡ Statement-variants.Loop a))
+    → ((a : _) → ¬ (it ≡ Statement-variants.Lop a))
     → may_stay (statement_of it) ≡ true
 stays (Statement-variants.Assign _ _) differs _ _ _ _ _ _ = absurd (differs _ _ refl)
 stays (Statement-variants.WithStorage _ _ _) _ differs _ _ _ _ _ = absurd (differs _ _ _ refl)
@@ -150,7 +150,7 @@ stays (Statement-variants.WithWitness _ _ _ _ _) _ _ differs _ _ _ _ =
 stays (Statement-variants.Cond _ _ _) _ _ _ differs _ _ _ = absurd (differs _ _ _ refl)
 stays (Statement-variants.Switch _ _ _) _ _ _ _ differs _ _ = absurd (differs _ _ _ refl)
 stays (Statement-variants.Block _) _ _ _ _ _ differs _ = absurd (differs _ refl)
-stays (Statement-variants.Loop _) _ _ _ _ _ _ differs = absurd (differs _ refl)
+stays (Statement-variants.Lop _) _ _ _ _ _ _ differs = absurd (differs _ refl)
 stays _ _ _ _ _ _ _ _ = refl
 
 pub bodies-impl-Rewrite-a-statement-returns : goal.bodies-impl-Rewrite-a-statement-returns-goal
@@ -205,12 +205,12 @@ bodies-impl-Rewrite-a-statement-returns known = elim known.match-statement.branc
                 (rw is omega) (rw is λ _ _ _ goal plain. goal _ (in_block plain))),
             refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦
-      let is = way.in-Loop.is in
+      let is = way.in-Lop.is in
       bridge.but (way.statement-is 0) (
         simp way.statement-is
-          (after_entering known.args.new way.enter-in-Loop.ensures.value (
+          (after_entering known.args.new way.enter-in-Lop.ensures.value (
               enters known.args.new _ _ _ _ _ _ known.requires.ready (rw is λ fit. (fit, tt))
-                (rw is omega) (rw is λ _ _ _ goal plain. goal _ (in_loop plain))),
+                (rw is omega) (rw is λ _ _ _ goal plain. goal _ (in_lop plain))),
             refl))
   | inr (inr (inr (inr (inr (inr way))))) ↦ bridge.but known.args.self.new (
       simp (way.end-self, way.statement-is)

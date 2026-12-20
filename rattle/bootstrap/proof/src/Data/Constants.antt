@@ -9,7 +9,7 @@ from Rattle.x64_refinement.specs.Lemmas.Values use digits-word_bytes, eq_of_same
 from RattleDenotation.Context use Context, concrete
 from RattleDenotation.Program use Program
 from RattleFunction.Processor use Encoding
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes
 from RattleLanguage.Bytes use Bytes, in_range, number_bytes, overwrite
 from RattleLanguage.Layout use Layout, extent_of, layout_of, layout_within, shape_from
@@ -17,8 +17,8 @@ from RattleLanguage.Layout.Rules use Arrangement, Extent
 from RattleLanguage.Layout.Scalars use int_layout, maybe_uninit_layout, pointer_layout
 from RattleLanguage.Layout.Shapes use Field, elements, is_number, with_tag
 from RattleLanguage.Options use all, bind, is_some, pair_up, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use
     eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits, to_bits-from_bits
 from RattleLanguage.Syntax use
     Constant, Constants, IntTy, StaticId, Ty, aggregate_constant, function_constant, next_constant,
@@ -26,7 +26,7 @@ from RattleLanguage.Syntax use
     table_constant
 from RattleLanguage.Target use Target, little_endian, x86_64
 from RattleLanguage.Types use
-    Concrete, Environment, instance_of, lookup, maybe_uninit_of, same_type, scalar, variants_of
+    Concrete, Environment, instance_of, lokup, maybe_uninit_of, same_type, scalar, variants_of
 from RattleLanguage.Value use
     BlockId, Callee, Provenance, Value, Values, aggregate, any_bytes, byte, from_bits, next_value,
     no_provenance, no_values, ptr, to_block, to_function, to_table, to_values, uninit, width
@@ -38,25 +38,25 @@ from RattleMini.Data use
     if_same, is_int, is_pointer, is_restricted, points, scalar_chunks, spelled, tag_pieces
 from RattleMini.Item use Item, Places, descriptor_item, static_item, table_item
 from RattleMini.Layouts use arrangement, extent
-from RattleMiniProof.Data.Chunks use
+from RattleMiniProf.Data.Chunks use
     IsAmong, among_back, among_front, are_zeros, byte_at, in_back, in_first, in_front, is_laid,
     stays_among, total-append, total-repeated
-from RattleMiniProof.Data.Encoding use
+from RattleMiniProf.Data.Encoding use
     Fit, blank_encodes, blank_stands, digits_are_bytes, fields_encode, is_plain, is_run, is_spelled,
     length-digits, paired, traversed
-from RattleMiniProof.Encodings.Choosing use deeper_keeps
-from RattleMiniProof.Objects.Layouts use arrangement_is, extent_agrees
-from RattleMiniProof.Objects.Levels use arrangement_is_within
-from native.Bool use eqb, leb, ltb
+from RattleMiniProf.Encodings.Chosing use deeper_keeps
+from RattleMiniProf.Objects.Layouts use arrangement_is, extent_agrees
+from RattleMiniProf.Objects.Levels use arrangement_is_within
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 mod _ (program : Program) (placement : Placement program.declarations.target) (inside : StaticId)
-    (is_listed : StaticId → Bool) (places : Places) (address : Item → ℕ) (Stands : Encoding) where
+    (is_listed : StaticId → Bol) (places : Places) (address : Item → ℕ) (Stands : Encoding) where
   abbrev pub MayName : Provenance → Type 0
   MayName provenance = (n : ℕ) → Stands (byte n provenance) n
 
@@ -163,16 +163,16 @@ mod _ (program : Program) (placement : Placement program.declarations.target) (i
     blank_gives inner ty bits _ layout found has_layout =
         let depth = program.declarations.limits.max_type_depth in
         let (is_type, more) = is_same ty (maybe_uninit_of inner) _ _ found in
-        let (room, has_room, last) = bind_found (extent program.declarations inner) _ more in
-        let (no_bits, same) = only_if_found (eqb bits 0) [ zeros room.size ] last in
+        let (rom, has_rom, last) = bind_found (extent program.declarations inner) _ more in
+        let (no_bits, same) = only_if_found (eqb bits 0) [ zeros rom.size ] last in
         let (own, has_own, is_layout) =
           bind_found (layout_within program.declarations depth inner) _ has_layout in
-        let is_extent : some room ≡ some (extent_of own) =
-          sym has_room
+        let is_extent : some rom ≡ some (extent_of own) =
+          sym has_rom
           ∙ extent_agrees program.declarations inner
           ∙ ap (λ (it : Option Layout). bind it λ one. some (extent_of one))
               ((deeper_keeps program.declarations depth inner).keeps own has_own) in
-        let has_size : room.size ≡ own.size =
+        let has_size : rom.size ≡ own.size =
           ap (λ (it : Extent). it.size) (some-injective _ _ is_extent) in
         let whole = has_layout ∙ sym is_layout in
         subst (λ it. Gives (scalar_constant ty bits) it _) (some-injective _ _ is_layout)
@@ -593,13 +593,13 @@ mod _ (program : Program) (placement : Placement program.declarations.target) (i
             λ differs. absurd (cc only (rw differs at rest))
       gives (function_constant id indices) wanted chunks layout found has_layout =
           let (arguments, are_arguments, more) =
-            bind_found (traverse (lookup environment) indices) _ found in
+            bind_found (traverse (lokup environment) indices) _ found in
           let callee : Callee = record { id = id; generic_args = arguments } in
           let (is_at, names) = right.function callee (is_placed wanted _ 8 chunks more) in
           (_, rw are_arguments,
             pointer_represents wanted _ 8 chunks layout _ _ more has_layout is_at names)
       gives (table_constant index) wanted chunks layout found has_layout =
-          let (witness, is_witness, more) = bind_found (lookup environment index) _ found in
+          let (witness, is_witness, more) = bind_found (lokup environment index) _ found in
           let (is_at, names) = right.table witness (is_placed wanted _ 0 chunks more) in
           (_, rw is_witness,
             pointer_represents wanted _ 0 chunks layout _ _ more has_layout is_at names)

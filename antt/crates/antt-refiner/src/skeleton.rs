@@ -16,7 +16,7 @@ use std::ops::Range;
 pub struct Implicit {
     pub name: Name,
     /// `⦃x⦄`
-    pub instance: bool,
+    pub instance: bol,
 }
 
 #[derive(Default)]
@@ -86,9 +86,9 @@ impl El<'_, '_> {
         g: Item,
         find: impl Fn(&mut Self, &Row) -> Vec<u64> + Copy,
     ) -> Range<usize> {
-        let row = self.looks.row(g);
+        let row = self.loks.row(g);
         let find = |el: &mut Self, _| {
-            let found = antt_tree::looks::blindly(el, |el| &mut el.looks, |el| find(el, row));
+            let found = antt_tree::loks::blindly(el, |el| &mut el.loks, |el| find(el, row));
             let from = el.m.of_items.words.len();
             el.m.of_items.words.extend(found);
             [from, el.m.of_items.words.len()].map(|n| n as u64)

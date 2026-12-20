@@ -14,7 +14,7 @@ namespace X86.User
 /-- An answer for each kind of request of an instruction. -/
 structure UserOracle where
   number : Nat
-  flag : Bool
+  flag : Bol
   code : Option (List Byte)
   register : Option U64
 
@@ -91,11 +91,11 @@ def answer (r : Regs) (x : UserOracle) : (q : Req) → Option (q.Ans × Regs × 
   | .platform q => do return (← answerPlatform h x q, r, s.mem)
   | .readApic | .writeApic _ | .translatePhysical _ _ | .virt _ => none
 
-def sample (r : Regs) (d : Bool) (x : SampleSource) (k : x.req.Ans → Prog Regs) (a : x.req.Ans) :
+def sample (r : Regs) (d : Bol) (x : SampleSource) (k : x.req.Ans → Prog Regs) (a : x.req.Ans) :
     StepLabel I × UserMachine I κ :=
   ((.progress i, some (.sample i x (x.value r a))), s.setThread i (.running r d (k a)))
 
-def execute (saved : Regs) (d : Bool) (x : UserOracle) :
+def execute (saved : Regs) (d : Bol) (x : UserOracle) :
     Prog Regs → Option (StepLabel I × UserMachine I κ)
   | .ret r =>
     let call := Thread.entering K i (syscallContext saved r) .syscall
@@ -111,7 +111,7 @@ def execute (saved : Regs) (d : Bool) (x : UserOracle) :
     pure ((.progress i, none), { s.setThread i (.running y.2.1 d (k y.1)) with mem := y.2.2 })
 
 def spawn (notice : Nat → I.Notice) (child : Thread I κ) :
-    (admitted : Option κ) → Bool × Option (Event I) × UserMachine I κ
+    (admitted : Option κ) → Bol × Option (Event I) × UserMachine I κ
   | none => (false, none, s)
   | some x =>
     let j := s.threads.length
@@ -119,7 +119,7 @@ def spawn (notice : Nat → I.Notice) (child : Thread I κ) :
       { s.setThread j child with kernel := x, mem := s.mem.setPrefetched (.thread j) [] })
 
 def fork (child : ForkChild I κ) (junk : Bytes) :
-    (admitted : Option κ) → Option (Bool × Option (Event I) × UserMachine I κ)
+    (admitted : Option κ) → Option (Bol × Option (Event I) × UserMachine I κ)
   | none => some (false, none, s)
   | some x =>
     let j := s.threads.length
@@ -129,13 +129,13 @@ def fork (child : ForkChild I κ) (junk : Bytes) :
 
 def answerKernel (x : KernelOracle I) :
     (q : KernelReq I κ) → Option (q.Ans × Option (Event I) × UserMachine I κ)
-  | .choose y => do
+  | .chose y => do
     let a ← x.choice y
     guardThen (I.allows y a) (a, none, s)
   | .getModify f => some (s.kernel, none, { s with kernel := f s.kernel })
   | .scanNonzero f => some ((), none, { s with kernel := f (s.nonzero i) s.kernel })
   | .pinRead buffer => some ((s.loc K buffer).map (s.memView i).get, none, s)
-  | .pinLoose buffer => some (s.input i x.junk [⟨buffer, s.loc K buffer, true⟩], none, s)
+  | .pinLose buffer => some (s.input i x.junk [⟨buffer, s.loc K buffer, true⟩], none, s)
   | .pin _ | .unpin _ => some ((), none, s)
   | .peek buffer => some ((s.peek K i buffer, s.kernel), none, s)
   | .load a f => do
@@ -267,7 +267,7 @@ def next : UserMachineAction h.lastCore I κ → Option (StepLabel I × UserMach
     let m ← X86.Interp.repeatStore h.cfg.profile s.mem (.thread i) k
     pure ((.background, none), { s with mem := m })
   | .prefetch i la => do
-    let a ← ((s.seenBy K i).space K).lookup .execute la
+    let a ← ((s.seenBy K i).space K).lokup .execute la
     guardThen (h.cfg.profile.allows .staleCode)
       ((.background, none), { s with mem := s.mem.addPrefetched (.thread i) a })
   | .forget i =>

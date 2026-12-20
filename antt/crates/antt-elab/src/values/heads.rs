@@ -34,7 +34,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether the closed term, which holds no metavariable, has this type, or with none some type, by the kernel's rules.
-    pub(crate) fn checks(&mut self, at: Scope, t: TmId, ty: Option<Val>) -> bool {
+    pub(crate) fn checks(&mut self, at: Scope, t: TmId, ty: Option<Val>) -> bol {
         let (cx, t) = (Cx::empty(at.lv), super::taken(self.g, self.m, &[t])[0]);
         self.m.names_lines = false;
         let checks = match ty {
@@ -88,7 +88,7 @@ impl Reader<'_, '_> {
         clippy::disallowed_fields,
         reason = "the value holds it"
     )]
-    pub(crate) fn rigid(&mut self, head: Val) -> Option<(DefId, bool)> {
+    pub(crate) fn rigid(&mut self, head: Val) -> Option<(DefId, bol)> {
         if let View::OutS(of) = self.m.view(head) {
             let of = self.m.force(of);
             return matches!(self.m.view(of), View::Rigid(.., args) if args.is_empty())
@@ -101,7 +101,7 @@ impl Reader<'_, '_> {
     /// The abstract definition that `v` is stuck on. A call of a native operation is stuck on what the first part of its arguments that is no literal is stuck on,
     /// or else on the operation.
     pub(crate) fn stuck_on(&mut self, natives: Natives<'_>, v: Val) -> Option<DefId> {
-        // (what is still to be looked at, the next one last; all but the first are to be literals)
+        // (what is still to be loked at, the next one last; all but the first are to be literals)
         let (mut todo, mut operation) = (vec![v], None);
         for _ in 0..NATIVE_ARGUMENTS {
             let Some(v) = todo.pop() else { break };
@@ -110,9 +110,9 @@ impl Reader<'_, '_> {
                 _ if Machine::is_literal(v) => {}
                 View::Con(c, fields) if operation.is_some() => {
                     let c = self.con(c);
-                    let proof = |k| natives.proof_fields.contains(&(c.data, c.con, k));
+                    let prof = |k| natives.prof_fields.contains(&(c.data, c.con, k));
                     let fields = fields.iter().zip(0..fields.len() as u32).rev();
-                    todo.extend(fields.filter(|it| !proof(it.1)).map(|it| it.0));
+                    todo.extend(fields.filter(|it| !prof(it.1)).map(|it| it.0));
                 }
                 _ if v.stuck() => {
                     let s = self.spine(v);

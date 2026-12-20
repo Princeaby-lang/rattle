@@ -12,7 +12,7 @@ from Rattle.walk_rules.specs.Lemmas.Arith use
     P, P_pos, add-zero_word, at_low_l, low-low, low-lt, sub_is
 from Rattle.walk_rules.specs.Lemmas.Bits use and_comm_word, and_low, bits', xor-zero, xor_is
 from Rattle.walk_rules.specs.Lemmas.Divide use div_is, over, rem_by_quotient, rem_is
-from Rattle.walk_rules.specs.Lemmas.DivideFloored use Floors, set_rest
+from Rattle.walk_rules.specs.Lemmas.DivideFlored use Flors, set_rest
 from Rattle.walk_rules.specs.Lemmas.Rounding use rounded, rounded_rest
 from Rattle.walk_rules.specs.Lemmas.Shifts use count, count-number, shr_is
 from Rattle.walk_rules.specs.Lemmas.Signs use half, to_neg, to_pos
@@ -21,20 +21,20 @@ from Rattle.walk_rules.specs.Words use at, low
 from RattleIntegers.Integer use neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌ as rem_z, ◌/ℤ◌ as quot_z
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Integers use extent
-from RattleLemmas.Proofs.Tests use Passes-ltb, both_pass, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Tests use Passes-ltb, both_pass, lt_of_Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, of_ℤ, sign_place, to_ℤ
 from RattleLemmas.Words use divide, divide_signed, sign_extend, twice
 from native.Bits use
     bit_xor-two-pow-sub-one, bit_xor_step, two-pow-le-two-pow, two-pow-le-two-pow as pow_mono,
     two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.Nat use
     add-mod_right, div-eq_of_lt, div-eq_of_lt-le, div-le_self, lt_of_le_of_lt, mod-eq_of_lt, mod-le,
     mod-lt, mod_self, pow-add, pow-suc, zero-mod
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -316,21 +316,21 @@ clear_remainder s x y clear small =
     ]
 
 -- ---- a division by a product: what the lines leave, less the sign, is the quotient
-floors_clear : (s : Size) (x d f : ℕ)
+flors_clear : (s : Size) (x d f : ℕ)
     → low s x < half (size s)
     → low s f ≡ low s x / d
     → at s BinOp.Sub f (Sign s x) ≡ low s x / d
-floors_clear s x d f clear e =
+flors_clear s x d f clear e =
     ap (λ (g : ℕ). at s BinOp.Sub f g) (sign_clear s x clear)
     ∙ sym (at_low_l s BinOp.Sub f 0)
     ∙ less_zero s (low s f) (low-lt s f)
     ∙ e
 
-floors_set : (s : Size) (x d f : ℕ)
+flors_set : (s : Size) (x d f : ℕ)
     → half (size s) ≤ low s x
     → low s f ≡ P s - 1 - (P s - low s x) / d
     → at s BinOp.Sub f (Sign s x) ≡ (P s - (P s - low s x) / d) % P s
-floors_set s x d f large e =
+flors_set s x d f large e =
     let h = sizes s in
     let n = P s - low s x in
     let fits : n / d < P s = lt_of_le_of_lt (div-le_self n d) (omega (h.0, P_pos s)) in
@@ -338,46 +338,46 @@ floors_set s x d f large e =
     ∙ sym (at_low_l s BinOp.Sub f (P s - 1))
     ∙ rw e (less_ones s (n / d) fits)
 
-pub floored_quotient : (s : Size) (x d f : ℕ)
+pub flored_quotient : (s : Size) (x d f : ℕ)
     → 0 < d
     → 2 * d < P s
-    → Floors s d x (low s f)
+    → Flors s d x (low s f)
     → over s DivOp.SignedDiv x d ≡ some (at s BinOp.Sub f (Sign s x))
-floored_quotient s x d f some_d small (inl c) =
+flored_quotient s x d f some_d small (inl c) =
     let r = clear_reads s x c.0 in
     let A = low s x in
     let fits : A / d < P s = lt_of_le_of_lt (div-le_self A d) (low-lt s x) in
     Signed-div s x d some_d small
-    ∙ ap some (r.1 _ (rw r.0 fits) ∙ ap (λ (n : ℕ). n / d) r.0 ∙ sym (floors_clear s x d f c.0 c.1))
-floored_quotient s x d f some_d small (inr c) =
+    ∙ ap some (r.1 _ (rw r.0 fits) ∙ ap (λ (n : ℕ). n / d) r.0 ∙ sym (flors_clear s x d f c.0 c.1))
+flored_quotient s x d f some_d small (inr c) =
     let h = sizes s in
     let r = set_Reads s x c.0 in
     let n = P s - low s x in
     let fits : n / d < P s = lt_of_le_of_lt (div-le_self n d) (omega (h.0, P_pos s)) in
     Signed-div s x d some_d small
-    ∙ ap some (r.1 _ (rw r.0 fits) ∙ rw r.0 refl ∙ sym (floors_set s x d f c.0 c.1))
+    ∙ ap some (r.1 _ (rw r.0 fits) ∙ rw r.0 refl ∙ sym (flors_set s x d f c.0 c.1))
 
-pub floored_rest : (s : Size) (x d f : ℕ)
+pub flored_rest : (s : Size) (x d f : ℕ)
     → 0 < d
     → 2 * d < P s
-    → Floors s d x (low s f)
+    → Flors s d x (low s f)
     → over s DivOp.SignedRem x d
       ≡ some (at s BinOp.Sub x (at s BinOp.Mul (at s BinOp.Sub f (Sign s x)) d))
-floored_rest s x d f some_d small (inl c) =
+flored_rest s x d f some_d small (inl c) =
     let r = clear_reads s x c.0 in
     let A = low s x in
     let fits : A % d < P s = lt_of_le_of_lt (omega (mod-lt A some_d)) small in
     let whole : at s BinOp.Sub x (at s BinOp.Mul (at s BinOp.Sub f (Sign s x)) d) ≡ A % d =
-      rw (floors_clear s x d f c.0 c.1) (rem_by_quotient s x d) in
+      rw (flors_clear s x d f c.0 c.1) (rem_by_quotient s x d) in
     Signed-rem s x d some_d small
     ∙ ap some (r.1 _ (rw r.0 fits) ∙ ap (λ (n : ℕ). n % d) r.0 ∙ sym whole)
-floored_rest s x d f some_d small (inr c) =
+flored_rest s x d f some_d small (inr c) =
     let r = set_Reads s x c.0 in
     let n = P s - low s x in
     let fits : n % d < P s = lt_of_le_of_lt (omega (mod-lt n some_d)) small in
     let whole : at s BinOp.Sub x (at s BinOp.Mul (at s BinOp.Sub f (Sign s x)) d)
         ≡ (P s - n % d) % P s =
-      rw (floors_set s x d f c.0 c.1) (set_rest s x d some_d c.0) in
+      rw (flors_set s x d f c.0 c.1) (set_rest s x d some_d c.0) in
     Signed-rem s x d some_d small ∙ ap some (r.1 _ (rw r.0 fits) ∙ rw r.0 refl ∙ sym whole)
 
 -- ---- any divisor: what each word's magnitude and sign make of the division
@@ -436,7 +436,7 @@ sfits_pos s n small = record { fits = small }
 sfits_neg : (s : Size) (n : ℕ) → n ≤ half (size s) → 0 < n → FitsSigned (size s) (negsuc (n - 1))
 sfits_neg s n most above = record { fits = omega }
 
-given-some : (b : Bool) (p r : ℕ × ℕ) → only_if b p ≡ some r → Passes b × (p ≡ r)
+given-some : (b : Bol) (p r : ℕ × ℕ) → only_if b p ≡ some r → Passes b × (p ≡ r)
 given-some true p r e = (tt, some-injective _ _ e)
 given-some false p r e = absurd (none-ne-some _ e)
 

@@ -13,7 +13,7 @@ ghost { from Rattle.shallow.specs.Levels use Descends };
 ghost {
   from Rattle.simplify.specs.Rules.Gaps use
     Above as Above_, Asked, AskedIn, BelowAt, BelowBy, BelowIn, Big, Exact, GapFrom, HintGap,
-    Hinted, NeitherWraps, Ordered, PartOf, Reaches, Ready as Ready_, Room as Room_, SaysOf, Small,
+    Hinted, NeitherWraps, Ordered, PartOf, Reaches, Ready as Ready_, Rom as Rom_, SaysOf, Small,
     StaysExact, Strict, SumOf, UpperOf, Wanted, Wants, level, nregs_in, order_levels, ordering
 };
 ghost { from Rattle.simplify.specs.Walk.Conditions use LiveTest };
@@ -116,7 +116,7 @@ fn sum_of(out: &Func, v: &Values, r: Reg) -> Sum
 }
 
 /// Whether the sum is known not to wrap.
-fn is_exact(v: &Values, sum: Sum) -> bool
+fn is_exact(v: &Values, sum: Sum) -> bol
     requires { (sum.base.id < REGS) × Big sum.by }
     ensures { T result → Exact (known_at v.now sum.base.id) sum.by }
 {
@@ -129,7 +129,7 @@ fn is_exact(v: &Values, sum: Sum) -> bool
 }
 
 /// Whether the sum does not wrap, for a caller who knows that it ends at or below a word.
-fn stays_exact(v: &Values, sum: Sum) -> bool
+fn stays_exact(v: &Values, sum: Sum) -> bol
     requires { (sum.base.id < REGS) × Big sum.by }
     ensures { T result → StaysExact (known_at v.now sum.base.id) sum.by }
 {
@@ -241,7 +241,7 @@ fn by_hint(
     }
 }
 
-fn reaches(gap: Option<i64>, wanted: i64) -> bool
+fn reaches(gap: Option<i64>, wanted: i64) -> bol
     ensures { T result → Reaches gap wanted }
 {
     match gap {
@@ -297,7 +297,7 @@ const MAX_ADDED: u64 = 0xffff;
 /// How many levels of further questions `is_below` may ask. Each level multiplies the work.
 const MAX_DEPTH: u32 = 3;
 
-/// Room for two levels at each depth, since an order is retried with `low` at its largest.
+/// Rom for two levels at each depth, since an order is retried with `low` at its largest.
 const LEVELS: usize = 2 * MAX_DEPTH as usize + 1;
 
 /// Whether `low + strict <= high` as integers, where neither sum wraps, with at most `depth`
@@ -309,7 +309,7 @@ struct Order {
     strict: i64,
     depth: u32,
     /// Whether `low` is taken at its largest already.
-    is_raised: bool,
+    is_raised: bol,
 }
 
 /// An order that holds if its bases are `wanted` apart, and what it has asked to learn that.
@@ -330,12 +330,12 @@ enum Awaited {
     Minuend,
 }
 
-type Next = Step<Order, Waiting, bool>;
+type Next = Step<Order, Waiting, bol>;
 
 /// Asks whether `a + strict <= b`. A sum that adds cannot wrap where it stays at or below `b`.
 fn below(q: &Question, a: Reg, b: Reg, strict: i64, depth: u32) -> Order
     requires {
-        AskedIn q.now × (a.id < nregs_in q.now) × (b.id < nregs_in q.now) × Room_ strict depth
+        AskedIn q.now × (a.id < nregs_in q.now) × (b.id < nregs_in q.now) × Rom_ strict depth
     }
     ensures {
         Ready_ q.now result
@@ -355,7 +355,7 @@ fn below(q: &Question, a: Reg, b: Reg, strict: i64, depth: u32) -> Order
 impl<'a, 'b, 'c> Nested<Order> for Question<'a, 'b, 'c> {
     type Frame = Waiting;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { lifted ordering };
 
@@ -391,7 +391,7 @@ impl<'a, 'b, 'c> Nested<Order> for Question<'a, 'b, 'c> {
     }
 
     #[inline(always)]
-    fn resume(&mut self, waiting: Waiting, holds: bool) -> Next {
+    fn resume(&mut self, waiting: Waiting, holds: bol) -> Next {
         let Waiting { order, wanted, on } = waiting;
         match on {
             Awaited::Rest { from } if holds => Step::Call(
@@ -409,7 +409,7 @@ impl<'a, 'b, 'c> Nested<Order> for Question<'a, 'b, 'c> {
 }
 
 /// Whether neither sum wraps, if the two are in order.
-fn neither_wraps(v: &Values, low: Sum, high: Sum) -> bool
+fn neither_wraps(v: &Values, low: Sum, high: Sum) -> bol
     requires { (low.base.id < REGS) × (high.base.id < REGS) × Big low.by × Big high.by }
     ensures { T result → NeitherWraps v.now low high }
 {
@@ -419,7 +419,7 @@ fn neither_wraps(v: &Values, low: Sum, high: Sum) -> bool
 }
 
 /// Whether `low + wanted <= high`, by the tests noted for the two.
-fn is_hinted(q: &Question, low: Reg, high: Reg, wanted: i64) -> bool
+fn is_hinted(q: &Question, low: Reg, high: Reg, wanted: i64) -> bol
     requires { AskedIn q.now }
     ensures {
         T result → HintGap q.now.out.now q.now.t.now q.now.dom.now q.now.at low high (Some wanted)
@@ -450,7 +450,7 @@ fn hinted(q: &Question, low: Reg, high: Reg) -> Option<i64>
 const MAX_TO_LIMIT: i64 = 0x1000_0000;
 
 /// The same as `is_hinted`, by way of the limit of `low`, if that reads a phi.
-fn is_past_limit(q: &Question, low: Reg, high: Reg, wanted: i64) -> bool
+fn is_past_limit(q: &Question, low: Reg, high: Reg, wanted: i64) -> bol
     requires { AskedIn q.now × (low.id < nregs_in q.now) × Wanted wanted 0 }
     ensures {
         T result → HintGap q.now.out.now q.now.t.now q.now.dom.now q.now.at low high (Some wanted)
@@ -474,7 +474,7 @@ fn is_past_limit(q: &Question, low: Reg, high: Reg, wanted: i64) -> bool
 
 /// Whether `low` passes `high` by no more than `0 - wanted`, by the largest value of their
 /// difference. Where that wraps, `low` is the lower.
-fn is_near(q: &Question, low: Reg, high: Reg, wanted: i64) -> bool
+fn is_near(q: &Question, low: Reg, high: Reg, wanted: i64) -> bol
     requires { AskedIn q.now × Wanted wanted 0 }
     ensures {
         T result → HintGap q.now.out.now q.now.t.now q.now.dom.now q.now.at low high (Some wanted)
@@ -527,7 +527,7 @@ fn by_difference(q: &Question, order: Order, wanted: i64) -> Next
 }
 
 /// Whether a test of the two themselves found `low` at most `high`.
-fn were_ordered(q: &Question, low: Reg, high: Reg) -> bool
+fn were_ordered(q: &Question, low: Reg, high: Reg) -> bol
     requires { AskedIn q.now }
     ensures { T result → BelowIn q.now low high (pos 0) }
 {
@@ -616,7 +616,7 @@ fn largest(out: &Func, v: &Values, low: Sum) -> Option<Sum>
 }
 
 /// Whether `a + strict <= b`.
-pub fn is_below(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bool
+pub fn is_below(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (a.id < out.now.nregs)
@@ -640,7 +640,7 @@ fn is_below_at(
     a: Reg,
     b: Reg,
     strict: i64,
-) -> bool
+) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (a.id < out.now.nregs)
@@ -689,7 +689,7 @@ fn wholes_of(out: &Func, v: &Values, part: Reg) -> Option<Wholes>
 }
 
 /// Whether `a + strict <= b`, also by the two of which `b` is the higher.
-fn is_within(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bool
+fn is_within(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (a.id < out.now.nregs)
@@ -711,7 +711,7 @@ fn is_within(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, stric
 }
 
 /// Whether `a + strict <= b`, by a register of which `a` is a part.
-fn is_part_below(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bool
+fn is_part_below(out: &Func, t: &Tables, dom: &Dom, at: Label, a: Reg, b: Reg, strict: i64) -> bol
     requires {
         Asked out.now t.now dom.now at
         × (a.id < out.now.nregs)

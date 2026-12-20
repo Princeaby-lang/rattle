@@ -16,7 +16,7 @@ from RattleMirOptimizer.Matching use
     Pairs, SameArgument, SameCallee, SameIntrinsic, SamePlace, SameRvalue, next_pair, no_pairs,
     same_address_of, same_align_from, same_align_of, same_atomic_load, same_atomic_store,
     same_binary, same_bit_cast, same_black_box, same_c_function_pointer, same_cast,
-    same_choose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
+    same_chose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
     same_element, same_extract, same_fetch, same_field, same_function, same_function_pointer,
     same_further, same_indirect, same_indirect_c, same_intrinsic, same_is_same, same_known,
     same_load, same_method, same_mul_add, same_operand, same_part, same_repeat, same_rounding_cast,
@@ -26,14 +26,14 @@ from RattleMirOptimizer.Matching use
 from RattleMirOptimizer.Operands use
     ArgumentBy, CalleeBy, EachBy, IsCond, IsSwitch, PlaceBy, RvalueBy, arm_for, both_empty,
     both_next, empty_cond, empty_switch, in_address_of, in_align_from, in_align_of, in_binary,
-    in_bit_cast, in_c_function_pointer, in_cast, in_choose_bits, in_const_value, in_construct,
+    in_bit_cast, in_c_function_pointer, in_cast, in_chose_bits, in_const_value, in_construct,
     in_deref, in_element, in_extract, in_field, in_function, in_function_pointer, in_further,
     in_indirect, in_indirect_c, in_intrinsic, in_is_same, in_known, in_load, in_method, in_mul_add,
     in_operand, in_part, in_rounding_cast, in_saturating_cast, in_size_from, in_size_of,
     in_static_pointer, in_table, in_table_pointer, in_thread_local_pointer, in_truncating_cast,
     in_unaligned, in_unary, in_variant_at, in_variant_of, written_cond, written_switch
-from RattleMirOptimizer.Proofs.Locals.Numbers use and_true
-from std.Bool use Bool, cond, false, true
+from RattleMirOptimizer.Profs.Locals.Numbers use and_true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, subst₂, ◌∙◌, ◌≡◌
 
@@ -108,7 +108,7 @@ mod _ (P R : Operand → Operand → Type 0) (to : (a b : Operand) → P a b →
   rvalue_by (same_rounding_cast {mode} {s} {s'} {a} {b} first second r) =
       subst₂ (λ u v. RvalueBy R (rounding_cast mode s s' a) (rounding_cast mode u v b)) first second
         (in_rounding_cast mode s s' (to _ _ r))
-  rvalue_by (same_choose_bits r) = in_choose_bits _ (to _ _ r)
+  rvalue_by (same_chose_bits r) = in_chose_bits _ (to _ _ r)
   rvalue_by (same_construct ty each) = rw ty (in_construct _ _ (operands_by each))
   rvalue_by (same_extract r) = in_extract _ _ (to _ _ r)
   rvalue_by (same_variant_of r) = in_variant_of (to _ _ r)
@@ -131,7 +131,7 @@ mod _ (P R : Operand → Operand → Type 0) (to : (a b : Operand) → P a b →
 
 is_skip_lem : (body : Body) → is_skip body ≡ true → body ≡ skip
 is_skip_lem skip _ = refl
-is_skip_lem (_ ⨾ _) h = absurd (std.Bool.false≢true h)
+is_skip_lem (_ ⨾ _) h = absurd (std.Bol.false≢true h)
 
 pub new_cond_lem : (test : Operand) (on_true on_false : Body)
     → IsCond test on_true on_false (new_cond test on_true on_false)
@@ -147,7 +147,7 @@ are_empty_lem bits (arm _ body rest) h =
 pub new_switch_lem : (test : Operand) (arms : Arms) → IsSwitch test arms (new_switch test arms)
 new_switch_lem test arms = by_cases (are_empty arms) refl
   where
-    by_cases : (it : Bool)
+    by_cases : (it : Bol)
         → are_empty arms ≡ it
         → IsSwitch test arms (cond it skip (switch test arms ⨾ skip))
     by_cases true h = empty_switch λ bits. are_empty_lem bits arms h

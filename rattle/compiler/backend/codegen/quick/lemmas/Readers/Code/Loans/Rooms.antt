@@ -8,7 +8,7 @@ from Rattle.flat.specs.Internal.Calls use returning_of
 from Rattle.flat.specs.Internal.Code.Handle use tables_in
 from Rattle.flat.specs.Internal.Code.Lending use last_before, last_use, names
 from Rattle.flat.specs.Internal.Code.Loans use
-    FindsLastUse, FindsRoom, IsRoomFor, for_place, for_result, for_variable
+    FindsLastUse, FindsRom, IsRomFor, for_place, for_result, for_variable
 from Rattle.flat.specs.Internal.Code.Reading use
     IsAbout, IsReady, IsRow, IsStoredAt, Source, State, frame_in, is_pair, variable_at
 from Rattle.flat.specs.Internal.Code.Values use ReadsOperand
@@ -39,9 +39,9 @@ from RattleLists.Cases use by_test
 from RattleLists.Elements use is_below, or_is
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use Frame, at, written_in
-from RattleSpecializer.Proofs.Spans use long_mapped, slice_at
+from RattleSpecializer.Profs.Spans use long_mapped, slice_at
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -59,7 +59,7 @@ both_memory : (first second : Written-Type)
 both_memory _ _ size (one, other) = λ i. record { form = (one ∙ sym other) i; size = size i }
 
 memory_is_large :
-    (wide : Bool) (own : Concrete) (size : ℕ) → Form.Memory ≡ form_of wide own size → 64 < size
+    (wide : Bol) (own : Concrete) (size : ℕ) → Form.Memory ≡ form_of wide own size → 64 < size
 memory_is_large _ (scalar (Syntax.int Syntax.u8)) _ never = absurd (cc only never)
 memory_is_large _ (scalar _) _ never = absurd (cc only never)
 memory_is_large _ _ _ form = grind_qf only form
@@ -76,9 +76,9 @@ last_is_used frame value (suc bound) position last =
         let (below, used) = last_is_used frame value bound position (rw unused at last) in
         (omega only below, used)
 
-pub finds_no_room :
-    (now : State) (here : ℕ) (may_set may_store : Bool) → FindsRoom now now here may_set may_store 0
-finds_no_room now _ _ _ =
+pub finds_no_rom :
+    (now : State) (here : ℕ) (may_set may_store : Bol) → FindsRom now now here may_set may_store 0
+finds_no_rom now _ _ _ =
     reads_alone now now.r (refl, refl, refl) (λ is. is)
       λ _ _ (_, fit) _ ready _ _. record {
         is_word = any_side now.r.l.b fit.1 false;
@@ -90,7 +90,7 @@ finds_no_room now _ _ _ =
               λ it _ _ _ _ _ _ _. (moves_nothing it λ _ _ _ _. tt, λ never. absurd (never refl));
       }
 
-mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
+mod _ (old middle : State) (here : ℕ) (may_set may_store : Bol) (last : ℕ)
     (surveys : FindsLastUse old middle here last) where
   abbrev IsAt : (position : ℕ) → Instruction → Type 0
   IsAt = IsStoredAt middle
@@ -120,17 +120,17 @@ mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
       }
 
   -- No code finds it.
-  finds_known : (room : ℕ)
+  finds_known : (rom : ℕ)
       → ((source : Source)
           → IsAbout source middle × IsFit old.r.l.b × IsReady source old.r here
           → (here < length (frame_in source).listing) × (last ≡ last_use (frame_in source) here)
-          → IsWord old.r.l room
-            × (¬ (room ≡ 0)
+          → IsWord old.r.l rom
+            × (¬ (rom ≡ 0)
                 → (last_use (frame_in source) here ≡ suc here)
-                  × IsRoomFor source old.r here may_set may_store room
+                  × IsRomFor source old.r here may_set may_store rom
                   × ¬ ((at (frame_in source) (suc here)).op ≡ Op.store)))
-      → FindsRoom old middle here may_set may_store room
-  finds_known room given =
+      → FindsRom old middle here may_set may_store rom
+  finds_known rom given =
       let inspects = by_survey surveys in
       reads_less surveys.reads λ source about (is, fit) did before ready _ may.
         let (still, found) = did.holds here ready in
@@ -147,25 +147,25 @@ mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
                 λ other stores. absurd ((if_found other).2 stores));
         }
 
-  pub finds_none : FindsRoom old middle here may_set may_store 0
+  pub finds_none : FindsRom old middle here may_set may_store 0
   finds_none =
       finds_known 0
         λ _ (_, fit, _) _. (any_side old.r.l.b fit.1 false, λ never. absurd (never refl))
 
   mod _ (row next : Instruction) (is_next : last ≡ here + 1)
       (rows : IsAt here row × IsAt (here + 1) next) where
-    pub finds_result : (room : ℕ)
+    pub finds_result : (rom : ℕ)
         → (instruction_of next).op ≡ Op.return
         → middle.r.code.result ≡ row.ty
-        → (room ≡ 0)
-          ⊎ ((room ≡ middle.r.l.result_address)
+        → (rom ≡ 0)
+          ⊎ ((rom ≡ middle.r.l.result_address)
               × (returning_of middle.r.l.result ≡ Passing.Address)
               × (middle.r.l.result.form ≡ Form.Memory))
-        → FindsRoom old middle here may_set may_store room
+        → FindsRom old middle here may_set may_store rom
     finds_result _ _ _ (inl unset) = rw unset finds_none
     finds_result _ returns same_term (inr (is_it, lends, in_memory)) =
         let kept : middle.r.l.result_address ≡ old.r.l.result_address = rw surveys.keeps refl in
-        subst (FindsRoom old middle here may_set may_store) (sym (is_it ∙ kept)) (
+        subst (FindsRom old middle here may_set may_store) (sym (is_it ∙ kept)) (
           finds_known _ λ source (about, _, ready) (inside, found). (ready.result.0,
             λ _.
               let it = are_rows row next (about, inside) (found, is_next) rows in
@@ -193,7 +193,7 @@ mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
           × (term ≡ row.ty)
         → (get_elem? middle.r.own.variables next.c ≡ some variable)
           × (variable.ty.form ≡ Form.Memory)
-        → FindsRoom old middle here may_set may_store variable.at
+        → FindsRom old middle here may_set may_store variable.at
     finds_variable term variable (sets, may) (listed, same_term) (has, in_memory) =
         finds_known _ λ source (about, _, ready) (inside, found).
           let it = are_rows row next (about, inside) (found, is_next) rows in
@@ -217,7 +217,7 @@ mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
           let equal : own ≡ value =
             some-injective _ _
               (sym meant ∙ rw (some-injective ty other (sym declared ∙ also)) means) in
-          (rw (← is_it) (is_variable.room (rw is_it in_memory)).1.has,
+          (rw (← is_it) (is_variable.rom (rw is_it in_memory)).1.has,
             λ _. (it.is_last,
               for_variable (op, rw (← it.is_next) (grind_qf only used), may)
                 (rw (← it.is_next) (number, rw is_it refl))
@@ -244,7 +244,7 @@ mod _ (old middle : State) (here : ℕ) (may_set may_store : Bool) (last : ℕ)
         → ((instruction_of next).op ≡ Op.store) × (may_store ≡ true) × (next.c ≡ row.ty)
         → ReadsOperand middle new next.a pointer × ¬ (next.a ≡ here)
         → (new.r.l.is_supported ≡ true → IsWordType pointer.ty)
-        → FindsRoom old new here may_set may_store pointer.at
+        → FindsRom old new here may_set may_store pointer.at
     finds_place new pointer (stores, may, same_term) (reads, other) is_word =
         reads_then surveys.reads reads
           λ source (about, later) (is, fit) did fetches before ready early may_run.

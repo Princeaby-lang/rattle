@@ -2,22 +2,22 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Proofs.Lent
-public import X86Demo.ProofInfra.Follows
+public import X86Demo.ProfInfra.Profs.Lent
+public import X86Demo.ProfInfra.Follows
 
 /-! Memory as the only agent with buffered stores sees it. -/
 
 @[expose] public section
 namespace X86.User
-variable {p : Profile} {f : Footprint} {m m' : Memory Nat} {i : Agent Nat}
+variable {p : Profile} {f : Fotprint} {m m' : Memory Nat} {i : Agent Nat}
   {seen : Contents}
 
-theorem Footprint.Same.write {t : Contents} (same : f.Same seen t) (bytes : Bytes) :
+theorem Fotprint.Same.write {t : Contents} (same : f.Same seen t) (bytes : Bytes) :
     f.Same (seen.write bytes) (t.write bytes) := by
   intro a stable
   rw [Contents.get_write, Contents.get_write, same a stable]
 
-theorem Footprint.Valid.code_write (valid : f.Valid) {bytes : Bytes} (writes : f.Writes bytes.loc)
+theorem Fotprint.Valid.code_write (valid : f.Valid) {bytes : Bytes} (writes : f.Writes bytes.loc)
     {a} (code : f.code a) : (seen.write bytes).get a = seen.get a := by
   rw [Contents.get_write]
   exact written_outside fun inside => (valid a code).2 (writes a inside)

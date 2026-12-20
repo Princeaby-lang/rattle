@@ -10,10 +10,10 @@ from Rattle.layout.specs.Internal.Composite use
     IsInstanceOfShape, extents_in, field_extents, instance_layout
 from Rattle.layout.specs.Internal.Variants use
     AreArranged, HasOwnTags, IsFirstOf, IsMoved, IsPlaced, IsPlanFor, IsPrepared, IsPreparedAs,
-    IsRestricted, IsTaggedBy, IsTooLarge, as_case, as_plan, as_slot, beats, bytes_by, case_with,
+    IsRestricted, IsTaggedBy, IsToLarge, as_case, as_plan, as_slot, beats, bytes_by, case_with,
     cases_in, end_of_variant, field_types, guests_of, plan_by_tag, plan_with, start_by, tag_by,
     untagged_by
-from Rattle.layout.specs.Lemmas.Loops use Updated
+from Rattle.layout.specs.Lemmas.Lops use Updated
 from Rattle.layout.specs.Lemmas.Placing use extent_count
 from Rattle.layout.specs.Shape use
     Matches, as_extent, bytes_of, niche_of, offsets_in, tags_in, types_in
@@ -42,17 +42,17 @@ from RattleLanguage.Layout.Scalars use no_niche, restricted, unit_layout
 use RattleLanguage.Layout.Shapes
 from RattleLanguage.Layout.Shapes use aggregate_layout, tags_differ
 from RattleLanguage.Options use all, bind, only_if, pair_up, without
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Arrangements use
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Arrangements use
     accepted_on, chosen_plan, chosen_plan_fits, of_chosen, shape_extent, shape_on
-from RattleLanguage.Proofs.Usable.Cases use are_cases, cases_found, placed, present_at
-from RattleLanguage.Proofs.Usable.Fields use placed_extents
-from RattleLanguage.Proofs.Usable.Inputs use restriction_fits
-from RattleLanguage.Proofs.Usable.Layouts use hidden_is_proper, restricted_is_proper
-from RattleLanguage.Proofs.Usable.Lists use
-    each_cons, each_rest, largest_is_least, last_best_is_member, map_found, map_twice, split_bool
-from RattleLanguage.Proofs.Usable.Numbers use one_is_power
-from RattleLanguage.Proofs.Usable.Sound use Fits
+from RattleLanguage.Profs.Usable.Cases use are_cases, cases_found, placed, present_at
+from RattleLanguage.Profs.Usable.Fields use placed_extents
+from RattleLanguage.Profs.Usable.Inputs use restriction_fits
+from RattleLanguage.Profs.Usable.Layouts use hidden_is_proper, restricted_is_proper
+from RattleLanguage.Profs.Usable.Lists use
+    each_cons, each_rest, largest_is_least, last_best_is_member, map_found, map_twice, split_bol
+from RattleLanguage.Profs.Usable.Numbers use one_is_power
+from RattleLanguage.Profs.Usable.Sound use Fits
 use RattleLanguage.Syntax
 from RattleLanguage.Target use max_type_size, x86_64
 use RattleLanguage.Types
@@ -61,13 +61,13 @@ from RattleLanguage.Value use width
 from RattleLists.Elements use is_below
 from RattleUsable.Conditions use
     Each, In, IsPowerOfTwo, IsProper, IsProperNiche, Suits, is_order, is_supported_repr, widest_tag
-from RattleUsable.Proofs.Repr use align_is_power
-from RattleUsable.Proofs.Theorems use
+from RattleUsable.Profs.Repr use align_is_power
+from RattleUsable.Profs.Theorems use
     arrange_succeeds, arrangement_is_proper, case_fits, distinct_tags
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, get_or, get_or-drop, length, length-map
 from native.Nat use add-zero, lt_of_lt_of_le, zero-add
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 use std.Option as maybe
@@ -166,7 +166,7 @@ mod _ {it : Variant} (prepared : IsPrepared it) (rest : List Variant) where
       ap (λ b. cond b (present (cases_in rest)) (as_case it ∷ present (cases_in rest)))
         (prepared.absent ∙ there)
 
-  abbrev discriminants_if : Bool → List Integer.ℤ
+  abbrev discriminants_if : Bol → List Integer.ℤ
   discriminants_if b =
       map (λ (case : Case). case.discriminant)
         (cond b (without has_no_values (cases_in rest))
@@ -190,7 +190,7 @@ mod _ {it : Variant} (prepared : IsPrepared it) (rest : List Variant) where
   pub guests_skip : (host : ℕ)
       → (it.is_absent || eqb it.index host) ≡ true
       → guests_of host (cases_in (it ∷ rest)) ≡ guests_of host (cases_in rest)
-  guests_skip host skipped = elim (split_bool it.is_absent) [
+  guests_skip host skipped = elim (split_bol it.is_absent) [
     | inl absent ↦ ap (guests_among host) (present_skips absent)
     | inr there ↦
         let is : eqb it.index host ≡ true = grind_qf only (skipped, there) in
@@ -312,7 +312,7 @@ if_small_on_x86_64 : (m : Meaning) (shape : Shapes.Shape)
 if_small_on_x86_64 m shape =
     ap (λ target. only_if (leb shape.size (max_type_size target)) shape) m.is_x86_64
 
-refused_if_large : (m : Meaning) (passes : Bool) (shape : Shapes.Shape)
+refused_if_large : (m : Meaning) (passes : Bol) (shape : Shapes.Shape)
     → max_type_size x86_64 < shape.size
     → bind (only_if passes shape) (if_small m.program) ≡ none
 refused_if_large _ false _ _ = refl
@@ -327,24 +327,24 @@ kept_if_small m shape small =
     let fits : leb shape.size (max_type_size x86_64) ≡ true = grind_qf only small in
     if_small_on_x86_64 m shape ∙ ap (λ b. only_if b shape) fits
 
-pub too_large_has_no_shape :
+pub to_large_has_no_shape :
     (m : Meaning) (repr : Syntax.Repr) (types : List (List Types.Concrete))
     (layouts : List (List Scalars.Layout)) (extents : List (List Extent))
     → map (map extent_of) layouts ≡ extents
     → max_type_size x86_64 < (arrangement_of x86_64 repr extents).extent.size
     → bind (arrange m.program repr types layouts) (if_small m.program) ≡ none
-too_large_has_no_shape m repr types layouts extents same large =
+to_large_has_no_shape m repr types layouts extents same large =
     let shape = shape_on repr layouts x86_64 in
     ap (λ target. bind (accepted_on repr layouts types target) (if_small m.program)) m.is_x86_64
     ∙ refused_if_large m (tags_differ shape.tags && is_supported x86_64 repr types shape) shape (
         subst (λ it. max_type_size x86_64 < (arrangement_of x86_64 repr it).extent.size) (sym same)
           large)
 
-pub large_case_is_too_large : (repr : Syntax.Repr) (extents : List (List Extent))
+pub large_case_is_to_large : (repr : Syntax.Repr) (extents : List (List Extent))
     → is_supported_repr repr ≡ true
     → ((case : Case) × In case (cases_from repr 0 extents) × (max_type_size x86_64 < case.size))
-    → IsTooLarge repr extents
-large_case_is_too_large repr extents supported large proper =
+    → IsToLarge repr extents
+large_case_is_to_large repr extents supported large proper =
     lt_of_lt_of_le large.2
       (case_fits repr extents proper (align_is_power repr supported) large.0 large.1)
 
@@ -385,10 +385,10 @@ mod _ {repr : Syntax.Repr} {old new : List Variant} {plan : Plan}
           (subst (HasOwnTags wanted) absent is.tags several);
   }
 
-  pub plan_has_room :
+  pub plan_has_rom :
       Each (Each IsProper) (extents_in old)
       → (end_of (bytes_by plan.tagging) ≤ plan.size) × (largest end_of_variant new ≤ plan.size)
-  plan_has_room proper =
+  plan_has_rom proper =
       let fits : Fits wanted (as_plan plan) = subst (Fits wanted) (sym is.is) (
         chosen_plan_fits x86_64 repr (extents_in old)
           (are_cases repr (extents_in old) proper plan_suits.align)) in
@@ -396,7 +396,7 @@ mod _ {repr : Syntax.Repr} {old new : List Variant} {plan : Plan}
         rw (ends_agree plan.tagging new is.arranged.placed, is.arranged.cases)
           (largest_is_least _ plan.size wanted λ case member. (fits.each case member).fields))
 
-  abbrev pub planned_layout : (inhabited : Bool) → Layout
+  abbrev pub planned_layout : (inhabited : Bol) → Layout
   planned_layout inhabited = record {
     size = plan.size;
     align = plan.align;
@@ -435,7 +435,7 @@ mod _ {repr : Syntax.Repr} {old new : List Variant} {plan : Plan}
       untagged = untagged ∙ ap (λ (it : Rules.Plan). it.untagged) same_plan;
     }
 
-    pub plan_extent : (inhabited : Bool)
+    pub plan_extent : (inhabited : Bol)
         → inhabited ≡ not (all has_no_values (cases_in new))
         → as_extent (planned_layout inhabited) ≡ shape_extent shape
     plan_extent inhabited values =
@@ -469,7 +469,7 @@ pub plan_gives_proper :
     (definition : Syntax.TypeDefinition) {old new : List Variant} {plan : Plan}
     (is : IsPlanFor definition.repr old new plan)
     → plan.size ≤ max_type_size x86_64
-    → (inhabited : Bool) (gap shown : Niche)
+    → (inhabited : Bol) (gap shown : Niche)
     → IsRestricted new (planned_layout is inhabited) definition.repr.valid gap
     → niche_of shown ≡ cond definition.hides_niche no_niche (niche_of gap)
     → Each (Each IsProper) (extents_in old)
@@ -498,7 +498,7 @@ pub plan_gives_the_shape :
     (definition : Syntax.TypeDefinition) {old new : List Variant} {plan : Plan}
     (is : IsPlanFor definition.repr old new plan)
     → plan.size ≤ max_type_size x86_64
-    → (inhabited : Bool) → inhabited ≡ not (all has_no_values (cases_in new))
+    → (inhabited : Bol) → inhabited ≡ not (all has_no_values (cases_in new))
     → (gap shown : Niche) → IsRestricted new (planned_layout is inhabited) definition.repr.valid gap
     → niche_of shown ≡ cond definition.hides_niche no_niche (niche_of gap)
     → (own : Shape) → own.parts ≡ Parts-variants.Variants new
@@ -559,7 +559,7 @@ mod _ (cases : List Case) where
     | none ↦ plain_plan
   ]
 
-  abbrev best_if : (few : Bool) → maybe.Option Rules.Plan → Rules.Plan
+  abbrev best_if : (few : Bol) → maybe.Option Rules.Plan → Rules.Plan
   best_if few other = cond few (with_no_tag x86_64 cases) (better_plan other)
 
   pub best_of_few : length (present cases) ≤ 1 → best_plan x86_64 cases ≡ with_no_tag x86_64 cases
@@ -575,7 +575,7 @@ mod _ (cases : List Case) where
       let test : leb (length (present cases)) 1 ≡ false = grind_qf only several in
       ap₂ best_if test found
 
-  pub best_of_two : (other plain : Rules.Plan) (wins : Bool)
+  pub best_of_two : (other plain : Rules.Plan) (wins : Bol)
       → 1 < length (present cases)
       → with_tag_in_niche x86_64 cases ≡ some other
       → plain ≡ plain_plan

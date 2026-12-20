@@ -22,7 +22,7 @@ impl Drop for Loud {
 
 fn run<F: Future>(future: F) -> Option<F::Output> {
     let mut pinned = Box::pin(future);
-    match pinned.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+    match pinned.as_mut().poll(&mut Context::from_waker(Waker::nop())) {
         Poll::Ready(output) => Some(output),
         Poll::Pending => None,
     }

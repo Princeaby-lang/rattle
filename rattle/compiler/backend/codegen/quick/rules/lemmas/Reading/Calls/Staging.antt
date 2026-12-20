@@ -16,7 +16,7 @@ from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Calling use lending_only, line
 from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Keys use
     key_is_among, parameters_are_keys, sent_word, slot_is_parameter, slot_place
 from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Lines use
-    call_is_line, call_row, is_short, jumps, starts_no_loop
+    call_is_line, call_row, is_short, jumps, starts_no_lop
 from Rattle.flat_rules.specs.Lemmas.Reading.Showing use Avoids, IsSpared
 from Rattle.flat_rules.specs.Lemmas.Words use settled-lt
 from Rattle.flat_rules.specs.Reading.Data use Points, Regs
@@ -26,13 +26,13 @@ from Rattle.flat_rules.specs.Reading.Lines use
     AreComputed, SendsOut, TakesIn, action_of, number_of, or_unknown, stack_of
 from Rattle.flat_rules.specs.Reading.Moving use Allowed, Facts, Made
 from Rattle.flat_rules.specs.Reading.Staging use
-    AgreeEach, Agrees, AreStaged, Argument, Carries, IsCallAt, IsPrepared, IsStaged, room_for
+    AgreeEach, Agrees, AreStaged, Argument, Carries, IsCallAt, IsPrepared, IsStaged, rom_for
 use Rattle.o3_interface.specs.Lowered
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_interface.specs.Names use Place, gives_up, in_register, is_jump
 from Rattle.o3_rules.specs.Lemmas.Calls use only_if_it_leaves, only_lent
 from Rattle.o3_rules.specs.Lemmas.Reading.Invoking use at_invocation
-from Rattle.o3_rules.specs.Lemmas.Reading.Readying use are_ready, lent_is_inside, room_is_above
+from Rattle.o3_rules.specs.Lemmas.Reading.Readying use are_ready, lent_is_inside, rom_is_above
 from Rattle.o3_rules.specs.Lemmas.Values.Bytes use byte_of_two
 from Rattle.o3_tracking.specs.Activation use IsOwn, Stands, setting
 from Rattle.o3_tracking.specs.Homes use IsImage
@@ -58,7 +58,7 @@ from RattleFunction.Processor use function
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
@@ -67,9 +67,9 @@ from RattleLists.Members use in_back, in_front, in_parts
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use trigger, ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-map
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -356,7 +356,7 @@ mod _ (it : Run) where
 
   -- ## The call
 
-  avoids_lent : (known : Known) (locals : Locals) (lent : ℕ → Bool) (allowed : Allowed)
+  avoids_lent : (known : Known) (locals : Locals) (lent : ℕ → Bol) (allowed : Allowed)
       → ((address : ℕ) → lent address ≡ true → allowed.Address address)
       → Avoids it known allowed locals
       → Avoids it known (lending_only it lent) locals
@@ -369,8 +369,8 @@ mod _ (it : Run) where
       record {
         are_known = avoids.are_known;
         variables = λ _ _ _ _ _ never. never;
-        rooms = λ local own pointer address is_home has.
-            spared address (avoids.rooms local own pointer address is_home has);
+        roms = λ local own pointer address is_home has.
+            spared address (avoids.roms local own pointer address is_home has);
         lent =
             λ loan pointer i is_lent inside. spared _ (avoids.lent loan pointer i is_lent inside);
         slots = λ _ _ _ _ _ _ _ never. absurd never;
@@ -388,7 +388,7 @@ mod _ (it : Run) where
         (scope : Scope) (target : Local) (fewer : Loans) {known : Known} {now : MirState}
         {points : Lowered.Points (this it).mid} (Given : Facts) (callee : Callee) (ty : Concrete)
         (way : ℕ) (values : List Value) (arguments : List Argument) (result : Passing)
-        (address size : ℕ) (has_pointer : Bool) (pointer : ℕ) (next : Value → Computation)
+        (address size : ℕ) (has_pointer : Bol) (pointer : ℕ) (next : Value → Computation)
         → let routine = function callee ty way in
           let signature =
             signature_in (this it).scene.host.linking (setting (this it)) routine values in
@@ -406,7 +406,7 @@ mod _ (it : Run) where
           → (scope.owned target ≡ none) × AreAmong fewer known.loans × AreHidden fewer
           → Avoids it
               (with_loans known fewer)
-              (room_for result address size)
+              (rom_for result address size)
               (without known target).locals
           → IsSettled it scope known now
           → ((regs : Regs) (bytes : Bytes) (own : Value) (words : List ℕ) (later : MirState)
@@ -453,7 +453,7 @@ mod _ (it : Run) where
           (λ leaves. absurd (cc only (stays, leaves)))
           (line_invokes it scope target fewer known now _ Given
             (call_is_line it from outgoing call incoming is_at.go_out is_at.calls is_at.come_in)
-            (starts_no_loop it from outgoing call is_at.go_out (found, kind), jumping, stays)
+            (starts_no_lop it from outgoing call is_at.go_out (found, kind), jumping, stays)
             (λ regs bytes given.
               let has = prepared regs bytes given in
               computed_both regs front staged has.are_computed
@@ -465,7 +465,7 @@ mod _ (it : Run) where
                 (λ other changes.
                   lent_is_inside (this it) now (λ _. 0) ty address size has_size callee way values
                     result other returns
-                    (subst (λ (may : ℕ → Bool). may other ≡ true)
+                    (subst (λ (may : ℕ → Bol). may other ≡ true)
                       (only_lent (this it) now (λ _. 0) named (function callee ty way) values
                         address stays)
                       changes))
@@ -479,14 +479,14 @@ mod _ (it : Run) where
               λ (op : Op) (listed : IsIn op outgoing) (key : is_parameter_key (key_of op) ≡ true).
                 sent_word it from outgoing (parameter_keys stack) regs words op is_at.go_out
                   (parameters_are_keys stack) sent listed (key_is_among outgoing op listed key) in
-            let room : result ≡ by_address
+            let rom : result ≡ by_address
                 → (word_in places words (in_register R11) ≡ some address)
                   × IsAboveCallee (this it) now bytes (range address (padded size))
                   × ((other : ℕ)
                       → in_range (range address (padded size)) other ≡ true
                       → IsOwn (this it) now other) =
               λ lends.
-                let (op, (listed, key), mark, points, lendable) = has.has_room lends in
+                let (op, (listed, key), mark, points, lendable) = has.has_rom lends in
                 let (there, unmarked) =
                   pointed now regs bytes places words op mark address
                     (is_sent op (in_front front staged op listed) (rw key)) points in
@@ -512,13 +512,13 @@ mod _ (it : Run) where
                     is_sent op (in_back front staged op listed) (orderly.keys op listed))
                   has.are_staged _ ways)
                 (λ lends.
-                  let (there, above, _) = room (sym returns ∙ lends) in
-                  (there, room_is_above (this it) now bytes ty address size has_size above))
+                  let (there, above, _) = rom (sym returns ∙ lends) in
+                  (there, rom_is_above (this it) now bytes ty address size has_size above))
                 λ other is_lent.
                   let (lends, inside) =
                     lent_is_inside (this it) now bytes ty address size has_size callee way values
                       result other returns is_lent in
-                  (room lends).2 other inside))
+                  (rom lends).2 other inside))
           λ regs bytes own words later new (shows, given) lends passed since returned.
             rest regs bytes own words later new shows.1.has_base given
               (λ is_lent i inside.

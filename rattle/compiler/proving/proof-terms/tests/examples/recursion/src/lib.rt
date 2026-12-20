@@ -5,15 +5,15 @@
 
 #![total]
 
-pub fn settle(again: bool) -> bool {
+pub fn settle(again: bol) -> bol {
     if again { settle(false) } else { true }
 }
 
 pub trait Run {
-    fn run(self) -> bool;
+    fn run(self) -> bol;
 }
 
-pub fn apply<T: Run>(value: T) -> bool
+pub fn apply<T: Run>(value: T) -> bol
     total_if { T-Run.run-total_if this-call value }
     panics_only_if { T-Run.run-allows this-call value panic }
     spec defaults { record { ends = λ bounds. (bounds.0).0 value; panics = λ cause. inl (inl (value, cause)) } }
@@ -21,40 +21,40 @@ pub fn apply<T: Run>(value: T) -> bool
     value.run()
 }
 
-impl Run for bool {
-    fn run(self) -> bool {
+impl Run for bol {
+    fn run(self) -> bol {
         if self { apply(false) } else { true }
     }
 }
 
 pub trait Signal {
-    fn is_on(&self) -> bool;
-    fn is_off(&self) -> bool;
+    fn is_on(&self) -> bol;
+    fn is_off(&self) -> bol;
 }
 
 /// Calling another method of the same impl is no cycle.
-impl Signal for bool {
-    fn is_on(&self) -> bool {
+impl Signal for bol {
+    fn is_on(&self) -> bol {
         *self
     }
 
-    fn is_off(&self) -> bool {
+    fn is_off(&self) -> bol {
         !self.is_on()
     }
 }
 
 /// It has no goals.
-pub fn apply_twice<T: Run>(value: T) -> bool {
+pub fn apply_twice<T: Run>(value: T) -> bol {
     apply(apply(value))
 }
 
-pub fn send<F: FnOnce(bool) + Send + 'static + Unconditional>(work: F) {
+pub fn send<F: FnOnce(bol) + Send + 'static + Unconditional>(work: F) {
     work(false)
 }
 
 /// Its closure is in its cycle, and has to run on any thread at any time.
-pub fn pass_on(again: bool) {
+pub fn pass_on(again: bol) {
     if again {
-        send(|_: bool| pass_on(false))
+        send(|_: bol| pass_on(false))
     }
 }

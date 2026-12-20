@@ -6,8 +6,8 @@
 mod Statics {𝓁} where
 from Prim.Native.Nat use zero, ℕ, ◌+◌, ◌^◌
 from RattleAssertions.Assertion {𝓁} use Resources
-from RattleContracts.Proofs.Loading {𝓁} use HaveAddresses, IsAddress, bytes_for, static_points
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Loading {𝓁} use HaveAddresses, IsAddress, bytes_for, static_points
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Context use Context, concrete, has_type, type_layout
 from RattleDenotation.Expressions use pointer_to, scalar_value
 from RattleDenotation.Program use Program
@@ -25,7 +25,7 @@ from RattleLanguage.Syntax use
     next_constant, no_constants, repeat_constant, scalar_constant, static_constant, table_constant
 from RattleLanguage.Target use PointerSize, Target, bits32, bits64, signed_word, unsigned_word
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, array_of, concrete_type, instance_of, lookup, same_type,
+    Concrete, Declarations, Environment, array_of, concrete_type, instance_of, lokup, same_type,
     variants_of
 from RattleLanguage.Value use
     Callee, Pointer, Value, Values, aggregate, from_bits, next_value, ptr, to_function, to_table,
@@ -49,13 +49,13 @@ from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Ambient {𝓁} use fstatic
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Loading {𝓁} use context_with, terms_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, update, ◌>>=◌, ◌>>◌
-from native.Bool use eqb, leb, ltb
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, update, ◌>>=◌, ◌>>◌
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -69,7 +69,7 @@ bound_in none _ b e = absurd (none-ne-some b e)
 same_contents : {A : Type 0} {a b : A} → ◌≡◌ {A = Option A} (some a) (some b) → a ≡ b
 same_contents {a} e = ap (or_else a) e
 
-kept_if : {A : Type 0} (test : Bool) (a b : A) → only_if test a ≡ some b → (test ≡ true) × (a ≡ b)
+kept_if : {A : Type 0} (test : Bol) (a b : A) → only_if test a ≡ some b → (test ≡ true) × (a ≡ b)
 kept_if true _ _ e = (refl, same_contents e)
 kept_if false _ b e = absurd (none-ne-some b e)
 
@@ -81,7 +81,7 @@ small_word : (size : PointerSize) (bits : ℕ)
 small_word bits32 bits small = grind_qf
 small_word bits64 bits small = grind_qf
 
-signed_word_is : (size : PointerSize) (bits : ℕ) (is_small : Bool)
+signed_word_is : (size : PointerSize) (bits : ℕ) (is_small : Bol)
     → let u = signed_word (of_size size) in
       ltb bits (2 ^ 31) ≡ is_small
       → (is_small || leb (2 ^ 32) bits) ≡ true
@@ -156,10 +156,10 @@ mod _ (P : Program) (placement : Placement P.declarations.target) (own : StaticI
   table_denotes none _ _ = tt
 
   abbrev IsDenoted : Constant → Value → Type 0
-  IsDenoted = Denotes C.declarations.target placed (lookup C.environment)
+  IsDenoted = Denotes C.declarations.target placed (lokup C.environment)
 
   abbrev AreDenoted : Constants → Values → Type 0
-  AreDenoted = AllDenote C.declarations.target placed (lookup C.environment)
+  AreDenoted = AllDenote C.declarations.target placed (lokup C.environment)
 
   mutual
     denotes : (k : Constant) (v : Value)
@@ -190,8 +190,8 @@ mod _ (P : Program) (placement : Placement P.declarations.target) (own : StaticI
         ∙ (λ i. some (pointer_into (same_block i) (no_offset i)))
         ∙ ap (λ w. some (pointer_of w)) (same_contents n.2)
     denotes (function_constant id terms) v e =
-        code_denotes id (traverse (lookup C.environment) terms) v e
-    denotes (table_constant term) v e = table_denotes (lookup C.environment term) v e
+        code_denotes id (traverse (lokup C.environment) terms) v e
+    denotes (table_constant term) v e = table_denotes (lokup C.environment term) v e
     denotes _ _ _ = tt
 
     all_denote : (ks : Constants) (values : Values)
@@ -229,10 +229,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Program) (placement : Placement
         bind {B = Concrete × Value} a λ d. bind b λ w. some (d, w)
     let denoted = λ (target : Target) (E : Witnesses).
         Denotes target S.machine.static_pointer E s.mir.initial v.0
-    let same_terms : witnesses_of P.declarations s.mir ≡ lookup it.environment =
-        λ i term. bind (it.terms i) λ e. lookup e term
+    let same_terms : witnesses_of P.declarations s.mir ≡ lokup it.environment =
+        λ i term. bind (it.terms i) λ e. lokup e term
     p ← obtain "bytes" (
-        choosing _ it (give are_placed)
+        chosing _ it (give are_placed)
         ⨾ static_points {c = c.0} {v = v.0} P placement s.mir same_types (
             ap (λ o. bind o λ e. paired (typed_by e) (evaluated e)) it.terms ∙ λ i.
             paired (c.1 i) (v.1 i)))
@@ -250,11 +250,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (P : Program) (placement : Placement
 
 -- ---- Its bytes
 
-abbrev pub is_there_with : {A : Type 0} → Option A → (A → Bool) → Bool
+abbrev pub is_there_with : {A : Type 0} → Option A → (A → Bol) → Bol
 is_there_with (some a) test = test a
 is_there_with none _ = false
 
-pub there_with : {A : Type 0} (o : Option A) (test : A → Bool)
+pub there_with : {A : Type 0} (o : Option A) (test : A → Bol)
     → is_there_with o test ≡ true
     → (a : A) × (o ≡ some a) × (test a ≡ true)
 there_with (some a) _ e = (a, refl, e)
@@ -263,7 +263,7 @@ there_with none _ e = absurd (cc only e)
 -- Encoding an address reads it, and encoding a repeat takes a step for each element. So a constant
 -- that has either is checked by its types.
 abbrev mutual
-  pub goes_by_type : Constant → Bool
+  pub goes_by_type : Constant → Bol
   goes_by_type (static_constant _ _) = true
   goes_by_type (function_constant _ _) = true
   goes_by_type (table_constant _) = true
@@ -271,7 +271,7 @@ abbrev mutual
   goes_by_type (aggregate_constant _ _ ks) = any_goes_by_type ks
   goes_by_type _ = false
 
-  pub any_goes_by_type : Constants → Bool
+  pub any_goes_by_type : Constants → Bol
   any_goes_by_type no_constants = false
   any_goes_by_type (next_constant k ks) = goes_by_type k || any_goes_by_type ks
 
@@ -331,14 +331,14 @@ copies_fill D (array_of each n) count element v e typed =
         (copies_typed ⦃D = D⦄ each n v (subst (λ d. HasType ⦃D = D⦄ d v) (sym it.1) typed)))
 copies_fill _ _ _ element _ e _ = absurd (none-ne-some element e)
 
-mod _ (P : Program) (placement : Placement P.declarations.target) (is_static : StaticId → Bool)
+mod _ (P : Program) (placement : Placement P.declarations.target) (is_static : StaticId → Bol)
     (inside : StaticId) (C : Context) where
-  abbrev pub encodes_as : Concrete → Constant → Bool
+  abbrev pub encodes_as : Concrete → Constant → Bol
   encodes_as c k =
       is_there_with (value_of_constant P placement inside C k) (checks_as ⦃D = P.declarations⦄ c)
 
   abbrev mutual
-    pub constant_is : Concrete → Constant → Bool
+    pub constant_is : Concrete → Constant → Bol
     constant_is c (aggregate_constant ty n ks) =
         cond (any_goes_by_type ks)
           (is_there_with (concrete C ty) (λ own. same_type own c)
@@ -349,29 +349,29 @@ mod _ (P : Program) (placement : Placement P.declarations.target) (is_static : S
         && is_there_with (element_type P.declarations c count) λ element. constant_is element k
     constant_is c (static_constant id zero) = same_type non_null_type c && is_static id
     constant_is c (function_constant _ terms) =
-        same_type non_null_type c && is_there_with (traverse (lookup C.environment) terms) λ _. true
+        same_type non_null_type c && is_there_with (traverse (lokup C.environment) terms) λ _. true
     constant_is c (table_constant term) =
-        same_type non_null_type c && is_there_with (lookup C.environment term) λ _. true
+        same_type non_null_type c && is_there_with (lokup C.environment term) λ _. true
     constant_is c k = encodes_as c k
 
-    pub constants_are : List Concrete → Constants → Bool
+    pub constants_are : List Concrete → Constants → Bol
     constants_are [] no_constants = true
     constants_are (c ∷ types) (next_constant k ks) = constant_is c k && constants_are types ks
     constants_are _ _ = false
 
-abbrev pub has_static : Program → StaticId → Bool
+abbrev pub has_static : Program → StaticId → Bol
 has_static P id = is_there_with (position_of id P.statics) λ _. true
 
 mod _ (P : Program) (placement : Placement P.declarations.target) where
-  abbrev pub is_typed_among : (is_static : StaticId → Bool) → Static → Bool
+  abbrev pub is_typed_among : (is_static : StaticId → Bol) → Static → Bol
   is_typed_among is_static s = is_there_with (terms_of P placement s) λ e.
       let C = context_with P placement e in
       is_there_with (concrete C s.type) λ c. constant_is P placement is_static s.id C c s.initial
 
-  abbrev pub is_typed_static : Static → Bool
+  abbrev pub is_typed_static : Static → Bol
   is_typed_static = is_typed_among (has_static P)
 
-  abbrev pub has_bytes : Static → Bool
+  abbrev pub has_bytes : Static → Bol
   has_bytes s =
       is_some (bind (terms_of P placement s) (bytes_for P placement (initial_bytes P placement) s))
 
@@ -473,7 +473,7 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
                 (same_type_equal non_null_type c each.0)
                 (non_null_typed ⦃D = P.declarations⦄ p (omega only it.0) (omega only it.1)))
         constant_typed (function_constant id terms) c e =
-            let found = traverse (lookup C.environment) terms in
+            let found = traverse (lokup C.environment) terms in
             let each = both_true (same_type non_null_type c) (is_there_with found λ _. true) e in
             let all = there_with found (λ _. true) each.1 in
             let at = λ (f : Callee).
@@ -487,7 +487,7 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
                 (non_null_typed ⦃D = P.declarations⦄ (pointer_of (at f)) (omega only n.1)
                   (omega only (n.1, space_at_least P.declarations.target))))
         constant_typed (table_constant term) c e =
-            let found = lookup C.environment term in
+            let found = lokup C.environment term in
             let each = both_true (same_type non_null_type c) (is_there_with found λ _. true) e in
             let w = there_with found (λ _. true) each.1 in
             let at = λ (witness : Concrete).

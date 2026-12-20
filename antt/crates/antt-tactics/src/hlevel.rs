@@ -12,7 +12,7 @@ use crate::lemma::{Arg, Lemma, argument_of};
 use crate::no::{Class, Part};
 use crate::rules::{Fact, Given as Term, Listed, Lists, Taken, Unopened};
 use crate::search::fit::{Instance, Rule};
-use crate::search::proof::Proof;
+use crate::search::prof::Prof;
 use crate::search::seeker::{Ending, Seeker};
 use crate::search::{List, determined};
 use crate::{Given, Made, No, Res, Tc};
@@ -55,7 +55,7 @@ pub fn of_one_level(tc: &mut Tc, cx: Cx, one: Val, other: Val) -> Option<(Val, V
 }
 
 /// Whether the type says a level under its binders.
-pub fn says_a_level(tc: &mut Tc, cx: Cx, ty: Val) -> bool {
+pub fn says_a_level(tc: &mut Tc, cx: Cx, ty: Val) -> bol {
     tc.level_under(cx, ty, 2).is_some()
 }
 
@@ -73,8 +73,8 @@ struct Failed {
     goal: Tm,
     /// the types of the variables that were bound there
     bound: Vec<Tm>,
-    /// under its two binders too
-    inside: bool,
+    /// under its two binders to
+    inside: bol,
     /// the innermost step around it that barred a goal on the way: the failure holds while that does
     owed_to: Option<usize>,
 }
@@ -87,7 +87,7 @@ struct Bound {
     wants: Vec<Ending>,
 }
 
-/// A proof, or the statement that is left.
+/// A prof, or the statement that is left.
 type Came = Res<Result<Val, Tm>>;
 /// The goals from which a row of steps across leads here; `None`: no rule is applied that leaves a premise.
 type Since<'s> = Option<&'s [Val]>;
@@ -108,15 +108,15 @@ struct Search {
     row: Vec<(Val, Option<Val>)>,
     /// where those of the innermost row begin
     row_from: usize,
-    met_again: bool,
+    met_again: bol,
     deciding: Vec<(Val, Step)>,
     /// whether [`Search::by_discrete`] is tried, and whether it was wanted
-    by_discrete: (bool, bool),
+    by_discrete: (bol, bol),
     barred_by: Vec<usize>,
     /// the rules that have failed at a premise that leads aside
     cut_at: Vec<usize>,
-    /// such a premise is looked at again in normal form
-    normal_forms: bool,
+    /// such a premise is loked at again in normal form
+    normal_forms: bol,
 }
 
 impl Seeker<'_, '_, '_> {
@@ -124,7 +124,7 @@ impl Seeker<'_, '_, '_> {
         self.tc.end_of(ty, self.tc.cx.depth)
     }
 
-    fn decides(&mut self, ty: Val) -> bool {
+    fn decides(&mut self, ty: Val) -> bol {
         let its = self.end_of(ty);
         self.tc
             .dec()
@@ -132,7 +132,7 @@ impl Seeker<'_, '_, '_> {
     }
 
     /// What those premises end in that say no level.
-    fn wants(&mut self, args: &[Arg], premise: &[bool]) -> Vec<Ending> {
+    fn wants(&mut self, args: &[Arg], premise: &[bol]) -> Vec<Ending> {
         let premises = args
             .iter()
             .zip(premise)
@@ -228,7 +228,7 @@ impl Seeker<'_, '_, '_> {
         Ok(fitted.map(|fitted| (made[0], fitted)))
     }
 
-    /// What makes of a proof of `rest` the constant function from `dom`: a call, so that the proof stands under no binder.
+    /// What makes of a prof of `rest` the constant function from `dom`: a call, so that the prof stands under no binder.
     fn always(&mut self, dom: Val, rest: Val) -> Option<Val> {
         let kan = |ty| {
             if let antt_values::Sort::Kan(l) = self.tc.m.sort_of(self.cx.depth, ty) {
@@ -245,11 +245,11 @@ impl Seeker<'_, '_, '_> {
 }
 
 impl Search {
-    fn serves(&self, j: usize) -> bool {
+    fn serves(&self, j: usize) -> bol {
         self.bound[j].ends_in.is_none_or(|its| self.is_wanted(its))
     }
 
-    fn is_wanted(&self, its: Ending) -> bool {
+    fn is_wanted(&self, its: Ending) -> bol {
         self.wanted.iter().any(|it| it.may_agree(its))
     }
 
@@ -260,8 +260,8 @@ impl Search {
             .collect()
     }
 
-    /// Whether the goal has failed where each variable that may prove something now was bound too, and each that is named was bound at the same place.
-    fn failed_before(&mut self, seeker: &mut Seeker, goal: Tm, inside: bool) -> bool {
+    /// Whether the goal has failed where each variable that may prove something now was bound to, and each that is named was bound at the same place.
+    fn failed_before(&mut self, seeker: &mut Seeker, goal: Tm, inside: bol) -> bol {
         let met = |it: &&Failed| it.goal == goal && (it.inside || !inside);
         if !self.failed.iter().any(|it| met(&it)) {
             return false;
@@ -301,7 +301,7 @@ impl Search {
         holds.is_some()
     }
 
-    fn fails(&mut self, seeker: &mut Seeker, goal: Tm, inside: bool, from: usize) {
+    fn fails(&mut self, seeker: &mut Seeker, goal: Tm, inside: bol, from: usize) {
         let owed_to = self.barred_by[from..]
             .iter()
             .copied()
@@ -317,7 +317,7 @@ impl Search {
     }
 
     /// Whether the step is under way at this type. To want `Discrete T` where it has been entered is to go round.
-    fn bars(&mut self, seeker: &mut Seeker, (ty, step): (Val, Step)) -> bool {
+    fn bars(&mut self, seeker: &mut Seeker, (ty, step): (Val, Step)) -> bol {
         let same = |it| it == step || (it, step) == (Step::Entering, Step::ByDiscrete);
         let at = self
             .deciding
@@ -335,8 +335,8 @@ impl Search {
 
     fn prove(&mut self, seeker: &mut Seeker, goal: Val, since: Since) -> Came {
         seeker.tc.m.deeper();
-        if let Some(proof) = seeker.closes(goal) {
-            return Ok(Ok(proof.val));
+        if let Some(prof) = seeker.closes(goal) {
+            return Ok(Ok(prof.val));
         }
         let from = self.barred_by.len();
         let Some((ty, level)) = seeker.tc.level_of(seeker.cx, goal) else {
@@ -399,7 +399,7 @@ impl Search {
         let came = self.prove(seeker, statement, Some(&[]))?;
         self.decided();
         Ok(came
-            .map(|proof| seeker.tc.m.apps(proof, [a, b]))
+            .map(|prof| seeker.tc.m.apps(prof, [a, b]))
             .map_err(|other| {
                 if left == seeker.written(goal) {
                     other
@@ -480,7 +480,7 @@ impl Search {
         since: Since,
         attempt: fn(&mut Self, &mut Seeker, Val, Since) -> Came,
     ) -> Came {
-        loop {
+        lop {
             let had = self.row.len();
             self.met_again = false;
             let came = attempt(self, seeker, goal, since)?;
@@ -500,9 +500,9 @@ impl Search {
                 .iter()
                 .map(|&it| (it, None))
                 .chain(self.row[self.row_from..].iter().copied());
-            if let Some((_, proof)) = met.find(|it| seeker.converts(goal, it.0)) {
-                self.met_again |= proof.is_none();
-                return Ok(proof.ok_or_else(|| seeker.written(goal)));
+            if let Some((_, prof)) = met.find(|it| seeker.converts(goal, it.0)) {
+                self.met_again |= prof.is_none();
+                return Ok(prof.ok_or_else(|| seeker.written(goal)));
             }
         }
         let told = seeker.told(goal);
@@ -532,7 +532,7 @@ impl Search {
         };
         self.row.extend(in_a_row.then_some((goal, came.ok())));
         match came {
-            Ok(proof) if since.is_some() => self.proved.push((told, self.bound.len(), proof)),
+            Ok(prof) if since.is_some() => self.proved.push((told, self.bound.len(), prof)),
             Err(_) if since.is_some() && !in_a_row => self.fails(seeker, told, false, from),
             _ => {}
         }
@@ -652,8 +652,8 @@ impl Search {
                 if anew.is_some() {
                     self.decided();
                 }
-                if let Ok(proof) = proved {
-                    fitted.fill(Proof::plain(proof));
+                if let Ok(prof) = proved {
+                    fitted.fill(Prof::plain(prof));
                     continue;
                 }
                 self.cut_at.extend(since.is_none().then_some(number));
@@ -668,8 +668,8 @@ impl Search {
                 left.splice(at..at, inside);
                 continue 'rules;
             }
-            if let Some(proof) = seeker.made(fitted) {
-                return Ok(Ok(proof.val));
+            if let Some(prof) = seeker.made(fitted) {
+                return Ok(Ok(prof.val));
             }
         }
         // at a statement that is no path, a premise that ends in one is a side road
@@ -717,7 +717,7 @@ fn unopened(
     entry: usize,
     ty: Val,
     levels: Rc<[u32]>,
-    in_brackets: Rc<[bool]>,
+    in_brackets: Rc<[bol]>,
 ) -> Unopened {
     Unopened {
         lemma,
@@ -751,7 +751,7 @@ fn anew<'f>(tc: &mut Tc, facts: impl Iterator<Item = &'f Fact>, givens: &[Term])
 }
 
 /// A listed term has settled an argument of the lemma.
-fn is_a_copy(it: &Fact) -> bool {
+fn is_a_copy(it: &Fact) -> bol {
     it.of.settled.iter().any(Option::is_some)
 }
 
@@ -782,7 +782,7 @@ fn standing_in<T>(tc: &mut Tc, cx: Cx, work: impl FnOnce(&mut Tc) -> T) -> T {
 }
 
 /// Of another tactic's entries, those that are no functions or end in a level. Each: the lemma, its brackets, its type at level 0, how many levels it has of its own.
-pub fn rules_of(tc: &mut Tc, cx: Cx, entries: &[(Lemma, Rc<[bool]>, Val, usize)]) -> Option<Rules> {
+pub fn rules_of(tc: &mut Tc, cx: Cx, entries: &[(Lemma, Rc<[bol]>, Val, usize)]) -> Option<Rules> {
     standing_in(tc, cx, |tc| {
         let mut heads = Vec::new();
         for (lemma, in_brackets, at_0, own) in entries.iter().cloned() {
@@ -806,32 +806,32 @@ pub fn rules_of(tc: &mut Tc, cx: Cx, entries: &[(Lemma, Rc<[bool]>, Val, usize)]
 
 pub fn by_these_rules(tc: &mut Tc, cx: Cx, rules: &Rules, goal: Val) -> Option<Tm> {
     standing_in(tc, cx, |tc| {
-        proof(tc, (Vec::new(), Rc::default()), rules.clone(), goal, false).ok()
+        prof(tc, (Vec::new(), Rc::default()), rules.clone(), goal, false).ok()
     })
 }
 
 pub fn hlevel(tc: &mut Tc, given: Given) -> Res<Made> {
     let list = List::read(tc, &given, true)?;
     determined(tc, "hlevel-goal-is-not-determined")?;
-    // a lemma that a listed term has settled is wanted at other terms too
+    // a lemma that a listed term has settled is wanted at other terms to
     let plain = anew(tc, list.facts.iter().filter(|it| is_a_copy(it)), &[]);
     let rules = and_its_own(tc, [&list.facts[..], &plain].concat());
     // (what is spelled as it is wanted comes first)
     let (listed, notes) = ((list.givens, list.listed), tc.notes.len());
-    let mut found = proof(tc, listed.clone(), rules.clone(), tc.goal, true);
-    if found.as_ref().is_err_and(|no| no.looked()) && tc.turns_to_eta() {
+    let mut found = prof(tc, listed.clone(), rules.clone(), tc.goal, true);
+    if found.as_ref().is_err_and(|no| no.loked()) && tc.turns_to_eta() {
         tc.notes.truncate(notes);
-        found = proof(tc, listed, rules, tc.goal, true);
+        found = prof(tc, listed, rules, tc.goal, true);
     }
     found.map(Made::of)
 }
 
-fn proof(
+fn prof(
     tc: &mut Tc,
     (givens, entries): (Vec<Term>, Rc<[Listed]>),
     Rules(facts, listed): Rules,
     goal: Val,
-    heard: bool,
+    heard: bol,
 ) -> Res<Tm> {
     let (cx, has) = (
         tc.cx,
@@ -849,7 +849,7 @@ fn proof(
         it.peels,
         it.by_normal_forms,
         it.keeps_the_listed,
-        it.looks_up,
+        it.loks_up,
     ) = (true, false, true, true, false);
     let (seeker, mut s) = (
         &mut Seeker::new(tc, &mut rules, cx),
@@ -897,14 +897,14 @@ fn proof(
     // a code is a value that text may read, so it keeps the shape of the row
     let (in_a_row, mut copied) = (!a_level && !seeker.decides(goal), false);
     (s.cases.a_level, s.cases.in_a_row) = (a_level, in_a_row);
-    let left = loop {
+    let left = lop {
         let left = match s.prove(seeker, goal, Some(&[]))? {
-            Ok(proof) => {
+            Ok(prof) => {
                 let tc = &mut *seeker.tc;
                 if (!a_level || its.0 == 0) && (tc.read_by_others() || tc.stands.unfoldable) {
                     tc.note(tc.at, "hlevel-is-read-by-others", Vec::new());
                 }
-                return Ok(tc.m.quote_at(cx, proof, goal));
+                return Ok(tc.m.quote_at(cx, prof, goal));
             }
             Err(left) => left,
         };
@@ -955,7 +955,7 @@ fn proof(
         s.failed.clear();
     };
     let no = No::new(
-        Kind::NoProofFound,
+        Kind::NoProfFound,
         Class::NothingFound,
         "hlevel-no-evidence",
         seeker.tc.at,
@@ -991,15 +991,15 @@ fn proof(
     if !seeker.tc.advises() {
         return Err(no);
     }
-    // a proof that goes by how the goal is written
+    // a prof that goes by how the goal is written
     (seeker.rules.search.by_normal_forms, s.normal_forms) = (false, false);
     s.failed.clear();
     Err(match s.prove(seeker, goal, Some(&[]))? {
-        Ok(proof) => no.with(
+        Ok(prof) => no.with(
             "@more",
             Part::Form(
                 "hlevel-a-lemma-fits-as-written",
-                vec![("proof", Part::Val(cx, proof))],
+                vec![("prof", Part::Val(cx, prof))],
             ),
         ),
         Err(_) => no,

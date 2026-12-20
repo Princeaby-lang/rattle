@@ -1,6 +1,6 @@
 # The front end's reference
 
-This is a second front end, which translates source to MIR. It doesn't define the language. It has to accept the compiler, for the bootstrap, and follows the rest of the language as a best effort. It's written in AnTT to be read, and prefers a plain rule to a fast one. Its MIR should behave like the compiler's, but isn't the same text.
+This is a second front end, which translates source to MIR. It doesn't define the language. It has to accept the compiler, for the botstrap, and follows the rest of the language as a best effort. It's written in AnTT to be read, and prefers a plain rule to a fast one. Its MIR should behave like the compiler's, but isn't the same text.
 
 `RULES.md` gives some of its rules in prose.
 
@@ -19,7 +19,7 @@ Read `src/Types.antt` first, and then `Program/Crates`, the entry point. The rul
 | What does a macro write? | `Macros/Expansion` | `output_of` |
 | Which borrows last for ever? | `Typing/Promotion` | `is_promoted` |
 | Which impls may meet a bound? | `Traits/Candidates` | `candidates` |
-| Which of them does? | `Traits/Solving` | `choose` |
+| Which of them does? | `Traits/Solving` | `chose` |
 | In what order are types inferred? | `Typing/Bodies` | `infer` |
 | Which method is called? | `Typing/Members` | `method_of` |
 | Which coercion applies? | `Typing/Coercions` | `coerce` |
@@ -76,7 +76,7 @@ The reference translates these wrongly:
 - A derive doesn't bound a field's associated type, such as `T::Item`.
 - In the dialect, a `dyn Fn` lacks `Unconditional`, and a struct that has `I: Iterator` also needs `I::Item: Drop`.
 - Three calls in `../tests/language/macros/rules` take another rule: two of `takes_block!`, and `is_dollar_crate!`.
-- In the dialect, comparisons and hashing are still the traits with laws, and not the loose ones. So stage 0 refuses code that needs the loose ones.
+- In the dialect, comparisons and hashing are still the traits with laws, and not the lose ones. So stage 0 refuses code that needs the lose ones.
 - In a constant, a closure with no captures that is borrowed as a `dyn Fn` becomes a function pointer. The reference keeps the closure.
 - `#[track_caller]` is ignored, so a panic has no location.
 - `main` skips std's `enter_main` and `leave_main`, so what it prints isn't buffered.
@@ -94,9 +94,9 @@ The reference translates these wrongly:
 
 ## Programs with no verdict
 
-Of the failures in `Prelude/Failures`, only `invalid` says that a program is wrong. Some valid forms get it too, such as a closure or a constructor as a function pointer, an item in an inner block, an `async` block, `(a, _) = ..`, a program's own `Index` on an array, and cloning a closure that isn't `Copy`. So do most of the built-in macros, such as `concat!`, and those that use them, such as `debug_assert!`.
+Of the failures in `Prelude/Failures`, only `invalid` says that a program is wrong. Some valid forms get it to, such as a closure or a constructor as a function pointer, an item in an inner block, an `async` block, `(a, _) = ..`, a program's own `Index` on an array, and cloning a closure that isn't `Copy`. So do most of the built-in macros, such as `concat!`, and those that use them, such as `debug_assert!`.
 
-`no_fuel` means that a recursion went too deep, and `internal_error` is a bug here. `undecided` means that the rule is too subtle to state briefly, or isn't written yet, which is so for:
+`no_fuel` means that a recursion went to deep, and `internal_error` is a bug here. `undecided` means that the rule is to subtle to state briefly, or isn't written yet, which is so for:
 
 **Names**
 

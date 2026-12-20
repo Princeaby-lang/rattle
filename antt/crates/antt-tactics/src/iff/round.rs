@@ -16,7 +16,7 @@ use antt_values::{Cx, Labels, Map, Name, Node, Scope, Set, Sort, Tm, Val, View};
 
 /// What a round of ↔ steps gives.
 pub struct Mapped {
-    /// A checked function with its type ascribed: from what is left to what stood, or, `forward`, the other way.
+    /// A checked function with its type ascribed: from what is left to what stod, or, `forward`, the other way.
     pub map: Tm,
     pub left: Val,
     pub fired: Vec<Fired>,
@@ -29,7 +29,7 @@ pub fn round(
     tc: &mut Tc,
     rules: &mut Rules,
     (cx, ty): (Cx, Val),
-    forward: bool,
+    forward: bol,
 ) -> Res<Option<Result<Mapped, Refused>>> {
     let mut walk = Walk {
         rules,
@@ -47,15 +47,15 @@ pub fn round(
     let (map, step) = (carry::function(tc, &walk.steps, k, forward), &walk.steps[k]);
     let (left, typed) = (step.left, step.typed);
     let (fired, ways) = (carry::fired(walk.steps, k), walk.ways);
-    let stood = tc.m.quote(cx, ty);
+    let stod = tc.m.quote(cx, ty);
     let [from, to] = match forward {
-        true => [stood, left],
-        false => [left, stood],
+        true => [stod, left],
+        false => [left, stod],
     };
     let to = tc.m.shift(to, 1);
     let arrow = tc.m.out().pi(Name(0), from, to);
     if !typed {
-        // (what stood is typed already)
+        // (what stod is typed already)
         let refused = match tc.sort(cx, left) {
             Ok(_) => {
                 let arrow = tc.m.eval_in(cx.env, arrow);
@@ -83,7 +83,7 @@ pub fn round(
 
 /// The function of a round applied to a term, written as a `let`, so that the kernel forms no function type and checks the term against
 /// a stated type. `infers`: the result has to tell its type.
-pub fn applied(tc: &mut Tc, map: Tm, term: Tm, infers: bool) -> Tm {
+pub fn applied(tc: &mut Tc, map: Tm, term: Tm, infers: bol) -> Tm {
     let Node::The(arrow, f) = tc.m.node(map) else {
         unreachable!("the function of a round")
     };
@@ -115,7 +115,7 @@ pub struct Walk<'r> {
     ways: Vec<(Way, usize)>,
     inside: usize,
     /// nothing has been rewritten yet
-    first: bool,
+    first: bol,
 }
 
 impl Walk<'_> {
@@ -134,12 +134,12 @@ impl Walk<'_> {
             self.rules.kept.asked += 1;
             return Ok(known);
         }
-        let asked = (self.rules.kept.asked, tc.look_ups());
+        let asked = (self.rules.kept.asked, tc.lok_ups());
         let around = std::mem::replace(&mut self.inside, self.ways.len());
         self.ways.push((way, around));
         let came = self.anew(tc, cx, ty, way)?;
         self.inside = around;
-        if came.is_none() && asked == (self.rules.kept.asked, tc.look_ups()) {
+        if came.is_none() && asked == (self.rules.kept.asked, tc.lok_ups()) {
             self.quiet.insert(folded);
         } else {
             self.seen.insert((folded, cx.env.list), came);
@@ -184,7 +184,7 @@ impl Walk<'_> {
                 continue;
             };
             let left = match equations[n].gives {
-                Gives::Proof => unit(tc, at),
+                Gives::Prof => unit(tc, at),
                 _ => Some(tc.m.quote(at.cx, by.to)),
             };
             if let Some(left) = left {
@@ -203,7 +203,7 @@ impl Walk<'_> {
         (by, left): (Instance, Tm),
         beneath: Vec<usize>,
     ) -> usize {
-        let (it, proof) = (&self.rules.has.equations[equation], by.proof);
+        let (it, prof) = (&self.rules.has.equations[equation], by.prof);
         self.first = false;
         let (own, around) = self.ways[self.inside];
         let fired = Fired {
@@ -216,8 +216,8 @@ impl Walk<'_> {
             end: Tm::default(),
         };
         let by = By::Lemma {
-            proof,
-            pair: it.gives != Gives::Proof,
+            prof,
+            pair: it.gives != Gives::Prof,
             turned: it.back,
             fired: fired.into(),
             beneath,
@@ -225,12 +225,12 @@ impl Walk<'_> {
         self.step((at.cx, at.v), left, by)
     }
 
-    fn step(&mut self, (cx, stood): (Cx, Val), left: Tm, by: By) -> usize {
+    fn step(&mut self, (cx, stod): (Cx, Val), left: Tm, by: By) -> usize {
         let typed = |beneath: &[usize]| beneath.iter().all(|&k| self.steps[k].typed);
         let typed = matches!(&by, By::Lemma { pair: true, beneath, .. } if typed(beneath));
         self.steps.push(Step {
             cx,
-            stood,
+            stod,
             left,
             by,
             typed,
@@ -239,8 +239,8 @@ impl Walk<'_> {
     }
 
     /// What is left of a part, or the part as it stands.
-    fn left(&self, tc: &mut Tc, (part, cx, stood): (Part, Cx, Val)) -> Tm {
-        part.map_or_else(|| tc.m.quote(cx, stood), |k| self.steps[k].left)
+    fn left(&self, tc: &mut Tc, (part, cx, stod): (Part, Cx, Val)) -> Tm {
+        part.map_or_else(|| tc.m.quote(cx, stod), |k| self.steps[k].left)
     }
 
     fn arrow(&mut self, tc: &mut Tc, cx: Cx, ty: Val, way: Way) -> Res<Part> {
@@ -254,7 +254,7 @@ impl Walk<'_> {
         // (a blank's text takes all the variables around it, though its solution may name none)
         let is_named = to.is_some_and(|k| named(tc, self.steps[k].left))
             || tc.mentions_its_variable(pi)
-                && (!tc.m.terms.rooted(tc.m.text_in(pi)) || {
+                && (!tc.m.terms.roted(tc.m.text_in(pi)) || {
                     let written = tc.m.quote(inner, cod);
                     named(tc, written)
                 });
@@ -338,8 +338,8 @@ impl Walk<'_> {
         if parts.iter().all(Option::is_none) {
             return Ok(None);
         }
-        let under_those_before = |((part, (at, stood)), depth): ((_, (Cx, _)), u32)| {
-            let it = self.left(tc, (part, at, stood));
+        let under_those_before = |((part, (at, stod)), depth): ((_, (Cx, _)), u32)| {
+            let it = self.left(tc, (part, at, stod));
             tc.m.shift(it, depth - at.depth)
         };
         let all = parts.iter().copied().zip(places).zip(cx.depth..);
@@ -398,7 +398,7 @@ fn unit(tc: &mut Tc, at: &Place) -> Option<Tm> {
     let Sort::Kan(level) = tc.m.sort_of(at.cx.depth, at.v) else {
         return None;
     };
-    let unit = tc.m.record_id(tc.looks.prim()?.unit);
+    let unit = tc.m.record_id(tc.loks.prim()?.unit);
     let levels = tc.m.levels(&[level]);
     Some(tc.m.reference(Node::Record(unit, levels)))
 }

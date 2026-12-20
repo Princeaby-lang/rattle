@@ -14,7 +14,7 @@ pub enum Guess {
     Calls,
     /// two eliminators are stuck on the same
     Cases,
-    /// a blank does not look at arguments that are no distinct variables
+    /// a blank does not lok at arguments that are no distinct variables
     Places,
 }
 
@@ -117,7 +117,7 @@ fn calls(el: &mut El, depth: u32, both: [Val; 2], seen: &mut Set<[Val; 2]>, foun
             let apart = (names(a) || names(b))
                 && ask(el, pair(depth, Val::NONE, doms[0], doms[1])) != Asked::Yes;
             let [(class, x), (other, y)] = doms.map(|dom| el.m.variable(depth, dom));
-            if !apart && class == other && class != Entry::Proof {
+            if !apart && class == other && class != Entry::Prof {
                 let cods = [el.m.pi_cod(a, x), el.m.pi_cod(b, y)];
                 calls(el, depth + 1, cods, seen, found);
             }
@@ -171,7 +171,7 @@ fn before_eta(m: &mut Machine, depth: u32, both: [Val; 2], part: Pair) -> Option
 }
 
 /// The pair as the comparison that was asked shows it: with the calls that were unfolded on the way.
-pub fn as_it_stood(el: &mut El, part: Pair) -> Pair {
+pub fn as_it_stod(el: &mut El, part: Pair) -> Pair {
     // (what an open blank is applied to is why it waits)
     let [a, b] = [part.a, part.b].map(|v| {
         (el.m.open_in(v) == Open::Terms).then_some(())?;
@@ -262,7 +262,7 @@ fn at_new_variables(m: &mut Machine, v: Val, from: u32) -> Option<(Val, u32)> {
         place = m.push_on(place, x);
     }
     let args = Vec::from_iter(spine.frames.iter().flat_map(|&f| m.parts(f).from(1).iter()));
-    // (what lies behind a proof has its type on that face alone)
+    // (what lies behind a prof has its type on that face alone)
     (!args.contains(&Val::STAR)).then_some(())?;
     super::solve::extended(m, spine.id, args.len())?;
     let args = Vec::from_iter(args.into_iter().map(|x| variable(m, x)));

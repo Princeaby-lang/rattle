@@ -10,9 +10,9 @@ from native.Bits use
     bit_and-div-two-pow, bit_and-le_right, bit_and-mod-two-pow, bit_or-div-two-pow,
     bit_or-lt-two-pow, bit_or-mod-two-pow, bit_or_comm, bit_xor-div-two-pow, bit_xor-eq-zero_iff,
     bit_xor-lt-two-pow, bit_xor-mod-two-pow, mul-two-pow-bit_or
-from native.Bool use all_below, eq_of_all_below, eqb, leb, of_all_below
+from native.Bol use all_below, eq_of_all_below, eqb, leb, of_all_below
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -22,7 +22,7 @@ AreBytes digit = (k : ℕ) → k < 8 → digit k < 256
 abbrev pub word : (ℕ → ℕ) → ℕ
 word digit = from_digits digit 0 8
 
-abbrev pub flags : (ℕ → Bool) → ℕ
+abbrev pub flags : (ℕ → Bol) → ℕ
 flags test = word λ k. cond (test k) 128 0
 
 -- ---- An operation on bits goes byte by byte
@@ -200,12 +200,12 @@ equal_flags f byte differences f_small byte_small is =
 
 -- ---- Counting zeros finds the lowest and the highest flag, by trying each of the 256 words of flags
 
-abbrev each_list : (count : ℕ) → (List Bool → Bool) → Bool
+abbrev each_list : (count : ℕ) → (List Bol → Bol) → Bol
 each_list zero test = test []
 each_list (suc count) test =
     each_list count (λ rest. test (true ∷ rest)) && each_list count λ rest. test (false ∷ rest)
 
-of_each_list : (list : List Bool) (test : List Bool → Bool) → each_list (length list) test ≡ true → test list ≡ true
+of_each_list : (list : List Bol) (test : List Bol → Bol) → each_list (length list) test ≡ true → test list ≡ true
 of_each_list [] _ passes = passes
 of_each_list (true ∷ rest) test passes = of_each_list rest (λ it. test (true ∷ it)) (grind_qf only passes)
 of_each_list (false ∷ rest) test passes = of_each_list rest (λ it. test (false ∷ it)) (grind_qf only passes)
@@ -217,21 +217,21 @@ abbrev pub leading_bytes : ℕ → ℕ
 leading_bytes x = count_places 64 (λ place. eqb (x / 2 ^ place) 0) / 8
 
 -- The test fails `count` times, and then passes unless that is all eight.
-abbrev fails_first : (ℕ → Bool) → (count : ℕ) → Bool
+abbrev fails_first : (ℕ → Bol) → (count : ℕ) → Bol
 fails_first test count = leb count 8 && all_below count (λ k. not (test k)) && (leb 8 count || test count)
 
-abbrev pub FailsFirst : (ℕ → Bool) → (count : ℕ) → Type 0
+abbrev pub FailsFirst : (ℕ → Bol) → (count : ℕ) → Type 0
 FailsFirst test count =
     count ≤ 8 × ((k : ℕ) → k < count → test k ≡ false) × (count < 8 → test count ≡ true)
 
-mod _ (test : ℕ → Bool) where
-  abbrev answers : List Bool
+mod _ (test : ℕ → Bol) where
+  abbrev answers : List Bol
   answers = [ test 0, test 1, test 2, test 3, test 4, test 5, test 6, test 7 ]
 
   answer : (k : ℕ) → k < 8 → get_or answers k false ≡ test k
   answer = below_eight (λ k. get_or answers k false ≡ test k) refl refl refl refl refl refl refl refl
 
-fails_first-means : (listed test : ℕ → Bool) (count : ℕ)
+fails_first-means : (listed test : ℕ → Bol) (count : ℕ)
     → ((k : ℕ) → k < 8 → listed k ≡ test k)
     → fails_first listed count ≡ true
     → FailsFirst test count
@@ -243,22 +243,22 @@ fails_first-means listed test count same passes =
         grind_qf only (of_all_below count _ fails k below, same k (omega only (below, within))),
       λ short. grind_qf only (passes, short, same count short))
 
-abbrev low_check : List Bool → Bool
+abbrev low_check : List Bol → Bol
 low_check list = fails_first (λ k. get_or list k false) (trailing_bytes (flags λ k. get_or list k false))
 
-abbrev high_check : List Bool → Bool
+abbrev high_check : List Bol → Bol
 high_check list =
     fails_first (λ k. get_or list (7 - k) false) (leading_bytes (flags λ k. get_or list k false))
 
-low_checked : (list : List Bool) → length list ≡ 8 → low_check list ≡ true
+low_checked : (list : List Bol) → length list ≡ 8 → low_check list ≡ true
 low_checked list eight = of_each_list list low_check (ap (λ count. each_list count low_check) eight ∙ refl)
 
-high_checked : (list : List Bool) → length list ≡ 8 → high_check list ≡ true
+high_checked : (list : List Bol) → length list ≡ 8 → high_check list ≡ true
 high_checked list eight = of_each_list list high_check (ap (λ count. each_list count high_check) eight ∙ refl)
 
-pub lowest_flag : (test : ℕ → Bool) → FailsFirst test (trailing_bytes (flags test))
+pub lowest_flag : (test : ℕ → Bol) → FailsFirst test (trailing_bytes (flags test))
 lowest_flag test = fails_first-means _ test _ (answer test) (low_checked (answers test) refl)
 
-pub highest_flag : (test : ℕ → Bool) → FailsFirst (λ k. test (7 - k)) (leading_bytes (flags test))
+pub highest_flag : (test : ℕ → Bol) → FailsFirst (λ k. test (7 - k)) (leading_bytes (flags test))
 highest_flag test =
     fails_first-means _ (λ k. test (7 - k)) _ (λ k _. answer test (7 - k) omega) (high_checked (answers test) refl)

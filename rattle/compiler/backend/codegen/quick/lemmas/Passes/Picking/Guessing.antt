@@ -21,8 +21,8 @@ use Rattle.flat.specs.Lemmas.Passes.Widening
 from Rattle.flat.specs.Passes.Bypassing use Bypasses
 from Rattle.flat.specs.Passes.Inserting use Searches, base
 from Rattle.flat.specs.Passes.Picking use
-    CanTest, Chooses, IsMade, IsOuter, IsPick, IsSafeAs, IsShown, IsSure, IsTested, Renames, fed,
-    fixed, is_whole, made, root, tested
+    CanTest, Choses, IsMade, IsOuter, IsPick, IsSafeAs, IsShown, IsSure, IsTested, Renames, fed,
+    fixed, is_whole, made, rot, tested
 from Rattle.flat.specs.Passes.Tracing use bits_of
 from Rattle.flat_ir.specs.Lemmas.Equations use
     compare_result, computing_step, constant_step, get_result, move_of_step, only_computes
@@ -36,13 +36,13 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Moving use slides_then
 from Rattle.flat_rules.specs.Lemmas.Sound use given_value, same_computed, same_value
 from Rattle.flat_stages.specs.Building use Slides, is_pure, stays, steps
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLemmas.Widths use of_bool
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found
+from RattleLemmas.Widths use of_bol
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -57,7 +57,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
   low = base all start
 
   abbrev top : ℕ
-  top = root old all it.plan.last start
+  top = rot old all it.plan.last start
 
   abbrev op_of : ℕ → Op
   op_of = made old all it.plan.last start
@@ -85,8 +85,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
 
   -- The new operations end where the first test has moved to.
   pub fits : (top + 3 ≡ all.shift start) × (all.shift start < length new.ops)
-  fits = omega only (pick.starts.2, same_end shaped it, apart all it.room 0 start is_later.0,
-      apart all it.room start (length old.ops) is_later.1)
+  fits = omega only (pick.starts.2, same_end shaped it, apart all it.rom 0 start is_later.0,
+      apart all it.rom start (length old.ops) is_later.1)
 
   new_is_shaped : IsShaped new
   new_is_shaped = Widening.is_shaped (middle_is_shaped shaped it) (widens shaped it)
@@ -100,11 +100,11 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
 
   tests_words : compares_floats old placement first ≡ false
   tests_words =
-      let chooses : Chooses old all it.plan.last start pick.span start first =
+      let choses : Choses old all it.plan.last start pick.span start first =
         rw pick.starts.0 at (pick.are_steps start (omega only) pick.is_inside.0) in
       let (a, b, _) = shaped.operands_come_first start is_later.0 in
       let ((_, left), right) =
-        are_renamed shaped pick (op_of (pick.span.aim start)) first chooses.1 in
+        are_renamed shaped pick (op_of (pick.span.aim start)) first choses.1 in
       let narrow : (op_at old first.b).class ≤ 8 = elim right [
         | inl (_, renames) ↦ (is_outer _ _ b.0 renames).0.2
         | inr class ↦ class
@@ -123,8 +123,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
   pub flag_of : (now : State) (name : ℕ)
       → Result now name
       → (op_of name).kind ≡ Kind.Compare
-      → (answer : Bool) × (test new placement now (op_of name) ≡ some answer)
-        × (word new placement now name ≡ some (plain (of_bool answer)))
+      → (answer : Bol) × (test new placement now (op_of name) ≡ some answer)
+        × (word new placement now name ≡ some (plain (of_bol answer)))
   flag_of now name result kind = elim result.is_computed [
     | inl never ↦ absurd (cc only (never, kind))
     | inr is ↦
@@ -169,7 +169,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
               ∙ sym unchanged)
             λ never. grind_qf only (rw never at operand.1)
 
-    mod _ (answer : Bool) (is_tested : test old placement s first ≡ some answer) where
+    mod _ (answer : Bol) (is_tested : test old placement s first ≡ some answer) where
       tested_is_known :
           (index : ℕ) → IsTested old start index → Knows old placement symbol s first.width index
       tested_is_known _ which =
@@ -237,7 +237,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
             (named_word shaped pick shows name _ (omega only within)
               (sure_names shaped pick shows is)).0.1
 
-        picked : (holds : Bool)
+        picked : (holds : Bol)
             → Sure name 0 op.a × Sure name 0 op.b
             → (own : Word) × (word new placement guess.now (cond holds op.a op.b) ≡ some own)
         picked true (a, _) = has_word new placement symbol guess.now 0 op.a (sure a)
@@ -249,7 +249,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Bypasses old new) (place
         decided :
             op.kind ≡ Kind.Select
             → CanTest old all it.plan.last start name op
-            → (holds : Bool) × (picks new placement guess.now op ≡ some holds)
+            → (holds : Bol) × (picks new placement guess.now op ≡ some holds)
         decided _ (inl (by_flag, flag)) =
             let (holds, _, found) = flag_of guess.now op.c (guess.results op.c flag.0) flag.1 in
             (holds, flag_picks new placement symbol guess.now op holds by_flag found)

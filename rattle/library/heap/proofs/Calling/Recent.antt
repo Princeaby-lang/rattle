@@ -12,11 +12,11 @@ from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
 use Rattle.heap.contracts {𝓁} as contracts
 use Rattle.heap.crate.contracts {𝓁} as private_contracts
 use Rattle.heap.crate.goals {𝓁} as goals
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use
-    Body, Call, Here, Lists, Spec, a_bool, a_flag, a_pointer, a_size, any_in, any_out,
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use
+    Body, Call, Here, Lists, Spec, a_bol, a_flag, a_pointer, a_size, any_in, any_out,
     arguments_read, before, by_body, callee, calling, entered, giving, nothing_much, nth_flag,
     one_down, passing, starting_plain
-from Rattle.heap.crate.proofs.Calling.Ghosts use passing_ghost
+from Rattle.heap.crate.profs.Calling.Ghosts use passing_ghost
 use Rattle.heap.crate.src
 use Rattle.heap.specs as specs
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -25,15 +25,15 @@ from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Formula {𝓁} use ◌⋆◌
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_notes
 from RattleOwnership.Tokens use Token
-from RattleOwnership.Values use a_usize, bool_type, raw_pointer_type
+from RattleOwnership.Values use a_usize, bol_type, raw_pointer_type
 from RattleSep.Obtaining use learn
 from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Accounts use Thread
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget
 from RattleStatements.Use {𝓁} use calls_function
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌∙◌
 
@@ -47,7 +47,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   abbrev pub recent_push : (p : specs.Page) (i : ℕ) (recent : Pointer) (bin : ℕ) → Spec
   recent_push p i recent bin =
-      giving a_bool
+      giving a_bol
         [ (raw_pointer_type, ptr recent),
           (usize_type, a_usize bin),
           (raw_pointer_type, ptr (specs.block_at p i)) ]
@@ -81,7 +81,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   abbrev pub local_free_quickly : (h : specs.Local) (p : specs.Page) (i : ℕ) → Spec
   local_free_quickly h p i =
-      giving a_bool
+      giving a_bol
         [ (raw_pointer_type, ptr (specs.local_at h)),
           (raw_pointer_type, ptr (specs.page_at p)),
           (raw_pointer_type, ptr (specs.block_at p i)) ]
@@ -89,14 +89,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ result. specs.state h specs.running ⋆ specs.unless_kept result p i
 
   abbrev pub local_free_slowly : (h : specs.Local) (p : specs.Page) (i : ℕ) (size : ℕ)
-      (is_natural : Bool) → Spec
+      (is_natural : Bol) → Spec
   local_free_slowly h p i size is_natural =
       giving nothing_much
         [ (raw_pointer_type, ptr (specs.local_at h)),
           (raw_pointer_type, ptr (specs.page_at p)),
           (raw_pointer_type, ptr (specs.block_at p i)),
           (usize_type, a_usize size),
-          (bool_type, Value.bool is_natural) ]
+          (bol_type, Value.bol is_natural) ]
         (specs.known p ⋆ specs.whole_block p i ⋆ specs.ready h) λ _. specs.ready h
 
   mod _ {uses : List Use} {B : Budget} {τ : Token} {t : Thread} (here : Here uses B t) where
@@ -126,7 +126,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ only_starred (and_scalar here.basics _ (ptr recent) (and_scalar here.basics _
                 (a_usize bin) (and_scalar here.basics _ (ptr (specs.block_at p i)) itself)))
                 λ _. Written.asking_fallibly refl B.wanted ⦃free = here.allocates⦄ (h1, h2))
-          (any_out here.basics a_bool)
+          (any_out here.basics a_bol)
 
     pub to_recent_take :
         Lists uses (calls_function contracts.recent-take-contract)
@@ -196,11 +196,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (and_scalar here.basics _ (ptr (specs.page_at p)) (and_scalar here.basics _ (ptr
                 (specs.block_at p i)) itself)))
                 λ _. asking_fallibly refl B.wanted ⦃free = here.allocates⦄ tt)
-          (any_out here.basics a_bool)
+          (any_out here.basics a_bol)
 
     pub to_local_free_slowly :
         Lists uses (calls_function private_contracts.local-free_slowly-contract)
-        → (h : specs.Local) (p : specs.Page) (i : ℕ) (size : ℕ) (is_natural : Bool)
+        → (h : specs.Local) (p : specs.Page) (i : ℕ) (size : ℕ) (is_natural : Bol)
         → size ≤ p.block_size
         → Call B τ t (callee private_contracts.local-free_slowly-contract)
             (local_free_slowly h p i size is_natural)
@@ -212,7 +212,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ only_starred (and_scalar here.basics _ (ptr (specs.local_at h))
                 (and_scalar here.basics _ (ptr (specs.page_at p)) (and_scalar here.basics _ (ptr
                 (specs.block_at p i)) (and_scalar here.basics _ (a_usize size)
-                (and_scalar here.basics _ (Value.bool is_natural) itself)))))
+                (and_scalar here.basics _ (Value.bol is_natural) itself)))))
                 λ _. Written.asking_fallibly refl B.wanted ⦃free = here.allocates⦄ h1)
           (any_out here.basics nothing_much)
 
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let here = entered goals.recent-push-uses G uses allocates suits
           by_body here τ src.recent-push (recent_push p i recent bin) refl refl typed
               (are ∙ λ along_it. [ ptr recent, a_usize bin, ptr (fact1 along_it) ]) itself
-              (any_in G a_bool)
+              (any_in G a_bol)
               (body B t here τ p i recent bin asked.1.0.0 asked.1.0.1)
 
   pub in_recent_take :
@@ -368,12 +368,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           by_body here τ src.local-free_quickly (local_free_quickly h p i) refl refl typed
               (are ∙ λ along_it. [ ptr (fact1.0 along_it), ptr (fact1.1 along_it), ptr
                   (fact1.2 along_it) ]) itself
-              (any_in G a_bool)
+              (any_in G a_bol)
               (body B t here τ h p i)
 
   pub in_local_free_slowly :
       ((B : Budget) (t : Thread) (here : Here goals.local-free_slowly-uses B t) (τ : Token)
-          (h : specs.Local) (p : specs.Page) (i : ℕ) (size : ℕ) (is_natural : Bool)
+          (h : specs.Local) (p : specs.Page) (i : ℕ) (size : ℕ) (is_natural : Bol)
         → size ≤ p.block_size
         → Body here τ src.local-free_slowly (local_free_slowly h p i size is_natural))
       → goals.local-free_slowly
@@ -396,6 +396,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           by_body here τ src.local-free_slowly
               (local_free_slowly h p i size is_natural) refl refl typed
               (are ∙ λ along_it. [ ptr (fact1.0 along_it), ptr (fact1.1 along_it), ptr
-                  (fact1.2 along_it), a_usize size, Value.bool is_natural ]) itself
+                  (fact1.2 along_it), a_usize size, Value.bol is_natural ]) itself
               (any_in G nothing_much)
               (body B t here τ h p i size is_natural asked.1.0)

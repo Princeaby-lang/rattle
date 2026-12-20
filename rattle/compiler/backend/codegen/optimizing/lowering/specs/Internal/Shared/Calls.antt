@@ -21,7 +21,7 @@ from Rattle.to_mid.specs.Internal.Control.Walking use IsClosed, Serves, Walks
 from Rattle.to_mid.specs.Internal.Shared.Closing use WalksOpen
 from Rattle.to_mid.specs.Internal.Shared.Lending use source_of
 from Rattle.to_mid.specs.Internal.Shared.Orders use
-    HasRoom, IsThere, IsTyped, Order, Ordered, PointsAt, Room, Way, applied
+    HasRom, IsThere, IsTyped, Order, Ordered, PointsAt, Rom, Way, applied
 from Rattle.to_mid.specs.Internal.Shared.Steps use IsSharing
 from Rattle.to_mid.specs.Internal.Slots use fixed
 from Rattle.to_mid.specs.Internal.Statements use loans_in
@@ -35,7 +35,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌++◌
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -103,42 +103,42 @@ mod _ (old new : Lowering) (before after : Shared) where
 
 -- ## The result
 
-abbrev pub place_in : prelude-Option (Addr × Source) → Room
-place_in (Some room) = Some (room.0, source_of room.1)
+abbrev pub place_in : prelude-Option (Addr × Source) → Rom
+place_in (Some rom) = Some (rom.0, source_of rom.1)
 place_in None = None
 
-pub record FindsRoom (old new : Lowering) (before after : Shared) (local : ℕ) (room : Room)
+pub record FindsRom (old new : Lowering) (before after : Shared) (local : ℕ) (rom : Rom)
     : Type 1 where
   pub is_still : IsStill old new before
-  pub is_there : IsThere new.out room
+  pub is_there : IsThere new.out rom
   pub finds :
       IsSharing old before
       → Walks old new before after λ it _ from to.
-        (start : ℕ) × HasRoom it local room start
+        (start : ℕ) × HasRom it local rom start
         × ((known : Known) (now : MirState)
-            → Prepares it (taken_by old.out) from to known now (PointsAt it room start))
+            → Prepares it (taken_by old.out) from to known now (PointsAt it rom start))
 
-abbrev pub OutlastRoom : Loans → Room → Type 0
-OutlastRoom loans (Some room) = (loan : Loan) → IsIn loan loans → Outlasts loan room.1
-OutlastRoom _ None = Unit
+abbrev pub OutlastRom : Loans → Rom → Type 0
+OutlastRom loans (Some rom) = (loan : Loan) → IsIn loan loans → Outlasts loan rom.1
+OutlastRom _ None = Unit
 
-pub record ForgetsLent (old new : Loans) (local : ℕ) (room : Room) : Type 0 where
+pub record ForgetsLent (old new : Loans) (local : ℕ) (rom : Rom) : Type 0 where
   pub are_among : AreAmong new old
   pub are_hidden : AreHidden new
   pub are_apart : AreApartFrom new local
-  pub outlast : OutlastRoom new room
+  pub outlast : OutlastRom new rom
 
 mod _ (old new : Lowering) (before after : Shared) (local : ℕ)
-    (room : prelude-Option (Addr × Source)) where
+    (rom : prelude-Option (Addr × Source)) where
   abbrev pub LandsWhen :
       Target → (descriptor : Word) → Arguments → (Needs : Passing → Type 0) → Type 1
   LandsWhen target descriptor arguments Needs =
       (new.resume_points ≡ old.resume_points)
       × (IsSharing old before
-          → IsThere old.out (place_in room)
+          → IsThere old.out (place_in rom)
           → Walks old new before after λ it _ from to.
             (scope : Scope) (known : Known) (now : MirState)
-            (order : Order it local (place_in room) target descriptor arguments)
+            (order : Order it local (place_in rom) target descriptor arguments)
             → (scope.depth ≤ old.out.depth) × (scope.owned local ≡ none)
             → IsTyped it known × AreAmong (loans_in old) known.loans
             → Needs order.passing

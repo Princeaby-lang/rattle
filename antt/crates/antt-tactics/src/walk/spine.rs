@@ -23,7 +23,7 @@ pub(super) struct Chain {
     /// the prefix of so many frames has been replaced by this
     front: Option<(usize, Tm)>,
     /// the arguments that are no places: index equations, and the indices that they name
-    barred: Vec<bool>,
+    barred: Vec<bol>,
     /// the prefix of so many frames is entered as a place by itself, so the frames in it are not visited here
     waited: Option<usize>,
     /// eliminators that were visited and have not changed, at the numbers of their frames
@@ -148,7 +148,7 @@ impl<S: Seeker> Walk<'_, S> {
     #[inline(never)]
     pub(super) fn neutral(&mut self, tc: &mut Tc, p: &Place, shown: &Shown) -> Res<Option<Tm>> {
         tc.m.meter.probe();
-        // η looks into a stuck call, a match on a call that the computed reading shows, and what is no call. With `held`, a constant at arguments that does not unfold counts as a call that is not stuck.
+        // η loks into a stuck call, a match on a call that the computed reading shows, and what is no call. With `held`, a constant at arguments that does not unfold counts as a call that is not stuck.
         let shut = |tc: &mut Tc| {
             let head = tc.head_of(shown.v);
             matches!(tc.m.view(head), View::Rigid(_, _, args) if !args.is_empty())
@@ -197,7 +197,7 @@ impl<S: Seeker> Walk<'_, S> {
 
     /// The spine before its visit. The head and each frame cost a step here, visited or not.
     #[inline(never)]
-    fn chain(&mut self, tc: &mut Tc, s: Spine, a_call: bool) -> Chain {
+    fn chain(&mut self, tc: &mut Tc, s: Spine, a_call: bol) -> Chain {
         let n = s.frames.len();
         for _ in 0..if n > 0 { n + 1 } else { 0 } {
             tc.spend(1);
@@ -320,7 +320,7 @@ impl<S: Seeker> Walk<'_, S> {
         Ok(())
     }
 
-    /// What frame `k` holds: an argument that is no dimension, face or proof of a face, or an eliminator's cases. An argument is told by the
+    /// What frame `k` holds: an argument that is no dimension, face or prof of a face, or an eliminator's cases. An argument is told by the
     /// number of its frame, from 1, without the frames that belong to the head.
     #[inline(never)]
     fn frame(&mut self, tc: &mut Tc, p: &Place, c: &mut Chain, k: usize) -> Res {
@@ -331,7 +331,7 @@ impl<S: Seeker> Walk<'_, S> {
                 let sort = tc.m.open(dom);
                 if matches!(
                     tc.m.view(sort),
-                    View::Interval | View::CofSort | View::ProofSort(_)
+                    View::Interval | View::CofSort | View::ProfSort(_)
                 ) {
                     return Ok(());
                 }
@@ -389,7 +389,7 @@ impl<S: Seeker> Walk<'_, S> {
 
     /// Whether changed cases, a term at the given depth, have more than `IN_THE_CASES` nodes. A part is untouched if it names no variable of the
     /// walk's first context from `level` on. Such a part counts as a graph, the rest as a tree.
-    pub fn is_too_large(&mut self, tc: &mut Tc, it: (Tm, u32), level: u32) -> bool {
+    pub fn is_to_large(&mut self, tc: &mut Tc, it: (Tm, u32), level: u32) -> bol {
         self.nodes(tc, it, level) > IN_THE_CASES
     }
 

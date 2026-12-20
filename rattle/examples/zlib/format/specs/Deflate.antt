@@ -8,12 +8,12 @@ from Rattle.format.specs.Bits use BitParser, number, on_bits
 from Rattle.format.specs.Bytes use ByteParser
 from Rattle.format.specs.Huffman use is_complete, is_empty, is_lone, symbol
 from Rattle.format.specs.Parser use
-    Turn, again, done, fail, loop, peek, pure, require, skip, times, if◌then◌else◌, ◌<?◌, ◌==◌,
+    Turn, again, done, fail, lop, peek, pure, require, skip, times, if◌then◌else◌, ◌<?◌, ◌==◌,
     ◌>>=◌, ◌>>◌, ◌≤?◌
 from Rattle.format.specs.Tables use
     distance_base, distance_extra, length_base, length_code_order, length_extra
 from native.List use drop, get_or, length, replicate, set, take
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 
 -- A block's parser gets the output so far, and gives it with the block's bytes added.
@@ -48,7 +48,7 @@ mod _ (literals distances : List ℕ) where
       pure (again (copy_back len distance out))
 
   abbrev pub symbols : List ℕ → BitParser (List ℕ)
-  symbols = loop next_symbol
+  symbols = lop next_symbol
 
 -- ---- a stored block (3.2.4)
 
@@ -103,7 +103,7 @@ next_run code total before = do
   pure (if length lengths == total then done lengths else again lengths)
 
 abbrev pub runs : (code : List ℕ) (total : ℕ) → BitParser (List ℕ)
-runs code total = loop (next_run code total) []
+runs code total = lop (next_run code total) []
 
 -- the literal/length code and the distance code
 unfoldable pub header : BitParser (List ℕ × List ℕ)
@@ -138,7 +138,7 @@ next_block before = do
   pure (if bfinal == 1 then done out else again out)
 
 abbrev pub blocks : BitParser (List ℕ)
-blocks = loop next_block []
+blocks = lop next_block []
 
 unfoldable pub inflate : ByteParser (List ℕ)
 inflate = on_bits blocks

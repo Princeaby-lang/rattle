@@ -50,9 +50,9 @@ fn chosen(f: &mut Func, mask: u64) {
     let (a, b) = (loaded(f, Width::W64, 0), loaded(f, Width::W64, 8));
     let (byte, bit) = (loaded(f, Width::W8, 16), local(f));
     bin(f, BinOp::And, bit, reg(byte), imm(mask));
-    let room = complement(f, a);
-    let wraps = flag(f, Cond::Ugt, b, room);
-    let (dst, test) = (local(f), words(Cond::Eq, b, reg(room)));
+    let rom = complement(f, a);
+    let wraps = flag(f, Cond::Ugt, b, rom);
+    let (dst, test) = (local(f), words(Cond::Eq, b, reg(rom)));
     let (yes, no) = (reg(bit), reg(wraps));
     build::push(f, Inst::Select { test, dst, yes, no });
     give(f, entry, reg(dst));
@@ -66,8 +66,8 @@ fn joined(f: &mut Func, mask: u64) {
     bin(f, BinOp::And, bit, reg(byte), imm(mask));
     let (sum, either) = (local(f), local(f));
     bin(f, BinOp::Add, sum, reg(a), reg(b));
-    let (room, rest) = (complement(f, a), complement(f, sum));
-    let (first, second) = (flag(f, Cond::Ugt, b, room), flag(f, Cond::Ugt, bit, rest));
+    let (rom, rest) = (complement(f, a), complement(f, sum));
+    let (first, second) = (flag(f, Cond::Ugt, b, rom), flag(f, Cond::Ugt, bit, rest));
     bin(f, BinOp::Or, either, reg(first), reg(second));
     give(f, entry, reg(either));
 }

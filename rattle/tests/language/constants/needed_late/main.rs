@@ -35,18 +35,18 @@ const fn refuses() -> u32 {
 }
 
 const fn spins() -> u32 {
-    loop {}
+    lop {}
 }
 
 /// Running it for `UNCALLED` would be a cycle.
-const fn looks_back() -> u32 {
+const fn loks_back() -> u32 {
     UNCALLED + 1
 }
 
 const UNCALLED: u32 = match doublings(2500) {
     0 => refuses(),
     1 => spins(),
-    2 => looks_back(),
+    2 => loks_back(),
     other => other,
 };
 
@@ -69,5 +69,5 @@ const READS_LATE: u32 = {
 
 fn main() {
     println!("{BRIEF} {SHORT} {MIDDLE} {LONG} {LONGEST}");
-    println!("{UNCALLED} {} {READS_LATE} {SLOW}", looks_back());
+    println!("{UNCALLED} {} {READS_LATE} {SLOW}", loks_back());
 }

@@ -19,7 +19,7 @@ from mathlib.Core.Prelude use
     decide, if◌then◌else◌
 use mathlib.Core.Prelude.Not
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, Div, Le, Lt, Mod, Mul, Neg, OfNat, One, Option, Ordering, PUnit, Prf, Sub, U,
+    Add, Bol, Coded, Div, Le, Lt, Mod, Mul, Neg, OfNat, One, Option, Ordering, PUnit, Prf, Sub, U,
     V⁰, Zero, false, none, some, suc, true, zero, Σ_coded, ℕ, ℤ, 𝟘, 𝟙, -◌, ¬ᵖ◌, ◌%◌, ◌*◌, ◌+◌, ◌/◌,
     ◌<ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ⟨◌⟩
 mod DecidableEq where
@@ -31,7 +31,7 @@ mod Ordering where
   pub from mathlib.Base.Std.Types.Ordering use eq, gt, lt
   pub from mathlib.Core.Data.Ord.Basic.Ordering use decidable_eq
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong
 
@@ -53,8 +53,8 @@ pub mod PosNum where
 
   abbrev pub code_inj : (x y : PosNum) → Prf (code x ≡ code y) → Id {0} PosNum x y
   code_inj PosNum.one PosNum.one _ = Id.refl
-  code_inj (PosNum.bit1 a) (PosNum.bit1 a') p = Root.Id.cong PosNum.bit1 (code_inj a a' (untag p))
-  code_inj (PosNum.bit0 a) (PosNum.bit0 a') p = Root.Id.cong PosNum.bit0 (code_inj a a' (untag p))
+  code_inj (PosNum.bit1 a) (PosNum.bit1 a') p = Rot.Id.cong PosNum.bit1 (code_inj a a' (untag p))
+  code_inj (PosNum.bit0 a) (PosNum.bit0 a') p = Rot.Id.cong PosNum.bit0 (code_inj a a' (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded : Coded PosNum
@@ -115,7 +115,7 @@ pub mod Num where
 
   abbrev pub code_inj : (x y : Num) → Prf (code x ≡ code y) → Id {0} Num x y
   code_inj Num.zero Num.zero _ = Id.refl
-  code_inj (Num.pos _) (Num.pos _) p = Root.Id.cong Num.pos (leaf_inj (untag p))
+  code_inj (Num.pos _) (Num.pos _) p = Rot.Id.cong Num.pos (leaf_inj (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded : Coded Num
@@ -160,8 +160,8 @@ pub mod ZNum where
 
   abbrev pub code_inj : (x y : ZNum) → Prf (code x ≡ code y) → Id {0} ZNum x y
   code_inj ZNum.zero ZNum.zero _ = Id.refl
-  code_inj (ZNum.pos _) (ZNum.pos _) p = Root.Id.cong ZNum.pos (leaf_inj (untag p))
-  code_inj (ZNum.neg _) (ZNum.neg _) p = Root.Id.cong ZNum.neg (leaf_inj (untag p))
+  code_inj (ZNum.pos _) (ZNum.pos _) p = Rot.Id.cong ZNum.pos (leaf_inj (untag p))
+  code_inj (ZNum.neg _) (ZNum.neg _) p = Rot.Id.cong ZNum.neg (leaf_inj (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded : Coded ZNum
@@ -190,7 +190,7 @@ pub from ZNum use
 pub mod PosNum where
   -- `bit b n` appends the bit `b` to the end of `n`, where `bit true x` is x1 and
   -- `bit false x` is x0.
-  unfoldable pub bit : (b : Bool) → PosNum → PosNum
+  unfoldable pub bit : (b : Bol) → PosNum → PosNum
   bit b a = cond b PosNum.bit1 PosNum.bit0 a
 
   -- The successor of a `PosNum`.
@@ -199,8 +199,8 @@ pub mod PosNum where
   succ (PosNum.bit1 n) = PosNum.bit0 (succ n)
   succ (PosNum.bit0 n) = PosNum.bit1 n
 
-  -- Returns a Boolean for whether the `PosNum` is `one`.
-  unfoldable pub is_one : PosNum → Bool
+  -- Returns a Bolean for whether the `PosNum` is `one`.
+  unfoldable pub is_one : PosNum → Bol
   is_one a = elim a [ PosNum.one ↦ true | PosNum.bit1 _ ↦ false | PosNum.bit0 _ ↦ false ]
 
   -- Addition of two `PosNum`s.
@@ -342,7 +342,7 @@ pub mod Num where
 
   -- `bit b n` appends the bit `b` to the end of `n`, where `bit true x` is x1 and
   -- `bit false x` is x0.
-  unfoldable pub bit : (b : Bool) → Num → Num
+  unfoldable pub bit : (b : Bol) → Num → Num
   bit b a = cond b bit1 bit0 a
 
   -- The number of bits required to represent a `Num`, as a `Num`. `size 𝟘` is defined to be `𝟘`.
@@ -648,7 +648,7 @@ pub mod PosNum where
     | some n' ↦ (Num.div2 r + Num.pos b, n')
   ]
 
-  -- Auxiliary definition for a square root function.
+  -- Auxiliary definition for a square rot function.
   unfoldable pub sqrt_aux : PosNum → Num → Num → Num
   sqrt_aux PosNum.one r n = (sqrt_aux1 𝟙 r n).0
   sqrt_aux (PosNum.bit1 b') n n' =

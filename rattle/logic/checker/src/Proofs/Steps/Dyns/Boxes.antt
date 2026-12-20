@@ -11,15 +11,15 @@ from RattleChecker.Meaning.Objects {𝓁} use
     Dispatch, IsWritten, MayEnd, call_for, calling_object, dispatched, its_method, its_pointer,
     its_self, names_method, object_name, same_operands
 from RattleChecker.Meaning.Pointers {𝓁} use HasArguments, both_found, unnamed
-from RattleChecker.Proofs.Contracts {𝓁} use operands_types, operands_values
-from RattleChecker.Proofs.Invariant {𝓁} use other_local, this_local
-from RattleChecker.Proofs.Objects {𝓁} use id_in, lifetime_of_pointer
-from RattleChecker.Proofs.Paths {𝓁} use extracting
-from RattleChecker.Proofs.Tests {𝓁} use by_truth, never_both, same_number
+from RattleChecker.Profs.Contracts {𝓁} use operands_types, operands_values
+from RattleChecker.Profs.Invariant {𝓁} use other_local, this_local
+from RattleChecker.Profs.Objects {𝓁} use id_in, lifetime_of_pointer
+from RattleChecker.Profs.Paths {𝓁} use extracting
+from RattleChecker.Profs.Tests {𝓁} use by_truth, never_both, same_number
 from RattleChecker.Tables {𝓁} use
     CalleeInfo, ObjectCall, Scheme, free_box, object_method, pointer_info, scheme, through_box
 from RattleContracts.Objects {𝓁} use pointer_type
-from RattleContracts.Proofs.Dyn {𝓁} use IsDynPointer, PointerLaws, open_object
+from RattleContracts.Profs.Dyn {𝓁} use IsDynPointer, PointerLaws, open_object
 from RattleDescriptions.Callable {𝓁} use Callable, Regions
 from RattleDescriptions.Calls use Receiver, as_a_value, asked_at, in_place, needs_for, partial_calls
 from RattleDescriptions.Function {𝓁} use FunctionContract, finds_alive
@@ -49,20 +49,20 @@ from RattleSep.Statements.Symbolic use Assigned, CallTarget, Typed, local_value,
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
 from RattleSpecs.Objects {𝓁} use Words, by_box, free_contract, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, forget, itself, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, forget, itself, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use AreCovered
 from RattleStatements.Goal {𝓁} use AreMet, IsMet, MayRoam
-from RattleStatements.Proofs.Calls {𝓁} use met_alive
-from RattleStatements.Proofs.Effects {𝓁} use covered_too
-from RattleStatements.Proofs.Floors {𝓁} use same_floor, to_greater_height
-from RattleStatements.Proofs.Rows {𝓁} use row_declared
+from RattleStatements.Profs.Calls {𝓁} use met_alive
+from RattleStatements.Profs.Effects {𝓁} use covered_to
+from RattleStatements.Profs.Flors {𝓁} use same_flor, to_greater_height
+from RattleStatements.Profs.Rows {𝓁} use row_declared
 from RattleTypes.Observing use observed_from_both, observed_possible, observed_twice
 from RattleTyping.Context {𝓁} use
     Context, Past, Typing, all_alive, foperands, going_on, with_operands
 from RattleTyping.Givens {𝓁} use
-    Given, Givens, IsWantedTotal, NoSize, Uses, by_use, can_call_anywhere, floor_at, instance_at,
+    Given, Givens, IsWantedTotal, NoSize, Uses, by_use, can_call_anywhere, flor_at, instance_at,
     known_items, outlives_the_call
 from RattleTyping.Holders.Data {𝓁} use has_plain_variants, plain_variants
 from RattleTyping.Items.Stages {𝓁} use CallsFindAlive
@@ -71,9 +71,9 @@ from RattleTyping.Rules.Calls.Callees {𝓁} use given_out
 from RattleTyping.Rules.Objects {𝓁} use
     Boxes, by_dyn_free, has_dyn_method, invoke_boxed, method_at, method_number
 from RattleTyping.Rules.Slices {𝓁} use HasWords
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -93,10 +93,10 @@ abbrev pub box_call_info :
     ObjectCall → (unit free : ℕ) (parameters : List Scheme) → Scheme → CalleeInfo
 box_call_info it unit free = pointer_info (through_box it unit free) (Mir.function 0 [])
 
-abbrev first_of : Bool → Typed → Option Typed → Option Typed
+abbrev first_of : Bol → Typed → Option Typed → Option Typed
 first_of b it other = elim b as (λ _. Option Typed) [ true ↦ some it | false ↦ other ]
 
-in_either_order : (p q : Bool) (a b : Typed) (other : Option Typed)
+in_either_order : (p q : Bol) (a b : Typed) (other : Option Typed)
     → (p ≡ true → q ≡ false)
     → first_of p a (first_of q b other) ≡ first_of q b (first_of p a other)
 in_either_order true true _ _ _ apart = never_both (apart refl) refl
@@ -138,18 +138,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → (T : Name)
           → Declared
               (record { id = free; generic_args = [] })
-              (row_of (free_contract may_free T (needs_for G.budget.wanted (floor_at G [] 1))))
+              (row_of (free_contract may_free T (needs_for G.budget.wanted (flor_at G [] 1))))
 
     pub record MayFree (reach : Reach) : Type 0 where
       pub it :
           IsHighEnough reach
             (rank_for reach G.budget.callees)
             G.budget.wanted
-            (floor_at G [] 0)
-            (floor_at G [] 1)
+            (flor_at G [] 0)
+            (flor_at G [] 1)
 
     pub free_is_lower : MayFree lower_rank
-    free_is_lower = record { it = same_floor (floor_at G [] 1) }
+    free_is_lower = record { it = same_flor (flor_at G [] 1) }
 
     pub free_is_partial : (IsWantedTotal G → ⊥) → MayFree partial_only
     free_is_partial never = record {
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
     pub free_finds : {stage : ℕ}
         → CallsFindAlive G stage
-        → IsMet G.basics G.budget.wanted.is_total (floor_at G [] 0) (finds_alive stage)
+        → IsMet G.basics G.budget.wanted.is_total (flor_at G [] 0) (finds_alive stage)
     free_finds it = met_alive it.it
 
     abbrev pub OwnsBox :
@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         (boxes : Boxes (rows S.declarations g))
         → MayFree reach
         → MayRoam f
-        → AreMet G.basics G.budget.wanted.is_total (floor_at G [] 0) (instance_at f g).constraints
+        → AreMet G.basics G.budget.wanted.is_total (flor_at G [] 0) (instance_at f g).constraints
         → (OwnsBox P boxes.may_free × Uses G (calls_rows reach f rows))
           × ((instance_at f g).generic_args ≡ [])
         → IsBox P f.id boxes.does
@@ -197,11 +197,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               subst
                 (λ (all : List Concrete).
                   Declared (record { id = f.id; generic_args = all })
-                    (row_of (free_contract may_free T (needs_for wanted (floor_at G [] 1)))))
+                    (row_of (free_contract may_free T (needs_for wanted (flor_at G [] 1)))))
                 plain
-                (row_declared G.basics f rows reach g wanted (floor_at G [] 0) (floor_at G [] 1)
+                (row_declared G.basics f rows reach g wanted (flor_at G [] 0) (flor_at G [] 1)
                   (by_use G (calls_rows reach f rows) offered) high_enough.it roams met
-                  (boxes.frees T (asked_at wanted (floor_at G [] 1)) covered));
+                  (boxes.frees T (asked_at wanted (flor_at G [] 1)) covered));
         }
 
     mod _ (it : Dispatch) (ghost : Regions × Unit {𝓁}) where
@@ -210,7 +210,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           let c = (dispatched it).signature in
           ◌≡◌
             {A = Option Method
-              × (Receiver × (Name → Name) × Bool)
+              × (Receiver × (Name → Name) × Bol)
               × List Concrete
               × Option (List (List Concrete))}
             (method_number it.object.methods it.number, (in_place false, λ T. T, false),
@@ -317,7 +317,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               let IsCovered = λ (_ : Ends). AreCovered does G.budget.wanted.may
               have [ "given", "copy" ] [ "covered" ] (
                   observed_from_both {O = IsCovered} (Given G) Γ.Facts λ π given facts.
-                    covered_too G.budget.wanted.may
+                    covered_to G.budget.wanted.may
                       (λ o bannable frees. goals.allowed π facts o bannable (inr frees)) given.1)
               covered ← learn [ "covered" ] (observed_possible IsCovered)
               going_on

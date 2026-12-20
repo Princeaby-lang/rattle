@@ -32,11 +32,11 @@ from Rattle.vector.types use body-Body as Body
 from Rattle.vector_theory.specs.Carries use Carries
 from Rattle.vector_theory.specs.Lemmas.Carrying.Lanewise use Carries-same
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Rules use bounds as rules, comparisons
+from RattleLemmas.Profs.Rules use bounds as rules, comparisons
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use sign_extend, truncate
-from native.Bool use ltb
-from std.Bool use true
+from native.Bol use ltb
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -393,7 +393,7 @@ body-arith-arith-returns known =
                       (rw known.each.ensures.value at q) (p.2.0 sx) (p.2.1 sy))),
           refl))
 
--- a width below another has room to double
+-- a width below another has rom to double
 doubled_falls : (a w : Width)
     → ltb (bytes (width a)) (bytes (width w)) ≡ true
     → 8 - bytes (width (twice_of a)) < 8 - bytes (width a)
@@ -402,8 +402,8 @@ doubled_falls Width.W16 w e = omega
 doubled_falls Width.W32 w e = omega
 doubled_falls Width.W64 w e = absurd (not_top w e)
 
-pub body-arith-long_product-loop-w-init : goal.body-arith-long_product-loop-w-init-goal
-body-arith-long_product-loop-w-init known =
+pub body-arith-long_product-lop-w-init : goal.body-arith-long_product-lop-w-init-goal
+body-arith-long_product-lop-w-init known =
     let top : bits (width known.long_products-now.result.w) ≤ bits (width known.args.w) =
       rw (known.long_products-now.ensures.value.0.1, known.value-a.ensures.value.0.1)
         (twice_fits known.args.half known.args.w known.requires.1.0) in
@@ -411,21 +411,21 @@ body-arith-long_product-loop-w-init known =
       Widened-none known.borrow-long_products.new known.long_products-now.result
         known.long_products-now.ensures.value.1.1.0.0)
 
-pub body-arith-long_product-loop-w-preserved : goal.body-arith-long_product-loop-w-preserved-goal
-body-arith-long_product-loop-w-preserved known =
-    let inv = known.loop-w.invariant in
-    let t = sym known.is_wider.ensures.value ∙ known.loop-w-test.is in
-    let fits = doubled_fits known.loop-w.now.w known.args.w t in
-    let is_r : known.sign_extended-now.result.w ≡ twice_of known.loop-w.now.w =
+pub body-arith-long_product-lop-w-preserved : goal.body-arith-long_product-lop-w-preserved-goal
+body-arith-long_product-lop-w-preserved known =
+    let inv = known.lop-w.invariant in
+    let t = sym known.is_wider.ensures.value ∙ known.lop-w-test.is in
+    let fits = doubled_fits known.lop-w.now.w known.args.w t in
+    let is_r : known.sign_extended-now.result.w ≡ twice_of known.lop-w.now.w =
       known.sign_extended-now.ensures.value.0.1 in
-    let more : bits (width known.loop-w.now.w) ≤ bits (width known.sign_extended-now.result.w) =
+    let more : bits (width known.lop-w.now.w) ≤ bits (width known.sign_extended-now.result.w) =
       rw is_r fits.0 in
     let top : bits (width known.sign_extended-now.result.w) ≤ bits (width known.args.w) =
       rw is_r fits.1 in
     ((known.sign_extended-now.ensures.value.0.0, refl), omega inv.1, top,
       ap (λ (b : Body). with b known.borrow-sign_extended.new) inv.3,
-      Widened-more known.borrow-long_products.new known.loop-w.body-e known.borrow-sign_extended.new
-        known.long_products-now.result known.loop-w.now known.sign_extended-now.result inv.4
+      Widened-more known.borrow-long_products.new known.lop-w.body-e known.borrow-sign_extended.new
+        known.long_products-now.result known.lop-w.now known.sign_extended-now.result inv.4
         known.sign_extended-now.ensures.value.1 inv.4.1.0.1 is_r inv.1 more)
 
 pub body-arith-long_product-returns : goal.body-arith-long_product-returns-goal
@@ -436,9 +436,9 @@ body-arith-long_product-returns known =
     let x = known.args.lhs in
     let y = known.args.rhs in
     let inv =
-      (simp known.end-body at (bridge.beside known.args.body.new known.loop-w.invariant)).0 in
+      (simp known.end-body at (bridge.beside known.args.body.new known.lop-w.invariant)).0 in
     let b₂ = known.borrow-value-2.new in
-    let A = known.loop-w.now.w in
+    let A = known.lop-w.now.w in
     let both =
       Both-values b known.borrow-value.new b₂ x y known.value-a.result known.value-b.result
         known.requires.0
@@ -460,10 +460,10 @@ body-arith-long_product-returns known =
               (f g : ℕ → ℕ)
               → Carries k ρ (group_of known.value-a.result) f
               → Carries k ρ (group_of known.value-b.result) g
-              → Carries k ρ' (group_of known.loop-w.now)
+              → Carries k ρ' (group_of known.lop-w.now)
                   λ j. sign_extend (width U) (width A) (truncate (width U) (ext f j * ext g j)) in
             let made =
-              Wrote-then b₂.e known.borrow-long_products.new known.loop-w.body-e _ _ Q
+              Wrote-then b₂.e known.borrow-long_products.new known.lop-w.body-e _ _ Q
                 known.long_products-now.ensures.value.1 inv.4
                 λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₃ p q f g cf cg.
                   rw turns_same at (q (λ j. ext f j * ext g j) (rw turns_same (p f g cf cg))) in
@@ -471,7 +471,7 @@ body-arith-long_product-returns known =
               f = known.borrow-value-2.new.f;
               t = known.borrow-value-2.new.t;
               p = known.borrow-value-2.new.p;
-              e = known.loop-w.body-e;
+              e = known.lop-w.body-e;
               trip = known.borrow-value-2.new.trip;
               done = known.borrow-value-2.new.done;
               groups = known.borrow-value-2.new.groups;
@@ -480,9 +480,9 @@ body-arith-long_product-returns known =
               sums = known.borrow-value-2.new.sums;
             }) =
               subst (λ (t : Body). Keeps b₂ t) (sym inv.3)
-                (Keeps-on b₂ known.loop-w.body-e _ both.0.0 made.1) in
+                (Keeps-on b₂ known.lop-w.body-e _ both.0.0 made.1) in
             let above : bits (width w) ≤ bits (width A) =
-              not_wider A w (sym known.is_wider.ensures.value ∙ known.loop-w-test.is) in
+              not_wider A w (sym known.is_wider.ensures.value ∙ known.lop-w-test.is) in
             let same_w : A ≡ w = same_width_lem A w (omega inv.2) in
             let fits = known.requires.1 in
             let dbl = doubles half (not_widest half w fits.0) in
@@ -493,7 +493,7 @@ body-arith-long_product-returns known =
                   f = known.borrow-value-2.new.f;
                   t = known.borrow-value-2.new.t;
                   p = known.borrow-value-2.new.p;
-                  e = known.loop-w.body-e;
+                  e = known.lop-w.body-e;
                   trip = known.borrow-value-2.new.trip;
                   done = known.borrow-value-2.new.done;
                   groups = known.borrow-value-2.new.groups;
@@ -506,7 +506,7 @@ body-arith-long_product-returns known =
                   let fx = value_of σ μ x in
                   let fy = value_of σ μ y in
                   let done = rw count at (q fx fy (rw count (p.0 sx)) (rw count (p.1 sy))) in
-                  Carries-so (turns σ) ρ₂ known.loop-w.now w
+                  Carries-so (turns σ) ρ₂ known.lop-w.now w
                     (λ j.
                       sign_extend (width U) (width A) (truncate (width U) (ext fx j * ext fy j)))
                     (λ j. fx j * fy j) same_w
@@ -523,8 +523,8 @@ body-arith-long_product-returns known =
                     done),
           refl))
 
-pub body-arith-sign_extended-loop-w-init : goal.body-arith-sign_extended-loop-w-init-goal
-body-arith-sign_extended-loop-w-init known =
+pub body-arith-sign_extended-lop-w-init : goal.body-arith-sign_extended-lop-w-init-goal
+body-arith-sign_extended-lop-w-init known =
     let sh = known.value-now.ensures.value.0 in
     let set = known.value-now.ensures.value.1.0.0 in
     let top : bits (width known.value-now.result.w) ≤ bits (width known.args.w) =
@@ -532,21 +532,21 @@ body-arith-sign_extended-loop-w-init known =
     ((sh.0, refl), omega, top, refl,
       Widened-none known.borrow-value.new.e known.value-now.result set.ready)
 
-pub body-arith-sign_extended-loop-w-preserved : goal.body-arith-sign_extended-loop-w-preserved-goal
-body-arith-sign_extended-loop-w-preserved known =
-    let inv = known.loop-w.invariant in
-    let t = sym known.is_wider-2.ensures.value ∙ known.loop-w-test.is in
-    let fits = doubled_fits known.loop-w.now.w known.args.w t in
-    let is_r : known.sign_extended-now.result.w ≡ twice_of known.loop-w.now.w =
+pub body-arith-sign_extended-lop-w-preserved : goal.body-arith-sign_extended-lop-w-preserved-goal
+body-arith-sign_extended-lop-w-preserved known =
+    let inv = known.lop-w.invariant in
+    let t = sym known.is_wider-2.ensures.value ∙ known.lop-w-test.is in
+    let fits = doubled_fits known.lop-w.now.w known.args.w t in
+    let is_r : known.sign_extended-now.result.w ≡ twice_of known.lop-w.now.w =
       known.sign_extended-now.ensures.value.0.1 in
-    let more : bits (width known.loop-w.now.w) ≤ bits (width known.sign_extended-now.result.w) =
+    let more : bits (width known.lop-w.now.w) ≤ bits (width known.sign_extended-now.result.w) =
       rw is_r fits.0 in
     let top : bits (width known.sign_extended-now.result.w) ≤ bits (width known.args.w) =
       rw is_r fits.1 in
     ((known.sign_extended-now.ensures.value.0.0, refl), omega inv.1, top,
       ap (λ (b : Body). with b known.borrow-sign_extended.new) inv.3,
-      Widened-more known.borrow-value.new.e known.loop-w.body-e known.borrow-sign_extended.new
-        known.value-now.result known.loop-w.now known.sign_extended-now.result inv.4
+      Widened-more known.borrow-value.new.e known.lop-w.body-e known.borrow-sign_extended.new
+        known.value-now.result known.lop-w.now known.sign_extended-now.result inv.4
         known.sign_extended-now.ensures.value.1 inv.4.1.0.1 is_r inv.1 more)
 
 pub body-arith-sign_extended-returns : goal.body-arith-sign_extended-returns-goal
@@ -557,13 +557,13 @@ body-arith-sign_extended-returns known =
     let to = known.args.to in
     let src = known.args.src in
     let inv =
-      (simp known.end-body at (bridge.beside known.args.body.new known.loop-w.invariant)).0 in
+      (simp known.end-body at (bridge.beside known.args.body.new known.lop-w.invariant)).0 in
     let b₁ = known.borrow-value.new in
     let x =
       (simp known.end-body at
         (bridge.beside known.args.body.new known.value-now.ensures.value.1)).0 in
     let start = known.value-now.result in
-    let A = known.loop-w.now.w in
+    let A = known.lop-w.now.w in
     let reg_is : known.reg.result ≡ Operand.Reg src = known.reg.ensures.value in
     let b₀ = with b known.borrow-need.new in
     let x₀ =
@@ -577,7 +577,7 @@ body-arith-sign_extended-returns known =
       f = known.borrow-value.new.f;
       t = known.borrow-value.new.t;
       p = known.borrow-value.new.p;
-      e = known.loop-w.body-e;
+      e = known.lop-w.body-e;
       trip = known.borrow-value.new.trip;
       done = known.borrow-value.new.done;
       groups = known.borrow-value.new.groups;
@@ -586,9 +586,9 @@ body-arith-sign_extended-returns known =
       sums = known.borrow-value.new.sums;
     }) =
       subst (λ (y : Body). Keeps b₁ y) (sym inv.3)
-        (Keeps-on b₁ known.loop-w.body-e _ x.0.0 inv.4.1) in
+        (Keeps-on b₁ known.lop-w.body-e _ x.0.0 inv.4.1) in
     let above : bits (width w) ≤ bits (width A) =
-      not_wider A w (sym known.is_wider-2.ensures.value ∙ known.loop-w-test.is) in
+      not_wider A w (sym known.is_wider-2.ensures.value ∙ known.lop-w-test.is) in
     let same : bits (width A) ≡ bits (width w) = omega inv.2 in
     let arms =
       rw
@@ -603,7 +603,7 @@ body-arith-sign_extended-returns known =
               f = known.borrow-value.new.f;
               t = known.borrow-value.new.t;
               p = known.borrow-value.new.p;
-              e = known.loop-w.body-e;
+              e = known.lop-w.body-e;
               trip = known.borrow-value.new.trip;
               done = known.borrow-value.new.done;
               groups = known.borrow-value.new.groups;
@@ -620,12 +620,12 @@ body-arith-sign_extended-returns known =
                 ((simp known.end-body at
                     (bridge.beside known.args.body.new known.need.ensures.value.2)).0)
                   ok in
-              let rooms : (bits (width w) ≤ bits (size to)) × (bits (width from) ≤ bits (size to)) =
+              let roms : (bits (width w) ≤ bits (size to)) × (bits (width from) ≤ bits (size to)) =
                 grind_qf in
               let got : Carries k ρ₁ (group_of start) v = rw reg_is at (p (rw reg_is stays)) in
               let done = rw count at (q v (rw count got)) in
-              Carries-same k ρ₂ (group_of known.loop-w.now) _ _
+              Carries-same k ρ₂ (group_of known.lop-w.now) _ _
                 (λ j l.
-                  final_lanes start.w A w from (size to) (v j) inv.1 same arms rooms.0 rooms.1)
+                  final_lanes start.w A w from (size to) (v j) inv.1 same arms roms.0 roms.1)
                 done),
         refl))

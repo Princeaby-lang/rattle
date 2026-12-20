@@ -15,7 +15,7 @@ def waitUnlessSuppressed : Sem Unit := do
   when ((← regs).cetControl.tracker != .suppressed) (setTracker .waiting)
 
 /-- Whether the legacy map marks the page of this instruction. SDM 1 18.3.6. -/
-def onLegacyPage : Sem Bool := do
+def onLegacyPage : Sem Bol := do
   let r ← startRegs
   let page := Bits.field (Segmentation.instructionStart r) 12 (r.cr4.linearBits - 12)
   let width := r.systemWidth
@@ -40,7 +40,7 @@ def checkEndbranch : Sem Unit := do
 def locateShadow (la : Bits 64) (size : Nat) (kind : AccessKind) : Sem Loc := do
   let r ← regs
   let everSet := r.systemFlags.ac || (← startRegs).systemFlags.ac
-  let ac ← anyBoolIf (r.cr4.lass && everSet)
+  let ac ← anyBolIf (r.cr4.lass && everSet)
   let privilege := if r.inUserMode then Privilege.user else .supervisor ac
   whenShownIf .shadowAlignmentChecked (checksAlignment r && la.toNat % size != 0) do
     whenShownIf .endBeforeAlignment (!Segmentation.canonicalRange r la size) (maybe gp)
@@ -55,7 +55,7 @@ def storeShadow {n : Nat} (la : Bits 64) (v : Bits n) : Sem Unit := do
 
 def setSsp (ssp : Bits 64) : Sem Unit := modifyRegs fun r => { r with ssp := ssp }
 
-/-- Where no check catches a pointer that is too high, its upper half stays or is cleared. -/
+/-- Where no check catches a pointer that is to high, its upper half stays or is cleared. -/
 def mayNarrow (ssp : Bits 64) : Sem (Bits 64) := do
   let low := (← regs).addressWidth.wrap ssp
   if low == ssp then pure ssp else anyOf ssp [low]

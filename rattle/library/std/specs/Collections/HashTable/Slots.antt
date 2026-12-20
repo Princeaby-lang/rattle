@@ -9,7 +9,7 @@ from Rattle.std.specs.Collections.HashTable use Table, slot_count
 from Rattle.std.specs.Collections.Hashed use is_some
 from RattleOwnership.References use MutValue
 from native.List use get_or, length, set
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -18,27 +18,27 @@ mod _ {A : Type 0} where
   abbrev pub content : List (Option A) → ℕ → Option A
   content slots slot = get_or slots slot none
 
-  abbrev pub is_full : List (Option A) → ℕ → Bool
+  abbrev pub is_full : List (Option A) → ℕ → Bol
   is_full slots slot = is_some (content slots slot)
 
   abbrev pub relocated : List (Option A) → (from to : ℕ) → List (Option A)
   relocated slots from to = set (set slots from none) to (content slots from)
 
-  abbrev pub flags : List (Option A) → List Bool
+  abbrev pub flags : List (Option A) → List Bol
   flags slots = map is_some slots
 
   -- What the picked slots hold.
-  abbrev pub picked : (is_picked : ℕ → Bool) → List (Option A) → List A
+  abbrev pub picked : (is_picked : ℕ → Bol) → List (Option A) → List A
   picked _ [] = []
   picked is_picked (none ∷ rest) = picked (λ slot. is_picked (suc slot)) rest
   picked is_picked (some it ∷ rest) =
       let later = picked (λ slot. is_picked (suc slot)) rest in
       cond (is_picked 0) (it ∷ later) later
 
-  pub record Picks (is_picked : ℕ → Bool) (slots : List (Option A)) (count : ℕ) : Type 0 where
+  pub record Picks (is_picked : ℕ → Bol) (slots : List (Option A)) (count : ℕ) : Type 0 where
     pub is : count ≡ length (picked is_picked slots)
 
-  pub record IsLaidOut (is_picked : ℕ → Bool) (table : Table) (len : ℕ) (slots : List (Option A))
+  pub record IsLaidOut (is_picked : ℕ → Bol) (table : Table) (len : ℕ) (slots : List (Option A))
       : Type 0 where
     pub as_many : length slots ≡ slot_count table
     pub which : (slot : ℕ) → is_picked slot ≡ is_full slots slot
@@ -64,7 +64,7 @@ mod _ {K V : Type 0} where
   as_returned = map (seen_by λ value. value.new)
 
   abbrev pub loans :
-      (is_picked : ℕ → Bool) → List (Option (K × MutValue V)) → MutValue (List (K × V))
+      (is_picked : ℕ → Bol) → List (Option (K × MutValue V)) → MutValue (List (K × V))
   loans is_picked slots = record {
     old = picked is_picked (as_lent slots);
     new = picked is_picked (as_returned slots);
@@ -78,7 +78,7 @@ mod _ {K V : Type 0} where
       × HasAt old slot (some (loan.0, loan.1.old))
       × HasAt new slot (some (loan.0, loan.1.new))
 
-abbrev pub ArePicked : (is_picked : ℕ → Bool) → List (Option ℕ) → Type 0
+abbrev pub ArePicked : (is_picked : ℕ → Bol) → List (Option ℕ) → Type 0
 ArePicked is_picked slots =
     (index slot : ℕ) → get_or slots index none ≡ some slot → is_picked slot ≡ true
 

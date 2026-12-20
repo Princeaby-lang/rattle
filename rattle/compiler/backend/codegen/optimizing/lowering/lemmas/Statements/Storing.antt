@@ -41,17 +41,17 @@ from Rattle.to_mid.specs.Lemmas.Moving.Rules use
 from Rattle.to_mid.specs.Lemmas.Statements.Admitted use Admitted
 from Rattle.to_mid.specs.Lemmas.Statements.Loading use apart_from_own
 from Rattle.to_mid.specs.Lemmas.Statements.Locating use
-    Pauses, allowed_at, finds_root, is_found, never_aborts
+    Pauses, allowed_at, finds_rot, is_found, never_aborts
 from Rattle.to_mid.specs.Lemmas.Values.Denoting use denoted, denotes_when
 from Rattle.to_mid.specs.Lemmas.Values.Later use is_blank, is_own, still_readable, was_denoted
 from Rattle.to_mid.types use builder-Builder as Builder, function-Lowering as Lowering
 from Rattle.wide_run.specs.Run use Bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use in_range, range
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Memory use can_write
-from native.Bool use ltb
-from std.Bool use true
+from native.Bol use ltb
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, some as Some
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -69,10 +69,10 @@ still_set old _ _ source (middle, held, denotes, same, _) =
     same ∙ (denotes_when old middle source held denotes).0
 
 mod _ (start new : Lowering) (ready : IsReady start) (same : setting new ≡ setting start)
-    (place : Place) (source : Operand) (root : ShapeId)
-    (has_root : (answers_of start.layouts.now).shape place.ty ≡ Some root) (located : Builder)
+    (place : Place) (source : Operand) (rot : ShapeId)
+    (has_rot : (answers_of start.layouts.now).shape place.ty ≡ Some rot) (located : Builder)
     (address : Addr) (shape : prelude-Option ShapeId)
-    (locates : HasLocated start.out located start.layouts.now root place address shape) where
+    (locates : HasLocated start.out located start.layouts.now rot place address shape) where
   abbrev pub Lowers : Type 1
   Lowers = Achieves start new λ it graph middle to.
       (from : Code)
@@ -83,7 +83,7 @@ mod _ (start new : Lowering) (ready : IsReady start) (same : setting new ≡ set
   IsLocated regs = IsFoundAt start.layouts.now (place_of place) (address_in regs address) shape regs
 
   has_base : is_based address ≡ true
-  has_base = (locates has_root).0.0
+  has_base = (locates has_rot).0.0
 
   -- What the code that writes can rely on.
   record IsReadyToWrite (it : Run) (graph : Graph) (known : Known) (found : Found) (size : ℕ)
@@ -138,8 +138,8 @@ mod _ (start new : Lowering) (ready : IsReady start) (same : setting new ≡ set
               omega only (early.depth, moves.advances.depth, hosts.has_depth, hosts.has_area) in
             store_rule taken taken (place_of place) (operand_of source) _
               (omega only, omega only, omega only, inside) (quiet refl)
-              (never_aborts fits _ from place root has_root)
-              (finds_root _ _ (place_of place) _ fits is_shut paused)
+              (never_aborts fits _ from place rot has_rot)
+              (finds_rot _ _ (place_of place) _ fits is_shut paused)
               λ known found size before later is_stored behind.
                 let world = world_at graph (ground_at it later) new.out.pieces in
                 let prepared : (regs : Regs) (bytes : Bytes) (last : Regs)
@@ -205,7 +205,7 @@ mod _ (start new : Lowering) (ready : IsReady start) (same : setting new ≡ set
   stores_any (middle, held, denotes, _, (_, moves)) =
       let pass = record start { out = located } in
       let (_, computes) = denotes_when pass middle source held denotes in
-      let locating = always IsLocated (locates has_root).1 in
+      let locating = always IsLocated (locates has_rot).1 in
       let is_ready = still_ready start pass ready refl (extends (computing_advances locating).0) in
       let onward = advances_then (computing_advances computes).0 moves.advances in
       let at = λ (world : World) (regs : Regs). in_any_area world.area regs address has_base in

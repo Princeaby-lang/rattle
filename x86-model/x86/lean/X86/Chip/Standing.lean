@@ -42,7 +42,7 @@ def kernelChips : List Chip := intelChips ++ kernelAmdChips
 on a chip that follows `Chip/Results`. -/
 def ChipResult.standing : ChipResult → Standing
   | .rcp | .rsqrt | .rcp14 | .rsqrt14 | .rcpBf16 | .rsqrtBf16 | .sin | .cos | .tan | .atan | .exp2m1
-  | .log2 | .log2p1 | .pairedSin | .pairedCos | .looseFunctions
+  | .log2 | .log2p1 | .pairedSin | .pairedCos | .loseFunctions
   | .tileSumKeepsDenormal | .bf16FlushesEarly | .bf16DenormalScaled | .bf16InfinityInvalid
   | .bf16ScaleKeepsNan | .bf8SparesInfinity | .hf8SparesInfinity | .biasesAdjacent
   | .biasSkipsDenormal => onNeither
@@ -81,7 +81,7 @@ def Choice.standing : Choice → Standing
   | .patchUndefined => onIntel
   | .staleOwnCode => { onIntel with neverOn := intelChips }
   | .streamedCodeMissed => onBoth
-  -- ## Shootdowns and startup signals
+  -- ## Shotdowns and startup signals
   | .invlpgbPassesIssuer => onAmd
   | .invlpgbSplits => onAmd
   | .invlpgbPassesTarget => { onAmd with neverOn := kernelAmdChips }
@@ -544,7 +544,7 @@ def Choice.standing : Choice → Standing
   -- ## SVM intercepts and exits
   | .interceptOrder => { onAmd with neverOn := kernelAmdChips }
   | .debugAliasResolved => { onAmd with neverOn := kernelAmdChips }
-  | .pauseCountLoose => onAmd
+  | .pauseCountLose => onAmd
   | .heldEventNotIdle => { onAmd with neverOn := [.zen5] }
   | .iretHostNmisFree => { onAmd with neverOn := [.zen4, .zen5] }
   | .svmReportsFree => { onAmd with neverOn := kernelAmdChips }
@@ -562,7 +562,7 @@ def Choice.standing : Choice → Standing
   | .controlsNeedFlush => { onAmd with neverOn := [.zen4, .zen5] }
   | .writeProtectNeedsFlush => { onAmd with neverOn := [.zen4, .zen5] }
   | .nestedFetchMarked => { onAmd with neverOn := kernelAmdChips }
-  | .trappedFetchLooksUser => { onAmd with neverOn := [.zen4] }
+  | .trappedFetchLoksUser => { onAmd with neverOn := [.zen4] }
   | .absentEntryUnmarked => { onAmd with neverOn := kernelAmdChips }
   | .apicPageIgnoresAsid => { onAmd with neverOn := [.zen4, .zen5] }
   | .avicFree => { onAmd with neverOn := [.zen4, .zen5] }

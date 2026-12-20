@@ -14,7 +14,7 @@ mod vectors;
 
 ghost { from Rattle.body.specs.Lowering use local_types };
 ghost { from Rattle.body.specs.Ranges use variables_of };
-ghost { from Rattle.lower.specs.Internal.Ready use HasLocal, HasRoom, KnowsDeclared, flags_in };
+ghost { from Rattle.lower.specs.Internal.Ready use HasLocal, HasRom, KnowsDeclared, flags_in };
 ghost { from Rattle.lower.specs.Internal.Scene use IsErasureOf, Scene, lang, tables, typed };
 ghost { from Rattle.mir.specs.Meaning use ty_of };
 ghost { from native.List use get_elem? as slice_get };
@@ -180,7 +180,7 @@ impl Work {
 }
 
 pub(crate) fn add_local_types(function: Ranged<'_>, erasure: &Erasure, types: &mut Vec<mir::Ty>)
-    requires room { HasRoom function.function.now 0 }
+    requires rom { HasRom function.function.now 0 }
     requires types { KnowsDeclared erasure.now function.function.now }
     ensures count {
         length types.old + function.function.now.parameter_count
@@ -223,7 +223,7 @@ fn local_type(function: Ranged<'_>, erasure: &Erasure, variable: Variable) -> mi
     }
 {
     if variable.index() >= function.variable_count() {
-        return mir::Ty::Bool;
+        return mir::Ty::Bol;
     }
     let declaration = function.declaration(variable);
     if declaration.home == Home::InLocal {
@@ -234,7 +234,7 @@ fn local_type(function: Ranged<'_>, erasure: &Erasure, variable: Variable) -> mi
 }
 
 fn count_with_flags(function: Ranged<'_>) -> u32
-    requires { HasRoom function.function.now 0 }
+    requires { HasRom function.function.now 0 }
     ensures {
         result ≡ length function.function.now.tables.declarations
           + length function.function.now.tables.flagged
@@ -265,7 +265,7 @@ impl Temporaries {
     ghost { from Rattle.lower.specs.Internal.Scene use temporaries_from };
 
     fn new(function: Ranged<'_>, first_variable: Local) -> Self
-        ensures room { HasRoom function.function.now first_variable }
+        ensures rom { HasRom function.function.now first_variable }
         ensures value {
             result ≡ temporaries_from (
               first_variable
@@ -303,7 +303,7 @@ enum Part {
     /// All that follows this variable in its scope.
     Storage(Variable),
     Block,
-    Loop,
+    Lop,
     OnTrue {
         condition: body::Operand,
         on_false: Body,
@@ -525,7 +525,7 @@ impl<'a, 'f, 'e> Emitter<'a, 'f, 'e> {
         let function = self.function;
         let has_flags = !function.flagged().is_empty();
 
-        'points: loop {
+        'points: lop {
             let Some(point) = walk.next_point() else {
                 match walk.leave() {
                     Some(Open::Scope) => {}
@@ -560,7 +560,7 @@ impl<'a, 'f, 'e> Emitter<'a, 'f, 'e> {
     }
 
     /// Whether none of them needs memory or a flag.
-    fn are_plain_locals(&self, variables: &[Variable]) -> bool
+    fn are_plain_locals(&self, variables: &[Variable]) -> bol
         requires { All (HasVariable (body_in self.now)) variables.now }
         ensures {
             IsTrue result → (s : Scene) → Fits s self.now → ArePlainLocals s (numbers variables.now)
@@ -634,7 +634,7 @@ impl<'a, 'f, 'e> Emitter<'a, 'f, 'e> {
                 self.switch(walk, place, arms, otherwise)?
             }
             Statement::Block(body) => self.enter(walk, body, Part::Block),
-            Statement::Loop(body) => self.enter(walk, body, Part::Loop),
+            Statement::Lop(body) => self.enter(walk, body, Part::Lop),
 
             Statement::Exit(depth) => self.work.out.push(&mir::Statement::Exit(depth)),
             Statement::Return(value) => frame::finish_with(self, values::operand(self, value)),

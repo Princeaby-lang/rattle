@@ -31,12 +31,12 @@ from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, along, applied, assoc, assoc', assuming, choosing₁, first, forget, itself, mono,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, alone, along, applied, assoc, assoc', assuming, chosing₁, first, forget, itself, mono,
     rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape, opened_mut
@@ -80,7 +80,7 @@ pub record Plan (γ : ℕ) (Stands : Standing) (x : Model) : Type 0 where
   pub is_followed : IsFollowed γ last
 
 -- The `&mut` that is open.
-pub record Root (κ : Lifetime) : Type (𝓁 + 1) where
+pub record Rot (κ : Lifetime) : Type (𝓁 + 1) where
   pub name : ℕ
   pub content : Formula
   pub token : Token
@@ -119,12 +119,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub returned : Part → (last : Ends → Model) → Assertion
   returned part last = exists λ (m : Model). part.owned m ∗ observed λ π. m ≡ last π
 
-  mod _ {κ : Lifetime} (root : Root κ) where
-    -- The root has Q once the lending is over.
+  mod _ {κ : Lifetime} (rot : Rot κ) where
+    -- The rot has Q once the lending is over.
     pub owed : (Q : Assertion) → Assertion
     owed Q =
-        alive root.token
-        ∗ exists₁ λ (F : Formula). lending κ root.until κ root.content root.token (mean F) ∗ (mean F -∗ Q)
+        alive rot.token
+        ∗ exists₁ λ (F : Formula). lending κ rot.until κ rot.content rot.token (mean F) ∗ (mean F -∗ Q)
 
     pub set_aside : {Q Rest : Assertion} (All : Assertion) → Rest ∗ Q ⊢ All → owed Q ∗ Rest ⊢ owed All
     unfolding owed
@@ -134,7 +134,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       F ← obtain₁ "owed" itself
       have [ "owed" ] [ "lending", "back" ] itself
       exact [ "alive", "lending", "rest", "back" ] (
-          mono itself (choosing₁ _ F (mono itself (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (applied _) ⨾ gives)))))
+          mono itself (chosing₁ _ F (mono itself (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (applied _) ⨾ gives)))))
 
     pub owed_less : {Q : Assertion} (Less : Assertion) → Q ⊢ Less → owed Q ⊢ owed Less
     owed_less Less gives = alone ⨾ set_aside Less (second _ ⨾ gives)
@@ -150,10 +150,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "alive", "lending", "back" ] [ "owed" ] itself
       finish [ "owed", "part" ] (
           mono
-            (mono itself (choosing₁ _ (A ⋆ F) (mono itself (assuming _ _ _ (rotate _ _ _ ⨾ mono itself (applied _))))))
+            (mono itself (chosing₁ _ (A ⋆ F) (mono itself (assuming _ _ _ (rotate _ _ _ ⨾ mono itself (applied _))))))
             itself)
 
-    pub with_token : {Q X Y : Assertion} → X ∗ alive root.token ⇛ Y ∗ alive root.token → owed Q ∗ X ⇛ owed Q ∗ Y
+    pub with_token : {Q X Y : Assertion} → X ∗ alive rot.token ⇛ Y ∗ alive rot.token → owed Q ∗ X ⇛ owed Q ∗ Y
     unfolding owed
     with_token step = by do
       begin [ "owed", "it" ]
@@ -179,7 +179,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       finish [ "owed", "place" ] (mono (owed_less _ (mono (lent_place m p T) itself)) itself)
 
     abbrev pub split : Part → Model → (Q : Assertion) → Assertion
-    split part x Q = exists λ (it : Plan root.name part.Stands x).
+    split part x Q = exists λ (it : Plan rot.name part.Stands x).
         owed (returned part it.last ∗ Q) ∗ part.seen it.view ∗ part.loans it.view
 
     -- A part with no value in it ends as it began.
@@ -187,24 +187,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → ((side : Model → Model) → part.Stands side x a)
         → owed (part.owned x ∗ Q) ∗ part.seen a ∗ part.loans a ⊢ split part x Q
     as_it_is _ x a _ stands =
-        choosing _
+        chosing _
           (record {
             view = a; last = λ _. x; starts = stands _; ends = λ π. stands (as_returned π);
             is_followed = (0, λ _ _ _. refl);
           })
-          (mono (owed_less _ (mono (choosing _ x (alone ⨾ mono itself (observed_always λ _. refl))) itself)) itself)
+          (mono (owed_less _ (mono (chosing _ x (alone ⨾ mono itself (observed_always λ _. refl))) itself)) itself)
 
   pub record Splits (κ : Lifetime) (part : Part) (x : Model) : Type (𝓁 + 2) where
-    pub run : (root : Root κ) (Q : Assertion) → owed root Q ∗ part.owned x ⇛ split root part x Q
+    pub run : (rot : Rot κ) (Q : Assertion) → owed rot Q ∗ part.owned x ⇛ split rot part x Q
 
-  pub wrapped : {κ : Lifetime} {inner : Part} {y : Model} (root : Root κ) (outer : Part) (x : Model)
+  pub wrapped : {κ : Lifetime} {inner : Part} {y : Model} (rot : Rot κ) (outer : Part) (x : Model)
       (Now Later Q : Assertion)
       → Splits κ inner y
       → Wraps inner outer y x Now Later
-      → owed root (Later ∗ Q) ∗ inner.owned y ∗ Now ⇛ split root outer x Q
-  wrapped {inner} root outer _ _ Later Q splits it = by do
+      → owed rot (Later ∗ Q) ∗ inner.owned y ∗ Now ⇛ split rot outer x Q
+  wrapped {inner} rot outer _ _ Later Q splits it = by do
     begin [ "owed", "inner", "now" ]
-    update [ "owed", "inner" ] [ "all" ] (splits.run root (Later ∗ Q))
+    update [ "owed", "inner" ] [ "all" ] (splits.run rot (Later ∗ Q))
     z ← obtain "all" itself
     have [ "all" ] [ "owed", "seen", "loans" ] itself
     update [ "seen", "now" ] [ "seen" ] (it.shares z.view z.starts)
@@ -216,15 +216,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       is ← learn [ "is" ] (observed_possible _)
       let stands = subst (λ m. inner.Stands (as_returned is.0) m z.view) (sym is.1) (z.ends is.0)
       have [ "inner", "later" ] [ "outer" ] (it.closes (as_returned is.0) m z.view z.starts stands)
-      exact [ "outer", "is" ] (choosing _ (it.wrap m) (mono itself (observed_mono λ _ e. ap it.wrap e)))
+      exact [ "outer", "is" ] (chosing _ (it.wrap m) (mono itself (observed_mono λ _ e. ap it.wrap e)))
     finish [ "owed", "seen", "loans" ] (
-        choosing _
+        chosing _
           (record {
             view = it.wrap z.view; last = last; starts = it.starts z.view z.starts;
             ends = λ π. it.ends (as_returned π) (z.last π) z.view (z.ends π);
             is_followed = (z.is_followed.0, λ π ρ agree. ap it.wrap (z.is_followed.1 π ρ agree));
           })
-          (mono (owed_less root _ (assoc' _ _ _ ⨾ mono back itself)) (mono itself (it.lends z.view))))
+          (mono (owed_less rot _ (assoc' _ _ _ ⨾ mono back itself)) (mono itself (it.lends z.view))))
 
   pub restated : {κ : Lifetime} {inner : Part} {y : Model} (outer : Part) (x : Model)
       → Splits κ inner y
@@ -232,19 +232,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Wraps inner outer y x emp emp
       → Splits κ outer x
   restated outer x splits opens it = record {
-    run = λ root Q.
-        entailed (mono (owed_less root _ add_emp) (opens ⨾ alone)) ▸ wrapped root outer x emp emp Q splits it;
+    run = λ rot Q.
+        entailed (mono (owed_less rot _ add_emp) (opens ⨾ alone)) ▸ wrapped rot outer x emp emp Q splits it;
   }
 
   pub both_split : {κ : Lifetime} {one other : Part} {x y : Model}
       → Splits κ one x → Splits κ other y → Splits κ (beside one other) (pair x y)
   both_split {one} {other} left right = record {
-    run = λ root Q. by do
+    run = λ rot Q. by do
       begin [ "owed", "left", "right" ]
-      update [ "owed", "right" ] [ "all" ] (right.run root Q)
+      update [ "owed", "right" ] [ "all" ] (right.run rot Q)
       b ← obtain "all" itself
       have [ "all" ] [ "owed", "right", "right loans" ] itself
-      update [ "owed", "left" ] [ "all" ] (left.run root _)
+      update [ "owed", "left" ] [ "all" ] (left.run rot _)
       a ← obtain "all" itself
       have [ "all" ] [ "owed", "left", "left loans" ] itself
       have [ "left", "right" ] [ "seen" ] itself
@@ -254,10 +254,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         m ← obtain "left" itself
         n ← obtain "right" itself
         exact [ "left", "right" ] (
-            choosing _ (pair m n)
+            chosing _ (pair m n)
               (interchange _ _ _ _ ⨾ mono itself (observed_both _ _ ⨾ observed_mono λ _ e i. pair (e.0 i) (e.1 i))))
       finish [ "owed", "seen", "left loans", "right loans" ] (
-          choosing _
+          chosing _
             (record {
               view = pair a.view b.view; last = last; starts = (a.starts, b.starts); ends = λ π. (a.ends π, b.ends π);
               is_followed = (a.is_followed.0 + b.is_followed.0,
@@ -266,7 +266,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     let in_right = b.is_followed.1 π ρ λ δ after less. agree δ after (omega only less) in
                     λ i. pair (in_left i) (in_right i));
             })
-            (mono (owed_less root _ (assoc' _ _ _ ⨾ mono back itself)) itself));
+            (mono (owed_less rot _ (assoc' _ _ _ ⨾ mono back itself)) itself));
   }
 
   pub split_all : ⦃B : HasBuiltins⦄ {κ : Lifetime} (τ : Token) (T : Name) (m : Model) (v : Value) (part : Part)
@@ -287,10 +287,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     is_place ← learn [ "tree" ] (is_a_place T (mut_now m) (pointer_of v))
     have [ "opened" ] [ "lending", "name" ] itself
     ω ← obtain "lending" (start_lending _ _ (⊑_refl {α = κ}))
-    let root : Root κ = record { name = γ; content = P; token = halved τ; lasts = lasts; until = ω }
+    let rot : Rot κ = record { name = γ; content = P; token = halved τ; lasts = lasts; until = ω }
     have [ "alive", "lending" ] [ "owed" ]
-        (mono itself (choosing₁ _ ftrue (alone ⨾ mono itself (assuming _ _ _ forget))) ⨾ same (owed root emp))
-    update [ "owed", "tree" ] [ "all" ] (splits.run root emp)
+        (mono itself (chosing₁ _ ftrue (alone ⨾ mono itself (assuming _ _ _ forget))) ⨾ same (owed rot emp))
+    update [ "owed", "tree" ] [ "all" ] (splits.run rot emp)
     z ← obtain "all" itself
     have [ "all" ] [ "owed", "seen", "loans" ] itself
     have [ "owed" ] [ "alive", "owed" ] itself
@@ -311,14 +311,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             last ← obtain "tree" itself
             have [ "tree" ] [ "tree", "is" ] itself
             exact [ "tree", "name", "is" ] (
-                choosing _ last (
+                chosing _ last (
                   mono itself
-                    (choosing _ (follows_names names F) (mono itself (observed_mono λ π e. e ∙ sym (is_last π))))))))
+                    (chosing _ (follows_names names F) (mono itself (observed_mono λ π e. e ∙ sym (is_last π))))))))
     have [ "ours" ] [ "ends" ] (
         follows_ends γ names F λ π ρ agree.
           is_last π ∙ z.is_followed.1 π ρ (λ δ after _. agree δ after) ∙ sym (is_last ρ))
     finish [ "seen", "loans", "ends", "half", "alive" ] (
-        choosing _ (z.view, z.starts, is_place) (
+        chosing _ (z.view, z.starts, is_place) (
           mono itself (
             mono itself (
               mono

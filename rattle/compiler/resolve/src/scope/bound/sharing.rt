@@ -5,7 +5,7 @@
 //!
 //! An associated type is taken from a witness, and each bound has its own witness of a supertrait.
 //! So `I: Front + Back` is read as `I: Front + Back<Item = I::Item>`, which says that they agree.
-//! The witnesses of such a type's bounds are fixed too, so a caller can't pass two that differ.
+//! The witnesses of such a type's bounds are fixed to, so a caller can't pass two that differ.
 //! No binding can say that of a generic one at every argument, so there the whole witness is fixed.
 
 mod fixed;
@@ -88,7 +88,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether an earlier bound shows this one, which would only be a second route to its families.
-    pub(crate) fn is_repeated_family(&self, types: &mut Inference, bound: TraitBound) -> bool
+    pub(crate) fn is_repeated_family(&self, types: &mut Inference, bound: TraitBound) -> bol
         requires ready { IsReady self.now types.old }
         requires bound { IsBound (items_of self.now) types.old.table bound }
         ensures { Grows types.old.table types.new.table }
@@ -175,7 +175,7 @@ impl<'a> Scope<'a> {
 
     /// The `F: Farm` of `trait Basket<F: Farm>` has to be the one in scope, or `F::Fruit` would be two
     /// types. Traits that bound each other can't each wait for the other.
-    fn shares_condition(&self, trait_id: ItemId) -> Result<bool, Error>
+    fn shares_condition(&self, trait_id: ItemId) -> Result<bol, Error>
         requires { HasTrait (items_of self.now) trait_id }
     {
         // Each trait has `Self` and its own witness.
@@ -190,7 +190,7 @@ impl<'a> Scope<'a> {
         }
     }
 
-    fn has_condition_with_type(&self, trait_id: ItemId) -> Result<bool, Error>
+    fn has_condition_with_type(&self, trait_id: ItemId) -> Result<bol, Error>
         requires { HasTrait (items_of self.now) trait_id }
     {
         let mut walk = Supertraits::new(self.definitions, trait_id);
@@ -205,7 +205,7 @@ impl<'a> Scope<'a> {
         Ok(false)
     }
 
-    fn is_condition_with_type(&self, trait_id: ItemId, index: u32) -> Result<bool, Error>
+    fn is_condition_with_type(&self, trait_id: ItemId, index: u32) -> Result<bol, Error>
         requires { HasTrait (items_of self.now) trait_id }
     {
         let items = self.items();
@@ -217,7 +217,7 @@ impl<'a> Scope<'a> {
         Ok(false)
     }
 
-    fn has_witness_with_family(&self, trait_id: ItemId) -> bool
+    fn has_witness_with_family(&self, trait_id: ItemId) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         let mut walk = Supertraits::new(self.definitions, trait_id);
@@ -281,7 +281,7 @@ impl<'a> Scope<'a> {
         ensures walk { All (λ it. IsFact (items_of self.now) types.new.table it.0) walk.new }
         ensures has { IfSome result (λ it. IsFact (items_of self.now) types.new.table it.0) }
     {
-        loop {
+        lop {
             match walk.next()? {
                 Visit::Part((fact, _), index) => return Some((fact, index)),
                 Visit::End((_, first), index) => nest(types, bindings, first, index),
@@ -307,7 +307,7 @@ impl<'a> Scope<'a> {
         &self,
         types: &mut Inference,
         bound: TraitBound,
-        is_supertrait: bool,
+        is_supertrait: bol,
     ) -> Result<Option<Ty>, Error>
         requires ready { IsReady self.now types.old }
         requires bound { IsBound (items_of self.now) types.old.table bound }
@@ -348,7 +348,7 @@ impl<'a> Scope<'a> {
         &self,
         types: &mut Inference,
         bound: TraitBound,
-        is_supertrait: bool,
+        is_supertrait: bol,
     ) -> Option<Ty>
         requires ready { IsReady self.now types.old }
         requires bound { IsBound (items_of self.now) types.old.table bound }
@@ -379,7 +379,7 @@ impl<'a> Scope<'a> {
         known
     }
 
-    fn may_share(&self, types: &Inference, bound: TraitBound) -> bool
+    fn may_share(&self, types: &Inference, bound: TraitBound) -> bol
         requires ready { IsReady self.now types.now }
         requires bound { IsBound (items_of self.now) types.now.table bound }
     {
@@ -428,7 +428,7 @@ impl<'a> Scope<'a> {
         whole: Fact,
         index: u32,
         part: Fact,
-    ) -> bool
+    ) -> bol
         requires whole { IsFact (items_of self.now) types.now.table whole }
         requires part { IsFact (items_of self.now) types.now.table part }
     {
@@ -546,7 +546,7 @@ fn nest(types: &mut Inference, bindings: &mut [Ty], first: usize, index: u32)
 }
 
 /// Whether a part of a bound mentions that bound's own witness, or a lifetime of its `for<..>`.
-fn depends_on_bound(types: &Inference, ty: Ty) -> bool
+fn depends_on_bound(types: &Inference, ty: Ty) -> bol
     requires { Has types.now.table ty }
 {
     let mut walk = Preorder::new(ty);
@@ -568,7 +568,7 @@ fn depends_on_bound(types: &Inference, ty: Ty) -> bool
     false
 }
 
-fn binds_family_argument(types: &Inference, bound: Ty) -> bool
+fn binds_family_argument(types: &Inference, bound: Ty) -> bol
     requires { Has types.now.table bound }
 {
     let (mut anywhere, mut outside) = (SmallVec::new(), SmallVec::new());
@@ -581,7 +581,7 @@ fn binds_family_argument(types: &Inference, bound: Ty) -> bool
     outside.len() < anywhere.len()
 }
 
-pub(crate) fn has_binding(segment: Segment<'_>) -> bool {
+pub(crate) fn has_binding(segment: Segment<'_>) -> bol {
     if let SegmentArguments::Angle(written) = segment.arguments() {
         for index in 0..written.len() {
             if written.element(index).as_binding().is_some() {
@@ -612,7 +612,7 @@ fn earlier_route(types: &Inference, earlier: &[Fact], bound: Ty, index: u32) -> 
 }
 
 /// Lifetimes count here, since `Lend<'a>` and `Lend<'b>` have different associated types.
-fn is_identical_bound(types: &Inference, a: Ty, b: Ty) -> bool
+fn is_identical_bound(types: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth types.now.table a b }
 {
     matches!(types.head(a), Head::Bound { binds: 0, .. })
@@ -620,7 +620,7 @@ fn is_identical_bound(types: &Inference, a: Ty, b: Ty) -> bool
         && has_same_arguments(types, a, b)
 }
 
-fn has_same_arguments(types: &Inference, a: Ty, b: Ty) -> bool
+fn has_same_arguments(types: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth types.now.table a b }
 {
     types.lifetimes(a) == types.lifetimes(b)
@@ -629,7 +629,7 @@ fn has_same_arguments(types: &Inference, a: Ty, b: Ty) -> bool
 }
 
 /// Lifetimes and levels included.
-pub(crate) fn are_identical(types: &Inference, left: &[Ty], right: &[Ty]) -> bool
+pub(crate) fn are_identical(types: &Inference, left: &[Ty], right: &[Ty]) -> bol
     requires left { HasAll types.now.table left.now }
     requires right { HasAll types.now.table right.now }
 {

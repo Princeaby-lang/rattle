@@ -21,15 +21,15 @@ from X86User.Linux.Mm.Pages use
     editPages, mapFresh, mappingOf, readWrite, setForkAdvice, setPageState, setRightsExact, unmap,
     updatePages, updateTotals
 from X86User.Linux.Mm.Placement use
-    AllocRequest-fits, AllocRequest-inRoom, AllocRequest-outcome, AllocRequest-place, State-fits
+    AllocRequest-fits, AllocRequest-inRom, AllocRequest-outcome, AllocRequest-place, State-fits
 from X86User.Linux.Mm.Stack use liftStack, setAsideFrames
 from X86User.Linux.State use
     AllocRequest, FileMap, FutexKey, MmState, PageMap, PageRange, PageState, PiLock, State,
     SyscallArgs, UserPage, VdsoMap, eqPageState
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -41,7 +41,7 @@ pub record Rest : Type 0 where
   pub queue : List (ℕ × FutexKey)
   pub locks : List PiLock
   pub stack_limit : ℕ
-  pub shared : Table.Table ℕ Bool
+  pub shared : Table.Table ℕ Bol
 
 abbrev pub rest_of : MmState → Rest
 rest_of mm = record {
@@ -160,13 +160,13 @@ fresh_page part mm =
       (λ page _. some (mappingOf readWrite (mm.nextFrame + page - part.first) PageState.normal)) mm
 
 both_updates :
-    (inside : Bool) (f : Option UserPage → Option UserPage) (first last old : Option UserPage)
+    (inside : Bol) (f : Option UserPage → Option UserPage) (first last old : Option UserPage)
     → f first ≡ last
     → cond inside (f (cond inside first old)) (cond inside first old) ≡ cond inside last old
 both_updates true _ _ _ _ same = same
 both_updates false _ _ _ _ _ = refl
 
-pub sets_only : (f : ℕ → Bool) (count first : ℕ) (table : Table.Table ℕ Bool) (page : ℕ)
+pub sets_only : (f : ℕ → Bol) (count first : ℕ) (table : Table.Table ℕ Bol) (page : ℕ)
     → leb first page && ltb page (first + count) ≡ false
     → Table.get (List.foldl (λ it at. Table.set it at (f at)) table (List.range' first count)) page
       ≡ Table.get table page
@@ -227,7 +227,7 @@ mod _ (wanted : AllocRequest) (mm : MmState) where
 
 -- ## Where a mapping goes
 
-pub all_from : (test : ℕ → Bool) (count first page : ℕ)
+pub all_from : (test : ℕ → Bol) (count first page : ℕ)
     → List.all (List.range' first count) test ≡ true
     → first ≤ page
     → page < first + count
@@ -236,15 +236,15 @@ all_from _ zero _ _ _ low high = absurd omega
 all_from test (suc count) first page holds low high =
     grind_qf (all_from test count (suc first) page)
 
-fitting_is_free : (vdso : VdsoMap) (part : PageRange) (kernel : State) (is_hint : Bool)
+fitting_is_free : (vdso : VdsoMap) (part : PageRange) (kernel : State) (is_hint : Bol)
     → State-fits kernel (if is_hint then [ nowhere, nowhere ] else []) part ≡ true
     → 0 < part.first × part.first + part.count < 2 ^ 35
     → IsFree (layout_with vdso kernel.mm) part
 unfolding State-fits PageRange.contains nowhere
-fitting_is_free _ part kernel is_hint fitting in_room = record {
-  in_bounds = in_room;
+fitting_is_free _ part kernel is_hint fitting in_rom = record {
+  in_bounds = in_rom;
   is_empty = λ page inside.
-      let test : ℕ → Bool = λ it.
+      let test : ℕ → Bol = λ it.
         List.any (if is_hint then [ nowhere, nowhere ] else []) (λ old. PageRange.contains old it)
         || Option.isNone (Table.get kernel.pages it) in
       grind_qf only (
@@ -260,7 +260,7 @@ pub place_is_free :
         verdict
       ≡ some part
     → IsFree (layout_with vdso kernel.mm) part × (part.count ≡ hint.count)
-unfolding AllocRequest-outcome AllocRequest-place AllocRequest-fits AllocRequest-inRoom anywhere
+unfolding AllocRequest-outcome AllocRequest-place AllocRequest-fits AllocRequest-inRom anywhere
 place_is_free kernel _ hint part vdso (AllocVerdict.allow first) found =
     (fitting_is_free vdso part kernel (part.first == hint.first) (grind_qf only found)
         (grind_qf only found, grind_qf only found),

@@ -8,7 +8,7 @@ use crate::data::kept::{invariants_in, kept_invariant};
 use crate::data::{
     Data, Meaning, heads_in_fields, ignoring, is_among, is_dyn_pointer, member, member_over_types,
 };
-use crate::names::{Library, Named, leveled_logic, list, logic, quote_bool, quote_id};
+use crate::names::{Library, Named, leveled_logic, list, logic, quote_bol, quote_id};
 use crate::scope::implicit::levels_number;
 use crate::scope::{Slot, Sort};
 use crate::stating::Stated;
@@ -116,16 +116,16 @@ impl<'w, 'a> Data<'w, 'a> {
     fn define_head(&mut self, stated: &mut Stated) -> Result<(), Error> {
         let is_elastic = match self.meaning {
             Meaning::Owns(description) => member_over_types(description, "is_elastic").unwrap_or(
-                quote_bool(false),
+                quote_bol(false),
             ),
             // A `&str` is a reference, though its field is private.
-            _ if self.written.item.lang() == Some(LangItem::RefStr) => quote_bool(true),
+            _ if self.written.item.lang() == Some(LangItem::RefStr) => quote_bol(true),
             // With no parameters the answer is false, and the head then takes no level.
             _ if self.shows_its_fields() && !self.definition.variances().is_empty() =>
                 leveled_logic("can_be_elastic")
                     .apply(self.variances())
                     .apply(self.variants()?),
-            _ => quote_bool(false),
+            _ => quote_bol(false),
         };
         let head = Named::new()
             .with("id", quote_id(self.id()))
@@ -160,13 +160,13 @@ impl<'w, 'a> Data<'w, 'a> {
         Ok(())
     }
 
-    pub(super) fn has_levels(&self) -> bool {
+    pub(super) fn has_levels(&self) -> bol {
         !self.written.item.get().generics().levels().is_empty()
     }
 
     /// Whether its head may depend on its fields: they are public, and have no code, no type of this crate
     /// and none that another hides.
-    fn shows_its_fields(&self) -> bool {
+    fn shows_its_fields(&self) -> bol {
         let krate = self.written.item.krate();
         let needs_contracts = heads_in_fields(self.ty).iter().any(|head| match head {
             HeadRef::Named(it) => {
@@ -189,7 +189,7 @@ impl<'w, 'a> Data<'w, 'a> {
     }
 
     /// Lifetimes come first.
-    fn outlasts(&self, index: usize) -> bool {
+    fn outlasts(&self, index: usize) -> bol {
         match index.checked_sub(self.written.item.generics().lifetimes().len()) {
             Some(parameter) => self.ty.outlasts_parameter(base::checked::to_u32(parameter)),
             None => self.ty.outlasts_lifetime(base::checked::to_u32(index)),
@@ -225,7 +225,7 @@ impl<'w, 'a> Data<'w, 'a> {
                 let is_idle = slot
                     .path
                     .first()
-                    .is_some_and(|root| self.ty.outlasts_parameter(*root));
+                    .is_some_and(|rot| self.ty.outlasts_parameter(*rot));
                 variances.push(logic(if is_idle {
                     "contravariant"
                 } else {
@@ -329,7 +329,7 @@ impl<'w, 'a> Data<'w, 'a> {
         if self.has_levels() {
             self.define_written_ghosts(stated);
         } else {
-            // Only generated proofs cite this.
+            // Only generated profs cite this.
             self.written.define(
                 stated,
                 Library::Values,
@@ -609,13 +609,13 @@ impl<'w, 'a> Data<'w, 'a> {
 }
 
 /// Whether it may be or hold a type whose reader only its own crate knows.
-fn may_be_hidden(ty: DataRef<'_>) -> bool {
+fn may_be_hidden(ty: DataRef<'_>) -> bol {
     let (mut seen, mut pending) = (vec![ty], vec![ty]);
     while let Some(next) = pending.pop() {
         let definition = next.get();
-        match definition.proof_view() {
-            types::ProofView::Custom => continue,
-            types::ProofView::Modeled => return true,
+        match definition.prof_view() {
+            types::ProfView::Custom => continue,
+            types::ProfView::Modeled => return true,
             _
                 if definition
                     .variants()

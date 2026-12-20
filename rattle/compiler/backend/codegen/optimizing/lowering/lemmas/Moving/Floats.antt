@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.lanes_theory.specs.Lane use Floating, lane, per, result, units
-from Rattle.lanes_theory.specs.Lemmas.Choosing use lane-FloatChoose
+from Rattle.lanes_theory.specs.Lemmas.Chosing use lane-FloatChose
 from Rattle.lanes_theory.specs.Lemmas.Each use lane-Each, lane-Float, lane_float_test, word_by_three
 from Rattle.lanes_theory.specs.Lemmas.Words use lane-lt, lane_splat
 from Rattle.machine.specs.Sizes use format, width
@@ -26,18 +26,18 @@ from Rattle.to_mid.specs.Lemmas.Moving.Words use is_word
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Floats use negated
 from RattleLemmas.Lanes use Halves, high_word, lanewise3, low_word, ones_if
-from RattleLemmas.Proofs.Lanes.Halves use Halves-lanewise3
-from RattleLemmas.Widths use bits, of_bool, w32, w64
+from RattleLemmas.Profs.Lanes.Halves use Halves-lanewise3
+from RattleLemmas.Widths use bits, of_bol, w32, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-le_right
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 uncut : (w : Width) (a i : ℕ) → truncate (width w) (lane w a i) ≡ lane w a i
 uncut w a i = mod-eq_of_lt (lane-lt w a i)
 
-ones_of : (w : Width) (holds : Bool) → ones_unless_zero w (of_bool holds) ≡ ones_if (width w) holds
+ones_of : (w : Width) (holds : Bol) → ones_unless_zero w (of_bol holds) ≡ ones_if (width w) holds
 unfolding compare
 ones_of _ true = refl
 ones_of _ false = refl
@@ -71,24 +71,24 @@ tests φ Float.F64 condition a b = (is_word φ _ Width.W64 a b,
       lane_float_test φ condition Width.W64 a b i Floating.double h
       ∙ rw (uncut Width.W64 a i, uncut Width.W64 b i) (sym (ones_of Width.W64 _)))
 
-pub chooses : (φ : Floats) (f : Float) (greater : Bool) (a b i : ℕ)
+pub choses : (φ : Floats) (f : Float) (greater : Bol) (a b i : ℕ)
     → let w = float_width f in
       let x = lane w a i in
       let y = lane w b i in
       i < per w
-      → lane w (result φ (LaneOp.FloatChoose greater) w b a) i
+      → lane w (result φ (LaneOp.FloatChose greater) w b a) i
         ≡ cond (test f FloatCond.Lt (cond greater x y) (cond greater y x)) y x
-chooses φ Float.F32 true a b i h =
-    lane-FloatChoose φ true Width.W32 b a i Floating.single h
+choses φ Float.F32 true a b i h =
+    lane-FloatChose φ true Width.W32 b a i Floating.single h
     ∙ rw (uncut Width.W32 a i, uncut Width.W32 b i)
-chooses φ Float.F32 false a b i h =
-    lane-FloatChoose φ false Width.W32 b a i Floating.single h
+choses φ Float.F32 false a b i h =
+    lane-FloatChose φ false Width.W32 b a i Floating.single h
     ∙ rw (uncut Width.W32 a i, uncut Width.W32 b i)
-chooses φ Float.F64 true a b i h =
-    lane-FloatChoose φ true Width.W64 b a i Floating.double h
+choses φ Float.F64 true a b i h =
+    lane-FloatChose φ true Width.W64 b a i Floating.double h
     ∙ rw (uncut Width.W64 a i, uncut Width.W64 b i)
-chooses φ Float.F64 false a b i h =
-    lane-FloatChoose φ false Width.W64 b a i Floating.double h
+choses φ Float.F64 false a b i h =
+    lane-FloatChose φ false Width.W64 b a i Floating.double h
     ∙ rw (uncut Width.W64 a i, uncut Width.W64 b i)
 
 pub in_each_lane :
@@ -111,8 +111,8 @@ with_number φ w op a n small = (is_word φ _ _ a _,
 
 -- ## Several
 
-blends_by_flag : (f : Float) (holds : Bool) (x y : ℕ)
-    → let w = float_width f in blended w (ones_unless_zero w (of_bool holds)) x y ≡ cond holds x y
+blends_by_flag : (f : Float) (holds : Bol) (x y : ℕ)
+    → let w = float_width f in blended w (ones_unless_zero w (of_bol holds)) x y ≡ cond holds x y
 unfolding compare
 blends_by_flag Float.F32 true _ _ = refl
 blends_by_flag Float.F32 false _ _ = refl
@@ -130,10 +130,10 @@ mod _ (f : Float) where
   keeps_numbers _ _ _ _ _ are_flags (small, each) =
       (small, λ i h. each i h ∙ rw (are_flags.1 i h) (blends_by_flag f _ _ _))
 
-  pub picks : (φ : Floats) (greater : Bool) (a b word : ℕ)
-      → IsMapped w (unless_nan f) a (result φ (LaneOp.FloatChoose greater) w b a) b word
+  pub picks : (φ : Floats) (greater : Bol) (a b word : ℕ)
+      → IsMapped w (unless_nan f) a (result φ (LaneOp.FloatChose greater) w b a) b word
       → IsMapped w (λ x y _. extreme f greater x y) a b a word
-  picks φ greater a b _ (small, each) = (small, λ i h. each i h ∙ rw (chooses φ f greater a b i h))
+  picks φ greater a b _ (small, each) = (small, λ i h. each i h ∙ rw (choses φ f greater a b i h))
 
   pub or_number : (a n word : ℕ)
       → n < 2 ^ bits (width w)

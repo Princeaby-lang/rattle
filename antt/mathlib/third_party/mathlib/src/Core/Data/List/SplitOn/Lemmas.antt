@@ -1,17 +1,17 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro, Markus Himmel
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro, Markus Himmel
 -- Modified by Anthropic, 2026-12-13
 
 from mathlib.Core.Core use LawfulBEq, ReflBEq, beq_iff_eq, ite-eq_left, ite-eq_right
 use mathlib.Core.Core.BEq
 from mathlib.Core.Data.BEq use EquivBEq-to_refl_beq, equiv_beq_of_lawful_beq
-from mathlib.Core.Prelude use BEq, Bool-decidable_eq, if◌then◌else◌, ◌==◌
-use mathlib.Core.Prelude.Bool
+from mathlib.Core.Prelude use BEq, Bol-decidable_eq, if◌then◌else◌, ◌==◌
+use mathlib.Core.Prelude.Bol
 from mathlib.Core.SimpLemmas use beq-eq-false_iff_ne
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, ap₂, by_em, enc, eq-false, false, fun_ext, in_eq, is_false, logicᵖ,
+    Bol, Coded, El, List, ap, ap₂, by_em, enc, eq-false, false, fun_ext, in_eq, is_false, logicᵖ,
     no_confusion_of_nat, obtain₂, of_eq-false, of_true, or_inl, or_inr, out_eq, out_false, out_not,
     refl, subst, sym, true, ⊥ᵖ, ◌++◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌
 from mathlib.SolverAdapter.Logic use prop, tauto
@@ -38,11 +38,11 @@ pub mod List where
     unfolding reverse reverse_aux split_on split_on_p split_on_p_prepend
     split_on-nil a = refl
 
-    pub split_on_p-nil : {p : α → Bool} → split_on_p p [] ≡ [] ∷ []
+    pub split_on_p-nil : {p : α → Bol} → split_on_p p [] ≡ [] ∷ []
     unfolding reverse reverse_aux split_on_p split_on_p_prepend
     split_on_p-nil = refl
 
-  pub split_on_p_prepend-ne-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (xs acc : List α)
+  pub split_on_p_prepend-ne-nil {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (xs acc : List α)
       → split_on_p_prepend p xs acc ≢ []
   unfolding split_on_p_prepend
   split_on_p_prepend-ne-nil p [] c = cons-ne-nil _ _
@@ -50,11 +50,11 @@ pub mod List where
       by_em (El (p a ≡ᵖ true)) (λ h. rw (ite-eq_left h) (cons-ne-nil _ _))
         λ n. rw (ite-eq_right n) (split_on_p_prepend-ne-nil p t _)
 
-  split_on_p_prepend-ne-nilᵖ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (xs acc : List α)
+  split_on_p_prepend-ne-nilᵖ {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (xs acc : List α)
       → split_on_p_prepend p xs acc ≡ᵖ [] ≡ ⊥ᵖ
   split_on_p_prepend-ne-nilᵖ p xs acc = is_false (split_on_p_prepend-ne-nil p xs acc)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} where
     pub split_on_p_prepend-nil : {acc : List α} → split_on_p_prepend p [] acc ≡ reverse acc ∷ []
     unfolding split_on_p_prepend
     split_on_p_prepend-nil = refl
@@ -96,7 +96,7 @@ pub mod List where
     split_on_p-cons-eq-ite-split_on_p_prepend = refl
 
   pub split_on_p_prepend-eq-modify_head {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {xs acc : List α}
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {xs acc : List α}
       → split_on_p_prepend p xs acc ≡ modify_head (reverse acc ++◌) (split_on_p p xs)
   unfolding modify_head reverse reverse_aux split_on_p split_on_p_prepend
   split_on_p_prepend-eq-modify_head {xs = []} = rw append-nil refl
@@ -115,11 +115,11 @@ pub mod List where
               (fun_ext λ y. rw (reverse-cons, append_assoc) refl))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub split_on_p-ne-nil : (p : α → Bool) (xs : List α) → split_on_p p xs ≢ []
+    pub split_on_p-ne-nil : (p : α → Bol) (xs : List α) → split_on_p p xs ≢ []
     unfolding split_on_p
     split_on_p-ne-nil p xs = of_true (simp (split_on_p_prepend-ne-nilᵖ, logicᵖ))
 
-    pub split_on_p-cons-eq-ite-modify_head : {p : α → Bool} (x : α) (xs : List α)
+    pub split_on_p-cons-eq-ite-modify_head : {p : α → Bol} (x : α) (xs : List α)
         → split_on_p p (x ∷ xs)
           ≡ (if p x ≡ᵖ true then [] ∷ split_on_p p xs else modify_head (x ∷◌) (split_on_p p xs))
     unfolding reverse reverse_aux
@@ -136,7 +136,7 @@ pub mod List where
 
   -- The original list `L` can be recovered by flattening the lists produced by
   -- `List.split_on_p p L`, interspersed with the elements `List.filter p L`.
-  pub split_on_p_spec {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} (as' : List α)
+  pub split_on_p_spec {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} (as' : List α)
       → flatten (zip_with ◌++◌ (split_on_p p as') (map (◌∷ []) (filter p as') ++ [] ∷ [])) ≡ as'
   unfolding ctor_idx filter reverse reverse_aux split_on_p split_on_p_prepend zip_with
   split_on_p_spec [] = refl
@@ -155,19 +155,19 @@ pub mod List where
 
   -- If no element satisfies `p` in the list `xs`, then `List.split_on_p p xs ≡ xs ∷ []`
   pub split_on_p-eq-singleton {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} {xs : List α} (h : (x : α) → x ∈ xs → p x ≡ false)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} {xs : List α} (h : (x : α) → x ∈ xs → p x ≡ false)
       → split_on_p p xs ≡ xs ∷ []
-  unfolding Bool.ctor_idx
+  unfolding Bol.ctor_idx
   split_on_p-eq-singleton {xs = []} h = split_on_p-nil
   split_on_p-eq-singleton {xs = a ∷ t} h =
       rw (split_on_p-cons-eq-ite-modify_head,
           ite-eq_right λ e. out_false (
-            no_confusion_of_nat Bool.ctor_idx {b = true}
+            no_confusion_of_nat Bol.ctor_idx {b = true}
               (sym (h a (mem-cons.1 (or_inl refl))) ∙ out_eq e)),
           split_on_p-eq-singleton {xs = t} λ x m. h x (mem-cons.1 (or_inr m)), modify_head-cons)
         refl
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} where
     -- When a list of the form `xs ++ sep ∷ as'` is split at the `sep` element satisfying `p`, the
     -- result is the concatenation of `List.split_on_p` called on `xs` and `as'`
     pub split_on_p-append-cons : (xs as' : List α) {sep : α} (hsep : p sep ≡ true)

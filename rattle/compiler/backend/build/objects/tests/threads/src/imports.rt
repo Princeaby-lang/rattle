@@ -1,20 +1,20 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A search for what fuel buys stops sooner after an earlier one. Only the longer one meets `Secret`.
+//! A search for what fuel buys stops soner after an earlier one. Only the longer one meets `Secret`.
 
 use crate::{bodies_of, object_of, unloaded};
 use codegen::Unit;
 use driver::Session;
 use files::Memory;
 use mir_library::{Bodies, Visible};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::sync::Arc;
 
-const ONE: &str = "#[inline(never)] fn one(on: bool) -> u64 { lib::inner::<u8>(on) }";
+const ONE: &str = "#[inline(never)] fn one(on: bol) -> u64 { lib::inner::<u8>(on) }";
 
-const TWO: &str = "#[inline(never)] fn two(on: bool) -> u64 { lib::outer::<u8>(on) }";
+const TWO: &str = "#[inline(never)] fn two(on: bol) -> u64 { lib::outer::<u8>(on) }";
 
 const MAIN: &str = "fn main() -> u8 { let on = core::hint::black_box(false); (one(on) ^ two(on)) as u8 }";
 
@@ -22,8 +22,8 @@ pub fn report(
     core: &mut Session,
     layouts: &Arc<Unit>,
     whole: &Bodies,
-    alone: &Pool,
-    pools: &[Pool],
+    alone: &Pol,
+    pols: &[Pol],
 ) {
     let below = vec![interface_of(core, alone)];
     let mut lib = open("lib", &library(), below, &[layouts.clone()], alone);
@@ -44,12 +44,12 @@ pub fn report(
     println!(
         "a search cut short: as long in another order {}, the same on any number of threads {}",
         object_of(&reversed, &below, 2, alone).1.len() == first.len(),
-        pools.iter().all(|pool| object_of(&own, &below, 2, pool).1 == first)
+        pols.iter().all(|pol| object_of(&own, &below, 2, pol).1 == first)
     );
 }
 
-fn interface_of(session: &mut Session, pool: &Pool) -> Interface {
-    session.interface(pool).ok().expect("the crate compiles")
+fn interface_of(session: &mut Session, pol: &Pol) -> Interface {
+    session.interface(pol).ok().expect("the crate compiles")
 }
 
 fn open(
@@ -57,11 +57,11 @@ fn open(
     text: &str,
     interfaces: Vec<Interface>,
     layouts: &[Arc<Unit>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Session {
     let (mut session, mut files) = (unloaded(name, interfaces, layouts), Memory::new());
     files.insert("src/main.rt", text.as_bytes().to_vec());
-    session.load(&files, "src/main.rt", pool).ok().expect("a source file");
+    session.load(&files, "src/main.rt", pol).ok().expect("a source file");
     session
 }
 
@@ -75,7 +75,7 @@ fn library() -> String {
                 _ => format!("{chain}{}::<T>(on)", index + 1),
             };
             text.push_str(&format!(
-                "#[inline(never)] pub fn {chain}{index}<T>(on: bool) -> u64 {{ if on {{ {next} }} else {{ black_box({index}) }} }}"
+                "#[inline(never)] pub fn {chain}{index}<T>(on: bol) -> u64 {{ if on {{ {next} }} else {{ black_box({index}) }} }}"
             ));
         }
     }
@@ -86,10 +86,10 @@ fn library() -> String {
     text.push_str(
         "x.wrapping_add(hidden::<T>()) }
         #[inline(never)] pub fn hidden<T>() -> u64 { core::mem::size_of::<Secret<T>>() as u64 }
-        #[inline(never)] pub fn inner<T>(on: bool) -> u64 {
+        #[inline(never)] pub fn inner<T>(on: bol) -> u64 {
             let x = a0::<T>(on); let y = large::<T>(x); b0::<T>(on) ^ y
         }
-        #[inline(never)] pub fn outer<T>(on: bool) -> u64 { let x = b0::<T>(on); inner::<T>(on) ^ x }",
+        #[inline(never)] pub fn outer<T>(on: bol) -> u64 { let x = b0::<T>(on); inner::<T>(on) ^ x }",
     );
     text
 }

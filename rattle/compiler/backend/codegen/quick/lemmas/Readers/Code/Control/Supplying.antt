@@ -18,18 +18,18 @@ from Rattle.specializer_passes.specs.Needed use IsCaseOf, falls_through
 from Rattle.specializer_passes.specs.Nested use is_final, op_at, start_for
 from Rattle.specializer_rules.specs.Building use can_be_read
 from RattleSpecializer.Code use Listing, Op
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 end_falls : (op : Op)
     → is_final op ≡ true
-    → ¬ (start_for op ≡ Op.loop)
+    → ¬ (start_for op ≡ Op.lop)
     → (falls_through op ≡ true) × (can_be_read op ≡ false)
 end_falls Op.end_storage _ _ = (refl, refl)
 end_falls Op.end_block _ _ = (refl, refl)
 end_falls Op.end_switch _ _ = (refl, refl)
-end_falls Op.end_loop _ other = absurd (other refl)
+end_falls Op.end_lop _ other = absurd (other refl)
 end_falls _ never _ = absurd (false≢true never)
 
 mod _ (old : Reader) (before : Handle) (new : Reader) (after : Handle)
@@ -74,7 +74,7 @@ mod _ (old : Reader) (before : Handle) (new : Reader) (after : Handle)
 
   mod _ (can : CanRead old before) (start end : ℕ) (ends : EndsBody rows new start 0 end) where
     pub runs_past_end :
-        ¬ (op_at rows start ≡ Op.loop) → CanRunAt new after end → CanRunAt new after (end + 1)
+        ¬ (op_at rows start ≡ Op.lop) → CanRunAt new after end → CanRunAt new after (end + 1)
     runs_past_end other made =
         let (nested, short) = is_orderly old before can in
         let begins = rw ends.closer.1 at (nested.starts end ends.closer.0).1 in
@@ -89,7 +89,7 @@ mod _ (old : Reader) (before : Handle) (new : Reader) (after : Handle)
         → IsSupplied new end
         → IsSupplied last (end + 1)
     supplies_by_landing last label kind (arrives, keeps) (stay, landed, made) =
-        let other : ¬ (op_at rows start ≡ Op.loop) =
+        let other : ¬ (op_at rows start ≡ Op.lop) =
           λ is. elim kind [ inl block ↦ cc only (is, block) | inr switch ↦ cc only (is, switch) ] in
         rw keeps (stay, landed,
           λ reached. runs_past_end other (

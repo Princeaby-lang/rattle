@@ -5,9 +5,9 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
 from RattleLanguage.Options use pair_up
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length, set, take
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], foldl, map, reverse, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -17,7 +17,7 @@ get_or_zero xs i = get_or xs i 0
 mod _ {ℓ} {A : Type ℓ} where
   -- ## Elements
 
-  abbrev pub is_empty : List A → Bool
+  abbrev pub is_empty : List A → Bol
   is_empty xs = eqb (length xs) 0
 
   abbrev pub first? : List A → Option A
@@ -42,12 +42,12 @@ mod _ {ℓ} {A : Type ℓ} where
   abbrev pub slice : List A → (start end : ℕ) → List A
   slice xs start end = chunk start (end - start) xs
 
-  abbrev pub filter : (A → Bool) → List A → List A
+  abbrev pub filter : (A → Bol) → List A → List A
   filter _ [] = []
   filter test (first ∷ rest) = cond (test first) (first ∷ filter test rest) (filter test rest)
 
   -- The elements whose flag is set.
-  abbrev pub select : (flags : List Bool) → List A → List A
+  abbrev pub select : (flags : List Bol) → List A → List A
   select [] _ = []
   select (_ ∷ _) [] = []
   select (true ∷ flags) (first ∷ rest) = first ∷ select flags rest
@@ -79,19 +79,19 @@ mod _ {ℓ} {A : Type ℓ} where
   abbrev pub sum_by : (A → ℕ) → List A → ℕ
   sum_by weight xs = foldl (λ total a. total + weight a) 0 xs
 
-  abbrev pub count_by : (A → Bool) → List A → ℕ
+  abbrev pub count_by : (A → Bol) → List A → ℕ
   count_by test xs = sum_by (λ a. cond (test a) 1 0) xs
 
   -- How many elements pass before the first that fails.
-  abbrev pub prefix_length : (A → Bool) → List A → ℕ
+  abbrev pub prefix_length : (A → Bol) → List A → ℕ
   prefix_length _ [] = 0
   prefix_length test (first ∷ rest) = cond (test first) (1 + prefix_length test rest) 0
 
-  abbrev pub suffix_length : (A → Bool) → List A → ℕ
+  abbrev pub suffix_length : (A → Bol) → List A → ℕ
   suffix_length test xs = prefix_length test (reverse xs)
 
   -- The whole list, if no element passes.
-  abbrev pub after_last : (A → Bool) → List A → List A
+  abbrev pub after_last : (A → Bol) → List A → List A
   after_last test xs = drop (length xs - suffix_length (λ a. not (test a)) xs) xs
 
 mod _ {ℓ κ} {A : Type ℓ} {B : Type κ} where

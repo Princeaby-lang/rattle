@@ -16,12 +16,12 @@ pub mod Spots
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, Less, Ordering, is_eq
 from Rattle.core.specs.Sequences.Slice use HasAt
-from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, Each, altered, keys, lookup, put
+from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, Each, altered, keys, lokup, put
 from Rattle.std.specs.Collections.Nodes.Balance use IsCut, IsEven, Shape, shape
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleOwnership.References use MutValue
 from native.List use drop, length, take
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, Sublistᴰ, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -54,9 +54,9 @@ mod _ {K V : Type 0} where
   in_first [] = []
   in_first (child ∷ _) = child.all
 
-  abbrev pub in_root : Option (Node K V) → List (K × V)
-  in_root none = []
-  in_root (some root) = root.all
+  abbrev pub in_rot : Option (Node K V) → List (K × V)
+  in_rot none = []
+  in_rot (some rot) = rot.all
 
   abbrev pub later : List (Node K V) → List (Node K V)
   later [] = []
@@ -132,13 +132,13 @@ mod _ {K V : Type 0} where
   abbrev pub IsGap : (cmp : K → K → Ordering) (query : K → Ordering) → Node K V → (position : ℕ) → Type 0
   IsGap cmp query tree position = Ascends cmp tree.all → BelongsAt query tree.all (tree.rank position)
 
-  -- A gap in the tree is one in the root, after the digits of a `Path`.
+  -- A gap in the tree is one in the rot, after the digits of a `Path`.
   abbrev pub LeadsTo :
-      (cmp : K → K → Ordering) (query : K → Ordering) (root tree : Node K V) (digits shift : ℕ) → Type 0
-  LeadsTo cmp query root tree digits shift =
+      (cmp : K → K → Ordering) (query : K → Ordering) (rot tree : Node K V) (digits shift : ℕ) → Type 0
+  LeadsTo cmp query rot tree digits shift =
       (low : ℕ) → low < 64 * 2 ^ shift
       → IsGap cmp query tree (low * 2 ^ (57 - shift))
-      → IsGap cmp query root (bit_or digits low)
+      → IsGap cmp query rot (bit_or digits low)
 
 -- ---- Lists of entries
 
@@ -154,9 +154,9 @@ mod _ {K V : Type 0} where
 
   abbrev pub Lends :
       (old new : List (K × V)) (query : K → Ordering) → Option (MutValue V) → Type 0
-  Lends old new query none = (lookup query old ≡ none) × (new ≡ old)
+  Lends old new query none = (lokup query old ≡ none) × (new ≡ old)
   Lends old new query (some value) =
-      (lookup query old ≡ some value.old) × (new ≡ altered query none (some value.new) old)
+      (lokup query old ≡ some value.old) × (new ≡ altered query none (some value.new) old)
 
   -- Entries may have gone, and values may have changed.
   abbrev pub Thins : (old new : List (K × V)) → Type 0

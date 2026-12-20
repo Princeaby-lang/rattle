@@ -3,23 +3,23 @@
 -- Authors: Leonardo de Moura, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Control.Basic use Alternative, Alternative-failure
 from mathlib.Core.Core use LawfulBEq, LawfulBEq-to_refl_beq, ReflBEq, eq_of_beq, not-false
 use mathlib.Core.Core.BEq
 use mathlib.Core.Core.LawfulBEq
 use mathlib.Core.Core.ReflBEq
 from mathlib.Core.Prelude use
-    Applicative, Array, BEq, Bool-decidable_eq, Decidable, DecidableEq, DecidableRel, Monad,
+    Applicative, Array, BEq, Bol-decidable_eq, Decidable, DecidableEq, DecidableRel, Monad,
     MonadExceptOf, Option-coded, OrElse, Pure, decide, dite, funextˢ⁰, id, none-at, some-at,
     if◌then◌else◌, pure⟨◌⟩, ◌<$>⟨◌⟩◌, ◌==◌, ◌>>=⟨◌⟩◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.Lean
 use mathlib.Core.Prelude.List
 use mathlib.Core.Prelude.Monad
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Le, List, Lt, Max, Mere, Min, Option, U, U-coded, ap, eq_of_heq, false,
+    Bol, Coded, El, Le, List, Lt, Max, Mere, Min, Option, U, U-coded, ap, eq_of_heq, false,
     heq_of_eq, in_all, in_eq, in_refl, in_true, no_confusion_of_nat, none, out_eq, out_false, prf,
     refl, some, sym, true, unbox, Π_coded, Ω, ⊤ᵖ, ⊥ᵖ, ◌<ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌⊓◌, ◌⊔◌, ◌⬝◌,
     ⟨◌⟩, ⟪◌⟫
@@ -31,7 +31,7 @@ pub mod Option where
 mod Prf where
   pub from mathlib.Base.Codes.Inductive.Prf use ind
   pub from mathlib.Base.Mere.Prf use «open»
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use some, none, Lt, Le
 
 pub mod Option where
@@ -73,7 +73,7 @@ pub mod Option where
       | some val ↦ Decidable.is_false λ h. out_false (no_confusion⁰ refl (heq_of_eq (out_eq h))).out
     ]
 
-  unfoldable pub has_beq-beq {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ (x y : Option α) → Bool
+  unfoldable pub has_beq-beq {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ (x y : Option α) → Bol
   has_beq-beq x y = elim x [
     | none ↦ elim y [ none ↦ true | some _ ↦ false ]
     | some val ↦ elim y [ none ↦ false | some b ↦ val == b ]
@@ -112,7 +112,7 @@ pub mod Option where
     get_m-some = refl
 
   -- Returns `true` on `some x` and `false` on `none`.
-  abbrev pub is_some {ℓ} : {α : Type ℓ} → Option α → Bool
+  abbrev pub is_some {ℓ} : {α : Type ℓ} → Option α → Bol
   is_some o = elim o [ none ↦ false | some _ ↦ true ]
 
   -- Returns `true` on `none` and `false` on `some x`.
@@ -123,7 +123,7 @@ pub mod Option where
   -- Examples:
   --  * `is_none (none-at {α = ℕ}) ≡ true`
   --  * `is_none (some Nat.add) ≡ false`
-  abbrev pub is_none {ℓ} : {α : Type ℓ} → Option α → Bool
+  abbrev pub is_none {ℓ} : {α : Type ℓ} → Option α → Bol
   is_none o = elim o [ none ↦ true | some _ ↦ false ]
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -142,7 +142,7 @@ pub mod Option where
   -- Checks whether an optional value is both present and equal to some other value.
   --
   -- Given `o : Option α` and `y : α`, `is_eq_some o y` is equivalent to `o == some y`.
-  unfoldable pub is_eq_some {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → Option α → α → Bool
+  unfoldable pub is_eq_some {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → Option α → α → Bol
   is_eq_some o a = elim o [ none ↦ false | some a' ↦ a' == a ]
 
   -- Sequencing of `Option` computations.
@@ -230,18 +230,18 @@ pub mod Option where
   pub map-id {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ → map (id {α = α}) ≡ id
   map-id = grind funextˢ⁰
 
-  -- Keeps an optional value only if it satisfies a monadic Boolean predicate.
+  -- Keeps an optional value only if it satisfies a monadic Bolean predicate.
   unfoldable pub filter_m {ℓ} :
-      {m : U {0} → Type ℓ} {α : Type 0} ⦃cα : Coded α⦄ ⦃appm : Applicative m⦄ (p : α → m ⟨ Bool ⟩)
+      {m : U {0} → Type ℓ} {α : Type 0} ⦃cα : Coded α⦄ ⦃appm : Applicative m⦄ (p : α → m ⟨ Bol ⟩)
       → Option α
       → m ⟨ Option α ⟩
   filter_m ⦃appm⦄ p o = elim o [
     | none ↦ pure⟨ appm.to_pure ⟩ none-at
-    | some a ↦ (λ (b : Bool). if b ≡ᵖ true then some a else none) <$>⟨ appm.to_functor ⟩ p a
+    | some a ↦ (λ (b : Bol). if b ≡ᵖ true then some a else none) <$>⟨ appm.to_functor ⟩ p a
   ]
 
-  mod _ {ℓ} {α : Type ℓ} (p : α → Bool) where
-    -- Keeps an optional value only if it satisfies a Boolean predicate.
+  mod _ {ℓ} {α : Type ℓ} (p : α → Bol) where
+    -- Keeps an optional value only if it satisfies a Bolean predicate.
     --
     -- If `Option` is thought of as a collection that contains at most one element, then
     -- `filter` is analogous to `List.filter` or `Array.filter`.
@@ -254,25 +254,25 @@ pub mod Option where
     abbrev pub filter : Option α → Option α
     filter o = elim o [ none ↦ none | some a ↦ if p a ≡ᵖ true then some a else none ]
 
-    -- Checks whether an optional value either satisfies a Boolean predicate or is `none`.
+    -- Checks whether an optional value either satisfies a Bolean predicate or is `none`.
     --
     -- Examples:
     --  * `all (λ x. x % 2 == 0) (some 33) ≡ false`,
     --    `all (λ x. x % 2 == 0) (some 22) ≡ true`
     --  * `all (λ (x : ℕ). x % 2 == 0) none ≡ true`
-    abbrev pub all : Option α → Bool
+    abbrev pub all : Option α → Bol
     all o = elim o [ none ↦ true | some a ↦ p a ]
 
-    -- Checks whether an optional value is not `none` and satisfies a Boolean predicate.
+    -- Checks whether an optional value is not `none` and satisfies a Bolean predicate.
     --
     -- Examples:
     --  * `any (λ x. x % 2 == 0) (some 33) ≡ false`,
     --    `any (λ x. x % 2 == 0) (some 22) ≡ true`
     --  * `any (λ (x : ℕ). true) none ≡ false`
-    abbrev pub any : Option α → Bool
+    abbrev pub any : Option α → Bol
     any o = elim o [ none ↦ false | some a ↦ p a ]
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bool} where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {p : α → Bol} where
     pub all-none : all p none ≡ true
     all-none = refl
 
@@ -315,7 +315,7 @@ pub mod Option where
 
     -- Lifts an ordering relation to `Option`, such that `none` is the least element.
     --
-    -- It can be understood as adding a distinguished least element, represented by `none`, to both
+    -- It can be understod as adding a distinguished least element, represented by `none`, to both
     -- `α` and `β`.
     --
     -- This definition can be used with heterogeneous relations.
@@ -345,7 +345,7 @@ pub mod Option where
       decidable_rel-none-lt-some val = in_true
 
       pub decidable_rel-reflects_decide : ⦃s : DecidableRel r⦄ (x : α) (val : β)
-          → Bool.Reflects (decide (r x val)) (Ltᵖ r (some x) (some val))
+          → Bol.Reflects (decide (r x val)) (Ltᵖ r (some x) (some val))
       unfolding Ltᵖ
       decidable_rel-reflects_decide ⦃s⦄ x val = (s x val).reflects_decide'
 
@@ -382,7 +382,7 @@ pub mod Option where
       decidable_rel-none-le-some val = in_true
 
       pub decidable_rel-reflects_decide : ⦃s : DecidableRel r⦄ (x : α) (val : β)
-          → Bool.Reflects (decide (r x val)) (Leᵖ r (some x) (some val))
+          → Bol.Reflects (decide (r x val)) (Leᵖ r (some x) (some val))
       unfolding Leᵖ
       decidable_rel-reflects_decide ⦃s⦄ x val = (s x val).reflects_decide'
 
@@ -419,7 +419,7 @@ pub mod Option where
 
       -- Lifts an ordering relation to `Option` such that `none` is the *greatest* element.
       --
-      -- It can be understood as adding a distinguished greatest element, represented by `none`, to
+      -- It can be understod as adding a distinguished greatest element, represented by `none`, to
       -- both `α` and `β`.
       --
       -- Caution: Given `Lt α`, `Lt` applied to < differs from the `Lt (Option α)`
@@ -443,7 +443,7 @@ pub mod Option where
 
       -- Lifts an ordering relation to `Option` such that `none` is the *greatest* element.
       --
-      -- It can be understood as adding a distinguished greatest element, represented by `none`, to
+      -- It can be understod as adding a distinguished greatest element, represented by `none`, to
       -- both `α` and `β`.
       --
       -- Caution: Given `Le α`, `Le` applied to ≤ differs from the `Le (Option α)`
@@ -517,7 +517,7 @@ pub mod Option where
     pub get-some : (x : α) (h : is_some (some x) ≐ true) → get (some x) h ≡ x
     get-some x h = refl
 
-  -- Returns `none` if a value doesn't satisfy a Boolean predicate, or the value itself otherwise.
+  -- Returns `none` if a value doesn't satisfy a Bolean predicate, or the value itself otherwise.
   --
   -- From the perspective of `Option` as computations that might fail, this function is an assertion
   -- operator in the `Option` monad.
@@ -525,7 +525,7 @@ pub mod Option where
   -- Examples:
   --  * `guard (◌>ᵖ 2) 1 ≡ none`
   --  * `guard (◌>ᵖ 2) 5 ≡ some 5`
-  abbrev pub guard {ℓ} : {α : Type ℓ} (p : α → Bool) → α → Option α
+  abbrev pub guard {ℓ} : {α : Type ℓ} (p : α → Bol) → α → Option α
   guard p a = if p a ≡ᵖ true then some a else none
 
   -- Converts an optional value to a list with zero or one element.
@@ -547,9 +547,9 @@ pub mod Option where
     pub data Relᴰ {ℓ κ} {α : Type ℓ} {β : Type κ} (r : α → β → Ω)
         : Option α → Option β → Type (ℓ ⊔ κ) where
       -- If `a` is related to `b`, then `some a` is related to `some b`
-      someᴰ : (a : α) (b : β) → El (r a b) → Relᴰ r (Root.some a) (Root.some b)
+      someᴰ : (a : α) (b : β) → El (r a b) → Relᴰ r (Rot.some a) (Rot.some b)
       -- `none` is related to `none`
-      noneᴰ : Relᴰ r Root.none Root.none
+      noneᴰ : Relᴰ r Rot.none Rot.none
 
   pub from Rel use Relᴰ
 
@@ -574,12 +574,12 @@ pub mod Option where
 
     mod _ {ℓ κ} {α : Type ℓ} {β : Type κ} {r : α → β → Ω} where
       -- If `a` is related to `b`, then `some a` is related to `some b`
-      pub some : {a : α} {b : β} → El (r a b) → Rel r (Root.some a) (Root.some b)
+      pub some : {a : α} {b : β} → El (r a b) → Rel r (Rot.some a) (Rot.some b)
       unfolding Relᵖ
       some {a} {b} h = prf (someᴰ a b h)
 
       -- `none` is related to `none`
-      pub none : Rel r Root.none Root.none
+      pub none : Rel r Rot.none Rot.none
       unfolding Relᵖ
       none = prf noneᴰ
 
@@ -588,8 +588,8 @@ pub mod Option where
         {motive : (a : Option α) (a' : Option β) → Rel r a a' → Type μ}
         ⦃m_motive : (a : Option α) (a' : Option β) (t : Rel r a a') → Mere (motive a a' t)⦄
         (some' : (a : α) (b : β) (a' : El (r a b))
-          → motive (Root.some a) (Root.some b) (Rel.some a'))
-        (none' : motive Root.none Root.none Rel.none) {a : Option α} {b : Option β} (t : Rel r a b)
+          → motive (Rot.some a) (Rot.some b) (Rel.some a'))
+        (none' : motive Rot.none Rot.none Rel.none) {a : Option α} {b : Option β} (t : Rel r a b)
         → motive a b t
     unfolding Relᵖ
     rec {r} {motive} some' none' {a} {b} t = unbox (
@@ -766,10 +766,10 @@ pub mod Option where
     max-none_right {o = none} = refl
     max-none_right {o = some a} = refl
 
-  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Root.Lt α⦄ → Root.Lt (Option α)
+  instance abbrev pub has_lt {ℓ} : {α : Type ℓ} ⦃ltα : Rot.Lt α⦄ → Rot.Lt (Option α)
   has_lt = record { lt = Ltᵖ ◌<ᵖ◌ }
 
-  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Root.Le α⦄ → Root.Le (Option α)
+  instance abbrev pub has_le {ℓ} : {α : Type ℓ} ⦃leα : Rot.Le α⦄ → Rot.Le (Option α)
   has_le = record { le = Leᵖ ◌≤ᵖ◌ }
 
   instance abbrev pub functor {ℓ} : Lean.Functor {ℓ, ℓ} λ a. Option a.carrier

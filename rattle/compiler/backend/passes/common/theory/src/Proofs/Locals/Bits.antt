@@ -1,34 +1,34 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the operators do to the bits of integers and Booleans.
+-- What the operators do to the bits of integers and Boleans.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Context use Context, concrete
 from RattleDenotation.Expressions use scalar_value
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, leb_ℤ, ltb_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌,
+    eqb_ℤ, flor_div, leb_ℤ, ltb_ℤ, negative_part, negsuc, pos, positive_part, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌,
     ◌-ℤ◌, ◌/ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-mul, modulo-sub, modulo_of_congruent
+from RattleIntegers.Profs.Integer use eq_of_parts
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-mul, modulo-sub, modulo_of_congruent
 from RattleLanguage.Operators use binary_value, comparison, int_binary, int_result, quotient, wrap
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Value use
+from RattleLanguage.Profs.Value use
     eq_of_eqb_IntTy, fits-from_bits, fits_iff, from_bits-to_bits, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Mode, Ty, add, bit_and, bit_or, bit_xor, bool, copy_sign, div, eq, ge, gt,
+    BinaryOp, IntTy, Mode, Ty, add, bit_and, bit_or, bit_xor, bol, copy_sign, div, eq, ge, gt,
     i128, int, le, lt, mul, ne, rem, strict, sub, u128, u8, wrapping
 from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use
-    Value, bool, eqb_IntTy, fits, from_bits, int, max_value, min_value, to_bits, width
+    Value, bol, eqb_IntTy, fits, from_bits, int, max_value, min_value, to_bits, width
 from RattleMirOptimizer.Folding use
     Computes, Scalar, compared, computes_add, computes_and, computes_div, computes_mul, computes_or,
     computes_rem, computes_shl, computes_shr, computes_sub, computes_xor, extended, is_identity,
     may_wrap, rank, scalar_of
-from RattleMirOptimizer.Proofs.Locals.Numbers use HasBits, and_true, small_remainder
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost, at_most_equal, at_most_none, at_most_refl
-from native.Bool use eqb, eqb-eq-true_iff, leb, ltb
-from std.Bool use Bool, cond, false, not, true
+from RattleMirOptimizer.Profs.Locals.Numbers use HasBits, and_true, small_remainder
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost, at_most_equal, at_most_none, at_most_refl
+from native.Bol use eqb, eqb-eq-true_iff, leb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -83,7 +83,7 @@ unsigned_bits ty bits is_unsigned is_small = sym (
 abbrev pub with_bits : IntTy → ℕ → Option Value
 with_bits ty bits = some (int ty (from_bits ty bits))
 
-if_passes : {A : Type 0} (test : Bool) (found : Option A) {more : Option A}
+if_passes : {A : Type 0} (test : Bol) (found : Option A) {more : Option A}
     → (test ≡ true → AtMost found more)
     → AtMost (cond test found none) more
 if_passes true _ h = h refl
@@ -103,11 +103,11 @@ unless_zero y found {more} h = elim (eqb_ℤ y (pos 0)) as (λ it. AtMost (cond 
   | false ↦ h
 ]
 
-same_order : (operator : BinaryOp) (x y : ℤ) (left right sign : ℕ) (holds : Bool)
+same_order : (operator : BinaryOp) (x y : ℤ) (left right sign : ℕ) (holds : Bol)
     → left + negative_part x ≡ positive_part x + sign
     → right + negative_part y ≡ positive_part y + sign
     → compared operator left right ≡ some holds
-    → comparison operator x y ≡ some (bool holds)
+    → comparison operator x y ≡ some (bol holds)
 same_order operator x y left right _ holds first second = by_cases operator
   where
     tests : (m n : ℕ)
@@ -120,12 +120,12 @@ same_order operator x y left right _ holds first second = by_cases operator
     tests m n same = (grind_qf only same, grind_qf only same, grind_qf only same,
         grind_qf only same, grind_qf only same)
 
-    by_test : (own other : Bool)
+    by_test : (own other : Bol)
         → own ≡ other
         → some other ≡ some holds
-        → some (Value.bool own) ≡ some (bool holds)
+        → some (Value.bol own) ≡ some (bol holds)
     by_test _ other same found =
-        ap (λ it. some (Value.bool it)) (same ∙ some-injective other holds found)
+        ap (λ it. some (Value.bol it)) (same ∙ some-injective other holds found)
 
     same :
         (eqb_ℤ x y ≡ eqb left right)
@@ -139,7 +139,7 @@ same_order operator x y left right _ holds first second = by_cases operator
 
     by_cases : (it : BinaryOp)
         → compared it left right ≡ some holds
-        → comparison it x y ≡ some (bool holds)
+        → comparison it x y ≡ some (bol holds)
     by_cases eq = by_test _ _ same.0
     by_cases ne = by_test _ _ (ap not same.0)
     by_cases lt = by_test _ _ same.1
@@ -156,7 +156,7 @@ wraps strict ty n _ _ same = if_passes (fits ty n) _ λ is_small. at_most_equal 
     ap (λ it. some (Value.int ty it))
       (sym (from_bits-to_bits ty n is_small) ∙ ap (from_bits ty) same))
 wraps wrapping ty _ _ _ same = at_most_equal (ap (with_bits ty) same)
-wraps _ _ _ _ h _ = absurd (std.Bool.false≢true h)
+wraps _ _ _ _ h _ = absurd (std.Bol.false≢true h)
 
 shifts : (mode : Mode) (ty : IntTy) (amount : ℕ) (f : ℕ → ℤ)
     → amount < width ty
@@ -201,13 +201,13 @@ identity_computes it a b is_small (mul mode) h =
           (ap (λ n. a * n) ((eqb-eq-true_iff b 1).0 test) ∙ let same : a * 1 ≡ a = omega in same)
         ∙ small_remainder a it.count is_small)
       (computes_mul mode ok)
-identity_computes _ _ _ _ _ h = absurd (std.Bool.false≢true h)
+identity_computes _ _ _ _ _ h = absurd (std.Bol.false≢true h)
 
-pub with_bool : (operator : BinaryOp) (x : Bool) (right : Value)
-    → ((y : Bool) × (right ≡ bool y)) ⊎ (binary_value operator (bool x) right ≡ none)
-with_bool _ _ (bool y) = inl (y, refl)
-with_bool copy_sign _ _ = inr refl
-with_bool _ _ _ = inr refl
+pub with_bol : (operator : BinaryOp) (x : Bol) (right : Value)
+    → ((y : Bol) × (right ≡ bol y)) ⊎ (binary_value operator (bol x) right ≡ none)
+with_bol _ _ (bol y) = inl (y, refl)
+with_bol copy_sign _ _ = inr refl
+with_bol _ _ _ = inr refl
 
 pub with_int : (operator : BinaryOp) (ty : IntTy) (x : ℤ) (right : Value)
     → ((other : IntTy) × (y : ℤ) × (right ≡ int other y))
@@ -255,11 +255,11 @@ mod _ (ty : IntTy) (is_narrow : width ty ≤ 64) (x : ℤ) (x_fits : fits ty x �
           ∙ inner_remainder ty (to_bits ty x) (2 ^ b))
         (shifts mode ty b f is_small)
   computes_int other y b (computes_shr mode is_small is_unsigned) has bound =
-      let f = λ (amount : ℕ). floor_div x (2 ^ amount) in
+      let f = λ (amount : ℕ). flor_div x (2 ^ amount) in
       subst₂ (λ it n. AtMost (RattleLanguage.Operators.shift mode ty it f) (some (Value.int ty n)))
         (sym (
           is_its_bits other y has.1 (inr (omega only (has.0, is_small, is_narrow))) ∙ ap pos has.0))
-        (ap (λ it. floor_div it (2 ^ b)) (is_its_bits ty x x_fits (inl is_unsigned))
+        (ap (λ it. flor_div it (2 ^ b)) (is_its_bits ty x x_fits (inl is_unsigned))
           ∙ unsigned_bits ty _ is_unsigned bound)
         (shifts mode ty b f is_small)
   computes_int other y b (computes_div is_unsigned) has bound =
@@ -288,10 +288,10 @@ mod _ (ty : IntTy) (is_narrow : width ty ≤ 64) (x : ℤ) (x_fits : fits ty x �
       same_types bit_xor other y (λ it. HasBits b (int it y)) has
         λ h. at_most_equal (ap (λ it. with_bits ty (Prim.Native.Nat.bit_xor (to_bits ty x) it)) h.0)
 
-  pub compares_int : (operator : BinaryOp) (other : IntTy) (y : ℤ) (b : ℕ) (holds : Bool)
+  pub compares_int : (operator : BinaryOp) (other : IntTy) (y : ℤ) (b : ℕ) (holds : Bol)
       → compared operator (rank (scalar_of ty) (to_bits ty x)) (rank (scalar_of ty) b) ≡ some holds
       → HasBits b (int other y)
-      → AtMost (binary_value operator (int ty x) (int other y)) (some (bool holds))
+      → AtMost (binary_value operator (int ty x) (int other y)) (some (bol holds))
   compares_int operator other y b holds found has = by_cases operator found
     where
       left : ℕ
@@ -303,7 +303,7 @@ mod _ (ty : IntTy) (is_narrow : width ty ≤ 64) (x : ℤ) (x_fits : fits ty x �
       by_ranks : (it : BinaryOp)
           → compared it left right ≡ some holds
           → HasBits b (int ty y)
-          → AtMost (comparison it x y) (some (bool holds))
+          → AtMost (comparison it x y) (some (bol holds))
       by_ranks it is_found h = at_most_equal (
           same_order it x y left right (scalar_of ty).sign holds (rank_of ty x x_fits)
             (subst
@@ -314,7 +314,7 @@ mod _ (ty : IntTy) (is_narrow : width ty ≤ 64) (x : ℤ) (x_fits : fits ty x �
 
       by_cases : (it : BinaryOp)
           → compared it left right ≡ some holds
-          → AtMost (binary_value it (int ty x) (int other y)) (some (bool holds))
+          → AtMost (binary_value it (int ty x) (int other y)) (some (bol holds))
       by_cases eq h = same_types eq other y (λ it. HasBits b (int it y)) has (by_ranks eq h)
       by_cases ne h = same_types ne other y (λ it. HasBits b (int it y)) has (by_ranks ne h)
       by_cases lt h = same_types lt other y (λ it. HasBits b (int it y)) has (by_ranks lt h)
@@ -339,8 +339,8 @@ bit_cases _ first _ zero _ = first
 bit_cases _ _ second (suc zero) _ = second
 bit_cases _ _ _ (suc (suc _)) h = absurd (omega only h)
 
-abbrev pub bool_value : (operator : BinaryOp) (a b : ℕ) → Option Value
-bool_value operator a b = binary_value operator (bool (eqb a 1)) (bool (eqb b 1))
+abbrev pub bol_value : (operator : BinaryOp) (a b : ℕ) → Option Value
+bol_value operator a b = binary_value operator (bol (eqb a 1)) (bol (eqb b 1))
 
 both_bits : (P : ℕ → ℕ → Type 0) → P 0 0 × P 0 1 × P 1 0 × P 1 1 → (a b : ℕ) → a < 2 → b < 2 → P a b
 both_bits P each a b first second =
@@ -350,39 +350,39 @@ both_bits P each a b first second =
 abbrev pub flag : Scalar
 flag = record { width = 1; count = 2; sign = 0 }
 
-pub computes_bool : (a b : ℕ) {operator : BinaryOp} {bits : ℕ}
+pub computes_bol : (a b : ℕ) {operator : BinaryOp} {bits : ℕ}
     → Computes flag a b operator bits
     → a < 2
     → b < 2
-    → AtMost (bool_value operator a b) (some (bool (eqb bits 1)))
-unfolding std.Bool.xor
-computes_bool a b computes_and =
+    → AtMost (bol_value operator a b) (some (bol (eqb bits 1)))
+unfolding std.Bol.xor
+computes_bol a b computes_and =
     both_bits
-      (λ m n. AtMost (bool_value bit_and m n) (some (bool (eqb (Prim.Native.Nat.bit_and m n) 1))))
+      (λ m n. AtMost (bol_value bit_and m n) (some (bol (eqb (Prim.Native.Nat.bit_and m n) 1))))
       (at_most_refl, at_most_refl, at_most_refl, at_most_refl) a b
-computes_bool a b computes_or =
+computes_bol a b computes_or =
     both_bits
-      (λ m n. AtMost (bool_value bit_or m n) (some (bool (eqb (Prim.Native.Nat.bit_or m n) 1))))
+      (λ m n. AtMost (bol_value bit_or m n) (some (bol (eqb (Prim.Native.Nat.bit_or m n) 1))))
       (at_most_refl, at_most_refl, at_most_refl, at_most_refl) a b
-computes_bool a b computes_xor =
+computes_bol a b computes_xor =
     both_bits
-      (λ m n. AtMost (bool_value bit_xor m n) (some (bool (eqb (Prim.Native.Nat.bit_xor m n) 1))))
+      (λ m n. AtMost (bol_value bit_xor m n) (some (bol (eqb (Prim.Native.Nat.bit_xor m n) 1))))
       (at_most_refl, at_most_refl, at_most_refl, at_most_refl) a b
-computes_bool _ _ _ = λ _ _. at_most_none
+computes_bol _ _ _ = λ _ _. at_most_none
 
-pub compares_bool : (operator : BinaryOp) (a b : ℕ)
+pub compares_bol : (operator : BinaryOp) (a b : ℕ)
     → a < 2
     → b < 2
     → AtMost
-        (bind (compared operator (rank flag a) (rank flag b)) λ it. some (Value.bool it))
-        (bool_value operator a b)
-unfolding std.Bool.xor
-compares_bool operator = both_bits (Agrees operator) (by_cases operator)
+        (bind (compared operator (rank flag a) (rank flag b)) λ it. some (Value.bol it))
+        (bol_value operator a b)
+unfolding std.Bol.xor
+compares_bol operator = both_bits (Agrees operator) (by_cases operator)
   where
     Agrees : BinaryOp → ℕ → ℕ → Type 0
     Agrees it m n =
-        AtMost (bind (compared it (rank flag m) (rank flag n)) λ holds. some (Value.bool holds))
-          (bool_value it m n)
+        AtMost (bind (compared it (rank flag m) (rank flag n)) λ holds. some (Value.bol holds))
+          (bol_value it m n)
 
     by_cases : (it : BinaryOp) → Agrees it 0 0 × Agrees it 0 1 × Agrees it 1 0 × Agrees it 1 1
     by_cases eq = (at_most_refl, at_most_refl, at_most_refl, at_most_refl)
@@ -393,16 +393,16 @@ compares_bool operator = both_bits (Agrees operator) (by_cases operator)
     by_cases ge = (at_most_refl, at_most_refl, at_most_refl, at_most_refl)
     by_cases _ = (at_most_none, at_most_none, at_most_none, at_most_none)
 
-pub bool_constant : (context : Context) (ty : Ty)
-    → concrete context ty ≡ some (scalar bool)
+pub bol_constant : (context : Context) (ty : Ty)
+    → concrete context ty ≡ some (scalar bol)
     → (bits : ℕ) → bits < 2
-    → scalar_value context ty bits ≡ some (bool (eqb bits 1))
-bool_constant context ty is_bool bits is_small =
+    → scalar_value context ty bits ≡ some (bol (eqb bits 1))
+bol_constant context ty is_bol bits is_small =
     ap
       (λ (it : Option Concrete).
         scalar_value (record context { environment = [ it ] }) (Ty.generic 0) bits)
-      is_bool
-    ∙ bit_cases (λ it. scalar_value context bool it ≡ some (bool (eqb it 1))) refl refl bits
+      is_bol
+    ∙ bit_cases (λ it. scalar_value context bol it ≡ some (bol (eqb it 1))) refl refl bits
         is_small
 
 pub flag_extends : (ty : IntTy)

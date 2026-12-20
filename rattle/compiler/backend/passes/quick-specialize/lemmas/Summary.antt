@@ -12,7 +12,7 @@ from Rattle.mir.types use item-Entry as Entry-variants, ty-Ty as Ty
 from Rattle.specializer.specs.Internal.Core use core_of
 from Rattle.specializer.specs.Internal.Homes use HasScalars
 from Rattle.specializer.specs.Internal.Summary use
-    AddsNames, AreSpelled, CanNoteRow, CanShow, Chooses, IsShown, IsSpelledIn, NamesRows, Notes,
+    AddsNames, AreSpelled, CanNoteRow, CanShow, Choses, IsShown, IsSpelledIn, NamesRows, Notes,
     ShowsMore, Spells, chosen_in, names_nothing, rows_of
 from Rattle.specializer.specs.Internal.Tables use code_of, op_of, tables_of
 from Rattle.specializer.specs.Internal.Terms.Meaning use as_value, closed, scalars
@@ -50,12 +50,12 @@ from RattleSpecializer.Code use
     Constant, Extends, Instruction, Name, Op, Other, Reading, Store, by_instance, by_itself,
     constant_at, indices, slice
 from RattleSpecializer.Meaning use Each, is_simple, written_in
-from RattleSpecializer.Proofs.Pairs use each_both
+from RattleSpecializer.Profs.Pairs use each_both
 from RattleSpecializer.Uses use Use, body_uses
 from RattleTables.Table use IsIn, gather
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some, some as Some
@@ -132,7 +132,7 @@ pushed named last =
 abbrev ShowsNothing : Mir.Statement → Type 0
 ShowsNothing leaf = (is_direct leaf ≡ true) × (leaf_names leaf ≡ []) × (leaf_uses leaf ≡ [])
 
-pub adds_none : (named : Mir.Body) (result : Bool) (leaf : Mir.Statement)
+pub adds_none : (named : Mir.Body) (result : Bol) (leaf : Mir.Statement)
     → (result ≡ true → ShowsNothing leaf)
     → AddsNames named named result leaf
 adds_none named _ _ holds = record {
@@ -149,7 +149,7 @@ adds_none named _ _ holds = record {
 pub plain_rvalue :
     (target : ℕ) (it : Mir.Rvalue) → names_nothing it ≡ true → ShowsNothing (Mir.assign target it)
 plain_rvalue _ (Mir.mul_add _ _ _ _ _) _ = (refl, refl, refl)
-plain_rvalue _ (Mir.choose_bits _ _) _ = (refl, refl, refl)
+plain_rvalue _ (Mir.chose_bits _ _) _ = (refl, refl, refl)
 plain_rvalue _ (Mir.intrinsic _ _) _ = (refl, refl, refl)
 plain_rvalue _ (Mir.saturating_cast _ _ _) _ = (refl, refl, refl)
 plain_rvalue _ (Mir.bit_cast _ _ _) _ = (refl, refl, refl)
@@ -176,7 +176,7 @@ named_in {fewer} {more} among it = record {
     called _ by_itself (empty, listed) = (empty, still_shown among listed)
 
 pub names_as_is :
-    (it : Specializer) {before after : Mir.Body} {result : Bool} {rows : List Instruction}
+    (it : Specializer) {before after : Mir.Body} {result : Bol} {rows : List Instruction}
     → ShowsMore before after
     → (result ≡ true
         → (row : Instruction) → IsIn row rows
@@ -224,7 +224,7 @@ earlier_direct extends it = record {
 }
 
 pub names_both :
-    {a b c : Specializer} {x y z : Mir.Body} {result : Bool} {first second : List Instruction}
+    {a b c : Specializer} {x y z : Mir.Body} {result : Bol} {first second : List Instruction}
     → NamesRows a b x y true first
     → NamesRows b c y z result second
     → NamesRows a c x z result (first ++ second)
@@ -242,7 +242,7 @@ names_both {first} {second} one two = record {
 }
 
 pub names_no_more :
-    {old new : Specializer} {before after : Mir.Body} {result : Bool} {rows : List Instruction}
+    {old new : Specializer} {before after : Mir.Body} {result : Bol} {rows : List Instruction}
     (others : List Instruction)
     → result ≡ false
     → NamesRows old new before after result rows
@@ -398,20 +398,20 @@ mod _ {old new : Terms} {P : Declarations → Type 0} (steps : Steps old new P)
 
 -- ## The header
 
-pub chooses_none :
-    (terms : Terms) (header : List (ℕ × Ty)) → Chooses terms terms header header [] []
-chooses_none terms _ = record {
+pub choses_none :
+    (terms : Terms) (header : List (ℕ × Ty)) → Choses terms terms header header [] []
+choses_none terms _ = record {
   steps = stays terms λ _ _ output. (output, λ spelled. spelled);
   writes = writes_nothing terms;
   keeps = λ _ _ found. found;
   are_chosen = tt;
 }
 
-pub chooses_again : (terms : Terms) (header : List (ℕ × Ty)) (term : ℕ) (ty : Ty)
+pub choses_again : (terms : Terms) (header : List (ℕ × Ty)) (term : ℕ) (ty : Ty)
     → chosen_in header term ≡ Some ty
-    → Chooses terms terms header header [ term ] [ ty ]
-chooses_again terms header _ _ found =
-    let it = chooses_none terms header in
+    → Choses terms terms header header [ term ] [ ty ]
+choses_again terms header _ _ found =
+    let it = choses_none terms header in
     record { steps = it.steps; writes = it.writes; keeps = it.keeps; are_chosen = (found, tt) }
 
 chosen_before : (header : List (ℕ × Ty)) (last : ℕ × Ty) (term : ℕ) (ty : Ty)
@@ -427,11 +427,11 @@ chosen_last : (header : List (ℕ × Ty)) (last : ℕ × Ty) (term : ℕ)
 chosen_last [] _ _ _ = refl
 chosen_last (first ∷ rest) last term missing = grind_qf only (missing, chosen_last rest last term)
 
-pub chooses_new : {old new : Terms} (header : List (ℕ × Ty)) (term : ℕ) (ty : Ty)
+pub choses_new : {old new : Terms} (header : List (ℕ × Ty)) (term : ℕ) (ty : Ty)
     → chosen_in header term ≡ None
     → Spells old new term (ty_of ty)
-    → Chooses old new header (header ++ [ (term, ty) ]) [ term ] [ ty ]
-chooses_new {new} header term ty missing it = record {
+    → Choses old new header (header ++ [ (term, ty) ]) [ term ] [ ty ]
+choses_new {new} header term ty missing it = record {
   steps = steps_to it.steps λ declarations _ _ _ spells output.
       let (later, spelled) = spells output in
       (later,
@@ -465,12 +465,12 @@ each_kept before after (term ∷ all) (ty ∷ types) keeps (first, rest) =
 each_kept _ _ [] (_ ∷ _) _ never = absurd never
 each_kept _ _ (_ ∷ _) [] _ never = absurd never
 
-pub chooses_both :
+pub choses_both :
     {a b c : Terms} {x y z : List (ℕ × Ty)} {first second : List ℕ} {early late : List Ty}
-    → Chooses a b x y first early
-    → Chooses b c y z second late
-    → Chooses a c x z (first ++ second) (early ++ late)
-chooses_both {y} {z} {first} {second} {early} {late} one two = record {
+    → Choses a b x y first early
+    → Choses b c y z second late
+    → Choses a c x z (first ++ second) (early ++ late)
+choses_both {y} {z} {first} {second} {early} {late} one two = record {
   steps = steps_then one.steps two.steps λ _ _ _ p q output.
       let (middle, before) = p output in
       let (last, after) = q middle in (last, λ spelled. after (before spelled));
@@ -503,9 +503,9 @@ pub record Parts (store : Tables-Store) (code : Code) (named : Mir.Body) (shown 
     (cleared first second third last : Terms) : Type 0 where
   pub early : List (ℕ × Ty)
   pub header : List (ℕ × Ty)
-  pub result : Chooses cleared first [] early [ code.result ] [ shown.result ]
+  pub result : Choses cleared first [] early [ code.result ] [ shown.result ]
   pub parameters :
-      Chooses first second early header
+      Choses first second early header
         (parameter_terms (written_in (tables_of store) (code_of code)))
         shown.parameters
   pub variables : Notes second third (slice store.lists code.variables.start code.variables.len)
@@ -518,8 +518,8 @@ mod _ {old cleared first second third last : Terms}
     (clears : Steps old cleared
       λ declarations. IsOutput declarations (graph_of cleared) cleared.output) where
   all_steps : {early header : List (ℕ × Ty)} {a b c d : List ℕ} {result parameters : List Ty}
-      → Chooses cleared first [] early a result
-      → Chooses first second early header b parameters
+      → Choses cleared first [] early a result
+      → Choses first second early header b parameters
       → Notes second third c
       → Notes third last d
       → Steps old last λ declarations.
@@ -527,9 +527,9 @@ mod _ {old cleared first second third last : Terms}
         × AreSpelled declarations last header
         × ((term : ℕ) → IsIn term (c ++ d) → (ty : Mir.Ty) × IsSpelledIn declarations last term ty)
   all_steps result parameters variables rows =
-      let chooses = chooses_both result parameters in
+      let choses = choses_both result parameters in
       let notes = notes_both variables rows in
-      let both = steps_then clears chooses.steps λ _ _ _ output chosen. chosen output in
+      let both = steps_then clears choses.steps λ _ _ _ output chosen. chosen output in
       steps_then both notes.steps λ declarations _ _ (output, spelled) noted.
         let (later, each) = noted output in
         (later,
@@ -545,11 +545,11 @@ mod _ {old cleared first second third last : Terms}
     steps =
         steps_to (all_steps it.result it.parameters it.variables it.rows)
           λ declarations _ _ grows (output, spelled, noted) reading values direct.
-            let chooses = chooses_both it.result it.parameters in
+            let choses = choses_both it.result it.parameters in
             let asked =
               code.result ∷ parameter_terms (written_in (tables_of store) (code_of code)) in
             let (same, each) =
-              as_chosen it.header asked (shown.result ∷ shown.parameters) chooses.are_chosen in
+              as_chosen it.header asked (shown.result ∷ shown.parameters) choses.are_chosen in
             let (is_closed, has_terms) = it.generics in
             let spells =
               λ (term : ℕ) (ty : Mir.Ty) (is : IsSpelledIn declarations last term ty)

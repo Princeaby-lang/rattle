@@ -35,7 +35,7 @@ def moveContents (p q : PageRange) (x : MmState) : MmState :=
     { updatePages p (fun page _ => left page) y with nextFrame := y.nextFrame + p.count }
 
 /-- All pages show files, whose mappings started in `p` and have nothing left outside it. -/
-def MmState.wholeFiles (x : MmState) (p : PageRange) : Bool :=
+def MmState.wholeFiles (x : MmState) (p : PageRange) : Bol :=
   let found := x.files.filter (x.stillMapsIn p)
   found.all (fun v => p.contains v.pages.first && x.endsIn p v)
     && p.toList.all fun page => found.any (x.stillMaps · page)
@@ -54,9 +54,9 @@ variable (A : Allocator) (cause : SyscallArgs)
 
 def demandMovable (p : PageRange) (x : MmState) : M Unit := demand (x.movable p)
 
-def resizeAnonymous (room : Option PageRange) (p stay : PageRange) : M U64 := do
+def resizeAnonymous (rom : Option PageRange) (p stay : PageRange) : M U64 := do
   demandMovable p (← getMm)
-  match ← allocateIn A cause p stay room (movePages p) with
+  match ← allocateIn A cause p stay rom (movePages p) with
   | .granted x q => do
     demandMovable p x
     pure q.address
@@ -64,7 +64,7 @@ def resizeAnonymous (room : Option PageRange) (p stay : PageRange) : M U64 := do
 
 /-- Linux may let go of the files at the target first. A failure may come half way, but `p` stays if
 it was to grow, as only one mapping can. -/
-def moveFixed (keeps : Bool) (p q : PageRange) : M U64 := do
+def moveFixed (keeps : Bol) (p q : PageRange) : M U64 := do
   failIf (!p.disjoint q || (keeps && p.count != q.count)) EINVAL
   spareVdso q
   let old ← getModifyMm (restrictProt q PROT_NONE)
@@ -89,10 +89,10 @@ def moveFixed (keeps : Bool) (p q : PageRange) : M U64 := do
     failRefused ENOMEM remapErrors error
 
 /-- `MREMAP_DONTUNMAP`, with a hint. -/
-def moveAndKeep (p hint room : PageRange) : M U64 := do
+def moveAndKeep (p hint rom : PageRange) : M U64 := do
   failIf (p.count != hint.count || !p.disjoint hint) EINVAL
   demandMovable p (← getMm)
-  match ← allocateIn A cause nowhere hint (some room) (moveContents p) with
+  match ← allocateIn A cause nowhere hint (some rom) (moveContents p) with
   | .granted x q => do
     demandMovable p x
     modifyMm (setPageState p [.inTransition] .normal)
@@ -105,7 +105,7 @@ def shrinkFile (stay tail : PageRange) : M U64 := do
   pure stay.address
 
 /-- What is gained is a new mapping, which goes on from the one at the last page. -/
-def growFile (room : Option PageRange) (p stay : PageRange) : M U64 := do
+def growFile (rom : Option PageRange) (p stay : PageRange) : M U64 := do
   let last := p.stop - 1
   let gained := inBytes (stay.count - p.count)
   let x ← getMm
@@ -114,7 +114,7 @@ def growFile (room : Option PageRange) (p stay : PageRange) : M U64 := do
     fun (y : MmState) => demand (y.wholeFiles p && y.stillMaps v last && y.rightsExact.get last)
   whole x
   notify (.growing v.number p.address (inBytes p.count) gained)
-  match ← allocateIn A cause p stay room (moveFiles p) with
+  match ← allocateIn A cause p stay rom (moveFiles p) with
   | .granted y q => do
     whole y
     let prot := (← orUnmodelled (y.pages.get last)).rights
@@ -125,10 +125,10 @@ def growFile (room : Option PageRange) (p stay : PageRange) : M U64 := do
     notify (.mapped none)
     failRefused ENOMEM remapErrors error
 
-def resize (room : Option PageRange) (p stay : PageRange) : M U64 := do
+def resize (rom : Option PageRange) (p stay : PageRange) : M U64 := do
   let x ← getMm
-  if !x.files.any (x.stillMapsIn p) then resizeAnonymous A cause room p stay
-  else if p.count <ᵇ stay.count then growFile A cause room p stay
+  if !x.files.any (x.stillMapsIn p) then resizeAnonymous A cause rom p stay
+  else if p.count <ᵇ stay.count then growFile A cause rom p stay
   else shrinkFile A cause stay (p.drop stay.count)
 
 /-- With an old size of zero, a shared file is mapped once more. -/
@@ -147,10 +147,10 @@ def duplicateShared (a size flags to : U64) : M U64 := do
     (segment := false) failAny
 
 /-- Linux may move pages to a place that the allocator allows, and back. -/
-def tryPlace (i : Nat) (room : Option PageRange) (moved new : PageRange) : M Unit := do
-  let choice ← choose (.verdict new.first new.count (room.map (·.stop)))
+def tryPlace (i : Nat) (rom : Option PageRange) (moved new : PageRange) : M Unit := do
+  let choice ← chose (.verdict new.first new.count (rom.map (·.stop)))
   inDoubt i fun x =>
-    (settle A (fun _ => .map cause moved nowhere new room) choice x).pages.getD nowhere
+    (settle A (fun _ => .map cause moved nowhere new rom) choice x).pages.getD nowhere
 
 /-- Unless it is told to, memory moves only to gain pages. It ends past `taskSize` only if it
 may do so in place. -/
@@ -160,20 +160,20 @@ def mremapRange (i : Nat) (a size newSize flags to : U64) : M U64 := do
   let stay := PageRange.of a newSize
   let clear := x.inSpace stay && !x.stackInWay (stay.drop p.count)
   let reach := PageRange.span 1 (max anywhere.stop (if clear then stay.stop else 0))
-  let room := if has flags MREMAP_MAYMOVE && p.count <ᵇ stay.count then some reach else none
+  let rom := if has flags MREMAP_MAYMOVE && p.count <ᵇ stay.count then some reach else none
   demand (x.isPageRange a size)
   if hasFlags flags (MREMAP_MAYMOVE ||| MREMAP_FIXED) MREMAP_DONTUNMAP then
     demand (x.isPageRange to newSize)
     moveFixed A cause (has flags MREMAP_DONTUNMAP) p (.of to newSize)
   else if flags == MREMAP_MAYMOVE ||| MREMAP_DONTUNMAP then
     demand (to == 0#64 || x.isPageRange to newSize)
-    tryPlace A cause i (some (x.roomFor (.of to size))) nowhere (.of to size)
-    moveAndKeep A cause p (.of to newSize) (x.roomFor (.of to size))
+    tryPlace A cause i (some (x.romFor (.of to size))) nowhere (.of to size)
+    moveAndKeep A cause p (.of to newSize) (x.romFor (.of to size))
   else
     demand (hasFlags flags 0#64 MREMAP_MAYMOVE)
     when (reach.count <ᵇ stay.count) (failAmong EINVAL remapErrors)
-    tryPlace A cause i room p stay
-    resize A cause room p stay
+    tryPlace A cause i rom p stay
+    resize A cause rom p stay
 
 /-- The pages gained are out of use, or `maybeMapped` if the first page is missing from `pages`.
 Growing the stack into free pages above it is undefined: they would count against its limit. -/
@@ -188,7 +188,7 @@ def growInPlace (x : MmState) (a newSize : U64) (p gained : PageRange) : M U64 :
   match ← allocateAt A (fun _ => .map cause nowhere nowhere gained none) extend with
   | .granted _ _ => pure a
   | .refused y _ => do
-    failIf (y.inWholeStack p && !tooLarge newSize) ENOMEM
+    failIf (y.inWholeStack p && !toLarge newSize) ENOMEM
     failAmong ENOMEM remapErrors
 
 /-- Pages that were loaded may only grow in place. A range that passes the end of the space must

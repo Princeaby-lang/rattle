@@ -10,7 +10,7 @@
 --
 -- * `LinearMap σ M M₂`, `M →ₛₗ⟨ σ ⟩ M₂` : a semilinear map between two `Module`s. Here, `σ` is a
 --   `RingHom` from `R` to `R₂` and an `f : M →ₛₗ⟨ σ ⟩ M₂` satisfies `f (c • x) ≡ (σ c) • (f x)`. We
---   recover plain linear maps by choosing `σ` to be `RingHom.id R`. This is denoted by
+--   recover plain linear maps by chosing `σ` to be `RingHom.id R`. This is denoted by
 --   `M →ₗ⟨ R ⟩ M₂`.
 --
 -- * `IsLinearMap R f` : predicate saying that `f : M → M₂` is a linear map. (Note that this
@@ -25,7 +25,7 @@
 --
 -- ## Implementation notes
 --
--- To ensure that composition works smoothly for semilinear maps, we use the classes
+-- To ensure that composition works smothly for semilinear maps, we use the classes
 -- `RingHomCompTriple`, `RingHomInvPair` and `RingHomSurjective` from
 -- `mathlib.Algebra.Ring.CompTypeclasses`.
 --
@@ -153,7 +153,7 @@ pub mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use fold, «unfold»
   pub from mathlib.Logic.Function.Basic.Surjective use forall, of_comp
 
-mod Root where
+mod Rot where
   pub from mathlib.GroupTheory.GroupAction.Hom use map-smul, map-smulₛₗ
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-zero, map-eq-zero_iff, map-neg, map-sub
   pub from mathlib.Core.Prelude use id
@@ -396,7 +396,7 @@ pub mod SemilinearMapClass where
       {M : Type ℓ₄} {M₂ : Type ℓ₅} ⦃mM : AddCommMonoid M⦄ ⦃mM₂ : AddCommMonoid M₂⦄
       ⦃modRM : Module R M⦄ ⦃modSM₂ : Module S M₂⦄ ⦃flF : FunLike F M M₂⦄
       → Mere (SemilinearMapClass F σ M M₂)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
 pub from SemilinearMapClass use
     encodes as SemilinearMapClass-encodes, mere as SemilinearMapClass-mere
@@ -431,7 +431,7 @@ pub mod LinearMapClass where
       ⦃lmF : LinearMapClass F R M M₂⦄ (f : F) (r : R) (x : M)
       → ⟦ f ⟧⟨ flF ⟩ (r • x) ≡ r • ⟦ f ⟧⟨ flF ⟩ x
   unfolding DFunLike.coe
-  map-smul f r x = search Root.map-smul
+  map-smul f r x = search Rot.map-smul
 
 pub mod SemilinearMapClass where
   pub map-smul-inv {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
@@ -460,7 +460,7 @@ pub mod LinearMap where
   of_class f ⦃flF⦄ ⦃smF⦄ = record {
     to_add_hom = record {
       to_fun = ⟦ f ⟧⟨ flF ⟩;
-      map_add'' = recode (Root.map-add ⦃ahF = smF.to_add_hom_class⦄ f);
+      map_add'' = recode (Rot.map-add ⦃ahF = smF.to_add_hom_class⦄ f);
     };
     map_smul'' = in_all λ c. in_all (smF.map_smulₛₗ' f c);
   }
@@ -511,7 +511,7 @@ pub mod LinearMap where
             enc {P = (m : R) (x : M) → f.to_fun (m • x) ≡ ⟦ σ ⟧ m • f.to_fun x}
               λ m x. out_eq (f.map_smul'' ⬝ m ⬝ x);
       };
-      map_zero'' = unfold DFunLike.coe in in_eq (Root.map-zero {M = M} f);
+      map_zero'' = unfold DFunLike.coe in in_eq (Rot.map-zero {M = M} f);
       map_add'' = f.map_add'';
     }
 
@@ -591,7 +591,7 @@ pub mod LinearMap where
       unfolding DFunLike.coe
       id_apply x = refl
 
-      pub id-coe : ⟦ id {R = R} {M = M} ⟧ ≡ Root.id
+      pub id-coe : ⟦ id {R = R} {M = M} ⟧ ≡ Rot.id
       unfolding DFunLike.coe
       id-coe = refl
 
@@ -614,7 +614,7 @@ pub mod LinearMap where
       unfolding DFunLike.coe id'
       id'_apply x = refl
 
-      pub id'-coe : ⟦ id' {M = M} {σ = σ} ⟧ ≡ Root.id
+      pub id'-coe : ⟦ id' {M = M} {σ = σ} ⟧ ≡ Rot.id
       unfolding DFunLike.coe id'
       id'-coe = refl
 
@@ -657,13 +657,13 @@ pub mod LinearMap where
       mk-coe' f h = refl
 
       pub map-add : (f : M →ₛₗ⟨ σ ⟩ M₃) (x y : M) → ⟦ f ⟧ (x + y) ≡ ⟦ f ⟧ x + ⟦ f ⟧ y
-      map-add f x y = Root.map-add f x y
+      map-add f x y = Rot.map-add f x y
 
       pub map-zero : (f : M →ₛₗ⟨ σ ⟩ M₃) → ⟦ f ⟧ 𝟘 ≡ 𝟘
-      map-zero f = Root.map-zero f
+      map-zero f = Rot.map-zero f
 
       pub map-smulₛₗ : (f : M →ₛₗ⟨ σ ⟩ M₃) (c : R) (x : M) → ⟦ f ⟧ (c • x) ≡ ⟦ σ ⟧ c • ⟦ f ⟧ x
-      map-smulₛₗ f c x = Root.map-smulₛₗ {φ = ⟦ σ ⟧} f c x
+      map-smulₛₗ f c x = Rot.map-smulₛₗ {φ = ⟦ σ ⟧} f c x
 
     pub map-smul {κ μ} :
         {M : Type κ} ⦃cM : Coded M⦄ {M₂ : Type μ} ⦃cM₂ : Coded M₂⦄ ⦃sR : Semiring R⦄
@@ -684,7 +684,7 @@ pub mod LinearMap where
           sym (rw (map-smulₛₗ f, RingHomCompTriple.comp_apply {σ₁₃ = RingHom.id S}) refl)
 
       pub map-eq-zero_iff : (h : Injective ⟦ f ⟧) {x : M} → ⟦ f ⟧ x ≡ 𝟘 ↔ x ≡ 𝟘
-      map-eq-zero_iff h = Root.map-eq-zero_iff f h
+      map-eq-zero_iff h = Rot.map-eq-zero_iff f h
 
   -- A class for `SMul` structures which can be moved through a `LinearMap`. An instance of this
   -- class is obtained from an `IsScalarTower` instance, but the class exists so that there can also
@@ -734,7 +734,7 @@ pub mod LinearMap where
           {M₂ : Type κ} ⦃cM₂ : Coded M₂⦄ ⦃mM : AddCommMonoid M⦄ ⦃mM₂ : AddCommMonoid M₂⦄
           {R : Type μ} ⦃cR : Coded R⦄ {S : Type ν} ⦃cS : Coded S⦄ ⦃sS : Semiring S⦄
           ⦃smulRM : SMul R M⦄ ⦃modSM : Module S M⦄ ⦃smulRM₂ : SMul R M₂⦄ ⦃modSM₂ : Module S M₂⦄
-          ⦃smulRS : SMul R S⦄ ⦃stR : Root.IsScalarTower R S M⦄ ⦃stR' : Root.IsScalarTower R S M₂⦄
+          ⦃smulRS : SMul R S⦄ ⦃stR : Rot.IsScalarTower R S M⦄ ⦃stR' : Rot.IsScalarTower R S M₂⦄
           → CompatibleSMul M M₂ R S
       unfolding DFunLike.coe
       compatible_smul {S} = CompatibleSMul.mk λ fₗ c x. in_eq (
@@ -747,7 +747,7 @@ pub mod LinearMap where
       instance pub compatible_smul' {κ μ} :
           ⦃mM : AddCommMonoid M⦄ {R : Type κ} ⦃cR : Coded R⦄ {S : Type μ} ⦃cS : Coded S⦄
           ⦃sS : Semiring S⦄ ⦃smulRM : SMul R M⦄ ⦃modSM : Module S M⦄ ⦃smulRS : SMul R S⦄
-          ⦃stR : Root.IsScalarTower R S M⦄
+          ⦃stR : Rot.IsScalarTower R S M⦄
           → CompatibleSMul S M R S
       unfolding DFunLike.coe
       compatible_smul' {R} {S} = CompatibleSMul.mk λ f c x. in_eq (
@@ -793,17 +793,17 @@ pub mod LinearMap where
         ⦃mM₂ : AddCommMonoid M₂⦄ (R : Type μ) ⦃cR : Coded R⦄ {S : Type ν} ⦃cS : Coded S⦄
         ⦃sS : Semiring S⦄ ⦃smulRM : SMul R M⦄ ⦃modSM : Module S M⦄ ⦃smulRM₂ : SMul R M₂⦄
         ⦃modSM₂ : Module S M₂⦄ ⦃smulRS : SMul R S⦄ ⦃csmM : CompatibleSMul M M₂ R S⦄
-        ⦃stR : Root.IsScalarTower R S M₂⦄ (f : M →ₗ⟨ S ⟩ M₂) (hf : Injective ⟦ f ⟧)
-        → Root.IsScalarTower R S M
+        ⦃stR : Rot.IsScalarTower R S M₂⦄ (f : M →ₗ⟨ S ⟩ M₂) (hf : Injective ⟦ f ⟧)
+        → Rot.IsScalarTower R S M
     unfolding DFunLike.coe
-    of_Injective R {S} f hf = Root.IsScalarTower.mk λ r s x. in_eq (
+    of_Injective R {S} f hf = Rot.IsScalarTower.mk λ r s x. in_eq (
         Injective.unfold hf _ _ (
-          Root.map-smul ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id S}⦄
+          Rot.map-smul ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id S}⦄
             f (r • s) x
           ∙ smul_assoc r s (⟦ f ⟧ x)
           ∙ sym (
               ap (λ y. r • y)
-                (Root.map-smul
+                (Rot.map-smul
                   ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id S}⦄ f s
                   x))
           ∙ sym (map-smul_of_tower f r (s • x))))
@@ -824,7 +824,7 @@ pub mod LinearMap where
       → IsLinearMap R ⟦ f ⟧
   IsLinearMap-of_CompatibleSMul R f =
       IsLinearMap.intro
-        (Root.map-add ⦃ahF = SemilinearMapClass-to_add_hom_class ⦃i = semilinear_map_class⦄⦄ f)
+        (Rot.map-add ⦃ahF = SemilinearMapClass-to_add_hom_class ⦃i = semilinear_map_class⦄⦄ f)
         (map-smul_of_tower f)
 
   mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ {M₁ : Type μ}
@@ -1129,7 +1129,7 @@ pub mod LinearMap where
       → g (x + y) ≐ g x + g y
   inverse-map-add' f g h₁ h₂ x y =
       rw (← out_eq (h₁ (g (x + y))), ← out_eq (h₁ (g x + g y)))
-        (in_eq (simp (out_eq (h₁ (g (x + y))), Root.map-add, out_eq (h₂ x), out_eq (h₂ y))))
+        (in_eq (simp (out_eq (h₁ (g (x + y))), Rot.map-add, out_eq (h₂ x), out_eq (h₂ y))))
 
   mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ {M : Type μ}
       ⦃cM : Coded M⦄ {M₂ : Type ν} ⦃cM₂ : Coded M₂⦄ ⦃sR : Semiring R⦄ ⦃sS : Semiring S⦄ where
@@ -1178,10 +1178,10 @@ pub mod LinearMap where
     mod _ ⦃gM : AddCommGroup M⦄ ⦃gM₂ : AddCommGroup M₂⦄ ⦃module_M : Module R M⦄
         ⦃module_M₂ : Module S M₂⦄ {σ : R →+* S} (f : M →ₛₗ⟨ σ ⟩ M₂) (x : M) where
       pub map-neg : ⟦ f ⟧ (- x) ≡ - ⟦ f ⟧ x
-      map-neg = Root.map-neg f x
+      map-neg = Rot.map-neg f x
 
       pub map-sub : (y : M) → ⟦ f ⟧ (x - y) ≡ ⟦ f ⟧ x - ⟦ f ⟧ y
-      map-sub y = Root.map-sub f x y
+      map-sub y = Rot.map-sub f x y
 
   pub mod CompatibleSMul where
     instance pub int_module {ℓ κ μ} :
@@ -1192,15 +1192,15 @@ pub mod LinearMap where
     int_module = mk λ f c x.
         Int.induction_on {motive = λ c. El (⟦ f ⟧ (c • x) ≡ᵖ c • ⟦ f ⟧ x)} c
           (in_eq
-            (ap (λ y. ⟦ f ⟧ y) (zero-smul ℤ x) ∙ Root.map-zero f ∙ sym (zero-smul ℤ (⟦ f ⟧ x))))
+            (ap (λ y. ⟦ f ⟧ y) (zero-smul ℤ x) ∙ Rot.map-zero f ∙ sym (zero-smul ℤ (⟦ f ⟧ x))))
           (λ i ih. in_eq (
             ap (λ y. ⟦ f ⟧ y) (add-smul {R = ℤ} (ℕ↑ i) 𝟙 x)
-            ∙ Root.map-add f _ _
+            ∙ Rot.map-add f _ _
             ∙ ap₂ ◌+◌ (out_eq ih) (ap (λ y. ⟦ f ⟧ y) (one-smul ℤ x) ∙ sym (one-smul ℤ (⟦ f ⟧ x)))
             ∙ sym (add-smul {R = ℤ} (ℕ↑ i) 𝟙 (⟦ f ⟧ x))))
           λ i ih. in_eq (
             ap (λ y. ⟦ f ⟧ y) (sub-smul {R = ℤ} _ 𝟙 x)
-            ∙ Root.map-sub f _ _
+            ∙ Rot.map-sub f _ _
             ∙ ap₂ ◌-◌ (out_eq ih) (ap (λ y. ⟦ f ⟧ y) (one-smul ℤ x) ∙ sym (one-smul ℤ (⟦ f ⟧ x)))
             ∙ sym (sub-smul {R = ℤ} _ 𝟙 (⟦ f ⟧ x)))
 
@@ -1414,8 +1414,8 @@ pub mod LinearMap where
       smul_comm_class = SMulCommClass.mk λ m n f. in_eq (ext λ x. smul_comm m n (⟦ f ⟧ x))
 
       instance pub is_scalar_tower :
-          ⦃smulST : SMul S T⦄ ⦃stS : Root.IsScalarTower S T M₂⦄ {σ₁₂ : R →+* R₂}
-          → Root.IsScalarTower S T (M →ₛₗ⟨ σ₁₂ ⟩ M₂)
+          ⦃smulST : SMul S T⦄ ⦃stS : Rot.IsScalarTower S T M₂⦄ {σ₁₂ : R →+* R₂}
+          → Rot.IsScalarTower S T (M →ₛₗ⟨ σ₁₂ ⟩ M₂)
       unfolding DFunLike.coe
       is_scalar_tower =
           mathlib.Algebra.Group.Action.Defs.IsScalarTower.mk
@@ -1493,7 +1493,7 @@ pub mod LinearMap where
       to_inhabited = inhabited;
       uniq' =
           unfold law in
-          λ f. in_eq (ext λ x. rw (Subsingleton.elim x 𝟘, Root.map-zero f, Root.map-zero));
+          λ f. in_eq (ext λ x. rw (Subsingleton.elim x 𝟘, Rot.map-zero f, Rot.map-zero));
     }
 
     instance abbrev pub unique_of_right :
@@ -1518,7 +1518,7 @@ pub mod LinearMap where
       (x y : M)
       → (⟦ f ⟧ + ⟦ g ⟧) (x + y) ≐ (⟦ f ⟧ + ⟦ g ⟧) x + (⟦ f ⟧ + ⟦ g ⟧) y
   has_add-map-add' {M₂} f g _ _ =
-      in_eq (simp (Root.map-add, add_left_comm {G = M₂} _, add_comm {G = M₂} _))
+      in_eq (simp (Rot.map-add, add_left_comm {G = M₂} _, add_comm {G = M₂} _))
 
   mod _ {ℓ κ μ ν} {R₁ : Type ℓ} ⦃cR₁ : Coded R₁⦄ {R₂ : Type κ} ⦃cR₂ : Coded R₂⦄ {M : Type μ}
       ⦃cM : Coded M⦄ {M₂ : Type ν} ⦃cM₂ : Coded M₂⦄ ⦃sR₁ : Semiring R₁⦄ ⦃sR₂ : Semiring R₂⦄
@@ -1626,7 +1626,7 @@ pub mod LinearMap where
       (x y : M)
       → (- ⟦ f ⟧) (x + y) ≐ (- ⟦ f ⟧) x + (- ⟦ f ⟧) y
   has_neg-map-add' {N₂} f x y =
-      in_eq (simp (Root.map-add, neg-add_rev {G = N₂} _, add_comm (- ⟦ f ⟧ y) (- ⟦ f ⟧ x)))
+      in_eq (simp (Rot.map-add, neg-add_rev {G = N₂} _, add_comm (- ⟦ f ⟧ y) (- ⟦ f ⟧ x)))
 
   mod _ {ℓ κ μ ν} {R₁ : Type ℓ} ⦃cR₁ : Coded R₁⦄ {R₂ : Type κ} ⦃cR₂ : Coded R₂⦄ {M : Type μ}
       ⦃cM : Coded M⦄ {N₂ : Type ν} ⦃cN₂ : Coded N₂⦄ ⦃sR₁ : Semiring R₁⦄ ⦃sR₂ : Semiring R₂⦄
@@ -1677,7 +1677,7 @@ pub mod LinearMap where
       ⦃modR₁M : Module R₁ M⦄ ⦃modR₂N₂ : Module R₂ N₂⦄ {σ₁₂ : R₁ →+* R₂} (f g : M →ₛₗ⟨ σ₁₂ ⟩ N₂)
       (x y : M)
       → (⟦ f ⟧ - ⟦ g ⟧) (x + y) ≐ (⟦ f ⟧ - ⟦ g ⟧) x + (⟦ f ⟧ - ⟦ g ⟧) y
-  has_sub-map-add' {N₂} f g _ _ = in_eq (simp (Root.map-add, add-sub-add_comm {α = N₂} _))
+  has_sub-map-add' {N₂} f g _ _ = in_eq (simp (Rot.map-add, add-sub-add_comm {α = N₂} _))
 
   mod _ {ℓ κ μ ν} {R₁ : Type ℓ} ⦃cR₁ : Coded R₁⦄ {R₂ : Type κ} ⦃cR₂ : Coded R₂⦄ {M : Type μ}
       ⦃cM : Coded M⦄ {N₂ : Type ν} ⦃cN₂ : Coded N₂⦄ ⦃sR₁ : Semiring R₁⦄ ⦃sR₂ : Semiring R₂⦄
@@ -2020,7 +2020,7 @@ pub mod LinearMap where
     mul_left-zero-eq-zero A = ext zero-mul
 
     mod _ {κ} {A : Type κ} ⦃cA : Coded A⦄ ⦃sR : Semiring R⦄ ⦃sA : NonUnitalNonAssocSemiring A⦄
-        ⦃modRA : Module R A⦄ ⦃stR : Root.IsScalarTower R A A⦄ where
+        ⦃modRA : Module R A⦄ ⦃stR : Rot.IsScalarTower R A A⦄ where
       -- The multiplication on the right in an algebra is a linear map.
       --
       -- Note that this only assumes `IsScalarTower R A A`, so that it also works for R = A.
@@ -2049,7 +2049,7 @@ pub mod LinearMap where
 
     pub mul_right-zero-eq-zero {κ} :
         (A : Type κ) ⦃cA : Coded A⦄ ⦃sR : Semiring R⦄ ⦃sA : NonUnitalNonAssocSemiring A⦄
-        ⦃modRA : Module R A⦄ ⦃stR : Root.IsScalarTower R A A⦄
+        ⦃modRA : Module R A⦄ ⦃stR : Rot.IsScalarTower R A A⦄
         → mul_right {A = A} 𝟘 ≡ 𝟘
     unfolding AddMonoidHom.mul_right DFunLike.coe mul_right
     mul_right-zero-eq-zero A = ext mul-zero
@@ -2057,7 +2057,7 @@ pub mod LinearMap where
     -- Simultaneous multiplication on the left and right is a linear map.
     unfoldable pub mul_left_right {κ} :
         {A : Type κ} ⦃cA : Coded A⦄ ⦃sR : Semiring R⦄ ⦃sA : NonUnitalNonAssocSemiring A⦄
-        ⦃modRA : Module R A⦄ ⦃scR : SMulCommClass R A A⦄ ⦃stR : Root.IsScalarTower R A A⦄
+        ⦃modRA : Module R A⦄ ⦃scR : SMulCommClass R A A⦄ ⦃stR : Rot.IsScalarTower R A A⦄
         (ab : A × A)
         → A →ₗ⟨ R ⟩ A
     mul_left_right ab = mul_right ab.1 ∘ₗ mul_left ab.0
@@ -2065,7 +2065,7 @@ pub mod LinearMap where
   pub mul_left_right_apply {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃sR : Semiring R⦄
       ⦃sA : NonUnitalNonAssocSemiring A⦄ ⦃modRA : Module R A⦄ ⦃scR : SMulCommClass R A A⦄
-      ⦃stR : Root.IsScalarTower R A A⦄ (a b x : A)
+      ⦃stR : Rot.IsScalarTower R A A⦄ (a b x : A)
       → ⟦ mul_left_right R （ a ， b ） ⟧ x ≡ a * x * b
   unfolding AddMonoidHom.mul_left AddMonoidHom.mul_right DFunLike.coe mul_left mul_left_right
       mul_right

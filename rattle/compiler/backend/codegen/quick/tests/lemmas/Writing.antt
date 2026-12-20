@@ -41,16 +41,16 @@ use Rattle.x86_processor.specs.Lemmas.Execute
 from Rattle.x86_processor.specs.Lemmas.Execute use HasInst, core_of, runs_baseline, shows_its_core
 use Rattle.x86_processor.specs.Lemmas.Rows
 from RattleFunction.Processor use plain
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use at
 from RattleLemmas.Widths use FitsSigned, w8
 from RattleLemmas.Words use displace
 from package.X86.Init use if◌then◌else◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -69,14 +69,14 @@ pub record JumpsTo (linked : Linked) (from target : ℕ) : Type 0 where
   pub lands : displace (from + length (bytes_of (short_jump distance))) distance ≡ target
   pub is_low : IsUserAddress target
 
-low_half : (is_wide : Bool) (whole low high : ℕ)
+low_half : (is_wide : Bol) (whole low high : ℕ)
     → whole % 2 ^ (if is_wide then 512 else 256)
       ≡ (low + 2 ^ 128 * high) % 2 ^ (if is_wide then 512 else 256)
     → whole % 2 ^ 128 % 2 ^ 64 ≡ low % 2 ^ 64
 low_half true _ _ _ same = omega
 low_half false _ _ _ same = omega
 
-low_bytes : (is_wide : Bool) (whole low high : ℕ)
+low_bytes : (is_wide : Bol) (whole low high : ℕ)
     → whole % 2 ^ (if is_wide then 512 else 256)
       ≡ (low + 2 ^ 128 * high) % 2 ^ (if is_wide then 512 else 256)
     → (whole % 2 ^ 128 + 2 ^ 128 * (whole / 2 ^ 128)) % 256 ^ 32 ≡ (low + 2 ^ 128 * high) % 256 ^ 32
@@ -87,7 +87,7 @@ mod _ {linked : Linked} (x86 : X86 linked) (program : Program) (entry : ℕ) whe
   abbrev pub scene : Scene
   scene = scene_of (host_of x86) (names_of program) x86_floats entry 0 (meaning program frameless)
 
-  mod _ (readable writable : ℕ → Bool) (Goal : ℕ → CpuOf scene → Type 0) where
+  mod _ (readable writable : ℕ → Bol) (Goal : ℕ → CpuOf scene → Type 0) where
     from_core : {count address : ℕ} {it : Core} (cpu : CpuOf scene)
         → ShowsCore scene.host.chip cpu.registers address it
         → cpu.bytes ≡ it.bytes
@@ -164,7 +164,7 @@ mod _ {linked : Linked} (x86 : X86 linked) (program : Program) (entry : ℕ) whe
       pub saved : map it.register callee_saved ≡ map first.register callee_saved
       pub bytes : it.bytes ≡ first.bytes
 
-    -- A jump ends at a `Head`, where the proof starts again.
+    -- A jump ends at a `Head`, where the prof starts again.
     mod _ (Head : State → (address : ℕ) → Core → Type 0) where
       -- The code at this address makes the move, after `rank` moves that take no instruction.
       pub data Does : (rank : ℕ) → Move → (address : ℕ) → Core → Type 0 where
@@ -217,7 +217,7 @@ mod _ {linked : Linked} (x86 : X86 linked) (program : Program) (entry : ℕ) whe
         Agrees shown it = Shows frame shown (record start { bytes = it.bytes })
 
         after_instruction :
-            {rank count address : ℕ} {readable writable : ℕ → Bool} {shown : Bytes} {it : Core}
+            {rank count address : ℕ} {readable writable : ℕ → Bol} {shown : Bytes} {it : Core}
             (next : Junk → State)
             → (later : ℕ) × Does later (moves (next λ _. 0)) address it
             → Agrees shown it

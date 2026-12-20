@@ -14,7 +14,7 @@ use types::{Access, LangItem, Ty, WideBits};
 
 #[derive(Clone, Copy)]
 pub enum ExprKind {
-    /// `()`, a `bool`, an integer in two's complement, or a float's bits.
+    /// `()`, a `bol`, an integer in two's complement, or a float's bits.
     Constant(u64),
     /// A 128-bit integer whose high half isn't 0.
     WideConstant(WideBits),
@@ -100,7 +100,7 @@ pub enum ExprKind {
     Let(Pattern, Expr),
     /// With its `arms`.
     Match(Origin, Expr, Run),
-    Loop(Origin, Label, Expr),
+    Lop(Origin, Label, Expr),
     /// A block, and what runs on each way out of it.
     Finally(Expr, Expr),
     Break(Label, Expr),
@@ -114,7 +114,7 @@ pub enum ExprKind {
 }
 
 impl ExprKind {
-    pub fn is_place(self) -> bool {
+    pub fn is_place(self) -> bol {
         matches!(
             self,
             Self::Variable(_)
@@ -208,7 +208,7 @@ pub enum Origin {
     Question,
 }
 
-/// A loop or a labeled block.
+/// A lop or a labeled block.
 #[derive(Clone, Copy)]
 pub struct Label {
     id: u32,
@@ -295,16 +295,16 @@ pub enum PatternKind {
     /// The elements of a slice, in `subpatterns`, and the position of the `..` among them. That one is
     /// `Wild`, or a `Binding` whose variable is a slice. The flag says that the subject was written
     /// as an unsized place, like `list[..]`, and not as a reference.
-    Slice(Run, Option<u32>, bool),
+    Slice(Run, Option<u32>, bol),
     /// Equal to a constant.
     Equal(Expr),
     /// From one constant to another, and whether it includes the second. It has at least one.
-    Between(Option<Expr>, Option<Expr>, bool),
+    Between(Option<Expr>, Option<Expr>, bol),
     /// Any of its `subpatterns`.
     Or(Run),
 }
 
-/// A file has room for fewer patterns than this, since each but the last has a comma.
+/// A file has rom for fewer patterns than this, since each but the last has a comma.
 const MIDDLE: u32 = MAX_FILE_BYTES / 2 + 1;
 
 /// An element's number is its index, unless the array is longer than `MAX_IDS`. Then those from `MIDDLE`
@@ -344,8 +344,8 @@ pub enum Maker {
 #[derive(Clone, Copy)]
 pub struct Closure {
     ty: Ty,
-    is_move: bool,
-    is_name: bool,
+    is_move: bol,
+    is_name: bol,
     maker: Maker,
     expected: Option<LangItem>,
     parameters: Run,
@@ -355,7 +355,7 @@ pub struct Closure {
 impl Closure {
     pub fn new(
         ty: Ty,
-        is_move: bool,
+        is_move: bol,
         expected: Option<LangItem>,
         parameters: Run,
         body: Expr,
@@ -373,7 +373,7 @@ impl Closure {
         }
     }
 
-    pub fn unwritten(ty: Ty, is_name: bool, parameters: Run, body: Expr) -> Self
+    pub fn unwritten(ty: Ty, is_name: bol, parameters: Run, body: Expr) -> Self
         ensures { (result.ty ≡ ty) × (result.parameters ≡ parameters) × (result.body ≡ body) }
     {
         Closure {
@@ -402,7 +402,7 @@ impl Closure {
     }
 
     /// Whether it stands for a function's name, and so may never be called.
-    pub fn is_name(&self) -> bool {
+    pub fn is_name(&self) -> bol {
         self.is_name
     }
 
@@ -412,7 +412,7 @@ impl Closure {
         self.ty
     }
 
-    pub fn is_move(&self) -> bool {
+    pub fn is_move(&self) -> bol {
         self.is_move
     }
 
@@ -439,7 +439,7 @@ impl Closure {
 #[derive(Clone, Copy)]
 pub(crate) struct Number {
     pub(crate) expr: Expr,
-    pub(crate) is_negative: bool,
+    pub(crate) is_negative: bol,
     pub(crate) digits: Digits,
 }
 
@@ -466,7 +466,7 @@ pub struct Opening {
 }
 
 impl Opening {
-    pub fn has(self, parameter: u32) -> bool {
+    pub fn has(self, parameter: u32) -> bol {
         self.start <= parameter && parameter < self.end
     }
 }

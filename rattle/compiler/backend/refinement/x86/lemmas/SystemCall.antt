@@ -8,7 +8,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.x86_processor.specs.Instruction use IsOrdinary, registers_of
 from X86.Base.Address use Loc, Size32Up-wrap
-from X86.Base.Bits use Bits, bit, field, ofBool, ofFlags, ofNat, setBit, slice, splice, toNat, zext
+from X86.Base.Bits use Bits, bit, field, ofBol, ofFlags, ofNat, setBit, slice, splice, toNat, zext
 use X86.Base.Table
 from X86.Config.Config use CpuModel
 from X86.Config.Quirk use CpuModel-hasQuirk, Quirk
@@ -47,8 +47,8 @@ from X86.Syntax.Instr use Instr
 from X86User.Machine.Entry use NothingPending, SyscallEntry, nullDataSegments, syscallContext
 from X86User.Machine.UserConfig use UserConfig, UserMode
 from native.Bits use digit_laws, test_bit, test_bit_def, zero-bit_and
-from native.Bool use eqb
-from std.Bool use Bool, and-false, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, and-false, false, true, ◌&&◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
 -- What the kernel is given by `syscall`.
@@ -71,18 +71,18 @@ pub record IsSystemCall (start r : Regs) : Type 0 where
 abbrev IsClear : {width : ℕ} → Bits width → (place : ℕ) → Type 0
 IsClear word place = test_bit (toNat word) place ≡ false
 
-set_bit_is_clear : {width : ℕ} (word : Bits width) (place index : ℕ) (value : Bool)
+set_bit_is_clear : {width : ℕ} (word : Bits width) (place index : ℕ) (value : Bol)
     → place < width
     → IsClear word place
     → (eqb index place && value) ≡ false
     → IsClear (setBit word index value) place
-unfolding setBit splice slice zext ofBool BitVec.setWidth ◌^^^◌ ◌<<<◌ ◌>>>◌
+unfolding setBit splice slice zext ofBol BitVec.setWidth ◌^^^◌ ◌<<<◌ ◌>>>◌
 set_bit_is_clear word place index true fits clear other =
     simp (BitVec.toNat_ofNat, digit_laws) grind_qf
 set_bit_is_clear word place index false fits clear other =
     simp (BitVec.toNat_ofNat, digit_laws) grind_qf
 
-set_bits_is_clear : (flags : List (ℕ × Bool)) (word : Bits 64)
+set_bits_is_clear : (flags : List (ℕ × Bol)) (word : Bits 64)
     → IsClear word 8
     → all flags (λ flag. ! (eqb flag.0 8 && flag.1)) ≡ true
     → IsClear (foldl (λ so_far flag. setBit so_far flag.0 flag.1) word flags) 8
@@ -91,7 +91,7 @@ set_bits_is_clear (flag ∷ rest) word clear others =
     set_bits_is_clear rest (setBit word flag.0 flag.1)
       (set_bit_is_clear word 8 flag.0 flag.1 omega clear grind_qf) grind_qf
 
-of_flags_is_clear : (flags : List (ℕ × Bool))
+of_flags_is_clear : (flags : List (ℕ × Bol))
     → all flags (λ flag. ! (eqb flag.0 8 && flag.1)) ≡ true
     → IsClear (ofFlags 64 flags) 8
 unfolding ofFlags

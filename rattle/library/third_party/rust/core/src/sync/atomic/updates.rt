@@ -92,7 +92,7 @@ every_atomic! {
     i32 = 0;
     i64 = 0;
     isize = 0;
-    bool = false;
+    bol = false;
     *mut T = ptr::null_mut(), T;
 }
 
@@ -121,13 +121,13 @@ impl<T> Atomic<*mut T> {
 }
 
 #[inline]
-fn same_address<#[may_dangle] T>(one: *mut T, other: *mut T) -> bool
+fn same_address<#[may_dangle] T>(one: *mut T, other: *mut T) -> bol
     spec rows { specs.atomic.ComparesAddresses }
 {
     addr(one) == addr(other)
 }
 
-// ---- Integers and `bool`
+// ---- Integers and `bol`
 
 /// Each method writes a function of what it finds, and of its operand.
 macro_rules! retrying {
@@ -140,7 +140,7 @@ macro_rules! retrying {
             {
                 let $operand = operand;
                 let mut $old = self.load(Ordering::Relaxed);
-                loop {
+                lop {
                     let found = self.exchange($old, $new, order);
                     if found == $old {
                         return found;
@@ -188,12 +188,12 @@ macro_rules! bits {
     )*};
 }
 
-bits!(bool);
+bits!(bol);
 
-impl Atomic<bool> {
+impl Atomic<bol> {
     #[inline]
     #[partial]
-    pub fn fetch_not(&self, order: Ordering) -> bool
+    pub fn fetch_not(&self, order: Ordering) -> bol
         panics_only_if { ⊥ }
     {
         self.fetch_xor(true, order)

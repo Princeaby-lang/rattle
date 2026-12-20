@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a statement does besides evaluating: a `fetch` may be a loop, and a `dyn`'s generic method
+-- What a statement does besides evaluating: a `fetch` may be a lop, and a `dyn`'s generic method
 -- asks for tables first.
 
 from RattleDenotation.Context use Action, Context, concrete, gives
@@ -9,7 +9,7 @@ from RattleDenotation.Denotation use
     Flow, aborting, finish_with, or_fault, reserving, run_action, run_fetch, run_rvalue,
     run_statement
 from RattleDenotation.Expressions use
-    Locals, any_pointer, callee_too_deep, evaluate, read, read_callee, unless_too_deep
+    Locals, any_pointer, callee_to_deep, evaluate, read, read_callee, unless_to_deep
 from RattleDenotation.Intrinsics use atomic_layout, atomically, fetched, intrinsic_action
 from RattleDenotation.Operations use for_tables, update
 from RattleDenotation.Tables use late_method
@@ -23,21 +23,21 @@ from RattleLanguage.Value use Callee, Value, byte, no_provenance, ptr, to_functi
 from RattleMirOptimizer.Operands use
     DefinitionBy, RvalueBy, in_assign, in_bulk, in_call, in_function_pointer, in_intrinsic,
     in_method, in_read_constant, in_vector
-from RattleMirOptimizer.Proofs.Locals.Operands use late_alike
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost
-from RattleMirOptimizer.Proofs.Refinement use drop_reserve, refines_fault, refines_tables
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Setting
+from RattleMirOptimizer.Profs.Locals.Operands use late_alike
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost
+from RattleMirOptimizer.Profs.Refinement use drop_reserve, refines_fault, refines_tables
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Setting
 from RattleTrees.Node use fault, ret
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use node, trigger, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- ---- Loops of tries
+-- ---- Lops of tries
 
 pub runner_of : (target : Target) (e : Rvalue)
     → (run_rvalue target e ≡ run_action)
@@ -64,7 +64,7 @@ same_runner target (in_intrinsic {old} {new} name _) = by_name name
     by_name _ = refl
 same_runner _ _ = refl
 
-abbrev is_given : Option Action → Bool
+abbrev is_given : Option Action → Bol
 is_given (some (ret _)) = true
 is_given _ = false
 
@@ -89,13 +89,13 @@ mod _ (context : Context) (locals : Locals) where
           λ _. refl
   fetch_performs _ _ _ _ = refl
 
-  pointer_chooses : (deep : Bool) (found : Option Callee)
+  pointer_choses : (deep : Bol) (found : Option Callee)
       → is_given (
-          unless_too_deep deep
+          unless_to_deep deep
             (bind found λ callee. any_pointer context locals λ origin. to_function origin callee))
         ≡ false
-  pointer_chooses true _ = refl
-  pointer_chooses false found = never_given found _ λ _. refl
+  pointer_choses true _ = refl
+  pointer_choses false found = never_given found _ λ _. refl
 
   -- An expression that just gives a value does nothing else.
   pub gives_plainly : (x : Local) (e : Rvalue) (value : Value)
@@ -106,7 +106,7 @@ mod _ (context : Context) (locals : Locals) where
         ∙ ap is_given given))
   gives_plainly _ (function_pointer (method source trait index more)) _ given = absurd (false≢true (
         sym (
-          pointer_chooses (callee_too_deep context locals (method source trait index more))
+          pointer_choses (callee_to_deep context locals (method source trait index more))
             (read_callee context locals (method source trait index more)))
         ∙ ap is_given given))
   gives_plainly _ _ _ _ = (refl, refl)
@@ -164,7 +164,7 @@ mod _ (context : Context) (types : List Ty) (m l : Locals) {R : Operand → Oper
             assign_faults context types m x (function_pointer old) (
               ap₂
                 (λ deep (found : Option Callee).
-                  unless_too_deep deep (
+                  unless_to_deep deep (
                     bind found λ callee. any_pointer context m λ origin. to_function origin callee))
                 shallow unread))
       ]

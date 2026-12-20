@@ -7,15 +7,15 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.lower.specs.Internal.Statics.Folds use
     ArePast, HasLength, IsClosedTerm, IsNumber, IsPast
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use All as AllByRecursion, bind_found, only_if_found
+from RattleLanguage.Profs.Options use All as AllByRecursion, bind_found, only_if_found
 from RattleLanguage.Syntax use
     Term, TermIndex, Ty, apply_term, array, array_term, const_term, generic, impl_term,
     maybe_uninit, named_term, part_term, simd, simd_term, type_term, unit
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Environment, a_const, add_terms, array_of, as_const, concrete_term, concrete_type,
-    lookup
-from RattleLemmas.Proofs.Quantifiers use Each_of_All
+    lokup
+from RattleLemmas.Profs.Quantifiers use Each_of_All
 from RattleLemmas.Quantifiers use All
 from RattleLists.Cases use below_or_beyond, not_none, same_found, same_some
 from RattleLists.Elements use at_back, at_end, at_front, front_or_back, still_at
@@ -34,7 +34,7 @@ past_the_end (_ ∷ rest) (suc index) past = past_the_end rest index (omega only
 
 abbrev Within : Environment → Environment → Type 0
 Within less more =
-    (index : TermIndex) (it : Concrete) → lookup less index ≡ some it → lookup more index ≡ some it
+    (index : TermIndex) (it : Concrete) → lokup less index ≡ some it → lokup more index ≡ some it
 
 -- They differ only in the values of the parameters.
 pub record Alike (count : ℕ) (a b : Environment) : Type 0 where
@@ -51,24 +51,24 @@ alike_at_first _ a b first second = record {
 }
 
 mod _ {count : ℕ} {a b : Environment} (alike : Alike count a b) where
-  pub same_lookup : (index : TermIndex) → count ≤ index → lookup a index ≡ lookup b index
-  same_lookup index past = ap (λ found. bind found λ it. it) (alike.at index past)
+  pub same_lokup : (index : TermIndex) → count ≤ index → lokup a index ≡ lokup b index
+  same_lokup index past = ap (λ found. bind found λ it. it) (alike.at index past)
 
   same_each : (indices : List TermIndex)
       → AllByRecursion (λ index. count ≤ index) indices
-      → traverse (lookup a) indices ≡ traverse (lookup b) indices
+      → traverse (lokup a) indices ≡ traverse (lokup b) indices
   same_each [] _ = refl
-  same_each (first ∷ rest) past = rw (same_lookup first past.0, same_each rest past.1)
+  same_each (first ∷ rest) past = rw (same_lokup first past.0, same_each rest past.1)
 
-  pub same_lookups : (indices : List TermIndex)
+  pub same_lokups : (indices : List TermIndex)
       → ArePast count indices
-      → traverse (lookup a) indices ≡ traverse (lookup b) indices
-  same_lookups indices past = same_each indices (Each_of_All _ indices past)
+      → traverse (lokup a) indices ≡ traverse (lokup b) indices
+  same_lokups indices past = same_each indices (Each_of_All _ indices past)
 
   pub same_concrete : (target : Target) (ty : Ty)
       → IsPast count ty
       → concrete_type target a ty ≡ concrete_type target b ty
-  same_concrete _ (generic index) past = same_lookup index past
+  same_concrete _ (generic index) past = same_lokup index past
   same_concrete target (array element _) past = rw (same_concrete target element past)
   same_concrete target (simd lane _) past = rw (same_concrete target lane past)
   same_concrete target (maybe_uninit inner) past = rw (same_concrete target inner past)
@@ -97,16 +97,16 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
       → IsClosedTerm count term
       → concrete_term target part a term ≡ concrete_term target part b term
   same_term alike (type_term ty) past = same_concrete alike target ty past
-  same_term alike (named_term _ indices) past = rw (same_lookups alike indices past)
-  same_term alike (impl_term _ indices) past = rw (same_lookups alike indices past)
+  same_term alike (named_term _ indices) past = rw (same_lokups alike indices past)
+  same_term alike (impl_term _ indices) past = rw (same_lokups alike indices past)
   same_term _ (const_term _) _ = refl
   same_term alike (array_term element count) past =
-      rw (same_lookup alike element past.0, same_lookup alike count past.1)
+      rw (same_lokup alike element past.0, same_lokup alike count past.1)
   same_term alike (simd_term lane count) past =
-      rw (same_lookup alike lane past.0, same_lookup alike count past.1)
-  same_term alike (part_term witness _) past = rw (same_lookup alike witness past)
+      rw (same_lokup alike lane past.0, same_lokup alike count past.1)
+  same_term alike (part_term witness _) past = rw (same_lokup alike witness past)
   same_term alike (apply_term witness indices) past =
-      rw (same_lookups alike indices past.1, same_lookup alike witness past.0)
+      rw (same_lokups alike indices past.1, same_lokup alike witness past.0)
 
   alike_after : (count : ℕ) (terms : List Term) (a b : Environment)
       → Alike count a b
@@ -155,7 +155,7 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
 
   at_term : (terms : List Term) (start : Environment) (position : ℕ) (term : Term) (it : Concrete)
       → get_elem? terms position ≡ some term
-      → lookup (add_terms target part terms start) (length start + position) ≡ some it
+      → lokup (add_terms target part terms start) (length start + position) ≡ some it
       → (earlier : Environment) × (concrete_term target part earlier term ≡ some it)
         × Within earlier (add_terms target part terms start)
   at_term [] _ _ _ _ never _ = absurd (not_none never)
@@ -182,9 +182,9 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
           stays_none more _ index (still_at earlier _ index has)
 
       by_value : (value : Option Concrete)
-          → ((own : Concrete) → value ≡ some own → lookup whole (length start) ≡ some own)
+          → ((own : Concrete) → value ≡ some own → lokup whole (length start) ≡ some own)
           → (value ≡ none → get_elem? whole (length start) ≡ some none)
-          → lookup whole (length start) ≡ some it
+          → lokup whole (length start) ≡ some it
           → value ≡ some it
       by_value (some own) has _ at = ap some (same_found (has own refl) at)
       by_value none _ lacks at = absurd (not_none (rw (lacks refl) at at))
@@ -212,7 +212,7 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
     at_closed : (index : TermIndex) (term : Term) (it : Concrete)
         → ¬ (type_term unit ≡ term)
         → get_elem? closed index ≡ some term
-        → lookup whole index ≡ some it
+        → lokup whole index ≡ some it
         → (earlier : Environment) × (concrete_term target part earlier term ≡ some it)
           × Within earlier whole
     at_closed index term it differs found is = elim (front_or_back _ terms index found) [
@@ -225,7 +225,7 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
 
     pub number_is : (index : TermIndex) (n : ℕ) (it : Concrete)
         → IsNumber closed index n
-        → lookup whole index ≡ some it
+        → lokup whole index ≡ some it
         → a_const n ≡ it
     number_is index n it found is =
         let (_, value, _) = at_closed index (const_term n) it (λ clash. cc only clash) found is in
@@ -238,9 +238,9 @@ mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Co
     length_is (generic index) n element count (of, times, found, is_number) is =
         let (earlier, value, within) =
           at_closed index (array_term of times) _ (λ clash. cc only clash) found is in
-        let (_, _, rest) = bind_found (lookup earlier of) _ value in
-        let (m, is_const, last) = bind_found (bind (lookup earlier times) as_const) _ rest in
-        let (own, has_own, is_m) = bind_found (lookup earlier times) as_const is_const in
+        let (_, _, rest) = bind_found (lokup earlier of) _ value in
+        let (m, is_const, last) = bind_found (bind (lokup earlier times) as_const) _ rest in
+        let (own, has_own, is_m) = bind_found (lokup earlier times) as_const is_const in
         let same = number_is times n own is_number (within times own has_own) in
         let is_n : some n ≡ some m = rw (← same) at is_m in cc only (is_n, last)
     length_is _ _ _ _ never _ = absurd never

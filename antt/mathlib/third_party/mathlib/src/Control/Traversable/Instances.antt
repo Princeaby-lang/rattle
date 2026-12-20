@@ -69,7 +69,7 @@ pub mod Sum where
   unfoldable pub from mathlib.Control.Basic.Sum use bind
   unfoldable pub from mathlib.Control.Traversable.Basic.Sum use traverse
 
-mod Root where
+mod Rot where
   pub from mathlib.Control.Traversable.Basic use traverse
 
 pub mod Option where
@@ -191,15 +191,15 @@ pub mod List where
   mod _ {ℓ} {F : U {ℓ} → Type ℓ} ⦃cF : (a : U {ℓ}) → Coded (F a)⦄ ⦃appF : Applicative F⦄
       {α' : Type ℓ} ⦃cα' : Coded α'⦄ {β' : Type ℓ} ⦃cβ' : Coded β'⦄ (f : α' → F ⟨ β' ⟩) where
     pub traverse-nil :
-        Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f [] ≡ pure⟨ appF.to_pure ⟩ nil-at
+        Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f [] ≡ pure⟨ appF.to_pure ⟩ nil-at
     unfolding traverse
     traverse-nil = refl
 
     pub traverse-cons : (a : α') (l : List α')
-        → Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f (a ∷ l)
+        → Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f (a ∷ l)
           ≡ Seq-seq {f = F}
               (cons-at <$>⟨ appF.to_functor ⟩ f a)
-              λ _. Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f l
+              λ _. Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f l
     unfolding traverse
     traverse-cons a l = refl
 
@@ -207,15 +207,15 @@ pub mod List where
       {F : U {ℓ} → Type ℓ} ⦃cF : (a : U {ℓ}) → Coded (F a)⦄ ⦃appF : Applicative F⦄ {α' : Type ℓ}
       ⦃cα' : Coded α'⦄ {β' : Type ℓ} ⦃cβ' : Coded β'⦄ (f : α' → F ⟨ β' ⟩)
       ⦃laF : LawfulApplicative F⦄ (as' bs : List α')
-      → Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f (as' ++ bs)
+      → Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f (as' ++ bs)
         ≡ Seq-seq {f = F}
             ((λ (x₁ : List β') x₂. x₁ ++ x₂)
-              <$>⟨ appF.to_functor ⟩ Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f as')
-            λ _. Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f bs
+              <$>⟨ appF.to_functor ⟩ Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f as')
+            λ _. Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f bs
   unfolding traverse
   traverse-append {F} f [] bs = rw LawfulApplicative.map-pure (sym (pure-id'-seq {F = F} _))
   traverse-append {F} {α'} {β'} f (a ∷ as₁) bs =
-      let T = λ (l : List α'). Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f l in
+      let T = λ (l : List α'). Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = F} f l in
       let A = ◌<$>◌ {m = F} (λ (x₁ : List β') x₂. x₁ ++ x₂) (T as₁) in
       rw (traverse-append f as₁ bs,
           LawfulApplicative.seq_assoc {f = F} {α = List β'} {β = List β'} {γ = List β'} (T bs) A _,
@@ -227,7 +227,7 @@ pub mod List where
   pub mem-traverse {ℓ} :
       {α' : Type ℓ} ⦃cα' : Coded α'⦄ {β' : Type ℓ} ⦃cβ' : Coded β'⦄ {f : α' → Set β'} (l : List α')
       (n : List β')
-      → n ∈ Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ ⦃cm = λ α. Set.coded ⦃cα = α.coded⦄⦄ f l
+      → n ∈ Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ ⦃cm = λ α. Set.coded ⦃cα = α.coded⦄⦄ f l
         ↔ Forall₂ (λ b a. b ∈ᵖ f a) n l
   unfolding traverse
   mem-traverse {α'} {β'} {f} [] n = simp (Set.mem-singleton_iff, forall₂_nil_right_iff) Iff.rfl
@@ -243,11 +243,11 @@ pub mod List where
 
       K : (k : List β')
           → ((l : List β')
-              → l ∈ Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = λ α. Set α.carrier}
+              → l ∈ Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = λ α. Set α.carrier}
                     ⦃cm = λ α. let instance cα = α.coded in Set.coded⦄ f s
                 ↔ Forall₂ (λ y z. y ∈ᵖ f z) l s)
           → Forall₂ (λ y z. y ∈ᵖ f z) k (a ∷ s)
-          → k ∈ Root.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = λ α. Set α.carrier}
+          → k ∈ Rot.traverse ⦃ct = _⦄ ⦃i = traversable⦄ {m = λ α. Set α.carrier}
               ⦃cm = λ α. let instance cα = α.coded in Set.coded⦄ f
               (a ∷ s)
       K [] _ h = absurd (subst Q (forall₂_nil_left_iff.0 h) tt)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the elaborator and the programs share: terms, levels, the tables of a session, what is derived from a declaration, and the doors
+//! What the elaborator and the programs share: terms, levels, the tables of a session, what is derived from a declaration, and the dors
 //! by which an item or a judgment is put to a kernel ([`behind`]). Nothing here types or evaluates a term.
 //!
 //! | module | document |
@@ -97,7 +97,7 @@ const _: () = {
 };
 
 /// Whether this crate was compiled with debug assertions. Only tests read it.
-pub const DEBUG_ASSERTIONS: bool = cfg!(debug_assertions);
+pub const DEBUG_ASSERTIONS: bol = cfg!(debug_assertions);
 
 /// The stack the kernel expects: 1 GiB reserved (committed lazily by the OS).
 pub const STACK_BYTES: usize = 1 << 30;
@@ -116,7 +116,7 @@ pub fn with_large_stack<T: Send + 'static>(f: impl FnOnce(StackBudget) -> T + Se
 }
 
 /// [`with_large_stack`] for a program that has something better to do than panic when the thread
-/// cannot be started. Under an address-space limit (`ulimit -v`) there may be no room for its
+/// cannot be started. Under an address-space limit (`ulimit -v`) there may be no rom for its
 /// stack. `Err` holds the operating system's reason, and `f` has not been called. A panic in `f`
 /// is raised again on the calling thread, as in `with_large_stack`.
 pub fn try_with_large_stack<T: Send + 'static>(

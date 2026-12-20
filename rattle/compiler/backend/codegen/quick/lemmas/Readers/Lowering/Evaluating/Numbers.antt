@@ -21,7 +21,7 @@ from Rattle.flat.types use
     data-Datum as Datum, data-Lowerer as Lowerer, data-Type as Written-Type,
     scalars-long-Signs as Signs
 from Rattle.flat_rules.specs.Lemmas.Reading.Giving use
-    Offers, at_once, choosing, evaluates_by_giving, faults, offers_if
+    Offers, at_once, chosing, evaluates_by_giving, faults, offers_if
 from Rattle.flat_rules.specs.Reading.Known use Code, Run, reader_of
 from Rattle.flat_rules.specs.Reading.Moving use IsFurther, IsWithin, Made, nothing
 from Rattle.o3_interface.specs.Lowered use MirState
@@ -48,8 +48,8 @@ from RattleLanguage.Operators use
     binary_mode, binary_value, cast_value, exact, rounded_value, saturated_value, truncated_value,
     unary_mode, unary_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Operand, Ty
 from RattleLanguage.Target use x86_64
@@ -57,8 +57,8 @@ from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Value, eqb_IntTy, fits, no_provenance, width
 from RattleLists.Cases use by_test, not_none, same_some
 from RattleTrees.Node use ω
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Maybe, none, some, some as Some
@@ -134,7 +134,7 @@ answer : (value : Value) → IsScalar value → IsAnswer (some value)
 answer _ is_so = record { each = λ _ same. subst IsScalar (same_some same) is_so }
 
 answer_if :
-    (test : Bool) {result : Option Value} → IsAnswer result → IsAnswer (cond test result none)
+    (test : Bol) {result : Option Value} → IsAnswer result → IsAnswer (cond test result none)
 answer_if true is_so = is_so
 answer_if false _ = no_answer
 
@@ -153,12 +153,12 @@ rounded_answer : (ty : FloatTy) (found : Option (FloatTy × Float))
 rounded_answer _ none = no_answer
 rounded_answer ty (some (_, x)) = answer_if _ (float_answer ty x)
 
-abbrev float_type : Format → (is_maybe_nan : Bool) → FloatTy
+abbrev float_type : Format → (is_maybe_nan : Bol) → FloatTy
 float_type format is_maybe_nan = record { format = format; is_maybe_nan = is_maybe_nan }
 
 cast_answer : (own : Ty) (a : Value) → IsAnswer (cast_value own a)
 cast_answer (Ty.int ty) (Value.int _ n) = exact_answer ty n
-cast_answer (Ty.int _) (Value.bool _) = answer _ tt
+cast_answer (Ty.int _) (Value.bol _) = answer _ tt
 cast_answer (Ty.int ty) (Value.float _ _) = answer_if _ (exact_answer ty _)
 cast_answer (Ty.int ty) (Value.maybe_nan _ _) = answer_if _ (exact_answer ty _)
 cast_answer (Ty.float own) (Value.int _ n) =
@@ -170,7 +170,7 @@ cast_answer (Ty.maybe_nan own) a = rounded_answer (float_type own true) (as_floa
 cast_answer _ Value.unit = no_answer
 cast_answer _ _ = no_answer
 
-whole_answer : (ty : Syntax.IntTy) (n : ℤ) (test : Bool) → IsAnswer (cond test none (exact ty n))
+whole_answer : (ty : Syntax.IntTy) (n : ℤ) (test : Bol) → IsAnswer (cond test none (exact ty n))
 whole_answer _ _ true = no_answer
 whole_answer ty n false = exact_answer ty n
 
@@ -178,7 +178,7 @@ truncated_answer : (own : Ty) (a : Value) → IsAnswer (truncated_value own a)
 truncated_answer (Ty.int _) (Value.int _ _) = answer _ tt
 truncated_answer (Ty.int ty) (Value.float _ _) = whole_answer ty _ _
 truncated_answer (Ty.int ty) (Value.maybe_nan _ _) = whole_answer ty _ _
-truncated_answer own (Value.bool b) = cast_answer own (Value.bool b)
+truncated_answer own (Value.bol b) = cast_answer own (Value.bol b)
 truncated_answer _ _ = no_answer
 
 nearest_answer : (mode : Syntax.Mode) (own : Ty) (a found : Value)
@@ -219,16 +219,16 @@ is_kind_or_not ty value number = elim (is_type_or_not ty value) [
 ]
 
 -- Whatever MIR gives is of the same kind.
-offers_kind : {Good : Value → Type 1} (ty : Written-Type) (mode : Syntax.Mode) (value : Value)
+offers_kind : {God : Value → Type 1} (ty : Written-Type) (mode : Syntax.Mode) (value : Value)
     → IsScalar value
-    → ((given : Value) → IsScalar given × (IsKindOf ty given → IsKindOf ty value) → Good given)
-    → Offers Good (gives_in mode value)
-offers_kind _ Syntax.any_nan (Value.maybe_nan own (some bits)) _ good =
-    at_once _ (good (Value.float own bits) (tt, λ kind. kind))
-offers_kind _ Syntax.any_nan (Value.maybe_nan own none) _ good =
-    choosing ω _ 0 (Value.float own (some_nan own 0)) refl (good _ (tt, λ kind. kind))
+    → ((given : Value) → IsScalar given × (IsKindOf ty given → IsKindOf ty value) → God given)
+    → Offers God (gives_in mode value)
+offers_kind _ Syntax.any_nan (Value.maybe_nan own (some bits)) _ god =
+    at_once _ (god (Value.float own bits) (tt, λ kind. kind))
+offers_kind _ Syntax.any_nan (Value.maybe_nan own none) _ god =
+    chosing ω _ 0 (Value.float own (some_nan own 0)) refl (god _ (tt, λ kind. kind))
 offers_kind _ Syntax.any_nan _ _ _ = faults
-offers_kind _ _ value is_so good = at_once value (good value (is_so, λ kind. kind))
+offers_kind _ _ value is_so god = at_once value (god value (is_so, λ kind. kind))
 
 is_integer : (ty : Syntax.IntTy) (value : Value) (nans : ℕ) (bytes : Mir.Bytes)
     → bind (scalar_layout x86_64 (Ty.int ty)) (λ layout. layout.encode nans value) ≡ some bytes
@@ -253,9 +253,9 @@ mod _ (it : Run) where
         ap (λ found. bind found λ (layout : Layout). layout.encode 0 value) (sym laid_out)
         ∙ encodes)
 
-  abbrev pub IsLongIf : Maybe Bool → Ty → Type 0
+  abbrev pub IsLongIf : Maybe Bol → Ty → Type 0
   IsLongIf sign ty =
-      (signed : Bool)
+      (signed : Bol)
       → sign ≡ Some signed
       → concrete it.context ty ≡ some (scalar (Ty.int (long signed)))
 

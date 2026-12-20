@@ -4,12 +4,12 @@
 -- From the contracts of a vector's operations to those of one lane.
 from Prim.Native.Nat use
     suc, zero, ℕ, ◌%◌, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌/◌, ◌<◌ as ◌<ℕ◌, ◌^◌, ◌≤◌ as ◌≤ℕ◌
-use Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Results as Results
-from Rattle.core.crate.proofs.Numbers.Elementary.Faithful.Results use
+use Rattle.core.crate.profs.Numbers.Elementary.Faithful.Results as Results
+from Rattle.core.crate.profs.Numbers.Elementary.Faithful.Results use
     Serves, canonical_fits, of_finite, power_lane, tanh_lane
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Lanes.AnyCount use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Lanes.AnyCount use
     any_default, bit_at, chosen, of_words, same_word, spelled, tested
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Lanes.Lists use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Lanes.Lists use
     IsBlind, add_blind, div_blind, le_blind, lt_blind, mul_add_blind, mul_blind, sub_blind
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with3
@@ -24,7 +24,7 @@ from Rattle.core.specs.Numbers.Elementary.Models.Floats use flag
 from Rattle.core.specs.Numbers.Elementary.Models.Four use lane, word
 use Rattle.core.specs.Numbers.Elementary.Models.OneLane as OneLane
 use Rattle.core.specs.Numbers.F64 as F64
-from Rattle.core.specs.Numbers.Simd use bitmask, bools, floats, replicate, zip_with3
+from Rattle.core.specs.Numbers.Simd use bitmask, bols, floats, replicate, zip_with3
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use
     Float, Format, binary32, binary64, canonicalize, emax, fin, fits, hid, inf, nan, of_bits,
@@ -33,11 +33,11 @@ from RattleFloats.Support.Numbers use leb, ltb
 from RattleFloats.Value use IsFinite
 from RattleIntegers.Integer use ℤ
 from RattleOwnership.Slice.Masks use select_lanes
-from RattleSep.Proofs.Ieee.Bits use to_bits-of_bits
+from RattleSep.Profs.Ieee.Bits use to_bits-of_bits
 from native.Bits use test_bit, test_bit-div-two-pow
 from native.List use elements, get_or, get_or-map_of_lt, length
 from reals.Rational.Dec use T
-from std.Bool use Bool, false, not, ◌&&◌
+from std.Bol use Bol, false, not, ◌&&◌
 from std.List use List, [], map, zip_with, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
@@ -190,14 +190,14 @@ mod _ {i n : ℕ} (within : i <ℕ n) where
       → length first ≡ n
       → length second ≡ n
       → length r ≡ n
-      → bools mask ≡ zip_with F.lt a b
-      → r ≡ select_lanes (bools mask) first second
+      → bols mask ≡ zip_with F.lt a b
+      → r ≡ select_lanes (bols mask) first second
       → number r i ≡ It.if_below (number a i) (number b i) (number first i) (number second i)
   unfolding flag lane It.if_below
   if_below f {a} {b} {first} {second} {r} mask A B First Second R tests is =
       let test = tested within F.lt F64.zero mask A B tests ∙ lt_blind f (lane a i) (lane b i) in
       grind_qf only (test, is,
-        chosen (bools mask) first second i (omega only (within, R, ap length is)), number-lane A,
+        chosen (bols mask) first second i (omega only (within, R, ap length is)), number-lane A,
         number-lane B, number-lane First, number-lane Second, number-lane R)
 
   pub beyond :
@@ -207,16 +207,16 @@ mod _ {i n : ℕ} (within : i <ℕ n) where
       → length limits ≡ n
       → sizes ≡ map (with_sign false) x
       → number limits i ≡ It.constant f limit
-      → bools inside ≡ zip_with F.le sizes limits
-      → bools outside ≡ map not (bools inside)
-      → test_bit (bitmask (bools outside)) i ≡ not (It.is_within f limit (number x i))
+      → bols inside ≡ zip_with F.le sizes limits
+      → bols outside ≡ map not (bols inside)
+      → test_bit (bitmask (bols outside)) i ≡ not (It.is_within f limit (number x i))
   unfolding flag lane It.is_within
   beyond f limit {x} {sizes} {limits} inside outside X S L absolute same tests opposite =
       let size : lane sizes i ≡ with_sign false (lane x i) =
         ap (λ v. lane v i) absolute ∙ get_or-map_of_lt x F64.zero _ i _ (omega only (within, X)) in
       bit_at outside i
-      ∙ ap (λ (v : List Bool). get_or v i false) opposite
-      ∙ get_or-map_of_lt (bools inside) false _ i _ (grind auto)
+      ∙ ap (λ (v : List Bol). get_or v i false) opposite
+      ∙ get_or-map_of_lt (bols inside) false _ i _ (grind auto)
       ∙ ap not (
           tested within F.le F64.zero inside S L tests
           ∙ ap (λ y. F.le y (lane limits i)) size
@@ -260,12 +260,12 @@ pub abnormal : {i n : ℕ}
     → (f : Format) {x : List Float} {bits limits lowered : List ℕ} (mask : List ℤ)
     → length limits ≡ n
     → length lowered ≡ n
-    → bools mask ≡ zip_with leb limits lowered
+    → bols mask ≡ zip_with leb limits lowered
     → word limits i ≡ 2 *ℕ emax f *ℕ hid f
     → word lowered i ≡ (word bits i +ℕ 2 *ℕ top f -ℕ hid f) % (2 *ℕ top f)
     → get_or bits i 0 <ℕ 2 *ℕ top f
     → number x i ≡ canonicalize (of_bits f (word bits i))
-    → test_bit (bitmask (bools mask)) i ≡ not (It.is_normal f (number x i))
+    → test_bit (bitmask (bols mask)) i ≡ not (It.is_normal f (number x i))
 unfolding word
 abnormal {i} within f mask first second tests limit lower short is =
     bit_at mask i

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsAddress
+public import X86.Profs.Encode.PutsAddress
 
 /-! Readers of registers. -/
 
@@ -14,7 +14,7 @@ variable {α : Type} {sz : Size} {f : Form} {c : Ctx f} {p q : Pos} {g : RegFiel
 theorem fitting (c : Ctx f) :
     f.reg.fits c.d c.h ∧ f.rm.register.fits c.d c.h ∧ f.vvvv.fits c.d c.h := by
   have := c.valid
-  simp only [Form.valid, Bool.and_eq_true, List.all_cons] at this
+  simp only [Form.valid, Bol.and_eq_true, List.all_cons] at this
   simp only [this, and_self]
 
 theorem low_upper {n} (lt : n < 32) : n % 8 + upper n = n := by simp only [upper, bit3, bit4]; omega
@@ -43,7 +43,7 @@ theorem rmByte (e : f.rm = .reg g) (lt : g.number < 32) : Reads c DecodeM.modrm 
   have x := (modrm (c := c) (p := p) (by rw [e]; rfl)).skip this
   obtain ⟨ph, u, i⟩ := p
   have : (Pos.sawRm ⟨ph, u, i⟩).uses = ((Pos.sawModrm ⟨ph, u, i⟩).use .x4).uses := by
-    funext g; cases ph <;> cases g <;> first | rfl | exact Bool.or_true _
+    funext g; cases ph <;> cases g <;> first | rfl | exact Bol.or_true _
   simp only [Reads, Ctx.stateWith, Ctx.bytes, this, r, n] at x ⊢
   cases ph <;> exact x
 
@@ -276,7 +276,7 @@ theorem dfv {g} : Puts [.mask, .vvvv] Decode.dfv g (Encode.dfv g) := by
 theorem segReg {s} : Puts regSlots Decode.segReg s (Encode.segReg s) := by
   cases s <;> exact digit (k := fun n => orInvalid [Seg.es, .cs, .ss, .ds, .fs, .gs][n]?) rfl
 theorem loadableSeg {s} : Puts regSlots Decode.loadableSeg s (Encode.loadableSeg s) := by
-  cases s <;> exact digit (k := fun n => orInvalid (List.lookup n _)) rfl
+  cases s <;> exact digit (k := fun n => orInvalid (List.lokup n _)) rfl
 
 theorem x87Opcode {v} : Puts [.recorded, .modrm] Decode.x87Opcode v (Encode.x87Opcode v) :=
   of afterModrm [] ⟨rfl, rfl, rfl⟩ rfl fun c _ k => Reads.head.bind <|
@@ -293,7 +293,7 @@ theorem controlReg_locked : {r : _} →
   | .cr8 => of afterModrm [.lock] ⟨rfl, rfl, rfl⟩ rfl fun {f} c _ k =>
     have e : f.reg = .plain 0 := form_reg (congrArg (·.reg) k.same)
     .bind (a := 8) (Reads.head.bind <| Reads.dialect.map.bind <|
-      .yes (Bool.and_eq_true_iff.2 ⟨congrArg (·.lock) k.same, k.first⟩) <| Reads.consume.bind <|
+      .yes (Bol.and_eq_true_iff.2 ⟨congrArg (·.lock) k.same, k.first⟩) <| Reads.consume.bind <|
         Reads.head.bind <|
       (Reads.yes (congrArg (upper ·.number == 0) e) .pure).bind <|
         (Reads.modrm (k.modrm rfl)).map.to (by rw [regOf, c.digit, e]; rfl)) .pure

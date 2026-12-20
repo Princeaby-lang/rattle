@@ -3,7 +3,7 @@
 
 //! Unions, intersections and differences.
 
-use super::queries::ByLooseOrd;
+use super::queries::ByLoseOrd;
 use super::{BTreeSet, HashSet};
 use crate::collections::btree_map::RawMap;
 use crate::collections::btree_set::Merge;
@@ -13,19 +13,19 @@ use crate::fmt::{self, Debug, Formatter};
 use crate::vec::Vec;
 use core::cmp::Ordering;
 use core::hash::{BuildHasher, FoldState};
-use core::lang::rust::{LooseEq, LooseHash, LooseOrd};
+use core::lang::rust::{LoseEq, LoseHash, LoseOrd};
 use core::ops::{BitAnd, BitOr, BitXor, Sub};
 
 macro_rules! operation {
     ($method:ident, $kept:expr) => {
-        impl<K: LooseOrd> BTreeSet<K> {
+        impl<K: LoseOrd> BTreeSet<K> {
             #[inline(never)]
             pub fn $method<'a>(&'a self, other: &'a BTreeSet<K>) -> Merged<'a, K> {
                 Merged { merge: Merge::new(self.raw(), other.raw(), $kept) }
             }
         }
 
-        impl<K: LooseHash + LooseEq, S: BuildHasher> HashSet<K, S> {
+        impl<K: LoseHash + LoseEq, S: BuildHasher> HashSet<K, S> {
             pub fn $method<'a>(&'a self, other: &'a HashSet<K, S>) -> Selected<'a, K, S> {
                 Selected::new(self, other, $kept)
             }
@@ -49,7 +49,7 @@ impl<'a, K> Merged<'a, K> {
     #[partial]
     pub fn min(mut self) -> Option<&'a K>
     where
-        K: LooseOrd,
+        K: LoseOrd,
     {
         self.next()
     }
@@ -58,31 +58,31 @@ impl<'a, K> Merged<'a, K> {
     #[partial]
     fn take_set(&mut self) -> BTreeSet<K>
     where
-        K: LooseOrd + Clone + Drop,
+        K: LoseOrd + Clone + Drop,
     {
-        let room = self.merge.first_room().max(self.merge.size_hint().0);
+        let rom = self.merge.first_rom().max(self.merge.size_hint().0);
         let mut entries = Vec::new();
         while let Some(key) = self.next() {
             if entries.is_empty() {
-                entries = Vec::with_capacity(room);
+                entries = Vec::with_capacity(rom);
             }
             entries.push((K::clone(key), ()));
         }
         if entries.is_empty() {
             return BTreeSet::new();
         }
-        BTreeSet::from_raw(RawMap::from_rising(entries, ByLooseOrd))
+        BTreeSet::from_raw(RawMap::from_rising(entries, ByLoseOrd))
     }
 }
 
-impl<'a, K: LooseOrd> Iterator for Merged<'a, K> {
+impl<'a, K: LoseOrd> Iterator for Merged<'a, K> {
     type Item = &'a K;
 
     #[partial]
     #[inline(always)]
     fn next(&mut self) -> Option<&'a K> {
         self.merge
-            .next(&|one: &K, other: &K| LooseOrd::cmp(one, other))
+            .next(&|one: &K, other: &K| LoseOrd::cmp(one, other))
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
@@ -90,7 +90,7 @@ impl<'a, K: LooseOrd> Iterator for Merged<'a, K> {
     }
 }
 
-impl<K: LooseOrd + Debug> Debug for Merged<'_, K> {
+impl<K: LoseOrd + Debug> Debug for Merged<'_, K> {
     #[partial]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_list().entries(self.clone()).finish()
@@ -108,7 +108,7 @@ pub struct Selected<'a, K, S = FoldState> {
 }
 
 impl<'a, K, S> Selected<'a, K, S> {
-    /// A union or an intersection looks up only the smaller set's keys.
+    /// A union or an intersection loks up only the smaller set's keys.
     fn new(left: &'a HashSet<K, S>, right: &'a HashSet<K, S>, kept: Kept) -> Selected<'a, K, S> {
         let swaps = kept.both && if kept.left { left.len() < right.len() } else { left.len() > right.len() };
         let (left, right) = if swaps { (right, left) } else { (left, right) };
@@ -118,7 +118,7 @@ impl<'a, K, S> Selected<'a, K, S> {
     #[partial]
     fn into_set(self) -> HashSet<K, S>
     where
-        K: LooseHash + LooseEq + Clone + Drop,
+        K: LoseHash + LoseEq + Clone + Drop,
         S: BuildHasher + Default,
     {
         let mut set = HashSet::with_hasher(S::default());
@@ -129,7 +129,7 @@ impl<'a, K, S> Selected<'a, K, S> {
     }
 }
 
-impl<'a, K: LooseHash + LooseEq, S: BuildHasher> Iterator for Selected<'a, K, S> {
+impl<'a, K: LoseHash + LoseEq, S: BuildHasher> Iterator for Selected<'a, K, S> {
     type Item = &'a K;
 
     #[partial]
@@ -152,7 +152,7 @@ impl<'a, K: LooseHash + LooseEq, S: BuildHasher> Iterator for Selected<'a, K, S>
     }
 }
 
-impl<K: LooseHash + LooseEq + Debug, S: BuildHasher> Debug for Selected<'_, K, S> {
+impl<K: LoseHash + LoseEq + Debug, S: BuildHasher> Debug for Selected<'_, K, S> {
     #[partial]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_list().entries(self.clone()).finish()
@@ -161,7 +161,7 @@ impl<K: LooseHash + LooseEq + Debug, S: BuildHasher> Debug for Selected<'_, K, S
 
 // ---- Operators, which build a new set
 
-impl<'b, K: LooseOrd + Clone + Drop> BitOr<&'b BTreeSet<K>> for &BTreeSet<K> {
+impl<'b, K: LoseOrd + Clone + Drop> BitOr<&'b BTreeSet<K>> for &BTreeSet<K> {
     type Output = BTreeSet<K>;
 
     #[partial]
@@ -170,7 +170,7 @@ impl<'b, K: LooseOrd + Clone + Drop> BitOr<&'b BTreeSet<K>> for &BTreeSet<K> {
     }
 }
 
-impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> BitOr<&'b HashSet<K, S>>
+impl<'b, K: LoseHash + LoseEq + Clone + Drop, S: BuildHasher + Default> BitOr<&'b HashSet<K, S>>
     for &HashSet<K, S>
 {
     type Output = HashSet<K, S>;
@@ -181,7 +181,7 @@ impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> BitOr<
     }
 }
 
-impl<'b, K: LooseOrd + Clone + Drop> BitAnd<&'b BTreeSet<K>> for &BTreeSet<K> {
+impl<'b, K: LoseOrd + Clone + Drop> BitAnd<&'b BTreeSet<K>> for &BTreeSet<K> {
     type Output = BTreeSet<K>;
 
     #[partial]
@@ -190,7 +190,7 @@ impl<'b, K: LooseOrd + Clone + Drop> BitAnd<&'b BTreeSet<K>> for &BTreeSet<K> {
     }
 }
 
-impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> BitAnd<&'b HashSet<K, S>>
+impl<'b, K: LoseHash + LoseEq + Clone + Drop, S: BuildHasher + Default> BitAnd<&'b HashSet<K, S>>
     for &HashSet<K, S>
 {
     type Output = HashSet<K, S>;
@@ -201,7 +201,7 @@ impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> BitAnd
     }
 }
 
-impl<'b, K: LooseOrd + Clone + Drop> Sub<&'b BTreeSet<K>> for &BTreeSet<K> {
+impl<'b, K: LoseOrd + Clone + Drop> Sub<&'b BTreeSet<K>> for &BTreeSet<K> {
     type Output = BTreeSet<K>;
 
     #[partial]
@@ -210,7 +210,7 @@ impl<'b, K: LooseOrd + Clone + Drop> Sub<&'b BTreeSet<K>> for &BTreeSet<K> {
     }
 }
 
-impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> Sub<&'b HashSet<K, S>>
+impl<'b, K: LoseHash + LoseEq + Clone + Drop, S: BuildHasher + Default> Sub<&'b HashSet<K, S>>
     for &HashSet<K, S>
 {
     type Output = HashSet<K, S>;
@@ -221,7 +221,7 @@ impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> Sub<&'
     }
 }
 
-impl<'b, K: LooseOrd + Clone + Drop> BitXor<&'b BTreeSet<K>> for &BTreeSet<K> {
+impl<'b, K: LoseOrd + Clone + Drop> BitXor<&'b BTreeSet<K>> for &BTreeSet<K> {
     type Output = BTreeSet<K>;
 
     #[partial]
@@ -230,7 +230,7 @@ impl<'b, K: LooseOrd + Clone + Drop> BitXor<&'b BTreeSet<K>> for &BTreeSet<K> {
     }
 }
 
-impl<'b, K: LooseHash + LooseEq + Clone + Drop, S: BuildHasher + Default> BitXor<&'b HashSet<K, S>>
+impl<'b, K: LoseHash + LoseEq + Clone + Drop, S: BuildHasher + Default> BitXor<&'b HashSet<K, S>>
     for &HashSet<K, S>
 {
     type Output = HashSet<K, S>;

@@ -15,7 +15,7 @@ pub fn ways(t: &mut Tr, item: ItemId) -> Vec<Slot> {
     if show(crate::level::item_mask(item).0) != "DecidableEq" || crate::level::is_copy(item) { return vec![] }
     let u = crate::level::level_params(item)[0].clone();
     let [eq, dec, yes, no, cases] = [item, named("Decidable"), named("Decidable.isTrue"), named("Decidable.isFalse"), named("Decidable.falseTrueCases")].map(|c| { let n = t.name(c, "main"); t.l.o.global(&n, "") });
-    let native = t.sig(named("Decidable.isFalse")).params[1].kind != crate::sig::PK::Proof(crate::sig::EL);
+    let native = t.sig(named("Decidable.isFalse")).params[1].kind != crate::sig::PK::Prof(crate::sig::EL);
     let o = &mut t.l.o;
     let (a, c, d) = (o.new_var("α", 2), o.new_var("c", 3), o.new_var("d", 4));
     let (av, dv, ty) = (o.var(a), o.var(d), o.univ(&u));
@@ -50,7 +50,7 @@ pub fn body(t: &mut Tr, c: Name, xs: &[E], v: E, r: E, has: &[Binder]) -> Option
         let (mut u, mut n) = (u, 0);
         while let Pi(a, b) = t.cx.n(u) {
             if n >= ps.len() {
-                if t.cx.loose(a) > 0 && (0..(n - ps.len()) as u32).any(|j| { let (mut todo, mut hit) = (vec![(a, j)], false); while let Some((e, j)) = todo.pop() { if t.cx.loose(e) > j { if t.cx.n(e) == Var(j) { hit = true } t.cx.n(e).map(|x, k| { todo.push((x, j + k)); x }); } } hit }) { return None }
+                if t.cx.lose(a) > 0 && (0..(n - ps.len()) as u32).any(|j| { let (mut todo, mut hit) = (vec![(a, j)], false); while let Some((e, j)) = todo.pop() { if t.cx.lose(e) > j { if t.cx.n(e) == Var(j) { hit = true } t.cx.n(e).map(|x, k| { todo.push((x, j + k)); x }); } } hit }) { return None }
             }
             (u, n) = (b, n + 1)
         }
@@ -62,7 +62,7 @@ pub fn body(t: &mut Tr, c: Name, xs: &[E], v: E, r: E, has: &[Binder]) -> Option
         if let Const(k, l) = t.cx.n(h) { if show(k) == format!("{}._f", show(c)) { let w = t.cx.const_value(k, l)?; todo.push(t.cx.beta(w, &ys)) } }
         if ys.len() >= 2 && matches!(t.cx.n(h), Const(..) | Local(..)) && t.cx.head_const(h) != Some(c) {
             let f = t.cx.apps(h, &ys[..ys.len() - 2]);
-            if t.cx.loose(f) == 0 {
+            if t.cx.lose(f) == 0 {
                 let u = t.cx.quiet(|k| { let u = k.infer(f); k.whnf(u) });
                 let above = t.cx.above(&[u]);
                 if let Pi(a, _) = t.cx.n(u) {
@@ -94,4 +94,4 @@ pub fn body(t: &mut Tr, c: Name, xs: &[E], v: E, r: E, has: &[Binder]) -> Option
 }
 
 /// The element of a derived Inhabited, which stands in place.
-pub fn element(c: Name) -> bool { show(c).strip_suffix(".default").is_some_and(|p| p.rsplit('.').next().unwrap().starts_with("instInhabited")) }
+pub fn element(c: Name) -> bol { show(c).strip_suffix(".default").is_some_and(|p| p.rsplit('.').next().unwrap().starts_with("instInhabited")) }

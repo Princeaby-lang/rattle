@@ -10,7 +10,7 @@ use limits::MAX_TERMS;
 use mir::{FunctionRef, GenericArg, List, Operand};
 
 /// Whether a recipe can list the generic arguments.
-fn is_site(context: &Context<'_>, arguments: &List<'_, GenericArg>) -> bool {
+fn is_site(context: &Context<'_>, arguments: &List<'_, GenericArg>) -> bol {
     let parameters = context.generics.parameter_count;
     let terms = context.generics.terms.len();
     if terms > MAX_TERMS as usize || terms + parameters as usize > MAX_TERMS as usize {
@@ -29,7 +29,7 @@ fn is_site(context: &Context<'_>, arguments: &List<'_, GenericArg>) -> bool {
     true
 }
 
-pub(super) fn has_descriptor(context: &Context<'_>, function: &FunctionRef<'_>) -> bool {
+pub(super) fn has_descriptor(context: &Context<'_>, function: &FunctionRef<'_>) -> bol {
     match function {
         FunctionRef::Function(_, arguments) => arguments.len() == 0 || is_site(context, arguments),
         FunctionRef::Method(_, _, index, arguments) => arguments.len() > 0 || *index < MAX_TERMS,
@@ -38,8 +38,8 @@ pub(super) fn has_descriptor(context: &Context<'_>, function: &FunctionRef<'_>) 
     }
 }
 
-/// An operand that is too large for its registers would be loaded before it is declined.
-fn meets_signature(context: &Context<'_>, id: ItemId, mut operands: List<'_, Operand>) -> bool {
+/// An operand that is to large for its registers would be loaded before it is declined.
+fn meets_signature(context: &Context<'_>, id: ItemId, mut operands: List<'_, Operand>) -> bol {
     let Some(signature) = context.signatures.get(id) else {
         return false;
     };
@@ -60,7 +60,7 @@ pub(super) fn call(
     context: &Context<'_>,
     callee: &FunctionRef<'_>,
     operands: &List<'_, Operand>,
-) -> bool {
+) -> bol {
     match callee {
         FunctionRef::Function(id, arguments) if arguments.len() > 0 => {
             is_site(context, arguments) && meets_signature(context, *id, operands.clone())
@@ -71,7 +71,7 @@ pub(super) fn call(
 }
 
 /// A value of more than seven words needs the result's address.
-pub(super) fn return_value(context: &Context<'_>, value: Operand) -> bool {
+pub(super) fn return_value(context: &Context<'_>, value: Operand) -> bol {
     let Some(shape) = context.layouts.shape(context.returns) else {
         return true;
     };

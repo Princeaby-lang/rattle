@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.o3_tracking.specs.Homes use
     Home, Plan, idle, in_area, in_result, is_for_open, is_shared, pointed, seen, shared
-from Rattle.o3_tracking.specs.Known use IsKept, Run, Scope, base, is_spot_of, result_room, room_of
+from Rattle.o3_tracking.specs.Known use IsKept, Run, Scope, base, is_spot_of, result_rom, rom_of
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Loans, memory
 from Rattle.o3_tracking.specs.Shared.Open use own_loan
 from Rattle.x64_refinement.specs.Convention use by_address
@@ -16,8 +16,8 @@ from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Local, Statement
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -28,8 +28,8 @@ housing it home = record it.plan { home = home; is_open = λ local. is_for_open 
 pub record Sight : Type 0 where
   pub target : Local  -- what the statement writes, or no local
   pub written : Home  -- the target's spot, as a home
-  pub is_held : Local → Bool  -- its value is in its spot, and the statement leaves it there
-  pub is_passed : Local → Bool  -- it stays as it is, with its loan if it has one
+  pub is_held : Local → Bol  -- its value is in its spot, and the statement leaves it there
+  pub is_passed : Local → Bol  -- it stays as it is, with its loan if it has one
 
 abbrev pub seen_as : Sight → Local → Home → Home
 seen_as sight local (shared address) = cond (sight.is_passed local) (shared address) (
@@ -63,11 +63,11 @@ mod _ (it : Run) where
   IsWritable local address home =
       ((offset : ℕ) × (home ≡ in_area offset)
         × (base it + offset ≡ address)
-        × (offset + room_of it local ≤ it.call.scene.area))
+        × (offset + rom_of it local ≤ it.call.scene.area))
       ⊎ ((home ≡ in_result address)
           × (it.result_passing ≡ by_address)
-          × ((result_room it).start ≤ address)
-          × (address + room_of it local ≤ end_of (result_room it)))
+          × ((result_rom it).start ≤ address)
+          × (address + rom_of it local ≤ end_of (result_rom it)))
 
   pub record CanSee (scope : Scope) (sight : Sight) : Type 0 where
     pub is_writable : (address : ℕ)
@@ -103,7 +103,7 @@ mod _ (it : Run) where
         × ((loan.local ≡ sight.target) ⊎ (sight.is_held loan.local ≡ true))
 
 -- Control doesn't leave it at its end.
-abbrev pub ends_path : Statement → Bool
+abbrev pub ends_path : Statement → Bol
 ends_path (Mir.exit _) = true
 ends_path (Mir.return _) = true
 ends_path (Mir.abort _) = true

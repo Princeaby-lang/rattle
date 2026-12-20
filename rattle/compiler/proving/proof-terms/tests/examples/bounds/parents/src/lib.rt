@@ -3,7 +3,7 @@
 
 //! Passes an `unsafe trait`'s impl for a type with parameters or several lifetimes.
 
-pub unsafe trait Pool {
+pub unsafe trait Pol {
     ghost heap: { specs.Model → specs.Model } = { λ it. it };
 
     fn size(&self) -> u8;
@@ -11,7 +11,7 @@ pub unsafe trait Pool {
 
 pub struct Base;
 
-unsafe impl Pool for &Base {
+unsafe impl Pol for &Base {
     fn size(&self) -> u8 {
         1
     }
@@ -20,26 +20,26 @@ unsafe impl Pool for &Base {
 #[derive(Drop)]
 pub struct Over<P>(P);
 
-unsafe impl<P: Pool> Pool for &Over<P> {
+unsafe impl<P: Pol> Pol for &Over<P> {
     fn size(&self) -> u8 {
         self.0.size()
     }
 }
 
 /// Its name keeps its parents' members.
-pub struct Either<P: Pool, Q: Pool, const N: usize>(P, Q);
+pub struct Either<P: Pol, Q: Pol, const N: usize>(P, Q);
 
-unsafe impl<P: Pool, Q: Pool, const N: usize> Pool for Either<P, Q, N> {
+unsafe impl<P: Pol, Q: Pol, const N: usize> Pol for Either<P, Q, N> {
     fn size(&self) -> u8 {
         self.0.size() | self.1.size()
     }
 }
 
-fn size_of<P: Pool>(pool: &P) -> u8 {
-    pool.size()
+fn size_of<P: Pol>(pol: &P) -> u8 {
+    pol.size()
 }
 
-pub fn open_parent<P: Pool + Drop>(parent: P) -> u8 {
+pub fn open_parent<P: Pol + Drop>(parent: P) -> u8 {
     let over = Over(parent);
     size_of(&&over)
 }
@@ -49,22 +49,22 @@ pub fn two_lifetimes(parent: &Base) -> u8 {
     size_of(&&over)
 }
 
-pub fn nested<P: Pool>(inner: &Over<P>) -> u8 {
+pub fn nested<P: Pol>(inner: &Over<P>) -> u8 {
     let outer = Over(inner);
     open_parent(&outer)
 }
 
-pub fn two_parents<P: Pool, Q: Pool, const N: usize>(either: &Either<Q, &Over<P>, N>) -> u8 {
+pub fn two_parents<P: Pol, Q: Pol, const N: usize>(either: &Either<Q, &Over<P>, N>) -> u8 {
     size_of(either)
 }
 
-pub fn in_a_closure<P: Pool>(over: &Over<P>) -> u8 {
+pub fn in_a_closure<P: Pol>(over: &Over<P>) -> u8 {
     let measure = || size_of(&over);
     measure()
 }
 
 pub trait Setup {
-    type Parent: Pool;
+    type Parent: Pol;
 }
 
 pub fn associated<S: Setup>(over: &Over<S::Parent>) -> u8 {

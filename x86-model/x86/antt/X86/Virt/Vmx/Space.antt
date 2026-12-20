@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits}
 use X86.Config.Choice.{Choice}
 use X86.Config.Vmx.{Vmcs, VmcsFields}
 use X86.Init.{
-  Bool, Option, [], divNat, eqNat, false, none, some, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
+  Bol, Option, [], divNat, eqNat, false, none, some, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
   ◌&&&◌, ◌&&◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Guest.GuestWalk.{Paging-holdsPdptes}
@@ -21,7 +21,7 @@ use X86.Msr.VmxSupport.{
   EptCapability-pages2m,
 }
 use X86.Sem.Sem
-use X86.Sem.Sem.{Sem, anyBits, anyBool, anyOf, pure, regs, shows, usually, ◌>>=◌}
+use X86.Sem.Sem.{Sem, anyBits, anyBol, anyOf, pure, regs, shows, usually, ◌>>=◌}
 use X86.State.GuestSpace.{ApicPage, EptControls, GuestSpace, NestedPaging}
 use X86.State.Mode.{Regs-paging}
 use X86.State.Regs.{Regs}
@@ -37,7 +37,7 @@ use X86.State.Vmcs.{
 use X86.State.VmxControl
 use X86.State.VmxControl.{Vmcs-has}
 use X86.Std.List
-use X86.Virt.Space.{Regs-hostPaging, logRoom}
+use X86.Virt.Space.{Regs-hostPaging, logRom}
 
 -- `supported` is IA32_VMX_EPT_VPID_CAP. SDM 3C 27.6.11, 3D A.10.
 unfoldable pub Vmcs-space : (v : Vmcs) (host : Regs) (supported : Bits 64) → GuestSpace
@@ -65,8 +65,8 @@ Vmcs-space v host supported =
       pdptes = List.map (Vmcs.get v) Vmcs.guestPdptes;
       refused = none;
       sharesMisses = false;
-      logRoom =
-          if Vmcs-has v VmxControl.pml then some (logRoom (Vmcs.get v Vmcs.pmlIndex)) else none;
+      logRom =
+          if Vmcs-has v VmxControl.pml then some (logRom (Vmcs.get v Vmcs.pmlIndex)) else none;
       apicPage =
           if Vmcs-has v VmxControl.apicAccesses
           then some (ApicPage.host (Bits.toNat (Vmcs.get v Vmcs.apicAccess) / pageBytes))
@@ -74,16 +74,16 @@ Vmcs-space v host supported =
     }
 
 -- A bit that a VMX exit leaves undefined, with its usual value.
-unfoldable pub Virt-usualBit : (b : Bool) → Sem Bool
+unfoldable pub Virt-usualBit : (b : Bol) → Sem Bol
 Virt-usualBit b = usually Choice.vmxReportsFree b
 
 -- What an exit saves. SDM 3C 30.3.4.
 unfoldable pub Virt-savedPdptes : Sem VmcsFields
 Virt-savedPdptes = do
   let r = Regs-paging (← regs)
-  let loose = if (← shows Choice.vmxReportsFree) then everyBit else 0 # 64
+  let lose = if (← shows Choice.vmxReportsFree) then everyBit else 0 # 64
   let blur : Bits 64 → Sem (Bits 64) =
-      λ e. disturb (loose &&& (if Bits.bit e 0 then 0xE00 # 64 else ~~~ 1 # 64)) e
+      λ e. disturb (lose &&& (if Bits.bit e 0 then 0xE00 # 64 else ~~~ 1 # 64)) e
   top ←
       if Paging-holdsPdptes r
       then Sem.mapM blur r.guest.pdptes
@@ -97,7 +97,7 @@ NestedFault-linear f address =
     then none
     else some address
 
-unfoldable pub NestedFault-pageBits : (advanced : Bool) → GuestAccessKind → Sem (Bits 3)
+unfoldable pub NestedFault-pageBits : (advanced : Bol) → GuestAccessKind → Sem (Bits 3)
 NestedFault-pageBits advanced (GuestAccessKind.page user writable executable) =
     if advanced
     then pure (Bits.ofFlags 3 [ (0, user), (1, writable), (2, ! executable) ])
@@ -107,15 +107,15 @@ NestedFault-pageBits advanced GuestAccessKind.table = anyBits 3
 NestedFault-pageBits advanced GuestAccessKind.direct = anyBits 3
 
 -- A write that reads its place first may also count as a read. SDM 3C 30.2.1.
-unfoldable pub NestedFault-alsoRead : (readsFirst : Option Bool) → Sem Bool
+unfoldable pub NestedFault-alsoRead : (readsFirst : Option Bol) → Sem Bol
 NestedFault-alsoRead (some true) = Virt-usualBit true
 NestedFault-alsoRead (some false) = pure false
-NestedFault-alsoRead none = anyBool
+NestedFault-alsoRead none = anyBol
 
 -- All but the bits that depend on the instruction. SDM 3C Table 30-7, Intel erratum EMR96.
 unfoldable pub NestedFault-qualification :
-    (f : NestedFault) (pointer : EptPointer) (supported : Bits 64) (modeBased : Bool)
-    (readsFirst : Option Bool)
+    (f : NestedFault) (pointer : EptPointer) (supported : Bits 64) (modeBased : Bol)
+    (readsFirst : Option Bol)
     → Sem (Bits 64)
 NestedFault-qualification f pointer supported modeBased readsFirst = do
   let acc = f.target.access

@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The steps that copy, part or add blocks round loops and joins.
+//! The steps that copy, part or add blocks round lops and joins.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, ScratchSized, Stays, Stepped
 };
@@ -29,13 +29,13 @@ use mid::{Func, REGS};
 use vector::chain::Chain;
 
 /// Returns whether it wrote a peeled copy, which its check may refuse. The last walk was of `f`.
-pub fn peel_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn peel_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new × (result ≡ false → Analyzed s.new.analyses f.new)
     }
 {
-    if !s.analyses.has_loop() || s.stopped {
+    if !s.analyses.has_lop() || s.stopped {
         return false;
     }
     start_copy(f, spare, s);
@@ -54,16 +54,16 @@ pub fn peel_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-/// Whether more loops may be peeled once their counters are seen to rise.
-pub fn hides_counters(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now × Analyzed s.old.analyses f.now }
+/// Whether more lops may be peeled once their counters are seen to rise.
+pub fn hides_counters(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now × Analyzed s.old.analyses f.now }
     ensures { Stays s.old s.new }
 {
     firsts::finds_hidden(f, &s.analyses, &s.roles, &s.walk, &mut s.twins)
 }
 
-/// Returns whether it wrote a loop for each state, which its check may refuse.
-pub fn split_states(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+/// Returns whether it wrote a lop for each state, which its check may refuse.
+pub fn split_states(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -86,7 +86,7 @@ pub fn split_states(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
         roles: &s.roles,
         rows: &s.unroll,
     };
-    if !states::split_loops(
+    if !states::split_lops(
         f,
         spare,
         &mut s.origins,
@@ -103,7 +103,7 @@ pub fn split_states(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
 }
 
 /// Writes to `spare` the function with its latches parted. Returns whether any were.
-fn write_parted(f: &Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn write_parted(f: &Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.now spare.old s.old × Analyzed s.old.analyses f.now }
     ensures { Sized spare.new × ScratchSized s.new × (s.new.analyses ≡ s.old.analyses) }
 {
@@ -127,8 +127,8 @@ fn write_parted(f: &Func, spare: &mut Func, s: &mut Scratch) -> bool
 }
 
 /// Returns whether it may have changed `f`, which is then no longer in SSA form. The tidying comes
-/// first, since it would drop the new heads, and only where a trial finds a loop to part.
-pub fn part_latches(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+/// first, since it would drop the new heads, and only where a trial finds a lop to part.
+pub fn part_latches(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -150,8 +150,8 @@ pub fn part_latches(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-/// Takes one more test out of each loop. Returns whether it wrote a copy, which its check may refuse.
-fn unswitch_once(f: &mut Func, spare: &mut Func, s: &mut Scratch, round: Round) -> bool
+/// Takes one more test out of each lop. Returns whether it wrote a copy, which its check may refuse.
+fn unswitch_once(f: &mut Func, spare: &mut Func, s: &mut Scratch, round: Round) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -176,9 +176,9 @@ fn unswitch_once(f: &mut Func, spare: &mut Func, s: &mut Scratch, round: Round) 
     true
 }
 
-/// Returns whether it wrote a second loop, which its check may refuse. The last hoisting was of
+/// Returns whether it wrote a second lop, which its check may refuse. The last hoisting was of
 /// `f`.
-pub fn unswitch_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn unswitch_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -197,7 +197,7 @@ pub fn unswitch_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-fn add_rooms(f: &mut Func, spare: &mut Func, s: &mut Scratch, plans: &Plans)
+fn add_roms(f: &mut Func, spare: &mut Func, s: &mut Scratch, plans: &Plans)
     requires {
         Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old × (f.old.nregs + ROOMS ≤ REGS)
     }
@@ -207,7 +207,7 @@ fn add_rooms(f: &mut Func, spare: &mut Func, s: &mut Scratch, plans: &Plans)
         s.roles.of[f.nregs + k] = Role::Value;
     }
     if is_ssa_so_far(f, s) {
-        limits::write::add_rooms(f, spare, &s.roles, plans);
+        limits::write::add_roms(f, spare, &s.roles, plans);
         keep_if_hoisted(f, spare, s);
     }
 }
@@ -227,14 +227,14 @@ fn copy_limited(f: &mut Func, spare: &mut Func, s: &mut Scratch, plans: &Plans)
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
     start_copy(f, spare, s);
-    limits::write::copy_loops(f, spare, &mut s.origins, &s.analyses, plans, &mut s.twins);
+    limits::write::copy_lops(f, spare, &mut s.origins, &s.analyses, plans, &mut s.twins);
     keep_if_reshaped(f, spare, s);
     s.analyses.update(f);
 }
 
-/// Returns whether it wrote a second loop, which its check may refuse. The last hoisting was of
+/// Returns whether it wrote a second lop, which its check may refuse. The last hoisting was of
 /// `f`.
-pub fn write_limits(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn write_limits(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -252,13 +252,13 @@ pub fn write_limits(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     let Some(plans) = limits::search(f, &s.analyses, &sight) else {
         return false;
     };
-    add_rooms(f, spare, s, &plans);
+    add_roms(f, spare, s, &plans);
     add_steps(f, spare, s, &plans);
     copy_limited(f, spare, s, &plans);
     true
 }
 
-pub fn rotate_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch)
+pub fn rotate_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
@@ -293,7 +293,7 @@ pub fn insert_preheaders(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 }
 
 /// Returns whether it may have changed `f`, which is then no longer in SSA form.
-pub fn insert_merges(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn insert_merges(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -344,7 +344,7 @@ pub fn part_merges(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: merges
 }
 
 /// Returns whether it may have changed `f`.
-pub fn insert_fronts(f: &mut Func, spare: &mut Func, s: &mut Scratch, chain: &mut Chain) -> bool
+pub fn insert_fronts(f: &mut Func, spare: &mut Func, s: &mut Scratch, chain: &mut Chain) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old × ChainReady chain.old }
     ensures {
         Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new × ChainReady chain.new
@@ -366,7 +366,7 @@ pub fn insert_fronts(f: &mut Func, spare: &mut Func, s: &mut Scratch, chain: &mu
 /// that the next walk hands the words on. Stores merge first, so that it loads whole what one store
 /// will write. The last walk wrote `f`. Returns whether it parted them; stores may merge either
 /// way.
-pub fn part_copies(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn part_copies(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -406,11 +406,11 @@ pub fn part_returns(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-pub fn insert_exits(f: &mut Func, spare: &mut Func, s: &mut Scratch, is_wanted: bool)
+pub fn insert_exits(f: &mut Func, spare: &mut Func, s: &mut Scratch, is_wanted: bol)
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
-    if is_wanted && !s.stopped && s.analyses.has_loop() {
+    if is_wanted && !s.stopped && s.analyses.has_lop() {
         start_copy(f, spare, s);
         copies::insert_exits(f, spare, &mut s.origins, &s.analyses);
         keep_if_reshaped(f, spare, s);

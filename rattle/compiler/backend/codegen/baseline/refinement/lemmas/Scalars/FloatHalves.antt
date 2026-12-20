@@ -11,22 +11,22 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatGrid use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatRoundTrip use in_units
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatUnits use is_short
 from RattleFloats.Support.Scale use overflow
-from RattleFunction.Proofs.Blocks use by_equality
-from RattleIeee.Arithmetic use add, closest, ratio_floor, ratio_round_half_up, round_with
+from RattleFunction.Profs.Blocks use by_equality
+from RattleIeee.Arithmetic use add, closest, ratio_flor, ratio_round_half_up, round_with
 from RattleIeee.Float use
     Float, Format, binary32, binary64, down, emax, fin, is_sign_negative, low, prec, up
 from RattleIeee.Round use climb, odd, round, size, span, units
 from RattleIntegers.Integer use negsuc
 from RattleLemmas.Bits use count_trailing_zeros
-from RattleLemmas.Proofs.Floats use ratio_round_half_up_mono
+from RattleLemmas.Profs.Floats use ratio_round_half_up_mono
 from RattleLemmas.Tests use Passes
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Nearest use div_mono
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Nearest use div_mono
 from RattleTrees.Tree use step
 from native.Bits use two-pow-pos
 from native.Nat use
     lt_of_mul-lt-mul_left, mul-le-mul_left, mul-le-mul_right, mul-one, mul_comm, pow-add, pow-suc
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- In steps, the number is `q * 2 ^ k`, a half is `2 ^ p * 2 ^ e`, and we add `2 ^ e` less than that.
@@ -133,7 +133,7 @@ mod _ (p e q k d total nearby n : ℕ) (is_short : q < 2 ^ p)
       by_order one (2 ^ k) whole_truncates
         λ has_fraction. fraction_truncates is_coarse has_fraction not_half
 
-abbrev pub nearly_half : Format → (sign : Bool) → Float
+abbrev pub nearly_half : Format → (sign : Bol) → Float
 nearly_half f sign = fin sign (2 ^ prec f - 1) (negsuc (prec f))
 
 -- How many steps `nearly_half` is short of a half, as a power of two.
@@ -162,7 +162,7 @@ from_bounds : (f : Format) (steps nearby : ℕ)
     → steps + 2 ^ low f ≤ overflow f
     → let n = ratio_round_half_up steps (2 ^ low f) in
       (n * 2 ^ low f ≤ nearby) × (nearby < (n + 1) * 2 ^ low f)
-      → (nearby * 1 < overflow f) × (ratio_floor (nearby * 1) (2 ^ low f) ≡ n)
+      → (nearby * 1 < overflow f) × (ratio_flor (nearby * 1) (2 ^ low f) ≡ n)
 from_bounds binary32 steps nearby is_finite bounds = omega
 from_bounds binary64 steps nearby is_finite bounds = omega
 
@@ -188,19 +188,19 @@ below_overflow f q k is_short is_finite =
     small_ones binary32 at_most is_less = omega only (at_most, is_less)
     small_ones binary64 at_most is_less = omega only (at_most, is_less)
 
-abbrev RoundsAway : Format → (sign : Bool) (steps : ℕ) → Type 0
+abbrev RoundsAway : Format → (sign : Bol) (steps : ℕ) → Type 0
 RoundsAway f s steps =
-    round_with ratio_floor ratio_floor f (round f s (steps + added f) (2 ^ low f))
+    round_with ratio_flor ratio_flor f (round f s (steps + added f) (2 ^ low f))
     ≡ round f s (ratio_round_half_up steps (2 ^ low f)) 1
 
 -- Here the sum is a tie, which rounds up to one.
-half_rounds_away : (f : Format) (s : Bool) → RoundsAway f s (2 ^ prec f * 2 ^ short_by f)
+half_rounds_away : (f : Format) (s : Bol) → RoundsAway f s (2 ^ prec f * 2 ^ short_by f)
 unfolding round round_with size span climb units odd count_trailing_zeros
 half_rounds_away binary32 true = refl
 half_rounds_away binary64 true = refl
 half_rounds_away _ _ = refl
 
-rounds_away : (f : Format) (s : Bool) (q k : ℕ)
+rounds_away : (f : Format) (s : Bol) (q k : ℕ)
     → q < 2 ^ prec f
     → q * 2 ^ k < overflow f
     → RoundsAway f s (q * 2 ^ k)
@@ -213,7 +213,7 @@ rounds_away f s q k is_short is_finite =
         let n = ratio_round_half_up (q * 2 ^ k) (2 ^ low f) in
         let (d, is_above, is_below) = dropped_digits (prec f) total (omega only is_long) in
         let nearby = closest total (2 ^ d) * 2 ^ d in
-        let (stays_finite, has_floor) =
+        let (stays_finite, has_flor) =
           from_bounds f (q * 2 ^ k) nearby (below_overflow f q k is_short is_finite) (
             subst (λ whole. (n * whole ≤ nearby) × (nearby < (n + 1) * whole)) is_one
               (truncates (prec f) (short_by f) q k d total nearby n is_short
@@ -227,10 +227,10 @@ rounds_away f s q k is_short is_finite =
                   is_one (answer_bounds f (q * 2 ^ k)))
                 λ is_tie.
                   not_half (halved _ _ (sym (with_half _ _ _ _ is_short_of_half) ∙ is_tie)))) in
-        whole_of_value f (2 ^ low f) (two-pow-pos (low f)) _ ratio_floor s (nearby * 1) div_mono (
+        whole_of_value f (2 ^ low f) (two-pow-pos (low f)) _ ratio_flor s (nearby * 1) div_mono (
           rounds_at f s total (2 ^ low f) total d 0 (two-pow-pos (low f))
             (ap (λ a. a * 2 ^ low f) (sym (mul-one total))) (is_above, is_below) stays_finite)
-        ∙ ap (λ a. round f s a 1) has_floor
+        ∙ ap (λ a. round f s a 1) has_flor
   where
     with_half : (steps more rest half : ℕ) → more + rest ≡ half → steps + more + rest ≡ steps + half
     with_half _ _ _ _ parts = omega only parts
@@ -240,12 +240,12 @@ rounds_away f s q k is_short is_finite =
 
 pub truncating_rounds_away : (f : Format) (x : Float)
     → Passes (fits f x)
-    → round_with ratio_floor ratio_floor f (add f x (nearly_half f (is_sign_negative x)))
+    → round_with ratio_flor ratio_flor f (add f x (nearly_half f (is_sign_negative x)))
       ≡ round_with ratio_round_half_up ratio_round_half_up f x
 unfolding add round_with is_sign_negative
 truncating_rounds_away f (fin s m e) is_held =
     let (q, k, is_short, is_finite, in_steps) = in_units f s m e is_held in
-    ap (round_with ratio_floor ratio_floor f) (
+    ap (round_with ratio_flor ratio_flor f) (
       add_values f (2 ^ low f) (two-pow-pos (low f)) (fin s m e) (nearly_half f s) s (q * 2 ^ k)
         (added f) (refl, in_steps) (refl, (constants f).3))
     ∙ rounds_away f s q k is_short is_finite

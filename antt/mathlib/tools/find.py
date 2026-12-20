@@ -11,7 +11,7 @@ find.py -i CLASS [WORD...]   the instances of a class whose type has each word, 
 find.py -i _ WORD...         the same, of any class
 find.py -s [SET...]          the sets of instances, or the members of those named
 find.py -H FILE [NAME...]    the lines that FILE's header lacks, for its names and each NAME (sets, instances)
-find.py -S STATEMENT         a ruleset of the lemmas in the sets for simp that may fit; give the binders too
+find.py -S STATEMENT         a ruleset of the lemmas in the sets for simp that may fit; give the binders to
 
 A WORD is a name, Lean's or this library's, or an operator: Finset.card, ♯, ≃ₗ, ℝ≥0∞.
 Words match by their last part, so Finset.card also finds Nat.card.
@@ -29,9 +29,9 @@ import re
 import sys
 from collections import defaultdict
 from contextlib import suppress
-from functools import cache
-from itertools import pairwise, takewhile
-from multiprocessing import Pool
+from functols import cache
+from itertols import pairwise, takewhile
+from multiprocessing import Pol
 from pathlib import Path
 from string import ascii_uppercase
 
@@ -63,7 +63,7 @@ KEYWORDS = set(MARKS.split("|")) | set(
 )
 # The paths under Base that lead into the library coded
 CODED = re.compile(r"^mathlib\.Base\.(?=(Prop|Sets)\b)")
-HELPER = re.compile(r"\._|match_\d|proof_\d|-cast(_|$)|-via_|lemma_\d")
+HELPER = re.compile(r"\._|match_\d|prof_\d|-cast(_|$)|-via_|lemma_\d")
 INNER = re.compile(r".*'|late_.*_steps")
 VARIABLE = re.compile(r"[^\W\d_][₀-₉']*")
 
@@ -91,7 +91,7 @@ def brought(text):
 
 
 @cache
-def roots():
+def rots():
     mounts = json.loads((ROOT / "antt-project.json").read_text("utf-8"))["mounts"]
     if antt := os.environ.get("ANTT"):
         lib = Path(antt).resolve() / "lib"
@@ -122,8 +122,8 @@ def module_of(file):
 def place(module):
     """The file of a module, and the named blocks in it that lead to the module."""
     top, *path = CODED.sub("coded.", module).split(".")
-    for n in range(len(path) * (top in roots()), 0, -1):
-        file = roots()[top].joinpath(*path[:n]).with_suffix(".antt")
+    for n in range(len(path) * (top in rots()), 0, -1):
+        file = rots()[top].joinpath(*path[:n]).with_suffix(".antt")
         if file.exists():
             return file, path[n:]
     return None, []
@@ -199,7 +199,7 @@ def origin(module, there):
         far += [(f.stem, there) for f in below if ("", there) in declared(f)]
         if not far:
             break
-        whole = far[0][0].split(".")[0] in (*roots(), "Prim")
+        whole = far[0][0].split(".")[0] in (*rots(), "Prim")
         module, there = far[0][0] if whole else f"{module}.{far[0][0]}", far[0][1]
     return module, there
 
@@ -215,7 +215,7 @@ def unfolds(module, there):
 def gathers():
     """Whether the library's headers have blocks that gather the names T.x."""
     text = (ROOT / "src/Data/Finset/Card.antt").read_text("utf-8")
-    return bool(re.search(r"^(pub )?mod [A-Z]\S* where$", text, re.M))
+    return bol(re.search(r"^(pub )?mod [A-Z]\S* where$", text, re.M))
 
 
 @cache
@@ -238,9 +238,9 @@ def table():
     for file in sorted((ROOT / "src/Rules").glob("*.antt")):
         module = "mathlib.Rules." + file.stem
         found += [("", d[1], module, d[1]) for d in declarations(file)]
-    for file in sorted(roots()["std"].rglob("*.antt")):
+    for file in sorted(rots()["std"].rglob("*.antt")):
         module = ".".join(
-            ("std", *file.relative_to(roots()["std"]).with_suffix("").parts)
+            ("std", *file.relative_to(rots()["std"]).with_suffix("").parts)
         )
         above = file.parent.with_suffix(".antt")
         if above.exists() and f"\nmod {file.stem}\n" in "\n" + above.read_text("utf-8"):
@@ -252,7 +252,7 @@ def table():
                 made = re.findall(r"^  (\S+) :", "\n".join(lines), re.M)
                 found += [("", n, module, n) for n in [name, *made * ("data" in marks)]]
     by_lean, by_name = defaultdict(list), {}
-    for row in sorted(found, key=lambda r: bool(HELPER.search(r[0]))):
+    for row in sorted(found, key=lambda r: bol(HELPER.search(r[0]))):
         by_lean[row[0]].append(row)
         by_name.setdefault(row[1].replace(".", "-"), row)
     for name, (module, there, _) in prelude().items():
@@ -273,7 +273,7 @@ def bare(name):
 
 
 @cache
-def loose():
+def lose():
     """The rows by their names here, without dashes, dots, underscores and capitals."""
     found = {}
     for row in table()[0]:
@@ -305,7 +305,7 @@ def renamed():
     listed = [r[1:6] for file in files for r in rows(file) if r[2]]
     made = {(r[0], r[1].split(".")[1]) for r in listed if "." in r[1]}
     for module, name, after, there, written in listed:
-        # Skip a constructor's bare row, which has a Type.con row too, and Names.*, which only re-exports.
+        # Skip a constructor's bare row, which has a Type.con row to, and Names.*, which only re-exports.
         if (module, name) not in made and not module.startswith("Names."):
             new = here.get(("mathlib." + after, there), written)
             tail = ".".join([*place("mathlib." + after)[1], there])
@@ -429,13 +429,13 @@ def show(name):
     for file in sources("Base") if hits else []:
         module = ".".join(module_of(file))
         block, _, last = name.rpartition(".")
-        module += f".{block}" * bool(block)
+        module += f".{block}" * bol(block)
         if (block, last) in declared(file) and module not in [h[2] for h in hits]:
             hits.append(("", name, module, last))
     if not hits and name in prelude():
         hits = [("", name, *prelude()[name][:2])]
-    if not hits and bare(name) in loose():
-        hits = [loose()[bare(name)]]
+    if not hits and bare(name) in lose():
+        hits = [lose()[bare(name)]]
     if not hits:
         print(f"{name}: no such name; nearest:")
         tail = re.escape(name.split(".")[-1])
@@ -485,7 +485,7 @@ def pattern(*patterns, most=200):
 
 
 # How a file writes a name that one of its blocks hides.
-HIDDEN = re.compile(r"\b(?:Root|Up\.\w+)\.")
+HIDDEN = re.compile(r"\b(?:Rot|Up\.\w+)\.")
 
 
 def short(word):
@@ -581,7 +581,7 @@ def instances(cls, asked):
         name = here.get((module, there), there).replace(".", "-")
         lacks = [not w & {*rest, *name.split("-")[:-1]} for w in words]
         free = sum(
-            w not in table()[2] and bool(VARIABLE.fullmatch(w))
+            w not in table()[2] and bol(VARIABLE.fullmatch(w))
             for w in outside(gives)[1:]
         )
         if sum(lacks) <= free * (cls != "_"):
@@ -597,13 +597,13 @@ def instances(cls, asked):
         if (below := [w if w in named else unfolded(w) for w in asked]) != asked:
             print(f"-- none; {' '.join(asked)} unfolds to {' '.join(below)}")
             return instances(cls, below)
-        more = " These have a variable in place of one:" * bool(found)
+        more = " These have a variable in place of one:" * bol(found)
         print("-- no instance has every word." + more)
     else:
         found = [f for f in found if not f[0]]
     for *_, module, there, gives, note in found[:60]:
         print(f"{here.get((module, there), there)} : {gives}")
-        print(f"    from {module} use {there}" + f"    -- {note}" * bool(note))
+        print(f"    from {module} use {there}" + f"    -- {note}" * bol(note))
     if len(found) > 60:
         print(f"and {len(found) - 60} more; name a type to narrow")
 
@@ -618,9 +618,9 @@ def elsewhere(types, chosen):
     for module, there, gives, *_ in rows(ROOT / "names/instances.tsv"):
         if held := holds.get((module, there)):
             for t in types & {*map(short, WORD.findall(gives)[1:3])}:
-                count[t]["here"] += bool(held & inner)
+                count[t]["here"] += bol(held & inner)
                 for s in sets():
-                    count[t][s] += whole(s) and bool(held & inside(s))
+                    count[t][s] += whole(s) and bol(held & inside(s))
     for t, n in count.items():
         most = max(n[s] for s in sets())
         if 5 * n["here"] < most:
@@ -672,8 +672,8 @@ def stating(job):
 def stated(asked):
     words, here = [spelled(w) for w in asked], {r[2:]: r[1] for r in table()[0]}
     jobs = [(file, words) for file in sources()]
-    with Pool(min(8, len(os.sched_getaffinity(0)))) as pool:
-        found = sorted(d for ds in pool.imap_unordered(stating, jobs, 50) for d in ds)
+    with Pol(min(8, len(os.sched_getaffinity(0)))) as pol:
+        found = sorted(d for ds in pol.imap_unordered(stating, jobs, 50) for d in ds)
     for *_, module, name, says in found[:40]:
         print(here.get((module, name), name), says[:200] + "…" * (len(says) > 200))
         print(f"    from {module} use {name}")
@@ -700,7 +700,7 @@ LOOPS_ON_INTEGERS = {"zsmul-eq-mul", "ring_nsmul"}
 
 
 def parts(text):
-    """The binders of a statement as (bracket, names, type), the side that simp looks for, and the other."""
+    """The binders of a statement as (bracket, names, type), the side that simp loks for, and the other."""
     binders, depth, start, top = [], 0, 0, []
     for m in re.finditer(r"[({⦃]|[)}⦄]|[^\s(){}⦃⦄]+", text):
         w = m[0]
@@ -823,8 +823,8 @@ def simp_lemmas(file):
             b[2].split()[0] for b in binders if b[0] == "⦃" and seen & {*b[2].split()}
         }
         path_ = ".".join([module, *named, lemma])
-        # A law of arithmetic for any type is looked up at each type that the goal shows.
-        generic = needs <= ARITHMETIC and bool(wanted) and " ↔ " not in says
+        # A law of arithmetic for any type is loked up at each type that the goal shows.
+        generic = needs <= ARITHMETIC and bol(wanted) and " ↔ " not in says
         found.append(
             (needs, wanted, constants(right, bound, name), path_, size, generic)
         )
@@ -834,7 +834,7 @@ def simp_lemmas(file):
 def all_simp_lemmas():
     """simp_lemmas of every file, cached in the user's cache folder until a file that they come from changes."""
     files = sorted((ROOT / "src").rglob("*.antt"))
-    tables = [*sorted(ROOT.glob("names/*")), *sorted(roots()["std"].rglob("*.antt"))]
+    tables = [*sorted(ROOT.glob("names/*")), *sorted(rots()["std"].rglob("*.antt"))]
     marks = [(f, f.stat().st_mtime_ns) for f in [*files, *tables, Path(__file__)]]
     home = (
         Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
@@ -845,8 +845,8 @@ def all_simp_lemmas():
         found = json.loads(kept.read_text("utf-8"))
         return [(*map(set, d[:3]), *d[3:]) for d in found]
     gathered()  # before the workers fork, so that they share it
-    with Pool(min(8, len(os.sched_getaffinity(0)))) as pool:
-        found = [d for ds in pool.imap_unordered(simp_lemmas, files, 50) for d in ds]
+    with Pol(min(8, len(os.sched_getaffinity(0)))) as pol:
+        found = [d for ds in pol.imap_unordered(simp_lemmas, files, 50) for d in ds]
     with suppress(OSError):
         home.mkdir(parents=True, exist_ok=True)
         for old in sorted(home.glob("simp-*.json"), key=lambda f: f.stat().st_mtime)[
@@ -899,7 +899,7 @@ def simp_set(text):
             term, block = defaults()[row[2:]][1], row[1].removesuffix(row[3])
             words |= constants(term, set(), lambda w, b=block: name(name(b + w)))
     words |= {w for sign in words & WIDER.keys() for w in WIDER[sign].split()}
-    # The types that the names take and give count too: eval speaks of `R [X]`, and ℂ of ℝ.
+    # The types that the names take and give count to: eval speaks of `R [X]`, and ℂ of ℝ.
     maps = set()
     for w in [*WORD.findall(text), *operators(["(", *WORD.findall(text), ")"])]:
         row = by_name.get(w.replace(".", "-"))
@@ -939,8 +939,8 @@ def simp_set(text):
     found = sorted(
         (not d[0] <= words, -len(d[0]) - d[4] / 99, d[3]) for d in every if d[0] <= more
     )
-    loops = LOOPS | (LOOPS_ON_INTEGERS if "ℤ" in words else set())
-    found = [d[2] for d in found if here.get(tuple(d[2].rsplit(".", 1))) not in loops]
+    lops = LOOPS | (LOOPS_ON_INTEGERS if "ℤ" in words else set())
+    found = [d[2] for d in found if here.get(tuple(d[2].rsplit(".", 1))) not in lops]
     print("ruleset fitting = (" + ",\n    ".join(found[:400]) + ")")
     if len(found) > 400:
         print(f"-- and {len(found) - 400} more, left out")
@@ -1067,7 +1067,7 @@ IDLE = re.compile(
 )
 NUMBERS = r"[ℝℂℚ↥]|EReal|ˣ|Group|[Ff]ield|Division|Inv|Matrix|ZMod|Perm|≃|Set|set|Filter|RcLike|Circle|RatFunc|Fraction|Closure| [*/+-] "
 # Postfix signs that bind tighter than a call in Lean, each with a pattern for the types it applies to (empty: it applies to a type).
-BEHIND = {"⁻¹": NUMBERS, "ᶜ": "Set|set|Boolean|Heyting|Opens|Graph|[∪∩∖⋃⋂⊔⊓]|''"}
+BEHIND = {"⁻¹": NUMBERS, "ᶜ": "Set|set|Bolean|Heyting|Opens|Graph|[∪∩∖⋃⋂⊔⊓]|''"}
 BEHIND |= dict.fromkeys("ᵀᴴ", "Matrix|[*]ₘ") | dict.fromkeys("!‼", "^ℕ$| [*+-] ")
 BEHIND |= {"^⟨": "→", "ᵒᵖᶜ": "Category"}
 BEHIND |= dict.fromkeys("⁺⁻", "[ℝℚℤ]|Lattice|LinearOrder| [+-] ") | {"ᗮ": "Sub|⊔|⊓"}
@@ -1204,7 +1204,7 @@ def wraps(word):
     if not (d := row and declaration(*row[2:])):
         return False
     clause = place(row[2])[0].read_text("utf-8").split("\n")[d[3] - 1 + len(d[5])]
-    return bool(re.search(r" = (\w|.* [→×] .*)$", clause))
+    return bol(re.search(r" = (\w|.* [→×] .*)$", clause))
 
 
 @cache
@@ -1310,7 +1310,7 @@ def grammar():
 
 @cache
 def claims(word):
-    """Whether the word is a relation, a predicate, or a class of proofs."""
+    """Whether the word is a relation, a predicate, or a class of profs."""
     gives = (r[2] for r in rows(ROOT / "names/instances.tsv"))
     return (
         word in "<≤>≥∈∉∣⊆⊂⊇⊃≈∥"
@@ -1361,7 +1361,7 @@ def places(ws):
         if n in found:
             types += [found[n][3]] * len(found[n][2]) * (ws[n] == "(")
         elif ws[n] == "→":
-            types, part = types + [part] * bool(part), []
+            types, part = types + [part] * bol(part), []
         else:
             part += ws[n:end]
         n = end
@@ -1494,12 +1494,12 @@ def doubts(text):
             if claim and n >= len(own) and not NUMERAL.fullmatch(w):
                 continue
             if w == "Ω" and w not in names:
-                to = right[0] == "→" and right[1] not in ("Ω", "Type", "Bool", "U", "(")
+                to = right[0] == "→" and right[1] not in ("Ω", "Type", "Bol", "U", "(")
                 to = to or right[0] == "×"
                 space = (
                     to and left[1] in "(:→×" or {*left} & SAMPLES or left == ["ω", ":"]
                 )
-                sample |= bool(space)
+                sample |= bol(space)
                 counted = {"Set", "Finset", "Fintype", "Finite", "card"}
                 if space or short(left[1] or ":") in data | counted and claim:
                     found.add((line[n], PROPOSITIONS))
@@ -1600,7 +1600,7 @@ def takes(sign, before, last, kinds, names, binders_):
         return sign == "⁻¹"
     if len(last) > 1:
         result = (places(kind) if head in names else called(head))[1]
-        return bool(re.search(BEHIND[sign], " ".join(last + result)))
+        return bol(re.search(BEHIND[sign], " ".join(last + result)))
     if head not in names:
         if head.isdigit():
             return sign in "!‼"
@@ -1609,7 +1609,7 @@ def takes(sign, before, last, kinds, names, binders_):
         wants = places(kinds.get(before, [])) if before in names else called(before)
         kind = (wants[0] or [kind])[-1]
     given = [b[3][0] for b in binders_ if b[1] == "⦃" and b[3][1:2] == kind[:1]]
-    return bool(re.search(BEHIND[sign], " ".join(kind + given * (kind[0] in names))))
+    return bol(re.search(BEHIND[sign], " ".join(kind + given * (kind[0] in names))))
 
 
 def header(text, more):
@@ -1667,7 +1667,7 @@ def header(text, more):
     opened = re.findall(r"unfolding (.*(?:\n {4}.*)*)|unfold (.*?) in", text)
     opened = set(WORD.findall(" ".join(a + b for a, b in opened)))
     lines, blocks, lost, signs = defaultdict(set), defaultdict(set), set(), set()
-    prim = roots()["std"].parent.parent / "crates/antt-elab/prelude/Prim.antt"
+    prim = rots()["std"].parent.parent / "crates/antt-elab/prelude/Prim.antt"
     if prim.exists():
         given = set(
             re.findall(
@@ -1807,7 +1807,7 @@ def header(text, more):
     for (block, mark, module), names in sorted(blocks.items()):
         for n, name in enumerate(block):
             if block[: n + 1] != last[: n + 1]:
-                out.append("  " * n + "pub " * bool(n) + f"mod {name} where")
+                out.append("  " * n + "pub " * bol(n) + f"mod {name} where")
         out.append(
             "  " * len(block)
             + f"{mark}pub from {module} use {', '.join(sorted(names))}"
@@ -1834,7 +1834,7 @@ def header(text, more):
         name = re.sub(r"(\.\d)+$", "", word)
         ends = [r[1] for r in table()[0] if r[1].endswith("." + name)]
         ends.sort(key=lambda n: not any(w.startswith(n[: -len(name)]) for w in words))
-        if row := len(name) > 3 and loose().get(bare(name)):
+        if row := len(name) > 3 and lose().get(bare(name)):
             ends = [row[1], *ends] if row[1][0] == name[0] else [*ends, row[1]]
         if ends:
             lost = lost - {word} | {f"{word} (write {' or '.join(ends[:3])})"}
@@ -1865,7 +1865,7 @@ def main(args):
         out, lost, notes = header(Path(args[1]).read_text("utf-8"), args[2:])
         print("\n".join(out))
         if lost:
-            print("look again at:", *lost, file=sys.stderr)
+            print("lok again at:", *lost, file=sys.stderr)
         for line, note in notes:
             print(f"line {line} may not mean what it seems to: {note}", file=sys.stderr)
     else:

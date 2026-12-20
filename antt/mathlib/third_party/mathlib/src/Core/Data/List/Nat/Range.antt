@@ -1,6 +1,6 @@
 -- Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro
+-- Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Dorn, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Lemmas about `List.range`
@@ -23,7 +23,7 @@ from mathlib.Core.SimpLemmas use
     and_congr_right_iff, and_impᵖ, eq-true_of_decide, ite-cond_congr, ite_congr, not-false-eq-true
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, List, ap, ap₂, by_em, dec, enc, eq-false, eqv, fun_ext, iff_by, in_and, in_eq,
+    Bol, Coded, List, ap, ap₂, by_em, dec, enc, eq-false, eqv, fun_ext, iff_by, in_and, in_eq,
     is_false, logic, logicᵖ, max, min, none, obtain, obtain₂, obtain₃, of_eq-true, of_true, or_elim,
     or_inl, or_inr, out_eq, propext, refl, some, suc, sym, true, via, witness₂, witness₃, zero, ℕ,
     ℕ#, ↔_trans, ∀ᵖ, ∃, ∃ᵖ, ∃₂, ∥∥₁_map, -◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌,
@@ -32,9 +32,9 @@ from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use not-eq-eq-eq-notᵖ, not-eq-true
+mod Bol where
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use not-eq-eq-eq-notᵖ, not-eq-true
 
 pub mod List where
   pub from mathlib.Core.Data.List.Basic.List use
@@ -57,7 +57,7 @@ pub mod List where
   pub from mathlib.Core.Data.List.Zip.List use zip-eq-append_iff, zip-eq-cons_iff
   pub from mathlib.Core.Prelude.List use get, length, map
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      Nodupᵖ, foldr, get_last?, range, range'_by, range-loop, reverse, reverse_aux, sum, take,
+      Nodupᵖ, foldr, get_last?, range, range'_by, range-lop, reverse, reverse_aux, sum, take,
       zip_idx_from
   unfoldable pub from mathlib.Core.Prelude.List use ctor_idx
 
@@ -190,9 +190,9 @@ pub mod List where
     mem-range'_1ᵖ : {m : ℕ} → m ∈ᵖ range'_by s n 1 ≡ s ≤ᵖ m ∧ᵖ m <ᵖ s + n
     mem-range'_1ᵖ {m} = eqv (mem-range'_1 {s = s} {n = n} {m = m})
 
-    pub find?-range'-eq-some : {i : ℕ} {p : ℕ → Bool}
+    pub find?-range'-eq-some : {i : ℕ} {p : ℕ → Bol}
         → find? p (range'_by s n 1) ≡ some i
-          ↔ p i ≡ true × (i ∈ range'_by s n 1 × ((j : ℕ) → s ≤ j → j < i → Bool.not (p j) ≡ true))
+          ↔ p i ≡ true × (i ∈ range'_by s n 1 × ((j : ℕ) → s ≤ j → j < i → Bol.not (p j) ≡ true))
     find?-range'-eq-some {i} =
         Iff.trans find?-eq-some_iff_append
           (λ h. (h.0,
@@ -214,11 +214,11 @@ pub mod List where
                       h.1.1 a (mem-range'_1.0 ha).0
                         (omega (nat_arith, m.0, (mem-range'_1.0 ha).1)))))
 
-    pub find?-range'-eq-none : {p : ℕ → Bool}
-        → find? p (range'_by s n 1) ≡ none ↔ ((i : ℕ) → s ≤ i → i < s + n → Bool.not (p i) ≡ true)
+    pub find?-range'-eq-none : {p : ℕ → Bol}
+        → find? p (range'_by s n 1) ≡ none ↔ ((i : ℕ) → s ≤ i → i < s + n → Bol.not (p i) ≡ true)
     find?-range'-eq-none =
         iff_by
-          (simp (find?-eq-noneᵖ, mem-range'_1ᵖ, Bool.not-eq-true, and_impᵖ, Bool.not-eq-eq-eq-notᵖ))
+          (simp (find?-eq-noneᵖ, mem-range'_1ᵖ, Bol.not-eq-true, and_impᵖ, Bol.not-eq-eq-eq-notᵖ))
 
     pub erase-range' : {i : ℕ}
         → erase (range'_by s n 1) i
@@ -360,7 +360,7 @@ pub mod List where
   -- ### range
 
   pub reverse-range' : {s n : ℕ} → reverse (range'_by s n 1) ≡ map (λ x. s + n - 1 - x) (range n)
-  unfolding range range'_by range-loop reverse reverse_aux Nat.sub
+  unfolding range range'_by range-lop reverse reverse_aux Nat.sub
   reverse-range' {n = zero} = refl
   reverse-range' {s} {n = suc n} =
       rw (range'_1_concat, reverse-append, range-succ-eq-map, reverse-range' {n = n}, map-map)
@@ -396,24 +396,24 @@ pub mod List where
     pub range : {n : ℕ} → Nodup (List.range n)
     range = rw range-eq-range' (range' 1 (omega nat_arith))
 
-  find?-range'-eq-someᵖ : {s n i : ℕ} {p : ℕ → Bool}
+  find?-range'-eq-someᵖ : {s n i : ℕ} {p : ℕ → Bol}
       → find? p (range'_by s n 1) ≡ᵖ some i
         ≡ p i ≡ᵖ true
           ∧ᵖ i ∈ᵖ range'_by s n 1
-          ∧ᵖ ∀ᵖ λ (j : ℕ). s ≤ᵖ j →ᵖ j <ᵖ i →ᵖ Bool.not (p j) ≡ᵖ true
+          ∧ᵖ ∀ᵖ λ (j : ℕ). s ≤ᵖ j →ᵖ j <ᵖ i →ᵖ Bol.not (p j) ≡ᵖ true
   find?-range'-eq-someᵖ {s} {n} {i} {p} = eqv (find?-range'-eq-some {s = s} {n = n} {i = i} {p = p})
 
-  pub find?-range-eq-some : {n i : ℕ} {p : ℕ → Bool}
+  pub find?-range-eq-some : {n i : ℕ} {p : ℕ → Bol}
       → find? p (range n) ≡ some i
-        ↔ p i ≡ true × (i ∈ range n × ((j : ℕ) → j < i → Bool.not (p j) ≡ true))
+        ↔ p i ≡ true × (i ∈ range n × ((j : ℕ) → j < i → Bol.not (p j) ≡ true))
   find?-range-eq-some = iff_by (
       simp
         (range-eq-range', find?-range'-eq-someᵖ, mem-range'_1ᵖ, Nat.zero-leᵖ, Nat.zero-add, logicᵖ))
 
   pub find?-range-eq-none :
-      {n : ℕ} {p : ℕ → Bool} → find? p (range n) ≡ none ↔ ((i : ℕ) → i < n → Bool.not (p i) ≡ true)
+      {n : ℕ} {p : ℕ → Bol} → find? p (range n) ≡ none ↔ ((i : ℕ) → i < n → Bol.not (p i) ≡ true)
   find?-range-eq-none =
-      iff_by (simp (find?-eq-noneᵖ, mem-rangeᵖ, Bool.not-eq-true, Bool.not-eq-eq-eq-notᵖ))
+      iff_by (simp (find?-eq-noneᵖ, mem-rangeᵖ, Bol.not-eq-true, Bol.not-eq-eq-eq-notᵖ))
 
   pub erase-range :
       {n i : ℕ} → erase (range n) i ≡ range (min n i) ++ range'_by (i + 1) (n - (i + 1)) 1

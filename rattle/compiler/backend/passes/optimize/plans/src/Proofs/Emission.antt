@@ -14,19 +14,19 @@ from RattleLanguage.Types use Concrete
 from RattleMirOptimizer.Promote.Parts use
     ForEach, ForFields, Gathers, HasType, Initializes, NewLocals, Part, Scatters, arm_for, split,
     stays, variant_count, whole
-from RattleMirOptimizer.Proofs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Bodies use append-skip
 from RattlePlans.Code use
     Begins, EachFrom, FieldCode, FieldsFrom, Gathered, GatheredFields, GatheredVariant,
     GathersField, Opens, Scattered, ScatteredFields, ScattersField, Site, Started, StartedFields,
     StartsField, WholeStarts, below, opens_field, opens_whole, or_no_part, tree, types_in,
     whole_type
 from RattlePlans.Plan use PartId, Plan, pieces
-from RattlePlans.Proofs.Trees use
+from RattlePlans.Profs.Trees use
     are_variants, child_is_free, has_field, is_child, is_split, is_staying, is_whole, moves, splits,
     typed
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, drop_of_length-le, get_elem?, get_elem?-eq-get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -49,14 +49,14 @@ counted_arm (_ ∷ rest) last body key (suc i) bits found e =
 
 for_fields :
     (frame : NewLocals) (Own Shifted : FieldCode) (types : List Concrete) (results : List Operand)
-    (n floor : ℕ) (code : Body)
+    (n flor : ℕ) (code : Body)
     → ((i k : ℕ) → k ≡ n + i → Own k ≡ Shifted i)
-    → FieldsFrom Own n types floor results code
-    → ForFields frame Shifted types floor results code
-for_fields frame Own Shifted (first ∷ rest) (result ∷ others) n floor _ same
+    → FieldsFrom Own n types flor results code
+    → ForFields frame Shifted types flor results code
+for_fields frame Own Shifted (first ∷ rest) (result ∷ others) n flor _ same
       (own, later, higher, it, rises, low, more, e) =
     (own, later, higher,
-      subst (λ (P : Concrete → Local → Operand → Body → Type 0). P first floor result own)
+      subst (λ (P : Concrete → Local → Operand → Body → Type 0). P first flor result own)
         (same 0 n (omega only rises)) it,
       rises, low,
       for_fields frame Own (λ i. Shifted (suc i)) rest others (suc n) higher later
@@ -146,7 +146,7 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
   if_staying P site e kept it =
       deeper P site λ less _. subst⁻¹ P (is_staying plan less id e kept) it
 
-  if_split : {depth : ℕ} (P : Part → Type 0) (is_enum : Bool)
+  if_split : {depth : ℕ} (P : Part → Type 0) (is_enum : Bol)
       → Site plan frame id depth
       → 0 < pieces plan id
       → ltb 1 (plan.variants id) ≡ is_enum
@@ -200,18 +200,18 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
         omega only
           (all, (splits site.ready id site.exists (omega only small)).fields variant small)))
 
-  exists_too : {depth : ℕ}
+  exists_to : {depth : ℕ}
       → Site plan frame id depth
       → 1 < plan.variants id
       → (variant : ℕ)
       → variant < variant_count frame.context.declarations (whole_type plan frame.context id)
       → variant < plan.variants id
-  exists_too site several _ few =
+  exists_to site several _ few =
       omega only (few, (splits site.ready id site.exists (omega only several)).count)
 
-  pub gathered_whole : (floor target : Local)
+  pub gathered_whole : (flor target : Local)
       → pieces plan id ≡ 0
-      → Gathered plan frame id floor target
+      → Gathered plan frame id flor target
           (assign target (operand (copy (plan.locals + id))) ⨾ skip)
   gathered_whole _ target e = record {
     out = λ _ lower site _ free.
@@ -223,17 +223,17 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
   }
 
   pub none_gathered :
-      (variant floor : ℕ) → GatheredFields plan frame id variant floor 0 floor [] skip
+      (variant flor : ℕ) → GatheredFields plan frame id variant flor 0 flor [] skip
   none_gathered _ _ = record { out = λ _ lower _ low _ _. (lower, low, λ _ _ it. it) }
 
   pub one_gathered :
-      {variant floor count top : ℕ} {results : List Operand} {code own : Body} (higher : ℕ)
-      → GatheredFields plan frame id variant floor count top results code
+      {variant flor count top : ℕ} {results : List Operand} {code own : Body} (higher : ℕ)
+      → GatheredFields plan frame id variant flor count top results code
       → count < plan.fields id variant
       → get_elem? frame.types top ≡ some (plan.type (plan.first_field id variant + count))
       → Gathered plan frame (plan.first_field id variant + count) (suc top) top own
       → top < higher
-      → GatheredFields plan frame id variant floor
+      → GatheredFields plan frame id variant flor
           (suc count)
           higher
           (results ++ [ copy top ])
@@ -267,10 +267,10 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
       }
 
   pub variant_gathered :
-      {variant floor count top : ℕ} {results : List Operand} {code : Body} (target : Local)
-      → GatheredFields plan frame id variant floor count top results code
+      {variant flor count top : ℕ} {results : List Operand} {code : Body} (target : Local)
+      → GatheredFields plan frame id variant flor count top results code
       → plan.fields id variant ≤ count
-      → GatheredVariant plan frame id floor target variant
+      → GatheredVariant plan frame id flor target variant
           (append code (assign target (construct (plan.type id) variant results) ⨾ skip))
   variant_gathered {variant} {count} {results} {code} _ fields all = record {
     out = λ depth lower site low small free.
@@ -288,18 +288,18 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           (typed site.ready id site.exists).0, refl);
   }
 
-  pub gathered_lower : {floor target variant : ℕ} {code : Body} (lower : ℕ)
-      → GatheredVariant plan frame id floor target variant code
-      → lower ≤ floor
+  pub gathered_lower : {flor target variant : ℕ} {code : Body} (lower : ℕ)
+      → GatheredVariant plan frame id flor target variant code
+      → lower ≤ flor
       → GatheredVariant plan frame id lower target variant code
   gathered_lower _ it less = record {
     out = λ depth lowest site low. it.out depth lowest site (omega only (low, less));
   }
 
-  pub gathered_struct : {floor target : ℕ} {code : Body}
+  pub gathered_struct : {flor target : ℕ} {code : Body}
       → pieces plan id ≡ 1
-      → GatheredVariant plan frame id floor target 0 code
-      → Gathered plan frame id floor target code
+      → GatheredVariant plan frame id flor target 0 code
+      → Gathered plan frame id flor target code
   gathered_struct {target} {code} one it = record {
     out = λ _ lower site low free.
         if_split (λ part. Gathers frame part (whole_type plan frame.context id) lower target code)
@@ -307,15 +307,15 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           λ less inner. it.out less lower inner low (omega only (one_variant one)) free;
   }
 
-  pub gathered_enum : {floor target : ℕ} (arms : List Body) (last : Body)
+  pub gathered_enum : {flor target : ℕ} (arms : List Body) (last : Body)
       → 1 < pieces plan id
       → plan.variants id ≤ length arms
       → ((variant : ℕ) (body : Body)
           → get_elem? arms variant ≡ some body
-          → GatheredVariant plan frame id floor target variant body)
-      → Gathered plan frame id floor target
+          → GatheredVariant plan frame id flor target variant body)
+      → Gathered plan frame id flor target
           (switch (copy (plan.locals + id)) (counted_arms 0 arms last) ⨾ skip)
-  gathered_enum {floor} {target} arms last several all each = record {
+  gathered_enum {flor} {target} arms last several all each = record {
     out = λ _ lower site low free.
         if_split
           (λ part.
@@ -324,26 +324,26 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           true site (omega only several) (grind_qf only (more_variants several))
           λ less inner. (counted_arms 0 arms last, refl,
             λ variant few.
-              let small = exists_too site (more_variants several) variant few in
-              (in_arm (GatheredVariant plan frame id floor target) arms last variant each
+              let small = exists_to site (more_variants several) variant few in
+              (in_arm (GatheredVariant plan frame id flor target) arms last variant each
                   (omega only (small, all))).out
                 less lower inner low small free);
   }
 
-  pub scattered_staying : (floor : Local) (source : Operand)
+  pub scattered_staying : (flor : Local) (source : Operand)
       → pieces plan id ≡ 0
       → plan.stays id ≡ true
-      → Scattered plan frame id floor source skip
+      → Scattered plan frame id flor source skip
   scattered_staying _ source e kept = record {
     out = λ _ lower site _.
         if_staying (λ it. Scatters frame it (whole_type plan frame.context id) lower source skip)
           site e kept refl;
   }
 
-  pub scattered_whole : (floor : Local) (source : Operand)
+  pub scattered_whole : (flor : Local) (source : Operand)
       → pieces plan id ≡ 0
       → plan.stays id ≡ false
-      → Scattered plan frame id floor source (assign (plan.locals + id) (operand source) ⨾ skip)
+      → Scattered plan frame id flor source (assign (plan.locals + id) (operand source) ⨾ skip)
   scattered_whole _ source e free = record {
     out = λ _ lower site _.
         if_whole
@@ -353,17 +353,17 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           site e free refl;
   }
 
-  pub none_scattered : (floor : Local) (source : Operand) (variant : ℕ)
-      → ScatteredFields plan frame id floor source variant 0 skip
+  pub none_scattered : (flor : Local) (source : Operand) (variant : ℕ)
+      → ScatteredFields plan frame id flor source variant 0 skip
   none_scattered _ _ _ = record { out = λ _ _ _ _ _ _ it. it }
 
-  pub one_scattered : {floor variant count : ℕ} {source : Operand} {code own : Body} (top : Local)
-      → ScatteredFields plan frame id floor source variant count code
+  pub one_scattered : {flor variant count : ℕ} {source : Operand} {code own : Body} (top : Local)
+      → ScatteredFields plan frame id flor source variant count code
       → count < plan.fields id variant
       → get_elem? frame.types top ≡ some (plan.type (plan.first_field id variant + count))
       → Scattered plan frame (plan.first_field id variant + count) (suc top) (copy top) own
-      → floor ≤ top
-      → ScatteredFields plan frame id floor source variant
+      → flor ≤ top
+      → ScatteredFields plan frame id flor source variant
           (suc count)
           (append code (assign top (extract source variant count) ⨾ own))
   one_scattered {variant} {count} {source} {code} {own} top before few declared scattered late =
@@ -379,9 +379,9 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
                   (scattered.out depth (suc top) inner (omega only late)));
       }
 
-  pub scattered_lower : {floor variant count : ℕ} {source : Operand} {code : Body} (lower : ℕ)
-      → ScatteredFields plan frame id floor source variant count code
-      → lower ≤ floor
+  pub scattered_lower : {flor variant count : ℕ} {source : Operand} {code : Body} (lower : ℕ)
+      → ScatteredFields plan frame id flor source variant count code
+      → lower ≤ flor
       → ScatteredFields plan frame id lower source variant count code
   scattered_lower _ it less = record {
     out = λ depth lowest site low. it.out depth lowest site (omega only (low, less));
@@ -400,10 +400,10 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
             subst (λ it. EachFrom Own count it skip)
               (no_more variant count site small (omega only small)) refl)))
 
-  pub scattered_struct : {floor : ℕ} {source : Operand} {code : Body}
+  pub scattered_struct : {flor : ℕ} {source : Operand} {code : Body}
       → pieces plan id ≡ 1
-      → ScatteredFields plan frame id floor source 0 (plan.fields id 0) code
-      → Scattered plan frame id floor source code
+      → ScatteredFields plan frame id flor source 0 (plan.fields id 0) code
+      → Scattered plan frame id flor source code
   scattered_struct {source} {code} one it = record {
     out = λ _ lower site low.
         let small : 0 < plan.variants id = omega only (one_variant one) in
@@ -414,17 +414,17 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
               (it.out less lower inner low small));
   }
 
-  pub scattered_enum : {floor : ℕ} {source : Operand} (arms : List Body) (last : Body)
+  pub scattered_enum : {flor : ℕ} {source : Operand} (arms : List Body) (last : Body)
       → 1 < pieces plan id
       → plan.variants id ≤ length arms
       → ((variant : ℕ) (body : Body)
           → get_elem? arms variant ≡ some body
-          → ScatteredFields plan frame id floor source variant (plan.fields id variant) body)
-      → Scattered plan frame id floor source (
+          → ScatteredFields plan frame id flor source variant (plan.fields id variant) body)
+      → Scattered plan frame id flor source (
           assign (plan.locals + id) (variant_of source)
           ⨾ switch (copy (plan.locals + id)) (counted_arms 0 arms last)
           ⨾ skip)
-  scattered_enum {floor} {source} arms last several all each = record {
+  scattered_enum {flor} {source} arms last several all each = record {
     out = λ _ lower site low.
         let rest = switch (copy (plan.locals + id)) (counted_arms 0 arms last) ⨾ skip in
         if_split
@@ -434,10 +434,10 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           true site (omega only several) (grind_qf only (more_variants several))
           λ less inner. (rest, refl, (counted_arms 0 arms last, refl,
             λ variant few.
-              let small = exists_too site (more_variants several) variant few in
+              let small = exists_to site (more_variants several) variant few in
               all_done (ScattersField plan frame id less lower source variant) variant
                 (arm_for (counted_arms 0 arms last) variant) inner small
-                ((in_arm (λ v. ScatteredFields plan frame id floor source v (plan.fields id v)) arms
+                ((in_arm (λ v. ScatteredFields plan frame id flor source v (plan.fields id v)) arms
                     last variant each (omega only (small, all))).out
                   less lower inner low small)));
   }
@@ -498,9 +498,9 @@ mod _ {plan : Plan} {frame : NewLocals} {id : PartId} where
           (omega only several) (grind_qf only (more_variants several)) λ _ _. refl;
   }
 
-pub opens_lower : {plan : Plan} {frame : NewLocals} {floor id target : ℕ} {code : Body} (lower : ℕ)
-    → Opens plan frame floor id target code
-    → lower ≤ floor
+pub opens_lower : {plan : Plan} {frame : NewLocals} {flor id target : ℕ} {code : Body} (lower : ℕ)
+    → Opens plan frame flor id target code
+    → lower ≤ flor
     → Opens plan frame lower id target code
 opens_lower _ (opens_whole id target top) _ = opens_whole id target top
 opens_lower lower (opens_field id value target inside less late typed above) low =

@@ -7,48 +7,48 @@ use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
 from RattleFloats.Ieee use Float, binary64, down, fin, fits, le, lt, up
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use abs_val, le_iff, lt_iff
-from RattleFloats.Proofs.Patterns use Good_in_range
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use abs_val, le_iff, lt_iff
+from RattleFloats.Profs.Patterns use God_in_range
 from RattleFloats.Solve.Rat use atom, follows, lin
 from RattleFloats.Value use largest, val
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleSep.Proofs.Ieee.Fits use down_pos, up_pos
+from RattleSep.Profs.Ieee.Fits use down_pos, up_pos
 from RattleTriples.Tests use T
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use abs, computes, nat, neg, ℚ, 𝟘, ◌*◌, ◌<◌, ◌≤◌
 from reals.Rational.RatLaws use //-mul, leb→≤, nat_reflects, ≤→leb
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
-pub is_true : (b : Bool) → T b → b ≡ true
+pub is_true : (b : Bol) → T b → b ≡ true
 is_true true _ = refl
 is_true false never = absurd never
 
-pub is_false : (b : Bool) → ¬ T b → b ≡ false
+pub is_false : (b : Bol) → ¬ T b → b ≡ false
 is_false true never = absurd (never tt)
 is_false false _ = refl
 
-pub zero_exponent : (s : Bool) (e : ℤ) → T (fits binary64 (fin s 0 e)) → e ≡ pos 0
+pub zero_exponent : (s : Bol) (e : ℤ) → T (fits binary64 (fin s 0 e)) → e ≡ pos 0
 unfolding fits
 zero_exponent s (pos zero) _ = refl
 zero_exponent s (pos (suc k)) h =
-    absurd (go (2 ^ k) (native.Nat.pow-suc 2 k) (RattleSep.Proofs.Ieee.Numbers.eqb→eq _ _ h))
+    absurd (go (2 ^ k) (native.Nat.pow-suc 2 k) (RattleSep.Profs.Ieee.Numbers.eqb→eq _ _ h))
   where
     go : (a : ℕ) → 2 ^ suc k ≡ N.◌*◌ a 2 → N.◌*◌ (2 ^ suc k) 1 ≡ 1 → ⊥
     go a p q = omega
 zero_exponent s (negsuc k) h =
-    absurd (go (2 ^ k) (native.Nat.pow-suc 2 k) (RattleSep.Proofs.Ieee.Numbers.eqb→eq _ _ h))
+    absurd (go (2 ^ k) (native.Nat.pow-suc 2 k) (RattleSep.Profs.Ieee.Numbers.eqb→eq _ _ h))
   where
     go : (a : ℕ) → 2 ^ suc k ≡ N.◌*◌ a 2 → N.◌*◌ 1 (2 ^ suc k) ≡ 1 → ⊥
     go a p q = omega
 
-pub size_fits : (s : Bool) (m : ℕ) (e : ℤ) → T (fits binary64 (fin s m e)) → Good (fin false m e)
+pub size_fits : (s : Bol) (m : ℕ) (e : ℤ) → T (fits binary64 (fin s m e)) → God (fin false m e)
 unfolding fits
 size_fits s zero e h = (tt, h)
 size_fits s (suc m) e h = (tt, h)
 
-pub size_val : (s : Bool) (m : ℕ) (e : ℤ) → abs (val (fin s m e)) ≡ val (fin false m e)
+pub size_val : (s : Bol) (m : ℕ) (e : ℤ) → abs (val (fin s m e)) ≡ val (fin false m e)
 size_val s m e = sym (abs_val (fin s m e) tt).1
 
 pub size_pos : (m : ℕ) (e : ℤ) → 𝟘 < val (fin false (suc m) e)
@@ -68,10 +68,10 @@ pub val-negative : (m : ℕ) (e : ℤ) → val (fin true m e) ≡ neg (val (fin 
 unfolding val
 val-negative m e = refl
 
-pub sign_is : (s : Bool) (m : ℕ) (e : ℤ) → Q.ltb (val (fin s (suc m) e)) 𝟘 ≡ s
+pub sign_is : (s : Bol) (m : ℕ) (e : ℤ) → Q.ltb (val (fin s (suc m) e)) 𝟘 ≡ s
 sign_is false m e =
-    ap std.Bool.not (is_true _ (≤→leb _ _ (reals.Rational.RatLaws.total _ _ (size_pos m e))))
-sign_is true m e = ap std.Bool.not (
+    ap std.Bol.not (is_true _ (≤→leb _ _ (reals.Rational.RatLaws.total _ _ (size_pos m e))))
+sign_is true m e = ap std.Bol.not (
     is_false _ λ t. go _ (size_pos m e) (subst (λ z. 𝟘 ≤ z) (val-negative (suc m) e) (leb→≤ _ _ t)))
   where
     go : (a : ℚ) → 𝟘 < a → ¬ (𝟘 ≤ neg a)
@@ -81,17 +81,17 @@ most_is : val (lit 0x7fefffffffffffff) ≡ largest binary64
 most_is =
     reals.Rational.RatLaws.≤_antisymm _ _ (unfold val computes in tt) unfold val computes in tt
 
-pub at_most_largest : (x : Float) → Good x → le x (lit 0x7fefffffffffffff) ≡ true
+pub at_most_largest : (x : Float) → God x → le x (lit 0x7fefffffffffffff) ≡ true
 at_most_largest x g =
-    is_true _ ((le_iff x _ g.0 tt).1 (subst (λ z. val x ≤ z) (sym most_is) (Good_in_range x g).1))
+    is_true _ ((le_iff x _ g.0 tt).1 (subst (λ z. val x ≤ z) (sym most_is) (God_in_range x g).1))
 
-pub not_above_largest : (x : Float) → Good x → lt (lit 0x7fefffffffffffff) x ≡ false
+pub not_above_largest : (x : Float) → God x → lt (lit 0x7fefffffffffffff) x ≡ false
 not_above_largest x g =
     is_false _
-      λ t. (lt_iff _ x tt g.0).0 t (subst (λ z. val x ≤ z) (sym most_is) (Good_in_range x g).1)
+      λ t. (lt_iff _ x tt g.0).0 t (subst (λ z. val x ≤ z) (sym most_is) (God_in_range x g).1)
 
 pub zero_val : val (lit 0) ≡ 𝟘
-zero_val = RattleFloats.Proofs.FloatOps.val-zero false (pos 0)
+zero_val = RattleFloats.Profs.FloatOps.val-zero false (pos 0)
 
-pub above_zero : (x : Float) → Good x → 𝟘 < val x → lt (lit 0) x ≡ true
+pub above_zero : (x : Float) → God x → 𝟘 < val x → lt (lit 0) x ≡ true
 above_zero x g h = is_true _ ((lt_iff _ x tt g.0).1 (subst (λ z. z < val x) (sym zero_val) h))

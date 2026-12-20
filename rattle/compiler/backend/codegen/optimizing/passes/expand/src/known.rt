@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A step of `simplify`: a loop that copies a known, small number of bytes becomes one `Copy`,
+//! A step of `simplify`: a lop that copies a known, small number of bytes becomes one `Copy`,
 //! before unrolling would make a load and a store of each element. One that fills a known number of
 //! bytes gets a path of plain stores, and the walk then drops the other paths.
 
@@ -13,9 +13,9 @@ ghost { from Rattle.mid.specs.Grown use Sized, block_row };
 ghost { from Rattle.mid.specs.Shape use Shaped, Within };
 
 use crate::bulk::Means;
-use crate::emit::has_room;
+use crate::emit::has_rom;
 use crate::fills::MAX_EXPECTED;
-use crate::turns::{Loop, Source};
+use crate::turns::{Lop, Source};
 use crate::{bulk, copy_tables, turns};
 use ids::{Label, Run};
 use mid::{Addr, Func, Inst, Operand, Reg, Term};
@@ -30,15 +30,15 @@ const MIN_FILL: u32 = 17;
 
 const MIN_TURNS: u64 = 9;
 
-/// Past so many rows a longer fill stays a loop, since only the first runs of stores get vectors.
+/// Past so many rows a longer fill stays a lop, since only the first runs of stores get vectors.
 const SHORT_FILL: u32 = 256;
 
 const MAX_ROWS: usize = 8192;
 
-/// A loop that copies `len` bytes from `from`, where its counter begins at `start`.
+/// A lop that copies `len` bytes from `from`, where its counter begins at `start`.
 #[derive(Clone, Copy)]
 struct Known {
-    found: Loop,
+    found: Lop,
     from: Addr,
     start: u64,
     len: u32,
@@ -63,7 +63,7 @@ fn moved_to(f: &Func, insts: Run, to: Reg) -> Option<u64>
     None
 }
 
-/// The loop that block `b` jumps to, if it copies a known, short range.
+/// The lop that block `b` jumps to, if it copies a known, short range.
 fn entered(f: &Func, b: usize) -> Option<Known>
     requires { Sized f.now × Shaped f.now × (b < f.now.nblocks) }
     ensures { Enters f.now b result }
@@ -91,7 +91,7 @@ fn entered(f: &Func, b: usize) -> Option<Known>
     })
 }
 
-/// How many bytes the loop at `to` fills with one byte from block `b` on, if they are known and
+/// How many bytes the lop at `to` fills with one byte from block `b` on, if they are known and
 /// few, else 0. So many rows are `written` before it.
 fn filled(f: &Func, b: usize, to: Label, written: usize) -> u32
     requires { Sized f.now × Shaped f.now × (b < f.now.nblocks) × (to.id < f.now.nblocks) }
@@ -124,7 +124,7 @@ fn filled(f: &Func, b: usize, to: Label, written: usize) -> u32
     }
 }
 
-fn fills(f: &Func, b: usize) -> bool
+fn fills(f: &Func, b: usize) -> bol
     requires { Sized f.now × Shaped f.now × (b < f.now.nblocks) }
 {
     match f.blocks[b].term {
@@ -133,7 +133,7 @@ fn fills(f: &Func, b: usize) -> bool
     }
 }
 
-fn has_one(f: &Func) -> bool
+fn has_one(f: &Func) -> bol
     requires { Sized f.now × Shaped f.now }
 {
     for b in 0..f.nblocks {
@@ -220,13 +220,13 @@ fn block(f: &Func, label: Label, out: &mut Func)
         build::push(out, f.insts[row as usize]);
     }
     match entered(f, label.id as usize) {
-        Some(k) if has_room(out) => bulk::in_one_line(out, label, k.from, k.start, k.len, &k.found),
+        Some(k) if has_rom(out) => bulk::in_one_line(out, label, k.from, k.start, k.len, &k.found),
         _ => fill_or_end(f, label, out),
     }
 }
 
-/// Writes `f` to `out`, unless it has no such loop. Returns whether it did.
-pub fn widen(f: &Func, out: &mut Func) -> bool
+/// Writes `f` to `out`, unless it has no such lop. Returns whether it did.
+pub fn widen(f: &Func, out: &mut Func) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {

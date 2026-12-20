@@ -7,7 +7,7 @@
 //!
 //! No byte is forged: the size of the stack is in no cache key. A text is checked on a large stack,
 //! then over the same cache on a small one, where the kernel cannot follow a deeply nested type.
-//! Which sizes are small enough depends on the build, so each test looks for them.
+//! Which sizes are small enough depends on the build, so each test loks for them.
 
 mod common;
 
@@ -68,14 +68,14 @@ fn check(file: &Path, text: &str, cache: Option<&Path>, stack: Option<usize>) ->
 }
 
 /// Check `text` over copies of the cache `cold`, on stacks from 2 MiB up in steps of half a MiB, and
-/// hand each check to `look` with a phrase that tells the size and with a check of the same text on
+/// hand each check to `lok` with a phrase that tells the size and with a check of the same text on
 /// the same stack without the cache, as far as the first that takes from the cache what the test
 /// is about (`done` says so).
 fn on_small_stacks(
     scratch: &Scratch,
     (file, text, cold): (&Path, &str, &Path),
-    done: &dyn Fn(&Checked) -> bool,
-    look: &mut dyn FnMut(&str, &Checked, &Checked),
+    done: &dyn Fn(&Checked) -> bol,
+    lok: &mut dyn FnMut(&str, &Checked, &Checked),
 ) {
     for half_mib in 4..128 {
         let warm = scratch.0.join(format!("warm-{half_mib}"));
@@ -85,9 +85,9 @@ fn on_small_stacks(
             return;
         }
         let fresh = check(file, text, None, Some(half_mib << 19));
-        look(&format!("on {half_mib} half-MiB of stack"), &c, &fresh);
+        lok(&format!("on {half_mib} half-MiB of stack"), &c, &fresh);
     }
-    panic!("64 MiB of stack are still too few");
+    panic!("64 MiB of stack are still to few");
 }
 
 /// What a check came to: where it stopped, each report's name, status and what it says that it
@@ -101,7 +101,7 @@ fn came_to(c: &Checked) -> impl PartialEq + std::fmt::Debug {
     let stopped =
         |e: &Option<antt_elab::elab::error::ElabError>| e.as_ref().map(|e| e.kind.clone());
     let g = &c.globals;
-    let mut held: Vec<(String, bool)> = (g.defs().iter().flatten())
+    let mut held: Vec<(String, bol)> = (g.defs().iter().flatten())
         .map(|d| (d.name.to_string(), d.body.is_assumed()))
         .chain((g.datas().iter().flatten()).map(|d| (d.sorts[0].name.to_string(), false)))
         .chain((g.records().iter().flatten()).map(|r| (r.name.to_string(), false)))
@@ -196,7 +196,7 @@ fn a_record_that_the_kernel_refuses_part_way_leaves_nothing() {
                 format!("{:?}", came_to(fresh)),
                 "{at}"
             );
-            // where the block, elaborated instead, is refused for its depth there too:
+            // where the block, elaborated instead, is refused for its depth there to:
             if block.status.name() != "rejected" {
                 return;
             }

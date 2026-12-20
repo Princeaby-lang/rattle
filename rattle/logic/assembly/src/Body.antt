@@ -10,9 +10,9 @@ from RattleAssembly.State use Size, bits, bytes, lane, size32, size64, size8
 from RattleIeee.Bits use of_bits, to_bits
 from RattleIeee.Float use Float, Format, binary32, binary64, canonical_nan
 from RattleIntegers.Integer use modulo, negative, pos, ℤ, ◌<ℤ◌, ◌≤ℤ◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -28,7 +28,7 @@ pub record Body : Type 1 where
 pub data Kind : Type 0 where
   unsigned : Size → Kind
   signed : Size → Kind
-  boolean : Kind
+  bolean : Kind
   float32 : Kind
   float64 : Kind
   array : Kind → ℕ → Kind
@@ -38,7 +38,7 @@ pub data Kind : Type 0 where
 abbrev pub Value : Kind → Type 0
 Value (unsigned _) = ℕ
 Value (signed _) = ℤ
-Value boolean = Bool
+Value bolean = Bol
 Value float32 = Float
 Value float64 = Float
 Value (array kind _) = List (Value kind)
@@ -48,7 +48,7 @@ Value (last_field kind) = Value kind
 abbrev pub default : (kind : Kind) → Value kind
 default (unsigned _) = 0
 default (signed _) = pos 0
-default boolean = false
+default bolean = false
 default float32 = canonical_nan
 default float64 = canonical_nan
 default (array _ _) = []
@@ -61,7 +61,7 @@ IsFloat format size x = to_bits format x < 2 ^ bits size × (of_bits format (to_
 abbrev pub IsValid : (kind : Kind) → Value kind → Type 0
 IsValid (unsigned size) n = n < 2 ^ bits size
 IsValid (signed size) n = negative (2 ^ (bits size - 1)) ≤ℤ n × n <ℤ pos (2 ^ (bits size - 1))
-IsValid boolean _ = Unit
+IsValid bolean _ = Unit
 IsValid float32 x = IsFloat binary32 size32 x
 IsValid float64 x = IsFloat binary64 size64 x
 IsValid (array kind n) all =
@@ -84,14 +84,14 @@ cut small large numbers i =
 abbrev pub size_of : Kind → Size
 size_of (unsigned size) = size
 size_of (signed size) = size
-size_of boolean = size8
+size_of bolean = size8
 size_of float32 = size32
 size_of float64 = size64
 size_of (array kind _) = size_of kind
 size_of (field kind rest) = narrower (size_of kind) (size_of rest)
 size_of (last_field kind) = size_of kind
 
-abbrev pub has_parts : Kind → Bool
+abbrev pub has_parts : Kind → Bol
 has_parts (array _ _) = true
 has_parts (field _ _) = true
 has_parts (last_field _) = true
@@ -108,7 +108,7 @@ count_of _ = 1
 abbrev pub number_at : (kind : Kind) → Value kind → (index : ℕ) → ℕ
 number_at (unsigned _) n _ = n
 number_at (signed size) n _ = modulo n (2 ^ bits size)
-number_at boolean b _ = cond b 1 0
+number_at bolean b _ = cond b 1 0
 number_at float32 x _ = to_bits binary32 x
 number_at float64 x _ = to_bits binary64 x
 number_at (array kind _) all i =

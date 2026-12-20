@@ -10,8 +10,8 @@ public import X86User.Linux.Mm.Touch
 namespace X86.User.Linux
 
 /-- The frame is private, and behind a page of `p` that passes the test. -/
-def MmState.backsPrivatePage (x : MmState) (p : PageRange) (test : UserPage → Bool) (frame : Nat) :
-    Bool :=
+def MmState.backsPrivatePage (x : MmState) (p : PageRange) (test : UserPage → Bol) (frame : Nat) :
+    Bol :=
   !x.allPages p (·.all fun m => m.frame != frame || !test m) && !x.shared.get frame
 
 /-- Rights are withdrawn first. One by one, threads drop the code from pages that end up not
@@ -38,7 +38,7 @@ def mprotectPages (p : PageRange) (prot : U64) : M Unit := do
   | .granted _ _ => changeProtection p prot
   | .refused x error => do
     let last := p.find fun page => x.surelyFree page || x.sealed.get page
-    let part ← choose (.upTo (p.count - 1))
+    let part ← chose (.upTo (p.count - 1))
     let stop := if error.isNone then last else min last (p.first + part)
     changeProtection (.span p.first stop) prot
     failIf (x.surelyFree stop) ENOMEM
@@ -51,7 +51,7 @@ def MmState.stackPartFrom (x : MmState) (page : Nat) : Nat :=
   page + 1 - ((List.range (page + 1 - x.stack.low)).takeWhile fun k => alike (page - k)).length
 
 /-- `PROT_GROWSDOWN` starts where the first mapping in `p` starts, which must be stack. A failure
-within one mapping changes nothing. What the stack gains meanwhile changes too. -/
+within one mapping changes nothing. What the stack gains meanwhile changes to. -/
 def mprotectStack (p : PageRange) (prot : U64) : M Unit := do
   drain
   let x ← getMm
@@ -61,7 +61,7 @@ def mprotectStack (p : PageRange) (prot : U64) : M Unit := do
   when (!x.isStack found) (failAmong EINVAL [ENOMEM])
   let least := x.stackPartFrom found
   let first ← (if found <ᵇ x.stack.seam then pure x.stack.low else do
-    return least + (← choose (.upTo (found - least))))
+    return least + (← chose (.upTo (found - least))))
   let q := PageRange.span first p.stop
   if p.stop ≤ᵇ x.stack.seam then
     grantOrFail A (.modify cause q) (x.changeError q) [EPERM, EACCES] (splitStack q)
@@ -100,7 +100,7 @@ def mseal (a size flags : U64) : M Unit := do
     match ← allocateAt A (fun _ => .modify cause p) (sealPages p) with
     | .granted _ _ => pure ()
     | .refused _ error => do
-      let part ← choose (.upTo (p.count - 1))
+      let part ← chose (.upTo (p.count - 1))
       when error.isSome (modifyMm (sealPages ⟨p.first, part⟩))
       fail ENOMEM
 

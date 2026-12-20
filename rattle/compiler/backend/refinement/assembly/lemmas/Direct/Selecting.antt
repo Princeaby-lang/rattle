@@ -19,13 +19,13 @@ use RattleAssembly.Vector as V
 use RattleAssembly.Wide as W
 from RattleAssembly.Wide use has_bit, selected
 from RattleLemmas.Processor use get_whole, set_flags, set_whole
-from RattleX86Execution.Proofs.Representation use Represents-with_flags
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure, Wp-setFlags
-from RattleX86Instructions.Proofs.Vectors.Masks use Wp-readLowMask, Wp-readMask
-from RattleX86Instructions.Proofs.Vectors.Registers use Wp-writeVec
-from RattleX86Instructions.Proofs.Vectors.Wide use Wp-readVec_512
-from RattleX86Words.Proofs.Bits use toNat-splice
-from RattleX86Words.Proofs.Words use toNat-allOnes, toNat-and, toNat-or, toNat-zero
+from RattleX86Execution.Profs.Representation use Represents-with_flags
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure, Wp-setFlags
+from RattleX86Instructions.Profs.Vectors.Masks use Wp-readLowMask, Wp-readMask
+from RattleX86Instructions.Profs.Vectors.Registers use Wp-writeVec
+from RattleX86Instructions.Profs.Vectors.Wide use Wp-readVec_512
+from RattleX86Words.Profs.Bits use toNat-splice
+from RattleX86Words.Profs.Words use toNat-allOnes, toNat-and, toNat-or, toNat-zero
 from X86.Arith.Lanes use setLanes
 from X86.Arith.Packed use IntPredicate-holds
 from X86.Arith.Shuffle use compressLanes
@@ -41,9 +41,9 @@ from X86.Std.List use filter, range, range', zipIdxFrom
 from X86.Syntax.LaneSize use Lane-bits
 from X86.Syntax.Operand use Encoding
 use X86.Syntax.VecShape as Shape
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-eq_of_lt, mul-add, mul-le-mul_left, pow-add, zero-mod
-from std.Bool use not, true
+from std.Bol use not, true
 from std.List use map
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -78,9 +78,9 @@ packs _ _ _ zero _ _ _ _ _ _ _ = omega
 packs size mask n (suc count) first place low small few fits below =
     let w = bits size in
     let it = lane (ofNat 512 n) w first in
-    let room : (k : ℕ) → k ≤ place + suc count → w * k ≤ 512 =
+    let rom : (k : ℕ) → k ≤ place + suc count → w * k ≤ 512 =
       λ _ is_in. omega only (mul-le-mul_left w is_in, fits) in
-    let added = appends w place low it below (room _ omega) in
+    let added = appends w place low it below (rom _ omega) in
     let scale : 2 ^ (w * suc place) ≡ 2 ^ (w * place) * 2 ^ w =
       ap (λ k. 2 ^ k) omega ∙ pow-add 2 (w * place) w in
     let still : toNat (splice low (w * place) it) < 2 ^ (w * suc place) = omega only (added, scale,
@@ -89,11 +89,11 @@ packs size mask n (suc count) first place low small few fits below =
     rw (bit-eq mask first omega) (
       by_cases (has_bit mask first)
         (λ is_set. rw is_set (
-          packs size mask n count (suc first) (suc place) _ small omega (room _ omega) still
+          packs size mask n count (suc first) (suc place) _ small omega (rom _ omega) still
           ∙ rw (added, scale, at-eq size first n small) omega))
         λ is_clear.
           rw is_clear
-            (packs size mask n count (suc first) place low small omega (room _ omega) below))
+            (packs size mask n count (suc first) place low small omega (rom _ omega) below))
 
 abbrev compressed : (width mask n : ℕ) → Bits 512
 compressed width mask n =

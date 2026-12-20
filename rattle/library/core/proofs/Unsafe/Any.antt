@@ -10,7 +10,7 @@ use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Shared.Filling {𝓁} use none_in, some_in
+from Rattle.core.crate.profs.Shared.Filling {𝓁} use none_in, some_in
 use Rattle.core.crate.src
 use Rattle.core.mir
 from Rattle.core.specs.Objects.Any {𝓁} use IsId, Words, id_definition, unknown_definition
@@ -54,23 +54,23 @@ from RattleSep.Statements.Steps {𝓁} use branching, comparing_tables, returnin
 from RattleSep.Statements.Symbolic use IsAnyWitness
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc', comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
-from RattleStatements.Proofs.DataType {𝓁} use same_fixed_part
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Profs.DataType {𝓁} use same_fixed_part
 from RattleTypes.Builtin.Shared {𝓁} use borrow_peek, both_included, freeze_bytes, readable
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Pin {𝓁} use never_pinned
 from RattleTypes.Rules.Borrows {𝓁} use fractured_included, fractured_twice
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, subtype, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, subtype, unpack
 from RattleTypes.SameName {𝓁} use same_name
 from RattleTyping.Givens {𝓁} use use_among
 from RattleTyping.Items {𝓁} use arguments_of
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -98,7 +98,7 @@ ref_shortens _ _ _ h = sub_elastic (sub_args (sub_region h) (sub_refl _))
 mut_shortens : Shortens Mut
 mut_shortens _ _ _ h = sub_elastic (sub_args (sub_region h) (sub_refl _))
 
-reads_back : (b : Bool) → eqb (cond b 1 0) 1 ≡ b
+reads_back : (b : Bol) → eqb (cond b 1 0) 1 ≡ b
 reads_back true = refl
 reads_back false = refl
 
@@ -145,7 +145,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     id_in v = pack m v it c a
 
     id_twice : (v : Value) → an_id v ⊢ an_id v ∗ an_id v
-    id_twice v = for_each λ h. alone ⨾ mono (choosing _ h itself) (choosing _ h itself)
+    id_twice v = for_each λ h. alone ⨾ mono (chosing _ h itself) (chosing _ h itself)
 
   id_copies :
       Defines contracts.any-spelling-IdTable-head.id (λ a. id_definition (fixed_in a).self)
@@ -176,21 +176,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           ⨾ id_twice it c b m v
                           ⨾ mono (id_in it c b m v) (id_in it c b m v ⨾ out v)))
                     finish [ "word", "id", "alive" ]
-                        (assoc' _ _ _ ⨾ mono (choosing _ v itself) itself);
+                        (assoc' _ _ _ ⨾ mono (chosing _ v itself) itself);
                   begins_pinned = tt;
                   twice = for_each λ v.
                       both_twice (fractured_twice _ _) (id_twice it c a m v)
-                      ⨾ mono (choosing _ v itself) (choosing _ v itself);
+                      ⨾ mono (chosing _ v itself) (chosing _ v itself);
                   shortens =
                       comm _ _
                       ⨾ for_each_beside _ _ λ v.
                         comm _ _
-                        ⨾ choosing _ v
+                        ⨾ chosing _ v
                             (both_included κ β _ _ (fractured_included κ β _) (second _));
                 }) in
             by do
               begin [ "id", "alive" ]
-              update [ "id", "alive" ] [ "id", "alive" ] (look c τ m p seen it a live shares)
+              update [ "id", "alive" ] [ "id", "alive" ] (lok c τ m p seen it a live shares)
               v ← obtain "id" itself
               have [ "id" ] [ "word", "id" ] (mono itself (id_in it c a m v))
               update [ "word", "alive" ] [ "word" ] (
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       join = λ q. points_join _ _ _ _ _;
                     })
                     live)
-              finish [ "word", "id" ] (choosing _ v itself);
+              finish [ "word", "id" ] (chosing _ v itself);
       }
 
   pub any-spelling-impl-Copy-for-IdTable-by_hand : goals.any-spelling-impl-Copy-for-IdTable
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 is_table = (made.1, is_any);
               }
           leaving [] refl (
-              choosing _ (code_of id) (
+              chosing _ (code_of id) (
                 give is_id ⨾ id_in ids _ (arguments_of IdName) (code_of id) _ ⨾ with_plain λ _. tt))
 
   pub any-outline-table-by_hand : goals.any-outline-table
@@ -270,7 +270,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let read_one = sym (ap concrete_in one.has_model ∙ concrete_in_code one.id)
           let read_other = sym (ap concrete_in other.has_model ∙ concrete_in_code other.id)
           leaving [] refl (
-              Written.plain_result G Ty.bool _ _ λ _.
+              Written.plain_result G Ty.bol _ _ λ _.
                 reads_back (same_type one.id other.id) ∙ λ i.
                     same_type (read_one i) (read_other i))
 
@@ -311,7 +311,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → (m : Model) (v : Value) (b : Name) → Subtype b (arguments_of Unknown)
         → mean ((its_definition b).owned m v) ⊢ unknown_parts m v
     unknown_varies shortens m _ _ (sub_args sub_fixed (sub_args (sub_region h) sub_nothing)) =
-        for_each λ words. choosing _ words (subtype m _ (shortens _ _ _ h))
+        for_each λ words. chosing _ words (subtype m _ (shortens _ _ _ h))
 
     unknown_out :
         Defines id its_definition
@@ -324,7 +324,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         Defines id its_definition
         → (m : Model) (v : Value) (words : Words (concrete_of Unknown) v)
         → own (P κ (plain_name (type_of words.id))) m words.data_word ⊢ own Unknown m v
-    unknown_in it m v words = choosing _ words itself ⨾ pack m v it _ (arguments_of Unknown)
+    unknown_in it m v words = chosing _ words itself ⨾ pack m v it _ (arguments_of Unknown)
 
   pub any-unknown-impl-UnknownRef-a-new-by_hand : goals.any-unknown-impl-UnknownRef-a-new
   any-unknown-impl-UnknownRef-a-new-by_hand G B it uses met _ =
@@ -348,7 +348,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let m = left_of g.0.models
           let data_word = first_value g.0.values
           leaving [ "pre" ] refl (
-              choosing _ m (
+              chosing _ m (
                 first _
                 ⨾ first _
                 ⨾ along (λ T. own (Ref it.lifetime-a T) m data_word) (sym is_plain)
@@ -394,14 +394,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 past_words refl
                 returning refl
                 leaving [ "pre" ] refl (
-                    choosing _ _ (
+                    chosing _ _ (
                       along (λ T. own (Ref it.lifetime-a T) m words.data_word) is_its
                       ⨾ some_in G options U m words.data_word
                       ⨾ with_plain λ _. tt)))
               λ _. do
                 past_words refl
                 returning refl
-                leaving [] refl (choosing _ _ (none_in G options U ⨾ with_plain λ _. tt))
+                leaving [] refl (chosing _ _ (none_in G options U ⨾ with_plain λ _. tt))
 
   pub any-unknown-impl-UnknownMut-a-new-by_hand : goals.any-unknown-impl-UnknownMut-a-new
   any-unknown-impl-UnknownMut-a-new-by_hand G B it uses met _ =
@@ -425,7 +425,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let m = left_of g.0.models
           let data_word = first_value g.0.values
           leaving [ "pre" ] refl (
-              choosing _ m (
+              chosing _ m (
                 first _
                 ⨾ first _
                 ⨾ along (λ T. own (Mut it.lifetime-a T) m data_word) (sym is_plain)
@@ -472,11 +472,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 past_words refl
                 returning refl
                 leaving [ "pre" ] refl (
-                    choosing _ _ (
+                    chosing _ _ (
                       along (λ T. own (Mut it.lifetime-a T) m words.data_word) is_its
                       ⨾ some_in G options U m words.data_word
                       ⨾ with_plain λ _. tt)))
               λ _. do
                 past_words refl
                 returning refl
-                leaving [] refl (choosing _ _ (none_in G options U ⨾ with_plain λ _. tt))
+                leaving [] refl (chosing _ _ (none_in G options U ⨾ with_plain λ _. tt))

@@ -8,16 +8,16 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Read use zero_byte
 from X86.Base.Bits use Byte, ofBytes, ofNat, toNat
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌, ◌≤ᵇ◌
 from X86.Init use eqBits, eqList, eqNat, ◌!=◌, ◌==◌
-from X86.Proofs.Basics use beq_false_of_ne, by_cases, eq_of_beq
+from X86.Profs.Basics use beq_false_of_ne, by_cases, eq_of_beq
 use X86.Std.BitVec
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Elf use
     File, File-bytes, File-get, File-uint, ProgramHeader, ProgramHeader-parse, Segment-inFile,
     dynamic, findSymbol, isElf, phoff, programHeaders, symbols
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use false, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -50,7 +50,7 @@ mod _ (file : File) where
   is_an_elf has_page starts machine =
       let same = from_codes (File-bytes file 0 6) ∙ ap (map (ofNat 8)) starts in
       let magic : field 0 6 ≡ 0x0102_464c_457f =
-        unfold x86_user-specs-Proofs-Unfold-all in ap (λ bytes. toNat (ofBytes 64 bytes)) same in
+        unfold x86_user-specs-Profs-Unfold-all in ap (λ bytes. toNat (ofBytes 64 bytes)) same in
       unfold isElf in grind_qf only (has_page, magic, machine)
 
   -- ## The dynamic section
@@ -94,7 +94,7 @@ mod _ (file : File) where
           (List.range' index left))
 
   pub record SeeksPair (tag start index left : ℕ) : Type 0 where
-    same : List.lookup tag (dynamic file) ≡ List.lookup tag (pairs_from start index left)
+    same : List.lokup tag (dynamic file) ≡ List.lokup tag (pairs_from start index left)
 
   abbrev pub IsDynamic : (start size : ℕ) → Type 0
   IsDynamic start size = (tag : ℕ) → SeeksPair tag start 0 (size / 16)
@@ -119,10 +119,10 @@ mod _ (file : File) where
         it.same ∙ rw is_it in
       let pairs = pairs_from (field (header + 8) 8) 0 (field (header + 32) 8 / 16) in
       let same : dynamic file ≡ pairs = rw found (rw fits (append-nil pairs)) in
-      record { same = ap (List.lookup tag) same }
+      record { same = ap (List.lokup tag) same }
 
   abbrev pub HasTable : (tag value : ℕ) → Type 0
-  HasTable tag value = List.lookup tag (dynamic file) ≡ some value
+  HasTable tag value = List.lokup tag (dynamic file) ≡ some value
 
   mod _ {tag start index left : ℕ} (it : SeeksPair tag start index (suc left))
       (goes_on : 0 < field (start + 16 * index) 8) where
@@ -222,7 +222,7 @@ mod _ (file : File) where
           ∙ ap (List.take size)
               (later_bytes offset (size + more) start ∙ ap (List.drop offset) same))
 
-  -- What the lookup tests.
+  -- What the lokup tests.
   abbrev pub HasWords : (start left : ℕ) → Type 0
   HasWords start left =
       (field (start + 0) 8 ≡ 0x635f_6f73_6476_5f5f)
@@ -239,7 +239,7 @@ mod _ (file : File) where
           × (word 8 8 ≡ 0x7465_675f_6b63_6f6c)
           × (word 16 4 ≡ 0x656d_6974)
           × (word 20 1 ≡ 0) =
-        unfold x86_user-specs-Proofs-Unfold-all in (refl, refl, refl, refl) in
+        unfold x86_user-specs-Profs-Unfold-all in (refl, refl, refl, refl) in
       (word_in 0 8 12 has_name ∙ words.0, word_in 8 8 4 has_name ∙ words.1,
         word_in 16 4 0 has_name ∙ words.2, λ fits. word_in 20 1 0 (ends fits) ∙ words.3)
 
@@ -271,7 +271,7 @@ mod _ (file : File) where
     pub record SeeksSymbol (index left : ℕ) : Type 0 where
       same :
           findSymbol file clock_name
-          ≡ List.lookup clock_name
+          ≡ List.lokup clock_name
               (List.map (λ k. (name_of k, field (symbol_at k + 8) 8)) (List.range' index left))
 
     pub starts_symbols :
@@ -306,8 +306,8 @@ mod _ (file : File) where
           → findSymbol file clock_name ≡ some (field (symbol_at index + 8) 8)
       takes_symbol fits spelled =
           let same : clock_name ≡ name_of index =
-            is_read clock_name _ _ (unfold x86_user-specs-Proofs-Unfold-all in refl)
+            is_read clock_name _ _ (unfold x86_user-specs-Profs-Unfold-all in refl)
               (omega only fits) (from_codes _ ∙ ap (map (ofNat 8)) spelled) in
           let passes : clock_name == name_of index ≡ true =
-            ap (clock_name ==◌) (sym same) ∙ unfold x86_user-specs-Proofs-Unfold-all in refl in
+            ap (clock_name ==◌) (sym same) ∙ unfold x86_user-specs-Profs-Unfold-all in refl in
           seeks.same ∙ rw passes

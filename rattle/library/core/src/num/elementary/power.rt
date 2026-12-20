@@ -11,10 +11,10 @@ use super::exact::{Real, sum};
 use super::exp::{PER_STEP, exp_of_large_product, growth};
 use super::log::{Reduced, ln, reduce};
 use super::tables::exp::power;
-use crate::intrinsics::{abs, choose_bits, trunc};
+use crate::intrinsics::{abs, chose_bits, trunc};
 use crate::num::MaybeNan;
 
-/// It has 67 good bits, and the high part alone has 23.
+/// It has 67 god bits, and the high part alone has 23.
 #[inline]
 pub(super) fn logarithm(x: Reduced) -> Double
     ensures { (result.high, result.low) ≡ specs.power_model.logarithm (x.whole, x.small, x.rest) }
@@ -86,7 +86,7 @@ fn moderate_power(bits: u64, y: Real) -> Option<Real>
 }
 
 #[inline]
-pub(super) fn is_whole(x: Real) -> bool
+pub(super) fn is_whole(x: Real) -> bol
     ensures { result ≡ specs.power_model.is_whole x }
 {
     trunc(x) == x
@@ -116,7 +116,7 @@ fn any_power(base: f64, exponent: f64) -> f64
 
     let (x, y) = (MaybeNan::new(base), MaybeNan::new(exponent));
     if !is_whole(y) && base < 0.0 && base >= f64::MIN {
-        return choose_bits(x.sqrt());
+        return chose_bits(x.sqrt());
     }
 
     let size: Real = if base == -1.0 {
@@ -128,7 +128,7 @@ fn any_power(base: f64, exponent: f64) -> f64
     if is_odd {
         odd(base, size)
     } else {
-        choose_bits(size)
+        chose_bits(size)
     }
 }
 
@@ -138,7 +138,7 @@ impl f64 {
         ensures same { specs.f64.forget_nan_bits result ≡ specs.power_model.powf self exponent }
     {
         match moderate_power(self.to_bits(), MaybeNan::new(exponent)) {
-            Some(power) => choose_bits(power),
+            Some(power) => chose_bits(power),
             None => any_power(self, exponent),
         }
     }

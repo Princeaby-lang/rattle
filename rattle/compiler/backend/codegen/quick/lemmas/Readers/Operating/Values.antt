@@ -7,7 +7,7 @@ from Prim.Native.Nat use min, ℕ, ◌%◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, 
 from Rattle.flat.specs.Internal.Scalars use
     Fact, GivesNew, IsBinary, IsGiven, IsLiteral, IsNew, IsTypeOf, IsUnary, IsWordOf, OnFloat,
     OnFloats, OnWords, Reaches, all_bits, answer_type, bytes_of, combined, compared, condition_of,
-    fact_for, float_is, is_arithmetic, is_bool, is_comparison, is_test, on_floats as on_floats_as,
+    fact_for, float_is, is_arithmetic, is_bol, is_comparison, is_test, on_floats as on_floats_as,
     type_for, widened, word_is
 from Rattle.flat.specs.Internal.Types use is_float
 from Rattle.flat.specs.Lemmas.Readers.Operating.Facts use so
@@ -32,7 +32,7 @@ from Rattle.o3_tracking.specs.Floats use
     HasFormat, HoldsFloat, covers_binary, format_for, mul_add, operate
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf, UnlessNone
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Scalar, a_bool, a_float, an_int, repr_of_scalar, scalar_repr
+    Scalar, a_bol, a_float, an_int, repr_of_scalar, scalar_repr
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatValues use float_type, int_is_no_float, seen
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Floats use
     binary_value-float, is_scalar_as, on_floats, sized_type, unary_value-float
@@ -51,14 +51,14 @@ from RattleLanguage.Floats use
 from RattleLanguage.Operators use
     binary_value, constant_value, float_binary, float_unary, mul_add_value, unary_value
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use fits-from_bits, to_bits-from_bits
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use fits-from_bits, to_bits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, eqb_Format, fits, from_bits, to_bits, width
 from native.Bits use bit_not_of_lt, bit_xor-two-pow-sub-one, two-pow-le-two-pow
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,7 +74,7 @@ pub float_kind : (kind : Scalar)
     → (f : Kind) × (kind ≡ a_float (format_for f))
 float_kind (a_float binary32) _ = (Kind.F32, refl)
 float_kind (a_float binary64) _ = (Kind.F64, refl)
-float_kind a_bool never = absurd (cc only never)
+float_kind a_bol never = absurd (cc only never)
 float_kind (an_int _) never = absurd (grind_qf only never)
 
 pub float_width : (f : Kind)
@@ -132,19 +132,19 @@ is_sized _ a is_not (kind, is_kind, same) =
 
 -- ## Results
 
-abbrev IsBool : Value → Type 0
-IsBool (Value.bool _) = Unit
-IsBool _ = ⊥
+abbrev IsBol : Value → Type 0
+IsBol (Value.bol _) = Unit
+IsBol _ = ⊥
 
-abbrev IsFloatOr : (is_one : Bool) → Format → Value → Type 0
-IsFloatOr is_one own value = cond is_one (HasFormat own value) (IsBool value)
+abbrev IsFloatOr : (is_one : Bol) → Format → Value → Type 0
+IsFloatOr is_one own value = cond is_one (HasFormat own value) (IsBol value)
 
-value_format : (own : Format) (forgets : Bool) (x : Float)
+value_format : (own : Format) (forgets : Bol) (x : Float)
     → HasFormat own (float_value (float_type own forgets) x)
 value_format _ true _ = refl
 value_format _ false _ = refl
 
-pub result_format : (mode : Mir.Mode) (own : Format) (forgets : Bool) (x : Float)
+pub result_format : (mode : Mir.Mode) (own : Format) (forgets : Bol) (x : Float)
     → UnlessNone (HasFormat own) (float_result mode (float_type own forgets) x)
 result_format Mir.strict own forgets x =
     when_true (UnlessNone (HasFormat own)) tt (forgets || not (is_nan x)) _
@@ -152,40 +152,40 @@ result_format Mir.strict own forgets x =
 result_format Mir.any_nan _ _ _ = refl
 result_format _ _ _ _ = tt
 
-float_or_bool : (f : Kind) (word : ℕ) (is_one : Bool) (value : Value)
+float_or_bol : (f : Kind) (word : ℕ) (is_one : Bol) (value : Value)
     → IsFloatOr is_one (format_for f) value
     → IsNumberOf word value
     → IsWordOf word value × (fact_for value ≡ cond is_one (float_is (bytes_of f)) word_is)
-float_or_bool f _ true (Value.float own bits) same number =
+float_or_bol f _ true (Value.float own bits) same number =
     (number, float_fact f (Value.float own bits) same)
-float_or_bool f _ true (Value.maybe_nan own bits) same number =
+float_or_bol f _ true (Value.maybe_nan own bits) same number =
     (number, float_fact f (Value.maybe_nan own bits) same)
-float_or_bool _ _ false (Value.bool true) _ number = (number, refl)
-float_or_bool _ _ false (Value.bool false) _ number = (number, refl)
-float_or_bool _ _ true _ never _ = absurd never
-float_or_bool _ _ false _ never _ = absurd never
+float_or_bol _ _ false (Value.bol true) _ number = (number, refl)
+float_or_bol _ _ false (Value.bol false) _ number = (number, refl)
+float_or_bol _ _ true _ never _ = absurd never
+float_or_bol _ _ false _ never _ = absurd never
 
 pub gives_float_or :
     {old new : Builder} {result : ℕ} {facts : List Fact} {value : Value} (f : Kind) (word : ℕ)
-    (is_one : Bool)
+    (is_one : Bol)
     → IsFloatOr is_one (format_for f) value
     → IsNumberOf word value
     → Reaches old new facts (cond is_one (float_is (bytes_of f)) word_is result word)
     → IsGiven old new result facts value
 gives_float_or {value = value} f word is_one kind number reached =
-    let (is_word, fact) = float_or_bool f word is_one value kind number in
+    let (is_word, fact) = float_or_bol f word is_one value kind number in
     record { word = word; is_word = is_word; reaches = rw fact reached }
 
-answer_for : (is_test : Bool) (kind : Scalar)
-    → answer_type is_test (type_for kind) ≡ type_for (cond is_test a_bool kind)
+answer_for : (is_test : Bol) (kind : Scalar)
+    → answer_type is_test (type_for kind) ≡ type_for (cond is_test a_bol kind)
 answer_for true _ = refl
 answer_for false _ = refl
 
-pub new_float_or : (ty : Data-Type) (own : Format) (is_test : Bool) (value : Value)
+pub new_float_or : (ty : Data-Type) (own : Format) (is_test : Bol) (value : Value)
     → ty ≡ type_for (a_float own)
     → IsFloatOr (not is_test) own value
     → IsNew (answer_type is_test ty) value
-new_float_or _ _ true (Value.bool _) _ _ = ((a_bool, refl, refl), refl)
+new_float_or _ _ true (Value.bol _) _ _ = ((a_bol, refl, refl), refl)
 new_float_or _ own false (Value.float _ _) same format = ((a_float own, rw format, same), refl)
 new_float_or _ own false (Value.maybe_nan _ _) same format = ((a_float own, rw format, same), refl)
 new_float_or _ _ true _ _ never = absurd never
@@ -262,7 +262,7 @@ either_or =
 abbrev Read : Type 0
 Read = FloatTy × Float
 
-in_one_format : (own : Format) (forgets : Bool) (x y : Float) (operator : BinaryOp)
+in_one_format : (own : Format) (forgets : Bol) (x y : Float) (operator : BinaryOp)
     → IsDone operator
     → UnlessNone
         (IsFloatOr (is_arithmetic operator) own)
@@ -274,7 +274,7 @@ in_one_format own forgets _ _ =
         ((any _, any _), (any _, any _), (any _, any _)))
       ((tt, tt, tt), (tt, tt, tt))
 
-in_common : (own other : Format) (i j : Bool) (x y : Float) (operator : BinaryOp) (value : Value)
+in_common : (own other : Format) (i j : Bol) (x y : Float) (operator : BinaryOp) (value : Value)
     → IsDone operator
     → bind
         (common_type (float_type own i) (float_type other j))
@@ -299,7 +299,7 @@ as_common _ _ =
 
 read_float : (b : Value) (it : Read)
     → as_float b ≡ some it
-    → (own : Format) × (forgets : Bool) × HasFormat own b × (it.0 ≡ float_type own forgets)
+    → (own : Format) × (forgets : Bol) × HasFormat own b × (it.0 ≡ float_type own forgets)
 read_float (Value.float own _) _ same =
     (own, false, refl, ap (λ (it : Read). it.0) (sym (some-injective _ _ same)))
 read_float (Value.maybe_nan own _) _ same =
@@ -340,12 +340,12 @@ fused_format own mode a b c value has found =
   where
     reads : (it : Value)
         → HasFormat own it
-        → (forgets : Bool) × (x : Float) × (as_float it ≡ some (float_type own forgets, x))
+        → (forgets : Bol) × (x : Float) × (as_float it ≡ some (float_type own forgets, x))
     reads (Value.float _ _) same = rw (← same) (false, _, refl)
     reads (Value.maybe_nan _ _) same = rw (← same) (true, _, refl)
     reads _ never = absurd never
 
-    by_format : (format : Format) (i j k : Bool) (x y z : Float)
+    by_format : (format : Format) (i j k : Bol) (x y z : Float)
         → bind
             (bind
               (common_type (float_type format i) (float_type format j))
@@ -468,7 +468,7 @@ floats_are_binary operator first second = others_are_binary operator first secon
 
 -- ## One operand
 
-one_kind : (operator : UnaryOp) (own : Format) (forgets : Bool) (x : Float)
+one_kind : (operator : UnaryOp) (own : Format) (forgets : Bol) (x : Float)
     → UnlessNone
         (IsFloatOr (not (is_test operator)) own)
         (float_unary (unary_op_of operator) (float_type own forgets) x)
@@ -485,7 +485,7 @@ not_on_float (Value.float _ _) _ _ = refl
 not_on_float (Value.maybe_nan _ _) _ _ = refl
 not_on_float _ _ never = absurd never
 
-swapped : {A : Type 0} (b : Bool) (one other : A) → cond b one other ≡ cond (not b) other one
+swapped : {A : Type 0} (b : Bol) (one other : A) → cond b one other ≡ cond (not b) other one
 swapped true _ _ = refl
 swapped false _ _ = refl
 
@@ -570,16 +570,16 @@ mod _ {old new : Builder} {result : ℕ} (ty : Data-Type) (value : ℕ) where
   negates _ _ _ _ _ _ _ never = absurd (cc only never)
 
   pub tests_zero :
-      is_bool ty.form ≡ true
+      is_bol ty.form ≡ true
       → ((x z : ℕ)
           → compared 4 x 0 4 ≡ some z
           → Reaches old new [ word_is value x ] (word_is result z))
       → IsUnary old new result UnaryOp.Not ty value
   unfolding compare
-  tests_zero _ computes (Value.bool true) x typed is_a _ found =
+  tests_zero _ computes (Value.bol true) x typed is_a _ found =
       rw (← some-injective _ _ found)
         ((typed, refl), record { word = 0; is_word = refl; reaches = computes x 0 (rw is_a) })
-  tests_zero _ computes (Value.bool false) x typed is_a _ found =
+  tests_zero _ computes (Value.bol false) x typed is_a _ found =
       rw (← some-injective _ _ found)
         ((typed, refl), record { word = 1; is_word = refl; reaches = computes x 1 (rw is_a) })
   tests_zero form _ (Value.int own n) _ (kind, is_kind, same) _ _ _ =
@@ -587,7 +587,7 @@ mod _ {old new : Builder} {result : ℕ} (ty : Data-Type) (value : ℕ) where
   tests_zero _ _ _ _ _ _ _ never = absurd (cc only never)
 
   pub flips :
-      is_bool ty.form ≡ false
+      is_bol ty.form ≡ false
       → ((x : ℕ)
           → Reaches old new
               [ word_is value x ]
@@ -601,8 +601,8 @@ mod _ {old new : Builder} {result : ℕ} (ty : Data-Type) (value : ℕ) where
           is_word = (fits-not own n, refl, is_a.2);
           reaches = so (rw (typed, is_a.1) (flipped own n is_a.2 is_a.0)) (computes x);
         })
-  flips other _ (Value.bool _) _ (kind, is_kind, same) _ _ _ =
-      let own : kind ≡ a_bool = cc only is_kind in absurd (cc only (rw (same, own) at other))
+  flips other _ (Value.bol _) _ (kind, is_kind, same) _ _ _ =
+      let own : kind ≡ a_bol = cc only is_kind in absurd (cc only (rw (same, own) at other))
   flips _ _ _ _ _ _ _ never = absurd (cc only never)
 
 -- ## Literals
@@ -627,9 +627,9 @@ constant : (own : Mir.Ty) (kind : Scalar) (bits : ℕ) (value : Value)
     → repr_of_scalar own ≡ scalar_repr kind
     → constant_value own bits ≡ some value
     → IsConstant (type_for kind) bits value
-constant Mir.bool kind bits _ _ repr found =
-    let (few, same) = only_if_found (ltb bits 2) (Value.bool (eqb bits 1)) found in
-    let own : kind ≡ a_bool = cc only repr in
+constant Mir.bol kind bits _ _ repr found =
+    let (few, same) = only_if_found (ltb bits 2) (Value.bol (eqb bits 1)) found in
+    let own : kind ≡ a_bol = cc only repr in
     rw (own, ← same)
       (record {
         is_word = grind_qf only few;

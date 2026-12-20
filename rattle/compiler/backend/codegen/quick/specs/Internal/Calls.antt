@@ -38,9 +38,9 @@ from Rattle.x64_refinement.specs.Convention use
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Syntax use AbortKind
 from RattleLanguage.Value use Value
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -89,10 +89,10 @@ slot_op kind (word_slot index) = record no_op { kind = kind; x = slot_key (word_
 slot_op kind (float_slot index) = record no_op { kind = kind; x = 16 + index; class = 16 }
 slot_op kind (stack_slot index) = record no_op { kind = kind; x = 32; d = index }
 
-abbrev pub wanted : (is_float : Bool) → Convention.Passing
+abbrev pub wanted : (is_float : Bol) → Convention.Passing
 wanted is_float = cond is_float in_float in_word
 
-pub record IsNext (old new : Slots) (kind : Kind) (is_float : Bool) (result : Op) : Type 0 where
+pub record IsNext (old new : Slots) (kind : Kind) (is_float : Bol) (result : Op) : Type 0 where
   pub op : result ≡ slot_op kind (next_slot (wanted is_float) (taken_of old))
   pub key : key_of result ≡ slot_key (next_slot (wanted is_float) (taken_of old))
   pub takes : old.stack + 1 < 2 ^ 32 → taken_of new ≡ take_next (wanted is_float) (taken_of old)
@@ -190,42 +190,42 @@ StoresBehind old new pointer words =
                   Points it now pointer mark target regs bytes
                   × IsUnder it now mark target words.ty.size image regs bytes)
 
-mod _ (old new : Lowerer) (ty : Written-Type) (room : ℕ) (result : Datum) where
-  -- It puts a value in the room that it is given, or in a new one.
+mod _ (old new : Lowerer) (ty : Written-Type) (rom : ℕ) (result : Datum) where
+  -- It puts a value in the rom that it is given, or in a new one.
   pub record Lodges (Needs : (it : Run) → MirState → Mir.Bytes → Facts) : Type 1 where
     pub lists : KeepsLists old new
     pub has_type : result.ty ≡ ty
     pub is_there : IsThere new result
     pub place :
-        ((room ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
-        ⊎ (¬ (room ≡ 0) × (new.b.objects ≡ old.b.objects))
+        ((rom ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
+        ⊎ (¬ (rom ≡ 0) × (new.b.objects ≡ old.b.objects))
     pub runs : Runs old new NoVariable λ it known now.
         (mark : Option ℕ) (target : ℕ) (image : Mir.Bytes)
-        → (room ≡ 0 → target ≡ start_of it (length old.b.objects))
+        → (rom ≡ 0 → target ≡ start_of it (length old.b.objects))
         → Goes old new it known now
-            (filling old new ty room it mark target)
+            (filling old new ty rom it mark target)
             (λ regs bytes.
               Needs it now image regs bytes
-              × (IsGiven ty room → IsFree it now room mark target ty.size regs bytes))
+              × (IsGiven ty rom → IsFree it now rom mark target ty.size regs bytes))
             (Holds it now new result target image)
 
 abbrev pub Settles :
-    (old new : Lowerer) → Written-Type → (words : Datum) (room : ℕ) (result : Datum) → Type 1
-Settles old new ty words room result = Lowers old new (
-    (words.ty.size ≡ ty.size) × IsThere old words × IsWord old room
-    → Lodges old new ty room result λ it now image. Holds it now old words 0 image)
+    (old new : Lowerer) → Written-Type → (words : Datum) (rom : ℕ) (result : Datum) → Type 1
+Settles old new ty words rom result = Lowers old new (
+    (words.ty.size ≡ ty.size) × IsThere old words × IsWord old rom
+    → Lodges old new ty rom result λ it now image. Holds it now old words 0 image)
 
 abbrev pub IsLodged : Written-Type → Passing → Type 0
 IsLodged ty way = ¬ (way ≡ Passing.Address) × (ty.form ≡ Form.Memory)
 
 abbrev pub ReceivesResult :
-    (old new : Lowerer) → Written-Type → Passing → (word room : ℕ) (result : Datum) → Type 1
-ReceivesResult old new ty way word room result =
+    (old new : Lowerer) → Written-Type → Passing → (word rom : ℕ) (result : Datum) → Type 1
+ReceivesResult old new ty way word rom result =
     (¬ (IsLodged ty way) × Receives old new ty way word result)
     ⊎ (IsLodged ty way
         × Lowers old new (
-            IsComing old (record ty { form = Form.Words }) way word × IsWord old room
-            → Lodges old new ty room result λ it now image. BringsWords it now ty.size word image))
+            IsComing old (record ty { form = Form.Words }) way word × IsWord old rom
+            → Lodges old new ty rom result λ it now image. BringsWords it now ty.size word image))
 
 -- ## The parameters
 

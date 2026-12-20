@@ -9,7 +9,7 @@ from Rattle.core.specs.Lemmas.Unsafe.Allocator.Prefix {𝓁} use
     Extends, some_bytes, starting, starting_in, starting_longer, starting_out, starting_shorter
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
     bytes_join, bytes_split, bytes_unjoin, in_back, joined, joined_are_bytes
-from Rattle.heap.crate.proofs.Alloc.Laws {𝓁} use cut_at, link_fits
+from Rattle.heap.crate.profs.Alloc.Laws {𝓁} use cut_at, link_fits
 from Rattle.heap.specs.Alloc use IsMappedIn, at_address, between, header_for
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
@@ -28,11 +28,11 @@ from RattleSep.Places.Laws {𝓁} use raw_bytes_of
 from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use header
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc', assuming, comm, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from std.List use [], ◌∷◌
@@ -91,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   gap_spans p low high =
       some_bytes _ _
       ⨾ for_each λ z.
-        choosing _ z
+        chosing _ z
           (alone ⨾ mono itself (assuming _ _ _ (second _ ⨾ raw_bytes_of _ _ z.0 λ i _. z.1 i)))
 
   abbrev link_at : Pointer → (address to : ℕ) → Assertion
@@ -104,10 +104,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   link_spans p address to = for_each λ b. for_each λ is.
       let e : type_size raw_pointer_type ≡ address + type_size raw_pointer_type - address = omega in
       let sized = λ (n : ℕ). bytes_at whole (at_address p address) n b in
-      choosing _ (b, is.are_bytes)
+      chosing _ (b, is.are_bytes)
         (along sized e
           ⨾ alone
-          ⨾ mono itself (assuming _ _ _ (second _ ⨾ along sized (sym e) ⨾ choosing _ b (give is))))
+          ⨾ mono itself (assuming _ _ _ (second _ ⨾ along sized (sym e) ⨾ chosing _ b (give is))))
 
   both_span : {P Q : Assertion} (p : Pointer) (low middle high : ℕ)
       → low ≤ middle × middle ≤ high
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "back" ] [ "back", "second" ] itself
     have [ "front", "back" ] [ "all" ] (runs_join p low middle high order.0 order.1 a.0 b.0)
     exact [ "all", "first", "second" ] (
-        choosing _ (joined (middle - low) a.0 b.0, joined_are_bytes (middle - low) a.0 b.0 a.1 b.1)
+        chosing _ (joined (middle - low) a.0 b.0, joined_are_bytes (middle - low) a.0 b.0 a.1 b.1)
           (mono itself (
             assuming _ _ _ (
               by do
@@ -236,7 +236,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           })
       have [ "front", "back" ] [ "all" ] (runs_join p start p.address end above inside a.0 b.0)
       exact [ "all", "way" ] (
-          choosing _ (all, has_block)
+          chosing _ (all, has_block)
             (mono itself (
               assuming _ _ _ (
                 mono itself (runs_unjoin p start p.address end above inside a.0 b.0)

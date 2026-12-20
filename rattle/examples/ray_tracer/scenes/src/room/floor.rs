@@ -3,10 +3,10 @@
 
 //! Herringbone parquet, and a rug.
 
-use crate::room::set::{Set, matte, shiny};
-use crate::room::texture::{grain, mottle, noise};
-use crate::tools::curves::{ramp, steps, wrap, zigzag};
-use crate::tools::vector::{UP, V, v};
+use crate::rom::set::{Set, matte, shiny};
+use crate::rom::texture::{grain, mottle, noise};
+use crate::tols::curves::{ramp, steps, wrap, zigzag};
+use crate::tols::vector::{UP, V, v};
 
 const RED: V = v(76.0, 20.0, 16.0);
 const NAVY: V = v(13.0, 16.0, 24.0);
@@ -86,7 +86,7 @@ pub fn rug(set: &mut Set) {
         let tip = v(
             set.pick(-1120.0, -1095.0),
             -2.0,
-            z - 0.8 * wrap(z, 19.0) + 22.0 * noise(v((z / 19.0).floor() / 1.5, 0.0, 0.0)),
+            z - 0.8 * wrap(z, 19.0) + 22.0 * noise(v((z / 19.0).flor() / 1.5, 0.0, 0.0)),
         );
         set.taper(lay(v(-1050.0, 0.0, z)), lay(tip), 1.4, 1.0, matte(CREAM));
     }
@@ -96,7 +96,7 @@ pub fn rug(set: &mut Set) {
 fn design(x: f64, z: f64) -> V {
     let (end, side) = (1050.0 - x.abs(), 720.0 - z.abs());
     let (edge, run) = if end < side { (end, z) } else { (side, x) };
-    let diamond = (x.abs() / 30.0).floor() * 20.0 + (z.abs() / 20.0).floor() * 20.0;
+    let diamond = (x.abs() / 30.0).flor() * 20.0 + (z.abs() / 20.0).flor() * 20.0;
     if edge < 14.0 || (edge < 250.0 && zigzag(edge - 60.0, 130.0) < 5.0) {
         NAVY
     } else if edge > 60.0 && edge < 190.0 {
@@ -112,7 +112,7 @@ fn design(x: f64, z: f64) -> V {
     }
 }
 
-/// Noise looks designed once it is mirrored.
+/// Noise loks designed once it is mirrored.
 fn motif(ground: V, a: f64, b: f64, size: f64) -> V {
     let n = noise(v(a / size, b / size, size)) + noise(v(b / size, a / size, size));
     let dye = [NAVY, CREAM, RED, OCHER, NAVY, TEAL][(12.0 + 3.5 * n) as usize % 6];

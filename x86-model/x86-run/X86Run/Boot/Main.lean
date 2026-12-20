@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86Run.Boot.Image
-import X86Run.Boot.Turn
+import X86Run.Bot.Image
+import X86Run.Bot.Turn
 import X86Run.Run.Names
 
-/-! Booting a kernel: options, the console and the loop. -/
-namespace X86.Boot
+/-! Boting a kernel: options, the console and the lop. -/
+namespace X86.Bot
 
-def usage : String := "usage: x86-run --boot KERNEL [OPTIONS]
+def usage : String := "usage: x86-run --bot KERNEL [OPTIONS]
   KERNEL         a 64-bit Linux vmlinux or bzImage
   --initrd FILE  an initial RAM disk (a cpio archive)
   --append TEXT  text added to the kernel's command line
@@ -20,8 +20,8 @@ def usage : String := "usage: x86-run --boot KERNEL [OPTIONS]
 structure Options where
   board : Board := ⟨.intel, 0, 64⟩
   initrd : Option String := none
-  command : String := "console=ttyS0 noapic reboot=t panic=-1"
-  fast : Bool := true
+  command : String := "console=ttyS0 noapic rebot=t panic=-1"
+  fast : Bol := true
   steps : Option Nat := none
 
 /-- Skips a read of AMD's chipset in device memory, which the model does not have. -/
@@ -69,12 +69,12 @@ def script : Console := fun now quiet limit => do
   return some (if line.isEmpty then [4] else line, ready)
 
 /-- A VMX guest that is shut down does not count while other processors run. -/
-def Reached.faulted (x : Reached cfg Start) : Bool :=
+def Reached.faulted (x : Reached cfg Start) : Bol :=
   x.state.machine.outcome == .shutdown || (List.finRange n).any fun i =>
     (x.core i).outcome == .shutdown && !(x.core i).regs.virt.mode matches .vmxGuest _
 
 /-- A processor is stuck or shut down, or all have stopped and no device can wake one. -/
-def Reached.over (x : Reached cfg Start) : Bool :=
+def Reached.over (x : Reached cfg Start) : Bol :=
   match x.state.machine.outcome with
   | .running => x.faulted
   | .halted =>
@@ -82,7 +82,7 @@ def Reached.over (x : Reached cfg Start) : Bool :=
       !(List.finRange n).any fun i => x.wired i && !(x.core i).ignores (.fixed 0xFF .edge)
   | _ => true
 
-partial def loop (console : Console) (steps : Option Nat) (x : Reached cfg Start)
+partial def lop (console : Console) (steps : Option Nat) (x : Reached cfg Start)
     (quiet shown : Nat) : IO (Reached cfg Start) := do
   let (x, idle) := x.round
   let serial := x.devices.serial
@@ -92,18 +92,18 @@ partial def loop (console : Console) (steps : Option Nat) (x : Reached cfg Start
   let halted := x.state.machine.outcome == .halted && x.devices.acknowledge.isNone
   -- A busy kernel may mask the serial port for a moment.
   let quiet := if new.isEmpty && (serial.listens || !(halted || idle)) then quiet else x.time
-  let limit := if halted then x.soonest
-    else if idle then x.soonest.getD (x.time + if serial.listens then hertz / 100 else 0)
+  let limit := if halted then x.sonest
+    else if idle then x.sonest.getD (x.time + if serial.listens then hertz / 100 else 0)
     else x.time
   let limit := if serial.listens then limit else limit.map (min (x.time + hertz))
   let some (typed, time) ← console x.time quiet limit | return x
-  loop console steps { x.type typed with time := max time x.time }
+  lop console steps { x.type typed with time := max time x.time }
     (if typed.isEmpty then quiet else time) serial.written
 
 /-- The run of a board, from its reset. -/
-def run (b : Board) (_ : b.Exact) (files : Files) (fast : Bool) (steps : Option Nat)
+def run (b : Board) (_ : b.Exact) (files : Files) (fast : Bol) (steps : Option Nat)
     (console : Console) : IO (Reached b.config (· = b.start files)) :=
-  loop console steps (quiet := 0) (shown := 0)
+  lop console steps (quiet := 0) (shown := 0)
     { state := .of (b.reset (.const 0)) (b.memory files), reachable := ⟨_, rfl, .start⟩
       memo := .replicate (if fast then 2 ^ 21 else 0) none }
 
@@ -120,7 +120,7 @@ status. -/
 def report (text : String) : BaseIO Unit := discard (IO.eprintln text).toBaseIO
 
 open User.Runner (hex) in
-def boot (kernel : String) (o : Options) : IO UInt8 := do
+def bot (kernel : String) (o : Options) : IO UInt8 := do
   let b := o.board
   let .isTrue ok := (inferInstance : Decidable b.Check)
     | throw (.userError "internal error: the board isn't a valid configuration")
@@ -135,7 +135,7 @@ def boot (kernel : String) (o : Options) : IO UInt8 := do
   let (text, status) : String × UInt8 := match x.state.machine.outcome with
     | .stuck _ => ("stuck", 125)
     | _ =>
-      if x.faulted then ("ended by a triple fault (a reboot or panic)", 1)
+      if x.faulted then ("ended by a triple fault (a rebot or panic)", 1)
       else (if x.over then "halted" else "stopped as asked", 0)
   report s!"x86-run: {text} after {x.count} instructions"
   if status != 0 || !x.over then
@@ -153,7 +153,7 @@ def main (args : List String) : IO Unit := do
     if kernel.startsWith "-" then throw (.userError usage)
     for file in kernel :: options.initrd.toList do
       unless ← System.FilePath.pathExists file do throw (.userError s!"{file} does not exist")
-    boot kernel options
+    bot kernel options
   catch e => report s!"x86-run: {e}" *> pure 125
 
-end X86.Boot
+end X86.Bot

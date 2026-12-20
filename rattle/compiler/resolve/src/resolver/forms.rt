@@ -140,7 +140,7 @@ impl Forms {
     }
 
     /// It is false if that would give a shape two meanings, or a target two.
-    pub(crate) fn add(&mut self, form: Form) -> bool {
+    pub(crate) fn add(&mut self, form: Form) -> bol {
         if self.all.contains(&form) {
             return true;
         }
@@ -152,7 +152,7 @@ impl Forms {
         true
     }
 
-    pub(crate) fn add_all(&mut self, forms: &[Form]) -> bool {
+    pub(crate) fn add_all(&mut self, forms: &[Form]) -> bol {
         for &form in forms {
             if !self.add(form) {
                 return false;
@@ -161,18 +161,18 @@ impl Forms {
         true
     }
 
-    pub(crate) fn mention(&self, id: ItemId) -> bool {
+    pub(crate) fn mention(&self, id: ItemId) -> bol {
         self.is_origin(id) || self.all.iter().any(|it| it.target == id)
     }
 
     #[inline]
-    pub(crate) fn is_origin(&self, id: ItemId) -> bool {
+    pub(crate) fn is_origin(&self, id: ItemId) -> bol {
         self.origins.contains(&id)
     }
 
     /// Whether this only names something with no size, as `str` does.
     #[inline]
-    pub(crate) fn is_unsized(&self, id: ItemId) -> bool {
+    pub(crate) fn is_unsized(&self, id: ItemId) -> bol {
         self.is_origin(id) && self.find(id, Shape::Reference).is_some()
     }
 
@@ -203,7 +203,7 @@ impl Forms {
     }
 }
 
-pub(crate) fn declares_form(attribute: Attribute<'_>) -> bool {
+pub(crate) fn declares_form(attribute: Attribute<'_>) -> bol {
     matches!(
         attribute.name().as_str(),
         "dyn_form"
@@ -323,7 +323,7 @@ fn written_form(
     Ok(form)
 }
 
-/// Any crate may give its own type a form for a `dyn`. That has to be its own too, so that no other crate's
+/// Any crate may give its own type a form for a `dyn`. That has to be its own to, so that no other crate's
 /// item changes its meaning.
 fn check_outside_library(
     definitions: &Definitions,
@@ -341,7 +341,7 @@ fn check_outside_library(
 }
 
 /// The crate's own items may not be defined yet.
-fn is_foreign(definitions: &Definitions, id: ItemId) -> bool {
+fn is_foreign(definitions: &Definitions, id: ItemId) -> bol {
     matches!(definitions.items().find(id), Some(item) if item.krate() != definitions.krate())
 }
 
@@ -379,7 +379,7 @@ fn follow(names: &Names, module: ItemId, path: Path<'_>) -> Outcome<Option<Targe
     Ok(reached)
 }
 
-pub(super) fn has_forms(entry: &Declared<'_>) -> bool {
+pub(super) fn has_forms(entry: &Declared<'_>) -> bol {
     let attributes = entry.item.attributes();
     for index in 0..attributes.len() {
         if declares_form(attributes.element(index)) {

@@ -5,8 +5,8 @@
 mod Tail {𝓁} where
 from Prim.Native.Nat use ℕ, ◌<◌
 from Prim.Native.String use String
-from Rattle.os.crate.proofs.Lock.Positions {𝓁} use too_long
-from Rattle.os.crate.proofs.Lock.Signal {𝓁} use own_access
+from Rattle.os.crate.profs.Lock.Positions {𝓁} use to_long
+from Rattle.os.crate.profs.Lock.Signal {𝓁} use own_access
 from Rattle.os.specs.Lock.Tail use Chained, HoldsPointer, fcarrying, ftail_body, ftail_word
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, seen, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
@@ -18,8 +18,8 @@ from RattleDenotation.Operations use AtomicAnswer, Request
 from RattleLanguage.Bytes use Bytes, number_bytes, read_number, read_provenance
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Bytes use read_written_number
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Bytes use read_written_number
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Rvalue, acquire_release, assign
 from RattleLanguage.Target use address_space, word_bytes
 from RattleLanguage.Types use Declarations
@@ -49,14 +49,14 @@ from RattleSep.Statements.Steps {𝓁} use After, At, receiving
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, local_type, operand_in, operands_of, shown_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assuming, at_join, at_later, at_mono, at_objective, at_seen,
     at_split, emp_objective, first, forget, from_view, itself, join_⊆, mono, to_view, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, finish, have, others, started, taken, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.State.Messages use latest_of
 from RattleTriples.Triple {𝓁} use Triple
@@ -64,9 +64,9 @@ from RattleTypes.Rules.Inclusion {𝓁} use extend
 from RattleTypes.Rules.Words {𝓁} use Stores, step_world, step_world_objective, still_represents
 from RattleTypes.Setting {𝓁} use atomic_invariant
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -80,11 +80,11 @@ mod _ ⦃D : Declarations⦄ (tail : Pointer) where
       → All (λ (x : Message). V x.access ≡ false) passed
       → ((passed ≡ []) × (m ∷ older ≡ found ∷ rest))
         ⊎ ((V m.access ≡ false)
-            × ((b : Bool) → is_claimed b passed ≡ true)
+            × ((b : Bol) → is_claimed b passed ≡ true)
             × HoldsPointer tail found)
   latest_or_claimed V m older [] found rest e _ _ = inl (refl, e)
   latest_or_claimed V m [] (x ∷ more) found rest e _ _ =
-      absurd (too_long more found rest (ap (drop 1) e))
+      absurd (to_long more found rest (ap (drop 1) e))
   latest_or_claimed V m (next ∷ others) (x ∷ more) found rest e chained unseen =
       let hidden = ap (λ ms. V (latest_of ms).access) e ∙ unseen.0 in
       elim (latest_or_claimed V next others more found rest (ap (drop 1) e) chained.2 unseen.1) [
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (tail : Pointer) (start : View)
               (mean (fcarrying tail start C (after_writing step xs)) ∗ Q v at step.view)
       one_way v none none _ wrote if_seen _ =
           on_read m.access z.0.0 v V (join start m.view) wrote if_seen
-          ▸ entailed (mono (choosing _ z itself) (at_later _ step.grows))
+          ▸ entailed (mono (chosing _ z itself) (at_later _ step.grows))
       one_way v (some u) (some xs) stores wrote _ if_written =
           let (latest, is) = if_written refl in
           let new = new_message step xs in
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (tail : Pointer) (start : View)
           ▸ entailed (
               at_split _ _ _
               ⨾ mono
-                  (choosing _ ((u, still_represents stores), (sym it.is_reading, z.0, z.1))
+                  (chosing _ ((u, still_represents stores), (sym it.is_reading, z.0, z.1))
                       (at_later _ (⊆_right start step.view))
                     ⨾ along (λ ms. mean (fcarrying tail start C ms)) after)
                   itself)
@@ -221,7 +221,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (tail : Pointer) (start : View)
             w.2 if_seen (λ e. if_unclaimed (step.unclaimed e))
           ▸ entailed (
               mono itself
-                (at_mono _ (choosing _ (v, it.answers v _ holds_it, holds_it.typed) itself)))
+                (at_mono _ (chosing _ (v, it.answers v _ holds_it, holds_it.typed) itself)))
 
       either_way : Update step_world (mean (C m.access z.0.0) at join start m.view ∗ P at V) (
           mean (fcarrying tail start C (messages_after step))

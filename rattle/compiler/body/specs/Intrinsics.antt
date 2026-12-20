@@ -11,7 +11,7 @@ from RattleLanguage.Syntax use
     AbortKind, BinaryOp, Body, Local, Operand, TermIndex, TraitId, Ty, UnaryOp, WideOp, assign,
     skip, table_part, ◌⨾◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -23,7 +23,7 @@ pub data OnLanes : Type 0 where
 
 pub data Intrinsic : Type 0 where
   size_of align_of uninit retype forget load store drop_in_place : Intrinsic
-  bit_cast truncating_cast saturating_cast rounding_cast choose_bits mul_add : Intrinsic
+  bit_cast truncating_cast saturating_cast rounding_cast chose_bits mul_add : Intrinsic
   load_unaligned store_unaligned select_one reread hide : Intrinsic
   -- A witness's table, and whether two tables are of one witness.
   table_of is_same : Intrinsic
@@ -45,7 +45,7 @@ abbrev pub nothing : Mir.Rvalue
 nothing = Mir.operand (Mir.constant Mir.unit 0)
 
 -- Any crate can pick an atomic's type, and MIR has none for these.
-abbrev pub has_atomics : Ty → Bool
+abbrev pub has_atomics : Ty → Bol
 has_atomics Mir.unit = false
 has_atomics (Mir.float _) = false
 has_atomics (Mir.maybe_nan _) = false
@@ -54,11 +54,11 @@ has_atomics (Mir.int Mir.u128) = false
 has_atomics (Mir.int Mir.i128) = false
 has_atomics _ = true
 
--- A fetch takes no pointer, and a sum takes no `bool`.
+-- A fetch takes no pointer, and a sum takes no `bol`.
 abbrev pub if_typed : Mir.Intrinsic → Option Mir.Intrinsic
 if_typed (Mir.fetch _ _ Mir.raw_pointer) = none
 if_typed (Mir.fetch _ _ Mir.non_null) = none
-if_typed (Mir.fetch (Mir.add _) _ Mir.bool) = none
+if_typed (Mir.fetch (Mir.add _) _ Mir.bol) = none
 if_typed it = some it
 
 abbrev pub bits_of : Operand → Option ℕ
@@ -139,8 +139,8 @@ mod _ (drop_trait : TraitId) (cursor to : Local) where
   expand bit_cast [ (from, _), (ty, _) ] [ value ] = gives (Mir.bit_cast from ty value)
   expand rounding_cast [ (from, _), (ty, _) ] [ value ] =
       gives (Mir.rounding_cast Mir.strict from ty value)
-  expand choose_bits ((Mir.maybe_nan format, _) ∷ _) [ value ] =
-      gives (Mir.choose_bits format value)
+  expand chose_bits ((Mir.maybe_nan format, _) ∷ _) [ value ] =
+      gives (Mir.chose_bits format value)
   expand size_from _ [ table ] = gives (Mir.size_from (table_part table 0))
   expand align_from _ [ table ] = gives (Mir.align_from (table_part table 0))
   expand drop_from _ [ table, target ] = drops (table_part table 1) target

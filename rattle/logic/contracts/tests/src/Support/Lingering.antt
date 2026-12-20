@@ -2,11 +2,11 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Showing that a thread is left behind. After a finite run `main` has returned, and the only other
--- thread goes round a loop.
+-- thread goes round a lop.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from RattleContractsTests.Support.Endless.Control use
-    Activation, IfSome, IsRoot, enters, next_is_root, node_at, tree_at
+    Activation, IfSome, IsRot, enters, next_is_rot, node_at, tree_at
 from RattleContractsTests.Support.Stalling use Spins, next_call
 from RattleContractsTests.Support.Turns use at_top, beginning, begins_there, both_true, is_done
 from RattleDenotation.Operations use Call, Invocation, Op, for_frame, reserve
@@ -17,9 +17,9 @@ from RattleMachine.Fairness use HasTurn, access_count, missed_writes, mover
 from RattleMachine.Machine use
     State, Step, Steps, first_step, halted, has_ended, has_returned, is_asleep, is_blocked, moves,
     no_steps, pauses, running, schedules
-from RattleMachine.Proofs.Fairness use EndlessRun, as_run
-from RattleMachine.Proofs.Messages use NoneBelow
-from RattleMachine.Thread use Caller, Computation, Thread, at_node, calls, chooses, reserves
+from RattleMachine.Profs.Fairness use EndlessRun, as_run
+from RattleMachine.Profs.Messages use NoneBelow
+from RattleMachine.Thread use Caller, Computation, Thread, at_node, calls, choses, reserves
 from RattleMachine.World use World
 from RattleMachineTests.Deadlock use Point, Turns, at_script, state_at, take_turns
 from RattleMachineTests.Run use first_memory, live, thread_of
@@ -27,9 +27,9 @@ from RattleMachineTests.Script use no_scripts
 from RattleMemory.Memory use ThreadId
 from RattleSep.Conclusion use
     GoesQuiet, Guarantee, Guarantees, MainHasReturned, is_excused, may_hang, sets_back
-from RattleTrees.Tree use Node, choose, fin, op, root, ◌⊕◌
+from RattleTrees.Tree use Node, chose, fin, op, rot, ◌⊕◌
 from RattleTriples.Outside use Outside
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -75,12 +75,12 @@ mod _ (program : Program) (outside : Outside) where
   earlier (first_step {a = halted _ _} (pauses _) rest) it = earlier rest it
 
   abbrev spinning : Activation → List Caller → Thread
-  spinning a = at_node (choose (fin 0) λ _. tree_at a)
+  spinning a = at_node (chose (fin 0) λ _. tree_at a)
 
   mod _ (w : World) (main : Thread) (awake : is_asleep w 1 ≡ false) (up : is_asleep w 0 ≡ false)
       (returned : has_returned main ≡ true) where
     beside_spinner : (a : Activation) (callers : List Caller)
-        → choose (fin 0) (λ _. tree_at a) ≡ root (tree_at a)
+        → chose (fin 0) (λ _. tree_at a) ≡ rot (tree_at a)
         → Lingers (running [ main, spinning a callers ] w)
     beside_spinner a callers again =
         let other = spinning a callers in
@@ -92,7 +92,7 @@ mod _ (program : Program) (outside : Outside) where
         let round =
           subst (λ top. Round (at_node top callers)) (sym again)
             (schedules [ main, other ] w 1 other refl awake
-                (moves (chooses (fin 0) (λ _. tree_at a) callers (0, native.Nat.zero-lt-suc 0))),
+                (moves (choses (fin 0) (λ _. tree_at a) callers (0, native.Nat.zero-lt-suc 0))),
               refl, refl, refl) in
         record {
           run = record { threads = λ _. [ main, other ]; world = λ _. w; step = λ _. round.0 };
@@ -113,7 +113,7 @@ mod _ (program : Program) (outside : Outside) where
         }
 
 mod _ (program : Program) (main : Invocation) (turns : Turns) where
-  abbrev pub is_left : World → (first : Thread) → Bool
+  abbrev pub is_left : World → (first : Thread) → Bol
   is_left w first = not (is_asleep w 1) && (not (is_asleep w 0) && has_returned first)
 
   abbrev pub left_at : Point program → Option Invocation
@@ -128,12 +128,12 @@ mod _ (program : Program) (main : Invocation) (turns : Turns) where
       × (left_at (take_turns program turns (beginning program main)).0 ≡ some i)
 
   mod _ {κ} (g : Guarantee {κ}) (i : Invocation) (spins : Spins program i) where
-    rooted : {n : Node (Op ⊕ Call) Value Activation} (a : Activation)
+    roted : {n : Node (Op ⊕ Call) Value Activation} (a : Activation)
         → node_at a ≡ some n
-        → IsRoot (tree_at a) n
-    rooted a found =
-        subst (IfSome (IsRoot (tree_at a))) found
-          (next_is_root a.context a.function 100 a.script a.frames)
+        → IsRot (tree_at a) n
+    roted a found =
+        subst (IfSome (IsRot (tree_at a))) found
+          (next_is_rot a.context a.function 100 a.script a.frames)
 
     by_other : (w : World) (first : Thread)
         → is_left w first ≡ true
@@ -155,17 +155,17 @@ mod _ (program : Program) (main : Invocation) (turns : Turns) where
             (schedules [ first, at_node (op (inr j) next) callers ] w 1 _ refl awake
               (moves (calls j next callers)))
             (no_steps _))
-          (subst At (rooted spins.entry spins.reserves_first ∙ ap root entered) (
+          (subst At (roted spins.entry spins.reserves_first ∙ ap rot entered) (
             earlier program g.outside
               (first_step
                 (schedules [ first, at_node (op (inl (reserve for_frame)) framed) (next ∷ callers) ]
                   w 1 _ refl awake (moves (reserves for_frame framed (next ∷ callers))))
                 (no_steps _))
-              (subst At (rooted spins.framed spins.first_round) (
+              (subst At (roted spins.framed spins.first_round) (
                 beside_spinner program g.outside w first awake (is_false (is_asleep w 0) two)
-                  returned spins.top (next ∷ callers) (rooted spins.top spins.next_round)))))
+                  returned spins.top (next ∷ callers) (roted spins.top spins.next_round)))))
       where
-        is_false : (b : Bool) → not b ≡ true → b ≡ false
+        is_false : (b : Bol) → not b ≡ true → b ≡ false
         is_false b h = grind
     by_other _ _ _ _ e = absurd (none-ne-some i e)
 

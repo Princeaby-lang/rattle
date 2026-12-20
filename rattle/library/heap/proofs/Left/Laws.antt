@@ -6,11 +6,11 @@ from RattleGenerated.Prelude use ThisTarget
 mod Laws {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌
 from Prim.Native.String use String
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use below_lend, below_out
-from Rattle.heap.crate.proofs.Laws.Fields {𝓁} use masked, masked_field
-from Rattle.heap.crate.proofs.Laws.Shares {𝓁} use backs_segment, words_twice
-from Rattle.heap.crate.proofs.Segment.Statuses {𝓁} use count_changed, status_elsewhere, status_here
-from Rattle.heap.crate.proofs.Page.Laws {𝓁} use blocks_page
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use below_lend, below_out
+from Rattle.heap.crate.profs.Laws.Fields {𝓁} use masked, masked_field
+from Rattle.heap.crate.profs.Laws.Shares {𝓁} use backs_segment, words_twice
+from Rattle.heap.crate.profs.Segment.Statuses {𝓁} use count_changed, status_elsewhere, status_here
+from Rattle.heap.crate.profs.Page.Laws {𝓁} use blocks_page
 from Rattle.heap.specs.Basics use has_flag, has_size, token
 from Rattle.heap.specs.Layout use
     IsPage, Page, Segment, field, page_at, page_field, page_header, segment_field
@@ -29,18 +29,18 @@ from RattleLanguage.Value use Pointer
 from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Formula {𝓁} use Formula
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Obtaining use learn
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assuming, comm, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -60,17 +60,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → mean (entries Φ 0 count p)
         ⊢ exists λ (z : (left : ℕ) × left < count). mean (entries Φ 0 (suc z.0) p)
   some_left Φ zero p not_null = for_each λ e. absurd (not_null e)
-  some_left Φ (suc count) p _ = choosing _ (count, omega) itself
+  some_left Φ (suc count) p _ = chosing _ (count, omega) itself
 
-  pub taken_off : (p : Pointer) → room Block p ∗ mean (abandoned p) ⊢ mean (waits (masked p))
+  pub taken_off : (p : Pointer) → rom Block p ∗ mean (abandoned p) ⊢ mean (waits (masked p))
   taken_off p = by do
     from [ "unstacked", "segment" ]
     (e, is) ← obtain "segment" itself
     have [ "segment" ] [ "segment", "link" ] itself
-    have [ "unstacked" ] [ "unstacked" ] (along (room Block) is)
+    have [ "unstacked" ] [ "unstacked" ] (along (rom Block) is)
     valid ← learn [ "segment" ] (first _ ⨾ backs_segment e.segment)
     exact [ "segment", "unstacked", "link" ]
-        (choosing _ (e, ap masked is ∙ masked_field valid 1 refl) itself)
+        (chosing _ (e, ap masked is ∙ masked_field valid 1 refl) itself)
 
   pub at_page : (P : Page) (s : Segment) (j : ℕ) → IsAt P s j → page_header s j ≡ page_at P
   at_page P s j (in_segment, at_index) i = page_header (sym in_segment i) (sym at_index i)
@@ -86,7 +86,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let rest = [ "link", "pointers", "sizes", "flags", "bytes", "start", "shift" ]
     from [ "link", "pointers", "sizes", "flags", "bytes", "start", "alive", "shift" ]
     exact ("alive" ∷ rest) (
-        choosing _ (suc j) (
+        chosing _ (suc j) (
           mono itself (
             assuming _ _ _ (
               comm _ _
@@ -112,15 +112,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     z ← obtain "lists" itself
     have [ "lists" ] [ "1", "2", "3", "4", "5", "6", "new", "7", "start", "size", "shares" ] itself
     exact ("shares" ∷ inner) (
-        choosing _ z.0.capacity (
+        chosing _ z.0.capacity (
           mono itself (
             assuming _ _ _ (
               comm _ _
               ⨾ by do
                 from ("shares" ∷ inner)
                 have [ "1", "2", "3", "4", "5", "6", "new", "7", "start", "size", "shares" ]
-                    [ "lists" ] (choosing _ z itself ⨾ same (mean (lists P used)))
-                exact [ "bin", "mode", "used", "lists" ] (mono itself (choosing _ used itself))))))
+                    [ "lists" ] (chosing _ z itself ⨾ same (mean (lists P used)))
+                exact [ "bin", "mode", "used", "lists" ] (mono itself (chosing _ used itself))))))
 
   pub parked_lends : (s : Segment) (j : ℕ) → Lends s (mean (held s j parked))
   parked_lends s j = by do
@@ -133,7 +133,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let of = λ (x : Segment). alive (token x.atom (n + (1 + P.index)))
     have [ "alive" ] [ "alive" ] (along of at.0)
     exact [ "alive", "link", "words", "page", "life", "shift" ] (
-        choosing _ (n + (1 + P.index)) (
+        chosing _ (n + (1 + P.index)) (
           mono itself (
             assuming _ _ _ (
               comm _ _
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 from [ "alive", "link", "words", "page", "life", "shift" ]
                 have [ "alive" ] [ "alive" ] (along of (sym at.0))
                 have [ "page", "life", "alive", "shift" ] [ "page" ] (applied _)
-                exact [ "link", "words", "page" ] (mono itself (choosing _ (P, at) itself))))))
+                exact [ "link", "words", "page" ] (mono itself (chosing _ (P, at) itself))))))
 
   small_bin : (P : Page) → mean (in_bin P P.bin) ⊢ truth (P.bin < full)
   small_bin P = for_each λ fits. forget ⨾ give (omega fits.0.0)
@@ -155,7 +155,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     from [ "bin", "note", "rest" ]
     b ← obtain "note" itself
     exact [ "note", "bin", "rest" ] (
-        choosing _ b (
+        chosing _ b (
           mono itself (
             assuming _ _ _ (
               comm _ _
@@ -210,7 +210,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "slots", "slot" ] [ "slots" ] (applied _)
                 exact [ "backs", "used", "count", "size", "share", "backing", "slots" ] itself)))
 
-    -- All that it takes to read a parked page's count, room and bin.
+    -- All that it takes to read a parked page's count, rom and bin.
     pub parked_shares :
         e.status j ≡ parked
         → mean (segment e)
@@ -230,12 +230,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       small ← learn [ "page" ] (first _ ⨾ small_bin P)
       valid ←
           learn [ "page" ]
-            (second _ ⨾ for_each λ used. second _ ⨾ choosing _ used itself ⨾ blocks_page P)
+            (second _ ⨾ for_each λ used. second _ ⨾ chosing _ used itself ⨾ blocks_page P)
       n ← obtain "page" (left_apart P P.bin)
       have [ "page" ] [ "shares", "page" ] itself
       have [ "shares" ] [ "life", "share" ] itself
       exact ("copy" ∷ "life" ∷ kept) (
-          choosing _ (P, n, at, small, valid) (
+          chosing _ (P, n, at, small, valid) (
             mono itself (
               mono itself (
                 assuming _ _ _ (
@@ -244,7 +244,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     from ("life" ∷ kept)
                     have [ "page", "life", "share" ] [ "page" ] (applied _)
                     have [ "used", "held", "link", "words", "page" ] [ "slot" ] (
-                        mono itself (mono itself (mono itself (choosing _ (P, at) itself)))
+                        mono itself (mono itself (mono itself (chosing _ (P, at) itself)))
                         ⨾ along (λ x. mean (slot s j x)) (sym is_parked))
                     exact [ "segment", "slot" ] (applied _))))))
 
@@ -268,7 +268,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let there : (P.segment, P.index) ≡ (s, j) = λ i. (at.0 i, at.1 i)
       have [ "note" ] [ "note" ] (along of there)
       exact ("note" ∷ kept) (
-          choosing _ b (
+          chosing _ b (
             mono itself (
               assuming _ _ _ (
                 comm _ _
@@ -277,6 +277,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   have [ "note" ] [ "note" ] (along of (sym there))
                   have [ "bin", "note" ] [ "bin" ] (applied _)
                   have [ "used", "held", "link", "words", "bin", "page" ] [ "slot" ] (
-                      mono itself (mono itself (mono itself (choosing _ (P, at) itself)))
+                      mono itself (mono itself (mono itself (chosing _ (P, at) itself)))
                       ⨾ along (λ x. mean (slot s j x)) (sym is_parked))
                   exact [ "segment", "slot" ] (applied _)))))

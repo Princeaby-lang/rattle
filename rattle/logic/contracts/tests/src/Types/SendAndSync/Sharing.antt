@@ -37,16 +37,16 @@ from RattleOwnership.Formula.Forms {𝓁} use fplace
 from RattleOwnership.Model use Model, nil, number
 from RattleOwnership.Name {𝓁} use Name, concrete_of, fixed
 from RattleOwnership.Needs use Mark
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use mut, reference, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Shift {𝓁} use Alike
 from RattleOwnership.Values use pointer_of, raw_pointer_type, unit_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Places.Padding {𝓁} use pick_share
-from RattleSep.Places.Typing use bool_typed
+from RattleSep.Places.Typing use bol_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Effects {𝓁} use addressing, performing, pointing_to, starts_thread
 from RattleSep.Statements.Features use HasThreads
@@ -58,10 +58,10 @@ from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Permissions use Permissions
@@ -70,9 +70,9 @@ from RattleTypes.Builtin.Mutable {𝓁} use lend_mut, mut_close, mut_open
 from RattleTypes.Builtin.Owned {𝓁} use
     Alias, alias_in, data_out, invariant_type, place_in, scalar_in
 from RattleTypes.Builtin.Shared {𝓁} use
-    lend_shared, look_alias, look_mut, look_ref, read_close, read_open, ref_in, ref_out
+    lend_shared, lok_alias, lok_mut, lok_ref, read_close, read_open, ref_in, ref_out
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -221,13 +221,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
         update [ "pre" ] [ "content" ] (lend_mut _ m g [] T)
         γ ← obtain "content" itself
         returning refl
-        leaving [ "content" ] refl (choosing _ γ (first _ ⨾ alias_in _ _ (guard_alias T)))
+        leaving [ "content" ] refl (chosing _ γ (first _ ⨾ alias_in _ _ (guard_alias T)))
   sharing_proved _ _ (arc_deref_declared T m) =
       implementing follow [] (by_ref (Arc T) m (fown (Ref [] T) m)) nothing_known refl refl
         λ g τ t live _. do
           have [ "pre" ] [ "self" ] (ref_out [] (Arc T) m (ptr g))
-          update [ "self", "alive" ] [ "both" ] (look_alias τ m g (arc_alias T) live)
-          update [ "both" ] [ "view", "alive" ] (look_ref [] T τ m g live)
+          update [ "self", "alive" ] [ "both" ] (lok_alias τ m g (arc_alias T) live)
+          update [ "both" ] [ "view", "alive" ] (lok_ref [] T τ m g live)
           p ← obtain "view" itself
           have [ "view" ] [ "pointer", "content" ] itself
           update [ "pointer", "alive" ] [ "pointer" ] (read_open _ _ _ _ _ live)
@@ -241,8 +241,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
       implementing follow [] (by_ref (Arc T) m (fown (Arc T) m)) nothing_known refl refl
         λ g τ t live _. do
           have [ "pre" ] [ "self" ] (ref_out [] (Arc T) m (ptr g))
-          update [ "self", "alive" ] [ "both" ] (look_alias τ m g (arc_alias T) live)
-          update [ "both" ] [ "view", "alive" ] (look_ref [] T τ m g live)
+          update [ "self", "alive" ] [ "both" ] (lok_alias τ m g (arc_alias T) live)
+          update [ "both" ] [ "view", "alive" ] (lok_ref [] T τ m g live)
           p ← obtain "view" itself
           have [ "view" ] [ "pointer", "content" ] itself
           update [ "pointer", "alive" ] [ "pointer" ] (read_open _ _ _ _ _ live)
@@ -257,8 +257,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
         refl
         λ g τ t live _. do
           have [ "pre" ] [ "self" ] (ref_out [] (Guard T) (mut γ m) (ptr g))
-          update [ "self", "alive" ] [ "both" ] (look_alias τ (mut γ m) g (guard_alias T) live)
-          update [ "both" ] [ "view", "alive" ] (look_mut {α = []} T τ (mut γ m) g live ⊑_refl)
+          update [ "self", "alive" ] [ "both" ] (lok_alias τ (mut γ m) g (guard_alias T) live)
+          update [ "both" ] [ "view", "alive" ] (lok_mut {α = []} T τ (mut γ m) g live ⊑_refl)
           p ← obtain "view" itself
           have [ "view" ] [ "pointer", "content" ] itself
           update [ "pointer", "alive" ] [ "pointer" ] (read_open _ _ _ _ _ live)
@@ -287,7 +287,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
                       in_both (evidently λ _. refl)
                         (evidently {P = fown F m v} (any_value S.mark F m v is_send)))))
                   whole λ _ _. (refl, tt))
-            receiving refl refl (bool_typed began)
+            receiving refl refl (bol_typed began)
             returning refl
             leaving [] refl itself
   sharing_proved _ _ (start_declared w F m v) =
@@ -323,7 +323,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
           update [ "back", "bytes" ] [ "alive" ] (done_reading _ _)
           update [ "to", "alive" ] [ "opened", "to" ] (mut_open _ _ Byte γ (number 1) (ptr a) live)
           _ ← obtain "to" itself
-          storing "to" refl (first _ ⨾ points_room _ _ _)
+          storing "to" refl (first _ ⨾ points_rom _ _ _)
           have [ "to", "seen" ] [ "to" ] (place_in (number 7) a seen Byte)
           update [ "opened", "to" ] [ "_", "alive" ] (mut_close _ [] τ Byte γ (number 7) (ptr a))
           returning refl
@@ -396,6 +396,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G : HasGlob
                 partial_covers.fold
                 (alone
                   ⨾ mono (ref_out [] (Cell Byte) nil found)
-                      (choosing _ (number 1) (scalar_in _ (int u8 (pos 1)))))
+                      (chosing _ (number 1) (scalar_in _ (int u8 (pos 1)))))
           returning refl
           leaving [] refl itself

@@ -141,7 +141,7 @@ pub mod Injective where
 
 mod Irreducible where
   pub from mathlib.FieldTheory.Separable.Irreducible use separable
-  pub from mathlib.RingTheory.AdjoinRoot.Irreducible use exists_dvd-Monic-Irreducible_of_IsIntegral
+  pub from mathlib.RingTheory.AdjoinRot.Irreducible use exists_dvd-Monic-Irreducible_of_IsIntegral
 
 mod IsCoprime where
   pub from mathlib.RingTheory.Coprime.Basic.IsCoprime use dvd_of_dvd-mul_left, zero_right
@@ -180,10 +180,10 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use map-id, map-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map
   pub from mathlib.Algebra.Polynomial.Expand.Polynomial use
-      expand, expand-C, expand-X, map-expand, map-frobenius-expand, root_multiplicity-expand-pow
+      expand, expand-C, expand-X, map-expand, map-frobenius-expand, rot_multiplicity-expand-pow
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use IsUnit-iff_degree-eq-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      count-roots, roots, roots-X-sub-C, roots-pow
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      count-rots, rots, rots-X-sub-C, rots-pow
   pub from mathlib.FieldTheory.Separable.Polynomial use Separable
   unfoldable pub from mathlib.FieldTheory.Separable.Polynomial use Separableᵖ
 
@@ -205,7 +205,7 @@ mod Subtype where
 pub mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use fold
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.CharP.Lemmas use frobenius, iterate_frobenius
   pub from mathlib.Prelude.Base use mere
 
@@ -336,13 +336,13 @@ pub from PerfectRing use of_finite_of_is_reduced as PerfectRing-of_finite_of_is_
 pub mod Bijective where
   mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ (p : ℕ) where
     pub frobenius : ⦃sR : CommSemiring R⦄ ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄
-        → Bijective ⟦ Root.frobenius R p ⟧
+        → Bijective ⟦ Rot.frobenius R p ⟧
     unfolding mathlib.Algebra.CharP.Lemmas.frobenius DFunLike.coe pow_monoid_hom
     frobenius = PerfectRing.Bijective-frobenius
 
     pub iterate_frobenius :
         (n : ℕ) ⦃sR : CommSemiring R⦄ ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄
-        → Bijective ⟦ Root.iterate_frobenius R p n ⟧
+        → Bijective ⟦ Rot.iterate_frobenius R p n ⟧
     unfolding mathlib.Algebra.CharP.Lemmas.iterate_frobenius DFunLike.coe pow_monoid_hom
     iterate_frobenius n = PerfectRing.Bijective-frobenius
 
@@ -350,7 +350,7 @@ pub mod Injective where
   pub frobenius {ℓ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (p : ℕ) ⦃sR : CommSemiring R⦄ ⦃ecRp : ExpChar R p⦄
       ⦃prRp : PerfectRing R p⦄
-      → Injective ⟦ Root.frobenius R p ⟧
+      → Injective ⟦ Rot.frobenius R p ⟧
   unfolding Bijectiveᵖ ◌∧ᵖ◌
   frobenius R p = (out_and (Bijective.frobenius R p)).0
 
@@ -358,7 +358,7 @@ pub mod Surjective where
   pub frobenius {ℓ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (p : ℕ) ⦃sR : CommSemiring R⦄ ⦃ecRp : ExpChar R p⦄
       ⦃prRp : PerfectRing R p⦄
-      → Surjective ⟦ Root.frobenius R p ⟧
+      → Surjective ⟦ Rot.frobenius R p ⟧
   unfolding Bijectiveᵖ
   frobenius R p = (out_and (Bijective.frobenius R p)).1
 
@@ -651,7 +651,7 @@ pub mod PerfectField where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (PerfectField K)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (separable_of_irreducible : (f : K [X]) → Irreducible f → Polynomial.Separable f)
         → PerfectField K
@@ -779,18 +779,18 @@ pub mod PerfectField where
 
 pub mod Polynomial where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ where
-    pub roots-expand-pow-map-iterate_frobenius-le : (p n : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X])
-        → Multiset.map ⟦ iterate_frobenius R p n ⟧ (roots (⟦ expand R (p ^ n) ⟧ f))
-          ≤ p ^ n • roots f
+    pub rots-expand-pow-map-iterate_frobenius-le : (p n : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X])
+        → Multiset.map ⟦ iterate_frobenius R p n ⟧ (rots (⟦ expand R (p ^ n) ⟧ f))
+          ≤ p ^ n • rots f
     unfolding DFunLike.coe iterate_frobenius pow_monoid_hom
-    roots-expand-pow-map-iterate_frobenius-le p n f =
+    rots-expand-pow-map-iterate_frobenius-le p n f =
         let instance d = classical_eq {α = R} in
         Multiset.le_iff_count.1 λ r.
           by_em (∃ λ (s : R). r ≡ s ^ p ^ n)
             (λ h. obtain h λ s e.
-              rw (e, Multiset.count-nsmul (s ^ (p ^ n)) (p ^ n) (roots f), count-roots,
-                  ← root_multiplicity-expand-pow {R = R} {p = p} {n = n} {f = f} {r = s},
-                  ← count-roots {R = R}, Multiset.count-map,
+              rw (e, Multiset.count-nsmul (s ^ (p ^ n)) (p ^ n) (rots f), count-rots,
+                  ← rot_multiplicity-expand-pow {R = R} {p = p} {n = n} {f = f} {r = s},
+                  ← count-rots {R = R}, Multiset.count-map,
                   Multiset.count-eq-card-filter-eq {α = R} _ s)
                 (Multiset.card-le-card (
                   Multiset.monotone_filter_right _ λ a h'. enc (sym
@@ -803,39 +803,39 @@ pub mod Polynomial where
                       ∙ sym (Multiset.count-zero t)))
                 (Nat.zero-le _)
 
-    pub roots-expand-map-frobenius-le : (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X])
-        → Multiset.map ⟦ frobenius R p ⟧ (roots (⟦ expand R p ⟧ f)) ≤ p • roots f
-    roots-expand-map-frobenius-le p f = rw (← iterate_frobenius-one R p) (
+    pub rots-expand-map-frobenius-le : (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X])
+        → Multiset.map ⟦ frobenius R p ⟧ (rots (⟦ expand R p ⟧ f)) ≤ p • rots f
+    rots-expand-map-frobenius-le p f = rw (← iterate_frobenius-one R p) (
         subst
-          (λ m. Multiset.map ⟦ iterate_frobenius R p 1 ⟧ (roots (⟦ expand R m ⟧ f)) ≤ m • roots f)
-          (pow-one p) (roots-expand-pow-map-iterate_frobenius-le p 1 f))
+          (λ m. Multiset.map ⟦ iterate_frobenius R p 1 ⟧ (rots (⟦ expand R m ⟧ f)) ≤ m • rots f)
+          (pow-one p) (rots-expand-pow-map-iterate_frobenius-le p 1 f))
 
-    pub roots-expand-pow-image-iterate_frobenius-subset :
+    pub rots-expand-pow-image-iterate_frobenius-subset :
         (p n : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
         → Finset.image
             ⟦ iterate_frobenius R p n ⟧
-            (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f)))
-          ⊆ Multiset.to_finset (roots f)
-    roots-expand-pow-image-iterate_frobenius-subset p n f =
+            (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f)))
+          ⊆ Multiset.to_finset (rots f)
+    rots-expand-pow-image-iterate_frobenius-subset p n f =
         rw (Finset.image-to_finset,
-            ← Multiset.to_finset-nsmul (roots f) (p ^ n) (ne_of_gt (ExpChar.pow-pos R p n)))
+            ← Multiset.to_finset-nsmul (rots f) (p ^ n) (ne_of_gt (ExpChar.pow-pos R p n)))
           (Multiset.to_finset-subset.1 (Multiset.subset_of_le
-              (roots-expand-pow-map-iterate_frobenius-le p n f)))
+              (rots-expand-pow-map-iterate_frobenius-le p n f)))
 
-    pub roots-expand-image-frobenius-subset :
+    pub rots-expand-image-frobenius-subset :
         (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
-        → Finset.image ⟦ frobenius R p ⟧ (Multiset.to_finset (roots (⟦ expand R p ⟧ f)))
-          ⊆ Multiset.to_finset (roots f)
-    roots-expand-image-frobenius-subset p f =
+        → Finset.image ⟦ frobenius R p ⟧ (Multiset.to_finset (rots (⟦ expand R p ⟧ f)))
+          ⊆ Multiset.to_finset (rots f)
+    rots-expand-image-frobenius-subset p f =
         rw (← iterate_frobenius-one R p)
-          (rw (pow-one p) at (roots-expand-pow-image-iterate_frobenius-subset p 1 f))
+          (rw (pow-one p) at (rots-expand-pow-image-iterate_frobenius-subset p 1 f))
 
-    pub roots-expand-pow : {p n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
-        → roots (⟦ expand R (p ^ n) ⟧ f)
-          ≡ p ^ n • Multiset.map ⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ (roots f)
+    pub rots-expand-pow : {p n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
+        → rots (⟦ expand R (p ^ n) ⟧ f)
+          ≡ p ^ n • Multiset.map ⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ (rots f)
     unfolding DFunLike.coe RingEquiv.of_bijective iterate_frobenius iterate_frobenius_equiv
         pow_monoid_hom
-    roots-expand-pow {p} {n} {f} =
+    rots-expand-pow {p} {n} {f} =
         let instance d = classical_eq {α = R} in
         Multiset.ext' λ r.
           let e : ((r ^ p ^ n) ≡ᵖ◌)
@@ -847,97 +847,97 @@ pub mod Polynomial where
                   λ h.
                     in_eq
                       ((RingEquiv.eq_symm_apply (iterate_frobenius_equiv R p n)).0 (out_eq h))) in
-          rw (count-roots, root_multiplicity-expand-pow {R = R} {p = p} {n = n} {f = f} {r = r},
-              ← count-roots, Multiset.count-nsmul {α = R}, Multiset.count-map,
+          rw (count-rots, rot_multiplicity-expand-pow {R = R} {p = p} {n = n} {f = f} {r = r},
+              ← count-rots, Multiset.count-nsmul {α = R}, Multiset.count-map,
               Multiset.count-eq-card-filter-eq {α = R})
             (ap
               (λ P.
                 p ^ n
                 * Multiset.card
-                    (Multiset.filter P ⦃dp = λ a. Classical.prop_decidable (P a)⦄ (roots f)))
+                    (Multiset.filter P ⦃dp = λ a. Classical.prop_decidable (P a)⦄ (rots f)))
               e)
 
-    pub roots-expand : {p : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
-        → roots (⟦ expand R p ⟧ f)
-          ≡ p • Multiset.map ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ (roots f)
-    roots-expand {p} {f} =
+    pub rots-expand : {p : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
+        → rots (⟦ expand R p ⟧ f)
+          ≡ p • Multiset.map ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ (rots f)
+    rots-expand {p} {f} =
         rw (iterate_frobenius_equiv-one R p, pow-one p) at
-          (roots-expand-pow {p = p} {n = 1} {f = f})
+          (rots-expand-pow {p = p} {n = 1} {f = f})
 
-    pub roots-X-pow-char-pow-sub-C : {p n : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R}
-        → roots (𝐗 ^ p ^ n - 𝐂 y) ≡ p ^ n • ｛ ⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ y ｝
-    roots-X-pow-char-pow-sub-C {p} {n} {y} =
-        rw (roots-X-sub-C y, Multiset.map-singleton _ y,
+    pub rots-X-pow-char-pow-sub-C : {p n : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R}
+        → rots (𝐗 ^ p ^ n - 𝐂 y) ≡ p ^ n • ｛ ⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ y ｝
+    rots-X-pow-char-pow-sub-C {p} {n} {y} =
+        rw (rots-X-sub-C y, Multiset.map-singleton _ y,
             map-sub {G = R [X]} {H = R [X]} (expand R (p ^ n)) 𝐗 (𝐂 y), expand-X {R = R} (p ^ n),
             expand-C (p ^ n) y)
-          at (roots-expand-pow {p = p} {n = n} {f = 𝐗 - 𝐂 y})
+          at (rots-expand-pow {p = p} {n = n} {f = 𝐗 - 𝐂 y})
 
-    pub roots-X-pow-char-pow-sub-C-pow :
+    pub rots-X-pow-char-pow-sub-C-pow :
         {p n : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R} {m : ℕ}
-        → roots ((𝐗 ^ p ^ n - 𝐂 y) ^ m)
+        → rots ((𝐗 ^ p ^ n - 𝐂 y) ^ m)
           ≡ (m * p ^ n) • ｛ ⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ y ｝
-    roots-X-pow-char-pow-sub-C-pow {p} {n} {m} = rw (roots-pow, roots-X-pow-char-pow-sub-C,
+    rots-X-pow-char-pow-sub-C-pow {p} {n} {m} = rw (rots-pow, rots-X-pow-char-pow-sub-C,
         mul-smul {α = ℕ} {β = mathlib.Data.Multiset.Defs.Multiset R} m (p ^ n))
 
-    pub roots-X-pow-char-sub-C : {p : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R}
-        → roots (𝐗 ^ p - 𝐂 y) ≡ p • ｛ ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ y ｝
-    roots-X-pow-char-sub-C {p} {y} =
+    pub rots-X-pow-char-sub-C : {p : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R}
+        → rots (𝐗 ^ p - 𝐂 y) ≡ p • ｛ ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ y ｝
+    rots-X-pow-char-sub-C {p} {y} =
         rw (iterate_frobenius_equiv-one R p, pow-one p) at
-          (roots-X-pow-char-pow-sub-C {p = p} {n = 1} {y = y})
+          (rots-X-pow-char-pow-sub-C {p = p} {n = 1} {y = y})
 
-    pub roots-X-pow-char-sub-C-pow :
+    pub rots-X-pow-char-sub-C-pow :
         {p : ℕ} ⦃ecRp : ExpChar R p⦄ ⦃prRp : PerfectRing R p⦄ {y : R} {m : ℕ}
-        → roots ((𝐗 ^ p - 𝐂 y) ^ m) ≡ (m * p) • ｛ ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ y ｝
-    roots-X-pow-char-sub-C-pow {p} {y} {m} =
+        → rots ((𝐗 ^ p - 𝐂 y) ^ m) ≡ (m * p) • ｛ ⟦ RingEquiv.symm (frobenius_equiv R p) ⟧ y ｝
+    rots-X-pow-char-sub-C-pow {p} {y} {m} =
         rw (iterate_frobenius_equiv-one R p, pow-one p) at
-          (roots-X-pow-char-pow-sub-C-pow {p = p} {n = 1} {y = y} {m = m})
+          (rots-X-pow-char-pow-sub-C-pow {p = p} {n = 1} {y = y} {m = m})
 
-    pub roots-expand-pow-map-iterate_frobenius :
+    pub rots-expand-pow-map-iterate_frobenius :
         {p n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
-        → Multiset.map ⟦ iterate_frobenius R p n ⟧ (roots (⟦ expand R (p ^ n) ⟧ f))
-          ≡ p ^ n • roots f
+        → Multiset.map ⟦ iterate_frobenius R p n ⟧ (rots (⟦ expand R (p ^ n) ⟧ f))
+          ≡ p ^ n • rots f
     unfolding DFunLike.coe RingEquiv.of_bijective iterate_frobenius_equiv
-    roots-expand-pow-map-iterate_frobenius {p} {n} {f} =
+    rots-expand-pow-map-iterate_frobenius {p} {n} {f} =
         let e : (x : R)
             → ⟦ iterate_frobenius R p n ⟧ (⟦ RingEquiv.symm (iterate_frobenius_equiv R p n) ⟧ x)
               ≡ x =
           RingEquiv.apply_symm_apply (iterate_frobenius_equiv R p n) in
-        rw (roots-expand-pow, Multiset.map-nsmul, Multiset.map-map)
-          (ap (λ s. p ^ n • s) (Multiset.map_congr refl (λ x _. e x) ∙ Multiset.map-id' (roots f)))
+        rw (rots-expand-pow, Multiset.map-nsmul, Multiset.map-map)
+          (ap (λ s. p ^ n • s) (Multiset.map_congr refl (λ x _. e x) ∙ Multiset.map-id' (rots f)))
 
-    pub roots-expand-map-frobenius :
+    pub rots-expand-map-frobenius :
         {p : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
-        → Multiset.map ⟦ frobenius R p ⟧ (roots (⟦ expand R p ⟧ f)) ≡ p • roots f
-    roots-expand-map-frobenius {p} = rw (roots-expand, Multiset.map-nsmul, Multiset.map-map,
+        → Multiset.map ⟦ frobenius R p ⟧ (rots (⟦ expand R p ⟧ f)) ≡ p • rots f
+    rots-expand-map-frobenius {p} = rw (rots-expand, Multiset.map-nsmul, Multiset.map-map,
         Multiset.map_congr refl λ x _. frobenius_apply_frobenius_equiv_symm R p x, Multiset.map-id')
 
-    pub roots-expand-image-iterate_frobenius :
+    pub rots-expand-image-iterate_frobenius :
         ⦃dR : DecidableEq R⦄ {p n : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
         → Finset.image
             ⟦ iterate_frobenius R p n ⟧
-            (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f)))
-          ≡ Multiset.to_finset (roots f)
-    roots-expand-image-iterate_frobenius {p} {n} {f} = rw (Finset.image-to_finset,
-        roots-expand-pow-map-iterate_frobenius,
-        Multiset.to_finset-nsmul (roots f) (p ^ n) (ne_of_gt (ExpChar.pow-pos R p n)))
+            (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f)))
+          ≡ Multiset.to_finset (rots f)
+    rots-expand-image-iterate_frobenius {p} {n} {f} = rw (Finset.image-to_finset,
+        rots-expand-pow-map-iterate_frobenius,
+        Multiset.to_finset-nsmul (rots f) (p ^ n) (ne_of_gt (ExpChar.pow-pos R p n)))
 
-    pub roots-expand-image-frobenius :
+    pub rots-expand-image-frobenius :
         ⦃dR : DecidableEq R⦄ {p : ℕ} ⦃ecRp : ExpChar R p⦄ {f : R [X]} ⦃prRp : PerfectRing R p⦄
-        → Finset.image ⟦ frobenius R p ⟧ (Multiset.to_finset (roots (⟦ expand R p ⟧ f)))
-          ≡ Multiset.to_finset (roots f)
-    roots-expand-image-frobenius {p} {f} = rw (Finset.image-to_finset, roots-expand-map-frobenius,
-        Multiset.to_finset-nsmul (roots f) p (ne_of_gt (ExpChar.pos R p)))
+        → Finset.image ⟦ frobenius R p ⟧ (Multiset.to_finset (rots (⟦ expand R p ⟧ f)))
+          ≡ Multiset.to_finset (rots f)
+    rots-expand-image-frobenius {p} {f} = rw (Finset.image-to_finset, rots-expand-map-frobenius,
+        Multiset.to_finset-nsmul (rots f) p (ne_of_gt (ExpChar.pos R p)))
 
     -- If `f` is a polynomial over an integral domain `R` of characteristic `p`, then there is
-    -- a map from the set of roots of `Polynomial.expand R p f` to the set of roots of `f`.
-    -- It's given by `λ x. x ^ p`, see `Polynomial.roots_expand_to_roots_apply`.
-    unfoldable pub roots_expand_to_roots :
+    -- a map from the set of rots of `Polynomial.expand R p f` to the set of rots of `f`.
+    -- It's given by `λ x. x ^ p`, see `Polynomial.rots_expand_to_rots_apply`.
+    unfoldable pub rots_expand_to_rots :
         (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
-        → ↥ (Multiset.to_finset (roots (⟦ expand R p ⟧ f))) ↪ ↥ (Multiset.to_finset (roots f))
-    roots_expand_to_roots p f = record {
+        → ↥ (Multiset.to_finset (rots (⟦ expand R p ⟧ f))) ↪ ↥ (Multiset.to_finset (rots f))
+    rots_expand_to_rots p f = record {
       to_fun = λ x. (x.0 ^ p,
           unfold DFunLike.coe frobenius pow_monoid_hom ◌≤ᵖ◌ in
-            roots-expand-image-frobenius-subset p f
+            rots-expand-image-frobenius-subset p f
             ⬝ (x.0 ^ p)
             ⬝ Finset.mem-image_of_mem ⟦ frobenius R p ⟧ x.1);
       inj'' =
@@ -946,23 +946,23 @@ pub mod Polynomial where
             Subtype.ext (Injective.unfold (frobenius_inj R p) x.0 x'.0 (Subtype.ext_iff.0 h));
     }
 
-    pub roots_expand_to_roots_apply :
+    pub rots_expand_to_rots_apply :
         (p : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
-        (x : ↥ (Multiset.to_finset (roots (⟦ expand R p ⟧ f))))
-        → (⟦ roots_expand_to_roots p f ⟧ x).0 ≡ x.0 ^ p
-    unfolding DFunLike.coe roots_expand_to_roots
-    roots_expand_to_roots_apply p f x = refl
+        (x : ↥ (Multiset.to_finset (rots (⟦ expand R p ⟧ f))))
+        → (⟦ rots_expand_to_rots p f ⟧ x).0 ≡ x.0 ^ p
+    unfolding DFunLike.coe rots_expand_to_rots
+    rots_expand_to_rots_apply p f x = refl
 
     -- If `f` is a polynomial over an integral domain `R` of characteristic `p`, then there is
-    -- a map from the set of roots of `Polynomial.expand R (p ^ n) f` to the set of roots of `f`.
-    -- It's given by `λ x. x ^ (p ^ n)`, see `Polynomial.roots_expand_pow_to_roots_apply`.
-    unfoldable pub roots_expand_pow_to_roots :
+    -- a map from the set of rots of `Polynomial.expand R (p ^ n) f` to the set of rots of `f`.
+    -- It's given by `λ x. x ^ (p ^ n)`, see `Polynomial.rots_expand_pow_to_rots_apply`.
+    unfoldable pub rots_expand_pow_to_rots :
         (p n : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
-        → ↥ (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f))) ↪ ↥ (Multiset.to_finset (roots f))
-    roots_expand_pow_to_roots p n f = record {
+        → ↥ (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f))) ↪ ↥ (Multiset.to_finset (rots f))
+    rots_expand_pow_to_rots p n f = record {
       to_fun = λ x. (x.0 ^ p ^ n,
           unfold DFunLike.coe iterate_frobenius pow_monoid_hom ◌≤ᵖ◌ in
-            roots-expand-pow-image-iterate_frobenius-subset p n f
+            rots-expand-pow-image-iterate_frobenius-subset p n f
             ⬝ (x.0 ^ p ^ n)
             ⬝ Finset.mem-image_of_mem ⟦ iterate_frobenius R p n ⟧ x.1);
       inj'' =
@@ -972,58 +972,58 @@ pub mod Polynomial where
               (Injective.unfold (iterate_frobenius_inj R p n) x.0 x'.0 (Subtype.ext_iff.0 h));
     }
 
-    pub roots_expand_pow_to_roots_apply :
+    pub rots_expand_pow_to_rots_apply :
         (p n : ℕ) ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄
-        (x : ↥ (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f))))
-        → (⟦ roots_expand_pow_to_roots p n f ⟧ x).0 ≡ x.0 ^ p ^ n
-    unfolding DFunLike.coe roots_expand_pow_to_roots
-    roots_expand_pow_to_roots_apply p n f x = refl
+        (x : ↥ (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f))))
+        → (⟦ rots_expand_pow_to_rots p n f ⟧ x).0 ≡ x.0 ^ p ^ n
+    unfolding DFunLike.coe rots_expand_pow_to_rots
+    rots_expand_pow_to_rots_apply p n f x = refl
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ (p : ℕ)
       ⦃ecRp : ExpChar R p⦄ (f : R [X]) ⦃dR : DecidableEq R⦄ ⦃prRp : PerfectRing R p⦄ where
     -- If `f` is a polynomial over a perfect integral domain `R` of characteristic `p`, then there
-    -- is a bijection from the set of roots of `Polynomial.expand R p f` to the set of roots of `f`.
-    -- It's given by `λ x. x ^ p`, see `Polynomial.roots_expand_equiv_roots_apply`.
-    unfoldable pub roots_expand_equiv_roots :
-        ↥ (Multiset.to_finset (roots (⟦ expand R p ⟧ f))) ≃ ↥ (Multiset.to_finset (roots f))
+    -- is a bijection from the set of rots of `Polynomial.expand R p f` to the set of rots of `f`.
+    -- It's given by `λ x. x ^ p`, see `Polynomial.rots_expand_equiv_rots_apply`.
+    unfoldable pub rots_expand_equiv_rots :
+        ↥ (Multiset.to_finset (rots (⟦ expand R p ⟧ f))) ≃ ↥ (Multiset.to_finset (rots f))
     unfolding DFunLike.coe ◌∈ᵖ◌
-    roots_expand_equiv_roots =
+    rots_expand_equiv_rots =
         Equiv.trans
           (Equiv.image (frobenius_equiv R p).to_equiv
-            ⟦ Multiset.to_finset (roots (⟦ expand R p ⟧ f)) ⟧)
+            ⟦ Multiset.to_finset (rots (⟦ expand R p ⟧ f)) ⟧)
           (Set.equiv_of_eq (
-            rw (← roots-expand-image-frobenius {f = f} ⦃prRp = prRp⦄)
+            rw (← rots-expand-image-frobenius {f = f} ⦃prRp = prRp⦄)
               (in_eq (simp (frobenius_equiv_apply, Finset.coe-image)))))
 
-    pub roots_expand_equiv_roots_apply : (x : ↥ (Multiset.to_finset (roots (⟦ expand R p ⟧ f))))
-        → (⟦ roots_expand_equiv_roots ⟧ x).0 ≡ x.0 ^ p
+    pub rots_expand_equiv_rots_apply : (x : ↥ (Multiset.to_finset (rots (⟦ expand R p ⟧ f))))
+        → (⟦ rots_expand_equiv_rots ⟧ x).0 ≡ x.0 ^ p
     unfolding DFunLike.coe Equiv.image Equiv.refl Equiv.subtype_equiv Equiv.subtype_equiv_prop
-        Equiv.trans roots_expand_equiv_roots RingEquiv.of_bijective Set.equiv_of_eq frobenius
+        Equiv.trans rots_expand_equiv_rots RingEquiv.of_bijective Set.equiv_of_eq frobenius
         frobenius_equiv pow_monoid_hom
-    roots_expand_equiv_roots_apply x = refl
+    rots_expand_equiv_rots_apply x = refl
 
     -- If `f` is a polynomial over a perfect integral domain `R` of characteristic `p`, then there
-    -- is a bijection from the set of roots of `Polynomial.expand R (p ^ n) f` to the set of roots
+    -- is a bijection from the set of rots of `Polynomial.expand R (p ^ n) f` to the set of rots
     -- of `f`. It's given by `λ x. x ^ (p ^ n)`, see
-    -- `Polynomial.roots_expand_pow_equiv_roots_apply`.
-    unfoldable pub roots_expand_pow_equiv_roots : (n : ℕ)
-        → ↥ (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f))) ≃ ↥ (Multiset.to_finset (roots f))
+    -- `Polynomial.rots_expand_pow_equiv_rots_apply`.
+    unfoldable pub rots_expand_pow_equiv_rots : (n : ℕ)
+        → ↥ (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f))) ≃ ↥ (Multiset.to_finset (rots f))
     unfolding DFunLike.coe ◌∈ᵖ◌
-    roots_expand_pow_equiv_roots n =
+    rots_expand_pow_equiv_rots n =
         Equiv.trans
           (Equiv.image (iterate_frobenius_equiv R p n).to_equiv
-            ⟦ Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f)) ⟧)
+            ⟦ Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f)) ⟧)
           (Set.equiv_of_eq (
-            rw (← roots-expand-image-iterate_frobenius {n = n} {f = f} ⦃prRp = prRp⦄)
+            rw (← rots-expand-image-iterate_frobenius {n = n} {f = f} ⦃prRp = prRp⦄)
               (in_eq (simp (iterate_frobenius_equiv_apply, Finset.coe-image)))))
 
-    pub roots_expand_pow_equiv_roots_apply :
-        (n : ℕ) (x : ↥ (Multiset.to_finset (roots (⟦ expand R (p ^ n) ⟧ f))))
-        → (⟦ roots_expand_pow_equiv_roots n ⟧ x).0 ≡ x.0 ^ p ^ n
+    pub rots_expand_pow_equiv_rots_apply :
+        (n : ℕ) (x : ↥ (Multiset.to_finset (rots (⟦ expand R (p ^ n) ⟧ f))))
+        → (⟦ rots_expand_pow_equiv_rots n ⟧ x).0 ≡ x.0 ^ p ^ n
     unfolding DFunLike.coe Equiv.image Equiv.refl Equiv.subtype_equiv Equiv.subtype_equiv_prop
-        Equiv.trans roots_expand_pow_equiv_roots RingEquiv.of_bijective Set.equiv_of_eq
+        Equiv.trans rots_expand_pow_equiv_rots RingEquiv.of_bijective Set.equiv_of_eq
         iterate_frobenius iterate_frobenius_equiv pow_monoid_hom
-    roots_expand_pow_equiv_roots_apply n x = refl
+    rots_expand_pow_equiv_rots_apply n x = refl
 
 -- ── rulesets
 pub ruleset unmarked = (PerfectRing.mul, Algebra.IsAlgebraic.is_separable_of_perfect_field)
@@ -1031,12 +1031,12 @@ pub ruleset unmarked = (PerfectRing.mul, Algebra.IsAlgebraic.is_separable_of_per
 pub ruleset simps = (Bijective.frobenius, Injective.frobenius, coe-frobenius_equiv,
     frobenius_equiv_apply, frobenius_equiv_symm_apply_frobenius,
     frobenius_apply_frobenius_equiv_symm, coe-frobenius-comp-coe-frobenius_equiv_symm,
-    Polynomial.roots_expand_equiv_roots_apply, pow_mul_equiv_apply,
+    Polynomial.rots_expand_equiv_rots_apply, pow_mul_equiv_apply,
     frobenius-comp-frobenius_equiv_symm, Surjective.frobenius,
-    Polynomial.roots_expand_pow_to_roots_apply, pow_mul_equiv-one,
+    Polynomial.rots_expand_pow_to_rots_apply, pow_mul_equiv-one,
     frobenius_equiv_symm_comp-frobenius, iterate_frobenius_equiv_apply, iterate_frobenius_equiv-one,
     not-Irreducible-expand, frobenius_equiv_symm_pow-p,
-    Polynomial.roots_expand_pow_equiv_roots_apply, coe-frobenius_equiv_symm_comp-coe-frobenius,
+    Polynomial.rots_expand_pow_equiv_rots_apply, coe-frobenius_equiv_symm_comp-coe-frobenius,
     pow_mul_equiv_symm_pow-p, pow_mul_equiv-eq-to_mul_equiv-frobenius_equiv,
-    coe-iterate_frobenius_equiv, Polynomial.roots_expand_to_roots_apply,
+    coe-iterate_frobenius_equiv, Polynomial.rots_expand_to_rots_apply,
     iterate_frobenius_equiv-zero, iterate-frobenius_equiv_symm_pow-p-pow)

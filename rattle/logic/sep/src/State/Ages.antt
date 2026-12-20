@@ -8,7 +8,7 @@ from RattleAssertions.Shares use whole
 from RattleAssertions.Views use ◌⊆◌
 from RattleLanguage.Bytes use Bytes, in_range
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use All, index_in_bounds
+from RattleLanguage.Profs.Options use All, index_in_bounds
 from RattleLanguage.Value use BlockId, Pointer
 from RattleMachine.History use
     Access, History, Location, Message, View, collide, insert_message, join, learn as acquiring,
@@ -24,14 +24,14 @@ from RattleSep.State.Log {𝓁} use
 from RattleSep.State.Messages {𝓁} use Position, is_claimed
 from RattleSep.State.Spans {𝓁} use by_address
 from RattleSep.State.Values {𝓁} use Contains
-from RattleSpecs.Proofs.SepAssertion {𝓁} use ⊆_refl
+from RattleSpecs.Profs.SepAssertion {𝓁} use ⊆_refl
 from RattleTriples.Locations use covers, located
 from RattleTriples.State.Bytes {𝓁} use Bounded, Coherent, Contents, Extends, IsLatest, stored
 from RattleTriples.State.Messages use
     SameMessages, WordHistory, first_message, latest_of, same_newer, same_oldest
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop_left, get_elem?, length, take, take_left
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -48,7 +48,7 @@ pub record Reached (start V : View) (age : ℕ) (ours theirs : List Message) : T
   pub counted : age ≡ length position.passed
   pub computed : message_at_age V age theirs ≡ done found
 
-passing : (V : View) (age : ℕ) (m : Message) (rest : List Message) (t : Bool)
+passing : (V : View) (age : ℕ) (m : Message) (rest : List Message) (t : Bol)
     → V m.access ≡ t
     → message_at_age V (suc age) (m ∷ rest) ≡ cond t impossible (message_at_age V age rest)
 passing V age m rest true e i =
@@ -64,14 +64,14 @@ no_message V (suc _) = refl
 
 past_oldest : (V : View) (age : ℕ) (x : Message) (rest : List Message)
     → (rest ≡ []) ⊎ (V x.access ≡ true)
-    → (t : Bool) → V x.access ≡ t
+    → (t : Bol) → V x.access ≡ t
     → message_at_age V (suc age) (x ∷ rest) ≡ impossible
 past_oldest V age x rest _ true e = passing V age x rest true e
 past_oldest V age x rest (inr e) false _ = passing V age x rest true e
 past_oldest V age x rest (inl empty) false e =
     passing V age x rest false e ∙ ap (message_at_age V age) empty ∙ no_message V age
 
-one_further : {start V : View} {age : ℕ} {ours theirs : List Message} (m : Message) (t : Bool)
+one_further : {start V : View} {age : ℕ} {ours theirs : List Message} (m : Message) (t : Bol)
     → V m.access ≡ t
     → (message_at_age V age theirs ≡ impossible) ⊎ Reached start V age ours theirs
     → (message_at_age V (suc age) (m ∷ theirs) ≡ impossible)
@@ -144,13 +144,13 @@ inserting new rest [] = refl
 inserting new rest (m ∷ passed) =
     let (last, got, claims) = last_passed rest m passed in
     let placed = λ (front back : List Message). succeeds (front ++ new ∷ back) in
-    let tested = λ (t : Bool) (r : Result (List Message)). and_next (assume (not t)) r in
-    let looked : insert_message new (suc (length passed)) (m ∷ passed ++ rest)
+    let tested = λ (t : Bol) (r : Result (List Message)). and_next (assume (not t)) r in
+    let loked : insert_message new (suc (length passed)) (m ∷ passed ++ rest)
         ≡ tested last.is_update (placed (m ∷ passed) rest) =
       λ i. and_with (assumed (got i)) λ (following : Message).
         tested following.is_update
           (placed (take_left (m ∷ passed) rest i) (drop_left (m ∷ passed) rest i)) in
-    looked ∙ ap (λ t. tested t (placed (m ∷ passed) rest)) claims
+    loked ∙ ap (λ t. tested t (placed (m ∷ passed) rest)) claims
 
 all_inserted : (P : Message → Type 0) (new : Message) (rest : List Message)
     → P new
@@ -161,7 +161,7 @@ all_inserted P new rest p (m ∷ passed) h = (h.0, all_inserted P new rest p pas
 
 -- ---- A word's history
 
-abbrev pub atomically : Location → (writes : Bool) → Access
+abbrev pub atomically : Location → (writes : Bol) → Access
 atomically l writes = record { location = l; writes = writes; is_atomic = true }
 
 abbrev or_current : Bytes → List Message → List Message
@@ -251,7 +251,7 @@ word_history_later {old} {h} {l} {start} {U} {messages} sized p e sees = record 
 
 pub word_no_race :
     {h : History} {l : Location} {start U : View} {messages : List Message} (me : ThreadId)
-    (writes : Bool)
+    (writes : Bol)
     → WordHistory h l start U messages
     → start ⊆ h.views me
     → record_access me (atomically l writes) h ≡ done (accessed me (atomically l writes) h)
@@ -260,7 +260,7 @@ word_no_race {h} {l} {start} me writes p since =
       not_ours (start k) (collide old.location l) (old.writes || writes) old.is_atomic
         (same_location old.location l) clash (p.ordered k old got))
   where
-    not_ours : (before touches conflicts atomic here : Bool)
+    not_ours : (before touches conflicts atomic here : Bol)
         → (touches && conflicts && not (atomic && true && here)) ≡ true
         → (touches ≡ true → (before || (atomic && here)) ≡ true)
         → before ≡ true
@@ -272,13 +272,13 @@ mod _ {h : History} {l : Location} {start U : View} {messages : List Message}
       (me : ThreadId) (V : View) → WordHistory (acquiring me V h) l start U messages
   word_history_acquiring me V = record { bounded = p.bounded; alike = p.alike; ordered = p.ordered }
 
-  one_more : (writes : Bool)
+  one_more : (writes : Bol)
       → Bounded (join (eqb (length h.accesses)) U) (length (h.accesses ++ [ atomically l writes ]))
   one_more writes k e =
       let size = length_snoc (atomically l writes) h.accesses in
       let early = p.bounded k in grind only (e, size, early)
 
-  still_ordered : (writes : Bool) (k : ℕ) (a : Access)
+  still_ordered : (writes : Bol) (k : ℕ) (a : Access)
       → get_elem? (h.accesses ++ [ atomically l writes ]) k ≡ some a
       → collide a.location l ≡ true
       → (start k || (a.is_atomic && same_location a.location l)) ≡ true
@@ -355,7 +355,7 @@ coherent_messages {c} {h} l theirs bounded latest p = record {
   latest = λ other. by_test other (same_location other l) refl;
 }
   where
-    by_test : (other : Location) (t : Bool)
+    by_test : (other : Location) (t : Bol)
         → same_location other l ≡ t
         → IsLatest c h.accesses other (cond t theirs (h.messages other))
     by_test other false _ = p.latest other

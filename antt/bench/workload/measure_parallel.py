@@ -2,11 +2,11 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Measure what the parallel checker's pool buys (docs/parallelism.md, stage two).
+"""Measure what the parallel checker's pol buys (docs/parallelism.md, stage two).
 For each input file and each
 thread count N it runs `antt check --timings -j N FILE` RUNS times and reports medians of: the
 process's wall time (measured around the subprocess), and from the binary's own summary line the
-load's wall, preparing (Phase A, one thread), checking (Phase B), threads that took part, the
+load's wall, preparing (Phase A, one thread), checking (Phase B), threads that tok part, the
 summed per-item check time, the critical path, and peak RSS. Inputs are the workload files, the
 generated ones (renamed copies of All.core.antt, fans, a wide data type) and two tiny fixtures.
 Thread counts are interleaved within each round so that drift on a shared machine spreads evenly.
@@ -14,8 +14,8 @@ Thread counts are interleaved within each round so that drift on a shared machin
     python3 bench/workload/measure_parallel.py BIN [--runs 7] [--threads 1,2,4,8,16,32]
         [--old OLD_BIN] [--out results.tsv]
 
-OLD_BIN, if given, is a binary without the pool (part B's): its process wall is reported under
-N = 0 for the same files, the baseline for "what does having a pool at all cost a small file".
+OLD_BIN, if given, is a binary without the pol (part B's): its process wall is reported under
+N = 0 for the same files, the baseline for "what does having a pol at all cost a small file".
 Nothing here is part of the gate.
 """
 

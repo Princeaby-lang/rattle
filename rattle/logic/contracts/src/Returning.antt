@@ -8,13 +8,13 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, exists₁, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, given
 from RattleContracts.Crate {𝓁} use Crate
-from RattleContracts.Link {𝓁} use facts_on, linked_proof, linked_setting
+from RattleContracts.Link {𝓁} use facts_on, linked_prof, linked_setting
 from RattleContracts.Main {𝓁} use
     Executable, InExecutable, Verified, guarantee_for, in_executable, main_call, program_for,
     runtime, VerifiedWith, marked_always, with_no_marks
 from RattleContracts.Program {𝓁} use AnyDeclares, with_foreign
-from RattleContracts.Proofs.Declared {𝓁} use supplied
-from RattleContracts.Proofs.Start {𝓁} use all_wanted
+from RattleContracts.Profs.Declared {𝓁} use supplied
+from RattleContracts.Profs.Start {𝓁} use all_wanted
 from RattleContracts.Weakening {𝓁} use WeakeningsAreSound
 from RattleDenotation.Operations use call
 from RattleLanguage.Types use Concrete
@@ -36,19 +36,19 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use or_else
 from RattleSep.Conclusion use CallReturns
 from RattleSep.Operations.Requests {𝓁} use world_shift
-from RattleSep.Proofs.Adequacy {𝓁} use first_state, total_call_returns
-from RattleSep.Proofs.Wanted {𝓁} use Available
+from RattleSep.Profs.Adequacy {𝓁} use first_state, total_call_returns
+from RattleSep.Profs.Wanted {𝓁} use Available
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Model {𝓁} use model
 from RattleSpecs.Bounds {𝓁} use provided
 from RattleSpecs.Contract {𝓁} use CallGhost, Typed, call_fold, call_pre, on_home, the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, along, choosing₁, first, for_each₁, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepFold use includes_trans
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, along, chosing₁, first, for_each₁, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepFold use includes_trans
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, started, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Fold, Includes, IsTotal
 from RattleTypes.World {𝓁} use on_invariants
@@ -86,7 +86,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Callee) (arguments : List Value
           (entailed (first _) ▸ declared_suits g (stronger i) (premises i) is u.picked)
       let strong = ((stronger i).claim u.picked).fold
       finish [ "call" ] (
-          (for_each₁ λ y. for_each λ fits. choosing₁ _ y (
+          (for_each₁ λ y. for_each λ fits. chosing₁ _ y (
             give (fits.0,
               includes_trans (s.claim z).fold strong (call_fold (call f arguments result) y)
                 u.claims_less.includes fits.1)))
@@ -126,12 +126,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (f : Callee) (arguments : List Value
           suits = suits;
         }
         exact [ "alive", "thread", "pre" ] (
-            choosing₁ _ (row_of d, declared, y, same, typed, S.home)
+            chosing₁ _ (row_of d, declared, y, same, typed, S.home)
               (give is_call ⨾ give refl ⨾ give (fits, weaker))))
 
 mod _ (e : Executable) (f : Callee) (arguments : List Value) (result : Concrete) where
   -- Every spec that a crate of the program declares for f suits total code. That holds if f has
-  -- none, but then no proof can call it, so the theorem is about no call.
+  -- none, but then no prof can call it, so the theorem is about no call.
   pub record IsTotalCall : Type (𝓁 + 2) where
     pub each_spec : ⦃R : Resources⦄ ⦃S : Setting⦄
         → InExecutable e
@@ -164,13 +164,13 @@ mod _ (e : Executable) (f : Callee) (arguments : List Value) (result : Concrete)
           → initial_memory (program_for e) placement ≡ done memory
           → ReturnsFrom (first_state (main_call e) memory)
       once_loaded memory loaded =
-          let proofs = marked_always e v in
+          let profs = marked_always e v in
           let facts =
             facts_on e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement in
+              (refl, v.may_be_silent) profs available placement in
           total_call_returns (program_for e) placement (main_call e)
-            (linked_proof e.platform crates (main_call e) (guarantee_for e) v.no_clash
-              (refl, v.may_be_silent) proofs available placement)
+            (linked_prof e.platform crates (main_call e) (guarantee_for e) v.no_clash
+              (refl, v.may_be_silent) profs available placement)
             memory loaded (call f arguments result)
             λ me z. for_each λ is. world_shift (on_invariants (
                 declared_suits ⦃S = on_home z.5⦄ f arguments result (facts z.5).1

@@ -6,11 +6,11 @@
 mod fixed;
 mod general;
 
-pub trait Choose<'a> {
-    fn choose(&self, offered: &'a u8) -> &'a u8;
+pub trait Chose<'a> {
+    fn chose(&self, offered: &'a u8) -> &'a u8;
 
-    fn choose_twice(&self, offered: &'a u8) -> &'a u8 {
-        self.choose(self.choose(offered))
+    fn chose_twice(&self, offered: &'a u8) -> &'a u8 {
+        self.chose(self.chose(offered))
     }
 }
 
@@ -18,32 +18,32 @@ pub trait Choose<'a> {
 pub struct Accept;
 
 /// Only the trait has this lifetime.
-impl<'a> Choose<'a> for Accept {
-    fn choose(&self, offered: &'a u8) -> &'a u8 {
+impl<'a> Chose<'a> for Accept {
+    fn chose(&self, offered: &'a u8) -> &'a u8 {
         offered
     }
 }
 
 fn by_an_impl() -> u8 {
     let local = 1;
-    *Accept.choose_twice(&local)
+    *Accept.chose_twice(&local)
 }
 
-fn by_a_bound<C: for<'unused, 'a> Choose<'a>>(chooser: &C) -> u8 {
+fn by_a_bound<C: for<'unused, 'a> Chose<'a>>(choser: &C) -> u8 {
     let local = 1;
-    *chooser.choose(&local)
+    *choser.chose(&local)
 }
 
-fn at_one_lifetime<'a, C: Choose<'a>>(chooser: &C, offered: &'a u8) -> &'a u8 {
-    chooser.choose(offered)
+fn at_one_lifetime<'a, C: Chose<'a>>(choser: &C, offered: &'a u8) -> &'a u8 {
+    choser.chose(offered)
 }
 
-fn at_each_lifetime<C: for<'a> Choose<'a>>(chooser: &C) -> (u8, u8, u8) {
+fn at_each_lifetime<C: for<'a> Chose<'a>>(choser: &C) -> (u8, u8, u8) {
     let local = 1;
     (
         by_a_bound(&Accept),
-        by_a_bound(chooser),
-        *at_one_lifetime(chooser, &local),
+        by_a_bound(choser),
+        *at_one_lifetime(choser, &local),
     )
 }
 

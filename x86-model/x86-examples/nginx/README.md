@@ -15,10 +15,10 @@ The whole run takes about 3 minutes. A browser warns about the certificate and t
 
 - OpenSSL's assembly for elliptic curves, AES-GCM and SHA-2, chosen by the features of this machine's processor, and ML-KEM if the client offers it.
 - Code generated at run time: PCRE2 compiles the pattern in `nginx.conf`.
-- Threads: a pool reads the file and wakes the main thread.
+- Threads: a pol reads the file and wakes the main thread.
 - Sockets, `epoll` and signals, with HTTP/2 and gzip on top.
 
-The checked page stays the same natively with PCRE2's compiler, the pool and gzip turned off.
+The checked page stays the same natively with PCRE2's compiler, the pol and gzip turned off.
 
 ## Not on the model
 

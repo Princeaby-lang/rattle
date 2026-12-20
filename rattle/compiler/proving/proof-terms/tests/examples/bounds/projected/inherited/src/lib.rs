@@ -26,7 +26,7 @@ impl<C: Solar> Clone for Date<C> {
 }
 
 impl<C: Solar> PartialEq for Date<C> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.day == other.day
     }
 }

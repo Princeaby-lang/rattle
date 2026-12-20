@@ -15,7 +15,7 @@ const SPARSE: usize = 121;
 /// Data with fewer has long matches.
 const DENSE: usize = 32;
 
-/// The high bits choose a slot of the table. The low 32 are the entry, the place plus other bits of the hash,
+/// The high bits chose a slot of the table. The low 32 are the entry, the place plus other bits of the hash,
 /// so an entry with another hash seems far away.
 #[inline(always)]
 pub(crate) fn hash(data: &[u8], at: usize, key: u64) -> u64
@@ -35,7 +35,7 @@ pub(crate) struct Table<'a> {
 }
 
 impl<'a> Table<'a> {
-    /// A copy that a loop can keep in registers.
+    /// A copy that a lop can keep in registers.
     #[inline(always)]
     pub(crate) fn reborrow(&mut self) -> Table {
         Table {
@@ -142,7 +142,7 @@ fn key_len(rate: usize, was: usize, level: u8) -> usize
     }
 }
 
-pub(crate) fn search(data: &[u8], level: u8, is_wide: bool, blocks: &mut Blocks) -> usize
+pub(crate) fn search(data: &[u8], level: u8, is_wide: bol, blocks: &mut Blocks) -> usize
     requires { specs.Fresh blocks.old data.now }
     ensures { specs.Passed blocks.old blocks.new (length data.now - types.TAIL) result }
 {
@@ -190,8 +190,8 @@ pub(crate) fn search(data: &[u8], level: u8, is_wide: bool, blocks: &mut Blocks)
         } else {
             STRETCH
         };
-        let (from, room, stop) = (at, blocks.room(), at + (data.len() - at - TAIL).min(most));
-        // Passes look up every place, which doesn't pay where matches are long or there are hardly any.
+        let (from, rom, stop) = (at, blocks.rom(), at + (data.len() - at - TAIL).min(most));
+        // Passes lok up every place, which doesn't pay where matches are long or there are hardly any.
         let in_passes = rates >= 8 * DENSE
             && rate < SPARSE
             && at > REACH
@@ -211,7 +211,7 @@ pub(crate) fn search(data: &[u8], level: u8, is_wide: bool, blocks: &mut Blocks)
             _ if is_sparse => at = by_pairs::<8>(data, at, stop, &mut table, blocks),
             _ => at = by_pairs::<2>(data, at, stop, &mut table, blocks),
         }
-        let found = room.wrapping_sub(blocks.room());
+        let found = rom.wrapping_sub(blocks.rom());
         rate = found.wrapping_mul(256) / (at - from);
         (tokens, rates) = (
             tokens.wrapping_add(found),

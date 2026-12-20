@@ -23,8 +23,8 @@ impl<'a> Builder<'a> {
         whole: Typed<'a>,
         values: &[Typed<'a>],
     ) -> Expr<'a> {
-        if let Some(proof) = self.ask_of_closure(called, goal, whole, values) {
-            return proof;
+        if let Some(prof) = self.ask_of_closure(called, goal, whole, values) {
+            return prof;
         }
 
         let mut clauses = Vec::new();
@@ -57,12 +57,12 @@ impl<'a> Builder<'a> {
             return self.ask(goal, claim);
         }
         if let Some(clause) = term_of(called.function.summary(), part)
-            && let Some(proof) = self.lacks_preconditions(called, clause)
+            && let Some(prof) = self.lacks_preconditions(called, clause)
         {
-            return self.exprs.convert(claim.term, proof, true);
+            return self.exprs.convert(claim.term, prof, true);
         }
-        if let Some(proof) = self.ask_by_fields(called, part, goal, claim) {
-            return proof;
+        if let Some(prof) = self.ask_by_fields(called, part, goal, claim) {
+            return prof;
         }
         self.ask(goal, claim)
     }
@@ -89,16 +89,16 @@ impl<'a> Builder<'a> {
     }
 
     fn lacks_preconditions(&mut self, called: &Called<'a>, clause: Part<'_>) -> Option<Expr<'a>> {
-        let (x, mut claims, mut proofs) = (self.exprs, with_parts(clause), Vec::new());
+        let (x, mut claims, mut profs) = (self.exprs, with_parts(clause), Vec::new());
         while let Some(claim) = claims.pop() {
-            let proof = match claim.form() {
-                Form::Pi(_) => x.constantly(proofs.pop()?),
-                Form::Product(..) => x.pair(proofs.pop()?, proofs.pop()?),
+            let prof = match claim.form() {
+                Form::Pi(_) => x.constantly(profs.pop()?),
+                Form::Product(..) => x.pair(profs.pop()?, profs.pop()?),
                 _ => self.lacks_precondition(called, claim)?,
             };
-            proofs.push(proof);
+            profs.push(prof);
         }
-        proofs.pop()
+        profs.pop()
     }
 
     fn lacks_precondition(&mut self, called: &Called<'a>, claim: Part<'_>) -> Option<Expr<'a>> {
@@ -134,7 +134,7 @@ impl<'a> Builder<'a> {
 }
 
 /// A parse leaves out the binders' types, so this goes by whether the clause names a second `pre`.
-fn may_assume_pre(summary: &Summary, part: &str) -> bool {
+fn may_assume_pre(summary: &Summary, part: &str) -> bol {
     for wording in &summary.wordings {
         if wording.part.as_str() == part
             && let Some((_, rest)) = wording.text.as_str().split_once(".pre")

@@ -69,7 +69,7 @@ use mathlib.LinearAlgebra.Basis.Defs.Basis
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
 from mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition use finrank-eq-one_iff
 from mathlib.LinearAlgebra.FreeModule.Basic use
-    Module-Free-ChooseBasisIndex-coded, Module-Free-ChooseBasisIndex-nonempty
+    Module-Free-ChoseBasisIndex-coded, Module-Free-ChoseBasisIndex-nonempty
 from mathlib.LinearAlgebra.FreeModule.StrongRankCondition use comm_ring_strong_rank_condition
 from mathlib.LinearAlgebra.InvariantBasisNumber use StrongRankCondition
 from mathlib.LinearAlgebra.LinearIndependent.Defs use LinearIndependent
@@ -135,10 +135,10 @@ mod Module where
     pub from mathlib.Algebra.Module.LinearMap.End.Module.End use monoid, one_apply
 
   pub mod Free where
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChooseBasisIndex, choose_basis
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use ChoseBasisIndex, chose_basis
 
-    pub mod ChooseBasisIndex where
-      pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free.ChooseBasisIndex use nonempty
+    pub mod ChoseBasisIndex where
+      pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free.ChoseBasisIndex use nonempty
 
 mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
@@ -150,7 +150,7 @@ mod Subsingleton where
 mod Unit where
   pub from mathlib.Core.Prelude.Unit use unit
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_left
 
@@ -181,13 +181,13 @@ pub mod LinearMap where
         ⦃ntι : Nontrivial ι⦄ (b : Basis ι R V) {f : V →ₗ⟨ R ⟩ V}
         (hcomm : (i j : ι) (r : R)
           → i ≢ j
-          → Commute f (transvection (Basis.coord b i) (r • ⟦ b ⟧ᵇ j)))
+          → Commute f (transvection (Basis.cord b i) (r • ⟦ b ⟧ᵇ j)))
         → ∃ λ (a : ↥ (Subring.center R)). f ≡ a • 𝟙
     unfolding DFunLike.coe transvection
     Commute-transvections_iff_of_Basis {ι} b {f} hcomm =
-        ∣ ((⟦ Basis.coord b i₀ ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i₀)),
+        ∣ ((⟦ Basis.cord b i₀ ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i₀)),
             Subring.mem-center_iff.1
-              λ g. rw (sm_r, sm_r, cs) at (ap (λ v. ⟦ Basis.coord b i₀ ⟧ v) (out_eq (H' i₀ g)))),
+              λ g. rw (sm_r, sm_r, cs) at (ap (λ v. ⟦ Basis.cord b i₀ ⟧ v) (out_eq (H' i₀ g)))),
           Basis.ext b λ j. out_eq (F j)) ∣₁
       where
         i₀ : ι
@@ -196,21 +196,21 @@ pub mod LinearMap where
         sm_r : (g : V →ₗ⟨ R ⟩ R) (s : R) (x : V) → ⟦ g ⟧ (s • x) ≡ s • ⟦ g ⟧ x
         sm_r g s x = out_eq (g.map_smul'' ⬝ s ⬝ x)
 
-        c1 : (i : ι) → ⟦ Basis.coord b i ⟧ (⟦ b ⟧ᵇ i) ≡ 𝟙
+        c1 : (i : ι) → ⟦ Basis.cord b i ⟧ (⟦ b ⟧ᵇ i) ≡ 𝟙
         c1 i =
-            Basis.coord_apply b i _
+            Basis.cord_apply b i _
             ∙ ap (λ l. ⟦ l ⟧ i) (Basis.repr_self b i)
             ∙ Finsupp.single-eq_same
 
-        cs : (j : ι) (s : R) → ⟦ Basis.coord b j ⟧ (s • ⟦ b ⟧ᵇ j) ≡ s
-        cs j s = sm_r (Basis.coord b j) s (⟦ b ⟧ᵇ j) ∙ ap (s •◌) (c1 j) ∙ mul-one s
+        cs : (j : ι) (s : R) → ⟦ Basis.cord b j ⟧ (s • ⟦ b ⟧ᵇ j) ≡ s
+        cs j s = sm_r (Basis.cord b j) s (⟦ b ⟧ᵇ j) ∙ ap (s •◌) (c1 j) ∙ mul-one s
 
         H : (i j : ι) (r : R)
             → i ≢ j
-            → r • ⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ ⟦ Basis.coord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ j
+            → r • ⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ ⟦ Basis.cord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ j
         H i j r hij =
-            let e : ⟦ f ⟧ (⟦ b ⟧ᵇ i + ⟦ Basis.coord b i ⟧ (⟦ b ⟧ᵇ i) • r • ⟦ b ⟧ᵇ j)
-                ≡ ⟦ f ⟧ (⟦ b ⟧ᵇ i) + ⟦ Basis.coord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ j =
+            let e : ⟦ f ⟧ (⟦ b ⟧ᵇ i + ⟦ Basis.cord b i ⟧ (⟦ b ⟧ᵇ i) • r • ⟦ b ⟧ᵇ j)
+                ≡ ⟦ f ⟧ (⟦ b ⟧ᵇ i) + ⟦ Basis.cord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ j =
               ap (λ g. ⟦ g ⟧ (⟦ b ⟧ᵇ i)) ((Commute.iff_eq _ _).0 (hcomm i j r hij)) in
             (add_right_inj (⟦ f ⟧ (⟦ b ⟧ᵇ i))).0 (
               rw (c1 i, one-smul R (r • ⟦ b ⟧ᵇ j),
@@ -220,20 +220,20 @@ pub mod LinearMap where
 
         A : (i j : ι)
             → i ≢ j
-            → ⟦ Basis.coord b j ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ j)) ≡ ⟦ Basis.coord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i))
+            → ⟦ Basis.cord b j ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ j)) ≡ ⟦ Basis.cord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i))
         A i j hij =
-            ap (λ v. ⟦ Basis.coord b j ⟧ v)
+            ap (λ v. ⟦ Basis.cord b j ⟧ v)
               (rw (one-smul R {α = V}, one-smul R {α = V}) at (H i j 𝟙 hij))
             ∙ cs j _
 
         H' : (i : ι) (r : R)
-            → El (r • ⟦ f ⟧ (⟦ b ⟧ᵇ i) ≡ᵖ ⟦ Basis.coord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ i)
+            → El (r • ⟦ f ⟧ (⟦ b ⟧ᵇ i) ≡ᵖ ⟦ Basis.cord b i ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i)) • r • ⟦ b ⟧ᵇ i)
         H' i r = obtain (exists_ne i) λ j hj. in_eq (rw (← A j i hj) at (H j i r hj))
 
-        G : (j : ι) → ⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ ⟦ Basis.coord b j ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ j)) • ⟦ b ⟧ᵇ j
+        G : (j : ι) → ⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ ⟦ Basis.cord b j ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ j)) • ⟦ b ⟧ᵇ j
         G j = rw (one-smul R {α = V}, one-smul R {α = V}) at (out_eq (H' j 𝟙))
 
-        F : (j : ι) → El (⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ᵖ ⟦ Basis.coord b i₀ ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i₀)) • ⟦ b ⟧ᵇ j)
+        F : (j : ι) → El (⟦ f ⟧ (⟦ b ⟧ᵇ j) ≡ᵖ ⟦ Basis.cord b i₀ ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ i₀)) • ⟦ b ⟧ᵇ j)
         F j = by_em (j ≡ i₀) (λ e. in_eq (rw e (G i₀))) λ n. in_eq (rw (A j i₀ n) (G j))
 
     pair-zero_left : ⦃rR : Ring R⦄ (s t x y : R) → x ≡ 𝟘 → s * x + t * y ≡ 𝟘 → t * y ≡ 𝟘
@@ -323,7 +323,7 @@ pub mod LinearMap where
             LinearIndependent.pair_iff.1 λ s t e.
               let ck = co s t _ _ e in
               let ht : t ≡ 𝟘 =
-                Root.Or.resolve_left
+                Rot.Or.resolve_left
                   (Or.symm (mul-eq-zero.0 (pair-zero_left s t _ _ (r0 i k n) (ck k)))) m in
               (pair-one_left s t _ _ (r1 i) ht (ck i), ht))
 
@@ -403,17 +403,17 @@ pub mod LinearMap where
         or_elim (Subsingleton.or-Nontrivial V)
           (λ s. ∣ (𝟙, ext λ x. Subsingleton.all_eq ⦃i = s⦄ _ _) ∣₁)
           λ n.
-            or_elim (Subsingleton.or-Nontrivial (Module.Free.ChooseBasisIndex R V))
+            or_elim (Subsingleton.or-Nontrivial (Module.Free.ChoseBasisIndex R V))
               (λ s.
                 let instance b = Fintype.of_finite _ ⦃finα = Finite.of_subsingleton ⦃ssα = s⦄⦄ in
                 absurd (hV1 (
-                  Module.finrank-eq-card-Basis (Module.Free.choose_basis R V)
+                  Module.finrank-eq-card-Basis (Module.Free.chose_basis R V)
                   ∙ sym Nat.card-eq-Fintype-card
-                  ∙ Nat.card_unique ⦃neα = Module.Free.ChooseBasisIndex.nonempty R V ⦃ntM = n⦄⦄
+                  ∙ Nat.card_unique ⦃neα = Module.Free.ChoseBasisIndex.nonempty R V ⦃ntM = n⦄⦄
                       ⦃ssα = s⦄)))
               λ t.
                 exists_mem-center_apply_eq-smul_of_forall_not_linear_independent_of_Basis ⦃ntι = t⦄
-                  (Module.Free.choose_basis R V) h
+                  (Module.Free.chose_basis R V) h
 
     -- Over a commutative domain, an endomorphism `f` of a free module `V`
     -- such that `f v` and `v` are collinear, for all `v : V`,
@@ -427,11 +427,11 @@ pub mod LinearMap where
     exists_eq-smul-id_of_forall_not_linear_independent {f} h =
         by_em (finrank R V ≡ 1)
           (λ hv. nonempty_elim ((finrank-eq-one_iff Unit').0 hv) λ b.
-            ∣ (⟦ Basis.coord b Unit.unit ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ Unit.unit)),
+            ∣ (⟦ Basis.cord b Unit.unit ⟧ (⟦ f ⟧ (⟦ b ⟧ᵇ Unit.unit)),
               Basis.ext b λ i.
                 sym (Basis.linear_combination-repr b _)
                 ∙ Finsupp.linear_combination-Unique R _ _
-                ∙ sym (ap (λ r. r • ⟦ b ⟧ᵇ Unit.unit) (Basis.coord_apply b Unit.unit _))) ∣₁)
+                ∙ sym (ap (λ r. r • ⟦ b ⟧ᵇ Unit.unit) (Basis.cord_apply b Unit.unit _))) ∣₁)
           λ n.
             obtain (exists_mem-center_apply_eq-smul_of_forall_not_linear_independent n h)
               λ a e. ∣ (a.0, e) ∣₁

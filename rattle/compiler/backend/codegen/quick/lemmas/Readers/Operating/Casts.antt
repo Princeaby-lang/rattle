@@ -42,7 +42,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use IsWordKind, wrapped_represents
 from Rattle.x64_refinement.specs.Lemmas.Values use
     IsWordSized, cond_found, int_is_scalar, represents_word, scalar_of, scalar_of_int
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use of_bits
 from RattleIeee.Convert use to_signed, whole
 from RattleIeee.Float use Float, Format, binary32, binary64, is_nan
@@ -50,14 +50,14 @@ from RattleIntegers.Integer use negative_part, negsuc, pos, positive_part, ℤ
 from RattleLanguage.Floats use FloatTy, as_float, float_result, float_size, is_pattern
 from RattleLanguage.Operators use cast_value, exact, rounded_value, truncated_value
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, bits_type, eqb_IntTy, fits, width
 from RattleLemmas.Floats use convert, from_int
 from RattleLemmas.Widths use w64
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -120,7 +120,7 @@ a_float_target _ own is_so (kind, repr, same) =
       width = rw (same, is_kind) ((float_width f).1, (float_width f).0);
     }
 
-mod _ (format : Format) (forgets : Bool) (found : Value) where
+mod _ (format : Format) (forgets : Bol) (found : Value) where
   in_format : (mode : Mir.Mode) (x : Float)
       → float_result mode (float_type format forgets) x ≡ some found
       → HasFormat format found
@@ -129,7 +129,7 @@ mod _ (format : Format) (forgets : Bool) (found : Value) where
   abbrev target : Mir.Ty
   target = cond forgets (Mir.maybe_nan format) (Mir.float format)
 
-exact_format : (format : Format) (forgets : Bool) (a found : Value)
+exact_format : (format : Format) (forgets : Bol) (a found : Value)
     → cast_value (target format forgets found) a ≡ some found
     → HasFormat format found
 exact_format format true (Value.int _ _) found is_found =
@@ -146,7 +146,7 @@ exact_format format false (Value.maybe_nan _ _) found is_found =
     in_format format false found Mir.strict _ (cond_found _ _ is_found).1
 exact_format _ _ _ _ never = absurd (cc only never)
 
-rounded_format : (format : Format) (forgets : Bool) (mode : Mir.Mode) (a found : Value)
+rounded_format : (format : Format) (forgets : Bol) (mode : Mir.Mode) (a found : Value)
     → rounds_to mode (target format forgets found) a ≡ some found
     → HasFormat format found
 rounded_format format true mode (Value.int _ _) found = in_format format true found mode _
@@ -157,13 +157,13 @@ rounded_format format true mode (Value.maybe_nan _ _) found = in_format format t
 rounded_format format false mode (Value.maybe_nan _ _) found = in_format format false found mode _
 rounded_format _ _ _ _ _ = λ never. absurd (cc only never)
 
-never_truncated : (format : Format) (forgets : Bool) (a found : Value)
+never_truncated : (format : Format) (forgets : Bol) (a found : Value)
     → ¬ (truncated_value (target format forgets found) a ≡ some found)
-never_truncated _ true (Value.bool _) _ never = cc only never
-never_truncated _ false (Value.bool _) _ never = cc only never
+never_truncated _ true (Value.bol _) _ never = cc only never
+never_truncated _ false (Value.bol _) _ never = cc only never
 never_truncated _ _ _ _ never = cc only never
 
-either_format : (format : Format) (forgets : Bool) (a found : Value)
+either_format : (format : Format) (forgets : Bol) (a found : Value)
     → IsCast (target format forgets found) a found
     → HasFormat format found
 either_format format forgets a found (inl is_found) = exact_format format forgets a found is_found
@@ -182,7 +182,7 @@ cast_format (Mir.maybe_nan own) _ a found same is_cast =
     rw (← same) (either_format own true a found is_cast)
 cast_format _ _ _ _ never _ = absurd never
 
-pub each_number : (needs : Bool) (word : ℕ) (own : Mir.Ty) (a found : Value)
+pub each_number : (needs : Bol) (word : ℕ) (own : Mir.Ty) (a found : Value)
     → EachCast (IsResult needs word) (IsResult needs word) own a
     → IsCast own a found
     → IsNumberOf word found
@@ -203,7 +203,7 @@ same_format Kind.F32 Kind.F32 _ _ = refl
 same_format Kind.F64 Kind.F64 _ _ = refl
 same_format _ _ _ never = absurd (omega only never)
 
--- A cast to a float doesn't look at the integer's type.
+-- A cast to a float doesn't lok at the integer's type.
 any_integer : (own : Mir.Ty) (format : Format) (ty other : Mir.IntTy) (n : ℤ) (found : Value)
     → IsFloatType format own
     → IsCast own (Value.int ty n) found
@@ -297,7 +297,7 @@ mod _ {old new : Builder} (result : ℕ) (from to : Data-Type) (value : ℕ)
           changes_format starts {x = x} (is_wide_float f _ refl) (first {rest = []})
             (rw width.0 at appends)))
 
-  from_integer : (w : Bool)
+  from_integer : (w : Bol)
       → is_float from.form ≡ false
       → ((ty : Mir.IntTy) (n : ℤ)
           → from ≡ type_for (an_int ty)
@@ -330,7 +330,7 @@ mod _ {old new : Builder} (result : ℕ) (from to : Data-Type) (value : ℕ)
                 (rw is_x at (represents_word _ x a is_a)))))
         (inr is_to)
     where
-      either_sign : (f : Kind) (own : Mir.Ty) (n : ℤ) (signed : Bool)
+      either_sign : (f : Kind) (own : Mir.Ty) (n : ℤ) (signed : Bol)
           → IsFloatType (format_for f) own
           → fits (int_type Width.W64 signed) n ≡ true
           → let Gives =
@@ -524,9 +524,9 @@ exact_word ty (Value.int _ n) _ _ _ sized _ is_a is_found =
     rw (← same) ((in_range, is_a.1, sized), int_is_scalar ty n sized)
 exact_word Mir.u128 _ _ _ _ never _ _ _ = absurd never
 exact_word Mir.i128 _ _ _ _ never _ _ _ = absurd never
-exact_word _ (Value.bool true) _ _ _ _ _ is_a is_found =
+exact_word _ (Value.bol true) _ _ _ _ _ is_a is_found =
     rw (← some-injective _ _ is_found) ((refl, is_a, tt), refl)
-exact_word _ (Value.bool false) _ _ _ _ _ is_a is_found =
+exact_word _ (Value.bol false) _ _ _ _ _ is_a is_found =
     rw (← some-injective _ _ is_found) ((refl, is_a, tt), refl)
 exact_word _ (Value.float own _) _ kind _ _ is_kind _ _ =
     let same : kind ≡ a_float own = cc only is_kind.0 in absurd (subst IsWordKind same is_kind.1)
@@ -575,7 +575,7 @@ truncated_kind : (ty : Mir.IntTy) (a found : Value)
     → scalar_of found ≡ some (an_int ty)
 truncated_kind ty (Value.int _ _) _ sized is_found =
     rw (← some-injective _ _ is_found) (int_is_scalar ty _ sized)
-truncated_kind ty (Value.bool _) _ sized is_found =
+truncated_kind ty (Value.bol _) _ sized is_found =
     rw (← some-injective _ _ is_found) (int_is_scalar ty _ sized)
 truncated_kind ty a found sized is_found =
     let (it, _, last) =
@@ -596,8 +596,8 @@ wrapped_word ty (Value.int own n) _ _ x sized _ is_a is_found =
     rw (← some-injective _ _ is_found,
         (sizes (an_int ty) sized).widens x (represents_word (λ _. Unit) x (Value.int own n) is_a))
       (wrapped_represents (λ _. Unit) ty n x sized is_a.1)
-wrapped_word ty (Value.bool b) found kind x sized is_kind is_a is_found =
-    let (still, is_int) = exact_word ty (Value.bool b) found kind x sized is_kind is_a is_found in
+wrapped_word ty (Value.bol b) found kind x sized is_kind is_a is_found =
+    let (still, is_int) = exact_word ty (Value.bol b) found kind x sized is_kind is_a is_found in
     rw (is_in found (an_int ty) x is_int tt still).is_widened still
 wrapped_word _ (Value.float own _) _ kind _ _ is_kind _ _ =
     let same : kind ≡ a_float own = cc only is_kind.0 in absurd (subst IsWordKind same is_kind.1)

@@ -16,37 +16,37 @@ from RattleLanguage.Options use all, bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use FunctionRef, GenericArg, Local, Operand, Place, Rvalue, Statement
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
-mod _ (is_open : Local → Bool) where
-  abbrev pub is_closed : Operand → Bool
+mod _ (is_open : Local → Bol) where
+  abbrev pub is_closed : Operand → Bol
   is_closed (Mir.copy local) = not (is_open local)
   is_closed (Mir.constant _ _) = true
 
-  abbrev pub place_is_closed : Place → Bool
+  abbrev pub place_is_closed : Place → Bol
   place_is_closed (Mir.deref pointer _) = is_closed pointer
   place_is_closed (Mir.field_of place _ _) = place_is_closed place
   place_is_closed (Mir.element_of place index) = place_is_closed place && is_closed index
   place_is_closed (Mir.further place count) = place_is_closed place && is_closed count
   place_is_closed (Mir.unaligned place) = place_is_closed place
 
-  abbrev pub argument_is_closed : GenericArg → Bool
+  abbrev pub argument_is_closed : GenericArg → Bol
   argument_is_closed (Mir.known _) = true
   argument_is_closed (Mir.from_table pointer) = is_closed pointer
   argument_is_closed (Mir.table_part pointer _) = is_closed pointer
 
-  abbrev pub name_is_closed : FunctionRef → Bool
+  abbrev pub name_is_closed : FunctionRef → Bol
   name_is_closed (Mir.function _ arguments) = all argument_is_closed arguments
   name_is_closed (Mir.method witness _ _ arguments) =
       argument_is_closed witness && all argument_is_closed arguments
   name_is_closed (Mir.indirect pointer) = is_closed pointer
   name_is_closed (Mir.indirect_c pointer) = is_closed pointer
 
-  abbrev pub rvalue_is_closed : Rvalue → Bool
+  abbrev pub rvalue_is_closed : Rvalue → Bol
   rvalue_is_closed (Mir.operand source) = is_closed source
   rvalue_is_closed (Mir.unary _ _ source) = is_closed source
   rvalue_is_closed (Mir.binary _ _ left right) = is_closed left && is_closed right
@@ -56,7 +56,7 @@ mod _ (is_open : Local → Bool) where
   rvalue_is_closed (Mir.saturating_cast _ _ source) = is_closed source
   rvalue_is_closed (Mir.bit_cast _ _ source) = is_closed source
   rvalue_is_closed (Mir.rounding_cast _ _ _ source) = is_closed source
-  rvalue_is_closed (Mir.choose_bits _ source) = is_closed source
+  rvalue_is_closed (Mir.chose_bits _ source) = is_closed source
   rvalue_is_closed (Mir.construct _ _ fields) = all is_closed fields
   rvalue_is_closed (Mir.extract source _ _) = is_closed source
   rvalue_is_closed (Mir.variant_of source) = is_closed source
@@ -70,8 +70,8 @@ mod _ (is_open : Local → Bool) where
   rvalue_is_closed (Mir.intrinsic _ operands) = all is_closed operands
   rvalue_is_closed _ = true
 
-  -- This doesn't look into the bodies. The pass declines the statements that are left out.
-  abbrev pub statement_is_closed : Statement → Bool
+  -- This doesn't lok into the bodies. The pass declines the statements that are left out.
+  abbrev pub statement_is_closed : Statement → Bol
   statement_is_closed (Mir.assign local rvalue) = not (is_open local) && rvalue_is_closed rvalue
   statement_is_closed (Mir.store place source) = place_is_closed place && is_closed source
   statement_is_closed (Mir.vector local operation) =
@@ -88,16 +88,16 @@ mod _ (is_open : Local → Bool) where
   statement_is_closed _ = true
 
   -- As `statement_is_closed`, but for the local that it writes.
-  abbrev pub reads_are_closed : Statement → Bool
+  abbrev pub reads_are_closed : Statement → Bol
   reads_are_closed (Mir.assign _ rvalue) = rvalue_is_closed rvalue
   reads_are_closed (Mir.call _ name arguments) = name_is_closed name && all is_closed arguments
   reads_are_closed other = statement_is_closed other
 
-  abbrev pub flag_is_closed : Mir.Intrinsic → List Operand → Bool
+  abbrev pub flag_is_closed : Mir.Intrinsic → List Operand → Bol
   flag_is_closed (Mir.Intrinsic.select _) (flag ∷ _) = is_closed flag
   flag_is_closed _ _ = true
 
-  abbrev pub inputs_are_closed : Rvalue → Bool
+  abbrev pub inputs_are_closed : Rvalue → Bol
   inputs_are_closed (Mir.load place) = place_is_closed place
   inputs_are_closed (Mir.address_of place) = place_is_closed place
   inputs_are_closed (Mir.variant_at place) = place_is_closed place
@@ -105,30 +105,30 @@ mod _ (is_open : Local → Bool) where
   inputs_are_closed _ = true
 
   -- What the code for open types reads as words.
-  abbrev pub words_are_closed : Statement → Bool
+  abbrev pub words_are_closed : Statement → Bol
   words_are_closed (Mir.assign _ rvalue) = inputs_are_closed rvalue
   words_are_closed (Mir.store place _) = place_is_closed place
   words_are_closed (Mir.call _ name _) = name_is_closed name
   words_are_closed _ = true
 
-abbrev pub is_looked_up : Rvalue → Bool
-is_looked_up (Mir.size_of _) = true
-is_looked_up (Mir.align_of _) = true
-is_looked_up (Mir.size_from _) = true
-is_looked_up (Mir.align_from _) = true
-is_looked_up (Mir.const_value _) = true
-is_looked_up (Mir.is_same _ _) = true
-is_looked_up (Mir.function_pointer _) = true
-is_looked_up (Mir.c_function_pointer _) = true
-is_looked_up (Mir.table_pointer _) = true
-is_looked_up (Mir.static_pointer _) = true
-is_looked_up (Mir.thread_local_pointer _) = true
-is_looked_up (Mir.intrinsic _ _) = true
-is_looked_up _ = false
+abbrev pub is_loked_up : Rvalue → Bol
+is_loked_up (Mir.size_of _) = true
+is_loked_up (Mir.align_of _) = true
+is_loked_up (Mir.size_from _) = true
+is_loked_up (Mir.align_from _) = true
+is_loked_up (Mir.const_value _) = true
+is_loked_up (Mir.is_same _ _) = true
+is_loked_up (Mir.function_pointer _) = true
+is_loked_up (Mir.c_function_pointer _) = true
+is_loked_up (Mir.table_pointer _) = true
+is_loked_up (Mir.static_pointer _) = true
+is_loked_up (Mir.thread_local_pointer _) = true
+is_loked_up (Mir.intrinsic _ _) = true
+is_loked_up _ = false
 
 -- Its rule doesn't promise to leave MIR's memory alone.
-abbrev pub is_loud : Statement → Bool
-is_loud (Mir.assign _ rvalue) = is_looked_up rvalue
+abbrev pub is_loud : Statement → Bol
+is_loud (Mir.assign _ rvalue) = is_loked_up rvalue
 is_loud (Mir.exit _) = false
 is_loud (Mir.return _) = false
 is_loud (Mir.label _) = false

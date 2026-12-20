@@ -23,9 +23,9 @@ const AREA: Reg = Reg { id: 2 };
 
 const SUM: LaneOp = LaneOp::Each { op: BinOp::Add };
 
-/// A loop that takes `x.saturating_sub(y)` and then tests it, where `x` is loaded in each turn or
+/// A lop that takes `x.saturating_sub(y)` and then tests it, where `x` is loaded in each turn or
 /// computed.
-fn floored(f: &mut Func, loads: bool) {
+fn flored(f: &mut Func, loads: bol) {
     let entry = open(f, 3);
     let (x, y, rest) = (local(f), Reg { id: 2 }, local(f));
     let (head, above, below) = (build::label(f), build::label(f), build::label(f));
@@ -60,10 +60,10 @@ fn floored(f: &mut Func, loads: bool) {
     done(f, exit);
 }
 
-fn floors(r: &mut Run) {
-    floored(&mut r.f, true);
+fn flors(r: &mut Run) {
+    flored(&mut r.f, true);
     assert!(selects(r.simplified(false)) == 1);
-    floored(&mut r.f, false);
+    flored(&mut r.f, false);
     assert!(selects(r.simplified(false)) == 0);
 }
 
@@ -111,9 +111,9 @@ fn unrolled_searches(r: &mut Run) {
     assert!(selects(r.simplified(true)) == 0);
 }
 
-/// The least of one float for each row, which an inner loop of `lines` more lines finds, and with
+/// The least of one float for each row, which an inner lop of `lines` more lines finds, and with
 /// `two` the float beside it. With `on_lanes` the function first doubles a word of lanes.
-fn least_after_loop(f: &mut Func, lines: u32, two: bool, on_lanes: bool) {
+fn least_after_lop(f: &mut Func, lines: u32, two: bol, on_lanes: bol) {
     let entry = open(f, 3);
     if on_lanes {
         let (word, dst) = (build::fresh(f, Class::Float), build::fresh(f, Class::Float));
@@ -174,19 +174,19 @@ fn least_after_loop(f: &mut Func, lines: u32, two: bool, on_lanes: bool) {
     done(f, exit);
 }
 
-/// A long inner loop hides the wait for a select, and a short one does not. Two floats beside lanes
+/// A long inner lop hides the wait for a select, and a short one does not. Two floats beside lanes
 /// may be the words of one vector.
 fn hidden_choices(r: &mut Run) {
     lanes::add(&mut r.lanes, SUM, Width::W32);
-    least_after_loop(&mut r.f, 12, false, false);
+    least_after_lop(&mut r.f, 12, false, false);
     assert!(selects(r.simplified(false)) == 1);
-    least_after_loop(&mut r.f, 1, false, false);
+    least_after_lop(&mut r.f, 1, false, false);
     assert!(selects(r.simplified(false)) == 0);
-    least_after_loop(&mut r.f, 12, false, true);
+    least_after_lop(&mut r.f, 12, false, true);
     assert!(selects(r.simplified(false)) == 1);
-    least_after_loop(&mut r.f, 12, true, true);
+    least_after_lop(&mut r.f, 12, true, true);
     assert!(selects(r.simplified(false)) == 0);
-    least_after_loop(&mut r.f, 12, true, false);
+    least_after_lop(&mut r.f, 12, true, false);
     assert!(selects(r.simplified(false)) == 2);
     r.lanes = lanes::NONE;
 }
@@ -238,7 +238,7 @@ const ONE: u64 = 0x3ff0_0000_0000_0000;
 fn casts(r: &mut Run) {
     for (rounding, added, lines) in [
         (FloatUn::Trunc, 0, 0),
-        (FloatUn::Floor, 0, 1),
+        (FloatUn::Flor, 0, 1),
         (FloatUn::Trunc, ONE, 2),
     ] {
         cast(&mut r.f, rounding, added);
@@ -249,7 +249,7 @@ fn casts(r: &mut Run) {
 /// The first 16 bytes of the rest of a row, or fewer where it ends, through an area that is cleared
 /// first, as a load of a slice's first lanes has them. `most` bounds the copy's length, and with
 /// `calls` the block that copies makes a call.
-fn filled(f: &mut Func, most: u64, calls: bool) {
+fn filled(f: &mut Func, most: u64, calls: bol) {
     let entry = open(f, 3);
     let (body, short, whole) = (build::label(f), build::label(f), build::label(f));
     let (join, exit) = (build::label(f), build::label(f));
@@ -325,7 +325,7 @@ pub fn all(r: &mut Run) {
     let before = r.lanes;
     r.lanes = lanes::NONE;
     filled_vectors(r);
-    floors(r);
+    flors(r);
     unrolled_searches(r);
     hidden_choices(r);
     casts(r);

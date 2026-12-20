@@ -25,17 +25,17 @@ from RattleMemory.Memory use
     Block, Memory, MemoryChoice, block_id, deallocate, find_block, holds_static, is_stack,
     load_bytes, pointer_into
 from RattleMemory.Result use Result, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
-from RattleMirOptimizer.Proofs.Programs.Histories use
-    Agree, Mirrors, both_done, one_longer, skipping, source_reads, with_floor
-from RattleMirOptimizer.Proofs.Programs.Leading use
+from RattleMirOptimizer.Profs.Programs.Histories use
+    Agree, Mirrors, both_done, one_longer, skipping, source_reads, with_flor
+from RattleMirOptimizer.Profs.Programs.Leading use
     Leads, arrived, faulting, freeing, reading, running_in, silently
-from RattleMirOptimizer.Proofs.Programs.Worlds use with_history
-from RattleMirOptimizer.Proofs.Refinement.Expected use Begins, Expecting
-from RattleMirOptimizer.Proofs.Refinement.Relation use is_optional, meets
+from RattleMirOptimizer.Profs.Programs.Worlds use with_history
+from RattleMirOptimizer.Profs.Refinement.Expected use Begins, Expecting
+from RattleMirOptimizer.Profs.Refinement.Relation use is_optional, meets
 from RattleTrees.Node use fault, op
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length, set, set-set
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -116,7 +116,7 @@ one_read me place k =
     agreed : {P : History → History → Type 0} {a b : History} → Mirrors P (done a) (done b) → P a b
     agreed (both_done _ _ holds) = holds
 
-    by_races : (sees : Bool) (k' : History)
+    by_races : (sees : Bol) (k' : History)
         → length k.accesses ≤ length k'.accesses
         → ((e : ℕ → ℕ) (h : History)
             → Agree e 0 h k
@@ -126,7 +126,7 @@ one_read me place k =
     by_races true k' longer mirrors = record {
       longer = longer;
       keeps = λ e h agree. (skipping (length k.accesses) e, λ i. grind_qf only longer,
-          with_floor (agreed (mirrors e h agree)) 0 (omega only longer));
+          with_flor (agreed (mirrors e h agree)) 0 (omega only longer));
     }
 
 abbrev pub OnlyReads : World → World → Type 0
@@ -291,7 +291,7 @@ mod _ {program : Program} {config : RuntimeConfig} where
   quiet_trans (quietly step sees grows more) second =
       quietly step sees grows (quiet_trans more second)
 
--- All that `u` has used, `v` has too.
+-- All that `u` has used, `v` has to.
 pub record Grows (u v : Usage) : Type 0 where
   pub asked : (resource : Resource) → u resource ≤ v resource
 
@@ -346,7 +346,7 @@ mod _ (program : Program) (config : RuntimeConfig) (P : Thread → Type 1) (me :
             (set-set threads me after later.thread) later.steps);
   }
 
-  pub catches_up : {begins : Begins} {may_arrive : Bool} {thread : Thread}
+  pub catches_up : {begins : Begins} {may_arrive : Bol} {thread : Thread}
       → Leads program P may_arrive thread
       → (threads : List Thread) (w : World) (u : Usage) → get_elem? threads me ≡ some thread
       → is_asleep w me ≡ false

@@ -123,7 +123,7 @@ step build app --unproved -O3 core=core.rti lib=lib.rti "${crates[@]:2}"
 cmp from_source app.build
 refuses 'would overwrite an input' build app --unproved -O3 --output core.rtb core=core.rti
 
-# A copy whose frame is too large makes O3 try again with shared code.
+# A copy whose frame is to large makes O3 try again with shared code.
 {
     echo '#![dialect(Rust)] use core::hint::black_box;'
     echo '#[inline(never)] fn same<T>(it: T) -> T { it }'
@@ -144,18 +144,18 @@ echo 'use middle::Weigh; fn main() -> u8 { Some(0u8).weight() }' > top.rt
 step build top --unproved core=core.rti low=low.rt,core middle=middle.rt,core,low top=top.rt,core,middle
 
 # Each build names a function that no crate defines, whether a call or a static leads to it.
-echo 'unsafe extern "Rattle" { pub safe fn hook(x: u8) -> u8; } pub fn seven() -> u8 { 7 }' > hooks.rt
-echo 'fn main() -> u8 { hooks::hook(1) }' > calls.rt
-echo 'static HOOK: fn(u8) -> u8 = hooks::hook; fn main() -> u8 { HOOK(hooks::seven()) }' > points.rt
-undefined='no object defines `hooks::extern-hook`'
+echo 'unsafe extern "Rattle" { pub safe fn hok(x: u8) -> u8; } pub fn seven() -> u8 { 7 }' > hoks.rt
+echo 'fn main() -> u8 { hoks::hok(1) }' > calls.rt
+echo 'static HOOK: fn(u8) -> u8 = hoks::hok; fn main() -> u8 { HOOK(hoks::seven()) }' > points.rt
+undefined='no object defines `hoks::extern-hok`'
 for level in --baseline --fuel=1 -O3; do
-    refuses "$undefined" build calls --unproved ${level/=/ } core=core.rti hooks=hooks.rt,core calls=calls.rt,core,hooks
+    refuses "$undefined" build calls --unproved ${level/=/ } core=core.rti hoks=hoks.rt,core calls=calls.rt,core,hoks
 done
-refuses "$undefined" build points --unproved -O3 core=core.rti hooks=hooks.rt,core points=points.rt,core,hooks
+refuses "$undefined" build points --unproved -O3 core=core.rti hoks=hoks.rt,core points=points.rt,core,hoks
 
-front hooks hooks.rt core
-front calls calls.rt core hooks
-step object calls -O3 --whole-program {calls,core,hooks}.bodies
+front hoks hoks.rt core
+front calls calls.rt core hoks
+step object calls -O3 --whole-program {calls,core,hoks}.bodies
 refuses "$undefined" link calls --unproved calls.object
 
 refuses 'has to come before' build app --unproved app=app.rt,core

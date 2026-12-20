@@ -9,19 +9,19 @@ from Rattle.mid.types use BinOp, Cond, Func, Operand, Reg-Type as Reg
 from Rattle.vector.specs.Lemmas.RowLines.Passing use no_store
 from Rattle.vector.specs.Lemmas.Source.Rows use holds, is_false, is_true
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_back
-from Rattle.vector.specs.Lemmas.WideLoop.Checking use differs, lower
-from Rattle.vector.specs.Lemmas.WideLoop.Lapping use Quiet
-from Rattle.vector.specs.View use loop_of
+from Rattle.vector.specs.Lemmas.WideLop.Checking use differs, lower
+from Rattle.vector.specs.Lemmas.WideLop.Lapping use Quiet
+from Rattle.vector.specs.View use lop_of
 from Rattle.vector.specs.Wide use Bumped, NoStores, again_of, asks, next_of, step_of, stop_of, word
 from Rattle.vector.types use turn-Turn as Turn, wide-Wide as Wide
 from Rattle.vector_theory.specs.Lemmas.Places.Stepping use times_mod
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, lt_of_Passes-ltb
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use []
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -83,7 +83,7 @@ pub stepped :
 unfolding bin
 stepped = stepped_by
 
-cond_same : (b : Bool) (x : ℕ) → cond b x x ≡ x
+cond_same : (b : Bol) (x : ℕ) → cond b x x ≡ x
 cond_same true x = refl
 cond_same false x = refl
 
@@ -97,14 +97,14 @@ picks_second : (x y : ℕ) → y ≤ x → cond (ltb x y) x y ≡ y
 picks_second x y high = rw (not_below x y high) refl
 
 -- what the lines after the rows leave, where the wide turn began d turns into a
-pub record Moved (b : Bool) (w : Wide) (next : Reg) (d a : ℕ) (ρ ρ' : Regs) : Type 0 where
+pub record Moved (b : Bol) (w : Wide) (next : Reg) (d a : ℕ) (ρ ρ' : Regs) : Type 0 where
   pub other : (r : ℕ) → r ≢ w.done.id → (b ≡ true → r ≢ next.id) → ρ' r ≡ ρ r
   pub goes : test ρ' (again_of b w next) ≡ ltb (d + w.trip.turns) a
   pub whole :
       d + w.trip.turns + w.trip.turns ≤ a → ρ' w.done.id ≡ (d + w.trip.turns) * w.trip.way % 2 ^ 64
   pub last : b ≡ true → a < d + w.trip.turns + w.trip.turns → ρ' w.done.id ≡ a - w.trip.turns
 
-pub moved_by : (b : Bool) (w : Wide) (next : Reg) (d a : ℕ) (ρ ρ' : Regs)
+pub moved_by : (b : Bol) (w : Wide) (next : Reg) (d a : ℕ) (ρ ρ' : Regs)
     → Either w.trip.way
     → (b ≡ true → w.trip.way ≡ 1)
     → (b ≡ true → (w.done.id ≢ next.id) × (w.limit.id ≢ next.id) × (w.trip.all.id ≢ next.id))
@@ -118,7 +118,7 @@ pub moved_by : (b : Bool) (w : Wide) (next : Reg) (d a : ℕ) (ρ ρ' : Regs)
     → ρ w.trip.all.id ≡ a
     → Bumped b w next ρ ρ'
     → Moved b w next d a ρ ρ'
-moved_by false w next d a ρ ρ' either one sep limit_not all_not room short many done limit all is =
+moved_by false w next d a ρ ρ' either one sep limit_not all_not rom short many done limit all is =
     let k = w.trip.turns in
     let now : ρ' w.done.id ≡ (d + k) * w.trip.way % 2 ^ 64 =
       rw is (update_same ρ w.done.id _ ∙ rw done (bumped d k w.trip.way either)) in
@@ -128,11 +128,11 @@ moved_by false w next d a ρ ρ' either one sep limit_not all_not room short man
       other = λ r ne no. rw is (update_other ρ w.done.id _ r ne);
       goes =
           differs ρ' w.done (Operand.Reg w.limit)
-          ∙ rw (now, stop) (goes_on (d + k) a w.trip.way either room short);
+          ∙ rw (now, stop) (goes_on (d + k) a w.trip.way either rom short);
       whole = λ enough. now;
       last = λ on over. absurd (true≢false (sym on));
     }
-moved_by true w next d a ρ ρ' either one sep limit_not all_not room short many done limit all is =
+moved_by true w next d a ρ ρ' either one sep limit_not all_not rom short many done limit all is =
     let k = w.trip.turns in
     let way = one refl in
     let (done_not, limit_free, all_free) = sep refl in
@@ -164,6 +164,6 @@ moved_by true w next d a ρ ρ' either one sep limit_not all_not room short many
       last = λ on over. now ∙ picks_second (d + k) (a - k) omega;
     }
 
-pub quiet_rows : (f : Func) (t : Turn) → NoStores f t → Quiet (loop_of f t)
+pub quiet_rows : (f : Func) (t : Turn) → NoStores f t → Quiet (lop_of f t)
 quiet_rows f t none u x at store =
     let (l, is) = row_back f t u x at in no_store f t u (none u l) (rw is at store)

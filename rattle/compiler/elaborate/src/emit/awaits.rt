@@ -32,14 +32,14 @@ use std::mem::replace;
 use types::{Head, LangItem, Scalar, Ty};
 use walk::{Postorder, Step};
 
-fn is_moved(places: &Places, variable: Place) -> bool
+fn is_moved(places: &Places, variable: Place) -> bol
     requires { Holds places.now variable }
 {
     places.is(variable, Use::Moved) || places.is(variable, Use::Split)
 }
 
 impl Emitter {
-    pub(super) fn begin_contents(&mut self, is_coroutine: bool)
+    pub(super) fn begin_contents(&mut self, is_coroutine: bol)
         ensures { self.new ≡ record self.old { contents = self.new.contents } }
     {
         if is_coroutine {
@@ -52,9 +52,9 @@ impl Emitter {
         self.contents.types()
     }
 
-    /// Whether it may have no value at an `await`, or else would cost too much to copy there. A local holds
+    /// Whether it may have no value at an `await`, or else would cost to much to copy there. A local holds
     /// nothing between a move and the next assignment, and so needn't be `Send`.
-    pub(super) fn can_not_be_copied(&self, cx: &mut Context<'_>, variable: Place) -> bool
+    pub(super) fn can_not_be_copied(&self, cx: &mut Context<'_>, variable: Place) -> bol
         requires variable { Has self.now.draft variable }
         requires known { CanEmit self.now cx.old.types }
         ensures typed { Extends cx.old.types cx.new.types }
@@ -63,7 +63,7 @@ impl Emitter {
         places.is(variable, Use::Suspended)
             && (places.is(variable, Use::Unassigned)
                 || places.is(variable, Use::MayBeUnfilled)
-                || (self.liveness.crosses_too_many(variable)
+                || (self.liveness.crosses_to_many(variable)
                     && !(self.liveness.is_reassigned(variable) && is_moved(places, variable))
                     && matches!(places.origin(variable), Origin::Variable(it) if it.name.len() > 0))
                 || (!self.liveness.is_worth_copying(variable) && cx.is_copy(places.ty(variable)))
@@ -118,7 +118,7 @@ impl Emitter {
         let Some(whole) = self.places[place.index()] else {
             return;
         };
-        let variable = self.builder.root_of(whole);
+        let variable = self.builder.rot_of(whole);
         if self.builder.declaration(variable).home == Home::InFrame {
             self.push(Statement::Note(Note::Find(variable)));
         }
@@ -196,7 +196,7 @@ impl Emitter {
     }
 
     /// Whether it has to outlast the `await` that is being written.
-    fn is_needed(&self, variable: Place, may_be_moved: bool) -> bool
+    fn is_needed(&self, variable: Place, may_be_moved: bol) -> bol
         requires { Has self.now.draft variable }
     {
         if self.in_local(variable).is_none() {
@@ -237,14 +237,14 @@ impl Emitter {
         }
     }
 
-    /// Each has a type with room for any of its variables, unless it is in a parameter's field.
+    /// Each has a type with rom for any of its variables, unless it is in a parameter's field.
     pub(crate) fn shared_slots(&mut self, cx: &mut Context<'_>) -> Vec<(Ty, Vec<Variable>)>
         requires known { CanEmit self.old cx.old.types }
         ensures typed { Extends cx.old.types cx.new.types × Continues self.old self.new }
     {
         let parameters = self.incoming(cx);
         let sharing = replace(&mut self.slots, Slots::new()).finish(&parameters);
-        let mut shared = with_no_room(cx, &sharing.in_parameters);
+        let mut shared = with_no_rom(cx, &sharing.in_parameters);
         for members in &sharing.own {
             let (variables, types) = variables_and_types(members);
             if variables.len() > 1
@@ -274,7 +274,7 @@ impl Emitter {
         ensures typed { Extends cx.old.types cx.new.types }
     {
         let mut halves = Postorder::new(types);
-        loop {
+        lop {
             match halves.step() {
                 Step::Enter(some) if some.len() < 2 => halves.finish(*some.first()?),
                 Step::Enter(some) => {
@@ -356,11 +356,11 @@ impl Emitter {
         ensures typed { Extends cx.old.types cx.new.types × WroteVariable self.new.builder result }
     {
         let whole = self.place(cx, place);
-        self.builder.root_of(whole)
+        self.builder.rot_of(whole)
     }
 }
 
-fn with_no_room(cx: &mut Context<'_>, slots: &[Vec<Variable>]) -> Vec<(Ty, Vec<Variable>)>
+fn with_no_rom(cx: &mut Context<'_>, slots: &[Vec<Variable>]) -> Vec<(Ty, Vec<Variable>)>
     ensures typed { Extends cx.old.types cx.new.types }
 {
     let mut shared = Vec::new();

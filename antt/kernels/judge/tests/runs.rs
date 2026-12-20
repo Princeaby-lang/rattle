@@ -142,7 +142,7 @@ fn each_unit_of(file: &'static str) {
 }
 
 #[test]
-#[cfg_attr(antt_plain_way, ignore = "the plain way is too slow for it")]
+#[cfg_attr(antt_plain_way, ignore = "the plain way is to slow for it")]
 fn the_length_of_each_tail_of_a_long_list_is_found_once() {
     let below = include_str!("long_runs.core.antt").split("\n\n-- ").next();
     let sucs = |n, x: &str| format!("{}{x}{}", "(suc ".repeat(n), ")".repeat(n));
@@ -171,7 +171,7 @@ fn the_length_of_each_tail_of_a_long_list_is_found_once() {
 
 /// Recursions that call themselves twice at an argument made of a link of a long run.
 #[test]
-#[cfg_attr(antt_plain_way, ignore = "the plain way is too slow for it")]
+#[cfg_attr(antt_plain_way, ignore = "the plain way is to slow for it")]
 fn a_link_of_a_long_run_takes_nothing_from_dear_calls() {
     let below = include_str!("long_runs.core.antt").split("\n\n-- ").next();
     let sucs = |n, x: &str| format!("{}{x}{}", "(suc ".repeat(n), ")".repeat(n));
@@ -248,7 +248,7 @@ fn code_for_few_arguments_is_not_run_at_many() {
 
 /// At the end of the stack as well: the depths go past it.
 #[test]
-fn a_wide_frame_stays_in_its_room() {
+fn a_wide_frame_stays_in_its_rom() {
     let wide = num(9_500);
     let mut text = format!(
         "same : (n : N) → B → Fn n\nsame = λ n b. elim N {{0}} Fn b (λ _ r _. r) n\n\ndeep : Fn {wide} → B → N → B\ndeep = λ g v n. elim N {{0}} (λ _. B) (g {}) (λ _ r. not (not r)) n\n\n",
@@ -397,9 +397,9 @@ fn an_argument_that_nothing_needs_is_not_forced() {
     );
     let turn = format!("wide {}(bomb k) h", "h ".repeat(32));
     let defined = format!(
-        "{wide}\n\nloop : N → B\nloop = λ n. elim N {{0}} (λ _. B) t (λ k h. elim B {{0}} (λ _. B) ({turn}) f h) n"
+        "{wide}\n\nlop : N → B\nlop = λ n. elim N {{0}} (λ _. B) t (λ k h. elim B {{0}} (λ _. B) ({turn}) f h) n"
     );
-    holds(&defined, &format!("loop {}", num(50)), "t");
+    holds(&defined, &format!("lop {}", num(50)), "t");
 }
 
 /// Each of these takes 2⁴⁰ steps if a call that is met again is run again.
@@ -440,16 +440,16 @@ F : W → B\nF = λ w. elim W {0} (λ _. B) t (λ g h. elim B {0} (λ _. B) (h t
             "N → N",
             "λ x. x",
             "λ x. elim N {0} (λ _. N) (# x) (λ _ h. h) (# x)",
-        ) + "loop : N → N\nloop = λ n. elim N {0} (λ _. N) z (λ _ h. d40 h) n";
-        holds(&defined, &format!("spin (loop {}) t", num(5)), "t");
+        ) + "lop : N → N\nlop = λ n. elim N {0} (λ _. N) z (λ _ h. d40 h) n";
+        holds(&defined, &format!("spin (lop {}) t", num(5)), "t");
     }
 
     #[test]
     fn a_method_that_is_a_name() {
         let next = "λ x. elim N {0} (λ _. N → N) # (λ _ h. h) (# x) x";
         let defined = tower("N → N", "λ x. x", next)
-            + "loop : N → N\nloop = λ n. elim N {0} (λ _. N) z (λ _ h. d40 h) n";
-        holds(&defined, &format!("spin (loop {}) t", num(5)), "t");
+            + "lop : N → N\nlop = λ n. elim N {0} (λ _. N) z (λ _ h. d40 h) n";
+        holds(&defined, &format!("spin (lop {}) t", num(5)), "t");
     }
 
     #[test]
@@ -635,7 +635,7 @@ it = λ (φ : 𝔽). ⟨_⟩ \\nat 200000";
 
     /// What follows a case is not lowered anew for each of its paths without end.
     #[test]
-    fn many_paths_take_little_room() {
+    fn many_paths_take_little_rom() {
         let next = "λ l a. elim B {0} (λ _. B) (# (tail l) (not a)) (# (tail l) a) (head l)";
         let defined = format!(
             "head : L → B\nhead = λ l. elim L {{0}} (λ _. B) f (λ b _ _. b) l
@@ -644,12 +644,12 @@ tail : L → L\ntail = λ l. elim L {{0}} (λ _. L) nil (λ _ r _. r) l
 
 inc : L → L\ninc = λ l. elim L {{0}} (λ _. L) (cons t nil) (λ b r h. elim B {{0}} (λ _. L) (cons f h) (cons t r) b) l
 
-{}loop : N → L → B\nloop = λ n. elim N {{0}} (λ _. L → B) (λ _. t) (λ _ h l. elim B {{0}} (λ _. B) (h (inc l)) (h (inc l)) (d40 l t)) n",
+{}lop : N → L → B\nlop = λ n. elim N {{0}} (λ _. L → B) (λ _. t) (λ _ h l. elim B {{0}} (λ _. B) (h (inc l)) (h (inc l)) (d40 l t)) n",
             tower("L → B → B", "λ _ a. a", next)
         );
         let text = format!(
             "{defined}\n\n{}",
-            claim("claim", &[(&format!("loop {} nil", num(8_000)), "t")])
+            claim("claim", &[(&format!("lop {} nil", num(8_000)), "t")])
         );
         assert_eq!(answers(&text, 1 << 25), [YES]);
     }
@@ -657,7 +657,7 @@ inc : L → L\ninc = λ l. elim L {{0}} (λ _. L) (cons t nil) (λ b r h. elim B
 
 /// The attempt on `second` is taken up again and ends; to unfold is shorter; another comparison follows.
 #[test]
-#[cfg_attr(antt_plain_way, ignore = "the plain way is too slow for it")]
+#[cfg_attr(antt_plain_way, ignore = "the plain way is to slow for it")]
 fn what_passes_within_a_limit_passes_within_a_greater_one() {
     let spin = |n: usize| format!("(spin {} t)", num(n));
     let text = format!(

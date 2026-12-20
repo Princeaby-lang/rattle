@@ -19,7 +19,7 @@ fn session() -> (Globals, TmId, TmId) {
     (g, ty, body)
 }
 
-fn panics(misuse: impl FnOnce()) -> bool {
+fn panics(misuse: impl FnOnce()) -> bol {
     catch_unwind(AssertUnwindSafe(misuse)).is_err()
 }
 

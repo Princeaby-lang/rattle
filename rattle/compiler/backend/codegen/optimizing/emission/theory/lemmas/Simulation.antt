@@ -28,20 +28,20 @@ from Rattle.x64.types use Inst as Machine
 from Rattle.x64_asm.types use Item
 from Rattle.x64_layout_theory.specs.Laid use At, Clears, Insts_at, Item_at, Passes, Sends, call_item
 from native.List use length
-from std.Bool use Bool, false, false≢true, not, true
+from std.Bol use Bol, false, false≢true, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (it : Setup) where
-  any_call : {i rank : ℕ} {callee : FnId} {lines : List LowInst} {end : LowEnd} (via : Bool)
+  any_call : {i rank : ℕ} {callee : FnId} {lines : List LowInst} {end : LowEnd} (via : Bol)
       → Item_at it.items i (call_item via callee)
       → Sends (layout it) (it.places callee.id)
       → (rest : CodeAt it (suc i) lines end) → measure it (suc i) rest < rank
       → Does it i (Inst.Call callee ∷ lines) end rank
   any_call {i} {rank} {callee} {lines} {end} via item sends rest falls = by_kind _ refl
     where
-      by_kind : (jumps : Bool)
+      by_kind : (jumps : Bol)
           → is_jump (it.names.callee callee.id).action ≡ jumps
           → Does it i (Inst.Call callee ∷ lines) end rank
       by_kind true jumps = call_does it jumps via item sends rest
@@ -53,7 +53,7 @@ mod _ (it : Setup) where
       → DoesLast it i callee rank
   any_tail {i} {rank} {callee} item passes = by_kind _ refl
     where
-      by_kind : (jumps : Bool)
+      by_kind : (jumps : Bol)
           → is_jump (it.names.callee callee.id).action ≡ jumps
           → DoesLast it i callee rank
       by_kind true jumps = tail_does it jumps item passes

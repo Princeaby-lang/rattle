@@ -16,9 +16,9 @@ from RattleContracts.Crate {𝓁} use Implements
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContractsTests.Threads.Sync.Buffering {𝓁} use
     Board, Readable, Stamps, after_load, after_store, announces, answered, ffirst, fflag, fnotice,
-    fstamps, look_contract, notice_objective, notice_twice, only_access, ordered, reads_flag,
+    fstamps, lok_contract, notice_objective, notice_twice, only_access, ordered, reads_flag,
     stamped
-from RattleContractsTests.Threads.Sync.Code use store_and_look, swap_and_look
+from RattleContractsTests.Threads.Sync.Code use store_and_lok, swap_and_lok
 from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use a_u32
 from RattleContractsTests.Threads.Sync.Sides {𝓁} use word_type
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, atomic
@@ -53,26 +53,26 @@ from RattleSep.Statements.Steps {𝓁} use receiving, returning
 from RattleSep.Triple {𝓁} use after_shift
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assoc', assuming, at_join, at_later, at_mono, at_objective, at_seen,
     both_objective, comm, first, from_view, itself, mono, rotate, same, second, to_view, ⊆_refl, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepRule {𝓁} use no_shift, shift_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepRule {𝓁} use no_shift, shift_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTriples.Memory {𝓁} use fenced
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Rules.Words {𝓁} use still_represents
 from RattleTypes.Setting {𝓁} use ghost_variable
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -120,8 +120,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let is_published : published_by s s.access ≡ true =
         ap (λ new. view_if (is_some new) s.view s.access) writes ∙ s.has_access
     have [ "mine", "fenced" ] [ "notice" ] (
-        choosing _ s.access (
-          mono (choosing _ (half whole) itself)
+        chosing _ s.access (
+          mono (chosing _ (half whole) itself)
             (fenced_less (only_access {V = published_by s} s.access is_published)))
         ⨾ to_view s.view (notice_objective γ))
     finish [ "theirs", "notice" ] (
@@ -129,16 +129,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assoc _ _ _
           ⨾ mono
               (to_view _ (variable_objective _ _ _ _)
-                ⨾ at_mono _ (choosing _ (stamped s.access, stamps) itself))
+                ⨾ at_mono _ (chosing _ (stamped s.access, stamps) itself))
               (comm _ _ ⨾ at_join _ _ _ ⨾ at_mono _ (mono itself (give (here.found, old, refl))))))
 
   -- ---- The load
 
   -- This side was first, or the other's write is in G.
-  abbrev settled : Board → Bool → (G : View) → Assertion
+  abbrev settled : Board → Bol → (G : View) → Assertion
   settled b i G = ordered b i at G
 
-  what_to_respect : (b : Board) (i : Bool)
+  what_to_respect : (b : Board) (i : Bol)
       → (mean (ffirst b) or mean (fnotice (b.stamp (not i)))) ∗ mean (fnotice (b.stamp i))
         ⊢ exists λ G. fenced G ∗ settled b i G
   what_to_respect b i = by do
@@ -147,26 +147,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (for_each λ _. second _ ⨾ fenced_less ⊆_least ⨾ same (fenced no_accesses))
     cases "order" itself (
         exact [ "nothing", "order" ] (
-          choosing _ no_accesses
+          chosing _ no_accesses
             (mono itself (to_view _ (variable_objective _ _ _ _) ⨾ at_mono _ (on_left _)))))
     theirs ← obtain "order" itself
     exact [ "order" ] (
-        choosing _ (eqb theirs) (
+        chosing _ (eqb theirs) (
           comm _ _
           ⨾ mono itself (
               alone
               ⨾ mono (to_view (eqb theirs) (exists_objective λ _. variable_objective _ _ _ _))
                   (at_seen (⊆_refl {V = eqb theirs}))
               ⨾ at_join _ _ _
-              ⨾ at_mono _ (choosing _ theirs itself ⨾ on_right _ ⨾ same (ordered b i)))))
+              ⨾ at_mono _ (chosing _ theirs itself ⨾ on_right _ ⨾ same (ordered b i)))))
 
-  looks : (b : Board) (i : Bool) (G start : View) (τ : Token)
+  loks : (b : Board) (i : Bol) (G start : View) (τ : Token)
       → MovesInOrderBy 0 G word_type start
           (fstamps (b.flag (not i)) (b.stamp (not i)))
           AtomicOp.atomic_load τ
           (settled b i G)
           (answered b τ)
-  looks b i G start τ V U messages s _ respects since =
+  loks b i G start τ V U messages s _ respects since =
       entailed (
         mono itself
           (at_mono _ (first _) ⨾ from_view _ (at_objective _ _) ⨾ at_later _ (respects.1 refl)))
@@ -192,32 +192,32 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           ⨾ shift_beside _ _ _ (
               rotate _ _ _
               ⨾ for_each_beside _ _ λ start.
-                choosing _ start (rotate _ _ _ ⨾ add_emp ⨾ mono nothing_visible itself) ⨾ no_shift))
+                chosing _ start (rotate _ _ _ ⨾ add_emp ⨾ mono nothing_visible itself) ⨾ no_shift))
         (after_shift (
           from_each λ start. seq_cst_rule (
             seq_cst_word_accessor 0 no_accesses word_type p start (fstamps p γ) o τ _
               (raised p γ τ o) live (λ needed. needs_no_number (sym blind ∙ needed))
               (raises p γ start τ one o always))))
 
-  look_rule : {c : Claim} {κ : Lifetime} (b : Board) (i : Bool) (G : View) (τ : Token)
+  lok_rule : {c : Claim} {κ : Lifetime} (b : Board) (i : Bol) (G : View) (τ : Token)
       → τ.lifetime ⊑ κ
       → Triple c
           (mean (fflag κ (b.flag (not i)) (b.stamp (not i))) ∗ fenced G ∗ alive τ ∗ settled b i G)
           (requesting (atomic seq_cst AtomicOp.atomic_load (b.flag (not i)) (type_size word_type)))
           (answered b τ)
-  look_rule b i G τ live =
+  lok_rule b i G τ live =
       strengthen
         (for_each_beside _ _
-          λ start. choosing _ start (rotate _ _ _ ⨾ add_emp ⨾ mono nothing_visible itself))
+          λ start. chosing _ start (rotate _ _ _ ⨾ add_emp ⨾ mono nothing_visible itself))
         (from_each λ start. seq_cst_rule (
           seq_cst_word_accessor 0 G word_type (b.flag (not i)) start
             (fstamps (b.flag (not i)) (b.stamp (not i))) AtomicOp.atomic_load τ _ (answered b τ)
-            live needs_no_number (looks b i G start τ)))
+            live needs_no_number (loks b i G start τ)))
 
-  pub storing_meets : (κ : Lifetime) (b : Board) (i : Bool)
-      → Implements store_and_look [] (row_of (look_contract κ b i))
+  pub storing_meets : (κ : Lifetime) (b : Board) (i : Bol)
+      → Implements store_and_lok [] (row_of (lok_contract κ b i))
   storing_meets κ b i =
-      implementing store_and_look [] (look_contract κ b i) nothing_known refl refl λ _ τ t live _.
+      implementing store_and_lok [] (lok_contract κ b i) nothing_known refl refl λ _ τ t live _.
         do
           let one = int_typed u32 (pos 1) refl
           have [ "pre" ] [ "mine", "theirs", "invariant", "stamp", "ticket" ] itself
@@ -237,17 +237,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           have [ "order" ] [ "fenced", "order" ] itself
           _ ←
               performing [ "theirs", "fenced", "alive", "order" ] "found" refl
-                (reads_atomically (ap some atomic_u32.is)) (look_rule b i G τ live)
+                (reads_atomically (ap some atomic_u32.is)) (lok_rule b i G τ live)
           have [ "found" ] [ "alive", "found" ] itself
           z ← obtain "found" itself
           receiving refl z.2 z.1
           returning refl
           leaving [ "found" ] refl itself
 
-  pub swapping_meets : (κ : Lifetime) (b : Board) (i : Bool)
-      → Implements swap_and_look [] (row_of (look_contract κ b i))
+  pub swapping_meets : (κ : Lifetime) (b : Board) (i : Bol)
+      → Implements swap_and_lok [] (row_of (lok_contract κ b i))
   swapping_meets κ b i =
-      implementing swap_and_look [] (look_contract κ b i) nothing_known refl refl λ _ τ t live _. do
+      implementing swap_and_lok [] (lok_contract κ b i) nothing_known refl refl λ _ τ t live _. do
         let one = int_typed u32 (pos 1) refl
         have [ "pre" ] [ "mine", "theirs", "invariant", "stamp", "ticket" ] itself
         _ ←
@@ -267,7 +267,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "order" ] [ "fenced", "order" ] itself
         _ ←
             performing [ "theirs", "fenced", "alive", "order" ] "found" refl
-              (reads_atomically (ap some atomic_u32.is)) (look_rule b i G τ live)
+              (reads_atomically (ap some atomic_u32.is)) (lok_rule b i G τ live)
         have [ "found" ] [ "alive", "found" ] itself
         z ← obtain "found" itself
         receiving refl z.2 z.1

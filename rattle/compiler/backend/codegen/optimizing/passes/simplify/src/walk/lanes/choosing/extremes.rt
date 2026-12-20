@@ -7,7 +7,7 @@ ghost { from Rattle.mid.types use LaneOp };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
 ghost { from Rattle.simplify.specs.Walk.Told.Units use Compared, Lesser, Orders, SameIf };
 
-use crate::walk::lanes::choosing::masks::{AND, AND_NOT, defined, is_word};
+use crate::walk::lanes::chosing::masks::{AND, AND_NOT, defined, is_word};
 use crate::walk::lanes::{Line, is_test};
 use crate::walk::state::{Stage, Walk};
 use machine::Width;
@@ -102,9 +102,9 @@ fn order_of(w: &Walk, mask: Operand) -> Option<Order>
 }
 
 fn choice(cond: Cond, w: Width, lhs: Operand, rhs: Operand) -> Line
-    ensures { result ≡ record { op = LaneOp.Choose cond; w = w; lhs = lhs; rhs = rhs } }
+    ensures { result ≡ record { op = LaneOp.Chose cond; w = w; lhs = lhs; rhs = rhs } }
 {
-    let op = LaneOp::Choose { cond };
+    let op = LaneOp::Chose { cond };
     Line { op, w, lhs, rhs }
 }
 
@@ -118,7 +118,7 @@ fn of_floats(w: &Walk, mask: Operand, kept: Operand, rest: Operand) -> Option<Li
         return None;
     };
     let greater = !same(kept, test.lhs);
-    let op = LaneOp::FloatChoose { greater };
+    let op = LaneOp::FloatChose { greater };
     if !lanes::same(test.op, LESS) {
         return None;
     }
@@ -150,7 +150,7 @@ fn of_ones(w: &Walk, line: Line) -> Option<Line>
     }
     let order = order_of(w, line.lhs)?;
     let cond = order.greater;
-    if !lanes::has(&w.t.lanes, LaneOp::Choose { cond }, order.w) {
+    if !lanes::has(&w.t.lanes, LaneOp::Chose { cond }, order.w) {
         return None;
     }
     if !same(rest.rhs, order.below) || !is_word(w, order.above, u64::MAX) {
@@ -188,7 +188,7 @@ fn of_zero(w: &Walk, line: Line) -> Option<Line>
     }
     let order = order_of(w, line.lhs)?;
     let (greater, less) = (order.greater, order.less);
-    if !lanes::has(&w.t.lanes, LaneOp::Choose { cond: greater }, order.w) {
+    if !lanes::has(&w.t.lanes, LaneOp::Chose { cond: greater }, order.w) {
         return None;
     }
     if same(line.rhs, order.below) && is_word(w, order.above, 0) {
@@ -227,7 +227,7 @@ fn blended(w: &Walk, line: Line) -> Option<Line>
         return None;
     };
     let cond = order.greater;
-    if !lanes::has(&w.t.lanes, LaneOp::Choose { cond }, order.w) {
+    if !lanes::has(&w.t.lanes, LaneOp::Chose { cond }, order.w) {
         return None;
     }
     if same(kept.rhs, order.above) && same(rest.rhs, order.below) {

@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Spaced {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Graph use plain
 from Rattle.mid.specs.Ops use bin
@@ -23,9 +23,9 @@ from Rattle.vector.specs.Turns.Moment use Gets, Knows, Scene, Stored, value_of
 from Rattle.vector.specs.Turns.Ranged use item_at, stride_of
 from Rattle.vector.specs.View use len_of, row_at
 from Rattle.vector_theory.specs.Lemmas.Across use up_to
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from native.Nat use mul-mod
-from std.Bool use Bool, false, not, true, true≢false
+from std.Bol use Bol, false, not, true, true≢false
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -128,22 +128,22 @@ rows-spaced-load_field-returns known =
                 λ f₁ f₂ σ same μ ρ₁ ρ₂ m m₁ m₂ below p q. (q.0 ∙ p.3, λ d' at. q.1 d' at)),
           refl))
 
-pub rows-spaced-load_words-loop-q-init : goal.rows-spaced-load_words-loop-q-init-goal
-rows-spaced-load_words-loop-q-init known = record {
+pub rows-spaced-load_words-lop-q-init : goal.rows-spaced-load_words-lop-q-init-goal
+rows-spaced-load_words-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub rows-spaced-load_words-loop-q-preserved : goal.rows-spaced-load_words-loop-q-preserved-goal
-rows-spaced-load_words-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub rows-spaced-load_words-lop-q-preserved : goal.rows-spaced-load_words-lop-q-preserved-goal
+rows-spaced-load_words-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.borrow-fresh.new known.loop-q.e known.borrow-put.new known.loop-q.q
+      holds = (omega known.lop-q-test.is,
+          Running-more known.borrow-fresh.new known.lop-q.e known.borrow-put.new known.lop-q.q
             (λ q. plain (
               Inst.Load known.args.w (record { id = known.fresh-made.result.first.id + q })
                 (item_at known.args.at known.args.stride q)))
@@ -153,19 +153,19 @@ rows-spaced-load_words-loop-q-preserved known =
 
 pub rows-spaced-load_words-returns : goal.rows-spaced-load_words-returns-goal
 rows-spaced-load_words-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let e = known.args.e.old in
     let e₁ = known.borrow-fresh.new in
     let run = ((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).1 in
-    let all : known.loop-q.q ≡ e.turns =
+    let all : known.lop-q.q ≡ e.turns =
       omega (((simp known.end-e at (bridge.beside known.args.e.new q-holds)).0).0,
-        known.loop-q-test.is,
+        known.lop-q-test.is,
         (simp known.end-e at
           (bridge.beside known.args.e.new known.fresh-made.ensures.value.0.0.1)).0) in
     bridge.but known.args.e.new (
       simp known.end-e
-        ((Shaped-on e₁ known.loop-q.e _ run.0 _ _ (
+        ((Shaped-on e₁ known.lop-q.e _ run.0 _ _ (
               (simp known.end-e at
                 (bridge.beside known.args.e.new known.fresh-made.ensures.value.1)).0),
             (simp known.end-e at
@@ -173,20 +173,20 @@ rows-spaced-load_words-returns known =
             λ whole. rw run.1 (
               ((simp known.end-e at
                   (bridge.beside known.args.e.new known.fresh-made.ensures.value.3)).0)
-                (Whole-back e₁ known.loop-q.e _ run.0 whole)),
+                (Whole-back e₁ known.lop-q.e _ run.0 whole)),
             subst
-              (λ n. Added e known.loop-q.e (
+              (λ n. Added e known.lop-q.e (
                 up_to n λ q. plain (
                   Inst.Load known.args.w (record { id = known.fresh-made.result.first.id + q })
                     (item_at known.args.at known.args.stride q))))
               all
-              (Added-then e e₁ known.loop-q.e [] _
+              (Added-then e e₁ known.lop-q.e [] _
                 ((simp known.end-e at
                   (bridge.beside known.args.e.new known.fresh-made.ensures.value.0)).0)
                 run.0)),
           refl))
 
-not-false : (t : Bool) → not t ≡ false → t ≡ true
+not-false : (t : Bol) → not t ≡ false → t ≡ true
 not-false true e = refl
 not-false false e = absurd (true≢false e)
 
@@ -261,22 +261,22 @@ rows-spaced-store_field-returns known =
                 λ f₁ f₂ σ same μ ρ₁ ρ₂ m m₁ m₂ below p q. q),
           refl))
 
-pub rows-spaced-store_words-loop-q-init : goal.rows-spaced-store_words-loop-q-init-goal
-rows-spaced-store_words-loop-q-init known = record {
+pub rows-spaced-store_words-lop-q-init : goal.rows-spaced-store_words-lop-q-init-goal
+rows-spaced-store_words-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub rows-spaced-store_words-loop-q-preserved : goal.rows-spaced-store_words-loop-q-preserved-goal
-rows-spaced-store_words-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub rows-spaced-store_words-lop-q-preserved : goal.rows-spaced-store_words-lop-q-preserved-goal
+rows-spaced-store_words-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
-      holds = (omega known.loop-q-test.is,
-          Running-more known.args.e.old known.loop-q.e known.borrow-put.new known.loop-q.q
+      holds = (omega known.lop-q-test.is,
+          Running-more known.args.e.old known.lop-q.e known.borrow-put.new known.lop-q.q
             (λ q. plain (
               Inst.Store Width.W64 (item_at known.args.at known.args.stride q)
                 (word_in known.args.lanes q)))

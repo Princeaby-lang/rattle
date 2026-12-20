@@ -49,7 +49,7 @@ impl Spans {
     }
 
     /// `anew`: whether `span` replaces a place that `t` has.
-    fn put(&mut self, t: TmId, span: Span, anew: bool) {
+    fn put(&mut self, t: TmId, span: Span, anew: bol) {
         if self.rising.last().is_none_or(|last| last.0 < t) {
             return self.rising.push((t, span));
         }

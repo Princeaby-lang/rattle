@@ -37,17 +37,17 @@ pub struct Node {
     /// A run of the table of successors.
     pub succs: Run,
     pub npreds: u32,
-    pub calls: bool,
-    pub traps: bool,
+    pub calls: bol,
+    pub traps: bol,
     /// The block sets a constant and does nothing else, as where a guard fails.
-    pub gives_up: bool,
+    pub gives_up: bol,
     /// The place in reverse postorder, where the entry leads to the block.
     pub rank: Option<u32>,
     pub idom: Label,
-    /// The last block whose dominator was looked for from here.
+    /// The last block whose dominator was loked for from here.
     climbed_for: Option<u32>,
     /// An edge that goes back leads to the block.
-    pub is_head: bool,
+    pub is_head: bol,
     /// Where the block goes if the word that it compares with 0 is another.
     pub if_nonzero: Option<Label>,
     /// Where it goes if what it compares in memory with 1 is 1.
@@ -95,7 +95,7 @@ pub struct Graph {
     pub stack: [Visit; BLOCKS],
 }
 
-fn has_call<O, C>(f: &Func<O, C>, sigs: &Signatures, insts: Run) -> bool
+fn has_call<O, C>(f: &Func<O, C>, sigs: &Signatures, insts: Run) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     for k in insts.first..insts.first + insts.len {
@@ -106,7 +106,7 @@ fn has_call<O, C>(f: &Func<O, C>, sigs: &Signatures, insts: Run) -> bool
     false
 }
 
-fn only_sets<M: Machine>(f: &FuncOf<M>, insts: Run) -> bool
+fn only_sets<M: Machine>(f: &FuncOf<M>, insts: Run) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     let mut sets = false;
@@ -216,7 +216,7 @@ impl Graph {
     }
 
     /// Counts the edge, and answers whether the walk meets its block for the first time.
-    fn arrive(&mut self, block: Label) -> bool {
+    fn arrive(&mut self, block: Label) -> bol {
         let node = &mut self.nodes[row(block)];
         node.npreds = node.npreds.saturating_add(1);
         if node.rank.is_some() {
@@ -258,7 +258,7 @@ impl Graph {
         self.reached = reached;
     }
 
-    fn is_later(&self, a: Label, b: Label) -> bool {
+    fn is_later(&self, a: Label, b: Label) -> bol {
         self.node(a).rank.unwrap_or(0) > self.node(b).rank.unwrap_or(0)
     }
 
@@ -280,7 +280,7 @@ impl Graph {
 
     /// Whether the way up from `from` meets one that was climbed for the block before. It then lies
     /// below `meet`, so that a block with many ways in climbs each row once.
-    fn climbs_to_mark(&mut self, meet: Label, from: Label, block: Label) -> bool {
+    fn climbs_to_mark(&mut self, meet: Label, from: Label, block: Label) -> bol {
         let mut at = from;
         for turn in 0..BLOCKS {
             if !self.is_later(at, meet) {

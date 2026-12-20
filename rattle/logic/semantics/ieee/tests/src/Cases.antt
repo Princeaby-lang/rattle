@@ -10,15 +10,15 @@ from RattleIeee.Compare use eq, le, lt
 from RattleIeee.Convert use of_int, rounded, to_signed
 from RattleIeee.Float use Float, Format, binary32, binary64, is_nan
 from RattleIntegers.Integer use difference, modulo, pos
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 
 pub data Case : Type 0 where
   adding subtracting multiplying dividing remainder less at_most equal : (x y result : ℕ) → Case
   fusing : (x y z result : ℕ) → Case
   rounding : Rounding → (x result : ℕ) → Case
-  root from_other_format from_i64 to_i64 : (x result : ℕ) → Case
+  rot from_other_format from_i64 to_i64 : (x result : ℕ) → Case
 
 abbrev pub other : Format → Format
 other binary32 = binary64
@@ -26,10 +26,10 @@ other binary64 = binary32
 
 mod _ (f : Format) where
   -- Any NaN counts as any other.
-  abbrev pub gives : Float → (bits : ℕ) → Bool
+  abbrev pub gives : Float → (bits : ℕ) → Bol
   gives x bits = cond (nan_bits f bits) (is_nan x) (eqb (to_bits f x) bits)
 
-  abbrev pub agrees : Case → Bool
+  abbrev pub agrees : Case → Bol
   agrees (adding x y result) = gives (add f (of_bits f x) (of_bits f y)) result
   agrees (subtracting x y result) = gives (sub f (of_bits f x) (of_bits f y)) result
   agrees (multiplying x y result) = gives (mul f (of_bits f x) (of_bits f y)) result
@@ -40,12 +40,12 @@ mod _ (f : Format) where
   agrees (equal x y result) = eqb (cond (eq (of_bits f x) (of_bits f y)) 1 0) result
   agrees (fusing x y z result) = gives (mul_add f (of_bits f x) (of_bits f y) (of_bits f z)) result
   agrees (rounding way x result) = gives (to_whole way f (of_bits f x)) result
-  agrees (root x result) = gives (sqrt f (of_bits f x)) result
+  agrees (rot x result) = gives (sqrt f (of_bits f x)) result
   agrees (from_other_format x result) = gives (rounded f (of_bits (other f) x)) result
   agrees (from_i64 x result) =
       gives (of_int f (cond (ltb x (2 ^ 63)) (pos x) (difference x (2 ^ 64)))) result
   agrees (to_i64 x result) = eqb (modulo (to_signed 63 (of_bits f x)) (2 ^ 64)) result
 
-  abbrev pub all_agree : List Case → Bool
+  abbrev pub all_agree : List Case → Bol
   all_agree [] = true
   all_agree (first ∷ rest) = agrees first && all_agree rest

@@ -12,7 +12,7 @@ from RattleReference.Encoding.Numbering use
 from RattleReference.Names.Items use Id
 from RattleReference.Names.Queries use call_traits
 from RattleReference.Prelude use
-    Bool, List, String, [], count_from, false, flat_map, get_or, length, map, nested, numbered,
+    Bol, List, String, [], count_from, false, flat_map, get_or, length, map, nested, numbered,
     spells, text, ℕ, if◌then◌else◌, ◌%◌, ◌*◌, ◌++◌, ◌+◌, ◌/◌, ◌∷◌
 from RattleReference.Types use inner_count
 
@@ -35,7 +35,7 @@ variants_from _ [] = []
 variants_from first (size ∷ rest) =
     map generic (count_from first size) ∷ variants_from (first + size) rest
 
-abbrev pub data_type : Id → Mir.Repr → (variant_sizes : List ℕ) (hides_niche : Bool) → Definition
+abbrev pub data_type : Id → Mir.Repr → (variant_sizes : List ℕ) (hides_niche : Bol) → Definition
 data_type id repr sizes hides_niche =
     let variants = variants_from 0 sizes in
     of_type id (record {
@@ -59,7 +59,7 @@ impl_by type trait own parts functions =
     })
     ∷ map (λ it. of_code (nested id it.0) it.1) (numbered functions)
 
--- `fn uninit<Room>() -> Room`, which lowering doesn't know as an intrinsic.
+-- `fn uninit<Rom>() -> Rom`, which lowering doesn't know as an intrinsic.
 abbrev pub uninitialized : Mir.Function
 uninitialized = record {
   generics = generics 1 [];
@@ -146,10 +146,10 @@ mod _ (lang : String → Id) where
         +++ element ≔ Mir.address_of (Mir.further (deref self (generic T)) (copy index))
         +++ call_method "drop" T_drop ignored [ copy element ]
         +++ index ≔ Mir.binary (Mir.add Mir.strict) usize (copy index) (constant usize 1) in
-      drop_impl arrays (generics 3 []) [ usize, usize, Mir.bool, non_null, unit ] (
+      drop_impl arrays (generics 3 []) [ usize, usize, Mir.bol, non_null, unit ] (
         index ≔ Mir.operand (constant usize 0)
         +++ count ≔ Mir.const_value N
-        +++ single (Mir.loop step))
+        +++ single (Mir.lop step))
 
   -- `impl<Inputs, Output, A, B, ..> Fn<Inputs> for fn(A, B, ..) -> Output`, where `Inputs` is
   -- `(A, B, ..)`. Its inner tuples are the last parameters. `FnMut` and `FnOnce` are the same.

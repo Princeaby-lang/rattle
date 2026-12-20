@@ -95,9 +95,9 @@ from mathlib.Topology.Order.DenselyOrdered use nhds_gt-NeBot_of_exists_gt
 use mathlib.Topology.Order.OrderClosed.SuccOrder
 use std.Logic.Iff
 mod CovBy where
-  pub from mathlib.Order.Cover.CovBy use iff_Ioo-eq
+  pub from mathlib.Order.Cover.CovBy use iff_Io-eq
   pub from mathlib.Topology.Order.OrderClosed.CovBy use nhds_gt
-mod Root where
+mod Rot where
   pub from mathlib.MeasureTheory.Measure.Typeclasses.SFinite use SigmaFinite
   pub from mathlib.Prelude.Base use mere
 mod Eq where
@@ -129,7 +129,7 @@ mod IsLub where
   pub from mathlib.Order.Bounds.Image.IsLub use of_image, piᵖ
   pub from mathlib.Order.CompleteLattice.Defs.IsLub use s_sup
 mod IsOpen where
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.Order.Basic.IsOpen use iio'
 mod Measurable where
   pub from mathlib.MeasureTheory.MeasurableSpace.Basic.Measurable use comap-le
@@ -164,10 +164,10 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use image-image
   pub from mathlib.Data.Set.Insert.Set use mem-insert_iff, mem-singleton_iff
   pub from mathlib.Data.Set.Operations.Set use mem-image, mem-imageᵖ, mem-preimage
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use compl-subset-compl_of_subset
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use compl-subset-compl_of_subset
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, image, inter, wrap
   unfoldable pub from mathlib.Data.Set.Restrict.Set use dom_restrict
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iic, Iio, Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Iic, Iio, Ioi, Io
 
   pub mod Nonempty where
     pub from mathlib.Data.Set.Defs.Set.Nonempty use «unfold»
@@ -175,7 +175,7 @@ mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
 
-mod Root where
+mod Rot where
   pub from mathlib.MeasureTheory.Measure.Typeclasses.SFinite use SigmaFinite
 
 -- A `Filtration` on a measurable space `Ω₀` with σ-algebra `m` is a monotone
@@ -457,9 +457,9 @@ pub mod SigmaFiniteFiltration {ℓ κ} {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω�
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (SigmaFiniteFiltration μ f)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
-    pub mk : (SigmaFinite : (i : ι) → Root.SigmaFinite (Measure.trim μ (Filtration.le f i)))
+    pub mk : (SigmaFinite : (i : ι) → Rot.SigmaFinite (Measure.trim μ (Filtration.le f i)))
         → SigmaFiniteFiltration μ f
     mk SigmaFinite = record { SigmaFinite' = SigmaFinite }
 
@@ -656,14 +656,14 @@ pub mod Filtration where
 
     pub right_cont-eq_of_exists_gt :
         ⦃oι : LinearOrder ι⦄ (𝓕 : Filtration ι m) {i : ι}
-        (hi : ∃ λ (j : ι). j > i × Set.Ioo i j ≡ ∅)
+        (hi : ∃ λ (j : ι). j > i × Set.Io i j ≡ ∅)
         → (right_cont 𝓕).seq i ≡ 𝓕.seq i
     right_cont-eq_of_exists_gt 𝓕 hi =
         let instance t = Preorder.topology ι in
         let instance o = OrderTopology.mk ⦃t = t⦄ in_refl in
-        obtain hi λ j (hij, hIoo).
+        obtain hi λ j (hij, hIo).
           right_cont-eq_of_nhds_gt-eq-bot 𝓕
-            (CovBy.nhds_gt (CovBy.iff_Ioo-eq.1 (gt_iff_lt.0 hij, hIoo)))
+            (CovBy.nhds_gt (CovBy.iff_Io-eq.1 (gt_iff_lt.0 hij, hIo)))
 
     -- If `i` is not isolated on the right, then 𝓕₊ i = ⨅_{j > i} 𝓕 j. This is for instance the case
     -- when `ι` is a densely ordered linear order with no maximal elements and equipped with the
@@ -710,7 +710,7 @@ pub mod Filtration where
       {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ {ι : Type κ} ⦃cι : Coded ι⦄ {m : MeasurableSpace Ω₀}
       ⦃oι : PartialOrder ι⦄ (𝓕 : Filtration ι m)
       → right_cont (right_cont 𝓕) ≡ right_cont 𝓕
-  unfolding Set Set.Iio Set.Ioi Set.Ioo Set.inter ◌∈ᵖ◌ ◌≤ᵖ◌
+  unfolding Set Set.Iio Set.Ioi Set.Io Set.inter ◌∈ᵖ◌ ◌≤ᵖ◌
   right_cont_self {Ω₀} {ι} {m} 𝓕 =
       let instance t = Preorder.topology ι in
       let instance o = OrderTopology.intro {α = ι} refl in
@@ -723,7 +723,7 @@ pub mod Filtration where
                 let s = ⨅ λ (j : ι). ⨅ λ (_ : El (j >ᵖ i)). G.seq j in
                 let q : s ≤ ⨅ λ (j : ι). ⨅ λ (_ : El (j >ᵖ i)). 𝓕.seq j =
                   le-i_inf₂ {α = MeasurableSpace Ω₀} {a = s} {f = λ j _. 𝓕.seq j} λ a e.
-                    let r : Set.Ioo i a ∈ 𝓝> i = mem-nhds_within_iff_exists_mem-nhds-inter.1 (
+                    let r : Set.Io i a ∈ 𝓝> i = mem-nhds_within_iff_exists_mem-nhds-inter.1 (
                       ∣ (Set.Iio a, (IsOpen.mem-nhds (IsOpen.iio' a) (dec e),
                         dec (Set.Subset.fold λ _ x. dec (in_and (x ⬝₁) (x ⬝₀))))) ∣₁) in
                     obtain (Set.Nonempty.unfold (NeBot.Nonempty-of_mem n r)) λ b h.
@@ -771,7 +771,7 @@ pub mod Filtration where
 
       instance pub mere : {m : MeasurableSpace Ω₀} ⦃oι : PartialOrder ι⦄ {𝓕 : Filtration ι m}
           → Mere (IsRightContinuous 𝓕)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           {m : MeasurableSpace Ω₀} ⦃oι : PartialOrder ι⦄ {𝓕 : Filtration ι m}
@@ -905,7 +905,7 @@ pub mod Filtration where
     -- ### Filtration of the first events
 
     -- The canonical filtration on the product space `(i : _) → X i`, where `pi_le i`
-    -- consists of measurable sets depending only on coordinates `≤ i`.
+    -- consists of measurable sets depending only on cordinates `≤ i`.
     unfoldable pub pi_le : Filtration ι (MeasurableSpace.pi {X = X})
     pi_le = record {
       seq = λ i. MeasurableSpace.comap (Preorder.restrict_le {π = X} i) MeasurableSpace.pi;
@@ -953,9 +953,9 @@ pub mod Filtration where
 
   mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {X : ι → Type κ} ⦃cX : (a : ι) → Coded (X a)⦄
       ⦃msX : (i : ι) → MeasurableSpace (X i)⦄ where
-    -- The filtration of events which only depends on finitely many coordinates on the product space
+    -- The filtration of events which only depends on finitely many cordinates on the product space
     -- `(i : _) → X i`, `pi_finset s` consists of measurable sets depending only on
-    -- coordinates in `s`, where `s : Finset ι`.
+    -- cordinates in `s`, where `s : Finset ι`.
     unfoldable pub pi_finset : Filtration (Finset ι) (MeasurableSpace.pi {X = X})
     pi_finset = record {
       seq = λ s. MeasurableSpace.comap (Finset.restrict {π = X} s) MeasurableSpace.pi;

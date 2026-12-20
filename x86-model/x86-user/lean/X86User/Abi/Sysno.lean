@@ -24,8 +24,8 @@ inductive Sysno
   | rt_sigtimedwait | rt_sigqueueinfo | rt_sigsuspend | sigaltstack | utime | mknod | personality
   | statfs | fstatfs | getpriority | setpriority | sched_setparam | sched_getparam
   | sched_setscheduler | sched_getscheduler | sched_get_priority_max | sched_get_priority_min
-  | sched_rr_get_interval | mlock | munlock | mlockall | munlockall | vhangup | pivot_root | prctl
-  | arch_prctl | adjtimex | setrlimit | chroot | sync | settimeofday | mount | umount2 | sethostname
+  | sched_rr_get_interval | mlock | munlock | mlockall | munlockall | vhangup | pivot_rot | prctl
+  | arch_prctl | adjtimex | setrlimit | chrot | sync | settimeofday | mount | umount2 | sethostname
   | setdomainname | quotactl | gettid | readahead | setxattr | lsetxattr | fsetxattr | getxattr
   | lgetxattr | fgetxattr | listxattr | llistxattr | flistxattr | removexattr | lremovexattr
   | fremovexattr | tkill | time | futex | sched_setaffinity | sched_getaffinity | epoll_create
@@ -79,8 +79,8 @@ def Sysno.numbers : List (Nat × Sysno) := [
   (140, .getpriority), (141, .setpriority), (142, .sched_setparam), (143, .sched_getparam),
   (144, .sched_setscheduler), (145, .sched_getscheduler), (146, .sched_get_priority_max),
   (147, .sched_get_priority_min), (148, .sched_rr_get_interval), (149, .mlock), (150, .munlock),
-  (151, .mlockall), (152, .munlockall), (153, .vhangup), (155, .pivot_root), (157, .prctl),
-  (158, .arch_prctl), (159, .adjtimex), (160, .setrlimit), (161, .chroot), (162, .sync),
+  (151, .mlockall), (152, .munlockall), (153, .vhangup), (155, .pivot_rot), (157, .prctl),
+  (158, .arch_prctl), (159, .adjtimex), (160, .setrlimit), (161, .chrot), (162, .sync),
   (164, .settimeofday), (165, .mount), (166, .umount2), (170, .sethostname), (171, .setdomainname),
   (179, .quotactl), (186, .gettid), (187, .readahead), (188, .setxattr), (189, .lsetxattr),
   (190, .fsetxattr), (191, .getxattr), (192, .lgetxattr), (193, .fgetxattr), (194, .listxattr),
@@ -120,11 +120,11 @@ def Sysno.numbers : List (Nat × Sysno) := [
   (464, .getxattrat), (465, .listxattrat), (466, .removexattrat), (467, .open_tree_attr),
   (468, .file_getattr), (469, .file_setattr)]
 
-def Sysno.decode (number : Nat) : Option Sysno := numbers.lookup number
+def Sysno.decode (number : Nat) : Option Sysno := numbers.lokup number
 
 def Sysno.number (call : Sysno) : Nat := ((numbers.find? (·.2 == call)).map (·.1)).getD 0
 
-abbrev Sysno.among (calls : List Sysno) (n : Nat) : Bool := (calls.map number).contains n
+abbrev Sysno.among (calls : List Sysno) (n : Nat) : Bol := (calls.map number).contains n
 
 /-- Numbers that have a name, such as `uselib`, `_sysctl` or `set_thread_area`, and no call behind
 them. -/

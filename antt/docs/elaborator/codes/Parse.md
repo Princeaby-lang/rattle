@@ -1,6 +1,6 @@
 # The findings of the kind `Parse`
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `README.md`.
 
@@ -12,12 +12,12 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `bind-of-a-do-block-binds-several` | `BindOfADoBlockBindsSeveral` | A typed binder before the `←` of a `do` block's line has two names or more. The error's place is the second. | none |
 | `bind-of-a-do-block-matches` | `BindOfADoBlockMatches` | More than a binder stands before the `←` of a `do` block's line. The error's place is the `←`. | none |
 | `block-comment-not-closed` | `BlockCommentNotClosed` | A block comment is opened and never closed. The error's place is its opener. | none |
-| `brace-of-a-syntax-is-another-token` | `BraceOfASyntaxIsAnotherToken` | After the word of a syntax that opens with `{` stands `{-` or `{!`, which is one token. The error's place is that token. `comment`: it is `{-`, a comment's opener; else `{!`, a hole's. | `syntax: Box<ImportedSyntax>`; `comment: bool` |
+| `brace-of-a-syntax-is-another-token` | `BraceOfASyntaxIsAnotherToken` | After the word of a syntax that opens with `{` stands `{-` or `{!`, which is one token. The error's place is that token. `comment`: it is `{-`, a comment's opener; else `{!`, a hole's. | `syntax: Box<ImportedSyntax>`; `comment: bol` |
 | `brace-on-a-from-line` | `BraceOnAFromLine` | A brace stands in the list of a `from` line. | none |
 | `bracket-of-antt-text-closed-by-another` | `BracketOfAnttTextClosedByAnother` | In a stretch of antt text inside a plug-in's syntax, a closer meets an open bracket of another kind. The error's place is that bracket. | `opener: Quoted`; `closer: Token`; `wanted: Token` |
 | `bracket-of-antt-text-never-closed` | `BracketOfAnttTextNeverClosed` | A stretch of antt text inside a plug-in's syntax goes on to the end of the file with a bracket open. The error's place is the innermost. | `opener: Quoted`; `until: EndingToken` |
 | `bundle-without-parentheses` | `BundleWithoutParentheses` | Several names follow `unfolding K =` with no parentheses around them. | none |
-| `cannot-continue` | `CannotContinue` | On the line where a declaration or a statement begins, a token stands that cannot go on with it. | `found: Token`; `in_a_do_block: bool` |
+| `cannot-continue` | `CannotContinue` | On the line where a declaration or a statement begins, a token stands that cannot go on with it. | `found: Token`; `in_a_do_block: bol` |
 | `closer-of-nothing-in-antt-text` | `CloserOfNothingInAnttText` | In a stretch of antt text inside a plug-in's syntax, a closer stands with no bracket open. | `closer: Token`; `until: EndingToken` |
 | `comma-after-a-cofibration` | `CommaAfterACofibration` | `[ x, ]` stands where `[ x ]` is a cofibration. The error's place is the comma. | none |
 | `constructor-declares-level-parameters` | `ConstructorDeclaresLevelParameters` | A brace group stands after a constructor's name. | none |
@@ -35,7 +35,7 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `escape-set-tight-after-a-part` | `EscapeSetTightAfterAPart` | An escape begins in the middle of a part of a name. The error's place is the `«`. | none |
 | `expected-and-found` | `ExpectedAndFound` | One thing is wanted by the grammar, and another stands there. The error's place is what stands there. `as_a_name`: A name is wanted, and what stands there is a reserved word that can be written as a name: the sentence says how. | `expected: Wanted`; `found: Token`; `as_a_name: Option<Rw>` |
 | `field-declares-level-parameters` | `FieldDeclaresLevelParameters` | A brace group stands after a field's name. | none |
-| `file-too-large` | `FileTooLarge` | The file is too large for antt's places, which count bytes in 31 bits. | none |
+| `file-to-large` | `FileToLarge` | The file is to large for antt's places, which count bytes in 31 bits. | none |
 | `forbidden-character` | `ForbiddenCharacter` | A character that no text of antt's may hold. | `why: Box<NotYet>` |
 | `group-closed-by-another-closer` | `GroupClosedByAnotherCloser` | A closer stands where the innermost open group wants another. The error's place is that closer. | `closer: Token`; `found: Token` |
 | `group-never-closed` | `GroupNeverClosed` | A bracket group is open where its block, or the file, ends. The error's place is that end. | `opener: Token`; `opened_at: crate::message::Place`; `reached: Token` |
@@ -49,7 +49,7 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `instance-before-no-signature` | `InstanceBeforeNoSignature` | What `instance` and the marks after it stand before is no signature. The error's place is the first of those marks. | none |
 | `instance-binder-inside-an-expression` | `InstanceBinderInsideAnExpression` | Instance brackets with a `:` stand inside an expression. | none |
 | `last-statement-of-a-do-block-binds` | `LastStatementOfADoBlockBinds` | The last statement of a `do` block is a `let` or a bind. The error's place is that statement. | `then: AfterTheLastStatement` |
-| `line-read-as-a-continuation` | `LineReadAsAContinuation` | On a line indented past the block's column stands what cannot go on with the item above. The error's place is the line's first token. `found`: what cannot go on with it. | `found: Token`; `in_a_do_block: bool` |
+| `line-read-as-a-continuation` | `LineReadAsAContinuation` | On a line indented past the block's column stands what cannot go on with the item above. The error's place is the line's first token. `found`: what cannot go on with it. | `found: Token`; `in_a_do_block: bol` |
 | `list-of-an-open-is-empty` | `ListOfAnOpenIsEmpty` | A pair of braces in the list of an `open` is empty. | none |
 | `mark-of-a-body-on-an-axiom` | `MarkOfABodyOnAnAxiom` | `axiom` stands beside a mark that speaks of a definition's body. `mark`: the mark that speaks of a body. | `mark: Rw` |
 | `mark-written-twice` | `MarkWrittenTwice` | One mark stands twice before a declaration. The error's place is the second. | `mark: Rw` |
@@ -68,13 +68,13 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `named-block-with-no-name` | `NamedBlockWithNoName` | Below the header, no name follows `mod`. The error's place is what follows. | none |
 | `names-of-a-reopening-in-one-brace` | `NamesOfAReopeningInOneBrace` | Braces on the first line of a named block hold several names and no type. The error's place is the brace. | none |
 | `needs-parentheses-here` | `NeedsParenthesesHere` | A form that reaches as far right as it can stands as an argument that is not the last. | `found: Token` |
-| `neither-signature-nor-definition` | `NeitherSignatureNorDefinition` | A declaration begins with a name, and is neither a signature nor a clause. The error's place is where it begins. `begins`: the declaration's first token. `before`: where the look for a `=` ended. | `begins: Quoted`; `before: Token` |
+| `neither-signature-nor-definition` | `NeitherSignatureNorDefinition` | A declaration begins with a name, and is neither a signature nor a clause. The error's place is where it begins. `begins`: the declaration's first token. `before`: where the lok for a `=` ended. | `begins: Quoted`; `before: Token` |
 | `no-line-for-a-named-block` | `NoLineForANamedBlock` | A `use` line in a named block brings syntax, or has a glob or `..`. The error's place is its `use`. | none |
 | `no-plug-in-for-an-imported-syntax` | `NoPlugInForAnImportedSyntax` | The file's header imports a syntax from a module for which no plug-in is registered, so that nobody can say where a use of it ends, or lay one out. The error's place is the module's name on the line. `refused`: the sentence, which says that the module cannot be had and why. | `syntax: Box<ImportedSyntax>`; `refused: Box<crate::message::ImportRefused>` |
 | `not-in-a-where-block` | `NotInAWhereBlock` | A word that opens another kind of declaration stands in a `where` block. | `word: Rw` |
 | `not-in-an-escaped-name` | `NotInAnEscapedName` | A character that no name may hold stands between `«` and `»`. The error's place is the character. | `character: Quoted` |
 | `numeral-ill-formed` | `NumeralIllFormed` | A run of characters is taken for a numeral and is not well formed. | `why: Box<NotYet>` |
-| `numeral-too-large-for` | `NumeralTooLargeFor` | A numeral is too large for what it is read as. The error's place is the numeral. | `numeral: Token`; `read_as: NumeralReadAs` |
+| `numeral-to-large-for` | `NumeralToLargeFor` | A numeral is to large for what it is read as. The error's place is the numeral. | `numeral: Token`; `read_as: NumeralReadAs` |
 | `numeral-with-a-fraction` | `NumeralWithAFraction` | A numeral, a dot and a numeral, set tight. The error's place is the dot. | none |
 | `open-not-under-its-field` | `OpenNotUnderItsField` | An `open` line of a record's body does not stand directly under the field that it names. The error's place is that name. | none |
 | `open-of-a-named-block` | `OpenOfANamedBlock` | An `open` line begins at a named block, and has no list. The error's place is its `open`. | none |
@@ -100,7 +100,7 @@ Declared in `crates/antt-elab/src/matter/parse.rs`. What the columns are: `READM
 | `rest-out-of-place` | `RestOutOfPlace` | `..` stands neither last in a record's pattern nor behind the path of a `use` line. | none |
 | `second-module-line` | `SecondModuleLine` | The header has a second line for the file's parameters. The error's place is that line's first word. | none |
 | `semicolon-beside-a-new-line` | `SemicolonBesideANewLine` | In a `do` block a `;` stands beside a line's end, which parts two statements by itself. | none |
-| `semicolon-with-no-statement` | `SemicolonWithNoStatement` | In a `do` block a `;` has no statement on one side. `after`: on which side: after it, or before it. | `after: bool` |
+| `semicolon-with-no-statement` | `SemicolonWithNoStatement` | In a `do` block a `;` has no statement on one side. `after`: on which side: after it, or before it. | `after: bol` |
 | `signature-of-no-plain-name` | `SignatureOfNoPlainName` | What stands before a signature's colon is no plain name. | `found: Token` |
 | `space-round-the-dot-of-a-group` | `SpaceRoundTheDotOfAGroup` | A space stands between a path, its dot and the group. | none |
 | `star-beside-more` | `StarBesideMore` | A bare `*` stands among other names in a list that has no braces, or on a `from` line that applies its module. | none |

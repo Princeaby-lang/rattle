@@ -46,7 +46,7 @@ from RattleIeee.Bits use of_bits
 from RattleIeee.Convert use to_signed
 from RattleIeee.Float use Float, Format, binary32, binary64, fin, inf, is_nan, nan
 from RattleIntegers.Integer use modulo, pos, ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Integer use negative_part-negative, positive_part-negative
+from RattleIntegers.Profs.Integer use negative_part-negative, positive_part-negative
 from RattleLanguage.Floats use FloatTy, as_float
 from RattleLanguage.Operators use int_result, saturated_value
 from RattleLanguage.Options use bind
@@ -54,16 +54,16 @@ from RattleLanguage.Syntax use IntTy, Operand, Ty, i128, i64, saturating, shl, s
 from RattleLanguage.Value use Provenance, Value, fits, int, is_signed, width
 from RattleMachine.Thread use Computation
 from native.Bits use bit_and-div-two-pow, bit_and-two-pow-sub-one
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mul-le-mul, pow-le-pow_right
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## To a 128-bit integer
 
-long_is_finite : (signed : Bool) (x : Float)
+long_is_finite : (signed : Bol) (x : Float)
     → is_nan x ≡ false
     → fits (long signed) (to_signed 129 x) ≡ true
     → IsFinite x
@@ -74,7 +74,7 @@ long_is_finite true (inf false) _ does_fit = absurd (cc only does_fit)
 long_is_finite false (inf true) _ does_fit = absurd (cc only does_fit)
 long_is_finite false (inf false) _ does_fit = absurd (cc only does_fit)
 
-long_is_small : (signed sign : Bool) (whole : ℕ)
+long_is_small : (signed sign : Bol) (whole : ℕ)
     → fits (long signed) (saturated 129 sign whole) ≡ true
     → whole < 2 ^ 128
 long_is_small true true whole does_fit =
@@ -84,7 +84,7 @@ long_is_small _ _ whole does_fit =
     let kept_part = min whole (2 ^ 129) in
     grind_qf only (does_fit, negative_part-negative kept_part, positive_part-negative kept_part)
 
-scaled_whole : (sign : Bool) (digits scale : ℕ)
+scaled_whole : (sign : Bol) (digits scale : ℕ)
     → signed_whole sign digits *ℤ pos scale ≡ signed_whole sign (digits * scale)
 scaled_whole true zero scale = let none : 0 * scale ≡ 0 = omega only in rw none
 scaled_whole true (suc _) _ = refl
@@ -104,7 +104,7 @@ is_short_shift digits excess (inr has_digits) is_small =
 abbrev IsInOneWord : ℤ → Type 0
 IsInOneWord n = (fits i64 n ≡ true) × (fits i128 n ≡ true) × (modulo n (2 ^ 64) ≡ word n 0)
 
-in_one_word : (sign : Bool) (digits : ℕ) → digits < 2 ^ 63 → IsInOneWord (signed_whole sign digits)
+in_one_word : (sign : Bol) (digits : ℕ) → digits < 2 ^ 63 → IsInOneWord (signed_whole sign digits)
 in_one_word true zero _ = (refl, refl, refl)
 in_one_word true (suc _) is_small = grind_qf only is_small
 in_one_word false _ is_small = grind_qf only is_small
@@ -118,7 +118,7 @@ record Shifts (format : Format) (bits : ℕ) (n : ℤ) : Type 0 where
   is_short : excess_in format bits < 128
   gives : part *ℤ pos (2 ^ excess_in format bits) ≡ n
 
-shifts : (format : Format) (bits : ℕ) (signed : Bool) (n : ℤ)
+shifts : (format : Format) (bits : ℕ) (signed : Bol) (n : ℤ)
     → IsPattern format bits
     → is_nan (of_bits format bits) ≡ false
     → to_signed 129 (of_bits format bits) ≡ n
@@ -187,7 +187,7 @@ lowering_words binary64 _ is_small = grind_qf only is_small
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals}
     (ready : Ready scope scope.bottom locals h.shared (kept s)) (format : Format) where
-  pub run_float_to_long : (signed : Bool) (n : ℤ)
+  pub run_float_to_long : (signed : Bol) (n : ℤ)
       → FloatToLong this.plan scope.depth format at from to
       → IsPattern format (s.register Rax)
       → is_nan (of_bits format (s.register Rax)) ≡ false
@@ -246,7 +246,7 @@ saturated_float _ (int own n) format _ _ has_kind _ = absurd (int_is_no_float ow
 saturated_float ty _ _ _ _ _ reads_as =
     ap (λ it. bind it λ (_, x). int_result saturating ty (to_signed (width ty) x)) reads_as
 
-part_of_seen : (ty : IntTy) (forgets : Bool) (x : Float)
+part_of_seen : (ty : IntTy) (forgets : Bol) (x : Float)
     → saturating_part ty (seen forgets x) ≡ saturating_part ty x
 part_of_seen _ false _ = refl
 part_of_seen _ true (inf _) = refl
@@ -266,7 +266,7 @@ target_range plan _ ty (inl (is_sized, same)) = rw same (of_scalar ty is_sized)
 target_range plan target _ (inr (is, _, same)) =
     rw (is, same) (of_long (is_signed_long plan.shapes target))
   where
-    of_long : (signed : Bool) → (width (long signed) ≡ 128) × (is_signed (long signed) ≡ signed)
+    of_long : (signed : Bol) → (width (long signed) ≡ 128) × (is_signed (long signed) ≡ signed)
     of_long true = (refl, refl)
     of_long false = (refl, refl)
 
@@ -283,7 +283,7 @@ long_code : (plan : Plan) (depth : ℕ) (format : Format) (target : Repr)
 long_code _ _ _ (scalar_repr _) never = absurd (cc only never)
 long_code _ _ _ _ _ = refl
 
-long_part : (signed : Bool) (x : Float) → to_signed 129 x ≡ to_signed (width (long signed) + 1) x
+long_part : (signed : Bol) (x : Float) → to_signed 129 x ≡ to_signed (width (long signed) + 1) x
 long_part true _ = refl
 long_part false _ = refl
 
@@ -292,7 +292,7 @@ float_flags : (c : Condition) (x y : Float)
 float_flags Equal _ _ = (refl, refl)
 float_flags _ _ _ = (refl, refl)
 
-no_nan : (a b : Bool) → b ≡ false → a || b ≡ a
+no_nan : (a b : Bol) → b ≡ false → a || b ≡ a
 no_nan true _ _ = refl
 no_nan false _ same = same
 

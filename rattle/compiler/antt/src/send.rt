@@ -13,7 +13,7 @@ use crate::{Error, Fields, Level, Location, Module, Signature, Snippet, Subterms
 use base::{ItemPath, Name, checked};
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{concat, cuts};
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeMap;
 
 /// The facade's location ids count through `all`, from `first`.
@@ -113,11 +113,11 @@ impl Drop for Sent {
 
 impl Sent {
     #[partial]
-    pub fn new(raw: &facade::Module, definitions: &[Definition], pool: &Pool) -> Self
+    pub fn new(raw: &facade::Module, definitions: &[Definition], pol: &Pol) -> Self
         panics_only_if { AnttMayPanic }
     {
         let parts = facade::parts_of(raw, definitions.len());
-        let locations = pool.map_aside(
+        let locations = pol.map_aside(
             &cuts(definitions.len(), DEFINITIONS_PER_TASK),
             |cut|
                 requires { cut.now.end ≤ length definitions.now }
@@ -132,7 +132,7 @@ impl Sent {
 
     /// The same for several modules, so that no thread waits for the end of each.
     #[partial]
-    pub fn each(modules: &[(facade::Module, Vec<Definition>)], pool: &Pool) -> Vec<Self>
+    pub fn each(modules: &[(facade::Module, Vec<Definition>)], pol: &Pol) -> Vec<Self>
         panics_only_if { AnttMayPanic }
     {
         let mut all = Vec::new();
@@ -150,7 +150,7 @@ impl Sent {
                 tasks.push((module, &sent.parts, start, some));
             }
         }
-        let found = pool.map_aside(
+        let found = pol.map_aside(
             &tasks,
             |it|
                 panics_only_if { AnttMayPanic }

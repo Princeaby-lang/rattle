@@ -18,18 +18,18 @@ use RattleLanguage.Syntax as Mir
 from RattleLists.Cases use unless_true
 from RattleLists.Members use in_parts
 from native.List use get_or, length
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 true_is_inside :
-    (flags : List Bool) (local : ℕ) → get_or flags local false ≡ true → local < length flags
+    (flags : List Bol) (local : ℕ) → get_or flags local false ≡ true → local < length flags
 true_is_inside [] _ never = absurd (false≢true never)
 true_is_inside (_ ∷ _) zero _ = omega only
 true_is_inside (_ ∷ rest) (suc local) is = omega only (true_is_inside rest local is)
 
-pub answers_next : (flags unread : List Bool) (answer : Bool)
+pub answers_next : (flags unread : List Bol) (answer : Bol)
     → AreAnswered flags unread
     → (answer ≡ true → get_or flags (length unread) false ≡ false)
     → AreAnswered flags (unread ++ [ answer ])
@@ -72,32 +72,32 @@ inside_is_left (Statement-variants.Cond _ on_true on_false) after _ =
 inside_is_left (Statement-variants.Switch _ arms last) after _ =
     rw (arms_are_left (arms_with body_of arms last) after)
 inside_is_left (Statement-variants.Block body) after _ = body_is_left (body_of body) after
-inside_is_left (Statement-variants.Loop body) after _ = body_is_left (body_of body) after
+inside_is_left (Statement-variants.Lop body) after _ = body_is_left (body_of body) after
 inside_is_left _ _ _ = refl
 
 -- ## Names
 
-pub no_more : (flags : List Bool) → MarksMore flags flags
+pub no_more : (flags : List Bol) → MarksMore flags flags
 no_more _ = record { size = refl; stays = λ _ was. was }
 
 pub more_and_more :
-    {old middle new : List Bool} → MarksMore old middle → MarksMore middle new → MarksMore old new
-more_and_more sooner later = record {
-  size = later.size ∙ sooner.size;
-  stays = λ local was. later.stays local (sooner.stays local was);
+    {old middle new : List Bol} → MarksMore old middle → MarksMore middle new → MarksMore old new
+more_and_more soner later = record {
+  size = later.size ∙ soner.size;
+  stays = λ local was. later.stays local (soner.stays local was);
 }
 
-still_passes : {old new : List Bool} {test : Test}
+still_passes : {old new : List Bol} {test : Test}
     → MarksMore old new
     → PassesOnce old test
     → PassesOnce new test
 still_passes more passes is_left_out spares =
     passes is_left_out λ local was. spares local (more.stays local was)
 
-pub names_none : (named : List Bool) → MarksNamed named named λ _. true
+pub names_none : (named : List Bol) → MarksNamed named named λ _. true
 names_none named = record { more = no_more named; passes = λ _ _. refl }
 
-pub names_both : {old middle new : List Bool} {first second : Test}
+pub names_both : {old middle new : List Bol} {first second : Test}
     → MarksNamed old middle first
     → MarksNamed middle new second
     → MarksNamed old new λ is_left_out. first is_left_out && second is_left_out
@@ -108,9 +108,9 @@ names_both first second = record {
         second.passes is_left_out spares);
 }
 
-pub names_less : {old new : List Bool} {test : Test} (wanted : Test)
+pub names_less : {old new : List Bol} {test : Test} (wanted : Test)
     → MarksNamed old new test
-    → ((is_left_out : ℕ → Bool) → test is_left_out ≡ true → wanted is_left_out ≡ true)
+    → ((is_left_out : ℕ → Bol) → test is_left_out ≡ true → wanted is_left_out ≡ true)
     → MarksNamed old new wanted
 names_less _ names implies = record {
   more = names.more;
@@ -118,14 +118,14 @@ names_less _ names implies = record {
 }
 
 -- What is left to mark is enough.
-abbrev pub NamesAfter : (old now : List Bool) (rest whole : Test) → Type 0
+abbrev pub NamesAfter : (old now : List Bol) (rest whole : Test) → Type 0
 NamesAfter old now rest whole =
-    (last : List Bool) → MarksNamed now last rest → MarksNamed old last whole
+    (last : List Bol) → MarksNamed now last rest → MarksNamed old last whole
 
 -- ## Marks
 
 mod _ {layouts : Layouts} where
-  pub marks_nothing : {old new : List Bool} (shown : List Bool)
+  pub marks_nothing : {old new : List Bol} (shown : List Bol)
       → MarksMore old new
       → Marks layouts [] (marked old shown) (marked new shown)
   marks_nothing shown more = record {
@@ -134,7 +134,7 @@ mod _ {layouts : Layouts} where
     marks = λ _ never. absurd never;
   }
 
-  still_named : {old new : List Bool} (head : Mir.Statement) {test : Test}
+  still_named : {old new : List Bol} (head : Mir.Statement) {test : Test}
       → MarksMore old new
       → (NamesBelow (length old) head → PassesOnce old test)
       → NamesBelow (length new) head
@@ -156,11 +156,11 @@ mod _ {layouts : Layouts} where
       → Marks layouts first old middle
       → Marks layouts second middle new
       → Marks layouts (first ++ second) old new
-  marks_both {first} {second} sooner later = record {
-    named = more_and_more sooner.named later.named;
-    shown = more_and_more sooner.shown later.shown;
+  marks_both {first} {second} soner later = record {
+    named = more_and_more soner.named later.named;
+    shown = more_and_more soner.shown later.shown;
     marks = λ head listed. elim (in_parts first second head listed) [
-      | inl early ↦ still_marked head later (sooner.marks head early)
+      | inl early ↦ still_marked head later (soner.marks head early)
       | inr late ↦ later.marks head late
     ];
   }
@@ -179,7 +179,7 @@ mod _ {layouts : Layouts} where
     ];
   }
 
-  mod _ {old new : List Bool} (shown : List Bool) where
+  mod _ {old new : List Bol} (shown : List Bol) where
     known_passes : (statement : Mir.Statement)
         → MarksKnown old new statement
         → NamesBelow (length new) statement
@@ -209,7 +209,7 @@ mod _ {layouts : Layouts} where
         marks_one _ known.more (no_more shown) (known_passes _ known)
     marks_known _ _ known = marks_nothing shown known.more
 
-  mod _ (it : Marked) (unread : List Bool) (named : AreAnswered it.named unread)
+  mod _ (it : Marked) (unread : List Bol) (named : AreAnswered it.named unread)
       (shown : AreAnswered it.shown unread)
       (sizes : (length unread ≡ length it.named) × (length unread ≡ length it.shown)) where
     reads_none : (head : Mir.Statement) {test : Test}

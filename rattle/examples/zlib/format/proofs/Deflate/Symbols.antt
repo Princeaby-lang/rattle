@@ -7,9 +7,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌
 from Rattle.core.specs.Lemmas.Traits.Clone use equal_appends
 from Rattle.core.specs.Traits.Clone use Appends, Equal
 use Rattle.format.crate.needs {𝓁} as needs
-from Rattle.format.crate.proofs.Parsing use
-    Looping, err, gave, held, loop-ends, loop-fails, loop-starts, loop-turns, ok, read, then_gave
-from Rattle.format.crate.proofs.Takes use takes-next_symbol
+from Rattle.format.crate.profs.Parsing use
+    Loping, err, gave, held, lop-ends, lop-fails, lop-starts, lop-turns, ok, read, then_gave
+from Rattle.format.crate.profs.Takes use takes-next_symbol
 from Rattle.format.specs.Deflate use
     copy_back, fixed_distances, fixed_lengths, match_distance, match_length, next_symbol
 from Rattle.format.specs.Huffman use symbol
@@ -20,23 +20,23 @@ from Rattle.format.specs.Tables use
     length_extra, length_extras
 from RattleLanguage.Target use address_space
 from native.Bits use two-pow-le-two-pow
-from native.Bool use leb, of_all_below
+from native.Bol use leb, of_all_below
 from native.List use get_or, get_or-eq_default, length, length-append, replicate
 from native.Nat use mod-eq_of_lt
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- ---- a turn of the loop, by its first symbol
+-- ---- a turn of the lop, by its first symbol
 
 mod _ {literals distances out input rest : List ℕ} where
   turns : {next : List ℕ} {answer : Option (List ℕ × List ℕ)}
-      → Looping (next_symbol literals distances) out input answer
+      → Loping (next_symbol literals distances) out input answer
       → next_symbol literals distances out input ≡ some (again next, rest)
-      → Looping (next_symbol literals distances) next rest answer × length rest < length input
-  turns it = loop-turns _ it (takes-next_symbol literals distances out)
+      → Loping (next_symbol literals distances) next rest answer × length rest < length input
+  turns it = lop-turns _ it (takes-next_symbol literals distances out)
 
   mod _ {s : ℕ} (found : symbol literals input ≡ some (s, rest)) where
     unfolding next_symbol and_then if◌then◌else◌
@@ -72,40 +72,40 @@ back s input found is =
     let (_, _, _, sum) = then_gave _ _ _ rest in
     grind_qf (of_all_below 30 (λ k. leb 1 (distance_base k)) refl s grind_qf)
 
-pub deflate-symbols-loop-s-init : needs.deflate-symbols-loop-s-init-goal
-deflate-symbols-loop-s-init known = loop-starts _ _ _
+pub deflate-symbols-lop-s-init : needs.deflate-symbols-lop-s-init-goal
+deflate-symbols-lop-s-init known = lop-starts _ _ _
 
 pub deflate-symbols-returns-in_err-s : needs.deflate-symbols-returns-in_err-s-goal
 unfolding next_symbol
 deflate-symbols-returns-in_err-s known =
-    loop-fails _ known.loop-s.invariant (err known.symbol-s.ensures.value known.in_err-s.is)
+    lop-fails _ known.lop-s.invariant (err known.symbol-s.ensures.value known.in_err-s.is)
 
 pub deflate-symbols-returns-then-s-eq256 : needs.deflate-symbols-returns-then-s-eq256-goal
 deflate-symbols-returns-then-s-eq256 known = rw known.end-input (
-    loop-ends _ known.loop-s.invariant
+    lop-ends _ known.lop-s.invariant
       (end (gave known.symbol-s.ensures.value known.in_ok-s.is) known.if-s-eq256.is))
 
 pub deflate-symbols-returns-in_err-len : needs.deflate-symbols-returns-in_err-len-goal
-deflate-symbols-returns-in_err-len known = loop-fails _ known.loop-s.invariant (
+deflate-symbols-returns-in_err-len known = lop-fails _ known.lop-s.invariant (
     match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
     ∙ err known.match_length-len.ensures.value known.in_err-len.is)
 
 pub deflate-symbols-returns-in_err-symbol : needs.deflate-symbols-returns-in_err-symbol-goal
 unfolding and_then
-deflate-symbols-returns-in_err-symbol known = loop-fails _ known.loop-s.invariant (
+deflate-symbols-returns-in_err-symbol known = lop-fails _ known.lop-s.invariant (
     match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
     ∙ ok known.match_length-len.ensures.value known.in_ok-len.is
     ∙ first (err known.symbol.ensures.value known.in_err-symbol.is))
 
 pub deflate-symbols-returns-in_err-distance : needs.deflate-symbols-returns-in_err-distance-goal
-deflate-symbols-returns-in_err-distance known = loop-fails _ known.loop-s.invariant (
+deflate-symbols-returns-in_err-distance known = lop-fails _ known.lop-s.invariant (
     match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
     ∙ ok known.match_length-len.ensures.value known.in_ok-len.is
     ∙ first (ok known.symbol.ensures.value known.in_ok-symbol.is)
     ∙ err known.match_distance-distance.ensures.value known.in_err-distance.is)
 
 pub deflate-symbols-returns-in_err-require : needs.deflate-symbols-returns-in_err-require-goal
-deflate-symbols-returns-in_err-require known = loop-fails _ known.loop-s.invariant (
+deflate-symbols-returns-in_err-require known = lop-fails _ known.lop-s.invariant (
     match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
     ∙ ok known.match_length-len.ensures.value known.in_ok-len.is
     ∙ first (ok known.symbol.ensures.value known.in_ok-symbol.is)
@@ -117,15 +117,15 @@ deflate-symbols-copy_back-requires known =
     (back _ _ _ (gave known.match_distance-distance.ensures.value known.in_ok-distance.is),
       grind_qf (held known.require.ensures.value known.in_ok-require.is))
 
-pub deflate-symbols-loop-s-preserved : needs.deflate-symbols-loop-s-preserved-goal
-deflate-symbols-loop-s-preserved known = elim known.if-s-lt256.branch [
+pub deflate-symbols-lop-s-preserved : needs.deflate-symbols-lop-s-preserved-goal
+deflate-symbols-lop-s-preserved known = elim known.if-s-lt256.branch [
   | inl way ↦
       rw (way.input-is, way.out-is, way.push.ensures.value)
-        (turns known.loop-s.invariant
+        (turns known.lop-s.invariant
           (literal (gave known.symbol-s.ensures.value known.in_ok-s.is) way.if-s-lt256.is)).0
   | inr way ↦
       rw (way.input-is, way.out-is, way.copy_back.ensures.value)
-        (turns known.loop-s.invariant (
+        (turns known.lop-s.invariant (
           match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
           ∙ ok way.match_length-len.ensures.value way.in_ok-len.is
           ∙ first (ok way.symbol.ensures.value way.in_ok-symbol.is)
@@ -133,15 +133,15 @@ deflate-symbols-loop-s-preserved known = elim known.if-s-lt256.branch [
           ∙ ok ((rw way.len.ensures.value at way.require.ensures.value) _) way.in_ok-require.is)).0
 ]
 
-pub deflate-symbols-loop-s-smaller : needs.deflate-symbols-loop-s-smaller-goal
-deflate-symbols-loop-s-smaller known = elim known.if-s-lt256.branch [
+pub deflate-symbols-lop-s-smaller : needs.deflate-symbols-lop-s-smaller-goal
+deflate-symbols-lop-s-smaller known = elim known.if-s-lt256.branch [
   | inl way ↦
       rw way.input-is
-        (turns known.loop-s.invariant
+        (turns known.lop-s.invariant
           (literal (gave known.symbol-s.ensures.value known.in_ok-s.is) way.if-s-lt256.is)).1
   | inr way ↦
       rw way.input-is
-        (turns known.loop-s.invariant (
+        (turns known.lop-s.invariant (
           match (gave known.symbol-s.ensures.value known.in_ok-s.is) omega
           ∙ ok way.match_length-len.ensures.value way.in_ok-len.is
           ∙ first (ok way.symbol.ensures.value way.in_ok-symbol.is)
@@ -235,21 +235,21 @@ mod _ where
 mod _ where
   unfolding copy_back
 
-  pub deflate-copy_back-loop-out-preserved : needs.deflate-copy_back-loop-out-preserved-goal
-  deflate-copy_back-loop-out-preserved known =
-      let i = known.loop-out.for-counter in
+  pub deflate-copy_back-lop-out-preserved : needs.deflate-copy_back-lop-out-preserved-goal
+  deflate-copy_back-lop-out-preserved known =
+      let i = known.lop-out.for-counter in
       let fits : i + 1 < address_space known.target = omega in
       let left : known.args.len - i ≡ suc (known.args.len - (i + 1)) = omega in
       let byte =
-        read known.loop-out.out _
+        read known.lop-out.out _
           (rw (known.deref.ensures.value, known.len.ensures.value) at known.element-value.is) in
       rw (mod-eq_of_lt fits, known.push.ensures.value, byte, length-append)
-        (omega, rw left at known.loop-out.invariant.1)
+        (omega, rw left at known.lop-out.invariant.1)
 
   pub deflate-copy_back-returns : needs.deflate-copy_back-returns-goal
   deflate-copy_back-returns known =
-      let left : known.args.len - known.loop-out.for-counter ≡ 0 = omega in
-      known.end-out ∙ rw left at known.loop-out.invariant.1
+      let left : known.args.len - known.lop-out.for-counter ≡ 0 = omega in
+      known.end-out ∙ rw left at known.lop-out.invariant.1
 
 -- ---- the fixed codes
 

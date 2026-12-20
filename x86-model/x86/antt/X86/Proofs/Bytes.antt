@@ -11,16 +11,16 @@ use X86.Base.Table
 use X86.Config.Profile.{Policy, Policy-admits, Policy-pick, Profile}
 use X86.Config.Profile.Policy.{always, may, never}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat,
   refl, some, suc, true, !◌, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌==◌, ◌^◌, ◌↔◌,
   ◌∈◌, ◌∷◌, ◌≡◌, ◌≤◌,
 }
 use X86.Machine.Memory
 use X86.Machine.Memory.{
-  Agent, BufferEntry, BufferEntry-bytes, BufferEntry-snooped, MemEvent, Memory, Prefetched,
+  Agent, BufferEntry, BufferEntry-bytes, BufferEntry-snoped, MemEvent, Memory, Prefetched,
   Prefetched-bytes, Prefetched-miss, RmwKind, eqAgent, forwardsWhole,
 }
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   and_left, and_right, beq_false_of_ne, beq_self, by_cases, eq_of_beq, filter_nil, flatMap_nil,
   get_set_same, map_congr, map_congr_left, map_mem, map_same, mem_append_mono, mem_of_filter,
   mem_of_take, mem_split, or_true, set_same,
@@ -28,11 +28,11 @@ use X86.Proofs.Basics.{
 use X86.Std.BitVec
 use X86.Std.List
 use native.Nat.{div-div-eq-div-mul, div-eq_of_lt, div-le_self, min-eq_left, mod-eq_of_lt}
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.List.{map-map}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
-pub Policy-admits_pick : (x : Policy) (wish : Bool) → Policy-admits x (Policy-pick x wish) ≡ true
+pub Policy-admits_pick : (x : Policy) (wish : Bol) → Policy-admits x (Policy-pick x wish) ≡ true
 unfolding Policy-admits Policy-pick
 Policy-admits_pick never true = refl
 Policy-admits_pick never false = refl
@@ -215,7 +215,7 @@ place_values b =
     place_of_value _ b 0 (omega (length_loc b)) (omega all)
 
 -- Lean's `List.Nodup`, as a test.
-abbrev pub nodup : Loc → Bool
+abbrev pub nodup : Loc → Bol
 nodup [] = true
 nodup (a ∷ loc) = ! List.contains loc a && nodup loc
 
@@ -246,7 +246,7 @@ pub Contents-read_congr : (t u : Contents) (loc : Loc) (w : Nat)
 unfolding Contents-read
 Contents-read_congr t u loc w h = ap (Bits.ofBytes w) (map_congr _ _ loc h)
 
-any_false : {α : Type 0} (f : α → Bool) (xs : List α)
+any_false : {α : Type 0} (f : α → Bol) (xs : List α)
     → ((x : α) → x ∈ xs → f x ≡ false)
     → List.any xs f ≡ false
 any_false f [] h = refl
@@ -274,13 +274,13 @@ module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ (m : Memory π) (i : Agent π
   settled loc free = any_false _ _ λ e held.
       let written = Bytes-loc (BufferEntry-bytes e) in
       let apart = any_false (List.contains written) loc λ a x. absent written a (free a x e held) in
-      by_cases (BufferEntry-snooped e) (λ c. rw c) λ c. rw c apart
+      by_cases (BufferEntry-snoped e) (λ c. rw c) λ c. rw c apart
 
   pub codeView_free :
       (a : PAddr) → Unqueued a → Table.get (Memory.codeView m i) a ≡ Table.get (Memory.view m i) a
   unfolding Memory.codeView Memory.view Memory.pending Table.get Table.ofFn
   codeView_free a free =
-      let plain = BufferEntry-snooped in
+      let plain = BufferEntry-snoped in
       let q = Table.get m.buffer i in
       unwritten (List.filter plain q) a _ (λ e k. free e (mem_of_filter plain q k))
       ∙ sym (unwritten q a _ free)
@@ -380,12 +380,12 @@ module _ {π : Type 0} (m : Memory π) where
   unfolding Memory.markMissed
   get_missing bytes a = Table.get_map m.prefetched _ a
 
-  pub land_contents : (b : Bool) (bytes : Bytes)
+  pub land_contents : (b : Bol) (bytes : Bytes)
       → (Memory.land m b bytes).contents ≡ Contents-write m.contents bytes
   unfolding Memory.land Memory.overwrite
   land_contents b bytes = refl
 
-  pub land_buffer : (b : Bool) (bytes : Bytes) → (Memory.land m b bytes).buffer ≡ m.buffer
+  pub land_buffer : (b : Bol) (bytes : Bytes) → (Memory.land m b bytes).buffer ≡ m.buffer
   unfolding Memory.land Memory.overwrite
   land_buffer b bytes = refl
 
@@ -393,13 +393,13 @@ module _ {π : Type 0} (m : Memory π) where
   unfolding Memory.land Memory.overwrite
   land_true bytes = refl
 
-  pub land_view : (b : Bool) (bytes : Bytes) (i : Agent π)
+  pub land_view : (b : Bol) (bytes : Bytes) (i : Agent π)
       → Memory.view (Memory.land m b bytes) i ≡ Memory.view (Memory.overwrite m bytes) i
   unfolding Memory.land Memory.view Memory.pending
   land_view b bytes i = refl
 
   -- A write that lands changes only the `missed` flags of copies.
-  pub land_prefetched : (b : Bool) (bytes : Bytes) (a : Agent π)
+  pub land_prefetched : (b : Bol) (bytes : Bytes) (a : Agent π)
       → Table.get (Memory.land m b bytes).prefetched a
         ≡ List.map
             (λ x. Prefetched-miss x (if b then [] else changedBy bytes))

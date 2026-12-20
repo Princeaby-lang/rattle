@@ -6,7 +6,7 @@
 //! Their pages count them as used. So replacing such a block takes no atomic operation, and moves no page
 //! between queues.
 //!
-//! Freeing more than a bin has room for looks like dropping a large structure, whose pages these would pin.
+//! Freeing more than a bin has rom for loks like dropping a large structure, whose pages these would pin.
 //! So the heap then takes the bin's blocks, which closes it until the pages run short of blocks.
 
 use crate::stack::Block;
@@ -22,7 +22,7 @@ pub struct Recent {
     pub first: [*mut Block; BINS],
 
     /// How many more each bin takes.
-    pub room: [usize; BINS],
+    pub rom: [usize; BINS],
 }
 
 /// This is null if the bin has none.
@@ -37,15 +37,15 @@ pub unsafe fn pop(recent: *mut Recent, bin: usize) -> *mut Block
         let block = (*recent).first[bin];
         if operations::addr(block) != 0 {
             (*recent).first[bin] = (*block).next;
-            (*recent).room[bin] += 1;
+            (*recent).rom[bin] += 1;
         }
         block
     }
 }
 
-/// Whether the bin had room. If not, the caller still has the block.
+/// Whether the bin had rom. If not, the caller still has the block.
 #[inline]
-pub unsafe fn push(recent: *mut Recent, bin: usize, block: *mut Block) -> bool
+pub unsafe fn push(recent: *mut Recent, bin: usize, block: *mut Block) -> bol
     ghost p: { specs.Page }
     ghost i: { ℕ }
     requires { bin < specs.recent_bins × specs.bin_size bin ≤ p.block_size }
@@ -57,13 +57,13 @@ pub unsafe fn push(recent: *mut Recent, bin: usize, block: *mut Block) -> bool
     ensures* { specs.unless_kept result p i }
 {
     unsafe {
-        let room = (*recent).room[bin];
-        if room == 0 {
+        let rom = (*recent).rom[bin];
+        if rom == 0 {
             return false;
         }
         (*block).next = (*recent).first[bin];
         (*recent).first[bin] = block;
-        (*recent).room[bin] = room - 1;
+        (*recent).rom[bin] = rom - 1;
         true
     }
 }
@@ -80,7 +80,7 @@ pub unsafe fn take(recent: *mut Recent, bin: usize) -> *mut Block
         let block = (*recent).first[bin];
         if operations::addr(block) != 0 {
             (*recent).first[bin] = 0 as *mut Block;
-            (*recent).room[bin] = 0;
+            (*recent).rom[bin] = 0;
         }
         block
     }
@@ -94,7 +94,7 @@ pub unsafe fn open(recent: *mut Recent, bin: usize)
 {
     unsafe {
         if operations::addr((*recent).first[bin]) == 0 {
-            (*recent).room[bin] = MOST;
+            (*recent).rom[bin] = MOST;
         }
     }
 }

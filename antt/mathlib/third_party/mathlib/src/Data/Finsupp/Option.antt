@@ -81,17 +81,17 @@ mod Option where
   pub from mathlib.Data.Option.Basic.Option use some-Injective
   pub from mathlib.Data.Option.Defs.Option use elim', elim'_eq_elim
   unfoldable pub from mathlib.Core.Data.Option.Basic.Option use «elim»
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use some
 
 pub mod Finsupp where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ where
     -- Restrict a finitely supported function on `Option α` to a finitely supported function on `α`.
     unfoldable pub some : ⦃zeroM : Zero M⦄ (f : Option α →₀ M) → α →₀ M
-    some f = comap_domain Root.some f (Injective.inj_on (Option.some-Injective _))
+    some f = comap_domain Rot.some f (Injective.inj_on (Option.some-Injective _))
 
     pub some_apply :
-        ⦃zeroM : Zero M⦄ (f : Option α →₀ M) (a : α) → ⟦ some f ⟧ a ≡ ⟦ f ⟧ (Root.some a)
+        ⦃zeroM : Zero M⦄ (f : Option α →₀ M) (a : α) → ⟦ some f ⟧ a ≡ ⟦ f ⟧ (Rot.some a)
     unfolding some
     some_apply f a = rw comap_domain_apply refl
 
@@ -106,14 +106,14 @@ pub mod Finsupp where
       unfolding DFunLike.coe some comap_domain Option.elim
       some-single-none m = ext λ a. single-eq_of_ne λ e. subst (λ o. Option.elim o ⊥ λ _. Unit) e tt
 
-      pub some-single-some : (a : α) (m : M) → some (single (Root.some a) m) ≡ single a m
+      pub some-single-some : (a : α) (m : M) → some (single (Rot.some a) m) ≡ single a m
       some-single-some a m = ext λ b.
           rw (some_apply,
-              single_apply ⦃daa' = Classical.dec_eq (Option α) (Root.some a) (Root.some b)⦄,
+              single_apply ⦃daa' = Classical.dec_eq (Option α) (Rot.some a) (Rot.some b)⦄,
               single_apply ⦃daa' = Classical.dec_eq α a b⦄)
             (ite_congr ⦃dc = Classical.dec_eq α a b⦄
               (propext (λ e. in_eq (Injective.unfold (Option.some-Injective α) a b (out_eq e)),
-                λ e. in_eq (ap Root.some (out_eq e))))
+                λ e. in_eq (ap Rot.some (out_eq e))))
               (λ _. refl) λ _. refl)
 
       pub some-emb_domain-some : (f : α →₀ M) → some (emb_domain Embedding.some f) ≡ f
@@ -127,10 +127,10 @@ pub mod Finsupp where
         where
           IsS : Option α → Type 0
           IsS none = ⊥
-          IsS (Root.some _) = Unit
+          IsS (Rot.some _) = Unit
 
       pub emb_domain-some-some :
-          (f : α →₀ M) (x : α) → ⟦ emb_domain Embedding.some f ⟧ (Root.some x) ≡ ⟦ f ⟧ x
+          (f : α →₀ M) (x : α) → ⟦ emb_domain Embedding.some f ⟧ (Rot.some x) ≡ ⟦ f ⟧ x
       emb_domain-some-some f x =
           rw Embedding.some_apply at (emb_domain_apply_self Embedding.some f x)
 
@@ -140,7 +140,7 @@ pub mod Finsupp where
             (Function.update_of_ne ⦃dα = _⦄ (λ e. subst IsS e tt) a ⟦ f ⟧)
         where
           IsS : Option α → Type 0
-          IsS (Root.some z) = Unit
+          IsS (Rot.some z) = Unit
           IsS none = ⊥
 
       -- `Finsupp`s from `Option` are equivalent to
@@ -156,14 +156,14 @@ pub mod Finsupp where
                     (ext λ a. rw (some_apply, coe-update,
                       Function.update_of_ne (Option.some-ne-none a), e P.1 a)))
         where
-          e : (v : α →₀ M) (a : α) → ⟦ emb_domain Embedding.some v ⟧ (Root.some a) ≡ ⟦ v ⟧ a
+          e : (v : α →₀ M) (a : α) → ⟦ emb_domain Embedding.some v ⟧ (Rot.some a) ≡ ⟦ v ⟧ a
           e v a = rw Embedding.some_apply at (emb_domain_apply_self Embedding.some v a)
 
           go : (P : Option α →₀ M) (o : Option α)
               → ⟦ update (emb_domain Embedding.some (some P)) none (⟦ P ⟧ none) ⟧ o ≡ ⟦ P ⟧ o
           go P none =
               let instance d = classical_eq {α = Option α} in rw (coe-update, Function.update_self)
-          go P (Root.some a) =
+          go P (Rot.some a) =
               let instance d = classical_eq {α = Option α} in
               rw (coe-update, Function.update_of_ne (Option.some-ne-none a), e (some P) a,
                 some_apply)
@@ -190,7 +190,7 @@ pub mod Finsupp where
             (Function.update_self {β = λ _. M} ⦃dα = Classical.dec_eq (Option α)⦄ none y _)
 
       pub option_elim_apply_some :
-          (y : M) (f : α →₀ M) (x : α) → ⟦ option_elim y f ⟧ (Root.some x) ≡ ⟦ f ⟧ x
+          (y : M) (f : α →₀ M) (x : α) → ⟦ option_elim y f ⟧ (Rot.some x) ≡ ⟦ f ⟧ x
       unfolding DFunLike.coe option_elim
       option_elim_apply_some y f x =
           rw
@@ -228,8 +228,8 @@ pub mod Finsupp where
       pub option_elim-zero : (y : M) → option_elim y 𝟘 ≡ single none y
       option_elim-zero y = ext (elim [
         | none ↦ rw (option_elim_apply_eq_elim, Option.elim_none, single-eq_same)
-        | Root.some val ↦ simp (option_elim_apply_eq_elim, coe-zero, Option.elim_some,
-            single-eq_of_ne {a = none} {a' = Root.some val} λ h. cc only h)
+        | Rot.some val ↦ simp (option_elim_apply_eq_elim, coe-zero, Option.elim_some,
+            single-eq_of_ne {a = none} {a' = Rot.some val} λ h. cc only h)
       ])
 
       pub option_elim-ne-zero_of_left : (y : M) (f : α →₀ M) (h : y ≢ 𝟘) → option_elim y f ≢ 𝟘
@@ -263,10 +263,10 @@ pub mod Finsupp where
           ⦃mN : AddCommMonoid N⦄ (f : Option α →₀ M) (b : Option α → M → N)
           (h_zero : (o : Option α) → b o 𝟘 ≡ 𝟘)
           (h_add : (o : Option α) (m₁ m₂ : M) → b o (m₁ + m₂) ≡ b o m₁ + b o m₂)
-          → sum f b ≡ b none (⟦ f ⟧ none) + sum (some f) λ a. b (Root.some a)
+          → sum f b ≡ b none (⟦ f ⟧ none) + sum (some f) λ a. b (Rot.some a)
       sum-Option_index f b h_zero h_add = out_eq (
           induction_linear
-            {motive = λ f. El (sum f b ≡ᵖ b none (⟦ f ⟧ none) + sum (some f) λ a. b (Root.some a))}
+            {motive = λ f. El (sum f b ≡ᵖ b none (⟦ f ⟧ none) + sum (some f) λ a. b (Rot.some a))}
             f (in_eq (rw (some-zero, sum-zero_index, sum-zero_index, z, h_zero none, add-zero)))
             (λ f g h₁ h₂. in_eq (
               rw
@@ -274,7 +274,7 @@ pub mod Finsupp where
                     λ a _. h_add a,
                   out_eq {A = N} h₁, out_eq {A = N} h₂, some-add,
                   sum-add_index {M = M} {N = N} ⦃dα = λ a c. Classical.prop_decidable _⦄
-                    (λ a _. h_zero (Root.some a)) λ a _. h_add (Root.some a),
+                    (λ a _. h_zero (Rot.some a)) λ a _. h_add (Rot.some a),
                   add_apply, add-add-add_comm {G = N}, ← h_add none)))
             λ a m. in_eq (sg a m))
         where
@@ -283,32 +283,32 @@ pub mod Finsupp where
 
           IsS : Option α → Type 0
           IsS none = ⊥
-          IsS (Root.some _) = Unit
+          IsS (Rot.some _) = Unit
 
-          nsn : (a : α) → none ≢ Root.some a
+          nsn : (a : α) → none ≢ Rot.some a
           nsn a e = subst IsS (sym e) tt
 
           sg : (o : Option α) (m : M)
               → sum (single o m) b
-                ≡ b none (⟦ single o m ⟧ none) + sum (some (single o m)) λ a. b (Root.some a)
+                ≡ b none (⟦ single o m ⟧ none) + sum (some (single o m)) λ a. b (Rot.some a)
           sg none m =
               rw (sum-single_index (h_zero none), single-eq_same, some-single-none, sum-zero_index,
                   add-zero)
                 refl
-          sg (Root.some a) m =
-              rw (sum-single_index (h_zero (Root.some a)), single-eq_of_ne (nsn a),
-                  some-single-some, sum-single_index (h_zero (Root.some a)), h_zero none, zero-add)
+          sg (Rot.some a) m =
+              rw (sum-single_index (h_zero (Rot.some a)), single-eq_of_ne (nsn a),
+                  some-single-some, sum-single_index (h_zero (Rot.some a)), h_zero none, zero-add)
                 refl
 
       pub prod-Option_index :
           ⦃mN : CommMonoid N⦄ (f : Option α →₀ M) (b : Option α → M → N)
           (h_zero : (o : Option α) → b o 𝟘 ≡ 𝟙)
           (h_add : (o : Option α) (m₁ m₂ : M) → b o (m₁ + m₂) ≡ b o m₁ * b o m₂)
-          → prod f b ≡ b none (⟦ f ⟧ none) * prod (some f) λ a. b (Root.some a)
+          → prod f b ≡ b none (⟦ f ⟧ none) * prod (some f) λ a. b (Rot.some a)
       prod-Option_index f b h_zero h_add = out_eq (
           induction_linear
             {motive = λ f.
-              El (prod f b ≡ᵖ b none (⟦ f ⟧ none) * prod (some f) λ a. b (Root.some a))}
+              El (prod f b ≡ᵖ b none (⟦ f ⟧ none) * prod (some f) λ a. b (Rot.some a))}
             f (in_eq (rw (some-zero, prod-zero_index, prod-zero_index, z, h_zero none, mul-one)))
             (λ f g h₁ h₂. in_eq (
               rw
@@ -316,7 +316,7 @@ pub mod Finsupp where
                     λ a _. h_add a,
                   out_eq {A = N} h₁, out_eq {A = N} h₂, some-add,
                   prod-add_index {M = M} {N = N} ⦃dα = λ a c. Classical.prop_decidable _⦄
-                    (λ a _. h_zero (Root.some a)) λ a _. h_add (Root.some a),
+                    (λ a _. h_zero (Rot.some a)) λ a _. h_add (Rot.some a),
                   add_apply, mul-mul-mul_comm {G = N}, ← h_add none)))
             λ a m. in_eq (sg a m))
         where
@@ -325,28 +325,28 @@ pub mod Finsupp where
 
           IsS : Option α → Type 0
           IsS none = ⊥
-          IsS (Root.some _) = Unit
+          IsS (Rot.some _) = Unit
 
-          nsn : (a : α) → none ≢ Root.some a
+          nsn : (a : α) → none ≢ Rot.some a
           nsn a e = subst IsS (sym e) tt
 
           sg : (o : Option α) (m : M)
               → prod (single o m) b
-                ≡ b none (⟦ single o m ⟧ none) * prod (some (single o m)) λ a. b (Root.some a)
+                ≡ b none (⟦ single o m ⟧ none) * prod (some (single o m)) λ a. b (Rot.some a)
           sg none m =
               rw (prod-single_index (h_zero none), single-eq_same, some-single-none,
                   prod-zero_index, mul-one)
                 refl
-          sg (Root.some a) m =
-              rw (prod-single_index (h_zero (Root.some a)), single-eq_of_ne (nsn a),
-                  some-single-some, prod-single_index (h_zero (Root.some a)), h_zero none, one-mul)
+          sg (Rot.some a) m =
+              rw (prod-single_index (h_zero (Rot.some a)), single-eq_of_ne (nsn a),
+                  some-single-some, prod-single_index (h_zero (Rot.some a)), h_zero none, one-mul)
                 refl
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {M : Type κ} ⦃cM : Coded M⦄ where
     pub sum-Option_index_smul {μ} :
         {R : Type μ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
         (f : Option α →₀ R) (b : Option α → M)
-        → sum f (λ o r. r • b o) ≡ ⟦ f ⟧ none • b none + sum (some f) λ a r. r • b (Root.some a)
+        → sum f (λ o r. r • b o) ≡ ⟦ f ⟧ none • b none + sum (some f) λ a r. r • b (Rot.some a)
     sum-Option_index_smul {R} f b =
         sum-Option_index f (λ o r. r • b o) (λ o. zero-smul R (b o)) λ o m₁ m₂. add-smul m₁ m₂ (b o)
 

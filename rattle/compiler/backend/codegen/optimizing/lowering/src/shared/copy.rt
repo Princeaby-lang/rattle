@@ -25,7 +25,7 @@ ghost { from Rattle.to_mid.specs.Internal.Shared.Lending use loan_of, source_of 
 ghost { from Rattle.to_mid.specs.Internal.Shared.Open use is_fixed };
 ghost {
   from Rattle.to_mid.specs.Internal.Shared.Routing use
-    IsLoose, IsOpen, IsOpenLocal, MayBorrow, SameBorrowing
+    IsLose, IsOpen, IsOpenLocal, MayBorrow, SameBorrowing
 };
 ghost { from Rattle.to_mid.types use shared-Shared as Shared };
 ghost { from RattleLemmas.Tests use IsTrue };
@@ -262,7 +262,7 @@ where
         × Knows pass.old (suc offer.local)
     }
     requires open { IsOpenLocal pass.old shared.old offer.local }
-    requires loose { IsLoose shared.old offer.local }
+    requires lose { IsLose shared.old offer.local }
     ensures value { Defining pass.old pass.new shared.old shared.new (loan_of offer) from }
     ensures exists { Stays pass.old pass.new × HoldsFrame pass.new shared.new }
     ensures same { SameBorrowing shared.old shared.new }
@@ -330,8 +330,8 @@ where
         return pass.out.declined = Some(Declined::Borrow);
     }
     let Some(term) = shared.open_type(pass, operand) else {
-        if pass.is_too_large(operand) {
-            return pass.out.declined = Some(Declined::TooLarge);
+        if pass.is_to_large(operand) {
+            return pass.out.declined = Some(Declined::ToLarge);
         }
         let value = pass.value(operand);
         return value::write(&mut pass.out, to, value);
@@ -350,7 +350,7 @@ where
 }
 
 /// No value has a part of its own type.
-fn is_elsewhere(within: Source, operand: Operand) -> bool
+fn is_elsewhere(within: Source, operand: Operand) -> bol
     ensures { IsTrue result → IsElsewhere (source_of within) operand }
 {
     match operand {

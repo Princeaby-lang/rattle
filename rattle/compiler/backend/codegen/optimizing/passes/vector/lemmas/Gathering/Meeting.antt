@@ -30,7 +30,7 @@ from native.Bits use
     bit_or-lt-two-pow, bit_or-zero, bit_or_comm, two-pow-le-two-pow, two-pow-pos
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -47,7 +47,7 @@ ordered Cond.Sgt e = Ordered.signed_greater
 ordered Cond.Sge e = Ordered.signed_at_least
 
 pub Semi-picks :
-    (o : Cond) (first : Bool) (w : Width) → is_order o ≡ true → Semi (pick_of o first w) w
+    (o : Cond) (first : Bol) (w : Width) → is_order o ≡ true → Semi (pick_of o first w) w
 Semi-picks o true w e = Semi-chosen o w (ordered o e)
 Semi-picks o false w e = Semi-passed o w (ordered o e)
 
@@ -151,7 +151,7 @@ mod _ (f : ℕ → ℕ → ℕ) (w : Width) (semi : Semi f w) where
     Lanes now was y = (X : ℕ) → Fits X → now X ≡ folded f (was X) (turns σ) (in_turns σ μ y)
 
     mod _ (t t' p : ℕ) (now now' was y : ℕ → ℕ) (small : (j : ℕ) → j < turns σ → Fits (y j))
-        (took : Lanes now' now y)
+        (tok : Lanes now' now y)
         (picks : (j : ℕ)
           → j < turns σ
           → Fits (μ.F (suc j) t)
@@ -164,7 +164,7 @@ mod _ (f : ℕ → ℕ → ℕ) (w : Width) (semi : Semi f w) where
         x = y;
         small = small;
         turned = λ j l fits. picks j l (rw (carried j l) fits) ∙ ap (λ a. f a (y j)) (carried j l);
-        lanes = λ X l. took X l ∙ ap (λ a. folded f a (turns σ) (in_turns σ μ y)) (same X);
+        lanes = λ X l. tok X l ∙ ap (λ a. folded f a (turns σ) (in_turns σ μ y)) (same X);
       }
 
       pub Picked-next :
@@ -183,7 +183,7 @@ mod _ (f : ℕ → ℕ → ℕ) (w : Width) (semi : Semi f w) where
                 ∙ ap (λ a. f a (y j)) was_so
                 ∙ semi.assoc _ _ _ h (old.small j l) (small j l);
             lanes = λ X l.
-                took X l
+                tok X l
                 ∙ ap (λ a. folded f a (turns σ) (in_turns σ μ y)) (old.lanes X l)
                 ∙ sym (
                     folded_both f w semi (was X) (turns σ) (in_turns σ μ x) (in_turns σ μ y)
@@ -247,18 +247,18 @@ width_few Width.W16 = omega
 width_few Width.W32 = omega
 width_few Width.W64 = omega
 
-pub width_room : (w : Width) → 2 ^ bits (width w) ≤ 2 ^ 64
-width_room w = two-pow-le-two-pow _ _ (width_few w)
+pub width_rom : (w : Width) → 2 ^ bits (width w) ≤ 2 ^ 64
+width_rom w = two-pow-le-two-pow _ _ (width_few w)
 
 mod _ (σ : Scene) (μ : Moment σ) (c : Size) (w : Width) where
   pub Met-start : (t p : ℕ) (now : ℕ → ℕ)
       → ((X : ℕ) → X < 2 ^ bits (width w) → now X < 2 ^ bits (width w))
       → ((j : ℕ) → j < turns σ → μ.F (suc j) t ≡ μ.F j p)
       → Met σ μ bit_and (told c w) w t p now now
-  Met-start t p now fits took = record {
+  Met-start t p now fits tok = record {
     x = λ j. 2 ^ 64 - 1;
     turned = λ j l.
-        ap (truncate (told c w)) (took j l)
+        ap (truncate (told c w)) (tok j l)
         ∙ sym (ones_keep _ _ (told_few c w) (mod-lt _ (two-pow-pos (bits (told c w)))));
     lanes = λ X l. sym (folded_ones _ (turns σ) (now X) (width_few w) (fits X l));
   }
@@ -273,7 +273,7 @@ mod _ (σ : Scene) (μ : Moment σ) (c : Size) (w : Width) where
       → Met σ μ bit_and (told c w) w t p now was
       → Met σ μ bit_and (told c w) w t' p now' was
   unfolding bin
-  Met-next s t t' p now now' was y fewer fits own took old =
+  Met-next s t t' p now now' was y fewer fits own tok old =
       let few = told_under c w s fewer in
       let x = old.x in
       let n = bits (told c w) in
@@ -292,7 +292,7 @@ mod _ (σ : Scene) (μ : Moment σ) (c : Size) (w : Width) where
             ∙ ap (bit_and (truncate (told c w) (μ.F j p)))
                 (sym (bit_and-mod-two-pow n (x j) (y j)));
         lanes = λ X l.
-            took X l
+            tok X l
             ∙ ap (λ a. folded bit_and a k (cw y)) (old.lanes X l)
             ∙ sym (
                 folded_both bit_and w (Semi-and w) (was X) k (cw x) (cw y) (fits X l) (fit x)
@@ -301,7 +301,7 @@ mod _ (σ : Scene) (μ : Moment σ) (c : Size) (w : Width) where
                 (cw λ j. bit_and (x j) (y j)) λ i m. sym (bit_and-mod-two-pow (bits (width w)) _ _);
       }
 
-  -- what stood at the file i, any of the moment's, comes to the last
+  -- what stod at the file i, any of the moment's, comes to the last
   pub Met-all : (t p a i : ℕ) (now was : ℕ → ℕ)
       → i ≤ turns σ
       → ((j : ℕ) → j < turns σ → μ.F (suc j) t ≡ μ.F (suc j) p)

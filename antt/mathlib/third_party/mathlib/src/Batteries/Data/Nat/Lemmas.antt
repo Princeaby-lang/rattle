@@ -15,7 +15,7 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
     has_lt as Nat-has_lt, has_mul as Nat-has_mul
 from mathlib.Algebra.Arithmetic.NatSizeOf use has_size_of
 from mathlib.Algebra.Arithmetic.NatToString use has_to_string
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 from mathlib.Core.Data.List.Basic use List-has_append
 from mathlib.Core.Data.Ord.Basic use Nat-has_ord, Ord-compare, Ordering-coded
 from mathlib.Core.Data.String.Defs use String-has_append
@@ -29,7 +29,7 @@ use mathlib.Core.Wf.WellFounded
 use mathlib.Core.Wf.WellFoundedRelation
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    #', Bool, Coded, Fin, Ordering, ap, dec, false, in_all, in_eq, in_refl, in_true, or_elim,
+    #', Bol, Coded, Fin, Ordering, ap, dec, false, in_all, in_eq, in_refl, in_true, or_elim,
     out_eq, out_false, out_not, propext, refl, suc, sym, true, zero, ℕ, ↔_mp, ⊥ᵖ, ◌%◌, ◌*◌, ◌++◌,
     ◌+◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌→ᵖ◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊎◌, ◌⬝◌
 from mathlib.Solve.Omega use nat_arith
@@ -38,7 +38,7 @@ mod Fin where
   pub from mathlib.Algebra.Arithmetic.Fin use succ
   pub from mathlib.Core.Data.Fin.Fold.Fin use foldr-succ
   pub from mathlib.Core.Prelude.Fin use mk
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
 mod List where
   pub from mathlib.Core.Data.List.Basic.List use append_assoc, length-append
   pub from mathlib.Core.Prelude.List use length
@@ -241,26 +241,26 @@ pub mod Nat where
 
   -- ### `Nat.of_bits`
 
-  pub of_bits-zero : (f : Fin 0 → Bool) → of_bits f ≡ 0
-  unfolding Fin.foldr Fin.foldr-loop of_bits
+  pub of_bits-zero : (f : Fin 0 → Bol) → of_bits f ≡ 0
+  unfolding Fin.foldr Fin.foldr-lop of_bits
   of_bits-zero f = refl
 
-  pub of_bits-succ : {n : ℕ} (f : Fin (n + 1) → Bool)
-      → of_bits f ≡ 2 * of_bits (f ∘ Fin.succ) + Bool.to_nat (f (#' 0))
+  pub of_bits-succ : {n : ℕ} (f : Fin (n + 1) → Bol)
+      → of_bits f ≡ 2 * of_bits (f ∘ Fin.succ) + Bol.to_nat (f (#' 0))
   unfolding of_bits
   of_bits-succ f = simp Fin.foldr-succ
 
-  pub of_bits-lt-two-pow : {n : ℕ} (f : Fin n → Bool) → of_bits f < 2 ^ n
-  unfolding Fin.foldr Fin.foldr-loop of_bits pow
+  pub of_bits-lt-two-pow : {n : ℕ} (f : Fin n → Bol) → of_bits f < 2 ^ n
+  unfolding Fin.foldr Fin.foldr-lop of_bits pow
   of_bits-lt-two-pow {n = zero} f = lt-add-one 0
   of_bits-lt-two-pow {n = suc n} f =
       rw (of_bits-succ f, pow-add-one')
-        (lt_of_lt_of_le (add-lt-add_left (Bool.to_nat-lt (f (#' 0))) (2 * of_bits (f ∘ Fin.succ))) (
+        (lt_of_lt_of_le (add-lt-add_left (Bol.to_nat-lt (f (#' 0))) (2 * of_bits (f ∘ Fin.succ))) (
           rw (← mul-add-one 2 (of_bits (f ∘ Fin.succ)))
             (mul-le-mul_left 2 (of_bits-lt-two-pow (f ∘ Fin.succ)))))
 
   pub test_bit-of_bits-lt :
-      {n : ℕ} (f : Fin n → Bool) (i : ℕ) (h : i < n) → test_bit (of_bits f) i ≡ f (Fin.mk i h)
+      {n : ℕ} (f : Fin n → Bol) (i : ℕ) (h : i < n) → test_bit (of_bits f) i ≡ f (Fin.mk i h)
   unfolding ◌<ᵖ◌
   test_bit-of_bits-lt {n = zero} _ i h =
       let h' : Le (suc i) 0 = dec h in
@@ -269,21 +269,21 @@ pub mod Nat where
           (λ _ _. in_all λ e. cc only (out_eq e))
         ⬝ in_refl))
   test_bit-of_bits-lt {n = suc n} f zero h =
-      rw (of_bits-succ, test_bit-zero, mul-add-mod_self_left, mod-eq_of_lt (Bool.to_nat-lt _)) (g _)
+      rw (of_bits-succ, test_bit-zero, mul-add-mod_self_left, mod-eq_of_lt (Bol.to_nat-lt _)) (g _)
     where
-      g : (b : Bool) → decide (Bool.to_nat b ≡ᵖ 1) ≡ b
+      g : (b : Bol) → decide (Bol.to_nat b ≡ᵖ 1) ≡ b
       g false = refl
       g true = refl
   test_bit-of_bits-lt {n = suc n} f (suc i) h =
-      rw (of_bits-succ, test_bit-add-one, mul-add-div zero-lt-two, div-eq_of_lt (Bool.to_nat-lt _))
+      rw (of_bits-succ, test_bit-add-one, mul-add-div zero-lt-two, div-eq_of_lt (Bol.to_nat-lt _))
         (test_bit-of_bits-lt (f ∘ Fin.succ) i (lt_of_succ-lt-succ h))
 
   pub test_bit-of_bits-ge :
-      {n : ℕ} (f : Fin n → Bool) (i : ℕ) (h : n ≤ i) → test_bit (of_bits f) i ≡ false
+      {n : ℕ} (f : Fin n → Bol) (i : ℕ) (h : n ≤ i) → test_bit (of_bits f) i ≡ false
   test_bit-of_bits-ge f i h =
       test_bit-lt-two-pow (lt_of_lt_of_le (of_bits-lt-two-pow f) (pow-le-pow_right zero-lt-two h))
 
-  pub test_bit-of_bits : {n i : ℕ} (f : Fin n → Bool)
+  pub test_bit-of_bits : {n i : ℕ} (f : Fin n → Bol)
       → test_bit (of_bits f) i ≡ dite (i <ᵖ n) (λ h. f (Fin.mk i h)) λ _. false
   test_bit-of_bits {n} {i} f =
       or_elim (lt-or-ge i n)
@@ -299,7 +299,7 @@ pub mod Nat where
   pub of_bits-test_bit : (x n : ℕ) → of_bits {n = n} (λ i. test_bit x i.val) ≡ x % 2 ^ n
   of_bits-test_bit x n =
       eq_of_test_bit-eq
-        λ i. rw (test_bit-of_bits, test_bit-mod-two-pow) (Bool.ite-false_right (i <ᵖ n) _)
+        λ i. rw (test_bit-of_bits, test_bit-mod-two-pow) (Bol.ite-false_right (i <ᵖ n) _)
 
   -- ### `to_string`
 

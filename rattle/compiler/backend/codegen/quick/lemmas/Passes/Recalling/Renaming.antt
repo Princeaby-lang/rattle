@@ -22,7 +22,7 @@ from Rattle.flat.specs.Lemmas.Passes.Recalling.Watching use
     Lasts, Watches, both_last, by_watching, joined, only_if_so
 from Rattle.flat.specs.Lemmas.Passes.Recalling.Ways use
     CameTo, by_way, came, goes_forward, is_earlier, keeps_base, keeps_earlier, leaves_store,
-    meets_no_loop
+    meets_no_lop
 from Rattle.flat.specs.Passes.Recalling use
     IsBefore, IsLoadedAgain, IsStoredBefore, Leads, Renames, as_load, is_incoming, is_number,
     is_renamed, may_forward, renamed, spares_memory
@@ -39,16 +39,16 @@ from Rattle.flat_rules.specs.Lemmas.Moving use gives_up, is_past
 from Rattle.flat_rules.specs.Lemmas.Sound use
     After, are_before, given_value, starts_sound, stays_sound
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    AreSame, Changes, Gives, Makes, ends, gives, jumps, loops, move_makes, passes, sets, waits
+    AreSame, Changes, Gives, Makes, ends, gives, jumps, lops, move_makes, passes, sets, waits
 from Rattle.flat_rules.specs.Lockstep use Together
 from Rattle.flat_stages.specs.Building use IsSound
 from Rattle.flat_stages.specs.Stages use Improves
 from Rattle.wide_run.specs.Run use Mem, ◌⊑◌
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -390,7 +390,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Renames old new) where
           → HasTwins later
       given_twin later gave got index word found =
           let here = now.position in
-          let other : ¬ (kind_at old here ≡ Kind.Loop) =
+          let other : ¬ (kind_at old here ≡ Kind.Lop) =
             λ never. cc only (rw never at gave.gives_value) in
           elim (twin_is index) [
             | inl same ↦ rw same found
@@ -440,15 +440,15 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Renames old new) where
       still_twins _ (inl (ends _ _ same)) _ = rw same.values knows.1
       still_twins later (inl (gives _ gave)) got = given_twin later gave got
       still_twins _ (inl (sets _ set)) _ = rw set.values knows.1
-      still_twins _ (inl (loops _ loop)) _ = λ index word found.
+      still_twins _ (inl (lops _ lop)) _ = λ index word found.
           by_test (ltb index now.position)
             (λ early.
               let also : ltb (it.twin index) now.position ≡ true = elim (twin_is index) [
                 | inl same ↦ rw same early
                 | inr apart ↦ grind_qf only (early, apart.is_earlier)
               ] in
-              rw (loop.values, also) (knows.1 index word (rw (loop.values, early) at found)))
-            λ late. absurd (cc only (rw (loop.values, late) at found))
+              rw (lop.values, also) (knows.1 index word (rw (lop.values, early) at found)))
+            λ late. absurd (cc only (rw (lop.values, late) at found))
 
       abbrev Stores : State → Mem → Type 0
       Stores later n =
@@ -508,7 +508,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Renames old new) where
                 | inr passing ↦ passing
               ] in
               let (same, hidden) = spared does inside in
-              let other = meets_no_loop old before earlier in
+              let other = meets_no_lop old before earlier in
               let past : from < now.position =
                 omega only (is_earlier old before, goes_forward old earlier) in
               let first = (keeps other op.a (omega only (a.0, past))).1 in
@@ -524,7 +524,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Renames old new) where
                   ∙ rw same at found)))
             λ place arrived.
               let kind : kind_at old now.position ≡ Kind.Store = rw place how.is_store in
-              let other : ¬ (kind_at old now.position ≡ Kind.Loop) =
+              let other : ¬ (kind_at old now.position ≡ Kind.Lop) =
                 λ never. cc only (never, kind) in
               let next =
                 leaves_store old placement symbol now later changes kind

@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The pieces run: they write what the loop writes, and leave its registers.
+-- The pieces run: they write what the lop writes, and leave its registers.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Flows, Moves, Stands, steps, there
 from Rattle.expand_theory.specs.Lemmas.Bulk.Covered use
     Covered, Covered-same, May-part, bare, cover, same_perm
-from Rattle.expand_theory.specs.Lemmas.Bulk.Fills.Stated use Room
+from Rattle.expand_theory.specs.Lemmas.Bulk.Fills.Stated use Rom
 from Rattle.expand_theory.specs.Lemmas.Bulk.Turns use
     Apart, Last, Left, Read, len, start, stop, to, value
 from Rattle.expand_theory.specs.Lemmas.Bulk.Wide use
@@ -19,7 +19,7 @@ from Rattle.expand_theory.specs.Lemmas.Copies.Moved use load_digit
 from Rattle.expand_theory.specs.Lemmas.Copies.Pieces use effect_of
 from Rattle.expand_theory.specs.Lemmas.Rules use Agree-fresh, Agree-update
 from Rattle.expand_theory.specs.Turning use
-    Loop, NotLoaded, Sound, Source, Sourced, again, byte, first, loaded, size
+    Lop, NotLoaded, Sound, Source, Sourced, again, byte, first, loaded, size
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Graph use Code, Graph, branch, jump, plain
@@ -30,21 +30,21 @@ from Rattle.simplify_theory.specs.Lemmas.Blocks use Goes-to
 from Rattle.wide_run.specs.Run use AreBytes, Mem, perm_of, refill
 from RattleIntegers.Integer use pos
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, false_unless_Passes, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
+mod _ (old : ℕ → Bol) (l : Lop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) where
   abbrev n : ℕ
   n = len l area ρ₀ m₀
 
@@ -64,7 +64,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
   Makes (again from d) (filled r) ρ =
       (k : ℕ) → k < 8 → ρ r.id / 256 ^ k % 256 ≡ m₀.at (address area ρ₀ from)
 
-  -- the target leaves the loop's registers as the source does
+  -- the target leaves the lop's registers as the source does
   mod _ (end : Reg) (G : Graph)
       (kept : (area' : ℕ) (ρ ρ' : Regs)
         → Agree old ρ ρ'
@@ -74,7 +74,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
     abbrev e : ℕ
     e = stop l area ρ₀ m₀
 
-    -- ρ is ρ₀ with the loop's registers written
+    -- ρ is ρ₀ with the lop's registers written
     abbrev After : Source → Regs → Regs
     After (loaded from d) ρ = update ρ d.id (load_bytes m₁.at (size l) (t₀ + n - size l))
     After (byte v) ρ = ρ
@@ -182,12 +182,12 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
 
     mod _ (b' : Code) (exit : get_elem? G.blocks l.exit ≡ some b')
         (stands : (t : State) (m : Mem) → Moves G (Stands old b' ρ₁ area m₁) t m → P t m) where
-      pub leaves_loop : (ρ : Regs)
+      pub leaves_lop : (ρ : Regs)
           → Agree old ρ₀ ρ
           → ρ end.id % 2 ^ 64 ≡ e
           → Flows G P (state (leaving l end, jump l.exit) ρ area) m₁
       unfolding effect bin
-      leaves_loop ρ agree held =
+      leaves_lop ρ agree held =
           let less : (ρ end.id % 2 ^ 64 + 2 ^ 64 - 1 % 2 ^ 64) % 2 ^ 64 ≡ e - 1 = omega in
           let ρ₂ = update ρ l.at.id (e - 1) in
           let agree₂ = Agree-update old ρ₀ ρ l.at.id (e - 1) agree in
@@ -256,7 +256,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
             (does source_fits fits may_read may_write)
             (subst (Flows G P (state (leaving l end, jump l.exit) ρ area))
               (Covered-same m₀ val t₀ n m₁ m' (left.wrote.covered omega) covered)
-              (leaves_loop ρ agree held))
+              (leaves_lop ρ agree held))
 
       -- all the bytes go by one line that holds the length
       pub in_line : (from : Addr) (d : Reg)
@@ -280,7 +280,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
       pub has_last : 16 ≤ n → ρ last.id ≡ n - 16
       pub makes : Makes l.source made ρ
 
-    -- the target's own registers, and the loop's
+    -- the target's own registers, and the lop's
     pub record Names : Type 0 where
       pub own : Passes (old done.id) → ⊥
       pub not_end : end.id ≢ done.id
@@ -313,7 +313,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
         λ k low. rw (update_other ρ d v _ other) (h k low)
 
     mod _ (G : Graph) (names : Names) (sound : Sound l) (apart : Apart l area ρ₀ m₀ l.source)
-        (enough : 4 ≤ n) (big : Bool) (wordy : big ≡ true → 16 ≤ n)
+        (enough : 4 ≤ n) (big : Bol) (wordy : big ≡ true → 16 ≤ n)
         (many : start l area ρ₀ m₀ < stop l area ρ₀ m₀) (ρ₁ : Regs) (m₁ : Mem)
         (left : Left l area ρ₀ m₀ ρ₁ m₁) (P : State → Mem → Type 0) where
       abbrev Then : Code → Regs → ℕ → Type 0
@@ -383,7 +383,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
           (stands : (t : State) (m : Mem) → Moves G (Stands old b' ρ₁ area m₁) t m → P t m) where
         leave : (ρ : Regs) → Held ρ → Flows G P (state (leaving l end, jump l.exit) ρ area) m₁
         leave ρ h =
-            leaves_loop end G names.kept sound many ρ₁ m₁ left P b' exit stands ρ h.agree h.has_end
+            leaves_lop end G names.kept sound many ρ₁ m₁ left P b' exit stands ρ h.agree h.has_end
 
         abbrev more : Test
         more = words Cond.Ult done (Operand.Reg last)
@@ -549,7 +549,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
                             λ z. finish_off ρ₂ m' x h₂ omega inside h'
                     ])
 
-        fewest : (x : Bool) → big ≡ x → cond x 16 4 ≤ n
+        fewest : (x : Bol) → big ≡ x → cond x 16 4 ≤ n
         fewest true is = wordy is
         fewest false is = enough
 
@@ -581,14 +581,14 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
             let fits = left.wrote.fits in
             let (b, spread, same) = one_byte l.source refl x ρ (rw so at h.makes) in
             let least : cond big 16 4 ≤ n = fewest big refl in
-            let room : Room m₀ t₀ n = record {
+            let rom : Rom m₀ t₀ n = record {
               may = left.wrote.may;
               target = fits;
               bytes = bytes₀;
             } in
             then G _ P _ m₀
               (fills (a₂, rw so at a₅, a₃) _ at_after area ρ m₀ b (rw h.has_span least)
-                (rw h.has_span omega) (rw (h.has_dst, h.has_span) room) spread tt)
+                (rw h.has_span omega) (rw (h.has_dst, h.has_span) rom) spread tt)
               λ t m' (lines, end_is, area_is, kept, done_all).
                 let is : state (leaving l end, jump l.exit) t.regs area ≡ t = λ i. record {
                   lines = sym lines i;
@@ -605,7 +605,7 @@ mod _ (old : ℕ → Bool) (l : Loop) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem) w
                 subst (λ (y : State). Flows G P y m') is
                   (subst (Flows G P (state (leaving l end, jump l.exit) t.regs area))
                     (Covered-same m₀ val t₀ n m₁ m' (left.wrote.covered omega) covered)
-                    (leaves_loop end G names.kept sound many ρ₁ m₁ left P b' exit stands t.regs
+                    (leaves_lop end G names.kept sound many ρ₁ m₁ left P b' exit stands t.regs
                       (λ y known. h.agree y known ∙ sym (kept y (olds y known)))
                       (rw (kept _ a₁) h.has_end)))
         lengths (copied from) so b c at

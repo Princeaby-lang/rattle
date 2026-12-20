@@ -35,7 +35,7 @@ use mathlib.Analysis.Normed.Group.Defs.NormedAddCommGroup
 from mathlib.Analysis.Normed.Ring.Lemmas use NonUnitalSeminormedRing-to_continuous_mul
 from mathlib.Analysis.RcLike.Lemmas use FiniteDimensional-rclike_to_real
 from mathlib.Analysis.SpecialFunctions.Integrability.Basic use
-    interval_integral-IntegrableOn-Ioo-cpow_iff, interval_integral-IntegrableOn-Ioo-rpow_iff,
+    interval_integral-IntegrableOn-Io-cpow_iff, interval_integral-IntegrableOn-Io-rpow_iff,
     interval_integral-IntervalIntegrable-exp
 from mathlib.Analysis.SpecialFunctions.Integrals.Basic use
     integral-cpow, integral-exp, integral-exp-mul_complex
@@ -223,8 +223,8 @@ mod Set where
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Ioi_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Ioi_self
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
@@ -238,11 +238,11 @@ mod Tendsto where
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use neg
   pub from mathlib.Topology.Algebra.GroupWithZero.Tendsto use div-const
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use inv-Tendsto-at_top, neg-mul-at_top
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.NhdsWithin.Tendsto use nhds_of_Tendsto-nhds_within
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
 
   pub mod IntegrableOn where
@@ -502,8 +502,8 @@ pub not-IntegrableOn-Ioi-rpow : (s : ℝ) → ¬ IntegrableOn (λ (x : ℝ). x ^
 not-IntegrableOn-Ioi-rpow s h =
     or_elim (le-or-gt s (- 𝟙))
       (λ hs. not-lt_of_ge hs (
-        (interval_integral-IntegrableOn-Ioo-rpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
-          (IntegrableOn.mono h Set.Ioo.subset-Ioi_self le_rfl)))
+        (interval_integral-IntegrableOn-Io-rpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
+          (IntegrableOn.mono h Set.Io.subset-Ioi_self le_rfl)))
       λ hs. lt_asymm hs (
         (IntegrableOn.Ioi-rpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
           (IntegrableOn.mono h (Set.Ioi-subset-Ioi zero-le-one) le_rfl))
@@ -607,7 +607,7 @@ pub mod IntegrableOn where
       (integrable_on_congr_fun (EqOn.fold λ _ hx. deriv-norm-of_real-cpow s (lt_trans ht (dec hx)))
           MeasurableSet.ioi).1
         (or_elim (eq-or-lt_of_le hs)
-          (λ hs. rw hs (simp (λ (x : ℝ). zero-mul (x ^ℝ (𝟘 - 𝟙))) Root.IntegrableOn.zero))
+          (λ hs. rw hs (simp (λ (x : ℝ). zero-mul (x ^ℝ (𝟘 - 𝟙))) Rot.IntegrableOn.zero))
           λ hs.
             let h : s.re - 𝟙 < - 𝟙 = linarith (over_field ℝ ⨾ hs) (reify terms) found tt in
             Integrable.const-mul (Ioi-rpow_of_lt h ht) s.re)
@@ -617,8 +617,8 @@ pub not-IntegrableOn-Ioi-cpow : (s : ℂ) → ¬ IntegrableOn (λ (x : ℝ). ↑
 not-IntegrableOn-Ioi-cpow s h =
     or_elim (le-or-gt s.re (- 𝟙))
       (λ hs. not-lt_of_ge hs (
-        (interval_integral-IntegrableOn-Ioo-cpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
-          (IntegrableOn.mono h Set.Ioo.subset-Ioi_self le_rfl)))
+        (interval_integral-IntegrableOn-Io-cpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
+          (IntegrableOn.mono h Set.Io.subset-Ioi_self le_rfl)))
       λ hs. lt_asymm hs (
         (IntegrableOn.Ioi-cpow_iff (zero-lt-one ⦃h = NeZero.char_zero_one⦄)).0
           (IntegrableOn.mono h (Set.Ioi-subset-Ioi zero-le-one) le_rfl))
@@ -667,7 +667,7 @@ integral-Ioi-cpow_of_lt {a} ha {c} hc =
 
 pub mod Integrable where
   pub inv-one-add-sq : Integrable (λ (x : ℝ). (𝟙 + x ^ₙ 2) ⁻¹) volume
-  unfolding Root.norm
+  unfolding Rot.norm
   inv-one-add-sq =
       let hr : ℕ↑ (finrank ℝ ℝ) < # 2 =
         rw (Module.finrank_self ℝ, Nat.cast-one) Nat.one-lt-of_nat in

@@ -8,7 +8,7 @@ from Rattle.linux.specs.Executable use Subscription, has_sent
 from Rattle.linux.specs.Lemmas.Follows.Follows use
     Becomes, Ends, IsFinal, Stay, Then, Wp, is_farewell, with_notice
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsPlainTask, Mood, dying, is_from_outside, listing, struck, unaware
+    Feels, IsPlainTask, Mod, dying, is_from_outside, listing, struck, unaware
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     logs, own_task, unchanged, wp_bind, wp_chance, wp_get, wp_get_modify, wp_if, wp_modify, wp_pure,
     wp_request, wp_same, wp_when
@@ -25,7 +25,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Unseen use alike, ignores
 from Rattle.linux.specs.Observe use status_of
 from RattleLanguage.Options use is_some
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌!=◌, ◌#◌
-from X86.Proofs.Basics use by_cases, by_option, false_of_not
+from X86.Profs.Basics use by_cases, by_option, false_of_not
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Signal use Signo
@@ -42,7 +42,7 @@ from X86User.Linux.State use KernelTask, ProcessState, SeccompFilter, State, set
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.KernelOps use get
 from X86User.Machine.KernelProg use KernelExit, KernelReq, ThreadEnd, exit, pure, ◌>>◌
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -52,18 +52,18 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub IsOwn : ExitStatus → Type 0
 IsOwn status = (ExitStatus-nextProgram status ≡ none) × (is_from_outside (some status) ≡ false)
 
-pub dying_is_ending : {world : Subscription} (slot : ℕ) (mood : Mood) (group : ProcessState)
-    → mood ≡ dying
-    → Feels world slot mood group
+pub dying_is_ending : {world : Subscription} (slot : ℕ) (mod : Mod) (group : ProcessState)
+    → mod ≡ dying
+    → Feels world slot mod group
     → is_some group.groupExit ≡ true
 unfolding Feels
-dying_is_ending {world} slot _ group same = subst (λ mood. Feels world slot mood group) same
+dying_is_ending {world} slot _ group same = subst (λ mod. Feels world slot mod group) same
 
 -- The thread asks to end the process like this, or has taken the world's signal.
 abbrev pub HasReason : {setup : Setup} → Local setup → ExitStatus → Type 0
 HasReason local status =
     (IsOwn status × (ends_with local.task ≡ some (status_of (some status) false)))
-    ⊎ ((signo : Signo) × (ExitStatus.killed signo ≡ status) × (local.mood ≡ struck signo))
+    ⊎ ((signo : Signo) × (ExitStatus.killed signo ≡ status) × (local.mod ≡ struck signo))
 
 record IsJustified {setup : Setup} (now : Scene setup) (status : ExitStatus) : Type 0 where
   is_last : ExitStatus-nextProgram status ≡ none
@@ -71,20 +71,20 @@ record IsJustified {setup : Setup} (now : Scene setup) (status : ExitStatus) : T
       is_from_outside (some status) ≡ true → has_sent now.world now.kernel.pid (some status) ≡ true
   was_asked : is_from_outside (some status) ≡ false → AsksToEnd now.process.tasks status
 
--- The thread's mood says that it may end.
+-- The thread's mod says that it may end.
 abbrev pub IsFreeToLeave : {setup : Setup} (slot : ℕ) → Local setup → Type 0
 IsFreeToLeave slot local =
     (sleeps_on local.task ≡ none)
     × ((world : Subscription) (group : ProcessState)
-        → Feels world slot local.mood group
+        → Feels world slot local.mod group
         → MayLeave local.task group)
 
-pub doomed_may_leave : {setup : Setup} (slot : ℕ) (local : Local setup)
+pub domed_may_leave : {setup : Setup} (slot : ℕ) (local : Local setup)
     → sleeps_on local.task ≡ none
-    → local.mood ≡ dying
+    → local.mod ≡ dying
     → IsFreeToLeave slot local
-doomed_may_leave slot local awake doomed = (awake,
-    λ _ group feels. not_alive group.groupExit (dying_is_ending slot local.mood group doomed feels))
+domed_may_leave slot local awake domed = (awake,
+    λ _ group feels. not_alive group.groupExit (dying_is_ending slot local.mod group domed feels))
 
 pub is_alone : {filter : SeccompFilter} {limit : ℕ} (kernel : State)
     → IsPlain filter limit kernel
@@ -115,7 +115,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
         ∙ sees.scene.group.was_sent (ap is_from_outside ending ∙ on)))
 
   process_ends : (kernel : State) (status final : ExitStatus)
-      → kernel.isRoot && State.alone kernel ≡ true
+      → kernel.isRot && State.alone kernel ≡ true
       → (setGroupExit status kernel).groupExit ≡ some final
       → IsFinal now final
       → Ends slot stay.local now (processEnd slot status kernel)
@@ -128,9 +128,9 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
       let same : processEnd slot status kernel ≡ last = unfold processEnd in rw lone in
       subst (Ends slot stay.local now) (sym same) (ends_all last final found refl cause)
 
-  is_lone_root : (ending : Option ExitStatus)
-      → now.kernel.isRoot && State.alone (record now.kernel { groupExit = ending }) ≡ true
-  is_lone_root ending = λ i.
+  is_lone_rot : (ending : Option ExitStatus)
+      → now.kernel.isRot && State.alone (record now.kernel { groupExit = ending }) ≡ true
+  is_lone_rot ending = λ i.
       sees.scene.group.is_usual.0 i
       && is_alone (record now.kernel { groupExit = ending }) sees.scene.plain i
 
@@ -140,7 +140,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
   unfolding setGroupExit
   ending_process_ends status ending =
       let final = the_value now.kernel.groupExit ending in
-      process_ends now.kernel status final.0 (is_lone_root now.kernel.groupExit)
+      process_ends now.kernel status final.0 (is_lone_rot now.kernel.groupExit)
         (grind_qf only (final.1, sees.scene.group.is_not_replaced)) (as_it_stands final.0 final.1)
 
   starts_ending : (status : ExitStatus)
@@ -149,7 +149,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
       → Becomes slot stay now
           (setGroupExit status now.kernel)
           now.events
-          (record stay.local { mood = dying })
+          (record stay.local { mod = dying })
   unfolding setGroupExit Feels
   starts_ending status alive why =
       let new = record now.kernel.current { groupExit = some status } in
@@ -157,7 +157,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
       subst
         (λ ending.
           Becomes slot stay now (setGroupExit status (record now.kernel { groupExit = ending }))
-            now.events (record stay.local { mood = dying }))
+            now.events (record stay.local { mod = dying }))
         (sym alive)
         (changes_group stay sees new dying
           (record {
@@ -217,7 +217,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
       → IsFreeToLeave slot stay.local
       → Ends slot stay.local now (threadEnd slot status now.kernel)
   thread_ends status free =
-      let why = free.1 now.world now.kernel.current sees.knows.mood in
+      let why = free.1 now.world now.kernel.current sees.knows.mod in
       let rest = List.filter (◌!= slot) now.kernel.threads in
       let last = threadEnd slot status now.kernel in
       by_cases (List.isEmpty rest)
@@ -275,7 +275,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
 
   wp_release :
       {Returns : Unit {0} → Stay setup → Type 0} {stay : Stay setup} (it : KernelTask)
-      (is_dying : Bool)
+      (is_dying : Bol)
       → IsPlainTask it
       → Returns tt stay
       → Wp slot Returns Fails (releaseThreadMemory it is_dying) stay
@@ -289,7 +289,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
           λ _. wp_bind _ _ (wp_when _ _ (λ _. wp_release_locks it.thread (rest _)) λ _. rest _))
 
   wp_may_tell :
-      {Returns : Unit {0} → Stay setup → Type 0} {stay : Stay setup} (heard : Bool)
+      {Returns : Unit {0} → Stay setup → Type 0} {stay : Stay setup} (heard : Bol)
       (status : Option ExitStatus)
       → Returns tt stay
       → Wp slot Returns Fails (when heard (notify (Notice.ending status))) stay
@@ -303,10 +303,10 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
 
   mod _ {A : Type 0} {Returns : A → Stay setup → Type 0} (status : ExitStatus) where
     wp_sync_and_exit : (stay : Stay setup)
-        → stay.local.mood ≡ dying
+        → stay.local.mod ≡ dying
         → Wp slot Returns Fails (syncAndExit slot status) stay
     unfolding syncAndExit syncFiles MmState-writesFiles
-    wp_sync_and_exit stay doomed = wp_bind _ _ (
+    wp_sync_and_exit stay domed = wp_bind _ _ (
         wp_bind _ _ (
           wp_get λ _ sees.
             wp_when _ _
@@ -315,8 +315,8 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
                   ∙ on)))
               λ _. record {
                 holds = λ later still. ending_process_ends stay still status (
-                    dying_is_ending slot stay.local.mood later.kernel.current doomed
-                      still.knows.mood);
+                    dying_is_ending slot stay.local.mod later.kernel.current domed
+                      still.knows.mod);
               }))
 
     wp_thread_end : (stay : Stay setup)
@@ -332,7 +332,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
         wp_unpin_and_drain λ pins. wp_bind _ _ (
           wp_get_modify _ λ now sees.
             let drained = record stay { pins = pins; local.is_drained = true } in
-            let why = free.1 now.world now.kernel.current sees.knows.mood in
+            let why = free.1 now.world now.kernel.current sees.knows.mod in
             let plain = task_is_plain now.kernel slot sees.scene.group in
             elim (none_or_some now.kernel.groupExit) [
               | inr ending ↦ (_, removes_task drained sees free.0 why dying ending,
@@ -341,7 +341,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
                       wp_if (List.isEmpty (removed slot now.kernel.tasks)) _ _
                         (λ _. wp_sync_and_exit _ refl)
                         λ _. wp_thread_end _ (
-                          doomed_may_leave slot (record drained.local { mood = dying }) free.0
+                          domed_may_leave slot (record drained.local { mod = dying }) free.0
                             refl))))
               | inl alive ↦ (_, removes_task drained sees free.0 why unaware tt,
                   wp_bind _ _ (
@@ -367,7 +367,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
               (Wp slot Returns Fails (exitThread slot status))
       unfolding Feels
       joins_ending _ sees ending = (_, learns stay sees dying ending,
-          wp_exit_thread (doomed_may_leave slot (record stay.local { mood = dying }) awake refl))
+          wp_exit_thread (domed_may_leave slot (record stay.local { mod = dying }) awake refl))
 
       starts_or_joins : (now : Scene setup)
           → Sees slot stay.local now
@@ -415,7 +415,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} where
                     λ _. record {
                       holds = λ later still.
                           process_ends stay still (record later.kernel { groupExit = none }) status
-                            status (is_lone_root stay still none) (unfold setGroupExit in refl)
+                            status (is_lone_rot stay still none) (unfold setGroupExit in refl)
                             λ unsent.
                               let why = justified stay still status awake asks in
                               why.was_asked

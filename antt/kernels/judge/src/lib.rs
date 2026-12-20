@@ -5,7 +5,7 @@
 #![deny(unsafe_code)]
 
 #[cfg(panic = "abort")]
-compile_error!("a limit unwinds to the door: antt-judge needs panic = \"unwind\"");
+compile_error!("a limit unwinds to the dor: antt-judge needs panic = \"unwind\"");
 
 #[cfg(antt_lower_at_once)]
 mod audit;
@@ -17,7 +17,7 @@ mod cof;
 mod conv;
 mod cube;
 mod data;
-mod door;
+mod dor;
 mod eval;
 mod force;
 mod globals;
@@ -39,5 +39,5 @@ mod term;
 mod text;
 mod value;
 
-pub use door::{Door, Kernel};
+pub use dor::{Dor, Kernel};
 pub use native::operations;

@@ -40,7 +40,7 @@ thread_local! {
         }
     };
     static UNTAKEN: Cell<u8> = const { Cell::new(if sign(1.0) == 1 { at(2) } else { at(1) }) };
-    static SKIPPED: Cell<bool> = const { Cell::new(false && at(2) == 0) };
+    static SKIPPED: Cell<bol> = const { Cell::new(false && at(2) == 0) };
     static STEP: RefCell<Step> = const { RefCell::new(Step(|it| it + 1)) };
     static SHARED: (&'static AtomicU8, u8) = const { (&COUNT, 5) };
     static SHOWN: &'static dyn Debug = const { &6 };

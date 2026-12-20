@@ -112,7 +112,7 @@ pub struct Sig {
 pub fn not_explicit(kind: BinderKind) -> NotExplicit {
     match kind {
         BinderKind::Instance => NotExplicit::Instance,
-        BinderKind::Cof => NotExplicit::Proofs,
+        BinderKind::Cof => NotExplicit::Profs,
         _ => NotExplicit::Implicit,
     }
 }
@@ -292,7 +292,7 @@ impl El<'_, '_> {
     }
 
     /// `false`: it is not put.
-    pub fn declaration_ends(&mut self, mark: Mark, made: &mut Made) -> Res<bool> {
+    pub fn declaration_ends(&mut self, mark: Mark, made: &mut Made) -> Res<bol> {
         self.text_ends(mark)?;
         (made.signature, made.unsolved) = (Signature::HasHoles, self.unsolved(mark));
         Ok(self.holes_met() == 0 && made.unsolved.is_empty())
@@ -403,7 +403,7 @@ impl El<'_, '_> {
             made.derived = self.derive(data, sorts)?;
             return Ok(());
         }
-        let wire = self.looks.new_item(Table::Data, &self.decls.first).0;
+        let wire = self.loks.new_item(Table::Data, &self.decls.first).0;
         let own = self
             .m
             .reserve_data(wire, sorts.iter().map(|&d| cons_of(self, d).len()).sum());
@@ -723,7 +723,7 @@ impl El<'_, '_> {
         let whole = |c: &Con| {
             format!(
                 "{}{}",
-                self.looks.around().prefix,
+                self.loks.around().prefix,
                 self.tree.name(c.name.name)
             )
         };
@@ -734,7 +734,7 @@ impl El<'_, '_> {
         let (name, at) = (self.decls.first.clone(), self.tree[sig.sorts[0].d].name.at);
         let said = self.put_part(what, &name, bytes.clone(), at);
         if let Err(no) = &said {
-            self.look_for_the_fault_in_a_face(sig, no.kind(), bytes);
+            self.lok_for_the_fault_in_a_face(sig, no.kind(), bytes);
         }
         said?;
         let head = (levels.len() as u32, universe);

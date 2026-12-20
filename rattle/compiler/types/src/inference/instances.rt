@@ -220,7 +220,7 @@ impl Inference {
         let mut hidden = SmallVec::new();
         let mut may_need_hiding = true;
         let (mut walk, mut copies) = (Postorder::new((ty, false)), Copies::new());
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, uses_hidden)) => {
                     let head = from.head_at(part);
@@ -354,7 +354,7 @@ impl Inference {
 
     /// Whether this unknown stands for something like the `T::Item<'a>` of a `for<'a>`. That is the
     /// only kind that a binder reaches behind, and it is marked by having a bound lifetime itself.
-    pub fn is_under_binder(&self, unknown: Ty) -> bool
+    pub fn is_under_binder(&self, unknown: Ty) -> bol
         requires { Has self.now.table unknown }
     {
         matches!(self.table.head_at(unknown), Head::Unknown(_))
@@ -363,12 +363,12 @@ impl Inference {
 
     /// Whether any type was made with a lifetime of a `for<..>`.
     #[inline]
-    pub fn has_bound_lifetimes(&self) -> bool {
+    pub fn has_bound_lifetimes(&self) -> bol {
         self.has_bound_lifetimes
     }
 
-    /// This doesn't look behind unknowns.
-    pub fn any_has_bound_lifetime(&self, types: &[Ty]) -> bool
+    /// This doesn't lok behind unknowns.
+    pub fn any_has_bound_lifetime(&self, types: &[Ty]) -> bol
         requires { HasAll self.now.table types.now }
     {
         if !self.has_bound_lifetimes {
@@ -457,7 +457,7 @@ impl Inference {
     {
         // A part is entered with the number of binders around it, and left with its own added.
         let mut walk = Postorder::new((ty, 0));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, depth)) => {
                     let head = from.head_at(part);
@@ -518,7 +518,7 @@ impl Inference {
         self.make(head, lifetimes.as_slice(), children)
     }
 
-    /// It is a flaw if an item is given too few.
+    /// It is a flaw if an item is given to few.
     fn lifetime_among(&self, given: &[Lifetime], index: usize) -> Lifetime {
         if index < given.len() {
             return given[index];
@@ -552,7 +552,7 @@ impl Inference {
         ensures has { Has self.new.table result }
     {
         let mut walk = Postorder::new((ty, (self.head(ty), 0)));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, (_, depth))) => {
                     if !self.any_has_bound_lifetime(&[part]) || self.unknown_kind(part).is_some() {
@@ -573,7 +573,7 @@ impl Inference {
         }
     }
 
-    pub fn is_generic_binding(&self, ty: Ty) -> bool
+    pub fn is_generic_binding(&self, ty: Ty) -> bol
         requires { Has self.now.table ty }
     {
         self.table.is_generic_binding_at(self.resolve(ty))
@@ -607,7 +607,7 @@ impl Inference {
 
         // A part's lifetimes are numbered before its children's, so it waits with its first number.
         let mut walk = Postorder::new((ty, (self.head(ty), 0)));
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter((part, _)) => {
                     let ((head, children), lifetimes) = (self.node(part), self.lifetimes(part));
@@ -645,13 +645,13 @@ impl Inference {
 }
 
 /// Whether a binder here could capture an argument's lifetimes.
-fn may_capture(head: Head) -> bool {
+fn may_capture(head: Head) -> bol {
     matches!(head, Head::Function { .. } | Head::Dyn)
 }
 
 #[inline]
 #[total]
-pub(crate) fn any_is_bound(lifetimes: &[Lifetime]) -> bool {
+pub(crate) fn any_is_bound(lifetimes: &[Lifetime]) -> bol {
     for lifetime in lifetimes {
         if matches!(lifetime, Lifetime::HigherRanked { .. }) {
             return true;
@@ -661,7 +661,7 @@ pub(crate) fn any_is_bound(lifetimes: &[Lifetime]) -> bool {
 }
 
 #[inline]
-fn are_leaves(table: &Table, types: &[Ty]) -> bool
+fn are_leaves(table: &Table, types: &[Ty]) -> bol
     requires { HasAll table.now types.now }
 {
     for &ty in types {
@@ -682,7 +682,7 @@ fn binders_inside(head: Head, outside: u32) -> u32 {
     checked::to_u32(outside as usize + head.binds_lifetimes() as usize)
 }
 
-fn is_bound_outside(lifetime: Lifetime, binders: u32) -> bool {
+fn is_bound_outside(lifetime: Lifetime, binders: u32) -> bol {
     matches!(lifetime, Lifetime::HigherRanked { depth, .. } if depth >= binders)
 }
 
@@ -731,7 +731,7 @@ fn erase(lifetime: Lifetime) -> Lifetime {
     }
 }
 
-fn names_parameter_from(table: &Table, ty: Ty, first: usize) -> bool
+fn names_parameter_from(table: &Table, ty: Ty, first: usize) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new(ty);

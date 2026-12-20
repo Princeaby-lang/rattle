@@ -6,9 +6,9 @@
 //! A type with an `impl Owns` asks only what all of its impls do, and its crate has to prove
 //! that. Any other has the weakest rule that its fields allow. A raw pointer owns nothing and so asks
 //! nothing, which lets a wrapper with an `unsafe impl` hold a type that has none. A foreign type is such a
-//! pointer, but stands for a value that proofs can't see, so it has only the markers that its declaration lists.
+//! pointer, but stands for a value that profs can't see, so it has only the markers that its declaration lists.
 //!
-//! The logic checks that a rule doesn't allow too much, and `impls.rt` that it allows what the impls do.
+//! The logic checks that a rule doesn't allow to much, and `impls.rt` that it allows what the impls do.
 
 pub(crate) mod futures;
 pub(crate) mod impls;
@@ -29,7 +29,7 @@ use types::{Access, DataRef, Head, ItemRef, KindRef, LangItem};
 
 /// What an impl asks: each is an index among a type's parameters and then its inner parts, and whether that
 /// has to be `Sync` rather than `Send`.
-pub type Asks = Vec<(usize, bool)>;
+pub type Asks = Vec<(usize, bol)>;
 
 /// What a search for a rule fails with if the type just doesn't have the marker.
 const NO_MARKER: Error = Error::FieldStaysOnThread;
@@ -42,7 +42,7 @@ pub struct MarkerRule {
 }
 
 impl MarkerRule {
-    pub fn asks(&self, is_sync: bool) -> Option<&[(usize, bool)]> {
+    pub fn asks(&self, is_sync: bol) -> Option<&[(usize, bol)]> {
         let asks = if is_sync {
             &self.for_sync
         } else {
@@ -120,7 +120,7 @@ pub fn find_rules<'a>(all: &[ItemRef<'a>], futures: &[Holding<'a>], summaries: &
 }
 
 /// Says whether it differs from the last.
-fn replace_rule(ty: ItemId, rule: MarkerRule, summaries: &mut Summaries) -> bool {
+fn replace_rule(ty: ItemId, rule: MarkerRule, summaries: &mut Summaries) -> bol {
     let differs = matches!(summaries.marker_rule(ty), Some(last) if last.sizes() != rule.sizes());
     summaries.insert_marker_rule(ty, rule);
     differs
@@ -150,13 +150,13 @@ fn first_rule(ty: DataRef<'_>, given: &BTreeMap<(ItemId, ItemId), Asks>) -> Mark
 }
 
 /// Each marker that its declaration lists is a derived impl.
-fn is_foreign(ty: DataRef<'_>) -> bool {
+fn is_foreign(ty: DataRef<'_>) -> bol {
     ty.get().rust_path().is_some()
 }
 
 fn by_impls(
     ty: DataRef<'_>,
-    is_sync: bool,
+    is_sync: bol,
     given: &BTreeMap<(ItemId, ItemId), Asks>,
 ) -> Option<Asks> {
     match given.get(&(ty.id(), marker_id(ty, is_sync)?)) {
@@ -165,8 +165,8 @@ fn by_impls(
     }
 }
 
-/// It follows the logic's test, in `Proofs/Rules.antt`.
-fn by_fields<'a>(whole: DataRef<'a>, is_sync: bool, summaries: &Summaries) -> Result<Asks, Error> {
+/// It follows the logic's test, in `Profs/Rules.antt`.
+fn by_fields<'a>(whole: DataRef<'a>, is_sync: bol, summaries: &Summaries) -> Result<Asks, Error> {
     let mut scope = Scope::new(whole.item())?;
     let (slots, own) = (argument_slots(&mut scope, whole)?, scope.own());
 
@@ -192,9 +192,9 @@ fn by_fields<'a>(whole: DataRef<'a>, is_sync: bool, summaries: &Summaries) -> Re
 fn asked_within<'a>(
     scope: &mut Scope<'a>,
     ty: &Value<'a>,
-    is_sync: bool,
+    is_sync: bol,
     summaries: &Summaries,
-) -> Result<Vec<(Value<'a>, bool)>, Error> {
+) -> Result<Vec<(Value<'a>, bol)>, Error> {
     let asked = asked_of_parts(ty, is_sync, summaries).ok_or(NO_MARKER)?;
     let parts = match ty.as_data() {
         Some(it) if is_future(it) => {
@@ -230,7 +230,7 @@ fn argument_slots<'a>(scope: &mut Scope<'a>, ty: DataRef<'a>) -> Result<Vec<Opti
     Ok(slots)
 }
 
-fn asked_of_parts(ty: &Value<'_>, is_sync: bool, summaries: &Summaries) -> Option<Asks> {
+fn asked_of_parts(ty: &Value<'_>, is_sync: bol, summaries: &Summaries) -> Option<Asks> {
     let Shape::Built(head) = ty.shape() else {
         return None;
     };
@@ -255,7 +255,7 @@ fn asked_of_parts(ty: &Value<'_>, is_sync: bool, summaries: &Summaries) -> Optio
 }
 
 /// What a named type's rule asks, in the order in which it is stated.
-pub fn marker_asks(summaries: &Summaries, ty: DataRef<'_>, is_sync: bool) -> Option<Asks> {
+pub fn marker_asks(summaries: &Summaries, ty: DataRef<'_>, is_sync: bol) -> Option<Asks> {
     match ty.item().lang() {
         Some(LangItem::NonNull | LangItem::MaybeNan) => Some(Vec::new()),
         Some(LangItem::RefSlice) => Some(vec![(0, true)]),
@@ -265,7 +265,7 @@ pub fn marker_asks(summaries: &Summaries, ty: DataRef<'_>, is_sync: bool) -> Opt
     }
 }
 
-fn lists_marker(object: &Value<'_>, is_sync: bool) -> bool {
+fn lists_marker(object: &Value<'_>, is_sync: bol) -> bol {
     let marker = if is_sync {
         LangItem::Sync
     } else {
@@ -328,7 +328,7 @@ pub(crate) fn define_rule(
     Ok(())
 }
 
-fn quote_asks(asks: Option<&[(usize, bool)]>, ty: DataRef<'_>) -> Result<Term, Error> {
+fn quote_asks(asks: Option<&[(usize, bol)]>, ty: DataRef<'_>) -> Result<Term, Error> {
     match asks {
         Some([]) => Ok(quote::some(list(Vec::new()))),
         Some(asks) => Ok(quote::some(list(needs_in_name(asks, ty)?))),
@@ -337,7 +337,7 @@ fn quote_asks(asks: Option<&[(usize, bool)]>, ty: DataRef<'_>) -> Result<Term, E
 }
 
 /// The logic goes by positions in the type's name.
-fn needs_in_name<'a>(asks: &[(usize, bool)], ty: DataRef<'a>) -> Result<Vec<Term>, Error> {
+fn needs_in_name<'a>(asks: &[(usize, bol)], ty: DataRef<'a>) -> Result<Vec<Term>, Error> {
     let mut scope = Scope::new(ty.item())?;
     let (slots, mut needs) = (argument_slots(&mut scope, ty)?, Vec::new());
     for &(index, is_sync) in asks {

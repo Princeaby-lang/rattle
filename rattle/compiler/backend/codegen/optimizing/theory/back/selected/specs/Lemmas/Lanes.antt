@@ -20,13 +20,13 @@ from RattleLemmas.Lanes use
     Halves, distance_sums, high_word, interleave_low, join_lanes, lanes, lanewise, low_word,
     map_lanes, ones_if, pack, pair_sums, product_sums, saturate_signed, saturate_unsigned, sign_mask
 from RattleLemmas.Lists use pick
-from RattleLemmas.Proofs.Lanes.Halves use
+from RattleLemmas.Profs.Lanes.Halves use
     Halves-byte_product_sums, Halves-distance_sums, Halves-interleave_low, Halves-join_lanes,
     Halves-lanewise, Halves-map_lanes, Halves-pack, Halves-product_sums, lanes-low_word,
     lanes_of_words, sign_mask_of_halves
-from RattleLemmas.Proofs.Lanes.Joining use lanes-add, lanewise_alike, sign_mask-lt
-from RattleLemmas.Proofs.Numbers use mul-add-div_of_lt, mul-add-mod_of_lt
-from RattleLemmas.Proofs.Widths use
+from RattleLemmas.Profs.Lanes.Joining use lanes-add, lanewise_alike, sign_mask-lt
+from RattleLemmas.Profs.Numbers use mul-add-div_of_lt, mul-add-mod_of_lt
+from RattleLemmas.Profs.Widths use
     divides_half_word as the-divides_half_word, divides_word as the-divides_word
 from RattleLemmas.Widths use bits, w16, w32, w64, w8, width_of
 from RattleLemmas.Words use
@@ -37,7 +37,7 @@ from native.Bits use
     bit_xor-div-two-pow, bit_xor-mod-two-pow
 from native.List use get_or
 from native.Nat use mod-eq_of_lt, mod-mod
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -197,13 +197,13 @@ mod _ (φ : Floats) where
   unfolding on_lanes
   tests c w a b h k = cuts (Halves-lanewise (width w) _ a b (small w))
 
-  pub chooses : (c : Cond) (w : Width)
+  pub choses : (c : Cond) (w : Width)
       → Wordwise φ
-          (LaneOp.Choose c)
+          (LaneOp.Chose c)
           w
           (lanewise 16 (width w) λ x y. cond (compare c (width w) x y) x y)
   unfolding on_lanes
-  chooses c w a b h k = cuts (Halves-lanewise (width w) _ a b (small w))
+  choses c w a b h k = cuts (Halves-lanewise (width w) _ a b (small w))
 
   pub multiplies :
       (w : Width) → Wordwise φ (LaneOp.Each BinOp.Mul) w (lanewise 16 (width w) λ x y. x * y)
@@ -384,14 +384,14 @@ mod _ (φ : Floats) where
   compares c Float.F32 a b h k = cuts (Halves-lanewise w32 _ a b omega)
   compares c Float.F64 a b h k = cuts (Halves-lanewise w64 _ a b omega)
 
-  pub chooses_floats : (g : Bool) (f : Float)
-      → Wordwise φ (LaneOp.FloatChoose g) (float_width f) (
+  pub choses_floats : (g : Bol) (f : Float)
+      → Wordwise φ (LaneOp.FloatChose g) (float_width f) (
           lanewise 16
             (width_of (format f))
             λ x y. cond (compare_floats FloatCond.Lt (format f) (cond g y x) (cond g x y)) x y)
   unfolding on_lanes
-  chooses_floats g Float.F32 a b h k = cuts (Halves-lanewise w32 _ a b omega)
-  chooses_floats g Float.F64 a b h k = cuts (Halves-lanewise w64 _ a b omega)
+  choses_floats g Float.F32 a b h k = cuts (Halves-lanewise w32 _ a b omega)
+  choses_floats g Float.F64 a b h k = cuts (Halves-lanewise w64 _ a b omega)
 
   -- ---- shifts
   pub Shifts-shl : (w : Width)
@@ -424,7 +424,7 @@ mod _ (φ : Floats) where
       rw (mod-eq_of_lt h)
         (cuts (Halves-map_lanes (width w) (λ x. shift_right_signed (width w) x n) a (small w)))
 
-  pub shifts_and : (left : Bool) (n : ℕ) (w : Width)
+  pub shifts_and : (left : Bol) (n : ℕ) (w : Width)
       → Wordwise φ (LaneOp.ShiftAnd left n) w λ a b.
         bit_and
           (map_lanes 16

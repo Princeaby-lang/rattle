@@ -6,7 +6,7 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, DecidableEq, Nat, Option, [], addNat, eqBits, eqNat, false, ofDiscrete, some, true,
+  Bol, DecidableEq, Nat, Option, [], addNat, eqBits, eqNat, false, ofDiscrete, some, true,
   if◌then◌else◌, ◌#◌, ◌&&◌, ◌+++◌, ◌==◌, ◌|||◌, ◌∷◌,
 }
 use X86.State.Debug.{Dr6}
@@ -27,13 +27,13 @@ pub data ErrorIndex : Type 0 where
 pub record ErrorCode : Type 0 where
   pub index : ErrorIndex
   -- Raised while delivering anything but a `software` interrupt.
-  pub external : Bool
+  pub external : Bol
 
 unfoldable pub ErrorCode-zero : ErrorCode
 ErrorCode-zero = record { index = none; external = false }
 
 unfoldable pub ErrorCode-toBits : (c : ErrorCode) → Bits 64
-ErrorCode-toBits c = Bits.ofBool 64 c.external ||| elim c.index [
+ErrorCode-toBits c = Bits.ofBol 64 c.external ||| elim c.index [
   | none ↦ 0 # 64
   | segment s ↦ Bits.zext 64 (Selector-toBits (record s { rpl = 0 # 2 }))
   | gate vector ↦ Bits.zext 64 (vector +++ 2 # 3)
@@ -55,7 +55,7 @@ pub data DebugCause : Type 0 where
   singleStep memory registerAccess taskSwitch int1 : DebugCause
   code : (hits : Bits 4) → DebugCause
 
-unfoldable pub DebugCause-isTrap : DebugCause → Bool
+unfoldable pub DebugCause-isTrap : DebugCause → Bol
 DebugCause-isTrap singleStep = true
 DebugCause-isTrap memory = true
 DebugCause-isTrap taskSwitch = true
@@ -86,7 +86,7 @@ pub data Exception : Type 0 where
   generalProtection : (code : ErrorCode) → Exception
   pageFault : (address : Bits 64) (access : Access) (cause : PageFaultCause) → Exception
   x87Error : Exception
-  alignmentCheck : (external : Bool) → Exception
+  alignmentCheck : (external : Bol) → Exception
   simdError : Exception
   -- A refusal by the host's page tables that the guest handles. SDM 3C 28.5.8.
   virtualization : Exception
@@ -111,7 +111,7 @@ Exception-vector simdError = 19 # 8
 Exception-vector virtualization = 20 # 8
 Exception-vector (controlProtection _) = 21 # 8
 
-unfoldable pub Exception-withExternal : (external : Bool) → Exception → Exception
+unfoldable pub Exception-withExternal : (external : Bol) → Exception → Exception
 Exception-withExternal external' (invalidTss c) = invalidTss (record c { external = external' })
 Exception-withExternal external' (segmentNotPresent c) =
     segmentNotPresent (record c { external = external' })
@@ -136,7 +136,7 @@ unfoldable pub Exception-protectionIndex : Exception → Option ErrorIndex
 Exception-protectionIndex (generalProtection c) = some c.index
 Exception-protectionIndex _ = Option.none
 
-unfoldable pub Exception-isNestedPageFault : Exception → Bool
+unfoldable pub Exception-isNestedPageFault : Exception → Bol
 Exception-isNestedPageFault (pageFault _ _ (PageFaultCause.nested _)) = true
 Exception-isNestedPageFault _ = false
 
@@ -207,12 +207,12 @@ vector (external vector') = vector'
 vector (injected x) = x.vector
 vector (nmi _) = 2 # 8
 
-unfoldable pub isSoftware : Interrupt → Bool
+unfoldable pub isSoftware : Interrupt → Bol
 isSoftware (software _ _) = true
 isSoftware (injected x) = x.kind == software
 isSoftware _ = false
 
-unfoldable pub isNmi : Interrupt → Bool
+unfoldable pub isNmi : Interrupt → Bol
 isNmi (nmi _) = true
 isNmi _ = false
 
@@ -223,6 +223,6 @@ exceptionClass (software _ _) = benign
 exceptionClass (external _) = benign
 exceptionClass (nmi _) = benign
 
-unfoldable pub Regs-notifiedBy : (r : Regs) → Interrupt → Bool
+unfoldable pub Regs-notifiedBy : (r : Regs) → Interrupt → Bol
 Regs-notifiedBy r (external vector) = r.cr4.uintr && r.efer.lma && vector == r.uintr.uinv
 Regs-notifiedBy r _ = false

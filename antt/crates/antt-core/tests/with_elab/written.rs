@@ -6,7 +6,7 @@
 use super::*;
 use antt_elab::session::kernel::judged;
 use antt_text::session::{print_items, with_what_they_mention};
-use antt_text::{Pool, Session};
+use antt_text::{Pol, Session};
 
 const TWO: &str = "pub data Two : Type 0 where\n  a : Two\n  b : Two\n";
 
@@ -86,7 +86,7 @@ fn the_type_of_a_body_that_is_opened_is_checked_apart() {
 }
 
 #[test]
-fn a_statement_that_is_too_long_as_a_tree_is_not_shown() {
+fn a_statement_that_is_to_long_as_a_tree_is_not_shown() {
     let hash = |leaf: &str| {
         let nest = format!("{}{leaf}{}", "(dup ".repeat(40), ")".repeat(40));
         let text = format!(
@@ -131,7 +131,7 @@ fn a_print_with_literals_reads_back_as_the_same_trees() {
             assert!(text.contains(it), "{it}");
         }
         let mut read = judged(Globals::on(stack).with_natives(made.natives()));
-        built_in::load(&mut read, &Pool::new(0)).expect("it is checked");
+        built_in::load(&mut read, &Pol::new(0)).expect("it is checked");
         Session::on_globals(&mut read)
             .load(&text)
             .expect("it is checked");

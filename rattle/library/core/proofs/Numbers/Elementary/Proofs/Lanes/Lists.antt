@@ -3,8 +3,8 @@
 
 -- What the operations on vectors do in each of four lanes.
 from Prim.Native.Nat use bit_and, bit_or, suc, zero, ℕ, ◌+◌, ◌<◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Outcomes use Kept, any_bits
-from Rattle.core.crate.proofs.Numbers.Elementary.Statements use Holds, Meets
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Outcomes use Kept, any_bits
+from Rattle.core.crate.profs.Numbers.Elementary.Statements use Holds, Meets
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with3, test_bit-bitmask
 from Rattle.core.specs.Numbers.Elementary use Outcome
 from Rattle.core.specs.Numbers.Elementary.Lanes use Format, Relation, binary64
@@ -19,7 +19,7 @@ from RattleIeee.Float use Float, canonicalize, fin, inf, nan
 from RattleOwnership.Slice.Masks use select_lanes
 from native.Bits use test_bit, test_bit-bit_and, test_bit-bit_or, zero-test_bit
 from native.List use elements, get_elem?, get_or, get_or-map_same, length, set
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, zip_with, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -66,7 +66,7 @@ abbrev pub IsBlind : {A : Type 0} → (Float → Float → A) → Type 0
 IsBlind f = (x y : Float) → f x y ≡ f (canonicalize x) (canonicalize y)
 
 abbrev Results : Type 0
-Results = Float × Float × Float × Bool × Bool × Float × Bool
+Results = Float × Float × Float × Bol × Bol × Float × Bol
 
 mod _ (format : Format) where
   abbrev operations : Float → Float → Results
@@ -163,13 +163,13 @@ binary f same {a} {b} {result} A B R is =
       (listed₂ (λ a b. Each λ i. get_or (zip_with f a b) i F64.zero ≡ f (real a i) (real b i))
         (λ p q r s t u v w. (same p t, same q u, same r v, same s w)) a b A B)
 
-pub roots : {a result : List Float}
+pub rots : {a result : List Float}
     → length a ≡ 4
     → length result ≡ 4
     → floats result ≡ map f64.sqrt a
     → Each λ i. real result i ≡ f64.sqrt (real a i)
 unfolding zip_with
-roots {a} A R is =
+rots {a} A R is =
     binary (λ x _. f64.sqrt x) (λ x _. same x) {b = a} A A R
       (is
         ∙ listed₂ (λ v _. map f64.sqrt v ≡ zip_with (λ x _. f64.sqrt x) v v)
@@ -230,7 +230,7 @@ served range Holds x y sure inside passes right i within set =
 pub unmarked : Each λ i. test_bit 0 i ≡ false
 unmarked = each (λ i. test_bit 0 i ≡ false) λ i _. zero-test_bit i
 
-pub marked : {A : Type 0} (f : A → A → Bool) (or : A) {a b : List A} {bits : ℕ} (tests : List Bool)
+pub marked : {A : Type 0} (f : A → A → Bol) (or : A) {a b : List A} {bits : ℕ} (tests : List Bol)
     → length a ≡ 4
     → length b ≡ 4
     → tests ≡ zip_with f a b
@@ -250,9 +250,9 @@ marked f or {a} {b} {bits} tests first second tested is =
         ∙ ap (λ n. test_bit n i) (sym (is ∙ ap bitmask tested))
         ∙ set
 
-pub compared : (f : Float → Float → Bool)
+pub compared : (f : Float → Float → Bol)
     → IsBlind f
-    → {a b : List Float} {bits : ℕ} (tests : List Bool) → length a ≡ 4
+    → {a b : List Float} {bits : ℕ} (tests : List Bol) → length a ≡ 4
     → length b ≡ 4
     → tests ≡ zip_with f a b
     → bits ≡ bitmask tests
@@ -265,7 +265,7 @@ compared f same {a} {b} {bits} tests A B tested is =
         ∙ at (λ i. test_bit bits i ≡ true → f (lane a i) (lane b i) ≡ true)
             (marked f F64.zero tests A B tested is) i within set
 
-picked : (s t u v : Bool) (yes no : List Float)
+picked : (s t u v : Bol) (yes no : List Float)
     → length yes ≡ 4
     → length no ≡ 4
     → Each λ i.
@@ -279,14 +279,14 @@ picked s t u v =
         ≡ cond (get_or [ s, t, u, v ] i false) (real yes i) (real no i))
       λ a b c d e f g h. (inside s a e, inside t b f, inside u c g, inside v d h)
   where
-    inside : (s : Bool) (a b : Float)
+    inside : (s : Bol) (a b : Float)
         → canonicalize (cond s a b) ≡ cond s (canonicalize a) (canonicalize b)
     inside true _ _ = refl
     inside false _ _ = refl
 
-pub selected : (f : Float → Float → Bool)
+pub selected : (f : Float → Float → Bol)
     → IsBlind f
-    → {a b yes no result : List Float} (tests : List Bool) → length a ≡ 4
+    → {a b yes no result : List Float} (tests : List Bol) → length a ≡ 4
     → length b ≡ 4
     → length yes ≡ 4
     → length no ≡ 4
@@ -295,7 +295,7 @@ pub selected : (f : Float → Float → Bool)
     → Each λ i. real result i ≡ cond (f (real a i) (real b i)) (real yes i) (real no i)
 unfolding lane get_or zip_with
 selected f blind {a} {b} {yes} {no} {result} tests A B Y N tested is =
-    let test : List Float → List Float → ℕ → Bool = λ a b i. f (real a i) (real b i) in
+    let test : List Float → List Float → ℕ → Bol = λ a b i. f (real a i) (real b i) in
     let same =
       listed₂ (λ a b. zip_with f a b ≡ [ test a b 0, test a b 1, test a b 2, test a b 3 ])
         (λ p q r s t u v w k. [ blind p t k, blind q u k, blind r v k, blind s w k ]) a b A B in

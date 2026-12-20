@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, ℕ, ◌+◌
 from Rattle.core.specs.Threads.Atomic use before, loads, stores
 from Rattle.core.specs.Threads.AtomicWord use only_field, u32_kind
 from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use Wraps, borrow_inside
-from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use Means, look_at, owned_in, owned_out
+from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use Means, lok_at, owned_in, owned_out
 from Rattle.dekker.specs.Protocol use
     Race, count_at, count_in, entrant, is_count, is_up, may_count, may_reach, outcome, prize, shows,
     token, unvisited, visits_definition
@@ -39,15 +39,15 @@ from RattleSep.Places.Laws {𝓁} use points_typed
 from RattleSep.Places.Typing use is_int
 from RattleSep.Script {𝓁} use both_twice, refute, ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc', both_objective, comm, first, forget, from_view, itself, mono,
     same, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use ghost
@@ -55,8 +55,8 @@ from RattleTypes.Rules.Inclusion {𝓁} use included_statically, included_trans,
 from RattleTypes.Rules.Invariants {𝓁} use invariant_access, invariant_new, invariant_twice
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Setting {𝓁} use borrow, invariant
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -95,7 +95,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "race" ] [ "race", "copy" ] (invariant_twice _)
     have [ "left", "race", "first" ] [ "first" ] itself
     finish [ "left flag", "right flag", "first", "right", "copy", "second" ]
-        (choosing _ race itself)
+        (chosing _ race itself)
 
   pub raises : (flag : Model) (old : ℕ) (W : View)
       → mean (before (stores 1) (shows flag (half whole)) old W) ∗ copy_of flag 0
@@ -103,19 +103,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   raises _ _ _ =
       entailed (mono (first _ ⨾ from_view _ (variable_objective _ _ _ _)) itself)
       ▸ reset _ _ _ _ (number 1)
-      ▸ entailed (mono itself (choosing _ (half whole) itself))
+      ▸ entailed (mono itself (chosing _ (half whole) itself))
 
-  other_side : (race : Race) (i j : Bool)
+  other_side : (race : Race) (i j : Bol)
       → mean (token (race.entry j)) ∗ mean (token (race.entry i)) ⊢ truth (j ≡ not i)
   other_side _ true true = exclusive _ _ _ _ _ ⨾ anything
   other_side _ false false = exclusive _ _ _ _ _ ⨾ anything
   other_side _ true false = forget ⨾ give refl
   other_side _ false true = forget ⨾ give refl
 
-  abbrev pub placed : Race → Bool → Formula
+  abbrev pub placed : Race → Bol → Formula
   placed race side = feither (prize race) (is_up (race.flag (not side)))
 
-  pub announces : (race : Race) (side : Bool) (τ : Token)
+  pub announces : (race : Race) (side : Bol) (τ : Token)
       → invariant (outcome race)
           ∗ (mean (token (race.entry side)) ∗ mean (is_up (race.flag side)))
           ∗ alive τ
@@ -128,26 +128,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           begin [ "body", "mine", "alive" ]
           cases "body" itself (
               finish [ "mine", "body", "alive" ]
-                (mono (choosing _ side itself ⨾ on_right _) (mono (on_left _) itself)))
+                (mono (chosing _ side itself ⨾ on_right _) (mono (on_left _) itself)))
           winner ← obtain "body" itself
           e ← learn [ "body", "mine" ] (mono (first _) (first _) ⨾ other_side race side winner)
           have [ "body" ] [ "entry", "up" ] itself
           q ← obtain "up" itself
-          let again = choosing _ (half q) itself ⨾ same (mean (is_up (race.flag winner)))
+          let again = chosing _ (half q) itself ⨾ same (mean (is_up (race.flag winner)))
           have [ "up" ] [ "up", "notice" ] (halve _ _ _ _ ⨾ mono again again)
           have [ "entry", "up" ] [ "body" ]
-              (choosing _ winner itself ⨾ on_right _ ⨾ same (mean (outcome race)))
+              (chosing _ winner itself ⨾ on_right _ ⨾ same (mean (outcome race)))
           finish [ "body", "notice", "alive" ]
               (mono itself (mono (along (λ i. mean (is_up (race.flag i))) e ⨾ on_right _) itself))
 
   abbrev pub after_seeing : Race → (found : ℕ) → Formula
   after_seeing race found = feither (prize race) (ftruth (found ≡ 1))
 
-  pub looks : (race : Race) (side : Bool) (found : ℕ) (W : View)
+  pub loks : (race : Race) (side : Bol) (found : ℕ) (W : View)
       → let other = race.flag (not side) in
         mean (before loads (shows other (half whole)) found W) ∗ mean (placed race side)
         ⇛ copy_of other found at W ∗ mean (after_seeing race found)
-  looks race side found W = by do
+  loks race side found W = by do
     begin [ "flag", "mine" ]
     have [ "flag" ] [ "flag" ] (first _)
     cases "mine" itself (finish [ "flag", "mine" ] (mono itself (on_left _)))
@@ -159,21 +159,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- ---- The count of visits
 
-  pub look_visits :
+  pub lok_visits :
       {id : ℕ} {a : Name} {κ : Lifetime} {wrap : Value → Value} (c : Concrete)
       (τ : Token) (m : Model) (p : Pointer)
       → Wraps c (int_type u8) wrap (λ v. only_field (only_field v))
       → Means id a (visits_definition c)
       → τ.lifetime ⊑ κ
       → shared (item c id a) κ m p ∗ alive τ ⇛ mean ((visits_definition c).lent κ m p) ∗ alive τ
-  look_visits {id} {a = _} {κ} {wrap} c τ m p it meaning is_within =
+  lok_visits {id} {a = _} {κ} {wrap} c τ m p it meaning is_within =
       let K = λ (v : Value). mean (is_count m (count_in v)) in
-      look_at meaning c τ m p _ is_within λ b β below. record {
+      lok_at meaning c τ m p _ is_within λ b β below. record {
         begins = λ r G σ lasts _.
             borrow_inside (item c id b) m K (Unit {0}) (λ _. emp) (λ _. count_at m p) G β σ r p it
               (λ v. owned_out below c m (wrap v) ⨾ along K (it.undoes v))
               (λ v. along K (sym (it.undoes v)) ⨾ owned_in below c m (wrap v))
-              (λ v. choosing _ tt (alone ⨾ mono (choosing _ v itself) itself)) (λ _. itself) lasts
+              (λ v. chosing _ tt (alone ⨾ mono (chosing _ v itself) itself)) (λ _. itself) lasts
             ▸ (by do
               begin [ "borrow", "alive" ]
               is_place ← obtain "borrow" itself
@@ -182,16 +182,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (entailed (first _ ⨾ on_left _) ▸ invariant_new G (unvisited m β p))
               finish [ "shared", "alive" ] (
                   mono
-                    (choosing _ (β, is_place) (add_emp ⨾ mono (included_statically ⊑_refl) itself))
+                    (chosing _ (β, is_place) (add_emp ⨾ mono (included_statically ⊑_refl) itself))
                     itself));
         begins_pinned = tt;
         twice = for_each λ z.
             both_twice (included_twice _ _) (invariant_twice (unvisited m z.0 p))
-            ⨾ mono (choosing _ z itself) (choosing _ z itself);
+            ⨾ mono (chosing _ z itself) (chosing _ z itself);
         shortens =
             comm _ _
             ⨾ for_each_beside _ _
-                λ z. comm _ _ ⨾ assoc' _ _ _ ⨾ choosing _ z (mono (included_trans κ β z.0) itself);
+                λ z. comm _ _ ⨾ assoc' _ _ _ ⨾ chosing _ z (mono (included_trans κ β z.0) itself);
       }
 
   pub reaches_count : (m : Model) (β : Lifetime) (p : Pointer) (τ : Token)

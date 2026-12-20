@@ -180,7 +180,7 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Basic.Polynomial use induction_on
   pub from mathlib.Algebra.Polynomial.Derivative.Polynomial use
       derivative-C, derivative-X-pow-succ, derivative-add, derivative-mul, derivative·
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-zero, map-sub, map-neg
   pub from mathlib.Data.Nat.Cast.Basic use map-nat_cast
   pub from mathlib.GroupTheory.GroupAction.Hom use map-smul
@@ -280,10 +280,10 @@ pub mod Derivation where
       congr_fun h a = search
 
       pub map-add : (D : Derivation R A M) (a b : A) → ⟦ D ⟧ (a + b) ≡ ⟦ D ⟧ a + ⟦ D ⟧ b
-      map-add D a b = Root.map-add _ _ _
+      map-add D a b = Rot.map-add _ _ _
 
       pub map-zero : (D : Derivation R A M) → ⟦ D ⟧ 𝟘 ≡ 𝟘
-      map-zero D = Root.map-zero _
+      map-zero D = Rot.map-zero _
 
       pub map-smul : (D : Derivation R A M) (r : R) (a : A) → ⟦ D ⟧ (r • a) ≡ r • ⟦ D ⟧ a
       unfolding DFunLike.coe
@@ -418,8 +418,8 @@ pub mod Derivation where
                 (map-mul (Polynomial.aeval {R = R} x) (𝐂 (ℕ↑ {R = R} n + 𝟙)) (𝐗 ^ n)
                   ∙ ap₂ (λ s t. s * t)
                       (Polynomial.aeval-C x (ℕ↑ {R = R} n + 𝟙)
-                        ∙ Root.map-add (algebra_map R A) (ℕ↑ {R = R} n) 𝟙
-                        ∙ ap₂ (λ s t. s + t) (Root.map-nat_cast (algebra_map R A) n)
+                        ∙ Rot.map-add (algebra_map R A) (ℕ↑ {R = R} n) 𝟙
+                        ∙ ap₂ (λ s t. s + t) (Rot.map-nat_cast (algebra_map R A) n)
                             (map-one (algebra_map R A))
                         ∙ c1 n)
                       (map-pow (Polynomial.aeval {R = R} x) 𝐗 n
@@ -432,7 +432,7 @@ pub mod Derivation where
     EqOn-adjoin {D1} {D2} h = EqOn.fold λ x hx.
         Algebra.adjoin_induction {p = λ y _. ⟦ D1 ⟧ y ≡ ⟦ D2 ⟧ y} (EqOn.unfold h)
           (λ r. map-algebra_map D1 r ∙ sym (map-algebra_map D2 r))
-          (λ a b _ _ ha hb. rw (Root.map-add D1, Root.map-add D2, ha, hb) refl)
+          (λ a b _ _ ha hb. rw (Rot.map-add D1, Rot.map-add D2, ha, hb) refl)
           (λ a b _ _ ha hb. rw (leibniz D1, leibniz D2, ha, hb) refl)
           ((SetLike.mem-coe ⦃i = _⦄).0 hx)
 
@@ -692,7 +692,7 @@ pub mod LinearMap where
     pub comp_der-map-one-eq-zero' :
         (D : Derivation R A M) → ⟦ restrict_scalars R f ∘ₗ D.to_linear_map ⟧ 𝟙 ≐ 𝟘
     comp_der-map-one-eq-zero' D =
-        in_eq (simp (coe-comp _, Derivation.coe_fn-coe, Derivation.map-one-eq-zero, Root.map-zero))
+        in_eq (simp (coe-comp _, Derivation.coe_fn-coe, Derivation.map-one-eq-zero, Rot.map-zero))
 
     pub comp_der-leibniz' : (D : Derivation R A M) (a b : A)
         → ⟦ restrict_scalars R f ∘ₗ D.to_linear_map ⟧ (a * b)
@@ -715,12 +715,12 @@ pub mod LinearMap where
           to_linear_map = restrict_scalars R f ∘ₗ D.to_linear_map;
           map_one_eq_zero'' = in_eq (
               simp (coe-comp {R₁ = R} {M₁ = A} ⦃module_M₂ = modRM⦄ ⦃module_M₃ = modRN⦄ _,
-                Derivation.coe_fn-coe, Derivation.map-one-eq-zero, Root.map-zero));
+                Derivation.coe_fn-coe, Derivation.map-one-eq-zero, Rot.map-zero));
           leibniz'' =
               unfold DFunLike.coe restrict_scalars in
               λ a b. in_eq (
                 simp (Derivation.leibniz D a b,
-                  Root.map-add {N = N} (restrict_scalars R f) (a • ⟦ D ⟧ b) (b • ⟦ D ⟧ a),
+                  Rot.map-add {N = N} (restrict_scalars R f) (a • ⟦ D ⟧ b) (b • ⟦ D ⟧ a),
                   map-smul f a (⟦ D ⟧ b), map-smul f b (⟦ D ⟧ a)));
         };
         map_add'' =
@@ -742,7 +742,7 @@ pub mod LinearMap where
                 }}
             λ r D. in_eq (
               Derivation.ext λ a. simp (
-                Root.map-smul {Y = N}
+                Rot.map-smul {Y = N}
                   ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id A}⦄ f r
                   (⟦ D ⟧ a)));
     }
@@ -910,29 +910,29 @@ pub mod Derivation where
             to_fun = λ x. ⟦ f ⟧⟨ flF ⟩ (⟦ d ⟧ (f_inv x));
             map_add'' = λ x y.
                 let instance i = SemilinearMapClass-to_add_hom_class ⦃a = flF⦄ {σ = RingHom.id R} in
-                simp Root.map-add at (
+                simp Rot.map-add at (
                   back {a = x + y} {b = f_inv x + f_inv y}
-                    (rw (Root.map-add, out_eq (hf ⬝ x), out_eq (hf ⬝ y))));
+                    (rw (Rot.map-add, out_eq (hf ⬝ x), out_eq (hf ⬝ y))));
           };
           map_smul'' =
               unfold DFunLike.coe in
               let l' =
                 SemilinearMapClass-to_mul_action_semi_hom_class ⦃a = flF⦄ {σ = RingHom.id R} in
               in_all₂ λ x y.
-                simp (map-smul, Root.map-smul {Y = M} ⦃mahF = l'⦄ f x) at
+                simp (map-smul, Rot.map-smul {Y = M} ⦃mahF = l'⦄ f x) at
                   (back {a = x • y} {b = x • f_inv y}
-                    (rw (Root.map-smul {Y = M} ⦃mahF = l'⦄ f x, out_eq (hf ⬝ y))));
+                    (rw (Rot.map-smul {Y = M} ⦃mahF = l'⦄ f x, out_eq (hf ⬝ y))));
         };
         map_one_eq_zero'' =
             unfold DFunLike.coe in
             let instance iahF = ahF.to_ring_hom_class in
             let this = hd (f_inv 𝟙 - 𝟙) (
               simp
-                (Root.map-sub
+                (Rot.map-sub
                     ⦃amhF = (AlgHom.non_unital_alg_hom_class ⦃ahF = ahF⦄).to_add_monoid_hom_class⦄
                     _,
                   out_eq (hf ⬝ 𝟙), map-one, sub_self {G = M} _)) in
-            simp (Root.map-sub {G = A} {H = A} {F = Derivation R A A} _, map-one-eq-zero,
+            simp (Rot.map-sub {G = A} {H = A} {F = Derivation R A A} _, map-one-eq-zero,
                 sub-zero {G = A} _)
               at this;
         leibniz'' = unfold DFunLike.coe in lb;
@@ -944,10 +944,10 @@ pub mod Derivation where
           back {a} {b} e =
               let j = (AlgHom.non_unital_alg_hom_class ⦃ahF = ahF⦄).to_add_monoid_hom_class in
               let this = hd (f_inv a - b) (
-                rw (Root.map-sub ⦃flF = flF⦄ ⦃amhF = j⦄ _, out_eq (hf ⬝ a) ∙ e,
+                rw (Rot.map-sub ⦃flF = flF⦄ ⦃amhF = j⦄ _, out_eq (hf ⬝ a) ∙ e,
                   sub_self {G = M} _)) in
-              simp (Root.map-sub {G = A} {H = A} {F = Derivation R A A} _,
-                  Root.map-sub ⦃flF = flF⦄ ⦃amhF = j⦄ _, sub-eq-zeroᵖ {G = M} {a = _})
+              simp (Rot.map-sub {G = A} {H = A} {F = Derivation R A A} _,
+                  Rot.map-sub ⦃flF = flF⦄ ⦃amhF = j⦄ _, sub-eq-zeroᵖ {G = M} {a = _})
                 at this
 
           lb : (x y : M)
@@ -957,7 +957,7 @@ pub mod Derivation where
               let k = AlgHom.non_unital_alg_hom_class ⦃ahF = ahF⦄ in
               let instance ihF = NonUnitalAlgSemiHomClass-to_mul_hom_class ⦃i = k⦄ in
               let instance i = SemilinearMapClass-to_add_hom_class ⦃a = flF⦄ {σ = RingHom.id R} in
-              simp (leibniz, smul-eq-mul {α = A}, Root.map-add, map-mul, out_eq (hf ⬝ x),
+              simp (leibniz, smul-eq-mul {α = A}, Rot.map-add, map-mul, out_eq (hf ⬝ x),
                   out_eq (hf ⬝ y))
                 at
                 (back {a = x * y} {b = f_inv x * f_inv y}
@@ -1035,10 +1035,10 @@ pub mod Derivation where
         ⦃algRA : Algebra R A⦄ {M : Type μ} ⦃cM : Coded M⦄ ⦃gM : AddCommGroup M⦄ ⦃modAM : Module A M⦄
         ⦃modRM : Module R M⦄ (D : Derivation R A M) where
       pub map-neg : (a : A) → ⟦ D ⟧ (- a) ≡ - ⟦ D ⟧ a
-      map-neg a = Root.map-neg _ _
+      map-neg a = Rot.map-neg _ _
 
       pub map-sub : (a b : A) → ⟦ D ⟧ (a - b) ≡ ⟦ D ⟧ a - ⟦ D ⟧ b
-      map-sub a b = Root.map-sub _ _ _
+      map-sub a b = Rot.map-sub _ _ _
 
       pub map-int_cast : (n : ℤ) → ⟦ D ⟧ (ℤ↑ n) ≡ 𝟘
       map-int_cast n =
@@ -1067,7 +1067,7 @@ pub mod Derivation where
       pub leibniz_inv : (D : Derivation R K M) (a : K) → ⟦ D ⟧ (a ⁻¹) ≡ - a ⁻¹ ^ₙ 2 • ⟦ D ⟧ a
       leibniz_inv D a =
           or_elim (eq-or-ne a 𝟘)
-            (λ h. rw (h, inv-zero, Root.map-zero D) (sym (smul-zero {M = K} _)))
+            (λ h. rw (h, inv-zero, Rot.map-zero D) (sym (smul-zero {M = K} _)))
             λ h. leibniz_of_mul-eq-one D (inv-mul_cancel₀ h)
 
       pub leibniz_div :
@@ -1140,7 +1140,7 @@ pub mod Derivation where
                   ≡ (ℤ↑ (- ℕ↑ {R = ℤ} (k + 1)) * a ^ (- ℕ↑ {R = ℤ} (k + 1) - # 1)) • ⟦ D ⟧ a =
                 by_em (a ≡ 𝟘)
                   (λ h0.
-                    let z : ⟦ D ⟧ a ≡ 𝟘 = ap (λ t. ⟦ D ⟧ t) h0 ∙ Root.map-zero D in rw z (zz _ _))
+                    let z : ⟦ D ⟧ a ≡ 𝟘 = ap (λ t. ⟦ D ⟧ t) h0 ∙ Rot.map-zero D in rw z (zz _ _))
                   λ ne. ap (◌• ⟦ D ⟧ a) (ee k ne) in
               ap (λ t. ⟦ D ⟧ t) (zpow-neg a (ℕ↑ (suc k)) ∙ ap (λ t. t ⁻¹) (zpow-nat_cast a (suc k)))
               ∙ leibniz_inv D (a ^ suc k)

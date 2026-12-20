@@ -17,7 +17,7 @@ use antt_ide::{DefSite, FrontEnd};
 use std::sync::Arc;
 
 /// A plug-in with one module, `Gen.M`, whose text is empty. It declares `small : Type 1`, `small = Type 0` and `large : Type 2`,
-/// `large = Type 1`, both at the one place that an empty text has. The module has a tactic too, `the`.
+/// `large = Type 1`, both at the one place that an empty text has. The module has a tactic to, `the`.
 #[derive(Default)]
 struct Gen {
     fills: crate::tests::cells::Cell<u32>,
@@ -52,7 +52,7 @@ impl crate::tactic::Tactic for The {
 }
 
 impl Plugin for Gen {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Gen"
     }
     fn describe(&self) -> String {
@@ -126,7 +126,7 @@ fn names_that_are_declared_at_one_place_lead_each_to_its_own_item() {
                 .with_resolver(Box::new(move |_, _| {
                     let none = Box::new(MemoryModules(Map::default()));
                     let resolve =
-                        WithPlugins::new(none, plugins.clone()).expect("each root is a library");
+                        WithPlugins::new(none, plugins.clone()).expect("each rot is a library");
                     Ok((crate::session::TEXT_MODULE.to_string(), Box::new(resolve)))
                 }));
             let a = surface.analyze("made/up/T.antt", SRC);
@@ -179,7 +179,7 @@ fn a_built_item_that_nothing_uses_hovers_with_its_type() {
                     let held = [("T".to_string(), "a : (".to_string())];
                     let held = Box::new(MemoryModules(held.into_iter().collect()));
                     let resolve =
-                        WithPlugins::new(held, plugins.clone()).expect("each root is a library");
+                        WithPlugins::new(held, plugins.clone()).expect("each rot is a library");
                     Ok(("T".to_string(), Box::new(resolve)))
                 }));
             let a = surface.analyze("made/up/T.antt", SRC);
@@ -207,13 +207,13 @@ fn what_a_glob_brings_of_a_built_module_leads_each_to_its_own_item() {
         antt_terms::with_large_stack(move |stack| {
             let gen_ = Arc::new(Gen::default());
             let plugins = Plugins::new(vec![Arc::clone(&gen_) as Arc<dyn Plugin>]).expect("one");
-            // (the text is the plug-in's root module, below which `Gen.M` stands)
+            // (the text is the plug-in's rot module, below which `Gen.M` stands)
             let surface = crate::ide::Surface::on_stack(stack)
                 .with_cache(Some(Cache { dir, threads: 0 }))
                 .with_resolver(Box::new(move |_, _| {
                     let none = Box::new(MemoryModules(Map::default()));
                     let resolve =
-                        WithPlugins::new(none, plugins.clone()).expect("each root is a library");
+                        WithPlugins::new(none, plugins.clone()).expect("each rot is a library");
                     Ok(("Gen".to_string(), Box::new(resolve)))
                 }));
             let a = surface.analyze("made/up/Gen.antt", GLOB);
@@ -261,7 +261,7 @@ fn a_print_comes_with_the_types_that_were_asked_for() {
             let plugins =
                 Plugins::new(vec![Arc::new(Gen::default()) as Arc<dyn Plugin>]).expect("one");
             let none = Box::new(MemoryModules(Map::default()));
-            let mut resolve = WithPlugins::new(none, plugins).expect("each root is a library");
+            let mut resolve = WithPlugins::new(none, plugins).expect("each rot is a library");
             let opts = CheckOptions {
                 record_info,
                 ..CheckOptions::on(stack)
@@ -316,7 +316,7 @@ pub data Vec (A : Type 0) : ℕ → Type 0 where
 
 pub data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 
 pub record Box (A : Type 0) : Type 0 where
   pub held : A
@@ -340,7 +340,7 @@ mod _ (B : Type 0) where
         assert!(c.accepted(), "{:?}", c.decls);
         #[expect(
             clippy::disallowed_methods,
-            reason = "a test looks for the rows by their names"
+            reason = "a test loks for the rows by their names"
         )]
         let shown = |name: &str| {
             let (g, _) = (c.table.rows())
@@ -355,7 +355,7 @@ mod _ (B : Type 0) where
         };
         // (a field's row is named behind its record)
         let names = [
-            "List", "nil", "cons", "Vec", "vcons", "loop", "Box", "Box.held", "id", "sealed",
+            "List", "nil", "cons", "Vec", "vcons", "lop", "Box", "Box.held", "id", "sealed",
             "under", "Maybe", "some",
         ];
         let all: Vec<(String, String)> = names.iter().map(|name| shown(name)).collect();
@@ -374,7 +374,7 @@ mod _ (B : Type 0) where
                     "scratch.T.Vec.vcons",
                     "vcons : {A : Type 0} → {n : ℕ} → A → Vec A n → Vec A (suc n)"
                 ),
-                ("scratch.T.S¹.loop", "loop : 𝕀 → S¹"),
+                ("scratch.T.S¹.lop", "lop : 𝕀 → S¹"),
                 ("scratch.T.Box", "Box : Type 0 → Type 0"),
                 ("scratch.T.Box.held", "Box.held : {A : Type 0} → Box A → A"),
                 ("scratch.T.id", "id : {A : Type 0} → A → A"),
@@ -398,14 +398,14 @@ fn what_is_shown_as_admitted_is_bounded() {
         assert!(c.accepted(), "{:?}", c.decls);
         #[expect(
             clippy::disallowed_methods,
-            reason = "a test looks for the row by its name"
+            reason = "a test loks for the row by its name"
         )]
         let (g, _) = (c.table.rows())
             .find(|(_, row)| row.name == "g")
             .expect("declared");
         let shown = |limit: Option<Option<usize>>| {
             let whole = limit.map(|limit| WholeTypes {
-                room: DATA_ROOM,
+                rom: DATA_ROOM,
                 limit,
             });
             crate::session::declared_as_admitted(&c.globals, &c.table, g, stack, whole)

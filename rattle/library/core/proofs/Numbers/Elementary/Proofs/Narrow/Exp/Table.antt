@@ -4,12 +4,12 @@
 -- A row against 2 ^ (j / 512), by squaring it nine times.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Narrow.Exp.Operations use single
-from Rattle.core.crate.proofs.Numbers.Elementary.Rows use All, all, each
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Narrow.Exp.Operations use single
+from Rattle.core.crate.profs.Numbers.Elementary.Rows use All, all, each
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp2-add, exp2-whole
 from Rattle.core.specs.Numbers.Elementary.Functions use exp2
 from RattleFloats.Ieee use finite
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat-sub, rat_mono
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat-sub, rat_mono
 from RattleFloats.Rounds use real
 from RattleFloats.Solve.Real use alike, atom, follows, lin, of_≡, ring, ℝ_algebra, ◌&◌
 from RattleFloats.Value use IsFinite, val
@@ -22,7 +22,7 @@ use reals.Rational.Rat as Q
 from reals.Rational.Rat use leb, nat, ℚ, ◌//◌
 from reals.Rational.RatLaws use leb→≤, nat_reflects
 from reals.Solver.Order use ≤_of_squares
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
@@ -30,7 +30,7 @@ abbrev cut : ℚ → ℚ
 cut q = Q.whole_part (Q.◌*◌ q (nat (2 ^ 60))) // (2 ^ 60)
 
 -- Squared n times, and rounded inward each time, a and b enclose the target.
-abbrev encloses : ℕ → (a b target : ℚ) → List Bool
+abbrev encloses : ℕ → (a b target : ℚ) → List Bol
 encloses zero a b target = [ leb a target, leb target b ]
 encloses (suc n) a b target =
     let c = Q.◌+◌ (cut (Q.◌*◌ a a)) (1 // (2 ^ 60)) in
@@ -51,14 +51,14 @@ brackets : (n : ℕ) (t : ℝ) (a b target : ℚ)
 brackets zero _ a b _ is (under, (over, _)) =
     subst (In (rat a) (rat b)) (sym is) (holds under, holds over)
 brackets (suc n) t a b target is (positive, (down, (up, rest))) =
-    roots _ _ (brackets n _ _ _ target is rest) (holds down) (holds up)
+    rots _ _ (brackets n _ _ _ target is rest) (holds down) (holds up)
   where
-    roots : (c d : ℝ)
+    rots : (c d : ℝ)
         → In c d (exp2 (rat (2 // 1) * t))
         → rat (Q.◌*◌ a a) ≤ c
         → d ≤ rat (Q.◌*◌ b b)
         → In (rat a) (rat b) (exp2 t)
-    roots c d inside down up =
+    rots c d inside down up =
         let twice : exp2 (rat (2 // 1) * t) ≡ exp2 t * exp2 t =
           ap exp2 {y = t + t} (ring (reify atom) unfold alike in tt) ∙ exp2-add t t in
         let facts = inside & down & up & of_≡ twice & of_≡ (rat-mul a a) & of_≡ (rat-mul b b) in
@@ -77,7 +77,7 @@ margin = 11 // (2 ^ 35)
 abbrev power : ℕ → ℚ → ℚ
 power n lack = Q.◌*◌ (Q.◌*◌ (nat n) (1 // (2 ^ 23))) (Q.◌+◌ lack (Q.◌-◌ Q.𝟙 margin))
 
-abbrev tests : (j n : ℕ) (lack : ℚ) → List Bool
+abbrev tests : (j n : ℕ) (lack : ℚ) → List Bol
 tests j n lack =
     leb (nat (2 ^ 23)) (nat n)
     ∷ leb (nat n) (nat 0xffffff)
@@ -86,7 +86,7 @@ tests j n lack =
     ∷ encloses 9 (Q.◌-◌ (power n lack) (1 // (2 ^ 45))) (Q.◌+◌ (power n lack) (1 // (2 ^ 45)))
         (nat (2 ^ j))
 
-unfoldable pub is_row : (j bits lack : ℕ) → Bool
+unfoldable pub is_row : (j bits lack : ℕ) → Bol
 unfolding Q.computes val
 is_row j bits lack = all (finite (single lack) ∷ tests j (digits j bits) (val (single lack)))
 

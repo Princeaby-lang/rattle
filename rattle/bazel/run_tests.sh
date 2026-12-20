@@ -16,7 +16,7 @@ reason_for() {
     51) echo "returned an error" ;;
     124) echo "timed out" ;;
     132) echo "panicked" ;;
-    133) echo "ran out of room" ;;
+    133) echo "ran out of rom" ;;
     *) echo "status $1" ;;
   esac
 }

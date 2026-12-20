@@ -20,24 +20,24 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
 from mathlib.Algebra.GroupWithZero.Defs use mul-zero
 from mathlib.Algebra.GroupWithZero.Nat use Nat-mul_zero_class
 from mathlib.Core.Core use bne, decide-false, decide-true, ◌!=◌
-from mathlib.Core.Data.Bool use ◌^^◌
+from mathlib.Core.Data.Bol use ◌^^◌
 from mathlib.Core.Data.Function use Injective
 use mathlib.Core.Data.Function.Injective
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Bool-inhabited, Nat-decidable_eq, Nat-has_mod, Nat-nat_pow,
+    Bol-decidable_eq, Bol-inhabited, Nat-decidable_eq, Nat-has_mod, Nat-nat_pow,
     beq_of_decidable_eq, cond, has_pow_nat, ◌&&&◌, ◌<<<◌, ◌>>>◌
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, ap, false, fun_ext, fun_ext⁻, in_eq, or_elim, or_inr, out_eq, refl, suc,
+    Bol, Coded, El, List, ap, false, fun_ext, fun_ext⁻, in_eq, or_elim, or_inr, out_eq, refl, suc,
     sym, true, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌↔◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⬝◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use bne-false, bne-not, to_nat
-  pub from mathlib.Core.Prelude.Bool use and, not
-  pub from mathlib.Core.SimpLemmas.Bool use and-false
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use bne-false, bne-not, to_nat
+  pub from mathlib.Core.Prelude.Bol use and, not
+  pub from mathlib.Core.SimpLemmas.Bol use and-false
 mod List where
   unfoldable pub from mathlib.Core.Data.List.Basic.List use tail
   unfoldable pub from mathlib.Data.List.Defs.List use head_i
@@ -67,7 +67,7 @@ pub mod Nat where
   div2-val n = refl
 
   -- `bodd n` returns `true` if `n` is odd
-  unfoldable pub bodd : (n : ℕ) → Bool
+  unfoldable pub bodd : (n : ℕ) → Bol
   bodd n = test_bit n 0
 
   pub bodd-zero : bodd 0 ≡ false
@@ -82,7 +82,7 @@ pub mod Nat where
   unfolding bodd bitwise bitwise-unary land shift_right
   bodd-two = refl
 
-  pub bodd-succ : (n : ℕ) → bodd (suc n) ≡ Bool.not (bodd n)
+  pub bodd-succ : (n : ℕ) → bodd (suc n) ≡ Bol.not (bodd n)
   unfolding bodd
   bodd-succ n =
       or_elim (mod-two-eq-zero-or-one n) (λ h. simp (test_bit-zero, add-mod n 1 2, h) refl)
@@ -91,35 +91,35 @@ pub mod Nat where
   pub bodd-add : (m n : ℕ) → bodd (m + n) ≡ bodd m ^^ bodd n
   unfolding bitwise-unary shift_right
   bodd-add m zero =
-      let h0 : bodd 0 ≡ false = unfold bodd bitwise land in refl in rw h0 (sym (Bool.bne-false _))
-  bodd-add m (suc n) = rw (bodd-succ (m + n), bodd-add m n, bodd-succ n, Bool.bne-not) refl
+      let h0 : bodd 0 ≡ false = unfold bodd bitwise land in refl in rw h0 (sym (Bol.bne-false _))
+  bodd-add m (suc n) = rw (bodd-succ (m + n), bodd-add m n, bodd-succ n, Bol.bne-not) refl
 
   pub bodd-mul : (m n : ℕ) → bodd (m * n) ≡ bodd m && bodd n
   unfolding bodd bitwise bitwise-unary land shift_right
-  bodd-mul m zero = rw (mul-zero m) (sym (Bool.and-false (bodd m)))
+  bodd-mul m zero = rw (mul-zero m) (sym (Bol.and-false (bodd m)))
   bodd-mul m (suc n) =
       rw (mul-succ m n, bodd-add (m * n) m, bodd-mul m n, bodd-succ n) (k (bodd m) (bodd n))
     where
-      k : (a b : Bool) → bne (Bool.and a b) a ≡ Bool.and a (Bool.not b)
+      k : (a b : Bol) → bne (Bol.and a b) a ≡ Bol.and a (Bol.not b)
       k true true = refl
       k true false = refl
       k false true = refl
       k false false = refl
 
-  pub bodd-bit : (b : Bool) (n : ℕ) → bodd (bit b n) ≡ b
+  pub bodd-bit : (b : Bol) (n : ℕ) → bodd (bit b n) ≡ b
   unfolding bodd bit
   bodd-bit b n =
       grind (test_bit-zero, mul-add-mod_self_left, mul-mod_right, zero-ne-one, decide-true,
         decide-false)
 
-  pub mod-two_of_bodd : (n : ℕ) → n % 2 ≡ Bool.to_nat (bodd n)
+  pub mod-two_of_bodd : (n : ℕ) → n % 2 ≡ Bol.to_nat (bodd n)
   unfolding bodd bitwise bitwise-unary land shift_right
   mod-two_of_bodd zero = refl
   mod-two_of_bodd (suc zero) = refl
   mod-two_of_bodd (suc (suc n)) =
       rw (bodd-succ (suc n), bodd-succ n, k (bodd n), ← mod-two_of_bodd n) (omega nat_arith)
     where
-      k : (b : Bool) → Bool.not (Bool.not b) ≡ b
+      k : (b : Bol) → Bol.not (Bol.not b) ≡ b
       k false = refl
       k true = refl
 
@@ -142,31 +142,31 @@ pub mod Nat where
       h0 : bodd 0 ≡ false
       h0 = unfold bodd bitwise land in refl
 
-      s : (k : ℕ) (b : Bool)
+      s : (k : ℕ) (b : Bol)
           → bodd k ≡ b
-          → Bool.to_nat b + 2 * (k / 2) ≡ k
-          → Bool.to_nat (bodd (suc k)) + 2 * (suc k / 2) ≡ suc k
+          → Bol.to_nat b + 2 * (k / 2) ≡ k
+          → Bol.to_nat (bodd (suc k)) + 2 * (suc k / 2) ≡ suc k
       s k false e ih = rw (bodd-succ k, e) (omega nat_arith)
       s k true e ih = rw (bodd-succ k, e) (omega nat_arith)
 
-      h : (k : ℕ) → Bool.to_nat (bodd k) + 2 * (k / 2) ≡ k
+      h : (k : ℕ) → Bol.to_nat (bodd k) + 2 * (k / 2) ≡ k
       h zero = rw h0 refl
       h (suc k) = s k (bodd k) refl (h k)
 
-      g : (k : ℕ) (b : Bool)
+      g : (k : ℕ) (b : Bol)
           → bodd k ≡ b
-          → Bool.to_nat b + 2 * (k / 2) ≡ k
+          → Bol.to_nat b + 2 * (k / 2) ≡ k
           → div2 (k + 1) ≡ cond (bodd k) (suc (div2 k)) (div2 k)
       g k false e ih = rw e (omega nat_arith)
       g k true e ih = rw e (omega nat_arith)
 
-  pub div2-bit : (b : Bool) (n : ℕ) → div2 (bit b n) ≡ n
+  pub div2-bit : (b : Bol) (n : ℕ) → div2 (bit b n) ≡ n
   div2-bit b n = simp (div2-val, bit-div-two)
 
-  pub bodd-add-div2 : (n : ℕ) → Bool.to_nat (bodd n) + 2 * div2 n ≡ n
+  pub bodd-add-div2 : (n : ℕ) → Bol.to_nat (bodd n) + 2 * div2 n ≡ n
   bodd-add-div2 n = out_eq (
-      bit_cases_on {motive = λ k. El (Bool.to_nat (bodd k) + 2 * div2 k ≡ᵖ k)} n
-        λ b k. in_eq (rw (bodd-bit b k, div2-bit b k, bit-val b k, add_comm (Bool.to_nat b)) refl))
+      bit_cases_on {motive = λ k. El (Bol.to_nat (bodd k) + 2 * div2 k ≡ᵖ k)} n
+        λ b k. in_eq (rw (bodd-bit b k, div2-bit b k, bit-val b k, add_comm (Bol.to_nat b)) refl))
 
   pub bit-bodd-div2 : (n : ℕ) → bit (bodd n) (div2 n) ≡ n
   bit-bodd-div2 n = simp (bodd-add-div2, bit-val, add_comm)
@@ -178,7 +178,7 @@ pub mod Nat where
   -- `shift_left' b m n` performs a left shift of `m` `n` times
   -- and adds the bit `b` as the least significant bit each time.
   -- Returns the corresponding natural number
-  unfoldable pub shift_left' : (b : Bool) (m : ℕ) → ℕ → ℕ
+  unfoldable pub shift_left' : (b : Bol) (m : ℕ) → ℕ → ℕ
   shift_left' b m zero = m
   shift_left' b m (suc n') = bit b (shift_left' b m n')
 
@@ -200,27 +200,27 @@ pub mod Nat where
   unfoldable pub size : ℕ → ℕ
   size n = binary_rec {motive = λ _. ℕ} 0 (λ _ _. suc) n
 
-  -- `bits n` returns a list of Bools which correspond to the binary representation of n, where
+  -- `bits n` returns a list of Bols which correspond to the binary representation of n, where
   -- the head of the list represents the least significant bit
-  unfoldable pub bits : ℕ → List Bool
-  bits n = binary_rec {motive = λ _. List Bool} [] (λ b _. b ∷◌) n
+  unfoldable pub bits : ℕ → List Bol
+  bits n = binary_rec {motive = λ _. List Bol} [] (λ b _. b ∷◌) n
 
   -- `ldiff a b` performs bitwise set difference. For each corresponding
-  -- pair of bits taken as Booleans, say `aᵢ` and `bᵢ`, it applies the
-  -- Boolean operation aᵢ ∧ ¬bᵢ to obtain the iᵗʰ bit of the result.
+  -- pair of bits taken as Boleans, say `aᵢ` and `bᵢ`, it applies the
+  -- Bolean operation aᵢ ∧ ¬bᵢ to obtain the iᵗʰ bit of the result.
   unfoldable pub ldiff : ℕ → ℕ → ℕ
-  ldiff n m = bitwise (λ a b. a && Bool.not b) n m
+  ldiff n m = bitwise (λ a b. a && Bol.not b) n m
 
   -- bitwise ops
 
   pub shift_left'-add :
-      (b : Bool) (m n k : ℕ) → shift_left' b m (n + k) ≡ shift_left' b (shift_left' b m n) k
+      (b : Bol) (m n k : ℕ) → shift_left' b m (n + k) ≡ shift_left' b (shift_left' b m n) k
   unfolding shift_left'
   shift_left'-add b m n zero = refl
   shift_left'-add b m n (suc k) = ap (bit b) (shift_left'-add b m n k)
 
   pub shift_left'-sub :
-      (b : Bool) (m : ℕ) {n k : ℕ} → k ≤ n → shift_left' b m (n - k) ≡ shift_left' b m n >>> k
+      (b : Bol) (m : ℕ) {n k : ℕ} → k ≤ n → shift_left' b m (n - k) ≡ shift_left' b m n >>> k
   unfolding div2 shift_left' bit shift_right sub
   shift_left'-sub b m {k = zero} h = sym shift_right-zero
   shift_left'-sub b m {n = zero} {k = suc k} h = absurd (omega nat_arith)
@@ -237,11 +237,11 @@ pub mod Nat where
   unfolding bodd land shift_right
   bodd-eq-one-and-ne-zero n = refl
 
-  pub test_bit-bit-succ : (m : ℕ) (b : Bool) (n : ℕ) → test_bit (bit b n) (suc m) ≡ test_bit n m
+  pub test_bit-bit-succ : (m : ℕ) (b : Bol) (n : ℕ) → test_bit (bit b n) (suc m) ≡ test_bit n m
   unfolding pow
   test_bit-bit-succ m b n = rw p refl
     where
-      k : (c : Bool) → bit c n / ◌^◌ {β = ℕ} 2 1 ≡ n
+      k : (c : Bol) → bit c n / ◌^◌ {β = ℕ} 2 1 ≡ n
       k true = unfold bit in omega nat_arith
       k false = unfold bit in omega nat_arith
 
@@ -263,17 +263,17 @@ pub mod Nat where
 
   -- ### `bit0` and `bit1`
 
-  pub bit-add : (b : Bool) (n m : ℕ) → bit b (n + m) ≡ bit false n + bit b m
+  pub bit-add : (b : Bol) (n m : ℕ) → bit b (n + m) ≡ bit false n + bit b m
   unfolding bit
   bit-add true n m = omega nat_arith
   bit-add false n m = omega nat_arith
 
-  pub bit-add' : (b : Bool) (n m : ℕ) → bit b (n + m) ≡ bit b n + bit false m
+  pub bit-add' : (b : Bol) (n m : ℕ) → bit b (n + m) ≡ bit b n + bit false m
   unfolding bit
   bit-add' true n m = omega nat_arith
   bit-add' false n m = omega nat_arith
 
-  pub bit-ne-zero : (b : Bool) {n : ℕ} (h : n ≢ 0) → bit b n ≢ 0
+  pub bit-ne-zero : (b : Bol) {n : ℕ} (h : n ≢ 0) → bit b n ≢ 0
   unfolding bit
   bit-ne-zero true h = λ e. h (omega nat_arith)
   bit-ne-zero false h = λ e. h (omega nat_arith)
@@ -285,7 +285,7 @@ pub mod Nat where
 
   pub bit_cases_on-bit0 {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (t : ℕ) → Coded (motive t)⦄
-      (H : (b : Bool) (n : ℕ) → motive (bit b n)) (n : ℕ)
+      (H : (b : Bol) (n : ℕ) → motive (bit b n)) (n : ℕ)
       → bit_cases_on {motive = motive} (2 * n) H ≡ bit_cases_on-bit0-cast {α = motive} (H false n)
   unfolding bit
   bit_cases_on-bit0 {motive} H n = bit_cases_on-bit {motive = motive} H false n
@@ -297,7 +297,7 @@ pub mod Nat where
 
   pub bit_cases_on-bit1 {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (t : ℕ) → Coded (motive t)⦄
-      (H : (b : Bool) (n : ℕ) → motive (bit b n)) (n : ℕ)
+      (H : (b : Bol) (n : ℕ) → motive (bit b n)) (n : ℕ)
       → bit_cases_on {motive = motive} (2 * n + 1) H
         ≡ bit_cases_on-bit1-cast {α = motive} (H true n)
   unfolding bit
@@ -305,7 +305,7 @@ pub mod Nat where
 
   pub bit_cases_on_Injective {ℓ} : {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄
       → Injective {β = (n : ℕ) → motive n}
-          λ (H : (b : Bool) (n : ℕ) → motive (bit b n)) n. bit_cases_on {motive = motive} n H
+          λ (H : (b : Bol) (n : ℕ) → motive (bit b n)) n. bit_cases_on {motive = motive} n H
   bit_cases_on_Injective {motive} = Injective.fold λ H₁ H₂ h. fun_ext λ b. fun_ext λ n.
       sym (bit_cases_on-bit {motive = motive} H₁ b n)
       ∙ fun_ext⁻ h (bit b n)
@@ -313,7 +313,7 @@ pub mod Nat where
 
   pub bit_cases_on_inj {ℓ} :
       {motive : ℕ → Type ℓ} ⦃c_motive : (a : ℕ) → Coded (motive a)⦄
-      (H₁ H₂ : (b : Bool) (n : ℕ) → motive (bit b n))
+      (H₁ H₂ : (b : Bol) (n : ℕ) → motive (bit b n))
       → Path
           ((n : ℕ) → motive n)
           (λ n. bit_cases_on {motive = motive} n H₁)
@@ -321,12 +321,12 @@ pub mod Nat where
         ↔ H₁ ≡ H₂
   bit_cases_on_inj H₁ H₂ = Injective.eq_iff bit_cases_on_Injective
 
-  pub bit-le : (b : Bool) {m n : ℕ} → m ≤ n → bit b m ≤ bit b n
+  pub bit-le : (b : Bol) {m n : ℕ} → m ≤ n → bit b m ≤ bit b n
   unfolding bit
   bit-le true h = omega nat_arith
   bit-le false h = omega nat_arith
 
-  pub bit-lt-bit : {m n : ℕ} (a b : Bool) (h : m < n) → bit a m < bit b n
+  pub bit-lt-bit : {m n : ℕ} (a b : Bol) (h : m < n) → bit a m < bit b n
   unfolding bit
   bit-lt-bit true true h = omega nat_arith
   bit-lt-bit true false h = omega nat_arith
@@ -337,9 +337,9 @@ pub mod Nat where
   unfolding bits
   zero-bits = binary_rec-zero [] λ b _ IH. b ∷ IH
 
-  pub bits-append-bit : (n : ℕ) (b : Bool) (hn : n ≡ 0 → b ≡ true) → bits (bit b n) ≡ b ∷ bits n
+  pub bits-append-bit : (n : ℕ) (b : Bol) (hn : n ≡ 0 → b ≡ true) → bits (bit b n) ≡ b ∷ bits n
   unfolding bits
-  bits-append-bit n b hn = binary_rec-eq {motive = λ _. List Bool} b n (or_inr hn)
+  bits-append-bit n b hn = binary_rec-eq {motive = λ _. List Bol} b n (or_inr hn)
 
   pub bit0-bits : (n : ℕ) (hn : n ≢ 0) → bits (2 * n) ≡ false ∷ bits n
   unfolding bit

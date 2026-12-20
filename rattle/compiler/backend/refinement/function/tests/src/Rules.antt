@@ -15,12 +15,12 @@ from RattleFunction.Operations use
     perform_atomic, resumed, touched_after
 from RattleFunction.Processor use
     Access, Cpu, Rights, Setting, in_cache, plain, program_in, reads, updates, writes
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     Changes, any_at, free_is_possible, load_is_possible, store_is_possible, when_done
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, Slots, callers_stay_private, frame_after_others, frame_at_exit, grows_transitive,
     no_slots, stays_public, with_slot
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_allocation, frame_after_free, frame_after_store, from_done, loaded_from,
     mapped_done, may_follow_slot, store_keeps_private
 from RattleFunction.Simulation use
@@ -48,11 +48,11 @@ from RattleMemory.Memory use
     store_bytes
 from RattleMemory.Result use done, impossible, ◌>>=◌
 from RattleTrees.Node use Node, fault, map_children, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-generate, root-node
-from RattleTrees.Tree use generate, node, root
-from native.Bool use eqb, ltb
+from RattleTrees.Profs.Tree use rot-generate, rot-node
+from RattleTrees.Tree use generate, node, rot
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -124,7 +124,7 @@ pub stays_shared : {setting : Setting} {memory after : Memory}
 stays_shared grows _ is_shared id has_id =
     stays_public (λ _. ⊥) grows (to_block id) (is_shared id has_id)
 
-permits_more : (readable more writable : ℕ → Bool) (access : Option Access)
+permits_more : (readable more writable : ℕ → Bol) (access : Option Access)
     → Permits (plain readable writable) access
     → Permits (plain (λ address. readable address || more address) writable) access
 permits_more readable more _ (some (reads part)) permits =
@@ -257,13 +257,13 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
                   (suc n) a (omega b);
       }
 
-      pub runs_either : (test : Bool) (taken otherwise : Cpu Registers)
+      pub runs_either : (test : Bol) (taken otherwise : Cpu Registers)
           → (execute code cpu ≡ cond test taken otherwise) × (none ≡ access_of (fetch code cpu) cpu)
           → (test ≡ true → Goes it fuel stepped 1 thread frames memory touched taken)
           → (test ≡ false → Goes it fuel stepped 1 thread frames memory touched otherwise)
           → Goes it fuel stepped executed thread frames memory touched cpu
       runs_either test taken otherwise (same, is_pure) on_true on_false =
-          let either : (b : Bool)
+          let either : (b : Bol)
               → test ≡ b
               → Goes it fuel stepped 1 thread frames memory touched (cond b taken otherwise) =
             elim [ true ↦ on_true | false ↦ on_false ] in
@@ -272,7 +272,7 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
 
       pub branches : (tested : Register) (target : ℕ)
           → fetch code cpu ≡ jump_if_zero tested target
-          → (is_zero : Bool) → eqb (get tested (advance cpu)) 0 ≡ is_zero
+          → (is_zero : Bol) → eqb (get tested (advance cpu)) 0 ≡ is_zero
           → Goes it fuel stepped 1 thread frames memory touched
               (cond is_zero (go_to target cpu) (advance cpu))
           → Goes it fuel stepped executed thread frames memory touched cpu
@@ -301,7 +301,7 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
             (put sp (get sp cpu - 1) (advance cpu)) (go_to abort_address cpu)
             (ap (λ own. effect own (advance cpu)) fetched,
               ap (λ own. access_of own cpu) (sym fetched))
-            (λ has_room. rest (grind_qf only (has_room, same_sp, same_limit, limit_fits)))
+            (λ has_rom. rest (grind_qf only (has_rom, same_sp, same_limit, limit_fits)))
             λ _. record {
               out = λ _ _ _ _ _. aborts it.is_linked.has_overflow (inr (inl may_abort));
             }
@@ -312,24 +312,24 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
       pub opens : {top : Node (Op ⊕ Call) Value Computation}
           → Goes it fuel stepped executed (at_node top callers) frames memory touched cpu
           → Goes it fuel stepped executed
-              (at_node (root (node top)) callers)
+              (at_node (rot (node top)) callers)
               frames memory touched cpu
       opens {top} =
           subst⁻¹
             (λ own. Goes it fuel stepped executed (at_node own callers) frames memory touched cpu)
-            (root-node top)
+            (rot-node top)
 
       pub unrolls : {Seed : Type 0} (grow : Seed → Node (Op ⊕ Call) Value Seed) (seed : Seed)
           → Goes it fuel stepped executed
               (at_node (map_children (generate grow) (grow seed)) callers)
               frames memory touched cpu
           → Goes it fuel stepped executed
-              (at_node (root (generate grow seed)) callers)
+              (at_node (rot (generate grow seed)) callers)
               frames memory touched cpu
       unrolls grow seed =
           subst⁻¹
             (λ own. Goes it fuel stepped executed (at_node own callers) frames memory touched cpu)
-            (root-generate grow seed)
+            (rot-generate grow seed)
 
       pub is_undefined :
           Goes it fuel stepped executed (at_node fault callers) frames memory touched cpu

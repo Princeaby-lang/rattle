@@ -10,7 +10,7 @@ from RattleDenotation.Platform use OpenCall, spawn_refused
 from RattleDenotation.Program use Program, enter
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use AbortKind
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.History use learn
@@ -18,17 +18,17 @@ from RattleMachine.Machine use
     Outcome, State, StepBy, aborted, calls_platform, cleans_up, ending, exhausts, halted, halts,
     misuses_platform, moves, performs, returned, running, spawn_fails, spawns, stopped, violates
 from RattleMachine.Thread use
-    Caller, Computation, Thread, at_node, calls, chooses, new_thread, reserves, returns
+    Caller, Computation, Thread, at_node, calls, choses, new_thread, reserves, returns
 from RattleMachine.World use RequestChoice, World, perform, start_call
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use Result, assume, done, impossible, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use cleanup
 from RattleTrees.Node use Node, fault, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, root
-from native.Bool use eqb
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, rot
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some
@@ -61,13 +61,13 @@ pub holds_more : {A : Type 0} {First Second : A → Type 0} {result : Result A}
 holds_more (is_done {a} holds) then = is_done (then a holds)
 holds_more is_impossible _ = is_impossible
 
-pub at_root :
+pub at_rot :
     (P : Thread → Type 0) (top : Node (Op ⊕ Call) Value Computation) (callers : List Caller)
     → P (at_node top callers)
-    → P (at_node (root (node top)) callers)
-at_root P top callers = subst⁻¹ (λ own. P (at_node own callers)) (root-node top)
+    → P (at_node (rot (node top)) callers)
+at_rot P top callers = subst⁻¹ (λ own. P (at_node own callers)) (rot-node top)
 
-pub if_possible : (condition : Bool) → Holds (λ _. condition ≡ true) (assume condition)
+pub if_possible : (condition : Bol) → Holds (λ _. condition ≡ true) (assume condition)
 if_possible true = is_done refl
 if_possible false = is_impossible
 
@@ -77,7 +77,7 @@ awaiting it next callers = at_node (op (inl (on_world (await_reply it))) next) c
 mod _ (program : Program) (Then : State → Type 0) (threads : List Thread) (world : World)
     (me : ThreadId) where
   abbrev pub Resumes : Computation → List Caller → World → Type 0
-  Resumes rest callers after = Then (running (set threads me (at_node (root rest) callers)) after)
+  Resumes rest callers after = Then (running (set threads me (at_node (rot rest) callers)) after)
 
   abbrev pub AfterStep : Thread → Type 0
   AfterStep (at_node (op (inr invocation) next) callers) =
@@ -100,7 +100,7 @@ mod _ (program : Program) (Then : State → Type 0) (threads : List Thread) (wor
             world)
   AfterStep (at_node (op (inl (spawn invocation asked)) next) callers) =
       Then (
-        running (set threads me (at_node (root (next true)) callers) ++ [ new_thread invocation ])
+        running (set threads me (at_node (rot (next true)) callers) ++ [ new_thread invocation ])
           (record world {
             history = learn (length threads) (world.history.views me) world.history;
           }))
@@ -139,7 +139,7 @@ mod _ (program : Program) (Then : State → Type 0) (threads : List Thread) (wor
       → AfterStep program Then threads world me thread
       → ((kind : AbortKind) → Then (halted (aborted kind) world.trace))
       → Then after
-  after_step (moves (chooses _ _ _ _)) never _ = absurd never
+  after_step (moves (choses _ _ _ _)) never _ = absurd never
   after_step (moves (reserves _ _ _)) holds _ = holds
   after_step (moves (calls _ _ _)) holds _ = holds
   after_step (moves (returns _ _ _)) holds _ = holds

@@ -30,14 +30,14 @@ from Rattle.specializing.specs.Internal.Working use
 from Rattle.specializing.specs.Lemmas.Working use calls_are_owed, goes_on, goes_on_with
 from Rattle.specializing.types use worker-Worker as Worker
 from RattleDenotation.Program use Program
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Function, GenericArg, Statement, skip, ◌⨾◌
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee
 from RattleSpecializer.Meaning use IsCodeOf, Rewrites, written_in
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some as Some
@@ -77,7 +77,7 @@ mod _ (id : ℕ) (arguments : List GenericArg) where
         in_neither _ _ (not_in_body on_true first) (not_in_body on_false second)
     not_in_statement (Mir.switch _ arms) plain = not_in_arms arms plain
     not_in_statement (Mir.block body) plain = not_in_body body plain
-    not_in_statement (Mir.loop body) plain = not_in_body body plain
+    not_in_statement (Mir.lop body) plain = not_in_body body plain
     not_in_statement _ _ = λ nowhere. nowhere
 
     not_in_arms : (arms : Arms) → ArePlainArms arms → ¬ IsIn name (arms_names arms)
@@ -85,7 +85,7 @@ mod _ (id : ℕ) (arguments : List GenericArg) where
         in_neither _ _ (not_in_body body head) (not_in_arms rest tail)
     not_in_arms (Mir.otherwise body) plain = not_in_body body plain
 
-flat_name : (is_pointer : Bool) (name : Mir.FunctionRef) → name_mentions false is_pointer name ≡ []
+flat_name : (is_pointer : Bol) (name : Mir.FunctionRef) → name_mentions false is_pointer name ≡ []
 flat_name _ (Mir.FunctionRef.function _ _) = refl
 flat_name _ _ = refl
 
@@ -101,7 +101,7 @@ mutual
       rw (flat_body on_true first, flat_body on_false second)
   flat_statement (Mir.switch _ arms) plain = flat_arms arms plain
   flat_statement (Mir.block body) plain = flat_body body plain
-  flat_statement (Mir.loop body) plain = flat_body body plain
+  flat_statement (Mir.lop body) plain = flat_body body plain
   flat_statement (Mir.assign _ (Mir.function_pointer name)) _ = flat_name true name
   flat_statement (Mir.call _ name _) _ = flat_name false name
   flat_statement _ _ = refl
@@ -140,8 +140,8 @@ pub after_both : (first second third : Bench)
     → KeepsCode first second
     → KeepsCode second third
     → KeepsCode first third
-after_both _ _ _ sooner later program working =
-    let (between, kept, owes) = sooner program working in
+after_both _ _ _ soner later program working =
+    let (between, kept, owes) = soner program working in
     let (last, still_kept, still_owes) = later program between in
     let (both_keep, both_owe) = keeps_twice (kept, owes) (still_kept, still_owes) in
     (last, both_keep, both_owe)

@@ -76,7 +76,7 @@ mod Quot where
   pub from mathlib.Base.Quot.Quot use coded, mk
   pub from mathlib.Data.Quot.Quot use eq, mk-Surjective, out
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Category use IsColimit
   pub from mathlib.Logic.Small.Defs use Small
 
@@ -203,7 +203,7 @@ pub mod Functor where
       pub iff {ℓ κ μ} :
           {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ {F : 𝒥 ⥤ ⌜ U {μ} ⌝}
           (c : CoconeTypes F)
-          → CoconeTypes-IsColimit c ↔ Nonempty (Root.IsColimit (⟦ cocone_types_equiv F ⟧ c))
+          → CoconeTypes-IsColimit c ↔ Nonempty (Rot.IsColimit (⟦ cocone_types_equiv F ⟧ c))
       unfolding Bijectiveᵖ CategoryStruct-comp DFunLike.coe cocone_types_equiv desc_colimit_type
           ι_colimit_type
       iff {J} ⦃cJ⦄ ⦃𝒥⦄ {F} c =
@@ -236,7 +236,7 @@ pub mod Functor where
                   let e : TypeCat.of_hom (λ (_ : c.pt.carrier). ULift.up ⊤ᵖ)
                       ≡ TypeCat.of_hom
                           (λ (w : c.pt.carrier). ULift.up (∃ᵖ λ a. desc_colimit_type F c a ≡ᵖ w)) =
-                    Root.IsColimit.hom_ext hc λ j.
+                    Rot.IsColimit.hom_ext hc λ j.
                       ConcreteCategory.ext ⦃cFC = TypeCat.Fun.concrete_category-hom_coded⦄
                         ⦃cCC = TypeCat.Fun.concrete_category-carrier_coded⦄ ⦃flFC = _⦄
                         ⦃conCFC = TypeCat.Fun.concrete_category⦄
@@ -247,13 +247,13 @@ pub mod Functor where
                                 (λ _. in_ex (ι_colimit_type F j w) in_refl, λ _. in_true)))) in
                   dec (subst (λ u. El u.lower) (types_congr_hom e x) in_true))))
         where
-          key : (hc : Root.IsColimit (⟦ cocone_types_equiv F ⟧ c)) (x z : ColimitType F)
+          key : (hc : Rot.IsColimit (⟦ cocone_types_equiv F ⟧ c)) (x z : ColimitType F)
               → ⟦ hc.desc
                     (⟦ cocone_types_equiv F ⟧ (postcomp (cocone_types F) λ t. ULift.up (x ≡ᵖ t))) ⟧
                   (desc_colimit_type F c z)
                 ≡ ULift.up (x ≡ᵖ z)
           key hc x z = obtain₂ (ι_colimit_type-JointlySurjective F z) λ j w e.
-              simp (← e) (types_congr_hom ⦃cX = (F.obj j).coded⦄ (Root.IsColimit.fac hc _ j) w)
+              simp (← e) (types_congr_hom ⦃cX = (F.obj j).coded⦄ (Rot.IsColimit.fac hc _ j) w)
 
 pub mod Types where
   mod _ {ℓ κ} {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ where
@@ -272,7 +272,7 @@ pub mod Types where
       -- (internal implementation) the colimit cocone of a functor,
       -- implemented as a quotient of a sigma type
       abbrev pub colimit_cocone :
-          ⦃smallF : Root.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)⦄ → Cocone F
+          ⦃smallF : Rot.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)⦄ → Cocone F
       colimit_cocone =
           let instance cF = Sigma.coded {β = λ j. (F.obj j).carrier} ⦃cβ = λ j. (F.obj j).coded⦄ in
           ⟦ Functor.cocone_types_equiv F ⟧ (
@@ -281,7 +281,7 @@ pub mod Types where
 
       -- (internal implementation) the fact that the proposed colimit cocone is the colimit
       unfoldable pub colimit_cocone_is_colimit :
-          ⦃smallF : Root.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)⦄ → IsColimit colimit_cocone
+          ⦃smallF : Rot.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)⦄ → IsColimit colimit_cocone
       unfolding DFunLike.coe Functor.cocone_types_equiv
       colimit_cocone_is_colimit =
           Nonempty.some
@@ -291,7 +291,7 @@ pub mod Types where
                   (equiv_shrink _) λ _ _. refl)
 
       pub HasColimit-iff_Small-ColimitType :
-          HasColimit F ↔ Root.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)
+          HasColimit F ↔ Rot.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)
       unfolding Bijectiveᵖ
       HasColimit-iff_Small-ColimitType =
           (λ x.
@@ -312,11 +312,11 @@ pub mod Types where
     pub ColimitType_of_HasColimit {ℓ κ μ} :
         {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ (F : 𝒥 ⥤ ⌜ U {μ} ⌝)
         ⦃colF : HasColimit F⦄
-        → Root.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)
+        → Rot.Small {μ ⊔ ℓ, μ} (Functor.ColimitType F)
     ColimitType_of_HasColimit F = grind HasColimit-iff_Small-ColimitType
 
   mod _ {ℓ κ μ} {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄
-      ⦃smallJ : Root.Small {ℓ, μ} J⦄ where
+      ⦃smallJ : Rot.Small {ℓ, μ} J⦄ where
     instance pub has_colimit : (F : 𝒥 ⥤ ⌜ U {μ} ⌝) → HasColimit F
     has_colimit F = (HasColimit-iff_Small-ColimitType F).1 (Functor.ColimitType.small F)
 

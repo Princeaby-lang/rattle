@@ -79,7 +79,7 @@ every_kind! { KernelKind, kernel_kind_says, EVERY_KERNEL_KIND; []
     LevelScope: "LevelScope" => AgainstTheText,
     UnknownData: "UnknownData" => AgainstTheText,
 
-    LevelTooLarge: "LevelTooLarge" => AgainstTheText,
+    LevelToLarge: "LevelToLarge" => AgainstTheText,
     DuplicateDefinition: "DuplicateDefinition" => AgainstTheText,
     ExpectedType: "ExpectedType" => AgainstTheText,
     ExpectedFunction: "ExpectedFunction" => AgainstTheText,
@@ -129,8 +129,8 @@ every_kind! { ElabKind, kind_says, EVERY_KIND_OF_THE_ELABORATORS_OWN;
     ConstructorOfWrongType: "ConstructorOfWrongType" => AgainstTheText,
     TypeMismatch: "TypeMismatch" => AgainstTheText,
     BoundaryMismatch: "BoundaryMismatch" => AgainstTheText,
-    LevelTooLarge: "LevelTooLarge" => AgainstTheText,
-    NumeralTooLarge: "NumeralTooLarge" => AgainstTheText,
+    LevelToLarge: "LevelToLarge" => AgainstTheText,
+    NumeralToLarge: "NumeralToLarge" => AgainstTheText,
     NotStrictlyPositive: "NotStrictlyPositive" => AgainstTheText,
     // (split off `NotStrictlyPositive`)
     NestedRecursion: "NestedRecursion" => AnttsGap,
@@ -151,7 +151,7 @@ every_kind! { ElabKind, kind_says, EVERY_KIND_OF_THE_ELABORATORS_OWN;
     RewriteNeedsPath: "RewriteNeedsPath" => AgainstTheText,
     RewriteIntoPretype: "RewriteIntoPretype" => AgainstTheText,
     TacticRefused: "TacticRefused" => AgainstTheText,
-    NoProofFound: "NoProofFound" => AgainstTheText,
+    NoProfFound: "NoProfFound" => AgainstTheText,
     ResourceLimit: "ResourceLimit" => TheTaskStopped,
     Internal: "Internal" => AnttsOwnFault,
     ClauseNotConfirmed: "ClauseNotConfirmed" => AgainstTheText,

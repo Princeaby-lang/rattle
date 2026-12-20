@@ -5,17 +5,17 @@ from Prim.Native.Char use code
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from Prim.Native.String use String
 from RattleLanguage.Options use bind, pair_up, without
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
 infix 40 ◌<◌ ◌≤◌
-abbrev pub ◌<◌ : ℕ → ℕ → Bool
+abbrev pub ◌<◌ : ℕ → ℕ → Bol
 ◌<◌ = ltb
 
-abbrev pub ◌≤◌ : ℕ → ℕ → Bool
+abbrev pub ◌≤◌ : ℕ → ℕ → Bol
 ◌≤◌ = leb
 
 abbrev pub count_from : (first count : ℕ) → List ℕ
@@ -27,7 +27,7 @@ mod _ {A : Type 0} where
   unwrap_or (some a) _ = a
   unwrap_or none default = default
 
-  abbrev pub is_empty : List A → Bool
+  abbrev pub is_empty : List A → Bol
   is_empty [] = true
   is_empty _ = false
 
@@ -38,10 +38,10 @@ mod _ {A : Type 0} where
   abbrev pub reverse : List A → List A
   reverse list = reversed_onto list []
 
-  abbrev pub filter : (A → Bool) → List A → List A
+  abbrev pub filter : (A → Bol) → List A → List A
   filter test = without λ a. not (test a)
 
-  abbrev pub position : (A → Bool) → List A → Option ℕ
+  abbrev pub position : (A → Bol) → List A → Option ℕ
   position _ [] = none
   position test (first ∷ rest) = elim (test first) [
     | true ↦ some 0
@@ -51,7 +51,7 @@ mod _ {A : Type 0} where
   abbrev pub numbered : List A → List (ℕ × A)
   numbered list = pair_up (λ index a. (index, a)) (count_from 0 (length list)) list
 
-  abbrev pub same_list : (A → A → Bool) → List A → List A → Bool
+  abbrev pub same_list : (A → A → Bol) → List A → List A → Bol
   same_list _ [] [] = true
   same_list same (a ∷ left) (b ∷ right) = elim (same a b) [
     | true ↦ same_list same left right
@@ -59,11 +59,11 @@ mod _ {A : Type 0} where
   ]
   same_list _ _ _ = false
 
-  abbrev pub distinct : (same : A → A → Bool) → List A → List A
+  abbrev pub distinct : (same : A → A → Bol) → List A → List A
   distinct _ [] = []
   distinct same (first ∷ rest) = first ∷ without (same first) (distinct same rest)
 
-  abbrev pub are_distinct : (same : A → A → Bool) → List A → Bool
+  abbrev pub are_distinct : (same : A → A → Bol) → List A → Bol
   are_distinct same list = eqb (length (distinct same list)) (length list)
 
   abbrev pub last_or : (default : A) → List A → A
@@ -85,7 +85,7 @@ mod _ {A B : Type 0} where
   abbrev pub zip : List A → List B → List (A × B)
   zip = pair_up λ a b. (a, b)
 
-abbrev pub precedes : List ℕ → List ℕ → Bool
+abbrev pub precedes : List ℕ → List ℕ → Bol
 precedes (a ∷ left) (b ∷ right) = elim (eqb a b) [ true ↦ precedes left right | false ↦ a < b ]
 precedes _ _ = false
 
@@ -116,10 +116,10 @@ abbrev pub text : String → Text
 text String.[] = []
 text (String.◌∷◌ first rest) = code first ∷ text rest
 
-abbrev pub same_text : Text → Text → Bool
+abbrev pub same_text : Text → Text → Bol
 same_text = same_list eqb
 
-abbrev pub spells : String → Text → Bool
+abbrev pub spells : String → Text → Bol
 spells word = same_text (text word)
 
 abbrev after_bytes : (prefix : Text) → Text → Option Text

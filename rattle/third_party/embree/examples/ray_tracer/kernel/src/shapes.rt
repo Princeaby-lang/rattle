@@ -12,13 +12,13 @@ use core::hint::select_unpredictable as pick;
 ghost { from Rattle.kernel.specs.Reference use Lists, Tries, after_ball, hit, is_met, key, shape };
 ghost { from Rattle.kernel.specs.Steps use LANES, count, ray_of, words };
 ghost { use Rattle.kernel.specs.Tests as spec };
-ghost { from native.Bool use eqb };
+ghost { from native.Bol use eqb };
 
 const GRAZE: u32 = 0x2f94_6f1f;
 
 /// Gives a frame's keys, and whether any is live.
 #[inline(always)]
-pub fn try_boxes(w: &Walker, rows: &[[f32; LANES]; 6]) -> ([u32; LANES], bool)
+pub fn try_boxes(w: &Walker, rows: &[[f32; LANES]; 6]) -> ([u32; LANES], bol)
     ensures keys { Lists LANES result.0 (key rows.now (words w.now)) }
     ensures any { result.1 ≡ not (eqb (count (is_met rows.now (words w.now))) 0) }
 {
@@ -33,7 +33,7 @@ pub fn try_boxes(w: &Walker, rows: &[[f32; LANES]; 6]) -> ([u32; LANES], bool)
 
 /// Says whether the ray meets it before `end`, and gives the bits of that time.
 #[inline(always)]
-fn try_box(w: &Walker, rows: &[[f32; LANES]; 6], lane: usize, end: u32) -> (bool, u32)
+fn try_box(w: &Walker, rows: &[[f32; LANES]; 6], lane: usize, end: u32) -> (bol, u32)
     requires { lane < LANES }
     ensures { Tries spec.meets_box spec.box_time w.now (shape rows.now lane) end result }
 {
@@ -67,7 +67,7 @@ pub fn try_balls(w: &Walker, rows: &[[f32; LANES]; 4], row: usize, before: Hits)
         ends[lane] = pick(met, time, end);
         flags[lane] = met as u32;
     }
-    // As one loop, the two wouldn't be vectorized.
+    // As one lop, the two wouldn't be vectorized.
     let (mut causes, first) = (
         [0; LANES],
         (2 * LANES * (row % (0x8000_0000 / LANES))) as u32,
@@ -79,7 +79,7 @@ pub fn try_balls(w: &Walker, rows: &[[f32; LANES]; 4], row: usize, before: Hits)
 }
 
 #[inline(always)]
-fn try_ball(w: &Walker, rows: &[[f32; LANES]; 4], lane: usize, end: u32) -> (bool, u32)
+fn try_ball(w: &Walker, rows: &[[f32; LANES]; 4], lane: usize, end: u32) -> (bol, u32)
     requires { lane < LANES }
     ensures { Tries spec.meets_ball spec.ball_time w.now (shape rows.now lane) end result }
 {

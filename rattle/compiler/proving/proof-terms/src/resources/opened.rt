@@ -16,11 +16,11 @@ pub(crate) struct InnerCalls<'a> {
     handwork: Expr<'a>,
 }
 
-/// A list of callees, and the proof that the table describes them.
+/// A list of callees, and the prof that the table describes them.
 #[derive(Clone, Copy)]
 pub(super) struct Described<'a> {
     pub(super) list: Expr<'a>,
-    pub(super) proof: Expr<'a>,
+    pub(super) prof: Expr<'a>,
 }
 
 impl<'a> Builder<'a> {
@@ -35,7 +35,7 @@ impl<'a> Builder<'a> {
         all
     }
 
-    pub(crate) fn inner_calls(&mut self, list: Expr<'a>, proof: Expr<'a>) -> InnerCalls<'a> {
+    pub(crate) fn inner_calls(&mut self, list: Expr<'a>, prof: Expr<'a>) -> InnerCalls<'a> {
         let (x, givens, handwork) = (self.exprs, self.own_givens(), self.declare_handwork());
         let (clauses, with_ghost) = if self.takes_locks() {
             let changing = self.declare_changing();
@@ -53,7 +53,7 @@ impl<'a> Builder<'a> {
         };
         InnerCalls {
             clauses,
-            ordinary: Described { list, proof },
+            ordinary: Described { list, prof },
             with_ghost,
             handwork,
         }
@@ -76,14 +76,14 @@ impl<'a> Builder<'a> {
                 "io_laws",
                 &[givens, scene, x.refl(), allowed, trace_type, x.refl()],
             );
-            io_laws = x.apply(given, &[with_io.list, with_io.proof]);
+            io_laws = x.apply(given, &[with_io.list, with_io.prof]);
         }
         let others = x.call("all_io_clauses", &[givens, with_io.list]);
         let given = x.call(
             "usual_laws",
             &[givens, ordinary.list, calls.handwork, others, scene],
         );
-        x.apply(given, &[x.refl(), ordinary.proof, by_hand, io_laws])
+        x.apply(given, &[x.refl(), ordinary.prof, by_hand, io_laws])
     }
 
     fn ledger_laws(&self, calls: InnerCalls<'a>, scene: Expr<'a>) -> Expr<'a> {
@@ -94,8 +94,8 @@ impl<'a> Builder<'a> {
             ("changing", calls.with_ghost.list),
             ("account_variable", self.debts_variable()),
             ("account_type", x.at(self.resources.lock_tables.debts_type)),
-            ("described", calls.ordinary.proof),
-            ("changing_described", calls.with_ghost.proof),
+            ("described", calls.ordinary.prof),
+            ("changing_described", calls.with_ghost.prof),
             ("starred", x.refl()),
         ]);
         x.call(

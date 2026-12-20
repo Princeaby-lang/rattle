@@ -6,14 +6,14 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Config.Vmx.{Vmcs, VmcsFields}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, [], addNat, divNat, eqNat, modNat, mulNat, ofDiscrete, ◌!=◌, ◌#◌,
+  Bol, DecidableEq, List, Nat, [], addNat, divNat, eqNat, modNat, mulNat, ofDiscrete, ◌!=◌, ◌#◌,
   ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.Std.List
 use X86.Std.Option
 
 unfoldable pub get : (v : Vmcs) (field : Nat) → Bits 64
-get v field = Option.getD (List.lookup field v.fields) (0 # 64)
+get v field = Option.getD (List.lokup field v.fields) (0 # 64)
 
 unfoldable pub set : (v : Vmcs) (field : Nat) (x : Bits 64) → Vmcs
 set v field x = record v { fields = (field, x) ∷ List.filter (λ y. y.0 != field) v.fields }
@@ -36,13 +36,13 @@ typeCode field = field / 2 ^ 10 % 4
 unfoldable pub width : (field : Nat) → Nat
 width field = List.getD [ 16, 64, 32, 64 ] (widthCode field) 0
 
-unfoldable pub hasUpperHalf : (field : Nat) → Bool
+unfoldable pub hasUpperHalf : (field : Nat) → Bol
 hasUpperHalf field = widthCode field == 1
 
-unfoldable pub reportsExit : (field : Nat) → Bool
+unfoldable pub reportsExit : (field : Nat) → Bol
 reportsExit field = typeCode field == 1
 
-unfoldable pub holdsGuest : (field : Nat) → Bool
+unfoldable pub holdsGuest : (field : Nat) → Bol
 holdsGuest field = typeCode field == 2
 
 -- ## The fields
@@ -506,7 +506,7 @@ guestFred k = 0x281A + 2 * k
 unfoldable pub hostFred : (k : Nat) → Nat
 hostFred k = 0x2C08 + 2 * k
 
--- The root of EPT, with controls in its low bits. SDM 3C 27.6.11.
+-- The rot of EPT, with controls in its low bits. SDM 3C 27.6.11.
 abbrev pub EptPointer : Type 0
 EptPointer = Bits 64
 
@@ -516,8 +516,8 @@ EptPointer-memoryType p = Bits.field p 0 3
 unfoldable pub EptPointer-levels : (p : EptPointer) → Nat
 EptPointer-levels p = Bits.field p 3 3 + 1
 
-unfoldable pub EptPointer-setsFlags : (p : EptPointer) → Bool
+unfoldable pub EptPointer-setsFlags : (p : EptPointer) → Bol
 EptPointer-setsFlags p = Bits.bit p 6
 
-unfoldable pub EptPointer-checksShadowStacks : (p : EptPointer) → Bool
+unfoldable pub EptPointer-checksShadowStacks : (p : EptPointer) → Bol
 EptPointer-checksShadowStacks p = Bits.bit p 7

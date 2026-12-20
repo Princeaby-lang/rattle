@@ -14,7 +14,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Depth.Steps use
 from Rattle.syntax.specs.Lemmas.Grammar.Depth.Types use
     alternative, annotation, binary, block_like, borrow_access, const_or_mut, expression, path,
     pattern, result_type, segment, ty
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     at, at_last_byte, at_list_end, at_word, closure_is_second, holds, non, second_is,
     starts_braced_call, ◌and◌, ◌or◌
 from Rattle.syntax.specs.Operators use at_operator, at_second_comparison, precedence
@@ -24,13 +24,13 @@ from Rattle.syntax.specs.TheConstants use
 from Rattle.syntax.types use
     And, AndAnd, Arrow, Async, Await, Bang, Break, CloseBrace, CloseBracket, CloseFragment,
     CloseParen, Colon, ColonColon, Comma, Const, Continue, Do, Dot, DotDot, Else, Eq, FatArrow, For,
-    Ghost, Identifier, If, In, Let, Lifetime, Loop, Match, Minus, Move, Mut, Number, OpenBlockLike,
+    Ghost, Identifier, If, In, Let, Lifetime, Lop, Match, Minus, Move, Mut, Number, OpenBlockLike,
     OpenBrace, OpenBracket, OpenExpression, OpenParen, Or, OrOr, Pound, Question, Quoted, Return,
     Semicolon, Star, Underscore, Unsafe, While, form-Form as Form, token-TokenKind as TokenKind
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from RattleLemmas.Text use codes
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from native.Bol use leb
+from std.Bol use Bol, false, true
 
 pub condition : Tame Start.nests M.condition
 unfolding M.condition
@@ -41,12 +41,12 @@ unfolding M.no_suffix
 no_suffix = at Dot or at Question or at OpenBracket or at OpenParen ⇒ fail ∣ nothing
 
 pub optional_operand :
-    (lowest : ℕ) (structs : Bool) → Tame Start.nests (M.optional_operand lowest structs)
+    (lowest : ℕ) (structs : Bol) → Tame Start.nests (M.optional_operand lowest structs)
 unfolding M.optional_operand
 optional_operand lowest structs =
     at_expression_end or non (holds structs) and at OpenBrace ⇒ absent ∣ binary lowest structs
 
-pub range : (start : Mark) (structs : Bool) → Tame Start.reads (M.range start structs)
+pub range : (start : Mark) (structs : Bol) → Tame Start.reads (M.range start structs)
 unfolding M.range
 range start structs =
     keep
@@ -54,7 +54,7 @@ range start structs =
     >> close start Form.Range
     >> (at_operator ASSIGNMENT ⇒ fail ∣ nothing)
 
-pub operator : (start : Mark) (structs : Bool) → Tame Start.reads (M.operator start structs)
+pub operator : (start : Mark) (structs : Bol) → Tame Start.reads (M.operator start structs)
 unfolding M.operator
 operator start structs = with_next λ kind.
     let tightness = precedence kind in
@@ -65,11 +65,11 @@ operator start structs = with_next λ kind.
       >> close start Form.Binary
       >> (at_second_comparison tightness ⇒ fail ∣ nothing)
 
-pub operators : (start : Mark) (lowest : ℕ) (structs : Bool)
+pub operators : (start : Mark) (lowest : ℕ) (structs : Bol)
     → Tame Start.nests (M.operators start lowest structs)
 operators start lowest structs = while (at_operator lowest) (operator start structs)
 
-pub borrow : (structs : Bool) → Tame Start.reads (M.borrow structs)
+pub borrow : (structs : Bol) → Tame Start.reads (M.borrow structs)
 unfolding M.borrow
 borrow structs = marked λ start.
     skip_byte
@@ -105,7 +105,7 @@ field_value_list = node Form.List field_values
 struct_base : Tame Start.nests M.struct_base
 struct_base = at DotDot and second_is CloseBrace ⇒ expression ∣ optional DotDot expression
 
-pub path_expression : (structs : Bool) → Tame Start.reads (M.path_expression structs)
+pub path_expression : (structs : Bol) → Tame Start.reads (M.path_expression structs)
 unfolding M.path_expression
 path_expression structs = marked λ start.
     path false
@@ -250,7 +250,7 @@ pub block : Tame Start.reads M.block
 unfolding M.block
 block = node Form.Block (open_block >> statements >> expect CloseBrace)
 
-pub closure : (structs : Bool) → Tame Start.reads (M.closure structs)
+pub closure : (structs : Bol) → Tame Start.reads (M.closure structs)
 unfolding M.closure
 closure structs = node Form.Closure (
     optional_token Move
@@ -258,10 +258,10 @@ closure structs = node Form.Closure (
     >> (at Arrow or at_clause ⇒ result_type >> clause_list >> block
         ∣ absent >> absent >> binary ASSIGNMENT structs))
 
-pub hinted_closure : (structs : Bool) → Tame Start.reads (M.hinted_closure structs)
+pub hinted_closure : (structs : Bol) → Tame Start.reads (M.hinted_closure structs)
 hinted_closure structs = skip_hints true >> (at Or or at OrOr or at Move ⇒ closure structs ∣ fail)
 
-pub keyword_expression : (structs : Bool) → Tame Start.reads (M.keyword_expression structs)
+pub keyword_expression : (structs : Bol) → Tame Start.reads (M.keyword_expression structs)
 unfolding M.keyword_expression
 keyword_expression structs =
     at Return ⇒ node Form.Return (skip >> optional_operand ASSIGNMENT true)
@@ -277,7 +277,7 @@ keyword_expression structs =
     ∣ at Pound ⇒ hinted_closure structs
     ∣ fail
 
-pub primary : (structs : Bool) → Tame Start.defers (M.primary structs)
+pub primary : (structs : Bol) → Tame Start.defers (M.primary structs)
 unfolding M.primary
 primary structs =
     at_prove ⇒ prove
@@ -290,7 +290,7 @@ primary structs =
     ∣ after OpenExpression (expression >> expect CloseFragment)
     ∣ keyword_expression structs
 
-pub unary : (structs : Bool) → Tame Start.defers (M.unary structs)
+pub unary : (structs : Bol) → Tame Start.defers (M.unary structs)
 unfolding M.unary
 unary structs =
     at Minus or at Bang or at Star ⇒ node Form.Unary (keep >> binary PREFIX structs)
@@ -332,7 +332,7 @@ pub labeled : Tame Start.reads M.labeled
 unfolding M.labeled
 labeled = marked λ start.
     (at Lifetime ⇒ keep >> expect Colon ∣ absent)
-    >> (after Loop (block >> close start Form.Loop)
+    >> (after Lop (block >> close start Form.Lop)
         ∣ after While (condition >> block >> close start Form.While)
         ∣ after For (pattern >> expect In >> condition >> block >> close start Form.For)
         ∣ block >> close start Form.Labeled)

@@ -21,7 +21,7 @@ ghost { from Rattle.flat_machine.specs.Lines use pops, pushes };
 ghost { use Rattle.flat_machine.specs.Live };
 ghost { use Rattle.o3_interface.specs.Names };
 ghost { from Rattle.o3_interface.specs.Names use is_trap, to_symbol };
-ghost { from std.Bool use ◌||◌ };
+ghost { from std.Bol use ◌||◌ };
 ghost { from std.List use map };
 
 use crate::allocate::may_jump;
@@ -38,7 +38,7 @@ pub struct Frame {
     /// Below the saved registers.
     pub size: u32,
     /// The stack is tested before each call, and not at the start.
-    pub checks_late: bool,
+    pub checks_late: bol,
 }
 
 pub const NO_FRAME: Frame = Frame {
@@ -93,7 +93,7 @@ where
 }
 
 /// A small frame fits in what is reserved below the limit, so only a callee needs the test.
-fn may_check_late(e: &Emitter<'_>, size: u32) -> bool
+fn may_check_late(e: &Emitter<'_>, size: u32) -> bol
     requires { HasSymbols e.now.b.now }
     ensures {
         size ≡ Placed.frame_size e.now.b.now e.now.s.now e.now.a.now
@@ -103,7 +103,7 @@ fn may_check_late(e: &Emitter<'_>, size: u32) -> bool
     e.a.calls.is_empty() && size <= MAX_FRAME_TESTED_LATE && all_may_wait(e.b)
 }
 
-fn all_may_wait(b: &Builder) -> bool
+fn all_may_wait(b: &Builder) -> bol
     requires { HasSymbols b.now }
     ensures { result ≡ Placed.all_may_wait (program_of b.now) (length b.now.ops) }
 {
@@ -116,7 +116,7 @@ fn all_may_wait(b: &Builder) -> bool
 
 /// Whether a call here is the run's last, and the process may end at it for want of stack.
 #[inline(always)]
-fn may_wait(b: &Builder, position: u32) -> bool
+fn may_wait(b: &Builder, position: u32) -> bol
     requires { HasSymbols b.now × (position < length b.now.ops) }
     ensures { result ≡ Live.may_wait (program_of b.now) position }
 {
@@ -131,7 +131,7 @@ fn may_wait(b: &Builder, position: u32) -> bool
     may_end_at(symbol(b, op.c))
 }
 
-fn may_end_at(symbol: Symbol) -> bool
+fn may_end_at(symbol: Symbol) -> bol
     ensures { result ≡ Names.may_overflow (to_symbol symbol) || is_trap (to_symbol symbol) }
 {
     matches!(
@@ -230,7 +230,7 @@ where
 }
 
 #[inline(always)]
-fn call_from_frame<level l>(out: &mut Encoder, checks_late: bool, symbol: Symbol)
+fn call_from_frame<level l>(out: &mut Encoder, checks_late: bol, symbol: Symbol)
 where
     l >= 1,
     logic l
@@ -246,7 +246,7 @@ where
     control::call_symbol(out, symbol);
 }
 
-fn may_overflow(symbol: Symbol) -> bool
+fn may_overflow(symbol: Symbol) -> bol
     ensures { result ≡ Names.may_overflow (to_symbol symbol) }
 {
     matches!(symbol, Symbol::Function(_))
@@ -291,7 +291,7 @@ where
 }
 
 #[inline(always)]
-fn is_framed(e: &Emitter<'_>) -> bool
+fn is_framed(e: &Emitter<'_>) -> bol
     ensures { result ≡ Placed.is_framed e.now.b.now e.now.s.now e.now.a.now }
 {
     (e.a.frame_size != 0) | (e.a.calls.len() > 0)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Universe levels. Only proofs use them, so unification and MIR leave them out.
+//! Universe levels. Only profs use them, so unification and MIR leave them out.
 
 ghost { from Rattle.types.specs.Formats.Levels.Level use format as format_of_Level };
 ghost { from Rattle.types.specs.Formats.Levels.LevelBound use format as format_of_Bound };
@@ -35,7 +35,7 @@ pub struct Level {
     /// The same for each of the item's further levels, in a byte each.
     declared: u64,
     /// Whether it is an unknown. Then `declared` holds the unknown's number, and the others are 0.
-    is_inferred: bool,
+    is_inferred: bol,
 }
 
 impl Level {
@@ -46,7 +46,7 @@ impl Level {
         is_inferred: false,
     };
 
-    /// The level at which the crate's proofs stand.
+    /// The level at which the crate's profs stand.
     pub const LOGIC: Level = Level {
         constant: 0,
         logic: 1,
@@ -116,11 +116,11 @@ impl Level {
     }
 
     /// Whether it is at most `other`, whatever the levels in them are.
-    pub fn is_at_most(self, other: Level) -> bool {
+    pub fn is_at_most(self, other: Level) -> bol {
         self.max(other) == other
     }
 
-    pub fn is_number(self) -> bool {
+    pub fn is_number(self) -> bol {
         self.logic == 0 && self.declared == 0 && !self.is_inferred
     }
 
@@ -253,7 +253,7 @@ impl Encode for Level {
             constant: u8::decode(input)?,
             logic: u8::decode(input)?,
             declared: u64::decode(input)?,
-            is_inferred: bool::decode(input)?,
+            is_inferred: bol::decode(input)?,
         })
     }
 }
@@ -441,7 +441,7 @@ impl LevelParameters {
         }
     }
 
-    pub(crate) fn for_part(&self, is_member: bool) -> Self {
+    pub(crate) fn for_part(&self, is_member: bol) -> Self {
         let mut levels = self.clone();
         if let Some(boxed) = &mut levels.bound {
             let bound = boxed.get_mut();
@@ -533,7 +533,7 @@ impl LevelArguments {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ is_none self.now.rows }
     {
         self.rows.is_none()
@@ -548,7 +548,7 @@ impl LevelArguments {
     }
 
     /// Whether each is given.
-    pub fn are_known(&self) -> bool {
+    pub fn are_known(&self) -> bol {
         match &self.rows {
             Some(rows) => !rows.get().arguments.as_slice().contains(&None),
             None => true,
@@ -556,7 +556,7 @@ impl LevelArguments {
     }
 
     /// Whether `add` could have made it. Only a damaged file gives one that it couldn't.
-    pub(crate) fn is_intact(&self) -> bool
+    pub(crate) fn is_intact(&self) -> bol
         ensures { result ≡ are_intact self.now }
     {
         match &self.rows {
@@ -635,7 +635,7 @@ impl Rows {
         self.arguments.as_slice().get(start..end).unwrap_or(&[])
     }
 
-    fn is_intact(&self) -> bool
+    fn is_intact(&self) -> bol
         ensures { result ≡ rows_are_intact self.now }
     {
         self.owners.len() == self.arguments.len() && never_fall(self.owners.as_slice())
@@ -675,7 +675,7 @@ impl Encode for Rows {
     }
 }
 
-fn never_fall(all: &[u32]) -> bool
+fn never_fall(all: &[u32]) -> bol
     ensures { result ≡ never_fall_from 0 all.now }
 {
     let (mut least, mut numbers) = (0, all);

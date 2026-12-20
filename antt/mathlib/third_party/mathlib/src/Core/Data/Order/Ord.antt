@@ -25,7 +25,7 @@ from mathlib.Core.Data.List.Basic use List-has_beq
 from mathlib.Core.Data.Option.Basic use Option-has_beq
 from mathlib.Core.Data.Ord.Array use Array-has_ord
 from mathlib.Core.Data.Ord.Basic use
-    Bool-has_ord, List-has_ord, Option-has_ord, Ord, Ord-compare, Ordering-coded,
+    Bol-has_ord, List-has_ord, Option-has_ord, Ord, Ord-compare, Ordering-coded,
     Ordering-decidable_eq, Ordering-then, beq_of_ord, compare_lex, compare_lex-eq-eq, compare_on,
     lex_ord
 use mathlib.Core.Data.Ord.Basic.Ord
@@ -34,7 +34,7 @@ from mathlib.Core.Prelude use Array, Array-coded, BEq, beq_of_decidable_eq, ◌=
 from mathlib.Core.SimpLemmas use beq_self_eq-true
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, List, Mere, Option, Ordering, ap, ap₂, dec, decode, enc, enc_iff,
+    Bol, Coded, El, Enc, List, Mere, Option, Ordering, ap, ap₂, dec, decode, enc, enc_iff,
     eq-false, eqv, false, iff_by, in_all, in_eq, no_confusion_of_nat, none, or_elim, or_inl, or_inr,
     out_eq, out_false, out_iff, recode, refl, some, subst, sym, true, Ω, ↔_mpr, ↔_trans, ◌↔◌, ◌∙◌,
     ◌≡ᵖ◌, ◌≡◌, ◌⬝◌
@@ -44,10 +44,10 @@ use std.Logic.Iff
 pub mod Array where
   pub from mathlib.Core.Data.Array.DecidableEq.Array use is_eqv-to_list
   pub from mathlib.Core.Data.Ord.Array.Array use compare_lex, compare_lex-eq-compare_lex-to_list
-pub mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Data.Bool.Bool use coe_iff_coe, eq-false_iff, eq_iff_iff, false-eq-true
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true
+pub mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Data.Bol.Bol use coe_iff_coe, eq-false_iff, eq_iff_iff, false-eq-true
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true
 pub mod List where
   pub from mathlib.Base.Std.Types.List use cons, nil
   pub from mathlib.Core.Data.List.Lemmas.List use is_empty_iff, nil-beq-eq
@@ -93,7 +93,7 @@ pub mod Std where
   pub mod TransCmp where
     pub from mathlib.Algebra.Arithmetic.IntDivModLemmas.Std.TransCmp use intro, mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod Std where
@@ -125,7 +125,7 @@ pub mod Std where
     encodes {α} = record { code = ReflOrdᵖ α; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere {ℓ} : {α : Type ℓ} ⦃ordα : Ord α⦄ → Mere (ReflOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub compare_self {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃roα : ReflOrd α⦄ {a : α}
         → Ord-compare a a ≡ Ordering.eq
@@ -164,7 +164,7 @@ pub mod Std where
     encodes {α} = record { code = OrientedOrdᵖ α; enc = λ h. h.out; dec = λ h. record { out = h } }
 
     instance pub mere {ℓ} : {α : Type ℓ} ⦃ordα : Ord α⦄ → Mere (OrientedOrd α)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   from OrientedOrd use encodes as OrientedOrd-encodes, mere as OrientedOrd-mere
 
@@ -176,9 +176,9 @@ pub mod Std where
   from OrientedOrd use of as OrientedOrd-of
 
   pub mod OrientedOrd where
-    pub eq-swap {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄ {a b : α}
+    pub eq-swap {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄ {a b : α}
         → Ord-compare a b ≡ Ordering.swap (Ord-compare b a)
-    eq-swap ⦃ooα⦄ {b} = OrientedCmp.eq-swap {cmp = Ord-compare} ⦃i = dec ooα.out⦄ {b = b}
+    eq-swap ⦃oα⦄ {b} = OrientedCmp.eq-swap {cmp = Ord-compare} ⦃i = dec oα.out⦄ {b = b}
 
   pub mod OrientedCmp where
     instance pub opposite {ℓ} : {α : Type ℓ} {cmp : α → α → Ordering} ⦃h : OrientedCmp cmp⦄
@@ -189,8 +189,8 @@ pub mod Std where
 
   pub mod OrientedOrd where
     instance pub opposite {ℓ} :
-        {α : Type ℓ} ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄ → OrientedOrd α ⦃ordα = Ord.opposite ordα⦄
-    opposite {α} ⦃ooα⦄ = recode (OrientedCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec ooα.out⦄)
+        {α : Type ℓ} ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄ → OrientedOrd α ⦃ordα = Ord.opposite ordα⦄
+    opposite {α} ⦃oα⦄ = recode (OrientedCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec oα.out⦄)
 
   from OrientedOrd use opposite as OrientedOrd-opposite
 
@@ -226,7 +226,7 @@ pub mod Std where
 
       pub is_ge_iff_is_le : ⦃h : OrientedCmp cmp⦄ {a b : α}
           → Ordering.is_ge (cmp a b) ≡ true ↔ Ordering.is_le (cmp b a) ≡ true
-      is_ge_iff_is_le = grind (is_ge-eq-is_le, Bool.coe_iff_coe)
+      is_ge_iff_is_le = grind (is_ge-eq-is_le, Bol.coe_iff_coe)
 
       pub is_le_of_is_ge : ⦃h' : OrientedCmp cmp⦄ {a b : α}
           → Ordering.is_ge (cmp b a) ≡ true
@@ -259,26 +259,26 @@ pub mod Std where
             k : (o : Ordering) → Ordering.swap o ≡ Ordering.lt → Ordering.is_le o ≢ true
             k Ordering.lt p q = out_false (no_confusion_of_nat Ordering.ctor_idx p)
             k Ordering.eq p q = out_false (no_confusion_of_nat Ordering.ctor_idx p)
-            k Ordering.gt p q = out_false (no_confusion_of_nat (Bool.rec 0 1) q)
+            k Ordering.gt p q = out_false (no_confusion_of_nat (Bol.rec 0 1) q)
 
         pub not-is_ge_of_gt : cmp a b ≡ Ordering.gt → Ordering.is_ge (cmp b a) ≢ true
         unfolding Ordering.ctor_idx Ordering.is_ge Ordering.swap
         not-is_ge_of_gt h = k (cmp b a) (sym (eq-swap ⦃i = h'⦄) ∙ h)
           where
             k : (o : Ordering) → Ordering.swap o ≡ Ordering.gt → Ordering.is_ge o ≢ true
-            k Ordering.lt p q = out_false (no_confusion_of_nat (Bool.rec 0 1) q)
+            k Ordering.lt p q = out_false (no_confusion_of_nat (Bol.rec 0 1) q)
             k Ordering.eq p q = out_false (no_confusion_of_nat Ordering.ctor_idx p)
             k Ordering.gt p q = out_false (no_confusion_of_nat Ordering.ctor_idx p)
 
         pub not-lt_of_is_le : Ordering.is_le (cmp a b) ≡ true → cmp b a ≢ Ordering.lt
         unfolding Ordering.is_le Ordering.swap
         not-lt_of_is_le h q =
-            out_false (no_confusion_of_nat (Bool.rec 0 1) (rw (eq-swap ⦃i = h'⦄, q) at h))
+            out_false (no_confusion_of_nat (Bol.rec 0 1) (rw (eq-swap ⦃i = h'⦄, q) at h))
 
         pub not-gt_of_is_ge : Ordering.is_ge (cmp a b) ≡ true → cmp b a ≢ Ordering.gt
         unfolding Ordering.is_ge Ordering.swap
         not-gt_of_is_ge h q =
-            out_false (no_confusion_of_nat (Bool.rec 0 1) (rw (eq-swap ⦃i = h'⦄, q) at h))
+            out_false (no_confusion_of_nat (Bol.rec 0 1) (rw (eq-swap ⦃i = h'⦄, q) at h))
 
         pub not-lt_of_lt : cmp a b ≡ Ordering.lt → cmp b a ≢ Ordering.lt
         unfolding Ordering.ctor_idx Ordering.swap
@@ -320,10 +320,10 @@ pub mod Std where
                 → Ordering.is_le (Ordering.swap o) ≡ true
                 → o ≡ Ordering.eq
             k Ordering.lt x y =
-                let z : false ≡ true = y in absurd (out_false (rw Bool.false-eq-true at (enc z)))
+                let z : false ≡ true = y in absurd (out_false (rw Bol.false-eq-true at (enc z)))
             k Ordering.eq x y = refl
             k Ordering.gt x y =
-                let z : false ≡ true = x in absurd (out_false (rw Bool.false-eq-true at (enc z)))
+                let z : false ≡ true = x in absurd (out_false (rw Bol.false-eq-true at (enc z)))
 
         pub is_ge_antisymm :
             (h₁ : Ordering.is_ge (cmp a b) ≡ true) (h₂ : Ordering.is_ge (cmp b a) ≡ true)
@@ -336,10 +336,10 @@ pub mod Std where
                 → Ordering.is_ge (Ordering.swap o) ≡ true
                 → o ≡ Ordering.eq
             k Ordering.lt x y =
-                let z : false ≡ true = x in absurd (out_false (rw Bool.false-eq-true at (enc z)))
+                let z : false ≡ true = x in absurd (out_false (rw Bol.false-eq-true at (enc z)))
             k Ordering.eq x y = refl
             k Ordering.gt x y =
-                let z : false ≡ true = y in absurd (out_false (rw Bool.false-eq-true at (enc z)))
+                let z : false ≡ true = y in absurd (out_false (rw Bol.false-eq-true at (enc z)))
 
   pub mod TransCmp where
     pub is_le_trans {ℓ} :
@@ -519,11 +519,11 @@ pub mod Std where
 
   pub mod LawfulEqOrd where
     instance pub opposite {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄ ⦃leoα : LawfulEqOrd α⦄
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄ ⦃leoα : LawfulEqOrd α⦄
         → LawfulEqOrd α ⦃ordα = Ord.opposite ordα⦄
-    opposite {α} ⦃ooα⦄ ⦃leoα⦄ =
+    opposite {α} ⦃oα⦄ ⦃leoα⦄ =
         recode
-          (LawfulEqCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec ooα.out⦄ ⦃h' = dec leoα.out⦄)
+          (LawfulEqCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec oα.out⦄ ⦃h' = dec leoα.out⦄)
 
   from LawfulEqOrd use opposite as LawfulEqOrd-opposite
 
@@ -551,15 +551,15 @@ pub mod Std where
         ⦃h : LawfulBEqCmp cmp⦄ {a b : α} where
       pub not-compare-eq_iff_beq-eq-false : cmp a b ≢ Ordering.eq ↔ a == b ≡ false
       not-compare-eq_iff_beq-eq-false =
-          simp Bool.eq-false_iff (not_congr (compare-eq_iff_beq ⦃i = h⦄))
+          simp Bol.eq-false_iff (not_congr (compare-eq_iff_beq ⦃i = h⦄))
 
       pub compare-beq-eq-beq : cmp a b == Ordering.eq ≡ a == b
       compare-beq-eq-beq =
-          ↔_mpr Bool.eq_iff_iff (↔_trans beq_iff_eq (compare-eq_iff_beq ⦃i = h⦄ {a = a} {b = b}))
+          ↔_mpr Bol.eq_iff_iff (↔_trans beq_iff_eq (compare-eq_iff_beq ⦃i = h⦄ {a = a} {b = b}))
 
       pub is_eq-compare-eq-beq : Ordering.is_eq (cmp a b) ≡ a == b
       is_eq-compare-eq-beq =
-          ↔_mpr Bool.eq_iff_iff
+          ↔_mpr Bol.eq_iff_iff
             (↔_trans Ordering.is_eq_iff_eq-eq (compare-eq_iff_beq ⦃i = h⦄ {a = a} {b = b}))
 
   pub mod LawfulBEqOrd where
@@ -672,12 +672,12 @@ pub mod Std where
 
   pub mod LawfulBEqOrd where
     pub opposite {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃ordα : Ord α⦄ ⦃ooα : OrientedOrd α⦄
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃ordα : Ord α⦄ ⦃oα : OrientedOrd α⦄
         ⦃lbeoα : LawfulBEqOrd α⦄
         → LawfulBEqOrd α ⦃ordα = Ord.opposite ordα⦄
-    opposite {α} ⦃ooα⦄ ⦃lbeoα⦄ =
+    opposite {α} ⦃oα⦄ ⦃lbeoα⦄ =
         recode
-          (LawfulBEqCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec ooα.out⦄ ⦃h' = dec lbeoα.out⦄)
+          (LawfulBEqCmp.opposite {α = α} {cmp = Ord-compare} ⦃h = dec oα.out⦄ ⦃h' = dec lbeoα.out⦄)
 
   instance pub lawful_beq_ord {ℓ} : {α : Type ℓ} ⦃ordα : Ord α⦄ → LawfulBEqOrd α ⦃beα = beq_of_ord⦄
   lawful_beq_ord {α} =
@@ -702,18 +702,18 @@ pub from Std.LawfulBEqOrd use
 pub from Std.LawfulBEqCmp use
     lawful_eq_cmp as Std-LawfulBEqCmp-lawful_eq_cmp, opposite as Std-LawfulBEqCmp-opposite
 
-pub mod Bool where
-  instance pub trans_ord : Std.TransOrd Bool
+pub mod Bol where
+  instance pub trans_ord : Std.TransOrd Bol
   unfolding Ordering.is_le Ordering.swap
   trans_ord = recode (Std.TransCmp.intro ⦃to_oriented_cmp = Std.OrientedCmp.intro c⦄ t)
     where
-      c : (x y : Bool) → Ord-compare x y ≡ Ordering.swap (Ord-compare y x)
+      c : (x y : Bol) → Ord-compare x y ≡ Ordering.swap (Ord-compare y x)
       c false false = refl
       c false true = refl
       c true false = refl
       c true true = refl
 
-      t : (x y z : Bool)
+      t : (x y z : Bol)
           → Ordering.is_le (Ord-compare x y) ≡ true
           → Ordering.is_le (Ord-compare y z) ≡ true
           → Ordering.is_le (Ord-compare x z) ≡ true
@@ -723,50 +723,50 @@ pub mod Bool where
       t true false false h _ = h
       t true true false _ h = h
 
-  instance pub lawful_eq_ord : Std.LawfulEqOrd Bool
+  instance pub lawful_eq_ord : Std.LawfulEqOrd Bol
   unfolding Ordering.ctor_idx
   lawful_eq_ord = recode r
     where
-      t : Std.TransCmp {α = Bool} Ord-compare
+      t : Std.TransCmp {α = Bol} Ord-compare
       t = dec trans_ord.out
 
-      go : (a b : Bool) → Ord-compare a b ≡ Ordering.eq → a ≡ b
+      go : (a b : Bol) → Ord-compare a b ≡ Ordering.eq → a ≡ b
       go false false e = refl
       go true true e = refl
       go false true e = absurd (out_false (no_confusion_of_nat Ordering.ctor_idx e))
       go true false e = absurd (out_false (no_confusion_of_nat Ordering.ctor_idx e))
 
-      r : Std.LawfulEqCmp {α = Bool} Ord-compare
+      r : Std.LawfulEqCmp {α = Bol} Ord-compare
       r =
           Std.LawfulEqCmp.mk ⦃to_refl_cmp = Std.refl_cmp ⦃h = Std.TransCmp-to_oriented_cmp ⦃i = t⦄⦄⦄
             λ a b e. in_eq (go a b e)
 
-pub from Bool use trans_ord as Bool-trans_ord, lawful_eq_ord as Bool-lawful_eq_ord
+pub from Bol use trans_ord as Bol-trans_ord, lawful_eq_ord as Bol-lawful_eq_ord
 
 pub mod Option where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ordα : Ord α⦄ where
-    instance pub oriented_ord : ⦃ooα : Std.OrientedOrd α⦄ → Std.OrientedOrd (Option α)
+    instance pub oriented_ord : ⦃oα : Std.OrientedOrd α⦄ → Std.OrientedOrd (Option α)
     unfolding Ordering.swap
-    oriented_ord ⦃ooα⦄ = let r = Std.OrientedCmp.mk λ a b. in_eq (go a b) in recode r
+    oriented_ord ⦃oα⦄ = let r = Std.OrientedCmp.mk λ a b. in_eq (go a b) in recode r
       where
         go : (a b : Option α) → Ord-compare a b ≡ Ordering.swap (Ord-compare b a)
         go none none = refl
         go none (some y) = refl
         go (some x) none = refl
-        go (some x) (some y) = Std.OrientedOrd.eq-swap ⦃ooα = ooα⦄
+        go (some x) (some y) = Std.OrientedOrd.eq-swap ⦃oα = oα⦄
 
     instance pub trans_ord : ⦃toα : Std.TransOrd α⦄ → Std.TransOrd (Option α)
     unfolding Ordering.is_le
     trans_ord ⦃toα⦄ =
         let t : Std.TransCmp {α = α} Ord-compare = dec toα.out in
         let o : Std.OrientedCmp Ord-compare =
-          dec (oriented_ord ⦃ooα = recode (Std.TransCmp-to_oriented_cmp ⦃i = t⦄)⦄).out in
+          dec (oriented_ord ⦃oα = recode (Std.TransCmp-to_oriented_cmp ⦃i = t⦄)⦄).out in
         let r : Std.TransCmp Ord-compare =
           Std.TransCmp.mk ⦃to_oriented_cmp = o⦄ λ a b c h1 h2. in_eq (go a b c h1 h2) in
         recode r
       where
         ft : false ≡ true → ⊥
-        ft e = out_false (subst El Bool.false-eq-true (in_eq e))
+        ft e = out_false (subst El Bol.false-eq-true (in_eq e))
 
         go : (a b c : Option α)
             → Ordering.is_le (Ord-compare a b) ≡ true
@@ -809,7 +809,7 @@ pub mod Option where
     lawful_beq_ord ⦃lbeoα⦄ = recode r
       where
         ft : false ≡ true → ⊥
-        ft e = out_false (subst El Bool.false-eq-true (in_eq e))
+        ft e = out_false (subst El Bol.false-eq-true (in_eq e))
 
         go : (a b : Option α) → Ord-compare a b ≡ Ordering.eq ↔ a == b ≡ true
         go none none = (λ _. refl, λ _. refl)
@@ -868,17 +868,17 @@ pub mod Std where
     }
 
     instance pub oriented_cmp_compare_on_of_oriented_ord :
-        ⦃ooβ : OrientedOrd β⦄ {f : α → β} → OrientedCmp (compare_on f)
+        ⦃oβ : OrientedOrd β⦄ {f : α → β} → OrientedCmp (compare_on f)
     unfolding compare_on
-    oriented_cmp_compare_on_of_oriented_ord ⦃ooβ⦄ =
-        OrientedCmp.mk λ a b. in_eq (OrientedOrd.eq-swap ⦃ooα = ooβ⦄)
+    oriented_cmp_compare_on_of_oriented_ord ⦃oβ⦄ =
+        OrientedCmp.mk λ a b. in_eq (OrientedOrd.eq-swap ⦃oα = oβ⦄)
 
     instance pub trans_cmp_compare_on : ⦃toβ : TransOrd β⦄ {f : α → β} → TransCmp (compare_on f)
     unfolding compare_on
     trans_cmp_compare_on ⦃toβ⦄ {f} = record {
       to_oriented_cmp =
           oriented_cmp_compare_on_of_oriented_ord
-            ⦃ooβ = recode (dec {P = TransCmp (Ord-compare {α = β})} toβ.out).to_oriented_cmp⦄
+            ⦃oβ = recode (dec {P = TransCmp (Ord-compare {α = β})} toβ.out).to_oriented_cmp⦄
             {f = f};
       is_le_trans' =
           λ a b c. recode (TransOrd.is_le_trans ⦃toα = toβ⦄ {a = f a} {b = f b} {c = f c});
@@ -893,11 +893,11 @@ pub mod Std where
           ⦃h = refl_cmp_compare_on ⦃roβ = roα⦄⦄ ⦃h' = refl_cmp_compare_on ⦃roβ = roβ⦄⦄)
 
     instance pub oriented_ord_prod :
-        ⦃ooα : OrientedOrd α⦄ ⦃ooβ : OrientedOrd β⦄ → OrientedOrd (α × β) ⦃ordα = lex_ord⦄
-    oriented_ord_prod ⦃ooα⦄ ⦃ooβ⦄ = recode (
+        ⦃oα : OrientedOrd α⦄ ⦃oβ : OrientedOrd β⦄ → OrientedOrd (α × β) ⦃ordα = lex_ord⦄
+    oriented_ord_prod ⦃oα⦄ ⦃oβ⦄ = recode (
         oriented_cmp_compare_lex {α = α × β} {cmp₁ = compare_on λ x. x.0}
-          {cmp₂ = compare_on λ x. x.1} ⦃h = oriented_cmp_compare_on_of_oriented_ord ⦃ooβ = ooα⦄⦄
-          ⦃h' = oriented_cmp_compare_on_of_oriented_ord ⦃ooβ = ooβ⦄⦄)
+          {cmp₂ = compare_on λ x. x.1} ⦃h = oriented_cmp_compare_on_of_oriented_ord ⦃oβ = oα⦄⦄
+          ⦃h' = oriented_cmp_compare_on_of_oriented_ord ⦃oβ = oβ⦄⦄)
 
     instance pub trans_ord_prod :
         ⦃toα : TransOrd α⦄ ⦃toβ : TransOrd β⦄ → TransOrd (α × β) ⦃ordα = lex_ord⦄
@@ -968,11 +968,11 @@ pub mod List where
             | cons x (xs → ih) ↦ elim [
               | nil ↦ iff_by (
                   simp (eq-false {p = Ordering.gt ≡ᵖ Ordering.eq} λ h. cc only (out_eq h),
-                    Bool.false-eq-true))
+                    Bol.false-eq-true))
               | cons head tail ↦ iff_by (
                   simp (compare_lex-cons-cons, Ordering.then_eq-eqᵖ,
                     Std.LawfulBEqCmp.compare-eq_iff_beqᵖ ⦃i = h⦄, eqv (ih tail),
-                    Bool.and-eq-true (x == head) (xs == tail)))
+                    Bol.and-eq-true (x == head) (xs == tail)))
             ]
           ])
             b))
@@ -1001,7 +1001,7 @@ pub mod List where
           λ a b c hab hbc. in_eq (go a b c hab hbc)
       where
         ff : false ≡ true → ⊥
-        ff z = out_false (rw Bool.false-eq-true at (enc z))
+        ff z = out_false (rw Bol.false-eq-true at (enc z))
 
         go : (a b c : List α)
             → Ordering.is_le (compare_lex cmp a b) ≡ true
@@ -1032,8 +1032,8 @@ pub mod List where
     lawful_beq_ord ⦃lbeoα⦄ =
         recode (lawful_beq_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec lbeoα.out⦄)
 
-    instance pub oriented_ord : ⦃ordα : Ord α⦄ ⦃ooα : Std.OrientedOrd α⦄ → Std.OrientedOrd (List α)
-    oriented_ord ⦃ooα⦄ = recode (oriented_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec ooα.out⦄)
+    instance pub oriented_ord : ⦃ordα : Ord α⦄ ⦃oα : Std.OrientedOrd α⦄ → Std.OrientedOrd (List α)
+    oriented_ord ⦃oα⦄ = recode (oriented_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec oα.out⦄)
 
     instance pub trans_ord : ⦃ordα : Ord α⦄ ⦃toα : Std.TransOrd α⦄ → Std.TransOrd (List α)
     trans_ord ⦃toα⦄ = recode (trans_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec toα.out⦄)
@@ -1101,8 +1101,8 @@ pub mod Array where
     lawful_beq_ord ⦃lbeoα⦄ =
         recode (lawful_beq_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec lbeoα.out⦄)
 
-    instance pub oriented_ord : ⦃ordα : Ord α⦄ ⦃ooα : Std.OrientedOrd α⦄ → Std.OrientedOrd (Array α)
-    oriented_ord ⦃ooα⦄ = recode (oriented_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec ooα.out⦄)
+    instance pub oriented_ord : ⦃ordα : Ord α⦄ ⦃oα : Std.OrientedOrd α⦄ → Std.OrientedOrd (Array α)
+    oriented_ord ⦃oα⦄ = recode (oriented_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec oα.out⦄)
 
     instance pub trans_ord : ⦃ordα : Ord α⦄ ⦃toα : Std.TransOrd α⦄ → Std.TransOrd (Array α)
     trans_ord ⦃toα⦄ = recode (trans_cmp_compare_lex {cmp = Ord-compare} ⦃h = dec toα.out⦄)

@@ -42,17 +42,17 @@ def ofIndex (index : Bits 32) : Option ApicMsr :=
      (0x833#32, .lvt .thermal), (0x834#32, .lvt .counters), (0x835#32, .lvt .lint0),
      (0x836#32, .lvt .lint1), (0x837#32, .lvt .error), (0x838#32, .initialCount),
      (0x839#32, .currentCount), (0x83E#32, .divConf), (0x83F#32, .selfIpi)]
-  (blocks.lookup (index &&& ~~~7#32)).or (single.lookup index)
+  (blocks.lokup (index &&& ~~~7#32)).or (single.lokup index)
 
 /-- The numbers from 800H to 8FFH. -/
-def inRange (index : Bits 32) : Bool := index >>> 8 == 8#32
+def inRange (index : Bits 32) : Bol := index >>> 8 == 8#32
 
 /-- Numbers in range, except AMD's 809H and 840H to 84FH. APM 2 16.11.1 lists those, apart from 843H
 to 847H. Named registers are found by `ofIndex` first. -/
-def reserved (c : CpuModel) (index : Bits 32) : Bool :=
+def reserved (c : CpuModel) (index : Bits 32) : Bol :=
   inRange index && !(c.hasQuirk .amdApic && (index == 0x809#32 || index >>> 4 == 0x84#32))
 
-def implemented (c : CpuModel) : ApicMsr → Bool
+def implemented (c : CpuModel) : ApicMsr → Bol
   | .tscDeadline => c.has .tscDeadline
   | .lvt .cmci => !c.hasQuirk .amdApic && !c.lacksMsr 0x82F#32
   | .lvt (.extended n) => c.hasQuirk .amdApic && !c.lacksMsr (0x850#32 + Bits.zext 32 n)
@@ -65,8 +65,8 @@ def readVersion : Sem (Bits 64) := do
   | none => anyWithin (bitsBelow 32)
 
 /-- The usual address. Bit 11 says that the controller is on. -/
-def baseBits (bootstrap x2Mode : Bool) : Bits 64 :=
-  0xFEE00000#64 ||| Bits.ofFlags 64 [(8, bootstrap), (10, x2Mode), (11, true)]
+def baseBits (botstrap x2Mode : Bol) : Bits 64 :=
+  0xFEE00000#64 ||| Bits.ofFlags 64 [(8, botstrap), (10, x2Mode), (11, true)]
 
 /-- Vector, modes and status (0 to 12), level and trigger, shorthand, and destination. -/
 def icrBits : Bits 64 := bitsBelow 13 ||| bitsAt [14, 15, 18, 19] ||| high32
@@ -93,7 +93,7 @@ def readPpr (a : Apic) : Sem (Bits 64) := do
 /-- On AMD later loads stay behind the read, except perhaps under a hypervisor. -/
 def read (reg : ApicMsr) : Sem (Bits 64) := do
   let a ← ask .readApic
-  let virtual ← anyBoolIf ((← cpu).has .hypervisor)
+  let virtual ← anyBolIf ((← cpu).has .hypervisor)
   when ((← quirk .amdApic) && !virtual) orderLoads
   match reg, a.timer.countdown with
   | .base, _ => pure (baseBits a.bsp a.x2Mode)
@@ -161,11 +161,11 @@ def writeBase (a : Apic) (v : Bits 64) : Sem Unit := do
   gpIf (if en then a.x2Mode && !extd else extd)
   stuckUnless (v == baseBits bsp extd)
   mayGpIf (bsp != a.bsp)
-  let bootstrap ← anyOf bsp (if ← quirk .amdApic then [a.bsp] else [])
-  writeApic fun b => { b with bsp := bootstrap, x2Mode := extd }
+  let botstrap ← anyOf bsp (if ← quirk .amdApic then [a.bsp] else [])
+  writeApic fun b => { b with bsp := botstrap, x2Mode := extd }
 
-def softwareEnabled (v : Bits 64) : Bool := v.bit 8
-def suppressesEoi (v : Bits 64) : Bool := v.bit 12
+def softwareEnabled (v : Bits 64) : Bol := v.bit 8
+def suppressesEoi (v : Bits 64) : Bol := v.bit 12
 
 /-- Disabling masks the timer and every source. -/
 def setSvr (v : Bits 64) (a : Apic) : Apic :=
@@ -184,11 +184,11 @@ def writeSvr (v : Bits 64) : Sem Unit := do
   let refused ← if suppressesEoi v then do pure (!(← readVersion).bit 24) else pure false
   if amd then mayGpIf refused else gpIf refused
   let kept := if refused then v.setBit 12 false else v
-  let completes ← if amd then anyBool else pure true
+  let completes ← if amd then anyBol else pure true
   writeApic fun a => setSvr kept (if completes && !softwareEnabled v then a.admitTimer else a)
 
 /-- An illegal vector may have come from the timer, or for a disabled controller. -/
-def missedIllegal (a : Apic) : Bool :=
+def missedIllegal (a : Apic) : Bol :=
   !a.enabled || (!a.timer.masked && !legalVector a.timer.vector)
 
 /-- Record it before a write that may mask the timer or enable the controller. -/
@@ -250,7 +250,7 @@ def write (reg : ApicMsr) (v : Bits 64) : Sem Unit := do
   unlessShown .apicWriteKeepsBuffer (fence .drain)
   reg.assign a kept
 
-def needsX2Mode : ApicMsr → Bool
+def needsX2Mode : ApicMsr → Bol
   | .base | .tscDeadline => false
   | _ => true
 

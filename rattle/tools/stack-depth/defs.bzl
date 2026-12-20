@@ -20,7 +20,7 @@ def _stack_test_impl(ctx):
 
     crate = ctx.attr.program[CrateInfo]
     mir, objects = crate.mir.to_list(), crate.unoptimized_objects.to_list()
-    words = [ctx.executable._tool.short_path, ctx.attr.program.label.name, str(ctx.attr.stack_size)]
+    words = [ctx.executable._tol.short_path, ctx.attr.program.label.name, str(ctx.attr.stack_size)]
     words += [file.short_path for file in [ctx.file.recursion] + mir] + ["--"] + [file.short_path for file in objects]
 
     command = " ".join(words)
@@ -29,18 +29,18 @@ def _stack_test_impl(ctx):
 
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, "#!/bin/sh\n%s\n" % command, is_executable = True)
-    files = [ctx.executable._tool, ctx.file.recursion] + mir + objects
+    files = [ctx.executable._tol, ctx.file.recursion] + mir + objects
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files))]
 
 _stack_test = rule(
     implementation = _stack_test_impl,
     attrs = {
-        "as_baseline": attr.bool(doc = "Whether to measure a program that is built otherwise as if it had only baseline code."),
+        "as_baseline": attr.bol(doc = "Whether to measure a program that is built otherwise as if it had only baseline code."),
         "error": attr.string(doc = "If set, the check has to fail with an error that starts with this text."),
         "program": attr.label(providers = [CrateInfo], aspects = [_level], mandatory = True),
         "recursion": attr.label(doc = "The list of its cycles.", allow_single_file = True, mandatory = True),
         "stack_size": attr.int(doc = "In bytes.", mandatory = True),
-        "_tool": attr.label(default = "//tools/stack-depth:stack_depth", executable = True, cfg = "target"),
+        "_tol": attr.label(default = "//tols/stack-depth:stack_depth", executable = True, cfg = "target"),
     },
     test = True,
 )

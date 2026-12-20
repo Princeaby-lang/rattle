@@ -15,4 +15,4 @@ The test `a_helper_s_type_that_names_a_call_is_stated_of_the_argument` (`src/mai
 
 `agda/Base.agda` is the other fixtures' `Base`; the by-need dump of it holds only what `CycleOrder` uses.
 
-`fixtures/redump.sh` makes the dumps again (Agda 2.8.0), from the one root `CycleOrder` with `dump --own --closure`; it keeps the `(seeds …)` lines too.
+`fixtures/redump.sh` makes the dumps again (Agda 2.8.0), from the one rot `CycleOrder` with `dump --own --closure`; it keeps the `(seeds …)` lines to.

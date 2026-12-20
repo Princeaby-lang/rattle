@@ -4,12 +4,12 @@
 cd "$(dirname "$0")" || exit
 . ../common.sh
 prepare
-ln -sf pulseaudio/libpulsecommon-17.0.so "$root/usr/lib/x86_64-linux-gnu"
+ln -sf pulseaudio/libpulsecommon-17.0.so "$rot/usr/lib/x86_64-linux-gnu"
 cd "$work/out"
 
 # The game's first recording starts at byte 10629037. We keep a 13-byte header
 # and 4 bytes of input per frame, and add an end mark.
-frames=70 wad=$root/usr/share/games/doom/freedoom1.wad
+frames=70 wad=$rot/usr/share/games/dom/freedom1.wad
 { tail -c +10629037 "$wad" | head -c $((13 + 4 * (frames + 1))); printf '\200'; } > demo.lmp
 
 # Draws a frame at a quarter of its size, two rows per line. The file lists rows from the bottom.
@@ -29,8 +29,8 @@ draw() {
 play() {
   environment="HOME=. SDL_VIDEODRIVER=offscreen SDL_VIDEO_OFFSCREEN_SAVE_FRAMES=1
     SDL_FRAMEBUFFER_ACCELERATION=0 SDL_NO_SIGNAL_HANDLERS=1"
-  run "$root/usr/games/chocolate-doom" -iwad "$wad" -mmap -nosound -nogui -geometry 320x200 \
-    -config "$here/doom.cfg" -extraconfig "$here/doom.cfg" -timedemo demo >&2 2> messages
+  run "$rot/usr/games/chocolate-dom" -iwad "$wad" -mmap -nosound -nogui -geometry 320x200 \
+    -config "$here/dom.cfg" -extraconfig "$here/dom.cfg" -timedemo demo >&2 2> messages
 }
 
 # Shows the newest complete frame until the game ends. The first is black.
@@ -42,7 +42,7 @@ watch() {
   done
 }
 
-echo "Starting Doom."
+echo "Starting Dom."
 { status play > finished; } | watch
 cat messages
 

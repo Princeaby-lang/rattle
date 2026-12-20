@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Sem.PageRoot
+public import X86.Sem.PageRot
 public import X86.Insn.General.FlagChange
 public import X86.Sem.Fault
 public import X86.Msr.Masks
@@ -48,7 +48,7 @@ def shown : ControlReg → Sem (Bits 64)
   | cr => do return cr.read (← regs)
 
 def loadPdptes (r : Paging) : Sem (List PageEntry) := do
-  checkShortRoot r
+  checkShortRot r
   let top ← pdptes r
   let bad ← badPdptes r top
   gpIf (bad.any (·.present) && !(← quirk .pdptesOnDemand))
@@ -56,7 +56,7 @@ def loadPdptes (r : Paging) : Sem (List PageEntry) := do
   keepPdptes top
   pure top
 
-/-- Before a new root or paging mode takes effect. -/
+/-- Before a new rot or paging mode takes effect. -/
 def checkPdptes (r : Paging) : Sem Unit := do
   when r.usesPae (fence .drain)
   void (loadPdptes r)
@@ -77,7 +77,7 @@ refuse the next address within this page, the next fetch exits instead. -/
 def requireIdentity : Sem Unit := do
   let r ← regs
   let la := Segmentation.instructionStart r
-  let same : Sem Bool := do
+  let same : Sem Bol := do
     let found ← translateLinear la .execute
     pure (found == (← hostAddress la.toNat .execute))
   stuckUnless (← onFault same fun e => pure (e.isNestedPageFault && la.toNat % pageBytes != 0))
@@ -115,7 +115,7 @@ def disablePaging (x : Cr0) : Sem Unit := do
 /-- The value a write leaves. On AMD it usually keeps unused bits. -/
 def storedCr0 (v : Bits 64) : Sem Cr0 := do
   let x := Cr0.ofBits v
-  let unused := if ← quirk .unusedControlBitsLoose then v &&& Cr0.unused else 0#64
+  let unused := if ← quirk .unusedControlBitsLose then v &&& Cr0.unused else 0#64
   if ← showsIf .cr0DropsUnused (unused != 0#64) then do
     maybe gp
     pure { x with spare := ← anyWithin unused }
@@ -137,9 +137,9 @@ def writeCr0 (v : Bits 64) : Sem Unit := do
 
 /-- Without context identifiers some low bits are unused. -/
 def keptLow (x : Cr3) : Sem (Bits 12) := do
-  let used := x.low &&& usedRootBits (← regs).paging
+  let used := x.low &&& usedRotBits (← regs).paging
   if ← showsIf .cr3DropsUnused (x.low != used) then do
-    mayGpIf (← quirk .unusedControlBitsLoose)
+    mayGpIf (← quirk .unusedControlBitsLose)
     pure used
   else pure x.low
 
@@ -151,9 +151,9 @@ def writeCr3 (v : Bits 64) : Sem Unit := do
   let keep := pcide && v.msb
   let x := Cr3.ofBits v
   let address := v &&& ~~~Bits.ofFlags 64 [(61, c.has .lam), (62, c.has .lam), (63, pcide)]
-  let tooHigh := address >>> c.physBits != 0#64
-  gpIf (address >>> 52 != 0#64 || (tooHigh && !c.hasQuirk .unusedControlBitsLoose))
-  mayGpIf tooHigh
+  let toHigh := address >>> c.physBits != 0#64
+  gpIf (address >>> 52 != 0#64 || (toHigh && !c.hasQuirk .unusedControlBitsLose))
+  mayGpIf toHigh
   let low ← if pcide then pure x.low else keptLow x
   let change := fun (s : Regs) => { s with cr3 := { x with low := low } }
   let reload := reloadAfter change

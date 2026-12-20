@@ -51,7 +51,7 @@ def listed (c : CpuModel) (r : Regs) (index : Nat) : Option MsrRule :=
 def held (index : Bits 32) : Sem (Option (Bits 64)) := askPlatform (.readMsr index)
 
 /-- Bit 15 of IA32_PERF_CAPABILITIES lists Intel's metrics. -/
-def hasMetrics : Sem Bool := do
+def hasMetrics : Sem Bol := do
   let index := Bits.ofNat 32 IntelMsr.perfCapabilities
   pure (!(← cpu).lacksMsr index && (← constant.observe (← held index)).bit 15)
 
@@ -97,9 +97,9 @@ def setting (reg : Nat) : Sem (Option (Bits 64)) := do
   | some rule => do return some (← rule.observe (← held index))
   | none => pure none
 
-def isSet (reg bit : Nat) : Sem Bool := do return (← setting reg).any (·.bit bit)
+def isSet (reg bit : Nat) : Sem Bol := do return (← setting reg).any (·.bit bit)
 
-def freezesInSmm : Sem Bool := isSet IntelMsr.perfCapabilities 12
+def freezesInSmm : Sem Bol := isSet IntelMsr.perfCapabilities 12
 
 end PlatformMsr
 end X86.Insn

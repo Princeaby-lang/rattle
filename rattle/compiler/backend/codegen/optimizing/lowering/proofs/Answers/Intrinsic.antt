@@ -12,7 +12,7 @@ from Prim use cc, rw
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.layout.specs.Lemmas.Ids use shape_is_current
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -38,11 +38,11 @@ from Rattle.to_mid.specs.Lemmas.Statements.Operating use
 from Rattle.to_mid.specs.Lemmas.Statements.Selecting use lowers_select
 from Rattle.to_mid.specs.Lemmas.Statements.Widening use
     is_covered, lowers_funnel, lowers_wide, sets_pair
-from RattleLemmas.Widths use of_bool, sign_place
-from native.Bool use ltb
+from RattleLemmas.Widths use of_bol, sign_place
+from native.Bol use ltb
 from native.List use drop, drop-eq-get_or-cons, drop_of_length-le, length, length-map, set
 from native.Numerals use add-one
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -67,19 +67,19 @@ intrinsic-black_box-returns known =
       (known.spill-address.ensures.area in_registers) in_registers
       (rw known.new.ensures.value at known.set-2.ensures.value)
 
-pub intrinsic-choose-copy-requires : goal.intrinsic-choose-copy-requires-goal
-intrinsic-choose-copy-requires known =
+pub intrinsic-chose-copy-requires : goal.intrinsic-chose-copy-requires-goal
+intrinsic-chose-copy-requires known =
     let pass = known.args.pass.old in
     grind_qf (starts_waiting pass known.skip_unless-otherwise.result,
       starts_waiting (record pass { out = known.borrow-skip_unless.new })
         known.new_label-done.result)
 
-pub intrinsic-choose-copy-2-requires : goal.intrinsic-choose-copy-2-requires-goal
-intrinsic-choose-copy-2-requires known =
+pub intrinsic-chose-copy-2-requires : goal.intrinsic-chose-copy-2-requires-goal
+intrinsic-chose-copy-2-requires known =
     grind_qf (starts_waiting known.args.pass.old known.new_label-done.result)
 
-pub intrinsic-choose-returns : goal.intrinsic-choose-returns-goal
-intrinsic-choose-returns known = bridge.but known.args.pass.new (
+pub intrinsic-chose-returns : goal.intrinsic-chose-returns-goal
+intrinsic-chose-returns known = bridge.but known.args.pass.new (
     simp known.end-pass
       (rw (known.next.ensures.value, known.next-2.ensures.value, known.next-3.ensures.value)
           (lowers_select known.args.pass.old known.borrow-copy.new known.borrow-copy-2.new
@@ -144,7 +144,7 @@ intrinsic-intrinsic-returns known = elim known.match-intrinsic.branch [
           refl))
   | inr (inr (inr (inl way))) ↦
       bridge.but known.len.result
-        (simp known.len.ensures.value (rw way.in-Select.is (way.choose.ensures.value _), refl))
+        (simp known.len.ensures.value (rw way.in-Select.is (way.chose.ensures.value _), refl))
   | inr (inr (inr (inr (inl way)))) ↦
       bridge.but known.len.result
         (simp known.len.ensures.value (rw way.in-Wide.is (way.wide.ensures.value _), refl))
@@ -287,8 +287,8 @@ narrow_parts : (w : Width) (total : Halves)
 narrow_parts Width.W64 _ never = absurd (never refl)
 narrow_parts _ _ _ = refl
 
-pub intrinsic-widening_mul-loop-index-init : goal.intrinsic-widening_mul-loop-index-init-goal
-intrinsic-widening_mul-loop-index-init known = record {
+pub intrinsic-widening_mul-lop-index-init : goal.intrinsic-widening_mul-lop-index-init-goal
+intrinsic-widening_mul-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -324,12 +324,12 @@ intrinsic-widening_mul-loop-index-init known = record {
           refl));
 }
 
-pub intrinsic-widening_mul-loop-index-preserved :
-    goal.intrinsic-widening_mul-loop-index-preserved-goal
-intrinsic-widening_mul-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub intrinsic-widening_mul-lop-index-preserved :
+    goal.intrinsic-widening_mul-lop-index-preserved-goal
+intrinsic-widening_mul-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len.result (
@@ -338,7 +338,7 @@ intrinsic-widening_mul-loop-index-preserved known =
               main = λ sample agrees.
                   let word = operand sample.last in
                   let words = map word known.args.words.now in
-                  let total = halves_in sample.last known.loop-index.total in
+                  let total = halves_in sample.last known.lop-index.total in
                   let added = known.long_add-total.ensures.value sample agrees in
                   let addend = known.widen-addend.ensures.value sample added.0 in
                   let earlier =
@@ -346,17 +346,17 @@ intrinsic-widening_mul-loop-index-preserved known =
                       (bridge.beside known.len.result index-holds)).0
                     ).main
                       sample addend.0 in
-                  let is_next : word known.nth-3.result ∷ drop (known.loop-index.index + 1) words
-                      ≡ drop known.loop-index.index words =
+                  let is_next : word known.nth-3.result ∷ drop (known.lop-index.index + 1) words
+                      ≡ drop known.lop-index.index words =
                     sym (
-                      drop-eq-get_or-cons words known.loop-index.index 0 (
+                      drop-eq-get_or-cons words known.lop-index.index 0 (
                         omega only (length-map known.args.words.now word,
                           (simp known.len.ensures.value at
-                            (bridge.beside known.len.result known.loop-index-test.is)).0))
+                            (bridge.beside known.len.result known.lop-index-test.is)).0))
                       ∙ ap₂ (λ first next. first ∷ drop next words)
-                          (get_or-map-found word known.args.words.now known.loop-index.index
+                          (get_or-map-found word known.args.words.now known.lop-index.index
                             known.nth-3.result 0 known.nth-3.ensures.value)
-                          (sym (add-one known.loop-index.index))) in
+                          (sym (add-one known.lop-index.index))) in
                   (earlier.0,
                     λ runs is_allowed.
                       let first = earlier.1 runs is_allowed in
@@ -366,7 +366,7 @@ intrinsic-widening_mul-loop-index-preserved known =
                         ap
                             (λ it.
                               Long.add_all known.args.int it
-                                (drop (known.loop-index.index + 1) words))
+                                (drop (known.lop-index.index + 1) words))
                             (third.1 ∙ ap (Long.add total) second.1)
                           ∙ ap (Long.add_all known.args.int total) is_next
                           ∙ first.1));
@@ -377,23 +377,23 @@ intrinsic-widening_mul-loop-index-preserved known =
 
 pub intrinsic-widening_mul-returns-in-W64 : goal.intrinsic-widening_mul-returns-in-W64-goal
 intrinsic-widening_mul-returns-in-W64 known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-out)
         (λ sample agrees.
             let word = operand sample.last in
-            let total = halves_in sample.last known.loop-index.total in
+            let total = halves_in sample.last known.lop-index.total in
             let earlier =
               ((simp (known.len.ensures.value, known.end-out) at
                 (bridge.beside known.len.result index-holds)).0
               ).main
                 sample agrees in
             let is_done =
-              drop_of_length-le (map word known.args.words.now) {i = known.loop-index.index} (
+              drop_of_length-le (map word known.args.words.now) {i = known.lop-index.index} (
                 omega only (length-map known.args.words.now word,
                   (simp (known.len.ensures.value, known.end-out) at
-                    (bridge.beside known.len.result known.loop-index-test.is)).0)) in
+                    (bridge.beside known.len.result known.lop-index-test.is)).0)) in
             (earlier.0,
               λ runs is_allowed.
                 let first = earlier.1 runs is_allowed in
@@ -405,16 +405,16 @@ intrinsic-widening_mul-returns-in-W64 known =
 
 pub intrinsic-widening_mul-returns : goal.intrinsic-widening_mul-returns-goal
 intrinsic-widening_mul-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     λ sample agrees.
       let word = operand sample.last in
-      let total = halves_in sample.last known.loop-index.total in
+      let total = halves_in sample.last known.lop-index.total in
       let high = known.whole.ensures.value sample agrees in
       let earlier = index-holds.main sample high.0 in
       let is_done =
-        drop_of_length-le (map word known.args.words.now) {i = known.loop-index.index}
-          (grind (usual, length-map known.args.words.now word, known.loop-index-test.is)) in
+        drop_of_length-le (map word known.args.words.now) {i = known.lop-index.index}
+          (grind (usual, length-map known.args.words.now word, known.lop-index-test.is)) in
       (earlier.0,
         λ runs is_allowed.
           let first = earlier.1 runs is_allowed in
@@ -455,7 +455,7 @@ intrinsic-with_overflow-returns-then-len-lt3 known = bridge.but known.len.result
                     get_or-map-found word words 0 known.nth.result 0 known.nth.ensures.value,
                     get_or-map-found word words 1 known.nth-2.result 0 known.nth-2.ensures.value)
                   (ap₂ halves (ap word known.long.ensures.value.0 ∙ first.1.0)
-                    (ap word known.long.ensures.value.1 ∙ second.1 ∙ ap of_bool first.1.1)))),
+                    (ap word known.long.ensures.value.1 ∙ second.1 ∙ ap of_bol first.1.1)))),
         refl))
 
 pub intrinsic-with_overflow-returns : goal.intrinsic-with_overflow-returns-goal
@@ -501,6 +501,6 @@ intrinsic-with_overflow-returns known = bridge.but known.len.result (
                               (word known.flag-second.result))
                           joined
                       ∙ ap₂ (Words.whole (cond known.args.int.signed BinOp.Xor BinOp.Or))
-                          (second.1 ∙ ap of_bool first.1.1)
-                          (fourth.1 ∙ ap of_bool third.1.1 ∙ ap (λ x. (next x).high) first.1.0))))),
+                          (second.1 ∙ ap of_bol first.1.1)
+                          (fourth.1 ∙ ap of_bol third.1.1 ∙ ap (λ x. (next x).high) first.1.0))))),
         refl))

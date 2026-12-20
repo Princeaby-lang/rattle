@@ -7,7 +7,7 @@ use X86.Base.Bits.{Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Nat, [], addNat, eqBits, false, mulNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌,
+  Bol, Nat, [], addNat, eqBits, false, mulNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌,
   ◌^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86User.Abi.Errno.{EAGAIN, EFAULT, EINVAL, EIO, ENOENT, ENOMEM, EOPNOTSUPP, EPERM}
@@ -48,7 +48,7 @@ setHomeNode A cause a size = do
 
 -- A failure may leave pages locked.
 unfoldable pub mlock :
-    (A : Allocator) (cause : SyscallArgs) (a size : U64) (onFault : Bool) → M Unit
+    (A : Allocator) (cause : SyscallArgs) (a size : U64) (onFault : Bol) → M Unit
 mlock A cause a size onFault = do
   let p = PageRange.around a (Bits.toNat size)
   demand (State-inSpace (← get) p)
@@ -86,7 +86,7 @@ munlockall = modifyMm λ (x : MmState). record (noteChange Sysno.munlockall nowh
 }
 
 unfoldable pub residency : M Byte
-residency = do pure (Bits.ofBool 8 (! (← chance notResident)))
+residency = do pure (Bits.ofBol 8 (! (← chance notResident)))
 
 -- One byte for each page.
 unfoldable pub mincore : (A : Allocator) (cause : SyscallArgs) (a size bytes : U64) → M Unit

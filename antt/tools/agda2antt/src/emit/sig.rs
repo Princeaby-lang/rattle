@@ -5,7 +5,7 @@
 //! (hoisted into the prenex '{ℓ…}' group wherever they stand), which hidden binders may stay
 //! implicit (antt checks determinedness at the declaration, so an undetermined one must be
 //! demoted to explicit here or the whole declaration is refused), which are dropped (IsOne
-//! proofs, never written in antt), and which are explicit.
+//! profs, never written in antt), and which are explicit.
 
 use crate::syntax::{Defn, Entry, QName, Term, Visibility};
 use std::collections::HashMap;
@@ -16,7 +16,7 @@ pub enum Slot {
     Level,
     Implicit,
     Explicit,
-    /// an IsOne proof: no binder, no argument
+    /// an IsOne prof: no binder, no argument
     Dropped,
 }
 
@@ -27,7 +27,7 @@ pub struct SigBinder {
     pub name: String,
     pub ty: Rc<Term>,
     /// What Agda's mark on the binder says, if it has one (crate::syntax::ArgInfo::mark). (An IsOne
-    /// proof is irrelevant in Agda; it is Slot::Dropped, which has no binder, and its mark is not read.)
+    /// prof is irrelevant in Agda; it is Slot::Dropped, which has no binder, and its mark is not read.)
     pub mark: Option<&'static str>,
 }
 
@@ -42,14 +42,14 @@ pub const LEVEL: &str = "Agda.Primitive.Level";
 pub const ISONE: &str = "Agda.Primitive.Cubical.IsOne";
 pub const INTERVAL: &str = "Agda.Primitive.Cubical.I";
 
-pub fn is_def(t: &Term, name: &str) -> bool {
+pub fn is_def(t: &Term, name: &str) -> bol {
     matches!(t, Term::Def(q, _) if q.is(name))
 }
 
 /// Names whose applications keep an implicit's occurrence "in pattern position" for antt's
 /// determinedness check: data and record type constructors, and the builtin type formers that
 /// unfold to antt's rigid Ext/× types.
-pub fn rigid_head(q: &QName, entries: &HashMap<QName, Entry>) -> bool {
+pub fn rigid_head(q: &QName, entries: &HashMap<QName, Entry>) -> bol {
     const BUILTIN_RIGID: &[&str] = &[
         "Agda.Primitive.Cubical.PathP",
         "Agda.Builtin.Cubical.Path._≡_",
@@ -69,7 +69,7 @@ pub fn rigid_head(q: &QName, entries: &HashMap<QName, Entry>) -> bool {
     )
 }
 
-/// Does variable 'x' (index relative to the root of 't', i.e. x + m under m local binders)
+/// Does variable 'x' (index relative to the rot of 't', i.e. x + m under m local binders)
 /// occur in a position antt's determinedness check accepts? 'explicit_outer[i]' says whether
 /// outer variable i (same indexing as x) is an explicit binder of the signature (such heads
 /// count while applied). Conservative: any doubt returns false.
@@ -77,9 +77,9 @@ fn determining(
     t: &Term,
     x: usize,
     m: usize,
-    explicit_outer: &dyn Fn(usize) -> bool,
+    explicit_outer: &dyn Fn(usize) -> bol,
     entries: &HashMap<QName, Entry>,
-) -> bool {
+) -> bol {
     let args_ok = |args: &[crate::syntax::Arg<Rc<Term>>], m: usize| {
         args.iter()
             .any(|a| determining(&a.value, x, m, explicit_outer, entries))
@@ -118,7 +118,7 @@ fn determining(
 
 /// Compute the signature of a type. 'force_explicit' demotes every non-level hidden binder
 /// (the zero-risk mode).
-pub fn compute(ty: &Rc<Term>, entries: &HashMap<QName, Entry>, force_explicit: bool) -> Sig {
+pub fn compute(ty: &Rc<Term>, entries: &HashMap<QName, Entry>, force_explicit: bol) -> Sig {
     // collect the spine
     let mut spine: Vec<(Visibility, String, Rc<Term>)> = Vec::new();
     let mut marks = Vec::new();
@@ -144,7 +144,7 @@ pub fn compute(ty: &Rc<Term>, entries: &HashMap<QName, Entry>, force_explicit: b
             Slot::Explicit
         } else {
             // determined by a LATER VISIBLE binder's domain or by the result?
-            let explicit_before = |j: usize, from: usize| -> bool {
+            let explicit_before = |j: usize, from: usize| -> bol {
                 // outer variable j as seen from binder 'from' (0 = the binder just before)
                 // refers to spine[from - 1 - j]
                 from.checked_sub(1 + j)

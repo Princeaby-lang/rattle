@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! States each function's and each static's goal, and cites its proof.
+//! States each function's and each static's goal, and cites its prof.
 
 use super::claims::Claims;
 use crate::constants::{cells, lent, shapes, tables};
@@ -168,10 +168,10 @@ fn state_offers(
     Ok(())
 }
 
-/// The author's `NAME-by_hand` proves a whole goal, and takes the place of the generator's proof, unless
+/// The author's `NAME-by_hand` proves a whole goal, and takes the place of the generator's prof, unless
 /// the function has a `prove!`. So are an opaque type's hidden parts, which go under the type's name.
 #[never_panics]
-pub fn cite_proofs(
+pub fn cite_profs(
     plan: &Plan<'_>,
     selected: &Selected<'_, '_>,
     opaque: &[Opaque],
@@ -190,7 +190,7 @@ pub fn cite_proofs(
             plan.for_any(&plan.opaque_below(id), it.hidden()),
             generated
                 .remove(&name)
-                .unwrap_or(Library::Proofs.cite(plan.krate(), &name)),
+                .unwrap_or(Library::Profs.cite(plan.krate(), &name)),
             headers.locations.get(&id).copied(),
         );
     }
@@ -204,8 +204,8 @@ pub fn cite_proofs(
             names.push((id, function.goal_name(offer)));
         }
         if plan.is_table_reader(id) {
-            let proof = tables::prove_reader(function, &it.callee);
-            generated.insert(String::from(function.name()), proof);
+            let prof = tables::prove_reader(function, &it.callee);
+            generated.insert(String::from(function.name()), prof);
         }
         if it.callee.has_second_contract() {
             seconds.push(function.goal_name(Offer::Io));
@@ -222,10 +222,10 @@ pub fn cite_proofs(
     for it in &link::described_statics(plan, selected) {
         let (id, name) = (it.id(), String::from(it.name()));
         if plan.has_cells(id) {
-            let proof = cells::prove(plan, it, headers.locations.get(&id).copied(), &mut theorems);
-            generated.insert(name.clone(), proof);
-        } else if let Some(proof) = tables::prove_static(plan, it) {
-            generated.insert(name.clone(), proof);
+            let prof = cells::prove(plan, it, headers.locations.get(&id).copied(), &mut theorems);
+            generated.insert(name.clone(), prof);
+        } else if let Some(prof) = tables::prove_static(plan, it) {
+            generated.insert(name.clone(), prof);
         }
 
         let described = Term::project(plan.static_item(it), "mir");
@@ -247,8 +247,8 @@ pub fn cite_proofs(
 
     for it in &shapes::all_in(plan, &selected.mir) {
         let location = headers.locations.get(&it.id()).copied();
-        if let Some(proof) = shapes::prove(plan.krate(), it, location, &mut theorems) {
-            generated.insert(it.name(), proof);
+        if let Some(prof) = shapes::prove(plan.krate(), it, location, &mut theorems) {
+            generated.insert(it.name(), prof);
         }
         names.push((it.id(), it.name()));
     }
@@ -270,12 +270,12 @@ pub fn cite_proofs(
     }
 
     for (id, name) in &names {
-        // A theorem that cites an author's proof takes every hidden part that the proof is offered.
+        // A theorem that cites an author's prof takes every hidden part that the prof is offered.
         let answer = format!("{name}-by_hand");
-        let by_hand = Library::Proofs.cite(plan.krate(), &answer);
-        let proof = match generated.remove(name) {
-            Some(proof) if claims.functions.contains(id) || !written.contains(&answer) => proof,
-            Some(proof) => Term::OrElse(Box::new(by_hand), Box::new(proof)),
+        let by_hand = Library::Profs.cite(plan.krate(), &answer);
+        let prof = match generated.remove(name) {
+            Some(prof) if claims.functions.contains(id) || !written.contains(&answer) => prof,
+            Some(prof) => Term::OrElse(Box::new(by_hand), Box::new(prof)),
             None => by_hand,
         };
         let mut goal = Library::Goals.cite(plan.krate(), name);
@@ -290,7 +290,7 @@ pub fn cite_proofs(
         theorems.define_opaque(
             name,
             plan.for_any(&plan.opaque_below(*id), in_any_setting(goal)),
-            proof,
+            prof,
             location,
         );
     }
@@ -308,14 +308,14 @@ fn location_of(plan: &Plan<'_>, headers: &Headers, id: base::ItemId) -> Option<a
     headers.locations.get(&written).copied()
 }
 
-/// A proof of `OthersGoal`, which has seven binders.
+/// A prof of `OthersGoal`, which has seven binders.
 #[never_panics]
 fn no_other_conjuncts() -> Term {
-    let mut proof = linking("no_rest");
+    let mut prof = linking("no_rest");
     for _ in 0..7usize {
-        proof = Term::lambda("_", proof);
+        prof = Term::lambda("_", prof);
     }
-    proof
+    prof
 }
 
 /// At another type, a description could freeze what the source shares, or contradict a clause about it.

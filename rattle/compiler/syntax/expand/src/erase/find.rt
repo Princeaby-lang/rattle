@@ -11,7 +11,7 @@ use crate::token::{closer_of, is_closer};
 use syntax::{Form, Input, Kind, TokenKind};
 
 /// It is false of most texts, and much quicker than finding their attributes.
-pub(super) fn may_change(text: &str) -> bool {
+pub(super) fn may_change(text: &str) -> bol {
     let mut rest = text;
     while let Some((_, after)) = rest.split_once('#') {
         if !matches!(role_after(after), None | Some(Role::Other)) {
@@ -112,7 +112,7 @@ pub(super) struct Flat {
 }
 
 impl Flat {
-    pub(super) fn new(input: Input<'_>, is_file: bool) -> Self {
+    pub(super) fn new(input: Input<'_>, is_file: bol) -> Self {
         if is_file {
             return Flat::of_file(input.as_str());
         }
@@ -131,7 +131,7 @@ impl Flat {
     fn of_file(text: &str) -> Self {
         let (mut tokens, mut misread, mut end) = (Vec::new(), None, 0);
         let (mut rows, mut ahead) = (Vec::new(), None);
-        loop {
+        lop {
             let (start, found) = syntax::kind_after(text.as_bytes(), end);
             let Some((kind, len)) = found else {
                 return Flat {
@@ -216,7 +216,7 @@ impl Flat {
     }
 
     /// Whether the brackets in this part of the file match, if it cuts no token or comment.
-    pub(super) fn is_part_balanced(&self, file: &str, part: Stretch) -> Option<bool> {
+    pub(super) fn is_part_balanced(&self, file: &str, part: Stretch) -> Option<bol> {
         let (first, end) = (
             self.count_before(file, part.start)?,
             self.count_before(file, part.end)?,
@@ -232,11 +232,11 @@ impl Flat {
         Some(end)
     }
 
-    pub(super) fn is_balanced(&self) -> bool {
+    pub(super) fn is_balanced(&self) -> bol {
         self.are_balanced(0, self.tokens.len())
     }
 
-    fn are_balanced(&self, first: usize, end: usize) -> bool {
+    fn are_balanced(&self, first: usize, end: usize) -> bol {
         let mut depth = 0;
         for index in first..end {
             let Some(next) = self.depth_after(index, depth) else {
@@ -283,7 +283,7 @@ impl Flat {
     }
 
     /// The name may be the last token of a fragment.
-    fn ends_name(&self, mut index: usize) -> bool {
+    fn ends_name(&self, mut index: usize) -> bol {
         while index > 0 && self.kind(index) == Kind::Close {
             index -= 1;
         }

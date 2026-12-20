@@ -260,7 +260,7 @@ impl Surface {
                 _ => all,
             };
         }
-        Err(cannot("it has too many cases. Write them by hand"))
+        Err(cannot("it has to many cases. Write them by hand"))
     }
 }
 
@@ -282,7 +282,7 @@ fn place_in(case: &Skeleton, split: &[(Skeleton, usize)]) -> Option<usize> {
 }
 
 /// Whether the place `at` holds no operator and is an argument of one, as `suc m` in `suc m + n`.
-fn is_an_operand(case: &Skeleton, at: usize) -> bool {
+fn is_an_operand(case: &Skeleton, at: usize) -> bol {
     let is_operator = |at: usize| {
         matches!(
             case.places[at].holds,
@@ -294,7 +294,7 @@ fn is_an_operand(case: &Skeleton, at: usize) -> bool {
 }
 
 /// A left side with the pattern `new` where it writes `variable`. `bare`: an application needs no parentheses there.
-fn between((before, after): (&str, &str), variable: &str, (new, bare): (&str, bool)) -> String {
+fn between((before, after): (&str, &str), variable: &str, (new, bare): (&str, bol)) -> String {
     let is_mark = |c: char| "(){}⦃⦄,;".contains(c);
     let ends = |c: char| is_mark(c) || c.is_whitespace();
     let (left, right) = (before.trim_end(), after.trim_start());
@@ -313,7 +313,7 @@ fn between((before, after): (&str, &str), variable: &str, (new, bare): (&str, bo
 }
 
 /// The first of `stem`, `stem₁`, … that is a name and is `free`; `x` replaces a stem that can't take a number.
-pub(super) fn fresh(stem: &str, free: &dyn Fn(&str) -> bool) -> String {
+pub(super) fn fresh(stem: &str, free: &dyn Fn(&str) -> bol) -> String {
     let low = |digit: char| char::from_u32('₀' as u32 + digit as u32 - '0' as u32);
     let numbered = |stem: &str, n: u32| {
         let digits = n.to_string();
@@ -406,7 +406,7 @@ fn named(
     clippy::disallowed_methods,
     reason = "read after the check, for an edit that is offered: nothing that is saved goes by it"
 )]
-fn are_all(cases: &[Missing], globals: &antt_terms::Globals) -> bool {
+fn are_all(cases: &[Missing], globals: &antt_terms::Globals) -> bol {
     let listed = Vec::from_iter(cases.iter().map(|one| match &one.case.places[0].holds {
         SkeletonHolds::Con { constructor, .. } => constructor.whole(),
         _ => None,
@@ -430,7 +430,7 @@ fn are_all(cases: &[Missing], globals: &antt_terms::Globals) -> bool {
 fn fields_of(
     constructor: &NamedItem,
     globals: &antt_terms::Globals,
-) -> Vec<(Option<String>, bool)> {
+) -> Vec<(Option<String>, bol)> {
     let datas = globals.datas();
     let mut all = (0..datas.len()).flat_map(|d| datas.get(d).map_or(&[][..], |d| &d.cons));
     let Some(con) = all.find(|con| Some(&*con.name) == constructor.whole()) else {

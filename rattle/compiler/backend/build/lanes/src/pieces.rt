@@ -16,7 +16,7 @@ use codegen::{
     Scratch, Unit, Wanted, draft_piece,
 };
 use evidence::{Claim, Proved};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use x64_backend::generic_callees;
@@ -28,13 +28,13 @@ pub fn each_crate<B: ProvedBackend + Send + Drop>(
     parts: &[Arc<Unit>],
     context: &Context,
     backends: &mut Vec<B>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Piece>, BuildError>
     requires never_panics { (call : _) → (it : _) → (id : _) → (function : _) → (layouts : _) → (signatures : _) → B-ProvedBackend.compile_proved-allows call it id function layouts signatures panic → ⊥ }
     ensures { IfOk result (λ it. Every IsPiece it) }
 {
-    let drafts = drafts(parts, context, backends, pool)?;
-    Ok(finish(drafts, &Wanted::all(), pool))
+    let drafts = drafts(parts, context, backends, pol)?;
+    Ok(finish(drafts, &Wanted::all(), pol))
 }
 
 /// With only the thunks and recipes that these parts need.
@@ -43,14 +43,14 @@ pub fn whole_program<B: ProvedBackend + Send + Drop>(
     copies: &[ItemId],
     context: &Context,
     backends: &mut Vec<B>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Piece>, BuildError>
     requires never_panics { (call : _) → (it : _) → (id : _) → (function : _) → (layouts : _) → (signatures : _) → B-ProvedBackend.compile_proved-allows call it id function layouts signatures panic → ⊥ }
     ensures { IfOk result (λ it. Every IsPiece it) }
 {
-    let drafts = drafts(parts, context, backends, pool)?;
-    let wanted = reached(&drafts, copies, pool);
-    Ok(finish(drafts, &wanted, pool))
+    let drafts = drafts(parts, context, backends, pol)?;
+    let wanted = reached(&drafts, copies, pol);
+    Ok(finish(drafts, &wanted, pol))
 }
 
 /// The same, with what they need, which other code may have to supply.
@@ -59,14 +59,14 @@ pub fn with_wanted<B: ProvedBackend + Send + Drop>(
     copies: &[ItemId],
     context: &Context,
     backends: &mut Vec<B>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Piece>, Wanted), BuildError>
     requires never_panics { (call : _) → (it : _) → (id : _) → (function : _) → (layouts : _) → (signatures : _) → B-ProvedBackend.compile_proved-allows call it id function layouts signatures panic → ⊥ }
     ensures { IfOk result (λ it. Every IsPiece it.0) }
 {
-    let drafts = drafts(parts, context, backends, pool)?;
-    let wanted = reached(&drafts, copies, pool);
-    let pieces = finish(drafts, &wanted, pool);
+    let drafts = drafts(parts, context, backends, pol)?;
+    let wanted = reached(&drafts, copies, pol);
+    let pieces = finish(drafts, &wanted, pol);
     Ok((pieces, wanted))
 }
 
@@ -75,14 +75,14 @@ fn drafts<B: ProvedBackend + Send + Drop>(
     parts: &[Arc<Unit>],
     context: &Context,
     backends: &mut Vec<B>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Drafts>, BuildError>
     requires never_panics { (call : _) → (it : _) → (id : _) → (function : _) → (layouts : _) → (signatures : _) → B-ProvedBackend.compile_proved-allows call it id function layouts signatures panic → ⊥ }
 {
     let count = if !backends.is_empty() {
         backends.len()
     } else {
-        pool.threads()
+        pol.threads()
     };
     let queue = Queue::largest_first(parts);
     let turns: Vec<usize> = (0..count.min(queue.turns())).collect();
@@ -90,7 +90,7 @@ fn drafts<B: ProvedBackend + Send + Drop>(
     let mut all = Vec::new();
     all.append(backends);
     let spare = Mutex::new(all);
-    let results = pool.map(
+    let results = pol.map(
         &turns,
         |_turn: &usize|
             panics_only_if { (call : _) × (it : _) × (id : _) × (function : _) × (layouts : _) × (signatures : _) × B-ProvedBackend.compile_proved-allows call it id function layouts signatures panic }
@@ -100,7 +100,7 @@ fn drafts<B: ProvedBackend + Send + Drop>(
 
     let mut outcomes = parallel::concat(results);
     outcomes.sort_unstable_by_key(|it| it.position);
-    let lanes = pool.threads().saturating_mul(LANES_PER_THREAD);
+    let lanes = pol.threads().saturating_mul(LANES_PER_THREAD);
     in_lanes(outcomes, parts.len().div_ceil(lanes.max(1)))
 }
 
@@ -118,21 +118,21 @@ fn in_lanes(outcomes: Vec<Outcome>, size: usize) -> Result<Vec<Drafts>, BuildErr
     Ok(lanes)
 }
 
-fn reached(lanes: &[Drafts], copies: &[ItemId], pool: &Pool) -> Wanted {
+fn reached(lanes: &[Drafts], copies: &[ItemId], pol: &Pol) -> Wanted {
     let mut all = Vec::new();
     'lanes: for lane in lanes {
         'drafts: for draft in lane {
             all.push(draft.get());
         }
     }
-    let mut roots = copies.to_vec();
-    'needs: for mut needs in pool.map(&all, |draft: &&Draft| draft.needs()) {
-        roots.append(&mut needs);
+    let mut rots = copies.to_vec();
+    'needs: for mut needs in pol.map(&all, |draft: &&Draft| draft.needs()) {
+        rots.append(&mut needs);
     }
-    Wanted::reached_from(&all, roots)
+    Wanted::reached_from(&all, rots)
 }
 
-fn finish<level l>(lanes: Vec<Drafts>, wanted: &Wanted, pool: &Pool) -> Vec<Piece>
+fn finish<level l>(lanes: Vec<Drafts>, wanted: &Wanted, pol: &Pol) -> Vec<Piece>
 where
     l >= 1,
     logic l
@@ -142,7 +142,7 @@ where
     for lane in lanes {
         held.push(Mutex::new(lane));
     }
-    joined(pool.map(&held, |lane| finish_lane(lane, wanted)))
+    joined(pol.map(&held, |lane| finish_lane(lane, wanted)))
 }
 
 /// What is proved of a piece is above `Type 0`, so it has to leave its thread inside the value.

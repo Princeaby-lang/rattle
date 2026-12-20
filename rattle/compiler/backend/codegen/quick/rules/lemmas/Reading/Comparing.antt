@@ -39,21 +39,21 @@ from RattleDenotation.Context use Action, as_usize
 from RattleDenotation.Denotation use Flow, finish_with, run_action, run_transfer
 use RattleDenotation.Expressions
 from RattleDenotation.Operations use on_memory
-from RattleFunction.Proofs.Frame use Grows, grows_reflexive
+from RattleFunction.Profs.Frame use Grows, grows_reflexive
 from RattleIntegers.Integer use pos
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use read_number
 from RattleLanguage.MemoryOp use load
 from RattleLanguage.Operators use ordering
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Operand, Ty, compare_bytes, i8
 from RattleLanguage.Target use big_endian
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use length
 from std.List use List, [], ◌∷◌
@@ -161,7 +161,7 @@ mod _ (it : Run) where
               λ _ _. Gives 0 image later
 
     mod _ (within : IsWithin it made scope × IsWithin it more scope)
-        (has_room : made.objects ≤ length it.program.objects) (ignores : IgnoresSteps it Gives)
+        (has_rom : made.objects ≤ length it.program.objects) (ignores : IgnoresSteps it Gives)
         (points : Points (this it).mid) (rest : Flow → Computation) (known : Known) (now : MirState)
         (settled : IsSettled it scope known now) where
       abbrev finish : Value → Computation
@@ -231,7 +231,7 @@ mod _ (it : Run) where
         compares first second size own = as_tree (node-bind _ finish) (
             knowing _ (λ _ _ shows. (shows, tt))
               (finds_by_moving it scope _ within.0 settled (λ _ _ shows _. shows) own.prepares
-                points scope (λ _ _ _. Unit) (within.0.depth, has_room) (λ _ _ _ _ _ _ _ _. tt)
+                points scope (λ _ _ _. Unit) (within.0.depth, has_rom) (λ _ _ _ _ _ _ _ _. tt)
                 settled (λ _ _ _. tt)
                 λ _ start is_later still (_, same).
                   let stays : Grows (setting it.call) now.memory start.memory
@@ -301,7 +301,7 @@ mod _ (it : Run) where
             from to
             (run_reserved (reader_of it) (Syntax.bulk target compare_bytes sources))
             anywhere Gives
-    secures_order sources left within has_room (is_free, among) ignores does = record {
+    secures_order sources left within has_rom (is_free, among) ignores does = record {
       runs = λ points rest known now settled continues.
           let read = traverse (Expressions.read it.context known.locals) sources in
           let less = with_loans known left in
@@ -310,7 +310,7 @@ mod _ (it : Run) where
             λ transfer found.
               let (values, are_read, transfers) = bind_found read _ found in
               as_tree (bind_assoc _ _ rest) (
-                by_values within has_room ignores points rest known now settled
+                by_values within has_rom ignores points rest known now settled
                   (λ value ty image later (typed, is_image) (is_later, still).
                     knowing _
                       (λ regs bytes ((agrees, has), given). ((agrees,

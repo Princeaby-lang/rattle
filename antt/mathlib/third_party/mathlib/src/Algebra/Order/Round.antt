@@ -5,7 +5,7 @@
 --
 -- # Rounding
 --
--- This file defines the `round` function, which uses the `floor` or `ceil` function to round a
+-- This file defines the `round` function, which uses the `flor` or `ceil` function to round a
 -- number to the nearest integer.
 --
 -- ## Main Definitions
@@ -52,9 +52,9 @@ from mathlib.Algebra.GroupWithZero.Units.Basic use div_self
 from mathlib.Algebra.GroupWithZero.Units.Lemmas use map-inv₀
 from mathlib.Algebra.NeZero use two-ne-zero
 from mathlib.Algebra.Order.Field.Basic use min-div-div_right
-from mathlib.Algebra.Order.Floor.Defs use
-    FloorRing, FloorRing-to_floor_semiring, FloorSemiring-char_zero,
-    FloorSemiring-zero_le_one_class, ⌈◌⌉, ⌊◌⌋
+from mathlib.Algebra.Order.Flor.Defs use
+    FlorRing, FlorRing-to_flor_semiring, FlorSemiring-char_zero,
+    FlorSemiring-zero_le_one_class, ⌈◌⌉, ⌊◌⌋
 from mathlib.Algebra.Order.Group.Abs use abs-eq-neg_self, abs-eq_self, abs-sub-le_iff
 from mathlib.Algebra.Order.Group.Nat use Nat-canonically_ordered_add, Nat-ordered_sub
 from mathlib.Algebra.Order.Group.Unbundled.Abs use abs-sub_comm, abs-zero, ∣◌∣
@@ -136,19 +136,19 @@ use std.Logic.Iff
 pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntDivModLemmas use mul-add-ediv_left
   pub from mathlib.Algebra.Arithmetic.IntOrder use le-sub-one_iff
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use ceil, floor, floor-le, floor-lt, fract, le-floor
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      abs-fract, abs-one-sub-fract, cast-mul-floor-div_cancel_of_pos, ceil-add-int_cast,
-      ceil-eq-floor-add-one_iff_not_mem, ceil-eq_iff, ceil-int_cast, ceil-int_cast-add,
-      ceil-sub_self_eq, floor-add-fract, floor-add-int_cast, floor-add-one, floor-eq-zero_iff,
-      floor-eq_iff, floor-int_cast, floor-int_cast-add, floor-one, floor-zero, fract-add-floor,
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use ceil, flor, flor-le, flor-lt, fract, le-flor
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      abs-fract, abs-one-sub-fract, cast-mul-flor-div_cancel_of_pos, ceil-add-int_cast,
+      ceil-eq-flor-add-one_iff_not_mem, ceil-eq_iff, ceil-int_cast, ceil-int_cast-add,
+      ceil-sub_self_eq, flor-add-fract, flor-add-int_cast, flor-add-one, flor-eq-zero_iff,
+      flor-eq_iff, flor-int_cast, flor-int_cast-add, flor-one, flor-zero, fract-add-flor,
       fract-add-int_cast, fract-div-nat_cast-eq-div-nat_cast-mod, fract-fract, fract-int_cast-add,
-      fract-lt-one, fract-one, fract-zero, fract_nonneg, lt-floor-add-one, map-floor,
-      mul-fract-eq-one_iff_exists_int, self_sub-floor, sub-one-lt-floor
+      fract-lt-one, fract-one, fract-zero, fract_nonneg, lt-flor-add-one, map-flor,
+      mul-fract-eq-one_iff_exists_int, self_sub-flor, sub-one-lt-flor
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-le
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul
   pub from mathlib.Algebra.Ring.Int.Parity.Int use Even-or-Odd
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use mul-ediv_cancel_left
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use mul-ediv_cancel_left
   pub from mathlib.Data.Int.Cast.Basic.Int use
       cast-add, cast-nat_cast, cast-neg, cast-of_nat, cast-one, cast-sub, cast-zero
   unfoldable pub from mathlib.Base.Int.Int use computes
@@ -163,7 +163,7 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use Ico, mem-Ico
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
 
-mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
+mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
   -- ### Round
 
   -- `round x` rounds `x` to the nearest integer, breaking ties toward positive infinity.
@@ -176,51 +176,51 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
   unfolding round
   round-zero = rw (Int.fract-zero, mul-zero (# 2),
       ite-eq_left {h = oα.to_decidable_lt 𝟘 𝟙} (zero-lt-one ⦃h = NeZero.char_zero_one⦄),
-      Int.floor-zero)
+      Int.flor-zero)
 
   pub round-one : round 𝟙 ≡ 𝟙
   unfolding round
   round-one =
       ite-eq_left (rw (Int.fract-one, mul-zero (# 2)) (zero-lt-one ⦃h = NeZero.char_zero_one⦄))
         {e = ⌈◌⌉ 𝟙}
-      ∙ Int.floor-one
+      ∙ Int.flor-one
 
   pub round-nat_cast : (n : ℕ) → round (ℕ↑ {R = α} n) ≡ ↑ℤ n
   unfolding round
   round-nat_cast n =
-      rw (← Int.cast-nat_cast {R = α} n, Int.floor-int_cast, Int.ceil-int_cast, ite_self {α = ℤ})
+      rw (← Int.cast-nat_cast {R = α} n, Int.flor-int_cast, Int.ceil-int_cast, ite_self {α = ℤ})
 
   pub round-of_nat : (n : ℕ) ⦃altn : AtLeastTwo n⦄ → round (ℕ↑ n) ≡ ℕ↑ n
   round-of_nat n = round-nat_cast _
 
   pub round-int_cast : (n : ℤ) → round (ℤ↑ {R = α} n) ≡ n
   unfolding round
-  round-int_cast n = rw (Int.floor-int_cast, Int.ceil-int_cast, ite_self)
+  round-int_cast n = rw (Int.flor-int_cast, Int.ceil-int_cast, ite_self)
 
-  -- Formula for `round` in terms of `Int.floor`, a version that works over any ring.
+  -- Formula for `round` in terms of `Int.flor`, a version that works over any ring.
   pub round-eq-div : ⦃sorα : IsStrictOrderedRing α⦄ (x : α) → round x ≡ (⌊ # 2 * x ⌋ + 𝟙) / # 2
   unfolding Int.computes round
   round-eq-div x =
       let f0 = Int.fract_nonneg x in
       let f1 = Int.fract-lt-one x in
-      rw (← Int.floor-add-fract x, Int.fract-int_cast-add, Int.fract-fract,
-          Int.floor-int_cast-add {R = α}, mul-add {R = α}, ← Int.cast-of_nat {R = α} 2,
-          ← Int.cast-mul {α = α} (# 2) ⌊ x ⌋, Int.floor-int_cast-add {R = α},
+      rw (← Int.flor-add-fract x, Int.fract-int_cast-add, Int.fract-fract,
+          Int.flor-int_cast-add {R = α}, mul-add {R = α}, ← Int.cast-of_nat {R = α} 2,
+          ← Int.cast-mul {α = α} (# 2) ⌊ x ⌋, Int.flor-int_cast-add {R = α},
           Int.ceil-int_cast-add {R = α}, add_assoc {G = ℤ} _, Int.mul-add-ediv_left _ _ two-ne-zero,
           Int.cast-of_nat {R = α} 2)
         (by_em (# 2 * Int.fract x < 𝟙)
           (λ h.
-            let a : ⌊ Int.fract x ⌋ ≡ # 0 = Int.floor-eq-zero_iff.1 (Set.mem-Ico.1 (f0, f1)) in
+            let a : ⌊ Int.fract x ⌋ ≡ # 0 = Int.flor-eq-zero_iff.1 (Set.mem-Ico.1 (f0, f1)) in
             let b : ⌊ # 2 * Int.fract x ⌋ ≡ # 0 =
-              Int.floor-eq-zero_iff.1
+              Int.flor-eq-zero_iff.1
                 (Set.mem-Ico.1 ((mul_nonneg_iff_of_pos_left Nat.of_nat-pos).1 f0, h)) in
             ◌∙◌ {b = ⌊ x ⌋ + ⌊ Int.fract x ⌋}
               (ite-eq_left h
-                {e = mathlib.Core.Prelude.has_hadd.hadd (Int.floor x) (Int.ceil (Int.fract x))})
+                {e = mathlib.Core.Prelude.has_hadd.hadd (Int.flor x) (Int.ceil (Int.fract x))})
               (rw (a, b) refl))
           λ h.
             let g = not-lt.0 h in
-            let H : ⌊ # 2 * Int.fract x ⌋ ≡ # 1 = Int.floor-eq_iff.1 (
+            let H : ⌊ # 2 * Int.fract x ⌋ ≡ # 1 = Int.flor-eq_iff.1 (
               rw (Int.cast-one {R = α}, ← two-mul {α = α} 𝟙, mul-one {M = α} (# 2))
                 (g, (mul-lt_iff_lt-one_right Nat.of_nat-pos).1 f1)) in
             let hf : 𝟘 < Int.fract x = suppose_not λ n. h (
@@ -232,7 +232,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
               Int.ceil-eq_iff.1 (rw (Int.cast-one, sub_self _) (hf, le_of_lt f1)) in
             ◌∙◌ {b = ⌊ x ⌋ + ⌈ Int.fract x ⌉}
               (ite-eq_right (λ a. h (dec a))
-                {t = mathlib.Core.Prelude.has_hadd.hadd (Int.floor x) (Int.floor (Int.fract x))})
+                {t = mathlib.Core.Prelude.has_hadd.hadd (Int.flor x) (Int.flor (Int.fract x))})
               (rw (H, C) refl))
 
   -- Away from the points with fractional part `𝟙 / # 2`, `round x ≡ ⌈ # 2 * x ⌉ / # 2`.
@@ -262,16 +262,16 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
                 let e : # 2 * x ≡ # 2 * ℤ↑ m + 𝟙 = rw (← out_eq hm', Int.cast-add {R = α},
                   Int.cast-mul {α = α}, Int.cast-of_nat {R = α} 2, Int.cast-one {R = α}) in
                 absurd (hx ((Int.mul-fract-eq-one_iff_exists_int (one-lt-two)).1 (∣ (m, e) ∣₁)))))
-        λ hx'. rw (round-eq-div, (Int.ceil-eq-floor-add-one_iff_not_mem _).1 hx')
+        λ hx'. rw (round-eq-div, (Int.ceil-eq-flor-add-one_iff_not_mem _).1 hx')
 
   pub round-add-int_cast :
       ⦃sorα : IsStrictOrderedRing α⦄ (x : α) (y : ℤ) → round (x + ℤ↑ y) ≡ round x + y
   unfolding round
   round-add-int_cast x y =
-      rw (Int.fract-add-int_cast x y, Int.floor-add-int_cast x y, Int.ceil-add-int_cast x y)
+      rw (Int.fract-add-int_cast x y, Int.flor-add-int_cast x y, Int.ceil-add-int_cast x y)
         (sym (apply_ite₂ ◌+◌ (# 2 * Int.fract x <ᵖ 𝟙) ⌊ x ⌋ ⌈ x ⌉ y y) ∙ ap (◌+◌ _) (ite_self y))
 
-mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄
+mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄
     ⦃sorα : IsStrictOrderedRing α⦄ where
   pub round-add-one : (a : α) → round (a + 𝟙) ≡ round a + 𝟙
   round-add-one a = rw (← Int.cast-one ⦃gR = Ring.to_add_group_with_one⦄, round-add-int_cast)
@@ -282,7 +282,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
       ∙ round-add-int_cast x (- y)
       ∙ sym (sub-eq-add-neg (round x) y)
 
-mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄
+mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄
     ⦃sorα : IsStrictOrderedRing α⦄ where
   pub round-sub-one : (a : α) → round (a - 𝟙) ≡ round a - 𝟙
   round-sub-one a = rw (← Int.cast-one, round-sub-int_cast)
@@ -318,7 +318,7 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
   abs-sub-round-eq-min x = rw (min_def_lt (Int.fract x) (𝟙 - Int.fract x)) (
       by_em (El (# 2 * Int.fract x <ᵖ 𝟙))
         (λ h.
-          rw (ite-eq_left (e.1 h), ite-eq_left h, Int.self_sub-floor {R = α}, Int.abs-fract) refl)
+          rw (ite-eq_left (e.1 h), ite-eq_left h, Int.self_sub-flor {R = α}, Int.abs-fract) refl)
         λ n.
           rw (ite-eq_right λ z. n (e.0 z), ite-eq_right n,
               abs-sub_comm {α = α} x (mathlib.Base.Notation.int_cast (⌈ x ⌉)),
@@ -337,18 +337,18 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
           (λ hx.
             or_inl
               let e : x - ℤ↑ z ≡ Int.fract x + (ℤ↑ ⌊ x ⌋ - ℤ↑ z) =
-                  rw (← add-sub_assoc, Int.fract-add-floor x) refl in
+                  rw (← add-sub_assoc, Int.fract-add-flor x) refl in
                 rw (abs-eq_self.1 (sub_nonneg.1 hx), e)
                   ((le-add_iff_nonneg_right
                       ⦃alrlα = mathlib.Algebra.Order.Monoid.Unbundled.Defs.AddGroup.to_add_left_reflect_le⦄
                       (Int.fract x)).1
                     (sub_nonneg.1
-                      ((Int.cast-le {R = α} ⦃h = NeZero.char_zero_one⦄).1 (Int.le-floor.1 hx)))))
+                      ((Int.cast-le {R = α} ⦃h = NeZero.char_zero_one⦄).1 (Int.le-flor.1 hx)))))
           λ hx.
             or_inr
               let e : - (x - ℤ↑ z) ≡ (ℤ↑ z - ℤ↑ ⌊ x ⌋) + - Int.fract x =
                   rw (← neg-sub {α = α} (ℤ↑ ⌊ x ⌋) (ℤ↑ z), ← neg-add,
-                      add_comm {G = α} (ℤ↑ ⌊ x ⌋ - ℤ↑ z), ← add-sub_assoc, Int.fract-add-floor x)
+                      add_comm {G = α} (ℤ↑ ⌊ x ⌋ - ℤ↑ z), ← add-sub_assoc, Int.fract-add-flor x)
                     refl in
                 let hn : x - ℤ↑ z ≤ 𝟘 =
                   sub_nonneg.0
@@ -359,10 +359,10 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : Li
                       le-sub_comm.0 (
                         rw (Int.cast-sub z (# 1), Int.cast-one) at
                           ((Int.cast-le {R = α} ⦃h = NeZero.char_zero_one⦄).1
-                            (Int.le-sub-one_iff.1 (Int.floor-lt.1 hx)))))))))
+                            (Int.le-sub-one_iff.1 (Int.flor-lt.1 hx)))))))))
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : LinearOrder α⦄
-    ⦃sorα : IsStrictOrderedRing α⦄ ⦃rα : FloorRing α⦄ where
+    ⦃sorα : IsStrictOrderedRing α⦄ ⦃rα : FlorRing α⦄ where
   pub round-eq : (x : α) → round x ≡ ⌊ x + 𝟙 / # 2 ⌋
   round-eq x =
       let hn : (# 0) < (# 2) = omega (nat_arith, int_arith) in
@@ -372,14 +372,14 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : L
         ∙ ap (# 2 * x +◌)
             (ap (# 2 *◌) (one-div (# 2)) ∙ mul-inv_cancel₀ (OfNat.of_nat-ne-zero 2))) in
       round-eq-div x
-      ∙ ap (λ z. z / # 2) (sym (Int.floor-add-one (# 2 * x)) ∙ ap ⌊◌⌋ e)
-      ∙ Int.cast-mul-floor-div_cancel_of_pos hn (x + 𝟙 / # 2)
+      ∙ ap (λ z. z / # 2) (sym (Int.flor-add-one (# 2 * x)) ∙ ap ⌊◌⌋ e)
+      ∙ Int.cast-mul-flor-div_cancel_of_pos hn (x + 𝟙 / # 2)
 
   pub round-eq_iff :
       {x : α} {n : ℤ} → round x ≡ n ↔ x ∈ Set.Ico (ℤ↑ {R = α} n - 𝟙 / # 2) (ℤ↑ n + 𝟙 / # 2)
   round-eq_iff {x} {n} =
       rw (round-eq x)
-        (Iff.trans Int.floor-eq_iff (Iff.trans (and_congr h1 h2) (Iff.symm Set.mem-Ico)))
+        (Iff.trans Int.flor-eq_iff (Iff.trans (and_congr h1 h2) (Iff.symm Set.mem-Ico)))
     where
       h1 : ℤ↑ n ≤ x + 𝟙 / # 2 ↔ ℤ↑ n - 𝟙 / # 2 ≤ x
       h1 = (λ h. linarith (over_field α ⨾ h) (reify terms) found tt,
@@ -407,8 +407,8 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : L
   pub abs-sub-round : (x : α) → ∣ x - ℤ↑ (round x) ∣ ≤ 𝟙 / # 2
   abs-sub-round x = rw round-eq (
       abs-sub-le_iff.1
-        (linarith (over_field α ⨾ Int.lt-floor-add-one (x + 𝟙 / # 2)) (reify terms) found tt,
-          linarith (over_field α ⨾ Int.floor-le (x + 𝟙 / # 2)) (reify terms) found tt))
+        (linarith (over_field α ⨾ Int.lt-flor-add-one (x + 𝟙 / # 2)) (reify terms) found tt,
+          linarith (over_field α ⨾ Int.flor-le (x + 𝟙 / # 2)) (reify terms) found tt))
 
   pub abs-sub-round-div-nat_cast-eq : {m n : ℕ}
       → ∣ ℕ↑ {R = α} m / ℕ↑ n - ℤ↑ (round (ℕ↑ {R = α} m / ℕ↑ n)) ∣
@@ -427,23 +427,23 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Field α⦄ ⦃oα : L
   pub sub-half-lt-round : (x : α) → x - 𝟙 / # 2 < ℤ↑ (round x)
   sub-half-lt-round x =
       rw (round-eq, by_field {s = x - 𝟙 / # 2} {t = x + 𝟙 / # 2 - 𝟙} (reify terms) tt)
-        (Int.sub-one-lt-floor (x + 𝟙 / # 2))
+        (Int.sub-one-lt-flor (x + 𝟙 / # 2))
 
   pub round-le-add-half : (x : α) → ℤ↑ (round x) ≤ x + 𝟙 / # 2
-  round-le-add-half x = rw (round-eq x) (Int.floor-le _)
+  round-le-add-half x = rw (round-eq x) (Int.flor-le _)
 
 pub mod Int where
   pub map-round {ℓ κ μ} :
       {F : Type ℓ} ⦃cF : Coded F⦄ {α : Type κ} ⦃cα : Coded α⦄ {β : Type μ} ⦃cβ : Coded β⦄
       ⦃fα : Field α⦄ ⦃oα : LinearOrder α⦄ ⦃sorα : IsStrictOrderedRing α⦄ ⦃fβ : Field β⦄
-      ⦃oβ : LinearOrder β⦄ ⦃sorβ : IsStrictOrderedRing β⦄ ⦃rα : FloorRing α⦄ ⦃rβ : FloorRing β⦄
+      ⦃oβ : LinearOrder β⦄ ⦃sorβ : IsStrictOrderedRing β⦄ ⦃rα : FlorRing α⦄ ⦃rβ : FlorRing β⦄
       ⦃flF : FunLike F α β⦄ ⦃rhF : RingHomClass F α β⦄ (f : F) (hf : StrictMono ⟦ f ⟧⟨ flF ⟩)
       (a : α)
       → round (⟦ f ⟧⟨ flF ⟩ a) ≡ round a
   map-round {α} f hf a =
       let t : α = # 2 in
       rw (round-eq, round-eq, one-div, one-div)
-        (rw (map-add f, map-inv₀ f, map-of_nat f 2) at (map-floor f hf (a + t ⁻¹)))
+        (rw (map-add f, map-inv₀ f, map-of_nat f 2) at (map-flor f hf (a + t ⁻¹)))
 
 -- ── rulesets
 pub ruleset simps = (round-nat_cast, round-of_nat, round-add-int_cast, round-sub-int_cast,

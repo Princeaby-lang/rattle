@@ -13,7 +13,7 @@ from RattleReference.Elaboration.Places use
 from RattleReference.Names.Items use Field, a_data_type, item
 from RattleReference.Names.Queries use has_written_drop, lang_bound, variants_of
 from RattleReference.Prelude use
-    Bool, List, String, [], false, filter, find, get, get_elem?, get_or, length, lift, map, modify,
+    Bol, List, String, [], false, filter, find, get, get_elem?, get_or, length, lift, map, modify,
     none, not, numbered, pure, some, true, try_map, when, ℕ, if◌then◌else◌, ◌==◌, ◌>>=◌, ◌>>◌, ◌||◌,
     ◌∷◌
 use RattleReference.Traits.Solving
@@ -23,10 +23,10 @@ from RattleReference.Types use
     Ty, array_ty, head, mentions, of_closure, of_named, of_never, of_tuple, parts, same, substitute,
     usize
 
-abbrev pub has_trait : (name : String) → Ty → Build Bool
+abbrev pub has_trait : (name : String) → Ty → Build Bol
 has_trait name τ = get >>= λ now.
     let bound = lang_bound now.env.items name [ τ ] in
-    elim (find (λ (it : Ty × Bool). same it.0 bound) (at now.answers (type_key bound))) [
+    elim (find (λ (it : Ty × Bol). same it.0 bound) (at now.answers (type_key bound))) [
       | some it ↦ pure it.1
       | none ↦ do
         answer ← lift (Solving.holds now.env bound)
@@ -38,7 +38,7 @@ has_trait name τ = get >>= λ now.
     ]
 
 -- The types of each variant's fields that pass the test.
-abbrev pub variants_with : (Field → Bool) → Ty → Build (List (List Ty))
+abbrev pub variants_with : (Field → Bol) → Ty → Build (List (List Ty))
 variants_with test τ = get >>= λ now. elim (head τ) [
   | of_tuple ↦ pure [ parts τ ]
   | of_never ↦ pure []
@@ -74,7 +74,7 @@ fields_at place variant = do
   pure (map (λ (number, τ). project place (field variant number) τ) (numbered types))
 
 -- An enum, or a struct with a written `Drop`, is one piece until it is unpacked.
-abbrev pub needs_unpacking : Ty → Build Bool
+abbrev pub needs_unpacking : Ty → Build Bol
 needs_unpacking τ = do pure (not ((← variant_count τ) == 1) || has_written_drop (← all_items) τ)
 
 abbrev field_at : (whole : Ty) → Code.Place → (variant number : ℕ) → Ty → Build Code.Place

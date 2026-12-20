@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What admission may not refuse. `good` is any set of the crate's items that passes the tests.
+-- What admission may not refuse. `god` is any set of the crate's items that passes the tests.
 
 from Prim.Native.Nat use min, ℕ
 from Rattle.body.specs.Ranges use CanStart, HasFrame, IsInRange
@@ -14,10 +14,10 @@ from Rattle.known.specs.World use Reach
 from Rattle.known.types use items-handles-Source as Source
 from Rattle.types.specs.Checks.Declarable use IsSettledItem
 from Rattle.types.specs.Checks.Kinds use World, lifetime_count
-from Rattle.types.specs.Checks.Reachable use AreGoodLocals, HasLibrary, IsGood, or_local
+from Rattle.types.specs.Checks.Reachable use AreGodLocals, HasLibrary, IsGod, or_local
 from Rattle.types.specs.Closure.Mentions use methods_of, sort_of
 from Rattle.types.specs.Items use lang_id
-from Rattle.types.specs.Layout.Lookup use Items, item_at
+from Rattle.types.specs.Layout.Lokup use Items, item_at
 from Rattle.types.specs.Types.ItemHeader use Header
 from Rattle.types.specs.Views use has_id, real_count, world_of
 from Rattle.types.types use closed-Sort as Sort, lang-LangItem as LangItem
@@ -27,7 +27,7 @@ from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd, map_or
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from native.List use drop, get_elem?, length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, []
 from std.Logic use ◌≢◌
 from std.Option use none as None, some as Some
@@ -46,18 +46,18 @@ item_lifetimes items id of_body =
 abbrev pub inherited_from : Items → (first : ℕ × Function) → ℕ
 inherited_from items first = item_lifetimes items first.0 (length first.1.generics.lifetimes)
 
-mod _ (items : Items) (good : (id : ℕ) → Bool) (local : List Header) where
+mod _ (items : Items) (god : (id : ℕ) → Bol) (local : List Header) where
   abbrev pub reach_within : Reach
-  reach_within = record { full = world_of items local; has = or_local good local }
+  reach_within = record { full = world_of items local; has = or_local god local }
 
-  pub record IsGoodWorld : Type 0 where
+  pub record IsGodWorld : Type 0 where
     pub checked : IsTrue items.is_checked
-    pub set : IsGood items good
-    pub locals : AreGoodLocals items good local
+    pub set : IsGod items god
+    pub locals : AreGodLocals items god local
 
   -- The bodies start with the lifetimes that the first has from its item.
   pub record IsAdmissible (bodies : List (ℕ × Function)) : Type 0 where
-    pub world : IsGoodWorld
+    pub world : IsGodWorld
     pub readable : All (λ (it : ℕ × Function). CanBeRead (world_of items local) it.1) bodies
     pub reached : All (λ (it : ℕ × Function). IsReached reach_within it.1) bodies
     pub typed :
@@ -66,17 +66,17 @@ mod _ (items : Items) (good : (id : ℕ) → Bool) (local : List Header) where
           λ first. AreBodies (world_of items local) local (inherited_from items first) bodies
 
   -- What lowering asks besides.
-  pub record IsGoodView : Type 0 where
-    pub world : IsGoodWorld
-    pub library : HasLibrary items good
+  pub record IsGodView : Type 0 where
+    pub world : IsGodWorld
+    pub library : HasLibrary items god
     pub fresh :
         All (λ (item : Header). item_at items item.path.id ≡ None) (drop (real_count local) local)
 
 -- `may_await` has an entry for each body that is to be lowered.
 abbrev pub HaveStructure :
-    Items → (local : List Header) (bodies : List (ℕ × Function)) (may_await : List Bool) → Type 0
+    Items → (local : List Header) (bodies : List (ℕ × Function)) (may_await : List Bol) → Type 0
 HaveStructure items local bodies may_await =
-    (index : ℕ) (it : ℕ × Function) (awaits : Bool)
+    (index : ℕ) (it : ℕ × Function) (awaits : Bol)
     → get_elem? bodies index ≡ Some it
     → get_elem? may_await index ≡ Some awaits
     → IsStructured (world_of items local) (lang_id items) it.1 awaits
@@ -87,23 +87,23 @@ CanBeLowered items local (Source.Function it) =
 CanBeLowered items local (Source.Coroutine it) =
     HasFrame it.now × IsPlanned (world_of items local) (lang_id items) it.now
 
-pub record AreAdmissible (items : Items) (good : ℕ → Bool) (local : List Header)
+pub record AreAdmissible (items : Items) (god : ℕ → Bol) (local : List Header)
     (sources : List (ℕ × Source)) : Type 0 where
-  pub view : IsGoodView items good local
-  pub bodies : IsAdmissible items good local (functions_in sources)
+  pub view : IsGodView items god local
+  pub bodies : IsAdmissible items god local (functions_in sources)
   pub lowered : All (λ (it : ℕ × Source). CanBeLowered items local it.1) sources
 
-abbrev pub CanBeErased : Items → (good : ℕ → Bool) (id : ℕ) → Type 0
-CanBeErased items good id =
-    IsTrue (good id)
+abbrev pub CanBeErased : Items → (god : ℕ → Bol) (id : ℕ) → Type 0
+CanBeErased items god id =
+    IsTrue (god id)
     × IsSomeAnd (item_at items id) (IsSettledItem (world_of items []) (lang_id items LangItem.Drop))
 
 -- A header is lowered with those of its methods.
-pub record IsAdmissibleItem (items : Items) (good : ℕ → Bool) (id : ℕ) : Type 0 where
-  pub view : IsGoodView items good []
-  pub own : CanBeErased items good id
+pub record IsAdmissibleItem (items : Items) (god : ℕ → Bol) (id : ℕ) : Type 0 where
+  pub view : IsGodView items god []
+  pub own : CanBeErased items god id
   pub methods :
-      IfSome (item_at items id) λ item. All (CanBeErased items good) (methods_of item.kind)
+      IfSome (item_at items id) λ item. All (CanBeErased items god) (methods_of item.kind)
 
 -- One of a function's own items, which has no methods to lower with it.
 abbrev pub IsOwnItem : Items → (local : List Header) (id : ℕ) → Type 0

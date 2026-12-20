@@ -35,12 +35,12 @@ from Rattle.flat_rules.specs.Rebuilt use copies_third
 from Rattle.flat_stages.specs.Building use IsMore, is_pure
 from Rattle.mid.specs.Ops use bin, div
 from Rattle.mid.types use BinOp
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use all_below_of_forall, eqb, leb, ltb
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use all_below_of_forall, eqb, leb, ltb
 from native.Nat use add-mul
-from std.Bool use Bool, and_comm, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, and_comm, cond, false, true, ◌&&◌, ◌||◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -87,22 +87,22 @@ follows_same same it found = (it, same it found, same_word it)
 pub itself : {A : Type 0} (it : Option A) → Same it it
 itself _ _ found = found
 
-either : {A : Type 0} (test : Bool) {a b c d : Option A}
+either : {A : Type 0} (test : Bol) {a b c d : Option A}
     → Same a c
     → Same b d
     → Same (cond test a b) (cond test c d)
 either true first _ = first
 either false _ second = second
 
-pub holds : (test : Bool) → only_if test tt ≡ some tt → test ≡ true
+pub holds : (test : Bol) → only_if test tt ≡ some tt → test ≡ true
 holds true _ = refl
 holds false never = absurd (cc only never)
 
 pub guarded :
-    (test other : Bool) → (test ≡ true → other ≡ true) → Same (only_if test tt) (only_if other tt)
+    (test other : Bol) → (test ≡ true → other ≡ true) → Same (only_if test tt) (only_if other tt)
 guarded test _ implies _ found = rw (implies (holds test found))
 
-pub both : (x y : Bool) → x && y ≡ true → (x ≡ true) × (y ≡ true)
+pub both : (x y : Bol) → x && y ≡ true → (x ≡ true) × (y ≡ true)
 both _ _ hold = grind_qf only hold
 
 -- ## Words
@@ -135,7 +135,7 @@ low_part_more width {less} {more} has =
       (λ i early inside. rw (in_low_part width i more unknown early) (bytes_of has i inside))
       λ _ _ _. covers_unknown _
 
-pub widened_more : (width : ℕ) (is_signed : Bool) {less more : Word}
+pub widened_more : (width : ℕ) (is_signed : Bol) {less more : Word}
     → is_width width ≡ true
     → IsMore less more
     → IsMore (widened_from width is_signed less) (widened_from width is_signed more)
@@ -157,7 +157,7 @@ moved_more count {less} {more} has =
           (λ i _. covers i) known)
         (by_bytes λ i _. covers i)
 
-pub inserted_more : (start width : ℕ) (keeps : Bool) {less more part other : Word}
+pub inserted_more : (start width : ℕ) (keeps : Bol) {less more part other : Word}
     → IsMore less more
     → IsMore part other
     → IsMore
@@ -177,23 +177,23 @@ inserted_more start width keeps {less} {more} {part} {other} has also =
 -- ## Vectors
 
 -- All the bytes of a vector count in a float.
-abbrev pub IsMoreAs : (is_float : Bool) (less more : Word) → Type 0
+abbrev pub IsMoreAs : (is_float : Bol) (less more : Word) → Type 0
 IsMoreAs is_float less more = IsMore less more × (is_float ≡ true → CoversBelow 16 less more)
 
-abbrev pub HasMoreAs : (is_float : Bool) → Word → Option Word → Type 0
+abbrev pub HasMoreAs : (is_float : Bol) → Word → Option Word → Type 0
 HasMoreAs is_float less found = (more : Word) × (found ≡ some more) × IsMoreAs is_float less more
 
 pub whole_as :
-    (is_float : Bool) {less more : Word} → CoversBelow 16 less more → IsMoreAs is_float less more
+    (is_float : Bol) {less more : Word} → CoversBelow 16 less more → IsMoreAs is_float less more
 whole_as _ each = (by_bytes λ i inside. each i (omega only inside), λ _. each)
 
-pub same_as : (is_float : Bool) (it : Word) → IsMoreAs is_float it it
+pub same_as : (is_float : Bol) (it : Word) → IsMoreAs is_float it it
 same_as is_float _ = whole_as is_float λ _ _. covers_itself _
 
-pub unknown_as : (is_float : Bool) (more : Word) → IsMoreAs is_float unknown more
+pub unknown_as : (is_float : Bol) (more : Word) → IsMoreAs is_float unknown more
 unknown_as is_float _ = whole_as is_float λ _ _. covers_unknown _
 
-pub word_as : {is_float : Bool} {less more : Word}
+pub word_as : {is_float : Bol} {less more : Word}
     → is_float ≡ false
     → IsMore less more
     → IsMoreAs is_float less more
@@ -206,7 +206,7 @@ low_part_covers width _ _ each i _ =
     by_test (ltb i width) (λ early. rw early (each i (grind_qf only early)))
       λ late. rw late (covers_unknown _)
 
-pub short_as : (is_float : Bool) (width : ℕ) {less more : Word}
+pub short_as : (is_float : Bol) (width : ℕ) {less more : Word}
     → width ≤ 8
     → IsMore (low_part width less unknown) more
     → IsMoreAs is_float (low_part width less unknown) more
@@ -228,7 +228,7 @@ number_below width n less more each found =
       small
 
 -- What these give depends only on the numbers in their operands.
-abbrev pub is_exact : Kind → Bool
+abbrev pub is_exact : Kind → Bol
 is_exact Kind.FloatBinary = true
 is_exact Kind.FloatUnary = true
 is_exact Kind.IntToFloat = true
@@ -246,7 +246,7 @@ mod _ (old new : Program) (placement : Placement) (source target : State) where
     pub follows : Follows (value old placement source less) (value new placement target more)
     pub is_as : (found : Word)
         → value old placement source less ≡ some found
-        → (is_float : Bool) → is_as old placement is_float less ≡ true
+        → (is_float : Bol) → is_as old placement is_float less ≡ true
         → is_as new placement is_float more ≡ true
     pub any : less ≡ 0 → more ≡ 0
 
@@ -260,7 +260,7 @@ mod _ (old new : Program) (placement : Placement) (source target : State) where
       → CoversBelow 16 found other
 
   mod _ {less more : ℕ} (stands : StandsFor less more) where
-    kept_as : {A : Type 0} (is_float test : Bool) (f : Word → Option A) (result : A)
+    kept_as : {A : Type 0} (is_float test : Bol) (f : Word → Option A) (result : A)
         → (only_if (test && is_as old placement is_float less) tt >>= λ _.
             value old placement source less >>= f)
           ≡ some result
@@ -551,7 +551,7 @@ mod _ (old new : Program) (placement : Placement) (source target : State) where
                 λ i early. each (start + i) (omega only (early, fits, add-mul op.x 1 op.width))))
             result last)
 
-    put_more : (symbol : ℕ → ℕ) (is_float : Bool) (result : Word)
+    put_more : (symbol : ℕ → ℕ) (is_float : Bol) (result : Word)
         → op.kind ≡ Kind.SetLane
         → eqb op.width 16 ≡ false
         → StandsWhole op.a a
@@ -579,7 +579,7 @@ mod _ (old new : Program) (placement : Placement) (source target : State) where
                         (bytes_of also (i - start) (grind_qf only (later, within, short))))
                     λ high. rw (later, high) (each i early)))
 
-    pub set_more : (symbol : ℕ → ℕ) (is_float : Bool) (result : Word)
+    pub set_more : (symbol : ℕ → ℕ) (is_float : Bol) (result : Word)
         → op.kind ≡ Kind.SetLane
         → StandsWhole op.a a × StandsWhole op.b b
         → computed old placement source symbol op ≡ some result

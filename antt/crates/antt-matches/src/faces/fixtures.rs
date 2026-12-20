@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Section 14, and what section 11 says of a cube (11.3's pool; 11.5's premise 2; 11.9.3, 6), on the model's dimensions:
+//! Section 14, and what section 11 says of a cube (11.3's pol; 11.5's premise 2; 11.9.3, 6), on the model's dimensions:
 //! run texts of the specification's own, through the model's reader and the whole crate.
 //!
 //! The texts lie under `tests/fx/cubes`, each in a folder of its name in the harness (harness/terms/fx), as they stand
@@ -492,7 +492,7 @@ const FIXTURES: &[Fixture] = &[
         ],
         says: Admitted(0),
     },
-    // ---- 11.3's pool
+    // ---- 11.3's pol
     Fixture {
         name: "S.att-rec-U3c",
         files: &[

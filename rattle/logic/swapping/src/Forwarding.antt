@@ -4,7 +4,7 @@
 -- The MIR that stands for an `asm fn`. It takes each slice apart, and calls the routine.
 mod Forwarding {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from RattleAssembly.Body use boolean
+from RattleAssembly.Body use bolean
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources
 from RattleAssertions.Quantifiers use given
 from RattleDenotation.Context use Context, concrete, gives, has_type, have_types
@@ -30,21 +30,21 @@ from RattleSep.Places.Typing use same_type_equal, same_type_itself, type_checks
 from RattleSep.Statements.Control {𝓁} use past_reserve
 from RattleSep.Triple {𝓁} use bind_rule, pure_rule
 from RattleSpecs.Contract {𝓁} use Typed, the_logic
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleSwapping.Arguments {𝓁} use ForEach, IsTyped, flattened, is_slice, slice_count
 from RattleSwapping.Entries {𝓁} use both_true
 from RattleSwapping.Reading use bound
 from RattleSwapping.Running {𝓁} use as_tree, for_each_of
 from RattleSwapping.Shapes {𝓁} use Shape, shared_slice_shape, unique_slice_shape
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from RattleTrees.Tree use pure, trigger, ◌>>=◌ as followed_by
 from RattleTriples.Rule {𝓁} use Claim, Code
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, some
@@ -76,13 +76,13 @@ then_calls id shapes =
 abbrev pub stub_body : (id : ℕ) → List Shape → Mir.Body
 stub_body id shapes = extracts shapes 0 (suc (length shapes)) (then_calls id shapes)
 
-abbrev pub is_local_of : Context → List Mir.Ty → (local : ℕ) → Concrete → Bool
+abbrev pub is_local_of : Context → List Mir.Ty → (local : ℕ) → Concrete → Bol
 is_local_of context types local type = elim (bind (get_elem? types local) (concrete context)) [
   | some own ↦ same_type own type
   | none ↦ false
 ]
 
-abbrev pub has_spares : Context → List Mir.Ty → List Shape → (spare : ℕ) → Bool
+abbrev pub has_spares : Context → List Mir.Ty → List Shape → (spare : ℕ) → Bol
 has_spares _ _ [] _ = true
 has_spares context types (shape ∷ rest) spare =
     cond (is_slice shape)
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (environment : Environment) where
             (flattened shapes values)
             spare last locals
     all_extracted _ [] _ _ _ _ locals _ _ _ _ = (locals, refl, λ _ _. refl, refl)
-    all_extracted last (shape ∷ rest) at spare m values locals has_room has typed spares =
+    all_extracted last (shape ∷ rest) at spare m values locals has_rom has typed spares =
         let v = first_value values in
         let others = other_values values in
         let here : locals at ≡ some v = ap locals {y = at + 0} omega ∙ has 0 omega in
@@ -217,10 +217,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (environment : Environment) where
           λ enough.
             let it =
               all_extracted last rest (suc at) spare (right_of m) others locals
-                (omega only has_room) later typed.1 enough in
-            let still = it.2 at (omega only has_room) ∙ here in
+                (omega only has_rom) later typed.1 enough in
+            let still = it.2 at (omega only has_rom) ∙ here in
             (it.0, it.1, it.2, λ i. bind (still i) λ x. bind (it.3 i) λ xs. some (x ∷ xs)) in
-        let in_parts : Goes (shared_slice_shape boolean) = λ is enough.
+        let in_parts : Goes (shared_slice_shape bolean) = λ is enough.
           let a = both_true (is_local_of context types spare non_null_type) _ enough in
           let b = both_true (is_local_of context types (suc spare) (int_type u64)) _ a.1 in
           let part_of = λ (index : ℕ) (o : Option MirValue).
@@ -234,8 +234,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (environment : Environment) where
           let body = extracts rest (suc at) (suc (suc spare)) last in
           let it =
             all_extracted last rest (suc at) (suc (suc spare)) (right_of m) others twice
-              (omega only has_room)
-              (λ i less. kept (suc at + i) (omega only (has_room, less)) ∙ later i less) typed.1
+              (omega only has_rom)
+              (λ i less. kept (suc at + i) (omega only (has_rom, less)) ∙ later i less) typed.1
               b.1 in
           let start =
             it.2 spare omega
@@ -248,7 +248,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (environment : Environment) where
                 (ap (part_of 0) shaped) a.0 is.start
               ∙ extracted once (suc spare) at 1 (slice_count v) body
                   (ap (part_of 1)
-                    (update_below locals spare at (slice_start v) (omega only has_room) ∙ shaped))
+                    (update_below locals spare at (slice_start v) (omega only has_rom) ∙ shaped))
                   b.0 is.count
               ∙ it.1,
             λ x less. it.2 x (omega only less) ∙ kept x less,

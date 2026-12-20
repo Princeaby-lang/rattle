@@ -89,7 +89,7 @@ pub fn recursive(values: u32) -> Bodies {
         done.as_body(),
         again.as_body(),
     ));
-    let large = large(WORD, &[WORD, Ty::Bool], Entry::Start, &body);
+    let large = large(WORD, &[WORD, Ty::Bol], Entry::Start, &body);
     program(passes_argument(), large, Vec::new())
 }
 
@@ -110,8 +110,8 @@ pub fn nested(calls: u32, blocks: u32) -> Bodies {
     program(passes_argument(), large, Vec::new())
 }
 
-/// Its argument points to the tag. It counts the labels that it passes, up to 1,000 in a loop.
-pub fn coroutine(labels: u32, loops: u32) -> Bodies {
+/// Its argument points to the tag. It counts the labels that it passes, up to 1,000 in a lop.
+pub fn coroutine(labels: u32, lops: u32) -> Bodies {
     let (tag, count, is_done) = (1, 2, 3);
     let mut inner = BodyBuf::new();
     for label in 1..labels {
@@ -129,9 +129,9 @@ pub fn coroutine(labels: u32, loops: u32) -> Bodies {
         done.as_body(),
         BodyBuf::new().as_body(),
     ));
-    for _ in 0..loops {
+    for _ in 0..lops {
         let mut outer = BodyBuf::new();
-        outer.push(&Statement::Loop(inner.as_body()));
+        outer.push(&Statement::Lop(inner.as_body()));
         inner = outer;
     }
 
@@ -141,13 +141,13 @@ pub fn coroutine(labels: u32, loops: u32) -> Bodies {
     body.push_block(&mut inner);
     body.push(&Statement::Return(Copy(count)));
     let entry = Entry::Resume(at(0), tag, labels);
-    let mut variables = vec![WORD, WORD, Ty::Bool];
+    let mut variables = vec![WORD, WORD, Ty::Bol];
     variables.resize(variables.len() + labels as usize, WORD);
     let large = large(Ty::NonNull, &variables, entry, &body);
     program(passes_pointer(), large, Vec::new())
 }
 
-/// Splitting the value would need a whole copy of it for each call, and so too large a frame.
+/// Splitting the value would need a whole copy of it for each call, and so to large a frame.
 pub fn passes_whole(uses: u32) -> Bodies {
     let (is_zero, array, value, variant, nothing) = (1, 2, 3, 4, 5);
     let (mut none, mut some, mut body) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
@@ -178,7 +178,7 @@ pub fn passes_whole(uses: u32) -> Bodies {
     let mut sink = BodyBuf::new();
     sink.push(&Statement::Return(Constant(Ty::Unit, 0)));
     let sink = closed(OPTION, Ty::Unit, &[], Entry::Start, &sink);
-    let variables = [Ty::Bool, ARRAY, OPTION, WORD, Ty::Unit];
+    let variables = [Ty::Bol, ARRAY, OPTION, WORD, Ty::Unit];
     let large = large(WORD, &variables, Entry::Start, &body);
     program(
         passes_argument(),

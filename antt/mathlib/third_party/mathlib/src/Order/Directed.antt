@@ -95,7 +95,7 @@ pub mod Std where
   pub from mathlib.Core.Core.Std use Refl, Total
   pub from mathlib.Core.Data.Order.Lemmas.Std use le_refl
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere, insert
   pub from mathlib.Core.Prelude use id
 
@@ -355,7 +355,7 @@ pub mod IsDirected where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsDirected α r)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (directed : (a b : α) → El (∃ᵖ λ (c : α). r a c ∧ᵖ r b c)) → IsDirected α r
     mk directed = record { directed' = directed }
@@ -401,10 +401,10 @@ pub mod IsDirected where
 
 pub mod Directed where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {r : α → α → Ω} where
-    pub id : ⦃dirαr : IsDirected α r⦄ → Directed r Root.id
+    pub id : ⦃dirαr : IsDirected α r⦄ → Directed r Rot.id
     id = fold (IsDirected.of r)
 
-    pub id_iff : Directed r Root.id ↔ IsDirected α r
+    pub id_iff : Directed r Rot.id ↔ IsDirected α r
     id_iff = Iff.symm IsDirected.on_fun
 
 pub mod DirectedOn where
@@ -539,7 +539,7 @@ pub mod DirectedOn where
     pub insert :
         (a : α) {s : Set α} (hd : DirectedOn r s)
         (ha : (b : α) → b ∈ s → ∃ λ (c : α). c ∈ s × (El (r a c) × El (r b c)))
-        → DirectedOn r (Root.insert a s)
+        → DirectedOn r (Rot.insert a s)
     insert a {s} hd ha = fold λ x hx y hy.
         or_elim (Set.mem-insert_iff.0 hx)
           (λ ex.
@@ -750,20 +750,20 @@ pub mod DirectedOn where
     unfolding Set Set.pi Set.univ ◌∈ᵖ◌
     pi {d} hd = fold λ a ha b hb.
         let x : (i : ι)
-            → Classical.choose (enc
+            → Classical.chose (enc
                 («unfold» (hd i) (a i) (ha ⬝ i ⬝ in_true) (b i) (hb ⬝ i ⬝ in_true)))
                 ∈ d i
               × (El (
                     r i (a i) (
-                      Classical.choose (enc
+                      Classical.chose (enc
                         («unfold» (hd i) (a i) (ha ⬝ i ⬝ in_true) (b i) (hb ⬝ i ⬝ in_true)))))
                   × El (
                       r i (b i) (
-                        Classical.choose (enc
+                        Classical.chose (enc
                           («unfold» (hd i) (a i) (ha ⬝ i ⬝ in_true) (b i) (hb ⬝ i ⬝ in_true)))))) =
-          λ i. dec (Classical.choose_spec (enc
+          λ i. dec (Classical.chose_spec (enc
               («unfold» (hd i) (a i) (ha ⬝ i ⬝ in_true) (b i) (hb ⬝ i ⬝ in_true)))) in
-        ∣ (λ i. Classical.choose (enc
+        ∣ (λ i. Classical.chose (enc
               («unfold» (hd i) (a i) (ha ⬝ i ⬝ in_true) (b i) (hb ⬝ i ⬝ in_true))),
           (in_all₂ λ i _. (x i).0, (in_all λ i. (x i).1.0, in_all λ i. (x i).1.1))) ∣₁
 

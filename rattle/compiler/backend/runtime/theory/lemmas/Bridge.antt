@@ -16,7 +16,7 @@ from RattleLanguage.Bytes use Range, range
 from RattleThreads.Machine use long_at
 from RattleThreads.Stubs use Condition
 from native.Nat use add_assoc
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use all
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -33,7 +33,7 @@ load_is_long _ a are = simp add_assoc (
       are (a + 7)))
 
 -- Only writable bytes differ, and they are still bytes.
-abbrev pub Changes : (writable : ℕ → Bool) (old new : ℕ → ℕ) → Type 0
+abbrev pub Changes : (writable : ℕ → Bol) (old new : ℕ → ℕ) → Type 0
 Changes writable old new =
     (address : ℕ) → (new address ≡ old address) ⊎ ((writable address ≡ true) × (new address < 256))
 
@@ -47,7 +47,7 @@ stored_byte zero _ _ _ _ = inl refl
 stored_byte (suc count) start word bytes address =
     grind_qf only (stored_byte count (start + 1) (word / 256) bytes address)
 
-pub stored_changes : {writable : ℕ → Bool} (count start word : ℕ) (bytes : ℕ → ℕ)
+pub stored_changes : {writable : ℕ → Bol} (count start word : ℕ) (bytes : ℕ → ℕ)
     → AllPass writable (range start count)
     → Changes writable bytes (stored count start word bytes)
 stored_changes count start word bytes allowed address =
@@ -56,7 +56,7 @@ stored_changes count start word bytes allowed address =
       | inr (above, below, is_byte) ↦ inr (allowed.each address above below, is_byte)
     ]
 
-execute_changes : (readable writable : ℕ → Bool) (i : Instruction) (next result : ℕ) (s : Core)
+execute_changes : (readable writable : ℕ → Bol) (i : Instruction) (next result : ℕ) (s : Core)
     → Allows (plain readable writable) (access_of i s)
     → Changes writable s.bytes (execute i next result s).bytes
 execute_changes _ _ (Store _ _ r) _ _ s allowed = stored_changes _ _ (s.register r) s.bytes allowed
@@ -70,16 +70,16 @@ execute_changes _ _ (ShiftImm Shl _ _) _ _ _ _ = λ _. inl refl
 execute_changes _ _ _ _ _ _ _ = λ _. inl refl
 
 pub still_bytes :
-    (writable : ℕ → Bool) (old new : ℕ → ℕ) → Changes writable old new → AreBytes old → AreBytes new
+    (writable : ℕ → Bol) (old new : ℕ → ℕ) → Changes writable old new → AreBytes old → AreBytes new
 still_bytes _ _ _ changes before address = elim (changes address) [
   | inl same ↦ rw same (before address)
   | inr new ↦ new.1
 ]
 
-abbrev pub Implies : (small large : ℕ → Bool) → Type 0
+abbrev pub Implies : (small large : ℕ → Bol) → Type 0
 Implies small large = (address : ℕ) → small address ≡ true → large address ≡ true
 
-pub passes_more : {small : ℕ → Bool} {part : Range} (large : ℕ → Bool)
+pub passes_more : {small : ℕ → Bol} {part : Range} (large : ℕ → Bol)
     → Implies small large
     → AllPass small part
     → AllPass large part
@@ -108,7 +108,7 @@ mod _ {chip : Chip} (follows : Follows chip) where
 
   -- A goal that holds before an instruction if it holds after it also holds before a whole run.
   mod _ (image : Image) (has_bytes : (address n : ℕ) → image.bytes address ≡ some n → n < 256)
-      (readable writable may_read may_write : ℕ → Bool) (reads_less : Implies readable may_read)
+      (readable writable may_read may_write : ℕ → Bol) (reads_less : Implies readable may_read)
       (writes_less : Implies writable may_write) (Safe : Cpu chip.Registers → Type 0)
       (before_step : (cpu : Cpu chip.Registers)
         → chip.MayRun image (plain may_read may_write) cpu

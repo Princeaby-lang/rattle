@@ -81,7 +81,7 @@ fn push_renamed(out: &mut Func, inst: Inst, names: &Renaming, all: &Renaming)
     }
 }
 
-fn same_half(a: Option<u32>, b: Option<u32>) -> bool {
+fn same_half(a: Option<u32>, b: Option<u32>) -> bol {
     match (a, b) {
         (Some(x), Some(y)) => x == y,
         (None, None) => true,
@@ -90,14 +90,14 @@ fn same_half(a: Option<u32>, b: Option<u32>) -> bool {
 }
 
 impl Tables {
-    /// Notes that the register is 0, and those that it comes from. False where there is no room.
-    pub fn note_zeros(&mut self, f: &Func, x: Vreg) -> bool {
+    /// Notes that the register is 0, and those that it comes from. False where there is no rom.
+    pub fn note_zeros(&mut self, f: &Func, x: Vreg) -> bol {
         let mut at = x;
         for step in 0..MAX_COPIES + 1 {
             // The check follows a register of one block by the lines that write it.
             let is_local = read(&self.check.seats.local, at.n as usize, false);
             if !is_local && read(&self.check.seats.numbers, at.n as usize, NO_NUMBER) == NO_NUMBER {
-                if !self.has_room(f) {
+                if !self.has_rom(f) {
                     return false;
                 }
                 put(
@@ -290,7 +290,7 @@ impl Tables {
         other: u32,
         from: usize,
         end: usize,
-    ) -> bool {
+    ) -> bol {
         self.b.len = 0;
         self.b.vector(Vreg { n: other });
         let stop = walk_end(from, end);
@@ -432,7 +432,7 @@ impl Tables {
         x: Vreg,
         row: usize,
         end: usize,
-    ) -> bool {
+    ) -> bol {
         match read(&self.check.seats.of, x.n as usize, Seat::New) {
             Seat::High { low } => self.is_free(f, sigs, low, row.saturating_add(1), end),
             _ => false,
@@ -441,7 +441,7 @@ impl Tables {
 
     /// The result that went through `src` takes its place in the seat of `x`. Where `free`, the
     /// other half need not keep what it holds.
-    fn seat_through(&self, out: &mut Func, x: Vreg, src: Vreg, free: bool)
+    fn seat_through(&self, out: &mut Func, x: Vreg, src: Vreg, free: bol)
         requires { Sized out.old }
         ensures { Sized out.new × Grew out.old out.new }
     {

@@ -10,15 +10,15 @@ use RattleInstances.Behavior as Declared
 from RattleInstances.Declaring use declaring
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleThreads.Machine use Host, long_at
-from std.Bool use Bool, ◌||◌
+from std.Bol use Bol, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
 -- A thread's own memory.
 pub record Region : Type 0 where
   pub stack : Range
-  pub locals : ℕ  -- where the room for its thread locals starts
-  pub first_local : ℕ  -- where they start in that room
+  pub locals : ℕ  -- where the rom for its thread locals starts
+  pub first_local : ℕ  -- where they start in that rom
 
 pub record Build (processor : Processor) : Type 1 where
   pub source : Source
@@ -53,7 +53,7 @@ mod _ {processor : Processor} (build : Build processor) where
   locals_in region = range region.locals build.locals_size
 
   -- It includes the byte after the stack, so two stacks never touch.
-  abbrev pub in_region : Region → (address : ℕ) → Bool
+  abbrev pub in_region : Region → (address : ℕ) → Bol
   in_region region address =
       in_range (range region.stack.start (region.stack.size + 1)) address
       || in_range (locals_in region) address
@@ -61,7 +61,7 @@ mod _ {processor : Processor} (build : Build processor) where
   abbrev pub slot_at : (index : ℕ) → Range
   slot_at index = range (build.slots + 8 * index) 8
 
-  abbrev pub in_slots : (address : ℕ) → Bool
+  abbrev pub in_slots : (address : ℕ) → Bol
   in_slots = in_range (range build.slots 16)
 
   abbrev pub slot_value : (index : ℕ) (bytes : ℕ → ℕ) → ℕ
@@ -94,7 +94,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
   pub record IsRegion (region : Region) : Type 0 where
     pub has_stack : 4096 ≤ region.stack.start × end_of region.stack + 4096 < 2 ^ 47
-    pub has_room : build.least_region_size ≤ region.stack.size + build.locals_size
+    pub has_rom : build.least_region_size ≤ region.stack.size + build.locals_size
     pub has_locals :
         (region.locals % 4096 ≡ 0)
         × 4096 ≤ region.locals

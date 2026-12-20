@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What `copy_call` looks up, and what is there after it.
+-- What `copy_call` loks up, and what is there after it.
 
 mod Calls {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
@@ -9,7 +9,7 @@ from Rattle.specializer.specs.Internal.Building use
     DoesIf, IsBlockAt, IsWhole, NamesWhatExists, StaysWhole, nothing_stored, row_of, state_of,
     variable_of
 from Rattle.specializer.specs.Internal.Copying use
-    CanClose, CanGo, Chooses, ClosesTerm, CopiesList, FindsTarget, HasOp, Inlines, IsCallee,
+    CanClose, CanGo, Choses, ClosesTerm, CopiesList, FindsTarget, HasOp, Inlines, IsCallee,
     IsPlaced, Job, Place, Route, Source, bound_in, frame_in, kept_spelling, value_for
 from Rattle.specializer.specs.Internal.Lists use IsRead
 from Rattle.specializer.specs.Internal.Nested.Threading use FindsSwitch, IsThreaded
@@ -24,10 +24,10 @@ from Rattle.specializer.specs.Lemmas.Builder.Terms use names_none
 from Rattle.specializer.specs.Lemmas.Prefixes use is_longer, same_item
 from Rattle.specializer.specs.Lemmas.Terms.Growing use grows_trans, long_graph, still_listed
 from Rattle.specializer.specs.Lemmas.Terms.Meanings use value_inside
-from Rattle.specializer.specs.Lemmas.Walk.Callees use can_be_looked_up, is_kept, named_callee
+from Rattle.specializer.specs.Lemmas.Walk.Callees use can_be_loked_up, is_kept, named_callee
 use Rattle.specializer.specs.Lemmas.Walk.Calls
 from Rattle.specializer.specs.Lemmas.Walk.Control.Calling use
-    HasLooked, IsReady, has_looked, is_callee, is_ready
+    HasLoked, IsReady, has_loked, is_callee, is_ready
 from Rattle.specializer.specs.Lemmas.Walk.Control.Statements use is_fetched
 from Rattle.specializer.specs.Lemmas.Walk.Preparing use HasCopiedList, by_closing, by_copying
 from Rattle.specializer.specs.Lemmas.Walk.Rows use is_listed
@@ -57,10 +57,10 @@ from RattleLists.Elements use at_below, is_below
 from RattleLists.Members use in_mapped
 from RattleSpecializer.Code use Instruction, Op, slice
 from RattleSpecializer.Meaning use Frame, at
-from RattleSpecializer.Proofs.Spans use in_slice
-from native.Bool use eqb
+from RattleSpecializer.Profs.Spans use in_slice
+from native.Bol use eqb
 from native.List use length, length-append, length-map, set
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, some, some as Some
@@ -183,14 +183,14 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
     is_called = names_callee.1;
   }
 
-  pub can_choose : {aimed : Builder} {target : ℕ}
+  pub can_chose : {aimed : Builder} {target : ℕ}
       → FindsTarget g own old aimed w it.c target
       → IsIndexed aimed.terms g × HasRecord aimed.terms target
-  can_choose finds =
+  can_chose finds =
       let written = can_go.0.written in
       let (table, grows, runs) =
         finds.at job source can_go.0.is_frame (written.sound.table, written.terms) in
-      can_be_looked_up job _ (table, grows_trans written.terms grows) _ _
+      can_be_loked_up job _ (table, grows_trans written.terms grows) _ _
         (runs written.store can_be_closed.0.0 _ names_callee.1)
 
   pub arguments_are_bound : {aimed : Builder} {target : ℕ}
@@ -219,15 +219,15 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
 
   mod _ {aimed : Builder} {chosen : Walker} {target : ℕ} {result : Maybe Code}
       (finds : FindsTarget g own old aimed w it.c target)
-      (chooses : Chooses aimed.terms g w chosen (record it { c = target }) result) where
+      (choses : Choses aimed.terms g w chosen (record it { c = target }) result) where
     abbrev call : Row-Instruction
     call = record it { c = target }
 
     ready :
-        IsReady g own old aimed w chosen position len target it found finds result chooses job
+        IsReady g own old aimed w chosen position len target it found finds result choses job
           source route from can_go is_row is_here op
     ready =
-        is_ready g own old aimed w chosen position len target it found finds result chooses job
+        is_ready g own old aimed w chosen position len target it found finds result choses job
           source route from can_go is_row is_here op
 
     at_choice : IsSteady aimed chosen own len
@@ -237,8 +237,8 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
             finds.only_terms.0
             (finds.at job source can_go.0.is_frame
               (can_go.0.written.sound.table, can_go.0.written.terms)).1)
-          (λ here _. ap (λ x. bound_in x own here) chooses.only)
-          (inl (ap (λ (x : Walker). x.returned) chooses.only))
+          (λ here _. ap (λ x. bound_in x own here) choses.only)
+          (inl (ap (λ (x : Walker). x.returned) choses.only))
 
     -- ## The call stays
 
@@ -330,7 +330,7 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
               (IsInlinable aimed chosen call code Returns.Last position)
       can_inline_last is_last =
           let called =
-            is_callee g own old aimed w chosen position len target it found finds result chooses job
+            is_callee g own old aimed w chosen position len target it found finds result choses job
               source route from can_go is_row is_here op ready code is_some in
           walks_to walking route from is_here (ready.goes_on, at_choice) (walking.holds.0,
               record {
@@ -348,7 +348,7 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
       pub result_is_a_term : code.result < length aimed.terms.nodes
       result_is_a_term =
           let called =
-            is_callee g own old aimed w chosen position len target it found finds result chooses job
+            is_callee g own old aimed w chosen position len target it found finds result choses job
               source route from can_go is_row is_here op ready code is_some in
           let (_, has_value, _, _, _) =
             Calls.result_type job source own route aimed chosen from ready.goes_on is_row code
@@ -361,40 +361,40 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
       rows_are_there = are_stored ready.goes_on.0 walking.is_at.1
 
       mod _ {terms : Terms} (switch : Maybe ℕ)
-          (looks : FindsSwitch aimed.store aimed.terms terms own position len code.result switch)
+          (loks : FindsSwitch aimed.store aimed.terms terms own position len code.result switch)
           (leaves : Leaves aimed.terms terms) where
-        abbrev looked : Builder
-        looked = record aimed { terms = terms }
+        abbrev loked : Builder
+        loked = record aimed { terms = terms }
 
         now :
-            HasLooked g own old aimed w chosen position len target it found finds result chooses
-              code is_some terms switch looks leaves job source route from can_go is_row
+            HasLoked g own old aimed w chosen position len target it found finds result choses
+              code is_some terms switch loks leaves job source route from can_go is_row
               walking.is_at op
         now =
-            has_looked g own old aimed w chosen position len target it found finds result chooses
-              code is_some terms switch looks leaves job source route from can_go is_row
+            has_loked g own old aimed w chosen position len target it found finds result choses
+              code is_some terms switch loks leaves job source route from can_go is_row
               walking.is_at op
 
-        after_looking : IsSteady looked chosen own len
-        after_looking = steady_after at_choice (
-            stays_with_terms aimed looked (ready.goes_on.0.written.sound, at_choice.intact) refl
-              (looks.at _ ready.goes_on.0.written.sound.table).1)
+        after_loking : IsSteady loked chosen own len
+        after_loking = steady_after at_choice (
+            stays_with_terms aimed loked (ready.goes_on.0.written.sound, at_choice.intact) refl
+              (loks.at _ ready.goes_on.0.written.sound.table).1)
 
         pub can_thread : {there : ℕ}
             → switch ≡ Some there
-            → CanCopyInBody g own looked chosen position len
-                (IsThreaded g own looked chosen position there len code)
+            → CanCopyInBody g own loked chosen position len
+                (IsThreaded g own loked chosen position there len code)
         can_thread is_there =
-            walks_to walking route from is_here (now.goes_on, after_looking) (walking.holds.0,
+            walks_to walking route from is_here (now.goes_on, after_loking) (walking.holds.0,
                 walking.holds.1, (subst (λ x. IsCallee job source chosen x code) is_here now.called,
                 rw is_there at now.switch_is))
 
         pub can_inline_joined : {varied opened : Builder} {number done : ℕ}
-            → (number ≡ length looked.variables)
+            → (number ≡ length loked.variables)
               × (number + 1 < 2 ^ 32)
-              × (varied ≡ record looked {
+              × (varied ≡ record loked {
                 variables =
-                    looked.variables
+                    loked.variables
                     ++ [ record { ty = code.result; value = 4294967295; since = 0 } ];
               })
             → (done ≡ length varied.out)
@@ -407,17 +407,17 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
                 (IsInlinable opened chosen call code (Returns.Joined number done) position)
         can_inline_joined {opened = opened} {done = done} variable block =
             let called = now.called in
-            let few : length looked.variables + 1 < 2 ^ 32 = omega only (variable.0, variable.1) in
-            let at_end : done ≡ length looked.out = rw variable.2 at block.0 in
-            let is_opened : opened ≡ Calls.with_block job source own route looked chosen from
+            let few : length loked.variables + 1 < 2 ^ 32 = omega only (variable.0, variable.1) in
+            let at_end : done ≡ length loked.out = rw variable.2 at block.0 in
+            let is_opened : opened ≡ Calls.with_block job source own route loked chosen from
                   now.goes_on is_row code called =
               rw variable.2 at block.1 in
             let with_variable =
-              steady_after after_looking
-                (stays_with_variables looked _ (now.goes_on.0.written.sound, after_looking.intact)
-                    (omega (length-append looked.variables _))
+              steady_after after_loking
+                (stays_with_variables loked _ (now.goes_on.0.written.sound, after_loking.intact)
+                    (omega (length-append loked.variables _))
                     λ other entry there.
-                      elim (Calls.old_or_result job source own route looked chosen from now.goes_on
+                      elim (Calls.old_or_result job source own route loked chosen from now.goes_on
                         is_row code called other entry there) [
                           | inl was ↦ inl was
                           | inr is ↦ inr (rw is refl)
@@ -429,9 +429,9 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
                   (IsInlinable x.0 chosen call code (Returns.Joined x.1 x.2) position))
               (λ i. (sym is_opened i, sym variable.0 i, sym at_end i))
               (walks_to walking route from is_here
-                (Calls.can_inline job source own route looked chosen from now.goes_on is_row code
+                (Calls.can_inline job source own route loked chosen from now.goes_on is_row code
                     called few,
-                  steady_with_bare_row _ looked.is_reachable looked.stored (inr (refl, refl))
+                  steady_with_bare_row _ loked.is_reachable loked.stored (inr (refl, refl))
                     (inl refl) with_variable)
                 (walking.holds.0,
                   record {
@@ -441,10 +441,10 @@ mod _ {g : Graph} {own : Own-Frame} {old : Builder} {w : Walker} {position len :
                       last = λ p. absurd (cc only p);
                       not_itself = λ p. cc only p;
                       can_thread = tt;
-                      can_receive = omega (length-append looked.variables _);
+                      can_receive = omega (length-append loked.variables _);
                     };
                     targets = λ _ is. rw is (
-                        Calls.block_is_open job source own route looked chosen from now.goes_on
+                        Calls.block_is_open job source own route loked chosen from now.goes_on
                           is_row code called few);
                   }))
 

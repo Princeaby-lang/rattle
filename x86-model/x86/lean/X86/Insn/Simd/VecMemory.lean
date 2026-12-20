@@ -42,13 +42,13 @@ def unwrapped (a : Address) : Sem Address := do
   pure ⟨a.seg, .regs none none, ← effectiveAddress a, .b64⟩
 
 /-- The operand as its lanes see it. Only lanes that are `apart` may wrap, within 64 bytes. -/
-def laneBase (apart : Sem Bool) (a : Address) : Sem Address := do
+def laneBase (apart : Sem Bol) (a : Address) : Sem Address := do
   if (← overhang a 64) == 0 then pure a else do if ← apart then pure a else unwrapped a
 
 def opmaskBase (a : Address) : Sem Address := laneBase (quirk .opmaskLanesApart) a
 
 /-- Whether a lane past the end of the address range usually wraps. -/
-def laneWraps (a : Address) : Sem Bool := do
+def laneWraps (a : Address) : Sem Bol := do
   pure ((a.addressSize == .b32 && !(← regs).in64BitMode) || (← quirk .lanesWrap))
 
 def lanePiece (lane : Size) (a : Address) (kind : AccessKind) (i : Nat) : Sem Piece := do
@@ -111,7 +111,7 @@ def storeChecked (kind : StoreKind) (lane : Size) (a : Address) (x : Bits n) (la
 /-- Past the end of the address range, lanes may be checked and stored one at a time. -/
 def storeLanes (lane : Size) (a : Address) (lanes : List Nat) (x : Bits n) : Sem Unit := do
   probeEnds lane a lanes
-  let singly ← if (← overhang a (n / 8)) == 0 then pure false else anyBool
+  let singly ← if (← overhang a (n / 8)) == 0 then pure false else anyBol
   if singly then Sem.forM (fun i => storeChecked .plain lane a x [i]) lanes
   else if ← shows .partialStoreOnFault then do
     unlessShown .laterFaultFirst (void (lanePieces lane a .write lanes))
@@ -128,7 +128,7 @@ abbrev checkHalves (n : Nat) (a : Address) : Sem Unit :=
   Sem.forM (fun i => void (locateMem (a.half n i) (n / 16) .write)) [0, 1]
 
 /-- Whether an operand of `n` bits is two accesses, each with its own address and checks. -/
-def inHalves (n : Nat) (kind : AccessKind) : Sem Bool :=
+def inHalves (n : Nat) (kind : AccessKind) : Sem Bol :=
   showsIf (if n == 512 && kind == .write then .wideStoreHalvesApart else .upperHalfApart) (256 ≤ᵇ n)
 
 def loadUnmasked (atomicity : Atomicity) (n : Nat) (a : Address) : Sem (Bits n) := do
@@ -138,7 +138,7 @@ def loadUnmasked (atomicity : Atomicity) (n : Nat) (a : Address) : Sem (Bits n) 
     pure (Bits.zext n (high ++ low))
   else readWide atomicity n a
 
-def mustAlign : Atomicity → Bool
+def mustAlign : Atomicity → Bol
   | .alignedMove | .nonTemporal => true
   | _ => false
 
@@ -153,7 +153,7 @@ def storeUnmasked (atomicity : Atomicity) (kind : StoreKind) (a : Address) (x : 
 
 /-! ## Masked vectors -/
 
-def succeeds {α : Type} (m : Sem α) : Sem Bool := do return (← attempt m).isRight
+def succeeds {α : Type} (m : Sem α) : Sem Bol := do return (← attempt m).isRight
 
 def withoutAlignmentCheck {α : Type} (m : Sem α) : Sem α := do
   let am := (← regs).cr0.am
@@ -164,7 +164,7 @@ def withoutAlignmentCheck {α : Type} (m : Sem α) : Sem α := do
 
 /-- Try the access without its mask, and drop any fault. A hit in the lower half ends the try.
 Returns whether the operand was found in one piece. -/
-def tryWhole (watched : Sem Bool) (n : Nat) (a : Address) (kind : AccessKind) : Sem Bool := do
+def tryWhole (watched : Sem Bol) (n : Nat) (a : Address) (kind : AccessKind) : Sem Bol := do
   let start ← linearStart a
   if ← inHalves n kind then do
     let low ← succeeds (locateMem a (n / 16) kind)
@@ -245,7 +245,7 @@ def loadVec (s : Shape) (atomicity : Atomicity) (n : Nat) (a : Address) : Sem (B
     loadLanes n s.lane a (← maskedAccess s n a .read)
 
 /-- Whether the upper half of a store wraps and both halves can be written. -/
-def halvesFound (tried : Choice) (n : Nat) (a : Address) : Sem Bool := do
+def halvesFound (tried : Choice) (n : Nat) (a : Address) : Sem Bol := do
   if !(← showsIf tried (n / 16 ≤ᵇ (← overhang a (n / 8)))) then pure false
   else do if ← inHalves n .write then succeeds (checkHalves n a) else pure false
 

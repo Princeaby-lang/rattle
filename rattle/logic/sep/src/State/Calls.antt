@@ -11,7 +11,7 @@ from RattleAssertions.Quantifiers use exists, given, truth
 from RattleAssertions.Shares use Share, whole
 from RattleDenotation.Operations use await_reply
 from RattleDenotation.Platform use
-    Buffer, Event, Exchange, Footprint, OpenCall, SystemCall, SystemRequest, replied, requested
+    Buffer, Event, Exchange, Fotprint, OpenCall, SystemCall, SystemRequest, replied, requested
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Target use is_report
@@ -34,14 +34,14 @@ from RattleSep.State.Interpretation {𝓁} use at_most_objective
 from RattleSep.State.Setbacks {𝓁} use count_setback, spend_setback
 from RattleSep.State.Steps {𝓁} use despite_update
 from RattleSep.State.Trace {𝓁} use trace_state_objective
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_later, at_mono,
     at_objective, at_split, comm, emp_objective, first, forget, from_view, itself, mono, to_view,
     unchanged, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_all, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_all, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, bytes_at, setbacks_at_most
 from RattleTriples.Outside use is_setback
@@ -51,16 +51,16 @@ from RattleTriples.Rule {𝓁} use
 from RattleTriples.State {𝓁} use heap_state, machine_state, setbacks_left
 from RattleTriples.State.Sleep {𝓁} use sleep_state
 from RattleTriples.State.Trace {𝓁} use log_state, trace_state
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌≡◌
 
-one_less : (n : ℕ) (setback : Bool)
+one_less : (n : ℕ) (setback : Bol)
     → cond setback (0 < n) (Unit {0})
     → n ≡ cond setback (suc (cond setback (n - 1) n)) (cond setback (n - 1) n)
 one_less n true some_left =
-    let room : 0 < n = some_left in let same : n ≡ suc (n - 1) = omega only room in same
+    let rom : 0 < n = some_left in let same : n ≡ suc (n - 1) = omega only rom in same
 one_less _ false _ = refl
 
 -- The place and bytes of one of a call's loads, unless it is empty.
@@ -78,10 +78,10 @@ abbrev pub AfterLoad : (place : Buffer) → Load → (Then : Bytes → Type 0) �
 AfterLoad place none Then = (place.size ≡ 0) × ((bytes : Bytes) → Then bytes)
 AfterLoad place (some it) Then = (place ≡ it.0) × Then (trimmed it.0.size it.1)
 
-abbrev pub HasFootprint : SystemCall → (operands : List Value) → Footprint → Loads → Type 0
-HasFootprint row operands it loads = AfterLoad (row.header operands) loads.0 λ header.
+abbrev pub HasFotprint : SystemCall → (operands : List Value) → Fotprint → Loads → Type 0
+HasFotprint row operands it loads = AfterLoad (row.header operands) loads.0 λ header.
     AfterLoad (row.list header operands) loads.1
-      λ list. row.footprint header list operands ≡ some it
+      λ list. row.fotprint header list operands ≡ some it
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   abbrev pub HoldsOne : (T : Assertion) → Load → Type (𝓁 + 1)
@@ -158,12 +158,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   setback_bound none = emp
   setback_bound (some n) = setbacks_at_most n
 
-  abbrev pub setback_bound_after : Option ℕ → (setback : Bool) → Assertion
+  abbrev pub setback_bound_after : Option ℕ → (setback : Bol) → Assertion
   setback_bound_after none _ = emp
   setback_bound_after (some n) setback =
       exists λ left. given (cond setback (suc left) left ≤ n) (setbacks_at_most left)
 
-  counting : (bound : Option ℕ) (setback : Bool) (n left : ℕ) (U V : ℕ → Bool)
+  counting : (bound : Option ℕ) (setback : Bol) (n left : ℕ) (U V : ℕ → Bol)
       → n ≡ cond setback (suc left) left
       → Update emp
           (setbacks_left n ∗ setback_bound bound at U)
@@ -177,19 +177,19 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       ▸ count_setback bound setback n left e
       ▸ entailed (
           mono itself (
-            choosing _ left itself
+            chosing _ left itself
             ⨾ to_view _ (exists_objective λ _. exists_objective λ _. at_most_objective _)))
 
   -- What the platform says of one call.
-  pub record CallableAs (reports : Bool) (name : String) (operands : List Value) (it : Footprint)
+  pub record CallableAs (reports : Bol) (name : String) (operands : List Value) (it : Fotprint)
       : Type 0 where
     pub row : SystemCall
     pub listed : M.system_calls name ≡ some row
     pub kind : is_report name ≡ reports
     pub list : Loads
-    pub has_footprint : HasFootprint row operands it list
+    pub has_fotprint : HasFotprint row operands it list
 
-  abbrev pub Callable : (name : String) (operands : List Value) → Footprint → Type 0
+  abbrev pub Callable : (name : String) (operands : List Value) → Fotprint → Type 0
   Callable = CallableAs false
 
   call_defined :
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   call_defined _ _ _ _ _ impossible = give λ e. cc only e
   call_defined _ _ _ _ _ (done _) = forget ⨾ give λ e. cc only e
 
-  mod _ (it : Footprint) (sent : ℕ → Sent) (old : ℕ → Bytes) where
+  mod _ (it : Fotprint) (sent : ℕ → Sent) (old : ℕ → Bytes) where
     abbrev pub buffers_before : Assertion
     buffers_before = outgoing it.sent sent ∗ incoming it.filled old
 
@@ -324,7 +324,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ ⦃L : Logic�
             mono itself (
               at_join _ _ _
               ⨾ at_mono {Q = reply_post it.result} _
-                  (choosing _ (it.received, w.trace, (kept.3).1) itself)
+                  (chosing _ (it.received, w.trace, (kept.3).1) itself)
               ⨾ at_mono _ (along reply_post (kept.3).0)))
 
       pub by_reply :
@@ -339,7 +339,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ ⦃L : Logic�
               from [ "world", "state" ]
               safe ← learn [ "state" ] (reply_is_defined w n)
               exact [ "world", "state" ] (
-                  choosing _ safe (
+                  chosing _ safe (
                     for_all λ z.
                       (on_reply w n z.0 (left_after n (await_reply call) z.0.choice)
                         (one_less n (is_setback M.outside (await_reply call) z.0.choice) z.2)).it
@@ -347,7 +347,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ ⦃L : Logic�
                   ⨾ unchanged)
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ {name : String} {operands : List Value}
-    {it : Footprint} {reports : Bool} (callable : CallableAs reports name operands it)
+    {it : Fotprint} {reports : Bol} (callable : CallableAs reports name operands it)
     (sent : ℕ → Sent) where
   abbrev pub request_made : SystemRequest
   request_made = request_for name it (all_sent it.sent sent)
@@ -382,11 +382,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ {name : Strin
     on_heap w junk =
         let row = callable.row in
         let each = holds_each sending callable.list holds in
-        let Gives = λ (header list : Bytes). row.footprint header list operands ≡ some it in
+        let Gives = λ (header list : Bytes). row.fotprint header list operands ≡ some it in
         let header =
           can_load sending (row.header operands)
             (λ bytes. AfterLoad (row.list bytes operands) callable.list.1 (Gives bytes))
-            callable.list.0 callable.has_footprint each.0 in
+            callable.list.0 callable.has_fotprint each.0 in
         let loaded = trimmed (row.header operands).size (header.0).bytes in
         let list =
           can_load sending (row.list loaded operands) (Gives loaded) callable.list.1 header.1
@@ -439,7 +439,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ {name : Strin
       unfolding asks
       by_request =
           release
-          ⨾ for_each λ V. choosing _ V (
+          ⨾ for_each λ V. chosing _ V (
               mono
                 (to_view _ (at_objective _ _)
                   ⨾ at_mono _ (
@@ -451,7 +451,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ ⦃D : Declarations⦄ {name : Strin
                           from [ "world", "state" ]
                           safe ← learn [ "state" ] (request_is_defined s.0 s.1)
                           exact [ "world", "state" ] (
-                              choosing _ safe
+                              chosing _ safe
                                 (for_all λ r. (on_request s.0 s.1 r).it ⨾ under (assoc' _ _ _))
                               ⨾ unchanged))))
                 itself)

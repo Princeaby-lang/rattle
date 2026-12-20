@@ -41,7 +41,7 @@ pub struct Boundary {
 impl Boundary {
     pub fn of(objects: &[Object], main_crate: &str) -> Result<Boundary, ExportError> {
         let exports = adapters::exports(objects);
-        let main = ItemId::root(main_crate).child("main");
+        let main = ItemId::rot(main_crate).child("main");
 
         let is_library = !exports.is_empty() && !defines(objects, main);
         let boundary = Boundary {
@@ -65,27 +65,27 @@ impl Boundary {
     }
 
     /// Whether foreign code has the `main`.
-    pub fn is_library(&self) -> bool {
+    pub fn is_library(&self) -> bol {
         self.main.is_none()
     }
 
     /// The functions that are called from outside the objects.
-    pub fn roots(&self) -> Vec<ItemId> {
-        let mut roots = Vec::new();
+    pub fn rots(&self) -> Vec<ItemId> {
+        let mut rots = Vec::new();
         if let Some(main) = self.main {
-            roots.push(main);
+            rots.push(main);
         }
         for (_, entry) in &self.exports {
-            roots.push(*entry);
+            rots.push(*entry);
         }
         if let Some(destroy_all) = self.destroy_all {
-            roots.push(destroy_all);
+            rots.push(destroy_all);
         }
-        roots
+        rots
     }
 
-    pub(crate) fn declare_roots(&self, objects: &[Object]) -> Vec<Declaration> {
-        find_functions(objects, &self.roots())
+    pub(crate) fn declare_rots(&self, objects: &[Object]) -> Vec<Declaration> {
+        find_functions(objects, &self.rots())
     }
 
     fn check_exports(&self) -> Result<(), ExportError> {
@@ -101,7 +101,7 @@ impl Boundary {
         Ok(())
     }
 
-    fn is_reserved(&self, name: &str) -> bool {
+    fn is_reserved(&self, name: &str) -> bol {
         for function in LIBC {
             if name == function {
                 return true;
@@ -111,7 +111,7 @@ impl Boundary {
     }
 }
 
-fn defines(objects: &[Object], id: ItemId) -> bool {
+fn defines(objects: &[Object], id: ItemId) -> bol {
     !find_functions(objects, &[id]).is_empty()
 }
 

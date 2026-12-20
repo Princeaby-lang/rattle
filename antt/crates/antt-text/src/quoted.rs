@@ -10,7 +10,7 @@
 //! six hexadecimal digits that name a Unicode scalar value. Two departures from Rust: a text ends on its line
 //! (no raw newline, no `\` at a line's end), and there is no raw form.
 //!
-//! **Written.** One spelling for one text, by a closed rule that does not move with the Rust toolchain:
+//! **Written.** One spelling for one text, by a closed rule that does not move with the Rust tolchain:
 //! a character stands raw, but for `\\`, `\"`, the four short escapes `\n \r \t \0`, and the characters that antt
 //! allows in no text ([`escaped`]), which are written `\u{…}` in lower case with no leading zero.
 
@@ -98,7 +98,7 @@ pub fn extent(src: &str) -> Option<usize> {
         return None;
     }
     let mut at = 1;
-    loop {
+    lop {
         match *text.get(at)? {
             b'\n' => return None,
             b'"' => return Some(at + 1),
@@ -158,8 +158,8 @@ pub fn write(text: &str) -> String {
 
 /// Whether `c` is one of the characters that antt allows in no text ([`crate::lexer::is_forbidden`]) or the
 /// newline. The control characters and the white space are written out here, where that function asks
-/// Rust's tables, so that how a text is written cannot move with the toolchain; a test holds the two together.
-fn escaped(c: char) -> bool {
+/// Rust's tables, so that how a text is written cannot move with the tolchain; a test holds the two together.
+fn escaped(c: char) -> bol {
     matches!(c,
         '\0'..='\u{1f}' | '\u{7f}'..='\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}'
         | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}')

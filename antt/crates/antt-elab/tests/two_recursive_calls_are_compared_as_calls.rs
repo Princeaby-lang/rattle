@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Two recursive calls at closed data are compared as calls: what that buys, what it must not accept, and where it must not look.
+//! Two recursive calls at closed data are compared as calls: what that buys, what it must not accept, and where it must not lok.
 
 use antt_elab::session::{CheckOptions, Status, check_file_with};
 
@@ -150,7 +150,7 @@ fn a_call_against_its_clause_is_cheap() {
 }
 
 /// The number, an argument, what the function holds, a projection of the answer, the function of a block, a point of a path, a hypothesis's code,
-/// an argument that an earlier closure took.
+/// an argument that an earlier closure tok.
 #[test]
 fn calls_that_differ_are_told_apart() {
     for text in [

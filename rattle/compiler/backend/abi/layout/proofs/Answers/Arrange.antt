@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.base.contracts {𝓁} use id-IdVec-read-Hidden
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.layout.crate.needs {𝓁} as goal
 from Rattle.layout.specs.Internal.Variants use
     AreArranged, CarriesOut, as_case, cases_in, end_of_variant, first_align_in, guests_of,
@@ -15,7 +15,7 @@ from Rattle.layout.specs.Internal.Variants use
 from Rattle.layout.specs.Lemmas.Bounds use
     ends_in_word, follow_in_front, follow_in_niche, from_fields, has_guest, host_niche_is_proper,
     host_pads, in_front_pads, largest_pads, start_after_host, tags_are_small
-from Rattle.layout.specs.Lemmas.Loops use
+from Rattle.layout.specs.Lemmas.Lops use
     item_exists, item_found, item_is, last_best_pair, next_exists, not_yet_updated, past_item,
     smallest_is_bounded, update_next
 from Rattle.layout.specs.Lemmas.Plans use
@@ -33,15 +33,15 @@ from RattleLanguage.Layout.Rules use
     round_up, smallest, tag_size, with_tag_in_front
 from RattleLanguage.Layout.Scalars use niche
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Usable.Lists use in_map, last_best_is_member
-from RattleLanguage.Proofs.Usable.TagInFront use tag_size_is_valid
+from RattleLanguage.Profs.Usable.Lists use in_map, last_best_is_member
+from RattleLanguage.Profs.Usable.TagInFront use tag_size_is_valid
 from RattleLanguage.Target use x86_64
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Cases use same_some
 from RattleUsable.Conditions use are_distinct
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-map
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, append_assoc, map, ◌++◌, ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -49,27 +49,27 @@ pub third_party-enum_layout-arrange-all_fit_beside-fits_beside-requires :
     goal.third_party-enum_layout-arrange-all_fit_beside-fits_beside-requires-goal
 third_party-enum_layout-arrange-all_fit_beside-fits_beside-requires known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
     known.requires _ (in_map as_case known.args.variants.now _ item.member)
 
-pub third_party-enum_layout-arrange-all_fit_beside-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-all_fit_beside-loop-variant-preserved-goal
-third_party-enum_layout-arrange-all_fit_beside-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-all_fit_beside-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-all_fit_beside-lop-variant-preserved-goal
+third_party-enum_layout-arrange-all_fit_beside-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps (grind (usual, entry_fields, common_steps))
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps (grind (usual, entry_fields, common_steps))
 
 abbrev IsInFront : (old new : List Variant) → Plan → (size : ℕ) → Type 0
 IsInFront old new plan size =
@@ -85,77 +85,77 @@ third_party-enum_layout-arrange-arrange-put_tag_in_front-plain-requires-clause-s
       tag_size_is_valid x86_64 _
         (from_fields known.args.variants.old known.requires.prepared known.requires.fields))
 
-pub third_party-enum_layout-arrange-count_present-loop-variant-preserved :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-count_present-loop-variant-preserved-goal
-third_party-enum_layout-arrange-count_present-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-count_present-lop-variant-preserved :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-count_present-lop-variant-preserved-goal
+third_party-enum_layout-arrange-count_present-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         (omega,
           past_item variant-holds.1 item λ rest before.
             omega
               (ap length (present_skips (known.requires _ item.member) rest known.if-is_absent.is)))
 
-pub third_party-enum_layout-arrange-count_present-loop-variant-preserved-2 :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-count_present-loop-variant-preserved-2-goal
-third_party-enum_layout-arrange-count_present-loop-variant-preserved-2 known =
+pub third_party-enum_layout-arrange-count_present-lop-variant-preserved-2 :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-count_present-lop-variant-preserved-2-goal
+third_party-enum_layout-arrange-count_present-lop-variant-preserved-2 known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         (omega,
           past_item variant-holds.1 item λ rest before.
             omega
               (ap length (present_keeps (known.requires _ item.member) rest known.if-is_absent.is)))
 
-pub third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved-goal
-third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved-goal
+third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ rest before.
           let same =
             discriminants_skip (known.requires _ item.member) rest known.if-not-inhabited.is in
           (omega (ap (largest negative_part) same), omega (ap (largest positive_part) same))
 
-pub third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved-2 : ⦃hidden-0 : id-IdVec-read-Hidden⦄
-    → goal.third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved-2-goal
-third_party-enum_layout-arrange-discriminant_bounds-loop-variant-preserved-2 known =
+pub third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved-2 : ⦃hidden-0 : id-IdVec-read-Hidden⦄
+    → goal.third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved-2-goal
+third_party-enum_layout-arrange-discriminant_bounds-lop-variant-preserved-2 known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ rest before.
           let exact : known.in-Some.field-0.now.discriminant
               ≡ known.in-Some.field-0.now.discriminant =
@@ -171,75 +171,75 @@ pub third_party-enum_layout-arrange-first_present-returns-then-not-is_absent :
     goal.third_party-enum_layout-arrange-first_present-returns-then-not-is_absent-goal
 third_party-enum_layout-arrange-first_present-returns-then-not-is_absent known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
     grind (usual, elements)
 
-pub third_party-enum_layout-arrange-first_present-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-first_present-loop-variant-preserved-goal
-third_party-enum_layout-arrange-first_present-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-first_present-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-first_present-lop-variant-preserved-goal
+third_party-enum_layout-arrange-first_present-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ rest before.
           sym (present_skips (known.requires _ item.member) rest known.if-not-is_absent.is) ∙ before
 
 pub third_party-enum_layout-arrange-follow-at_mut-variant-requires : goal.third_party-enum_layout-arrange-follow-at_mut-variant-requires-goal
 third_party-enum_layout-arrange-follow-at_mut-variant-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     rw known.new.ensures.value (
-      next_exists (IsMovedAt known.args.tagging.now) 0 known.loop-index.index
-        known.args.variants.old known.loop-index.variants index-holds omega)
+      next_exists (IsMovedAt known.args.tagging.now) 0 known.lop-index.index
+        known.args.variants.old known.lop-index.variants index-holds omega)
 
 pub third_party-enum_layout-arrange-follow-follow-requires-clause-prepared :
     goal.third_party-enum_layout-arrange-follow-follow-requires-clause-prepared-goal
 third_party-enum_layout-arrange-follow-follow-requires-clause-prepared known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let found =
-      not_yet_updated (IsMovedAt known.args.tagging.now) 0 known.loop-index.index
-        known.args.variants.old known.loop-index.variants index-holds
+      not_yet_updated (IsMovedAt known.args.tagging.now) 0 known.lop-index.index
+        known.args.variants.old known.lop-index.variants index-holds
       ∙ rw known.new.ensures.value at known.at_mut-variant.ensures.value in
-    let member = (item_found known.args.variants.old known.loop-index.index found).member in
+    let member = (item_found known.args.variants.old known.lop-index.index found).member in
     known.requires.prepared _ member
 
 pub third_party-enum_layout-arrange-follow-follow-requires-clause-fits :
     goal.third_party-enum_layout-arrange-follow-follow-requires-clause-fits-goal
 third_party-enum_layout-arrange-follow-follow-requires-clause-fits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let found =
-      not_yet_updated (IsMovedAt known.args.tagging.now) 0 known.loop-index.index
-        known.args.variants.old known.loop-index.variants index-holds
+      not_yet_updated (IsMovedAt known.args.tagging.now) 0 known.lop-index.index
+        known.args.variants.old known.lop-index.variants index-holds
       ∙ rw known.new.ensures.value at known.at_mut-variant.ensures.value in
-    let member = (item_found known.args.variants.old known.loop-index.index found).member in
+    let member = (item_found known.args.variants.old known.lop-index.index found).member in
     known.requires.fits _ (in_map as_case known.args.variants.old _ member)
 
-pub third_party-enum_layout-arrange-follow-loop-index-preserved : goal.third_party-enum_layout-arrange-follow-loop-index-preserved-goal
-third_party-enum_layout-arrange-follow-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub third_party-enum_layout-arrange-follow-lop-index-preserved : goal.third_party-enum_layout-arrange-follow-lop-index-preserved-goal
+third_party-enum_layout-arrange-follow-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let given-fact =
-            update_next (IsMovedAt known.args.tagging.now) 0 known.loop-index.index
-              known.args.variants.old known.loop-index.variants _ known.at_mut-variant.result.new
-              known.loop-index.index omega index-holds
+            update_next (IsMovedAt known.args.tagging.now) 0 known.lop-index.index
+              known.args.variants.old known.lop-index.variants _ known.at_mut-variant.result.new
+              known.lop-index.index omega index-holds
               (rw known.new.ensures.value at known.at_mut-variant.ensures.value)
               known.follow.ensures.value in
           grind_qf;
@@ -247,15 +247,15 @@ third_party-enum_layout-arrange-follow-loop-index-preserved known =
 
 pub third_party-enum_layout-arrange-follow-returns : goal.third_party-enum_layout-arrange-follow-returns-goal
 third_party-enum_layout-arrange-follow-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     rw known.end-variants (
-      all_moved known.args.tagging.now 0 known.loop-index.index known.args.variants.old
-        known.loop-index.variants omega index-holds)
+      all_moved known.args.tagging.now 0 known.lop-index.index known.args.variants.old
+        known.lop-index.variants omega index-holds)
 
-pub third_party-enum_layout-arrange-guests_of-loop-variant-init :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-loop-variant-init-goal
-third_party-enum_layout-arrange-guests_of-loop-variant-init known = record {
+pub third_party-enum_layout-arrange-guests_of-lop-variant-init :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-lop-variant-init-goal
+third_party-enum_layout-arrange-guests_of-lop-variant-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -274,20 +274,20 @@ third_party-enum_layout-arrange-guests_of-loop-variant-init known = record {
             refl));
 }
 
-pub third_party-enum_layout-arrange-guests_of-loop-variant-preserved :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-loop-variant-preserved-goal
-third_party-enum_layout-arrange-guests_of-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-guests_of-lop-variant-preserved :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-lop-variant-preserved-goal
+third_party-enum_layout-arrange-guests_of-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         (omega,
           past_item variant-holds.1 item λ rest before.
             let same =
@@ -295,20 +295,20 @@ third_party-enum_layout-arrange-guests_of-loop-variant-preserved known =
             (omega (ap (smallest (λ n. n) (length (cases_in known.args.variants.now))) same),
               omega (ap (largest λ n. n) same)))
 
-pub third_party-enum_layout-arrange-guests_of-loop-variant-preserved-2 :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-loop-variant-preserved-2-goal
-third_party-enum_layout-arrange-guests_of-loop-variant-preserved-2 known =
+pub third_party-enum_layout-arrange-guests_of-lop-variant-preserved-2 :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-guests_of-lop-variant-preserved-2-goal
+third_party-enum_layout-arrange-guests_of-lop-variant-preserved-2 known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         (grind usual,
           past_item variant-holds.1 item λ rest before.
             let same =
@@ -317,24 +317,24 @@ third_party-enum_layout-arrange-guests_of-loop-variant-preserved-2 known =
             (grind (usual, ap (smallest (λ n. n) (length (cases_in known.args.variants.now))) same),
               grind (usual, ap (largest λ n. n) same)))
 
-pub third_party-enum_layout-arrange-largest_size-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-largest_size-loop-variant-preserved-goal
-third_party-enum_layout-arrange-largest_size-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-largest_size-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-largest_size-lop-variant-preserved-goal
+third_party-enum_layout-arrange-largest_size-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ _ before. grind usual
 
-pub third_party-enum_layout-arrange-last_largest-loop-index-init : goal.third_party-enum_layout-arrange-last_largest-loop-index-init-goal
-third_party-enum_layout-arrange-last_largest-loop-index-init known = record {
+pub third_party-enum_layout-arrange-last_largest-lop-index-init : goal.third_party-enum_layout-arrange-last_largest-lop-index-init-goal
+third_party-enum_layout-arrange-last_largest-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -349,23 +349,23 @@ third_party-enum_layout-arrange-last_largest-loop-index-init known = record {
         }));
 }
 
-pub third_party-enum_layout-arrange-last_largest-loop-index-preserved : goal.third_party-enum_layout-arrange-last_largest-loop-index-preserved-goal
-third_party-enum_layout-arrange-last_largest-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub third_party-enum_layout-arrange-last_largest-lop-index-preserved : goal.third_party-enum_layout-arrange-last_largest-lop-index-preserved-goal
+third_party-enum_layout-arrange-last_largest-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let best = index-holds.1 in
-          let inside = rw known.len.ensures.value at known.loop-index-test.is in
+          let inside = rw known.len.ensures.value at known.lop-index-test.is in
           let later = known.element-variants.value in
-          let item = item_found known.args.variants.now known.loop-index.index (
-            bridge.same_get known.args.variants.now known.loop-index.index
+          let item = item_found known.args.variants.now known.lop-index.index (
+            bridge.same_get known.args.variants.now known.lop-index.index
             ∙ known.element-variants.is) in
           let read = same_some {a = best.0} {b = known.element-variants-2.value} (
             sym best.1
-            ∙ bridge.same_get known.args.variants.now known.loop-index.best
+            ∙ bridge.same_get known.args.variants.now known.lop-index.best
             ∙ known.element-variants-2.is) in
           let score = λ (case : Case). case.size in
           let test : ltb later.layout.size best.0.layout.size ≡ true =
@@ -378,24 +378,24 @@ third_party-enum_layout-arrange-last_largest-loop-index-preserved known =
                   test));
     })
 
-pub third_party-enum_layout-arrange-last_largest-loop-index-preserved-2 :
-    goal.third_party-enum_layout-arrange-last_largest-loop-index-preserved-2-goal
-third_party-enum_layout-arrange-last_largest-loop-index-preserved-2 known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub third_party-enum_layout-arrange-last_largest-lop-index-preserved-2 :
+    goal.third_party-enum_layout-arrange-last_largest-lop-index-preserved-2-goal
+third_party-enum_layout-arrange-last_largest-lop-index-preserved-2 known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let best = index-holds.1 in
-          let inside = rw known.len.ensures.value at known.loop-index-test.is in
+          let inside = rw known.len.ensures.value at known.lop-index-test.is in
           let later = known.element-variants.value in
-          let item = item_found known.args.variants.now known.loop-index.index (
-            bridge.same_get known.args.variants.now known.loop-index.index
+          let item = item_found known.args.variants.now known.lop-index.index (
+            bridge.same_get known.args.variants.now known.lop-index.index
             ∙ known.element-variants.is) in
           let read = same_some {a = best.0} {b = known.element-variants-2.value} (
             sym best.1
-            ∙ bridge.same_get known.args.variants.now known.loop-index.best
+            ∙ bridge.same_get known.args.variants.now known.lop-index.best
             ∙ known.element-variants-2.is) in
           let score = λ (case : Case). case.size in
           let test : ltb later.layout.size best.0.layout.size ≡ false =
@@ -477,8 +477,8 @@ third_party-enum_layout-arrange-put_tag_in_front-returns known =
               ((λ i. plan_with (total i) (align i) (gap.0 i) (in_front size), arranged), gap.1),
           refl))
 
-pub third_party-enum_layout-arrange-room_for_tag-loop-variant-init : goal.third_party-enum_layout-arrange-room_for_tag-loop-variant-init-goal
-third_party-enum_layout-arrange-room_for_tag-loop-variant-init known = record {
+pub third_party-enum_layout-arrange-rom_for_tag-lop-variant-init : goal.third_party-enum_layout-arrange-rom_for_tag-lop-variant-init-goal
+third_party-enum_layout-arrange-rom_for_tag-lop-variant-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -490,68 +490,68 @@ third_party-enum_layout-arrange-room_for_tag-loop-variant-init known = record {
       });
 }
 
-pub third_party-enum_layout-arrange-room_for_tag-first_align-align-requires :
-    goal.third_party-enum_layout-arrange-room_for_tag-first_align-align-requires-goal
-third_party-enum_layout-arrange-room_for_tag-first_align-align-requires known =
+pub third_party-enum_layout-arrange-rom_for_tag-first_align-align-requires :
+    goal.third_party-enum_layout-arrange-rom_for_tag-first_align-align-requires-goal
+third_party-enum_layout-arrange-rom_for_tag-first_align-align-requires known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
     grind (usual, elements)
 
-pub third_party-enum_layout-arrange-room_for_tag-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-room_for_tag-loop-variant-preserved-goal
-third_party-enum_layout-arrange-room_for_tag-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-rom_for_tag-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-rom_for_tag-lop-variant-preserved-goal
+third_party-enum_layout-arrange-rom_for_tag-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps (grind (usual, entry_fields, common_steps))
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps (grind (usual, entry_fields, common_steps))
 
-pub third_party-enum_layout-arrange-used_tags-loop-variant-preserved :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-used_tags-loop-variant-preserved-goal
-third_party-enum_layout-arrange-used_tags-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-used_tags-lop-variant-preserved :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-used_tags-lop-variant-preserved-goal
+third_party-enum_layout-arrange-used_tags-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ rest before.
-          ap (λ it. known.loop-variant.used ++ map (λ n. modulo n (256 ^ known.args.size)) it)
+          ap (λ it. known.lop-variant.used ++ map (λ n. modulo n (256 ^ known.args.size)) it)
             (sym (
               discriminants_skip (known.requires.prepared _ item.member) rest
                 known.if-not-inhabited.is))
           ∙ before
 
-pub third_party-enum_layout-arrange-used_tags-loop-variant-preserved-2 :
-    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-used_tags-loop-variant-preserved-2-goal
-third_party-enum_layout-arrange-used_tags-loop-variant-preserved-2 known =
+pub third_party-enum_layout-arrange-used_tags-lop-variant-preserved-2 :
+    ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-used_tags-lop-variant-preserved-2-goal
+third_party-enum_layout-arrange-used_tags-lop-variant-preserved-2 known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ rest before.
           let kept =
-            ap (λ it. known.loop-variant.used ++ map (λ n. modulo n (256 ^ known.args.size)) it)
+            ap (λ it. known.lop-variant.used ++ map (λ n. modulo n (256 ^ known.args.size)) it)
               (sym (
                 discriminants_keep (known.requires.prepared _ item.member) rest
                   known.if-not-inhabited.is))
@@ -568,44 +568,44 @@ pub third_party-enum_layout-arrange-used_tags-returns :
     ⦃hidden-0 : id-IdVec-read-Hidden⦄ → goal.third_party-enum_layout-arrange-used_tags-returns-goal
 third_party-enum_layout-arrange-used_tags-returns known = search (bounds, entry_fields)
 
-pub third_party-enum_layout-arrange-variants_align-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-variants_align-loop-variant-preserved-goal
-third_party-enum_layout-arrange-variants_align-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-variants_align-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-variants_align-lop-variant-preserved-goal
+third_party-enum_layout-arrange-variants_align-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let variant-test = loops.counted_inside variant-loop variant-same variant-steps in
+    let variant-test = lops.counted_inside variant-lop variant-same variant-steps in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps
-      let item = item_is known.args.variants.now variant-loop.index variant-item variant-test in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps
+      let item = item_is known.args.variants.now variant-lop.index variant-item variant-test in
         past_item variant-holds item λ _ before. grind usual
 
 pub third_party-enum_layout-arrange-variants_end-fields_end-requires : goal.third_party-enum_layout-arrange-variants_end-fields_end-requires-goal
 third_party-enum_layout-arrange-variants_end-fields_end-requires known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
     grind (usual, elements)
 
-pub third_party-enum_layout-arrange-variants_end-loop-variant-preserved :
-    goal.third_party-enum_layout-arrange-variants_end-loop-variant-preserved-goal
-third_party-enum_layout-arrange-variants_end-loop-variant-preserved known =
+pub third_party-enum_layout-arrange-variants_end-lop-variant-preserved :
+    goal.third_party-enum_layout-arrange-variants_end-lop-variant-preserved-goal
+third_party-enum_layout-arrange-variants_end-lop-variant-preserved known =
     let variant-same : known.into_iter.result ≡ known.args.variants.now = grind_qf in
-    let variant-loop = known.loop-variant.invariant in
-    let variant-steps : known.loop-variant.variant-iterator ≡ known.in-Some.field-0.now
+    let variant-lop = known.lop-variant.invariant in
+    let variant-steps : known.lop-variant.variant-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let variant-item =
-      loops.counted_item variant-loop variant-same variant-steps known.in-Some.field-0.now in
-    loops.counted_step variant-loop variant-steps (grind (usual, entry_fields, common_steps))
+      lops.counted_item variant-lop variant-same variant-steps known.in-Some.field-0.now in
+    lops.counted_step variant-lop variant-steps (grind (usual, entry_fields, common_steps))
 
 pub third_party-enum_layout-arrange-with_no_tag-padded-size-requires-clause-fits :
     goal.third_party-enum_layout-arrange-with_no_tag-padded-size-requires-clause-fits-goal
@@ -635,9 +635,9 @@ third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-proper 
     host_niche_is_proper known.args.variants.now known.requires.prepared known.requires.fields _
       member known.padded-size.result (omega only known.padded-size.ensures.value)
 
-pub third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-room :
-    goal.third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-room-goal
-third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-room known =
+pub third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-rom :
+    goal.third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-rom-goal
+third_party-enum_layout-arrange-with_tag_in_niche-hosted-requires-clause-rom known =
     let cases = cases_in known.args.variants.now in
     let member = last_best_is_member _ cases _ known.last_largest-host.ensures.value in
     start_after_host known.args.variants.now known.requires.prepared known.requires.fields _ member

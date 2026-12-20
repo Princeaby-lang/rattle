@@ -17,7 +17,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the header or an `open` line brings the spelling.
-    pub(super) fn is_brought(&self, name: &str) -> bool {
+    pub(super) fn is_brought(&self, name: &str) -> bol {
         (self.brought)
             .binary_search_by(|s| s.as_str().cmp(name))
             .is_ok()
@@ -27,11 +27,11 @@ impl<'a, 't> Scoper<'a, 't> {
     /// A pattern binds the variable `name` at `at`: noted if the spelling means an item here, or is `rewrite` or `::` ([`Admit::patterns_read`]), once for each
     /// spelling in a group. (Where it means a variable, that is what is hidden, and nothing is said. Nor of a tactic, on which nobody means to match.)
     pub(super) fn note_what_a_pattern_hides(&mut self, name: &str, at: Span) {
-        if self.lookup_local(name).is_some() {
+        if self.lokup_local(name).is_some() {
             return;
         }
-        let hides = match self.lookup_frames(name) {
-            Some(Visible::Global(g)) => (self.globals.looks().get(g).kind == GlobalKind::Def
+        let hides = match self.lokup_frames(name) {
+            Some(Visible::Global(g)) => (self.globals.loks().get(g).kind == GlobalKind::Def
                 && self.globals.file_of(g) != crate::session::PRIM_FILE)
                 .then_some(Some(g)),
             None => Some(None),
@@ -40,12 +40,12 @@ impl<'a, 't> Scoper<'a, 't> {
         if let Some(hides) = hides {
             (self.if_unused).push((name.to_string(), at, hides, self.resolutions.len()));
         }
-        let unmarked = self.globals.looks().for_words_and_the_editor();
+        let unmarked = self.globals.loks().for_words_and_the_editor();
         #[expect(
             clippy::disallowed_methods,
             reason = "the sentence is shown only when the declaration is refused"
         )]
-        let what = match self.lookup_frames(name) {
+        let what = match self.lokup_frames(name) {
             Some(Visible::Global(g)) => match unmarked.get(g).kind {
                 GlobalKind::Def | GlobalKind::Lifted => "the definition",
                 GlobalKind::Sort => "the data type",
@@ -75,7 +75,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Notes `said` at `at`, once. `always`: [`PatternRead::always`].
     #[cold]
-    pub(super) fn note(&mut self, at: Span, said: String, always: bool) {
+    pub(super) fn note(&mut self, at: Span, said: String, always: bol) {
         if !self.patterns_read.iter().any(|p| p.said == said) {
             self.patterns_read.push(PatternRead {
                 at,
@@ -135,15 +135,15 @@ impl<'a, 't> Scoper<'a, 't> {
             return Some((why, None));
         }
         let own =
-            (here.iter().map(|&t| self.text(t))).filter_map(|own| match self.lookup_blocks(own) {
+            (here.iter().map(|&t| self.text(t))).filter_map(|own| match self.lokup_blocks(own) {
                 Some(Visible::Global(g)) => Some((own, g)),
                 _ => None,
             });
         let brought = (self.frames.lines().flat_map(|it| &it.marked)).map(|it| (&*it.0, it.1));
         name.chars().nth(3)?;
         let (_, near, g) = crate::nearest::nearest(name, own.chain(brought).take(256))?;
-        // (the look makes its row a read of the module's file)
-        self.globals.looks().is_a_pattern(g).then_some(())?;
+        // (the lok makes its row a read of the module's file)
+        self.globals.loks().is_a_pattern(g).then_some(())?;
         let near = shown(&near);
         Some((format!("To match `{near}`, write `{near}`"), Some(g)))
     }
@@ -154,7 +154,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the ids come from rows that `named_for_a_warning` has just written down"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         let rows = self.asked.named_for_a_warning(table, name);
         (rows.iter().map(|row| row.global)).find(|g| said.is_a_pattern(*g))
     }
@@ -166,8 +166,8 @@ impl<'a, 't> Scoper<'a, 't> {
         let at_hand = move |child: Unmarked<'_>| self.held(&format!("{own}.{child}"))?.ok();
         let children = children.filter_map(move |child| Some((child.clone(), at_hand(child)?)));
         let hidden = |name: &str| {
-            self.lookup_local(name).is_some()
-                || self.lookup_blocks(name).is_some()
+            self.lokup_local(name).is_some()
+                || self.lokup_blocks(name).is_some()
                 || self.is_lent_alone(name)
         };
         let brought = self.frames.qualifiers().into_iter();
@@ -201,7 +201,7 @@ impl<'a, 't> Scoper<'a, 't> {
             let behind = |(module, table): &(Unmarked<'_>, &Arc<ModuleExports>)| {
                 let g = self.marked_row(table, &name)?;
                 // (recorded, so that a cached file is checked again when `g` gains or loses an explicit argument)
-                self.globals.looks().get(g);
+                self.globals.loks().get(g);
                 let path = format!("{module}.{name}");
                 let path = crate::names::shown(&path);
                 let why = format!("To match the `pattern abbrev` of that name, write `{path}`");
@@ -224,7 +224,7 @@ impl<'a, 't> Scoper<'a, 't> {
         self.patterns_read.append(&mut read);
     }
 
-    /// Runs `work`, which makes a note that is told only if the group is refused. The group may well be admitted, so nothing that `work` asks, looks at or uses is written down: `x.f` under
+    /// Runs `work`, which makes a note that is told only if the group is refused. The group may well be admitted, so nothing that `work` asks, loks at or uses is written down: `x.f` under
     /// a variable `x` depends on nothing else of that spelling.
     pub(super) fn leaving_no_mark<R>(&mut self, work: impl FnOnce(&Self) -> R) -> R {
         let marks = std::mem::take(&mut self.globals.marks);
@@ -277,7 +277,7 @@ impl<'a, 't> Scoper<'a, 't> {
         if name.contains('.') {
             return;
         }
-        let unmarked = self.globals.looks().for_words_and_the_editor();
+        let unmarked = self.globals.loks().for_words_and_the_editor();
         #[expect(
             clippy::disallowed_methods,
             reason = "the sentence is shown only when the declaration is refused"
@@ -318,7 +318,7 @@ impl<'a, 't> Scoper<'a, 't> {
         tok: TokIx,
         site: Span,
         kind: LocalKind,
-        module_param: bool,
+        module_param: bol,
     ) -> crate::build::Var<'t> {
         let name = name.filter(|n| *n != "_").map(str::to_string);
         if let Some(n) = &name {
@@ -423,7 +423,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         tok: TokIx,
         kind: LocalKind,
-        module_param: bool,
+        module_param: bol,
     ) -> SResult<Var<'t>> {
         if self.is_name_tok(tok) {
             self.check_bindable(tok)?;
@@ -441,7 +441,7 @@ impl<'a, 't> Scoper<'a, 't> {
         Ok(x)
     }
 
-    fn bind_unchecked(&mut self, tok: TokIx, kind: LocalKind, module_param: bool) -> Var<'t> {
+    fn bind_unchecked(&mut self, tok: TokIx, kind: LocalKind, module_param: bol) -> Var<'t> {
         if self.is_name_tok(tok) {
             let name = self.text(tok);
             let x = self.push_local(Some(name), tok, self.span(tok), kind, module_param);

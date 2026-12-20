@@ -5,7 +5,7 @@ import X86
 /-! Each of two processors stores to one address and loads from the other. Both may load 0. -/
 open X86
 
-/-- An Intel processor with no optional feature. It is too small to be `Config.Valid`. -/
+/-- An Intel processor with no optional feature. It is to small to be `Config.Valid`. -/
 def processor (i : Fin 2) : CpuModel where
   vendor := .intel
   cpuid leaf _ :=

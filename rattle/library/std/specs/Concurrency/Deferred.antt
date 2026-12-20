@@ -3,13 +3,13 @@
 
 -- What a `Deferred` means: a job of some scope, and a function that may be called on it.
 from Rattle.alloc.specs.Heap use allocation
-from Rattle.std.specs.Concurrency.Scoped use IsLoose, Job, Pool, fcount, fpermit, pool_life
+from Rattle.std.specs.Concurrency.Scoped use IsLose, Job, Pol, fcount, fpermit, pol_life
 from Rattle.std.specs.Concurrency.Spawning use IsReady, closure_of
 use Rattle.std.types as types
 from RattleAssertions.Shares use whole
 from RattleDenotation.Intrinsics use as_callee
 from RattleDescriptions.Callable use Callable, Stated
-from RattleDescriptions.Calls use Asked, Floor, Wanted, asked_at, panic
+from RattleDescriptions.Calls use Asked, Flor, Wanted, asked_at, panic
 from RattleDescriptions.Rows use OneRowEach, Rows
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee, Pointer, Value, aggregate, ptr, to_values
@@ -26,8 +26,8 @@ from RattleOwnership.Stage use everything
 from RattleOwnership.Values use raw_pointer_type, unit_type
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Thread use fthread
-from native.Bool use eqb
-from std.Bool use Bool, cond, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, true
 from std.List use [], ◌∷◌
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -35,10 +35,10 @@ from std.Path use ◌≡◌
 abbrev pub Deferred {𝓁} : Name {𝓁}
 Deferred = types.thread-scoped-deferred-Deferred-name
 
-abbrev pub may_panic_in : Model → Bool
+abbrev pub may_panic_in : Model → Bol
 may_panic_in m = eqb (number_of m) 0
 
-abbrev pub model_for : (may_panic : Bool) → Model
+abbrev pub model_for : (may_panic : Bol) → Model
 model_for may_panic = number (cond may_panic 0 1)
 
 -- The job's type, the closure's type and its precondition, as one name. A formula can hide a name.
@@ -56,17 +56,17 @@ mod _ {𝓁} ⦃D : Declarations⦄ where
   abbrev pub ferased_job : {during : Lifetime} → Name {𝓁} → Job {𝓁} during → Formula {𝓁}
   ferased_job n job =
       let c = concrete_of (arg_0 n) in
-      fpoints c whole job.address (aggregate c 0 (to_values [ job.closure, ptr job.pool.running ]))
+      fpoints c whole job.address (aggregate c 0 (to_values [ job.closure, ptr job.pol.running ]))
       ⋆ allocation (arg_0 n) job.address 1
       ⋆ fown (arg_0 (arg_1 n)) job.model job.closure
       ⋆ fobservation (λ π. predicate_of (arg_1 (arg_1 n)) π job.model)
-      ⋆ fcount job.pool
-      ⋆ fpermit job.pool
+      ⋆ fcount job.pol
+      ⋆ fpermit job.pol
 
   -- Any thread that owes nothing may run the job, which may never end, and is limited only in panics.
   abbrev pub run_row : Name {𝓁} → Asked → Row {𝓁}
   run_row n asked = record {
-    Ghost = (job : Job {𝓁} asked.during) × (t : Thread) × IsLoose asked × (t.alive ≡ everything);
+    Ghost = (job : Job {𝓁} asked.during) × (t : Thread) × IsLose asked × (t.alive ≡ everything);
     claim = λ z. record { thread = z.1.id; fold = asked.needs.fold };
     parameters = [ raw_pointer_type ];
     result = unit_type;
@@ -79,33 +79,33 @@ mod _ {𝓁} ⦃D : Declarations⦄ where
   runs J work asked = OneRowEach work.Ghost λ g. run_row (erased J (work.stated g) asked) asked
 
   -- The rest of what a `Deferred` hides.
-  pub record Task (may_panic : Bool) (v : Value) : Type 0 where
+  pub record Task (may_panic : Bol) (v : Value) : Type 0 where
     pub wanted : Wanted
     pub panics : wanted.may panic ≡ true → may_panic ≡ true
-    pub floor : Floor
-    pub is_loose : IsLoose (asked_at wanted floor)
+    pub flor : Flor
+    pub is_lose : IsLose (asked_at wanted flor)
     pub address : Pointer
     pub model : Model
     pub closure : Value
-    pub pool : Pool
-    pub lasts : pool_life pool ⊑ floor.during
+    pub pol : Pol
+    pub lasts : pol_life pol ⊑ flor.during
     pub callee : Callee
     pub code : Pointer
     pub is_code : as_callee (ptr code) ≡ some callee
     pub value_is : aggregate (concrete_of (Deferred {𝓁})) 0 (to_values [ ptr code, ptr address ]) ≡ v
 
-  abbrev pub job_of : {b : Bool} {v : Value} (it : Task b v) → Job {𝓁} it.floor.during
+  abbrev pub job_of : {b : Bol} {v : Value} (it : Task b v) → Job {𝓁} it.flor.during
   job_of it = record {
     address = it.address;
     model = it.model;
     closure = it.closure;
-    pool = it.pool;
+    pol = it.pol;
     lasts = it.lasts;
   }
 
-  abbrev pub ftask : {b : Bool} {v : Value} → Name {𝓁} → Task b v → Formula {𝓁}
+  abbrev pub ftask : {b : Bol} {v : Value} → Name {𝓁} → Task b v → Formula {𝓁}
   ftask n it =
-      fdeclared it.callee (run_row n (asked_at it.wanted it.floor)) (ferased_job n (job_of it))
+      fdeclared it.callee (run_row n (asked_at it.wanted it.flor)) (ferased_job n (job_of it))
 
   abbrev pub definition : Definition {𝓁}
   definition = record {

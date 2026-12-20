@@ -16,18 +16,18 @@ from Rattle.vector_theory.specs.Lemmas.Places.Windows use
     falling_inside, falling_spaced, rising_inside, rising_spaced
 from Rattle.vector_theory.specs.Lemmas.Ran.Filing use load_view
 from Rattle.vector_theory.specs.Turns use
-    Apart, Files, IsStore, Located, Loop, Painted, Ran, Row, access, carries, gives, loads, skips,
+    Apart, Files, IsStore, Located, Lop, Painted, Ran, Row, access, carries, gives, loads, skips,
     stores
 from Rattle.vector_theory.specs.Windows use falling, rising
 from Rattle.wide_run.specs.Run use Mem, perm_of
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_bytes
-from RattleLemmas.Proofs.Memory use allowed_at, allowed_of_each
+from RattleLemmas.Profs.Memory use allowed_at, allowed_of_each
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
 from native.Decide use dec_lt
 from native.List use get_elem?, length
 from native.Nat use div-add-mod', mod-lt, mul-le-mul
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -35,7 +35,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- The rows touch an item of n bytes, the row u from off u on. The stores come last and cover the
 -- item once, each with what was loaded at its place.
-pub record Item (l : Loop) (n : ℕ) : Type 0 where
+pub record Item (l : Lop) (n : ℕ) : Type 0 where
   pub off : ℕ → ℕ
   pub inside : (u k : ℕ) (x : Row) (a : Addr)
       → get_elem? l.rows u ≡ some x
@@ -127,7 +127,7 @@ reach : (can : Permission → _) (m : Mem) (a n : ℕ)
 reach can m a n word each = (fits n omega,
     allowed_of_each can (perm_of m) n a λ k low.
       let (p, s, x, y, z, may) = each k low in
-      let room = fits k omega in
+      let rom = fits k omega in
       let place : (a + p) % 2 ^ 64 + (k - p) ≡ a + k = omega in
       rw place at (allowed_at can (perm_of m) s _ may (k - p) omega))
   where
@@ -135,7 +135,7 @@ reach can m a n word each = (fits n omega,
     fits zero low = omega
     fits (suc k) low = let before = fits k omega in let (p, s, x, y, z, may) = each k omega in omega
 
-mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (N n from to : ℕ) (item : Item l n)
+mod _ (l : Lop) (area : ℕ) (m₀ : Mem) (N n from to : ℕ) (item : Item l n)
     (order : Order N n from to) (short : N * n < 2 ^ 64) (low_from : from < 2 ^ 64)
     (low_to : to < 2 ^ 64) (place : ℕ → ℕ → ℕ)
     (at_store : (u j : ℕ) (w : Width) (a : Addr) (v : Operand)
@@ -259,7 +259,7 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (N n from to : ℕ) (item : Item l n)
                 let i = r - item.off s in
                 let put : address area (F (suc j)) a + i ≡ to + k =
                   let here = spot s j _ _ a few at_s refl ∙ at_store s j w a _ few at_s in omega in
-                let took : address area (F (suc j)) b + i ≡ from + k =
+                let tok : address area (F (suc j)) b + i ≡ from + k =
                   let here = spot u j _ _ b few at_u refl ∙ at_load u j w d b few at_u in omega in
                 let (got, fits, can) =
                   load_view area (F (suc j)) m₀ w d b _ (ran.touched j u (loads w d b) few at_u) in
@@ -269,7 +269,7 @@ mod _ (l : Loop) (area : ℕ) (m₀ : Mem) (N n from to : ℕ) (item : Item l n)
                 ∙ painted.wrote s j i w a (Operand.Reg d) near few at_s omega
                 ∙ ap (λ (v : ℕ). v / 256 ^ i % 256) word
                 ∙ load_digit m₀.at ran.bytes size _ i omega
-                ∙ ap m₀.at took;
+                ∙ ap m₀.at tok;
             others = λ z out. painted.others z λ u j w a v near few at (x, y).
                 let here = spot u j _ _ a few at refl ∙ at_store u j w a v few at in
                 let inside = item.inside u _ _ a at refl in

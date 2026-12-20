@@ -41,7 +41,7 @@ pub enum Constraint<'a> {
     IsUnpin(Value<'a>, u32),
     IsFnPtr(Value<'a>, u32),
     /// The type is `Sync` if this is true, and otherwise `Send`.
-    IsMarked(bool, Value<'a>, u32),
+    IsMarked(bol, Value<'a>, u32),
     /// Its MIR type stands for it alone, as a downcast needs.
     IsPlain(Value<'a>, u32),
     /// A witness, and the index of one of its parts.
@@ -183,7 +183,7 @@ pub(crate) fn constraints_from<'a>(
     Ok(constraints)
 }
 
-fn is_lacking<'a>(terms: &Terms<'a>, constraint: &Constraint<'a>) -> bool {
+fn is_lacking<'a>(terms: &Terms<'a>, constraint: &Constraint<'a>) -> bol {
     match constraint {
         Constraint::Method(witness, _, method) | Constraint::GenericMethod(witness, _, method) =>
             terms.lacks(witness, *method),
@@ -197,7 +197,7 @@ fn add_joint_bounds<'a>(terms: &Terms<'a>, constraints: &mut Vec<Constraint<'a>>
     }
 }
 
-fn has_to_live(terms: &Terms<'_>, slot: &Slot, is_picked: bool) -> bool
+fn has_to_live(terms: &Terms<'_>, slot: &Slot, is_picked: bol) -> bol
     ensures { IsTrue result → 0 < least_path slot.now.sort }
 {
     if is_picked {
@@ -254,7 +254,7 @@ fn is_of_impl(
     function: FunctionRef<'_>,
     shorter: types::Lifetime,
     longer: types::Lifetime,
-) -> bool {
+) -> bol {
     let late = crate::late_lifetimes(function.item());
     let is_late =
         |lifetime: types::Lifetime| matches!(lifetime, types::Lifetime::Declared(index) if late.contains(&(index as usize)));
@@ -269,7 +269,7 @@ pub fn is_of_owner(
     function: FunctionRef<'_>,
     shorter: types::Lifetime,
     longer: types::Lifetime,
-) -> bool {
+) -> bol {
     let OwnerRef::Trait(owner, _) = function.owner() else {
         return is_of_impl(function, shorter, longer);
     };

@@ -58,7 +58,7 @@ fn not_judged(d: &DeclReport) -> Vec<&str> {
 /// `signature` and `body`, in which `□` marks the probe's place, three times over: with `{! contents !}` there, with `?`, and with
 /// `(contents)`; `NAME` stands for the declaration's own name. Both laws are held, and what the probe was told is handed back: whether it
 /// fits.
-fn laws(signature: &str, body: &str, contents: &str) -> bool {
+fn laws(signature: &str, body: &str, contents: &str) -> bol {
     let text = |name: &str, filling: &str| {
         let body = body.replace('□', filling).replace("NAME", name);
         format!("abbrev {name} : {signature}\n{name} {body}\n")
@@ -117,7 +117,7 @@ fn what_stands_in_a_probe_does_not_move_the_declarations_status() {
             "nb (Type 0)"
         ));
         assert!(!laws("N", "= two □ tt", "ze"));
-        // the contents are right, and need the application's expected type: the look-ahead of §4.5 sees them in place
+        // the contents are right, and need the application's expected type: the lok-ahead of §4.5 sees them in place
         assert!(laws("N → N × N", "n = map2 n □", "λ m. (m, m)"));
         // a hole inside the contents
         assert!(laws("N", "= pair □ ze", "idf ?"));
@@ -133,7 +133,7 @@ fn two_probes_are_judged_each_alone() {
         ));
         let m = named(&c, "m");
         assert_eq!(m.status, Status::HasHoles, "{:?}", m.errors);
-        let fits: Vec<bool> = (m.goals.iter())
+        let fits: Vec<bol> = (m.goals.iter())
             .map(|g| g.probe.as_ref().expect("judged").fits)
             .collect();
         assert_eq!(fits, [true, true]);
@@ -149,7 +149,7 @@ fn a_hole_inside_the_contents_has_its_goal() {
         ));
         let h = named(&c, "h");
         assert_eq!(h.status, Status::HasHoles, "{:?}", h.errors);
-        let shown: Vec<(bool, Option<&str>)> = (h.goals.iter())
+        let shown: Vec<(bol, Option<&str>)> = (h.goals.iter())
             .map(|g| (g.probe.is_some(), g.goal.as_ref().map(|t| t.glued.as_str())))
             .collect();
         assert_eq!(shown, [(true, Some("N")), (false, Some("B"))]);
@@ -196,7 +196,7 @@ fn what_follows_a_probe_is_as_after_a_bare_hole() {
             .as_ref()
             .expect("judged");
         assert!(record.fits, "{record:?}");
-        // (what the probe's run took, in the kernel too, is counted with the declaration's)
+        // (what the probe's run tok, in the kernel to, is counted with the declaration's)
         let steps = |c: &Checked| named(c, "first").steps;
         assert!(steps(&probed).kernel > steps(&bare).kernel + steps(&filled).kernel / 2);
         assert!(steps(&probed).elaboration > steps(&filled).elaboration);
@@ -215,7 +215,7 @@ fn what_follows_a_probe_is_as_after_a_bare_hole() {
         }
         let kernel = |c: &Checked| -> Vec<String> {
             (c.globals.defs().iter().flatten())
-                .map(|d| (d, c.globals.lookup(&d.name).expect("held")))
+                .map(|d| (d, c.globals.lokup(&d.name).expect("held")))
                 .map(|(d, id)| (&d.name, c.globals.iface_hash(id), c.globals.body_hash(id)))
                 .map(|(name, iface_hash, body_hash)| format!("{name} {iface_hash:?} {body_hash:?}"))
                 .collect()
@@ -249,7 +249,7 @@ fn where_a_type_is_synthesized_the_contents_are_part_of_the_text() {
         // (one of each kind in one declaration)
         let both = named(&c, "both");
         assert_eq!(both.status, Status::HasHoles, "{:?}", both.errors);
-        let fits: Vec<bool> = (both.goals.iter())
+        let fits: Vec<bol> = (both.goals.iter())
             .map(|g| g.probe.as_ref().expect("a record").fits)
             .collect();
         assert_eq!(fits, [true, false]);
@@ -406,7 +406,7 @@ fn contents_that_leave_something_undetermined_fit_and_are_told_so() {
                 && told.contains(" was not determined\n"),
             "{told}"
         );
-        // (what the text leaves open with a bare hole there too is not the contents' doing)
+        // (what the text leaves open with a bare hole there to is not the contents' doing)
         let c = check(&format!(
             "{PRELUDE}data Vec (A : Type 0) : N → Type 0 where\n  nil : Vec A ze\n  cons : {{n : N}} → A → Vec A n → Vec A (su n)\n\
              abbrev len : {{n : N}} → Vec N n → N\nlen {{n = n}} v = n\nabbrev t : N\nt = two (len {{! cons ze nil !}}) (len ?)\n"
@@ -418,7 +418,7 @@ fn contents_that_leave_something_undetermined_fit_and_are_told_so() {
     })
 }
 
-/// In a `mutual` block of functions too.
+/// In a `mutual` block of functions to.
 #[test]
 fn a_probe_in_a_mutual_block() {
     antt_terms::with_large_stack(|_| {

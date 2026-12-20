@@ -34,16 +34,16 @@ pub fn shapes(o: &Out) -> Vec<(u64, u32)> {
     }
     r
 }
-fn roots(s: &Slot) -> Vec<A> { s.binders.iter().map(|b| b.ty).chain([s.result]).chain(match &s.body { Body::Term(b) => Some(*b), _ => None }).collect() }
-fn plain(s: &Slot) -> bool { !matches!(s.body, Body::Record(_) | Body::Data { .. }) && s.mutual == 0 }
+fn rots(s: &Slot) -> Vec<A> { s.binders.iter().map(|b| b.ty).chain([s.result]).chain(match &s.body { Body::Term(b) => Some(*b), _ => None }).collect() }
+fn plain(s: &Slot) -> bol { !matches!(s.body, Body::Record(_) | Body::Data { .. }) && s.mutual == 0 }
 /// The hashes of the closed terms in the slots, once for each slot. The walk doesn't enter a term for which `stop` is true.
-pub fn found(u: &Unit, stop: &dyn Fn(u64) -> bool) -> Vec<u64> {
+pub fn found(u: &Unit, stop: &dyn Fn(u64) -> bol) -> Vec<u64> {
     let (o, mut r) = (&u.o, vec![]);
     let sh = shapes(o);
     let (mut stamp, mut at) = (vec![0u32; o.nodes.len()], 0);
     for s in u.slots.iter().filter(|s| plain(s)) {
         at += 1;
-        let (mut todo, mut once): (Vec<(A, bool)>, Set<u64>) = (roots(s).into_iter().map(|a| (a, true)).collect(), Set::default());
+        let (mut todo, mut once): (Vec<(A, bol)>, Set<u64>) = (rots(s).into_iter().map(|a| (a, true)).collect(), Set::default());
         while let Some((a, value)) = todo.pop() {
             let n = o.n(a);
             if let Some(e) = unmarked(o, n) { todo.push((e, value)); continue }
@@ -57,8 +57,8 @@ pub fn found(u: &Unit, stop: &dyn Fn(u64) -> bool) -> Vec<u64> {
 }
 pub fn name(x: u64) -> String { format!("closed-{:012x}", x >> 16) }
 /// The level parameters in the terms, sorted.
-fn levels(o: &Out, roots: &[A]) -> Vec<String> {
-    let (mut r, mut seen, mut todo) = (vec![], Set::default(), roots.to_vec());
+fn levels(o: &Out, rots: &[A]) -> Vec<String> {
+    let (mut r, mut seen, mut todo) = (vec![], Set::default(), rots.to_vec());
     while let Some(a) = todo.pop() {
         if !seen.insert(a) { continue }
         if let AN::Global(_, l) | AN::Univ(l) = o.n(a) { r.extend(o.text(l).split([' ', ',', '(', ')']).filter(|w| w.starts_with('ℓ')).map(String::from)) }
@@ -136,7 +136,7 @@ impl Unit {
         // to has each node with names put for its parts, and as_value has the node's own name if it has one. The head of a named argument needs the first.
         let mut to: Vec<A> = (0..o.nodes.len() as A).collect();
         let mut as_value = to.clone();
-        let (mut stamp, mut todo) = (vec![false; o.nodes.len()], self.slots.iter().filter(|s| plain(s)).flat_map(roots).collect::<Vec<A>>());
+        let (mut stamp, mut todo) = (vec![false; o.nodes.len()], self.slots.iter().filter(|s| plain(s)).flat_map(rots).collect::<Vec<A>>());
         let named = |a: usize, n: AN| found[a].filter(|x| matches!(n, AN::App(..) | AN::Named(..) | AN::Proj(..)) && entries.by_hash[x].after != Some(here));
         while let Some(a) = todo.pop() { if !std::mem::replace(&mut stamp[a as usize], true) { o.parts(o.n(a), |x| todo.push(x)); } }
         for a in 0..stamp.len() {

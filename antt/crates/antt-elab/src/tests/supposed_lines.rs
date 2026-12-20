@@ -87,7 +87,7 @@ fn prints_suppose_use_lines_for_names_that_are_free() {
         );
         assert_eq!(pasted.errors, []);
     }
-    // (each hole chooses for itself; the lines are gathered unless two goals mean two things by one word)
+    // (each hole choses for itself; the lines are gathered unless two goals mean two things by one word)
     let holes = |second: &str| {
         let text = format!(
             "from lib.Low use N, ◌≼◌\n\nf : (a : N) → lib.Low.dbl a ≼ a × {second} a ≼ a\nf a = (?, ?)\n"
@@ -305,7 +305,7 @@ fn a_line_names_a_module_of_the_header_that_passes_the_item_on() {
     }
 }
 
-/// An instance keeps its path: a line that brought it would change what a look-up finds.
+/// An instance keeps its path: a line that brought it would change what a lok-up finds.
 #[test]
 fn no_line_is_supposed_for_an_instance() {
     const LOW: &str = "pub data N : Type 0 where\n  z : N\n\npub data P (n : N) : Type 0 where\n\ninstance pub it : N\nit = z\n";

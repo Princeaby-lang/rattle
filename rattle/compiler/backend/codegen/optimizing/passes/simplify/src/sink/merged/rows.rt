@@ -4,8 +4,8 @@
 //! Words of 64 bits that go through like lines four abreast, as the rows of a set of bits do. Each
 //! is a group of its own, and the four of a row are neighbors among the groups.
 
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::sink::merged::facts::LANES;
@@ -68,7 +68,7 @@ struct Link {
     before: usize,
 }
 
-fn are_alike(f: &Func, a: Link, b: Link) -> bool {
+fn are_alike(f: &Func, a: Link, b: Link) -> bol {
     match (work_on(f, a.row, a.word), work_on(f, b.row, b.word)) {
         (Some(op), Some(other)) => {
             lanes::same(op, other) && !lanes::same(op, LaneOp::Each { op: BinOp::Mul })
@@ -78,7 +78,7 @@ fn are_alike(f: &Func, a: Link, b: Link) -> bool {
 }
 
 /// Whether the lines load that many neighboring words for like lines.
-pub fn loads_words(f: &Func, lines: Run, words: usize) -> bool {
+pub fn loads_words(f: &Func, lines: Run, words: usize) -> bol {
     let mut recent: [Option<Link>; RECENT] = [None; RECENT];
     let mut next = 0usize;
     for row in lines.first..end_of(lines) {
@@ -107,12 +107,12 @@ pub fn loads_words(f: &Func, lines: Run, words: usize) -> bool {
     false
 }
 
-pub fn has_row(f: &Func) -> bool {
+pub fn has_row(f: &Func) -> bol {
     let len = f.ninsts.min(INSTS) as u32;
     loads_words(f, Run { first: 0, len }, ROW)
 }
 
-fn are_distinct(row: &Row) -> bool {
+fn are_distinct(row: &Row) -> bol {
     for k in 0..ROW {
         for earlier in 0..k {
             if same(row[earlier % ROW], row[k]) {
@@ -129,7 +129,7 @@ impl Tables {
         g.wrapping_sub(self.groups[g as usize % GROUPS].place as u16)
     }
 
-    fn is_free(&self, a: Operand) -> bool {
+    fn is_free(&self, a: Operand) -> bol {
         match a {
             Operand::Reg { reg } => {
                 let id = reg.id as usize % REGS;
@@ -139,9 +139,9 @@ impl Tables {
         }
     }
 
-    fn form_row(&mut self, row: &Row) -> bool {
-        let has_room = self.ngroups < GROUPS - ROW;
-        if !has_room || !are_distinct(row) || !row.iter().all(|&a| self.is_free(a)) {
+    fn form_row(&mut self, row: &Row) -> bol {
+        let has_rom = self.ngroups < GROUPS - ROW;
+        if !has_rom || !are_distinct(row) || !row.iter().all(|&a| self.is_free(a)) {
             return false;
         }
         for k in 0..ROW {
@@ -193,8 +193,8 @@ impl Tables {
         near: Run,
         inst: Inst,
         g: u16,
-        left: bool,
-    ) -> bool {
+        left: bol,
+    ) -> bol {
         let first = lane_of(inst, Width::W64);
         let is_had = match first {
             Lane::Both(op, ..) => lanes::has(set, op, Width::W64),
@@ -248,7 +248,7 @@ impl Tables {
 
     /// Whether a store of the word alone may be near, for which the load of the row would wait. A
     /// callee may just have written what it was lent.
-    pub fn waits_in_row(&self, f: &Func, g: u16, at: u32, word: Addr) -> bool {
+    pub fn waits_in_row(&self, f: &Func, g: u16, at: u32, word: Addr) -> bol {
         if self.groups[g as usize % GROUPS].w != Width::W64 {
             return false;
         }
@@ -274,7 +274,7 @@ impl Tables {
     }
 
     /// Whether the line stands among those of the group's row.
-    pub fn parts_row(&self, g: u16, row: u32) -> bool {
+    pub fn parts_row(&self, g: u16, row: u32) -> bol {
         let (mut before, mut after) = (false, false);
         for k in 0..ROW {
             let group = self.groups[(self.row_of(g) as usize + k) % GROUPS];
@@ -286,12 +286,12 @@ impl Tables {
     }
 
     /// Whether the number's own lines stay, so that no line takes it from its word.
-    pub fn is_kept(&self, a: Operand) -> bool {
+    pub fn is_kept(&self, a: Operand) -> bol {
         let g = self.group_of(a);
         g != NONE && self.groups[g as usize % GROUPS].is_kept
     }
 
-    fn keep_one(&mut self, a: Operand) -> bool {
+    fn keep_one(&mut self, a: Operand) -> bol {
         let g = self.group_of(a);
         let is_new = g != NONE
             && self.groups[g as usize % GROUPS].w == Width::W64
@@ -300,8 +300,8 @@ impl Tables {
         is_new
     }
 
-    fn keep_listed(&mut self, list: &Regs) -> bool
-        requires { Room_ list.now }
+    fn keep_listed(&mut self, list: &Regs) -> bol
+        requires { Rom_ list.now }
     {
         let mut any = false;
         for k in 0..list.len {
@@ -311,7 +311,7 @@ impl Tables {
     }
 
     fn note_worked_on(&mut self, list: &Regs)
-        requires { Room_ list.now }
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             self.is_worked_on[list.regs[k].id as usize % REGS] = true;
@@ -319,8 +319,8 @@ impl Tables {
     }
 
     fn note_readers(&mut self, f: &Func, set: &LaneSet, b: usize, list: &mut Regs)
-        requires { Good f.now × (b < f.now.nblocks) × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × (b < f.now.nblocks) × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         let insts = f.blocks[b].insts;
         self.enter(f, insts);
@@ -338,9 +338,9 @@ impl Tables {
         }
     }
 
-    fn keep_sources(&mut self, f: &Func, list: &mut Regs) -> bool
-        requires { Good f.now × Room_ list.old }
-        ensures { Room_ list.new }
+    fn keep_sources(&mut self, f: &Func, list: &mut Regs) -> bol
+        requires { God f.now × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         let mut any = false;
         for back in 0..f.ninsts {
@@ -355,11 +355,11 @@ impl Tables {
         any
     }
 
-    /// A line in a loop would wait long for a number to leave its word. Where such lines read one
+    /// A line in a lop would wait long for a number to leave its word. Where such lines read one
     /// number of a row, the lines that make it stay.
     pub fn keep_lone(&mut self, f: &Func, a: &Analyses, set: &LaneSet, list: &mut Regs)
-        requires { Good f.now × Room_ list.old }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old }
+        ensures { Rom_ list.new }
     {
         if !self.has_rows {
             return;
@@ -369,7 +369,7 @@ impl Tables {
         }
         for _round in 0..MOVES {
             for b in 0..f.nblocks {
-                if a.loops.depth[b] > 0 {
+                if a.lops.depth[b] > 0 {
                     self.note_readers(f, set, b, list);
                 }
             }
@@ -399,7 +399,7 @@ impl Tables {
     }
 
     /// Forms the rows of the words that the lines of the row read.
-    pub fn grow_row_back(&mut self, f: &Func, set: &LaneSet, g: u16) -> bool {
+    pub fn grow_row_back(&mut self, f: &Func, set: &LaneSet, g: u16) -> bol {
         if self.row_of(g) != g {
             return false;
         }

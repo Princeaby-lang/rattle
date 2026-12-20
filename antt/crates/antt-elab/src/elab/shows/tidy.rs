@@ -4,17 +4,17 @@
 //! Display tidying (docs/elaborator/s7-report-and-formatter.md §7.2 "As built", which has the
 //! rule table). A value SHOWN — in a goal, in a message — is read back with definitions folded,
 //! which keeps `add n m` from printing as an eliminator. The index
-//! unifier's toolkit is a set of definitions too: `Prim.tr`, `Prim.J`, `Prim.J'` and §6.7's
+//! unifier's tolkit is a set of definitions to: `Prim.tr`, `Prim.J`, `Prim.J'` and §6.7's
 //! `Y.ap_c`, `Y.no_confusion`. Beneath a match with index equations (matches §11.5 rule 3) a sibling
 //! case's value or a path constructor's prescribed face is the compiled eliminator applied to
-//! `refl` proofs; folded, it reads as that eliminator stuck on `Prim.tr … refl x`, kilobytes long,
+//! `refl` profs; folded, it reads as that eliminator stuck on `Prim.tr … refl x`, kilobytes long,
 //! where the value is `suc k`.
 //!
-//! [`tidy`] rewrites such a term for display only, ON TERMS: where a toolkit definition stands
+//! [`tidy`] rewrites such a term for display only, ON TERMS: where a tolkit definition stands
 //! applied to the `refl`s or constructors its computation rule needs, the rule's right-hand side
 //! replaces it; the β-redexes and eliminator-at-constructor redexes that exposes are taken the
 //! same way (substitution; the method applied to the fields and hypotheses), step by step at the
-//! head, and a rewritten subterm is kept only if, its own subterms tidied too, it is no larger
+//! head, and a rewritten subterm is kept only if, its own subterms tidied to, it is no larger
 //! than what it replaces. Nothing is evaluated — the kernel's evaluator is not called and no
 //! definition is unfolded, a user's least of all — so the only cost is steps, budgeted per call at
 //! a fixed number per node of the term and at a fraction of what the declaration has left
@@ -43,7 +43,7 @@ const SIZE_CAP: usize = 1 << 14;
 const MAX_STEPS: usize = 1 << 8;
 
 /// A rewrite whose running term reaches this many times the subterm's size is abandoned (β
-/// can grow a term before the toolkit shrinks it; the final test is "no larger", after the
+/// can grow a term before the tolkit shrinks it; the final test is "no larger", after the
 /// reduct's own subterms are tidied).
 const GROWTH: usize = 4;
 
@@ -52,16 +52,16 @@ const GROWTH: usize = 4;
 /// after which every further rewrite is abandoned and the rest of the term left as read back.
 const WORK: u64 = 8;
 
-/// A toolkit definition's computation rule, by argument positions counted past the level
+/// A tolkit definition's computation rule, by argument positions counted past the level
 /// arguments (the table in s7 §7.2; derived.rs's module doc and prelude/Prim.antt are the
 /// definitions).
 #[derive(Clone)]
 enum Rule {
-    /// `tr A a P b e x ≡ x`, `J A a P d b p ≡ d`, `J' A b P d a e ≡ d` when the proof (`e`/`p`, at
-    /// `proof`) is
+    /// `tr A a P b e x ≡ x`, `J A a P d b p ≡ d`, `J' A b P d a e ≡ d` when the prof (`e`/`p`, at
+    /// `prof`) is
     /// `refl`: the first `arity` arguments replaced by the one at `result`
     Select {
-        proof: usize,
+        prof: usize,
         result: usize,
         arity: usize,
     },
@@ -77,19 +77,19 @@ enum Rule {
     },
 }
 
-struct Toolkit {
+struct Tolkit {
     rules: Map<DefId, Rule>,
     refl: ConRef,
 }
 
-impl Toolkit {
-    fn of(el: &Elab<'_>) -> Option<Toolkit> {
+impl Tolkit {
+    fn of(el: &Elab<'_>) -> Option<Tolkit> {
         let prim = el.seen.prim()?;
         let mut rules = Map::default();
         rules.insert(
             prim.tr,
             Rule::Select {
-                proof: 4,
+                prof: 4,
                 result: 5,
                 arity: 6,
             },
@@ -97,7 +97,7 @@ impl Toolkit {
         rules.insert(
             prim.j,
             Rule::Select {
-                proof: 5,
+                prof: 5,
                 result: 3,
                 arity: 6,
             },
@@ -105,7 +105,7 @@ impl Toolkit {
         rules.insert(
             prim.j_sym,
             Rule::Select {
-                proof: 5,
+                prof: 5,
                 result: 3,
                 arity: 6,
             },
@@ -130,17 +130,17 @@ impl Toolkit {
                 rules.insert(d, Rule::NoConf { np });
             }
         }
-        Some(Toolkit {
+        Some(Tolkit {
             rules,
             refl: prim.refl,
         })
     }
 }
 
-/// Does `t` mention a toolkit definition at all (something [`tidy`] might compute away)? A walk
+/// Does `t` mention a tolkit definition at all (something [`tidy`] might compute away)? A walk
 /// of the term graph, each node once; nothing is evaluated and no step is counted.
-pub(crate) fn mentions_toolkit(el: &Elab<'_>, t: TmId) -> bool {
-    let Some(kit) = Toolkit::of(el) else {
+pub(crate) fn mentions_tolkit(el: &Elab<'_>, t: TmId) -> bol {
+    let Some(kit) = Tolkit::of(el) else {
         return false;
     };
     let ts = el.terms();
@@ -160,15 +160,15 @@ pub(crate) fn mentions_toolkit(el: &Elab<'_>, t: TmId) -> bool {
     false
 }
 
-/// `t` — a term read back legibly in `k` — with the toolkit computed away wherever that leaves
+/// `t` — a term read back legibly in `k` — with the tolkit computed away wherever that leaves
 /// a smaller term (module doc).
 pub(crate) fn tidy(el: &Elab<'_>, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -> TmId {
-    let t = toolkit_computed(el, k, st, t);
+    let t = tolkit_computed(el, k, st, t);
     el.with_patterns_folded(k, st, t)
 }
 
-fn toolkit_computed(el: &Elab<'_>, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -> TmId {
-    let Some(kit) = Toolkit::of(el) else {
+fn tolkit_computed(el: &Elab<'_>, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -> TmId {
+    let Some(kit) = Tolkit::of(el) else {
         return t;
     };
     let mut tidy = Tidy {
@@ -184,10 +184,10 @@ fn toolkit_computed(el: &Elab<'_>, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -
     // to the end by rewriting (each leaves fifteen sixteenths of what it found)
     let own = WORK * tidy.size(t) as u64 + 256;
     let left = el.seen.max_steps().saturating_sub(st.steps());
-    if left / 16 < own && mentions_toolkit(el, t) {
+    if left / 16 < own && mentions_tolkit(el, t) {
         // (what this call rewrites now depends on the limit's value: said to the cache. Not for a
-        // term with nothing of the toolkit in it: what callers pass is read back from values, so
-        // its only redexes are the ones a toolkit rule exposes, and without one nothing is
+        // term with nothing of the tolkit in it: what callers pass is read back from values, so
+        // its only redexes are the ones a tolkit rule exposes, and without one nothing is
         // rewritten under any budget. A caller that passed a BUILT term would break that.)
         el.seen.limit_felt(super::error::Limit::Steps);
     }
@@ -197,7 +197,7 @@ fn toolkit_computed(el: &Elab<'_>, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -
 
 struct Tidy<'e, 'a> {
     el: &'e Elab<'a>,
-    kit: Toolkit,
+    kit: Tolkit,
     /// the elaboration-step count at which this call's rewriting budget runs out ([`WORK`]):
     /// past it [`Self::reduce`] takes no further step, and [`Self::affordable`] refuses a
     /// substitution that would cross it
@@ -225,8 +225,8 @@ impl Tidy<'_, '_> {
     /// if it is an application or projection. Entered: `λ`, `Π` and dimension binders,
     /// constructor, record and application arguments, `coe`/`hcom`-style arguments under no
     /// binder. Left as read back: a system's clauses (a path type's endpoints), a `coe`/`hcom`
-    /// line, a proof or cofibration λ. (`k` follows the binders only so that [`Self::is`] can
-    /// look a variable up; nothing is evaluated.)
+    /// line, a prof or cofibration λ. (`k` follows the binders only so that [`Self::is`] can
+    /// lok a variable up; nothing is evaluated.)
     fn walk(&mut self, k: &KCxt, st: &mut Reader<'_, '_>, t: TmId) -> TmId {
         let key = (t, k.lvl().0);
         if let Some(&r) = self.memo.get(&key) {
@@ -307,7 +307,7 @@ impl Tidy<'_, '_> {
                     ts.add(Tm::Pi(x, a2, b2))
                 }
             }
-            // binders entered here get a placeholder type: only `is` ever looks these variables
+            // binders entered here get a placeholder type: only `is` ever loks these variables
             // up, and it reads their value, never their type (`KCxt::bind` reads it to sort them)
             Tm::Lam(x, b) => {
                 let b2 = self.walk(&k.bind(st, x, Val::NONE), st, b);
@@ -440,7 +440,7 @@ impl Tidy<'_, '_> {
     /// the call's budget: a step per node of `body`, plus a copy of an argument for
     /// each of its occurrences under a binder (an occurrence under none shares the argument).
     /// Counting the occurrences is itself a pass over `body`, charged.
-    fn affordable(&mut self, st: &mut Reader<'_, '_>, body: TmId, args: &[TmId]) -> bool {
+    fn affordable(&mut self, st: &mut Reader<'_, '_>, body: TmId, args: &[TmId]) -> bol {
         let ts = self.el.terms();
         let n = args.len() as u32;
         let sizes: Vec<u64> = args.iter().map(|&a| self.size(a) as u64).collect();
@@ -481,7 +481,7 @@ impl Tidy<'_, '_> {
         self.sizes[&t]
     }
 
-    /// One rewrite at the head of `t`, or `None` if none applies: a toolkit rule whose `refl`s or
+    /// One rewrite at the head of `t`, or `None` if none applies: a tolkit rule whose `refl`s or
     /// constructors are in place ([`Rule`]), β for a λ met by an argument (a dimension λ only by
     /// a dimension VARIABLE, so no cofibration in the body needs deciding), ι for an eliminator
     /// met by a point or path constructor of its type ([`Self::iota`]), a projection from a record
@@ -560,7 +560,7 @@ impl Tidy<'_, '_> {
         }
     }
 
-    /// The toolkit rule's right-hand side for `d args`, if its `refl`s/constructors are in place
+    /// The tolkit rule's right-hand side for `d args`, if its `refl`s/constructors are in place
     /// and
     /// the application is full.
     fn by_rule(
@@ -574,10 +574,10 @@ impl Tidy<'_, '_> {
         let refl = || ts.add(Tm::Con(self.kit.refl, ts.args(&[])));
         match rule {
             Rule::Select {
-                proof,
+                prof,
                 result,
                 arity,
-            } => (args.len() >= *arity && self.is(k, st, args[*proof], Want::Refl).is_some())
+            } => (args.len() >= *arity && self.is(k, st, args[*prof], Want::Refl).is_some())
                 .then(|| respine(ts, args[*result], &args[*arity..])),
             Rule::NoConf { np } => {
                 if args.len() < np + 5 || self.is(k, st, args[np + 3], Want::Refl).is_none() {

@@ -28,18 +28,18 @@ from RattleSpecializer.Specialized use AreInstances, IsVersion
 from RattleSpecializer.Uses use Use, body_uses, names_function
 from RattleTables.Table use IsIn, gather
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use ◌≡◌
 
 -- ## Code that needs no tables
 
-abbrev pub is_found_late : Mir.FunctionRef → Bool
+abbrev pub is_found_late : Mir.FunctionRef → Bol
 is_found_late (Mir.indirect _) = true
 is_found_late _ = false
 
-abbrev pub is_direct : Statement → Bool
+abbrev pub is_direct : Statement → Bol
 is_direct (Mir.bulk _ _ _) = true
 is_direct (Mir.call _ callee _) = is_found_late callee
 is_direct it = not (names_terms it)
@@ -95,7 +95,7 @@ abbrev mutual
   IsPlainStatement (Statement.cond _ on_true on_false) = IsPlainBody on_true × IsPlainBody on_false
   IsPlainStatement (Mir.switch _ arms) = ArePlainArms arms
   IsPlainStatement (Mir.block body) = IsPlainBody body
-  IsPlainStatement (Mir.loop body) = IsPlainBody body
+  IsPlainStatement (Mir.lop body) = IsPlainBody body
   IsPlainStatement _ = Unit
 
   pub ArePlainArms : Arms → Type 0
@@ -104,7 +104,7 @@ abbrev mutual
 
 -- ## What is written
 
-abbrev pub names_type : Op → Bool
+abbrev pub names_type : Op → Bol
 names_type Op.storage = true
 names_type op = reads_term op || has_place op
 
@@ -195,7 +195,7 @@ pub record Shows (declarations : Declarations) (shown f : Function) : Type 0 whe
   pub uses : ShowsUses shown f
   pub is_plain : IsPlainBody f.body
 
--- The listing stands for another function too, which may take the first one's place.
+-- The listing stands for another function to, which may take the first one's place.
 pub record Summarizes (store : Store) (reading : Reading) (written : Written) (source : Program)
     (f shown : Function) : Type 1 where
   pub new : Function

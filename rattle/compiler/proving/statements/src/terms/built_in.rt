@@ -50,14 +50,14 @@ impl<'a> Terms<'a> {
             Shape::Built(Head::Tuple) => arguments
                 .values
                 .iter()
-                .fold(ItemId::root("{drop tuple}"), |id, _| id.child("_")),
-            Shape::Built(Head::Array) => ItemId::root("{drop array}"),
-            Shape::Built(Head::Reference(Access::Owning | Access::OwningPinned)) => ItemId::root(
+                .fold(ItemId::rot("{drop tuple}"), |id, _| id.child("_")),
+            Shape::Built(Head::Array) => ItemId::rot("{drop array}"),
+            Shape::Built(Head::Reference(Access::Owning | Access::OwningPinned)) => ItemId::rot(
                 "{drop owner}",
             ),
             _ => {
                 arguments.values = vec![ty];
-                ItemId::root("{drop nothing}")
+                ItemId::rot("{drop nothing}")
             }
         };
 
@@ -167,7 +167,7 @@ impl<'a> Terms<'a> {
 }
 
 /// A parameter that is dropped by `Copy` stays so at an aggregate.
-fn is_by_copy(witness: &Value<'_>) -> bool {
+fn is_by_copy(witness: &Value<'_>) -> bol {
     match witness.arguments().values.as_slice() {
         [_, by] if let Form::Assumed(of) | Form::BuiltIn(of, _) = by.form() => {
             of.item().lang() == Some(LangItem::Copy)
@@ -187,7 +187,7 @@ pub fn listed_drop_levels(object: &Value<'_>) -> Vec<Level> {
 }
 
 /// Whether it is one of the traits that a closure has.
-pub fn is_callable(of: TraitRef<'_>) -> bool {
+pub fn is_callable(of: TraitRef<'_>) -> bol {
     matches!(
         of.item().lang(),
         Some(LangItem::Fn | LangItem::FnMut | LangItem::FnOnce)

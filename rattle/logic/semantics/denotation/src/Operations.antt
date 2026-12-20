@@ -14,7 +14,7 @@ from RattleLanguage.Syntax use AbortKind, Ordering, StaticId
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Pointer, Value
 from RattleTrees.Node use Signature
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List
 from std.Option use Option
 
@@ -42,7 +42,7 @@ pub data Request : Type 0 where
   fence : Request
   -- A futex. If the `u32` holds `expected`, the thread sleeps until it is woken. It may also wake
   -- up for no reason, and it must if it has a timeout.
-  wait : Pointer → (expected : ℕ) (has_timeout : Bool) → Request
+  wait : Pointer → (expected : ℕ) (has_timeout : Bol) → Request
   wake : (address : ℕ) (count : Option ℕ) → Request  -- `none` wakes them all
   await_reply : OpenCall → Request  -- where the machine leaves a thread after a `system_call`
 
@@ -58,17 +58,17 @@ RequestAnswer _ = Unit
 pub data Invocation : Type 0 where
   call : Callee → (arguments : List Value) (result : Concrete) → Invocation
 
-pub data Room : Type 0 where
-  for_frame : Room
-  for_tables : Room  -- `Tables.antt` says when
-  for_scope : (size : ℕ) → Room  -- stack for a `with_witness`'s variables
-  end_of_scope : Room  -- gives that back, and never aborts
+pub data Rom : Type 0 where
+  for_frame : Rom
+  for_tables : Rom  -- `Tables.antt` says when
+  for_scope : (size : ℕ) → Rom  -- stack for a `with_witness`'s variables
+  end_of_scope : Rom  -- gives that back, and never aborts
 
 pub data Builtin : Type 0 where
   abort : AbortKind → Builtin
   on_world : Request → Builtin
-  -- Does nothing, or aborts for lack of stack or of room for witness tables.
-  reserve : Room → Builtin
+  -- Does nothing, or aborts for lack of stack or of rom for witness tables.
+  reserve : Rom → Builtin
   -- The size is what the thread asks of the backend, in bytes, and 0 means the default.
   spawn : Invocation → (stack_size : ℕ) → Builtin
   system_call : (name : String) (operands : List Value) → Builtin
@@ -77,7 +77,7 @@ abbrev pub BuiltinAnswer : Builtin → Type 0
 BuiltinAnswer (abort _) = ⊥
 BuiltinAnswer (on_world request) = RequestAnswer request
 BuiltinAnswer (reserve _) = Unit
-BuiltinAnswer (spawn _ _) = Bool  -- whether the thread started
+BuiltinAnswer (spawn _ _) = Bol  -- whether the thread started
 BuiltinAnswer (system_call _ _) = ℤ
 
 abbrev pub on_memory : MemoryOp → Builtin

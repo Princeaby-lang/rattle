@@ -13,24 +13,24 @@ from RattleLanguage.Syntax use Local, Ty
 from RattleMirOptimizer.Renaming use Renaming
 from RattleSpecializer.Code use Instruction, Listing, Op, blank
 from RattleSpecializer.Meaning use Closes, Frame, at, local_of, variable
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or-eq_default, length
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use List, map
 from std.Option use none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- A property of parameters, variables and instructions, as one of locals.
-abbrev pub by_kind : Frame → (variables positions : ℕ → Bool) → Local → Bool
+abbrev pub by_kind : Frame → (variables positions : ℕ → Bol) → Local → Bol
 by_kind it variables positions x = cond (ltb x it.parameter_count) true (
     cond (ltb x (it.parameter_count + it.variable_count)) (variables (x - it.parameter_count))
       (positions (x - it.variable_count)))
 
-abbrev pub is_blank : Op → Bool
+abbrev pub is_blank : Op → Bol
 is_blank Op.nothing = true
 is_blank _ = false
 
-abbrev pub is_named : Frame → Plan → Local → Bool
+abbrev pub is_named : Frame → Plan → Local → Bol
 is_named it plan = by_kind it plan.is_read (is_kept it.store it.listing plan)
 
 pub record Sweep : Type 0 where
@@ -49,7 +49,7 @@ pub record Sweep : Type 0 where
       → get_elem? old.types x ≡ some ty
       → get_elem? types (rank (is_named old plan) x) ≡ some ty
 
-mod _ (it : Frame) (variables positions : ℕ → Bool) where
+mod _ (it : Frame) (variables positions : ℕ → Bol) where
   pub of_variable : (number : ℕ)
       → number < it.variable_count
       → by_kind it variables positions (variable it number) ≡ variables number
@@ -157,7 +157,7 @@ mod _ (it : Frame) (variables positions : ℕ → Bool) where
             rw (p, late) (rw split at (counts_positions (here - it.parameter_count)))
 
 mod _ (s : Sweep) where
-  abbrev pub kept : ℕ → Bool
+  abbrev pub kept : ℕ → Bol
   kept = is_kept s.old.store s.old.listing s.plan
 
   abbrev pub number : ℕ → ℕ
@@ -250,7 +250,7 @@ mod _ (s : Sweep) where
   local_is_named here = of_instruction s.old s.plan.is_read kept here (parameters_kept here)
 
   -- The locals that both sides agree on at a position.
-  abbrev pub is_tracked : (here : ℕ) → Local → Bool
+  abbrev pub is_tracked : (here : ℕ) → Local → Bol
   is_tracked here = by_kind s.old (s.liveness.is_live here) s.plan.is_used
 
   abbrev pub renaming : (here : ℕ) → Renaming
@@ -285,14 +285,14 @@ mod _ (s : Sweep) where
             λ q. rw (p, q) (rw (p, q) at tracked)
 
   pub tracked_again : (start end : ℕ)
-      → Closes s.old Op.end_loop start end
+      → Closes s.old Op.end_lop start end
       → (x : Local) → is_tracked (suc start) x ≡ true
       → is_tracked end x ≡ true
   tracked_again start end closed x tracked =
       by_cases (ltb x s.old.parameter_count) (λ p. rw p)
         λ p.
           by_cases (ltb x (s.old.parameter_count + s.old.variable_count))
-            (λ q. rw (p, q) (s.liveness.loops end _ closed.0 (rw closed.1 (rw (p, q) at tracked))))
+            (λ q. rw (p, q) (s.liveness.lops end _ closed.0 (rw closed.1 (rw (p, q) at tracked))))
             λ q. rw (p, q) (rw (p, q) at tracked)
 
   pub closes_again : {op : Op} (start end : ℕ)

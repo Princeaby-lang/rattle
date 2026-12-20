@@ -242,7 +242,7 @@ pub fn index_of(
                 && it["home"] == 4 * module.len();
             let row = place(&names, name).filter(|_| plain);
             let Some((row, unfolds)) = (row.and_then(|at| rows.get_mut(names[at].2 as usize)))
-                .zip(it["unfoldable"].as_bool())
+                .zip(it["unfoldable"].as_bol())
             else {
                 return true;
             };
@@ -278,7 +278,7 @@ pub fn index_of(
         put(&mut out, Of::Modules, &[at]);
     }
     if names.len() >= 1 << 30 || out.iter().any(|it| it.len() > NONE as usize) {
-        return Err("it is too large: divide the module".into());
+        return Err("it is to large: divide the module".into());
     }
     let mut all = MAGIC.to_vec();
     let words = [shown, twice.map_or(NONE, |at| at as u32)];
@@ -513,7 +513,7 @@ impl<'b> Index<'b> {
         }
     }
 
-    /// The first place from `from` on whose name comes after `name`. Unless `from` is 0, it is looked for near there first.
+    /// The first place from `from` on whose name comes after `name`. Unless `from` is 0, it is loked for near there first.
     pub fn past(&self, name: &[u8], mut from: usize) -> usize {
         let (is_past, mut step) = (|at| self.bytes(Of::Names, at, 0) > name, 1);
         let mut to = if from == 0 { self.names() } else { from };
@@ -566,7 +566,7 @@ impl<'b> Index<'b> {
     }
 
     /// Whether a row that stands for no item has a name that begins so.
-    pub fn has_rows_alone(&self, begin: &str) -> bool {
+    pub fn has_rows_alone(&self, begin: &str) -> bol {
         let key = format!("{}{begin}", super::ROWS_OF);
         self.places_from(&key).next().is_some()
     }
@@ -579,7 +579,7 @@ impl<'b> Index<'b> {
     }
 
     /// Whatever the hashes, unlike [`Index::named_twice`].
-    pub fn repeats_a_name(&self) -> bool {
+    pub fn repeats_a_name(&self) -> bol {
         (1..self.names()).any(|at| self.bytes(Of::Names, at - 1, 0) == self.bytes(Of::Names, at, 0))
     }
 

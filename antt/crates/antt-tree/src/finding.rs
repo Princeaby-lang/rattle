@@ -33,8 +33,8 @@ pub enum Kind {
     ConstructorOfWrongType,
     TypeMismatch,
     BoundaryMismatch,
-    LevelTooLarge,
-    NumeralTooLarge,
+    LevelToLarge,
+    NumeralToLarge,
     NotStrictlyPositive,
     NotASignature,
     NestedRecursion,
@@ -58,7 +58,7 @@ pub enum Kind {
     RewriteNeedsPath,
     RewriteIntoPretype,
     TacticRefused,
-    NoProofFound,
+    NoProfFound,
     Internal,
 }
 
@@ -70,7 +70,7 @@ pub enum KernelKind {
     UnknownDefinition,
     LevelArity,
     LevelScope,
-    LevelTooLarge,
+    LevelToLarge,
     DuplicateDefinition,
     ExpectedType,
     ExpectedFunction,
@@ -122,8 +122,8 @@ impl Kind {
             ConstructorOfWrongType,
             TypeMismatch,
             BoundaryMismatch,
-            LevelTooLarge,
-            NumeralTooLarge,
+            LevelToLarge,
+            NumeralToLarge,
             NotStrictlyPositive,
             NotASignature,
             NestedRecursion,
@@ -146,7 +146,7 @@ impl Kind {
             RewriteNeedsPath,
             RewriteIntoPretype,
             TacticRefused,
-            NoProofFound,
+            NoProfFound,
             Internal,
         ];
         let kernels = [
@@ -333,7 +333,7 @@ impl Finding {
     }
 
     /// Whether it is a comparison that waited and then failed.
-    pub fn is_late(&self) -> bool {
+    pub fn is_late(&self) -> bol {
         use BoundaryMismatch as B;
         match &self.matter {
             Matter::TypeMismatch(TypeMismatch::ComparisonFailedAfterWaiting { .. }) => true,
@@ -350,7 +350,7 @@ impl Finding {
         }
     }
 
-    pub fn is_declined(&self) -> bool {
+    pub fn is_declined(&self) -> bol {
         matches!(self.matter, Matter::Declined(_))
     }
 }
@@ -404,7 +404,7 @@ pub enum Thing {
     Text(Name),
     Bare(Sym),
     /// a written `{x …}`, or with `true` `⦃x …⦄`
-    Label(Name, bool),
+    Label(Name, bol),
     /// the binder of an implicit argument, `{x}`
     Implicit(Sym),
     /// the binder of an instance argument, `⦃x⦄`
@@ -451,16 +451,16 @@ pub enum Limit {
     ForAll,
 }
 
-/// Where a task stood when a limit stopped it.
+/// Where a task stod when a limit stopped it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stopped {
     pub steps: u64,
     pub at: Option<Place>,
     /// the type expected of that text and its own, if they were being compared
     pub comparing: Option<(Shown, Shown)>,
-    /// blanks stood in them, which are shown as they are solved by now
-    pub with_blanks: bool,
-    /// two calls that the comparison had gone on to compute, the expected side first, and the steps that it took
+    /// blanks stod in them, which are shown as they are solved by now
+    pub with_blanks: bol,
+    /// two calls that the comparison had gone on to compute, the expected side first, and the steps that it tok
     pub computing: Option<(Shown, Shown, u64)>,
     /// the text of the comparison that had been put off and was being run again
     pub again: Option<Place>,
@@ -481,7 +481,7 @@ pub enum BlankOrigin {
     Implicit {
         head: Thing,
         binder: Thing,
-        by_result: bool,
+        by_result: bol,
     },
     /// an omitted implicit field
     Field { con: Thing, field: Thing },
@@ -489,7 +489,7 @@ pub enum BlankOrigin {
     StatedByCon {
         con: Thing,
         part: Thing,
-        applied: bool,
+        applied: bol,
     },
     /// a parameter, index or component of the type to which `from` was refined
     Refined { from: Blank, part: Thing },
@@ -558,9 +558,9 @@ pub struct Waiting {
     /// the text whose rule asked for it
     pub by: Option<Place>,
     /// it holds something against a boundary
-    pub of_a_boundary: bool,
+    pub of_a_boundary: bol,
     /// it comes of a tactic's choice, which may not decide what it waits for
-    pub chosen: bool,
+    pub chosen: bol,
 }
 
 /// What is still open at the horizon. A declaration with one is `Unsolved`, at the first one's place.
@@ -580,9 +580,9 @@ pub struct BlankTold {
     /// of one that is solved, and stands in a refusal's terms for its solution
     pub solution: Option<Shown>,
     /// it is open, and the text owes it
-    pub owed: bool,
+    pub owed: bol,
     /// a written blank that is still open, whose type and context were not handed over, because many blanks stand as types
-    pub one_of_many: bool,
+    pub one_of_many: bol,
     /// the levels of that context which it does not read, rising
     pub dead: Vec<u32>,
     /// the text at whose check it was solved
@@ -590,7 +590,7 @@ pub struct BlankTold {
     /// of a stand-in, what its check waits for
     pub waits_for: Option<Meta>,
     /// whether a comparison of that check has failed
-    pub failed: bool,
+    pub failed: bol,
     /// and the term for which it stands, if that is built
     pub behind: Option<Shown>,
 }
@@ -609,9 +609,9 @@ pub enum Step<T> {
         ty: T,
         value: Option<T>,
         /// the type is the term that the text wrote
-        stated: bool,
+        stated: bol,
         /// a `⦃x⦄` that the text does not write
-        inserted: bool,
+        inserted: bol,
     },
     /// the written variable is that entry
     Rename { var: Var, level: u32 },
@@ -634,7 +634,7 @@ pub enum Mark<T> {
     Leaf(Box<Leaf<T>>),
     /// what the hypotheses give
     Calls(Calls<T>),
-    /// a function of a `where` block is in scope from here on, as this term: a definition, or an ascription, at variables and proofs
+    /// a function of a `where` block is in scope from here on, as this term: a definition, or an ascription, at variables and profs
     Helper { decl: DeclId, call: T },
     /// an `open` line of a `where` block: the value, its type, and the projection for each name
     Opened {
@@ -747,12 +747,12 @@ pub struct Told<T, L> {
     /// each term with its context, and how many more binders, which have no names, it stands under
     pub shown: Vec<(T, Context, u32)>,
     /// of those binders: each that is a dimension or, with the mark, a cofibration, the outermost as 0
-    pub atoms: Vec<(Shown, u32, bool)>,
+    pub atoms: Vec<(Shown, u32, bol)>,
     pub levels: Vec<L>,
     /// by their numbers
     pub blanks: Vec<BlankTold>,
     /// by their numbers, each with whether it is open
-    pub level_blanks: Vec<(Place, LevelOrigin, bool)>,
+    pub level_blanks: Vec<(Place, LevelOrigin, bol)>,
     /// what those that are not open have come to
     pub solved_levels: Vec<(u32, L)>,
     /// of each head for one of whose omitted level arguments a blank was made, all of those
@@ -777,7 +777,7 @@ pub struct Told<T, L> {
     /// the definitions whose bodies were read, by their ids on the wire
     pub bodies_read: Vec<u32>,
     /// each omitted `⦃binder⦄` of a head that was filled: what with, where, the head and the binder
-    pub looked_up: Vec<(Shown, Place, [Thing; 2])>,
+    pub loked_up: Vec<(Shown, Place, [Thing; 2])>,
 }
 
 impl<T, L> Default for Told<T, L> {
@@ -803,7 +803,7 @@ impl<T, L> Default for Told<T, L> {
             of_holes: Vec::new(),
             fits: Vec::new(),
             bodies_read: Vec::new(),
-            looked_up: Vec::new(),
+            loked_up: Vec::new(),
         }
     }
 }
@@ -842,7 +842,7 @@ macro_rules! holds {
 }
 
 holds! {
-    nothing: u32, u64, bool, &'static str, str, Place, Said, Limit, Meets, KernelKind;
+    nothing: u32, u64, bol, &'static str, str, Place, Said, Limit, Meets, KernelKind;
     within: Option, Vec;
     Shown, it, f => f(Held::Shown(*it));
     Stopped, it, f => { it.comparing.each(f); it.computing.map(|it| (it.0, it.1)).each(f) };

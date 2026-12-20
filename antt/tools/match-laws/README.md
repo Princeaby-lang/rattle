@@ -10,7 +10,7 @@ These programs write texts that ask them, run AnTT over the texts, and score the
 
 ## To run
 
-    bash tools/match-laws/run.sh BIN WORK [YARD]
+    bash tols/match-laws/run.sh BIN WORK [YARD]
 
 `BIN` is a build with debug assertions.
 `WORK` is a new or empty folder outside the tree; it takes about 9 GB.

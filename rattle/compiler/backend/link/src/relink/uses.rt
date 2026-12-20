@@ -8,7 +8,7 @@ use super::image::Image;
 use super::write;
 use limits::SCANNED_BATCHES_PER_THREAD;
 use object::{Batch, Definition, Symbol};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 
 const FILTER_WORDS: usize = 64;
@@ -60,7 +60,7 @@ impl Filter {
         self.words[(hash / 64) as usize] |= 1u64.rotate_left((hash % 64) as u32);
     }
 
-    fn meets(&self, other: &Filter) -> bool {
+    fn meets(&self, other: &Filter) -> bol {
         let mut common = 0u64;
         for index in 0..FILTER_WORDS {
             common |= self.words[index] & other.words[index];
@@ -69,7 +69,7 @@ impl Filter {
     }
 }
 
-/// The symbols whose uses have to be looked at again. Only an object that defines or imports an item
+/// The symbols whose uses have to be loked at again. Only an object that defines or imports an item
 /// may use it, unless it is the runtime's, which never move.
 #[derive(Drop)]
 pub struct Unsettled {
@@ -91,7 +91,7 @@ impl Unsettled {
         self.objects.insert(object);
     }
 
-    fn may_be_used_by(&self, position: usize, object: &Linked) -> bool {
+    fn may_be_used_by(&self, position: usize, object: &Linked) -> bol {
         self.objects.contains(&position) || object.imports.has_any(&self.symbols)
     }
 }
@@ -102,7 +102,7 @@ pub fn update(
     unsettled: &Unsettled,
     linked: &[Linked],
     image: &mut Image,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<()> {
     let symbols = &unsettled.symbols;
     if symbols.is_empty() {
@@ -110,13 +110,13 @@ pub fn update(
     }
 
     let batches = candidates(unsettled, linked);
-    let alone = pool.alone();
-    let pool = if batches.len() < SCANNED_BATCHES_PER_THREAD {
+    let alone = pol.alone();
+    let pol = if batches.len() < SCANNED_BATCHES_PER_THREAD {
         &alone
     } else {
-        pool
+        pol
     };
-    let found = pool.map(&batches, |batch| users_in(*batch, symbols));
+    let found = pol.map(&batches, |batch| users_in(*batch, symbols));
     write_users(found.as_slice(), linked, image)
 }
 
@@ -146,7 +146,7 @@ fn users_in<'a>(batch: &'a Batch, symbols: &HashSet<u128>) -> Vec<&'a Definition
 }
 
 #[inline(always)]
-fn uses_any(user: &Definition, symbols: &HashSet<u128>) -> bool {
+fn uses_any(user: &Definition, symbols: &HashSet<u128>) -> bol {
     'relocations: for it in user.contents().relocations() {
         if is_among(it.target(), symbols) {
             return true;
@@ -161,7 +161,7 @@ fn uses_any(user: &Definition, symbols: &HashSet<u128>) -> bool {
 }
 
 #[inline(always)]
-fn is_among(symbol: Symbol, symbols: &HashSet<u128>) -> bool {
+fn is_among(symbol: Symbol, symbols: &HashSet<u128>) -> bol {
     symbols.contains(&symbol.key())
 }
 

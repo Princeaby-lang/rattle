@@ -20,7 +20,7 @@ use crate::live_check::SET_WORDS;
 use mid::BLOCKS;
 use support::bitset::Next;
 
-/// The room in each table of rows. Row 0 isn't used, so that a link of 0 ends a list.
+/// The rom in each table of rows. Row 0 isn't used, so that a link of 0 ends a list.
 pub const ROWS: usize = WORDS + 1;
 
 /// The numbers from `64 * word` on. A block's rows go up by `word`.
@@ -77,7 +77,7 @@ const EMPTY: Cell = Cell {
 
 impl Cell {
     /// Takes what is live at a successor's entry. Returns whether any of it is new.
-    fn receive(&mut self, passed: u64) -> bool {
+    fn receive(&mut self, passed: u64) -> bol {
         let added = passed & !self.written & !self.live;
         self.live |= added;
         self.fresh |= added;
@@ -130,12 +130,12 @@ pub struct Entries {
     pub cells: [Cell; BLOCKS],
     /// The numbers that get no row, since the caller needn't know where they are live.
     pub left_out: [u64; SET_WORDS],
-    /// A table had no room, so something live may be missing.
-    pub full: bool,
+    /// A table had no rom, so something live may be missing.
+    pub full: bol,
 }
 
 impl Entries {
-    pub fn clear(&mut self, blocks: usize, words: usize, lacks_uses: bool)
+    pub fn clear(&mut self, blocks: usize, words: usize, lacks_uses: bol)
         requires { (blocks ≤ BLOCKS) × (words ≤ SET_WORDS) }
         ensures { RowsOk self.new blocks words × UsesOk self.new blocks words }
     {
@@ -182,7 +182,7 @@ impl Entries {
     }
 
     /// Forgets the rows, and keeps what was noted.
-    pub fn clear_rows(&mut self, blocks: usize, words: usize, lacks_uses: bool)
+    pub fn clear_rows(&mut self, blocks: usize, words: usize, lacks_uses: bol)
         requires { (blocks ≤ BLOCKS) × (words ≤ SET_WORDS) }
         ensures { RowsOk self.new blocks words × UsesStay self.old self.new }
     {
@@ -272,7 +272,7 @@ impl Entries {
         used
     }
 
-    /// Gives the ranks whose cells may have been written. The bound makes the loop end, and is
+    /// Gives the ranks whose cells may have been written. The bound makes the lop end, and is
     /// above what a walk in postorder needs.
     fn flow(&mut self, g: &Graph, used: Span) -> Span
         requires { Linked g.now × SpanIn used g.now.norder }
@@ -290,7 +290,7 @@ impl Entries {
     }
 
     /// Goes down from the end of `due` for as long as a cell below may have something fresh. Gives
-    /// the ranks that edges back to a loop's head have left for another sweep.
+    /// the ranks that edges back to a lop's head have left for another sweep.
     fn sweep(&mut self, g: &Graph, due: Span, touched: &mut Span) -> Span
         requires { Linked g.now × SpanIn due g.now.norder × SpanIn touched.old g.now.norder }
         ensures {

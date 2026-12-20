@@ -52,15 +52,15 @@ fn function_symbol<level l>(
 {
     let mut generic_args = Vec::new();
     for index in indices {
-        generic_args.push(context.lookup(index)?);
+        generic_args.push(context.lokup(index)?);
     }
     Ok(Symbol::Function(Callee { id, generic_args }))
 }
 
 /// Whether a part of a static's first value has this struct or enum as its type.
-fn has_part(item: &Static<'_>, named: ItemId) -> bool {
+fn has_part(item: &Static<'_>, named: ItemId) -> bol {
     let is_named = |term| matches!(term, Term::Named(id, _) if id == named);
-    let marks: Vec<bool> = item.terms.clone().map(is_named).collect();
+    let marks: Vec<bol> = item.terms.clone().map(is_named).collect();
     marks.contains(&true)
         && item.initial.parts().any(|part| match part {
             Constant::Aggregate(Ty::Term(index), ..) => marks.get(index as usize) == Some(&true),
@@ -127,7 +127,7 @@ impl Evaluator<'_> {
     {
         let item = self.program.find_static(id)?;
 
-        // A constant's value is kept in a static too, but that is only ever copied.
+        // A constant's value is kept in a static to, but that is only ever copied.
         let has_cell = item.writable
             && matches!(self.world.cell_type, Some(cell) if has_part(&item, cell));
         if has_cell && !self.world.may_read_cells {
@@ -138,13 +138,13 @@ impl Evaluator<'_> {
         let ty = context.concrete(item.ty)?;
         let size = or_fault(self.types.layout(ty), Fault::NoLayout)?.size();
         if !self.world.memory.admits(size) {
-            return Err(Outcome::NoRoomForStatic(id));
+            return Err(Outcome::NoRomForStatic(id));
         }
 
         let value = self.value_of_constant(&context, item.initial)?;
         let bytes = self.encode(ty, &value)?;
         let filled = self.world.memory.fill_static(block, bytes, has_cell);
-        filled.ok_or(Outcome::NoRoomForStatic(id))
+        filled.ok_or(Outcome::NoRomForStatic(id))
     }
 
     fn value_of_constant<level l>(
@@ -232,7 +232,7 @@ impl Initializer<'_, '_> {
                 return Ok(Step::Call(element.get(), frame));
             }
             Constant::Function(id, indices) => self.place(function_symbol(context, id, indices)?),
-            Constant::Table(index) => self.place(Symbol::Table(context.lookup(index)?)),
+            Constant::Table(index) => self.place(Symbol::Table(context.lokup(index)?)),
             Constant::Static(id, offset) => Value::Pointer(
                 self.evaluator.world.find_static(id)?.offset_by(offset)?,
             ),

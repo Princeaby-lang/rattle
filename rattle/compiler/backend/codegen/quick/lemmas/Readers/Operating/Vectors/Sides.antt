@@ -17,7 +17,7 @@ from Rattle.flat_ir.specs.Operators use is_wide, is_width
 from Rattle.flat_ir.specs.Program use has_right_sides, is_valid, third
 from Rattle.flat_ir.types use Kind
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Path use ◌≡◌
@@ -50,14 +50,14 @@ wide_span _ = grind_qf only
 pub wide_test : (ty : Data-Type) → IsWordType ty → IsWide (max (min ty.size 8) 4)
 wide_test ty it = grind_qf only (scalar_size ty.form ty.size it.0 it.1).0
 
-pub declines_finely : (old : Lowerer) {new : Lowerer} {result : ℕ} (side : Bool)
+pub declines_finely : (old : Lowerer) {new : Lowerer} {result : ℕ} (side : Bol)
     → (new ≡ record old { is_supported = false }) × (result ≡ 0)
     → AreFine old.b
     → Makes old.b new.b side result
 declines_finely _ side (same, any) fine =
     rw (same, any) (makes_nothing _ fine (any_side _ fine side))
 
-abbrev on_floats : Kind → Bool
+abbrev on_floats : Kind → Bol
 on_floats Kind.FloatBinary = true
 on_floats Kind.FloatUnary = true
 on_floats Kind.IntToFloat = true
@@ -66,7 +66,7 @@ on_floats _ = false
 
 -- One operation that reads or gives a float.
 pub makes_float :
-    {old new : Builder} {result : ℕ} {from : Bool} (kind : Kind) (width code a b : ℕ) (to : Bool)
+    {old new : Builder} {result : ℕ} {from : Bol} (kind : Kind) (width code a b : ℕ) (to : Bol)
     → let op = record (ideal kind width code a b 0) { class = cond to 16 8 } in
       (result ≡ length old.ops) × (new.ops ≡ old.ops ++ [ op ]) × Keeps old new
       → AreFine old

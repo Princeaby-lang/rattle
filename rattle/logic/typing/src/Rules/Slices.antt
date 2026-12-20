@@ -46,10 +46,10 @@ from RattleSep.Statements.Symbolic use
 from RattleSep.Typing use field_values
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, applied, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use picking
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof, cases, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, applied, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use picking
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof, cases, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use mut_in, mut_out, mut_shape
 from RattleTypes.Builtin.Shared {𝓁} use read_close, read_open, ref_out
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet
@@ -57,9 +57,9 @@ from RattleTypes.Observing use observed_both, observed_from_both, observed_possi
 from RattleTypes.Rules.Inclusion {𝓁} use included_statically
 from RattleTypes.Rules.Ownership {𝓁} use shared_included
 from RattleTypes.Slice {𝓁} use HasSlices
-from RattleTypes.Slice.Arrays {𝓁} use look_array
+from RattleTypes.Slice.Arrays {𝓁} use lok_array
 from RattleTypes.Slice.References {𝓁} use
-    look_mut_slice, mut_as_long, mut_slice_in, ref_slice_in, ref_slice_out
+    lok_mut_slice, mut_as_long, mut_slice_in, ref_slice_in, ref_slice_out
 from RattleTyping.Context {𝓁} use
     Before, Context, Derivation, Evaluated, Holding, Past, Shows, Typing, activation, all_alive,
     atoms_of, going_on, held_by, with_atoms, with_operand, with_operands
@@ -72,25 +72,25 @@ from RattleTyping.Holders.Data {𝓁} use has_plain_variants, plain_variants
 from RattleTyping.Holders.Part {𝓁} use IsPart, enter_part
 from RattleTyping.Holders.Shell {𝓁} use shell_owned, shell_peek
 from RattleTyping.Loans {𝓁} use Loans, in_variant, marks
-from RattleTyping.Proofs.Holder {𝓁} use passing_tools
-from RattleTyping.Proofs.Loans {𝓁} use not_both
+from RattleTyping.Profs.Holder {𝓁} use passing_tols
+from RattleTyping.Profs.Loans {𝓁} use not_both
 from RattleTyping.Rules.Accesses {𝓁} use push
 from RattleTyping.Rules.Places {𝓁} use always_valid, part_lens, part_way_back
-from RattleTyping.Rules.Shared {𝓁} use Looking, Sight, in_sight
+from RattleTyping.Rules.Shared {𝓁} use Loking, Sight, in_sight
 from RattleTyping.Rules.Variables {𝓁} use IsOnTop, pop
 from RattleTyping.Skeleton {𝓁} use Skeleton, by_part, holder_of
 from RattleTyping.Values {𝓁} use Later, ends_as_under, foreseen_twice
-from native.Bool use ltb, ltb-eq-true_iff
+from native.Bol use ltb, ltb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
-abbrev pub word_index : (is_second : Bool) → ℕ
+abbrev pub word_index : (is_second : Bol) → ℕ
 word_index is_second = cond is_second 1 0
 
-abbrev pub word_of : (is_second : Bool) → Value → Value
+abbrev pub word_of : (is_second : Bol) → Value → Value
 word_of false r = slice_start r
 word_of true r = first_value (other_values (values_in r))
 
@@ -154,8 +154,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         {A : Value → Assigned} {position : Position} → LoadsWords F c d p A position A position
     load_word :
         {A Loaded : Value → Assigned} {s : Stack} {end : Position} {x : ℕ} {source : Place}
-        (is_second : Bool)
-        → ◌≡◌ {A = Value → Option Concrete × Option ((Concrete × Pointer) × Bool)}
+        (is_second : Bol)
+        → ◌≡◌ {A = Value → Option Concrete × Option ((Concrete × Pointer) × Bol)}
             (λ r. (local_type F x, place_in F (A r) source))
             (λ _. (some (cond is_second d non_null_type),
               some ((cond is_second d non_null_type, field_pointer c 0 (word_index is_second) p),
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             Loaded end
         → LoadsWords F c d p A (about (to_run (assign x (Rvalue.load source))) s) Loaded end
 
-  one_word : (F : Frame) (c d : Concrete) (q : Share) (p : Pointer) (r : Value) (is_second : Bool)
+  one_word : (F : Frame) (c d : Concrete) (q : Share) (p : Pointer) (r : Value) (is_second : Bol)
       → HasWords F c d
       → let all = points c q p (as_words c r) in
         let word =
@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         found = refl;
       } in
       let values : FieldValues [ non_null_type, d ] = (word_of false r, (word_of true r, tt)) in
-      let word = λ (b : Bool).
+      let word = λ (b : Bol).
         points (cond b d non_null_type) q (field_pointer c 0 (word_index b) p) (word_of b r) in
       let all = points c q p (as_words c r) in
       elim is_second as (λ b. all ⊢ word b ∗ (word b -∗ all)) [
@@ -196,8 +196,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       (A : Value → Assigned) (start : Position) (Loaded : Value → Assigned) (end : Position)
       → HasWords X.frame c d
       → LoadsWords X.frame c d p A start Loaded end
-      → Proof (executing (activation X)) (("bytes", points c q p r) ∷ Δ) (Loaded r, end)
-      → Proof (executing (activation X)) (("bytes", points c q p r) ∷ Δ) (A r, start)
+      → Prof (executing (activation X)) (("bytes", points c q p r) ∷ Δ) (Loaded r, end)
+      → Prof (executing (activation X)) (("bytes", points c q p r) ∷ Δ) (A r, start)
   loading_words X q r _ _ _ _ _ no_more_words next = next
   loading_words X {c} {d} {p} q r _ _ Loaded end e (load_word is_second code rest) next = do
     typed ← learn [ "bytes" ] (points_typed c q p r)
@@ -271,8 +271,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             let E = atoms_of Γ ended
             let scope = scope_at spot
             have [ "place" ] [ "place", "foreseen" ] itself
-            update [ "tools", "place" ] [ "tools", "place" ] (
-                passing_tools E spot.token (
+            update [ "tols", "place" ] [ "tols", "place" ] (
+                passing_tols E spot.token (
                   enter_part laws (λ x. holder_of (each x)) E spot.token scope L v
                     (λ i. (e i).3, λ i. (e i).4)))
             _ ← obtain "place" itself
@@ -307,8 +307,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               let E = atoms_of Γ ended
               let scope = scope_at spot
               have [ "place" ] [ "place", "foreseen" ] itself
-              update [ "tools", "place" ] [ "tools", "place" ] (
-                  passing_tools E spot.token (
+              update [ "tols", "place" ] [ "tols", "place" ] (
+                  passing_tols E spot.token (
                     enter_part laws (λ x. holder_of (each x)) E spot.token scope L v
                       (λ i. (e i).3, λ i. (e i).4)))
               r ← obtain "place" itself
@@ -320,7 +320,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               have [ "place" ] [ "shell", "place", "lens" ] itself
               update [ "foreseen" ] [ "foreseen", "part" ] (foreseen_twice scope v)
               have [ "place", "part" ] [ "place" ] itself
-              have [ "tools" ] [ "alive", "dead" ] itself
+              have [ "tols" ] [ "alive", "dead" ] itself
               have [ "shell", "alive" ] [ "shell" ] (
                   shell_peek shell E scope (marks L).readers spot.token spot.reaches
                     (laws.can_share r))
@@ -329,7 +329,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 loading_words X whole r (λ _. A) start Loaded end words code
                     do
                       have [ "bytes" ] [ "shell" ] (shell_owned shell E scope (marks L).readers)
-                      have [ "alive", "dead" ] [ "tools" ] itself
+                      have [ "alive", "dead" ] [ "tols" ] itself
                       have [ "back", "shell", "foreseen", "lens" ] [ "back" ] back
                       staying (next r) ended spot itself
               z ← obtain "shell" itself
@@ -342,7 +342,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                     update [ "opened", "bytes" ] [ "alive" ]
                         (read_close emp z.0 z.1 (fpoints c q p r))
                     have [ "shell", "alive" ] [ "shell", "alive" ] (applied _)
-                    have [ "alive", "dead" ] [ "tools" ] itself
+                    have [ "alive", "dead" ] [ "tols" ] itself
                     have [ "back", "shell", "foreseen", "lens" ] [ "back" ] back
                     staying (next r) ended spot itself;
           })
@@ -356,14 +356,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           → (d : Concrete) → HasWords X.frame (concrete_of T) d
           → LoadsWords X.frame (concrete_of T) d it.pointer (λ _. A) start Loaded end
           → ((r : Value) → Derivation X (with_operand T r it.value Γ) (Loaded r, end))
-          → Looking X Γ T it (A, start)
+          → Loking X Γ T it (A, start)
       shared_words {T} copies d words code next = record {
         it = λ _ lasts. record {
           it = λ ended. do
             let σ = with_atoms Γ.live Γ.token
             m ← obtain "operands" (in_sight T it _)
             have [ "operands" ] [ "value", "same", "operands" ] itself
-            have [ "tools" ] [ "alive", "dead" ] itself
+            have [ "tols" ] [ "alive", "dead" ] itself
             update [ "value", "alive" ] [ "value" ] (copies.read it.lifetime σ m it.pointer lasts)
             r ← obtain "value" itself
             have [ "value" ] [ "bytes", "value" ] itself
@@ -373,7 +373,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 do
                   update [ "back", "bytes" ] [ "alive" ] (done_reading _ σ)
                   have [ "value", "same", "operands" ] [ "operands" ] (push T r it.value m _)
-                  have [ "alive", "dead" ] [ "tools" ] itself
+                  have [ "alive", "dead" ] [ "tols" ] itself
                   going_on (next r) ended itself;
         };
       }
@@ -388,7 +388,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               → Derivation X
                   (with_operand (RefSlice e (meet it.lifetime β) T) r (λ π. mut_now (it.value π)) Γ)
                   (Loaded r, end))
-          → Looking X Γ (MutSlice c β T) it (A, start)
+          → Loking X Γ (MutSlice c β T) it (A, start)
       shared_mut_slice slices {c} {β} {T} e d inner words code next = record {
         it = λ _ outer. record {
           it = λ ended. do
@@ -400,13 +400,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             have [] [ "included" ] (included_statically (meet_left it.lifetime β))
             have [ "included", "value" ] [ "value" ]
                 (shared_included (MutSlice c β T) κ it.lifetime m it.pointer)
-            have [ "tools" ] [ "alive", "dead" ] itself
+            have [ "tols" ] [ "alive", "dead" ] itself
             update [ "value", "alive" ] [ "value", "alive" ]
-                (look_mut_slice ⦃A = slices⦄ c T σ m it.pointer lasts (meet_right it.lifetime β))
+                (lok_mut_slice ⦃A = slices⦄ c T σ m it.pointer lasts (meet_right it.lifetime β))
             z ← obtain "value" itself
             have [ "value" ] [ "bytes", "value" ] itself
             update [ "value", "alive" ] [ "value", "alive" ] (
-                look_array ⦃A = slices⦄ T (slice_length z.0) σ (mut_now m)
+                lok_array ⦃A = slices⦄ T (slice_length z.0) σ (mut_now m)
                   (pointer_of (slice_start z.0)) lasts)
             _ ← obtain "value" itself
             have [ "value" ] [ "value" ] (ref_slice_in ⦃A = slices⦄ e κ T (mut_now m) z.0)
@@ -420,7 +420,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 do
                   update [ "opened", "bytes" ] [ "alive" ]
                       (read_close emp κ σ (fpoints c q it.pointer z.0))
-                  have [ "alive", "dead" ] [ "tools" ] itself
+                  have [ "alive", "dead" ] [ "tols" ] itself
                   going_on (next z.0) ended itself;
         };
       }
@@ -449,13 +449,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           have [ "value" ] [ "value", "same", "copy" ] (mono itself (observed_twice _))
           is_mut ← learn [ "value" ] (mut_shape α U m r)
           have [ "value" ] [ "value" ] (along (λ n. own (Mut α U) n r) is_mut)
-          have [ "tools" ] [ "alive", "dead" ] itself
+          have [ "tols" ] [ "alive", "dead" ] itself
           update [ "value", "alive" ] [ "value" ] (
               mut_as_long ⦃A = slices⦄ emp (with_atoms Γ.live Γ.token) T count (mut_name m)
                 (mut_now m) r lasts)
           ε ← obtain "value" itself
           have [ "value" ] [ "value", "link", "alive" ] itself
-          have [ "alive", "dead" ] [ "tools" ] itself
+          have [ "alive", "dead" ] [ "tols" ] itself
           have [ "facts", "link", "copy" ] [ "facts" ] (
               mono itself (
                 observed_from_both (EndsAsSlice ε m) (λ π. v π ≡ m)
@@ -514,15 +514,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             have [ "operands" ] [ "value", "operands" ] (pop top)
             m ← obtain "value" itself
             have [ "value" ] [ "value", "same" ] (mono (ref_out α (Array T count) m r) itself)
-            have [ "tools" ] [ "alive", "dead" ] itself
+            have [ "tols" ] [ "alive", "dead" ] itself
             update [ "value", "alive" ] [ "value", "alive" ]
-                (look_array ⦃A = slices⦄ T count (with_atoms Γ.live Γ.token) m (pointer_of r) lasts)
+                (lok_array ⦃A = slices⦄ T count (with_atoms Γ.live Γ.token) m (pointer_of r) lasts)
             _ ← obtain "value" itself
             have [ "value" ] [ "value" ] (
                 along (λ (z : Pointer × ℕ). mean (fshared_slice T α z.0 z.1 m)) e
                 ⨾ ref_slice_in ⦃A = slices⦄ c α T m w)
             have [ "value", "same", "operands" ] [ "operands" ] (push (RefSlice c α T) w v m _)
-            have [ "alive", "dead" ] [ "tools" ] itself
+            have [ "alive", "dead" ] [ "tols" ] itself
             going_on next ended itself;
         };
       }

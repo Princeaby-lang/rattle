@@ -5,16 +5,16 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Passes.Peeling use IsOutside, Peels, aimed, is_aimed, moved, shift
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, loop_fields, op_found, target_exists
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, lop_fields, op_found, target_exists
 from Rattle.flat_ir.specs.Program use
-    Binds, IsLoop, IsShaped, Program, is_jump_to, is_label, is_loop, is_loop_end, kind_at, nothing,
+    Binds, IsLop, IsShaped, Program, is_jump_to, is_label, is_lop, is_lop_end, kind_at, nothing,
     op_at, target, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use get_or-eq_default, length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
@@ -27,10 +27,10 @@ bound_at program from name to found = elim (lands_on program from name to found)
   | inr behind ↦ inr behind.1
 ]
 
-pub loop_at : (program : Program) (name position : ℕ)
-    → is_loop name (op_at program position) ≡ true
-    → (kind_at program position ≡ Kind.Loop) × ((op_at program position).c ≡ name)
-loop_at program name position = loop_fields name (op_at program position)
+pub lop_at : (program : Program) (name position : ℕ)
+    → is_lop name (op_at program position) ≡ true
+    → (kind_at program position ≡ Kind.Lop) × ((op_at program position).c ≡ name)
+lop_at program name position = lop_fields name (op_at program position)
 
 mod _ (fresh : ℕ → ℕ) (name : ℕ) (op : Op) where
   aimed_label :
@@ -56,23 +56,23 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
   abbrev pub further : ℕ → ℕ
   further = shift it.start it.len
 
-  pub starts : kind_at old it.start ≡ Kind.Loop
-  starts = (loop_at old _ _ it.may.loop.starts).0
+  pub starts : kind_at old it.start ≡ Kind.Lop
+  starts = (lop_at old _ _ it.may.lop.starts).0
 
-  pub ends : kind_at old it.end ≡ Kind.EndLoop
-  ends = grind_qf only it.may.loop.ends
+  pub ends : kind_at old it.end ≡ Kind.EndLop
+  ends = grind_qf only it.may.lop.ends
 
-  pub the_end : (name end : ℕ) → IsLoop old name it.start end → (name ≡ it.own) × (end ≡ it.end)
-  the_end name end loop =
-      let same = sym (loop_at old _ _ loop.starts).1 ∙ (loop_at old _ _ it.may.loop.starts).1 in
-      let (_, _, _, only) = shaped.ends_once it.own it.end it.may.loop.ends in
-      (same, only end (rw same at loop.ends))
+  pub the_end : (name end : ℕ) → IsLop old name it.start end → (name ≡ it.own) × (end ≡ it.end)
+  the_end name end lop =
+      let same = sym (lop_at old _ _ lop.starts).1 ∙ (lop_at old _ _ it.may.lop.starts).1 in
+      let (_, _, _, only) = shaped.ends_once it.own it.end it.may.lop.ends in
+      (same, only end (rw same at lop.ends))
 
   pub order : (0 < it.start) × (it.start + 1 < it.end) × (it.end < length old.ops)
   order =
-      let (begin, loop, earlier, _) = shaped.ends_once it.own it.end it.may.loop.ends in
+      let (begin, lop, earlier, _) = shaped.ends_once it.own it.end it.may.lop.ends in
       let same =
-        shaped.binds_once it.own begin it.start (inr loop.starts) (inr it.may.loop.starts) in
+        shaped.binds_once it.own begin it.start (inr lop.starts) (inr it.may.lop.starts) in
       let first = op_found old 0 _ shaped.starts_with_any in
       let later : ¬ (it.start ≡ 0) = λ never. cc only (rw (never, first) at starts) in
       let apart : ¬ (it.end - 1 ≡ it.start) =
@@ -129,7 +129,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
               omega only (shaped.binds_once name to other binds also, inside, outside))
       ]
 
-  -- Only the loop jumps to its own labels.
+  -- Only the lop jumps to its own labels.
   pub from_inside : (name from to : ℕ)
       → is_jump_to name (op_at old from) ≡ true
       → Binds old to name
@@ -137,16 +137,16 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
       → (it.start < from) × (from < it.end)
   from_inside name from to is_jump (inl is_it) inside =
       let apart : ¬ (to ≡ it.start) = λ same. grind_qf only (rw same at is_it, starts) in
-      (shaped.loops_have_one_way_in it.own it.start it.end name from to it.may.loop is_jump is_it
+      (shaped.lops_have_one_way_in it.own it.start it.end name from to it.may.lop is_jump is_it
           (omega only (inside, apart)),
         omega only (shaped.jumps_go_forward name from to is_jump is_it, inside))
   from_inside name from to is_jump (inr is_it) inside =
       let apart : ¬ (it.start < to) =
-        λ later. (it.may.is_innermost to later inside.1).0 (loop_at old name to is_it).0 in
+        λ later. (it.may.is_innermost to later inside.1).0 (lop_at old name to is_it).0 in
       let same : to ≡ it.start = omega only (apart, inside) in
-      let (end, loop) = shaped.loops_end name it.start (rw same at is_it) in
-      rw (← (the_end name end loop).1)
-        (shaped.jumps_stay_inside name it.start end from loop is_jump)
+      let (end, lop) = shaped.lops_end name it.start (rw same at is_it) in
+      rw (← (the_end name end lop).1)
+        (shaped.jumps_stay_inside name it.start end from lop is_jump)
 
   abbrev pub IsLow : ℕ → Type 0
   IsLow position = (position < it.end) × ¬ (position ≡ it.start)
@@ -193,17 +193,17 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
             high (position - it.len) (omega only (late, it.spans)) (omega only (late, it.spans))
       ]
 
-  -- ## Loops
+  -- ## Lops
 
   mod _ (name position : ℕ) where
-    pub same_loop : is_loop name (op_at new (further position)) ≡ is_loop name (op_at old position)
-    same_loop =
+    pub same_lop : is_lop name (op_at new (further position)) ≡ is_lop name (op_at old position)
+    same_lop =
         by_test (ltb position it.start)
           (λ early. rw (early, it.before position (grind_qf only early)))
           λ late. rw (late, moved_op position (grind_qf only late)) (grind_qf only)
 
     pub same_end :
-        is_loop_end name (op_at new (further position)) ≡ is_loop_end name (op_at old position)
+        is_lop_end name (op_at new (further position)) ≡ is_lop_end name (op_at old position)
     same_end =
         by_test (ltb position it.start)
           (λ early. rw (early, it.before position (grind_qf only early)))
@@ -223,9 +223,9 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
           (λ early. rw (early, it.before position (grind_qf only early)))
           λ late. rw (late, moved_op position (grind_qf only late)) (grind_qf only)
 
-  -- The first turn has no loop.
+  -- The first turn has no lop.
   pub has_moved : (position : ℕ)
-      → (kind_at new position ≡ Kind.Loop) ⊎ (kind_at new position ≡ Kind.EndLoop)
+      → (kind_at new position ≡ Kind.Lop) ⊎ (kind_at new position ≡ Kind.EndLop)
       → (origin : ℕ) × (position ≡ further origin)
   has_moved position kind = elim (place position) [
     | low is_low ↦
@@ -238,27 +238,27 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
     | high origin late same ↦ (origin, same ∙ sym (goes origin late))
   ]
 
-  pub was_loop : (name start end : ℕ)
-      → IsLoop new name start end
-      → (first : ℕ) × (last : ℕ) × IsLoop old name first last
+  pub was_lop : (name start end : ℕ)
+      → IsLop new name start end
+      → (first : ℕ) × (last : ℕ) × IsLop old name first last
         × (start ≡ further first)
         × (end ≡ further last)
-  was_loop name start end loop =
-      let (first, one) = has_moved start (inl (loop_at new name start loop.starts).0) in
-      let (last, other) = has_moved end (inr (grind_qf only loop.ends)) in
+  was_lop name start end lop =
+      let (first, one) = has_moved start (inl (lop_at new name start lop.starts).0) in
+      let (last, other) = has_moved end (inr (grind_qf only lop.ends)) in
       (first, last,
         record {
-          starts = sym (same_loop name first) ∙ (rw one at loop.starts);
-          ends = sym (same_end name last) ∙ (rw other at loop.ends);
+          starts = sym (same_lop name first) ∙ (rw one at lop.starts);
+          ends = sym (same_end name last) ∙ (rw other at lop.ends);
         },
         one, other)
 
-  pub is_still_loop : (name start end : ℕ)
-      → IsLoop old name start end
-      → IsLoop new name (further start) (further end)
-  is_still_loop name start end loop = record {
-    starts = same_loop name start ∙ loop.starts;
-    ends = same_end name end ∙ loop.ends;
+  pub is_still_lop : (name start end : ℕ)
+      → IsLop old name start end
+      → IsLop new name (further start) (further end)
+  is_still_lop name start end lop = record {
+    starts = same_lop name start ∙ lop.starts;
+    ends = same_end name end ∙ lop.ends;
   }
 
   -- ## Labels
@@ -274,8 +274,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
       → Binds new position name
       → ((origin : ℕ) × (position ≡ further origin) × Binds old origin name) ⊎ IsOwn position name
   binder position name (inr is_it) =
-      let (origin, same) = has_moved position (inl (loop_at new name position is_it).0) in
-      inl (origin, same, inr (sym (same_loop name origin) ∙ (rw same at is_it)))
+      let (origin, same) = has_moved position (inl (lop_at new name position is_it).0) in
+      inl (origin, same, inr (sym (same_lop name origin) ∙ (rw same at is_it)))
   binder position name (inl is_it) = elim (place position) [
     | low is_low ↦
         let op = op_at old position in
@@ -327,13 +327,13 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
               (inl (still_label it.fresh name (op_at old to) is_it))
     | inr (outside, named) ↦
         let same : nearer to ≡ further to = grind_qf only (outside, order) in
-        rw (same, named, same_label name to, same_loop name to) binds
+        rw (same, named, same_label name to, same_lop name to) binds
   ]
 
   lands : (from name to : ℕ)
       → Binds new to name
       → (is_label name (op_at new to) ≡ true → from < to)
-      → (is_loop name (op_at new to) ≡ true → ¬ (from < to))
+      → (is_lop name (op_at new to) ≡ true → ¬ (from < to))
       → target new from name ≡ some to
   lands from name to binds ahead behind =
       let (other, found) = target_exists new from name to (grind_qf only (binds, ahead, behind)) in
@@ -351,23 +351,23 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
         | inl (ahead, is_it) ↦
             let later : from < nearer to = grind_qf only (ahead, above) in
             lands from _ _ also (λ _. later)
-              λ loop. elim (new_name name to binds) [
+              λ lop. elim (new_name name to binds) [
                 | inl (late, early, named) ↦
-                    let (origin, same) = has_moved _ (inl (loop_at new _ (nearer to) loop).0) in
+                    let (origin, same) = has_moved _ (inl (lop_at new _ (nearer to) lop).0) in
                     absurd (grind_qf only (same, late, early, it.spans))
                 | inr (outside, named) ↦
                     let same : nearer to ≡ further to = grind_qf only (outside, order) in
-                    absurd (grind_qf only (rw (same, named, same_loop name to) at loop, is_it))
+                    absurd (grind_qf only (rw (same, named, same_lop name to) at lop, is_it))
               ]
         | inr (behind, is_it) ↦
             by_test (eqb to it.start)
               (λ first.
                 lands from _ _ also (λ _. rw first above)
-                  λ loop. absurd (cc only (rw (first, it.closing) at loop)))
+                  λ lop. absurd (cc only (rw (first, it.closing) at lop)))
               λ other.
                 let apart : ¬ (it.start < to) = λ late.
                   (it.may.is_innermost to late (omega only (behind, above))).0
-                    (loop_at old name to is_it).0 in
+                    (lop_at old name to is_it).0 in
                 let early : to < it.start = grind_qf only (apart, other) in
                 let same : nearer to ≡ to = grind_qf only (early, order) in
                 lands from _ _ also
@@ -381,9 +381,9 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
   lands_further from name to found =
       let order = further_keeps_order from to in
       let cases = lands_on old from name to found in
-      lands _ name _ (rw (same_label name to, same_loop name to) (bound_at old from name to found))
+      lands _ name _ (rw (same_label name to, same_lop name to) (bound_at old from name to found))
         (λ label. grind_qf only (rw (same_label name to) at label, cases, order))
-        λ loop. grind_qf only (rw (same_loop name to) at loop, cases, order)
+        λ lop. grind_qf only (rw (same_lop name to) at lop, cases, order)
 
   pub data Jumps (from name : ℕ) : Type 0 where
     from_low : (was : ℕ)

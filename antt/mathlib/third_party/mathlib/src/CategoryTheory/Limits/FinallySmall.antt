@@ -52,10 +52,10 @@ from mathlib.Prelude.Base use
     Coded, El, Enc, Mere, Nonempty, PUnit, U, Wrap, by_prf, dec, enc, in_ex, mere, nonempty_elim,
     obtain, obtain₂, witness₂, Ω, ⇑, ⇓, ∃, ∃₂, ∃₂ᵖ, ∃₃, ∃₃ᵖ, ↥◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌≤ᵖ◌, ◌⬝◌, ⟨◌⟩, ⟪◌⟫
 from mathlib.Prelude.Basic use
-    CompleteBooleanAlgebra-to_complete_distrib_lattice, CompleteBooleanAlgebra-to_complete_lattice,
+    CompleteBoleanAlgebra-to_complete_distrib_lattice, CompleteBoleanAlgebra-to_complete_lattice,
     CompleteDistribLattice-to_frame, CompleteLattice-to_complete_semilattice_inf,
     CompleteSemilatticeInf-to_partial_order, HeytingAlgebra-to_order_bot, Opposite-coded,
-    Order-Frame-to_heyting_algebra, PUnit-complete_boolean_algebra, Set, Set-Elem-sort,
+    Order-Frame-to_heyting_algebra, PUnit-complete_bolean_algebra, Set, Set-Elem-sort,
     Set-has_membership, nonempty_of_inhabited, ◌ᵒᵖ
 from mathlib.Prelude.Category use
     Category, Category-coded, Category-opposite, Category-to_category_struct, Comma-coded,
@@ -107,7 +107,7 @@ mod Set where
   pub from mathlib.Data.Set.CoeSort.Set use Elem
   pub from mathlib.Data.Set.Operations.Set use mem-range_self, range
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- A category `𝒥` is `FinallySmall {ℓ, κ, μ} 𝒥` if there is a final functor from a `μ`-small
@@ -127,7 +127,7 @@ pub mod FinallySmall where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {μ} : Mere (FinallySmall {ℓ, κ, μ} 𝒥)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   mod _ {ℓ κ} {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ where
     pub mk {μ} :
@@ -161,7 +161,7 @@ unfoldable pub FinalModel {ℓ κ μ} :
     {J : Type ℓ} ⦃cJ : Coded J⦄ (𝒥 : Category {ℓ, κ} J) ⦃fsJ : FinallySmall {ℓ, κ, μ} 𝒥⦄ → Type μ
 FinalModel 𝒥 =
     let instance i𝒥 = 𝒥 in
-    (Classical.choose (enc (FinallySmall.Final-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier
+    (Classical.chose (enc (FinallySmall.Final-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier
 
 pub mod FinalModel where
   mod _ {ℓ κ μ} {J : Type ℓ} ⦃cJ : Coded J⦄ {𝒥 : Category {ℓ, κ} J}
@@ -170,11 +170,11 @@ pub mod FinalModel where
     unfolding FinalModel
     coded =
         let instance i𝒥 = 𝒥 in
-        (Classical.choose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).coded
+        (Classical.chose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).coded
 
     unfoldable abbrev pub wrap :
         (x : let instance i𝒥 = 𝒥 in
-          (Classical.choose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).carrier)
+          (Classical.chose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).carrier)
         → FinalModel 𝒥 ⦃fsJ = fsJ⦄
     unfolding FinalModel
     wrap x = x
@@ -186,7 +186,7 @@ pub mod FinalModel where
       let instance ccJ = cJ in
       let instance i𝒥 = 𝒥 in
       record {
-        Inner = (Classical.choose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).carrier;
+        Inner = (Classical.chose (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))).carrier;
         fn = wrap;
       }
 
@@ -194,15 +194,15 @@ pub from FinalModel use coded as FinalModel-coded
 pub from FinalModel use wrap-cast as FinalModel-wrap-cast
 
 pub mod Category where
-  abbrev pub via_choose_final_model {ℓ κ μ} :
+  abbrev pub via_chose_final_model {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃catα : Category {ℓ, κ} α⦄ ⦃fsα : FinallySmall {ℓ, κ, μ} catα⦄
       (x : SmallCategory (FinalModel catα ⦃fsJ = fsα⦄))
       → Category {μ, μ}
-          (Classical.choose (enc (FinallySmall.Final-SmallCategory ⦃i = fsα⦄))).carrier
-  via_choose_final_model ⦃catα⦄ ⦃fsα⦄ x = record {
+          (Classical.chose (enc (FinallySmall.Final-SmallCategory ⦃i = fsα⦄))).carrier
+  via_chose_final_model ⦃catα⦄ ⦃fsα⦄ x = record {
     to_category_struct =
         let instance cfsα =
-          (Classical.choose (enc (FinallySmall.Final-SmallCategory ⦃i = fsα⦄))).coded in
+          (Classical.chose (enc (FinallySmall.Final-SmallCategory ⦃i = fsα⦄))).coded in
         record {
           to_quiver = record { Hom = λ a a'. (x ˢᵗ).to_quiver.Hom (⇑ a) (⇑ a') };
           id = λ X. ⇑ (⇓ ((x ˢᵗ).id (⇑ X)));
@@ -217,22 +217,22 @@ pub small_category_final_model-exists_Final {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃fsJ : FinallySmall {ℓ, κ, μ} 𝒥⦄
     → El (
         ∃₂ᵖ λ (x : SmallCategory (FinalModel {ℓ, κ, μ} 𝒥)).
-          let instance ix = Category.via_choose_final_model x in
-          λ (F : ⌜ (Classical.choose (enc
+          let instance ix = Category.via_chose_final_model x in
+          λ (F : ⌜ (Classical.chose (enc
                   (FinallySmall.Final-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier ⌝ₛ
               ⥤ 𝒥).
             Functor.Finalᵖ
-              ⦃cC = (Classical.choose (enc
+              ⦃cC = (Classical.chose (enc
                   (FinallySmall.Final-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).coded⦄
               F)
 unfolding FinalModel
 small_category_final_model-exists_Final J ⦃fsJ⦄ =
-    Classical.choose_spec (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))
+    Classical.chose_spec (enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄))
 
 instance abbrev pub small_category_final_model {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃fsJ : FinallySmall {ℓ, κ, μ} 𝒥⦄
     → SmallCategory (FinalModel {ℓ, κ, μ} 𝒥)
-small_category_final_model J = Classical.choose (small_category_final_model-exists_Final J)
+small_category_final_model J = Classical.chose (small_category_final_model-exists_Final J)
 
 -- An arbitrarily chosen final functor `FinalModel 𝒥 ⥤ 𝒥`.
 unfoldable pub from_final_model {ℓ κ μ} :
@@ -242,9 +242,9 @@ unfolding FinalModel
 from_final_model 𝒥 ⦃fsJ⦄ =
     let instance i𝒥 = 𝒥 in
     let e = enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄) in
-    let c = (Classical.choose e).coded in
-    Classical.choose ⦃cα = Functor.coded ⦃cC = c⦄⦄
-      (Classical.choose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.choose_spec e))
+    let c = (Classical.chose e).coded in
+    Classical.chose ⦃cα = Functor.coded ⦃cC = c⦄⦄
+      (Classical.chose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.chose_spec e))
 
 instance pub final_from_final_model {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃fsJ : FinallySmall {ℓ, κ, μ} 𝒥⦄
@@ -252,11 +252,11 @@ instance pub final_from_final_model {ℓ κ μ} :
 unfolding from_final_model
 final_from_final_model J ⦃fsJ⦄ =
     let e = enc (FinallySmall.Final-SmallCategory ⦃i = fsJ⦄) in
-    let c = (Classical.choose e).coded in
+    let c = (Classical.chose e).coded in
     dec
       unfold FinalModel in
-        Classical.choose_spec ⦃cα = Functor.coded ⦃cC = c⦄⦄
-          (Classical.choose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.choose_spec e))
+        Classical.chose_spec ⦃cα = Functor.coded ⦃cC = c⦄⦄
+          (Classical.chose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.chose_spec e))
 
 pub mod FinallySmall where
   pub of_EssentiallySmall {ℓ κ μ} :
@@ -318,7 +318,7 @@ pub mod InitiallySmall where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {μ} : Mere (InitiallySmall {ℓ, κ, μ} 𝒥)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
   mod _ {ℓ κ} {J : Type ℓ} ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ where
     pub mk {μ} :
@@ -352,7 +352,7 @@ unfoldable pub InitialModel {ℓ κ μ} :
     {J : Type ℓ} ⦃cJ : Coded J⦄ (𝒥 : Category {ℓ, κ} J) ⦃isJ : InitiallySmall {ℓ, κ, μ} 𝒥⦄ → Type μ
 InitialModel 𝒥 =
     let instance i𝒥 = 𝒥 in
-    (Classical.choose (enc (InitiallySmall.Initial-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier
+    (Classical.chose (enc (InitiallySmall.Initial-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier
 
 pub mod InitialModel where
   mod _ {ℓ κ μ} {J : Type ℓ} ⦃cJ : Coded J⦄ {𝒥 : Category {ℓ, κ} J}
@@ -361,11 +361,11 @@ pub mod InitialModel where
     unfolding InitialModel
     coded =
         let instance i𝒥 = 𝒥 in
-        (Classical.choose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).coded
+        (Classical.chose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).coded
 
     unfoldable abbrev pub wrap :
         (x : let instance i𝒥 = 𝒥 in
-          (Classical.choose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).carrier)
+          (Classical.chose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).carrier)
         → InitialModel 𝒥 ⦃isJ = isJ⦄
     unfolding InitialModel
     wrap x = x
@@ -378,7 +378,7 @@ pub mod InitialModel where
       let instance ccJ = cJ in
       let instance i𝒥 = 𝒥 in
       record {
-        Inner = (Classical.choose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).carrier;
+        Inner = (Classical.chose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))).carrier;
         fn = wrap;
       }
 
@@ -386,15 +386,15 @@ pub from InitialModel use coded as InitialModel-coded
 pub from InitialModel use wrap-cast as InitialModel-wrap-cast
 
 pub mod Category where
-  abbrev pub via_choose_initial_model {ℓ κ μ} :
+  abbrev pub via_chose_initial_model {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃catα : Category {ℓ, κ} α⦄ ⦃isα : InitiallySmall {ℓ, κ, μ} catα⦄
       (x : SmallCategory (InitialModel catα ⦃isJ = isα⦄))
       → Category {μ, μ}
-          (Classical.choose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isα⦄))).carrier
-  via_choose_initial_model ⦃catα⦄ ⦃isα⦄ x = record {
+          (Classical.chose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isα⦄))).carrier
+  via_chose_initial_model ⦃catα⦄ ⦃isα⦄ x = record {
     to_category_struct =
         let instance cisα =
-          (Classical.choose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isα⦄))).coded in
+          (Classical.chose (enc (InitiallySmall.Initial-SmallCategory ⦃i = isα⦄))).coded in
         record {
           to_quiver = record { Hom = λ a a'. (x ˢᵗ).to_quiver.Hom (⇑ a) (⇑ a') };
           id = λ X. ⇑ (⇓ ((x ˢᵗ).id (⇑ X)));
@@ -409,22 +409,22 @@ pub small_category_initial_model-exists_Initial {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃isJ : InitiallySmall {ℓ, κ, μ} 𝒥⦄
     → El (
         ∃₂ᵖ λ (x : SmallCategory (InitialModel {ℓ, κ, μ} 𝒥)).
-          let instance ix = Category.via_choose_initial_model x in
-          λ (F : ⌜ (Classical.choose (enc
+          let instance ix = Category.via_chose_initial_model x in
+          λ (F : ⌜ (Classical.chose (enc
                   (InitiallySmall.Initial-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).carrier ⌝ₛ
               ⥤ 𝒥).
             Functor.Initialᵖ
-              ⦃cC = (Classical.choose (enc
+              ⦃cC = (Classical.chose (enc
                   (InitiallySmall.Initial-SmallCategory {ℓ, κ, μ} ⦃𝒥 = 𝒥⦄))).coded⦄
               F)
 unfolding InitialModel
 small_category_initial_model-exists_Initial J ⦃isJ⦄ =
-    Classical.choose_spec (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))
+    Classical.chose_spec (enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄))
 
 instance abbrev pub small_category_initial_model {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃isJ : InitiallySmall {ℓ, κ, μ} 𝒥⦄
     → SmallCategory (InitialModel {ℓ, κ, μ} 𝒥)
-small_category_initial_model J = Classical.choose (small_category_initial_model-exists_Initial J)
+small_category_initial_model J = Classical.chose (small_category_initial_model-exists_Initial J)
 
 -- An arbitrarily chosen initial functor `InitialModel 𝒥 ⥤ 𝒥`.
 unfoldable pub from_initial_model {ℓ κ μ} :
@@ -434,9 +434,9 @@ unfolding InitialModel
 from_initial_model 𝒥 ⦃isJ⦄ =
     let instance i𝒥 = 𝒥 in
     let e = enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄) in
-    let c = (Classical.choose e).coded in
-    Classical.choose ⦃cα = Functor.coded ⦃cC = c⦄⦄
-      (Classical.choose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.choose_spec e))
+    let c = (Classical.chose e).coded in
+    Classical.chose ⦃cα = Functor.coded ⦃cC = c⦄⦄
+      (Classical.chose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.chose_spec e))
 
 instance pub initial_from_initial_model {ℓ κ μ} :
     (J : Type ℓ) ⦃cJ : Coded J⦄ ⦃𝒥 : Category {ℓ, κ} J⦄ ⦃isJ : InitiallySmall {ℓ, κ, μ} 𝒥⦄
@@ -444,11 +444,11 @@ instance pub initial_from_initial_model {ℓ κ μ} :
 unfolding from_initial_model
 initial_from_initial_model J ⦃isJ⦄ =
     let e = enc (InitiallySmall.Initial-SmallCategory ⦃i = isJ⦄) in
-    let c = (Classical.choose e).coded in
+    let c = (Classical.chose e).coded in
     dec
       unfold InitialModel in
-        Classical.choose_spec ⦃cα = Functor.coded ⦃cC = c⦄⦄
-          (Classical.choose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.choose_spec e))
+        Classical.chose_spec ⦃cα = Functor.coded ⦃cC = c⦄⦄
+          (Classical.chose_spec ⦃cα = Category.coded ⦃c_obj = c⦄⦄ (Classical.chose_spec e))
 
 pub mod InitiallySmall where
   pub of_EssentiallySmall {ℓ κ μ} :

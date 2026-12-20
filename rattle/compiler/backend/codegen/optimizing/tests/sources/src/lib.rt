@@ -16,7 +16,7 @@ use o3_worker::Worker;
 use backend::{
     Config, Program, Scope, compile_crate_noting, rewrite_crate, rewrite_crate_by, take_outgrown,
 };
-use pool::Pool;
+use pol::Pol;
 use program_corpus::{budget, worker};
 use resolve::Interface;
 use std::sync::Arc;
@@ -28,7 +28,7 @@ const ROOT: &str = "./main.rt";
 
 #[derive(Drop)]
 pub struct Builder {
-    pool: Pool,
+    pol: Pol,
     workers: Vec<Worker>,
     interface: Interface,
     layouts: Arc<Unit>,
@@ -39,17 +39,17 @@ pub struct Builder {
 
 impl Builder {
     pub fn new(threads: usize) -> Builder {
-        let pool = Pool::new(threads);
-        let mut session = open("core", Vec::new(), &[], &Disk, CORE, &pool);
-        let interface = session.interface(&pool).ok().expect("core resolves");
+        let pol = Pol::new(threads);
+        let mut session = open("core", Vec::new(), &[], &Disk, CORE, &pol);
+        let interface = session.interface(&pol).ok().expect("core resolves");
         let layouts = session
-            .codegen_interface(&pool)
+            .codegen_interface(&pol)
             .ok()
             .expect("it has layouts");
-        let bodies = session.bodies(&pool).ok().expect("it compiles");
+        let bodies = session.bodies(&pol).ok().expect("it compiles");
         Builder {
             workers: (0..threads).map(|_| worker()).collect(),
-            pool,
+            pol,
             interface,
             layouts,
             units: vec![unit_of(&bodies)],
@@ -69,12 +69,12 @@ impl Builder {
             crates: &self.units,
             hints: &self.bodies,
             assembly: &[],
-            main: ItemId::root("app").child("main"),
+            main: ItemId::rot("app").child("main"),
             limits: CompilationConfig::default(),
             runtime: codegen::runtime_config(),
         };
         let config = Config::o3(Scope::WholeProgram);
-        let built = backend::build(program, config, &mut self.workers, &self.pool);
+        let built = backend::build(program, config, &mut self.workers, &self.pol);
         self.remove();
 
         let built = built.expect("it builds");
@@ -98,7 +98,7 @@ impl Builder {
     }
 
     fn compile_own(&mut self, outgrown: &Outgrown) -> Vec<Fallback> {
-        let (id, limits) = (ItemId::root("app"), CompilationConfig::default());
+        let (id, limits) = (ItemId::rot("app"), CompilationConfig::default());
         let profile = Worker::profile_of(&self.workers);
         let rewrite = rewrite_crate_by(
             id,
@@ -107,7 +107,7 @@ impl Builder {
             budget(),
             &profile,
             outgrown,
-            &self.pool,
+            &self.pol,
         );
         let rewrite = rewrite.expect("there is a crate");
         let mut fallbacks = Vec::new();
@@ -117,7 +117,7 @@ impl Builder {
             false,
             &mut fallbacks,
             &mut self.workers,
-            &self.pool,
+            &self.pol,
         );
         pieces.expect("it compiles");
         fallbacks
@@ -126,14 +126,14 @@ impl Builder {
     /// Gives the backend each function of the program's own crate, as the MIR optimizer left it.
     pub fn each_function<B: ProvedBackend>(&mut self, source: &str, backend: &mut B) {
         self.add(source);
-        let (id, limits) = (ItemId::root("app"), CompilationConfig::default());
-        let rewrite = rewrite_crate(id, &self.bodies, limits, budget(), &self.pool);
+        let (id, limits) = (ItemId::rot("app"), CompilationConfig::default());
+        let rewrite = rewrite_crate(id, &self.bodies, limits, budget(), &self.pol);
         let rewrite = rewrite.expect("there is a crate");
         let mut declared = Vec::new();
         for unit in &self.units {
             declared.extend(unit.declarations());
         }
-        let neighbors = NoHeaders(Declarations::new(&declared, limits, &self.pool));
+        let neighbors = NoHeaders(Declarations::new(&declared, limits, &self.pol));
 
         let mut scratch = Scratch::new();
         for old in self.units[0].functions() {
@@ -149,8 +149,8 @@ impl Builder {
         let mut files = Memory::new();
         files.insert(ROOT, String::from(source).into_bytes());
         let (interfaces, layouts) = (vec![self.interface.clone()], [self.layouts.clone()]);
-        let mut session = open("app", interfaces, &layouts, &files, ROOT, &self.pool);
-        let bodies = session.bodies(&self.pool).ok().expect("it compiles");
+        let mut session = open("app", interfaces, &layouts, &files, ROOT, &self.pol);
+        let bodies = session.bodies(&self.pol).ok().expect("it compiles");
         self.units.insert(0, unit_of(&bodies));
         self.bodies.insert(0, bodies);
     }
@@ -184,8 +184,8 @@ fn open<F: Files + Send + Sync>(
     interfaces: Vec<Interface>,
     layouts: &[Arc<Unit>],
     files: &F,
-    root: &str,
-    pool: &Pool,
+    rot: &str,
+    pol: &Pol,
 ) -> Session {
     let mut session = Session::new(
         Mode::OneShot,
@@ -195,7 +195,7 @@ fn open<F: Files + Send + Sync>(
         interfaces,
         layouts,
     );
-    assert!(session.load(files, root, pool).is_ok(), "it can be read");
+    assert!(session.load(files, rot, pol).is_ok(), "it can be read");
     session
 }
 

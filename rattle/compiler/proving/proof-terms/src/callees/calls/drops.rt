@@ -64,7 +64,7 @@ impl<'a> Builder<'a> {
         place: Place<'a>,
         witness: Ty<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
-        let proof = std::mem::replace(&mut self.state.rest.proof, self.exprs.hole());
+        let prof = std::mem::replace(&mut self.state.rest.prof, self.exprs.hole());
         let bound_count = self.state.since_cut.bound.len();
         let (found, it) = (
             if self.is_pinned_place(place) {
@@ -75,7 +75,7 @@ impl<'a> Builder<'a> {
             self.drop_call(place, witness, false)?,
         );
 
-        self.state.rest.proof = proof;
+        self.state.rest.prof = prof;
         self.state.since_cut.bound.truncate(bound_count);
         Ok(self.drop_step(place, found, it.call))
     }
@@ -155,7 +155,7 @@ impl<'a> Builder<'a> {
         &mut self,
         place: Place<'a>,
         witness: Ty<'a>,
-        runs: bool,
+        runs: bol,
     ) -> Result<Dropping<'a>, Unsupported> {
         let (x, Some(method)) = (self.exprs, self.lang_method(LangItem::Drop, 0)) else {
             return self.unsupported("a drop, with a core that has no `Drop`");

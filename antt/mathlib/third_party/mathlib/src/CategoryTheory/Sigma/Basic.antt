@@ -48,7 +48,7 @@ mod NatTrans where
   pub from mathlib.CategoryTheory.Functor.Category.NatTrans use ext'
   pub from mathlib.CategoryTheory.NatTrans.NatTrans use naturality
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Sigma
 
   pub mod Id where
@@ -63,58 +63,58 @@ pub mod CategoryTheory where
     -- morphism `(i, X) ⟶ (j, Y)` when `i ≡ j` is just a morphism `X ⟶ Y`, and if `i ≢ j` then there
     -- are no such morphisms.
     pub data SigmaHom {ℓ κ μ} {I : Type ℓ} {C : I → Type κ} ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄
-        : Root.Sigma C → Root.Sigma C → Type (κ ⊔ μ ⊔ ℓ) where
+        : Rot.Sigma C → Rot.Sigma C → Type (κ ⊔ μ ⊔ ℓ) where
       mk : {i : I} {X Y : C i}
           → (X ⟶⟨ 𝒞 i ⟩ Y)
-          → SigmaHom ⦃𝒞 = 𝒞⦄ (Root.Sigma.mk {β = C} i X) (Root.Sigma.mk i Y)
+          → SigmaHom ⦃𝒞 = 𝒞⦄ (Rot.Sigma.mk {β = C} i X) (Rot.Sigma.mk i Y)
 
     pub mod SigmaHom where
       mod _ {ℓ κ μ} {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
           ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ where
-        abbrev pub code : (a a' : Root.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ a a' → V⁰ {κ ⊔ μ ⊔ ℓ}
+        abbrev pub code : (a a' : Rot.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ a a' → V⁰ {κ ⊔ μ ⊔ ℓ}
         code _ _ (SigmaHom.mk {i} {X} {Y} a) =
             ind_field {κ ⊔ μ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} ((i : I) × ((X : C i) × ((Y : C i) × (X ⟶⟨ 𝒞 i ⟩ Y))))
               Σ_coded (i, (X, (Y, a)))
 
         abbrev pub code_inj :
-            (a a' : Root.Sigma C) (x : SigmaHom ⦃𝒞 = 𝒞⦄ a a') (a'' a₃ : Root.Sigma C)
+            (a a' : Rot.Sigma C) (x : SigmaHom ⦃𝒞 = 𝒞⦄ a a') (a'' a₃ : Rot.Sigma C)
             (x' : SigmaHom ⦃𝒞 = 𝒞⦄ a'' a₃)
             → Prf (code a a' x ≡ code a'' a₃ x')
             → Id
-                ((w : Root.Sigma C × Root.Sigma C) × SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
+                ((w : Rot.Sigma C × Rot.Sigma C) × SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
                 ((a, a'), x)
                 ((a'', a₃), x')
         code_inj _ _ (SigmaHom.mk {i} {X} {Y} a) _ _ (SigmaHom.mk {i = j} {X = X'} {Y = Y'} a') p =
             J {κ ⊔ μ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} ((i : I) × ((X : C i) × ((Y : C i) × (X ⟶⟨ 𝒞 i ⟩ Y))))
               (i, (X, (Y, a)))
               (λ w _.
-                Id {κ ⊔ μ ⊔ ℓ} ((w : Root.Sigma C × Root.Sigma C) × SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
+                Id {κ ⊔ μ ⊔ ℓ} ((w : Rot.Sigma C × Rot.Sigma C) × SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
                   ((record { fst = i; snd = X }, record { fst = i; snd = Y }),
                     SigmaHom.mk {i = i} {X = X} {Y = Y} a)
                   ((record { fst = w.0; snd = w.1.0 }, record { fst = w.0; snd = w.1.1.0 }),
                     SigmaHom.mk {i = w.0} {X = w.1.0} {Y = w.1.1.0} w.1.1.1))
               Id.refl (j, (X', (Y', a'))) (leaf_inj p)
 
-        instance abbrev pub coded : {a b : Root.Sigma C} → Coded (SigmaHom ⦃𝒞 = 𝒞⦄ a b)
+        instance abbrev pub coded : {a b : Rot.Sigma C} → Coded (SigmaHom ⦃𝒞 = 𝒞⦄ a b)
         coded {a} {b} = record {
           code = code a b;
           inj = λ x y p.
-              same_refit (Root.Sigma C × Root.Sigma C) Σ_coded (λ w. SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
+              same_refit (Rot.Sigma C × Rot.Sigma C) Σ_coded (λ w. SigmaHom ⦃𝒞 = 𝒞⦄ w.0 w.1)
                 (a, b) x y (code_inj a b x a b y p);
         }
 
       abbrev pub mk-at {ℓ κ μ} :
           {I : Type ℓ} {C : I → Type κ} ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ {i : I} {X Y : C i}
           → (X ⟶⟨ 𝒞 i ⟩ Y)
-          → SigmaHom ⦃𝒞 = 𝒞⦄ (Root.Sigma.mk i X) (Root.Sigma.mk i Y)
+          → SigmaHom ⦃𝒞 = 𝒞⦄ (Rot.Sigma.mk i X) (Rot.Sigma.mk i Y)
       mk-at a = SigmaHom.mk a
 
       abbrev pub NoConfusionType {ℓ κ μ ν} :
           (P : Type ℓ) ⦃cP : Coded P⦄ {I : Type κ} ⦃cI : Coded I⦄ {C : I → Type μ}
-          ⦃cC : (a : I) → Coded (C a)⦄ ⦃𝒞 : (i : I) → Category {μ, ν} (C i)⦄ {a b : Root.Sigma C}
+          ⦃cC : (a : I) → Coded (C a)⦄ ⦃𝒞 : (i : I) → Category {μ, ν} (C i)⦄ {a b : Rot.Sigma C}
           (t : SigmaHom ⦃𝒞 = 𝒞⦄ a b) {I' : Type κ} ⦃cI' : Coded I'⦄ {C' : I' → Type μ}
           ⦃cC' : (a : I') → Coded (C' a)⦄ ⦃𝒞' : (i : I') → Category {μ, ν} (C' i)⦄
-          {a' a'' : Root.Sigma C'} (t' : SigmaHom ⦃𝒞 = 𝒞'⦄ a' a'')
+          {a' a'' : Rot.Sigma C'} (t' : SigmaHom ⦃𝒞 = 𝒞'⦄ a' a'')
           → Type ℓ
       NoConfusionType P t t' =
           (elim t as (λ _ _ _. U) [
@@ -130,8 +130,8 @@ pub mod CategoryTheory where
         {P : Type ℓ} ⦃cP : Coded P⦄ {I : Type κ} ⦃cI : Coded I⦄ {C : I → Type μ}
         ⦃cC : (a : I) → Coded (C a)⦄ {𝒞 : (i : I) → Category {μ, ν} (C i)} {I' : Type κ}
         ⦃cI' : Coded I'⦄ {C' : I' → Type μ} ⦃cC' : (a : I') → Coded (C' a)⦄
-        {𝒞' : (i : I') → Category (C' i)} {a b : Root.Sigma C} {t : SigmaHom ⦃𝒞 = 𝒞⦄ a b}
-        {a' a'' : Root.Sigma C'} {t' : SigmaHom ⦃𝒞 = 𝒞'⦄ a' a''} (eq₁ : ⟨ I ⟩ ≐ ⟨ I' ⟩)
+        {𝒞' : (i : I') → Category (C' i)} {a b : Rot.Sigma C} {t : SigmaHom ⦃𝒞 = 𝒞⦄ a b}
+        {a' a'' : Rot.Sigma C'} {t' : SigmaHom ⦃𝒞 = 𝒞'⦄ a' a''} (eq₁ : ⟨ I ⟩ ≐ ⟨ I' ⟩)
         (eq₂ : ◌≍◌ {α = I → U {μ}} {β = I' → U {μ}} (λ i. ⟨ C i ⟩) λ i. ⟨ C' i ⟩) (eq₃ : 𝒞 ≍ 𝒞')
         (eq₄ : a ≍ a') (eq₅ : b ≍ a'') (eq₆ : t ≍ t')
         → SigmaHom.NoConfusionType P ⦃𝒞 = 𝒞⦄ t ⦃𝒞' = 𝒞'⦄ t'
@@ -143,11 +143,11 @@ pub mod CategoryTheory where
             let instance cI'' = I'.coded in
             (C' : I'.carrier → U)
             → let instance cI''' =
-                Root.Sigma.coded {α = I'.carrier} {β = λ i. (C' i).carrier}
+                Rot.Sigma.coded {α = I'.carrier} {β = λ i. (C' i).carrier}
                   ⦃cβ = λ i. (C' i).coded⦄ in
               (i : (i : I'.carrier) → Category (C' i).carrier)
               → let instance i' = i in
-                (a' a''' : Root.Sigma λ (i : I'.carrier). (C' i).carrier)
+                (a' a''' : Rot.Sigma λ (i : I'.carrier). (C' i).carrier)
                 (t' : SigmaHom ⦃𝒞 = i⦄ a' a''')
                 → ◌≍◌ {α = I → U} (λ i. ⟨ C i ⟩) C'
                 → ◌≍◌ ⦃cβ = Π_coded ⦃b = λ i. Category.coded ⦃c_obj = (C' i).coded⦄⦄⦄ 𝒞 i
@@ -157,17 +157,17 @@ pub mod CategoryTheory where
                 → SigmaHom.NoConfusionType P t ⦃cC' = λ a. (C' a).coded⦄ t'}
           (λ C'.
             let instance cC'' =
-              Root.Sigma.coded {α = I} {β = λ i. (C' i).carrier} ⦃cβ = λ i. (C' i).coded⦄ in
+              Rot.Sigma.coded {α = I} {β = λ i. (C' i).carrier} ⦃cβ = λ i. (C' i).coded⦄ in
             λ i.
               let instance i' = i in
               λ a' a''' t' eq eq' eq'' eq₇ eq₈.
                 Eq.ndrec
                   {motive = λ C'.
                     let instance cC''' =
-                      Root.Sigma.coded {α = I} {β = λ i. (C' i).carrier} ⦃cβ = λ i. (C' i).coded⦄ in
+                      Rot.Sigma.coded {α = I} {β = λ i. (C' i).carrier} ⦃cβ = λ i. (C' i).coded⦄ in
                     (i : (i : I) → Category (C' i).carrier)
                     → let instance i'' = i in
-                      (a' a''''' : Root.Sigma λ (i : I). (C' i).carrier)
+                      (a' a''''' : Rot.Sigma λ (i : I). (C' i).carrier)
                       (t' : SigmaHom ⦃𝒞 = i⦄ a' a''''')
                       → ◌≍◌ ⦃cβ = Π_coded ⦃b = λ i. Category.coded ⦃c_obj = (C' i).coded⦄⦄⦄ 𝒞 i
                       → a ≍ a'
@@ -208,28 +208,28 @@ pub mod CategoryTheory where
     pub mod SigmaHom where
       mod _ {ℓ κ μ} {I : Type ℓ} {C : I → Type κ} ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ where
         -- The identity morphism on an object.
-        unfoldable pub id : (X : Root.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ X X
+        unfoldable pub id : (X : Rot.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ X X
         id X = SigmaHom.mk (𝟙⟨ 𝒞 X.fst ⟩ X.snd)
 
-        instance abbrev pub inhabited : (X : Root.Sigma C) → Inhabited (SigmaHom ⦃𝒞 = 𝒞⦄ X X)
+        instance abbrev pub inhabited : (X : Rot.Sigma C) → Inhabited (SigmaHom ⦃𝒞 = 𝒞⦄ X X)
         inhabited X = record { default = id X }
 
       abbrev pub comp-cases {ℓ κ μ ν} :
           {I : Type ℓ} {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
           ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄
-          (motive : (x x' x'' : Root.Sigma C)
+          (motive : (x x' x'' : Rot.Sigma C)
             → SigmaHom ⦃𝒞 = 𝒞⦄ x x'
             → SigmaHom ⦃𝒞 = 𝒞⦄ x' x''
             → Type ν)
-          ⦃c_motive : (x x' x'' : Root.Sigma C) (x₃ : SigmaHom ⦃𝒞 = 𝒞⦄ x x')
+          ⦃c_motive : (x x' x'' : Rot.Sigma C) (x₃ : SigmaHom ⦃𝒞 = 𝒞⦄ x x')
               (x₄ : SigmaHom ⦃𝒞 = 𝒞⦄ x' x'')
             → Coded (motive x x' x'' x₃ x₄)⦄
-          (x₁ x₂ x₃ : Root.Sigma C) (x₄ : SigmaHom ⦃𝒞 = 𝒞⦄ x₁ x₂) (x₅ : SigmaHom ⦃𝒞 = 𝒞⦄ x₂ x₃)
+          (x₁ x₂ x₃ : Rot.Sigma C) (x₄ : SigmaHom ⦃𝒞 = 𝒞⦄ x₁ x₂) (x₅ : SigmaHom ⦃𝒞 = 𝒞⦄ x₂ x₃)
           (h₁ : (i : I) (X Y : C i) (f : X ⟶⟨ 𝒞 i ⟩ Y) (Y' : C i) (g : Y ⟶⟨ 𝒞 i ⟩ Y')
             → motive
-                (Root.Sigma.mk i X)
-                (Root.Sigma.mk i Y)
-                (Root.Sigma.mk i Y')
+                (Rot.Sigma.mk i X)
+                (Rot.Sigma.mk i Y)
+                (Rot.Sigma.mk i Y')
                 (SigmaHom.mk f)
                 (SigmaHom.mk g))
           → motive x₁ x₂ x₃ x₄ x₅
@@ -250,7 +250,7 @@ pub mod CategoryTheory where
       -- Composition of sigma homomorphisms.
       unfoldable pub comp {ℓ κ μ} :
           {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
-          ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ {X Y Z : Root.Sigma C}
+          ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ {X Y Z : Rot.Sigma C}
           → SigmaHom ⦃𝒞 = 𝒞⦄ X Y
           → SigmaHom ⦃𝒞 = 𝒞⦄ Y Z
           → SigmaHom ⦃𝒞 = 𝒞⦄ X Z
@@ -260,7 +260,7 @@ pub mod CategoryTheory where
 
       mod _ {ℓ κ μ} {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
           ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ where
-        abbrev pub category_struct_sigma : CategoryStruct {κ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} (Root.Sigma C)
+        abbrev pub category_struct_sigma : CategoryStruct {κ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} (Rot.Sigma C)
         category_struct_sigma = record {
           to_quiver = record { Hom = λ a a'. ⟨ SigmaHom ⦃𝒞 = 𝒞⦄ a a' ⟩ };
           id = λ X. ⇑ (id X);
@@ -273,7 +273,7 @@ pub mod CategoryTheory where
         comp_def i X Y Z f g = refl
 
         pub assoc :
-            {X Y Z W : Root.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
+            {X Y Z W : Rot.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
             (g : Y ⟶ˢ⟨ category_struct_sigma ⟩ Z) (h : Z ⟶ˢ⟨ category_struct_sigma ⟩ W)
             → let instance i𝒞 = category_struct_sigma in (f ≫ g) ≫ h ≡ f ≫ g ≫ h
         unfolding CategoryStruct-comp comp
@@ -286,7 +286,7 @@ pub mod CategoryTheory where
             go (SigmaHom.mk a) (SigmaHom.mk b) (SigmaHom.mk c) =
                 ap SigmaHom.mk (Category.assoc a b c)
 
-        pub id-comp : {X Y : Root.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
+        pub id-comp : {X Y : Rot.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
             → let instance i𝒞 = category_struct_sigma in 𝟙ᶜ X ≫ f ≡ f
         unfolding CategoryStruct-comp CategoryStruct-id comp id
         id-comp {X} {Y} f = ap ⇑ (go (⇓ f))
@@ -295,7 +295,7 @@ pub mod CategoryTheory where
                 {X Y : mathlib.Prelude.Basic.Sigma C} (a : SigmaHom ⦃𝒞 = 𝒞⦄ X Y) → comp (id X) a ≡ a
             go (SigmaHom.mk a) = ap SigmaHom.mk (Category.id-comp a)
 
-        pub comp-id : {X Y : Root.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
+        pub comp-id : {X Y : Rot.Sigma C} (f : X ⟶ˢ⟨ category_struct_sigma ⟩ Y)
             → let instance i𝒞 = category_struct_sigma in f ≫ 𝟙ᶜ Y ≡ f
         unfolding CategoryStruct-comp CategoryStruct-id comp id
         comp-id {X} {Y} f = ap ⇑ (go (⇓ f))
@@ -308,7 +308,7 @@ pub mod CategoryTheory where
 
     mod _ {ℓ κ μ} {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
         ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄ where
-      abbrev pub sigma : Category {κ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} (Root.Sigma C)
+      abbrev pub sigma : Category {κ ⊔ ℓ, κ ⊔ μ ⊔ ℓ} (Rot.Sigma C)
       sigma = record {
         to_category_struct = SigmaHom.category_struct_sigma ⦃𝒞 = 𝒞⦄;
         id_comp' =
@@ -326,15 +326,15 @@ pub mod CategoryTheory where
       }
 
       pub incl-map-id : (i : I) (X : C i)
-          → ⇑ {F = Root.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Root.Sigma.mk i X}
+          → ⇑ {F = Rot.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Rot.Sigma.mk i X}
               (SigmaHom.mk (𝟙⟨ 𝒞 i ⟩ X))
-            ≐ 𝟙⟨ sigma ⟩ (Root.Sigma.mk i X)
+            ≐ 𝟙⟨ sigma ⟩ (Rot.Sigma.mk i X)
       unfolding CategoryStruct-id SigmaHom.id
       incl-map-id i _ = in_refl
 
       pub incl-map-comp : (i : I) (X Y Z : C i) (f : X ⟶⟨ 𝒞 i ⟩ Y) (g : Y ⟶⟨ 𝒞 i ⟩ Z)
-          → ⇑ {F = Root.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Root.Sigma.mk i Z} (SigmaHom.mk (f ≫ g))
-            ≐ ⇑ {F = Root.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Root.Sigma.mk i Y} (SigmaHom.mk f)
+          → ⇑ {F = Rot.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Rot.Sigma.mk i Z} (SigmaHom.mk (f ≫ g))
+            ≐ ⇑ {F = Rot.Sigma.mk {β = C} i X ⟶⟨ sigma ⟩ Rot.Sigma.mk i Y} (SigmaHom.mk f)
               ≫⟨ sigma ⟩ ⇑ (SigmaHom.mk g)
       unfolding CategoryStruct-comp SigmaHom.comp
       incl-map-comp i X Y Z f g = in_refl
@@ -351,7 +351,7 @@ pub mod CategoryTheory where
       pub incl-map : (i : I) {X Y : C i} (a : X ⟶⟨ 𝒞 i ⟩ Y) → ⇓ (incl i $₁ a) ≡ SigmaHom.mk a
       incl-map i a = refl
 
-      pub incl-obj : {i : I} (X : C i) → (incl i).obj X ≡ Root.Sigma.mk i X
+      pub incl-obj : {i : I} (X : C i) → (incl i).obj X ≡ Rot.Sigma.mk i X
       incl-obj X = refl
 
     instance pub full_sigma_incl {ℓ κ μ} :
@@ -360,19 +360,19 @@ pub mod CategoryTheory where
         → Functor.Full ⦃𝒟 = _⦄ (incl ⦃𝒞 = 𝒞⦄ i)
     unfolding Surjectiveᵖ ∀ᵖ
     full_sigma_incl {I} {C} ⦃𝒞⦄ i = Functor.Full.mk ⦃𝒟 = _⦄ λ X Y. in_all λ g.
-        obtain (go (Root.Sigma.mk i X) (Root.Sigma.mk i Y) (⇓ g) Id.refl)
+        obtain (go (Rot.Sigma.mk i X) (Rot.Sigma.mk i Y) (⇓ g) Id.refl)
           λ f hf. in_ex f (in_eq (ap ⇑ (incl-map i f ∙ hf)))
       where
-        R : (a b : Root.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ a b → Id I a.fst b.fst → Type (κ ⊔ μ ⊔ ℓ)
+        R : (a b : Rot.Sigma C) → SigmaHom ⦃𝒞 = 𝒞⦄ a b → Id I a.fst b.fst → Type (κ ⊔ μ ⊔ ℓ)
         R a b z e =
-            J I a.fst (λ k _. (Y' : C k) → SigmaHom a (Root.Sigma.mk k Y') → Type (κ ⊔ μ ⊔ ℓ))
+            J I a.fst (λ k _. (Y' : C k) → SigmaHom a (Rot.Sigma.mk k Y') → Type (κ ⊔ μ ⊔ ℓ))
               (λ Y' z'. ∃ λ (f : a.snd ⟶⟨ 𝒞 a.fst ⟩ Y'). SigmaHom.mk f ≡ z') b.fst e b.snd z
 
-        go : (a b : Root.Sigma C) (z : SigmaHom a b) (e : Id I a.fst b.fst) → R a b z e
+        go : (a b : Rot.Sigma C) (z : SigmaHom a b) (e : Id I a.fst b.fst) → R a b z e
         go a b z = elim z as (λ a b z. (e : Id I a.fst b.fst) → R a b z e) [
           | SigmaHom.mk {i = j} {X = X'} {Y = Y'} f ↦ λ e.
-              subst (R (Root.Sigma.mk j X') (Root.Sigma.mk j Y') (SigmaHom.mk f))
-                (Root.Id.prop I (is_set I) j j Id.refl e) (∣ (f, refl) ∣₁)
+              subst (R (Rot.Sigma.mk j X') (Rot.Sigma.mk j Y') (SigmaHom.mk f))
+                (Rot.Id.prop I (is_set I) j j Id.refl e) (∣ (f, refl) ∣₁)
         ]
 
     pub mod SigmaHom where
@@ -380,14 +380,14 @@ pub mod CategoryTheory where
           {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
           {𝒞 : (i : I) → Category {κ, μ} (C i)} {P : Type ν} ⦃cP : Coded P⦄ {i : I} {X Y : C i}
           {a : X ⟶⟨ 𝒞 i ⟩ Y} {i' : I} {X' Y' : C i'} {a' : X' ⟶⟨ 𝒞 i' ⟩ Y'}
-          (eq₁ : Root.Sigma.mk {β = C} i X ≐ Root.Sigma.mk i' X')
-          (eq₂ : Root.Sigma.mk {β = C} i Y ≐ Root.Sigma.mk i' Y')
+          (eq₁ : Rot.Sigma.mk {β = C} i X ≐ Rot.Sigma.mk i' X')
+          (eq₂ : Rot.Sigma.mk {β = C} i Y ≐ Rot.Sigma.mk i' Y')
           (eq₃ : mk-at ⦃𝒞 = 𝒞⦄ a ≍ mk-at ⦃𝒞 = 𝒞⦄ a') (k : i ≍ i' → X ≍ X' → Y ≍ Y' → a ≍ a' → P)
           → P
       mk-no_confusion {I} {C} {𝒞} {P} {i} {X} {Y} {a} {i'} {X'} {Y'} {a'} eq₁ eq₂ eq₃ k =
           let instance i𝒞 = 𝒞 in
-          SigmaHom-no_confusion {𝒞 = 𝒞} {𝒞' = 𝒞} {a = Root.Sigma.mk i X} {b = Root.Sigma.mk i Y}
-            {t = SigmaHom.mk a} {a' = Root.Sigma.mk i' X'} {a'' = Root.Sigma.mk i' Y'}
+          SigmaHom-no_confusion {𝒞 = 𝒞} {𝒞' = 𝒞} {a = Rot.Sigma.mk i X} {b = Rot.Sigma.mk i Y}
+            {t = SigmaHom.mk a} {a' = Rot.Sigma.mk i' X'} {a'' = Rot.Sigma.mk i' Y'}
             {t' = SigmaHom.mk a'} in_refl (HEq.refl λ i. ⟨ C i ⟩) (HEq.refl 𝒞)
             (heq_of_eq (out_eq eq₁)) (heq_of_eq (out_eq eq₂)) eq₃ k
 
@@ -414,7 +414,7 @@ pub mod CategoryTheory where
         app = λ x. (⇓ (h x.fst)).app x.snd;
         naturality' =
             enc
-              {P = (X Y : Root.Sigma C) (f : X ⟶⟨ sigma ⦃𝒞 = 𝒞⦄ ⟩ Y)
+              {P = (X Y : Rot.Sigma C) (f : X ⟶⟨ sigma ⦃𝒞 = 𝒞⦄ ⟩ Y)
                 → F $₁ f ≫ (⇓ (h Y.fst)).app Y.snd ≐ (⇓ (h X.fst)).app X.snd ≫ G $₁ f}
               λ _ _ f.
                 elim (⇓ f)
@@ -428,19 +428,19 @@ pub mod CategoryTheory where
           {C : I → Type ℓ₂} ⦃cC : (a : I) → Coded (C a)⦄ ⦃𝒞 : (i : I) → Category {ℓ₂, ℓ₃} (C i)⦄
           {D : Type ℓ₄} ⦃cD : Coded D⦄ ⦃𝒟 : Category {ℓ₄, ℓ₅} D⦄ {F G : sigma ⦃𝒞 = 𝒞⦄ ⥤ 𝒟}
           (h : (i : I) → incl ⦃𝒞 = 𝒞⦄ i ⋙ F ⟹ incl i ⋙ G) (i : I) (X : C i)
-          → (⇓ (nat_trans {F = F} {G = G} h)).app (Root.Sigma.mk i X) ≡ (⇓ (h i)).app X
+          → (⇓ (nat_trans {F = F} {G = G} h)).app (Rot.Sigma.mk i X) ≡ (⇓ (h i)).app X
       unfolding nat_trans
       nat_trans-app h i X = refl
 
     abbrev pub desc_map-cases_hom {ℓ κ μ ν} :
         {I : Type ℓ} ⦃cI : Coded I⦄ {C : I → Type κ} ⦃cC : (a : I) → Coded (C a)⦄
         ⦃𝒞 : (i : I) → Category {κ, μ} (C i)⦄
-        (motive : (x x' : Root.Sigma C)
+        (motive : (x x' : Rot.Sigma C)
           → (x ⟶ˢ⟨ SigmaHom.category_struct_sigma ⦃𝒞 = 𝒞⦄ ⟩ x')
           → Type ν)
-        (x y : Root.Sigma C) (z : x ⟶ˢ⟨ SigmaHom.category_struct_sigma ⦃𝒞 = 𝒞⦄ ⟩ y)
+        (x y : Rot.Sigma C) (z : x ⟶ˢ⟨ SigmaHom.category_struct_sigma ⦃𝒞 = 𝒞⦄ ⟩ y)
         (h₁ : (i : I) (X Y : C i) (a : X ⟶⟨ 𝒞 i ⟩ Y)
-          → motive (Root.Sigma.mk i X) (Root.Sigma.mk i Y) (⇑ (SigmaHom.mk a)))
+          → motive (Rot.Sigma.mk i X) (Rot.Sigma.mk i Y) (⇑ (SigmaHom.mk a)))
         → motive x y z
     desc_map-cases_hom motive x y z h₁ = elim (⇓ z) as (λ x x'' x₃. motive x x'' (⇑ x₃)) [
       | SigmaHom.mk {i = x} {X = x''} {Y = x₃} x₄ ↦ h₁ x x'' x₃ x₄
@@ -450,7 +450,7 @@ pub mod CategoryTheory where
     abbrev pub desc_map {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
         {I : Type ℓ₁} ⦃cI : Coded I⦄ {C : I → Type ℓ₂} ⦃cC : (a : I) → Coded (C a)⦄
         ⦃𝒞 : (i : I) → Category {ℓ₂, ℓ₃} (C i)⦄ {D : Type ℓ₄} ⦃𝒟 : Category {ℓ₄, ℓ₅} D⦄
-        (F : (i : I) → 𝒞 i ⥤ 𝒟) (X Y : Root.Sigma C)
+        (F : (i : I) → 𝒞 i ⥤ 𝒟) (X Y : Rot.Sigma C)
         → (X ⟶ˢ⟨ SigmaHom.category_struct_sigma ⦃𝒞 = 𝒞⦄ ⟩ Y)
         → (F X.fst).obj X.snd ⟶⟨ 𝒟 ⟩ (F Y.fst).obj Y.snd
     desc_map ⦃𝒟⦄ F X Y a =
@@ -460,12 +460,12 @@ pub mod CategoryTheory where
     mod _ {ℓ₁ ℓ₂ ℓ₃ ℓ₄} {I : Type ℓ₁} ⦃cI : Coded I⦄ {C : I → Type ℓ₂} ⦃cC : (a : I) → Coded (C a)⦄
         ⦃𝒞 : (i : I) → Category {ℓ₂, ℓ₃} (C i)⦄ {D : Type ℓ₄} where
       mod _ {ℓ₅} ⦃𝒟 : Category {ℓ₄, ℓ₅} D⦄ (F : (i : I) → 𝒞 i ⥤ 𝒟) where
-        pub desc-map-id : (X : Root.Sigma C)
+        pub desc-map-id : (X : Rot.Sigma C)
             → desc_map F X X (𝟙⟨ sigma ⦃𝒞 = 𝒞⦄ ⟩ X) ≐ 𝟙⟨ 𝒟 ⟩ ((F X.fst).obj X.snd)
         unfolding CategoryStruct-id SigmaHom.id
         desc-map-id X = (F X.fst).map_id' X.snd
 
-        pub desc-map-comp : (X Y Z : Root.Sigma C) (f : X ⟶⟨ sigma ⟩ Y) (g : Y ⟶⟨ sigma ⟩ Z)
+        pub desc-map-comp : (X Y Z : Rot.Sigma C) (f : X ⟶⟨ sigma ⟩ Y) (g : Y ⟶⟨ sigma ⟩ Z)
             → desc_map F X Z (f ≫⟨ sigma ⟩ g) ≐ desc_map F X Y f ≫ desc_map F Y Z g
         unfolding CategoryStruct-comp SigmaHom.comp
         desc-map-comp X Y Z f g = in_eq (go (⇓ f) (⇓ g))
@@ -492,7 +492,7 @@ pub mod CategoryTheory where
         }
 
       mod _ {ℓ₅} ⦃cD : Coded D⦄ ⦃𝒟 : Category {ℓ₄, ℓ₅} D⦄ (F : (i : I) → 𝒞 i ⥤ 𝒟) where
-        pub desc-obj : (X : Root.Sigma C) → (desc F).obj X ≡ (F X.fst).obj X.snd
+        pub desc-obj : (X : Rot.Sigma C) → (desc F).obj X ≡ (F X.fst).obj X.snd
         desc-obj X = refl
 
         pub desc-map-mk :
@@ -542,14 +542,14 @@ pub mod CategoryTheory where
         pub desc_uniq-hom-app :
             (F : (i : I) → 𝒞 i ⥤ 𝒟) (q : sigma ⦃𝒞 = 𝒞⦄ ⥤ 𝒟) (h : (i : I) → incl i ⋙ q ≅ᶠ F i)
             (i : I) (X : C i)
-            → (⇓ (desc_uniq F q h).hom).app (Root.Sigma.mk i X) ≡ (⇓ (h i).hom).app X
+            → (⇓ (desc_uniq F q h).hom).app (Rot.Sigma.mk i X) ≡ (⇓ (h i).hom).app X
         unfolding desc_uniq
         desc_uniq-hom-app F q h i X = refl
 
         pub desc_uniq-inv-app :
             (F : (i : I) → 𝒞 i ⥤ 𝒟) (q : sigma ⦃𝒞 = 𝒞⦄ ⥤ 𝒟) (h : (i : I) → incl i ⋙ q ≅ᶠ F i)
             (i : I) (X : C i)
-            → (⇓ (desc_uniq F q h).inv).app (Root.Sigma.mk i X) ≡ (⇓ (h i).inv).app X
+            → (⇓ (desc_uniq F q h).inv).app (Rot.Sigma.mk i X) ≡ (⇓ (h i).inv).app X
         unfolding desc_uniq
         desc_uniq-inv-app F q h i X = refl
 
@@ -588,11 +588,11 @@ pub mod CategoryTheory where
       abbrev pub map : sigma {ν, κ, μ} {C = λ j. C (g j)} ⥤ sigma ⦃𝒞 = 𝒞⦄
       map = desc ⦃𝒟 = _⦄ λ j. incl (g j)
 
-      pub map-obj : (j : J) (X : C (g j)) → map.obj (Root.Sigma.mk j X) ≡ Root.Sigma.mk (g j) X
+      pub map-obj : (j : J) (X : C (g j)) → map.obj (Rot.Sigma.mk j X) ≡ Rot.Sigma.mk (g j) X
       map-obj j X = refl
 
       pub map-map : {j : J} {X Y : C (g j)} (f : X ⟶⟨ 𝒞 (g j) ⟩ Y)
-          → map $₁ ⇑ {F = Root.Sigma.mk j X ⟶⟨ sigma ⟩ Root.Sigma.mk j Y} (SigmaHom.mk f)
+          → map $₁ ⇑ {F = Rot.Sigma.mk j X ⟶⟨ sigma ⟩ Rot.Sigma.mk j Y} (SigmaHom.mk f)
             ≡ ⇑ (SigmaHom.mk f)
       map-map f = refl
 
@@ -602,12 +602,12 @@ pub mod CategoryTheory where
       incl_comp_map j = Iso.refl (𝒞 (g j) ⥤ᶜ sigma ⦃𝒞 = 𝒞⦄) (incl {C = λ i. C (g i)} j ⋙ map)
 
       pub incl_comp_map-inv-app : (j : J) (X : C (g j))
-          → (⇓ (incl_comp_map j).inv).app X ≡ 𝟙⟨ sigma ⟩ (Root.Sigma.mk (g j) X)
+          → (⇓ (incl_comp_map j).inv).app X ≡ 𝟙⟨ sigma ⟩ (Rot.Sigma.mk (g j) X)
       unfolding CategoryStruct-id incl_comp_map
       incl_comp_map-inv-app j X = refl
 
       pub incl_comp_map-hom-app : (j : J) (X : C (g j))
-          → (⇓ (incl_comp_map j).hom).app X ≡ 𝟙⟨ sigma ⟩ (Root.Sigma.mk (g j) X)
+          → (⇓ (incl_comp_map j).hom).app X ≡ 𝟙⟨ sigma ⟩ (Rot.Sigma.mk (g j) X)
       unfolding CategoryStruct-id incl_comp_map
       incl_comp_map-hom-app j X = refl
 
@@ -630,23 +630,23 @@ pub mod CategoryTheory where
               (λ x. Iso.refl (sigma ⦃𝒞 = 𝒞⦄) ((incl {ℓ, κ, μ} {C = C} i ⋙ map C ⦃𝒞 = 𝒞⦄ id).obj x))
               λ _ _ _. in_eq (simp (Category.comp-id, Category.id-comp))
 
-      pub map_id-inv-app : (x : Root.Sigma C)
+      pub map_id-inv-app : (x : Rot.Sigma C)
           → (⇓ map_id.inv).app x
             ≡ (⇓
                   (NatIso.of_components ⦃𝒟 = _⦄ {F = incl x.fst ⋙ map C id}
                     {G = incl x.fst ⋙ 𝟭 sigma}
-                    (λ x'. Iso.refl sigma (Root.Sigma.mk x.fst x'))
+                    (λ x'. Iso.refl sigma (Rot.Sigma.mk x.fst x'))
                     (map_id-naturality x.fst)).inv).app
                 x.snd
       unfolding map_id nat_iso nat_trans
       map_id-inv-app x = refl
 
-      pub map_id-hom-app : (x : Root.Sigma C)
+      pub map_id-hom-app : (x : Rot.Sigma C)
           → (⇓ map_id.hom).app x
             ≡ (⇓
                   (NatIso.of_components ⦃𝒟 = _⦄ {F = incl x.fst ⋙ map C id}
                     {G = incl x.fst ⋙ 𝟭 sigma}
-                    (λ x'. Iso.refl sigma (Root.Sigma.mk x.fst x'))
+                    (λ x'. Iso.refl sigma (Rot.Sigma.mk x.fst x'))
                     (map_id-naturality x.fst)).hom).app
                 x.snd
       unfolding map_id nat_iso nat_trans
@@ -665,8 +665,8 @@ pub mod CategoryTheory where
                 (map C g)
               ≪≫ incl_comp_map C g (f k)
 
-      pub map_comp-inv-app : (X : Root.Sigma λ (i : K). C (g (f i)))
-          → (⇓ map_comp.inv).app X ≡ 𝟙⟨ sigma ⟩ (Root.Sigma.mk (g (f X.fst)) X.snd)
+      pub map_comp-inv-app : (X : Rot.Sigma λ (i : K). C (g (f i)))
+          → (⇓ map_comp.inv).app X ≡ 𝟙⟨ sigma ⟩ (Rot.Sigma.mk (g (f X.fst)) X.snd)
       unfolding desc_uniq incl_comp_map map_comp
       map_comp-inv-app X =
           unfold CategoryStruct-comp CategoryStruct-id in
@@ -674,8 +674,8 @@ pub mod CategoryTheory where
               Category.comp-id ⦃i = sigma ⦃𝒞 = 𝒞⦄⦄)
             refl
 
-      pub map_comp-hom-app : (X : Root.Sigma λ (i : K). C (g (f i)))
-          → (⇓ map_comp.hom).app X ≡ 𝟙⟨ sigma ⟩ (Root.Sigma.mk (g (f X.fst)) X.snd)
+      pub map_comp-hom-app : (X : Rot.Sigma λ (i : K). C (g (f i)))
+          → (⇓ map_comp.hom).app X ≡ 𝟙⟨ sigma ⟩ (Rot.Sigma.mk (g (f X.fst)) X.snd)
       unfolding desc_uniq incl_comp_map map_comp
       map_comp-hom-app X =
           unfold CategoryStruct-comp CategoryStruct-id in

@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleFunction.Agreement use Encodes, has_byte, lies_on
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Range, end_of, in_range
 from RattleLanguage.Options use any, is_some
 from RattleLanguage.Value use BlockId
@@ -15,31 +15,31 @@ from RattleMemory.Memory use
 from RattleThreads.Buffers use Store
 from RattleThreads.Build use ArePages, Build, Region, in_region, setting_of
 from RattleThreads.Kernel use whole_pages
-from RattleThreads.Proofs.Landing.Laws use lands_zeroed
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Aside use Aside, aside_along
-from RattleThreads.Proofs.Sharing.Blocks use Becomes, becomes_itself, becomes_then, block_at
-from RattleThreads.Proofs.Sharing.Invariant use Core, Global, Others, Present, Settled, ledger_of
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Landing.Laws use lands_zeroed
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Aside use Aside, aside_along
+from RattleThreads.Profs.Sharing.Blocks use Becomes, becomes_itself, becomes_then, block_at
+from RattleThreads.Profs.Sharing.Invariant use Core, Global, Others, Present, Settled, ledger_of
+from RattleThreads.Profs.Sharing.Space use
     IsRegionOf, LiesAs, Map, Owner, Regions, Space, both_true, byte_is_seen, byte_of, executable,
     is_backed, is_empty_mapping, is_outside, is_unseen, locals_owner, nobody, of_local, of_pages,
     of_stack, of_static, owns_own_stack, pages_of, region_of, slots, spare_of, stack_owner
-from RattleThreads.Proofs.SharingLaws use Local, cache_of, without_pages
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from RattleThreads.Profs.SharingLaws use Local, cache_of, without_pages
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub handed_to : Owner → (area : ℕ → Bool) → (ℕ → Owner) → (address : ℕ) → Owner
+abbrev pub handed_to : Owner → (area : ℕ → Bol) → (ℕ → Owner) → (address : ℕ) → Owner
 handed_to heir area owner address = cond (area address) heir (owner address)
 
-abbrev pub zeroed : (area : ℕ → Bool) → (ℕ → ℕ) → (address : ℕ) → ℕ
+abbrev pub zeroed : (area : ℕ → Bol) → (ℕ → ℕ) → (address : ℕ) → ℕ
 zeroed area bytes address = cond (area address) 0 (bytes address)
 
 -- None of the block's bytes shares a page with the area, nor does its start if it never had any.
-abbrev pub HasLeft : (area : ℕ → Bool) → Block → Type 0
+abbrev pub HasLeft : (area : ℕ → Bol) → Block → Type 0
 HasLeft area block =
     (address neighbor : ℕ)
     → (has_address block address ≡ true)
@@ -48,7 +48,7 @@ HasLeft area block =
     → ¬ (area neighbor ≡ true)
 
 mod _ {processor : Processor} (build : Build processor) where
-  pub block_is_owned : {memory : Memory} {chart : Map} {mapped : ℕ → Bool} {count : ℕ}
+  pub block_is_owned : {memory : Memory} {chart : Map} {mapped : ℕ → Bol} {count : ℕ}
       → Space build memory chart mapped count
       → (block : BlockId) (address : ℕ) → has_byte address (block_at memory block) ≡ true
       → ¬ (chart.owner address ≡ nobody)
@@ -149,7 +149,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
   -- ## Zeroing pages that nobody owns
 
-  mod _ (g : Global processor) (core : Core build g) (area : ℕ → Bool)
+  mod _ (g : Global processor) (core : Core build g) (area : ℕ → Bol)
       (is_free : (address : ℕ) → area address ≡ true → g.chart.owner address ≡ nobody) where
     pub zeroing_spares : (address : ℕ)
         → ¬ (g.chart.owner address ≡ nobody)
@@ -209,7 +209,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
   -- ## Handing pages over
 
-  abbrev pub uses_region : ThreadId → (region : Region) → Block → Bool
+  abbrev pub uses_region : ThreadId → (region : Region) → Block → Bol
   uses_region id region block = block.live && elim block.kind [
     | stack ↦ lies_on region.stack block.addresses
     | thread_local _ thread ↦ eqb thread id
@@ -226,8 +226,8 @@ mod _ {processor : Processor} (build : Build processor) where
       → id < g.count
       → (regions id ≡ none) × (spares id ≡ g.chart.spares id)
 
-  pub record Handover (g : Global processor) (area : ℕ → Bool) (giver heir : Owner)
-      (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve) (mapped : ℕ → Bool)
+  pub record Handover (g : Global processor) (area : ℕ → Bol) (giver heir : Owner)
+      (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve) (mapped : ℕ → Bol)
       (count : ℕ) : Type 0 where
     pub was_owned : (address : ℕ) → area address ≡ true → g.chart.owner address ≡ giver
     pub not_fixed : ¬ (giver ≡ executable) × ¬ (giver ≡ slots)
@@ -270,8 +270,8 @@ mod _ {processor : Processor} (build : Build processor) where
         → g.real.buffers id ≡ []
     pub keeps_kept : LeavesKept g regions spares
 
-  mod _ (g : Global processor) (core : Core build g) (area : ℕ → Bool) (giver heir : Owner)
-      (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve) (mapped : ℕ → Bool)
+  mod _ (g : Global processor) (core : Core build g) (area : ℕ → Bol) (giver heir : Owner)
+      (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve) (mapped : ℕ → Bol)
       (count : ℕ) (it : Handover g area giver heir regions spares mapped count) where
     abbrev new_chart : Map
     new_chart = record {
@@ -462,7 +462,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
   -- ## Mapping and unmapping
 
-  abbrev pub AreFree : (mapped : ℕ → Bool) → Range → Type 0
+  abbrev pub AreFree : (mapped : ℕ → Bol) → Range → Type 0
   AreFree mapped part =
       (part.start % 4096 ≡ 0)
       × 4096 ≤ part.start
@@ -488,7 +488,7 @@ mod _ {processor : Processor} (build : Build processor) where
   abbrev pub revoked :
       Global processor
       → Range
-      → (removes : Bool) (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve)
+      → (removes : Bol) (regions : ThreadId → Option Region) (spares : ThreadId → Option Reserve)
       → Global processor
   revoked g part removes regions spares = record g {
     chart = record {
@@ -518,7 +518,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
     pub core_granted : (heir : Owner) (spares : ThreadId → Option Reserve)
         → AreFree g.mapped part
-        → ((mapped : ℕ → Bool) (address : ℕ) → is_backed build mapped address heir ≡ mapped address)
+        → ((mapped : ℕ → Bol) (address : ℕ) → is_backed build mapped address heir ≡ mapped address)
         → ((id : ThreadId) (spare : Reserve)
             → spares id ≡ some spare
             → (g.chart.spares id ≡ some spare)
@@ -553,7 +553,7 @@ mod _ {processor : Processor} (build : Build processor) where
           })
 
     pub core_revoked :
-        (removes : Bool) (giver : Owner) (regions : ThreadId → Option Region)
+        (removes : Bol) (giver : Owner) (regions : ThreadId → Option Region)
         (spares : ThreadId → Option Reserve)
         → ((address : ℕ)
             → in_range (whole_pages part) address ≡ true
@@ -601,7 +601,7 @@ mod _ {processor : Processor} (build : Build processor) where
             keeps_kept = keeps_kept;
           })
       where
-        shrinks : (does : Bool) (address : ℕ)
+        shrinks : (does : Bol) (address : ℕ)
             → (in_range (whole_pages part) address ≡ false
                 → without_pages does part g.mapped address ≡ g.mapped address)
               × (without_pages does part g.mapped address ≡ true → g.mapped address ≡ true)

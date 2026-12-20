@@ -23,24 +23,24 @@ from RattleThreads.Machine use
     refuses_pages, refuses_stack, refuses_thread, removes_pages, replies, reserves_pages, resumes,
     retires, retries, sends, set_up, settles, skips_sleep, sleeps, sleeps_at, starts_discard,
     stops_sleeping, takes_advice, tells_size, uses_stack, wakes_some, withdraws, woken_up, working
-from RattleThreads.Proofs.Foresight use Foresees, Foresight, KeepsProphecy, phase_of
-from RattleThreads.Proofs.Forward use Forward
-from RattleThreads.Proofs.MainStack use same_main_stack
+from RattleThreads.Profs.Foresight use Foresees, Foresight, KeepsProphecy, phase_of
+from RattleThreads.Profs.Forward use Forward
+from RattleThreads.Profs.MainStack use same_main_stack
 from RattleThreads.Runs use
-    AsksOnly, HasStatus, IsDelivered, IsSound, LooksLike, MayRead, MayWrite, is_being_filled,
+    AsksOnly, HasStatus, IsDelivered, IsSound, LoksLike, MayRead, MayWrite, is_being_filled,
     is_leaving, is_pinned, is_stuck, is_unmapping, is_waiting_on, may_stay, service_of
 from RattleThreads.Start use HasSameCode, with_cache, with_pages
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, fun_ext, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
-abbrev pub is_executing : {processor : Processor} → Task processor → Bool
+abbrev pub is_executing : {processor : Processor} → Task processor → Bol
 is_executing (executing _ _) = true
 is_executing _ = false
 
-was_executing : {processor : Processor} (is_woken : Bool) (task : Task processor)
+was_executing : {processor : Processor} (is_woken : Bol) (task : Task processor)
     → is_executing (cond is_woken (woken_up task) task) ≡ is_executing task
 was_executing false _ = refl
 was_executing true absent = refl
@@ -105,11 +105,11 @@ mod _ {processor : Processor} (cache : Cache processor.Tables) where
 
 mod _ {processor : Processor} (cache : Cache processor.Tables) (pages : Range) where
   -- The same tasks, and what is mapped apart from the pages.
-  pub record View (tasks : ThreadId → Task processor) (mapped : ℕ → Bool)
-      (stable : ThreadId → ℕ → Bool) : Type 0 where
+  pub record View (tasks : ThreadId → Task processor) (mapped : ℕ → Bol)
+      (stable : ThreadId → ℕ → Bol) : Type 0 where
     pub own_tasks : ThreadId → Task (with_cache processor cache)
-    pub own_mapped : ℕ → Bool
-    pub own_stable : ThreadId → ℕ → Bool
+    pub own_mapped : ℕ → Bol
+    pub own_stable : ThreadId → ℕ → Bol
     pub same_tasks : (id : ThreadId) → converted cache (tasks id) ≡ own_tasks id
     pub has_pages : (address : ℕ) → mapped address ≡ in_range pages address || own_mapped address
     pub are_apart : (address : ℕ) → own_mapped address ≡ true → in_range pages address ≡ false
@@ -140,7 +140,7 @@ mod _ {processor : Processor} (cache : Cache processor.Tables) (pages : Range) w
     ended = now.ended;
   }
 
-  mod _ {tasks : ThreadId → Task processor} {mapped : ℕ → Bool} {stable : ThreadId → ℕ → Bool}
+  mod _ {tasks : ThreadId → Task processor} {mapped : ℕ → Bol} {stable : ThreadId → ℕ → Bol}
       (view : View tasks mapped stable) (id : ThreadId) where
     alike_at : Alike cache (tasks id) (view.own_tasks id)
     alike_at = subst (Alike cache (tasks id)) (view.same_tasks id) (is_alike cache (tasks id))
@@ -573,14 +573,14 @@ mod _ {processor : Processor} (host : Host processor) (cache : Cache processor.T
         (stuck.0, λ id. (alike_at cache pages view id).stuck ∙ stuck.1 id)
     status_inside _ has = has
 
-    looks_inside :
-        (shown : Snapshot) → LooksLike now shown → LooksLike (viewed cache pages now view) shown
-    looks_inside shown looks = record {
-      status = status_inside shown.status looks.status;
-      trace = looks.trace;
-      asked = looks.asked;
-      refused_maps = looks.refused_maps;
-      refused_threads = looks.refused_threads;
+    loks_inside :
+        (shown : Snapshot) → LoksLike now shown → LoksLike (viewed cache pages now view) shown
+    loks_inside shown loks = record {
+      status = status_inside shown.status loks.status;
+      trace = loks.trace;
+      asked = loks.asked;
+      refused_maps = loks.refused_maps;
+      refused_threads = loks.refused_threads;
     }
 
   pub rehosted :
@@ -616,9 +616,9 @@ mod _ {processor : Processor} (host : Host processor) (cache : Cache processor.T
     is_needed = λ now foresight state used measures related past is_alive id.
         (alike_at cache pages related.0 id).asking _
           (inner.is_needed _ foresight state used measures related.1 past is_alive id);
-    looks_alike = λ now foresight state used measures related shown looks.
-        inner.looks_alike _ foresight state used measures related.1 shown
-          (looks_inside now related.0 shown looks);
+    loks_alike = λ now foresight state used measures related shown loks.
+        inner.loks_alike _ foresight state used measures related.1 shown
+          (loks_inside now related.0 shown loks);
     rests_alike = λ now foresight state used measures related may_hang id rests.
         inner.rests_alike _ foresight state used measures related.1 may_hang id (
           ap (λ stays. is_some now.ended || stays)

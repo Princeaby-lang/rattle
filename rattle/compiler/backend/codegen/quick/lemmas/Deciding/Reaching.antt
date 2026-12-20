@@ -16,12 +16,12 @@ from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Knowing use
     AreAvailable, IsAvailable, MayRead, after_end, is_any, is_not_needed, meets, passes
 from Rattle.flat_stages.specs.Building use falls_through
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_or-eq_default, get_or-set-ne, get_or-set_same, length, length-append,
     length-replicate, replicate, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some as Some
@@ -63,7 +63,7 @@ mod _ (program : Program) where
       let next : position + 1 ≡ suc position = omega only in
       unreached (position + 1) λ _. rw next (is_not_needed (after_end stops))
 
-  pub goes_on : (here : Block × Bool) (position : ℕ)
+  pub goes_on : (here : Block × Bol) (position : ℕ)
       → ¬ ((op_at program position).kind ≡ Kind.Label)
       → IsNext program here position
       → IsNext program here (position + 1)
@@ -237,7 +237,7 @@ mod _ (b : Builder) where
     reads = λ _ never. absurd (omega only never);
   }
 
-  pub enters : (old new : Ways) (here : Block × Bool) (position : ℕ)
+  pub enters : (old new : Ways) (here : Block × Bol) (position : ℕ)
       → HasWalked b old here position
       → (new.blocks ≡ old.blocks ++ [ here.0 ]) × (new.meets ≡ old.meets)
       → HasEntered b new here position
@@ -250,7 +250,7 @@ mod _ (b : Builder) where
     met = rw places walked.met;
   }
 
-  pub walks_on : (old middle new : Ways) (here after : Block × Bool) (position : ℕ)
+  pub walks_on : (old middle new : Ways) (here after : Block × Bol) (position : ℕ)
       → HasWalked b old here position
       → HasEntered b middle here position
       → HasPassed b middle new after position
@@ -267,7 +267,7 @@ mod _ (b : Builder) where
           λ apart. walked.reads other (grind_qf only (apart, inside));
   }
 
-  pub has_walked_all : (it : Ways) (here : Block × Bool)
+  pub has_walked_all : (it : Ways) (here : Block × Bol)
       → HasWalked b it here (length b.ops)
       → AreAvailable (program_of b)
   has_walked_all _ _ walked position =

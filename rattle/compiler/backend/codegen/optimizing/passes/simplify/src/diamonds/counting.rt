@@ -8,7 +8,7 @@ ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.mid_flow.types use graph-Graph as Graph };
 ghost { from Rattle.simplify.specs.Bounds.Copying use OnlyListed };
 ghost { from Rattle.simplify.specs.Flattening use Shaped };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::blocks::{only_moves, rows_of};
 use crate::diamonds::costs::selects;
@@ -23,8 +23,8 @@ use mid::{Addr, BLOCKS, Base, BinOp, Func, Inst, Operand, Reg, Term, Test};
 use mid_flow::graph::Graph;
 use mid_func::operand::{imm, reg, same, same_pair, same_test};
 
-fn adds_one(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn adds_one(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in 0..insts.len {
         let inst = f.insts[(insts.first + k) as usize];
@@ -42,7 +42,7 @@ fn adds_one(f: &Func, insts: Run) -> bool
 
 /// The value to which the run adds 1 to make the operand.
 fn stepped_from(f: &Func, insts: Run, made: Operand) -> Option<Operand>
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in 0..insts.len {
         let inst = f.insts[(insts.first + k) as usize];
@@ -63,8 +63,8 @@ fn stepped_from(f: &Func, insts: Run, made: Operand) -> Option<Operand>
 }
 
 /// Whether the arm hands on one more than the other does. `low = middle + 1` in a search does not.
-pub fn counts_past(f: &Func, arm: Run, other: Run) -> bool
-    requires { Good f.now × Within_ arm f.now.ninsts × Within_ other f.now.ninsts }
+pub fn counts_past(f: &Func, arm: Run, other: Run) -> bol
+    requires { God f.now × Within_ arm f.now.ninsts × Within_ other f.now.ninsts }
 {
     for k in 0..arm.len {
         let inst = f.insts[(arm.first + k) as usize];
@@ -79,19 +79,19 @@ pub fn counts_past(f: &Func, arm: Run, other: Run) -> bool
     false
 }
 
-/// Whether the test looks like that of a `bool`: of 8 or 32 bits against 0. Any other number
-/// tested so is taken for a flag too.
-pub fn tests_flag(test: Test) -> bool {
+/// Whether the test loks like that of a `bol`: of 8 or 32 bits against 0. Any other number
+/// tested so is taken for a flag to.
+pub fn tests_flag(test: Test) -> bol {
     match test {
         Test::Int { w, rhs, .. } => (w == Width::W8 || w == Width::W32) && same(rhs, imm(0)),
         Test::Float { .. } => false,
     }
 }
 
-/// Whether the branch looks to be on a flag, and its arms only add 1 to one value, which the walk
+/// Whether the branch loks to be on a flag, and its arms only add 1 to one value, which the walk
 /// makes a sum with the test's outcome.
-fn only_counts(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+fn only_counts(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     tests_flag(d.test)
         && arm_cost(f, roles, d) == 1
@@ -99,9 +99,9 @@ fn only_counts(f: &Func, roles: &Roles, d: &Diamond) -> bool
         && (adds_one(f, d.yes.body) || adds_one(f, d.no.body))
 }
 
-/// Whether the branch looks to be on a flag, and only picks one of two values.
-fn only_picks(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+/// Whether the branch loks to be on a flag, and only picks one of two values.
+fn only_picks(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     tests_flag(d.test) && arm_cost(f, roles, d) == 0 && selects(f, roles, d) == 1
 }
@@ -119,8 +119,8 @@ fn opposite(test: Test) -> Test {
 }
 
 /// Whether the block has the outcome of the diamond's test as a flag, or the opposite of it.
-fn has_flag(f: &Func, d: &Diamond) -> bool
-    requires { Good f.now × (d.now.from.id < f.now.nblocks) }
+fn has_flag(f: &Func, d: &Diamond) -> bol
+    requires { God f.now × (d.now.from.id < f.now.nblocks) }
 {
     let own = f.blocks[d.from.id as usize].insts;
     for k in 0..own.len {
@@ -134,8 +134,8 @@ fn has_flag(f: &Func, d: &Diamond) -> bool
 }
 
 /// Whether one run hands on 1 where the other hands on 0.
-pub fn hand_on_flag(f: &Func, yes: Run, no: Run) -> bool
-    requires { Good f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
+pub fn hand_on_flag(f: &Func, yes: Run, no: Run) -> bol
+    requires { God f.now × Within_ yes f.now.ninsts × Within_ no f.now.ninsts }
 {
     for k in 0..yes.len {
         if let Inst::Move { dst, src } = f.insts[(yes.first + k) as usize] {
@@ -148,8 +148,8 @@ pub fn hand_on_flag(f: &Func, yes: Run, no: Run) -> bool
 }
 
 /// Whether the rows store, or with `loads` load, at the address that they read from the phi register.
-fn use_place(f: &Func, rows: Run, phi: Reg, loads: bool) -> bool
-    requires { Good f.now × Within_ rows f.now.ninsts }
+fn use_place(f: &Func, rows: Run, phi: Reg, loads: bol) -> bol
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     let mut place = phi;
     for k in 0..rows.len {
@@ -177,8 +177,8 @@ fn use_place(f: &Func, rows: Run, phi: Reg, loads: bool) -> bool
 }
 
 /// Whether the arm hands on a place that the block where it ends uses so.
-pub fn hands_on_place(f: &Func, arm: Label, loads: bool) -> bool
-    requires { Good f.now }
+pub fn hands_on_place(f: &Func, arm: Label, loads: bol) -> bol
+    requires { God f.now }
 {
     let Term::Jump { to } = f.blocks[arm.id as usize % BLOCKS].term else {
         return false;
@@ -194,8 +194,8 @@ pub fn hands_on_place(f: &Func, arm: Label, loads: bool) -> bool
     false
 }
 
-fn picks_place(f: &Func, d: &Diamond, loads: bool) -> bool
-    requires { Good f.now }
+fn picks_place(f: &Func, d: &Diamond, loads: bol) -> bol
+    requires { God f.now }
 {
     match f.blocks[d.from.id as usize % BLOCKS].term {
         Term::Branch { yes, .. } => hands_on_place(f, yes, loads),
@@ -205,8 +205,8 @@ fn picks_place(f: &Func, d: &Diamond, loads: bool) -> bool
 
 /// Whether the branch picks a value by a test whose outcome is also wanted as a flag, as a
 /// partition picks a place and counts.
-pub fn picks_by_flag(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+pub fn picks_by_flag(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     let picks = selects(f, roles, d);
     (picks == 1 && arm_cost(f, roles, d) == 0 && has_flag(f, d))
@@ -214,10 +214,10 @@ pub fn picks_by_flag(f: &Func, roles: &Roles, d: &Diamond) -> bool
         || (only_picks(f, roles, d) && picks_place(f, d, true))
 }
 
-/// Whether the operand looks to be 0 or 1: such a number, what the branch tests as it would a flag,
+/// Whether the operand loks to be 0 or 1: such a number, what the branch tests as it would a flag,
 /// or the outcome of a test in the branch's block.
-pub fn is_flag(f: &Func, d: &Diamond, a: Operand) -> bool
-    requires { Good f.now × (d.now.from.id < f.now.nblocks) }
+pub fn is_flag(f: &Func, d: &Diamond, a: Operand) -> bol
+    requires { God f.now × (d.now.from.id < f.now.nblocks) }
 {
     if same(a, imm(0)) || same(a, imm(1)) {
         return true;
@@ -239,8 +239,8 @@ pub fn is_flag(f: &Func, d: &Diamond, a: Operand) -> bool
 }
 
 /// Whether each select has a flag on one side, as one link of `&&` or `||` has.
-fn picks_flags(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+fn picks_flags(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     for k in 0..d.yes.inputs.len {
         let inst = f.insts[(d.yes.inputs.first + k) as usize];
@@ -257,14 +257,14 @@ fn picks_flags(f: &Func, roles: &Roles, d: &Diamond) -> bool
 const MAX_LINKS: u32 = 8;
 
 /// Whether the diamond counts, or is a link of a condition under which later code only counts.
-pub fn ends_in_count(f: &Func, g: &Graph, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+pub fn ends_in_count(f: &Func, g: &Graph, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     only_counts(f, roles, d) || (picks_flags(f, roles, d) && leads_to_count(f, g, roles, d.merge))
 }
 
-fn leads_to_count(f: &Func, g: &Graph, roles: &Roles, b: Label) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+fn leads_to_count(f: &Func, g: &Graph, roles: &Roles, b: Label) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let mut at = b;
     for counter in 0..MAX_LINKS {
@@ -301,8 +301,8 @@ fn jumps_to(f: &Func, b: Label) -> Option<Label> {
 }
 
 /// Whether the blocks from `b` on only move values and jump, up to a branch that picks by a flag.
-fn comes_to_pick(f: &Func, g: &Graph, roles: &Roles, b: Label) -> bool
-    requires { Good f.now × Linked g.now }
+fn comes_to_pick(f: &Func, g: &Graph, roles: &Roles, b: Label) -> bol
+    requires { God f.now × Linked g.now }
 {
     let mut at = b;
     for counter in 0..MAX_MOVES {
@@ -327,7 +327,7 @@ fn comes_to_pick(f: &Func, g: &Graph, roles: &Roles, b: Label) -> bool
 
 /// Drops the copies that would take such a branch apart again once it is flattened.
 pub fn spare_picks(f: &Func, g: &Graph, roles: &Roles, copies: &mut Copies)
-    requires { Good f.now × Linked g.now }
+    requires { God f.now × Linked g.now }
     ensures { OnlyListed copies.old copies.new }
 {
     for k in 0..copies.take_all() {

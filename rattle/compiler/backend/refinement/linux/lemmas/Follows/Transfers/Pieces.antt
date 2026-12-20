@@ -15,8 +15,8 @@ from RattleLemmas.Digits use of_digits
 from RattleLinux.Vectored use has_used, sizes_in
 from RattleThreads.Kernel use bytes_in, filled_with, fits_buffers
 from RattleThreads.Machine use long_at
-from RattleX86Words.Proofs.Lanes use ofBytes-eq-ofNat
-from RattleX86Words.Proofs.Words use ofNat-toNat, toNat-lane
+from RattleX86Words.Profs.Lanes use ofBytes-eq-ofNat
+from RattleX86Words.Profs.Words use ofNat-toNat, toNat-lane
 from X86.Base.Bits use Byte, ofBytes, ofNat, toBytes, toNat
 from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt, toNat_ofNat
@@ -25,9 +25,9 @@ from X86User.Linux.External.Marshal use totalSize
 from X86User.Linux.Monad use u64At
 from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length, length-append, take
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], foldr, map, ◌++◌, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
@@ -138,11 +138,11 @@ pub has_field : {size : ℕ} (memory : ℕ → ℕ) (start : ℕ) (header : List
     → (word_from memory (start + offset) ≡ toNat (u64At header offset))
       × (half_from memory (start + offset) ≡ toNat (u64At header offset) % 2 ^ 32)
 unfolding word_from half_from
-has_field {size} memory start header offset _ same has_room =
+has_field {size} memory start header offset _ same has_rom =
     let is_rest =
       ap (List.drop offset) same
       ∙ later_bytes memory offset size start
-      ∙ ap (bytes_in memory (start + offset)) has_room in
+      ∙ ap (bytes_in memory (start + offset)) has_rom in
     let are_bytes =
       ap (all λ n. ltb n 256) (sym (numbers_after offset header ∙ is_rest))
       ∙ numbers_are_bytes (List.drop offset header) in
@@ -259,7 +259,7 @@ lengths_of_halves (suc count) (_ ∷ rest) = omega only (lengths_of_halves count
 lengths_of_halves zero [] = omega
 lengths_of_halves _ _ = omega
 
-all_in_halves : (test : ℕ → Bool) (count : ℕ) (bytes : List ℕ)
+all_in_halves : (test : ℕ → Bol) (count : ℕ) (bytes : List ℕ)
     → all test bytes ≡ true
     → all test (take count bytes) && all test (drop count bytes) ≡ true
 all_in_halves test (suc count) (_ ∷ rest) holds =
@@ -302,11 +302,11 @@ pub pieces_are_used : (others : List (List ℕ)) (count : ℕ) (parts : List Ran
     → count ≤ total_of parts
     → count ≤ length bytes
     → has_used count (sizes_of parts) (pieces (sizes_of parts) bytes ++ others) ≡ true
-pieces_are_used _ _ [] _ has_room _ = grind_qf only has_room
-pieces_are_used others count (part ∷ rest) bytes has_room has_bytes =
+pieces_are_used _ _ [] _ has_rom _ = grind_qf only has_rom
+pieces_are_used others count (part ∷ rest) bytes has_rom has_bytes =
     let lengths = lengths_of_halves part.size bytes in
     grind_qf only (has_bytes, lengths.0,
-      pieces_are_used others (count - part.size) rest (drop part.size bytes) (omega only has_room)
+      pieces_are_used others (count - part.size) rest (drop part.size bytes) (omega only has_rom)
         (omega only (has_bytes, lengths.1)))
 
 numbers_of_halves : (count : ℕ) (bytes : List Byte)

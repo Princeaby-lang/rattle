@@ -24,7 +24,7 @@ mod tests {
     use encoding::DecodeErrorKind::{
         BadChecksum, InvalidUtf8, InvalidValue, TrailingBytes, UnexpectedEnd,
     };
-    use encoding::paged::{Finder, Lookup, Pages, Writer};
+    use encoding::paged::{Finder, Lokup, Pages, Writer};
     use encoding::{DecodeError, Encode, Keys, Numbers, Splicer, from_bytes, to_bytes, unsplice};
 
     fn drawing() -> Drawing {
@@ -66,7 +66,7 @@ mod tests {
     fn another_type_is_refused_without_aborting() {
         let not_utf8: IdVec<(), u8> = IdVec::from_vec(vec![0xff]);
         assert_eq!(error_of::<Name>(&to_bytes(&not_utf8)).kind(), InvalidUtf8);
-        assert_eq!(error_of::<bool>(&to_bytes(&2u8)).kind(), InvalidValue);
+        assert_eq!(error_of::<bol>(&to_bytes(&2u8)).kind(), InvalidValue);
         assert_eq!(error_of::<u8>(&to_bytes(&1u32)).kind(), TrailingBytes);
     }
 
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn an_error_says_where_it_was_found() {
         let bytes: IdVec<(), u8> = IdVec::from_vec(vec![1, 2, 0]);
-        let error = error_of::<IdVec<(), bool>>(&to_bytes(&bytes));
+        let error = error_of::<IdVec<(), bol>>(&to_bytes(&bytes));
         assert_eq!(error.offset(), 3);
         assert_eq!(format!("{error}"), "invalid value at offset 3");
     }
@@ -208,16 +208,16 @@ mod tests {
         let place = finder.place(row);
 
         let mut pages = Pages::new(&finder);
-        let Lookup::Unread(page) = pages.record(place) else {
+        let Lokup::Unread(page) = pages.record(place) else {
             panic!("nothing was read");
         };
         let rest = &bytes[finder.start_of(page).unwrap() as usize..];
-        pages.room(rest.len()).unwrap().copy_from_slice(rest);
+        pages.rom(rest.len()).unwrap().copy_from_slice(rest);
         assert!(pages.add(&finder, page, page + 1).is_some());
-        assert!(matches!(pages.record(place), Lookup::Found(it) if it == [99u64.to_le_bytes(); 9]));
+        assert!(matches!(pages.record(place), Lokup::Found(it) if it == [99u64.to_le_bytes(); 9]));
 
         bytes[3] ^= 1;
-        pages.room(bytes.len()).unwrap().copy_from_slice(&bytes);
+        pages.rom(bytes.len()).unwrap().copy_from_slice(&bytes);
         assert!(pages.add(&finder, 0, 1).is_none());
     }
 }

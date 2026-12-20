@@ -21,7 +21,7 @@ from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Syntax use Body, Statement, exit, skip, ◌⨾◌
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -36,7 +36,7 @@ route_of _ = Route.Jump
 abbrev pub route_at : List Node → (id : ℕ) → Route
 route_at nodes id = route_of (get_elem? nodes id)
 
-abbrev pub is_written : Route → Bool
+abbrev pub is_written : Route → Bol
 is_written Route.Move = true
 is_written (Route.Test _) = true
 is_written _ = false
@@ -101,12 +101,12 @@ mod _ (chart : Chart) where
   abbrev pub Reaches : (storages id fall : ℕ) → Type 0
   Reaches storages id fall = Jumps storages id ⊎ ((id ≡ fall) × IsPlainAt id)
 
-  abbrev pub Arrives : Around → (id : ℕ) (is_last is_here : Bool) → Type 0
+  abbrev pub Arrives : Around → (id : ℕ) (is_last is_here : Bol) → Type 0
   Arrives around id is_last is_here =
       Lands id
       ⊎ (((is_here ≡ true) × Jumps around.storages id) ⊎ ((is_last ≡ true) × (id ≡ around.next)))
 
-  pub record HasWay (around : Around) (depth : ℕ) (is_last is_here : Bool) : Type 0 where
+  pub record HasWay (around : Around) (depth : ℕ) (is_last is_here : Bol) : Type 0 where
     pub target : ℕ
     pub found : Targets chart.nodes around.scope depth target
     pub arrives : Arrives around target is_last is_here
@@ -267,7 +267,7 @@ pub record Threads (points : Points) (around : Around) (before after : Cursor) (
 abbrev pub CanThread : Cursor → Type 0
 CanThread at = Follows any_exit at × MayCopy (body_of at.body) at.shapes.now
 
-abbrev pub TellsJump : Control → (id : ℕ) → Bool → Type 0
+abbrev pub TellsJump : Control → (id : ℕ) → Bol → Type 0
 TellsJump control id answer =
     (answer ≡ false → is_written (route_at control.points.nodes id) ≡ false)
     × (answer ≡ true

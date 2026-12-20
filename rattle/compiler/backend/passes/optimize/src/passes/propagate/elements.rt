@@ -15,7 +15,7 @@ ghost {
 };
 ghost {
   from Rattle.mir_optimizer.specs.Propagating.Knowledge use
-    AreAsFar, Computed, IsFurther, IsLater, IsSized, Justifies, MovesOn, Stands, room, seen
+    AreAsFar, Computed, IsFurther, IsLater, IsSized, Justifies, MovesOn, Stands, rom, seen
 };
 ghost { from Rattle.mir_optimizer.specs.Promote.Reading use step_operands };
 ghost {
@@ -24,7 +24,7 @@ ghost {
 ghost { from Rattle.mir_optimizer.specs.Steps.Picking use IsFirstOf, IsOnlyOf };
 ghost { from Rattle.mir_optimizer.specs.Terms use IsTypeBelow, KeepsItems, Learns, count_of };
 ghost { from RattleDenotation.Context use Context };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { use RattleLanguage.Syntax };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use IsTrue };
@@ -50,7 +50,7 @@ impl Knowledge {
     /// backends refuse a field past its end, which dead code may name.
     pub(super) fn steps_inside(&self, place: &Place<'_>, terms: &mut Terms<'_>) -> u64
         requires sized { IsSized self.now }
-        requires names { StepsName (below (room self.now)) place.now.projections }
+        requires names { StepsName (below (rom self.now)) place.now.projections }
         requires typed { IsTypeBelow (count_of terms.old) place.now.ty }
         ensures learns { Learns terms.old terms.new λ _. ⊤ }
         ensures items { KeepsItems terms.old terms.new }
@@ -77,9 +77,9 @@ impl Knowledge {
     /// storage, and a backend one that needs no code.
     pub(super) fn stored(&self, operand: Operand) -> Operand
         requires sized { IsSized self.now }
-        requires names { Has (room self.now) operand }
+        requires names { Has (rom self.now) operand }
         ensures learns { Stands (seen self.now) (operand_of operand) (operand_of result) }
-        ensures names { Has (room self.now) result }
+        ensures names { Has (rom self.now) result }
         ensures typed {
             IfFactsIn self.now.facts λ count. ValueIn count operand → ValueIn count result
         }
@@ -93,12 +93,12 @@ impl Knowledge {
     /// Leaves in `scratch` the place that a pointer points to once it has moved.
     pub(super) fn moved(
         &self,
-        further: (Local, Operand, Ty, bool),
+        further: (Local, Operand, Ty, bol),
         scratch: &mut Scratch,
         terms: &mut Terms<'_>,
     )
         requires sized { IsSized self.now }
-        requires names { (further.0 < room self.now) × Has (room self.now) further.1 }
+        requires names { (further.0 < rom self.now) × Has (rom self.now) further.1 }
         requires typed {
             Onward terms.old λ count.
               StateIn count self.now scratch.old
@@ -110,7 +110,7 @@ impl Knowledge {
               λ c. MovesOn c (seen self.now) further (place_at scratch.new.place)
         }
         ensures items { KeepsItems terms.old terms.new }
-        ensures names { HasPlace (room self.now) scratch.new.place }
+        ensures names { HasPlace (rom self.now) scratch.new.place }
         ensures typed { Onward terms.new λ count. ScratchIn count scratch.new }
     {
         if self.element_further(further, scratch, terms) {
@@ -124,12 +124,12 @@ impl Knowledge {
     /// points to, or says that it knows none. A step that may wrap names none.
     fn element_further(
         &self,
-        further: (Local, Operand, Ty, bool),
+        further: (Local, Operand, Ty, bol),
         scratch: &mut Scratch,
         terms: &mut Terms<'_>,
-    ) -> bool
+    ) -> bol
         requires sized { IsSized self.now }
-        requires names { further.0 < room self.now }
+        requires names { further.0 < rom self.now }
         requires typed {
             Onward terms.old
               λ count. StateIn count self.now scratch.old × IsTypeBelow count further.2
@@ -139,7 +139,7 @@ impl Knowledge {
               λ c. IsTrue result → MovesOn c (seen self.now) further (place_at scratch.new.place)
         }
         ensures items { KeepsItems terms.old terms.new }
-        ensures names { IsTrue result → HasPlace (room self.now) scratch.new.place }
+        ensures names { IsTrue result → HasPlace (rom self.now) scratch.new.place }
         ensures typed { Onward terms.new λ count. ScratchIn count scratch.new }
     {
         if further.3 {
@@ -163,10 +163,10 @@ impl Knowledge {
         self.moves_on(further, innermost, scratch, terms)
     }
 
-    /// `None` too if the distance isn't known.
+    /// `None` to if the distance isn't known.
     fn pointee_type(&self, pointer: Operand, count: Operand, terms: &mut Terms<'_>) -> Option<Ty>
         requires sized { IsSized self.now }
-        requires names { Has (room self.now) pointer }
+        requires names { Has (rom self.now) pointer }
         requires typed { FactsIn (count_of terms.old) self.now.facts }
         ensures learns { Learns terms.old terms.new λ _. ⊤ }
         ensures items { KeepsItems terms.old terms.new }
@@ -183,14 +183,14 @@ impl Knowledge {
 
     fn moves_on(
         &self,
-        further: (Local, Operand, Ty, bool),
+        further: (Local, Operand, Ty, bol),
         element: Ty,
         scratch: &mut Scratch,
         terms: &mut Terms<'_>,
-    ) -> bool
+    ) -> bol
         requires sized { IsSized self.now }
         requires exact { further.3 ≡ false }
-        requires names { further.0 < room self.now }
+        requires names { further.0 < rom self.now }
         requires typed {
             Onward terms.old λ count.
               StateIn count self.now scratch.old
@@ -202,7 +202,7 @@ impl Knowledge {
               λ c. IsTrue result → MovesOn c (seen self.now) further (place_at scratch.new.place)
         }
         ensures items { KeepsItems terms.old terms.new }
-        ensures names { IsTrue result → HasPlace (room self.now) scratch.new.place }
+        ensures names { IsTrue result → HasPlace (rom self.now) scratch.new.place }
         ensures typed { Onward terms.new λ count. ScratchIn count scratch.new }
     {
         let Some(more) = elements_in(further.1, further.2, element, terms) else {
@@ -217,10 +217,10 @@ impl Knowledge {
         count: Operand,
         factor: Operand,
         sized: (Ty, u64),
-        wraps: bool,
+        wraps: bol,
         terms: &mut Terms<'_>,
     ) -> Fact
-        requires names { Has (room self.now) count }
+        requires names { Has (rom self.now) count }
         requires typed { IsTypeBelow (count_of terms.old) sized.0 }
         ensures learns {
             Learns terms.old terms.new λ c.
@@ -234,7 +234,7 @@ impl Knowledge {
                 result
         }
         ensures items { KeepsItems terms.old terms.new }
-        ensures names { HasNames (room self.now) result }
+        ensures names { HasNames (rom self.now) result }
         ensures typed {
             (limit : ℕ) → ValueIn limit count → IsTypeBelow limit sized.0 → FactIn limit result
         }
@@ -249,12 +249,12 @@ impl Knowledge {
         }
     }
 
-    pub(super) fn as_further(&self, operands: &Table<Operand>) -> Option<(Local, Operand, Ty, bool)>
+    pub(super) fn as_further(&self, operands: &Table<Operand>) -> Option<(Local, Operand, Ty, bol)>
         requires sized { IsSized self.now }
-        requires names { HasEach (room self.now) operands.now }
+        requires names { HasEach (rom self.now) operands.now }
         requires count { length operands.now ≡ 2 }
         ensures learns { IfSome result (IsFurther (seen self.now) (map operand_of operands.now)) }
-        ensures names { IfSome result λ it. (it.0 < room self.now) × Has (room self.now) it.1 }
+        ensures names { IfSome result λ it. (it.0 < rom self.now) × Has (rom self.now) it.1 }
         ensures typed {
             IfFactsIn self.now.facts
               λ count. IfSome result λ it. ValueIn count it.1 × IsTypeBelow count it.2
@@ -272,11 +272,11 @@ impl Knowledge {
         }
     }
 
-    /// Once its loop's turns are written out, a pointer may turn out to point into an array. Only
+    /// Once its lop's turns are written out, a pointer may turn out to point into an array. Only
     /// the strict sum can then name the element.
-    fn may_wait(&self, pointer: Local, count: Operand) -> bool
+    fn may_wait(&self, pointer: Local, count: Operand) -> bol
         requires sized { IsSized self.now }
-        requires names { pointer < room self.now }
+        requires names { pointer < rom self.now }
     {
         let pointer = Operand::Copy(pointer);
         matches!(count, Operand::Constant(..))
@@ -284,9 +284,9 @@ impl Knowledge {
             && self.facts.storage(pointer).is_none()
     }
 
-    fn has_known_index(&self, mut steps: List<'_, Projection>) -> bool
+    fn has_known_index(&self, mut steps: List<'_, Projection>) -> bol
         requires sized { IsSized self.now }
-        requires names { StepsName (below (room self.now)) steps }
+        requires names { StepsName (below (rom self.now)) steps }
     {
         'steps: while let Some(step) = steps.next() {
             if self.known_index(step) < u64::MAX {
@@ -299,7 +299,7 @@ impl Knowledge {
     /// The greatest number stands for any other step.
     fn known_index(&self, step: Projection) -> u64
         requires sized { IsSized self.now }
-        requires names { All (IsAllowed (below (room self.now))) (step_operands step) }
+        requires names { All (IsAllowed (below (rom self.now))) (step_operands step) }
     {
         let Projection::Element(index) = step else {
             return u64::MAX;
@@ -319,7 +319,7 @@ pub(super) fn repeat(
     out: &mut Writer,
 ) -> Fact
     requires sized { IsSized known.now }
-    requires names { (target < room known.now) × HasEach (room known.now) operands }
+    requires names { (target < rom known.now) × HasEach (rom known.now) operands }
     ensures learns {
         (terms : _)
         → Computed
@@ -328,8 +328,8 @@ pub(super) fn repeat(
             (Syntax.intrinsic (Syntax.Intrinsic.repeat (ty_of ty)) (map operand_of operands))
             result
     }
-    ensures names { HasNames (room known.now) result }
-    ensures scope { StaysScoped out.old out.new (room known.now) }
+    ensures names { HasNames (rom known.now) result }
+    ensures scope { StaysScoped out.old out.new (rom known.now) }
     ensures typed {
         IfFactsIn known.now.facts λ count.
           IsTypeBelow count ty × ValuesIn count operands
@@ -353,7 +353,7 @@ pub(super) fn transmute(
     out: &mut Writer,
 ) -> Fact
     requires sized { IsSized known.now }
-    requires names { (target < room known.now) × HasEach (room known.now) operands }
+    requires names { (target < rom known.now) × HasEach (rom known.now) operands }
     ensures learns {
         (terms : _)
         → Computed
@@ -364,8 +364,8 @@ pub(super) fn transmute(
               (map operand_of operands))
             result
     }
-    ensures names { HasNames (room known.now) result }
-    ensures scope { StaysScoped out.old out.new (room known.now) }
+    ensures names { HasNames (rom known.now) result }
+    ensures scope { StaysScoped out.old out.new (rom known.now) }
     ensures typed {
         IfFactsIn known.now.facts λ count.
           (IsTypeBelow count from × IsTypeBelow count to) × ValuesIn count operands
@@ -381,7 +381,7 @@ pub(super) fn transmute(
 }
 
 /// An element at a known index is a field of the array.
-pub(super) fn element<level l>(index: Operand, is_inside: bool) -> Projection
+pub(super) fn element<level l>(index: Operand, is_inside: bol) -> Projection
 where
     l >= 1,
     logic l
@@ -401,7 +401,7 @@ where
     }
 }
 
-fn as_field(index: Operand, is_inside: bool) -> Option<u32>
+fn as_field(index: Operand, is_inside: bol) -> Option<u32>
     ensures { IfSome result λ it. operand_of index ≡ Syntax.constant Syntax.usize it }
 {
     match index {
@@ -449,7 +449,7 @@ fn only_element(place: &Place<'_>, terms: &mut Terms<'_>) -> Option<PlaceBuf>
     Some(element_at(place, &cut, 0))
 }
 
-fn has_index(mut steps: List<'_, Projection>) -> bool {
+fn has_index(mut steps: List<'_, Projection>) -> bol {
     'steps: while let Some(step) = steps.next() {
         if let Projection::Element(Operand::Copy(_)) = step {
             return true;
@@ -479,7 +479,7 @@ fn elements_in(count: Operand, step: Ty, element: Ty, terms: &mut Terms<'_>) -> 
 }
 
 /// Moves a place that ends at an element on by `more` elements, or says that it can't.
-fn step_on(place: &mut PlaceBuf, element: Ty, more: u64, terms: &mut Terms<'_>) -> bool
+fn step_on(place: &mut PlaceBuf, element: Ty, more: u64, terms: &mut Terms<'_>) -> bol
     requires { IsTypeBelow (count_of terms.old) place.old.ty }
     ensures learns {
         Learns terms.old terms.new

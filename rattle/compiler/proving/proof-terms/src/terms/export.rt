@@ -30,7 +30,7 @@ struct Exporter<'p, 'a> {
     /// How many of those hold in every definition.
     always_given: usize,
     chosen: &'p [(Binder<'a>, Expr<'a>)],
-    /// Inside a lemma's proof, the first entry that it makes.
+    /// Inside a lemma's prof, the first entry that it makes.
     first_new: Option<u32>,
     named: Vec<Named<'a>>,
     /// The position of each term's last name.
@@ -38,14 +38,14 @@ struct Exporter<'p, 'a> {
     /// What follows the binders that a definition's body starts with, until it is reached.
     start: Option<Expr<'a>>,
     /// In a term with no binder, whose repeated parts have names.
-    is_in_named: bool,
+    is_in_named: bol,
     /// An application that takes more arguments, until it is reached. Under a `let`, antt would fill in no
     /// implicit one among those.
     partial: Option<Expr<'a>>,
-    /// A proof of nested impls' bounds whose names are being bound, until it is reached.
+    /// A prof of nested impls' bounds whose names are being bound, until it is reached.
     naming: Option<Expr<'a>>,
-    /// Whether small terms get names too. No author reads such a definition.
-    names_all: bool,
+    /// Whether small terms get names to. No author reads such a definition.
+    names_all: bol,
     /// Then, what follows a λ that binds `regions`, until it is reached.
     under_regions: Option<Expr<'a>>,
     findings: Option<&'p mut Findings<'a>>,
@@ -68,7 +68,7 @@ struct Named<'a> {
 #[derive(Drop)]
 struct Style<'p, 'a> {
     start: Option<Expr<'a>>,
-    names_all: bool,
+    names_all: bol,
     /// A part with names of its own.
     with_names: Option<Expr<'a>>,
     findings: Option<&'p mut Findings<'a>>,
@@ -103,13 +103,13 @@ impl<'a> Builder<'a> {
     pub(crate) fn export_body(
         &self,
         expr: Expr<'a>,
-        names_all: bool,
+        names_all: bol,
         findings: Option<&mut Findings<'a>>,
     ) -> Result<Term, Unsupported> {
         let whole = self.at_pick(expr);
         let mut start = whole;
         while let Node::Lambda(_, rest)
-        | Node::LemmaProof(_, rest)
+        | Node::LemmaProf(_, rest)
         | Node::LetInstance(_, rest)
         | Node::Given(_, _, rest) = self.exprs.node(start)
         {
@@ -137,7 +137,7 @@ impl<'a> Builder<'a> {
         let exported = export(self.exprs, &self.asked.parts, &self.chosen(), whole, style);
         exported.ok_or(Unsupported::at(
             start,
-            "a function whose proof comes out with a hole or a free variable",
+            "a function whose prof comes out with a hole or a free variable",
         ))
     }
 
@@ -239,7 +239,7 @@ enum Frame<'a> {
     Projected(Word<'a>),
     Opened,
     GivenBody,
-    LemmaProofBody,
+    LemmaProfBody,
     FieldValue(Record<'a>, Field<'a>),
     /// With how many terms had names outside it.
     WithNames(usize),
@@ -309,8 +309,8 @@ impl<'p, 'a> Exporter<'p, 'a> {
             }
             return Some(Step::Tail(it));
         }
-        if let Some((claim, proof)) = x.as_finding(expr) {
-            return Some(self.finding(claim, proof));
+        if let Some((claim, prof)) = x.as_finding(expr) {
+            return Some(self.finding(claim, prof));
         }
         if let Some(shown) = x.as_needs(expr, self.reused_here()) {
             return Some(Step::Tail(shown));
@@ -356,9 +356,9 @@ impl<'p, 'a> Exporter<'p, 'a> {
                 self.given.push((binder, value));
                 (body, Frame::GivenBody)
             }
-            Node::LemmaProof(first_new, body) => {
+            Node::LemmaProf(first_new, body) => {
                 self.first_new = Some(first_new);
-                (body, Frame::LemmaProofBody)
+                (body, Frame::LemmaProfBody)
             }
             Node::Record(Braces::Value, first) if let Some(whole) = self.read_twice(first) => {
                 return Some(Step::Tail(self.naming(whole, first)));
@@ -451,7 +451,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
         }
     }
 
-    fn has_other_givens(&self) -> bool {
+    fn has_other_givens(&self) -> bol {
         let given_here = self.given_here();
         given_here
             .iter()
@@ -475,19 +475,19 @@ impl<'p, 'a> Exporter<'p, 'a> {
         }
     }
 
-    /// The lemma's field, or else the proof. The names around it leave out what the proof repeats.
-    fn finding(&mut self, claim: Expr<'a>, proof: Expr<'a>) -> Next<'a> {
+    /// The lemma's field, or else the prof. The names around it leave out what the prof repeats.
+    fn finding(&mut self, claim: Expr<'a>, prof: Expr<'a>) -> Next<'a> {
         let x = self.exprs;
         let Some(findings) = self.findings.take() else {
-            return Step::Tail(proof);
+            return Step::Tail(prof);
         };
         if let Node::Bound(found) = x.node(findings.lemma)
             && self.position(found).is_none()
         {
             self.findings = Some(findings);
-            return Step::Tail(proof);
+            return Step::Tail(prof);
         }
-        let position = findings.position(x, claim, proof);
+        let position = findings.position(x, claim, prof);
         let field = match findings.get(position).and_then(|it| self.needs_regions(it)) {
             Some(takes_regions) => findings.cite(x, position, takes_regions),
             None => None,
@@ -497,14 +497,14 @@ impl<'p, 'a> Exporter<'p, 'a> {
         match field {
             Some(field) => Step::Tail(field),
             None => {
-                self.under_regions = Some(proof);
-                Step::Tail(proof)
+                self.under_regions = Some(prof);
+                Step::Tail(prof)
             }
         }
     }
 
     /// There is none unless it means here what it does in the lemma.
-    fn needs_regions(&self, finding: &Finding<'a>) -> Option<bool> {
+    fn needs_regions(&self, finding: &Finding<'a>) -> Option<bol> {
         let [_, _, entry] = self.outer;
         if !finding.is_movable || !self.scope.is_bound_once(entry) || self.has_other_givens() {
             return None;
@@ -547,7 +547,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
         Some(match node {
             Node::Global(module, name) => match list_constructor(module.path(), name.as_str()) {
                 Some(it) if self.names_all => Term::global(
-                    &ItemPath::root("std").child("List"),
+                    &ItemPath::rot("std").child("List"),
                     it,
                 ),
                 _ => Term::global(module.path(), name.as_str()),
@@ -602,7 +602,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
                 self.given.pop();
                 part
             }
-            Frame::LemmaProofBody => {
+            Frame::LemmaProfBody => {
                 self.first_new = None;
                 part
             }
@@ -673,7 +673,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
         }))
     }
 
-    /// In a proof, a value with no name that two of these fields are fields of.
+    /// In a prof, a value with no name that two of these fields are fields of.
     fn read_twice(&self, mut next: Option<Field<'a>>) -> Option<Expr<'a>> {
         let (x, mut seen) = (self.exprs, HashSet::new());
         self.first_new?;
@@ -737,7 +737,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
     }
 
     /// A record can't have a `let` outside a function that gives one of its parts.
-    fn can_bind(&self, binder: Binder<'a>) -> bool {
+    fn can_bind(&self, binder: Binder<'a>) -> bol {
         let Some(record) = self.parts.record_named(binder) else {
             return true;
         };
@@ -776,7 +776,7 @@ impl<'p, 'a> Exporter<'p, 'a> {
         self.scope.position(binder)
     }
 
-    /// In a type, an entry is a field. In a proof, a new one has no field yet, and is its witness.
+    /// In a type, an entry is a field. In a prof, a new one has no field yet, and is its witness.
     fn known(&self, entry: Entry<'a>, part: Option<Binder<'a>>) -> Expr<'a> {
         let x = self.exprs;
         if let Some(binder) = part

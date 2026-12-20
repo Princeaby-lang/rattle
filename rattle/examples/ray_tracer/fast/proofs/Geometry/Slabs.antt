@@ -7,7 +7,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Slabs ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ
 use Rattle.fast.crate.needs
-from Rattle.fast.crate.proofs.Geometry.Planes use arrives, enclosed, from_places, starts, strays
+from Rattle.fast.crate.profs.Geometry.Planes use arrives, enclosed, from_places, starts, strays
 from Rattle.fast.specs.Refines use Course, Tracks, course, exact, ε
 from Rattle.fast.specs.Shapes use
     Begins, Box, Clears, Encloses, Enters, Fits, IsBlockOf, IsBox, IsPlace, Lasts, Span, Stops, box,
@@ -30,7 +30,7 @@ from Rattle.optics.types use Ball, Block, Point, Shape
 from RattleFloats.Value use val
 from RattleIeee.Float use Float
 from reals.Field.FieldLaws use <_of_≤_of_<
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -44,7 +44,7 @@ mod _ where
   heading speed finite = by_sign _ refl
     where
       by_sign :
-          (rises : Bool) → lt nought speed ≡ rises → cond rises (𝟘 ≤ real speed) (real speed ≤ 𝟘)
+          (rises : Bol) → lt nought speed ≡ rises → cond rises (𝟘 ≤ real speed) (real speed ≤ 𝟘)
       by_sign true test = linear (lt_true nought speed tt finite test) (reify atom)
       by_sign false test = linear (lt_false nought speed tt finite test) (reify atom)
 
@@ -54,7 +54,7 @@ InOrder a b first second = (first ≤ second) × (min a b ≡ first) × (max a b
 pub in_order : (a b : Float)
     → IsFinite a
     → IsFinite b
-    → (test : Bool) → lt a b ≡ test
+    → (test : Bol) → lt a b ≡ test
     → InOrder (real a) (real b) (real a) (real b) ⊎ InOrder (real a) (real b) (real b) (real a)
 in_order a b h k true is =
     let order = ≤_of_not-≤ _ _ (lt_true a b h k is) in
@@ -67,7 +67,7 @@ mod _ {low high from speed : ℝ} where
   unfolding follows
 
   -- If rounding swaps the two times, the planes are so close that either time does for either.
-  pub sorted : (rises : Bool) (a b : ℝ)
+  pub sorted : (rises : Bol) (a b : ℝ)
       → InOrder a b a b ⊎ InOrder a b b a
       → cond rises (𝟘 ≤ speed) (speed ≤ 𝟘)
       → (low ≤ high) × (from + speed * a - low ≤± ε / 20) × (from + speed * b - high ≤± ε / 20)
@@ -81,7 +81,7 @@ mod _ {low high from speed : ℝ} where
     | inr k ↦ rw (k.1, k.2) (sign, h.2, h.1)
   ]
 
-  bare : {enter exit : ℝ} (rises : Bool)
+  bare : {enter exit : ℝ} (rises : Bol)
       → (low ≤ high → Traverses rises low high from speed enter exit)
       → (s : ℝ) → In (low + ε / 12) (high - ε / 12) (from + speed * s)
       → (enter ≺ s) × (s ≺ exit)
@@ -94,7 +94,7 @@ mod _ {low high from speed : ℝ} where
       (λ k. linear (h & inside & h.0 ✕ k) (reify atom),
         λ k. linear (h & inside & h.0 ✕ k) (reify atom))
 
-  skin : {enter exit l h : ℝ} (rises : Bool)
+  skin : {enter exit l h : ℝ} (rises : Bol)
       → (low ≤ high → Traverses rises low high from speed enter exit)
       → (l ≤ h) × (low - (l - ε / 2) ≤± ε / 128) × (high - (h + ε / 2) ≤± ε / 128)
       → (s : ℝ) → In enter exit s
@@ -167,7 +167,7 @@ Crossings bounds it a b c all i =
     × (z : Crosses bounds.low.z bounds.high.z it.from.z it.toward.z c i) × Lasts all i
         (max x.enter (max y.enter z.enter)) (min x.exit (min y.exit z.exit))
 
-mod _ (bounds : Box) (it : Course) {a b c all : Span} {i : ℕ} {end t : Float} {met : Bool}
+mod _ (bounds : Box) (it : Course) {a b c all : Span} {i : ℕ} {end t : Float} {met : Bol}
     (crossings : (r : Ray) → Tracks it r → IsBox bounds → Crossings bounds it a b c all i)
     (begins : Begins all i end met t) (r : Ray) where
   unfolding follows Fits grown Touches Enters
@@ -176,12 +176,12 @@ mod _ (bounds : Box) (it : Course) {a b c all : Span} {i : ℕ} {end t : Float} 
       (shape : Shape) → Tracks it r → Encloses bounds shape → Clears r shape (cond met t end)
   box_clears shape tracks encloses s started within =
       let (x, y, z, lasts) = crossings r tracks encloses.sane in
-      let (soon, inside) = enclosed tracks encloses s started within in
+      let (son, inside) = enclosed tracks encloses s started within in
       let (x, (y, z)) =
         bare _ x.way s inside.0 & bare _ y.way s inside.1 & bare _ z.way s inside.2 in
       (begins.first lasts s (≤_of_< _ _ started)
           (max-≺ x.0 (max-≺ y.0 z.0), ≺-min x.1 (≺-min y.1 z.1)),
-        soon)
+        son)
 
   pub block_stops :
       (shape : Shape) → Tracks it r → IsBlockOf bounds shape → met ≡ true → Stops it r shape t
@@ -191,7 +191,7 @@ mod _ (bounds : Box) (it : Course) {a b c all : Span} {i : ℕ} {end t : Float} 
       let (l, h, order) = fits in
       let exit = min x.exit (min y.exit z.exit) in
       let (first, before) = begins.within lasts hit in
-      let time = (begins.sooner hit).0 in
+      let time = (begins.soner hit).0 in
       let ends =
         (simp max-le at (≤_of_≡ _ _ (sym first)))
         & min_below x.exit (min y.exit z.exit)
@@ -243,7 +243,7 @@ blocks-impl-Boxes-meet-returns known i time =
         (x, y, z, known.and-2.ensures.value i _ _ _ _ x.lasts yz) in
     let begins = known.before-2.ensures.value i time in
     record {
-      sooner = begins.sooner;
+      soner = begins.soner;
       clears = box_clears bounds it crossings begins;
       stops = block_stops bounds it crossings begins;
     }

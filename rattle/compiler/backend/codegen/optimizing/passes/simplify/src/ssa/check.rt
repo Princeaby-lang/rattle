@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Checks what the steps on SSA form rely on, so that `ssa` and the analyses need no proof:
+//! Checks what the steps on SSA form rely on, so that `ssa` and the analyses need no prof:
 //! - the blocks of `dom.preorder` form a tree, and `dominates` is its ancestor relation;
 //! - an edge from one of them goes to another, starts at or below its target's parent, goes back
 //!   in the preorder only to an ancestor, and is counted in the graph;
@@ -20,7 +20,7 @@ ghost {
 };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
 ghost { from Rattle.mid.types use Func, Inst };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_, ids_of };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_, ids_of };
 ghost { from Rattle.mid_func.specs.Fits use InstFits };
 ghost {
   from Rattle.simplify.specs.Checks.Forming use
@@ -28,7 +28,7 @@ ghost {
     PartIs, Path as Path_, PhisNumbered, ReadsWell, RowAbove, Tree, Up, Wrote, entered_at, home_of,
     idom, is_phi_row, is_written, nth, place
 };
-ghost { from Rattle.simplify.specs.Kept use Good, SsaBy };
+ghost { from Rattle.simplify.specs.Kept use God, SsaBy };
 ghost { from Rattle.simplify.specs.View use phi_of };
 ghost { from Rattle.simplify.types use ssa-check-Part as Part, ssa-roles-Roles as Roles };
 ghost { from Rattle.walk_theory.specs.Formed use Ends };
@@ -68,7 +68,7 @@ pub struct Tables {
 }
 
 impl Tables {
-    fn is_phi(&self, reg: Reg) -> bool
+    fn is_phi(&self, reg: Reg) -> bol
         requires { reg.id < REGS }
         ensures { result ≡ is_phi_row self.now reg.id }
     {
@@ -76,8 +76,8 @@ impl Tables {
     }
 }
 
-pub fn holds(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables) -> bool
-    requires { Good f.now }
+pub fn holds(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables) -> bol
+    requires { God f.now }
     ensures { T result → SsaBy f.now analyses.now roles.now }
 {
     let n = analyses.graph.norder;
@@ -103,7 +103,7 @@ pub fn holds(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables) -> bo
 
 /// Whether the first `n` blocks of the preorder are a tree from block 0, and `first` and `size`
 /// give each block's subtree.
-fn is_tree(d: &Dom, t: &mut Tables, n: usize, nblocks: usize) -> bool
+fn is_tree(d: &Dom, t: &mut Tables, n: usize, nblocks: usize) -> bol
     requires { (0 < n) × (n ≤ nblocks) × (nblocks ≤ BLOCKS) }
     ensures { result ≡ true → Leveled d.now n nblocks }
 {
@@ -121,7 +121,7 @@ fn is_tree(d: &Dom, t: &mut Tables, n: usize, nblocks: usize) -> bool
 }
 
 /// Shortens the path to this depth. The subtree of each block that it drops must end at `at`.
-fn climb(d: &Dom, t: &mut Tables, depth: usize, at: u32) -> bool
+fn climb(d: &Dom, t: &mut Tables, depth: usize, at: u32) -> bol
     requires { Path_ d.now t.old at × (depth ≤ t.old.depth) }
     ensures { result ≡ true → Path_ d.now t.new at × (t.new.depth ≡ depth) }
 {
@@ -135,7 +135,7 @@ fn climb(d: &Dom, t: &mut Tables, depth: usize, at: u32) -> bool
     true
 }
 
-fn descend(d: &Dom, t: &mut Tables, b: Label, at: u32) -> bool
+fn descend(d: &Dom, t: &mut Tables, b: Label, at: u32) -> bol
     requires {
         Path_ d.now t.old at
         × (at < BLOCKS)
@@ -169,8 +169,8 @@ fn descend(d: &Dom, t: &mut Tables, b: Label, at: u32) -> bool
 }
 
 /// Clears the tables, and returns whether each phi has a number in range.
-fn begin(f: &Func, roles: &Roles, t: &mut Tables) -> bool
-    requires { Good f.now × (3 * BLOCKS ≤ 2 ^ 32) }
+fn begin(f: &Func, roles: &Roles, t: &mut Tables) -> bol
+    requires { God f.now × (3 * BLOCKS ≤ 2 ^ 32) }
     ensures {
         result ≡ true
         → ((x : ℕ) → x < f.now.nregs → is_written t.new x ≡ false)
@@ -225,9 +225,9 @@ fn phi_read(t: &Tables, inst: &Inst) -> Prologue
 }
 
 /// Whether `from` wrote every phi register that `to` reads.
-fn writes_phis(f: &Func, roles: &Roles, t: &Tables, from: Label, to: Label) -> bool
+fn writes_phis(f: &Func, roles: &Roles, t: &Tables, from: Label, to: Label) -> bol
     requires {
-        Good f.now
+        God f.now
         × (from.id < BLOCKS)
         × (to.id < f.now.nblocks)
         × Kinds roles.now t.now f.now.nregs
@@ -251,7 +251,7 @@ fn writes_phis(f: &Func, roles: &Roles, t: &Tables, from: Label, to: Label) -> b
     true
 }
 
-fn edge_fits(d: &Dom, n: usize, b: Label, to: Label) -> bool
+fn edge_fits(d: &Dom, n: usize, b: Label, to: Label) -> bol
     requires { ((m : ℕ) × Tree d.now n m) × Listed d.now n b.id × (0 < to.id) × (to.id < BLOCKS) }
     ensures {
         result ≡ true
@@ -267,9 +267,9 @@ fn edge_fits(d: &Dom, n: usize, b: Label, to: Label) -> bool
         && ((d.first[b.id as usize] as usize) < at || d.dominates(to, b))
 }
 
-fn edges_fit(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables, b: Label) -> bool
+fn edges_fit(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables, b: Label) -> bol
     requires {
-        Good f.now
+        God f.now
         × Tree analyses.now.dom analyses.now.graph.norder f.now.nblocks
         × Listed analyses.now.dom analyses.now.graph.norder b.id
         × Counts f.now analyses.now.dom analyses.now.graph t.old (place analyses.now.dom b.id)
@@ -303,7 +303,7 @@ fn edges_fit(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables, b: La
 }
 
 /// Records the write, and returns whether it is the first write of a value register.
-fn write(roles: &Roles, t: &mut Tables, reg: Reg, b: Label) -> bool
+fn write(roles: &Roles, t: &mut Tables, reg: Reg, b: Label) -> bol
     requires { (reg.id < REGS) × (b.id < BLOCKS) × Kind roles.now t.old reg.id }
     ensures { Wrote t.old t.new (reg.id ∷ []) b.id (λ x. result ≡ true → Fresh roles.now t.old x) }
 {
@@ -317,9 +317,9 @@ fn write(roles: &Roles, t: &mut Tables, reg: Reg, b: Label) -> bool
     was == UNWRITTEN
 }
 
-fn write_all(f: &Func, roles: &Roles, t: &mut Tables, results: Run, b: Label) -> bool
+fn write_all(f: &Func, roles: &Roles, t: &mut Tables, results: Run, b: Label) -> bol
     requires {
-        Good f.now
+        God f.now
         × Within_ results f.now.nresults
         × Below_ f.now.nregs (map (λ x. x.id) (rows f.now.results results))
         × (b.id < BLOCKS)
@@ -342,7 +342,7 @@ fn write_all(f: &Func, roles: &Roles, t: &mut Tables, results: Run, b: Label) ->
 }
 
 /// Whether the row is a number's, or that of a value register written at or above `b`.
-fn can_read(d: &Dom, t: &Tables, row: usize, b: Label) -> bool
+fn can_read(d: &Dom, t: &Tables, row: usize, b: Label) -> bol
     requires { (row ≤ REGS) × (b.id < BLOCKS) }
     ensures { result ≡ true → RowAbove d.now t.now row b.id }
 {
@@ -356,14 +356,14 @@ fn can_read(d: &Dom, t: &Tables, row: usize, b: Label) -> bool
 }
 
 /// Whether the register is a value register written at or above `b`.
-fn is_written_above(d: &Dom, roles: &Roles, t: &Tables, reg: Reg, b: Label) -> bool
+fn is_written_above(d: &Dom, roles: &Roles, t: &Tables, reg: Reg, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (reg.id ∷ []) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (reg.id ∷ []) }
 {
     can_read(d, t, reg.id as usize, b)
 }
 
-fn reads_operand(d: &Dom, roles: &Roles, t: &Tables, a: Operand, b: Label) -> bool
+fn reads_operand(d: &Dom, roles: &Roles, t: &Tables, a: Operand, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (operand_regs a) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (operand_regs a) }
 {
@@ -374,7 +374,7 @@ fn reads_operand(d: &Dom, roles: &Roles, t: &Tables, a: Operand, b: Label) -> bo
     can_read(d, t, row, b)
 }
 
-fn reads_operands(d: &Dom, roles: &Roles, t: &Tables, lhs: Operand, rhs: Operand, b: Label) -> bool
+fn reads_operands(d: &Dom, roles: &Roles, t: &Tables, lhs: Operand, rhs: Operand, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (operand_regs lhs ++ operand_regs rhs) }
     ensures {
         result ≡ true → ReadsWell d.now roles.now t.now b.id (operand_regs lhs ++ operand_regs rhs)
@@ -383,7 +383,7 @@ fn reads_operands(d: &Dom, roles: &Roles, t: &Tables, lhs: Operand, rhs: Operand
     reads_operand(d, roles, t, lhs, b) & reads_operand(d, roles, t, rhs, b)
 }
 
-fn reads_base(d: &Dom, roles: &Roles, t: &Tables, a: Base, b: Label) -> bool
+fn reads_base(d: &Dom, roles: &Roles, t: &Tables, a: Base, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (base_regs a) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (base_regs a) }
 {
@@ -394,7 +394,7 @@ fn reads_base(d: &Dom, roles: &Roles, t: &Tables, a: Base, b: Label) -> bool
     can_read(d, t, row, b)
 }
 
-fn reads_index(d: &Dom, roles: &Roles, t: &Tables, a: Index, b: Label) -> bool
+fn reads_index(d: &Dom, roles: &Roles, t: &Tables, a: Index, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (index_regs a) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (index_regs a) }
 {
@@ -405,14 +405,14 @@ fn reads_index(d: &Dom, roles: &Roles, t: &Tables, a: Index, b: Label) -> bool
     can_read(d, t, row, b)
 }
 
-fn reads_addr(d: &Dom, roles: &Roles, t: &Tables, a: Addr, b: Label) -> bool
+fn reads_addr(d: &Dom, roles: &Roles, t: &Tables, a: Addr, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (addr_regs a) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (addr_regs a) }
 {
     reads_base(d, roles, t, a.base, b) & reads_index(d, roles, t, a.index, b)
 }
 
-fn reads_store(d: &Dom, roles: &Roles, t: &Tables, addr: Addr, src: Operand, b: Label) -> bool
+fn reads_store(d: &Dom, roles: &Roles, t: &Tables, addr: Addr, src: Operand, b: Label) -> bol
     requires { CanRead d.now roles.now t.now b.id (addr_regs addr ++ operand_regs src) }
     ensures {
         result ≡ true → ReadsWell d.now roles.now t.now b.id (addr_regs addr ++ operand_regs src)
@@ -422,8 +422,8 @@ fn reads_store(d: &Dom, roles: &Roles, t: &Tables, addr: Addr, src: Operand, b: 
 }
 
 /// Whether each of `list` is a value register written at or above `b`.
-fn are_written(d: &Dom, roles: &Roles, t: &Tables, list: &Regs, b: Label) -> bool
-    requires { Room_ list.now × CanRead d.now roles.now t.now b.id (ids_of list.now) }
+fn are_written(d: &Dom, roles: &Roles, t: &Tables, list: &Regs, b: Label) -> bol
+    requires { Rom_ list.now × CanRead d.now roles.now t.now b.id (ids_of list.now) }
     ensures { result ≡ true → ReadsWell d.now roles.now t.now b.id (ids_of list.now) }
 {
     for k in 0..list.len {
@@ -477,9 +477,9 @@ fn part_of(roles: &Roles, t: &Tables, inst: &Inst, b: Label) -> Part
 }
 
 /// Records what the instruction writes, and returns whether its part allows that.
-fn writes_once(f: &Func, roles: &Roles, t: &mut Tables, inst: &Inst, part: Part, b: Label) -> bool
+fn writes_once(f: &Func, roles: &Roles, t: &mut Tables, inst: &Inst, part: Part, b: Label) -> bol
     requires {
-        Good f.now
+        God f.now
         × InstFits f.now inst.now
         × PartIs f.now roles.now b.id (line_of f.now inst.now) part
         × (b.id < BLOCKS)
@@ -509,19 +509,19 @@ fn any_line_is_ssa(
     inst: &Inst,
     part: Part,
     b: Label,
-) -> bool
+) -> bol
     requires inst_fits {
-        Good f.now
+        God f.now
         × InstFits f.now inst.now
         × PartIs f.now roles.now b.id (line_of f.now inst.now) part
-        × Room_ list.old
+        × Rom_ list.old
     }
     requires marks {
         (n : ℕ) × Tree d.now n f.now.nblocks
         × Listed d.now n b.id
         × ((k : ℕ) × Marks f.now roles.now d.now n t.old (place d.now b.id) k)
     }
-    ensures room { Room_ list.new }
+    ensures rom { Rom_ list.new }
     ensures line_ok {
         result ≡ true
         → (¬ (part ≡ Part.Start)
@@ -553,19 +553,19 @@ fn line_is_ssa(
     inst: &Inst,
     part: Part,
     b: Label,
-) -> bool
+) -> bol
     requires inst_fits {
-        Good f.now
+        God f.now
         × InstFits f.now inst.now
         × PartIs f.now roles.now b.id (line_of f.now inst.now) part
-        × Room_ list.old
+        × Rom_ list.old
     }
     requires marks {
         (n : ℕ) × Tree d.now n f.now.nblocks
         × Listed d.now n b.id
         × ((k : ℕ) × Marks f.now roles.now d.now n t.old (place d.now b.id) k)
     }
-    ensures room { Room_ list.new }
+    ensures rom { Rom_ list.new }
     ensures line_ok {
         result ≡ true
         → (¬ (part ≡ Part.Start)
@@ -609,14 +609,14 @@ fn line_is_ssa(
     }
 }
 
-fn block_is_ssa(f: &Func, d: &Dom, roles: &Roles, t: &mut Tables, list: &mut Regs, b: Label) -> bool
-    requires well_formed { Good f.now × Room_ list.old }
+fn block_is_ssa(f: &Func, d: &Dom, roles: &Roles, t: &mut Tables, list: &mut Regs, b: Label) -> bol
+    requires well_formed { God f.now × Rom_ list.old }
     requires marks {
         (n : ℕ) × Tree d.now n f.now.nblocks
         × Listed d.now n b.id
         × Marks f.now roles.now d.now n t.old (place d.now b.id) 0
     }
-    ensures room { Room_ list.new }
+    ensures rom { Rom_ list.new }
     ensures block_ok {
         result ≡ true
         → (n : ℕ) → Tree d.now n f.now.nblocks

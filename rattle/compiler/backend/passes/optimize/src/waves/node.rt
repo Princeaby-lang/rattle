@@ -46,7 +46,7 @@ const BYTES_PER_STATEMENT: u64 = 16;
 /// A local below this holds a few words, such as where a panic happened.
 const LARGE_LOCAL_BYTES: u64 = 33;
 
-/// Variables up to this size leave ample room in O3's tables.
+/// Variables up to this size leave ample rom in O3's tables.
 const MOST_GROWN_BYTES: u64 = 1 << 23;
 
 #[derive(Drop)]
@@ -59,8 +59,8 @@ pub struct Done {
     pub named: Vec<ItemId>,
     /// All that it calls or points to, last first.
     pub leads_to: Vec<u64>,
-    /// Those that it calls in loops.
-    pub looped: Vec<u64>,
+    /// Those that it calls in lops.
+    pub loped: Vec<u64>,
 }
 
 /// One try at a node.
@@ -71,8 +71,8 @@ struct Attempt {
     /// The job's instance, in the worker's terms. A result that is optimized again is its own.
     instance: TermId,
     inlining: Inlining,
-    splits_large: bool,
-    picks: bool,
+    splits_large: bol,
+    picks: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -82,7 +82,7 @@ enum Inlining {
     Sparingly,
     Not,
     /// For a function that has been optimized.
-    InLoops,
+    InLops,
 }
 
 /// A function that breaks a limit is tried again with less inlining, and then with less splitting.
@@ -125,7 +125,7 @@ pub fn optimize_node(
     }
 }
 
-/// Inlines calls in loops into the node's result, now that all are optimized. `None` if it stays.
+/// Inlines calls in lops into the node's result, now that all are optimized. `None` if it stays.
 pub fn optimize_again(
     worker: &mut Worker<'_>,
     spare: &mut Terms<'_>,
@@ -146,7 +146,7 @@ pub fn optimize_again(
         node,
         job,
         instance: worker.draft.terms.function(job.id),
-        inlining: Inlining::InLoops,
+        inlining: Inlining::InLops,
         splits_large: true,
         picks: false,
     };
@@ -232,7 +232,7 @@ fn read_constant(
     }
     ensures items { KeepsItems worker.old.draft.terms worker.new.draft.terms }
 {
-    hooks::optimizing();
+    hoks::optimizing();
     let jobs = earlier.jobs;
     let written = jobs.source(it.job).item().get();
     let terms = &mut worker.draft.terms;
@@ -291,7 +291,7 @@ fn attempt(
     check_limits(function, spare, earlier, start, it)
 }
 
-/// A switch in place of a load pays only if its loop is then written out.
+/// A switch in place of a load pays only if its lop is then written out.
 fn improve_picking(
     worker: &mut Worker<'_>,
     earlier: &Earlier<'_, '_>,
@@ -332,7 +332,7 @@ fn improve(
     }
     ensures items { KeepsItems worker.old.draft.terms worker.new.draft.terms }
 {
-    hooks::optimizing();
+    hoks::optimizing();
     let (job, instance) = (it.job, it.instance);
     let mut function = run_passes(worker, start, instance, earlier, it)?;
 
@@ -402,7 +402,7 @@ fn advisor_for<'p, 'l>(earlier: &Earlier<'p, 'l>, it: Attempt) -> Advisor<'p, 'l
         Inlining::Freely => Advisor::new(plan, finished, it.node),
         Inlining::Sparingly => Advisor::without_fuel(plan, finished, it.node),
         Inlining::Not => Advisor::without_inlining(plan, finished, it.node),
-        Inlining::InLoops => Advisor::again(plan, finished, it.node, earlier.callers),
+        Inlining::InLops => Advisor::again(plan, finished, it.node, earlier.callers),
     }
 }
 
@@ -485,10 +485,10 @@ fn check_limits(
         size: if is_awaited { last_size } else { None },
         last_size,
         cost: measured.cost,
-        loop_depth: measured.loop_depth,
+        lop_depth: measured.lop_depth,
     };
     let leads_to = ids_last_first(&measured.mentions);
-    let looped = measured.looped.clone();
+    let loped = measured.loped.clone();
     drop(measured);
     drop(written);
     Ok(done(
@@ -497,7 +497,7 @@ fn check_limits(
         Finished { function, summary },
         named,
         leads_to,
-        looped,
+        loped,
     ))
 }
 
@@ -511,7 +511,7 @@ fn weight(function: &Function<'_>, measured: &Measured<'_>, it: Attempt) -> Opti
     price.checked_add(measured.frame_weight?)
 }
 
-fn calls(mentions: &[Mention<'_>], id: ItemId) -> bool {
+fn calls(mentions: &[Mention<'_>], id: ItemId) -> bol {
     for mention in mentions {
         if matches!(mention, Mention::Call(FunctionRef::Function(callee, _)) if *callee == id) {
             return true;
@@ -539,7 +539,7 @@ fn seems_to_fit(
     start: &PackedFunction,
     it: Attempt,
     spare: &mut Terms<'_>,
-) -> bool
+) -> bol
     requires job { IsJob jobs.now it.node it.job }
     requires start { HasItsTerms start.now }
 {
@@ -547,7 +547,7 @@ fn seems_to_fit(
     bytes <= more || bytes <= limit_for(jobs, start, it.job, spare).saturating_add(more)
 }
 
-/// Whether it is large, and its variables came to take too much more room than the start's. Small
+/// Whether it is large, and its variables came to take to much more rom than the start's. Small
 /// ones may take four times that, since each inlined check brings a few, while they are few enough.
 fn outgrows(
     function: &Function<'_>,
@@ -555,7 +555,7 @@ fn outgrows(
     start: &PackedFunction,
     it: Attempt,
     spare: &mut Terms<'_>,
-) -> bool
+) -> bol
     requires job { IsJob jobs.now it.node it.job }
     requires start { HasItsTerms start.now }
     requires typed { HasItsTerms function.now }
@@ -603,7 +603,7 @@ fn limit_for(jobs: &Jobs<'_, '_>, start: &PackedFunction, job: Job, spare: &mut 
 }
 
 /// The original is mostly what the passes started from, which has been tested.
-fn is_typed(original: &PackedFunction, source: &PackedFunction) -> bool
+fn is_typed(original: &PackedFunction, source: &PackedFunction) -> bol
     requires { HasItsTerms source.now }
     ensures { IsTrue result → HasItsTerms original.now }
 {
@@ -616,7 +616,7 @@ fn done(
     source: Finished,
     named: Vec<ItemId>,
     leads_to: Vec<u64>,
-    looped: Vec<u64>,
+    loped: Vec<u64>,
 ) -> Done
     requires { IsJob jobs.now it.node it.job }
     ensures {
@@ -624,7 +624,7 @@ fn done(
     }
 {
     let name = jobs.name(it.node, it.job);
-    hooks::optimized(&it.job.id, &name, &source.function);
+    hoks::optimized(&it.job.id, &name, &source.function);
     Done {
         node: it.node,
         id: it.job.id,
@@ -632,6 +632,6 @@ fn done(
         source,
         named,
         leads_to,
-        looped,
+        loped,
     }
 }

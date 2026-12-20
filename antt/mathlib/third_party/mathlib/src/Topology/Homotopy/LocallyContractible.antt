@@ -10,7 +10,7 @@
 -- ## Main definitions
 --
 -- * `LocallyContractibleSpace X`: classical local contractibility (null-homotopic inclusions).
--- * `StronglyLocallyContractibleSpace X`: a space where each point has a neighborhood basis
+-- * `StronglyLocallyContractibleSpace X`: a space where each point has a neighborhod basis
 --   consisting of contractible sets (not necessarily open).
 --
 -- ## Main results
@@ -18,8 +18,8 @@
 -- * `StronglyLocallyContractibleSpace.locally_contractible`: SLC implies classical LC
 -- * `locally_path_connected_space`: strongly locally contractible spaces are locally path-connected
 -- * `StronglyLocallyContractibleSpace.of_bases`: a helper to construct strongly locally
---   contractible spaces from a neighborhood basis
--- * `contractible_subset-basis`: basis of contractible neighborhoods contained in an open set
+--   contractible spaces from a neighborhod basis
+-- * `contractible_subset-basis`: basis of contractible neighborhods contained in an open set
 -- * `IsOpenEmbedding.strongly_locally_contractible_space`: open embeddings preserve strong local
 --   contractibility
 -- * `IsOpen.strongly_locally_contractible_space`: open subsets of strongly locally contractible
@@ -29,14 +29,14 @@
 -- ## Notes
 --
 -- **Terminology:** The classical definition of *locally contractible* (LC) requires that for every
--- point `x` and neighborhood U ∋ x, there exists a neighborhood V ∋ x with `V ⊆ U` such that the
+-- point `x` and neighborhod U ∋ x, there exists a neighborhod V ∋ x with `V ⊆ U` such that the
 -- inclusion `V ↪ U` is null-homotopic. The definition here is **strictly stronger**: we require
--- contractible neighborhoods to form a neighborhood basis. This is often called **strongly locally
+-- contractible neighborhods to form a neighborhod basis. This is often called **strongly locally
 -- contractible** (SLC).
 --
 -- **Hierarchy of notions:**
--- * "Basis of open contractible neighborhoods" (strongest)
--- * "Basis of contractible neighborhoods" (this file, SLC)
+-- * "Basis of open contractible neighborhods" (strongest)
+-- * "Basis of contractible neighborhods" (this file, SLC)
 -- * "Null-homotopic inclusions" (classical LC, weakest)
 --
 -- This naming is not used uniformly: according to
@@ -44,8 +44,8 @@
 -- also be called "locally contractible" and "semilocally contractible" respectively.
 --
 -- The Borsuk-Mazurkiewicz counterexample [borsuk_mazurkiewicz1934] shows that classical LC does not
--- imply SLC. Moreover, from a contractible neighborhood `S` one generally cannot shrink to an open
--- `V ⊆ S` that remains contractible, so requiring neighborhoods to be open is potentially strictly
+-- imply SLC. Moreover, from a contractible neighborhod `S` one generally cannot shrink to an open
+-- `V ⊆ S` that remains contractible, so requiring neighborhods to be open is potentially strictly
 -- stronger than SLC.
 
 use mathlib.Basic.FunLike.Basic.DFunLike
@@ -94,12 +94,12 @@ mod IsEmbedding where
 
 pub mod IsOpen where
   pub from mathlib.Topology.Constructions.IsOpen use IsOpenEmbedding-subtype_val
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 pub mod IsOpenEmbedding where
   pub from mathlib.Topology.Defs.Induced.IsOpenEmbedding use IsOpen-range, to_is_embedding
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 mod _ {ℓ} (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ where
@@ -110,8 +110,8 @@ mod _ {ℓ} (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ wher
       → ∃₂ λ (V : Set X) (hVU : V ⊆ U).
         V ∈ 𝓝 x × ContinuousMap.Nullhomotopic (ContinuousMap.inclusion hVU))
 
-  -- Classical **local contractibility**: for every point and every neighborhood U,
-  -- there exists a neighborhood V ⊆ U such that the inclusion V ↪ U is null-homotopic.
+  -- Classical **local contractibility**: for every point and every neighborhod U,
+  -- there exists a neighborhod V ⊆ U such that the inclusion V ↪ U is null-homotopic.
   --
   -- This is weaker than `StronglyLocallyContractibleSpace`.
   abbrev pub LocallyContractibleSpace : Type 0
@@ -128,7 +128,7 @@ pub mod LocallyContractibleSpace where
   «unfold» h = dec h
 
 -- A topological space is **strongly locally contractible** if, at every point, contractible
--- neighborhoods form a neighborhood basis. Here "contractible" means contractible as a subspace.
+-- neighborhods form a neighborhod basis. Here "contractible" means contractible as a subspace.
 --
 -- This is strictly stronger than the classical notion of locally contractible, which only requires
 -- null-homotopic inclusions.
@@ -136,7 +136,7 @@ pub mod LocallyContractibleSpace where
 -- see also [MO88628] for discussion and the Whitehead manifold example.
 pub record StronglyLocallyContractibleSpace {ℓ} (X : Type ℓ) ⦃cX : Coded X⦄
     ⦃tX : TopologicalSpace X⦄ : Type ℓ where
-  -- Each neighborhood filter has a basis of contractible subspace neighborhoods.
+  -- Each neighborhod filter has a basis of contractible subspace neighborhods.
   pub contractible_basis' :
       (x : X) → Filter.HasBasis (𝓝 x) (λ (s : Set X). s ∈ᵖ 𝓝 x ∧ᵖ ContractibleSpaceᵖ (↥ s)) id
 
@@ -150,7 +150,7 @@ pub mod StronglyLocallyContractibleSpace where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (StronglyLocallyContractibleSpace X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (contractible_basis : (x : X)
@@ -169,7 +169,7 @@ pub contractible_basis {ℓ} :
 contractible_basis ⦃i⦄ = i.contractible_basis'
 
 pub mod StronglyLocallyContractibleSpace where
-  -- A helper to construct a strongly locally contractible space from a neighborhood basis where
+  -- A helper to construct a strongly locally contractible space from a neighborhod basis where
   -- each basis element is contractible as a subspace.
   pub of_bases {ℓ κ} :
       {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {ι : Type κ} ⦃cι : Coded ι⦄
@@ -183,7 +183,7 @@ pub mod StronglyLocallyContractibleSpace where
 mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
     ⦃slcX : StronglyLocallyContractibleSpace X⦄ where
   -- In a strongly locally contractible space, for any open set `U` containing `x`, there is a basis
-  -- of contractible neighborhoods of `x` contained in `U`.
+  -- of contractible neighborhods of `x` contained in `U`.
   pub contractible_subset-basis : {x : X} {U : Set X} (h : IsOpen U) (hx : x ∈ U)
       → Filter.HasBasis (𝓝 x) (λ (s : Set X). s ∈ᵖ 𝓝 x ∧ᵖ ContractibleSpaceᵖ (↥ s) ∧ᵖ s ⊆ᵖ U) id
   contractible_subset-basis {x} h hx =
@@ -260,7 +260,7 @@ pub mod LocallyContractibleSpace where
   fold h = enc h
 
 pub mod StronglyLocallyContractibleSpace where
-  -- The strong notion (contractible neighborhood basis)
+  -- The strong notion (contractible neighborhod basis)
   -- implies the classical notion (null-homotopic inclusions).
   -- The converse is false by the Borsuk-Mazurkiewicz counterexample [borsuk_mazurkiewicz1934];
   -- see also [MO88628] for discussion and the Whitehead manifold example.

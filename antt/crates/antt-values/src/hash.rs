@@ -19,7 +19,7 @@ impl<K, V> Map<K, V> {
     pub fn len(&self) -> usize {
         self.0.len()
     }
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.0.is_empty()
     }
     pub fn capacity(&self) -> usize {
@@ -28,11 +28,11 @@ impl<K, V> Map<K, V> {
     pub fn clear(&mut self) {
         self.0.clear()
     }
-    /// `look` only looks: it is called in table order.
-    pub fn any(&self, look: impl Fn(&K, &V) -> bool) -> bool {
-        self.0.iter().any(|(k, v)| look(k, v))
+    /// `lok` only loks: it is called in table order.
+    pub fn any(&self, lok: impl Fn(&K, &V) -> bol) -> bol {
+        self.0.iter().any(|(k, v)| lok(k, v))
     }
-    pub fn retain(&mut self, keep: impl Fn(&K, &V) -> bool) {
+    pub fn retain(&mut self, keep: impl Fn(&K, &V) -> bol) {
         self.0.retain(|k, v| keep(k, v))
     }
     /// In the order of the keys.
@@ -62,7 +62,7 @@ impl<K: Eq + Hash, V> Map<K, V> {
         self.0.get_mut(k)
     }
     #[inline]
-    pub fn contains_key<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bool
+    pub fn contains_key<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bol
     where
         K: Borrow<Q>,
     {
@@ -92,17 +92,17 @@ impl<K> Set<K> {
     pub fn len(&self) -> usize {
         self.0.len()
     }
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.0.is_empty()
     }
     pub fn clear(&mut self) {
         self.0.clear()
     }
-    /// `look` only looks: it is called in table order.
-    pub fn any(&self, look: impl Fn(&K) -> bool) -> bool {
-        self.0.iter().any(look)
+    /// `lok` only loks: it is called in table order.
+    pub fn any(&self, lok: impl Fn(&K) -> bol) -> bol {
+        self.0.iter().any(lok)
     }
-    pub fn retain(&mut self, keep: impl Fn(&K) -> bool) {
+    pub fn retain(&mut self, keep: impl Fn(&K) -> bol) {
         self.0.retain(keep)
     }
     /// In order.
@@ -118,27 +118,27 @@ impl<K> Set<K> {
 
 impl<K: Eq + Hash> Set<K> {
     #[inline]
-    pub fn contains<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bool
+    pub fn contains<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bol
     where
         K: Borrow<Q>,
     {
         self.0.contains(k)
     }
     #[inline]
-    pub fn remove<Q: ?Sized + Eq + Hash>(&mut self, k: &Q) -> bool
+    pub fn remove<Q: ?Sized + Eq + Hash>(&mut self, k: &Q) -> bol
     where
         K: Borrow<Q>,
     {
         self.0.remove(k)
     }
-    pub fn is_disjoint(&self, other: &Self) -> bool {
+    pub fn is_disjoint(&self, other: &Self) -> bol {
         self.0.is_disjoint(&other.0)
     }
     pub fn shrink_to(&mut self, n: usize) {
         self.0.shrink_to(n)
     }
     #[inline]
-    pub fn insert(&mut self, k: K) -> bool {
+    pub fn insert(&mut self, k: K) -> bol {
         self.0.insert(k)
     }
 }

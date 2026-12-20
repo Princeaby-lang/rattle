@@ -11,7 +11,7 @@ from Rattle.linux.specs.Executable use Subscription
 from Rattle.linux.specs.Lemmas.Follows.Calls use Never
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay, Then, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsGroup, Mood, cornered, dying, has_signal, is_deadly, is_threatened, is_trap_for,
+    Feels, IsGroup, Mod, cornered, dying, has_signal, is_deadly, is_threatened, is_trap_for,
     listing, struck
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     unchanged, wp_bind, wp_get, wp_get_modify, wp_if, wp_pure
@@ -22,7 +22,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use updated, updated_own
 from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use has_to_deliver
 from Rattle.linux.specs.Lemmas.Follows.Signals.Remove use task_is_plain
 from Rattle.linux.specs.Lemmas.Follows.Signals.Return use
-    any_loop_dies, delivery_dies, exit_leaving_dies, exiting_dies, last_pass, leaving_dies,
+    any_lop_dies, delivery_dies, exit_leaving_dies, exiting_dies, last_pass, leaving_dies,
     restored, restores_mask, restoring_dies, wp_deliver, wp_deliver_or_leave, wp_refresh,
     wp_restart, wp_unless_ending
 from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use changes_group, learns, seating_group
@@ -32,15 +32,15 @@ from RattleLanguage.Options use is_some
 from X86.Base.Bits use toNat
 use X86.Base.Table
 from X86.Init use Option, eqBits, eqNat, if◌then◌else◌, ◌!=◌, ◌#◌, ◌==◌
-from X86.Proofs.Basics use by_option
+from X86.Profs.Basics use by_option
 from X86.State.Regs use UserRegs, eqGpr, rax
 use X86.Std.Option
 from X86User.Abi.Errno use ERESTART_RESTARTBLOCK
 from X86User.Linux.Interface use ExitStatus, SigInfo
 from X86User.Linux.Monad use M, errnoOf, void
 from X86User.Linux.Return use
-    Resume, State-deliverable, asksToRepeat, deliver, deliverLoop, deliverOrLeave, deliverSignal,
-    dequeueForDelivery, exitOrDeliver, handleRestart, lookUpAction, restoreMaskThen, spendHandler,
+    Resume, State-deliverable, asksToRepeat, deliver, deliverLop, deliverOrLeave, deliverSignal,
+    dequeueForDelivery, exitOrDeliver, handleRestart, lokUpAction, restoreMaskThen, spendHandler,
     timedWait
 from X86User.Linux.Rseq use refreshRseq
 from X86User.Linux.Signal.Pending use
@@ -50,31 +50,31 @@ use X86User.Linux.State
 from X86User.Linux.State use KernelTask, ProcessState, State
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
-from X86User.Proofs.Basics use any_of_mem, of_find?
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from X86User.Profs.Basics use any_of_mem, of_find?
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inr
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub not_so : {A : Type 0} {test : Bool} → test ≡ false → test ≡ true → A
+pub not_so : {A : Type 0} {test : Bol} → test ≡ false → test ≡ true → A
 not_so off on = absurd (false≢true (sym off ∙ on))
 
 abbrev pub turns : (slot : ℕ) → Resume → (left : ℕ) → M UserRegs
-turns slot = deliverLoop slot [] true (last_pass slot [])
+turns slot = deliverLop slot [] true (last_pass slot [])
 
-abbrev pub restarts : UserRegs → (result : U64) → Bool
+abbrev pub restarts : UserRegs → (result : U64) → Bol
 restarts context result =
     asksToRepeat (errnoOf result) || errnoOf result == ERESTART_RESTARTBLOCK && timedWait context
 
 -- The test of `restoreMaskThen`.
-abbrev pub looks_again : (slot : ℕ) → State → Bool
-looks_again slot kernel =
+abbrev pub loks_again : (slot : ℕ) → State → Bol
+loks_again slot kernel =
     let own = State.task kernel slot in
     Option.any (λ (mask : U64). mask != own.blocked) own.savedMask || State-mustDeliver kernel slot
 
 -- What `syscallReturn` does once it has read the kernel's state.
-abbrev pub way_out : (slot : ℕ) → UserRegs → (result : U64) (waited : Bool) → State → M UserRegs
+abbrev pub way_out : (slot : ℕ) → UserRegs → (result : U64) (waited : Bol) → State → M UserRegs
 way_out slot context result waited kernel =
     if (State.task kernel slot).sigpending && restarts context result
     then handleRestart slot context (errnoOf result)
@@ -84,9 +84,9 @@ way_out slot context result waited kernel =
 pub way_out_dies :
     {setup : Setup} {slot : ℕ} {stay : Stay setup} {Returns : UserRegs → Stay setup → Type 0}
     → sleeps_on stay.local.task ≡ none
-    → stay.local.mood ≡ dying
+    → stay.local.mod ≡ dying
     → (kernel : State) → (State.task kernel slot).rseq ≡ 0 # 64
-    → (context : UserRegs) (result : U64) (waited : Bool)
+    → (context : UserRegs) (result : U64) (waited : Bol)
     → Wp slot Returns Never (way_out slot context result waited kernel) stay
 way_out_dies {slot} awake is_dying kernel no_area context result waited =
     wp_if ((State.task kernel slot).sigpending && restarts context result) _ _
@@ -140,18 +140,18 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
 
 mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
     (awake : sleeps_on stay.local.task ≡ none) where
-  abbrev feeling : Mood → Stay setup
-  feeling mood = record stay { local.mood = mood }
+  abbrev feeling : Mod → Stay setup
+  feeling mod = record stay { local.mod = mod }
 
-  abbrev doomed : Stay setup
-  doomed = feeling dying
+  abbrev domed : Stay setup
+  domed = feeling dying
 
   abbrev IsUntrapped : ProcessState → Type 0
   IsUntrapped group =
       (it : KernelTask) × (listing group.tasks slot ≡ some it)
       × (has_signal group.pending (toNat it.tid) ≡ false)
 
-  dequeues : (old new : Mood) (now : Scene setup) (sees : Sees slot (feeling old).local now)
+  dequeues : (old new : Mod) (now : Scene setup) (sees : Sees slot (feeling old).local now)
       → IsUntrapped now.kernel.current
       → Feels now.world slot new (dequeued now.kernel slot sees.scene.group).current
       → Becomes slot
@@ -192,38 +192,38 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
               wp_pure (subst (λ found. Returns found has_taken) (sym is_fresh) holds)))
           λ _. wp_pure holds
 
-    wp_look_up : {Returns : State → Stay setup → Type 0} (kernel : State)
+    wp_lok_up : {Returns : State → Stay setup → Type 0} (kernel : State)
         → State-effectiveDisposition kernel it.signo ≡ Disposition.kill
         → ((seen : State)
             → State-effectiveDisposition seen it.signo ≡ Disposition.kill
             → Returns seen has_taken)
-        → Wp slot Returns Never (lookUpAction it kernel) has_taken
-    unfolding lookUpAction Feels
-    wp_look_up kernel kills holds =
+        → Wp slot Returns Never (lokUpAction it kernel) has_taken
+    unfolding lokUpAction Feels
+    wp_lok_up kernel kills holds =
         wp_if (Option.isSome (timerOf it)) _ _
           (λ _. wp_get_modify _ λ now sees. (has_taken.local,
             subst (λ after. Becomes slot has_taken now after now.events has_taken.local)
-              (sym (keeps_handler now.kernel slot sees.scene.group it sees.knows.mood))
+              (sym (keeps_handler now.kernel slot sees.scene.group it sees.knows.mod))
               (unchanged sees),
-            holds now.kernel (deadly_kills now.kernel sees.scene.group it.signo sees.knows.mood).2))
+            holds now.kernel (deadly_kills now.kernel sees.scene.group it.signo sees.knows.mod).2))
           λ _. wp_pure (holds kernel kills)
 
   mod _ {Returns : UserRegs → Stay setup → Type 0} where
     -- It dies of any signal that it finds.
-    pub looks : (regs : Resume) (mood : Mood) (left : ℕ)
-        → ((now : Scene setup) (sees : Sees slot (feeling mood).local now)
+    pub loks : (regs : Resume) (mod : Mod) (left : ℕ)
+        → ((now : Scene setup) (sees : Sees slot (feeling mod).local now)
             → IsUntrapped now.kernel.current
               × (next now.kernel slot sees.scene.group ≡ none
-                  → (later : Mood) × Feels now.world slot later
+                  → (later : Mod) × Feels now.world slot later
                       (dequeued now.kernel slot sees.scene.group).current
                     × Wp slot Returns Never
                         (restoreMaskThen slot (regs none) (turns slot (λ _. regs none) left))
                         (feeling later)))
-        → Wp slot Returns Never (turns slot regs (suc left)) (feeling mood)
-    unfolding deliverLoop void Feels
-    looks _ mood _ each = wp_bind _ _ (
+        → Wp slot Returns Never (turns slot regs (suc left)) (feeling mod)
+    unfolding deliverLop void Feels
+    loks _ mod _ each = wp_bind _ _ (
         wp_bind _ _ (
-          wp_unless_ending {stay = feeling mood} awake λ _ _ _. wp_pure (
+          wp_unless_ending {stay = feeling mod} awake λ _ _ _. wp_pure (
             wp_bind _ _ (
               wp_get_modify _ λ now sees.
                 let group = sees.scene.group in
@@ -231,17 +231,17 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
                 by_option (next now.kernel slot group)
                   (λ nothing.
                     let (later, feels, goes_on) = if_none nothing in
-                    ((feeling later).local, dequeues mood later now sees h feels,
+                    ((feeling later).local, dequeues mod later now sees h feels,
                       simp (group.is_usual.2, nothing) goes_on))
                   λ it is_next.
                     let deadly = next_is_deadly now.kernel slot group h.0 h.1 h.2 it is_next in
                     ((has_taken it).local,
-                      dequeues mood (struck it.signo) now sees h unfold dequeueSignal in deadly,
+                      dequeues mod (struck it.signo) now sees h unfold dequeueSignal in deadly,
                       simp (group.is_usual.2, is_next)
                         (wp_bind _ _ (
                           wp_check_timer it (
                             wp_bind _ _ (
-                              wp_look_up it now.kernel
+                              wp_lok_up it now.kernel
                                 (deadly_kills now.kernel group it.signo deadly).2
                                 λ _ kills. simp kills (
                                   wp_exit_group (ExitStatus.killed it.signo) {stay = has_taken it}
@@ -250,8 +250,8 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
     pub takes_in_turn : (regs : Resume) (left : ℕ)
         → Wp slot Returns Never (turns slot regs (suc left)) (feeling cornered)
     unfolding dequeueSignal Feels
-    takes_in_turn regs left = looks regs cornered left λ now sees.
-        let h = sees.knows.mood in
+    takes_in_turn regs left = loks regs cornered left λ now sees.
+        let h = sees.knows.mod in
         ((h.0, h.1, h.2),
           λ nothing. (dying,
             by_option now.kernel.groupExit
@@ -259,8 +259,8 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
                 not_so (spared_if_none now.kernel slot sees.scene.group h.0 h.1 nothing alive)
                   (h.3 alive).1)
               λ _. ap is_some,
-            restoring_dies {stay = doomed} awake refl (regs none) _
-              (any_loop_dies {stay = doomed} awake refl [] (λ _. regs none) left)))
+            restoring_dies {stay = domed} awake refl (regs none) _
+              (any_lop_dies {stay = domed} awake refl [] (λ _. regs none) left)))
 
     takes : (regs : Resume) → Wp slot Returns Never (deliver slot [] regs) (feeling cornered)
     takes regs = wp_deliver _ _ λ left. takes_in_turn regs (suc left)
@@ -272,7 +272,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
     unfolding restoreMaskThen deliverSignal Feels
     takes_after_restoring context = wp_bind _ _ (
         wp_get_modify _ λ now sees.
-          let h = sees.knows.mood in
+          let h = sees.knows.mod in
           let no_area = (task_is_plain now.kernel slot sees.scene.group).2 in
           by_option now.kernel.groupExit
             (λ (alive : now.kernel.groupExit ≡ none).
@@ -283,16 +283,16 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
               ((feeling cornered).local,
                 restores_mask (feeling cornered) sees cornered
                   (restored h.0, listed, h.2, λ _. (alone, same ∙ threatened)),
-                wp_if (looks_again slot now.kernel) _ _
+                wp_if (loks_again slot now.kernel) _ _
                   (λ _. wp_refresh now.kernel _ no_area (takes λ _. context))
                   λ never. absurd (grind_qf only (never, must))))
-            λ _ ending. (doomed.local,
+            λ _ ending. (domed.local,
               restores_mask (feeling cornered) sees dying (ap is_some ending),
-              wp_if (looks_again slot now.kernel) _ _
+              wp_if (loks_again slot now.kernel) _ _
                 (λ _.
                   wp_refresh now.kernel _ no_area
-                    (delivery_dies {stay = doomed} awake refl context))
-                λ _. exit_leaving_dies {stay = doomed} awake refl context))
+                    (delivery_dies {stay = domed} awake refl context))
+                λ _. exit_leaving_dies {stay = domed} awake refl context))
 
     cannot_leave : (kernel : State) (regs : Resume)
         → Wp slot Returns Never (deliverOrLeave slot kernel regs) (feeling cornered)
@@ -302,7 +302,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
     pub never_returns : {now : Scene setup}
         → Sees slot stay.local now
         → Feels now.world slot cornered now.kernel.current
-        → (context : UserRegs) (result : U64) (waited : Bool)
+        → (context : UserRegs) (result : U64) (waited : Bol)
         → Then slot stay now now.kernel now.events
             (Wp slot Returns Never (way_out slot context result waited now.kernel))
     unfolding exitOrDeliver deliverSignal Feels
@@ -320,17 +320,17 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup)
                     λ _.
                       wp_if (is_cut || State-mustDeliver now.kernel slot) _ _ (λ _. takes _)
                         λ never. absurd (grind_qf only (never, must)))))
-          λ _ ending. (doomed.local, learns stay sees dying (ap is_some ending),
-            way_out_dies {stay = doomed} awake refl now.kernel no_area context result waited)
+          λ _ ending. (domed.local, learns stay sees dying (ap is_some ending),
+            way_out_dies {stay = domed} awake refl now.kernel no_area context result waited)
 
 pub takes_its_signal :
     {setup : Setup} {slot : ℕ} {stay : Stay setup} {Returns : UserRegs → Stay setup → Type 0}
     → sleeps_on stay.local.task ≡ none
-    → stay.local.mood ≡ cornered
+    → stay.local.mod ≡ cornered
     → (context : UserRegs) → Wp slot Returns Never (deliverSignal slot context) stay
 unfolding deliverSignal
 takes_its_signal {slot} {stay} {Returns} awake is_cornered context =
     subst
-      (λ mood.
-        Wp slot Returns Never (deliverSignal slot context) (record stay { local.mood = mood }))
+      (λ mod.
+        Wp slot Returns Never (deliverSignal slot context) (record stay { local.mod = mod }))
       (sym is_cornered) (takes stay awake λ _. context)

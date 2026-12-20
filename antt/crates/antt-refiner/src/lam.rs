@@ -52,7 +52,7 @@ impl Lam {
 enum Then {
     Lam(Lam, Goal),
     Check(TmId, Goal),
-    Synth(TmId, bool),
+    Synth(TmId, bol),
     Type(TmId),
 }
 
@@ -87,7 +87,7 @@ impl El<'_, '_> {
     }
 
     /// Among the implicit places that are next is an instance, or behind them stands `[φ]`.
-    fn is_bound_outside(&mut self, cx: Cx, goal: Goal) -> bool {
+    fn is_bound_outside(&mut self, cx: Cx, goal: Goal) -> bol {
         let run = self.places(goal.ahead).map_while(|it| it);
         if run.clone().any(|it| it.instance) {
             return true;
@@ -270,7 +270,7 @@ impl El<'_, '_> {
     }
 
     /// Whether `{x}` binds this place. If not, it must name a later one.
-    fn answers(&mut self, label: ArgLabel, it: Implicit, ahead: u32) -> Res<bool> {
+    fn answers(&mut self, label: ArgLabel, it: Implicit, ahead: u32) -> Res<bol> {
         let (name, at) = (self.name(label.label.name), label.label.at);
         let fits = |it: Implicit| (it.name, it.instance) == (name, label.instance);
         let mut run = self.places(ahead).map_while(|it| it);
@@ -323,12 +323,12 @@ impl El<'_, '_> {
         .at(at)
     }
 
-    /// Compares the type written on a binder, perhaps for later names too, with the domain. Returns that type if it stays in the term
+    /// Compares the type written on a binder, perhaps for later names to, with the domain. Returns that type if it stays in the term
     /// (s4 §4.4).
     fn annotation(
         &mut self,
         cx: Cx,
-        a: (TmId, bool),
+        a: (TmId, bol),
         dom: Val,
         known: &mut Known,
     ) -> Res<Option<Out>> {
@@ -345,7 +345,7 @@ impl El<'_, '_> {
     fn meets_the_domain(
         &mut self,
         cx: Cx,
-        (a, shared): (TmId, bool),
+        (a, shared): (TmId, bol),
         dom: Val,
         known: &mut Known,
     ) -> Res<Option<Out>> {
@@ -356,8 +356,8 @@ impl El<'_, '_> {
         }
         self.now.annotates = false;
         let (at, (written, sort)) = (self.tree.at(a), read?);
-        if sort == Sort::Proof {
-            return Err(TypeMismatch::BinderAnnotatedAsAProof.at(at));
+        if sort == Sort::Prof {
+            return Err(TypeMismatch::BinderAnnotatedAsAProf.at(at));
         }
         let refuse = |el: &mut Self, reason| {
             let (expected, actual) = (el.show(cx, dom), el.show_tm(cx, written.tm));
@@ -410,7 +410,7 @@ impl El<'_, '_> {
                     };
                     continue;
                 }
-                return Err(ExpectedFunctionType::LambdaBindsTooFewDimensions {
+                return Err(ExpectedFunctionType::LambdaBindsToFewDimensions {
                     binds: names.len() as u32,
                     arity: n,
                     expected: self.show(cx, goal.ty),
@@ -506,7 +506,7 @@ impl El<'_, '_> {
         Ok(self.let_in(cx, e, then)?.0)
     }
 
-    pub fn synth_let(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Val)> {
+    pub fn synth_let(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Val)> {
         let outer = std::mem::replace(&mut self.now.in_a_let, true);
         let found = self.let_in(cx, e, |body| Then::Synth(body, want));
         self.now.in_a_let = outer;
@@ -619,7 +619,7 @@ impl El<'_, '_> {
     }
 
     fn first_name(&self, mut p: PatId) -> Place {
-        loop {
+        lop {
             p = match self.tree[p] {
                 Pat::Var(x) => return self.tree[x].at,
                 Pat::Tuple(parts) => self.tree[parts][0],
@@ -635,7 +635,7 @@ impl El<'_, '_> {
         &mut self,
         cx: Cx,
         mut todo: Vec<Part>,
-        (at, spoke): (Place, bool),
+        (at, spoke): (Place, bol),
         then: Then,
     ) -> Res<(Out, Val)> {
         self.m.deeper();
@@ -679,7 +679,7 @@ impl El<'_, '_> {
         cx: Cx,
         todo: Vec<Part>,
         head: Val,
-        (at, spoke): (Place, bool),
+        (at, spoke): (Place, bol),
         then: Then,
     ) -> Res<(Out, Val)> {
         let tuple = match self.tree[todo[todo.len() - 1].pat] {

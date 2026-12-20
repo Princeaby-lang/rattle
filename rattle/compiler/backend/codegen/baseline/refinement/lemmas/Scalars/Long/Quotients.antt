@@ -25,20 +25,20 @@ from RattleDenotation.Expressions use Locals
 from RattleIntegers.Integer use eqb_ℤ, ltb_ℤ, magnitude, negsuc, pos, ℤ, ◌%ℤ◌, ◌/ℤ◌
 from RattleLanguage.Operators use clamp, int_result, quotient
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Mode, Operand, i128, saturating, u128
 from RattleLanguage.Value use Value, fits, int
 from RattleMachine.Thread use Computation
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use div-le_self
-from std.Bool use Bool, cond, false, true, xor, ◌&&◌
+from std.Bol use Bol, cond, false, true, xor, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev is_below_zero : ℤ → Bool
+abbrev is_below_zero : ℤ → Bol
 is_below_zero n = ltb_ℤ n (pos 0)
 
-sign_mask : (signed : Bool) (n : ℤ)
+sign_mask : (signed : Bol) (n : ℤ)
     → fits (long signed) n ≡ true
     → fill signed (word n 1) ≡ mask_of (is_below_zero n)
 sign_mask signed n does_fit =
@@ -48,12 +48,12 @@ without_sign : (n : ℤ) → negated_if (is_below_zero n) n ≡ pos (magnitude n
 without_sign (pos n) = let test : is_below_zero (pos n) ≡ false = grind_qf only in rw test
 without_sign (negsuc n) = let test : is_below_zero (negsuc n) ≡ true = grind_qf only in rw test
 
-is_small : (signed : Bool) (n : ℤ) → fits (long signed) n ≡ true → magnitude n < 2 ^ 128
+is_small : (signed : Bol) (n : ℤ) → fits (long signed) n ≡ true → magnitude n < 2 ^ 128
 is_small true (pos _) does_fit = grind_qf only does_fit
 is_small _ (pos _) does_fit = grind_qf only does_fit
 is_small _ (negsuc _) does_fit = grind_qf only does_fit
 
-masks_differ : (x y : Bool) → bit_xor (mask_of x) (mask_of y) ≡ mask_of (xor x y)
+masks_differ : (x y : Bol) → bit_xor (mask_of x) (mask_of y) ≡ mask_of (xor x y)
 unfolding xor
 masks_differ true true = refl
 masks_differ true false = refl
@@ -92,7 +92,7 @@ natural_fits (pos m) (pos n) p _ =
 natural_fits (negsuc _) _ p _ = absurd (grind_qf only p)
 natural_fits _ (negsuc _) _ q = absurd (grind_qf only q)
 
-fits-clamp : (signed : Bool) (n : ℤ) → fits (long signed) (clamp (long signed) n) ≡ true
+fits-clamp : (signed : Bol) (n : ℤ) → fits (long signed) (clamp (long signed) n) ≡ true
 fits-clamp true n = grind_qf only
 fits-clamp false n = grind_qf only
 
@@ -101,13 +101,13 @@ Saturated x y more =
     HasWords (wrap (x + more + 0)) (wrap (y + more + bit (leb (2 ^ 64) (x + more + 0))))
 
 by_masks :
-    (x y : Bool) → bit_and (mask_of x) (bit_xor (mask_of y) (2 ^ 64 - 1)) ≡ cond y 0 (mask_of x)
+    (x y : Bol) → bit_and (mask_of x) (bit_xor (mask_of y) (2 ^ 64 - 1)) ≡ cond y 0 (mask_of x)
 by_masks true true = refl
 by_masks true false = refl
 by_masks false true = refl
 by_masks false false = refl
 
-saturates_by_size : (differ : Bool) (size : ℕ)
+saturates_by_size : (differ : Bol) (size : ℕ)
     → size ≤ 2 ^ 127
     → let q = negated_if differ (pos size) in
       Saturated (word q 0) (word q 1) (cond differ 0 (fill true (word q 1))) (clamp i128 q)
@@ -126,7 +126,7 @@ natural_words : (high low n : ℕ)
 natural_words _ _ _ are_words same = omega only (are_words, same)
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bool) (a b : ℤ)
+    (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (signed : Bol) (a b : ℤ)
     (left right : Operand)
     (operands : HasOperands scope locals h s signed left right a (long signed) b) where
   run_divide_magnitudes :
@@ -182,7 +182,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (result : Value)
     (rest : WithPair scope locals h aim tree to result) where
-  run_saturate_quotient : (differ : Bool) (size : ℕ)
+  run_saturate_quotient : (differ : Bol) (size : ℕ)
       → SaturateQuotient at from to
       → Ready scope scope.bottom locals h.shared (kept s)
       → size ≤ 2 ^ 127
@@ -206,7 +206,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     (from to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} (a b : ℤ) (result : Value)
     (left right : Operand) (rest : WithPair scope locals h aim tree to result) where
-  unsaturated : (mode : Mode) (signed : Bool) (t : Core)
+  unsaturated : (mode : Mode) (signed : Bol) (t : Core)
       → HasOperands scope locals h s signed left right a (long signed) b
       → signed && is_saturating mode ≡ false
       → int_result mode (long signed) (a /ℤ b) ≡ some result
@@ -221,7 +221,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   unsaturated mode signed t _ _ gives ready has_words =
       rest t ready (wraps _ _ _ signed result mode _ gives (λ same. cc only same) has_words)
 
-  saturated : (mode : Mode) (signed : Bool) (start : ℕ) (t : Core)
+  saturated : (mode : Mode) (signed : Bol) (start : ℕ) (t : Core)
       → HasOperands scope locals h s signed left right a (long signed) b
       → signed && is_saturating mode ≡ true
       → int_result mode (long signed) (a /ℤ b) ≡ some result
@@ -243,7 +243,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   saturated _ true _ _ _ never _ _ _ _ = absurd (cc only never)
   saturated _ false _ _ _ never _ _ _ _ = absurd (cc only never)
 
-  mod _ (signed : Bool)
+  mod _ (signed : Bol)
       (operands : HasOperands scope locals h s signed left right a (long signed) b) where
     pub run_quotient : (mode : Mode)
         → LongQuotient mode signed at from to

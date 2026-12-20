@@ -47,20 +47,20 @@ grown inner = [ node 2 [ node inner leaves ], node 3 [] ]
 after_pushing {𝓁} : (known : main-at-at_mut-requires {𝓁})
     → (known.fields_of-tree.value ≡ 1) × (known.borrow-push-2.new ≡ leaves)
 after_pushing known =
-    let root = fields_are known.fields_of-tree known.new-tree.ensures.value in
-    let one = known.push.ensures.value ∙ λ i. root.1 i ++ [ known.new.ensures.value i ] in
-    (root.0, known.push-2.ensures.value ∙ λ i. one i ++ [ known.new-2.ensures.value i ])
+    let rot = fields_are known.fields_of-tree known.new-tree.ensures.value in
+    let one = known.push.ensures.value ∙ λ i. rot.1 i ++ [ known.new.ensures.value i ] in
+    (rot.0, known.push-2.ensures.value ∙ λ i. one i ++ [ known.new-2.ensures.value i ])
 
 after_growing {𝓁} : (known : main-at-at_mut-2-requires {𝓁})
     → node known.fields_of-tree.value known.borrow-at_mut.new ≡ node 1 (grown 1)
 after_growing known =
-    let root = after_pushing known.at-at_mut-requires in
-    let subtree = known.clone-subtree.ensures.value ∙ λ i. node (root.0 i) (root.1 i) in
-    let child = fields_are known.fields_of-value (first_child root.1 known.at_mut.ensures.is_element) in
+    let rot = after_pushing known.at-at_mut-requires in
+    let subtree = known.clone-subtree.ensures.value ∙ λ i. node (rot.0 i) (rot.1 i) in
+    let child = fields_are known.fields_of-value (first_child rot.1 known.at_mut.ensures.is_element) in
     let pushed = known.push-3.ensures.value ∙ λ i. child.1 i ++ [ subtree i ] in
     let new_child = known.end-value ∙ λ i. node (child.0 i) (pushed i) in
-    let all = known.at_mut.ensures.writes_back ∙ λ i. set (root.1 i) 0 (new_child i) in
-    λ i. node (root.0 i) (all i)
+    let all = known.at_mut.ensures.writes_back ∙ λ i. set (rot.1 i) 0 (new_child i) in
+    λ i. node (rot.0 i) (all i)
 
 after_copying {𝓁} : (known : main-at-at_mut-2-requires {𝓁})
     → (known.fields_of-copy.value ≡ 1) × (known.fields_of-copy.children ≡ grown 1)
@@ -75,14 +75,14 @@ sums {𝓁} : (known : main-at-sum-requires {𝓁})
     → (sum (node known.fields_of-tree.value known.borrow-at_mut.new) ≡ 12)
       × (sum (node known.fields_of-copy.value known.borrow-at_mut-2.new) ≡ 21)
 sums known =
-    let root = after_copying known.at-at_mut-2-requires in
+    let rot = after_copying known.at-at_mut-2-requires in
     let child = in_the_copy known.at-at_mut-3-requires in
     let inner = fields_are known.fields_of-value-3 (first_child child.1 known.at_mut-3.ensures.is_element) in
     let new_inner = known.end-value-2 ∙ ap (node 10) inner.1 in
     let below = known.at_mut-3.ensures.writes_back ∙ λ i. set (child.1 i) 0 (new_inner i) in
     let new_child = known.end-value-3 ∙ λ i. node (child.0 i) (below i) in
-    let all = known.at_mut-2.ensures.writes_back ∙ λ i. set (root.1 i) 0 (new_child i) in
-    (ap sum (after_growing known.at-at_mut-2-requires), λ i. sum (node (root.0 i) (all i)))
+    let all = known.at_mut-2.ensures.writes_back ∙ λ i. set (rot.1 i) 0 (new_child i) in
+    (ap sum (after_growing known.at-at_mut-2-requires), λ i. sum (node (rot.0 i) (all i)))
 
 both_sums {𝓁} : (known : main-at-overflow_add-result {𝓁}) → known.sum.result + known.sum-2.result ≡ 33
 both_sums known =

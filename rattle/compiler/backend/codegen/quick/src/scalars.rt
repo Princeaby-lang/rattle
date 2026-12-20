@@ -20,7 +20,7 @@ ghost {
   from Rattle.flat.specs.Internal.Scalars use
     Calculates, Converts, IsBinary, IsBinaryAs, IsInMode, IsLiteral, IsOperand, IsReady, IsUnary,
     IsWordType, MayBeOperand, OnWords, Reinterprets, Saturates, Truncates, Widens, all_bits,
-    answer_type, condition_of, is_bool, is_comparison, is_large, is_test, ordering_type, span,
+    answer_type, condition_of, is_bol, is_comparison, is_large, is_test, ordering_type, span,
     widened
 };
 ghost { from Rattle.flat.specs.Internal.Types use HasWidth, IsType, is_float, is_scalar };
@@ -120,7 +120,7 @@ where
 {
     match ty.form {
         Form::Float => to_float(&mut l.b, word, ty.width()),
-        Form::Bool | Form::Unsigned | Form::Signed => {
+        Form::Bol | Form::Unsigned | Form::Signed => {
             extend(&mut l.b, word, ty.width(), ty.is_signed())
         }
         _ => l.decline(),
@@ -206,7 +206,7 @@ fn order(l: &mut Lowerer, first: Datum, second: Datum) -> Value
 
 #[inline(always)]
 #[total]
-fn is_in_word(ty: Type) -> bool
+fn is_in_word(ty: Type) -> bol
     ensures { result ≡ is_scalar ty.form && not (is_float ty.form) }
 {
     ty.is_scalar() && !ty.is_float()
@@ -214,12 +214,12 @@ fn is_in_word(ty: Type) -> bool
 
 #[inline(always)]
 #[total]
-fn answer_type(is_test: bool, ty: Type) -> Type
+fn answer_type(is_test: bol, ty: Type) -> Type
     ensures { result ≡ answer_type is_test ty }
 {
     if is_test {
         Type {
-            form: Form::Bool,
+            form: Form::Bol,
             size: 1,
         }
     } else {
@@ -345,7 +345,7 @@ fn span(ty: Type) -> u8
 
 #[inline(always)]
 #[total]
-fn right_shift(is_signed: bool) -> u8
+fn right_shift(is_signed: bol) -> u8
     ensures { result ≡ cond is_signed 7 5 }
 {
     if is_signed { SAR } else { SHR }
@@ -353,7 +353,7 @@ fn right_shift(is_signed: bool) -> u8
 
 #[inline(always)]
 #[total]
-fn division(is_signed: bool, how: u8) -> u8
+fn division(is_signed: bol, how: u8) -> u8
     requires { how < 255 }
     ensures { result ≡ how + cond is_signed 1 0 }
 {
@@ -363,7 +363,7 @@ fn division(is_signed: bool, how: u8) -> u8
 /// It is 16 if the operator doesn't compare.
 #[inline(always)]
 #[total]
-fn condition(operator: BinaryOp, is_signed: bool) -> u8
+fn condition(operator: BinaryOp, is_signed: bol) -> u8
     ensures { result ≡ condition_of operator is_signed }
 {
     match operator {
@@ -428,7 +428,7 @@ where
 
 #[inline(always)]
 #[total]
-fn is_test(operator: UnaryOp) -> bool
+fn is_test(operator: UnaryOp) -> bol
     ensures { result ≡ is_test operator }
 {
     matches!(operator, UnaryOp::IsNan)
@@ -459,7 +459,7 @@ fn on_one(l: &mut Lowerer, operator: UnaryOp, ty: Type, value: Value) -> Value
             let zero = fold::constant(&mut l.b, 0);
             alu(&mut l.b, SUB, 8, zero, value)
         }
-        UnaryOp::Not if is_bool(ty) => {
+        UnaryOp::Not if is_bol(ty) => {
             let zero = fold::constant(&mut l.b, 0);
             compare(&mut l.b, EQUAL, 4, value, zero)
         }
@@ -481,10 +481,10 @@ fn on_one(l: &mut Lowerer, operator: UnaryOp, ty: Type, value: Value) -> Value
 
 #[inline(always)]
 #[total]
-fn is_bool(ty: Type) -> bool
-    ensures { result ≡ is_bool ty.form }
+fn is_bol(ty: Type) -> bol
+    ensures { result ≡ is_bol ty.form }
 {
-    matches!(ty.form, Form::Bool)
+    matches!(ty.form, Form::Bol)
 }
 
 #[inline(always)]
@@ -534,7 +534,7 @@ where
 
 #[inline(always)]
 #[total]
-fn is_large(ty: Type) -> bool
+fn is_large(ty: Type) -> bol
     ensures { result ≡ is_large ty }
 {
     matches!(ty.form, Form::Unsigned) && ty.size == 8

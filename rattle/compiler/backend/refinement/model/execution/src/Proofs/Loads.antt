@@ -9,20 +9,20 @@ from RattleLemmas.Memory use load_bytes
 from RattleX86Execution.Environment use CanPage, Environment, HasBytes, Permits, place_of, places_of
 from RattleX86Execution.Pieces use
     Covers, IsPiece, Span, also, in_range, nothing, place_from, whole_span
-from RattleX86Execution.Proofs.Places use
+from RattleX86Execution.Profs.Places use
     Permits-IsReadable, load_bytes_from_places, places_of_from_start
-from RattleX86Execution.Proofs.Sharing use
+from RattleX86Execution.Profs.Sharing use
     Becomes_refl, Finds-ret, FromNowOn-read_only, SharedWp-Finds, SharedWp_weaken
-from RattleX86Execution.Proofs.Tearing use
+from RattleX86Execution.Profs.Tearing use
     Covers-append, Covers_congr, Finds-linearPieces, Finds-shuffle, Finds-split
 from RattleX86Execution.Sharing use Finds, asks, read_only
 from RattleX86Execution.User use user_access
-from RattleX86Words.Proofs.Bits use
+from RattleX86Words.Profs.Bits use
     bit-lane, bit-ofNat, bit-or, bit-shl, bit-zero, bit-zext, same_bits
-from RattleX86Words.Proofs.Lanes use eq-ofLanes
-from RattleX86Words.Proofs.Lists use
+from RattleX86Words.Profs.Lanes use eq-ofLanes
+from RattleX86Words.Profs.Lists use
     Every-map, length-map, length-range', map-range'_alike, range'_bounds
-from RattleX86Words.Proofs.Sizes use Size-bits_bounds
+from RattleX86Words.Profs.Sizes use Size-bits_bounds
 from X86.Base.Address use Contents, Contents-read, PAddr
 from X86.Base.Bits use Bits, Byte, bit, ofBytes, ofLanes, ofList, ofNat, toNat
 use X86.Base.Size as Sizes
@@ -30,7 +30,7 @@ from X86.Base.Size use Size
 use X86.Base.Table
 from X86.Config.Choice use Choice
 from X86.Config.Config use CpuModel
-from X86.Init use Bool, List, false, ◌&&◌, ◌|||◌, ◌||◌
+from X86.Init use Bol, List, false, ◌&&◌, ◌|||◌, ◌||◌
 use X86.Machine.Prog
 from X86.Machine.Prog use Prog
 from X86.Sem.Physical use
@@ -39,7 +39,7 @@ from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt
 from X86.Std.List use flatten, foldl, foldr, map, range, range'
 from native.Bits use test_bit, test_bit-div-two-pow, test_bit-mod-two-pow, zero-test_bit
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt, mod-lt, mul-add-mod_self_right, suc-mul
 from std.Path use ap, refl, ◌≡◌
 
@@ -78,7 +78,7 @@ mod _ (memory : Contents) (place_at : ℕ → PAddr) where
         rw others at (test_bit-div-two-pow 8 value (i - 8)),
         test_bit-load_bytes count (suc first) (i - 8))
 
-  abbrev bit_among : (wanted : ℕ → Bool) (i : ℕ) → Bool
+  abbrev bit_among : (wanted : ℕ → Bol) (i : ℕ) → Bol
   bit_among wanted i = wanted (i / 8) && test_bit (byte_at (i / 8)) (i % 8)
 
   mod _ {env : Environment} {size : ℕ} (width : ℕ)
@@ -107,7 +107,7 @@ mod _ (memory : Contents) (place_at : ℕ → PAddr) where
         (loads : (item : A) (span : Span size)
           → StandsFor item span
           → LoadsSpan (load_item item) span) where
-      Finds-mapM_loads : {items : List A} {wanted : ℕ → Bool}
+      Finds-mapM_loads : {items : List A} {wanted : ℕ → Bol}
           → Covers size StandsFor items wanted
           → Finds env read_only memory (Prog.mapM load_item items) λ values.
             (start : Bits width) (i : ℕ)

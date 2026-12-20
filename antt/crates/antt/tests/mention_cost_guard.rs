@@ -12,7 +12,7 @@
 //! Tₖ₋₁ A B`, whose normal form doubles per level, standing as the type of an argument BESIDE a
 //! match (`s`: the Σ itself; `u`: inside a `List`, a data-typed entry the pinned set must not
 //! read the parameters of). Measured: 600 and 706 elaboration steps at every k
-//! (kernel 214 / 254) where the exact test took 913 / 5,713 / 328,273 at k = 4 / 8 / 14. The
+//! (kernel 214 / 254) where the exact test tok 913 / 5,713 / 328,273 at k = 4 / 8 / 14. The
 //! guard checks k = 4, 8, 12: the counts must not grow with k (slack for small drift), and k = 12
 //! must stay under a bound twenty times today's — the old growth was ×4 per two levels.
 

@@ -15,28 +15,28 @@ from RattleMemory.Memory use ThreadId
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Fold use Decreases
 from RattleSep.Measure use Finite, all_smaller, measure_finite
-from RattleSep.Proofs.Fold use falls_decreases, total_may_call, total_measure
-from RattleSep.Proofs.Leads {𝓁} use leads_either
-from RattleSep.Proofs.Rule {𝓁} use entered
-from RattleSep.Proofs.Solution use root-interp_calls
-from RattleSep.Proofs.Weaken {𝓁} use claims_less_than_callee
-from RattleSep.Triple {𝓁} use choose_rule
+from RattleSep.Profs.Fold use falls_decreases, total_may_call, total_measure
+from RattleSep.Profs.Leads {𝓁} use leads_either
+from RattleSep.Profs.Rule {𝓁} use entered
+from RattleSep.Profs.Solution use rot-interp_calls
+from RattleSep.Profs.Weaken {𝓁} use claims_less_than_callee
+from RattleSep.Triple {𝓁} use chose_rule
 from RattleSep.Triple.Closed {𝓁} use Satisfies, as_code, with_no_call
 from RattleSep.Triple.Predicates use solution
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, along, applied, assoc, assoc', choosing₁, comm, first, for_each_beside₁, itself, mono,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    alone, along, applied, assoc, assoc', chosing₁, comm, first, for_each_beside₁, itself, mono,
     ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepLeads {𝓁} use Matched, image, implies, leads_from, leads_to, translate
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepTriple {𝓁} use tree_rule_weaker
-from RattleSpecs.Proofs.SepWeaken {𝓁} use claims_as_much
-from RattleSpecs.Termination use interp_calls, interp_root
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepLeads {𝓁} use Matched, image, implies, leads_from, leads_to, translate
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, for_all, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepTriple {𝓁} use tree_rule_weaker
+from RattleSpecs.Profs.SepWeaken {𝓁} use claims_as_much
+from RattleSpecs.Termination use interp_calls, interp_rot
 from RattleSpecs.Weakening {𝓁} use ClaimsLess
-from RattleTrees.Proofs.Tree use root-bind, root-generate, root-node, root_injective
+from RattleTrees.Profs.Tree use rot-bind, rot-generate, rot-node, rot_injective
 from RattleTrees.Tree use
-    Node, Tree, choose, fault, fin, graft, map_children, node, op, pure, ret, root,
+    Node, Tree, chose, fault, fin, graft, map_children, node, op, pure, ret, rot,
     ◌>>=◌ as then_run, ◌⊕◌
 from RattleTriples.Fold use CanCall, Fold, IsTotal
 from RattleTriples.Leading {𝓁} use Leads, System, by_cases
@@ -48,22 +48,22 @@ from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev Root : Type 0
-Root = Node (Op ⊕ Call) Value (Code Value)
+abbrev Rot : Type 0
+Rot = Node (Op ⊕ Call) Value (Code Value)
 
 mod _ (program : Program) where
   abbrev inlined : Code Value → Code Value
   inlined t = as_code (interp_calls program t)
 
-  abbrev inlined_root : Root → Root
-  inlined_root n = map_children inlined (with_no_call (interp_root program n))
+  abbrev inlined_rot : Rot → Rot
+  inlined_rot n = map_children inlined (with_no_call (interp_rot program n))
 
-  root-inlined : (t : Code Value) → root (inlined t) ≡ inlined_root (root t)
+  rot-inlined : (t : Code Value) → rot (inlined t) ≡ inlined_rot (rot t)
   unfolding as_code
-  root-inlined t =
-      root-generate (λ (u : Tree Op Value). with_no_call (root u)) (interp_calls program t)
-      ∙ ap (λ n. map_children as_code (with_no_call n)) (root-interp_calls program t)
-      ∙ both (interp_root program (root t))
+  rot-inlined t =
+      rot-generate (λ (u : Tree Op Value). with_no_call (rot u)) (interp_calls program t)
+      ∙ ap (λ n. map_children as_code (with_no_call n)) (rot-interp_calls program t)
+      ∙ both (interp_rot program (rot t))
     where
       both : (n : Node Op Value (Code Value))
           → map_children as_code (with_no_call (map_children (interp_calls program) n))
@@ -104,15 +104,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   on_return : (v : Value) (k : Value → Code Value) → inlined program (k v) ≡ within (pure v) k
   on_return v k = ap (inlined program) (
-      root_injective (sym (
-        root-bind (pure v) k ∙ ap (graft (λ x. root (k x)) λ u. then_run u k) (root-node (ret v)))))
+      rot_injective (sym (
+        rot-bind (pure v) k ∙ ap (graft (λ x. rot (k x)) λ u. then_run u k) (rot-node (ret v)))))
 
   has_returned :
       (v : Value) → post_of outermost v ⊢ at_return (post_of outermost) (inlined program (pure v))
-  has_returned v = choosing _ v (
-      give (root_injective (
-        root-node (ret v)
-        ∙ sym (root-inlined program (pure v) ∙ ap (inlined_root program) (root-node (ret v))))))
+  has_returned v = chosing _ v (
+      give (rot_injective (
+        rot-node (ret v)
+        ∙ sym (rot-inlined program (pure v) ∙ ap (inlined_rot program) (rot-node (ret v))))))
 
   -- ---- One step of a body is one step of the whole tree, within the body or into a callee.
 
@@ -127,15 +127,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       (enters : (c : Calling (fold_of a))
         → L.pre me c.0.0 c.0.1 ∗ after_call c.0 c.1 I ∗ F
           ⊢ Next (within (enter program c.0.0) λ v. then_run (c.1 v) k)) where
-    at_node : (n : Root)
+    at_node : (n : Rot)
         → tree_rule (claim_of a) I n ∗ F
           ⊢ tree_rule
               (claim_of outermost)
               Next
-              (inlined_root program (graft (λ v. root (k v)) (λ u. then_run u k) n))
+              (inlined_rot program (graft (λ v. rot (k v)) (λ u. then_run u k) n))
     at_node (ret _) = first _ ⨾ anything
     at_node fault = first _
-    at_node (choose arity next) = for_all λ c. mono (picking _ c) itself ⨾ goes_on (next c)
+    at_node (chose arity next) = for_all λ c. mono (picking _ c) itself ⨾ goes_on (next c)
     at_node (op (inl o) next) =
         tree_rule_weaker me less I (λ t. Next (within t k)) F goes_on (op (inl o) next)
     at_node (op (inr i) next) = for_all λ _. for_each_beside _ _ λ _. for_each_beside₁ _ _ λ z.
@@ -145,16 +145,16 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     inlined_step :
         (t : Code Value) → (system_of a).rule I t ∗ F ⊢ (system_of outermost).rule Next (within t k)
     inlined_step t =
-        at_node (root t)
+        at_node (rot t)
         ⨾ along (tree_rule (claim_of outermost) Next)
-            (sym (root-inlined program (then_run t k) ∙ ap (inlined_root program) (root-bind t k)))
+            (sym (rot-inlined program (then_run t k) ∙ ap (inlined_rot program) (rot-bind t k)))
 
   abbrev ClosedBody : Type (𝓁 + 2)
   ClosedBody =
       Triple (claim_of outermost) (L.pre me outermost.0 outermost.1)
         (within (enter program outermost.0) pure) (post_of outermost)
 
-  -- ---- Total code. Each callee's proof goes in place of its call, by induction on the measure.
+  -- ---- Total code. Each callee's prof goes in place of its call, by induction on the measure.
 
   abbrev Inlines : Active → Type (𝓁 + 2)
   Inlines a =
@@ -172,7 +172,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   inlines total a callees less k F =
       let link = λ (t u : Code Value). given (within t k ≡ u) F in
       let into : (I : Trees) (t : Code Value) → I t ∗ F ⊢ image link I (within t k) =
-        λ I t. choosing _ t (mono itself (give refl)) in
+        λ I t. chosing _ t (mono itself (give refl)) in
       let matched : (I : Trees) → Matched me (system_of a) (system_of outermost) link I = λ I.
         let fold = fold_of a in
         let Entered = λ (c : Calling fold).
@@ -187,7 +187,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               ⨾ for_each_beside _ _ λ is.
                 comm _ _
                 ⨾ inlined_step a less k F I Next (λ x. into I x ⨾ on_left _)
-                    (λ c. choosing₁ _ c (give refl) ⨾ on_right _) t
+                    (λ c. chosing₁ _ c (give refl) ⨾ on_right _) t
                 ⨾ along ((system_of outermost).rule Next) is;
           rest = leads_either (implies _ _ λ u. itself) (
               by_cases InCallee (image link I) (Calling fold) Entered (λ u. itself)
@@ -203,15 +203,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       ⨾ into I (c.1 v)
                       ⨾ along (image link I) is);
         } in
-      leads_from _ (λ u. for_each λ is. choosing _ (enter program a.0) (mono (give refl) (give is)))
+      leads_from _ (λ u. for_each λ is. chosing _ (enter program a.0) (mono (give refl) (give is)))
         (leads_to _
           (translate (system_of a) (system_of outermost) link (λ partly h. partly (less.is_total h))
             (λ j. j.lower) matched _ _ (meets a.0 a.1).leads)
           λ u. for_each λ t. for_each_beside _ _ λ v. for_each_beside _ _ λ returns.
             comm _ _
             ⨾ for_each_beside _ _ λ is.
-              choosing _ v
-                (choosing _ (on_return v k ∙ ap (λ x. within x k) returns ∙ is) (comm _ _)))
+              chosing _ v
+                (chosing _ (on_return v k ∙ ap (λ x. within x k) returns ∙ is) (comm _ _)))
 
   smaller : (m : Measure) (o : Option Measure)
       → Decreases (some m) o
@@ -233,7 +233,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   closed_body total = record {
     leads =
         let (m, e) = total_measure (fold_of outermost) total in
-        leads_from _ (λ u. for_each λ is. choosing _ is alone)
+        leads_from _ (λ u. for_each λ is. chosing _ is alone)
           (leads_to _
             (inlines_by total m (measure_finite m) outermost e (claims_as_much _) pure emp)
             λ u. for_each λ v.
@@ -249,13 +249,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (solution program outermost.0)
   closing is_total =
       let body = inlined program (then_run (enter program outermost.0) pure) in
-      let call_node : Root = op (inr outermost.0) pure in
-      let one_step : node (choose (fin 0) λ _. body) ≡ inlined program (node call_node) =
-        root_injective (
-          root-node (choose (fin 0) λ _. body)
+      let call_node : Rot = op (inr outermost.0) pure in
+      let one_step : node (chose (fin 0) λ _. body) ≡ inlined program (node call_node) =
+        rot_injective (
+          rot-node (chose (fin 0) λ _. body)
           ∙ sym (
-              root-inlined program (node call_node)
-              ∙ ap (inlined_root program) (root-node call_node))) in
+              rot-inlined program (node call_node)
+              ∙ ap (inlined_rot program) (rot-node call_node))) in
       subst
         (λ t. Triple (claim_of outermost) (L.pre me outermost.0 outermost.1) t (post_of outermost))
-        one_step (choose_rule (fin 0) (λ _. body) λ _. closed_body is_total)
+        one_step (chose_rule (fin 0) (λ _. body) λ _. closed_body is_total)

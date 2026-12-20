@@ -27,23 +27,23 @@ use X86.Encode.Operands.RmField.{mem, reg, vsib}
 use X86.Encode.Prefixes
 use X86.Encode.SimdField as EncSimdField
 use X86.Init.{
-  Bool, List, Option, [], addBits, addNat, divBits, divNat, eqBits, eqBool, eqFin, eqList, eqNat,
+  Bol, List, Option, [], addBits, addNat, divBits, divNat, eqBits, eqBol, eqFin, eqList, eqNat,
   eqOption, eqPair, false, inl, inr, modBits, modNat, mulBits, mulNat, none, refl, some, subBits,
   subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌+◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, by_cases, eq_of_beq}
-use X86.Proofs.Encode.Address.{
+use X86.Profs.Basics.{and_left, and_right, by_cases, eq_of_beq}
+use X86.Profs.Encode.Address.{
   addressParser, addressSizeOf, monad, originOf, run_addressSize, run_bind,
 }
-use X86.Proofs.Encode.PutsRule.{Puts-of, Puts-one, Reads-isRegister, Steps-ifMem, rules, sides}
-use X86.Proofs.Encode.Reads.{
+use X86.Profs.Encode.PutsRule.{Puts-of, Puts-one, Reads-isRegister, Steps-ifMem, rules, sides}
+use X86.Profs.Encode.Reads.{
   Carries, Carries-at, Ctx, Ctx-bytes, Ctx-h, Ctx-state, Ctx-stateWith, Parses, Phase, Pos,
   Pos-sawModrm, Pos-sawRm, Pos-use, Pos-uses, Puts, Reads, Reads-bind, Reads-consume, Reads-head,
   Reads-map, Reads-modrm, Reads-pure, Reads-require, Reads-state, Reads-to, eqPhase, filter_congr,
   longOnly,
 }
-use X86.Proofs.Encode.Slots
-use X86.Proofs.Encode.Slots.{RmField-bare, Slot, Slots, eqSlot, memSlots}
+use X86.Profs.Encode.Slots
+use X86.Profs.Encode.Slots.{RmField-bare, Slot, Slots, eqSlot, memSlots}
 use X86.State.Mode
 use X86.State.Regs.{Gpr, Seg, eqGpr, eqSeg}
 use X86.State.Regs.Gpr.{rbp, rsp}
@@ -61,7 +61,7 @@ abbrev pub Ctx-size : {f : Form} (c : Ctx f) → Size16Up
 Ctx-size {f} c =
     addressSizeOf c.d (Option.any (λ x. x != Mode.codeSize c.d.mode) f.operands.addressSize)
 
-eight : (a b c d e f g h : Bool)
+eight : (a b c d e f g h : Bol)
     → (a && b && c && d && e && f && g && h) ≡ true
     → (a ≡ true) × (b ≡ true) × (e ≡ true) × (f ≡ true) × (g ≡ true) × (h ≡ true)
 eight a b c d e f g h = grind_qf
@@ -103,7 +103,7 @@ module _ {f : Form} (c : Ctx f) where
       simp e
         (go usual (c.d.allSegments || ! Dialect-is64Bit c.d) f.operands.noTrack (simp e at parts.3))
     where
-      go : (u : Seg) (a n : Bool)
+      go : (u : Seg) (a n : Bol)
           → (! n
               || Option.all
                   (λ x. x == s)
@@ -163,7 +163,7 @@ Reads-address {f} {c} {p} {A} e found k = go p.phase
             (Reads-bind _ (Reads-consume x4) (Reads-bind _ Reads-size (parsed c p A found k)))))
 
 pub Reads-mem :
-    {f : Form} {c : Ctx f} {p : Pos} {origin : AddrOrigin} {disp : Bits 0x40} {sib : Bool}
+    {f : Form} {c : Ctx f} {p : Pos} {origin : AddrOrigin} {disp : Bits 0x40} {sib : Bol}
     (e : Form.rm f ≡ mem origin disp sib)
     (size : Ctx-size c ≡ Option.getD f.operands.addressSize (Mode.codeSize c.d.mode))
     → Reads c DecodeM.mem p
@@ -203,7 +203,7 @@ Carries-memory {f} {c} {s} {x} k m e n =
       ap (λ (y : Operands). y.seg) (Carries-at k Slot.seg grind_qf) ∙ e.1.0)))
 
 pub Carries-mem :
-    {f : Form} {c : Ctx f} {p : Pos} {T : Slots} {o : Operands} (a : Address) {sib : Bool}
+    {f : Form} {c : Ctx f} {p : Pos} {T : Slots} {o : Operands} (a : Address) {sib : Bol}
     (k : Carries c T o) (m : List.all memSlots (List.contains T) ≡ true)
     (e : o.addressSize ≡ some a.addressSize
       × (o.seg ≡ some a.seg × o.rm ≡ some (mem a.origin a.disp sib)))
@@ -293,7 +293,7 @@ Puts-vsib {a} = go a.addressSize
                           (Reads-to (Reads-map _ (Reads-to Reads-size x.1.1.0))
                             λ i. record a { index = index i; addressSize = s })))))))
 
-listed : (p : When → Bool) (x : When) (l : List When)
+listed : (p : When → Bol) (x : When) (l : List When)
     → List.contains l x ≡ true
     → List.all l p ≡ true
     → p x ≡ true

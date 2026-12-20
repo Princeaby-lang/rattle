@@ -26,28 +26,28 @@ from Rattle.vector.specs.View use Alike
 from Rattle.vector.types use
     rows-clamps-Held as Held, rows-clamps-saturated-Below as Below, turn-Turn as Turn
 from RattleIntegers.Integer use pos
-from RattleLemmas.Proofs.Widths use FitsSigned-to_ℤ, to_ℤ-of_ℤ, two-pow-bits
+from RattleLemmas.Profs.Widths use FitsSigned-to_ℤ, to_ℤ-of_ℤ, two-pow-bits
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use FitsSigned, Width as W, bits, bytes, of_bool, sign_place, to_ℤ
+from RattleLemmas.Widths use FitsSigned, Width as W, bits, bytes, of_bol, sign_place, to_ℤ
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-lt
-from std.Bool use Bool, beq, cond, false, not, true, true≢false, ◌||◌
+from std.Bol use Bol, beq, cond, false, not, true, true≢false, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev wrapped_of : Bool → Width → ℕ → ℕ → ℕ
+abbrev wrapped_of : Bol → Width → ℕ → ℕ → ℕ
 wrapped_of true w x y = (x + y) % 2 ^ bits (width w)
 wrapped_of false w x y = (x + 2 ^ bits (width w) - y) % 2 ^ bits (width w)
 
-abbrev slt : Width → ℕ → ℕ → Bool
+abbrev slt : Width → ℕ → ℕ → Bol
 slt w a b = compare Cond.Slt (width w) a b
 
 -- the low bits of the row's result
-wrapped_low : (adds : Bool) (w : Width) (s : Size) (a b : ℕ)
+wrapped_low : (adds : Bol) (w : Width) (s : Size) (a b : ℕ)
     → Narrower w (width_of s)
     → truncate
         (width w)
@@ -56,14 +56,14 @@ wrapped_low : (adds : Bool) (w : Width) (s : Size) (a b : ℕ)
 wrapped_low true w s a b n = low_add w s a b n
 wrapped_low false w s a b n = low_sub w s a b n
 
-end_small : (w : Width) (least : Bool) → end_at w least < 2 ^ bits (width w)
+end_small : (w : Width) (least : Bol) → end_at w least < 2 ^ bits (width w)
 end_small w true =
     let double = two-pow-bits (width w) in let some = two-pow-pos (sign_place (width w)) in omega
 end_small w false =
     let double = two-pow-bits (width w) in let some = two-pow-pos (sign_place (width w)) in omega
 
 -- what the select gives, of the low bits of its parts
-signed_value : (adds : Bool) (w : Width) (x y p q : ℕ) (a b : Bool)
+signed_value : (adds : Bol) (w : Width) (x y p q : ℕ) (a b : Bol)
     → x < 2 ^ bits (width w)
     → y < 2 ^ bits (width w)
     → truncate (width w) p ≡ wrapped_of adds w x y
@@ -82,12 +82,12 @@ signed_value false w x y p q a b hx hy at_p at_a at_b at_q =
     rw (cut_cond (width w) _ p q, at_p, at_q, at_a, at_b, zero, difference_is (width w) x y hy)
       (saturated_difference w x y hx hy)
 
-byte_is : (t : Bool) → of_bool t ≡ cond t 1 0
+byte_is : (t : Bol) → of_bol t ≡ cond t 1 0
 byte_is true = refl
 byte_is false = refl
 
 -- two flags are alike as words of any width
-flags_equal : (w : Width) (a b : Bool)
+flags_equal : (w : Width) (a b : Bol)
     → compare Cond.Eq (width w) (truncate (width w) (cond a 1 0)) (truncate (width w) (cond b 1 0))
       ≡ beq a b
 unfolding compare
@@ -109,7 +109,7 @@ flags_equal Width.W64 false true = refl
 flags_equal Width.W64 false false = refl
 
 -- the order of the wrapped result and x
-order_is : (adds : Bool) (o : Below) (ρ : Regs) (n x : ℕ)
+order_is : (adds : Bol) (o : Below) (ρ : Regs) (n x : ℕ)
     → low_of o.w ρ (cond adds o.less o.more) ≡ n
     → low_of o.w ρ (cond adds o.more o.less) ≡ x
     → below_at o ρ ≡ cond adds (slt o.w n x) (slt o.w x n)
@@ -169,14 +169,14 @@ wider_bits Width.W64 Width.W16 e = omega
 wider_bits Width.W64 Width.W32 e = omega
 wider_bits Width.W64 Width.W64 e = omega
 
-among_first : (b : Bool) → Passes (b || (false || false)) → Passes (b || false)
+among_first : (b : Bol) → Passes (b || (false || false)) → Passes (b || false)
 among_first true h = h
 among_first false h = h
 
 picked_same : (ρ : Regs) (c c' : Test) (p q : Operand)
     → test ρ c' ≡ test ρ c
     → picked ρ c p q ≡ picked ρ c' p q
-picked_same ρ c c' p q e = ap (λ (b : Bool). cond b (operand ρ p) (operand ρ q)) (sym e)
+picked_same ρ c c' p q e = ap (λ (b : Bol). cond b (operand ρ p) (operand ρ q)) (sym e)
 
 Tight-same : (h : Held) (c c' : Test) (p q : Operand) (ρ : Regs)
     → picked ρ c p q ≡ picked ρ c' p q
@@ -248,11 +248,11 @@ mod _ (f : Func) (t : Turn) where
       sym (alike area m₀ F j v low upto)
       ∙ rw (← same) (set_row f t u d' l c is area m₀ F j v low upto)
       ∙ byte_is _
-      ∙ ap (λ (z : Bool). cond z 1 0) (said area m₀ F j v low upto)
+      ∙ ap (λ (z : Bol). cond z 1 0) (said area m₀ F j v low upto)
 
   -- a select of the two ends of the range by the sign of y
   pub limit_of :
-      (a : Operand) (c : Test) (d' : Reg) (p q : Operand) (w : Width) (y : Operand) (adds : Bool)
+      (a : Operand) (c : Test) (d' : Reg) (p q : Operand) (w : Width) (y : Operand) (adds : Bol)
       (b : Below) (m n : ℕ)
       → Written f t a (Option.some (Inst.Select c d' p q))
       → BelowAlways f t c (Option.some b)
@@ -273,7 +273,7 @@ mod _ (f : Func) (t : Turn) where
 
   pub held_signed :
       (c : Test) (p q : Operand) (tw : Width) (lhs rhs : Operand) (order sign : Below) (s : Size)
-      (d' : Reg) (x y : Operand) (adds : Bool)
+      (d' : Reg) (x y : Operand) (adds : Bol)
       → c ≡ Test.Int Cond.Eq tw lhs rhs
       → FlagOf f t lhs (Option.some order)
       → FlagOf f t rhs (Option.some sign)

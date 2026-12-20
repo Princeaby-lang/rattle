@@ -7,7 +7,7 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Base.Table.{Table}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, eqBits, eqBool, eqNat, false, mulNat, none, some,
+  Bol, List, Nat, Option, [], addBits, addNat, eqBits, eqBol, eqNat, false, mulNat, none, some,
   subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{UserRegs, eqGpr}
@@ -82,7 +82,7 @@ pub record CloneArgs : Type 0 where
   pub pidfd : U64
   pub cgroup : U64
 
-abbrev pub CloneArgs-has : (c : CloneArgs) (flag : U64) → Bool
+abbrev pub CloneArgs-has : (c : CloneArgs) (flag : U64) → Bol
 CloneArgs-has c flag = has c.flags flag
 
 -- The word to clear when the child ends, or zero.
@@ -91,19 +91,19 @@ CloneArgs-clearTid c = if CloneArgs-has c CLONE_CHILD_CLEARTID then c.childTid e
 
 -- ## Threads
 
-unfoldable pub isThreadClone : (flags : U64) → Bool
+unfoldable pub isThreadClone : (flags : U64) → Bol
 isThreadClone flags =
     hasFlags flags (CLONE_VM ||| CLONE_FS ||| CLONE_FILES ||| CLONE_SIGHAND ||| CLONE_THREAD) (
       CLONE_SYSVSEM ||| CLONE_SETTLS ||| CLONE_PARENT_SETTID ||| CLONE_CHILD_SETTID
       ||| CLONE_CHILD_CLEARTID ||| CLONE_DETACHED ||| CLONE_PARENT ||| CLONE_UNTRACED ||| CLONE_IO
       ||| CLONE_PTRACE ||| CSIGNAL)
 
-unfoldable pub State-pidInUse : (x : State) (id : U64) → Bool
+unfoldable pub State-pidInUse : (x : State) (id : U64) → Bol
 State-pidInUse x id =
     List.any (State.processes x) λ y. y.pid == id || List.any y.tasks λ t. t.tid == id
 
 -- Linux may still find a thread that is ending.
-unfoldable pub State-pidKnown : (x : State) (id : U64) → Bool
+unfoldable pub State-pidKnown : (x : State) (id : U64) → Bol
 State-pidKnown x id =
     State-pidInUse x id || List.any (State.processes x) λ y. List.any y.ending λ t. t.tid == id
 
@@ -128,7 +128,7 @@ addTask i id clearTid j x =
           else List.filter (◌!= j) x.spuriouslyWoken;
     })
 
-unfoldable pub isThreadReply : OrError U64 → Bool
+unfoldable pub isThreadReply : OrError U64 → Bol
 isThreadReply (OrError.error error) = 0 <ᵇ error && error <ᵇ ERESTARTSYS
 isThreadReply (OrError.ok id) = isTaskId id
 
@@ -142,7 +142,7 @@ askThreadId = do
 
 unfoldable pub spawnThread :
     (id : U64) (admit : Nat → State → Option State) (child : UserRegs)
-    (hold : Option (State → Bool))
+    (hold : Option (State → Bol))
     → M Unit
 spawnThread id admit child hold = do
   drain
@@ -212,11 +212,11 @@ forkOptionFlags =
     ||| CLONE_NEWCGROUP ||| CLONE_NEWUTS ||| CLONE_NEWIPC ||| CLONE_NEWUSER ||| CLONE_NEWPID
     ||| CLONE_NEWNET ||| CLONE_PTRACE ||| CLONE_DETACHED ||| CLONE_INTO_CGROUP ||| CLONE_FILES
 
-unfoldable pub isForkClone : (flags : U64) → Bool
+unfoldable pub isForkClone : (flags : U64) → Bol
 isForkClone flags =
     hasFlags flags (0 # 64) (forkOptionFlags ||| CLONE_PARENT_SETTID ||| CLONE_CHILD_SETTID)
 
-unfoldable pub isVforkClone : (flags : U64) → Bool
+unfoldable pub isVforkClone : (flags : U64) → Bol
 isVforkClone flags = hasFlags flags (CLONE_VM ||| CLONE_VFORK) forkOptionFlags
 
 unfoldable pub flushSignalHandlers : (actions : Table Signo Sigaction) → Table Signo Sigaction
@@ -255,7 +255,7 @@ childGroup i id c j x =
     } in
     record x.group {
       pid = id;
-      isRoot = false;
+      isRot = false;
       threads = [ j ];
       tasks = [ task ];
       unborn = [ id ];
@@ -278,7 +278,7 @@ childGroup i id c j x =
 
 -- In the child no call is changing a page, so a guard that was changing is `lost`. Wiping removes a
 -- guard.
-unfoldable pub copyPageState : (wipe : Bool) (state : PageState) → PageState
+unfoldable pub copyPageState : (wipe : Bol) (state : PageState) → PageState
 copyPageState wipe state =
     if List.contains [ guarding, unguarding ] state then lost
     else if wipe && List.contains [ lazyFree, guard ] state then normal
@@ -377,7 +377,7 @@ startChild i flags id pidfd child = do
 -- child may find anything in them.
 unfoldable pub forkCopy :
     (i : Nat) (flags id : U64) (pidfd : NewFds) (child : (thread : Nat) → State → ProcessState)
-    (regs : UserRegs) (inModel : Bool)
+    (regs : UserRegs) (inModel : Bol)
     → M Unit
 forkCopy i flags id pidfd child regs inModel = do
   let barriers = (← get).barriers
@@ -416,7 +416,7 @@ retFromFork i u = do
   deliverSignal i u
 
 -- Linux stores to the word later than the model does, so the stack must have grown to it.
-unfoldable pub demandReached : (used : Bool) (a : U64) → M Unit
+unfoldable pub demandReached : (used : Bol) (a : U64) → M Unit
 demandReached used a = when used do demand (! MmState-mayGrowTo (← get).mm (pageOf a))
 
 -- Linux takes the number of the child and the descriptor for it after the reply, so other threads
@@ -449,10 +449,10 @@ cloneProcess scope i regs c = do
       EINVAL
   demand (isForkClone c.flags || (isVforkClone c.flags && ! (← get).inVfork))
   demandReached (CloneArgs-has c CLONE_PIDFD) c.pidfd
-  room ←
+  rom ←
       marshalArg []
         (Param.outEvenOnError 4, if CloneArgs-has c CLONE_PIDFD then c.pidfd else 0 # 64)
-  forM pinBuffer (outputs [ room ])
+  forM pinBuffer (outputs [ rom ])
   old ← getModifyState (expose i)
   let table = old.fds
   let alone = List.length old.tasks == 1
@@ -460,7 +460,7 @@ cloneProcess scope i regs c = do
   let group = if CloneArgs-has c CLONE_INTO_CGROUP then [ Marshalled-value c.cgroup ] else []
   a ←
       askClone i (if CloneArgs-has c CLONE_PIDFD then 1 else 0)
-        (Marshalled-value c.flags ∷ room ∷ group)
+        (Marshalled-value c.flags ∷ rom ∷ group)
   id ← ofWord a.result
   modifyState
       λ x. record (loseFiles x) { fds = Option.filter (λ _. ! CloneArgs-has c CLONE_FILES) x.fds }

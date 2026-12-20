@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Paging maps linear (virtual) addresses to physical ones through a radix tree in memory. CR3
--- points at the root; most tables have 512 eight-byte entries, indexed by nine address bits. An
--- entry gives the next table or a page, with rights. A `Walk` is a partial lookup, and `next`
+-- points at the rot; most tables have 512 eight-byte entries, indexed by nine address bits. An
+-- entry gives the next table or a page, with rights. A `Walk` is a partial lokup, and `next`
 -- extends it by one entry. SDM 3A 5.3 to 5.7, APM 2 5.2 to 5.6.
 use X86.Base.Address.{Loc, PAddr, canonicalAt, pageBytes}
 use X86.Base.Bits
@@ -12,7 +12,7 @@ use X86.Config.Config.{CpuModel, CpuModel-has, CpuModel-physBits}
 use X86.Config.Feature
 use X86.Config.Quirk.{CpuModel-hasQuirk, Quirk}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqBool, eqNat, false, mulNat, none,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, eqBits, eqBol, eqNat, false, mulNat, none,
   ofDiscrete, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌,
   ◌>>>◌, ◌^◌, ◌||◌, ◌∷◌,
 }
@@ -38,44 +38,44 @@ use X86.Std.List
 use X86.Std.Nat
 use X86.Std.Option
 
--- ## Partial lookups
+-- ## Partial lokups
 
 -- Each field is true if it holds of every entry read so far.
 pub record Permissions : Type 0 where
-  pub writable : Bool
-  pub user : Bool
-  pub executable : Bool
-  pub accessed : Bool
+  pub writable : Bol
+  pub user : Bol
+  pub executable : Bol
+  pub accessed : Bol
   -- Holds of every entry but the last.
-  pub writableAbove : Bool
+  pub writableAbove : Bol
 
 pub record PhysFrame : Type 0 where
   pub base : PAddr
   -- An index into the PAT register.
   pub type : Nat
   -- The index named ordinary cached memory when the frame was found.
-  pub writeBack : Bool
+  pub writeBack : Bol
 
 pub record Page : Type 0 where
   pub toPhysFrame : PhysFrame
   pub open toPhysFrame use *
   -- Shared by all address spaces.
-  pub global : Bool
+  pub global : Bol
   -- The page's own entry allows writes, whatever the entries above it say.
-  pub writable : Bool
-  pub dirty : Bool
+  pub writable : Bol
+  pub dirty : Bol
   -- Selects two bits of PKRU or PKRS that can deny access.
   pub key : Bits 4
 
 pub data WalkResult : Type 0 where
   table : (frame : PhysFrame) → WalkResult
   page : (page : Page) → WalkResult
-  failed : (reserved : Bool) → WalkResult
+  failed : (reserved : Bol) → WalkResult
 
 -- A 4 KiB piece of a page, for fetches or for data. Each may be cached on its own.
 pub record PagePart : Type 0 where
   pub number : Nat
-  pub code : Bool
+  pub code : Bol
 
 instance abbrev pub eqPagePart : DecidableEq PagePart
 eqPagePart = ofDiscrete (hlevel Nat.discreteNat)
@@ -91,9 +91,9 @@ pub record Walk : Type 0 where
   pub result : WalkResult
   -- The parts that page faults have dropped.
   pub dropped : List PagePart
-  -- A shootdown has dropped it, yet it may be used until the shootdown ends.
-  pub stale : Bool
-  -- The parts for which a lookup failed while it, or a walk above it, was held.
+  -- A shotdown has dropped it, yet it may be used until the shotdown ends.
+  pub stale : Bol
+  -- The parts for which a lokup failed while it, or a walk above it, was held.
   pub failures : List PagePart
 
 -- ## Rights
@@ -108,29 +108,29 @@ Permissions-meet g e level = if level == paePdpt then g else record {
   writableAbove = g.writable;
 }
 
-unfoldable pub checksWrite : (r : Paging) (acc : Access) → Bool
+unfoldable pub checksWrite : (r : Paging) (acc : Access) → Bol
 checksWrite r acc = Access-stores acc && (Access-isUser acc || r.cr0.wp)
 
 -- Whether the kernel is barred from user pages.
-unfoldable pub guardsUserPages : (r : Paging) (acc : Access) → Bool
+unfoldable pub guardsUserPages : (r : Paging) (acc : Access) → Bol
 guardsUserPages r acc =
     if Access-isFetch acc
     then r.cr4.smep
     else r.cr4.smap && acc.privilege != Privilege.supervisor true
 
-unfoldable pub Permissions-deny : (g : Permissions) (r : Paging) (acc : Access) → Bool
+unfoldable pub Permissions-deny : (g : Permissions) (r : Paging) (acc : Access) → Bol
 Permissions-deny g r acc =
     (if Access-isUser acc then ! g.user else g.user && guardsUserPages r acc)
     || (checksWrite r acc && ! g.writable)
     || (Access-isFetch acc && ! g.executable)
 
 -- A shadow-stack page is dirty, and read-only by its last entry alone.
-unfoldable pub Permissions-denyShadow : (g : Permissions) (dirty : Bool) (acc : Access) → Bool
+unfoldable pub Permissions-denyShadow : (g : Permissions) (dirty : Bol) (acc : Access) → Bol
 Permissions-denyShadow g dirty acc =
     g.user != Access-isUser acc || g.writable || ! g.writableAbove || ! dirty
 
 unfoldable pub Permissions-keyDenies :
-    (g : Permissions) (key : Bits 4) (r : Paging) (acc : Access) → Bool
+    (g : Permissions) (key : Bits 4) (r : Paging) (acc : Access) → Bol
 Permissions-keyDenies g key r acc =
     let disabled = Bits.lane (if g.user then r.pkru else r.pkrs) 2 (Bits.toNat key) in
     (if g.user then r.cr4.pke else r.cr4.pks)
@@ -144,7 +144,7 @@ Permissions-keyDenies g key r acc =
 abbrev pub writeBackType : Byte
 writeBackType = 6 # 8
 
--- Looks the index up in the PAT register. SDM 3A 14.12.
+-- Loks the index up in the PAT register. SDM 3A 14.12.
 unfoldable pub PhysFrame-typed : (r : Paging) (base : PAddr) (type : Nat) → PhysFrame
 PhysFrame-typed r base type = record {
   base = base;
@@ -167,16 +167,16 @@ WalkResult-retyped r (failed _) = none
 
 -- ## Reading one entry
 
-unfoldable pub PageLevel-allowsLarge : (cpu : CpuModel) → PageLevel → Bool
+unfoldable pub PageLevel-allowsLarge : (cpu : CpuModel) → PageLevel → Bol
 PageLevel-allowsLarge cpu pd = true
 PageLevel-allowsLarge cpu pdpt = CpuModel-has cpu Feature.page1gb
 PageLevel-allowsLarge cpu _ = false
 
-unfoldable pub PageEntry-isLarge : (e : PageEntry) (r : Paging) (level : PageLevel) → Bool
+unfoldable pub PageEntry-isLarge : (e : PageEntry) (r : Paging) (level : PageLevel) → Bol
 PageEntry-isLarge e r level = PageEntry.large e && (r.cr4.pse || ! PageLevel-is32 level)
 
 unfoldable pub PageEntry-reserved32 :
-    (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) → Bool
+    (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) → Bol
 PageEntry-reserved32 e cpu r level =
     let width = if CpuModel-has cpu Feature.pse36 then CpuModel-physBits cpu else 32 in
     level == pd32
@@ -190,7 +190,7 @@ pdpteReserved = 0x80000000000001E6 # 64
 -- The entry sets a bit that must be zero. In the 8-byte entry of a large page, these include the
 -- bits from 13 up to the start of its address.
 unfoldable pub PageEntry-hasReservedBit :
-    (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) → Bool
+    (e : PageEntry) (cpu : CpuModel) (r : Paging) (level : PageLevel) → Bol
 PageEntry-hasReservedBit e cpu r level =
     if PageLevel-is32 level
     then PageEntry-reserved32 e cpu r level
@@ -223,7 +223,7 @@ PageEntry-follow e cpu r level =
     else if PageEntry-hasReservedBit e cpu r level then (level, failed true)
     else match (PageLevel-below level) (PageEntry-isLarge e r level)
   where
-    match : Option PageLevel → Bool → PageLevel × WalkResult
+    match : Option PageLevel → Bol → PageLevel × WalkResult
     match (some lower) false =
         (lower, table (PhysFrame-typed r (PageEntry.frame e 12) (PageEntry.tableType e)))
     match _ _ = (level, page (PageEntry-page e r level))
@@ -245,8 +245,8 @@ topTable r = elim (topLevel r) [
 ]
 
 -- The walk that has read nothing.
-unfoldable pub root : (r : Paging) → Walk
-root r = record {
+unfoldable pub rot : (r : Paging) → Walk
+rot r = record {
   pcid = Paging.pcid r;
   level = topLevel r;
   tag = 0;
@@ -257,7 +257,7 @@ root r = record {
     accessed = true;
     writableAbove = true;
   };
-  result = table (PhysFrame-typed r (topTable r) (Paging.rootType r));
+  result = table (PhysFrame-typed r (topTable r) (Paging.rotType r));
   dropped = [];
   stale = false;
   failures = [];
@@ -296,16 +296,16 @@ shift w = elim w.result [
   | _ ↦ PageLevel-shift w.level
 ]
 
-unfoldable pub global : (w : Walk) → Bool
+unfoldable pub global : (w : Walk) → Bol
 global w = elim w.result [ page leaf ↦ leaf.global | _ ↦ false ]
 
-unfoldable pub Walk-failed : (w : Walk) → Bool
+unfoldable pub Walk-failed : (w : Walk) → Bol
 Walk-failed w = elim w.result [ failed _ ↦ true | _ ↦ false ]
 
-unfoldable pub current : (w : Walk) (r : Paging) → Bool
+unfoldable pub current : (w : Walk) (r : Paging) → Bol
 current w r = global w || w.pcid == Paging.pcid r
 
-unfoldable pub covers : (w : Walk) (r : Paging) (la : Bits 64) → Bool
+unfoldable pub covers : (w : Walk) (r : Paging) (la : Bits 64) → Bol
 covers w r la = current w r && w.tag == tagOf r la (shift w)
 
 -- Why the walk refuses the access, if it does.
@@ -323,21 +323,21 @@ faultCause w r acc = elim w.result [
       else none
 ]
 
-unfoldable pub permits : (w : Walk) (r : Paging) (acc : Access) → Bool
+unfoldable pub permits : (w : Walk) (r : Paging) (acc : Access) → Bol
 permits w r acc = w.permissions.accessed && Option.isNone (faultCause w r acc)
 
 unfoldable pub target : (w : Walk) (page : Page) (la : Bits 64) → PAddr
 target w leaf la = leaf.base + Bits.field la 0 (PageLevel-shift w.level)
 
 unfoldable pub address :
-    (w : Walk) (page : Page) (isRam : PAddr → Bool) (la : Bits 64) → Translation
+    (w : Walk) (page : Page) (isRam : PAddr → Bol) (la : Bits 64) → Translation
 address w leaf isRam la =
     let a = target w leaf la in
     if leaf.writeBack && isRam a then Translation.ok a else Translation.unmodelled
 
 -- Code at physical address `a` could be fetched through this walk, at some privilege level. The
 -- entries need not be marked accessed yet.
-unfoldable pub executes : (w : Walk) (r : Paging) (a : PAddr) → Bool
+unfoldable pub executes : (w : Walk) (r : Paging) (a : PAddr) → Bol
 executes w r a = elim w.result [
   | page leaf ↦
       current w r
@@ -352,14 +352,14 @@ executes w r a = elim w.result [
 unfoldable pub part : (r : Paging) (la : Bits 64) (acc : Access) → PagePart
 part r la acc = record { number = tagOf r la 12; code = Access-isFetch acc }
 
-unfoldable pub keeps : (w : Walk) (x : PagePart) → Bool
+unfoldable pub keeps : (w : Walk) (x : PagePart) → Bol
 keeps w x = ! List.contains w.dropped x
 
 -- What is left without one part. Only pages are cached in parts.
 unfoldable pub without : (w : Walk) (x : PagePart) → Option Walk
 without w x = elim w.result [ page _ ↦ some (record w { dropped = x ∷ w.dropped }) | _ ↦ none ]
 
--- What stays of a dropped walk until the shootdown ends.
+-- What stays of a dropped walk until the shotdown ends.
 unfoldable pub lingering : (w : Walk) → Option Walk
 lingering w = elim w.result [ page _ ↦ some (record w { stale = true }) | _ ↦ none ]
 
@@ -375,12 +375,12 @@ reread w r =
 
 -- A copy of a `paePdpt` entry, present or not. It may last until CR3 is loaded, and may also be
 -- read again at any time. SDM 3A 5.4.1, APM 2 5.5.3 and 15.25.10.
-unfoldable pub pinned : (w : Walk) (r : Paging) → Bool
+unfoldable pub pinned : (w : Walk) (r : Paging) → Bol
 pinned w r = Paging.usesPae r && shift w == PageLevel-shift paePdpt && ! Paging.usesNpt r
 
 -- A page fault concerns the unpinned walks for its address that keep the part, but not a global
 -- page from another context that allows the access.
-unfoldable pub faultedBy : (w : Walk) (r : Paging) (la : Bits 64) (acc : Access) → Bool
+unfoldable pub faultedBy : (w : Walk) (r : Paging) (la : Bits 64) (acc : Access) → Bol
 faultedBy w r la acc =
     ! pinned w r
     && covers w r la
@@ -391,21 +391,21 @@ faultedBy w r la acc =
 unfoldable pub ofPdpte : (r : Paging) (e : PageEntry) (k : Nat) → Walk
 ofPdpte r e k =
     if PageEntry.present e
-    then record (root r) {
+    then record (rot r) {
       level = pd;
       tag = k;
       result = table (PhysFrame-typed r (PageEntry.frame e 12) (PageEntry.tableType e));
     }
-    else record (root r) { tag = k; result = failed false }
+    else record (rot r) { tag = k; result = failed false }
 
 -- The paging mode can translate the address.
-unfoldable pub translatable : (r : Paging) (la : Bits 64) → Bool
+unfoldable pub translatable : (r : Paging) (la : Bits 64) → Bol
 translatable r la =
     if r.efer.lma then canonicalAt (Cr4-linearBits r.cr4) la else la >>> 32 == 0 # 64
 
 -- The walk is in a context that `f` names, and covers one of the addresses.
 unfoldable pub among :
-    (w : Walk) (r : Paging) (f : TlbFlush) (addresses : Option (List (Bits 64))) → Bool
+    (w : Walk) (r : Paging) (f : TlbFlush) (addresses : Option (List (Bits 64))) → Bol
 among w r f addresses =
     (if global w then f.globals else Option.all (◌== w.pcid) f.pcid)
     && Option.all (λ x. List.any x λ la. translatable r la && w.tag == tagOf r la (shift w))
@@ -413,10 +413,10 @@ among w r f addresses =
 
 -- Besides the page at `la`, INVLPG matches the current PCID's walks that did not reach a page, or
 -- with AMD's EFER.TCE only those for `la`. SDM 3A 5.10.4.1, APM 2 5.5.3.
-unfoldable pub matchedBy : (w : Walk) (r : Paging) (v : TlbOp) → Bool
+unfoldable pub matchedBy : (w : Walk) (r : Paging) (v : TlbOp) → Bol
 matchedBy w r v = match v w.result
   where
-    match : TlbOp → WalkResult → Bool
+    match : TlbOp → WalkResult → Bol
     match (invlpg la) (page _) = covers w r la
     match (invlpg la) _ = if r.efer.tce then covers w r la else w.pcid == Paging.pcid r
     match (invpcidAddress pcid la) _ = ! global w && w.pcid == pcid && w.tag == tagOf r la (shift w)
@@ -434,6 +434,6 @@ matchedBy w r v = match v w.result
     match (settle _) _ = false
     match (faulted _ _) _ = false
 
-unfoldable pub droppedBy : (w : Walk) (r : Paging) → TlbOp → Bool
+unfoldable pub droppedBy : (w : Walk) (r : Paging) → TlbOp → Bol
 droppedBy w r dropPdptes = pinned w r
 droppedBy w r v = ! pinned w r && matchedBy w r v

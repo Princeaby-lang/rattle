@@ -88,7 +88,7 @@ t4 A n = let f = mk n in ?
     );
 }
 
-/// The prints are read, and each converts with what it stood for.
+/// The prints are read, and each converts with what it stod for.
 #[test]
 fn the_print_is_read_back() {
     let c = check(

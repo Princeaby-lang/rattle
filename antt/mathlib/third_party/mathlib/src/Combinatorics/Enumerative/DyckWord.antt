@@ -11,7 +11,7 @@
 -- -1) the sequence is a lattice path from (0, 0) to (0, 2n) and the restriction requires the path
 -- to never go below the x-axis.
 --
--- This file defines Dyck words and constructs their bijection with rooted binary trees,
+-- This file defines Dyck words and constructs their bijection with roted binary trees,
 -- one consequence being that the number of Dyck words with length `2 * n` is `catalan n`.
 --
 -- ## Main definitions
@@ -23,10 +23,10 @@
 --
 -- ## Main results
 --
--- * `DyckWord.equiv_tree`: equivalence between Dyck words and rooted binary trees. See
+-- * `DyckWord.equiv_tree`: equivalence between Dyck words and roted binary trees. See
 --   `DyckWord.to_tree` and `DyckWord.of_tree` for details.
 -- * `DyckWord.equiv_trees_of_num_nodes_eq`: equivalence between Dyck words of length `2 * n` and
---   rooted binary trees with `n` internal nodes.
+--   roted binary trees with `n` internal nodes.
 -- * `DyckWord.card-DyckWord-semilength-eq-catalan`:
 --   there are `catalan n` Dyck words of length `2 * n` or semilength `n`.
 --
@@ -132,7 +132,7 @@ mod List where
   pub from mathlib.Core.Prelude.List use length
   pub from mathlib.Data.List.Basic.List use drop_last-append-get_last, length-pos_of_ne-nil
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      count, count_p, count_p-go, drop_last, find_idx, find_idx-go, head, range, range-loop, tail,
+      count, count_p, count_p-go, drop_last, find_idx, find_idx-go, head, range, range-lop, tail,
       take
 
   pub mod IsInfix where
@@ -158,7 +158,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use zero-le
 
   pub mod Iff where
@@ -188,7 +188,7 @@ pub mod DyckStep where
   instance abbrev pub inhabited : Inhabited DyckStep
   inhabited = record { default = DyckStep.U }
 
-  -- Named in analogy to `Bool.dichotomy`.
+  -- Named in analogy to `Bol.dichotomy`.
   pub dichotomy : (s : DyckStep) → s ≡ DyckStep.U ∨₁ s ≡ DyckStep.D
   dichotomy DyckStep.U = or_inl refl
   dichotomy DyckStep.D = or_inr refl
@@ -325,7 +325,7 @@ pub mod DyckWord where
   to_list-eq-nil = Iff.symm ext_iff
 
   pub to_list-ne-nil : {p : DyckWord} → p.to_list ≢ [] ↔ p ≢ 𝟘
-  to_list-ne-nil = Root.Iff.ne to_list-eq-nil
+  to_list-ne-nil = Rot.Iff.ne to_list-eq-nil
 
   pub unique_add_units-uniq : (p : AddUnits DyckWord) → p ≐ default
   unique_add_units-uniq p =
@@ -476,7 +476,7 @@ pub mod DyckWord where
                   λ hi.
                     rw (List.take_of_length-le {i = i} {l = [ DyckStep.U ]} hi, add_comm tail_d 0)
                       (add-le-add {a = 0} {b = tail_u} {c = tail_d} {d = u}
-                        (Root.zero-le {a = tail_u})
+                        (Rot.zero-le {a = tail_u})
                         (le_trans {a = tail_d} {b = List.length tail_take} {c = u}
                           (List.count-le-length {a = DyckStep.D} {l = tail_take})
                           (simp (List.length-take, min-le_iff {α = ℕ} {a = _},
@@ -635,7 +635,7 @@ pub mod DyckWord where
         (List.range (List.length p.to_list))
 
   pub first_return-zero : first_return 𝟘 ≡ 0
-  unfolding first_return List.find_idx List.find_idx-go List.range List.range-loop
+  unfolding first_return List.find_idx List.find_idx-go List.range List.range-lop
   first_return-zero = refl
 
   mod _ {p : DyckWord} (h : p ≢ 𝟘) where
@@ -1020,13 +1020,13 @@ pub mod DyckWord where
           List.IsInfix.eq_of_length (infix_of_le plq)
             (sym two-mul-semilength-eq-length ∙ ap (λ k. 2 * k) e ∙ two-mul-semilength-eq-length)))
 
-  -- Convert a Dyck word to a binary rooted tree.
+  -- Convert a Dyck word to a binary roted tree.
   --
   -- f(0) = nil. For a nonzero word find the `D` that matches the initial `U`, which has index
   -- `first_return p`, then let `x` be everything strictly between said `U` and `D`, and `y`
   -- be everything strictly after said `D`. `p ≡ nest x + y` with `x, y` (possibly empty)
   -- Dyck words. f(p) = f(x) △ f(y), where △ (defined in `mathlib.Data.Tree.Basic`) joins two
-  -- subtrees to a new root node.
+  -- subtrees to a new rot node.
   unfoldable pub to_tree : (p : DyckWord) → BinaryTree (Unit {0})
   to_tree p =
       WellFounded.Nat.fix {motive = λ _. BinaryTree Unit} (λ x. semilength x)
@@ -1037,7 +1037,7 @@ pub mod DyckWord where
                 (ih (outside_part p) (semilength-outside_part-lt (dec h))))
         p
 
-  -- Convert a binary rooted tree to a Dyck word.
+  -- Convert a binary roted tree to a Dyck word.
   --
   -- `g nil ≡ 𝟘`. A nonempty tree with left subtree `l` and right subtree `r` is sent to
   -- `nest (g l) + g r`.
@@ -1071,7 +1071,7 @@ pub mod DyckWord where
           outside_part-nest, nest-ne-zero)
         (ap₂ (BinaryTree.node tt) (to_tree-of_tree l) (to_tree-of_tree r))
 
-  -- Equivalence between Dyck words and rooted binary trees.
+  -- Equivalence between Dyck words and roted binary trees.
   unfoldable pub equiv_tree : DyckWord ≃ BinaryTree (Unit {0})
   equiv_tree = Equiv.mk to_tree of_tree (enc of_tree-to_tree) (enc to_tree-of_tree)
 
@@ -1101,7 +1101,7 @@ pub mod DyckWord where
                   g n _ (k (semilength-outside_part-lt r) h))
                 (semilength-inside_part-add-semilength-outside_part-add-one r))
 
-  -- Equivalence between Dyck words of semilength `n` and rooted binary trees with
+  -- Equivalence between Dyck words of semilength `n` and roted binary trees with
   -- `n` internal nodes.
   unfoldable pub equiv_trees_of_num_nodes_eq : (n : ℕ)
       → Subtype (λ (p : DyckWord). semilength p ≡ᵖ n) ≃ ↥ (BinaryTree.trees_of_num_nodes_eq n)

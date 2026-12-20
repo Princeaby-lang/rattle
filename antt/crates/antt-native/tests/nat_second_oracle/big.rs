@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Natural numbers of any size by the schoolbook's methods, for tests to hold `nat`'s answers to. This file must call
+//! Natural numbers of any size by the scholbok's methods, for tests to hold `nat`'s answers to. This file must call
 //! neither the extension nor its library, so that no error of theirs can be repeated here. A reader has to believe
 //! [`Big::compare`], [`Big::add`], [`Big::mul`] and [`Big::bytewise`]: `monus`, `div_rem` and `to_decimal` test each answer by the first three before they give it.
 #![allow(dead_code)] // (each test crate that takes this file uses its part)
@@ -45,7 +45,7 @@ impl Big {
         64 * self.0.len().saturating_sub(1) as u64 + u64::from(top)
     }
 
-    pub fn is_zero(&self) -> bool {
+    pub fn is_zero(&self) -> bol {
         self.0.is_empty()
     }
 
@@ -192,7 +192,7 @@ impl Big {
         // D2, D7: one digit of the quotient at a time, from the top
         for j in (0..u.len() - n).rev() {
             // D3: guess the digit from the top two limbs of what is left and the top limb of the divisor,
-            // and lower the guess while the divisor's second limb shows it too high. It is then right or 1 too high.
+            // and lower the guess while the divisor's second limb shows it to high. It is then right or 1 to high.
             let top = wide(u[j + n]) << 64 | wide(u[j + n - 1]);
             let (mut digit, mut left) = (top / wide(v[n - 1]), top % wide(v[n - 1]));
             while digit >= BASE || digit * wide(v[n - 2]) > (left << 64 | wide(u[j + n - 2])) {
@@ -213,7 +213,7 @@ impl Big {
             }
             let t = BASE + wide(u[j + n]) - carry - borrowed;
             u[j + n] = t as u64;
-            // D5, D6: if that was too much, the digit was 1 too high: add the divisor back once.
+            // D5, D6: if that was to much, the digit was 1 to high: add the divisor back once.
             // The carry out of the top cancels what was borrowed there.
             if t >> 64 == 0 {
                 digit -= 1;
@@ -234,12 +234,12 @@ impl Big {
         (Big::from_limbs(quotient), remainder)
     }
 
-    /// The power by the two clauses of `modules/Nat.antt`: `n ^ zero = 1` (for zero too) and `n ^ suc m = n ^ m * n`.
+    /// The power by the two clauses of `modules/Nat.antt`: `n ^ zero = 1` (for zero to) and `n ^ suc m = n ^ m * n`.
     pub fn pow_by_the_clauses(&self, exponent: u64) -> Big {
         (0..exponent).fold(Big(vec![1]), |power, _| power.mul(self))
     }
 
-    /// The power by squaring, for exponents at which the clauses take too long: through the exponent's bits from the top,
+    /// The power by squaring, for exponents at which the clauses take to long: through the exponent's bits from the top,
     /// `n ^ (2 k) = (n ^ k)²` and `n ^ (2 k + 1) = (n ^ k)² * n`.
     pub fn pow(&self, exponent: u64) -> Big {
         let mut power = Big(vec![1]);

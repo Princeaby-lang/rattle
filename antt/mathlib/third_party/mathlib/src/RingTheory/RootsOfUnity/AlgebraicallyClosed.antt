@@ -3,9 +3,9 @@
 -- Authors: Michael Stoll
 -- Modified by Anthropic, 2026-12-13
 --
--- # Instances for HasEnoughRootsOfUnity
+-- # Instances for HasEnoughRotsOfUnity
 --
--- We prove `HasEnoughRootsOfUnity F n` when `F` is a separably closed field and `n` is not
+-- We prove `HasEnoughRotsOfUnity F n` when `F` is a separably closed field and `n` is not
 -- divisible by the characteristic. In particular, when `F` has characteristic zero, this holds for
 -- all `n ≢ 0`.
 
@@ -55,9 +55,9 @@ from mathlib.Prelude.Basic use Quotient-coded, Set, Set-has_membership, ｛◌�
 use mathlib.RingTheory.Congruence.Defs.RingCon
 from mathlib.RingTheory.LocalRing.Basic use Field-is_local_ring
 from mathlib.RingTheory.LocalRing.Defs use IsLocalRing-to_nontrivial
-from mathlib.RingTheory.RootsOfUnity.Basic use roots_of_unity-is_cyclic
-from mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity use HasEnoughRootsOfUnity
-from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots use IsPrimitiveRoot-encodes
+from mathlib.RingTheory.RotsOfUnity.Basic use rots_of_unity-is_cyclic
+from mathlib.RingTheory.RotsOfUnity.EnoughRotsOfUnity use HasEnoughRotsOfUnity
+from mathlib.RingTheory.RotsOfUnity.PrimitiveRots use IsPrimitiveRot-encodes
 from mathlib.RingTheory.SimpleRing.Basic use DivisionRing-is_simple_ring
 use std.Logic.Iff
 pub mod AlgebraicClosure where
@@ -94,78 +94,78 @@ mod Submodule where
     unfoldable pub from mathlib.LinearAlgebra.Quotient.Defs.Submodule.Quotient use mk
 
 pub mod IsSepClosed where
-  -- A separably closed field `F` satisfies `HasEnoughRootsOfUnity F n` for all `n`
+  -- A separably closed field `F` satisfies `HasEnoughRotsOfUnity F n` for all `n`
   -- that are not divisible by the characteristic of `F`.
-  instance pub has_enough_roots_of_unity {ℓ} :
+  instance pub has_enough_rots_of_unity {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n : ℕ) ⦃scF : IsSepClosed F⦄
       ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity F n
+      → HasEnoughRotsOfUnity F n
   unfolding Set Set.singleton ◌∈ᵖ◌
-  has_enough_roots_of_unity F n ⦃nzn⦄ = record {
+  has_enough_rots_of_unity F n ⦃nzn⦄ = record {
     prim' =
         let this : NeZero n = NeZero.of_NeZero-nat_cast F in
         let this' = is_cyclotomic_extension ｛ n ｝ˢ F λ x h _. rw (out_eq (Iff.rfl.0 h)) nzn in
         enc (
-          IsCyclotomicExtension.exists_IsPrimitiveRoot F F ⦃i = this'⦄ in_refl
+          IsCyclotomicExtension.exists_IsPrimitiveRot F F ⦃i = this'⦄ in_refl
             (NeZero.ne n ⦃h = this⦄));
     cyc' =
         let this : NeZero n = NeZero.of_NeZero-nat_cast F in
-        roots_of_unity-is_cyclic F n ⦃nzk = this⦄;
+        rots_of_unity-is_cyclic F n ⦃nzk = this⦄;
   }
 
-  instance pub has_enough_roots_of_unity_pow {ℓ} :
+  instance pub has_enough_rots_of_unity_pow {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n k : ℕ) ⦃scF : IsSepClosed F⦄
       ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity F (n ^ k)
-  has_enough_roots_of_unity_pow F n k ⦃nzn⦄ =
+      → HasEnoughRotsOfUnity F (n ^ k)
+  has_enough_rots_of_unity_pow F n k ⦃nzn⦄ =
       let this : NeZero (ℕ↑ (n ^ k)) = simp (← Nat.cast-pow) at (NeZero.pow {n = k} ⦃nza = nzn⦄) in
-      has_enough_roots_of_unity F (n ^ k) ⦃nzn = this⦄
+      has_enough_rots_of_unity F (n ^ k) ⦃nzn = this⦄
 
 pub from IsSepClosed use
-    has_enough_roots_of_unity as IsSepClosed-has_enough_roots_of_unity,
-    has_enough_roots_of_unity_pow as IsSepClosed-has_enough_roots_of_unity_pow
+    has_enough_rots_of_unity as IsSepClosed-has_enough_rots_of_unity,
+    has_enough_rots_of_unity_pow as IsSepClosed-has_enough_rots_of_unity_pow
 
 pub mod AlgebraicClosure where
-  instance pub has_enough_roots_of_unity {ℓ} :
+  instance pub has_enough_rots_of_unity {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n : ℕ) ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity (AlgebraicClosure F) n
+      → HasEnoughRotsOfUnity (AlgebraicClosure F) n
   unfolding AddMonoidAlgebra.single_add_hom AddMonoidAlgebra.single_zero_ring_hom AlgebraicClosure
       DFunLike.coe Ideal.Quotient.mk Ideal.Quotient.ring-cast_mul Ideal.Quotient.ring_con
       QuotientAddGroup.con RingCon.to_quotient Submodule.Quotient.mk
-  has_enough_roots_of_unity F n =
+  has_enough_rots_of_unity F n =
       let h : NeZero (Nat.cast n) =
         NeZero.of_Injective
           ⦃zhF = MonoidWithZeroHomClass-to_zero_hom_class ⦃mzoα = _⦄ ⦃mzoβ = _⦄
             ⦃i = RingHomClass.to_monoid_with_zero_hom_class ⦃i = RingHom.ring_hom_class⦄⦄⦄
           {f = algebra_map F (AlgebraicClosure F)}
           (RingHom.injective (algebra_map F (AlgebraicClosure F))) in
-      IsSepClosed.has_enough_roots_of_unity (AlgebraicClosure F) n ⦃nzn = h⦄
+      IsSepClosed.has_enough_rots_of_unity (AlgebraicClosure F) n ⦃nzn = h⦄
 
-  instance pub has_enough_roots_of_unity_pow {ℓ} :
+  instance pub has_enough_rots_of_unity_pow {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n k : ℕ) ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity (AlgebraicClosure F) (n ^ k)
+      → HasEnoughRotsOfUnity (AlgebraicClosure F) (n ^ k)
   unfolding AddMonoidAlgebra.single_add_hom AddMonoidAlgebra.single_zero_ring_hom AlgebraicClosure
       DFunLike.coe Ideal.Quotient.mk Ideal.Quotient.ring_con Quotient.coded Quotient.mk
       QuotientAddGroup.con RingCon.to_quotient Submodule.Quotient.mk
-  has_enough_roots_of_unity_pow F n k =
+  has_enough_rots_of_unity_pow F n k =
       let h : NeZero (Nat.cast n) =
         NeZero.of_Injective
           ⦃zhF = MonoidWithZeroHomClass-to_zero_hom_class ⦃mzoα = _⦄ ⦃mzoβ = _⦄
             ⦃i = RingHomClass.to_monoid_with_zero_hom_class ⦃i = RingHom.ring_hom_class⦄⦄⦄
           {f = algebra_map F (AlgebraicClosure F)}
           (RingHom.injective (algebra_map F (AlgebraicClosure F))) in
-      IsSepClosed.has_enough_roots_of_unity_pow (AlgebraicClosure F) n k ⦃nzn = h⦄
+      IsSepClosed.has_enough_rots_of_unity_pow (AlgebraicClosure F) n k ⦃nzn = h⦄
 
 pub from AlgebraicClosure use
-    has_enough_roots_of_unity as AlgebraicClosure-has_enough_roots_of_unity,
-    has_enough_roots_of_unity_pow as AlgebraicClosure-has_enough_roots_of_unity_pow
+    has_enough_rots_of_unity as AlgebraicClosure-has_enough_rots_of_unity,
+    has_enough_rots_of_unity_pow as AlgebraicClosure-has_enough_rots_of_unity_pow
 
 pub mod SeparableClosure where
-  instance pub has_enough_roots_of_unity {ℓ} :
+  instance pub has_enough_rots_of_unity {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n : ℕ) ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity (SeparableClosure F) n
-  has_enough_roots_of_unity F n ⦃nzn⦄ =
-      IsSepClosed.has_enough_roots_of_unity (SeparableClosure F) n ⦃scF = is_sep_closed F⦄ ⦃nzn = h⦄
+      → HasEnoughRotsOfUnity (SeparableClosure F) n
+  has_enough_rots_of_unity F n ⦃nzn⦄ =
+      IsSepClosed.has_enough_rots_of_unity (SeparableClosure F) n ⦃scF = is_sep_closed F⦄ ⦃nzn = h⦄
     where
       a : Algebra F (SeparableClosure F)
       a =
@@ -183,11 +183,11 @@ pub mod SeparableClosure where
               ⦃i = RingHom.ring_hom_class⦄).to_zero_hom_class⦄
             (RingHom.injective (algebra_map F (SeparableClosure F) ⦃i = a⦄)))
 
-  instance pub has_enough_roots_of_unity_pow {ℓ} :
+  instance pub has_enough_rots_of_unity_pow {ℓ} :
       (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ (n k : ℕ) ⦃nzn : NeZero (ℕ↑ {R = F} n)⦄
-      → HasEnoughRootsOfUnity (SeparableClosure F) (n ^ k)
-  has_enough_roots_of_unity_pow F n k ⦃nzn⦄ =
-      IsSepClosed.has_enough_roots_of_unity_pow (SeparableClosure F) n k ⦃nzn = h⦄
+      → HasEnoughRotsOfUnity (SeparableClosure F) (n ^ k)
+  has_enough_rots_of_unity_pow F n k ⦃nzn⦄ =
+      IsSepClosed.has_enough_rots_of_unity_pow (SeparableClosure F) n k ⦃nzn = h⦄
     where
       h2 : NeZero (ℕ↑ {R = AlgebraicClosure F} n)
       h2 = NeZero.Nat-of_Injective (RingHom.injective (algebra_map F (AlgebraicClosure F)))
@@ -201,5 +201,5 @@ pub mod SeparableClosure where
       h = record { out' = λ e. h2.out' (sym (map-nat_cast g n) ∙ ap ⟦ g ⟧ e ∙ RingHom.map-zero g) }
 
 pub from SeparableClosure use
-    has_enough_roots_of_unity as SeparableClosure-has_enough_roots_of_unity,
-    has_enough_roots_of_unity_pow as SeparableClosure-has_enough_roots_of_unity_pow
+    has_enough_rots_of_unity as SeparableClosure-has_enough_rots_of_unity,
+    has_enough_rots_of_unity_pow as SeparableClosure-has_enough_rots_of_unity_pow

@@ -102,11 +102,11 @@ impl BuiltIn {
         ensures {
             MatchResult result
               (λ id. (id ≡ id_of self) × (arity_of self ≤ MAX_BUILT_IN_PARTS))
-              (λ error. (error ≡ Error.TooManyParts) × (MAX_BUILT_IN_PARTS < arity_of self))
+              (λ error. (error ≡ Error.ToManyParts) × (MAX_BUILT_IN_PARTS < arity_of self))
         }
     {
         if self.family().1 > MAX_BUILT_IN_PARTS as usize {
-            Err(Error::TooManyParts)
+            Err(Error::ToManyParts)
         } else {
             Ok(self.id())
         }
@@ -161,13 +161,13 @@ impl BuiltIn {
         ensures arity { result.1 ≡ arity_of self }
     {
         match self {
-            BuiltIn::Never => (ItemId::root("{never}"), 0),
-            BuiltIn::Tuple(arity) => (ItemId::root("{tuple}"), arity),
-            BuiltIn::Bundle(arity) => (ItemId::root("{bundle}"), arity),
-            BuiltIn::DropNothing => (ItemId::root("{drop nothing}"), 0),
-            BuiltIn::DropTuple(arity) => (ItemId::root("{drop tuple}"), arity),
-            BuiltIn::DropArray => (ItemId::root("{drop array}"), 0),
-            BuiltIn::DropOwner => (ItemId::root("{drop owner}"), 0),
+            BuiltIn::Never => (ItemId::rot("{never}"), 0),
+            BuiltIn::Tuple(arity) => (ItemId::rot("{tuple}"), arity),
+            BuiltIn::Bundle(arity) => (ItemId::rot("{bundle}"), arity),
+            BuiltIn::DropNothing => (ItemId::rot("{drop nothing}"), 0),
+            BuiltIn::DropTuple(arity) => (ItemId::rot("{drop tuple}"), arity),
+            BuiltIn::DropArray => (ItemId::rot("{drop array}"), 0),
+            BuiltIn::DropOwner => (ItemId::rot("{drop owner}"), 0),
             BuiltIn::CallPointer(trait_id, arity) => (trait_id.child("{pointer}"), arity),
         }
     }
@@ -277,7 +277,7 @@ impl<'a> Context<'a> {
     }
 }
 
-fn takes_reference(cx: &Context<'_>, trait_id: ItemId) -> bool
+fn takes_reference(cx: &Context<'_>, trait_id: ItemId) -> bol
     requires library { HasLibrary cx.now }
     requires takes { TakesReceiver (world_by cx.now) trait_id }
     ensures { result ≡ spec.takes_reference (find cx.now.items.now) (lang_by cx.now) trait_id }
@@ -488,7 +488,7 @@ fn declare_drop(
 
     let (parameters, variables) = (
         [Ty::NonNull],
-        [Ty::NonNull, Ty::Unit, Ty::Usize, Ty::Usize, Ty::Bool],
+        [Ty::NonNull, Ty::Unit, Ty::Usize, Ty::Usize, Ty::Bol],
     );
     let method = Function {
         generics: copy_of(generics),
@@ -610,7 +610,7 @@ fn drop_array(out: &mut Lowered, drop_trait: ItemId)
     let mut body = BodyBuf::new();
     body.push(&Statement::Assign(INDEX, Rvalue::Operand(Operand::Constant(Ty::Usize, 0))));
     body.push(&Statement::Assign(LENGTH, Rvalue::ConstValue(1)));
-    body.push(&Statement::Loop(turn.as_body()));
+    body.push(&Statement::Lop(turn.as_body()));
     declare_drop(
         out,
         drop_trait,
@@ -621,7 +621,7 @@ fn drop_array(out: &mut Lowered, drop_trait: ItemId)
 }
 
 /// The locals are `self`, the tuple of arguments, the result, and then each argument.
-fn call_pointer(out: &mut Lowered, trait_id: ItemId, takes_reference: bool, arity: u32)
+fn call_pointer(out: &mut Lowered, trait_id: ItemId, takes_reference: bol, arity: u32)
     requires { arity ≤ MAX_BUILT_IN_PARTS }
     ensures grows { OnlyGrows out.old out.new }
     ensures adds { AddsImpl out.old out.new (spec.call_pointer trait_id takes_reference arity) }

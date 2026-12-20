@@ -11,8 +11,8 @@ from RattleInstances.Machine use
     Step, StepBy, calls_platform, cleans_up, exhausts, halts, misuses_platform, moves, pauses,
     performs, schedules, spawn_fails, spawns, violates, wakes_up
 from RattleInstances.Program use IsAmong, Program, enter, or_instance, picked, with_instances
-from RattleInstances.Proofs.Program use either_picked
-from RattleInstances.Thread use ThreadStep, calls, chooses, reserves, returns
+from RattleInstances.Profs.Program use either_picked
+from RattleInstances.Thread use ThreadStep, calls, choses, reserves, returns
 from RattleLanguage.MemoryOp use MemoryOp, free_thread_local
 from RattleLanguage.Options use bind, only_if
 from RattleLanguage.Target use Target
@@ -24,29 +24,29 @@ from RattleMachine.Thread use Caller, Computation, Thread, at_node, new_thread
 from RattleMachine.World use RequestChoice, World
 from RattleMemory.Memory use Block, BlockKind, ThreadId, pointer_into, thread_local
 from RattleMemory.ThreadLocals use cleanup
-from RattleMirOptimizer.Proofs.Refinement.Relation use Root
-from RattlePruning.Proofs.Alike use
-    Alike, AlikeCallers, AlikeRoots, AlikeStates, AlikeThreads, AllAlike, InStep, both_choose,
+from RattleMirOptimizer.Profs.Refinement.Relation use Rot
+from RattlePruning.Profs.Alike use
+    Alike, AlikeCallers, AlikeRots, AlikeStates, AlikeThreads, AllAlike, InStep, both_chose,
     both_halted, both_perform, both_return, both_running, next_caller, next_thread, no_callers,
     no_threads
-from RattlePruning.Proofs.Code.Functions use alike_call
-from RattlePruning.Proofs.Code.Trees use alike_choose, alike_later, alike_pure, roots_op
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Functions use alike_call
+from RattlePruning.Profs.Code.Trees use alike_chose, alike_later, alike_pure, rots_op
+from RattlePruning.Profs.Live use
     IfSome, LiveAnswer, LiveCall, LiveCallee, LiveMemoryOp, LiveOp, LiveValue, LiveWorld, Scene,
     Visible, back, from_instance, hidden, target
-from RattlePruning.Proofs.Machine.Following use request_follows, system_call_follows, there
-from RattlePruning.Proofs.Machine.Looks use
+from RattlePruning.Profs.Machine.Following use request_follows, system_call_follows, there
+from RattlePruning.Profs.Machine.Loks use
     SameMover, nobody, partner_of, same_ending, same_runs_out, same_thread
-from RattlePruning.Proofs.Machine.Restoring use same_at
-from RattlePruning.Proofs.Machine.Results use follows_done, follows_undefined, when_done
-from RattlePruning.Proofs.Machine.Start use alike_new_threads
-from RattlePruning.Proofs.Machine.Worlds use Opened, Replied, request_is_live, system_call_is_live
-from RattlePruning.Proofs.Options use found_holds, only_if_holds
-from RattleTrees.Node use Arity, Choice, choose, op, ret, ω, ◌⊕◌
-from RattleTrees.Tree use pure, root
-from native.Bool use eqb
+from RattlePruning.Profs.Machine.Restoring use same_at
+from RattlePruning.Profs.Machine.Results use follows_done, follows_undefined, when_done
+from RattlePruning.Profs.Machine.Start use alike_new_threads
+from RattlePruning.Profs.Machine.Worlds use Opened, Replied, request_is_live, system_call_is_live
+from RattlePruning.Profs.Options use found_holds, only_if_holds
+from RattleTrees.Node use Arity, Choice, chose, op, ret, ω, ◌⊕◌
+from RattleTrees.Tree use pure, rot
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
@@ -77,7 +77,7 @@ alike_entry scene (call callee arguments result) live = by_instance _ refl
         let either = either_picked (LiveCallee scene) callee (first ∷ more) live.0 λ id is_listed.
           (from_instance scene callee live.0.0 (subst⁻¹ (IsAmong id) declared is_listed),
             record { at = λ _ never. absurd never }) in
-        alike_choose ω _ _ λ choice.
+        alike_chose ω _ _ λ choice.
           alike_call scene (call (picked callee (first ∷ more) choice) arguments result)
             (either choice, live.1)
 
@@ -95,41 +95,41 @@ record OwnReply (scene : Scene) (after from : Thread) : Type 1 where
   alike : AlikeThreads scene after thread
 
 mod _ (scene : Scene) where
-  -- What a node that is alike this one looks like.
+  -- What a node that is alike this one loks like.
   data Performs (o : (Op ⊕ Call).Operation) (next : (Op ⊕ Call).Answer o → Computation)
-      : Root Value → Type 1 where
-    performs_too : (other : (Op ⊕ Call).Answer o → Computation)
+      : Rot Value → Type 1 where
+    performs_to : (other : (Op ⊕ Call).Answer o → Computation)
         → LiveOp scene o
         → ((answer : (Op ⊕ Call).Answer o)
             → LiveAnswer scene o answer
             → Alike scene (LiveValue scene) (next answer) (other answer))
         → Performs o next (op o other)
 
-  data Chooses (arity : Arity) (next : Choice arity → Computation) : Root Value → Type 1 where
-    chooses_too : (other : Choice arity → Computation)
+  data Choses (arity : Arity) (next : Choice arity → Computation) : Rot Value → Type 1 where
+    choses_to : (other : Choice arity → Computation)
         → ((choice : Choice arity) → Alike scene (LiveValue scene) (next choice) (other choice))
-        → Chooses arity next (choose arity other)
+        → Choses arity next (chose arity other)
 
-  data Returns (value : Value) : Root Value → Type 1 where
-    returns_too : LiveValue scene value → Returns value (ret value)
+  data Returns (value : Value) : Rot Value → Type 1 where
+    returns_to : LiveValue scene value → Returns value (ret value)
 
-  abbrev Like : (new old : Root Value) → Type 1
+  abbrev Like : (new old : Rot Value) → Type 1
   Like (op o next) old = Performs o next old
-  Like (choose arity next) old = Chooses arity next old
+  Like (chose arity next) old = Choses arity next old
   Like (ret value) old = Returns value old
   Like _ _ = Unit
 
-  like_by : {R : Computation → Computation → Type 0} {n m : Root Value}
+  like_by : {R : Computation → Computation → Type 0} {n m : Rot Value}
       → ((t s : Computation) → R t s → Alike scene (LiveValue scene) t s)
       → InStep scene (LiveValue scene) R n m
       → Like n m
-  like_by _ (both_return _ live) = returns_too live
-  like_by later (both_choose _ _ s h) = chooses_too s λ choice. later _ _ (h choice)
+  like_by _ (both_return _ live) = returns_to live
+  like_by later (both_chose _ _ s h) = choses_to s λ choice. later _ _ (h choice)
   like_by later (both_perform _ _ s live h) =
-      performs_too s live λ answer holds. later _ _ (h answer holds)
+      performs_to s live λ answer holds. later _ _ (h answer holds)
   like_by _ InStep.both_fault = tt
 
-  like : {n m : Root Value} → AlikeRoots scene (LiveValue scene) n m → Like n m
+  like : {n m : Rot Value} → AlikeRots scene (LiveValue scene) n m → Like n m
   like it = like_by (alike_later it) it.now
 
   same_count : {news olds : List Thread} → AllAlike scene news olds → length news ≡ length olds
@@ -152,28 +152,28 @@ mod _ (scene : Scene) where
   alike_snoc _ _ no_threads it = next_thread it no_threads
   alike_snoc new old (next_thread first rest) it = next_thread first (alike_snoc new old rest it)
 
-  own_by : {n m : Root Value} {cs ds : List Caller} {after : Thread}
+  own_by : {n m : Rot Value} {cs ds : List Caller} {after : Thread}
       → ThreadStep (new_program scene) (at_node n cs) after
       → Like n m
       → AlikeCallers scene cs ds
       → OwnReply scene after (at_node m ds)
-  own_by {ds} (chooses arity _ _ choice) (chooses_too other h) callers = record {
-    thread = at_node (root (other choice)) ds;
-    answer = chooses arity other ds choice;
+  own_by {ds} (choses arity _ _ choice) (choses_to other h) callers = record {
+    thread = at_node (rot (other choice)) ds;
+    answer = choses arity other ds choice;
     alike = (h choice, callers);
   }
-  own_by {ds} (reserves room _ _) (performs_too other _ h) callers = record {
-    thread = at_node (root (other tt)) ds;
-    answer = reserves room other ds;
+  own_by {ds} (reserves rom _ _) (performs_to other _ h) callers = record {
+    thread = at_node (rot (other tt)) ds;
+    answer = reserves rom other ds;
     alike = (h tt tt, callers);
   }
-  own_by {ds} (calls invocation _ _) (performs_too other live h) callers = record {
-    thread = at_node (root (enter (old_program scene) invocation)) (other ∷ ds);
+  own_by {ds} (calls invocation _ _) (performs_to other live h) callers = record {
+    thread = at_node (rot (enter (old_program scene) invocation)) (other ∷ ds);
     answer = calls invocation other ds;
     alike = (alike_entry scene invocation live, next_caller h callers);
   }
-  own_by (returns value _ _) (returns_too live) (next_caller {old} {olds} h callers) = record {
-    thread = at_node (root (old value)) olds;
+  own_by (returns value _ _) (returns_to live) (next_caller {old} {olds} h callers) = record {
+    thread = at_node (rot (old value)) olds;
     answer = returns value old olds;
     alike = (h value live, callers);
   }
@@ -215,7 +215,7 @@ mod _ (scene : Scene) where
         → Visible scene id
     cleans_visible id o is = by_test (hidden scene id) refl
       where
-        by_test : (test : Bool) → hidden scene id ≡ test → Visible scene id
+        by_test : (test : Bol) → hidden scene id ≡ test → Visible scene id
         by_test false visible = visible
         by_test true stored =
             let it = live.0.stored id stored in
@@ -227,7 +227,7 @@ mod _ (scene : Scene) where
                 ∙ is))
 
     by_step :
-        {n m : Root Value} {cs ds : List Caller} {after : State}
+        {n m : Rot Value} {cs ds : List Caller} {after : State}
         (found : get_elem? news me ≡ some (at_node n cs))
         → get_elem? olds me ≡ some (at_node m ds)
         → AlikeThreads scene (at_node n cs) (at_node m ds)
@@ -237,11 +237,11 @@ mod _ (scene : Scene) where
             (schedules news world me (at_node n cs) found awake step)
             (running olds (back scene world))
     by_step _ partner alike (moves own) it callers =
-        let own_too = own_by own it callers in
+        let own_to = own_by own it callers in
         record {
-          state = running (set olds me own_too.thread) (back scene world);
-          answer = schedules olds (back scene world) me _ partner awake (moves own_too.answer);
-          alike = both_running _ _ world (alike_set me _ _ all own_too.alike) live;
+          state = running (set olds me own_to.thread) (back scene world);
+          answer = schedules olds (back scene world) me _ partner awake (moves own_to.answer);
+          alike = both_running _ _ world (alike_set me _ _ all own_to.alike) live;
           same_mover = same_thread me _ _ alike;
           same_misses = refl;
         }
@@ -256,14 +256,14 @@ mod _ (scene : Scene) where
       same_misses = refl;
     }
     by_step {ds} _ partner alike (performs request _ _ choice answer later is)
-          (performs_too other holds h) callers =
+          (performs_to other holds h) callers =
         let replied =
           when_done (Replied scene (target scene).declarations.target me request) _ (answer, later)
             is
             (request_is_live scene (target scene).declarations.target me request choice world live
               holds) in
         record {
-          state = running (set olds me (at_node (root (other answer)) ds)) (back scene later);
+          state = running (set olds me (at_node (rot (other answer)) ds)) (back scene later);
           answer = schedules olds (back scene world) me _ partner awake (
               performs request other ds choice answer (back scene later) (
                 follows_done (there scene) is
@@ -273,7 +273,7 @@ mod _ (scene : Scene) where
           same_mover = same_thread me _ _ alike;
           same_misses = same_passed request choice;
         }
-    by_step {ds} _ partner alike (violates request _ _ choice is) (performs_too other holds _) _ =
+    by_step {ds} _ partner alike (violates request _ _ choice is) (performs_to other holds _) _ =
         record {
           state = _;
           answer = schedules olds (back scene world) me _ partner awake (
@@ -285,16 +285,16 @@ mod _ (scene : Scene) where
           same_misses = refl;
         }
     by_step {cs} {ds} _ partner alike (calls_platform name operands next _ junk opened later is)
-          (performs_too other given h) callers =
+          (performs_to other given h) callers =
         let o = on_world (await_reply opened) in
-        let ends = λ (threads : List Thread) (now : World) (stops : Bool).
+        let ends = λ (threads : List Thread) (now : World) (stops : Bol).
           cond stops (halted stopped later.trace) (running threads now) in
         let is_live =
           when_done (Opened scene (target scene).declarations.target me) _ (opened, later) is
             (system_call_is_live scene (target scene).declarations.target me name operands junk
               world live given) in
         let waiting = set news me (at_node (op (inl o) next) cs) in
-        let waiting_too = set olds me (at_node (op (inl o) other) ds) in
+        let waiting_to = set olds me (at_node (op (inl o) other) ds) in
         record {
           state = _;
           answer = schedules olds (back scene world) me _ partner awake (
@@ -305,19 +305,19 @@ mod _ (scene : Scene) where
               elim opened.row.exits
                 as (λ stops.
                   AlikeStates scene (ends waiting later stops)
-                    (ends waiting_too (back scene later) stops)) [
+                    (ends waiting_to (back scene later) stops)) [
                       | true ↦ both_halted _ _
                       | false ↦
                           both_running _ _ later
                             (alike_set me _ _ all
-                              (roots_op (inl o) next other is_live.0 h, callers))
+                              (rots_op (inl o) next other is_live.0 h, callers))
                             is_live.1
                     ];
           same_mover = same_thread me _ _ alike;
           same_misses = refl;
         }
     by_step {ds} _ partner alike (misuses_platform name operands _ _ junk is)
-          (performs_too other given _) _ =
+          (performs_to other given _) _ =
         record {
           state = _;
           answer = schedules olds (back scene world) me _ partner awake (
@@ -337,7 +337,7 @@ mod _ (scene : Scene) where
       same_mover = same_thread me _ _ alike;
       same_misses = refl;
     }
-    by_step _ partner alike (cleans_up value id o is) (returns_too holds) no_callers = record {
+    by_step _ partner alike (cleans_up value id o is) (returns_to holds) no_callers = record {
       state = _;
       answer = schedules olds (back scene world) me _ partner awake (
           cleans_up value id o (
@@ -347,7 +347,7 @@ mod _ (scene : Scene) where
       alike =
           both_running _ _ world
             (alike_set me _ _ all
-              (roots_op (inl (on_memory o)) (λ _. pure value) (λ _. pure value)
+              (rots_op (inl (on_memory o)) (λ _. pure value) (λ _. pure value)
                   (found_holds (λ it. LiveMemoryOp scene it) is
                     (cleanup_is_live me id (get_elem? world.memory id) (cleans_visible id o is)))
                   λ _ _. alike_pure value holds,
@@ -356,11 +356,11 @@ mod _ (scene : Scene) where
       same_mover = same_thread me _ _ alike;
       same_misses = refl;
     }
-    by_step {ds} _ partner alike (spawns invocation next cs) (performs_too other holds h) callers =
+    by_step {ds} _ partner alike (spawns invocation next cs) (performs_to other holds h) callers =
         let learned = λ (count : ℕ). record world {
           history = learn count (world.history.views me) world.history;
         } in
-        let threads = set olds me (at_node (root (other true)) ds) ++ [ new_thread invocation ] in
+        let threads = set olds me (at_node (rot (other true)) ds) ++ [ new_thread invocation ] in
         record {
           state = running threads (back scene (learned (length olds)));
           answer =
@@ -370,7 +370,7 @@ mod _ (scene : Scene) where
                 (λ count.
                   AlikeStates scene
                     (running
-                      (set news me (at_node (root (next true)) cs) ++ [ new_thread invocation ])
+                      (set news me (at_node (rot (next true)) cs) ++ [ new_thread invocation ])
                       (learned (length news)))
                     (running threads (back scene (learned count))))
                 (same_count all)
@@ -381,7 +381,7 @@ mod _ (scene : Scene) where
           same_mover = same_thread me _ _ alike;
           same_misses = refl;
         }
-    by_step {ds} _ partner alike (spawn_fails invocation _ _) (performs_too other _ h) callers =
+    by_step {ds} _ partner alike (spawn_fails invocation _ _) (performs_to other _ h) callers =
         record {
           state = _;
           answer =

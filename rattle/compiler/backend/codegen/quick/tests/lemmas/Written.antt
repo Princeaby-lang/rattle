@@ -33,12 +33,12 @@ from Rattle.wide_run.specs.Run use Junk
 from Rattle.x64_refinement.specs.Instructions use
     Alu, Bits64, Mov, R8, R9, Rax, Rcx, Rdi, Rdx, Reg, Ret, Rsi, Rsp, Store, Sub, Xmm0
 from Rattle.x64_refinement.specs.Internal.Frame use above
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc
 from RattleLemmas.Widths use w64
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_or
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use fun_ext, refl, subst⁻¹, ◌≡◌
@@ -125,12 +125,12 @@ promoted_is_written = record {
                       settled-unknown _ (is_word R9)))))));
 }
 
--- ## A loop
+-- ## A lop
 
-abbrev before_loop : (ℕ → Option Word) → ℕ → Option Word
-before_loop values index = cond (ltb index 3) (values index) none
+abbrev before_lop : (ℕ → Option Word) → ℕ → Option Word
+before_lop values index = cond (ltb index 3) (values index) none
 
-cut_once : (values : ℕ → Option Word) → before_loop (before_loop values) ≡ before_loop values
+cut_once : (values : ℕ → Option Word) → before_lop (before_lop values) ≡ before_lop values
 cut_once values = fun_ext λ index. by_test (ltb index 3) (λ early. rw early) λ late. rw late
 
 mod _ (linked : Linked) (x86 : X86 linked) (entry : ℕ)
@@ -144,8 +144,8 @@ mod _ (linked : Linked) (x86 : X86 linked) (entry : ℕ)
       changed (changed (λ _. none) 1 (some (came (before.register Rdi % 2 ^ 64)))) 2
         (some (came (before.register Rsi % 2 ^ 64)))
 
-  abbrev in_loop : (position : ℕ) (values : ℕ → Option Word) → State
-  in_loop position values = record {
+  abbrev in_lop : (position : ℕ) (values : ℕ → Option Word) → State
+  in_lop position values = record {
     position = position;
     gives_up = false;
     base = before.register Rsp;
@@ -158,20 +158,20 @@ mod _ (linked : Linked) (x86 : X86 linked) (entry : ℕ)
     sent = none;
   }
 
-  abbrev AtLoop : State → ℕ → Core → Type 0
-  AtLoop now address it =
-      (now ≡ in_loop 3 (before_loop arguments))
+  abbrev AtLop : State → ℕ → Core → Type 0
+  AtLop now address it =
+      (now ≡ in_lop 3 (before_lop arguments))
       × (address ≡ entry)
       × (it.register ≡ before.register)
 
   abbrev Makes : (rank : ℕ) → State → Core → Type 0
   Makes rank now =
-      Does x86 storing_forever entry start AtLoop rank (moves x86 storing_forever entry start now)
+      Does x86 storing_forever entry start AtLop rank (moves x86 storing_forever entry start now)
         entry
 
   -- An address in the shadow is no hidden object's, so the program is stuck there.
   one_round :
-      (it : Core) → it.register ≡ before.register → Makes 1 (in_loop 4 (before_loop arguments)) it
+      (it : Core) → it.register ≡ before.register → Makes 1 (in_lop 4 (before_lop arguments)) it
   unfolding based encode find_target head indirect lay_head memory move opcode_bytes rex_prefix
       sized step
   one_round it same =
@@ -199,21 +199,21 @@ mod _ (linked : Linked) (x86 : X86 linked) (entry : ℕ)
                   (refl, refl, same)))))
 
   again : (now : State) (address : ℕ) (it : Core)
-      → AtLoop now address it
-      → (rank : ℕ) × Does x86 storing_forever entry start AtLoop rank
+      → AtLop now address it
+      → (rank : ℕ) × Does x86 storing_forever entry start AtLop rank
           (moves x86 storing_forever entry start now)
           address it
   unfolding move step
   again _ _ it (same_state, same_address, same) = (2,
       rw (same_state, same_address)
         (is_silent (λ _. 0)
-          (subst⁻¹ (λ values. Makes 1 (in_loop 4 values) it) (cut_once arguments)
+          (subst⁻¹ (λ values. Makes 1 (in_lop 4 values) it) (cut_once arguments)
             (one_round it same))))
 
   stores_forever :
       Emitted (frame x86 storing_forever entry start) (meaning storing_forever frameless)
   unfolding computed move step
-  stores_forever = is_emitted x86 storing_forever entry start AtLoop again 5 (
+  stores_forever = is_emitted x86 storing_forever entry start AtLop again 5 (
       is_silent (λ _. 0)
         (is_silent (λ _. 0) (is_silent (λ _. 0) (is_silent (λ _. 0) (one_round before refl)))))
 

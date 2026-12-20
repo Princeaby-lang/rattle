@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Every library source file must already be in `antt fmt`'s canonical form: antt's own lib/ and
-//! the libraries below it, the native extensions' modules, each port tree's own libraries (the source roots its antt-project.json declares under its own
+//! the libraries below it, the native extensions' modules, each port tree's own libraries (the source rots its antt-project.json declares under its own
 //! directory). A port's `overrides/` keep the signatures as the translator writes them. This is guarantee (3) of
 //! docs/elaborator/s7-report-and-formatter.md §7.5, which also says what is exempt (the
 //! fixtures) and why. A failure names the files and the command that fixes them.
@@ -26,11 +26,11 @@ fn surface_files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The roots held to the canonical form: the native extensions' modules, and for lib/, the libraries below it and every tree under port/ that has a
-/// project file, the source roots of the libraries that tree holds itself (a library it lists
+/// The rots held to the canonical form: the native extensions' modules, and for lib/, the libraries below it and every tree under port/ that has a
+/// project file, the source rots of the libraries that tree holds itself (a library it lists
 /// from another tree, by relative path, is that tree's to check). A port directory with modules but no project file, and a library no tree
 /// holds, are port_gate's failures (tests/port_gate.rs, same test run), so not re-checked here.
-fn library_roots(antt: &Path) -> Result<Vec<PathBuf>, String> {
+fn library_rots(antt: &Path) -> Result<Vec<PathBuf>, String> {
     let port = antt.join("port");
     let mut trees: Vec<PathBuf> = std::fs::read_dir(&port)
         .map_err(|e| format!("cannot read {}: {e}", port.display()))?
@@ -46,20 +46,20 @@ fn library_roots(antt: &Path) -> Result<Vec<PathBuf>, String> {
     trees.insert(4, antt.join("lib/reals-classical"));
     trees.insert(5, antt.join("lib/solver"));
     trees.insert(6, antt.join("lib/solver/examples"));
-    trees.push(antt.join("tools/arith"));
+    trees.push(antt.join("tols/arith"));
     let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let mut roots = Vec::new();
+    let mut rots = Vec::new();
     for tree in trees {
         let project =
             antt_elab::project::Project::read(&tree.join(antt_elab::project::PROJECT_FILE))?;
         for lib in &project.libraries {
             if canon(lib.src().expect("a library of files")).starts_with(canon(&tree)) {
-                roots.push(lib.src().expect("a library of files").to_path_buf());
+                rots.push(lib.src().expect("a library of files").to_path_buf());
             }
         }
     }
-    roots.push(antt.join("crates/antt-native/modules"));
-    Ok(roots)
+    rots.push(antt.join("crates/antt-native/modules"));
+    Ok(rots)
 }
 
 #[test]
@@ -70,27 +70,27 @@ fn library_sources_are_formatted() {
             .map(|r| r.display().to_string())
             .unwrap_or_else(|_| p.display().to_string())
     };
-    let roots = library_roots(&antt).unwrap_or_else(|e| panic!("{e}"));
+    let rots = library_rots(&antt).unwrap_or_else(|e| panic!("{e}"));
     let mut files = Vec::new();
-    for root in &roots {
+    for rot in &rots {
         assert!(
-            root.is_dir(),
-            "library source root {} does not exist (a root declared by lib/ or a port's {})",
-            rel(root),
+            rot.is_dir(),
+            "library source rot {} does not exist (a rot declared by lib/ or a port's {})",
+            rel(rot),
             antt_elab::project::PROJECT_FILE
         );
-        surface_files(root, &mut files);
+        surface_files(rot, &mut files);
     }
     assert!(
         !files.is_empty(),
-        "no .antt files under the library source roots {}",
-        roots.iter().map(|r| rel(r)).collect::<Vec<_>>().join(", ")
+        "no .antt files under the library source rots {}",
+        rots.iter().map(|r| rel(r)).collect::<Vec<_>>().join(", ")
     );
     eprintln!(
-        "FMT-CLEAN: {} file(s) under {} root(s): {}",
+        "FMT-CLEAN: {} file(s) under {} rot(s): {}",
         files.len(),
-        roots.len(),
-        roots.iter().map(|r| rel(r)).collect::<Vec<_>>().join(", ")
+        rots.len(),
+        rots.iter().map(|r| rel(r)).collect::<Vec<_>>().join(", ")
     );
     let named: Vec<(String, PathBuf)> = files.into_iter().map(|f| (rel(&f), f)).collect();
     // the formatter recurses as deep as the brackets it reads; give it the kernel's stack, as

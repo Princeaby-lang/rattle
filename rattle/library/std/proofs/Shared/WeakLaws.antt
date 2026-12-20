@@ -4,7 +4,7 @@
 -- The same laws, for `Observer` and `Counts`.
 mod WeakLaws {𝓁} where
 from Rattle.core.specs.Traits.Hash use each
-from Rattle.std.crate.proofs.Shared.ArcLaws {𝓁} use arc_arguments, for_subtypes, handle_subtype
+from Rattle.std.crate.profs.Shared.ArcLaws {𝓁} use arc_arguments, for_subtypes, handle_subtype
 from Rattle.std.specs.Owners.Arc {𝓁} use
     Address, FirstAddress, arc_to, counts_definition, counts_meaning, fhandle, fone_observer, fview,
     inner_type, observer_definition, observer_meaning
@@ -33,10 +33,10 @@ from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Stored.World {𝓁} use borrow_world, ◌⇛◌
 from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use IsPlace
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Inclusion {𝓁} use extend, included_shorter
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
       → IsPlace (inner_type (concrete_of T)) p
       → mean (fone_observer (concrete_of T) T p) ⊢ own (AnyObserver Self T) m (arc_to Self p)
   any_observer_in Self T m p is_place =
-      choosing _ (p, is_place, refl) itself
+      chosing _ (p, is_place, refl) itself
       ⨾ pack m (arc_to Self p) it Self (arc_arguments Self T)
 
   any_observer_out : (Self : Concrete) (T : Name) (m : Model) (v : Value)
@@ -103,9 +103,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
         Self T
         λ U is_below.
           along (λ c. mean ((observer_meaning c Self U).owned m v)) (same_concrete is_below)
-          ⨾ for_each λ z. choosing _ z (
+          ⨾ for_each λ z. chosing _ z (
               for_each λ y.
-                choosing _ y
+                chosing _ y
                   (mono (handle_subtype (concrete_of T) T y.0 z.0 y.1 is_below) itself)))
 
   pub observer_in : (T : Name) (m : Model) (p : Pointer)
@@ -130,7 +130,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
             (aggregate (concrete_of (Counts κ T)) 0 (to_values [ ptr p, other ]))
   counts_in other p is_place =
       let Self = concrete_of (Counts κ T) in
-      choosing _ (p, is_place, other, refl) itself
+      chosing _ (p, is_place, other, refl) itself
       ⨾ pack m (aggregate Self 0 (to_values [ ptr p, other ])) it Self (counts_arguments Self κ T)
 
   pub counts_out : (v : Value)
@@ -147,8 +147,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
           Self κ T
           λ ρ U longer is_below.
             along (λ c. mean ((counts_meaning c Self U ρ).owned m v)) (same_concrete is_below)
-            ⨾ for_each λ z. choosing _ z (
-                for_each λ y. choosing _ y (
+            ⨾ for_each λ z. chosing _ z (
+                for_each λ y. chosing _ y (
                   mono (handle_subtype (concrete_of T) T y.0 z.0 y.1 is_below)
                     (included_shorter _ longer))))
 
@@ -168,4 +168,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : Defines counts_head.id (as_cou
     have [ "counts" ] [ "handle", "included" ] itself
     update [ "included", "alive" ] [ "alive" ] (on_borrows emp (extend (life y.1.block) τ lasts))
     σ ← obtain "alive" itself
-    finish [ "handle", "alive" ] (choosing _ z (choosing _ (y.0, y.1, σ.0, σ.1) itself))
+    finish [ "handle", "alive" ] (chosing _ z (chosing _ (y.0, y.1, σ.0, σ.1) itself))

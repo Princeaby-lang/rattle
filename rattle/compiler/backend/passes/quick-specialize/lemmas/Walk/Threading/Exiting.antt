@@ -50,9 +50,9 @@ from RattleLists.Elements use mapped_at, same_or_set
 from RattleLists.Members use at_in, in_at
 from RattleSpecializer.Code use Op, constant_at
 from RattleSpecializer.Meaning use Ready
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, length-map, set
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, none, none as None, some, some as Some
@@ -101,7 +101,7 @@ exits_with old new value block ty opener (read, is_type) (exits, keeps, is_over,
         store = (advances.store, advances.instructions);
         lasts = lasts_then (inl (omega only)) lasts advances.lasts;
         opens = λ target below is. advances.opens target below (opens target is);
-        same = (advances.floor, advances.first_list);
+        same = (advances.flor, advances.first_list);
         gains = λ target used. elim (gains target used) [
           | inl before ↦ inl (Retyping.was_targeted first block ty given target (rw out at before))
           | inr is ↦ inr is
@@ -154,7 +154,7 @@ mod _ {all : Declarations} {IsSent : ℕ → Type 0} where
     store = (step.advances.store, step.advances.instructions);
     lasts = step.advances.lasts;
     opens = step.advances.opens;
-    same = (step.advances.floor, step.advances.first_list);
+    same = (step.advances.flor, step.advances.first_list);
     gains = step.gains;
     narrows = λ block (was, is). inl (step.advances.types block was is);
     trail = step.trail;
@@ -227,7 +227,7 @@ mod _ {all : Declarations} {IsSent : ℕ → Type 0} where
     store = (store_then one.store.0 two.advances.store, two.advances.instructions ∙ one.store.1);
     lasts = lasts_then (inl one.trail) one.lasts two.advances.lasts;
     opens = λ target p is. two.advances.opens target p (one.opens target p is);
-    same = (two.advances.floor ∙ one.same.0, two.advances.first_list ∙ one.same.1);
+    same = (two.advances.flor ∙ one.same.0, two.advances.first_list ∙ one.same.1);
     gains = λ target p. elim (two.gains target p) [
       | inl q ↦ one.gains target q
       | inr never ↦ absurd never
@@ -406,7 +406,7 @@ mod _ (all : Declarations) (tested value done : ℕ) (switch : Instruction) (num
             fork scene visit number value tested (instruction_of switch) (state_of old) closed
               ready in
           Sees all scope scene now × Foresees (in_arm scene it 0 0) (state_of now)
-          → (closed.floor ≡ old.floor) × Only visit.only now
+          → (closed.flor ≡ old.flor) × Only visit.only now
           → IsTesting tested value done switch number scene visit ready (state_of old)
           → IsSwitching scene it count none (state_of now)
             × Sends scene.world ending (state_of old) (state_of now)
@@ -452,7 +452,7 @@ mod _ (old : Builder) (tested value done : ℕ) (switch : Instruction) where
           ap state_of is_opened
           ∙ ap (λ (x : State). record x { is_reachable = false }) (state_with_row old added) in
         (sent_by_step (stepped_more Nothing _ Nothing step),
-          λ _ scene visit ready closed (sees, _) (floor, _) testing.
+          λ _ scene visit ready closed (sees, _) (flor, _) testing.
             let it =
               fork scene visit number value tested (instruction_of switch) (state_of old) closed
                 ready in
@@ -462,7 +462,7 @@ mod _ (old : Builder) (tested value done : ℕ) (switch : Instruction) where
                 switch_opens scene sees.is_world it
                   (can_fork scene visit number value tested (instruction_of switch) (state_of old)
                     closed ready (testing.under_way, can.is_reachable) (testing.has_test, can_test)
-                    floor)
+                    flor)
                   (record { rows = seen.rows; variables = seen.variables; store = seen.store })),
               sends_quietly scene.world (ending_at number) old opened can.are_open
                 (step.advances, step.gains)));
@@ -505,7 +505,7 @@ mod _ (old : Builder) (tested value done : ℕ) (switch : Instruction) where
             let same_trail = ap length exits.keeps.trail in
             let lasts = lasts_then (inr (omega only same_trail)) advances.lasts last.lasts in
             (sent_then at_case last,
-              λ scope scene visit ready closed (sees, ahead) (floor, only) testing.
+              λ scope scene visit ready closed (sees, ahead) (flor, only) testing.
                 let it =
                   fork scene visit number value tested (instruction_of switch) (state_of old) closed
                     ready in
@@ -529,7 +529,7 @@ mod _ (old : Builder) (tested value done : ℕ) (switch : Instruction) where
                         (omega only (marked, sent.trail), omega only (marked, at_case.trail))
                         (advances.terms, advances.lasts) at_opened,
                       foreseen (sent.trail, omega only (at_case.trail, last.trail)) lasts ahead)
-                    (floor,
+                    (flor,
                       λ block is small.
                         rw
                           (advances.types block (still_block block sent (can.are_open block is)).1
@@ -562,7 +562,7 @@ mod _ (old : Builder) (tested value done : ℕ) (switch : Instruction) where
                       (exited all tested value done switch number opened final arm listed exits
                           given scope inner inside,
                         exits.is_over)
-                      (lasts, last.lasts, last.same.0 ∙ advances.floor, sees.foresees)),
+                      (lasts, last.lasts, last.same.0 ∙ advances.flor, sees.foresees)),
                   sends_then scene.world (ending_at number) (state_of old) (state_of between)
                     (state_of final) sent_before
                     (sends_then scene.world (ending_at number) (state_of between) (state_of opened)

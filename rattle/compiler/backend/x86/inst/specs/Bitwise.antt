@@ -17,8 +17,8 @@ from X86.State.Control use Flag
 from X86.Std.BitVec use ~~~◌, ◌&&&◌, ◌>>>◌
 from X86.Std.List use length
 from X86.Syntax.Operand use Half
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false
 from std.List use [], ◌∷◌
 from std.Option use Option, some
 
@@ -36,13 +36,13 @@ unfoldable pub rorx_val : Width → ℕ → ℕ → ℕ
 rorx_val w a c = toNat (ShiftOp-apply (word w a) c X.ShiftOp.ror)
 
 -- CF after a shift of a to x by c
-unfoldable pub moved_out : {n : ℕ} → ShiftOp → Bits n → Bits n → ℕ → Option Bool
+unfoldable pub moved_out : {n : ℕ} → ShiftOp → Bits n → Bits n → ℕ → Option Bol
 moved_out ShiftOp.Rol a x c = some (bit x 0)
 moved_out {n} ShiftOp.Shl a x c = only_if (ltb c n) (bit a (n - c))
 moved_out {n} ShiftOp.Shr a x c = only_if (ltb c n) (bit a (c - 1))
 moved_out {n} ShiftOp.Sar a x c = some (bit a (min (c - 1) (n - 1)))
 
-abbrev pub rotated : Flags → Option Bool → Option Bool → Flags
+abbrev pub rotated : Flags → Option Bol → Option Bol → Flags
 rotated f c o = record f { cf = c; of = o }
 
 -- a rotate keeps PF, ZF and SF
@@ -82,7 +82,7 @@ unfoldable pub bits_val : BitsOp → Width → ℕ → ℕ
 unfolding bits_word
 bits_val op w a = toNat (bits_word op (word w a))
 
-abbrev pub no_parity : {n : ℕ} → Bits n → Bool → Flags
+abbrev pub no_parity : {n : ℕ} → Bits n → Bol → Flags
 no_parity x c = forget [ Flag.pf ] (by_result x (some c) (some false))
 
 abbrev pub counted : {n : ℕ} → Bits n → Half → Flags

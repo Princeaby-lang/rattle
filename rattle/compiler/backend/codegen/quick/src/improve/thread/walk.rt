@@ -147,7 +147,7 @@ impl Walk {
     }
 
     /// Whether the branch is taken, if that is known.
-    pub fn decided(&self, b: &Builder, op: Op) -> Option<bool>
+    pub fn decided(&self, b: &Builder, op: Op) -> Option<bol>
         requires { IsIndexed b.now × HasNamed b.now op }
         ensures { IfSome result (Decides (program_of b.now) self.now.cells op) }
     {
@@ -166,7 +166,7 @@ impl Walk {
     }
 
     /// Passes an operation that changes nothing, or a jump whose end is known.
-    pub fn skip(&mut self, b: &Builder, plan: &Plan) -> bool
+    pub fn skip(&mut self, b: &Builder, plan: &Plan) -> bol
         requires { CanCheck b.now plan.now × (self.old.position < length b.now.ops) }
         ensures { Skips b.now plan.now self.old self.new result }
     {
@@ -189,7 +189,7 @@ impl Walk {
         }
     }
 
-    fn hop(&mut self, b: &Builder, plan: &Plan, label: Label) -> bool
+    fn hop(&mut self, b: &Builder, plan: &Plan, label: Label) -> bol
         requires { CanCheck b.now plan.now × (label < length b.now.targets) }
         ensures { Hops b.now self.old self.new label result }
     {
@@ -201,7 +201,7 @@ impl Walk {
     }
 
     /// Passes a new operation, and the old one that it is a copy of.
-    pub fn take(&mut self, b: &Builder, plan: &Plan, lives: &Lives, new: Op) -> bool
+    pub fn take(&mut self, b: &Builder, plan: &Plan, lives: &Lives, new: Op) -> bol
         requires { CanTake b.now plan.now lives.now self.old }
         ensures stays { StaysOn self.old self.new }
         ensures takes { IsTrue result → Takes b.now plan.now lives.now self.old self.new new }
@@ -220,7 +220,7 @@ impl Walk {
     }
 
     /// A constant or a place in the frame is written again.
-    pub fn name(&mut self, b: &Builder, source: Value, new: Op) -> bool
+    pub fn name(&mut self, b: &Builder, source: Value, new: Op) -> bol
         requires { (source < length b.now.ops) × (self.old.base + self.old.index + 1 < 2 ^ 32) }
         ensures stays { StaysOn self.old self.new × (self.new.position ≡ self.old.position) }
         ensures names { IsTrue result → Names b.now self.old self.new source new }
@@ -233,7 +233,7 @@ impl Walk {
         true
     }
 
-    fn open(&mut self, op: Op, new: Op) -> bool
+    fn open(&mut self, op: Op, new: Op) -> bol
         requires { (self.old.position < 2 ^ 31) × (self.old.base + self.old.index + 1 < 2 ^ 32) }
         ensures stays { StaysOn self.old self.new }
         ensures opens {
@@ -256,7 +256,7 @@ impl Walk {
         true
     }
 
-    fn set(&mut self, b: &Builder, plan: &Plan, op: Op, new: Op) -> bool
+    fn set(&mut self, b: &Builder, plan: &Plan, op: Op, new: Op) -> bol
         requires {
             CanCheck b.now plan.now
             × HasNamed b.now op
@@ -284,7 +284,7 @@ impl Walk {
         true
     }
 
-    pub fn copy(&mut self, b: &Builder, plan: &Plan, lives: &Lives, new: Op) -> bool
+    pub fn copy(&mut self, b: &Builder, plan: &Plan, lives: &Lives, new: Op) -> bol
         requires { CanTake b.now plan.now lives.now self.old }
         ensures stays { StaysOn self.old self.new }
         ensures copies { IsTrue result → Copies b.now plan.now lives.now self.old self.new new }
@@ -337,7 +337,7 @@ impl Walk {
         self.held.push(Held { variable, known });
     }
 
-    pub fn is_copy(&self, _b: &Builder, plan: &Plan, op: Op, new: Op) -> bool
+    pub fn is_copy(&self, _b: &Builder, plan: &Plan, op: Op, new: Op) -> bol
         requires { CanCheck _b.now plan.now × HasNamed _b.now op }
         ensures { IsTrue result → CopiesAs plan.now self.now op new }
     {
@@ -393,7 +393,7 @@ pub fn later(latest: u32, last: u32) -> u32
     if last == 0 { NONE } else { latest.max(last) }
 }
 
-fn verdict(condition: u8, left: u64, right: u64) -> Option<bool>
+fn verdict(condition: u8, left: u64, right: u64) -> Option<bol>
     ensures { IfSome result λ it. verdict condition left right ≡ some it }
 {
     match condition {
@@ -406,7 +406,7 @@ fn verdict(condition: u8, left: u64, right: u64) -> Option<bool>
 }
 
 #[inline(always)]
-fn is_word(b: &Builder, value: Value) -> bool
+fn is_word(b: &Builder, value: Value) -> bol
     requires { value < length b.now.ops }
     ensures { IsTrue result → IsWord (program_of b.now) value }
 {
@@ -414,7 +414,7 @@ fn is_word(b: &Builder, value: Value) -> bool
 }
 
 #[inline(always)]
-fn is_constant(b: &Builder, value: Value) -> bool
+fn is_constant(b: &Builder, value: Value) -> bol
     requires { value < length b.now.ops }
     ensures { IsTrue result → IsConstant (program_of b.now) value }
 {
@@ -422,7 +422,7 @@ fn is_constant(b: &Builder, value: Value) -> bool
 }
 
 #[inline(always)]
-pub fn is_still(op: Op) -> bool
+pub fn is_still(op: Op) -> bol
     ensures { result ≡ is_still op }
 {
     match op.kind {
@@ -433,7 +433,7 @@ pub fn is_still(op: Op) -> bool
 }
 
 #[inline(always)]
-fn is_idle(op: Op) -> bool
+fn is_idle(op: Op) -> bol
     ensures { IsTrue result → (is_still op ≡ true) ⊎ (op.kind ≡ Kinds.Label) }
 {
     is_still(op) || op.kind == Kind::Label
@@ -441,7 +441,7 @@ fn is_idle(op: Op) -> bool
 
 /// It gives a word from values and variables alone, and is cheap to repeat.
 #[inline(always)]
-pub fn is_simple(op: Op) -> bool
+pub fn is_simple(op: Op) -> bol
     ensures { result ≡ is_simple op }
 {
     match op.kind {

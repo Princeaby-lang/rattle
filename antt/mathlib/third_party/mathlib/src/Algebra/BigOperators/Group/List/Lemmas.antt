@@ -1,6 +1,6 @@
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Johannes Hölzl, Floris van Doorn, Sébastien Gouëzel, Alex J. Best
+-- Authors: Johannes Hölzl, Floris van Dorn, Sébastien Gouëzel, Alex J. Best
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Sums and products from lists
@@ -57,16 +57,16 @@ from mathlib.Data.Nat.Basic use Nat-preorder
 from mathlib.Instances.Parts.Algebra use basics, decidables, fields, lists
 from mathlib.Order.Defs.PartialOrder use le_of_lt
 from mathlib.Prelude.Base use
-    Bool, Coded, List, ap, ap₂, by_em, dec, in_all, in_eq, in_refl, obtain, or_elim, or_inl, or_inr,
+    Bol, Coded, List, ap, ap₂, by_em, dec, in_all, in_eq, in_refl, obtain, or_elim, or_inl, or_inr,
     out_eq, refl, subst, sym, true, ℕ, ℤ, ∀ᵖ, ∃, 𝟘, 𝟙, -◌, ◌%◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌•◌,
     ◌⁻¹, ◌↔◌, ◌∈◌, ◌∙◌, ◌∣◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⬝◌
 from mathlib.SolverAdapter.Abel use by_abel, by_comm_group, vectors
 from mathlib.SolverAdapter.Plain use by_default
 from std.List use [], ◌∷◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Prelude.Bool use decidable_eq
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Prelude.Bol use decidable_eq
 
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntLemmas use neg-mul-eq-neg-mul
@@ -109,7 +109,7 @@ pub mod List where
   unfoldable pub from mathlib.Algebra.BigOperators.Group.List.Defs.List use alternating_sum
   unfoldable pub from mathlib.Batteries.Data.List.Basic.List use sigma
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
-      Nodupᵖ, filter, foldr, prod, range, range-loop, reverse, reverse_aux, sum
+      Nodupᵖ, filter, foldr, prod, range, range-lop, reverse, reverse_aux, sum
   unfoldable pub from mathlib.Data.List.Range.List use ranges
 
   pub mod Nodup where
@@ -239,7 +239,7 @@ pub mod List where
 
   -- Summing the count of `x` over a list filtered by some `p` is just `List.count_p` applied to `p`
   pub sum-map-count-dedup-filter-eq-count_p {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (p : α → Bool) (l : List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (p : α → Bol) (l : List α)
       → sum (map (λ x. count x l) (filter p (dedup l))) ≡ count_p p l
   unfolding filter
   sum-map-count-dedup-filter-eq-count_p p [] = simp (count_p-nil, dedup-nil, map-nil, sum-nil)
@@ -258,14 +258,14 @@ pub mod List where
             λ ha. rw (dedup-cons_of_not_mem ha) (
               by_em (p a ≡ true)
                 (λ hp. rw (ft hp) (simp (count-eq-zero.1 ha, sum-cons, zero-add {M = ℕ} _) ih))
-                λ hp. rw (Bool.of_not-eq-true hp) ih)
+                λ hp. rw (Bol.of_not-eq-true hp) ih)
 
       h2 :
           sum (map {β = ℕ} (λ x. if (a == x) ≡ᵖ true then 1 else 0) (filter p (dedup (a ∷ t))))
           ≡ (if p a ≡ᵖ true then 1 else 0)
       h2 =
           sum-map-eq-nsmul-single a _ (λ a' h _.
-            ite-eq_right {h = Bool.decidable_eq (◌==◌ a a') true}
+            ite-eq_right {h = Bol.decidable_eq (◌==◌ a a') true}
               λ e. h (sym ((beq_iff_eq {a = a}).0 (out_eq e))))
           ∙ simp (ite-eq_left (in_eq ((beq_iff_eq {a = a}).1 refl)),
                 mul-one ⦃moM = Nat.mul_one_class⦄ _)
@@ -295,7 +295,7 @@ pub mod List where
       rw (length-append, length-map) (ap (λ k. length (l₂ x) + k) (length-sigma l₁ l₂))
 
   pub ranges-flatten : (l : List ℕ) → flatten (ranges l) ≡ range (sum l)
-  unfolding foldr range range-loop ranges sum
+  unfolding foldr range range-lop ranges sum
   ranges-flatten [] = refl
   ranges-flatten (a ∷ l) = rw (range-add, ← map-flatten, ranges-flatten l) refl
 

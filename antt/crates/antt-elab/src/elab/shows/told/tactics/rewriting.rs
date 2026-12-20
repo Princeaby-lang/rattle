@@ -284,7 +284,7 @@ pub(super) fn refusal(
     use rw::Finding as F;
     let back = |it: &Fields| matches!(field(it, "tactic"), Some(Part::Word(it)) if it == "rw⁻¹");
     let back = back(fields)
-        || ["looks_like", "what", "motive"]
+        || ["loks_like", "what", "motive"]
             .iter()
             .any(|it| back(row(field(fields, it))));
     let tactic = NamedItem::as_code_spells_it(if back { "rw⁻¹" } else { "rw" });
@@ -374,11 +374,11 @@ pub(super) fn refusal(
             })
         }
         "rw-part-cannot-be-checked-yet" | "rw-part-is-not-of-the-arguments-type" => {
-            let it = row(field(fields, "looks_like"));
+            let it = row(field(fields, "loks_like"));
             let ([whole, side], rewrites) =
                 (two(by, it, ["whole", "side"])?, of(by, it, "rewrites")?);
             let (stands_there, argument) = (of(by, it, "stands_there")?, of(by, it, "argument")?);
-            let looks_like = Box::new(rw::LooksLikeAnInstance {
+            let loks_like = Box::new(rw::LoksLikeAnInstance {
                 tactic,
                 rewrites,
                 whole,
@@ -387,9 +387,9 @@ pub(super) fn refusal(
                 argument,
             });
             At(at).found(if code.ends_with("yet") {
-                F::PartCannotBeCheckedYet { looks_like }
+                F::PartCannotBeCheckedYet { loks_like }
             } else {
-                F::PartIsNotOfTheArgumentsType { looks_like }
+                F::PartIsNotOfTheArgumentsType { loks_like }
             })
         }
         "rw-no-occurrence-of-the-endpoint" => {
@@ -425,8 +425,8 @@ pub(super) fn refusal(
                 endpoint,
                 whole,
                 under: faces(by),
-                looked_inside: of(by, it, "looked_inside")?,
-                looked_inside_in_all: of(by, it, "looked_inside_in_all")?,
+                loked_inside: of(by, it, "loked_inside")?,
+                loked_inside_in_all: of(by, it, "loked_inside_in_all")?,
                 left_as_they_stand: of(by, it, "left_as_they_stand")?,
                 not_tested: of(by, it, "not_tested")?,
                 said_of_those: ours(by, field(it, "said_of_those")),
@@ -559,20 +559,20 @@ pub(super) fn note(
             by,
             "`{tactic}` left {left} of the {all} occurrences: rewriting {it} would make {whole} ill typed, since the type of another term depends on {it}",
         ),
-        "rw-took-the-first-instance" => filled(
+        "rw-tok-the-first-instance" => filled(
             by,
             match field(fields, "passed_a_place") {
                 Some(Part::Flag(true)) => {
-                    "`{tactic}` took the first part that it could confirm to be an instance of this equation's side in {whole}, `{taken}`; {others} other part(s) of {whole} look like instances that differ from it"
+                    "`{tactic}` tok the first part that it could confirm to be an instance of this equation's side in {whole}, `{taken}`; {others} other part(s) of {whole} lok like instances that differ from it"
                 }
                 _ => {
-                    "`{tactic}` took the first instance of this equation's side in {whole}, `{taken}`; {others} other part(s) of {whole} are instances that differ from it"
+                    "`{tactic}` tok the first instance of this equation's side in {whole}, `{taken}`; {others} other part(s) of {whole} are instances that differ from it"
                 }
             },
         ),
-        "rw-took-a-side-that-computes-away" => filled(
+        "rw-tok-a-side-that-computes-away" => filled(
             by,
-            "write this equation's argument: `{tactic}` took `{taken}`, at type `{its_type}`, where the equation's side computes to that argument and so fits any term",
+            "write this equation's argument: `{tactic}` tok `{taken}`, at type `{its_type}`, where the equation's side computes to that argument and so fits any term",
         ),
         "rw-left-unsearched" => {
             let n = number(fields, "rewrote");
@@ -593,12 +593,12 @@ pub(super) fn note(
             if number(fields, "untested") > 0 {
                 said += " At least one position was searched inside but not compared itself, because the search could not derive its type: if such a position is itself the rewritten term, it was left as it is.";
             }
-            said + " Nothing else about the declaration changes; to rewrite there too, write the motive yourself with `subst`."
+            said + " Nothing else about the declaration changes; to rewrite there to, write the motive yourself with `subst`."
         }
         INTO_A_RECORD => {
             let at = place(by, &whole, field(fields, "place")?);
             format!(
-                "`{kw}` looks inside a term of a record type, so it also rewrote its field at {at}. Rewrite the proof too, as in `{kw} L ({kw} L at t)`, or use {SIMP}, which leaves such a term whole"
+                "`{kw}` loks inside a term of a record type, so it also rewrote its field at {at}. Rewrite the prof to, as in `{kw} L ({kw} L at t)`, or use {SIMP}, which leaves such a term whole"
             )
         }
         "rw-went-into-cases" => format!(
@@ -649,10 +649,10 @@ pub(super) fn added(
             refusal.advise_perhaps(format!("if `{name}` is listed so that it computes, {how}; if both sides then compute alike, write `refl` in place of the call"))
         }
         "rw-a-blank-is-not-sought" => {
-            refusal.advise(format!("write out the blank that `{kw}` cannot look for here, because it is written under a `λ` or comes from outside the entry"))
+            refusal.advise(format!("write out the blank that `{kw}` cannot lok for here, because it is written under a `λ` or comes from outside the entry"))
         }
         "rw-a-walk-was-cut" => refusal.advise_perhaps(format!(
-            "`{kw}` broke off a look into the cases of stuck matches, or into what calls compute to, so it may have missed a place there: state what the call computes to as a lemma, and rewrite by that first"
+            "`{kw}` broke off a lok into the cases of stuck matches, or into what calls compute to, so it may have missed a place there: state what the call computes to as a lemma, and rewrite by that first"
         )),
         "one-more-if" => {
             let [sum, other] = ["sum", "other"].map(|it| Some(by.placed(field(fields, it)?)?.1));
@@ -682,8 +682,8 @@ pub(super) fn added(
             }
             refusal
         }
-        "rw-took-it-as-written" if refusal.undetermined().is_none() => {
-            let advice = filled(by, "give `{entry}` a recursive call's arguments, to take it there: `{tactic}` took it at the call as the goal writes it");
+        "rw-tok-it-as-written" if refusal.undetermined().is_none() => {
+            let advice = filled(by, "give `{entry}` a recursive call's arguments, to take it there: `{tactic}` tok it at the call as the goal writes it");
             if refusal.words().contains(&advice) { refusal } else { refusal.advise_perhaps(advice) }
         }
         "rw-after-a-choice" => {
@@ -691,7 +691,7 @@ pub(super) fn added(
             let no = by_a_tactic.is_some_and(|it| matches!(it.class(), matter::Class::NothingFound | matter::Class::BoundMet));
             match short(by).filter(|_| no) {
                 Some(taken) => refusal.advise(format!(
-                    "for another part, write the arguments of the equation around this call: `{kw}` took `{taken}`, one of several parts that fit, and this call's goal may come from it"
+                    "for another part, write the arguments of the equation around this call: `{kw}` tok `{taken}`, one of several parts that fit, and this call's goal may come from it"
                 )),
                 None => refusal,
             }
@@ -699,7 +699,7 @@ pub(super) fn added(
         "rw-found-for-a-recursive-call" if refusal.message.matter().is_some_and(|it| it.by_a_tactic().is_some()) => refusal.advise_perhaps(format!(
             "write the argument that a recursive call leaves to `{kw}`: the match has chosen it, and this call's goal may come from that choice"
         )),
-        "rw-list-it-once-more" | "rw-took-it-as-written" | "rw-found-for-a-recursive-call" => refusal,
+        "rw-list-it-once-more" | "rw-tok-it-as-written" | "rw-found-for-a-recursive-call" => refusal,
         _ => return Err(refusal),
     })
 }
@@ -721,15 +721,15 @@ pub(super) fn besides(mut refusal: ElabError, shut: &ElabError) -> ElabError {
 }
 
 pub(super) fn account(by: &mut Maker<'_, '_, '_, '_, '_>, fields: &Fields) -> String {
-    let (all, left, looked) = (
+    let (all, left, loked) = (
         number(fields, "all"),
         number(fields, "left"),
-        ticked(by, list(fields, "looked")),
+        ticked(by, list(fields, "loked")),
     );
-    let looked = if looked.is_empty() {
-        looked
+    let loked = if loked.is_empty() {
+        loked
     } else {
-        format!("; looked inside {looked}")
+        format!("; loked inside {loked}")
     };
     let left = if left == 0 {
         String::new()
@@ -746,7 +746,7 @@ pub(super) fn account(by: &mut Maker<'_, '_, '_, '_, '_>, fields: &Fields) -> St
         super::sentences::filled(by, "`{tactic}`: motive `{motive}`", fields),
     );
     format!(
-        "{start}; {all} occurrence{}: {stand}{left}{looked}; {} steps{aside}",
+        "{start}; {all} occurrence{}: {stand}{left}{loked}; {} steps{aside}",
         s(all),
         number(fields, "steps")
     )
@@ -765,7 +765,7 @@ pub(super) fn doing(
         ),
         _ => (
             "where the {side} endpoint of `{tactic}`'s path `{path}` occurs in the goal",
-            "`{tactic}` looks for that endpoint at every position of the goal once the goal has computed, the cases of a stuck `elim` too (`simp` enters those last), but in parts that cannot hold it: it opens every definition that unfolds here but a call whose own eliminator is stuck, so its cost is the size of what the goal unfolds to, not of the goal as written",
+            "`{tactic}` loks for that endpoint at every position of the goal once the goal has computed, the cases of a stuck `elim` to (`simp` enters those last), but in parts that cannot hold it: it opens every definition that unfolds here but a call whose own eliminator is stuck, so its cost is the size of what the goal unfolds to, not of the goal as written",
             "the goal or the endpoint",
         ),
     };

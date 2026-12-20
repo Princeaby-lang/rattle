@@ -10,13 +10,13 @@ from RattleMirOptimizer.Foreign use Foreign
 from RattlePruning.Crates use only
 from RattlePruning.Reaching use
     Reaches, from_function, from_impl, from_static, from_thread_local, from_type, is_main
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-mod _ {X : Type 0} (keeps : ℕ → Bool) where
+mod _ {X : Type 0} (keeps : ℕ → Bol) where
   pub with_id-only : (items : List (ℕ × X)) (id : ℕ)
       → with_id (only keeps items) id ≡ cond (keeps id) (with_id items id) none
   with_id-only [] id = elim (keeps id) as (λ test. none ≡ cond {A = Option X} test none none) [
@@ -25,7 +25,7 @@ mod _ {X : Type 0} (keeps : ℕ → Bool) where
   ]
   with_id-only (item ∷ rest) id = by_tests _ _ refl refl (with_id-only rest id)
     where
-      by_tests : (kept same : Bool)
+      by_tests : (kept same : Bol)
           → keeps item.0 ≡ kept
           → eqb item.0 id ≡ same
           → with_id (only keeps rest) id ≡ cond (keeps id) (with_id rest id) none
@@ -49,7 +49,7 @@ mod _ {X : Type 0} (keeps : ℕ → Bool) where
       → (keeps id ≡ true) × (with_id items id ≡ some it)
   was_kept items id it found = by_test _ refl
     where
-      by_test : (test : Bool) → keeps id ≡ test → (keeps id ≡ true) × (with_id items id ≡ some it)
+      by_test : (test : Bol) → keeps id ≡ test → (keeps id ≡ true) × (with_id items id ≡ some it)
       by_test true kept = (kept, sym (if_kept items id kept) ∙ found)
       by_test false dropped = absurd (
           none-ne-some it (

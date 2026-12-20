@@ -14,9 +14,9 @@ from RattleDenotation.Context use concrete, has_type
 from RattleDenotation.Expressions use Locals, read
 from RattleFunction.Agreement use IsWellFormed
 use RattleFunction.Frames as Stack
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Operand, constant, copy
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Thread
@@ -27,24 +27,24 @@ from RattleMini.Operands use write
 from RattleMini.Statements.Calls use
     Laid, Passed, a_number, address_at, as_word, is_word, lay, word_at
 from RattleMini.Words use below, ◌⨾◌
-from RattleMiniProof.Activation.Assigning use View
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Assigning use View
+from RattleMiniProf.Activation.Changes use
     IsOwn, IsScratch, frame_is_writable, home_facts, home_is_readable, is_ordered, same_load,
     value_is_of, with_scratch
-from RattleMiniProof.Activation.Trees use world_on
-from RattleMiniProof.Control.Claims use IsAt
-from RattleMiniProof.Control.Passing use IsInWord, IsInside, same_kind, word_for, word_found
-from RattleMiniProof.Control.Running use run_command
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Trees use world_on
+from RattleMiniProf.Control.Claims use IsAt
+from RattleMiniProf.Control.Passing use IsInWord, IsInside, same_kind, word_for, word_found
+from RattleMiniProf.Control.Running use run_command
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use
     Activation, Heap, HoldsAt, IsFrame, Ready, Scope, frame_pointer, is_temporary, rights_in,
     the_frame
-from RattleMiniProof.Machine.Meaning use CanCompute, CanRun, after, value as value_of
-from RattleMiniProof.Machine.Placed use past
-from RattleMiniProof.Objects.Typing use is_of_type, size_of_value
-from RattleMiniProof.Operands.Reading use write_writes
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from RattleMiniProf.Machine.Meaning use CanCompute, CanRun, after, value as value_of
+from RattleMiniProf.Machine.Placed use past
+from RattleMiniProf.Objects.Typing use is_of_type, size_of_value
+from RattleMiniProf.Operands.Reading use write_writes
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -54,7 +54,7 @@ by_option : {A B : Type 0} (it : Option A) → (it ≡ none → B) → ((a : A) 
 by_option none if_none _ = if_none refl
 by_option (some a) _ if_some = if_some a refl
 
-fails : {A : Type 0} (test : Bool) (it : A) → only_if test it ≡ none → test ≡ false
+fails : {A : Type 0} (test : Bol) (it : A) → only_if test it ≡ none → test ≡ false
 fails true _ never = absurd (cc only never)
 fails false _ _ = refl
 
@@ -84,7 +84,7 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) (memory 
         → IsOwn this a ⊎ IsScratch this scope a
     pub holds : HoldsAt this memory bytes address value
 
-  abbrev pub StandsBy : (in_word : Bool) (bytes : ℕ → ℕ) → Value → (word : ℕ) → Type 0
+  abbrev pub StandsBy : (in_word : Bol) (bytes : ℕ → ℕ) → Value → (word : ℕ) → Type 0
   StandsBy true _ value word = IsInWord this memory value word
   StandsBy false bytes value word = IsBehind bytes value word
 
@@ -99,7 +99,7 @@ mod _ {linked : Linked} (this : Activation linked) (scope : Scope this) (memory 
       × ArePassed bytes values rest
   ArePassed _ _ _ = ⊥
 
-  pub still_stands : {new old : ℕ → ℕ} (in_word : Bool) (value : Value) (word : ℕ)
+  pub still_stands : {new old : ℕ → ℕ} (in_word : Bol) (value : Value) (word : ℕ)
       → SameAbove this new old
       → StandsBy in_word old value word
       → StandsBy in_word new value word
@@ -265,9 +265,9 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
                   })))
       by_kind again (constant ty bits) value others is_read others_read none missing made =
           let (own, is_own, second) = bind_found (concrete this.context ty) _ made in
-          let (room, has_room, third) = bind_found (size this.context.declarations own) _ second in
+          let (rom, has_rom, third) = bind_found (size this.context.declarations own) _ second in
           let (depth, is_depth, fourth) =
-            bind_found (only_if (leb (top + padded room) this.plan.limit) (top + padded room)) _
+            bind_found (only_if (leb (top + padded rom) this.plan.limit) (top + padded rom)) _
               third in
           let (writes, is_write, fifth) =
             bind_found
@@ -282,15 +282,15 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
               fifth in
           let order = is_ordered this in
           let (fits, at_depth) = only_if_found _ _ is_depth in
-          let bounds : (top + padded room ≡ depth) × (depth ≤ this.plan.limit) =
+          let bounds : (top + padded rom ≡ depth) × (depth ≤ this.plan.limit) =
             (at_depth, grind_qf only (fits, at_depth)) in
           let address = frame_pointer this - depth in
           let (made_value, _, passes) =
             bind_found _ (λ it. only_if (has_type this.context it ty) it) is_read in
           let (typed, is_value) = only_if_found (has_type this.context made_value ty) _ passes in
           let is_typed = is_of_type this.context value ty own is_own (rw (← is_value) typed) in
-          let sized = size_of_value this.context.declarations value _ _ is_typed has_room in
-          let is_ours : (a : ℕ) → address ≤ a → a < address + padded room → IsScratch this scope a =
+          let sized = size_of_value this.context.declarations value _ _ is_typed has_rom in
+          let is_ours : (a : ℕ) → address ≤ a → a < address + padded rom → IsScratch this scope a =
             λ _ low high. inl (
               omega only
                 (low, high, bounds, is_deep, order.has_reserve, order.has_frame, order.has_plan)) in
@@ -303,21 +303,21 @@ mod _ {linked : Linked} {this : Activation linked} {scope : Scope this} {locals 
             can_read = home_is_readable frame.is_laid_out well_formed h refl;
           } in
           let written =
-            write_writes view (constant ty bits) (object (below depth) own) writes address room
-              value is_write is_read is_typed has_room
+            write_writes view (constant ty bits) (object (below depth) own) writes address rom
+              value is_write is_read is_typed has_rom
               (record {
                 can_compute = omega only (bounds, order.has_frame, order.has_plan);
                 has_value = refl;
               })
-              (frame_is_writable frame.is_laid_out well_formed h refl address room
+              (frame_is_writable frame.is_laid_out well_formed h refl address rom
                 (omega only (bounds, order.has_frame, order.has_plan))
                 (inl (omega only (bounds, is_deep, scope.has_top, order.has_frame, order.has_plan)))
                 λ a low high. inr (is_ours a low (omega only high)))
               λ _ _ never. absurd (cc only never) in
           let middle = after (the_frame this) writes bytes in
-          let cases : (a : ℕ) → (middle a ≡ bytes a) ⊎ ((address ≤ a) × (a < address + room)) = λ a.
-            let order : ((a < address) ⊎ (address + room ≤ a))
-                ⊎ ((address ≤ a) × (a < address + room)) =
+          let cases : (a : ℕ) → (middle a ≡ bytes a) ⊎ ((address ≤ a) × (a < address + rom)) = λ a.
+            let order : ((a < address) ⊎ (address + rom ≤ a))
+                ⊎ ((address ≤ a) × (a < address + rom)) =
               omega in
             elim order [
               | inl apart ↦ inl (written.changes.only a apart)

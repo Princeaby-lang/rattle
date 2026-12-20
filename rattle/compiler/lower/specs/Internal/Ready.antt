@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Why each look-up of the emitter finds what it asks for. The rules of lowering mention none of this.
+-- Why each lok-up of the emitter finds what it asks for. The rules of lowering mention none of this.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Admission use IsInView, IsReached
@@ -30,7 +30,7 @@ from Rattle.types.specs.Checks.Kinds use IsScope, World
 from Rattle.types.specs.Checks.Settled use IsSettled, is_marker
 from Rattle.types.specs.Checks.Tested use NamesSeen, is_seen
 from Rattle.types.specs.Items use lang_id
-from Rattle.types.specs.Layout.Lookup use Items
+from Rattle.types.specs.Layout.Lokup use Items
 from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.specs.Table use Has, node_at
 from Rattle.types.specs.Types.ItemHeader use Header
@@ -42,18 +42,18 @@ from RattleLemmas.Options use IfSome, IsSomeAnd
 from RattleLemmas.Quantifiers use All, Any
 from RattleLemmas.Tests use IsTrue
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None
 from std.Path use ◌≡◌
 
-abbrev pub has_type : Erased → Bool
+abbrev pub has_type : Erased → Bol
 has_type (Erased.Scalar _) = true
 has_type (Erased.Term _ _) = true
 has_type _ = false
 
-abbrev pub has_term : Erased → Bool
+abbrev pub has_term : Erased → Bol
 has_term (Erased.Term _ _) = true
 has_term _ = false
 
@@ -104,8 +104,8 @@ abbrev pub flags_in : Function → ℕ
 flags_in f = length f.tables.flagged
 
 -- The variables, the flags and the temporaries all have numbers.
-abbrev pub HasRoom : Function → (first_variable : ℕ) → Type 0
-HasRoom f first_variable = first_variable + variables_of f + flags_in f + 9 ≤ 4294967295
+abbrev pub HasRom : Function → (first_variable : ℕ) → Type 0
+HasRom f first_variable = first_variable + variables_of f + flags_in f + 9 ≤ 4294967295
 
 pub record AreLinked (f : Function) (flags : Flags) : Type 0 where
   pub count : length flags.next ≡ flags_in f
@@ -155,12 +155,12 @@ pub record Holds (world : World) (lang : LangItem → Option ℕ) (f : Function)
 pub record IsSetUp (world : World) (f : Function) (erasure : Erasure) (first_variable : ℕ)
     (temporaries : Temporaries) (flags : Flags) : Type 0 where
   pub serves : Serves erasure world f
-  pub room : HasRoom f first_variable
+  pub rom : HasRom f first_variable
   pub numbered : temporaries ≡ temporaries_from (first_variable + (variables_of f + flags_in f))
   pub linked : AreLinked f flags
 
 -- The part of `IsTyped` that lowering uses. It is a proposition.
-pub record IsLegible (items : Items) (marks : List Bool) (local : List Header) (f : Function)
+pub record IsLegible (items : Items) (marks : List Bol) (local : List Header) (f : Function)
     : Type 0 where
   pub in_range : IsInRange f
   pub typed : IsWellTyped (world_of items local) f
@@ -168,7 +168,7 @@ pub record IsLegible (items : Items) (marks : List Bool) (local : List Header) (
 
 pub record CanLower (items : Items) (local : List Header) (f : Function) (erasure : Erasure)
     (flags : Flags) (frame : Option Frame) : Type 0 where
-  pub marks : List Bool
+  pub marks : List Bol
   pub view : IsInView items marks local
   pub typed : IsLegible items marks local f
   pub structured : IsStructured (world_of items local) (lang_id items) f (is_some frame)
@@ -177,14 +177,14 @@ pub record CanLower (items : Items) (local : List Header) (f : Function) (erasur
 -- What `Erasure` and the code for items require of a table that they read.
 pub record CanErase (items : Items) (local : List Header) (table : Table) (generics : Generics)
     : Type 0 where
-  pub marks : List Bool
+  pub marks : List Bol
   pub view : IsInView items marks local
   pub scope : IsScope (world_of items local) table generics
   pub names : NamesSeen (is_seen items marks local) table
   pub settled : IsSettled (world_of items local) table generics (lang_id items LangItem.Drop)
 
 -- What lowering uses of `Admission`.
-mod _ (items : Items) (marks : List Bool) (local : List Header) where
+mod _ (items : Items) (marks : List Bol) (local : List Header) where
   pub record SuitsFunction (f : Function) : Type 0 where
     pub view : IsInView items marks local
     pub typed : IsLegible items marks local f
@@ -196,10 +196,10 @@ mod _ (items : Items) (marks : List Bool) (local : List Header) where
     pub planned : IsPlanned (world_of items local) (lang_id items) c
 
 abbrev pub AdmitsFunction : Context → Function → Type 0
-AdmitsFunction cx f = (marks : List Bool) × SuitsFunction cx.items.now marks cx.local.now f
+AdmitsFunction cx f = (marks : List Bol) × SuitsFunction cx.items.now marks cx.local.now f
 
 abbrev pub AdmitsCoroutine : Context → Coroutine → Type 0
-AdmitsCoroutine cx c = (marks : List Bool) × SuitsCoroutine cx.items.now marks cx.local.now c
+AdmitsCoroutine cx c = (marks : List Bol) × SuitsCoroutine cx.items.now marks cx.local.now c
 
 abbrev pub world_by : Context → World
 world_by cx = world_of cx.items.now cx.local.now
@@ -254,7 +254,7 @@ pub record WillBeReady (it : Emitter) (c : Coroutine) : Type 0 where
   pub started : IsStarted it
   pub function : c.function ≡ body_in it
   pub in_range : HasFrame c
-  pub marks : List Bool
+  pub marks : List Bol
   pub admitted : SuitsCoroutine it.items.now marks it.local_items.all.now c
   pub frame_type : KnowsType it.erasure.now c.frame
   pub poll_type : KnowsType it.erasure.now c.poll

@@ -12,8 +12,8 @@
 -- chosen so that it takes values in the same interval. In particular, if the original function is a
 -- bounded function, then there exists a bounded extension of the same norm.
 --
--- The proof mostly follows <https://ncatlab.org/nlab/show/Tietze+extension+theorem>. We patch a
--- small gap in the proof for unbounded functions, see
+-- The prof mostly follows <https://ncatlab.org/nlab/show/Tietze+extension+theorem>. We patch a
+-- small gap in the prof for unbounded functions, see
 -- `BoundedContinuousFunction.exists_extension_forall_exists_le-ge_of_IsClosedEmbedding`.
 --
 -- In addition we provide a class `TietzeExtension` encoding the idea that a topological space
@@ -46,8 +46,8 @@ use mathlib.Data.Set.Operations.EqOn
 from mathlib.Instances.Parts.Analysis use
     basics, complete_lattices, continuous_maps, fields, metric_spaces, naturals, order_topologies,
     ordered_rings, product_spaces, real_numbers, separation, sets, subtypes, topological_rings
-from mathlib.Order.Interval.Set.IsoIoo use order_iso_ioo_neg_one_one
-from mathlib.Order.Interval.Set.OrdConnected use Set-ord_connected_ioo, Set-ord_connected_univ
+from mathlib.Order.Interval.Set.IsoIo use order_iso_io_neg_one_one
+from mathlib.Order.Interval.Set.OrdConnected use Set-ord_connected_io, Set-ord_connected_univ
 use mathlib.Order.Interval.Set.OrdConnected.OrdConnected
 use mathlib.Order.RelIso.Basic.RelIso
 from mathlib.Prelude.Algebra use
@@ -200,7 +200,7 @@ mod Set where
   pub from mathlib.Data.Set.Image.Set use range-subset_iff
   pub from mathlib.Data.Set.Insert.Set use mem-singleton_iff
   pub from mathlib.Data.Set.Operations.Set use mem-image_of_mem, mem-range_self, mem-univ
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ioo, mem-Icc
+  pub from mathlib.Order.Interval.Set.Defs.Set use Io, mem-Icc
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, image, union
   unfoldable pub from mathlib.Data.Set.Operations.Set use range
   unfoldable pub from mathlib.Data.Set.Restrict.Set use cod_restrict
@@ -233,10 +233,10 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use mul
   pub from mathlib.Topology.MetricSpace.Pseudo.Defs.Tendsto use iff_dist-Tendsto-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- ### The `TietzeExtension` class
@@ -261,7 +261,7 @@ pub mod TietzeExtension where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {κ} : Mere (TietzeExtension {ℓ, κ} Y)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {κ} :
         (exists_restrict_eq' : (X : U {κ})
@@ -464,7 +464,7 @@ pub mod TietzeExtension where
 -- The Tietze extension theorem for `ℝ`.
 
 pub mod BoundedContinuousFunction where
-  -- One step in the proof of the Tietze extension theorem. If `e : X →ᶜ Y` is a closed embedding of
+  -- One step in the prof of the Tietze extension theorem. If `e : X →ᶜ Y` is a closed embedding of
   -- a topological space into a normal topological space and `f : X →ᵇ ℝ` is a bounded continuous
   -- function, then there exists a bounded continuous function `g : Y →ᵇ ℝ` of the norm
   -- `‖ g ‖ ≤ ‖ f ‖ / # 3` such that the distance between `g ∘ e` and `f` is at most
@@ -557,10 +557,10 @@ pub mod BoundedContinuousFunction where
         ex h = ∥∥₁_map (TietzeExtension-step h e he) λ (k, (a, b)). (k, in_and a b)
 
         F : (X →ᵇ ℝ) → Y →ᵇ ℝ
-        F h = Classical.choose (in_exists (ex h))
+        F h = Classical.chose (in_exists (ex h))
 
         hF : (h : X →ᵇ ℝ) → El (P h (F h))
-        hF h = Classical.choose_spec (in_exists (ex h))
+        hF h = Classical.chose_spec (in_exists (ex h))
 
         C : (Y →ᵇ ℝ) → X →ᵇ ℝ
         C k = comp_continuous k e
@@ -950,12 +950,12 @@ pub mod ContinuousMap where
       ⦃hs : OrdConnected t⦄ (hf : (x : X) → ⟦ f ⟧ x ∈ t) (hne : Set.Nonempty t)
       (he : IsClosedEmbedding e)
       → ∃ λ (g : Y →ᶜ ℝ). ((y : Y) → ⟦ g ⟧ y ∈ t) × ⟦ g ⟧ ∘ e ≡ ⟦ f ⟧
-  unfolding DFunLike.coe OrderIso.symm RelIso.symm Set.image order_iso_ioo_neg_one_one
+  unfolding DFunLike.coe OrderIso.symm RelIso.symm Set.image order_iso_io_neg_one_one
   exists_extension_forall_mem_of_IsClosedEmbedding {X} {Y} f {t} {e} ⦃hs⦄ hf hne he =
       let instance d = LinearOrderedSemiField.to_densely_ordered {α = ℝ} in
-      let h = order_iso_ioo_neg_one_one ℝ in
+      let h = order_iso_io_neg_one_one ℝ in
       let φ : ℝ → ℝ = λ x. (⟦ h ⟧ x).0 in
-      let I = Set.Ioo {α = ℝ} (- 𝟙) 𝟙 in
+      let I = Set.Io {α = ℝ} (- 𝟙) 𝟙 in
       let c : Continuous φ = Continuous.comp' continuous-Subtype-val (OrderIso.continuous h) in
       let F : X →ᵇ ℝ = record {
         to_continuous_map = record {
@@ -963,7 +963,7 @@ pub mod ContinuousMap where
           continuous_to_fun' = Continuous.comp' c (map-Continuous f);
         };
         map_bounded'' = recode (Metric.IsBounded-range_iff.0 (
-              Bornology.IsBounded.subset (Metric.IsBounded-Ioo (- 𝟙) 𝟙)
+              Bornology.IsBounded.subset (Metric.IsBounded-Io (- 𝟙) 𝟙)
                 (Set.range-subset_iff.1 λ x. (⟦ h ⟧ (⟦ f ⟧ x)).1)));
       } in
       obtain

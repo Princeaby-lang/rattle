@@ -33,7 +33,7 @@ from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use goes_on
 from RattleLanguage.Options use only_if
 from RattleLanguage.Syntax use
-    Body, Local, Operand, Rvalue, Statement, Ty, VectorOp, assign, block, exit, from_array, loop,
+    Body, Local, Operand, Rvalue, Statement, Ty, VectorOp, assign, block, exit, from_array, lop,
     shuffle, shuffle_by, skip, vector, with_storage, ◌⨾◌
 from RattleLanguage.Value use fits
 from RattleMirOptimizer.Operands use DefinitionBy, in_bulk, in_call, in_vector
@@ -43,7 +43,7 @@ from RattleMirOptimizer.Propagate use
     nothing_left, of_abort, of_assign, of_definition, of_folded_lanes, of_known_lanes,
     of_known_shuffle, of_label, of_return, of_storage, of_turn, of_unreachable
 from native.List use drop, get_elem?, get_or, length, length-map, set, take
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as Maybe, none, none as None, some, some as Some
@@ -54,7 +54,7 @@ pub drop_joined :
 drop_joined [] _ = refl
 drop_joined (_ ∷ rest) second = drop_joined rest second
 
-pub covers_less : {more fewer : Facts} (is_reached : Bool) (wanted : Ending)
+pub covers_less : {more fewer : Facts} (is_reached : Bol) (wanted : Ending)
     → Implies more fewer
     → Covers (only_if is_reached fewer) wanted
     → Covers (only_if is_reached more) wanted
@@ -146,13 +146,13 @@ pub assigned_since : {s t : State} {more : List Local}
 assigned_since {s} {more} it =
     ap (drop (length s.assigned)) it.assigned ∙ drop_joined s.assigned more
 
-pub ends_with : {more fewer : Facts} (goes_on : Bool)
+pub ends_with : {more fewer : Facts} (goes_on : Bol)
     → Implies more fewer
     → Covers (only_if goes_on more) (some fewer)
 ends_with true h = h
 ends_with false _ = tt
 
-pub ends_if : {more fewer : Facts} (goes_on : Bool)
+pub ends_if : {more fewer : Facts} (goes_on : Bol)
     → (goes_on ≡ true → Implies more fewer)
     → Covers (only_if goes_on more) (some fewer)
 ends_if true h = h refl
@@ -169,7 +169,7 @@ pub stands_among : {c : Context} {types : List Ty} {s : State} {a b : Operand}
 stands_among {s} {a} {b} suits = subst (λ it. Replaced it (facts_at s) a b) suits.locals
 
 pub expects_less :
-    {exits : List Ending} {exited : List Bool} {kept : ℕ → Facts} {more fewer : Facts}
+    {exits : List Ending} {exited : List Bol} {kept : ℕ → Facts} {more fewer : Facts}
     → Implies more fewer
     → Expects exits exited kept fewer
     → Expects exits exited kept more
@@ -198,7 +198,7 @@ mod _ {s t u : State} {a b : List Local} {exits : List Ending} (first : Follows 
       expects_less (forgets_alike b first.survive)
         (subst (Expects exits u.exited u.kept) (forget_all-joined a b (facts_at s)) expects)
 
-lowered : (flags : List Bool) (level other : ℕ)
+lowered : (flags : List Bol) (level other : ℕ)
     → (length (set flags level false) ≡ length flags)
       × (¬ (other ≡ level) → get_or (set flags level false) other false ≡ get_or flags other false)
 lowered [] _ _ = (refl, λ _. refl)
@@ -246,7 +246,7 @@ no_steps s = record {
   at_exit = λ never. absurd (true≢false never);
 }
 
-pub steps_twice : {s t u : State} {goes_on : Bool} {a a' b b' : Body}
+pub steps_twice : {s t u : State} {goes_on : Bol} {a a' b b' : Body}
     → Steps s t true a a'
     → Steps t u goes_on b b'
     → Steps s u goes_on (append a b) (append a' b')
@@ -267,10 +267,10 @@ steps_twice first second =
             (second.at_exit stops level is c types exits suits);
     }
 
-pub steps_in_turns : {s t u : State} {goes_on : Bool} {old rest a b : Body}
+pub steps_in_turns : {s t u : State} {goes_on : Bol} {old rest a b : Body}
     → Steps s t true (block old ⨾ skip) a
-    → Steps t u goes_on (loop old ⨾ rest) b
-    → Steps s u goes_on (loop old ⨾ rest) (append a b)
+    → Steps t u goes_on (lop old ⨾ rest) b
+    → Steps s u goes_on (lop old ⨾ rest) (append a b)
 steps_in_turns first second =
     let p = first.by.follows in
     let q = second.by.follows in
@@ -288,7 +288,7 @@ steps_in_turns first second =
             (second.at_exit stops level is c types exits suits);
     }
 
-pub steps_by : {s t : State} {goes_on : Bool} {old new : Body} (other other' : Body)
+pub steps_by : {s t : State} {goes_on : Bol} {old new : Body} (other other' : Body)
     → Steps s t goes_on old new
     → ((c : Context) (types : List Ty) (exits : List Ending)
         → Suits c types s
@@ -319,7 +319,7 @@ Rule s c old new after =
     (exits : List Ending)
     → Propagated c (types_of s.knowledge) (types_of s.knowledge) exits (facts_at s) old new after
 
-by_rule : {s t : State} {more : List Local} {old new : Body} (goes_on : Bool)
+by_rule : {s t : State} {more : List Local} {old new : Body} (goes_on : Bol)
     → (goes_on ≡ false → t.fresh ≡ None)
     → Follows s t more
     → ((c : Context)
@@ -410,19 +410,19 @@ follows_settled it = record {
   kept = it.kept;
 }
 
-pub plain_leaf : (s : State) (effect : Maybe Local × Bool)
+pub plain_leaf : (s : State) (effect : Maybe Local × Bol)
     → effect.0 ≡ None
     → {leaf : Statement} {new : Body} → IsMapped s.knowledge leaf new
     → HasEffect leaf effect × NamesOwn (types_of s.knowledge) leaf
     → Steps s (settled s) effect.1 (leaf ⨾ skip) new
 plain_leaf s effect no_target = by_cases
   where
-    keeps : (goes_on : Bool) {old new : Body}
+    keeps : (goes_on : Bol) {old new : Body}
         → effect ≡ (None, goes_on)
         → ((c : Context) → Rule s c old new (only_if goes_on (facts_at s)))
         → Steps s (settled s) effect.1 old new
     keeps goes_on {old} {new} same rule =
-        subst (λ (it : Maybe Local × Bool). Steps s (settled s) it.1 old new) (sym same)
+        subst (λ (it : Maybe Local × Bol). Steps s (settled s) it.1 old new) (sym same)
           (by_rule goes_on (λ _. refl) (follows_settled (follows_with s s.terms λ _ h. h))
             λ c _ _. rule c)
 
@@ -439,7 +439,7 @@ plain_leaf s effect no_target = by_cases
     by_cases (maps_bulk _ _) h = absurd (cc only (h.0, no_target))
     by_cases _ h = absurd h.0
 
-pub defining_leaf : (s t : State) (effect : Maybe Local × Bool) (target : Local)
+pub defining_leaf : (s t : State) (effect : Maybe Local × Bol) (target : Local)
     → effect.0 ≡ Some target
     → Records target Recorded-variants.Unknown s t
     → {leaf : Statement} {new : Body} → IsMapped s.knowledge leaf new
@@ -532,7 +532,7 @@ shuffling s t x {c} numbers first second third (indices, same, knows) records =
           (nothing_new x (facts_at s)))
 
 pub storing_steps :
-    {u : State} {goes_on : Bool} {old new : Body} (s t : State) (x : Local) (ty : Ty)
+    {u : State} {goes_on : Bol} {old new : Body} (s t : State) (x : Local) (ty : Ty)
     {hint : Written}
     → Records x (Recorded-variants.Storage hint) s t
     → Steps t u goes_on old new

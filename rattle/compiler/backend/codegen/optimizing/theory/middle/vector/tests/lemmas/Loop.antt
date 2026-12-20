@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The rows of a loop dst[i] = src[i] ^ c on bytes are orderly, and a loop a[i + 1] = a[i] can have
--- no two turns apart. A loop that reads and writes one cell can hold it in a register, and one with
+-- The rows of a lop dst[i] = src[i] ^ c on bytes are orderly, and a lop a[i + 1] = a[i] can have
+-- no two turns apart. A lop that reads and writes one cell can hold it in a register, and one with
 -- a store across the cell cannot.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌
 from Rattle.machine.types use Scale, Size, Width
@@ -15,16 +15,16 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs, output
 from Rattle.vector_theory.specs.Held use Cells, FedBy, Holding
 from Rattle.vector_theory.specs.Lemmas.Pure use Pure-Bin, Pure-Move
 from Rattle.vector_theory.specs.Turns use
-    Apart, Loop, Orderly, Row, Unwritten, access, carries, gives, inst_of, loads, stores
+    Apart, Lop, Orderly, Row, Unwritten, access, carries, gives, inst_of, loads, stores
 from Rattle.wide_run.specs.Processor use Within
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use pos
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, not_both_pass
+from RattleLemmas.Profs.Tests use Passes-eqb_self, not_both_pass
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -38,7 +38,7 @@ abbrev at : ℕ → ℕ → Addr
 at b i = record { base = Base.Reg (reg b); index = Index.Scaled (reg i) Scale.X1; disp = pos 0 }
 
 -- ---- a refutation: each turn writes the byte that the next reads
-abbrev shifting : Loop
+abbrev shifting : Lop
 shifting = record {
   head = 0;
   exit = 1;
@@ -57,14 +57,14 @@ overlapping area m base small apart =
 
 -- ---- an inhabitant
 -- whether a row of the list writes r
-abbrev writes : List Row → ℕ → Bool
+abbrev writes : List Row → ℕ → Bol
 writes [] r = false
 writes (x ∷ xs) r = elim (output (inst_of x)) [
   | none ↦ writes xs r
   | some d ↦ eqb d r || writes xs r
 ]
 
-neither : (a b : Bool) → Passes (not (a || b)) → Passes (not a) × Passes (not b)
+neither : (a b : Bol) → Passes (not (a || b)) → Passes (not a) × Passes (not b)
 neither true b h = absurd h
 neither false b h = (tt, h)
 
@@ -86,7 +86,7 @@ Unwritten-of (x ∷ xs) r h =
     let (first, rest) = one-row x xs r (output (inst_of x)) refl h in
     (first, Unwritten-of xs r rest)
 
--- the rows of the loop below, from the last up
+-- the rows of the lop below, from the last up
 abbrev rows₅ : List Row
 rows₅ = [ gives (reg 1) (Inst.Move (reg 1) (Operand.Reg (reg 5))) ]
 
@@ -110,7 +110,7 @@ abbrev rows : List Row
 rows = carries (reg 2) (reg 1) ∷ rows₁
 
 -- dst[i] = src[i] ^ c, with i in 1, its copy in 2, src in 6, dst in 7, c in 8 and the end in 9
-abbrev pub xoring : Loop
+abbrev pub xoring : Lop
 xoring = record {
   head = 0;
   exit = 1;
@@ -137,7 +137,7 @@ cell = record { base = Base.Area; index = Index.None; disp = pos 0 }
 abbrev across : Addr
 across = record { base = Base.Area; index = Index.None; disp = pos 1 }
 
--- this test never holds, so a loop goes round once
+-- this test never holds, so a lop goes round once
 abbrev never : Test
 never = Test.Int Cond.Ult Width.W64 (Operand.Imm 0) (Operand.Imm 0)
 
@@ -148,7 +148,7 @@ abbrev writing : Row
 writing = stores Width.W64 cell (Operand.Reg (reg 1))
 
 -- *cell = *cell
-abbrev keeping : Loop
+abbrev keeping : Lop
 keeping = record { head = 0; exit = 1; rows = [ reading, writing ]; again = never }
 
 -- the cell at the byte, held in register 9
@@ -162,7 +162,7 @@ one_cell spot = record {
   stored = λ _. true;
 }
 
-abbrev no_old : ℕ → Bool
+abbrev no_old : ℕ → Bol
 no_old r = false
 
 abbrev twin_body : List Inst
@@ -213,7 +213,7 @@ unfolding compare
 goes_once ρ zero low = refl
 goes_once ρ (suc j) low = absurd omega
 
--- an inhabitant: from any registers, the loop that reads and writes the cell, in one turn
+-- an inhabitant: from any registers, the lop that reads and writes the cell, in one turn
 pub held_once : (area : ℕ) (ρ₀ : Regs)
     → Holding no_old keeping
         (one_cell (address area ρ₀ cell))
@@ -242,7 +242,7 @@ held_once area ρ₀ = record {
 }
 
 -- *cell = *cell, and then a store of four bytes across the cell
-abbrev crossing : Loop
+abbrev crossing : Lop
 crossing = record {
   head = 0;
   exit = 1;
@@ -250,9 +250,9 @@ crossing = record {
   again = never;
 }
 
--- a refutation: a row that meets a cell but is not on it has no twin, so the loop takes no copy
+-- a refutation: a row that meets a cell but is not on it has no twin, so the lop takes no copy
 pub crossed :
-    (old : ℕ → Bool) (spot area base : ℕ) (place : ℕ → ℕ → ℕ) (ρ₀ ρ₁ : Regs) (body : List Inst)
+    (old : ℕ → Bol) (spot area base : ℕ) (place : ℕ → ℕ → ℕ) (ρ₀ ρ₁ : Regs) (body : List Inst)
     → place 1 0 ≡ spot + 1
     → Holding old crossing (one_cell spot) place 1 area base ρ₀ ρ₁ body
     → ⊥

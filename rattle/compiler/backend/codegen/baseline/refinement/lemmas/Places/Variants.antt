@@ -40,7 +40,7 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Laws use
 from Rattle.x64_refinement.specs.Lemmas.Places.Loads use mirs_are_clear
 from Rattle.x64_refinement.specs.Lemmas.Places.Locating use
     LacksLayout, bind_cases, by_option, gives-bind, layout_cases, overflow_aborts, overflow_action,
-    place_cases, root_lacks_layout, root_ty
+    place_cases, rot_lacks_layout, rot_ty
 from Rattle.x64_refinement.specs.Lemmas.Places.Projections use
     CanAdvance, IsKnownAs, PointsAt, run_advance
 from Rattle.x64_refinement.specs.Lemmas.Places.Searching use run_search
@@ -56,22 +56,22 @@ from Rattle.x64_refinement.specs.Lemmas.Values use Represents
 from RattleDenotation.Context use Action, Context, gives, has_type
 from RattleDenotation.Denotation use run_action
 from RattleDenotation.Expressions use Locals, evaluate, offset_by
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Layout use shape_of
 from RattleLanguage.Layout.Shapes use read_variant
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Operand, Place, Rvalue, Ty, constant, copy, u32, variant_at, variant_of
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Provenance, Value, aggregate, fits, int
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -509,7 +509,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
               rest _ (subst⁻¹ (Ready scope rsp locals h.shared) is_kept ready)
                 (subst⁻¹ (λ word. IsTagOf this.plan shape word variant) it.is_number is_tag))
 
-only_if-is_some : {A : Type 0} (b : Bool) (a : A) → is_some (only_if b a) ≡ true → b ≡ true
+only_if-is_some : {A : Type 0} (b : Bol) (a : A) → is_some (only_if b a) ≡ true → b ≡ true
 only_if-is_some true _ _ = refl
 only_if-is_some false _ holds = holds
 
@@ -567,7 +567,7 @@ finds_key_of at {this} aim scope from to (copy whole) tags code locals h s next 
         let place = tag_bytes (the_declarations this) ty in
         let origin =
           found_source ready.frame whole _ has_whole code.first λ _ never. cc only never in
-        let has_room = tag_is_inside (the_declarations this) this.host.is_linked.is_for_x86 ty (
+        let has_rom = tag_is_inside (the_declarations this) this.host.is_linked.is_for_x86 ty (
           aggregate_has_layout (the_context this) (local_ty this.plan whole) ty variant fields
             can_hold.is_typed) in
         along (gives-bind (int u32 (pos variant)) next) (
@@ -581,7 +581,7 @@ finds_key_of at {this} aim scope from to (copy whole) tags code locals h s next 
                 record {
                   can_read = can_read_private this h _ _ λ a low high.
                       is_unreachable now.frame well_formed a
-                        (inl (origin.is_own a (omega only (low, high, has_room))).0);
+                        (inl (origin.is_own a (omega only (low, high, has_rom))).0);
                   is_clear = omega only (origin.is_inside.0, ready.frame.is_scope.has_bottom.1);
                   is_number = refl;
                 } in
@@ -589,8 +589,8 @@ finds_key_of at {this} aim scope from to (copy whole) tags code locals h s next 
                 code.rest points is_known
                 (source_is_usable scope whole ty variant fields can_hold Rsi
                   is_described).can_advance
-                (number_at _ it (inr (omega only (origin.is_inside, bounds this, has_room))))
-                (λ _. omega only (origin.is_inside, bounds this, has_room))
+                (number_at _ it (inr (omega only (origin.is_inside, bounds this, has_rom))))
+                (λ _. omega only (origin.is_inside, bounds this, has_rom))
                 (holds_variant (the_declarations this) this.host.is_linked.is_for_x86
                   (DescribedIn this h.shared.tables) h.shared.memory ty variant start fields t.bytes
                   well_formed.has_bytes
@@ -608,7 +608,7 @@ pub finds_key_at :
 finds_key_at at {this} aim scope from to place tags code locals h s next budget ready rest =
     let Goes : Option Action → Type 0 = λ action. At aim (run_action action >>= next) h from s in
     let if_fault : Goes none = along (fault-bind next) at_fault in
-    let overflows : LacksLayout (the_context this) locals (root_ty place) → Goes overflow_action =
+    let overflows : LacksLayout (the_context this) locals (rot_ty place) → Goes overflow_action =
       λ lacks.
         run_without_layout at aim _ h from s ready code.middle Rsi place true code.first (inl refl)
           lacks (already (inl (overflow_aborts next this.site.callers))) in
@@ -617,7 +617,7 @@ finds_key_at at {this} aim scope from to place tags code locals h s next budget 
       λ found locates.
         layout_cases Goes if_fault (the_context this) found.1 _
           (λ has_none. overflows (
-            root_lacks_layout (the_context this) this.host.is_linked.is_for_x86 locals place found
+            rot_lacks_layout (the_context this) this.host.is_linked.is_for_x86 locals place found
               locates has_none))
           λ _ has_layout.
             bind_cases Goes if_fault (shape_of (the_declarations this) found.1) _ λ shape has_shape.

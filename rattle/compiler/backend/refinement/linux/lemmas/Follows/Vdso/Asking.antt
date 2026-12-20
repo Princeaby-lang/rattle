@@ -8,7 +8,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Clock use clock_transfer
 from Rattle.linux.specs.Lemmas.Follows.Calls use Finishes, HasResult, Never
 from Rattle.linux.specs.Lemmas.Follows.Follows use Guards, Stay, Wp
-from Rattle.linux.specs.Lemmas.Follows.Group use Mood, calm, dying, is_doomed
+from Rattle.linux.specs.Lemmas.Follows.Group use Mod, calm, dying, is_domed
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     unchanged, wp_attempt, wp_bind, wp_fail, wp_if, wp_pure, wp_request, wp_same, wp_weaken,
     wp_when, ◌◁◌
@@ -33,7 +33,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Reply use
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use
     AreInside, AreLow, is_killed, is_killed_then, stores_all, stores_all_then
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use is_allowed, negated_twice, truncated
-from Rattle.linux.specs.Lemmas.Operands use Room
+from Rattle.linux.specs.Lemmas.Operands use Rom
 from Rattle.linux.specs.Observe use
     arguments_in, as_number, received_in, request_named, request_of, request_with_list, sent_in,
     sizes_stack, takes_list
@@ -43,18 +43,18 @@ use RattleCallTable.Linux.External.Signature as Listed
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use i32, i64
 from RattleLanguage.Value use from_bits
-from RattleLinux.Proofs use Row, call_of, call_table, kinds_of
+from RattleLinux.Profs use Row, call_of, call_table, kinds_of
 from RattleLinux.SystemCalls use call_name, kinds_named, linux_calls
 from RattleLinux.Translation use allows_counts, allows_success
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use Patch
 from RattleThreads.Kernel use Transfer, request_for, transfers
 from RattleThreads.Machine use answered, entered, holding, in_kernel
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use Bits, ofNat, toNat
 from X86.Init use eqBits, ◌+++◌, ◌==◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Translation use AccessKind
 use X86.Std.BitVec
 from X86.Std.BitVec use toNat_lt
@@ -62,7 +62,7 @@ use X86.Std.List
 from X86User.Abi.Errno use EFAULT, EINTR
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Descriptors use isRefusal
 from X86User.Linux.External.Checks use fraction
 from X86User.Linux.External.Marshal use
@@ -87,8 +87,8 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelProg, KernelReq, pure
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 use std.Option
@@ -96,7 +96,7 @@ from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- The model has two rows. One is for the first eight clocks, which can't fail.
-abbrev clock_row : (is_basic : Bool) → Signature
+abbrev clock_row : (is_basic : Bol) → Signature
 clock_row is_basic =
     model_row Sysno.clock_gettime
       (cond is_basic (Result.infallible Result.zero) (Result.noWait Result.zero))
@@ -104,15 +104,15 @@ clock_row is_basic =
       Locking.never [] FdUse.keeps
 
 finds_row : (clock_id place : U64)
-    → (is_basic : Bool) × (Signature-find Sysno.clock_gettime [ clock_id, place ]
+    → (is_basic : Bol) × (Signature-find Sysno.clock_gettime [ clock_id, place ]
         ≡ some (clock_row is_basic))
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 finds_row clock_id place =
     by_cases (Param-accepts clock_id (Param.flags 7)) (λ on. (true, rw on)) λ off. (false, rw off)
 
 pub has_its_name : (arguments : List ℕ)
     → call_name (Sysno.number Sysno.clock_gettime) arguments ≡ some "clock_gettime"
-unfolding x86_user-specs-Proofs-Unfold-all call_table
+unfolding x86_user-specs-Profs-Unfold-all call_table
 has_its_name _ = refl
 
 abbrev its_row : Row
@@ -133,11 +133,11 @@ unfolding call_table
 is_in_table = refl
 
 is_interrupted : isErrno (negErrno EINTR) ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_interrupted = refl
 
 is_traced : (args : List Arg) → sizes_stack Sysno.clock_gettime args ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_traced _ = refl
 
 abbrev IsInt : (result : U64) → Type 0
@@ -152,10 +152,10 @@ as_an_int junk result is_int =
     let low : toNat (junk +++ Bits.slice result 0 32) % 2 ^ 32 ≡ toNat result % 2 ^ 32 = omega in
     rw low (grind_qf only (is_int, toNat_lt result))
 
-abbrev IsFinal : (result : U64) → Mood → Type 0
-IsFinal result mood =
-    (isErrno result ≡ false → (toNat result ≡ 0) × (mood ≡ calm))
-    × (is_doomed mood ≡ true → mood ≡ dying)
+abbrev IsFinal : (result : U64) → Mod → Type 0
+IsFinal result mod =
+    (isErrno result ≡ false → (toNat result ≡ 0) × (mod ≡ calm))
+    × (is_domed mod ≡ true → mod ≡ dying)
 
 mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (clock_id place : U64)
     (stack : ℕ) where
@@ -178,8 +178,8 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
   abbrev given : List U64
   given = [ Param-truncate clock_id Param.int, place ]
 
-  abbrev room : Room U64
-  room = record { start = place; size = 16; least = λ _. 16 }
+  abbrev rom : Rom U64
+  rom = record { start = place; size = 16; least = λ _. 16 }
 
   abbrev rules : Rules
   rules = record {
@@ -189,7 +189,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
 
   abbrev args : List Marshalled
   args = [ Marshalled-value (Param-truncate clock_id Param.int),
-      with_target (target_of room rules) none ]
+      with_target (target_of rom rules) none ]
 
   pub guards_time :
       Guards setup (task_in setup (clock_caller []) entered) (buffer_for AccessKind.write place 16)
@@ -197,7 +197,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
 
   abbrev Gives : U64 → Stay setup → Type 0
   Gives result last =
-      HasResult slot registers (transfers wanted) result last × IsFinal result last.local.mood
+      HasResult slot registers (transfers wanted) result last × IsFinal result last.local.mod
 
   -- The thread can go on with the result in the low half of this word.
   abbrev pub HasRead : U64 → Stay setup → Type 0
@@ -209,8 +209,8 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
     is_not_null : (place == ofNat 64 0) ≡ false
     is_not_null = is_null_word place ∙ grind_qf only is_above
 
-    targets : ArePlain wanted.filled [ room ] [ target_of room rules ]
-    targets = plain_targets wanted.filled [ room ] (rules, tt) is_low (λ _ inside. inside) refl
+    targets : ArePlain wanted.filled [ rom ] [ target_of rom rules ]
+    targets = plain_targets wanted.filled [ rom ] (rules, tt) is_low (λ _ inside. inside) refl
 
     are_inside : AreInside wanted.filled (outputs args)
     unfolding outputs
@@ -234,7 +234,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
             has_its_kinds
         ∙ ap (λ (first : ℕ). record (request_for wanted []) { arguments = [ first ] }) same
 
-    mod _ (allowed : U64 → Bool)
+    mod _ (allowed : U64 → Bol)
         (only_zero : (result : U64)
           → allowed result ≡ true
           → isErrno result ≡ false
@@ -275,8 +275,8 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
                       (λ _. omega only is_zero,
                         grind_qf only (is_zero, (fills answer holds).is_enough succeeds)),
                   (fills answer holds).fits);
-            on_reply = λ otherwise mood is_drained before answer _ is_usual holds is_silent.
-                stores_all setup (asker pins) args answer otherwise mood is_drained before _
+            on_reply = λ otherwise mod is_drained before answer _ is_usual holds is_silent.
+                stores_all setup (asker pins) args answer otherwise mod is_drained before _
                   is_usual is_silent are_inside ((fills answer holds).is_stored before tt);
             on_kill = λ is_drained. is_killed setup (asker pins) is_low args is_drained are_inside;
           }
@@ -284,7 +284,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
       asks :
           Wp slot
             (λ answer last.
-              IsReply setup (asker pins) answer last × IsFinal answer.result last.local.mood)
+              IsReply setup (asker pins) answer last × IsFinal answer.result last.local.mod)
             Never
             (askUninterruptibly Sysno.clock_gettime allowed args)
             (during setup (asker pins) (holding []) calm false known)
@@ -299,29 +299,29 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
                   before tt)
                 λ _ is_calm it. (it,
                   (λ succeeds. (succeeds_with_zero answer holds succeeds, is_calm),
-                  λ never. absurd (false≢true (ap is_doomed (sym is_calm) ∙ never)))))
+                  λ never. absurd (false≢true (ap is_domed (sym is_calm) ∙ never)))))
             (is_killed_then setup (asker pins) is_low args false are_inside λ _ is_dying it.
               (it, (λ never. absurd (false≢true (sym never ∙ is_interrupted)), λ _. is_dying)))
 
-    is_zero : (is_basic : Bool) → largest (clock_row is_basic).result ≡ 0
+    is_zero : (is_basic : Bol) → largest (clock_row is_basic).result ≡ 0
     is_zero true = refl
     is_zero false = refl
 
-    marshals : (is_basic : Bool)
+    marshals : (is_basic : Bol)
         → mapM (marshalArg given) (List.zip (clock_row is_basic).params given) ≡ pure args
     unfolding mapM marshalArg Param-nullable Param-marshal Param-buffer marshalOut outWhole
         KernelProg.bind
     marshals true = rw is_not_null
     marshals false = rw is_not_null
 
-    is_never_cut : (is_basic : Bool) (allowed : U64 → Bool)
+    is_never_cut : (is_basic : Bol) (allowed : U64 → Bol)
         → Signature-ask (clock_row is_basic) slot given allowed args
           ≡ askUninterruptibly Sysno.clock_gettime allowed args
     unfolding Signature-ask Locking-drains sendAndReceive Result-interruptible
     is_never_cut true _ = refl
     is_never_cut false _ = refl
 
-    invokes : (is_basic : Bool) (pins : List Buffer) (known : Patch) (now : Scene setup)
+    invokes : (is_basic : Bol) (pins : List Buffer) (known : Patch) (now : Scene setup)
         → Sees slot (during setup (clock_caller pins) (holding []) calm false known).local now
         → Wp slot Gives Never
             (Signature-invoke
@@ -372,7 +372,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
               ◁ wp_bind _ _
               ◁ wp_bind _ _
               ◁ wp_bind _ _
-              ◁ wp_request (KernelReq.pinLoose time) (guards_time,
+              ◁ wp_request (KernelReq.pinLose time) (guards_time,
                   λ _ still _ _. (_,
                     unchanged
                       {stay = during setup (clock_caller (time ∷ pins)) (holding []) calm false
@@ -410,16 +410,16 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
               (fails, (has_result, final))))
           λ succeeds. wp_pure (inr (final.0 succeeds).0,
             elim has_result.1 [
-              | inl never ↦ absurd (false≢true (ap is_doomed (sym (final.0 succeeds).1) ∙ never))
+              | inl never ↦ absurd (false≢true (ap is_domed (sym (final.0 succeeds).1) ∙ never))
               | inr goes_on ↦ goes_on.1
             ])
 
-    has_words : (is_basic : Bool) → given ≡ Signature-words (clock_row is_basic) [ clock_id, place ]
+    has_words : (is_basic : Bol) → given ≡ Signature-words (clock_row is_basic) [ clock_id, place ]
     unfolding Signature-words Param-truncate
     has_words true = refl
     has_words false = refl
 
-    has_no_bad_pointer : (is_basic : Bool) (kernel : State)
+    has_no_bad_pointer : (is_basic : Bol) (kernel : State)
         → MmState-bufferMustFault kernel.mm (buffer_for AccessKind.write place 16) ≡ false
         → List.any (List.zip (clock_row is_basic).params given) (State-argMustFault kernel given)
           ≡ false
@@ -464,10 +464,10 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
                           wp_unless_ending awake λ now sees alive. wp_pure (
                             wp_fail code (inl fails,
                               elim outcome [
-                                | inl doomed ↦
+                                | inl domed ↦
                                     not_alive now.kernel.groupExit
-                                      (dying_is_ending slot last.local.mood now.kernel.current
-                                        (final.1 doomed) sees.knows.mood)
+                                      (dying_is_ending slot last.local.mod now.kernel.current
+                                        (final.1 domed) sees.knows.mod)
                                       alive
                                 | inr goes_on ↦ goes_on.1
                               ])))))))))))
@@ -477,7 +477,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
             (toWord (asInt
                 (returning slot [] (external slot Sysno.clock_gettime [ clock_id, place ]))))
             (during setup (clock_caller pins) (holding []) calm false known)
-    unfolding toWord asInt anyBits choose
+    unfolding toWord asInt anyBits chose
     reads_clock pins known =
         let narrows : (result : U64) (last : Stay setup)
             → MayGoOn result last
@@ -496,9 +496,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (cloc
                   wp_weaken (returns pins known)
                     (λ result last it. wp_pure (
                       wp_bind _ _ (
-                        wp_request (KernelReq.choose (KernelChoice.bits 32))
+                        wp_request (KernelReq.chose (KernelChoice.bits 32))
                           λ junk _. wp_pure (wp_pure (narrows result last it junk)))))
                     λ code last it. wp_pure (
                       wp_bind _ _ (
-                        wp_request (KernelReq.choose (KernelChoice.bits 32))
+                        wp_request (KernelReq.chose (KernelChoice.bits 32))
                           λ junk _. wp_pure (wp_pure (narrows (negErrno code) last it junk)))))))))

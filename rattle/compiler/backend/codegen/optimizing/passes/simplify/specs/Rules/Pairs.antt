@@ -22,9 +22,9 @@ from Rattle.stack.specs.Machine use Contract
 from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Decides, Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from RattleLemmas.Widths use of_bol
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -33,7 +33,7 @@ abbrev pub W : ℕ
 W = 18446744073709551616
 
 -- 1 where the sum of the two words wraps
-abbrev pub wraps : Two → Regs → Bool
+abbrev pub wraps : Two → Regs → Bol
 wraps it ρ = ltb 18446744073709551615 (word it.x ρ + word it.y ρ)
 
 abbrev pub number : Operand → Operand → Regs → ℕ
@@ -53,7 +53,7 @@ Wraps out v lesser greater it =
 
 abbrev pub CarriedBy : Func → Values → Operand → Two → Type 0
 CarriedBy out v flag it =
-    Shows out v [ flag ] [ it.x, it.y ] λ ρ. operand ρ flag ≡ of_bool (wraps it ρ)
+    Shows out v [ flag ] [ it.x, it.y ] λ ρ. operand ρ flag ≡ of_bol (wraps it ρ)
 
 abbrev pub SumOf : Func → Values → Operand → Two → Type 0
 SumOf out v sum it = Shows out v [ sum ] [] λ ρ. word sum ρ ≡ (word it.x ρ + word it.y ρ) % W
@@ -72,12 +72,12 @@ abbrev pub WithCarry : Func → Values → Operand → Operand → Summed → Ty
 WithCarry out v rest carry s =
     (s.rest ≡ rest)
     × Shows out v [ rest, carry ] (parts_of s)
-        λ ρ. rest_is s ρ × (operand ρ carry ≡ of_bool (wraps s.lows ρ))
+        λ ρ. rest_is s ρ × (operand ρ carry ≡ of_bol (wraps s.lows ρ))
 
 abbrev pub Sums : Func → Values → Operand → Summed → Type 0
 Sums out v high s =
     Shows out v [ high ] (parts_of s)
-      λ ρ. rest_is s ρ × (word high ρ ≡ (word s.rest ρ + of_bool (wraps s.lows ρ)) % W)
+      λ ρ. rest_is s ρ × (word high ρ ≡ (word s.rest ρ + of_bol (wraps s.lows ρ)) % W)
 
 abbrev pub Below : Func → Values → Long → ℕ → Type 0
 Below out v of n = Shows out v [ of.low, of.high ] [] λ ρ. number of.low of.high ρ ≤ n
@@ -95,13 +95,13 @@ Clears out v a b flag = Shows out v [ a, b, flag ] [] λ ρ. word a ρ ≡ word 
 
 abbrev pub Decided : Func → Values → Test → Truth → Type 0
 Decided out v t r =
-    (fs : List Fact) (sc : ℕ → Bool) → Knows fs sc out v → TestHas sc t → Says r (Decides fs t)
+    (fs : List Fact) (sc : ℕ → Bol) → Knows fs sc out v → TestHas sc t → Says r (Decides fs t)
 
 -- where the test holds, the arm is the result
 abbrev pub ArmIs : Func → Values → Test → Operand → Operand → Type 0
 ArmIs out v t arm r =
     Live out r
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc t
         → Has sc arm
@@ -114,7 +114,7 @@ ArmIs out v t arm r =
 abbrev pub SameTest : Func → Values → Test → Test → Type 0
 SameTest out v t u =
     LiveTest out u
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → TestHas sc t
         → TestHas sc u

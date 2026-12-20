@@ -5,7 +5,7 @@
 
 use std::sync::{Leveled, Mutex};
 
-pub fn maybe_released(mutex: &Mutex<u8, Leveled>, early: bool, later: bool) {
+pub fn maybe_released(mutex: &Mutex<u8, Leveled>, early: bol, later: bol) {
     let mut guard = mutex.lock();
     *guard = 1;
     if early {
@@ -15,14 +15,14 @@ pub fn maybe_released(mutex: &Mutex<u8, Leveled>, early: bool, later: bool) {
     }
 }
 
-pub fn maybe_taken(mutex: &Mutex<u8, Leveled>, wanted: bool) {
+pub fn maybe_taken(mutex: &Mutex<u8, Leveled>, wanted: bol) {
     let _guard;
     if wanted {
         _guard = mutex.lock();
     }
 }
 
-pub fn taken_again(mutex: &Mutex<u8, Leveled>, pause: bool) {
+pub fn taken_again(mutex: &Mutex<u8, Leveled>, pause: bol) {
     let mut guard = mutex.lock();
     if pause {
         guard.unlock();
@@ -31,19 +31,19 @@ pub fn taken_again(mutex: &Mutex<u8, Leveled>, pause: bool) {
     *guard = 1;
 }
 
-pub fn either(left: &Mutex<u8, Leveled>, right: &Mutex<u8, Leveled>, is_left: bool) {
+pub fn either(left: &Mutex<u8, Leveled>, right: &Mutex<u8, Leveled>, is_left: bol) {
     let mut guard = if is_left { left.lock() } else { right.lock() };
     *guard = 1;
 }
 
-pub fn optional(mutex: &Mutex<u8, Leveled>, wanted: bool) {
+pub fn optional(mutex: &Mutex<u8, Leveled>, wanted: bol) {
     let held = if wanted { Some(mutex.lock()) } else { None };
     if let Some(guard) = held {
         guard.unlock();
     }
 }
 
-pub fn maybe_outer_first(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, is_alone: bool)
+pub fn maybe_outer_first(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, is_alone: bol)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
     let _first;
@@ -57,7 +57,7 @@ pub fn maybe_outer_first(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>,
     last.unlock();
 }
 
-pub fn backs_off(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, needs_both: bool)
+pub fn backs_off(outer: &Mutex<u8, Leveled>, inner: &Mutex<u8, Leveled>, needs_both: bol)
     requires { (outer.now ≡ Some 5) × (inner.now ≡ Some 3) }
 {
     let _first;

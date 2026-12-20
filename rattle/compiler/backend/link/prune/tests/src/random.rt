@@ -9,7 +9,7 @@ use object::{
     Code, Contents, Data, Declaration, Definition, Field, Object, Relocation, Symbol,
     declaration_of_copy,
 };
-use pool::Pool;
+use pol::Pol;
 
 struct Random(u64);
 
@@ -49,7 +49,7 @@ fn case(seed: u64, items: usize, files: usize) {
     let mut functions: Vec<Vec<usize>> = vec![Vec::new(); files];
     let mut thunks: Vec<Vec<usize>> = vec![Vec::new(); files];
     let mut copies: Vec<Vec<(usize, usize, usize)>> = vec![Vec::new(); files];
-    let mut imports: Vec<Vec<(usize, bool)>> = vec![Vec::new(); files];
+    let mut imports: Vec<Vec<(usize, bol)>> = vec![Vec::new(); files];
     let (mut targets, mut thunk_targets, mut count) = (
         Vec::new(),
         vec![None; items],
@@ -88,7 +88,7 @@ fn case(seed: u64, items: usize, files: usize) {
     let mut reached = vec![false; items];
     let mut declared = vec![false; items];
     let mut pending: Vec<usize> = (0..items).filter(|it| *it == 0 || count[*it] > 1).collect();
-    let stays = |reached: &[bool], item: usize| reached[item] || count[item] == 0;
+    let stays = |reached: &[bol], item: usize| reached[item] || count[item] == 0;
     for round in 0..2 {
         if round == 1 {
             for &(item, is_stale) in imports.iter().flatten() {
@@ -182,7 +182,7 @@ fn case(seed: u64, items: usize, files: usize) {
     expected.append(&mut expected_imports);
     let expected = expected.join(" ");
 
-    assert!(names(&link_prune::prune(&objects, vec![id("main")], &Pool::new(1))) == expected, "loaded {seed}");
+    assert!(names(&link_prune::prune(&objects, vec![id("main")], &Pol::new(1))) == expected, "loaded {seed}");
     for turn in 0..4 {
         let mask = if turn == 0 {
             u64::MAX
@@ -201,7 +201,7 @@ fn small_links_keep_what_the_model_does() {
 }
 
 #[test]
-fn links_of_many_pages_do_too() {
+fn links_of_many_pages_do_to() {
     for seed in 0..24 {
         case(1000 + seed, 6000, 1 + seed as usize % 7);
     }

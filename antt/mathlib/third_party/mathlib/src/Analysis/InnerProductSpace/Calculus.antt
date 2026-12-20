@@ -6,7 +6,7 @@
 -- # Calculus in inner product spaces
 --
 -- In this file we prove that the inner product and square of the norm in an inner space are
--- infinitely `ℝ`-smooth. In order to state these results, we need a `NormedSpace ℝ E` structure.
+-- infinitely `ℝ`-smoth. In order to state these results, we need a `NormedSpace ℝ E` structure.
 -- So, we assume `NormedSpace ℝ E`.
 --
 -- We also prove that functions to a `EuclideanSpace` are (higher) differentiable if and only if
@@ -281,7 +281,7 @@ mod Real where
   pub from mathlib.Analysis.SpecialFunctions.Sqrt.Real use ContDiffAt-sqrt
   pub from mathlib.Basic.Real.Basic.Real use decidable_lt
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Prelude.Topology use dist
 
 mod _ {ℓ κ} (𝕜 : Type ℓ) ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
@@ -607,7 +607,7 @@ pub mod ContDiffAt where
     pub dist :
         {f g : G → E} {x : G} {n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x) (hg : ContDiffAt ℝ n g x)
         (hne : f x ≢ g x)
-        → ContDiffAt ℝ n (λ y. Root.dist (f y) (g y)) x
+        → ContDiffAt ℝ n (λ y. Rot.dist (f y) (g y)) x
     dist {f} {g} hf hg hne =
         rw (fun_ext λ y. dist-eq-norm (f y) (g y)) (norm (sub hf hg) (sub-ne-zero.1 hne))
 
@@ -624,7 +624,7 @@ pub mod ContDiffWithinAt where
     pub dist :
         {f g : G → E} {s : Set G} {x : G} {n : WithTop ℕ∞} (hf : ContDiffWithinAt ℝ n f s x)
         (hg : ContDiffWithinAt ℝ n g s x) (hne : f x ≢ g x)
-        → ContDiffWithinAt ℝ n (λ y. Root.dist (f y) (g y)) s x
+        → ContDiffWithinAt ℝ n (λ y. Rot.dist (f y) (g y)) s x
     dist {f} {g} hf hg hne =
         rw (fun_ext λ y. dist-eq-norm (f y) (g y)) (norm (sub hf hg) (sub-ne-zero.1 hne))
 
@@ -644,7 +644,7 @@ pub mod ContDiffOn where
     pub dist :
         {g : G → E} {s : Set G} {n : WithTop ℕ∞} (hf : ContDiffOn ℝ n f s) (hg : ContDiffOn ℝ n g s)
         (hne : (x : G) → x ∈ s → f x ≢ g x)
-        → ContDiffOn ℝ n (λ y. Root.dist (f y) (g y)) s
+        → ContDiffOn ℝ n (λ y. Rot.dist (f y) (g y)) s
     dist hf hg hne = fold λ x hx.
         ContDiffWithinAt.dist 𝕜 (ContDiffOn.unfold hf x hx) (ContDiffOn.unfold hg x hx) (hne x hx)
 
@@ -659,7 +659,7 @@ pub mod ContDiff where
     pub dist :
         {g : G → E} {n : WithTop ℕ∞} (hf : ContDiff ℝ n f) (hg : ContDiff ℝ n g)
         (hne : (x : G) → f x ≢ g x)
-        → ContDiff ℝ n λ (y : G). Root.dist (f y) (g y)
+        → ContDiff ℝ n λ (y : G). Rot.dist (f y) (g y)
     dist hf hg hne =
         iff_ContDiffAt.1 λ x. ContDiffAt.dist 𝕜 (cont_diff_at hf) (cont_diff_at hg) (hne x)
 
@@ -770,7 +770,7 @@ pub mod DifferentiableAt where
     pub dist :
         {f g : G → E} {x : G} (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x)
         (hne : f x ≢ g x)
-        → DifferentiableAt ℝ (λ y. Root.dist (f y) (g y)) x
+        → DifferentiableAt ℝ (λ y. Rot.dist (f y) (g y)) x
     dist {f} {g} hf hg hne =
         rw (fun_ext λ y. dist-eq-norm (f y) (g y)) (norm (sub hf hg) (sub-ne-zero.1 hne))
 
@@ -787,7 +787,7 @@ pub mod Differentiable where
 
     pub dist :
         {g : G → E} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (hne : (x : G) → f x ≢ g x)
-        → Differentiable ℝ λ (y : G). Root.dist (f y) (g y)
+        → Differentiable ℝ λ (y : G). Rot.dist (f y) (g y)
     dist hf hg hne = fold λ x.
         DifferentiableAt.dist 𝕜 (Differentiable.unfold hf x) (Differentiable.unfold hg x) (hne x)
 
@@ -814,7 +814,7 @@ pub mod DifferentiableWithinAt where
     pub dist :
         {f g : G → E} {s : Set G} {x : G} (hf : DifferentiableWithinAt ℝ f s x)
         (hg : DifferentiableWithinAt ℝ g s x) (hne : f x ≢ g x)
-        → DifferentiableWithinAt ℝ (λ y. Root.dist (f y) (g y)) s x
+        → DifferentiableWithinAt ℝ (λ y. Rot.dist (f y) (g y)) s x
     dist {f} {g} hf hg hne =
         rw (fun_ext λ y. dist-eq-norm (f y) (g y)) (norm (sub hf hg) (sub-ne-zero.1 hne))
 
@@ -834,7 +834,7 @@ pub mod DifferentiableOn where
     pub dist :
         {g : G → E} {s : Set G} (hf : DifferentiableOn ℝ f s) (hg : DifferentiableOn ℝ g s)
         (hne : (x : G) → x ∈ s → f x ≢ g x)
-        → DifferentiableOn ℝ (λ y. Root.dist (f y) (g y)) s
+        → DifferentiableOn ℝ (λ y. Rot.dist (f y) (g y)) s
     dist hf hg hne = fold λ x hx.
         DifferentiableWithinAt.dist 𝕜 (DifferentiableOn.unfold hf x hx)
           (DifferentiableOn.unfold hg x hx) (hne x hx)

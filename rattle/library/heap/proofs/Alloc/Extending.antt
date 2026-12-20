@@ -17,17 +17,17 @@ from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
 use Rattle.heap.contracts {𝓁} as contracts
 use Rattle.heap.crate.contracts {𝓁} as private
 use Rattle.heap.crate.goals {𝓁} as goals
-from Rattle.heap.crate.proofs.Alloc.Contents {𝓁} use resizing
-from Rattle.heap.crate.proofs.Alloc.Functions {𝓁} use as_read
-from Rattle.heap.crate.proofs.Alloc.Laws {𝓁} use backing_leased, backing_span, leased_block
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use call, defines, entered as inside_of, follows
-from Rattle.heap.crate.proofs.Calling.Calls {𝓁} use
+from Rattle.heap.crate.profs.Alloc.Contents {𝓁} use resizing
+from Rattle.heap.crate.profs.Alloc.Functions {𝓁} use as_read
+from Rattle.heap.crate.profs.Alloc.Laws {𝓁} use backing_leased, backing_span, leased_block
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use call, defines, entered as inside_of, follows
+from Rattle.heap.crate.profs.Calling.Calls {𝓁} use
     to_page_block_of, to_segment_of, to_segment_page_of
-from Rattle.heap.crate.proofs.Calling.LocalCalls {𝓁} use to_size_is_natural
-from Rattle.heap.crate.proofs.Laws.Fields {𝓁} use masked_within
-from Rattle.heap.crate.proofs.Laws.Spans {𝓁} use block_span
-from Rattle.heap.crate.proofs.Page.Laws {𝓁} use permit_block
-from Rattle.heap.crate.proofs.Page.Lease {𝓁} use lease_in, lease_out, leases_by
+from Rattle.heap.crate.profs.Calling.LocalCalls {𝓁} use to_size_is_natural
+from Rattle.heap.crate.profs.Laws.Fields {𝓁} use masked_within
+from Rattle.heap.crate.profs.Laws.Spans {𝓁} use block_span
+from Rattle.heap.crate.profs.Page.Laws {𝓁} use permit_block
+from Rattle.heap.crate.profs.Page.Lease {𝓁} use lease_in, lease_out, leases_by
 use Rattle.heap.crate.src
 from Rattle.heap.specs.Alloc use IsSmall, IsSpan
 from Rattle.heap.specs.Layout use block_at, block_offset, inside
@@ -36,7 +36,7 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleLanguage.Value use Pointer, ptr
 from RattleOwnership.Place {𝓁} use raw_bytes
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use a_usize
@@ -47,16 +47,16 @@ from RattleSep.Statements.Scalars use space_at_least, usize_difference, usize_re
 from RattleSep.Statements.Steps {𝓁} use
     Invariant, arriving, assigning, branching, computing, joining, returning, unchanging
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use known_by
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use known_by
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTriples.Locations use offset_by
 from RattleTyping.Givens use use_among
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -110,14 +110,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ((and_scalar G _ (a_usize new_size) (and_scalar G _ (a_usize align) itself))
                   ⨾ with_plain λ _. Written.asking_fallibly refl B.wanted positive)
           means ← learn [ "test" ] (plain_part G _ _ _)
-          is_bool ← typing_latest refl
+          is_bol ← typing_latest refl
           assigning refl
           passed ← branching refl λ _. do
             past_copies refl
             returning refl
             leaving [ "block", "pages" ] refl
                 (starred_result G _ _ _ (ptr null) (λ _. tt) (give refl ⨾ on_left _))
-          let stays_small = means.1.lower.0 (as_read is_bool ∙ grind only passed)
+          let stays_small = means.1.lower.0 (as_read is_bol ∙ grind only passed)
           let is_small : IsSmall size align = (was_small, stays_small.1)
           span ← learn [ "pages" ] (backing_span p size align)
           (P, i, offset, it) ←
@@ -156,7 +156,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           computing refl (usize_difference P.block_size offset omega omega)
           assigning refl
           let parts = [ "block", "known", "permit", "front", "back" ]
-          has_room ← branching refl λ _. do
+          has_rom ← branching refl λ _. do
             past_copies refl
             returning refl
             leaving parts refl (
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                         ⨾ leased_block p size align positive not_empty is_small span)
                     ⨾ give refl
                     ⨾ on_left _))
-          let room : new_size ≤ P.block_size - offset = grind only has_room
+          let rom : new_size ≤ P.block_size - offset = grind only has_rom
           let end = p.address + (P.block_size - offset)
           let longer : IsSpan p new_size align =
               record { aligned = span.aligned; not_null = span.not_null; in_space = omega }

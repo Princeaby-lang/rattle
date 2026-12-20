@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- An angle over its sine, and over the root of 1 less its cosine, as polynomials in that cosine.
+-- An angle over its sine, and over the rot of 1 less its cosine, as polynomials in that cosine.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, zero, ℕ
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Polynomials use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Polynomials use
     derivative, eval-polynomial, horner_deriv, is_within, polynomial, within
 from Rattle.core.specs.Lemmas.Numbers.Elementary.ArcLaws use IsAngle-asin, sin-asin_total
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use sqrt_moves
 use Rattle.core.specs.Numbers.Elementary.Angles as Angles
-from RattleFloats.Proofs.Real use ≤_refl
+from RattleFloats.Profs.Real use ≤_refl
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Real use
     atom, follows, lin, multiple, of_≡, square, to_≡, ℝ_algebra, ◌&◌, ◌✕◌
@@ -75,9 +75,9 @@ by_series θ range =
     lin (moved & multiple (horner series (𝟙 - cos 𝟘)) (of_≡ sin-zero)) (reify atom)
       unfold follows in tt
 
--- The polynomial is from 1 to 2, and its square is near that of the angle over the root of 1 less the cosine.
-abbrev pub FitsOverRoot : Expr → (least error : ℚ) → Type 0
-FitsOverRoot e least error =
+-- The polynomial is from 1 to 2, and its square is near that of the angle over the rot of 1 less the cosine.
+abbrev pub FitsOverRot : Expr → (least error : ℚ) → Type 0
+FitsOverRot e least error =
     let ratio = polynomial series (P.lit 1 1 ⊕ ⊖ (var 0)) in
     T (is_within (e ⊕ ⊖ (P.lit 3 2)) least Q.𝟙 (1 // 2))
     × T (is_within (e ⊗ e ⊕ ⊖ ((P.lit 1 1 ⊕ var 0) ⊗ ratio ⊗ ratio)) least Q.𝟙 error)
@@ -96,15 +96,15 @@ acos_is a A =
         & multiple (sin φ) (of_≡ sin-π/2))
       (reify atom) unfold follows in tt
 
--- r is nearly that root.
-pub by_root : (e : Expr) (least error : ℚ)
-    → FitsOverRoot e least error
+-- r is nearly that rot.
+pub by_rot : (e : Expr) (least error : ℚ)
+    → FitsOverRot e least error
     → (a r : ℝ) → In (rat least) 𝟙 a × 𝟘 ≤ a × In 𝟘 𝟙 (rat {R = ℝ} error)
     → 𝟘 ≤ r × r * r - (𝟙 - a) ≤± rat (bit 50) * (𝟙 - a)
     → let θ = Angles.acos a in
       r * eval ℝ_algebra [ a ] e - θ ≤± (rat (1 // 2) * rat error + rat (bit 40)) * θ × r ≤ θ
 unfolding eval
-by_root e least error fits a r given root =
+by_rot e least error fits a r given rot =
     let θ = Angles.acos a in
     let (range, cosine) = acos_is a (lin given (reify atom) unfold follows in tt) in
     let lack = P.lit 1 1 ⊕ ⊖ (var 0) in
@@ -125,7 +125,7 @@ by_root e least error fits a r given root =
           (by_series θ (lin (range & given) (reify atom) unfold follows in tt)))
         (within _ _ _ _ fits.0 a given.0) (within _ _ _ _ fits.1 a given.0),
       ≤_of_squares ℝ_algebra _ _ range.0
-        (lin (root.1 & far & square θ) (reify atom) unfold follows in tt))
+        (lin (rot.1 & far & square θ) (reify atom) unfold follows in tt))
   where
     go : (θ s p q : ℝ)
         → 𝟘 ≤ θ × 𝟙 - a ≤ rat (1 // 2) * (θ * θ)
@@ -136,11 +136,11 @@ by_root e least error fits a r given root =
         → r * p - θ ≤± (rat (1 // 2) * rat error + rat (bit 40)) * θ
     go θ s p q angle sine close size fit =
         let positive : In 𝟘 (whole 2) p = lin size (reify atom) unfold follows in tt in
-        sqrt_moves _ _ _ (lin (root.0 ✕ positive.0) (reify atom) unfold follows in tt) angle.0
+        sqrt_moves _ _ _ (lin (rot.0 ✕ positive.0) (reify atom) unfold follows in tt) angle.0
           (lin given (reify atom) unfold follows in tt)
           (lin given (reify atom) unfold follows in tt)
           (lin
-            (root.1 ✕ square p
+            (rot.1 ✕ square p
               & positive.1 ✕ positive.0 ✕ given.0.1
               & positive.1 ✕ given.0.1
               & fit ✕ given.0.1

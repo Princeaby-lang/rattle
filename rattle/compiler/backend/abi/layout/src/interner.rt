@@ -6,14 +6,14 @@
 ghost { from Rattle.layout.specs.Errors use Gives, IsDefinite };
 ghost { from Rattle.layout.specs.Handles use Agrees, Meaning, value_of };
 ghost { from Rattle.layout.specs.Internal.Forming use CanForm, formed };
-ghost { from Rattle.layout.specs.Internal.Lookups use scalar_at };
+ghost { from Rattle.layout.specs.Internal.Lokups use scalar_at };
 ghost { from Rattle.layout.specs.Internal.Nodes use Explains, Grows, Means, first_node };
 ghost {
   from Rattle.layout.specs.Internal.Ranges use
     HasParts, HaveParts, IsAt, IsList, Knows, KnowsAll, elements_of, is_list, is_unknown,
     unknowns_in
 };
-ghost { from Rattle.layout.specs.Internal.Slots use HasRoom, taken };
+ghost { from Rattle.layout.specs.Internal.Slots use HasRom, taken };
 ghost {
   from Rattle.layout.specs.Internal.Steps use IsAcyclic, IsWitness, first_unknowns, last_part_of
 };
@@ -23,7 +23,7 @@ ghost { from Rattle.mir.specs.Meaning use ty_of };
 ghost { from Rattle.mir.types use ty-Ty as Ty };
 ghost { from RattleLanguage.Layout use is_vector };
 ghost { from RattleLanguage.Options use all as list_all };
-ghost { from RattleLanguage.Proofs.Usable.Conditions use IsPowerOfTwo };
+ghost { from RattleLanguage.Profs.Usable.Conditions use IsPowerOfTwo };
 ghost { from RattleLanguage.Types use as_const, scalar };
 ghost { from RattleLemmas.Options use IfSome, MatchOption };
 ghost { from RattleLemmas.Results use IfErr, IfOk, MatchResult, OnOk, is_ok };
@@ -49,7 +49,7 @@ pub(crate) struct Interner {
     ghost invariant: {
         IsAcyclic nodes
           × HaveParts nodes
-          × HasRoom slots (length nodes)
+          × HasRom slots (length nodes)
     },
 }
 
@@ -80,7 +80,7 @@ impl Interner {
         self.slots.clear();
     }
 
-    /// Does nothing, but tells the caller's proof the invariant.
+    /// Does nothing, but tells the caller's prof the invariant.
     #[inline]
     pub(crate) fn note_acyclic(&self)
         ensures { IsAcyclic self.now }
@@ -88,7 +88,7 @@ impl Interner {
 
     /// Whether the handle names a scalar, or a node that is no list.
     #[inline]
-    pub(crate) fn knows(&self, handle: Concrete) -> bool
+    pub(crate) fn knows(&self, handle: Concrete) -> bol
         ensures known { result ≡ true → Knows self.now handle }
         ensures unknown { Knows self.now handle → result ≡ true }
     {
@@ -443,19 +443,19 @@ fn slot_at(slots: &[u32], probe: usize) -> u32
 /// Gives the last node a slot.
 fn add_slot(slots: &mut Vec<u32>, nodes: &[Node])
     requires count { (0 < length nodes.now) × (length nodes.now ≤ 2 ^ 32) }
-    requires room { HasRoom slots.old (length nodes.now - 1) }
-    ensures { HasRoom slots.new (length nodes.now) }
+    requires rom { HasRom slots.old (length nodes.now - 1) }
+    ensures { HasRom slots.new (length nodes.now) }
 {
-    for position in make_room(slots, nodes.len())..nodes.len() {
+    for position in make_rom(slots, nodes.len())..nodes.len() {
         occupy(slots, nodes[position].hash(), position as u32);
     }
 }
 
 /// Gives the position of the first node that has no slot.
 #[inline]
-fn make_room(slots: &mut Vec<u32>, nodes: usize) -> usize
+fn make_rom(slots: &mut Vec<u32>, nodes: usize) -> usize
     requires count { (0 < nodes) × (nodes ≤ 2 ^ 32) }
-    requires room { HasRoom slots.old (nodes - 1) }
+    requires rom { HasRom slots.old (nodes - 1) }
     ensures size { IsPowerOfTwo (length slots.new) }
     ensures half { 2 * nodes ≤ length slots.new }
     ensures first { (taken slots.new ≤ result) × (result < nodes) }
@@ -472,7 +472,7 @@ fn make_room(slots: &mut Vec<u32>, nodes: usize) -> usize
 #[inline]
 fn occupy(slots: &mut Vec<u32>, hash: usize, position: u32)
     requires size { IsPowerOfTwo (length slots.old) }
-    requires room { taken slots.old < length slots.old }
+    requires rom { taken slots.old < length slots.old }
     ensures size { length slots.new ≡ length slots.old }
     ensures count { taken slots.new ≤ taken slots.old + 1 }
 {
@@ -486,7 +486,7 @@ fn occupy(slots: &mut Vec<u32>, hash: usize, position: u32)
     unreachable!()
 }
 
-fn makes_vector(lane: Ty, count: u64) -> bool
+fn makes_vector(lane: Ty, count: u64) -> bol
     ensures { result ≡ is_vector (scalar (ty_of lane)) count }
 {
     match lane {
@@ -495,8 +495,8 @@ fn makes_vector(lane: Ty, count: u64) -> bool
     }
 }
 
-fn is_lane_count(count: u64) -> bool
-    ensures { result ≡ is_vector (scalar (ty_of Ty.Bool)) count }
+fn is_lane_count(count: u64) -> bol
+    ensures { result ≡ is_vector (scalar (ty_of Ty.Bol)) count }
 {
     count > 0 && count & (count - 1) == 0
 }

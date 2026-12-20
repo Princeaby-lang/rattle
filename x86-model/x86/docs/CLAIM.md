@@ -1,6 +1,6 @@
 # What the model claims
 
-Whatever a real system does, some run of `x86 cfg` does too, up to the first stuck state or failed assumption, if `cfg` is valid and, apart from its profile, true of the system. The run has the same
+Whatever a real system does, some run of `x86 cfg` does to, up to the first stuck state or failed assumption, if `cfg` is valid and, apart from its profile, true of the system. The run has the same
 
 - registers and status after each instruction or delivery (but for values that A38 excuses),
 - instructions,
@@ -17,7 +17,7 @@ Numbers in parentheses are entries of `MEMORY.md`.
 - **Not free of errors.** Like any model of this size it has bugs and lacks cases, and the claim is false where one shows.
 - **One-sided.** The model also allows runs that no chip has, so a program that refines another in the model need not match it on a chip.
 - **Silent on side channels.** It says nothing of timing, caches, power or speculation, and a processor's requests do not bound what a chip touches. A value that the model leaves free may depend on secrets, so a statement about two runs carries over only if it holds of every pair.
-- **Starts from a state that no program can read.** A proof must assume what is under way and, unless software has just emptied the caches, what is cached. It must cover every value of what processors remember (`Chip/Claim`, Statement, A27).
+- **Starts from a state that no program can read.** A prof must assume what is under way and, unless software has just emptied the caches, what is cached. It must cover every value of what processors remember (`Chip/Claim`, Statement, A27).
 - **Ends where a processor is stuck.** Device memory, transactions and code that changes without serializing are examples (`COVERAGE.md`). On Intel that includes any code that another processor or a device wrote since this one last serialized (SDM 3A §11.1.3). If only user code is stuck the rest goes on, under A42 and A43, which is not tested.
 - **Ends where an assumption fails.** A1 to A49 below are stronger than the manuals, and set aside machine checks, system management mode and chip bugs. A process can aim at these rows to end the claim, so it does not show that a kernel confines hostile code.
 - **False in rare runs.** A thing that an assumption lets pass unseen may be matched only in another order, state or outcome than the real one, so that later no run matches, as in an endless spin on an old value. We saw this in the model only.
@@ -35,7 +35,7 @@ The claim is about Intel's processors from Haswell and AMD's from Zen, bare or v
 | Assumptions | Rows (numbers have gaps) | Software can break | `x86-user` cites | Subject |
 |---|---|---|---|---|
 | Accesses | A1–A10 | A3, A6 | A1–A5, A7–A10 | how loads and stores split, repeat, merge and reorder |
-| Paging | A11–A19 | A16–A17, A19 | A11–A15, A18–A19 | walks, their marks, shootdowns, memory types |
+| Paging | A11–A19 | A16–A17, A19 | A11–A15, A18–A19 | walks, their marks, shotdowns, memory types |
 | Code | A20–A21 |  | A20–A21 | fetching code that changes |
 | System registers | A22–A26 | A22, A25–A26 | A22–A25 | MSR and clock accesses, counters, tracing, memory keys |
 | Start | A27 | A27 |  | what earlier software left behind |
@@ -56,13 +56,13 @@ The claim is about Intel's processors from Haswell and AMD's from Zen, bare or v
 
 **Virtual machines.** `Virt` records a history that a system does not show, so `s` takes it as follows.
 
-- A processor in VMX root operation has `Virt.ofRoot` of its VMXON region, its active structures as it holds them, and memory as it sees it. Any other has `Virt.initial` with the system's GIF.
+- A processor in VMX rot operation has `Virt.ofRot` of its VMXON region, its active structures as it holds them, and memory as it sees it. Any other has `Virt.initial` with the system's GIF.
 - Either has `pastUnknown` and `saveAreaUnknown` set if it ran VMLAUNCH, VMRESUME or VMRUN between its last RESET (not INIT) and `s`.
 - One that starts in a guest which the system hosts, or stopped by a failed exit, counts as stuck. Without `Config.ValidVmx`, so does a kernel at any VMX instruction. SVM has no such condition, so a theorem has to assume, for example, that VM_HSAVE_PA exists and is each processor's own (`lacksMsr`, `msrScope`).
 
 **Empty caches.** Under A27 the claim also holds with a processor's `tlb`, buffer, `readAhead` and `prefetched` empty, if it ran a MOV to CR4 that changed PGE, outside guests that the system hosts, and both of these hold. System management mode and a hypervisor outside the system count only by the writes to RAM that A35 and A37 keep in the run.
 
-- The model cannot be stuck on that move or on what the processor ran since. Since the move it took no exception, interrupt or INIT, ran no SFENCE, MFENCE, VMX instruction or instruction that uses or names data in memory, and wrote no register in `Paging`.
+- The model cannot be stuck on that move or on what the processor ran since. Since the move it tok no exception, interrupt or INIT, ran no SFENCE, MFENCE, VMX instruction or instruction that uses or names data in memory, and wrote no register in `Paging`.
 - Since the move began, nothing has written or changed
   - a table of any level that its CR3 leads to,
   - RAM that these map at some address without no-execute,
@@ -102,7 +102,7 @@ A configuration is held to one of two levels of evidence. It is `Config.Valid` f
 - It gives RCP, RSQRT, VRCP14, VRSQRT14, VRCPPH and VRSQRTPH the exact values in `Chip/Estimates`, and the x87 functions those in `Chip/AmdFunctions` and `Chip/IntelFunctions`. These were fitted to outputs. Before it rounds, an x87 function errs by less than 7 parts in 2^68, or 14 for the logarithms and F2XM1 (`ChipResult.slack`). The x87 functions and the double-precision estimates were checked only on samples. The BF16 estimates stay the processor's own functions, within their bounds.
 - Whether XSAVE and XGETBV count a component in its initial state as in use stays free, since chips decide it from history that the model does not keep.
 
-In a sample of 104 million instructions from Ubuntu packages, each taken alone in 64-bit mode, we found more than one result for 9% under `manual` and for at most 0.011% on a named family. The sample leaves out system, far, I/O and segment-prefixed forms, and up to 1.4% of it never completed or was stuck. For the state at a fault we took 56 million memory instructions, made one instance of each form fault, and weighted it by how often the form occurs. We found more than one result for 3.7% on Zen 1, 2.0% on Zen 2 and under 0.02% on the others, and 21% never completed. These are lower bounds.
+In a sample of 104 million instructions from Ubuntu packages, each taken alone in 64-bit mode, we found more than one result for 9% under `manual` and for at most 0.011% on a named family. The sample leaves out system, far, I/O and segment-prefixed forms, and up to 1.4% of it never completed or was stuck. For the state at a fault we tok 56 million memory instructions, made one instance of each form fault, and weighted it by how often the form occurs. We found more than one result for 3.7% on Zen 1, 2.0% on Zen 2 and under 0.02% on the others, and 21% never completed. These are lower bounds.
 
 `measured` trusts our tests on chips.
 
@@ -110,14 +110,14 @@ In a sample of 104 million instructions from Ubuntu packages, each taken alone i
 - Over a fifth of the settled entries rest on only one of two test suites, and almost three quarters have distinct cases from only one.
 - Some answers of chips were set aside, as when the model is stuck, an assumption such as A38 covers them, a kernel or the test changed them, or the search for a run did not end. Many were sorted by class, and for a few the cause is inferred or unknown. They count neither for nor against a row, and "never", "always" and "none" in these documents and in `Chip/Standing` leave them out.
 - Under the assumptions, `measured` takes the settled entries to hold bare or virtual, for every part of the family, the vendor's microcode that was current in December 2026 or later (some tests ran on older), every firmware setting and any number of threads per core.
-- A fixed result is settled for a family on 20 distinct cases and none against, unless no case can reach it, and a race on 10,000 rounds. Reruns with other flags count, a row's instructions are counted together, and some cases were judged by hand. A test can only fail to show a race, and larger ones missed cases that were seen later. New cases overturned some fixed results too.
+- A fixed result is settled for a family on 20 distinct cases and none against, unless no case can reach it, and a race on 10,000 rounds. Reruns with other flags count, a row's instructions are counted together, and some cases were judged by hand. A test can only fail to show a race, and larger ones missed cases that were seen later. New cases overturned some fixed results to.
 - A fixed result may fail rarely: one, now left free, did so once in 200,000 runs, and up to once in 1,000 beside a busy thread. On the nine families, under 5% of the settled entries rest on fewer than 100,000 runs. Without the runs that repeat a case, 85% rest on fewer than 100,000 and 43% on fewer than 1,000.
 - Many rows were not tried in every mode, in kernel code or on two threads of a core. Zen 1 and 2 ran only user code, in guests.
 - CPUID does not give the configuration of a guest: two guests named an older family, and most ran features that it did not list.
 
 ## What software relies on
 
-Much software needs more than `manual` gives. A proof about it needs a profile without the choices below, from a family on which `Chip/Standing` drops them or as a further assumption.
+Much software needs more than `manual` gives. A prof about it needs a profile without the choices below, from a family on which `Chip/Standing` drops them or as a further assumption.
 
 ### Open results
 
@@ -125,7 +125,7 @@ The manuals leave these open. A profile with the choice allows other results; on
 
 | Choice | Usual value | Needed by, for example |
 |---|---|---|
-| `sarFreesOverflow` | OF is clear after SAR by more than one | OpenBLAS loops |
+| `sarFreesOverflow` | OF is clear after SAR by more than one | OpenBLAS lops |
 | `outsideDomainFree` | F2XM1, FYL2XP1 and the trigonometric instructions treat an operand outside their domain alike on all measured chips | |
 | `upperHalvesLost` | 64-bit code finds the upper halves of registers as if the narrower code had run in 64-bit mode, except that RSP's may be clear | Linux, signals of 32-bit processes |
 | `legacyUpperHalvesLost` | the same for code that ran before long mode was turned on; a task switch clears them, but leaves them open under `taskEffectsFree`, under a hypervisor, or if it faults while it saves or loads | Linux, starting a processor |
@@ -137,7 +137,7 @@ The manuals leave these open. A profile with the choice allows other results; on
 | `initLowered` | a command to lower INIT does nothing | NetBSD, OpenBSD |
 | `syscallMsrHalfCounts` | FMASK accepts a value with its upper half set | FreeBSD, on resume |
 | `free controlMove`, `free modeChange` | a move from or to a control register keeps the flags | KVM before Linux 4.15; iPXE, leaving protected mode |
-| `cr3DropsUnused` | CR3 keeps low bits that the paging mode does not use | OpenBSD, which loads its PAE root first |
+| `cr3DropsUnused` | CR3 keeps low bits that the paging mode does not use | OpenBSD, which loads its PAE rot first |
 | `unsetCodesFree` | an x87 instruction keeps the condition codes that it does not set | clang's 32-bit comparisons |
 | `fetchBitNeedsNxe` | without no-execute paging, a data fault is not reported as a fetch | |
 | `faultSkipsBuffer` | a page can be used once the processor has stored its entry | |
@@ -161,7 +161,7 @@ Under `deadlineWriteInterrupts` a handler that arms the timer again may run for 
 - `tearInsideWord` (3): an unmasked vector move or non-temporal store that starts at a multiple of 8 keeps each 8 bytes whole. Go's collector needs this and whole string elements, which Zen 3 is not credited with.
 - `tornMoveTranslatesLate` (13): a torn wide move leaves nothing if it faults.
 - `tearIntoBytes` (3): other torn accesses are cut only at the few places that entry 3 lists.
-- `tearInsideLine` (2): an access is cut only at the end of a line, and a store also in its middle unless `storeTearsMidLine` is dropped too.
+- `tearInsideLine` (2): an access is cut only at the end of a line, and a store also in its middle unless `storeTearsMidLine` is dropped to.
 - `loadsReorder`, `storesReorder` (2, 8): the parts of an operand or frame are loaded, or stored, in one order. Neither this nor `tearInsideLine` covers accesses made byte by byte (3). This also leaves out BOUND, save areas (except the stores of FSAVE and FSTENV) and the frames of IRET, far RET and real mode.
 - `laterFaultFirst` (8, 13): a fault waits for the earlier accesses of its instruction, and an operand is translated in rising order, perhaps twice.
 - `nonTemporalLoadsReorder` (17): MOVNTDQA is an ordinary load.
@@ -170,13 +170,13 @@ It also drops `staleOwnCode` (37); tears, repeats, reorderings and optional acce
 
 ### Narrowings
 
-These four are valid under neither level, except that the third changes nothing on Intel. The first also drops a choice that Skylake and Cascade Lake always show. A proof that uses one assumes more than the claim.
+These four are valid under neither level, except that the third changes nothing on Intel. The first also drops a choice that Skylake and Cascade Lake always show. A prof that uses one assumes more than the claim.
 
 | Narrowing | Drops | Needed by, for example | Fails on |
 |---|---|---|---|
 | `withExactTraps` | `debugTrapsInexact`, `plainTrapsInexact`, `systemTrapsInexact`, `trapReportFree`, `longBreakpointFree`, `disabledSlotsReported`, `trapResumeFlagFree`, `exitDropsHeldStep` | watchpoints under Linux | Skylake, Cascade Lake, and corners elsewhere (below) |
 | `withCurrentCode` | `staleCode`, `staleOwnCode`, `streamedCodeMissed` | the Java virtual machine, to publish new code to other threads, and Linux, which changes code without stopping it (37, 38) | chips of both vendors |
-| `withOrderedShootdowns` | `invlpgbPassesIssuer`, `invlpgbPassesTarget`, `invlpgbKeepsCode` | Linux, to unmap and reuse a page (36) | Zen 3 to 5, between INVLPGB and the end of TLBSYNC; the dropping of code is not tested |
+| `withOrderedShotdowns` | `invlpgbPassesIssuer`, `invlpgbPassesTarget`, `invlpgbKeepsCode` | Linux, to unmap and reuse a page (36) | Zen 3 to 5, between INVLPGB and the end of TLBSYNC; the dropping of code is not tested |
 | `withOrderedStartup` | `startupUnordered`, `apicErrorsFree` | every kernel, to start a second processor (26) | not seen to fail on six Intel parts and Zen 3 to 5; it still lets INIT pass a startup signal |
 
 - Data breakpoints of other Intel parts are inexact for STOS, a write to DR7, a fault that exits or an interrupt before #MF after a load of SS, for bytes mapped twice, and under errata SKX54, SPR93 and SPR97. Some traps are inexact on AMD.
@@ -186,11 +186,11 @@ These four are valid under neither level, except that the third changes nothing 
 
 ### Linux
 
-No valid profile lets stock Linux be proved correct. Among what it needs are `withOrderedStartup` and the usual answers to several open results above; on AMD `withOrderedShootdowns` and one fixed answer to `nullSelectorKeepsBase`; on Intel no `patchUndefined`. On a real chip's configuration it gets stuck while it boots, at device memory, disabling caches, loading microcode or a hypervisor's MSRs. `../../x86-run` boots Linux 6.12, 7.0 and 7.2 on a board, and with options, that avoid these.
+No valid profile lets stock Linux be proved correct. Among what it needs are `withOrderedStartup` and the usual answers to several open results above; on AMD `withOrderedShotdowns` and one fixed answer to `nullSelectorKeepsBase`; on Intel no `patchUndefined`. On a real chip's configuration it gets stuck while it bots, at device memory, disabling caches, loading microcode or a hypervisor's MSRs. `../../x86-run` bots Linux 6.12, 7.0 and 7.2 on a board, and with options, that avoid these.
 
 ## Assumptions
 
-Here the machine is stronger than the manuals. A proof about the machine relies on these, and the claim ends where one first fails. Most speak of chips, firmware or the hypervisor alone; among those never tested are A43 and, on AMD, the first sentence of A8, and A23 is barely tested across processors. Software can break those marked †, and can try to make A38, A41, A43, A44, A46, A48, A49 and the rest of A22 fail. The machine does not notice.
+Here the machine is stronger than the manuals. A prof about the machine relies on these, and the claim ends where one first fails. Most speak of chips, firmware or the hypervisor alone; among those never tested are A43 and, on AMD, the first sentence of A8, and A23 is barely tested across processors. Software can break those marked †, and can try to make A38, A41, A43, A44, A46, A48, A49 and the rest of A22 fail. The machine does not notice.
 
 ### Accesses
 
@@ -255,11 +255,11 @@ Here the machine is stronger than the manuals. A proof about the machine relies 
 
 ### Start
 
-- **A27.** † What happened before the start and broke a row here or in `GUESTS.md`, or is stuck in the model, later shows only in the start, the configuration, values that the model leaves free, and what devices and stuck code do (not tested). Every system ran such code as it booted. Microcode falls under A45 and register values under A25, and G13 asks more of hosts.
+- **A27.** † What happened before the start and broke a row here or in `GUESTS.md`, or is stuck in the model, later shows only in the start, the configuration, values that the model leaves free, and what devices and stuck code do (not tested). Every system ran such code as it boted. Microcode falls under A45 and register values under A25, and G13 asks more of hosts.
   - No access to RAM under another memory type or key is still pending, and an outdated line that one left in a cache may break this row (SDM 3A §14.12.4, APM 2 §7.8.7, 7.10.6 and 15.34.7).
   - Where Statement above takes caches as empty, every row here and in `GUESTS.md` holds from the start of the move to CR4. From then until the run starts, the processor holds only translations, code and stores that it could in the model, even if the model is stuck on what it ran before or on what others run meanwhile. Only translations and stores were tested, with paging on, after modelled code and mostly on bare processors (36).
 
-The rest of this section is part of the claim and assumes nothing. A system does not show these parts of the start, so a proof covers every value within the bounds (`Chip/Claim`):
+The rest of this section is part of the claim and assumes nothing. A system does not show these parts of the start, so a prof covers every value within the bounds (`Chip/Claim`):
 
 - `Walk.dropped`, which is empty unless the walk reached a page, the copies that `Walk.reread` makes under the present registers, and `monitored`;
 - in `ReadAhead`, all but the bytes read, where `marked` holds only accessed flags that the processor's walks set since it last began an instruction that always serializes in the model;
@@ -267,8 +267,8 @@ The rest of this section is part of the claim and assumes nothing. A system does
 - `xrstorInfo`, which is empty or as the model may leave it from the processor's last completed XRSTOR or XRSTORS;
 - the pieces, order, kinds and fences of buffered stores, as the model may give them to the instructions that made them;
 - how far a clock is behind, back to its processor's last read (28), and while long mode is off the registers that `pagingOffLosesRegisters` frees;
-- in `Apic`, `offered`, `nmiSources`, `newErrors`, `doorbell`, `priorityReset`, `priorityMoved` and `priorityRaced`, which needs a requested vector, except on AMD from an INIT that dropped one until a requested or spurious vector is taken;
-- under `invlpgbSplits`, `Walk.stale` and `PendingShootdown.expired`, where a walk that an expired shootdown drops at its target (36), other than a top entry of PAE paging, is gone or stale if it was made before the INVLPGB began;
+- in `Apic`, `offered`, `nmiSources`, `newErrors`, `dorbell`, `priorityReset`, `priorityMoved` and `priorityRaced`, which needs a requested vector, except on AMD from an INIT that dropped one until a requested or spurious vector is taken;
+- under `invlpgbSplits`, `Walk.stale` and `PendingShotdown.expired`, where a walk that an expired shotdown drops at its target (36), other than a top entry of PAE paging, is gone or stale if it was made before the INVLPGB began;
 - under `deadlineWriteInterrupts`, `timerEarly`, by which the deadline in `timer` precedes the one shown.
 
 The start also meets the following.
@@ -338,4 +338,4 @@ The start also meets the following.
 - **A48.** Four more, published for parts that the claim covers, do not occur: a machine check after a page grows (SKX35, BDF21, ICL046), #GP before a code breakpoint (SPR59), a wrong x87 status after a store that exits to a host (HSE115) and #GP on an instruction that was shortened to fit its code segment (AMD 1540). Some errata are modelled only in part, and the rest of what they describe does not occur, such as SKX62, SKX97, SPR97, SPR165, ADL077, and AMD 1275, 1339, 1373 and 1453.
 - **A49.** No other defect of the chip shows, unless the model allows it. A defect is behaviour that the vendor does not intend, whatever a manual says. A flag or result that a manual calls undefined is none.
 
-`ERRATA.md` names the lists that we read. The other errata in them are modelled or stuck, or only hang a processor. A defect that only holds a processor up breaks `Fair` but not the claim. Hostile code may aim at any of these rows, so a proof that a sandbox confines it holds only as far as they do.
+`ERRATA.md` names the lists that we read. The other errata in them are modelled or stuck, or only hang a processor. A defect that only holds a processor up breaks `Fair` but not the claim. Hostile code may aim at any of these rows, so a prof that a sandbox confines it holds only as far as they do.

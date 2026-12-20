@@ -29,7 +29,7 @@ from Rattle.simplify_theory.specs.Uses use All
 from Rattle.walk_theory.specs.Defined use block_lines, sames, source_names
 from Rattle.walk_theory.specs.Facts use Fact, current, is, loaded, never, same, tested, within
 from Rattle.walk_theory.specs.Leaves use Arrives
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases, all_of
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases, all_of
 from Rattle.walk_theory.specs.Lemmas.Lines use All-sames, in_right, opens_row
 from Rattle.walk_theory.specs.Lemmas.Running use Arrives-both
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join, member
@@ -37,7 +37,7 @@ from Rattle.walk_theory.specs.Running use Due
 from Rattle.walk_theory.specs.Walked use NameFree, takes, ◌∈◌
 from RattleLemmas.Tests use Passes
 from native.List use get_or
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr
@@ -97,7 +97,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
   abbrev p₀ : ℕ
   p₀ = idom S.a.dom b
 
-  abbrev ever₀ : ℕ → Bool
+  abbrev ever₀ : ℕ → Bol
   ever₀ = widen R.ever []
 
   abbrev ins : ℕ → Inputs
@@ -161,26 +161,26 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
       bound_All n₁ rs λ q m. h q (Memᴰ.tail m))
 
   pub said_here_lem : (n₁ : ℕ) → All (StartOk S b n₁ ever₀) said_here
-  said_here_lem n₁ = elim (Bool-cases (tables_of w₁).edges.open) [
+  said_here_lem n₁ = elim (Bol-cases (tables_of w₁).edges.open) [
     | inl e ↦ rw e (bound_All n₁ (opens_at S b) λ r m. m)
     | inr e ↦ rw e (said_All n₁ (opens_at S b) λ r m. m)
   ]
 
   -- each edge into the block owes what the inputs say
   pub owed_said : All (λ (d : Due). (d.to ≡ b) → Arrives d.facts d.end b said_here) R.log.due
-  owed_said = all_of _ R.log.due λ d m e. elim (Bool-cases (tables_of w₁).edges.open) [
+  owed_said = all_of _ R.log.due λ d m e. elim (Bol-cases (tables_of w₁).edges.open) [
     | inl o ↦ rw o (
         Arrives-said S (claimed_in S) d.facts d.end b (opens_at S b) (
           all_of _ (opens_at S b) λ r q.
             let sd =
               member _ R.log.due d m
-                (R.tied.books.bound r (number_of S r) (number_of_lem S ready b r q)) in
+                (R.tied.boks.bound r (number_of S r) (number_of_lem S ready b r q)) in
             rw e at (sd (rw e q))))
     | inr o ↦ rw o (
         Arrives-said S ins d.facts d.end b (opens_at S b) (
           all_of _ (opens_at S b) λ r q.
             let n = number_of S r in
-            let sd = member _ R.log.due d m (R.tied.books.said r n (number_of_lem S ready b r q)) in
+            let sd = member _ R.log.due d m (R.tied.boks.said r n (number_of_lem S ready b r q)) in
             rw e at (sd (rw e q))))
   ]
 
@@ -192,7 +192,7 @@ mod _ (S : Setting) (ready : Ready S) (i : ℕ) (w w₁ w₂ : Walker) (ok₁ : 
             (d.to ≡ b) → Arrives d.facts d.end b [ current (entered_at w b).version.nth ])
           R.log.due
   owed_memory near mixed = all_of _ R.log.due λ d m e.
-      let has = member _ R.log.due d m (R.tied.books.versions b near some_kept mixed) e in
+      let has = member _ R.log.due d m (R.tied.boks.versions b near some_kept mixed) e in
       Arrives-in d.facts d.end b [ current (entered_at w b).version.nth ] (has, tt)
 
   abbrev E : ℕ → Ended

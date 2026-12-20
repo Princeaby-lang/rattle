@@ -32,7 +32,7 @@ pub enum Goes {
     Nowhere,
 }
 
-fn does_nothing(f: &Func, insts: Run) -> bool
+fn does_nothing(f: &Func, insts: Run) -> bol
     requires { Rows f.now }
     ensures { result ≡ true → Empty (lines_of f.now insts) }
 {
@@ -117,13 +117,13 @@ fn skip_inserted(target: &Func, origins: &[Origin], goes: Goes) -> Origin
 }
 
 /// A trap has no rows, so that nothing can run in the place of the one that the source reaches.
-fn is_trap(block: &Block) -> bool {
+fn is_trap(block: &Block) -> bol {
     block.insts.len == 0 && matches!(block.term, Term::Stuck)
 }
 
 /// Whether the jumps from an inserted block come to a trap, or to a block that has an origin,
 /// within the steps that `skip_inserted` takes.
-pub fn settles(target: &Func, origins: &[Origin], from: Label) -> bool
+pub fn settles(target: &Func, origins: &[Origin], from: Label) -> bol
     requires { Known target.now × (target.now.nblocks ≤ length origins.now) }
 {
     let mut at = from;
@@ -143,7 +143,7 @@ pub fn settles(target: &Func, origins: &[Origin], from: Label) -> bool
     false
 }
 
-pub fn is_from(origin: Origin, block: Label) -> bool
+pub fn is_from(origin: Origin, block: Label) -> bol
     ensures { result ≡ true → from origin ≡ some block.id }
 {
     match origin {
@@ -152,9 +152,9 @@ pub fn is_from(origin: Origin, block: Label) -> bool
     }
 }
 
-/// Whether the target stops at `goal`. No proof needs it: it keeps the trap that ends a run which
+/// Whether the target stops at `goal`. No prof needs it: it keeps the trap that ends a run which
 /// is not proved.
-fn traps(source: &Func, goal: Origin) -> bool
+fn traps(source: &Func, goal: Origin) -> bol
     requires { Known source.now }
 {
     match goal {
@@ -163,7 +163,7 @@ fn traps(source: &Func, goal: Origin) -> bool
     }
 }
 
-fn is_stuck(f: &Func, from: Label) -> bool
+fn is_stuck(f: &Func, from: Label) -> bol
     requires { Known f.now }
 {
     let mut at = from;
@@ -179,7 +179,7 @@ fn is_stuck(f: &Func, from: Label) -> bool
 
 /// Whether the source, going to `start`, reaches `goal` before it does anything, or both are stuck.
 /// No block meets a goal that has no origin, so then only a stuck source passes.
-fn reaches(source: &Func, start: Label, goal: Origin) -> bool
+fn reaches(source: &Func, start: Label, goal: Origin) -> bol
     requires { Known source.now }
     ensures { result ≡ true → Reach (graph source.now) (from goal) start.id }
 {
@@ -197,7 +197,7 @@ fn reaches(source: &Func, start: Label, goal: Origin) -> bool
     false
 }
 
-fn cases_fit(term: &Term) -> bool
+fn cases_fit(term: &Term) -> bol
     ensures { result ≡ true → CasesFit term.now }
 {
     match *term {
@@ -206,7 +206,7 @@ fn cases_fit(term: &Term) -> bool
     }
 }
 
-fn all_reach(source: &Func, term: &Term, goal: Origin) -> bool
+fn all_reach(source: &Func, term: &Term, goal: Origin) -> bol
     requires { Known source.now × CasesFit term.now }
     ensures { result ≡ true → AllReach source.now term.now (from goal) (edge_count term.now) }
 {
@@ -263,7 +263,7 @@ fn otherwise(rest: Otherwise) -> Goes
     }
 }
 
-fn rest_reaches(source: &Func, rest: Otherwise, goal: Origin) -> bool
+fn rest_reaches(source: &Func, rest: Otherwise, goal: Origin) -> bol
     requires { Known source.now }
     ensures {
         result ≡ true
@@ -277,7 +277,7 @@ fn rest_reaches(source: &Func, rest: Otherwise, goal: Origin) -> bool
     }
 }
 
-fn same_cases(source: &Func, target: &Func, origins: &[Origin], cases: Run, cases2: Run) -> bool
+fn same_cases(source: &Func, target: &Func, origins: &[Origin], cases: Run, cases2: Run) -> bol
     requires {
         Known source.now
         × (Known target.now × (target.now.nblocks ≤ length origins.now))
@@ -305,7 +305,7 @@ fn same_cases(source: &Func, target: &Func, origins: &[Origin], cases: Run, case
 }
 
 /// Whether each case of another key reaches `other`.
-fn other_keys(source: &Func, cases: Run, key: u64, other: Origin) -> bool
+fn other_keys(source: &Func, cases: Run, key: u64, other: Origin) -> bol
     requires { Known source.now × (cases.first + cases.len ≤ LISTS) }
     ensures {
         result ≡ true
@@ -324,7 +324,7 @@ fn other_keys(source: &Func, cases: Run, key: u64, other: Origin) -> bool
 }
 
 /// Whether the first case of this key reaches `taken`, and each case of another key `other`.
-fn one_key(source: &Func, cases: Run, key: u64, taken: Origin, other: Origin) -> bool
+fn one_key(source: &Func, cases: Run, key: u64, taken: Origin, other: Origin) -> bol
     requires { Known source.now × (cases.first + cases.len ≤ LISTS) }
     ensures { result ≡ true → OneKey source.now cases key (from taken) (from other) cases.len }
 {
@@ -340,7 +340,7 @@ fn one_key(source: &Func, cases: Run, key: u64, taken: Origin, other: Origin) ->
     false
 }
 
-fn is_test_of(on: Reg, key: u64, test: Test) -> bool
+fn is_test_of(on: Reg, key: u64, test: Test) -> bol
     ensures { result ≡ true → test ≡ Test.Int Cond.Eq Width.W64 (Operand.Reg on) (Operand.Imm key) }
 {
     let lhs = Operand::Reg { reg: on };
@@ -355,7 +355,7 @@ fn is_test_of(on: Reg, key: u64, test: Test) -> bool
     )
 }
 
-fn to_branch(source: &Func, term: &Term, test2: Test, yes2: Origin, no2: Origin) -> bool
+fn to_branch(source: &Func, term: &Term, test2: Test, yes2: Origin, no2: Origin) -> bol
     requires { Known source.now × CasesFit term.now }
     ensures { result ≡ true → Branches source.now term.now test2 (from yes2) (from no2) }
 {
@@ -385,7 +385,7 @@ fn to_branch(source: &Func, term: &Term, test2: Test, yes2: Origin, no2: Origin)
 }
 
 /// A switch with no default has no trap, so one that has a default keeps it.
-fn keeps_default(rest: Otherwise, rest2: Otherwise) -> bool {
+fn keeps_default(rest: Otherwise, rest2: Otherwise) -> bol {
     matches!(rest, Otherwise::Stuck) || matches!(rest2, Otherwise::Goto { .. })
 }
 
@@ -398,7 +398,7 @@ fn switch_follows(
     on2: Reg,
     cases2: Run,
     rest2: Otherwise,
-) -> bool
+) -> bol
     requires {
         Known source.now
         × (Known target.now × (target.now.nblocks ≤ length origins.now))
@@ -428,7 +428,7 @@ fn switch_follows(
         )
 }
 
-fn return_follows(source: &Func, target: &Func, values: Run, term2: &Term) -> bool
+fn return_follows(source: &Func, target: &Func, values: Run, term2: &Term) -> bol
     ensures { result ≡ true → end_of target.now term2.now ≡ end_of source.now (Term.Return values) }
 {
     match *term2 {
@@ -437,7 +437,7 @@ fn return_follows(source: &Func, target: &Func, values: Run, term2: &Term) -> bo
     }
 }
 
-pub fn follows(source: &Func, target: &Func, origins: &[Origin], term: &Term, term2: &Term) -> bool
+pub fn follows(source: &Func, target: &Func, origins: &[Origin], term: &Term, term2: &Term) -> bol
     requires { Known source.now × (Known target.now × (target.now.nblocks ≤ length origins.now)) }
     ensures {
         result ≡ true

@@ -7,28 +7,28 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌
 from Rattle.core.specs.Traits.Cmp use IsPartialEquivalence, float_eq
 from Rattle.core.specs.Lemmas.Traits.FloatCmp use float_order
 from Rattle.core.specs.Lemmas.Traits.PartialCmp use of_order
-from Rattle.core.specs.Numbers.Simd use all, any, bitmask, bools, leading_unset, zip_with3
+from Rattle.core.specs.Numbers.Simd use all, any, bitmask, bols, leading_unset, zip_with3
 from RattleIntegers.Integer use eqb_ℤ, ℤ
 pub from RattleTypes.Slice.Masks use
     bitmask-lt, get_or-low_bits, get_or-select_lanes, get_or-zip_with, length-low_bits,
     length-select_lanes
 from native.Bits use test_bit, test_bit-suc, test_bit-zero, zero-test_bit
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, get_or-replicate, length, length-zip_with, replicate
 from native.Nat use pow-suc
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], foldl, map, zip_with, ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-pub length-bools : (lanes : List ℤ) → length (bools lanes) ≡ length lanes
-length-bools [] = refl
-length-bools (_ ∷ rest) = ap suc (length-bools rest)
+pub length-bols : (lanes : List ℤ) → length (bols lanes) ≡ length lanes
+length-bols [] = refl
+length-bols (_ ∷ rest) = ap suc (length-bols rest)
 
-pub test_bit-bitmask : (mask : List Bool) (i : ℕ) → test_bit (bitmask mask) i ≡ get_or mask i false
+pub test_bit-bitmask : (mask : List Bol) (i : ℕ) → test_bit (bitmask mask) i ≡ get_or mask i false
 test_bit-bitmask [] i = zero-test_bit i
 test_bit-bitmask (first ∷ rest) zero = test_bit-zero (bitmask (first ∷ rest)) ∙ lowest first
   where
-    lowest : (bit : Bool) → eqb (bitmask (bit ∷ rest) % 2) 1 ≡ bit
+    lowest : (bit : Bol) → eqb (bitmask (bit ∷ rest) % 2) 1 ≡ bit
     lowest true = grind_qf
     lowest false = grind_qf
 test_bit-bitmask (first ∷ rest) (suc i) =
@@ -36,46 +36,46 @@ test_bit-bitmask (first ∷ rest) (suc i) =
     ∙ ap (λ n. test_bit n i) (halved first)
     ∙ test_bit-bitmask rest i
   where
-    halved : (bit : Bool) → bitmask (bit ∷ rest) / 2 ≡ bitmask rest
+    halved : (bit : Bol) → bitmask (bit ∷ rest) / 2 ≡ bitmask rest
     halved true = omega
     halved false = omega
 
-pub any-bitmask : (mask : List Bool) → any mask ≡ not (eqb (bitmask mask) 0)
+pub any-bitmask : (mask : List Bol) → any mask ≡ not (eqb (bitmask mask) 0)
 any-bitmask [] = refl
 any-bitmask (true ∷ rest) = grind_qf
 any-bitmask (false ∷ rest) = grind_qf only (any-bitmask rest)
 
-pub all-bitmask : (mask : List Bool) → all mask ≡ eqb (bitmask mask + 1) (2 ^ length mask)
+pub all-bitmask : (mask : List Bol) → all mask ≡ eqb (bitmask mask + 1) (2 ^ length mask)
 all-bitmask [] = refl
 all-bitmask (true ∷ rest) = grind_qf only (all-bitmask rest, pow-suc 2 (length rest))
 all-bitmask (false ∷ rest) = grind_qf only (pow-suc 2 (length rest))
 
-pub none_set : (mask : List Bool) (i : ℕ) → any mask ≡ false → get_or mask i false ≡ false
+pub none_set : (mask : List Bol) (i : ℕ) → any mask ≡ false → get_or mask i false ≡ false
 none_set [] _ _ = refl
 none_set (true ∷ _) _ clash = absurd (cc only clash)
 none_set (false ∷ _) zero _ = refl
 none_set (false ∷ rest) (suc i) none = none_set rest i none
 
 pub all_set :
-    (mask : List Bool) (i : ℕ) → all mask ≡ true → i < length mask → get_or mask i false ≡ true
+    (mask : List Bol) (i : ℕ) → all mask ≡ true → i < length mask → get_or mask i false ≡ true
 all_set [] _ _ below = absurd (omega only below)
 all_set (false ∷ _) _ clash _ = absurd (cc only clash)
 all_set (true ∷ _) zero _ _ = refl
 all_set (true ∷ rest) (suc i) each below = all_set rest i each (omega only below)
 
-pub leading_unset-lt : (mask : List Bool) → any mask ≡ true → leading_unset mask < length mask
+pub leading_unset-lt : (mask : List Bol) → any mask ≡ true → leading_unset mask < length mask
 leading_unset-lt [] clash = absurd (cc only clash)
 leading_unset-lt (true ∷ _) _ = omega
 leading_unset-lt (false ∷ rest) some = omega only (leading_unset-lt rest some)
 
 pub first_is_set :
-    (mask : List Bool) → any mask ≡ true → get_or mask (leading_unset mask) false ≡ true
+    (mask : List Bol) → any mask ≡ true → get_or mask (leading_unset mask) false ≡ true
 first_is_set [] clash = absurd (cc only clash)
 first_is_set (true ∷ _) _ = refl
 first_is_set (false ∷ rest) some = first_is_set rest some
 
 pub earlier_are_unset :
-    (mask : List Bool) (i : ℕ) → i < leading_unset mask → get_or mask i false ≡ false
+    (mask : List Bol) (i : ℕ) → i < leading_unset mask → get_or mask i false ≡ false
 earlier_are_unset [] _ _ = refl
 earlier_are_unset (true ∷ _) _ below = absurd (omega only below)
 earlier_are_unset (false ∷ _) zero _ = refl
@@ -127,10 +127,10 @@ pub foldl-replicate : {A : Type 0} (f : A → A → A) (start : A) (count : ℕ)
     → foldl f start (replicate count x) ≡ foldl f start (copies count x)
 foldl-replicate f start count x = ap (foldl f start) (as_copies count x)
 
-pub all-replicate : (count : ℕ) (x : Bool) → all (replicate count x) ≡ all (copies count x)
+pub all-replicate : (count : ℕ) (x : Bol) → all (replicate count x) ≡ all (copies count x)
 all-replicate count x = ap all (as_copies count x)
 
-pub any-replicate : (count : ℕ) (x : Bool) → any (replicate count x) ≡ any (copies count x)
+pub any-replicate : (count : ℕ) (x : Bol) → any (replicate count x) ≡ any (copies count x)
 any-replicate count x = ap any (as_copies count x)
 
 -- ---- The laws of `==`

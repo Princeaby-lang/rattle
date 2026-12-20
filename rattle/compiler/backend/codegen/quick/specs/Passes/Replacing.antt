@@ -12,13 +12,13 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Operators use is_wide
 from Rattle.flat_ir.specs.Program use Program, SameHeader, is_jump_to, is_label, op_at, third
 from Rattle.flat_ir.types use Kind, Op
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
-abbrev pub is_inner : Kind → Bool
+abbrev pub is_inner : Kind → Bol
 is_inner Kind.Nothing = true
 is_inner Kind.Constant = true
 is_inner Kind.Get = true
@@ -36,7 +36,7 @@ is_inner Kind.Jump = true
 is_inner Kind.Branch = true
 is_inner _ = false
 
-abbrev pub is_computed : Kind → Bool
+abbrev pub is_computed : Kind → Bol
 is_computed Kind.Compare = true
 is_computed Kind.Alu = true
 is_computed Kind.Multiply = true
@@ -109,7 +109,7 @@ mod _ (before after : Text) where
         → IsEarlierWord after position op.a × IsEarlierWord after position op.b
         → IsFresh position op
 
-  mod _ (is_read : (index : ℕ) → Bool) (is_kept : (variable : ℕ) → Bool) where
+  mod _ (is_read : (index : ℕ) → Bol) (is_kept : (variable : ℕ) → Bol) where
     -- Both runs end alike, and leave the same in all that is read later.
     pub record Agree (order : Order) : Type 0 where
       pub end : End
@@ -141,8 +141,8 @@ mod _ (before after : Text) where
           → Agree order
 
 -- What the rest of the function does with the span.
-pub record IsUsed (program : Program) (text : Text) (is_read : (index : ℕ) → Bool)
-    (is_kept : (variable : ℕ) → Bool) : Type 0 where
+pub record IsUsed (program : Program) (text : Text) (is_read : (index : ℕ) → Bol)
+    (is_kept : (variable : ℕ) → Bol) : Type 0 where
   pub reads : (position index : ℕ)
       → end_of text ≤ position
       → IsIn text index
@@ -161,8 +161,8 @@ pub record IsUsed (program : Program) (text : Text) (is_read : (index : ℕ) →
 pub record Replaces (old new : Program) : Type 0 where
   pub before : Text
   pub after : Text
-  pub is_read : (index : ℕ) → Bool
-  pub is_kept : (variable : ℕ) → Bool
+  pub is_read : (index : ℕ) → Bol
+  pub is_kept : (variable : ℕ) → Bol
   pub same_span :
       (after.start ≡ before.start) × (after.len ≡ before.len) × (after.pair ≡ before.pair)
   pub shows_old : IsShownBy before old

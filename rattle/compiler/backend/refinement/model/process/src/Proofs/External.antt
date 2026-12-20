@@ -2,32 +2,32 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Each system call in the model's table has a reply. Most can be refused. The others are checked by
--- computing over the table, so a new row seldom needs a new proof.
+-- computing over the table, so a new row seldom needs a new prof.
 
 from Prim.Native.Nat use ℕ
 from RattleLists.Cases use by_test
 from RattleX86Process.Arguments use HasOutcomes, MayStayEmpty, all_list_outcomes
-from RattleX86Process.Proofs.Arguments use
+from RattleX86Process.Profs.Arguments use
     all_may_stay_empty, mapM_outcomes, marshalArgOrFault_may_stay_empty, marshalArgOrFault_outcomes,
     marshalArg_may_stay_empty, marshalArg_outcomes, marshaling_code
-from RattleX86Process.Proofs.Loops use loop_rules
-from RattleX86Process.Proofs.Rules use
+from RattleX86Process.Profs.Lops use lop_rules
+from RattleX86Process.Profs.Rules use
     Proceeds-bind, Proceeds-forM, Proceeds-get, Proceeds-if, Proceeds_then, Proceeds_weaken,
     kernel_operations, nil_of_isEmpty, structure_rules
-from RattleX86Process.Proofs.Waits use
+from RattleX86Process.Profs.Waits use
     IsRefusal-refusal, LetsThrough-admitIf, Proceeds-ask, Proceeds-atRequest, Proceeds_refused,
     Proceeds_wrapped, effect_rules, isRefusal-EPERM, wellFormedReply-refusal,
     wellFormedReply_of_allowed
 from RattleX86Process.Refusals use
     IsChosen, IsRefusal, LetsThrough, least_reply, least_result, passes_outside, refusal
-from RattleX86Process.Replies use Anything, IsLoose, Proceeds
+from RattleX86Process.Replies use Anything, IsLose, Proceeds
 from X86.Base.Bits use Byte
 from X86.Base.Prelude use compareNat, ◌≤ᵇ◌
 from X86.Init use
-    Bool, List, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, inl, inr, none, refl,
+    Bol, List, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, inl, inr, none, refl,
     some, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌⊎◌
 from X86.Machine.Memory use eqAgent
-from X86.Proofs.Basics use and_left, beq_self, by_option, eq_of_beq, or_true
+from X86.Profs.Basics use and_left, beq_self, by_option, eq_of_beq, or_true
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Errno use EFAULT, EPERM, Errno
@@ -59,8 +59,8 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use admitIf
 from X86User.Machine.KernelProg use bind
-from X86User.Proofs.Basics use all_of_mem, mem_filter_of_mem, of_find?
-use X86User.Proofs.Unfold
+from X86User.Profs.Basics use all_of_mem, mem_filter_of_mem, of_find?
+use X86User.Profs.Unfold
 from std.Path use ap, subst, subst⁻¹, sym, ◌∙◌
 
 -- ## Rows that can't be refused
@@ -70,7 +70,7 @@ IsInfallible row = (row ∈ Signature-external) × (Result-refusable row.result 
 
 by_table : {row : Signature}
     → IsInfallible row
-    → (test : Signature → Bool)
+    → (test : Signature → Bol)
     → List.all Signature-external (λ it. Result-refusable it.result || test it) ≡ true
     → test row ≡ true
 by_table (listed, unrefusable) test all =
@@ -79,7 +79,7 @@ by_table (listed, unrefusable) test all =
 
 -- The reply keeps the call's own rule, if it has one. A buffer that faults lifts the rule.
 abbrev keeps_rule :
-    State → (words : List U64) → List Marshalled → SyscallReply → Option (Answered → Bool) → Bool
+    State → (words : List U64) → List Marshalled → SyscallReply → Option (Answered → Bol) → Bol
 keeps_rule _ _ _ _ none = true
 keeps_rule state words arguments reply (some rule) =
     Option.any (λ first. first.arg == Arg.fault) (List.get? arguments 0)
@@ -91,20 +91,20 @@ keeps_rule state words arguments reply (some rule) =
       result = reply.result;
     })
 
-abbrev least_reply_works : State → (words : List U64) → Signature → List Marshalled → Bool
+abbrev least_reply_works : State → (words : List U64) → Signature → List Marshalled → Bol
 least_reply_works state words row arguments =
     let reply = least_reply row words arguments in
     wellFormedReply (λ _. true) arguments reply
     && keeps_rule state words arguments reply (replyRule row.call)
     && passes_outside row.call reply
 
-abbrev always_works : State → (words : List U64) → Signature → Bool
+abbrev always_works : State → (words : List U64) → Signature → Bol
 always_works state words row =
     all_list_outcomes words row.params words (least_reply_works state words row)
 
 -- Two such rows have a rule of their own, which doesn't just compute: `time`'s asks whether its
 -- pointer is null, and `getcpu`'s how many processors there are.
-abbrev has_rule : Signature → Bool
+abbrev has_rule : Signature → Bol
 has_rule row = ! Result-refusable row.result && Option.isSome (replyRule row.call)
 
 abbrev rows_with_rules : List Signature
@@ -122,7 +122,7 @@ works_with_rule :
     (state : State) (words : List U64) → List.all rows_with_rules (always_works state words) ≡ true
 unfolding Unfold.all
 works_with_rule state words =
-    let has_cpu : (0 ≤ᵇ state.boot.maxCpu) ≡ true = grind_qf in
+    let has_cpu : (0 ≤ᵇ state.bot.maxCpu) ≡ true = grind_qf in
     by_test (List.getD words 0 (0 # 64) == 0 # 64) (λ is_null. rw (is_null, has_cpu))
       λ is_not_null. rw (is_not_null, has_cpu)
 
@@ -145,14 +145,14 @@ mod _ {row : Signature} (is_infallible : IsInfallible row) where
         unfold Unfold.all in refl
 
   no_fd_promises :
-      (state : State) (words : List U64) (inputs : List (List Byte)) (excused : U64 → Bool)
+      (state : State) (words : List U64) (inputs : List (List Byte)) (excused : U64 → Bol)
       → Signature-fdPromises state row words inputs excused ≡ []
   no_fd_promises state words inputs excused = nil_of_isEmpty _ (
       by_table is_infallible
         (λ it. List.isEmpty (Signature-fdPromises state it words inputs excused))
         unfold Unfold.all in refl)
 
-  no_transfer_promises : (state : State) (number : ℕ) (apart : Bool)
+  no_transfer_promises : (state : State) (number : ℕ) (apart : Bol)
       → Signature-transferPromises state row number apart ≡ []
   unfolding Signature-transferPromises
   no_transfer_promises _ _ _ =
@@ -173,10 +173,10 @@ Escapes state words arguments row reply =
     IsRefusal reply
     ⊎ (IsInfallible row × (keeps_rule state words arguments reply (replyRule row.call) ≡ true))
 
-abbrev only_looks : FdUse → Bool
-only_looks FdUse.keeps = true
-only_looks (FdUse.getsLimit _) = true
-only_looks _ = false
+abbrev only_loks : FdUse → Bol
+only_loks FdUse.keeps = true
+only_loks (FdUse.getsLimit _) = true
+only_loks _ = false
 
 unfoldable pub descriptor_code : Unit {0}
 unfolding admitIf onTable giveFds tryOnFds Descriptors.onFds
@@ -189,12 +189,12 @@ unfolding State-fillsApart
 fault_lifts_rule _ [] faults = absurd cc
 fault_lifts_rule _ (_ ∷ _) faults = rw faults
 
-mod _ {Good : SyscallReply → Type 0} (thread : ℕ) (state : State) (loose : IsLoose state)
+mod _ {God : SyscallReply → Type 0} (thread : ℕ) (state : State) (lose : IsLose state)
     (words : List U64) (arguments : List Marshalled) where
   Proceeds-around : {code : M SyscallReply} (usage : FdUse)
-      → (only_looks usage ≡ false → (reply : SyscallReply) → Good reply → IsRefusal reply)
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (FdUse-around thread state words arguments code usage)
+      → (only_loks usage ≡ false → (reply : SyscallReply) → God reply → IsRefusal reply)
+      → Proceeds God Anything code
+      → Proceeds God Anything (FdUse-around thread state words arguments code usage)
   unfolding descriptor_code FdUse-around readingSignals setReading givingFds replacingFd markingFds
       closingFds gettingFdLimit settingFdLimit
   Proceeds-around FdUse.keeps _ inside = inside
@@ -207,69 +207,69 @@ mod _ {Good : SyscallReply → Type 0} (thread : ℕ) (state : State) (loose : I
   Proceeds-around _ refused inside = hlevel (Proceeds_refused (refused refl) {A = SyscallReply},
       Proceeds-if, Proceeds-atRequest, effect_rules)
 
-  Proceeds-keepingRule : {code : M SyscallReply} (rule : Option (Answered → Bool))
+  Proceeds-keepingRule : {code : M SyscallReply} (rule : Option (Answered → Bol))
       → ((reply : SyscallReply)
-          → Good reply
+          → God reply
           → IsRefusal reply ⊎ (keeps_rule state words arguments reply rule ≡ true))
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (keepingRule state words arguments code rule)
+      → Proceeds God Anything code
+      → Proceeds God Anything (keepingRule state words arguments code rule)
   unfolding keepingRule
   Proceeds-keepingRule none _ inside = inside
-  Proceeds-keepingRule (some _) kept inside = Proceeds_wrapped _ inside λ reply _ good still.
-      LetsThrough-admitIf still (elim (kept reply good) [
+  Proceeds-keepingRule (some _) kept inside = Proceeds_wrapped _ inside λ reply _ god still.
+      LetsThrough-admitIf still (elim (kept reply god) [
         | inl refused ↦ inl refused
         | inr keeps ↦ inr (grind_qf only (keeps, fault_lifts_rule state arguments))
       ])
 
-  Proceeds-keepingPromises : (promises : State → List (SyscallReply → Bool)) {code : M SyscallReply}
+  Proceeds-keepingPromises : (promises : State → List (SyscallReply → Bol)) {code : M SyscallReply}
       → ((reply : SyscallReply) (now : State)
-          → Good reply
+          → God reply
           → IsRefusal reply ⊎ (List.all (promises now) (λ test. test reply) ≡ true))
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (keepingPromises state promises code)
+      → Proceeds God Anything code
+      → Proceeds God Anything (keepingPromises state promises code)
   unfolding keepingPromises
   Proceeds-keepingPromises promises kept inside =
       Proceeds-if (List.isEmpty (promises state)) inside (
         Proceeds_wrapped _ inside
-          λ reply now good still. LetsThrough-admitIf still (kept reply now good))
+          λ reply now god still. LetsThrough-admitIf still (kept reply now god))
 
-  -- A loose state turns these two off.
+  -- A lose state turns these two off.
   Proceeds-onFiles : (row : Signature) {code : M SyscallReply}
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (Signature-onFiles row thread state words arguments code)
+      → Proceeds God Anything code
+      → Proceeds God Anything (Signature-onFiles row thread state words arguments code)
   unfolding Signature-onFiles
-  Proceeds-onFiles _ inside = rw loose.gives_any_fd inside
+  Proceeds-onFiles _ inside = rw lose.gives_any_fd inside
 
   Proceeds-attrsAround : (call : Sysno) {code : M SyscallReply}
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (attrsAround thread state call words arguments code)
+      → Proceeds God Anything code
+      → Proceeds God Anything (attrsAround thread state call words arguments code)
   unfolding attrsAround
-  Proceeds-attrsAround _ inside = rw (loose.forgets_ids, or_true) inside
+  Proceeds-attrsAround _ inside = rw (lose.forgets_ids, or_true) inside
 
   Proceeds-onTable : (row : Signature) {code : M SyscallReply}
-      → ((reply : SyscallReply) → Good reply → Escapes state words arguments row reply)
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (
+      → ((reply : SyscallReply) → God reply → Escapes state words arguments row reply)
+      → Proceeds God Anything code
+      → Proceeds God Anything (
           Signature-onTable row thread state words arguments (
             attrsAround thread state row.call words arguments
               (keepingRule state words arguments code (replyRule row.call))))
   unfolding Signature-onTable
   Proceeds-onTable row escapes inside =
       Proceeds-around row.fds
-        (λ changes reply good. elim (escapes reply good) [
+        (λ changes reply god. elim (escapes reply god) [
           | inl refused ↦ refused
           | inr it ↦
-              absurd (cc (by_table it.0 (λ other. only_looks other.fds) unfold Unfold.all in refl))
+              absurd (cc (by_table it.0 (λ other. only_loks other.fds) unfold Unfold.all in refl))
         ])
         (Proceeds-onFiles row (
           Proceeds-keepingPromises _
-            (λ reply _ good. elim (escapes reply good) [
+            (λ reply _ god. elim (escapes reply god) [
               | inl refused ↦ inl refused
               | inr it ↦ inr (rw (no_fd_promises it.0, no_transfer_promises it.0))
             ])
             (Proceeds-attrsAround row.call (
               Proceeds-keepingRule (replyRule row.call)
-                (λ reply good. elim (escapes reply good) [
+                (λ reply god. elim (escapes reply god) [
                   | inl refused ↦ inl refused
                   | inr it ↦ inr it.1
                 ])
@@ -282,31 +282,31 @@ unfolding marshaling_code pinOutputs fillingFreed borrowFreed returnFreed reuseF
     leaveJunk raiseOnSelf selfSigInfo postInternal nameWoken
 buffer_code = tt
 
-mod _ {Good : SyscallReply → Type 0} where
+mod _ {God : SyscallReply → Type 0} where
   unfolding buffer_code
 
   Proceeds_pinned :
-      (memory : MmState) (room : List Buffer) (filled : SyscallReply → List Buffer)
-      (arguments : List Marshalled) (unpins : Bool) {code : M SyscallReply}
-      → Proceeds Good Anything code
-      → Proceeds Good Anything (
-          fillingFreed memory room filled
+      (memory : MmState) (rom : List Buffer) (filled : SyscallReply → List Buffer)
+      (arguments : List Marshalled) (unpins : Bol) {code : M SyscallReply}
+      → Proceeds God Anything code
+      → Proceeds God Anything (
+          fillingFreed memory rom filled
             (bind (pinOutputs arguments) λ _. bind (when unpins unpinReads) λ _. code))
   Proceeds_pinned _ _ _ _ _ inside = hlevel structure_rules
 
   Proceeds-raiseOnSelf : (thread : ℕ) (target : Option U64) (signal : Signo)
-      → Proceeds Good Anything (raiseOnSelf thread target signal)
+      → Proceeds God Anything (raiseOnSelf thread target signal)
   Proceeds-raiseOnSelf _ _ _ = hlevel structure_rules
 
 admits-least_result :
-    (row : Signature) (words : List U64) (arguments : List Marshalled) (allowed : U64 → Bool)
+    (row : Signature) (words : List U64) (arguments : List Marshalled) (allowed : U64 → Bol)
     → allowed (0 # 64) ≡ true
     → Signature-admits row words arguments allowed (least_reply row words arguments).result ≡ true
 unfolding Signature-admits
 admits-least_result row words arguments allowed may_succeed =
     by_errors (Signature-refusals row words (List.map (λ it. it.arg) arguments))
   where
-    by_errors : (errors : List (Errno × Bool))
+    by_errors : (errors : List (Errno × Bol))
         → (if List.isEmpty errors then allowed else λ result.
               List.any errors (λ it. negErrno it.0 == result)
               || ((isErrno result || ! List.any errors λ it. it.1) && allowed result))
@@ -316,9 +316,9 @@ admits-least_result row words arguments allowed may_succeed =
     by_errors (first ∷ _) = rw (beq_self (negErrno first.0))
 
 mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (state : State)
-    (loose : IsLoose state) (words : List U64) (allowed : U64 → Bool)
+    (lose : IsLose state) (words : List U64) (allowed : U64 → Bol)
     (marshal : Param × U64 → M Marshalled) where
-  abbrev admitted : List Marshalled → (refusals : List Errno) → U64 → Bool
+  abbrev admitted : List Marshalled → (refusals : List Errno) → U64 → Bol
   admitted arguments refusals result =
       Signature-admits row words arguments allowed result
       || (Result-refusable row.result && isRefusal refusals result)
@@ -351,7 +351,7 @@ mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (st
     where
       waited : (arguments : List Marshalled) (reply : SyscallReply)
           → Works arguments reply
-          → (grows : Bool)
+          → (grows : Bol)
           → Proceeds (IsChosen row.call) Anything (
               Signature-onTable row thread state words arguments (
                 attrsAround thread state row.call words arguments (
@@ -363,10 +363,10 @@ mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (st
                     (replyRule row.call))))
       waited arguments reply works grows =
           let refusals : List Errno = if grows then EFAULT ∷ state.refusals else state.refusals in
-          let is_admitted = works.is_admitted refusals (grind_qf only loose.may_refuse) in
+          let is_admitted = works.is_admitted refusals (grind_qf only lose.may_refuse) in
           Proceeds_weaken (λ _ same. subst (IsChosen row.call) same works.is_chosen)
             (λ _ post. post)
-            (Proceeds-onTable {Good = reply ≡◌} thread state loose words arguments row
+            (Proceeds-onTable {God = reply ≡◌} thread state lose words arguments row
               (λ _ same. subst (Escapes state words arguments row) same works.escapes)
               (Proceeds-ask (admitted arguments refusals) arguments reply refl works.has_no_signal
                 (wellFormedReply_of_allowed (admitted arguments refusals) arguments reply
@@ -376,7 +376,7 @@ mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (st
   Proceeds-invoke :
       (Result-allows words (0 # 64) row.result ≡ true → allowed (0 # 64) ≡ true)
       → ((passed : Param × U64) → Proceeds (IsChosen row.call) MayStayEmpty (marshal passed))
-      → HasOutcomes {Good = IsChosen row.call} words marshal
+      → HasOutcomes {God = IsChosen row.call} words marshal
       → Proceeds
           (IsChosen row.call)
           Anything
@@ -384,7 +384,7 @@ mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (st
   Proceeds-invoke allows_more empty outcomes = invoke_with (
       by_test (Result-refusable row.result)
         (λ is_refusable.
-          Proceeds_weaken (λ _ good. good)
+          Proceeds_weaken (λ _ god. god)
             (λ arguments all_empty. (refusal arguments,
               record {
                 has_no_signal = refl;
@@ -396,7 +396,7 @@ mod _ (row : Signature) (listed : row ∈ Signature-external) (thread : ℕ) (st
               }))
             (all_may_stay_empty empty (List.zip row.params words)))
         λ is_not_refusable.
-          Proceeds_weaken (λ _ good. good)
+          Proceeds_weaken (λ _ god. god)
             (λ arguments works. (least_reply row words arguments,
               record {
                 has_no_signal = refl;
@@ -415,17 +415,17 @@ Proceeds-perform : (row : Signature)
     → (thread : ℕ) (registers : List U64)
     → Proceeds (IsChosen row.call) Anything (Signature-perform row thread registers)
 unfolding Signature-perform
-Proceeds-perform row listed thread registers = Proceeds-get λ state loose.
+Proceeds-perform row listed thread registers = Proceeds-get λ state lose.
     let words = Signature-words row registers in
     Proceeds-if _
       (Proceeds_then
-        (Proceeds-invoke row listed thread state loose words
+        (Proceeds-invoke row listed thread state lose words
           (λ result. result == negErrno EFAULT || Result-allows words result row.result)
           (marshalArgOrFault thread state words) (λ allows. grind_qf only allows)
           (marshalArgOrFault_may_stay_empty words thread state)
           (marshalArgOrFault_outcomes words thread state))
-        unfold buffer_code in hlevel loop_rules)
-      (Proceeds-invoke row listed thread state loose words
+        unfold buffer_code in hlevel lop_rules)
+      (Proceeds-invoke row listed thread state lose words
         (λ result. Result-allows words result row.result) (marshalArg words) (λ allows. allows)
         (marshalArg_may_stay_empty words) (marshalArg_outcomes words))
 

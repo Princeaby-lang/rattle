@@ -2,7 +2,7 @@
 
 ### 6.8 What the kernel is asked beside a definition
 
-Four things: that every written clause holds by computation; that text which is read and dropped is well typed (s4 §4.16), and a twin equal to what it stands for (s4 R4.12.11); whether two sides of a long comparison are equal (s4 R4.1.12); and, while a tactic runs, whether its proof has the goal's type.
+Four things: that every written clause holds by computation; that text which is read and dropped is well typed (s4 §4.16), and a twin equal to what it stands for (s4 R4.12.11); whether two sides of a long comparison are equal (s4 R4.1.12); and, while a tactic runs, whether its prof has the goal's type.
 Code: `antt-refiner`'s `matches/clauses.rs`, `stated.rs`, `called.rs`, `again.rs`; `lift.rs`.
 
 **Every written clause holds by `refl`** (matches §13).
@@ -13,7 +13,7 @@ The check is a net under the compiler of matches: the kernel types the compiled 
   Once `f` is admitted the kernel is asked, from nothing, whether `λ Γ Δ. refl` has the type `(Γ Δ) → let f′ = f Γ in Id T (f′ p̄) e`.
   If `T` is no Kan type, it is whether `f′ p̄` lies in `T [ ⊤ ↦ e ]`.
   A clause that is asked by itself (R6.8.2) is the judgment `λ Γ Δ. f p̄ ≡ λ Γ Δ. e`.
-  For a sealed `f` stands `f.@unfolding *`, under the proofs of its line's symbols.
+  For a sealed `f` stands `f.@unfolding *`, under the profs of its line's symbols.
   Nothing is asked beside a hole or an open blank.
 - R6.8.2 All clauses of a function are one question, over the variables that they have in common; if the answer is no yes, they are asked one by one, which places a no (`ClauseNotConfirmed` at the clause) and makes a limit a clause's.
   The definitions through which the compiler computes (`rec_below`, `Below`, `no_confusion`) are handed along, to be unfolded first; that moves cost alone.
@@ -22,16 +22,16 @@ The check is a net under the compiler of matches: the kernel types the compiled 
   Where the indices stay stuck, the clause is stated over its leaf's own variables, and the text is held to what stands there.
 - R6.8.4 **The right side** is the clause's text, read a second time in Γ and Δ, with the functions as variables of their declared types, in a trial that is dropped.
   It takes `where` functions, tactics' terms, inner forms and the constants of `unfold … in` from the first reading, carried over from the leaf, so what is nested is not read again for each level; the text under `unfold … in` is read again and held to its constant.
-  The leaf's variables are matched to the statement's by place; each argument, and what each name stood for where the body was read, must convert with the statement's.
+  The leaf's variables are matched to the statement's by place; each argument, and what each name stod for where the body was read, must convert with the statement's.
 - R6.8.5 A catch-all states one equation for each case that it covers (the list is the compiler's), and no earlier clause may fit the case.
   A clause whose body is `elim y [ ]` states none.
-- R6.8.6 A `where` function's clauses are held to its lifted definition as soon as that is admitted.
+- R6.8.6 A `where` function's clauses are held to its lifted definition as son as that is admitted.
 - R6.8.7 **An `elim` expression** defines a function of its context, and each case is a clause of it; `(x → h)` is that function at `x`.
   A bare `elim [ … ]` that is a definition's body is held to the admitted definition.
   Not asked, with a note: one that is bare or not flat, and heads a nest of more than eight such, itself counted (the inner eight are).
   A *flat* one (names and `_` under each constructor, and a motive or no index) is the kernel's own rule, and is held here: each case stands as the method of its constructor, or the elaborator's conversion says that its equation holds.
 - R6.8.8 **The equations are kept.**
-  Those of a function's clauses whose right side names a function of the block, at a Kan type that is no cube and under no dimension, with no `unfold … in`, no bare `elim` for a body and (in a block) no `where` function, are admitted as ONE definition `h.@clauses`, a record of their proofs over the binders that they share, `h` being the head of the left side.
+  Those of a function's clauses whose right side names a function of the block, at a Kan type that is no cube and under no dimension, with no `unfold … in`, no bare `elim` for a body and (in a block) no `where` function, are admitted as ONE definition `h.@clauses`, a record of their profs over the binders that they share, `h` being the head of the left side.
   A yes stands for their questions; `rw` reads it.
 - R6.8.9 **Where the text cannot be read so** (it is refused or left open there), the right side is the term that the leaf read, each recursive call as it is written and each hypothesis as its call.
   The text is then read once more at the leaf, and must meet that term, unless it cannot be read by itself there either: then nothing holds the term to the text, and no report says so; so are the subject and motives of an `elim` outside all clauses.

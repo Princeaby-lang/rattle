@@ -14,8 +14,8 @@ from RattleLemmas.Widths use Width, bits, bytes, to_ℤ
 from RattleLemmas.Words use
     divide, divide_signed, rotate_left_within, shift_left, shift_right, shift_right_signed,
     sign_bit, sign_extend, swap_bytes, twice, wrapping_add, wrapping_sub
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, not
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, not
 from std.Option use Option, some
 
 -- What the upper half of an unsigned product has over that of the signed one, for the factor x: x
@@ -42,7 +42,7 @@ bin BinOp.MulHighSigned w a b =
     wrapping_sub w (wrapping_sub w (a * b / 2 ^ bits w) (owed w a b)) (owed w b a)
 
 -- the upper half of a product, signed or not
-abbrev pub high_op : Bool → BinOp
+abbrev pub high_op : Bol → BinOp
 high_op signed = cond signed BinOp.MulHighSigned BinOp.MulHigh
 
 unfoldable pub div : DivOp → Width → ℕ → ℕ → Option ℕ
@@ -60,7 +60,7 @@ un UnOp.Reciprocal w a = (2 ^ bits w - 1) / cond (eqb a 0) 1 a
 un UnOp.SwapBytes w a = swap_bytes (bytes w) a
 un UnOp.Prefetch w a = a
 
-unfoldable pub compare : Cond → Width → ℕ → ℕ → Bool
+unfoldable pub compare : Cond → Width → ℕ → ℕ → Bol
 compare Cond.Eq w a b = eqb a b
 compare Cond.Ne w a b = not (eqb a b)
 compare Cond.Ult w a b = ltb a b
@@ -72,7 +72,7 @@ compare Cond.Sle w a b = leb_by_signs (to_ℤ w a) (to_ℤ w b)
 compare Cond.Sgt w a b = ltb_by_signs (to_ℤ w b) (to_ℤ w a)
 compare Cond.Sge w a b = leb_by_signs (to_ℤ w b) (to_ℤ w a)
 
-unfoldable pub compare_floats : FloatCond → Format → ℕ → ℕ → Bool
+unfoldable pub compare_floats : FloatCond → Format → ℕ → ℕ → Bol
 compare_floats FloatCond.Eq f a b = eq (of_bits f a) (of_bits f b)
 compare_floats FloatCond.Ne f a b = ne (of_bits f a) (of_bits f b)
 compare_floats FloatCond.Lt f a b = lt (of_bits f a) (of_bits f b)

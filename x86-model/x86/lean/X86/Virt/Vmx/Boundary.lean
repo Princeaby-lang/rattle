@@ -25,7 +25,7 @@ hypervisor may hide. Vector 21 may be contributory. -/
 def injectedClass (vector : Nat) : Sem ExceptionClass := do
   let used := vector <ᵇ 20 || (vector == 20 && (← cpu).vmx.hasField eptpIndex)
   let counts ← showsIf .injectedControlFaultCounts (vector == 21)
-  let hidden ← anyBoolIf (vector == 20 && (← cpu).has .hypervisor)
+  let hidden ← anyBolIf (vector == 20 && (← cpu).has .hypervisor)
   pure (if used || counts || hidden then .ofVector vector else .benign)
 
 def injectException (event : EventWord) : Sem Unit := do

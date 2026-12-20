@@ -47,7 +47,7 @@ from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and_self, bit_or_self
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -132,12 +132,12 @@ Link-turned out v op x p h X same = ((rw same at X.0, X.2, X.1,
 -- ---- lines
 -- the same lines, with what the facts before them say
 Stands-told :
-    {w w₁ : Walk} {P P' : List Fact → (ℕ → Bool) → Type 0} {rs rs' : List Operand}
+    {w w₁ : Walk} {P P' : List Fact → (ℕ → Bol) → Type 0} {rs rs' : List Operand}
     {S S' : Regs → Mem → Type 0}
     → Stands w w₁ P rs S
     → All (Live (out_of w₁)) rs'
-    → ((sc' : ℕ → Bool) → All (Has sc') rs → All (Has sc') rs')
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((sc' : ℕ → Bol) → All (Has sc') rs → All (Has sc') rs')
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → P' fs sc
         → P fs sc
@@ -178,7 +178,7 @@ mod _ (w w₁ : Walk) (x first : Operand) (a : Addr) (place : PlaceIs w x (Optio
       (AddrPremise a)
       (inst_word (Inst.Load Width.W64 no_reg a))
       first) where
-  told_of : (fs : List Fact) (sc : ℕ → Bool)
+  told_of : (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → AddrHas sc a × Tells fs (loaded w.version.nth x Width.W64 a)
   told_of fs sc told =
@@ -192,7 +192,7 @@ mod _ (w w₁ : Walk) (x first : Operand) (a : Addr) (place : PlaceIs w x (Optio
   -- the load runs, since memory holds the word there
   ran : (rs : List Operand) (S : Regs → Mem → Type 0)
       → All (Live (out_of w₁)) rs
-      → ((fs : List Fact) (sc : ℕ → Bool)
+      → ((fs : List Fact) (sc : ℕ → Bol)
           → ToldAt fs sc w₁
           → All (Has sc) rs
             × ((area : ℕ) (ρ τ : Regs) (ε : Names) (m : Mem)
@@ -267,7 +267,7 @@ Twinned-copies {w} {w₁} x y r r' C D =
 three :
     {w w₁ w₂ w₃ : Walk} {S S' : Regs → Mem → Type 0} (xs ys zs : List Operand) (op : BinOp)
     (a b r : Sides)
-    → ((sc : ℕ → Bool) → All (Has sc) zs → All (Has sc) xs × All (Has sc) ys)
+    → ((sc : ℕ → Bol) → All (Has sc) zs → All (Has sc) xs × All (Has sc) ys)
     → Stands w w₁ (Reads xs) (both_of a) S
     → Stands w₁ w₂ (Reads ys) (both_of b) S'
     → StepsBoth w₂ w₃ (LaneOp.Each op) Width.W64 a b r

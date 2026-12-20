@@ -9,7 +9,7 @@ use cli::{disk, steps};
 use codegen::{Program, Seen};
 use link::{Patch, Update};
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use std::fs::{self, File, OpenOptions};
 use std::io;
 use std::os::unix::fs::FileExt;
@@ -55,7 +55,7 @@ impl Executable {
         &mut self,
         objects: Vec<Arc<Object>>,
         arguments: &Arguments<'_>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
         self.check_needs_no_image(&objects)?;
 
@@ -63,7 +63,7 @@ impl Executable {
             Some(program) => program,
             None => Program::new(arguments.crate_name, arguments.limits, arguments.runtime()),
         };
-        match program.link_shared(objects, pool) {
+        match program.link_shared(objects, pol) {
             Ok(update) => self.write(&update)?,
             Err(error) => return Err(steps::link_error(arguments, &error)),
         }

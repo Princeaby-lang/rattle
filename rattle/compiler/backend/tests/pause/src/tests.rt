@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::bytes::{has_loop, is_in_loop, only_pause};
+use crate::bytes::{has_lop, is_in_lop, only_pause};
 use base::{ItemId, Name};
 use layout::{ItemMap, Layouts};
 use limits::CompilationConfig;
@@ -15,7 +15,7 @@ use mir_optimizer::Budget;
 use o3::Options;
 use o3_worker::{Worker, zeroed};
 use object::Code;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 use specializer::{DEFAULT_FUEL, Policy, Session, Shelf};
 use x64_backend::Signatures;
@@ -23,7 +23,7 @@ use x64_backend::Signatures;
 const WORD: Ty = Ty::Int(IntTy::U64);
 
 fn spin(body: &mut BodyBuf) {
-    let hint = Rvalue::Intrinsic(Intrinsic::SpinLoop, List::empty());
+    let hint = Rvalue::Intrinsic(Intrinsic::SpinLop, List::empty());
     body.push(&Statement::Assign(3, hint));
 }
 
@@ -37,7 +37,7 @@ fn function(body: &mut BodyBuf) -> PackedFunction {
         },
         parameters: List::new(&[WORD]),
         result: Ty::Unit,
-        variables: List::new(&[WORD, Ty::Bool, Ty::Unit, Ty::NonNull]),
+        variables: List::new(&[WORD, Ty::Bol, Ty::Unit, Ty::NonNull]),
         entry: Entry::Start,
         body: body.as_body(),
     })
@@ -64,8 +64,8 @@ fn beside_storage() -> PackedFunction {
     function(&mut body)
 }
 
-/// `for _ in 0..count { spin_loop() }`, or the same with an empty body.
-fn counted(spins: bool) -> PackedFunction {
+/// `for _ in 0..count { spin_lop() }`, or the same with an empty body.
+fn counted(spins: bol) -> PackedFunction {
     let (mut turn, mut leave) = (BodyBuf::new(), BodyBuf::new());
     let is_done = Rvalue::Binary(BinaryOp::Ge, WORD, Copy(1), Copy(0));
     turn.push(&Statement::Assign(2, is_done));
@@ -83,14 +83,14 @@ fn counted(spins: bool) -> PackedFunction {
     turn.push(&Statement::Assign(1, next));
 
     let (mut block, mut body) = (BodyBuf::new(), BodyBuf::new());
-    block.push_loop(&mut turn);
+    block.push_lop(&mut turn);
     body.push(&Statement::Assign(1, Rvalue::Operand(Constant(WORD, 0))));
     body.push_block(&mut block);
     function(&mut body)
 }
 
 fn id() -> ItemId {
-    ItemId::root("f")
+    ItemId::rot("f")
 }
 
 fn layouts_of<'a>(generics: &Generics<'_>, mut items: &'a ItemMap) -> Layouts<'a> {
@@ -164,11 +164,11 @@ fn after_mir_passes(packed: PackedFunction) -> PackedFunction {
 fn optimized(crates: &Vec<Bodies>) -> Bodies {
     let own = crates.first().expect("there is one");
     let library = mir_library::Library::new(crates, CompilationConfig::default());
-    optimize(id(), own, &library, Budget::large(), &Pool::new(1))
+    optimize(id(), own, &library, Budget::large(), &Pol::new(1))
 }
 
 fn worker(options: Options) -> Worker {
-    Worker::new(zeroed::tables().expect("there is room"), options)
+    Worker::new(zeroed::tables().expect("there is rom"), options)
 }
 
 fn o3(worker: &mut Worker, packed: &PackedFunction) -> Vec<u8> {
@@ -199,9 +199,9 @@ fn level(number: u32) -> Options {
     }
 }
 
-fn pauses_in_loop(code: &[u8]) -> bool {
+fn pauses_in_lop(code: &[u8]) -> bol {
     match only_pause(code) {
-        Some(position) => is_in_loop(code, position),
+        Some(position) => is_in_lop(code, position),
         None => false,
     }
 }
@@ -212,8 +212,8 @@ fn flat_pauses() {
     assert!(only_pause(&flat_from_code(&once())).is_some());
     assert!(only_pause(&flat_from_mir(&beside_storage())).is_some());
     assert!(only_pause(&flat_from_code(&beside_storage())).is_some());
-    assert!(pauses_in_loop(&flat_from_mir(&counted(true))));
-    assert!(pauses_in_loop(&flat_from_code(&counted(true))));
+    assert!(pauses_in_lop(&flat_from_mir(&counted(true))));
+    assert!(pauses_in_lop(&flat_from_code(&counted(true))));
     assert!(only_pause(&flat_from_mir(&counted(false))).is_none());
 }
 
@@ -222,7 +222,7 @@ fn o3_pauses_at(number: u32) {
     let mut worker = worker(level(number));
     assert!(only_pause(&o3(&mut worker, &once())).is_some());
     assert!(only_pause(&o3(&mut worker, &beside_storage())).is_some());
-    assert!(pauses_in_loop(&o3(&mut worker, &counted(true))));
+    assert!(pauses_in_lop(&o3(&mut worker, &counted(true))));
 }
 
 #[test]
@@ -270,15 +270,15 @@ fn o3_pauses_after_the_passes_over_mir() {
     let mut worker = worker(Options::usual());
     assert!(only_pause(&o3(&mut worker, &after_mir_passes(once()))).is_some());
     assert!(only_pause(&o3(&mut worker, &after_mir_passes(beside_storage()))).is_some());
-    assert!(pauses_in_loop(&o3(
+    assert!(pauses_in_lop(&o3(
         &mut worker,
         &after_mir_passes(counted(true))
     )));
 }
 
 #[test]
-fn o3_drops_the_loop_if_it_is_empty() {
-    assert!(!has_loop(&o3(
+fn o3_drops_the_lop_if_it_is_empty() {
+    assert!(!has_lop(&o3(
         &mut worker(Options::usual()),
         &counted(false)
     )));

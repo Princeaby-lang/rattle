@@ -110,15 +110,15 @@ pub fn infer<'a>(
         return Err(std::mem::take(&mut solver.errors));
     }
 
-    let too_large = || vec![(Span::new(0, 0), Error::TooLarge)];
+    let to_large = || vec![(Span::new(0, 0), Error::ToLarge)];
     let (mut solutions, mut unknowns) = (Vec::new(), Vec::new());
     for it in unsolved {
-        solutions.push(it.solved(&solver).ok_or_else(too_large)?);
+        solutions.push(it.solved(&solver).ok_or_else(to_large)?);
     }
     for number in 0..own.unknown.unknowns {
         unknowns.push(Level::variable(LevelVariable::Unknown(number)));
     }
-    let found = solver.in_header(&unknowns).ok_or_else(too_large)?;
+    let found = solver.in_header(&unknowns).ok_or_else(to_large)?;
     let own = OwnItems::with_levels(items.get(), own.unchanged, &found);
     Ok(Inferred {
         solutions,
@@ -141,7 +141,7 @@ fn keep_promises<'a>(
 }
 
 /// The solver shares a witness's parts, but the prover visits each use of one.
-fn has_huge_witness(table: &types::Table, most: u32) -> bool {
+fn has_huge_witness(table: &types::Table, most: u32) -> bol {
     let mut counts: Vec<u32> = Vec::new();
     for index in 0..table.len() {
         let ty = Ty::from_index(index);
@@ -159,7 +159,7 @@ fn has_huge_witness(table: &types::Table, most: u32) -> bool {
     false
 }
 
-/// The logic's level rises to any number that a proof needs, so a bound on it only has to have its variables.
+/// The logic's level rises to any number that a prof needs, so a bound on it only has to have its variables.
 fn check_bounds(solver: &mut Solver, used: &Used<'_>) {
     let (generics, mut at) = (used.item.generics(), Arguments::none());
     at.levels = solver.values(&used.levels);
@@ -170,7 +170,7 @@ fn check_bounds(solver: &mut Solver, used: &Used<'_>) {
         let is_met = order.is_at_most(&least, given)
             || given.mentions(LevelVariable::Logic) && order.terms_are_below(&least, given);
         if !is_met {
-            let error = Error::TooLow(name(), least, given.clone());
+            let error = Error::ToLow(name(), least, given.clone());
             solver.errors.push((used.origin, error));
         }
     }

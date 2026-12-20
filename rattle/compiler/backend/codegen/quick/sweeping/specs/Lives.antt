@@ -4,32 +4,32 @@
 -- What the tables say of lives, once the positions from `done` on are swept.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.specs.Program use IsLoop, Program, gives_value, is_silent, op_at, third
+from Rattle.flat_ir.specs.Program use IsLop, Program, gives_value, is_silent, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use is_incoming, is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use jumps, returns_here
 from Rattle.flat_sweeping.specs.Course use Ops, Trace, left
 from Rattle.flat_sweeping.specs.Steps use Extent, Fixed, View, absent, is_set
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌↔◌, ◌⊎◌
 from std.Path use ◌≡◌
 
-abbrev pub is_solid : Op → Bool
+abbrev pub is_solid : Op → Bol
 is_solid op = not (is_silent op || is_incoming op)
 
-abbrev pub is_firm : Op → Bool
-is_firm op = elim op.kind [ Kind.Jump ↦ false | Kind.Loop ↦ false | _ ↦ is_solid op ]
+abbrev pub is_firm : Op → Bol
+is_firm op = elim op.kind [ Kind.Jump ↦ false | Kind.Lop ↦ false | _ ↦ is_solid op ]
 
-abbrev pub is_barrier : Op → Bool
-is_barrier op = elim op.kind [ Kind.Loop ↦ true | Kind.Unreachable ↦ true | _ ↦ jumps op ]
+abbrev pub is_barrier : Op → Bol
+is_barrier op = elim op.kind [ Kind.Lop ↦ true | Kind.Unreachable ↦ true | _ ↦ jumps op ]
 
-abbrev pub sets : (number : ℕ) → Op → Bool
+abbrev pub sets : (number : ℕ) → Op → Bol
 sets number op = is_set op.kind && eqb op.c number
 
-abbrev pub gets : (number : ℕ) → Op → Bool
+abbrev pub gets : (number : ℕ) → Op → Bol
 gets number op = elim op.kind [ Kind.Get ↦ eqb op.c number | _ ↦ false ]
 
 abbrev pub Reads : Op → (value : ℕ) → Type 0
@@ -120,9 +120,9 @@ mod _ (old : Program) (fixed : Fixed) (done : ℕ) (v : View) (it : Trace) where
         → done ≤ position
         → it.needs position number ≡ true
         → position ≤ lasts number
-    pub loops_start : (position number : ℕ)
+    pub lops_start : (position number : ℕ)
         → done ≤ position
-        → (op_at old position).kind ≡ Kind.Loop
+        → (op_at old position).kind ≡ Kind.Lop
         → it.needs position number ≡ true
         → v.start number ≤ position
     pub starts : (number : ℕ) → done ≤ v.start number
@@ -146,8 +146,8 @@ mod _ (old : Program) (fixed : Fixed) (done : ℕ) (v : View) (it : Trace) where
   pub record AreValues (Turns : Type 0) : Type 0 where
     pub reads_last :
         (position value : ℕ) → done ≤ position → Reads (new position) value → position ≤ v.end value
-    pub span_loops : (value label start end : ℕ)
-        → IsLoop old label start end
+    pub span_lops : (value label start end : ℕ)
+        → IsLop old label start end
         → (value < start) × (start ≤ v.end value)
         → end ≤ v.end value
     pub are_ahead : (value : ℕ)
@@ -193,13 +193,13 @@ mod _ (old : Program) (fixed : Fixed) (done : ℕ) (v : View) (it : Trace) where
         → is_outgoing (new position) && eqb (new position).x 32 ≡ true
         → (new position).d < v.stack_slots
     pub few_slots : v.stack_slots ≤ 2 ^ 28
-    pub ascend : Ascend v.loops
-    pub are_open : (loop : Extent)
-        → IsIn loop v.loops
-        → (label : ℕ) × IsLoop old label loop.start loop.end
-          × (loop.start < done)
-          × (done ≤ loop.end)
+    pub ascend : Ascend v.lops
+    pub are_open : (lop : Extent)
+        → IsIn lop v.lops
+        → (label : ℕ) × IsLop old label lop.start lop.end
+          × (lop.start < done)
+          × (done ≤ lop.end)
     pub has_open : (label start end : ℕ)
-        → IsLoop old label start end
+        → IsLop old label start end
         → (start < done) × (done ≤ end)
-        → IsIn (record { start = start; end = end }) v.loops
+        → IsIn (record { start = start; end = end }) v.lops

@@ -73,5 +73,5 @@ fn definitions() {
     });
     // nothing was written: the session goes on, and the name is free
     add(&mut b, "c");
-    assert_eq!(b.g.lookup("c").map(|it| it.0), Some(had + 2));
+    assert_eq!(b.g.lokup("c").map(|it| it.0), Some(had + 2));
 }

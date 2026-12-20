@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- On a run of Linux's table of descriptors, the numbers alone say which file each call is on. So a claim's proof can choose
+-- On a run of Linux's table of descriptors, the numbers alone say which file each call is on. So a claim's prof can chose
 -- only which session each `openat` is in.
 --
 -- That leaves out 0 to 2, which sessions share. `numbers_decide` also leaves out a number that one thread is given while
@@ -25,40 +25,40 @@ from RattleDescriptions.Io.Sessions use
 from RattleGuarantees.Calls use calls_of, count, is_named
 from RattleGuarantees.Guarantee use AfterEachCall, Claim, IsCorrect, main_call
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleLinuxDescriptors.Proofs.Steps use bit, both_of, either_way, times_in
-from RattleLinuxDescriptors.Proofs.Unique use
+from RattleLinuxDescriptors.Profs.Steps use bit, both_of, either_way, times_in
+from RattleLinuxDescriptors.Profs.Unique use
     StaysUnique, at_every_moment, returning, times_removed, times_returned
 from RattleLinuxDescriptors.Table use
     Descriptors, IsRunFrom, given, given_if, given_otherwise, is_like_openat, may_remove
 from RattleMachine.Machine use MayHaveTrace
 from RattleReordering.Early use CanReorder, bare, closing_early, early_calls, next_reply, result_of
-from RattleReordering.Proofs.Claims use always_with_early_closes, named
-from native.Bool use eqb, leb, ltb
+from RattleReordering.Profs.Claims use always_with_early_closes, named
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_map
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (descriptor : ℕ) where
-  abbrev pub is_the_answer : ℤ → Bool
+  abbrev pub is_the_answer : ℤ → Bol
   is_the_answer (pos own) = eqb own descriptor
   is_the_answer (negsuc _) = false
 
-  abbrev pub opens : Exchange → Bool
+  abbrev pub opens : Exchange → Bol
   opens call = is_named "openat" call.request.name && is_the_answer call.result
 
-  abbrev pub closes : Exchange → Bool
+  abbrev pub closes : Exchange → Bol
   closes call = is_named "close" call.request.name && is_on descriptor call
 
   -- If this opens it, then every earlier request to remove it was a `close`, and has returned.
-  abbrev pub is_alone : (earlier : List Event) → Event → Bool
+  abbrev pub is_alone : (earlier : List Event) → Event → Bol
   is_alone earlier (replied _ call) =
       not (opens call) || leb (times_removed descriptor earlier) (count closes (calls_of earlier))
   is_alone _ _ = true
 
-  abbrev pub is_unraced_after : (earlier later : List Event) → Bool
+  abbrev pub is_unraced_after : (earlier later : List Event) → Bol
   is_unraced_after _ [] = true
   is_unraced_after earlier (event ∷ rest) =
       is_alone earlier event && is_unraced_after (event ∷ earlier) rest
@@ -71,7 +71,7 @@ mod _ (descriptor : ℕ) where
   owner no_calls = 0
   owner (then_call earlier file call) = cond (opens call) file (owner earlier)
 
-  abbrev pub entries : (is_wanted : Exchange → Bool) → Log → ℕ
+  abbrev pub entries : (is_wanted : Exchange → Bol) → Log → ℕ
   entries _ no_calls = 0
   entries is_wanted (then_call earlier _ call) =
       cond (is_wanted call) 1 0 + entries is_wanted earlier
@@ -89,7 +89,7 @@ pub with_no_file : (Fact : Stage → Type 0)
     → Fact standard
     → Fact over
     → Fact misused
-    → (how : Naming) (starts : Bool) (arguments : List ℕ)
+    → (how : Naming) (starts : Bol) (arguments : List ℕ)
     → Fact (without_opening how starts arguments)
 with_no_file Fact a_stream is_over wrong how starts arguments =
     elim how as (λ own. Fact (without_opening own starts arguments)) [
@@ -102,7 +102,7 @@ with_no_file Fact a_stream is_over wrong how starts arguments =
       | unlisted ↦ if_started starts arguments
     ]
   where
-    if_started : (b : Bool) (all : List ℕ) → Fact (as_a_stream b all)
+    if_started : (b : Bol) (all : List ℕ) → Fact (as_a_stream b all)
     if_started true [] = a_stream
     if_started true (_ ∷ _) = wrong
     if_started false _ = wrong
@@ -110,7 +110,7 @@ with_no_file Fact a_stream is_over wrong how starts arguments =
 -- ---- One call, seen from one number
 
 -- How many times a session has the number, before and after.
-record Change (before after : ℕ) (opens uses is_close : Bool) : Type 0 where
+record Change (before after : ℕ) (opens uses is_close : Bol) : Type 0 where
   balance : after + bit (is_close && uses) ≡ before + bit opens
   has_it : bit uses ≤ before
 
@@ -119,22 +119,22 @@ mod _ (n : ℕ) where
   held (open_as own) = bit (eqb own n)
   held _ = 0
 
-  unchanged : (is_close : Bool) → Change 0 0 false false is_close
+  unchanged : (is_close : Bol) → Change 0 0 false false is_close
   unchanged _ = record { balance = grind; has_it = grind }
 
-  abbrev starts_with : (ℕ → Bool) → List ℕ → Bool
-  starts_with is_wanted arguments = elim arguments as (λ _. Bool) [
+  abbrev starts_with : (ℕ → Bol) → List ℕ → Bol
+  starts_with is_wanted arguments = elim arguments as (λ _. Bol) [
     | own ∷ _ ↦ is_wanted own
     | [] ↦ false
   ]
 
-  abbrev Follows : (before after : Stage) (is_open is_close : Bool) (numbers : List ℕ) → ℤ → Type 0
+  abbrev Follows : (before after : Stage) (is_open is_close : Bol) (numbers : List ℕ) → ℤ → Type 0
   Follows before after is_open is_close numbers result =
       ¬ (after ≡ misused)
       → Change (held before) (held after) (is_open && is_the_answer n result)
           (not is_open && starts_with (λ own. eqb own n) numbers) is_close
 
-  from_unopened : (is_open is_close starts : Bool) (how : Naming) (arguments : List ℕ) (result : ℤ)
+  from_unopened : (is_open is_close starts : Bol) (how : Naming) (arguments : List ℕ) (result : ℤ)
       → Follows unopened
           (cond is_open
             (elim result as (λ _. Stage) [ pos own ↦ open_as own | _ ↦ over ])
@@ -146,7 +146,7 @@ mod _ (n : ℕ) where
   from_unopened true is_close _ _ _ (negsuc _) _ = unchanged is_close
   from_unopened false is_close _ by_path arguments _ _ = either (are_here arguments)
     where
-      either : (b : Bool) → Change 0 (held (cond b over misused)) false false is_close
+      either : (b : Bol) → Change 0 (held (cond b over misused)) false false is_close
       either true = unchanged is_close
       either false = unchanged is_close
   from_unopened false is_close true by_descriptor [] _ _ = unchanged is_close
@@ -159,7 +159,7 @@ mod _ (n : ℕ) where
   from_unopened false _ true unlisted (_ ∷ _) _ fits = absurd (fits refl)
   from_unopened false _ false unlisted _ _ fits = absurd (fits refl)
 
-  from_open : (m : ℕ) (is_open is_close : Bool) (numbers : List ℕ) (result : ℤ)
+  from_open : (m : ℕ) (is_open is_close : Bol) (numbers : List ℕ) (result : ℤ)
       → Follows
           (open_as m)
           (cond
@@ -171,7 +171,7 @@ mod _ (n : ℕ) where
   from_open _ false _ [] _ fits = absurd (fits refl)
   from_open m false is_close (own ∷ _) _ fits = either (eqb own m) is_close refl fits
     where
-      either : (is_own c : Bool)
+      either : (is_own c : Bol)
           → eqb own m ≡ is_own
           → let after = cond is_own (cond c over (open_as m)) misused in
             ¬ (after ≡ misused) → Change (bit (eqb m n)) (held after) false (eqb own n) c
@@ -189,7 +189,7 @@ mod _ (n : ℕ) where
     is_not_on no_file _ _ = refl
     is_not_on unlisted _ _ = refl
 
-    from_standard : (streams is_open is_low has_none is_given is_used is_close stays : Bool)
+    from_standard : (streams is_open is_low has_none is_given is_used is_close stays : Bol)
         → ((is_low || has_none) ≡ true → is_used ≡ false)
         → ((streams && (not is_open && is_low)) || (not is_open && has_none)) ≡ stays
         → ¬ (cond stays standard misused ≡ misused)
@@ -200,10 +200,10 @@ mod _ (n : ℕ) where
         record { balance = grind only (unused, is); has_it = grind only (unused, is) }
 
     mod _ (call : Exchange) where
-      abbrev is_an_open : Bool
+      abbrev is_an_open : Bol
       is_an_open = is_named "openat" call.request.name
 
-      abbrev is_a_close : Bool
+      abbrev is_a_close : Bol
       is_a_close = is_named "close" call.request.name
 
       abbrev its_numbers : List ℕ
@@ -234,7 +234,7 @@ after_one _ [] _ = refl
 after_one first (own ∷ rest) call = after_one (next_stage first own) rest call
 
 mod _ (earlier : Log) (own : ℕ) (call : Exchange) where
-  abbrev stage_if : ℕ → Bool → Stage
+  abbrev stage_if : ℕ → Bol → Stage
   stage_if file b = stage_in file (cond b (history file earlier ++ [ call ]) (history file earlier))
 
   its_own : (file : ℕ)
@@ -271,7 +271,7 @@ mod _ (n : ℕ) where
           (owner n log) file
 
   mod _ {before after closed opened its_owner : ℕ} (own : ℕ) where
-    for_the_caller : (o u c : Bool) (file : ℕ)
+    for_the_caller : (o u c : Bol) (file : ℕ)
         → eqb file own ≡ true
         → Change before after o u c
         → Has before closed opened its_owner file
@@ -282,7 +282,7 @@ mod _ (n : ℕ) where
         let owns = old.owns in
         record { is_open = grind only (balance, is_open); owns = grind only (balance, owns, is) }
 
-    for_another : (o u c : Bool) (file times : ℕ)
+    for_another : (o u c : Bol) (file times : ℕ)
         → eqb file own ≡ false
         → (o ≡ true → opened ≤ closed)
         → Change before after o u c
@@ -309,7 +309,7 @@ mod _ (n : ℕ) where
           owns = owns;
         }
 
-    is_the_owner : (o u c : Bool)
+    is_the_owner : (o u c : Bol)
         → u ≡ true
         → Change before after o u c
         → Has before closed opened its_owner own
@@ -408,7 +408,7 @@ mod _ (n : ℕ) where
   calls_are_free (spawn_refused size ∷ rest) earlier unique unraced =
       calls_are_free rest (spawn_refused size ∷ earlier) unique.1 unraced
 
-  count_after : (test : Exchange → Bool) (calls : List Exchange) (call : Exchange)
+  count_after : (test : Exchange → Bol) (calls : List Exchange) (call : Exchange)
       → count test (calls ++ [ call ]) ≡ bit (test call) + count test calls
   count_after _ [] _ = refl
   count_after test (_ ∷ rest) call = let others = count_after test rest call in grind only others
@@ -436,7 +436,7 @@ mod _ (n : ℕ) where
         (grind only answers, grind only uses)
       where
         neither : (how : Naming) (arguments : List ℕ) (result : ℤ)
-            → elim result as (λ _. Bool) [
+            → elim result as (λ _. Bol) [
               | pos m ↦
                   eqb (length arguments + length call.request.sent + length call.received + m) 0
               | _ ↦ false
@@ -455,7 +455,7 @@ mod _ (n : ℕ) where
     log_is_free no_calls _ = record { free = tt; opened = refl; closed = refl }
     log_is_free (then_call earlier own call) all_free = either _ refl (log_is_free earlier) all_free
       where
-        either : (is_kept : Bool)
+        either : (is_kept : Bol)
             → ((eqb own 0 || not (is_start call)) || not (eqb (length (history own earlier)) 0))
               ≡ is_kept
             → (AreOpenedFree 0 0 (all_calls earlier) → Agrees earlier (all_calls earlier))
@@ -501,7 +501,7 @@ mod _ (n : ℕ) where
 -- ---- One thread
 
 mod _ (n : ℕ) where
-  abbrev pub removes_only_by_closing : Exchange → Bool
+  abbrev pub removes_only_by_closing : Exchange → Bol
   removes_only_by_closing call = not (may_remove call.request n) || closes n call
 
   -- Each call returns before the next starts. The last, such as an exit, needn't return. None is a
@@ -538,7 +538,7 @@ mod _ (n : ℕ) where
         stays_unraced others (replied thread call ∷ requested thread call.request ∷ earlier) next in
       λ i. now i && later i
     where
-      one_call : (is_open answers is_close uses frees : Bool) (freed closed : ℕ)
+      one_call : (is_open answers is_close uses frees : Bol) (freed closed : ℕ)
           → let closing = is_close && (not is_open && uses) in
             (not frees || closing) ≡ true
             → freed ≤ closed
@@ -579,7 +579,7 @@ mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
       either (is_named "close" it.name) refl
         λ o c. early_are_free rest (requested thread it ∷ earlier) o c unique.1 closing.1
     where
-      either : (b : Bool)
+      either : (b : Bol)
           → is_named "close" it.name ≡ b
           → ((o c : ℕ)
               → o ≤ times_returned n (requested thread it ∷ earlier)
@@ -601,7 +601,7 @@ mod _ (n : ℕ) (result : SystemRequest → Option ℤ → ℤ) where
       either (is_named "close" call.request.name)
         λ o c. early_are_free rest (replied thread call ∷ earlier) o c unique.1 closing
     where
-      either : (b : Bool)
+      either : (b : Bol)
           → ((o c : ℕ)
               → o ≤ times_returned n (replied thread call ∷ earlier)
               → times_removed n (replied thread call ∷ earlier) ≤ c

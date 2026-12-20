@@ -4,7 +4,7 @@
 -- message: to take what the types here say, write `⦃t = seven⦄` or `⦃t = _⦄`
 -- also: [ImplicitRequired] after_simps_at
 -- also: [ImplicitRequired] in_an_entry
--- also: [ImplicitRequired] after_the_look_up
+-- also: [ImplicitRequired] after_the_lok_up
 -- also: [ImplicitRequired] after_the_match
 -- also: [ImplicitRequired] in_a_signature
 -- also: [RewriteNoOccurrence] hidden
@@ -22,7 +22,7 @@
 -- also: [RewriteNoOccurrence] beside_an_open_candidate
 -- also: [ImplicitRequired] in_a_last_argument
 -- also: [ImplicitRequired] in_an_inner_list
--- With `K` unfolded the look-up gives `one`, so the types may not give `seven` where it is shut (spec §4.11a).
+-- With `K` unfolded the lok-up gives `one`, so the types may not give `seven` where it is shut (spec §4.11a).
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
@@ -59,30 +59,30 @@ mod _ (a : ℕ) (p : Path ℕ a 0) (lemma : ℕ → Path ℕ a 0) where
   in_an_entry : Path ℕ a 0
   in_an_entry = rw (lemma (mk k7 zero).val)
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 abbrev tag_at : {A : Type 0} ⦃t : C A⦄ → A → K A t → ℕ
 tag_at ⦃t⦄ x k = t.tag
 
-abbrev El : Bool → Type 0
+abbrev El : Bol → Type 0
 El true = ℕ
-El false = Bool
+El false = Bol
 
-abbrev J : (b : Bool) → C (El b) → Type 0
+abbrev J : (b : Bol) → C (El b) → Type 0
 J true t = K ℕ t
 J false t = ℕ
 
-mod _ (a : ℕ) (lemma : ℕ → Path ℕ a 0) (h : Bool → ℕ) where
+mod _ (a : ℕ) (lemma : ℕ → Path ℕ a 0) (h : Bol → ℕ) where
   -- nothing fits when `true` has told the type, and the next argument decides
-  after_the_look_up : (t : C Bool) → K Bool t → Path ℕ a 0
-  after_the_look_up t k = rw (lemma (tag_at true k))
+  after_the_lok_up : (t : C Bol) → K Bol t → Path ℕ a 0
+  after_the_lok_up t k = rw (lemma (tag_at true k))
 
-  axiom_like : ((b : Bool) (t : C (El b)) → Path ℕ (h b) 0) → (b : Bool) ⦃t : C (El b)⦄ → J b t → Path ℕ (h b) 0
+  axiom_like : ((b : Bol) (t : C (El b)) → Path ℕ (h b) 0) → (b : Bol) ⦃t : C (El b)⦄ → J b t → Path ℕ (h b) 0
   axiom_like f b ⦃t⦄ k = f b t
 
   -- the match gives the blank, and a comparison of types that waited for it decides
-  after_the_match : ((b : Bool) (t : C (El b)) → Path ℕ (h b) 0) → Path ℕ (h true) 0
+  after_the_match : ((b : Bol) (t : C (El b)) → Path ℕ (h b) 0) → Path ℕ (h true) 0
   after_the_match f = rw (axiom_like f _ k7)
 
 abbrev tag_by : {A : Type 0} ⦃t : C A⦄ → K A t → A → ℕ
@@ -101,20 +101,20 @@ record D (A : Type 0) : Type 0 where
 abbrev any_tag : {A : Type 0} → C A
 any_tag = record { tag = 0 }
 
-mod _ (f : ℕ → ℕ) (at_bool : C Bool → ℕ) (given : D ℕ → (n : ℕ) → Path ℕ (f n) n) where
+mod _ (f : ℕ → ℕ) (at_bol : C Bol → ℕ) (given : D ℕ → (n : ℕ) → Path ℕ (f n) n) where
   law : ⦃s : D ℕ⦄ (n : ℕ) → Path ℕ (f n) n
   law ⦃s⦄ = given s
 
   -- the first `x` is hidden and its type is open at the call, which does not make it fit
   hidden : Path ℕ (f 0) 0 × ℕ
-  hidden = let instance x = any_tag in (let x : ℕ = 0 in simp law, at_bool x)
+  hidden = let instance x = any_tag in (let x : ℕ = 0 in simp law, at_bol x)
 
 -- A premise in a case that is not taken, or in an argument that is dropped, is no part of the goal.
 data F (A : Type 0) : Type 0 where
 
 data G (A : Type 0) : Type 0 where
 
-abbrev yes : Bool
+abbrev yes : Bol
 yes = true
 
 instance back : ⦃p : C (F (elim yes as (λ x. Type 0) [ true ↦ ℕ | false ↦ G (F ℕ) ]))⦄ → C (G (F ℕ))
@@ -143,7 +143,7 @@ behind_a_helper = tag_of (G (H ℕ))
     instance forth' : ⦃p : C (G (H ℕ))⦄ → C (H ℕ)
     forth' = record { tag = 3 }
 
--- An instance left out of an entry is looked up if its type is known: with `S` unfolded that gives `one`.
+-- An instance left out of an entry is loked up if its type is known: with `S` unfolded that gives `one`.
 S : Type 0
 S = ℕ
 
@@ -166,7 +166,7 @@ mod _ (h g : (A : Type 0) → C A → ℕ) (e : (A : Type 0) (t : C A) → Path 
   by_a_listed_term : K S seven_s → Path ℕ (h ℕ one) (g ℕ one)
   by_a_listed_term ks = rw (told_by_k _, ks)
 
-  -- An entry is not bound over its blanks if that would lose a look-up.
+  -- An entry is not bound over its blanks if that would lose a lok-up.
   at_any : (A : Type 0) ⦃t : C A⦄ → J1 A → Path ℕ (h A t) (g A t)
   at_any A ⦃t⦄ j = e A t
 
@@ -180,7 +180,7 @@ mod _ (h g : (A : Type 0) → C A → ℕ) (e : (A : Type 0) (t : C A) → Path 
   unfolding J1
   under_its_own_instance p = simp (let instance z = seven in at_any _ k) at p
 
--- With no application left to try it, a look-up is tried where the text that left it ends.
+-- With no application left to try it, a lok-up is tried where the text that left it ends.
 data Tagged : Type 1 where
   tagged : {A : Type 0} ⦃t : C A⦄ → K A t → A → Tagged
 
@@ -200,23 +200,23 @@ a_section = unfold shut in (◌⊡ k7)
 a_section_at_a_head : (◌⊠ k7) zero
 a_section_at_a_head = record { val = 0 }
 
-abbrev at_bool : C Bool → ℕ
-at_bool t = t.tag
+abbrev at_bol : C Bol → ℕ
+at_bol t = t.tag
 
-before_a_late_binder : ⦃y : C _⦄ → (unfold shut in (let z = tag_by in Id ℕ (z k7 zero) 7)) → Id ℕ (at_bool y) 0 → ℕ
+before_a_late_binder : ⦃y : C _⦄ → (unfold shut in (let z = tag_by in Id ℕ (z k7 zero) 7)) → Id ℕ (at_bol y) 0 → ℕ
 before_a_late_binder e f = 0
 
-in_a_case : (b : Bool) ⦃y : C _⦄ → (unfold shut in elim b as (λ _. Type 0) [ true ↦ (let z = tag_by in Id ℕ (z k7 zero) 7) | false ↦ ℕ ]) → Id ℕ (at_bool y) 0 → ℕ
+in_a_case : (b : Bol) ⦃y : C _⦄ → (unfold shut in elim b as (λ _. Type 0) [ true ↦ (let z = tag_by in Id ℕ (z k7 zero) 7) | false ↦ ℕ ]) → Id ℕ (at_bol y) 0 → ℕ
 in_a_case b e f = 0
 
 by_e : (h g : C ℕ → ℕ) (e : (t : C ℕ) → Path ℕ (h t) (g t)) ⦃t : C ℕ⦄ → ℕ → Path ℕ (h t) (g t)
 by_e h g e ⦃t⦄ n = e t
 
-beside_an_open_candidate : (h g : C ℕ → ℕ) (e : (t : C ℕ) → Path ℕ (h t) (g t)) (p : Box (h seven)) ⦃y : C _⦄ → Id (Box (g seven)) (rw (by_e h g e 0) at p) (rw (e seven) at p) → Id ℕ (at_bool y) 0 → ℕ
+beside_an_open_candidate : (h g : C ℕ → ℕ) (e : (t : C ℕ) → Path ℕ (h t) (g t)) (p : Box (h seven)) ⦃y : C _⦄ → Id (Box (g seven)) (rw (by_e h g e 0) at p) (rw (e seven) at p) → Id ℕ (at_bol y) 0 → ℕ
 beside_an_open_candidate h g e p q r = 0
 
 -- the last argument of a call inside an entry is no entry
-at_d : ⦃s : D Bool⦄ (n : ℕ) → Path ℕ n n
+at_d : ⦃s : D Bol⦄ (n : ℕ) → Path ℕ n n
 at_d n = λ i. n
 
 in_a_last_argument : (f : ℕ → ℕ) (m : ℕ) (law : Path ℕ m m → Path ℕ (f m) m) → Path ℕ m 0 → Path ℕ (f m) m

@@ -20,12 +20,12 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lockstep use Again, Together
 from Rattle.flat_sweeping.specs.Lemmas.Matching use HasArrived, Match, both, either, neither, then
 from Rattle.wide_run.specs.Run use Junk
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
-from native.Bool use eqb, leb, ltb
+from RattleLanguage.Profs.Options use only_if_found
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
@@ -65,7 +65,7 @@ both_change :
 both_change _ _ _ _ at _ _ same old index counts =
     rw (same index) (by_test (eqb index at) (λ here. rw here) λ apart. rw apart (old index counts))
 
-abbrev fits : Op → Bool
+abbrev fits : Op → Bol
 fits op = eqb op.class (cond (leb 16 op.x && ltb op.x 32) 16 8)
 
 abbrev arrival : (bits : ℕ) → Word
@@ -81,7 +81,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ) (link :
   abbrev Both : (s t : State) → Type 0
   Both = Again old new placement symbol Near
 
-  one_of : (test : Bool) {a b c d : Move}
+  one_of : (test : Bol) {a b c d : Move}
       → Matches (some a) (some c)
       → Matches (some b) (some d)
       → Matches (some (cond test a b)) (some (cond test c d))
@@ -401,7 +401,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ) (link :
           rw (found, also)
             (goes_to _ _ (cleared _ _ refl (refl, refl) (refl, refl) (λ _. refl) placed))
 
-      sets : (it : Word) (is_any also : Bool)
+      sets : (it : Word) (is_any also : Bol)
           → also ≡ is_any
           → Both
               (record (cond is_any (Meaning.next old placement s) (onward old placement s)) {
@@ -433,7 +433,7 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ) (link :
             arrived = λ _ _ never. absurd (cc only never);
           })
 
-      arrives : (test : Bool) (came : Option ℕ)
+      arrives : (test : Bol) (came : Option ℕ)
           → fits op ≡ test
           → s.incoming (key_of op) ≡ came
           → Matches
@@ -520,9 +520,9 @@ mod _ (old new : Program) (placement : Placement) (symbol : ℕ → ℕ) (link :
                 λ _ _. goes_to _ _ (cleared _ _ refl (refl, refl) (refl, refl) (λ _. refl) at.next)
       matches Kind.Unreachable _ _ _ = neither old new placement symbol Near
       matches Kind.Label _ _ lands = aims op.c Kind.Label refl lands
-      matches Kind.EndLoop _ _ _ =
+      matches Kind.EndLop _ _ _ =
           goes_to _ _ (cleared _ _ refl (refl, refl) (refl, refl) (λ _. refl) at.next)
-      matches Kind.Loop _ _ _ = goes_to _ _ (0,
+      matches Kind.Lop _ _ _ = goes_to _ _ (0,
           record {
             is_beside = refl;
             is_placed = at.next;

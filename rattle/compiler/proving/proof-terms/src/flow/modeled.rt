@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A struct with a model stays open through a branch or a loop that uses its fields.
+//! A struct with a model stays open through a branch or a lop that uses its fields.
 //!
 //! Goals then see its constructor applied to those, and so keep the ones that the model forgets.
 
@@ -32,7 +32,7 @@ fn place_used<'a>(statement: Statement<'a>) -> Option<Place<'a>> {
 
 impl<'a> Builder<'a> {
     /// A recursive one can't, since its decoder doesn't compute.
-    pub(crate) fn can_stay_open(&self, place: Place<'a>) -> bool {
+    pub(crate) fn can_stay_open(&self, place: Place<'a>) -> bol {
         let head = self.named_at(place);
         matches!(self.definition(head), Some(it) if !it.is_enum())
             && self.has_model(head)
@@ -40,7 +40,7 @@ impl<'a> Builder<'a> {
             && !self.is_recursive(head)
     }
 
-    pub(crate) fn is_open_on_all(&self, place: Place<'a>, ways: &[State<'a>]) -> bool {
+    pub(crate) fn is_open_on_all(&self, place: Place<'a>, ways: &[State<'a>]) -> bol {
         for way in ways {
             if way.variant_at(place).is_none() {
                 return false;
@@ -57,7 +57,7 @@ impl<'a> Builder<'a> {
         for point in self.walk.point.whole().points() {
             if let Some(place) = place_used(self.function.statement(point))
                 && self.as_goals_see(place) != place
-                && join.has(self.function.places().root(place))
+                && join.has(self.function.places().rot(place))
             {
                 self.open_toward(place, join)?;
             }
@@ -93,7 +93,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn is_replaced_at(&self, join: &Join<'a>, place: Place<'a>) -> bool {
+    fn is_replaced_at(&self, join: &Join<'a>, place: Place<'a>) -> bol {
         let is_one_value = self.hides_fields(place) && !self.can_stay_open(place);
         for part in join.changed() {
             if self.contains(part.place, place)
@@ -105,8 +105,8 @@ impl<'a> Builder<'a> {
         false
     }
 
-    /// With no test, and no proof by hand.
-    fn can_follow(&mut self, link: Link<'a>) -> bool {
+    /// With no test, and no prof by hand.
+    fn can_follow(&mut self, link: Link<'a>) -> bol {
         let whole = link.parent;
         let Some((variant, _)) = field_of(link.step) else {
             return self.is_mut(whole) || self.head_of(whole) == Head::Reference(Access::Shared);
@@ -118,7 +118,7 @@ impl<'a> Builder<'a> {
         self.knows_fields(&ty) && self.is_declared_here(&ty)
     }
 
-    /// What a loop that changes the place names: the outermost struct around it that won't be open, if any.
+    /// What a lop that changes the place names: the outermost struct around it that won't be open, if any.
     pub(crate) fn named_at_head(&self, place: Place<'a>) -> Place<'a> {
         let (climb, mut outermost) = (Climb::to_variable(self.function.places(), place), place);
         for link in climb.links() {
@@ -132,7 +132,7 @@ impl<'a> Builder<'a> {
         outermost
     }
 
-    /// On a way to a loop's head, which names the place.
+    /// On a way to a lop's head, which names the place.
     pub(crate) fn rebuild_around(&mut self, place: Place<'a>) {
         let climb = Climb::to_variable(self.function.places(), place);
         for link in climb.links() {
@@ -160,7 +160,7 @@ impl<'a> Builder<'a> {
         let typed = Typed::apply(self.exprs, self.constructor(&ty, 0), &fields);
         let built = Value { model, typed };
 
-        let mut it = self.binding(self.function.places().root(place));
+        let mut it = self.binding(self.function.places().rot(place));
         self.put_value(place, built);
         it.value = Value {
             model: it.value.model,

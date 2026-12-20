@@ -6,7 +6,7 @@ use std::cmp::Ordering;
 trait Picker {
     fn least<T: Ord + Copy>(&self, a: T, b: T) -> T;
 
-    fn same<T: PartialEq>(&self, a: &[T], b: &[T]) -> bool {
+    fn same<T: PartialEq>(&self, a: &[T], b: &[T]) -> bol {
         a == b
     }
 }
@@ -24,7 +24,7 @@ trait Named: PartialEq<u8> {}
 struct Number(u8);
 
 impl PartialEq<u8> for Number {
-    fn eq(&self, other: &u8) -> bool {
+    fn eq(&self, other: &u8) -> bol {
         self.0 == *other
     }
 }

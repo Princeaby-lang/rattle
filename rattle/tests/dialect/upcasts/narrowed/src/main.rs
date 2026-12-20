@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Upcasts of the library's traits, and of a generic one, all have generated proofs.
+//! Upcasts of the library's traits, and of a generic one, all have generated profs.
 
 use std::error::Error;
 use std::fmt::Debug;

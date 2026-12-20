@@ -19,23 +19,23 @@ use super::*;
 // ------------------------------------------------------------------------------------------------ the texts
 
 /// It has a refusal of its own, `bad`, and a declaration that is skipped for resting on that.
-const FAILS: &str = "abbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
+const FAILS: &str = "abbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
 /// [`FAILS`], mended.
-const MENDED: &str = "abbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : Type 1\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
+const MENDED: &str = "abbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : Type 1\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
 /// It uses what is admitted of `A`, and nothing else.
-const USES_GOOD: &str = "from A use good\n\nabbrev pub q : Type 1\nq = good\n";
+const USES_GOOD: &str = "from A use god\n\nabbrev pub q : Type 1\nq = god\n";
 /// One declaration of it is admitted, and one is skipped.
-const USES_BAD: &str = "from A use good, bad\n\nabbrev pub fine : Type 1\nfine = good\n\nabbrev pub waits : Type 1\nwaits = bad\n";
+const USES_BAD: &str = "from A use god, bad\n\nabbrev pub fine : Type 1\nfine = god\n\nabbrev pub waits : Type 1\nwaits = bad\n";
 /// Two skips, the second of which rests on the first, a row of its own module.
-const USES_BAD_TWICE: &str = "from A use good, bad\n\nabbrev pub x : Type 1\nx = good\n\nabbrev pub y : Type 1\ny = bad\n\nabbrev pub z : Type 1\nz = y\n";
+const USES_BAD_TWICE: &str = "from A use god, bad\n\nabbrev pub x : Type 1\nx = god\n\nabbrev pub y : Type 1\ny = bad\n\nabbrev pub z : Type 1\nz = y\n";
 /// It is admitted whole, over a module that is not.
 const USES_FINE: &str = "from S use fine\n\nabbrev pub k : Type 1\nk = fine\n";
 /// A link further in the chain: it rests on a name that was itself skipped.
 const USES_WAITS: &str = "from S use waits\n\nabbrev pub further : Type 1\nfurther = waits\n";
-/// It imports `A`, and uses nothing of it. Its `use` line names the failing proof, which is a read of that row.
+/// It imports `A`, and uses nothing of it. Its `use` line names the failing prof, which is a read of that row.
 const ONLY_IMPORTS: &str = "from A use bad\n\nabbrev pub i : Type 1\ni = Type 0\n";
 
-/// The author's loop: one module with a failing proof, and what stands above it and beside it.
+/// The author's lop: one module with a failing prof, and what stands above it and beside it.
 const LOOP: [(&str, &str); 8] = [
     ("A", FAILS),
     ("Q", USES_GOOD),
@@ -105,22 +105,22 @@ fn skipped(head: &crate::artifact::Header) -> Vec<String> {
 // ------------------------------------------------------------------------------------------------ axioms below, in and above a refusal
 
 /// A FILE IN PART STATES WHAT THE ITEMS THAT IT HOLDS REST ON, and nothing of what was not admitted. `Ax` has two axioms. `A` has an axiom of its own, an abstract
-/// definition over one of `Ax`'s, and `bad`, which mentions the other and is refused or mended. Above it: a reader of the good half, a module with a skip and an axiom of its own, a reader of
-/// that one's good half, and a skip over a skip. After each edit three runs over all the modules, and one over each of two roots alone: what each module rests on, and the run's own list, are
+/// definition over one of `Ax`'s, and `bad`, which mentions the other and is refused or mended. Above it: a reader of the god half, a module with a skip and an axiom of its own, a reader of
+/// that one's god half, and a skip over a skip. After each edit three runs over all the modules, and one over each of two rots alone: what each module rests on, and the run's own list, are
 /// what a run from nothing gives. So an axiom that only the text of a refused declaration mentions is on no list above it; it comes onto the lists above with the mend, and goes with the next refusal; and an
 /// abstract body that takes up another axiom beside a refusal moves the lists of all that rests on it.
 #[test]
 fn a_file_in_part_states_the_axioms_that_what_it_holds_rests_on() {
-    let a = |good: &str, bad: &str| {
+    let a = |god: &str, bad: &str| {
         format!(
-            "from Ax use low, other\n\naxiom pub own : Type 1\n\npub good : Type 1\ngood = {good}\n\npub by-own : Type 1\nby-own = own\n\npub bad : Type 1\nbad = {bad}\n\npub worse : Type 1\nworse = bad\n"
+            "from Ax use low, other\n\naxiom pub own : Type 1\n\npub god : Type 1\ngod = {god}\n\npub by-own : Type 1\nby-own = own\n\npub bad : Type 1\nbad = {bad}\n\npub worse : Type 1\nworse = bad\n"
         )
     };
     let above = [
-        ("Q", "from A use good\n\npub q : Type 1\nq = good\n"),
+        ("Q", "from A use god\n\npub q : Type 1\nq = god\n"),
         (
             "S",
-            "from A use good, bad\n\naxiom pub top : Type 1\n\npub fine : Type 1\nfine = good\n\npub by-top : Type 1\nby-top = top\n\npub waits : Type 1\nwaits = bad\n",
+            "from A use god, bad\n\naxiom pub top : Type 1\n\npub fine : Type 1\nfine = god\n\npub by-top : Type 1\nby-top = top\n\npub waits : Type 1\nwaits = bad\n",
         ),
         ("K", "from S use fine\n\npub k : Type 1\nk = fine\n"),
         ("W", "from S use waits\n\npub w : Type 1\nw = waits\n"),
@@ -143,7 +143,7 @@ fn a_file_in_part_states_the_axioms_that_what_it_holds_rests_on() {
         )
     };
     const REFUSED: &str = "other other";
-    // (refused too, over a `where` function that rests on the axiom; and that one mended)
+    // (refused to, over a `where` function that rests on the axiom; and that one mended)
     const REFUSED_OVER_A_HELPER: &str = "h h\n  where\n    h : Type 1\n    h = other";
     const BY_A_HELPER: &str = "h\n  where\n    h : Type 1\n    h = other";
     let all = ["Ax", "A", "Q", "S", "K", "W"];
@@ -163,9 +163,9 @@ fn a_file_in_part_states_the_axioms_that_what_it_holds_rests_on() {
     let mut w = world("axioms", &steps[0].0);
     for (n, (text, of_k, of_w)) in steps.iter().enumerate() {
         w.set("A", text);
-        let cold = |roots: &[&str]| {
-            let test = format!("axioms-cold-{n}-{}", roots.concat());
-            lists(&world(&test, text).run_under(roots, plainly))
+        let cold = |rots: &[&str]| {
+            let test = format!("axioms-cold-{n}-{}", rots.concat());
+            lists(&world(&test, text).run_under(rots, plainly))
         };
         let from_nothing = cold(&all);
         assert_eq!(from_nothing.0["K"], *of_k, "PREMISE, step {n}");
@@ -186,9 +186,9 @@ fn a_file_in_part_states_the_axioms_that_what_it_holds_rests_on() {
                 assert_eq!(stated, from_nothing.0["A"], "step {n}: A's file in part");
             }
         }
-        for root in ["K", "W"] {
-            let c = w.run_under(&[root], plainly);
-            assert_eq!(lists(&c), cold(&[root]), "step {n}, {root} alone");
+        for rot in ["K", "W"] {
+            let c = w.run_under(&[rot], plainly);
+            assert_eq!(lists(&c), cold(&[rot]), "step {n}, {rot} alone");
         }
     }
 }
@@ -217,8 +217,8 @@ fn the_axioms_that_a_module_in_part_lacks_go_by_the_run() {
             ),
         ],
     );
-    let roots = ["Ax", "A", "S"];
-    w.run(&roots);
+    let rots = ["Ax", "A", "S"];
+    w.run(&rots);
     let runs: [(Under, &[&str]); 4] = [
         (both, &[]),
         (low, &["S.top"]),
@@ -226,7 +226,7 @@ fn the_axioms_that_a_module_in_part_lacks_go_by_the_run() {
         (both, &[]),
     ];
     for (under, lacks) in runs {
-        let c = w.run_under(&roots, under);
+        let c = w.run_under(&rots, under);
         assert_eq!(of(&told(&c), "S"), StandsInPart);
         let s = c.module("S").expect("reported");
         let mut lacked: Vec<String> = s.not_accepted.iter().map(|a| a.whole_name()).collect();
@@ -252,22 +252,22 @@ fn a_line_that_says_nothing_but_its_skips_is_read_against_the_text() {
     );
 }
 
-// ------------------------------------------------------------------------------------------------ the author's loop
+// ------------------------------------------------------------------------------------------------ the author's lop
 
-/// THE AUTHOR'S LOOP, step by step. One proof fails. From nothing, all is made. Then, with nothing edited, all stands: the module with the failing proof, its refusals kept, and the modules
-/// that wait for it too, refused as they were judged. A comment in the failing module: all that reaches it is visited, and kept. The mend: each module with a skip that rests on it is made
-/// again, and admitted, and so is the module whose `use` line names the proof; what read only the rest is kept. Broken again: the same modules are made again, and skipped.
+/// THE AUTHOR'S LOOP, step by step. One prof fails. From nothing, all is made. Then, with nothing edited, all stands: the module with the failing prof, its refusals kept, and the modules
+/// that wait for it to, refused as they were judged. A comment in the failing module: all that reaches it is visited, and kept. The mend: each module with a skip that rests on it is made
+/// again, and admitted, and so is the module whose `use` line names the prof; what read only the rest is kept. Broken again: the same modules are made again, and skipped.
 #[test]
-fn with_one_proof_failing_only_what_an_edit_moves_is_made_again() {
-    let mut w = World::memory("loop", &LOOP);
-    let roots = names(&LOOP);
+fn with_one_prof_failing_only_what_an_edit_moves_is_made_again() {
+    let mut w = World::memory("lop", &LOOP);
+    let rots = names(&LOOP);
     let failing_from_source = so(&[
         ("A", Refused),
         ("S", Refused),
         ("S1", Refused),
         ("K2", Refused),
     ]);
-    let cold = w.run(&roots);
+    let cold = w.run(&rots);
     let mut wanted = failing_from_source.clone();
     wanted.extend(so(&[("Q", Made), ("K", Made), ("I", Made), ("D", Made)]));
     assert_eq!(by_name(&cold), wanted);
@@ -282,7 +282,7 @@ fn with_one_proof_failing_only_what_an_edit_moves_is_made_again() {
         ("D", Stands),
     ]);
     for run in 2..=4 {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         assert_eq!(by_name(&told(&c)), at_rest, "run {run}");
         let a = c.module("A").expect("reported");
         assert!(refusals_kept(a) && !a.file_written, "run {run}");
@@ -317,8 +317,8 @@ fn with_one_proof_failing_only_what_an_edit_moves_is_made_again() {
         ("I", Stands),
         ("D", Stands),
     ]);
-    assert_eq!(by_name(&w.run(&roots)), visited);
-    assert_eq!(by_name(&w.run(&roots)), at_rest);
+    assert_eq!(by_name(&w.run(&rots)), visited);
+    assert_eq!(by_name(&w.run(&rots)), at_rest);
     // the mend
     w.set("A", MENDED);
     let mended = so(&[
@@ -331,11 +331,11 @@ fn with_one_proof_failing_only_what_an_edit_moves_is_made_again() {
         ("I", Made),
         ("D", Stands),
     ]);
-    let c = w.run_under(&roots, plainly);
+    let c = w.run_under(&rots, plainly);
     assert_eq!(by_name(&told(&c)), mended);
     assert!(c.accepted());
-    assert_eq!(w.run(&roots), all(&roots, Stands));
-    for name in roots {
+    assert_eq!(w.run(&rots), all(&rots, Stands));
+    for name in rots {
         assert!(!head(&w, name).in_part(), "{name}");
     }
     // broken again
@@ -347,8 +347,8 @@ fn with_one_proof_failing_only_what_an_edit_moves_is_made_again() {
         ("I", Made),
         ("D", Stands),
     ]));
-    assert_eq!(by_name(&w.run(&roots)), broken);
-    assert_eq!(by_name(&w.run(&roots)), at_rest);
+    assert_eq!(by_name(&w.run(&rots)), broken);
+    assert_eq!(by_name(&w.run(&rots)), at_rest);
 }
 
 /// A REFUSAL IS KEPT while neither its module nor anything that it reaches changes. `A` rests on `L`, and `Q` on `A`. At rest `A` stands. After an edit above it, it is
@@ -360,12 +360,12 @@ fn a_refusal_is_kept_while_nothing_that_it_reaches_changes() {
             "abbrev pub {name} : Type {level}\n{name} = Type 0\n\nabbrev pub t : Type {level}\nt = {name}\n"
         )
     };
-    let a = "from L use t\n\nabbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : t\nbad = Type 0\n\nabbrev pub gap : Type 1\ngap = ?\n";
+    let a = "from L use t\n\nabbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : t\nbad = Type 0\n\nabbrev pub gap : Type 1\ngap = ?\n";
     let texts = [("L", &low(1, "u")[..]), ("A", a), ("Q", USES_GOOD)];
     let mut w = World::memory("kept", &texts);
-    let roots = names(&texts);
+    let rots = names(&texts);
     let came = |w: &World| {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let a = c.module("A").expect("reported");
         assert!(!c.accepted() && a.decls.iter().any(|d| !d.goals.is_empty()));
         match &a.checked_file {
@@ -384,48 +384,48 @@ fn a_refusal_is_kept_while_nothing_that_it_reaches_changes() {
     }
     // A run that keeps no record writes the checked file of another state. With the edit undone a check from above does not take that file.
     w.set("L", &low(1, "u"));
-    w.run_under(&roots, session_wanted);
+    w.run_under(&rots, session_wanted);
     w.set("L", mends);
     w.set("Q", USES_GOOD);
     assert_eq!([came(&w), came(&w)], ["made", "stands"]);
     // not for a run under other limits, nor for one that allows holes
     for under in [more_steps, allow_holes] {
-        let c = w.run_under(&roots, under);
+        let c = w.run_under(&rots, under);
         assert!(!refusals_kept(c.module("A").expect("reported")));
     }
-    // Under the flag they are kept too, beside the hole's row.
+    // Under the flag they are kept to, beside the hole's row.
     w.set("L", &low(1, "u"));
     for (kept, above) in [(false, 1), (true, 1), (true, 2)] {
         w.set("Q", &format!("{USES_GOOD}-- {above}\n"));
-        let c = w.run_under(&roots, allow_holes);
+        let c = w.run_under(&rots, allow_holes);
         let a = c.module("A").expect("reported");
         assert_eq!(refusals_kept(a), kept);
         assert!(a.decls.iter().any(|d| d.stands_in_with_holes()));
     }
     w.set("L", mends);
     w.set("A", &a.replace('?', "Type 0"));
-    assert!(w.run_under(&roots, plainly).accepted());
+    assert!(w.run_under(&rots, plainly).accepted());
 }
 
 /// The same where the run is asked for one module alone, which is admitted whole and stands: what it reaches that is not admitted is reported all the same, with its rows, and the run is
-/// not accepted. To some hosts no report means good.
+/// not accepted. To some hosts no report means god.
 #[test]
-fn a_root_that_stands_above_a_refusal_does_not_hide_it() {
-    let w = World::memory("one-root", &LOOP);
-    for roots in [&["K"][..], &["K2"], &["Q", "K"]] {
+fn a_rot_that_stands_above_a_refusal_does_not_hide_it() {
+    let w = World::memory("one-rot", &LOOP);
+    for rots in [&["K"][..], &["K2"], &["Q", "K"]] {
         for run in 1..=3 {
-            let c = w.run_under(roots, plainly);
-            assert!(!c.accepted(), "{roots:?}, run {run}");
+            let c = w.run_under(rots, plainly);
+            assert!(!c.accepted(), "{rots:?}, run {run}");
             let a = c.module("A").expect("it is reported");
-            assert_eq!(how(a), Refused, "{roots:?}, run {run}");
+            assert_eq!(how(a), Refused, "{rots:?}, run {run}");
             let row = |name: &str| a.decls.iter().find(|d| d.name == name).expect("its row");
             assert_eq!(
                 (row("bad").status, row("worse").status),
                 (Status::Rejected, Status::Skipped),
-                "{roots:?}, run {run}"
+                "{rots:?}, run {run}"
             );
             let s = c.module("S").expect("it is reported");
-            assert!(!s.verdict().builds(), "{roots:?}, run {run}");
+            assert!(!s.verdict().builds(), "{rots:?}, run {run}");
         }
     }
 }
@@ -434,17 +434,17 @@ fn a_root_that_stands_above_a_refusal_does_not_hide_it() {
 #[test]
 fn a_run_that_keeps_no_record_does_not_unseat_what_stands_above_a_refusal() {
     let w = World::memory("no-record-between", &LOOP);
-    let roots = names(&LOOP);
-    w.run(&roots);
-    let said = w.run(&roots);
+    let rots = names(&LOOP);
+    w.run(&rots);
+    let said = w.run(&rots);
     let at_rest = by_name(&said);
     assert_eq!(at_rest["K"], Stands, "PREMISE");
     assert_eq!(at_rest["K2"], StandsInPart, "PREMISE");
-    // for a caller that wants the session, over all the roots and over some
-    for between in [&roots[..], &["K2"], &["A"]] {
+    // for a caller that wants the session, over all the rots and over some
+    for between in [&rots[..], &["K2"], &["A"]] {
         w.run_under(between, session_wanted);
         assert_eq!(
-            by_name(&w.run(&roots)),
+            by_name(&w.run(&rots)),
             at_rest,
             "after a session for {between:?}"
         );
@@ -452,7 +452,7 @@ fn a_run_that_keeps_no_record_does_not_unseat_what_stands_above_a_refusal() {
     // the check of one file, which makes what the file imports
     for line in [
         "from K2 use further\n",
-        "from A use good\n",
+        "from A use god\n",
         "from K use k\nfrom Q use q\n",
     ] {
         for which in [WITH, WITHOUT] {
@@ -469,7 +469,7 @@ fn a_run_that_keeps_no_record_does_not_unseat_what_stands_above_a_refusal() {
             });
         }
         assert_eq!(
-            by_name(&w.run(&roots)),
+            by_name(&w.run(&rots)),
             at_rest,
             "after the check of a file: {line}"
         );
@@ -513,16 +513,16 @@ const KINDS: [(&str, &str); 20] = [
     ),
     (
         "MU",
-        "from A use good, bad\n\nmutual\n  abbrev pub m1 : Type 1\n  m1 = good\n  abbrev pub m2 : Type 1\n  m2 = bad\n",
+        "from A use god, bad\n\nmutual\n  abbrev pub m1 : Type 1\n  m1 = god\n  abbrev pub m2 : Type 1\n  m2 = bad\n",
     ),
     ("UM", "from MU use m1\n\nabbrev pub um : Type 1\num = m1\n"),
     (
         "W",
-        "from A use good, bad\n\nabbrev pub const2 : Type 1 → Type 1 → Type 1\nconst2 a b = a\n\nabbrev pub w : Type 1\nw = const2 h bad\n  where\n    h : Type 1\n    h = good\n",
+        "from A use god, bad\n\nabbrev pub const2 : Type 1 → Type 1 → Type 1\nconst2 a b = a\n\nabbrev pub w : Type 1\nw = const2 h bad\n  where\n    h : Type 1\n    h = god\n",
     ),
     (
         "W2",
-        "from A use good, bad\n\npub data B : Type 0 where\n  tt ff : B\n\nabbrev pub id1 : Type 1 → Type 1\nid1 a = a\n\nabbrev pub w2 : B → Type 1\nw2 tt = go good\n  where\n    go : Type 1 → Type 1\n    go a = id1 a\nw2 ff = bad\n",
+        "from A use god, bad\n\npub data B : Type 0 where\n  tt ff : B\n\nabbrev pub id1 : Type 1 → Type 1\nid1 a = a\n\nabbrev pub w2 : B → Type 1\nw2 tt = go god\n  where\n    go : Type 1 → Type 1\n    go a = id1 a\nw2 ff = bad\n",
     ),
     (
         "UW",
@@ -532,11 +532,11 @@ const KINDS: [(&str, &str); 20] = [
         "UW2",
         "from W2 use w2, tt\nfrom W use w\n\nabbrev pub uw2 : Type 1\nuw2 = w2 tt\n\nabbrev pub uw3 : Type 1\nuw3 = w\n",
     ),
-    ("P", "pub from A use bad, good\n"),
+    ("P", "pub from A use bad, god\n"),
     ("UP", "from P use bad\n\nabbrev pub up : Type 1\nup = bad\n"),
     (
         "UP2",
-        "from P use good\n\nabbrev pub up2 : Type 1\nup2 = good\n",
+        "from P use god\n\nabbrev pub up2 : Type 1\nup2 = god\n",
     ),
 ];
 
@@ -549,12 +549,12 @@ fn readers_over_every_kind_of_refused_declaration_say_what_a_fresh_run_says() {
 }
 
 /// `flag`: refused bodies stand in, so that what uses them is checked.
-fn readers_over_every_kind(test: &str, under: Under, flag: bool) {
+fn readers_over_every_kind(test: &str, under: Under, flag: bol) {
     let mut w = World::memory(test, &KINDS);
-    let roots = names(&KINDS);
-    w.run_under(&roots, under);
+    let rots = names(&KINDS);
+    w.run_under(&rots, under);
     // which modules have a refusal of their own is read off what lies there
-    let own: Vec<&str> = (roots.into_iter())
+    let own: Vec<&str> = (rots.into_iter())
         .filter(|name| !head(&w, name).refused.is_empty())
         .collect();
     for name in ["A", "BD", "BR"] {
@@ -569,7 +569,7 @@ fn readers_over_every_kind(test: &str, under: Under, flag: bool) {
         assert!(flag || !own.contains(&name), "{name} has none: {own:?}");
     }
     for run in 2..=3 {
-        let said = told(&w.run_under(&roots, under));
+        let said = told(&w.run_under(&rots, under));
         for (name, how) in &said {
             match own.contains(&name.as_str()) {
                 true => assert_eq!(*how, Refused, "{name}, run {run}: {said:?}"),
@@ -594,7 +594,7 @@ fn readers_over_every_kind(test: &str, under: Under, flag: bool) {
     for (name, text) in KINDS.iter().filter(|(name, _)| readers.contains(name)) {
         w.set(name, &commented(text));
     }
-    let said = told(&w.run_under(&roots, under));
+    let said = told(&w.run_under(&rots, under));
     for name in readers {
         assert!(
             matches!(of(&said, name), Made | Refused),
@@ -604,7 +604,7 @@ fn readers_over_every_kind(test: &str, under: Under, flag: bool) {
     // and each of the lower modules in turn gets a comment, so that its readers are judged by their reads against what it shows now
     for (name, text) in KINDS.iter().filter(|(name, _)| !readers.contains(name)) {
         w.set(name, &commented(text));
-        let said = told(&w.run_under(&roots, under));
+        let said = told(&w.run_under(&rots, under));
         for reader in readers {
             assert!(
                 stands(of(&said, reader)) || kept(of(&said, reader)) || own.contains(&reader),
@@ -619,7 +619,7 @@ fn readers_over_every_kind(test: &str, under: Under, flag: bool) {
 #[test]
 fn a_skip_whose_cause_changes_is_told_as_a_fresh_run_tells_it() {
     let mut w = World::memory("cause", &LOOP);
-    let roots = names(&LOOP);
+    let rots = names(&LOOP);
     let texts = [
         FAILS.replace("bad = Type 0", "bad = nowhere"),
         FAILS.replace("bad = Type 0", "bad = ?"),
@@ -633,15 +633,15 @@ fn a_skip_whose_cause_changes_is_told_as_a_fresh_run_tells_it() {
         ),
         MENDED.to_string(),
     ];
-    w.run(&roots);
-    w.run(&roots);
+    w.run(&rots);
+    w.run(&rots);
     for text in &texts {
         w.set("A", text);
-        let said = w.run(&roots);
+        let said = w.run(&rots);
         assert!(!stands(of(&said, "A")) && of(&said, "D") == Stands);
         // (and at rest)
-        w.run(&roots);
-        w.run(&roots);
+        w.run(&rots);
+        w.run(&rots);
     }
 }
 
@@ -661,15 +661,15 @@ fn a_kept_skip_goes_stale_with_what_its_elaboration_went_through() {
         ),
     ];
     let mut w = World::memory("went-through", &texts);
-    let roots = names(&texts);
-    w.run(&roots);
-    assert_eq!(of(&w.run(&roots), "R"), StandsInPart);
+    let rots = names(&texts);
+    w.run(&rots);
+    assert_eq!(of(&w.run(&rots), "R"), StandsInPart);
     w.set("N", "pub n : Type 1\nn = Type 0\n");
-    let c = w.run_under(&roots, plainly);
+    let c = w.run_under(&rots, plainly);
     assert_eq!(of(&told(&c), "R"), Refused);
     w.set("N", n);
-    w.run(&roots);
-    assert_eq!(of(&w.run(&roots), "R"), StandsInPart);
+    w.run(&rots);
+    assert_eq!(of(&w.run(&rots), "R"), StandsInPart);
 }
 
 /// A MEND IN THE MIDDLE OF A MODULE. A definition's number is its place among its module's definitions in the order of admission, so when `mid` comes to be admitted, the definitions after
@@ -696,10 +696,10 @@ fn a_mend_in_the_middle_of_a_module_moves_nothing_above_it() {
         ("Waits", waits),
     ];
     let mut w = World::memory("middle", &texts);
-    let roots = names(&texts);
+    let rots = names(&texts);
     // the steps of every row of a module that the run made from its text, held to a fresh run's
     let steps_as_fresh = |w: &World, c: &LibraryChecked| {
-        let fresh = w.fresh(&roots, plainly);
+        let fresh = w.fresh(&rots, plainly);
         for m in c
             .modules
             .iter()
@@ -725,7 +725,7 @@ fn a_mend_in_the_middle_of_a_module_moves_nothing_above_it() {
             );
         }
     };
-    let c = w.run_under(&roots, plainly);
+    let c = w.run_under(&rots, plainly);
     assert_eq!(
         (
             of(&told(&c), "Low"),
@@ -736,10 +736,10 @@ fn a_mend_in_the_middle_of_a_module_moves_nothing_above_it() {
         "PREMISE: the readers are admitted over the refusal: {:?}",
         told(&c)
     );
-    assert_eq!(of(&w.run(&roots), "Waits"), StandsInPart);
+    assert_eq!(of(&w.run(&rots), "Waits"), StandsInPart);
     for (mid, mended) in [("s z", true), ("N", false), ("z", true), ("N", false)] {
         w.set("Low", &low(mid));
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let said = told(&c);
         assert_eq!(c.accepted(), mended, "{said:?}");
         assert!(
@@ -759,10 +759,10 @@ fn a_mend_in_the_middle_of_a_module_moves_nothing_above_it() {
             reader.to_string()
         };
         w.set("Reader2", &now);
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         assert_eq!(of(&told(&c), "Reader2"), Made);
         steps_as_fresh(&w, &c);
-        w.run(&roots);
+        w.run(&rots);
     }
 }
 
@@ -775,16 +775,16 @@ fn a_mend_in_the_middle_of_a_module_moves_nothing_above_it() {
 #[test]
 fn a_module_taken_from_a_file_in_part_has_its_rows_on_every_road() {
     let w = World::memory("roads", &LOOP);
-    let roots = names(&LOOP);
-    let cold = w.run_under(&roots, plainly);
+    let rots = names(&LOOP);
+    let cold = w.run_under(&rots, plainly);
     let roads = [
-        (w.with_the_record(&roots, plainly).checked, StandsInPart),
+        (w.with_the_record(&rots, plainly).checked, StandsInPart),
         (
-            w.without_the_record(&roots, plainly).checked,
+            w.without_the_record(&rots, plainly).checked,
             UnopenedInPart,
         ),
         (
-            w.with_the_record(&roots, session_wanted).checked,
+            w.with_the_record(&rots, session_wanted).checked,
             LoadedInPart,
         ),
     ];
@@ -800,9 +800,9 @@ fn a_module_taken_from_a_file_in_part_has_its_rows_on_every_road() {
     }
     for (name, rows) in [("S", 1), ("S1", 2), ("K2", 1)] {
         let first = cold.module(name).expect("reported");
-        let [stood, ..] = &roads;
-        let stood = stood.0.module(name).expect("reported");
-        assert_eq!(stood.decls.len(), rows, "{name}");
+        let [stod, ..] = &roads;
+        let stod = stod.0.module(name).expect("reported");
+        assert_eq!(stod.decls.len(), rows, "{name}");
         for (c, road) in &roads {
             let m = c.module(name).expect("reported");
             assert_eq!(how(m), *road, "{name}");
@@ -813,10 +813,10 @@ fn a_module_taken_from_a_file_in_part_has_its_rows_on_every_road() {
             );
             assert_eq!(
                 format!("{:?}", m.decls),
-                format!("{:?}", stood.decls),
+                format!("{:?}", stod.decls),
                 "{name}, {road:?}: as where it stands"
             );
-            assert_eq!(m.origin, stood.origin, "{name}, {road:?}");
+            assert_eq!(m.origin, stod.origin, "{name}, {road:?}");
             assert_eq!(
                 (m.verdict(), m.only_waiting(), m.accepted()),
                 (Verdict::RejectedUser, true, false),
@@ -838,10 +838,10 @@ fn a_module_taken_from_a_file_in_part_has_its_rows_on_every_road() {
     assert_eq!((counted("S"), counted("S1"), counted("K2")), (1, 1, 0));
 }
 
-/// So too for a module that is no root: it never stands, and is visited below the root that asks for it.
+/// So to for a module that is no rot: it never stands, and is visited below the rot that asks for it.
 #[test]
-fn a_module_that_is_no_root_has_its_rows_too() {
-    let w = World::memory("no-root", &LOOP);
+fn a_module_that_is_no_rot_has_its_rows_to() {
+    let w = World::memory("no-rot", &LOOP);
     let cold = w.run_under(&["K2", "K"], plainly);
     for run in 2..=3 {
         let c = w.run_under(&["K2", "K"], plainly);
@@ -866,8 +866,8 @@ fn a_module_that_is_no_root_has_its_rows_too() {
     }
 }
 
-/// So too for a module that A PLUG-IN FILLS, whose declarations stand in no text: the place of a skip, and of the mention that it refuses, is a ticket, which the file keeps by its number and the
-/// report hands back with the plug-in's own handle. `G.Given` cites `A.good` and `A.bad`. While `bad` is refused it stands in part, and the plug-in is not asked to fill it; a text above it that uses what was admitted
+/// So to for a module that A PLUG-IN FILLS, whose declarations stand in no text: the place of a skip, and of the mention that it refuses, is a ticket, which the file keeps by its number and the
+/// report hands back with the plug-in's own handle. `G.Given` cites `A.god` and `A.bad`. While `bad` is refused it stands in part, and the plug-in is not asked to fill it; a text above it that uses what was admitted
 /// of it stands whole. The mend has it filled again.
 #[test]
 fn a_module_that_a_plugin_fills_stands_in_part_with_its_rows_at_their_tickets() {
@@ -878,12 +878,12 @@ fn a_module_that_a_plugin_fills_stands_in_part_with_its_rows_at_their_tickets() 
     let asked = Arc::clone(&plugin.asked);
     let texts = [
         ("A", FAILS),
-        ("User", "pub u : Type 1\nu = G.Given.tie-good\n"),
+        ("User", "pub u : Type 1\nu = G.Given.tie-god\n"),
         ("Waits", "pub v : Type 1\nv = G.Given.tie-bad\n"),
     ];
-    let roots = ["A", "G.Given", "User", "Waits"];
+    let rots = ["A", "G.Given", "User", "Waits"];
     let mut w = World::plugged("filled", &texts, plugin);
-    let cold = w.run_under(&roots, plainly);
+    let cold = w.run_under(&rots, plainly);
     assert_eq!(
         by_name(&told(&cold)),
         so(&[
@@ -916,7 +916,7 @@ fn a_module_that_a_plugin_fills_stands_in_part_with_its_rows_at_their_tickets() 
     );
     for run in 2..=3 {
         asked.lock().expect("not poisoned").clear();
-        let c = w.with_the_record(&roots, plainly).checked;
+        let c = w.with_the_record(&rots, plainly).checked;
         // (It is asked for the module, of which the row's places are places, as for any module of which a standing report has something to say. It is not asked to fill it.)
         assert!(
             !asked
@@ -936,16 +936,16 @@ fn a_module_that_a_plugin_fills_stands_in_part_with_its_rows_at_their_tickets() 
             "run {run}"
         );
         assert_eq!(handle_of_the_skip(&c), first, "run {run}");
-        w.without_the_record(&roots, plainly);
+        w.without_the_record(&rots, plainly);
     }
     // (the three roads, held to one another and to a fresh run)
-    assert_eq!(handle_of_the_skip(&w.run_under(&roots, plainly)), first);
+    assert_eq!(handle_of_the_skip(&w.run_under(&rots, plainly)), first);
     assert_eq!(
-        handle_of_the_skip(&w.run_under(&roots, session_wanted)),
+        handle_of_the_skip(&w.run_under(&rots, session_wanted)),
         first
     );
     w.set("A", MENDED);
-    let c = w.run_under(&roots, plainly);
+    let c = w.run_under(&rots, plainly);
     assert!(c.accepted(), "{:?}", told(&c));
     assert_eq!(of(&told(&c), "G.Given"), Made);
 }
@@ -958,10 +958,10 @@ fn a_report_says_whether_its_file_rests_on_a_file_in_part() {
     let mut texts = LOOP.to_vec();
     texts.extend([
         ("QQ", "from Q use q\n\nabbrev pub qq : Type 1\nqq = q\n"),
-        ("ByAPath", "abbrev pub c : Type 1\nc = A.good\n"),
+        ("ByAPath", "abbrev pub c : Type 1\nc = A.god\n"),
         ("Above", "abbrev pub cc : Type 1\ncc = ByAPath.c\n"),
     ]);
-    let roots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
+    let rots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
     let mut w = World::memory("rests-on", &texts);
     let resting = |c: &LibraryChecked| -> Vec<String> {
         let resting = c.modules.iter().filter(|m| m.over_a_file_in_part);
@@ -971,39 +971,39 @@ fn a_report_says_whether_its_file_rests_on_a_file_in_part() {
     };
     let above = ["Above", "ByAPath", "I", "K", "K2", "Q", "QQ", "S", "S1"];
     assert_eq!(
-        resting(&w.run_under(&roots, plainly)),
+        resting(&w.run_under(&rots, plainly)),
         above,
         "from nothing"
     );
     assert_eq!(
-        resting(&w.with_the_record(&roots, plainly).checked),
+        resting(&w.with_the_record(&rots, plainly).checked),
         above,
         "standing"
     );
     assert_eq!(
-        resting(&w.without_the_record(&roots, plainly).checked),
+        resting(&w.without_the_record(&rots, plainly).checked),
         above,
         "unopened"
     );
     assert_eq!(
-        resting(&w.with_the_record(&roots, session_wanted).checked),
+        resting(&w.with_the_record(&rots, session_wanted).checked),
         above,
         "loaded"
     );
-    // (a root alone: what is said of it does not turn on who else is asked for)
+    // (a rot alone: what is said of it does not turn on who else is asked for)
     assert_eq!(resting(&w.run_under(&["QQ"], plainly)), ["Q", "QQ"]);
     assert_eq!(resting(&w.run_under(&["QQ"], plainly)), ["Q", "QQ"]);
     w.set("A", MENDED);
     for run in 1..=3 {
         assert!(
-            resting(&w.run_under(&roots, plainly)).is_empty(),
+            resting(&w.run_under(&rots, plainly)).is_empty(),
             "mended, run {run}"
         );
     }
     w.set("A", FAILS);
     for run in 1..=3 {
         assert_eq!(
-            resting(&w.run_under(&roots, plainly)),
+            resting(&w.run_under(&rots, plainly)),
             above,
             "broken again, run {run}"
         );
@@ -1038,9 +1038,9 @@ fn a_file_rests_on_a_file_in_part_of_another_library() {
             ("app/D.antt", D),
         ],
     );
-    let roots = ["app.Q", "app.QQ", "app.S", "app.D"];
+    let rots = ["app.Q", "app.QQ", "app.S", "app.D"];
     for run in 1..=3 {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         for (name, rests) in [
             ("base.A", false),
             ("app.Q", true),
@@ -1061,7 +1061,7 @@ fn a_file_rests_on_a_file_in_part_of_another_library() {
         }
     }
     w.set("base/A.antt", MENDED);
-    let c = w.run_under(&roots, plainly);
+    let c = w.run_under(&rots, plainly);
     assert!(c.accepted() && c.modules.iter().all(|m| !m.over_a_file_in_part));
 }
 
@@ -1073,7 +1073,7 @@ const USES_THE_HOLE: &str = "from H use h\n\nabbrev pub uh : Type 1\nuh = h\n";
 fn with_a_hole() -> Vec<(&'static str, &'static str)> {
     let mut texts = LOOP.to_vec();
     // (refused in its signature, so that nothing stands in for it under the flag)
-    texts[0].1 = FAILS.replace("bad : Type 0", "bad : good good").leak();
+    texts[0].1 = FAILS.replace("bad : Type 0", "bad : god god").leak();
     texts.extend([("H", HOLED), ("UH", USES_THE_HOLE)]);
     texts
 }
@@ -1085,11 +1085,11 @@ fn with_a_hole() -> Vec<(&'static str, &'static str)> {
 #[test]
 fn a_run_that_allows_holes_takes_the_files_in_part_of_a_plain_run() {
     let texts = with_a_hole();
-    let roots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
+    let rots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
     let w = World::memory("plain-then-holes", &texts);
-    w.run(&roots);
-    w.run(&roots);
-    let plain = places(&w, &roots);
+    w.run(&rots);
+    w.run(&rots);
+    let plain = places(&w, &rots);
     assert!(
         plain.iter().all(Option::is_some),
         "PREMISE: every module has a file"
@@ -1101,13 +1101,13 @@ fn a_run_that_allows_holes_takes_the_files_in_part_of_a_plain_run() {
         );
     }
     assert_eq!(head(&w, "H").refused, ["h"]);
-    let c = w.run_under(&roots, allow_holes);
-    assert_eq!(moved(&plain, &places(&w, &roots), &roots), ["H", "UH"]);
+    let c = w.run_under(&rots, allow_holes);
+    assert_eq!(moved(&plain, &places(&w, &rots), &rots), ["H", "UH"]);
     let wrote: Vec<&str> = (c.modules.iter().filter(|m| m.file_written))
         .map(|m| m.name.as_str())
         .collect();
     assert_eq!(wrote, ["H", "UH"]);
-    for name in &roots {
+    for name in &rots {
         assert!(
             !head(&w, name).source_only,
             "a mark lies at the place of {name}"
@@ -1120,12 +1120,12 @@ fn a_run_that_allows_holes_takes_the_files_in_part_of_a_plain_run() {
         assert!(taken_in_part(how(m)), "{name}: {:?}", how(m));
     }
     // from here on no byte moves, whichever run comes
-    let both = places(&w, &roots);
+    let both = places(&w, &rots);
     for (run, flag) in [true, false, false, true, false].into_iter().enumerate() {
         let under: Under = if flag { allow_holes } else { plainly };
-        let said = told(&w.run_under(&roots, under));
+        let said = told(&w.run_under(&rots, under));
         assert_eq!(
-            moved(&both, &places(&w, &roots), &roots),
+            moved(&both, &places(&w, &rots), &rots),
             [""; 0],
             "run {run}"
         );
@@ -1158,11 +1158,11 @@ fn a_run_that_allows_holes_takes_the_files_in_part_of_a_plain_run() {
 #[test]
 fn a_plain_run_leaves_the_files_that_state_holes_and_what_stands_above_them() {
     let texts = with_a_hole();
-    let roots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
+    let rots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
     let w = World::memory("holes-then-plain", &texts);
-    w.run_under(&roots, allow_holes);
-    w.run_under(&roots, allow_holes);
-    let of_the_flag = places(&w, &roots);
+    w.run_under(&rots, allow_holes);
+    w.run_under(&rots, allow_holes);
+    let of_the_flag = places(&w, &rots);
     assert!(
         head(&w, "H").not_without_holes(false).is_some(),
         "PREMISE: it states a hole"
@@ -1175,17 +1175,17 @@ fn a_plain_run_leaves_the_files_that_state_holes_and_what_stands_above_them() {
         assert!(head(&w, name).in_part(), "{name}");
     }
     for run in 1..=2 {
-        w.run(&roots);
+        w.run(&rots);
         assert_eq!(
-            moved(&of_the_flag, &places(&w, &roots), &roots),
+            moved(&of_the_flag, &places(&w, &rots), &rots),
             [""; 0],
             "the plain run {run}"
         );
     }
-    let plain = places(&w, &roots);
-    let c = w.run_under(&roots, allow_holes);
+    let plain = places(&w, &rots);
+    let c = w.run_under(&rots, allow_holes);
     assert_eq!(
-        moved(&plain, &places(&w, &roots), &roots),
+        moved(&plain, &places(&w, &rots), &rots),
         [""; 0],
         "the run under the flag after it"
     );
@@ -1202,15 +1202,15 @@ fn a_plain_run_leaves_the_files_that_state_holes_and_what_stands_above_them() {
 /// text at that place. The plain run makes no line of that file: its line would say that the module was admitted.
 #[test]
 fn no_line_is_made_of_a_file_that_another_run_has_put_over_the_one_written() {
-    let (texts, roots) = ([("H", HOLED), ("UH", USES_THE_HOLE)], ["H", "UH"]);
+    let (texts, rots) = ([("H", HOLED), ("UH", USES_THE_HOLE)], ["H", "UH"]);
     let other = World::memory("put-over-by", &texts);
-    other.run_under(&roots, allow_holes);
+    other.run_under(&rots, allow_holes);
     let whole = places(&other, &["UH"]).remove(0).expect("it has a file");
     let w = World::memory("put-over", &texts);
     MEDDLE.set(Some(("UH", w.cache(WITH).path_of("UH"), whole)));
-    w.with_the_record(&roots, plainly);
+    w.with_the_record(&rots, plainly);
     assert!(!head(&w, "UH").in_part(), "PREMISE");
-    let next = w.with_the_record(&roots, plainly).checked;
+    let next = w.with_the_record(&rots, plainly).checked;
     assert!(!next.module("UH").expect("reported").accepted());
 }
 
@@ -1254,8 +1254,8 @@ fn met_by_the_data_type(limits: &[Under], verdict: Verdict) -> Under {
 }
 
 /// A REFUSAL AT THE MEMORY LIMIT is never kept, nor is a skip that rests on one. The module that met the limit gets a mark; so what reads it
-/// has no file, however plain its skip; so nothing of the chain is taken from a file in any run, and with room all is accepted at once. The files that
-/// were made with room get no mark, also where the module below them has been edited since.
+/// has no file, however plain its skip; so nothing of the chain is taken from a file in any run, and with rom all is accepted at once. The files that
+/// were made with rom get no mark, also where the module below them has been edited since.
 #[test]
 fn a_refusal_at_the_memory_limit_and_what_rests_on_it_are_made_again_in_every_run() {
     let limits: [Under; 6] = [
@@ -1267,18 +1267,18 @@ fn a_refusal_at_the_memory_limit_and_what_rests_on_it_are_made_again_in_every_ru
         bytes::<4096>,
     ];
     let under = met_by_the_data_type(&limits, Verdict::MemoryLimit);
-    let roots = names(&OVER_A_DATA_TYPE);
+    let rots = names(&OVER_A_DATA_TYPE);
     let mut w = World::memory("at-a-limit", &OVER_A_DATA_TYPE);
     for run in 1..=3 {
-        let c = w.run_under(&roots, under);
-        assert_eq!(told(&c), all(&roots, Refused), "run {run}");
-        for name in roots {
+        let c = w.run_under(&rots, under);
+        assert_eq!(told(&c), all(&rots, Refused), "run {run}");
+        for name in rots {
             assert!(head(&w, name).source_only, "{name}, run {run}");
         }
     }
-    assert!(w.run_under(&roots, plainly).accepted());
+    assert!(w.run_under(&rots, plainly).accepted());
     w.set("L", &format!("{}-- edited\n", OVER_A_DATA_TYPE[0].1));
-    w.run_under(&roots, under);
+    w.run_under(&rots, under);
     let marks = ["L", "U", "V"].map(|name| head(&w, name).source_only);
     assert_eq!(marks, [true, false, false]);
 }
@@ -1312,7 +1312,7 @@ fn a_file_in_part_gives_way_to_one_made_under_other_limits() {
     }
 }
 
-/// A refusal at the STEP limit is kept under that very limit. It keeps its class, so does what waits on it, and a note says that it is an earlier check's. With room all is accepted at once.
+/// A refusal at the STEP limit is kept under that very limit. It keeps its class, so does what waits on it, and a note says that it is an earlier check's. With rom all is accepted at once.
 #[test]
 fn a_refusal_at_the_step_limit_is_kept_under_that_limit() {
     let limits: [Under; 6] = [
@@ -1324,10 +1324,10 @@ fn a_refusal_at_the_step_limit_is_kept_under_that_limit() {
         steps::<128>,
     ];
     let under = met_by_the_data_type(&limits, Verdict::StepLimit);
-    let roots = names(&OVER_A_DATA_TYPE);
+    let rots = names(&OVER_A_DATA_TYPE);
     let w = World::memory("at-the-step-limit", &OVER_A_DATA_TYPE);
     for kept in [false, true, true] {
-        let c = w.run_under(&roots, under);
+        let c = w.run_under(&rots, under);
         let verdicts = crate::session::verdicts_among(&c.modules);
         assert_eq!(verdicts, [Verdict::StepLimit; 3]);
         let l = c.module("L").expect("reported");
@@ -1335,7 +1335,7 @@ fn a_refusal_at_the_step_limit_is_kept_under_that_limit() {
         let told = notes.filter(|(_, words)| words == crate::session::MET_EARLIER);
         assert_eq!((refusals_kept(l), told.count()), (kept, usize::from(kept)));
     }
-    assert!(w.run_under(&roots, plainly).accepted());
+    assert!(w.run_under(&rots, plainly).accepted());
 }
 
 /// The step ceiling of a tactic's call is no limit of the run. A refusal at it is kept like any other, and what reads the module has its file.
@@ -1351,9 +1351,9 @@ fn a_refusal_at_a_calls_ceiling_is_kept() {
         ("A", &away[..]),
         ("R", "from A use N\n\nabbrev pub n : Type 0\nn = N\n"),
     ];
-    let (w, roots) = (World::memory("at-a-ceiling", &texts), names(&texts));
+    let (w, rots) = (World::memory("at-a-ceiling", &texts), names(&texts));
     for kept in [false, true] {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let a = c.module("A").expect("reported");
         let said = (a.decls.iter().flat_map(|d| &d.errors)).map(|e| e.words().into_owned());
         assert!(said.into_iter().any(|it| it.contains("broke off")));
@@ -1367,7 +1367,7 @@ fn a_refusal_at_a_calls_ceiling_is_kept() {
 
 /// Nor is there a file in part where a group only FELT a limit.
 /// What the module holds is known for that limit alone. Such a module gets no file in part where something else in it is refused. (Where the limit
-/// is only felt is looked for, a hundred steps at a time.)
+/// is only felt is loked for, a hundred steps at a time.)
 #[test]
 fn a_module_that_felt_a_limit_has_no_file_in_part() {
     let feels = crate::tests::carried::FEELS;
@@ -1375,8 +1375,8 @@ fn a_module_that_felt_a_limit_has_no_file_in_part() {
         "pub data M : Type 0 where\n  a b : M\n{feels}\nabbrev pub bad : Type 0\nbad = Type 0\n"
     );
     let reader = "from F use M, a\n\nabbrev pub m : M\nm = a\n";
-    let room = std::env::temp_dir().join(format!("antt-in-part-felt-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&room);
+    let rom = std::env::temp_dir().join(format!("antt-in-part-felt-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rom);
     let under = |steps: Option<u64>, dir: PathBuf| {
         let texts = World::by_name(&[("F", felt), ("R", reader)]);
         antt_terms::with_large_stack(move |stack| {
@@ -1401,34 +1401,34 @@ fn a_module_that_felt_a_limit_has_no_file_in_part() {
         refused == ["bad"] && f.verdict() == Verdict::RejectedUser && felt
     };
     let limits = (0..400).map(|i| 500 + 100 * i);
-    let (limit, c) = (limits.map(|l| (l, under(Some(l), room.join(l.to_string())))))
+    let (limit, c) = (limits.map(|l| (l, under(Some(l), rom.join(l.to_string())))))
         .find(|(_, c)| only_felt(c))
         .expect("no step limit from 500 to 40,400 is only felt");
     let head = |dir: &Path, name: &str| {
         let bytes = std::fs::read(dir.join(format!("{name}.oantt"))).expect("a file lies there");
         crate::artifact::Header::parse(&bytes).expect("it has a head")
     };
-    let dir = room.join(limit.to_string());
+    let dir = rom.join(limit.to_string());
     assert!(head(&dir, "F").source_only && head(&dir, "R").source_only);
     assert!(c.module("R").expect("reported").accepted());
-    // (PREMISE: with room it has one, and its reader a whole file)
-    let roomy = room.join("room");
-    under(None, roomy.clone());
-    assert_eq!(head(&roomy, "F").refused, ["bad"]);
-    assert!(!head(&roomy, "R").source_only && !head(&roomy, "R").in_part());
-    let _ = std::fs::remove_dir_all(&room);
+    // (PREMISE: with rom it has one, and its reader a whole file)
+    let romy = rom.join("rom");
+    under(None, romy.clone());
+    assert_eq!(head(&romy, "F").refused, ["bad"]);
+    assert!(!head(&romy, "R").source_only && !head(&romy, "R").in_part());
+    let _ = std::fs::remove_dir_all(&rom);
 }
 
 /// RUNS UNDER LOWER LIMITS over a directory that holds files in part, and plain runs between them. Each says what a fresh run under its own limits says, which [`World::run_under`] holds. Under the
-/// lowest of these limits the failing proof is no longer refused by its type: it meets the limit, and so what waited for a refusal of the user's now waits for a limit. A skip that was kept from the plain
+/// lowest of these limits the failing prof is no longer refused by its type: it meets the limit, and so what waited for a refusal of the user's now waits for a limit. A skip that was kept from the plain
 /// run would bring the right words and the wrong class. And such a run UNMAKES NOTHING: it can give the failing module no file in part, but it puts no mark over the one that lies there, nor over any
 /// file above it, as it puts none over a whole file that was made under higher limits. So the next plain run makes nothing again but the failing module.
 #[test]
 fn a_run_under_lower_limits_puts_no_mark_over_a_file_in_part_or_above_one() {
     let w = World::memory("lower-limits", &LOOP);
-    let roots = names(&LOOP);
-    w.run(&roots);
-    w.run(&roots);
+    let rots = names(&LOOP);
+    w.run(&rots);
+    w.run(&rots);
     let limits: [(u64, Under); 6] = [
         (1, steps::<1>),
         (4, steps::<4>),
@@ -1439,15 +1439,15 @@ fn a_run_under_lower_limits_puts_no_mark_over_a_file_in_part_or_above_one() {
     ];
     for (limit, under) in limits {
         for _ in 0..2 {
-            w.run_under(&roots, under);
-            for name in roots {
+            w.run_under(&rots, under);
+            for name in rots {
                 assert!(
                     !head(&w, name).source_only,
                     "{limit} steps: a mark lies at the place of {name}"
                 );
             }
         }
-        let said = w.run(&roots);
+        let said = w.run(&rots);
         for (name, how) in &said {
             match name.as_str() {
                 "A" => assert_eq!(*how, Refused, "after {limit} steps"),
@@ -1457,7 +1457,7 @@ fn a_run_under_lower_limits_puts_no_mark_over_a_file_in_part_or_above_one() {
                 ),
             }
         }
-        assert_eq!(of(&w.run(&roots), "S"), StandsInPart, "after {limit} steps");
+        assert_eq!(of(&w.run(&rots), "S"), StandsInPart, "after {limit} steps");
     }
 }
 
@@ -1466,14 +1466,14 @@ fn a_run_under_lower_limits_puts_no_mark_over_a_file_in_part_or_above_one() {
 #[test]
 fn nothing_is_kept_of_a_module_in_which_a_panic_was_caught() {
     let w = World::memory("caught", &LOOP);
-    let roots = names(&LOOP);
+    let rots = names(&LOOP);
     let planted = crate::session::Fault {
         declaration: "fine".to_string(),
         at: crate::session::FaultAt::Body,
     };
     FAULT.set(Some(planted));
     for run in 1..=3 {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let s = c.module("S").expect("reported");
         assert_eq!(how(s), Refused, "run {run}");
         assert_eq!(s.caught.len(), 1, "PREMISE: the panic was caught");
@@ -1485,15 +1485,15 @@ fn nothing_is_kept_of_a_module_in_which_a_panic_was_caught() {
                 "{name}, run {run}"
             );
         }
-        // (beside it all is as in the loop)
+        // (beside it all is as in the lop)
         assert_eq!(
             of(&told(&c), "S1"),
             if run == 1 { Refused } else { StandsInPart }
         );
     }
     FAULT.set(None);
-    w.run(&roots);
-    let said = w.run(&roots);
+    w.run(&rots);
+    let said = w.run(&rots);
     assert_eq!(
         (of(&said, "S"), of(&said, "K"), of(&said, "K2")),
         (StandsInPart, Stands, StandsInPart)
@@ -1516,9 +1516,9 @@ fn a_scope_refusal_with_a_path_behind_it_leaves_a_plain_mark() {
         ),
     ];
     let mut w = World::memory("path-behind", &texts);
-    let roots = names(&texts);
+    let rots = names(&texts);
     for run in 1..=3 {
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let origin = &c.module("T3").expect("reported").origin;
         assert!(
             matches!(origin, ModuleOrigin::SourceOnly(why) if why.starts_with("Unadmitted")),
@@ -1531,21 +1531,21 @@ fn a_scope_refusal_with_a_path_behind_it_leaves_a_plain_mark() {
         );
     }
     w.set("T3", &refused.replace("nowhere D2.n", "D2.n"));
-    assert!(w.run_under(&roots, plainly).accepted());
-    assert_eq!(w.run(&roots), all(&roots, Stands));
+    assert!(w.run_under(&rots, plainly).accepted());
+    assert_eq!(w.run(&rots), all(&rots, Stands));
 }
 
 // ------------------------------------------------------------------------------------------------ a record or a file that cannot be read
 
-/// What a line says is read before the loop, and a root whose line cannot be read is visited: it does not stand with fewer rows, which would read as admitted. Here the record's bytes are
-/// changed wherever a list of reports begins, and its sum is made anew: so the record is read, and the `skipped` string of each line that has one is no list. The run visits those roots, has their rows from
+/// What a line says is read before the lop, and a rot whose line cannot be read is visited: it does not stand with fewer rows, which would read as admitted. Here the record's bytes are
+/// changed wherever a list of reports begins, and its sum is made anew: so the record is read, and the `skipped` string of each line that has one is no list. The run visits those rots, has their rows from
 /// their files, and makes the lines anew.
 #[test]
-fn a_root_whose_skipped_rows_cannot_be_read_from_its_line_is_visited() {
+fn a_rot_whose_skipped_rows_cannot_be_read_from_its_line_is_visited() {
     let w = World::memory("unreadable-skips", &LOOP);
-    let roots = names(&LOOP);
-    let cold = w.run_under(&roots, plainly);
-    w.run(&roots);
+    let rots = names(&LOOP);
+    let cold = w.run_under(&rots, plainly);
+    w.run(&rots);
     let mut bytes = std::fs::read(w.record()).expect("the record");
     let body = bytes.len() - 8;
     // (long enough that no hash in the record holds it by chance)
@@ -1563,7 +1563,7 @@ fn a_root_whose_skipped_rows_cannot_be_read_from_its_line_is_visited() {
     let sum = crate::judged::sum(&bytes[..body]);
     bytes[body..].copy_from_slice(&sum.to_le_bytes());
     std::fs::write(w.record(), bytes).expect("written");
-    let c = w.with_the_record(&roots, plainly).checked;
+    let c = w.with_the_record(&rots, plainly).checked;
     let said = told(&c);
     for name in ["S", "S1", "K2"] {
         assert_eq!(of(&said, name), UnopenedInPart, "{said:?}");
@@ -1578,14 +1578,14 @@ fn a_root_whose_skipped_rows_cannot_be_read_from_its_line_is_visited() {
         assert_eq!(of(&said, name), Stands, "{said:?}");
     }
     // (and that run has made the lines anew)
-    let said = told(&w.with_the_record(&roots, plainly).checked);
+    let said = told(&w.with_the_record(&rots, plainly).checked);
     for name in ["S", "S1", "K2"] {
         assert_eq!(of(&said, name), StandsInPart, "{said:?}");
     }
 }
 
 /// Changes the value of the head line `key` of the checked file of `module`, in both directories, and makes the file's sums anew, as whoever can write the directory can. `change` is handed the
-/// value as JSON; if it leaves `null`, the line goes. The records go too: with its line a module would stand, and its file would not be looked at.
+/// value as JSON; if it leaves `null`, the line goes. The records go to: with its line a module would stand, and its file would not be loked at.
 fn forge(w: &World, module: &str, key: &str, change: impl Fn(&mut serde_json::Value)) {
     for which in [WITH, WITHOUT] {
         let path = w.cache(which).path_of(module);
@@ -1613,7 +1613,7 @@ fn forge(w: &World, module: &str, key: &str, change: impl Fn(&mut serde_json::Va
 fn a_skipped_line_that_is_not_what_it_is_to_be_is_not_gone_by() {
     use serde_json::{Value, json};
     let texts = [("A", FAILS), ("S", USES_BAD)];
-    let roots = names(&texts);
+    let rots = names(&texts);
     type Change = fn(&mut Value);
     let changes: [(&str, Change); 7] = [
         ("no row", |rows| *rows = json!([])),
@@ -1636,9 +1636,9 @@ fn a_skipped_line_that_is_not_what_it_is_to_be_is_not_gone_by() {
     ];
     for (nth, (what, change)) in changes.into_iter().enumerate() {
         let w = World::memory(&format!("bad-line-{nth}"), &texts);
-        let cold = w.run_under(&roots, plainly);
+        let cold = w.run_under(&rots, plainly);
         forge(&w, "S", "skipped", change);
-        let c = w.run_under(&roots, plainly);
+        let c = w.run_under(&rots, plainly);
         let s = c.module("S").expect("reported");
         assert_eq!(how(s), Refused, "{what}");
         assert_eq!(
@@ -1647,7 +1647,7 @@ fn a_skipped_line_that_is_not_what_it_is_to_be_is_not_gone_by() {
             "{what}"
         );
         assert_eq!(
-            of(&w.run(&roots), "S"),
+            of(&w.run(&rots), "S"),
             StandsInPart,
             "{what}: the file is written anew"
         );
@@ -1714,12 +1714,12 @@ fn the_two_lines_of_a_file_in_part_are_read_strictly() {
 #[test]
 fn a_row_that_stands_for_nothing_and_that_neither_line_names_is_refused_on_load() {
     use serde_json::{Value, json};
-    let roots = ["A", "Q", "S"];
+    let rots = ["A", "Q", "S"];
     // the run that meets the forged file of `A`, over each of the two directories: the module is not taken from it
     let meets_it = |w: &World| {
         for c in [
-            w.with_the_record(&roots, session_wanted),
-            w.without_the_record(&roots, session_wanted),
+            w.with_the_record(&rots, session_wanted),
+            w.without_the_record(&rots, session_wanted),
         ] {
             let a = c.checked.module("A").expect("reported");
             assert!(a.origin.taken_from_its_file().is_none(), "{:?}", a.origin);
@@ -1730,7 +1730,7 @@ fn a_row_that_stands_for_nothing_and_that_neither_line_names_is_refused_on_load(
     // the refused line goes
     let texts = [("A", FAILS), ("Q", USES_GOOD), ("S", USES_BAD)];
     let w = World::memory("refused-line-gone", &texts);
-    w.run_under(&roots, session_wanted);
+    w.run_under(&rots, session_wanted);
     forge(&w, "A", "refused", |names| *names = Value::Null);
     assert!(
         head(&w, "A").refused.is_empty() && head(&w, "A").in_part(),
@@ -1741,12 +1741,12 @@ fn a_row_that_stands_for_nothing_and_that_neither_line_names_is_refused_on_load(
         head(&w, "A").source_only,
         "the forged file still lies there"
     );
-    let c = w.run_under(&roots, session_wanted);
+    let c = w.run_under(&rots, session_wanted);
     assert_eq!(how(c.module("A").expect("reported")), Refused);
     // a row of a whole file
     let texts = [("A", MENDED), ("Q", USES_GOOD), ("S", USES_BAD)];
     let w = World::memory("row-forged", &texts);
-    assert!(w.run_under(&roots, session_wanted).accepted());
+    assert!(w.run_under(&rots, session_wanted).accepted());
     forge(&w, "A", "interface", |interface| {
         let rows = interface["globals"].as_array_mut().expect("rows");
         let row = rows.iter_mut().find(|row| row["name"] == "bad");
@@ -1757,7 +1757,7 @@ fn a_row_that_stands_for_nothing_and_that_neither_line_names_is_refused_on_load(
         head(&w, "A").source_only,
         "the forged file still lies there"
     );
-    let c = w.run_under(&roots, session_wanted);
+    let c = w.run_under(&rots, session_wanted);
     assert!(c.accepted(), "{:?}", told(&c));
 }
 
@@ -1768,21 +1768,21 @@ fn a_module_with_a_stray_clause_has_a_file_in_part() {
     let texts = [
         (
             "A",
-            "pub data N : Type 0 where\n  z : N\n\npub ok : N\nok = z\n\nloose = z\n",
+            "pub data N : Type 0 where\n  z : N\n\npub ok : N\nok = z\n\nlose = z\n",
         ),
         ("B", "from A use N, ok\n\npub b : N\nb = ok\n"),
         ("C", "from A use N, z\n\npub c : N\nc = z\n"),
     ];
     let w = World::memory("stray-clause", &texts);
-    let roots = names(&texts);
+    let rots = names(&texts);
     assert_eq!(
-        w.run(&roots),
+        w.run(&rots),
         these(&[("A", Refused), ("B", Refused), ("C", Made)])
     );
     assert!(!head(&w, "A").refused.is_empty() && !head(&w, "A").source_only);
     for run in 2..=3 {
         assert_eq!(
-            w.run(&roots),
+            w.run(&rots),
             these(&[("A", Refused), ("B", StandsInPart), ("C", Stands)]),
             "run {run}"
         );
@@ -1807,11 +1807,11 @@ fn a_refused_row_with_a_mark_is_told_apart_by_its_module() {
             ("E", "pub from A use nah\npub from B use nah\n"),
         ];
         let mut w = World::memory(&format!("refused-{mark}"), &texts);
-        let roots = names(&texts);
-        assert_eq!(of(&w.run(&roots), "E"), Made, "{mark}");
+        let rots = names(&texts);
+        assert_eq!(of(&w.run(&rots), "E"), Made, "{mark}");
         w.set("B", &format!("pub from A use N, z\n{refused}"));
         w.set("D", &format!("{up}-- a comment\n"));
-        let told = w.run(&roots);
+        let told = w.run(&rots);
         assert_eq!([of(&told, "C"), of(&told, "E")], [Made, Refused], "{mark}");
     }
 }
@@ -1820,7 +1820,7 @@ fn a_refused_row_with_a_mark_is_told_apart_by_its_module() {
 
 /// The pieces of which the walk's modules are made, each with the texts that it can have, the first at the start.
 const PIECES: [(&str, &[&str]); 22] = [
-    // (an instance whose value rests on the failing proof, and a definition that finds it by instance search)
+    // (an instance whose value rests on the failing prof, and a definition that finds it by instance search)
     (
         "A.class",
         &[
@@ -1829,14 +1829,14 @@ const PIECES: [(&str, &[&str]); 22] = [
             "pub record Cl : Type 0 where\n  pub v : N\n\nabbrev pub get : ⦃c : Cl⦄ → N\nget ⦃c⦄ = c.v\n\nabbrev pub i : Cl\ni = record { v = bad }\n",
         ],
     ),
-    ("C.look", &["", "pub look : N\nlook = l.A.get\n"]),
+    ("C.lok", &["", "pub lok : N\nlok = l.A.get\n"]),
     (
-        "A.good",
+        "A.god",
         &[
-            "pub good : N\ngood = z\n",
-            "good : N\ngood = z\n",
+            "pub god : N\ngod = z\n",
+            "god : N\ngod = z\n",
             "",
-            "pub good : N\ngood = s z\n",
+            "pub god : N\ngod = s z\n",
         ],
     ),
     (
@@ -1857,7 +1857,7 @@ const PIECES: [(&str, &[&str]); 22] = [
         &[
             "pub worse : N\nworse = bad\n",
             "",
-            "pub worse : N\nworse = good\n",
+            "pub worse : N\nworse = god\n",
         ],
     ),
     ("A.ax", &["", "axiom ax : N\n"]),
@@ -1874,12 +1874,12 @@ const PIECES: [(&str, &[&str]); 22] = [
     (
         "C.use",
         &[
-            "from l.A use N, bad, good\n",
-            "from l.A use N, good\n",
+            "from l.A use N, bad, god\n",
+            "from l.A use N, god\n",
             "from l.A use N, bad\n",
             "from l.A use N\n",
-            "from l.P use bad\nfrom l.A use N, good\n",
-            "from l.A use N, bad, good, i\n",
+            "from l.P use bad\nfrom l.A use N, god\n",
+            "from l.A use N, bad, god, i\n",
         ],
     ),
     (
@@ -1887,7 +1887,7 @@ const PIECES: [(&str, &[&str]); 22] = [
         &[
             "pub y : N\ny = bad\n",
             "pub y : N\ny = l.A.bad\n",
-            "pub y : N\ny = good\n",
+            "pub y : N\ny = god\n",
             "pub y : N\ny = N\n",
             "pub y : N\ny = l.A.s bad\n",
             "pub y : N\ny = l.A.worse\n",
@@ -1896,7 +1896,7 @@ const PIECES: [(&str, &[&str]); 22] = [
     (
         "C.c0",
         &[
-            "pub c0 : N\nc0 = l.A.good\n",
+            "pub c0 : N\nc0 = l.A.god\n",
             "",
             "pub c0 : N\nc0 = l.A.z\n",
         ],
@@ -1943,9 +1943,9 @@ const PIECES: [(&str, &[&str]); 22] = [
         "P.text",
         &[
             "pub from l.A use bad\n",
-            "pub from l.A use bad, good\n",
+            "pub from l.A use bad, god\n",
             "",
-            "from l.A use good\n",
+            "from l.A use god\n",
         ],
     ),
     ("F.there", &["", "it is"]),
@@ -1971,8 +1971,8 @@ fn made_of(at: &[usize; 22]) -> [(&'static str, Option<String>); 6] {
         there.join("\n")
     };
     let a = match piece("A.order") {
-        "" => joined(&["A.good", "A.bad", "A.worse", "A.ax", "A.rec", "A.class"]),
-        _ => joined(&["A.worse", "A.bad", "A.good", "A.ax", "A.rec", "A.class"]),
+        "" => joined(&["A.god", "A.bad", "A.worse", "A.ax", "A.rec", "A.class"]),
+        _ => joined(&["A.worse", "A.bad", "A.god", "A.ax", "A.rec", "A.class"]),
     };
     let data = "pub data N : Type 0 where\n  z : N\n  s : N → N\n\n";
     [
@@ -1983,7 +1983,7 @@ fn made_of(at: &[usize; 22]) -> [(&'static str, Option<String>); 6] {
                 "{}{}\n{}",
                 piece("C.comment"),
                 piece("C.use"),
-                joined(&["C.c0", "C.y", "C.w", "C.look"])
+                joined(&["C.c0", "C.y", "C.w", "C.lok"])
             )),
         ),
         (
@@ -2004,24 +2004,24 @@ fn made_of(at: &[usize; 22]) -> [(&'static str, Option<String>); 6] {
     ]
 }
 
-/// A WALK AROUND A FAILING PROOF, made by a fixed rule. Six small modules: one with the proof, a chain of three above it, one that passes the proof's name on, and one that comes and goes. Each step
-/// gives one to three pieces of them another of their texts: the proof is mended, broken in another way, made private, given another type, a hole, or taken away; its users name it by a `use`
+/// A WALK AROUND A FAILING PROOF, made by a fixed rule. Six small modules: one with the prof, a chain of three above it, one that passes the prof's name on, and one that comes and goes. Each step
+/// gives one to three pieces of them another of their texts: the prof is mended, broken in another way, made private, given another type, a hole, or taken away; its users name it by a `use`
 /// line, by a path, through the module that passes it on, or not at all; declarations change places; comments come and go. Then all the modules are checked, or some. Now and then the record is
 /// taken away, or the check allows holes, has a low step limit, or wants the session. [`World::run_under`] holds every step to the road without the record and to a fresh run, row by row. The test itself
 /// sees to it that the walk has runs in which a module is taken from a file in part, on each of the three roads.
 #[test]
-fn a_walk_around_a_failing_proof_says_what_a_fresh_run_says() {
+fn a_walk_around_a_failing_prof_says_what_a_fresh_run_says() {
     let met = walk_around(815, 150);
     assert!(
         met.iter().all(|&runs| runs >= 5),
-        "runs with a module that stood in part, was left unopened in part, was loaded in part: {met:?}"
+        "runs with a module that stod in part, was left unopened in part, was loaded in part: {met:?}"
     );
 }
 
 /// The same walk from sixteen other starts, each of three hundred steps.
 #[test]
 #[ignore = "it takes minutes of processor time: run it after a change to what crates/antt-elab/src/session/checking.rs, crates/antt-elab/src/session/files.rs or crates/antt-elab/src/session/standing.rs does with a checked file in part"]
-fn longer_walks_around_a_failing_proof_say_what_a_fresh_run_says() {
+fn longer_walks_around_a_failing_prof_say_what_a_fresh_run_says() {
     let starts: Vec<u64> = (1..=16).collect();
     // (eight at a time)
     for some in starts.chunks(8) {
@@ -2038,7 +2038,7 @@ fn longer_walks_around_a_failing_proof_say_what_a_fresh_run_says() {
     }
 }
 
-/// The walk of `length` steps that begins at `start`. It gives the number of runs in which a module stood in part, of those in which one was left unopened in part, and of those in which one was loaded
+/// The walk of `length` steps that begins at `start`. It gives the number of runs in which a module stod in part, of those in which one was left unopened in part, and of those in which one was loaded
 /// in part.
 fn walk_around(start: u64, length: usize) -> [usize; 3] {
     let mut at = [0; 22];
@@ -2062,7 +2062,7 @@ fn walk_around(start: u64, length: usize) -> [usize; 3] {
         fn drop(&mut self) {
             if std::thread::panicking() {
                 eprintln!(
-                    "the walk around a failing proof that begins at {} stopped at step {}, its pieces at {}",
+                    "the walk around a failing prof that begins at {} stopped at step {}, its pieces at {}",
                     self.0,
                     self.1.get(),
                     self.2.borrow()
@@ -2090,7 +2090,7 @@ fn walk_around(start: u64, length: usize) -> [usize; 3] {
         }
         // (two steps in three are over all the modules; the third over those that a mask picks)
         let mask = next(1 << every.len()) | 1 << next(every.len());
-        let roots: Vec<&str> = (0..every.len())
+        let rots: Vec<&str> = (0..every.len())
             .filter(|k| step % 3 != 2 || mask & (1 << k) != 0)
             .map(|k| every[k])
             .collect();
@@ -2103,7 +2103,7 @@ fn walk_around(start: u64, length: usize) -> [usize; 3] {
             3 | 4 => session_wanted,
             _ => plainly,
         };
-        let said = told(&w.run_under(&roots, under));
+        let said = told(&w.run_under(&rots, under));
         for (road, met) in [StandsInPart, UnopenedInPart, LoadedInPart]
             .iter()
             .zip(&mut met)

@@ -25,7 +25,7 @@ fn first_error(text: &str) -> Option<Error> {
 }
 
 /// Whether `ty: bound` holds under these generics, which is whether a subtrait can be implemented.
-fn holds(items: &str, generics: &str, ty: &str, bound: &str) -> bool {
+fn holds(items: &str, generics: &str, ty: &str, bound: &str) -> bol {
     let error = first_error(&format!(
         "{items} trait Probe: {bound} {{}} impl{generics} Probe for {ty} {{}}"
     ));
@@ -33,7 +33,7 @@ fn holds(items: &str, generics: &str, ty: &str, bound: &str) -> bool {
     error.is_none()
 }
 
-fn gives_up(items: &str, ty: &str) -> bool {
+fn gives_up(items: &str, ty: &str) -> bol {
     let error = first_error(&format!(
         "{items} trait Probe: A {{}} impl Probe for {ty} {{}}"
     ));
@@ -88,22 +88,22 @@ fn a_dyn_has_only_what_it_lists() {
 
 #[test]
 fn a_function_pointer_is_called_at_its_signature() {
-    assert!(holds("", "", "fn(&u8) -> bool", "FnOnce(&u8) -> bool"));
+    assert!(holds("", "", "fn(&u8) -> bol", "FnOnce(&u8) -> bol"));
     assert!(holds("", "", "fn()", "FnOnce()"));
-    assert!(!holds("", "", "fn(&u8) -> bool", "FnOnce(&u8) -> u8"));
+    assert!(!holds("", "", "fn(&u8) -> bol", "FnOnce(&u8) -> u8"));
     assert!(!holds("", "", "unsafe fn()", "FnOnce()"));
 }
 
 #[test]
 fn an_fn_is_fn_once_if_it_drops() {
-    assert!(holds("", "<G: Fn(u8) -> bool>", "G", "FnMut(u8) -> bool"));
+    assert!(holds("", "<G: Fn(u8) -> bol>", "G", "FnMut(u8) -> bol"));
     assert!(holds(
         "",
-        "<G: Fn(u8) -> bool + Drop>",
+        "<G: Fn(u8) -> bol + Drop>",
         "G",
-        "FnOnce(u8) -> bool"
+        "FnOnce(u8) -> bol"
     ));
-    assert!(!holds("", "<G: Fn(u8) -> bool>", "G", "FnOnce(u8) -> bool"));
+    assert!(!holds("", "<G: Fn(u8) -> bol>", "G", "FnOnce(u8) -> bol"));
 }
 
 #[test]
@@ -145,7 +145,7 @@ fn a_bound_cannot_justify_itself() {
 #[test]
 fn impls_may_not_overlap() {
     assert_eq!(
-        first_error("trait A<T> {} impl A<u8> for bool {} impl A<i8> for bool {}"),
+        first_error("trait A<T> {} impl A<u8> for bol {} impl A<i8> for bol {}"),
         None
     );
     assert!(matches!(
@@ -209,16 +209,16 @@ fn member_error(members: &str) -> Option<Error> {
 #[test]
 fn methods_match_their_trait() {
     assert_eq!(
-        member_error("fn get<K: Copy>(&self, key: K) -> V { loop {} }"),
+        member_error("fn get<K: Copy>(&self, key: K) -> V { lop {} }"),
         None
     );
     assert!(matches!(member_error(""), Some(Error::MissingMethod(_))));
 
     for wrong in [
-        "fn get<K: Copy>(&self, key: K) -> K { loop {} }",
-        "fn get<K: Send>(&self, key: K) -> V { loop {} }",
-        "fn get<K: Copy + Send>(&self, key: K) -> V { loop {} }",
-        "fn get<K: Copy>(&mut self, key: K) -> V { loop {} }",
+        "fn get<K: Copy>(&self, key: K) -> K { lop {} }",
+        "fn get<K: Send>(&self, key: K) -> V { lop {} }",
+        "fn get<K: Copy + Send>(&self, key: K) -> V { lop {} }",
+        "fn get<K: Copy>(&mut self, key: K) -> V { lop {} }",
     ] {
         assert!(matches!(
             member_error(wrong),

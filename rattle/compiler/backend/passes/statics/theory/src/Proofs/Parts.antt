@@ -12,7 +12,7 @@ from RattleLanguage.Layout use Layout, if_small, is_vector, layout_of, layout_wi
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, decode_aggregate, decode_fields, read_variant
 from RattleLanguage.Options use bind, only_if, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Constant, Constants, Local, Operand, Place, StaticId, Ty, field_of, next_constant, no_constants
 from RattleLanguage.Types use Concrete, Declarations, array_of, instance_of, simd_of, variants_of
@@ -20,13 +20,13 @@ from RattleLanguage.Value use
     Pointer, Value, Values, aggregate, from_values, next_value, ptr, to_values
 from RattleMachine.Statics use Placement, value_of_constant, values_of_constants
 from RattleMirOptimizer.Constants use is_plain
-from RattleMirOptimizer.Proofs.Promote.Layouts use
+from RattleMirOptimizer.Profs.Promote.Layouts use
     LaysOut, Pairwise, elements_laid, layout_is_local, layout_of_part, next_pair, no_pairs, opened,
     opened_array
 from RattleStaticReads.Folded use
     AreScalars, Reaches, all_of_it, constant_at, its_element, its_field, next_scalar, no_scalar
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -208,9 +208,9 @@ told_by declarations ty own shape bytes variant _ decoded =
           (decodes ∙ ap some alike))
 
 mod _ (context : Context) (l : Locals) (x : Local) (ty : Ty) (whole : Constant) (own : Context)
-    (base : Pointer) (root : Concrete) (all : Layout) (points : l x ≡ some (ptr base))
-    (typed : concrete context ty ≡ some root)
-    (laid : layout_of context.declarations root ≡ some all) where
+    (base : Pointer) (rot : Concrete) (all : Layout) (points : l x ≡ some (ptr base))
+    (typed : concrete context ty ≡ some rot)
+    (laid : layout_of context.declarations rot ≡ some all) where
   abbrev Next : Type 0
   Next = Pointer → Concrete → Option Action
 
@@ -331,7 +331,7 @@ mod _ (context : Context) (l : Locals) (x : Local) (ty : Ty) (whole : Constant) 
       → Found place part ⊎ Faults place
   found all_of_it = inl (record {
     pointer = base;
-    type = root;
+    type = rot;
     layout = all;
     offset = 0;
     runs = λ next i. bind (bind (points i) as_pointer) λ at. bind (typed i) (next at);
@@ -339,7 +339,7 @@ mod _ (context : Context) (l : Locals) (x : Local) (ty : Ty) (whole : Constant) 
     same_block = refl;
     address = omega;
     keeps = λ _ _ _ value bytes valued decoded. (value, valued,
-        (layout_is_local context.declarations root all laid).same _ bytes
+        (layout_is_local context.declarations rot all laid).same _ bytes
             (λ i _. let here : 0 + i ≡ i = omega in ap bytes here)
           ∙ decoded);
   })

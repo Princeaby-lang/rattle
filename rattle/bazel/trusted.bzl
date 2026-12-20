@@ -5,11 +5,11 @@
 
 load(":antt.bzl", "AnttLibraryInfo")
 
-# A file with each item on one line, less the lines that are just a comment. A library may declare its own Proofs/.
+# A file with each item on one line, less the lines that are just a comment. A library may declare its own Profs/.
 _CODE = """code() {
-    sed -E -e '/-}/!s/^ *--.*//' -e '/^ *$/d' -e '/^pub mod Proofs$/d' "$1" | sed -e :a -e '$!N' -e 's/\\n[[:blank:]}]/ /' -e ta -e P -e D
+    sed -E -e '/-}/!s/^ *--.*//' -e '/^ *$/d' -e '/^pub mod Profs$/d' "$1" | sed -e :a -e '$!N' -e 's/\\n[[:blank:]}]/ /' -e ta -e P -e D
 }
-name='(^|[^[:alnum:]_])Proofs'"""
+name='(^|[^[:alnum:]_])Profs'"""
 
 def _trusted_test_impl(ctx):
     info = ctx.attr.library[AnttLibraryInfo]
@@ -23,16 +23,16 @@ def _trusted_test_impl(ctx):
     sources = [
         it
         for it in info.sources.to_list()
-        if it.short_path.split("/src/")[0] in ctx.attr.folders and "/src/Proofs" not in it.short_path
+        if it.short_path.split("/src/")[0] in ctx.attr.folders and "/src/Profs" not in it.short_path
     ]
     for it in sources:
-        is_listed = it.short_path in ctx.attr.with_proofs
+        is_listed = it.short_path in ctx.attr.with_profs
         lines.append("code {path} | grep -qE \"$name\" {test} {{ echo '{path} {wrong}'; status=1; }}".format(
             path = it.short_path,
             test = "||" if is_listed else "&&",
-            wrong = "no longer imports Proofs/" if is_listed else "imports Proofs/",
+            wrong = "no longer imports Profs/" if is_listed else "imports Profs/",
         ))
-        lines.append("code {path} | grep -E 'pub[[:blank:]]+(use|from)[[:blank:]]' | grep -E \"$name\" && {{ echo '{path} exports Proofs/'; status=1; }}".format(
+        lines.append("code {path} | grep -E 'pub[[:blank:]]+(use|from)[[:blank:]]' | grep -E \"$name\" && {{ echo '{path} exports Profs/'; status=1; }}".format(
             path = it.short_path,
         ))
 
@@ -41,13 +41,13 @@ def _trusted_test_impl(ctx):
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(sources))]
 
 trusted_test = rule(
-    doc = "Fails if a trusted library depends on a library of lemmas, or if one of its files imports Proofs/.",
+    doc = "Fails if a trusted library depends on a library of lemmas, or if one of its files imports Profs/.",
     implementation = _trusted_test_impl,
     test = True,
     attrs = {
         "below": attr.string_list(doc = "The other folders that they may depend on."),
         "folders": attr.string_list(doc = "The trusted libraries."),
         "library": attr.label(doc = "The last of them.", providers = [AnttLibraryInfo]),
-        "with_proofs": attr.string_list(doc = "The files that do import Proofs/."),
+        "with_profs": attr.string_list(doc = "The files that do import Profs/."),
     },
 )

@@ -9,7 +9,7 @@ from mathlib.Algebra.Arithmetic.NatBitwise use has_shift_left
 from mathlib.Algebra.Arithmetic.Rat use has_neg as Rat-has_neg, ℚ
 use mathlib.Algebra.Ring.Defs.Ring
 from mathlib.Base.Codes.Inductive use ind_field, ind_nil, ind_tag, leaf_inj, tags_apart, untag
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 from mathlib.Base.Rat use mk_rat
 use mathlib.Core.Prelude.And
 from mathlib.Data.Semiquot use Semiquot, Semiquot-has_le, Semiquot-monad, Semiquot-order_top
@@ -20,12 +20,12 @@ from mathlib.Prelude.Algebra use
     Nat-has_le, Nat-has_lt, NegZeroClass-to_zero, SubNegMonoid-to_add_monoid, SubNegMonoid-to_neg,
     SubNegZeroMonoid-to_neg_zero_class, SubtractionMonoid-to_sub_neg_zero_monoid, ℕ↑, #◌, ↑ℤ◌
 from mathlib.Prelude.Base use
-    Bool, Coded, El, El-coded, El-encodes, El-reads, Neg, Prf, U-coded, V⁰, ap, by_fields, by_law,
+    Bol, Coded, El, El-coded, El-encodes, El-reads, Neg, Prf, U-coded, V⁰, ap, by_fields, by_law,
     code_of, dec, enc, false, in_and, in_eq, in_false, max, out_eq, refl, suc, sym, true, ×_encodes,
     ×_reads, Π_encodes, Σ_coded, Ω, ℕ, ℤ, ℤ_coded, →_encodes, ≡_encodes, ≡_reads, ⊥_encodes, 𝟘, -◌,
     ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌∙◌, ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌
 from mathlib.Prelude.Basic use
-    And-decidable, Bool-decidable_eq, Bool-inhabited, Decidable, Inhabited, Int-lattice,
+    And-decidable, Bol-decidable_eq, Bol-inhabited, Decidable, Inhabited, Int-lattice,
     Lattice-to_semilattice_sup, Nat-dec_lt, Nat-decidable_eq, OrderTop-to_top,
     PartialOrder-to_preorder, Preorder-to_le, SemilatticeSup-to_partial_order, decide, dite,
     sup_of_le_right, ⊤, if◌then◌else◌, pure⟨◌⟩, ◌<<<◌
@@ -34,10 +34,10 @@ from mathlib.SolverAdapter.Linarith use linarith
 from mathlib.SolverAdapter.Order use over_int
 from mathlib.SolverAdapter.Plain use by_default
 from mathlib.SolverAdapter.Reading use found, terms, ◌⨾◌
-from std.Bool use ◌&&◌
-mod Bool where
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Base.Codes.Bool use coded
+from std.Bol use ◌&&◌
+mod Bol where
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Base.Codes.Bol use coded
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use ndrec
 mod False where
@@ -141,24 +141,24 @@ pub mod Fp where
   from ValidFinite use decidable as ValidFinite-decidable
 
   pub data Float ⦃C : FloatCfg⦄ : Type 0 where
-    inf : Bool → Float
+    inf : Bol → Float
     nan : Float
-    finite : Bool → (e : ℤ) (m : ℕ) → ValidFinite e m → Float
+    finite : Bol → (e : ℤ) (m : ℕ) → ValidFinite e m → Float
 
   pub mod Float where
     abbrev pub code : ⦃C : FloatCfg⦄ → Float → V⁰ {0}
-    code (Float.inf a) = ind_tag 0 (ind_field {0, 0} Bool Bool.coded a)
+    code (Float.inf a) = ind_tag 0 (ind_field {0, 0} Bol Bol.coded a)
     code Float.nan = ind_tag 1 ind_nil
-    code (Float.finite a e m _) = ind_tag 2 (ind_field {0, 0} (Bool × (ℤ × ℕ)) Σ_coded (a, (e, m)))
+    code (Float.finite a e m _) = ind_tag 2 (ind_field {0, 0} (Bol × (ℤ × ℕ)) Σ_coded (a, (e, m)))
 
     abbrev pub code_inj : ⦃C : FloatCfg⦄ (x x' : Float) → Prf (code x ≡ code x') → Id {0} Float x x'
     code_inj (Float.inf a) (Float.inf a') p =
-        J {0, 0} Bool a (λ w _. Id {0} Float (Float.inf a) (Float.inf w)) Id.refl a'
+        J {0, 0} Bol a (λ w _. Id {0} Float (Float.inf a) (Float.inf w)) Id.refl a'
           (leaf_inj (untag p))
     code_inj Float.nan Float.nan _ = Id.refl
     code_inj (Float.finite a e m a') (Float.finite a'' e' m' a₃) p =
         let p' = untag p in
-        J {0, 0} (Bool × (ℤ × ℕ)) (a, (e, m))
+        J {0, 0} (Bol × (ℤ × ℕ)) (a, (e, m))
           (λ w _.
             (h : ValidFinite w.1.0 w.1.1)
             → Id {0} Float (Float.finite a e m a') (Float.finite w.0 w.1.0 w.1.1 h))
@@ -171,7 +171,7 @@ pub mod Fp where
     abbrev pub ctor_idx : ⦃C : FloatCfg⦄ (x : Float) → ℕ
     ctor_idx x = elim x [ Float.inf _ ↦ 0 | Float.nan ↦ 1 | Float.finite _ _ _ _ ↦ 2 ]
 
-    unfoldable pub is_finite : ⦃C : FloatCfg⦄ → Float → Bool
+    unfoldable pub is_finite : ⦃C : FloatCfg⦄ → Float → Bol
     is_finite a = elim a [ Float.finite _ _ _ _ ↦ true | _ ↦ false ]
 
   from Float use coded as Float-coded
@@ -216,20 +216,20 @@ pub mod Fp where
           in_and (linarith (over_int ⨾ a ⨾ b) (reify terms) found tt)
             (in_eq (sym (sup_of_le_right (linarith (over_int ⨾ a ⨾ z) (reify terms) found tt)))))
 
-    unfoldable pub zero : ⦃C : FloatCfg⦄ (s : Bool) → Float
+    unfoldable pub zero : ⦃C : FloatCfg⦄ (s : Bol) → Float
     zero s = Float.finite s emin 0 Float.Zero-valid
 
     instance abbrev pub inhabited : ⦃C : FloatCfg⦄ → Inhabited Float
     inhabited = record { default = zero true }
 
-    unfoldable pub sign' : ⦃C : FloatCfg⦄ → Float → Semiquot Bool
+    unfoldable pub sign' : ⦃C : FloatCfg⦄ → Float → Semiquot Bol
     sign' a = elim a [
       | Float.inf s ↦ pure⟨ Semiquot.monad.to_pure ⟩ s
       | Float.nan ↦ ⊤
       | Float.finite s _ _ _ ↦ pure⟨ Semiquot.monad.to_pure ⟩ s
     ]
 
-    unfoldable pub sign : ⦃C : FloatCfg⦄ → Float → Bool
+    unfoldable pub sign : ⦃C : FloatCfg⦄ → Float → Bol
     sign a = elim a [ Float.inf s ↦ s | Float.nan ↦ false | Float.finite s _ _ _ ↦ s ]
 
     pub is_finite-cases_finite-not_bit_nan {ℓ} :
@@ -239,14 +239,14 @@ pub mod Fp where
         enc (Nat.ne_of_beq-eq-false {n = Nat.land 1 (Nat.shift_right 4 1)} {m = 1} refl)
 
     pub is_finite-cases_finite-not_bit_inf {ℓ} :
-        ⦃C : FloatCfg⦄ (a : Bool) → Nat.HasNotBit 4 (ctor_idx (Float.inf a))
+        ⦃C : FloatCfg⦄ (a : Bol) → Nat.HasNotBit 4 (ctor_idx (Float.inf a))
     unfolding Nat.HasNotBitᵖ Nat.bitwise Nat.bitwise-unary Nat.land Nat.shift_right
     is_finite-cases_finite-not_bit_inf a =
         enc (Nat.ne_of_beq-eq-false {n = Nat.land 1 (Nat.shift_right 4 0)} {m = 1} refl)
 
     abbrev pub is_finite-cases_finite {ℓ} :
         ⦃C : FloatCfg⦄ {motive : Float → Type ℓ} (t : Float)
-        (finite' : (a : Bool) (e : ℤ) (m : ℕ) (a' : ValidFinite e m)
+        (finite' : (a : Bol) (e : ℤ) (m : ℕ) (a' : ValidFinite e m)
           → motive (Float.finite a e m a'))
         (else' : Nat.HasNotBit 4 (ctor_idx t) → motive t)
         → motive t
@@ -259,7 +259,7 @@ pub mod Fp where
 
     abbrev pub is_zero-cases_zero {ℓ} :
         ⦃C : FloatCfg⦄ (motive : Float → Type ℓ) (x : Float)
-        (h₁ : (a : Bool) (e : ℤ) (a' : ValidFinite e 0) → motive (Float.finite a e 0 a'))
+        (h₁ : (a : Bol) (e : ℤ) (a' : ValidFinite e 0) → motive (Float.finite a e 0 a'))
         (h₂ : (x : Float) → motive x)
         → motive x
     is_zero-cases_zero motive x h₁ h₂ =
@@ -272,21 +272,21 @@ pub mod Fp where
               λ _. h₂ (Float.finite a e m a'))
           λ _. h₂ x
 
-    unfoldable pub is_zero : ⦃C : FloatCfg⦄ → Float → Bool
-    is_zero a = is_zero-cases_zero (λ _. Bool) a (λ _ _ _. true) λ _. false
+    unfoldable pub is_zero : ⦃C : FloatCfg⦄ → Float → Bol
+    is_zero a = is_zero-cases_zero (λ _. Bol) a (λ _ _ _. true) λ _. false
 
     unfoldable pub neg : ⦃C : FloatCfg⦄ → Float → Float
     neg a = elim a [
-      | Float.inf s ↦ Float.inf (Bool.not s)
+      | Float.inf s ↦ Float.inf (Bol.not s)
       | Float.nan ↦ Float.nan
-      | Float.finite s e m f ↦ Float.finite (Bool.not s) e m f
+      | Float.finite s e m f ↦ Float.finite (Bol.not s) e m f
     ]
 
   from Float use inhabited as Float-inhabited
 
-  unfoldable pub div_nat_lt_two_pow : (n d : ℕ) → ℤ → Bool
+  unfoldable pub div_nat_lt_two_pow : (n d : ℕ) → ℤ → Bol
   div_nat_lt_two_pow n d m =
-      Int.cases_on {motive = λ _. Bool} m (λ a. decide (n <ᵖ d <<< a))
+      Int.cases_on {motive = λ _. Bol} m (λ a. decide (n <ᵖ d <<< a))
         λ a. decide (n <<< suc a <ᵖ d)
 
   pub mod Float where

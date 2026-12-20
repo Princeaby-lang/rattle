@@ -14,7 +14,7 @@ from Rattle.mid.specs.TheConstants use REGS
 from Rattle.mid.types use Addr, Func, Inst, Operand, Otherwise, Term
 from Rattle.mid_func.specs.Fits use InstFits, Shaped-of, term_rows
 from Rattle.simplify.specs.Bounds.Marks use with_row
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.SweptShape use Shaped-row
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreWalk use upper
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Lines use below_more, end_Below, run_fits
@@ -50,7 +50,7 @@ Sized-row g row x s = record {
 }
 
 pub Sized-fresh : (f : Func) (c : Class) → Sized f → f.nregs < REGS → Sized (fresh_row f c)
-Sized-fresh f c s room = record {
+Sized-fresh f c s rom = record {
   blocks = s.blocks;
   insts = s.insts;
   operands = s.operands;
@@ -195,73 +195,73 @@ mod _ (f : Func) (c : Class) where
       below_more f.nregs (f.nregs + 1) (line_reads (line_of f (Inst.Havoc v1))) omega h.1,
       below_more f.nregs (f.nregs + 1) (line_writes (line_of f (Inst.Havoc v1))) omega h.2)
 
-  pub Shaped-fresh : (roles : Roles) → Good f → f.nregs < REGS → Shaped (fresh_row f c)
+  pub Shaped-fresh : (roles : Roles) → God f → f.nregs < REGS → Shaped (fresh_row f c)
   unfolding graph
-  Shaped-fresh roles good room =
-      Shaped-of (fresh_row f c) good.1.whole good.1.first
-        (below_more f.nregs (f.nregs + 1) (graph f).params omega good.1.params) good.1.param_run
+  Shaped-fresh roles god rom =
+      Shaped-of (fresh_row f c) god.1.whole god.1.first
+        (below_more f.nregs (f.nregs + 1) (graph f).params omega god.1.params) god.1.param_run
         (λ b l.
           let term = (block_row f b).term in
-          (run_fits f roles good b l, (Term-fresh term (term_rows f good.0 good.1 b l),
-            λ k m. rw (edge_fresh term k) (good.1.go b k l m),
+          (run_fits f roles god b l, (Term-fresh term (term_rows f god.0 god.1 b l),
+            λ k m. rw (edge_fresh term k) (god.1.go b k l m),
             rw (end_fresh term) (
               below_more f.nregs (f.nregs + 1) (end_regs (end_of f term)) omega
-                (end_Below f roles good b l)))))
-        (rw (cases_fresh f.nblocks) good.1.switches)
-        (λ i h. fits_fresh (get_or f.insts i Inst.Nop) (good.1.rows i h))
+                (end_Below f roles god b l)))))
+        (rw (cases_fresh f.nblocks) god.1.switches)
+        (λ i h. fits_fresh (get_or f.insts i Inst.Nop) (god.1.rows i h))
         (record {
-          insts = good.1.words.insts;
-          operands = good.1.words.operands;
-          terms = good.1.words.terms;
+          insts = god.1.words.insts;
+          operands = god.1.words.operands;
+          terms = god.1.words.terms;
         })
 
 -- what origin reaches is an operand of the function
 pub Traced-fit : (f : Func) (t : Tables) (len : ℕ)
-    → Good f
+    → God f
     → Writers f t
     → {o p : Operand} {s u : ℕ} → Traced f t len o s p u
     → Below f.nregs (operand_regs o)
     → Word o
     → Below f.nregs (operand_regs p) × Word p
-Traced-fit f t len good writers (here o s) below word = (below, word)
-Traced-fit f t len good writers (by_bits x v shift u same small) below word = (tt, small)
-Traced-fit f t len good writers (by_zext r d src row w near e told small rest) below word =
+Traced-fit f t len god writers (here o s) below word = (below, word)
+Traced-fit f t len god writers (by_bits x v shift u same small) below word = (tt, small)
+Traced-fit f t len god writers (by_zext r d src row w near e told small rest) below word =
     let (low, out) = writers r.id row near e in
-    let fit = rw told at (good.1.rows row low) in
-    Traced-fit f t len good writers rest ((fit.1.0, tt)) tt
-Traced-fit f t len good writers (by_shr r d lhs row n s near e told narrow small rest) below word =
+    let fit = rw told at (god.1.rows row low) in
+    Traced-fit f t len god writers rest ((fit.1.0, tt)) tt
+Traced-fit f t len god writers (by_shr r d lhs row n s near e told narrow small rest) below word =
     let (low, out) = writers r.id row near e in
-    let fit = rw told at (good.1.rows row low) in
-    let words = rw told at (good.1.words.insts row low) in
-    Traced-fit f t len good writers rest (Below-left f.nregs (operand_regs lhs) _ fit.1) words.0
+    let fit = rw told at (god.1.rows row low) in
+    let words = rw told at (god.1.words.insts row low) in
+    Traced-fit f t len god writers rest (Below-left f.nregs (operand_regs lhs) _ fit.1) words.0
 
 Below-app : (n₀ : ℕ) (xs ys : List ℕ) → Below n₀ xs → Below n₀ ys → Below n₀ (xs ++ ys)
 Below-app n₀ [] ys h k = k
 Below-app n₀ (x ∷ xs) ys h k = (h.0, Below-app n₀ xs ys h.1 k)
 
 -- the merged rows, with no shift
-pub Good-nop : (roles : Roles) (f : Func) (last row : ℕ) (w : Width) (ad : Addr) (word : Operand)
-    → Good f
+pub God-nop : (roles : Roles) (f : Func) (last row : ℕ) (w : Width) (ad : Addr) (word : Operand)
+    → God f
     → last < f.ninsts
     → row < f.ninsts
     → Below f.nregs (addr_regs ad)
     → Below f.nregs (operand_regs word)
     → Word word
     → FitsSigned w32 ad.disp
-    → Good (with_row (with_row f last Inst.Nop) row (Inst.Store w ad word))
-Good-nop roles f last row w ad word good n₁ n₂ b₁ b₂ words disp =
+    → God (with_row (with_row f last Inst.Nop) row (Inst.Store w ad word))
+God-nop roles f last row w ad word god n₁ n₂ b₁ b₂ words disp =
     let g₁ = with_row f last Inst.Nop in
-    let good₁ : Good g₁ = (Sized-row f last Inst.Nop good.0,
-      Shaped-row roles f last Inst.Nop good n₁ (tt, tt, tt) tt) in
+    let god₁ : God g₁ = (Sized-row f last Inst.Nop god.0,
+      Shaped-row roles f last Inst.Nop god n₁ (tt, tt, tt) tt) in
     let x = Inst.Store w ad word in
-    (Sized-row g₁ row x good₁.0,
-      Shaped-row roles g₁ row x good₁ n₂
+    (Sized-row g₁ row x god₁.0,
+      Shaped-row roles g₁ row x god₁ n₂
         (tt, Below-app f.nregs (addr_regs ad) (operand_regs word) b₁ b₂, tt) (words, disp))
 
 -- and with the new register
-pub Good-shift :
+pub God-shift :
     (roles : Roles) (f : Func) (last row shift : ℕ) (w : Width) (ad : Addr) (word : Operand)
-    → Good f
+    → God f
     → last < f.ninsts
     → row < f.ninsts
     → f.nregs < REGS
@@ -270,25 +270,25 @@ pub Good-shift :
     → Word word
     → shift < 2 ^ 64
     → FitsSigned w32 ad.disp
-    → Good (
+    → God (
         with_row
           (with_row (fresh_row f Class.Int) last (upper f.nregs word shift))
           row
           (Inst.Store w ad (Operand.Reg (record { id = f.nregs }))))
-Good-shift roles f last row shift w ad word good n₁ n₂ room b₁ b₂ words small disp =
+God-shift roles f last row shift w ad word god n₁ n₂ rom b₁ b₂ words small disp =
     let n = f.nregs in
     let h = fresh_row f Class.Int in
-    let good₀ : Good h =
-      (Sized-fresh f Class.Int good.0 room, Shaped-fresh f Class.Int roles good room) in
+    let god₀ : God h =
+      (Sized-fresh f Class.Int god.0 rom, Shaped-fresh f Class.Int roles god rom) in
     let x = upper n word shift in
     let on_word = below_more n (n + 1) (operand_regs word) omega b₂ in
     let g₁ = with_row h last x in
-    let good₁ : Good g₁ = (Sized-row h last x good₀.0,
-      Shaped-row roles h last x good₀ n₁
+    let god₁ : God g₁ = (Sized-row h last x god₀.0,
+      Shaped-row roles h last x god₀ n₁
         (tt, Below-app (n + 1) (operand_regs word) [] on_word tt, (omega, tt)) (words, small)) in
     let y = Inst.Store w ad (Operand.Reg (record { id = n })) in
-    (Sized-row g₁ row y good₁.0,
-      Shaped-row roles g₁ row y good₁ n₂ (tt,
+    (Sized-row g₁ row y god₁.0,
+      Shaped-row roles g₁ row y god₁ n₂ (tt,
           Below-app (n + 1) (addr_regs ad) [ n ] (below_more n (n + 1) (addr_regs ad) omega b₁)
             (omega, tt),
           tt)

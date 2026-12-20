@@ -73,7 +73,7 @@ from mathlib.LinearAlgebra.LinearIndependent.Defs use LinearIndependent
 use mathlib.LinearAlgebra.LinearIndependent.Defs.Fintype
 use mathlib.Order.WellFounded.WellFounded
 from mathlib.Prelude.Base use
-    Coded, Fin, ap, ap_proof, ap₂, by_em, dec, enc, eqv, fun_ext, in_and, in_eq, in_ex, in_refl,
+    Coded, Fin, ap, ap_prof, ap₂, by_em, dec, enc, eqv, fun_ext, in_and, in_eq, in_ex, in_refl,
     le_of_eq_of_le, obtain, of_true, or_elim, or_inl, or_inr, out_and, out_eq, out_ex, refl, subst,
     suppose_not, sym, ℕ, 𝟘, 𝟙, -◌, ↥◌, ◌*◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌^◌, ◌•◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌,
     ◌∣ᵖ◌, ◌∣◌, ◌∧ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤◌, ⟦◌⟧
@@ -123,7 +123,7 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
       degree-mod_by_monic-lt, mod_by_monic-eq-zero_iff_dvd
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map, map-zero
-  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_root
+  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use aeval-mod_by_monic-eq_self_of_rot
   unfoldable pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use
       aeval, aeval_equiv, eval₂_alg_hom
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use coeff, sum
@@ -160,7 +160,7 @@ mod WithBot where
 -- Suppose `x : B`, where `B` is an `A`-algebra.
 --
 -- The minimal polynomial `minpoly A x` of `x`
--- is a monic polynomial with coefficients in `A` of smallest degree that has `x` as its root,
+-- is a monic polynomial with coefficients in `A` of smallest degree that has `x` as its rot,
 -- if such exists (`IsIntegral A x`) or zero otherwise.
 --
 -- For example, if `V` is a `𝕜`-vector space for some field `𝕜` and `f : V →ₗ⟨ 𝕜 ⟩ V` then
@@ -210,7 +210,7 @@ mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ where
   minpoly-AlgHom-eq f hf x =
       dite_congr {db = classical} ⦃dc = classical⦄ (IsIntegral.AlgHom_iffᵖ f hf)
         (λ h.
-          ap_proof (WellFounded.min Polynomial.degree-lt-wf)
+          ap_prof (WellFounded.min Polynomial.degree-lt-wf)
             (fun_ext λ p.
               ap (λ y. Polynomial.Monicᵖ p ∧ᵖ y ≡ᵖ 𝟘)
                 (ap (λ g. ⟦ g ⟧ p) (Polynomial.aeval-AlgHom f x))
@@ -234,7 +234,7 @@ mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ where
   minpoly-AlgEquiv-eq f x = minpoly-AlgHom-eq (AlgEquiv.to_alg_hom f) (AlgEquiv.injective f) x
 
 mod _ {ℓ κ} (A : Type ℓ) ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B⦄ where
-  -- An element is a root of its minimal polynomial.
+  -- An element is a rot of its minimal polynomial.
   pub minpoly-aeval : ⦃rA : CommRing A⦄ ⦃rB : Ring B⦄ ⦃algAB : Algebra A B⦄ (x : B)
       → Polynomial.aeval· x (minpoly A x) ≡ 𝟘
   unfolding Algebra.of_id DFunLike.coe Polynomial.aeval Polynomial.aeval_equiv Polynomial.eval₂
@@ -303,7 +303,7 @@ mod _ {ℓ κ} (A : Type ℓ) ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B�
         dec (in_ex (- c) (in_eq (map-neg (algebra_map A B) c ∙ sym (eq-neg_iff_add-eq-zero.1 h))))
 
     -- The defining property of the minimal polynomial of an element `x`:
-    -- it is the monic polynomial with smallest degree that has `x` as its root.
+    -- it is the monic polynomial with smallest degree that has `x` as its rot.
     pub minpoly-min : {p : A [X]} (pmonic : Polynomial.Monic p) (hp : Polynomial.aeval· x p ≡ 𝟘)
         → Polynomial.degree (minpoly A x) ≤ Polynomial.degree p
     unfolding Algebra.of_id DFunLike.coe Polynomial.aeval Polynomial.aeval_equiv
@@ -349,7 +349,7 @@ mod _ {ℓ κ} (A : Type ℓ) ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B�
                 rw
                   (e, Polynomial.eq-C_of_nat_degree-le-zero d, ← q, ← h1, Polynomial.C_1, mul-one p)
                   in_refl)
-              λ h. absurd (h (Polynomial.aeval-mod_by_monic-eq_self_of_root hp ∙ minpoly-aeval x)))
+              λ h. absurd (h (Polynomial.aeval-mod_by_monic-eq_self_of_rot hp ∙ minpoly-aeval x)))
 
     -- If a monic polynomial `p : A [X]` of degree `n` annihilates an element `x` in an `A`-algebra
     -- `B`, such that {xⁱ | 0 ≤ i < n} is linearly independent over `A`, then `p` is the minimal
@@ -423,7 +423,7 @@ mod _ {ℓ κ} {A : Type ℓ} ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B�
   pub minpoly-aeval-mod_by_monic-minpoly :
       (p : A [X]) (x : B) → Polynomial.aeval· x (p %ₘ minpoly A x) ≡ Polynomial.aeval· x p
   minpoly-aeval-mod_by_monic-minpoly p x =
-      simp (minpoly-aeval, Polynomial.aeval-mod_by_monic-eq_self_of_root)
+      simp (minpoly-aeval, Polynomial.aeval-mod_by_monic-eq_self_of_rot)
 
   pub minpoly-degree-eq-one_iff : ⦃ntB : Nontrivial B⦄ {x : B}
       → Polynomial.degree (minpoly A x) ≡ 𝟙 ↔ x ∈ RingHom.range (algebra_map A B)
@@ -477,7 +477,7 @@ mod _ {ℓ κ} {A : Type ℓ} ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B�
                 rw (e, Polynomial.aeval-C)
                   ((map-ne-zero_iff _ hf).1 (Polynomial.C-ne-zero.0 (rw e at h0))))))
 
-  -- If `a` strictly divides the minimal polynomial of `x`, then `x` cannot be a root for `a`.
+  -- If `a` strictly divides the minimal polynomial of `x`, then `x` cannot be a rot for `a`.
   pub minpoly-aeval-ne-zero_of_DvdNotUnit-minpoly :
       {x : B} {a : A [X]} (hx : IsIntegral A x) (hamonic : Polynomial.Monic a)
       (hdvd : DvdNotUnit a (minpoly A x))

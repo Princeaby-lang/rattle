@@ -14,7 +14,7 @@ or system management mode. -/
 namespace X86
 
 /-- Six core counters, four northbridge, six cache, then the other northbridge ones. APM 3 RDPMC. -/
-def CpuModel.hasAmdCounter (c : CpuModel) (i : Nat) : Bool :=
+def CpuModel.hasAmdCounter (c : CpuModel) (i : Nat) : Bol :=
   if i <ᵇ 6 then i <ᵇ 4 || c.has .perfctrCore
   else if i <ᵇ 16 then c.has (if i <ᵇ 10 then .northbridgeCounters else .cacheCounters)
   else i <ᵇ 12 + min 16 ((c.cpuid 0x80000022 0).ebx.field 10 6)
@@ -25,7 +25,7 @@ open Sem
 def readTsc : Sem Unit := do writeEdxEax (← TscMsr.tsc.read)
 
 /-- For user code the MSR that lists Intel's metrics is not consulted. -/
-def listsMetrics (index : Bits 32) : Sem Bool := do
+def listsMetrics (index : Bits 32) : Sem Bol := do
   if index != 0x20000000#32 || (← regs).inUserMode then pure false else PlatformMsr.hasMetrics
 
 /-- CPUID does not list Intel's metrics, kind 2000H, or say which of AMD's counters are hidden or
@@ -76,7 +76,7 @@ def userMsrIndex (index : RegImm .b64) : Sem (Bits 64) := do
 
 /-- The bitmap has one bit for reading each of the first 4000H registers, then one for writing.
 A fault on the bitmap may become #GP, since the register may be checked first. -/
-def grantedMsr (index : Bits 64) (writes : Bool) : Sem (Bits 32) := do
+def grantedMsr (index : Bits 64) (writes : Bol) : Sem (Bits 32) := do
   gpIf (index >>> 14 != 0#64)
   let r ← regs
   let la := (r.userMsrCtl &&& ~~~1#64) + (index.setBit 14 writes >>> 3)
@@ -86,7 +86,7 @@ def grantedMsr (index : Bits 64) (writes : Bool) : Sem (Bits 32) := do
   gpIf (!(← load 8 loc).bit (index.field 0 3))
   pure (Bits.zext 32 index)
 
-def userMsr (index : RegImm .b64) (writes : Bool) : Sem (Bits 32) := do
+def userMsr (index : RegImm .b64) (writes : Bol) : Sem (Bits 32) := do
   grantedMsr (← userMsrIndex index) writes
 
 def requireUserWritable (index : Bits 32) : Sem Unit :=
@@ -127,7 +127,7 @@ def SystemInstr.run : SystemInstr → Sem Unit
     let c ← cpu
     let beyond := c.reports .rdpru && Bits.ult (c.addressLeaf.edx >>> 16) (← readGpr .b32 .rcx)
     writeEdxEax (← if beyond then pure 0#64 else anyBits 64)
-    whenShown .rdpruSetsFlags do setOnlyFlag .cf (← anyBool)
+    whenShown .rdpruSetsFlags do setOnlyFlag .cf (← anyBol)
   | .rdpkru => do
     udIf (!(← regs).cr4.pke)
     gpIf ((← readGpr .b32 .rcx) != 0#32)

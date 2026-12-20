@@ -7,7 +7,7 @@ use super::*;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 
-fn arena(lasting: bool) -> (Arena, Cells) {
+fn arena(lasting: bol) -> (Arena, Cells) {
     // SAFETY: each test reads a node only while its arena stands and has not been reset.
     unsafe { reserve(lasting, 1 << 21) }
 }
@@ -16,22 +16,22 @@ fn number(n: u64) -> T {
     leaf(4, 0, n)
 }
 
-/// What a node was made of: tag, flags, aux, top, weight, kids, mask, loose, list.
+/// What a node was made of: tag, flags, aux, top, weight, kids, mask, lose, list.
 type Parts = (u8, u8, u64, u64, u8, Vec<u64>, u64, usize, Vec<usize>);
 
-fn make(a: &mut Arena, parts: &Parts, cells: bool) -> T {
-    let (tag, flags, aux, top, weight, kids, mask, loose, list) = parts.clone();
+fn make(a: &mut Arena, parts: &Parts, cells: bol) -> T {
+    let (tag, flags, aux, top, weight, kids, mask, lose, list) = parts.clone();
     let kids = Vec::from_iter(kids.into_iter().map(T));
     match flags & 8 {
         0 => closed_node(a, tag, flags, aux, top, weight, &kids, cells),
-        _ => open_node(a, tag, flags, aux, top, weight, &kids, mask, loose, &list),
+        _ => open_node(a, tag, flags, aux, top, weight, &kids, mask, lose, &list),
     }
 }
 
 fn parts(t: T) -> Parts {
     let kids = Vec::from_iter((0..len(t)).map(|k| word(kid(t, k))));
     let list = Vec::from_iter((0..listed(t)).map(|k| listed_at(t, k)));
-    let (m, l) = (mask(t), loose(t));
+    let (m, l) = (mask(t), lose(t));
     (
         tag(t),
         flags(t),
@@ -51,7 +51,7 @@ fn shapes(kids: &[T]) -> Vec<Parts> {
     let kids = Vec::from_iter(kids.iter().map(|&k| word(k)));
     for (aux, top) in [(0, 0), (u64::MAX, 0), (0, 0xff_ffff)] {
         all.push((127, 23, aux, top, 255, kids.clone(), 0, 0, vec![]));
-        for (mask, loose, list) in [
+        for (mask, lose, list) in [
             (0xff_ffff, 24, vec![]),
             (1, 2, vec![]),
             (1 << 24, 25, vec![]),
@@ -59,7 +59,7 @@ fn shapes(kids: &[T]) -> Vec<Parts> {
             (0, 70, vec![69, 64]),
             (1, 200, Vec::from_iter(137..200)),
         ] {
-            all.push((1, 31, aux, top, 1, kids.clone(), mask, loose, list));
+            all.push((1, 31, aux, top, 1, kids.clone(), mask, lose, list));
         }
     }
     all
@@ -95,7 +95,7 @@ fn an_arena_is_filled_to_its_last_word_and_no_further() {
         for kids in [100, 7, 1, 0] {
             let kids = vec![number(kids as u64); kids];
             let fill = || {
-                loop {
+                lop {
                     made.push(closed_node(&mut a, 9, 0, aux, 0, 1, &kids, false));
                 }
             };
@@ -117,8 +117,8 @@ fn a_short_link_reaches_what_age_promises_and_holds_nothing_else() {
     let [linked, far] = [(); 2].map(|()| short(&mut a, 0));
     let row = Vec::from_iter((0..60).map(|_| short(&mut a, 0)));
     set_link(&mut a, linked, far);
-    let room = REACH - used(&a);
-    short(&mut a, room / 8);
+    let rom = REACH - used(&a);
+    short(&mut a, rom / 8);
     let near = *row.iter().find(|&&it| age(&a, it) != 0).expect("in reach");
     // (no node has more before it)
     let list = Vec::from_iter(64..128);
@@ -165,7 +165,7 @@ fn a_lasting_node_is_not_made_over_a_tasks() {
     }
 }
 
-/// As the door does: one thread at a time makes lasting nodes and links them, and all read those that were made, with no lock.
+/// As the dor does: one thread at a time makes lasting nodes and links them, and all read those that were made, with no lock.
 #[test]
 fn threads_read_nodes_while_their_neighbors_and_links_are_written() {
     let shared = Mutex::new((arena(true).0, T(0)));

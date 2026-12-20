@@ -47,7 +47,7 @@ use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use Each, Frame, HasType, IsCodeOf, Rewrites, at, variable
 from RattleTables.Table use IsIn
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, reverse, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Maybe, none as None, some, some as Some
@@ -219,7 +219,7 @@ mod _ {store : Store} {code : Code} (job : Job store code) (it : State) where
     pub variables : (number term : ℕ)
         → get_elem? (variables_of store code) number ≡ some term
         → HasLocal (code.parameter_count + number) term
-    pub has_room :
+    pub has_rom :
         (code.parameter_count + code.variables.len ≤ length it.locals)
         × (length it.locals ≤ no_home)
     pub are_laid_out : (index : ℕ) (ty : Ty) → get_elem? it.locals index ≡ some ty → IsLaidOut ty
@@ -270,7 +270,7 @@ GivesLocal terms later values more locals all value term local =
         (state later graph more all) (λ it. IsLaid it term × (gives_value (at it value).op ≡ true))
         λ it. (local ≡ it.homes.home value) × New.HasHome it value (it.old.reading.value term)
 
-abbrev pub TellsFolded : List Usage → (value : ℕ) → Bool → Type 0
+abbrev pub TellsFolded : List Usage → (value : ℕ) → Bol → Type 0
 TellsFolded values value true =
     (value < 2 ^ 31) × (value < length values) × ((usage_at values value).is_folded ≡ true)
 TellsFolded values value false = value < 2 ^ 31 → (usage_at values value).is_folded ≡ false
@@ -299,9 +299,9 @@ IsPlace it here row place =
 
 abbrev pub WritesPlace :
     (old new : List Projection) → Instruction → Operand × Ty → (here : ℕ) → Packing → Type 0
-WritesPlace old new row root here it =
-    (is_some (concrete (new_context it) (ty_of root.1)) ≡ true)
-    × (old ≡ [] → IsPlace it here row (project (Mir.deref (operand_of root.0) (ty_of root.1)) new))
+WritesPlace old new row rot here it =
+    (is_some (concrete (new_context it) (ty_of rot.1)) ≡ true)
+    × (old ≡ [] → IsPlace it here row (project (Mir.deref (operand_of rot.0) (ty_of rot.1)) new))
 
 -- ## Statements and bodies
 
@@ -392,7 +392,7 @@ WritesArguments terms later span count written =
 
 -- The last `count` of them.
 abbrev pub StacksTerms :
-    Store → (terms later : Terms) → Span → (count : ℕ) (are_terms : Bool) → List (Ty × ℕ) → Type 1
+    Store → (terms later : Terms) → Span → (count : ℕ) (are_terms : Bol) → List (Ty × ℕ) → Type 1
 StacksTerms store terms later list count are_terms stacked =
     let listed = slice store.lists list.start list.len in
     (g : Graph) (code : Code) (values : List Usage) (locals : List Ty) (here : ℕ) (now : Mark)
@@ -414,14 +414,14 @@ mod _ (store : Store) (terms later : Terms) (g after : Graph) (old new : Packer)
             × (first ≡ Mir.seq (Mir.call target name arguments) Mir.skip)
 
 -- The kinds of rows that functions of their own write.
-abbrev pub is_listed : Op → Bool
+abbrev pub is_listed : Op → Bol
 is_listed Op.construct = true
 is_listed Op.call = true
 is_listed Op.addr = true
 is_listed Op.with_addr = true
 is_listed _ = false
 
-abbrev pub is_plain : Op → Bool
+abbrev pub is_plain : Op → Bol
 is_plain Op.literal = true
 is_plain Op.size_of = true
 is_plain Op.align_of = true
@@ -449,7 +449,7 @@ PacksFunction store terms later g after code packed =
             → (reading_at old).name call.c ≡ some (by_instance id)
             → is_owed_in new call.c ≡ true)
 
--- ## What the look-ups need
+-- ## What the lok-ups need
 
 pub record CanPack (store : Store) (terms : Terms) (graph : Graph) (code : Code) : Type 1 where
   pub rest : Rest
@@ -466,7 +466,7 @@ pub record CanPack (store : Store) (terms : Terms) (graph : Graph) (code : Code)
   pub readable : IsReadable store code
 
 -- The code has a meaning in some frame of which `P` holds.
-pub record IsSet (store : Store) (code : Code) (terms : Terms) (graph : Graph) (folds : List Bool)
+pub record IsSet (store : Store) (code : Code) (terms : Terms) (graph : Graph) (folds : List Bol)
     (P : Frame → Type 0) : Type 1 where
   pub job : Job store code
   pub legible : IsLegible store code

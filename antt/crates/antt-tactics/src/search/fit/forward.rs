@@ -5,7 +5,7 @@
 
 use super::{Instance, Seeker};
 use crate::matcher::{Binds, Key, Var, Vars};
-use crate::search::proof::Proof;
+use crate::search::prof::Prof;
 use antt_values::Val;
 
 impl Seeker<'_, '_, '_> {
@@ -27,7 +27,7 @@ impl Seeker<'_, '_, '_> {
         self.at_its_levels(&mut it)?;
         it.waits.clone_from(&of.proposed);
         it.waits.resize(of.args.len(), None);
-        // (its premise is not looked up)
+        // (its premise is not loked up)
         let brackets = std::mem::take(&mut it.brackets);
         self.lay(&mut it, &of.settled, &[])?;
         if premises.len() > 1 {
@@ -49,7 +49,7 @@ impl Seeker<'_, '_, '_> {
         let untold = |b: &Binds, k| it.is_unknown(k) && b.of(Key::Rigid(it.stands[k])).is_none();
         let lacks =
             |b: &Binds| (0..it.filled.len()).any(|k| untold(b, k)) || !b.has_each_of(&it.open);
-        let reads = |seeker: &mut Self, opens: bool| {
+        let reads = |seeker: &mut Self, opens: bol| {
             let mut b = seeker.binds();
             b.opens_wheres.0 = opens;
             let fits = seeker.tc.instance(seeker.cx, vars, (wanted, ty), &mut b);
@@ -67,10 +67,10 @@ impl Seeker<'_, '_, '_> {
     pub fn applied_to(
         &mut self,
         (it, j): &(Instance, usize),
-        (proof, ty): (Proof, Val),
+        (prof, ty): (Prof, Val),
         noted: &Binds,
-    ) -> Option<(Proof, Val)> {
-        let mut applied = self.settled(it, (*j, proof, ty), noted)?;
+    ) -> Option<(Prof, Val)> {
+        let mut applied = self.settled(it, (*j, prof, ty), noted)?;
         self.premise(&mut applied).is_none().then_some(())?;
         if applied.named {
             self.lay(&mut applied, &[], &[])?;

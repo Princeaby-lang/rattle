@@ -10,29 +10,29 @@ from RattleLanguage.Bytes use
     Bytes, digits, from_list, from_offset, number_bytes, read_number, read_provenance, to_list
 from RattleLanguage.Floats use float_size, forget_nan, some_nan
 from RattleLanguage.Layout.Scalars use
-    Layout, Niche, bool_layout, float_layout, if_outside, in_niche, int_layout, is_byte,
+    Layout, Niche, bol_layout, float_layout, if_outside, in_niche, int_layout, is_byte,
     maybe_nan_layout, maybe_uninit_layout, pattern_bytes, pointer_layout, restricted, scalar_layout,
     unit_layout
 from RattleLanguage.Options use all, bind, only_if
-from RattleLanguage.Proofs.Bytes use same_type_iff
-from RattleLanguage.Proofs.Copying.Bytes use
+from RattleLanguage.Profs.Bytes use same_type_iff
+from RattleLanguage.Profs.Copying.Bytes use
     Offers, all_have_it, byte_refl, digit, low_digits, number_grows, provenance_grows, rewritten
-from RattleLanguage.Proofs.EveryLayout use IsNumber
-from RattleLanguage.Proofs.Information use
+from RattleLanguage.Profs.EveryLayout use IsNumber
+from RattleLanguage.Profs.Information use
     AreBytes, ByteBelow, BytesBelow, LoadsGrow, ProvenanceBelow, StoresGrow, ValueBelow,
     bytes_below, fields_below, pointer_below, same_value
-from RattleLanguage.Proofs.Layout use Sound, has_bytes, same_type_found, whole_bytes
-from RattleLanguage.Proofs.Options use Finds, bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl, fits-from_bits, to_bits-from_bits
+from RattleLanguage.Profs.Layout use Sound, has_bytes, same_type_found, whole_bytes
+from RattleLanguage.Profs.Options use Finds, bind_found, only_if_found
+from RattleLanguage.Profs.Value use eqb_IntTy_refl, fits-from_bits, to_bits-from_bits
 from RattleLanguage.Syntax use IntTy, Ty, non_null, raw_pointer
 from RattleLanguage.Target use Endianness, Target, big_endian, little_endian, word_bytes
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
-    Byte, Provenance, Value, Values, aggregate, any_bytes, bool, byte, eqb_Format, float, from_bits,
+    Byte, Provenance, Value, Values, aggregate, any_bytes, bol, byte, eqb_Format, float, from_bits,
     int, maybe_nan, no_provenance, ptr, uninit, unit, width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -139,14 +139,14 @@ mod _ (target : Target) where
         (digit n, λ nans offers. (_, encodes n nans value small offers means, below));
   }
 
-  bool_encodes : (n : ℕ) (value : Value)
-      → only_if (ltb n 2) (Value.bool (eqb n 1)) ≡ some value
-      → (bool_layout target).encode 0 value
+  bol_encodes : (n : ℕ) (value : Value)
+      → only_if (ltb n 2) (Value.bol (eqb n 1)) ≡ some value
+      → (bol_layout target).encode 0 value
         ≡ some (number_bytes target.endianness 1 n no_provenance)
-  bool_encodes n value found =
-      let (small, same) = only_if_found (ltb n 2) (Value.bool (eqb n 1)) found in
+  bol_encodes n value found =
+      let (small, same) = only_if_found (ltb n 2) (Value.bol (eqb n 1)) found in
       let number : cond (eqb n 1) 1 0 ≡ n = grind_qf only small in
-      ap ((bool_layout target).encode 0) (sym same) ∙ λ i.
+      ap ((bol_layout target).encode 0) (sym same) ∙ λ i.
       some (number_bytes target.endianness 1 (number i) no_provenance)
 
   int_encodes : (ty : IntTy) (n : ℕ)
@@ -164,7 +164,7 @@ mod _ (target : Target) where
         pattern_bytes target format n
         ≡ some (number_bytes target.endianness (float_size format) n no_provenance)
     pattern_encodes = λ i.
-        only_if ((native.Bool.ltb-eq-true_iff n (256 ^ float_size format)).1 small i)
+        only_if ((native.Bol.ltb-eq-true_iff n (256 ^ float_size format)).1 small i)
           (number_bytes target.endianness (float_size format) n no_provenance)
 
     in_format : (encoding : Option Bytes) → cond (eqb_Format format format) encoding none ≡ encoding
@@ -172,7 +172,7 @@ mod _ (target : Target) where
 
     maybe_nan_encodes : (nans : ℕ)
         → Offers nans (float_size format) (digit n)
-        → (b : Bool) → nan_bits format n ≡ b
+        → (b : Bol) → nan_bits format n ≡ b
         → (maybe_nan_layout target format).encode nans (maybe_nan format (only_if (not b) n))
           ≡ pattern_bytes target format n
     maybe_nan_encodes _ _ false number =
@@ -221,7 +221,7 @@ mod _ (target : Target) where
             let (small, below) =
               rewritten order size bytes n (read_provenance size bytes) valid is_read
                 (all_have_it size bytes) in
-            let low = (native.Bool.ltb-eq-true_iff n (256 ^ size)).1 small in
+            let low = (native.Bol.ltb-eq-true_iff n (256 ^ size)).1 small in
             (λ _. 0,
               λ nans _. (copy,
                 ap (layout.encode nans) (sym same) ∙ λ i. only_if (high i && low i) copy, below));
@@ -242,12 +242,12 @@ mod _ (target : Target) where
               ap (layout.encode nans) (sym (some-injective {A = Value} unit value found)),
               λ i never. absurd (omega only never)));
       }
-  scalar_laws Ty.bool =
-      let layout = bool_layout target in
-      number_laws layout (λ n. only_if (ltb n 2) (bool (eqb n 1))) (λ _. refl)
+  scalar_laws Ty.bol =
+      let layout = bol_layout target in
+      number_laws layout (λ n. only_if (ltb n 2) (bol (eqb n 1))) (λ _. refl)
         (stores_by_form layout (λ _ _ _ _ bytes _ never. absurd (none-ne-some bytes never))
           (λ _ _ _. refl) λ _ _ _ _. refl)
-        λ n _ value _ _. bool_encodes n value
+        λ n _ value _ _. bol_encodes n value
   scalar_laws (Ty.int ty) =
       let layout = int_layout target ty in
       number_laws layout (λ n. some (int ty (from_bits ty n))) (λ _. refl)
@@ -396,7 +396,7 @@ mod _ (target : Target) (ty : Concrete) (inner : Layout) where
         ≡ some (from_list (to_list size bytes))
   list_encodes own size bytes is_own has_size valid =
       let sized =
-        (native.Bool.eqb-eq-true_iff (length (to_list size bytes)) inner.size).1
+        (native.Bol.eqb-eq-true_iff (length (to_list size bytes)) inner.size).1
           (listed_length size bytes ∙ has_size) in
       λ i.
         cond ((same_type_iff own ty).1 is_own i)

@@ -52,10 +52,10 @@ pub struct Edges {
     /// The block to which the instruction goes.
     pub sunk: [Option<Label>; INSTS],
     /// Whether some instruction goes to the block.
-    pub takes: [bool; BLOCKS],
+    pub takes: [bol; BLOCKS],
 }
 
-fn same(a: Option<Label>, b: Option<Label>) -> bool {
+fn same(a: Option<Label>, b: Option<Label>) -> bol {
     match (a, b) {
         (Some(x), Some(y)) => x.id == y.id,
         (None, None) => true,
@@ -91,7 +91,7 @@ impl Edges {
         &mut self.usages[v.id as usize % MAX_VREGS]
     }
 
-    fn is_written_in(&self, v: VReg, block: Label) -> bool {
+    fn is_written_in(&self, v: VReg, block: Label) -> bol {
         same(
             self.usages[v.id as usize % MAX_VREGS].written_in,
             Some(block),
@@ -131,7 +131,7 @@ impl Edges {
     }
 
     /// How many edges lead from block `b` to `join`, at once or through a block of their own. A
-    /// table's edges are too many to search and count as none, so nothing moves for their blocks.
+    /// table's edges are to many to search and count as none, so nothing moves for their blocks.
     fn edges_to<M: Machine>(&self, f: &FuncOf<M>, b: usize, join: Label) -> u32
         requires { Shaped f.now × (b < f.now.nblocks) }
     {
@@ -236,7 +236,7 @@ impl Edges {
     }
 
     /// Whether what the instruction copies is still there at the end of the block.
-    fn keeps_source<O>(&self, vs: &VRegs, inst: &Inst<O>, block: Label) -> bool
+    fn keeps_source<O>(&self, vs: &VRegs, inst: &Inst<O>, block: Label) -> bol
         requires { Ranged vs.now }
     {
         match *inst {
@@ -276,7 +276,7 @@ impl Edges {
     }
 
     /// Walks back from the end of the block to its last call. Returns whether anything moves.
-    fn plan_block<M: Machine>(&mut self, f: &FuncOf<M>, vs: &VRegs, names: &Names, b: usize) -> bool
+    fn plan_block<M: Machine>(&mut self, f: &FuncOf<M>, vs: &VRegs, names: &Names, b: usize) -> bol
         requires { Shaped f.now × Ranged vs.now × (b < f.now.nblocks) }
     {
         let block = rows::block(f, b);
@@ -307,7 +307,7 @@ impl Edges {
         sigs: &Signatures,
         vs: &VRegs,
         names: &Names,
-    ) -> bool
+    ) -> bol
         requires { Shaped f.now × Calls sigs.now f.now × Ranged vs.now }
     {
         let mut locs = Locs::new();
@@ -397,7 +397,7 @@ impl Edges {
         vs: &VRegs,
         names: &Names,
         out: &mut FuncOf<M>,
-    ) -> bool
+    ) -> bol
         requires { Shaped f.now × Calls sigs.now f.now × Ranged vs.now × Sized out.old }
         ensures { Sized out.new }
     {

@@ -4,10 +4,10 @@
 //! Curved things, out of balls.
 
 use crate::desk::texture::cloud;
-use crate::tools::curves::{offset, ramp, wrap};
-use crate::tools::props::rgb;
-use crate::tools::random::{Random, hash};
-use crate::tools::vector::{Frame, UP, V, circle, point, v};
+use crate::tols::curves::{offset, ramp, wrap};
+use crate::tols::props::rgb;
+use crate::tols::random::{Random, hash};
+use crate::tols::vector::{Frame, UP, V, circle, point, v};
 use optics::{Point, Shape, Thing};
 
 const UNITS_PER_MM: f64 = 24.0;

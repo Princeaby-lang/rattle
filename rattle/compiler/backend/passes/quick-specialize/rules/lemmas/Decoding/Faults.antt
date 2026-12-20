@@ -7,7 +7,7 @@ from Rattle.specializer_rules.specs.Decoding use
     are_read, is_known, is_late, place_reads, rvalue_reads, uses_tables
 from RattleDenotation.Context use Action, Context
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, evaluate, part_too_deep, read, read_callee, read_generic, read_known,
+    Locals, callee_to_deep, evaluate, part_to_deep, read, read_callee, read_generic, read_known,
     with_place
 from RattleLanguage.Options use all, bind, is_some, traverse
 from RattleLanguage.Syntax use
@@ -19,7 +19,7 @@ use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value
 from RattleSpecializer.Leaves use argument_parts, arguments_parts, callee_parts
 use RattleSpecializer.Meaning
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -67,7 +67,7 @@ mod _ (context : Context) (m : Locals) where
 
   pub argument_unread : (it : GenericArg)
       → are_read context m (argument_parts it).operands ≡ false
-      → (read_generic context m it ≡ none) × (part_too_deep context m it ≡ false)
+      → (read_generic context m it ≡ none) × (part_to_deep context m it ≡ false)
   argument_unread (known _) never = absurd (false≢true (sym never))
   argument_unread _ p = grind_qf only p
 
@@ -88,7 +88,7 @@ mod _ (context : Context) (m : Locals) where
   pub callee_unread : (name : FunctionRef)
       → uses_tables name ≡ false
       → are_read context m (callee_parts name).operands ≡ false
-      → (read_callee context m name ≡ none) × (callee_too_deep context m name ≡ false)
+      → (read_callee context m name ≡ none) × (callee_to_deep context m name ≡ false)
   callee_unread (function _ arguments) _ p = (rw (arguments_unread arguments p) refl, refl)
   callee_unread (method (known _) _ _ arguments) early p = absurd (false≢true
         (sym p ∙ ap (are_read context m) (none_read arguments (grind_qf only early))))

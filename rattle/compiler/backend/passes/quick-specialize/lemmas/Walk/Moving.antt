@@ -30,16 +30,16 @@ from RattleLanguage.Types use Declarations
 from RattleLists.Members use in_front_or_last
 from RattleSpecializer.Code use Op
 from native.List use length
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_marker : Op → Bool
+abbrev pub is_marker : Op → Bol
 is_marker Op.storage = true
 is_marker Op.end_storage = true
 is_marker Op.block = true
-is_marker Op.loop = true
+is_marker Op.lop = true
 is_marker _ = false
 
 marker_kind : (op : Op)
@@ -50,7 +50,7 @@ marker_kind : (op : Op)
 marker_kind Op.storage _ = ((λ p. cc only p, λ p. cc only p), refl, refl)
 marker_kind Op.end_storage _ = ((λ p. cc only p, λ p. cc only p), refl, refl)
 marker_kind Op.block _ = ((λ p. cc only p, λ p. cc only p), refl, refl)
-marker_kind Op.loop _ = ((λ p. cc only p, λ p. cc only p), refl, refl)
+marker_kind Op.lop _ = ((λ p. cc only p, λ p. cc only p), refl, refl)
 marker_kind _ never = absurd (false≢true never)
 
 mod _ {all : Declarations} (old : Builder) (sound : IsSound all old) (added : Row-Instruction)
@@ -88,9 +88,9 @@ pub record Resembles (w later : Walker) : Type 0 where
   pub asks : w.asks ≡ true → later.asks ≡ true
   pub apart : later.sleeps && later.asks ≡ false
 
-pub other_loops :
-    (w : Walker) (loops : ℕ) → w.sleeps && w.asks ≡ false → Resembles w (record w { loops = loops })
-other_loops _ _ apart = record {
+pub other_lops :
+    (w : Walker) (lops : ℕ) → w.sleeps && w.asks ≡ false → Resembles w (record w { lops = lops })
+other_lops _ _ apart = record {
   values = (refl, refl);
   known = refl;
   sleeps = λ p. p;
@@ -98,7 +98,7 @@ other_loops _ _ apart = record {
   apart = apart;
 }
 
-stays_off : (now later : Bool) → (now ≡ true → later ≡ true) → later ≡ false → now ≡ false
+stays_off : (now later : Bol) → (now ≡ true → later ≡ true) → later ≡ false → now ≡ false
 stays_off false _ _ _ = refl
 stays_off true _ grows is = absurd (false≢true (sym is ∙ grows refl))
 
@@ -112,8 +112,8 @@ written_for _ {w} {later} like written = record {
   store = written.store;
   instructions = written.instructions;
   first_list = written.first_list;
-  floor = written.floor;
-  room = rw (like.values.0, like.values.1) written.room;
+  flor = written.flor;
+  rom = rw (like.values.0, like.values.1) written.rom;
   variables = written.variables;
   rows = λ it listed is.
       let (leaf, valued) = written.rows it listed is in

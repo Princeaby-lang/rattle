@@ -17,7 +17,7 @@ from reals.Rational.Rat use
 use reals.Solver.Poly as Poly
 from reals.Solver.Poly use
     Expr, Monomial, Poly, by_order, computed, con, lit, nil, norm, term, var, ⊖, ◌⊕◌, ◌⊗◌
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -146,17 +146,17 @@ main_powers rs ats (term c m rest) =
 unfoldable pub powers_of : List Range → List Atom → Poly → Powers
 powers_of rs ats e = elim (main_powers rs ats e) [ some p ↦ p | none ↦ [] ]
 
-unfoldable pub split : (ℚ → Monomial → Bool) → Poly → Poly × Poly
+unfoldable pub split : (ℚ → Monomial → Bol) → Poly → Poly × Poly
 split drops nil = (nil, nil)
 split drops (term c m rest) =
     let r = split drops rest in
     let s = short c in cond (drops c m) (r.0, term c m r.1) (term s m r.0, term (c + neg s) m r.1)
 
-unfoldable pub all_below : ℕ → Monomial → Bool
+unfoldable pub all_below : ℕ → Monomial → Bol
 all_below n [] = true
 all_below n (i ∷ m) = Dec.ltb i n && all_below n m
 
-unfoldable pub scoped : ℕ → Poly → Bool
+unfoldable pub scoped : ℕ → Poly → Bol
 scoped n nil = true
 scoped n (term c m rest) = all_below n m && scoped n rest
 
@@ -195,12 +195,12 @@ passes (suc k) rules p = passes k rules (pass rules p)
 pub data Step : Type 0 where
   literal : Float → Step
   negate twice : ℕ → Step
-  add sub mul : (keeps : Bool) → ℕ → ℕ → Step
-  fused : (keeps : Bool) → ℕ → ℕ → ℕ → Step
+  add sub mul : (keeps : Bol) → ℕ → ℕ → Step
+  fused : (keeps : Bol) → ℕ → ℕ → ℕ → Step
   -- The expression, in atoms, is near 1 over the divisor.
-  div : (keeps : Bool) → ℕ → ℕ → Expr → Step
+  div : (keeps : Bol) → ℕ → ℕ → Expr → Step
   -- The second operand is 2 ^ k, or 1 over that.
-  scale : ℕ → ℕ → (k : ℕ) (is_down : Bool) → Step
+  scale : ℕ → ℕ → (k : ℕ) (is_down : Bol) → Step
   -- The error of the sum that the third register holds. The fast form needs more: the monomial's term
   -- shows that the first operand is the larger, or else the author shows that it leads.
   sum_error : ℕ → ℕ → ℕ → Step
@@ -208,17 +208,17 @@ pub data Step : Type 0 where
   -- Any code. Its author shows that it is this near the expression, which is in registers.
   asked : (List Float → Float) → Expr → ℚ → Powers → Step
 
-unfoldable pub look {ℓ} : {A : Type ℓ} → A → List A → ℕ → A
-look d [] _ = d
-look d (x ∷ _) zero = x
-look d (_ ∷ xs) (suc i) = look d xs i
+unfoldable pub lok {ℓ} : {A : Type ℓ} → A → List A → ℕ → A
+lok d [] _ = d
+lok d (x ∷ _) zero = x
+lok d (_ ∷ xs) (suc i) = lok d xs i
 
 abbrev pub zero_float : Float
 zero_float = F.of_bits binary64 0
 
 abbrev pub result : Step → List Float → Float
 result s xs =
-    let r = look zero_float xs in
+    let r = lok zero_float xs in
     elim s [
       | literal x ↦ x
       | negate a ↦ canonicalize (F.neg (r a))
@@ -249,7 +249,7 @@ run (s ∷ code) xs = run code (xs ++ [ result s xs ])
 pub record Setting : Type 0 where
   pub ranges : List Range
   pub rules : List Rule
-  -- How often the rules are tried, how many atoms the author gave, and which terms are too small to keep.
+  -- How often the rules are tried, how many atoms the author gave, and which terms are to small to keep.
   pub rounds : ℕ
   pub given : ℕ
   pub small : ℚ
@@ -269,14 +269,14 @@ abbrev pub big : ℚ
 big = nat (Nat.◌^◌ 2 1000)
 
 unfoldable pub filled : List Poly → Expr → Poly
-filled ps (var i) = look nil ps i
+filled ps (var i) = lok nil ps i
 filled ps (con c) = norm (con c)
 filled ps (lit a b) = norm (lit a b)
 filled ps (a ⊕ b) = plus (filled ps a) (filled ps b)
 filled ps (a ⊗ b) = computed (filled ps b) (product (filled ps a))
 filled ps (⊖ a) = by_term (neg 𝟙) [] (filled ps a)
 
-abbrev pub power_of_two : ℕ → Bool → ℚ
+abbrev pub power_of_two : ℕ → Bol → ℚ
 power_of_two k is_down = cond is_down (1 // Nat.◌^◌ 2 k) (nat (Nat.◌^◌ 2 k))
 
 mod _ (g : Setting) (st : State) where
@@ -298,13 +298,13 @@ mod _ (g : Setting) (st : State) where
   exact (sub _ a b) = of_registers (var a ⊕ ⊖ (var b))
   exact (mul _ a b) = of_registers (var a ⊗ var b)
   exact (fused _ a b c) = of_registers (var a ⊗ var b ⊕ var c)
-  exact (div _ a _ e) = simplified (computed (norm e) (product (look nil st.registers a)))
+  exact (div _ a _ e) = simplified (computed (norm e) (product (lok nil st.registers a)))
   exact (scale a b _ _) = of_registers (var a ⊗ var b)
   exact (sum_error a b s) = of_registers (var a ⊕ var b ⊕ ⊖ (var s))
   exact (fast_sum_error a b s _) = of_registers (var a ⊕ var b ⊕ ⊖ (var s))
   exact (asked _ e _ _) = of_registers e
 
-  abbrev pub keeps : Step → Bool
+  abbrev pub keeps : Step → Bol
   keeps (add k _ _) = k
   keeps (sub k _ _) = k
   keeps (mul k _ _) = k
@@ -317,7 +317,7 @@ mod _ (g : Setting) (st : State) where
   miss b e = sized [] (
       simplified (
         plus (norm (con 𝟙))
-          (by_term (neg 𝟙) [] (computed (norm e) (product (look nil st.registers b))))))
+          (by_term (neg 𝟙) [] (computed (norm e) (product (lok nil st.registers b))))))
 
   -- How far the result is from that, in weights, if that has this size.
   abbrev pub error : Step → Powers → ℚ → ℚ
@@ -335,36 +335,36 @@ mod _ (g : Setting) (st : State) where
         | _ ↦ 𝟘
       ]
 
-  abbrev pub is_moderate : Poly → Bool
+  abbrev pub is_moderate : Poly → Bol
   is_moderate e = leb (sized [] e) big
 
   -- The term of m outweighs the rest of a, and b.
-  abbrev pub outweighs : Monomial → Poly → Poly → Bool
+  abbrev pub outweighs : Monomial → Poly → Poly → Bol
   outweighs m a b =
       let c = Poly.coefficient m a in
       let it = of_monomial st.atoms m in
       leb (sized it.powers (plus a (term (neg c) m nil)) + sized it.powers b) (abs c * it.least)
 
-  abbrev pub allows : Step → Poly → Bool
+  abbrev pub allows : Step → Poly → Bol
   allows (literal x) _ = finite x && fits binary64 x
   allows (negate _) _ = true
   allows (div _ _ b e) it = leb (miss b e) (1 // 2) && leb (nat 2 * sized [] it) big
   allows (scale _ b k is_down) it =
       leb (sized [] (of_registers (var b ⊕ ⊖ (con (power_of_two k is_down))))) 𝟘 && is_moderate it
   allows (sum_error a b _) _ =
-      is_moderate (look nil st.registers a) && is_moderate (look nil st.registers b)
+      is_moderate (lok nil st.registers a) && is_moderate (lok nil st.registers b)
   allows (fast_sum_error a b _ (some m)) _ =
-      is_moderate (look nil st.registers a)
-      && outweighs m (look nil st.registers a) (look nil st.registers b)
+      is_moderate (lok nil st.registers a)
+      && outweighs m (lok nil st.registers a) (lok nil st.registers b)
   allows (fast_sum_error a b _ none) _ =
-      is_moderate (look nil st.registers a) && is_moderate (look nil st.registers b)
+      is_moderate (lok nil st.registers a) && is_moderate (lok nil st.registers b)
   allows (asked _ _ c _) _ = leb 𝟘 c
   allows _ it = is_moderate it
 
-  abbrev pub drops : Bool → Powers → ℚ → Monomial → Bool
+  abbrev pub drops : Bol → Powers → ℚ → Monomial → Bol
   drops keep p c m =
       leb (term_size g.ranges st.atoms p c m) g.small
-      || cond keep false (Dec.leb g.given (look 0 m 0))
+      || cond keep false (Dec.leb g.given (lok 0 m 0))
 
   abbrev pub pushed : Step → Powers → Poly → Poly × Poly → State
   pushed s p it parts = record {
@@ -397,16 +397,16 @@ distance g st c =
     sized g st c.powers
       (simplified g st (plus (filled st.registers c.computed) (norm (⊖ c.wanted))))
 
-unfoldable pub all_hold : Setting → State → List Claim → Bool
+unfoldable pub all_hold : Setting → State → List Claim → Bol
 all_hold g st [] = true
 all_hold g st (c ∷ cs) =
     scoped g.given (norm (⊖ c.wanted)) && leb (distance g st c) c.most && all_hold g st cs
 
-unfoldable pub rules_scoped : ℕ → List Rule → Bool
+unfoldable pub rules_scoped : ℕ → List Rule → Bol
 rules_scoped n [] = true
 rules_scoped n (r ∷ rules) = Dec.ltb r.0 n && Dec.ltb r.1 n && scoped n r.2 && rules_scoped n rules
 
-unfoldable pub all_scoped : ℕ → List Poly → Bool
+unfoldable pub all_scoped : ℕ → List Poly → Bol
 all_scoped n [] = true
 all_scoped n (p ∷ ps) = scoped n p && all_scoped n ps
 
@@ -418,7 +418,7 @@ abbrev pub start : Setting → List Atom → List Expr → State
 start g ats es = record { count = g.given; atoms = ats; registers = norms es }
 
 -- The arguments are these expressions in atoms.
-unfoldable pub accepts : Setting → List Atom → List Expr → List Step → List Claim → Bool
+unfoldable pub accepts : Setting → List Atom → List Expr → List Step → List Claim → Bol
 accepts g ats es code cs =
     rules_scoped g.given g.rules
     && all_scoped g.given (norms es)
@@ -429,5 +429,5 @@ unfoldable pub tests : Unit {0}
 unfolding computes val fits Poly.order Poly.insert Poly.product computed Poly.merge Poly.add
     Poly.times Poly.mul norm Poly.coefficient times factor join up short merge plus by_term product
     atom_at of_monomial poly_size main_powers powers_of split all_below scoped remove by_rules pass
-    passes look run filled track all_hold rules_scoped all_scoped norms accepts
+    passes lok run filled track all_hold rules_scoped all_scoped norms accepts
 tests = tt

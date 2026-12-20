@@ -20,7 +20,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.Quirk.{lanesWrap, maskedOperandAlignment, opmaskLanesApart}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, false, inl, inr, modNat, mulNat, none, subNat,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, false, inl, inr, modNat, mulNat, none, subNat,
   true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌|||◌, ◌||◌,
   ◌∷◌,
 }
@@ -39,7 +39,7 @@ use X86.Sem.Physical
 use X86.Sem.Physical.{Atomicity, Piece}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, anyOf, attempt, cpu, lift, maybe, modifyRegs, parUnder, pure, quirk, raise, regs,
+  Sem, anyBol, anyOf, attempt, cpu, lift, maybe, modifyRegs, parUnder, pure, quirk, raise, regs,
   shows, showsIf, unlessShown, unlessShownIf, usuallyIf, void, when, whenShown, whenShownIf, ◌>>=◌,
   ◌>>◌,
 }
@@ -91,7 +91,7 @@ unwrapped a = do
   })
 
 -- The operand as its lanes see it. Only lanes that are `apart` may wrap, within 64 bytes.
-unfoldable pub laneBase : (apart : Sem Bool) (a : Address) → Sem Address
+unfoldable pub laneBase : (apart : Sem Bol) (a : Address) → Sem Address
 laneBase apart a = do
   if (← overhang a 64) == 0 then pure a else do if (← apart) then pure a else unwrapped a
 
@@ -99,7 +99,7 @@ unfoldable pub opmaskBase : (a : Address) → Sem Address
 opmaskBase a = laneBase (quirk opmaskLanesApart) a
 
 -- Whether a lane past the end of the address range usually wraps.
-unfoldable pub laneWraps : (a : Address) → Sem Bool
+unfoldable pub laneWraps : (a : Address) → Sem Bol
 laneWraps a = do
   pure ((a.addressSize == Size16Up.b32 && ! Regs-in64BitMode (← regs)) || (← quirk lanesWrap))
 
@@ -180,7 +180,7 @@ unfoldable pub storeLanes :
     {n : Nat} (lane : Size) (a : Address) (lanes : List Nat) (x : Bits n) → Sem Unit
 storeLanes {n} lane a lanes x = do
   probeEnds lane a lanes
-  singly ← if (← overhang a (n / 8)) == 0 then pure false else anyBool
+  singly ← if (← overhang a (n / 8)) == 0 then pure false else anyBol
   if singly then Sem.forM (λ i. storeChecked plain lane a x [ i ]) lanes else do
     if (← shows partialStoreOnFault)
         then do
@@ -199,7 +199,7 @@ abbrev pub checkHalves : (n : Nat) (a : Address) → Sem Unit
 checkHalves n a = Sem.forM (λ i. void (locateMem (Address-half a n i) (n / 16) write)) [ 0, 1 ]
 
 -- Whether an operand of `n` bits is two accesses, each with its own address and checks.
-unfoldable pub inHalves : (n : Nat) (kind : AccessKind) → Sem Bool
+unfoldable pub inHalves : (n : Nat) (kind : AccessKind) → Sem Bol
 inHalves n kind =
     showsIf (if n == 512 && kind == write then wideStoreHalvesApart else upperHalfApart) (256 ≤ᵇ n)
 
@@ -212,7 +212,7 @@ loadUnmasked atomicity n a = do
         pure (Bits.zext n (high +++ low))
       else readWide atomicity n a
 
-unfoldable pub mustAlign : Atomicity → Bool
+unfoldable pub mustAlign : Atomicity → Bol
 mustAlign Atomicity.alignedMove = true
 mustAlign Atomicity.nonTemporal = true
 mustAlign _ = false
@@ -231,7 +231,7 @@ storeUnmasked {n} atomicity kind a x = do
 
 -- ## Masked vectors
 
-unfoldable pub succeeds : {α : Type 0} (m : Sem α) → Sem Bool
+unfoldable pub succeeds : {α : Type 0} (m : Sem α) → Sem Bol
 succeeds m = do pure (Sum.isRight (← attempt m))
 
 unfoldable pub withoutAlignmentCheck : {α : Type 0} (m : Sem α) → Sem α
@@ -245,7 +245,7 @@ withoutAlignmentCheck m = do
 -- Try the access without its mask, and drop any fault. A hit in the lower half ends the try.
 -- Returns whether the operand was found in one piece.
 unfoldable pub tryWhole :
-    (watched : Sem Bool) (n : Nat) (a : Address) (kind : AccessKind) → Sem Bool
+    (watched : Sem Bol) (n : Nat) (a : Address) (kind : AccessKind) → Sem Bol
 tryWhole watched n a kind = do
   start ← linearStart a
   if (← inHalves n kind)
@@ -332,7 +332,7 @@ loadVec s atomicity n a = elim s.masking [
 ]
 
 -- Whether the upper half of a store wraps and both halves can be written.
-unfoldable pub halvesFound : (tried : Choice) (n : Nat) (a : Address) → Sem Bool
+unfoldable pub halvesFound : (tried : Choice) (n : Nat) (a : Address) → Sem Bol
 halvesFound tried n a = do
   if ! (← showsIf tried (n / 16 ≤ᵇ (← overhang a (n / 8))))
       then pure false

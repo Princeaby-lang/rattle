@@ -14,27 +14,27 @@ saves, which nothing modelled reads. -/
 abbrev Vmcb := Bits 16384
 
 /-- The pages that identify a virtual processor under AVIC: the guest's table of processors and
-nested root, and its own backing page. -/
+nested rot, and its own backing page. -/
 structure AvicPages where
-  (table root backing : Nat)
+  (table rot backing : Nat)
   deriving DecidableEq
 
-/-- They share the table or the root. Processors of one guest may use copies of one of the two. -/
-def AvicPages.sameGuest (a b : AvicPages) : Bool := a.table == b.table || a.root == b.root
+/-- They share the table or the rot. Processors of one guest may use copies of one of the two. -/
+def AvicPages.sameGuest (a b : AvicPages) : Bol := a.table == b.table || a.rot == b.rot
 
 structure SvmGuest where
   (address saveArea : PAddr)
   /-- The controls in force, and the host's registers in the same layout. -/
   (vmcb host : Vmcb)
   /-- VMRUN has yet to deliver the injected event, or a #GP. -/
-  owesEvent : Bool
+  owesEvent : Bol
   /-- A hypervisor lets interrupts exit in an interrupt shadow, and NMIs even if blocked. -/
-  exitsEarly : Bool
+  exitsEarly : Bol
   /-- PAUSE instructions left before one exits. -/
   pauses : Nat
   /-- The offset and loaded value of each field that VMRUN could not load as written. -/
   adjusted : List (Nat × Bits 64)
-  /-- The highest request at AVIC's last look, and the interrupt that it found deliverable. -/
+  /-- The highest request at AVIC's last lok, and the interrupt that it found deliverable. -/
   (seen offered : Option (Bits 8))
   /-- What AVIC remembers of PPR, and of the class in service. -/
   level : Bits 8

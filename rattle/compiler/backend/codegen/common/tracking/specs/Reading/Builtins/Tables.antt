@@ -20,7 +20,7 @@ from Rattle.x64_refinement.specs.Host use HasOwnSymbols, HasSteps
 from Rattle.x64_refinement.specs.Internal.TableRuntime use IsRunningOut
 from RattleDenotation.Denotation use can_start
 from RattleDenotation.Expressions use
-    callee_too_deep, impl_of, method_of, part_too_deep, read, read_callee, read_generic, read_known
+    callee_to_deep, impl_of, method_of, part_to_deep, read, read_callee, read_generic, read_known
 from RattleDenotation.Tables use if_late
 from RattleFunction.Operations use resumed
 from RattleIntegers.Integer use negsuc, pos, ℤ
@@ -29,7 +29,7 @@ from RattleLanguage.Options use bind, is_some, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     FunctionId, FunctionRef, GenericArg, TermIndex, TraitId, from_table, known, method, table_part
-from RattleLanguage.Types use Concrete, Declarations, lookup
+from RattleLanguage.Types use Concrete, Declarations, lokup
 from RattleLanguage.Value use
     BlockId, Callee, Pointer, Provenance, no_provenance, ptr, to_block, to_function
 from RattleMachine.Thread use Computation
@@ -38,9 +38,9 @@ from RattleTables.Prepared use Answers, Describes, IsDyn, IsLaidOut, IsPart
 from RattleTables.Requests use Home, Request, in_argument, in_slot
 from RattleTables.Table use descriptor
 from RattleTables.View use Represents, View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -105,7 +105,7 @@ pub record FindsTerm (it : Reader) (taken : Taken) (from to : it.Code) (term : T
     (result : it.Word) : Type 1 where
   pub has_table : HasTable it
   pub finds : (known : Known) (now : MirState) (tree : Computation) (value : Concrete)
-      → lookup it.context.environment term ≡ some value
+      → lokup it.context.environment term ≡ some value
       → FindsWord it taken from to known now tree (λ _ _. Unit) result (IsTermTable it term value)
 
 abbrev pub IsDescriptor : Callee → Claim
@@ -137,12 +137,12 @@ pub record ReadsPointer (it : Reader) (taken : Taken) (from to : it.Code) (sourc
 abbrev pub IsDescribed : Reader → View → Provenance → Type 0
 IsDescribed it view = Describes (executable it) view it.call.scene.host.linking.IsConstant
 
--- MIR aborts if the argument is too deep, and otherwise finds it.
+-- MIR aborts if the argument is to deep, and otherwise finds it.
 pub record IsFoundOrStops (it : Reader) (tree : Computation) (locals : Known)
     (argument : GenericArg) : Type 0 where
-  pub if_too_deep : part_too_deep it.context locals.locals argument ≡ true → Stops it tree
+  pub if_to_deep : part_to_deep it.context locals.locals argument ≡ true → Stops it tree
   pub is_found :
-      part_too_deep it.context locals.locals argument ≡ false
+      part_to_deep it.context locals.locals argument ≡ false
       → is_some (read_generic it.context locals.locals argument) ≡ true
 
 -- For a `dyn`'s witness this is its vtable.
@@ -153,7 +153,7 @@ IsArgument it view (table_part _ _) table value = IsPart (executable it) view ta
 
 pub record IsTableFor (it : Reader) (locals : Known) (argument : GenericArg) (table : ℕ)
     (view : View) : Type 0 where
-  pub is_shallow : part_too_deep it.context locals.locals argument ≡ false
+  pub is_shallow : part_to_deep it.context locals.locals argument ≡ false
   pub value : Concrete
   pub has_value : read_generic it.context locals.locals argument ≡ some value
   pub is_argument : IsArgument it view argument table value
@@ -169,7 +169,7 @@ pub record FindsTable (it : Reader) (taken : Taken) (from to : it.Code) (argumen
 
 pub record IsWitnessFor (it : Reader) (locals : Known) (argument : GenericArg) (table : ℕ)
     (view : View) : Type 0 where
-  pub is_shallow : part_too_deep it.context locals.locals argument ≡ false
+  pub is_shallow : part_to_deep it.context locals.locals argument ≡ false
   pub value : Concrete
   pub has_value : read_generic it.context locals.locals argument ≡ some value
   pub represents : Represents view table value
@@ -177,7 +177,7 @@ pub record IsWitnessFor (it : Reader) (locals : Known) (argument : GenericArg) (
 abbrev pub IsWitness : Reader → Known → GenericArg → Type 0
 IsWitness it locals argument =
     (value : Concrete)
-    → part_too_deep it.context locals.locals argument ≡ false
+    → part_to_deep it.context locals.locals argument ≡ false
     → read_generic it.context locals.locals argument ≡ some value
     → is_some (impl_of it.context.declarations value) ≡ true
 
@@ -199,7 +199,7 @@ pub record AsksFor (it : Reader) (IfMissing : Computation → Type 0) (tree : Co
     (locals : Known) (argument : GenericArg) : Type 0 where
   pub mir : IsFoundOrStops it tree locals argument
   pub if_missing : (ty : Concrete)
-      → part_too_deep it.context locals.locals argument ≡ false
+      → part_to_deep it.context locals.locals argument ≡ false
       → read_generic it.context locals.locals argument ≡ some ty
       → layout_of it.context.declarations ty ≡ none
       → IfMissing tree
@@ -210,7 +210,7 @@ AsksForLayout it = AsksFor it (Stops it)
 
 pub record IsLaidOutFor (it : Reader) (locals : Known) (argument : GenericArg) (table : ℕ)
     (view : View) : Type 0 where
-  pub is_shallow : part_too_deep it.context locals.locals argument ≡ false
+  pub is_shallow : part_to_deep it.context locals.locals argument ≡ false
   pub value : Concrete
   pub has_value : read_generic it.context locals.locals argument ≡ some value
   pub is_laid_out : IsLaidOut (executable it) view table value
@@ -246,7 +246,7 @@ layout_for it locals argument =
 
 abbrev pub IsMeasure : Reader → Known → GenericArg → Measurement → Claim
 IsMeasure it locals argument which n _ =
-    (part_too_deep it.context locals.locals argument ≡ false)
+    (part_to_deep it.context locals.locals argument ≡ false)
     × (layout : Layout) × (layout_for it locals argument ≡ some layout)
     × (n ≡ measure which layout)
 
@@ -276,12 +276,12 @@ MeasuresFrom it = MeasuresOr it λ _. ⊥
 
 -- ## Functions
 
--- MIR aborts if the function is too deep, and otherwise finds it. It may wait to build it.
+-- MIR aborts if the function is to deep, and otherwise finds it. It may wait to build it.
 pub record AsksForCallee (it : Reader) (tree : Computation) (locals : Known) (name : FunctionRef)
     : Type 0 where
-  pub if_too_deep : callee_too_deep it.context locals.locals name ≡ true → Stops it tree
+  pub if_to_deep : callee_to_deep it.context locals.locals name ≡ true → Stops it tree
   pub is_found :
-      callee_too_deep it.context locals.locals name ≡ false
+      callee_to_deep it.context locals.locals name ≡ false
       → is_some (read_callee it.context locals.locals name) ≡ true
   pub if_late : is_some (if_late name) ≡ true → Allows it tree true
 
@@ -294,7 +294,7 @@ AreListed view start bytes values =
 
 pub record IsDescriptorFor (it : Reader) (locals : Known) (name : FunctionRef) (address : ℕ)
     (view : View) : Type 0 where
-  pub is_shallow : callee_too_deep it.context locals.locals name ≡ false
+  pub is_shallow : callee_to_deep it.context locals.locals name ≡ false
   pub callee : Callee
   pub has_callee : read_callee it.context locals.locals name ≡ some callee
   pub is_described : IsDescribed it view (to_function address callee)
@@ -311,7 +311,7 @@ pub record FindsDescriptor (it : Reader) (taken : Taken) (from to : it.Code) (na
 -- The word is a method's descriptor.
 pub record IsMethodFor (it : Reader) (locals : Known) (source : GenericArg) (trait : TraitId)
     (index : ℕ) (arguments : List GenericArg) (address : ℕ) (view : View) : Type 0 where
-  pub is_shallow : part_too_deep it.context locals.locals source ≡ false
+  pub is_shallow : part_to_deep it.context locals.locals source ≡ false
   pub witness : Concrete
   pub values : List Concrete
   pub has_witness : read_generic it.context locals.locals source ≡ some witness

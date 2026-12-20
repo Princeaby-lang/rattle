@@ -68,7 +68,7 @@ impl Generics {
     }
 
     /// The same levels, for an item that is made from this one's body. A member inherits them all.
-    pub fn levels_for_part(&self, is_member: bool) -> LevelParameters {
+    pub fn levels_for_part(&self, is_member: bol) -> LevelParameters {
         self.levels.for_part(is_member)
     }
 
@@ -92,10 +92,10 @@ impl Generics {
         Scalar::Int(IntTy::Usize)
     }
 
-    /// What that const parameter is below, if it is a `bool` or an unsigned number that any word can hold.
+    /// What that const parameter is below, if it is a `bol` or an unsigned number that any word can hold.
     pub fn const_limit(&self, index: usize) -> Option<u64> {
         match self.const_type(index) {
-            Scalar::Bool => Some(2),
+            Scalar::Bol => Some(2),
             Scalar::Int(IntTy::U8) => Some(0x100),
             Scalar::Int(IntTy::U16) => Some(0x1_0000),
             Scalar::Int(IntTy::U32) => Some(0x1_0000_0000),
@@ -104,7 +104,7 @@ impl Generics {
     }
 
     /// Whether their own const parameters have the same types, position by position.
-    pub fn has_const_types_of(&self, other: &Generics) -> bool {
+    pub fn has_const_types_of(&self, other: &Generics) -> bol {
         let count = self.parameters().len().max(other.parameters().len());
         for position in 0..count {
             if self.own_const_type(position) != other.own_const_type(position) {
@@ -208,14 +208,14 @@ impl Generics {
             .count()
     }
 
-    /// The named impls that the item's module imports. Only its own crate may look them up.
+    /// The named impls that the item's module imports. Only its own crate may lok them up.
     pub fn imported(&self) -> &[ItemId] {
         self.imported.as_slice()
     }
 
     /// Whether an item with these can define a linked one. It names no lifetime or level, may assume less of what
     /// outlives what, and is in another module, which may rename a trait. All else is the same.
-    pub fn can_define(&self, declared: &Generics) -> bool {
+    pub fn can_define(&self, declared: &Generics) -> bol {
         for bound in self.outlives() {
             if !declared.outlives().contains(bound) {
                 return false;
@@ -258,7 +258,7 @@ impl Generics {
 
     /// Whether an impl's method takes this witness only because its trait's method does. Its body
     /// can't use it.
-    pub fn is_unwritten(&self, parameter: usize) -> bool {
+    pub fn is_unwritten(&self, parameter: usize) -> bol {
         for &index in self.unwritten.as_slice() {
             if index as usize == parameter {
                 return true;

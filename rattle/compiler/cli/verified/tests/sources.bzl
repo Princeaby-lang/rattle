@@ -13,9 +13,9 @@ _SourcesInfo = provider(
 
 def _gather_impl(target, ctx):
     deps = ctx.rule.attr.deps
-    word = ",".join(["%s=%s" % (target.label.name, ctx.rule.file.root.short_path)] + [dep.label.name for dep in deps])
+    word = ",".join(["%s=%s" % (target.label.name, ctx.rule.file.rot.short_path)] + [dep.label.name for dep in deps])
     return _SourcesInfo(
-        files = depset([ctx.rule.file.root] + ctx.rule.files.srcs, transitive = [dep[_SourcesInfo].files for dep in deps]),
+        files = depset([ctx.rule.file.rot] + ctx.rule.files.srcs, transitive = [dep[_SourcesInfo].files for dep in deps]),
         words = depset([word], transitive = [dep[_SourcesInfo].words for dep in deps], order = "postorder"),
     )
 

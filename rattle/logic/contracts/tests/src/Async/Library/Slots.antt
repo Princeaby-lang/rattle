@@ -27,12 +27,12 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Needs use Dropping, Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, pointer_of, type_size, unit_type
-from RattleSep.Places.Laws {𝓁} use points_room, raw_room, room_raw
+from RattleSep.Places.Laws {𝓁} use points_rom, raw_rom, rom_raw
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Features use HasMapping
 from RattleSep.Statements.Known use nothing_known
@@ -43,14 +43,14 @@ from RattleSpecs.Bounds {𝓁} use provided
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use covers
 from RattleTypes.Builtin.Owned {𝓁} use place_in
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -91,7 +91,7 @@ mod _ ⦃D : Declarations⦄ where
 abbrev pub slot_exports : Needs → Exports
 slot_exports needs = record no_exports { specs = one_triple_each (SlotDeclares needs) }
 
-abbrev pub slot_crate : Needs → (frees_first : Bool) → Crate
+abbrev pub slot_crate : Needs → (frees_first : Bol) → Crate
 slot_crate needs frees_first =
     crate (slot_exports needs)
       [ (boxed_id, boxed), (unboxed_id, unboxed), (discard_id, discard frees_first) ]
@@ -123,11 +123,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap needs : Needs} (may : Covers n
           }
           rewriting 2 refl (typed_raw typed).0
           have [ "block" ] [ "place", "block" ] itself
-          storing "place" refl (raw_room is_place)
+          storing "place" refl (raw_rom is_place)
           have [ "place", "pre" ] [ "place" ] (place_in _ _ _ T)
           retyping 2 refl (as_non_null {v = ptr p} facts.1)
           returning refl
-          leaving [ "place", "block" ] refl (choosing _ (p, refl) itself)
+          leaving [ "place", "block" ] refl (chosing _ (p, refl) itself)
   slots_proved _ _ (unboxed_declared T) =
       implementing unboxed [ concrete_of T ] (unboxed_contract T needs) nothing_known refl refl
         λ g τ t _ suits. do
@@ -141,7 +141,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap needs : Needs} (may : Covers n
           _ ←
               invoking _ _ allocator.free (g.1, type_size (concrete_of T)) [ "place", "block" ] "_"
                 refl ⊑_static (may.offers t suits) may.fold
-                (mono (points_room _ _ _ ⨾ room_raw _ _) itself)
+                (mono (points_rom _ _ _ ⨾ rom_raw _ _) itself)
           returning refl
           leaving [ "value" ] refl itself
   slots_proved _ _ (discard_declared T glue β d covers) =
@@ -163,7 +163,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap needs : Needs} (may : Covers n
               retyping 0 refl as_raw
               _ ←
                   invoking _ _ allocator.free (g.1, type_size (concrete_of T)) [ "place", "block" ]
-                    "_" refl ⊑_static (may.offers t suits) may.fold (mono (room_raw _ _) itself)
+                    "_" refl ⊑_static (may.offers t suits) may.fold (mono (rom_raw _ _) itself)
               returning refl
               leaving [ "ended" ] refl itself
 

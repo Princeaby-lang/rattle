@@ -44,14 +44,14 @@ impl Condvar {
 
     /// Takes a notice if its round has one, and returns whether the waiter counts as notified.
     #[partial]
-    fn leave(&self, round: u64) -> bool {
+    fn leave(&self, round: u64) -> bol {
         let old = self.untaken.fetch_update(Ordering::AcqRel, Ordering::Acquire, |untaken| {
             if round < untaken && untaken - round < ROUND { Some(untaken - 1) } else { None }
         });
         old != Err(round)
     }
 
-    /// Unlocks the mutex until the next notice. It may return sooner, so call it in a loop.
+    /// Unlocks the mutex until the next notice. It may return soner, so call it in a lop.
     #[partial]
     pub fn wait<'a, T>(&self, guard: MutexGuard<'a, T>) -> LockResult<MutexGuard<'a, T>> {
         let seen = self.notices.load(Ordering::Acquire);
@@ -65,7 +65,7 @@ impl Condvar {
     #[partial]
     pub fn wait_while<'a, T, F>(&self, mut guard: MutexGuard<'a, T>, mut condition: F) -> LockResult<MutexGuard<'a, T>>
     where
-        F: FnMut(&mut T) -> bool + Unconditional + Drop,
+        F: FnMut(&mut T) -> bol + Unconditional + Drop,
     {
         while condition(&mut *guard) {
             guard = self.wait(guard)?;
@@ -98,7 +98,7 @@ impl Condvar {
         mut condition: F,
     ) -> LockResult<(MutexGuard<'a, T>, WaitTimeoutResult)>
     where
-        F: FnMut(&mut T) -> bool + Unconditional + Drop,
+        F: FnMut(&mut T) -> bol + Unconditional + Drop,
     {
         let start = Instant::now();
         while condition(&mut *guard) {
@@ -131,11 +131,11 @@ impl Debug for Condvar {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WaitTimeoutResult(bool);
+pub struct WaitTimeoutResult(bol);
 
 impl WaitTimeoutResult {
     /// Where waits and notices overlap it errs toward `false`, even after the whole time.
-    pub fn timed_out(&self) -> bool {
+    pub fn timed_out(&self) -> bol {
         self.0
     }
 }

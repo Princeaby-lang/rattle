@@ -4,9 +4,9 @@
 -- What the finished sweep says of lives.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, lop_fields
 from Rattle.flat_ir.specs.Program use
-    IsOperand, IsShaped, Program, gives_value, is_loop, is_silent, is_static, op_at, target
+    IsOperand, IsShaped, Program, gives_value, is_lop, is_silent, is_static, op_at, target
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use Homes, IsJustAfter, Outlasts, is_incoming, stays
 from Rattle.flat_machine.specs.Live use
@@ -14,27 +14,27 @@ from Rattle.flat_machine.specs.Live use
 from Rattle.flat_sweeping.specs.Course use IsCourse, left
 from Rattle.flat_sweeping.specs.Lemmas.Holding use value_gives
 from Rattle.flat_sweeping.specs.Lemmas.Leaping use jumps_to_own
-from Rattle.flat_sweeping.specs.Lemmas.Shaped use was_loop
+from Rattle.flat_sweeping.specs.Lemmas.Shaped use was_lop
 from Rattle.flat_sweeping.specs.Lemmas.Shaping use first, unless_first
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from Rattle.flat_sweeping.specs.Lemmas.Tidy use loop_was
+from Rattle.flat_sweeping.specs.Lemmas.Tidy use lop_was
 from Rattle.flat_sweeping.specs.Lives use
     IsEnd, Reads, Shares, at_firm, at_itself, gets, is_barrier, is_firm, past_barrier, sets
 from Rattle.flat_sweeping.specs.Midway use Flows, IsGiven, IsMidway
 from Rattle.flat_sweeping.specs.Steps use Fixed, View
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use fun_ext, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-holds_within : (test : ℕ → Bool) (from count : ℕ) → Bool
+holds_within : (test : ℕ → Bol) (from count : ℕ) → Bol
 holds_within _ _ zero = false
 holds_within test from (suc count) = test from || holds_within test (suc from) count
 
-is_within : (test : ℕ → Bool) (from count at : ℕ)
+is_within : (test : ℕ → Bol) (from count at : ℕ)
     → (from ≤ at) × (at < from + count)
     → test at ≡ true
     → holds_within test from count ≡ true
@@ -46,7 +46,7 @@ is_within test from (suc count) at inside holds =
       λ later.
         grind_qf only (is_within test (suc from) count at (grind_qf only (inside, later)) holds)
 
-found_within : (test : ℕ → Bool) (from count : ℕ)
+found_within : (test : ℕ → Bol) (from count : ℕ)
     → holds_within test from count ≡ true
     → (at : ℕ) × ((from ≤ at) × (at < from + count)) × (test at ≡ true)
 unfolding holds_within
@@ -77,15 +77,15 @@ not_static Kind.Frame never = absurd (cc only never)
 not_static _ _ = refl
 
 firm_is_loud :
-    (op : Op) → is_firm op ≡ true → is_silent op || is_incoming op || is_loop op.c op ≡ false
+    (op : Op) → is_firm op ≡ true → is_silent op || is_incoming op || is_lop op.c op ≡ false
 firm_is_loud record { kind = Kind.Jump; .. } _ = refl
-firm_is_loud record { kind = Kind.Loop; .. } never = absurd (cc only never)
+firm_is_loud record { kind = Kind.Lop; .. } never = absurd (cc only never)
 firm_is_loud _ firm = grind_qf only firm
 
 barrier_is_loud : (op : Op)
     → is_barrier op ≡ true
     → (is_silent op || is_incoming op ≡ false) × ¬ (op.kind ≡ Kind.Call)
-barrier_is_loud record { kind = Kind.Loop; .. } _ = (refl, cc only)
+barrier_is_loud record { kind = Kind.Lop; .. } _ = (refl, cc only)
 barrier_is_loud record { kind = Kind.Unreachable; .. } _ = (refl, cc only)
 barrier_is_loud record { kind = Kind.Jump; .. } _ = (refl, cc only)
 barrier_is_loud record { kind = Kind.Branch; .. } _ = (refl, cc only)
@@ -99,7 +99,7 @@ mod _ (fixed : Fixed) (v : View) where
   abbrev pub start_of : (life : ℕ) → ℕ
   start_of life = cond (ltb life fixed.count) life (v.start (life - fixed.count))
 
-  abbrev pub homeless : (is_live : ℕ → Item → Bool) → Homes
+  abbrev pub homeless : (is_live : ℕ → Item → Bol) → Homes
   homeless is_live = record {
     is_live = is_live;
     life = life_of;
@@ -113,13 +113,13 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
     (midway : IsMidway old fixed 1 v) (course : IsCourse old fixed midway.trace new)
     (shaped : IsShaped new)
     (same : (position : ℕ) → op_at new position ≡ left fixed v position) where
-  abbrev needs : ℕ → ℕ → Bool
+  abbrev needs : ℕ → ℕ → Bol
   needs = midway.trace.needs
 
-  abbrev is_wanted : (index position : ℕ) → Bool
+  abbrev is_wanted : (index position : ℕ) → Bol
   is_wanted index position = uses new position (value index) || jumps (op_at new position)
 
-  pub is_live : (position : ℕ) → Item → Bool
+  pub is_live : (position : ℕ) → Item → Bol
   is_live position (value index) =
       ltb index position
       && gives_value (op_at new index).kind
@@ -127,7 +127,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
   is_live position (variable number) =
       ltb 0 position && needs position number && leb (v.start number) position
 
-  abbrev is_unset : (position number : ℕ) → Bool
+  abbrev is_unset : (position number : ℕ) → Bol
   is_unset position number =
       eqb position 0 || needs position number && ltb position (v.start number)
 
@@ -210,14 +210,14 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
                 ((flows to (omega only ahead)).lands label (inl is_it) number needed),
               inl ahead)
         | inr (_, is_it) ↦
-            let kind = (loop_fields label (op_at new to) is_it).0 in
+            let kind = (lop_fields label (op_at new to) is_it).0 in
             let begun = is_later to λ never. cc only (never, kind) in
             ((flows position later).follows is_jump number
                 ((flows to begun).lands label (inr is_it) number needed),
               inr (
-                midway.variables.loops_start to number begun
-                  (loop_fields label (op_at old to)
-                    (loop_was given.is_shaped course label to is_it)).0
+                midway.variables.lops_start to number begun
+                  (lop_fields label (op_at old to)
+                    (lop_was given.is_shaped course label to is_it)).0
                   needed))
       ]
 
@@ -311,12 +311,12 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
                     elim (lands_on new position label to found) [
                       | inl ahead ↦ omega only (ahead.0, alive.inside)
                       | inr (_, is_it) ↦
-                          let (end, loop) = shaped.loops_end label to is_it in
+                          let (end, lop) = shaped.lops_end label to is_it in
                           omega only
-                            (shaped.jumps_stay_inside label to end position loop
+                            (shaped.jumps_stay_inside label to end position lop
                                 (jumps_to_own (op_at new position) is_jump),
-                              midway.values.span_loops index label to end
-                                (was_loop given course loop)
+                              midway.values.span_lops index label to end
+                                (was_lop given course lop)
                                 (alive.is_earlier, omega only alive.inside))
                     ]);
                 is_it = rw is_jump (grind_qf only);
@@ -369,7 +369,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
       rw (variable_start number) (begun, midway.variables.needs_last position number later needed)
 
   -- `more` also has the variables in whose place a value lives across a call.
-  pub crosses : (more : ℕ → Bool)
+  pub crosses : (more : ℕ → Bol)
       → ((number : ℕ) → v.calls.1 number ≡ true → more number ≡ true)
       → ((index call : ℕ)
           → IsIn call v.calls.0
@@ -523,7 +523,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
       → (call ≡ 0) ⊎ ((op_at new call).kind ≡ Kind.Call)
       → IsJustAfter new (homeless fixed v is_live) call (v.end life)
       → start_of fixed v life < v.end life
-      → let op = op_at new (v.end life) in is_silent op || is_incoming op || is_loop op.c op ≡ false
+      → let op = op_at new (v.end life) in is_silent op || is_incoming op || is_lop op.c op ≡ false
   end_elsewhere call life origin (after, quiet) longer = elim (midway.values.end life) [
     | inl unused ↦ absurd (omega only (unused, longer))
     | inr is_end ↦
@@ -534,7 +534,7 @@ mod _ {old new : Program} {fixed : Fixed} {v : View} (given : IsGiven old fixed)
           → v.end life ≡ end
           → IsEnd (op_at new) ⊥ 1 life end
           → let op = op_at new (v.end life) in
-            is_silent op || is_incoming op || is_loop op.c op ≡ false
+            is_silent op || is_incoming op || is_lop op.c op ≡ false
       by end is_it (at_firm _ firm) = rw is_it (firm_is_loud (op_at new end) firm)
       by end is_it (at_itself (_, own) solid) =
           let inside = is_inside new end λ never. cc only (rw never at solid) in

@@ -100,9 +100,9 @@ impl Directory {
     /// Which of the file's items MAY REST on something that is marked: an item one of whose needs in another module `marked` says yes of (asked by that
     /// module's name and the item's), or one of whose needs in this file may rest so. By the items' numbers in the body.
     ///
-    /// What an item needs holds all that it mentions, so an item that truly rests on a marked one is among these. Needs hold partners too, so the answer may hold more.
-    pub fn may_rest(&self, marked: &dyn Fn(&str, &str) -> bool) -> Vec<bool> {
-        let beyond: Vec<bool> = (self.outside.iter())
+    /// What an item needs holds all that it mentions, so an item that truly rests on a marked one is among these. Needs hold partners to, so the answer may hold more.
+    pub fn may_rest(&self, marked: &dyn Fn(&str, &str) -> bol) -> Vec<bol> {
+        let beyond: Vec<bol> = (self.outside.iter())
             .map(|(module, name)| marked(&self.modules[*module as usize], name))
             .collect();
         // (needs may run in a circle, so the marks are carried back along them, each item once)

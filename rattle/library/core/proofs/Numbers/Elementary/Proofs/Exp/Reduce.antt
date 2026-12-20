@@ -10,13 +10,13 @@ use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use
-    Good, Good-neg, Held-val, canonicalize_finite, mul_add_good, mul_good
-from RattleFloats.Proofs.Exact use Multiple
-from RattleFloats.Proofs.FloatOps use lt_iff
-from RattleFloats.Proofs.Held use Held, Held-of_Multiple, Multiple-sub, Multiple_above, full, half
-from RattleFloats.Proofs.Rounding use fl_error
-from RattleFloats.Proofs.Whole use nearest_whole
+from RattleFloats.Profs.ErrorFree use
+    God, God-neg, Held-val, canonicalize_finite, mul_add_god, mul_god
+from RattleFloats.Profs.Exact use Multiple
+from RattleFloats.Profs.FloatOps use lt_iff
+from RattleFloats.Profs.Held use Held, Held-of_Multiple, Multiple-sub, Multiple_above, full, half
+from RattleFloats.Profs.Rounding use fl_error
+from RattleFloats.Profs.Whole use nearest_whole
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 from RattleFloats.Tracking use tests
 from RattleFloats.Value use fl, signed, step, underflow_error, unit_error, val
@@ -25,7 +25,7 @@ from reals.Rational.Rat use abs, computes, nat, neg, ℚ, 𝟙, ◌*◌, ◌+◌
 use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra, ≤_antisymm, ≤_dec
 use reals.Solver.Order as Ord
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -40,34 +40,34 @@ abbrev pub reduced : Float → Float
 reduced high = Ops.mul_add (turns high) (Ops.neg D.ln_2.0) high
 
 abbrev pub Is : Float → ℚ → Type 0
-Is x q = Good x × (val x ≡ q)
+Is x q = God x × (val x ≡ q)
 
 pub sides : (x c : ℚ) → abs x ≤ c → (x ≤ c) × (neg x ≤ c)
 sides x c h =
     (QL.≤_trans _ _ _ (Ord.≤-abs ℚ_algebra x) h, QL.≤_trans _ _ _ (Ord.neg-≤-abs ℚ_algebra x) h)
 
-pub negated : (x : Float) → Good x → Is (Ops.neg x) (neg (val x))
+pub negated : (x : Float) → God x → Is (Ops.neg x) (neg (val x))
 negated x X =
-    let (G, v) = Good-neg x X in
+    let (G, v) = God-neg x X in
     subst (λ z. Is z (neg (val x))) (sym (canonicalize_finite _ G.0)) (G, v)
 
 pub by_lt {ℓ} : {A : Type ℓ} (P : A → Type 0) (x y : Float) (a b : A)
-    → Good x
-    → Good y
+    → God x
+    → God y
     → (val x < val y → P a)
     → (val y ≤ val x → P b)
     → P (cond (F.lt x y) a b)
 by_lt P x y a b X Y f g = go (F.lt x y) (lt_iff x y X.0 Y.0).0 (lt_iff x y X.0 Y.0).1
   where
-    go : (t : Bool) → (T t → val x < val y) → (val x < val y → T t) → P (cond t a b)
+    go : (t : Bol) → (T t → val x < val y) → (val x < val y → T t) → P (cond t a b)
     go true h k = f (h tt)
     go false h k = g (QL.stable _ _ k)
 
 abbrev pub Least : (x most it : Float) → Type 0
 Least x most it =
-    Good it × ((val most ≤ val x × (val it ≡ val most)) ⊎ (val x ≤ val most × (val it ≡ val x)))
+    God it × ((val most ≤ val x × (val it ≡ val most)) ⊎ (val x ≤ val most × (val it ≡ val x)))
 
-pub at_most_is : (x most : Float) → Good x → Good most → Least x most (at_most x most)
+pub at_most_is : (x most : Float) → God x → God most → Least x most (at_most x most)
 unfolding at_most
 at_most_is x most X M =
     by_lt (Least x most) most x most x M X (λ h. (M, inl (QL.total _ _ h, refl)))
@@ -82,7 +82,7 @@ Clamps x h =
     (nat 800 ≤ x × (h ≡ nat 800))
     ⊎ ((x ≤ neg (nat 800) × (h ≡ neg (nat 800))) ⊎ (abs x ≤ nat 800 × (h ≡ x)))
 
-pub clamped_is : (x : Float) → Good x → Good (clamped x) × Clamps (val x) (val (clamped x))
+pub clamped_is : (x : Float) → God x → God (clamped x) × Clamps (val x) (val (clamped x))
 clamped_is x X =
     let most = Ops.lit 0x4089000000000000 in
     let (A, a) = at_most_is x most X limit.0 in
@@ -120,7 +120,7 @@ Clamps_size x h (inr (inr k)) = subst (λ z. abs z ≤ nat 800) (sym k.1) k.0
 
 -- ---- Whole numbers, counted from -a
 
-pub offset : (a : ℕ) (s : Bool) (n : ℕ)
+pub offset : (a : ℕ) (s : Bol) (n : ℕ)
     → abs (signed s (nat n)) ≤ nat a
     → (e : ℕ) × (signed s (nat n) ≡ nat e - nat a)
 offset a false n h = (N.◌+◌ n a, let e = QL.nat-add n a in lin e (reify atom) unfold follows in tt)
@@ -164,7 +164,7 @@ pub record Reduction (h : Float) : Type 0 where
   pub small : abs (val (reduced h)) ≤ 347 // 1000
 
 held : (h : Float) (e : ℕ) (k : ℚ)
-    → Good h
+    → God h
     → k ≡ nat e - nat 1200
     → abs (k - val h * log2_e) ≤ 5001 // 10000
     → abs (val h - k * ln_high) ≤ 347 // 1000
@@ -196,7 +196,7 @@ held h e k H is near small = elim (≤_dec (1 // 4) (abs (val h))) [
         (Held-val h H)
 ]
 
-pub reduction : (h : Float) → Good h → abs (val h) ≤ nat 800 → Reduction h
+pub reduction : (h : Float) → God h → abs (val h) ≤ nat 800 → Reduction h
 reduction h H size =
     let (lo, hi) = sides _ _ size in
     let c = Ops.lit 0x3ff71547652b82fe in
@@ -204,7 +204,7 @@ reduction h H size =
       Ord.abs-≤ ℚ_algebra _ _
         (lin (lo & multiple (val h) constants.0.1) (reify atom) unfold follows in tt)
         (lin (hi & multiple (val h) constants.0.1) (reify atom) unfold follows in tt) in
-    let (M, m) = mul_good h c H constants.0.0 (lin product (reify atom) unfold follows in tt) in
+    let (M, m) = mul_god h c H constants.0.0 (lin product (reify atom) unfold follows in tt) in
     let (x, y) = fl_error binary64 (val h * val c) in
     let A = Ord.abs_nonneg ℚ_algebra (val h * val c) in
     let error : unit_error binary64 * abs (val h * val c) + underflow_error binary64 ≤ 1 // 100000 =
@@ -230,7 +230,7 @@ reduction h H size =
     let exact : val (turns h) * val (Ops.neg D.ln_2.0) + val h ≡ val h - val (turns h) * ln_high =
       lin (multiple (val (turns h)) l & multiple (val (turns h)) constants.1.1) (reify atom)
         unfold follows in tt in
-    let (R, r) = mul_add_good _ _ h K.0 L H (
+    let (R, r) = mul_add_god _ _ h K.0 L H (
       subst (λ z. abs z ≤ nat (2 ^ 1020)) (sym exact)
         (lin small (reify atom) unfold follows in tt)) in
     let rest = r ∙ ap (fl binary64) exact ∙ held h e _ H (K.1 ∙ is) near small in

@@ -270,7 +270,7 @@ fn an_aside_stays_where_the_advice_goes() {
     // (advised after the aside was put: the aside stands in what was found already)
     let later = unadvised.clone().advise("use a typed `let`");
     assert_eq!(later.message.without_the_advice(), unadvised.message);
-    // (advised again after the aside: that goes too)
+    // (advised again after the aside: that goes to)
     let again = advised.clone().advise("or annotate it");
     assert_eq!(again.message.without_the_advice(), unadvised.message);
     assert_eq!(
@@ -279,7 +279,7 @@ fn an_aside_stays_where_the_advice_goes() {
     );
 }
 
-/// In lines that are too long for one, where the advice would lead: what was found is laid out as a message is that never had the advice, in the caller's own spelling.
+/// In lines that are to long for one, where the advice would lead: what was found is laid out as a message is that never had the advice, in the caller's own spelling.
 #[test]
 fn what_was_found_is_laid_out_in_the_callers_spelling() {
     use crate::message::{Part, Place};
@@ -334,7 +334,7 @@ two P m n = search
     };
     assert_eq!(
         (&one.kind, &two.kind),
-        (&EK::NoProofFound, &EK::NoProofFound)
+        (&EK::NoProfFound, &EK::NoProfFound)
     );
     assert!(one.message.advice().is_some() && one.message.advice() == two.message.advice());
     assert_ne!(one.message.found(), two.message.found());
@@ -348,6 +348,6 @@ two P m n = search
             whole.contains(paragraph) && !found.contains(paragraph),
             "{whole}"
         );
-        assert!(found.starts_with("`search`: no proof of `P "), "{found}");
+        assert!(found.starts_with("`search`: no prof of `P "), "{found}");
     }
 }

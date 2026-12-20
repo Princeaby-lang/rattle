@@ -131,7 +131,7 @@ mod Cardinal where
       zero-to_nat
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 mod Finite where
   pub from mathlib.Data.Fintype.EquivFin.Finite use of_fintype, of_subsingleton
   pub from mathlib.LinearAlgebra.Basis.Cardinality.Finite use of_span-Finite-eq-top-Finsupp
@@ -246,7 +246,7 @@ mod Subtype where
   pub from mathlib.Core.Prelude.Subtype use property
   pub from mathlib.Data.Subtype.Subtype use coe-Injective, prop, val-Injective
 
-mod Root where
+mod Rot where
   pub from mathlib.LinearAlgebra.Dimension.Finrank use finrank
   pub from mathlib.Basic.Finite.Defs use Finite
 
@@ -355,7 +355,7 @@ pub mod Module where
     of_rank-eq-zero h =
         let hs = rank-zero_iff.0 h in
         mathlib.RingTheory.Finiteness.Basic.Module.Finite.of_finite
-          ⦃finM = Root.Finite.of_subsingleton ⦃ssα = hs⦄⦄
+          ⦃finM = Rot.Finite.of_subsingleton ⦃ssα = hs⦄⦄
 
 pub exists_mem-ne-zero_of_rank-pos {ℓ κ} :
     {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃rR : Ring R⦄ ⦃gM : AddCommGroup M⦄
@@ -560,7 +560,7 @@ pub mod ISupIndep where
           ≤ Cardinal.lift {μ, ℓ} (Module.rank R M)
     Subtype-ne-bot-le-rank {V} hV = LinearIndependent.Cardinal-lift-le-rank (
         linear_independent _ (comp hV Subtype.coe-Injective)
-          (λ i. (out_and (Classical.choose_spec (in_exists (ex i)))).0) out_not')
+          (λ i. (out_and (Classical.chose_spec (in_exists (ex i)))).0) out_not')
       where
         ex : (i : Subtype λ i. V i ≢ᵖ ⊥ₒ) → ∃ λ (x : M). El (x ∈ᵖ V i.0 ∧ᵖ x ≢ᵖ 𝟘)
         ex i =
@@ -568,10 +568,10 @@ pub mod ISupIndep where
               λ (x, (h1, h2)). (x, in_and h1 (enc h2))
 
         w : Subtype (λ i. V i ≢ᵖ ⊥ₒ) → M
-        w i = Classical.choose (in_exists (ex i))
+        w i = Classical.chose (in_exists (ex i))
 
         out_not' : (i : Subtype λ i. V i ≢ᵖ ⊥ₒ) → w i ≢ 𝟘
-        out_not' i = dec (out_and (Classical.choose_spec (in_exists (ex i)))).1
+        out_not' i = dec (out_and (Classical.chose_spec (in_exists (ex i)))).1
 
     mod _ ⦃finRM : Module.Finite R M⦄ ⦃srcR : StrongRankCondition R⦄ {p : ι → Submodule R M}
         (hp : ISupIndep p) where
@@ -798,7 +798,7 @@ pub mod Set where
   pub finrank-eq_1 {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄
       ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ (s : Set M)
-      → finrank R s ≡ Root.finrank R (↥ (Submodule.span R s))
+      → finrank R s ≡ Rot.finrank R (↥ (Submodule.span R s))
   unfolding finrank
   finrank-eq_1 R s = refl
 
@@ -808,7 +808,7 @@ pub mod Set where
       → finrank R {M = M} ∅ ≡ 0
   unfolding finrank
   finrank-empty {R} {M} =
-      subst (λ S. Root.finrank R (↥ S) ≡ 0) (sym (Submodule.span-empty {R = R} {M = M}))
+      subst (λ S. Rot.finrank R (↥ S) ≡ 0) (sym (Submodule.span-empty {R = R} {M = M}))
         (finrank-bot R M)
 
 mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ where
@@ -891,7 +891,7 @@ pub mod Module where
       pub Finsupp_iff {κ μ} :
           {M : Type κ} ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄ ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄
           {ι : Type μ} ⦃cι : Coded ι⦄
-          → Finite R (ι →₀ M) ↔ IsEmpty ι ∨₁ Subsingleton M ∨₁ Finite R M × Root.Finite ι
+          → Finite R (ι →₀ M) ↔ IsEmpty ι ∨₁ Subsingleton M ∨₁ Finite R M × Rot.Finite ι
       unfolding DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply
       Finsupp_iff {M} {ι} =
           (simp (or_iff_not_imp_left, not-Subsingleton_iff_Nontrivial, not-IsEmpty_iff)
@@ -913,12 +913,12 @@ pub mod Module where
                     ⦃ftα = Unique.fintype ⦃uqα = U⦄⦄⦄⦄
 
       pub Finsupp_self_iff {κ} : ⦃sR : Semiring R⦄ {ι : Type κ} ⦃cι : Coded ι⦄
-          → Finite R (ι →₀ R) ↔ Subsingleton R ∨₁ Root.Finite ι
+          → Finite R (ι →₀ R) ↔ Subsingleton R ∨₁ Rot.Finite ι
       Finsupp_self_iff =
           (λ h.
               or_elim (Finsupp_iff.0 h)
                 (λ e. or_inr (
-                  Root.Finite.of_subsingleton
+                  Rot.Finite.of_subsingleton
                     ⦃ssα = Subsingleton.intro λ a b. absurd (e.false' a)⦄))
                 λ r. or_elim r or_inl λ p. or_inr p.1,
             λ h.

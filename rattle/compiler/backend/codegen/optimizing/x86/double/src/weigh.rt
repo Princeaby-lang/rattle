@@ -20,7 +20,7 @@ const SAVED: i64 = 2;
 /// What a move between halves costs: one port takes those.
 const ACROSS: i64 = 4;
 
-/// What a division or a root fewer gains.
+/// What a division or a rot fewer gains.
 const SAVED_SLOW: i64 = 10;
 
 fn saved_by(op: Op) -> i64 {
@@ -34,7 +34,7 @@ fn moves_cost(moves: i64) -> i64 {
     ACROSS.saturating_mul(moves)
 }
 
-/// How often a row at that loop depth is taken to run.
+/// How often a row at that lop depth is taken to run.
 pub fn weight(depth: u8) -> i64 {
     if depth > 4 {
         4096
@@ -45,7 +45,7 @@ pub fn weight(depth: u8) -> i64 {
 
 impl Tables {
     /// Whether the row brings down a high word for an extension that now takes it where it is.
-    pub fn is_spent(&self, f: &Func, row: usize) -> bool {
+    pub fn is_spent(&self, f: &Func, row: usize) -> bol {
         let Inst::Op {
             op: Op::Pshufd { dst, .. },
         } = at_row(f, row)
@@ -71,14 +71,14 @@ impl Tables {
         }
     }
 
-    fn gain(&mut self, root: u32, by: i64) {
-        let had = read(&self.gains, root as usize, 0);
-        put(&mut self.gains, root as usize, had.saturating_add(by));
+    fn gain(&mut self, rot: u32, by: i64) {
+        let had = read(&self.gains, rot as usize, 0);
+        put(&mut self.gains, rot as usize, had.saturating_add(by));
     }
 
-    /// The root of the tree of `x`, or of its low half. The walk points each register that it stops
-    /// at two steps up, so that a long chain of ties soon gets short.
-    fn root(&mut self, x: u32) -> u32 {
+    /// The rot of the tree of `x`, or of its low half. The walk points each register that it stops
+    /// at two steps up, so that a long chain of ties son gets short.
+    fn rot(&mut self, x: u32) -> u32 {
         let mut at = match read(&self.check.seats.of, x as usize, Seat::New) {
             Seat::High { low } => low,
             _ => x,
@@ -100,12 +100,12 @@ impl Tables {
         let mut first = to;
         for k in 0..self.a.len {
             if let Loc::Xmm { xmm } = read(&self.a.locs, k, NO_LOC) {
-                let root = self.root(xmm.n);
+                let rot = self.rot(xmm.n);
                 if first == 0 {
-                    first = root;
+                    first = rot;
                 } else if !self.is_alone(xmm) {
-                    let top = self.root(first);
-                    put(&mut self.parents, root as usize, top);
+                    let top = self.rot(first);
+                    put(&mut self.parents, rot as usize, top);
                 }
             }
         }
@@ -125,9 +125,9 @@ impl Tables {
     fn charge_listed(&mut self, times: i64) {
         for k in 0..self.a.len {
             if let Loc::Xmm { xmm } = read(&self.a.locs, k, NO_LOC) {
-                let root = self.root(xmm.n);
+                let rot = self.rot(xmm.n);
                 self.gain(
-                    root,
+                    rot,
                     times.saturating_mul(-ACROSS * self.is_high(xmm) as i64),
                 );
             }
@@ -166,7 +166,7 @@ impl Tables {
     }
 
     /// Charges the copy of a source of both rows to both halves, once, where it is written.
-    fn charge_twice(&mut self, f: &Func, sigs: &Signatures, one: &Inst, other: &Inst, root: u32) {
+    fn charge_twice(&mut self, f: &Func, sigs: &Signatures, one: &Inst, other: &Inst, rot: u32) {
         reads_of(sigs, one, &mut self.a);
         reads_of(sigs, other, &mut self.b);
         for k in 0..self.a.len {
@@ -181,7 +181,7 @@ impl Tables {
                     {
                         put(&mut self.charged, x.n as usize, true);
                         let cost = weight(read(&self.depths, x.n as usize, 0));
-                        self.gain(root, 0i64.saturating_sub(moves_cost(cost)));
+                        self.gain(rot, 0i64.saturating_sub(moves_cost(cost)));
                     }
                 }
             }
@@ -237,8 +237,8 @@ impl Tables {
         } = at_row(f, row)
         {
             if self.are_halves(first, src) {
-                let root = self.root(first.n);
-                self.gain(root, times.saturating_mul(ACROSS));
+                let rot = self.rot(first.n);
+                self.gain(rot, times.saturating_mul(ACROSS));
             }
         }
     }
@@ -268,20 +268,20 @@ impl Tables {
                     Role::First { .. } => {}
                     Role::Lent => self.credit_lent(f, i, times),
                     Role::Second { first, how } => {
-                        let root = self.tie(sigs, &at_row(f, first as usize), &at_row(f, i));
+                        let rot = self.tie(sigs, &at_row(f, first as usize), &at_row(f, i));
                         let gain = match how {
                             How::Swapped => self.gain_of(f, sigs, i, first as usize, how),
                             _ => self.gain_of(f, sigs, first as usize, i, how),
                         };
-                        let root = self.root(root);
-                        self.gain(root, times.saturating_mul(gain));
+                        let rot = self.rot(rot);
+                        self.gain(rot, times.saturating_mul(gain));
                         if let How::Same | How::Swapped = how {
                             self.charge_twice(
                                 f,
                                 sigs,
                                 &at_row(f, first as usize),
                                 &at_row(f, i),
-                                root,
+                                rot,
                             );
                         }
                     }
@@ -296,8 +296,8 @@ impl Tables {
         for j in 0..f.ninsts {
             if let Role::Second { first, .. } = read(&self.roles, j, Role::Single) {
                 let tied = self.tie(sigs, &at_row(f, first as usize), &at_row(f, j));
-                let root = self.root(tied);
-                if read(&self.gains, root as usize, 0) <= 0 {
+                let rot = self.rot(tied);
+                if read(&self.gains, rot as usize, 0) <= 0 {
                     put(&mut self.roles, j, Role::Single);
                     put(&mut self.roles, first as usize, Role::Single);
                 }
@@ -305,8 +305,8 @@ impl Tables {
         }
         for r in 0..f.nxmms {
             if let Seat::Low { high } = read(&self.check.seats.of, r as usize, Seat::New) {
-                let root = self.root(r);
-                if read(&self.gains, root as usize, 0) <= 0 {
+                let rot = self.rot(r);
+                if read(&self.gains, rot as usize, 0) <= 0 {
                     put(&mut self.check.seats.of, r as usize, Seat::Alone);
                     put(&mut self.check.seats.of, high as usize, Seat::Alone);
                 }

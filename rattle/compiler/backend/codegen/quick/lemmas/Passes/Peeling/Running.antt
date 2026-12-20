@@ -15,7 +15,7 @@ from Rattle.flat.specs.Lemmas.Passes.Peeling.Places use
 from Rattle.flat.specs.Lemmas.Passes.Peeling.Shape use is_shaped, mentions_less, operand_is_low
 from Rattle.flat.specs.Passes.Peeling use Peels, is_aimed
 from Rattle.flat_ir.specs.Lemmas.Equations use
-    label_step, loop_step, move_is_step, move_of_step, nothing_step
+    label_step, lop_step, move_is_step, move_of_step, nothing_step
 from Rattle.flat_ir.specs.Lemmas.Positions use op_found
 from Rattle.flat_ir.specs.Meaning use
     Move, State, forbidden, is_empty, meaning, move, only, onward, step
@@ -34,10 +34,10 @@ from Rattle.flat_stages.specs.Building use IsSound, falls_through
 from Rattle.flat_stages.specs.Stages use Improves
 from Rattle.flat_sweeping.specs.Lemmas.Matching use HasArrived, Match
 from Rattle.wide_run.specs.Run use ◌⊑◌
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -51,31 +51,31 @@ mod _ {program : Program} (shaped : IsShaped program) (placement : Placement) (s
     (now : State) where
   not_yet : (index : ℕ)
       → IsSound program placement symbol now
-      → ¬ (kind_at program now.position ≡ Kind.Loop) × (now.position ≤ index)
+      → ¬ (kind_at program now.position ≡ Kind.Lop) × (now.position ≤ index)
       → now.values index ≡ none
-  not_yet index sound (no_loop, late) = by (now.values index) refl
+  not_yet index sound (no_lop, late) = by (now.values index) refl
     where
       by : (found : Option Word) → now.values index ≡ found → now.values index ≡ none
       by none same = same
       by (some word) same = absurd (
           omega only
-            (are_before program placement symbol shaped now sound no_loop index word same, late))
+            (are_before program placement symbol shaped now sound no_lop index word same, late))
 
-  after_loop : (later : State)
-      → kind_at program now.position ≡ Kind.Loop
+  after_lop : (later : State)
+      → kind_at program now.position ≡ Kind.Lop
       → Changes program placement symbol now later
       → later.position ≡ suc now.position
-  after_loop _ kind (Stepping.waits never _ _) = absurd (cc only (rw kind at never))
-  after_loop _ _ (Stepping.passes _ place _) = place
-  after_loop _ kind (Stepping.jumps never _ _) = absurd (grind_qf only (never, kind))
-  after_loop _ kind (Stepping.ends never _ _) = absurd (cc only (never.0, kind))
-  after_loop _ _ (Stepping.gives place _) = place
-  after_loop _ _ (Stepping.sets place _) = place
-  after_loop _ _ (Stepping.loops place _) = place
+  after_lop _ kind (Stepping.waits never _ _) = absurd (cc only (rw kind at never))
+  after_lop _ _ (Stepping.passes _ place _) = place
+  after_lop _ kind (Stepping.jumps never _ _) = absurd (grind_qf only (never, kind))
+  after_lop _ kind (Stepping.ends never _ _) = absurd (cc only (never.0, kind))
+  after_lop _ _ (Stepping.gives place _) = place
+  after_lop _ _ (Stepping.sets place _) = place
+  after_lop _ _ (Stepping.lops place _) = place
 
-  -- A run comes to the end of a loop only by falling there.
+  -- A run comes to the end of a lop only by falling there.
   falls_to_end : (later : State)
-      → kind_at program later.position ≡ Kind.EndLoop
+      → kind_at program later.position ≡ Kind.EndLop
       → ¬ (later.position ≡ now.position) × (later.position < length program.ops)
       → Changes program placement symbol now later
       → (later.position ≡ suc now.position) × (falls_through (op_at program now.position) ≡ true)
@@ -86,14 +86,14 @@ mod _ {program : Program} (shaped : IsShaped program) (placement : Placement) (s
   falls_to_end _ _ moved (Stepping.ends _ place _) = absurd (omega only (moved.1, place))
   falls_to_end _ _ _ (Stepping.gives place one) = (place, grind_qf only one.gives_value)
   falls_to_end _ _ _ (Stepping.sets place one) = (place, rw one.is_set refl)
-  falls_to_end _ _ _ (Stepping.loops place one) = (place, rw one.is_loop refl)
+  falls_to_end _ _ _ (Stepping.lops place one) = (place, rw one.is_lop refl)
 
 mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placement : Placement)
     (symbol : ℕ → ℕ) where
   abbrev on : ℕ → ℕ
   on = further shaped it
 
-  -- In the first turn, the loop's values keep their numbers.
+  -- In the first turn, the lop's values keep their numbers.
   abbrev near : ℕ → ℕ
   near index = cond (ltb it.end index) (index + it.len) index
 
@@ -224,13 +224,13 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
               agree index (made, seen made) gives)
             λ is_not.
               let late : s.position ≤ index = grind_qf only is_not in
-              let no_loop : ¬ (kind_at old s.position ≡ Kind.Loop) = λ kind.
+              let no_lop : ¬ (kind_at old s.position ≡ Kind.Lop) = λ kind.
                 let here : index ≡ s.position =
-                  omega only (after_loop shaped placement symbol s a kind changes, earlier, late) in
+                  omega only (after_lop shaped placement symbol s a kind changes, earlier, late) in
                 cc only (rw (here, kind) at gives) in
               not_yet fine placement symbol t _ level.also
-                (λ kind. no_loop (sym same_kind ∙ kind), ahead index late)
-              ∙ sym (not_yet shaped placement symbol s index level.sound (no_loop, late))
+                (λ kind. no_lop (sym same_kind ∙ kind), ahead index late)
+              ∙ sym (not_yet shaped placement symbol s index level.sound (no_lop, late))
 
     is_as : (index own c a b : ℕ)
         → IsOperand old (suc index) index
@@ -384,10 +384,10 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
                       (λ has. rw same (near_as op.c (rw has at c))) (λ _. tt)
                       λ is_jump. absurd (grind_qf only (is_jump, is_not))))
 
-      -- ## The loop's first operation
+      -- ## The lop's first operation
 
       mod _ (here : s.position ≡ it.start) (agree : Agree near s t) where
-        kind : op.kind ≡ Kind.Loop
+        kind : op.kind ≡ Kind.Lop
         kind = rw here (starts shaped it)
 
         abbrev entered : State
@@ -419,20 +419,20 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
             let same : near index ≡ index = grind_qf only (early, order shaped it) in
             rw made (rw same at (agree index (omega only (early, here), inl early) gives))
 
-        from_loop :
+        from_lop :
             (move old placement s symbol ≡ only old placement s entered
               → s.outgoing ≡ []
               → Goal old new placement symbol Level s t)
             → Goal old new placement symbol Level s t
-        from_loop then = elim (move_is_step old placement s symbol running) [
+        from_lop then = elim (move_is_step old placement s symbol running) [
           | inl stops ↦ inl stops
           | inr found ↦
-              then (some-injective _ _ (sym found.0 ∙ loop_step old placement s symbol op kind))
+              then (some-injective _ _ (sym found.0 ∙ lop_step old placement s symbol op kind))
                 (has_none s.outgoing (rw kind at found.1))
         ]
 
         opens : t.position ≡ s.position → Goal old new placement symbol Level s t
-        opens place = from_loop λ moves quiet.
+        opens place = from_lop λ moves quiet.
             let passes =
               move_of_step new placement t symbol _ (omega only (place, inside, it.size.0)) running
                 (rw quiet refl)
@@ -452,7 +452,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
                       moves)))
 
         turns : t.position ≡ it.end → Goal old new placement symbol Level s t
-        turns place = from_loop λ moves quiet.
+        turns place = from_lop λ moves quiet.
             let ready = onward new placement t in
             let passes =
               move_of_step new placement t symbol _ (omega only (place, order shaped it, it.size.0))
@@ -461,17 +461,17 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
             let sound =
               (rw passes at (stays_sound new placement symbol fine t level.also)) λ _. 0 in
             let there : ready.position ≡ it.start + it.len = omega only (place, it.spans) in
-            let loops =
+            let lops =
               move_of_step new placement ready symbol _
                 (omega only (there, here, inside, it.size.0)) running (rw quiet refl)
-                (loop_step new placement ready symbol _
+                (lop_step new placement ready symbol _
                   (rw (there, moved_op shaped it it.start (omega only)) (starts shaped it))) in
             inr (ready, Building.steps passes Building.stays,
-              rw (moves, loops)
+              rw (moves, lops)
                 λ junk. (junk,
                   already old new placement symbol Level _ _ (
                     enters _
-                      ((rw loops at (stays_sound new placement symbol fine ready sound)) junk)
+                      ((rw lops at (stays_sound new placement symbol fine ready sound)) junk)
                       (refl, refl)
                       (later (omega only (here, place, it.spans)) λ index (earlier, _) gives.
                         let early = made_before index earlier gives in
@@ -479,7 +479,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) (placemen
                         rw (stays shaped it index early, made) (kept index early gives))
                       moves)))
 
-      -- ## The loop, and what comes after it
+      -- ## The lop, and what comes after it
 
       mod _ (late : it.start ≤ s.position) (place : t.position ≡ s.position + it.len)
           (agree : Agree on s t) where

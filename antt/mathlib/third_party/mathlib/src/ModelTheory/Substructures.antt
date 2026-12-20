@@ -216,7 +216,7 @@ mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use s_inf, Countable
 
   pub mod Equiv where
@@ -272,7 +272,7 @@ pub mod FirstOrder where
         inf hs ht = inter hs ht
 
         pub s_inf : {S : Set (Set M)} (hS : (s : Set M) → s ∈ S → ClosedUnder ⦃strLM = strLM⦄ f s)
-            → ClosedUnder ⦃strLM = strLM⦄ f (Root.s_inf S)
+            → ClosedUnder ⦃strLM = strLM⦄ f (Rot.s_inf S)
         unfolding Set ◌∈ᵖ◌
         s_inf hS = fold λ x h. in_all₂ λ t ht. «unfold» (hS t ht) x λ i. h i ⬝ t ⬝ ht
 
@@ -537,11 +537,11 @@ pub mod FirstOrder where
             let S : Substructure L M = record {
               carrier = Set.range (Term.realize λ (a : Subtype λ (x : M). x ∈ᵖ s). a.0);
               fun_mem' = in_all₄ λ n f x hx.
-                  in_ex (Language-Term.func f λ i. Classical.choose (hx ⬝ i)) (
+                  in_ex (Language-Term.func f λ i. Classical.chose (hx ⬝ i)) (
                     in_eq (
                       ap (Structure-fun_map {L = L} f) (
                         fun_ext λ j. out_eq (
-                          Classical.choose_spec {p = λ y. Term.realize (λ a. a.0) y ≡ᵖ x j}
+                          Classical.chose_spec {p = λ y. Term.realize (λ a. a.0) y ≡ᵖ x j}
                             (dec (hx ⬝ j))))));
             } in
             (SetLike.ext'_iff {B = M} {q = S}).0 (
@@ -648,8 +648,8 @@ pub mod Set where
     pub Substructure-closure {ℓ κ μ} :
         (L : FirstOrder.Language {ℓ, κ}) {M : Type μ} ⦃cM : Coded M⦄
         ⦃strLM : FirstOrder.Language.Structure L M⦄ {s : Set M}
-        ⦃cntL : Root.Countable (Sigma λ (l : ℕ). (L.Functions l).carrier)⦄ (h : Countable s)
-        → Root.Countable (↥ ((FirstOrder.Language.Substructure.closure L).to_fun s))
+        ⦃cntL : Rot.Countable (Sigma λ (l : ℕ). (L.Functions l).carrier)⦄ (h : Countable s)
+        → Rot.Countable (↥ ((FirstOrder.Language.Substructure.closure L).to_fun s))
     Substructure-closure L h =
         let instance c = to_subtype h in
         Cardinal.mk-le-aleph0_iff.0 (Cardinal.lift-le-aleph0.0 (
@@ -745,12 +745,12 @@ pub mod FirstOrder where
                       λ n f. ClosedUnder.fold λ g hC. Set.mem-of_pred.1 (
                         obtain
                           (Directed.Finite-le hS
-                            λ (j : Fin n). Classical.choose (Set.mem-of_pred.0 (hC j)))
+                            λ (j : Fin n). Classical.chose (Set.mem-of_pred.0 (hC j)))
                           λ i hi. in_ex i (
                             ClosedUnder.unfold (fun-mem (S i) f) g λ j. dec (
                               hi j
                               ⬝ g j
-                              ⬝ Classical.choose_spec {p = λ k. g j ∈ᵖ S k}
+                              ⬝ Classical.chose_spec {p = λ k. g j ∈ᵖ S k}
                                   (dec (Set.mem-of_pred.0 (hC j))))))) in
                 simp (closure-i_union, closure-eq) at t,
               λ h. obtain h λ i hi. dec ((le-i_sup S i) ⬝ x ⬝ hi))
@@ -827,14 +827,14 @@ pub mod FirstOrder where
           fun_mem' =
               unfold Set Set.image SetLike.coe ◌∈ᵖ◌ in
               in_all₂ λ n f. ClosedUnder.fold λ x hx.
-                in_ex (Structure-fun_map {L = L} f λ i. Classical.choose (hx i)) (
+                in_ex (Structure-fun_map {L = L} f λ i. Classical.chose (hx i)) (
                   in_and
-                    (ClosedUnder.unfold (fun-mem S f) (λ i. Classical.choose (hx i))
-                      λ i. Classical.choose_spec (hx i) ⬝₀)
+                    (ClosedUnder.unfold (fun-mem S f) (λ i. Classical.chose (hx i))
+                      λ i. Classical.chose_spec (hx i) ⬝₀)
                     (in_eq (
                       Hom.map-fun φ f _
                       ∙ ap (Structure-fun_map {L = L} f)
-                          (fun_ext λ i. out_eq (Classical.choose_spec (hx i) ⬝₁)))));
+                          (fun_ext λ i. out_eq (Classical.chose_spec (hx i) ⬝₁)))));
         }
 
         pub coe-map : (φ : M →ᴸ⟨ L ⟩ N) (S : Substructure L M) → ⟦ map φ S ⟧ ≡ ⟦ φ ⟧ '' ⟦ S ⟧
@@ -1509,18 +1509,18 @@ pub mod FirstOrder where
               λ x. in_ex x.0 (in_and x.1 (in_eq (th x.0 ∙ sym (dom_restrict_apply f s x)))) in
           record {
             to_equiv =
-                Root.Equiv.mk ⟦ c ⟧ (λ n. (Classical.choose n.1, (Classical.choose_spec n.1) ⬝₀))
+                Rot.Equiv.mk ⟦ c ⟧ (λ n. (Classical.chose n.1, (Classical.chose_spec n.1) ⬝₀))
                   (in_all λ x. in_eq (Subtype.ext (
                       Injective.unfold (injective f) _ _ (
                         sym (th _)
-                        ∙ out_eq ((Classical.choose_spec (⟦ c ⟧ x).1) ⬝₁)
+                        ∙ out_eq ((Classical.chose_spec (⟦ c ⟧ x).1) ⬝₁)
                         ∙ cod_restrict_apply ⦃strLM = _⦄ _ _ x
                         ∙ dom_restrict_apply f s x))))
                   (in_all λ n. in_eq (Subtype.ext (
                       cod_restrict_apply ⦃strLM = _⦄ _ _ _
                       ∙ dom_restrict_apply f s _
                       ∙ sym (th _)
-                      ∙ out_eq ((Classical.choose_spec n.1) ⬝₁))));
+                      ∙ out_eq ((Classical.chose_spec n.1) ⬝₁))));
             map_fun'' = in_all₃ λ n g x. in_eq (
                 map-fun ⦃strLM = Substructure.induced_structure⦄
                   ⦃strLN = Substructure.induced_structure⦄ c g x);
@@ -1540,17 +1540,17 @@ pub mod FirstOrder where
           {M : Type μ} ⦃cM : Coded M⦄ {N : Type ν} ⦃cN : Coded N⦄ {L : Language {ℓ, κ}}
           ⦃strLM : Structure L M⦄ ⦃strLN : Structure L N⦄ (f : M ↪ᴸ⟨ L ⟩ N)
           → M ≃ᴸ⟨ L ⟩ ↥ (Hom.range (to_hom f))
-      unfolding Classical.choose DFunLike.coe cod_restrict Hom.cod_restrict Hom.range
+      unfolding Classical.chose DFunLike.coe cod_restrict Hom.cod_restrict Hom.range
           Substructure.copy to_hom HomClass.to_hom Set Set.range SetLike.coe ◌∈ᵖ◌
       equiv_range f =
           let c = cod_restrict (Hom.range (to_hom f)) f (Hom.mem-range_self (to_hom f)) in
           record {
             to_equiv =
-                Root.Equiv.mk ⟦ c ⟧ (λ n. Classical.choose n.1)
+                Rot.Equiv.mk ⟦ c ⟧ (λ n. Classical.chose n.1)
                   (in_all λ m. in_eq (
                     Injective.unfold (injective f) _ _
-                      (out_eq (Classical.choose_spec (⟦ c ⟧ m).1))))
-                  (in_all λ n. in_eq (Subtype.ext (out_eq (Classical.choose_spec n.1))));
+                      (out_eq (Classical.chose_spec (⟦ c ⟧ m).1))))
+                  (in_all λ n. in_eq (Subtype.ext (out_eq (Classical.chose_spec n.1))));
             map_fun'' = c.map_fun'';
             map_rel'' = c.map_rel'';
           }

@@ -3,15 +3,15 @@
 module
 
 public import X86.Exec.EarlyReads
-public import X86.Proofs.Paging
+public import X86.Profs.Paging
 
 /-! The paging rules for guests: monotone in the profile, and equal to their interpreter. -/
 
 @[expose] public section
 namespace X86.GuestTlb
 
-variable {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bool} {r : Paging} {g g' : GuestTlb}
-  {site : GuestUse} {t t' : Tlb} {x : GuestAccess} {l : Lookup} {m : MemEvent} {e : Option MemEvent} {a : Translation}
+variable {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bol} {r : Paging} {g g' : GuestTlb}
+  {site : GuestUse} {t t' : Tlb} {x : GuestAccess} {l : Lokup} {m : MemEvent} {e : Option MemEvent} {a : Translation}
 
 theorem Resolve.mono (le : p.Le q) (h : Resolve p cpu isRam r g site x e a) :
     Resolve q cpu isRam r g site x e a := by
@@ -20,7 +20,7 @@ theorem Resolve.mono (le : p.Le q) (h : Resolve p cpu isRam r g site x e a) :
   | beyond _ h1 h2 => exact .beyond _ h1 h2
   | misplacedTable _ _ h1 h2 h3 => exact .misplacedTable _ _ h1 h2 h3
   | hit _ _ h1 h2 h3 =>
-    exact .hit _ _ h1 h2 (Bool.or_eq_true_iff.2 ((Bool.or_eq_true_iff.1 h3).imp_right (le _ _)))
+    exact .hit _ _ h1 h2 (Bol.or_eq_true_iff.2 ((Bol.or_eq_true_iff.1 h3).imp_right (le _ _)))
   | fault _ _ _ _ h1 h2 h3 => exact .fault _ _ _ _ h1 h2 h3
   | stale w _ h0 h1 h2 =>
     exact .stale _ _ (by have := le .spuriousPageFault true; cases h : w.failed <;> simp_all) h1 h2
@@ -46,7 +46,7 @@ theorem Fill.mono (le : p.Le q) (h : Fill p cpu r g m g') : Fill q cpu r g m g' 
   cases h with
   | guest h1 h2 => exact .guest (h1.mono le) h2
   | extend _ _ _ _ h1 h2 h3 => 
-    exact .extend _ _ _ _ h1 h2 (by simpa using (Bool.or_eq_true_iff.1 h3).imp (by simp) (le _ _))
+    exact .extend _ _ _ _ h1 h2 (by simpa using (Bol.or_eq_true_iff.1 h3).imp (by simp) (le _ _))
   | setAccessed _ _ _ _ h1 h2 h3 h4 h5 => exact .setAccessed _ _ _ _ h1 h2 h3 h4 h5
   | tableDirty _ _ h1 h2 h3 => exact .tableDirty _ _ h1 h2 (h3.mono le)
 
@@ -58,7 +58,7 @@ theorem SetDirty.mono {n} (le : p.Le q) (h : SetDirty p cpu r g l n m g') :
   | nested _ h1 h2 => exact .nested _ h1 (h2.mono le)
 
 theorem linear?_some {y} : l.linear? = some y ↔ l = .linear y.1 y.2 := by
-  cases l <;> simp [Lookup.linear?, Prod.ext_iff]
+  cases l <;> simp [Lokup.linear?, Prod.ext_iff]
 
 theorem serves_some {w : NestedWalk} {page} (h : w.serves x = some page) :
     w.result = .page page ∧ w.faultCause x site = none := by
@@ -109,7 +109,7 @@ theorem resolve_iff : Resolve p cpu isRam r g site x e a ↔
     · obtain ⟨w, hw, b, h, rfl, rfl⟩ := h
       have hw := List.mem_of_getElem? hw
       unfold consult at h
-      split at h <;> simp only [provided_some, Bool.not_eq_true', Option.bind_eq_some_iff] at h
+      split at h <;> simp only [provided_some, Bol.not_eq_true', Option.bind_eq_some_iff] at h
       · obtain ⟨h, rfl⟩ := h; exact .stale _ _ h hw ‹_›
       · obtain ⟨h, rfl⟩ := h; exact .misplacedTable _ _ hw ‹_› h
       · obtain ⟨_, h, k, rfl⟩ := h; exact .hit _ _ hw h k
@@ -136,13 +136,13 @@ theorem translate_iff : Translate p cpu isRam r g l e a g' ↔
       obtain ⟨j, hj⟩ := List.getElem?_of_mem h1
       obtain ⟨k, hk⟩ := List.getElem?_of_mem h5
       refine ⟨y, .markRefused j k, ?_⟩
-      simp only [translate, Lookup.linear?, WalkResult.table?, bind, Option.bind_some, *]
+      simp only [translate, Lokup.linear?, WalkResult.table?, bind, Option.bind_some, *]
       rfl
     | pageFault h1 h2 =>
       obtain ⟨y, c, hc⟩ := Tlb.translate_complete h1
       obtain ⟨k, hk⟩ := List.getElem?_of_mem h2
       exact ⟨y, .placed c k,
-        by simp [translate, Lookup.linear?, guardThen, Translation.isPageFault, hc, hk]⟩
+        by simp [translate, Lokup.linear?, guardThen, Translation.isPageFault, hc, hk]⟩
     | nested _ h1 h2 h3 =>
       obtain ⟨y, c, hc⟩ := resolve_iff.1 h2
       obtain ⟨k, hk⟩ := List.getElem?_of_mem h1
@@ -178,7 +178,7 @@ theorem dirty_iff : SetNestedDirty p cpu r g x m g' ↔ ∃ y k, setNestedDirty 
   · rintro ⟨y, c, h⟩
     cases c <;> simp only
       [setNestedDirty, bind, Option.bind_eq_some_iff, provided_some, Prod.mk.injEq,
-      WalkResult.table?_some, WalkResult.page?_some, Bool.and_eq_true, Bool.not_eq_true'] at h
+      WalkResult.table?_some, WalkResult.page?_some, Bol.and_eq_true, Bol.not_eq_true'] at h
     · obtain ⟨w, hk, tb, h2, pg, h5, ⟨⟨⟨h3, h4⟩, h6⟩, h7⟩, rfl, rfl⟩ := h
       exact .mark _ _ _ _ (List.mem_of_getElem? hk) h2 h3 h4 h5 h6 h7
     · obtain ⟨_, ho, _, h1, _, hw, _, h2, _, h3, ⟨⟨⟨⟨h4, h5⟩, h6⟩, h7⟩, h8⟩, rfl, rfl⟩ := h
@@ -205,7 +205,7 @@ theorem fill_iff : Fill p cpu r g m g' ↔ ∃ y c, fill p cpu r g y c = some (m
       exact ⟨y, .tableDirty l j k, by simp [fill, provided_some, *]⟩
   · rintro ⟨y, c, h⟩
     cases c <;> simp only [fill, bind, pure, Option.bind_eq_some_iff, provided_some, Prod.mk.injEq,
-      Option.some.injEq, WalkResult.table?_some, Bool.and_eq_true, Bool.not_eq_true'] at h
+      Option.some.injEq, WalkResult.table?_some, Bol.and_eq_true, Bol.not_eq_true'] at h
     · obtain ⟨_, h1, _, h2, rfl, rfl⟩ := h
       exact .guest (Tlb.fill_iff.2 ⟨_, _, h1⟩) (List.mem_of_getElem? h2)
     · obtain ⟨w, hw, tb, h1, h2, rfl, rfl⟩ := h
@@ -224,11 +224,11 @@ theorem mark_iff {n} : SetDirty p cpu r g l n m g' ↔
       obtain ⟨y, c, hc⟩ := Tlb.translate_complete h1
       obtain ⟨k, hk⟩ := List.getElem?_of_mem h2
       exact ⟨y, .guest c k, rfl,
-        by simp [setDirty, Lookup.linear?, guardThen, h3, hc, hk]⟩
+        by simp [setDirty, Lokup.linear?, guardThen, h3, hc, hk]⟩
     | apart h1 h2 =>
       obtain ⟨y, i, j, hc⟩ := Tlb.mark_iff.1 h1
       obtain ⟨k, hk⟩ := List.getElem?_of_mem h2
-      exact ⟨y, .apart i j k, rfl, by simp [setDirty, Lookup.linear?, hc, hk]⟩
+      exact ⟨y, .apart i j k, rfl, by simp [setDirty, Lokup.linear?, hc, hk]⟩
     | nested _ h1 h2 =>
       obtain ⟨y, k, hk⟩ := dirty_iff.1 h2
       obtain ⟨j, hj⟩ := List.getElem?_of_mem h1
@@ -247,8 +247,8 @@ theorem mark_iff {n} : SetDirty p cpu r g l n m g' ↔
 end X86.GuestTlb
 
 namespace X86.Mmu
-variable {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bool} {r : Paging} {u u' : Mmu}
-  {l : Lookup} {m : MemEvent} {e : Option MemEvent} {a : Translation}
+variable {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bol} {r : Paging} {u u' : Mmu}
+  {l : Lokup} {m : MemEvent} {e : Option MemEvent} {a : Translation}
 
 theorem Translate.mono (le : p.Le q) : Translate p cpu isRam r u l e a u' →
     Translate q cpu isRam r u l e a u'
@@ -270,7 +270,7 @@ theorem Translate.bare {la acc} (h : Translate p cpu isRam r u (.linear la acc) 
     ∃ t, Tlb.Translate p cpu isRam r la acc u.tlb e a t ∧ u' = { u with tlb := t } := by
   cases h with
   | host h => exact ⟨_, h, rfl⟩
-  | guest _ i => simp [o, Lookup.linear?] at i
+  | guest _ i => simp [o, Lokup.linear?] at i
 
 theorem Fill.bare (h : Fill p cpu r u m u') (o : r.inGuest = false) :
     ∃ t, Tlb.Fill p cpu r u.tlb m t ∧ u' = { u with tlb := t } := by
@@ -290,14 +290,14 @@ theorem Evict.subset (h : Evict u u') : ∀ w ∈ u'.tlb, w ∈ u.tlb := by
   | _ => exact fun _ => id
 
 theorem entries_bare {la acc b level} (h : (b, level) ∈ u.entries cpu r la acc)
-    (o : r.inGuest = false) : ∃ w ∈ u.tlb.lookup r la, ∃ table, w.result = .table table ∧
+    (o : r.inGuest = false) : ∃ w ∈ u.tlb.lokup r la, ∃ table, w.result = .table table ∧
       b = w.entryAddress table la ∧ level = w.level := by
-  simp only [entries, o, Tlb.entries, Bool.false_eq_true, if_false, List.mem_filterMap] at h
+  simp only [entries, o, Tlb.entries, Bol.false_eq_true, if_false, List.mem_filterMap] at h
   obtain ⟨w, held, h⟩ := h
   split at h <;> cases h
   exact ⟨w, held, _, ‹_›, rfl, rfl⟩
 
-theorem _root_.X86.ReadAhead.Step.mono (le : p.Le q) {la acc old x}
+theorem _rot_.X86.ReadAhead.Step.mono (le : p.Le q) {la acc old x}
     (h : ReadAhead.Step p cpu isRam r la acc u old m u' x) :
     ReadAhead.Step q cpu isRam r la acc u old m u' x := by
   cases h with
@@ -306,7 +306,7 @@ theorem _root_.X86.ReadAhead.Step.mono (le : p.Le q) {la acc old x}
   | dirty _ _ _ h1 h2 => exact .dirty _ _ _ h1 (h2.mono le)
   | read _ _ _ _ _ _ _ h1 h2 h3 => exact .read _ _ _ _ _ _ _ h1 h2 h3
 
-theorem _root_.X86.ReadAhead.step_iff {la acc old x} :
+theorem _rot_.X86.ReadAhead.step_iff {la acc old x} :
     ReadAhead.Step p cpu isRam r la acc u old m u' x ↔
     ∃ c, ReadAhead.step p cpu isRam r la acc u old c = some (m, u', x) := by
   constructor
@@ -332,7 +332,7 @@ theorem _root_.X86.ReadAhead.step_iff {la acc old x} :
       exact ⟨.read k la values missed code, by simp [ReadAhead.step, provided_some, *]⟩
   · rintro ⟨c, h⟩
     cases c <;> simp only [ReadAhead.step, bind, pure, Option.bind_eq_some_iff, provided_some,
-      Prod.mk.injEq, Option.some.injEq, Bool.and_eq_true, Bool.not_eq_true', leb_iff] at h
+      Prod.mk.injEq, Option.some.injEq, Bol.and_eq_true, Bol.not_eq_true', leb_iff] at h
     · obtain ⟨w, hw, rfl, rfl, rfl⟩ := h
       exact .watch _ _ _ (List.mem_of_getElem? hw)
     · obtain ⟨y, h0, z, h1, g, rfl, rfl, rfl⟩ := h
@@ -344,7 +344,7 @@ theorem _root_.X86.ReadAhead.step_iff {la acc old x} :
     · obtain ⟨y, h0, w, hw, h2, rfl, rfl, rfl⟩ := h
       exact .read _ _ _ _ _ _ _ h0 (List.mem_of_getElem? hw) (by simp [h2])
 
-def _root_.X86.MemEvent.paging : MemEvent → Bool
+def _rot_.X86.MemEvent.paging : MemEvent → Bol
   | .walkRead _ _ | .walkUpdate _ => true
   | _ => false
 

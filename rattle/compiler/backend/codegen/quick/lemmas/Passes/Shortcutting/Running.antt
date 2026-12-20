@@ -25,16 +25,16 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Lockstep use by_lockstep
 from Rattle.flat_rules.specs.Lemmas.Moving use gives_up, is_past
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    ends, gives, jumps, loops, move_makes, passes, sets, waits
+    ends, gives, jumps, lops, move_makes, passes, sets, waits
 from Rattle.flat_stages.specs.Building use Slides, stays, steps
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_ahead, lands_on
 from Rattle.wide_run.specs.Run use ◌⊑◌
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -44,7 +44,7 @@ has_none : (list : List (ℕ × Word)) → (is_empty list || false) ≡ true →
 has_none [] _ = refl
 has_none (_ ∷ _) never = absurd (cc only never)
 
-flips : (one other : ℕ) (found : Option Bool) (answer : Bool)
+flips : (one other : ℕ) (found : Option Bol) (answer : Bol)
     → ¬ (other % 2 ≡ one % 2)
     → or_negated one found ≡ some answer
     → or_negated other found ≡ some (not answer)
@@ -60,7 +60,7 @@ flips one other (some holds) _ differ is =
 
 opposite_test :
     (program : Program) (placement : Placement) (s : State) (op : Op) (condition : ℕ)
-    (answer : Bool)
+    (answer : Bol)
     → (condition / 2 ≡ op.x / 2) × ¬ (condition % 2 ≡ op.x % 2)
     → test program placement s op ≡ some answer
     → test program placement s (record op { x = condition }) ≡ some (not answer)
@@ -192,7 +192,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new)
   is_gone drops =
       let same : eqb it.at it.at ≡ true = grind_qf only in rw (it.ops it.at, drops, same)
 
-  follows_branch : {from : ℕ} {instead : Op} {drops : Bool}
+  follows_branch : {from : ℕ} {instead : Op} {drops : Bol}
       → Shortcut old it.at it.to from instead drops
       → drops ≡ true
       → ¬ (from ≡ it.at)
@@ -228,7 +228,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new)
           | inl (ends _ last _) ↦ omega only (last, same, inside)
           | inl (gives place _) ↦ other (omega only (place, same, after))
           | inl (sets place _) ↦ other (omega only (place, same, after))
-          | inl (loops place _) ↦ other (omega only (place, same, after))
+          | inl (lops place _) ↦ other (omega only (place, same, after))
         ]
 
     mod _ (s t : State) (alike : Alike link s (beside s t)) (inside : s.position < length old.ops)
@@ -346,7 +346,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new)
             → is_jump_to (op_at old label).c op ≡ true
             → (it.instead ≡ record op { c = name }) × (it.drops ≡ false)
             → (op.kind ≡ Kind.Jump)
-              ⊎ (op.kind ≡ Kind.Branch) × (answer : Bool) × (test old placement s op ≡ some answer)
+              ⊎ (op.kind ≡ Kind.Branch) × (answer : Bol) × (test old placement s op ≡ some answer)
             → Goal old new placement symbol Level s other
         goes_past label (after, kind) is_jump (instead, keeps) how =
             let is_bound : is_label (op_at old label).c (op_at old label) ≡ true =
@@ -394,7 +394,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new)
                       (rw alike.is_placed stays))
             ]
 
-        turns : (condition : ℕ) (answer : Bool)
+        turns : (condition : ℕ) (answer : Bol)
             → (it.at ≡ suc s.position) × (op.kind ≡ Kind.Branch)
             → is_label op.c (op_at old (suc it.at)) ≡ true
             → (condition / 2 ≡ op.x / 2) × ¬ (condition % 2 ≡ op.x % 2)
@@ -467,14 +467,14 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Shortcuts old new)
           (found : (step old placement s symbol op ≡ some (move old placement s symbol))
             × (is_empty s.outgoing || takes_outgoing op ≡ true))
           (is_here : s.position ≡ it.from) where
-        answer : op.kind ≡ Kind.Branch → (holds : Bool) × (test old placement s op ≡ some holds)
+        answer : op.kind ≡ Kind.Branch → (holds : Bol) × (test old placement s op ≡ some holds)
         answer branch =
             let (holds, tested, _) =
               bind_found (test old placement s op) _
                 (sym (branch_step old placement s symbol op branch) ∙ found.0) in
             (holds, tested)
 
-        by_way : {from : ℕ} {instead : Op} {drops : Bool}
+        by_way : {from : ℕ} {instead : Op} {drops : Bol}
             → Shortcut old it.at it.to from instead drops
             → (s.position ≡ from) × (it.instead ≡ instead) × (it.drops ≡ drops)
             → Goal old new placement symbol Level s other

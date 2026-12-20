@@ -17,10 +17,10 @@ structure Policy where
   /-- How long the store buffer may grow, and how many page walks are kept. -/
   (depth walks : Nat)
   /-- Every choice is 0. -/
-  calm : Bool := false
+  calm : Bol := false
 
 /-- A value for a number that the model leaves open. One that may be a length is kept under 16. -/
-def number (x : UInt64) (bound : Nat) (small : Bool) : Nat :=
+def number (x : UInt64) (bound : Nat) (small : Bol) : Nat :=
   if small || (256 ≤ bound && bound < 4095) then (x % 16).toNat
   else if bound < 2 ^ 30 then (x >>> 2).toNat
   else (List.range (bound.log2 / 64)).foldl (fun v k => v <<< 64 + (mix (x + k.toUInt64)).toNat)
@@ -47,13 +47,13 @@ theorem parse_sound {ram : σ} {a p left y} (h : parse ram a p left = some y) :
 
 variable (policy : Policy) (i : Fin n) (cpu : CpuModel)
 
-@[specialize] def decodeAt (cfg : Config n) (ram : σ) (mode : Mode) (apx : Bool) (a : Nat) :
+@[specialize] def decodeAt (cfg : Config n) (ram : σ) (mode : Mode) (apx : Bol) (a : Nat) :
     Option (Decoded cfg) :=
   match h : parse ram a (decode ⟨cfg.cpu i, mode, apx, false⟩) maxLength with
   | some y => some ⟨i, mode, apx, y.1, y.2, y.1.length, rfl, parse_sound h⟩
   | none => none
 
-@[inline] def Decoded.fits (d : Decoded cfg) (v : View cfg σ) (a : Nat) : Bool :=
+@[inline] def Decoded.fits (d : Decoded cfg) (v : View cfg σ) (a : Nat) : Bol :=
   d.core == i && d.mode == v.regs.mode && d.apx == apxOn v.regs && holds v.ram a d.bytes
 
 /-- Start the model's instruction cycle, which fetches one byte at a time. -/
@@ -61,7 +61,7 @@ variable (policy : Policy) (i : Fin n) (cpu : CpuModel)
   { v with status := .running .instruction (x86Isa cpu v.regs .instruction) }
 
 /-- Run the instruction at physical address `a` if the memo has it, or else decode it. -/
-@[inline] def View.startAt (v : View cfg σ) (a : Nat) (mapped : Nat → Bool) : View cfg σ :=
+@[inline] def View.startAt (v : View cfg σ) (a : Nat) (mapped : Nat → Bol) : View cfg σ :=
   let place := (a + i.val * 40503) % v.memo.size
   match (v.memo.getD place none).filter (·.fits i v a) with
   | some d =>
@@ -76,10 +76,10 @@ variable (policy : Policy) (i : Fin n) (cpu : CpuModel)
 
 /-- The processor can take an event before its next instruction. The first test only saves
 time. -/
-@[inline] def interrupted (c : Processor) : Bool :=
+@[inline] def interrupted (c : Processor) : Bol :=
   let a := c.apic
   (a.irr != 0#256 || a.extIntPending.isSome || a.priorityRaced || a.nmiPending || a.initPending ||
-    a.doorbell || c.regs.cr4.uintr) &&
+    a.dorbell || c.regs.cr4.uintr) &&
     (c.nmiOrInitReady || c.interruptReady || (c.regs.takesUser a && c.regs.uintr.pending))
 
 /-- `interrupted` is true whenever the processor may take an event between instructions. -/
@@ -183,7 +183,7 @@ def marked (copies : List Prefetched) (kind : StoreKind) (loc : Unit → Loc) : 
 /-- Also returns the fuel left. The view is passed by parts so that it is not allocated. -/
 @[specialize] def burst (regs : Regs) (status : Status) (tlb : Tlb) (apic : Apic) (guest : GuestTlb) (ram : σ)
     (queue : List Slot) (copies : List Prefetched) (memo : Memo cfg) (retired : UInt64)
-    (small blocked : Bool)
+    (small blocked : Bol)
     (seed : UInt64) : (fuel : Nat) → View cfg σ × Nat
   | 0 => (⟨regs, status, tlb, apic, guest, ram, queue, copies, memo, retired, small, blocked⟩, 0)
   | fuel + 1 =>
@@ -211,14 +211,14 @@ theorem Next.startAt {a mapped} (ready : v.status = .ready)
   next d hit =>
     split
     case isFalse => exact .startSlowly ready
-    rename_i room
+    rename_i rom
     have fits := (Option.filter_eq_some_iff.1 hit).2
     have fed := d.fed
-    simp only [Decoded.fits, d.counted, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at *
+    simp only [Decoded.fits, d.counted, Bol.and_eq_true, beq_iff_eq, decide_eq_true_eq] at *
     rw [fits.1.1.1, fits.1.1.2, fits.1.2] at fed
     exact .trans (.startSlowly ready) (isa_leads ok.1.1 fed (fetches
-      ⟨Nat.le_refl _, Nat.le_refl _⟩ (maps _ room.1.1 room.1.2) ok.1.2 fits.2 room.1.1)
-      (reads room.2) ok.2
+      ⟨Nat.le_refl _, Nat.le_refl _⟩ (maps _ rom.1.1 rom.1.2) ok.1.2 fits.2 rom.1.1)
+      (reads rom.2) ok.2
       fun _ _ => .alone (.answer rfl .readApic) rfl).next
   next =>
     split
@@ -236,8 +236,8 @@ theorem Next.start (ready : v.status = .ready) : Next s i v (v.start i (cfg.cpu 
   next found =>
     split
     next mapped =>
-      exact .startAt ready ok fun _ room frame =>
-        (held_sound found).maps mapped room (of_decide_eq_true frame)
+      exact .startAt ready ok fun _ rom frame =>
+        (held_sound found).maps mapped rom (of_decide_eq_true frame)
     next => exact .startSlowly ready
   next =>
     split
@@ -270,7 +270,7 @@ theorem Next.answer {seed entry q k} (asking : v.status = .running entry (.ask q
       next => exact .fill
   · split
     next h =>
-      have ⟨keeps, h⟩ := Bool.and_eq_true_iff.1 h
+      have ⟨keeps, h⟩ := Bol.and_eq_true_iff.1 h
       exact quiet (quiet_fetch (settled_keeps keeps) fun x m =>
         ⟨x, 1, List.all_eq_true.1 h x m, Nat.le_refl _, Nat.lt_succ_self _⟩)
     next => exact .refl
@@ -302,7 +302,7 @@ theorem Next.answer {seed entry q k} (asking : v.status = .running entry (.ask q
       · rw [Loc.oldBytes_change]
         exact (Contents.holds_place rfl).2 ((Ram.read_eq ..).trans (by rw [isRun_eq run]; rfl))
       · simp only [View.memory, Memory.land, Memory.overwrite, Memory.noteWrites,
-          Memory.setPrefetched, Agent.isProcessor, BEq.rfl, Bool.and_self, if_true, set_set,
+          Memory.setPrefetched, Agent.isProcessor, BEq.rfl, Bol.and_self, if_true, set_set,
           get_set_self, marked_eq, Ram.write_eq, Loc.newBytes_change]
         simp [RmwKind.noticed, Loc.change, Function.comp_def]
     next => exact .refl

@@ -3,7 +3,7 @@
 
 //! Impls of `Copy`. Each gets `uses`, for a goal that needs it.
 //!
-//! The logic proves it of a type that is just its fields, and `proofs` gives that to the link. For a
+//! The logic proves it of a type that is just its fields, and `profs` gives that to the link. For a
 //! type with an `impl Owns`, `law` says what the impl claims, and its crate has to prove that.
 //!
 //! Other crates can't see a type's private fields. So its impl of `Copy` also gets `held` and
@@ -21,7 +21,7 @@ use quote::cite;
 use std::collections::{BTreeMap, BTreeSet};
 use types::{
     DataRef, Head, HeadRef, ImplRef, ItemKind, ItemRef, KindRef, LangItem, Origin, PartRef,
-    ProofView, TraitRef, TypeRef,
+    ProfView, TraitRef, TypeRef,
 };
 use walk::Preorder;
 
@@ -45,16 +45,16 @@ pub fn copied_type<'a>(item: ItemRef<'a>) -> Option<DataRef<'a>> {
 }
 
 /// Whether this is an impl of `Copy` that has a `law`.
-pub fn has_marker_law(item: ItemRef<'_>) -> bool {
+pub fn has_marker_law(item: ItemRef<'_>) -> bol {
     let Some(ty) = copied_type(item) else {
         return false;
     };
 
-    ty.get().proof_view() == ProofView::Custom && built_in(ty.item().lang()).is_none()
+    ty.get().prof_view() == ProfView::Custom && built_in(ty.item().lang()).is_none()
 }
 
 /// Whether this is an impl of `Copy` that has `held`.
-pub fn has_held_types(item: ItemRef<'_>) -> bool {
+pub fn has_held_types(item: ItemRef<'_>) -> bol {
     let Some(ty) = copied_type(item) else {
         return false;
     };
@@ -69,11 +69,11 @@ pub fn has_held_types(item: ItemRef<'_>) -> bool {
     has_private_field && ty.item().is_public() && is_its_fields(ty)
 }
 
-pub(crate) fn is_its_fields(ty: DataRef<'_>) -> bool {
-    ty.get().proof_view() != ProofView::Custom && built_in(ty.item().lang()).is_none()
+pub(crate) fn is_its_fields(ty: DataRef<'_>) -> bol {
+    ty.get().prof_view() != ProfView::Custom && built_in(ty.item().lang()).is_none()
 }
 
-pub(crate) fn is_written(item: ItemRef<'_>) -> bool {
+pub(crate) fn is_written(item: ItemRef<'_>) -> bol {
     matches!(item.get().kind(), ItemKind::Impl(it) if it.origin() == Origin::Written)
 }
 
@@ -97,7 +97,7 @@ pub(crate) fn state_marker(written: &Written<'_>, stated: &mut Stated) {
     {
         define_law(written, *it, ty, stated)
     } else {
-        define_proofs(written, ty, is_stated, stated)
+        define_profs(written, ty, is_stated, stated)
     };
     written.define(
         stated,
@@ -187,27 +187,27 @@ fn with_type(data_type: Term, others: Term) -> Term {
 }
 
 /// Returns the impl's uses.
-fn define_proofs(
+fn define_profs(
     written: &Written<'_>,
     ty: DataRef<'_>,
-    is_stated: bool,
+    is_stated: bol,
     stated: &mut Stated,
 ) -> Term {
-    let mut proofs = Vec::new();
+    let mut profs = Vec::new();
     if is_stated && is_its_fields(ty) {
         let data_type = Library::Contracts.cite(ty.item(), "type");
-        proofs.push(logic("proved_copy").apply(data_type.apply(logic("no_layout"))));
+        profs.push(logic("proved_copy").apply(data_type.apply(logic("no_layout"))));
     }
 
     written.define(
         stated,
         Library::Contracts,
-        "proofs",
+        "profs",
         Named::new(),
-        logic("CopyProofs"),
-        list(proofs),
+        logic("CopyProfs"),
+        list(profs),
     );
-    logic("copy_uses").apply(Library::Contracts.cite(written.item, "proofs"))
+    logic("copy_uses").apply(Library::Contracts.cite(written.item, "profs"))
 }
 
 /// Returns the impl's uses.
@@ -287,7 +287,7 @@ pub fn bounded_arguments(implementation: ImplRef<'_>, lang: LangItem) -> Vec<usi
     positions
 }
 
-pub(crate) fn is_bounded(item: ItemRef<'_>, index: u32, lang: LangItem) -> bool {
+pub(crate) fn is_bounded(item: ItemRef<'_>, index: u32, lang: LangItem) -> bol {
     for bound in bounds_of(item) {
         if is_bound_on(bound, index, lang) {
             return true;
@@ -297,7 +297,7 @@ pub(crate) fn is_bounded(item: ItemRef<'_>, index: u32, lang: LangItem) -> bool 
 }
 
 /// Whether one of an item's bounds says that its parameter `index` has this trait.
-fn is_bound_on(bound: TypeRef<'_>, index: u32, lang: LangItem) -> bool {
+fn is_bound_on(bound: TypeRef<'_>, index: u32, lang: LangItem) -> bol {
     trait_on(bound, index).is_some_and(|of| implies(of, lang))
 }
 
@@ -310,7 +310,7 @@ fn trait_on<'a>(bound: TypeRef<'a>, index: u32) -> Option<TraitRef<'a>> {
 }
 
 /// Whether a trait is this one, or has it among its supertraits or theirs.
-pub(crate) fn implies(of: TraitRef<'_>, lang: LangItem) -> bool {
+pub(crate) fn implies(of: TraitRef<'_>, lang: LangItem) -> bol {
     let mut walk = Preorder::new(of);
     while let Some(of) = walk.next() {
         if of.item().lang() == Some(lang) {

@@ -9,7 +9,7 @@
 --
 -- ## Main declarations
 --
--- * `Fintype α`:  Class saying that a type is finite. It takes as fields a `Finset` and a proof
+-- * `Fintype α`:  Class saying that a type is finite. It takes as fields a `Finset` and a prof
 --   that all terms of type `α` are in it.
 -- * `Finset.univ`: The finset of all elements of a fintype.
 --
@@ -73,16 +73,16 @@ use mathlib.Order.Defs.Prop.Pi
 from mathlib.Order.Lex use Lex
 from mathlib.Order.OrderDual use OrderDual, ◌ᵒᵈ
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Le, Lt, Ordering, Subtype, codes, congr_arg, decode, enc, enc_iff, eq-true,
+    Bol, Coded, El, Le, Lt, Ordering, Subtype, codes, congr_arg, decode, enc, enc_iff, eq-true,
     eqv, false, funext_iff, iff_by, in_all, in_eq, insert, law, logic, of_eq-true, or_inl, or_inr,
     out_iff, refl, subst, sym, true, witness₂, Ω, ↔_symm, ∀ᵖ, ∃ᵖ, ⊤ᵖ, ¬ᵖ◌, ↥◌, ◌<ᵖ◌, ◌→ᵖ◌, ◌↔◌,
     ◌∈ᵖ◌, ◌∈◌, ◌∧ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌⬝◌, ⟦◌⟧, ｛◌｝
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.Equiv use ◌≃◌
 use std.Logic.Iff
-pub mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use true-eq-false
-  pub from mathlib.Core.Prelude.Bool use Reflects
+pub mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use true-eq-false
+  pub from mathlib.Core.Prelude.Bol use Reflects
 pub mod Finset where
   pub from mathlib.Data.Finset.Defs.Finset use
       coded, coe_inj, decidable_dforall_finset, decidable_exists_and_finset_coe, ext_iff, mem-mk,
@@ -119,11 +119,11 @@ mod Set where
 -- `Fintype α` means that `α` is finite, i.e. there are only
 -- finitely many distinct elements of type `α`. The evidence of this
 -- is a finset `elems` (a list up to permutation without duplicates),
--- together with a proof that everything of type `α` is in the list.
+-- together with a prof that everything of type `α` is in the list.
 pub record Fintype {ℓ} (α : Type ℓ) : Type ℓ where
   -- The `Finset` containing all elements of a `Fintype`
   pub elems : Finset α
-  -- A proof that `elems` contains every element of the type
+  -- A prof that `elems` contains every element of the type
   pub complete' : (x : α) → x ∈ elems
 
 pub mod Fintype where
@@ -268,7 +268,7 @@ pub mod Fintype where
       decidable_exists_fintype-exists_univ_iff = simp (Finset.mem-univ, decode, logic) tt
 
       pub decidable_exists_fintype-reflects_decide : ⦃dp : DecidablePred p⦄
-          → Bool.Reflects
+          → Bol.Reflects
               (decide (∃ᵖ λ (a : α). a ∈ᵖ ⟦ Finset.univ {α = α} ⟧ ∧ᵖ p a))
               (∃ᵖ λ (a : α). a ∈ᵖ Finset.univ {α = α} ∧ᵖ p a)
       unfolding ◌∈ᵖ◌
@@ -479,32 +479,32 @@ pub from Fintype use
     decidable_rel_cov_by as Fintype-decidable_rel_cov_by, subsingleton as Fintype-subsingleton,
     fast_subsingleton as Fintype-fast_subsingleton
 
-pub mod Bool where
-  pub fintype-nodup : Multiset.Nodup (insert true (｛ false ｝⟨ Multiset Bool ⟩))
+pub mod Bol where
+  pub fintype-nodup : Multiset.Nodup (insert true (｛ false ｝⟨ Multiset Bol ⟩))
   fintype-nodup = of_eq-true (
       simp (Multiset.nodup-consᵖ {a = true}, Multiset.mem-singletonᵖ, true-eq-false,
         not-false-eq-true, Multiset.Nodup.singletonᵖ false, and_self ⊤ᵖ))
 
-  pub fintype-complete : (x : Bool)
+  pub fintype-complete : (x : Bol)
       → x ∈ Finset.mk
-          (insert true (｛ false ｝⟨ Multiset Bool ⟩))
+          (insert true (｛ false ｝⟨ Multiset Bol ⟩))
           unfold law in
             of_eq-true (
-              simp (Multiset.nodup-consᵖ {a = true} {s = ｛ false ｝⟨ Multiset Bool ⟩},
-                Multiset.mem-singletonᵖ {α = Bool} {a = false} {b = true}, true-eq-false,
-                not-false-eq-true, Multiset.Nodup.singletonᵖ {α = Bool} false, and_self ⊤ᵖ))
+              simp (Multiset.nodup-consᵖ {a = true} {s = ｛ false ｝⟨ Multiset Bol ⟩},
+                Multiset.mem-singletonᵖ {α = Bol} {a = false} {b = true}, true-eq-false,
+                not-false-eq-true, Multiset.Nodup.singletonᵖ {α = Bol} false, and_self ⊤ᵖ))
   fintype-complete = elim [
     | false ↦ Finset.mem-mk.1 (Multiset.mem-cons.1 (or_inr (Multiset.mem-singleton.1 refl)))
     | true ↦ Finset.mem-mk.1 (Multiset.mem-cons.1 (or_inl refl))
   ]
 
-  instance abbrev pub fintype : Fintype Bool
+  instance abbrev pub fintype : Fintype Bol
   fintype = record {
-    elems = record { val = insert true (｛◌｝⟨◌⟩ false (Multiset Bool)); nodup' = fintype-nodup };
+    elems = record { val = insert true (｛◌｝⟨◌⟩ false (Multiset Bol)); nodup' = fintype-nodup };
     complete' = fintype-complete;
   }
 
-pub from Bool use fintype as Bool-fintype
+pub from Bol use fintype as Bol-fintype
 
 pub mod Ordering where
   instance abbrev pub fintype : Fintype Ordering

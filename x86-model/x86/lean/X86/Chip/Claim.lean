@@ -22,7 +22,7 @@ profile are true of it, and a state `s` of it.
   that have since changed.
 - `s` holds the registers, hidden ones included, each `Status`, the interrupt controllers, clocks,
   platform registers and memory.
-- `s` holds what is still pending: buffered stores, interrupt messages, shootdowns, walks that are
+- `s` holds what is still pending: buffered stores, interrupt messages, shotdowns, walks that are
   cached, failed or under way, and code and data read early.
 
 **Then** some run of `x86 cfg` from `s` matches the system.
@@ -48,7 +48,7 @@ VMX instruction counts as stuck.
 
 **What a system does not show.** Some of `s` records history, such as `xrstorInfo`, or an outcome
 that the model settles before a chip does, such as the pieces of a buffered store. The claim is only
-that some values make it true, so a proof must cover all. docs/CLAIM.md lists these under Start.
+that some values make it true, so a prof must cover all. docs/CLAIM.md lists these under Start.
 
 **Empty caches.** docs/CLAIM.md says under Statement when the claim also holds with a processor's
 caches and buffer empty.
@@ -58,7 +58,7 @@ tested.
 
 **Profiles.** The profile may be the least (`Config.Exact`). A result that it frees need not match
 `CpuModel.result`. `Evidence` says what the claim rests on, and any family it names is the true one;
-`withCurrentCode`, `withExactTraps`, `withOrderedShootdowns` and `withOrderedStartup` assume
+`withCurrentCode`, `withExactTraps`, `withOrderedShotdowns` and `withOrderedStartup` assume
 more. -/
 
 @[expose] public section
@@ -75,7 +75,7 @@ inductive Evidence
 
 /-- The processor has the vendor, the `chipFeatures` and a signature of the family. Under a
 hypervisor, which may misreport it, the signature is not checked. -/
-def CpuModel.fits (c : CpuModel) : Evidence → Bool
+def CpuModel.fits (c : CpuModel) : Evidence → Bol
   | .manual => true
   | .measured family =>
     c.vendor.chips.contains family && c.vendor.chipFeatures.all c.has
@@ -107,13 +107,13 @@ structure Config.Valid {n : Nat} (cfg : Config n) (e : Evidence) : Prop where
   /-- Above the last leaf CPUID may return any value, so the table has zeros there. -/
   nothingBeyondLastLeaf : ∀ i leaf subleaf reg, (cfg.cpu i).lastLeaf leaf < leaf →
     ((cfg.cpu i).cpuid leaf subleaf).get reg = 0#32
-  /-- The parts of a save area have room for their state, lie apart and stay below 64 KiB. -/
+  /-- The parts of a save area have rom for their state, lie apart and stay below 64 KiB. -/
   saveAreaFits : ∀ i, (cfg.cpu i).has .xsave → (cfg.cpu i).saveAreaFits
   apicIdsDistinct : ∀ i j, (cfg.cpu i).apicId = (cfg.cpu j).apicId → i = j
   physBitsBound : ∀ i, (cfg.cpu i).physBits ≤ 52
   ramAddressable : ∀ i a, cfg.isRam a → a < 2 ^ (cfg.cpu i).physBits
 
-/-- A theorem about a kernel that runs VMX instructions assumes this too. -/
+/-- A theorem about a kernel that runs VMX instructions assumes this to. -/
 structure Config.ValidVmx {n : Nat} (cfg : Config n) : Prop where
   each : ∀ i, (cfg.cpu i).ValidVmx
   /-- Processors of one revision read each other's VMCS. -/

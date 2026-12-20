@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Similar states look alike from outside.
+-- Similar states lok alike from outside.
 
 from Prim.Native.Nat use ℕ, ◌≤◌
 from RattleBehavior.Behavior use HangingCalls, MayAsk, Shows, Status
 from RattleBehavior.Budget use Resource, RuntimeConfig, Usage
 from RattleDenotation.Platform use Event, calls_in
 from RattleInstances.Program use Program
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use AbortKind
 from RattleMachine.Fairness use access_count, in_calls, is_runnable
 from RattleMachine.History use History
@@ -16,18 +16,18 @@ from RattleMachine.Machine use
     Deadlocked, Outcome, State, aborted, halted, has_ended, is_asleep, is_blocked, running, trace_of
 from RattleMachine.Thread use Thread
 from RattleMachine.World use World
-from RattleMirOptimizer.Proofs.Declaring use Change, ProgramSetting, after_change
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Lists use found_below
-from RattleMirOptimizer.Proofs.Programs.Asking use Resembles
-from RattleMirOptimizer.Proofs.Programs.Basics use IsAsleep, if_awake
-from RattleMirOptimizer.Proofs.Programs.Histories use Agree
-from RattleMirOptimizer.Proofs.Programs.Resembling use next_steps, resembles
-from RattleMirOptimizer.Proofs.Programs.States use
+from RattleMirOptimizer.Profs.Declaring use Change, ProgramSetting, after_change
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Lists use found_below
+from RattleMirOptimizer.Profs.Programs.Asking use Resembles
+from RattleMirOptimizer.Profs.Programs.Basics use IsAsleep, if_awake
+from RattleMirOptimizer.Profs.Programs.Histories use Agree
+from RattleMirOptimizer.Profs.Programs.Resembling use next_steps, resembles
+from RattleMirOptimizer.Profs.Programs.States use
     Matched, Similar, both_halted, both_ran_out, both_running
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -77,13 +77,13 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (change : Change) (config : 
           | inr never ↦ absurd (false≢true (sym awake ∙ never.0))
         ])
 
-  pub runs_too : {a b : State}
+  pub runs_to : {a b : State}
       → Similar setting Excused (after_change setting.source change) IsAsleep e ut us a b
       → (test : HangingCalls) (id : ℕ) → is_runnable (in_calls test) b id ≡ true
       → is_runnable (in_calls test) a id ≡ true
-  runs_too (both_halted _ _) _ _ never = never
-  runs_too (both_ran_out _ _ _ _) _ _ never = never
-  runs_too (both_running ts ss w m k known secrets matched agree shadow) test id runs =
+  runs_to (both_halted _ _) _ _ never = never
+  runs_to (both_ran_out _ _ _ _) _ _ never = never
+  runs_to (both_running ts ss w m k known secrets matched agree shadow) test id runs =
       by_thread (get_elem? ss id) refl
     where
       by_thread : (found : Option Thread)
@@ -116,26 +116,26 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (change : Change) (config : 
           λ awake i. (alike awake).ended i && not (eqb id 0))
       ∙ stuck id t has_t
 
-  pub shows_too : {a b : State}
+  pub shows_to : {a b : State}
       → Similar setting Excused (after_change setting.source change) IsAsleep e ut us a b
       → {status : Status} {trace : List Event} → Shows a status trace
       → Shows b status trace
-  shows_too (both_halted _ _) it = it
-  shows_too (both_ran_out _ other trace same) Shows.has_aborted =
+  shows_to (both_halted _ _) it = it
+  shows_to (both_ran_out _ other trace same) Shows.has_aborted =
       subst (λ status. Shows (halted (aborted other) trace) status (calls_in trace)) (sym same)
         Shows.has_aborted
-  shows_too (both_ran_out _ _ _ _) (Shows.is_deadlocked never) = absurd never
-  shows_too (both_running _ _ _ _ _ _ _ _ _ _) Shows.is_running = Shows.is_running
-  shows_too (both_running ts ss w m k known secrets matched agree shadow)
+  shows_to (both_ran_out _ _ _ _) (Shows.is_deadlocked never) = absurd never
+  shows_to (both_running _ _ _ _ _ _ _ _ _ _) Shows.is_running = Shows.is_running
+  shows_to (both_running ts ss w m k known secrets matched agree shadow)
         (Shows.is_deadlocked stuck) =
       Shows.is_deadlocked
         (same_deadlock (both_running ts ss w m k known secrets matched agree shadow) stuck)
 
-  pub asks_too : {a b : State}
+  pub asks_to : {a b : State}
       → Similar setting Excused (after_change setting.source change) IsAsleep e ut us a b
       → (asked : Resource → ℕ) → MayAsk config a ut asked
       → MayAsk config b us asked
-  asks_too (both_halted _ _) _ _ = tt
-  asks_too (both_ran_out _ _ _ _) _ _ = tt
-  asks_too (both_running _ _ w _ _ _ _ matched _ _) _ may = λ resource. omega only (may resource,
+  asks_to (both_halted _ _) _ _ = tt
+  asks_to (both_ran_out _ _ _ _) _ _ = tt
+  asks_to (both_running _ _ w _ _ _ _ matched _ _) _ may = λ resource. omega only (may resource,
       matched.uses_less.asked resource, next_steps setting change config w matched resource)

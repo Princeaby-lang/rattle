@@ -14,7 +14,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn open_line(
         &mut self,
         o: &cst::OpenDecl,
-        of_a_clause: bool,
+        of_a_clause: bol,
     ) -> SResult<OpenLine<'t>> {
         self.uncover(o.using.items.iter().map(cst::UsingItem::local));
         let recorded = self.written_so_far();
@@ -76,12 +76,12 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether the names of `list` may be bound here. `in_a_group`: in a `where` block or a record's body.
-    pub(super) fn may_be_opened(&mut self, list: &cst::UsingList, in_a_group: bool) -> SResult<()> {
+    pub(super) fn may_be_opened(&mut self, list: &cst::UsingList, in_a_group: bol) -> SResult<()> {
         // every item checked before any is bound: the open takes effect whole or not at all
         let mut listed = crate::hash::TextSet::default();
         for ltok in list.items.iter().map(cst::UsingItem::local) {
             let lname = self.text(ltok);
-            if self.lookup_local(lname).is_some() {
+            if self.lokup_local(lname).is_some() {
                 return self.finds_cold(self.span(ltok), |s| {
                     crate::matter::scope::Finding::OpenedNameIsAVariable {
                         name: s.named_at(ltok),
@@ -96,7 +96,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     }
                 });
             }
-            // fresh exactly as a declaration here would be: check_fresh also looks through the
+            // fresh exactly as a declaration here would be: check_fresh also loks through the
             // enclosing blocks a `module _` body's names join, so an opened name cannot shadow a
             // constructor there and turn patterns below into variables
             // (an opened name is no row of the module's table, so it may hide what a `use` line brought)
@@ -127,7 +127,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &self,
         ast: &Ast,
         mut t: TmRef,
-        of_a_clause: bool,
+        of_a_clause: bol,
     ) -> Option<OpenedValue> {
         let mut projs = Vec::new();
         while let Tm::Proj(of, label) = ast.get(t) {
@@ -241,7 +241,7 @@ impl<'a, 't> Scoper<'a, 't> {
         (list.items.iter().map(cst::UsingItem::local)).find(|name| self.wants_a_fixity(*name))
     }
 
-    fn wants_a_fixity(&self, name: TokIx) -> bool {
+    fn wants_a_fixity(&self, name: TokIx) -> bol {
         let name = self.text(name);
         fixity::is_operator_name(name)
             && (atoms::begins_with_a_hole(name) || atoms::ends_with_a_hole(name))
@@ -395,10 +395,10 @@ impl<'a, 't> Scoper<'a, 't> {
         // (A parameter of an inner block may hide it. And a name that equals a name part of an operator IS the part: spec §2.4, R1.)
         let in_force = |k: usize, name: &str| {
             let bound =
-                matches!(self.lookup_blocks(name), Some(Visible::Opened(j)) if j as usize == k);
+                matches!(self.lokup_blocks(name), Some(Visible::Opened(j)) if j as usize == k);
             bound
                 && self.frames.below(name).is_none()
-                && self.lookup_local(name).is_none()
+                && self.lokup_local(name).is_none()
                 && self
                     .operator_parts
                     .binary_search_by(|p| (**p).cmp(name))
@@ -472,7 +472,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 (self.frames.partition_point(|f| f.locals_base <= slot)).saturating_sub(1);
             if (fixity.is_some() || closed(name))
                 && self
-                    .lookup_local(name)
+                    .lokup_local(name)
                     .is_some_and(|(innermost, _)| innermost == slot)
                 // (what a block around its own declares under that spelling, the parameter hides)
                 && (self.frames.innermost(name)).is_none_or(|it| it.at < its_block)
@@ -499,14 +499,14 @@ impl<'a, 't> Scoper<'a, 't> {
         // And the definitions of the blocks for which their block has a fixity line, on the same terms.
         for (frame, block) in blocks() {
             for (name, (fixity, _)) in block.fixities.sorted() {
-                let Some(Visible::Global(g)) = self.lookup_blocks(name) else {
+                let Some(Visible::Global(g)) = self.lokup_blocks(name) else {
                     continue;
                 };
                 if (self.frames.innermost(name))
                     .is_some_and(|it| self.frames.holder(it.at, name) == frame)
                     && self.frames.below(name).is_none()
                     && fixity::is_operator_name(name)
-                    && self.lookup_local(name).is_none()
+                    && self.lokup_local(name).is_none()
                     && self
                         .opened_alone
                         .binary_search_by(|a| a.as_str().cmp(name))

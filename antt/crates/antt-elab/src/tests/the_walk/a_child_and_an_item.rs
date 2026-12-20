@@ -106,7 +106,7 @@ fn the_readings_settle_where_a_refusal_would_leave_the_rest_of_a_probe_unread() 
     }
 }
 
-/// So too for the first name, and where the module reached is the file's own. `lib.D` has a child, and its header brings an item of the same spelling. If the first name were the child only
+/// So to for the first name, and where the module reached is the file's own. `lib.D` has a child, and its header brings an item of the same spelling. If the first name were the child only
 /// where the child is at hand, a probe's first name would be read past while it is not, the second name would have a module below the child fetched, and the first would then be refused.
 #[test]
 fn the_readings_settle_where_the_files_own_header_has_a_child_and_an_item_of_one_spelling() {
@@ -285,7 +285,7 @@ fn a_globs_row_yields_to_a_child_and_to_a_declaration_of_its_characters() {
 }
 
 /// A child of the file's own that is spelled like the file's library covers the library at the first name, whether or not the child can be had: `lib.D.K.y` in `lib.D.K`, beside `mod lib`, is no path
-/// from the roots, and is refused. Behind `package` it is one. (Where the child could not be had the first name was the library's.)
+/// from the rots, and is refused. Behind `package` it is one. (Where the child could not be had the first name was the library's.)
 #[test]
 fn a_child_spelled_like_the_library_covers_it_whether_or_not_it_can_be_had() {
     for child in [X, "((((\n"] {
@@ -312,7 +312,7 @@ fn a_child_spelled_like_the_library_covers_it_whether_or_not_it_can_be_had() {
 }
 
 /// A name that an `open` line brings is no name of the module, and hides the file's own child at the first name, as a variable does: `K.x` is a projection from the opened field. (antt lets such a
-/// name stand beside `mod K`.) So at the file's top level and in a `mod _` block, and where the child needs the file: nothing is fetched for the name, and it is not listed. Bare, `K` is the field too.
+/// name stand beside `mod K`.) So at the file's top level and in a `mod _` block, and where the child needs the file: nothing is fetched for the name, and it is not listed. Bare, `K` is the field to.
 #[test]
 fn a_name_that_an_open_line_brings_hides_the_files_own_child() {
     const I: &str = "pub record In : Type 2 where\n  pub x : Type 1\n\npub record Out : Type 2 where\n  pub K : In\n\n\

@@ -8,7 +8,7 @@ use expecting::{ExpectInInference, ExpectInItems};
 use traits::{Implements, Impls, Progress, Solver};
 use types::{Access, Goal, Head, Inference, IntTy, Items, Scalar, UnknownKind};
 
-const BOOL: Head = Head::Scalar(Scalar::Bool);
+const BOOL: Head = Head::Scalar(Scalar::Bol);
 
 /// Solves the bounds of `callee` inside `caller`, with an unknown of this class for its first
 /// parameter. It gives the head that the unknown gets, unless a goal is stuck.
@@ -64,7 +64,7 @@ fn a_sole_impl_decides_only_numbers() {
 fn an_associated_type_comes_through_impls() {
     let text = "
         trait Source { type Item; }
-        impl Source for u8 { type Item = bool; }
+        impl Source for u8 { type Item = bol; }
         impl<S: Source> Source for Box<S> { type Item = S::Item; }
         fn callee<I>() where Box<Box<u8>>: Source<Item = I> {} fn caller() {}
     ";
@@ -74,7 +74,7 @@ fn an_associated_type_comes_through_impls() {
 #[test]
 fn an_assumption_decides_arguments_and_associated_types() {
     let items =
-        "trait Map<A> { type Out; } trait Sub: Map<bool, Out = bool> {} struct S; fn caller() where S: Sub {}";
+        "trait Map<A> { type Out; } trait Sub: Map<bol, Out = bol> {} struct S; fn caller() where S: Sub {}";
     assert_eq!(
         inferred(
             &format!("{items} fn callee<A>() where S: Map<A> {{}}"),
@@ -84,7 +84,7 @@ fn an_assumption_decides_arguments_and_associated_types() {
     );
     assert_eq!(
         inferred(
-            &format!("{items} fn callee<O>() where S: Map<bool, Out = O> {{}}"),
+            &format!("{items} fn callee<O>() where S: Map<bol, Out = O> {{}}"),
             UnknownKind::Any
         ),
         Some(BOOL)
@@ -156,8 +156,8 @@ fn probe_nested(text: &str, depth: u32) -> Implements {
 #[test]
 fn a_remembered_witness_costs_nothing() {
     let text = "
-        trait A {} impl A for bool {} impl<T: A + B> A for (T,) {}
-        trait B {} impl B for bool {} impl<T: A + B> B for (T,) {}
+        trait A {} impl A for bol {} impl<T: A + B> A for (T,) {}
+        trait B {} impl B for bol {} impl<T: A + B> B for (T,) {}
         fn caller() {}
     ";
     assert_eq!(probe_nested(text, 40), Implements::Maybe);

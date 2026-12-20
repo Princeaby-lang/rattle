@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The hints, and how to look things up in them.
+-- The hints, and how to lok things up in them.
 --
 -- Each section lists its items in a tree. From left to right, both their hashes and their offsets rise.
 
@@ -13,7 +13,7 @@ from Rattle.object.types use
     FirstLocal, LoadAddress, LocalsAlign, LocalsEnd, LocalsStart, PointersEnd, PointersStart,
     symbol-Marker as Marker, symbol-Symbol as Symbol
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Syntax use Ty, bool, float, int, maybe_nan, non_null, raw_pointer
+from RattleLanguage.Syntax use Ty, bol, float, int, maybe_nan, non_null, raw_pointer
 from RattleLanguage.Types use
     Concrete, GenericArgs, a_const, array_of, compare_numbers, instance_of, maybe_uninit_of,
     next_arg, no_args, scalar, simd_of, witness_of
@@ -21,8 +21,8 @@ from RattleLanguage.Value use bits_type, is_signed, width
 from RattleMini.Item use
     Item, Places, descriptor_item, function_item, local_item, routine_item, static_item, table_item
 from RattleMini.Symbols use symbol_at
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -36,7 +36,7 @@ abbrev pub scalar_number : Ty → ℕ
 scalar_number (int ty) = width ty + cond (is_signed ty) 1 0
 scalar_number (float format) = width (bits_type format) + 2
 scalar_number (maybe_nan format) = width (bits_type format) + 3
-scalar_number bool = 1
+scalar_number bol = 1
 scalar_number raw_pointer = 2
 scalar_number non_null = 3
 scalar_number _ = 0
@@ -74,10 +74,10 @@ compare_items = hlevel compare_numbers
 unfoldable pub compare_symbols : Discrete Symbol
 compare_symbols = hlevel compare_numbers
 
-unfoldable pub same_item : Item → Item → Bool
+unfoldable pub same_item : Item → Item → Bol
 same_item a b = elim (compare_items a b) [ yes _ ↦ true | no _ ↦ false ]
 
-unfoldable pub same_symbol : Symbol → Symbol → Bool
+unfoldable pub same_symbol : Symbol → Symbol → Bol
 same_symbol a b = elim (compare_symbols a b) [ yes _ ↦ true | no _ ↦ false ]
 
 -- ---- Hints
@@ -95,7 +95,7 @@ pub record Batch : Type 0 where
   pub start : ℕ
   pub end : ℕ
   pub pointers : ℕ  -- the bytes that it adds to the list of pointers
-  pub entries : Unit {0} → Entries  -- few pieces look at all batches
+  pub entries : Unit {0} → Entries  -- few pieces lok at all batches
 
 pub data Batches : Type 0 where
   batch : Batch → Batches
@@ -193,13 +193,13 @@ mod _ (hints : Hints) where
   sections_for (routine_item _) = [ hints.text, hints.bss ]
   sections_for _ = [ hints.variables, hints.rodata, hints.bss ]
 
-  unfoldable pub look_up : Item → Option Entry
-  look_up item =
+  unfoldable pub lok_up : Item → Option Entry
+  lok_up item =
       bind (search_all (λ key _. key) (hash item) (sections_for item))
         λ it. only_if (same_item it.item item) it
 
   unfoldable pub places : Places
-  places item = bind (look_up item) λ it. some it.offset
+  places item = bind (lok_up item) λ it. some it.offset
 
   abbrev pub place_or_zero : Item → ℕ
   place_or_zero item = elim (places item) [ some offset ↦ offset | none ↦ 0 ]
@@ -223,17 +223,17 @@ mod _ (hints : Hints) where
       search_all (λ _ it. it) offset [ hints.variables, hints.rodata ]
   entry_for (Symbol.Recipe offset) =
       search_all (λ _ it. it) offset [ hints.variables, hints.rodata ]
-  entry_for (Symbol.Static id) = look_up (static_item id)
-  entry_for (Symbol.ThreadLocal id) = look_up (local_item id)
-  entry_for (Symbol.Runtime routine) = look_up (routine_item routine)
+  entry_for (Symbol.Static id) = lok_up (static_item id)
+  entry_for (Symbol.ThreadLocal id) = lok_up (local_item id)
+  entry_for (Symbol.Runtime routine) = lok_up (routine_item routine)
   entry_for _ = none
 
-  unfoldable pub is_listed : Symbol → Bool
+  unfoldable pub is_listed : Symbol → Bol
   is_listed symbol = elim (entry_for symbol) [
     | some it ↦ same_symbol (symbol_at it.item it.offset) symbol
     | none ↦ false
   ]
 
-  abbrev pub is_defined : Symbol → Bool
+  abbrev pub is_defined : Symbol → Bol
   is_defined (Symbol.Marker _) = true
   is_defined symbol = is_listed symbol

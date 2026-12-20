@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Making rooms and variables.
+-- Making roms and variables.
 
 pub mod Housing
 pub mod Padding
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, Goes, IsFit, IsMade, IsRoomIn, NoVariable, Runs, Writes, made_of
+    AddsRom, Goes, IsFit, IsMade, IsRomIn, NoVariable, Runs, Writes, made_of
 from Rattle.flat.specs.Internal.Existing use ScopeExists
 from Rattle.flat.specs.Internal.Fine use AreFine, Refines
 use Rattle.flat.specs.Internal.Shape
@@ -41,15 +41,15 @@ from Rattle.o3_tracking.specs.Known use Known
 from Rattle.x64_refinement.specs.Convention use padded
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, front_or_end, still_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- ## Rooms
+-- ## Roms
 
 pub builds_scope :
     (b : Builder) (scope : ℕ) → Builds b (record b { scope = scope }) (λ _. Unit) λ _. Unit
@@ -63,7 +63,7 @@ builds_scope b scope =
 
 pub scope_refines : (b : Builder) (scope : ℕ) → AreFine b → Refines b (record b { scope = scope })
 scope_refines b scope fine =
-    refines_alike b _ (builds_scope b scope).follows (refl, fine.rooms) fine
+    refines_alike b _ (builds_scope b scope).follows (refl, fine.roms) fine
 
 -- ## Links
 
@@ -78,7 +78,7 @@ mod _ (b : Builder) (links : List Link) where
         λ whole ends was _. (opens_alike b new refl true whole ends was, tt)
 
   pub links_refine : AreFine b → Refines b (record b { links = links })
-  links_refine fine = refines_alike b _ builds_links.follows (refl, fine.rooms) fine
+  links_refine fine = refines_alike b _ builds_links.follows (refl, fine.roms) fine
 
 pub runs_linking :
     (l : Lowerer) (links : List Link) {MaySet : ℕ → Type 0}
@@ -94,7 +94,7 @@ runs_linking l links does = record {
   same_reach = refl;
 }
 
--- The innermost room is no part of what is written, but of what may be kept.
+-- The innermost rom is no part of what is written, but of what may be kept.
 writes_inward : {old new : Lowerer} {Deed : Run → Type 1} (inner : ℕ)
     → (inner ≡ old.inner) ⊎ (¬ (old.inner ≡ lasting) × Encloses new.b.objects old.inner inner)
     → Writes old new NoVariable Deed
@@ -113,7 +113,7 @@ writes_inward _ inward writes =
         objects = was.objects;
         numbers = was.numbers;
         result = was.result;
-        rooms = was.rooms;
+        roms = was.roms;
         inner = inward;
       };
       appends = writes.appends;
@@ -126,21 +126,21 @@ writes_inward _ inward writes =
       });
     }
 
-pub adds_room : (l : Lowerer) (b : Builder) (outer inner size result : ℕ)
+pub adds_rom : (l : Lowerer) (b : Builder) (outer inner size result : ℕ)
     → AddsObject (record l.b { scope = outer }) b (padded size) 8 result
     → ((outer ≡ lasting) × (inner ≡ l.inner))
       ⊎ (¬ (outer ≡ lasting) × (outer ≡ l.inner) × (inner ≡ b.scope) × ScopeExists l.b outer)
     → (b.scope < 2 ^ 32) × (size ≤ 2 ^ 24)
     → AreFine l.b
-    → AddsRoom l (record l { b = record b { scope = l.b.scope }; inner = inner }) outer size result
-adds_room l b outer inner size result added place (small, few) fine =
+    → AddsRom l (record l { b = record b { scope = l.b.scope }; inner = inner }) outer size result
+adds_rom l b outer inner size result added place (small, few) fine =
     let outside = record l.b { scope = outer } in
     let last = record b { scope = l.b.scope } in
     let object = length l.b.objects in
     let op = record (marker Kind.Frame object) { x = 1 } in
     let pushes : b.ops ≡ l.b.ops ++ [ op ] = rw added.is_next.1 at added.pushes in
     let out = scope_refines l.b outer fine in
-    let room_fits : Shape.IsRoom object (record { size = padded size; align = 8; outer = outer }) =
+    let rom_fits : Shape.IsRom object (record { size = padded size; align = 8; outer = outer }) =
       record {
         is_inner = elim place [
           | inl (lasts, _) ↦ inr (omega only lasts)
@@ -152,13 +152,13 @@ adds_room l b outer inner size result added place (small, few) fine =
         lasting = λ _. omega only;
       } in
     let (made, side) =
-      object_makes outside b (padded size) 8 result out.are_fine (small, room_fits) added in
+      object_makes outside b (padded size) 8 result out.are_fine (small, rom_fits) added in
     let back = scope_refines b l.b.scope made.are_fine in
     let more : length b.objects ≡ object + 1 = ap length added.adds ∙ length-append l.b.objects _ in
-    let room : IsRoomIn outer last result object size = record {
+    let rom : IsRomIn outer last result object size = record {
       has = side_stays back side;
       op = rw (added.is_next.0, pushes) (at_end l.b.ops op);
-      room = rw added.adds (at_end l.b.objects _);
+      rom = rw added.adds (at_end l.b.objects _);
     } in
     record {
       keeps = rw added.keeps refl;
@@ -168,14 +168,14 @@ adds_room l b outer inner size result added place (small, few) fine =
       ];
       is_next = (added.is_next.0, more);
       pushes = pushes;
-      is_room = room;
+      is_rom = rom;
       runs = record {
         writes =
             writes_inward inner
               (elim place [
                 | inl (_, same) ↦ inl same
                 | inr (differs, is, same, _) ↦
-                    inr (rw (← is, same, added.is_next.1) (differs, directly room.room))
+                    inr (rw (← is, same, added.is_next.1) (differs, directly rom.rom))
               ])
               (writes_by l last
                 (builds_both (builds_scope l.b outer) (
@@ -198,7 +198,7 @@ adds_room l b outer inner size result added place (small, few) fine =
                   let found =
                     has_op (count l.b) op ends.is_end (rw pushes (at_end l.b.ops op))
                       λ kind. cc only kind in
-                  let exists = ends.is_end.objects object _ room.room in
+                  let exists = ends.is_end.objects object _ rom.rom in
                   let is_new : IsNew it (made_of l) (object + 1) object = (omega only,
                     elim place [
                       | inl (lasts, _) ↦ inl (_, exists, lasts)
@@ -212,13 +212,13 @@ adds_room l b outer inner size result added place (small, few) fine =
                   moves_when_ready it λ ready. moves_to it (ap some next) (
                     moves_less it (covers_itself it _ _) (λ _ _ _ _. tt)
                       (λ _ _ regs bytes _ changes _.
-                        aside_is_free it ends.is_end room regs bytes (ready,
+                        aside_is_free it ends.is_end rom regs bytes (ready,
                             elim place [
                               | inl (lasts, _) ↦ inl (_, exists, lasts)
                               | inr (differs, is, _, _) ↦ inr (
                                   inside_is_shared it outer object
                                     (rw is (
-                                      ready.is_within.roots.1 λ other own there.
+                                      ready.is_within.rots.1 λ other own there.
                                         ends.is_end.objects other own
                                           (rw added.adds (still_at l.b.objects _ other there))))
                                     (differs, directly exists))
@@ -229,10 +229,10 @@ adds_room l b outer inner size result added place (small, few) fine =
       };
     }
 
-mod _ {old new : Lowerer} {size result : ℕ} (added : AddsRoom old new old.inner size result) where
+mod _ {old new : Lowerer} {size result : ℕ} (added : AddsRom old new old.inner size result) where
   pub added_is_made : IsMade old new result (length old.b.objects) size
   added_is_made = record {
-    is_room = added.is_room;
+    is_rom = added.is_rom;
     is_open =
         by_test (eqb old.inner lasting) (λ lasts. inl (grind_qf only (lasts, added.inner)))
           λ other. inr (grind_qf only other, inl (grind_qf only (other, added.inner)));
@@ -243,7 +243,7 @@ mod _ {old new : Lowerer} {size result : ℕ} (added : AddsRoom old new old.inne
 
 -- ## New variables
 
-pub record AddsSome (old new : Lowerer) (kind : Bool) (done : ℕ) : Type 1 where
+pub record AddsSome (old new : Lowerer) (kind : Bol) (done : ℕ) : Type 1 where
   pub keeps : new ≡ record old { b.variables = new.b.variables }
   pub has_count : length new.b.variables ≡ length old.b.variables + done
   pub each : (index : ℕ)
@@ -256,7 +256,7 @@ pub record AddsSome (old new : Lowerer) (kind : Bool) (done : ℕ) : Type 1 wher
       Runs old new NoVariable
         λ it known now. Goes old new it known now nothing (λ _ _. Unit) λ _ _. Unit
 
-pub adds_none : (l : Lowerer) (kind : Bool) → AddsSome l l kind 0
+pub adds_none : (l : Lowerer) (kind : Bol) → AddsSome l l kind 0
 adds_none l _ = record {
   keeps = refl;
   has_count = omega only;
@@ -264,7 +264,7 @@ adds_none l _ = record {
   runs = runs_nowhere l λ it _ _ _. moves_nothing it λ _ _ _ _. tt;
 }
 
-pub adds_one_more : {old from : Lowerer} (b : Builder) (kind : Bool) (done result : ℕ)
+pub adds_one_more : {old from : Lowerer} (b : Builder) (kind : Bol) (done result : ℕ)
     → IsFit old.b
     → AddsSome old from kind done
     → AddsVariable from.b b kind result × (result < 2 ^ 32)

@@ -72,7 +72,7 @@ struct Run {
 #[inline(always)]
 fn put_literals(code: &Code, bits: usize, steps: &mut [Step], totals: &mut [u8]) -> usize
     requires canonical { specs.Canonical code.now }
-    requires room { specs.Indexed bits steps.old totals.old }
+    requires rom { specs.Indexed bits steps.old totals.old }
     requires some { 1 ≤ bits }
     ensures end { specs.EndsLiterals code.now bits result }
     ensures keeps {
@@ -103,7 +103,7 @@ fn put_lengths(
     totals: &mut [u8],
 ) -> usize
     requires canonical { specs.Canonical code.now }
-    requires room { specs.Indexed bits steps.old totals.old }
+    requires rom { specs.Indexed bits steps.old totals.old }
     requires some { 1 ≤ bits }
     requires from { specs.EndsLiterals code.now bits from }
     requires runs { specs.AreRuns (specs.lengths_of code.now) runs.old count }
@@ -152,7 +152,7 @@ fn put_pairs(
     totals: &mut [u8],
 )
     requires canonical { specs.Canonical code.now }
-    requires room { specs.Indexed (a + b) steps.old totals.old }
+    requires rom { specs.Indexed (a + b) steps.old totals.old }
     requires some { 1 ≤ a × 1 ≤ b }
     requires ends { specs.EndsLiterals code.now a a_end × specs.EndsLiterals code.now b b_end }
     ensures keeps {
@@ -179,7 +179,7 @@ fn put_pairs(
 #[inline(always)]
 fn put_matches(back: &Code, run: Run, bits: usize, steps: &mut [Step], totals: &mut [u8])
     requires canonical { specs.Canonical back.now }
-    requires room { specs.Indexed bits steps.old totals.old }
+    requires rom { specs.Indexed bits steps.old totals.old }
     requires fits { run.bits < bits × run.word < 2 ^ run.bits }
     ensures keeps {
         (ls : List ℕ)
@@ -213,7 +213,7 @@ fn put_matches(back: &Code, run: Run, bits: usize, steps: &mut [Step], totals: &
 
 fn fill(main: &mut Table, back: &Code, most: usize)
     requires canonical { specs.Canonical main.old.code × specs.Canonical back.now }
-    requires room { specs.HasRoom main.old most }
+    requires rom { specs.HasRom main.old most }
     ensures same { specs.SameCode main.old main.new }
     ensures filled { specs.HasEntries main.new (specs.lengths_of back.now) }
 {
@@ -278,7 +278,7 @@ impl Tables {
     }
 
     /// False if the format doesn't allow the codes. `back` takes up to `bits` bits.
-    pub fn set(&mut self, lengths: &[u8], back_lengths: &[u8], bits: usize) -> bool
+    pub fn set(&mut self, lengths: &[u8], back_lengths: &[u8], bits: usize) -> bol
         requires kept { specs.Kept self.old }
         requires few { 256 < length lengths.now × length lengths.now ≤ 288 × length back_lengths.now ≤ 288 }
         requires short { specs.AllLe 15 lengths.now × specs.AllLe 15 back_lengths.now }

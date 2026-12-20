@@ -6,42 +6,42 @@
 -- and 15.25.
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqBool, false, none, ofDiscrete, ◌#◌, ◌&&◌, ◌==◌,
+  Bol, DecidableEq, List, Nat, Option, [], eqBol, false, none, ofDiscrete, ◌#◌, ◌&&◌, ◌==◌,
 }
 use X86.Std.BitVec
 use X86.Std.Nat
 
 -- The host's paging controls, as they were at entry.
 pub record HostPaging : Type 0 where
-  pub lma : Bool
-  pub la57 : Bool
-  pub pae : Bool
-  pub pse : Bool
-  pub nxe : Bool
-  pub cd : Bool
+  pub lma : Bol
+  pub la57 : Bol
+  pub pae : Bol
+  pub pse : Bol
+  pub nxe : Bol
+  pub cd : Bol
   pub pat : Bits 64
 
 instance abbrev pub eqHostPaging : DecidableEq HostPaging
 eqHostPaging = ofDiscrete (hlevel BitVec.discreteBits)
 
-unfoldable pub HostPaging-sameMode : (a b : HostPaging) → Bool
+unfoldable pub HostPaging-sameMode : (a b : HostPaging) → Bol
 HostPaging-sameMode a b = a.lma == b.lma && a.la57 == b.la57 && a.pae == b.pae
 
 pub record EptControls : Type 0 where
   -- From the EPT pointer: five levels, accessed and dirty flags, checks of the kernel's shadow
   -- stacks, and write-back tables.
-  pub fiveLevels : Bool
-  pub accessedDirty : Bool
-  pub shadowStacks : Bool
-  pub writeBack : Bool
+  pub fiveLevels : Bol
+  pub accessedDirty : Bol
+  pub shadowStacks : Bol
+  pub writeBack : Bol
   -- Separate execute permissions for user and kernel pages.
-  pub modeBased : Bool
+  pub modeBased : Bol
   -- A separate permission to set flags in the guest's tables.
-  pub pagingWrite : Bool
+  pub pagingWrite : Bol
   -- What the processor supports.
-  pub executeOnly : Bool
-  pub pages2m : Bool
-  pub pages1g : Bool
+  pub executeOnly : Bol
+  pub pages2m : Bol
+  pub pages1g : Bol
 
 instance abbrev pub eqEptControls : DecidableEq EptControls
 eqEptControls = ofDiscrete hlevel
@@ -49,16 +49,16 @@ eqEptControls = ofDiscrete hlevel
 pub record NptControls : Type 0 where
   -- Read-only guest page tables (ROGPT), the guest-mode execute trap (GMET), which stops the
   -- kernel from running user pages, and checks of supervisor shadow stacks (SSS).
-  pub rogpt : Bool
-  pub gmet : Bool
-  pub sss : Bool
+  pub rogpt : Bol
+  pub gmet : Bol
+  pub sss : Bol
 
 instance abbrev pub eqNptControls : DecidableEq NptControls
 eqNptControls = ofDiscrete hlevel
 
 -- The second page table.
 pub data NestedPaging : Type 0 where
-  ept : (root : Nat) (controls : EptControls) → NestedPaging
+  ept : (rot : Nat) (controls : EptControls) → NestedPaging
   npt : (cr3 : Bits 64) (controls : NptControls) → NestedPaging
 
 instance abbrev pub eqNestedPaging : DecidableEq NestedPaging
@@ -67,10 +67,10 @@ eqNestedPaging = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
 -- One use of a guest-physical page: by whom, through which linear page, and whether for code.
 pub record GuestUse : Type 0 where
   pub asid : Bits 32
-  pub eptRoot : Option Nat
+  pub eptRot : Option Nat
   pub pcid : Bits 12
   pub linear : Option Nat
-  pub code : Bool
+  pub code : Bol
   pub frame : Nat
 
 instance abbrev pub eqGuestUse : DecidableEq GuestUse
@@ -93,12 +93,12 @@ pub record GuestSpace : Type 0 where
   -- The top entries of PAE paging as last loaded, under EPT.
   pub pdptes : List (Bits 64)
   -- How many pages may still be logged as dirty, counted at entry, if they are logged.
-  pub logRoom : Option Nat
+  pub logRom : Option Nat
   -- The use that the second table refused, until the exit is over.
   pub refused : Option GuestUse
   pub apicPage : Option ApicPage
-  -- Walks made under other ASIDs may miss `apicPage` too.
-  pub sharesMisses : Bool
+  -- Walks made under other ASIDs may miss `apicPage` to.
+  pub sharesMisses : Bol
 
 instance abbrev pub eqGuestSpace : DecidableEq GuestSpace
 eqGuestSpace = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
@@ -117,7 +117,7 @@ blank = record {
     pat = 0 # 64;
   };
   pdptes = [];
-  logRoom = none;
+  logRom = none;
   refused = none;
   apicPage = none;
   sharesMisses = false;

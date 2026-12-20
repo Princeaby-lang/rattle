@@ -12,13 +12,13 @@ use ids::Label;
 use low_func::{regs, rows};
 use wide_low::{Func, Inst, Loc, Term};
 
-/// The largest block of a loop that is copied in place of a jump to it.
+/// The largest block of a lop that is copied in place of a jump to it.
 const MAX_DUPLICATED: u32 = 3;
 
 /// How many empty blocks a jump is threaded through.
 const MAX_THREADED: u32 = 16;
 
-pub fn is_self_move(dst: Loc, src: Loc) -> bool
+pub fn is_self_move(dst: Loc, src: Loc) -> bol
     ensures { (result ≡ self_move dst src) × (T result → dst ≡ src) }
 {
     match dst {
@@ -35,7 +35,7 @@ pub fn is_self_move(dst: Loc, src: Loc) -> bool
 }
 
 /// Whether the instruction emits any code.
-pub fn is_code<O>(inst: &Inst<O>) -> bool
+pub fn is_code<O>(inst: &Inst<O>) -> bol
     ensures { ¬ (T result) → Quiet inst.now }
 {
     match *inst {
@@ -46,7 +46,7 @@ pub fn is_code<O>(inst: &Inst<O>) -> bool
 }
 
 /// Whether the block has at most `max` instructions of code, and no call.
-fn has_at_most<O, C>(f: &Func<O, C>, block: Label, max: u32) -> bool
+fn has_at_most<O, C>(f: &Func<O, C>, block: Label, max: u32) -> bol
     requires { Shaped f.now × (block.id < f.now.nblocks) }
     ensures { T result → max ≡ 0 → Silent f.now block.id }
 {
@@ -67,26 +67,26 @@ fn has_at_most<O, C>(f: &Func<O, C>, block: Label, max: u32) -> bool
     true
 }
 
-/// After allocation a block's depth is twice that of its loops, and one more unless it is rare.
-pub fn loops(depth: u8) -> u8 {
+/// After allocation a block's depth is twice that of its lops, and one more unless it is rare.
+pub fn lops(depth: u8) -> u8 {
     depth / 2
 }
 
-pub fn is_rare(depth: u8) -> bool {
+pub fn is_rare(depth: u8) -> bol {
     depth % 2 == 0
 }
 
-/// A rare block counts as one outside its loop. So heat 0 is rare and outside loops, and heat 1 is
-/// outside loops or rare in one loop.
+/// A rare block counts as one outside its lop. So heat 0 is rare and outside lops, and heat 1 is
+/// outside lops or rare in one lop.
 pub fn heat(depth: u8) -> u8
     ensures { result ≤ 128 }
 {
     depth / 2 + depth % 2
 }
 
-/// Whether a jump to the block may become a copy of it. Outside loops, and for a rare block of one loop,
+/// Whether a jump to the block may become a copy of it. Outside lops, and for a rare block of one lop,
 /// only its end is copied.
-pub fn can_duplicate<O, C>(f: &Func<O, C>, block: Label) -> bool
+pub fn can_duplicate<O, C>(f: &Func<O, C>, block: Label) -> bol
     requires { Shaped f.now × (block.id < f.now.nblocks) }
 {
     let most = match heat(rows::block(f, block.id as usize).depth) {

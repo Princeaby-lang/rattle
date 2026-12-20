@@ -4,7 +4,7 @@
 //! The test runs again in a process of its own, under a limit of 1 GiB.
 #![cfg(not(miri))]
 
-fn is_limited(test: &str) -> bool {
+fn is_limited(test: &str) -> bol {
     let inner = std::env::var("LIMITED").is_ok();
     for flag in ["-v", "-d"].into_iter().filter(|_| !inner) {
         let mut sh = std::process::Command::new("sh");
@@ -20,15 +20,15 @@ fn is_limited(test: &str) -> bool {
 }
 
 #[test]
-fn a_door_with_no_room_answers_the_limit() {
-    if is_limited("a_door_with_no_room_answers_the_limit") {
+fn a_dor_with_no_rom_answers_the_limit() {
+    if is_limited("a_dor_with_no_rom_answers_the_limit") {
         let (kernel, mut answer) = (antt_proved::Kernel::open(), Vec::with_capacity(1024));
-        let mut ask = |door: &mut antt_proved::Door| {
+        let mut ask = |dor: &mut antt_proved::Dor| {
             answer.clear();
-            assert!(door.exchange(b"\0\0\0\0\x0aPrim.Fiber", 0, &mut answer));
+            assert!(dor.exchange(b"\0\0\0\0\x0aPrim.Fiber", 0, &mut answer));
             [answer[0], answer[1]]
         };
-        let (mut door, mut taken) = (kernel.connect(), Vec::<Vec<u8>>::with_capacity(1 << 14));
+        let (mut dor, mut taken) = (kernel.connect(), Vec::<Vec<u8>>::with_capacity(1 << 14));
         let spare = Vec::from_iter((0..64).map(|_| vec![1u8; 1 << 14]));
         for size in (12..30).rev().map(|k| 1 << k) {
             taken.extend(std::iter::from_fn(|| {
@@ -36,18 +36,18 @@ fn a_door_with_no_room_answers_the_limit() {
             }));
         }
         drop(std::hint::black_box(spare));
-        let first = ask(&mut door);
+        let first = ask(&mut dor);
         drop(std::hint::black_box(taken));
         assert_eq!(
-            [first, ask(&mut door), ask(&mut kernel.connect())],
+            [first, ask(&mut dor), ask(&mut kernel.connect())],
             [[3, 7], [3, 7], [0, 0]]
         );
     }
 }
 
 #[test]
-fn lists_of_far_variables_that_find_no_room_answer_the_limit() {
-    if is_limited("lists_of_far_variables_that_find_no_room_answer_the_limit") {
+fn lists_of_far_variables_that_find_no_rom_answer_the_limit() {
+    if is_limited("lists_of_far_variables_that_find_no_rom_answer_the_limit") {
         // a text with 100 far variables, then nodes that are each used twice, under a term and under a dimension
         let mut nodes = vec![vec![4, 0, 0, 0], vec![0, 64], vec![6, 0, 0, 1]];
         nodes.extend((1..=100).flat_map(|k| [vec![0, 64 + k], vec![7, 2, 1]]));

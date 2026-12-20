@@ -145,9 +145,9 @@ fn a_long_note_is_printed_in_lines() {
         said.lines().collect::<Vec<&str>>(),
         [
             "Lines.antt:10:9: note: `search` made no use of `tz` (in `p`)",
-            "Lines.antt:10:9: note: `search` stands in the body of an `abbrev`, with which others compute wherever it unfolds, so the proof that it found is part of what others read: `ts n t`. (in `p`)",
-            "  There is no `Prop`, and another proof would give the `abbrev` another value.",
-            "  To choose the proof yourself, write that term in place of the call of `search`.",
+            "Lines.antt:10:9: note: `search` stands in the body of an `abbrev`, with which others compute wherever it unfolds, so the prof that it found is part of what others read: `ts n t`. (in `p`)",
+            "  There is no `Prop`, and another prof would give the `abbrev` another value.",
+            "  To chose the prof yourself, write that term in place of the call of `search`.",
             "  `search` tries a listed term, then `refl`, then, of hypotheses that fit alike, the one that is bound last in the text, which need not be the last that a goal lists.",
             "  Where all that finds nothing, it tries the fields of a hypothesis that is a record",
         ],
@@ -184,7 +184,7 @@ fn an_errors_advice_is_printed_after_what_it_found() {
 }
 
 #[test]
-fn a_dependency_cascade_is_one_line_per_root_cause() {
+fn a_dependency_cascade_is_one_line_per_rot_cause() {
     let dir = option_env!("CARGO_TARGET_TMPDIR")
         .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
         .join(format!("antt-cli-cascade-{}", std::process::id()));
@@ -340,7 +340,7 @@ fn goal_blocks_are_the_named_files_only() {
     );
     assert!(
         stdout.contains(
-            "A.antt:12:12: TypeMismatch: too many arguments for this constructor (in `bad`)"
+            "A.antt:12:12: TypeMismatch: to many arguments for this constructor (in `bad`)"
         ),
         "errors are printed in full:\n{stdout}"
     );
@@ -364,7 +364,7 @@ fn goal_blocks_are_the_named_files_only() {
     );
     assert!(
         stdout.contains(
-            "src/A.antt:12:12: TypeMismatch: too many arguments for this constructor (in `bad`)"
+            "src/A.antt:12:12: TypeMismatch: to many arguments for this constructor (in `bad`)"
         ),
         "{stdout}"
     );

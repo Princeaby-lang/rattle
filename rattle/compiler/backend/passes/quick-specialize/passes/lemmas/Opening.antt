@@ -23,11 +23,11 @@ from Rattle.specializer_rules.specs.Source use closes
 from RattleLists.Cases use by_test
 from RattleLists.Ends use length_next
 from RattleSpecializer.Code use Instruction, Listing, Op, Store, reads_a, reads_b
-from RattleSpecializer.Proofs.Spans use in_slice
+from RattleSpecializer.Profs.Spans use in_slice
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, length-set, set
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -389,7 +389,7 @@ start_is_plain : (op : Op) → opens op ≡ true → ¬ (closes op ≡ true) × 
 start_is_plain Op.storage _ = (false≢true, λ p. cc only p)
 start_is_plain Op.switch _ = (false≢true, λ p. cc only p)
 start_is_plain Op.block _ = (false≢true, λ p. cc only p)
-start_is_plain Op.loop _ = (false≢true, λ p. cc only p)
+start_is_plain Op.lop _ = (false≢true, λ p. cc only p)
 start_is_plain _ never = absurd (false≢true never)
 
 mod _ (out : Listing) (scopes : List ℕ) (it : Instruction) where
@@ -737,7 +737,7 @@ mod _ (all : Store) (it : Instruction) where
   reads_first = by_op it.op
     where
       is_first :
-          (test : Bool) (rest : List ℕ) → test ≡ true → IsIn it.a (cond test [ it.a ] [] ++ rest)
+          (test : Bol) (rest : List ℕ) → test ≡ true → IsIn it.a (cond test [ it.a ] [] ++ rest)
       is_first true _ _ = inl refl
       is_first false _ never = absurd (false≢true never)
 
@@ -767,12 +767,12 @@ gets_or_sets Op.get _ = inl refl
 gets_or_sets Op.set _ = inr refl
 gets_or_sets _ never = absurd (false≢true never)
 
-pub intact_is_orderly : (state : State) (floor : ℕ)
+pub intact_is_orderly : (state : State) (flor : ℕ)
     → IsIntact state
-    → AreListed state.store floor state.out
+    → AreListed state.store flor state.out
     → (length state.out ≤ 2 ^ 31) × (length state.store.lists < 2 ^ 32)
-    → IsOrderly state.store state.out floor × NamesBelow state.out (length state.variables)
-intact_is_orderly state floor intact listed small =
+    → IsOrderly state.store state.out flor × NamesBelow state.out (length state.variables)
+intact_is_orderly state flor intact listed small =
     (record {
       first = λ here p. earlier here _ (reads_first state.store (row state.out here) p);
       second = λ here p. earlier here _ (reads_second state.store (row state.out here) p);

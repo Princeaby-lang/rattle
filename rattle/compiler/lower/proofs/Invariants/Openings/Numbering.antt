@@ -6,7 +6,7 @@ mod Numbering {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use min, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Opening use
     declare_locals, declare_terms, enter, outermost_locals, outermost_terms, take_parts
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.given {𝓁} as goal
 from Rattle.lower.specs.Internal.Renumbering use
     Collects, arguments_in, new_argument, new_operand, new_step, new_term, new_type, step_of
@@ -25,7 +25,7 @@ from std.Path use ◌≡◌
 abbrev pub openings-numbering-impl-Numbering-all_terms :
     goal.openings-numbering-impl-Numbering-all_terms-given {0}
 openings-numbering-impl-Numbering-all_terms = record {
-  loop-term = λ now.
+  lop-term = λ now.
       Collects (new_term now.self.now) (traverse (new_term now.self.now) now.args.terms)
         now.term-iterator now.all;
 }
@@ -33,7 +33,7 @@ openings-numbering-impl-Numbering-all_terms = record {
 abbrev pub openings-numbering-impl-Numbering-arguments_of :
     goal.openings-numbering-impl-Numbering-arguments_of-given {0}
 openings-numbering-impl-Numbering-arguments_of = record {
-  loop-argument = λ now.
+  lop-argument = λ now.
       Collects (new_argument now.self.now)
         (traverse (new_argument now.self.now) (arguments_in now.args.function.now))
         (map generic_arg_of now.argument-iterator) (map generic_arg_of now.all);
@@ -42,8 +42,8 @@ openings-numbering-impl-Numbering-arguments_of = record {
 abbrev pub openings-numbering-impl-Numbering-enter :
     goal.openings-numbering-impl-Numbering-enter-given {0}
 openings-numbering-impl-Numbering-enter = record {
-  loop-witness = λ now.
-      loops.Counted now.witness-iterator-initial now.witness-iterator λ witness-index.
+  lop-witness = λ now.
+      lops.Counted now.witness-iterator-initial now.witness-iterator λ witness-index.
         let generic = written_function_of now.generic.now in
         record {
           left :
@@ -58,7 +58,7 @@ openings-numbering-impl-Numbering-enter = record {
           locals : KeepsLocals now.self.now now.it;
           variables : now.scope.variables ≡ [];
         };
-  loop-term = λ now. record {
+  lop-term = λ now. record {
     left :
         terms_from none now.index (map term_of now.term-iterator)
           (map term_of now.scope.terms, terms_of now.it)
@@ -69,7 +69,7 @@ openings-numbering-impl-Numbering-enter = record {
     locals : KeepsLocals now.self.now now.it;
     variables : now.scope.variables ≡ [];
   };
-  loop-ty = λ now. loops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
+  lop-ty = λ now. lops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
       let generic = written_function_of now.generic.now in
       let terms = terms_of now.it in
       record {
@@ -89,7 +89,7 @@ openings-numbering-impl-Numbering-enter = record {
 abbrev pub openings-numbering-impl-Numbering-operands :
     goal.openings-numbering-impl-Numbering-operands-given {0}
 openings-numbering-impl-Numbering-operands = record {
-  loop-operand = λ now.
+  lop-operand = λ now.
       Collects (new_operand now.self.now)
         (traverse (new_operand now.self.now) (map operand_of now.args.operands))
         (map operand_of now.operand-iterator) (map operand_of now.all);
@@ -98,8 +98,8 @@ openings-numbering-impl-Numbering-operands = record {
 abbrev pub openings-numbering-impl-Numbering-outermost :
     goal.openings-numbering-impl-Numbering-outermost-given {0}
 openings-numbering-impl-Numbering-outermost = record {
-  loop-parameter = λ now.
-      loops.Ranged now.parameter-initial
+  lop-parameter = λ now.
+      lops.Ranged now.parameter-initial
         (λ at. now.parameter-initial ≤ now.parameter-end → at ≤ now.parameter-end) now.parameter
         λ parameter-at. record {
           numbers : terms_of now.it ≡ first_few (min now.own parameter-at) parameter-at;
@@ -108,7 +108,7 @@ openings-numbering-impl-Numbering-outermost = record {
           locals : (now.it.locals ≡ []) × (now.it.next_local ≡ 0);
           variables : now.scope.variables ≡ [];
         };
-  loop-term = λ now. record {
+  lop-term = λ now. record {
     left :
         terms_from (some (type_term unit)) (length now.it.terms) (map term_of now.term-iterator)
           (map term_of now.scope.terms, terms_of now.it)
@@ -121,7 +121,7 @@ openings-numbering-impl-Numbering-outermost = record {
     locals : (now.it.locals ≡ []) × (now.it.next_local ≡ 0);
     variables : now.scope.variables ≡ [];
   };
-  loop-ty = λ now. loops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
+  lop-ty = λ now. lops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
       let generic = written_function_of now.generic.now in
       let terms = terms_of now.it in
       record {
@@ -145,7 +145,7 @@ openings-numbering-impl-Numbering-outermost = record {
 abbrev pub openings-numbering-impl-Numbering-projections_of :
     goal.openings-numbering-impl-Numbering-projections_of-given {0}
 openings-numbering-impl-Numbering-projections_of = record {
-  loop-projection = λ now.
+  lop-projection = λ now.
       Collects (new_step now.self.now)
         (traverse (new_step now.self.now) now.args.place.now.projections) now.projection-iterator
         (map step_of now.all);
@@ -154,15 +154,15 @@ openings-numbering-impl-Numbering-projections_of = record {
 abbrev pub openings-numbering-impl-Numbering-types :
     goal.openings-numbering-impl-Numbering-types-given {0}
 openings-numbering-impl-Numbering-types = record {
-  loop-ty = λ now.
+  lop-ty = λ now.
       Collects (new_type now.self.now) (traverse (new_type now.self.now) (map ty_of now.args.types))
         (map ty_of now.ty-iterator) (map ty_of now.all);
 }
 
 abbrev pub openings-numbering-locals_of : goal.openings-numbering-locals_of-given {0}
 openings-numbering-locals_of = record {
-  loop-ty = λ now. now.types ++ now.ty-iterator ≡ now.args.function.now.parameters;
-  loop-ty-2 = λ now.
+  lop-ty = λ now. now.types ++ now.ty-iterator ≡ now.args.function.now.parameters;
+  lop-ty-2 = λ now.
       now.types ++ now.ty-iterator
       ≡ now.args.function.now.parameters ++ now.args.function.now.variables;
 }

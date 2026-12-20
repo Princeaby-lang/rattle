@@ -6,7 +6,7 @@
 from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌+◌
 from RattleDenotation.Context use Action, Context, as_usize, performs, with_layout
 from RattleDenotation.Denotation use
-    Flow, and_then, choose_nans, finish_with, normally, or_fault, reserving, run_action, run_body,
+    Flow, and_then, chose_nans, finish_with, normally, or_fault, reserving, run_action, run_body,
     run_statement
 from RattleDenotation.Expressions use
     Locals, needed_align, offset_by, read, store_action, update, with_field, with_place
@@ -19,7 +19,7 @@ from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Layout.Shapes use Field, Shape, read_variant
 from RattleLanguage.MemoryOp use load, store
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, Statement, assign, element_of, load, store, u32, variant_at, ◌⨾◌
 from RattleLanguage.Target use int_align
@@ -31,29 +31,29 @@ from RattleMirOptimizer.Promote use
     Accesses, IsLaidOut, Known, Promotion, Steps, after_store, all_of_it, are_kept, by_load,
     by_store, by_tag, in_element, in_field, is_kept
 from RattleMirOptimizer.Promote.Parts use Part, Scatters, field_type, stays
-from RattleMirOptimizer.Proofs.Hiding.Known use overwrite_is_known
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Known use overwrite_is_known
+from RattleMirOptimizer.Profs.Hiding.Laws use
     both_loading, both_storing, by_one_step, hides_at, hides_fault, hides_pure, holding-other,
     holding-same
-from RattleMirOptimizer.Proofs.Hiding.Relation use
-    Hides, KnowsValue, Relation, Secrets, both_choose, holding, read_private
-from RattleMirOptimizer.Proofs.Promote.Accesses use
+from RattleMirOptimizer.Profs.Hiding.Relation use
+    Hides, KnowsValue, Relation, Secrets, both_chose, holding, read_private
+from RattleMirOptimizer.Profs.Promote.Accesses use
     accepts_alike, decoded_is_known, encoded_is_known, source_gets, source_is_known, stored,
     with_no_nans
-from RattleMirOptimizer.Proofs.Promote.Assignments use accepts, finish_with-accepts
-from RattleMirOptimizer.Proofs.Promote.Fields use
+from RattleMirOptimizer.Profs.Promote.Assignments use accepts, finish_with-accepts
+from RattleMirOptimizer.Profs.Promote.Fields use
     IsLaid, Named, Within, field_facts, field_is_found, is_named, offset_in, some_found,
     value_stored
-from RattleMirOptimizer.Proofs.Promote.Holding use holds_beside, moment
-from RattleMirOptimizer.Proofs.Promote.Layouts use opened_array, opened_vector
-from RattleMirOptimizer.Proofs.Promote.Matching use
-    Focus, Matching, Stored, held_as, matching_changed, matching_update, reads_alike, root_site
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
-from RattleTrees.Node use choose, fault, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, root-node
+from RattleMirOptimizer.Profs.Promote.Holding use holds_beside, moment
+from RattleMirOptimizer.Profs.Promote.Layouts use opened_array, opened_vector
+from RattleMirOptimizer.Profs.Promote.Matching use
+    Focus, Matching, Stored, held_as, matching_changed, matching_update, reads_alike, rot_site
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
+from RattleTrees.Node use chose, fault, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, pure, ◌>>=◌
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -119,22 +119,22 @@ no_shape context locals ty variant index next pointer laid missing =
 mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} where
   both_pick : (found : Option Value) (f g : ℕ → Code Flow)
       → ((nans : ℕ) → Hides setting Q now (f nans) (g nans))
-      → Hides setting Q now (choose_nans found >>= f) (choose_nans found >>= g)
+      → Hides setting Q now (chose_nans found >>= f) (chose_nans found >>= g)
   both_pick found f g each = by_value found
     where
-      by_test : (b : Bool)
-          → let first : Code ℕ = cond b (node (choose ω pure)) (pure 0) in
+      by_test : (b : Bol)
+          → let first : Code ℕ = cond b (node (chose ω pure)) (pure 0) in
             Hides setting Q now (first >>= f) (first >>= g)
       by_test false = hides_at (pure-bind 0 f) (pure-bind 0 g) (each 0)
       by_test true =
-          hides_at (node-bind {E = Op ⊕ Call} (choose ω pure) f)
-            (node-bind {E = Op ⊕ Call} (choose ω pure) g)
+          hides_at (node-bind {E = Op ⊕ Call} (chose ω pure) f)
+            (node-bind {E = Op ⊕ Call} (chose ω pure) g)
             (by_one_step {w = λ (_ : ℕ). now} {t = λ n. pure n >>= f} {s = λ n. pure n >>= g}
-              (λ n. hides_at (pure-bind n f) (pure-bind n g) (each n)) (root-node _) (root-node _)
-              λ _ related _. both_choose now ω ω _ _ (λ n. n) related)
+              (λ n. hides_at (pure-bind n f) (pure-bind n g) (each n)) (rot-node _) (rot-node _)
+              λ _ related _. both_chose now ω ω _ _ (λ n. n) related)
 
       by_value : (found : Option Value)
-          → Hides setting Q now (choose_nans found >>= f) (choose_nans found >>= g)
+          → Hides setting Q now (chose_nans found >>= f) (chose_nans found >>= g)
       by_value none = by_test false
       by_value (some value) = by_test (has_nan value)
 
@@ -165,7 +165,7 @@ both_written : (part : Range) (bytes a b : Bytes) (i : ℕ)
 both_written part bytes a b i same = by_test (in_range part i) refl
   where
     by_test :
-        (test : Bool) → in_range part i ≡ test → overwrite part bytes a i ≡ overwrite part bytes b i
+        (test : Bol) → in_range part i ≡ test → overwrite part bytes a i ≡ overwrite part bytes b i
     by_test true p = rw p refl
     by_test false p = rw p (same p)
 
@@ -183,7 +183,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
     type : Concrete
     laid : IsLaid declarations type
     finds : (next : Next) → with_place context old place next ≡ next (pointer_into id address) type
-    finds_too :
+    finds_to :
         (next : Next) → with_place context new place next ≡ next (pointer_into id address) type
 
   both_finish : {setting : Setting} {Q : Relation Flow Flow} (x : Local) (value : Value)
@@ -203,7 +203,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
         (finish_with-accepts context it.old_types old x value)
         (by_test (accepts context it.old_types x value) refl)
     where
-      by_test : (b : Bool)
+      by_test : (b : Bol)
           → accepts context it.old_types x value ≡ b
           → Hides setting Q own
               (cond b (pure (normally (update new x value))) (node fault))
@@ -216,7 +216,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
   -- Both store the operand, with the same bits for its NaNs.
   both_store_at :
       {setting : Setting} {Q : Relation Flow Flow} {pointer : Local} {place : Place}
-      (root : Stored it facts own new old pointer) (spot : Spot root.id place) (source : Operand)
+      (rot : Stored it facts own new old pointer) (spot : Spot rot.id place) (source : Operand)
       (f g : Value → Code Flow)
       → are_kept it [ source ] ≡ true
       → ((value : Value) → read context old source ≡ some value → KnowsValue own.known value)
@@ -227,19 +227,19 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           → is_some (layout.encode 0 value) ≡ true
           → let part = range spot.address layout.size in
             let held =
-              held_as (overwrite part bytes root.contents) (overwrite part bytes root.theirs) in
-            Hides setting Q (record own { own = holding root.id held own.own }) (f unit) (g unit))
+              held_as (overwrite part bytes rot.contents) (overwrite part bytes rot.theirs) in
+            Hides setting Q (record own { own = holding rot.id held own.own }) (f unit) (g unit))
       → Hides setting Q own
-          (choose_nans (read context new source) >>= λ nans.
+          (chose_nans (read context new source) >>= λ nans.
             run_action (store_action context new place source nans) >>= f)
-          (choose_nans (read context old source) >>= λ nans.
+          (chose_nans (read context old source) >>= λ nans.
             run_action (store_action context old place source nans) >>= g)
-  both_store_at {setting} {Q} {place} root spot source f g kept known next =
+  both_store_at {setting} {Q} {place} rot spot source f g kept known next =
       let (layout, e) = some_found (layout_of declarations spot.type) spot.laid in
       by_typed layout e (bind (read context old source) (layout.encode 0)) refl
     where
       at : Pointer
-      at = pointer_into root.id spot.address
+      at = pointer_into rot.id spot.address
 
       same : read context new source ≡ read context old source
       same = (reads_alike plan matching [ source ] kept).0
@@ -281,12 +281,12 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
             ap (λ o. bind (bind o (layout.encode nans)) (writes at layout)) reads
             ∙ ap (λ o. bind o (writes at layout)) p in
           both_do (on_memory (store at layout.size align bytes)) (λ _. some unit) f g
-            (acts new layout nans e spot.finds_too
+            (acts new layout nans e spot.finds_to
               ∙ ap (λ o. bind (bind o (layout.encode nans)) (writes at layout)) same
               ∙ gets)
             (acts old layout nans e spot.finds ∙ gets)
-            (both_storing root.id (held_as root.contents root.theirs) spot.address layout.size align
-              bytes (λ _. pure unit >>= f) (λ _. pure unit >>= g) root.has_block
+            (both_storing rot.id (held_as rot.contents rot.theirs) spot.address layout.size align
+              bytes (λ _. pure unit >>= f) (λ _. pure unit >>= g) rot.has_block
               (encoded_is_known own declarations spot.type layout e value bytes nans p
                 (known value reads))
               (hides_at (pure-bind unit f) (pure-bind unit g)
@@ -296,9 +296,9 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           → layout_of declarations spot.type ≡ some layout
           → (found : Option Bytes) → bind (read context old source) (layout.encode 0) ≡ found
           → Hides setting Q own
-              (choose_nans (read context new source) >>= λ nans.
+              (chose_nans (read context new source) >>= λ nans.
                 run_action (store_action context new place source nans) >>= f)
-              (choose_nans (read context old source) >>= λ nans.
+              (chose_nans (read context old source) >>= λ nans.
                 run_action (store_action context old place source nans) >>= g)
       by_typed layout e none p =
           with_no_nans (λ nans. run_action (store_action context old place source nans) >>= g)
@@ -307,7 +307,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       by_typed layout e (some _) p =
           let (value, reads, encodes) = bind_found (read context old source) (layout.encode 0) p in
           let later = λ (nans : ℕ). run_action (store_action context new place source nans) >>= f in
-          hides_at (ap (λ o. choose_nans o >>= later) same) refl (
+          hides_at (ap (λ o. chose_nans o >>= later) same) refl (
             both_pick (read context old source) later
               (λ nans. run_action (store_action context old place source nans) >>= g)
               λ nans.
@@ -316,16 +316,16 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
 
   mod _ {pointer : Local} {place : Place} {steps : Steps} {part : Part} {ty : Concrete}
       (here : Focus it pointers facts own new old pointer place steps part ty) where
-    abbrev spot_of : Spot here.root.id place
+    abbrev spot_of : Spot here.rot.id place
     spot_of = record {
       address = here.address;
       type = ty;
       laid = here.laid;
       finds = here.finds;
-      finds_too = here.finds_too;
+      finds_to = here.finds_to;
     }
 
-    pub store_too_hides :
+    pub store_to_hides :
         {setting : Setting} {Q : Relation Flow Flow} (source : Operand) (code : Body)
         → are_kept it [ source ] ≡ true
         → Scatters it.frame part ty it.frame.scratch source code
@@ -335,33 +335,33 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
         → Hides setting Q own
             (run_body it.frame.context it.frame.types (store place source ⨾ code) new)
             (run_statement it.frame.context it.old_types (store place source) old)
-    store_too_hides source code kept scatters done =
+    store_to_hides source code kept scatters done =
         let rest = and_then (run_body context it.frame.types code) in
         let ends = λ (_ : Value). let flow : Code Flow = pure (normally new) in flow in
         let acts = λ (nans : ℕ). run_action (store_action context new place source nans) in
         hides_at
-          (bind_assoc (choose_nans (read context new source)) (λ nans. acts nans >>= ends) rest
-            ∙ ap (λ (k : ℕ → Code Flow). choose_nans (read context new source) >>= k)
+          (bind_assoc (chose_nans (read context new source)) (λ nans. acts nans >>= ends) rest
+            ∙ ap (λ (k : ℕ → Code Flow). chose_nans (read context new source) >>= k)
                 (fun_ext λ nans. bind_assoc (acts nans) ends rest))
           refl
-          (both_store_at here.root spot_of source (λ value. ends value >>= rest)
+          (both_store_at here.rot spot_of source (λ value. ends value >>= rest)
             (λ _. pure (normally old)) kept
             (λ value. source_is_known plan matching here source value kept)
             λ layout nans value bytes e reads encodes typed.
               let written = range here.address layout.size in
               let (after, runs, matches) =
                 stored plan matching here source code layout nans bytes
-                  (overwrite written bytes here.root.theirs) value kept scatters e reads encodes
+                  (overwrite written bytes here.rot.theirs) value kept scatters e reads encodes
                   typed
                   λ i staying.
-                    both_written written bytes here.root.contents here.root.theirs i
-                      λ _. here.root.shares i staying in
+                    both_written written bytes here.rot.contents here.rot.theirs i
+                      λ _. here.rot.shares i staying in
               hides_at (pure-bind (normally new) rest ∙ runs.path) refl
                 (hides_pure _ _ (done _ after matches)))
 
   mod _ {pointer : Local} {start : Place} {steps : Steps} {ty : Concrete}
       (here : Focus it pointers facts own new old pointer start steps stays ty) where
-    abbrev IsInside : {place : Place} → Spot here.root.id place → Type 0
+    abbrev IsInside : {place : Place} → Spot here.rot.id place → Type 0
     IsInside spot =
         (i : ℕ)
         → Within declarations spot.type spot.address i
@@ -371,12 +371,12 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
     abbrev Lands : Place → Type 0
     Lands place =
         ((next : Next) → with_place context old place next ≡ none)
-        ⊎ ((spot : Spot here.root.id place) × IsInside spot)
+        ⊎ ((spot : Spot here.rot.id place) × IsInside spot)
 
     -- `deeper` is found as the field of `place` is.
-    into_field : {place deeper : Place} (spot : Spot here.root.id place) (variant index : ℕ)
+    into_field : {place deeper : Place} (spot : Spot here.rot.id place) (variant index : ℕ)
         → IsInside spot
-        → let at = pointer_into here.root.id spot.address in
+        → let at = pointer_into here.rot.id spot.address in
           ((next : Next)
             → with_place context old deeper next
               ≡ with_field context old variant index next at spot.type)
@@ -384,7 +384,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
               → with_place context new deeper next
                 ≡ with_field context new variant index next at spot.type)
           → Lands deeper
-    into_field {deeper} spot variant index inside finds finds_too =
+    into_field {deeper} spot variant index inside finds finds_to =
         elim (has_fields declarations spot.type spot.laid) [
           | inl named ↦ by_field named (field_type declarations spot.type variant index) refl
           | inr missing ↦ inl λ next.
@@ -407,11 +407,11 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
                 finds = λ next.
                     finds next
                     ∙ field_is_found declarations named context.environment old variant index
-                        here.root.id spot.address inner next p;
-                finds_too = λ next.
-                    finds_too next
+                        here.rot.id spot.address inner next p;
+                finds_to = λ next.
+                    finds_to next
                     ∙ field_is_found declarations named context.environment new variant index
-                        here.root.id spot.address inner next p;
+                        here.rot.id spot.address inner next p;
               },
                 λ i within. inside i (field.2 spot.address i within))
 
@@ -443,7 +443,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       | inr (spot, inside) ↦
           into_field spot variant index inside
             (λ next. spot.finds (with_field context old variant index next))
-            λ next. spot.finds_too (with_field context new variant index next)
+            λ next. spot.finds_to (with_field context new variant index next)
     ]
     lands (in_element {place} index outer kept) = elim (lands outer) [
       | inl faults ↦ inl λ next.
@@ -454,7 +454,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           by_index spot inside (bind (read context old index) (as_usize context)) refl
     ]
       where
-        by_index : (spot : Spot here.root.id place)
+        by_index : (spot : Spot here.rot.id place)
             → IsInside spot
             → (found : Option ℕ) → bind (read context old index) (as_usize context) ≡ found
             → Lands (element_of place index)
@@ -465,14 +465,14 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
             let finds = λ (next : Next).
               ap (λ o. bind o λ m. with_place context old place (element old m next)) p
               ∙ spot.finds (element old n next) in
-            let finds_too = λ (next : Next).
+            let finds_to = λ (next : Next).
               ap (λ o. bind o λ m. with_place context new place (element new m next))
                 (ap (λ o. bind o (as_usize context)) same ∙ p)
-              ∙ spot.finds_too (element new n next) in
+              ∙ spot.finds_to (element new n next) in
             elim (element_is spot.type) [
               | inl is ↦
                   into_field spot 0 n inside (λ next. finds next ∙ is old n next _)
-                    λ next. finds_too next ∙ is new n next _
+                    λ next. finds_to next ∙ is new n next _
               | inr never ↦ inl λ next. finds next ∙ never old n next _
             ]
 
@@ -487,11 +487,11 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           → ((i : ℕ)
               → in_range (range address size) i ≡ true
               → Within declarations ty here.address i)
-          → let o : Builtin = on_memory (load (pointer_into here.root.id address) size align) in
+          → let o : Builtin = on_memory (load (pointer_into here.rot.id address) size align) in
             a ≡ performs o k
             → b ≡ performs o k
             → ((value : Value)
-                → k (read_private here.root.contents address size) ≡ some value
+                → k (read_private here.rot.contents address size) ≡ some value
                 → KnowsValue own.known value)
             → Hides setting Q own
                 (run_action a >>= finish_with context it.frame.types new x)
@@ -499,11 +499,11 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       both_read x address size align k kept inside p q known =
           let f = finish_with context it.frame.types new x in
           let g = finish_with context it.old_types old x in
-          let bytes = read_private here.root.contents address size in
-          both_do (on_memory (load (pointer_into here.root.id address) size align)) k f g p q (
-            both_loading here.root.id (held_as here.root.contents here.root.theirs) address size
+          let bytes = read_private here.rot.contents address size in
+          both_do (on_memory (load (pointer_into here.rot.id address) size align)) k f g p q (
+            both_loading here.rot.id (held_as here.rot.contents here.rot.theirs) address size
               align (λ answer. or_fault (k answer) >>= f) (λ answer. or_fault (k answer) >>= g)
-              here.root.has_block (λ i within. here.root.shares i (here.lifts i (inside i within)))
+              here.rot.has_block (λ i within. here.rot.shares i (here.lifts i (inside i within)))
               (source_gets (k bytes) g λ value found.
                 hides_at (ap (λ o. or_fault o >>= f) found ∙ pure-bind value f) refl
                   (both_finish x value kept (known value found) done)))
@@ -514,7 +514,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           → Within declarations own address i
       in_layout own layout address i e inside = rw e (grind_qf only inside, grind_qf only inside)
 
-      loads_at : (x : Local) {place : Place} (spot : Spot here.root.id place)
+      loads_at : (x : Local) {place : Place} (spot : Spot here.rot.id place)
           → IsInside spot
           → is_kept it x ≡ true
           → Hides setting Q own
@@ -522,20 +522,20 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
               (run_statement context it.old_types (assign x (load place)) old)
       loads_at x {place} spot inside kept =
           let (layout, e) = some_found (layout_of declarations spot.type) spot.laid in
-          let at = pointer_into here.root.id spot.address in
+          let at = pointer_into here.rot.id spot.address in
           let k = λ (p : Pointer) (it : Layout).
             performs (on_memory (load p it.size (needed_align place it.align))) it.decode in
           let is : with_layout context spot.type (k at) ≡ k at layout = rw e in
           both_read x spot.address layout.size (needed_align place layout.align) layout.decode kept
             (λ i within. inside i (in_layout spot.type layout spot.address i e within))
-            (spot.finds_too (λ p ty. with_layout context ty (k p)) ∙ is)
+            (spot.finds_to (λ p ty. with_layout context ty (k p)) ∙ is)
             (spot.finds (λ p ty. with_layout context ty (k p)) ∙ is)
             λ value decodes. decoded_is_known own declarations spot.type layout e value _ decodes (
               overwrite_is_known own.known (range 0 layout.size)
-                (from_offset spot.address here.root.contents) (λ _. uninit)
-                (λ i. here.root.is_known (spot.address + i)) λ _. tt)
+                (from_offset spot.address here.rot.contents) (λ _. uninit)
+                (λ i. here.rot.is_known (spot.address + i)) λ _. tt)
 
-      tags_at : (x : Local) {place : Place} (spot : Spot here.root.id place)
+      tags_at : (x : Local) {place : Place} (spot : Spot here.rot.id place)
           → IsInside spot
           → is_kept it x ≡ true
           → Hides setting Q own
@@ -549,17 +549,17 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
             both_read x (spot.address + shape.tag.start) shape.tag.size (align shape) (result shape)
               kept
               (λ i within.
-                let ends = named.it.is_good.tag_inside in
+                let ends = named.it.is_god.tag_inside in
                 let size = named.it.size in
                 inside i (
                   in_layout spot.type named.layout spot.address i named.has_layout
                     (grind_qf only (within, ends, size))))
-              (spot.finds_too asks ∙ is) (spot.finds asks ∙ is)
+              (spot.finds_to asks ∙ is) (spot.finds asks ∙ is)
               λ value found.
                 let (variant, _, same) =
                   bind_found
                     (read_variant shape declarations.target (
-                      read_private here.root.contents (spot.address + shape.tag.start)
+                      read_private here.rot.contents (spot.address + shape.tag.start)
                         shape.tag.size))
                     (λ variant. some (int u32 (pos variant))) found in
                 subst (KnowsValue own.known) (some-injective _ value same) tt
@@ -570,7 +570,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       ]
         where
           at : Pointer
-          at = pointer_into here.root.id spot.address
+          at = pointer_into here.rot.id spot.address
 
           align : Shape → ℕ
           align shape = needed_align place (
@@ -591,44 +591,44 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
           asks : Next
           asks p ty = with_layout context ty λ _. bind (shape_of declarations ty) (loads p)
 
-      stores_at : (source : Operand) {place : Place} (spot : Spot here.root.id place)
+      stores_at : (source : Operand) {place : Place} (spot : Spot here.rot.id place)
           → IsInside spot
           → are_kept it [ source ] ≡ true
           → Hides setting Q own
               (run_statement context it.frame.types (store place source) new)
               (run_statement context it.old_types (store place source) old)
       stores_at source spot inside kept =
-          let root = here.root in
-          both_store_at root spot source (λ _. pure (normally new)) (λ _. pure (normally old)) kept
+          let rot = here.rot in
+          both_store_at rot spot source (λ _. pure (normally new)) (λ _. pure (normally old)) kept
             (λ value. source_is_known plan matching here source value kept)
             λ layout nans value bytes e reads encodes _.
               let written = range spot.address layout.size in
-              let changed = overwrite written bytes root.contents in
-              let theirs = overwrite written bytes root.theirs in
+              let changed = overwrite written bytes rot.contents in
+              let theirs = overwrite written bytes rot.theirs in
               let held = held_as changed theirs in
               let (_, valid, outside) =
-                value_stored declarations spot.type layout spot.address nans root.contents bytes
-                  value e encodes root.are_bytes in
+                value_stored declarations spot.type layout spot.address nans rot.contents bytes
+                  value e encodes rot.are_bytes in
               let is_known =
                 encoded_is_known own declarations spot.type layout e value bytes nans encodes
                   (source_is_known plan matching here source value kept reads) in
               hides_pure _ _ (
                 done _ _ _ (
-                  matching_changed plan matching here.position pointer root changed theirs
-                    (holding root.id held own.own) new facts here.in_scope
-                    (holding-same root.id held own.own)
+                  matching_changed plan matching here.position pointer rot changed theirs
+                    (holding rot.id held own.own) new facts here.in_scope
+                    (holding-same rot.id held own.own)
                     (λ i staying.
-                      both_written written bytes root.contents root.theirs i
-                        λ _. root.shares i staying)
-                    (λ id. holding-other root.id id held own.own) (λ _ _ _. refl)
+                      both_written written bytes rot.contents rot.theirs i
+                        λ _. rot.shares i staying)
+                    (λ id. holding-other rot.id id held own.own) (λ _ _ _. refl)
                     (λ _ _ _ _ known. known) valid
-                    (overwrite_is_known own.known written bytes root.contents is_known
-                      root.is_known)
-                    (holds_beside it.frame root.storage.part (root_site root.storage root.address)
-                      (moment root.contents new (facts pointer)) changed
-                      (plan.fits pointer root.storage root.is_promoted) root.laid
+                    (overwrite_is_known own.known written bytes rot.contents is_known
+                      rot.is_known)
+                    (holds_beside it.frame rot.storage.part (rot_site rot.storage rot.address)
+                      (moment rot.contents new (facts pointer)) changed
+                      (plan.fits pointer rot.storage rot.is_promoted) rot.laid
                       (λ i _ apart. outside i λ within. apart (here.lifts i (inside i within)))
-                      root.holds)))
+                      rot.holds)))
 
     pub staying_hides :
         {setting : Setting} {Q : Relation Flow Flow} {place : Place} (leaf : Statement)

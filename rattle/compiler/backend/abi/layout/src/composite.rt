@@ -17,7 +17,7 @@ ghost { from Rattle.layout.specs.Internal.Ends use HasUntagged, end_of_shape };
 ghost { from Rattle.layout.specs.Internal.Owning use AreSized };
 ghost {
   from Rattle.layout.specs.Internal.Variants use
-    AreArranged, CarriesOut, HasOwnTags, IsPlaced, IsPlanFor, IsPrepared, IsPreparedAs, IsTooLarge,
+    AreArranged, CarriesOut, HasOwnTags, IsPlaced, IsPlanFor, IsPrepared, IsPreparedAs, IsToLarge,
     case_with, cases_in, plan_by_tag
 };
 ghost { from Rattle.layout.specs.Shape use as_extent, niche_of, types_in };
@@ -116,7 +116,7 @@ fn make_plan(
           (λ plan.
             IsPlanFor (repr_of repr.now) variants.old variants.new plan
             × (plan.size ≤ max_type_size x86_64))
-          (λ error. IsDefinite error → IsTooLarge (repr_of repr.now) (extents_in variants.old))
+          (λ error. IsDefinite error → IsToLarge (repr_of repr.now) (extents_in variants.old))
     }
 {
     if !is_supported(repr) {
@@ -124,17 +124,17 @@ fn make_plan(
     }
     prepare_all(repr, variants)?;
 
-    let Some(plan) = choose_plan(repr, variants, used) else {
+    let Some(plan) = chose_plan(repr, variants, used) else {
         return Err(Error::BadRepr);
     };
     if plan.size > MAX_TYPE_BYTES {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     }
     Ok(plan)
 }
 
 #[inline]
-fn choose_plan(
+fn chose_plan(
     repr: &Repr<'_>,
     variants: &mut IdVec<Variant, Variant>,
     used: &mut Vec<u64>,
@@ -205,13 +205,13 @@ fn prepare(
         return Err(Error::BadRepr);
     }
     if !variant.prepare(index, discriminant, order, least_align) {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     }
     Ok(())
 }
 
 #[inline]
-fn any_has_values(variants: &[Variant]) -> bool
+fn any_has_values(variants: &[Variant]) -> bol
     requires { Each IsPrepared variants.now }
     ensures { result ≡ not (all has_no_values (cases_in variants.now)) }
 {
@@ -224,7 +224,7 @@ fn any_has_values(variants: &[Variant]) -> bool
 }
 
 #[inline]
-fn unless_hidden(is_hidden: bool, gap: Niche) -> Niche
+fn unless_hidden(is_hidden: bol, gap: Niche) -> Niche
     ensures { niche_of result ≡ cond is_hidden no_niche (niche_of gap) }
 {
     if is_hidden { NO_NICHE } else { gap }

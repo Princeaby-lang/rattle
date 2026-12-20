@@ -87,12 +87,12 @@ fn state_rule(plan: &Plan<'_>, law: &Law, goals: &mut Module) {
 
 /// Checks each answer against its goal, whether or not anything uses the law.
 #[never_panics]
-pub fn cite_proofs(plan: &Plan<'_>, laws: &[Law], theorems: &mut Module) {
+pub fn cite_profs(plan: &Plan<'_>, laws: &[Law], theorems: &mut Module) {
     let krate = plan.krate();
     for law in laws {
         theorems.set_signature(plan.signature_of(law.subject));
-        let by_hand = Library::Proofs.cite(krate, &answer_to(law));
-        let (claim, proof) = match law.kind {
+        let by_hand = Library::Profs.cite(krate, &answer_to(law));
+        let (claim, prof) = match law.kind {
             LawKind::Threads => {
                 let Some(rule) = plan.type_rule(law.subject) else {
                     continue;
@@ -117,7 +117,7 @@ pub fn cite_proofs(plan: &Plan<'_>, laws: &[Law], theorems: &mut Module) {
                 by_hand,
             ),
         };
-        theorems.define_opaque(law.name.as_str(), claim, proof, Some(law.location));
+        theorems.define_opaque(law.name.as_str(), claim, prof, Some(law.location));
     }
     theorems.set_signature(Signature::plain());
 }
@@ -128,7 +128,7 @@ pub fn explain_missing(mut errors: Vec<Error>, laws: &[Law]) -> Vec<Error> {
         let answer = answer_to(law);
         if law.kind == LawKind::Threads && remove_errors(&mut errors, law.location, "hlevel") {
             let text = format!(
-                "this type is `Send` or `Sync`, by an impl or by its fields, and its `impl Owns` doesn't show that every thread reads it alike\nif it stays on one thread, give it a `PhantomData<*const ()>`; otherwise add `{answer} : goals.{}` to proofs/",
+                "this type is `Send` or `Sync`, by an impl or by its fields, and its `impl Owns` doesn't show that every thread reads it alike\nif it stays on one thread, give it a `PhantomData<*const ()>`; otherwise add `{answer} : goals.{}` to profs/",
                 law.name.as_str()
             );
             errors.push(Error::NoRule(law.location, text));
@@ -138,9 +138,9 @@ pub fn explain_missing(mut errors: Vec<Error>, laws: &[Law]) -> Vec<Error> {
                 "this impl would let another thread have a field that its bounds don't make `Send` or `Sync`";
             errors.push(Error::NoRule(law.location, String::from(text)));
         }
-        if remove_missing(&mut errors, "proofs", &answer) {
+        if remove_missing(&mut errors, "profs", &answer) {
             let text = format!(
-                "this impl has a law that proofs/ doesn't answer; add `{answer} : goals.{}`",
+                "this impl has a law that profs/ doesn't answer; add `{answer} : goals.{}`",
                 law.name.as_str()
             );
             errors.push(Error::NoRule(law.location, text));
@@ -151,14 +151,14 @@ pub fn explain_missing(mut errors: Vec<Error>, laws: &[Law]) -> Vec<Error> {
 
 /// Removes what antt rejected there with this word, and says whether there was any.
 #[never_panics]
-pub(super) fn remove_errors(errors: &mut Vec<Error>, at: Location, word: &str) -> bool {
+pub(super) fn remove_errors(errors: &mut Vec<Error>, at: Location, word: &str) -> bol {
     let count = errors.len();
     errors.retain(|error| !is_about(error, at, word));
     errors.len() < count
 }
 
 #[never_panics]
-fn is_about(error: &Error, at: Location, word: &str) -> bool {
+fn is_about(error: &Error, at: Location, word: &str) -> bol {
     match error {
         Error::Antt(antt::Error::Rejected { location, message }) => {
             *location == at && message.contains(word)

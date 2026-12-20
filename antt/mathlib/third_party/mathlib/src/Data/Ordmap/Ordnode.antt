@@ -7,7 +7,7 @@
 --
 -- This file defines a data structure for ordered sets, supporting a
 -- variety of useful operations including insertion and deletion,
--- logarithmic time lookup, set operations, folds,
+-- logarithmic time lokup, set operations, folds,
 -- and conversion from lists.
 --
 -- The `Ordnode α` operations all assume that `α` has the structure of
@@ -59,7 +59,7 @@ from mathlib.Base.Codes.Inductive use
 from mathlib.Batteries.Data.List.Basic use List-IsChain-decidable
 use mathlib.Core.Data.Option.Basic.Option
 use mathlib.Core.Prelude.And
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.Or
 use mathlib.Core.Prelude.Subtype
@@ -67,7 +67,7 @@ from mathlib.Data.Tree.Basic use BinaryTree
 from mathlib.Instances.Parts.Data use basics, decidables, naturals, with_ends
 from mathlib.Order.Compare use cmp_le
 from mathlib.Prelude.Base use
-    Bool, Coded, El, EmptyCollection, Insert, Le, List, Membership, Option, PUnit, Prf, Singleton,
+    Bol, Coded, El, EmptyCollection, Insert, Le, List, Membership, Option, PUnit, Prf, Singleton,
     Subtype, U, V⁰, ap₂, code_of, dec, enc, false, in_refl, in_true, insert, none, out_and,
     out_false, refl, some, suc, true, zero, ×_reads, Ω, ℕ, ⇑, ⇓, ≡_reads, ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌*◌, ◌+◌,
     ◌<ᵖ◌, ◌>ᵖ◌, ◌∈ᵖ◌, ◌∧ᵖ◌, ◌∨ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊎◌, ⟨◌⟩
@@ -75,7 +75,7 @@ from mathlib.Prelude.Basic use
     Decidable, DecidableEq, DecidableLe, DecidablePred, DecidableRel, Inhabited, InvImage,
     List-decidable_eq, Preorder-to_le, WithBot, WithTop, cond, decide, dite, flip, le_of_lt, le_rfl,
     le_trans, if◌then◌else◌, ◌<<<◌, （◌，◌）
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 pub mod BinaryTree where
   unfoldable pub from mathlib.Data.Tree.Basic.BinaryTree use num_nodes
@@ -96,7 +96,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert
 
   pub mod Id where
@@ -121,7 +121,7 @@ pub mod Ordnode where
     abbrev pub code_inj : (x y : Ordnode α) → Prf (code x ≡ code y) → Id {ℓ} (Ordnode α) x y
     code_inj Ordnode.nil Ordnode.nil _ = Id.refl
     code_inj (Ordnode.node _ l _ r) (Ordnode.node _ l' _ r') p =
-        Root.Id.cong₄ Ordnode.node (leaf_inj (first_of (untag p)))
+        Rot.Id.cong₄ Ordnode.node (leaf_inj (first_of (untag p)))
           (code_inj l l' (first_of (rest_of (untag p))))
           (leaf_inj (first_of (rest_of (rest_of (untag p)))))
           (code_inj r r' (rest_of (rest_of (rest_of (untag p)))))
@@ -181,7 +181,7 @@ pub mod Ordnode where
   -- two trees, it corresponds with the `w` in Adams' paper.
   --
   -- According to the Haskell comment, only `(delta, Ordnode.ratio)` settings of (3, 2) and
-  -- (4, 2) will work, and the proofs in `mathlib.Data.Ordmap.Ordset` assume `delta ≡ 3` and
+  -- (4, 2) will work, and the profs in `mathlib.Data.Ordmap.Ordset` assume `delta ≡ 3` and
   -- `Ordnode.ratio ≡ 2`.
   unfoldable pub delta : ℕ
   delta = 3
@@ -229,7 +229,7 @@ pub mod Ordnode where
   -- empty ∅ = true
   -- empty {1, 2, 3} = false
   -- ```
-  unfoldable pub empty {ℓ} : {α : Type ℓ} → Ordnode α → Bool
+  unfoldable pub empty {ℓ} : {α : Type ℓ} → Ordnode α → Bol
   empty a = elim a [ Ordnode.nil ↦ true | Ordnode.node _ _ _ _ ↦ false ]
 
   -- **Internal use only**, because it violates the BST property on the original order.
@@ -452,7 +452,7 @@ pub mod Ordnode where
       pub decidable-reflects_node :
           ⦃dP : DecidablePred P⦄ (size : ℕ) (l : Ordnode α) (m : α) (r : Ordnode α)
           (this₁ : Decidable (Allᵖ P l)) (this₂ : Decidable (Allᵖ P r))
-          → Bool.Reflects
+          → Bol.Reflects
               (decide (Allᵖ P l) ⦃i = this₁⦄
                 && decide (P m ∧ᵖ Allᵖ P r) ⦃i = And.decidable ⦃dq = this₂⦄⦄)
               (Allᵖ P (Ordnode.node size l m r))
@@ -489,7 +489,7 @@ pub mod Ordnode where
       pub decidable-reflects_node :
           ⦃dP : DecidablePred P⦄ (size : ℕ) (l : Ordnode α) (m : α) (r : Ordnode α)
           (this₁ : Decidable (Anyᵖ P l)) (this₂ : Decidable (Anyᵖ P r))
-          → Bool.Reflects
+          → Bol.Reflects
               (decide (Anyᵖ P l) ⦃i = this₁⦄
                 || decide (P m ∨ᵖ Anyᵖ P r) ⦃i = Or.decidable ⦃dq = this₂⦄⦄)
               (Anyᵖ P (Ordnode.node size l m r))
@@ -877,7 +877,7 @@ pub mod Ordnode where
             ])
           h f₂
 
-    -- Map a partial function across a set. The result depends on a proof that the function is
+    -- Map a partial function across a set. The result depends on a prof that the function is
     -- defined on all members of the set.
     unfoldable pub pmap : (f : (a : α) → El (P a) → β) (t : Ordnode α) → All P t → Ordnode β
     pmap f t h = brec_on t (pmap-f f) h
@@ -1077,13 +1077,13 @@ pub mod Ordnode where
     -- mem 4 {1, 2, 3} = false
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- mem (1, 1) {(0, 1), (1, 2)} = true
     -- mem (3, 1) {(0, 1), (1, 2)} = false
     -- ```
-    unfoldable pub mem : (x : α) → Ordnode α → Bool
+    unfoldable pub mem : (x : α) → Ordnode α → Bol
     mem x Ordnode.nil = false
     mem x (Ordnode.node _ l y r) = elim (cmp_le x y) [
       | Ordering.lt ↦ mem x l
@@ -1099,7 +1099,7 @@ pub mod Ordnode where
     -- find 4 {1, 2, 3} = none
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- find (1, 1) {(0, 1), (1, 2)} = some (1, 2)
@@ -1122,9 +1122,9 @@ pub mod Ordnode where
   mem-decidable {dα} x t =
       let instance idα = dα in
       record {
-        decide = decide (mem x t ≡ᵖ true) ⦃i = Bool.dec_eq (mem x t) true⦄;
+        decide = decide (mem x t ≡ᵖ true) ⦃i = Bol.dec_eq (mem x t) true⦄;
         reflects_decide' =
-            unfold ◌∈ᵖ◌ in let instance idα' = dα in (Bool.dec_eq (mem x t) true).reflects_decide';
+            unfold ◌∈ᵖ◌ in let instance idα' = dα in (Bol.dec_eq (mem x t) true).reflects_decide';
       }
 
   mod _ {ℓ} {α : Type ℓ} ⦃leα : Le α⦄ ⦃dα : DecidableLe α⦄ where
@@ -1192,7 +1192,7 @@ pub mod Ordnode where
     -- insert 4 {1, 2, 3} = {1, 2, 3, 4}
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- insert (1, 1) {(0, 1), (1, 2)} = {(0, 1), (1, 1)}
@@ -1217,7 +1217,7 @@ pub mod Ordnode where
     -- insert' 4 {1, 2, 3} = {1, 2, 3, 4}
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- insert' (1, 1) {(0, 1), (1, 2)} = {(0, 1), (1, 2)}
@@ -1250,7 +1250,7 @@ pub mod Ordnode where
   -- Ordnode.split 4 {1, 2, 4} = ({1, 2}, ∅)
   -- ```
   --
-  -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+  -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
   --
   -- ```
   -- Ordnode.split (1, 1) {(0, 1), (1, 2)} = ({(0, 1)}, ∅)
@@ -1275,7 +1275,7 @@ pub mod Ordnode where
     -- split3 4 {1, 2, 4} = ({1, 2}, some 4, ∅)
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- split3 (1, 1) {(0, 1), (1, 2)} = ({(0, 1)}, some (1, 2), ∅)
@@ -1297,7 +1297,7 @@ pub mod Ordnode where
     -- erase 4 {1, 2, 3} = {1, 2, 3}
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- erase (1, 1) {(0, 1), (1, 2)} = {(0, 1)}
@@ -1384,7 +1384,7 @@ pub mod Ordnode where
     find_index x t = find_index_aux x t 0
 
     -- Auxiliary definition for `Ordnode.is_subset`.
-    unfoldable pub is_subset_aux : Ordnode α → Ordnode α → Bool
+    unfoldable pub is_subset_aux : Ordnode α → Ordnode α → Bol
     is_subset_aux Ordnode.nil _ = true
     is_subset_aux (Ordnode.node _ _ _ _) Ordnode.nil = false
     is_subset_aux (Ordnode.node _ l x r) (Ordnode.node size l' x' r') =
@@ -1398,7 +1398,7 @@ pub mod Ordnode where
     -- is_subset {1, 4} {1, 2, 4} = true
     -- is_subset {1, 3} {1, 2, 4} = false
     -- ```
-    unfoldable pub is_subset : (t₁ t₂ : Ordnode α) → Bool
+    unfoldable pub is_subset : (t₁ t₂ : Ordnode α) → Bol
     is_subset t₁ t₂ = decide (size t₁ ≤ᵖ size t₂) && is_subset_aux t₁ t₂
 
     -- O(m + n). Is every element of `t₁` not equivalent to any element of `t₂`?
@@ -1407,7 +1407,7 @@ pub mod Ordnode where
     -- disjoint {1, 3} {2, 4} = true
     -- disjoint {1, 2} {2, 4} = false
     -- ```
-    unfoldable pub disjoint : Ordnode α → Ordnode α → Bool
+    unfoldable pub disjoint : Ordnode α → Ordnode α → Bol
     disjoint Ordnode.nil _ = true
     disjoint (Ordnode.node _ _ _ _) Ordnode.nil = true
     disjoint (Ordnode.node _ l x r) (Ordnode.node size l' x' r') =
@@ -1423,7 +1423,7 @@ pub mod Ordnode where
     -- union {1, 3} {2} = {1, 2, 3}
     -- ```
     --
-    -- Using a preorder on `ℕ × ℕ` that only compares the first coordinate:
+    -- Using a preorder on `ℕ × ℕ` that only compares the first cordinate:
     --
     -- ```
     -- union {(1, 1)} {(0, 1), (1, 2)} = {(0, 1), (1, 1)}
@@ -1434,7 +1434,7 @@ pub mod Ordnode where
     union (Ordnode.node size l x x') Ordnode.nil = Ordnode.node size l x x'
     union (Ordnode.node size l x x') (Ordnode.node s₂ l' x₂ r) =
         if s₂ ≡ᵖ 1 then insert' x₂ (Ordnode.node size l x x')
-        else if size ≡ᵖ 1 then Root.insert x (Ordnode.node s₂ l' x₂ r)
+        else if size ≡ᵖ 1 then Rot.insert x (Ordnode.node s₂ l' x₂ r)
         else link (union l (split x (Ordnode.node s₂ l' x₂ r)).0) x
             (union x' (split x (Ordnode.node s₂ l' x₂ r)).1)
 
@@ -1470,9 +1470,9 @@ pub mod Ordnode where
     -- O(n * log n). Build a set from a list, preferring elements that appear earlier in the list in
     -- the case of equivalent elements.
     unfoldable pub of_list : (l : List α) → Ordnode α
-    of_list l = List.foldr Root.insert Ordnode.nil l
+    of_list l = List.foldr Rot.insert Ordnode.nil l
 
-  -- O(n * log n). Adaptively chooses between the linear and log-linear algorithm depending on
+  -- O(n * log n). Adaptively choses between the linear and log-linear algorithm depending on
   -- whether the input list is already sorted.
   unfoldable pub of_list' {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃dα : DecidableLe α⦄ → List α → Ordnode α

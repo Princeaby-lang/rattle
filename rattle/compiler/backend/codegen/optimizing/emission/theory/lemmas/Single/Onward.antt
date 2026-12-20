@@ -24,19 +24,19 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Processor use IsWellFormed, at
 from RattleLemmas.Widths use w64
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.Logic use inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use refl, ◌≡◌
 
-mod _ (it : Setup) (readable writable : ℕ → Bool) (Goal : Cpu Registers → Type 0) where
+mod _ (it : Setup) (readable writable : ℕ → Bol) (Goal : Cpu Registers → Type 0) where
   -- From every state that shows this core at this address, the code gets to the goal.
   pub record Leads (address : ℕ) (core : Core) : Type 0 where
     pub out : (count : ℕ) (cpu : Cpu Registers)
         → ShownAt it address core cpu
         → Runs (scene it) readable writable (λ _. Goal) count cpu
 
-mod _ {it : Setup} {readable writable : ℕ → Bool} {Goal : Cpu Registers → Type 0} where
+mod _ {it : Setup} {readable writable : ℕ → Bol} {Goal : Cpu Registers → Type 0} where
   leads_by : {here : ℕ} {core : Core} (effect : Core → Option State) (next : ℕ) (after : Core)
       → From it.x86.machine it.x86.setting.image here effect
       → IsWellFormed core
@@ -63,7 +63,7 @@ mod _ {it : Setup} {readable writable : ℕ → Bool} {Goal : Cpu Registers → 
       leads_by (run written (it.address (suc line))) (it.address (suc line)) after behaves.0
 
   pub leads_by_branch :
-      {here : ℕ} {core : Core} (by_stub : Bool) (condition : Cond) (target next : ℕ) (taken : Bool)
+      {here : ℕ} {core : Core} (by_stub : Bol) (condition : Cond) (target next : ℕ) (taken : Bol)
       → From it.x86.machine it.x86.setting.image here (branching by_stub target condition next)
       → IsWellFormed core
       → holds condition core.flags ≡ some taken

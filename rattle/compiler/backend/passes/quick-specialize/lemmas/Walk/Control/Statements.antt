@@ -15,7 +15,7 @@ from Rattle.specializer.specs.Internal.Lists use IsRead
 from Rattle.specializer.specs.Internal.Tables use HasFlags, instruction_of, op_of
 from Rattle.specializer.specs.Lemmas.Building use state_with_row
 use Rattle.specializer.specs.Lemmas.Walk.Control.Blocks
-use Rattle.specializer.specs.Lemmas.Walk.Control.Loops
+use Rattle.specializer.specs.Lemmas.Walk.Control.Lops
 use Rattle.specializer.specs.Lemmas.Walk.Control.Storage
 from Rattle.specializer.specs.Lemmas.Walk.Keeping use still_means
 from Rattle.specializer.specs.Lemmas.Walk.Leaving use
@@ -37,9 +37,9 @@ from Rattle.specializer_rules.specs.Source use closes
 from RattleSpecializer.Code use Instruction, Op, is_address
 from RattleSpecializer.Meaning use at, operands_of
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, set
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -63,7 +63,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
   is_binding _ _ =
       let plain : own.values + position ≡ own.values + from.position = omega only (is_here,
         is_listed job source own route old w from can_go is_row, can_go.0.has_values,
-        can_go.0.written.room.1) in
+        can_go.0.written.rom.1) in
       rw plain refl
 
   pub binds_here : {new : Builder} (v later : Walker) (value : ℕ)
@@ -165,7 +165,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (position len :
       → ¬ (it.op ≡ Kind.Call)
         × ¬ (it.op ≡ Kind.Storage)
         × ¬ (it.op ≡ Kind.Block)
-        × ¬ (it.op ≡ Kind.Loop)
+        × ¬ (it.op ≡ Kind.Lop)
         × ¬ (it.op ≡ Kind.Switch)
         × ¬ (it.op ≡ Kind.Exit)
         × ¬ (it.op ≡ Kind.Return)
@@ -202,7 +202,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (position len :
           → ¬ (op ≡ Kind.Call)
             × ¬ (op ≡ Kind.Storage)
             × ¬ (op ≡ Kind.Block)
-            × ¬ (op ≡ Kind.Loop)
+            × ¬ (op ≡ Kind.Lop)
             × ¬ (op ≡ Kind.Switch)
             × ¬ (op ≡ Kind.Exit)
             × ¬ (op ≡ Kind.Return)
@@ -214,7 +214,7 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (position len :
       stop_kind Kind.Call other _ _ = absurd (other.0 refl)
       stop_kind Kind.Storage other _ _ = absurd (other.1 refl)
       stop_kind Kind.Block other _ _ = absurd (other.2 refl)
-      stop_kind Kind.Loop other _ _ = absurd (other.3 refl)
+      stop_kind Kind.Lop other _ _ = absurd (other.3 refl)
       stop_kind Kind.Switch other _ _ = absurd (other.4 refl)
       stop_kind Kind.Exit other _ _ = absurd (other.5 refl)
       stop_kind Kind.Return other _ _ = absurd (other.6 refl)
@@ -307,74 +307,74 @@ mod _ (g : Graph) (own : Own-Frame) (old : Builder) (w : Walker) (position len :
           at_end forgets)
 
   mod _ (start final : Builder) (last : Walker) (inner end : ℕ) where
-    abbrev with_loop : Builder
-    with_loop = record start {
-      out = start.out ++ [ row_of Kind.Loop 64 0 0 4294967295 0 ];
+    abbrev with_lop : Builder
+    with_lop = record start {
+      out = start.out ++ [ row_of Kind.Lop 64 0 0 4294967295 0 ];
       stored = nothing_stored;
     }
 
-    abbrev after_loop : (loop : ℕ) → Builder
-    after_loop loop = record final {
-      out = final.out ++ [ row_of Kind.EndLoop 16 0 0 0 loop ];
+    abbrev after_lop : (lop : ℕ) → Builder
+    after_lop lop = record final {
+      out = final.out ++ [ row_of Kind.EndLop 16 0 0 0 lop ];
       is_reachable = false;
     }
 
-    loop_is_copied :
-        (it.op ≡ Kind.Loop) × (length start.out < 2 ^ 32) × (len < 2 ^ 32)
+    lop_is_copied :
+        (it.op ≡ Kind.Lop) × (length start.out < 2 ^ 32) × (len < 2 ^ 32)
         → ForgetsAssigned own old start position len
-        → Inside with_loop final (record (binding (length start.out)) { loops = inner }) last end
-        → Copies (after_loop (length start.out)) (record last { loops = w.loops }) end
-    loop_is_copied (is, is_short, short) forgets body = record {
+        → Inside with_lop final (record (binding (length start.out)) { lops = inner }) last end
+        → Copies (after_lop (length start.out)) (record last { lops = w.lops }) end
+    lop_is_copied (is, is_short, short) forgets body = record {
       at = λ job source route from (is_here, inside, is_long) can_go _.
           let is_row : from.position < route.to = omega only (is_here, inside) in
           let (_, same) =
             is_fetched job source own route old w from can_go is_row position is_here it found in
-          let op : (at (frame_in job source) from.position).op ≡ Op.loop = rw (← same, is) refl in
-          let loop = Loops.is_loop job source own route old w from can_go is_row op in
+          let op : (at (frame_in job source) from.position).op ≡ Op.lop = rw (← same, is) refl in
+          let lop = Lops.is_lop job source own route old w from can_go is_row op in
           let forgot = subst (λ x. ForgetsAssigned own old start x len) (sym is_here) forgets in
           let around =
-            Loops.loop_route job source own route old w from can_go is_row op loop start len is_long
+            Lops.lop_route job source own route old w from can_go is_row op lop start len is_long
               forgot in
           let place =
-            Loops.loop_place job source own route old w from can_go is_row op loop start len is_long
+            Lops.lop_place job source own route old w from can_go is_row op lop start len is_long
               forgot in
           let (is_end, round) =
-            (subst (λ (v : Walker). Inside with_loop final (record v { loops = inner }) last end)
+            (subst (λ (v : Walker). Inside with_lop final (record v { lops = inner }) last end)
                 (is_binding job source own route old w from can_go is_row position is_here w
                   (length start.out))
                 body).at
-              job source around place (omega only (is_here, is_long, short, loop.is_end), is_long)
-              (λ _. ap closes loop.is_end.2)
-              (Loops.enters job source own route old w from can_go is_row op loop start len is_long
-                forgot inner w.loops) in
-          (omega only (is_here, is_end, loop.is_end.0),
+              job source around place (omega only (is_here, is_long, short, lop.is_end), is_long)
+              (λ _. ap closes lop.is_end.2)
+              (Lops.enters job source own route old w from can_go is_row op lop start len is_long
+                forgot inner w.lops) in
+          (omega only (is_here, is_end, lop.is_end.0),
             subst
               (λ x.
-                Goes job source own route old (after_loop (length start.out)) w
-                  (record last { loops = w.loops }) from (x + 1))
+                Goes job source own route old (after_lop (length start.out)) w
+                  (record last { lops = w.lops }) from (x + 1))
               (sym is_end)
-              (Loops.by_loop job source own route old w from can_go is_row op loop start len is_long
-                forgot inner w.loops final last
+              (Lops.by_lop job source own route old w from can_go is_row op lop start len is_long
+                forgot inner w.lops final last
                 (subst
-                  (Goes job source own around with_loop final
-                    (record (with_binding w own from.position (length start.out)) { loops = inner })
+                  (Goes job source own around with_lop final
+                    (record (with_binding w own from.position (length start.out)) { lops = inner })
                     last place)
                   is_end round)
                 is_short));
     }
 
-    pub copies_loop : (opened ended : Builder) (bound : Walker) (loop : ℕ)
-        → (it.op ≡ Kind.Loop) × (loop ≡ length start.out) × (loop < 2 ^ 32) × (len < 2 ^ 32)
+    pub copies_lop : (opened ended : Builder) (bound : Walker) (lop : ℕ)
+        → (it.op ≡ Kind.Lop) × (lop ≡ length start.out) × (lop < 2 ^ 32) × (len < 2 ^ 32)
         → ForgetsAssigned own old start position len
-        → (opened ≡ with_loop) × (bound ≡ binding loop)
-        → Inside opened final (record bound { loops = inner }) last end
-        → ended ≡ after_loop loop
-        → Copies ended (record last { loops = w.loops }) end
-    copies_loop _ _ _ _ (is, at_end, small, short) forgets (is_opened, is_bound) body is_ended =
+        → (opened ≡ with_lop) × (bound ≡ binding lop)
+        → Inside opened final (record bound { lops = inner }) last end
+        → ended ≡ after_lop lop
+        → Copies ended (record last { lops = w.lops }) end
+    copies_lop _ _ _ _ (is, at_end, small, short) forgets (is_opened, is_bound) body is_ended =
         rw (is_ended, at_end)
-          (loop_is_copied (is, omega only (at_end, small), short) forgets
+          (lop_is_copied (is, omega only (at_end, small), short) forgets
             (subst
-              (λ (x : Builder × Walker). Inside x.0 final (record x.1 { loops = inner }) last end)
+              (λ (x : Builder × Walker). Inside x.0 final (record x.1 { lops = inner }) last end)
               (λ i. (is_opened i, (is_bound ∙ ap binding at_end) i)) body))
 
   mod _ (first second final : Builder) (later : Walker) (held pointer end : ℕ)

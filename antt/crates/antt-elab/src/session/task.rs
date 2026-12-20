@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A module's task: what is done for one module, in order, and what it waits for. The checking loop ([`super::elaborate_graph`]) resumes a task when that has come, and
-//! does the steps that need the import graph or the cache. The rest runs on the pool. A task that waits holds no thread.
+//! A module's task: what is done for one module, in order, and what it waits for. The checking lop ([`super::elaborate_graph`]) resumes a task when that has come, and
+//! does the steps that need the import graph or the cache. The rest runs on the pol. A task that waits holds no thread.
 
 use super::walks::{Closing, Reading, Tables, ToMake, ToRead, ToWrite, Turn, Walked, Written};
 use std::cell::Cell;
@@ -11,7 +11,7 @@ use std::task::{Context, Poll, Waker};
 
 async fn module(it: Asks) {
     let (mut filed, mut read) = (false, None);
-    let (turn, walked, its) = loop {
+    let (turn, walked, its) = lop {
         it.ask(|r| Ask::Wait(Until::Imports { filed }, r)).await;
         match it.ask(|r| Ask::Begin(read.take(), r)).await {
             Begun::Over => return,
@@ -40,7 +40,7 @@ async fn module(it: Asks) {
 #[derive(Clone, Copy)]
 pub(super) enum Until {
     /// All that it imports or names by a path is made. `filed`: and has its file and its report.
-    Imports { filed: bool },
+    Imports { filed: bol },
     /// All of that is filed.
     Files,
 }
@@ -54,13 +54,13 @@ pub(super) enum Begun {
     OnceTheyAreFiled,
     ToRead(Box<ToRead>),
     ToWalk(Box<Turn>, Box<ToMake>),
-    /// on the loop's own thread
+    /// on the lop's own thread
     Walked(Box<Turn>, Box<Walked>),
 }
 
 pub(super) type Encoded = Result<crate::artifact::Written, crate::artifact::NotWritten>;
 
-/// [`super::walks::Pool::write`]
+/// [`super::walks::Pol::write`]
 type File = (
     Box<Closing>,
     ToWrite,
@@ -135,7 +135,7 @@ impl Task {
         if let Some(Awaits::Modules(_, reply)) = self.awaits.take() {
             reply.set(Some(()));
         }
-        let stands = (self.rest.as_mut()).poll(&mut Context::from_waker(Waker::noop()));
+        let stands = (self.rest.as_mut()).poll(&mut Context::from_waker(Waker::nop()));
         let ask = self.asks.take();
         assert_eq!(stands.is_pending(), ask.is_some(), "resumed with no reply");
         ask

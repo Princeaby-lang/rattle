@@ -176,7 +176,7 @@ pub mod Tendsto where
 mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use rec_top_coe
   unfoldable pub from mathlib.Order.WithBot.WithTop use untop_d
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use enorm
 
@@ -327,7 +327,7 @@ pub mod HasFiniteIntegral where
         {f : α → ε} {g : α → ℝ≥0∞} (hg : HasFiniteIntegral g μ)
         (h : ∀ᵐ μ λ (a : α). ‖ f a ‖ₑ ≤ᵖ g a)
         → HasFiniteIntegral f μ
-    unfolding Root.enorm nnnorm Root.norm
+    unfolding Rot.enorm nnnorm Rot.norm
     mono'_enorm hg h = search mono_enorm
 
     pub mono' {κ} :
@@ -335,7 +335,7 @@ pub mod HasFiniteIntegral where
         {μ : Measure α} {f : α → β} {g : α → ℝ} (hg : HasFiniteIntegral g μ)
         (h : ∀ᵐ μ λ (a : α). ‖ f a ‖ ≤ᵖ g a)
         → HasFiniteIntegral f μ
-    unfolding Root.norm
+    unfolding Rot.norm
     mono' {g} hg h = mono hg (Eventually.mono h λ x hx. le_trans hx (le-abs_self (g x)))
 
   mod _ {ℓ₁} {α : Type ℓ₁} ⦃cα : Coded α⦄ where
@@ -380,7 +380,7 @@ pub mod HasFiniteIntegral where
       ⦃enε : ENorm ε⦄ {μ : Measure α} {f g : α → ε} (hf : HasFiniteIntegral f μ) (h : f =ᵐ⟨ μ ⟩ g)
       → HasFiniteIntegral g μ
   unfolding EventuallyEqᵖ
-  congr hf h = congr'_enorm hf (EventuallyEq.fun-comp h Root.enorm)
+  congr hf h = congr'_enorm hf (EventuallyEq.fun-comp h Rot.enorm)
 
 pub has_finite_integral_congr {ℓ κ} :
     {α : Type ℓ} ⦃cα : Coded α⦄ {ε : Type κ} ⦃cε : Coded ε⦄ ⦃m : MeasurableSpace α⦄ ⦃enε : ENorm ε⦄
@@ -438,7 +438,7 @@ pub mod HasFiniteIntegral where
         ⦃m : MeasurableSpace α⦄ {μ : Measure α} ⦃fmμ : IsFiniteMeasure μ⦄ {a b : ℝ≥0∞} (ha : a ≢ ∞)
         (hb : b ≢ ∞) {X : α → ℝ≥0∞} (h : ∀ᵐ μ λ (ω : α). X ω ∈ᵖ Set.Icc a b)
         → HasFiniteIntegral X μ
-    unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌ Root.enorm
+    unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌ Rot.enorm
     of_mem-Icc_of_ne-top ha hb h =
         mono'_enorm (const-enorm λ e. or_elim (max-eq-top.0 e) ha hb)
           (Eventually.mono h λ ω hω. le-max_iff.1 (or_inr (out_and hω).1))
@@ -447,7 +447,7 @@ pub mod HasFiniteIntegral where
         ⦃m : MeasurableSpace α⦄ {μ : Measure α} ⦃fmμ : IsFiniteMeasure μ⦄ (a b : ℝ) {X : α → ℝ}
         (h : ∀ᵐ μ λ (ω : α). X ω ∈ᵖ Set.Icc a b)
         → HasFiniteIntegral X μ
-    unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌ Root.norm
+    unfolding Set.Icc Set.Unwrapᵖ ◌∈ᵖ◌ Rot.norm
     of_mem-Icc a b h =
         mono' (const (∣ a ∣ ⊔ ∣ b ∣))
           (Eventually.mono h λ ω hω. abs-le-max-abs-abs (out_and hω).0 (out_and hω).1)
@@ -548,7 +548,7 @@ pub mod HasFiniteIntegral where
         {ε : Type κ} ⦃cε : Coded ε⦄ ⦃m : MeasurableSpace α⦄ ⦃enε : ENorm ε⦄ {μ : Measure α}
         {f : α → ε} (hfi : HasFiniteIntegral f μ)
         → HasFiniteIntegral (λ x. ‖ f x ‖ₑ) μ
-    unfolding EnnReal HasFiniteIntegralᵖ WithTop Root.enorm
+    unfolding EnnReal HasFiniteIntegralᵖ WithTop Rot.enorm
     enorm hfi = hfi
 
     pub norm {κ} :
@@ -675,7 +675,7 @@ pub mod HasFiniteIntegral where
         (h_bound : (n : ℕ) → ∀ᵐ μ λ (a : α). ‖ F' n a ‖ₑ ≤ᵖ bound' a)
         (h_lim : ∀ᵐ μ λ (a : α). Tendstoᵖ (λ (n : ℕ). F' n a) at_top (𝓝 (f' a)))
         → HasFiniteIntegral f' μ
-    unfolding HasFiniteIntegralᵖ Root.enorm
+    unfolding HasFiniteIntegralᵖ Rot.enorm
     of_dominated_convergence_enorm {ε} bound_has_finite_integral h_bound h_lim =
         (iff_enorm {ε = ε}).1 (
           lt_of_le_of_lt (lintegral_mono_ae (ae-enorm-le-bound h_bound h_lim))
@@ -746,14 +746,14 @@ pub mod HasFiniteIntegral where
     -- Lemmas used for defining the positive part of an L¹ function
 
     pub max-zero : HasFiniteIntegral (λ a. max (f a) 𝟘) μ
-    unfolding Root.norm
+    unfolding Rot.norm
     max-zero = mono hf (
         Eventually.of_forall λ x.
           abs-le.1 (le_trans (neg-abs-le (f x)) (le-max_iff.1 (or_inl (Std.le_refl (f x)))),
             sup-le_iff.1 (le-abs_self (f x), abs_nonneg (f x))))
 
     pub min-zero : HasFiniteIntegral (λ a. min (f a) 𝟘) μ
-    unfolding Root.norm
+    unfolding Rot.norm
     min-zero = mono hf (
         Eventually.of_forall λ x.
           abs-le.1 (le-inf_iff.1 (neg-abs-le (f x), Left.neg_nonpos_iff.1 (abs_nonneg (f x))),
@@ -765,7 +765,7 @@ pub mod HasFiniteIntegral where
         {𝕜 : Type ℓ₃} ⦃c𝕜 : Coded 𝕜⦄ ⦃g𝕜 : NormedAddCommGroup 𝕜⦄ ⦃smz𝕜β : SMulZeroClass 𝕜 β⦄
         ⦃bsm𝕜β : IsBoundedSMul 𝕜 β⦄ {μ : Measure α} (c : 𝕜) {f : α → β} (hf : HasFiniteIntegral f μ)
         → HasFiniteIntegral (c • f) μ
-    unfolding HasFiniteIntegralᵖ ◌≤ᵖ◌ Root.enorm
+    unfolding HasFiniteIntegralᵖ ◌≤ᵖ◌ Rot.enorm
     smul c {f} hf = lt_of_le_of_lt (lintegral_mono (in_all λ i. enorm-smul-le {r = c} {x = f i})) (
         rw (lintegral-const-mul' ‖ c ‖ₑ (λ a. ‖ f a ‖ₑ) EnnReal.coe-ne-top)
           (EnnReal.mul-lt-top EnnReal.coe-lt-top hf))
@@ -776,7 +776,7 @@ pub mod HasFiniteIntegral where
         ⦃smul𝕜ε'' : SMul 𝕜 ε''⦄ ⦃ensm𝕜ε'' : ENormSMulClass 𝕜 ε''⦄ {μ : Measure α} (c : 𝕜)
         {f : α → ε''} (hf : HasFiniteIntegral f μ)
         → HasFiniteIntegral (c • f) μ
-    unfolding HasFiniteIntegralᵖ Root.enorm
+    unfolding HasFiniteIntegralᵖ Rot.enorm
     smul-enorm c {f} hf =
         rw (lintegral_congr λ i. enorm-smul c (f i),
             lintegral-const-mul' ‖ c ‖ₑ (λ a. ‖ f a ‖ₑ) EnnReal.coe-ne-top)
@@ -819,7 +819,7 @@ pub mod HasFiniteIntegral where
         {β : Type κ} ⦃cβ : Coded β⦄ ⦃m : MeasurableSpace α⦄ ⦃gβ : NormedAddCommGroup β⦄
         ⦃msα : MeasurableSingletonClass α⦄ {f : α → β}
         → HasFiniteIntegral f Measure.count ↔ Summableᵘ λ (x : α). ‖ f x ‖
-    unfolding NnReal.mk NnReal.to_real Root.enorm Root.norm
+    unfolding NnReal.mk NnReal.to_real Rot.enorm Rot.norm
     count_iff =
         simp (iff_enorm, lintegral-count, lt-top_iff_ne-top, EnnReal.tsum-coe-ne-top_iff_Summable,
             ← NnReal.Summable-coe)

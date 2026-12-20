@@ -41,7 +41,7 @@ def PageLevel.indexBits : PageLevel → Nat
   | .pt32 | .pd32 => 10
   | _ => 9
 
-def PageLevel.is32 (level : PageLevel) : Bool := level == .pt32 || level == .pd32
+def PageLevel.is32 (level : PageLevel) : Bol := level == .pt32 || level == .pd32
 
 def PageLevel.entryBytes (level : PageLevel) : Nat := if level.is32 then 4 else 8
 
@@ -54,15 +54,15 @@ namespace PageEntry
 def trim (e : PageEntry) (level : PageLevel) : PageEntry :=
   if level.is32 then Bits.zext 64 (Bits.zext 32 e) else e
 
-abbrev present (e : PageEntry) : Bool := Bits.bit e 0
-abbrev writable (e : PageEntry) : Bool := Bits.bit e 1
-abbrev user (e : PageEntry) : Bool := Bits.bit e 2
-abbrev accessed (e : PageEntry) : Bool := Bits.bit e 5
-abbrev dirty (e : PageEntry) : Bool := Bits.bit e 6
+abbrev present (e : PageEntry) : Bol := Bits.bit e 0
+abbrev writable (e : PageEntry) : Bol := Bits.bit e 1
+abbrev user (e : PageEntry) : Bol := Bits.bit e 2
+abbrev accessed (e : PageEntry) : Bol := Bits.bit e 5
+abbrev dirty (e : PageEntry) : Bol := Bits.bit e 6
 /-- Above `pt`: the entry maps a large page instead of naming a table. -/
-abbrev large (e : PageEntry) : Bool := Bits.bit e 7
-abbrev global (e : PageEntry) : Bool := Bits.bit e 8
-abbrev noExecute (e : PageEntry) : Bool := Bits.bit e 63
+abbrev large (e : PageEntry) : Bol := Bits.bit e 7
+abbrev global (e : PageEntry) : Bol := Bits.bit e 8
+abbrev noExecute (e : PageEntry) : Bol := Bits.bit e 63
 abbrev key (e : PageEntry) : Bits 4 := Bits.slice e 59 4
 
 /-- The address held in bits `low` to 51. -/

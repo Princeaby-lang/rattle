@@ -23,15 +23,15 @@ pub use choice::Choice;
 use index::Index;
 use object::{Batch, Declaration, Import, Linkable, Object, Place, Symbol};
 pub use pointees::without_pointees;
-use pool::Pool;
+use pol::Pol;
 
-/// Of each object, what the roots lead to and each import that the linker has yet to check. They stay
+/// Of each object, what the rots lead to and each import that the linker has yet to check. They stay
 /// apart, so that the linker still finds an object that doesn't declare what it uses.
-pub fn prune(objects: &[Object], roots: Vec<ItemId>, pool: &Pool) -> Vec<Object> {
+pub fn prune(objects: &[Object], rots: Vec<ItemId>, pol: &Pol) -> Vec<Object> {
     let linkable: Vec<Linkable<'_>> = objects.iter().map(|it| Linkable::Loaded(it)).collect();
-    let mut choice = Choice::new(&linkable, roots, pool);
-    choice.mark(pool);
-    let kept = keep_all(choice.index(), objects, pool);
+    let mut choice = Choice::new(&linkable, rots, pol);
+    choice.mark(pol);
+    let kept = keep_all(choice.index(), objects, pol);
 
     // The process is about to exit, so freeing this would only waste time.
     std::mem::forget(choice);
@@ -71,25 +71,25 @@ impl Kept {
     }
 }
 
-fn keep_all(index: &Index<'_>, objects: &[Object], pool: &Pool) -> Vec<Object> {
-    pool.map(objects, |object| keep(index, object, pool))
+fn keep_all(index: &Index<'_>, objects: &[Object], pol: &Pol) -> Vec<Object> {
+    pol.map(objects, |object| keep(index, object, pol))
 }
 
-fn keep(index: &Index<'_>, object: &Object, pool: &Pool) -> Object {
-    let batches = keep_batches(index, object.batches(), pool);
+fn keep(index: &Index<'_>, object: &Object, pol: &Pol) -> Object {
+    let batches = keep_batches(index, object.batches(), pol);
     let imports = keep_imports(index, object.imports());
     with_used_imports(batches, imports)
 }
 
-pub(crate) fn choose_all(index: &Index<'_>, objects: &[Linkable<'_>], pool: &Pool) -> Vec<Kept> {
-    pool.map(objects, |object| choose_in(index, object, pool))
+pub(crate) fn chose_all(index: &Index<'_>, objects: &[Linkable<'_>], pol: &Pol) -> Vec<Kept> {
+    pol.map(objects, |object| chose_in(index, object, pol))
 }
 
-fn choose_in(index: &Index<'_>, object: &Linkable<'_>, pool: &Pool) -> Kept {
+fn chose_in(index: &Index<'_>, object: &Linkable<'_>, pol: &Pol) -> Kept {
     let (mut batches, mut imports, mut unread) = (Vec::new(), Vec::new(), Vec::new());
     match *object {
         Linkable::Loaded(loaded) => {
-            batches = keep_batches(index, loaded.batches(), pool);
+            batches = keep_batches(index, loaded.batches(), pol);
             imports = keep_imports(index, loaded.imports());
         }
         Linkable::Stored(stored) => {
@@ -127,9 +127,9 @@ pub(crate) fn with_blocks(
     whole
 }
 
-fn keep_batches(index: &Index<'_>, batches: &[Batch], pool: &Pool) -> Vec<Batch> {
+fn keep_batches(index: &Index<'_>, batches: &[Batch], pol: &Pol) -> Vec<Batch> {
     let mut kept = Vec::with_capacity(batches.len());
-    for mut parts in pool.map(batches, |batch| keep_definitions(index, batch)) {
+    for mut parts in pol.map(batches, |batch| keep_definitions(index, batch)) {
         kept.append(&mut parts);
     }
     kept
@@ -184,11 +184,11 @@ fn with_used_imports(code: Vec<Batch>, imports: Vec<Declaration>) -> Object {
     Object::from_batches(code, used)
 }
 
-fn is_extern(import: &Declaration) -> bool {
+fn is_extern(import: &Declaration) -> bol {
     import.name().as_str().contains("::extern-")
 }
 
-fn refer_to(code: &[Batch], symbol: Symbol) -> bool {
+fn refer_to(code: &[Batch], symbol: Symbol) -> bol {
     'batches: for batch in code {
         'definitions: for definition in batch.definitions() {
             let contents = definition.contents();

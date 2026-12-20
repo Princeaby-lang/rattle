@@ -5,7 +5,7 @@
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
@@ -15,7 +15,7 @@ use crate::mates::{Seat, Tables, is_phi, line, next_line};
 use crate::ssa::roles::{Role, Roles};
 use ids::Run;
 use mid::{Addr, Base, BinOp, Func, Index, Inst, Operand, REGS, Reg};
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 use mid_func::operand;
 
 /// The most joins on the way.
@@ -66,11 +66,11 @@ pub struct Flow {
     pub as_low: u8,
     pub as_high: u8,
     /// It holds nothing that was computed.
-    pub is_blank: bool,
+    pub is_blank: bol,
     /// It is computed from what is stored, as the place of a stack's top is from its length, or it
     /// is loaded from such a place.
-    pub is_kept: bool,
-    pub is_computed: bool,
+    pub is_kept: bol,
+    pub is_computed: bol,
 }
 
 pub const STILL: Flow = Flow {
@@ -116,7 +116,7 @@ impl Tables {
     }
 
     /// Whether only moves, and stores of both side by side, read the two.
-    fn go_together(&self, two: Two) -> bool {
+    fn go_together(&self, two: Two) -> bol {
         let (x, y) = (self.word(two.low), self.word(two.high));
         let are_paired = x.above == Some(two.high.id) && x.pairs == x.stores;
         !x.is_plain
@@ -141,7 +141,7 @@ impl Tables {
 
     /// Whether the two go through joins to where they are stored. With `all_ways`, every way into
     /// those joins has to suit the pair.
-    fn reach_stores(&self, roles: &Roles, from: Two, all_ways: bool) -> bool {
+    fn reach_stores(&self, roles: &Roles, from: Two, all_ways: bol) -> bol {
         let mut two = from;
         for counter in 0..MAX_JOINS {
             let Some(join) = self.next_join(roles, two) else {
@@ -171,11 +171,11 @@ impl Tables {
         self.reach_stores(roles, two, false).then_some(two)
     }
 
-    fn load_merged(&self, roles: &Roles, first: Inst, second: Inst) -> bool {
+    fn load_merged(&self, roles: &Roles, first: Inst, second: Inst) -> bol {
         self.merged_loads(roles, first, second).is_some()
     }
 
-    pub(super) fn has_merge(&self, f: &Func, roles: &Roles, insts: Run) -> bool
+    pub(super) fn has_merge(&self, f: &Func, roles: &Roles, insts: Run) -> bol
         requires { Sized f.now × Within_ insts f.now.ninsts }
     {
         let end = insts.first + insts.len;
@@ -190,7 +190,7 @@ impl Tables {
         false
     }
 
-    fn is_ready(&self, phis: Two) -> bool {
+    fn is_ready(&self, phis: Two) -> bol {
         let (x, y) = (self.flow(phis.low), self.flow(phis.high));
         x.above == Some(phis.high.id)
             && y.below == Some(phis.low.id)
@@ -238,7 +238,7 @@ impl Tables {
         }
     }
 
-    fn is_kept_word(&self, a: Operand) -> bool {
+    fn is_kept_word(&self, a: Operand) -> bol {
         match a {
             Operand::Reg { reg } => self.word(reg).stores > 0 || self.flow(reg).is_kept,
             Operand::Imm { .. } => false,
@@ -254,7 +254,7 @@ impl Tables {
         }
     }
 
-    fn is_kept_place(&self, addr: Addr) -> bool {
+    fn is_kept_place(&self, addr: Addr) -> bol {
         let by_base = matches!(addr.base, Base::Reg { reg } if self.flow(reg).is_kept);
         by_base
             || matches!(addr.index, Index::Scaled { reg, .. } if self.is_kept_word(operand::reg(reg)))
@@ -262,7 +262,7 @@ impl Tables {
 
     /// Whether the words may be the top of a stack, or else nothing. They were probably just
     /// stored one by one, and a load of both would wait for those stores to reach the cache.
-    fn may_be_top(&self, roles: &Roles, two: Two) -> bool {
+    fn may_be_top(&self, roles: &Roles, two: Two) -> bol {
         let Some(join) = self.next_join(roles, two) else {
             return false;
         };
@@ -272,7 +272,7 @@ impl Tables {
 
     /// Whether the row stores a word that goes alone where an element of the same stride has the
     /// two words at `from`.
-    fn stores_alone(&self, inst: Inst, from: Addr) -> bool {
+    fn stores_alone(&self, inst: Inst, from: Addr) -> bol {
         let Inst::Store { addr, src, .. } = inst else {
             return false;
         };
@@ -286,19 +286,19 @@ impl Tables {
         scale as u8 == other as u8 && 0 <= off && off < 16 && is_alone
     }
 
-    /// Whether a loop round the block stores such words.
-    fn is_stored_alone(&self, f: &Func, loops: &Loops, depth: u8, from: Addr) -> bool
-        requires { Good f.now }
+    /// Whether a lop round the block stores such words.
+    fn is_stored_alone(&self, f: &Func, lops: &Lops, depth: u8, from: Addr) -> bol
+        requires { God f.now }
     {
         for b in 0..f.nblocks {
-            if depth <= loops.depth[b] && self.any_stores_alone(f, f.blocks[b].insts, from) {
+            if depth <= lops.depth[b] && self.any_stores_alone(f, f.blocks[b].insts, from) {
                 return true;
             }
         }
         false
     }
 
-    fn any_stores_alone(&self, f: &Func, rows: Run, from: Addr) -> bool
+    fn any_stores_alone(&self, f: &Func, rows: Run, from: Addr) -> bol
         requires { Sized f.now × Within_ rows f.now.ninsts }
     {
         for row in rows.first..rows.first + rows.len {
@@ -315,12 +315,12 @@ impl Tables {
         }
     }
 
-    fn goes_alone_always(&self, r: Reg) -> bool {
+    fn goes_alone_always(&self, r: Reg) -> bol {
         self.word(r).is_plain || self.flow(r).is_computed
     }
 
-    fn note_loads(&mut self, f: &Func, loops: &Loops, roles: &Roles, at: Place, row: u32, next: u32)
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    fn note_loads(&mut self, f: &Func, lops: &Lops, roles: &Roles, at: Place, row: u32, next: u32)
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         let (first, second) = (line(f, row), line(f, next));
         let (Some(two), Inst::Load { addr, .. }) = (self.merged_loads(roles, first, second), first)
@@ -328,16 +328,16 @@ impl Tables {
             return;
         };
         let is_scanned = at.depth > 0 && self.has_scans();
-        let waits = is_scanned && self.is_stored_alone(f, loops, at.depth, addr);
+        let waits = is_scanned && self.is_stored_alone(f, lops, at.depth, addr);
         self.scans = self.scans.saturating_add(waits as u32);
-        if !waits && self.suits_place(f, loops, at, addr) {
+        if !waits && self.suits_place(f, lops, at, addr) {
             self.note_two(two);
             self.flow_mut(two.low).is_kept = self.is_kept_place(addr);
         }
     }
 
-    fn note_block(&mut self, f: &Func, loops: &Loops, roles: &Roles, at: Place)
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    fn note_block(&mut self, f: &Func, lops: &Lops, roles: &Roles, at: Place)
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         let end = at.rows.first + at.rows.len;
         for row in at.rows.first..end {
@@ -359,7 +359,7 @@ impl Tables {
                 Inst::Load { .. } => {
                     let next = next_line(f, row + 1, end);
                     if next < end {
-                        self.note_loads(f, loops, roles, at, row, next);
+                        self.note_loads(f, lops, roles, at, row, next);
                     }
                 }
                 _ => {}
@@ -368,18 +368,18 @@ impl Tables {
     }
 
     /// Counts the ways into joins that suit a pair. A block comes after those that lead to it, but
-    /// for loops.
+    /// for lops.
     pub(super) fn note_flows(&mut self, f: &Func, a: &Analyses, roles: &Roles)
-        requires { Good f.now × Analyzed a.now f.now }
+        requires { God f.now × Analyzed a.now f.now }
     {
         for i in 0..a.graph.norder {
             let b = a.graph.order[i].id as usize;
-            let (rows, depth) = (f.blocks[b].insts, a.loops.depth[b]);
-            self.note_block(f, &a.loops, roles, Place { rows, depth });
+            let (rows, depth) = (f.blocks[b].insts, a.lops.depth[b]);
+            self.note_block(f, &a.lops, roles, Place { rows, depth });
         }
     }
 
-    fn are_unseated(&self, two: Two) -> bool {
+    fn are_unseated(&self, two: Two) -> bol {
         matches!(
             (self.seat(two.low), self.seat(two.high)),
             (Seat::Own, Seat::Own)
@@ -387,7 +387,7 @@ impl Tables {
     }
 
     /// Whether the joins on the way are free to take the two as mates, or already do.
-    fn may_pass(&self, roles: &Roles, from: Two) -> bool {
+    fn may_pass(&self, roles: &Roles, from: Two) -> bol {
         let mut two = from;
         for counter in 0..MAX_JOINS {
             let Some(join) = self.next_join(roles, two) else {
@@ -405,10 +405,10 @@ impl Tables {
     }
 
     /// Seats two loaded words, and what they go through. Returns whether it did.
-    pub(super) fn seat_merged(&mut self, roles: &Roles, low: Reg, high: Reg) -> bool {
+    pub(super) fn seat_merged(&mut self, roles: &Roles, low: Reg, high: Reg) -> bol {
         let mut two = Two { low, high };
         if self.flow(low).above != Some(high.id)
-            || !self.has_room()
+            || !self.has_rom()
             || !self.are_unseated(two)
             || !self.reach_stores(roles, two, true)
             || !self.may_pass(roles, two)
@@ -421,7 +421,7 @@ impl Tables {
             let Some(join) = self.next_join(roles, two) else {
                 return true;
             };
-            if !self.are_unseated(join.phis) || !self.has_room() {
+            if !self.are_unseated(join.phis) || !self.has_rom() {
                 return true;
             }
             self.join(join.phis.low, join.phis.high);

@@ -25,7 +25,7 @@ abbrev Port.Value (port : Port) := Bits port.width.size.bits
 inductive PlatformReq
   /-- Ask every processor to drop translations. -/
   | invlpgb (f : TlbFlush)
-  /-- Whether a shootdown that this processor asked for is still pending. -/
+  /-- Whether a shotdown that this processor asked for is still pending. -/
   | tlbsync
   | readMsr (index : Bits 32)
   | writeMsr (index : Bits 32) (v : Bits 64)
@@ -43,7 +43,7 @@ inductive PlatformReq
 number is ready. -/
 abbrev PlatformReq.Ans : PlatformReq → Type
   | .invlpgb _ | .writeMsr _ _ | .ipi _ | .eoi _ | .portOut _ _ => Unit
-  | .tlbsync => Bool
+  | .tlbsync => Bol
   | .readMsr _ | .random => Option (Bits 64)
   | .portIn port => port.Value
   | .clock => Nat
@@ -64,7 +64,7 @@ inductive VirtReq
 
 abbrev VirtReq.Ans : VirtReq → Type
   | .notify _ => Unit
-  | .isRam _ | .unflushed | .caches _ => Bool
+  | .isRam _ | .unflushed | .caches _ => Bol
   | .logged => List PAddr
 
 /-- What an instruction may ask of the rest of the machine. Each request is one step. -/
@@ -94,7 +94,7 @@ inductive Req
 /-- The type of the answer to each request. -/
 abbrev Req.Ans : Req → Type
   | .any _ => Nat
-  | .choice _ => Bool
+  | .choice _ => Bol
   | .translate _ _ | .translatePhysical _ _ => Translation
   | .fetch _ => Option (List Byte)
   | .load loc | .rmw _ loc _ => loc.Value

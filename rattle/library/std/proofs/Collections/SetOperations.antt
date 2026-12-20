@@ -5,7 +5,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod SetOperations {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Traits.Cmp use IsEquivalence
 from Rattle.core.specs.Traits.Hash use Hashes, IsFunction
 from Rattle.core.specs.Traits.Iterator.Counted use firsts
@@ -19,34 +19,34 @@ from Rattle.std.specs.Collections.SetOperations use
     keeps, rule, selected
 from RattleOwnership.References use RefValue
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ {K : Type 0} where
-  pub is_listed : {V : Type 0} (test : K → Bool) (list : List (K × V))
+  pub is_listed : {V : Type 0} (test : K → Bol) (list : List (K × V))
       → is_some (value_of test list) ≡ any test (firsts list)
   is_listed _ [] = refl
   is_listed test (entry ∷ rest) =
-      by_bool (test entry.0) (λ passes. rw passes refl) λ fails. rw fails (is_listed test rest)
+      by_bol (test entry.0) (λ passes. rw passes refl) λ fails. rw fails (is_listed test rest)
 
-  in_either : (test : K → Bool) (front back : List K) → any test (front ++ back) ≡ (any test front || any test back)
+  in_either : (test : K → Bol) (front back : List K) → any test (front ++ back) ≡ (any test front || any test back)
   in_either _ [] _ = refl
   in_either test (_ ∷ rest) back = grind only (in_either test rest back)
 
-  none_kept : (test keep : K → Bool) (list : List K) → any test list ≡ false → any test (kept keep list) ≡ false
+  none_kept : (test keep : K → Bol) (list : List K) → any test list ≡ false → any test (kept keep list) ≡ false
   none_kept _ _ [] _ = refl
   none_kept test keep (key ∷ rest) lacks =
       let later = none_kept test keep rest (grind only lacks) in
-      by_bool (keep key) (λ is. rw is (grind only (lacks, later))) λ is. rw is later
+      by_bol (keep key) (λ is. rw is (grind only (lacks, later))) λ is. rw is later
 
-  pub each_kept : (P : K → Type 0) (keep : K → Bool) (list : List K) → Each P list → Each P (kept keep list)
+  pub each_kept : (P : K → Type 0) (keep : K → Bol) (list : List K) → Each P list → Each P (kept keep list)
   each_kept _ _ [] _ = tt
   each_kept P keep (key ∷ rest) (first, others) =
       let later = each_kept P keep rest others in
-      by_bool (keep key) (λ is. rw is (first, later)) λ is. rw is later
+      by_bol (keep key) (λ is. rw is (first, later)) λ is. rw is later
 
   each_joined : (P Q : K → Type 0) (front back : List K)
       → Each P front → Each Q back → Each (λ key. P key ⊎ Q key) (front ++ back)
@@ -60,24 +60,24 @@ mod _ {K : Type 0} where
   each_turned P Q (_ ∷ rest) (inl first, others) = (inr first, each_turned P Q rest others)
   each_turned P Q (_ ∷ rest) (inr first, others) = (inl first, each_turned P Q rest others)
 
-  keeps_none : (keep : K → Bool) → ((key : K) → keep key ≡ false) → (list : List K) → kept keep list ≡ []
+  keeps_none : (keep : K → Bol) → ((key : K) → keep key ≡ false) → (list : List K) → kept keep list ≡ []
   keeps_none _ _ [] = refl
   keeps_none keep fails (key ∷ rest) = rw (fails key) (keeps_none keep fails rest)
 
-  not_longer : (keep : K → Bool) (list : List K) → length (kept keep list) ≤ length list
+  not_longer : (keep : K → Bol) (list : List K) → length (kept keep list) ≤ length list
   not_longer _ [] = omega only
   not_longer keep (key ∷ rest) =
       let later = not_longer keep rest in
-      by_bool (keep key) (λ is. rw is (grind only later)) λ is. rw is (grind only later)
+      by_bol (keep key) (λ is. rw is (grind only later)) λ is. rw is (grind only later)
 
-  shorter : (test : K → Bool) (list : List K)
+  shorter : (test : K → Bol) (list : List K)
       → any test list ≡ true → length (kept (λ key. not (test key)) list) < length list
   shorter _ [] found = absurd (grind only found)
   shorter test (key ∷ rest) found =
-      by_bool (test key) (λ is. rw is (grind only (not_longer (λ it. not (test it)) rest)))
+      by_bol (test key) (λ is. rw is (grind only (not_longer (λ it. not (test it)) rest)))
         λ is. let later = shorter test rest (grind only (found, is)) in rw is (grind only later)
 
-mod _ {K : Type 0} {eq : K → K → Bool} where
+mod _ {K : Type 0} {eq : K → K → Bol} where
   keys_differ : {V : Type 0} (map : Map K V) → AreDistinct eq map → NoneEqual eq (firsts map)
   keys_differ [] _ = tt
   keys_differ (entry ∷ rest) (absent, distinct) =
@@ -87,13 +87,13 @@ mod _ {K : Type 0} {eq : K → K → Bool} where
       → IsMap eq hash map → NoneEqual eq (firsts (entries map))
   distinct_keys map valid = keys_differ map valid.distinct
 
-  kept_differ : (keep : K → Bool) (list : List K) → NoneEqual eq list → NoneEqual eq (kept keep list)
+  kept_differ : (keep : K → Bol) (list : List K) → NoneEqual eq list → NoneEqual eq (kept keep list)
   kept_differ _ [] _ = tt
   kept_differ keep (key ∷ rest) (first, others) =
       let later = kept_differ keep rest others in
-      by_bool (keep key) (λ is. rw is (none_kept (eq key) keep rest first, later)) λ is. rw is later
+      by_bol (keep key) (λ is. rw is (none_kept (eq key) keep rest first, later)) λ is. rw is later
 
-mod _ {K : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
+mod _ {K : Type 0} {eq : K → K → Bol} (laws : IsEquivalence eq) where
   alike : (x y : K) → eq x y ≡ true → (list : List K) → any (eq x) list ≡ any (eq y) list
   alike _ _ _ [] = refl
   alike x y same (key ∷ rest) = grind only (laws.congr x y key same, alike x y same rest)
@@ -102,13 +102,13 @@ mod _ {K : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
   has_alike set x y same =
       is_listed (eq x) (entries set) ∙ alike x y same (firsts (entries set)) ∙ sym (is_listed (eq y) (entries set))
 
-  pub is_among_kept : (keep : K → Bool) → ((x y : K) → eq x y ≡ true → keep x ≡ keep y)
+  pub is_among_kept : (keep : K → Bol) → ((x y : K) → eq x y ≡ true → keep x ≡ keep y)
       → (key : K) (list : List K) → any (eq key) (kept keep list) ≡ (any (eq key) list && keep key)
   is_among_kept _ _ _ [] = refl
   is_among_kept keep respects key (first ∷ rest) =
       let later = is_among_kept keep respects key rest in
       let same = respects key first in
-      by_bool (keep first) (λ is. rw is (grind only (is, later, same))) λ is. rw is (grind only (is, later, same))
+      by_bol (keep first) (λ is. rw is (grind only (is, later, same))) λ is. rw is (grind only (is, later, same))
 
   joined_differ : (front back : List K) → NoneEqual eq front → NoneEqual eq back
       → ((key : K) → any (eq key) front ≡ true → any (eq key) back ≡ false)
@@ -194,7 +194,7 @@ mod _ {K : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
   is_empty _ _ _ _ _ _ (some key) known it (_, step) = (λ never. absurd (grind only never), λ unkept.
       absurd (grind only (unkept key.now, it.members key.now, ap (any (eq key.now)) (step known), laws.refl key.now)))
 
-mod _ {K : Type 0} {eq : K → K → Bool} where
+mod _ {K : Type 0} {eq : K → K → Bol} where
   none_selected : (it : Selecting K)
       → it.left_keys ≡ [] → (it.rule.right ≡ false) ⊎ (it.right_keys ≡ []) → selected eq it ≡ []
   none_selected it left (inl unwanted) = rw left (keeps_none _ (λ _. grind only unwanted) it.right_keys)
@@ -266,8 +266,8 @@ collections-set_operations-impl-Iterator-for-Selected-a-K-S-next-returns g it = 
   lower = λ fixed.
       let was = it.args.self.old in
       let ends = none_selected {eq = g.K-PartialEq.eq} in
-      (sym (it.loop-kept.invariant.1 fixed)
-          ∙ ends (record was { left_keys = []; right_keys = it.loop-kept.right_keys }) refl
+      (sym (it.lop-kept.invariant.1 fixed)
+          ∙ ends (record was { left_keys = []; right_keys = it.lop-kept.right_keys }) refl
               (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr grind ]),
         ends it.args.self.new grind (elim it.not-then-right.branch [ inl way ↦ inl grind | inr way ↦ inr grind ]));
 }

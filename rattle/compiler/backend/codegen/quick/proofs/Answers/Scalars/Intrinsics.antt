@@ -17,7 +17,7 @@ from Rattle.flat.specs.Lemmas.Existing.Filling use has_no_arguments
 from Rattle.flat.specs.Lemmas.Existing.Words use value_is_within
 from Rattle.flat.specs.Lemmas.Readers.Operating.Addressing use
     performs_addr, performs_distance, performs_expose, performs_offset, performs_prefetch,
-    performs_select, performs_spin_loop, performs_with_addr, performs_with_exposed
+    performs_select, performs_spin_lop, performs_with_addr, performs_with_exposed
 from Rattle.flat.specs.Lemmas.Readers.Operating.Atomics use operation_for, writes_access
 from Rattle.flat.specs.Lemmas.Readers.Operating.Naming use exposes
 from Rattle.flat.specs.Lemmas.Readers.Operating.Performing use
@@ -29,9 +29,9 @@ from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 from Rattle.flat.specs.Tags.DataForm use the_tag as tag_of-data-Form
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from RattleLists.Greatest use greatest-set
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, length-set, set, set as native-set
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -243,10 +243,10 @@ scalars-intrinsics-on_words-expose-in-WithAddr-requires known =
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
-pub scalars-intrinsics-on_words-push-in-SpinLoop-requires :
-    goal.scalars-intrinsics-on_words-push-in-SpinLoop-requires-goal
-scalars-intrinsics-on_words-push-in-SpinLoop-requires known = grind_qf only (known.requires.exist,
-    known.requires.sized, known.in-SpinLoop.is, known.marker-in-SpinLoop.ensures.value)
+pub scalars-intrinsics-on_words-push-in-SpinLop-requires :
+    goal.scalars-intrinsics-on_words-push-in-SpinLop-requires-goal
+scalars-intrinsics-on_words-push-in-SpinLop-requires known = grind_qf only (known.requires.exist,
+    known.requires.sized, known.in-SpinLop.is, known.marker-in-SpinLop.ensures.value)
 
 pub scalars-intrinsics-on_words-alu-requires : goal.scalars-intrinsics-on_words-alu-requires-goal
 scalars-intrinsics-on_words-alu-requires known =
@@ -275,9 +275,9 @@ scalars-intrinsics-on_words-alu-in-Distance-requires known =
             value_is_within known.args.values 0, value_is_within known.args.values 1),
           refl))
 
-pub scalars-intrinsics-on_words-choose-requires :
-    goal.scalars-intrinsics-on_words-choose-requires-goal
-scalars-intrinsics-on_words-choose-requires known =
+pub scalars-intrinsics-on_words-chose-requires :
+    goal.scalars-intrinsics-on_words-chose-requires-goal
+scalars-intrinsics-on_words-chose-requires known =
     let same_0 = sym (
       bridge.element_is known.args.values 0 known.element-values.value 0 known.element-values.is) in
     let same_1 = sym (
@@ -360,13 +360,13 @@ scalars-intrinsics-on_words-returns-clause-meaning known = elim known.match-intr
         (rw way.in-Prefetch.is (performs_prefetch known.args.l.old _ _ _), refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ bridge.but known.args.l.new (
       simp (way.end-l, way.value-is, way.intrinsic-is_full-is)
-        (rw way.in-SpinLoop.is (
-            performs_spin_loop known.args.l.old _ _ _ _ 1 (omega only)
+        (rw way.in-SpinLop.is (
+            performs_spin_lop known.args.l.old _ _ _ _ 1 (omega only)
               ((simp (way.end-l, way.value-is, way.intrinsic-is_full-is) at
-                (bridge.beside known.args.l.new way.push-in-SpinLoop.ensures.keeps)).0)
-              (rw way.marker-in-SpinLoop.ensures.value at (
+                (bridge.beside known.args.l.new way.push-in-SpinLop.ensures.keeps)).0)
+              (rw way.marker-in-SpinLop.ensures.value at (
                 (simp (way.end-l, way.value-is, way.intrinsic-is_full-is) at
-                  (bridge.beside known.args.l.new way.push-in-SpinLoop.ensures.pushes)).0))),
+                  (bridge.beside known.args.l.new way.push-in-SpinLop.ensures.pushes)).0))),
           refl))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       let same_0 =
@@ -417,9 +417,9 @@ scalars-intrinsics-on_words-returns-clause-meaning known = elim known.match-intr
           (rw way.in-Select.is (
               performs_select known.args.l.old known.args.values _ _ _ _ _
                 ((simp (same_0, same_1, same_2, way.end-l, way.value-is, way.intrinsic-is_full-is)
-                  at (bridge.beside way.element-values.value way.choose.ensures.meaning)).0)
+                  at (bridge.beside way.element-values.value way.chose.ensures.meaning)).0)
                 ((simp (same_0, same_1, same_2, way.end-l, way.value-is, way.intrinsic-is_full-is)
-                  at (bridge.beside way.element-values.value way.choose.ensures.fine)).0)),
+                  at (bridge.beside way.element-values.value way.chose.ensures.fine)).0)),
             refl))
   | inr (inr (inr (inr (inr (inr (inr (inr (inr (inl way))))))))) ↦
       rw way.value-is (way.atomic.ensures.meaning known.args.count)
@@ -462,7 +462,7 @@ scalars-intrinsics-on_words-returns-clause-exists known = elim known.match-intri
         (grind_qf only (known.requires.exist, known.requires.exist.0.0.0.has_any,
             value_is_within known.args.values 0,
             (simp (way.end-l, way.value-is, way.intrinsic-is_full-is) at
-              (bridge.beside known.args.l.new way.push-in-SpinLoop.ensures.exists)).0),
+              (bridge.beside known.args.l.new way.push-in-SpinLop.ensures.exists)).0),
           refl))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ search bounds
   | inr (inr (inr (inr (inr (inr (inr (inl way))))))) ↦ search bounds

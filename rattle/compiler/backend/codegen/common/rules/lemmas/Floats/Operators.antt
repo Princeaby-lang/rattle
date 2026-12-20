@@ -40,8 +40,8 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use bind, only_if
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, eqb_Format
-from RattleLemmas.Widths use of_bool
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from RattleLemmas.Widths use of_bol
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -55,20 +55,20 @@ computed_ignores (nan _ _ _) _ (FloatOp.Of FloatUn.Sqrt) _ = (refl, refl)
 computed_ignores _ (nan _ _ _) (FloatOp.Of FloatUn.Sqrt) _ = (refl, refl)
 computed_ignores _ _ _ _ = (refl, refl)
 
-compared-seen : (condition : FloatCond) (a b : Bool) (x y : Float)
+compared-seen : (condition : FloatCond) (a b : Bol) (x y : Float)
     → compared condition (seen a x) (seen b y) ≡ compared condition x y
 compared-seen FloatCond.Eq a b x y = eq-seen a b x y
 compared-seen FloatCond.Ne a b x y = ap not (eq-seen a b x y)
 compared-seen FloatCond.Lt a b x y = lt-seen a b x y
 compared-seen FloatCond.Le a b x y = le-seen a b x y
 
-with_sign-seen : (forgets : Bool) (x : Float) (own : Format) (sign : Bool)
+with_sign-seen : (forgets : Bol) (x : Float) (own : Format) (sign : Bol)
     → float_value (float_type own forgets) (with_sign sign x)
       ≡ float_value (float_type own forgets) (with_sign sign (seen forgets x))
 with_sign-seen true (inf _) _ _ = refl
 with_sign-seen _ _ _ _ = refl
 
-neg-seen : (forgets : Bool) (x : Float) (own : Format)
+neg-seen : (forgets : Bol) (x : Float) (own : Format)
     → float_value (float_type own forgets) (with_sign (not (is_sign_negative x)) x)
       ≡ float_value (float_type own forgets) (neg (seen forgets x))
 neg-seen false (inf _) _ = refl
@@ -76,11 +76,11 @@ neg-seen true (inf _) _ = refl
 neg-seen _ _ _ = refl
 
 pub canonicalize-seen :
-    (forgets : Bool) (x : Float) → canonicalize x ≡ canonicalize (seen forgets x)
+    (forgets : Bol) (x : Float) → canonicalize x ≡ canonicalize (seen forgets x)
 canonicalize-seen true (inf _) = refl
 canonicalize-seen _ _ = refl
 
-is_nan-seen : (forgets : Bool) (x : Float) → is_nan x ≡ is_nan (seen forgets x)
+is_nan-seen : (forgets : Bol) (x : Float) → is_nan x ≡ is_nan (seen forgets x)
 is_nan-seen true (inf _) = refl
 is_nan-seen _ _ = refl
 
@@ -92,7 +92,7 @@ with_itself (inf false) = (refl, refl)
 with_itself (fin true m e) = grind_qf
 with_itself (fin false m e) = grind_qf
 
-mul_add_ignores : (a b c : Bool) (x y z : Float) (own : Format)
+mul_add_ignores : (a b c : Bol) (x y z : Float) (own : Format)
     → Arithmetic.mul_add own (seen a x) (seen b y) (seen c z) ≡ Arithmetic.mul_add own x y z
 mul_add_ignores a b c x y z own =
     by_seen (λ x y. Arithmetic.mul_add own x y (seen c z)) (λ x y. (first x y _, second x y _)) a b
@@ -110,12 +110,12 @@ mul_add_ignores a b c x y z own =
     second _ (nan _ _ _) _ = refl
     second _ _ _ = refl
 
-    added : (x : Float) (s q : Bool) (p : ℕ)
+    added : (x : Float) (s q : Bol) (p : ℕ)
         → Arithmetic.add own x (canonicalize (nan s q p)) ≡ Arithmetic.add own x (nan s q p)
     added (nan _ _ _) _ _ _ = refl
     added _ _ _ _ = refl
 
-    third : (c : Bool) (x y z : Float)
+    third : (c : Bol) (x y z : Float)
         → Arithmetic.mul_add own x y (seen c z) ≡ Arithmetic.mul_add own x y z
     third true (inf t) y (nan s q p) = added (Arithmetic.mul own (inf t) y) s q p
     third true (fin t m e) (inf u) (nan s q p) =
@@ -133,7 +133,7 @@ mod _ (f : Kind) where
       ap (λ b. cond b usual on_nan)
         (test_result f FloatCond.Le x x is_small is_small ∙ (with_itself _).1)
 
-  signed_value : (forgets sign : Bool) (x word : ℕ) (value : Value)
+  signed_value : (forgets sign : Bol) (x word : ℕ) (value : Value)
       → word ≡ signed_pattern (format_for f) sign x
       → float_value (float_type (format_for f) forgets) (with_sign sign (of_bits (format_for f) x))
         ≡ value
@@ -158,7 +158,7 @@ canonical_value f word _ is_small same =
     subst (λ y. IsNumberOf word (float_value (float_type (format_for f) false) y)) same
       (exact_value (format_for f) false word is_small)
 
-picked : (is_a_nan takes_right : Bool) (own : Format) (x y : ℕ) (a b : Float)
+picked : (is_a_nan takes_right : Bol) (own : Format) (x y : ℕ) (a b : Float)
     → Found.IsResult own x a
     → Found.IsResult own y b
     → Found.IsResult own
@@ -168,14 +168,14 @@ picked true _ _ _ _ _ _ _ right = right
 picked false true _ _ _ _ _ _ right = right
 picked false false _ _ _ _ _ left _ = left
 
-mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x) (a : Bool) where
+mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x) (a : Bol) where
   abbrev own : Format
   own = format_for f
 
-  abbrev read : (forgets : Bool) (word : ℕ) → Float
+  abbrev read : (forgets : Bol) (word : ℕ) → Float
   read forgets word = seen forgets (of_bits own word)
 
-  computes : (operator : FloatOp) (mode : Mir.Mode) (forgets b : Bool) (y : ℕ)
+  computes : (operator : FloatOp) (mode : Mir.Mode) (forgets b : Bol) (y : ℕ)
       → IsPattern own y
       → IsResult
           (is_clean f x)
@@ -203,7 +203,7 @@ mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x
       signed_value f a false x _ _ (magnitude_word f x has_x)
         (with_sign-seen a (of_bits own x) own false))
   on_one UnaryOp.IsNan = (refl,
-      ap of_bool (
+      ap of_bol (
         test_result f FloatCond.Ne x x has_x has_x
         ∙ (with_itself _).0
         ∙ (is_nan-seen a (of_bits own x))))
@@ -220,7 +220,7 @@ mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x
   on_one (UnaryOp.ToWhole mode Rounding.TowardZero) =
       computes (FloatOp.Of FloatUn.Trunc) (mode_of mode) a a x has_x
   on_one (UnaryOp.ToWhole mode Rounding.TowardNegative) =
-      computes (FloatOp.Of FloatUn.Floor) (mode_of mode) a a x has_x
+      computes (FloatOp.Of FloatUn.Flor) (mode_of mode) a a x has_x
   on_one (UnaryOp.ToWhole mode Rounding.TowardPositive) =
       computes (FloatOp.Of FloatUn.Ceil) (mode_of mode) a a x has_x
   on_one (UnaryOp.ToWhole mode Rounding.TiesEven) =
@@ -237,14 +237,14 @@ mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x
             rounds))
   on_one _ = tt
 
-  mod _ (y : ℕ) (has_y : IsPattern own y) (b forgets : Bool) where
-    as_seen : (c : Bool) (word : ℕ) → IsPattern own word → Found.IsResult own word (read c word)
+  mod _ (y : ℕ) (has_y : IsPattern own y) (b forgets : Bol) where
+    as_seen : (c : Bol) (word : ℕ) → IsPattern own word → Found.IsResult own word (read c word)
     as_seen c word is_small = record {
       is_small = is_small;
       is = canonicalize-seen c (of_bits own word);
     }
 
-    picks : (mode : Mir.Mode) (tested takes_right : Bool)
+    picks : (mode : Mir.Mode) (tested takes_right : Bol)
         → tested ≡ takes_right
         → IsResult true (pick f tested x y) (
             float_result mode
@@ -281,12 +281,12 @@ mod _ (floats : Floats) (f : Kind) (x : ℕ) (has_x : IsPattern (format_for f) x
     on_two (BinaryOp.Div mode) _ = computes FloatOp.Div (mode_of mode) forgets b y has_y
     on_two (BinaryOp.Min mode) _ = picks (mode_of mode) _ _ (backward FloatCond.Lt)
     on_two (BinaryOp.Max mode) _ = picks (mode_of mode) _ _ (forward FloatCond.Lt)
-    on_two BinaryOp.Eq _ = (refl, ap of_bool (forward FloatCond.Eq))
-    on_two BinaryOp.Ne _ = (refl, ap of_bool (forward FloatCond.Ne))
-    on_two BinaryOp.Lt _ = (refl, ap of_bool (forward FloatCond.Lt))
-    on_two BinaryOp.Le _ = (refl, ap of_bool (forward FloatCond.Le))
-    on_two BinaryOp.Gt _ = (refl, ap of_bool (backward FloatCond.Lt))
-    on_two BinaryOp.Ge _ = (refl, ap of_bool (backward FloatCond.Le))
+    on_two BinaryOp.Eq _ = (refl, ap of_bol (forward FloatCond.Eq))
+    on_two BinaryOp.Ne _ = (refl, ap of_bol (forward FloatCond.Ne))
+    on_two BinaryOp.Lt _ = (refl, ap of_bol (forward FloatCond.Lt))
+    on_two BinaryOp.Le _ = (refl, ap of_bol (forward FloatCond.Le))
+    on_two BinaryOp.Gt _ = (refl, ap of_bol (backward FloatCond.Lt))
+    on_two BinaryOp.Ge _ = (refl, ap of_bol (backward FloatCond.Le))
     on_two _ never = absurd (cc only never)
 
 either_order : (operator : BinaryOp) (ty : FloatTy) (x y : Float)
@@ -332,7 +332,7 @@ binary_value-float _ _ _ _ _ never = absurd never
 another : (Holds : Option Value → Type 0)
     → Holds none
     → (word : ℕ) (value : Value) (next : Read → Option Value) → HoldsFloat word value
-    → ((other : Format) (forgets : Bool)
+    → ((other : Format) (forgets : Bol)
         → IsPattern other word
         → Holds (next (float_type other forgets, seen forgets (of_bits other word))))
     → Holds (bind (as_float value) next)
@@ -346,7 +346,7 @@ another _ of_none _ _ _ _ _ = of_none
 
 in_common : (Holds : Option Value → Type 0)
     → Holds none
-    → (own other : Format) (a b : Bool) (next : FloatTy → Option Value)
+    → (own other : Format) (a b : Bol) (next : FloatTy → Option Value)
     → (own ≡ other → Holds (next (float_type own (a || b))))
     → Holds (bind (common_type (float_type own a) (float_type other b)) next)
 in_common _ _ binary32 binary32 _ _ _ holds = holds refl
@@ -361,7 +361,7 @@ rem-float _ _ (Value.float _ _) _ _ = refl
 rem-float _ _ (Value.maybe_nan _ _) _ _ = refl
 rem-float _ _ _ _ never = absurd never
 
-leaves : (f : Kind) (mode : Mir.Mode) (x y : ℕ) (c d : Bool)
+leaves : (f : Kind) (mode : Mir.Mode) (x y : ℕ) (c d : Bol)
     → IsPattern (format_for f) x
     → IsPattern (format_for f) y
     → IsResult (is_clean f x && is_clean f y) (left_word (format_for f) x y) (
@@ -377,7 +377,7 @@ leaves f mode x y c d has_x has_y =
         subst⁻¹ (Found.IsResult own (left_word own x y))
           (rem-seen own c d (of_bits own x) (of_bits own y)) (left_is_left own x y has_x)))
 
-in_own_format : (f : Kind) (mode : Mir.Mode) (forgets : Bool) (x y : Float)
+in_own_format : (f : Kind) (mode : Mir.Mode) (forgets : Bol) (x y : Float)
     → float_binary (Mir.BinaryOp.rem mode) (float_type (format_for f) forgets) x y
       ≡ float_result mode (float_type (format_for f) forgets) (Arithmetic.rem (format_for f) x y)
 in_own_format Kind.F32 _ _ _ _ = refl
@@ -491,7 +491,7 @@ mod _ (floats : Floats) (f : Kind) where
                     (on_two floats f y (subst⁻¹ (λ g. IsPattern g y) same has_y) d x it.is_small c
                       (c || d) operator covered)))
 
-  in_format : (mode : Mir.Mode) (x y z : ℕ) (i j k : Bool) (own : Format)
+  in_format : (mode : Mir.Mode) (x y z : ℕ) (i j k : Bol) (own : Format)
       → format_for f ≡ own
       → IsPattern own x
       → IsPattern own y
@@ -540,7 +540,7 @@ mod _ (floats : Floats) (f : Kind) where
             another Goal tt z c (result first (float_type g j, seen j (of_bits g y))) hold.2
               λ h k has_z. all_alike mode x y z i j k own g h refl it.is_small has_y has_z)
     where
-      all_alike : (mode : Mir.Mode) (x y z : ℕ) (i j k : Bool) (own g h : Format)
+      all_alike : (mode : Mir.Mode) (x y z : ℕ) (i j k : Bol) (own g h : Format)
           → format_for f ≡ own
           → IsPattern own x
           → IsPattern g y
@@ -561,7 +561,7 @@ mod _ (floats : Floats) (f : Kind) where
           in_format mode x y z i j k binary64 same
       all_alike _ _ _ _ _ _ _ _ _ _ _ = λ _ _ _. tt
 
-same_format_sign : (f : Kind) (x y : ℕ) (forgets : Bool)
+same_format_sign : (f : Kind) (x y : ℕ) (forgets : Bol)
     → IsPattern (format_for f) x
     → IsPattern (format_for f) y
     → IsNumberOf (copy_sign f x f y) (
@@ -579,7 +579,7 @@ same_format_sign f x y forgets has_x has_y =
               (with_sign sign (seen forgets (of_bits format x))))
           (sym (sign-of_bits format y)))
 
-any_format_sign : (f g : Kind) (x y : ℕ) (forgets : Bool)
+any_format_sign : (f g : Kind) (x y : ℕ) (forgets : Bol)
     → IsPattern (format_for f) x
     → IsPattern (format_for g) y
     → IsResult true (copy_sign f x g y) (

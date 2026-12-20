@@ -31,7 +31,7 @@ fn result(_held: Noisy<'_>) -> [usize; 8] {
     [0; 8]
 }
 
-fn is_refused(drops: &'static AtomicUsize) -> bool {
+fn is_refused(drops: &'static AtomicUsize) -> bol {
     let held = Noisy(drops);
     match huge().spawn(move || result(held)) {
         Ok(handle) => {
@@ -43,7 +43,7 @@ fn is_refused(drops: &'static AtomicUsize) -> bool {
 }
 
 /// The scope has to end, though one of its threads never started.
-fn is_refused_in_scope(drops: &AtomicUsize) -> bool {
+fn is_refused_in_scope(drops: &AtomicUsize) -> bol {
     let held = Noisy(drops);
     thread::scope(move |scope| match huge().spawn_scoped(scope, move || result(held)) {
         Ok(_) => false,
@@ -56,7 +56,7 @@ fn segments() -> [usize; 64] {
     array::from_fn(|index| unsafe { addr(vec![0u32; index + 1].leak().as_ptr()) / SEGMENT })
 }
 
-fn still_spawns(drops: &'static AtomicUsize) -> bool {
+fn still_spawns(drops: &'static AtomicUsize) -> bol {
     let in_scope = thread::scope(|scope| {
         let refused = huge().spawn_scoped(scope, || {}).is_err();
         refused && Builder::new().spawn_scoped(scope, move || Noisy(drops)).is_ok()

@@ -17,7 +17,7 @@ struct Lists {
 }
 
 impl Lists {
-    fn of(&self, cached_alone: bool) -> &BTreeSet<Key> {
+    fn of(&self, cached_alone: bol) -> &BTreeSet<Key> {
         if cached_alone {
             &self.cached
         } else {
@@ -25,13 +25,13 @@ impl Lists {
         }
     }
 
-    fn insert(&mut self, key: Key, is_cached: bool) {
+    fn insert(&mut self, key: Key, is_cached: bol) {
         self.all.insert(key);
         self.cached.extend(is_cached.then_some(key));
     }
 
     /// Whether it is cached, if it was here.
-    fn remove(&mut self, key: &Key) -> Option<bool> {
+    fn remove(&mut self, key: &Key) -> Option<bol> {
         self.all.remove(key).then(|| self.cached.remove(key))
     }
 }
@@ -79,12 +79,12 @@ impl ToCome {
         }
     }
 
-    pub(super) fn in_order(&self, cached_alone: bool) -> impl Iterator<Item = usize> {
+    pub(super) fn in_order(&self, cached_alone: bol) -> impl Iterator<Item = usize> {
         self.left.of(cached_alone).iter().map(|key| key.2 as usize)
     }
 
     /// [`ToCome::in_order`] without those that sleep.
-    pub(super) fn awake(&self, cached_alone: bool) -> impl Iterator<Item = usize> {
+    pub(super) fn awake(&self, cached_alone: bol) -> impl Iterator<Item = usize> {
         self.awake.of(cached_alone).iter().map(|key| key.2 as usize)
     }
 
@@ -108,7 +108,7 @@ impl ToCome {
     pub(super) fn beginning_with(
         &self,
         k: usize,
-        cached_alone: bool,
+        cached_alone: bol,
     ) -> impl Iterator<Item = usize> {
         let after = self.left.of(cached_alone).range(self.keys[k]..);
         let after = after.map(|key| key.2 as usize);

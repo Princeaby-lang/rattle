@@ -11,10 +11,10 @@ signature from mentioning one: the exported type then prints the private name mo
 user (port/seplogic/README.md "How Lean is rendered", the Names bullet's sentence on file-private aliases), and when
 the private name is an alias for an application of a shared definition (`P ∗ Q = Bi.sep ◌·◌ 𝓟 P Q`) or a law record
 passed by hand (`𝓤 : IsUra M M-op ε`), a type that carries it makes the checker compare under the alias and then unfold
-it.  This tool lists that exposure so it can be weighed; it changes
+it.  This tol lists that exposure so it can be weighed; it changes
 nothing and, unless --strict, never fails on what it finds.
 
-For each .antt file under the given roots it finds the private names of the file (signatures without `pub`; a
+For each .antt file under the given rots it finds the private names of the file (signatures without `pub`; a
 `data` without it together with its constructors; a `record` without it together with its fields; a field without it of any
 record) and every `pub` declaration of the
 same file whose SIGNATURE mentions one — the `name : …` line and its more-indented continuation lines up to the
@@ -32,8 +32,8 @@ skipped on both sides.  The other marks (`unfoldable`, `abbrev`) are read past. 
 followed by an operand — so it is a guess where an unknown operator is involved.)  A private name is "typed by a law
 record" when its own type's result, after the last top-level arrow, is headed by Is… (other than the h-level
 predicates IsProp / IsSet / IsContr / IsOfHLevel), …Laws, BiBase, BiClass, BiUpdate or Fintype: the instances the README's rendering notes
-are about.  Line-based and heuristic (antt has no reusable parser for this): good for ranking and for watching the
-trend, not a proof of absence.
+are about.  Line-based and heuristic (antt has no reusable parser for this): god for ranking and for watching the
+trend, not a prof of absence.
 
 usage: private_exposure.py ROOT… [--all] [--top N] [--tsv FILE] [--strict] [--quiet]
        private_exposure.py --self-test
@@ -46,7 +46,7 @@ usage: private_exposure.py ROOT… [--all] [--top N] [--tsv FILE] [--strict] [--
 """
 
 import collections
-import itertools
+import itertols
 import os
 import re
 import sys
@@ -197,7 +197,7 @@ def parse_file(path):
                     len(lines[j + 1]) - len(lines[j + 1].lstrip()) <= indent
                     or (DECL_RE.match(nxt) and nxt != "where")
                 ):
-                    break  # no 'where': an abstract header (or a layout this tool does not know)
+                    break  # no 'where': an abstract header (or a layout this tol does not know)
                 j += 1
                 if nxt:
                     collect_ops(nxt, ops)
@@ -259,7 +259,7 @@ def parse_file(path):
     ):  # (from the last, so that a section inside a section is settled first)
         name, _, sig, line_no, kind, indent = decls[n]
         if kind == "module":
-            inside = itertools.takewhile(
+            inside = itertols.takewhile(
                 lambda d, indent=indent: d[5] > indent, decls[n + 1 :]
             )
             decls[n] = (name, all(d[1] for d in inside), sig, line_no, kind, indent)
@@ -393,7 +393,7 @@ def result_head(sig, fallback):
 
 
 def is_record_typed(head):
-    return bool(RECORD_HEAD_RE.search(head)) and head not in HLEVEL_HEADS
+    return bol(RECORD_HEAD_RE.search(head)) and head not in HLEVEL_HEADS
 
 
 def shadowed_ranges(pname, publics):
@@ -459,10 +459,10 @@ LEGEND = (
 )
 
 
-def audit(roots, top=0, tsv=None, quiet=False, show_all=False):
+def audit(rots, top=0, tsv=None, quiet=False, show_all=False):
     per_module, offenders = [], []
-    for root in roots:
-        for dirpath, _, files in os.walk(root):
+    for rot in rots:
+        for dirpath, _, files in os.walk(rot):
             for f in sorted(files):
                 if not f.endswith(".antt"):
                     continue
@@ -575,7 +575,7 @@ if __name__ == "__main__":
     if "--self-test" in args:
         self_test()
         sys.exit(0)
-    top, tsv, strict, quiet, show_all, roots = 0, None, False, False, False, []
+    top, tsv, strict, quiet, show_all, rots = 0, None, False, False, False, []
     k = 0
     try:
         while k < len(args):
@@ -596,7 +596,7 @@ if __name__ == "__main__":
                 show_all = True
                 k += 1
             else:
-                roots.append(a)
+                rots.append(a)
                 k += 1
     except (IndexError, ValueError):
         print(
@@ -604,14 +604,14 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
         sys.exit(2)
-    missing = [r for r in roots if not os.path.isdir(r)]
-    if not roots or missing:
+    missing = [r for r in rots if not os.path.isdir(r)]
+    if not rots or missing:
         print(
             __doc__
-            if not roots
+            if not rots
             else f"private_exposure.py: not a directory: {', '.join(missing)}",
             file=sys.stderr,
         )
         sys.exit(2)
-    n_rec = audit(roots, top, tsv, quiet, show_all)
+    n_rec = audit(rots, top, tsv, quiet, show_all)
     sys.exit(1 if strict and n_rec else 0)

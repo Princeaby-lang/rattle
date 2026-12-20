@@ -10,13 +10,13 @@ use crate::Words;
 use crate::words::word_in;
 
 /// How many there are, whether any takes more than 16 bits, and the words that have them.
-pub type Columns = (u32, (bool, Words));
+pub type Columns = (u32, (bol, Words));
 
 /// A word has four, or two that are wide, with the first in its lowest bits.
 #[derive(Drop)]
 pub struct Numbers {
     count: usize,
-    are_wide: bool,
+    are_wide: bol,
     words: Words,
     ghost fit: { (count ≤ length words * 4) × (are_wide ≡ true → count ≤ length words * 2) },
 }
@@ -58,7 +58,7 @@ impl Numbers {
     }
 
     /// Whether each is less than this. It may be false of numbers that are.
-    pub fn are_below(&self, limit: usize) -> bool
+    pub fn are_below(&self, limit: usize) -> bol
         ensures {
             result ≡ true
             → (index : ℕ)
@@ -74,7 +74,7 @@ impl Numbers {
     }
 
     /// Whether none is less than the one before it.
-    pub fn never_fall(&self) -> bool {
+    pub fn never_fall(&self) -> bol {
         let whole = if self.are_wide { 0 } else { self.count / 4 };
         let (rows, mut last) = (self.words.rows(), 0);
         'words: for index in 0..whole {
@@ -96,7 +96,7 @@ impl Numbers {
         true
     }
 
-    fn each_is_below(&self, limit: usize) -> bool
+    fn each_is_below(&self, limit: usize) -> bol
         ensures {
             result ≡ true
             → (index : ℕ)
@@ -144,7 +144,7 @@ impl Numbers {
     }
 }
 
-fn quarters_are_below(words: &Words, limit: u64) -> bool
+fn quarters_are_below(words: &Words, limit: u64) -> bol
     ensures { result ≡ true → AreBelow words.now limit (length words.now) }
 {
     let rows = words.rows();
@@ -159,7 +159,7 @@ fn quarters_are_below(words: &Words, limit: u64) -> bool
     true
 }
 
-fn are_narrow(numbers: &[u32]) -> bool
+fn are_narrow(numbers: &[u32]) -> bol
     ensures { result ≡ true → (index : ℕ) → get_or numbers.now index 0 < 2 ^ 16 }
 {
     for index in 0..numbers.len() {

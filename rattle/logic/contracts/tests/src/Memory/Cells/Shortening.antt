@@ -31,13 +31,13 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Model use Model, number
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Needs use Home
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use reference, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use
     IsPlace, int_type, layout_for, layout_if_any, pointer_of, type_align, type_size
-from RattleSep.Places.Laws {𝓁} use points_room, raw_room
+from RattleSep.Places.Laws {𝓁} use points_rom, raw_rom
 from RattleSep.Places.Typing use place_non_null
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Scalars use typed_raw
@@ -45,15 +45,15 @@ from RattleSep.Statements.Steps {𝓁} use returning, retyping, rewriting, sizin
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_place_in, sub_ref
 from RattleTypes.Builtin.Shared {𝓁} use
-    lend_shared, look_ref, look_scalar, read_close, read_open, ref_in, shared_back
+    lend_shared, lok_ref, lok_scalar, read_close, read_open, ref_in, shared_back
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime, within
@@ -113,20 +113,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (heap : HasAll
             invoking _ _ heap.allocate (type_size (int_type u8)) [] "block" refl ⊑_static (calm, tt)
               safely itself
         let p = pointer_of v
-        good ← obtain "block" itself
-        let by_64 : p.address % 64 ≡ 0 = good.0
+        god ← obtain "block" itself
+        let by_64 : p.address % 64 ≡ 0 = god.0
         let is_place : IsPlace (int_type u8) p = record {
           valid_target = S.valid_target;
           has_layout = laid;
           aligned = block_aligned S.valid_target p.address laid byte_is_modest by_64;
-          not_null = good.1;
-          in_space = good.2;
+          not_null = god.1;
+          in_space = god.2;
         }
         have [ "block" ] [ "byte", "_" ] itself
         typed ← typing 1 refl
         rewriting 1 refl (typed_raw typed).0
         retyping 1 refl λ _. place_non_null is_place
-        storing "byte" refl (raw_room is_place)
+        storing "byte" refl (raw_rom is_place)
         have [ "byte" ] [ "byte" ] (scalar_place_in _ _ _)
         update [ "byte" ] [ "byte", "_" ] (lend_shared _ seven p [] U8)
         long ←
@@ -147,7 +147,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (heap : HasAll
             invoking _ _ (declares rcs (rc_deref_declared α (Ref α U8))) (seven, x) [ "x" ] "outer"
               refl ⊑_refl (calm, tt) safely itself
         update [ "outer", "alive" ] [ "outer", "alive" ]
-            (look_ref {κ = α} α U8 σ seven (pointer_of outer) ⊑_refl)
+            (lok_ref {κ = α} α U8 σ seven (pointer_of outer) ⊑_refl)
         inner ← obtain "outer" itself
         have [ "outer" ] [ "outer", "inner" ] itself
         update [ "outer", "alive" ] [ "outer" ]
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (heap : HasAll
         loading _ _ "outer" refl itself
         update [ "opened", "outer" ] [ "alive" ] (read_close _ _ _ _)
         update [ "inner", "alive" ] [ "inner", "alive" ]
-            (look_scalar {κ = α} (Ty.int u8) σ seven inner ⊑_refl)
+            (lok_scalar {κ = α} (Ty.int u8) σ seven inner ⊑_refl)
         z ← obtain "inner" itself
         update [ "inner", "alive" ] [ "inner" ]
             (read_open {κ = α} emp σ (int_type u8) inner z.0 ⊑_refl)
@@ -167,17 +167,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (heap : HasAll
         update [ "opened", "inner" ] [ "alive" ] (read_close _ _ _ _)
         update [ "alive" ] [ "alive", "dead" ] (end_lifetime a τ)
         update [ "lent", "dead" ] [ "x", "_" ] (shared_back emp α (Counted α) seven x)
-        releasing "x" "slot" refl (mono (for_each λ _. first _ ⨾ points_room _ _ _) itself)
+        releasing "x" "slot" refl (mono (for_each λ _. first _ ⨾ points_rom _ _ _) itself)
         returning refl
         leaving [] refl (give z.1)
 
 abbrev pub shortening : Chip → Executable
 shortening chip = executable chip [ rc_crate, app ] 0 (int_type u8) partial_fold (IsStatus 7)
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
     → OverHeap (shortening chip)
     → AllLinkable (shortening chip).crates × RunsMain (with_heap (shortening chip))
-proof chip over =
+prof chip over =
     let (rcs, (mine, _)) = over.sees in
     ((hosted over.host (rcs & allocator_seen over.allocator & no_more)
           λ R S os runtime rcs allocator.
@@ -197,7 +197,7 @@ an_rc_shortens little32 = passes_with_heap (shortening little32) (record {
   chip = little32;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof little32 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof little32 over;
 })
 an_rc_shortens little64 = passes_with_heap (shortening little64) (record {
   impls = [];
@@ -205,7 +205,7 @@ an_rc_shortens little64 = passes_with_heap (shortening little64) (record {
   chip = little64;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof little64 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof little64 over;
 })
 an_rc_shortens big64 = passes_with_heap (shortening big64) (record {
   impls = [];
@@ -213,7 +213,7 @@ an_rc_shortens big64 = passes_with_heap (shortening big64) (record {
   chip = big64;
   checks = refl;
   loads = λ _. refl;
-  proof = λ ⦃R⦄ ⦃S⦄ over _. proof big64 over;
+  prof = λ ⦃R⦄ ⦃S⦄ over _. prof big64 over;
 })
 
 it_runs : HasARun λ chip. with_heap (shortening chip)

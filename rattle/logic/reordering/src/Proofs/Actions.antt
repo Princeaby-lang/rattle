@@ -9,8 +9,8 @@ from RattleDenotation.Context use
     Action, Context, as_number, as_pointer, as_usize, concrete, gives, has_type, performs,
     type_layout, with_layout
 from RattleDenotation.Expressions use
-    Locals, begin_storage, callee_too_deep, cast_by, end_storage, evaluate, gives_in, load_from,
-    offset_by, part_too_deep, read, read_any, read_as, read_generic, read_pointee, store_action,
+    Locals, begin_storage, callee_to_deep, cast_by, end_storage, evaluate, gives_in, load_from,
+    offset_by, part_to_deep, read, read_any, read_as, read_generic, read_pointee, store_action,
     with_bits, with_field, with_place
 from RattleDenotation.Intrinsics use
     as_callee, as_struct, as_word, atomic_layout, fetched, in_one_block, intrinsic_action
@@ -30,13 +30,13 @@ from RattleLanguage.Syntax use
     BulkOp, Intrinsic, Mask, Mode, Operand, Place, Rvalue, Ty, VectorOp, can_fetch, type_overflow,
     u32, u64, works_on_lanes
 from RattleLanguage.Target use big_endian, has_intrinsic, signed_word
-from RattleLanguage.Types use Concrete, as_const, instantiate, lookup, same_type, variants_of
+from RattleLanguage.Types use Concrete, as_const, instantiate, lokup, same_type, variants_of
 from RattleLanguage.Value use
     Pointer, Value, byte, eqb_IntTy, from_values, has_nan, no_provenance, ptr
 from RattleTrees.Node use op, ret
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use Option, none, some
@@ -79,11 +79,11 @@ mod _ {B : Type 0} {Fact : B → Type 0} where
   after none _ = absent
   after (some a) each = each a
 
-  pub both : (b : Bool) {x y : Option B} → IfAny Fact x → IfAny Fact y → IfAny Fact (cond b x y)
+  pub both : (b : Bol) {x y : Option B} → IfAny Fact x → IfAny Fact y → IfAny Fact (cond b x y)
   both true x _ = x
   both false _ y = y
 
-  pub if_so : (b : Bool) {x : Option B} → IfAny Fact x → IfAny Fact (cond b x none)
+  pub if_so : (b : Bol) {x : Option B} → IfAny Fact x → IfAny Fact (cond b x none)
   if_so b x = both b x absent
 
 abbrev pub Ordinary : Option Action → Type 0
@@ -123,7 +123,7 @@ mod _ (context : Context) where
         λ _. after (wide_values how operands) λ _. present tt
   an_intrinsic Intrinsic.funnel_shl operands = after (funnel_value true operands) giving
   an_intrinsic Intrinsic.funnel_shr operands = after (funnel_value false operands) giving
-  an_intrinsic (Intrinsic.select ty) [ Value.bool _, a, b ] =
+  an_intrinsic (Intrinsic.select ty) [ Value.bol _, a, b ] =
       if_so (has_type context a ty && has_type context b ty) (present tt)
   an_intrinsic (Intrinsic.repeat ty) [ value ] = after (concrete context ty) (elim [
     | Concrete.array_of element _ ↦
@@ -137,7 +137,7 @@ mod _ (context : Context) where
           (after (cond (eqb old.size new.size) (bind (old.encode 0 value) new.decode) none) giving)
   an_intrinsic (Intrinsic.black_box ty) [ value ] = if_so (has_type context value ty) (present tt)
   an_intrinsic Intrinsic.prefetch [ ptr _ ] = present tt
-  an_intrinsic Intrinsic.spin_loop [] = present tt
+  an_intrinsic Intrinsic.spin_lop [] = present tt
   an_intrinsic Intrinsic.offset [ ptr _, Value.int ty _ ] =
       if_so (eqb_IntTy ty (signed_word context.declarations.target)) (present tt)
   an_intrinsic Intrinsic.distance [ ptr to, ptr from ] =
@@ -183,7 +183,7 @@ mod _ (context : Context) where
   an_intrinsic _ _ = absent
 
   once_read :
-      (name : Intrinsic) (sources : List Operand) (has_it : Bool) (found : Option (List Value))
+      (name : Intrinsic) (sources : List Operand) (has_it : Bol) (found : Option (List Value))
       → UnlessIo
           (Rvalue.intrinsic name sources)
           (Ordinary (cond has_it (bind found (intrinsic_action context name)) none))
@@ -253,7 +253,7 @@ mod _ (context : Context) where
         after (converted (rounded_value mode) from to source) (in_mode mode)
     an_rvalue (Rvalue.bit_cast from to source) =
         after (converted reinterpreted_value from to source) giving
-    an_rvalue (Rvalue.choose_bits format source) =
+    an_rvalue (Rvalue.chose_bits format source) =
         after (typed (Ty.maybe_nan format) source) any_bits
     an_rvalue (Rvalue.construct ty _ sources) =
         after (concrete context ty) λ _. after (traverse value_of sources) λ _. present tt
@@ -273,18 +273,18 @@ mod _ (context : Context) where
         after (concrete context ty) λ own. laid_out own _ λ _. present tt
     an_rvalue (Rvalue.align_of ty) =
         after (concrete context ty) λ own. laid_out own _ λ _. present tt
-    an_rvalue (Rvalue.size_from source) = both (part_too_deep context locals source) (present tt) (
+    an_rvalue (Rvalue.size_from source) = both (part_to_deep context locals source) (present tt) (
         after (bind (read_generic context locals source) (layout_of context.declarations))
           λ _. present tt)
-    an_rvalue (Rvalue.align_from source) = both (part_too_deep context locals source) (present tt) (
+    an_rvalue (Rvalue.align_from source) = both (part_to_deep context locals source) (present tt) (
         after (bind (read_generic context locals source) (layout_of context.declarations))
           λ _. present tt)
     an_rvalue (Rvalue.function_pointer callee) =
-        both (callee_too_deep context locals callee) (present tt)
+        both (callee_to_deep context locals callee) (present tt)
           (after (read_pointee context locals callee) λ _. present tt)
     an_rvalue (Rvalue.c_function_pointer _) = present tt
     an_rvalue (Rvalue.table_pointer index) =
-        after (lookup context.environment index) λ _. present tt
+        after (lokup context.environment index) λ _. present tt
     an_rvalue (Rvalue.static_pointer _) = present tt
     an_rvalue (Rvalue.thread_local_pointer id) =
         after
@@ -298,10 +298,10 @@ mod _ (context : Context) where
                 after (type_layout (record context { environment = environment }) item.type)
                   λ layout. a_thread_local id layout.size layout.align
     an_rvalue (Rvalue.const_value index) =
-        after (bind (lookup context.environment index) as_const) λ _. present tt
-    an_rvalue (Rvalue.is_same left right) = both (part_too_deep context locals left) (present tt) (
+        after (bind (lokup context.environment index) as_const) λ _. present tt
+    an_rvalue (Rvalue.is_same left right) = both (part_to_deep context locals left) (present tt) (
         after (read_any context locals left) λ _.
-          both (part_too_deep context locals right) (present tt)
+          both (part_to_deep context locals right) (present tt)
             (after (read_any context locals right) λ _. present tt))
     an_rvalue (Rvalue.intrinsic name sources) =
         once_read name sources (has_intrinsic context.declarations.target name)
@@ -374,7 +374,7 @@ if_on_lanes (Rvalue.intrinsic (Intrinsic.system_call _) _) _ _ = absent
 if_on_lanes it _ is = if_so (works_on_lanes it) is
 
 all_ones : (ty : Ty) (action : Action) → Ordinary (as_all_ones ty action)
-all_ones (Ty.int _) (ret (Value.bool _)) = present tt
+all_ones (Ty.int _) (ret (Value.bol _)) = present tt
 all_ones _ _ = absent
 
 mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) where
@@ -384,10 +384,10 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   abbrev lane_as : Ty → Operand → (count lane : ℕ) → Option Value
   lane_as = read_lane_as context locals destination nans
 
-  abbrev active_in : Mask → (count lane : ℕ) → Option Bool
+  abbrev active_in : Mask → (count lane : ℕ) → Option Bol
   active_in = is_active context locals destination nans
 
-  abbrev address_in : (is_scattered : Bool) → Operand → (count lane size : ℕ) → Option Pointer
+  abbrev address_in : (is_scattered : Bol) → Operand → (count lane size : ℕ) → Option Pointer
   address_in = lane_pointer context locals destination nans
 
   abbrev words_of : (count : ℕ) → Operand → Option (List ℕ)
@@ -409,7 +409,7 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
         if_so (same_type (Concrete.scalar a.lane_type) (Concrete.scalar b.lane_type))
           (after (get_elem? (a.values ++ b.values) i) giving)
 
-  loading_lanes : (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
+  loading_lanes : (is_scattered : Bol) (mask : Mask) (pointer fallback : Operand)
       → OrdinaryPlan (loads context locals destination nans is_scattered mask pointer fallback)
   loading_lanes is_scattered mask pointer fallback = built _ λ ty count lane.
       after (active_in mask count lane) λ active. after (lane_as ty fallback count lane) λ _.
@@ -417,7 +417,7 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
           after (address_in is_scattered pointer count lane layout.size)
             λ _. both active (present tt) (present tt)
 
-  storing_lanes : (is_scattered : Bool) (mask : Mask) (pointer source : Operand)
+  storing_lanes : (is_scattered : Bol) (mask : Mask) (pointer source : Operand)
       → OrdinaryPlan (stores context locals destination nans is_scattered mask pointer source)
   storing_lanes is_scattered mask pointer source = after (vector_of source) λ it.
       after (type_layout context it.lane_type) λ layout.
@@ -474,10 +474,10 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   a_plan (VectorOp.to_bitmask mask) =
       after
         (bind (vector_of mask) λ it.
-          traverse {B = Bool} (elim [ Value.bool holds ↦ some holds | other ↦ top_bit other ])
+          traverse {B = Bol} (elim [ Value.bol holds ↦ some holds | other ↦ top_bit other ])
             it.values)
         λ active. if_so (leb (length active) 64) (no_lanes _)
-  a_plan (VectorOp.to_bools mask) =
+  a_plan (VectorOp.to_bols mask) =
       built _ λ _ count lane. after (active_in mask count lane) λ _. present tt
   a_plan (VectorOp.from_array source) =
       after (read context locals source)

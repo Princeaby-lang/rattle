@@ -25,11 +25,11 @@ pub struct Path {
     pub from: Val,
     pub to: Val,
     /// `from` is the right end
-    pub right: bool,
+    pub right: bol,
     /// the first of several parts that fit was taken
-    pub chosen: bool,
+    pub chosen: bol,
     /// a match has found an argument that is a constructor with fields; known only where advice is sought (`Path::was_found`)
-    pub found: bool,
+    pub found: bol,
 }
 
 impl Path {
@@ -110,7 +110,7 @@ impl Path {
 impl Call {
     /// Says what the type is in place of a path; `end` is its head form under all arguments.
     fn no_path(&self, tc: &mut Tc, k: usize, end: Val, no: Box<No>) -> Box<No> {
-        let (it, id) = (&self.list.equations[k], tc.looks.prim().map(|it| it.id));
+        let (it, id) = (&self.list.equations[k], tc.loks.prim().map(|it| it.id));
         let (id, a_function) = (
             id.map(|it| tc.sort_id(it)),
             tc.term_pi(it.entry.ty).is_some(),
@@ -152,8 +152,8 @@ impl Call {
         let recurs = |b: &(BlankId, For)| b.1 == For::Recursion && all.contains(&Ok(b.0));
         let stands = it.entry.blanks.iter().any(recurs);
         let own = open.is_ok_and(|b| is_own(tc, b));
-        let root = (!own && cx.depth == tc.cx.depth).then(|| tc.hangs_on(shown));
-        let (open, shown) = root.flatten().unwrap_or((open, shown));
+        let rot = (!own && cx.depth == tc.cx.depth).then(|| tc.hangs_on(shown));
+        let (open, shown) = rot.flatten().unwrap_or((open, shown));
         let code = "rw-path-is-not-determined";
         let mut no = (self.not_determined(code, it.at, (cx, shown, what), open))
             .with("part", Part::Word(part))

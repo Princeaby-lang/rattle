@@ -11,20 +11,20 @@ from RattleIeee.Convert use rounded
 from RattleIeee.Float use Float, Format, canonical_nan, fin, inf, nan, neg
 from RattleIeee.Round use round
 from RattleIntegers.Integer use pos, ℤ
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 
 pub data Built (f : Format) : Float → Type 0 where
   as_nan : Built f canonical_nan
-  as_inf : (s : Bool) → Built f (inf s)
-  as_zero : (s : Bool) → Built f (fin s 0 (pos 0))
-  as_round : (s : Bool) (num den : ℕ) → Built f (round f s num den)
+  as_inf : (s : Bol) → Built f (inf s)
+  as_zero : (s : Bol) → Built f (fin s 0 (pos 0))
+  as_round : (s : Bol) (num den : ℕ) → Built f (round f s num den)
 
 mod _ (f : Format) where
-  either : (b : Bool) (x y : Float) → Built f x → Built f y → Built f (cond b x y)
+  either : (b : Bol) (x y : Float) → Built f x → Built f y → Built f (cond b x y)
   either true _ _ first _ = first
   either false _ _ _ second = second
 
-  sum_built : (s : Bool) (a : ℕ) (t : Bool) (b c : ℕ) → Built f (sum f s a t b c)
+  sum_built : (s : Bol) (a : ℕ) (t : Bol) (b c : ℕ) → Built f (sum f s a t b c)
   sum_built _ _ _ _ _ = search (either, as_round)
 
   pub add_built : (x y : Float) → Built f (add f x y)
@@ -55,7 +55,7 @@ mod _ (f : Format) where
   div_built _ (nan _ _ _) = as_nan
 
   -- The divisor is finite here, since a finite number is its own remainder by an infinity.
-  pub rem_built : (x : Float) (t : Bool) (n : ℕ) (d : ℤ) → Built f (rem f x (fin t n d))
+  pub rem_built : (x : Float) (t : Bol) (n : ℕ) (d : ℤ) → Built f (rem f x (fin t n d))
   rem_built (fin _ _ _) _ _ _ = search (either, as_round, as_nan)
   rem_built (inf _) _ _ _ = as_nan
   rem_built (nan _ _ _) _ _ _ = as_nan

@@ -6,7 +6,7 @@ use X86.Base.Address.{Bytes-loc}
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Init.{
-  Bool, Option, addNat, eqNat, false, modNat, mulNat, none, some, true, if◌then◌else◌, ◌%◌, ◌*◌,
+  Bol, Option, addNat, eqNat, false, modNat, mulNat, none, some, true, if◌then◌else◌, ◌%◌, ◌*◌,
   ◌+◌, ◌==◌, ◌^◌,
 }
 use X86.Machine.Guest.GuestNotice.{GuestNotice}
@@ -27,7 +27,7 @@ use X86.Std.List
 -- Whether the program reads what it located for a write to `la`, on a path where memory is zero
 -- and no page faults. Places located for a write lie above all others. The answer is open if the
 -- place is read by an access of its own, or is not reached after a load was `guessed`.
-unfoldable pub Prog-readsFirst : {α : Type 0} (la : Bits 64) (guessed : Bool) → Prog α → Option Bool
+unfoldable pub Prog-readsFirst : {α : Type 0} (la : Bits 64) (guessed : Bol) → Prog α → Option Bol
 Prog-readsFirst la guessed (ask (translate x acc) k) =
     Prog-readsFirst la guessed
       (k (Translation.ok (Bits.toNat x + (if Access-stores acc then 2 ^ 64 else 0))))
@@ -54,7 +54,7 @@ Prog-readsFirst la guessed (ret _) = if guessed then none else some false
 Prog-readsFirst la guessed _ = none
 
 -- An exit for the fault reports the length of the instruction.
-unfoldable pub Exception-tellsLength : Exception → Bool
+unfoldable pub Exception-tellsLength : Exception → Bol
 Exception-tellsLength divideError = true
 Exception-tellsLength boundRange = true
 Exception-tellsLength (invalidTss _) = true

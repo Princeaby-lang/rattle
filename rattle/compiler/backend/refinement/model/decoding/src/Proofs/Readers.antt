@@ -5,11 +5,11 @@
 
 from RattleLists.Cases use by_test
 from RattleX86Decoding.Encoded use Encoded, IsReadable
-from RattleX86Decoding.Proofs.Decoding use decoder_monad, feed-orLenient-invalid, feed_then
+from RattleX86Decoding.Profs.Decoding use decoder_monad, feed-orLenient-invalid, feed_then
 from RattleX86Decoding.Readers use
     FieldReader, Includes, Outcome, Progress, Reader, Reads, Unused, and_then, done, either,
     everywhere, provided, state_at, unknown, unused_fields
-from RattleX86Words.Proofs.Lists use mem_of_contains, passes_of_all
+from RattleX86Words.Profs.Lists use mem_of_contains, passes_of_all
 from X86.Config.Choice use Choice
 from X86.Config.Config use CpuModel-has
 from X86.Config.Feature use Feature, eqFeature
@@ -18,7 +18,7 @@ from X86.Decode.DecodeM use DecodeM, PrefixField, eqPrefixField, pure, ◌>>=◌
 from X86.Decode.Decoder use allUsed
 from X86.Decode.Head use Dialect
 from X86.Decode.Parser use Parser
-from X86.Init use Bool, List, false, inl, inr, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌≡◌
+from X86.Init use Bol, List, false, inl, inr, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌≡◌
 from X86.Std.List use all, contains, filter
 from X86.Syntax.Instr use Instr
 from std.Path use subst⁻¹, ◌∙◌
@@ -47,7 +47,7 @@ mod _ {A : Type 0} where
   Includes-and_then (either _ right) next (inr holds) continues =
       inr (Includes-and_then right next holds continues)
 
-  pub Includes-provided : (P : A → Type 0) (test : Bool) (a : A)
+  pub Includes-provided : (P : A → Type 0) (test : Bol) (a : A)
       → (test ≡ true → P a)
       → Includes (provided test λ _. done a) P
   Includes-provided _ true _ holds = holds refl
@@ -90,7 +90,7 @@ mod _ {A : Type 0} where
             λ b. Reads-bind it first next before a b starts;
   }
 
-  pub read_if : (test : Bool) (yes no : DecodeM A)
+  pub read_if : (test : Bol) (yes no : DecodeM A)
       → Reader yes
       → Reader no
       → Reader (if test then yes else no)
@@ -118,7 +118,7 @@ mod _ {A : Type 0} where
 
   -- Where the test passes, no processor has a lenient reading of its own.
   pub read_strictly :
-      (choice : Choice) {strict : DecodeM A} (lenient : DecodeM A) (test : Encoded → Bool)
+      (choice : Choice) {strict : DecodeM A} (lenient : DecodeM A) (test : Encoded → Bol)
       → ((it : Encoded) (progress : Progress)
           → IsReadable it
           → test it ≡ true
@@ -147,7 +147,7 @@ read_state = record {
 
 -- Nothing is known of the test, so the simulation follows both answers.
 pub read_unknown :
-    (test : Dialect → Bool) → Reader (◌>>=◌ DecodeM.dialect λ dialect. pure (test dialect))
+    (test : Dialect → Bol) → Reader (◌>>=◌ DecodeM.dialect λ dialect. pure (test dialect))
 unfolding decoder_monad
 read_unknown test = record {
   run = λ _ progress. either (done (true, progress)) (done (false, progress));
@@ -156,7 +156,7 @@ read_unknown test = record {
         λ fails. inr (rw fails);
 }
 
-pub has_listed : (has : Feature → Bool) (feature : Feature) (listed : List Feature)
+pub has_listed : (has : Feature → Bol) (feature : Feature) (listed : List Feature)
     → all listed has ≡ true
     → contains listed feature ≡ true
     → has feature ≡ true

@@ -15,30 +15,30 @@ from RattleSep.Milestones {𝓁} use not_heard
 from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger {𝓁} use
     expects_wake, in_ledger, is_forsaken, may_sleep_on, not_gone, receipt_for
-from RattleSep.State.Book {𝓁} use
+from RattleSep.State.Bok {𝓁} use
     StandsFor, counts_on, others_owed, owed_by, owed_until, same_promise, still_absent, still_stands
 from RattleSep.State.Halves {𝓁} use halves_agree, halves_set, replaced
-from RattleSpecs.Proofs.SepAssertion {𝓁} use assoc, assoc', first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use assoc, assoc', first, forget, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
     added, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, obligations
 from RattleTriples.Milestones {𝓁} use heard, receipt
 from RattleTriples.Obligations use Futex, News, Obligation, Tells, awaited, due, forsaken, is_kept
 from RattleTriples.State.Blocks {𝓁} use halves
-from RattleTriples.State.Book use
-    Book, Cover, Covered, IsFirm, IsFirstAt, Owed, Reliance, Stands, obligation
+from RattleTriples.State.Bok use
+    Bok, Cover, Covered, IsFirm, IsFirstAt, Owed, Reliance, Stands, obligation
 from RattleTriples.State.Ledger {𝓁} use ledger, never_woken, pages, promise, reported, will_wake
 from native.Decide use ℕ_discrete
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
-  expected : (b : Book) (f : Futex) (woken : View)
+  expected : (b : Bok) (f : Futex) (woken : View)
       → b.woken f.address ⊆ woken
       → halves M.promises b.promises ∗ expects_wake f woken ⊢ truth (Cover b.debts b.promises f)
   unfolding promise will_wake
@@ -63,7 +63,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         owed_until b i f V made λ kept. not_yet (⊆_trans kept less)
     exact [] (give (record { name = i; stage = due V; made = made; firm = tt; owed = owed }))
 
-  as_reported : (b : Book) (relies : Reliance) (woken : ℕ → View)
+  as_reported : (b : Bok) (relies : Reliance) (woken : ℕ → View)
       → reported b.relies b.woken ∗ reported relies woken
         ⊢ truth ((b.relies ≡ relies) × (b.woken ≡ woken))
   unfolding reported
@@ -90,7 +90,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "both" ] [ "mine", "reason" ] itself
     told ← learn [ "reported", "mine" ] (as_reported b old woken)
     cover ← learn [ "promises", "reason" ] (covers b told.1 added refl)
-    let after : Book = record {
+    let after : Bok = record {
       debts = b.debts;
       promises = b.promises;
       relies = new;
@@ -110,7 +110,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     finish [ "both", "debts", "promises", "reported", "unused" ]
         (mono itself (there_is pages after))
     where
-      covers : (b : Book)
+      covers : (b : Bok)
           → b.woken ≡ woken
           → (x : Option Futex) → added ≡ x
           → halves M.promises b.promises ∗ P
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     let debts = replaced b.debts me O
     let kept = others_owed b.debts me o O owes
     heir ← learn [ "promises", "reason" ] (successor b made reason)
-    let later : Book = record {
+    let later : Bok = record {
       debts = debts;
       promises = b.promises;
       relies = relies;
@@ -198,7 +198,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "machine", "mine", "reason" ] [ "all" ] itself
     finish [ "all", "debts", "promises", "reported", "unused" ] (mono itself (there_is pages later))
     where
-      successor : (b : Book)
+      successor : (b : Bok)
           → b.promises o.name ≡ some (o.futex, due V)
           → ((t : ThreadId) → ¬ (relies t ≡ some o.futex))
             ⊎ ((i : ℕ) × P ⊢ promise (obligation i o.futex) true)
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         have [ "pages" ] [ "paid", "pages" ] (receipt_for b o c.stage c.made c.firm)
         exact [ "machine", "paid", "pages" ] (
             assoc' _ _ _
-            ⨾ mono (mono itself (choosing _ (o, unheard, c.stands_for) itself)) itself))
+            ⨾ mono (mono itself (chosing _ (o, unheard, c.stands_for) itself)) itself))
 
   -- Nobody hears that a forsaken promise is kept.
   pub forsaken_unheard : (level credits : ℕ) (news : News)
@@ -263,4 +263,4 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               (not_gone b o forsaken c.made (λ clash. cc only clash) owed))
         exact [ "pages" ] (
             receipt_for b o forsaken c.made tt
-            ⨾ mono (choosing _ (o, unheard, c.first_at) itself) itself))
+            ⨾ mono (chosing _ (o, unheard, c.first_at) itself) itself))

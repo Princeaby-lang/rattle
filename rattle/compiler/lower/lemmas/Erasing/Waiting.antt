@@ -8,28 +8,28 @@ from Rattle.lower.specs.Internal.Erasures.Erasing use
 from Rattle.lower.specs.Known use Known
 from Rattle.lower.specs.Lemmas.Erasing.Compound use compound_reads
 from Rattle.lower.specs.Lemmas.Erasing.Order use visit_new, visit_seen, visits_extend, visits_see
-from Rattle.lower.specs.Lemmas.Erasing.Visiting use begins_sooner, explains_later
+from Rattle.lower.specs.Lemmas.Erasing.Visiting use begins_soner, explains_later
 from Rattle.lower.specs.Order use reads, visit
 from Rattle.lower.specs.Terms use Listing, children
 from Rattle.lower.types use context-Error as Error, erasure-Erasure as Erasure
 from Rattle.types.specs.Layout.Storage use Table, nodes
 from Rattle.types.specs.Table use ChildrenComeFirst
 from Rattle.types.types use item-Generics as Generics, table-Ty as Ty
-from RattleLemmas.Proofs.Quantifiers use All-head, All-tail
+from RattleLemmas.Profs.Quantifiers use All-head, All-tail
 from RattleLemmas.Quantifiers use All, Contains
 from std.List use IsPrefix, List, [], append_assoc, foldl, foldl-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (known : Known) (generics : Generics) (table : Table) where
-  visits_seen : (seen roots : List Ty)
-      → All (Contains seen) roots
-      → foldl (visit known generics table) seen roots ≡ seen
+  visits_seen : (seen rots : List Ty)
+      → All (Contains seen) rots
+      → foldl (visit known generics table) seen rots ≡ seen
   visits_seen _ [] _ = refl
-  visits_seen seen (root ∷ roots) each =
-      ap (λ it. foldl (visit known generics table) it roots)
-        (visit_seen known generics table seen root (All-head (Contains seen) root roots each))
-      ∙ visits_seen seen roots (All-tail (Contains seen) root roots each)
+  visits_seen seen (rot ∷ rots) each =
+      ap (λ it. foldl (visit known generics table) it rots)
+        (visit_seen known generics table seen rot (All-head (Contains seen) rot rots each))
+      ∙ visits_seen seen rots (All-tail (Contains seen) rot rots each)
 
   -- Visiting what a new entry reads first changes nothing.
   reads_can_go_first :
@@ -47,26 +47,26 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
       ∙ ap (λ it. it ++ [ ty ]) (visits_seen below read (visits_see known generics table read seen))
       ∙ sym comes_last
 
--- Visiting `left` from `now` ends where visiting `roots` from `old` does.
-pub record HasLeft (known : Known) (table : Table) (roots : List Ty) (old : Erasure)
+-- Visiting `left` from `now` ends where visiting `rots` from `old` does.
+pub record HasLeft (known : Known) (table : Table) (rots : List Ty) (old : Erasure)
     (left : List Ty) (now : Erasure) : Type 0 where
   pub at : (generics : Generics) (plan : Plan) (seen : List Ty)
-      → let then = foldl (visit known generics table) seen roots in
+      → let then = foldl (visit known generics table) seen rots in
         BeginsPlan known generics table plan then
         → TracksPlan known generics table plan seen old
         → (so_far : List Ty) × TracksPlan known generics table plan so_far now
           × (foldl (visit known generics table) so_far left ≡ then)
 
-mod _ {known : Known} {table : Table} {roots : List Ty} {old : Erasure} where
+mod _ {known : Known} {table : Table} {rots : List Ty} {old : Erasure} where
   pub none_left :
-      {now : Erasure} → HasLeft known table roots old [] now → Advances known table roots old now
+      {now : Erasure} → HasLeft known table rots old [] now → Advances known table rots old now
   none_left left = record {
     at = λ generics plan seen begins tracks.
         let (_, tracked, ends) = left.at generics plan seen begins tracks in rw (← ends) tracked;
   }
 
   mod _ {ty : Ty} {rest : List Ty} {now : Erasure}
-      (left : HasLeft known table roots old (ty ∷ rest) now) where
+      (left : HasLeft known table rots old (ty ∷ rest) now) where
     next_is_early : (generics : Generics) (so_far then : List Ty)
         → foldl (visit known generics table) so_far (ty ∷ rest) ≡ then
         → IsPrefix (visit known generics table so_far ty) then
@@ -76,25 +76,25 @@ mod _ {known : Known} {table : Table} {roots : List Ty} {old : Erasure} where
 
     pub one_less_left : {new : Erasure}
         → Advances known table [ ty ] now new
-        → HasLeft known table roots old rest new
+        → HasLeft known table rots old rest new
     one_less_left added = record {
       at = λ generics plan seen begins tracks.
           let (so_far, tracked, ends) = left.at generics plan seen begins tracks in
           let early = next_is_early generics so_far _ ends in
           (visit known generics table so_far ty,
-            added.at generics plan so_far (begins_sooner known generics table plan _ _ early begins)
+            added.at generics plan so_far (begins_soner known generics table plan _ _ early begins)
               tracked,
             ends);
     }
 
     pub stops_with_some_left : {error : Error}
         → Stops known table [ ty ] now (λ _. ⊥) error
-        → Stops known table roots old (λ _. ⊥) error
+        → Stops known table rots old (λ _. ⊥) error
     stops_with_some_left {error} stops = record {
       at = λ generics plan seen begins tracks.
           let (so_far, tracked, ends) = left.at generics plan seen begins tracks in
           let early = next_is_early generics so_far _ ends in
-          let begins_there = begins_sooner known generics table plan _ _ early begins in
+          let begins_there = begins_soner known generics table plan _ _ early begins in
           elim (stops.at generics plan so_far begins_there tracked) [
             | inl explained ↦ inl (explains_later known generics table _ _ error early explained)
             | inr other ↦ inr other
@@ -104,7 +104,7 @@ mod _ {known : Known} {table : Table} {roots : List Ty} {old : Erasure} where
     pub reads_are_left : {new : Erasure}
         → HasEntry now ty (λ it. IsVisited it → ⊥)
         → Waits known table ty now new
-        → HasLeft known table roots old (children table ty ++ (contents table ty ++ ty ∷ rest)) new
+        → HasLeft known table rots old (children table ty ++ (contents table ty ++ ty ∷ rest)) new
     reads_are_left (erased, found, unvisited) waits = record {
       at = λ generics plan seen begins tracks.
           let step = visit known generics table in

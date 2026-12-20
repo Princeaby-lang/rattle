@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a loop assigns is forgotten, and then its body is copied.
+-- What a lop assigns is forgotten, and then its body is copied.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌^◌
 from Rattle.specializer.specs.Internal.Building use
@@ -14,7 +14,7 @@ from Rattle.specializer.specs.Internal.Terms.Meaning use closed
 from Rattle.specializer.specs.Lemmas.Building use advances_itself, state_with_row
 from Rattle.specializer.specs.Lemmas.Walk.Leaving use goes_over, starting, stop_step
 from Rattle.specializer.specs.Lemmas.Walk.Moving use
-    after_forgetting, forgetting_step, other_loops, placed_for, resembles_first, resembles_last
+    after_forgetting, forgetting_step, other_lops, placed_for, resembles_first, resembles_last
 from Rattle.specializer.specs.Lemmas.Walk.Nesting use
     IsCopied, IsEnded, IsOpening, can_enter, closes_by_step, keeps_body, keeps_statement,
     not_yet_targeted, only_inside, opener_is_open, sees_final, sees_start, sends_around, still_here,
@@ -33,10 +33,10 @@ from Rattle.specializer_rules.specs.Lemmas.Building.Lasting use
 from Rattle.specializer_rules.specs.Lemmas.Building.Listing use like_front
 from Rattle.specializer_rules.specs.Lemmas.Building.Rows use IsQuiet
 from Rattle.specializer_rules.specs.Lemmas.Visiting.Bodies use
-    enters_loop, leaves_loop, loop_scene, loop_visit
+    enters_lop, leaves_lop, lop_scene, lop_visit
 from Rattle.specializer_rules.specs.Lemmas.Visiting.Going use IsLive
-from Rattle.specializer_rules.specs.Lemmas.Visiting.Tightening use tight_in_loop
-from Rattle.specializer_rules.specs.Moves use ClosesLoop, OpensLoop, StaysKnown
+from Rattle.specializer_rules.specs.Lemmas.Visiting.Tightening use tight_in_lop
+from Rattle.specializer_rules.specs.Moves use ClosesLop, OpensLop, StaysKnown
 from Rattle.specializer_rules.specs.Open use AreLike
 from Rattle.specializer_rules.specs.Tight use IsTight
 from Rattle.specializer_rules.specs.Visiting use AreBelow, IsAt
@@ -48,7 +48,7 @@ from RattleLists.Naming use with_value
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use AreAmong, CanRun, Frame, Ready, Spells, Target, at
 from native.List use drop-length, get_elem?, length, length-map
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -61,35 +61,35 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (route : Route) (from : Pl
   abbrev here : ℕ
   here = from.position
 
-  pub record IsLoop : Type 0 where
+  pub record IsLop : Type 0 where
     pub end : ℕ
     pub body : Body
     pub rest : Body
     pub head : Ready
     pub after : Ready
-    pub is : from.rest ≡ (Mir.loop body ⨾ rest)
+    pub is : from.rest ≡ (Mir.lop body ⨾ rest)
     pub can_run : CanRun it from.own here
     pub is_head : AreAmong head from.own × AreBelow head here
     pub inside : Spells it ((here, head) ∷ route.around) head (suc here) end body head
     pub tight : IsTight it ((here, head) ∷ route.around) head (suc here) end
-    pub is_end : (here < end) × (end < length it.listing) × ((at it end).op ≡ Op.end_loop)
+    pub is_end : (here < end) × (end < length it.listing) × ((at it end).op ≡ Op.end_lop)
     pub ends_it : (at it end).c ≡ here
     pub spells : Spells it route.around after (suc end) route.to rest route.after
 
 mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route : Route)
     (old : Builder) (w : Walker) (from : Place) (can_go : CanGo job source own route w old from)
     (is_row : from.position < route.to)
-    (is : (at (frame_in job source) from.position).op ≡ Op.loop) where
+    (is : (at (frame_in job source) from.position).op ≡ Op.lop) where
   abbrev frame : Frame
   frame = frame_in job source
 
   abbrev first : ℕ
   first = from.position
 
-  pub is_loop : IsLoop job source route from
-  is_loop =
-      let (statement, (end, body, head, loops, is_head, inside, (next, ends))) =
-        starting job source own route old w from can_go is_row old Op.loop (is, refl) in
+  pub is_lop : IsLop job source route from
+  is_lop =
+      let (statement, (end, body, head, lops, is_head, inside, (next, ends))) =
+        starting job source own route old w from can_go is_row old Op.lop (is, refl) in
       let later : Spells frame route.around statement.middle (suc end) route.to statement.rest
           route.after =
         rw (← next) statement.spells in
@@ -100,12 +100,12 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         rest = statement.rest;
         head = head;
         after = statement.middle;
-        is = rw (← loops) statement.is;
+        is = rw (← lops) statement.is;
         can_run = statement.can_run;
         is_head = is_head;
         inside = inside;
         tight =
-            tight_in_loop frame is_on.tight statement.middle (suc end)
+            tight_in_lop frame is_on.tight statement.middle (suc end)
               (omega only (body_in_order inside), body_in_order later)
               (λ target p. (can_go.0.targets target p).0) head end (omega only, is_head.1);
         is_end = (omega only (body_in_order inside), omega only (body_in_order later, is_on.is_end),
@@ -114,31 +114,31 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         spells = later;
       }
 
-  mod _ (loop : IsLoop job source route from) (start : Builder) (len : ℕ)
+  mod _ (lop : IsLop job source route from) (start : Builder) (len : ℕ)
       (is_long : len ≡ length frame.listing)
       (forgets : ForgetsAssigned own old start first len) where
     abbrev Assigned : ℕ → Type 0
-    Assigned = Touched job source own route first loop.end
+    Assigned = Touched job source own route first lop.end
 
     forgot : (number : ℕ) (entry : Variable)
         → get_elem? (state_of start).variables number ≡ some entry
         → (Assigned number → entry.value ≡ no_index)
           × ((get_elem? (state_of old).variables number ≡ some entry) ⊎ Assigned number)
     forgot =
-        forgets.at job source route w from loop.end can_go.0 is_long
+        forgets.at job source route w from lop.end can_go.0 is_long
           (λ position between (ends, start_is).
             let which : (position ≡ first) ⊎ (first < position) = omega only between in
             elim which [
               | inl same ↦ cc only (same, ends, is)
               | inr inside ↦
                   elim ((listing_is_nested source.spelled.is_code.is_listing).inside position first
-                    loop.end (rw ends refl) (rw loop.is_end.2 refl, loop.ends_it)
+                    lop.end (rw ends refl) (rw lop.is_end.2 refl, lop.ends_it)
                     (inside, between.1)) [
                       | inl later ↦ omega only (later, start_is)
                       | inr (_, case) ↦ cc only (case, ends)
                     ]
             ])
-          ((omega only loop.is_end.0, rw is_long loop.is_end.1), (loop.is_end.2, loop.ends_it))
+          ((omega only lop.is_end.0, rw is_long lop.is_end.1), (lop.is_end.2, lop.ends_it))
 
     still_there : (number : ℕ) (entry : Variable)
         → get_elem? (state_of old).variables number ≡ some entry
@@ -187,7 +187,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
             };
             types = rw only same.types;
             opens = rw only same.opens;
-            floor = rw only refl;
+            flor = rw only refl;
             first_list = rw only refl;
           };
           gains = rw only λ _ p. inl p;
@@ -218,23 +218,23 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
 
     can_start : CanGo job source own route w start from
     can_start =
-        (placed_quietly job source own route old w from can_go is_row start Assigned loop.end
+        (placed_quietly job source own route old w from can_go is_row start Assigned lop.end
             forgetting (λ _ p. p) quiet,
           ap (λ (x : Builder). x.is_reachable) forgets.only_forgets.0 ∙ can_go.1, can_go.2)
 
-    abbrev pub loop_route : Route
-    loop_route = record {
-      around = (first, loop.head) ∷ route.around;
-      to = loop.end;
-      after = loop.head;
+    abbrev pub lop_route : Route
+    lop_route = record {
+      around = (first, lop.head) ∷ route.around;
+      to = lop.end;
+      after = lop.head;
     }
 
-    abbrev pub loop_place : Place
-    loop_place = record { position = first + 1; own = loop.head; rest = loop.body }
+    abbrev pub lop_place : Place
+    lop_place = record { position = first + 1; own = lop.head; rest = lop.body }
 
     abbrev opened : Builder
     opened = record start {
-      out = start.out ++ [ row_of Kind.Loop 64 0 0 4294967295 0 ];
+      out = start.out ++ [ row_of Kind.Lop 64 0 0 4294967295 0 ];
       stored = nothing_stored;
     }
 
@@ -247,11 +247,11 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
     next : first + 1 ≡ suc first
     next = omega only
 
-    opens : OpensLoop (state_of start) (state_of opened)
+    opens : OpensLop (state_of start) (state_of opened)
     opens = record {
       out = ap (λ (x : State). x.out) (state_with_row start _);
       same = (refl, refl);
-      floor = omega only;
+      flor = omega only;
       is_reachable = can_start.1;
       held = refl;
     }
@@ -260,7 +260,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
     opening = record {
       is_control = rw is refl;
       step =
-          forgetting_step start can_start.0.written.sound (row_of Kind.Loop 64 0 0 4294967295 0)
+          forgetting_step start can_start.0.written.sound (row_of Kind.Lop 64 0 0 4294967295 0)
             (inl refl) refl λ _. refl;
       is_reachable = can_start.1;
     }
@@ -268,13 +268,13 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
     abbrev bound : Walker
     bound = with_binding w own first (length start.out)
 
-    entered : CanGo job source own loop_route bound opened loop_place
+    entered : CanGo job source own lop_route bound opened lop_place
     entered =
-        can_enter opening loop_route loop_place refl
+        can_enter opening lop_route lop_place refl
           (record {
-            spells = rw next loop.inside;
-            is_end = omega only loop.is_end.1;
-            tight = rw next loop.tight;
+            spells = rw next lop.inside;
+            is_end = omega only lop.is_end.1;
+            tight = rw next lop.tight;
           })
           λ target. elim [
             | inl same ↦ inr (ap (λ (x : Target). x.0) same,
@@ -286,23 +286,23 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
 
     mod _ (inner outer : ℕ) where
       pub enters :
-          CanGo job source own loop_route (record bound { loops = inner }) opened loop_place
+          CanGo job source own lop_route (record bound { lops = inner }) opened lop_place
       enters =
-          (placed_for job source own loop_route (other_loops bound inner entered.0.written.apart)
+          (placed_for job source own lop_route (other_lops bound inner entered.0.written.apart)
               entered.0,
             entered.1, entered.2)
 
       mod _ (final : Builder) (last : Walker)
-          (round : Goes job source own loop_route opened final
-            (record bound { loops = inner })
-            last loop_place loop.end)
+          (round : Goes job source own lop_route opened final
+            (record bound { lops = inner })
+            last lop_place lop.end)
           (is_short : length start.out < 2 ^ 32) where
         abbrev later : Walker
-        later = record last { loops = outer }
+        later = record last { lops = outer }
 
         abbrev ended : Builder
         ended = record final {
-          out = final.out ++ [ row_of Kind.EndLoop 16 0 0 0 (length start.out) ];
+          out = final.out ++ [ row_of Kind.EndLop 16 0 0 0 (length start.out) ];
           is_reachable = false;
         }
 
@@ -310,20 +310,20 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         unset = elim round.is_done [
           | inl p ↦ p
           | inr (_, trailing) ↦
-              absurd (cc only (trailing loop.end (omega only) loop.is_end.1, loop.is_end.2))
+              absurd (cc only (trailing lop.end (omega only) lop.is_end.1, lop.is_end.2))
         ]
 
-        body : Goes job source own loop_route opened final bound later loop_place loop.end
+        body : Goes job source own lop_route opened final bound later lop_place lop.end
         body =
-            resembles_last job source own loop_route entered.0
-              (other_loops last outer round.placed.written.apart, unset, unset)
-              (resembles_first job source own loop_route entered.0
-                (other_loops bound inner entered.0.written.apart, entered.2) round)
+            resembles_last job source own lop_route entered.0
+              (other_lops last outer round.placed.written.apart, unset, unset)
+              (resembles_first job source own lop_route entered.0
+                (other_lops bound inner entered.0.written.apart, entered.2) round)
 
-        copied : IsCopied opening loop_route loop_place final later
+        copied : IsCopied opening lop_route lop_place final later
         copied = record {
           body = body;
-          is_inside = (refl, omega only loop.is_end.0);
+          is_inside = (refl, omega only lop.is_end.0);
           targets = λ _. elim [
             | inl same ↦ inr (ap (λ (x : Target). x.0) same)
             | inr earlier ↦ inl earlier
@@ -334,12 +334,12 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         end = record {
           closing = closes_by_step (
               stop_step final body.placed.written.sound
-                (row_of Kind.EndLoop 16 0 0 0 (length start.out)) (inl refl) refl);
+                (row_of Kind.EndLop 16 0 0 0 (length start.out)) (inl refl) refl);
           is_new = λ never. absurd (omega only never);
           longer = body.keeps.trail;
         }
 
-        shuts : ClosesLoop (state_of final) (state_of ended) position
+        shuts : ClosesLop (state_of final) (state_of ended) position
         shuts = record {
           out = rw as_long (ap (λ (x : State). x.out) (state_with_row final _));
           same = (refl, refl);
@@ -360,12 +360,12 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
               ])
               (found, known, rw (drop-length start.trail) λ never. never)
 
-        copies_loop : Goes job source own route start ended w later from (loop.end + 1)
-        copies_loop =
+        copies_lop : Goes job source own route start ended w later from (lop.end + 1)
+        copies_lop =
             let so_far = keeps_body opening copied in
-            goes_over job source own route start w from can_start is_row ended later loop.end
-              loop.after loop.rest (omega only loop.is_end.0, inr (rw loop.is_end.2 refl))
-              loop.spells (keeps_statement opening copied end, written_at_end opening copied end)
+            goes_over job source own route start w from can_start is_row ended later lop.end
+              lop.after lop.rest (omega only lop.is_end.0, inr (rw lop.is_end.2 refl))
+              lop.spells (keeps_statement opening copied end, written_at_end opening copied end)
               (inl unset)
               λ scene role ready seen plays.
                 let visit = visit_of job source own route role in
@@ -374,26 +374,26 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
                 let at_final = sees_final opening copied end marked seen.sees in
                 let at_start = sees_start opening copied end marked seen.sees in
                 let live : IsLive scene is_world visit seen.is_visit (state_of start) ready from.own
-                    (Mir.loop loop.body ⨾ loop.rest) first =
+                    (Mir.lop lop.body ⨾ lop.rest) first =
                   subst
                     (λ left.
                       IsLive scene is_world visit seen.is_visit (state_of start) ready from.own left
                         first)
-                    loop.is seen.live in
+                    lop.is seen.live in
                 let is_bound : role.binding first ≡ position =
-                  plays.agrees first (omega only loop.is_end.0)
+                  plays.agrees first (omega only lop.is_end.0)
                   ∙ still_here opening copied
                   ∙ sym as_long in
                 let inside =
-                  loop_scene scene is_world visit seen.is_visit (state_of start) ready from.own
-                    loop.rest first loop.can_run loop.body loop.head loop.end (state_of start)
-                    (state_of opened) (state_of final) live loop.is_head is_bound opens
-                    loop.is_end in
+                  lop_scene scene is_world visit seen.is_visit (state_of start) ready from.own
+                    lop.rest first lop.can_run lop.body lop.head lop.end (state_of start)
+                    (state_of opened) (state_of final) live lop.is_head is_bound opens
+                    lop.is_end in
                 let within =
-                  loop_visit scene is_world visit seen.is_visit (state_of start) ready from.own
-                    loop.rest first loop.can_run loop.body loop.head loop.end (state_of start)
-                    (state_of opened) (state_of final) live loop.is_head is_bound opens
-                    loop.is_end in
+                  lop_visit scene is_world visit seen.is_visit (state_of start) ready from.own
+                    lop.rest first lop.can_run lop.body lop.head lop.end (state_of start)
+                    (state_of opened) (state_of final) live lop.is_head is_bound opens
+                    lop.is_end in
                 let sees_inside : Sees (declarations job) closed inside final = record {
                   same_program = at_final.same_program;
                   is_world = is_world;
@@ -402,15 +402,15 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
                       foresees_lasting scene inside (state_of final) (refl, refl)
                         at_final.foresees.expects;
                 } in
-                let same_floor = body.placed.written.floor ∙ sym can_start.0.written.floor in
+                let same_flor = body.placed.written.flor ∙ sym can_start.0.written.flor in
                 let step = opening.step in
                 with_value
-                  (enters_loop scene is_world visit seen.is_visit (state_of start) ready from.own
-                    loop.rest first loop.can_run loop.body loop.head loop.end (state_of start)
-                    (state_of opened) (state_of final) live loop.is_head is_bound opens loop.is_end
+                  (enters_lop scene is_world visit seen.is_visit (state_of start) ready from.own
+                    lop.rest first lop.can_run lop.body lop.head lop.end (state_of start)
+                    (state_of opened) (state_of final) live lop.is_head is_bound opens lop.is_end
                     (at_start.foresees,
                       foreseen (omega only, so_far.trail) body.keeps.lasts sees_inside.foresees,
-                      same_floor)
+                      same_flor)
                     (step.advances.lasts, λ target _. step.gains target,
                       λ p. elim (step.gains position p) [
                         | inl before ↦
@@ -444,24 +444,24 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
                         is_visit
                         (subst
                           (λ row.
-                            IsAt inside within (state_of opened) ready loop.head loop.body row
+                            IsAt inside within (state_of opened) ready lop.head lop.body row
                               no_index)
                           (sym next) is_at))
                       λ (came, sent).
                         let (is_skip, among) =
                           is_over body.placed.is_on.spells (omega only body.is_next.0) in
                         let (_, left) =
-                          leaves_loop scene is_world visit seen.is_visit (state_of start) ready
-                            from.own loop.rest first loop.can_run loop.body loop.head loop.end
-                            (state_of start) (state_of opened) (state_of final) live loop.is_head
-                            is_bound opens loop.is_end (state_of ended) loop.after later.returned
+                          leaves_lop scene is_world visit seen.is_visit (state_of start) ready
+                            from.own lop.rest first lop.can_run lop.body lop.head lop.end
+                            (state_of start) (state_of opened) (state_of final) live lop.is_head
+                            is_bound opens lop.is_end (state_of ended) lop.after later.returned
                             (came.more, body.to.own, among,
                               subst
                                 (λ left.
                                   IsAt inside within (state_of final) came.more body.to.own left
-                                    loop.end later.returned)
+                                    lop.end later.returned)
                                 is_skip came.is_at)
-                            shuts (same_floor, stays_known) (body.keeps.lasts,
+                            shuts (same_flor, stays_known) (body.keeps.lasts,
                               like_then _ (state_of opened).out _ position
                                 (subst
                                   (λ out.
@@ -473,7 +473,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
                               end.closing.advances.lasts, λ target _. end.closing.gains target) in
                         (rw unset left, sends_around opening copied end scene.world sent)
 
-        pub by_loop : Goes job source own route old ended w later from (loop.end + 1)
-        by_loop =
-            after_forgetting job source own route old w from can_go is_row start Assigned loop.end
-              forgetting (λ _ p. p) quiet (omega only) copies_loop
+        pub by_lop : Goes job source own route old ended w later from (lop.end + 1)
+        by_lop =
+            after_forgetting job source own route old w from can_go is_row start Assigned lop.end
+              forgetting (λ _ p. p) quiet (omega only) copies_lop

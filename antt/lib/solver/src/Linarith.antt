@@ -20,7 +20,7 @@ from solver.Poly use Poly, by_order, nil, order_poly
 from solver.Ring use CastExpr, Expr, Setting, csuc, nlit, norm, run, run_cast, value-norm
 use solver.Settings
 use solver.Simplex
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use subst⁻¹, sym, transport, ◌≡◌
 
@@ -39,7 +39,7 @@ pub record Linear {ℓ κ} (R : Type ℓ) : Type (ℓ ⊔ (κ + 1)) where
   pub T : Setting R
   pub add-neg : (x : R) → T.S.◌+◌ x (T.neg x) ≡ T.S.𝟘
   pub O : Ordered {ℓ, κ} (ring_of T add-neg)
-  pub whole : Bool
+  pub whole : Bol
   pub step : Holds whole → (x y : R) → O.◌<◌ x y → O.◌≤◌ (T.S.◌+◌ x T.S.𝟙) y
 
 abbrev pub of_ring {ℓ κ} : {R : Type ℓ} (A : Ring R) → Ordered {ℓ, κ} A → Linear {ℓ, κ} R
@@ -119,7 +119,7 @@ mod _ {ℓ κ} {R : Type ℓ} (L : Linear {ℓ, κ} R) where
   say ρ σ (never c) = say ρ σ c × ⊥
 
   -- a is below b
-  abbrev pub gap : Bool → Expr → Expr → Fact T.C
+  abbrev pub gap : Bol → Expr → Expr → Fact T.C
   gap false a b = (false, norm T (Expr.sub b a))
   gap true a b =
       cond L.whole (false, norm T (Expr.sub b (Expr.add a Expr.one))) (true, norm T (Expr.sub b a))
@@ -164,37 +164,37 @@ mod _ {ℓ κ} {R : Type ℓ} (L : Linear {ℓ, κ} R) where
   problems fs (never c) = fs ∷ problems fs c
 
   -- the terms whose squares stand in a term, for the search
-  abbrev pub roots : Expr → List (Poly T.C)
-  roots (Expr.add a b) = roots a ++ roots b
-  roots (Expr.sub a b) = roots a ++ roots b
-  roots (Expr.div a b) = roots a ++ roots b
-  roots (Expr.neg a) = roots a
-  roots (Expr.succ a) = roots a
-  roots (Expr.nsmul n a) = roots a
-  roots (Expr.mul a b) =
-      let rest = roots a ++ roots b in
+  abbrev pub rots : Expr → List (Poly T.C)
+  rots (Expr.add a b) = rots a ++ rots b
+  rots (Expr.sub a b) = rots a ++ rots b
+  rots (Expr.div a b) = rots a ++ rots b
+  rots (Expr.neg a) = rots a
+  rots (Expr.succ a) = rots a
+  rots (Expr.nsmul n a) = rots a
+  rots (Expr.mul a b) =
+      let rest = rots a ++ rots b in
       by_order (order_poly T.K (norm T a) (norm T b)) rest (norm T a ∷ rest) rest
-  roots (Expr.pow a (nlit n)) =
-      let rest = roots a in
+  rots (Expr.pow a (nlit n)) =
+      let rest = rots a in
       by_order (compare (n % 2) 0) rest (norm T (Expr.pow a (nlit (n / 2))) ∷ rest) rest
-  roots a = []
+  rots a = []
 
-  abbrev pub order_roots : Order → List (Poly T.C)
-  order_roots (le a b) = roots a ++ roots b
-  order_roots (lt a b) = roots a ++ roots b
-  order_roots (not_le a b) = roots a ++ roots b
-  order_roots (not_lt a b) = roots a ++ roots b
-  order_roots (times p q) = []
+  abbrev pub order_rots : Order → List (Poly T.C)
+  order_rots (le a b) = rots a ++ rots b
+  order_rots (lt a b) = rots a ++ rots b
+  order_rots (not_le a b) = rots a ++ rots b
+  order_rots (not_lt a b) = rots a ++ rots b
+  order_rots (times p q) = []
 
-  abbrev pub all_roots : Claims → List (Poly T.C)
-  all_roots none = []
-  all_roots (order c p) = order_roots p ++ all_roots c
-  all_roots (equal c a b) = roots a ++ roots b ++ all_roots c
-  all_roots (unequal c a b) = all_roots c
-  all_roots (nat_le c a b) = all_roots c
-  all_roots (nat_not_le c a b) = all_roots c
-  all_roots (nat_equal c a b) = all_roots c
-  all_roots (never c) = all_roots c
+  abbrev pub all_rots : Claims → List (Poly T.C)
+  all_rots none = []
+  all_rots (order c p) = order_rots p ++ all_rots c
+  all_rots (equal c a b) = rots a ++ rots b ++ all_rots c
+  all_rots (unequal c a b) = all_rots c
+  all_rots (nat_le c a b) = all_rots c
+  all_rots (nat_not_le c a b) = all_rots c
+  all_rots (nat_equal c a b) = all_rots c
+  all_rots (never c) = all_rots c
 
   mod _ (ρ : List R) (σ : List ℕ) where
     gap_le : (a b : Expr) → run T ρ σ a ≤ run T ρ σ b → True O T.φ ρ σ (gap false a b)
@@ -282,7 +282,7 @@ pub nlinarith {ℓ κ μ} : {R : Type ℓ} {L : Linear {ℓ, κ} R} {F : Type (�
     → (q : Read L F G)
       (c : Found (
         map
-          (Simplex.nonlinear L.T.K L.T.ratio (all_roots L q.3 ++ all_roots L q.2))
+          (Simplex.nonlinear L.T.K L.T.ratio (all_rots L q.3 ++ all_rots L q.2))
           (problems L (facts L q.2) q.3)))
     → Passes (refute_all L.T.K (problems L (facts L q.2) q.3) c.value)
     → G

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A mutex with no level needs no clause and no proof, whatever its holder does.
+//! A mutex with no level needs no clause and no prof, whatever its holder does.
 
 use std::lang::rust::native::sync::{Arc, Mutex, MutexGuard};
 use std::lang::rust::native::thread;

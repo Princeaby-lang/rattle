@@ -51,7 +51,7 @@ impl Generator {
             integer,
             integer,
             Ty::Float(format),
-            Ty::Bool,
+            Ty::Bol,
             Ty::RawPointer,
         ]);
 
@@ -81,8 +81,8 @@ impl Generator {
             }
             5 => {
                 let mask = self.any_mask(count);
-                let mask = self.lanes(Ty::Bool, count, VectorOp::ToBools(mask));
-                self.show_vector(mask, Ty::Bool, count);
+                let mask = self.lanes(Ty::Bol, count, VectorOp::ToBols(mask));
+                self.show_vector(mask, Ty::Bol, count);
 
                 let bits = self.vector_op(WORD, VectorOp::ToBitmask(mask));
                 self.print(bits);
@@ -108,8 +108,8 @@ impl Generator {
             self.any_vector(ty, count)
         };
 
-        let below = self.each_lane(Ty::Bool, count, Rvalue::Binary(Lt, ty, left, right));
-        self.show_vector(below, Ty::Bool, count);
+        let below = self.each_lane(Ty::Bol, count, Rvalue::Binary(Lt, ty, left, right));
+        self.show_vector(below, Ty::Bol, count);
         let ones = self.lanes(
             ty,
             count,
@@ -232,7 +232,7 @@ impl Generator {
         let ty = self.any_integer_type();
 
         match self.random.below(4) {
-            0 => Mask::TrueLanes(self.any_vector(Ty::Bool, count)),
+            0 => Mask::TrueLanes(self.any_vector(Ty::Bol, count)),
             1 => Mask::TopBits(self.any_vector(ty, count)),
             2 => Mask::SetBits(self.operand(WORD)),
             _ => Mask::FirstLanes(Constant(ty, self.random.below(10) as u64)),
@@ -296,7 +296,7 @@ impl Generator {
         }
 
         match ty {
-            Ty::Bool => self.each_lane(
+            Ty::Bol => self.each_lane(
                 ty,
                 count,
                 Rvalue::Binary(Lt, WORD, words, Constant(WORD, 1 << 63)),
@@ -371,7 +371,7 @@ impl Generator {
         self.close_if(is_last);
 
         let turn = self.close();
-        self.push(Statement::Loop(turn.as_body()));
+        self.push(Statement::Lop(turn.as_body()));
         let block = self.close();
         self.push(Statement::Block(block.as_body()));
         self.close_storage(pointer, array);

@@ -7,12 +7,12 @@ mod Stable {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.core.crate.invariants {𝓁} use IsBeforePivot, IsPastPivot, Layout
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Sort.Lists {𝓁} use
+from Rattle.core.crate.profs.Sequences.Sort.Lists {𝓁} use
     arranges_as, both_sides, following, rises_take
-from Rattle.core.crate.proofs.Sequences.Sort.Rising use
+from Rattle.core.crate.profs.Sequences.Sort.Rising use
     IsPreorder, after, and_then, as_moves, before, each_join, each_map, ending_as, overtakes,
     permutes, preorder, rising_as, sorts, weakly
-from Rattle.core.crate.proofs.Sequences.Sort.Serving {𝓁} use
+from Rattle.core.crate.profs.Sequences.Sort.Serving {𝓁} use
     as_list, both, dropped, first_part, in_slots, moved, second_part, still, taken
 from Rattle.core.specs.Traits.Cmp use Ordering
 from Rattle.core.specs.Lemmas.Auto use auto
@@ -27,20 +27,20 @@ from Rattle.core.specs.Sequences.Sorting use
 from native.List use
     drop, drop_left, length, lengths, set, take, take-append-drop, take_left, take_of_length-le,
     take-take
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {A : Type 0} where
-  abbrev added : (is_added : Bool) → List A → A → List A
+  abbrev added : (is_added : Bol) → List A → A → List A
   added true list x = list ++ [ x ]
   added false list _ = list
 
   dealt :
       {slots spare : List (Option A)} {kept index end moved : ℕ}
-      (old : Layout slots kept index end spare 0 moved) (item : A) (is_kept : Bool)
+      (old : Layout slots kept index end spare 0 moved) (item : A) (is_kept : Bol)
       (emptied here there : Option A) (now_kept now_moved next : ℕ)
       → HasAt slots index (some item)
       → (kept ≤ index × index < end × end ≤ length slots × moved < length spare)
@@ -92,7 +92,7 @@ mod _ {A : Type 0} where
   -- Takes what holds of the three runs past one step of `dealt`.
   carried :
       (P : (kept moved rest : List A) → Type 0)
-      (kept moved waiting now_kept now_moved rest : List A) (item : A) (is_kept : Bool)
+      (kept moved waiting now_kept now_moved rest : List A) (item : A) (is_kept : Bol)
       → (waiting ≡ item ∷ rest)
         × (now_kept ≡ added is_kept kept item)
         × (now_moved ≡ added (not is_kept) moved item)
@@ -106,7 +106,7 @@ mod _ {A : Type 0} where
           (step (subst (P kept moved) same.0 holds)))
 
 mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsPreorder cmp) where
-  before_pivot : (old kept moved rest later : List A) (pivot item : A) (is_less is_kept : Bool)
+  before_pivot : (old kept moved rest later : List A) (pivot item : A) (is_less is_kept : Bol)
       → is_kept ≡ not is_less
       → Answers cmp pivot item is_less
       → IsBeforePivot old kept moved (item ∷ rest) pivot later cmp
@@ -129,7 +129,7 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} (order : IsPreorder cmp) where
   before_pivot _ _ _ _ _ _ _ true true same _ _ = absurd (grind only same)
   before_pivot _ _ _ _ _ _ _ false false same _ _ = absurd (grind only same)
 
-  past_pivot : (old kept moved rest : List A) (pivot item : A) (is_kept : Bool)
+  past_pivot : (old kept moved rest : List A) (pivot item : A) (is_kept : Bol)
       → Answers cmp item pivot is_kept
       → IsPastPivot old kept moved (item ∷ rest) pivot cmp
       → IsPastPivot old (added is_kept kept item) (added (not is_kept) moved item) rest pivot cmp
@@ -343,7 +343,7 @@ slice-sort-stable-partition-with_slots-requires-clause-allowed g known _ lent = 
     fits = grind lengths;
     serves =
         in_slots g.O-Order.serving known.args.items.old lent
-          (still g.O-Order.serving known.choose_pivot-chosen.ensures.stays known.requires.serves);
+          (still g.O-Order.serving known.chose_pivot-chosen.ensures.stays known.requires.serves);
   };
 }
 
@@ -355,7 +355,7 @@ slice-sort-stable-partition-with_slots-requires-clause-refills _ _ _ _ _ post =
 pub slice-sort-stable-partition-returns-clause-partitions :
     needs.slice-sort-stable-partition-returns-clause-partitions-goal
 slice-sort-stable-partition-returns-clause-partitions _ known cmp start =
-    let (follows, _) = known.choose_pivot-chosen.ensures.follows cmp start in
+    let (follows, _) = known.chose_pivot-chosen.ensures.follows cmp start in
     let (still, partitions) = known.with_slots.ensures.value.lower.partitions cmp follows in
     (still,
       of_contents (λ old new. Partitions cmp cmp old new known.with_slots.result)

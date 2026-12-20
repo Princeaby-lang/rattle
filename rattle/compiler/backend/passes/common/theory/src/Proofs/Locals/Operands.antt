@@ -7,9 +7,9 @@ from Prim.Native.Nat use ℕ
 from RattleDenotation.Context use
     Action, Context, concrete, gives, performs, usize_value, with_layout
 from RattleDenotation.Expressions use
-    Locals, as_witness, callee_too_deep, declares_method, evaluate, holds_of, impl_of, method_of,
-    needed_align, offset_by, part_too_deep, read, read_as, read_callee, read_generic, read_known,
-    unless_too_deep, with_place
+    Locals, as_witness, callee_to_deep, declares_method, evaluate, holds_of, impl_of, method_of,
+    needed_align, offset_by, part_to_deep, read, read_as, read_callee, read_generic, read_known,
+    unless_to_deep, with_place
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleDenotation.Operations use on_memory
 from RattleDenotation.Tables use if_late
@@ -20,7 +20,7 @@ from RattleLanguage.Layout.Shapes use read_variant
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     FunctionRef, GenericArg, Local, Operand, Place, Rvalue, Ty, address_of, align_from, align_of,
-    binary, bit_cast, bool, c_function_pointer, cast, choose_bits, const_value, constant, construct,
+    binary, bit_cast, bol, c_function_pointer, cast, chose_bits, const_value, constant, construct,
     copy, deref, element_of, extract, field_of, from_table, function, function_pointer, further,
     indirect, indirect_c, int, intrinsic, is_same, known, load, method, mul_add, operand,
     rounding_cast, saturating_cast, size_from, size_of, static_pointer, table_part, table_pointer,
@@ -28,23 +28,23 @@ from RattleLanguage.Syntax use
     variant_of
 from RattleLanguage.Target use has_intrinsic, int_align
 from RattleLanguage.Types use Concrete, same_type
-from RattleLanguage.Value use Callee, Pointer, Value, bool, int
+from RattleLanguage.Value use Callee, Pointer, Value, bol, int
 from RattleMirOptimizer.Operands use
     ArgumentBy, CalleeBy, EachBy, PlaceBy, RvalueBy, both_empty, both_next, in_address_of,
     in_align_from, in_align_of, in_binary, in_bit_cast, in_c_function_pointer, in_cast,
-    in_choose_bits, in_const_value, in_construct, in_deref, in_element, in_extract, in_field,
+    in_chose_bits, in_const_value, in_construct, in_deref, in_element, in_extract, in_field,
     in_function, in_function_pointer, in_further, in_indirect, in_indirect_c, in_intrinsic,
     in_is_same, in_known, in_load, in_method, in_mul_add, in_operand, in_part, in_rounding_cast,
     in_saturating_cast, in_size_from, in_size_of, in_static_pointer, in_table, in_table_pointer,
     in_thread_local_pointer, in_truncating_cast, in_unaligned, in_unary, in_variant_at,
     in_variant_of
-from RattleMirOptimizer.Proofs.Locals.Partial use
+from RattleMirOptimizer.Profs.Locals.Partial use
     AtMost, at_most_bind, at_most_cases, at_most_each, at_most_equal, at_most_first, at_most_none,
     at_most_refl, at_most_rest, at_most_trans
-from RattleMirOptimizer.Proofs.Refinement.Relation use Same
-from native.Bool use eqb, ltb
+from RattleMirOptimizer.Profs.Refinement.Relation use Same
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -84,23 +84,23 @@ layout_at_most context ty f g each = by_cases (layout_of context.declarations ty
     by_cases (some layout) = each layout
     by_cases none = at_most_refl
 
-at_most_if : {A : Type 0} (test : Bool) {less more : Option A}
+at_most_if : {A : Type 0} (test : Bol) {less more : Option A}
     → AtMost less more
     → AtMost (cond test less none) (cond test more none)
 at_most_if true h = h
 at_most_if false _ = at_most_none
 
-abbrev witness_or_deep : (too_deep : Bool) → Option Concrete → Option (Option Concrete)
+abbrev witness_or_deep : (to_deep : Bol) → Option Concrete → Option (Option Concrete)
 witness_or_deep deep it = cond deep (some it) (bind it λ w. some (some w))
 
-witness_found : (deep : Bool) (it : Option Concrete) {other : Option Concrete}
+witness_found : (deep : Bol) (it : Option Concrete) {other : Option Concrete}
     → witness_or_deep deep it ≡ some other
     → it ≡ other
 witness_found true it {other} p = some-injective it other p
 witness_found false (some w) {other} p = some-injective (some w) other p
 witness_found false none {other} p = absurd (none-ne-some other p)
 
-same_witness : (deep deep' : Bool) (it it' : Option Concrete)
+same_witness : (deep deep' : Bol) (it it' : Option Concrete)
     → AtMost (witness_or_deep deep it) (witness_or_deep deep' it')
     → (it ≡ it') ⊎ ((deep ≡ false) × (it ≡ none))
 same_witness false _ none _ _ = inr (refl, refl)
@@ -128,10 +128,10 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
 
   pub argument_at_most : {X : Type 0} {a b : GenericArg}
       → ArgumentBy R a b
-      → (F : (too_deep : Bool) → Option Concrete → Option X) → F false none ≡ none
+      → (F : (to_deep : Bol) → Option Concrete → Option X) → F false none ≡ none
       → AtMost
-          (F (part_too_deep context old a) (read_generic context old a))
-          (F (part_too_deep context new b) (read_generic context new b))
+          (F (part_to_deep context old a) (read_generic context old a))
+          (F (part_to_deep context new b) (read_generic context new b))
   argument_at_most (in_known _) _ _ = at_most_refl
   argument_at_most (in_table r) F faults =
       at_most_cases (reads _ _ r)
@@ -139,7 +139,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
         (λ _. at_most_trans (at_most_equal faults) at_most_none) λ _. at_most_refl
   argument_at_most {X} (in_part index r) F faults =
       let at_value : Option Value → Option X = λ it.
-        F (part_too_deep context (λ _. it) (table_part (copy 0) index))
+        F (part_to_deep context (λ _. it) (table_part (copy 0) index))
           (read_generic context (λ _. it) (table_part (copy 0) index)) in
       at_most_cases (reads _ _ r) (λ a b. AtMost (at_value a) (at_value b))
         (λ _. at_most_trans (at_most_equal faults) at_most_none) λ _. at_most_refl
@@ -154,8 +154,8 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
       → CalleeBy R f g
       → (aborted : Option X) (next : Callee → Option X)
       → AtMost
-          (cond (callee_too_deep context old f) aborted (bind (read_callee context old f) next))
-          (cond (callee_too_deep context new g) aborted (bind (read_callee context new g) next))
+          (cond (callee_to_deep context old f) aborted (bind (read_callee context old f) next))
+          (cond (callee_to_deep context new g) aborted (bind (read_callee context new g) next))
   callee_at_most (in_function _ each) _ _ =
       at_most_first _ (at_most_first _ (at_most_each _ _ known_at_most each))
   callee_at_most {X} (in_method {b} {old = before} {new = after} trait index witness each) aborted
@@ -165,10 +165,10 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
           (λ deep it.
             cond (is_deep deep it) aborted (found (traverse (read_known context old) before) it))
           refl)
-        (either_way (is_deep (part_too_deep context new b) (read_generic context new b))
+        (either_way (is_deep (part_to_deep context new b) (read_generic context new b))
           (read_generic context new b))
     where
-      is_deep : Bool → Option Concrete → Bool
+      is_deep : Bol → Option Concrete → Bol
       is_deep deep it =
           deep
           || holds_of it λ w.
@@ -180,7 +180,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
       found more it =
           bind (bind it λ w. bind more (method_of context.declarations w trait index)) next
 
-      either_way : (deep : Bool) (it : Option Concrete)
+      either_way : (deep : Bol) (it : Option Concrete)
           → AtMost
               (cond deep aborted (found (traverse (read_known context old) before) it))
               (cond deep aborted (found (traverse (read_known context new) after) it))
@@ -208,7 +208,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
   rvalue_at_most (in_saturating_cast ty _ r) = at_most_first _ (at_most_first _ (typed ty r))
   rvalue_at_most (in_bit_cast ty _ r) = at_most_first _ (at_most_first _ (typed ty r))
   rvalue_at_most (in_rounding_cast _ ty _ r) = at_most_first _ (at_most_first _ (typed ty r))
-  rvalue_at_most (in_choose_bits format r) = at_most_first _ (typed (Ty.maybe_nan format) r)
+  rvalue_at_most (in_chose_bits format r) = at_most_first _ (typed (Ty.maybe_nan format) r)
   rvalue_at_most (in_construct ty _ each) =
       at_most_rest (concrete context ty) λ _. at_most_first _ (at_most_each _ _ reads each)
   rvalue_at_most (in_extract _ _ r) = at_most_first _ (reads _ _ r)
@@ -230,40 +230,40 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
         (same_align place) (place_at_most place _)
   rvalue_at_most (in_size_from it) =
       argument_at_most it
-        (λ deep found. unless_too_deep deep (
+        (λ deep found. unless_to_deep deep (
           bind (bind found (layout_of context.declarations))
             λ layout. gives (usize_value context layout.size)))
         refl
   rvalue_at_most (in_align_from it) =
       argument_at_most it
-        (λ deep found. unless_too_deep deep (
+        (λ deep found. unless_to_deep deep (
           bind (bind found (layout_of context.declarations))
             λ layout. gives (usize_value context layout.align)))
         refl
   rvalue_at_most (in_is_same {a'} {b} {b'} first second) =
       at_most_trans
         (argument_at_most first
-          (λ deep it. compared deep it (part_too_deep context old b) (read_generic context old b))
+          (λ deep it. compared deep it (part_to_deep context old b) (read_generic context old b))
           refl)
-        (either_way (part_too_deep context new a') (read_generic context new a'))
+        (either_way (part_to_deep context new a') (read_generic context new a'))
     where
       of_any : Option Concrete → Option Concrete
       of_any it = bind it λ w.
           bind (impl_of context.declarations w)
             λ impl. only_if (eqb impl.trait context.declarations.any_trait) w
 
-      against : Concrete → Bool → Option Concrete → Option Action
+      against : Concrete → Bol → Option Concrete → Option Action
       against left deep it =
-          unless_too_deep deep (bind (of_any it) λ right. gives (bool (same_type left right)))
+          unless_to_deep deep (bind (of_any it) λ right. gives (bol (same_type left right)))
 
-      compared : Bool → Option Concrete → Bool → Option Concrete → Option Action
+      compared : Bol → Option Concrete → Bol → Option Concrete → Option Action
       compared deep it deep' it' =
-          unless_too_deep deep (bind (of_any it) λ left. against left deep' it')
+          unless_to_deep deep (bind (of_any it) λ left. against left deep' it')
 
-      either_way : (deep : Bool) (it : Option Concrete)
+      either_way : (deep : Bol) (it : Option Concrete)
           → AtMost
-              (compared deep it (part_too_deep context old b) (read_generic context old b))
-              (compared deep it (part_too_deep context new b') (read_generic context new b'))
+              (compared deep it (part_to_deep context old b) (read_generic context old b))
+              (compared deep it (part_to_deep context new b') (read_generic context new b'))
       either_way true _ = at_most_refl
       either_way false it =
           at_most_rest (of_any it) λ left. argument_at_most second (against left) refl
@@ -295,7 +295,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
 
   -- The old name faults without aborting.
   abbrev pub IsUnread : FunctionRef → Type 0
-  IsUnread f = (callee_too_deep context old f ≡ false) × (read_callee context old f ≡ none)
+  IsUnread f = (callee_to_deep context old f ≡ false) × (read_callee context old f ≡ none)
 
   same_method : {a b : GenericArg} {before after : List GenericArg} (trait index : ℕ)
       → ArgumentBy R a b
@@ -304,7 +304,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
           ≡ read_callee context new (method b trait index after))
         ⊎ IsUnread (method a trait index before)
   same_method {a} {b} {before} trait index witness each =
-      elim (same_witness (part_too_deep context old a) (part_too_deep context new b)
+      elim (same_witness (part_to_deep context old a) (part_to_deep context new b)
         (read_generic context old a) (read_generic context new b)
         (argument_at_most witness witness_or_deep refl)) [
           | inl same ↦ inl (ap₂ found same (same_known each))
@@ -315,7 +315,7 @@ mod _ (context : Context) (old new : Locals) {R : Operand → Operand → Type 0
       found : Option Concrete → Option (List Concrete) → Option Callee
       found it more = bind it λ w. bind more (method_of context.declarations w trait index)
 
-      is_deep : Bool → Option Concrete → Bool
+      is_deep : Bol → Option Concrete → Bol
       is_deep deep it =
           deep
           || holds_of it λ w.
@@ -382,7 +382,7 @@ mod _ {R : Operand → Operand → Type 0} (r : (a : Operand) → R a a) where
   rvalue_by_itself (saturating_cast _ _ a) = in_saturating_cast _ _ (r a)
   rvalue_by_itself (bit_cast _ _ a) = in_bit_cast _ _ (r a)
   rvalue_by_itself (rounding_cast _ _ _ a) = in_rounding_cast _ _ _ (r a)
-  rvalue_by_itself (choose_bits _ a) = in_choose_bits _ (r a)
+  rvalue_by_itself (chose_bits _ a) = in_chose_bits _ (r a)
   rvalue_by_itself (construct _ _ list) = in_construct _ _ (each_by_itself r list)
   rvalue_by_itself (extract a _ _) = in_extract _ _ (r a)
   rvalue_by_itself (variant_of a) = in_variant_of (r a)

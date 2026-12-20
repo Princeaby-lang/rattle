@@ -4,19 +4,19 @@
 -- What a write does to a table, and what a probe has yet to try.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Unsafe.Elements use same_or_not
-from Rattle.std.crate.proofs.Collections.HashTable.Homes use
+from Rattle.std.crate.profs.Collections.HashTable.Homes use
     first_home, is_multiple, is_positive, same_power, will_meet
 from Rattle.std.specs.Collections.HashTable use
     HasBlock, HasEmpty, HasHome, HasMarks, HasVacancy, IsPending, IsPower, IsProbe, IsTable,
     IsUnused, IsVacancy, Probe, Reaches, Settles, Table, Toggles, home_after, is_used, next_home,
-    room_in, slot_count, windows
+    rom_in, slot_count, windows
 from Rattle.std.specs.Collections.HashTable.Window use
     AreLanes, AreTags, IsFirst, IsRest, OnlyMarks, byte, has_lane, is_marked, tag
 from native.Bits use two-pow-le-two-pow, zero-test_bit
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or-set-ne, get_or-set_same, length, length-set, replicate, set
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some
@@ -125,7 +125,7 @@ mod _ {table : Table} (valid : IsTable table) where
 
 pub is_blank : (table : Table)
     → IsPower (slot_count table)
-    → HasBlock table × (table.len ≡ 0) × (table.capacity ≡ room_in (slot_count table))
+    → HasBlock table × (table.len ≡ 0) × (table.capacity ≡ rom_in (slot_count table))
     → (table.mask ≡ 0 → table.capacity ≤ 16) × (0 < table.mask → 16 ≤ table.mask)
     → ((at : ℕ)
         → at < table.mask + 16
@@ -142,7 +142,7 @@ is_blank table power counts sizes each =
     },
       (counts.1, λ slot. grind only (sizes, each slot)))
 
--- ---- Looking for an empty slot
+-- ---- Loking for an empty slot
 
 abbrev pub AreFull : List ℕ → (mask hash steps : ℕ) → Type 0
 AreFull bytes mask hash steps =
@@ -152,9 +152,9 @@ pub has_steps_left : {bytes : List ℕ} {mask : ℕ} (hash steps : ℕ)
     → HasVacancy bytes mask
     → AreFull bytes mask hash steps
     → steps ≤ mask
-has_steps_left {mask} hash _ room full =
-    let (j, low, meets) = will_meet mask hash room.home room.is_power room.inside.0.2 in
-    grind only (low, meets, room.is_empty, room.inside.1, full j room.lane)
+has_steps_left {mask} hash _ rom full =
+    let (j, low, meets) = will_meet mask hash rom.home rom.is_power rom.inside.0.2 in
+    grind only (low, meets, rom.is_empty, rom.inside.1, full j rom.lane)
 
 pub at_first_empty : {bytes : List ℕ} {mask hash home lanes lane : ℕ} (steps : ℕ)
     → steps ≤ mask
@@ -213,7 +213,7 @@ mod _ {slot value : ℕ} {old new : Table} {marked : List ℕ} (valid : IsTable 
     ends = λ at after low. grind only (after, low, inside, it.sizes, each_byte at, valid.ends at);
   }
 
-  pub toggles : (is_now : Bool) → is_now ≡ ltb 0 value → Toggles slot is_now old new
+  pub toggles : (is_now : Bol) → is_now ≡ ltb 0 value → Toggles slot is_now old new
   toggles _ e = record {
     inside = inside;
     as_many = it.sizes.1;

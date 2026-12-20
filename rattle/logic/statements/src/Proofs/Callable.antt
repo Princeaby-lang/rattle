@@ -6,7 +6,7 @@ mod Callable {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists
 from RattleDescriptions.Callable {𝓁} use Callable, clauses_at, row_at
-from RattleDescriptions.Calls use Floor, Receiver, ThisCall, Wanted
+from RattleDescriptions.Calls use Flor, Receiver, ThisCall, Wanted
 from RattleDescriptions.Clauses {𝓁} use
     Arguments, Clauses, Starred, farguments, fensures*, fleft, frequires*
 from RattleLanguage.Value use Value, from_values
@@ -19,8 +19,8 @@ from RattleOwnership.Observations.Observing use observed
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
 from RattleTriples.Fold use IsTotal
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌≡◌
@@ -44,23 +44,23 @@ mod _ {Ghost : Type 𝓁} (a : Arguments Ghost) where
         ⋆ fobservation (c.Ensures a.models o.0)
         ⋆ starred.post a o.0 o.1
 
-abbrev pub triple_of : Callable → Wanted → Floor → Contract
-triple_of c wanted floor =
+abbrev pub triple_of : Callable → Wanted → Flor → Contract
+triple_of c wanted flor =
     let clauses =
-      λ (g : Arguments c.Ghost × Unit {𝓁}). clauses_at (c.stated g.0.ghost) wanted floor in
+      λ (g : Arguments c.Ghost × Unit {𝓁}). clauses_at (c.stated g.0.ghost) wanted flor in
     contract c.parameters c.result (Arguments c.Ghost × Unit {𝓁})
       (λ g. from_values (spread (clauses g).parameters g.0.values))
       (λ g. (clauses g).needs g.0.models) (λ g. (clauses g).during)
       (λ g. fpre g.0 c.receiver (clauses g) c.starred)
       λ g. fpost g.0 c.receiver (clauses g) c.starred
 
-pub row_is : (c : Callable) (wanted : Wanted) (floor : Floor)
-    → row_at c wanted floor ≡ row_of (triple_of c wanted floor)
-row_is c wanted floor =
+pub row_is : (c : Callable) (wanted : Wanted) (flor : Flor)
+    → row_at c wanted flor ≡ row_of (triple_of c wanted flor)
+row_is c wanted flor =
     elim c.starred
       as (λ starred.
         let it = record c { starred = starred } in
-        row_at it wanted floor ≡ row_of (triple_of it wanted floor)) [ none ↦ refl | some _ ↦ refl ]
+        row_at it wanted flor ≡ row_of (triple_of it wanted flor)) [ none ↦ refl | some _ ↦ refl ]
 
 -- The same, but total under another condition.
 abbrev pub total_when : (c : Callable) → (c.Ghost → ThisCall → Model → Type 𝓁) → Callable
@@ -90,11 +90,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {Ghost : Type 𝓁} (a : Arguments G
 
   pub post_in : (starred : Option (Starred Ghost)) (v : Value)
       → post_in_full starred v ⊢ mean (fpost a receiver c starred v)
-  post_in none v = for_each λ m. choosing _ m (mono itself (first _))
-  post_in (some _) v = for_each λ m. choosing _ (m, v) (mono (give refl) itself)
+  post_in none v = for_each λ m. chosing _ m (mono itself (first _))
+  post_in (some _) v = for_each λ m. chosing _ (m, v) (mono (give refl) itself)
 
   pub post_out : (starred : Option (Starred Ghost)) (v : Value)
       → mean (fpost a receiver c starred v) ⊢ post_in_full starred v
-  post_out none v = for_each λ m. choosing _ m (mono itself alone)
+  post_out none v = for_each λ m. chosing _ m (mono itself alone)
   post_out (some starred) v = for_each λ o. for_each_beside _ _ λ e.
-      choosing _ o.0 (mono itself (mono itself (along (λ w. mean (starred.post a o.0 w)) (sym e))))
+      chosing _ o.0 (mono itself (mono itself (along (λ w. mean (starred.post a o.0 w)) (sym e))))

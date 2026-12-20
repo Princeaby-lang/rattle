@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.GetsParts
+public import X86.Profs.Encode.GetsParts
 
 /-! What the basic readers return. -/
 
@@ -52,7 +52,7 @@ theorem lengthCode {Q} (n : w.h.evexB → p.stage ≠ .bare) (k : Q (lengthOf w.
 theorem embedded {meaning Q} (n : p.stage ≠ .bare) (yes : Rounds w → ∀ x, Q (meaning x) p)
     (no : Q .mxcsr p) : Yields w (Field.embedded meaning) p Q :=
   bind (hasEmbeddedRounding (fun _ => n) (ite (fun e => bind (consume (map (head fun _ =>
-    yes ((Bool.and_eq_true_iff.1 e).imp_right eq_of_beq) _)))) fun _ => pure no))
+    yes ((Bol.and_eq_true_iff.1 e).imp_right eq_of_beq) _)))) fun _ => pure no))
 
 theorem operand64 {Q} (k : Q (w.d.is64Bit && w.h.w) p) : Yields w DecodeM.operand64 p Q :=
   bind (long (map (head fun _ => k)))
@@ -62,7 +62,7 @@ theorem opSize {Q} (a : Gives w sizeSlots (Encode.opSize .b16) 0 → Q .b16 p)
     (c : w.d.is64Bit → w.h.w → Q .b64 p) : Yields w DecodeM.opSize p Q := by
   refine bind (dialect (bind (head fun _ => map (operand64 ?_))))
   split
-  · exact (Bool.and_eq_true_iff.1 ‹_›).elim c
+  · exact (Bol.and_eq_true_iff.1 ‹_›).elim c
   split <;> rename_i e
   · exact a (.size (by revert e; cases w.h.prefix66 <;> cases w.d.mode.codeSize <;> decide))
   · exact b (.size (by revert e; cases w.h.prefix66 <;> cases w.d.mode.codeSize <;> decide))
@@ -101,7 +101,7 @@ theorem gpr {m Q} (x : Yields w m p fun n q => n < 32 ∧
     (k _ (number_ofNumber n lt) (by rw [Encode.gpr, number_ofNumber n lt]; exact e))))))
 
 theorem byteRegs (d h) : ∀ n < 32,
-    let g : Reg .b8 := ((if h.rex then none else List.lookup n
+    let g : Reg .b8 := ((if h.rex then none else List.lokup n
       [(4, HighByte.ah), (5, .ch), (6, .dh), (7, .bh)]).map .high).getD (.low (Gpr.ofNumber n))
     (register g).number = n ∧ (register g).fits d h := by
   intro n lt
@@ -110,7 +110,7 @@ theorem byteRegs (d h) : ∀ n < 32,
     all_goals cases e : h.rex <;> exact ⟨rfl, by first | exact e | exact congrArg (!·) e⟩
   · have : (n == 4) = false ∧ (n == 5) = false ∧ (n == 6) = false ∧ (n == 7) = false := by
       simp; omega
-    simp [List.lookup, this, register, number_ofNumber n lt, k, RegField.number, RegField.fits]
+    simp [List.lokup, this, register, number_ofNumber n lt, k, RegField.number, RegField.fits]
 
 theorem register {m} {Q : Reg sz → Spot → Prop} (x : Yields w m p fun n q => n < 32 ∧
     ∀ g, (register g).number = n → (register g).fits w.d w.h → Q g q) :

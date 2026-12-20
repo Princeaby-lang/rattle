@@ -24,12 +24,12 @@ from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.Fairness use passed_over
 from RattleMachine.Machine use awaken
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMachine.World use RequestChoice, World, perform, start_call
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use Result, done, undefined
 from RattleMemory.ThreadLocals use cleanup
-from RattleTrees.Tree use Node, Tree, choose, fault, op, ret, ◌⊕◌
+from RattleTrees.Tree use Node, Tree, chose, fault, op, ret, ◌⊕◌
 from RattleTriples.Fold use Allows, CanCall, Fold, Includes, MayAbort, counts_as, may_deadlock
 from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use
@@ -38,9 +38,9 @@ from RattleTriples.Milestones {𝓁} use free, may_end, visible
 from RattleTriples.Outside use ExitsAs, is_setback, with_result
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Sleep {𝓁} use ticket
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -61,7 +61,7 @@ pub record Claim : Type 0 where
   pub thread : ThreadId
   pub fold : Fold
 
--- What all of a program's proofs share: its invariants, and its table of contracts.
+-- What all of a program's profs share: its invariants, and its table of contracts.
 pub record Logic ⦃R : Resources⦄ : Type (𝓁 + 2) where
   -- What holds between steps: borrows and invariants, and then stored laws, which are about them.
   pub world : Assertion
@@ -157,15 +157,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   -- ---- Sleeping
 
-  -- Partial code may sleep for good, if its thread owes nothing.
+  -- Partial code may sleep for god, if its thread owes nothing.
   abbrev pub AllowsResting : Claim → Sleep → Type 0
   AllowsResting c s = (may_deadlock c.fold ≡ true) × (s.owes ≡ [])
 
-  -- It is owed a wake, or else it may stay at this wait for good.
+  -- It is owed a wake, or else it may stay at this wait for god.
   abbrev pub may_sleep : Claim → Assertion
   may_sleep c =
       exists
-        λ (z : Sleep × Bool). ticket c.thread z.0 z.1 ∗ cond z.1 emp (truth (AllowsResting c z.0))
+        λ (z : Sleep × Bol). ticket c.thread z.0 z.1 ∗ cond z.1 emp (truth (AllowsResting c z.0))
 
   -- It didn't fall asleep at all.
   abbrev pub stays_awake : ThreadId → Assertion
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       for_any λ (s : World × ℕ). everything s.0 s.1 -∗ upd (everything (awaken me s.0) s.1 ∗ P)
 
   -- What a thread needs after a wait: P once it wakes, and with no timeout, the right to sleep.
-  abbrev pub dozes : Claim → (has_timeout : Bool) → Assertion → Assertion
+  abbrev pub dozes : Claim → (has_timeout : Bol) → Assertion → Assertion
   dozes c has_timeout P = for_any λ (side : Option (has_timeout ≡ false)). elim side [
     | none ↦ on_waking c.thread P
     | some _ ↦ stays_awake c.thread or may_sleep c
@@ -186,7 +186,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   afterwards c (wait _ _ has_timeout) P = dozes c has_timeout P
   afterwards _ _ P = P
 
-  -- The thread may wait for a reply for good, since it owes no wake-up.
+  -- The thread may wait for a reply for god, since it owes no wake-up.
   abbrev pub rests_in_call : Claim → Assertion
   rests_in_call c = given (may_deadlock c.fold ≡ true) (obligations c.thread [])
 
@@ -208,7 +208,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   meets_row runner invocation z Φ =
       L.pre runner invocation z ∗ for_any λ v. L.post runner invocation z v -∗ Φ v
 
-  -- A callee with no measure may recur for good, so its thread has to owe nothing.
+  -- A callee with no measure may recur for god, so its thread has to owe nothing.
   abbrev pub entering : ThreadId → (callee : Option Measure) → Assertion → Assertion
   entering runner none P = free runner P
   entering _ (some _) P = P
@@ -296,7 +296,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   -- The child gets the callee's precondition, and is enrolled. A spawn may fail, and then the parent
   -- keeps everything.
   abbrev pub spawns :
-      Fold → Invocation → (Bool → Assertion) → Option ((child : ThreadId) × 0 < child) → Assertion
+      Fold → Invocation → (Bol → Assertion) → Option ((child : ThreadId) × 0 < child) → Assertion
   spawns fold invocation Φ none = Φ false
   spawns fold invocation Φ (some (child, _)) =
       thread_start child ∗ has_stake child vacant
@@ -323,5 +323,5 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → Assertion
   node_rule c post child (ret a) = post a
   node_rule c post child fault = never
-  node_rule c post child (choose _ next) = for_any λ choice. child (next choice)
+  node_rule c post child (chose _ next) = for_any λ choice. child (next choice)
   node_rule c post child (op o next) = operation_rule c o λ answer. child (next answer)

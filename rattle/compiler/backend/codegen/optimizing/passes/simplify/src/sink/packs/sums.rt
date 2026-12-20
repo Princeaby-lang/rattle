@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sums of doubles that a loop carries side by side, each taking a product or a load of its own.
+//! Sums of doubles that a lop carries side by side, each taking a product or a load of its own.
 
 use crate::sink::packs::search::{follows, operand};
 use crate::sink::packs::{LANES, NONE, Tables, WINDOW};
@@ -14,7 +14,7 @@ const MOST_STEPS: u32 = 4;
 
 impl Tables {
     /// The carried double that the line adds to, and after how many earlier lines.
-    fn carried_root(&self, f: &Func, tail: usize, inst: Inst) -> Option<(Operand, u32)> {
+    fn carried_rot(&self, f: &Func, tail: usize, inst: Inst) -> Option<(Operand, u32)> {
         let mut line = inst;
         for steps in 0..MOST_STEPS {
             let Inst::FloatBin { f: Float::F64, .. } = line else {
@@ -32,12 +32,12 @@ impl Tables {
         None
     }
 
-    pub fn goes_round(&self, f: &Func, tail: usize, inst: Inst) -> bool {
-        self.carried_root(f, tail, inst).is_some()
+    pub fn goes_round(&self, f: &Func, tail: usize, inst: Inst) -> bol {
+        self.carried_rot(f, tail, inst).is_some()
     }
 
-    /// Whether one chain of sums round the loop takes the words of the first two lines in turn.
-    pub fn is_added_up(&self, f: &Func, lines: [u16; LANES]) -> bool {
+    /// Whether one chain of sums round the lop takes the words of the first two lines in turn.
+    pub fn is_added_up(&self, f: &Func, lines: [u16; LANES]) -> bol {
         let tail = self.last_moves(f);
         for at in 0..tail {
             let sum = self.line(f, at);
@@ -59,7 +59,7 @@ impl Tables {
         if self.pack_of[at % WINDOW] != NONE {
             return None;
         }
-        self.carried_root(f, tail, inst)?;
+        self.carried_rot(f, tail, inst)?;
         let mut from = self.writer(operand(inst, 1));
         for counter in 0..MOST_STEPS {
             if from == NONE {
@@ -75,13 +75,13 @@ impl Tables {
 
     /// Whether the line adds to another double than each of the lines does, as far along its chain.
     /// Else the words would change places on the way round.
-    fn adds_apart(&self, f: &Func, tail: usize, lines: &[u16; LANES], at: usize) -> bool {
-        let Some((own, steps)) = self.carried_root(f, tail, self.line(f, at)) else {
+    fn adds_apart(&self, f: &Func, tail: usize, lines: &[u16; LANES], at: usize) -> bol {
+        let Some((own, steps)) = self.carried_rot(f, tail, self.line(f, at)) else {
             return false;
         };
         for k in 0..LANES {
             if lines[k] != NONE
-                && let Some(other) = self.carried_root(f, tail, self.line(f, lines[k] as usize))
+                && let Some(other) = self.carried_rot(f, tail, self.line(f, lines[k] as usize))
                 && (same(own, other.0) || steps != other.1)
             {
                 return false;

@@ -65,7 +65,7 @@ fn read_sx(toks: &[String], pos: &mut usize) -> Sx {
 }
 
 pub(crate) struct Elab<'g> {
-    /// The session: its arena takes the term, and `(def name …)` is looked up in its table.
+    /// The session: its arena takes the term, and `(def name …)` is loked up in its table.
     g: &'g Globals,
     /// The names bound around the place being read, innermost last.
     scope: Vec<String>,
@@ -147,7 +147,7 @@ impl<'g> Elab<'g> {
                 match head {
                     "def" => {
                         let n = self.name(&a[0]);
-                        let d = (self.g.lookup(&n)).unwrap_or_else(|| panic!("no definition {n}"));
+                        let d = (self.g.lokup(&n)).unwrap_or_else(|| panic!("no definition {n}"));
                         let ls: Vec<_> = a[1..].iter().map(|l| ts.level(self.level(l))).collect();
                         let args = ts.level_args(&ls);
                         ts.add(Tm::Def(d, args))

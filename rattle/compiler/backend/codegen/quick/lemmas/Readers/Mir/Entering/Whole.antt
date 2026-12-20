@@ -21,7 +21,7 @@ from Rattle.flat.specs.Lemmas.Readers.Calls.Opening use
     Closes, by_place, ends_itself, is_any, is_set, outermost, static_in_whole, steers_closing
 from Rattle.flat.specs.Lemmas.Readers.Calls.Passings use returns_directly
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use still_word
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Housing use
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Housing use
     AreHoused, is_placed, is_within, owner_in, still_declared
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use still_fit
 use Rattle.flat.specs.Lemmas.Readers.Lowering.Writing
@@ -102,7 +102,7 @@ from RattleLists.Elements use at_below, mapped_at, mapped_from
 from RattleMachine.Thread use Computation
 from RattleTables.Requests use Needs
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some
@@ -110,11 +110,11 @@ from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## The finished program
 
-no_loop_is_left : (r : Reader) → KeepsFinal r (program_of r.l.b)
-no_loop_is_left r _ _ _ _ _ start _ _ loop (late, _, _) =
+no_lop_is_left : (r : Reader) → KeepsFinal r (program_of r.l.b)
+no_lop_is_left r _ _ _ _ _ start _ _ lop (late, _, _) =
     absurd (
       omega only
-        (late, is_inside (program_of r.l.b) start λ kind. cc only (rw kind at loop.starts)))
+        (late, is_inside (program_of r.l.b) start λ kind. cc only (rw kind at lop.starts)))
 
 -- ## Where the locals live
 
@@ -178,7 +178,7 @@ mod _ {declared entered tabled last : Reader} {id : Mir.FunctionId}
   open_tabled = opens_after steps.pins whole ends_tabled open_entered
 
   open_last : IsOpen last.l.b whole
-  open_last = (steps.body.1.builds.on whole ends.is_end open_tabled (no_loop_is_left last)).0
+  open_last = (steps.body.1.builds.on whole ends.is_end open_tabled (no_lop_is_left last)).0
 
   same_stack : whole.stack_parameters ≡ entered.l.b.stack_parameters
   same_stack = steps.body.1.extends.numbers.1 ∙ steps.pins.extends.numbers.1
@@ -447,7 +447,7 @@ mod _ {declared entered tabled last : Reader} {id : Mir.FunctionId}
           let it = pinned run table result in
           let body = ap (λ (f : Mir.Function). f.body) (is_written linked) in
           let (bottom, does) =
-            steps.body.1.does it (λ _. 0) outermost ends open_tabled (no_loop_is_left last)
+            steps.body.1.does it (λ _. 0) outermost ends open_tabled (no_lop_is_left last)
               (fits table is_table)
               (λ _ _ listed. absurd (rw (steps.body.0.nesting.0, steps.at_top) at listed))
               (record { is_within = within_tabled table; owned = owns_nothing; loans = refl })
@@ -606,12 +606,12 @@ ready_for_body : (declared entered tabled : Reader) {Deed : Run → Type 1}
     → Enters declared entered
     → (tabled ≡ record entered { l = tabled.l; started = tabled.started; slots = tabled.slots })
       × (tabled.targets ≡ [])
-      × (tabled.loops ≡ 0)
+      × (tabled.lops ≡ 0)
     → KeepsLists entered.l tabled.l
     → Writes entered.l tabled.l NoVariable Deed
     → HaveLanded tabled.l.b × (tabled.l.b.is_reached ≡ true)
     → IsReady tabled
-ready_for_body _ entered tabled enters (same, no_targets, no_loops) lists writes landed =
+ready_for_body _ entered tabled enters (same, no_targets, no_lops) lists writes landed =
     let fine = enters.is_fit.0.1 in
     let homes : tabled.homes ≡ entered.homes = rw same in
     let all =
@@ -625,9 +625,9 @@ ready_for_body _ entered tabled enters (same, no_targets, no_loops) lists writes
       is_idle = (lists.fields ∙ enters.is_clear.0, lists.arguments ∙ enters.is_clear.1);
       has_word = result;
       word_lasts = lasts_if_landed tabled.l.b _ landed result.is_there.2;
-      rooms_last = rw homes λ local home found form.
+      roms_last = rw homes λ local home found form.
           let made = all.are_made local _ (mapped_at _ entered.homes local found) in
-          lasts_if_landed tabled.l.b _ landed (made.room form).1.has.is_there.2;
+          lasts_if_landed tabled.l.b _ landed (made.rom form).1.has.is_there.2;
       are_made = rw homes λ local home found.
           (all.are_made local _ (mapped_at _ entered.homes local found),
             λ final. absurd (cc only (final, (enters.are_homes.are_new local home found).0)));
@@ -637,7 +637,7 @@ ready_for_body _ entered tabled enters (same, no_targets, no_loops) lists writes
             (mapped_at _ entered.homes second is_b)).0;
       has_targets = rw no_targets λ _ never. absurd never;
       is_scoped = grind_qf only (enters.is_fit.2, writes.extends.numbers.0, writes.extends.objects);
-      loops_are_few = omega only (no_loops, result.is_there.0);
+      lops_are_few = omega only (no_lops, result.is_there.0);
     }
 
 has_read : (declared entered tabled done : Reader) (b : Builder) (id : Mir.FunctionId)
@@ -716,7 +716,7 @@ reads_whole old declared entered tabled done b id locals entry table landed body
         × (tabled.layouts ≡ old.layouts)
         × (tabled.signatures ≡ old.signatures) =
       rw (table.keeps, entry.keeps, locals.keeps) (refl, refl, refl) in
-    let nesting : (tabled.targets ≡ old.targets) × (tabled.loops ≡ old.loops) =
+    let nesting : (tabled.targets ≡ old.targets) × (tabled.lops ≡ old.lops) =
       rw (table.keeps, entry.keeps, locals.keeps) (refl, refl) in
     let wants : tabled.wants_table ≡ old.wants_table =
       rw (table.keeps, entry.keeps, locals.keeps) in

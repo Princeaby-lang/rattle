@@ -9,7 +9,7 @@
 -- Nothing is proved of it.
 from Prim.Native.Nat use Ordering, compare, log2, pred, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌
 from mathlib.SolverAdapter.ByReal.Cone use Fact, any, nonneg, nonzero, null, pos as positive
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 use solver.Numbers.Q
 from solver.Numbers.Q use Q, frac
 use solver.Numbers.Z
@@ -17,7 +17,7 @@ from solver.Numbers.Z use Z, neg_suc, pos
 use solver.Poly
 from solver.Poly use Base, Mono, Poly, by_order, factor, nil, recip, sum, term, unit
 from solver.Simplex use Basic, Row, cell, combine, divide, end, entry, scale
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -115,7 +115,7 @@ abbrev pub finer : ℕ → Basic → Basic
 finer k (b, cell zero x r) = (b, cell 0 (Z.mul x (pos k)) r)
 finer k r = r
 
-abbrev pub enter : ℕ → Bool → Poly Q → Tableau → Tableau
+abbrev pub enter : ℕ → Bol → Poly Q → Tableau → Tableau
 enter kind strict p T =
     let d = denominators p in
     let n = d.0 in
@@ -151,7 +151,7 @@ level (cell zero x r) = Z.compare x (pos 0)
 level (cell (suc zero) x r) = Z.compare x (pos 0)
 level r = Ordering.eq
 
-abbrev pub broken : Basic → Bool
+abbrev pub broken : Basic → Bol
 broken r = by_order (level r.1) true false (by_order (compare (r.0 % 3) 2) false true false)
 
 abbrev pub leaving : List Basic → Option Basic → Option Basic
@@ -230,7 +230,7 @@ settle_for (suc fuel) limit T = elim (leaving T.rows none) [
     | Ordering.gt ↦ tired
     | _ ↦
         let r = by_order (level b.1) b.1 b.1 (scale Z.minus_one b.1) in
-        let pivot : Bool → ℕ → Outcome = λ free e.
+        let pivot : Bol → ℕ → Outcome = λ free e.
           let s = cond (Z.is_nonneg (entry e r)) (scale Z.minus_one r) r in
           settle_for fuel limit (record T {
             solved = cond free (T.solved ++ [ (e, s) ]) T.solved;
@@ -269,13 +269,13 @@ rough_mul (frac a d) (frac b e) = frac (Z.mul a b) (pred (suc d * suc e))
 abbrev pub tidy : Q → Q
 tidy (frac a d) = Q.divided a d (divisor (Z.abs a) (suc d))
 
-abbrev pub room : Z → Z → Q → Q
-room (pos (suc c)) (neg_suc d) q = let x = tidy (frac (pos (suc c)) d) in by_order (order x q) x q q
-room c d q = q
+abbrev pub rom : Z → Z → Q → Q
+rom (pos (suc c)) (neg_suc d) q = let x = tidy (frac (pos (suc c)) d) in by_order (order x q) x q q
+rom c d q = q
 
 abbrev pub delta : ℕ → List Basic → Q
 delta u [] = Q.of_nat u
-delta u (r ∷ rs) = room (entry 0 r.1) (entry 1 r.1) (delta u rs)
+delta u (r ∷ rs) = rom (entry 0 r.1) (entry 1 r.1) (delta u rs)
 
 abbrev pub Values : Type 0
 Values = List (ℕ × Q)
@@ -338,8 +338,8 @@ pass m k (y ∷ l) = elim (Poly.order Q.numbers m y.0) [
   | Ordering.gt ↦ k none (y ∷ l)
 ]
 
-abbrev pub look : Mono Q → Model → Option Q
-look m = pass m λ o _. o
+abbrev pub lok : Mono Q → Model → Option Q
+lok m = pass m λ o _. o
 
 -- A monomial that the model lacks is the product of its factors. Results are not in lowest terms.
 mod _ (M : Model) where
@@ -355,20 +355,20 @@ mod _ (M : Model) where
     pub product : Mono Q → Q
     product unit = Q.one
     product (factor b [] k m) =
-        rough_mul (raise (or (look (factor b [] 0 unit) M) λ _. at_base b) k) (product m)
+        rough_mul (raise (or (lok (factor b [] 0 unit) M) λ _. at_base b) k) (product m)
     product (factor b (i ∷ e) k m) =
-        rough_mul (raise (or (look (factor b (i ∷ e) 0 unit) M) λ _. Q.one) k) (product m)
+        rough_mul (raise (or (lok (factor b (i ∷ e) 0 unit) M) λ _. Q.one) k) (product m)
 
     pub at_base : Base Q → Q
     at_base (Poly.atom i) = Q.of_nat 0
     at_base (Poly.cast i) = Q.of_nat 0
     at_base (sum p) = value_from p M
-    at_base (recip b) = Q.inv (or (look (factor b [] 0 unit) M) λ _. at_base b)
+    at_base (recip b) = Q.inv (or (lok (factor b [] 0 unit) M) λ _. at_base b)
 
   abbrev pub evaluate : Poly Q → Q
   evaluate p = value_from p M
 
-abbrev pub holds_at : Model → Fact → Bool
+abbrev pub holds_at : Model → Fact → Bol
 holds_at M (any, p) = true
 holds_at M (s, p) = elim (order (evaluate M p) (Q.of_nat 0)) [
   | Ordering.lt ↦ elim s [ nonzero ↦ true | _ ↦ false ]

@@ -6,7 +6,7 @@
 use crate::syntax::{ArenaCapacity, ConRef, DataId, Draft, Terms, Tm, TmId};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-fn refused<T>(work: impl FnOnce() -> T) -> bool {
+fn refused<T>(work: impl FnOnce() -> T) -> bol {
     catch_unwind(AssertUnwindSafe(work)).is_err()
 }
 
@@ -15,7 +15,7 @@ fn con(ts: &Terms, to: &mut Draft, args: &[TmId]) -> TmId {
     ts.draft(to, Tm::Con(ConRef { data, con: 0 }, args))
 }
 
-fn names_older_nodes(ts: &Terms) -> bool {
+fn names_older_nodes(ts: &Terms) -> bol {
     let all = 0..ts.final_lengths()[0] as u32;
     all.map(|k| ts.nth(k))
         .all(|t| ts.children(t).iter().all(|c| *c < t))
@@ -93,7 +93,7 @@ fn it_belongs_to_one_arena_and_to_no_task_or_open_region() {
 
 #[test]
 fn a_full_arena_takes_none_of_it() {
-    let mut first = Terms::with_capacity(ArenaCapacity::with_nodes(0)).expect("room");
+    let mut first = Terms::with_capacity(ArenaCapacity::with_nodes(0)).expect("rom");
     let (ts, mut it) = (first.hand(), Draft::default());
     let (before, mut last) = (ts.final_lengths(), ts.draft(&mut it, Tm::I1));
     let first_of_them = last;

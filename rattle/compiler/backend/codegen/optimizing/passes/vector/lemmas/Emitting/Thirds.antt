@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the look-ups make of items of three lanes: the bytes of pairs of words, on their way from
+-- What the lok-ups make of items of three lanes: the bytes of pairs of words, on their way from
 -- memory or to it.
 pub mod Bytes
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
@@ -44,11 +44,11 @@ from Rattle.vector_theory.specs.Lemmas.Ran.Painting use Within-or-not
 from Rattle.wide_run.specs.Run use AreBytes, Mem, perm_of, refill, store
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, store_bytes-lt, store_bytes_inside,
     store_bytes_outside
-from RattleLemmas.Proofs.Tests use true_of_Passes
-from RattleLemmas.Proofs.Widths use signed_integers
+from RattleLemmas.Profs.Tests use true_of_Passes
+from RattleLemmas.Profs.Widths use signed_integers
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, bytes, w32
 from native.Decide use dec_lt
@@ -207,7 +207,7 @@ Done-or nth q x = elim (dec_lt (x % 48 / 16) nth) [
 ]
 
 mod _ (m₀ : Mem) (B K n : ℕ) (fs : ℕ → ℕ → ℕ) (nth N : ℕ) (size : K ≡ 24 * N) (even : N % 2 ≡ 0)
-    (few : nth < 3) (room : Writable m₀ B K) where
+    (few : nth < 3) (rom : Writable m₀ B K) where
   in_word : (q x : ℕ)
       → Done nth (q + 1) x
       → (Done nth q x → ⊥)
@@ -241,8 +241,8 @@ mod _ (m₀ : Mem) (B K n : ℕ) (fs : ℕ → ℕ → ℕ) (nth N : ℕ) (size 
         allowed_of_each can_write (perm_of m) 8 p λ y small.
           let e : B + (off + y) ≡ p + y = omega in
           subst (λ (p₁ : ℕ → Permission). Passes (can_write (p₁ (p + y)))) (sym perm)
-            (rw (← e) (allowed_at can_write (perm_of m₀) K B room.1 (off + y) omega)) in
-      (omega room.0, store_may m 8 p v can,
+            (rw (← e) (allowed_at can_write (perm_of m₀) K B rom.1 (off + y) omega)) in
+      (omega rom.0, store_may m 8 p v can,
         record {
           rest = refilled m₀ m _ sw.rest;
           small = store_bytes-lt m.at 8 p v sw.small;
@@ -324,7 +324,7 @@ third_cell : (n nth y : ℕ)
 third_cell n nth y (inl one) few = rw one (omega, omega, omega)
 third_cell n nth y (inr two) few = rw two (omega, omega, omega)
 
--- each word that the look-ups make holds the bytes of its items
+-- each word that the lok-ups make holds the bytes of its items
 mod _ (k N nth : ℕ) (ρ ρ' : Regs) (d : Row) (x : Three) (fs : ℕ → ℕ → ℕ) (small : Small x.a.w)
     (size : Size (size_of x.a.w)) (same_b : x.b.w ≡ x.a.w) (same_c : x.c.w ≡ x.a.w)
     (even : N % 2 ≡ 0) (count : k * size_of x.a.w ≡ 8 * N) (few : nth < 3)
@@ -398,7 +398,7 @@ pub Sweeps-quiet : (e e' : Emitter) (items : Addr) (x : Three) (nth : ℕ)
     → Sweeps e e' items x nth nth
 unfolding straight
 Sweeps-quiet e e' items x nth added =
-    ([], added, λ fine area ρ m₀ m fs older fields room swept. (ρ, m, refl, λ r low. refl, swept))
+    ([], added, λ fine area ρ m₀ m fs older fields rom swept. (ρ, m, refl, λ r low. refl, swept))
 
 pub Sweeps-then : (e e₁ e₂ : Emitter) (items : Addr) (x : Three) (a b c : ℕ)
     → e₁.turns ≡ e.turns
@@ -410,10 +410,10 @@ pub Sweeps-then : (e e₁ e₂ : Emitter) (items : Addr) (x : Three) (a b c : �
     → Sweeps e e₂ items x a c
 Sweeps-then e e₁ e₂ items x a b c same held_a held_b held_c first second = (first.0 ++ second.0,
     Added-then e e₁ e₂ first.0 second.0 first.1 second.1,
-    λ fine area ρ m₀ m fs older fields room swept.
+    λ fine area ρ m₀ m fs older fields rom swept.
       let mid = Fine-back e₁ e₂ _ second.1 fine in
       let start = Fine-back e e₁ _ first.1 mid in
-      let (ρ₁, m₁, ran₁, below₁, swept₁) = first.2 mid area ρ m₀ m fs older fields room swept in
+      let (ρ₁, m₁, ran₁, below₁, swept₁) = first.2 mid area ρ m₀ m fs older fields rom swept in
       let more = regs_up e e₁ _ first.1 mid.0 in
       let older₁ : OlderAt e₁ items = older_more e e₁ items more older in
       let fields₁ : Fields e₁.turns ρ₁ x fs =
@@ -424,11 +424,11 @@ Sweeps-then e e₁ e₂ items x a b c same held_a held_b held_c first second = (
       let place = older_address e area ρ ρ₁ items older below₁ in
       let n = bytes (width x.a.w) in
       let size : e₁.turns * (3 * n) ≡ e.turns * (3 * n) = ap (λ (k : ℕ). k * (3 * n)) same in
-      let room₁ =
+      let rom₁ =
         subst (Writable m₀ (address area ρ₁ items)) (sym size)
-          (subst (λ (z : ℕ). Writable m₀ z (e.turns * (3 * n))) (sym place) room) in
+          (subst (λ (z : ℕ). Writable m₀ z (e.turns * (3 * n))) (sym place) rom) in
       let (ρ₂, m₂, ran₂, below₂, swept₂) =
-        second.2 fine area ρ₁ m₀ m₁ fs older₁ fields₁ room₁
+        second.2 fine area ρ₁ m₀ m₁ fs older₁ fields₁ rom₁
           (Swept-at m₀ m₁ _ _ _ _ n fs b 0 (sym place) (sym size) swept₁) in
       (ρ₂, m₂, straight-append area first.0 second.0 ρ ρ₁ m m₁ ran₁ ∙ ran₂,
         λ r l. below₂ r omega ∙ below₁ r l, Swept-at m₀ m₂ _ _ _ _ n fs c 0 place size swept₂))
@@ -478,7 +478,7 @@ three_words ρ x β B N a b c (suc zero) q l m = b q m
 three_words ρ x β B N a b c (suc (suc zero)) q l m = c q m
 three_words ρ x β B N a b c (suc (suc (suc t))) q l m = absurd omega
 
--- a displacement with room above it
+-- a displacement with rom above it
 pub reachable_word : (d : ℤ) → FitsSigned w32 (d +ℤ pos 8192) → InWord d
 reachable_word (pos n) h = tt
 reachable_word (negsuc n) h = omega (signed_integers, h.fits)
@@ -510,7 +510,7 @@ pub third_run :
             → q < words_of e.turns w
             → ρ' (word_of (group_of g) q) ≡ load_bytes m.at 8 (B + third_off nth q))
           × Below g.first.id ρ ρ'
-third_run area e e₁ e₂ g w items nth B K ρ m same new whole step more small older at room size even
+third_run area e e₁ e₂ g w items nth B K ρ m same new whole step more small older at rom size even
       few =
     let N₁ = words_of e₁.turns w in
     let N = words_of e.turns w in
@@ -523,8 +523,8 @@ third_run area e e₁ e₂ g w items nth B K ρ m same new whole step more small
             rw (step, word) (p.0 q (rw is l)),
           p.1))
       (third_lines area (regs_of e) g.first.id N₁ nth items B ρ m low small older at (rw is even)
-        few (rw is (omega room.0))
-        λ q l. third_readable m B K N nth room size even few q (rw is at l))
+        few (rw is (omega rom.0))
+        λ q l. third_readable m B K N nth rom size even few q (rw is at l))
 
 -- the count of a group's words, from its new registers
 pub group_top : (e e' : Emitter) (g : Row) (w : Width)

@@ -88,12 +88,12 @@ pub(crate) enum Contents {
 #[derive(Drop)]
 pub(crate) struct Memo {
     entries: IdVec<Entry, Entry>,
-    /// Where to look for each node's entry.
+    /// Where to lok for each node's entry.
     positions: IdVec<Concrete, u32>,
 }
 
 impl Measured {
-    ghost { from Rattle.layout.specs.Internal.Lookups use scalar_at, scalar_extent };
+    ghost { from Rattle.layout.specs.Internal.Lokups use scalar_at, scalar_extent };
     ghost { from Rattle.layout.specs.Internal.Memos use HasLayout };
 
     #[inline]
@@ -144,7 +144,7 @@ impl Measured {
 }
 
 impl Entry {
-    ghost { from Rattle.layout.specs.Internal.Lookups use shape_in, size_for };
+    ghost { from Rattle.layout.specs.Internal.Lokups use shape_in, size_for };
     ghost {
       from Rattle.layout.specs.Internal.Memos use IsEntryFor, IsField, Measures, VariantsReach
     };
@@ -333,10 +333,10 @@ fn array_layout(element: Layout, count: u64) -> Result<Layout, Error>
         });
     }
     let Some(size) = count.checked_mul(element.size) else {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     };
     if size > MAX_TYPE_BYTES {
-        return Err(Error::TooLarge);
+        return Err(Error::ToLarge);
     }
     Ok(Layout { size, ..element })
 }
@@ -353,7 +353,7 @@ fn array_shape(ty: Concrete, element: Layout, count: u64) -> Shape
 }
 
 impl Memo {
-    ghost { from Rattle.layout.specs.Internal.Lookups use entry_for, size_for };
+    ghost { from Rattle.layout.specs.Internal.Lokups use entry_for, size_for };
     ghost { from Rattle.layout.specs.Internal.Memos use IsRight, Measures };
     ghost { from Rattle.layout.specs.Internal.Owning use AddsBelow, IsKept, Stays };
     ghost { from Rattle.layout.specs.Internal.Recalling use IsNew, Recalls };
@@ -399,7 +399,7 @@ impl Memo {
         ensures { MatchOption result (IsNew self.now ty depth) (Recalls self.now ty depth) }
     {
         if depth == 0 {
-            return Some(Err(Error::TooDeep));
+            return Some(Err(Error::ToDeep));
         }
         if ty.is_scalar() {
             return Some(Ok(Measured::scalar(ty)));
@@ -435,11 +435,11 @@ impl Memo {
         self.entries.len()
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bol {
         self.entries.as_slice().is_empty()
     }
 
-    pub(crate) fn is_same(&self, other: &Self) -> bool
+    pub(crate) fn is_same(&self, other: &Self) -> bol
         ensures { IsTrue result → self.now ≡ other.now }
     {
         self.entries == other.entries && self.positions == other.positions

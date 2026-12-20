@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Keeping a future from being copied, or from having room twice in the frame that awaits it.
+//! Keeping a future from being copied, or from having rom twice in the frame that awaits it.
 
 ghost { from Prim.Native.Nat use ◌≤◌ };
 ghost { from Rattle.elaborate.specs.Internal.Balance use IsPlain };
@@ -56,7 +56,7 @@ impl Emitter {
     }
 
     /// Whether this statement is followed by the scope of an `await`, and the move of its value there.
-    fn makes_future(&self, position: usize) -> bool {
+    fn makes_future(&self, position: usize) -> bol {
         let Some((Op::Assign(made, _) | Op::Call(made, ..), _, _)) = self.draft.op(position) else {
             return false;
         };
@@ -65,7 +65,7 @@ impl Emitter {
     }
 
     /// Whether its `await` has just emptied it. A variable that was polled in place doesn't end there.
-    pub(super) fn is_finished(&self, place: Place) -> bool
+    pub(super) fn is_finished(&self, place: Place) -> bol
         requires { Has self.now.draft place }
     {
         self.draft.places().is(place, Use::Awaited)
@@ -92,7 +92,7 @@ impl Emitter {
         if places.step(future).is_some() && !self.slots.is_capture(future) {
             return None;
         }
-        let variable = self.builder.root_of(self.places[future.index()]?);
+        let variable = self.builder.rot_of(self.places[future.index()]?);
         let declaration = self.builder.declaration(variable);
         let is_pinned = declaration.is_pinned || places.is(future, Use::Pinned);
         let may_have_flag = places.has_children(future) || self.plan.flagged.contains(&future);
@@ -109,10 +109,10 @@ impl Emitter {
 }
 
 /// Whether it surely has no other subtype or supertype.
-pub(super) fn is_invariant(cx: &Context<'_>, ty: Ty) -> bool
+pub(super) fn is_invariant(cx: &Context<'_>, ty: Ty) -> bol
     requires { HasTy cx.now.types ty }
 {
-    if cx.types.is_too_large(ty) {
+    if cx.types.is_to_large(ty) {
         return false;
     }
     let mut walk = Preorder::new(ty);
@@ -127,7 +127,7 @@ pub(super) fn is_invariant(cx: &Context<'_>, ty: Ty) -> bool
 }
 
 /// Whether a type with this head is invariant, unless that depends on its children.
-fn settles_variance(cx: &Context<'_>, head: Head) -> Option<bool> {
+fn settles_variance(cx: &Context<'_>, head: Head) -> Option<bol> {
     match head {
         Head::Part(_) | Head::AsyncBlock(_) => Some(true),
         Head::Reference(_) | Head::Function { .. } | Head::Closure(_) | Head::Dyn => Some(false),

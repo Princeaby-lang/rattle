@@ -10,10 +10,10 @@ from Rattle.flat.specs.Swept use IsSwept, count, start_of
 from Rattle.flat.specs.Types.SweepSweeper use Sweeper
 from Rattle.flat.types use builder-Builder as Builder, sweep-Assigned as Assigned
 from Rattle.specializer.specs.Internal.Lists use AreDescending
-from RattleLemmas.Proofs.Lists.Appending use get_or-push, length-push
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Lists.Appending use get_or-push, length-push
+from RattleLemmas.Profs.Quantifiers use
     All-Contains, All-get_or, All_of_get_or, Contains-get_or, Contains-push_cases
-from RattleLemmas.Proofs.Sorting use All-permutation, Contains-permutation, length-permutation
+from RattleLemmas.Profs.Sorting use All-permutation, Contains-permutation, length-permutation
 from RattleLemmas.Quantifiers use All, Contains
 from RattleLemmas.Sorting use IsPermutation
 from RattleTables.Table use IsIn
@@ -116,28 +116,28 @@ mod _ (b : Builder) (origin : Sweeper) where
         rw first (omega only (is, bound, are.1))
 
   mod _ {placed : List ℕ} {from : ℕ} where
-    pub pops : {old : List ℕ} (new : List ℕ) (soonest : ℕ)
+    pub pops : {old : List ℕ} (new : List ℕ) (sonest : ℕ)
         → AreLined b origin placed from old
-        → Pops old new soonest
-        → AreWaiting b origin placed from soonest new
-    pops new soonest lined split =
+        → Pops old new sonest
+        → AreWaiting b origin placed from sonest new
+    pops new sonest lined split =
         let down = subst AreDescending split lined.descend in
         record {
           has_mark =
-              elim (Contains-push_cases new soonest _
+              elim (Contains-push_cases new sonest _
                 (subst (λ list. Contains list (2 ^ 64 - 1)) split lined.has_mark)) [
                   | inl still ↦ inr still
                   | inr same ↦ inl same
                 ];
           are_keys =
-              parts new soonest (IsKey b origin from)
+              parts new sonest (IsKey b origin from)
                 (subst (All (IsKey b origin from)) split lined.are_keys);
-          descend = front_descends new soonest down;
-          is_least = last_is_least new soonest down;
+          descend = front_descends new sonest down;
+          is_least = last_is_least new sonest down;
           are_all = λ number below. elim (lined.are_all number below) [
             | inl done ↦ inl done
             | inr waits ↦
-                elim (Contains-push_cases new soonest _
+                elim (Contains-push_cases new sonest _
                   (subst (λ list. Contains list (key b origin number)) split waits)) [
                     | inl still ↦ inr (inr still)
                     | inr same ↦ inr (inl same)
@@ -145,9 +145,9 @@ mod _ (b : Builder) (origin : Sweeper) where
           ];
         }
 
-    mod _ {soonest : ℕ} {waiting : List ℕ}
-        (are : AreWaiting b origin placed from soonest waiting) where
-      pub still_wait : (life : ℕ) → AreWaiting b origin (life ∷ placed) from soonest waiting
+    mod _ {sonest : ℕ} {waiting : List ℕ}
+        (are : AreWaiting b origin placed from sonest waiting) where
+      pub still_wait : (life : ℕ) → AreWaiting b origin (life ∷ placed) from sonest waiting
       still_wait _ = record {
         has_mark = are.has_mark;
         are_keys = are.are_keys;
@@ -161,9 +161,9 @@ mod _ (b : Builder) (origin : Sweeper) where
 
       mod _ (few : length origin.assigned < 2 ^ 31) (early : from < 2 ^ 31) where
         pub starts_here :
-            soonest / 2 ^ 32 ≡ from
+            sonest / 2 ^ 32 ≡ from
             → (number : ℕ) × (number < length origin.assigned)
-              × (soonest ≡ key b origin number)
+              × (sonest ≡ key b origin number)
               × (start_of b origin (count b origin + number) ≡ from)
         starts_here here = elim are.are_keys.0 [
           | inl mark ↦ absurd (omega only (mark, here, early))
@@ -172,7 +172,7 @@ mod _ (b : Builder) (origin : Sweeper) where
 
         pub others_line_up : (number : ℕ)
             → number < length origin.assigned
-            → soonest ≡ key b origin number
+            → sonest ≡ key b origin number
             → AreLined b origin ((count b origin + number) ∷ placed) from waiting
         others_line_up number below is = record {
           has_mark = elim are.has_mark [
@@ -189,13 +189,13 @@ mod _ (b : Builder) (origin : Sweeper) where
         }
 
         pub start_later :
-            ¬ (soonest / 2 ^ 32 ≡ from) → AreWaiting b origin placed (from + 1) soonest waiting
+            ¬ (sonest / 2 ^ 32 ≡ from) → AreWaiting b origin placed (from + 1) sonest waiting
         start_later other =
-            let least : (from + 1) * 2 ^ 32 ≤ soonest = elim are.are_keys.0 [
+            let least : (from + 1) * 2 ^ 32 ≤ sonest = elim are.are_keys.0 [
               | inl mark ↦ omega only (mark, early)
               | inr (_, below, is, after) ↦ omega only (below, is, after, other, few)
             ] in
-            let later = λ (it : ℕ) (above : soonest ≤ it) (is_key : IsKey b origin from it).
+            let later = λ (it : ℕ) (above : sonest ≤ it) (is_key : IsKey b origin from it).
               elim is_key as (λ _. IsKey b origin (from + 1) it) [
                 | inl mark ↦ inl mark
                 | inr (number, below, is, _) ↦
@@ -203,7 +203,7 @@ mod _ (b : Builder) (origin : Sweeper) where
               ] in
             record {
               has_mark = are.has_mark;
-              are_keys = (later soonest (omega only) are.are_keys.0,
+              are_keys = (later sonest (omega only) are.are_keys.0,
                   λ index default inside.
                     later _ (are.is_least index default inside)
                       (are.are_keys.1 index default inside));

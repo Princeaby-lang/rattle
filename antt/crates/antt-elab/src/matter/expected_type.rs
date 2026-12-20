@@ -11,7 +11,7 @@ use super::{NamedItem, Quoted, ShownTerm, Worded, Wording};
 shaped! {
 /// What is found.
 pub enum Finding in ExpectedType {
-    /// An argument of a printed blank, as in `?0 k (i ∨ j)`, has to be typed, and is a dimension, a cofibration or a proof.
+    /// An argument of a printed blank, as in `?0 k (i ∨ j)`, has to be typed, and is a dimension, a cofibration or a prof.
     ArgumentOfAPrintedBlank = "argument-of-a-printed-blank" {
         /// the blank, as it is written
         blank: Quoted,
@@ -39,7 +39,7 @@ pub enum Finding in ExpectedType {
     /// A component of `×`, or a field's type in `record { … }`, lies in no universe.
     ComponentInNoUniverse = "component-in-no-universe" {
         /// it is a field's type in `record { … }`; else a component of `×`
-        labeled: bool,
+        labeled: bol,
         component_is: Sortless,
         only_lines: Option<OnlyLines>,
     },
@@ -66,11 +66,11 @@ pub enum Finding in ExpectedType {
         index_is: Sortless,
         only_lines: Option<OnlyLines>,
     },
-    /// A `let` binds a dimension, a cofibration or a proof.
+    /// A `let` binds a dimension, a cofibration or a prof.
     LetBindsABinderSort = "let-binds-a-binder-sort" {
         binds: BinderSort,
         /// the `let`'s annotation says so; else its value's type does
-        annotated: bool,
+        annotated: bol,
     },
     /// The line of a `coe` is a line of types that lie in no universe.
     LineOfACoeInNoUniverse = "line-of-a-coe-in-no-universe" {
@@ -114,7 +114,7 @@ pub enum Finding in ExpectedType {
     TypeOfAnAxiomIsAPretype = "type-of-an-axiom-is-a-pretype" {
         axiom: NamedItem,
         /// The type is a pretype as it is written. Else it becomes one only with the parameters of the `mod _` blocks around the axiom, which lead it.
-        as_written: bool,
+        as_written: bol,
     },
     /// What follows the `in` of an `unfold … in` that is read as a type is in no universe.
     UnfoldInOfNoType = "unfold-in-of-no-type" {
@@ -135,7 +135,7 @@ impl Worded for Finding {
     fn word(&self, to: &mut Wording) {
         match self {
             Finding::ArgumentOfAPrintedBlank { .. } => {
-                to.words("an argument of a printed blank such as `?0` has to be a variable or a term; this is a dimension, cofibration or proof in another form")
+                to.words("an argument of a printed blank such as `?0` has to be a variable or a term; this is a dimension, cofibration or prof in another form")
                     .advice()
                     .words("leave this argument out");
             }
@@ -183,7 +183,7 @@ impl Worded for Finding {
                         Sortless::Pretype => "a pretype",
                         Sortless::Interval => "the interval `𝕀`",
                         Sortless::Cofibrations => "the sort of cofibrations `𝔽`",
-                        Sortless::Proofs => "a proof sort `[φ]`",
+                        Sortless::Profs => "a prof sort `[φ]`",
                     })
                     .words("; for a cube in a pretype (a cubical subtype, a partial type) write the line into it, parenthesized and with no system after it — `(i : 𝕀) → (K [ φ ↦ u ])` — which is itself a pretype");
                 and_only_lines(to, only_lines);
@@ -201,7 +201,7 @@ impl Worded for Finding {
                 and_only_lines(to, only_lines);
             }
             Finding::LetBindsABinderSort { .. } => {
-                to.words("a `let` binds a term of a type (or pretype), not a dimension, cofibration or proof")
+                to.words("a `let` binds a term of a type (or pretype), not a dimension, cofibration or prof")
                     .advice()
                     .words("write it where it is used");
             }
@@ -252,7 +252,7 @@ impl Worded for Finding {
                     to.words("if the type of lines is meant, write `(i : 𝕀) → A [ ]`; otherwise ");
                 }
                 to.words("declare the data type or record outside the block");
-                if !matches!(parameter_is, Sortless::Proofs) {
+                if !matches!(parameter_is, Sortless::Profs) {
                     to.words(" (the block's definitions may keep the parameter)");
                 }
             }

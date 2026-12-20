@@ -8,7 +8,7 @@ module Dropped where
 
 open import Base
 
-module Param (Name : Set) (same : Name → Name → Bool) where
+module Param (Name : Set) (same : Name → Name → Bol) where
 
   record Ops : Set where
     field
@@ -28,7 +28,7 @@ module Param (Name : Set) (same : Name → Name → Bool) where
     twice : Name → Name
     twice n = presentAt (recName n)
 
-sameℕ : ℕ → ℕ → Bool
+sameℕ : ℕ → ℕ → Bol
 sameℕ zero zero = true
 sameℕ _    _    = false
 

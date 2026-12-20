@@ -189,7 +189,7 @@ mod PullbackCone where
     pub from mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackCone.PullbackCone.IsLimit use
         hom_ext, lift, lift-fst, lift-snd
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Category use IsColimit
   pub from mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts use
       extend_cofan
@@ -963,7 +963,7 @@ pub mod BinaryCofan where
       → IsVanKampenColimit c ↔ (
           (X' Y' : C) (c' : BinaryCofan 𝒞 X' Y') (αX : X' ⟶⟨ 𝒞 ⟩ X) (αY : Y' ⟶⟨ 𝒞 ⟩ Y)
           (f : c'.pt ⟶⟨ 𝒞 ⟩ c.pt) (h : αX ≫ inl c ≡ inl c' ≫ f) (h' : αY ≫ inr c ≡ inr c' ≫ f)
-          → Nonempty (Root.IsColimit c')
+          → Nonempty (Rot.IsColimit c')
             ↔ IsPullback (inl c') αX f (inl c) × IsPullback (inr c') αY f (inr c))
   unfolding CategoryStruct-comp Limits.map_pair
   IsVanKampen-iff ⦃𝒞⦄ {X} {Y} c =
@@ -996,7 +996,7 @@ pub mod BinaryCofan where
             (λ G.
               (c'' : Cocone G) (β : G ⟹ Limits.pair 𝒞 X Y) (g : c''.pt ⟶⟨ 𝒞 ⟩ c.pt)
               → β ≫ c.ι ≡ c''.ι ≫ Functor.const _ _ $₁ g
-              → Nonempty (Root.IsColimit c'') ↔ (
+              → Nonempty (Rot.IsColimit c'') ↔ (
                   (j : Discrete WalkingPair)
                   → IsPullback ((⇓ c''.ι).app j) ((⇓ β).app j) g ((⇓ c.ι).app j)))
             (sym (
@@ -1063,7 +1063,7 @@ pub mod BinaryCofan where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     pub IsVanKampen-mk :
         {X Y : C} (c : BinaryCofan 𝒞 X Y) (cofans : (X Y : C) → BinaryCofan 𝒞 X Y)
-        (colimits : (X Y : C) → Root.IsColimit (cofans X Y))
+        (colimits : (X Y : C) → Rot.IsColimit (cofans X Y))
         (cones : (X Y Z : C) (f : X ⟶⟨ 𝒞 ⟩ Z) (g : Y ⟶⟨ 𝒞 ⟩ Z) → PullbackCone f g)
         (limits : (X Y Z : C) (f : X ⟶⟨ 𝒞 ⟩ Z) (g : Y ⟶⟨ 𝒞 ⟩ Z) → IsLimit (cones X Y Z f g))
         (h₁ : (X' Y' : C) (αX : X' ⟶⟨ 𝒞 ⟩ X) (αY : Y' ⟶⟨ 𝒞 ⟩ Y) (f : (cofans X' Y').pt ⟶⟨ 𝒞 ⟩ c.pt)
@@ -1072,7 +1072,7 @@ pub mod BinaryCofan where
           → IsPullback (inl (cofans X' Y')) αX f (inl c)
             × IsPullback (inr (cofans X' Y')) αY f (inr c))
         (h₂ : (Z : C) (f : Z ⟶⟨ 𝒞 ⟩ c.pt)
-          → Root.IsColimit (
+          → Rot.IsColimit (
               mk
                 (PullbackCone.fst (cones Z X c.pt f (inl c)))
                 (PullbackCone.fst (cones Z Y c.pt f (inr c)))))
@@ -1119,7 +1119,7 @@ pub mod BinaryCofan where
                 IsLimit.cone_point_unique_up_to_iso-hom-comp P₂ (limits _ _ _ f _)
                   WalkingCospan.left) in
               Nonempty.intro (
-                Root.IsColimit.of_iso_colimit
+                Rot.IsColimit.of_iso_colimit
                   (rw (he₁, he₂)
                     (is_colimit_comp_right_iso _ e₂.hom ⦃isof = Iso.is_iso_hom e₂⦄
                       (is_colimit_comp_left_iso _ e₁.hom ⦃isof = Iso.is_iso_hom e₁⦄ (h₂ c'.pt f))))
@@ -1178,7 +1178,7 @@ pub mod IsUniversalColimit where
       {c₁ : Cofan 𝒞 λ (i : Fin n). f (Fin.succ i)} {c₂ : BinaryCofan 𝒞 (f (#' 0)) c₁.pt}
       (t₁ : IsUniversalColimit c₁) (t₂ : IsUniversalColimit c₂)
       ⦃pulc₂ : (Z : C) (i : Z ⟶⟨ 𝒞 ⟩ c₂.pt) → HasPullback (BinaryCofan.inr c₂) i⦄
-      → IsUniversalColimit (Root.extend_cofan {f = f} c₁ c₂)
+      → IsUniversalColimit (Rot.extend_cofan {f = f} c₁ c₂)
   unfolding CategoryStruct-comp Fin.cases Fin.induction Fin.induction-go Limits.map_pair
   extend_cofan {C} ⦃𝒞⦄ {n} f {c₁} {c₂} t₁ t₂ ⦃pulc₂⦄ = fold λ F. rw (hF F) λ c α i e _ H.
       let F' : Fin (n + 1) → C = λ j. F.obj (Discrete.mk j) in
@@ -1235,7 +1235,7 @@ pub mod IsUniversalColimit where
                   Category.comp-id _
                   ∙ Fin.cases
                       {motive = λ x.
-                        (⇓ (Root.extend_cofan {f = F'} d₁ d₂).ι).app (Discrete.mk x)
+                        (⇓ (Rot.extend_cofan {f = F'} d₁ d₂).ι).app (Discrete.mk x)
                         ≡ (⇓ c.ι).app (Discrete.mk x)}
                       refl (λ k. (pp i (hh k) (kk k) (w k)).1) j.as')))
     where
@@ -1270,7 +1270,7 @@ pub mod IsVanKampenColimit where
       {c₁ : Cofan 𝒞 λ (i : Fin n). f (Fin.succ i)} {c₂ : BinaryCofan 𝒞 (f (#' 0)) c₁.pt}
       (t₁ : IsVanKampenColimit c₁) (t₂ : IsVanKampenColimit c₂) ⦃fcC : HasFiniteCoproducts 𝒞⦄
       ⦃pulc₂ : (Z : C) (i : Z ⟶⟨ 𝒞 ⟩ c₂.pt) → HasPullback (BinaryCofan.inr c₂) i⦄
-      → IsVanKampenColimit (Root.extend_cofan {f = f} c₁ c₂)
+      → IsVanKampenColimit (Rot.extend_cofan {f = f} c₁ c₂)
   unfolding CategoryStruct-comp Fin.cases Fin.induction Fin.induction-go Limits.map_pair
   extend_cofan {C} ⦃𝒞⦄ {n} f {c₁} {c₂} t₁ t₂ = fold λ F' c α i e hα.
       (λ hc j. nonempty_elim hc λ Hc.
@@ -1324,7 +1324,7 @@ pub mod IsVanKampenColimit where
                           sym (colimit-ι-desc_assoc {F = Discrete.functor 𝒞 G} _ (Discrete.mk k) m)
                           ∙ ap (Limits.Sigma.ι 𝒞 G k ≫◌) m₂)
                         j.as'))) in
-          let E = (Root.extend_cofan {f = f} c₁ c₂).ι in
+          let E = (Rot.extend_cofan {f = f} c₁ c₂).ι in
           Fin.cases
             {motive = λ k.
               IsPullback ((⇓ c.ι).app (Discrete.mk k)) ((⇓ α).app (Discrete.mk k)) i

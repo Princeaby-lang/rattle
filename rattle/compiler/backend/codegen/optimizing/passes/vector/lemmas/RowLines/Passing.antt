@@ -16,7 +16,7 @@ from Rattle.vector.specs.Lemmas.RowLines.Moments use Knows-on, Stored-floats, St
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_back
 from Rattle.vector.specs.Sums use Closes, Counts, Handed, SumsOk, Tipped
 from Rattle.vector.specs.Turns.Moment use
-    Did, Knows, Moment, Scene, Set, Stored, loop, scene_of, turns
+    Did, Knows, Moment, Scene, Set, Stored, lop, scene_of, turns
 from Rattle.vector.specs.Turns.Rowed use Passed, Reached, Rowed, Unbegun
 from Rattle.vector.specs.View use as_row, len_of, row_at, row_of, writes_after
 from Rattle.vector.types use
@@ -28,7 +28,7 @@ from Rattle.vector_theory.specs.Lemmas.Ran.Painting use unpainted
 from Rattle.vector_theory.specs.Turns use IsStore, carries, gives
 from Rattle.wide_run.specs.Run use Mem
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌
 from std.Logic use ◌≢◌
 from std.Option use Option
@@ -44,13 +44,13 @@ sums_kept : (b b' : Body) (h : Held) (ls : List Line)
     → SumsOk b' h
 sums_kept b b' h ls ok scene tips sums a = rw (scene, tips, sums) (sums_on b b'.e ls h ok a)
 
-only_stores : (later : ℕ → Bool) (x : Inst)
+only_stores : (later : ℕ → Bol) (x : Inst)
     → ((w : Width) (a : Addr) (v : Operand) → x ≢ Inst.Store w a v)
     → ¬ IsStore (as_row later x)
 only_stores later (Inst.Store w a v) other store = other w a v refl
 only_stores later (Inst.Move d (Operand.Reg p)) other store = either (later p.id) store
   where
-    either : (c : Bool) → ¬ IsStore (cond c (carries d p) (gives d (Inst.Move d (Operand.Reg p))))
+    either : (c : Bol) → ¬ IsStore (cond c (carries d p) (gives d (Inst.Move d (Operand.Reg p))))
     either true store = store
     either false store = store
 only_stores later Inst.Nop other store = store
@@ -91,7 +91,7 @@ pub Stored-past : (σ : Scene) (μ : Moment σ) (x : Option Waiting) (n : ℕ) (
     → Stored σ μ x n ρ m
     → Stored σ μ x (n + 1) ρ m
 Stored-past σ μ Option.none n ρ m other h =
-    Painted-past (loop σ) μ.area μ.m₀ (turns σ) μ.F μ.ran n (n + 1) m omega
+    Painted-past (lop σ) μ.area μ.m₀ (turns σ) μ.F μ.ran n (n + 1) m omega
       (λ u y low high is store.
         let here : u ≡ n = omega in other (rw ((row_back σ.f σ.t u y is).1, here) at store))
       h
@@ -254,7 +254,7 @@ rowed b b₁ b₂ h (s, ok, unwaited, sums, opened, low) (s₁, scene₁, ok₁,
           let mid = Fine-back b₁.e b₂.e ys a₂ fine in
           let start = Fine-back b.e b₁.e xs a₁ mid in
           let first : Reached b h 0 σ μ ρ ρ μ.m₀ = (known,
-            rw unwaited (unpainted (loop σ) μ.area μ.m₀ (turns σ) μ.F μ.ran.bytes),
+            rw unwaited (unpainted (lop σ) μ.area μ.m₀ (turns σ) μ.F μ.ran.bytes),
             Summing-start σ μ h b.tips b.sums ρ (rw is (opened start.1)) sums,
             Tops-start σ μ h ρ₀ ρ i lap before) in
           let (ρ₁, m₁, ran₁, below₁, p) = x mid σ is μ ρ ρ μ.m₀ first in

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A block that is a loop, and what k turns of it come to. Each line writes a register of its own,
+-- A block that is a lop, and what k turns of it come to. Each line writes a register of its own,
 -- so the registers after a turn tell what every line of it gave.
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
@@ -16,7 +16,7 @@ from RattleLemmas.Memory use allowed, can_write
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -69,13 +69,13 @@ Orderly earlier (x ∷ later) = InOrder earlier x later × Orderly (x ∷ earlie
 abbrev pub Carried : List Row → ℕ → Type 0
 Carried rows r = (u : ℕ) × (d p : Reg) × (get_elem? rows u ≡ some (carries d p)) × (p.id ≡ r)
 
-pub record Loop : Type 0 where
+pub record Lop : Type 0 where
   pub head : ℕ
   pub exit : ℕ
   pub rows : List Row
   pub again : Test
 
-abbrev pub turn : Loop → Code
+abbrev pub turn : Lop → Code
 turn l = (map (λ x. plain (inst_of x)) l.rows, branch l.again l.head l.exit)
 
 -- the registers before the first turn, after it, and so on
@@ -97,7 +97,7 @@ IsStore (carries d p) = ⊥
 IsStore (loads w d a) = ⊥
 IsStore (stores w a v) = Unit {0}
 
-mod _ (l : Loop) (area : ℕ) (m₀ : Mem) where
+mod _ (l : Lop) (area : ℕ) (m₀ : Mem) where
   -- What the row did to the registers in turn j, whatever the memory held.
   abbrev pub Says : Files → ℕ → Row → Type 0
   Says F j skips = Unit {0}

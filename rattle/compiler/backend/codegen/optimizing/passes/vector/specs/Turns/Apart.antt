@@ -9,7 +9,7 @@ from Rattle.vector.specs.Turns.Ranged use
     Ranged, RangesOk, Spares, Way, heading, is_store, no_range, range_of
 from Rattle.vector.specs.Turns.Roles use KeptAt, Stepping
 from Rattle.vector.specs.Turns.Tied use Spread
-from Rattle.vector.specs.View use Found, len_of, loop_of, row_of
+from Rattle.vector.specs.View use Found, len_of, lop_of, row_of
 from Rattle.vector.types use
     ranges-Range as Range, ranges-Ranges as Ranges, ranges-Trip as Trip, roles-Roles as Roles,
     turn-Turn as Turn
@@ -18,9 +18,9 @@ from Rattle.vector_theory.specs.Turns use access
 from RattleIntegers.Integer use positive_part, ◌-ℤ◌
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -57,12 +57,12 @@ Behind trip a b ρ =
         % 2 ^ 64
 
 -- where no load of the turn follows a store, b is read alone and the ranges move alike
-abbrev pub Trails : Bool → Trip → Range → Range → Regs → Type 0
+abbrev pub Trails : Bol → Trip → Range → Range → Regs → Type 0
 Trails first trip a b ρ =
     (first ≡ true) × (b.stores ≡ false) × (a.stride ≡ b.stride) × Behind trip a b ρ
 
 -- ranges that move alike keep their distance, or a written one stays behind one that is read
-abbrev pub Paced : Bool → Trip → Range → Range → Regs → Type 0
+abbrev pub Paced : Bol → Trip → Range → Range → Regs → Type 0
 Paced first trip a b ρ =
     ((a.stride ≡ b.stride) × Kept trip.turns a b ρ)
     ⊎ Trails first trip a b ρ
@@ -104,7 +104,7 @@ abbrev pub With : Range → Range → Type 0
 With a b = (a.against ≡ false) × (b.against ≡ false)
 
 -- any of the tests, where both starts are below n and one range is written
-abbrev pub Told : Trip → Bool → ℕ → Range → Range → Regs → Type 0
+abbrev pub Told : Trip → Bol → ℕ → Range → Range → Regs → Type 0
 Told trip first n a b ρ =
     a.start.id < n
     → b.start.id < n
@@ -112,20 +112,20 @@ Told trip first n a b ρ =
     → (With a b × Paced first trip a b ρ) ⊎ Stays trip a b ρ
 
 -- each range below k against each range below it, and the range k against those below j
-abbrev pub ToldTo : Ranges → Trip → Bool → ℕ → ℕ → ℕ → Regs → Type 0
+abbrev pub ToldTo : Ranges → Trip → Bol → ℕ → ℕ → ℕ → Regs → Type 0
 ToldTo rs trip first n k j ρ =
     (x y : ℕ)
     → y < x
     → (x < k) ⊎ ((x ≡ k) × (y < j))
     → Told trip first n (get_or rs.all x no_range) (get_or rs.all y no_range) ρ
 
--- no store meets the row: it is kept, or reads a range that no row writes in a loop whose order of
+-- no store meets the row: it is kept, or reads a range that no row writes in a lop whose order of
 -- rows does not count
-abbrev pub Stayed : Func → Turn → Roles → Ranges → Bool → ℕ → Type 0
+abbrev pub Stayed : Func → Turn → Roles → Ranges → Bol → ℕ → Type 0
 Stayed f t g rs first u = KeptAt f t g u ⊎ ((first ≡ false) × ((range_of rs u).stores ≡ false))
 
 -- what require_apart's tests give: any window of the turns runs side by side
-abbrev pub Parted : Ranges → Trip → Bool → ℕ → ℕ → Regs → Regs → Type 0
+abbrev pub Parted : Ranges → Trip → Bol → ℕ → ℕ → Regs → Regs → Type 0
 Parted rs trip first n area ρ ρ' =
     (f : Func) (t : Turn) (g : Roles) (H : Regs) (N : ℕ) (ρ₀ : Regs)
     → Found f t
@@ -134,7 +134,7 @@ Parted rs trip first n area ρ ρ' =
     → Way trip.way
     → Spares f t rs trip.turns trip.way
     → Ranged f t (Stepping f t g H area ρ₀) rs trip.way N area ρ₀ ρ
-    → Closed (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀
+    → Closed (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀
     → ρ trip.all.id ≤ N
     → N < 2 ^ 64
     → Spread f t (Stepping f t g H area ρ₀) area ρ₀ trip.turns (ρ trip.all.id)

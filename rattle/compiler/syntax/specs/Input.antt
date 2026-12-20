@@ -13,9 +13,9 @@ from Rattle.syntax.types use
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLemmas.Lists use get_or_zero
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length, take
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -86,7 +86,7 @@ past_trivia (piece ∷ later) = elim piece.kind [
 ]
 
 -- It isn't all space and comments.
-unfoldable pub has_token : Input → Bool
+unfoldable pub has_token : Input → Bol
 has_token input = ltb 0 (length (past_trivia input))
 
 abbrev pub KeepsToken : (old new : Input) → Type 0
@@ -97,7 +97,7 @@ past len input = past_trivia (drop_bytes len input)
 
 -- Matching brackets. Among tokens, brackets of every kind count.
 
-unfoldable pub opens : TokenKind → Bool
+unfoldable pub opens : TokenKind → Bol
 opens OpenParen = true
 opens OpenBracket = true
 opens OpenBrace = true
@@ -109,7 +109,7 @@ opens OpenPattern = true
 opens OpenType = true
 opens _ = false
 
-unfoldable pub closes : TokenKind → Bool
+unfoldable pub closes : TokenKind → Bol
 closes CloseParen = true
 closes CloseBracket = true
 closes CloseBrace = true
@@ -117,7 +117,7 @@ closes CloseFragment = true
 closes _ = false
 
 -- Like `close_braces`, for one piece.
-unfoldable pub close_piece : Option TokenKind → (only_braces : Bool) (depth : ℕ) → Text → Result ℕ ℕ
+unfoldable pub close_piece : Option TokenKind → (only_braces : Bol) (depth : ℕ) → Text → Result ℕ ℕ
 close_piece None true depth text = close_braces 0 depth 0 text
 close_piece None false depth text = close_brackets 0 depth 0 text
 close_piece (Some kind) _ depth text =
@@ -126,7 +126,7 @@ close_piece (Some kind) _ depth text =
     else if depth == 1 then Ok (length text)
     else Err (depth - 1)
 
-unfoldable pub close_pieces : (only_braces : Bool) (depth index : ℕ) → Input → Option ℕ
+unfoldable pub close_pieces : (only_braces : Bol) (depth index : ℕ) → Input → Option ℕ
 close_pieces only_braces depth index [] = None
 close_pieces only_braces depth index (piece ∷ later) =
     elim (close_piece piece.kind only_braces depth (spelling piece)) [

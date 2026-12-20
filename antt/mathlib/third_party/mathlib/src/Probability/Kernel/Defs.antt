@@ -163,7 +163,7 @@ mod Set where
 mod Summable where
   pub from mathlib.Topology.Algebra.InfiniteSum.Basic.Summable use tsum-add
   pub from mathlib.Topology.Algebra.InfiniteSum.Constructions.Summable use tsum-prod'
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.BigOperators.Pi use sum_apply
   pub from mathlib.Prelude.Base use mere
 
@@ -329,7 +329,7 @@ pub mod Kernel where
       ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ (I : Finset ι) (κ : ι → Kernel α β) (a : α)
       (s : Set β)
       → ⟦ ∑∈ I κ ⟧ᵏ a s ≡ ∑∈ I λ i. ⟦ κ i ⟧ᵏ a s
-  finset_sum_apply' I κ a s = simp (Measure.finset_sum_apply, Root.sum_apply)
+  finset_sum_apply' I κ a s = simp (Measure.finset_sum_apply, Rot.sum_apply)
 
 -- A kernel is a Markov kernel if every measure in its image is a probability measure.
 pub record IsMarkovKernel {ℓ₁ ℓ₂} {α : Type ℓ₁} ⦃cα : Coded α⦄ {β : Type ℓ₂} ⦃cβ : Coded β⦄
@@ -351,7 +351,7 @@ pub mod IsMarkovKernel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsMarkovKernel κ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (is_probability_measure : (a : α) → IsProbabilityMeasure (⟦ κ ⟧ a)) → IsMarkovKernel κ
@@ -385,7 +385,7 @@ pub mod IsZeroOrMarkovKernel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsZeroOrMarkovKernel κ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (eq_zero_or_is_markov_kernel' : El (κ ≡ᵖ 𝟘 ∨ᵖ IsMarkovKernelᵖ κ)) → IsZeroOrMarkovKernel κ
@@ -428,7 +428,7 @@ pub mod IsFiniteKernel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsFiniteKernel κ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (exists_univ_le : El (∃ᵖ λ (C : ℝ≥0∞). C <ᵖ ∞ ∧ᵖ ∀ᵖ λ (a : α). ⟦ κ ⟧ᵏ a Set.univ ≤ᵖ C))
@@ -744,7 +744,7 @@ pub mod IsSFiniteKernel where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsSFiniteKernel κ)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (tsum_finite : let instance imα = mα in
@@ -807,7 +807,7 @@ pub mod Kernel where
         → Kernel α β ⦃msα = mα⦄ ⦃msβ = mβ⦄
     seq {mα} {mβ} κ ⦃h⦄ n =
         let instance imα = mα in
-        let instance imβ = mβ in Exists.choose (enc (Up.Defs.IsSFiniteKernel.tsum_finite ⦃i = h⦄)) n
+        let instance imβ = mβ in Exists.chose (enc (Up.Defs.IsSFiniteKernel.tsum_finite ⦃i = h⦄)) n
 
     mod _ ⦃mα : MeasurableSpace α⦄ ⦃mβ : MeasurableSpace β⦄ where
       pub Kernel-sum-seq : (κ : Kernel α β) ⦃h : Up.Defs.IsSFiniteKernel κ⦄ → sum (seq κ) ≡ κ
@@ -815,7 +815,7 @@ pub mod Kernel where
       Kernel-sum-seq κ ⦃h⦄ = sym (
           out_eq
             (out_and (
-              Exists.choose_spec {p = λ κs. ∀ᵖ (λ n. IsFiniteKernelᵖ (κs n)) ∧ᵖ κ ≡ᵖ sum κs}
+              Exists.chose_spec {p = λ κs. ∀ᵖ (λ n. IsFiniteKernelᵖ (κs n)) ∧ᵖ κ ≡ᵖ sum κs}
                 (dec h.tsum_finite'))).1)
 
       pub measure-sum-seq : (κ : Kernel α β) ⦃h : Up.Defs.IsSFiniteKernel κ⦄ (a : α)
@@ -825,7 +825,7 @@ pub mod Kernel where
       instance pub is_finite_kernel_seq : (κ : Kernel α β) ⦃h : Up.Defs.IsSFiniteKernel κ⦄ (n : ℕ)
           → Up.Defs.IsFiniteKernel (seq κ n)
       unfolding seq
-      is_finite_kernel_seq κ ⦃h⦄ n = dec ((out_and (Exists.choose_spec h.tsum_finite')).0 ⬝ n)
+      is_finite_kernel_seq κ ⦃h⦄ n = dec ((out_and (Exists.chose_spec h.tsum_finite')).0 ⬝ n)
 
 pub from Kernel.IsFiniteKernel use is_sfinite_kernel as Kernel-IsFiniteKernel-is_sfinite_kernel
 pub from Kernel use is_finite_kernel_seq as Kernel-is_finite_kernel_seq

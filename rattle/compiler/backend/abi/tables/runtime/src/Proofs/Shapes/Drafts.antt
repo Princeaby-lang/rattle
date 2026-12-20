@@ -15,8 +15,8 @@ from RattleTableRuntime.Layouts.Plans use found_word, no_tag, plan_word, tag_in_
 from RattleTableRuntime.Meaning use
     Caller, CanWrite, HasWord, InScratch, Memory, Postcondition, in_scratch
 from RattleTableRuntime.Procedures use procedure_named
-from RattleTableRuntime.Proofs.Rules use enter
-from RattleTableRuntime.Proofs.Shapes.Enums use start_beside
+from RattleTableRuntime.Profs.Rules use enter
+from RattleTableRuntime.Profs.Shapes.Enums use start_beside
 from RattleTableRuntime.Runtime use Calls, Enters, Tries
 from RattleTableRuntime.Scratch use
     align_slot, first_run, function_frame, niche_offset_slot, part_ring, scratch_words, size_slot,
@@ -24,10 +24,10 @@ from RattleTableRuntime.Scratch use
 from RattleTables.Metadata use IsWidth
 from RattleTables.Stored use Tables
 from RattleTables.Table use or_zero, word_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_or
-from std.Bool use not, true, ◌&&◌
+from std.Bol use not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -43,8 +43,8 @@ Words = (index : ℕ) → ℕ
 abbrev pub with_words : Tables → Words → Memory
 with_words tables words = record { tables = tables; scratch_word = words }
 
-pub in_room : {caller : Caller} {index : ℕ} → ltb index first_run ≡ true → CanWrite caller index
-in_room test = record {
+pub in_rom : {caller : Caller} {index : ℕ} → ltb index first_run ≡ true → CanWrite caller index
+in_rom test = record {
   is_below = grind_qf;
   if_trying = λ inside. absurd (grind_qf only (test, inside));
 }
@@ -173,30 +173,30 @@ capped_alike a b align alike = elim (ℕ_discrete a b) [
 ]
 
 -- The call changes only scratch.
-pub record Drafts (caller : Caller) (tables : Tables) (words : Words) (room : ℕ) (name : Name)
+pub record Drafts (caller : Caller) (tables : Tables) (words : Words) (rom : ℕ) (name : Name)
     (arguments : List ℕ) (Ensures : Words → Type 0) : Type 1 where
   pub next : {Then : Postcondition}
       → ((new : Words)
           → frames_in new ≡ frames_in words
           → Ensures new
           → Then 0 (with_words tables new))
-      → Calls caller room name arguments (with_words tables words) Then
+      → Calls caller rom name arguments (with_words tables words) Then
 
 pub drafts :
-    {caller : Caller} {tables : Tables} {words : Words} {room : ℕ} {name : Name}
+    {caller : Caller} {tables : Tables} {words : Words} {rom : ℕ} {name : Name}
     {arguments : List ℕ} {Ensures : Words → Type 0}
-    → 0 < room
+    → 0 < rom
     → ((Then : Postcondition)
         → ((new : Words)
             → frames_in new ≡ frames_in words
             → Ensures new
             → Then 0 (with_words tables new))
         → Enters caller
-            (Calls caller (room - 1))
-            (Tries caller (room - 1))
+            (Calls caller (rom - 1))
+            (Tries caller (rom - 1))
             (procedure_named name)
             arguments
             (with_words tables words)
             Then)
-    → Drafts caller tables words room name arguments Ensures
+    → Drafts caller tables words rom name arguments Ensures
 drafts {caller} deep runs = record { next = λ {Then} done. enter caller deep (runs Then done) }

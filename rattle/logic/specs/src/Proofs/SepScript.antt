@@ -8,14 +8,14 @@ from Prim.Native.Nat use Ordering
 from Prim.Native.String use String, compare
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, exists₀, exists₁, upd, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update, ◌or◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, assoc, assoc', choosing₁, comm, drop_emp, first, for_each_beside₁, for_each₁,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, alone, assoc, assoc', chosing₁, comm, drop_emp, first, for_each_beside₁, for_each₁,
     itself, mono, rotate, then, unchanged, under, update_beside, ◌⨾◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 
-abbrev pub ◌==◌ : String → String → Bool
+abbrev pub ◌==◌ : String → String → Bol
 ◌==◌ s t = elim (compare s t) [ Ordering.eq ↦ true | _ ↦ false ]
 
 infix 50 ◌==◌
@@ -108,36 +108,36 @@ mod _ ⦃R : Resources⦄ where
   add [ s ] ps Γ = itself
   add (s ∷ t ∷ ss) ps Γ = assoc _ _ _ ⨾ mono itself (add (t ∷ ss) ps.1 Γ)
 
-  pub record Proof (M : Mode) (Γ : Hypotheses) (g : M.judgment.Goal) : Type (𝓁 + 2) where
+  pub record Prof (M : Mode) (Γ : Hypotheses) (g : M.judgment.Goal) : Type (𝓁 + 2) where
     pub it : M.judgment.Holds (held Γ) g
 
   mod _ {M : Mode} {g : M.judgment.Goal} where
     pub taking : {Γ : Hypotheses} (ins : List String)
         → M.judgment.Holds (taken ins Γ ∗ held (others ins Γ)) g
-        → Proof M Γ g
+        → Prof M Γ g
     taking {Γ} ins h = record { it = M.laws.weaken _ _ g (take ins Γ) h }
 
     pub giving : (outs : List String) (ps : Parts outs) (Γ : Hypotheses)
-        → Proof M (added outs ps Γ) g
+        → Prof M (added outs ps Γ) g
         → M.judgment.Holds (joined outs ps ∗ held Γ) g
     giving outs ps Γ p = M.laws.weaken _ _ g (add outs ps Γ) p.it
 
     pub started : (outs : List String) (ps : Parts outs)
-        → Proof M (added outs ps []) g
+        → Prof M (added outs ps []) g
         → M.judgment.Holds (joined outs ps) g
     started outs ps p = M.laws.weaken _ _ g alone (giving outs ps [] p)
 
   mod _ {M : Mode} {Γ : Hypotheses} {g : M.judgment.Goal} where
     pub have : (ins outs : List String) {ps : Parts outs}
         → taken ins Γ ⊢ joined outs ps
-        → Step ps (Proof M (added outs ps (others ins Γ)) g) (Proof M Γ g)
+        → Step ps (Prof M (added outs ps (others ins Γ)) g) (Prof M Γ g)
     have ins outs {ps} e = record {
       run = λ p. taking ins (M.laws.weaken _ _ g (mono e itself) (giving outs ps (others ins Γ) p));
     }
 
     pub update : (ins outs : List String) {ps : Parts outs}
         → M.judgment.Allows (taken ins Γ) (joined outs ps)
-        → Step ps (Proof M (added outs ps (others ins Γ)) g) (Proof M Γ g)
+        → Step ps (Prof M (added outs ps (others ins Γ)) g) (Prof M Γ g)
     update ins outs {ps} e = record {
       run = λ p. taking ins (M.laws.step _ _ _ g e (giving outs ps (others ins Γ) p));
     }
@@ -145,24 +145,24 @@ mod _ ⦃R : Resources⦄ where
     -- The entailment is usually `itself`. It has antt read Φ off the context.
     pub obtain₁ : {X : Type (𝓁 + 1)} {Φ : X → Assertion} (s : String)
         → hypothesis s Γ ⊢ exists₁ Φ
-        → ((x : X) → Proof M ((s, Φ x) ∷ remove s Γ) g)
-        → Proof M Γ g
+        → ((x : X) → Prof M ((s, Φ x) ∷ remove s Γ) g)
+        → Prof M Γ g
     obtain₁ {X} {Φ} s e k =
         let F = held (remove s Γ) in
         taking [ s ] (
           M.laws.weaken _ (exists₁ λ x. Φ x ∗ F) g
-            (mono e itself ⨾ for_each_beside₁ _ _ λ x. choosing₁ _ x itself)
+            (mono e itself ⨾ for_each_beside₁ _ _ λ x. chosing₁ _ x itself)
             (M.laws.any X (λ x. Φ x ∗ F) g λ x. (k x).it))
 
     -- The first case is an argument, and the second is the rest of the block.
     pub cases : {A B : Assertion} (s : String)
         → hypothesis s Γ ⊢ A or B
-        → Proof M ((s, A) ∷ remove s Γ) g
-        → Plain (Proof M ((s, B) ∷ remove s Γ) g) (Proof M Γ g)
+        → Prof M ((s, A) ∷ remove s Γ) g
+        → Plain (Prof M ((s, B) ∷ remove s Γ) g) (Prof M Γ g)
     unfolding ◌or◌ exists₀
     cases {A} {B} s e p = record {
       run = λ q.
-          let each : (b : Bool) → Proof M ((s, cond b A B) ∷ remove s Γ) g = elim [
+          let each : (b : Bol) → Prof M ((s, cond b A B) ∷ remove s Γ) g = elim [
             | true ↦ p
             | false ↦ q
           ] in
@@ -187,11 +187,11 @@ mod _ ⦃R : Resources⦄ where
   entailing = record { judgment = entailments; laws = entailment_laws }
 
   pub from : {Q : Assertion} (outs : List String) {ps : Parts outs}
-      → Step ps (Proof entailing (added outs ps []) Q) (Lift {𝓁 + 1, 𝓁 + 2} (joined outs ps ⊢ Q))
+      → Step ps (Prof entailing (added outs ps []) Q) (Lift {𝓁 + 1, 𝓁 + 2} (joined outs ps ⊢ Q))
   from outs {ps} = record { run = started {M = entailing} outs ps }
 
   pub exact :
-      {Γ : Hypotheses} {Q : Assertion} (ins : List String) → taken ins Γ ⊢ Q → Proof entailing Γ Q
+      {Γ : Hypotheses} {Q : Assertion} (ins : List String) → taken ins Γ ⊢ Q → Prof entailing Γ Q
   exact ins e = taking ins (record { lower = (first _) ⨾ e })
 
   pub by : {A : Type (𝓁 + 1)} → Lift {𝓁 + 1, 𝓁 + 2} A → A
@@ -221,13 +221,13 @@ mod _ ⦃R : Resources⦄ where
 
   pub begin : {W Q : Assertion} (outs : List String) {ps : Parts outs}
       → Step ps
-          (Proof (updating W) (added outs ps []) Q)
+          (Prof (updating W) (added outs ps []) Q)
           (Lift {𝓁 + 1, 𝓁 + 2} (Update W (joined outs ps) Q))
   begin {W} outs {ps} = record { run = started {M = updating W} outs ps }
 
   pub finish : {Γ : Hypotheses} {Q W : Assertion} (ins : List String)
       → taken ins Γ ⊢ Q
-      → Proof (updating W) Γ Q
+      → Prof (updating W) Γ Q
   finish ins e =
       taking ins (record { lower = record { it = mono itself ((first _) ⨾ e) ⨾ unchanged } })
 

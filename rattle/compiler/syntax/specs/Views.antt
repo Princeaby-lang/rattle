@@ -9,7 +9,7 @@ from Rattle.syntax.specs.Ast use Access, Ast, Modifiers, Sort, path_from, to_man
 from Rattle.syntax.specs.Input use Input
 from Rattle.syntax.specs.Internal.Meaning use
     child, is_present, many_in, qualifier_in, read, read_all, same_form, segments_in
-from Rattle.syntax.specs.Internal.Subtree use children_of, root_of, subtrees, tree_at
+from Rattle.syntax.specs.Internal.Subtree use children_of, rot_of, subtrees, tree_at
 from Rattle.syntax.specs.Internal.Tree use
     Of, Shape, ast_in, form_in, input_in, kind_in, list_in, text_in
 from Rattle.syntax.specs.Literals use Value, from_raw
@@ -46,13 +46,13 @@ from RattleLanguage.Options use is_some
 from RattleLemmas.Lists use slice
 from RattleLemmas.Tests use if◌then◌else◌
 from native.List use drop, length
-from std.Bool use Bool, ◌&&◌
+from std.Bol use Bol, ◌&&◌
 from std.List use List, ◌∷◌
 from std.Option use Option, map, none as None, some as Some
 from std.Path use ◌≡◌
 
 -- Handles. How these are computed from the packed tree needn't be trusted: the entry points'
--- contracts give the root's syntax, and each method's contract gives a part's from the whole's.
+-- contracts give the rot's syntax, and each method's contract gives a part's from the whole's.
 
 abbrev pub ident_of : IdentView → Text
 ident_of it = text_in (tree_at it.node)
@@ -113,7 +113,7 @@ path_segments it =
 abbrev pub path_of : PathView → Ast Sort.path
 path_of it = path_from (path_qualifier it) (path_segments it)
 
-abbrev pub is_declared : ItemView → Bool
+abbrev pub is_declared : ItemView → Bol
 is_declared it = same_form (form_in (tree_at it.node)) Form.Item
 
 abbrev pub item_attributes : ItemView → Ast (Sort.many Sort.attribute)
@@ -124,7 +124,7 @@ abbrev pub item_visibility : ItemView → Ast Sort.visibility
 item_visibility it =
     if is_declared it then ast_in (child (children_of it.node) 1) Sort.visibility else Ast.private
 
-abbrev pub has_modifier : ItemView → ℕ → Bool
+abbrev pub has_modifier : ItemView → ℕ → Bol
 has_modifier it index = is_declared it && is_present (child (children_of it.node) index)
 
 abbrev pub item_modifiers : ItemView → Modifiers
@@ -150,7 +150,7 @@ item_of it =
     Ast.declared (item_attributes it) (item_visibility it) (item_modifiers it) (item_declaration it)
 
 abbrev pub items_of : FileView → Ast (Sort.many Sort.item)
-items_of it = many_in (root_of it.tree) Sort.item
+items_of it = many_in (rot_of it.tree) Sort.item
 
 abbrev pub errors_of : FileView → List (Extent × Error)
 errors_of it = it.errors
@@ -159,7 +159,7 @@ abbrev pub file_in : ParsedFileView → FileView
 file_in it = it.file
 
 abbrev pub body_of : BodyView → Ast (Sort.many Sort.statement)
-body_of it = many_in (root_of it.tree) Sort.statement
+body_of it = many_in (rot_of it.tree) Sort.statement
 
 -- One level of the syntax
 
@@ -351,7 +351,7 @@ expr_kind_of (ExprKindView.If condition body otherwise) =
     Ast.if_else (expr_of condition) (statements_of body) (to_maybe (map expr_of otherwise))
 expr_kind_of (ExprKindView.Match scrutinee arms) =
     Ast.match (expr_of scrutinee) (many_of Sort.arm arms)
-expr_kind_of (ExprKindView.Loop label body) = Ast.loop (map ident_of label) (statements_of body)
+expr_kind_of (ExprKindView.Lop label body) = Ast.lop (map ident_of label) (statements_of body)
 expr_kind_of (ExprKindView.While label condition body) =
     Ast.while (map ident_of label) (expr_of condition) (statements_of body)
 expr_kind_of (ExprKindView.For label left iterator body) =
@@ -494,7 +494,7 @@ item_kind_of (ItemKindView.InnerAttribute it) = Ast.inner_attribute (attribute_o
 item_kind_of ItemKindView.Broken = Ast.malformed
 
 abbrev pub literal_of : LiteralView → Value
-literal_of (LiteralView.Bool it) = Value.bool it
+literal_of (LiteralView.Bol it) = Value.bol it
 literal_of (LiteralView.Integer it suffix) = Value.integer it suffix.now
 literal_of (LiteralView.Float digits suffix) = Value.float digits.now suffix.now
 literal_of (LiteralView.Byte it) = Value.byte it

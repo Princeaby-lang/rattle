@@ -10,7 +10,7 @@ use codegen::Named;
 use mir::PackedFunction;
 use mir_library::{Bodies, Defined, Hint, Library, Source, Visible};
 use mir_optimizer::{Budget, rewrite};
-use pool::Pool;
+use pol::Pol;
 use rewrite::Missed;
 use std::collections::HashMap;
 
@@ -20,9 +20,9 @@ pub fn optimize(
     own: &Bodies,
     library: &Library<'_>,
     budget: Budget,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Bodies {
-    let rewritten = rewrite(crate_id, own, library.lend(), library.lend(), budget, pool);
+    let rewritten = rewrite(crate_id, own, library.lend(), library.lend(), budget, pol);
     let mut changed = HashMap::new();
     for it in rewritten.changed() {
         changed.insert(it.id().to_bits(), it);
@@ -40,7 +40,7 @@ pub fn optimize(
             functions.push(defined(it, &mut mentioned));
         }
     }
-    Bodies::new(functions, own.declarations().to_vec(), own.roots().to_vec())
+    Bodies::new(functions, own.declarations().to_vec(), own.rots().to_vec())
 }
 
 /// How many functions the passes refuse.
@@ -49,9 +49,9 @@ pub fn count_refused(
     own: &Bodies,
     library: &Library<'_>,
     budget: Budget,
-    pool: &Pool,
+    pol: &Pol,
 ) -> u32 {
-    let rewritten = rewrite(crate_id, own, library.lend(), library.lend(), budget, pool);
+    let rewritten = rewrite(crate_id, own, library.lend(), library.lend(), budget, pol);
     let mut count = 0u32;
     for it in rewritten.missed() {
         if it.1 == Missed::Refused {

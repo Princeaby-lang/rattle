@@ -9,12 +9,12 @@ public import X86User.Machine.Interface
 @[expose] public section
 namespace X86.User.Linux
 
-def has (flags flag : U64) : Bool := flags &&& flag != 0#64
+def has (flags flag : U64) : Bol := flags &&& flag != 0#64
 
-def flagIf {n : Nat} (b : Bool) (flag : Bits n) : Bits n := if b then flag else 0#n
+def flagIf {n : Nat} (b : Bol) (flag : Bits n) : Bits n := if b then flag else 0#n
 
 /-- The needed flags are set, and no others but optional ones. -/
-def hasFlags (flags needed optional : U64) : Bool := flags &&& ~~~optional == needed
+def hasFlags (flags needed optional : U64) : Bol := flags &&& ~~~optional == needed
 
 abbrev PROT_NONE : U64 := 0#64
 abbrev PROT_READ : U64 := 0x1#64
@@ -136,7 +136,7 @@ abbrev AT_EXECVE_CHECK : U64 := 0x10000#64
 abbrev PID_MAX_LIMIT : Nat := 2 ^ 22
 
 /-- A number that a thread or process may have. -/
-def isTaskId (id : U64) : Bool := 0 <ᵇ id.toNat && id.toNat <ᵇ PID_MAX_LIMIT
+def isTaskId (id : U64) : Bol := 0 <ᵇ id.toNat && id.toNat <ᵇ PID_MAX_LIMIT
 
 abbrev FUTEX_OP_SET : Nat := 0
 abbrev FUTEX_OP_ADD : Nat := 1

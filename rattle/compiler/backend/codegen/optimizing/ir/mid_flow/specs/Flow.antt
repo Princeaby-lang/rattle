@@ -16,11 +16,11 @@ from Rattle.mid_flow.specs.Tries use into_sum, sum_all_rows
 from Rattle.mid_flow.specs.Walk use
     Walking, edge_of, id_at, nedges, rows_few as walk_rows, seen, tried_at
 from Rattle.mid_flow.types use graph-Graph as Graph
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -114,7 +114,7 @@ pub record Ordered (f : Func) (g : Graph) : Type 0 where
 
 -- the walk gives the rows that reverse asks for
 pub Distinct-of :
-    (f : Func) (o : List Label) (n : ℕ) (r : List Bool) (p : List Label) (t : List ℕ) (K : ℕ → ℕ)
+    (f : Func) (o : List Label) (n : ℕ) (r : List Bol) (p : List Label) (t : List ℕ) (K : ℕ → ℕ)
     → f.nblocks ≤ BLOCKS
     → Walking f o n r p t 0 K
     → DistinctRows o n
@@ -298,11 +298,11 @@ Counted-of f g s h O c x l =
         set_flag (seen g.reached (id_at g.order i)) (each (id_at g.order i)) (O.rows i k).1 in
     c x l ∙ sym rows ∙ same ∙ sym (into_sum f g.order x g.norder)
   where
-    unflagged : (t : Bool) (n : ℕ) → ¬ (Passes t) → cond t n 0 ≡ 0
+    unflagged : (t : Bol) (n : ℕ) → ¬ (Passes t) → cond t n 0 ≡ 0
     unflagged true n a = absurd (a tt)
     unflagged false n a = refl
 
-    set_flag : (t : Bool) (n : ℕ) → Passes t → cond t n 0 ≡ n
+    set_flag : (t : Bol) (n : ℕ) → Passes t → cond t n 0 ≡ n
     set_flag true n a = refl
     set_flag false n a = absurd a
 
@@ -371,7 +371,7 @@ Listing-begins f g L = record {
 }
 
 -- a block cleared for the walk
-pub cleared : (r : List Bool) (ps : List Run) (e : Run) (b : ℕ)
+pub cleared : (r : List Bol) (ps : List Run) (e : Run) (b : ℕ)
     → b < length r
     → b < length ps
     → e.len ≡ 0
@@ -400,7 +400,7 @@ first_kept (p ∷ ps) (suc to) (suc x) r same = first_kept ps to x r same
 pub Begins-of : (f : Func) (g : Graph) → Ordered f g → Linked g → Grounded f g → Begins g f.nblocks
 Begins-of f g O L grounded x inside some = by (seen g.reached x) refl
   where
-    by : (t : Bool) → seen g.reached x ≡ t → first_at g x < EDGES
+    by : (t : Bol) → seen g.reached x ≡ t → first_at g x < EDGES
     by true is =
         let (row, back) = O.found x inside (rw is tt) in
         omega (rw back at (L.runs (rank_at g x) row).0, some)

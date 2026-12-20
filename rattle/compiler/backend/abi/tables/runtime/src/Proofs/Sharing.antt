@@ -14,37 +14,37 @@ from RattleTableRuntime.Keys use
 from RattleTableRuntime.Language use intern, lay_out, share, vtable_of
 from RattleTableRuntime.Meaning use
     Caller, Exchanges, InFunctionFrame, Memory, in_cache, in_scratch, with_scratch
-from RattleTableRuntime.Proofs.Changes use same_or_not
-from RattleTableRuntime.Proofs.Intern use intern_spec
-from RattleTableRuntime.Proofs.Methods use KeepsFunction, is_absent, method_entry_spec, no_more
-from RattleTableRuntime.Proofs.Rules use Returns, Since, counts, since
-from RattleTableRuntime.Proofs.Slots use begin
-from RattleTableRuntime.Proofs.Steps.Applying use HasKey, Makes, gives_key, keyed, one_run
-from RattleTableRuntime.Proofs.Steps.Decoding use same_inside
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Changes use same_or_not
+from RattleTableRuntime.Profs.Intern use intern_spec
+from RattleTableRuntime.Profs.Methods use KeepsFunction, is_absent, method_entry_spec, no_more
+from RattleTableRuntime.Profs.Rules use Returns, Since, counts, since
+from RattleTableRuntime.Profs.Slots use begin
+from RattleTableRuntime.Profs.Steps.Applying use HasKey, Makes, gives_key, keyed, one_run
+from RattleTableRuntime.Profs.Steps.Decoding use same_inside
+from RattleTableRuntime.Profs.Steps.Frames use
     IsWordFor, below_frames, fill_spec, fills_word, grown, keeps_all, keeps_both, keeps_less, plays,
     reads_word, unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Lists use either_way
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Lists use either_way
+from RattleTableRuntime.Profs.Steps.Recipes use
     WitnessAt, address_part, impl_units, moved_word, recipe_fits, witness_at
-from RattleTableRuntime.Proofs.Steps.Resolving use resolve_spec
-from RattleTableRuntime.Proofs.Steps.Witnesses use
+from RattleTableRuntime.Profs.Steps.Resolving use resolve_spec
+from RattleTableRuntime.Profs.Steps.Witnesses use
     has_impl, is_complete, is_witness_spec, lacks_parts, no_such_part
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use Grows, HasPosition, IsCache, in_block
 from RattleTableRuntime.Runtime use trying
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable
 from RattleTables.Format use depth_unit, first_part, vtable_flag
 from RattleTables.Prepared use HasMethods, IsDyn, IsLaidOut, IsPart, KnowsLayout
-from RattleTables.Proofs.Growing use still_has_methods
-from RattleTables.Proofs.Lists use is_inside
+from RattleTables.Profs.Growing use still_has_methods
+from RattleTables.Profs.Lists use is_inside
 from RattleTables.Stored use Tables
 from RattleTables.Table use or_zero, slot_at, value_table, vtable, word_at
 from RattleTables.View use Extends, Represents, View
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some
@@ -61,7 +61,7 @@ vtable_counts _ recipe small =
     let large : leb vtable_flag (recipe + vtable_flag) ≡ true = grind_qf only small in
     (grind_qf only large, grind_qf only (same, large), grind_qf only (same, large))
 
-never_both : (b : Bool) → b ≡ true → ¬ (not b ≡ true)
+never_both : (b : Bol) → b ≡ true → ¬ (not b ≡ true)
 never_both _ one two = grind_qf only (one, two)
 
 as_part : (executable : Executable) (view : View) (n : ℕ) (value : Concrete)
@@ -78,13 +78,13 @@ as_part _ _ _ (instance_of _ _) _ if_type = if_type refl
 
 abbrev pub CanLayOut : Type 1
 CanLayOut =
-    (caller : Caller) (room : ℕ) (memory : Memory) (table : ℕ) (ty : Concrete)
-    → 17 ≤ room
+    (caller : Caller) (rom : ℕ) (memory : Memory) (table : ℕ) (ty : Concrete)
+    → 17 ≤ rom
     → caller.MayRunOut
     → IsCache caller.is_linked memory.tables
     → Represents memory.tables.view table ty
     → (layout_of caller.executable.program.declarations ty ≡ none → caller.MayAbort)
-    → Returns caller room lay_out [ table ] memory λ _ after.
+    → Returns caller rom lay_out [ table ] memory λ _ after.
       IsLaidOut caller.executable after.tables.view table ty × KeepsFunction caller memory after
 
 mod _ {executable : Executable} (linked : IsLinked executable) {view : View} {address : ℕ}
@@ -146,7 +146,7 @@ mod _ (caller : Caller) where
           | inr partial ↦ lacks_parts caller.executable.program.declarations _ index witness partial
         ]
 
-  -- What a loop has done since `first`.
+  -- What a lop has done since `first`.
   record Later (first memory : Memory) : Type 0 where
     pub grown : Since caller.is_linked first.tables.view memory
     pub kept : KeepsFunction caller first memory
@@ -177,16 +177,16 @@ mod _ (caller : Caller) where
     kept = record { same = λ at low high. kept at (low, high) };
   }
 
-  vtable_of_spec : {room : ℕ} (memory : Memory) (address : ℕ) (witness : Concrete)
-      → 15 ≤ room
+  vtable_of_spec : {rom : ℕ} (memory : Memory) (address : ℕ) (witness : Concrete)
+      → 15 ≤ rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view address witness
       → is_witness_value witness ≡ true
-      → Returns caller room vtable_of [ address ] memory λ result after.
+      → Returns caller rom vtable_of [ address ] memory λ result after.
         HasMethods caller.executable after.tables.view result witness
         × KeepsFunction caller memory after
-  vtable_of_spec {room} memory address witness has_room runs_out is_cache is_table is_impl Then
+  vtable_of_spec {rom} memory address witness has_rom runs_out is_cache is_table is_impl Then
         goes_on =
       let it = witness_at caller.is_linked is_cache witness is_table is_impl in
       let head = address_part it.n + vtable_flag in
@@ -195,26 +195,26 @@ mod _ (caller : Caller) where
         keyed caller (with_scratch caller 26 address memory) 0 (caller.scratch_address + 208) 1 in
       let has_key : HasKey caller short [ value_table witness ] =
         one_run caller short _ refl refl (record {
-          is_short = omega only has_room;
+          is_short = omega only has_rom;
           each = λ index own found.
               let is_first : index ≡ 0 =
                 omega only (is_inside [ value_table witness ] index found) in
               inl (refl, address,
-                in_scratch 26 (record { is_below = omega only has_room }) (omega only is_first)
+                in_scratch 26 (record { is_below = omega only has_rom }) (omega only is_first)
                   refl,
                 is_table ∙ ap (get_elem? [ value_table witness ]) (sym is_first) ∙ found);
         }) in
-      begin caller (omega only has_room) refl λ _ _ counter _. (it.n, in_cache it.has_word, (_,
+      begin caller (omega only has_rom) refl λ _ _ counter _. (it.n, in_cache it.has_word, (_,
         (impl_units caller.is_linked it.at).methods, (below_frames caller omega,
         (below_frames caller omega, (omega only caller.scratch_fits, (below_frames caller omega,
         (below_frames caller omega, (below_frames caller omega,
         (omega only (recipe_fits caller.is_linked _ _ it.has_recipe).1,
         subst
           (λ n.
-            Returns caller (room - 1) intern [ head, n, 0 ] short
+            Returns caller (rom - 1) intern [ head, n, 0 ] short
               (Makes caller short (vtable witness)))
           (vtable_counts caller.executable _ (recipe_fits caller.is_linked _ _ it.has_recipe).1).0
-          (intern_spec caller (vtable witness) head 0 (omega only has_room) runs_out is_cache
+          (intern_spec caller (vtable witness) head 0 (omega only has_rom) runs_out is_cache
             (vtable_head caller.is_linked it) tt refl
             (gives_key caller (vtable witness) _ runs_out refl has_key))
           _
@@ -261,14 +261,14 @@ mod _ (caller : Caller) where
                           (λ _ _ _ next. next)
                           (λ index now inside Again again.
                             method_entry_spec caller now.0 address index witness
-                              (omega only has_room) runs_out now.2.grown.is_cache
+                              (omega only has_rom) runs_out now.2.grown.is_cache
                               (now.2.grown.extends.table_at _ _
                                 (made_it.extends.table_at _ _ is_table))
                               (λ may_fail. no_more (trying caller may_fail)) _
                               λ n next further found.
                                 let later = then_later now.2 further found.2 in
                                 fill_spec caller (method_at it table index made.0 inside) next
-                                  (omega only has_room) later.grown n (found.0, found.1,
+                                  (omega only has_rom) later.grown n (found.0, found.1,
                                     λ earlier less.
                                       let own = now.3 earlier less in
                                       (own.0, further.extends.word _ _ own.1))
@@ -292,23 +292,23 @@ mod _ (caller : Caller) where
                             | inr differs ↦ own.1.2 other (omega only (less, differs))
                           ]))))))))))))
 
-  pub share_spec : {room : ℕ} (memory : Memory) (address : ℕ) (witness : Concrete)
+  pub share_spec : {rom : ℕ} (memory : Memory) (address : ℕ) (witness : Concrete)
       → CanLayOut
-      → 18 ≤ room
+      → 18 ≤ rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → Represents memory.tables.view address witness
-      → Returns caller room share [ address ] memory λ result after.
+      → Returns caller rom share [ address ] memory λ result after.
         IsDyn caller.executable after.tables.view result witness × KeepsFunction caller memory after
-  share_spec memory address witness lays has_room runs_out is_cache is_table Then goes_on =
-      begin caller (omega only has_room) refl λ _ _ counter unused _.
-        is_witness_spec caller memory is_cache address witness is_table (omega only has_room)
+  share_spec memory address witness lays has_rom runs_out is_cache is_table Then goes_on =
+      begin caller (omega only has_rom) refl λ _ _ counter unused _.
+        is_witness_spec caller memory is_cache address witness is_table (omega only has_rom)
           λ answer is_answer. (λ _. runs_out,
             λ is_set.
               let is_impl : is_witness_value witness ≡ true = grind_qf only (is_answer, is_set) in
               let it = witness_at caller.is_linked is_cache witness is_table is_impl in
               let count = length it.at.impl.parts in
-              vtable_of_spec memory address witness (omega only has_room) runs_out is_cache is_table
+              vtable_of_spec memory address witness (omega only has_rom) runs_out is_cache is_table
                 is_impl _
                 λ table first made_it made.
                   let own_part =
@@ -400,7 +400,7 @@ mod _ (caller : Caller) where
                                     runs =
                                         resolve_spec
                                           (trying caller (not (is_some (own_part index)))) now.0
-                                          (omega only has_room) runs_out address index witness
+                                          (omega only has_rom) runs_out address index witness
                                           (λ lacks. ap (λ own. not (is_some own)) lacks)
                                           now.3.grown.is_cache
                                           (now.3.grown.extends.table_at _ _
@@ -411,8 +411,8 @@ mod _ (caller : Caller) where
                                             let so_far : Later now.0 next = record {
                                               grown = further;
                                               kept =
-                                                  keeps_less resolved.3.frames (omega only has_room)
-                                                    (omega only has_room);
+                                                  keeps_less resolved.3.frames (omega only has_rom)
+                                                    (omega only has_rom);
                                             } in
                                             let is_positive : 0 < result = omega only (
                                               table_fits caller.is_linked further.is_cache
@@ -444,13 +444,13 @@ mod _ (caller : Caller) where
                                                       λ _ _. (n, has) in
                                             (λ _.
                                                 is_witness_spec caller next further.is_cache result
-                                                  value resolved.2 (omega only has_room)
+                                                  value resolved.2 (omega only has_rom)
                                                   λ kind is_kind.
                                                     (λ is_one.
                                                         let is_own : is_witness_value value ≡ true =
                                                           grind_qf only (is_kind, is_one) in
                                                         vtable_of_spec next result value
-                                                          (omega only has_room) runs_out
+                                                          (omega only has_rom) runs_out
                                                           further.is_cache resolved.2 is_own _
                                                           λ part last more own.
                                                             stores part last
@@ -502,7 +502,7 @@ mod _ (caller : Caller) where
                                                             caller.executable.program.declarations
                                                             value))))
                                                             _ next result value
-                                                            (omega only has_room) runs_out
+                                                            (omega only has_rom) runs_out
                                                             further.is_cache resolved.2
                                                             (λ lacks.
                                                             ap (λ own. not (is_some own)) lacks)

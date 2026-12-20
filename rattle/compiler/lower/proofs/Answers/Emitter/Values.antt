@@ -11,15 +11,15 @@ from Rattle.body.types use
     function-Declaration as Declaration, handle-Variable as Variable, statement-Rvalue as Rvalue
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Emitting use Writes
 from Rattle.lower.specs.Internal.Scene use Fits, Scene, lang, number, place, tables, typed
 from Rattle.lower.specs.Lemmas.Emitting.Scenes use count_is, term_is, type_is
 from Rattle.lower.specs.Lemmas.Emitting.Values use
     assign_is, declared_in, gathers_more, operand_type_is, writes_arm
-from Rattle.lower.specs.Lemmas.Lookups.OnPlaces.Known use knows_constant, knows_operand
-from Rattle.lower.specs.Lemmas.Lookups.OnPlaces.Values use can_compute
+from Rattle.lower.specs.Lemmas.Lokups.OnPlaces.Known use knows_constant, knows_operand
+from Rattle.lower.specs.Lemmas.Lokups.OnPlaces.Values use can_compute
 from Rattle.lower.specs.Lemmas.Machines use declared_is_used
 from Rattle.lower.specs.Lemmas.Sequences use
     at_place, keeps_work, kept_fits, stays_then, writes_as, writes_both, writes_later
@@ -27,7 +27,7 @@ from Rattle.lower.types use emitter-Emitter as Emitter
 from Rattle.mir.specs.Bodies use body_of
 from Rattle.mir.specs.Meaning use operand_of
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use common_steps, elements
+from RattleLemmas.Profs.Rules use common_steps, elements
 from RattleLists.Ends use map_next
 from native.List use get_elem?
 from std.List use [], map-map, ◌∷◌
@@ -35,7 +35,7 @@ from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, refl, ◌≡◌
 
--- ## What each form of rvalue looks up
+-- ## What each form of rvalue loks up
 
 abbrev assigned : (to : ℕ) → Declaration → Variable → Rvalue → Scene → Option Mir.Body
 assigned to declared variable rvalue s =
@@ -394,8 +394,8 @@ emitter-values-assign-returns-clause-emits known = elim known.after-match-rvalue
       ]
 ]
 
-pub emitter-values-gather-loop-each-init : goal.emitter-values-gather-loop-each-init-goal
-emitter-values-gather-loop-each-init known = record {
+pub emitter-values-gather-lop-each-init : goal.emitter-values-gather-lop-each-init-goal
+emitter-values-gather-lop-each-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -406,27 +406,27 @@ pub emitter-values-gather-operand-lowered-requires-clause-usable :
     goal.emitter-values-gather-operand-lowered-requires-clause-usable-goal
 emitter-values-gather-operand-lowered-requires-clause-usable known =
     let each-same : known.into_iter.result ≡ known.args.operands.now = grind_qf in
-    let each-loop = known.loop-each.invariant in
-    let each-steps : known.loop-each.each-iterator ≡ known.in-Some.field-0.now
+    let each-lop = known.lop-each.invariant in
+    let each-steps : known.lop-each.each-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let each-item = loops.counted_item each-loop each-same each-steps known.in-Some.field-0.now in
+    let each-item = lops.counted_item each-lop each-same each-steps known.in-Some.field-0.now in
     grind usual
 
-pub emitter-values-gather-loop-each-preserved : goal.emitter-values-gather-loop-each-preserved-goal
-emitter-values-gather-loop-each-preserved known =
+pub emitter-values-gather-lop-each-preserved : goal.emitter-values-gather-lop-each-preserved-goal
+emitter-values-gather-lop-each-preserved known =
     let each-same : known.into_iter.result ≡ known.args.operands.now = grind_qf in
-    let each-loop = known.loop-each.invariant in
-    let each-holds = each-loop.holds in
-    let each-steps : known.loop-each.each-iterator ≡ known.in-Some.field-0.now
+    let each-lop = known.lop-each.invariant in
+    let each-holds = each-lop.holds in
+    let each-steps : known.lop-each.each-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let each-test = loops.counted_inside each-loop each-same each-steps in
-    let each-item = loops.counted_item each-loop each-same each-steps known.in-Some.field-0.now in
-    loops.counted_step each-loop each-steps
+    let each-test = lops.counted_inside each-lop each-same each-steps in
+    let each-item = lops.counted_item each-lop each-same each-steps known.in-Some.field-0.now in
+    lops.counted_step each-lop each-steps
       let old = known.args.emitter.old in
-        gathers_more {new = record old { work.operands = known.loop-each.emitter-work-operands }}
-          known.borrow-push.new known.args.operands.now each-loop.index known.in-Some.field-0.now
+        gathers_more {new = record old { work.operands = known.lop-each.emitter-work-operands }}
+          known.borrow-push.new known.args.operands.now each-lop.index known.in-Some.field-0.now
           known.operand-lowered.result each-test each-holds known.push.ensures.value
           (rw (← each-item) known.operand-lowered.ensures.is_known)
           (rw (← each-item) known.operand-lowered.ensures.value)
@@ -439,10 +439,10 @@ pub emitter-values-gather-returns-clause-operands :
     goal.emitter-values-gather-returns-clause-operands-goal
 emitter-values-gather-returns-clause-operands known =
     let each-same : known.into_iter.result ≡ known.args.operands.now = grind_qf in
-    let each-loop = known.loop-each.invariant in
-    let each-steps : known.loop-each.each-iterator ≡ [] =
+    let each-lop = known.lop-each.invariant in
+    let each-steps : known.lop-each.each-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let each-test = loops.counted_ended each-loop each-same each-steps in
+    let each-test = lops.counted_ended each-lop each-same each-steps in
     grind (usual, common_steps)
 
 pub emitter-values-operand-ty-requires : goal.emitter-values-operand-ty-requires-goal

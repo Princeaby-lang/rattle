@@ -16,9 +16,9 @@ from Rattle.syntax.specs.Internal.Nesting use nested_rule, nesting
 from Rattle.syntax.specs.Internal.Nodes use trees_of
 use Rattle.syntax.specs.Internal.Productions as M
 from Rattle.syntax.specs.Internal.Roles use part_fits
-from Rattle.syntax.specs.Internal.State use Concludes, HasRoot, IsRooted, good, run, run_file
+from Rattle.syntax.specs.Internal.State use Concludes, HasRot, IsRoted, god, run, run_file
 use Rattle.syntax.specs.Internal.Steps as S
-from Rattle.syntax.specs.Internal.Subtree use IsListOf, IsPacked, root_of, tree_input
+from Rattle.syntax.specs.Internal.Subtree use IsListOf, IsPacked, rot_of, tree_input
 from Rattle.syntax.specs.Internal.Tree use Role, Tree, children_fit, is_whole
 from Rattle.syntax.specs.Lemmas.Grammar.Building use
     Makes, Promise, all_fit-push, built, either, one, one_block, one_list, one_of, promise_of,
@@ -46,7 +46,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Types use
     alternative, any_pattern_agrees, any_pattern_makes, any_type_agrees, any_type_makes, block_like,
     expression, path, path_agrees, pattern, pattern_agrees, ty, unqualified_path
 from Rattle.syntax.specs.Lemmas.Spelling use source_spelled, trivia_spelled
-from Rattle.syntax.specs.Lookahead use at, same_kind, second_is, spelled, ◌and◌, ◌or◌
+from Rattle.syntax.specs.Lokahead use at, same_kind, second_is, spelled, ◌and◌, ◌or◌
 use Rattle.syntax.specs.Notation as N
 from Rattle.syntax.types use
     CloseBrace, End, OpenBrace, OpenBracket, OpenParen, Unsafe, error-Error as Error,
@@ -54,7 +54,7 @@ from Rattle.syntax.types use
     view-tree-Tree as TreeView
 from RattleLemmas.Tests use if◌then◌else◌
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil
 from std.Option use Option, map, none as None, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -101,14 +101,14 @@ item_list_makes =
     by_fitting (node Form.List (expect OpenBrace >> items CloseBrace >> item_list_end))
       (one_list Sort.item) item_list_fitting
 
-binary_gives : (lowest : ℕ) (structs : Bool)
+binary_gives : (lowest : ℕ) (structs : Bol)
     → Gives
         (marked λ start. unary structs >> operators start lowest structs)
         as_an_expr
         (G.any_operand lowest structs)
 binary_gives lowest structs cx text = grind_qf
 
-binary_agrees : (lowest : ℕ) (structs : Bool)
+binary_agrees : (lowest : ℕ) (structs : Bol)
     → Agrees
         (nested_rule (S.Nested.binary lowest structs))
         as_an_expr
@@ -118,14 +118,14 @@ binary_agrees lowest structs =
     by_steps (marked λ start. unary structs >> operators start lowest structs) as_an_expr
       (G.any_operand lowest structs) (binary_gives lowest structs)
 
-binary_fitting : (lowest : ℕ) (structs : Bool)
+binary_fitting : (lowest : ℕ) (structs : Bol)
     → Fitting
         (marked λ start. unary structs >> operators start lowest structs)
         (promise_of (S.Nested.binary lowest structs))
 unfolding part_fits
 binary_fitting lowest structs text before = grind_qf
 
-binary_makes : (lowest : ℕ) (structs : Bool) (cx : Context)
+binary_makes : (lowest : ℕ) (structs : Bol) (cx : Context)
     → Makes
         (nested_rule (S.Nested.binary lowest structs) cx.deeper)
         (promise_of (S.Nested.binary lowest structs))
@@ -134,9 +134,9 @@ binary_makes lowest structs =
     by_fitting (marked λ start. unary structs >> operators start lowest structs)
       (promise_of (S.Nested.binary lowest structs)) (binary_fitting lowest structs)
 
-too_deep : {A : Type 0} (how : Reads A) → Does S.failed how λ _. None
+to_deep : {A : Type 0} (how : Reads A) → Does S.failed how λ _. None
 unfolding S.failed
-too_deep how = (λ _ _. refl, λ _ _. Ends.badly refl refl)
+to_deep how = (λ _ _. refl, λ _ _. Ends.badly refl refl)
 
 nothing_deeper : (promise : Promise) → Makes S.failed promise
 unfolding S.failed is_spelled
@@ -161,14 +161,14 @@ agree_within : (depth : ℕ)
 unfolding nesting nested_rule G.within
 agree_within zero =
     (record {
-      type = too_deep as_a_type;
-      trait = too_deep as_a_path;
-      alternative = too_deep (as_a Sort.pat);
-      block_like = too_deep as_an_expr;
-      else_block = too_deep as_a_block;
-      import = too_deep (as_a Sort.import);
-      item_list = too_deep (as_many Sort.item);
-      binary = λ _ _. too_deep as_an_expr;
+      type = to_deep as_a_type;
+      trait = to_deep as_a_path;
+      alternative = to_deep (as_a Sort.pat);
+      block_like = to_deep as_an_expr;
+      else_block = to_deep as_a_block;
+      import = to_deep (as_a Sort.import);
+      item_list = to_deep (as_many Sort.item);
+      binary = λ _ _. to_deep as_an_expr;
     },
       λ which. nothing_deeper (promise_of which))
 agree_within (suc depth) =
@@ -211,7 +211,7 @@ ends_outcome : {A : Type 0} (how : Reads A) (result : Option (A × Input)) (stat
 unfolding last_tree
 ends_outcome how result state (Ends.badly errors fails) = rw (errors, fails)
 ends_outcome how result state (Ends.well pushed rest same one) =
-    the_one (λ all. map (λ found. found.0) result ≡ outcome how.value (good rest all)) pushed one
+    the_one (λ all. map (λ found. found.0) result ≡ outcome how.value (god rest all)) pushed one
       (λ tree found. rw found.0)
     ∙ ap (outcome how.value) same
 
@@ -284,7 +284,7 @@ ends_with_rest : {A : Type 0} (how : Reads A) (result : Option (A × Input)) (st
 unfolding last_tree
 ends_with_rest how result state (Ends.badly errors fails) = rw (errors, fails)
 ends_with_rest how result state (Ends.well pushed rest same one) =
-    the_one (λ all. result ≡ with_rest how.value (good rest all)) pushed one (λ tree found. found.0)
+    the_one (λ all. result ≡ with_rest how.value (god rest all)) pushed one (λ tree found. found.0)
     ∙ ap (with_rest how.value) same
 
 abbrev pub HasEnoughFuel : {A : Type 0} → N.Rule A → Type 0
@@ -299,9 +299,9 @@ has_enough_fuel : {A : Type 0} {start : Start} {steps : S.Rule} (how : Reads A) 
     → HasEnoughFuel rule
 has_enough_fuel {steps = steps} how rule tame agrees depth text enough =
     let unlimited = λ (fuel : ℕ) (ample : G.fuel text ≤ fuel).
-      ends_with_rest how (rule (G.within fuel) text) (steps (nesting fuel) (good text []))
+      ends_with_rest how (rule (G.within fuel) text) (steps (nesting fuel) (god text []))
         ((agrees (outermost fuel)).1 [] text)
-      ∙ ap (with_rest how.value) (fuel_is_enough tame fuel (good text []) ample) in
+      ∙ ap (with_rest how.value) (fuel_is_enough tame fuel (god text []) ample) in
     unlimited depth enough ∙ sym (unlimited (G.fuel text) omega)
 
 -- The same for each fragment of a macro that can nest.
@@ -339,30 +339,30 @@ pub parses_expansion :
 unfolding G.expansion
 parses_expansion text = file_outcome (G.fuel text) text omega
 
-pub file_is_rooted : (text : Input) → is_spelled text ≡ true → IsRooted (run M.file text) Sort.item
+pub file_is_roted : (text : Input) → is_spelled text ≡ true → IsRoted (run M.file text) Sort.item
 unfolding last_tree
-file_is_rooted text spelled =
+file_is_roted text spelled =
     let made =
-      file_makes (outermost (G.fuel text)) (good (past_trivia text) [])
+      file_makes (outermost (G.fuel text)) (god (past_trivia text) [])
         (trivia_spelled text spelled) λ _. refl in
-    subst (λ (end : S.State). IsRooted end Sort.item)
+    subst (λ (end : S.State). IsRoted end Sort.item)
       (runs_alike Items.file (G.fuel text) text omega)
-      λ runs. subst (HasRoot Sort.item) (sym made.above) (
-        the_one (HasRoot Sort.item) made.pushed (made.unless_failed runs).1
-          λ root fit. (omega, grind_qf, grind_qf))
+      λ runs. subst (HasRot Sort.item) (sym made.above) (
+        the_one (HasRot Sort.item) made.pushed (made.unless_failed runs).1
+          λ rot fit. (omega, grind_qf, grind_qf))
 
-pub whole_body_is_rooted :
-    (text : Input) → is_spelled text ≡ true → IsRooted (run M.whole_body text) Sort.statement
+pub whole_body_is_roted :
+    (text : Input) → is_spelled text ≡ true → IsRoted (run M.whole_body text) Sort.statement
 unfolding last_tree
-whole_body_is_rooted text spelled =
+whole_body_is_roted text spelled =
     let made =
-      whole_body_makes (outermost (G.fuel text)) (good (past_trivia text) [])
+      whole_body_makes (outermost (G.fuel text)) (god (past_trivia text) [])
         (trivia_spelled text spelled) λ _. refl in
-    subst (λ (end : S.State). IsRooted end Sort.statement)
+    subst (λ (end : S.State). IsRoted end Sort.statement)
       (runs_alike Expressions.whole_body (G.fuel text) text omega)
-      λ runs. subst (HasRoot Sort.statement) (sym made.above) (
-        the_one (HasRoot Sort.statement) made.pushed (made.unless_failed runs).1
-          λ root fit. (omega, grind_qf, grind_qf))
+      λ runs. subst (HasRot Sort.statement) (sym made.above) (
+        the_one (HasRot Sort.statement) made.pushed (made.unless_failed runs).1
+          λ rot fit. (omega, grind_qf, grind_qf))
 
 abbrev meta : Rule
 meta =
@@ -383,10 +383,10 @@ piece_part Nonterminal.Statements = statements
 piece_part Nonterminal.Type = ty
 piece_part Nonterminal.Visibility = visibility
 
-abbrev piece : Nonterminal → (is_block : Bool) → Rule
+abbrev piece : Nonterminal → (is_block : Bol) → Rule
 piece kind is_block = node (if is_block then Form.Block else Form.List) (piece_part kind)
 
-abbrev pub is_statements : Nonterminal → Bool
+abbrev pub is_statements : Nonterminal → Bol
 is_statements Nonterminal.Statements = true
 is_statements _ = false
 
@@ -426,43 +426,43 @@ pub piece_is_whole : (kind : Nonterminal) (text : Input)
 unfolding last_tree
 piece_is_whole kind text spelled =
     let made =
-      piece_makes kind (outermost (G.fuel text)) (good (past_trivia text) [])
+      piece_makes kind (outermost (G.fuel text)) (god (past_trivia text) [])
         (trivia_spelled text spelled) λ _. refl in
     subst (λ (end : S.State). end.has_failed ≡ false → HasWholeLast end.stack)
       (piece_runs (if is_statements kind then Form.Block else Form.List) kind text)
       λ runs.
         subst HasWholeLast (sym made.above) (
           the_one HasWholeLast made.pushed (made.unless_failed runs).1
-            λ root fit. (omega, grind_qf))
+            λ rot fit. (omega, grind_qf))
 
 pub absent_is_whole : is_whole (make_tree Form.Absent End [] []) ≡ true
 unfolding same_kind
 absent_is_whole = refl
 
-pub source_is_rooted : (text : Text) → IsRooted (run M.file (from_source text)) Sort.item
-source_is_rooted text = file_is_rooted (from_source text) (source_spelled text)
+pub source_is_roted : (text : Text) → IsRoted (run M.file (from_source text)) Sort.item
+source_is_roted text = file_is_roted (from_source text) (source_spelled text)
 
-pub file_run_is_rooted : (text : Text) → IsRooted (run_file text) Sort.item
-file_run_is_rooted text =
-    either (λ (end : S.State). IsRooted end Sort.item) (has_forbidden text)
-      (λ _ (runs : true ≡ false). absurd (cc runs)) λ _. source_is_rooted text
+pub file_run_is_roted : (text : Text) → IsRoted (run_file text) Sort.item
+file_run_is_roted text =
+    either (λ (end : S.State). IsRoted end Sort.item) (has_forbidden text)
+      (λ _ (runs : true ≡ false). absurd (cc runs)) λ _. source_is_roted text
 
 pub is_list_of :
     (sort : Sort) (state : S.State) (input : Input) (nodes : List Node)
     (errors : List (Extent × Error)) (tree : TreeView)
     → Concludes state input nodes errors
-    → IsRooted state sort
+    → IsRoted state sort
     → tree_input tree ≡ input
     → tree.nodes ≡ nodes
     → IsPacked tree
     → IsListOf tree sort
-is_list_of sort state input nodes errors tree concludes rooted same_input same_nodes packed =
+is_list_of sort state input nodes errors tree concludes roted same_input same_nodes packed =
     let Fits =
-      λ (root : Tree). (is_whole root ≡ true) × (children_fit root (Role.of sort) ≡ true) in
-    let root : root_of tree ≡ last_tree (trees_of input nodes) =
+      λ (rot : Tree). (is_whole rot ≡ true) × (children_fit rot (Role.of sort) ≡ true) in
+    let rot : rot_of tree ≡ last_tree (trees_of input nodes) =
       λ i. last_tree (trees_of (same_input i) (same_nodes i)) in
-    let fit = subst Fits (sym (root ∙ concludes.0)) (
+    let fit = subst Fits (sym (rot ∙ concludes.0)) (
       either Fits state.has_failed (λ _. (absent_is_whole, refl))
-        λ runs. ((rooted runs).1, (rooted runs).2)) in
+        λ runs. ((roted runs).1, (roted runs).2)) in
     ((packed, subst (λ (all : List Node). 0 < length all) (sym same_nodes) concludes.2, fit.0),
       fit.1)

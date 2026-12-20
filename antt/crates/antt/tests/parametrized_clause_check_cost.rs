@@ -96,7 +96,7 @@ fn a_flat_elim_on_a_sort_of_a_mutual_signature_is_placed_directly() {
 }
 
 /// A function of `n` clauses (twice as many if `recursive`) whose signature has `n` arguments with types of size `n`: its steps, elaboration and kernel.
-fn steps_over_a_long_signature(n: usize, recursive: bool, in_a_module: bool) -> [u64; 2] {
+fn steps_over_a_long_signature(n: usize, recursive: bol, in_a_module: bol) -> [u64; 2] {
     let each = |f: &dyn Fn(usize) -> String| (0..n).map(f).collect::<String>();
     let (types, steps) = (each(&|i| format!("A{i} ")), each(&|i| format!("s{i} ")));
     let mut src = format!(

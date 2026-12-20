@@ -5,7 +5,7 @@
 
 mod Statics {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Context use Context, has_type
 from RattleDenotation.Expressions use scalar_value
 from RattleDenotation.Program use Program
@@ -43,9 +43,9 @@ from RattleStatements.Io.Inputs {𝓁} use length-offsets_from
 from RattleStatements.Linking.Finding {𝓁} use every_by, every_joined
 from RattleStatements.Linking.Statics {𝓁} use has_bytes
 from RattleTriples.Locations use offset_by
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length, length-append, length-map
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -69,7 +69,7 @@ abbrev pointer_constant : Option ℕ → Constant
 pointer_constant (some offset) = static_constant input_bytes_id offset
 pointer_constant none = scalar_constant Ty.raw_pointer 0
 
-abbrev bound_constant : Bool × ℕ → Constant
+abbrev bound_constant : Bol × ℕ → Constant
 bound_constant bound = static_constant (cond bound.0 input_bytes_id input_pointers_id) bound.1
 
 abbrev pub bytes_static : Inputs → Static
@@ -329,9 +329,9 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
       0 < address_space P.declarations.target
       → scalar_value no_generics Ty.raw_pointer 0
         ≡ some (ptr (record { address = 0; provenance = no_provenance }))
-  null_constant has_room =
+  null_constant has_rom =
       let target = P.declarations.target in
-      let is_low : ltb 0 (address_space target) ≡ true = grind only has_room in
+      let is_low : ltb 0 (address_space target) ≡ true = grind only has_rom in
       let bytes = number_bytes target.endianness (word_bytes target) 0 no_provenance in
       ap
         (λ b.
@@ -352,12 +352,12 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
     abbrev pointer_value : Option ℕ → Value
     pointer_value it = ptr (string_pointer start it)
 
-    mod _ (has_room : 0 < address_space P.declarations.target) where
+    mod _ (has_rom : 0 < address_space P.declarations.target) where
       one_pointer : (it : Option ℕ)
           → value_of_constant P placement input_pointers_id no_generics (pointer_constant it)
             ≡ some (pointer_value it)
       one_pointer (some offset) = into_static input_pointers_id input_bytes_id k found offset
-      one_pointer none = null_constant has_room
+      one_pointer none = null_constant has_rom
 
       all_pointers :
           values_of_constants P placement input_pointers_id no_generics

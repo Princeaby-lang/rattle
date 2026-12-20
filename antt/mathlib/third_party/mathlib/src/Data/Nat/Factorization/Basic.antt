@@ -214,7 +214,7 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use Icc, mem-Icc
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.GroupWithZero.Defs use zero-mul
   pub from mathlib.Algebra.Group.Monoid use pow-one, mul-one
   pub from mathlib.Algebra.Order.GroupWithZero.Basic use pow-pos
@@ -371,25 +371,25 @@ pub mod Nat where
   pub factorization-le_of_le-pow : {n p b : ℕ} (hb : n ≤ p ^ b) → ⟦ factorization n ⟧ p ≤ b
   unfolding DFunLike.coe
   factorization-le_of_le-pow {n} {p} hb =
-      by_em (n ≡ 0) (λ hn. rw (hn, factorization-zero) Root.zero-le)
+      by_em (n ≡ 0) (λ hn. rw (hn, factorization-zero) Rot.zero-le)
         λ hn.
           by_em (Prime p)
             (λ pp. (pow-le-pow_iff_right (Prime.one-lt pp)).0 (le_trans (ord_proj-le p hn) hb))
-            λ pp. rw (factorization-eq-zero_of_not-Prime n pp) Root.zero-le
+            λ pp. rw (factorization-eq-zero_of_not-Prime n pp) Rot.zero-le
 
   pub factorization-Prime-le_iff_dvd : {d n : ℕ} (hd : d ≢ 0) (hn : n ≢ 0)
       → ((p : ℕ) → Prime p → ⟦ factorization d ⟧ p ≤ ⟦ factorization n ⟧ p) ↔ d ∣ n
   factorization-Prime-le_iff_dvd {d} hd hn =
       Iff.trans
         (λ h. Finsupp.le_def.1 λ q.
-            by_em (Prime q) (h q) λ hq. rw (factorization-eq-zero_of_not-Prime d hq) Root.zero-le,
+            by_em (Prime q) (h q) λ hq. rw (factorization-eq-zero_of_not-Prime d hq) Rot.zero-le,
           λ h q _. Finsupp.le_def.0 h q)
         (factorization-le_iff_dvd hd hn)
 
   pub factorization-le-factorization-mul_left :
       {a b : ℕ} (hb : b ≢ 0) → factorization a ≤ factorization (a * b)
   factorization-le-factorization-mul_left {a} {b} hb =
-      or_elim (eq-or-ne a 0) (λ h. rw (h, Root.zero-mul b) (Std.le_refl _))
+      or_elim (eq-or-ne a 0) (λ h. rw (h, Rot.zero-mul b) (Std.le_refl _))
         λ ha. (factorization-le_iff_dvd ha (mul-ne-zero ha hb)).1 (Dvd.intro b refl)
 
   pub factorization-le-factorization-mul_right :
@@ -412,7 +412,7 @@ pub mod Nat where
 
     pub dvd_iff_one-le-factorization :
         {p n : ℕ} (pp : Prime p) (hn : n ≢ 0) → p ∣ n ↔ 1 ≤ ⟦ Nat.factorization n ⟧ p
-    dvd_iff_one-le-factorization pp hn = grind (pow-dvd_iff_le-factorization, Root.pow-one)
+    dvd_iff_one-le-factorization pp hn = grind (pow-dvd_iff_le-factorization, Rot.pow-one)
 
   pub exists_factorization-lt_of_lt : {a b : ℕ} (ha : a ≢ 0) (hab : a < b)
       → ∃ λ (p : ℕ). ⟦ factorization a ⟧ p < ⟦ factorization b ⟧ p
@@ -434,7 +434,7 @@ pub mod Nat where
           rw (hd, hn0, div-zero, factorization-zero, tsub_self) refl)
         λ hd.
           or_elim (eq-or-ne n 0)
-            (λ hn. rw (hn, zero-div d, factorization-zero) (sym (tsub-eq-zero_of_le Root.zero-le)))
+            (λ hn. rw (hn, zero-div d, factorization-zero) (sym (tsub-eq-zero_of_le Rot.zero-le)))
             λ hn.
               let pn : 0 < n = omega nat_arith in
               let pd : 0 < d = omega nat_arith in
@@ -528,14 +528,14 @@ pub mod Nat where
       → x / p ^ k / p ^ ⟦ factorization (x / p ^ k) ⟧ p ≡ x / p ^ ⟦ factorization x ⟧ p
   unfolding ∃ᵖ ◌∣ᵖ◌
   ord_compl-div-pow_of_dvd k hp hx = obtain (out_ex hx) λ m e.
-      rw (out_eq e, mul-div_cancel_left m (Root.pow-pos (Prime.pos hp) k),
+      rw (out_eq e, mul-div_cancel_left m (Rot.pow-pos (Prime.pos hp) k),
           ← ord_compl_self_pow-mul m k hp)
         refl
 
   pub ord_compl-div_of_dvd : {x p : ℕ} (hp : Prime p) (hx : p ∣ x)
       → x / p / p ^ ⟦ factorization (x / p) ⟧ p ≡ x / p ^ ⟦ factorization x ⟧ p
   ord_compl-div_of_dvd {x} {p} hp hx =
-      rw (Root.pow-one p) at (ord_compl-div-pow_of_dvd 1 {x = x} hp (rw (Root.pow-one p) hx))
+      rw (Rot.pow-one p) at (ord_compl-div-pow_of_dvd 1 {x = x} hp (rw (Rot.pow-one p) hx))
 
   pub dvd-ord_compl_of_dvd-not-dvd :
       {p d n : ℕ} (hdn : d ∣ n) (hpd : ¬ p ∣ d) → d ∣ n / p ^ ⟦ factorization n ⟧ p
@@ -633,10 +633,10 @@ pub mod Nat where
                         Prime.ne-one pa (
                           dvd-one.0 (
                             (mul-dvd-mul_iff_left hb).0 (
-                              rw (Root.mul-one b) (
+                              rw (Rot.mul-one b) (
                                 (dvd-div_iff_mul-dvd (dvd_refl b)).0 (
                                   simp (Prime.factorization pa, Finsupp.single-eq_of_ne' hab,
-                                      Prime.factorization_self pb, pow-zero, Root.pow-one, div-one)
+                                      Prime.factorization_self pb, pow-zero, Rot.pow-one, div-one)
                                     at (h b))))))))
                     λ pb.
                       simp (factorization-eq-zero_of_not-Prime a pb,
@@ -713,7 +713,7 @@ pub mod Nat where
       go : (a b : ℕ)
           → ∏∈ (prime_factors (gcd a b)) f * ∏∈ (prime_factors (a * b)) f
             ≡ ∏∈ (prime_factors a) f * ∏∈ (prime_factors b) f
-      go zero b = simp (gcd-zero_left b, Root.zero-mul b, prime_factors-zero) (mul_comm _ _)
+      go zero b = simp (gcd-zero_left b, Rot.zero-mul b, prime_factors-zero) (mul_comm _ _)
       go (suc a) zero = simp (gcd-zero_right (suc a), mul-zero (suc a), prime_factors-zero) refl
       go (suc a) (suc b) = main (suc a) (suc b) (omega nat_arith) (omega nat_arith)
 
@@ -722,7 +722,7 @@ pub mod Nat where
       → ∑∈ (prime_factors (gcd m n)) f + ∑∈ (prime_factors (m * n)) f
         ≡ ∑∈ (prime_factors m) f + ∑∈ (prime_factors n) f
   sum-prime_factors-gcd-add-sum-prime_factors-mul {β} m n f =
-      or_elim (eq-or-ne m 0) (λ h. rw (h, gcd-zero_left, Root.zero-mul n, add_comm) refl)
+      or_elim (eq-or-ne m 0) (λ h. rw (h, gcd-zero_left, Rot.zero-mul n, add_comm) refl)
         λ hm.
           or_elim (eq-or-ne n 0) (λ h. rw (h, gcd-zero_right, mul-zero m) refl)
             λ hn.
@@ -1002,8 +1002,8 @@ pub mod Nat where
       factors : ℕ →₀ ℕ
       factors = Finsupp.map_range (λ x. x / n) (in_eq (zero-div n)) (factorization a)
 
-      foo : (p : ℕ) → p ∈ factors.support → Prime p
-      foo p hp =
+      fo : (p : ℕ) → p ∈ factors.support → Prime p
+      fo p hp =
           let hs : p ∈ (factorization a).support = Finsupp.mem-support_iff.1 λ e.
             Finsupp.mem-support_iff.0 hp (
               Finsupp.map_range_apply {f = λ (x : ℕ). x / n} {hf = in_eq (zero-div n)} {a = p}
@@ -1022,9 +1022,9 @@ pub mod Nat where
           eq_of_factorization-eq ha0
             (λ e.
               obtain (Finsupp.prod-eq-zero_iff.0 (pow-eq-zero.0 e).0)
-                λ i hi. not-Prime-zero (subst Prime (pow-eq-zero.0 hi.1).0 (foo i hi.0)))
+                λ i hi. not-Prime-zero (subst Prime (pow-eq-zero.0 hi.1).0 (fo i hi.0)))
             λ p.
-              rw (factorization-pow, factorization-prod-pow-eq_self foo)
+              rw (factorization-pow, factorization-prod-pow-eq_self fo)
                 (sym (
                   Finsupp.smul_apply n factors p
                   ∙ nsmul-eq-mul n _

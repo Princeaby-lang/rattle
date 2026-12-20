@@ -1,4 +1,4 @@
--- If A's `or` is a loop, as `fetch_or` is on x86-64, the program in `Contended.antt` may run
+-- If A's `or` is a lop, as `fetch_or` is on x86-64, the program in `Contended.antt` may run
 -- forever. In this fair run, B adds between every two of A's tries.
 
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌≤◌
@@ -29,21 +29,21 @@ from RattleMachine.Fairness use
 from RattleMachine.History use Message, learn
 from RattleMachine.Machine use
     State, Step, StepBy, is_asleep, moves, performs, running, schedules, spawns, trace_of
-from RattleMachine.Thread use Thread, calls, chooses, new_thread, reserves
+from RattleMachine.Thread use Thread, calls, choses, new_thread, reserves
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use done, ◌>>=◌
 from RattleTrees.Node use fin
 from RattleTrees.Tree use pure
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, set
-from std.Bool use cond, false, false≢true
+from std.Bol use cond, false, false≢true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
 
-abbrev with_loop : Source
-with_loop = contended loading
+abbrev with_lop : Source
+with_lop = contended loading
 
 abbrev places : Places
 places = record {
@@ -138,7 +138,7 @@ data IsIn (phase : Phase) : State → Type 0 where
 -- A step of that thread which passes over no write.
 record Turn (me : ThreadId) (then : Phase) (now : State) : Type 0 where
   after : State
-  step : Step with_loop.program now after
+  step : Step with_lop.program now after
   lands : IsIn then after
   has_moved : (thread : Thread) × (mover step ≡ some (me, thread))
   misses_nothing : missed_writes step ≡ []
@@ -147,15 +147,15 @@ mod _ {threads : List Thread} {world : World} {me : ThreadId} (position : Positi
     (facts : (get_elem? threads me ≡ some (placed me position))
       × (is_asleep world me ≡ false)) where
   abbrev scheduled : {after : State}
-      → StepBy with_loop.program threads world me (opened places loading me position) after
-      → Step with_loop.program (running threads world) after
+      → StepBy with_lop.program threads world me (opened places loading me position) after
+      → Step with_lop.program (running threads world) after
   scheduled =
       schedules threads world me (opened places loading me position)
         (facts.0 ∙ ap some (opens places loading me position)) facts.1
 
   takes :
       {then : Phase} {after : State}
-      (move : StepBy with_loop.program threads world me (opened places loading me position) after)
+      (move : StepBy with_lop.program threads world me (opened places loading me position) after)
       → missed_writes (scheduled move) ≡ []
       → IsIn then after
       → Turn me then (running threads world)
@@ -261,7 +261,7 @@ next_turn a_tries (is_in n (holding newest older (has scene same_x same_flag))) 
         (has_changed n) (is_in (n + 2) (holding newest older (has later same_x same_flag))))
 next_turn a_retries (is_in n it) =
     takes (on (retrying (low_word n))) (refl, (is_calm it).0 1)
-      (moves (chooses (fin 0) _ [ pure ] (0, omega))) refl (is_in n it)
+      (moves (choses (fin 0) _ [ pure ] (0, omega))) refl (is_in n it)
 
 -- ## The run
 
@@ -275,7 +275,7 @@ abbrev turn_at :
     (time : ℕ) → Turn (whose_turn (phase_at time)) (phase_at (suc time)) (state_at time).0
 turn_at time = next_turn (phase_at time) (state_at time).1
 
-abbrev the_run : Run with_loop.program
+abbrev the_run : Run with_lop.program
 the_run = record { state = λ time. (state_at time).0; step = λ time. (turn_at time).step }
 
 polls_again : (now : ℕ) → (later : ℕ) × now ≤ later × (phase_at later ≡ b_polls)
@@ -319,12 +319,12 @@ still_running = record {
   ledger = record { asked = λ _. 0; refused_maps = λ _. 0; refused_threads = 0 };
 }
 
-looks_busy : {phase : Phase} {state : State} (earlier : Resource → ℕ)
+loks_busy : {phase : Phase} {state : State} (earlier : Resource → ℕ)
     → IsIn phase state
     → Shows state running []
-      × MayAsk with_loop.config state earlier (λ _. 0)
+      × MayAsk with_lop.config state earlier (λ _. 0)
       × ([] ≡ trace_of state)
-looks_busy {phase} _ (is_in n {world} it) =
+loks_busy {phase} _ (is_in n {world} it) =
     (subst⁻¹ (λ trace. Shows (running (threads_in phase n) world) running (calls_in trace))
         (is_calm it).1 is_running,
       λ _. omega, (is_calm it).1)
@@ -352,9 +352,9 @@ starving_is_allowed hangs = ∣ record {
   never_stops = λ target. (target, omega);
   explains = λ time.
       let (shows, may_ask, is_silent) =
-        looks_busy (usage with_loop.config the_run time) (state_at time).1 in
+        loks_busy (usage with_lop.config the_run time) (state_at time).1 in
       (shows, may_ask, λ has_size. omega only (ap (refusals_in has_size λ _. false) is_silent),
         λ most.
           omega only
-            (ap (refusals_in (at_most most) (takes_at_most with_loop.config most)) is_silent));
+            (ap (refusals_in (at_most most) (takes_at_most with_lop.config most)) is_silent));
 } ∣₁

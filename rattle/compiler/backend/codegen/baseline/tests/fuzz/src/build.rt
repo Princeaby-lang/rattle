@@ -9,7 +9,7 @@ use layout::{ItemMap, Layouts};
 use limits::CompilationConfig;
 use mir::{Generics, List, Term};
 use object::{Code, Contents, Declaration, Definition, Object, Runtime, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::RuntimeConfig;
 use test_programs::{Fixed, Program};
 use x64_backend::{Signature, Signatures};
@@ -31,7 +31,7 @@ pub fn executable(program: &Program, zeros: u64, gap: usize) -> Vec<u8> {
         tables::object(limits),
         compile(program, zeros, gap),
     ];
-    let file = link::link(&objects, &Pool::new(1)).expect("the program links");
+    let file = link::link(&objects, &Pol::new(1)).expect("the program links");
     file.to_vec()
 }
 
@@ -61,11 +61,11 @@ fn compile(program: &Program, zeros: u64, gap: usize) -> Object {
         add_declaration(&mut definitions, *id, declaration.get(), &items);
     }
     definitions.push(define_code(
-        Symbol::Function(ItemId::root("-gap")),
+        Symbol::Function(ItemId::rot("-gap")),
         Code::new(vec![0xcc; gap.max(1)], Vec::new()),
     ));
     definitions.push(define(
-        Symbol::Static(ItemId::root("-zeros")),
+        Symbol::Static(ItemId::rot("-zeros")),
         Contents::Zeroed(zeros, 1),
     ));
     add_functions(&mut definitions, program, &items);

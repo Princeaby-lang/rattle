@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Linking a crate that maps pages, makes system calls, or uses threads or thread locals. Its proof
+-- Linking a crate that maps pages, makes system calls, or uses threads or thread locals. Its prof
 -- names only the ones that it needs, but for brevity its theorem here requires all four.
 
 mod Hosted {𝓁} where
@@ -9,7 +9,7 @@ from Prim.Native.String use String
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Exports
 from RattleContracts.Main {𝓁} use Executable, InExecutable
-from RattleContracts.Proofs.Exports {𝓁} use ToProve
+from RattleContracts.Profs.Exports {𝓁} use ToProve
 from RattleContracts.Theorem {𝓁} use
     Linkable, Seeing, SeesEach, apart_on, apart_with_statics, without_permissions
 from RattleContractsTests.Support.Targets use Chip, target_of, with_features
@@ -17,7 +17,7 @@ from RattleDenotation.Platform use SystemCall
 from RattleLanguage.Types use Declarations
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_machine
 from RattleOwnership.Values use HasThreadLocals
-from RattleSep.Adequate.Pool {𝓁} use guarantee
+from RattleSep.Adequate.Pol {𝓁} use guarantee
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Statements.Features use HasMapping, HasSystemCalls, HasThreads
 from RattleSpecs.Ambient {𝓁} use Globals, HasGlobals
@@ -35,8 +35,8 @@ pub record IsHosted (D : Declarations) : Type 0 where
 abbrev pub Requirement : Type (𝓁 + 1)
 Requirement = Declarations → Globals → Guarantee {𝓁} → (String → Option SystemCall) → Type 0
 
-abbrev pub HostedProof : Requirement → List Exports → Crate → Type (𝓁 + 2)
-HostedProof Requires uses c =
+abbrev pub HostedProf : Requirement → List Exports → Crate → Type (𝓁 + 2)
+HostedProf Requires uses c =
     (R : Resources) (S : Setting ⦃R = R⦄)
     → IsHosted S.declarations
     → (runtime : HasRuntime ⦃R = R⦄ ⦃S = S⦄)
@@ -76,12 +76,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub hosted_on : (Requires : Requirement) (G : HasGlobals)
         → Requires S.declarations G.globals (without_permissions guarantee) S.machine.system_calls
         → SeesEach uses
-        → HostedProof Requires uses c
+        → HostedProf Requires uses c
         → Linkable c
-    hosted_on Requires G met sees proof =
+    hosted_on Requires G met sees prof =
         apart_on (λ D globals g calls. IsHosted D × Requires D globals g calls) G (os, met) sees
           λ resources setting runtime given.
-            proof resources setting given.0.0 runtime (given.0.1, tt)
+            prof resources setting given.0.0 runtime (given.0.1, tt)
 
     pub hosted_with_statics :
         (Requires : Declarations
@@ -101,28 +101,28 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               × Unit {𝓁 + 1}
             → Seeing ⦃R = R⦄ ⦃S = S⦄ uses (ToProve ⦃R = R⦄ ⦃S = S⦄ c))
         → Linkable c
-    hosted_with_statics Requires G met sees proof =
+    hosted_with_statics Requires G met sees prof =
         apart_with_statics (λ D globals g calls. IsHosted D × Requires D globals g calls) G
           (os, met) sees
           λ resources setting runtime given.
-            proof resources setting given.0.0 runtime (given.0.1, tt)
+            prof resources setting given.0.0 runtime (given.0.1, tt)
 
     pub hosted_if : (Requires : Declarations → Globals → Guarantee {𝓁} → Type 0) (G : HasGlobals)
         → Requires S.declarations G.globals (without_permissions guarantee)
         → SeesEach uses
-        → HostedProof (λ D globals g _. Requires D globals g) uses c
+        → HostedProf (λ D globals g _. Requires D globals g) uses c
         → Linkable c
     hosted_if Requires = hosted_on λ D globals g _. Requires D globals g
 
     pub hosted_where : (Supports : Declarations → Type 0)
         → Supports S.declarations
         → SeesEach uses
-        → HostedProof (λ D _ _ _. Supports D) uses c
+        → HostedProf (λ D _ _ _. Supports D) uses c
         → Linkable c
-    hosted_where Supports met sees proof runtime =
-        hosted_on (λ D _ _ _. Supports D) runtime.globals met sees proof runtime
+    hosted_where Supports met sees prof runtime =
+        hosted_on (λ D _ _ _. Supports D) runtime.globals met sees prof runtime
 
     pub hosted : SeesEach uses → HostedFromExports uses c → Linkable c
-    hosted sees proof =
+    hosted sees prof =
         hosted_where (λ _. Unit {0}) tt sees
-          λ resources setting has runtime _. proof resources setting has runtime
+          λ resources setting has runtime _. prof resources setting has runtime

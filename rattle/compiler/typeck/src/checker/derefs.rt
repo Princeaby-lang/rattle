@@ -21,7 +21,7 @@ pub(super) struct Derefs {
     /// reordered arguments may take very long to.
     growing: u32,
     /// The type at the last step whose count is a power of two. The gaps between those double, so a
-    /// chain that goes in a circle soon comes back to its mark.
+    /// chain that goes in a circle son comes back to its mark.
     mark: Option<Ty>,
 }
 
@@ -37,7 +37,7 @@ impl Derefs {
     }
 
     /// Adds a step from this type.
-    fn add(&mut self, cx: &Context<'_>, from: Ty, may_grow: bool) -> Result<(), Error>
+    fn add(&mut self, cx: &Context<'_>, from: Ty, may_grow: bol) -> Result<(), Error>
         requires { HasAnyTy cx.now self.old.mark × HasTy cx.now from }
         ensures { HasAnyTy cx.now self.new.mark × IfErr result (HasError cx.now) }
     {
@@ -87,7 +87,7 @@ impl Checker<'_> {
 
     /// Whether dereferencing a `from`, once or more, may give this type. It only asks, so no impl on the way
     /// decides a type. An endless chain counts, and is an error where it is used.
-    pub(super) fn derefs_to(&mut self, mut from: Ty, target: Ty) -> bool
+    pub(super) fn derefs_to(&mut self, mut from: Ty, target: Ty) -> bol
         requires { HasTy self.old.cx from × HasTy self.old.cx target }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -123,7 +123,7 @@ impl Checker<'_> {
         self.cx.possible_part(trait_id, index, ty)
     }
 
-    fn has_new_child(&self, ty: Ty, from: Ty) -> bool
+    fn has_new_child(&self, ty: Ty, from: Ty) -> bol
         requires { HasTy self.now.cx ty × HasTy self.now.cx from }
     {
         for &child in self.cx.children(ty) {
@@ -135,7 +135,7 @@ impl Checker<'_> {
     }
 
     /// Steps to a child aren't counted, since a type is finite.
-    fn is_child(&self, ty: Ty, of: Ty) -> bool
+    fn is_child(&self, ty: Ty, of: Ty) -> bol
         requires { HasTy self.now.cx ty × HasTy self.now.cx of }
     {
         let found = self.cx.resolve(ty);

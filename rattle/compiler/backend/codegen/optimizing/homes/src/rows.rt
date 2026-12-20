@@ -47,40 +47,40 @@ pub(crate) struct Uses {
     /// How often wide moves would copy it out of memory.
     pub(crate) copied: u64,
     /// Some statement would store its scalars one by one.
-    pub(crate) is_built: bool,
+    pub(crate) is_built: bol,
     /// A callee wrote it, last after calls of this weight.
-    pub(crate) is_filled: bool,
+    pub(crate) is_filled: bol,
     pub(crate) calls_before: u64,
     /// How many of its writes the next statement stores.
     pub(crate) relayed: usize,
     /// How many of its writes are from fields, or are stored next.
     pub(crate) built_or_relayed: usize,
     /// Some write builds it inside the value that the next statement builds.
-    pub(crate) is_wrapped: bool,
+    pub(crate) is_wrapped: bol,
     /// Each write from fields leaves some piece unset.
-    pub(crate) is_sparse: bool,
+    pub(crate) is_sparse: bol,
     /// A large local is a field of it.
-    pub(crate) has_large_field: bool,
+    pub(crate) has_large_field: bol,
     /// Code writes its scalars one by one.
-    pub(crate) is_parted: bool,
+    pub(crate) is_parted: bol,
     /// Only registers will do, if it fits them, and it shares nothing.
-    pub(crate) is_pinned: bool,
+    pub(crate) is_pinned: bol,
     /// How many of its writes load it, and whether some use needs it in the frame.
     pub(crate) loads: usize,
-    pub(crate) is_wanted: bool,
+    pub(crate) is_wanted: bol,
 }
 
 #[derive(Drop)]
 pub(crate) struct Row {
     pub(crate) cut: Cut,
     pub(crate) form: Form,
-    pub(crate) is_parameter: bool,
+    pub(crate) is_parameter: bol,
     /// It stands for the storage that the local points to.
-    pub(crate) is_storage: bool,
+    pub(crate) is_storage: bol,
     /// It has the bytes of storage, which starts at these points.
-    pub(crate) is_spare: bool,
+    pub(crate) is_spare: bol,
     /// Stores of less than a word fill this spare, so words would have to be put together.
-    pub(crate) is_narrow: bool,
+    pub(crate) is_narrow: bol,
     pub(crate) opens: Vec<Mention>,
     pub(crate) uses: Uses,
     pub(crate) reads: Vec<Mention>,
@@ -115,7 +115,7 @@ pub(crate) struct Link {
     /// What the copy costs from memory to memory, by weight.
     pub(crate) copy: u64,
     /// Its ends were in memory, but not in line.
-    pub(crate) is_missed: bool,
+    pub(crate) is_missed: bol,
 }
 
 impl Link {
@@ -181,12 +181,12 @@ impl Row {
         }
     }
 
-    pub(crate) fn is_large(&self) -> bool {
+    pub(crate) fn is_large(&self) -> bol {
         self.cut.size > LARGEST_PAIR
     }
 
     /// Whether both registers and memory could hold it.
-    pub(crate) fn has_choice(&self) -> bool {
+    pub(crate) fn has_choice(&self) -> bol {
         let fits = self.cut.size <= LARGEST_IN_REGISTERS || self.is_opened();
         let is_free = !(self.is_storage || self.is_spare || self.is_narrow || self.uses.is_pinned);
         let is_placed = self.form == Form::Relay || self.form == Form::Lent;
@@ -195,13 +195,13 @@ impl Row {
 
     /// Whether it only comes from memory and is read in small parts. Then the words that nothing
     /// reads are not loaded.
-    fn is_opened(&self) -> bool {
+    fn is_opened(&self) -> bol {
         let uses = &self.uses;
         self.cut.size <= LARGEST_OPENED && uses.read_whole == 0 && uses.written == uses.loaded
     }
 
     /// Whether only stores of what was just written read it, and registers wouldn't do as well.
-    pub(crate) fn suits_relay(&self) -> bool {
+    pub(crate) fn suits_relay(&self) -> bol {
         let uses = &self.uses;
         let is_sparse = uses.is_built && uses.is_sparse && uses.loaded == 0;
         let pays = self.cut.size > LARGEST_IN_REGISTERS || uses.has_large_field || is_sparse;
@@ -209,16 +209,16 @@ impl Row {
         uses.relayed > 0 && is_all && pays && !self.cut.is_vector
     }
 
-    pub(crate) fn may_share(&self) -> bool {
+    pub(crate) fn may_share(&self) -> bol {
         self.form == Form::Memory && !self.uses.is_pinned
     }
 
-    pub(crate) fn is_live(&self, point: u64) -> bool {
+    pub(crate) fn is_live(&self, point: u64) -> bol {
         self.live.partition_point(|&bound| bound <= point) % 2 == 1
     }
 
     /// A callee may write up to a whole word.
-    pub(crate) fn room(&self) -> u64 {
+    pub(crate) fn rom(&self) -> u64 {
         words(self.cut.size).saturating_mul(8)
     }
 }

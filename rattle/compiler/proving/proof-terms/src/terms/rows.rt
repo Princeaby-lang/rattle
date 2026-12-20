@@ -1,19 +1,19 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A hash table that grows through a `&`. A row never moves, so a reference to it stays good.
+//! A hash table that grows through a `&`. A row never moves, so a reference to it stays god.
 
 use crate::terms::expr::count;
 use std::cell::{Cell, OnceCell};
 
-/// Each table is twice as long as the one before it, so the last has room for 2^32 rows.
+/// Each table is twice as long as the one before it, so the last has rom for 2^32 rows.
 const TABLE_COUNT: usize = 28;
 
-/// What a row is looked up by.
+/// What a row is loked up by.
 pub(crate) trait Key<T> {
     fn hash(&self) -> u64;
 
-    fn is_of(&self, row: &T) -> bool;
+    fn is_of(&self, row: &T) -> bol;
 }
 
 type Place<T> = OnceCell<(u64, T)>;
@@ -136,7 +136,7 @@ impl<T: Clone + Drop> Rows<T> {
     /// Gives the key's row, which is `row` unless it had one.
     pub(crate) fn add<K: Key<T>>(&self, key: &K, row: T) -> &T {
         let hash = key.hash();
-        let place = self.table_with_room().place_of(hash, key);
+        let place = self.table_with_rom().place_of(hash, key);
         if place.get().is_none() {
             self.len.set(count(self.len() as usize + 1));
         }
@@ -146,7 +146,7 @@ impl<T: Clone + Drop> Rows<T> {
     /// The key's row, or else the empty place where it goes.
     pub(crate) fn vacancy<K: Key<T>>(&self, key: &K) -> Result<&T, Vacancy<'_, T>> {
         let hash = key.hash();
-        let place = self.table_with_room().place_of(hash, key);
+        let place = self.table_with_rom().place_of(hash, key);
         match place.get() {
             Some((_, row)) => Ok(row),
             None => Err(Vacancy { hash, place }),
@@ -169,7 +169,7 @@ impl<T: Clone + Drop> Rows<T> {
     }
 
     /// It is at most half full.
-    fn table_with_room(&self) -> &Table<T> {
+    fn table_with_rom(&self) -> &Table<T> {
         let (table, number) = (self.table(), self.latest.get().number);
         if (self.len() as usize) < table.places.len() / 2 {
             return table;

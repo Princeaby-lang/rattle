@@ -4,19 +4,19 @@
 use antt_terms::Globals;
 use antt_terms::trust::TrustedAdmission;
 use antt_text::Session;
-use antt_text::door::{Door, Kernel, client::Client, two::Two};
+use antt_text::dor::{Dor, Kernel, client::Client, two::Two};
 
 /// A kernel with one answer for all.
 struct Says(&'static [u8]);
 
 impl Kernel for Says {
-    fn connect(&self) -> Box<dyn Door> {
+    fn connect(&self) -> Box<dyn Dor> {
         Box::new(Says(self.0))
     }
 }
 
-impl Door for Says {
-    fn exchange(&mut self, _: &[u8], _: usize, answer: &mut Vec<u8>) -> bool {
+impl Dor for Says {
+    fn exchange(&mut self, _: &[u8], _: usize, answer: &mut Vec<u8>) -> bol {
         answer.extend(self.0);
         true
     }
@@ -28,7 +28,7 @@ const NO: &[u8] = &[2, 1, b'X', 0, 7, 0, 0];
 const LIMIT: &[u8] = &[3, 2, 0, 7, 7, 0, 7, 0, 0];
 
 /// Whether a definition is admitted and a written judgment stands, and what was seconded, if the first kernel says yes.
-fn under(second: &'static [u8], compared: bool) -> ([bool; 2], Option<[u64; 2]>) {
+fn under(second: &'static [u8], compared: bol) -> ([bol; 2], Option<[u64; 2]>) {
     antt_terms::with_large_stack(move |stack| {
         let [first, second] = [YES, second].map(|it| Client::of(Box::new(Says(it))));
         let two = match compared {

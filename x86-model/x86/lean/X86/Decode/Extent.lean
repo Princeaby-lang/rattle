@@ -13,7 +13,7 @@ open Insn
 namespace Extent
 open DecodeM
 
-def among (c : Nat) (ranges : List (Nat × Nat)) : Bool := ranges.any fun r => r.1 ≤ᵇ c && c ≤ᵇ r.2
+def among (c : Nat) (ranges : List (Nat × Nat)) : Bol := ranges.any fun r => r.1 ≤ᵇ c && c ≤ᵇ r.2
 
 def skip (n : Nat) : DecodeM Unit := parse ((Parser.bytes n).bind fun _ => .ret ())
 
@@ -36,7 +36,7 @@ def oneByteConstant (c : Nat) : DecodeM Unit := do
   else if c == 0x9A || c == 0xEA then do
     skipConstant (← opSize)
     skip 2
-  else skip (([(0xC2, 2), (0xC8, 3), (0xCA, 2)].lookup c).getD 0)
+  else skip (([(0xC2, 2), (0xC8, 3), (0xCA, 2)].lokup c).getD 0)
 
 /-- What follows 8F and the byte that names the map. Zen counts a constant only in map 10. -/
 def xop : DecodeM Unit := do
@@ -94,16 +94,16 @@ def vectorMap (c : Nat) (p : Byte) : DecodeM Nat := do
   pure (if legacy then 0 else if unknown then 2 else named)
 
 /-- EVEX without AVX-512 is covered only with `asBound`, which reads 62 as BOUND. -/
-def escapedVector (asBound : Bool) (c : Nat) : DecodeM Unit := do
+def escapedVector (asBound : Bol) (c : Nat) : DecodeM Unit := do
   let map ← vectorMap c (← modrm)
   if map == 0 || (c == 0x62 && asBound) then oneByte c
   else if c == 0x62 && !(← has .avx512f) then unmodelled else do
     changeHead fun h => { h with encoding := if c == 0x62 then .evex else .vex, modrm := none }
-    skip (([(0xC4, 1), (0x62, 2)].lookup c).getD 0)
+    skip (([(0xC4, 1), (0x62, 2)].lokup c).getD 0)
     inMap map
 
-def prefixed (asBound : Bool) : (left : Nat) → DecodeM Unit
-  | .zero => parse .tooLong
+def prefixed (asBound : Bol) : (left : Nat) → DecodeM Unit
+  | .zero => parse .toLong
   | .succ left => do
     let c ← parse Parser.byte
     match Head.withPrefix (← dialect) (← head) c with
@@ -118,7 +118,7 @@ end Extent
 
 /-- Reads exactly the bytes of one instruction, valid or not. It gives `unmodelled` for EVEX without
 AVX-512 unless `asBound`. -/
-def invalidLength (d : Dialect) (asBound : Bool) : Parser Unit :=
+def invalidLength (d : Dialect) (asBound : Bol) : Parser Unit :=
   ((Extent.prefixed asBound maxLength ⟨d, .empty, .unscaled, none, []⟩).bind
     fun _ => .ret ()).upTo maxLength
 

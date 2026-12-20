@@ -37,5 +37,5 @@ grep -q 'passes its trial' "$TEST_TMPDIR/log"
 test -n "$(ls "$RATTLE_DEV_STATE/theorem.cache")"
 fails 'a body that breaks its contract' 's/^    1$/    2/' '`one` has goals'
 passes 'that edit undone' ''
-fails "a contract that breaks its caller's proof" '5s/≡ 1/≡ 2/; s/^    1$/    2/' '`same` has goals'
+fails "a contract that breaks its caller's prof" '5s/≡ 1/≡ 2/; s/^    1$/    2/' '`same` has goals'
 passes 'a new function' '$a pub fn added() {}'

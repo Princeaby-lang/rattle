@@ -20,7 +20,7 @@ use RattleLanguage.Syntax as Mir
 from RattleSpecializer.Meaning use AreAmong, Each
 from RattleTables.Table use IsIn
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], reverse, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -71,7 +71,7 @@ pub record ReadsLate (old new : Watch) (s : Mir.Statement) : Type 0 where
       → is_late s ≡ true
       → all (is_assigned (is_flagged old.sure.marks)) (operands_in s) ≡ true
 
-pub record Walks (old new : Watch) (body : Mir.Body) (is_safe : Bool) : Type 0 where
+pub record Walks (old new : Watch) (body : Mir.Body) (is_safe : Bol) : Type 0 where
   pub keeps : Keeps old.sure new.sure
   pub targets : new.targets ≡ []
   pub finds : (base : Assigned)
@@ -87,7 +87,7 @@ HasCome old body now rest = Watches old now λ around before middle.
     → Assigns everything around middle rest after
     → Assigns everything around before body after
 
-pub record IsOpened (old now : Watch) (is_reached : Bool) : Type 0 where
+pub record IsOpened (old now : Watch) (is_reached : Bol) : Type 0 where
   pub join : Join
   pub targets : now.targets ≡ old.targets ++ [ join ]
   pub start : join.start ≡ length old.sure.trail
@@ -118,7 +118,7 @@ mod _ (old : Watch) (s : Mir.Statement) (now : Watch) where
   IsAwaited inner Awaited.Storage =
       IsReady now × ((new : Watch) → WatchesBody now new inner → WatchesIn old new s)
   IsAwaited inner Awaited.Block = (s ≡ Mir.block inner) × IsOpened old now false
-  IsAwaited inner Awaited.Loop = (s ≡ Mir.loop inner) × IsOpened old now true
+  IsAwaited inner Awaited.Lop = (s ≡ Mir.lop inner) × IsOpened old now true
   IsAwaited inner (Awaited.Arm it) =
       (keys : List ℕ) × HasLeft it.join (Mir.arm keys inner (arms_with body_of it.keyed it.last))
   IsAwaited inner (Awaited.LastArm join) = HasLeft join (Mir.otherwise inner)

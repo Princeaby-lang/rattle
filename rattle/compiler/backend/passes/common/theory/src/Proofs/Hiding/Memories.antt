@@ -10,7 +10,7 @@ from RattleLanguage.MemoryOp use
     MemoryAnswer, MemoryOp, allocate_stack, expose, find_exposed, find_static, free_stack,
     free_thread_local, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, any
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Value use BlockId, Byte, Pointer, byte, no_provenance, to_block, uninit
 from RattleMemory.Memory use
@@ -19,20 +19,20 @@ from RattleMemory.Memory use
     perform_memory, pointer_into, stack, static, store_bytes
 from RattleMemory.Result use
     Result, assume, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use Reply, memory_reply, no_reply, pointer_reply
-from RattleMirOptimizer.Proofs.Hiding.Between use reads_alike
-from RattleMirOptimizer.Proofs.Hiding.Extending use same_or_not
-from RattleMirOptimizer.Proofs.Hiding.Known use bytes_within, overwrite_is_known, with_block
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use Reply, memory_reply, no_reply, pointer_reply
+from RattleMirOptimizer.Profs.Hiding.Between use reads_alike
+from RattleMirOptimizer.Profs.Hiding.Extending use same_or_not
+from RattleMirOptimizer.Profs.Hiding.Known use bytes_within, overwrite_is_known, with_block
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Held, IsWithin, Known, KnowsBytes, KnowsMemoryOp, KnowsPointer, KnowsProvenance,
     KnowsReply, ends_storage, read_private
-from RattleMirOptimizer.Proofs.Lists use
+from RattleMirOptimizer.Profs.Lists use
     found_below, found_in_set, found_in_snoc, set_keeps_length, snoc_length
-from RattleMirOptimizer.Proofs.Programs.Histories use
+from RattleMirOptimizer.Profs.Programs.Histories use
     Mirrors, both_done, last_element, mirrors_after, mirrors_assume, mirrors_bind, source_undefined
-from native.Bool use eqb, eqb-eq-true_iff, ltb
+from native.Bol use eqb, eqb-eq-true_iff, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -115,7 +115,7 @@ mod _ {A : Type 0} {P : A → Type 0} where
   after_check undefined _ = record { out = tt }
   after_check impossible _ = record { out = tt }
 
-  pub either_done : (b : Bool) (a : A) {r : Result A}
+  pub either_done : (b : Bol) (a : A) {r : Result A}
       → (b ≡ true → P a)
       → (b ≡ false → IfDone P r)
       → IfDone P (cond b (done a) r)
@@ -332,7 +332,7 @@ mod _ {known : Known} {target source : Memory} (same : SameButPrivate known targ
       by_lists _ _ never _ = absurd (omega only never)
 
   -- A search that ignores contents, and finds no private block.
-  pub same_find : (test : Block → Bool)
+  pub same_find : (test : Block → Bol)
       → ((b : Block) (contents : ℕ → Byte) → test (record b { contents = contents }) ≡ test b)
       → ((b : Block) → is_stack b.kind ≡ true → b.exposed ≡ false → test b ≡ false)
       → (find_block test 0 target ≡ find_block test 0 source)
@@ -341,7 +341,7 @@ mod _ {known : Known} {target source : Memory} (same : SameButPrivate known targ
       by_lists 0 target source same.same_count
         λ id a b p q. subst (λ n. Pair known n a b) omega (same.each id a b p q)
     where
-      by_test : (first : ℕ) (x y : Block) (a b : Option (BlockId × Block)) (found has : Bool)
+      by_test : (first : ℕ) (x y : Block) (a b : Option (BlockId × Block)) (found has : Bol)
           → Pair known first x y
           → test y ≡ found
           → known.has first ≡ has
@@ -405,7 +405,7 @@ mod _ (chip : Target) {known : Known} {target source : Memory}
         λ _ _ it. both_done _ _ (refl, known, λ _ p. p, λ _ _. refl, tt, it.0, it.1)
 
   -- Both change one block in a way that leaves its kind, its exposure and its contents alone.
-  marking : (id : BlockId) (old : Block) (contents : ℕ → Byte) (holes : List Range) (live : Bool)
+  marking : (id : BlockId) (old : Block) (contents : ℕ → Byte) (holes : List Range) (live : Bol)
       → Found same id (record old { contents = contents }) old
       → Changed
           (set target id (record old { contents = contents; holes = holes; live = live }))
@@ -468,14 +468,14 @@ mod _ (chip : Target) {known : Known} {target source : Memory}
         both_check _ λ _. both_done _ _ (marking id old contents old.holes false found))
   ending _ _ never = absurd (false≢true never)
 
-  by_test : {C D : Type 0} {Q : C → D → Type 0} (b : Bool) {r s : Result C} {r' s' : Result D}
+  by_test : {C D : Type 0} {Q : C → D → Type 0} (b : Bol) {r s : Result C} {r' s' : Result D}
       → Mirrors Q r r'
       → Mirrors Q s s'
       → Mirrors Q (cond b r s) (cond b r' s')
   by_test true h _ = h
   by_test false _ h = h
 
-  by_case : {C D : Type 0} {Q : C → D → Type 0} (b : Bool) {r s : Result C} {r' s' : Result D}
+  by_case : {C D : Type 0} {Q : C → D → Type 0} (b : Bol) {r s : Result C} {r' s' : Result D}
       → (b ≡ true → Mirrors Q r r')
       → Mirrors Q s s'
       → Mirrors Q (cond b r s) (cond b r' s')

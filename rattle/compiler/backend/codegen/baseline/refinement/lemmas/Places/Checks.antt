@@ -12,18 +12,18 @@ from RattleLanguage.Layout.Scalars use if_outside, in_niche, int_layout
 use RattleLanguage.Layout.Shapes as Semantics
 from RattleLanguage.Layout.Shapes use Field, Shape, decode_fields, encode_fields, is_number
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Bytes use overwrite_inside, overwrite_outside, read_written_number
-from RattleLanguage.Proofs.Layout use GoodShape, covered_outside, read_at_zero
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Checks use all_clear_of, is_recognized, same_range
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Bytes use overwrite_inside, overwrite_outside, read_written_number
+from RattleLanguage.Profs.Layout use GodShape, covered_outside, read_at_zero
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Checks use all_clear_of, is_recognized, same_range
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, u8
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Value use
     Values, eqb_IntTy, fits, int, next_value, no_provenance, no_values, to_bits, width
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, not, true, ◌&&◌
+from std.Bol use Bol, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -67,24 +67,24 @@ pub record HasTag (shape : Shape) (variant : ℕ) (fields : List Field) (n : ℕ
   pub is_not_untagged : not (is_number variant shape.untagged) ≡ true
   pub is_clear : all_clear_of shape.tag fields ≡ true
 
-first_four : (a b c d e f : Bool)
+first_four : (a b c d e f : Bol)
     → a && b && c && d && e && f ≡ true
     → (a ≡ true) × (b ≡ true) × (c ≡ true) × (d ≡ true)
 first_four _ _ _ _ _ _ all_hold = grind_qf only all_hold
 
 pub has_its_tag : (shape : Shape)
-    → GoodShape x86_64 shape
+    → GodShape x86_64 shape
     → (variant n : ℕ) (fields : List Field) → get_elem? shape.variants variant ≡ some fields
     → Semantics.tag_of_variant shape variant ≡ some n
     → HasTag shape variant fields n
-has_its_tag shape good variant n fields has_fields is_tagged =
+has_its_tag shape god variant n fields has_fields is_tagged =
     let (is_small, comes_back, is_not_untagged, is_clear) =
       first_four (ltb n (256 ^ shape.tag.size))
         (is_number variant (Semantics.variant_of_tag shape n))
         (not (is_number variant shape.untagged)) (all_clear_of shape.tag fields)
         (same_range shape.tag shape.niche.bytes) (not (in_niche shape.niche n))
         (subst (λ found. is_recognized shape variant fields found ≡ true) is_tagged
-          (good.variant variant fields has_fields).recognized) in
+          (god.variant variant fields has_fields).recognized) in
     record {
       is_small = is_small;
       comes_back = comes_back;
@@ -142,7 +142,7 @@ mod _ (ty : IntTy) where
           (has_bits
             ∙ ap some (sym (to_bits-from_bits ty bits (omega only (is_small, same_modulus ty))))))
 
-  mod _ (shape : Shape) (good : GoodShape x86_64 shape)
+  mod _ (shape : Shape) (god : GodShape x86_64 shape)
       (has_variants : shape.variants ≡ [ [ only_field ] ]) (has_size : shape.size ≡ width ty / 8)
       (numbers : Range) where
     abbrev outside : Bytes → Option Bytes
@@ -176,7 +176,7 @@ mod _ (ty : IntTy) where
               (covered_outside x86_64 shape.tag [ only_field ] (0 + i)
                 (subst (λ it. all_clear_of shape.tag it ≡ true)
                   (is_the_field variant fields has_fields)
-                  (has_its_tag shape good variant n fields has_fields is_tagged).is_clear)
+                  (has_its_tag shape god variant n fields has_fields is_tagged).is_clear)
                 (inl (grind_qf only is_early)))
 
     passes_again : (variant : ℕ) (fields : List Field) (values : Values) (bytes result : Bytes)
@@ -185,7 +185,7 @@ mod _ (ty : IntTy) where
         → outside bytes ≡ some result
         → AlwaysPasses shape outside variant fields values
     passes_again variant fields values bytes _ has_fields spells passes nans own gives =
-        let is_allowed : ℕ → Bool =
+        let is_allowed : ℕ → Bol =
           λ n. not (in_niche (record { bytes = range 0 (width ty / 8); numbers = numbers }) n) in
         let holds =
           (only_if_found (is_allowed (first_bits ty values)) bytes

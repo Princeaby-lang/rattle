@@ -27,7 +27,7 @@ grep -o 'https://.*' "$here/sources.txt" | while read -r url; do
 done
 
 # The rest needs no network.
-export PATH=$PWD/tools/bin:$PATH
+export PATH=$PWD/tols/bin:$PATH
 step() { echo "$(date +%T) $1"; ${RUN_UNDER:-} "$here/$1"; }
 for name in unpack.sh corpus.js build.sh; do
   [ -f $name.done ] || step $name

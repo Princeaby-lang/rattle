@@ -23,16 +23,16 @@ pub struct TestBelow {
     pub krate: Name,
     pub name: Name,
     /// Whether it has `io` clauses.
-    pub has_io: bool,
+    pub has_io: bol,
 }
 
-/// What a build chooses for one crate.
+/// What a build choses for one crate.
 #[derive(Clone, Drop)]
 pub struct Configuration {
     pub tests: Tests,
     /// Each value for which `feature = ".."` holds.
     pub features: Vec<String>,
-    pub has_debug_assertions: bool,
+    pub has_debug_assertions: bol,
     /// The year of the edition that its `.rs` files are written for.
     pub edition: u16,
     /// What `env!` finds: each name, with its value.
@@ -55,7 +55,7 @@ impl Configuration {
     }
 
     /// Whether some temporaries are dropped later.
-    pub fn has_late_temporaries(&self) -> bool {
+    pub fn has_late_temporaries(&self) -> bol {
         self.edition < 2024
     }
 
@@ -70,7 +70,7 @@ impl Configuration {
         found
     }
 
-    fn has_feature(&self, name: &str) -> bool {
+    fn has_feature(&self, name: &str) -> bol {
         for feature in &self.features {
             if feature.as_str() == name {
                 return true;
@@ -85,12 +85,12 @@ impl Configuration {
 pub struct Conditions<'a> {
     pub configuration: &'a Configuration,
     /// Whether the file can't have antt. Otherwise the only condition is `test`, on an item.
-    pub allows_any: bool,
+    pub allows_any: bol,
 }
 
 impl Conditions<'_> {
     /// Whether the condition in these tokens holds.
-    pub(crate) fn holds(self, tokens: &Tokens, first: usize, after: usize) -> Result<bool, Error> {
+    pub(crate) fn holds(self, tokens: &Tokens, first: usize, after: usize) -> Result<bol, Error> {
         let mut words = Words::new(tokens, first, after);
         if !self.allows_any && !(words.list.len() == 1 && words.peek() == "test") {
             return Err(Error::OtherCondition);
@@ -119,12 +119,12 @@ impl Conditions<'_> {
     }
 
     /// A file that can have antt always has them.
-    pub(crate) fn has_debug_assertions(self) -> bool {
+    pub(crate) fn has_debug_assertions(self) -> bol {
         self.configuration.has_debug_assertions || !self.allows_any
     }
 
     /// Whether `name` or `name = "value"` is set.
-    fn option(self, name: &str, words: &mut Words<'_>) -> Result<bool, Error> {
+    fn option(self, name: &str, words: &mut Words<'_>) -> Result<bol, Error> {
         if !is_name(name) {
             return Err(Error::MalformedCondition);
         }
@@ -140,7 +140,7 @@ impl Conditions<'_> {
     }
 }
 
-fn has_value(configuration: &Configuration, name: &str, value: &str) -> bool {
+fn has_value(configuration: &Configuration, name: &str, value: &str) -> bol {
     match name {
         "feature" => configuration.has_feature(value),
         "panic" => value == "abort",
@@ -156,7 +156,7 @@ fn has_value(configuration: &Configuration, name: &str, value: &str) -> bool {
     }
 }
 
-fn is_name(word: &str) -> bool {
+fn is_name(word: &str) -> bol {
     for &byte in word.as_bytes() {
         if !starts_word(byte) && !byte.is_ascii_digit() {
             return false;
@@ -202,7 +202,7 @@ impl<'a> Words<'a> {
         self.list.pop().unwrap_or("")
     }
 
-    fn eat(&mut self, word: &str) -> bool {
+    fn eat(&mut self, word: &str) -> bol {
         self.peek() == word && self.list.pop().is_some()
     }
 
@@ -240,8 +240,8 @@ impl Combiner {
 struct Tally {
     combiner: Combiner,
     count: usize,
-    all_hold: bool,
-    any_holds: bool,
+    all_hold: bol,
+    any_holds: bol,
 }
 
 impl Tally {
@@ -254,7 +254,7 @@ impl Tally {
         }
     }
 
-    fn with(self, holds: bool) -> Self {
+    fn with(self, holds: bol) -> Self {
         Tally {
             combiner: self.combiner,
             count: self.count.saturating_add(1),
@@ -263,7 +263,7 @@ impl Tally {
         }
     }
 
-    fn value(self) -> Result<bool, Error> {
+    fn value(self) -> Result<bol, Error> {
         match self.combiner {
             Combiner::Not | Combiner::Only if self.count != 1 => Err(Error::MalformedCondition),
             Combiner::All | Combiner::Only => Ok(self.all_hold),

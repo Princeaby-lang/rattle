@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Searches that test eight bytes in each word, and loops that choose numbers.
+//! Searches that test eight bytes in each word, and lops that chose numbers.
 
 use crate::lines::{at, bin, branch, give, jump, load, local, open, set, store, words};
 use machine::{Size, Width};
@@ -14,7 +14,7 @@ const PLACE: Reg = Reg { id: 0 };
 pub const TOPS: u64 = 0x8080_8080_8080_8080;
 
 /// The bits of the mask that the word at `disp` has, or with `lacks` those that it lacks.
-fn flags(f: &mut Func, disp: i32, mask: u64, lacks: bool) -> Reg {
+fn flags(f: &mut Func, disp: i32, mask: u64, lacks: bol) -> Reg {
     let x = local(f);
     load(f, Width::W64, x, at(PLACE, disp));
     bin(f, BinOp::And, x, reg(x), imm(mask));
@@ -25,7 +25,7 @@ fn flags(f: &mut Func, disp: i32, mask: u64, lacks: bool) -> Reg {
 }
 
 /// The `Or` of the flags of two words, the second under `mask`.
-pub fn either(f: &mut Func, mask: u64, lacks: bool) {
+pub fn either(f: &mut Func, mask: u64, lacks: bol) {
     let entry = open(f, 1);
     let x = flags(f, 0, TOPS, lacks);
     let y = flags(f, 64, mask, lacks);
@@ -67,7 +67,7 @@ pub fn eight(f: &mut Func, apart: i32) {
 }
 
 /// The `Or` of the flags of so many neighboring words, one after another.
-pub fn in_turn(f: &mut Func, count: i32, lacks: bool) {
+pub fn in_turn(f: &mut Func, count: i32, lacks: bol) {
     let entry = open(f, 1);
     let sum = flags(f, 0, TOPS, lacks);
     for k in 1..count {
@@ -106,7 +106,7 @@ pub fn sum_of_choices(f: &mut Func) {
     give(f, after, reg(sum));
 }
 
-/// A loop that adds up the products of two rows of signed numbers of 16 bits, in 32 bits.
+/// A lop that adds up the products of two rows of signed numbers of 16 bits, in 32 bits.
 pub fn signed_products(f: &mut Func) {
     let entry = open(f, 2);
     let (n, sum, place, product) = (local(f), local(f), local(f), local(f));
@@ -175,7 +175,7 @@ pub fn signed_products(f: &mut Func) {
     give(f, after, reg(sum));
 }
 
-/// A loop with about `rows` lines in its body, that adds up what they leave.
+/// A lop with about `rows` lines in its body, that adds up what they leave.
 pub fn long_body(f: &mut Func, rows: u32) {
     let entry = open(f, 2);
     let (n, sum, place, x, y) = (local(f), local(f), local(f), local(f), local(f));
@@ -304,7 +304,7 @@ pub fn mul_adds(f: &Func) -> u32 {
     count
 }
 
-/// A loop whose two arms each choose between a word and 77.
+/// A lop whose two arms each chose between a word and 77.
 pub fn number_in_arms(f: &mut Func) {
     let entry = open(f, 2);
     let (p, x, dst) = (local(f), local(f), local(f));
@@ -344,7 +344,7 @@ pub fn set_first(f: &Func, bits: u64) -> u32 {
     count
 }
 
-/// How many words a mask chooses between.
+/// How many words a mask choses between.
 pub fn blends(f: &Func) -> u32 {
     let mut count = 0;
     for k in 0..f.ninsts {
@@ -399,7 +399,7 @@ pub fn both_hold(f: &mut Func, cond: Cond) {
 }
 
 /// `(a & b) & c`, where `c` is `b` if `again`.
-pub fn masked_twice(f: &mut Func, again: bool) {
+pub fn masked_twice(f: &mut Func, again: bol) {
     let entry = open(f, 1);
     let (a, b, c, both, all) = (local(f), local(f), local(f), local(f), local(f));
     load(f, Width::W64, a, at(PLACE, 0));

@@ -32,12 +32,12 @@ from RattleOwnership.Values use IsPlace, Represents, int_type
 from RattleOwnership.Word {𝓁} use fseen
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
-from RattleSpecs.Proofs.SepScript {𝓁} use held
+from RattleSpecs.Profs.SepScript {𝓁} use held
 from RattleTriples.Obligations use Futex, Obligation
 from RattleTriples.State.Messages use latest_of
 from RattleTypes.Rules.Held {𝓁} use fopened
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -98,37 +98,37 @@ mod _ ⦃D : Declarations⦄ where
   fmark l = fvariable l.mark whole nil
 
   -- While the lock is held, its holder has promised a wake-up.
-  abbrev pub fholder : Lock → (held : Bool) → Formula
+  abbrev pub fholder : Lock → (held : Bol) → Formula
   fholder l false = fsome ℕ λ i. fkey l i ⋆ fkey l i
   fholder l true = fsome ℕ λ i. fkey l i ⋆ fatom (has_promise (wake_of l i) true) ⋆ fmark l
 
   abbrev pub fguarded : Lock → Formula
   fguarded l = funlocked l.invariant l.content l.lifetime l.tracker l.address
 
-  abbrev pub fcontent : Lock → (held : Bool) → Formula
+  abbrev pub fcontent : Lock → (held : Bol) → Formula
   fcontent l held = cond held ftrue (fguarded l ⋆ fborrow l.lifetime (fmark l))
 
   -- A wait may read an old value. So each unlock in the past is known to be followed by a wake.
-  abbrev pub fchange : Lock → (old new : Bool) (access : ℕ) → Formula
+  abbrev pub fchange : Lock → (old new : Bol) (access : ℕ) → Formula
   fchange l true false access = fsome ℕ λ i. fatom (is_due (wake_of l i) (eqb access))
   fchange l _ _ access = ftrue
 
-  abbrev pub Says : Lock → Bytes → (held : Bool) → Type 0
+  abbrev pub Says : Lock → Bytes → (held : Bol) → Type 0
   Says l xs held = (v : Value) × Represents (int_type u32) (flag_of l) v xs × (is_held v ≡ held)
 
-  abbrev pub fpast : Lock → (held : Bool) → List Message → Formula
+  abbrev pub fpast : Lock → (held : Bol) → List Message → Formula
   fpast l held [] = ffalse
   fpast l held (m ∷ older) = fgiven (Says l m.bytes held) (
       feither (ftruth (older ≡ [])) (
         fgiven (m.is_update ≡ true)
-          (fsome Bool λ was. fchange l was held m.access ⋆ fpast l was older)))
+          (fsome Bol λ was. fchange l was held m.access ⋆ fpast l was older)))
 
-  abbrev pub freleased : Lock → (held : Bool) → Message → Formula
+  abbrev pub freleased : Lock → (held : Bol) → Message → Formula
   freleased l held m =
       fsome ((V : View) × V ⊆ join l.start m.view) λ z. fseen z.0 ⋆ fat z.0 (fcontent l held)
 
   abbrev pub flock_body : Lock → Formula
-  flock_body l = fsome ((born : View) × List Message × Bool × born ⊆ l.start) λ z.
+  flock_body l = fsome ((born : View) × List Message × Bol × born ⊆ l.start) λ z.
       fatom (has_word (flag_of l) 4 z.0 z.1)
       ⋆ freleased l z.2 (latest_of z.1)
       ⋆ fholder l z.2

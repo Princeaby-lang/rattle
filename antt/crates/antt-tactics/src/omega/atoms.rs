@@ -5,7 +5,7 @@
 
 use super::Call;
 use super::kit::K;
-use super::read::{Look, Shape};
+use super::read::{Lok, Shape};
 use super::write::{Ex, Node};
 use antt_values::{Cx, DataId, Lenv, Levels, Machine, Map, Reach, Run, Set, Tag, Val, View};
 use std::rc::Rc;
@@ -40,7 +40,7 @@ pub struct Class {
     /// of each argument in the head form, a number that equal values share, if one is seen
     prints: Option<Rc<[Option<u64>]>>,
     /// no text has written it, and it is not shown
-    pub own: bool,
+    pub own: bol,
     /// of one that no text writes as a predecessor: of what it is one
     after: Option<Option<Val>>,
 }
@@ -75,7 +75,7 @@ pub struct Atoms {
     /// above all variables that atoms name
     depth: u32,
     /// What is read now is of our own writing. Work that was broken off may have left it set.
-    pub writes: bool,
+    pub writes: bol,
 }
 
 fn mix(h: u64, x: u64) -> u64 {
@@ -106,7 +106,7 @@ impl<'h> Call<'_, '_, 'h> {
         &self.class(it).writings
     }
 
-    /// The writing that proofs and messages show.
+    /// The writing that profs and messages show.
     pub fn shown(&mut self, it: Atom) -> Val {
         let class = self.class(it);
         let first = class.writings.first().unwrap_or(&class.anywhere[0]);
@@ -118,7 +118,7 @@ impl<'h> Call<'_, '_, 'h> {
     }
 
     /// Whether the value has few nodes as it is written, each counted where it stands.
-    pub fn is_short(&mut self, v: Val) -> bool {
+    pub fn is_short(&mut self, v: Val) -> bol {
         let (m, mut todo, mut size) = (&*self.tc.m, vec![v], 0);
         while let Some(v) = todo.pop().filter(|_| size <= SHORT) {
             size += 1;
@@ -139,25 +139,25 @@ impl<'h> Call<'_, '_, 'h> {
     }
 
     fn class_of(&mut self, cx: Cx, v: Val, is: Is, operands: Option<(K, Ex, Ex)>) -> Atom {
-        let look = self.top(v);
+        let lok = self.top(v);
         let (key, all) = (
             operands.map(|(op, a, b)| (op as u8, a, b)),
             &mut self.known.atoms,
         );
         all.depth = all.depth.max(cx.depth);
         let known = (key.and_then(|it| all.by_operands.get(&it)))
-            .or_else(|| all.by_value.get(&look.folded))
+            .or_else(|| all.by_value.get(&lok.folded))
             .copied();
         let it = known.unwrap_or_else(|| {
-            let [folded, head] = self.compared_as(&look);
+            let [folded, head] = self.compared_as(&lok);
             let told = key.is_some() && !matches!(is, Is::Pred(_));
             let known = self.known.atoms.by_value.get(&head).copied();
             let it = known.unwrap_or_else(|| self.among_its_kin(folded, head, told));
             self.known.atoms.by_value.insert(head, it);
             it
         });
-        let (is, all) = (self.or_a_power(is, look.head), &mut self.known.atoms);
-        all.by_value.insert(look.folded, it);
+        let (is, all) = (self.or_a_power(is, lok.head), &mut self.known.atoms);
+        all.by_value.insert(lok.folded, it);
         let met = all.written.insert(v, it).is_some();
         all.by_operands.extend(key.map(|key| (key, it)));
         if !met && cx.depth > self.tc.cx.depth {
@@ -197,7 +197,7 @@ impl<'h> Call<'_, '_, 'h> {
         }
     }
 
-    /// Conversion tells variables by their levels, and a proof names what is in sight. So a class goes by its writings in sight.
+    /// Conversion tells variables by their levels, and a prof names what is in sight. So a class goes by its writings in sight.
     pub fn enters(&mut self, cx: Cx) {
         let (m, all) = (&mut *self.tc.m, &mut self.known.atoms);
         let in_sight =
@@ -238,11 +238,11 @@ impl<'h> Call<'_, '_, 'h> {
 
     /// What the class is, by its writings in sight.
     fn settle(&mut self, it: Atom) {
-        let looks = Vec::from_iter(self.writings(it).to_vec().into_iter().map(|v| self.top(v)));
-        let Some(first) = looks.first() else {
+        let loks = Vec::from_iter(self.writings(it).to_vec().into_iter().map(|v| self.top(v)));
+        let Some(first) = loks.first() else {
             return;
         };
-        let told = looks.iter().find_map(|look| match look.shape {
+        let told = loks.iter().find_map(|lok| match lok.shape {
             Shape::Op(op, a, b) => Some(Is::Op(op, a, b)),
             Shape::Pred(a) => Some(Is::Pred(a)),
             _ => None,
@@ -255,11 +255,11 @@ impl<'h> Call<'_, '_, 'h> {
     }
 
     /// The value that is compared, and the head form. An operation is compared by its operands.
-    fn compared_as(&mut self, look: &Look) -> [Val; 2] {
-        match look.shape {
-            Shape::Op(..) => [look.head; 2],
-            Shape::Pred(_) => [look.folded, self.tc.m.force(look.head)],
-            _ => [look.folded, look.head],
+    fn compared_as(&mut self, lok: &Lok) -> [Val; 2] {
+        match lok.shape {
+            Shape::Op(..) => [lok.head; 2],
+            Shape::Pred(_) => [lok.folded, self.tc.m.force(lok.head)],
+            _ => [lok.folded, lok.head],
         }
     }
 
@@ -279,7 +279,7 @@ impl<'h> Call<'_, '_, 'h> {
     }
 
     /// The class with which the term converts, or a new one. `told`: its operands have told that there is none.
-    fn among_its_kin(&mut self, folded: Val, head: Val, told: bool) -> Atom {
+    fn among_its_kin(&mut self, folded: Val, head: Val, told: bol) -> Atom {
         if told || head.tag() == Tag::Var {
             return self.new_class(Is::Plain, folded, head);
         }
@@ -290,7 +290,7 @@ impl<'h> Call<'_, '_, 'h> {
             self.known.atoms.kin.entry(family).or_default().all.push(it);
             return it;
         };
-        // (the first of its kin is looked at when there is a second)
+        // (the first of its kin is loked at when there is a second)
         if self.class(first).prints.is_none() {
             let prints = self.prints(self.class(first).head);
             self.filed(family, first, prints);
@@ -303,12 +303,12 @@ impl<'h> Call<'_, '_, 'h> {
             let its = all.all[it.0 as usize].prints.as_deref().unwrap_or_default();
             (its.iter().zip(&*prints)).all(|(a, b)| a.is_none() || b.is_none() || a == b)
         };
-        let looked = others.len() as u64;
+        let loked = others.len() as u64;
         let alike = alike.flatten().into_iter().flatten();
         let in_sight = |it: &&Atom| !all.all[it.0 as usize].writings.is_empty();
         let likely = alike.chain(others.iter().filter(may_be)).filter(in_sight);
         let likely = Vec::from_iter(likely.copied());
-        self.toil(looked / 4);
+        self.toil(loked / 4);
         let (depth, nat) = (self.known.atoms.depth as usize, self.kit.numbers);
         for it in likely {
             let other = self.class(it).folded;
@@ -420,7 +420,7 @@ impl<'h> Call<'_, '_, 'h> {
             View::Elim(_, on, ..) if self.tc.eliminator(head).0 == self.kit.nat.0.0 => {
                 let (depth, nat) = (self.known.atoms.depth as usize, self.kit.numbers);
                 let less = self.operation(cx, K::Pred, &[on]);
-                let same = (self.tc).a_look(A_LOOK, |tc| tc.m.conv(depth, nat, folded, less));
+                let same = (self.tc).a_lok(A_LOOK, |tc| tc.m.conv(depth, nat, folded, less));
                 (same == Some(true)).then_some(on)
             }
             _ => None,

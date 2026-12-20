@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 // The macro mustn't take this for the built-in type.
 #[allow(non_camel_case_types, dead_code)]
-struct bool;
+struct bol;
 
 thread_local! {
     static COUNT: Cell<u8> = Cell::new(2);

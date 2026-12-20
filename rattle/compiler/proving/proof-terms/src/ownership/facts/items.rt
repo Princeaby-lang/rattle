@@ -14,21 +14,21 @@ use types::{IntTy, Scalar};
 #[derive(Clone, Copy)]
 pub(super) struct ForEach<'a> {
     lemma: Expr<'a>,
-    /// The proof for one element, from its facts.
+    /// The prof for one element, from its facts.
     of_one: Expr<'a>,
 }
 
 impl<'a> Fact<'a> {
     /// From the checker's fact.
-    pub(super) fn proof(&self, x: &'a Exprs, all: Expr<'a>) -> Expr<'a> {
-        let mut proof = all;
+    pub(super) fn prof(&self, x: &'a Exprs, all: Expr<'a>) -> Expr<'a> {
+        let mut prof = all;
         for is_second in &self.position {
-            proof = x.field(proof, if *is_second { "1" } else { "0" });
+            prof = x.field(prof, if *is_second { "1" } else { "0" });
         }
         match (self.for_each, self.by_variant) {
-            (Some(it), _) => x.apply(it.lemma, &[proof, it.of_one]),
-            (None, Some(it)) => it.proof(x, proof),
-            (None, None) => proof,
+            (Some(it), _) => x.apply(it.lemma, &[prof, it.of_one]),
+            (None, Some(it)) => it.prof(x, prof),
+            (None, None) => prof,
         }
     }
 }
@@ -60,7 +60,7 @@ impl<'a> Typed<'a> {
 
 impl<'a> Part<'a> {
     /// The list in a slice. As an array's, its facts are its length's and then its elements'.
-    pub(super) fn elements(&self, x: &'a Exprs, is_mut: bool) -> Part<'a> {
+    pub(super) fn elements(&self, x: &'a Exprs, is_mut: bol) -> Part<'a> {
         let (field, position) = if is_mut {
             ("old", half(&self.position, true))
         } else {
@@ -79,9 +79,9 @@ impl<'a> Builder<'a> {
     pub(super) fn slice_facts(
         &self,
         slice: &Part<'a>,
-        is_mut: bool,
+        is_mut: bol,
         element: &Type<'a>,
-        is_short: bool,
+        is_short: bol,
     ) -> Vec<Fact<'a>> {
         let (x, mut facts) = (self.exprs, Vec::new());
         if is_mut && self.is_named(slice.value.term) {
@@ -106,7 +106,7 @@ impl<'a> Builder<'a> {
         &self,
         slice: &Part<'a>,
         element: &Type<'a>,
-        position: Vec<bool>,
+        position: Vec<bol>,
     ) -> Fact<'a> {
         let (x, value) = (self.exprs, slice.value);
         let claim = self.equally_long(element, value.field(x, "new"), value.field(x, "old"));
@@ -160,10 +160,10 @@ impl<'a> Builder<'a> {
             x.function(&["item"], holds.of_models(x)),
             self.decoder(element),
         ];
-        let proof = x.convert(fact.claim.term, fact.proof(x, x.the("holds")), false);
+        let prof = x.convert(fact.claim.term, fact.prof(x, x.the("holds")), false);
         ForEach {
             lemma: x.call("by_their_type", &about),
-            of_one: x.function(&["model", "holds"], proof),
+            of_one: x.function(&["model", "holds"], prof),
         }
     }
 }

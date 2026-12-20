@@ -6,7 +6,7 @@ mod Bulk {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod Words
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Meaning use operand
 from Rattle.mid.types use Operand as Word
 from Rattle.mir.specs.Meaning use bulk_op_of, operand_of
@@ -21,7 +21,7 @@ use Rattle.to_mid.specs.Lemmas.Building.Structures as declining
 from Rattle.to_mid.specs.Lemmas.Building.Structures use declines_statement
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use then_computes
 from Rattle.to_mid.specs.Lemmas.Building.Writing use weaken, ◌▷◌
-from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Choosing use compares_by_length
+from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Chosing use compares_by_length
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Comparing use based_address, compares_bytes, loads_byte
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Copying use copies_bytes
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Counters use counts_up, starts_at_zero
@@ -39,8 +39,8 @@ from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
-pub place-bulk-begin_loop-returns : goal.place-bulk-begin_loop-returns-goal
-place-bulk-begin_loop-returns known = (known.borrow-zero.new, known.zero-index.ensures.value,
+pub place-bulk-begin_lop-returns : goal.place-bulk-begin_lop-returns-goal
+place-bulk-begin_lop-returns known = (known.borrow-zero.new, known.zero-index.ensures.value,
     weaken
       (known.new_label-start.ensures.value
         ▷ (known.bind.ensures.value
@@ -121,18 +121,18 @@ place-bulk-compare_singly-returns known =
         let second = known.byte_at-second.ensures.exists in
         let skips = known.skip_unless-same.ensures.exists in
         compares_bytes known.args.left known.args.right known.args.count known.zero-ordering.result
-          known.begin_loop-counted.result known.byte_at-first.result known.byte_at-second.result
+          known.begin_lop-counted.result known.byte_at-first.result known.byte_at-second.result
           known.three_way-found.result known.skip_unless-same.result
           (word_is_earlier known.args.left known.requires.0,
             word_is_earlier known.args.right known.requires.1,
             word_is_earlier known.args.count known.requires.2)
-          known.zero-ordering.ensures.value known.begin_loop-counted.ensures.value
+          known.zero-ordering.ensures.value known.begin_lop-counted.ensures.value
           known.byte_at-first.ensures.value known.byte_at-second.ensures.value
           (rw known.test.ensures.value at known.skip_unless-same.ensures.value)
           (word_is_earlier known.byte_at-first.result (omega only (first, second, skips)),
             word_is_earlier known.byte_at-second.result (omega only (second, skips)))
           known.three_way-found.ensures.value known.set.ensures.value
-          (known.jump.ensures.writes ▷ known.bind.ensures.value) known.end_loop.ensures.value
+          (known.jump.ensures.writes ▷ known.bind.ensures.value) known.end_lop.ensures.value
 
 pub place-bulk-copy_bytes-returns : goal.place-bulk-copy_bytes-returns-goal
 place-bulk-copy_bytes-returns known =
@@ -152,8 +152,8 @@ place-bulk-copy_bytes-returns known =
         known.register-len.ensures.value λ _ both third. (both.0, both.1, third))
       known.push.ensures.value
 
-pub place-bulk-end_loop-returns : goal.place-bulk-end_loop-returns-goal
-place-bulk-end_loop-returns known = (known.borrow-set.new,
+pub place-bulk-end_lop-returns : goal.place-bulk-end_lop-returns-goal
+place-bulk-end_lop-returns known = (known.borrow-set.new,
     counts_up known.args.counted.index known.whole-next.result
       (word_is_earlier (Word.Reg known.args.counted.index) known.requires.0)
       (rw (known.word.ensures.value, known.number.ensures.value) at known.whole-next.ensures.value)
@@ -172,13 +172,13 @@ place-bulk-fill_bytes-returns known =
 pub place-bulk-fill_memory-returns : goal.place-bulk-fill_memory-returns-goal
 place-bulk-fill_memory-returns known =
     fills_memory known.args.start known.args.element known.args.count
-      known.begin_loop-counted.result known.index-address.result
+      known.begin_lop-counted.result known.index-address.result
       (address_is_earlier known.args.start known.requires.0,
         (value_is_checked known.args.out.old known.args.element known.requires.1).0,
         word_is_earlier known.args.count known.requires.2)
-      known.begin_loop-counted.ensures.value
+      known.begin_lop-counted.ensures.value
       (rw known.word.ensures.value at known.index-address.ensures.anywhere)
-      known.write.ensures.value known.end_loop.ensures.value
+      known.write.ensures.value known.end_lop.ensures.value
 
 pub place-bulk-repeat-returns-in-Memory : goal.place-bulk-repeat-returns-in-Memory-goal
 place-bulk-repeat-returns-in-Memory known = bridge.but known.args.pass.new (
@@ -215,27 +215,27 @@ one_more_fits : (index count size : ℕ) → index < count → index * size + si
 one_more_fits index count size below =
     omega only (suc-mul index size, mul-le-mul_right {m = suc index} {n = count} size below)
 
-pub place-bulk-repeated-loop-index-preserved : goal.place-bulk-repeated-loop-index-preserved-goal
-place-bulk-repeated-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub place-bulk-repeated-lop-index-preserved : goal.place-bulk-repeated-lop-index-preserved-goal
+place-bulk-repeated-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         main = rw known.push.ensures.value (
-            once_more known.args.element known.loop-index.index known.loop-index.parts
+            once_more known.args.element known.lop-index.index known.lop-index.parts
               index-holds.main);
         exists =
-            let parts = known.loop-index.parts in
+            let parts = known.lop-index.parts in
             let last : List (ℕ × Value) =
-              [ (known.loop-index.index * known.args.element.size, known.args.element) ] in
+              [ (known.lop-index.index * known.args.element.size, known.args.element) ] in
             rw known.push.ensures.value (
               omega only (index-holds.exists, greatest-append needed_by_part parts last,
                 greatest-append pieces_needed_by_part parts last,
                 greatest-append end_of_part parts last, known.requires,
-                one_more_fits known.loop-index.index known.args.count known.args.element.size
-                  known.loop-index-test.is));
+                one_more_fits known.lop-index.index known.args.count known.args.element.size
+                  known.lop-index-test.is));
       };
     })
 

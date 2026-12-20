@@ -25,7 +25,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
     Agrees, Fitting, Mark, Rule, by_fitting, element_of
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use
     Context, Reads, as_a, as_a_path, as_a_type, as_an_argument, as_an_expr, as_many, only_as
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     at, at_byte, at_list_end, holds, non, second_is, token_len, ◌and◌, ◌or◌
 use Rattle.syntax.specs.Notation as N
 from Rattle.syntax.specs.Notation use ◌<·◌, ◌·◌
@@ -36,7 +36,7 @@ from Rattle.syntax.types use
     Number, OpenBlockLike, OpenBrace, OpenBracket, OpenExpression, OpenParen, OpenPath, OpenPattern,
     OpenType, Or, Plus, Question, Quoted, Ref, Semicolon, Star, Underscore, Unsafe, Use,
     form-Form as Form, token-TokenKind as TokenKind
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Path use ◌≡◌
 
 abbrev pub ty : Rule
@@ -80,7 +80,7 @@ type_list = node Form.List (expect OpenParen >> types >> expect CloseParen)
 abbrev pub result_type : Rule
 result_type = optional Arrow ty
 
-abbrev pub binary : (lowest : ℕ) (structs : Bool) → Rule
+abbrev pub binary : (lowest : ℕ) (structs : Bol) → Rule
 binary lowest structs =
     called (M.binary lowest structs) as_an_expr (G.operand lowest structs)
       (λ cx. cx.agree.binary lowest structs) (promise_of (S.Nested.binary lowest structs))
@@ -280,7 +280,7 @@ generic_arguments =
 abbrev pub generic_argument_list : Rule
 generic_argument_list = node Form.List (skip_byte >> generic_arguments >> closing_angle)
 
-abbrev pub segment_arguments : (start : Mark) (is_type : Bool) → Rule
+abbrev pub segment_arguments : (start : Mark) (is_type : Bol) → Rule
 segment_arguments start is_type =
     holds is_type and at OpenParen ⇒ type_list >> result_type >> close start Form.FnSegment
     ∣ at_turbofish ⇒ skip >> generic_argument_list >> close start Form.Segment
@@ -290,57 +290,57 @@ segment_arguments start is_type =
             ∣ close start Form.Segment)
     ∣ nothing
 
-abbrev segment_steps : (is_type : Bool) → Rule
+abbrev segment_steps : (is_type : Bol) → Rule
 segment_steps is_type = marked λ start. name >> segment_arguments start is_type
 
 segment_gives :
-    (is_type : Bool) → Gives (segment_steps is_type) (as_a Sort.segment) (G.segment is_type)
+    (is_type : Bol) → Gives (segment_steps is_type) (as_a Sort.segment) (G.segment is_type)
 segment_gives is_type cx text = grind_qf
 
 pub segment_agrees :
-    (is_type : Bool) → Agrees (M.segment is_type) (as_a Sort.segment) (G.segment is_type)
+    (is_type : Bol) → Agrees (M.segment is_type) (as_a Sort.segment) (G.segment is_type)
 unfolding same_steps M.closing_angle M.segment M.name M.segment_arguments M.type_list M.result_type
     M.generic_argument_list M.angle_comma
 segment_agrees is_type =
     by_steps (segment_steps is_type) (as_a Sort.segment) (G.segment is_type) (segment_gives is_type)
 
-segment_fitting : (is_type : Bool) → Fitting (segment_steps is_type) (one_of Sort.segment)
+segment_fitting : (is_type : Bol) → Fitting (segment_steps is_type) (one_of Sort.segment)
 unfolding part_fits
 segment_fitting is_type text before = grind_qf
 
 pub segment_makes :
-    (is_type : Bool) (cx : Context) → Makes (M.segment is_type cx.deeper) (one_of Sort.segment)
+    (is_type : Bol) (cx : Context) → Makes (M.segment is_type cx.deeper) (one_of Sort.segment)
 unfolding same_steps M.closing_angle M.segment M.name M.segment_arguments M.type_list M.result_type
     M.generic_argument_list M.angle_comma
 segment_makes is_type =
     by_fitting (segment_steps is_type) (one_of Sort.segment) (segment_fitting is_type)
 
-abbrev pub segment : (is_type : Bool) → Rule
+abbrev pub segment : (is_type : Bol) → Rule
 segment is_type =
     called (M.segment is_type) (as_a Sort.segment) (G.segment is_type) (segment_agrees is_type)
       (one_of Sort.segment) (segment_makes is_type)
 
-pub further_segments_step : (is_type : Bool)
+pub further_segments_step : (is_type : Bol)
     → Gives
         (skip >> (segment is_type))
         (as_a Sort.segment)
         (N.just <· N.any_token · G.segment is_type)
 further_segments_step is_type cx text = grind_qf
 
-pub further_segments_fitting : (is_type : Bool)
+pub further_segments_fitting : (is_type : Bol)
     → Fitting
         (skip >> (segment is_type))
         (element_of (non (at ColonColon)) (Shape.syntax Sort.segment))
 unfolding part_fits
 further_segments_fitting is_type text before = grind_qf
 
-abbrev pub further_segments : (is_type : Bool) → Rule
+abbrev pub further_segments : (is_type : Bol) → Rule
 further_segments is_type =
     each (non (at ColonColon)) (skip >> (segment is_type)) (Shape.syntax Sort.segment)
       (N.just <· N.any_token · G.segment is_type) (further_segments_step is_type)
       (further_segments_fitting is_type)
 
-abbrev path_steps : (is_type : Bool) → Rule
+abbrev path_steps : (is_type : Bol) → Rule
 path_steps is_type =
     at_byte b'<' ⇒ node Form.Path (qualifier >> segment is_type >> further_segments is_type)
     ∣ after OpenPath (trait_path >> expect CloseFragment)
@@ -350,30 +350,30 @@ path_steps is_type =
       >> (non (at ColonColon) and non (holds is_type and at_type_arguments) ⇒ nothing
           ∣ segment_arguments start is_type >> further_segments is_type >> close start Form.Path)
 
-path_gives : (is_type : Bool) → Gives (path_steps is_type) as_a_path (G.path is_type)
+path_gives : (is_type : Bol) → Gives (path_steps is_type) as_a_path (G.path is_type)
 unfolding G.path
 path_gives is_type cx text = grind_qf (end_is_no_other, name_is_no_other text,
     repeat_stops (non (at ColonColon)) (N.just <· N.any_token · G.segment is_type) cx.inner
       (past (token_len text) text) (MAX_FILE_BYTES - 1))
 
-pub path_agrees : (is_type : Bool) → Agrees (M.path is_type) as_a_path (G.path is_type)
+pub path_agrees : (is_type : Bol) → Agrees (M.path is_type) as_a_path (G.path is_type)
 unfolding same_steps M.path M.qualifier M.closing_angle M.segment M.name M.segment_arguments
     M.type_list M.result_type M.generic_argument_list M.angle_comma
 path_agrees is_type = by_steps (path_steps is_type) as_a_path (G.path is_type) (path_gives is_type)
 
-path_fitting : (is_type : Bool) → Fitting (path_steps is_type) (one_of Sort.path)
+path_fitting : (is_type : Bol) → Fitting (path_steps is_type) (one_of Sort.path)
 unfolding part_fits
 path_fitting is_type text before = (λ is_qualified. grind_qf,
     λ is_plain.
       (λ is_fragment. grind_qf, λ is_written. (λ is_global. grind_qf, λ is_relative. grind_qf)))
 
 pub path_makes :
-    (is_type : Bool) (cx : Context) → Makes (M.path is_type cx.deeper) (one_of Sort.path)
+    (is_type : Bol) (cx : Context) → Makes (M.path is_type cx.deeper) (one_of Sort.path)
 unfolding same_steps M.path M.qualifier M.closing_angle M.segment M.name M.segment_arguments
     M.type_list M.result_type M.generic_argument_list M.angle_comma
 path_makes is_type = by_fitting (path_steps is_type) (one_of Sort.path) (path_fitting is_type)
 
-abbrev pub path : (is_type : Bool) → Rule
+abbrev pub path : (is_type : Bol) → Rule
 path is_type =
     called (M.path is_type) as_a_path (G.path is_type) (path_agrees is_type) (one_of Sort.path)
       (path_makes is_type)

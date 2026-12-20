@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `==` and `Debug` by loops, for trees that nest deep.
+//! `==` and `Debug` by lops, for trees that nest deep.
 //!
 //! The `==` and the `Debug` that the compiler derives for a tree call themselves at each level of nesting, on the
 //! stack of whatever thread compares or prints, and neither can refuse. A front end can nest a pattern far deeper
@@ -15,7 +15,7 @@ use std::fmt;
 /// without the trees directly under them, and adds those in pairs. Each caller's `alike` names every field in the
 /// arm that compares two trees of one variant, and lists every variant in its last arm, so that a new field or
 /// variant is compared or `alike` does not compile.
-pub(crate) fn equal<P>(first: P, alike: impl Fn(P, &mut Vec<P>) -> bool) -> bool {
+pub(crate) fn equal<P>(first: P, alike: impl Fn(P, &mut Vec<P>) -> bol) -> bol {
     let mut todo = vec![first];
     while let Some(pair) = todo.pop() {
         if !alike(pair, &mut todo) {
@@ -37,15 +37,15 @@ pub(crate) enum Piece<'a, T> {
     Trees(Vec<T>),
 }
 
-/// Writes `root`. `pieces` adds the text of one tree to the list, in reading order: by [`tuple`] or [`record`],
+/// Writes `rot`. `pieces` adds the text of one tree to the list, in reading order: by [`tuple`] or [`record`],
 /// so that it is what the derived `Debug` writes for `{:?}`. For `{:#?}` the text is the same, all on one line,
 /// and a width, a precision or `{:x?}` does not reach the fields.
 pub(crate) fn write<'a, T>(
     f: &mut fmt::Formatter<'_>,
-    root: T,
+    rot: T,
     pieces: impl Fn(T, &mut Vec<Piece<'a, T>>),
 ) -> fmt::Result {
-    let mut todo = vec![Tree(root)];
+    let mut todo = vec![Tree(rot)];
     while let Some(piece) = todo.pop() {
         let added = todo.len();
         match piece {

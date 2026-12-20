@@ -32,12 +32,12 @@ inductive Atomicity
   | bytewise
 
 /-- A vector move or non-temporal store. -/
-def Atomicity.isMove : Atomicity → Bool
+def Atomicity.isMove : Atomicity → Bol
   | .move | .alignedMove | .nonTemporal => true
   | .ordinary | .direct | .lane | .bytewise => false
 
 /-- All but `bytewise`, which may be cut between any bytes and land in any order. -/
-def Atomicity.isSingle : Atomicity → Bool
+def Atomicity.isSingle : Atomicity → Bol
   | .bytewise => false
   | _ => true
 
@@ -68,7 +68,7 @@ inductive MoveOrder
 /-- One atomic access of the move numbered `move`. -/
 structure MovePart where
   move : Nat
-  isStore : Bool
+  isStore : Bol
   piece : Piece
 
 namespace Physical
@@ -121,10 +121,10 @@ def locate (la : Bits 64) (size : Nat) (acc : Access) : Prog Loc := do
 
 /-! ## Tearing -/
 
-def within (block start size : Nat) : Bool := start % block + size ≤ᵇ block
+def within (block start size : Nat) : Bol := start % block + size ≤ᵇ block
 
 /-- Whether `start` is a multiple of `size`, which divides 64. -/
-def aligned (start size : Nat) : Bool := start % 64 % size == 0
+def aligned (start size : Nat) : Bol := start % 64 % size == 0
 
 /-- The choice under which an access tears, if any. -/
 def tearing (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) : Option Choice :=
@@ -140,7 +140,7 @@ def tearing (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) : Option
   | .direct => if aligned start size then none else some .tearUnpromised
   | .lane | .bytewise => if size ≤ᵇ 1 then none else some .tearUnpromised
 
-def tears (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) : Prog Bool :=
+def tears (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) : Prog Bol :=
   match tearing cpu atomicity start size with
   | none => pure false
   | some d => shows d
@@ -148,13 +148,13 @@ def tears (cpu : CpuModel) (atomicity : Atomicity) (start size : Nat) : Prog Boo
 def lineOffset (start : Nat) : Nat := start % lineBytes
 
 /-- Cut at addresses that are multiples of 8, or under `d` everywhere. -/
-def words (d : Choice) (skew : Nat) : Prog (Nat → Bool) := do
+def words (d : Choice) (skew : Nat) : Prog (Nat → Bol) := do
   let bytes ← shows d
   pure fun k => bytes || (skew + k) % 8 == 0
 
 /-- The finest cuts of an access that begins `skew` bytes into a line. An operand may be accessed
 in halves. -/
-def fineGrain (atomicity : Atomicity) (skew size : Nat) : Prog (Nat → Bool) :=
+def fineGrain (atomicity : Atomicity) (skew size : Nat) : Prog (Nat → Bol) :=
   match atomicity with
   | .bytewise => pure fun _ => true
   | .direct => do
@@ -167,32 +167,32 @@ def fineGrain (atomicity : Atomicity) (skew size : Nat) : Prog (Nat → Bool) :=
     pure fun k => starts k || 2 * k == size
 
 /-- The bytes that start a piece of a torn access. -/
-def grain (atomicity : Atomicity) (isStore : Bool) (skew size : Nat) : Prog (Nat → Bool) := do
+def grain (atomicity : Atomicity) (isStore : Bol) (skew size : Nat) : Prog (Nat → Bol) := do
   let fine ← if atomicity.isSingle then shows .tearInsideLine else pure true
   if fine then fineGrain atomicity skew size else do
     let middle ← showsIf .storeTearsMidLine isStore
     pure fun k => (skew + k) % (if middle then lineBytes / 2 else lineBytes) == 0
 
 /-- The order of the pieces of a torn access. -/
-def arrange {α : Type} (atomicity : Atomicity) (isStore : Bool) (ps : List α) : Prog (List α) :=
+def arrange {α : Type} (atomicity : Atomicity) (isStore : Bol) (ps : List α) : Prog (List α) :=
   if atomicity.isSingle then shuffle (if isStore then .storesReorder else .loadsReorder) ps
   else permute ps
 
 /-- Put `x`, numbered `k`, in a group of its own or in the first of the groups after it. -/
-def join {α : Type} (alone : Bool) (k : Nat) (x : α) : List (Nat × List α) → List (Nat × List α)
+def join {α : Type} (alone : Bol) (k : Nat) (x : α) : List (Nat × List α) → List (Nat × List α)
   | [] => [(k, [x])]
   | next :: rest => if alone then (k, [x]) :: next :: rest else (k, x :: next.2) :: rest
 
 /-- Elements numbered from `k`, in groups that end before each number that `starts` one. Each
 group comes with the number of its first element. -/
-def groups {α : Type} (starts : Nat → Bool) (k : Nat) : List α → List (Nat × List α)
+def groups {α : Type} (starts : Nat → Bol) (k : Nat) : List α → List (Nat × List α)
   | [] => []
   | x :: rest => join (starts (k + 1)) k x (groups starts (k + 1) rest)
 
-def cut (starts : Nat → Bool) (p : Piece) : List Piece :=
+def cut (starts : Nat → Bol) (p : Piece) : List Piece :=
   (groups (fun k => starts (k - p.offset)) p.offset p.loc).map fun g => ⟨g.1, g.2⟩
 
-def split (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (p : Piece) :
+def split (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (p : Piece) :
     Prog (List Piece) := do
   let start := p.loc.headD 0
   if ← tears cpu atomicity start p.loc.length then do
@@ -200,7 +200,7 @@ def split (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (p : Piece) 
   else pure [p]
 
 /-- The pieces of several accesses, mixed under `d`. -/
-def unordered (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (d : Choice)
+def unordered (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (d : Choice)
     (ps : List Piece) : Prog (List Piece) := do
   shuffle d (← mapM (split cpu atomicity isStore) ps).flatten
 
@@ -241,7 +241,7 @@ def locateGroup (acc : Access) (la : Bits 64) (g : Nat × List Nat) : Prog Piece
 /-- The pieces of an access. All bytes are translated before any is accessed. Under `d` a torn
 access wider than 8 bytes may translate each just before its piece, again or, under
 `laterFaultFirst`, for the first time. -/
-def linearPieces (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bool) (d : Choice)
+def linearPieces (cpu : CpuModel) (atomicity : Atomicity) (isStore : Bol) (d : Choice)
     (acc : Access) (la : Bits 64) (size : Nat) : Prog (List (Prog Piece)) := do
   let whole : Prog Piece := do return ⟨0, ← locate la size acc⟩
   if ← tears cpu atomicity la.toNat size then do
@@ -280,7 +280,7 @@ def parts (cpu : CpuModel) (atomicity : Atomicity) (m : DataMove n) (number : Na
   let stores ← split cpu atomicity (isStore := true) ⟨0, m.dst⟩
   pure (loads.map (⟨number, false, ·⟩) ++ stores.map (⟨number, true, ·⟩))
 
-def passes (order : MoveOrder) (later earlier : MovePart) : Bool :=
+def passes (order : MoveOrder) (later earlier : MovePart) : Bol :=
   let conflict := (later.isStore || earlier.isStore) && overlap later.piece.loc earlier.piece.loc
   let free := if later.isStore then order == .free else order != .inOrder
   later.move != earlier.move && free && !conflict

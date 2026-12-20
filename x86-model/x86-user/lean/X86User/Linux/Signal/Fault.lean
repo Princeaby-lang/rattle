@@ -22,7 +22,7 @@ page (bit 0), a reserved bit (3) or a protection key (5). -/
 def signalPageFault (i : Nat) (u : UserRegs) (la : U64) (kind : AccessKind) (x : MmState) :
     M UserRegs := do
   let access := Bits.ofFlags 64 [(2, true), (1, kind == .write), (4, kind == .execute)]
-  let reason := access ||| ((← choose (.faultCode la)) &&& 0x29#64)
+  let reason := access ||| ((← chose (.faultCode la)) &&& 0x29#64)
   let page := pageOf la
   let counts ← chance .countsAsMapped
   let mapped := (x.pages.get page).any fun m => m.state != .guard || counts

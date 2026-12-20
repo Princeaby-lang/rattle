@@ -16,35 +16,35 @@ from RattleTableAssembly.Assembly use
     load_limit, load_overflow, load_shared, load_target, memory_at, move, move_large, nothing, rax,
     rdx, register, scramble, shift_right, store, up, ◌▸◌
 from RattleTableAssembly.Machine use Points, Registers, changed
-from RattleTableAssembly.Proofs.Registers use bit_and_fits, changed-other, changed-same
+from RattleTableAssembly.Profs.Registers use bit_and_fits, changed-other, changed-same
 from RattleTableRuntime.Language use Comparison, equal
 from RattleTableRuntime.Meaning use Fails, Holds
-from native.Bool use eq_of_all_below, eqb, ltb
+from native.Bol use eq_of_all_below, eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_or
 from native.Nat use div-div-eq-div-mul, mul-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Lines that can be encoded
 
-abbrev pub is_register : Register → Bool
+abbrev pub is_register : Register → Bol
 is_register name = ltb name 10
 
-abbrev pub is_offset : Offset → Bool
+abbrev pub is_offset : Offset → Bol
 is_offset (up n) = ltb n (2 ^ 31)
 is_offset (down n) = ltb 0 n && ltb n (2 ^ 31)
 
-abbrev pub is_place : Register → Offset → Bool
+abbrev pub is_place : Register → Offset → Bol
 is_place base offset = is_register base && is_offset offset
 
-abbrev pub is_source : Source → Bool
+abbrev pub is_source : Source → Bol
 is_source (register from) = is_register from
 is_source (memory_at base offset) = is_place base offset
 is_source (immediate n) = ltb n (2 ^ 31)
 
-abbrev pub is_line : Line → Bool
+abbrev pub is_line : Line → Bol
 is_line (move to from) = is_register to && is_source from
 is_line (arithmetic _ to from) = is_register to && is_source from
 is_line (jump_unless _ left right _) = is_register left && is_source right
@@ -66,7 +66,7 @@ is_line (load_cache_size to) = is_register to
 is_line (load_limit to _) = is_register to
 is_line _ = true
 
-abbrev pub is_code : Code → Bool
+abbrev pub is_code : Code → Bol
 is_code nothing = true
 is_code (emit line) = is_line line
 is_code (first ▸ second) = is_code first && is_code second

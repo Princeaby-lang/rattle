@@ -4,7 +4,7 @@
 //! An adapter's code. It saves the registers that it was given, and then fills its callee's slots.
 //!
 //! The stack arguments that it was given are at `r10`, and it saves the registers in the red zone below
-//! them. From `rsp` up, its frame has the callee's stack arguments, the result, and a red zone's room.
+//! them. From `rsp` up, its frame has the callee's stack arguments, the result, and a red zone's rom.
 
 use crate::classes::Value;
 use crate::plan::{FLOAT_REGISTERS, Piece, Plan, Slot, WORD_REGISTERS, aligned};
@@ -304,7 +304,7 @@ impl<'a> Adapter<'a> {
     fn load(&mut self, to: Register, slot: Slot, value: Value) {
         self.read(to, slot);
         let width = match value.size {
-            _ if value.is_bool => return self.emit(Alu(And, to, Imm(1))),
+            _ if value.is_bol => return self.emit(Alu(And, to, Imm(1))),
             1 => Bits8,
             2 => Bits16,
             4 => Bits32,
@@ -345,7 +345,7 @@ impl<'a> Adapter<'a> {
         Reg(scratch)
     }
 
-    /// The address `offset` bytes past `base`, which goes in `scratch` if it is too far.
+    /// The address `offset` bytes past `base`, which goes in `scratch` if it is to far.
     fn past(&mut self, base: Register, offset: u64, scratch: Register) -> Address {
         if let Imm(small) = self.number(offset, scratch) {
             return at(base, small);

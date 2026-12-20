@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌
 from Rattle.flat_ir.specs.Meaning use State, act, after_call, giving, number, stack_words, test
 from Rattle.flat_ir.specs.Operators use is_width
 from Rattle.flat_ir.specs.Program use
-    Binds, atomic_of, gives_value, is_label, is_loop, is_silent, is_static, op_at, parameter_keys,
+    Binds, atomic_of, gives_value, is_label, is_lop, is_silent, is_static, op_at, parameter_keys,
     result_keys, symbol_at, target
 from Rattle.flat_ir.specs.Words use low_part, plain as known, unknown
 from Rattle.flat_ir.types use Kind, Op
@@ -34,15 +34,15 @@ from RattleLanguage.Options use all, is_some, ◌>>=◌
 from RattleLemmas.Memory use Permission, load_bytes, store_bytes
 from RattleLemmas.Processor use IsWellFormed
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub is_straight : Line → Bool
+abbrev pub is_straight : Line → Bol
 is_straight (plain (Inst.Op _ _)) = true
 is_straight (plain Inst.Pause) = true
 is_straight (exchanges _ _) = true
@@ -89,11 +89,11 @@ taking_frame size =
     cond (leb size 3072) (moving_rsp AluOp.Sub size ++ checking 4)
       (aiming_below size ∷ checking 0 ++ moving_rsp AluOp.Sub size)
 
-abbrev pub making_frame : (checks_late : Bool) (size : ℕ) → List Line
+abbrev pub making_frame : (checks_late : Bol) (size : ℕ) → List Line
 making_frame checks_late size = cond checks_late (moving_rsp AluOp.Sub size) (taking_frame size)
 
 -- A trap needs no stack.
-abbrev pub calling_from_frame : (checks_late : Bool) → Symbol → List Line
+abbrev pub calling_from_frame : (checks_late : Bol) → Symbol → List Line
 calling_from_frame checks_late symbol =
     cond checks_late
       (cond (may_overflow (to_symbol symbol)) (checking 4 ++ [ call_to symbol ]) [ jump_to symbol ])
@@ -126,7 +126,7 @@ pub record IsEntered (old new : Core) : Type 0 where
 abbrev pub IsTable : Op → List Line → Type 0
 IsTable op lines = (op.kind ≡ Kind.Branch) × (label : ℕ) × IsIn (entry label) lines
 
-abbrev pub is_repeated : Kind → Bool
+abbrev pub is_repeated : Kind → Bol
 is_repeated Kind.Get = true
 is_repeated Kind.Address = true
 is_repeated Kind.Alu = true
@@ -135,11 +135,11 @@ is_repeated Kind.Extend = true
 is_repeated Kind.Load = true
 is_repeated _ = false
 
-abbrev pub may_repeat : Op → Bool
+abbrev pub may_repeat : Op → Bol
 may_repeat op = is_silent op || is_repeated op.kind
 
 abbrev pub past_label : Op → ℕ
-past_label op = cond (is_label op.c op || is_loop op.c op) (op.c + 1) 0
+past_label op = cond (is_label op.c op || is_lop op.c op) (op.c + 1) 0
 
 mod _ (it : Setup) where
   abbrev pub prologue : List Line
@@ -154,7 +154,7 @@ mod _ (it : Setup) where
       ++ [ plain Inst.Ret ]
 
   -- The lines run from a state at this position, and this holds after them.
-  mod _ (position : ℕ) (has_sent : Bool) (before : Waiting) (lines : List Line) where
+  mod _ (position : ℕ) (has_sent : Bol) (before : Waiting) (lines : List Line) where
     pub record Runs (Then : State → Mem → (old new : Core) → Type 0) (If : State → Mem → Type 0)
         : Type 0 where
       pub are_straight : all is_straight lines ≡ true
@@ -346,15 +346,15 @@ mod _ (it : Setup) where
             × Keeps it core new memory later)
       × (all is_straight second ≡ true)
 
-  abbrev pub is_simple : Kind → Bool
+  abbrev pub is_simple : Kind → Bol
   is_simple Kind.Atomic = false
   is_simple Kind.Expose = true
   is_simple Kind.Set = true
   is_simple Kind.Outgoing = true
-  is_simple Kind.EndLoop = true
+  is_simple Kind.EndLop = true
   is_simple kind = gives_value kind || is_static kind
 
-  -- ## The test at a loop's head, written again where the loop goes back
+  -- ## The test at a lop's head, written again where the lop goes back
 
   -- No label below this position has a number so high.
   unfoldable pub labels_below : (position : ℕ) → ℕ
@@ -365,12 +365,12 @@ mod _ (it : Setup) where
   abbrev pub mark : (test : ℕ) → ℕ
   mark test = labels_below (length it.program.ops) + test
 
-  unfoldable pub has_head : (reach position : ℕ) → Bool
+  unfoldable pub has_head : (reach position : ℕ) → Bol
   has_head zero _ = false
   has_head _ zero = false
   has_head (suc reach) (suc position) =
       let op = op_at it.program position in
-      cond (may_repeat op) (has_head reach position) (is_loop op.c op)
+      cond (may_repeat op) (has_head reach position) (is_lop op.c op)
 
   abbrev pub IsMarked : (test : ℕ) → Type 0
   IsMarked test =
@@ -384,8 +384,8 @@ mod _ (it : Setup) where
 
   -- The lines do the steps from here to a test that comes before `from`.
   pub data IsCopied (from : ℕ) : (left position : ℕ) → Waiting → List Line → Type 0 where
-    loops : {left position : ℕ} {rest : List Line}
-        → (op_at it.program position).kind ≡ Kind.Loop
+    lops : {left position : ℕ} {rest : List Line}
+        → (op_at it.program position).kind ≡ Kind.Lop
         → IsCopied from left (suc position) settled rest
         → IsCopied from (suc left) position settled rest
     repeats : {left position : ℕ} {before after : Waiting} (own rest : List Line)
@@ -433,7 +433,7 @@ mod _ (it : Setup) where
         → EndsWith lines epilogue (Sends position before λ _. result_keys)
         → IsChosen position op before lines after
     to_bind :
-        (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop)
+        (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop)
         → EndsWith lines [ here op.c ] (Settles position false before)
         → IsChosen position op before lines settled
     to_jump : {after : Waiting}
@@ -453,7 +453,7 @@ mod _ (it : Setup) where
             (λ first. Tests position false before first op)
         → IsChosen position op before lines settled
     to_turn : {after : Waiting} (head : ℕ) (copy : List Line)
-        → (op.kind ≡ Kind.Jump) × (is_loop op.c (op_at it.program head) ≡ true)
+        → (op.kind ≡ Kind.Jump) × (is_lop op.c (op_at it.program head) ≡ true)
         → IsCopied position 17 head settled copy
         → EndsWith lines copy (Settles position false before)
         → IsChosen position op before lines after
@@ -474,13 +474,13 @@ mod _ (it : Setup) where
   abbrev pub IsAimedAt : (from label to : ℕ) → Type 0
   IsAimedAt from label to =
       (from < to) × (is_label label (op_at it.program to) ≡ true)
-      ⊎ (is_loop label (op_at it.program to) ≡ true)
+      ⊎ (is_lop label (op_at it.program to) ≡ true)
 
   -- What `Emitter::run` ensures. Code that nothing reaches may have any lines but another's label.
   pub record IsSelected (lines : List Line) : Type 1 where
     pub own : (position : ℕ) → List Line
     pub waiting : (position : ℕ) → Waiting
-    pub is_reached : (position : ℕ) → Bool
+    pub is_reached : (position : ℕ) → Bol
     pub last : List Line
     pub has_lines : lines ≡ prologue ++ joined own (length it.program.ops) ++ last
     pub starts : (is_reached 0 ≡ true) × (waiting 0 ≡ settled)

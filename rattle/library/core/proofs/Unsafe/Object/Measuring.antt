@@ -1,20 +1,20 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Reading a layout from a table. If its type is too deep for this build, that aborts.
+-- Reading a layout from a table. If its type is to deep for this build, that aborts.
 mod Measuring {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleAssertions.Assertion {𝓁} use Resources
-from RattleContracts.Proofs.Parts {𝓁} use if_part_found
+from RattleContracts.Profs.Parts {𝓁} use if_part_found
 from RattleDenotation.Context use Action, gives
 from RattleDenotation.Expressions use
-    Locals, as_witness, holds_of, impl_of, part_too_deep, read_generic, unless_too_deep
+    Locals, as_witness, holds_of, impl_of, part_to_deep, read_generic, unless_to_deep
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use
     GenericArg, Impl, Rvalue, align_from, assign, copy, size_from, table_part
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, environment_by, from_args, lookup, part_of, witness_of
+    Concrete, Declarations, Environment, environment_by, from_args, lokup, part_of, witness_of
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use HasLayout, a_usize, type_align, type_size
@@ -25,26 +25,26 @@ from RattleSep.Statements.Scalars use usize_type
 from RattleSep.Statements.Steps {𝓁} use After, At, aligning_hidden, sizing_hidden
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_type, local_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain
 from RattleSpecs.Tables use PartIs, TableOf
 from RattleSpecs.Witness {𝓁} use HasPart
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 has_first : {c : Concrete} (parts : List ℕ) (found : Option Environment)
-    → bind found (λ environment. bind (get_elem? parts 0) (lookup environment)) ≡ some c
+    → bind found (λ environment. bind (get_elem? parts 0) (lokup environment)) ≡ some c
     → ltb 0 (length parts) ≡ true
 has_first (_ ∷ _) _ _ = grind
 has_first [] none e = ap is_some e
 has_first [] (some _) e = ap is_some e
 
 mod _ (D : Declarations) where
-  abbrev has_parts : Option Impl → Bool
+  abbrev has_parts : Option Impl → Bol
   has_parts found = holds_of found λ impl. ltb 0 (length impl.parts)
 
   declares_first : {c : Concrete} (depth : ℕ) (w : Concrete)
@@ -54,7 +54,7 @@ mod _ (D : Declarations) where
       let terms = λ (impl : Impl).
         environment_by D.target (λ w i. part_of D depth w i) impl.generics (from_args arguments) in
       let first_part = λ (impl : Impl).
-        bind (terms impl) λ environment. bind (get_elem? impl.parts 0) (lookup environment) in
+        bind (terms impl) λ environment. bind (get_elem? impl.parts 0) (lokup environment) in
       elim (D.impls id) as (λ found. bind found first_part ≡ some c → has_parts found ≡ true) [
         | none ↦ λ e. ap is_some e
         | some impl ↦ has_first impl.parts (terms impl)
@@ -62,15 +62,15 @@ mod _ (D : Declarations) where
   declares_first zero _ = λ e. absurd (false≢true (ap is_some e))
   declares_first (suc _) _ = λ e. ap is_some e
 
-  abbrev is_too_deep : (witness : Option Concrete) → Bool
-  is_too_deep found =
+  abbrev is_to_deep : (witness : Option Concrete) → Bol
+  is_to_deep found =
       not (is_some (bind found λ w. part_of D D.limits.max_type_depth w 0))
       && has_parts (bind found (impl_of D))
 
-  found_or_too_deep : (w c : Concrete)
+  found_or_to_deep : (w c : Concrete)
       → PartIs ⦃D = D⦄ w 0 c
-      → HasPart ⦃D = D⦄ w 0 c ⊎ (is_too_deep (some w) ≡ true)
-  found_or_too_deep w c it =
+      → HasPart ⦃D = D⦄ w 0 c ⊎ (is_to_deep (some w) ≡ true)
+  found_or_to_deep w c it =
       let is_found = is_some (part_of D D.limits.max_type_depth w 0) in
       (elim is_found
           as (λ b.
@@ -89,15 +89,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {X : Activation} {Γ : Hypotheses} {
       bind (bind type (layout_of S.declarations)) λ layout. gives (a_usize (part layout))
 
   runs_out : (part : Layout → ℕ)
-      → is_too_deep S.declarations (some it.witness) ≡ true
+      → is_to_deep S.declarations (some it.witness) ≡ true
       → (l : Locals) → Knows A l
-      → unless_too_deep
-          (part_too_deep (context_for X.frame) l (table_part (copy table) 0))
+      → unless_to_deep
+          (part_to_deep (context_for X.frame) l (table_part (copy table) 0))
           (measured part l)
         ≡ running_out
   runs_out part deep l knows =
       let reads = bind_as as_witness (knows.each table pointer is_pointer).0 ∙ it.is_table in
-      ap (λ b. unless_too_deep b (measured part l)) (ap (is_too_deep S.declarations) reads ∙ deep)
+      ap (λ b. unless_to_deep b (measured part l)) (ap (is_to_deep S.declarations) reads ∙ deep)
 
   abbrev pub Measures : (GenericArg → Rvalue) → ℕ → Type (𝓁 + 2)
   Measures operation n =
@@ -107,7 +107,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {X : Activation} {Γ : Hypotheses} {
           (At X Γ A (assign x (operation (table_part (copy table) 0))) s)
 
   pub sizing_table : Measures size_from (type_size c)
-  sizing_table laid e = elim (found_or_too_deep S.declarations it.witness c it.has_type) [
+  sizing_table laid e = elim (found_or_to_deep S.declarations it.witness c it.has_type) [
     | inl found ↦ sizing_hidden is_pointer it.is_table found laid e
     | inr deep ↦ record {
       run = λ _. record { it = run_out_rule (runs_out (λ layout. layout.size) deep) };
@@ -115,7 +115,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {X : Activation} {Γ : Hypotheses} {
   ]
 
   pub aligning_table : Measures align_from (type_align c)
-  aligning_table laid e = elim (found_or_too_deep S.declarations it.witness c it.has_type) [
+  aligning_table laid e = elim (found_or_to_deep S.declarations it.witness c it.has_type) [
     | inl found ↦ aligning_hidden is_pointer it.is_table found laid e
     | inr deep ↦ record {
       run = λ _. record { it = run_out_rule (runs_out (λ layout. layout.align) deep) };

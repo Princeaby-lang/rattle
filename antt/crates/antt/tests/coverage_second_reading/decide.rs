@@ -72,7 +72,7 @@ pub enum Takes {
     Positional,
     /// an implicit place: `{x}` or `{x = p}`, or nothing
     ByName,
-    /// a `[φ]` proof: never written
+    /// a `[φ]` prof: never written
     Nothing,
 }
 
@@ -82,7 +82,7 @@ pub struct Place {
     pub name: Option<TokIx>,
     pub spelled: Option<String>,
     pub takes: Takes,
-    /// its type as written; `None` for a dimension or a `[φ]` proof, where nothing is matched
+    /// its type as written; `None` for a dimension or a `[φ]` prof, where nothing is matched
     pub ty: Option<TmRef>,
 }
 
@@ -102,7 +102,7 @@ impl Place {
         }
     }
 
-    fn is_dimension(&self) -> bool {
+    fn is_dimension(&self) -> bol {
         self.ty.is_none() && self.takes == Takes::Positional
     }
 }
@@ -111,7 +111,7 @@ impl Place {
 /// after them.
 pub fn telescope(home: &Home, mut t: TmRef) -> (Vec<Place>, TmRef) {
     let mut places = Vec::new();
-    loop {
+    lop {
         match home.ast.get(t) {
             Tm::Pi(binders, after) => {
                 places.extend(binders.iter().map(|b| Place::of(home, b)));
@@ -135,8 +135,8 @@ pub fn telescope(home: &Home, mut t: TmRef) -> (Vec<Place>, TmRef) {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Shape {
     /// No sort of its declaration has an index or a path constructor: constructors are injective
-    /// and disjoint. `alone`: the declaration has this one sort, so the cycle rule applies too.
-    Plain { alone: bool },
+    /// and disjoint. `alone`: the declaration has this one sort, so the cycle rule applies to.
+    Plain { alone: bol },
     /// It has a path constructor: its constructors are neither injective nor disjoint, ever.
     Higher,
     /// Indexed, or declared together with an indexed or a higher sort: this reading does not say.
@@ -159,14 +159,14 @@ pub struct Con {
     /// its fields, a path constructor's written dimensions among them
     pub fields: Vec<Place>,
     /// per field: its type is the constructor's own sort applied (a direct recursive field)
-    pub direct: Vec<bool>,
+    pub direct: Vec<bol>,
     pub target: TmRef,
 }
 
 impl Con {
     /// Whether it visibly takes a dimension, or ends in something other than its sort applied (a
     /// path type by a library's name, `x ≡ y`).
-    pub fn is_path(&self, ends_in_its_sort: bool) -> bool {
+    pub fn is_path(&self, ends_in_its_sort: bol) -> bol {
         !ends_in_its_sort || self.fields.iter().any(Place::is_dimension)
     }
 }
@@ -237,8 +237,8 @@ pub enum Why {
     TupleShape,
     ScrutineeNotRead,
     EmptyHigherFamily,
-    TooManyCases,
-    TooManyUnfoldings,
+    ToManyCases,
+    ToManyUnfoldings,
 }
 
 impl Why {
@@ -260,7 +260,7 @@ impl Why {
             }
             Why::ImplicitIndex => "a data type with an implicit index",
             Why::PartialApplication => {
-                "a data type or constructor applied to too few or too many arguments"
+                "a data type or constructor applied to to few or to many arguments"
             }
             Why::DeclarationNotFound => "the data declaration was not found",
             Why::PathConstructorTarget => {
@@ -297,8 +297,8 @@ impl Why {
             Why::EmptyHigherFamily => {
                 "a case that only an indexed higher inductive type with no constructor that fits would excuse"
             }
-            Why::TooManyCases => "the walk gave up after 200,000 nodes",
-            Why::TooManyUnfoldings => "the reading gave up after unfolding 10,000 definitions",
+            Why::ToManyCases => "the walk gave up after 200,000 nodes",
+            Why::ToManyUnfoldings => "the reading gave up after unfolding 10,000 definitions",
         }
     }
 }
@@ -452,7 +452,7 @@ impl Scope {
             return Term::Unread(Why::Definition);
         };
         let Some(left) = self.unfoldings.get().checked_sub(1) else {
-            return Term::Unread(Why::TooManyUnfoldings);
+            return Term::Unread(Why::ToManyUnfoldings);
         };
         self.unfoldings.set(left);
         let Ok((cells, [])) = align(&def.home.text, &def.places, &def.pats) else {
@@ -714,7 +714,7 @@ impl State {
 fn unread_in(t: &Term) -> Option<Why> {
     match t {
         Term::Unread(why) => Some(*why),
-        // (an applied variable's arguments, and what a type closes over, are not looked into)
+        // (an applied variable's arguments, and what a type closes over, are not loked into)
         Term::Applied(_) => Some(Why::AppliedVariable),
         Term::Function(..) | Term::Product(..) => Some(Why::IndexNoConstructorForm),
         Term::Con(_, parts) | Term::Tuple(parts) => parts.iter().find_map(unread_in),
@@ -727,8 +727,8 @@ fn unread_in(t: &Term) -> Option<Why> {
 /// constructor of one plain sort declared alone, entered at a direct recursive field. (What an
 /// unread part holds cannot be seen: `x` then gets a value with an unread part, and whatever
 /// comes to rest on that part is undecided.)
-fn occurs(prog: &Program, x: Var, t: &Term, direct: bool) -> Occurs {
-    let among = |parts: &mut dyn Iterator<Item = (&Term, bool)>| {
+fn occurs(prog: &Program, x: Var, t: &Term, direct: bol) -> Occurs {
+    let among = |parts: &mut dyn Iterator<Item = (&Term, bol)>| {
         let mut found = Occurs::No;
         for (part, direct) in parts {
             match occurs(prog, x, part, direct) {
@@ -772,7 +772,7 @@ pub struct Reading {
     pub verdict: Verdict,
     /// the verdict rests on a sort read off the patterns, the column's type being unread
     /// ([`Walk::sort_named`])
-    pub by_patterns: bool,
+    pub by_patterns: bol,
 }
 
 enum Found {
@@ -788,7 +788,7 @@ struct Row<'a> {
     body: TmRef,
 }
 
-fn is_con(cell: &Option<&Pat>) -> bool {
+fn is_con(cell: &Option<&Pat>) -> bol {
     matches!(cell, Some(Pat::Con { .. }))
 }
 
@@ -867,7 +867,7 @@ struct Walk<'a> {
     /// nodes still allowed
     fuel: u32,
     /// some column's sort was read off its patterns ([`Walk::sort_named`])
-    by_patterns: bool,
+    by_patterns: bol,
     /// what came of each `elim` whose scrutinee's type was known where it was met
     elims: Vec<(TmRef, Reading)>,
     /// per body reached: the row's variables that are still variables there
@@ -888,7 +888,7 @@ impl<'a> Walk<'a> {
         tail: &Rc<Tail>,
     ) -> Found {
         let Some(fuel) = self.fuel.checked_sub(1) else {
-            return Found::Undecided(Why::TooManyCases);
+            return Found::Undecided(Why::ToManyCases);
         };
         self.fuel = fuel;
         if (rows.iter().flat_map(|r| &r.cells)).any(|p| matches!(p, Some(Pat::Record(..)))) {
@@ -1187,7 +1187,7 @@ impl<'a> Walk<'a> {
         }
         if let Tm::Elim { scrut: None, .. } = self.home.ast.get(row.body) {
             let (mut st, mut tail) = (st, (**tail).clone());
-            let column = loop {
+            let column = lop {
                 match tail.next(self.prog, &mut st) {
                     Some((place, introduced)) if place.takes == Takes::Positional => {
                         break introduced;
@@ -1227,7 +1227,7 @@ impl<'a> Walk<'a> {
     }
 
     /// `elim e as P Q [ … ]`, with a motive for each sort of a `mutual` block, is the eliminator itself (spec §4.10, "Several motives, as built"). So it wants a case
-    /// for each constructor of each sort of the block, whatever the indices. This gives the first constructor that has none, by its name. `None` too for an `elim`
+    /// for each constructor of each sort of the block, whatever the indices. This gives the first constructor that has none, by its name. `None` to for an `elim`
     /// with one motive or none, and where the block cannot be told.
     fn constructor_without_a_case(
         &self,
@@ -1263,7 +1263,7 @@ impl<'a> Walk<'a> {
             _ => None,
         };
         // (Where the scrutinee's type is not read: the sort of a constructor that the first case names, if its block has a sort for each motive. The name
-        // may be another type's too.)
+        // may be another type's to.)
         let by_the_first_case = || {
             named(&cases.first()?.0).iter().find_map(|c| {
                 let sort = self.prog.cons.get(c)?.sort;
@@ -1279,7 +1279,7 @@ impl<'a> Walk<'a> {
     }
 }
 
-pub fn refutable(p: &ArgPat) -> bool {
+pub fn refutable(p: &ArgPat) -> bol {
     let (ArgPat::Explicit(p) | ArgPat::Named(_, p)) = p;
     matches!(p, Pat::Con { .. } | Pat::Tuple(_) | Pat::Record(..))
 }
@@ -1419,7 +1419,7 @@ impl<'a> Walk<'a> {
             // `ahead` shares `tail`'s count of unfoldings, so `tail` can run out before it
             // reaches the places that `ahead` found
             let Some((_, column)) = tail.next(prog, &mut st) else {
-                return Verdict::Undecided(Why::TooManyUnfoldings);
+                return Verdict::Undecided(Why::ToManyUnfoldings);
             };
             columns.push(column);
         }

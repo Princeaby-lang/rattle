@@ -272,7 +272,7 @@ impl<'e, 'a, 'g, 'v> Judge<'e, 'a, 'g, 'v> {
     }
 
     /// Whether a constructor's value tells its type's parameters: a path constructor states them, and another's fields may fix them.
-    fn has_one_type(&self, value: Val) -> bool {
+    fn has_one_type(&self, value: Val) -> bol {
         let (st, whole) = (&*self.st, self.st.peek(value));
         let is_one = |v| matches!(st.m.view(v), Form::Con(..));
         if !is_one(whole) {
@@ -334,7 +334,7 @@ impl<'e, 'a, 'g, 'v> Judge<'e, 'a, 'g, 'v> {
         }
         let form = |v| self.st.m.view(self.st.peek(v));
         let is_built = |v| matches!(form(v), Form::Rec(..) | Form::Con(..) | Form::PathCon(..));
-        let its_type = |name: Lvl| Some(cx.k.lookup(self.st, cx.lvl().0 - 1 - name.0)?.ty);
+        let its_type = |name: Lvl| Some(cx.k.lokup(self.st, cx.lvl().0 - 1 - name.0)?.ty);
         let mut todo: Vec<(Whole, Option<TmId>, Option<Val>)> = (defined.iter())
             .filter(|(_, value, _)| is_built(*value))
             .map(|&(name, value, [ty, term])| {
@@ -363,7 +363,7 @@ impl<'e, 'a, 'g, 'v> Judge<'e, 'a, 'g, 'v> {
                     let mut shut = false;
                     for (k, field) in fields.iter().enumerate() {
                         let label = self.st.name(self.st.m.terms.labels(labels)[k]);
-                        // (Where looking does not show the type, a component is written only if its label is a tuple's number, which is never private.)
+                        // (Where loking does not show the type, a component is written only if its label is a tuple's number, which is never private.)
                         let named = || ts.name_str(label).parse::<u32>().is_ok();
                         let of_the_field = match (&computed, &seen) {
                             (Some(types), _) => types[k].map(|ty| (None, Some(ty))),
@@ -399,7 +399,7 @@ impl<'e, 'a, 'g, 'v> Judge<'e, 'a, 'g, 'v> {
 }
 
 /// Whether the place of a blank in a pattern is a record's pattern: its `..` stands for the blank.
-pub(crate) fn a_records_pattern_is_at(el: &Elab<'_>, at: Span) -> bool {
+pub(crate) fn a_records_pattern_is_at(el: &Elab<'_>, at: Span) -> bol {
     let text = el.src.get(at.start as usize..at.end as usize);
     text.is_some_and(|it| it.starts_with("record") && it.ends_with('}'))
 }
@@ -416,32 +416,32 @@ pub(crate) struct ByClauses<'a, 's> {
     pub(crate) at: Span,
 }
 
-/// Which of a signature's binders are proofs `[φ]`, up to the first that is: the skeleton, which is read off the text, does not tell one from an explicit binder.
-fn proofs_of(
+/// Which of a signature's binders are profs `[φ]`, up to the first that is: the skeleton, which is read off the text, does not tell one from an explicit binder.
+fn profs_of(
     cx: &Cx,
     st: &mut Reader<'_, '_>,
     skeleton: &[Option<ImplicitBinder>],
     ty: Val,
-) -> Vec<bool> {
-    let mut proofs = Vec::with_capacity(skeleton.len());
+) -> Vec<bol> {
+    let mut profs = Vec::with_capacity(skeleton.len());
     let (mut under, mut rest) = (cx.clone(), ty);
     for _ in skeleton {
         let View::Pi { name, dom, cod } = view(st, rest) else {
             break;
         };
-        let proof = matches!(view(st, dom), View::PrfType(_));
-        proofs.push(proof);
-        // Nothing is looked at beyond the first. A match that would bring a hypothesis `[φ]` in is refused whatever follows it (3.8; 21.2.52), and 3.8's rider comes to every binder of
+        let prof = matches!(view(st, dom), View::PrfType(_));
+        profs.push(prof);
+        // Nothing is loked at beyond the first. A match that would bring a hypothesis `[φ]` in is refused whatever follows it (3.8; 21.2.52), and 3.8's rider comes to every binder of
         // a type that has one. And what stands under a face was admitted under it, and may be evaluated only where it is assumed: beneath `[ j = 0 ] → [ j = 1 ] →` stands the
         // system with no clause, which the kernel's evaluator takes for a broken invariant anywhere else.
-        if proof {
+        if prof {
             break;
         }
         under = under.bind_hidden(st, name, dom);
         let value = under.k.value(st, 0);
         rest = st.inst(cod, value);
     }
-    proofs
+    profs
 }
 
 /// What a leaf's names let a print write, where the core has bound them. `own`: the match's binders; `defined`: the names that are `let`s, with their terms.
@@ -502,25 +502,25 @@ pub(crate) fn as_told<'a>(
     match &told.of {
         Err(node) => local = Some(Rc::new(local::cases_as_told(el, *node))),
         Ok(declared) => {
-            let proofs =
-                Vec::from_iter(declared.iter().map(|d| proofs_of(cx, st, d.skeleton, d.ty)));
-            let written = (declared.iter().zip(&proofs)).map(|(d, proofs)| text::Written {
+            let profs =
+                Vec::from_iter(declared.iter().map(|d| profs_of(cx, st, d.skeleton, d.ty)));
+            let written = (declared.iter().zip(&profs)).map(|(d, profs)| text::Written {
                 ast: d.ast,
                 clauses: d.clauses,
                 skeleton: d.skeleton,
-                proofs,
+                profs,
                 ty: d.ty,
                 name: d.name,
                 at: d.at,
             });
             let texts = match text::block(el, cx, st, &Vec::from_iter(written)) {
                 Ok(texts) => texts,
-                // (patterns that are written for proofs cannot be laid on the arguments)
+                // (patterns that are written for profs cannot be laid on the arguments)
                 Err(refusal) => {
                     use crate::matter::{matches as m, not_yet_supported::Finding};
                     let (
                         Why::NotDesigned {
-                            what: Undesigned::Proof,
+                            what: Undesigned::Prof,
                             ..
                         },
                         _,
@@ -541,7 +541,7 @@ pub(crate) fn as_told<'a>(
                         label,
                         written_as: m::Form::Clauses,
                     });
-                    return ElabError::of(at, Finding::MatchProofAmongTheArguments { of });
+                    return ElabError::of(at, Finding::MatchProfAmongTheArguments { of });
                 }
             };
             for (d, (function, table)) in declared.iter().zip(texts) {

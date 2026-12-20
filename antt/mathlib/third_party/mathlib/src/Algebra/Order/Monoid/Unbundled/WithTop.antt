@@ -113,7 +113,7 @@ pub mod WithTop where
 pub mod ZeroHom where
   pub from mathlib.Algebra.Group.Hom.Defs.ZeroHom use map-zero'
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Order.Monoid.Unbundled.Basic use
       le_of_add-le-add_left, le_of_add-le-add_right, add-lt-add_right, add-lt-add_left
   pub from mathlib.Prelude.Base use some, nat_cast
@@ -475,7 +475,7 @@ pub mod WithTop where
                 λ c h'. absurd (not-top-le-coe (a + c) (rw (add-top, ← coe-add) at h')))
               λ b.
                 rec_top_coe (λ _. le-top)
-                  λ c h'. coe-le-coe.1 (Root.le_of_add-le-add_left (coe-le-coe.0
+                  λ c h'. coe-le-coe.1 (Rot.le_of_add-le-add_left (coe-le-coe.0
                       (rw (← coe-add, ← coe-add) at h')))
 
     pub le_of_add-le-add_right :
@@ -493,7 +493,7 @@ pub mod WithTop where
                 λ c h'. absurd (not-top-le-coe (c + a) (rw (top-add, ← coe-add) at h')))
               λ b.
                 rec_top_coe (λ _. le-top)
-                  λ c h'. coe-le-coe.1 (Root.le_of_add-le-add_right (coe-le-coe.0
+                  λ c h'. coe-le-coe.1 (Rot.le_of_add-le-add_right (coe-le-coe.0
                       (rw (← coe-add, ← coe-add) at h')))
 
     pub add-lt-add_left :
@@ -511,7 +511,7 @@ pub mod WithTop where
                 rec_top_coe (λ _. rw (add-top, ← coe-add) (coe-lt-top (a + b)))
                   λ c h'.
                     rw (← coe-add, ← coe-add)
-                      (coe-lt-coe.1 (Root.add-lt-add_right (coe-lt-coe.0 h') a))
+                      (coe-lt-coe.1 (Rot.add-lt-add_right (coe-lt-coe.0 h') a))
 
     pub add-lt-add_right :
         ⦃ltα : Lt α⦄ ⦃arsmα : AddRightStrictMono α⦄ {x y z : WithTop α} (hz : z ≢ ⊤)
@@ -528,7 +528,7 @@ pub mod WithTop where
                 rec_top_coe (λ _. rw (top-add, ← coe-add) (coe-lt-top (b + a)))
                   λ c h'.
                     rw (← coe-add, ← coe-add)
-                      (coe-lt-coe.1 (Root.add-lt-add_left (coe-lt-coe.0 h') a))
+                      (coe-lt-coe.1 (Rot.add-lt-add_left (coe-lt-coe.0 h') a))
 
     pub add-lt-add :
         ⦃oα : Preorder α⦄ ⦃alsmα : AddLeftStrictMono α⦄ ⦃arsmα : AddRightStrictMono α⦄
@@ -651,14 +651,14 @@ pub mod WithTop where
 
   abbrev pub add_monoid-cases_coe_nat {ℓ κ} :
       {α : Type ℓ} (motive : WithTop α → ℕ → Type κ) (a : WithTop α) (n : ℕ)
-      (h₁ : (a : α) (n : ℕ) → motive (⇑ (Root.some a)) n) (h₂ : Unit {0} → motive (⇑ none) 0)
+      (h₁ : (a : α) (n : ℕ) → motive (⇑ (Rot.some a)) n) (h₂ : Unit {0} → motive (⇑ none) 0)
       (h₃ : (x : ℕ) → motive (⇑ none) (suc x))
       → motive a n
   add_monoid-cases_coe_nat motive a n h₁ h₂ h₃ =
       add_monoid-cases_coe_nat-cast_motive {α₂ = motive} {a = a} {b = n}
         (elim (⇓ a) as (λ x. motive (⇑ x) n) [
           | none ↦ elim n as (motive (⇑ none)) [ ℕ.zero ↦ h₂ tt | suc n ↦ h₃ n ]
-          | Root.some val ↦ h₁ val n
+          | Rot.some val ↦ h₁ val n
         ])
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃mα : AddMonoid α⦄ where
@@ -738,11 +738,11 @@ pub mod WithTop where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃mα : AddMonoidWithOne α⦄ where
     pub add_monoid_with_one-nat_cast-succ :
-        (n : ℕ) → Root.nat_cast {α = WithTop α} (n + 1) ≐ Root.nat_cast n + 𝟙
+        (n : ℕ) → Rot.nat_cast {α = WithTop α} (n + 1) ≐ Rot.nat_cast n + 𝟙
     add_monoid_with_one-nat_cast-succ n =
         in_eq (simp (Nat.cast-add {R = α} n 1, Nat.cast-one, coe-add))
 
-    pub add_monoid_with_one-nat_cast-zero : Root.nat_cast {α = WithTop α} 0 ≐ 𝟘
+    pub add_monoid_with_one-nat_cast-zero : Rot.nat_cast {α = WithTop α} 0 ≐ 𝟘
     add_monoid_with_one-nat_cast-zero = in_eq (simp Nat.cast-zero)
 
     instance abbrev pub add_monoid_with_one : AddMonoidWithOne (WithTop α)
@@ -835,7 +835,7 @@ pub mod WithTop where
               λ x.
                 rec_top_coe (λ _. ∣ (⊤, sym (add-top _)) ∣₁)
                   λ y h.
-                    ∥∥₁_map (Root.exists_add_of_le (coe-le-coe.0 h))
+                    ∥∥₁_map (Rot.exists_add_of_le (coe-le-coe.0 h))
                       λ (c, e). (↑⊤ c, ap some e ∙ coe-add x c)
 
     pub top-pos : ⦃zeroα : Zero α⦄ ⦃ltα : Lt α⦄ → 𝟘 {α = WithTop α} < ⊤
@@ -1164,7 +1164,7 @@ pub mod WithBot where
                   λ a.
                     rec_bot_coe (λ h. absurd (coe-ne-bot (rw (bot-add, ← coe-add a c) at h)))
                       λ b h. ap some (
-                        (Root.add_left_inj c).0
+                        (Rot.add_left_inj c).0
                           (coe_inj.0 (rw (← coe-add a c, ← coe-add b c) at h)))
 
     pub add_right_cancel :
@@ -1185,7 +1185,7 @@ pub mod WithBot where
                   λ a.
                     rec_bot_coe (λ h. absurd (coe-ne-bot (rw (add-bot, ← coe-add c a) at h)))
                       λ b h. ap some (
-                        (Root.add_right_inj c).0
+                        (Rot.add_right_inj c).0
                           (coe_inj.0 (rw (← coe-add c a, ← coe-add c b) at h)))
 
     pub add_left_cancel :
@@ -1300,7 +1300,7 @@ pub mod WithBot where
                   λ a.
                     rec_bot_coe
                       (λ h. absurd (coe-ne-bot (le-bot_iff.0 (rw (add-bot, ← coe-add c a) at h))))
-                      λ b h. coe-le-coe.1 (Root.le_of_add-le-add_left (coe-le-coe.0
+                      λ b h. coe-le-coe.1 (Rot.le_of_add-le-add_left (coe-le-coe.0
                           (rw (← coe-add c a, ← coe-add c b) at h)))
 
     pub le_of_add-le-add_right :
@@ -1317,7 +1317,7 @@ pub mod WithBot where
                   λ a.
                     rec_bot_coe
                       (λ h. absurd (coe-ne-bot (le-bot_iff.0 (rw (bot-add, ← coe-add a c) at h))))
-                      λ b h. coe-le-coe.1 (Root.le_of_add-le-add_right (coe-le-coe.0
+                      λ b h. coe-le-coe.1 (Rot.le_of_add-le-add_right (coe-le-coe.0
                           (rw (← coe-add a c, ← coe-add b c) at h)))
 
     pub add-lt-add_left :
@@ -1333,7 +1333,7 @@ pub mod WithBot where
                   (λ _. rw (add-bot (↑⊥ a), ← coe-add) (bot-lt-coe (a + c)))
                   (λ b h3.
                     rw (← coe-add, ← coe-add)
-                      (coe-lt-coe.1 (Root.add-lt-add_right (coe-lt-coe.0 h3) a)))
+                      (coe-lt-coe.1 (Rot.add-lt-add_right (coe-lt-coe.0 h3) a)))
                   y)
               z)
           x hx h
@@ -1351,7 +1351,7 @@ pub mod WithBot where
                   (λ _. rw (bot-add (↑⊥ a), ← coe-add) (bot-lt-coe (c + a)))
                   (λ b h3.
                     rw (← coe-add, ← coe-add)
-                      (coe-lt-coe.1 (Root.add-lt-add_left (coe-lt-coe.0 h3) a)))
+                      (coe-lt-coe.1 (Rot.add-lt-add_left (coe-lt-coe.0 h3) a)))
                   x)
               y)
           z hz h
@@ -1805,13 +1805,13 @@ pub mod AddEquiv where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub with_top_congr_refl :
-        ⦃addα : Add α⦄ → with_top_congr (Root.AddEquiv.refl α) ≡ Root.AddEquiv.refl (WithTop α)
+        ⦃addα : Add α⦄ → with_top_congr (Rot.AddEquiv.refl α) ≡ Rot.AddEquiv.refl (WithTop α)
     unfolding mathlib.Algebra.Group.Equiv.Defs.AddEquiv.refl with_top_congr DFunLike.coe
         Equiv.with_top_congr
     with_top_congr_refl = ext (fun_ext⁻ WithTop.map-id)
 
     pub with_bot_congr_refl :
-        ⦃addα : Add α⦄ → with_bot_congr (Root.AddEquiv.refl α) ≡ Root.AddEquiv.refl (WithBot α)
+        ⦃addα : Add α⦄ → with_bot_congr (Rot.AddEquiv.refl α) ≡ Rot.AddEquiv.refl (WithBot α)
     unfolding mathlib.Algebra.Group.Equiv.Defs.AddEquiv.refl with_bot_congr DFunLike.coe
         Equiv.with_bot_congr
     with_bot_congr_refl = ext (fun_ext⁻ WithBot.map-id)

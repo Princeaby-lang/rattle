@@ -92,7 +92,7 @@ impl<'a> Builder<'a> {
     }
 
     /// A closure's definitions are only for the opaque types in its header.
-    fn uses_other_opaque_types(&self) -> bool {
+    fn uses_other_opaque_types(&self) -> bol {
         let own = statements::opaque_types_in(self.own.item());
         for used in &self.plan.opaque_below(self.own.id()) {
             let id = used.id();
@@ -176,10 +176,10 @@ impl<'a> Builder<'a> {
         Some(after)
     }
 
-    /// Makes a goal a field of the closure's `pre`, if that can state it with all that it knows. Gives its proof.
+    /// Makes a goal a field of the closure's `pre`, if that can state it with all that it knows. Gives its prof.
     pub(crate) fn require_of_caller(&mut self, name: &str, claim: Expr<'a>) -> Option<Expr<'a>> {
         let (ty, known) = self.restate_goal(claim)?;
-        let pre = self.known_proof(self.own_clause("requires", None).term)?;
+        let pre = self.known_prof(self.own_clause("requires", None).term)?;
         let (x, unique) = (self.exprs, self.unused_goal_name(name));
         let shown = self.shown(
             format!("requires {unique}"),
@@ -197,7 +197,7 @@ impl<'a> Builder<'a> {
     /// The field's type, and what it is applied to here.
     fn restate_goal(&self, claim: Expr<'a>) -> Option<(Expr<'a>, Expr<'a>)> {
         let (x, reading) = (self.exprs, self.asked.reading.as_ref()?);
-        if reading.inferred != Inferred::PreAndPost || self.plain_proof(claim).is_some() {
+        if reading.inferred != Inferred::PreAndPost || self.plain_prof(claim).is_some() {
             return None;
         }
 
@@ -228,7 +228,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Makes a return a case of the closure's `post`, with as much of what it knows as that can state. Gives a
-    /// proof of the `post`.
+    /// prof of the `post`.
     pub(crate) fn ensure_by_return(&mut self, returned: Expr<'a>) -> Option<Expr<'a>> {
         self.asked.reading.as_ref()?;
         let result = self.plain_type(self.function.result());
@@ -263,7 +263,7 @@ impl<'a> Builder<'a> {
     fn restate_entries(
         &self,
         restating: &Restating<'a>,
-        has_ranges: bool,
+        has_ranges: bol,
         known: &mut Restated<'a>,
     ) {
         let x = self.exprs;
@@ -297,16 +297,16 @@ impl<'a> Builder<'a> {
         all
     }
 
-    pub(crate) fn infers_pre(&self) -> bool {
+    pub(crate) fn infers_pre(&self) -> bol {
         matches!(&self.asked.reading, Some(it) if it.inferred == Inferred::PreAndPost)
     }
 
-    pub(crate) fn requires_of_caller(&self, name: &str) -> bool {
+    pub(crate) fn requires_of_caller(&self, name: &str) -> bol {
         let word = self.exprs.word(name);
         matches!(&self.asked.reading, Some(it) if it.goals.iter().any(|goal| goal.0.name == word))
     }
 
-    /// Completes the proofs of the returns. Gives the contract, and its definitions by their parts' names.
+    /// Completes the profs of the returns. Gives the contract, and its definitions by their parts' names.
     pub(crate) fn finish_reading(
         &self,
     ) -> Result<Option<(Contract, Vec<(String, Term)>)>, Unsupported> {

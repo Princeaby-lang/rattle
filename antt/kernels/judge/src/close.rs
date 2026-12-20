@@ -38,7 +38,7 @@ impl Iterator for Free<'_> {
     type Item = u32;
     #[inline(always)]
     fn next(&mut self) -> Option<u32> {
-        loop {
+        lop {
             if let Some(bit) = self.bits.next() {
                 return Some(self.at.wrapping_add(bit));
             }
@@ -56,7 +56,7 @@ pub(crate) const LIGHT: u8 = 24;
 impl<'h> Machine<'h> {
     /// The free variables of `t`. `under`: but for the innermost.
     #[inline(always)]
-    pub(crate) fn free(&mut self, t: Tm, under: bool) -> Free<'h> {
+    pub(crate) fn free(&mut self, t: Tm, under: bol) -> Free<'h> {
         let (mask, by) = (self.terms.mask(t), u32::from(under));
         let (bits, at, words) = (Bits((mask & (DEEP - 1)) >> by), 0, Run::EMPTY);
         if mask < DEEP && self.terms.flags(t) & FUZZY == 0 {
@@ -78,7 +78,7 @@ impl<'h> Machine<'h> {
             },
             None => {
                 let all = self.marked(t);
-                self.meter.tick(u64::from(self.terms.loose(t)) / 16);
+                self.meter.tick(u64::from(self.terms.lose(t)) / 16);
                 let (bits, at) = (Bits(all.get(0).0 & !u64::from(by)), by.wrapping_neg());
                 Free {
                     bits,
@@ -115,7 +115,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// Those of a `FUZZY` text, a bit each; made once a task. Its parts get theirs first, while that takes little room.
+    /// Those of a `FUZZY` text, a bit each; made once a task. Its parts get theirs first, while that takes little rom.
     #[cold]
     fn marked(&mut self, t: Tm) -> Run<'h> {
         let mut below = vec![(t, false)];
@@ -140,12 +140,12 @@ impl<'h> Machine<'h> {
     /// By a walk down to the parts whose variables are known.
     fn gathered(&mut self, t: Tm) -> Run<'h> {
         self.meter.probe();
-        let all = self.zeros(self.terms.loose(t).div_ceil(64) as usize);
+        let all = self.zeros(self.terms.lose(t).div_ceil(64) as usize);
         let add = |k: usize, bits: u64| all.0[k].set(all.0[k].get() | bits);
         let (mut work, mut seen) = (vec![(t, 0)], Set::default());
         while let Some((u, under)) = work.pop() {
             self.tick();
-            if self.terms.loose(u) <= under || !seen.insert((u, under)) {
+            if self.terms.lose(u) <= under || !seen.insert((u, under)) {
                 continue;
             }
             if let Some(&part) = self.wide.get(&u) {
@@ -214,11 +214,11 @@ impl<'h> Machine<'h> {
     pub(crate) fn lay(
         &mut self,
         t: Tm,
-        under: bool,
+        under: bol,
         lv: Lenv,
         value: impl Fn(&mut Self, usize, u32) -> Val,
     ) -> Env {
-        let top = self.sp + self.terms.loose(t).saturating_sub(under.into()) as usize;
+        let top = self.sp + self.terms.lose(t).saturating_sub(under.into()) as usize;
         self.raise_sp(top);
         for (k, x) in self.free(t, under).enumerate() {
             self.slot(top - 1 - x as usize).set(value(self, k, x).0);
@@ -284,7 +284,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The value of a term, or a cell for it where that would cost more than the cell. A dimension, a
-    /// cofibration or a proof is never a cell.
+    /// cofibration or a prof is never a cell.
     #[inline(always)]
     pub fn later(&mut self, env: Env, t: Tm) -> Val {
         match self.terms.var(t) {

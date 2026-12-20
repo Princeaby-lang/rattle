@@ -58,20 +58,20 @@ pub fn kind_of(inst: Inst) -> Kind {
 }
 
 impl Tables {
-    fn is_taken(&self, x: u32) -> bool {
+    fn is_taken(&self, x: u32) -> bol {
         let row = read(&self.last, x as usize, 0) as usize;
         read(&self.defs, x as usize, 0) == 1 && read(&self.kinds, row, Kind::Other) == Kind::Half
     }
 
-    /// Whether two loads that stay single fill the halves, as deep in loops as each other.
-    pub fn are_taken(&self, low: u32, high: u32) -> bool {
+    /// Whether two loads that stay single fill the halves, as deep in lops as each other.
+    pub fn are_taken(&self, low: u32, high: u32) -> bol {
         let depth = read(&self.depths, low as usize, 0);
         self.is_taken(low) && self.is_taken(high) && depth == read(&self.depths, high as usize, 0)
     }
 
     /// Lists what the searches read of each row. A load that a widening reads stays single, since
     /// the widening takes its 16 bytes whole. With `hands` the rules of `handed` hold.
-    pub fn note_kinds(&mut self, f: &Func, sigs: &Signatures, b: usize, hands: bool) {
+    pub fn note_kinds(&mut self, f: &Func, sigs: &Signatures, b: usize, hands: bol) {
         let seeds = takes_seeds(f, b);
         put(&mut self.seeds, b, seeds);
         let first = insts_of(f, b).first as usize;

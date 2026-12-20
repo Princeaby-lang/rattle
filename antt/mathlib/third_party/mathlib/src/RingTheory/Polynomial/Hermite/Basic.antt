@@ -95,11 +95,11 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-lt
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose-eq-zero_of_lt, choose-one_right, choose-succ_right_eq, choose-zero_right, choose_self
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose-eq-zero_of_lt, chose-one_right, chose-succ_right_eq, chose-zero_right, chose_self
   pub from mathlib.Data.Nat.Factorial.DoubleFactorial.Nat use double_factorial-add-one
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_left, shift_right, sub
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Data.Nat.Factorial.DoubleFactorial.Nat use double_factorial
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
@@ -222,17 +222,17 @@ pub mod Polynomial where
   -- follows.
   pub coeff-hermite_explicit : (n k : ℕ)
       → ⟦ coeff (hermite (2 * n + k)) ⟧ k
-        ≡ (-# 1) ^ n * ↑ℤ ((2 * n - 1) ‼) * ↑ℤ (Nat.choose (2 * n + k) k)
+        ≡ (-# 1) ^ n * ↑ℤ ((2 * n - 1) ‼) * ↑ℤ (Nat.chose (2 * n + k) k)
   unfolding Nat.Subtype.denumerable Nat.pow Nat.pred Nat.shift_left Nat.shift_right Nat.sub
   coeff-hermite_explicit zero k =
       let e : 2 * zero + k ≡ k = omega nat_arith in
       let z : ↑ℤ (2 * zero - 1) ‼ ≡ ↑ℤ 1 = unfold Nat.double_factorial in refl in
-      rw (e, coeff-hermite_self, Nat.choose_self, z) (by_ring (reify terms) tt)
+      rw (e, coeff-hermite_self, Nat.chose_self, z) (by_ring (reify terms) tt)
   coeff-hermite_explicit (suc n) zero =
       ap (λ m. ⟦ coeff (hermite m) ⟧ 0) e0
       ∙ coeff-hermite-succ-zero (2 * n + 1)
       ∙ ap -◌ (coeff-hermite_explicit n 1)
-      ∙ rw (dd, Nat.choose-one_right, Nat.choose-zero_right) (a0 _ _ _ _ (pow-succ (-# 1) n))
+      ∙ rw (dd, Nat.chose-one_right, Nat.chose-zero_right) (a0 _ _ _ _ (pow-succ (-# 1) n))
     where
       e0 : 2 * suc n + 0 ≡ 2 * n + 1 + 1
       e0 = omega nat_arith
@@ -267,21 +267,21 @@ pub mod Polynomial where
           ∙ Nat.cast-mul _ _
 
       cs :
-          ↑ℤ Nat.choose (2 * suc n + suc k) (suc k)
-          ≡ ↑ℤ Nat.choose (2 * suc n + k) k + ↑ℤ Nat.choose (2 * suc n + k) (k + 1)
-      cs = unfold Nat.choose in Nat.cast-add _ _
+          ↑ℤ Nat.chose (2 * suc n + suc k) (suc k)
+          ≡ ↑ℤ Nat.chose (2 * suc n + k) k + ↑ℤ Nat.chose (2 * suc n + k) (k + 1)
+      cs = unfold Nat.chose in Nat.cast-add _ _
 
       g : 2 * suc n + k - (k + 1) ≡ 2 * n + 1
       g = omega nat_arith
 
       f :
-          ↑ℤ Nat.choose (2 * suc n + k) (k + 2) * (↑ℤ k + # 2)
-          ≡ ↑ℤ Nat.choose (2 * suc n + k) (k + 1) * ↑ℤ (2 * n + 1)
+          ↑ℤ Nat.chose (2 * suc n + k) (k + 2) * (↑ℤ k + # 2)
+          ≡ ↑ℤ Nat.chose (2 * suc n + k) (k + 1) * ↑ℤ (2 * n + 1)
       f =
-          ap (↑ℤ (Nat.choose (2 * suc n + k) (k + 2)) *◌) (sym (Nat.cast-add k 2))
+          ap (↑ℤ (Nat.chose (2 * suc n + k) (k + 2)) *◌) (sym (Nat.cast-add k 2))
           ∙ sym (Nat.cast-mul _ _)
           ∙ ap (Nat.cast ⦃ncR = Int.has_nat_cast⦄)
-              (Nat.choose-succ_right_eq _ (k + 1) ∙ ap ((Nat.choose (2 * suc n + k) (k + 1)) *◌) g)
+              (Nat.chose-succ_right_eq _ (k + 1) ∙ ap ((Nat.chose (2 * suc n + k) (k + 1)) *◌) g)
           ∙ Nat.cast-mul _ _
 
       r : (t s D a b c m K : ℤ)
@@ -293,7 +293,7 @@ pub mod Polynomial where
           rw (h, rr, h') (by_ring (reify terms) tt)
 
   pub coeff-hermite_of_Even-add : {n k : ℕ} (hnk : Even (n + k))
-      → ⟦ coeff (hermite n) ⟧ k ≡ (-# 1) ^ ((n - k) / 2) * ↑ℤ ((n - k - 1) ‼) * ↑ℤ (Nat.choose n k)
+      → ⟦ coeff (hermite n) ⟧ k ≡ (-# 1) ^ ((n - k) / 2) * ↑ℤ ((n - k - 1) ‼) * ↑ℤ (Nat.chose n k)
   coeff-hermite_of_Even-add {n} {k} hnk =
       or_elim (le-or-gt k n)
         (λ h_le.
@@ -301,12 +301,12 @@ pub mod Polynomial where
             rw (let a : n ≡ 2 * m + k = omega only (nat_arith, h_le, hm) in a, Nat.add-sub_cancel,
                 Nat.mul-div_cancel_left _ (Nat.succ-pos 1))
               (coeff-hermite_explicit m k))
-        λ h_lt. simp (coeff-hermite_of_lt h_lt, Nat.choose-eq-zero_of_lt h_lt, mul-zero {M₀ = ℤ} _)
+        λ h_lt. simp (coeff-hermite_of_lt h_lt, Nat.chose-eq-zero_of_lt h_lt, mul-zero {M₀ = ℤ} _)
 
   pub coeff-hermite : (n k : ℕ)
       → ⟦ coeff (hermite n) ⟧ k ≡ (
           if Evenᵖ (n + k)
-          then (-# 1) ^ ((n - k) / 2) * ↑ℤ ((n - k - 1) ‼) * ↑ℤ (Nat.choose n k)
+          then (-# 1) ^ ((n - k) / 2) * ↑ℤ ((n - k - 1) ‼) * ↑ℤ (Nat.chose n k)
           else 𝟘)
   coeff-hermite n k =
       by_em (El (Evenᵖ (n + k))) (λ h. rw (ite-eq_left h) (coeff-hermite_of_Even-add h))

@@ -20,13 +20,13 @@ from Rattle.x64_select_theory.specs.Lemmas.SweepRules use
 from Rattle.x64_select_theory.specs.Swept use Follows, Known, compared, constant, tested, unknown
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
-from native.Bool use eqb
-from std.Bool use Bool, false, true, true≢false
+from native.Bol use eqb
+from std.Bol use Bol, false, true, true≢false
 from std.Logic use ⊎_elim, ◌⊎◌
 from std.Path use refl, subst, sym, ◌≡◌
 
 -- nothing need be known of the flags before an operation that sets them
--- what a helper says of an operation, carried to the value that a test or a match took apart
+-- what a helper says of an operation, carried to the value that a test or a match tok apart
 pub carried : (r : FlagState) {o o' : Op}
     → o ≡ o'
     → SetBy o' (known_of r) × StateShape o' r
@@ -37,7 +37,7 @@ pub set_by_of : (op : Op) (k : Known) → Follows unknown (Inst.Op op) k → Set
 set_by_of op k f t m c e = f t m c tt e
 
 -- what is said wholly is also said in part
-pub less_wholly : (op : Op) (w : Width) (r : Reg) (a b : Bool)
+pub less_wholly : (op : Op) (w : Width) (r : Reg) (a b : Bol)
     → (Passes b → Passes a)
     → SetBy op (tested w r.n a true)
     → SetBy op (tested w r.n b true)
@@ -96,7 +96,7 @@ Follows-imm AluOp.Sbb o w i d q = absurd o
 -- a result in a register, wholly said only where the code's test says so
 pub Alu-says : (op : AluOp)
     → Writes op
-    → (w : Width) (d : Reg) (p : Rm) (b : Bool) → (Passes b → logic_op op ⊎ (op ≡ AluOp.Cmp))
+    → (w : Width) (d : Reg) (p : Rm) (b : Bol) → (Passes b → logic_op op ⊎ (op ≡ AluOp.Cmp))
     → SetBy (Op.Alu op w d p) (tested w d.n b true)
 Alu-says op o w d p b h =
     less_wholly _ w d (wholly_of op) b (λ g. wholly_of_lem op o (h g))
@@ -105,7 +105,7 @@ Alu-says op o w d p b h =
 pub imm_says : (op : AluOp)
     → Writes op
     → (w : Width) (i : Imm) (d : Reg) → width w ≡ imm_width i
-    → (b : Bool) → (Passes b → logic_op op ⊎ (op ≡ AluOp.Cmp))
+    → (b : Bol) → (Passes b → logic_op op ⊎ (op ≡ AluOp.Cmp))
     → SetBy (Op.AluImm op (Rm.Reg d) i) (tested w d.n b true)
 imm_says op o w i d q b h =
     less_wholly _ w d (wholly_of op) b (λ g. wholly_of_lem op o (h g))

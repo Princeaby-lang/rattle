@@ -16,7 +16,7 @@ use lanes::context;
 use layout::Layouts;
 use mir::Function;
 use o3_worker::Worker;
-use pool::Pool;
+use pol::Pol;
 use x64_backend::{Compiled, Signatures};
 
 pub(crate) fn executable<level l>(
@@ -24,7 +24,7 @@ pub(crate) fn executable<level l>(
     config: Config,
     program: Program<'_>,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
@@ -34,7 +34,7 @@ where
     let crates = optimized.units.as_slice();
     let copies = optimized.copies.as_slice();
     let parts = lanes::parts_of(crates);
-    let mut context = context::of_units(crates, program.limits, pool);
+    let mut context = context::of_units(crates, program.limits, pol);
     if config.uses_copies() {
         context.use_copies(crate::exposed::usable(copies, &parts, program.limits));
     }
@@ -46,7 +46,7 @@ where
         &crate::exposed::ids(copies),
         &context,
         &mut backends,
-        pool,
+        pol,
     );
     let report = put_back(backends, workers);
     let pieces = code?;
@@ -60,7 +60,7 @@ where
         ..
     } = program;
     let (bytes, unlinked) = executable_beside(
-        pieces, crates, copies, assembly, main, limits, runtime, pool,
+        pieces, crates, copies, assembly, main, limits, runtime, pol,
     )?;
 
     let mut notes = fallbacks::of(
@@ -70,7 +70,7 @@ where
         hints,
         report.fallbacks,
         &report.crowded,
-        pool,
+        pol,
     );
     fallbacks::add_undeclared(&optimized.runs, limits, &mut notes);
     Ok(Built {

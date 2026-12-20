@@ -34,7 +34,7 @@ impl Cost {
 pub struct Row {
     /// The parent's place in the list.
     pub up: u32,
-    pub is_written_below: bool,
+    pub is_written_below: bol,
     pub busy: u64,
     pub uses: u64,
     pub writes: u64,
@@ -48,7 +48,7 @@ pub struct Row {
 impl Row {
     pub fn new(
         up: u32,
-        is_written_below: bool,
+        is_written_below: bol,
         busy: u64,
         uses: u64,
         writes: u64,
@@ -67,7 +67,7 @@ impl Row {
         }
     }
 
-    pub fn cost(&self, set: u64, through: bool) -> Cost {
+    pub fn cost(&self, set: u64, through: bol) -> Cost {
         let below = self.below[through as usize];
         let stores = if through { self.writes } else { 0 };
         Cost {
@@ -81,7 +81,7 @@ impl Row {
     }
 
     /// Its cost in the slot, below a region in the register.
-    pub fn if_spilled(&self, cost: Cost, through: bool) -> u64 {
+    pub fn if_spilled(&self, cost: Cost, through: bol) -> u64 {
         let stores = if through { 0 } else { self.ins };
         cost.spilled
             .saturating_add(self.outs)
@@ -89,7 +89,7 @@ impl Row {
     }
 
     /// Its cost in the register, below a region in the slot.
-    pub fn if_held(&self, cost: Cost, through: bool) -> u64 {
+    pub fn if_held(&self, cost: Cost, through: bol) -> u64 {
         let stores = if through || !self.is_written_below {
             0
         } else {
@@ -99,7 +99,7 @@ impl Row {
     }
 
     /// What it costs below a region in the register, and below one in the slot.
-    fn for_parent(&self, cost: Cost, through: bool) -> Cost {
+    fn for_parent(&self, cost: Cost, through: bol) -> Cost {
         Cost {
             held: cost.held.min(self.if_spilled(cost, through)),
             spilled: cost.spilled.min(self.if_held(cost, through)),
@@ -156,7 +156,7 @@ impl Prices {
     }
 
     /// Keeps in the rows what the regions below each add with the register. No other price follows.
-    pub fn keep(&mut self, set: u64, through: bool) {
+    pub fn keep(&mut self, set: u64, through: bol) {
         for k in 1..self.len {
             let row = &self.rows[(k - 1) % BLOCKS];
             let part = row.for_parent(row.cost(set, through), through);
@@ -171,7 +171,7 @@ impl Prices {
 
     /// What the accesses cost in the regions where the register is in use, which no split avoids.
     /// Returns it with the registers of `rest` that are in use in the same regions.
-    pub fn floor(&self, set: u64, rest: u64) -> (u64, u64) {
+    pub fn flor(&self, set: u64, rest: u64) -> (u64, u64) {
         let mut cost = 0u64;
         let mut alike = rest;
         for k in 0..self.len {

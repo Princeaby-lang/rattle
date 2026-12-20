@@ -13,9 +13,9 @@ from Rattle.std.specs.Collections.Nodes.Gaps use Occurs, last, place_in
 from Rattle.std.specs.Collections.Nodes.Places use Reaches
 from Rattle.std.specs.Collections.RawTree use IsAt, RawMap, Searches, place, within
 from RattleOwnership.References use MutValue, RefValue
-from native.Bool use leb
+from native.Bol use leb
 from native.List use drop, length, take
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -34,10 +34,10 @@ mod _ {ℓ} {K : Type 0} where
   Orders {Q} gives cmp key_of = (end : Q) → Seeks gives end cmp (cmp (key_of end))
 
 -- It seeks the gap on one side of the equal key.
-abbrev pub beside : {K : Type 0} (is_after : Bool) (query : K → Ordering) → K → Ordering
+abbrev pub beside : {K : Type 0} (is_after : Bol) (query : K → Ordering) → K → Ordering
 beside is_after = tie_as (cond is_after Greater Less)
 
-abbrev pub cut_of : {A : Type 0} → Bound A → (is_end : Bool) → Option (A × Bool)
+abbrev pub cut_of : {A : Type 0} → Bound A → (is_end : Bol) → Option (A × Bol)
 cut_of (Included key) is_end = some (key, is_end)
 cut_of (Excluded key) is_end = some (key, not is_end)
 cut_of Unbounded _ = none
@@ -53,12 +53,12 @@ mod _ {K V : Type 0} where
   count_below query list = length (below query list)
 
   -- The entries on one side of the gap.
-  abbrev pub IsEndRun : (is_first : Bool) → RawMap K V → (run : List (K × V)) (gap : ℕ) → Type 0
+  abbrev pub IsEndRun : (is_first : Bol) → RawMap K V → (run : List (K × V)) (gap : ℕ) → Type 0
   IsEndRun is_first map run gap =
       (run ≡ cond is_first (within map 0 gap) (within map gap last)) × (is_first ≡ false → gap < last)
 
   abbrev pub map_of : Node K V → RawMap K V
-  map_of root = record { entries = root.all; len = length root.all; rank = root.rank; shape = shape_of root }
+  map_of rot = record { entries = rot.all; len = length rot.all; rank = rot.rank; shape = shape_of rot }
 
   -- A `Path` with these digits leads to the tree.
   pub record IsUnder (map : RawMap K V) (tree : Node K V) (digits shift : ℕ) : Type 0 where
@@ -85,20 +85,20 @@ mod _ {K V : Type 0} where
     pub inside : digits ≤ start × start < until
     pub stops : min (place map until) (place map end) ≡ min (place map digits + length tree.all) (place map end)
 
-  -- What a change to the tree does to the root above it.
-  pub record LendsUnder (root tree : MutValue (Node K V)) (digits shift : ℕ) : Type 0 where
+  -- What a change to the tree does to the rot above it.
+  pub record LendsUnder (rot tree : MutValue (Node K V)) (digits shift : ℕ) : Type 0 where
     pub before : List (K × V)
     pub after : List (K × V)
-    pub was : (root.old.all ≡ before ++ (tree.old.all ++ after)) × (length before ≡ place (map_of root.old) digits)
-    pub is : root.new.all ≡ before ++ (tree.new.all ++ after)
-    pub same_shape : shape_of tree.new ≡ shape_of tree.old → shape_of root.new ≡ shape_of root.old
+    pub was : (rot.old.all ≡ before ++ (tree.old.all ++ after)) × (length before ≡ place (map_of rot.old) digits)
+    pub is : rot.new.all ≡ before ++ (tree.new.all ++ after)
+    pub same_shape : shape_of tree.new ≡ shape_of tree.old → shape_of rot.new ≡ shape_of rot.old
     pub moves : (gap : ℕ)
-        → place (map_of root.new) gap + place_in (shape_of tree.old) shift (gap - digits)
-          ≡ place (map_of root.old) gap + place_in (shape_of tree.new) shift (gap - digits)
+        → place (map_of rot.new) gap + place_in (shape_of tree.old) shift (gap - digits)
+          ≡ place (map_of rot.old) gap + place_in (shape_of tree.new) shift (gap - digits)
 
   -- The first run between two gaps is in this row, from one index to the other. Then comes the gap `until`.
   pub record LendsRun (old new : RawMap K V) (row : MutValue (List (K × V))) (start end digits shift : ℕ)
-      (is_leaf : Bool) (from to until : ℕ) : Type 0 where
+      (is_leaf : Bol) (from to until : ℕ) : Type 0 where
     pub fits : from ≤ to × to ≤ length row.old × shift ≤ 57
     pub stops : place old start + to ≡ min (place old until) (place old end) + from
     pub names : (index : ℕ) → from ≤ index → index < to

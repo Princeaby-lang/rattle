@@ -11,7 +11,7 @@ from RattleAssertions.Shares use whole
 from RattleDenotation.Operations use on_memory, plain
 from RattleLanguage.Bytes use Bytes, Range
 from RattleLanguage.MemoryOp use MemoryOp, free_thread_local
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use StaticId
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use BlockId, Value
@@ -20,22 +20,22 @@ from RattleMemory.Memory use
     Block, BlockKind, ThreadId, block_id, is_thread_local, pointer_into, thread_local
 from RattleMemory.ThreadLocals use cleanup
 from RattleSep.Obtaining use learn
-from RattleSep.Proofs.Rule {𝓁} use allowed_mono
+from RattleSep.Profs.Rule {𝓁} use allowed_mono
 from RattleSep.Script {𝓁} use refute, without_world, ◌▸◌
 from RattleSep.State.Allocating {𝓁} use heap_apart, heap_free
 from RattleSep.State.Blocks {𝓁} use described, layout_knows
 from RattleSep.State.Finding {𝓁} use
     heap_lists, listed_locals, local_allocations, local_label, locals_apart, to_described
 from RattleSep.State.Steps {𝓁} use performs_by_heap
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assoc', assuming, at_split, comm, first, forget, from_view, itself, mono,
     rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give
-from RattleSpecs.Proofs.SepRule {𝓁} use allowed_beside, no_shift, shift_mono, shift_then
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give
+from RattleSpecs.Profs.SepRule {𝓁} use allowed_beside, no_shift, shift_mono, shift_then
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use
@@ -47,9 +47,9 @@ from RattleTriples.Rule {𝓁} use
 from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Blocks {𝓁} use description, local_in, local_with
 from RattleTriples.State.Bytes {𝓁} use shape, shape_of, shapes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -137,7 +137,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       assoc _ _ _
       ⨾ mono itself (rotate _ _ _)
       ⨾ assoc' _ _ _
-      ⨾ choosing _ (length rest, refl) (mono itself (all_unfreed me rest))
+      ⨾ chosing _ (length rest, refl) (mono itself (all_unfreed me rest))
       ⨾ on_right _
 
   abbrev to_free : ThreadId → ThreadLocal → List ThreadLocal → ℕ → Assertion
@@ -152,13 +152,13 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     where
       at_head : unfreed me (l ∷ rest) n ⊢ gone l or to_free me l (l ∷ rest) n
       at_head = either (first _ ⨾ on_left _) (
-          (for_each λ z. choosing _ z (mono itself (assuming _ _ _ (comm _ _ ⨾ on_left _))))
+          (for_each λ z. chosing _ z (mono itself (assuming _ _ _ (comm _ _ ⨾ on_left _))))
           ⨾ on_right _)
 
       by_head :
           (local_with id rest ≡ some found
             → (k : ℕ) → unfreed me rest k ⊢ gone found or to_free me found rest k)
-          → (t : Bool) → cond t (some l) (local_with id rest) ≡ some found
+          → (t : Bol) → cond t (some l) (local_with id rest) ≡ some found
           → unfreed me (l ∷ rest) n ⊢ gone found or to_free me found (l ∷ rest) n
       by_head further true h =
           let is : l ≡ found = cc only h in
@@ -170,7 +170,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           cases "rest" (further h n) (exact [ "rest" ] (on_left _))
           z ← obtain "rest" itself
           exact [ "head", "rest" ] (
-              choosing _ z (
+              chosing _ z (
                 rotate _ _ _
                 ⨾ mono itself (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (applied _) ⨾ on_left _)))
               ⨾ on_right _)
@@ -179,11 +179,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         cases "rest" (further h y.0) (exact [ "rest" ] (on_left _))
         z ← obtain "rest" itself
         exact [ "head", "rest" ] (
-            choosing _ y (
+            chosing _ y (
               rotate _ _ _
               ⨾ mono itself (
                   assuming _ _ _
-                    (assoc _ _ _ ⨾ choosing _ z (mono itself (applied _)) ⨾ on_right _)))
+                    (assoc _ _ _ ⨾ chosing _ z (mono itself (applied _)) ⨾ on_right _)))
             ⨾ on_right _)
 
   live_not_gone : (w : World) (n : ℕ) (b : BlockId) (it : Block) (id : StaticId)
@@ -271,7 +271,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                       ⨾ mono itself (
                           comm _ _
                           ⨾ mono itself (
-                              choosing _ (b, refl, (thread_local id c.thread, r)) itself
+                              chosing _ (b, refl, (thread_local id c.thread, r)) itself
                               ⨾ same (gone l))
                           ⨾ applied _))
                   ⨾ no_shift

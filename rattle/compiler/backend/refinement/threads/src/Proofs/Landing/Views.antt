@@ -5,19 +5,19 @@
 
 from Prim.Native.Nat use ℕ, ◌<◌
 from RattleFunction.Processor use Encoding
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Value use BlockId, Byte
 from RattleMachine.History use Access, Location, View, collide, conflict, same_location
 from RattleMemory.Memory use ThreadId
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Landing.Facts use
     Has, conflict_commutes, covers_parts, found_after, found_in_longer, never_both,
     plain_write_conflicts, share_a_byte, true_or_false
-from RattleThreads.Proofs.Landing.Invariant use
+from RattleThreads.Profs.Landing.Invariant use
     Bars, HasWritten, IsCoherent, IsListed, IsSecret, Knowledge, Release, Scene, UnlistedPuts,
     Unseen, final_of_equal, final_of_same, written_is_unsettled
-from RattleThreads.Proofs.Landing.Ledger use atomic_at
+from RattleThreads.Profs.Landing.Ledger use atomic_at
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -118,7 +118,7 @@ mod _ (scene : Scene) (holds : IsCoherent scene) where
               | inl bars ↦ inl (still_bars hides id due it (inl (due, address, n, puts)) bars)
               | inr listed ↦ inr listed
             ];
-        loose_alone = holds.loose_alone;
+        lose_alone = holds.lose_alone;
         held = λ id it held. ((holds.held id it held).0,
             still_secret hides id it (λ _. inr (it, held)) (holds.held id it held).1);
         held_apart = holds.held_apart;
@@ -201,7 +201,7 @@ mod _ (scene : Scene) (holds : IsCoherent scene) where
       | inl old ↦ holds.guarded id due address n it puts old has
       | inr wrote ↦ inl (write_bars id due address it (wrote id due n puts) has)
     ];
-    loose_alone = holds.loose_alone;
+    lose_alone = holds.lose_alone;
     held = λ id it held. holds.held id it (fewer _ _ held);
     held_apart =
         λ id other a b one two. holds.held_apart id other a b (fewer _ _ one) (fewer _ _ two);
@@ -289,7 +289,7 @@ clash_with_release new location clash =
     ∙ weaker (collide new.location location) new.writes
         (new.is_atomic && true && same_location new.location location) clash
   where
-    weaker : (a b c : Bool) → a && (b || false) && not c ≡ true → a && (b || true) && not c ≡ true
+    weaker : (a b c : Bol) → a && (b || false) && not c ≡ true → a && (b || true) && not c ≡ true
     weaker a b c it = grind_qf
 
 clash_with_atomic : (new it : Access)
@@ -300,7 +300,7 @@ clash_with_atomic new it is_atomic clash = rw is_atomic (
     weaker (collide new.location it.location) new.writes
       (new.is_atomic && true && same_location new.location it.location) it.writes clash)
   where
-    weaker : (a b c d : Bool) → a && (b || false) && not c ≡ true → a && (b || d) && not c ≡ true
+    weaker : (a b c d : Bol) → a && (b || false) && not c ≡ true → a && (b || d) && not c ≡ true
     weaker a b c d given = grind_qf only given
 
 mod _ (scene : Scene) (holds : IsCoherent scene) (id : ThreadId) (new : Access)
@@ -379,7 +379,7 @@ mod _ (scene : Scene) (holds : IsCoherent scene) (id : ThreadId) (new : Access)
                             own (new_is_unseen due))
                   ]
             ];
-        loose_alone = holds.loose_alone;
+        lose_alone = holds.lose_alone;
         held = λ other it. elim [
           | inl held ↦ ((holds.held other it held).0,
               still_secret access_hides other it (λ _. tt) (holds.held other it held).1)

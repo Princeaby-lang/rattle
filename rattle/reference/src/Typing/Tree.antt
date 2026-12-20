@@ -6,16 +6,16 @@
 from Rattle.body.specs.Syntax use Variable
 from Rattle.body.specs.Types use Access
 from RattleLanguage.Syntax use BinaryOp, UnaryOp
-from RattleReference.Prelude use Bool, List, Option, String, [], count_from, length, true, ℕ, ◌∷◌
+from RattleReference.Prelude use Bol, List, Option, String, [], count_from, length, true, ℕ, ◌∷◌
 from RattleReference.Types use Ty
 
 abbrev pub Label : Type 0
 Label = ℕ
 
 pub data Literal : Type 0 where
-  truth : Bool → Literal
+  truth : Bol → Literal
   bytes : List ℕ → Literal  -- an array, which is always promoted
-  fraction : (is_negative : Bool) (numerator denominator : ℕ) → Literal
+  fraction : (is_negative : Bol) (numerator denominator : ℕ) → Literal
 
 pub data Adjustment : Type 0 where
   deref overloaded_deref : Adjustment
@@ -35,7 +35,7 @@ pub data Operation : Type 0 where
   assign : Option BinaryOp → Operation
   written adjusted : Adjustment → Operation
   -- `Enum::A(&f())` extends a temporary's life, and `Self::A(&f())` doesn't.
-  construct : (variant : ℕ) (fields : List ℕ) (extends : Bool) → Operation  -- tuples and arrays too
+  construct : (variant : ℕ) (fields : List ℕ) (extends : Bol) → Operation  -- tuples and arrays to
   -- A constant is a function. A trait's method goes through a table if its `Self` is a `dyn`.
   call to_pointer : (function : ℕ) (arguments : List Ty) → Operation
   -- The first operand is the callee. A closure or a function pointer has no trait here.
@@ -50,7 +50,7 @@ pub data Operation : Type 0 where
 
 pub data Mode : Type 0 where
   by_value : Mode
-  by_ref : (is_written : Bool) → Access → Mode
+  by_ref : (is_written : Bol) → Access → Mode
 
 pub data Sort : Type 0 where
   expr statement test arm pat : Sort
@@ -65,12 +65,12 @@ pub data Tree : Sort → Type 0 where
   literal : Ty → Literal → Tree expr
   apply : Ty → Operation → Tree (many expr) → Tree expr
   -- Its `kind` is the `Fn` trait that was expected of it.
-  closure : Ty → (is_move : Bool) (kind : Option ℕ) → Tree (many pat) → Tree expr → Tree expr
+  closure : Ty → (is_move : Bol) (kind : Option ℕ) → Tree (many pat) → Tree expr → Tree expr
   block : Ty → Tree (many statement) → Tree (maybe expr) → Tree expr
   do_finally : Ty → (body cleanup : Tree expr) → Tree expr
   if_else : Ty → Tree (many test) → (on_true on_false : Tree expr) → Tree expr
   match : Ty → Tree expr → Tree (many arm) → Tree expr
-  labeled loop : Ty → Label → Tree expr → Tree expr
+  labeled lop : Ty → Label → Tree expr → Tree expr
   discard : Tree expr → Tree statement
   declare : Tree pat → Tree statement
   bind : Tree pat → Tree expr → (otherwise : Tree (maybe expr)) → Tree statement
@@ -81,7 +81,7 @@ pub data Tree : Sort → Type 0 where
   binding : Ty → Variable → Mode → Tree pat → Tree pat  -- `x @ p`
   pointee : Ty → Tree pat → Tree pat
   between :
-      Ty → (low : Tree (maybe expr)) (is_inclusive : Bool) (high : Tree (maybe expr)) → Tree pat
+      Ty → (low : Tree (maybe expr)) (is_inclusive : Bol) (high : Tree (maybe expr)) → Tree pat
   equal_to : Ty → (constant : Tree expr) → Tree pat  -- by `PartialEq`
   elements :
       Ty → (front : Tree (many pat)) (rest : Tree (maybe pat)) (back : Tree (many pat)) → Tree pat
@@ -109,7 +109,7 @@ type_of (do_finally τ _ _) = τ
 type_of (if_else τ _ _ _) = τ
 type_of (match τ _ _) = τ
 type_of (labeled τ _ _) = τ
-type_of (loop τ _ _) = τ
+type_of (lop τ _ _) = τ
 
 abbrev pub to_many : {s : Sort} → List (Tree s) → Tree (many s)
 to_many [] = nil

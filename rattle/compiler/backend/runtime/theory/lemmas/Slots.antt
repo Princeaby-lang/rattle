@@ -14,7 +14,7 @@ from Rattle.assembler.types use
     instruction-Address as Address, instruction-Register as Register
 from Rattle.object.types use LocalsEnd, Settings, symbol-Symbol as Symbols
 from Rattle.runtime.specs.Routines use
-    ClearsLocals, ClearsWords, FindsDefaultSize, MakesRoom, MapCode, Releases, TakesFrom
+    ClearsLocals, ClearsWords, FindsDefaultSize, MakesRom, MapCode, Releases, TakesFrom
 from Rattle.runtime_theory.specs.Built use locals_size, region_with, settings_address
 from Rattle.runtime_theory.specs.Lemmas.Regions use KeepsMost, finds_locals_size, finds_region_size
 from Rattle.runtime_theory.specs.Lemmas.Requests use
@@ -29,15 +29,15 @@ from Rattle.runtime_theory.specs.Lemmas.Simple use
 from RattleFunction.Processor use Image
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use range
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- The size of a region that may be in a slot.
 pub record Defaults (linked : Linked) (reserve : ℕ) : Type 0 where
-  pub constant : ℕ → Bool
+  pub constant : ℕ → Bol
   pub default : ℕ
   pub size : ℕ
   pub may_read : AllPass constant (range (settings_address linked + 16) 8)
@@ -86,7 +86,7 @@ pub record IsClearing (image : Image) (word : ℕ) (Then : Goal) (pc : ℕ) (s :
   pub has_zero : s.register register ≡ 0
   pub after : Then next s
 
-mod _ (image : Image) (scratch : ℕ → Bool) where
+mod _ (image : Image) (scratch : ℕ → Bol) where
   abbrev pub Clearing : (count from : ℕ) → Goal → Goal
   Clearing zero _ Then = Then
   Clearing (suc count) from Then =
@@ -108,7 +108,7 @@ mod _ (image : Image) (scratch : ℕ → Bool) where
         Runs image scratch scratch
           (IsSwap image (settings_address linked + slot) (AfterTaking Then))
 
-abbrev pub reading_task : (site : Site) (scratch constant : ℕ → Bool) → Goal → Task
+abbrev pub reading_task : (site : Site) (scratch constant : ℕ → Bol) → Goal → Task
 reading_task site scratch constant Then = record {
   site = site;
   readable = λ address. scratch address || constant address;
@@ -116,7 +116,7 @@ reading_task site scratch constant Then = record {
   Then = Then;
 }
 
-mod _ {site : Site} {scratch : ℕ → Bool} {Rest : Fragment} {s : Core} where
+mod _ {site : Site} {scratch : ℕ → Bol} {Rest : Fragment} {s : Core} where
   pub finds_default_size : {reserve : ℕ} {Then : Goal} (it : Defaults site.at.image reserve)
       → 0 < locals_size site.at.image
       → HasDefault it s.bytes
@@ -167,7 +167,7 @@ mod _ {site : Site} {scratch : ℕ → Bool} {Rest : Fragment} {s : Core} where
     });
   }
 
-mod _ (site : Site) (has_locals : 0 < locals_size site.at.image) {scratch : ℕ → Bool} where
+mod _ (site : Site) (has_locals : 0 < locals_size site.at.image) {scratch : ℕ → Bol} where
   mod _ {start : Core} (frame : HasFrame scratch start) {reserve : ℕ}
       (it : Defaults site.at.image reserve) where
     releases : {Rest : Fragment} {Then : Goal} {s : Core} (slot : ℕ)
@@ -214,14 +214,14 @@ mod _ (site : Site) (has_locals : 0 < locals_size site.at.image) {scratch : ℕ 
                                     rest).from
                     code)
 
-    pub makes_room : {Rest : Fragment} {Then : Goal} {s : Core} {from to : ℕ}
+    pub makes_rom : {Rest : Fragment} {Then : Goal} {s : Core} {from to : ℕ}
         → IsIntact start s
         → ((after : Core) → IsIntact start after → Performs (task_of site scratch Then) Rest after)
-        → (MakesRoom (pos reserve) ▹ Rest) site.at from to
+        → (MakesRom (pos reserve) ▹ Rest) site.at from to
         → Releasing site.image scratch it 112
             (Releasing site.image scratch it 120 (Runs site.image scratch scratch Then))
             from s
-    makes_room intact next code =
+    makes_rom intact next code =
         (regroups ◁ releases 112 omega intact λ _ still. releases 120 omega still next).from code
 
     pub record AfterMapping (size result pc : ℕ) (s : Core) : Type 0 where
@@ -270,7 +270,7 @@ mod _ (site : Site) (has_locals : 0 < locals_size site.at.image) {scratch : ℕ 
               failed = λ failed.
                   (checks {task = task_of site scratch _} (later (later here)) fits
                       (λ _. record {
-                        from = makes_room now λ _ still. plainly ◁ returns_last frame still refl;
+                        from = makes_rom now λ _ still. plainly ◁ returns_last frame still refl;
                       })
                       λ below. absurd (omega only (failed, below))).from
                     code;

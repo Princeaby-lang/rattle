@@ -35,9 +35,9 @@ infixl 6 ◌⊕◌
 n ⊕ zero = half n
 n ⊕ suc k = k
 
-choose {ℓ} : {A : Type ℓ} → (ℕ → A) → ℕ → ℕ → A
-choose f n zero = f (half n)
-choose f n (suc k) = f k
+chose {ℓ} : {A : Type ℓ} → (ℕ → A) → ℕ → ℕ → A
+chose f n zero = f (half n)
+chose f n (suc k) = f k
 
 lem : (q : (k : ℕ) → zero ≡ zero) (n m : ℕ) → zero ≡ zero
 lem q n zero = q (half n)
@@ -92,8 +92,8 @@ fn the_refusal_names_the_call_that_hides_the_endpoint() {
             "◌⊕◌",
         ),
         (
-            "p : (n m : ℕ) → half n ≡ zero → choose (λ x. x) n m ≡ pred m\nunfolding choose\np n m e = ",
-            "choose",
+            "p : (n m : ℕ) → half n ≡ zero → chose (λ x. x) n m ≡ pred m\nunfolding chose\np n m e = ",
+            "chose",
         ),
     ] {
         let said = refusal(decl(&check(&format!("{sig}rw e\n")), "p"));
@@ -123,7 +123,7 @@ fn no_call_is_named_that_would_not_serve() {
         "mutual\n  data E : Type 0 where\n    ez : E\n    es : O → E\n  data O : Type 0 where\n    os : E → O\n\nmutual\n  ve : E → ℕ → ℕ\n  ve ez m = half m\n  ve (es o) m = vo o m\n\n  vo : O → ℕ → ℕ\n  vo (os e) m = ve e m\n\np : (x : E) (m : ℕ) → half m ≡ zero → ve x m ≡ suc (suc (suc (suc (suc (suc zero)))))\nunfolding ve\np x m e = rw e\n",
         // (its type ends in a path: as an entry it would be an equation)
         "p : (Q : zero ≡ zero → Type 0) (r : (k : ℕ) → zero ≡ zero) (n m : ℕ) → half n ≡ zero → Q (λ i. zero) → Q (lem r n m)\nunfolding lem\np Q r n m e q = rw e q\n",
-        // (the second equation of a list: what the list opens is opened for the first too)
+        // (the second equation of a list: what the list opens is opened for the first to)
         "p : (P : ℕ → Type 0) (n m a b : ℕ) → a ≡ b → half n ≡ zero → P b → P (sel n a m)\nunfolding sel\np P n m a b e1 e2 t = rw (e1, e2) t\n",
     ] {
         let c = check(text);

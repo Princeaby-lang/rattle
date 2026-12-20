@@ -9,7 +9,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.layout.specs.Lemmas.Ids use shape_is_current
 from Rattle.mir.types use rvalue-Projection as Projection
 use Rattle.to_mid.crate.needs {𝓁} as goal
-use Rattle.to_mid.crate.proofs.Help as help
+use Rattle.to_mid.crate.profs.Help as help
 from Rattle.to_mid.specs.Internal.Shared.Tables.Paths use any_moves
 from Rattle.to_mid.specs.Internal.Shared.Tables.Places use FindsOffset, FindsType
 from Rattle.to_mid.specs.Internal.Slots use word_for
@@ -23,13 +23,13 @@ from Rattle.to_mid.specs.Lemmas.Moving.Tables.Fields use
     finds_neighbor, loads_asked, offset_in_slot, offset_in_type, only_field, skips, type_in_slot,
     type_of_whole
 from Rattle.to_mid.specs.Lemmas.Moving.Tables.Locating use
-    address_of_closed, address_of_open, address_of_root, finds_value, locates_open
+    address_of_closed, address_of_open, address_of_rot, finds_value, locates_open
 from Rattle.to_mid.specs.Lemmas.Moving.Tables.Paths use
-    approaches_element, approaches_field, approaches_further, approaches_root, approaches_unaligned,
+    approaches_element, approaches_field, approaches_further, approaches_rot, approaches_unaligned,
     follows_moved, follows_unmoved, one_more
 from Rattle.to_mid.specs.Lemmas.Open.Routing use open_if_shapeless
-from RattleLemmas.Proofs.Rules use bounds
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Rules use bounds
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
 from RattleLemmas.Widths use w32
 from RattleLists.Ends use is_empty
 from native.List use length
@@ -76,16 +76,16 @@ shared-place-address-returns-in-Some known = elim known.match-locate.branch [
             refl))
 ]
 
-pub shared-place-address-root_of-root-requires-clause-open :
-    goal.shared-place-address-root_of-root-requires-clause-open-goal
-shared-place-address-root_of-root-requires-clause-open known =
+pub shared-place-address-rot_of-rot-requires-clause-open :
+    goal.shared-place-address-rot_of-rot-requires-clause-open-goal
+shared-place-address-rot_of-rot-requires-clause-open known =
     open_if_shapeless _ _ (sym (rw known.in-None.is at known.shape.ensures.value))
 
 pub shared-place-address-returns-then-needs_layout :
     goal.shared-place-address-returns-then-needs_layout-goal
 shared-place-address-returns-then-needs_layout known = bridge.but known.args.pass.new (
     simp known.end-pass
-      (address_of_open known.args.place known.args.is_accessed known.root_of-root.result
+      (address_of_open known.args.place known.args.is_accessed known.rot_of-rot.result
           known.follow-pointer.result.1 known.follow-pointer.result.0 known.point_at.result
           (elim (known).after-if-is_accessed-2.branch [
             | inl v11 ↦ inl v11.if-is_accessed.is
@@ -95,7 +95,7 @@ shared-place-address-returns-then-needs_layout known = bridge.but known.args.pas
                 ∙ v11.if-needs_layout.is)
           ])
           ((simp known.end-pass at
-            (bridge.beside known.args.pass.new known.root_of-root.ensures.value)).0)
+            (bridge.beside known.args.pass.new known.rot_of-rot.ensures.value)).0)
           known.follow-pointer.ensures.more known.follow-pointer.ensures.value
           known.point_at.ensures.value,
         refl))
@@ -108,59 +108,59 @@ shared-place-address-returns known =
     bridge.but known.args.pass.new (
       simp known.end-pass
         (rw (known.if-is_accessed.is, same)
-            (address_of_root known.args.place known.word-pointer.result known.point_at-2.result
+            (address_of_rot known.args.place known.word-pointer.result known.point_at-2.result
               (ap any_moves (sym known.clone.ensures.value)
                 ∙ sym known.needs_layout.ensures.value
                 ∙ known.if-needs_layout.is)
               is_word (rw same at known.point_at-2.ensures.value)),
           refl))
 
-pub shared-place-follow-loop-projections-init : goal.shared-place-follow-loop-projections-init-goal
-shared-place-follow-loop-projections-init known = record {
+pub shared-place-follow-lop-projections-init : goal.shared-place-follow-lop-projections-init-goal
+shared-place-follow-lop-projections-init known = record {
   main = ([], refl,
       rw known.new.ensures.value (
-        approaches_root known.args.out.old known.args.root known.args.slots.old
-          (located_is_there known.args.out.old known.args.root known.requires.0)));
+        approaches_rot known.args.out.old known.args.rot known.args.slots.old
+          (located_is_there known.args.out.old known.args.rot known.requires.0)));
   more = asks_none;
   exists = grind_qf;
 }
 
-pub shared-place-follow-loop-projections-preserved :
-    goal.shared-place-follow-loop-projections-preserved-goal
-shared-place-follow-loop-projections-preserved known = elim known.match-projection.branch [
+pub shared-place-follow-lop-projections-preserved :
+    goal.shared-place-follow-lop-projections-preserved-goal
+shared-place-follow-lop-projections-preserved known = elim known.match-projection.branch [
   | inl way ↦
       rw (way.out-is, way.slots-is, way.path-is, way.pointer-is, way.moving-is)
         (record {
           main =
-              let (done, is_all, approaches) = known.loop-projections.invariant.main in
+              let (done, is_all, approaches) = known.lop-projections.invariant.main in
               let is_length : way.len-moving.result ≡ length way.borrow-push.new = grind_qf in
               (done ++ [ Projection.Field way.in-Field.field-0 way.in-Field.field-1 ],
                 one_more done known.borrow-next.new is_all
                   (rw known.in-Some.is at known.next.ensures.value.lower) way.in-Field.is,
                 rw (is_length, way.push.ensures.value)
-                  (approaches_field known.loop-projections.pointer done approaches
+                  (approaches_field known.lop-projections.pointer done approaches
                     way.in-Field.field-0 way.in-Field.field-1));
-          more = known.loop-projections.invariant.more;
+          more = known.lop-projections.invariant.more;
           exists = grind_qf;
         })
   | inr (inl way) ↦ bridge.but (way.out-is 0) (
       simp (way.out-is, way.slots-is, way.path-is, way.pointer-is, way.moving-is)
         (record {
           main =
-              let (done, is_all, approaches) = known.loop-projections.invariant.main in
+              let (done, is_all, approaches) = known.lop-projections.invariant.main in
               (done ++ [ Projection.Element way.in-Element.field-0 ],
                 one_more done known.borrow-next.new is_all
                   (rw known.in-Some.is at known.next.ensures.value.lower) way.in-Element.is,
                 rw way.push-in-Element.ensures.value (
-                  approaches_element known.loop-projections.pointer done approaches
+                  approaches_element known.lop-projections.pointer done approaches
                     way.skip-pointer.result way.skip-pointer.ensures.more
-                    (located_is_there known.args.out.old known.args.root known.requires.0)
-                    (word_is_there known.loop-projections.out known.loop-projections.pointer
+                    (located_is_there known.args.out.old known.args.rot known.requires.0)
+                    (word_is_there known.lop-projections.out known.lop-projections.pointer
                       grind_qf)
                     way.in-Element.field-0
                     (rw (way.deref.ensures.value, way.push-in-Element.ensures.value) at
                       way.skip-pointer.ensures.value)));
-          more = asks_both known.loop-projections.invariant.more way.skip-pointer.ensures.more;
+          more = asks_both known.lop-projections.invariant.more way.skip-pointer.ensures.more;
           exists = grind usual;
         },
           refl))
@@ -168,19 +168,19 @@ shared-place-follow-loop-projections-preserved known = elim known.match-projecti
       simp (way.out-is, way.slots-is, way.path-is, way.pointer-is, way.moving-is)
         (record {
           main =
-              let (done, is_all, approaches) = known.loop-projections.invariant.main in
+              let (done, is_all, approaches) = known.lop-projections.invariant.main in
               (done ++ [ Projection.Further way.in-Further.field-0 ],
                 one_more done known.borrow-next.new is_all
                   (rw known.in-Some.is at known.next.ensures.value.lower) way.in-Further.is,
-                approaches_further known.loop-projections.pointer done approaches
+                approaches_further known.lop-projections.pointer done approaches
                   way.skip-pointer-in-Further.result way.skip-pointer-in-Further.ensures.more
-                  (located_is_there known.args.out.old known.args.root known.requires.0)
-                  (word_is_there known.loop-projections.out known.loop-projections.pointer grind_qf)
+                  (located_is_there known.args.out.old known.args.rot known.requires.0)
+                  (word_is_there known.lop-projections.out known.lop-projections.pointer grind_qf)
                   way.in-Further.field-0
                   (rw way.deref-in-Further.ensures.value at
                     way.skip-pointer-in-Further.ensures.value));
           more =
-              asks_both known.loop-projections.invariant.more
+              asks_both known.lop-projections.invariant.more
                 way.skip-pointer-in-Further.ensures.more;
           exists = grind_qf;
         },
@@ -189,12 +189,12 @@ shared-place-follow-loop-projections-preserved known = elim known.match-projecti
       simp (way.out-is, way.slots-is, way.path-is, way.pointer-is, way.moving-is)
         (record {
           main =
-              let (done, is_all, approaches) = known.loop-projections.invariant.main in
+              let (done, is_all, approaches) = known.lop-projections.invariant.main in
               (done ++ [ Projection.Unaligned ],
                 one_more done known.borrow-next.new is_all
                   (rw known.in-Some.is at known.next.ensures.value.lower) way.in-Unaligned.is,
-                approaches_unaligned known.loop-projections.pointer done approaches);
-          more = known.loop-projections.invariant.more;
+                approaches_unaligned known.lop-projections.pointer done approaches);
+          more = known.lop-projections.invariant.more;
           exists = grind_qf;
         },
           refl))
@@ -205,27 +205,27 @@ pub shared-place-follow-returns-then-moving-eq0 :
 shared-place-follow-returns-then-moving-eq0 known =
     let (done, is_all, approaches) =
       (simp (known.end-slots, known.end-out) at
-        (bridge.beside known.args.slots.new known.loop-projections.invariant.main)).0 in
+        (bridge.beside known.args.slots.new known.lop-projections.invariant.main)).0 in
     bridge.but known.args.slots.new (
       simp (known.end-slots, known.end-out)
         (rw
             (sym is_all
               ∙ ap (done ++◌) (rw known.in-None.is at known.next.ensures.value.lower).0
               ∙ append-nil done)
-            (follows_unmoved known.loop-projections.pointer done approaches known.if-moving-eq0.is),
+            (follows_unmoved known.lop-projections.pointer done approaches known.if-moving-eq0.is),
           refl))
 
 pub shared-place-follow-returns : goal.shared-place-follow-returns-goal
 shared-place-follow-returns known =
-    let (done, is_all, approaches) = known.loop-projections.invariant.main in
+    let (done, is_all, approaches) = known.lop-projections.invariant.main in
     rw
       (sym is_all
         ∙ ap (done ++◌) (rw known.in-None.is at known.next.ensures.value.lower).0
         ∙ append-nil done)
-      (follows_moved known.loop-projections.pointer done approaches known.whole.result
+      (follows_moved known.lop-projections.pointer done approaches known.whole.result
         known.offset-distance.ensures.more
-        (located_is_there known.args.out.old known.args.root known.requires.0)
-        (word_is_there known.loop-projections.out known.loop-projections.pointer grind_qf)
+        (located_is_there known.args.out.old known.args.rot known.requires.0)
+        (word_is_there known.lop-projections.out known.lop-projections.pointer grind_qf)
         known.offset-distance.result (let said = known.offset-distance.ensures.value in grind_qf)
         known.whole.ensures.value
         (word_is_there known.borrow-offset.new known.offset-distance.result grind_qf))
@@ -280,10 +280,10 @@ shared-place-load_asked-returns known = elim known.match-slot.branch [
 pub shared-place-locate-returns : goal.shared-place-locate-returns-goal
 shared-place-locate-returns known = bridge.but known.args.pass.new (
     simp known.end-pass
-      (locates_open known.args.place known.root_of-root.result known.follow-pointer.result.1
+      (locates_open known.args.place known.rot_of-rot.result known.follow-pointer.result.1
           known.follow-pointer.result.0 known.type_at.result
           ((simp known.end-pass at
-            (bridge.beside known.args.pass.new known.root_of-root.ensures.value)).0)
+            (bridge.beside known.args.pass.new known.rot_of-rot.ensures.value)).0)
           (known.follow-pointer.ensures.more, known.type_at.ensures.more)
           known.follow-pointer.ensures.value
           (rw known.deref.ensures.value at known.type_at.ensures.value)

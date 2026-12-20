@@ -36,9 +36,9 @@ ghost { use Rattle.to_mid.specs.Internal.Words };
 ghost { from RattleLemmas.Memory use load_bytes as load_le };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use IsTrue };
-ghost { from RattleLemmas.Widths use of_bool as bool_byte };
+ghost { from RattleLemmas.Widths use of_bol as bol_byte };
 ghost { from native.List use get_elem? as get_elem__, get_or };
-ghost { from std.Bool use cond as prelude_cond_ };
+ghost { from std.Bol use cond as prelude_cond_ };
 ghost { from std.Option use some };
 
 use crate::Declined;
@@ -91,7 +91,7 @@ pub struct Builder {
     pub(crate) block: Option<Label>,
     pub(crate) pending: Vec<Inst>,
     /// By label, whether the block is written.
-    pub(crate) ended: Vec<bool>,
+    pub(crate) ended: Vec<bol>,
     /// The bytes of the stack area that are in use.
     pub(crate) depth: u32,
     /// Once this is set, the graph means nothing.
@@ -474,7 +474,7 @@ impl Builder {
 
     pub fn flag(&mut self, test: Test) -> Word
         requires { HasTest self.old test }
-        ensures value { Gives self.old self.new result λ regs. bool_byte (Mid.test regs test) }
+        ensures value { Gives self.old self.new result λ regs. bol_byte (Mid.test regs test) }
         ensures is_new { IsAfter self.old result }
         ensures exists { Makes self.old self.new result }
     {
@@ -590,7 +590,7 @@ impl Builder {
     }
 }
 
-fn fits_in_frame(start: u64, size: u64) -> bool
+fn fits_in_frame(start: u64, size: u64) -> bol
     ensures { IsTrue result → start + size ≤ largest_value }
 {
     start <= MAX_OFFSET as u64 && size <= MAX_OFFSET as u64 - start

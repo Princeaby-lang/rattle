@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Words
+public import X86.Profs.Words
 public import X86.Theory.Theorems
 
 /-! The reference, read cell by cell, is the machine of `Words`. -/
@@ -98,7 +98,7 @@ theorem Lines.remove {older newer : List Ex86Entry} {e} (h : Lines cells B (olde
     | cons a v h => exact .inr ⟨a, v, _, rfl, rfl, h⟩
     | other _ o h => exact .inl ⟨o, h⟩
   | cons o older ih =>
-    have ⟨passes, rest⟩ := Bool.and_eq_true_iff.1 ready
+    have ⟨passes, rest⟩ := Bol.and_eq_true_iff.1 ready
     cases h with
     | cons a v h =>
       obtain ⟨o, h⟩ | ⟨_, _, _, _, x, _⟩ := ih h rest
@@ -204,7 +204,7 @@ theorem toWords (trace : (ex86Memory p).Trace s h t) (done : ∀ i, t.buffer.get
   | @event _ _ _ i e _ step _ ih =>
     cases idle : e.idle
     · have := hg i
-      simp only [eventsOf_cons, if_true, List.filter_cons, idle, Bool.not_false] at this
+      simp only [eventsOf_cons, if_true, List.filter_cons, idle, Bol.not_false] at this
       obtain ⟨x, r, hx, rfl, hr⟩ := List.map_eq_cons_iff.1 this.symm
       refine (ih done fun j => ?_).access d hx step
       by_cases c : j = i

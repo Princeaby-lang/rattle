@@ -61,8 +61,8 @@ struct Entry {
     arm: Arm,
     /// For a block, the first test that exits it.
     first_test: Option<Point>,
-    /// For the condition of a loop.
-    tested_loop: Option<Point>,
+    /// For the condition of a lop.
+    tested_lop: Option<Point>,
     /// For a test, the block that it exits.
     exits: Option<Point>,
 }
@@ -169,7 +169,7 @@ impl Arms {
                 Entry {
                     arm: Arm::None,
                     first_test: None,
-                    tested_loop: None,
+                    tested_lop: None,
                     exits: None
                 };
                 count
@@ -203,12 +203,12 @@ impl Arms {
         self.entry(source, block).first_test
     }
 
-    pub(crate) fn tested_loop(&self, source: &Reader<'_>, condition: Point) -> Option<Point>
+    pub(crate) fn tested_lop(&self, source: &Reader<'_>, condition: Point) -> Option<Point>
         requires entries { AreEntries (body_in source.now) self.now.entries }
         requires condition { HasPoint (body_in source.now) condition }
         ensures { IfSome result (HasPoint (body_in source.now)) }
     {
-        self.entry(source, condition).tested_loop
+        self.entry(source, condition).tested_lop
     }
 
     fn set_arm(&mut self, source: &Reader<'_>, point: Point, arm: Arm)
@@ -237,14 +237,14 @@ impl Arms {
         self.set(source, point, entry);
     }
 
-    fn set_tested_loop(&mut self, source: &Reader<'_>, point: Point, its_loop: Point)
+    fn set_tested_lop(&mut self, source: &Reader<'_>, point: Point, its_lop: Point)
         requires arms { AreArms (body_in source.now) self.old }
         requires point { HasPoint (body_in source.now) point }
-        requires value { HasPoint (body_in source.now) its_loop }
+        requires value { HasPoint (body_in source.now) its_lop }
         ensures { StayArms (body_in source.now) self.old self.new }
     {
         let entry = Entry {
-            tested_loop: Some(its_loop),
+            tested_lop: Some(its_lop),
             ..self.entry(source, point)
         };
         self.set(source, point, entry);
@@ -282,7 +282,7 @@ impl Arms {
     }
 
     /// A macro's own `let else` names nothing after the call, but a macro that is the caller's condition does.
-    fn ends_with_call(&self, source: &Reader<'_>, arm: Arm) -> bool
+    fn ends_with_call(&self, source: &Reader<'_>, arm: Arm) -> bol
         requires entries { AreEntries (body_in source.now) self.now.entries }
         requires arm { HasArm (body_in source.now) arm }
     {
@@ -323,9 +323,9 @@ impl Arms {
                 self.targets.push(point);
                 Some((body, outer))
             }
-            Statement::Loop(body) => {
+            Statement::Lop(body) => {
                 if let Some(condition) = self.condition_of(source, point, body) {
-                    self.set_tested_loop(source, condition, point);
+                    self.set_tested_lop(source, condition, point);
                 }
                 self.targets.push(point);
                 Some((body, outer))
@@ -358,7 +358,7 @@ impl Arms {
         }
     {
         let body = arm_body(source, statement, index)?;
-        if self.tested_loop(source, point).is_some() {
+        if self.tested_lop(source, point).is_some() {
             Some((body, outer))
         } else {
             Some((body, Arm::Nth(point, index)))
@@ -407,7 +407,7 @@ impl Arms {
                     return last;
                 }
             }
-            Statement::Loop(_) => {
+            Statement::Lop(_) => {
                 self.targets.pop();
             }
             _ => {}
@@ -437,7 +437,7 @@ impl Arms {
         ) else {
             return outer;
         };
-        if self.tested_loop(source, point).is_some()
+        if self.tested_lop(source, point).is_some()
             || !first.is_empty()
             || second.start() == second.end()
         {
@@ -469,9 +469,9 @@ impl Arms {
     }
 
     /// The body of a `while` or a `for` is one branch or switch, unless its condition has several tests.
-    fn condition_of(&self, source: &Reader<'_>, its_loop: Point, body: Body) -> Option<Point>
+    fn condition_of(&self, source: &Reader<'_>, its_lop: Point, body: Body) -> Option<Point>
         requires arms { AreArms (body_in source.now) self.now }
-        requires its_loop { HasPoint (body_in source.now) its_loop }
+        requires its_lop { HasPoint (body_in source.now) its_lop }
         ensures { IfSome result (HasPoint (body_in source.now)) }
     {
         let keyword = source.site_name(*self.targets.last()?);
@@ -480,7 +480,7 @@ impl Arms {
         }
 
         let (mut point, mut last) = (body.start(), None);
-        while point.index() < source.function().end_of(its_loop).index() {
+        while point.index() < source.function().end_of(its_lop).index() {
             let statement = *source.function().statement(point);
             if matches!(statement, Statement::Branch(..) | Statement::Switch(..))
                 && !source.is_inside_operator(point)
@@ -497,8 +497,8 @@ impl Arms {
     }
 }
 
-/// The loop that a block is the end of.
-pub(crate) fn loop_in(source: &Reader<'_>, block: Point) -> Option<Point>
+/// The lop that a block is the end of.
+pub(crate) fn lop_in(source: &Reader<'_>, block: Point) -> Option<Point>
     requires { HasPoint (body_in source.now) block }
     ensures { IfSome result (HasPoint (body_in source.now)) }
 {
@@ -507,7 +507,7 @@ pub(crate) fn loop_in(source: &Reader<'_>, block: Point) -> Option<Point>
             {
                 if matches!(
                 *source.function().statement(body.start()),
-                Statement::Loop(_)
+                Statement::Lop(_)
             ) {
                     Some(body.start())
                 } else {
@@ -553,7 +553,7 @@ fn last_statement(source: &Reader<'_>, body: Body) -> Statement
     }
 {
     let mut point = body.start();
-    loop {
+    lop {
         let (statement, next) = source.function().step(point, body.end());
         if next == body.end() {
             return *statement;
@@ -562,12 +562,12 @@ fn last_statement(source: &Reader<'_>, body: Body) -> Statement
     }
 }
 
-fn is_for_tests(source: &Reader<'_>, target: Point) -> bool
+fn is_for_tests(source: &Reader<'_>, target: Point) -> bol
     requires { HasPoint (body_in source.now) target }
 {
     matches!(*source.function().statement(target), Statement::Block(_))
         && source.label_at(target).is_none()
-        && loop_in(source, target).is_none()
+        && lop_in(source, target).is_none()
 }
 
 impl Subjects {

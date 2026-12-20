@@ -65,7 +65,7 @@ the value-representation work's to address, not this file's.
   (shared, under load; release build;
   every command a fresh process pinned to one core with `taskset`, items
   rotated within each of 5 rounds, 10–100 runs per item per round; minimum (median) per process,
-  process start included; a difference between two such minima is good to ≈0.3 ms near 10 ms
+  process start included; a difference between two such minima is god to ≈0.3 ms near 10 ms
   and only to ≈3 ms at 50–130 ms, as the identical computations below show). *Elaboration against the core-text load.* An empty core file —
   process start — 2.94 (2.95) ms; `check nat-rec.core.antt` 3.41 (3.44) ms, so reading and
   admitting its 16 items costs ≈0.5 ms; an empty surface file 3.66 (3.75) ms — the built-in
@@ -75,7 +75,7 @@ the value-representation work's to address, not this file's.
   times, a millisecond more for the file. *Evaluation.* `nf n64k` 56.7 (57.4) ms core against 55.6
   (56.6) surface, `nf n64kR` 131 (134) against 130 (134), peak memory 97/97 MB and 162/161 MB: the
   same within the noise (the surface runs even read lower while carrying 1.8 ms more elaboration —
-  the ≈3 ms floor at this scale), as the step counts, equal but for the +11, say they must be. *The generalization's run-time cost (D15).* In steps, exact:
+  the ≈3 ms flor at this scale), as the step counts, equal but for the +11, say they must be. *The generalization's run-time cost (D15).* In steps, exact:
   `nf fib20` takes 61,482 steps over clause-defined `add` against 43,414 over `addE` — 18,068 more,
   +42 %. Per recursive `add` call that is ≈2.7 steps here (fib 20 by course of values makes
   Σ_{k≤18} fib k = 6,764 of them, under `rec`'s methods), against exactly one where `add K zero`
@@ -122,9 +122,9 @@ compositions the transport builds before the read-back forces them, one link per
 
 - `memo-shared.core.antt` — the cost of the per-task glued memo (`docs/parallelism.md`: the memo of
   unfolded body values is per definition being checked, not per session, so that every
-  look-through is recorded in that definition's trace). Fifty proofs each force `fib 20` twice
+  lok-through is recorded in that definition's trace). Fifty profs each force `fib 20` twice
   through two differently spelled arguments; a session-wide memo computed them once for the
-  whole file, the per-task memo computes them once per proof.
+  whole file, the per-task memo computes them once per prof.
 
 ```
 /usr/bin/time -f "%es %MKB" target/release/antt check bench/memo-shared.core.antt
@@ -134,17 +134,17 @@ Measured, three runs: session-wide memo
 0.13–0.14 s; per-task memo 1.26–1.48 s; memory equal (≈15 MB). So the price of per-task
 memoization is nil on the fixtures and on `nat-rec.core.antt` (every admitted body there is a λ or a
 constructor, weak-head normal at once) and linear in the number of dependents for an expensive
-CLOSED computation that many definitions look through — the case `parallelism.md` flags. A
+CLOSED computation that many definitions lok through — the case `parallelism.md` flags. A
 shared cache is not a one-line fallback: a cache hit skips evaluating the body, and with it the
 reads that evaluation would have made (a body whose value was computed through a data type's
 eliminator depends on that declaration's interface), so a sound shared cache must store each
 cached value's own read set and replay it into the task that hits — recording the hit alone
 would leave traces transitively incomplete.
 
-- `hit-cover.core.antt` — higher inductive types: the parity of an n-fold loop
-  around the circle, by transport in the double cover. `loopN n` is an n-deep nest of composites
-  AT S¹ (each a value `fhcom`); `cover` is S¹'s eliminator into the universe with `loop ↦ ua not`;
-  `turn c n = coe 0 1 (i. cover c (loopN n @ i)) true` eliminates the composite (com in `Type`,
+- `hit-cover.core.antt` — higher inductive types: the parity of an n-fold lop
+  around the circle, by transport in the double cover. `lopN n` is an n-deep nest of composites
+  AT S¹ (each a value `fhcom`); `cover` is S¹'s eliminator into the universe with `lop ↦ ua not`;
+  `turn c n = coe 0 1 (i. cover c (lopN n @ i)) true` eliminates the composite (com in `Type`,
   i.e. n formal composite types over n V types) and coerces `true` through all of it, reading back
   `true`/`false` by parity (`c`, the contractibility half of `not`'s equivalence, is a parameter the
   forward rule never inspects). `turn8`, `turn513`, `turn4096`, `turn32k`, `turn32k1`.
@@ -152,18 +152,18 @@ would leave traces transitively incomplete.
 How to run: `/usr/bin/time -f "%es %MKB" target/release/antt nf bench/hit-cover.core.antt turn4096`.
 
 Measured (shared, lightly loaded), three runs: `turn4096`
-0.09–0.11 s, 67 MB; `turn32k`/`turn32k1` (32,768 and 32,769 loops) 0.7–0.85 s, 440–480 MB — linear
-in n in both time and memory (≈ 26 µs and ≈ 13 KB per loop: one fhcom value, one fcom type, one
+0.09–0.11 s, 67 MB; `turn32k`/`turn32k1` (32,768 and 32,769 lops) 0.7–0.85 s, 440–480 MB — linear
+in n in both time and memory (≈ 26 µs and ≈ 13 KB per lop: one fhcom value, one fcom type, one
 V coercion and their thunks each), the answers `true` and `false`. The memory is heap this time
 (the composites and their eliminations are values held to the end), not stack.
 
 - `winding.sh BIN N…` (surface syntax, the library itself) — hit-cover's measurement with the
-  real integers: `winding (int_loop (±N))` from `lib/src/Circle/LoopSpace.antt`, an N-deep composite at S¹
+  real integers: `winding (int_lop (±N))` from `lib/src/Circle/LopSpace.antt`, an N-deep composite at S¹
   coerced through N V types of `ua suc_equiv` (`suc_equiv` a genuine equivalence, by `iso_to_equiv`)
   to the numeral `pos N`, and — the direction hit-cover does not have — `negsuc N` through V's
   coercion from 1 to 0, which reads the fiber's center (`pred_ℤ`). The script mounts
   `lib/` in a scratch project, states
-  `winding (int_loop (±N)) ≡ ±N` by `refl` and reports the kernel steps `antt report` counts for
+  `winding (int_lop (±N)) ≡ ±N` by `refl` and reports the kernel steps `antt report` counts for
   admitting it (the conversion forces the whole computation; `check --timings` does not cover
   surface files yet), then times `antt nf` of each numeral and checks the answer.
 
@@ -185,7 +185,7 @@ N=1,000: 119,326 / 150,524; N=3,000: 357,348 / 450,546; N=10,000: 1,190,349 / 1,
 - `cross/` — the cross-system comparison: smalltt's `conv_eval` (Church-numeral and Church-tree
   conversion, tree forcing), its elaboration benchmarks (`stlc_small`, `stlc_lessimpl`,
   `asymptotics`) and cctt's negPath, generated per case for AnTT, smalltt, Agda, Lean 4 and cctt and run as fresh processes under `/usr/bin/time` (`cross/README.md` has the method).
-  Medians of 5 runs of AnTT and 3 of the others, on eight quiet cores of a Xeon at 2.6 GHz, start-up taken off, with the new kernel and elaborator as built by `tools/pgo/build.sh` (smalltt ea99b0f4 under GHC 9.10.3, Agda 2.8.0, Lean 4.33.1):
+  Medians of 5 runs of AnTT and 3 of the others, on eight quiet cores of a Xeon at 2.6 GHz, start-up taken off, with the new kernel and elaborator as built by `tols/pgo/build.sh` (smalltt ea99b0f4 under GHC 9.10.3, Agda 2.8.0, Lean 4.33.1):
 
   | case | AnTT | smalltt (one core) | Agda | Lean |
   |---|---|---|---|---|
@@ -200,5 +200,5 @@ N=1,000: 119,326 / 150,524; N=3,000: 357,348 / 450,546; N=10,000: 1,190,349 / 1,
 
   AnTT decides NatConv and TreeConv by unfolding lazily, in a few hundred kernel steps, so those rows do not measure
   evaluation: ForceTree does. Lean's NatConv time is its elaborator's. AnTT runs every row on one thread.
-  pairTest at 30 and idTest at 40 take 0.01 s or less. negPath, under the old kernel's `antt nf`, took 3.1 s at 2¹⁷ and overflowed the 1 GiB stack at 2²⁰;
+  pairTest at 30 and idTest at 40 take 0.01 s or less. negPath, under the old kernel's `antt nf`, tok 3.1 s at 2¹⁷ and overflowed the 1 GiB stack at 2²⁰;
   cctt was last run beside an early kernel, on another machine: 0.65 s at 10⁵ against AnTT's 1.05 s.

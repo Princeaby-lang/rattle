@@ -3,7 +3,7 @@
 
 //! Closures with no precondition. Calling one leaves no goal, and an `Unconditional` bound needs one.
 //!
-//! An `ExactClone` bound has the same sort of law, so it is checked here too.
+//! An `ExactClone` bound has the same sort of law, so it is checked here to.
 
 use crate::Unsupported;
 use crate::builder::Builder;
@@ -21,7 +21,7 @@ use types::{Head, ImplRef, Origin, OwnerRef};
 
 const MAY_REQUIRE: &str = "passing something that may have a `requires` as `Unconditional`";
 
-fn has_same_type<'a>(all: &[Value<'a>], witness: &Value<'a>) -> bool {
+fn has_same_type<'a>(all: &[Value<'a>], witness: &Value<'a>) -> bol {
     for other in all {
         if other.is_same_type(witness) {
             return true;
@@ -43,7 +43,7 @@ fn unconditional_bound<'a>(
 }
 
 impl<'a> Builder<'a> {
-    /// A proof of a call's `requires`, if it calls such a closure.
+    /// A prof of a call's `requires`, if it calls such a closure.
     pub(crate) fn unconditional_call(
         &self,
         called: &Called<'a>,
@@ -99,7 +99,7 @@ impl<'a> Builder<'a> {
     fn check_bound_laws(
         &mut self,
         called: &Called<'a>,
-        of_closures: bool,
+        of_closures: bol,
     ) -> Result<(), Unsupported> {
         let (mut terms, other) = (
             self.scope_of(called.function)?,
@@ -120,7 +120,7 @@ impl<'a> Builder<'a> {
     }
 
     /// For each of a function's needs, whether it is the `clone` of an `ExactClone` bound.
-    pub(crate) fn exact_needs(&self, function: Callable<'a>) -> Result<Vec<bool>, Unsupported> {
+    pub(crate) fn exact_needs(&self, function: Callable<'a>) -> Result<Vec<bol>, Unsupported> {
         let (mut terms, mut all) = (self.scope_of(function)?, Vec::new());
         for constraint in &self.stated(all_constraints(&mut terms, self.plan.summaries()))? {
             all.push(match constraint {
@@ -199,7 +199,7 @@ impl<'a> Builder<'a> {
 
     /// What is wrong, if anything, with passing this witness for an `Unconditional` bound. A law can be
     /// cited at a struct's field only if antt `infers` its arguments.
-    fn meets_unconditional(&self, witness: &Type<'a>, infers: bool) -> Result<(), &'static str> {
+    fn meets_unconditional(&self, witness: &Type<'a>, infers: bol) -> Result<(), &'static str> {
         let (mut terms, whole, _) = self.in_own_scope(witness).map_err(|it| it.1)?;
         if self.or_cause(terms.scope.as_clone(&whole))?.is_some() {
             return self.may_be_exact(&mut terms, whole);
@@ -273,18 +273,18 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether it is for a struct or an enum, and its `pre` isn't just a bound's, like `F-Fn.pre`.
-    fn has_own_pre(&self, it: ImplRef<'a>) -> bool {
+    fn has_own_pre(&self, it: ImplRef<'a>) -> bol {
         if !matches!(it.self_ty().head(), Head::Named(_)) {
             return false;
         }
         !matches!(self.plan.summaries().find(it.id()), Some(summary) if forwards_pre(summary))
     }
 
-    fn has_pre_of_field(&self, it: ImplRef<'a>) -> bool {
+    fn has_pre_of_field(&self, it: ImplRef<'a>) -> bol {
         matches!(self.plan.summaries().find(it.id()), Some(summary) if forwards_pre_to_field(summary))
     }
 
-    fn requires_nothing(&self, it: ImplRef<'a>) -> bool {
+    fn requires_nothing(&self, it: ImplRef<'a>) -> bol {
         if self.plan.summaries().keeps_default(it.id(), "pre") {
             return true;
         }

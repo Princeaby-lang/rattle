@@ -59,7 +59,7 @@ impl Judge<'_, '_, '_> {
         let class = match ty {
             Val::INTERVAL => Class::Dim,
             Val::COF_SORT => Class::Cof,
-            _ if val == Val::STAR => Class::Proof(Tm(0)),
+            _ if val == Val::STAR => Class::Prof(Tm(0)),
             _ => Class::Term,
         };
         let x = self.new_binder(Binder {
@@ -157,7 +157,7 @@ impl Judge<'_, '_, '_> {
     }
 
     /// The value does not name these binders, as it is spelled.
-    pub fn is_free_of(&mut self, v: Val, seg: &Segment<K>) -> bool {
+    pub fn is_free_of(&mut self, v: Val, seg: &Segment<K>) -> bol {
         let mut these = antt_values::Puts::default();
         for entry in &seg.entries {
             match entry {

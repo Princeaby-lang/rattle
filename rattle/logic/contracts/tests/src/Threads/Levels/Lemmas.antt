@@ -48,13 +48,13 @@ from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use both_twice, refute, resuming
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use AllFrom
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', comm, first, forget, itself, mono, same, second, ⊆_left,
     ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, release, seen_both
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, release, seen_both
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use word_at
 from RattleTriples.Milestones {𝓁} use credit
 from RattleTriples.Obligations use IsBelow, Obligation
@@ -68,12 +68,12 @@ from RattleTypes.Rules.Held {𝓁} use opened_defining
 from RattleTypes.Rules.Inclusion {𝓁} use extend, included_shorter, included_twice
 from RattleTypes.Rules.Invariants {𝓁} use atomic_new, atomic_twice
 from RattleTypes.Rules.Loans {𝓁} use new_variable
-from RattleTypes.Rules.Ownership {𝓁} use Converts, Shares, look, pack, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Converts, Shares, lok, pack, unpack
 from RattleTypes.Rules.Words {𝓁} use cut_to, still_represents, word_from, word_to_place
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Tracking {𝓁} use tracks_agree
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, subst, sym, ◌≡◌
 
@@ -84,7 +84,7 @@ is_below level (o ∷ rest) h = (h.0, is_below level rest h.1)
 pub may_lock : ⦃R : Resources⦄ ⦃S : Setting⦄ (level : Rank) (i : ℕ)
     → i < level.1
     → credit i ⊢ mean (fmay_lock level)
-may_lock level i counts = choosing _ (i, counts) itself
+may_lock level i counts = chosing _ (i, counts) itself
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lock_exports⦄
     ⦃V : Sees leveled_exports⦄ where
@@ -111,7 +111,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
       (κ : Lifetime) (level : Rank) (ticket : Ticket) (I T : Name) (m : Model) (v : Value)
       → mean (fleveled_guard κ level ticket I T m v) ⊢ own (LeveledGuard κ level ticket I T) m v
   leveled_guard_in κ level ticket I T m v =
-      for_each (λ z. choosing _ z (
+      for_each (λ z. chosing _ z (
         mono itself (
           mono
             (mono (current_defining (pair (number (lock_at level I T z.0 z.1 z.2).tracker) m))
@@ -129,7 +129,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           sub_args sub_datum
             (sub_args sub_datum (sub_args sub_fixed (sub_args sub_fixed sub_nothing))))) =
       for_each λ z.
-        choosing _ z
+        chosing _ z
           (mono (included_shorter _ h) (mono itself (mono (included_shorter _ h) itself)))
 
   pub leveled_guard_out :
@@ -152,7 +152,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
       → mean (flock_body l) ∗ addresses_at whole (flag_of l).address 4 ∗ mean (fmark l) ⊢ at_rest l
   body_ended l = for_each_beside _ _ λ z. comm _ _ ⨾ assoc _ _ _ ⨾ latest z.0 z.1 z.2
     where
-      latest : (born : View) (messages : List Message) (held : Bool)
+      latest : (born : View) (messages : List Message) (held : Bol)
           → addresses_at whole (flag_of l).address 4
               ∗ mean (fmark l)
               ∗ word_at (flag_of l) 4 born messages
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
               (sym four_bytes)
             ⨾ word_to_place born (m ∷ older) says.1)
         exact [ "place", "content" ]
-            (choosing _ (says.0, says.2) (mono itself (comm _ _ ⨾ acquire _ ⨾ first _)))
+            (chosing _ (says.0, says.2) (mono itself (comm _ _ ⨾ acquire _ ⨾ first _)))
 
   as_handle : {β : Lifetime} (G : Assertion) (τ : Token) (l : Lock)
       → τ.lifetime ⊑ β
@@ -196,7 +196,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ t.1)
     update [ "step", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "start", "word" ] [ "handle" ] itself
-    finish [ "handle", "alive" ] (mono (choosing _ γ itself) itself)
+    finish [ "handle", "alive" ] (mono (chosing _ γ itself) itself)
 
   lent_is_place : (c : Concrete) (r : Share) (p : Pointer) (v : Value)
       → lent_points c r p v ⊢ truth (IsPlace c p)
@@ -225,14 +225,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         have [ "place" ] [ "flag", "content", "back" ]
             (along (lent_points (mutex_of c) r p) (sym z.3) ⨾ mutex_parts c r p z.1 z.2)
         have [ "content", "value" ] [ "content" ]
-            (choosing _ z.2 itself ⨾ same (place T z.0 (content_in c p)))
+            (chosing _ z.2 itself ⨾ same (place T z.0 (content_in c p)))
         update [ "content" ] [ "content" ] (name_place _ T z.0 (content_in c p))
         δ ← obtain "content" itself
         have [ "content" ] [ "now", "referent" ] itself
         update [ "lending", "referent" ] [ "lending", "borrow" ]
             (lend_part _ _ _ _ _ _ _ (freferent T δ (content_in c p)))
         have [ "now", "borrow", "invariant" ] [ "content" ]
-            (assoc' _ _ _ ⨾ choosing _ z.0 itself ⨾ same (mean (funlocked I T β δ p)))
+            (assoc' _ _ _ ⨾ chosing _ z.0 itself ⨾ same (mean (funlocked I T β δ p)))
         update [] [ "mark" ] (ghost _ (new_variable nil))
         μ ← obtain "mark" itself
         update [ "lending", "mark" ] [ "lending", "mark" ]
@@ -257,15 +257,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
               (still_represents w.2)
         have [ "born", "copy" ] [ "start" ] (seen_both _ _)
         have [ "seen", "content" ] [ "content" ] (
-            choosing _ (U, ⊆_trans (⊆_right w.0 U) (⊆_left l.start no_accesses)) itself
+            chosing _ (U, ⊆_trans (⊆_right w.0 U) (⊆_left l.start no_accesses)) itself
             ⨾ same (mean (freleased l false (first_message 4 w.1))))
         have [ "word", "content", "key" ] [ "body" ] (
-            choosing _ (w.0, [ first_message 4 w.1 ], false, ⊆_left w.0 U)
+            chosing _ (w.0, [ first_message 4 w.1 ], false, ⊆_left w.0 U)
               (mono itself (
                 mono itself (
                   alone
-                  ⨾ mono (halve _ _ _ _ ⨾ choosing _ 0 itself)
-                      (choosing _ (z.1, first_bytes, z.4) (give refl ⨾ on_left _)))))
+                  ⨾ mono (halve _ _ _ _ ⨾ chosing _ 0 itself)
+                      (chosing _ (z.1, first_bytes, z.4) (give refl ⨾ on_left _)))))
             ⨾ same (mean (flock_body l)))
         update [ "lending", "body" ] [ "lending", "body" ] (lend_part _ _ _ _ _ _ _ (flock_body l))
         update [ "lending", "back", "addresses" ] [ "_", "alive" ] (
@@ -288,13 +288,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 have [ "back", "flag", "content" ] [ "place" ]
                     (mono (picking _ (flag.0, content)) itself ⨾ applied _)
                 exact [ "place", "value", "invariant" ] (
-                    choosing _ (mutex_value c flag.0 content) (
+                    chosing _ (mutex_value c flag.0 content) (
                       mono itself (
-                        choosing _ (x, flag.0, content, refl, flag.1) itself
+                        chosing _ (x, flag.0, content, refl, flag.1) itself
                         ⨾ leveled_in _ level I T (mutex_value c flag.0 content))))))
         update [ "body", "start", "alive" ] [ "handle", "alive" ] (as_handle G σ l live)
         γ ← obtain "handle" itself
-        finish [ "handle", "alive" ] (mono (choosing _ names (choosing _ (γ, here) itself)) itself)
+        finish [ "handle", "alive" ] (mono (chosing _ names (chosing _ (γ, here) itself)) itself)
 
   abbrev pub leveled_view : (level : Rank) (I T : Name) → Lifetime → Pointer → Assertion
   leveled_view level I T κ p =
@@ -317,13 +317,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         twice = some_twice λ z.
             some_twice
               λ y. both_twice (included_twice _ _) (handle_twice (lock_at level I T β p z) y.0);
-        shortens = comm _ _ ⨾ for_each_beside _ _ λ z. choosing _ (β, z) (comm _ _);
+        shortens = comm _ _ ⨾ for_each_beside _ _ λ z. chosing _ (β, z) (comm _ _);
       }
 
-  pub look_leveled :
+  pub lok_leveled :
       ⦃A : HasAtomics⦄ {κ : Lifetime} (τ : Token) (m : Model) (p : Pointer) (level : Rank)
       (I T : Name)
       → τ.lifetime ⊑ κ
       → shared (LeveledMutex level I T) κ m p ∗ alive τ ⇛ leveled_view level I T κ p ∗ alive τ
-  look_leveled {κ} τ m p level I T live =
-      look _ _ _ _ _ (V.defines {id = 700} refl) _ live (leveled_shares level I T τ.lifetime κ m p)
+  lok_leveled {κ} τ m p level I T live =
+      lok _ _ _ _ _ (V.defines {id = 700} refl) _ live (leveled_shares level I T τ.lifetime κ m p)

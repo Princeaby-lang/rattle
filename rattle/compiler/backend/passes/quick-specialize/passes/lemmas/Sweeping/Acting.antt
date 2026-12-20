@@ -44,11 +44,11 @@ from RattleLanguage.Value use Callee, Value, has_nan
 from RattleMirOptimizer.Copying use is_pure, local_type
 use RattleMirOptimizer.Matching as M
 from RattleMirOptimizer.Matching use Matching, SamePlace, SameRvalue, same_unaligned
-from RattleMirOptimizer.Proofs.Hiding.Known use joined, joined_left, value_within
-from RattleMirOptimizer.Proofs.Hiding.Laws use drop_choice, hides_at, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Known use joined, joined_left, value_within
+from RattleMirOptimizer.Profs.Hiding.Laws use drop_choice, hides_at, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleMirOptimizer.Renaming use known_callee, matching
 from RattleMirOptimizer.Sleeping use body_keeps_to
 from RattleSpecializer.Code use Instruction, Op, reads_a, reads_b, slice
@@ -59,17 +59,17 @@ from RattleSpecializer.Meaning use
     IsOperand, Names, PointsTo, Reaches, Ready, Steps, Target, aligned_as, also, an_instance, at,
     by_folding, by_pointer, calls, computes, copies, local_of, of_constant, of_position, sets,
     steps, stored_to, stores, the_function, to_element, to_field, to_further, variable
-from RattleTrees.Node use choose, fault, ω
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleTrees.Node use chose, fault, ω
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, length-map
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, fun_ext, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-plain_keeps_to : (may : Bool) (x : Local) (e : Rvalue)
+plain_keeps_to : (may : Bol) (x : Local) (e : Rvalue)
     → is_plain e ≡ true
     → body_keeps_to may (Mir.assign x e ⨾ skip) ≡ true
 plain_keeps_to _ _ (Mir.intrinsic Mir.addr _) _ = refl
@@ -80,7 +80,7 @@ plain_keeps_to _ _ _ _ = refl
 
 store_faults :
     (setting : Setting) (old : Side) (After : Relation Flow Flow) (now : Secrets) (t : Code Flow)
-    (m : Locals) (kind : Bool) (pointer : Local) (ty : Ty) (b : Operand)
+    (m : Locals) (kind : Bol) (pointer : Local) (ty : Ty) (b : Operand)
     → m pointer ≡ none
     → Hides setting After now t
         (run old (Mir.store (aligned_as kind (Mir.deref (Mir.copy pointer) ty)) b ⨾ skip) m)
@@ -89,8 +89,8 @@ store_faults setting old After now t m kind pointer ty b unset =
     let statement = Mir.store (aligned_as kind base) b in
     let stuck = λ (_ : ℕ). run_action none >>= λ _. pure (normally m) in
     let never : (run_action none >>= λ _. pure (normally m)) ≡ node fault = fault-bind _ in
-    let by_choice : (chooses : Bool)
-        → Hides setting After now t (cond chooses (node (choose ω pure)) (pure 0) >>= stuck) =
+    let by_choice : (choses : Bol)
+        → Hides setting After now t (cond choses (node (chose ω pure)) (pure 0) >>= stuck) =
       elim [
         | true ↦
             hides_at refl (node-bind _ stuck)
@@ -101,19 +101,19 @@ store_faults setting old After now t m kind pointer ty b unset =
       let stopped : store_action old.context m (aligned_as kind base) b nans ≡ none =
         same_way old.context m kind base _ ∙ rw unset in
       ap (λ found. run_action found >>= λ _. pure (normally m)) stopped in
-    let chooses = holds_of (read old.context m b) has_nan in
+    let choses = holds_of (read old.context m b) has_nan in
     hides_at refl
       (run_single old.context old.types statement m
-        ∙ ap (λ next. cond chooses (node (choose ω pure)) (pure 0) >>= next) (fun_ext stops))
-      (by_choice chooses)
+        ∙ ap (λ next. cond choses (node (chose ω pure)) (pure 0) >>= next) (fun_ext stops))
+      (by_choice choses)
 
-same_either : {r : Matching} {p q : Place} (kind : Bool)
+same_either : {r : Matching} {p q : Place} (kind : Bol)
     → SamePlace r p q
     → SamePlace r (aligned_as kind p) (aligned_as kind q)
 same_either true same = same
 same_either false same = same_unaligned same
 
-abbrev removable_parts : Option (Parts Statement) → Bool
+abbrev removable_parts : Option (Parts Statement) → Bol
 removable_parts (some it) = is_removable it.left
 removable_parts none = false
 
@@ -159,7 +159,7 @@ mod _ (it : Frame) where
       (callee, rw (known_arguments callee.generic_args arguments each))
 
   pub named_keeps_to :
-      (may : Bool) (x : Local) (operands : List Operand) {term : ℕ} {named : FunctionRef}
+      (may : Bol) (x : Local) (operands : List Operand) {term : ℕ} {named : FunctionRef}
       → Names it term named
       → body_keeps_to may (Mir.call x named operands ⨾ skip) ≡ true
   named_keeps_to _ _ _ (an_instance _ _ _ _) = refl
@@ -428,7 +428,7 @@ mod _ (s : Sweep) where
                   ∙ s.liveness.sets here is unused)
                 opens)
 
-      drops_store : (kind : Bool) (ty : Ty) (position : ℕ) (b : Operand)
+      drops_store : (kind : Bol) (ty : Ty) (position : ℕ) (b : Operand)
           → IsHidden s position
           → is_some (type_layout s.old.context ty) ≡ true
           → Drops s here (suc here) (
@@ -472,7 +472,7 @@ mod _ (s : Sweep) where
                               h))) in
               rule.runs now own m (refl, refl, refl)
 
-      hidden_place : {value term : ℕ} {place : Place} {kind : Bool} (b : Operand)
+      hidden_place : {value term : ℕ} {place : Place} {kind : Bol} (b : Operand)
           → PointsTo s.old value term place
           → value < 2 ^ 31
           → IsHidden s value

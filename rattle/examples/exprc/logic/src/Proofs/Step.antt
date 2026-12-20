@@ -12,7 +12,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 from RattleX86Thread.Plan use IsFollowed, IsPoised, Plan
 from RattleX86Thread.Setup use IsStill, Outside, Process, Setup, linux
 from RattleX86Thread.Thread use HasEnded, Reaches
-from X86.Init use Bool, false, id, inl, inr, refl, true, ◌≡◌, ◌⊎◌
+from X86.Init use Bol, false, id, inl, inr, refl, true, ◌≡◌, ◌⊎◌
 from X86.Isa use x86Isa
 from X86User.Machine.Properties use Closed-blocked, Run, Run-Fair
 from X86User.Machine.Step use Activity
@@ -25,7 +25,7 @@ stays_committed _ = refl
 mod _ {setup : Setup} {world : Outside} {plan : Plan} {start : Process} (still : IsStill world)
     (followed : IsFollowed setup world plan) (poised : IsPoised setup plan.Before start)
     (run : Run x86Isa setup.config linux world start) where
-  abbrev HoldsAt : Bool → ℕ → Type 0
+  abbrev HoldsAt : Bol → ℕ → Type 0
   HoldsAt committed t = Holds setup world plan committed (run.state t)
 
   abbrev Arrives : Type 0
@@ -33,7 +33,7 @@ mod _ {setup : Setup} {world : Outside} {plan : Plan} {start : Process} (still :
 
   so_far : (t : ℕ)
       → ((u : ℕ) × (u ≤ t) × IsOver setup plan (run.state u))
-        ⊎ ((committed : Bool) × HoldsAt committed t)
+        ⊎ ((committed : Bol) × HoldsAt committed t)
   so_far zero = inr (false,
       rw run.first (record {
         is_alone = poised.is_alone;
@@ -58,7 +58,7 @@ mod _ {setup : Setup} {world : Outside} {plan : Plan} {start : Process} (still :
             (preserved still followed later (run.step (t + wait))))
         (after_commit t holds wait)
 
-  commits : (t : ℕ) {committed : Bool}
+  commits : (t : ℕ) {committed : Bol}
       → HoldsAt committed t
       → ((run.label t).activity ≡ Activity.commit 0)
         ⊎ (Closed-blocked linux world (run.state t) 0 ≡ true)

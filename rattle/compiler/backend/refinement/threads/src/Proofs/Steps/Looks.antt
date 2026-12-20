@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A thread that waits, or is in a system call, does so in MIR too.
+-- A thread that waits, or is in a system call, does so in MIR to.
 
 from Prim.Native.Nat use ℕ
 from RattleBehavior.Behavior use HangingCalls
@@ -11,7 +11,7 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Value use Value
 from RattleMachine.Fairness use in_calls, is_runnable
 from RattleMachine.Machine use has_ended, is_asleep, is_blocked, running
-from RattleMachine.Proofs.Progress use by_option
+from RattleMachine.Profs.Progress use by_option
 from RattleMachine.Thread use Thread, at_node
 from RattleMachine.World use Sleeper
 from RattleMemory.Memory use ThreadId
@@ -20,19 +20,19 @@ from RattleThreads.Kernel use Transfer, transfers, waits
 from RattleThreads.Machine use
     Process, Task, abandoned, absent, answered, asking, asleep, copying, entered, executing,
     holding, in_kernel, ready, withdrawn, working
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Protocol use Spare, is_ahead
-from RattleThreads.Proofs.Steps.Background use behaves_as
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Protocol use Spare, is_ahead
+from RattleThreads.Profs.Steps.Background use behaves_as
+from RattleThreads.Profs.Steps.Invariant use
     Awaits, Core, Delay, Ghost, IsIn, IsLiving, Premises, awaits, leaving, living, slice_of, unborn
-from RattleThreads.Proofs.Steps.Moves use IsAwake
-from RattleThreads.Proofs.Steps.Sleepers use Naps, any_same, is_awake
-from RattleThreads.Proofs.Steps.Tidy use tidy_task
+from RattleThreads.Profs.Steps.Moves use IsAwake
+from RattleThreads.Profs.Steps.Sleepers use Naps, any_same, is_awake
+from RattleThreads.Profs.Steps.Tidy use tidy_task
 from RattleThreads.Runs use is_stuck, may_stay
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some, some-injective
@@ -41,7 +41,7 @@ from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now : Process processor}
     {tags : Tags} {delays : ThreadId → Delay given.protocol.Rank} {ghost : Ghost processor}
     (core : Core given now tags delays ghost) where
-  abbrev rests_at : Thread → Bool
+  abbrev rests_at : Thread → Bol
   rests_at thread =
       cond (is_asleep ghost.world id) (is_blocked ghost.world id) (has_ended id thread)
 
@@ -58,7 +58,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
         (some-injective (at_node (ret value) []) thread (sym returned_it ∙ found))
         (grind_qf only (not_main, is_awake id ghost.world awake))
 
-  pub stuck_is_at_rest : (task : Task processor) (will_retry : Bool)
+  pub stuck_is_at_rest : (task : Task processor) (will_retry : Bol)
       → is_stuck task ≡ true
       → now.tasks id ≡ tidy_task task will_retry
       → IsAtRest
@@ -96,7 +96,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           idle (is_asleep ghost.world id) (is_blocked ghost.world id) (in_calls may_hang thread)
             (has_ended id thread) (rests thread found))
     where
-      idle : (a b c d : Bool) → cond a b d ≡ true → not (cond a b (c || d)) ≡ false
+      idle : (a b c d : Bol) → cond a b d ≡ true → not (cond a b (c || d)) ≡ false
       idle a b c d either = grind_qf only either
 
   may_wait :
@@ -113,10 +113,10 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
         idle (is_asleep ghost.world id) (is_blocked ghost.world id) _ _
           (is_awake id ghost.world awake) hangs)
     where
-      idle : (a b c d : Bool) → a ≡ false → c ≡ true → not (cond a b (c || d)) ≡ false
+      idle : (a b c d : Bol) → a ≡ false → c ≡ true → not (cond a b (c || d)) ≡ false
       idle a b c d is_up holds = grind_qf only (is_up, holds)
 
-  pub stays_alike : (may_hang : HangingCalls) (task : Task processor) (will_retry : Bool)
+  pub stays_alike : (may_hang : HangingCalls) (task : Task processor) (will_retry : Bol)
       → may_stay may_hang task ≡ true
       → now.tasks id ≡ tidy_task task will_retry
       → is_runnable (in_calls may_hang) (running ghost.threads ghost.world) id ≡ false

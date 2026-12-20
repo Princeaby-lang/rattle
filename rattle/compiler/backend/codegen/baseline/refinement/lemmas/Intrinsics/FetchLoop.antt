@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code that prepares each try of a `fetch`, and the whole loop.
+-- The code that prepares each try of a `fetch`, and the whole lop.
 
 use Prim.Native.Nat
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Is, Placement, When
 from Rattle.assembler.specs.Follows use Allows
 from Rattle.assembler.specs.Lemmas.Bytes use load-lt
-from Rattle.assembler.specs.Lemmas.Lengths use takes_room
+from Rattle.assembler.specs.Lemmas.Lengths use takes_rom
 from Rattle.assembler.specs.Lemmas.Running use
     From, World, after_a_step, after_an_instruction, assume_words, label_is_low, rights_of, run_any,
     run_counted, same_address, same_core, set_register-own, take_step
@@ -23,8 +23,8 @@ from Rattle.x64_refinement.specs.Internal.Codegen use
     Extend, IsReadable, IsScalar, LoadScalar, PrepareSource, constant_word, has_sign, immediate,
     is_immediate, is_narrow, operand_source, scalar_width
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Scalar, a_bool, a_float, above, an_int, home, home_size, local_repr, repr_of, scalar_repr
-from Rattle.x64_refinement.specs.Internal.Intrinsic use FetchOperator, PrepareTry, RetryLoop
+    Scalar, a_bol, a_float, above, an_int, home, home_size, local_repr, repr_of, scalar_repr
+from Rattle.x64_refinement.specs.Internal.Intrinsic use FetchOperator, PrepareTry, RetryLop
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, DescribedIn, Heap, PublicIn, Shared, along, assuming, at_address,
     go_branch, passed, runner_of, still_represents, the_context, unless_fault, world_at
@@ -40,7 +40,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Retrying use
     IsPrepared, Leads, is_there, leads_on, only_reading
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Spelling use
     Spells, is_atomic_layout, is_plain, spelled_number
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use afresh, at_root, world_on
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Synchronizing use afresh, at_rot, world_on
 from Rattle.x64_refinement.specs.Lemmas.Invariant use Kept, Ready, Scope, bounds, kept
 from Rattle.x64_refinement.specs.Lemmas.Operands use
     constant_represents, home_is_own, home_represents, immediate-word
@@ -55,9 +55,9 @@ from RattleDenotation.Operations use AtomicOp, Call, Op, Request, on_world, upda
 from RattleFunction.Agreement use Encodes, IsWellFormed, is_private
 from RattleFunction.Operations use at_builtin, is_readable
 from RattleFunction.Processor use Access, Rights, Setting, reads
-from RattleFunction.Proofs.Frame use same_place
+from RattleFunction.Profs.Frame use same_place
 from RattleFunction.Simulation use is_kept
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 from RattleLanguage.Bytes use Bytes, end_of, range, read_digits
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
@@ -68,19 +68,19 @@ from RattleLanguage.Value use Byte, Pointer, Value, no_provenance, ptr
 from RattleLists.Cases use of_cond
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
-from RattleTrees.Node use choose, fin, ◌⊕◌
-from RattleTrees.Proofs.Tree use
+from RattleTrees.Node use chose, fin, ◌⊕◌
+from RattleTrees.Profs.Tree use
     again, bind_assoc, iterate_unfold, pure-bind, step-bind, trigger-bind
 from RattleTrees.Tree use Tree, iterate, pure, trigger, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, transport, ◌∙◌, ◌≡◌
 
 less_is_known :
-    (is_signed : Bool) (a b : ℕ) → is_known (cond is_signed Less Below) (compared a b) ≡ true
+    (is_signed : Bol) (a b : ℕ) → is_known (cond is_signed Less Below) (compared a b) ≡ true
 less_is_known true _ _ = refl
 less_is_known false _ _ = refl
 
@@ -89,7 +89,7 @@ private_is_low : (setting : Setting) (memory : Memory) (address : ℕ)
     → address < end_of setting.stack
 private_is_low _ _ _ holds = grind_qf only holds
 
-mod _ (at : Placement) (readable : ℕ → Bool) (goal : ℕ) (Then : Core → Type 0) where
+mod _ (at : Placement) (readable : ℕ → Bol) (goal : ℕ) (Then : Core → Type 0) where
   -- Code that runs straight on to the goal.
   record Nears (count pc : ℕ) (u : Core) : Type 0 where
     is_before : pc ≤ goal
@@ -103,7 +103,7 @@ mod _ {at : Placement} {rights : Rights} {goal : ℕ} {Then : Core → Type 0} w
   one_more (leads_on i code differs can_execute is_allowed keeps rest) =
       leads_on i code differs can_execute is_allowed keeps λ result. one_more (rest result)
 
-mod _ {at : Placement} {readable : ℕ → Bool} {goal : ℕ} {Then : Core → Type 0} {count pc : ℕ}
+mod _ {at : Placement} {readable : ℕ → Bol} {goal : ℕ} {Then : Core → Type 0} {count pc : ℕ}
     {u : Core} where
   onward : {i : Instruction} {to : ℕ}
       → Is i at pc to
@@ -115,9 +115,9 @@ mod _ {at : Placement} {readable : ℕ → Bool} {goal : ℕ} {Then : Core → T
       → Nears at readable goal Then count to (record (execute i to 0 u) { bytes = u.bytes })
       → Nears at readable goal Then (suc count) pc u
   onward {i} code can_execute is_allowed is_plain rest = record {
-    is_before = omega only (takes_room code, rest.is_before);
+    is_before = omega only (takes_rom code, rest.is_before);
     leads =
-        leads_on i code (λ same. omega only (same, takes_room code, rest.is_before)) can_execute
+        leads_on i code (λ same. omega only (same, takes_rom code, rest.is_before)) can_execute
           is_allowed (λ result j. (is_plain j result).1.bytes)
           λ result.
             subst⁻¹
@@ -142,7 +142,7 @@ mod _ {at : Placement} {readable : ℕ → Bool} {goal : ℕ} {Then : Core → T
           rest.leads);
   }
 
-mod _ (at : Placement) {readable : ℕ → Bool} {goal : ℕ} {Then : Core → Type 0} {count pc : ℕ}
+mod _ (at : Placement) {readable : ℕ → Bol} {goal : ℕ} {Then : Core → Type 0} {count pc : ℕ}
     (to : ℕ) {u : Core} where
   past_extend : (kind : Scalar)
       → Extend kind at pc to
@@ -150,7 +150,7 @@ mod _ (at : Placement) {readable : ℕ → Bool} {goal : ℕ} {Then : Core → T
       → Nears at readable goal Then (suc count) pc u
   past_extend kind = by_cases (has_sign kind) (is_narrow (scalar_width kind))
     where
-      by_cases : (signed narrow : Bool)
+      by_cases : (signed narrow : Bol)
           → cond signed
               (When (signed && narrow) (Is (SignExtend Rax (scalar_width kind))))
               (When narrow (Is (ZeroExtend Rax (scalar_width kind))))
@@ -235,7 +235,7 @@ mod _ (at : Placement) {this : Activation at.image} (h : Heap) {scope : Scope th
           → Represents (PublicIn this h.shared) (source_word source (set_register Rcx junk u)) value
           → Gets count to (set_register Rcx junk u)
 
-      past_word : (word : ℕ) (is_small : Bool)
+      past_word : (word : ℕ) (is_small : Bol)
           → Represents (PublicIn this h.shared) word value
           → When (not is_small) (Is (MovAbs Rcx word)) at pc to
           → UsesSource (cond is_small (immediate word) (Reg Rcx))
@@ -289,7 +289,7 @@ mod _ (at : Placement) {this : Activation at.image} (h : Heap) {scope : Scope th
           λ _ is_allowed represents. onward code.code.rest.first tt is_allowed refl (
             in_place refl refl
               (in_place code.code.rest.rest refl (rest _ _ represents is_kept (refl, refl))))
-    past_operator Mir.bit_nand a_bool _ code rest =
+    past_operator Mir.bit_nand a_bol _ code rest =
         past_load u is_kept value _ pc _ Rcx source code.first is_value λ y represents.
           onward code.rest.first tt tt refl (
             onward code.rest.rest tt tt refl
@@ -378,19 +378,19 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (h : Heap) 
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation)
     (h : Heap) where
-  is_plain_too : (access : Option Access)
+  is_plain_to : (access : Option Access)
       → Allows (only_reading this h) access
       → Allows (rights_of (world_at this aim.frames tree h)) access
-  is_plain_too none _ = tt
-  is_plain_too (some (reads _)) allows = record {
+  is_plain_to none _ = tt
+  is_plain_to (some (reads _)) allows = record {
     each = λ a low high. rw (allows.each a low high);
     is_low = allows.is_low;
   }
-  is_plain_too (some (Access.writes _)) allows = record {
+  is_plain_to (some (Access.writes _)) allows = record {
     each = λ a low high. absurd (cc only (allows.each a low high));
     is_low = allows.is_low;
   }
-  is_plain_too _ never = absurd never
+  is_plain_to _ never = absurd never
 
   runs_to : {goal : ℕ} {Then : Core → Type 0} {count pc : ℕ} {u : Core}
       → Leads at (only_reading this h) goal Then count pc u
@@ -399,7 +399,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   runs_to {u} (is_there same holds) rest = at_address (sym same) (rest u holds)
   runs_to {u} (leads_on i is_i _ can_execute is_allowed _ leads) rest = record {
     from =
-        run_any is_i can_execute (is_plain_too (access_of i u) is_allowed)
+        run_any is_i can_execute (is_plain_to (access_of i u) is_allowed)
           λ result _. (runs_to (leads result) rest).from;
   }
 
@@ -425,7 +425,7 @@ pub record Fetch (at : Placement) (this : Activation at.image) (locals : Locals)
   pointer : Pointer
   value : Value
   from : ℕ
-  code : RetryLoop this.plan operator kind first second at from to
+  code : RetryLop this.plan operator kind first second at from to
   may_fetch : can_fetch operator ≡ true
   is_scalar : repr_of this.plan.shapes ty ≡ scalar_repr kind
   has_layout : atomic_layout (the_context this) ty ≡ some layout
@@ -447,7 +447,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
     abbrev answering : Bytes → Computation
     answering old = or_fault (it.layout.decode old) >>= next
 
-  -- Both sides are at the top of the loop, with the same guess.
+  -- Both sides are at the top of the lop, with the same guess.
   pub record IsAtHead (tree : Computation) (shared : Shared) (pc : ℕ) (s : Core) : Type 0 where
     it : Fetch at this locals to
     guess : Bytes
@@ -461,7 +461,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
           guess
           (s.register Rax)
 
-  -- The loop may never end, so it is enough to get back to its top once both sides have moved.
+  -- The lop may never end, so it is enough to get back to its top once both sides have moved.
   abbrev pub MayGoRound : Aim this → Type 0
   MayGoRound aim =
       (tree : Computation) (h : Heap) (pc : ℕ) (s : Core)
@@ -471,7 +471,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
   mod _ (aim : Aim this) (takes_answer : TakesAnswer aim scope locals to next)
       (may_go_round : MayGoRound aim) where
     after_try :
-        (it : Fetch at this locals to) (found : Bytes) (h : Heap) (s : Core) (succeeded : Bool)
+        (it : Fetch at this locals to) (found : Bytes) (h : Heap) (s : Core) (succeeded : Bol)
         → s.flags ≡ exchanged succeeded
         → Ready scope scope.bottom locals h.shared (kept s)
         → Spells
@@ -495,8 +495,8 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
         let binds = it.code.code.rest.rest.first in
         let (offset, jumps, lands) = it.code.code.rest.rest.rest.rest.rest in
         along (step-bind _ (answering it)) (
-          at_root (choose (fin 0) λ _. tree) (
-            take_step _ (chooses (fin 0) (λ _. tree) this.site.callers (0, omega only)) (
+          at_rot (chose (fin 0) λ _. tree) (
+            take_step _ (choses (fin 0) (λ _. tree) this.site.callers (0, omega only)) (
               run_counted jumps (subst⁻¹ IsUserAddress lands (label_is_low at it.code.label),
                   ap (is_known NotEqual) has_flags)
                 tt
@@ -545,7 +545,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
                             (the_change it) n u)
                         is_guess for_guess in
                     along (bind_assoc _ _ onwards ∙ trigger-bind _ _) (
-                      at_root _ (
+                      at_rot _ (
                         run_atomic_finding at {aim = aim} h body.rest.middle {s = u}
                           (subst⁻¹ (Ready scope scope.bottom locals h.shared) prepared.is_kept
                             head.ready)
@@ -586,7 +586,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
             λ _ points. record { is_before = omega only; leads = is_there refl (refl, points) } in
         runs_to at aim _ h loaded.leads λ t (is_same, points).
           along (bind_assoc _ _ (answering it) ∙ trigger-bind _ _) (
-            at_root _ (
+            at_rot _ (
               run_atomic at {aim = aim} h it.code.code.rest.middle {s = t}
                 (subst⁻¹ (Ready scope scope.bottom locals h.shared) is_same ready) it.order
                 AtomicOp.atomic_load it.pointer (the_size it) (scalar_width it.kind) _ refl
@@ -609,7 +609,7 @@ pub if_fetching :
 if_fetching _ next none _ _ = no_action next
 if_fetching _ _ (some a) _ rest = rest a refl
 
-pub run_retry_loop :
+pub run_retry_lop :
     (at : Placement) {this : Activation at.image} (aim : Aim this) (h : Heap) (s : Core)
     {scope : Scope this} {locals : Locals}
     → Ready scope scope.bottom locals h.shared (kept s)
@@ -618,7 +618,7 @@ pub run_retry_loop :
     → (first second : Operand) (pointer : Pointer) (value : Value)
     → Expressions.read (the_context this) locals first ≡ some (ptr pointer)
     → Expressions.read (the_context this) locals second ≡ some value
-    → (from to : ℕ) → RetryLoop this.plan operator kind first second at from to
+    → (from to : ℕ) → RetryLop this.plan operator kind first second at from to
     → (next : Value → Computation) → MayGoRound at scope locals to next aim
     → TakesAnswer aim scope locals to next
     → At aim
@@ -629,7 +629,7 @@ pub run_retry_loop :
               [ ptr pointer, value ])
           >>= next)
         h from s
-run_retry_loop at {this} aim h s {scope} {locals} ready operator order ty kind is_scalar first
+run_retry_lop at {this} aim h s {scope} {locals} ready operator order ty kind is_scalar first
       second pointer value is_pointer is_value from to code next may_go_round takes_answer =
     if_fetching operator next (atomic_layout (the_context this) ty) _ λ layout found.
       if_fetching operator next

@@ -13,7 +13,7 @@ impl Gauge for u8 {
     }
 }
 
-fn targets(is_first: bool) {
+fn targets(is_first: bol) {
     let (boxed, plain) = (Box::new(1u8), 2u8);
     let chosen = if is_first { &boxed } else { &plain };
     let both = [&boxed, &plain];
@@ -25,13 +25,13 @@ fn targets(is_first: bool) {
     assert!(**kept == 1);
 }
 
-fn pointers(is_first: bool, unique: *mut u8, shared: *const u8) {
+fn pointers(is_first: bol, unique: *mut u8, shared: *const u8) {
     let chosen = if is_first { unique } else { shared };
     let both = [unique, shared];
     assert!(chosen == both[0]);
 }
 
-fn objects(is_first: bool, lent: &dyn Gauge, owned: Box<dyn Gauge>) {
+fn objects(is_first: bol, lent: &dyn Gauge, owned: Box<dyn Gauge>) {
     let chosen = if is_first { &1u8 } else { lent };
     let both = [Box::new(2u8), owned];
     assert!(chosen.read() == 1 && both[0].read() == 2);

@@ -14,7 +14,7 @@ from Rattle.specializer.specs.Internal.Terms.Steps use
 from Rattle.specializer.specs.Internal.Terms.Table use graph_of, head_of, no_index
 from Rattle.specializer.specs.Internal.Terms.Working use
     CanBegin, CanBuild, CanEnter, CanFind, CanPush, CanReduce, Finds, GotEntry, HasNext, HasPushed,
-    IsBegun, IsCallOf, IsLooking, IsWorkedOutFor, Pushing, ReducedFor, Settles, first_of_span,
+    IsBegun, IsCallOf, IsLoking, IsWorkedOutFor, Pushing, ReducedFor, Settles, first_of_span,
     with_meter
 from Rattle.specializer.specs.Lemmas.Terms.Calls use
     interned_is_given, is_of_kind, is_rebuilt, is_stamped, remembered
@@ -37,7 +37,7 @@ from Rattle.specializer.types use
     table-Span as Span, terms-Environment as Environment, terms-Kind as Kind, terms-Node as Node,
     terms-effort-Meter as Meter, terms-evaluate-Begun as Begun, terms-evaluate-Reducing as Reducing
 from native.List use drop, get_elem?, length, take, take_left
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], append-nil
 from std.Logic use inl, inr
 from std.Option use some as Some
@@ -286,13 +286,13 @@ mod _ {begun : Begun} {node : Node} {old now built : Terms} {made : ℕ}
 mod _ {begun : Begun} {call : ℕ} {old now : Terms} {node : Node} (it : CanReduce begun call now old)
     (there : get_elem? now.nodes call ≡ Some node) (is_call : is_reduced node.kind ≡ true)
     (meter : Meter) (new : Terms) (is_new : new ≡ with_meter now meter) where
-  pub starts_looking : (before : Meter)
+  pub starts_loking : (before : Meter)
       → (before.deepest ≡ now.meter.deepest) × (meter.deepest ≡ begun.wanted.depth)
       → (before.steps ≡ now.meter.steps) × (meter.steps ≡ now.meter.steps)
-      → IsLooking (record { begun = begun; call = call; before = before }) new old
-  starts_looking before deepest steps =
+      → IsLoking (record { begun = begun; call = call; before = before }) new old
+  starts_loking before deepest steps =
       let same : before ≡ now.meter = λ i. record { deepest = deepest.0 i; steps = steps.0 i } in
-      subst (λ terms. IsLooking (record { begun = begun; call = call; before = before }) terms old)
+      subst (λ terms. IsLoking (record { begun = begun; call = call; before = before }) terms old)
         (sym is_new)
         (record {
           can = subst (λ own. CanReduce begun call (with_meter now own) old) (sym same) it;
@@ -330,15 +330,15 @@ mod _ {begun : Begun} {call : ℕ} {old now : Terms} {node : Node} (it : CanRedu
           };
         }))
 
-pub looks_deep : {reducing : Reducing} {old now : Terms}
-    → IsLooking reducing now old
+pub loks_deep : {reducing : Reducing} {old now : Terms}
+    → IsLoking reducing now old
     → IsDeep now (reducing.begun.wanted.depth + 1)
-looks_deep {now = now} it =
+loks_deep {now = now} it =
     deeper it.can.deep ((quiet _ now refl).at _ it.can.deep.table).0 (omega only)
 
 mod _ {reducing : Reducing} {old now : Terms} where
   pub is_applied : {new : Terms} {node own : Node} {witness value : ℕ}
-      → IsLooking reducing now old
+      → IsLoking reducing now old
       → (get_elem? now.nodes reducing.call ≡ Some node) × (node.kind ≡ Kind.Apply)
       → IsCallOf now reducing.call witness node
       → (get_elem? now.nodes witness ≡ Some own) × (own.kind ≡ Kind.Impl)
@@ -351,7 +351,7 @@ mod _ {reducing : Reducing} {old now : Terms} where
       let is_impl = is_of_kind now witness Kind.Impl impl.0 impl.1 in
       record {
         earlier = now;
-        looking = it;
+        loking = it;
         reduces = record {
           steps = steps_to extends λ declarations table last grows extended _.
               apply_reduces _ last _ call witness value _ (still_at call grows.graph is_call.there)
@@ -420,14 +420,14 @@ mod _ {reducing : Reducing} {old now : Terms} where
           is_of_kind it.earlier it.witness Kind.Impl it.can.is_impl.1 it.can.is_impl.2 in
         record {
           earlier = it.earlier;
-          looking = it.can.looking;
+          loking = it.can.loking;
           reduces = record {
             steps = steps_to it.enters.steps λ declarations table last grows entered other.
                 part_reduces _ last _ call it.witness entry _
                   (still_at call grows.graph it.can.is_call.there)
                   (it.can.is_call.first declarations table)
                   (still_kind grows.graph it.witness (λ own. own ≡ Kind.Impl) is_impl) is
-                  (omega only (it.can.looking.deepest, (it.enters.settles.deepens other).0))
+                  (omega only (it.can.loking.deepest, (it.enters.settles.deepens other).0))
                   (rw is at (entered other));
             sort =
                 has_no_sort it.earlier call it.can.there _ it.enters.steps
@@ -456,17 +456,17 @@ mod _ {reducing : Reducing} {old now : Terms} where
         let is_impl = is_of_kind it.earlier witness Kind.Impl it.can.is_impl.1 it.can.is_impl.2 in
         let there = head_at now entry (found now.nodes entry listed) in
         let bounded = (it.enters.settles.deepens is_found).1 in
-        let looking = it.can.looking in
+        let loking = it.can.loking in
         record {
           earlier = it.earlier;
-          looking = looking;
+          loking = loking;
           reduces = record {
             steps = record {
               at = λ declarations table.
-                  let (looked, grows, entered) = it.enters.steps.at declarations table in
-                  let (last, more, extended) = extends.at declarations looked in
+                  let (loked, grows, entered) = it.enters.steps.at declarations table in
+                  let (last, more, extended) = extends.at declarations loked in
                   let both = grows_trans grows more in
-                  let deep = reaches_limit declarations table (looks_deep looking) in
+                  let deep = reaches_limit declarations table (loks_deep loking) in
                   let impl = still_kind grows.graph witness (λ its. its ≡ Kind.Impl) is_impl in
                   (last, both,
                     λ _.
@@ -485,22 +485,22 @@ mod _ {reducing : Reducing} {old now : Terms} where
                               (λ never. absurd (omega only never),
                                 λ _.
                                   omega only
-                                    (bounded, looking.deepest, looking.can.shallow.0, deep)) in
+                                    (bounded, loking.deepest, loking.can.shallow.0, deep)) in
                           means is refl ∙ sym (meant_before closed entry more.graph below))
                         extended);
             };
             sort = λ declarations table _ _ _.
-                let (looked, _, _) = it.enters.steps.at declarations table in
-                let (_, more, (_, _, place, _, made)) = extends.at declarations looked in
+                let (loked, _, _) = it.enters.steps.at declarations table in
+                let (_, more, (_, _, place, _, made)) = extends.at declarations loked in
                 (_, head_at new value made.is_there,
                   made.has_kind
                     ∙ (rw (same_found place (still_at entry more.graph there)) function));
             given = λ declarations table bound _.
-                let (looked, grows, _) = it.enters.steps.at declarations table in
+                let (loked, grows, _) = it.enters.steps.at declarations table in
                 let given =
                   it.enters.given declarations table
                     (it.can.is_call.has_bound declarations table bound) is_found in
-                extension_is_given entry call _ extends looked
+                extension_is_given entry call _ extends loked
                   (given.1 (_, there, function), still_has_bound grows.graph call bound);
             settles =
                 settles_then it.enters.settles is_found
@@ -520,9 +520,9 @@ mod _ {reducing : Reducing} {old now : Terms} where
       → IsWorkedOutFor reducing.begun new value old
   is_noted {value} meter height _ new it is_found is (deepest, high, steps) noted keeps =
       let call = reducing.call in
-      let can = it.looking.can in
+      let can = it.loking.can in
       let first = with_meter it.earlier reducing.before in
-      let start = it.looking.deepest in
+      let start = it.loking.deepest in
       let (notes, graph) =
         subst (λ terms. NotesReduced terms new call value height × (graph_of new ≡ graph_of terms))
           is noted in
@@ -536,20 +536,20 @@ mod _ {reducing : Reducing} {old now : Terms} where
         steps = record {
           at = λ declarations table.
               let (started, a, _) = (quiet first it.earlier refl).at declarations table in
-              let (looked, b, reduces) = it.reduces.steps.at declarations started in
+              let (loked, b, reduces) = it.reduces.steps.at declarations started in
               let (stopped, c, _) =
-                (quiet now (with_meter now meter) refl).at declarations looked in
+                (quiet now (with_meter now meter) refl).at declarations loked in
               let there =
                 still_at call b.graph
-                  (head_at it.earlier call (found it.earlier.nodes call it.looking.there)) in
+                  (head_at it.earlier call (found it.earlier.nodes call it.loking.there)) in
               let own = let (_, at, its) = reduces is_found in rw (same_found at there) at its in
-              let (last, d, same) = notes declarations stopped (_, there, it.looking.is_call,
+              let (last, d, same) = notes declarations stopped (_, there, it.loking.is_call,
                 λ other. (omega only (high, start, can.shallow.0, bounded),
                   reduces_less (λ _ p. omega only (p, high)) own,
                   (it.reduces.sort declarations started tt other,
                   λ _. it.reduces.given declarations started can.bound other))) in
               (last, grows_trans (grows_trans a b) (grows_trans c d),
-                λ _. rw same (head_of it.earlier it.looking.node, there,
+                λ _. rw same (head_of it.earlier it.loking.node, there,
                   reduces_less (λ _ p. omega only (p, last_deepest, deepest)) own));
         };
         sort = λ declarations table _ other. rw graph (
@@ -561,8 +561,8 @@ mod _ {reducing : Reducing} {old now : Terms} where
         settles = record {
           deepens = λ _. (omega only (last_deepest, deepest),
               omega only (last_deepest, deepest, bounded, start, can.shallow.0));
-          counts = λ _. (λ p. omega only (later p, last_steps, steps, it.looking.steps),
-              omega only (few, last_steps, steps, it.looking.steps));
+          counts = λ _. (λ p. omega only (later p, last_steps, steps, it.loking.steps),
+              omega only (few, last_steps, steps, it.loking.steps));
           leaves = record {
             own = leaves.own ∙ settles.leaves.own;
             output = leaves.output ∙ settles.leaves.output;

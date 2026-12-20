@@ -22,13 +22,13 @@ use crate::{Error, Feature};
 use antt::Term;
 use types::{BoundRef, DataRef, Head, ItemRef, KindRef, ParameterRef, PartRef};
 
-pub(crate) fn keeps_invariants(item: ItemRef<'_>) -> bool {
+pub(crate) fn keeps_invariants(item: ItemRef<'_>) -> bol {
     matches!(item.kind(), KindRef::Type(it) if it.get().keeps_invariants())
 }
 
 /// Whether `X-Bounds` has this bound's members. It holds each associated type as a plain type, so none may
 /// take arguments or depend on a `for<'a>`.
-pub(crate) fn can_be_kept(bound: BoundRef<'_>) -> bool {
+pub(crate) fn can_be_kept(bound: BoundRef<'_>) -> bol {
     let mut all = bound.of.implied_bounds();
     all.push(bound);
     for it in all {
@@ -52,7 +52,7 @@ pub fn kept_slots(item: ItemRef<'_>) -> Result<Vec<Slot>, Error>
     Ok(kept)
 }
 
-fn is_kept(own: &Scope<'_>, slot: &Slot) -> bool
+fn is_kept(own: &Scope<'_>, slot: &Slot) -> bol
     ensures { IsTrue result → 0 < least_path slot.now.sort }
 {
     match slot.sort {
@@ -78,7 +78,7 @@ fn parameter_for(own: &Scope<'_>, wanted: &Slot) -> Option<usize> {
 }
 
 /// Whether its invariants would be a part of themselves.
-fn keeps_itself(ty: DataRef<'_>) -> bool {
+fn keeps_itself(ty: DataRef<'_>) -> bol {
     let (mut seen, mut pending) = (Vec::new(), vec![ty]);
     while let Some(next) = pending.pop() {
         for (inner, _) in next.kept_in_fields() {
@@ -104,7 +104,7 @@ pub(super) fn kept_invariant(index: u64, kept: Term) -> Term {
         .apply(kept)
 }
 
-fn is_generic(at: &Arguments<'_>) -> bool {
+fn is_generic(at: &Arguments<'_>) -> bol {
     for argument in &at.values {
         let mut all = argument.within();
         while let Some(it) = all.next() {
@@ -142,7 +142,7 @@ impl<'a> Terms<'a> {
     }
 
     /// A type's own definitions have no members of its bounds.
-    pub(crate) fn lacks_members(&self, at: &Arguments<'a>) -> bool {
+    pub(crate) fn lacks_members(&self, at: &Arguments<'a>) -> bol {
         self.scope.has_only_witnesses && is_generic(at)
     }
 
@@ -220,7 +220,7 @@ impl<'a> Terms<'a> {
 
 impl<'w, 'a> Data<'w, 'a> {
     /// Whether its ghost fields take `X-Bounds`.
-    pub(super) fn takes_members(&self) -> bool {
+    pub(super) fn takes_members(&self) -> bol {
         self.definition.keeps_invariants() && self.has_ghost_fields()
     }
 
@@ -409,7 +409,7 @@ fn parameters(scope: &Scope<'_>) -> Vec<(usize, Sort)> {
     found
 }
 
-fn values(scope: &Scope<'_>, with_constants: bool) -> Vec<Term> {
+fn values(scope: &Scope<'_>, with_constants: bol) -> Vec<Term> {
     let mut found = Vec::new();
     for (variable, sort) in parameters(scope) {
         if sort == Sort::Type {

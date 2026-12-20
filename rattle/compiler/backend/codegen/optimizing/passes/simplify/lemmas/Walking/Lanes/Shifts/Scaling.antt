@@ -25,7 +25,7 @@ from Rattle.simplify.types use
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Bits use count_ones
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use shift_left, truncate
 from native.Bits use two-pow-pos
@@ -35,8 +35,8 @@ from std.List use ◌++◌
 from std.Option use some-injective
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-abbrev room : Width → ℕ
-room u = 2 ^ bits (width u)
+abbrev rom : Width → ℕ
+rom u = 2 ^ bits (width u)
 
 abbrev pub mul_op : LaneOp
 mul_op = LaneOp.Each BinOp.Mul
@@ -52,29 +52,29 @@ shifted_lane : (φ : Floats) (u : Width) (x k i : ℕ)
     → 0 < k
     → k < 64
     → i < per u
-    → lane u (shifted φ VectorOp.Shl u x k) i ≡ lane u x i * 2 ^ k % room u
+    → lane u (shifted φ VectorOp.Shl u x k) i ≡ lane u x i * 2 ^ k % rom u
 shifted_lane φ u x zero i some small h = absurd omega
 shifted_lane φ u x (suc k) i some small h =
     let count : truncate w64 (suc k) ≡ suc k = mod-eq_of_lt omega in
     lane-shl φ u x (suc k) i h
     ∙ ap (λ (n : ℕ). truncate (width u) (shift_left (width u) (lane u x i) n)) count
-    ∙ mod-mod _ (room u)
+    ∙ mod-mod _ (rom u)
 
 -- the lane of a product by a number
 times_lane : (φ : Floats) (u : Width) (x c i : ℕ)
-    → c < room u
+    → c < rom u
     → i < per u
-    → lane u (result φ mul_op u x (c * units u)) i ≡ lane u x i * c % room u
+    → lane u (result φ mul_op u x (c * units u)) i ≡ lane u x i * c % rom u
 unfolding bin
 times_lane φ u x c i small h =
     lane-Each φ BinOp.Mul u x (c * units u) i h
-    ∙ ap (λ (n : ℕ). truncate (width u) (lane u x i * n % room u)) (lane_of_units u c i small h)
-    ∙ mod-mod _ (room u)
+    ∙ ap (λ (n : ℕ). truncate (width u) (lane u x i * n % rom u)) (lane_of_units u c i small h)
+    ∙ mod-mod _ (rom u)
 
 pub by_power : (φ : Floats) (u : Width) (x k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k < room u
+    → 2 ^ k < rom u
     → result φ mul_op u x (2 ^ k * units u) ≡ shifted φ VectorOp.Shl u x k
 by_power φ u x zero some small fit = absurd omega
 by_power φ u x (suc k) some small fit =
@@ -84,7 +84,7 @@ by_power φ u x (suc k) some small fit =
 pub by_power_up : (φ : Floats) (u : Width) (x k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k + 1 < room u
+    → 2 ^ k + 1 < rom u
     → result φ mul_op u x ((2 ^ k + 1) * units u)
       ≡ result φ add_op u (shifted φ VectorOp.Shl u x k) x
 unfolding bin
@@ -94,24 +94,24 @@ by_power_up φ u x k some small fit =
       let sum : p * (2 ^ k + 1) ≡ p * 2 ^ k + p =
         mul-add p (2 ^ k) 1 ∙ ap (λ (n : ℕ). p * 2 ^ k + n) (mul-one p) in
       times_lane φ u x (2 ^ k + 1) i fit h
-      ∙ ap (λ (n : ℕ). n % room u) sum
+      ∙ ap (λ (n : ℕ). n % rom u) sum
       ∙ sym (
           lane-Each φ BinOp.Add u (shifted φ VectorOp.Shl u x k) x i h
-          ∙ mod-mod _ (room u)
-          ∙ ap (λ (n : ℕ). (n + p) % room u) (shifted_lane φ u x k i some small h)
-          ∙ mod-add-mod (p * 2 ^ k) (room u) p)
+          ∙ mod-mod _ (rom u)
+          ∙ ap (λ (n : ℕ). (n + p) % rom u) (shifted_lane φ u x k i some small h)
+          ∙ mod-add-mod (p * 2 ^ k) (rom u) p)
 
 pub by_power_down : (φ : Floats) (u : Width) (x k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k - 1 < room u
+    → 2 ^ k - 1 < rom u
     → result φ mul_op u x ((2 ^ k - 1) * units u)
       ≡ result φ sub_op u (shifted φ VectorOp.Shl u x k) x
 unfolding bin
 by_power_down φ u x k some small fit =
     lanes_decide u _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
       let p = lane u x i in
-      let N = room u in
+      let N = rom u in
       let below : p < N = lane-lt u x i in
       let one : 1 ≤ 2 ^ k = two-pow-pos k in
       let back : 2 ^ k - 1 + 1 ≡ 2 ^ k = omega in
@@ -149,7 +149,7 @@ Gives w w₁ u a c r =
 pub Gives-power : {w w₁ : Walk} {r : Sides} (u : Width) (a : Sides) (k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k < room u
+    → 2 ^ k < rom u
     → Shifts w w₁ VectorOp.Shl u a k r
     → Gives w w₁ u a (2 ^ k) r
 Gives-power u a k some small fit E =
@@ -175,7 +175,7 @@ Then {up = up} {r = r} op u a k E L =
 pub Gives-up : {w w₁ w₂ : Walk} {up r : Sides} (u : Width) (a : Sides) (k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k + 1 < room u
+    → 2 ^ k + 1 < rom u
     → Shifts w w₁ VectorOp.Shl u a k up
     → Steps w₁ w₂ add_op u up a r
     → Gives w w₂ u a (2 ^ k + 1) r
@@ -187,7 +187,7 @@ Gives-up u a k some small fit E L =
 pub Gives-down : {w w₁ w₂ : Walk} {up r : Sides} (u : Width) (a : Sides) (k : ℕ)
     → 0 < k
     → k < 64
-    → 2 ^ k - 1 < room u
+    → 2 ^ k - 1 < rom u
     → Shifts w w₁ VectorOp.Shl u a k up
     → Steps w₁ w₂ sub_op u up a r
     → Gives w w₂ u a (2 ^ k - 1) r

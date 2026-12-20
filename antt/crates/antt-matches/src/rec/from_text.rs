@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Section 11 from text, through the model's reader and the whole crate. The texts lie under
-//! `tests/fx/pools`, each read after `Declared.antt`.
+//! `tests/fx/pols`, each read after `Declared.antt`.
 
 use std::rc::Rc;
 
@@ -13,7 +13,7 @@ use crate::why::{Ended, ReachStart, Why};
 use crate::{rec, tree};
 
 /// What the crate says of `text`, read after the declarations: the refusal, if it refuses.
-fn compiled(text: &str, second_run: bool) -> (Program, Option<Why<M>>) {
+fn compiled(text: &str, second_run: bol) -> (Program, Option<Why<M>>) {
     let mut p = Program::new();
     let serve: Serve = Rc::new(rec::serve);
     let mut refusal = None;
@@ -28,7 +28,7 @@ fn compiled(text: &str, second_run: bool) -> (Program, Option<Why<M>>) {
             }
         })
     };
-    let declared = include_str!("../../tests/fx/pools/Declared.antt");
+    let declared = include_str!("../../tests/fx/pols/Declared.antt");
     (p.read(declared, &serve, &mut compile)).expect("the declarations are read");
     p.m.second_run = second_run;
     let said = p.read(text, &serve, &mut compile);
@@ -51,13 +51,13 @@ fn said(text: &str) -> Result<(), &'static str> {
 #[test]
 fn a_later_argument_is_recursed_on_beneath_two_splits_at_higher_inductive_types() {
     for text in [
-        include_str!("../../tests/fx/pools/sq-plain.antt"),
-        include_str!("../../tests/fx/pools/sq-two-circles.antt"),
-        include_str!("../../tests/fx/pools/sq-three-circles.antt"),
-        include_str!("../../tests/fx/pools/sq-susp-inner.antt"),
+        include_str!("../../tests/fx/pols/sq-plain.antt"),
+        include_str!("../../tests/fx/pols/sq-two-circles.antt"),
+        include_str!("../../tests/fx/pols/sq-three-circles.antt"),
+        include_str!("../../tests/fx/pols/sq-susp-inner.antt"),
         // with an argument between the splits and y, which is later than both: no call varies it; all do
-        include_str!("../../tests/fx/pools/sq-none-varies-a-later-place.antt"),
-        include_str!("../../tests/fx/pools/sq-all-vary-a-later-place.antt"),
+        include_str!("../../tests/fx/pols/sq-none-varies-a-later-place.antt"),
+        include_str!("../../tests/fx/pols/sq-all-vary-a-later-place.antt"),
     ] {
         assert_eq!(said(text), Ok(()), "{text}");
     }
@@ -69,9 +69,9 @@ fn a_later_argument_is_recursed_on_beneath_two_splits_at_higher_inductive_types(
 #[test]
 fn no_later_candidate_is_taken_at_a_node_on_a_field_of_the_inner_splits_case() {
     for text in [
-        include_str!("../../tests/fx/pools/pl1-one-split.antt"),
-        include_str!("../../tests/fx/pools/pl1-beneath-a-circle.antt"),
-        include_str!("../../tests/fx/pools/pl1-circle-after.antt"),
+        include_str!("../../tests/fx/pols/pl1-one-split.antt"),
+        include_str!("../../tests/fx/pols/pl1-beneath-a-circle.antt"),
+        include_str!("../../tests/fx/pols/pl1-circle-after.antt"),
     ] {
         assert_eq!(said(text), Ok(()), "{text}");
     }
@@ -79,15 +79,15 @@ fn no_later_candidate_is_taken_at_a_node_on_a_field_of_the_inner_splits_case() {
 
 #[test]
 fn a_cases_own_call_that_varies_the_inner_cubes_dimension_draws_the_reach_over_the_cube() {
-    let text = include_str!("../../tests/fx/pools/sq-varies-the-inner-dimension.antt");
+    let text = include_str!("../../tests/fx/pols/sq-varies-the-inner-dimension.antt");
     assert_eq!(said(text), Err("ReachNotMovable"));
 }
 
-/// One case's call varies an argument that is later than both splits, and its neighbors' do not: the pool gives all
+/// One case's call varies an argument that is later than both splits, and its neighbors' do not: the pol gives all
 /// four cases one reach, and the bodies then differ on a face, as they do in the text.
 #[test]
 fn cases_whose_calls_differ_at_a_later_place_do_not_meet_their_faces() {
-    let text = include_str!("../../tests/fx/pools/sq-differ-at-a-later-place.antt");
+    let text = include_str!("../../tests/fx/pols/sq-differ-at-a-later-place.antt");
     assert_eq!(said(text), Err("FaceNotMet"));
 }
 
@@ -97,8 +97,8 @@ fn cases_whose_calls_differ_at_a_later_place_do_not_meet_their_faces() {
 /// at v, and a parameter of y's type stands in it. The refusal says, in the second run, that v's type has one element.
 #[test]
 fn a_refusal_says_that_the_entry_at_which_a_call_starts_the_reach_has_one_element() {
-    let one = include_str!("../../tests/fx/pools/another-text-at-one-element.antt");
-    let more = include_str!("../../tests/fx/pools/another-text-at-more-than-one.antt");
+    let one = include_str!("../../tests/fx/pols/another-text-at-one-element.antt");
+    let more = include_str!("../../tests/fx/pols/another-text-at-more-than-one.antt");
     for (text, second_run, wanted) in [(one, false, false), (one, true, true), (more, true, false)]
     {
         let (p, refusal) = compiled(text, second_run);
@@ -122,28 +122,28 @@ fn a_refusal_says_that_the_entry_at_which_a_call_starts_the_reach_has_one_elemen
 #[test]
 fn a_constructors_implicit_fields_are_named_in_the_types_order() {
     for text in [
-        include_str!("../../tests/fx/pools/named-in-order.antt"),
-        include_str!("../../tests/fx/pools/named-in-order-one-left-out.antt"),
+        include_str!("../../tests/fx/pols/named-in-order.antt"),
+        include_str!("../../tests/fx/pols/named-in-order-one-left-out.antt"),
     ] {
         assert_eq!(said(text), Ok(()), "{text}");
     }
     for (text, late) in [
         (
-            include_str!("../../tests/fx/pools/named-too-late-after-an-explicit.antt"),
+            include_str!("../../tests/fx/pols/named-to-late-after-an-explicit.antt"),
             true,
         ),
         (
-            include_str!("../../tests/fx/pools/named-before-the-explicit-that-it-follows.antt"),
+            include_str!("../../tests/fx/pols/named-before-the-explicit-that-it-follows.antt"),
             false,
         ),
         (
-            include_str!("../../tests/fx/pools/named-too-late-after-a-name.antt"),
+            include_str!("../../tests/fx/pols/named-to-late-after-a-name.antt"),
             true,
         ),
     ] {
-        let Some(Why::NamedOutOfOrder { too_late, .. }) = compiled(text, false).1 else {
+        let Some(Why::NamedOutOfOrder { to_late, .. }) = compiled(text, false).1 else {
             panic!("4.6 should refuse {text}")
         };
-        assert_eq!(too_late, late, "{text}");
+        assert_eq!(to_late, late, "{text}");
     }
 }

@@ -11,7 +11,7 @@ from Rattle.specializer.specs.Internal.Sweeping use
 from Rattle.specializer.specs.Internal.Tables use
     HasFlags, flags_of, has_flag, instruction_of, op_of
 from Rattle.specializer.types use code-Instruction as Instruction, code-Op as Op
-from Rattle.specializer_passes.specs.Lemmas.Marking.Kept use needs_nothing, needs_too
+from Rattle.specializer_passes.specs.Lemmas.Marking.Kept use needs_nothing, needs_to
 from Rattle.specializer_passes.specs.Lemmas.Marking.Leaves use can_stay, is_step
 from Rattle.specializer_passes.specs.Lemmas.Selecting use by_cases
 from Rattle.specializer_passes.specs.Marking use Marked, Needs, Sets
@@ -19,14 +19,14 @@ from Rattle.specializer_passes.specs.Nested use c_at, op_at
 from Rattle.specializer_passes.specs.Orderly use IsEarlier
 from Rattle.specializer_rules.specs.Building use has_list
 from Rattle.specializer_rules.specs.Source use closes
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Listing, Store, blank, is_address, reads_a, reads_b
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-map_of_lt, get_or-set-ne, get_or-set_same,
     length, length-set, set
-from std.Bool use Bool, cond, false, false≢true, not, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, true≢false, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some, some as Some, some-injective
@@ -54,7 +54,7 @@ mod _ {A : Type 0} where
       (ap view (get_or-set_same old index value other inside),
         λ n differ. ap view (get_or-set-ne old index n value other λ p. differ (sym p)))
 
-pub sets_flag : (old : List Bool) (index : ℕ) (value : Bool)
+pub sets_flag : (old : List Bol) (index : ℕ) (value : Bol)
     → index < length old
     → Sets (flags old) (flags (set old index value)) index value
 sets_flag old index value = sets_item (λ it. it) old index value false
@@ -113,26 +113,26 @@ pub record Flagged (it : Instruction) : Type 0 where
 abbrev with_flags : Op → ℕ → Instruction
 with_flags op bits = record { op = op; flags = bits; ty = 0; a = 0; b = 0; c = 0 }
 
-abbrev is_one_of : Op → (bits : ℕ) → Bool
+abbrev is_one_of : Op → (bits : ℕ) → Bol
 is_one_of op bits =
     let it = with_flags op bits in
-    let same = λ (a b : Bool). cond a b (not b) in
+    let same = λ (a b : Bol). cond a b (not b) in
     same (has_flag it 1) (reads_a (op_of op))
     && (same (has_flag it 2) (reads_b (op_of op))
         && (same (has_flag it 4) (has_list (op_of op))
             && same (has_flag it 16) (closes (op_of op))))
 
-abbrev may_be_pure : Op → Bool
+abbrev may_be_pure : Op → Bol
 may_be_pure Op.Set = false
 may_be_pure Op.Store = false
 may_be_pure op = is_step (op_of op)
 
-abbrev must_be_pure : Op → Bool
+abbrev must_be_pure : Op → Bol
 must_be_pure Op.Nothing = true
 must_be_pure Op.Get = true
 must_be_pure _ = false
 
-abbrev fits : Op → (bits : ℕ) → Bool
+abbrev fits : Op → (bits : ℕ) → Bol
 fits op bits =
     is_one_of op bits
     && cond (has_flag (with_flags op bits) 8) (may_be_pure op) (not (must_be_pure op))
@@ -167,8 +167,8 @@ plain_fits Op.Storage = refl
 plain_fits Op.EndStorage = refl
 plain_fits Op.Block = refl
 plain_fits Op.EndBlock = refl
-plain_fits Op.Loop = refl
-plain_fits Op.EndLoop = refl
+plain_fits Op.Lop = refl
+plain_fits Op.EndLop = refl
 plain_fits Op.Switch = refl
 plain_fits Op.Case = refl
 plain_fits Op.EndSwitch = refl
@@ -218,7 +218,7 @@ plain_can_stay Op.Storage never = absurd (false≢true never)
 plain_can_stay Op.EndStorage never = absurd (false≢true never)
 plain_can_stay Op.Block never = absurd (false≢true never)
 plain_can_stay Op.EndBlock never = absurd (false≢true never)
-plain_can_stay Op.EndLoop never = absurd (false≢true never)
+plain_can_stay Op.EndLop never = absurd (false≢true never)
 plain_can_stay Op.Case never = absurd (false≢true never)
 plain_can_stay Op.EndSwitch never = absurd (false≢true never)
 plain_can_stay Op.Exit never = absurd (false≢true never)
@@ -228,9 +228,9 @@ pub as_set : (op : Op) → op_of op ≡ Theory.set → op ≡ Op.Set
 as_set Op.Set _ = refl
 as_set _ never = absurd (cc only never)
 
-pub as_loop : (op : Op) → op_of op ≡ Theory.loop → op ≡ Op.Loop
-as_loop Op.Loop _ = refl
-as_loop _ never = absurd (cc only never)
+pub as_lop : (op : Op) → op_of op ≡ Theory.lop → op ≡ Op.Lop
+as_lop Op.Lop _ = refl
+as_lop _ never = absurd (cc only never)
 
 pub as_other : (op : Op) → op_of op ≡ Theory.other → op ≡ Op.Other
 as_other Op.Other _ = refl
@@ -249,23 +249,23 @@ as_return Op.Return _ = refl
 as_return _ never = absurd (cc only never)
 
 pub needs_none :
-    (lists : List ℕ) (start : ℕ) (used : List Bool) → NeedsUpTo lists start start used used
+    (lists : List ℕ) (start : ℕ) (used : List Bol) → NeedsUpTo lists start start used used
 needs_none _ _ used _ listing here _ _ =
     (needs_nothing listing here (flags used), λ _ p q. absurd (omega (p, q)))
 
-pub needs_next : (lists : List ℕ) (start end value : ℕ) (first middle last : List Bool)
+pub needs_next : (lists : List ℕ) (start end value : ℕ) (first middle last : List Bol)
     → (start ≤ end) × (length middle ≡ length first)
     → get_elem? lists end ≡ Some value
     → NeedsUpTo lists start end first middle
     → NeedsOne value middle last
     → NeedsUpTo lists start (end + 1) first last
-needs_next lists start end value _ _ last (order, size) found earlier one store listing here room
+needs_next lists start end value _ _ last (order, size) found earlier one store listing here rom
       each =
     let is = or_got lists end 0 found in
-    let (before, were) = earlier store listing here room λ index p q. each index p (omega q) in
+    let (before, were) = earlier store listing here rom λ index p q. each index p (omega q) in
     let (now, is_used) =
-      one store listing here (omega (room, size)) (rw is at (each end order omega)) in
-    (needs_too before now,
+      one store listing here (omega (rom, size)) (rw is at (each end order omega)) in
+    (needs_to before now,
       λ index p q small.
         by_cases (ltb index end) (λ r. now.more _ (were index p (grind_qf only r) small))
           λ r.
@@ -280,7 +280,7 @@ mod _ (lists : List ℕ) (it : Instruction) (here : ℕ) (code : List Instructio
   abbrev listing : Listing
   listing = map instruction_of code
 
-  operand_is_earlier : (flag value : ℕ) (reads : Theory.Op → Bool)
+  operand_is_earlier : (flag value : ℕ) (reads : Theory.Op → Bol)
       → has_flag it flag ≡ reads (op_of it.op)
       → (reads (op_of it.op) ≡ true → IsEarlier store listing here value)
       → IsEarlier store listing here (if_flag it flag value)
@@ -306,7 +306,7 @@ mod _ (lists : List ℕ) (it : Instruction) (here : ℕ) (code : List Instructio
             };
       }
 
-  pub row_marked : (old middle first second last : List Bool) (a b : ℕ)
+  pub row_marked : (old middle first second last : List Bol) (a b : ℕ)
       → here < length old × (middle ≡ set old here true)
       → (length first ≡ length middle) × (length second ≡ length first)
       → (a ≡ if_flag it 1 it.a) × NeedsOne a middle first
@@ -317,16 +317,16 @@ mod _ (lists : List ℕ) (it : Instruction) (here : ℕ) (code : List Instructio
           × (true ≡ has_flag it 4)
       → Marked store listing here (flags old) (flags last)
   row_marked old middle _ second last _ _ marked sizes one two rest =
-      let room : here ≤ length middle =
+      let rom : here ≤ length middle =
         omega (marked.0, ap length marked.1, length-set old here true) in
       let is = row_is code here it found in
       let kind = flagged it (given.rows here it found).0 in
       let orderly = given.shape.orderly in
       let (needs_a, used_a) =
-        one.1 store listing here room (
+        one.1 store listing here rom (
           rw one.0
             (operand_is_earlier 1 it.a reads_a kind.first (rw is at (orderly.first here)))) in
-      let (needs_b, used_b) = two.1 store listing here (omega (room, sizes.0)) (
+      let (needs_b, used_b) = two.1 store listing here (omega (rom, sizes.0)) (
         rw two.0
           (operand_is_earlier 2 it.b reads_b kind.second (rw is at (orderly.second here)))) in
       let listed : Needs listing here (flags second) (flags last)
@@ -343,14 +343,14 @@ mod _ (lists : List ℕ) (it : Instruction) (here : ℕ) (code : List Instructio
               let ends = ((rw is at (orderly.lists.inside here)) p).1 in
               let done =
                 all_listed (omega (ends, orderly.is_short), omega ends) store listing here
-                  (omega (room, sizes.0, sizes.1))
+                  (omega (rom, sizes.0, sizes.1))
                   λ index. (rw is at (orderly.listed here index)) p in
               (done.0, λ _. done.1)
         ] in
       record {
         middle = flags middle;
         set = rw marked.1 (sets_flag old here true marked.0);
-        needs = needs_too needs_a (needs_too needs_b listed.0);
+        needs = needs_to needs_a (needs_to needs_b listed.0);
         reads = λ _. record {
           first = rw is λ p small.
               let same : if_flag it 1 it.a ≡ it.a = rw (kind.first ∙ p) in

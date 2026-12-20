@@ -18,7 +18,7 @@ from Rattle.body.types use
     function-Node as Node, handle-Point as Point, handle-Variable as Variable,
     statement-Statement as Statement
 from Rattle.types.specs.Checks.Kinds use World
-from RattleLemmas.Proofs.Quantifiers use All_weaken
+from RattleLemmas.Profs.Quantifiers use All_weaken
 from RattleLemmas.Quantifiers use All
 from RattleLists.Elements use or_is
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
@@ -31,8 +31,8 @@ pub among_both : (first second front back : List Variable)
     → AreAmong first front
     → AreAmong second back
     → AreAmong (first ++ second) (front ++ back)
-among_both first second front back sooner later x found = elim (any_parts _ first second found) [
-  | inl here ↦ any_in_front _ front back (sooner x here)
+among_both first second front back soner later x found = elim (any_parts _ first second found) [
+  | inl here ↦ any_in_front _ front back (soner x here)
   | inr there ↦ any_in_back _ front back (later x there)
 ]
 
@@ -67,7 +67,7 @@ mod _ (world : World) (it : Function) where
       one_more (Follows it point) body [] its (none_of (Follows it point))
   each_follows point (Statement.Block body) its =
       one_more (Follows it point) body [] its (none_of (Follows it point))
-  each_follows point (Statement.Loop body) its =
+  each_follows point (Statement.Lop body) its =
       one_more (Follows it point) body [] its (none_of (Follows it point))
   each_follows point (Statement.Await _ body) its =
       one_more (Follows it point) body [] its (none_of (Follows it point))
@@ -100,9 +100,9 @@ mod _ (world : World) (it : Function) where
         let unseen : All (λ x. IsInScope world it in_scope x → ⊥) own = λ index other inside. elim [
           | inl parameter ↦ omega only (parameter, are_new.are_local index other inside)
           | inr found ↦
-              let (point, sooner, is_sooner, at, declares) = before _ found in
-              omega only (is_sooner,
-                once.apart point start sooner node _ at is_there declares
+              let (point, soner, is_soner, at, declares) = before _ found in
+              omega only (is_soner,
+                once.apart point start soner node _ at is_there declares
                   (is_among own index other inside))
         ] in
         steps node is_there (allows, unseen, are_new.differ)
@@ -113,9 +113,9 @@ mod _ (world : World) (it : Function) where
             elim (any_parts _ own in_scope seen) [
               | inl here ↦ (start, node, later, is_there, here)
               | inr around ↦
-                  let (point, sooner, is_sooner, at, declares) = before x around in
-                  (point, sooner, omega only (is_sooner, later), at, declares)
+                  let (point, soner, is_soner, at, declares) = before x around in
+                  (point, soner, omega only (is_soner, later), at, declares)
             ])
           (sees rest λ x seen.
-            let (point, sooner, is_sooner, at, declares) = before x seen in
-            (point, sooner, omega only (is_sooner, ends.later), at, declares))
+            let (point, soner, is_soner, at, declares) = before x seen in
+            (point, soner, omega only (is_soner, ends.later), at, declares))

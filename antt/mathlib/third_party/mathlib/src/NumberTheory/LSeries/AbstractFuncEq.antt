@@ -17,7 +17,7 @@
 -- `f (𝟙 / x) ≡ ε * x ^ k * g x`
 --
 -- for some constants `k ∈ ℝ` and `ε ∈ ℂ`. (Modular forms give rise to natural examples with `k`
--- being the weight and `ε` the global root number; hence the notation.) We could arrange `ε ≡ 𝟙` by
+-- being the weight and `ε` the global rot number; hence the notation.) We could arrange `ε ≡ 𝟙` by
 -- scaling `g`; but this is inconvenient in applications so we set things up more generally.
 --
 -- A *strong FE-pair* is a weak FE-pair where the constant terms of `f` and `g` at `∞` are both 0.
@@ -85,7 +85,7 @@ from mathlib.MeasureTheory.Integral.Bochner.Basic use
     integral-smul, integral-sub, integral_congr_ae, ∫∈
 from mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap use integral-smul-const
 from mathlib.MeasureTheory.Integral.Bochner.Set use
-    integral-Ioc-eq-integral-Ioo, set_integral-indicator, set_integral_congr_ae,
+    integral-Ioc-eq-integral-Io, set_integral-indicator, set_integral_congr_ae,
     set_integral_congr_fun
 from mathlib.MeasureTheory.Integral.IntegrableOn use IntegrableOn, IntegrableOnᵖ
 use mathlib.MeasureTheory.Integral.IntegrableOn.IntegrableAtFilter
@@ -209,16 +209,16 @@ mod Set where
   pub from mathlib.Algebra.Notation.Indicator.Set use indicator_of_mem, indicator_of_not_mem
   pub from mathlib.Data.Set.Basic.Set use inter-eq_right
   pub from mathlib.Data.Set.Insert.Set use mem-singleton_iff
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use mem-compl-singleton_iff, not_mem_of_mem-compl
-  pub from mathlib.Order.Interval.Set.Basic.Set use not_mem-Ioo_of_ge
-  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Ioc, mem-Ioi, mem-Ioo
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use mem-compl-singleton_iff, not_mem_of_mem-compl
+  pub from mathlib.Order.Interval.Set.Basic.Set use not_mem-Io_of_ge
+  pub from mathlib.Order.Interval.Set.Defs.Set use mem-Ioc, mem-Ioi, mem-Io
   pub from mathlib.Order.Interval.Set.LinearOrder.Set use not_mem-Ioi
   unfoldable pub from mathlib.Algebra.Notation.Indicator.Set use indicator
   unfoldable pub from mathlib.Data.Set.Defs.Set use singleton
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi, Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi, Ioc, Io
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Ioi_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Ioi_self
 
   pub mod Subsingleton where
     pub from mathlib.Data.Set.Subsingleton.Set.Subsingleton use singleton
@@ -229,9 +229,9 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use congr', mono_left
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use sub
   pub from mathlib.Topology.Algebra.Order.Field.Tendsto use inv-nhds_gt-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- ## Definitions and symmetry
@@ -246,7 +246,7 @@ pub record WeakFePair {ℓ} (E : Type ℓ) ⦃cE : Coded E⦄ ⦃gE : NormedAddC
   pub g : ℝ → E
   -- Weight (exponent in the functional equation)
   pub k : ℝ
-  -- Root number
+  -- Rot number
   pub ε : ℂ
   -- Constant terms at `∞`
   pub f₀ : E
@@ -310,7 +310,7 @@ pub mod IsStrongFePair where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsStrongFePair P)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : (hf₀ : P.f₀ ≐ 𝟘) (hg₀ : P.g₀ ≐ 𝟘) → IsStrongFePair P
     mk hf₀ hg₀ = record { hf₀' = hf₀; hg₀' = hg₀ }
@@ -610,20 +610,20 @@ pub mod WeakFePair where
     mod _ (P : WeakFePair E) where
       -- ## Auxiliary results II: building a strong FE-pair from a weak FE-pair
 
-      -- Piecewise modified version of `f` with optimal asymptotics. We deliberately choose
+      -- Piecewise modified version of `f` with optimal asymptotics. We deliberately chose
       -- intervals which don't quite join up, so the function is `𝟘` at `x ≡ 𝟙`, in order to
-      -- maintain symmetry; there is no "good" choice of value at `𝟙`.
+      -- maintain symmetry; there is no "god" choice of value at `𝟙`.
       unfoldable pub f_modif : ℝ → E
       f_modif x =
           (Set.indicator (Set.Ioi 𝟙) (λ (x : ℝ). P.f x - P.f₀)
-              + Set.indicator (Set.Ioo 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
+              + Set.indicator (Set.Io 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
             x
 
       -- Piecewise modified version of `g` with optimal asymptotics.
       unfoldable pub g_modif : ℝ → E
       g_modif x =
           (Set.indicator (Set.Ioi 𝟙) (λ (x : ℝ). P.g x - P.g₀)
-              + Set.indicator (Set.Ioo 𝟘 𝟙) λ x. P.g x - (P.ε ⁻¹ * ↑ℂ (x ^ (- P.k))) • P.f₀)
+              + Set.indicator (Set.Io 𝟘 𝟙) λ x. P.g x - (P.ε ⁻¹ * ↑ℂ (x ^ (- P.k))) • P.f₀)
             x
 
       pub hf_modif_int : LocallyIntegrableOn f_modif (Set.Ioi 𝟘) volume
@@ -640,7 +640,7 @@ pub mod WeakFePair where
               ∥∥₁_map
                 (IntegrableAtFilter.unfold
                   (LocallyIntegrableOn.unfold (LocallyIntegrableOn.sub P.hf_int' c) x hx))
-                λ (s, (hs, h)). (s, (hs, IntegrableOn.indicator h MeasurableSet.ioo))))
+                λ (s, (hs, h)). (s, (hs, IntegrableOn.indicator h MeasurableSet.io))))
         where
           c : LocallyIntegrableOn (λ (x : ℝ). (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀) (Set.Ioi 𝟘) volume
           c =
@@ -664,7 +664,7 @@ pub mod WeakFePair where
               let t = (one-div-lt hx o1).1 (rw (div-one {G = ℝ} 𝟙) h) in
               A1 (𝟙 / x)
               ∙ ap₂ ◌+◌ (Set.indicator_of_not_mem (Set.not_mem-Ioi.1 (le_of_lt t)) _)
-                  (Set.indicator_of_mem (Set.mem-Ioo.1 (div-pos o1 hx, t)) _)
+                  (Set.indicator_of_mem (Set.mem-Io.1 (div-pos o1 hx, t)) _)
               ∙ zero-add _
               ∙ ap (λ v. v - (P.ε * ↑ℂ ((𝟙 / x) ^ (- P.k))) • P.g₀) (h-feq P x (Set.mem-Ioi.1 hx))
               ∙ ap (λ r. c • P.g x - (P.ε * ↑ℂ r) • P.g₀) e'
@@ -673,7 +673,7 @@ pub mod WeakFePair where
                   ap (c •◌) (
                     A2 x
                     ∙ ap₂ ◌+◌ (Set.indicator_of_mem (Set.mem-Ioi.1 h) _)
-                        (Set.indicator_of_not_mem (Set.not_mem-Ioo_of_ge (le_of_lt h)) _)
+                        (Set.indicator_of_not_mem (Set.not_mem-Io_of_ge (le_of_lt h)) _)
                     ∙ add-zero _)))
             λ h.
               or_elim h
@@ -694,7 +694,7 @@ pub mod WeakFePair where
                   let t = (lt-one-div o1 hx).1 (rw (div-one {G = ℝ} 𝟙) h) in
                   A1 (𝟙 / x)
                   ∙ ap₂ ◌+◌ (Set.indicator_of_mem (Set.mem-Ioi.1 t) _)
-                      (Set.indicator_of_not_mem (Set.not_mem-Ioo_of_ge (le_of_lt t)) _)
+                      (Set.indicator_of_not_mem (Set.not_mem-Io_of_ge (le_of_lt t)) _)
                   ∙ add-zero _
                   ∙ ap (◌- P.f₀) (h-feq P x (Set.mem-Ioi.1 hx))
                   ∙ ap (λ v. c • P.g x - v)
@@ -715,7 +715,7 @@ pub mod WeakFePair where
                       ap (c •◌) (
                         A2 x
                         ∙ ap₂ ◌+◌ (Set.indicator_of_not_mem (Set.not_mem-Ioi.1 (le_of_lt h)) _)
-                            (Set.indicator_of_mem (Set.mem-Ioo.1 (hx, h)) _)
+                            (Set.indicator_of_mem (Set.mem-Io.1 (hx, h)) _)
                         ∙ zero-add _))
         where
           o1 : 𝟘 {α = ℝ} < 𝟙
@@ -725,23 +725,23 @@ pub mod WeakFePair where
               → f_modif y
                 ≡ Set.indicator (Set.Ioi 𝟙) (λ (z : ℝ). P.f z - P.f₀) y
                   + Set.indicator
-                      (Set.Ioo 𝟘 𝟙)
+                      (Set.Io 𝟘 𝟙)
                       (λ (z : ℝ). P.f z - (P.ε * ↑ℂ (z ^ (- P.k))) • P.g₀)
                       y
           A1 y =
               Pi.add_apply (Set.indicator (Set.Ioi 𝟙) λ (z : ℝ). P.f z - P.f₀)
-                (Set.indicator (Set.Ioo 𝟘 𝟙) λ (z : ℝ). P.f z - (P.ε * ↑ℂ (z ^ (- P.k))) • P.g₀) y
+                (Set.indicator (Set.Io 𝟘 𝟙) λ (z : ℝ). P.f z - (P.ε * ↑ℂ (z ^ (- P.k))) • P.g₀) y
 
           A2 : (y : ℝ)
               → g_modif y
                 ≡ Set.indicator (Set.Ioi 𝟙) (λ (z : ℝ). P.g z - P.g₀) y
                   + Set.indicator
-                      (Set.Ioo 𝟘 𝟙)
+                      (Set.Io 𝟘 𝟙)
                       (λ (z : ℝ). P.g z - (P.ε ⁻¹ * ↑ℂ (z ^ (- P.k))) • P.f₀)
                       y
           A2 y =
               Pi.add_apply (Set.indicator (Set.Ioi 𝟙) λ (z : ℝ). P.g z - P.g₀)
-                (Set.indicator (Set.Ioo 𝟘 𝟙) λ (z : ℝ). P.g z - (P.ε ⁻¹ * ↑ℂ (z ^ (- P.k))) • P.f₀)
+                (Set.indicator (Set.Io 𝟘 𝟙) λ (z : ℝ). P.g z - (P.ε ⁻¹ * ↑ℂ (z ^ (- P.k))) • P.f₀)
                 y
 
           e' : (𝟙 / x) ^ (- P.k) ≡ x ^ P.k
@@ -756,8 +756,8 @@ pub mod WeakFePair where
           n1' : 𝟙ℝ ∉ Set.Ioi {α = ℝ} 𝟙
           n1' m = (lt_self_iff_false 𝟙).0 (Set.mem-Ioi.0 m)
 
-          n2' : 𝟙ℝ ∉ Set.Ioo {α = ℝ} 𝟘 𝟙
-          n2' m = (lt_self_iff_false 𝟙).0 (Set.mem-Ioo.0 m).1
+          n2' : 𝟙ℝ ∉ Set.Io {α = ℝ} 𝟘 𝟙
+          n2' m = (lt_self_iff_false 𝟙).0 (Set.mem-Io.0 m).1
 
       pub hf_modif_top : (r : ℝ) → (λ (x : ℝ). f_modif x - 𝟘) =O⟨ at_top ⟩ (◌^ r)
       unfolding EventuallyEqᵖ Eventuallyᵖ Set f_modif ◌∈ᵖ◌
@@ -770,16 +770,16 @@ pub mod WeakFePair where
         where
           k : (o z x : ℝ) (F G : ℝ → E)
               → o < x
-              → (Set.indicator (Set.Ioi o) F + Set.indicator (Set.Ioo z o) G) x - 𝟘 ≡ F x
+              → (Set.indicator (Set.Ioi o) F + Set.indicator (Set.Io z o) G) x - 𝟘 ≡ F x
           k o z x F G h = simp (sub-zero, Set.indicator_of_mem {s = Set.Ioi o} (Set.mem-Ioi.1 h) F,
-              Set.indicator_of_not_mem {s = Set.Ioo z o} (Set.not_mem-Ioo_of_ge (le_of_lt h)) G,
+              Set.indicator_of_not_mem {s = Set.Io z o} (Set.not_mem-Io_of_ge (le_of_lt h)) G,
               add-zero)
 
     mod _ (P : WeakFePair E) where
       -- Given a weak FE-pair `(f, g)`, modify it into a strong FE-pair by subtracting suitable
       -- correction terms from `f` and `g`.
       --
-      -- (See `WeakFePair.IsStrongFePair-to_strong_fe_pair` for the proof that this is actually a
+      -- (See `WeakFePair.IsStrongFePair-to_strong_fe_pair` for the prof that this is actually a
       -- strong FE-pair.)
       unfoldable pub to_strong_fe_pair : WeakFePair E
       to_strong_fe_pair = record P {
@@ -802,7 +802,7 @@ pub mod WeakFePair where
       pub f_modif_aux1 :
           EqOn
             (λ (x : ℝ). f_modif P x - P.f x + P.f₀)
-            (Set.indicator (Set.Ioo 𝟘 𝟙) (λ x. P.f₀ - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
+            (Set.indicator (Set.Io 𝟘 𝟙) (λ x. P.f₀ - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
               + Set.indicator ｛ 𝟙 ｝ˢ λ _. P.f₀ - P.f 𝟙)
             (Set.Ioi 𝟘)
       unfolding f_modif
@@ -810,19 +810,19 @@ pub mod WeakFePair where
           or_elim (lt_trichotomy x 𝟙)
             (λ h.
               simp (Set.indicator_of_not_mem {M = E} (Set.not_mem-Ioi.1 (le_of_lt h)),
-                  Set.indicator_of_mem {M = E} (Set.mem-Ioo.1 (Set.mem-Ioi.0 hx, h)),
+                  Set.indicator_of_mem {M = E} (Set.mem-Io.1 (Set.mem-Ioi.0 hx, h)),
                   Set.indicator_of_not_mem {M = E} λ m. ne_of_lt h (Set.mem-singleton_iff.0 m))
                 (by_abel (reify vectors) tt))
             λ h'.
               or_elim h'
                 (λ e.
                   simp (e, Set.indicator_of_not_mem {M = E} (Set.not_mem-Ioi.1 (le_refl {α = ℝ} 𝟙)),
-                      Set.indicator_of_not_mem {M = E} (Set.not_mem-Ioo_of_ge (le_refl {α = ℝ} 𝟙)),
+                      Set.indicator_of_not_mem {M = E} (Set.not_mem-Io_of_ge (le_refl {α = ℝ} 𝟙)),
                       Set.indicator_of_mem {M = E} (Set.mem-singleton_iff.1 (refl {a = 𝟙 {α = ℝ}})))
                     (by_abel (reify vectors) tt))
                 λ h.
                   simp (Set.indicator_of_mem {M = E} (Set.mem-Ioi.1 h),
-                      Set.indicator_of_not_mem {M = E} (Set.not_mem-Ioo_of_ge (le_of_lt h)),
+                      Set.indicator_of_not_mem {M = E} (Set.not_mem-Io_of_ge (le_of_lt h)),
                       Set.indicator_of_not_mem {M = E} λ m. ne_of_gt h (Set.mem-singleton_iff.0 m))
                     (by_abel (reify vectors) tt)
 
@@ -877,7 +877,7 @@ pub mod WeakFePair where
           -- the term at 𝟙 lives on a null set
           e1 :
               mellin (λ x. f_modif P x - P.f x + P.f₀) s
-              ≡ ∫∈ (Set.Ioi 𝟘) λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • Set.indicator (Set.Ioo 𝟘 𝟙) φ x
+              ≡ ∫∈ (Set.Ioi 𝟘) λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • Set.indicator (Set.Io 𝟘 𝟙) φ x
           e1 =
               unfold mellin in
               set_integral_congr_ae MeasurableSet.ioi (
@@ -886,20 +886,20 @@ pub mod WeakFePair where
                   λ x hx. in_all λ hx'. in_eq (
                     ap ((↑ℂ x ^ (s - 𝟙)) •◌) (
                       EqOn.unfold f_modif_aux1 x hx'
-                      ∙ ap (Set.indicator (Set.Ioo 𝟘 𝟙) φ x +◌)
+                      ∙ ap (Set.indicator (Set.Io 𝟘 𝟙) φ x +◌)
                           (Set.indicator_of_not_mem (Set.not_mem_of_mem-compl hx) λ _. P.f₀ - P.f 𝟙)
                       ∙ add-zero _)))
 
           e3 :
-              ∫∈ (Set.Ioi 𝟘) (λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • Set.indicator (Set.Ioo 𝟘 𝟙) φ x)
+              ∫∈ (Set.Ioi 𝟘) (λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • Set.indicator (Set.Io 𝟘 𝟙) φ x)
               ≡ ∫∈ (Set.Ioc 𝟘 𝟙) λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • φ x
           e3 =
               ap (λ (g : ℝ → E). ∫∈ (Set.Ioi 𝟘) g)
-                (sym (Set.indicator-smul (Set.Ioo 𝟘 𝟙) (λ (x : ℝ). ↑ℂ x ^ (s - 𝟙)) φ))
-              ∙ set_integral-indicator MeasurableSet.ioo
+                (sym (Set.indicator-smul (Set.Io 𝟘 𝟙) (λ (x : ℝ). ↑ℂ x ^ (s - 𝟙)) φ))
+              ∙ set_integral-indicator MeasurableSet.io
               ∙ ap (λ (u : Set ℝ). ∫∈ u λ (x : ℝ). ↑ℂ x ^ (s - 𝟙) • φ x)
-                  (Set.inter-eq_right.1 Set.Ioo.subset-Ioi_self)
-              ∙ sym integral-Ioc-eq-integral-Ioo
+                  (Set.inter-eq_right.1 Set.Io.subset-Ioi_self)
+              ∙ sym integral-Ioc-eq-integral-Io
 
           pt : (x : ℝ)
               → 𝟘 < x
@@ -1164,11 +1164,11 @@ pub mod IsStrongFePair where
             by_em (t < 𝟙)
               (λ hl.
                 Pi.add_apply (Set.indicator (Set.Ioi 𝟙) λ x. P.f x - P.f₀)
-                  (Set.indicator (Set.Ioo 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀) t
+                  (Set.indicator (Set.Io 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀) t
                 ∙ ap₂ (λ a b. a + b)
                     (Set.indicator_of_not_mem (λ m. lt_asymm (Set.mem-Ioi.0 m) hl)
                       λ x. P.f x - P.f₀)
-                    (Set.indicator_of_mem (Set.mem-Ioo.1 (h2, hl))
+                    (Set.indicator_of_mem (Set.mem-Io.1 (h2, hl))
                       λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
                 ∙ zero-add (P.f t - (P.ε * ↑ℂ (t ^ (- P.k))) • P.g₀)
                 ∙ ap (λ y. P.f t - (P.ε * ↑ℂ (t ^ (- P.k))) • y) (hg₀ hP)
@@ -1176,12 +1176,12 @@ pub mod IsStrongFePair where
                 ∙ sub-zero (P.f t))
               λ n.
                 Pi.add_apply (Set.indicator (Set.Ioi 𝟙) λ x. P.f x - P.f₀)
-                  (Set.indicator (Set.Ioo 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀) t
+                  (Set.indicator (Set.Io 𝟘 𝟙) λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀) t
                 ∙ ap₂ (λ a b. a + b)
                     (Set.indicator_of_mem
                       (Set.mem-Ioi.1 (lt_of_le_of_ne (not-lt.0 n) λ e. h1 (sym e)))
                       λ x. P.f x - P.f₀)
-                    (Set.indicator_of_not_mem (λ m. n (Set.mem-Ioo.0 m).1)
+                    (Set.indicator_of_not_mem (λ m. n (Set.mem-Io.0 m).1)
                       λ x. P.f x - (P.ε * ↑ℂ (x ^ (- P.k))) • P.g₀)
                 ∙ add-zero (P.f t - P.f₀)
                 ∙ ap (λ y. P.f t - y) (hf₀ hP)

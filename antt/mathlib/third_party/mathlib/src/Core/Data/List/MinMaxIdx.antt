@@ -3,10 +3,10 @@
 -- Authors: Paul Reichert
 -- Modified by Anthropic, 2026-12-13
 --
--- The proof of `List.min_on-append` uses associativity of `min_on` and applies `List.foldl_assoc`.
--- The proof of `List.min_idx_on-append` is analogous, but the aggregation operation depends on the
+-- The prof of `List.min_on-append` uses associativity of `min_on` and applies `List.foldl_assoc`.
+-- The prof of `List.min_idx_on-append` is analogous, but the aggregation operation depends on the
 -- length of the lists to combine. After proving associativity of the aggregation operation, the
--- proof closely follows the proof of `List.foldl_assoc`.
+-- prof closely follows the prof of `List.foldl_assoc`.
 
 from mathlib.Algebra.Arithmetic.Nat use antisymm_le as Nat-antisymm_le
 from mathlib.Algebra.Arithmetic.NatOrder use is_linear_order, lawful_order_lt
@@ -40,7 +40,7 @@ from mathlib.Core.SimpLemmas use
     not-false-eq-true
 from mathlib.Instances.Parts.Base use basics, class_codes, decidables, lists
 from mathlib.Prelude.Base use
-    Coded, El, Eqᵖ, Le, List, Lt, Option, ap, ap_proof, ap₂, by_em, dec, enc, eq-false, false-∨,
+    Coded, El, Eqᵖ, Le, List, Lt, Option, ap, ap_prof, ap₂, by_em, dec, enc, eq-false, false-∨,
     fun_ext, in_eq, in_not, in_refl, in_true, law, logic, none, obtain, obtain₂, or_elim, or_inl,
     or_inr, out_eq, out_false, out_not, out_or, propext, refl, some, subst, subst⁻¹, suc,
     suppose_not, sym, true, via, via_iff, witness₂, zero, ¬ᵖ_elim, Ω, ℕ, ℕ#, ↔-false, ∃, ∃₂,
@@ -97,7 +97,7 @@ mod Std where
     unfoldable pub from mathlib.Core.Data.Order.Opposite.Std.OppositeOrderInstances use
         decidable_le_opposite
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Data.Order.MinMaxOn use min_on
 
 pub mod List where
@@ -272,11 +272,11 @@ pub mod List where
               (rw (take_of_length-le (Nat.le-succ_of_le hl)) (rw (take_of_length-le hl) at hget),
               rw (drop-eq-nil_iff.1 (Nat.le-succ_of_le hl)) (rw hd at hgo)))
         step n i hlt hi hget hgo (z ∷ zs) hd =
-            let hM : foldl (Root.min_on f) y (take (suc n) ys)
-                ≡ Root.min_on f (foldl (Root.min_on f) y (take n ys)) z =
+            let hM : foldl (Rot.min_on f) y (take (suc n) ys)
+                ≡ Rot.min_on f (foldl (Rot.min_on f) y (take n ys)) z =
               rw (take-succ-eq-append_of_drop-eq-cons hd, foldl-append) refl in
             let hd' : drop (suc n) ys ≡ zs = sym (drop-drop {i = 1} {j = n}) ∙ ap (drop 1) hd in
-            by_em (f (foldl (Root.min_on f) y (take n ys)) ≤ f z)
+            by_em (f (foldl (Rot.min_on f) y (take n ys)) ≤ f z)
               (λ e. witness₂ i hlt (Nat.le-succ_of_le hi, (hget ∙ sym (hM ∙ min_on-eq_left e),
                 rw (hd', hM, min_on-eq_left e) ((rw hd at hgo) ∙ ite-eq_left {h = dβ _ _} e))))
               λ e. obtain (exists_get_elem-eq_of_drop-eq-cons {xs = y ∷ ys} hd) λ hlt' hz.
@@ -286,9 +286,9 @@ pub mod List where
         aux : (n : ℕ)
             → ∃₂ λ (i : ℕ) (hlt : i < length (y ∷ ys)).
               i ≤ n
-              × ((y ∷ ys) ⟬ i ⟭' hlt ≡ foldl (Root.min_on f) y (take n ys)
+              × ((y ∷ ys) ⟬ i ⟭' hlt ≡ foldl (Rot.min_on f) y (take n ys)
                   × min_idx_on-go f y 0 1 ys
-                    ≡ min_idx_on-go f (foldl (Root.min_on f) y (take n ys)) i (n + 1) (drop n ys))
+                    ≡ min_idx_on-go f (foldl (Rot.min_on f) y (take n ys)) i (n + 1) (drop n ys))
         aux zero = witness₂ 0 (Nat.zero-lt-succ _) (Nat.le_refl _, (refl, refl))
         aux (suc n) = obtain₂ (aux n) λ i hlt hr. step n i hlt hr.0 hr.1.0 hr.1.1 (drop n ys) refl
 
@@ -345,9 +345,9 @@ pub mod List where
     unfolding min_idx_on-go
     get_elem-min_idx_on {f} {xs} h = obtain₂ (min_idx_on-eq-go-drop h) λ i l (_, (q, e)).
         let e' : min_idx_on f xs h ≡ i = rw (drop-eq-nil_of_le (omega nat_arith)) at e in
-        ap_proof (get_elem ⦃inst = has_get_elem⦄ xs) e' (min_idx_on-lt-length h)
+        ap_prof (get_elem ⦃inst = has_get_elem⦄ xs) e' (min_idx_on-lt-length h)
         ∙ q
-        ∙ ap_proof (min_on f) (take_of_length-le {i = length xs + 1} (omega only (nat_arith, h))) (
+        ∙ ap_prof (min_on f) (take_of_length-le {i = length xs + 1} (omega only (nat_arith, h))) (
             simp
               (take-eq-nil_iff, Nat.add-eq-zero_iff, ↔-false (Nat.succ-ne_self 0), false-∨, logic)
               h)
@@ -450,12 +450,12 @@ pub mod List where
       ne' : z ∷ zs ≢ []
       ne' e = of_decide-eq-false refl (in_eq e)
 
-      mo : El (f y ≤ᵖ f (min_on f (z ∷ zs) ne')) → Root.min_on f y (min_on f (z ∷ zs) ne') ≡ y
+      mo : El (f y ≤ᵖ f (min_on f (z ∷ zs) ne')) → Rot.min_on f y (min_on f (z ∷ zs) ne') ≡ y
       mo c2 = unfold mathlib.Core.Data.Order.MinMaxOn.min_on in ite-eq_left {h = dβ _ _} c2
 
       mo' :
           ¬ El (f y ≤ᵖ f (min_on f (z ∷ zs) ne'))
-          → Root.min_on f y (min_on f (z ∷ zs) ne') ≡ min_on f (z ∷ zs) ne'
+          → Rot.min_on f y (min_on f (z ∷ zs) ne') ≡ min_on f (z ∷ zs) ne'
       mo' n2 = unfold mathlib.Core.Data.Order.MinMaxOn.min_on in ite-eq_right {h = dβ _ _} n2
 
       ad : (n : ℕ) → n + (j + 1) ≡ n + 1 + j
@@ -466,7 +466,7 @@ pub mod List where
             → min_idx_on-go f x' i' j' (z ∷ zs)
               ≡ (if f x' ≤ᵖ f (min_on f (z ∷ zs) ne') then i' else min_idx_on f (z ∷ zs) ne' + j'))
           → min_idx_on-go f x i j (y ∷ z ∷ zs) ≡ (
-              if f x ≤ᵖ f (Root.min_on f y (min_on f (z ∷ zs) ne'))
+              if f x ≤ᵖ f (Rot.min_on f y (min_on f (z ∷ zs) ne'))
               then i
               else (if f y ≤ᵖ f (min_on f (z ∷ zs) ne') then 0 else min_idx_on f (z ∷ zs) ne' + 1)
                 + j)
@@ -692,7 +692,7 @@ pub mod List where
         ∙ sym (
             ite_congr {x = min_idx_on f [ x ] (cons-ne-nil x [])}
               (ap₂ (λ a b. f a ≤ᵖ f b)
-                (ap_proof (get_elem ⦃inst = has_get_elem⦄ [ x ]) min_idx_on-singleton
+                (ap_prof (get_elem ⦃inst = has_get_elem⦄ [ x ]) min_idx_on-singleton
                   (min_idx_on-lt-length (cons-ne-nil x [])))
                 (get_elem-min_idx_on hxs))
               (λ _. min_idx_on-singleton) λ _. Nat.add_comm 1 _)
@@ -767,7 +767,7 @@ pub mod List where
         by_em (ys ≡ [])
           (λ e.
             subst⁻¹ (λ z. min_idx_on f xs h ≤ z)
-              (ap_proof (min_idx_on f) (ap (xs ++◌) e ∙ append-nil xs)
+              (ap_prof (min_idx_on f) (ap (xs ++◌) e ∙ append-nil xs)
                 λ q. h (append-eq-nil_iff.0 q).0)
               (Nat.le_refl _))
           λ n.

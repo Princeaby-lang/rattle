@@ -52,10 +52,10 @@ state() {
 
 # prove CRATE PROOFS DEPENDENCY...
 prove() {
-  echo "$2" > "$work/proofs.antt"
+  echo "$2" > "$work/profs.antt"
   name_inputs first "$1" "${@:3}"
   proving_step first theorem "$1" "${source[@]}" "${below[@]}" --contracts "$work/first/$1.contracts" \
-    --antt "Lib.antt=$work/proofs.antt"
+    --antt "Lib.antt=$work/profs.antt"
 }
 
 # large BOUND, which the last function requires.
@@ -100,7 +100,7 @@ fi
 refused secret-ensures prove mid 'from Rattle.low.contracts use secret-ensures' lib low
 refused Holder-variants prove mid 'from Rattle.low.contracts use Holder-variants' lib low
 refused '⦃the-Holder-read : Holder-read-Hidden {𝓁}⦄' prove mid 'from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.mid.crate.goals as goals
 from RattleAssertions.Assertion use Resources
 from RattleOwnership.Setting use Setting
@@ -112,7 +112,7 @@ refused "contracts-'" prove mid "use Rattle-low-contracts-' as pieces" lib low
 
 # An item takes its level in either place.
 line='from RattleGenerated.Prelude use ThisTarget
-mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where'
+mod profs {𝓁} ⦃this_target : ThisTarget⦄ where'
 prove mid "$line
 from Rattle.low.contracts use used1-Ghosts
 use Rattle.low.contracts {𝓁} as low

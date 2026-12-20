@@ -12,7 +12,7 @@ from Rattle.driver.specs.Lemmas.Lowering use
     of_crate, ordered_more, take_all, take_next
 use Rattle.driver.specs.Lowering as Plan
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Types.Items.ItemDeclaration use Declaration
 from Rattle.std.contracts {𝓁} use string-String-read-Hidden
 use Rattle.std.specs.Collections.Hashed as hashed
@@ -57,21 +57,21 @@ same_values : (key : ℕ) (all : List (ℕ × Unit))
 same_values _ [] = refl
 same_values key (first ∷ rest) = grind_qf only (same_values key rest)
 
-pub passes-lowering-lower_code-loop-id-preserved :
-    goal.passes-lowering-lower_code-loop-id-preserved-goal
-passes-lowering-lower_code-loop-id-preserved known =
+pub passes-lowering-lower_code-lop-id-preserved :
+    goal.passes-lowering-lower_code-lop-id-preserved-goal
+passes-lowering-lower_code-lop-id-preserved known =
     let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = grind_qf in
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    let id-steps : known.lop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let id-test = loops.counted_inside id-loop id-same id-steps in
-    let id-item = loops.counted_item id-loop id-same id-steps known.in-Some.field-0.now in
-    loops.counted_step id-loop id-steps
+    let id-test = lops.counted_inside id-lop id-same id-steps in
+    let id-item = lops.counted_item id-lop id-same id-steps known.in-Some.field-0.now in
+    lops.counted_step id-lop id-steps
       let next = known.in-Some.field-0.now in
         let found = is_next _ _ next id-test id-item in
         let (same, so_far) = id-holds in
-        let more : id-loop.index + 1 ≡ suc id-loop.index = omega only in
+        let more : id-lop.index + 1 ≡ suc id-lop.index = omega only in
         let set = known.args.promoted.now in
         let has = bridge.contained set next.0 (
           known.contains.ensures.value bridge.default_hasher
@@ -90,15 +90,15 @@ pub passes-lowering-lower_code-returns-clause-follows :
     goal.passes-lowering-lower_code-returns-clause-follows-goal
 passes-lowering-lower_code-returns-clause-follows known =
     let id-same : known.into_iter.result ≡ known.args.admitted.now.bodies = grind_qf in
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    let id-steps : known.loop-id.id-iterator ≡ [] =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    let id-steps : known.lop-id.id-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let id-test = loops.counted_ended id-loop id-same id-steps in
+    let id-test = lops.counted_ended id-lop id-same id-steps in
     λ given own has.
       let (items, local) = given.0.view in
       let all =
-        take_all known.args.elaborated.now.bodies id-loop.index
+        take_all known.args.elaborated.now.bodies id-lop.index
           (omega only (id-test, given.0.count)) in
       let bodies = rw (all, has) at (id-holds.1 given) in
       let crate = known.args.tested.old.items.now in
@@ -117,27 +117,27 @@ passes-lowering-lower_function-returns-clause-follows known = λ typed on is.
     rw (← is, known.if-is_promoted.is) (_, rw (on.same_items, known.id.ensures.value) at does,
         (rw known.in_ok-lower_crossing.is at known.lower_crossing.ensures).follows)
 
-pub passes-lowering-lower_in_order-loop-own-init :
-    goal.passes-lowering-lower_in_order-loop-own-init-goal
-passes-lowering-lower_in_order-loop-own-init known = record {
+pub passes-lowering-lower_in_order-lop-own-init :
+    goal.passes-lowering-lower_in_order-lop-own-init-goal
+passes-lowering-lower_in_order-lop-own-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = ([], tt, record { functions = refl; declarations = sym (append-nil _) });
 }
 
-pub passes-lowering-lower_in_order-loop-own-preserved :
-    goal.passes-lowering-lower_in_order-loop-own-preserved-goal
-passes-lowering-lower_in_order-loop-own-preserved known =
+pub passes-lowering-lower_in_order-lop-own-preserved :
+    goal.passes-lowering-lower_in_order-lop-own-preserved-goal
+passes-lowering-lower_in_order-lop-own-preserved known =
     let own-same : known.into_iter.result ≡ known.declarations.result.now = grind_qf in
-    let own-loop = known.loop-own.invariant in
-    let own-holds = rw own-same at own-loop.holds in
-    let own-steps : known.loop-own.own-iterator ≡ known.in-Some-next.field-0.now
+    let own-lop = known.lop-own.invariant in
+    let own-holds = rw own-same at own-lop.holds in
+    let own-steps : known.lop-own.own-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let own-test = loops.counted_inside own-loop own-same own-steps in
-    let own-item = loops.counted_item own-loop own-same own-steps known.in-Some-next.field-0.now in
-    loops.counted_step own-loop own-steps (
+    let own-test = lops.counted_inside own-lop own-same own-steps in
+    let own-item = lops.counted_item own-lop own-same own-steps known.in-Some-next.field-0.now in
+    lops.counted_step own-lop own-steps (
       rw own-same
         let next = known.in-Some-next.field-0.now in
           let found = is_next _ _ next own-test own-item in
@@ -155,19 +155,19 @@ passes-lowering-lower_in_order-loop-own-preserved known =
                   ∙ append_assoc _ ordered [ added ];
             }))
 
-pub passes-lowering-lower_local_items-loop-item-preserved :
+pub passes-lowering-lower_local_items-lop-item-preserved :
     ⦃hidden-0 : string-String-read-Hidden⦄ ⦃hidden-1 : name-Name-read-Hidden⦄
-    → goal.passes-lowering-lower_local_items-loop-item-preserved-goal
-passes-lowering-lower_local_items-loop-item-preserved known =
+    → goal.passes-lowering-lower_local_items-lop-item-preserved-goal
+passes-lowering-lower_local_items-lop-item-preserved known =
     let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
-    let item-loop = known.loop-item.invariant in
-    let item-holds = item-loop.holds in
-    let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
+    let item-lop = known.lop-item.invariant in
+    let item-holds = item-lop.holds in
+    let item-steps : known.lop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let item-test = loops.counted_inside item-loop item-same item-steps in
-    let item-item = loops.counted_item item-loop item-same item-steps known.in-Some.field-0.now in
-    loops.counted_step item-loop item-steps
+    let item-test = lops.counted_inside item-lop item-same item-steps in
+    let item-item = lops.counted_item item-lop item-same item-steps known.in-Some.field-0.now in
+    lops.counted_step item-lop item-steps
       let found = is_next _ _ known.in-Some.field-0.now item-test item-item in
         let it =
           rw (rw known.in_ok-of_lower.is at known.of_lower.ensures.value) at known.item.ensures in
@@ -189,11 +189,11 @@ pub passes-lowering-lower_local_items-returns :
     → goal.passes-lowering-lower_local_items-returns-goal
 passes-lowering-lower_local_items-returns known =
     let item-same : known.into_iter.result ≡ known.args.local.now = grind_qf in
-    let item-loop = known.loop-item.invariant in
-    let item-holds = item-loop.holds in
-    let item-steps : known.loop-item.item-iterator ≡ [] =
+    let item-lop = known.lop-item.invariant in
+    let item-holds = item-lop.holds in
+    let item-steps : known.lop-item.item-iterator ≡ [] =
       (rw known.in-None-next.is at known.next.ensures.value.lower).0 in
-    let item-test = loops.counted_ended item-loop item-same item-steps in
+    let item-test = lops.counted_ended item-lop item-same item-steps in
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-scratch)
         (rw (take_all _ _ item-test) at (
@@ -201,17 +201,17 @@ passes-lowering-lower_local_items-returns known =
               (bridge.beside known.args.out.new item-holds)).0),
           refl))
 
-pub passes-lowering-lower_strings-loop-id-preserved :
-    goal.passes-lowering-lower_strings-loop-id-preserved-goal
-passes-lowering-lower_strings-loop-id-preserved known =
+pub passes-lowering-lower_strings-lop-id-preserved :
+    goal.passes-lowering-lower_strings-lop-id-preserved-goal
+passes-lowering-lower_strings-lop-id-preserved known =
     let id-same : known.into_iter.result ≡ known.args.strings.now = grind_qf in
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    let id-steps : known.loop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    let id-steps : known.lop-id.id-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let id-test = loops.counted_inside id-loop id-same id-steps in
-    let id-item = loops.counted_item id-loop id-same id-steps known.in-Some.field-0.now in
-    loops.counted_step id-loop id-steps λ items.
+    let id-test = lops.counted_inside id-lop id-same id-steps in
+    let id-item = lops.counted_item id-lop id-same id-steps known.in-Some.field-0.now in
+    lops.counted_step id-lop id-steps λ items.
       let next = known.in-Some.field-0.now in
       let found = is_next _ _ next id-test id-item in
       let same : known.deref.result.now ≡ next.1 = grind_qf only known.deref.ensures.value in
@@ -222,11 +222,11 @@ passes-lowering-lower_strings-loop-id-preserved known =
 pub passes-lowering-lower_strings-returns : goal.passes-lowering-lower_strings-returns-goal
 passes-lowering-lower_strings-returns known =
     let id-same : known.into_iter.result ≡ known.args.strings.now = grind_qf in
-    let id-loop = known.loop-id.invariant in
-    let id-holds = id-loop.holds in
-    let id-steps : known.loop-id.id-iterator ≡ [] =
+    let id-lop = known.lop-id.invariant in
+    let id-holds = id-lop.holds in
+    let id-steps : known.lop-id.id-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let id-test = loops.counted_ended id-loop id-same id-steps in
+    let id-test = lops.counted_ended id-lop id-same id-steps in
     bridge.but known.args.out.new (
       simp known.end-out
         (λ items.

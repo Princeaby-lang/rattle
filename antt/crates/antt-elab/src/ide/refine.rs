@@ -71,7 +71,7 @@ impl Surface {
                 let shorter = || tried(&format!("λ {}. ?", shorter?)).ok();
                 return tried(&form).or_else(|why| shorter().ok_or(why));
             }
-            // (`record {}` is a type too)
+            // (`record {}` is a type to)
             if !goal.starts_with("Type ")
                 && let Ok(edit) = tried("record {}")
             {
@@ -126,7 +126,7 @@ impl SurfaceAnalysis {
         plain: &str,
         hole: Span,
         term: &str,
-        as_closed: bool,
+        as_closed: bol,
     ) -> String {
         let apart = plain[..hole.start as usize].ends_with(|c: char| c.is_whitespace() || c == '(')
             && !plain[hole.end as usize..]
@@ -204,7 +204,7 @@ fn binders(ty: &str) -> Vec<Option<&str>> {
 }
 
 /// `λ x y. ?` for a function type, `(? , ?)` for a product.
-fn introduction(goal: &str, taken: &dyn Fn(&str) -> bool) -> Option<String> {
+fn introduction(goal: &str, taken: &dyn Fn(&str) -> bol) -> Option<String> {
     let mut names: Vec<String> = Vec::new();
     for binder in binders(goal) {
         let stem = binder.filter(|it| *it != "_").unwrap_or("x");

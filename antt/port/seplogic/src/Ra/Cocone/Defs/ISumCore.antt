@@ -258,8 +258,8 @@ mod _ {I : Type ℓ} {A : I → Type ℓ} (dec : (i j : I) → Dec (i ≡ j))
   fold_op-single-restrict x s hs hsub =
       fsr s hsub ∙ ap (λ (o : Option (ISum A)). Part.some {α = Option (ISum A)} o) Rs
     where
-      look : Option (ISum A) → (i : I) → Option (A i)
-      look o i = ISumOpt.lookup o i
+      lok : Option (ISum A) → (i : I) → Option (A i)
+      lok o i = ISumOpt.lokup o i
 
       PartS_set : IsSet (Part {ℓ, ℓ} (Option (ISum A)))
       PartS_set = Part-set (is_set (ISum-set λ i. (𝓟 i).is_set))
@@ -269,16 +269,16 @@ mod _ {I : Type ℓ} {A : I → Type ℓ} (dec : (i j : I) → Dec (i ≡ j))
       R u =
           ISumOpt.on_finset dec u (restrict-to_fun dec x u) λ i h. restrict-to_fun_supp dec x u i h
 
-      R_look :
-          (u : Finset I) (i : I) → Path (Option (A i)) (look (R u) i) (restrict-to_fun dec x u i)
-      R_look u i =
-          ISumOpt.lookup-on_finset dec u (restrict-to_fun dec x u)
+      R_lok :
+          (u : Finset I) (i : I) → Path (Option (A i)) (lok (R u) i) (restrict-to_fun dec x u i)
+      R_lok u i =
+          ISumOpt.lokup-on_finset dec u (restrict-to_fun dec x u)
             (λ i h. restrict-to_fun_supp dec x u i h) i
 
       Rs : Path (Option (ISum A)) (R s) (some (restrict dec x s hs hsub))
       Rs =
           ISumOpt.ext {a = R s} {b = some (restrict dec x s hs hsub)}
-            λ j. R_look s j ∙ sym (ISumOpt.lookup-some (restrict dec x s hs hsub) j)
+            λ j. R_lok s j ∙ sym (ISumOpt.lokup-some (restrict dec x s hs hsub) j)
 
       -- one step: some (single i (x i)) ⊛ R v = some (R (cons i v)) for i ∈ x.support, i ∉ v — entrywise: at i the single's entry meets none, elsewhere none meets R's entry
       st : (i : I) (v : Finset I) (hi : ¬ Mem v i) (hx : Mem x.support i)
@@ -360,17 +360,17 @@ mod _ {I : Type ℓ} {A : I → Type ℓ} (dec : (i j : I) → Dec (i ≡ j))
                   (subst⁻¹ (λ (o : Option (A j)). MemOpᵒ j none none o)
                     (restrict-to_fun_out dec x v j nm) (Opt.mem-none-op (op j) none)))
 
-          pt : (j : I) → MemOpᵒ j (look (R vᶜ) j) (look (some (sgˢ i xi)) j) (look (R v) j)
+          pt : (j : I) → MemOpᵒ j (lok (R vᶜ) j) (lok (some (sgˢ i xi)) j) (lok (R v) j)
           pt j =
-              subst⁻¹ (λ (o : Option (A j)). MemOpᵒ j o (look (some (sgˢ i xi)) j) (look (R v) j))
-                (R_look vᶜ j)
+              subst⁻¹ (λ (o : Option (A j)). MemOpᵒ j o (lok (some (sgˢ i xi)) j) (lok (R v) j))
+                (R_lok vᶜ j)
                 (subst⁻¹
-                  (λ (o : Option (A j)). MemOpᵒ j (restrict-to_fun dec x vᶜ j) o (look (R v) j))
-                  (ISumOpt.lookup-some (sgˢ i xi) j)
+                  (λ (o : Option (A j)). MemOpᵒ j (restrict-to_fun dec x vᶜ j) o (lok (R v) j))
+                  (ISumOpt.lokup-some (sgˢ i xi) j)
                   (subst⁻¹
                     (λ (o : Option (A j)).
                       MemOpᵒ j (restrict-to_fun dec x vᶜ j) ((sgˢ i xi).to_fun j) o)
-                    (R_look v j)
+                    (R_lok v j)
                     (dite (dec j i) (λ e. here j e)
                       λ ne.
                         dite (decidable_mem dec j v) (λ m. inside j ne m) λ nm. outside j ne nm)))
@@ -388,9 +388,9 @@ mod _ {I : Type ℓ} {A : I → Type ℓ} (dec : (i j : I) → Dec (i ≡ j))
               ∙ ap (λ (o : Option (ISum A)). Part.some {α = Option (ISum A)} o)
                   (sym (
                     ISumOpt.ext {a = R empty} {b = none} λ j.
-                      R_look empty j
+                      R_lok empty j
                       ∙ restrict-to_fun_out dec x empty j (not_mem-empty j)
-                      ∙ sym (ISumOpt.lookup-none A j)))
+                      ∙ sym (ISumOpt.lokup-none A j)))
 
           step : (i : I) (v : Finset I) (hi : ¬ Mem v i)
               → (Subset v x.support → foldˢ v (Lˢ x) ≡ Part.some (R v))

@@ -4,8 +4,8 @@
 -- What a `dyn` says of its hidden type, so that a caller can use that type as a generic one.
 --
 -- A name can't bind a name. So the bounds are written once, with a mark for the hidden type, and
--- `filled` puts a type in its place. It can't look inside a type that isn't known, so each of a
--- trait's other types is quoted. An associated type that the `dyn` leaves open has a mark too.
+-- `filled` puts a type in its place. It can't lok inside a type that isn't known, so each of a
+-- trait's other types is quoted. An associated type that the `dyn` leaves open has a mark to.
 
 mod Hiding {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
@@ -24,8 +24,8 @@ from RattleOwnership.Name {𝓁} use
 from RattleOwnership.References use reference
 from RattleOwnership.Source {𝓁} use SourceType
 from RattleSpecs.Objects {𝓁} use call_shape_of, instantiated
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 
 -- A struct or an enum is no mark, and its id may not compute.
@@ -44,18 +44,18 @@ hiding_id = 15
 
 -- A clone equals its original, though their models may differ. So if a `dyn` lists `Clone`, a clause
 -- sees nothing of the hidden value.
-abbrev pub opened_source : Name → (is_seen : Bool) (tag : Model) → SourceType
+abbrev pub opened_source : Name → (is_seen : Bol) (tag : Model) → SourceType
 opened_source T is_seen tag = record {
   name = T;
   Value = Ends × Model;
   decode = λ π m. (π, pair tag (cond is_seen m nil));
 }
 
-abbrev pub hidden_source : (is_seen : Bool) (tag : Model) → SourceType
+abbrev pub hidden_source : (is_seen : Bol) (tag : Model) → SourceType
 hidden_source = opened_source (item (witness_of hidden_id no_args) hidden_id nothing)
 
 -- An associated type that the `dyn` leaves open. It is this part of this witness.
-abbrev pub open_source : (witness index : ℕ) (is_seen : Bool) → SourceType
+abbrev pub open_source : (witness index : ℕ) (is_seen : Bol) → SourceType
 open_source witness index is_seen =
     let place = next_arg (a_const witness) (next_arg (a_const index) no_args) in
     opened_source (item (witness_of hidden_id place) hidden_id nothing) is_seen nil
@@ -135,7 +135,7 @@ abbrev pub awaiting : Awaited → List Promise → List Promise
 awaiting _ [] = []
 awaiting it (first ∷ rest) = as_awaited it first (awaiting it rest)
 
-abbrev pub is_place : (witness index : ℕ) → GenericArgs → Bool
+abbrev pub is_place : (witness index : ℕ) → GenericArgs → Bol
 is_place witness index (next_arg (a_const w) (next_arg (a_const i) _)) =
     eqb w witness && eqb i index
 is_place _ _ _ = false
@@ -227,7 +227,7 @@ mod _ (marked : Concrete → Name) where
 
 -- ---- Reading a promise that has been filled
 
-abbrev pub is_method : Name → Bool
+abbrev pub is_method : Name → Bol
 is_method it = eqb (number_in (name_at it 0)) 0
 
 -- What any other promise is about.

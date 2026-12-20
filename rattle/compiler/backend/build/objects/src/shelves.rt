@@ -5,7 +5,7 @@
 
 use base::{ItemId, Name};
 use mir_library::Bodies;
-use pool::Pool;
+use pol::Pol;
 use specializer::{Declared, Defined, Loan, Shelf};
 
 pub fn of_one<'a>(bodies: &'a Bodies) -> Shelf<'a> {
@@ -33,15 +33,15 @@ pub fn below<'a>(mut all: Vec<&'a Bodies>, below: &'a [Bodies]) -> Shelf<'a> {
 pub struct Shelved<'a> {
     pub(crate) crates: &'a [Bodies],
     pub(crate) shelf: Shelf<'a>,
-    /// The functions that another crate may define too, which the linker reports.
+    /// The functions that another crate may define to, which the linker reports.
     pub(crate) linked: Vec<ItemId>,
 }
 
 impl<'a> Shelved<'a> {
-    pub fn new(crates: &'a [Bodies], pool: &Pool) -> Self {
+    pub fn new(crates: &'a [Bodies], pol: &Pol) -> Self {
         let each: Vec<&'a Bodies> = crates.iter().collect();
         let (mut loans, mut linked) = (Vec::new(), Vec::new());
-        for (loan, mut found) in pool.map(&each, |bodies| (lend(*bodies), linked_in(bodies))) {
+        for (loan, mut found) in pol.map(&each, |bodies| (lend(*bodies), linked_in(bodies))) {
             loans.push(loan);
             linked.append(&mut found);
         }
@@ -66,7 +66,7 @@ fn linked_in(bodies: &Bodies) -> Vec<ItemId> {
     linked
 }
 
-pub(crate) fn is_linked(function: &Name) -> bool {
+pub(crate) fn is_linked(function: &Name) -> bol {
     let parts = function.as_str().rsplit_once("::");
     matches!(parts, Some((_, last)) if last.starts_with("extern-"))
 }
@@ -100,7 +100,7 @@ fn lend_undefined<'a>(crates: &[&'a Bodies]) -> Loan<'a> {
     loan
 }
 
-fn defines(bodies: &Bodies, id: ItemId) -> bool {
+fn defines(bodies: &Bodies, id: ItemId) -> bol {
     bodies.functions().iter().any(|it| it.id == id)
 }
 
@@ -118,7 +118,7 @@ fn lent<'a>(function: &'a mir_library::Defined) -> Defined<'a> {
     }
 }
 
-fn is_generic(function: &mir_library::Defined) -> bool {
+fn is_generic(function: &mir_library::Defined) -> bol {
     match function.signature() {
         Some(signature) => signature.get().generics.parameter_count > 0,
         None => false,

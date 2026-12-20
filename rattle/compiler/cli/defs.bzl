@@ -9,7 +9,7 @@ def _below(deps):
     return [dep[_SourcesInfo].files for dep in deps]
 
 def _collect_impl(_target, ctx):
-    # The bootstrap hashes only these, and a crate's folder can also hold licenses.
+    # The botstrap hashes only these, and a crate's folder can also hold licenses.
     files = [file for file in getattr(ctx.rule.files, "srcs", []) if file.extension == "rt"]
     return [_SourcesInfo(files = depset(files, transitive = _below(getattr(ctx.rule.attr, "deps", []))))]
 

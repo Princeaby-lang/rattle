@@ -16,9 +16,9 @@ from Rattle.flat_ir.specs.Words use digit, low_part, plain, unknown
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use Reading, Yields, result_of
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLemmas.Widths use of_bool
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from RattleLemmas.Widths use of_bol
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, some, some as Some
@@ -59,7 +59,7 @@ StoresVector old new to value =
 
 pub record IsInside (b : Builder) (word start width inner other : ℕ) : Type 0 where
   pub has : Has b inner
-  pub serves : (is_signed : Bool)
+  pub serves : (is_signed : Bol)
       → Serves b (extracted inner other width is_signed) (extracted word start width is_signed)
 
 abbrev pub MovesDown : Op → Type 0
@@ -85,18 +85,18 @@ abbrev pub AreBothFrom : Program → (word start width part source : ℕ) → Ty
 AreBothFrom program word start width part source =
     ComesFrom program word start source 0 × ComesFrom program part width source start
 
-abbrev pub IsWideAlready : Op → (width : ℕ) (is_signed : Bool) → Type 0
+abbrev pub IsWideAlready : Op → (width : ℕ) (is_signed : Bol) → Type 0
 IsWideAlready source width is_signed =
-    (source.class + of_bool is_signed ≤ width)
-    ⊎ ((source.kind ≡ Kind.Extend) × (source.width ≡ width) × (source.x ≡ of_bool is_signed))
+    (source.class + of_bol is_signed ≤ width)
+    ⊎ ((source.kind ≡ Kind.Extend) × (source.width ≡ width) × (source.x ≡ of_bol is_signed))
     ⊎ (width ≡ 8)
     ⊎ (width ≤ 8 → is_width width ≡ false)
 
 -- The bytes above the part don't matter.
-abbrev pub IsTop : (word start width : ℕ) (is_top : Bool) → Type 0
+abbrev pub IsTop : (word start width : ℕ) (is_top : Bol) → Type 0
 IsTop word start width is_top = (is_top ≡ true) ⊎ (word ≡ 0) ⊎ (start + width ≡ 8)
 
-abbrev pub AreAround : (start width : ℕ) (is_top : Bool) (kept : ℕ) → Type 0
+abbrev pub AreAround : (start width : ℕ) (is_top : Bol) (kept : ℕ) → Type 0
 AreAround start width is_top kept =
     start + width ≤ 8
     → (i : ℕ) → i < 8
@@ -136,7 +136,7 @@ mod _ (old new : Builder) (condition width left right label : ℕ) where
         → Branches
 
 -- Of an unsigned test of a number up to `most` against this one.
-abbrev pub IsOnlyAnswer : (condition most number : ℕ) → Bool → Type 0
+abbrev pub IsOnlyAnswer : (condition most number : ℕ) → Bol → Type 0
 IsOnlyAnswer condition most number answer =
     ((condition ≡ 2) ⊎ (condition ≡ 5)) × (most < number) × (answer ≡ true)
     ⊎ ((condition ≡ 3) ⊎ (condition ≡ 4)) × (most < number) × (answer ≡ false)

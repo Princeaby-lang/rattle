@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Trusted: arithmetic past one word, by num-bigint. Its model is `wide.arith` in the proof.
+//! Trusted: arithmetic past one word, by num-bigint. Its model is `wide.arith` in the prof.
 #![forbid(unsafe_code)]
 use num_bigint::BigUint;
 

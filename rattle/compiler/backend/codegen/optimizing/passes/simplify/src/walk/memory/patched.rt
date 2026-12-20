@@ -39,7 +39,7 @@ const OR: LaneOp = LaneOp::Each { op: BinOp::Or };
 
 const SHL: LaneOp = LaneOp::Vector { op: VectorOp::Shl };
 
-/// How many rows below a store a load of its word is looked for.
+/// How many rows below a store a load of its word is loked for.
 const MAX_SEEN: usize = 64;
 
 fn in_lanes(w: &Walk, version: u64, width: Width, at: Addr) -> Option<Operand>
@@ -57,7 +57,7 @@ fn in_lanes(w: &Walk, version: u64, width: Width, at: Addr) -> Option<Operand>
 }
 
 /// Whether the lines of a patch can be written here.
-fn has_lines(w: &Walk) -> bool
+fn has_lines(w: &Walk) -> bol
     requires { WalkOk w.now }
 {
     let set = &w.t.lanes;
@@ -67,7 +67,7 @@ fn has_lines(w: &Walk) -> bool
         && lanes::has(set, LaneOp::Pick { low: 0, high: 2 }, Width::W32)
 }
 
-fn serves(w: &Walk, at: Addr) -> bool
+fn serves(w: &Walk, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     let Base::Area = at.base else {
@@ -113,7 +113,7 @@ fn moved_by(at: Addr, by: u64) -> Option<Addr>
 }
 
 /// Whether the load has a load of a word beside it in the source.
-fn has_mate(w: &Walk, dst: Reg) -> bool
+fn has_mate(w: &Walk, dst: Reg) -> bol
     requires { WalkOk w.now }
 {
     match row_of(w, dst) {
@@ -124,7 +124,7 @@ fn has_mate(w: &Walk, dst: Reg) -> bool
 
 /// Whether an early walk loads this word anew, because no stored value is known for the word that
 /// shares its vector register.
-pub fn waits_for_mate(w: &Walk, dst: Reg, at: Addr) -> bool
+pub fn waits_for_mate(w: &Walk, dst: Reg, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     let Base::Area = at.base else {
@@ -242,7 +242,7 @@ fn byte_in_word(at: Addr) -> u64
 }
 
 /// Whether the word is the low one of its vector, which takes a vector to start at 0 mod 16.
-fn is_low_word(at: Addr) -> bool {
+fn is_low_word(at: Addr) -> bol {
     at.disp & 8 == 0
 }
 
@@ -272,7 +272,7 @@ fn beside_word(w: &Walk, start: Addr) -> Option<Found>
 
 /// Whether a load of 64 bits from the area into a vector register is among the first rows of
 /// `below`.
-fn is_loaded_soon(w: &Walk, below: &[Inst]) -> bool
+fn is_loaded_son(w: &Walk, below: &[Inst]) -> bol
     requires { WalkOk w.now }
 {
     for row in 0..below.len().min(MAX_SEEN) {
@@ -315,7 +315,7 @@ pub fn prepared(
     }
     let start = moved_by(at, word::neg(by))?;
     let old = in_lanes(w, w.version.nth, Width::W64, start)?;
-    if !is_loaded_soon(w, below) {
+    if !is_loaded_son(w, below) {
         return None;
     }
     let mate = beside_word(w, start);
@@ -392,7 +392,7 @@ pub fn note(w: &mut Walk, patch: Option<Patch>)
 }
 
 /// The low word first.
-fn ordered(is_low: bool, own: Operand, other: Operand) -> Sides
+fn ordered(is_low: bol, own: Operand, other: Operand) -> Sides
     ensures { Ordered is_low own other result }
 {
     if is_low {

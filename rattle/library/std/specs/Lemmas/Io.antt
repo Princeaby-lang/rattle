@@ -13,9 +13,9 @@ from RattleDenotation.Platform use Exchange
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Options use all
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], foldr, map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -64,11 +64,11 @@ take_front zero _ _ _ = refl
 take_front (suc _) [] _ few = absurd (omega only few)
 take_front (suc count) (x ∷ a) b few = ap (x ∷◌) (take_front count a b (omega only few))
 
-pub or_true : (a : Bool) → a || true ≡ true
+pub or_true : (a : Bol) → a || true ≡ true
 or_true true = refl
 or_true false = refl
 
-pub all_and_one_more : (test : Exchange → Bool) (calls : List Exchange) (call : Exchange)
+pub all_and_one_more : (test : Exchange → Bol) (calls : List Exchange) (call : Exchange)
     → test call ≡ true
     → all test (calls ++ [ call ]) ≡ all test calls
 all_and_one_more _ [] _ passes = ap (◌&& true) passes
@@ -101,14 +101,14 @@ adds part before call is_next is_name is =
     ∙ gather_one_more part before call
     ∙ ap (gather part before ++◌) (ap named is_name ∙ is)
 
-if_it_passes : {name : String} (test : Exchange → Bool) (call : Exchange) (moved : List ℕ)
+if_it_passes : {name : String} (test : Exchange → Bol) (call : Exchange) (moved : List ℕ)
     → call.request.name ≡ name
     → test call ≡ true
     → cond (test (record call { request = record call.request { name = name } })) moved [] ≡ moved
 if_it_passes test call moved is_name passes =
     let named =
       λ (name : String). test (record call { request = record call.request { name = name } }) in
-    ap (λ (b : Bool). cond b moved []) (ap named (sym is_name) ∙ passes)
+    ap (λ (b : Bol). cond b moved []) (ap named (sym is_name) ∙ passes)
 
 is_that_transfer : (name : String) (file size : ℕ) (call : Exchange)
     → is_named name name ≡ true

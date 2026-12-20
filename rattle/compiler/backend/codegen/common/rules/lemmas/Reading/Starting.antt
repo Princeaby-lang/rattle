@@ -23,13 +23,13 @@ from RattleDenotation.Denotation use context_of
 from RattleDenotation.Intrinsics use null
 from RattleFunction.Agreement use is_private
 from RattleFunction.Function use routine_of
-from RattleFunction.Proofs.Frame use no_slots
+from RattleFunction.Profs.Frame use no_slots
 from RattleLanguage.Bytes use Range, end_of, in_range, range
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Function
 from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate
 from RattleLanguage.Value use uninit
-from std.Bool use true
+from std.Bol use true
 from std.List use List, []
 from std.Logic use inr
 from std.Option use none, some, some-injective
@@ -61,12 +61,12 @@ mod _ (call : Activation)
       result_place (setting call) declared (core_of call.scene.host.chip call.start.cpu)
         call.site.result_type
 
-  abbrev pub room : Range
-  room =
+  abbrev pub rom : Range
+  rom =
       range ((core_of call.scene.host.chip call.start.cpu).register R11)
         (padded (size_in typed.context (some call.function.result)))
 
-  is_place : declared.result ≡ by_address → place ≡ room
+  is_place : declared.result ≡ by_address → place ≡ rom
   is_place passing =
       let declarations = (setting call).program.declarations in
       let (own, has_type, checked) =
@@ -81,7 +81,7 @@ mod _ (call : Activation)
       rw (passing, same_size) refl
 
   pub result_is_callers : (address : ℕ)
-      → (declared.result ≡ by_address) × (in_range room address ≡ true)
+      → (declared.result ≡ by_address) × (in_range rom address ≡ true)
       → ((the_start call).top ≤ address)
         × (is_private (setting call) call.start.memory address ≡ true)
         × ((the_start call).is_lent address ≡ true)
@@ -94,7 +94,7 @@ mod _ (call : Activation)
 
   pub result_is_inside :
       declared.result ≡ by_address
-      → ((the_start call).top ≤ room.start) × (end_of room ≤ end_of (setting call).stack)
+      → ((the_start call).top ≤ rom.start) × (end_of rom ≤ end_of (setting call).stack)
   result_is_inside passing =
       subst
         (λ (part : Range).
@@ -103,7 +103,7 @@ mod _ (call : Activation)
 
   pub result_is_own : (address : ℕ)
       → (the_start call).top ≡ top call.frame
-      → (declared.result ≡ by_address) × (in_range room address ≡ true)
+      → (declared.result ≡ by_address) × (in_range rom address ≡ true)
       → IsOwn call (mir_of call.scene call.start) address
   result_is_own address same_top is_result =
       let (above, hidden, lent) = result_is_callers address is_result in

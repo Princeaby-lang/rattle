@@ -10,10 +10,10 @@ from RattleFunction.Agreement use Encodes, IsPublic, IsWellFormed, is_private
 from RattleFunction.Function use Implements
 from RattleFunction.Operations use IsShared, finds_exposed, is_atomic, is_fence, number, resumed
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use when_done
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use when_done
+from RattleFunction.Profs.Frame use
     Grows, callers_stay_private, frame_after_others, is_spill, no_slots
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_store, from_done, mapped_done, public_is_shared, store_keeps_private
 from RattleFunction.Simulation use Reaches, State, after_step, by_finding
 from RattleFunctionTests.Goes use
@@ -39,8 +39,8 @@ from RattleMemory.Memory use Memory, load_bytes, store_bytes
 from RattleMemory.Result use Result, done, require, undefined, ◌>>=◌, ◌>>◌
 from RattleTrees.Node use fault
 from RattleTrees.Tree use node, pure
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some
@@ -151,7 +151,7 @@ mod _ {setting : Setting} where
   fences : (it : Activation fence_code setting 0 full_fence) → FromTop it
   fences it _ first second third _ _ _ _ keeps = opens (
       checks_stack (refl, refl, refl, refl)
-        λ has_room. has_reserved (opens (
+        λ has_rom. has_reserved (opens (
             given_well_formed λ well_formed. record {
               out = λ origin m n a b.
                   let Describes = PointsToCode setting.image in
@@ -161,8 +161,8 @@ mod _ {setting : Setting} where
                       → IsWellFormed setting memory some_bytes
                       → is_private setting memory place ≡ true =
                     λ _ _ _ kept holds.
-                      is_spill kept holds place (omega only has_room)
-                        (grind_qf only (has_room, it.is_entry.is_call.passes.1.1))
+                      is_spill kept holds place (omega only has_rom)
+                        (grind_qf only (has_rom, it.is_entry.is_call.passes.1.1))
                         λ _ part never. absurd (none-ne-some part never) in
                   atomically fence_code setting
                     (is_fence {address = place} (is_free _ _ _ keeps well_formed)) keeps.agree
@@ -177,7 +177,7 @@ mod _ {setting : Setting} where
                         subst (λ own. Keeps it no_slots own (write_word seen place 1 third))
                           (λ i. (same i).1)
                           (frame_after_spill kept place (write_word seen place 1 third)
-                            (inl (omega only has_room)) (is_free _ _ _ kept still_well_formed)
+                            (inl (omega only has_rom)) (is_free _ _ _ kept still_well_formed)
                             λ other differs.
                               let outside : in_range (range place 1) other ≡ false =
                                 grind_qf only differs in
@@ -208,7 +208,7 @@ mod _ {setting : Setting} where
   -- One that fails writes back what it found.
   pub after_claim :
       {code : List Instruction} {body : List Value → Computation}
-      (it : Activation code setting 0 body) (succeeds : Bool) (word : ℕ) (pointer : Pointer)
+      (it : Activation code setting 0 body) (succeeds : Bol) (word : ℕ) (pointer : Pointer)
       (old : Bytes) (memory stored : Memory) (bytes : ℕ → ℕ)
       → Keeps it no_slots memory bytes
       → IsWellFormed setting memory bytes

@@ -12,7 +12,7 @@ ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.mid_flow.types use graph-Graph as Graph };
 ghost { from Rattle.simplify.specs.Bounds.Copying use OnGraph, OnlyListed };
 ghost { from Rattle.simplify.specs.Flattening use Shaped };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
@@ -49,7 +49,7 @@ fn bound_of(test: Test) -> Option<Bound> {
 }
 
 /// Whether `a` is the value, or a select of the run between the value and something else.
-fn is_held(f: &Func, insts: Run, a: Operand, value: Operand) -> bool
+fn is_held(f: &Func, insts: Run, a: Operand, value: Operand) -> bol
     requires { Sized f.now × Within_ insts f.now.ninsts }
 {
     if same(a, value) {
@@ -67,8 +67,8 @@ fn is_held(f: &Func, insts: Run, a: Operand, value: Operand) -> bool
 
 /// Whether the run has a short copy whose length is a multiple of what it reads from a phi
 /// register.
-fn sizes_by_phi(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn sizes_by_phi(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut at = imm(0);
     let mut k = insts.len;
@@ -92,15 +92,15 @@ fn sizes_by_phi(f: &Func, insts: Run) -> bool
 }
 
 /// Whether a way into the block may make the length of such a copy known, which a select would not.
-pub fn fills_vector(f: &Func, b: Label) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+pub fn fills_vector(f: &Func, b: Label) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     sizes_by_phi(f, f.blocks[b.id as usize].insts)
 }
 
 /// Whether the one select gives the bound on one side and the tested value on the other.
-pub fn picks_bound(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+pub fn picks_bound(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     let Some(b) = bound_of(d.test) else {
         return false;
@@ -123,7 +123,7 @@ pub fn picks_bound(f: &Func, roles: &Roles, d: &Diamond) -> bool
 const MAX_SPAN_BOUND: u64 = 127;
 
 /// Whether both tests hold one value, at one width, to a small bound.
-fn bound_alike(first: Test, second: Test) -> bool {
+fn bound_alike(first: Test, second: Test) -> bol {
     let (Test::Int { w, .. }, Test::Int { w: other, .. }) = (first, second) else {
         return false;
     };
@@ -134,8 +134,8 @@ fn bound_alike(first: Test, second: Test) -> bool {
 }
 
 /// Whether the run writes the operand by a test like `first`.
-fn bounds_value(f: &Func, insts: Run, x: Operand, first: Test) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn bounds_value(f: &Func, insts: Run, x: Operand, first: Test) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         if let Inst::Set { dst, test } = f.insts[row as usize] {
@@ -148,17 +148,17 @@ fn bounds_value(f: &Func, insts: Run, x: Operand, first: Test) -> bool
 }
 
 /// Whether the way that skips the second test hands on a number, or the flag of the first.
-fn is_settled(f: &Func, own: Run, x: Operand, first: Test) -> bool
-    requires { Good f.now × Within_ own f.now.ninsts }
+fn is_settled(f: &Func, own: Run, x: Operand, first: Test) -> bol
+    requires { God f.now × Within_ own f.now.ninsts }
 {
     is_imm(x) || bounds_value(f, own, x, first)
 }
 
 /// Whether the diamond seems to be `lo <= x && x <= hi`, or its opposite. Flattened, that is one
-/// test of a span, where threading would part its two tests for good. A pair that makes no span
+/// test of a span, where threading would part its two tests for god. A pair that makes no span
 /// stays two tests and a select.
-fn picks_span(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+fn picks_span(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     if selects(f, roles, d) != 1 {
         return false;
@@ -176,8 +176,8 @@ fn picks_span(f: &Func, roles: &Roles, d: &Diamond) -> bool
 
 /// Whether a test of the run writes the operand, as in a link of `&&`, which is often well
 /// predicted.
-fn sets(f: &Func, insts: Run, x: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn sets(f: &Func, insts: Run, x: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         if let Inst::Set { dst, .. } = f.insts[row as usize] {
@@ -190,8 +190,8 @@ fn sets(f: &Func, insts: Run, x: Operand) -> bool
 }
 
 /// Whether the branch tests floats, and its one select gives a number on some side and no flag.
-fn picks_sign(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+fn picks_sign(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     let Test::Float { .. } = d.test else {
         return false;
@@ -211,15 +211,15 @@ fn picks_sign(f: &Func, roles: &Roles, d: &Diamond) -> bool
 }
 
 /// Whether the diamond gives a sign or tests a span.
-pub fn picks_early(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+pub fn picks_early(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     picks_sign(f, roles, d) || picks_span(f, roles, d)
 }
 
 /// Whether the run writes `x` as 0 less the value.
-fn negates(f: &Func, insts: Run, x: Operand, value: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn negates(f: &Func, insts: Run, x: Operand, value: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -240,7 +240,7 @@ fn negates(f: &Func, insts: Run, x: Operand, value: Operand) -> bool
 }
 
 /// Whether the branch that ends `merge` tests what the phi register gives.
-fn tests_result(f: &Func, roles: &Roles, merge: Label, phi: Reg) -> bool {
+fn tests_result(f: &Func, roles: &Roles, merge: Label, phi: Reg) -> bol {
     let Role::Phi { result, .. } = roles.of[phi.id as usize % REGS] else {
         return false;
     };
@@ -258,8 +258,8 @@ fn tests_result(f: &Func, roles: &Roles, merge: Label, phi: Reg) -> bool {
 /// 32 or 64 bits does. A number that is not loaded may come from the last turn, which would then
 /// wait for the select. If the next branch tests the result, an arm may decide it, so threading
 /// pays.
-pub fn picks_magnitude(f: &Func, roles: &Roles, d: &Diamond) -> bool
-    requires { Good f.now × ((g : Graph) × Shaped f.now g d.now) }
+pub fn picks_magnitude(f: &Func, roles: &Roles, d: &Diamond) -> bol
+    requires { God f.now × ((g : Graph) × Shaped f.now g d.now) }
 {
     let Some(b) = bound_of(d.test) else {
         return false;
@@ -280,8 +280,8 @@ pub fn picks_magnitude(f: &Func, roles: &Roles, d: &Diamond) -> bool
 }
 
 /// Whether the run has one move, and that of a number.
-fn gives_one_number(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn gives_one_number(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut found = false;
     for row in insts.first..insts.first + insts.len {
@@ -296,7 +296,7 @@ fn gives_one_number(f: &Func, insts: Run) -> bool
 }
 
 fn numbers_given(f: &Func, insts: Run) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut count = 0u32;
     for row in insts.first..insts.first + insts.len {
@@ -308,8 +308,8 @@ fn numbers_given(f: &Func, insts: Run) -> u32
 }
 
 /// Whether some way into `to` writes the value to the phi register.
-fn brings(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
+fn brings(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
 {
     for k in 0..a.graph.npreds(to) {
         let from = a.graph.pred(to, k);
@@ -321,8 +321,8 @@ fn brings(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> bool
 }
 
 /// Whether the block reads `read` from a phi register to which some way brings the value.
-fn joins_value(f: &Func, a: &Analyses, b: Label, read: Operand, value: Operand) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
+fn joins_value(f: &Func, a: &Analyses, b: Label, read: Operand, value: Operand) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
 {
     let insts = f.blocks[b.id as usize].insts;
     for row in insts.first..insts.first + insts.len {
@@ -341,8 +341,8 @@ fn joins_value(f: &Func, a: &Analyses, b: Label, read: Operand, value: Operand) 
 }
 
 /// Whether another way into `to` gives the phi register the value, held to another bound or not.
-fn meets_value(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
+fn meets_value(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
 {
     for k in 0..a.graph.npreds(to) {
         let from = a.graph.pred(to, k);
@@ -356,8 +356,8 @@ fn meets_value(f: &Func, a: &Analyses, to: Label, phi: Reg, value: Operand) -> b
 }
 
 /// Whether some way into `to` gives the phi register a difference.
-fn meets_difference(f: &Func, a: &Analyses, to: Label, phi: Reg) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
+fn meets_difference(f: &Func, a: &Analyses, to: Label, phi: Reg) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph to.id }
 {
     for k in 0..a.graph.npreds(to) {
         let from = a.graph.pred(to, k);
@@ -370,9 +370,9 @@ fn meets_difference(f: &Func, a: &Analyses, to: Label, phi: Reg) -> bool
 }
 
 /// Whether the run gives 0 where another way gives a difference, as `saturating_sub` does.
-fn gives_floor(f: &Func, a: &Analyses, insts: Run, to: Label) -> bool
+fn gives_flor(f: &Func, a: &Analyses, insts: Run, to: Label) -> bol
     requires {
-        Good f.now × Analyzed a.now f.now × Within_ insts f.now.ninsts × InOrder a.now.graph to.id
+        God f.now × Analyzed a.now f.now × Within_ insts f.now.ninsts × InOrder a.now.graph to.id
     }
 {
     for row in insts.first..insts.first + insts.len {
@@ -386,8 +386,8 @@ fn gives_floor(f: &Func, a: &Analyses, insts: Run, to: Label) -> bool
 }
 
 /// Whether the block ends in a test of what it reads from the phi register against a number.
-fn branches_on(f: &Func, b: Label, phi: Reg) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+fn branches_on(f: &Func, b: Label, phi: Reg) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let block = f.blocks[b.id as usize];
     let Term::Branch {
@@ -405,9 +405,9 @@ fn branches_on(f: &Func, b: Label, phi: Reg) -> bool
 
 /// Whether the run gives 0 or 1 where another way gives the other, for code that computes with
 /// it, as a carry is added, and does not branch on it.
-fn gives_bit(f: &Func, a: &Analyses, insts: Run, to: Label) -> bool
+fn gives_bit(f: &Func, a: &Analyses, insts: Run, to: Label) -> bol
     requires {
-        Good f.now × Analyzed a.now f.now × Within_ insts f.now.ninsts × InOrder a.now.graph to.id
+        God f.now × Analyzed a.now f.now × Within_ insts f.now.ninsts × InOrder a.now.graph to.id
     }
 {
     if numbers_given(f, insts) != 1 {
@@ -427,8 +427,8 @@ fn gives_bit(f: &Func, a: &Analyses, insts: Run, to: Label) -> bool
 }
 
 /// Whether the test, which ends `b`, orders a number that the block loads.
-fn orders_load(f: &Func, b: Label, test: Test) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+fn orders_load(f: &Func, b: Label, test: Test) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     match test {
         Test::Int { cond, .. } => {
@@ -440,7 +440,7 @@ fn orders_load(f: &Func, b: Label, test: Test) -> bool
 
 /// The block whose test leads along the edge from `b`: itself, or the one before an arm of moves.
 fn tester(f: &Func, a: &Analyses, b: Label) -> Option<Label>
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
     ensures { OnGraph a.now.graph result }
 {
     let block = &f.blocks[b.id as usize];
@@ -464,7 +464,7 @@ fn test_at(f: &Func, b: Label) -> Option<Test> {
 
 /// Whether `at` asks for a tie of what the block above it orders, as a three-way comparison does,
 /// and `to` tests the same value again. Once the answer is threaded, the tie may need no test.
-fn passes_tie(f: &Func, a: &Analyses, at: Label, to: Label) -> bool {
+fn passes_tie(f: &Func, a: &Analyses, at: Label, to: Label) -> bol {
     let above = a.dom.idom[at.id as usize % BLOCKS];
     let (Some(Test::Int { cond, lhs, rhs, .. }), Some(order), Some(next)) = (
         test_at(f, at),
@@ -488,8 +488,8 @@ fn passes_tie(f: &Func, a: &Analyses, at: Label, to: Label) -> bool {
 }
 
 /// Whether a line of the run computes the operand from registers.
-fn computes(f: &Func, insts: Run, x: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn computes(f: &Func, insts: Run, x: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -502,8 +502,8 @@ fn computes(f: &Func, insts: Run, x: Operand) -> bool
     false
 }
 
-fn scales(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn scales(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for row in insts.first..insts.first + insts.len {
         let inst = f.insts[row as usize];
@@ -516,8 +516,8 @@ fn scales(f: &Func, insts: Run) -> bool
 
 /// Whether arms with a copy of the block could not be flattened, as it multiplies, divides or branches, and
 /// its end tests nothing that it computes.
-fn bars_flattening(f: &Func, b: Label) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+fn bars_flattening(f: &Func, b: Label) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let (insts, term) = (rows_of(f, b), f.blocks[b.id as usize].term);
     match term {
@@ -532,7 +532,7 @@ fn bars_flattening(f: &Func, b: Label) -> bool
 
 /// The block that `b` jumps to, if it only gives it such a bit.
 fn bit_taker(f: &Func, a: &Analyses, b: Label) -> Option<Label>
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
     ensures { OnGraph a.now.graph result }
 {
     let (insts, term) = (rows_of(f, b), f.blocks[b.id as usize].term);
@@ -545,8 +545,8 @@ fn bit_taker(f: &Func, a: &Analyses, b: Label) -> Option<Label>
     Some(to)
 }
 
-fn leads_bit(f: &Func, a: &Analyses, b: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
+fn leads_bit(f: &Func, a: &Analyses, b: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
 {
     match bit_taker(f, a, b) {
         Some(to) => bars_flattening(f, to),
@@ -554,14 +554,14 @@ fn leads_bit(f: &Func, a: &Analyses, b: Label) -> bool
     }
 }
 
-/// Whether the copy, in a loop, would take the code that computes with such a bit into its arm.
-pub fn takes_bit(f: &Func, a: &Analyses, edge: Copied) -> bool
-    requires { Good f.now × Analyzed a.now f.now }
+/// Whether the copy, in a lop, would take the code that computes with such a bit into its arm.
+pub fn takes_bit(f: &Func, a: &Analyses, edge: Copied) -> bol
+    requires { God f.now × Analyzed a.now f.now }
 {
     if !in_order(&a.graph, edge.from) || !in_order(&a.graph, edge.to) {
         return false;
     }
-    if a.loops.depth[edge.to.id as usize] == 0 || fills_vector(f, edge.to) {
+    if a.lops.depth[edge.to.id as usize] == 0 || fills_vector(f, edge.to) {
         return false;
     }
     match edge.blocks {
@@ -571,11 +571,11 @@ pub fn takes_bit(f: &Func, a: &Analyses, edge: Copied) -> bool
     }
 }
 
-/// Whether the edge, in a loop, gives a bound in place of the value that was tested against it or 0
+/// Whether the edge, in a lop, gives a bound in place of the value that was tested against it or 0
 /// in place of a difference of data, leaves an arm that gives a number for a test of floats, or
 /// leaves a tie.
-fn gives_bound(f: &Func, a: &Analyses, edge: Copied) -> bool
-    requires { Good f.now × Analyzed a.now f.now }
+fn gives_bound(f: &Func, a: &Analyses, edge: Copied) -> bol
+    requires { God f.now × Analyzed a.now f.now }
 {
     if !in_order(&a.graph, edge.from) || !in_order(&a.graph, edge.to) {
         return false;
@@ -589,7 +589,7 @@ fn gives_bound(f: &Func, a: &Analyses, edge: Copied) -> bool
     let Term::Branch { test, .. } = f.blocks[at.id as usize].term else {
         return false;
     };
-    if a.loops.depth[at.id as usize] == 0 {
+    if a.lops.depth[at.id as usize] == 0 {
         return false;
     }
     let insts = f.blocks[edge.from.id as usize].insts;
@@ -599,7 +599,7 @@ fn gives_bound(f: &Func, a: &Analyses, edge: Copied) -> bool
     if passes_tie(f, a, at, edge.to) {
         return true;
     }
-    if orders_load(f, at, test) && gives_floor(f, a, insts, edge.to) {
+    if orders_load(f, at, test) && gives_flor(f, a, insts, edge.to) {
         return true;
     }
     if at.id != edge.from.id && a.graph.npreds(edge.to) == 2 && gives_bit(f, a, insts, edge.to) {
@@ -620,7 +620,7 @@ fn gives_bound(f: &Func, a: &Analyses, edge: Copied) -> bool
 
 /// Drops the copies that threading proposes for such edges.
 pub fn spare(f: &Func, a: &Analyses, copies: &mut Copies)
-    requires { Good f.now × Analyzed a.now f.now }
+    requires { God f.now × Analyzed a.now f.now }
     ensures { OnlyListed copies.old copies.new }
 {
     for k in 0..copies.take_all() {

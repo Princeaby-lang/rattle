@@ -10,7 +10,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Scatter use
     AreInside, AreLow, all_scattered, targets_in
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Words use
     length_of_numbers, numbers_are_bytes, or_false, same_length, take_all
-from Rattle.linux.specs.Lemmas.Operands use Room, span
+from Rattle.linux.specs.Lemmas.Operands use Rom, span
 from Rattle.linux.specs.Observe use numbers
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use all
@@ -23,22 +23,22 @@ from X86User.Linux.External.Marshal use
 from X86User.Linux.Interface use SyscallReply
 from X86User.Linux.Monad use isErrno
 from X86User.Machine.Interface use U64
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], drop, map, ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev pub AllRules : List (Room U64) → Type 0
+abbrev pub AllRules : List (Rom U64) → Type 0
 AllRules [] = Unit {0}
 AllRules (_ ∷ rest) = Rules × AllRules rest
 
-abbrev pub targets_for : (rooms : List (Room U64)) → AllRules rooms → List OutBuffer
+abbrev pub targets_for : (roms : List (Rom U64)) → AllRules roms → List OutBuffer
 targets_for [] _ = []
-targets_for (room ∷ rest) rules = target_of room rules.0 ∷ targets_for rest rules.1
+targets_for (rom ∷ rest) rules = target_of rom rules.0 ∷ targets_for rest rules.1
 
-abbrev pub HasTargets : List Marshalled → List (Room U64) → Type 0
-HasTargets args rooms = (rules : AllRules rooms) × (targets_in args ≡ targets_for rooms rules)
+abbrev pub HasTargets : List Marshalled → List (Rom U64) → Type 0
+HasTargets args roms = (rules : AllRules roms) × (targets_in args ≡ targets_for roms rules)
 
 abbrev pub limits_in : List Marshalled → List ℕ
 limits_in = List.filterMap λ (it : Marshalled). it.maxResult
@@ -47,56 +47,56 @@ abbrev pub first_size : List Range → ℕ
 first_size [] = 0
 first_size (part ∷ _) = part.size
 
-abbrev pub each_fits : (result : U64) → List OutBuffer → List (List Byte) → Bool
+abbrev pub each_fits : (result : U64) → List OutBuffer → List (List Byte) → Bol
 each_fits _ [] [] = true
 each_fits result (first ∷ rest) (bytes ∷ written) =
     OutBuffer-fits first result bytes && each_fits result rest written
 each_fits _ _ _ = false
 
-abbrev pub are_filled : (result : ℕ) → List (Room U64) → (received : List (List ℕ)) → Bool
+abbrev pub are_filled : (result : ℕ) → List (Rom U64) → (received : List (List ℕ)) → Bol
 are_filled _ [] _ = true
-are_filled result (room ∷ rest) received =
-    leb (room.least result) (length (get_or received 0 []))
+are_filled result (rom ∷ rest) received =
+    leb (rom.least result) (length (get_or received 0 []))
     && are_filled result rest (drop 1 received)
 
 -- MIR receives these bytes where Linux writes those, if `Known` holds of memory.
-pub record Fills (Known : (ℕ → ℕ) → Type 0) (result : U64) (rooms : List (Room U64))
+pub record Fills (Known : (ℕ → ℕ) → Type 0) (result : U64) (roms : List (Rom U64))
     (written : List (OutBuffer × List Byte)) (received : List (List ℕ)) : Type 0 where
-  pub fits : fits_buffers (map (span toNat) rooms) received ≡ true
-  pub is_enough : isErrno result ≡ false → are_filled (toNat result) rooms received ≡ true
+  pub fits : fits_buffers (map (span toNat) roms) received ≡ true
+  pub is_enough : isErrno result ≡ false → are_filled (toNat result) roms received ≡ true
   pub is_stored : (old : ℕ → ℕ)
       → Known old
-      → all_scattered written old ≡ filled_with (map (span toNat) rooms) received old
+      → all_scattered written old ≡ filled_with (map (span toNat) roms) received old
 
--- Linux's targets stand for MIR's rooms.
+-- Linux's targets stand for MIR's roms.
 pub record StandFor (filled : List Range) (Known : (ℕ → ℕ) → Type 0)
-    (shown : List (List ℕ) → List (List ℕ)) (rooms : List (Room U64)) (targets : List OutBuffer)
+    (shown : List (List ℕ) → List (List ℕ)) (roms : List (Rom U64)) (targets : List OutBuffer)
     : Type 0 where
   pub are_inside : AreInside filled (List.flatMap (λ (it : OutBuffer). it.ranges) targets)
   pub fills : (result : U64) (written : List (List Byte))
       → each_fits result targets written ≡ true
-      → Fills Known result rooms (List.zip targets written) (shown (map numbers written))
+      → Fills Known result roms (List.zip targets written) (shown (map numbers written))
 
-mod _ (room : Room U64) (rules : Rules) where
+mod _ (rom : Rom U64) (rules : Rules) where
   pub is_between : (result : U64) (bytes : List Byte)
-      → OutBuffer-fits (target_of room rules) result bytes ≡ true
-      → length bytes ≤ room.size
-        × (isErrno result ≡ false → room.least (toNat result) ≤ length bytes)
+      → OutBuffer-fits (target_of rom rules) result bytes ≡ true
+      → length bytes ≤ rom.size
+        × (isErrno result ≡ false → rom.least (toNat result) ≤ length bytes)
   unfolding OutBuffer-fits totalSize
   is_between _ bytes fits = (grind_qf only (fits, same_length bytes),
       λ succeeds. grind_qf only (fits, succeeds, same_length bytes))
 
-abbrev pub ArePlain : (filled : List Range) → List (Room U64) → List OutBuffer → Type 0
+abbrev pub ArePlain : (filled : List Range) → List (Rom U64) → List OutBuffer → Type 0
 ArePlain filled = StandFor filled (λ _. Unit {0}) λ outputs. outputs
 
-abbrev pub may_be_filled : Room U64 → Bool
-may_be_filled room = ltb 0 room.size || eqb (toNat room.start) 1
+abbrev pub may_be_filled : Rom U64 → Bol
+may_be_filled rom = ltb 0 rom.size || eqb (toNat rom.start) 1
 
-pub plain_targets : (filled : List Range) (rooms : List (Room U64)) (rules : AllRules rooms)
+pub plain_targets : (filled : List Range) (roms : List (Rom U64)) (rules : AllRules roms)
     → AreLow filled
-    → AreWithin (map (span toNat) rooms) filled
-    → all may_be_filled rooms ≡ true
-    → ArePlain filled rooms (targets_for rooms rules)
+    → AreWithin (map (span toNat) roms) filled
+    → all may_be_filled roms ≡ true
+    → ArePlain filled roms (targets_for roms rules)
 plain_targets _ [] _ _ _ _ = record {
   are_inside = tt;
   fills = λ _. elim [
@@ -104,28 +104,28 @@ plain_targets _ [] _ _ _ _ = record {
     | _ ∷ _ ↦ λ never. absurd (false≢true never)
   ];
 }
-plain_targets filled (room ∷ rest) rules is_low within have_bytes =
-    let parts = split_within (span toNat room) (map (span toNat) rest) filled within in
+plain_targets filled (rom ∷ rest) rules is_low within have_bytes =
+    let parts = split_within (span toNat rom) (map (span toNat) rest) filled within in
     let later = plain_targets filled rest rules.1 is_low parts.1 (grind_qf only have_bytes) in
-    let start = toNat room.start in
+    let start = toNat rom.start in
     record {
       are_inside =
           (record {
             writes = refl;
             starts_low = grind_qf only (have_bytes, is_low start, parts.0 start);
             within = λ address here.
-                parts.0 address (or_false (in_range (span toNat room) address) here);
+                parts.0 address (or_false (in_range (span toNat rom) address) here);
           },
             later.are_inside);
       fills = λ result. elim [
         | [] ↦ λ never. absurd (false≢true never)
         | bytes ∷ written ↦ λ do_fit.
-            let here = OutBuffer-fits (target_of room rules.0) result bytes in
+            let here = OutBuffer-fits (target_of rom rules.0) result bytes in
             let others = each_fits result (targets_for rest rules.1) written in
-            let size = is_between room rules.0 result bytes ((both_true here others do_fit).0) in
+            let size = is_between rom rules.0 result bytes ((both_true here others do_fit).0) in
             let next = later.fills result written ((and_right here others do_fit).1) in
             let with_first = λ (old : ℕ → ℕ) (own : List Byte).
-              filled_with [ span toNat room ] [ numbers own ] old in
+              filled_with [ span toNat rom ] [ numbers own ] old in
             record {
               fits =
                   grind_qf only
@@ -137,7 +137,7 @@ plain_targets filled (room ∷ rest) rules is_low within have_bytes =
                     (λ own.
                       all_scattered (List.zip (targets_for rest rules.1) written)
                         (with_first old own))
-                    (take_all room.size bytes size.0)
+                    (take_all rom.size bytes size.0)
                   ∙ next.is_stored (with_first old bytes) tt;
             }
       ];
@@ -151,7 +151,7 @@ in_parts result (_ ∷ rest) (_ ∷ written) = grind_qf only (in_parts result re
 in_parts _ [] [] = refl
 in_parts _ _ _ = grind_qf
 
-mod _ (allowed : U64 → Bool) (args : List Marshalled) where
+mod _ (allowed : U64 → Bol) (args : List Marshalled) where
   pub reply_is_bounded : (given : SyscallReply)
       → wellFormedReply allowed args given ≡ true
       → isErrno given.result ≡ false

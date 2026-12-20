@@ -15,7 +15,7 @@ use crate::term::{Binder, BlankId, Labels, Name, Node, Tm, tag};
 use crate::value::*;
 use crate::view::View;
 
-pub const HOLDS: bool = cfg!(any(debug_assertions, antt_audit_read_back));
+pub const HOLDS: bol = cfg!(any(debug_assertions, antt_audit_read_back));
 
 /// The work for each, and for a closed term that is finished.
 const WORK: [u64; 2] = [1 << 16, u64::MAX];
@@ -53,11 +53,11 @@ type Form = ((u8, u32), Vec<Side>);
 struct Walk {
     seen: Set<[Side; 2]>,
     /// calls were opened, so that one may have come to another of the same name
-    opened: bool,
+    opened: bol,
     /// one is the other's text, moved
-    moved: bool,
+    moved: bol,
     /// the same, among variables that may have no value
-    closed: bool,
+    closed: bol,
 }
 
 impl Machine<'_> {
@@ -80,7 +80,7 @@ impl Machine<'_> {
     }
 
     /// What has been noted so far, in the order in which it is asked: of the others the last come first. `all`: nothing is open.
-    pub fn to_be_held(&mut self, all: bool) -> Vec<Held> {
+    pub fn to_be_held(&mut self, all: bol) -> Vec<Held> {
         let (mut first, rest) = (
             std::mem::take(&mut self.owed_first),
             std::mem::take(&mut self.owed),
@@ -96,7 +96,7 @@ impl Machine<'_> {
         first
     }
 
-    /// None: a variable is misplaced. Else how many were passed over, since they took more than their share or all took
+    /// None: a variable is misplaced. Else how many were passed over, since they tok more than their share or all tok
     /// more than an eighth of the task's work. No one is charged for it.
     pub fn are_held(&mut self, all: Vec<Held>) -> Option<u32> {
         self.unweighed(|m| m.each_is_held(all))
@@ -218,7 +218,7 @@ impl Machine<'_> {
     }
 
     /// A panic was caught while terms were held.
-    pub fn is_spoiled(&self) -> bool {
+    pub fn is_spoiled(&self) -> bol {
         self.audit.spoiled
     }
 
@@ -258,8 +258,8 @@ impl Machine<'_> {
         self.hold_always(Held::Closed(at, depth, terms, [from, to]));
     }
 
-    /// What looks misplaced is refused only if conversion tells the two apart at their type. None: that is not known.
-    fn told_apart(&mut self, depth: u32, both: [Side; 2], ty: Val) -> Option<bool> {
+    /// What loks misplaced is refused only if conversion tells the two apart at their type. None: that is not known.
+    fn told_apart(&mut self, depth: u32, both: [Side; 2], ty: Val) -> Option<bol> {
         let [a, b] = both.map(|it| self.value_of(it)).map(|v| self.open(v));
         let told = [b, a].into_iter().filter(|v| v.neutral());
         let ty = ty
@@ -281,14 +281,14 @@ impl Machine<'_> {
 
     /// Through variables, lets, solved blanks and cells, to a text that has a form or a value that is no closure.
     fn behind(&mut self, mut it: Side) -> Side {
-        loop {
+        lop {
             self.tick();
             it = match it {
                 Text(at, t) => match self.node(t) {
                     Node::Var(x) => Value(self.at_index(at, x)),
                     Node::Blank(_) => Value(self.eval_in(at, t)),
                     Node::Moved(t, []) => Text(Scope::empty(at.lv), t),
-                    _ if self.terms.loose(t) == 0 => return Text(Scope::empty(at.lv), t),
+                    _ if self.terms.lose(t) == 0 => return Text(Scope::empty(at.lv), t),
                     _ => return it,
                 },
                 Value(v) if v.tag() <= Tag::Lit => return it,
@@ -342,9 +342,9 @@ impl Machine<'_> {
         w: &mut Walk,
         both: [Side; 2],
         d: u32,
-        twins: bool,
-        faces: bool,
-    ) -> bool {
+        twins: bol,
+        faces: bol,
+    ) -> bol {
         if matches!(both, [Text(_, t), Text(_, u)] if twins && t == u) {
             return true;
         }
@@ -393,7 +393,7 @@ impl Machine<'_> {
             _ if let (Some((f, xs)), Some((g, ys))) = (self.form(a), self.form(b))
                 && (f, xs.len()) == (g, ys.len()) =>
             {
-                let head = |m: &mut Self, mut it| loop {
+                let head = |m: &mut Self, mut it| lop {
                     it = m.behind(it);
                     match m.form(it).filter(|_| w.closed) {
                         Some(((tag::APP | tag::PROJ, _), parts)) => it = parts[0],
@@ -453,7 +453,7 @@ impl Machine<'_> {
     }
 
     /// Two applications of different forms, whose heads come to one text.
-    fn one_head(&mut self, both: [(Scope, Tm); 2]) -> bool {
+    fn one_head(&mut self, both: [(Scope, Tm); 2]) -> bol {
         let heads = both.map(|(at, t)| self.behind(Text(at, self.terms.children(t)[0])));
         matches!(heads, [Text(_, f), Text(_, g)] if f == g)
     }
@@ -481,7 +481,7 @@ impl Machine<'_> {
 
     /// Of two forms: no, if one is stuck on a variable or both are constructors, and the other is not seen to come to it.
     /// Under `faces` nothing is computed, since it may need them.
-    fn may_be_equal(&mut self, both: [Side; 2], faces: bool) -> bool {
+    fn may_be_equal(&mut self, both: [Side; 2], faces: bol) -> bol {
         let forms = both.map(|it| self.form(it).map(|f| f.0.0));
         let data = |k: usize| forms[k] == Some(tag::CON);
         let named = |k: usize| {
@@ -530,6 +530,6 @@ impl Machine<'_> {
     }
 }
 
-fn variable(it: Side) -> bool {
+fn variable(it: Side) -> bol {
     matches!(it, Value(v) if v.tag() == Tag::Var || v.tag() == Tag::Dim && v.atom().is_some())
 }

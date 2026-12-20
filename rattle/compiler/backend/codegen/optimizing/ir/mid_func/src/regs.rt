@@ -12,14 +12,14 @@ ghost {
     InstRuns, Listed, TermRuns, addr_regs, end_regs, line_reads, line_writes, operand_regs,
     operands_regs, test_regs
 };
-ghost { from Rattle.mid_func.specs.Filled use Added, Fills, Room };
+ghost { from Rattle.mid_func.specs.Filled use Added, Fills, Rom };
 ghost { from Rattle.mid_func.specs.Memory use writes_memory };
 
 use ids::{Label, MAX_WORDS, Run};
 use mid::{Addr, Base, Func, Index, Inst, Operand, Otherwise, Reg, Term, Test};
 
 /// Whether the instruction may change memory.
-pub fn writes_memory(inst: &Inst) -> bool
+pub fn writes_memory(inst: &Inst) -> bol
     ensures { result ≡ writes_memory inst.now }
 {
     match *inst {
@@ -59,7 +59,7 @@ pub struct Regs {
 
 impl Regs {
     pub fn new() -> Regs
-        ensures { Room result }
+        ensures { Rom result }
     {
         Regs {
             regs: [Reg { id: 0 }; MAX_WORDS],
@@ -68,7 +68,7 @@ impl Regs {
     }
 
     fn put(&mut self, reg: Reg)
-        requires { Room self.old × (self.old.len < 256) }
+        requires { Rom self.old × (self.old.len < 256) }
         ensures { Added self.old self.new (reg.id ∷ []) }
     {
         self.regs[self.len] = reg;
@@ -76,7 +76,7 @@ impl Regs {
     }
 
     fn put_operand(&mut self, operand: Operand)
-        requires { Room self.old × (self.old.len + length (operand_regs operand) ≤ 256) }
+        requires { Rom self.old × (self.old.len + length (operand_regs operand) ≤ 256) }
         ensures { Added self.old self.new (operand_regs operand) }
     {
         if let Operand::Reg { reg } = operand {
@@ -85,7 +85,7 @@ impl Regs {
     }
 
     fn put_addr(&mut self, addr: Addr)
-        requires { Room self.old × (self.old.len + length (addr_regs addr) ≤ 256) }
+        requires { Rom self.old × (self.old.len + length (addr_regs addr) ≤ 256) }
         ensures { Added self.old self.new (addr_regs addr) }
     {
         if let Base::Reg { reg } = addr.base {
@@ -97,7 +97,7 @@ impl Regs {
     }
 
     fn put_test(&mut self, test: Test)
-        requires { Room self.old × (self.old.len + length (test_regs test) ≤ 256) }
+        requires { Rom self.old × (self.old.len + length (test_regs test) ≤ 256) }
         ensures { Added self.old self.new (test_regs test) }
     {
         match test {
@@ -114,7 +114,7 @@ impl Regs {
 
     fn put_operands(&mut self, f: &Func, run: Run)
         requires {
-            Room self.old
+            Rom self.old
             × Sized f.now
             × Listed run f.now.noperands
             × (self.old.len + length (operands_regs (rows f.now.operands run)) ≤ 256)
@@ -129,7 +129,7 @@ impl Regs {
 
 pub fn reads(f: &Func, inst: &Inst, out: &mut Regs)
     requires {
-        Room out.old
+        Rom out.old
         × Sized f.now
         × InstRuns f.now inst.now
         × (length (line_reads (line_of f.now inst.now)) ≤ 256)
@@ -196,7 +196,7 @@ pub fn reads(f: &Func, inst: &Inst, out: &mut Regs)
 
 pub fn writes(f: &Func, inst: &Inst, out: &mut Regs)
     requires {
-        Room out.old
+        Rom out.old
         × Sized f.now
         × InstRuns f.now inst.now
         × (length (line_writes (line_of f.now inst.now)) ≤ 256)
@@ -238,7 +238,7 @@ pub fn writes(f: &Func, inst: &Inst, out: &mut Regs)
 
 pub fn term_reads(f: &Func, term: &Term, out: &mut Regs)
     requires {
-        Room out.old
+        Rom out.old
         × Sized f.now
         × TermRuns f.now term.now
         × (length (end_regs (end_of f.now term.now)) ≤ 256)

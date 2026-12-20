@@ -11,21 +11,21 @@ from Rattle.mid_flow.specs.Checked use Indexed, Numbers, crosses_at, num_at, reg
 from Rattle.mid_flow.specs.Listed use ListsOk, ListsOk-more
 from Rattle.mid_flow.specs.Sets use LiveSized
 from Rattle.mid_flow.types use lists-Lists as Lists, live-Live as Live
-from Rattle.mid_func.specs.Filled use Fills, Room, ids_of
+from Rattle.mid_func.specs.Filled use Fills, Rom, ids_of
 from Rattle.mid_func.types use regs-Regs as Regs
 from Rattle.support.types use bitset-Next as Next
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use
     drop, get_or, get_or-set_same, length, length-drop, length-map, length-set, length-take, set,
     take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- how many of the first n rows are set
-abbrev pub count_true : List Bool → ℕ → ℕ
+abbrev pub count_true : List Bol → ℕ → ℕ
 count_true xs zero = 0
 count_true xs (suc n) = count_true xs n + cond (get_or xs n false) 1 0
 
@@ -66,7 +66,7 @@ pub Stays-then : (a b c : Live) → NumbersStay a b → NumbersStay b c → Numb
 Stays-then a b c p q =
     (q.0 ∙ p.0, q.1 ∙ p.1, q.2 ∙ p.2, q.3 ∙ p.3, q.4 ∙ p.4, q.5 ∙ p.5, q.6 ∙ p.6, q.7 ∙ p.7)
 
-pub count_most : (xs : List Bool) (n : ℕ) → count_true xs n ≤ n
+pub count_most : (xs : List Bol) (n : ℕ) → count_true xs n ≤ n
 count_most xs zero = omega
 count_most xs (suc n) =
     elim (get_or xs n false) as (λ v. get_or xs n false ≡ v → count_true xs (suc n) ≤ suc n) [
@@ -75,14 +75,14 @@ count_most xs (suc n) =
     ]
       refl
 
--- a row that is not set leaves room
-pub count_room :
-    (xs : List Bool) (n r : ℕ) → r < n → get_or xs r false ≡ false → count_true xs n < n
-count_room xs zero r l e = absurd omega
-count_room xs (suc n) r l e = elim (dec_eq r n) [
+-- a row that is not set leaves rom
+pub count_rom :
+    (xs : List Bol) (n r : ℕ) → r < n → get_or xs r false ≡ false → count_true xs n < n
+count_rom xs zero r l e = absurd omega
+count_rom xs (suc n) r l e = elim (dec_eq r n) [
   | yes q ↦ let z : get_or xs n false ≡ false = rw (← q) e in let m = count_most xs n in rw z omega
   | no ne ↦
-      let m = count_room xs n r omega e in
+      let m = count_rom xs n r omega e in
       elim (get_or xs n false) as (λ v. get_or xs n false ≡ v → count_true xs (suc n) < suc n) [
         | true ↦ λ q. rw q omega
         | false ↦ λ q. rw q omega
@@ -91,7 +91,7 @@ count_room xs (suc n) r l e = elim (dec_eq r n) [
 ]
 
 -- setting a row adds one to the count of every n above it
-pub count_set : (xs : List Bool) (n r : ℕ)
+pub count_set : (xs : List Bol) (n r : ℕ)
     → r < n
     → r < length xs
     → get_or xs r false ≡ false
@@ -109,7 +109,7 @@ count_set xs (suc n) r l m e = elim (dec_eq r n) [
       rw (other, count_set xs n r omega m e) omega
 ]
   where
-    count_same : (ys : List Bool) (k s : ℕ) → k ≤ s → count_true (set ys s true) k ≡ count_true ys k
+    count_same : (ys : List Bol) (k s : ℕ) → k ≤ s → count_true (set ys s true) k ≡ count_true ys k
     count_same ys zero s h = refl
     count_same ys (suc k) s h =
         rw (count_same ys k s omega, get_or-set_other ys s k true false λ p. absurd omega) refl
@@ -135,7 +135,7 @@ Crossing-step l l' n r R C m e s off cr nu nd co li =
             | false ↦ λ q. q
           ]
         refl in
-    let room : l.count < n = rw C.count (count_room l.crosses n r m unset) in
+    let rom : l.count < n = rw C.count (count_rom l.crosses n r m unset) in
     record {
       most = C.most;
       count = rw (co, cr, count_set l.crosses n r m (omega (s.4, C.most)) unset, C.count) refl;
@@ -151,7 +151,7 @@ Crossing-step l l' n r R C m e s off cr nu nd co li =
         | no ne ↦
             let t₀ : Passes (crosses_at l x) =
               subst Passes
-                (ap (λ (z : List Bool). get_or z x false) cr
+                (ap (λ (z : List Bol). get_or z x false) cr
                   ∙ get_or-set_other l.crosses r x true false ne)
                 t in
             let was = C.rows x h t₀ in
@@ -195,7 +195,7 @@ pub number_step : (l l' : Live) (r : ℕ) (R : Reg)
       × ((n : ℕ) → Crossing l n → r < n → Crossing l' n × (num_at l' r < l'.count))
       × (l'.lists.nblocks ≡ l.lists.nblocks)
 number_step l l' r R e s off cr nu nd co rg en ex wr li re = ((ap length en ∙ s.0,
-      ap length ex ∙ s.1, ap length wr ∙ s.2, subst Room (sym rg) s.3,
+      ap length ex ∙ s.1, ap length wr ∙ s.2, subst Rom (sym rg) s.3,
       rw cr (length-set l.crosses r true ∙ s.4), rw nu (length-set l.number r l.count ∙ s.5),
       rw nd (length-set l.numbered l.count R ∙ s.6), rw li s.7, ap length re ∙ s.8),
     rg,
@@ -248,18 +248,18 @@ ids_at (r ∷ rs) (suc m) (suc k) l = ids_at rs m k omega
 
 pub Fills-Below : (x : Regs) (rs : List ℕ) (n : ℕ) → Fills x rs → Below n rs → RegsBelow x n
 Fills-Below x rs n fill b k l =
-    let room = fill.0 in
+    let rom = fill.0 in
     let long : length (ids_of x) ≡ x.len =
       length-map (take x.len x.regs) (λ (r : Reg). r.id)
       ∙ length-take x.len x.regs
-      ∙ omega (room.0, room.1) in
+      ∙ omega (rom.0, rom.1) in
     let low : k < length rs = rw (← fill.1) (omega long) in
     let e : get_or rs k 0 ≡ reg_at x k = rw (← fill.1) (ids_at x.regs x.len k l) in
     rw (← e) (Below-get n rs k b low)
 
 -- no row set: nothing is counted
 pub count_none :
-    (xs : List Bool) (n : ℕ) → ((q : ℕ) → q < n → get_or xs q false ≡ false) → count_true xs n ≡ 0
+    (xs : List Bol) (n : ℕ) → ((q : ℕ) → q < n → get_or xs q false ≡ false) → count_true xs n ≡ 0
 count_none xs zero h = refl
 count_none xs (suc n) h = rw (count_none xs n λ q l. h q omega, h n omega) refl
 
@@ -274,9 +274,9 @@ pub Crossing-listed : (a b : Live) (n : ℕ)
     → Crossing b n
 Crossing-listed a b n p₀ p₁ p₂ p₃ h c = record {
   most = c.most;
-  count = p₃ ∙ c.count ∙ ap (λ (x : List Bool). count_true x n) (sym p₀);
+  count = p₃ ∙ c.count ∙ ap (λ (x : List Bol). count_true x n) (sym p₀);
   rows = λ r low t.
-      let q = c.rows r low (subst (λ (x : List Bool). Passes (get_or x r false)) p₀ t) in
+      let q = c.rows r low (subst (λ (x : List Bol). Passes (get_or x r false)) p₀ t) in
       (rw (p₁, p₃) q.0, rw (p₁, p₂) q.1);
   named = λ x low. rw p₂ (c.named x (rw p₃ at low));
   lists = rw p₃ (h c.lists);

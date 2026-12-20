@@ -23,7 +23,7 @@ from Rattle.mir_optimizer.specs.Traversal.Walking use
     IsLanewise, IsLeaf, MapsLeaf, Rewrites, RewritesArms, RewritesStatement, Wrote, maps_abort,
     maps_assign, maps_bulk, maps_call, maps_exit, maps_label, maps_return, maps_store,
     maps_unreachable, maps_vector, new_storage, rewrite_arm, rewrite_block, rewrite_cond,
-    rewrite_leaf, rewrite_loop, rewrite_next, rewrite_nothing, rewrite_otherwise, rewrite_storage,
+    rewrite_leaf, rewrite_lop, rewrite_next, rewrite_nothing, rewrite_otherwise, rewrite_storage,
     rewrite_switch
 from Rattle.mir_optimizer.specs.Traversal.Writing use Writes, new_cond, text
 from Rattle.mir_optimizer.types use writer-Writer as Writer
@@ -32,11 +32,11 @@ from RattleDenotation.Coroutine use append
 from RattleDenotation.Tables use if_late, late_method
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Arms, Body, FunctionRef, GenericArg, Intrinsic, Local, Operand, Place, Rvalue, Statement, Ty,
     VectorOp, abort, address_of, align_from, align_of, assign, atomic_load, atomic_store, binary,
-    bit_cast, black_box, bulk, c_function_pointer, call, cast, choose_bits, compare_exchange,
+    bit_cast, black_box, bulk, c_function_pointer, call, cast, chose_bits, compare_exchange,
     const_value, constant, construct, copy, deref, element_of, exit, extract, fetch, field_of,
     from_table, function, function_pointer, further, indirect, indirect_c, intrinsic, is_same,
     known, label, load, method, mul_add, operand, repeat, return, rounding_cast, saturating_cast,
@@ -47,7 +47,7 @@ from RattleLanguage.Value use Callee
 from RattleMirOptimizer.Copying use
     AreEarly, Copies, CopiesArms, CopiesStatement, Ends, Guest, Host, Inlining, are_empty,
     call_directly, call_instance, copy_abort, copy_arm, copy_assign, copy_block, copy_bulk,
-    copy_call, copy_cond, copy_exit, copy_label, copy_late, copy_loop, copy_next, copy_nothing,
+    copy_call, copy_cond, copy_exit, copy_label, copy_late, copy_lop, copy_next, copy_nothing,
     copy_otherwise, copy_return, copy_store, copy_switch, copy_unreachable, copy_vector,
     copy_with_storage, drop_cond, drop_label, drop_switch, in_block, inline_body, is_pure, names,
     passing, to_caller
@@ -55,23 +55,23 @@ from RattleMirOptimizer.Matching use
     Matching, Pairs, SameArgument, SameCallee, SameIntrinsic, SamePlace, SameRvalue, next_pair,
     no_pairs, same_address_of, same_align_from, same_align_of, same_atomic_load, same_atomic_store,
     same_binary, same_bit_cast, same_black_box, same_c_function_pointer, same_cast,
-    same_choose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
+    same_chose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
     same_element, same_extract, same_fetch, same_field, same_function, same_function_pointer,
     same_further, same_indirect, same_indirect_c, same_intrinsic, same_is_same, same_known,
     same_load, same_method, same_mul_add, same_operand, same_part, same_repeat, same_rounding_cast,
     same_saturating_cast, same_select, same_size_from, same_size_of, same_static_pointer, same_swap,
     same_table, same_table_pointer, same_thread_local_pointer, same_transmute, same_truncating_cast,
     same_unaligned, same_unary, same_variant_at, same_variant_of, same_wide, untyped
-from RattleMirOptimizer.Operands use root_type
+from RattleMirOptimizer.Operands use rot_type
 from RattleMirOptimizer.Promote.Reads use
     callee_operands, place_operands, table_operands, vector_operands
-from RattleMirOptimizer.Proofs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Bodies use append-skip
 from RattleMirOptimizer.Renaming use
     SameOperand, known_callee, matching, old_context, same_constant, same_copy
 from RattleMirOptimizer.Vectors use SameVector
-from RattlePlans.Proofs.Emission use append_assoc
+from RattlePlans.Profs.Emission use append_assoc
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some, some-injective
@@ -134,7 +134,7 @@ mod _ (host : Host) (g : Guest) where
       → Copies host g depth (s ⨾ old) (t ⨾ new)
   copies_next {depth} {s} {t} {old} {new} first rest = by_cases (is_some (late_method s)) refl
     where
-      by_cases : (is_late : Bool)
+      by_cases : (is_late : Bol)
           → is_some (late_method s) ≡ is_late
           → Copies host g depth (s ⨾ old) (t ⨾ new)
       by_cases true p = copy_late p first rest
@@ -181,7 +181,7 @@ mod _ (host : Host) (g : Guest) where
   pub copies_switch : {depth : ℕ} {a b : Operand} {old new : Arms}
       → SameOperand (names host g) a b
       → CopiesArms host g depth old new
-      → (is_dropped : Bool) → are_empty new ≡ is_dropped
+      → (is_dropped : Bol) → are_empty new ≡ is_dropped
       → Begins host g depth
           (λ rest. switch a old ⨾ rest)
           (cond is_dropped skip (switch b new ⨾ skip))
@@ -201,7 +201,7 @@ mod _ (host : Host) (g : Guest) where
           → Begins host g depth (λ rest. s ⨾ rest) written
       statement_copies (rewrite_leaf is_leaf h) = h given is_leaf
       statement_copies (rewrite_block body) = λ _ _. copies_next (copy_block (rewrites_copies body))
-      statement_copies (rewrite_loop body) = λ _ _. copies_next (copy_loop (rewrites_copies body))
+      statement_copies (rewrite_lop body) = λ _ _. copies_next (copy_lop (rewrites_copies body))
       statement_copies (rewrite_storage {x} {ty} {before} {kept} h body) =
           copies_storage x ty before kept h (rewrites_copies body)
       statement_copies (rewrite_cond {new} {new'} test on_true on_false) =
@@ -216,7 +216,7 @@ mod _ (host : Host) (g : Guest) where
       arms_copy (rewrite_otherwise body) = copy_otherwise (rewrites_copies body)
 
 -- A leaf of the host's own body is a copy of itself, if it reads no dead local.
-mod _ (host : Host) (types : List Written) (is_dead : Local → Bool) where
+mod _ (host : Host) (types : List Written) (is_dead : Local → Bol) where
   abbrev own : Guest
   own = itself host types is_dead
 
@@ -290,7 +290,7 @@ mod _ (host : Host) (types : List Written) (is_dead : Local → Bool) where
   own_rvalue _ (saturating_cast _ _ a) h = same_saturating_cast refl refl (live_operand a h.0.0)
   own_rvalue _ (bit_cast _ _ a) h = same_bit_cast refl refl (live_operand a h.0.0)
   own_rvalue _ (rounding_cast _ _ _ a) h = same_rounding_cast refl refl (live_operand a h.0.0)
-  own_rvalue _ (choose_bits _ a) h = same_choose_bits (live_operand a h.0.0)
+  own_rvalue _ (chose_bits _ a) h = same_chose_bits (live_operand a h.0.0)
   own_rvalue _ (construct _ _ list) h = same_construct refl (own_operands list h.0)
   own_rvalue _ (extract a _ _) h = same_extract (live_operand a h.0.0)
   own_rvalue _ (variant_of a) h = same_variant_of (live_operand a h.0.0)
@@ -433,16 +433,16 @@ mod _ (it : Call) (whole : Body) where
           ends = ends;
         })
 
-pub root_type-project :
-    (place : Place) (path : List Projection) → root_type (project place path) ≡ root_type place
-root_type-project _ [] = refl
-root_type-project p (Projection.Further a ∷ rest) =
-    root_type-project (further p (operand_of a)) rest
-root_type-project p (Projection.Unaligned ∷ rest) = root_type-project (unaligned p) rest
-root_type-project p (Projection.Field variant index ∷ rest) =
-    root_type-project (field_of p variant index) rest
-root_type-project p (Projection.Element a ∷ rest) =
-    root_type-project (element_of p (operand_of a)) rest
+pub rot_type-project :
+    (place : Place) (path : List Projection) → rot_type (project place path) ≡ rot_type place
+rot_type-project _ [] = refl
+rot_type-project p (Projection.Further a ∷ rest) =
+    rot_type-project (further p (operand_of a)) rest
+rot_type-project p (Projection.Unaligned ∷ rest) = rot_type-project (unaligned p) rest
+rot_type-project p (Projection.Field variant index ∷ rest) =
+    rot_type-project (field_of p variant index) rest
+rot_type-project p (Projection.Element a ∷ rest) =
+    rot_type-project (element_of p (operand_of a)) rest
 
 pub pure_if_measured : (c : Context) (e : WrittenRvalue)
     → may_be_pure (rvalue_of e) ≡ true
@@ -450,15 +450,15 @@ pub pure_if_measured : (c : Context) (e : WrittenRvalue)
     → is_pure c (rvalue_of e) ≡ true
 pure_if_measured c (WrittenRvalue-variants.Load p) _ h =
     ap (λ ty. is_some (type_layout c ty))
-      (root_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
+      (rot_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
     ∙ h
 pure_if_measured c (WrittenRvalue-variants.AddressOf p) _ h =
     ap (λ ty. is_some (type_layout c ty))
-      (root_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
+      (rot_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
     ∙ h
 pure_if_measured c (WrittenRvalue-variants.VariantAt p) _ h =
     ap (λ ty. is_some (type_layout c ty))
-      (root_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
+      (rot_type-project (deref (operand_of p.pointer) (ty_of p.ty)) p.projections)
     ∙ h
 pure_if_measured _ (WrittenRvalue-variants.SizeOf _) _ h = h
 pure_if_measured _ (WrittenRvalue-variants.AlignOf _) _ h = h

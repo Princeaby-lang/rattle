@@ -13,7 +13,7 @@ from RattleContracts.Witness {𝓁} use partial_covers, plainly
 from RattleContractsTests.Memory.Heap.Interface {𝓁} use Box, box_of
 from RattleContractsTests.Queue.CoreInterface {𝓁} use absent, present
 from RattleContractsTests.Queue.Mir.Ids use node_type
-from RattleContractsTests.Queue.Proofs.TasksPrivate {𝓁} use
+from RattleContractsTests.Queue.Profs.TasksPrivate {𝓁} use
     Debtor, ListNode, ListOf, OnSchedule, Queued, debtor_meaning, fdebtor, fopen_queue, fqueue_lock,
     node_fields, node_of, own_tasks, queue_meaning, schedule_meaning
 from RattleContractsTests.Queue.Schedule {𝓁} use
@@ -35,7 +35,7 @@ from RattleOwnership.Model use Model, nil, number, pair
 from RattleOwnership.Name {𝓁} use
     Name, Subtype, a_model, a_token, a_witness, args, concrete_of, datum, fixed, item, region,
     sub_args, sub_datum, sub_fixed, sub_nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_static
 from RattleOwnership.References use variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -47,12 +47,12 @@ from RattleSep.Places.Typing use declared_variants
 from RattleSep.Script {𝓁} use both_twice, refute, ◌▸◌
 from RattleSpecs.Bounds {𝓁} use AllSatisfied
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, choosing₁, first, for_each₁, itself, mono, rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, alone, chosing₁, first, for_each₁, itself, mono, rotate, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTypes.Builtin.Owned {𝓁} use
@@ -63,10 +63,10 @@ from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, within
 from RattleTypes.Rules.Inclusion {𝓁} use extend, included_statically, included_trans, included_twice
 from RattleTypes.Rules.Ownership {𝓁} use
-    Shares, look, pack, pack_shared, shared_included, shared_shorter, shared_twice, unpack
+    Shares, lok, pack, pack_shared, shared_included, shared_shorter, shared_twice, unpack
 from RattleTypes.Setting {𝓁} use owed
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use [], ◌∷◌
 from std.Logic use inl
 from std.Path use ap, refl, sym, ◌≡◌
@@ -108,7 +108,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     from [ "waiting", "list" ]
     facts ← obtain "list" (data_unpack _ _ _ _)
     exact [ "waiting", "list" ] (
-        choosing _ (n, first_value (values_in v), sym facts.value_is) (mono itself (first _))
+        chosing _ (n, first_value (values_in v), sym facts.value_is) (mono itself (first _))
         ⨾ same (with_top plan T v)
         ⨾ on_right _)
 
@@ -146,7 +146,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
       alias_out _ _ _ (node_alias T)
       ⨾ data_unpack _ _ _ _
       ⨾ for_each λ facts.
-        choosing _
+        chosing _
           (first_value (values_in v), first_value (other_values (values_in v)), sym facts.value_is)
           (mono itself (first _))
 
@@ -171,7 +171,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
           → mean ((schedule_meaning b).owned list unit) ⊢ mean (fschedule plan list)
       variance _ sub_fixed = itself
 
-  pub on_schedule : {β : Lifetime} (τ : Token) (plan : Plan) (worker : Bool) (list : Model)
+  pub on_schedule : {β : Lifetime} (τ : Token) (plan : Plan) (worker : Bol) (list : Model)
       → τ.lifetime ⊑ β
       → own (OnSchedule plan) list unit ∗ included β [ shift_of plan worker ] ∗ alive τ
         ⇛ (exists λ (z : (n : ℕ) × (stack n ≡ list)). waiting plan z.0) ∗ alive τ
@@ -187,7 +187,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
 
   -- ---- A `&Queue`
 
-  pub queue_in : (κ ν : Lifetime) (plan : Plan) (worker : Bool) (p : Pointer)
+  pub queue_in : (κ ν : Lifetime) (plan : Plan) (worker : Bol) (p : Pointer)
       → plan.token.lifetime ⊑ κ
       → mean (fqueue_lock κ plan ν p) ⇛ shared (Queue κ) (shift_of plan worker ∷ ν) nil p
   queue_in κ ν plan worker p lasts =
@@ -197,7 +197,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
         at_place ← obtain "lock" itself
         update [ "lock" ] [ "queue" ] (
             entailed {Q = mean (fopen_queue κ β p)} (
-              choosing _ (plan, worker, lasts)
+              chosing _ (plan, worker, lasts)
                 (add_emp
                   ⨾ mono (included_statically (⊑_child ⊑_static))
                       (shared_shorter _ _ _ ⊑_parent ⨾ give at_place)))
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
       have [ "queue" ] [ "shift", "lock" ] itself
       at_place ← obtain "lock" itself
       exact [ "included", "shift", "lock" ] (
-          choosing _ z (
+          chosing _ z (
             both_included _ _ _ _ (included_trans _ _ _)
               (shared_included _ _ _ _ _ ⨾ give at_place)));
   }
@@ -232,7 +232,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
       → τ.lifetime ⊑ β
       → shared (Queue κ) β nil p ∗ alive τ ⇛ mean (fopen_queue κ β p) ∗ alive τ
   queue_out {β} κ τ p live =
-      look _ _ _ _ _ (tasks.defines {id = 713} refl) (fixed (region κ)) live
+      lok _ _ _ _ _ (tasks.defines {id = 713} refl) (fixed (region κ)) live
         (queue_shares κ τ.lifetime β p)
 
   -- ---- A boxed task, with its debt
@@ -273,7 +273,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
             (bounds_in false [ runs κ F.witness F.type F.model F.promise ] (bounds.1.0, tt)
               ⨾ first _)
             (give sends.1)
-        ⨾ choosing₁ _ (F.promise, age) itself
+        ⨾ chosing₁ _ (F.promise, age) itself
         ⨾ same (defining (fdebtor κ plan.token F.witness F.type F.model n))
         ⨾ pack (number n) unit (tasks.defines {id = 702} refl) unit_type
             (debtor_arguments κ plan.token F.type F.witness F.model))
@@ -314,5 +314,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (tasks : Sees 
           promise = z.0;
         }
         exact [ "box", "debt" ] (
-            choosing₁ _ (F, z.1, e.has_type)
+            chosing₁ _ (F, z.1, e.has_type)
               (mono itself (mono itself (for_each λ _. itself)) ⨾ rotate _ _ _))

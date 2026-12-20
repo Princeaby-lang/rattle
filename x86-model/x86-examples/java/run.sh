@@ -4,11 +4,11 @@
 cd "$(dirname "$0")" || exit
 . ../common.sh
 prepare
-jre=$root/usr/lib/jvm/java-25-openjdk-amd64
+jre=$rot/usr/lib/jvm/java-25-openjdk-amd64
 
-# The package's settings are links into /etc. Point them into work/root/etc.
-find "$jre" -lname '/etc/*' -exec sh -c 'ln -sfn "$0$(readlink "$1")" "$1"' "$root" {} \;
-(NATIVE=1; run "$jre/bin/java" -m jdk.compiler/com.sun.tools.javac.Main \
+# The package's settings are links into /etc. Point them into work/rot/etc.
+find "$jre" -lname '/etc/*' -exec sh -c 'ln -sfn "$0$(readlink "$1")" "$1"' "$rot" {} \;
+(NATIVE=1; run "$jre/bin/java" -m jdk.compiler/com.sun.tols.javac.Main \
   -XDstringConcat=inline -d work Demo.java)
 
 echo "Starting Java."

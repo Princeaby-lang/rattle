@@ -18,7 +18,7 @@ use crate::matter::parse::{
 };
 use crate::message::Place;
 use crate::token::{
-    Rw, TokIx, TokKind, Tokens, bad_part_near, looks_tight_bracket, may_hold_a_closer, segments,
+    Rw, TokIx, TokKind, Tokens, bad_part_near, loks_tight_bracket, may_hold_a_closer, segments,
 };
 use antt_terms::StackBudget;
 
@@ -158,14 +158,14 @@ pub(crate) fn parse_import_line(src: &str, toks: &Tokens, stack: StackBudget) ->
 }
 
 /// Whether the name at place `at` begins `pattern abbrev` or `pattern unfoldable abbrev`. No other declaration begins so.
-pub(crate) fn is_the_mark_pattern(src: &str, toks: &Tokens, at: usize) -> bool {
+pub(crate) fn is_the_mark_pattern(src: &str, toks: &Tokens, at: usize) -> bol {
     let kind = |at: usize| toks.toks[at].kind;
     let next = at + 1 + usize::from(kind(at + 1) == TokKind::Rw(Rw::Unfoldable));
     kind(next) == TokKind::Rw(Rw::Abbreviation) && toks.written(src, TokIx(at as u32)) == "pattern"
 }
 
 /// Whether the name at place `at` is the mark `instance`: it begins a declaration, and another mark or a signature follows; or it stands between `let` and a pattern. Nothing else reads so.
-pub(crate) fn is_the_mark_instance(src: &str, toks: &Tokens, at: usize) -> bool {
+pub(crate) fn is_the_mark_instance(src: &str, toks: &Tokens, at: usize) -> bol {
     let kind = |at: usize| toks.toks[at].kind;
     if at == 0 || toks.written(src, TokIx(at as u32)) != "instance" {
         return false;
@@ -194,7 +194,7 @@ pub(crate) fn is_the_mark_instance(src: &str, toks: &Tokens, at: usize) -> bool 
 
 /// Whether the name at place `at` begins the declaration `instances S = (…)` or `instances S = x`. Under the signature of a function of that name, or of an operator
 /// with the part `instances` or `S`, the same words are a clause.
-pub(crate) fn is_the_word_instances(src: &str, toks: &Tokens, at: usize) -> bool {
+pub(crate) fn is_the_word_instances(src: &str, toks: &Tokens, at: usize) -> bol {
     use TokKind::{Eof, LBrace, LParen, Name, QName, RParen, VClose, VOpen, VSep};
     let kind = |at: usize| toks.toks.get(at).map_or(Eof, |it| it.kind);
     let text = |at: usize| toks.written(src, TokIx(at as u32));
@@ -258,7 +258,7 @@ pub(crate) fn is_the_word_instances(src: &str, toks: &Tokens, at: usize) -> bool
 }
 
 /// Whether a declaration, or what its marks stand before, can begin after a token of the kind `before`.
-fn begins_after(before: TokKind) -> bool {
+fn begins_after(before: TokKind) -> bol {
     before.is_virtual() || matches!(before, TokKind::Rw(word) if word.is_a_mark())
 }
 
@@ -278,7 +278,7 @@ struct Parser<'a> {
     stack: StackBudget,
     /// the file's header is not over: so far every declaration was a `use`, `mod` or `module` line
     /// (docs/packaging.md §1.1). Only there do such lines stand
-    header: bool,
+    header: bol,
     /// [`UseDecl::applied`] of the line that is being read
     applied: Option<crate::cst::Applied>,
     /// the named blocks so far
@@ -286,7 +286,7 @@ struct Parser<'a> {
     /// how many of them are open
     open_blocks: usize,
     /// how many `mod _` blocks are open, and whether one has had a line that applies nothing
-    sections: (usize, bool),
+    sections: (usize, bol),
 }
 
 /// `let lhs (: A)? = e`: the keyword, what it binds, the type if one is written, the `=`, the value.
@@ -296,18 +296,18 @@ type LetHead = (TokIx, LetLhs, Option<(TokIx, ExprId)>, TokIx, ExprId);
 #[derive(Default, Clone, Copy)]
 struct GroupScan {
     close: usize,
-    comma: bool,
+    comma: bol,
     /// a `:` not belonging to a `let`
-    colon: bool,
+    colon: bol,
     /// an `=` not belonging to a `let`
-    eq: bool,
+    eq: bol,
     /// two names and a dot that is no λ's, as in `∀ i. φ`
-    forall: bool,
+    forall: bol,
     /// `∧` or `∨`
-    sign: bool,
+    sign: bol,
     /// a λ whose dot is still to come
-    in_a_lambda: bool,
-    mapsto: bool,
+    in_a_lambda: bol,
+    mapsto: bol,
 }
 
 /// `kw Name {ℓ̄}? params : type where` — what `data` and `record` declarations share.
@@ -323,12 +323,12 @@ struct DeclHead {
 
 impl GroupScan {
     /// Of square brackets: a system `[ φ ↦ u | … ]` or the empty system `[ ]`.
-    fn is_a_system(&self, open: usize) -> bool {
+    fn is_a_system(&self, open: usize) -> bol {
         self.mapsto || self.close == open + 1
     }
 
     /// Of square brackets where no binder stands: a list `[ a, b ]`.
-    fn is_a_list(&self, open: usize) -> bool {
+    fn is_a_list(&self, open: usize) -> bol {
         !(self.is_a_system(open) || self.eq || self.forall)
     }
 }
@@ -345,15 +345,15 @@ impl<'a> Parser<'a> {
         self.kind(self.pos)
     }
 
-    fn at(&self, k: TokKind) -> bool {
+    fn at(&self, k: TokKind) -> bol {
         self.peek() == k
     }
 
-    fn at_rw(&self, r: Rw) -> bool {
+    fn at_rw(&self, r: Rw) -> bol {
         self.peek() == TokKind::Rw(r)
     }
 
-    fn at_the_end_of_an_item(&self) -> bool {
+    fn at_the_end_of_an_item(&self) -> bol {
         matches!(self.peek(), TokKind::VSep | TokKind::VClose | TokKind::Eof)
     }
 
@@ -377,11 +377,11 @@ impl<'a> Parser<'a> {
         self.toks.toks[i].span.text(self.src)
     }
 
-    fn at_name_text(&self, s: &str) -> bool {
+    fn at_name_text(&self, s: &str) -> bol {
         self.peek() == TokKind::Name && self.text(self.pos) == s
     }
 
-    /// An error at token `i`. When a name on that line, or among `context`, looks like a bracket
+    /// An error at token `i`. When a name on that line, or among `context`, loks like a bracket
     /// written tight against its contents (`[i = 0 ↦ a]` lexes `[i` and `a]` as names), say so:
     /// it is the mistake the free-standing `[ | ]` design expects (Q8 of the surface page).
     /// And when a name before it has a part that is not a name, say that ([`bad_part_near`]).
@@ -408,7 +408,7 @@ impl<'a> Parser<'a> {
             .chain(context)
             .filter(|&j| self.kind(j) == TokKind::Name)
             .map(|j| self.text(j))
-            .find(|w| looks_tight_bracket(w) || open && may_hold_a_closer(w));
+            .find(|w| loks_tight_bracket(w) || open && may_hold_a_closer(w));
         if let Some(w) = tight {
             let name = found::quoted(w);
             found::noting(&mut message, Note::ReadAsOneName { name });
@@ -469,7 +469,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether the group that opens at `open` is `(0 : A)` where a binder can stand: behind no term, and before a `→` or a `×`. The parser stands at its colon.
-    fn binds_a_number(&self, open: usize) -> bool {
+    fn binds_a_number(&self, open: usize) -> bol {
         let mut depth = 0;
         let close = (open..self.toks.len() - 1).find(|&j| {
             let k = self.kind(j);
@@ -483,11 +483,11 @@ impl<'a> Parser<'a> {
             && close.is_some_and(|j| signs(j + 1, &[]))
     }
 
-    fn is_a_number(&self, i: usize) -> bool {
+    fn is_a_number(&self, i: usize) -> bol {
         matches!(self.kind(i), TokKind::Numeral(_) | TokKind::BigNumeral)
     }
 
-    /// The token whose text, around an error at token `i`, says something in the manner of another language, of which [`crate::habits::way`] has antt's way. Looks at
+    /// The token whose text, around an error at token `i`, says something in the manner of another language, of which [`crate::habits::way`] has antt's way. Loks at
     /// the token, then the declaration's first token (that first, if the token is the word right after it), then back through the declaration for an opener. A first token after which a
     /// `:` or `=` stands outside brackets is a name that the text declares. The way back ends at an `=`, before which a clause's own
     /// variables stand, and an opener with which the declaration breaks off has opened nothing.
@@ -703,7 +703,7 @@ impl<'a> Parser<'a> {
     /// The refusal of what is no binder of a λ, at its `first` or a later place, with the hint if that is `()`.
     #[cold]
     #[inline(never)]
-    fn no_lambda_binder(&self, first: bool) -> SyntaxError {
+    fn no_lambda_binder(&self, first: bol) -> SyntaxError {
         let mut e = self.expected(match first {
             true => Wanted::ALambdaBinder,
             false => Wanted::ALambdaBinderOrTheDot,
@@ -716,7 +716,7 @@ impl<'a> Parser<'a> {
     }
 
     /// The kind of the first token from here on that `ends`, and of the one after it.
-    fn next_that(&self, ends: impl Fn(TokKind) -> bool) -> (TokKind, TokKind) {
+    fn next_that(&self, ends: impl Fn(TokKind) -> bol) -> (TokKind, TokKind) {
         let last = self.toks.len() - 1;
         let at = (self.pos..last)
             .find(|&j| ends(self.kind(j)))
@@ -771,11 +771,11 @@ impl<'a> Parser<'a> {
         self.err_in(i, 0..0, msg)
     }
 
-    /// The error for the numeral at the current token, too large for `u32`, where `what` is wanted.
+    /// The error for the numeral at the current token, to large for `u32`, where `what` is wanted.
     #[cold]
     #[inline(never)]
-    fn too_large(&self, what: NumeralReadAs) -> SyntaxError {
-        let finding = Finding::NumeralTooLargeFor {
+    fn to_large(&self, what: NumeralReadAs) -> SyntaxError {
+        let finding = Finding::NumeralToLargeFor {
             numeral: self.token(self.pos),
             read_as: what,
         };
@@ -837,7 +837,7 @@ impl<'a> Parser<'a> {
     }
 
     /// The parser stands at the second brace of `{{`.
-    fn at_a_second_brace(&self) -> bool {
+    fn at_a_second_brace(&self) -> bol {
         self.at(TokKind::LBrace) && self.pos > 0 && self.kind(self.pos - 1) == TokKind::LBrace
     }
 
@@ -846,23 +846,23 @@ impl<'a> Parser<'a> {
     #[inline]
     fn probe(&self) -> PResult<()> {
         if self.stack.exhausted() {
-            return Err(self.too_deep());
+            return Err(self.to_deep());
         }
         Ok(())
     }
 
-    /// `Err` of [`Self::too_deep`], as a [`PResult`] of any type, so that the caller's frame needs no slot for the error.
+    /// `Err` of [`Self::to_deep`], as a [`PResult`] of any type, so that the caller's frame needs no slot for the error.
     #[cold]
     #[inline(never)]
-    fn too_deep_for<T>(&self) -> PResult<T> {
-        Err(self.too_deep())
+    fn to_deep_for<T>(&self) -> PResult<T> {
+        Err(self.to_deep())
     }
 
     #[cold]
     #[inline(never)]
-    fn too_deep(&self) -> SyntaxError {
+    fn to_deep(&self) -> SyntaxError {
         let i = self.pos.min(self.toks.toks.len().saturating_sub(1));
-        SyntaxError::too_deep(self.toks.toks[i].span, self.stack.bytes())
+        SyntaxError::to_deep(self.toks.toks[i].span, self.stack.bytes())
     }
 
     fn expect(&mut self, k: TokKind, what: Wanted) -> PResult<TokIx> {
@@ -874,7 +874,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether token `i` is a dot with a brace right after it. Only a `use` line and the list of an `open` line take one.
-    fn is_a_dot_before_a_brace(&self, i: usize) -> bool {
+    fn is_a_dot_before_a_brace(&self, i: usize) -> bol {
         let dot = &self.toks.toks[i];
         dot.kind == TokKind::Dot && self.src[dot.span.end as usize..].starts_with('{')
     }
@@ -888,7 +888,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Reads a name on a line of the header, or a path if `dotted`. Refuses a dotted name that begins `package`: that word stands only right behind `use`, where the lexer has taken it off the token.
-    fn name_in_the_header(&mut self, what: Wanted, dotted: bool) -> PResult<TokIx> {
+    fn name_in_the_header(&mut self, what: Wanted, dotted: bol) -> PResult<TokIx> {
         let mut parts = segments(self.src, self.toks.toks[self.pos].span);
         match self.peek() {
             TokKind::QName if parts.next().map(|s| s.kind) == Some(TokKind::Rw(Rw::Package)) => {
@@ -993,7 +993,7 @@ impl<'a> Parser<'a> {
         // (opener index, what its top level holds so far, `let`s awaiting their `=`)
         let mut stack: Vec<(usize, GroupScan, u32)> = vec![(open, GroupScan::default(), 0)];
         let mut i = open + 1;
-        loop {
+        lop {
             let k = self.kind(i);
             // a `do` block inside the group: what it holds is not at the group's top level. (The
             // layout pass ends it before the closer of the bracket that it was opened in.)
@@ -1143,7 +1143,7 @@ impl<'a> Parser<'a> {
             return Ok(Block { kw, items });
         }
         let of_do = self.kind(self.pos_of(kw)) == TokKind::Rw(Rw::Do);
-        loop {
+        lop {
             let start_line = self.toks.toks[self.pos].line;
             items.push(item(self)?);
             match self.peek() {
@@ -1190,7 +1190,7 @@ impl<'a> Parser<'a> {
     /// before it began.
     #[cold]
     #[inline(never)]
-    fn cannot_go_on(&self, of_do: bool, start_line: u32) -> SyntaxError {
+    fn cannot_go_on(&self, of_do: bol, start_line: u32) -> SyntaxError {
         let k = self.peek();
         // a stray token on the declaration's first line cannot be an indentation slip; on a
         // later line the likelier story is a mis-indented new declaration or continuation
@@ -1206,7 +1206,7 @@ impl<'a> Parser<'a> {
             let stray = crate::habits::way_of_a_stray(self.text(self.pos))
                 .filter(|_| !of_do && begins_with_a_name)
                 .filter(|_| self.written_so_elsewhere(self.pos).is_none())
-                .filter(|_| !looks_tight_bracket(self.text(self.pos - 1)))
+                .filter(|_| !loks_tight_bracket(self.text(self.pos - 1)))
                 .map(|_| Note::StraySign {
                     sign: found::quoted(self.text(self.pos)),
                 });
@@ -1231,7 +1231,7 @@ impl<'a> Parser<'a> {
                 in_a_do_block: of_do,
             }
         });
-        // (a bar that begins the line, and no case of a system or an `elim` whose bracket was closed too soon)
+        // (a bar that begins the line, and no case of a system or an `elim` whose bracket was closed to son)
         let a_case = (self.pos..self.toks.len())
             .take_while(|&j| self.toks.toks[j].line == line)
             .any(|j| self.kind(j) == TokKind::Rw(Rw::MapsTo));
@@ -1462,7 +1462,7 @@ impl<'a> Parser<'a> {
         let kw = self.bump();
         let level = match self.peek() {
             TokKind::Numeral(_) => self.bump(),
-            TokKind::BigNumeral => return Err(self.too_large(NumeralReadAs::APrecedenceLevel)),
+            TokKind::BigNumeral => return Err(self.to_large(NumeralReadAs::APrecedenceLevel)),
             _ => return Err(self.expected(Wanted::APrecedenceLevel)),
         };
         let mut names = Vec::new();
@@ -1545,7 +1545,7 @@ impl<'a> Parser<'a> {
 
     /// Is a signature's head next — `Name :` or `Name {ℓ̄} :` (a brace group of bare names, then
     /// the colon)?
-    fn sig_ahead(&mut self) -> PResult<bool> {
+    fn sig_ahead(&mut self) -> PResult<bol> {
         if self.kind(self.pos + 1) == TokKind::Rw(Rw::Colon) {
             return Ok(true);
         }
@@ -1557,7 +1557,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `record {}`, `record { ..` or `record { x =`, with which a clause of an operator may begin.
-    fn at_a_records_pattern(&self) -> bool {
+    fn at_a_records_pattern(&self) -> bol {
         self.at_rw(Rw::Record)
             && self.kind(self.pos + 1) == TokKind::LBrace
             && (matches!(
@@ -1566,7 +1566,7 @@ impl<'a> Parser<'a> {
             ) || self.kind(self.pos + 3) == TokKind::Rw(Rw::Eq))
     }
 
-    fn at_the_mark_instance(&self) -> bool {
+    fn at_the_mark_instance(&self) -> bol {
         self.at(TokKind::Name) && is_the_mark_instance(self.src, self.toks, self.pos)
     }
 
@@ -1589,7 +1589,7 @@ impl<'a> Parser<'a> {
     }
 
     /// At `unfolding`: whether `K =` follows.
-    fn at_a_bundle(&self) -> bool {
+    fn at_a_bundle(&self) -> bol {
         let kind = |k: usize| self.toks.toks.get(self.pos + k).map(|it| it.kind);
         (kind(1), kind(2)) == (Some(TokKind::Name), Some(TokKind::Rw(Rw::Eq)))
     }
@@ -1621,7 +1621,7 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn at_the_mark_pattern(&self) -> bool {
+    fn at_the_mark_pattern(&self) -> bol {
         is_the_mark_pattern(self.src, self.toks, self.pos)
     }
 
@@ -1889,13 +1889,13 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn a_named_block_at(&self, i: usize) -> bool {
+    fn a_named_block_at(&self, i: usize) -> bol {
         let next = self.kind(i + 2);
         (self.kind(i), self.kind(i + 1)) == (TokKind::Rw(Rw::Mod), TokKind::Name)
             && (matches!(next, TokKind::Rw(Rw::Where) | TokKind::Name) || next.opens_bracket())
     }
 
-    fn a_named_block_ahead(&self) -> bool {
+    fn a_named_block_ahead(&self) -> bol {
         let at = self.pos + usize::from(self.at_rw(Rw::Pub));
         self.a_named_block_at(at) && !self.the_files_line_at(at)
     }
@@ -1968,7 +1968,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Holds the `use` lines among the declarations since there were `from`, or the `plain` ones, to what a block may have. Whether one applies nothing.
-    fn lines_of_a_block(&mut self, from: usize, plain: bool) -> PResult<bool> {
+    fn lines_of_a_block(&mut self, from: usize, plain: bol) -> PResult<bol> {
         let mut any = false;
         for d in &mut self.cst.decls[from..] {
             if let Decl::Use(line) = d
@@ -1989,7 +1989,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether the `use` that is next may stand below the header: it applies a module, stands in a named block, begins at one, or lists items in a `mod _` block.
-    fn a_line_among_declarations(&self) -> bool {
+    fn a_line_among_declarations(&self) -> bol {
         let first =
             || antt_text::show::first_name(self.toks.text(self.src, TokIx(self.pos as u32 + 1)));
         self.at_a_line_that_applies_a_module()
@@ -1999,7 +1999,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether `mod M {ℓ̄} Γ where` begins at `i`, at the top level and with nothing indented below it: the file is its body.
-    fn the_files_line_at(&self, i: usize) -> bool {
+    fn the_files_line_at(&self, i: usize) -> bol {
         let mut open = 0usize;
         let ends = |k: &usize| {
             let kind = self.kind(*k);
@@ -2035,7 +2035,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether a line of the header is next: `use`, `from`, `mod X` or `mod X where`, perhaps after marks, or `module` and a bracket.
-    fn header_line_ahead(&self) -> bool {
+    fn header_line_ahead(&self) -> bol {
         let mut i = self.pos;
         if self.kind(i) == TokKind::Rw(Rw::Module) {
             return self.kind(i + 1).opens_bracket();
@@ -2156,7 +2156,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `use (a.b`, `use a.b t` or `from a.b t`.
-    fn at_a_line_that_applies_a_module(&self) -> bool {
+    fn at_a_line_that_applies_a_module(&self) -> bol {
         let third = self.pos + 2;
         match self.peek() {
             TokKind::Rw(Rw::From) => self.kind(third) != TokKind::Rw(Rw::Use),
@@ -2257,7 +2257,7 @@ impl<'a> Parser<'a> {
                 return Err(p.finds(p.pos, |_| Finding::StarBesideMore));
             }
             let around = under.len();
-            let name = loop {
+            let name = lop {
                 let field = match p.peek() {
                     TokKind::Numeral(n) if p.text(p.pos) == n.to_string() => p.bump(),
                     _ => p.expect_name(Wanted::AFieldOfTheRecord)?,
@@ -2297,7 +2297,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether a dot follows `path`, the token just read. A space on either side of the dot is refused.
-    fn at_a_tight_dot(&self, path: TokIx) -> PResult<bool> {
+    fn at_a_tight_dot(&self, path: TokIx) -> PResult<bol> {
         if !self.at(TokKind::Dot) {
             return Ok(false);
         }
@@ -2347,19 +2347,19 @@ impl<'a> Parser<'a> {
 
     /// Adds a note to `e`, an error in the pattern that began at token `start`, if a reserved word in
     /// it may have been meant as a name: the word where reading stopped (`f as bs = as`), or the one
-    /// that took the names and `_` before a sign that ends a pattern for its arguments (`f com W = W`).
+    /// that tok the names and `_` before a sign that ends a pattern for its arguments (`f com W = W`).
     /// Never `let`, `λ`, `where`, `Type`, `𝕀`, `𝔽` (far more often themselves). Not where `e` shows the escape already or calls the word a part of a name.
     fn noting_a_reserved_word(&self, start: usize, mut e: SyntaxError) -> SyntaxError {
         let ended = matches!(
             self.peek(),
             TokKind::Rw(Rw::Eq | Rw::MapsTo) | TokKind::RParen | TokKind::Comma
         );
-        let took_the_names = (start..self.pos)
+        let tok_the_names = (start..self.pos)
             .rev()
             .find(|&i| !matches!(self.kind(i), TokKind::Name | TokKind::Rw(Rw::Underscore)))
             .filter(|_| ended);
         let word =
-            (Some(self.pos).into_iter().chain(took_the_names)).find_map(|i| match self.kind(i) {
+            (Some(self.pos).into_iter().chain(tok_the_names)).find_map(|i| match self.kind(i) {
                 TokKind::Rw(
                     Rw::Let | Rw::Unfold | Rw::Lambda | Rw::Where | Rw::Type | Rw::I | Rw::F,
                 ) => None,
@@ -2389,7 +2389,7 @@ impl<'a> Parser<'a> {
         }
         let mut i = self.pos + 1;
         let mut bad = None;
-        loop {
+        lop {
             match self.kind(i) {
                 TokKind::Name | TokKind::Rw(Rw::Underscore) => {}
                 // `let` and `λ` head binding forms of their own inside the parentheses — `(let x
@@ -2408,7 +2408,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `( Name+ :` — the start of a typed binder (names may be `_`).
-    fn typed_binder_ahead(&self) -> bool {
+    fn typed_binder_ahead(&self) -> bol {
         if !self.at(TokKind::LParen) {
             return false;
         }
@@ -2422,7 +2422,7 @@ impl<'a> Parser<'a> {
     }
 
     /// `blanks`: `_` counts as a name.
-    fn binder_names(&mut self, blanks: bool) -> Vec<TokIx> {
+    fn binder_names(&mut self, blanks: bol) -> Vec<TokIx> {
         let mut names = Vec::new();
         while self.at(TokKind::Name) || (blanks && self.at_rw(Rw::Underscore)) {
             names.push(self.bump());
@@ -2492,7 +2492,7 @@ impl<'a> Parser<'a> {
         // costs that rule's frame and no other's. Inlined here, the rules shared one frame as wide as all of them need together. The jump is the compiler's choice: the nests are
         // measured.)
         if self.stack.exhausted() {
-            return self.too_deep_for();
+            return self.to_deep_for();
         }
         match self.peek() {
             TokKind::Rw(Rw::Lambda) => self.lam(),
@@ -2506,14 +2506,14 @@ impl<'a> Parser<'a> {
     #[inline(never)]
     fn pi_or_seq(&mut self) -> PResult<ExprId> {
         let mut binders = Vec::new();
-        loop {
+        lop {
             if let Some(e) = self.reserved_in_binder_group() {
                 return Err(e);
             }
             if self.typed_binder_ahead() {
                 let b = self.typed_binder()?;
                 if self.at_rw(Rw::Times) {
-                    // a Σ binder is an item: whatever preceded it must have been items too
+                    // a Σ binder is an item: whatever preceded it must have been items to
                     let Some(mut items) = cof_binders_as_items(&mut binders) else {
                         return Err(self.finds(self.pos, |_| Finding::TimesContinuesAPiTelescope));
                     };
@@ -2537,7 +2537,7 @@ impl<'a> Parser<'a> {
         }
         if !self.at_rw(Rw::Arrow) {
             // leading `[ φ ]` groups with no telescope arrow after them were items all along
-            // (`[ φ ] [ ψ ] x`); `[ φ ] → A` took the Π path above
+            // (`[ φ ] [ ψ ] x`); `[ φ ] → A` tok the Π path above
             if let Some(items) = cof_binders_as_items(&mut binders) {
                 return self.seq_then_arrow(items);
             }
@@ -2555,7 +2555,7 @@ impl<'a> Parser<'a> {
     /// Whether the `[` at hand opens a list, where a binder may stand. `[ x ]`, `[ (x) ]` and `[ x ∧ y ]` may hold a cofibration, and do in three places: behind another binder (`behind_one`);
     /// before a `→`, with nothing but bracket groups between; and as a binder's whole type, `(p : [ x ])`.
     #[inline(never)]
-    fn at_a_list(&mut self, behind_one: bool) -> PResult<bool> {
+    fn at_a_list(&mut self, behind_one: bol) -> PResult<bol> {
         let whole = self.group(self.pos)?;
         if !whole.is_a_list(self.pos) {
             return Ok(false);
@@ -2621,7 +2621,7 @@ impl<'a> Parser<'a> {
     fn lam(&mut self) -> PResult<ExprId> {
         let kw = self.bump();
         let mut binders = Vec::new();
-        loop {
+        lop {
             if let Some(b) = self.lam_binder()? {
                 binders.push(b);
                 continue;
@@ -2754,7 +2754,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether `((p , q) : A)` or `(record { … } : A)` is next: a `(`, then a tuple or a `record`'s braces, then a `:`.
-    fn annotated_pattern_ahead(&mut self) -> PResult<bool> {
+    fn annotated_pattern_ahead(&mut self) -> PResult<bol> {
         let inner = self.pos + 1;
         let after = match self.kind(inner) {
             TokKind::LParen => match self.group(inner)? {
@@ -3004,13 +3004,13 @@ impl<'a> Parser<'a> {
     }
 
     /// Is the name `←` at token `i`? It is reserved nowhere; a statement reads it as its arrow.
-    fn arrow_at(&self, i: usize) -> bool {
+    fn arrow_at(&self, i: usize) -> bol {
         self.kind(i) == TokKind::Name && self.text(i) == "←"
     }
 
     /// The error for the `;` at token `i` of a `do` block, which on one side (`after` it, or before
     /// it) does not meet a statement.
-    fn lone_semi(&self, i: usize, after: bool) -> SyntaxError {
+    fn lone_semi(&self, i: usize, after: bol) -> SyntaxError {
         let beside = if after { i + 1 } else { i - 1 };
         // (then the statement is there, on another line, and that line has parted the two)
         let beside_a_new_line = self.kind(beside) == TokKind::VSep;
@@ -3112,11 +3112,11 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    fn item_start(&self) -> bool {
+    fn item_start(&self) -> bol {
         self.item_start_at(self.pos)
     }
 
-    fn item_start_at(&self, i: usize) -> bool {
+    fn item_start_at(&self, i: usize) -> bol {
         matches!(
             self.kind(i),
             TokKind::Name
@@ -3153,7 +3153,7 @@ impl<'a> Parser<'a> {
 
     /// Is a `λ`, a `let`, an `unfold` or a `do` next? After the items of a term's sequence, or where a keyword
     /// form's last argument stands, it needs no parentheses. It reaches as far right as it can; a `do`, to the end of its block.
-    fn at_tail(&self) -> bool {
+    fn at_tail(&self) -> bol {
         matches!(
             self.peek(),
             TokKind::Rw(Rw::Lambda | Rw::Let | Rw::Unfold | Rw::Do)
@@ -3180,7 +3180,7 @@ impl<'a> Parser<'a> {
     /// larger frames there mean that less deeply nested text runs out of stack.)
     #[inline(never)]
     fn tail(&mut self, items: &mut Vec<Item>) -> PResult<()> {
-        loop {
+        lop {
             let e = self.expr()?;
             items.push(Item::Tail(e));
             self.tail_end = self.pos;
@@ -3192,7 +3192,7 @@ impl<'a> Parser<'a> {
 
     /// If `e` is a `do` block that a line further left has ended, and a name begins that line: reads the items from there on. Whether a tail follows them.
     #[inline(never)]
-    fn goes_on_behind(&mut self, e: ExprId, items: &mut Vec<Item>) -> PResult<bool> {
+    fn goes_on_behind(&mut self, e: ExprId, items: &mut Vec<Item>) -> PResult<bol> {
         let a_name = self.at(TokKind::Name) && !self.arrow_at(self.pos + 1);
         if !(a_name && matches!(self.cst.expr(e), Expr::Do(_))) {
             return Ok(false);
@@ -3238,7 +3238,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn at_a_projection(&self) -> bool {
+    fn at_a_projection(&self) -> bol {
         matches!(self.peek(), TokKind::ProjName | TokKind::ProjNum(_))
     }
 
@@ -3246,7 +3246,7 @@ impl<'a> Parser<'a> {
     /// which then ends the sequence that the form stands in. So `ends` says whether
     /// the form itself stands last there: not if it is an earlier argument of another form.
     #[inline(never)]
-    fn last_atom(&mut self, ends: bool) -> PResult<ExprId> {
+    fn last_atom(&mut self, ends: bol) -> PResult<ExprId> {
         if !self.at_tail() {
             return self.atom_that(ends);
         }
@@ -3281,7 +3281,7 @@ impl<'a> Parser<'a> {
 
     /// [`Self::atom`]; `ends`: nothing of the form that takes it, or of a form around that, comes
     /// after it.
-    fn atom_that(&mut self, ends: bool) -> PResult<ExprId> {
+    fn atom_that(&mut self, ends: bol) -> PResult<ExprId> {
         if !self.item_start() {
             return Err(self.expected(Wanted::AnAtomicExpression));
         }
@@ -3323,7 +3323,7 @@ impl<'a> Parser<'a> {
 
     /// One item. `ends`: it may be the last of its sequence, so that a keyword form may end in a
     /// `λ` ([`Self::last_atom`]).
-    fn item(&mut self, ends: bool) -> PResult<Item> {
+    fn item(&mut self, ends: bol) -> PResult<Item> {
         self.probe()?;
         Ok(match self.peek() {
             TokKind::Name => Item::Name(self.bump()),
@@ -3724,7 +3724,7 @@ impl<'a> Parser<'a> {
 
     /// Right behind `elim`: whether a `[` is next that opens the cases. A list is the scrutinee if motives or cases follow.
     #[inline(never)]
-    fn at_the_cases(&mut self) -> PResult<bool> {
+    fn at_the_cases(&mut self) -> PResult<bol> {
         if !self.at_rw(Rw::LBrack) {
             return Ok(false);
         }
@@ -3735,7 +3735,7 @@ impl<'a> Parser<'a> {
 
     /// The name `[]` standing where a case list should begin (nothing item-like after it): the
     /// user meant the empty list `[ ]`.
-    fn at_bare_brackets_name(&self) -> bool {
+    fn at_bare_brackets_name(&self) -> bol {
         // (in `elim [] …` the name is the scrutinee if motives or cases follow)
         let next = self.pos + 1;
         self.at_name_text("[]")
@@ -3758,12 +3758,12 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn is_a_sign(&self, i: usize) -> bool {
+    fn is_a_sign(&self, i: usize) -> bol {
         self.kind(i) == TokKind::Name && matches!(self.text(i), "∧" | "∨")
     }
 
     /// Whether the tokens from `from` up to `to` are a cofibration's.
-    fn reads_as_a_face(&mut self, from: usize, to: usize) -> PResult<bool> {
+    fn reads_as_a_face(&mut self, from: usize, to: usize) -> PResult<bol> {
         // (a refusal is dear, and a nest of lists would make one at each level)
         if (from..to).any(|i| self.kind(i) == TokKind::Rw(Rw::LBrack)) {
             return Ok(false);
@@ -3778,7 +3778,7 @@ impl<'a> Parser<'a> {
     }
 
     /// Whether `∀ i.`, by whatever name, begins at token `i`.
-    fn binds_a_dimension(&self, i: usize) -> bool {
+    fn binds_a_dimension(&self, i: usize) -> bol {
         matches!(self.kind(i), TokKind::Name | TokKind::QName)
             && [self.kind(i + 1), self.kind(i + 2)] == [TokKind::Name, TokKind::Dot]
     }
@@ -3856,7 +3856,7 @@ impl<'a> Parser<'a> {
             let op = self.bump();
             let n = match self.peek() {
                 TokKind::Numeral(_) => self.bump(),
-                TokKind::BigNumeral => return Err(self.too_large(NumeralReadAs::AUniverseLevel)),
+                TokKind::BigNumeral => return Err(self.to_large(NumeralReadAs::AUniverseLevel)),
                 _ => return Err(self.expected(Wanted::ANumeralAfterPlusInALevel)),
             };
             l = Level::Plus(Box::new(l), op, n);
@@ -3868,7 +3868,7 @@ impl<'a> Parser<'a> {
         self.probe()?;
         match self.peek() {
             TokKind::Numeral(_) => Ok(Level::Num(self.bump())),
-            TokKind::BigNumeral => Err(self.too_large(NumeralReadAs::AUniverseLevel)),
+            TokKind::BigNumeral => Err(self.to_large(NumeralReadAs::AUniverseLevel)),
             TokKind::Name if !self.at_name_text("+") && !self.at_name_text("⊔") => {
                 Ok(Level::Var(self.bump()))
             }

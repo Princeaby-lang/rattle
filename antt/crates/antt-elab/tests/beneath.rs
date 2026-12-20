@@ -4,7 +4,7 @@
 //! Functions that the elaborator calls when it is already deep in a term. It checks the stack
 //! budget (`probe_stack`) at each level, so it may have used all but `StackBudget::MARGIN` when it
 //! calls something else: the clause compiler for an `elim`, `arg_term` for a recursive call's
-//! arguments, the taking apart of a tuple pattern, a copy, a drop. Each of those must be a loop or
+//! arguments, the taking apart of a tuple pattern, a copy, a drop. Each of those must be a lop or
 //! check the budget itself.
 //!
 //! Each text ends in a declaration `f` whose body is `inner` under `n` levels:
@@ -84,7 +84,7 @@ fn a_case_after_one_that_cannot_be_stated(n: usize, m: usize) -> String {
     let (big, body) = (tower("N × X"), beneath(n, &cases));
     format!("{NAT}{big}{data}abbrev f : B → N\nf x = {body}\n")
 }
-fn a_case_with_an_argument_too_many(n: usize, m: usize) -> String {
+fn a_case_with_an_argument_to_many(n: usize, m: usize) -> String {
     let body = beneath(
         n,
         &format!("elim x [ mk2 a b {} ↦ zero ]", right(m, "_", ",", "_")),
@@ -208,7 +208,7 @@ fn a_composition_at_functions_in_domains(n: usize, m: usize) -> String {
 /// `f`'s status (`None`: a pass before elaboration, the lexer, the layout, the parser or the scope
 /// checker, stopped the file), and whether it was refused at the stack limit, on a thread with
 /// `stack` bytes.
-fn check(text: String, steps: u64, stack: usize) -> (Option<Status>, bool) {
+fn check(text: String, steps: u64, stack: usize) -> (Option<Status>, bol) {
     std::thread::Builder::new()
         .stack_size(stack)
         .spawn(move || {
@@ -290,7 +290,7 @@ beneath_the_descent! {
     equations_irrefutable: a_case_of_pairs, 30_000, Admitted, DEFAULT, STACK;
     equations_collect_pat: a_case_that_is_not_flat, 30_000, Admitted, DEFAULT, STACK;
     problem_constrain: a_case_after_one_that_cannot_be_stated, 30_000, Rejected, DEFAULT, STACK;
-    problem_inner_span: a_case_with_an_argument_too_many, 30_000, Rejected, DEFAULT, STACK;
+    problem_inner_span: a_case_with_an_argument_to_many, 30_000, Rejected, DEFAULT, STACK;
     problem_binders_of: a_case_whose_body_discharges, 30_000, Admitted, DEFAULT, STACK;
     split_hazard_in: a_case_of_constructors, 30_000, Rejected, DEFAULT, STACK;
     lower_arg_term: a_recursive_calls_argument, 30_000, Admitted, DEFAULT, STACK;

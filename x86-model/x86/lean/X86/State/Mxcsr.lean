@@ -15,7 +15,7 @@ inductive FloatException
   | invalid | denormal | zeroDivide | overflow | underflow | inexact
   deriving DecidableEq, Hashable
 
-abbrev FloatExceptions := Table FloatException Bool
+abbrev FloatExceptions := Table FloatException Bol
 
 abbrev FloatException.all : List FloatException :=
   [invalid, denormal, zeroDivide, overflow, underflow, inexact]
@@ -46,9 +46,9 @@ def RoundMode.ofBits (x : Bits 2) : RoundMode := [nearest, down, up].getD x.toNa
 structure Mxcsr where
   (raised masked : FloatExceptions)
   mode : RoundMode
-  (denormalsAreZero flushToZero : Bool)
+  (denormalsAreZero flushToZero : Bol)
   /-- SSE arithmetic accepts misaligned operands. APM 1 4.3.2. -/
-  allowsMisaligned : Bool
+  allowsMisaligned : Bol
 
 def Mxcsr.toBits (m : Mxcsr) : Bits 32 :=
   let switches :=
@@ -74,7 +74,7 @@ def Mxcsr.initial : Mxcsr :=
 def Mxcsr.flushing : Mxcsr := { Mxcsr.initial with denormalsAreZero := true, flushToZero := true }
 
 /-- Raised by the operands, before anything is rounded. -/
-def FloatException.isEarly (e : FloatException) : Bool :=
+def FloatException.isEarly (e : FloatException) : Bol :=
   [FloatException.invalid, .denormal, .zeroDivide].contains e
 
 end X86

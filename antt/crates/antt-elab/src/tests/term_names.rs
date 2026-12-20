@@ -46,8 +46,8 @@ fn says(term: &str, bound: &[&str], mentioned: &str) {
             });
             let kind = match m.kind {
                 MentionKind::Name => "",
-                MentionKind::Path { rooted: false } => ":path",
-                MentionKind::Path { rooted: true } => ":rooted",
+                MentionKind::Path { roted: false } => ":path",
+                MentionKind::Path { roted: true } => ":roted",
                 MentionKind::Level => ":level",
             };
             format!("{}{binder}{kind}", m.name)
@@ -123,7 +123,7 @@ fn each_form_binds_as_far_as_it_reaches() {
     );
     says("coe r s (i. i) i", &["i|. i"], "r s i^0 i");
     says("hcom r s a [ φ ↦ j. j ]", &["j|. j"], "r s a φ j^0");
-    // a formula by itself, a proof's type, a system that stands first
+    // a formula by itself, a prof's type, a system that stands first
     says(
         "λ i. f (i = 0) [ ∀ j. j = i ] [ i = 1 ↦ i ]",
         &["i|. f (i = 0) [ ∀ j. j = i ] [ i = 1 ↦ i ]", "j|. j = i"],
@@ -241,7 +241,7 @@ fn what_a_mention_is() {
             "p| A. p.fst A.b.c package.A.b q.0",
             "A|. p.fst A.b.c package.A.b q.0",
         ],
-        "p.fst^0:path A.b.c^1:path A.b:rooted q.0:path",
+        "p.fst^0:path A.b.c^1:path A.b:roted q.0:path",
     );
     says("λ «in». «in» «λ».x", &["in|. «in» «λ».x"], "in^0 λ.x:path");
     says(
@@ -283,10 +283,10 @@ fn a_long_telescope_costs_its_length() {
         (200_000, 200_001)
     );
     // (with a walk over the binders in scope at each `A`, 20,000,000,000 comparisons)
-    let took = watch.elapsed();
+    let tok = watch.elapsed();
     assert!(
-        took < std::time::Duration::from_secs(5),
-        "[needs a calm machine] {took:?}"
+        tok < std::time::Duration::from_secs(5),
+        "[needs a calm machine] {tok:?}"
     );
 }
 
@@ -356,7 +356,7 @@ fn resolutions(src: &str) -> Vec<Resolution> {
     super::with_large_stack(move |stack| {
         let texts = TEXTS.map(|(name, text)| (name.to_string(), text.to_string()));
         let behind = super::plugin::behind(texts.into_iter().collect());
-        let mut resolve = WithPlugins::new(behind, both()).expect("each root is a library");
+        let mut resolve = WithPlugins::new(behind, both()).expect("each rot is a library");
         let opts = CheckOptions {
             record_info: true,
             ..CheckOptions::on(stack)
@@ -379,7 +379,7 @@ fn resolutions(src: &str) -> Vec<Resolution> {
 fn the_walk_and_the_scope_checker_agree() {
     let mut src = format!("{HEADER}{DEFINITIONS}");
     let terms = (TERMS.iter().map(|t| (*t, true))).chain(BY_RULES_OF_THEIR_OWN.map(|t| (t, false)));
-    let terms: Vec<(Span, bool)> = terms
+    let terms: Vec<(Span, bol)> = terms
         .enumerate()
         .map(|(k, (term, by_scopes))| {
             src += &format!("t{k} {{ℓ}} : ℕ\nt{k} = ");
@@ -469,8 +469,8 @@ fn the_walk_and_the_scope_checker_agree() {
         for m in found.mentioned.iter().filter(|_| by_scopes) {
             let mut around = (found.bound.iter())
                 .filter(|b| binds(b.at) && b.name == m.head() && b.scope.covers(m.at));
-            let rooted = m.kind == MentionKind::Path { rooted: true };
-            let innermost = around.next_back().map(|b| b.at).filter(|_| !rooted);
+            let roted = m.kind == MentionKind::Path { roted: true };
+            let innermost = around.next_back().map(|b| b.at).filter(|_| !roted);
             assert_eq!(binder(m), innermost, "{term}: `{}` by the scopes", m.name);
         }
     }
@@ -515,7 +515,7 @@ fn a_term_nested_deeper_than_the_stack_is_refused() {
             Guests::new(&guests, stack),
         )
     })
-    .expect_err("too deep");
+    .expect_err("to deep");
     assert!(
         refused.message.finding().starts_with("deep nesting"),
         "{refused:?}"
@@ -621,7 +621,7 @@ fn a_host_is_given_a_term_as_it_is_read() {
 }
 
 /// Whether the declaration among `decls` that `at` stands in begins, after its marks, with the word `first`.
-fn on_a_line_of(first: &str, decls: &[Span], at: Span, src: &str) -> bool {
+fn on_a_line_of(first: &str, decls: &[Span], at: Span, src: &str) -> bol {
     let marks = ["pub", "unfoldable"];
     (decls.iter().find(|d| d.covers(at))).is_some_and(|d| {
         let mut words = d.text(src).split_whitespace();
@@ -629,8 +629,8 @@ fn on_a_line_of(first: &str, decls: &[Span], at: Span, src: &str) -> bool {
     })
 }
 
-/// Whether that declaration is an import. A clause may begin with the name `from` too.
-fn on_an_import_line(decls: &[Span], at: Span, src: &str) -> bool {
+/// Whether that declaration is an import. A clause may begin with the name `from` to.
+fn on_an_import_line(decls: &[Span], at: Span, src: &str) -> bol {
     let uses = |d: &Span| d.covers(at) && d.text(src).split_whitespace().any(|w| w == "use");
     on_a_line_of("use", decls, at, src)
         || (on_a_line_of("from", decls, at, src) && decls.iter().any(uses))
@@ -640,7 +640,7 @@ fn on_an_import_line(decls: &[Span], at: Span, src: &str) -> bool {
 /// scope checker's table has a binding row for; each mention's binder is the site of its row, where that lies in the file; what is
 /// free has its site elsewhere; and the scopes alone give each mention's binder.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn the_walk_of_a_file_and_the_scope_checker_agree() {
     use crate::plugin::{BoundKind, names_in_file};
     super::with_large_stack(|stack| {
@@ -776,8 +776,8 @@ fn the_walk_of_a_file_and_the_scope_checker_agree() {
                 }
             }
             for m in &found.names.mentioned {
-                let rooted = m.kind == MentionKind::Path { rooted: true };
-                let by_rules_of_its_own = rooted || m.name == "◌>>=◌" || m.name == "◌>>◌";
+                let roted = m.kind == MentionKind::Path { roted: true };
+                let by_rules_of_its_own = roted || m.name == "◌>>=◌" || m.name == "◌>>◌";
                 if !by_rules_of_its_own && means(m) != by_the_scopes(m) {
                     say(format!(
                         "`{}` at {}: {:?}, and by the scopes {:?}",
@@ -831,7 +831,7 @@ fn held_against_the_table(may: &TermNames, driven: &super::entry::Driven) -> Vec
     let binding = (driven.resolved.iter())
         .filter(|r| matches!(r.kind, ResKind::Local(_)) && r.occurrence == r.site.span);
     let binds: BTreeSet<Span> = binding.map(|r| r.occurrence).collect();
-    let listed = |by: &dyn Fn(BoundBy) -> bool| -> BTreeSet<Span> {
+    let listed = |by: &dyn Fn(BoundBy) -> bol| -> BTreeSet<Span> {
         (driven.bound.iter().filter(|v| by(v.by)).map(|v| v.at)).collect()
     };
     let matched = (may.bound.iter().filter(|b| b.in_pattern).map(|b| b.at))

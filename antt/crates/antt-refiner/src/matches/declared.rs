@@ -217,7 +217,7 @@ impl<'h> Judge<'_, '_, 'h> {
     fn congruence(&mut self, c: ConId) -> Ask<DefId> {
         let (con, sort) = (self.el.m.con_ref(c), self.con_decl(c).sort);
         let data = self.el.m.outer_id(con.data.0).1;
-        let row = self.el.looks.derived(antt_tree::ids::Sort { data, sort });
+        let row = self.el.loks.derived(antt_tree::ids::Sort { data, sort });
         match row.and_then(|row| row.ap.iter().find(|it| it.0 == con.at)) {
             Some(it) => Ok(self.el.m.def_id(it.1)),
             None => self.stop(antt_matches::stop::Stopped::rests_on(
@@ -241,9 +241,9 @@ impl<'h> Judge<'_, '_, 'h> {
             let (info, mut nth) = (self.con_info(con), 0..);
             let row = self
                 .el
-                .looks
+                .loks
                 .row_of(Kernel::Con(antt_tree::ids::Con { data: wire, con: k }));
-            let row = row.map(|it| &self.el.looks.row(it).telescope);
+            let row = row.map(|it| &self.el.loks.row(it).telescope);
             let each = |k: usize| FieldDecl {
                 recursive: info.recs[k].as_ref().map(|it| Recursive {
                     nth: nth.next().expect("a number"),
@@ -267,8 +267,8 @@ impl<'h> Judge<'_, '_, 'h> {
         let indices = &data.sorts[s.1 as usize].indices;
         let paths = data.cons.iter().any(|c| c.dims > 0);
         let closed = |by| Open::ClosedByShape(by);
-        let (looks, sort) = (self.el.looks, s.1);
-        let row = looks.derived(antt_tree::ids::Sort { data: wire, sort });
+        let (loks, sort) = (self.el.loks, s.1);
+        let row = loks.derived(antt_tree::ids::Sort { data: wire, sort });
         let bare = row.is_some_and(|it| it.rec.is_none());
         let made = Rc::new(Declared {
             path_constructors: cons.iter().any(|c| c.dims > 0),
@@ -299,7 +299,7 @@ impl<'h> Judge<'_, '_, 'h> {
     }
 
     /// What the target's places hold at generic parameters and fields (matches 3.6). `full`: also where no field is named.
-    pub fn places_of(&mut self, c: ConId, full: bool) -> Ask<Vec<Place<K>>> {
+    pub fn places_of(&mut self, c: ConId, full: bol) -> Ask<Vec<Place<K>>> {
         let (data, info) = (self.el.m.data(self.el.m.con_ref(c).data), self.con_info(c));
         if info.target.is_empty() {
             return Ok(Vec::new());
@@ -324,7 +324,7 @@ impl<'h> Judge<'_, '_, 'h> {
         })
     }
 
-    fn target_place(&mut self, e: Typed<V>, fields: &[Val], full: bool) -> Ask<Place<K>> {
+    fn target_place(&mut self, e: Typed<V>, fields: &[Val], full: bol) -> Ask<Place<K>> {
         self.el.m.meter.probe();
         self.takes_steps(A_PLACE);
         self.holds(4 * size_of::<Place<K>>());
@@ -387,10 +387,10 @@ impl<'h> Judge<'_, '_, 'h> {
     }
 
     pub fn may_be_written(&mut self, r: RecId, k: usize) -> MayWrite {
-        let (looks, wire) = (self.el.looks, self.el.m.outer_id(r.0).1);
+        let (loks, wire) = (self.el.loks, self.el.m.outer_id(r.0).1);
         let before = self.el.m.record(r).params.len() + 1;
         let implicit = |f| {
-            looks
+            loks
                 .row(f)
                 .telescope
                 .iter()
@@ -398,8 +398,8 @@ impl<'h> Judge<'_, '_, 'h> {
                 .any(Option::is_some)
         };
         match () {
-            _ if looks.field_is_hidden(wire, k as u32) => MayWrite::Nothing,
-            _ if looks.field(wire, k as u32).is_some_and(implicit) => MayWrite::ABlank,
+            _ if loks.field_is_hidden(wire, k as u32) => MayWrite::Nothing,
+            _ if loks.field(wire, k as u32).is_some_and(implicit) => MayWrite::ABlank,
             _ => MayWrite::APattern,
         }
     }

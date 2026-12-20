@@ -16,7 +16,7 @@ from Rattle.x64_refinement.specs.Internal.Frame use
     tables_home
 from Rattle.x64_refinement.specs.Internal.Instance use IsInstance, KnowsScopes
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanes use has_lane_spare
-from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRoom
+from Rattle.x64_refinement.specs.Internal.Prologue use AllocateIfOpen, ReserveRom
 from Rattle.x64_refinement.specs.Internal.Shapes use AreSound
 from Rattle.x64_refinement.specs.Internal.Witness use
     AllocateFrom, FitsScope, LeaveScope, SaveForScope, flat_terms, given_term, given_terms,
@@ -29,7 +29,7 @@ from Rattle.x64_refinement.specs.Lemmas.Changes use
 from Rattle.x64_refinement.specs.Lemmas.Control.Exits use HasSaved
 from Rattle.x64_refinement.specs.Lemmas.Control.Inner use
     Allocated, IsInner, goes_in, has_more_locals, local_count, new_home, one_more_buffer,
-    room_is_private, room_order, same_layout, same_typing, with_places
+    rom_is_private, rom_order, same_layout, same_typing, with_places
 from Rattle.x64_refinement.specs.Lemmas.Control.Scopes use
     CanWiden, can_deepen, is_added, pinning, stays_pinned, with_pins, without_pins
 from Rattle.x64_refinement.specs.Lemmas.Control.Stages use Stage, base_of, restaged
@@ -37,30 +37,30 @@ from Rattle.x64_refinement.specs.Lemmas.Control.Storage use aiming
 from Rattle.x64_refinement.specs.Lemmas.Control.WithStorage use at_depth
 from Rattle.x64_refinement.specs.Lemmas.Copies use by_when
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
-    IsFrame, IsScratch, Kept, Ready, Scope, home_address, is_open, kept, room_size
+    IsFrame, IsScratch, Kept, Ready, Scope, home_address, is_open, kept, rom_size
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Allocating use run_allocate
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Opening use
     read_private, stored_or_same, write_private
 from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use ◌&◌
-from Rattle.x64_refinement.specs.Lemmas.Prologue.Sizes use no_buffer, room_cases
+from Rattle.x64_refinement.specs.Lemmas.Prologue.Sizes use no_buffer, rom_cases
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use HasOwnTable, reads_at, run_load_known
 from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use only_scratch
 from Rattle.x64_refinement.specs.Lemmas.Tables.Terms use
     HasForm, HasParts, StartsWith, added_last, in_which, keeps_earlier, keeps_parts, keeps_type,
-    length-add_terms, same_lookup, term_has_form, term_has_parts
+    length-add_terms, same_lokup, term_has_form, term_has_parts
 from RattleDenotation.Context use Context, has_type, type_layout
 from RattleDenotation.Denotation use can_enter, can_start, only_first, with_terms
 from RattleDenotation.Expressions use Locals
 from RattleFunction.Agreement use IsWellFormed
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Body, Local, Term, TermIndex, Ty, local_types
-from RattleLanguage.Types use Concrete, lookup, part_of
+from RattleLanguage.Types use Concrete, lokup, part_of
 from RattleLanguage.Value use Value, fits
 from RattleLists.Elements use still_at
 from RattleMachine.Thread use Computation
 from native.List use get_elem?, length, length-append
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -151,7 +151,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
 
   inner_has_form : (index : ℕ) (inner : Term) (ty : Concrete)
       → get_elem? (opened_terms this.plan.f.generics terms) index ≡ some inner
-      → lookup inner_context.environment index ≡ some ty
+      → lokup inner_context.environment index ≡ some ty
       → HasForm (form_of inner) ty
   inner_has_form index inner ty is_term has_value =
       let generics = this.plan.f.generics in
@@ -173,7 +173,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
                   | inr (later, is_at, is_outer) ↦
                       this.is_part.has_form index ty later inner (rw length-given at is_at) is_outer
                         (sym (
-                            same_lookup target inner_context.environment this.environment is_longer
+                            same_lokup target inner_context.environment this.environment is_longer
                               index
                               (omega only (is_at, this.is_part.has_length,
                                 length-given generics.parameter_count,
@@ -185,7 +185,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
 
   inner_has_parts : (index : ℕ) (inner : Term) (ty : Concrete)
       → get_elem? (opened_terms this.plan.f.generics terms) index ≡ some inner
-      → lookup inner_context.environment index ≡ some ty
+      → lokup inner_context.environment index ≡ some ty
       → HasParts (the_declarations this).target inner_context.environment inner ty
   inner_has_parts index inner ty is_term has_value =
       let generics = this.plan.f.generics in
@@ -212,7 +212,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
                         (this.is_part.has_parts index ty later inner (rw length-given at is_at)
                           is_outer
                           (sym (
-                              same_lookup target inner_context.environment this.environment
+                              same_lokup target inner_context.environment this.environment
                                 is_longer index
                                 (omega only (is_at, this.is_part.has_length,
                                   length-given generics.parameter_count,
@@ -238,11 +238,11 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
             terms);
       has_form = λ term ty index inner is_at is_term has_value.
           inner_has_form index inner ty is_term (
-            ap (lookup inner_context.environment) {x = index} {y = term} (omega only is_at)
+            ap (lokup inner_context.environment) {x = index} {y = term} (omega only is_at)
             ∙ has_value);
       has_parts = λ term ty index inner is_at is_term has_value.
           inner_has_parts index inner ty is_term (
-            ap (lookup inner_context.environment) {x = index} {y = term} (omega only is_at)
+            ap (lokup inner_context.environment) {x = index} {y = term} (omega only is_at)
             ∙ has_value);
       has_pointer = found.has_pointer;
       has_result = λ whole context value is_whole has_context is_typed.
@@ -291,7 +291,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
       same_elided = refl;
       same_result = refl;
       same_signature = refl;
-      fits = (refl, refl, fits.has_room);
+      fits = (refl, refl, fits.has_rom);
       extends = is_longer;
       was_started = was_started;
       has_started =
@@ -304,7 +304,7 @@ mod _ {linked : Linked} (this : Activation linked) (own : Plan) (terms : List Te
       keeps_spares = keeps_spares;
       were_closed = were_closed;
       are_closed = fits.spares_are_closed;
-      keeps_rooms = fits.keeps_rooms;
+      keeps_roms = fits.keeps_roms;
     }
 
 -- ## Saving and restoring
@@ -519,17 +519,17 @@ mod _ (at : Placement) {this : Activation at.image} {stage : Stage (base_of this
       → load 8 (frame_base this - 8) s.bytes ≡ table
       → HasOwnTable (restaged this stage) h s
   inner_table s well_formed has_rbp has_table = record {
-    has_rbp = omega only (has_rbp, room_order it frame);
+    has_rbp = omega only (has_rbp, rom_order it frame);
     can_read = read_private (restaged this stage) h _ 8 λ a inside.
-        room_is_private it frame well_formed a (omega only (inside, room_order it frame));
+        rom_is_private it frame well_formed a (omega only (inside, rom_order it frame));
     has_started = it.has_started;
     spares_are_closed = it.are_closed;
     is_instance = λ _. rw has_table is_instance;
   }
 
-  run_room : (local : Local) (term : TermIndex) (from to : ℕ) (s : Core)
+  run_rom : (local : Local) (term : TermIndex) (from to : ℕ) (s : Core)
       → local_repr stage.plan local ≡ open_repr term
-      → ReserveRoom stage.plan (open_repr term) local at from to
+      → ReserveRom stage.plan (open_repr term) local at from to
       → HasOwnTable (restaged this stage) h s
       → (s.register Rsp % 16 ≡ 0)
         × (s.register Rsp < 2 ^ 47)
@@ -537,25 +537,25 @@ mod _ (at : Placement) {this : Activation at.image} {stage : Stage (base_of this
         × (stack_limit this ≤ s.register Rsp)
       → ((rsp : ℕ) (t : Core)
           → (stack_limit this ≤ rsp)
-            × (rsp + room_size (restaged this stage) local ≤ s.register Rsp)
+            × (rsp + rom_size (restaged this stage) local ≤ s.register Rsp)
             × (rsp % 16 ≡ 0)
           → kept t ≡ record (kept s) { rsp = rsp }
           → At aim tree h to t)
       → At aim tree h from s
-  run_room local term from to s is code own limits rest =
-      let cases = room_cases (restaged this stage) local in
+  run_rom local term from to s is code own limits rest =
+      let cases = rom_cases (restaged this stage) local in
       by_when (has_lane_spare stage.plan local) _ at from to code
         (λ lacks is_empty.
-          let is_none : room_size (restaged this stage) local ≡ 0 = grind_qf only (cases, lacks) in
+          let is_none : rom_size (restaged this stage) local ≡ 0 = grind_qf only (cases, lacks) in
           at_address is_empty (rest (s.register Rsp) s (omega only (limits, is_none)) refl))
         λ _ allocates.
           run_allocate at to local term allocates own is (limits.0, limits.1, limits.2) may_stop
-            λ rsp t has_room same _. rest rsp t (omega only (has_room, cases, limits)) same
+            λ rsp t has_rom same _. rest rsp t (omega only (has_rom, cases, limits)) same
 
   run_one_buffer : (local : Local) (repr : Repr) (from to : ℕ) (s : Core)
       → local_count this ≤ local
       → local_repr stage.plan local ≡ repr
-      → (AllocateIfOpen stage.plan repr local ▹ ReserveRoom stage.plan repr local) at from to
+      → (AllocateIfOpen stage.plan repr local ▹ ReserveRom stage.plan repr local) at from to
       → Allocated stage outer old table local (kept s)
       → ((t : Core) → Allocated stage outer old table (suc local) (kept t) → At aim tree h to t)
       → At aim tree h from s
@@ -563,7 +563,7 @@ mod _ (at : Placement) {this : Activation at.image} {stage : Stage (base_of this
       assuming λ well_formed words.
         let inner = restaged this stage in
         let limits =
-          room_order it frame
+          rom_order it frame
           & new_home it frame local is_new
           & so_far.has_registers
           & ap home_size is in
@@ -571,7 +571,7 @@ mod _ (at : Placement) {this : Activation at.image} {stage : Stage (base_of this
         run_allocate at code.first.middle local term code.first.first
           (inner_table s well_formed so_far.has_registers.3 so_far.has_table) is
           (omega only limits, omega only limits, has_limit) may_stop
-          λ start t has_room same _. assuming λ _ later_words.
+          λ start t has_rom same _. assuming λ _ later_words.
             let same_bytes = ap (λ (k : Kept). k.bytes) same in
             let has_rsp = ap (λ (k : Kept). k.rsp) same in
             let has_rbp = ap (λ (k : Kept). k.rbp) same ∙ so_far.has_registers.3 in
@@ -584,28 +584,28 @@ mod _ (at : Placement) {this : Activation at.image} {stage : Stage (base_of this
             let writes = stored_or_same 8 own_home (t.register Rsp) t.bytes in
             go code.first.rest tt
               (write_private inner h _ 8 λ a inside.
-                room_is_private it frame well_formed a (omega only (limits, is_home, inside)))
+                rom_is_private it frame well_formed a (omega only (limits, is_home, inside)))
               refl
               (at_core (ap (λ a. set_bytes 8 a (t.register Rsp) t) (sym is_home)) (
-                run_room local term code.middle to u is code.rest
+                run_rom local term code.middle to u is code.rest
                   (inner_table u well_formed has_rbp (
                     same_word _ t.bytes u.bytes (λ a inside. omega only (writes a, inside, limits))
                     ∙ ap (load 8 (frame_base this - 8)) same_bytes
                     ∙ so_far.has_table))
-                  (omega only (has_rsp, has_room, limits), omega only (has_rsp, has_room, limits),
-                    cc only (others, has_limit), omega only (has_rsp, has_room))
+                  (omega only (has_rsp, has_rom, limits), omega only (has_rsp, has_rom, limits),
+                    cc only (others, has_limit), omega only (has_rsp, has_rom))
                   λ rsp last has_more kept_more. rest last (
                     subst⁻¹ (Allocated stage outer old table (suc local)) kept_more (
                       one_more_buffer it frame local start _ is_new so_far
-                        (omega only (has_more, has_rsp, has_rbp, has_room, limits)) others
+                        (omega only (has_more, has_rsp, has_rbp, has_rom, limits)) others
                         (λ a.
                           omega only (writes a, ap (λ (bytes : ℕ → ℕ). bytes a) same_bytes, limits))
                         λ _. omega only (load-stored 8 own_home (t.register Rsp) t.bytes, has_rsp,
-                          has_room, limits)))))
+                          has_rom, limits)))))
   run_one_buffer local repr _ _ s is_new is code so_far rest = at_address (code.rest ∙ code.first) (
       rest s (
         one_more_buffer it frame local (s.register Rsp) _ is_new so_far
-          (omega only (so_far.has_registers, room_cases (restaged this stage) local,
+          (omega only (so_far.has_registers, rom_cases (restaged this stage) local,
             no_buffer (restaged this stage) local repr is refl))
           refl (λ _. inl refl) λ is_buffer. absurd (cc only (is_buffer, ap is_open is))))
 
@@ -650,14 +650,14 @@ run_open at {this} {stage} {variables} it aim tree h {outer} {scope} {old_table}
     assuming λ well_formed words.
       let table = s.register Rax in
       let limits =
-        room_order it ready.frame
+        rom_order it ready.frame
         & ready.has_rsp
         & ready.has_rbp
         & ready.frame.is_scope.has_bottom in
       let is_home = at_depth 8 (frame_base this) s ready.has_rbp (omega only limits) words in
       go stores tt
         (write_private (restaged this stage) h _ 8 λ a inside.
-          room_is_private it ready.frame well_formed a (omega only (limits, is_home, inside)))
+          rom_is_private it ready.frame well_formed a (omega only (limits, is_home, inside)))
         refl
         (at_core (ap (λ a. set_bytes 8 a table s) (sym is_home)) (
           run_buffers at it aim tree h ready.frame table is_instance may_stop (length variables)

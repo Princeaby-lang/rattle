@@ -10,7 +10,7 @@ from Rattle.flat.specs.View use number_of, program_of
 from Rattle.flat.types use
     builder-Builder as Builder, sweep-Assigned as Assigned, sweep-Life as Life
 from Rattle.flat_ir.specs.Program use
-    IsShaped, Program, gives_value, is_loop, is_silent, kind_at, nothing, op_at
+    IsShaped, Program, gives_value, is_lop, is_silent, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use
     Homes, IsJustAfter, Outlasts, is_incoming, is_outgoing, overwrites_rdx, stays
@@ -18,9 +18,9 @@ from Rattle.flat_machine.specs.Live use
     IsLiveness, Item, defines, returns_here, uses, value, variable
 from Rattle.flat_sweeping.specs.Markers use AreMarked
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌↔◌, ◌⊎◌
 from std.Option use none, some
@@ -44,14 +44,14 @@ SharesExist s = (life : ℕ) → (get_or s.lives life no_life).shared < length s
 abbrev pub PartnersExist : Sweeper → Type 0
 PartnersExist s = (life : ℕ) → (get_or s.lives life no_life).partner < length s.lives
 
--- The table still has the loops of the program before the sweep, and names only labels that exist.
+-- The table still has the lops of the program before the sweep, and names only labels that exist.
 pub record HasMarkers (b : Builder) : Type 0 where
   pub before : Program
   pub is_shaped : IsShaped before
   pub are_marked : AreMarked (op_at before) (length b.targets) (op_at (program_of b))
 
 -- A value may live across any call in its span, and a variable only if it is marked.
-abbrev pub may_cross : Sweeper → (life : ℕ) → Bool
+abbrev pub may_cross : Sweeper → (life : ℕ) → Bol
 may_cross s life =
     let count = length s.lives - length s.assigned in
     ltb life count || live_in s.crossed (life - count)
@@ -69,7 +69,7 @@ mod _ (b : Builder) (s : Sweeper) where
     | Kind.Constant ↦ op
     | Kind.Frame ↦ cond (ltb position (life_at position).end) (record op { x = 0 }) nothing
     | Kind.Set ↦ record op { c = op.c - count; d = 0 }
-    | Kind.EndLoop ↦ op
+    | Kind.EndLop ↦ op
     | Kind.Unreachable ↦ op
     | Kind.Get ↦ cond (eqb (life_at position).end 0) nothing (record op { c = number_of b op.c })
     | _ ↦ cond (eqb (life_at position).end 0) nothing op
@@ -95,7 +95,7 @@ mod _ (b : Builder) (s : Sweeper) where
       cond (ltb life count) life
         (elim (get_elem? s.assigned (life - count)) [ some it ↦ it.start | none ↦ 0xffffffff ])
 
-  abbrev pub homeless : (is_live : ℕ → Item → Bool) → Homes
+  abbrev pub homeless : (is_live : ℕ → Item → Bol) → Homes
   homeless is_live = record {
     is_live = is_live;
     life = life_of;
@@ -105,7 +105,7 @@ mod _ (b : Builder) (s : Sweeper) where
     is_reloaded = λ _ _. false;
   }
 
-  pub record Lasts (is_live : ℕ → Item → Bool) : Type 0 where
+  pub record Lasts (is_live : ℕ → Item → Bol) : Type 0 where
     pub is_liveness : IsLiveness swept is_live
     pub covers : (position : ℕ) (it : Item)
         → is_live position it ≡ true
@@ -150,7 +150,7 @@ mod _ (b : Builder) (s : Sweeper) where
     pub has_tables : HasTables
     pub has_markers : HasMarkers b
     pub start_late : (number : ℕ) → 0 < start_of (count + number)
-    pub is_live : ℕ → Item → Bool
+    pub is_live : ℕ → Item → Bol
     pub lasts : Lasts is_live
     -- So no register changes hands before the moves that follow a call, or the start, are made.
     pub end_elsewhere : (call life : ℕ)
@@ -158,7 +158,7 @@ mod _ (b : Builder) (s : Sweeper) where
         → IsJustAfter swept (homeless is_live) call (life_at life).end
         → start_of life < (life_at life).end
         → let op = op_at swept (life_at life).end in
-          is_silent op || is_incoming op || is_loop op.c op ≡ false
+          is_silent op || is_incoming op || is_lop op.c op ≡ false
     pub only_values_last : (index : ℕ)
         → index < count
         → index < (life_at index).end

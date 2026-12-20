@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The declarations that a crate knows: its own and its dependencies'. A crate is proved for every
--- program that includes them, and what it computes from them holds of that program too.
+-- program that includes them, and what it computes from them holds of that program to.
 from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from RattleDenotation.Denotation use of_trait
 from RattleDenotation.Expressions use method_of
@@ -13,12 +13,12 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, add_terms, apply_witness, array_of, as_const,
-    concrete_term, concrete_type, environment_by, from_args, instance_of, instantiate, lookup,
+    concrete_term, concrete_type, environment_by, from_args, instance_of, instantiate, lokup,
     maybe_uninit_of, part_of, simd_of, to_args, variants_of, witness_of
 from RattleLanguage.Value use Callee
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -101,10 +101,10 @@ pub fuller_append : {e f : Environment} (a b : Option Concrete)
 fuller_append a b both_empty h = both_longer h both_empty
 fuller_append a b (both_longer first rest) h = both_longer first (fuller_append a b rest h)
 
-pub lookup_extends : {e f : Environment} → Fuller e f → (i : ℕ) → Extends (lookup e i) (lookup f i)
-lookup_extends both_empty i = λ _ found. found
-lookup_extends (both_longer first rest) zero = first
-lookup_extends (both_longer first rest) (suc i) = lookup_extends rest i
+pub lokup_extends : {e f : Environment} → Fuller e f → (i : ℕ) → Extends (lokup e i) (lokup f i)
+lokup_extends both_empty i = λ _ found. found
+lokup_extends (both_longer first rest) zero = first
+lokup_extends (both_longer first rest) (suc i) = lokup_extends rest i
 
 pub type_extends : {e f : Environment} (target : Target)
     → Fuller e f
@@ -118,7 +118,7 @@ type_extends {e} {f} target h (simd ty count) =
 type_extends {e} {f} target h (maybe_uninit ty) =
     then_extends (concrete_type target e ty) (concrete_type target f ty)
       (λ inner. some (maybe_uninit_of inner)) (type_extends target h ty)
-type_extends target h (generic i) = lookup_extends h i
+type_extends target h (generic i) = lokup_extends h i
 type_extends target h _ = λ _ found. found
 
 mod _ (target : Target) (p q : Concrete → ℕ → Option Concrete)
@@ -129,42 +129,42 @@ mod _ (target : Target) (p q : Concrete → ℕ → Option Concrete)
   term_extends h (type_term ty) = type_extends target h ty
   term_extends h (const_term n) = λ _ found. found
   term_extends {e} {f} h (named_term id list) =
-      then_extends (traverse (lookup e) list) (traverse (lookup f) list)
+      then_extends (traverse (lokup e) list) (traverse (lokup f) list)
         (λ found. some (instance_of id (to_args found)))
-        (traverse_extends (lookup e) (lookup f) (lookup_extends h) list)
+        (traverse_extends (lokup e) (lokup f) (lokup_extends h) list)
   term_extends {e} {f} h (impl_term id list) =
-      then_extends (traverse (lookup e) list) (traverse (lookup f) list)
+      then_extends (traverse (lokup e) list) (traverse (lokup f) list)
         (λ found. some (witness_of id (to_args found)))
-        (traverse_extends (lookup e) (lookup f) (lookup_extends h) list)
+        (traverse_extends (lokup e) (lokup f) (lokup_extends h) list)
   term_extends {e} {f} h (array_term element count) =
-      bind_extends (lookup e element) (lookup f element)
-        (λ ty. bind (bind (lookup e count) as_const) λ n. some (array_of ty n))
-        (λ ty. bind (bind (lookup f count) as_const) λ n. some (array_of ty n))
-        (lookup_extends h element)
+      bind_extends (lokup e element) (lokup f element)
+        (λ ty. bind (bind (lokup e count) as_const) λ n. some (array_of ty n))
+        (λ ty. bind (bind (lokup f count) as_const) λ n. some (array_of ty n))
+        (lokup_extends h element)
         λ ty.
-          then_extends (bind (lookup e count) as_const) (bind (lookup f count) as_const)
+          then_extends (bind (lokup e count) as_const) (bind (lokup f count) as_const)
             (λ n. some (array_of ty n))
-            (then_extends (lookup e count) (lookup f count) as_const (lookup_extends h count))
+            (then_extends (lokup e count) (lokup f count) as_const (lokup_extends h count))
   term_extends {e} {f} h (simd_term lane count) =
-      bind_extends (lookup e lane) (lookup f lane)
-        (λ ty. bind (bind (lookup e count) as_const) λ n. some (simd_of ty n))
-        (λ ty. bind (bind (lookup f count) as_const) λ n. some (simd_of ty n))
-        (lookup_extends h lane)
+      bind_extends (lokup e lane) (lokup f lane)
+        (λ ty. bind (bind (lokup e count) as_const) λ n. some (simd_of ty n))
+        (λ ty. bind (bind (lokup f count) as_const) λ n. some (simd_of ty n))
+        (lokup_extends h lane)
         λ ty.
-          then_extends (bind (lookup e count) as_const) (bind (lookup f count) as_const)
+          then_extends (bind (lokup e count) as_const) (bind (lokup f count) as_const)
             (λ n. some (simd_of ty n))
-            (then_extends (lookup e count) (lookup f count) as_const (lookup_extends h count))
+            (then_extends (lokup e count) (lokup f count) as_const (lokup_extends h count))
   term_extends {e} {f} h (apply_term witness list) =
-      bind_extends (traverse (lookup e) list) (traverse (lookup f) list)
-        (λ more. bind (lookup e witness) (apply_witness more))
-        (λ more. bind (lookup f witness) (apply_witness more))
-        (traverse_extends (lookup e) (lookup f) (lookup_extends h) list)
+      bind_extends (traverse (lokup e) list) (traverse (lokup f) list)
+        (λ more. bind (lokup e witness) (apply_witness more))
+        (λ more. bind (lokup f witness) (apply_witness more))
+        (traverse_extends (lokup e) (lokup f) (lokup_extends h) list)
         λ more.
-          then_extends (lookup e witness) (lookup f witness) (apply_witness more)
-            (lookup_extends h witness)
+          then_extends (lokup e witness) (lokup f witness) (apply_witness more)
+            (lokup_extends h witness)
   term_extends {e} {f} h (part_term witness i) =
-      bind_extends (lookup e witness) (lookup f witness) (λ w. p w i) (λ w. q w i)
-        (lookup_extends h witness) λ w. parts w i
+      bind_extends (lokup e witness) (lokup f witness) (λ w. p w i) (λ w. q w i)
+        (lokup_extends h witness) λ w. parts w i
 
   pub terms_fuller : (terms : List Term) (e f : Environment)
       → Fuller e f
@@ -196,7 +196,7 @@ mod _ ⦃D : Declarations⦄ (K : Known) where
       → (w : Concrete) (i : ℕ) → Extends (part_of (known_part K) less w i) (part_of D more w i)
   parts_within (suc less) zero never _ _ = absurd (omega only never)
   parts_within (suc less) (suc more) below (witness_of id arguments) i =
-      let found = λ (impl : Impl) (e : Environment). bind (get_elem? impl.parts i) (lookup e) in
+      let found = λ (impl : Impl) (e : Environment). bind (get_elem? impl.parts i) (lokup e) in
       let within = λ (d : Declarations) (depth : ℕ) (impl : Impl).
         bind
           (environment_by D.target (λ w j. part_of d depth w j) impl.generics (from_args arguments))
@@ -208,8 +208,8 @@ mod _ ⦃D : Declarations⦄ (K : Known) where
             (λ w j. part_of D more w j) (λ w j. parts_within less more (omega only below) w j)
             impl.generics (from_args arguments) (found impl)
             λ e f h.
-              bind_extends (get_elem? impl.parts i) (get_elem? impl.parts i) (lookup e) (lookup f)
-                (λ _ same. same) (lookup_extends h)
+              bind_extends (get_elem? impl.parts i) (get_elem? impl.parts i) (lokup e) (lokup f)
+                (λ _ same. same) (lokup_extends h)
   parts_within _ _ _ _ _ = nothing_extends _
 
   pub known_parts : (w : Concrete) (i : ℕ)
@@ -281,7 +281,7 @@ mod _ ⦃D : Declarations⦄ (K : Known) where
         only_if {A = Callee} (eqb impl.trait trait)
           (record { id = entry.0; generic_args = own ++ more }) in
       let filled = λ (impl : Impl) (e : Environment) (entry : ℕ × List ℕ).
-        bind (traverse (lookup e) entry.1) (callee impl entry) in
+        bind (traverse (lokup e) entry.1) (callee impl entry) in
       let found =
         λ (impl : Impl) (e : Environment). bind (get_elem? impl.methods index) (filled impl e) in
       let within = λ (d : Declarations) (impl : Impl).
@@ -291,7 +291,7 @@ mod _ ⦃D : Declarations⦄ (K : Known) where
           bind_extends (get_elem? impl.methods index) (get_elem? impl.methods index) (filled impl e)
             (filled impl f) (λ _ same. same)
             λ entry.
-              then_extends (traverse (lookup e) entry.1) (traverse (lookup f) entry.1)
+              then_extends (traverse (lokup e) entry.1) (traverse (lokup f) entry.1)
                 (callee impl entry)
-                (traverse_extends (lookup e) (lookup f) (lookup_extends h) entry.1)
+                (traverse_extends (lokup e) (lokup f) (lokup_extends h) entry.1)
   known_method _ _ _ _ = nothing_extends none

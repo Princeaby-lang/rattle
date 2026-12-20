@@ -9,14 +9,14 @@ from Rattle.link.specs.Internal.Layout use
     IsAt, IsLayoutOf, IsSiteOf, Provides, address_in, find, padding_in
 from Rattle.link.specs.Internal.Measure use definitions_in
 from Rattle.link.specs.Internal.Sections use
-    IsBeside, end_of, first_local, locals_end, moved, padding_at, room_for_all, room_in, section_of,
+    IsBeside, end_of, first_local, locals_end, moved, padding_at, rom_for_all, rom_in, section_of,
     site_at, size_in, slot_address, start_of
 from Rattle.link.specs.Internal.Table use IsEntryOf
 from Rattle.link.specs.Lemmas.Alignment use
     aligned-sub, aligned_for_less, divides_more, no_padding, padding_aligns, padding_is_less
 from Rattle.link.specs.Lemmas.Lists use sum_by-take_earlier, take-item
 from Rattle.link.specs.Lemmas.Sections use
-    code_is_in_text, end_of-last, first_local-aligned, first_local-near, moved-cases, room_in-own,
+    code_is_in_text, end_of-last, first_local-aligned, first_local-near, moved-cases, rom_in-own,
     sections_are_apart, size_is_small, slot_address-cases
 from Rattle.link.specs.Link use IsAlignment, slot_size, suits
 from Rattle.link.specs.Placement use FitsEachCopy, Labels, end_of_item, start_of_item
@@ -33,13 +33,13 @@ from Rattle.object.types use
     symbol-Symbol as Symbols
 from RattleGenerated.Prelude use ⊤
 from RattleLemmas.Options use IsSome, IsSomeAnd
-from RattleLemmas.Proofs.Lists.Sums use sum_by-cons, sum_by-push
+from RattleLemmas.Profs.Lists.Sums use sum_by-cons, sum_by-push
 from RattleLemmas.Quantifiers use All, AllPairs, Any
 from RattleLemmas.Tests use IsTrue
 from native.List use
     get_or, get_or-map_of_lt, get_or_irrel, length, length-map, take, take_of_length-le
 from native.Nat use add-zero
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, get_or as unwrap_or, map, none as None, some as Some
@@ -82,9 +82,9 @@ IsMoved widest slot contents distance =
     let start = widest.align - 4096 + distance in
     let end = start + size_of contents in
     let slot_end = slot + slot_size contents in
-    ((slot_end ≤ widest.slot) × (slot + widest.room ≤ start) × (end ≤ slot_end + widest.room))
-    ⊎ ((slot ≡ widest.slot) × (distance ≡ 0) × (end ≤ widest.room))
-    ⊎ ((widest.slot + widest.room ≤ slot) × (slot ≤ start) × (end ≤ slot_end))
+    ((slot_end ≤ widest.slot) × (slot + widest.rom ≤ start) × (end ≤ slot_end + widest.rom))
+    ⊎ ((slot ≡ widest.slot) × (distance ≡ 0) × (end ≤ widest.rom))
+    ⊎ ((widest.slot + widest.rom ≤ slot) × (slot ≤ start) × (end ≤ slot_end))
 
 only_locals : (symbol : Symbol) (contents : Contents)
     → suits symbol contents ≡ true
@@ -94,12 +94,12 @@ only_locals (Symbols.ThreadLocal id) _ _ _ = (id, refl)
 only_locals _ _ fits is_local = absurd (grind_qf only (fits, is_local))
 
 in_whole_slots :
-    (contents : Contents) (all : List Definition) → room_for_all (section_of contents) all % 16 ≡ 0
+    (contents : Contents) (all : List Definition) → rom_for_all (section_of contents) all % 16 ≡ 0
 in_whole_slots _ [] = refl
 in_whole_slots contents (first ∷ rest) =
-    let own : room_in (section_of contents) first.contents % 16 ≡ 0 = grind_qf in
+    let own : rom_in (section_of contents) first.contents % 16 ≡ 0 = grind_qf in
     let splits =
-      sum_by-cons (λ (it : Definition). room_in (section_of contents) it.contents) first rest in
+      sum_by-cons (λ (it : Definition). rom_in (section_of contents) it.contents) first rest in
     omega only (own, splits, in_whole_slots contents rest)
 
 starts_a_page : (sizes : Sizes) (section : Section) → start_of sizes section % 4096 ≡ 0
@@ -146,7 +146,7 @@ mod _ {layout : Layout} {definitions : List Definition}
     section = section_of item.contents
 
     abbrev slot : ℕ
-    slot = room_for_all section (take k definitions)
+    slot = rom_for_all section (take k definitions)
 
     is_alignment : IsAlignment (align_of item.contents)
     is_alignment = (is_layout.can_lay_out.are_placeable k d inside).1
@@ -161,7 +161,7 @@ mod _ {layout : Layout} {definitions : List Definition}
 
     pub item_address :
         address_in layout (symbol_of item)
-        ≡ slot_address layout.sizes section (room_for_all section (take k definitions))
+        ≡ slot_address layout.sizes section (rom_for_all section (take k definitions))
           + padding_in layout (symbol_of item)
     item_address =
         let (_, is_found, is_its) = has_entry k d inside in
@@ -203,9 +203,9 @@ mod _ {layout : Layout} {definitions : List Definition}
 
     slot_is_before : (later : ℕ)
         → k < later
-        → slot + slot_size item.contents ≤ room_for_all section (take later definitions)
-    slot_is_before later before = omega only (room_in-own item.contents,
-        sum_by-take_earlier (λ it. room_in section it.contents) definitions k later d before inside)
+        → slot + slot_size item.contents ≤ rom_for_all section (take later definitions)
+    slot_is_before later before = omega only (rom_in-own item.contents,
+        sum_by-take_earlier (λ it. rom_in section it.contents) definitions k later d before inside)
 
     slot_is_inside : slot + slot_size item.contents ≤ size_in layout.sizes section
     slot_is_inside =
@@ -309,7 +309,7 @@ mod _ {layout : Layout} {definitions : List Definition}
             let in_order : slot i d within + slot_size (item i d within).contents
                 ≤ slot j d inside =
               omega only (slot_is_before i d within j before,
-                ap (λ it. room_for_all it (take j definitions)) same) in
+                ap (λ it. rom_for_all it (take j definitions)) same) in
             let both_local : first ≡ ThreadLocals
                 → let offset = address_in layout in
                   (end_of_item offset (item i d within) ≤ start_of_item offset (item j d inside))
@@ -338,11 +338,11 @@ mod _ {layout : Layout} {definitions : List Definition}
       let next = code_is_in_text (get_or definitions (k + 1) d).contents next_is_code in
       let grows =
         rw (← take-item definitions k label omega (get_or_irrel definitions d label {n = k} omega))
-          at (sum_by-push (λ it. room_in Text it.contents) (take k definitions) label) in
+          at (sum_by-push (λ it. rom_in Text it.contents) (take k definitions) label) in
       omega only (rw first.0 at (item_address k d omega),
         rw next.0 at (item_address (k + 1) d inside), padding_is_small k d omega,
         padding_is_small (k + 1) d inside, first.1, next.1, grows, is_empty,
-        rw first.0 at (room_in-own label.contents))
+        rw first.0 at (rom_in-own label.contents))
 
   pub item_is_below_end :
       (symbol : Symbol) → ¬ IsMarker symbol → address_in layout symbol < locals_end layout.sizes

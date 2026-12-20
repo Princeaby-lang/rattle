@@ -21,7 +21,7 @@ from RattleReference.Names.Outlines use fields_of, is_just, or_unit, traits_of, 
 from RattleReference.Names.Scopes use trait_named
 from RattleReference.Names.WrittenTypes use bounds_in, projections_of, read_type
 from RattleReference.Prelude use
-    Bool, List, Result, Text, [], all, any, are_distinct, digits_of, done, false, filter_map,
+    Bol, List, Result, Text, [], all, any, are_distinct, digits_of, done, false, filter_map,
     for_each, get_elem?, get_or, invalid, is_empty, is_some, length, list_of, map, maybe_of,
     no_fuel, none, not, numbered, pure, require, same_text, skip, some, spells, suc, text, true,
     try_flat_map, try_map, undecided, unwrap_or, zero, ℕ, if◌then◌else◌, ◌%◌, ◌&&◌, ◌++◌, ◌+◌, ◌-◌,
@@ -57,7 +57,7 @@ declarer here = elim (item items here.parent).syntax [
 -- `fn drop(&mut self)` owns its value, as `fn drop(ref mut self)` would.
 abbrev as_owned : Parameter → Result Parameter
 as_owned self =
-    let lending : Bool → Ty → Parameter = λ is_pinned τ. record {
+    let lending : Bol → Ty → Parameter = λ is_pinned τ. record {
       pattern =
           Ast.binding true (record { is_pinned = is_pinned; is_mutable = true }) (text "self");
       type = τ;
@@ -87,7 +87,7 @@ abbrev bounds_to_assume : Item → Result (List Bound)
 bounds_to_assume here =
     if is_trait here then pure [ implements here.id (own_arguments here) ] else bounds_written here
 
-abbrev read_variant : Item → (is_enum : Bool) → Text → Ast Sort.fields → Result Variant
+abbrev read_variant : Item → (is_enum : Bol) → Text → Ast Sort.fields → Result Variant
 read_variant here is_enum name given = do
   fields ← try_flat_map (numbered (fields_of given).1) λ (index, field). elim field [
     | Ast.real_field Ast.nil seen is_pinned label type ↦ do
@@ -135,7 +135,7 @@ read_variants here next (Ast.variant_named attributes name fields given ∷ rest
   pure (record variant { discriminant = number % 2 ^ 128; is_default = is_default } ∷ later)
 read_variants _ _ _ = pure []
 
-abbrev is_self : Ast Sort.pat → Bool
+abbrev is_self : Ast Sort.pat → Bol
 is_self (Ast.binding _ _ name) = spells "self" name
 is_self (Ast.path_pattern path) = is_just (text "self") path
 is_self _ = false

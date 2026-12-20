@@ -31,9 +31,9 @@ from RattleGuarantees.Crates use with_id
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -55,10 +55,10 @@ IsDeclaredIn sides = HasSame (declarations_of sides.crates.now)
 abbrev pub IsAgreed : Sides → Named (List ℕ) → Type 0
 IsAgreed sides = IsKnownTo (known_in sides)
 
-abbrev pub is_omitted : Sides → (id : ℕ) → Bool
+abbrev pub is_omitted : Sides → (id : ℕ) → Bol
 is_omitted sides = contains eqb sides.omitted
 
-abbrev pub has_tables : Sides → (id : ℕ) → Bool
+abbrev pub has_tables : Sides → (id : ℕ) → Bol
 has_tables sides = contains eqb sides.with_tables
 
 abbrev pub AreIn : Set ℕ → List ℕ → Type 0
@@ -79,7 +79,7 @@ abbrev pub heads_in : Generics → List ℕ
 heads_in it = gather head_of (map term_of it.terms)
 
 -- A static or a thread local has nothing that may be left out.
-abbrev pub led_to_by : (id : ℕ) (is_kept : Bool) → Declaration → List ℕ
+abbrev pub led_to_by : (id : ℕ) (is_kept : Bol) → Declaration → List ℕ
 led_to_by _ is_kept (Kinds.«Type» it) = cond is_kept (heads_in it.generics) []
 led_to_by _ is_kept (Kinds.Impl it) =
     cond is_kept (heads_in it.generics ++ ids_of (map method_of it.methods)) []
@@ -105,7 +105,7 @@ UsedOnesFit sides = Every (FitsAt sides) sides.used
 abbrev pub function_in : List (Named Function) → (id : ℕ) → Option Mir.Function
 function_in functions = with_id (map function_entry functions)
 
-abbrev pub is_among : Set ℕ → List (Named Function) → (id : ℕ) → Bool
+abbrev pub is_among : Set ℕ → List (Named Function) → (id : ℕ) → Bol
 is_among set functions id = cond (contains eqb set id) true (is_some (function_in functions id))
 
 abbrev pub AreIdsOf : Set ℕ → List (Named Function) → Type 0
@@ -119,7 +119,7 @@ pub record IsPlaced (sides : Sides) : Type 0 where
       ValuesMeet (λ it. IsIn it.now (declarations_of sides.crates.now)) sides.places.declarations
   pub functions : AreIdsOf sides.functions (functions_of sides.crates.now)
 
-abbrev pub is_of_kind : (is_impl : Bool) → Declaration → Bool
+abbrev pub is_of_kind : (is_impl : Bol) → Declaration → Bol
 is_of_kind is_impl (Kinds.«Type» _) = not is_impl
 is_of_kind is_impl (Kinds.Impl _) = is_impl
 is_of_kind _ _ = false
@@ -128,7 +128,7 @@ mod _ (sides : Sides) where
   abbrev found_at : (id : ℕ) → Option Mir.Function
   found_at = function_in (functions_of sides.crates.now)
 
-  pub record HasKind (is_impl : Bool) (id : ℕ) : Type 0 where
+  pub record HasKind (is_impl : Bol) (id : ℕ) : Type 0 where
     pub it : Named Declaration
     pub is_listed : IsIn it (declarations_of sides.crates.now)
     pub is_this : (it.id ≡ id) × (is_of_kind is_impl it.item ≡ true)
@@ -195,7 +195,7 @@ pub record Covers (origins : List Origin) (crates : List Crate) (main : ℕ) : T
 
 -- All of that but `each`, with what the checks of the items need.
 pub record IsArranged (origins : List Origin) (crates : List Crate) (main : ℕ) (thunkless : List ℕ)
-    (has_all_code : Bool) (sides : Sides) : Type 0 where
+    (has_all_code : Bol) (sides : Sides) : Type 0 where
   pub are_these : (sides.origins.now ≡ origins) × (sides.crates.now ≡ crates) × (sides.main ≡ main)
   pub are_noted : Every (IsNotedIn sides.omitted sides.with_tables) sides.origins.now
   pub indexes : Indexes sides.index (declarations_of sides.crates.now)

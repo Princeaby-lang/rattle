@@ -34,23 +34,23 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Values use IsPlace, field_pointer, type_size, unit_type
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_fields
-from RattleSep.Places.Laws {𝓁} use points_place, raw_room, raw_split
+from RattleSep.Places.Laws {𝓁} use points_place, raw_rom, raw_split
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Effects {𝓁} use known_variant
 from RattleSep.Statements.Known use Known
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, assoc, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, assoc, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTriples.Measure use Measure
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -65,7 +65,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
   abbrev pub in_view : Known
   in_view = ◌and◌ (known_from this) (known_from L)
 
-  pub slot_in : (is_full : Bool) (plan : Plan) (ceiling : ℕ) (m : Model)
+  pub slot_in : (is_full : Bol) (plan : Plan) (ceiling : ℕ) (m : Model)
       → mean (fslot is_full plan ceiling m) ⊢ own (Slot is_full plan ceiling) m unit
   slot_in true plan ceiling (number i) =
       pack (number i) unit (this.defines {id = 1771} refl) unit_type (slot_name plan ceiling)
@@ -76,12 +76,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
   slot_in false plan ceiling (pair x y) =
       pack (pair x y) unit (this.defines {id = 1772} refl) unit_type (slot_name plan ceiling)
 
-  as_named : (is_full : Bool) (plan : Plan) (ceiling : ℕ) (m : Model) (a : Name)
+  as_named : (is_full : Bol) (plan : Plan) (ceiling : ℕ) (m : Model) (a : Name)
       → Subtype a (slot_name plan ceiling)
       → mean ((slot_definition is_full a).owned m unit) ⊢ mean (fslot is_full plan ceiling m)
   as_named is_full plan ceiling m _ sub_fixed = itself
 
-  pub slot_out : (is_full : Bool) (plan : Plan) (ceiling : ℕ) (m : Model)
+  pub slot_out : (is_full : Bol) (plan : Plan) (ceiling : ℕ) (m : Model)
       → own (Slot is_full plan ceiling) m unit ⊢ mean (fslot is_full plan ceiling m)
   slot_out true plan ceiling m =
       unpack _ _ _ (this.defines {id = 1771} refl) (slot_name plan ceiling)
@@ -110,7 +110,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         along (raw_bytes (element plan i)) parts
         ⨾ raw_split _ size (n * size)
         ⨾ mono
-            (raw_room (places i inside)
+            (raw_rom (places i inside)
               ⨾ along (λ k. mean (fcontent plan i (element plan k) false))
                   (sym (first_lap plan.capacity i inside)))
             (along (λ a. raw_bytes (record plan.buffer { address = a }) (n * size)) next))
@@ -127,10 +127,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
     update [] [ "name" ] (ghost _ (new_variable nil))
     γ ← obtain "name" itself
     update [ "name" ] [ "entry", "blank" ] (entailed (blank_from γ slack) ▸ append_entry γ slack 0)
-    finish [ "entry", "blank" ] (choosing _ γ (mono (choosing _ (slack, omega) itself) itself))
+    finish [ "entry", "blank" ] (chosing _ γ (mono (chosing _ (slack, omega) itself) itself))
 
   abbrev pub channel_with :
-      Pointer → Plan → (level credits : ℕ) → (Bool → ℕ) × (Bool → Picked) → Channel
+      Pointer → Plan → (level credits : ℕ) → (Bol → ℕ) × (Bol → Picked) → Channel
   channel_with p plan level credits z = record {
     address = p;
     plan = plan;
@@ -149,7 +149,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           ∗ mean (fowes sender)
           ∗ mean (fowes receiver)
           ∗ mean (fcredits credits 2)
-        ⇛ exists λ (z : ((Bool → ℕ) × (Bool → Picked)) × ℕ × ℕ).
+        ⇛ exists λ (z : ((Bol → ℕ) × (Bol → Picked)) × ℕ × ℕ).
           let c = channel_with p plan level credits z.0 in
           mean (fowes (owing_transfer c true 0 z.1 sender) ⋆ fend c true 0 z.1)
           ∗ mean (fowes (owing_transfer c false 0 z.2 receiver) ⋆ fend c false 0 z.2)
@@ -197,4 +197,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
     have [ "empty" ] [ "receiver", "frees", "reserves" ] (mono itself (mono (give facts) itself))
     have [ "sender", "fills", "reserves", "sends at" ] [ "sender" ] itself
     finish [ "sender", "receiver", "frees", "empties", "receives at" ] (
-        choosing _ ((λ side. cond side sends receives, λ side. cond side a.0 b.0), a.1, b.1) itself)
+        chosing _ ((λ side. cond side sends receives, λ side. cond side a.0 b.0), a.1, b.1) itself)

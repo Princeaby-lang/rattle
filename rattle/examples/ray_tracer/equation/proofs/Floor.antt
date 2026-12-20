@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Under a white sky the irradiance is π, so the floor's color solves the equation.
+-- Under a white sky the irradiance is π, so the flor's color solves the equation.
 
 from Rattle.darboux.specs.Darboux use ∫
 from Rattle.darboux.specs.Fundamental use fundamental, ∫-const
 from Rattle.equation.specs.Equation use
     1/π, Channel, cross, cut_off, gather, over_pixel, red, ∫Ω, ◌!◌
-from Rattle.equation.specs.Furnace use FloorShowsItsColor, floor, furnace
+from Rattle.equation.specs.Furnace use FlorShowsItsColor, flor, furnace
 from Rattle.lemmas.specs.Floats use rat-neg
 from Rattle.lemmas.specs.Lengths use
-    aims, coordinates, direction, in_cube, length-≤, length_nonneg, unit_of
+    aims, cordinates, direction, in_cube, length-≤, length_nonneg, unit_of
 from Rattle.lemmas.specs.Prelude use
     In, Thing, Vec, atom, color, fixed, follows, inl, inr, length, linear, max, mul-inv, neg, of_≡,
     point, rat, refl, subst, subst⁻¹, suc, to_≡, vec, whole, whole_nonneg, ℕ, ℝ, ℝ_archimedean,
@@ -43,8 +43,8 @@ view a b =
     ⊕ point furnace.camera.right ⊛ ((𝟘 + a) / 1)
     ⊕ point furnace.camera.down ⊛ ((𝟘 + b) / 1)
 
-pub is_floor : {it : Thing} → it ∈ things furnace → it ≡ floor
-is_floor = (mem-singleton hlevel).0
+pub is_flor : {it : Thing} → it ∈ things furnace → it ≡ flor
+is_flor = (mem-singleton hlevel).0
 
 mod _ where
   unfolding follows aim grown Passes Touches Strikes StartsIn
@@ -53,13 +53,13 @@ mod _ where
   in_view h k = linear (h & k & of_≡ (rat-neg (8192 // 1))) (reify atom)
 
   pub view_length : (v : Vec) → InView v → In (𝟙 / 4) (𝟙 / 3) (length v)
-  view_length v (x, y, z) = (linear (z & coordinates v) (reify atom),
+  view_length v (x, y, z) = (linear (z & cordinates v) (reify atom),
       length-≤ v (linear tt (reify atom))
         (linear (x & y & z & x.0 ✕ x.1 & y.0 ✕ y.1 & z.0 ✕ z.1) (reify atom)))
 
   pub never_returns : {ε t : ℝ} (p ω : Vec)
-      → IsNormal (grown floor.shape ε) p up
-      → Touches ε (record { from = p; toward = ω }) floor.shape t
+      → IsNormal (grown flor.shape ε) p up
+      → Touches ε (record { from = p; toward = ω }) flor.shape t
       → ω.z ≤ 𝟘
   never_returns {t} p ω (_, _, behind) (ahead, inside) =
       mul_cancel t _ _ (not-≤_of_< _ _ ahead) (linear (behind (p ⊕ ω ⊛ t) inside) (reify atom))
@@ -73,9 +73,9 @@ mod _ where
       (ω, aims p ω v v (unit, along_v) (in_cube (v ⊖ v) (linear tt (reify atom))),
         subst⁻¹ (λ u. v ∈ block u u) along_v (linear tt (reify atom)))
 
-  escapes : (ray : Ray) → ((t : ℝ) → ¬ Touches 𝟘 ray floor.shape t) → Escapes furnace ray
+  escapes : (ray : Ray) → ((t : ℝ) → ¬ Touches 𝟘 ray flor.shape t) → Escapes furnace ray
   escapes ray misses _ it member =
-      rw (is_floor member) λ s between inside. misses s (between.0, inside)
+      rw (is_flor member) λ s between inside. misses s (between.0, inside)
 
   ∫₀¹ : (f : ℝ → May ℝ) (y : ℝ) → ((x : ℝ) → In 𝟘 𝟙 x → y ∈ f x) → y ∈ ∫ 𝟘 𝟙 f
   ∫₀¹ f y has =
@@ -113,17 +113,17 @@ mod _ where
   white _ = to_≡ (linear tt (reify atom))
 
   shaded : (c : Channel) (mirror cosine : ℝ)
-      → color floor.glow ! c
-          + color floor.color ! c
+      → color flor.glow ! c
+          + color flor.color ! c
             * (𝟘 / 255 * mirror
                 + (𝟙 - 𝟘 / 255) * ((color furnace.sun.color ⊛ cosine) ! c + 1/π * π))
-        ≡ color floor.color ! c
+        ≡ color flor.color ! c
   shaded red _ _ = to_≡ (linear (of_≡ (mul-inv π (π_irrational _))) (reify atom))
   shaded _ _ _ = to_≡ (linear (of_≡ (mul-inv π (π_irrational _))) (reify atom))
 
-  -- A ray along the floor starts in it and is black, but its cosine is zero.
+  -- A ray along the flor starts in it and is black, but its cosine is zero.
   sky_above : (c : Channel) (left : ℕ) (sun p ω : Vec)
-      → IsNormal (grown floor.shape 𝟘) p up
+      → IsNormal (grown flor.shape 𝟘) p up
       → 𝟘 ≤ ω.z
       → ¬ ¬ (
           ω.z ∈ do
@@ -133,48 +133,48 @@ mod _ where
   sky_above c left sun p ω normal rises not =
       let free =
         escapes (record { from = p; toward = ω })
-          λ t touch. not (𝟘, inr (inl (floor, mem-cons_self, ((normal.0, t, touch), refl))),
+          λ t touch. not (𝟘, inr (inl (flor, mem-cons_self, ((normal.0, t, touch), refl))),
             to_≡ (linear (rises & never_returns p ω normal touch) (reify atom))) in
       not (𝟙, inl (free, white c), to_≡ (linear tt (reify atom)))
 
-  floor_seen : (c : Channel) (left : ℕ) (sun v : Vec)
+  flor_seen : (c : Channel) (left : ℕ) (sun v : Vec)
       → 𝟙 / 4 ≤ sun.z
       → InView v
-      → color floor.color ! c ∈ (aim 𝟘 eye v >>= cut_off furnace c (suc (suc left)) sun)
+      → color flor.color ! c ∈ (aim 𝟘 eye v >>= cut_off furnace c (suc (suc left)) sun)
   unfolding gather sunlight
-  floor_seen c left sun v high seen =
+  flor_seen c left sun v high seen =
       let long = (view_length v seen).0 in
       let (ω, aimed, arrives) = exact_aim eye v long in
       let ray : Ray = record { from = eye; toward = ω } in
       let p = along ray (length v) in
       let falls : ω.z ≺ 𝟘 = λ k. linear (k ✕ length_nonneg v & arrives & seen) (reify atom) in
       let reaches : Reaches furnace ray (length v) = λ it member.
-        rw (is_floor member) λ s between inside.
+        rw (is_flor member) λ s between inside.
           linear (not-≤_of_< _ _ between.1 ✕ falls & inside & arrives & seen) (reify atom) in
-      let normal : IsNormal (grown floor.shape 𝟘) p up = (linear (arrives & seen) (reify atom),
+      let normal : IsNormal (grown flor.shape 𝟘) p up = (linear (arrives & seen) (reify atom),
         unit_of up (to_≡ (linear tt (reify atom))),
         λ q inside. linear (inside & arrives & seen) (reify atom)) in
-      let strikes : Strikes 𝟘 ray floor.shape (length v) p up =
+      let strikes : Strikes 𝟘 ray flor.shape (length v) p up =
         ((by_margin 2 (linear long (reify atom)), normal.0),
           in_cube (p ⊖ p) (linear tt (reify atom)), normal, linear falls (reify atom)) in
       let leaves = λ (u : Vec) (rises : 𝟘 ≺ u.z).
         escapes (record { from = p; toward = u })
           λ t touch. rises (never_returns p u normal touch) in
       let (sunward, at_sun, reaches_sun) =
-        exact_aim p sun (linear (high & coordinates sun) (reify atom)) in
+        exact_aim p sun (linear (high & cordinates sun) (reify atom)) in
       let sunny =
         leaves sunward λ k. linear (k ✕ length_nonneg sun & reaches_sun & high) (reify atom) in
       (ray, aimed,
         inr (
-          inr (floor, mem-cons_self, ((length v, p, up), tt, ((reaches, strikes), (𝟙,
+          inr (flor, mem-cons_self, ((length v, p, up), tt, ((reaches, strikes), (𝟙,
             inl (leaves (ω ⊖ up ⊛ (whole 2 * (ω · up))) λ k. linear (k & falls) (reify atom),
               white c),
             (π, ∫Ω_cosine _ λ u. sky_above c left sun p u normal, (_,
             (record { from = p; toward = sunward }, at_sun, inl (sunny, refl)),
             shaded c 𝟙 (max (sunward · up) 𝟘)))))))))
 
-  pub floor_shows_its_color : FloorShowsItsColor
+  pub flor_shows_its_color : FlorShowsItsColor
   unfolding over_pixel on_sphere
-  floor_shows_its_color c = ∫₀¹ _ _ λ u h. ∫₀¹ _ _ λ v k. ∫₀¹ _ _ λ a j. ∫₀¹ _ _ λ b _.
-      floor_seen c 2 (point furnace.sun.center ⊕ on_sphere a b ⊛ fixed furnace.sun.radius)
+  flor_shows_its_color c = ∫₀¹ _ _ λ u h. ∫₀¹ _ _ λ v k. ∫₀¹ _ _ λ a j. ∫₀¹ _ _ λ b _.
+      flor_seen c 2 (point furnace.sun.center ⊕ on_sphere a b ⊛ fixed furnace.sun.radius)
         (view u v) (linear j (reify atom)) (in_view h k)

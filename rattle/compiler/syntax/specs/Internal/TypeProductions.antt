@@ -12,14 +12,14 @@ from Rattle.syntax.specs.Internal.Steps use
 from Rattle.syntax.specs.Internal.Tests use
     at_angle_end, at_block, at_bound, at_input_name, at_literal, at_name, at_path, at_pin,
     at_plain_path, at_turbofish, at_type_arguments
-from Rattle.syntax.specs.Lookahead use at, at_byte, at_list_end, holds, non, second_is, ◌and◌, ◌or◌
+from Rattle.syntax.specs.Lokahead use at, at_byte, at_list_end, holds, non, second_is, ◌and◌, ◌or◌
 from Rattle.syntax.specs.TheConstants use operator-ASSIGNMENT as ASSIGNMENT
 from Rattle.syntax.types use
     Arrow, As, Bang, CloseBracket, CloseFragment, CloseParen, Colon, ColonColon, Comma, Const, Dyn,
     Eq, Extern, Fn, For, Identifier, Impl, Lifetime, Lt, Minus, Mut, Number, OpenBlockLike,
     OpenBracket, OpenExpression, OpenParen, OpenPath, OpenType, Plus, Question, Quoted, Semicolon,
     Star, Underscore, Unsafe, Use, form-Form as Form
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 
 unfoldable pub name : Rule
 name = at_name ⇒ keep ∣ fail
@@ -51,7 +51,7 @@ type_list = node Form.List (expect OpenParen >> types >> expect CloseParen)
 unfoldable pub result_type : Rule
 result_type = optional Arrow ty
 
-abbrev pub binary : (lowest : ℕ) (structs : Bool) → Rule
+abbrev pub binary : (lowest : ℕ) (structs : Bol) → Rule
 binary lowest structs = nested (Nested.binary lowest structs)
 
 unfoldable pub expression : Rule
@@ -129,28 +129,28 @@ after_type_arguments start =
     at OpenParen ⇒ type_list >> result_type >> close start Form.LevelFnSegment
     ∣ close start Form.Segment
 
-unfoldable pub segment_arguments : (start : Mark) (is_type : Bool) → Rule
+unfoldable pub segment_arguments : (start : Mark) (is_type : Bol) → Rule
 segment_arguments start is_type =
     holds is_type and at OpenParen ⇒ type_list >> result_type >> close start Form.FnSegment
     ∣ at_turbofish ⇒ skip >> generic_argument_list >> close start Form.Segment
     ∣ holds is_type and at_type_arguments ⇒ generic_argument_list >> after_type_arguments start
     ∣ nothing
 
-unfoldable pub segment : (is_type : Bool) → Rule
+unfoldable pub segment : (is_type : Bol) → Rule
 segment is_type = marked λ start. name >> segment_arguments start is_type
 
-abbrev pub further_segments_up_to : (limit : ℕ) (is_type : Bool) → Rule
+abbrev pub further_segments_up_to : (limit : ℕ) (is_type : Bol) → Rule
 further_segments_up_to limit is_type = repeat limit (non (at ColonColon)) (skip >> segment is_type)
 
-abbrev pub further_segments : (is_type : Bool) → Rule
+abbrev pub further_segments : (is_type : Bol) → Rule
 further_segments = further_segments_up_to MAX_FILE_BYTES
 
-abbrev pub path_rest : (start : Mark) (is_type : Bool) → Rule
+abbrev pub path_rest : (start : Mark) (is_type : Bol) → Rule
 path_rest start is_type =
     non (at ColonColon) and non (holds is_type and at_type_arguments) ⇒ nothing
     ∣ segment_arguments start is_type >> further_segments is_type >> close start Form.Path
 
-unfoldable pub path : (is_type : Bool) → Rule
+unfoldable pub path : (is_type : Bol) → Rule
 path is_type =
     at_byte b'<' ⇒ node Form.Path (qualifier >> segment is_type >> further_segments is_type)
     ∣ after OpenPath (trait_path >> expect CloseFragment)

@@ -10,7 +10,7 @@ from Prim.Native.String use String
 from RattleBehavior.Behavior use exited, overflowed, panicked
 from RattleDenotation.Intrinsics use null
 from RattleDenotation.Operations use Builtin, Invocation, Request, call, on_world
-from RattleDenotation.Platform use Buffer, Footprint, SystemCall
+from RattleDenotation.Platform use Buffer, Fotprint, SystemCall
 from RattleDenotation.Sha256 use word
 from RattleFunction.Agreement use Encodes, IsPublic, is_private
 from RattleFunction.Cache use Updates
@@ -26,7 +26,7 @@ from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use i64, u8
 from RattleLanguage.Value use
-    BlockId, Pointer, Provenance, Value, bool, fits, int, no_provenance, ptr, uninit, unit
+    BlockId, Pointer, Provenance, Value, bol, fits, int, no_provenance, ptr, uninit, unit
 from RattleMemory.Memory use Memory, ThreadId, pointer_into
 from RattleThreads.Buffers use Holds
 from RattleThreads.Build use
@@ -37,9 +37,9 @@ from RattleThreads.Kernel use
     finds_transfer, in_lent, in_ranges, kernel_reads, maps, remaps, sent_from, starts_thread,
     unmaps, waits, wakes, yields
 from RattleThreads.Machine use HasReturn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -49,15 +49,15 @@ abbrev pub provenance_of : Value → Provenance
 provenance_of (ptr pointer) = pointer.provenance
 provenance_of _ = no_provenance
 
-abbrev pub transfer_of : String → Footprint → Transfer
-transfer_of name footprint =
+abbrev pub transfer_of : String → Fotprint → Transfer
+transfer_of name fotprint =
     let ranges = map λ (it : Buffer). range it.start.address it.size in
     record {
       name = name;
-      arguments = footprint.arguments;
-      sent = ranges footprint.sent;
+      arguments = fotprint.arguments;
+      sent = ranges fotprint.sent;
       unshown = 0;
-      filled = ranges footprint.filled;
+      filled = ranges fotprint.filled;
       lent = none;
     }
 
@@ -113,9 +113,9 @@ mod _ {processor : Processor} (build : Build processor) where
         → RunsTo rights Then cpu
 
   -- It gets there by changing only the scratch bytes, and reading only those, the image and `also_reads`.
-  abbrev pub RunsWithin : (scratch also_reads : ℕ → Bool) → Condition → Condition
+  abbrev pub RunsWithin : (scratch also_reads : ℕ → Bol) → Condition → Condition
   RunsWithin scratch also_reads Then start =
-      (readable writable : ℕ → Bool)
+      (readable writable : ℕ → Bol)
       → ((address : ℕ) → scratch address ≡ true → writable address ≡ true)
       → ((address : ℕ)
           → writable address || is_some (build.host.image.bytes address) || also_reads address
@@ -128,13 +128,13 @@ mod _ {processor : Processor} (build : Build processor) where
           start
 
   -- It gets to a request for this service.
-  abbrev pub Requests : (scratch : ℕ → Bool) → Service → Condition → Condition
+  abbrev pub Requests : (scratch : ℕ → Bol) → Service → Condition → Condition
   Requests scratch service Then =
       RunsWithin scratch (λ _. false)
         λ cpu. (build.host.kernel.service_at cpu.registers ≡ some service) × Then cpu
 
   -- The condition holds if the service gives this result.
-  abbrev pub OnResult : (scratch : ℕ → Bool) → ℤ → Condition → Condition
+  abbrev pub OnResult : (scratch : ℕ → Bol) → ℤ → Condition → Condition
   OnResult scratch result Then before =
       (after : Cpu processor.Registers)
       → build.host.kernel.Resumes before.registers result after.registers
@@ -177,7 +177,7 @@ mod _ {processor : Processor} (build : Build processor) where
       Encodes ((processor.cache build.source.program build.host.image).Describes known.tables)
         known.memory
 
-  abbrev pub stack_below : (region : Region) (top address : ℕ) → Bool
+  abbrev pub stack_below : (region : Region) (top address : ℕ) → Bol
   stack_below region top address = in_range region.stack address && ltb address top
 
   abbrev pub with_found :
@@ -205,25 +205,25 @@ mod _ {processor : Processor} (build : Build processor) where
           (λ after. Then (slot_value build index found) (slot_value build index after)) cpu
 
   -- It gets to a locked instruction on this slot.
-  abbrev pub Locks : (scratch : ℕ → Bool) (index : ℕ) → ((found left : ℕ) → Condition) → Condition
+  abbrev pub Locks : (scratch : ℕ → Bol) (index : ℕ) → ((found left : ℕ) → Condition) → Condition
   Locks scratch index Then = RunsWithin scratch (λ _. false) (IsAtLock index Then)
 
   -- It empties the slot.
   abbrev pub Takes :
-      (scratch : ℕ → Bool) (index : ℕ) (IfEmpty : Condition) (IfFound : ℕ → Condition) → Condition
+      (scratch : ℕ → Bol) (index : ℕ) (IfEmpty : Condition) (IfFound : ℕ → Condition) → Condition
   Takes scratch index IfEmpty IfFound = Locks scratch index λ found left cpu.
       (left ≡ 0)
       × (found ≡ 0 → IfEmpty cpu)
       × (ArePages build (kept_at build found) → IfFound found cpu)
 
   -- It unmaps what the slot held.
-  abbrev pub Releases : (scratch : ℕ → Bool) (index : ℕ) → Condition → Condition
+  abbrev pub Releases : (scratch : ℕ → Bol) (index : ℕ) → Condition → Condition
   Releases scratch index Then = Takes scratch index Then λ start.
       Requests scratch (unmaps (kept_at build start))
         λ cpu. (result : ℤ) → OnResult scratch result Then cpu
 
   -- It stores 0 in this many words.
-  abbrev pub Clears : (scratch : ℕ → Bool) (count from : ℕ) → Condition → Condition
+  abbrev pub Clears : (scratch : ℕ → Bol) (count from : ℕ) → Condition → Condition
   Clears _ zero _ Then = Then
   Clears scratch (suc count) from Then =
       RunsWithin scratch (λ _. false)
@@ -289,7 +289,7 @@ mod _ {processor : Processor} (build : Build processor) where
 -- One call of a routine.
 mod _ {processor : Processor} (build : Build processor) (region : Region) (known : Knowledge build)
     (routine : Routine) (arguments : List Value) (start : Cpu processor.Registers) where
-  abbrev pub scratch_of : (address : ℕ) → Bool
+  abbrev pub scratch_of : (address : ℕ) → Bol
   scratch_of =
       stack_below build region
         (processor.frame_top (setting_of build region) routine arguments start)
@@ -312,8 +312,8 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
       Requests build scratch_of service λ cpu. (result : ℤ) → ReturnsOn result value cpu
 
   -- After a refusal it unmaps the regions that wait for a thread, so that asking again may help.
-  abbrev pub MakesRoom : Value → Condition build
-  MakesRoom value = Releases build scratch_of 0 (Releases build scratch_of 1 (ReturnsValue value))
+  abbrev pub MakesRom : Value → Condition build
+  MakesRom value = Releases build scratch_of 0 (Releases build scratch_of 1 (ReturnsValue value))
 
   abbrev pub ReturnsPages : (IfRefused : Condition build) → Condition build
   ReturnsPages IfRefused cpu =
@@ -326,7 +326,7 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
   -- The same, once it has given advice about the pages that it got.
   abbrev pub AdvisesOnPages : (size : ℕ) → Condition build
   AdvisesOnPages size cpu =
-      ((error : ℕ) → OnResult build scratch_of (negsuc error) (MakesRoom (ptr null)) cpu)
+      ((error : ℕ) → OnResult build scratch_of (negsuc error) (MakesRom (ptr null)) cpu)
       × ((address : ℕ) (block : BlockId)
           → address % 4096 ≡ 0
           → 4096 ≤ address
@@ -336,7 +336,7 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
 
   abbrev pub DoesMap : (size : ℕ) → Type 0
   DoesMap size =
-      Requests build scratch_of (maps (max 1 size)) (ReturnsPages (MakesRoom (ptr null))) start
+      Requests build scratch_of (maps (max 1 size)) (ReturnsPages (MakesRom (ptr null))) start
       ⊎ Requests build scratch_of (maps (max 1 size)) (AdvisesOnPages (max 1 size)) start
 
   abbrev pub JustReturns : Value → Type 0
@@ -372,7 +372,7 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
           × Requests build scratch_of (remaps (range pointer.address size) new_size)
               (ReturnsPages (ReturnsValue (ptr null))) start)
 
-  abbrev pub DoesSleep : Pointer → (expected : ℕ) (has_timeout : Bool) → Type 0
+  abbrev pub DoesSleep : Pointer → (expected : ℕ) (has_timeout : Bol) → Type 0
   DoesSleep word expected has_timeout =
       (timeout : Option Range) × (is_some timeout ≡ has_timeout)
       × ((address : ℕ)
@@ -380,23 +380,23 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
           → scratch_of address ≡ true)
       × RequestsOnly (waits word.address expected timeout) unit start
 
-  abbrev pub DoesWait : Pointer → (expected : ℕ) (has_timeout : Bool) → Type 0
+  abbrev pub DoesWait : Pointer → (expected : ℕ) (has_timeout : Bol) → Type 0
   DoesWait word expected has_timeout =
       IsShared known.memory word
       × (DoesSleep word expected has_timeout
           ⊎ ((has_timeout ≡ true) × RequestsOnly yields unit start))
 
-  abbrev pub DoesExit : SystemCall → Footprint → Type 0
-  DoesExit row footprint =
+  abbrev pub DoesExit : SystemCall → Fotprint → Type 0
+  DoesExit row fotprint =
       (row.exits && row.accepts [] ≡ true)
-      × (code : ℕ) × (footprint ≡ record { arguments = [ code ]; sent = []; filled = [] })
+      × (code : ℕ) × (fotprint ≡ record { arguments = [ code ]; sent = []; filled = [] })
       × Requests build scratch_of (ends_process (exited (code % 256))) (λ _. Unit) start
 
-  abbrev pub DoesTransfer : String → SystemCall → Loads → (header list : Bytes) → Footprint → Type 0
-  DoesTransfer name row loads header list footprint =
+  abbrev pub DoesTransfer : String → SystemCall → Loads → (header list : Bytes) → Fotprint → Type 0
+  DoesTransfer name row loads header list fotprint =
       (row.exits ≡ false)
-      × AllShared known.memory footprint.sent
-      × AllShared known.memory footprint.filled
+      × AllShared known.memory fotprint.sent
+      × AllShared known.memory fotprint.filled
       × (lent : Option LentStack) × ((address : ℕ)
           → in_lent lent address ≡ true
           → scratch_of address ≡ true)
@@ -407,9 +407,9 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
           → HasBuilt built contents bytes
           → IsStored (encoding_in build known) bytes loads.0 header
           → IsStored (encoding_in build known) bytes loads.1 list
-          → row.accepts (sent_from bytes (transfer_of name footprint)) ≡ true
+          → row.accepts (sent_from bytes (transfer_of name fotprint)) ≡ true
           → find bytes
-            ≡ some (record (with_built built loads (transfer_of name footprint)) { lent = lent }))
+            ≡ some (record (with_built built loads (transfer_of name fotprint)) { lent = lent }))
       × Requests build scratch_of (finds_transfer find)
           (λ cpu.
             HasBuilt built contents cpu.bytes
@@ -420,11 +420,11 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
                     result (ReturnsValue (int i64 result)) cpu))
           start
 
-  abbrev pub DoesRow : String → SystemCall → Loads → (header list : Bytes) → Footprint → Type 0
-  DoesRow name row loads header list footprint =
+  abbrev pub DoesRow : String → SystemCall → Loads → (header list : Bytes) → Fotprint → Type 0
+  DoesRow name row loads header list fotprint =
       let empty : Buffer = record { start = null; size = 0 } in
-      ((loads ≡ (empty, empty)) × DoesExit row footprint)
-      ⊎ DoesTransfer name row loads header list footprint
+      ((loads ≡ (empty, empty)) × DoesExit row fotprint)
+      ⊎ DoesTransfer name row loads header list fotprint
 
   abbrev pub DoesCall : String → (operands : List Value) → SystemCall → Type 0
   DoesCall name operands row =
@@ -434,19 +434,19 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
           → IsThere (row.header operands) header
           → (row.header operands ≡ record { start = null; size = 0 } → header ≡ λ _. uninit)
           → IsShared known.memory (row.list header operands).start
-            × ((list : Bytes) (footprint : Footprint)
+            × ((list : Bytes) (fotprint : Fotprint)
                 → IsThere (row.list header operands) list
-                → row.footprint header list operands ≡ some footprint
-                → DoesRow name row (loads_of row operands header) header list footprint))
+                → row.fotprint header list operands ≡ some fotprint
+                → DoesRow name row (loads_of row operands header) header list fotprint))
 
   abbrev pub GivesBack : (new : Range) → Condition build
   GivesBack new =
       Requests build scratch_of (unmaps new)
-        λ cpu. (result : ℤ) → OnResult build scratch_of result (MakesRoom (bool false)) cpu
+        λ cpu. (result : ℤ) → OnResult build scratch_of result (MakesRom (bol false)) cpu
 
   abbrev pub StartsThread : Invocation → (new : Range) → Condition build
   StartsThread invocation new = Requests build scratch_of starts_thread λ cpu.
-      ((number : ℕ) → ReturnsOn (pos (suc number)) (bool true) cpu)
+      ((number : ℕ) → ReturnsOn (pos (suc number)) (bol true) cpu)
       × ((error : ℕ) → OnResult build scratch_of (negsuc error) (GivesBack new) cpu)
       × ((n : ℕ) (later : Knowledge build) (child : Cpu processor.Registers)
           → build.host.kernel.Forks cpu.registers child.registers
@@ -456,7 +456,7 @@ mod _ {processor : Processor} (build : Build processor) (region : Region) (known
   -- It maps a region and starts a thread on it, and unmaps the region if that fails.
   abbrev pub MapsRegion : Invocation → (asked : ℕ) → Condition build
   MapsRegion invocation asked = Requests build scratch_of (maps (build.region_size asked)) λ cpu.
-      ((error : ℕ) → OnResult build scratch_of (negsuc error) (MakesRoom (bool false)) cpu)
+      ((error : ℕ) → OnResult build scratch_of (negsuc error) (MakesRom (bol false)) cpu)
       × ((address : ℕ)
           → let new = range address (build.region_size asked) in
             ArePages build new

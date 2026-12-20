@@ -5,13 +5,13 @@
 --
 -- # ℤ[√d]
 --
--- The ring of integers adjoined with a square root of `d : ℤ`.
+-- The ring of integers adjoined with a square rot of `d : ℤ`.
 --
 -- After defining the norm, we show that it is a linearly ordered commutative ring,
 -- as well as an integral domain.
 --
 -- We provide the universal property, that ring homomorphisms `ℤ√ d →+* R` correspond
--- to choices of square roots of `d` in `R`.
+-- to choices of square rots of `d` in `R`.
 
 from mathlib.Algebra.Arithmetic.IntDivModLemmas use ne_zero
 use mathlib.Algebra.CharZero.Defs.CharZero
@@ -42,7 +42,7 @@ use mathlib.Basic.SetLike.Basic.SetLike
 use mathlib.Core.Core.Subtype
 from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
 from mathlib.Core.Data.Zero use nsmul_rec
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Data.Int.Cast.Lemmas use map-int_cast
 from mathlib.Data.Int.Order.Basic use Int-linear_order
 use mathlib.Data.Set.Defs.Set
@@ -181,14 +181,14 @@ mod Submonoid where
   pub from mathlib.Algebra.Group.Submonoid.Defs.Submonoid use ext
   unfoldable pub from mathlib.Algebra.Group.Submonoid.Operations.Submonoid use comap
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use mul-pos
   pub from mathlib.Prelude.Base use mere
 
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_left
 
--- The ring of integers adjoined with a square root of `d`.
+-- The ring of integers adjoined with a square rot of `d`.
 -- These have the form `a + b (√ d)` where `a b : ℤ`. The components
 -- are called `re` and `im` by analogy to the negative `d` case.
 pub record Zsqrtd (d : ℤ) : Type 0 where
@@ -969,7 +969,7 @@ pub mod Zsqrtd where
               (rw (norm_def, sub-eq-add-neg _, mul_assoc {G = ℤ} _) at h) in
           ext (eq-zero_of_mul_self_eq-zero ha) (
             eq-zero_of_mul_self_eq-zero
-              (Root.Or.resolve_left (simp mul-eq-zero at (simp neg-eq-zero at hb)) (ne_of_lt hd))),
+              (Rot.Or.resolve_left (simp mul-eq-zero at (simp neg-eq-zero at hb)) (ne_of_lt hd))),
         λ a. rw a norm-zero)
 
   pub norm-eq_of_Associated : {d : ℤ} (hd : d ≤ 𝟘) {x y : ℤ√ d} (h : x ~ᵤ y) → norm x ≡ norm y
@@ -1001,16 +1001,16 @@ pub mod Zsqrtd where
 
   mod _ (c d a b : ℕ) where
     pub decidable_nonnegg-reflects_decide :
-        Bool.Reflects true (Nonneggᵖ c d (Int.of_nat a) (Int.of_nat b))
+        Bol.Reflects true (Nonneggᵖ c d (Int.of_nat a) (Int.of_nat b))
     unfolding Int.computes Nonneggᵖ
     decidable_nonnegg-reflects_decide = in_true
 
-    pub decidable_nonnegg-reflects_neg-neg : Bool.Reflects false (Nonneggᵖ c d -⟨ a +1⟩ -⟨ b +1⟩)
+    pub decidable_nonnegg-reflects_neg-neg : Bol.Reflects false (Nonneggᵖ c d -⟨ a +1⟩ -⟨ b +1⟩)
     unfolding Nonneggᵖ
     decidable_nonnegg-reflects_neg-neg = unfold Int.computes in enc not-false
 
     pub decidable_nonnegg-reflects_neg-Nat :
-        Bool.Reflects
+        Bol.Reflects
           (Nat.ble (d * (a + 1) * (a + 1)) (c * b * b))
           (Nonneggᵖ c d -⟨ a +1⟩ (Int.of_nat b))
     unfolding Int.computes Nonneggᵖ SqLeᵖ
@@ -1018,7 +1018,7 @@ pub mod Zsqrtd where
         Nat.dec_le-reflects_decide (d * (a + 1) * (a + 1)) (c * b * b)
 
     pub decidable_nonnegg-reflects_Nat-neg :
-        Bool.Reflects
+        Bol.Reflects
           (Nat.ble (c * (b + 1) * (b + 1)) (d * a * a))
           (Nonneggᵖ c d (Int.of_nat a) -⟨ b +1⟩)
     unfolding Int.computes Nonneggᵖ SqLeᵖ
@@ -1269,7 +1269,7 @@ pub mod Zsqrtd where
         unfold ◌<ᵖ◌ ◌≤ᵖ◌ in
         λ a b.
           let ht : b ≤ a ∨₁ a ≤ b = let t = nonneg_total (a - b) in rw (neg-sub a b) at t in
-          Iff.symm (dec_iff (enc_iff (and_iff_right_of_imp (Root.Or.resolve_left ht))));
+          Iff.symm (dec_iff (enc_iff (and_iff_right_of_imp (Rot.Or.resolve_left ht))));
   }
 
   pub le-arch : {d : ℕ} (a : ℤ√ ↑ℤ d) → ∃ λ (n : ℕ). a ≤ ℕ↑ n
@@ -1434,7 +1434,7 @@ pub mod Zsqrtd where
   unfolding SqLeᵖ
   not-SqLe-succ c d y h =
       not-le_of_gt
-        (simp Nat.mul-zero (Root.mul-pos (Root.mul-pos h (Nat.succ-pos y)) (Nat.succ-pos y)))
+        (simp Nat.mul-zero (Rot.mul-pos (Rot.mul-pos h (Nat.succ-pos y)) (Nat.succ-pos y)))
 
   -- A nonsquare is a natural number that is not equal to the square of an integer.
   pub record Nonsquare (x : ℕ) : Type 0 where
@@ -1448,7 +1448,7 @@ pub mod Zsqrtd where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {x : ℕ} → Mere (Nonsquare x)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : {x : ℕ} (ns : (n : ℕ) → x ≢ n * n) → Nonsquare x
     mk ns = record { ns' = ns }
@@ -1477,7 +1477,7 @@ pub mod Zsqrtd where
                   λ m n co hx hy.
                     let this =
                       mul_left_cancel₀ {b = m * m} {c = d * (n * n)}
-                        (ne_of_gt (Root.mul-pos gpos gpos))
+                        (ne_of_gt (Rot.mul-pos gpos gpos))
                         (via
                           (subst (λ x''. m * Nat.gcd x y * (m * Nat.gcd x y) ≡ d * x'' * x'') hy
                             (rw hx at h))
@@ -1646,7 +1646,7 @@ pub mod Zsqrtd where
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
     -- The unique `RingHom` from `ℤ√ d` to a ring `R`, constructed by replacing `√ d` with the
-    -- provided root. Conversely, this associates to every mapping `ℤ√ d →+* R` a value of `√ d` in
+    -- provided rot. Conversely, this associates to every mapping `ℤ√ d →+* R` a value of `√ d` in
     -- `R`.
     unfoldable pub lift : {d : ℤ} → Subtype (λ (r : R). r * r ≡ᵖ ℤ↑ d) ≃ (ℤ√ d →+* R)
     unfolding DFunLike.coe

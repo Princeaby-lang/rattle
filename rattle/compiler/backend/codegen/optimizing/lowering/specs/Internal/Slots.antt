@@ -37,19 +37,19 @@ from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, fits, width
 from RattleLemmas.Words use low_part as low
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
 from std.Path use ◌≡◌
 
-abbrev pub int_of : Width → (signed : Bool) → prelude-Option Scalar
+abbrev pub int_of : Width → (signed : Bol) → prelude-Option Scalar
 int_of width signed = Some (Scalar.Int (record { width = width; signed = signed }))
 
--- This is `None` unless the type is a Boolean, a pointer or an integer of up to 64 bits.
+-- This is `None` unless the type is a Bolean, a pointer or an integer of up to 64 bits.
 abbrev pub scalar_of : Mir.Ty → prelude-Option Scalar
-scalar_of Mir.bool = Some Scalar.Bool
+scalar_of Mir.bol = Some Scalar.Bol
 scalar_of Mir.usize = int_of Width.W64 false
 scalar_of Mir.raw_pointer = int_of Width.W64 false
 scalar_of Mir.non_null = int_of Width.W64 false
@@ -64,14 +64,14 @@ scalar_of (Mir.int Mir.i32) = int_of Width.W32 true
 scalar_of (Mir.int Mir.i64) = int_of Width.W64 true
 scalar_of _ = None
 
-abbrev pub is_integral : Scalar → Bool
-is_integral Scalar.Bool = true
+abbrev pub is_integral : Scalar → Bol
+is_integral Scalar.Bol = true
 is_integral (Scalar.Int _) = true
 is_integral _ = false
 
 abbrev pub operate : Scalar → BinaryOp → ℕ → ℕ → ℕ
 operate (Scalar.Int int) = Words.operate int
-operate _ = Words.on_bools
+operate _ = Words.on_bols
 
 abbrev pub as_int : Scalar → Int
 as_int (Scalar.Int int) = int
@@ -91,7 +91,7 @@ abbrev pub register_of : (local : ℕ) → Reg
 register_of local = record { id = local }
 
 abbrev pub IsCovered : Value → Type 0
-IsCovered (Value.bool _) = Unit
+IsCovered (Value.bol _) = Unit
 IsCovered (Value.int ty n) = (leb (width ty) 64 ≡ true) × (fits ty n ≡ true)
 IsCovered (Value.ptr pointer) = pointer.address < 2 ^ 64
 IsCovered Value.unit = Unit
@@ -99,7 +99,7 @@ IsCovered (Value.aggregate _ _ _) = Unit
 IsCovered (Value.any_bytes _ _) = Unit
 IsCovered _ = ⊥
 
-abbrev pub is_pointer : Value → Bool
+abbrev pub is_pointer : Value → Bol
 is_pointer (Value.ptr _) = true
 is_pointer _ = false
 
@@ -116,7 +116,7 @@ IsWordFor (Mir.constant _ bits) word = bits < 2 ^ 64 → word ≡ Word.Imm bits
 abbrev pub types_of : Lowering → List Mir.Ty
 types_of pass = map ty_of pass.types
 
-abbrev pub IsSlot : (local total : ℕ) (is_scalar : Bool) (size : ℕ) → List Homes.Piece → Type 0
+abbrev pub IsSlot : (local total : ℕ) (is_scalar : Bol) (size : ℕ) → List Homes.Piece → Type 0
 IsSlot local _ true size pieces = pieces ≡ [ record { offset = 0; size = size; register = local } ]
 IsSlot local total false size pieces =
     pieces ≡ take ((size + 7) / 8) [
@@ -167,9 +167,9 @@ pub record Fixed : Type 0 where
   pub result_address : prelude-Option Reg
   pub signatures : Signatures
   pub generics : Generics
-  pub unread : List Bool
-  pub lent : List Bool
-  pub roots : List (prelude-Option ℕ)
+  pub unread : List Bol
+  pub lent : List Bol
+  pub rots : List (prelude-Option ℕ)
   pub mirrors : List (prelude-Option ℕ)
   pub zone : Zone
   pub ceding : List (prelude-Option Spot)
@@ -185,58 +185,58 @@ fixed pass = record {
   generics = pass.generics.now;
   unread = pass.unread;
   lent = pass.lent;
-  roots = pass.roots;
+  rots = pass.rots;
   mirrors = pass.mirrors;
   zone = pass.zone;
   ceding = pass.ceding;
 }
 
-abbrev pub is_unread : Fixed → (local : ℕ) → Bool
+abbrev pub is_unread : Fixed → (local : ℕ) → Bol
 is_unread basis local = get_or basis.unread local false
 
-abbrev pub is_area : Base → Bool
+abbrev pub is_area : Base → Bol
 is_area Base.Area = true
 is_area _ = false
 
-abbrev pub is_from_own : (local : ℕ) → Option Home → Bool
+abbrev pub is_from_own : (local : ℕ) → Option Home → Bol
 is_from_own local (some record { source = Source.Memory record { base = Base.Reg own; .. }; .. }) =
     eqb own.id local
 is_from_own _ _ = false
 
 -- The parameter is read where its argument is, and its own register has the address.
-abbrev pub stays_in : List Home → (local : ℕ) → Bool
+abbrev pub stays_in : List Home → (local : ℕ) → Bol
 stays_in homes local = is_from_own local (get_elem? homes local)
 
-abbrev pub is_writable : Zone → Base → Bool
+abbrev pub is_writable : Zone → Base → Bol
 is_writable _ Base.Area = true
 is_writable zone (Base.Reg register) = eqb register.id zone.anchor.id
 
-abbrev pub is_below : (zone : ℕ) → Addr → Bool
+abbrev pub is_below : (zone : ℕ) → Addr → Bol
 is_below zone record { base = base; index = Index.None; disp = pos offset } =
     not (is_area base) || ltb offset zone
 is_below _ _ = false
 
-abbrev pub is_in_zone : (zone : ℕ) → Option Home → Bool
+abbrev pub is_in_zone : (zone : ℕ) → Option Home → Bol
 is_in_zone zone (some record { source = Source.Memory start; .. }) = is_below zone start
 is_in_zone _ _ = false
 
 -- Other locals may use the bytes of its home.
-abbrev pub is_shared_in : Fixed → (local : ℕ) → Bool
+abbrev pub is_shared_in : Fixed → (local : ℕ) → Bol
 is_shared_in basis local = is_in_zone basis.zone.end (get_elem? basis.homes local)
 
 -- It has a size and no place.
-abbrev pub is_bare : Home → Bool
+abbrev pub is_bare : Home → Bol
 is_bare record { source = Source.Pieces run; size = size; .. } = eqb run.len 0 && ltb 16 size
 is_bare _ = false
 
-abbrev pub is_bare_in : Fixed → (local : ℕ) → Bool
+abbrev pub is_bare_in : Fixed → (local : ℕ) → Bol
 is_bare_in basis local = elim (get_elem? basis.homes local) [
   | some home ↦ is_bare home
   | None ↦ false
 ]
 
 -- Its own register points to its value, in memory that MIR sees.
-abbrev pub is_lent_in : Fixed → (local : ℕ) → Bool
+abbrev pub is_lent_in : Fixed → (local : ℕ) → Bol
 is_lent_in basis local =
     (get_or basis.lent local false || is_bare_in basis local)
     && not (is_unread basis local)
@@ -244,25 +244,25 @@ is_lent_in basis local =
     && ltb local (length basis.homes)
 
 -- It points to storage in the shadow, whose bytes a spare local may have.
-abbrev pub is_rooted_in : Fixed → (local : ℕ) → Bool
-is_rooted_in basis local =
-    elim (get_or basis.roots local None) [ Some _ ↦ true | None ↦ false ]
+abbrev pub is_roted_in : Fixed → (local : ℕ) → Bol
+is_roted_in basis local =
+    elim (get_or basis.rots local None) [ Some _ ↦ true | None ↦ false ]
     && not (get_or basis.lent local false || is_bare_in basis local)
     && not (is_shared_in basis local)
 
-abbrev pub is_hidden_in : Fixed → (local : ℕ) → Bool
-is_hidden_in basis local = is_unread basis local || is_rooted_in basis local
+abbrev pub is_hidden_in : Fixed → (local : ℕ) → Bol
+is_hidden_in basis local = is_unread basis local || is_roted_in basis local
 
 -- Only some statements may name it.
-abbrev pub is_special_in : Fixed → (local : ℕ) → Bool
-is_special_in basis local = is_lent_in basis local || is_rooted_in basis local
+abbrev pub is_special_in : Fixed → (local : ℕ) → Bol
+is_special_in basis local = is_lent_in basis local || is_roted_in basis local
 
 -- It has no home of its own.
-abbrev pub is_left_out : Fixed → (local : ℕ) → Bool
+abbrev pub is_left_out : Fixed → (local : ℕ) → Bol
 is_left_out basis local = is_shared_in basis local || is_bare_in basis local
 
 -- Its value isn't always in a home.
-abbrev pub is_away_in : Fixed → (local : ℕ) → Bool
+abbrev pub is_away_in : Fixed → (local : ℕ) → Bol
 is_away_in basis local = is_shared_in basis local || is_special_in basis local
 
 -- The part of the area that its storage takes from the local that fills it.
@@ -272,24 +272,24 @@ cedes_in basis pointer = elim (get_or basis.ceding pointer None) [
   | None ↦ none
 ]
 
-abbrev pub is_root_of : Fixed → (pointer spare : ℕ) → Bool
-is_root_of basis pointer spare =
-    elim (get_or basis.roots pointer None) [ Some own ↦ eqb own spare | None ↦ false ]
-    && is_rooted_in basis pointer
+abbrev pub is_rot_of : Fixed → (pointer spare : ℕ) → Bol
+is_rot_of basis pointer spare =
+    elim (get_or basis.rots pointer None) [ Some own ↦ eqb own spare | None ↦ false ]
+    && is_roted_in basis pointer
 
 -- The pointer to the storage whose bytes the local has. No statement names such a local.
 abbrev pub mirror_in : Fixed → (spare : ℕ) → Option ℕ
 mirror_in basis spare = elim (get_or basis.mirrors spare None) [
   | Some pointer ↦
       cond
-        (is_root_of basis pointer spare
+        (is_rot_of basis pointer spare
           && is_shared_in basis spare
           && not (stays_in basis.homes spare))
         (some pointer) none
   | None ↦ none
 ]
 
-abbrev pub is_spare_in : Fixed → (local : ℕ) → Bool
+abbrev pub is_spare_in : Fixed → (local : ℕ) → Bol
 is_spare_in basis local = is_some (mirror_in basis local)
 
 -- What only the walk over statements changes.
@@ -336,7 +336,7 @@ setting pass = record {
 abbrev pub Emits : (old new : Lowering) → Fragment → Type 0
 Emits old new Written = (setting new ≡ setting old) × Writes old.out new.out Written
 
-abbrev pub is_open : Mir.Ty → Bool
+abbrev pub is_open : Mir.Ty → Bol
 is_open (Mir.generic _) = true
 is_open _ = false
 
@@ -346,7 +346,7 @@ word_for (Operand.Constant _ bits) = Word.Imm bits
 word_for (Operand.WideConstant _ bits) = Word.Imm (bits % 2 ^ 64)
 
 abbrev pub operand_type : List Mir.Ty → Mir.Operand → Mir.Ty
-operand_type types (Mir.copy local) = get_or types local Mir.bool
+operand_type types (Mir.copy local) = get_or types local Mir.bol
 operand_type _ (Mir.constant ty _) = ty
 
 abbrev pub second_word : (total : ℕ) → Operand → Word
@@ -374,5 +374,5 @@ mod _ (layouts : Layouts) where
 
   abbrev pub registers_for : List Mir.Ty → (local : ℕ) → List Reg
   registers_for types local =
-      take (words_in (get_or types local Mir.bool))
+      take (words_in (get_or types local Mir.bol))
         [ register_of local, register_of (local + length types) ]

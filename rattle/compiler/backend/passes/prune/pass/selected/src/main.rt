@@ -12,13 +12,13 @@ use mir::{
     Method, MethodBuf, Operand, PackedDeclaration, PackedFunction, Place, Rvalue, Statement, Term,
     TermBuf, Ty,
 };
-use pool::Pool;
+use pol::Pol;
 use pruning::{hollow, prune_from};
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
 
 fn id(name: &str) -> ItemId {
-    ItemId::root(name)
+    ItemId::rot(name)
 }
 
 fn function(
@@ -143,7 +143,7 @@ fn program() -> Vec<Unit> {
     vec![Unit::new(functions, declarations)]
 }
 
-fn has(units: &[Unit], name: &str) -> bool {
+fn has(units: &[Unit], name: &str) -> bol {
     for it in units[0].functions() {
         if it.id() == id(name) {
             return true;
@@ -154,10 +154,10 @@ fn has(units: &[Unit], name: &str) -> bool {
 
 /// Prints the methods whose own function stays. Every method stays.
 fn show(name: &str, others: Vec<ItemId>) {
-    let hollowed = hollow(&program(), id("main"), &others, &Pool::new(1)).expect(
+    let hollowed = hollow(&program(), id("main"), &others, &Pol::new(1)).expect(
         "a method is idle",
     );
-    let kept = prune_from(&hollowed, id("main"), others, &Pool::new(1)).expect(
+    let kept = prune_from(&hollowed, id("main"), others, &Pol::new(1)).expect(
         "the ids are distinct",
     );
     print!("{name}:");
@@ -178,7 +178,7 @@ fn main() {
         &[Unit::new(Vec::new(), Vec::new())],
         id("main"),
         &all,
-        &Pool::new(1),
+        &Pol::new(1),
     )
     .is_none();
     println!("nothing to empty: {none}");

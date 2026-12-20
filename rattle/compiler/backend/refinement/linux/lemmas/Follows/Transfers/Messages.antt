@@ -19,7 +19,7 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
     AreWithin, buffer_for, gathered, guards_sent, is_null_word, null_is_zero, with_target
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Listing use
-    AreRooms, no_rooms, one_more_room, reads_list
+    AreRoms, no_roms, one_more_rom, reads_list
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Lists use
     HasPages, IsListCall, ListCall, both_within, has_no_bad_pointer, invokes_with_list, is_sent,
     list_row, list_words, others_fault
@@ -45,8 +45,8 @@ from Rattle.linux.specs.Observe use
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLinux.Proofs use
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLinux.Profs use
     Indirect, by_attribute, by_header, by_list, call_table, indirect_call, indirect_row,
     message_flags, message_row
 from RattleLinux.SystemCalls use call_name, linux_calls
@@ -56,7 +56,7 @@ from RattleThreads.Buffers use no_patch, seen_by
 from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, sent_from, transfers
 from RattleThreads.Machine use by_kernel, entered, gathers, holding, in_kernel
 from RattleThreads.Runs use stays, then_steps
-from RattleX86Words.Proofs.Words use word_arithmetic as words
+from RattleX86Words.Profs.Words use word_arithmetic as words
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Base.Prelude use compareNat
 from X86.Init use eqBits, if◌then◌else◌, ◌==◌
@@ -86,10 +86,10 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
 from native.List use drop, get_or, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Option use none, some
@@ -170,11 +170,11 @@ still_intact setup caller old (first ∷ rest) inside sees =
       (still_intact setup caller old rest inside.1 sees)
 
 abbrev wanted_by :
-    (fills : Bool) (word : ℕ → ℕ) (is_null : Bool) → Fields → (bytes : ℕ → ℕ) → Transfer
+    (fills : Bol) (word : ℕ → ℕ) (is_null : Bol) → Fields → (bytes : ℕ → ℕ) → Transfer
 wanted_by fills word is_null it =
     list_transfer fills (message_extras fills word is_null it.address) (as_listed fills word it)
 
-was_valid : (fills : Bool) (word : ℕ → ℕ) (it : Fields) (bytes : ℕ → ℕ) (wants : Transfer)
+was_valid : (fills : Bol) (word : ℕ → ℕ) (it : Fields) (bytes : ℕ → ℕ) (wants : Transfer)
     → find_by_fields fills word it bytes ≡ some wants
     → (is_valid_header fills word it bytes ≡ true)
       × (is_valid_list fills (as_listed fills word it) bytes ≡ true)
@@ -198,7 +198,7 @@ mod _ (word : ℕ → U64) where
     abbrev list_word : ℕ → U64
     list_word i = get_or [ word 0, it.iov ] i it.iovlen
 
-    mod _ (fills is_null : Bool) where
+    mod _ (fills is_null : Bol) where
       abbrev passed_on : List U64
       passed_on =
           word 0
@@ -235,7 +235,7 @@ mod _ (word : ℕ → U64) where
                   (List.zip params (drop 3 passed_on));
           }
 
-    by_computing : (fills is_null : Bool)
+    by_computing : (fills is_null : Bol)
         → let call = in_model fills is_null in
           (List.find? (λ (own : Signature). own.call == call.call) Signature-external
             ≡ some (list_row list_word call fills))
@@ -249,18 +249,18 @@ mod _ (word : ℕ → U64) where
           × (List.contains call.raises Raise.sent ≡ false)
           × (accepts (list_row list_word call fills) call.call (passed_on fills is_null)
               ≡ (Param-accepts (word 2) (flags_param fills is_null) && true))
-    unfolding x86_user-specs-Proofs-Unfold-all call_table
+    unfolding x86_user-specs-Profs-Unfold-all call_table
     by_computing true _ = (refl, refl, λ _. refl, (refl, λ _. refl), refl, refl, refl)
     by_computing false _ = (refl, refl, λ _. refl, (refl, λ _. refl), refl, refl, refl)
 
-    has_flags : (fills is_null : Bool)
+    has_flags : (fills is_null : Bol)
         → message_flags fills (number_at 2 % 2 ^ 32) ≡ true
         → Param-accepts (word 2) (flags_param fills is_null) ≡ true
     has_flags true is_null passes = as_numbers (word 2) (flags_param true is_null) ∙ passes
     has_flags false is_null passes =
         as_numbers (word 2) (flags_param false is_null) ∙ grind_qf only passes
 
-    is_found : (fills is_null : Bool)
+    is_found : (fills is_null : Bol)
         → message_flags fills (number_at 2 % 2 ^ 32) ≡ true
         → Signature-find (in_model fills is_null).call (passed_on fills is_null)
           ≡ some (list_row list_word (in_model fills is_null) fills)
@@ -273,10 +273,10 @@ mod _ (word : ℕ → U64) where
           (λ own e'. (both_true (own.call == call) _ e').0)
           (λ _. facts.6 ∙ ap (◌&& true) (has_flags fills is_null passes)) facts.0
 
-    -- With no room for control data, no descriptor arrives.
+    -- With no rom for control data, no descriptor arrives.
     gives_nothing :
-        (fills is_null : Bool) (arguments : List ℕ) (sent : List (List ℕ)) (given : List U64)
-        (allowed : U64 → Bool) (args : List Marshalled)
+        (fills is_null : Bol) (arguments : List ℕ) (sent : List (List ℕ)) (given : List U64)
+        (allowed : U64 → Bol) (args : List Marshalled)
         → let call = in_model fills is_null in
           Suits
             (record { name = call.extras.name; arguments = arguments; sent = sent })
@@ -284,15 +284,15 @@ mod _ (word : ℕ → U64) where
     gives_nothing true _ _ _ _ _ _ = (refl, λ _. refl)
     gives_nothing false _ _ _ _ _ _ = (refl, λ _. refl)
 
-    is_list_call : {old : ℕ → ℕ} {args : List Marshalled} (fills is_null : Bool)
+    is_list_call : {old : ℕ → ℕ} {args : List Marshalled} (fills is_null : Bol)
         → let extras = (in_model fills is_null).extras in
           map as_number (sent_args args)
             ≡ toNat (Param-truncate (word 2) Param.int) ∷ drop 1 extras.options
           → sent_in (sent_args args) [] ≡ read_from old extras.sent
           → List.all (sent_args args) is_ordinary_arg ≡ true
-          → AreRooms (targets_in args) (cond fills extras.filled [])
+          → AreRoms (targets_in args) (cond fills extras.filled [])
           → IsListCall list_word fills (in_model fills is_null) old args
-    is_list_call fills is_null has_options has_sent is_ordinary rooms =
+    is_list_call fills is_null has_options has_sent is_ordinary roms =
         let facts = by_computing fills is_null in
         record {
           has_name = facts.2;
@@ -309,7 +309,7 @@ mod _ (word : ℕ → U64) where
               ∙ ap (◌∷ drop 1 (in_model fills is_null).extras.options) (truncated (word 2));
           has_sent = has_sent;
           is_ordinary = is_ordinary;
-          rooms = rooms;
+          roms = roms;
         }
 
     record IsHeader (old : ℕ → ℕ) : Type 0 where
@@ -336,7 +336,7 @@ mod _ (word : ℕ → U64) where
       duty = clear;
     }
 
-    reads_header : {Returns : Msghdr → Stay setup → Type 0} (fills : Bool) (wants : Transfer)
+    reads_header : {Returns : Msghdr → Stay setup → Type 0} (fills : Bol) (wants : Transfer)
         → let stay = entering setup id (in_kernel registers (transfers wants) entered) in
           AreWithin [ range (number_at 1) 56 ] wants.sent
           → ((now : Scene setup)
@@ -371,7 +371,7 @@ mod _ (word : ℕ → U64) where
                   sees (holding (sent_from old wants)) calm (part_of wants.filled old) [ buffer ]
                   now.process.trace now.events
                   (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
-                  sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
+                  sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mod
                   (knows_filled wants old) λ _ _ holds. holds,
                 wp_bind _ _ (
                   reads_list setup caller old (toNat it.iovlen) it.iov AccessKind.read [ buffer ]
@@ -426,14 +426,14 @@ mod _ (word : ℕ → U64) where
                         within)))))))
 
     mod _ (it : Msghdr) (old : ℕ → ℕ) (header : IsHeader it old) where
-      abbrev wanted : (fills is_null : Bool) → Transfer
+      abbrev wanted : (fills is_null : Bol) → Transfer
       wanted fills is_null = wanted_by fills number_at is_null (fields_of it) old
 
-      abbrev IsNull : Bool → Type 0
+      abbrev IsNull : Bol → Type 0
       IsNull is_null =
           ((it.name == nothing) ≡ is_null) × (is_null || ltb 0 (fields_of it).address.size ≡ true)
 
-      guards_field : (is_null : Bool) (offset size : ℕ)
+      guards_field : (is_null : Bol) (offset size : ℕ)
           → offset < 56
           → AreWithin [ range (number_at 1 + offset) size ] (in_model it true is_null).extras.filled
           → Guards setup
@@ -449,7 +449,7 @@ mod _ (word : ℕ → U64) where
               parts.1 address
                 (within address (grind_qf only (inside, (has_place it header offset is_near).0)))))
 
-      others_are_sent : (fills is_null : Bool)
+      others_are_sent : (fills is_null : Bol)
           → AreWithin (in_model it fills is_null).extras.sent (wanted fills is_null).sent
       others_are_sent fills is_null =
           (is_sent (list_word it) (in_model it fills is_null) fills
@@ -468,18 +468,18 @@ mod _ (word : ℕ → U64) where
               none in
           [ Marshalled-value nothing, Marshalled-value nothing, whole 40 8, whole 48 4 ]
 
-      last_rooms :
-          AreRooms
+      last_roms :
+          AreRoms
             (targets_in last_outputs)
             [ range (number_at 1 + 40) 8, range (number_at 1 + 48) 4 ]
-      last_rooms =
+      last_roms =
           transport
-            (λ i. AreRooms (targets_in last_outputs) [ range ((has_place it header 40 omega).0 i) 8,
+            (λ i. AreRoms (targets_in last_outputs) [ range ((has_place it header 40 omega).0 i) 8,
               range ((has_place it header 48 omega).0 i) 4 ])
-            (one_more_room (field_at 40) 8 _ _ _ omega
-              (one_more_room (field_at 48) 4 _ _ _ omega no_rooms))
+            (one_more_rom (field_at 40) 8 _ _ _ omega
+              (one_more_rom (field_at 48) 4 _ _ _ omega no_roms))
 
-      marshals_others : (fills is_null : Bool)
+      marshals_others : (fills is_null : Bol)
           → IsNull is_null
           → (Returns : List Marshalled → Stay setup → Type 0) (pins : List Buffer)
           → let call = in_model it fills is_null in
@@ -500,14 +500,14 @@ mod _ (word : ℕ → U64) where
           wp_same (KernelProg.pure args) (unfold KernelProg.bind in rw is_nothing) (
             wp_pure (
               next args pins
-                (is_list_call it false true (unfold words in refl) refl refl no_rooms)))
+                (is_list_call it false true (unfold words in refl) refl refl no_roms)))
       marshals_others true true _ _ pins next =
           let args = map Marshalled-value (take 3 (in_model it true true).words) ++ last_outputs in
           wp_same (KernelProg.pure args)
             (unfold KernelProg.bind in
               rw (is_nothing, (has_place it header 40 omega).1, (has_place it header 48 omega).1))
             (wp_pure
-              (next args pins (is_list_call it true true (rw null_is_zero) refl refl last_rooms)))
+              (next args pins (is_list_call it true true (rw null_is_zero) refl refl last_roms)))
       marshals_others false false is_null Returns pins next =
           let call = in_model it false false in
           let given = list_words (list_word it) call in
@@ -532,7 +532,7 @@ mod _ (word : ℕ → U64) where
                                 next _ (buffer ∷ pins) (
                                   is_list_call it false false (rw null_is_zero)
                                     (ap (◌∷ []) (ap numbers (append-nil bytes) ∙ same)) refl
-                                    no_rooms)))))))))))))
+                                    no_roms)))))))))))))
       marshals_others true false is_null Returns pins next =
           let call = in_model it true false in
           let caller = caller_for (wanted true false) in
@@ -583,17 +583,17 @@ mod _ (word : ℕ → U64) where
                                                     (ap (◌∷ [])
                                                       (same ∙ λ i. bytes_in old (place i) 4))
                                                     refl
-                                                    (subst (AreRooms _)
+                                                    (subst (AreRoms _)
                                                       (λ i.
                                                         range (toNat it.name) (has_size i)
                                                         ∷ range (place i) 4
                                                         ∷ drop 2 call.extras.filled)
-                                                      (one_more_room it.name _ _ _ _
+                                                      (one_more_rom it.name _ _ _ _
                                                         (grind_qf only (has_size, is_null.1))
-                                                        (one_more_room (field_at 8) 4 _ _ _ omega
-                                                          last_rooms))))))))))))))))))))
+                                                        (one_more_rom (field_at 8) 4 _ _ _ omega
+                                                          last_roms))))))))))))))))))))
 
-      others_are_mapped : {now : Scene setup} (fills is_null : Bool)
+      others_are_mapped : {now : Scene setup} (fills is_null : Bol)
           → IsNull is_null
           → Sees slot (gathered setup (caller_for (wanted fills is_null)) old []).local now
           → others_fault (list_word it) (in_model it fills is_null) now.kernel ≡ false
@@ -630,7 +630,7 @@ mod _ (word : ℕ → U64) where
           Wp slot Gives (λ code. Gives (negErrno code)) program
             (gathered setup (caller_for wants) old pins)
 
-      follows : (fills is_null : Bool) (pins : List Buffer)
+      follows : (fills is_null : Bol) (pins : List Buffer)
           → IsNull is_null
           → message_flags fills (number_at 2 % 2 ^ 32) ≡ true
           → is_valid_list fills (as_listed fills number_at (fields_of it)) old ≡ true
@@ -659,7 +659,7 @@ mod _ (word : ℕ → U64) where
                 invokes_with_list (list_word it) call setup slot id registers fills old is_valid
                   pages sees.scene.plain.9.0 (marshals_others fills is_null null_is) pins))
 
-      abbrev as_given : (fills is_null : Bool) (name control size : U64) → List U64
+      abbrev as_given : (fills is_null : Bol) (name control size : U64) → List U64
       as_given fills is_null name control size =
           word 0
           ∷ it.iov
@@ -671,7 +671,7 @@ mod _ (word : ℕ → U64) where
           ∷ size
           ∷ drop 8 (passed_on it fills true)
 
-      follows_as_given : (fills : Bool) (pins : List Buffer) (wants : Transfer)
+      follows_as_given : (fills : Bol) (pins : List Buffer) (wants : Transfer)
           → message_flags fills (number_at 2 % 2 ^ 32) ≡ true
           → find_by_fields fills number_at (fields_of it) old ≡ some wants
           → GoesOn pins
@@ -684,7 +684,7 @@ mod _ (word : ℕ → U64) where
             was_valid fills number_at (fields_of it) old wants found in
           let no_control = is_zero_word it.control (grind_qf only has_header) in
           let no_size = is_zero_word it.controlSize (grind_qf only has_header) in
-          let Goes = λ (given : List U64) (is_null : Bool).
+          let Goes = λ (given : List U64) (is_null : Bol).
             GoesOn pins (external slot (in_model it fills true).call given)
               (wanted fills is_null) in
           subst (GoesOn pins _) same (
@@ -708,7 +708,7 @@ mod _ (word : ℕ → U64) where
                     has_list))
 
 serves_message :
-    (fills : Bool) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
+    (fills : Bol) (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers)
     (context : UserRegs) (wants : Transfer)
     → let word = λ (i : ℕ). toNat (word_in context i) in
       message_flags fills (word 2 % 2 ^ 32) ≡ true

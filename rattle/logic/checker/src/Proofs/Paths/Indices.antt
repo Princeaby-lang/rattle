@@ -15,19 +15,19 @@ from RattleChecker.Places {𝓁} use
     Spot, array_loans, has_elements, is_memory, is_named, is_sequence, may_address, may_pass_slice,
     on_array, with_index
 from RattleChecker.Places.Outlines {𝓁} use Site, at_pointer
-from RattleChecker.Proofs.Invariant {𝓁} use keeps_spare, other_local, standing, this_local
-from RattleChecker.Proofs.Paths {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use keeps_spare, other_local, standing, this_local
+from RattleChecker.Profs.Paths {𝓁} use
     At, Narrows, Projects, at_memory, dereferenced, is_passable, projects_contents, projects_field,
     projects_payload, projects_referent
-from RattleChecker.Proofs.Paths.Words {𝓁} use
+from RattleChecker.Profs.Paths.Words {𝓁} use
     element_found_at, fetching_words, further_found_at, thin_skeleton, with_words
-from RattleChecker.Proofs.Planting {𝓁} use Bare, Element, Follows, HasElements, IsArray, bare
-from RattleChecker.Proofs.Regions {𝓁} use
+from RattleChecker.Profs.Planting {𝓁} use Bare, Element, Follows, HasElements, IsArray, bare
+from RattleChecker.Profs.Regions {𝓁} use
     address_local, append_parts, array_law, count_local, mir_is, scheme_means, slice_law, type_laws,
     within_means
-from RattleChecker.Proofs.Steps.Slices.Bounds {𝓁} use
+from RattleChecker.Profs.Steps.Slices.Bounds {𝓁} use
     after_bounds, bounds_keep, index_stays, others_stay, passing_bounds, start_stays
-from RattleChecker.Proofs.Tests {𝓁} use neither_of
+from RattleChecker.Profs.Tests {𝓁} use neither_of
 from RattleChecker.Steps {𝓁} use
     Projection, State, Variable, WordLocals, behind_mut, extracted, in_field, indexed, loaded
 from RattleChecker.Tables {𝓁} use Region, element_count, info, referent_kind
@@ -40,7 +40,7 @@ from RattleOwnership.Ends use Ends
 from RattleOwnership.Lifetime use Lifetime, meet, ◌⊑◌
 from RattleOwnership.Model use number, number_of
 from RattleOwnership.Name {𝓁} use concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_machine, the_notes
 from RattleOwnership.Slice {𝓁} use element_at
@@ -54,7 +54,7 @@ from RattleSep.Statements.Effects {𝓁} use addressing_part
 from RattleSep.Statements.Scalars use usize_type
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_value, place_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTypes.Lifetime use ⊑_meet, ⊑_refl
 from RattleTypes.Observing use observed_possible
 from RattleTypes.Slice {𝓁} use HasSlices
@@ -65,15 +65,15 @@ from RattleTyping.Holders.Arrays {𝓁} use
     ArrayAt, Indexing, element_place, element_pointer, of_a_slice, of_an_array
 from RattleTyping.Holders.Pair {𝓁} use field_model, with_field as with_element
 from RattleTyping.Loans {𝓁} use Loans, behind, below, in_variant, on_referent, with_below
-from RattleTyping.Proofs.Loans {𝓁} use fits_plainly
+from RattleTyping.Profs.Loans {𝓁} use fits_plainly
 from RattleTyping.Rules.Elements {𝓁} use in_an_array
 from RattleTyping.Rules.Elements.Indices {𝓁} use
     at_element, element_loans, through_element, with_elements
 from RattleTyping.Rules.Places {𝓁} use in_referent, referent_lens
 from RattleTyping.Skeleton {𝓁} use array_shape
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -96,7 +96,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   later_indices _ _ _ _ h = h
 
   -- The cursor is at all of an array's or a slice's elements.
-  pub record AtArray (Z : Scene) (W : World) (ϝ : Lifetime) (depth : ℕ) (is_slice : Bool) (t : Spot)
+  pub record AtArray (Z : Scene) (W : World) (ϝ : Lifetime) (depth : ℕ) (is_slice : Bol) (t : Spot)
       (outer : Route) (L part : Loans) (v : Later) : Type (𝓁 + 1) where
     pub slices : HasSlices
     pub element :
@@ -139,7 +139,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     abbrev κ : Regions
     κ = lifetimes_of Z W.atoms t.kind.regions
 
-    abbrev pub AtAll : {is_slice : Bool}
+    abbrev pub AtAll : {is_slice : Bol}
         → AtArray Z W ϝ depth is_slice t outer L part v
         → Indexing
         → (count : ℕ) → Pointer
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           }))
 
     pub to_element :
-        {is_slice : Bool} (it : AtArray Z W ϝ depth is_slice t outer L part v) (how : Indexing)
+        {is_slice : Bol} (it : AtArray Z W ϝ depth is_slice t outer L part v) (how : Indexing)
         (count : ℕ) (p : Pointer) (index : Variable) (g : Assigned × Position)
         → let T = referent_in Z t.kind.type κ in
           let all = array_loans is_slice L in

@@ -4,8 +4,8 @@
 -- Flat little-endian memory. Its contents and its permissions are functions of the address.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 
 -- The function that gives `value` at `key`, and is `table` elsewhere.
 unfoldable pub update : (table : ℕ → ℕ) (key value : ℕ) → ℕ → ℕ
@@ -16,20 +16,20 @@ update table key value = λ other. cond (eqb other key) value (table other)
 pub data Permission : Type 0 where
   unmapped shared readable writable executable : Permission
 
-abbrev pub can_read : Permission → Bool
+abbrev pub can_read : Permission → Bol
 can_read unmapped = false
 can_read _ = true
 
-abbrev pub can_write : Permission → Bool
+abbrev pub can_write : Permission → Bol
 can_write writable = true
 can_write _ = false
 
-abbrev pub can_fetch : Permission → Bool
+abbrev pub can_fetch : Permission → Bol
 can_fetch executable = true
 can_fetch _ = false
 
 -- Whether each of `size` bytes has a permission that passes the test.
-unfoldable pub allowed : (Permission → Bool) → (ℕ → Permission) → (size address : ℕ) → Bool
+unfoldable pub allowed : (Permission → Bol) → (ℕ → Permission) → (size address : ℕ) → Bol
 allowed _ _ zero _ = true
 allowed test permissions (suc size) address =
     test (permissions address) && allowed test permissions size (suc address)

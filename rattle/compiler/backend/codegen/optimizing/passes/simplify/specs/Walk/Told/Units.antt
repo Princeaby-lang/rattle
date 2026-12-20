@@ -6,7 +6,7 @@
 from Prim.Native.Nat use bit_and, ℕ, ◌*◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.ids.types use Class
 from Rattle.lanes_theory.specs.Lane use Floating, Ordering, lane, per, result, units
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Unclamped use AreSmall
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Unclamped use AreSmall
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Meaning use Regs, operand, test
@@ -19,7 +19,7 @@ from Rattle.simplify.specs.Walk.Told use Both, Has, Holding, Live, ToldAt, dom_o
 from Rattle.simplify.specs.Walk.Values use InTable, KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line,
-    walk-lanes-choosing-extremes-Order as Order, walk-lanes-choosing-masks-Masked as Masked,
+    walk-lanes-chosing-extremes-Order as Order, walk-lanes-chosing-masks-Masked as Masked,
     walk-lanes-units-Bits as Bits, walk-lanes-units-Side as Side, walk-state-Walk as Walk,
     walk-tables-value_table-Key as Key, walk-tables-values-Values as Values
 from Rattle.walk_theory.specs.Facts use Fact, Meets, Names, current
@@ -28,8 +28,8 @@ from Rattle.wide_run.specs.Run use Floats, Mem
 from RattleLemmas.Lanes use ones_if
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use sign_bit
-from native.Bool use eqb
-from std.Bool use Bool, cond, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, ◌&&◌
 from std.List use List, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -152,10 +152,10 @@ side_of (LaneOp.FloatTest c) a b = Side.Neither
 side_of (LaneOp.Vector o) a b = side_of_vector o a b
 side_of (LaneOp.Pick low high) a b = side_of_pick low high
 side_of (LaneOp.ShiftAnd left n) a b = Side.Neither
-side_of (LaneOp.Choose c) a b = Side.Neither
-side_of (LaneOp.Lookup high) a b = Side.Neither
+side_of (LaneOp.Chose c) a b = Side.Neither
+side_of (LaneOp.Lokup high) a b = Side.Neither
 side_of (LaneOp.Slide n) a b = Side.Neither
-side_of (LaneOp.FloatChoose g) a b = Side.Neither
+side_of (LaneOp.FloatChose g) a b = Side.Neither
 side_of (LaneOp.Lowest o) a b = Side.Neither
 
 abbrev pub operand_at : Line → Side → Option Operand
@@ -181,9 +181,9 @@ Named w (Option.some l) =
     InTable l.lhs × InTable l.rhs × Live (out_of w) l.lhs × Live (out_of w) l.rhs
 
 -- wherever the tables of w are told, P holds of the words
-abbrev pub Wherever : Walk → (List Fact → (ℕ → Bool) → Type 0) → (ℕ → Regs → Mem → Type 0) → Type 0
+abbrev pub Wherever : Walk → (List Fact → (ℕ → Bol) → Type 0) → (ℕ → Regs → Mem → Type 0) → Type 0
 Wherever w Q P =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Q fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -191,9 +191,9 @@ Wherever w Q P =
     → P area ρ' m
 
 -- the same with no fact that w.version names the memory now: a test at the end of a block has none
-abbrev pub Anywhere : Walk → (List Fact → (ℕ → Bool) → Type 0) → (ℕ → Regs → Mem → Type 0) → Type 0
+abbrev pub Anywhere : Walk → (List Fact → (ℕ → Bol) → Type 0) → (ℕ → Regs → Mem → Type 0) → Type 0
 Anywhere w Q P =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Q fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -203,7 +203,7 @@ Anywhere w Q P =
 pub record SameWord (w : Walk) (l l' : Line) : Type 0 where
   pub left : Live (out_of w) l'.lhs
   pub right : Live (out_of w) l'.rhs
-  pub scope : (fs : List Fact) (sc : ℕ → Bool)
+  pub scope : (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Both l.lhs l.rhs fs sc
       → Both l'.lhs l'.rhs fs sc
@@ -272,11 +272,11 @@ PicksMiddle v l =
 abbrev pub Moved : Walk → Reg → Reg → Type 0
 Moved w x r =
     (r.id < (out_of w).nregs)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc (Operand.Reg x)
         → Has sc (Operand.Reg r))
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc (Operand.Reg x)
         → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -300,7 +300,7 @@ HalvesLine w o (Option.some l) =
     (held : Reg) × (o ≡ Operand.Reg held)
     × Live (out_of w) l.lhs
     × Live (out_of w) l.rhs
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc o
         → Has sc l.lhs
@@ -327,7 +327,7 @@ WordIs w u a r =
 abbrev pub Under_scope : Walk → Operand → Operand → Type 0
 Under_scope w a o =
     Live (out_of w) o
-    × ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Holding a fs sc → Holding o fs sc)
+    × ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Holding a fs sc → Holding o fs sc)
 
 -- a line wrote a
 abbrev pub Defined : Walk → Operand → Option Line → Type 0
@@ -417,12 +417,12 @@ Slides down up (Option.some l) =
     (n : ℕ) × SlideBy down up n
     × (l ≡ record { op = LaneOp.Slide n; w = Width.W64; lhs = down.lhs; rhs = up.lhs })
 
--- the mask asks which of the two floats of each lane is less, and the line chooses by it
+-- the mask asks which of the two floats of each lane is less, and the line choses by it
 abbrev pub Lesser : Walk → Operand → Operand → Operand → Option Line → Type 0
 Lesser w a x y Option.none = Unit {0}
 Lesser w a x y (Option.some l) =
-    (g : Bool) × (u : Width) × Floating u
-    × (l ≡ record { op = LaneOp.FloatChoose g; w = u; lhs = x; rhs = y })
+    (g : Bol) × (u : Width) × Floating u
+    × (l ≡ record { op = LaneOp.FloatChose g; w = u; lhs = x; rhs = y })
     × Wherever w (Holding a) λ area ρ m.
       operand ρ a
       ≡ result m.space.floats (LaneOp.FloatTest FloatCond.Lt) u (cond g (operand ρ y) (operand ρ x))

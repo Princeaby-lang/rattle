@@ -42,7 +42,7 @@ pub mod Int where
   pub from mathlib.Base.Int.Laws.Int use neg-mul
   unfoldable pub from mathlib.Base.Int.Int use computes
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
 
   pub mod IsUnit where
@@ -63,15 +63,15 @@ pub mod Int where
           inv_val' = in_eq (rw (← nat_abs-mul, Units.inv-mul u) refl);
         }))
 
-  pub nat_abs_of_IsUnit : {u : ℤ} (hu : Root.IsUnit u) → nat_abs u ≡ 1
+  pub nat_abs_of_IsUnit : {u : ℤ} (hu : Rot.IsUnit u) → nat_abs u ≡ 1
   unfolding mathlib.Algebra.Group.Units.Defs.IsUnit.unit Units.copy
-  nat_abs_of_IsUnit hu = Units-nat_abs (Root.IsUnit.unit hu)
+  nat_abs_of_IsUnit hu = Units-nat_abs (Rot.IsUnit.unit hu)
 
   pub mod IsUnit where
-    pub eq-one-or : {u : ℤ} (hu : Root.IsUnit u) → u ≡ # 1 ∨₁ u ≡ -# 1
+    pub eq-one-or : {u : ℤ} (hu : Rot.IsUnit u) → u ≡ # 1 ∨₁ u ≡ -# 1
     eq-one-or {u} hu = rw (nat_abs_of_IsUnit hu) at (Int.nat_abs-eq u)
 
-    pub ne_iff_eq-neg : {u v : ℤ} (hu : Root.IsUnit u) (hv : Root.IsUnit v) → u ≢ v ↔ u ≡ - v
+    pub ne_iff_eq-neg : {u v : ℤ} (hu : Rot.IsUnit u) (hv : Rot.IsUnit v) → u ≢ v ↔ u ≡ - v
     ne_iff_eq-neg hu hv =
         or_elim (eq-one-or hu)
           (λ e.
@@ -81,22 +81,22 @@ pub mod Int where
             or_elim (eq-one-or hv) (λ f. rw (e, f) (omega (nat_arith, int_arith)))
               λ f. rw (e, f) (omega (nat_arith, int_arith))
 
-    pub eq-or-eq-neg : {u v : ℤ} (hu : Root.IsUnit u) (hv : Root.IsUnit v) → u ≡ v ∨₁ u ≡ - v
+    pub eq-or-eq-neg : {u v : ℤ} (hu : Rot.IsUnit u) (hv : Rot.IsUnit v) → u ≡ v ∨₁ u ≡ - v
     eq-or-eq-neg {u} {v} hu hv = by_em (u ≡ v) or_inl λ n. or_inr ((ne_iff_eq-neg hu hv).0 n)
 
-    pub iff : {u : ℤ} → Root.IsUnit u ↔ u ≡ # 1 ∨₁ u ≡ -# 1
+    pub iff : {u : ℤ} → Rot.IsUnit u ↔ u ≡ # 1 ∨₁ u ≡ -# 1
     unfolding computes
     iff = (eq-one-or,
         λ h.
-          or_elim h (λ e. rw e Root.IsUnit.one)
+          or_elim h (λ e. rw e Rot.IsUnit.one)
             λ e. rw e (
-              Root.IsUnit.fold (
+              Rot.IsUnit.fold (
                 ∣ (record { val = - # 1; inv = - # 1; val_inv' = in_refl; inv_val' = in_refl },
                   refl) ∣₁)))
 
   pub eq-one-or-neg-one_of_mul-eq-one : {u v : ℤ} (h : u * v ≡ # 1) → u ≡ # 1 ∨₁ u ≡ -# 1
   eq-one-or-neg-one_of_mul-eq-one h =
-      grind (nat_arith, int_arith, Int.IsUnit.iff, Root.IsUnit.of_mul-eq-one)
+      grind (nat_arith, int_arith, Int.IsUnit.iff, Rot.IsUnit.of_mul-eq-one)
 
   pub eq-one-or-neg-one_of_mul-eq-one' :
       {u v : ℤ} (h : u * v ≡ # 1) → u ≡ # 1 × v ≡ # 1 ∨₁ u ≡ -# 1 × v ≡ -# 1
@@ -126,7 +126,7 @@ pub mod Int where
   pub eq-one-or-neg-one_of_mul-eq-neg-one' :
       {u v : ℤ} (h : u * v ≡ -# 1) → u ≡ # 1 × v ≡ -# 1 ∨₁ u ≡ -# 1 × v ≡ # 1
   eq-one-or-neg-one_of_mul-eq-neg-one' h =
-      or_elim (Int.IsUnit.eq-one-or (Root.IsUnit.mul_iff.0 (Int.IsUnit.iff.1 (or_inr h))).0)
+      or_elim (Int.IsUnit.eq-one-or (Rot.IsUnit.mul_iff.0 (Int.IsUnit.iff.1 (or_inr h))).0)
         (λ e. or_inl (e, rw (e, one-mul) at h))
         λ e. or_inr (e, neg_inj.0 (rw (e, neg-mul, one-mul) at h))
 
@@ -137,24 +137,24 @@ pub mod Int where
       λ H. or_elim H (λ (p, q). rw (p, q) refl) λ (p, q). rw (p, q) refl)
 
   pub mod IsUnit where
-    pub iff_nat_abs-eq : {u : ℤ} → Root.IsUnit u ↔ nat_abs u ≡ 1
+    pub iff_nat_abs-eq : {u : ℤ} → Rot.IsUnit u ↔ nat_abs u ≡ 1
     iff_nat_abs-eq = simp (iff, nat_abs-eq_iff) Iff.rfl
 
-    pub nat_abs-eq : {u : ℤ} → Root.IsUnit u → nat_abs u ≡ 1
+    pub nat_abs-eq : {u : ℤ} → Rot.IsUnit u → nat_abs u ≡ 1
     nat_abs-eq h = grind (nat_arith, int_arith, iff_nat_abs-eq)
 
-  pub of_nat-IsUnit : {n : ℕ} → Root.IsUnit (↑ℤ n) ↔ Root.IsUnit n
+  pub of_nat-IsUnit : {n : ℕ} → Rot.IsUnit (↑ℤ n) ↔ Rot.IsUnit n
   unfolding computes
-  of_nat-IsUnit = simp (Int.IsUnit.iff_nat_abs-eq, Root.IsUnit.iff_eq-one) Iff.rfl
+  of_nat-IsUnit = simp (Int.IsUnit.iff_nat_abs-eq, Rot.IsUnit.iff_eq-one) Iff.rfl
 
   pub mod IsUnit where
-    pub mul_self : {u : ℤ} (hu : Root.IsUnit u) → u * u ≡ # 1
+    pub mul_self : {u : ℤ} (hu : Rot.IsUnit u) → u * u ≡ # 1
     unfolding computes
     mul_self hu = or_elim (eq-one-or hu) (λ e. rw e refl) λ e. rw e refl
 
     pub add-IsUnit-eq-IsUnit-add-IsUnit :
-        {a b c d : ℤ} (ha : Root.IsUnit a) (hb : Root.IsUnit b) (hc : Root.IsUnit c)
-        (hd : Root.IsUnit d)
+        {a b c d : ℤ} (ha : Rot.IsUnit a) (hb : Rot.IsUnit b) (hc : Rot.IsUnit c)
+        (hd : Rot.IsUnit d)
         → a + b ≡ c + d ↔ a ≡ c × b ≡ d ∨₁ a ≡ d × b ≡ c
     add-IsUnit-eq-IsUnit-add-IsUnit {a} {b} {c} {d} ha hb hc hd =
         (λ s.
@@ -164,7 +164,7 @@ pub mod Int where
             or_elim o (λ (p, q). ap₂ ◌+◌ p q)
               λ (p, q). ap₂ ◌+◌ p q ∙ add_comm ⦃acmG = AddCommSemigroup.to_add_comm_magma⦄ d c)
       where
-        e : {u : ℤ} {G : Type 0} ⦃m : Mere G⦄ → Root.IsUnit u → (u ≡ # 1 ⊎ u ≡ - # 1 → G) → G
+        e : {u : ℤ} {G : Type 0} ⦃m : Mere G⦄ → Rot.IsUnit u → (u ≡ # 1 ⊎ u ≡ - # 1 → G) → G
         e h k = or_elim (iff.0 h) (λ x. k (inl x)) λ x. k (inr x)
 
         g : {a b c d : ℤ}

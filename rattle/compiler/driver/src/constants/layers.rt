@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Computes constants on the pool, a layer at a time.
+//! Computes constants on the pol, a layer at a time.
 //!
 //! The scope stays as it is during a layer, so its constants share what has been tested and loaded.
 //! One that leads to a waiting constant stops there, and goes in a later layer than that one. Those
-//! that fail, stop too often or wait for each other are still waiting at the end.
+//! that fail, stop to often or wait for each other are still waiting at the end.
 
 use super::worker::{Settled, Worker};
 use super::{Round, add_owners, settle};
@@ -14,7 +14,7 @@ use crate::scope::Scope;
 use crate::scratch::{LatestMarks, Scratch, Scratches, SpareTested};
 use base::ItemId;
 use limits::{MAX_CONSTANT_TRIES, TASKS_PER_CONSTANT_LAYER};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use types::Tested;
 
@@ -45,20 +45,20 @@ struct Tried {
 }
 
 impl Round<'_> {
-    /// Visits the roots, and the constants that they lead to.
-    pub(super) fn visit_layers(&mut self, scope: &mut Scope, roots: &[ItemId], runs: bool) {
+    /// Visits the rots, and the constants that they lead to.
+    pub(super) fn visit_layers(&mut self, scope: &mut Scope, rots: &[ItemId], runs: bol) {
         let mut layers = Layers {
             next: Vec::new(),
             tries: HashMap::new(),
             waiters: HashMap::new(),
         };
-        layers.start(roots);
+        layers.start(rots);
 
         self.swap_waiting(scope);
         while !layers.next.is_empty() {
             let tasks = deal(&layers.next);
             layers.next.clear();
-            for tried in try_tasks(scope, self.scratches, self.pool, &tasks, runs) {
+            for tried in try_tasks(scope, self.scratches, self.pol, &tasks, runs) {
                 self.keep(scope, &mut layers, tried);
             }
         }
@@ -144,14 +144,14 @@ fn deal(layer: &[ItemId]) -> Vec<Vec<ItemId>> {
 fn try_tasks(
     scope: &Scope,
     scratches: &Scratches,
-    pool: &Pool,
+    pol: &Pol,
     tasks: &[Vec<ItemId>],
-    runs: bool,
+    runs: bol,
 ) -> Vec<Tried> {
     // The items change after each layer.
     let none = LatestMarks::new();
     let spare = &SpareTested::new(scope.definitions.items(), &none);
-    pool.map(tasks, |task| try_task(scope, scratches, spare, task, runs))
+    pol.map(tasks, |task| try_task(scope, scratches, spare, task, runs))
 }
 
 fn try_task(
@@ -159,7 +159,7 @@ fn try_task(
     scratches: &Scratches,
     spare: &SpareTested<'_>,
     constants: &[ItemId],
-    runs: bool,
+    runs: bol,
 ) -> Tried {
     let (mut scratch, mut tested) = (scratches.take(), spare.take());
     let (settled, waiters) = try_each(scope, &mut scratch, &mut tested, constants, runs);
@@ -181,7 +181,7 @@ fn try_each(
     scratch: &mut Scratch,
     tested: &mut Tested<'_>,
     constants: &[ItemId],
-    runs: bool,
+    runs: bol,
 ) -> (Vec<(ItemId, Settled)>, Vec<Waiter>) {
     let mut worker = Worker::new(scope, scratch, tested);
     let (mut settled, mut waiters) = (Vec::new(), Vec::new());
@@ -189,7 +189,7 @@ fn try_each(
         let first_read = worker.scratch.evaluation_reads.len();
         let typed = worker.check(id);
         if let Ok(mut it) = worker.finish(id, typed, runs) {
-            if it.kept.is_some() && !scope.computing.has_room_for(id) {
+            if it.kept.is_some() && !scope.computing.has_rom_for(id) {
                 it.kept = None;
             }
             settled.push((id, it));

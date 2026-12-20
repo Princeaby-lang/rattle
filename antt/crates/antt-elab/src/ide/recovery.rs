@@ -65,7 +65,7 @@ pub(super) fn mended(
         let (text, plain) = (&so_far.text, without_comments(&so_far.text));
         let lines = Lines::of(&plain);
         let item = |line: usize| lines.item_around(&plain, lines.0[line].start);
-        // (the lexer's errors come before the parser's, wherever they stand, so look for an earlier one above)
+        // (the lexer's errors come before the parser's, wherever they stand, so lok for an earlier one above)
         while let Some(line) = lines.blamed(error.span.start as usize)[0]
             && let above = lines.0[lines.outermost(line)].start
             && left.get() > 0
@@ -200,7 +200,7 @@ fn probes<'t>(
 }
 
 /// What follows the first `=`, `←` or `↦` of `within` that stands in no bracket: up to a `where`, and up to the end. Where nothing follows, a blank that
-/// has room for a hole.
+/// has rom for a hole.
 fn right_sides(
     text: &str,
     within: &Range<usize>,
@@ -227,8 +227,8 @@ fn right_sides(
             let rest = &text[after..];
             let blanks = &rest[..rest.len() - rest.trim_start().len()];
             let is_the_end = blanks.len() == rest.len();
-            let room = (blanks.rfind('\n').filter(|_| !is_the_end)).unwrap_or(blanks.len());
-            let fits = blanks.is_ascii() && room >= HOLE_APART.len();
+            let rom = (blanks.rfind('\n').filter(|_| !is_the_end)).unwrap_or(blanks.len());
+            let fits = blanks.is_ascii() && rom >= HOLE_APART.len();
             let there = after..after + HOLE_APART.len();
             [fits.then_some((there, HOLE_APART)), None]
         }
@@ -237,7 +237,7 @@ fn right_sides(
     sides.into_iter().flatten()
 }
 
-fn closes(words: &str) -> bool {
+fn closes(words: &str) -> bol {
     words.starts_with([')', ']', '}', '⦄']) || words.starts_with("!}")
 }
 

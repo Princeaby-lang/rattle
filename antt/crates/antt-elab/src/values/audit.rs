@@ -12,7 +12,7 @@ use antt_values::{Scope, Val};
 use std::sync::atomic::Ordering::Relaxed;
 
 /// Whether the cofibration is made of equations between dimensions, `∧`, `∨`, `⊤` and `⊥` alone.
-fn is_of_dimensions_alone(ts: &Terms, face: TmId) -> bool {
+fn is_of_dimensions_alone(ts: &Terms, face: TmId) -> bol {
     let mut todo = vec![face];
     while let Some(part) = todo.pop() {
         match ts.get(part) {
@@ -28,7 +28,7 @@ type CallOf<'a> = &'a dyn Fn(TmId) -> Option<Read>;
 
 impl Reader<'_, '_> {
     /// None: it cannot be held. An argument `λ ȳ. g` is made a term only where `ȳ` are the innermost of the binders that `g` stands beneath, in order.
-    fn is_that_call(&mut self, (env, depth): (Scope, u32), t: TmId, read: &Read) -> Option<bool> {
+    fn is_that_call(&mut self, (env, depth): (Scope, u32), t: TmId, read: &Read) -> Option<bol> {
         let (ts, anonymous) = (self.ts, self.ts.name("_"));
         let levels = Vec::from_iter(read.levels.iter().map(|l| ts.level(l.clone())));
         let mut applied = self.eval(env, ts.add(Tm::Def(read.shown, ts.level_args(&levels))));

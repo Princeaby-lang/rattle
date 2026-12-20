@@ -9,20 +9,20 @@ from RattleDenotation.Operations use
     plain, spawn, swap, update, update_if
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.MemoryOp use load, store
-from RattleLanguage.Proofs.Information use AreBytes
+from RattleLanguage.Profs.Information use AreBytes
 from RattleLanguage.Syntax use Ordering
 from RattleLanguage.Target use Target
 from RattleLanguage.Value use Pointer
 from RattleMachine.World use atomic_answer, reads, written
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret, ◌⊕◌
-from RattleTrees.Tree use root
-from std.Bool use Bool, false, true
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret, ◌⊕◌
+from RattleTrees.Tree use rot
+from std.Bol use Bol, false, true
 from std.Logic use inl
 from std.Option use none, some
 from std.Path use ◌≡◌
 
-abbrev pub is_shared : (Op ⊕ Call).Operation → Bool
+abbrev pub is_shared : (Op ⊕ Call).Operation → Bol
 is_shared (inl (spawn _ _)) = false
 is_shared _ = true
 
@@ -50,12 +50,12 @@ pub record Site : Type 0 where
   pub is_aligned : pointer.address % size ≡ 0 → pointer.address % align ≡ 0
 
 mod _ {B : Type 0} where
-  abbrev pub atomically : Site → Ordering → (o : AtomicOp) → (AtomicAnswer o → Code B) → Root B
+  abbrev pub atomically : Site → Ordering → (o : AtomicOp) → (AtomicAnswer o → Code B) → Rot B
   atomically at order o next = op (inl (on_world (atomic order o at.pointer at.size))) next
 
 -- The target has loaded `old`, which is still there, and the source is about to update it.
 pub data Pending (target : Target) {A B : Type 0} (Next : Code A → Code B → Type 0) (at : Site)
-    (old : Bytes) : Root A → Root B → Type 0 where
+    (old : Bytes) : Rot A → Rot B → Type 0 where
   commits :
       (order : Ordering) (o : AtomicOp) (new : Bytes) (t : Unit {0} → Code A)
       (s : AtomicAnswer o → Code B)
@@ -65,8 +65,8 @@ pub data Pending (target : Target) {A B : Type 0} (Next : Code A → Code B → 
       → Pending target Next at old
           (op (inl (on_memory (store at.pointer at.size at.align new))) t)
           (atomically at order o s)
-  is_doomed : (n : Root A) (order : Ordering) (o : AtomicOp) (s : AtomicAnswer o → Code B)
-      → root (s (atomic_answer o old)) ≡ fault
+  is_domed : (n : Rot A) (order : Ordering) (o : AtomicOp) (s : AtomicAnswer o → Code B)
+      → rot (s (atomic_answer o old)) ≡ fault
       → Pending target Next at old n (atomically at order o s)
 
 -- What the source does while the target loads.
@@ -74,7 +74,7 @@ pub data Meanwhile (target : Target) {A B : Type 0} (Next : Code A → Code B �
     (old : Bytes) (t : Code A) (order : Ordering) (o : AtomicOp) (s : AtomicAnswer o → Code B)
     : Type 0 where
   waits :
-      Pending target Next at old (root t) (atomically at order o s)
+      Pending target Next at old (rot t) (atomically at order o s)
       → Meanwhile target Next at old t order o s
   only_reads :
       written target.endianness o at.size old ≡ none
@@ -82,16 +82,16 @@ pub data Meanwhile (target : Target) {A B : Type 0} (Next : Code A → Code B �
       → Meanwhile target Next at old t order o s
   reads_first :
       written target.endianness o at.size old ≡ none
-      → Pending target Next at old (root t) (root (s (atomic_answer o old)))
+      → Pending target Next at old (rot t) (rot (s (atomic_answer o old)))
       → Meanwhile target Next at old t order o s
 
 pub data InStep (target : Target) {A B : Type 0} (Results : A → B → Type 0)
-    (Next : Code A → Code B → Type 0) : Root A → Root B → Type 0 where
-  source_faults : (n : Root A) → InStep target Results Next n fault
+    (Next : Code A → Code B → Type 0) : Rot A → Rot B → Type 0 where
+  source_faults : (n : Rot A) → InStep target Results Next n fault
   both_return : (a : A) (b : B) → Results a b → InStep target Results Next (ret a) (ret b)
-  both_choose : (arity : Arity) (t : Choice arity → Code A) (s : Choice arity → Code B)
+  both_chose : (arity : Arity) (t : Choice arity → Code A) (s : Choice arity → Code B)
       → ((choice : Choice arity) → Next (t choice) (s choice))
-      → InStep target Results Next (choose arity t) (choose arity s)
+      → InStep target Results Next (chose arity t) (chose arity s)
   both_perform :
       (o : (Op ⊕ Call).Operation) (t : (Op ⊕ Call).Answer o → Code A)
       (s : (Op ⊕ Call).Answer o → Code B)
@@ -111,13 +111,13 @@ pub data InStep (target : Target) {A B : Type 0} (Results : A → B → Type 0)
 pub record Closed (target : Target) {A B : Type 0} (Results : A → B → Type 0) : Type 1 where
   pub Related : Code A → Code B → Type 0
   pub closed :
-      (t : Code A) (s : Code B) → Related t s → InStep target Results Related (root t) (root s)
+      (t : Code A) (s : Code B) → Related t s → InStep target Results Related (rot t) (rot s)
 
-pub record FollowsFrom (target : Target) {A B : Type 0} (Results : A → B → Type 0) (n : Root A)
-    (m : Root B) : Type 1 where
+pub record FollowsFrom (target : Target) {A B : Type 0} (Results : A → B → Type 0) (n : Rot A)
+    (m : Rot B) : Type 1 where
   pub by : Closed target Results
   pub now : InStep target Results by.Related n m
 
 abbrev pub Follows :
     (target : Target) {A B : Type 0} (Results : A → B → Type 0) → Code A → Code B → Type 1
-Follows target Results t s = FollowsFrom target Results (root t) (root s)
+Follows target Results t s = FollowsFrom target Results (rot t) (rot s)

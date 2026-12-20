@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Accessing use
-    Addresses, CanPoint, HasAddress, IsAddress, IsRoomy, Points, can_add, displaced
+    Addresses, CanPoint, HasAddress, IsAddress, IsRomy, Points, can_add, displaced
 from Rattle.flat.specs.Internal.Writing.Effects use Has, IsGiven, Suits, scratch, word_at
 from Rattle.flat.specs.Internal.Writing.Forms use IsMemory, instruction, mem_of, signed
 from Rattle.flat.specs.Internal.Writing.Moving use Holds, address_in, holder
@@ -28,13 +28,13 @@ from Rattle.machine.specs.Sizes use factor
 from Rattle.machine.types use Scale, Size
 from Rattle.x64.specs.State use Core
 from Rattle.x64.types use Op-Type as Machine-Op
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -52,17 +52,17 @@ pub based_address : (core : Core) (base offset : ℕ)
 based_address _ _ offset small = rw (signed_is_widened offset small)
 
 pub address_further : (core : Core) (it : Rm) (more : ℕ)
-    → IsRoomy it
+    → IsRomy it
     → (more ≤ 256) × (address_in core it + more < 2 ^ 64)
     → address_in core
         (record { base = it.base; index = 4; scale = 0; offset = (it.offset + more) % 2 ^ 32 })
       ≡ address_in core it + more
-address_further core it more roomy (few, low) =
-    let plainly : eqb it.index 4 ≡ true = grind_qf only roomy.form.1 in
+address_further core it more romy (few, low) =
+    let plainly : eqb it.index 4 ≡ true = grind_qf only romy.form.1 in
     let start : address_in core it ≡ (core.gpr it.base + widened it.offset) % 2 ^ 64 =
-      rw (plainly, signed_is_widened it.offset roomy.offset.0) in
+      rw (plainly, signed_is_widened it.offset romy.offset.0) in
     let sum : widened ((it.offset + more) % 2 ^ 32) ≡ (widened it.offset + more) % 2 ^ 64 =
-      grind_qf only (roomy.offset, few) in
+      grind_qf only (romy.offset, few) in
     based_address core it.base ((it.offset + more) % 2 ^ 32) omega
     ∙ rw sum (omega only (start, low))
 
@@ -140,15 +140,15 @@ pub displaced_is_plain : (place : Place) (spare more : ℕ)
 displaced_is_plain (Place.Frame _) _ _ = refl
 displaced_is_plain _ _ _ = refl
 
-pub is_roomy : (program : Program) (index : ℕ) (place : Place) (spare : ℕ)
+pub is_romy : (program : Program) (index : ℕ) (place : Place) (spare : ℕ)
     → Suits program index place × IsWordPlace place
     → spare < 16
-    → IsRoomy (displaced place spare 0)
-is_roomy _ _ (Place.Frame offset) _ _ is_word = record {
+    → IsRomy (displaced place spare 0)
+is_romy _ _ (Place.Frame offset) _ _ is_word = record {
   form = (grind_qf only is_word, refl, refl);
   offset = grind_qf only;
 }
-is_roomy _ _ place spare (_, side) is_word = record {
+is_romy _ _ place spare (_, side) is_word = record {
   form = ((displaced_base place spare 0 side is_word).0, refl, refl);
   offset = (omega, omega);
 }

@@ -305,7 +305,7 @@ fn deep_face(b: &B, nat_ty: TmId, shape: &str, n: usize) -> (crate::syntax::Data
 }
 
 /// Each of the two readers that recurse once per level of a face stops at the end of its thread's
-/// stack by itself: through the front doors the grammar check always meets a deep face first.
+/// stack by itself: through the front dors the grammar check always meets a deep face first.
 #[test]
 fn each_reader_of_a_deep_face_stops_at_the_end_of_the_stack() {
     const STACK: usize = 8 << 20;

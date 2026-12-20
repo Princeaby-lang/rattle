@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Loops that keep a total in a word: folds, and masks as numbers.
+-- Lops that keep a total in a word: folds, and masks as numbers.
 
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Fragment, Placement
@@ -12,7 +12,7 @@ from Rattle.x64_refinement.specs.Instructions use Rax, Rbp, Rcx
 from Rattle.x64_refinement.specs.Internal.Codegen use
     StoreScalar, StoreWord, as_scalar, operand_repr
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Repr, a_bool, below, fixed_repr, scalar_repr, spare_of
+    Repr, a_bol, below, fixed_repr, scalar_repr, spare_of
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanes use IsLane
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use count_depth, lane_repr, lanes_depth
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Vector use
@@ -25,7 +25,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use
     AtLane, no_lanes_yet, run_fetch, with_fewer
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Kinds use result_kind
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use
     Counts, run_each_lane, run_start_lanes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Masks use run_test_mask
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use
@@ -46,18 +46,18 @@ from RattleDenotation.Vectors use bitmask, fold_from, is_active, top_bit
 from RattleIntegers.Integer use pos
 from RattleLanguage.Operators use binary_mode, binary_value
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use BinaryOp, Local, Operand, Ty, copy, local_types, u128, u64
-from RattleLanguage.Value use Value, bool, int
+from RattleLanguage.Value use Value, bol, int
 from RattleLists.Elements use at_below, take_next
 from RattleLists.Traversals use long_traversed, traversed_at
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
 from native.Bits use mul-two-pow-bit_or, two-pow-le-two-pow
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length, length-take, take, take-length
 from native.Nat use pow-suc
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -114,7 +114,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           × (depth ≤ this.plan.greatest_depth)
           × (this.plan.greatest_depth ≤ frame_base this) =
         omega only (spill.fact, scope.places.is_ordered) in
-      let has_room : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
+      let has_rom : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
         omega only order in
       let keeping =
         λ (lane pc : ℕ) (t : Core) (end : ℕ) (stores : StoreWord (below Rbp depth) Rax at pc end)
@@ -162,7 +162,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                     let last_ready = rw whole.same_heap at is_ready in
                       assuming λ well_formed _.
                         run_load_known last _ tail.rest.first
-                          (reads_free h last last_ready depth has_room.1 well_formed
+                          (reads_free h last last_ready depth has_rom.1 well_formed
                             (omega only order))
                           (finishes _ _ tail.rest.rest last_ready whole.is_total))
                 _ _ tail.first
@@ -176,15 +176,15 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           lends = lends;
                           are_own = are_own;
                           has_lane = rw (← has_counts.has_lane) (
-                              guarded_word depth has_room base (lanes_depth scope.depth)
+                              guarded_word depth has_rom base (lanes_depth scope.depth)
                                 (omega only order));
                           is_inside = (is_inside, (size_bounds it).2);
                           is_running = is_running;
                         })
-                        (guarded_word depth has_room base depth (omega only order)) so_far.is_total
-                        (guards depth has_room base)
+                        (guarded_word depth has_rom base depth (omega only order)) so_far.is_total
+                        (guards depth has_rom base)
                         λ added guarded_ready is_next.
-                          let kept_it = has_guarded depth has_room base guarded_ready in
+                          let kept_it = has_guarded depth has_rom base guarded_ready in
                           let same_word : (own : ℕ)
                               → (scope.depth + 8 ≤ own) × (own ≤ depth)
                               → word_at_depth this own added.bytes
@@ -201,13 +201,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 
 -- ## Folds, and masks as numbers
 
-bitmask_next : (earlier : List Bool) (last : Bool)
+bitmask_next : (earlier : List Bol) (last : Bol)
     → (bitmask (earlier ++ [ last ]) ≡ bit last * 2 ^ length earlier + bitmask earlier)
       × (bitmask earlier < 2 ^ length earlier)
 bitmask_next [] _ = omega only
 bitmask_next (first ∷ rest) last = grind_qf only (bitmask_next rest last, pow-suc 2 (length rest))
 
-one_more : (earlier : List Bool) (last : Bool) (place : ℕ)
+one_more : (earlier : List Bol) (last : Bol) (place : ℕ)
     → length earlier ≡ place
     → place < 64
     → bit_or (wrap (bit last * 2 ^ place)) (bitmask earlier) ≡ bitmask (earlier ++ [ last ])
@@ -217,8 +217,8 @@ one_more earlier last place is_place is_short =
     let facts = rw is_place at (bitmask_next earlier last) in
     rw is_word (mul-two-pow-bit_or place (bit last) (bitmask earlier) facts.1 ∙ sym facts.0)
 
-abbrev pub is_on : Value → Option Bool
-is_on = elim [ bool holds ↦ some holds | other ↦ top_bit other ]
+abbrev pub is_on : Value → Option Bol
+is_on = elim [ bol holds ↦ some holds | other ↦ top_bit other ]
 
 pub from_here : {A : Type 0} (items : List A) (index : ℕ) {a : A}
     → get_elem? items index ≡ some a
@@ -306,7 +306,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           giving assigning (binary_mode operator) total (rw same at represents)
             λ value is_value. stores_result value (passed h) last t stores still is_value
 
-  pub run_to_bitmask : (active : List Bool)
+  pub run_to_bitmask : (active : List Bol)
       → ToBitmask this.plan scope.depth target (copy source) at from to
       → traverse is_on (lanes_seen seen) ≡ some active
       → length active ≤ 64
@@ -352,7 +352,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           stores_result _ h last t stores still (grind_qf only (is_all, words.register Rax),
             omega only (is_all, words.register Rax), tt)
     where
-      by_lane : (repr : Repr) (lane : ℕ) (value : Value) (holds : Bool)
+      by_lane : (repr : Repr) (lane : ℕ) (value : Value) (holds : Bol)
           → IsLane this.plan.shapes repr × HasRepr this repr value
           → lane_read this locals seen.type.count lane (copy source) ≡ some value
           → is_on value ≡ some holds
@@ -362,11 +362,11 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
               (mask_for this.plan repr (copy source))
               seen.type.count lane
             ≡ some holds
-      by_lane (scalar_repr a_bool) _ (bool _) _ _ is_read is_it = rw is_read is_it
-      by_lane (scalar_repr a_bool) _ (int u128 _) _ never _ _ = absurd (cc only never.1)
-      by_lane (scalar_repr a_bool) _ (int _ _) _ never _ _ = absurd (cc only never.1)
-      by_lane (scalar_repr a_bool) _ _ _ _ _ never = absurd (cc only never)
-      by_lane (scalar_repr _) _ (bool _) _ never _ _ = absurd (cc only never.1)
-      by_lane (fixed_repr _ _) _ (bool _) _ never _ _ = absurd (cc only never.1.3)
-      by_lane _ _ (bool _) _ never _ _ = absurd (cc only never.0)
+      by_lane (scalar_repr a_bol) _ (bol _) _ _ is_read is_it = rw is_read is_it
+      by_lane (scalar_repr a_bol) _ (int u128 _) _ never _ _ = absurd (cc only never.1)
+      by_lane (scalar_repr a_bol) _ (int _ _) _ never _ _ = absurd (cc only never.1)
+      by_lane (scalar_repr a_bol) _ _ _ _ _ never = absurd (cc only never)
+      by_lane (scalar_repr _) _ (bol _) _ never _ _ = absurd (cc only never.1)
+      by_lane (fixed_repr _ _) _ (bol _) _ never _ _ = absurd (cc only never.1.3)
+      by_lane _ _ (bol _) _ never _ _ = absurd (cc only never.0)
       by_lane _ _ _ _ _ is_read is_it = rw is_read is_it

@@ -65,19 +65,19 @@ from X86User.Linux.Interface use interface
 from X86User.Linux.Kernel use enter, fault as x86_user-specs-Linux-Kernel-fault, unpromised
 from X86User.Linux.Mm.Touch use residentSpace
 from X86User.Linux.State use State
-from X86User.Machine.AddressSpace use lookup
+from X86User.Machine.AddressSpace use lokup
 from X86User.Machine.Interface use U64
 from X86User.Machine.Kernel use KernelEntry, Unpromised
 from X86User.Machine.Pins use UserMachine-pinnedForWrite
 from X86User.Machine.Step use Activity, StepLabel, UserStep
 from X86User.Machine.UserMachine use Pins-empty, Thread, Threads-get, Threads-set
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_user_task : {processor : Processor} → Task processor → Bool
+abbrev pub is_user_task : {processor : Processor} → Task processor → Bol
 is_user_task (Task.ready _) = true
 is_user_task (executing _ _) = true
 is_user_task _ = false
@@ -102,16 +102,16 @@ user_has_no_window (executing _ _) _ _ = refl
 user_has_no_window _ _ never = absurd (false≢true never)
 
 mod _ {chip : Host} {abi : Abi} {host : Middle.Host (x86 chip abi)} {frame_of : ℕ → ℕ}
-    {mapped stable : ℕ → Bool} where
+    {mapped stable : ℕ → Bol} where
   running_task :
-      {saved : Regs} {delayed has_retired : Bool} {rest : Prog Regs} {task : Task (x86 chip abi)}
+      {saved : Regs} {delayed has_retired : Bol} {rest : Prog Regs} {task : Task (x86 chip abi)}
       → IsRunning chip abi host frame_of mapped stable saved delayed rest task has_retired
       → is_user_task task ≡ true
   running_task (in_instruction _ _) = refl
   running_task (in_entry _ _ _ _ _) = refl
   running_task (after_last_access _ _ _) = refl
 
-  pub user_task : {thread : RealThread} {task : Task (x86 chip abi)} {has_retired : Bool}
+  pub user_task : {thread : RealThread} {task : Task (x86 chip abi)} {has_retired : Bol}
       → InUserMode chip abi host frame_of mapped stable thread task has_retired
       → is_user_task task ≡ true
   user_task (is_between (before_instruction _ _)) = refl
@@ -131,7 +131,7 @@ mod _ {chip : Host} {abi : Abi} {host : Middle.Host (x86 chip abi)} {frame_of : 
   enters_awake {context} (by_fetch {service} {resumes} seen _ _ _ _) =
       entered_is_awake (x86 chip abi) (registers_with resumes context) (found_in seen service)
 
-  was_between : {context : UserRegs} {task : Task (x86 chip abi)} {has_retired : Bool}
+  was_between : {context : UserRegs} {task : Task (x86 chip abi)} {has_retired : Bol}
       → InUserMode chip abi host frame_of mapped stable {I = interface} {κ = State}
           (Thread.ready context)
           task has_retired
@@ -148,7 +148,7 @@ was_checked image service (some it) found =
 
 mod _ (image : Image) (registers : Registers) (service : Service)
     (found : service_at image registers ≡ some service) where
-  abbrev has : (offset byte : ℕ) → Bool
+  abbrev has : (offset byte : ℕ) → Bol
   has offset = has_byte image (toNat registers.rip + offset)
 
   by_bytes : (call : Option Service)
@@ -161,7 +161,7 @@ mod _ (image : Image) (registers : Registers) (service : Service)
         ≡ some service
       → (is_kernel_entry image (toNat registers.rip) ≡ true)
         × (has 1 0x05 ≡ true → call ≡ some service)
-        × ((is_panic : Bool)
+        × ((is_panic : Bol)
             → has 1 (trap_byte is_panic) ≡ true
             → (ends_process (trap_status is_panic) ≡ service)
               × (is_panic ≡ false → has_byte image (toNat registers.rip) 0xcc ≡ true))
@@ -172,7 +172,7 @@ mod _ (image : Image) (registers : Registers) (service : Service)
   service_facts :
       (is_kernel_entry image (toNat registers.rip) ≡ true)
       × (has 1 0x05 ≡ true → checked_call image registers ≡ some service)
-      × ((is_panic : Bool)
+      × ((is_panic : Bol)
           → has 1 (trap_byte is_panic) ≡ true
           → (ends_process (trap_status is_panic) ≡ service)
             × (is_panic ≡ false → has_byte image (toNat registers.rip) 0xcc ≡ true))
@@ -199,7 +199,7 @@ clock_is_emulated : {setup : Setup} {now : Scene setup}
     → IsScene now
     → (entry : U64) → setup.loading.clock.is_entry (toNat entry) ≡ true
     → toNat entry < 2 ^ 47
-      × (lookup ((linux_of setup).space now.kernel) AccessKind.execute (toNat entry) ≡ none)
+      × (lokup ((linux_of setup).space now.kernel) AccessKind.execute (toNat entry) ≡ none)
       × ((linux_of setup).unpromised now.kernel AccessKind.execute entry ≡ Unpromised.emulated)
 unfolding residentSpace unpromised
 clock_is_emulated {now} scene entry is_entry =
@@ -209,7 +209,7 @@ clock_is_emulated {now} scene entry is_entry =
 
 mod _ {setup : Setup} {now : Scene setup} {slot : ℕ} where
   pub as_thread :
-      {id : ThreadId} {task : Task (processor_of setup)} {thread : RealThread} {has_retired : Bool}
+      {id : ThreadId} {task : Task (processor_of setup)} {thread : RealThread} {has_retired : Bol}
       → InUser now id thread task has_retired
       → Knows slot (entering setup id task).local now
       → IsThread now slot thread has_retired
@@ -218,7 +218,7 @@ mod _ {setup : Setup} {now : Scene setup} {slot : ℕ} where
   as_thread (InUserMode.is_fetching service asks is_outside ordinary fetching) knows =
       (_, _, knows, InUserMode.is_fetching service asks is_outside ordinary fetching)
 
-  just_entered : (purpose : Purpose setup) {local : Local setup} {may_have_stored : Bool}
+  just_entered : (purpose : Purpose setup) {local : Local setup} {may_have_stored : Bol}
       → Knows slot local now
       → HasPurpose now slot purpose
       → HasDuty slot now.duties local.duty
@@ -297,10 +297,10 @@ mod _ {setup : Setup} {now : Scene setup} {slot : ℕ} where
           asks)
 
   on_becoming :
-      {id : ThreadId} (process : Middle.Process (processor_of setup)) {is_spare : ℕ → Bool}
+      {id : ThreadId} (process : Middle.Process (processor_of setup)) {is_spare : ℕ → Bol}
       {seat : ℕ → Option ThreadId}
       → ((context : UserRegs) → KernelFollows setup slot id context)
-      → {task : Task (processor_of setup)} {thread : RealThread} {has_retired : Bool}
+      → {task : Task (processor_of setup)} {thread : RealThread} {has_retired : Bol}
       → User.Becomes setup.chip setup.abi
           (host_of setup)
           (linux_of setup)
@@ -322,7 +322,7 @@ AllFollow setup =
     (slot : ℕ) (id : ThreadId) (context : UserRegs) → KernelFollows setup slot id context
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now) where
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now) where
   pub user_is_tied : (slot : ℕ) (id : ThreadId)
       → now.seats slot ≡ some id
       → IsTied setup.chip setup.abi
@@ -367,7 +367,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
       bytes = has_bytes tied.matches;
     }
 
-    pub in_user_now : {thread : RealThread} {has_retired : Bool}
+    pub in_user_now : {thread : RealThread} {has_retired : Bol}
         → InUser now id thread task has_retired
         → InUser now id thread (now.process.tasks id) has_retired
     in_user_now {thread} {has_retired} mode =
@@ -376,14 +376,14 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
 
     abbrev pub UserOutcome : Activity → RealThread → Memory ℕ → Type 0
     UserOutcome activity thread after =
-        (labels : List Middle.Label) × (has_retired : Bool) × Continues now labels
+        (labels : List Middle.Label) × (has_retired : Bol) × Continues now labels
           (assigned retired slot has_retired) (real_of (Threads-set threads slot thread) after now)
           now.events
         × (has_retired ≡ true → any (is_advance_of id) labels ≡ true)
         × (activity ≡ Activity.commit slot
             → (has_retired ≡ false) × (retired slot || any (is_advance_of id) labels ≡ true))
 
-    with_retired : {later : Scene setup} (thread : RealThread) (has_retired : Bool)
+    with_retired : {later : Scene setup} (thread : RealThread) (has_retired : Bol)
         → IsScene later
         → IsThread later slot thread has_retired
         → ((other : ℕ)
@@ -475,7 +475,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
           are_sound = (sees.sound, (safe _ _ moved.steps tied.scene.is_running).0);
           seat = refl;
           less_stable = λ theirs seated address kept.
-              ap (λ (test : ℕ → Bool). test address)
+              ap (λ (test : ℕ → Bol). test address)
                 (sym (moved.others theirs (not_mine place differ theirs seated)).1)
               ∙ kept;
           keeps_stable = λ _ _ _ it. it;
@@ -498,7 +498,7 @@ mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : S
                     (own (record {
                       seat = knows.seat;
                       task = inl moved.own.0;
-                      mood = knows.mood;
+                      mod = knows.mod;
                       reserved = tt;
                       drained = λ never. absurd (false≢true never);
                       seen = (λ _ never. absurd (false≢true never),

@@ -73,8 +73,8 @@ def commit : Sem Unit := do
 
 /-! ## Sequencing and catching faults -/
 
-@[inline] def when (b : Bool) (m : Sem Unit) : Sem Unit := if b then m else pure ()
-def raiseIf (b : Bool) (e : Exception) : Sem Unit := when b (raise e)
+@[inline] def when (b : Bol) (m : Sem Unit) : Sem Unit := if b then m else pure ()
+def raiseIf (b : Bol) (e : Exception) : Sem Unit := when b (raise e)
 
 /-- Run `m`, which may fault, and drop its result. -/
 def void (m : Sem α) : Sem Unit := do
@@ -121,9 +121,9 @@ def notifyHost (x : GuestNotice) : Sem Unit := do
 
 abbrev anyUpTo (bound : Nat) : Sem Nat := lift (Prog.anyUpTo bound)
 
-def anyBool : Sem Bool := lift Prog.anyBool
+def anyBol : Sem Bol := lift Prog.anyBol
 
-abbrev anyBoolIf (matters : Bool) : Sem Bool := if matters then anyBool else pure false
+abbrev anyBolIf (matters : Bol) : Sem Bol := if matters then anyBol else pure false
 
 def anyBits (n : Nat) : Sem (Bits n) := do
   pure (Bits.ofNat n (← anyUpTo (2 ^ n - 1)))
@@ -131,54 +131,54 @@ def anyBits (n : Nat) : Sem (Bits n) := do
 def anyOf (first : α) (rest : List α) : Sem α := do
   pure (rest.getD (← anyUpTo rest.length) first)
 
-def maybe (m : Sem Unit) : Sem Unit := do when (← anyBool) m
+def maybe (m : Sem Unit) : Sem Unit := do when (← anyBol) m
 
 /-- As `maybe`, but the answer `false` runs `m`. -/
-def maySkip (m : Sem Unit) : Sem Unit := do when (!(← anyBool)) m
+def maySkip (m : Sem Unit) : Sem Unit := do when (!(← anyBol)) m
 
 /-! ## How chips differ -/
 
-def shows (d : Choice) : Sem Bool := lift (Prog.shows d)
+def shows (d : Choice) : Sem Bol := lift (Prog.shows d)
 
 /-- `shows d` if it `matters`, and otherwise false without asking. -/
-def showsIf (d : Choice) (matters : Bool) : Sem Bool := if matters then shows d else pure false
+def showsIf (d : Choice) (matters : Bol) : Sem Bol := if matters then shows d else pure false
 
 /-- `shows d`, but either answer under a hypervisor, which may carry out the step itself. -/
-def showsBare (d : Choice) : Sem Bool := do
-  if (← cpu).has .hypervisor then anyBool else shows d
+def showsBare (d : Choice) : Sem Bol := do
+  if (← cpu).has .hypervisor then anyBol else shows d
 
 def whenShown (d : Choice) (m : Sem Unit) : Sem Unit := do when (← shows d) m
 
-abbrev whenShownIf (d : Choice) (matters : Bool) (m : Sem Unit) : Sem Unit :=
+abbrev whenShownIf (d : Choice) (matters : Bol) (m : Sem Unit) : Sem Unit :=
   when matters (whenShown d m)
 
 def unlessShown (d : Choice) (m : Sem Unit) : Sem Unit := do when (!(← shows d)) m
 
-abbrev unlessShownIf (d : Choice) (matters : Bool) (m : Sem Unit) : Sem Unit := do
+abbrev unlessShownIf (d : Choice) (matters : Bol) (m : Sem Unit) : Sem Unit := do
   when (!(← showsIf d matters)) m
 
 abbrev unlessShownBare (d : Choice) (m : Sem Unit) : Sem Unit := do when (!(← showsBare d)) m
 
 /-- The `usual` answer, or under `d` the opposite. -/
-def usually (d : Choice) (usual : Bool) : Sem Bool := do pure (usual != (← shows d))
+def usually (d : Choice) (usual : Bol) : Sem Bol := do pure (usual != (← shows d))
 
 /-- `usually d usual` if it `matters`, and otherwise false. -/
-def usuallyIf (d : Choice) (usual matters : Bool) : Sem Bool :=
+def usuallyIf (d : Choice) (usual matters : Bol) : Sem Bol :=
   if matters then usually d usual else pure false
 
 /-- Whether the processor follows `q`: chips of `q.vendor` do and others do not, and the reverse
 where `q.liftedBy` is shown. -/
-@[inline] def quirk (q : Quirk) : Sem Bool := do
+@[inline] def quirk (q : Quirk) : Sem Bol := do
   let usual := (← cpu).hasQuirk q
   match q.liftedBy with
   | some d => usually d usual
   | none => pure usual
 
-def quirkIf (q : Quirk) (matters : Bool) : Sem Bool := if matters then quirk q else pure false
+def quirkIf (q : Quirk) (matters : Bol) : Sem Bol := if matters then quirk q else pure false
 
 def whenQuirk (q : Quirk) (m : Sem Unit) : Sem Unit := do when (← quirk q) m
 
-abbrev whenQuirkIf (q : Quirk) (matters : Bool) (m : Sem Unit) : Sem Unit :=
+abbrev whenQuirkIf (q : Quirk) (matters : Bol) (m : Sem Unit) : Sem Unit :=
   when matters (whenQuirk q m)
 
 /-- An undefined result as a function of the inputs: the processor's own, or any constant. -/
@@ -189,7 +189,7 @@ def undefinedResult (u : ChipResult) (n : Nat) : Sem (List Nat → Bits n) := do
   else do pure ((← cpu).result u n)
 
 /-- The processor's own value for `f`. A value that is not `ok` is replaced by `exact`. -/
-def boundedResult (f : ChipResult) (inputs : List Nat) {n : Nat} (ok : Bits n → Bool)
+def boundedResult (f : ChipResult) (inputs : List Nat) {n : Nat} (ok : Bits n → Bol)
     (exact : Bits n) : Sem (Bits n) := do
   let x := (← cpu).result f n inputs
   pure (if ok x then x else exact)

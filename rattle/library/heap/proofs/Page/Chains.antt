@@ -4,11 +4,11 @@
 -- Blocks that link to each other, on their way to a page's list and back from it.
 mod Chains {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
-from Rattle.heap.crate.proofs.Laws.Fields {𝓁} use at_its_start, inside_bounds
-from Rattle.heap.crate.proofs.Laws.Spans {𝓁} use block_span
-from Rattle.heap.crate.proofs.Laws.Stacks {𝓁} use linked, linked_on_chain
-from Rattle.heap.crate.proofs.Page.Laws {𝓁} use permit_block
-from Rattle.heap.crate.proofs.Page.Lease {𝓁} use block_freed, freed_block_back
+from Rattle.heap.crate.profs.Laws.Fields {𝓁} use at_its_start, inside_bounds
+from Rattle.heap.crate.profs.Laws.Spans {𝓁} use block_span
+from Rattle.heap.crate.profs.Laws.Stacks {𝓁} use linked, linked_on_chain
+from Rattle.heap.crate.profs.Page.Laws {𝓁} use permit_block
+from Rattle.heap.crate.profs.Page.Lease {𝓁} use block_freed, freed_block_back
 from Rattle.heap.specs.Basics use each
 from Rattle.heap.specs.Layout use IsBlock, Page, block_at, block_offset
 from Rattle.heap.specs.Pages use freed_block, whole_block
@@ -28,13 +28,13 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Fields {𝓁} use rooms_room
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Fields {𝓁} use roms_rom
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use declared_variants, the_variant
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, first, forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from native.List use length
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, ◌≡◌
@@ -53,7 +53,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (atomics : SupportsAtomicPointers th
     exact [ "block" ] (
         block_freed atomics P i
         ⨾ add_emp
-        ⨾ choosing _
+        ⨾ chosing _
             (block_offset P i, refl, block_is_at P i it, omega (block_span P i it).aligned, it.0)
             (mono (give refl) itself))
 
@@ -72,20 +72,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (atomics : SupportsAtomicPointers th
         linked_on_chain (freed_block P) _ more _ next
           (place, omega (block_span P i it).aligned, omega))
     exact [ "chain", "last" ]
-        (choosing _ (block_offset P i, refl, block_is_at P i it, even, is_page) itself)
+        (chosing _ (block_offset P i, refl, block_is_at P i it, even, is_page) itself)
 
   -- No link is read.
   pub chain_blocks : (end : Pointer → Formula) (count : ℕ) (p : Pointer)
       → mean (Stack.chain (freed_block P) end count p)
         ⊢ exists λ (z : (all : List ℕ) × (length all ≡ count)). mean (each z.0 (whole_block P))
-  chain_blocks _ zero _ = choosing _ ([], refl) forget
+  chain_blocks _ zero _ = chosing _ ([], refl) forget
   chain_blocks end (suc count) p = for_each λ z. by do
     from [ "link", "padding", "block", "chain" ]
     it ← learn [ "block" ] (for_each λ y. first _ ⨾ permit_block P y.0 ⨾ for_each λ h. give h.0)
     let variants = declared_variants it.segment.types.block no_args refl
-    have [ "link", "padding" ] [ "room" ]
-        (mono (points_room _ _ _) itself ⨾ rooms_room p (the_variant variants 0 refl))
-    have [ "room", "block" ] [ "block" ] (freed_block_back atomics P p)
+    have [ "link", "padding" ] [ "rom" ]
+        (mono (points_rom _ _ _) itself ⨾ roms_rom p (the_variant variants 0 refl))
+    have [ "rom", "block" ] [ "block" ] (freed_block_back atomics P p)
     (i, _) ← obtain "block" itself
     (all, many) ← obtain "chain" (chain_blocks end count z.0)
-    exact [ "block", "chain" ] (choosing _ (i ∷ all, omega) itself)
+    exact [ "block", "chain" ] (chosing _ (i ∷ all, omega) itself)

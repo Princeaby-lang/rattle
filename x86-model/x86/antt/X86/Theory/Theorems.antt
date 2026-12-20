@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- The top-level statements. Those about an `isa` hold for every one, so for `x86`, and for every
--- configuration, valid or not. Each is proved in `Proofs`, under its name with a lower-case first
+-- configuration, valid or not. Each is proved in `Profs`, under its name with a lower-case first
 -- letter.
 use X86.Base.Address.{Contents, PAddr}
 use X86.Base.Bits.{Byte}
@@ -18,7 +18,7 @@ use X86.Encode.Encoder.{encode, encodings}
 use X86.Encode.Portable.{Dialect-Extends, encodePortably, portableEncodings}
 use X86.Exec.Interp
 use X86.Exec.Interp.{Action}
-use X86.Init.{Bool, DecidableEq, Fin, List, Nat, Option, eqFin, some, true, ◌↔◌, ◌∈◌, ◌≡◌}
+use X86.Init.{Bol, DecidableEq, Fin, List, Nat, Option, eqFin, some, true, ◌↔◌, ◌∈◌, ◌≡◌}
 use X86.Machine.Fair.{Fair}
 use X86.Machine.Label
 use X86.Machine.Label.{Label, Lts-closed}
@@ -47,7 +47,7 @@ use X86.Theory.Tso.{CellAccess, Cells, Cells-disjoint, Cells-values, Performs, T
 abbrev pub RunsAreEx86 : Type 0
 RunsAreEx86 =
     (n : Nat) (isa : Isa) (cfg : Config n) (s t : X86Machine n) (ls : List (Label n))
-    (shared : PAddr → Bool)
+    (shared : PAddr → Bol)
     → ((i : Fin n)
         → Option.all (ReadAhead-unused shared) (Table.get s.processors i).readAhead ≡ true)
     → Lts.Steps (machine isa cfg) s ls t
@@ -61,7 +61,7 @@ RunsAreEx86 =
 abbrev pub MemoryIsEx86 : Type 1
 MemoryIsEx86 =
     (π : Type 0) (eq : DecidableEq π) (p : Profile) (m : Memory π) (h : List (Agent π × MemEvent))
-    → ((u : Memory π) (shared : PAddr → Bool)
+    → ((u : Memory π) (shared : PAddr → Bol)
         → Lts.Trace (x86Memory ⦃eqπ = eq⦄ p) m h u
         → List.all h (λ x. Bytes-outside shared (MemEvent-foreign x.1)) ≡ true
         → Ex86Follows ⦃eqπ = eq⦄ p shared m u h)
@@ -99,7 +99,7 @@ ProfileMonotone =
 -- instructions, and fairly if that run is fair.
 abbrev pub SubsetMonotone : Type 0
 SubsetMonotone =
-    (n : Nat) (small large : InstrSet) (cfg : Config n) (interrupts : ApicMessage → Bool)
+    (n : Nat) (small large : InstrSet) (cfg : Config n) (interrupts : ApicMessage → Bol)
     (r : Lts.Run (Lts-closed (x86Within large cfg) interrupts))
     → ((regs : Regs) (bytes : List Byte) (i : Option Instr)
         → small regs bytes i ≡ true

@@ -53,9 +53,9 @@ from RattleLanguage.Value use Byte, Value, byte, uninit
 from RattleLists.Cases use by_test
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Members use at_in
-from native.Bool use all_below_of_forall, eqb, ltb
+from native.Bol use all_below_of_forall, eqb, ltb
 from native.List use get_elem?, get_or, get_or-set-ne, get_or-set_same, length, set, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -71,7 +71,7 @@ mod _ (call : Activation) (hiding : Hiding) (now : MirState) where
   has_bits uninit _ never _ = absurd (never refl)
   has_bits (byte _ _) _ _ ((_, has, _), _) = rw has
 
-  extended_is_known : (size : ℕ) (image : Mir.Bytes) (is_signed : Bool) (own : Word)
+  extended_is_known : (size : ℕ) (image : Mir.Bytes) (is_signed : Bol) (own : Word)
       → ((i : ℕ) → i < size → ¬ (image i ≡ uninit))
       → AreIn call hiding now size image own
       → IsExtended (cond is_signed sign zeros) size own
@@ -85,7 +85,7 @@ mod _ (call : Activation) (hiding : Hiding) (now : MirState) where
               has_bits (image i) (own i) (whole i below) (each i (below, inside)))
             λ late. above is_signed extended i (grind_qf only late) inside
     where
-      above : (how : Bool)
+      above : (how : Bol)
           → IsExtended (cond how sign zeros) size own
           → (i : ℕ) → size ≤ i
           → i < 8
@@ -118,7 +118,7 @@ mod _ (l : Lowerer) (b : Builder) (own : Datum) (result : ℕ) (is_one : is_scal
   range = grind_qf only ((of_scalar own.ty.form own.ty.size is_one).width is_type)
 
   is_input :
-      (it : Run) (now : MirState) (asked : Operand) (regs next : Regs) (how : Bool)
+      (it : Run) (now : MirState) (asked : Operand) (regs next : Regs) (how : Bol)
       (less found : Word)
       → IsImage it.context.declarations asked.value asked.image
         × IsFormOf it.context.declarations (type_of asked.value) own.ty

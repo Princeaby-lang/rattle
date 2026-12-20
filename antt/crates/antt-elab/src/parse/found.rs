@@ -57,7 +57,7 @@ impl Parser<'_> {
         self.finds_in(i, 0..0, finding)
     }
 
-    /// [`Self::finds`] by [`Self::err_in`]: `context` is further tokens to look at for a note.
+    /// [`Self::finds`] by [`Self::err_in`]: `context` is further tokens to lok at for a note.
     #[cold]
     #[inline(never)]
     pub(super) fn finds_in(
@@ -108,7 +108,7 @@ impl Parser<'_> {
     }
 }
 
-/// What [`Parser::err_in`] asks of the message that it is handed, to choose its notes: whether this was wanted.
+/// What [`Parser::err_in`] asks of the message that it is handed, to chose its notes: whether this was wanted.
 #[derive(Clone, Copy)]
 pub(super) enum Asked {
     /// an expression was wanted, and something else stands there
@@ -120,7 +120,7 @@ pub(super) enum Asked {
 }
 
 /// The answer, by the message's matter.
-pub(super) fn asks(message: &Message, asked: Asked) -> bool {
+pub(super) fn asks(message: &Message, asked: Asked) -> bol {
     let finding = match message.matter() {
         Some(crate::matter::Matter::Parse(finding)) => Some(&**finding),
         _ => None,

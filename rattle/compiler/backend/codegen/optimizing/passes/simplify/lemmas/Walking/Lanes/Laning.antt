@@ -36,13 +36,13 @@ from Rattle.walk_theory.specs.Facts use Fact, current
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes, w64, w8
 from RattleLemmas.Words use shift_left, shift_right, shift_right_signed, sign_bit, truncate
 from native.Bits use bit_and-mod-two-pow
 from native.Nat use mod-eq_of_lt, mod-lt, mod-mod
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -208,7 +208,7 @@ byte_left (suc (suc (suc (suc (suc (suc (suc zero))))))) h = refl
 byte_left (suc (suc (suc (suc (suc (suc (suc (suc c)))))))) h = absurd omega
 
 -- ---- a test of the sign of a mask
-sign_of : (w : Width) (t : Bool)
+sign_of : (w : Width) (t : Bol)
     → ones_if (width w) (sign_bit (width w) (ones_if (width w) t)) ≡ ones_if (width w) t
 sign_of Width.W8 true = refl
 sign_of Width.W8 false = refl
@@ -219,7 +219,7 @@ sign_of Width.W32 false = refl
 sign_of Width.W64 true = refl
 sign_of Width.W64 false = refl
 
-ones_small : (w : Width) (t : Bool) → ones_if (width w) t < 2 ^ bits (width w)
+ones_small : (w : Width) (t : Bol) → ones_if (width w) t < 2 ^ bits (width w)
 ones_small Width.W8 true = omega
 ones_small Width.W8 false = omega
 ones_small Width.W16 true = omega
@@ -229,7 +229,7 @@ ones_small Width.W32 false = omega
 ones_small Width.W64 true = omega
 ones_small Width.W64 false = omega
 
-ones_sign : (w : Width) (t : Bool)
+ones_sign : (w : Width) (t : Bol)
     → ones_if (width w) (compare Cond.Sgt (width w) 0 (ones_if (width w) t)) ≡ ones_if (width w) t
 ones_sign w t = ap (ones_if (width w)) (negative w _ (ones_small w t)) ∙ sign_of w t
 
@@ -237,7 +237,7 @@ ones_sign w t = ap (ones_if (width w)) (negative w _ (ones_small w t)) ∙ sign_
 pub lane_mask : (φ : Floats) (op : LaneOp) (w : Width) (a b i : ℕ)
     → Masks op w
     → i < per w
-    → (t : Bool) × (lane w (result φ op w a b) i ≡ ones_if (width w) t)
+    → (t : Bol) × (lane w (result φ op w a b) i ≡ ones_if (width w) t)
 lane_mask φ op w a b i (Masks.int_test c u) h = (_, lane_test φ c w a b i h)
 lane_mask φ op w a b i (Masks.float_test c u f) h = (_, lane_float_test φ c w a b i f h)
 
@@ -251,7 +251,7 @@ sign_mask φ w x mask small = lanes_decide w _ _ (truncate-lt w64 _) small λ i 
 
 -- ---- what the rules give
 -- the word of a line that shifts by a count in each lane is that of the shift by the number
-pub count_word : (w : Walk) (l : Line) (v : VectorOp) (c : ℕ) (fs : List Fact) (sc : ℕ → Bool)
+pub count_word : (w : Walk) (l : Line) (v : VectorOp) (c : ℕ) (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc l.rhs
     → Shifts l v
@@ -269,7 +269,7 @@ count_word w l v c fs sc told has shifts count area ρ ρ' ε m under x e =
       some-injective _ _ (rw shifts.1 at e) in
     ap some (sym number ∙ rw (← is_lo) refl ∙ given)
 
-abbrev pub masked_line : Bool → ℕ → Operand → Operand → Line
+abbrev pub masked_line : Bol → ℕ → Operand → Operand → Line
 masked_line left c a b = record { op = LaneOp.ShiftAnd left c; w = Width.W16; lhs = a; rhs = b }
 
 word_and : (x y : ℕ)
@@ -279,7 +279,7 @@ word_and x y =
     bit_and-mod-two-pow 64 x (truncate w64 y) ∙ rw (mod-mod y (2 ^ 64), mod-mod x (2 ^ 64))
 
 -- the fused line is the shift and then the mask
-pub shift_and : (φ : Floats) (v : VectorOp) (left : Bool) (c x n : ℕ)
+pub shift_and : (φ : Floats) (v : VectorOp) (left : Bol) (c x n : ℕ)
     → c < 2 ^ 64
     → (v ≡ VectorOp.Shl) ⊎ (v ≡ VectorOp.Shr)
     → (Passes left → v ≡ VectorOp.Shl) × (v ≡ VectorOp.Shl → Passes left)
@@ -298,7 +298,7 @@ shift_and φ v false c x n few (inr e) how =
 
 -- the mask's word goes in a register, then the shift of pairs keeps the bits of each byte
 pub Valued-bytes :
-    (w w₁ w₂ : Walk) (dst : Reg) (v : VectorOp) (left : Bool) (a : Operand) (c n : ℕ) (mask : Reg)
+    (w w₁ w₂ : Walk) (dst : Reg) (v : VectorOp) (left : Bol) (a : Operand) (c n : ℕ) (mask : Reg)
     (r : Operand)
     → n < 2 ^ 64
     → ((φ : Floats) (x : ℕ)

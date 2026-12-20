@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The registers that the old loop and the code after it read, as the last turn leaves them.
+//! The registers that the old lop and the code after it read, as the last turn leaves them.
 
 ghost { from Rattle.lower_build.specs.Emits use Whole };
 ghost { from Rattle.mid.specs.Grown use Sized };
@@ -29,8 +29,8 @@ use mid::{BinOp, Func, Inst, Reg};
 use mid_func::build;
 use mid_func::operand::{imm, reg, same};
 
-/// Whether every register that is read after the loop can be given its value with no turn run.
-pub fn may_leave(f: &Func, t: &Turn, tables: &Tables, holds: bool) -> bool
+/// Whether every register that is read after the lop can be given its value with no turn run.
+pub fn may_leave(f: &Func, t: &Turn, tables: &Tables, holds: bol) -> bol
     requires {
         Found f.now t.now
         × TablesSized tables.now
@@ -50,7 +50,7 @@ pub fn may_leave(f: &Func, t: &Turn, tables: &Tables, holds: bool) -> bool
 }
 
 /// Whether what the row writes is read after the turn.
-fn is_far(f: &Func, t: &Turn, tables: &Tables, row: usize) -> bool
+fn is_far(f: &Func, t: &Turn, tables: &Tables, row: usize) -> bol
     requires {
         Found f.now t.now
         × TablesSized tables.now
@@ -69,7 +69,7 @@ fn is_far(f: &Func, t: &Turn, tables: &Tables, row: usize) -> bool
     }
 }
 
-/// The value of each sum after the wide loop.
+/// The value of each sum after the wide lop.
 pub fn totals(b: &mut Body, held: &Held) -> [Reg; SUMS]
     requires { Set b.old × SumsOk b.old held.now }
     ensures { Totaled b.old b.new held.now (nsums_of b.old) (tip_of result) }
@@ -81,7 +81,7 @@ pub fn totals(b: &mut Body, held: &Held) -> [Reg; SUMS]
     totals
 }
 
-/// Each sum's last value in a turn, and the register that holds it after the wide loop.
+/// Each sum's last value in a turn, and the register that holds it after the wide lop.
 #[derive(Drop)]
 pub struct Final {
     pub tips: [Reg; SUMS],
@@ -89,7 +89,7 @@ pub struct Final {
 }
 
 /// Gives the register the sum's total, which is right if it holds the sum's tip.
-fn restore_tip(f: &Func, t: &Turn, out: &mut Func, nth: usize, dst: Reg, s: &Final) -> bool
+fn restore_tip(f: &Func, t: &Turn, out: &mut Func, nth: usize, dst: Reg, s: &Final) -> bol
     requires { InTable f.now t.now × Sized out.old × (nth < 8) }
     ensures {
         Sized out.new
@@ -126,7 +126,7 @@ fn restore_row(
     dst: Reg,
     s: &Final,
     last: Reg,
-) -> bool
+) -> bol
     requires {
         InTable f.now t.now
         × Sized out.old
@@ -164,7 +164,7 @@ fn restore_row(
 }
 
 /// Gives each register that is read later what the last of `turns` turns left in it.
-pub fn restore(f: &Func, t: &Turn, tables: &Tables, out: &mut Func, s: &Final, turns: Reg) -> bool
+pub fn restore(f: &Func, t: &Turn, tables: &Tables, out: &mut Func, s: &Final, turns: Reg) -> bol
     requires {
         Found f.now t.now
         × TablesSized tables.now

@@ -38,7 +38,7 @@ from mathlib.Algebra.GroupWithZero.Divisibility use zero-dvd_iff
 from mathlib.Algebra.GroupWithZero.NonZeroDivisors use mem-non_zero_divisors_iff_right
 use mathlib.Algebra.Module.LinearMap.Defs.LinearMap
 use mathlib.Algebra.Ring.Basic.AddMonoidHom
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Encode use the
 from mathlib.Base.Notation use
@@ -62,7 +62,7 @@ from mathlib.NumberTheory.Cyclotomic.Basic use
     CyclotomicField, CyclotomicField-algebra, CyclotomicField-coded, CyclotomicField-field,
     CyclotomicField-is_cyclotomic_extension
 use mathlib.NumberTheory.Cyclotomic.Basic.CyclotomicField
-use mathlib.NumberTheory.Cyclotomic.PrimitiveRoots.IsCyclotomicExtension
+use mathlib.NumberTheory.Cyclotomic.PrimitiveRots.IsCyclotomicExtension
 from mathlib.Prelude.Algebra use
     AddCommGroup-to_division_add_comm_monoid, AddCommMonoid-to_add_monoid, AddGroup,
     AddGroup-to_sub_neg_monoid, AddGroup-to_subtraction_monoid, AddGroupWithOne-to_add_group,
@@ -119,9 +119,9 @@ from mathlib.Prelude.Basic use
     ite-eq_right, lt_of_le_of_ne, mt, not-not, not_imp_comm, if◌then◌else◌, ♯◌
 from mathlib.RingTheory.LocalRing.Basic use Field-is_local_ring
 from mathlib.RingTheory.LocalRing.Defs use IsLocalRing-to_nontrivial
-from mathlib.RingTheory.RootsOfUnity.Basic use mem-roots_of_unity', roots_of_unity
-from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots use IsPrimitiveRoot
-use mathlib.RingTheory.RootsOfUnity.PrimitiveRoots.IsPrimitiveRoot
+from mathlib.RingTheory.RotsOfUnity.Basic use mem-rots_of_unity', rots_of_unity
+from mathlib.RingTheory.RotsOfUnity.PrimitiveRots use IsPrimitiveRot
+use mathlib.RingTheory.RotsOfUnity.PrimitiveRots.IsPrimitiveRot
 use mathlib.RingTheory.Trace.Defs.Algebra
 from std.Logic use ◌≢◌
 pub mod AddChar where
@@ -136,7 +136,7 @@ mod CharP where
   pub from mathlib.Algebra.CharP.Lemmas.CharP use char_is_Prime
 mod Complex where
   pub from mathlib.Analysis.Complex.Basic.Complex use inv-eq-conj
-  pub from mathlib.RingTheory.RootsOfUnity.Complex.Complex use norm-eq-one_of_mem-roots_of_unity
+  pub from mathlib.RingTheory.RotsOfUnity.Complex.Complex use norm-eq-one_of_mem-rots_of_unity
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum-const
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
@@ -175,18 +175,18 @@ mod ZMod where
       nat_cast-ZMod-val, nat_cast_self, val, val-add, val-eq-zero, val-lt, val-nat_cast, val-zero
   pub from mathlib.Data.ZMod.Units.ZMod use eq-IsUnit-mul-divisor
 
-mod Root where
+mod Rot where
   pub mod FiniteField where
     pub from mathlib.FieldTheory.Finite.Trace.FiniteField use trace_to_ZMod_nondegenerate
 
 pub mod AddChar where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {R' : Type κ} ⦃cR' : Coded R'⦄
       ⦃mR' : CommMonoid R'⦄ where
-    -- The values of an additive character on a ring of positive characteristic are roots of unity.
-    pub val-mem-roots_of_unity : (φ : AddChar R R') (a : R) (h : 0 < ring_char R)
-        → IsUnit.unit (val-IsUnit φ a) ∈ roots_of_unity (PNat.val (Nat.to_pnat' (ring_char R))) R'
+    -- The values of an additive character on a ring of positive characteristic are rots of unity.
+    pub val-mem-rots_of_unity : (φ : AddChar R R') (a : R) (h : 0 < ring_char R)
+        → IsUnit.unit (val-IsUnit φ a) ∈ rots_of_unity (PNat.val (Nat.to_pnat' (ring_char R))) R'
     unfolding IsUnit.unit Units.copy
-    val-mem-roots_of_unity φ a h = simp (Nat.to_pnat'-coe, ite-eq_left h, mem-roots_of_unity',
+    val-mem-rots_of_unity φ a h = simp (Nat.to_pnat'-coe, ite-eq_left h, mem-rots_of_unity',
         ← map-nsmul-eq-pow {A = R} {M = R'}, nsmul-eq-mul {α = R} _, CharP.cast-eq-zero R _,
         zero-mul {M₀ = R} _, map-zero-eq-one)
 
@@ -297,7 +297,7 @@ pub mod AddChar where
               (rw (mul_shift-mul_shift, mul_comm (ℕ↑ d) u', ← hbu) hb')))) ∣₁))
 
   mod _ {ℓ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃mC : CommMonoid C⦄ where
-    -- We can define an additive character on `ZMod n` when we have an `n`th root of unity `ζ : C`.
+    -- We can define an additive character on `ZMod n` when we have an `n`th rot of unity `ζ : C`.
     unfoldable pub zmod_char :
         (n : ℕ) ⦃nzn : NeZero n⦄ {ζ : C} (hζ : ζ ^ n ≐ 𝟙) → AddChar (ZMod n) C
     zmod_char n {ζ} hζ = record {
@@ -353,15 +353,15 @@ pub mod AddChar where
     ZMod-char_primitive_of_eq-one-only_at_zero ψ hψ = IsPrimitive.fold λ a ha hf.
         ha (hψ a (sym (ap (λ t. ⟦ ψ ⟧ t) (mul-one a)) ∙ sym mul_shift_apply ∙ ap (λ χ. ⟦ χ ⟧ 𝟙) hf))
 
-    -- The additive character on `ZMod n` associated to a primitive `n`th root of unity
+    -- The additive character on `ZMod n` associated to a primitive `n`th rot of unity
     -- is primitive
-    pub zmod_char_primitive_of_primitive_root : ⦃nzn : NeZero n⦄ {ζ : C} (h : IsPrimitiveRoot ζ n)
-        → IsPrimitive (zmod_char n (in_eq ((IsPrimitiveRoot.iff_def ζ n).0 h).0))
-    zmod_char_primitive_of_primitive_root {ζ} h =
+    pub zmod_char_primitive_of_primitive_rot : ⦃nzn : NeZero n⦄ {ζ : C} (h : IsPrimitiveRot ζ n)
+        → IsPrimitive (zmod_char n (in_eq ((IsPrimitiveRot.iff_def ζ n).0 h).0))
+    zmod_char_primitive_of_primitive_rot {ζ} h =
         ZMod-char_primitive_of_eq-one-only_at_zero
-          (zmod_char n (in_eq ((IsPrimitiveRoot.iff_def ζ n).0 h).0))
+          (zmod_char n (in_eq ((IsPrimitiveRot.iff_def ζ n).0 h).0))
           λ a ha. (ZMod.val-eq-zero _).0 (
-            IsPrimitiveRoot.pow_inj h (ZMod.val-lt a) (NeZero.pos n)
+            IsPrimitiveRot.pow_inj h (ZMod.val-lt a) (NeZero.pos n)
               (rw (zmod_char_apply, ← pow-zero ζ) at ha))
 
   -- There is a primitive additive character on `ZMod n` if the characteristic of the target
@@ -379,7 +379,7 @@ pub mod AddChar where
               (in_eq
                 (IsCyclotomicExtension.zeta-pow (PNat.val n) F' (CyclotomicField (PNat.val n) F')));
         prim' =
-            zmod_char_primitive_of_primitive_root (PNat.val n)
+            zmod_char_primitive_of_primitive_rot (PNat.val n)
               (IsCyclotomicExtension.zeta_spec (PNat.val n) F' (CyclotomicField (PNat.val n) F'));
       }
 
@@ -413,7 +413,7 @@ pub mod AddChar where
           char = ψ';
           prim' = IsPrimitive.of_ne-one (
               obtain
-                (Root.FiniteField.trace_to_ZMod_nondegenerate F
+                (Rot.FiniteField.trace_to_ZMod_nondegenerate F
                   (one-ne-zero {α = F} ⦃h = NeZero.one⦄))
                 λ a ha. (ne-one_iff {ψ = ψ'}).1 (
                   ∣ (a,
@@ -469,8 +469,8 @@ pub mod AddChar where
       pub star_comp-eq-inv : MonoidHom.comp_add_char (conj ℂ).to_monoid_hom φ ≡ φ ⁻¹
       unfolding to_monoid_hom_equiv DFunLike.coe IsUnit.unit MonoidHom.comp_add_char Units.copy
       star_comp-eq-inv = ext _ _ λ a. rw (inv_apply' φ a) (
-          sym (Complex.inv-eq-conj (Complex.norm-eq-one_of_mem-roots_of_unity
-            (val-mem-roots_of_unity φ a hR))))
+          sym (Complex.inv-eq-conj (Complex.norm-eq-one_of_mem-rots_of_unity
+            (val-mem-rots_of_unity φ a hR))))
 
       pub star_comp_apply : (a : R) → ⟦ conj ℂ ⟧ (⟦ φ ⟧ a) ≡ ⟦ φ ⁻¹ ⟧ a
       unfolding to_monoid_hom_equiv DFunLike.coe MonoidHom.comp_add_char

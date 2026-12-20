@@ -18,11 +18,11 @@ fn scalar(context: &Context<'_>, ty: Ty) -> Option<Scalar> {
     }
 }
 
-fn is_float(context: &Context<'_>, ty: Ty) -> bool {
+fn is_float(context: &Context<'_>, ty: Ty) -> bol {
     matches!(scalar(context, ty), Some(Scalar::Float(_)))
 }
 
-fn holds_float(context: &Context<'_>, operand: Operand) -> bool {
+fn holds_float(context: &Context<'_>, operand: Operand) -> bol {
     match context.type_of(operand) {
         Some(ty) => is_float(context, ty),
         None => false,
@@ -30,23 +30,23 @@ fn holds_float(context: &Context<'_>, operand: Operand) -> bool {
 }
 
 /// The code for 128 bits loads all of an operand.
-fn fits_long(context: &Context<'_>, operand: Operand) -> bool {
+fn fits_long(context: &Context<'_>, operand: Operand) -> bol {
     match context.size_of(operand) {
         Some(size) => size <= 16,
         None => false,
     }
 }
 
-fn is_for_floats_only(op: UnaryOp) -> bool {
+fn is_for_floats_only(op: UnaryOp) -> bol {
     matches!(
         op,
         UnaryOp::IsNan | UnaryOp::Canonical | UnaryOp::Sqrt(_) | UnaryOp::ToWhole(..)
     )
 }
 
-pub(super) fn unary(context: &Context<'_>, op: UnaryOp, ty: Ty, operand: Operand) -> bool {
+pub(super) fn unary(context: &Context<'_>, op: UnaryOp, ty: Ty, operand: Operand) -> bol {
     match scalar(context, ty) {
-        Some(Scalar::Bool) => true,
+        Some(Scalar::Bol) => true,
         Some(Scalar::Int(_)) => !is_for_floats_only(op),
         Some(Scalar::Long(_)) => fits_long(context, operand),
         Some(Scalar::Float(_)) => is_for_floats_only(op)
@@ -61,7 +61,7 @@ pub(super) fn binary(
     ty: Ty,
     left: Operand,
     right: Operand,
-) -> bool {
+) -> bol {
     match (scalar(context, ty), op) {
         (None, _) => false,
         (Some(Scalar::Long(_)), _) => fits_long(context, left) && fits_long(context, right),
@@ -71,15 +71,15 @@ pub(super) fn binary(
     }
 }
 
-pub(super) fn mul_add(context: &Context<'_>, ty: Ty) -> bool {
+pub(super) fn mul_add(context: &Context<'_>, ty: Ty) -> bol {
     is_float(context, ty)
 }
 
-pub(super) fn cast(context: &Context<'_>, from: Ty, to: Ty, operand: Operand) -> bool {
+pub(super) fn cast(context: &Context<'_>, from: Ty, to: Ty, operand: Operand) -> bol {
     match (scalar(context, from), scalar(context, to)) {
         (None, _) | (_, None) => false,
         (Some(Scalar::Long(_)), _) | (_, Some(Scalar::Long(_))) => fits_long(context, operand),
-        (_, Some(Scalar::Bool)) => false,
+        (_, Some(Scalar::Bol)) => false,
         _ => true,
     }
 }

@@ -33,7 +33,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own as owns
 from RattleOwnership.Model use Model, left_of, right_of
 from RattleOwnership.Name {𝓁} use Name, arg_0, arg_1, concrete_of, nothing
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -49,21 +49,21 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Requests {𝓁} use call_rule
 from RattleSep.Places.Typing use
     declared_variants, defined_variants, if_unrestricted, is_aggregate, same_type_equal, unit_typed
-from RattleSep.Proofs.Fold use can_call
+from RattleSep.Profs.Fold use can_call
 from RattleSep.Script {𝓁} use in_left, resuming
 from RattleSep.Triple {𝓁} use after_shift, frame as with_frame
 from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Contract {𝓁} use Meets, Typed, the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, assoc, assoc', comm, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepRule {𝓁} use shifts
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use for_any₀, frame_shift, strengthen, weaken
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, assoc, assoc', comm, itself, mono, rotate, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each_beside, give, picking
+from RattleSpecs.Profs.SepRule {𝓁} use shifts
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use for_any₀, frame_shift, strengthen, weaken
 from RattleSpecs.Thread {𝓁} use fthread
-from RattleStatements.Goal {𝓁} use Budget, Goal, at_height, own_floor
-from RattleStatements.Proofs.Effects {𝓁} use same_limit
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at
+from RattleStatements.Goal {𝓁} use Budget, Goal, at_height, own_flor
+from RattleStatements.Profs.Effects {𝓁} use same_limit
+from RattleStatements.Profs.Flors {𝓁} use may_call_at
 from RattleSwapping.Arguments {𝓁} use
     AllFlat, EndsAs, ForEach, IsReady, IsSliceValue, IsTyped, Opened, all_left, all_lend, all_match,
     are_valid, closing, flattened, have_pieces, is_slice, lending, slots_of
@@ -88,9 +88,9 @@ from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Lifetime use meet_left, meet_right
 from RattleTypes.Observing use observed_both, observed_mono, observed_possible
 from RattleTypes.Slice {𝓁} use HasSlices
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -113,7 +113,7 @@ abbrev pub result_of : (result : Option Kind) → Model → Result result
 result_of none _ = tt
 result_of (some kind) m = value_of kind m
 
-abbrev pub is_slice_type : Declarations → (types : List Use) → Concrete → Bool
+abbrev pub is_slice_type : Declarations → (types : List Use) → Concrete → Bol
 is_slice_type D (mir_type id it ∷ rest) (instance_of own arguments) =
     cond (eqb id own)
       (elim (if_unrestricted ⦃D = D⦄ it.repr.valid (defined_variants ⦃D = D⦄ it arguments)) [
@@ -124,11 +124,11 @@ is_slice_type D (mir_type id it ∷ rest) (instance_of own arguments) =
       (is_slice_type D rest (instance_of own arguments))
 is_slice_type _ _ _ = false
 
-abbrev pub suits : Declarations → (types : List Use) → Shape → Concrete → Bool
+abbrev pub suits : Declarations → (types : List Use) → Shape → Concrete → Bol
 suits _ _ (value_shape kind) _ = not (has_parts kind)
 suits D types shape type = cond (is_slice shape) (is_slice_type D types type) true
 
-abbrev pub all_suit : Declarations → (types : List Use) → List Shape → (ℕ → Concrete) → Bool
+abbrev pub all_suit : Declarations → (types : List Use) → List Shape → (ℕ → Concrete) → Bol
 all_suit _ _ [] _ = true
 all_suit D types (shape ∷ rest) each =
     suits D types shape (each 0) && all_suit D types rest λ i. each (suc i)
@@ -142,7 +142,7 @@ all_flat D types structs (shape ∷ rest) names =
     together (is_flat D types structs (kind_in shape) (inner_name shape (arg_0 names)))
       (all_flat D types structs rest (arg_1 names))
 
-abbrev pub is_scalar_result : Option Kind → Bool
+abbrev pub is_scalar_result : Option Kind → Bol
 is_scalar_result none = true
 is_scalar_result (some kind) = not (has_parts kind)
 
@@ -186,8 +186,8 @@ mod _ (id : ℕ) (shapes : List Shape) (result : Option Kind) (types : List Use)
           × Option Environment
           × List (Option Concrete)
           × (c.Ghost → List Concrete × List Lifetime)
-          × Bool
-          × Bool}
+          × Bol
+          × Bol}
         (record mir { body = stub_body id shapes }, [], shaped shapes result c,
           instantiate D mir.generics [],
           map (concrete_type D.target environment_of) (mir.result ∷ mir.parameters),
@@ -234,7 +234,7 @@ GoalAt body shapes views result requires ensures xs =
     → Implements body (arguments_of shapes xs) result λ it left.
       of_numbers shapes views (Result result → Type μ) ensures (with_left shapes xs left) it
 
-not_true : (b : Bool) → not b ≡ true → b ≡ false
+not_true : (b : Bol) → not b ≡ true → b ≡ false
 not_true false _ = refl
 not_true true clash = absurd (cc only clash)
 
@@ -266,9 +266,9 @@ each_value (_ ∷ rest) types names values (suc i) less =
 abbrev routine_fold : Budget → Fold
 routine_fold B = (needs_for (record B.wanted { is_total = true }) (at_height B [] 0 0)).fold
 
-may_call_routine : (B : Budget) → CanCall (needs_for B.wanted (own_floor B)).fold (routine_fold B)
+may_call_routine : (B : Budget) → CanCall (needs_for B.wanted (own_flor B)).fold (routine_fold B)
 may_call_routine B =
-    let own = λ (b : Bool). (needs_for (record B.wanted { is_total = b }) (own_floor B)).fold in
+    let own = λ (b : Bol). (needs_for (record B.wanted { is_total = b }) (own_flor B)).fold in
     can_call (own B.wanted.is_total) (routine_fold B)
       (elim B.wanted.is_total as (λ b. MayCall (own b) (routine_fold B)) [
         | true ↦ may_call_at (record B { wanted.is_total = true }) [] 0 0
@@ -282,10 +282,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   has_fields : (G : Basics) (callees : ℕ) (types : List Use)
       → UsesHold G callees types
       → (c : Concrete) → is_slice_type S.declarations types c ≡ true
-      → (hides : Bool) × HasVariants c hides slice_fields
+      → (hides : Bol) × HasVariants c hides slice_fields
   has_fields G callees (mir_type id it ∷ rest) hold (instance_of own arguments) =
       let variants = if_unrestricted it.repr.valid (defined_variants it arguments) in
-      let test = λ (o : Option (List (List Concrete))). elim o as (λ _. Bool) [
+      let test = λ (o : Option (List (List Concrete))). elim o as (λ _. Bol) [
         | some [ [ start, count ] ] ↦
             same_type start non_null_type && same_type count (int_type u64)
         | _ ↦ false
@@ -305,7 +305,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             eqb id own ≡ b
             → cond b (test variants) (is_slice_type S.declarations rest (instance_of own arguments))
               ≡ true
-            → (hides : Bool) × HasVariants (instance_of own arguments) hides slice_fields) [
+            → (hides : Bol) × HasVariants (instance_of own arguments) hides slice_fields) [
               | false ↦ λ _. has_fields G callees rest hold.1 (instance_of own arguments)
               | true ↦ λ same holds. (it.hides_niche,
                   declared_variants (ap S.declarations.types (sym (as_equal same)) ∙ hold.0.lower)
@@ -314,7 +314,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         refl
   has_fields _ _ _ _ _ = λ clash. absurd (cc only clash)
 
-  as_slice : {c : Concrete} {hides : Bool} {v : MirValue}
+  as_slice : {c : Concrete} {hides : Bol} {v : MirValue}
       → HasVariants c hides slice_fields
       → HasType c v
       → IsSliceValue v
@@ -438,7 +438,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   λ it left. Says π (with_left shapes xs left) it)
         → ((π : Ends) (r : Model) → Says π (all_seen shapes π m) (result_of result r) → Ensures r π)
         → Triple
-            (record { thread = thread; fold = (needs_for B.wanted (own_floor B)).fold })
+            (record { thread = thread; fold = (needs_for B.wanted (own_flor B)).fold })
             ((mean (ffields (names_for shapes types names) m values) ∗ alive τ) ∗ observed Requires)
             (trigger {E = Op ⊕ Call} (inr (call callee (flattened shapes values) type)))
             λ v.
@@ -464,7 +464,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               (all_lend is_x86 shapes τ types names m values flat last typed)
           each ← obtain "arguments" itself
           finish [ "arguments", "requires" ]
-              (choosing opened (each, possible.0, possible.1) itself)) in
+              (chosing opened (each, possible.0, possible.1) itself)) in
       strengthen (as_shift opens) (
         after_shift (
           for_any₀ λ start.
@@ -528,9 +528,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                               (λ i. Says π ((left π holds).1 ended i) (same i))
                               (answer π holds).is_allowed)
                     finish [ "alive", "ended", "requires" ] (
-                        choosing _ is_typed (
+                        chosing _ is_typed (
                           mono itself (
-                            choosing _ (scalar_model v) (
+                            chosing _ (scalar_model v) (
                               add_emp
                               ⨾ mono (scalar_in (result_ty result) v) (
                                   observed_both (Ended outcome.memory) Requires
@@ -569,20 +569,20 @@ stub_meets id body shapes views result requires ensures answer types structs mir
             (f.at_generics D g))
         (sym is_x86) (clauses S.declarations g) in
     let e = has.is_stub in
-    let floor = own_floor B in
+    let flor = own_flor B in
     let type = scalar (result_ty result) in
     let checks =
       both_true (is_scalar_result result) (all_suit S.declarations types shapes (type_number c))
         λ i. (e i).7 in
     let meets : Meets (denotation S.declarations (record mir { body = stub_body id shapes }) [])
-        (row_at (shaped shapes result c) B.wanted floor) =
+        (row_at (shaped shapes result c) B.wanted flor) =
       λ z arguments.
         let a = z.picked.0 in
         let names = (c.stated a.ghost).parameters in
         let all = names_for shapes (type_number c) names in
         let values = from_values (spread all a.values) in
-        let stated = clauses_at ((shaped shapes result c).stated a.ghost) B.wanted floor in
-        let row = row_at (shaped shapes result c) B.wanted floor in
+        let stated = clauses_at ((shaped shapes result c).stated a.ghost) B.wanted flor in
+        let row = row_at (shaped shapes result c) B.wanted flor in
         let thread = mean (fthread z.thread) in
         let Pre =
           alive z.token
@@ -599,7 +599,7 @@ stub_meets id body shapes views result requires ensures answer types structs mir
             all_typed G B.callees types uses.1.1.1.1.1 shapes (type_number c) names a.models
               a.values checks.1
               (subst (λ list. Typed list values) (λ i. ((e i).5 a.ghost).0) typed) in
-          let this = call_at B.wanted floor in
+          let this = call_at B.wanted flor in
           forwards (environment_of id shapes result types mir S.declarations it) id shapes mir
             c.parameters type a.models a.values values (λ i. (e i).3) (λ i. (e i).4) (λ i. (e i).6)
             typed (each_value shapes (type_number c) names a.values) each
@@ -614,7 +614,7 @@ stub_meets id body shapes views result requires ensures answer types structs mir
                     (each_flat G B.callees is_x86 types uses.1.1.1.1.1 structs shapes names
                       (has.are_flat a.ghost))
                     (subst (Every λ κ. z.token.lifetime ⊑ κ) (λ i. ((e i).5 a.ghost).1)
-                      (all_last floor.during (c.stated a.ghost).lifetimes z.lasts
+                      (all_last flor.during (c.stated a.ghost).lifetimes z.lasts
                         (lifetimes_for shapes (c.stated (has.probe a.ghost)).parameters)))
                     each
                     (λ π holds valid.
@@ -632,7 +632,7 @@ stub_meets id body shapes views result requires ensures answer types structs mir
                         holds)))
                 λ _.
                   for_each_beside _ _
-                    λ is_typed. choosing _ is_typed (assoc _ _ _ ⨾ mono itself (comm _ _)))) in
+                    λ is_typed. chosing _ is_typed (assoc _ _ _ ⨾ mono itself (comm _ _)))) in
         λ typed. for_each_of λ (same : values ≡ arguments). subst Runs same runs typed in
     subst (λ (T : Type (𝓁 + 2)). T)
-      (λ i. Meets (denotation S.declarations (e i).0 (e i).1) (row_at (e i).2 B.wanted floor)) meets
+      (λ i. Meets (denotation S.declarations (e i).0 (e i).1) (row_at (e i).2 B.wanted flor)) meets

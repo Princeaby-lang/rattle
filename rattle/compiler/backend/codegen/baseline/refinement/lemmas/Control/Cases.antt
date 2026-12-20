@@ -26,12 +26,12 @@ from Rattle.x64_refinement.specs.Lemmas.Copies use by_when
 from Rattle.x64_refinement.specs.Lemmas.Invariant use kept
 from Rattle.x64_refinement.specs.Lemmas.Operands use run_load_word, run_prepare_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use both_equal
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use find, is_some
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -102,14 +102,14 @@ is_entry_of _ _ _ fits is_word is_entry = omega only (fits, is_word, is_entry)
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation}
     {h : Heap} where
   -- Only spare registers and the flags change.
-  abbrev Branches : (is_long jumps : Bool) → Label → (to bits : ℕ) → Core → Type 0
+  abbrev Branches : (is_long jumps : Bol) → Label → (to bits : ℕ) → Core → Type 0
   Branches is_long jumps label to bits s =
       (t : Core)
       → (kept t ≡ kept s) × HasKey is_long t bits
       → At aim tree h (cond jumps (label_address at label) to) t
 
   run_compare_word :
-      (condition : Condition) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core) (jumps : Bool)
+      (condition : Condition) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core) (jumps : Bol)
       → CompareWord condition key label at from to
       → s.register Rax ≡ bits
       → ((left right : ℕ) → is_known condition (compared left right) ≡ true)
@@ -138,7 +138,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     (λ holds. at_address (rw (is_test ∙ same ∙ holds)) (rest t (refl, has_bits)))
                     λ fails. at_address (rw (is_test ∙ same ∙ fails)) (rest t (refl, has_bits)))
 
-  run_jump_on_key : (is_long : Bool) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core)
+  run_jump_on_key : (is_long : Bol) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core)
       → JumpOnKey is_long key label at from to
       → HasKey is_long s bits
       → Branches is_long (eqb bits key) label to bits s
@@ -161,7 +161,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   (λ is_equal. at_address (rw (same ∙ is_equal)) (rest _ (refl, has_bits)))
                   λ differs. at_address (rw (same ∙ differs)) (rest _ (refl, has_bits)))))))
 
-  run_jump_if_at_least : (is_long : Bool) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core)
+  run_jump_if_at_least : (is_long : Bol) (key : ℕ) (label : Label) (from to bits : ℕ) (s : Core)
       → JumpIfAtLeast is_long key label at from to
       → HasKey is_long s bits
       → Branches is_long (leb key bits) label to bits s
@@ -185,7 +185,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   Arrives label s = (t : Core) → kept t ≡ kept s → At aim tree h (label_address at label) t
 
   run_tests :
-      (is_long : Bool) (cases : List Case) (default : Label) (from middle to bits : ℕ) (s : Core)
+      (is_long : Bol) (cases : List Case) (default : Label) (from middle to bits : ℕ) (s : Core)
       → JumpOnCases is_long cases at from middle
       → RefersToLabel Jump default at middle to
       → HasKey is_long s bits
@@ -201,7 +201,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               run_tests is_long others default _ middle to bits t code.rest leaves still_has
                 λ u still. at_address (rw differs) (rest u (still ∙ same)))
 
-  run_leave_if_wide : (is_long : Bool) (default : Label) (from to bits : ℕ) (s : Core)
+  run_leave_if_wide : (is_long : Bol) (default : Label) (from to bits : ℕ) (s : Core)
       → LeaveIfWide is_long default at from to
       → HasKey is_long s bits
       → (2 ^ 64 ≤ bits → Arrives default s)
@@ -248,7 +248,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (at_address (sym arrives) (rest _ refl)))))
 
   run_table :
-      (is_long : Bool) (target : ℕ → Label) (default : Label) (first count from middle to bits : ℕ)
+      (is_long : Bol) (target : ℕ → Label) (default : Label) (first count from middle to bits : ℕ)
       (s : Core)
       → EnterTable is_long first count default at from middle
       → Entries target first count at middle to
@@ -291,7 +291,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                             (rest w (last ∙ keeps))))
 
   run_search :
-      (is_long : Bool) (target : ℕ → Label) (default : Label) (search : Search)
+      (is_long : Bol) (target : ℕ → Label) (default : Label) (search : Search)
       (low high from to bits : ℕ) (s : Core)
       → SearchCode is_long target default search low high at from to
       → HasKey is_long s bits
@@ -320,12 +320,12 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (grind_qf only (is_below, inside)) λ u still. rest u (still ∙ same))
 
   key_is_short :
-      (is_long : Bool) (bits : ℕ) (s : Core) → HasKey is_long s bits → AreWords s → bits < 2 ^ 128
+      (is_long : Bol) (bits : ℕ) (s : Core) → HasKey is_long s bits → AreWords s → bits < 2 ^ 128
   key_is_short true _ _ has_bits words = grind_qf only (has_bits, words.register Rdx)
   key_is_short false _ _ has_bits words = omega only (has_bits, words.register Rax)
 
   pub run_jump_to_case :
-      (is_long : Bool) (cases : List Case) (default : Label) (from to bits : ℕ) (s : Core)
+      (is_long : Bol) (cases : List Case) (default : Label) (from to bits : ℕ) (s : Core)
       → JumpToCase is_long cases default at from to
       → HasKey is_long s bits
       → Arrives (target_of cases default bits) s

@@ -11,7 +11,7 @@
 //! uses after its turn is never dropped. One whose drop does nothing keeps its value until its thread ends, which
 //! only unproved code can see.
 //!
-//! Dropping is best effort: any of them may be skipped, so no proof can count on one running. Today one is
+//! Dropping is best effort: any of them may be skipped, so no prof can count on one running. Today one is
 //! added to its thread's list on first use, and a new thread walks that list after its closure. The main
 //! thread's are skipped, as are those of a thread that outlives it.
 
@@ -62,7 +62,7 @@ pub fn stage<T>(local: *const ThreadLocal<T>) -> u64;
 /// has been lent stays, and then this gives its argument back.
 ///
 /// `destructor` is `destroy::<T>`. The caller names it, as only a function that knows `T` can bound its calls.
-/// `library/access` has that function's proof.
+/// `library/access` has that function's prof.
 ///
 /// The last argument is `stage(&raw const NAME)`, and the highest stage is dropped first. Only the first
 /// call's counts.
@@ -150,7 +150,7 @@ unsafe impl<T> Owns for Lent<T> {
 }
 
 impl<T> Lent<T> {
-    /// The value mustn't have been dropped. A proof gets that for free, since no destructor runs partial code.
+    /// The value mustn't have been dropped. A prof gets that for free, since no destructor runs partial code.
     #[inline]
     #[partial]
     #[never_panics]
@@ -167,10 +167,10 @@ fn apply<T, R, F: FnOnce(&T) -> R + Unconditional>(value: &T, borrower: F) -> R 
     borrower(value)
 }
 
-/// After the first `replace`, this fixes the content for good, even if that is `None`. It fails before then,
+/// After the first `replace`, this fixes the content for god, even if that is `None`. It fails before then,
 /// and once the destructor has started. The error says whether it has.
 #[inline]
-pub unsafe fn lend<T: 'static>(local: *const ThreadLocal<T>) -> Result<Lent<T>, bool>
+pub unsafe fn lend<T: 'static>(local: *const ThreadLocal<T>) -> Result<Lent<T>, bol>
     spec rows { specs.local.lends T-name }
 {
     unsafe {
@@ -184,7 +184,7 @@ pub unsafe fn lend<T: 'static>(local: *const ThreadLocal<T>) -> Result<Lent<T>, 
 }
 
 #[inline(never)]
-unsafe fn start_lending<T: 'static>(local: *const ThreadLocal<T>) -> Result<Lent<T>, bool>
+unsafe fn start_lending<T: 'static>(local: *const ThreadLocal<T>) -> Result<Lent<T>, bol>
     spec rows { specs.local.lends T-name }
 {
     unsafe {
@@ -240,7 +240,7 @@ unsafe fn register(node: *mut Node, destructor: *const u8, local: *const u8, sta
 {
     unsafe {
         let mut link = &raw const REGISTERED.0 as *mut *mut Node;
-        loop {
+        lop {
             let next = intrinsics::load(link);
             if intrinsics::addr(next) != 0 && (*next).stage > stage {
                 link = &raw mut (*next).next;
@@ -264,7 +264,7 @@ unsafe fn register(node: *mut Node, destructor: *const u8, local: *const u8, sta
 
 /// A destructor may add to the list. That ends, since each node is added only once.
 ///
-/// The stages never rise, so one that unproved code first uses too late is skipped.
+/// The stages never rise, so one that unproved code first uses to late is skipped.
 ///
 /// This is for the code that ends a thread, which can call no contract afterward.
 #[lang = "destroy_locals"]
@@ -273,7 +273,7 @@ pub unsafe fn destroy_all()
 {
     let mut lowest: u64 = 0xffff_ffff_ffff_ffff;
     unsafe {
-        loop {
+        lop {
             let head = &raw const REGISTERED.0 as *mut *mut Node;
             let node = intrinsics::load(head);
             if intrinsics::addr(node) == 0 {

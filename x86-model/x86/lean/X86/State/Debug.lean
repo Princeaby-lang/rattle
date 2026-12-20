@@ -14,15 +14,15 @@ namespace X86
 structure Dr6 where
   hits : Bits 4
   /-- Cleared when a bus lock traps. -/
-  noBusLock : Bool
+  noBusLock : Bol
   /-- A guarded debug register was accessed. -/
-  bd : Bool
+  bd : Bol
   /-- A single step ended. -/
-  bs : Bool
+  bs : Bol
   /-- A task whose TSS has the T bit set was entered. -/
-  bt : Bool
+  bt : Bol
   /-- Cleared when the exception came inside a transaction. -/
-  noTransaction : Bool
+  noTransaction : Bol
 
 /-- Most unused bits read as one. -/
 def Dr6.toBits (d : Dr6) : Bits 64 :=
@@ -39,9 +39,9 @@ structure Dr7 where
   /-- A fifth pair, which has no effect. -/
   exact : Bits 2
   /-- Breakpoints inside transactions are reported. -/
-  rtm : Bool
+  rtm : Bol
   /-- Any access to a debug register faults. -/
-  gd : Bool
+  gd : Bol
   /-- A kind and a length for each breakpoint. -/
   conditions : Bits 16
 
@@ -73,7 +73,7 @@ def Dr7.enabled (d : Dr7) : Bits 4 :=
 /-- The watched bytes, by the two length bits. -/
 def Dr7.length (d : Dr7) (i : Nat) : Nat := [1, 2, 8, 4].getD (d.conditions.field (4 * i + 2) 2) 1
 
-def Dr7.watchesReads (d : Dr7) (i : Nat) : Bool := d.conditions.bit (4 * i + 1)
+def Dr7.watchesReads (d : Dr7) (i : Nat) : Bol := d.conditions.bit (4 * i + 1)
 
 /-- Whether a trap for memory or port breakpoints is due. -/
 inductive PendingBreakpoint
@@ -90,11 +90,11 @@ def PendingBreakpoint.hits : PendingBreakpoint → Bits 4
 /-- The debug-control MSR. -/
 structure DebugCtl where
   /-- The last branches are recorded. -/
-  lbr : Bool
+  lbr : Bol
   /-- The trap flag steps to the next branch, not the next instruction. -/
-  btf : Bool
+  btf : Bol
   /-- Locking the bus outside the kernel traps. -/
-  bld : Bool
+  bld : Bol
   /-- Bits 3 to 63, which are kept but have no effect here. -/
   stored : Bits 61
 

@@ -33,13 +33,13 @@ from RattleInstances.Program use Instances, no_instances
 from RattleLanguage.Options use bind, is_some, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Concrete, Environment, instantiate, lookup
+from RattleLanguage.Types use Concrete, Environment, instantiate, lokup
 from RattleTables.Prepared use part_at
 from RattleTables.Requests use Needs
 from RattleTables.Table use
     IsIn, Item, function_item, impl_item, scope_item, startup_item, type_item
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some as Some
 from std.Path use ◌≡◌
@@ -52,13 +52,13 @@ pub record HasDeclarations (program : Program) (all : List (Named Declaration)) 
   pub thread_locals :
       (id : ℕ) → program.declarations.thread_locals id ≡ with_id (selected as_thread_local all) id
 
-abbrev pub has_kind : (is_local : Bool) → Declaration → Bool
+abbrev pub has_kind : (is_local : Bol) → Declaration → Bol
 has_kind is_local (Kinds.ThreadLocal _) = is_local
 has_kind is_local (Kinds.Static it) = not is_local && holds_table (constant_of it.initial)
 has_kind _ _ = false
 
 -- It is a thread local, or else a static that holds a table.
-pub record IsStoredIn (is_local : Bool) (all : List (Named Declaration)) (id : ℕ) : Type 0 where
+pub record IsStoredIn (is_local : Bol) (all : List (Named Declaration)) (id : ℕ) : Type 0 where
   pub it : Named Declaration
   pub is_listed : IsIn it all
   pub has_id : it.id ≡ id
@@ -68,8 +68,8 @@ pub record OwnsData (all : List (Named Declaration)) (locals holders : List ℕ)
   pub has_locals : Every (IsStoredIn true all) locals
   pub has_holders : Every (IsStoredIn false all) holders
 
--- Whether it has room of its own, which no build leaves out.
-abbrev pub is_stored : Declaration → Bool
+-- Whether it has rom of its own, which no build leaves out.
+abbrev pub is_stored : Declaration → Bol
 is_stored (Kinds.Static _) = true
 is_stored (Kinds.ThreadLocal _) = true
 is_stored _ = false
@@ -106,12 +106,12 @@ CanUse program tables id it =
 -- The choices for one function.
 pub record Chosen : Type 0 where
   pub needs : Option Needs
-  pub has_recipe : Bool
-  pub has_globals : Bool
-  pub has_thunk : Bool
+  pub has_recipe : Bol
+  pub has_globals : Bol
+  pub has_thunk : Bol
   pub scopes : (id : ℕ) → Option Needs
 
-pub record Chooses (tables : Tables.Choices) (id : ℕ) (it : Chosen) : Type 0 where
+pub record Choses (tables : Tables.Choices) (id : ℕ) (it : Chosen) : Type 0 where
   pub needs : tables.needs (function_item id) ≡ it.needs
   pub recipe : tables.has_recipe (function_item id) ≡ it.has_recipe
   pub globals : tables.has_globals (function_item id) ≡ it.has_globals
@@ -128,7 +128,7 @@ last_function program (suc id) = cond (is_some (program.functions id)) id (last_
 
 pub record ScopesFit (program : Program) (tables : Tables.Choices) (id : ℕ) (all : List Mention)
     : Type 0 where
-  pub have_room : (index : ℕ) → index < length all → program.functions (id + 1 + index) ≡ none
+  pub have_rom : (index : ℕ) → index < length all → program.functions (id + 1 + index) ≡ none
   pub are_known : (it : Reference) → IsIn (Some it) all → Tables.IsKnown tables (target_of it)
   pub pointers :
       (other : ℕ) → IsIn (Some (Reference.Function other)) all → tables.has_descriptor other ≡ true
@@ -148,7 +148,7 @@ pub record CopyPart (program : Program) (whole : List Definition) (copies : Inst
   pub is_defined : HasRecipe id written true whole
   pub is_declared : (environment : Environment) (values : List Concrete)
       → instantiate program.declarations generics [] ≡ some environment
-      → traverse (lookup environment) terms ≡ some values
+      → traverse (lokup environment) terms ≡ some values
       → IsIn copy (copies (record { id = callee; generic_args = values }))
 
 abbrev pub copy_or : {program : Program} {whole : List Definition} {copies : Instances} {id : ℕ}
@@ -177,16 +177,16 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
   -- The choices for one id, with what holds in any program that makes them.
   pub record FunctionPart (id : ℕ) : Type 1 where
     pub chosen : Chosen
-    pub has_steps : Bool
+    pub has_steps : Bol
     pub uses : List Use
     pub holds :
         is_some (program.functions id) ≡ true
         → (choices : Choices) → declared ≡ choices.declared
-        → Chooses choices.tables id chosen
+        → Choses choices.tables id chosen
         → HoldsFunction program choices whole id
     pub recipe :
         chosen.has_recipe ≡ true
-        → (tables : Tables.Choices) → Chooses tables id chosen
+        → (tables : Tables.Choices) → Choses tables id chosen
         → (has_steps ≡ true
             → (f : Mir.Function) → program.functions id ≡ some f
             → HasNamed tables f)
@@ -198,7 +198,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
         → (is_some (program.functions id) ≡ true) × id < scope × scope ≤ id + length mentions
     pub scope_recipe : (scope : ℕ) (needs : Needs)
         → chosen.scopes scope ≡ some needs
-        → (tables : Tables.Choices) → Chooses tables id chosen
+        → (tables : Tables.Choices) → Choses tables id chosen
         → tables.has_globals (scope_item scope) ≡ false
         → ScopesFit program tables id mentions
         → Tables.HoldsRecipe program tables whole (scope_item scope)
@@ -216,7 +216,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
     pub exists : chosen.has_thunk ≡ true → is_some (program.functions id) ≡ true
 
   -- `is_kept` says which types and impls have a recipe.
-  mod _ (function_at : (id : ℕ) → FunctionPart id) (is_kept : ℕ → Bool)
+  mod _ (function_at : (id : ℕ) → FunctionPart id) (is_kept : ℕ → Bol)
       (startup : Startup program whole) (of_static : (id : ℕ) → Option Needs) where
     abbrev pub startup_needs : (id : ℕ) → Option Needs
     startup_needs id = copy_or (of_static id) (startup.part_at id)
@@ -224,14 +224,14 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
     abbrev pub scope_at : (id : ℕ) → Option Needs
     scope_at id = (function_at (last_function program id)).chosen.scopes id
 
-    abbrev pub has_recipe : Item → Bool
+    abbrev pub has_recipe : Item → Bol
     has_recipe (type_item id) = is_some (program.declarations.types id) && is_kept id
     has_recipe (impl_item id) = is_some (program.declarations.impls id) && is_kept id
     has_recipe (function_item id) = (function_at id).chosen.has_recipe
     has_recipe (startup_item id) = is_some (startup_needs id)
     has_recipe (scope_item id) = is_some (scope_at id)
 
-    abbrev pub has_globals : Item → Bool
+    abbrev pub has_globals : Item → Bol
     has_globals (function_item id) = (function_at id).chosen.has_globals
     has_globals (startup_item id) = is_some (startup_needs id)
     has_globals _ = false
@@ -256,7 +256,7 @@ mod _ (program : Program) (declared : ℕ → Signature) (declarations : List (N
       };
     }
 
-mod _ (program : Program) (tables : Tables.Choices) (has_steps : ℕ → Bool) where
+mod _ (program : Program) (tables : Tables.Choices) (has_steps : ℕ → Bol) where
   -- Whatever code or a recipe leads to is there.
   pub record LeadsWithin : Type 0 where
     pub types : (id : ℕ) (it : Mir.TypeDefinition) (term : Mir.Term)

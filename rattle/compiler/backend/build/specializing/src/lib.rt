@@ -48,7 +48,7 @@ use offers::Offers;
 use part::{compile_rest_under, scope_after};
 pub use offers::is_of_library;
 pub use part::{Part, compile_crate, compile_rest};
-use pool::Pool;
+use pol::Pol;
 use runtime::RuntimeConfig;
 use specializer::{Hint, Library, Policy};
 use verdict::executable_beside;
@@ -80,7 +80,7 @@ pub fn build<level l>(
     policy: Policy,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
@@ -99,7 +99,7 @@ where
         limits,
         config,
         &mut workers,
-        pool,
+        pol,
     )
 }
 
@@ -113,7 +113,7 @@ pub fn build_with<level l>(
     limits: CompilationConfig,
     config: RuntimeConfig,
     workers: &mut Vec<Optimizing>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
@@ -134,9 +134,9 @@ where
     let scope = scope_after(&[], main, policy, offers);
     let mut parts = Vec::new();
     let mut fallbacks = Vec::new();
-    parts.push(compile_rest_under(main, &library, &[], &scope, &mut fallbacks, workers, pool)?);
+    parts.push(compile_rest_under(main, &library, &[], &scope, &mut fallbacks, workers, pol)?);
 
-    let linked = link_beside(parts, beside::cloned(more), main, limits, config, pool)?;
+    let linked = link_beside(parts, beside::cloned(more), main, limits, config, pol)?;
     executable_beside(crates, main, limits, &linked)?;
     Ok(counted(&linked, fallbacks))
 }

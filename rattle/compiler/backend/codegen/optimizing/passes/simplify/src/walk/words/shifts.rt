@@ -5,7 +5,7 @@
 //! word lowering moves by 1 and then by the rest, and where the second takes back the first, as a
 //! field that is packed and read again.
 
-ghost { from Rattle.simplify.specs.Rules.Shifts use HasRoom, Joined as Joined_ };
+ghost { from Rattle.simplify.specs.Rules.Shifts use HasRom, Joined as Joined_ };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, Readable as Readable_ };
 ghost { from Rattle.walk_rules.specs.Lemmas.Arith use P };
 ghost { from Rattle.walk_rules.specs.Lemmas.Bits use bits' as bits__ };
@@ -25,9 +25,9 @@ pub struct Shift {
 }
 
 /// Whether `a` loses no bit in a left shift by `count`.
-fn has_room(out: &Func, v: &Values, s: Size, a: Operand, count: u64) -> bool
+fn has_rom(out: &Func, v: &Values, s: Size, a: Operand, count: u64) -> bol
     requires { Readable_ out.now v.now × Live out.now a × (count < bits__ s) }
-    ensures { T result → HasRoom v.now s a count }
+    ensures { T result → HasRom v.now s a count }
 {
     let rest = word::bits(word::width_of(s)) as u64 - count;
     rest < 64 && v.known_of(a).hi < 1 << rest
@@ -58,7 +58,7 @@ pub fn joined(out: &Func, v: &Values, op: BinOp, s: Size, a: Operand, count: u64
         // A second shift of up to 3 stays, as the scale of an address.
         (BinOp::Shl, BinOp::Shl) if by < most && count > 3 => Shift { of, by },
         (BinOp::Shr, BinOp::Shr) if by < most => Shift { of, by },
-        (BinOp::Shl, BinOp::Shr) if bits <= count && has_room(out, v, s, of, bits) => Shift {
+        (BinOp::Shl, BinOp::Shr) if bits <= count && has_rom(out, v, s, of, bits) => Shift {
             of,
             by: count - bits,
         },

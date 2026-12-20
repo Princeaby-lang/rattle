@@ -19,7 +19,7 @@ from Rattle.walk_theory.specs.Defined use
 from Rattle.walk_theory.specs.Facts use
     Fact, Holds, current, is, like, loaded, never, same, tested, value_of, within
 from Rattle.walk_theory.specs.Leaves use Goes, SameTo
-from Rattle.walk_theory.specs.Lemmas.Defined use All-with, Bool-cases, all_of, target_free
+from Rattle.walk_theory.specs.Lemmas.Defined use All-with, Bol-cases, all_of, target_free
 from Rattle.walk_theory.specs.Lemmas.Frames use Computes
 from Rattle.walk_theory.specs.Lemmas.Keeping.Lines use Keeping
 from Rattle.walk_theory.specs.Lemmas.Kept use Rule-assumed, Rule-found, Rule-skip
@@ -29,11 +29,11 @@ from Rattle.walk_theory.specs.Walked use
     Above, Edge, Ends, Leads, NotIn, SourceClear, SourceFree, Strict, TargetClear, TargetFree, Tree,
     Visible, Walk, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -46,7 +46,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (m : ℕ) (t : Test) (y n : ℕ) (local :
   gs_of l = cond (eqb l y) [ tested t true ] [ tested t false ]
 
   -- where the branch goes to l: with the target, or through a block of moves
-  abbrev pub Way : ℕ → Bool → Type 0
+  abbrev pub Way : ℕ → Bol → Type 0
   Way l v =
       ((l ≡ m) × Edge T b (tested t v ∷ local) (jump m) m)
       ⊎ (¬ (l ≡ m)
@@ -61,7 +61,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (m : ℕ) (t : Test) (y n : ℕ) (local :
       → ((l ≡ y) → test ρ' t ≡ true) × ((l ≡ n) → test ρ' t ≡ false)
   way_test ρ' l apart e = by (test ρ' t) refl (some-injective _ l e)
     where
-      by : (v : Bool)
+      by : (v : Bol)
           → test ρ' t ≡ v
           → cond v y n ≡ l
           → ((l ≡ y) → test ρ' t ≡ true) × ((l ≡ n) → test ρ' t ≡ false)
@@ -141,11 +141,11 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (m : ℕ) (t : Test) (y n : ℕ) (local :
 
 -- ---- what comes to the merge
 -- the line gives the operand's word where the test has this outcome
-abbrev pub Chooses : Inst → Test → Bool → Operand → Type 0
-Chooses s t v o =
+abbrev pub Choses : Inst → Test → Bol → Operand → Type 0
+Choses s t v o =
     (area : ℕ) (ρ' : Regs) (n : Mem) → test ρ' t ≡ v → value_of area ρ' n s ≡ some (operand ρ' o)
 
-mod _ (T : Tree) (b m : ℕ) (t : Test) (v : Bool) (L : List Fact) where
+mod _ (T : Tree) (b m : ℕ) (t : Test) (v : Bol) (L : List Fact) where
   -- each register that the merge reads: its value in the source, and the line of the target that
   -- wrote it
   abbrev pub Comes : Fact → Type 0
@@ -153,7 +153,7 @@ mod _ (T : Tree) (b m : ℕ) (t : Test) (v : Bool) (L : List Fact) where
       (r : ℕ) × (o : Operand) × (s : Inst) × (f ≡ same_fact r)
       × (same r o ∈ L)
       × (is r s ∈ L)
-      × Chooses s t v o
+      × Choses s t v o
 
   pub Edge-of :
       ((a : ℕ) → Strict T a m → Above T a b)
@@ -312,7 +312,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (e' e : End) (xs ls : List Line) (K L : L
         (all_of _ l λ f m. tt) (Head-Walk h (same_fact d.id ∷ l) (on_step d.id ds l o) away rest)
 
 -- ---- the facts that name no join register in the source
-abbrev pub joined : (ℕ → Option (ℕ × ℕ)) → Fact → Bool
+abbrev pub joined : (ℕ → Option (ℕ × ℕ)) → Fact → Bol
 joined join (same s o) = elim (join s) [ none ↦ false | some a ↦ true ]
 joined join (is d i) = false
 joined join (within o k) = false
@@ -332,7 +332,7 @@ pub in_clean : (join : ℕ → Option (ℕ × ℕ)) (fs : List Fact) (f : Fact)
 in_clean join [] f m h = absurd (Memᴰ.not-nil m)
 in_clean join (g ∷ gs) f m h = elim (Memᴰ.cases_cons m) [
   | inl e ↦ rw (← e, h) (Memᴰ.head refl)
-  | inr k ↦ elim (Bool-cases (joined join g)) [
+  | inr k ↦ elim (Bol-cases (joined join g)) [
     | inl t ↦ rw t (in_clean join gs f k h)
     | inr u ↦ rw u (Memᴰ.tail (in_clean join gs f k h))
   ]
@@ -342,7 +342,7 @@ pub clean_sub : (join : ℕ → Option (ℕ × ℕ)) (fs : List Fact) (f : Fact)
     → f ∈ clean join fs
     → (f ∈ fs) × (joined join f ≡ false)
 clean_sub join [] f m = absurd (Memᴰ.not-nil m)
-clean_sub join (g ∷ gs) f m = elim (Bool-cases (joined join g)) [
+clean_sub join (g ∷ gs) f m = elim (Bol-cases (joined join g)) [
   | inl t ↦ let r = clean_sub join gs f (rw t at m) in (Memᴰ.tail r.0, r.1)
   | inr u ↦ elim (Memᴰ.cases_cons (rw u at m)) [
     | inl e ↦ (Memᴰ.head e, rw e u)
@@ -372,14 +372,14 @@ clean_free join j a has (loaded e o w v) h = refl
 
 -- what the way asks of the moves that reach the merge: each register that the merge reads, with its
 -- value on this way and the target's line for it
-abbrev pub Picks : Tree → ℕ → Test → Bool → List (Reg × Operand) → List (Inst × Reg) → Type 0
+abbrev pub Picks : Tree → ℕ → Test → Bol → List (Reg × Operand) → List (Inst × Reg) → Type 0
 Picks T m t v ps ss =
     (f : Fact)
     → f ∈ T.entry m
     → (r : ℕ) × (o : Operand) × (s : Inst) × (f ≡ same_fact r)
       × (last_of ps r ≡ some o)
       × (last_sel ss r ≡ some s)
-      × Chooses s t v o
+      × Choses s t v o
 
 -- what holds once the moves and the selects have run
 pub record Settled (K : List Fact) (ps : List (Reg × Operand)) (ss : List (Inst × Reg))
@@ -399,7 +399,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (join : ℕ → Option (ℕ × ℕ)) (m :
     (covers : (a : ℕ) → Strict T a m → Above T a b)
     (ps_join : (p : Reg × Operand) → p ∈ ps → (a : ℕ × ℕ) × (join p.0.id ≡ some a)) where
   -- a way that is the edge to the merge
-  pub bare_Way : (l : List Fact) (v : Bool) (w : ℕ)
+  pub bare_Way : (l : List Fact) (v : Bol) (w : ℕ)
       → w ≡ m
       → Settled K ps ss l
       → Picks T m t v ps ss
@@ -411,7 +411,7 @@ mod _ (T : Tree) (b : ℕ) (G : Graph) (join : ℕ → Option (ℕ × ℕ)) (m :
 
   -- a way through a block: head lines, then moves
   pub block_Way :
-      (l : List Fact) (v : Bool) (w : ℕ) (hs ts : List Line) (ds es : List ℕ)
+      (l : List Fact) (v : Bol) (w : ℕ) (hs ts : List Line) (ds es : List ℕ)
       (qs : List (Reg × Operand))
       → ¬ (w ≡ m)
       → ((a : ℕ) → Strict T a b → Strict T a w)

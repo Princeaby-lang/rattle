@@ -17,7 +17,7 @@ from RattleLanguage.Syntax use
 from RattleSpecializer.Leaves use
     Mention, Parts, leaf_parts, of_term, of_type, rvalue_parts, target_of
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, map, reverse, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -29,7 +29,7 @@ abbrev pub IsLeaf : Statement → Type 0
 IsLeaf it = is_some (leaf_parts it) ≡ true
 
 -- A leaf mentions only terms, or only types.
-abbrev pub rvalue_has_terms : Rvalue → Bool
+abbrev pub rvalue_has_terms : Rvalue → Bol
 rvalue_has_terms (size_from _) = true
 rvalue_has_terms (align_from _) = true
 rvalue_has_terms (is_same _ _) = true
@@ -37,7 +37,7 @@ rvalue_has_terms (table_pointer _) = true
 rvalue_has_terms (function_pointer _) = true
 rvalue_has_terms _ = false
 
-abbrev pub has_terms : Statement → Bool
+abbrev pub has_terms : Statement → Bol
 has_terms (assign _ rvalue) = rvalue_has_terms rvalue
 has_terms (vector _ _) = false
 has_terms _ = true
@@ -69,17 +69,17 @@ Lists _ _ none = Unit
 
 -- ## Replaying
 
-abbrev pub as_mention : (is_term : Bool) → Written-Ty × ℕ → Mention
+abbrev pub as_mention : (is_term : Bol) → Written-Ty × ℕ → Mention
 as_mention true it = of_term it.1
 as_mention false it = of_type (ty_of it.0)
 
 abbrev pub next_operands : Replay → List Operand
 next_operands it = map operand_of (reverse it.operands)
 
-abbrev pub next_mentions : (are_terms : Bool) → Replay → List Mention
+abbrev pub next_mentions : (are_terms : Bol) → Replay → List Mention
 next_mentions are_terms it = map (as_mention are_terms) (reverse it.terms)
 
-pub record Gives (are_terms : Bool) (old new : Replay) (operands : List Operand)
+pub record Gives (are_terms : Bol) (old new : Replay) (operands : List Operand)
     (mentions : List Mention) : Type 0 where
   pub has_operands : next_operands old ≡ operands ++ next_operands new
   pub has_mentions : next_mentions are_terms old ≡ mentions ++ next_mentions are_terms new
@@ -99,7 +99,7 @@ abbrev pub CanRemake : {A : Type 0} → Replay → Option (Parts A) → Type 0
 CanRemake it (some parts) = HoldsParts it parts
 CanRemake _ none = ⊥
 
-pub record Remakes {A : Type 0} (are_terms : Bool) (old new : Replay) (source made : Parts A)
+pub record Remakes {A : Type 0} (are_terms : Bol) (old new : Replay) (source made : Parts A)
     : Type 0 where
   pub same_form : made.left ≡ source.left
   pub gives : Gives are_terms old new made.operands made.mentions

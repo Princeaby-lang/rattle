@@ -25,7 +25,7 @@ from Rattle.walk_theory.specs.Walked use ◌∈◌
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete
 from native.List use get_or, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -85,8 +85,8 @@ code_other o b x ne =
       refl
 
 mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (L : Log) (E : ℕ → Ended)
-    (h : ℕ → ℕ → Known) (ever : ℕ → Bool) (b : ℕ) (eo : out_of w' ≡ opened (out_of w) b)
-    (nb : ¬ Passes (L.settled b)) (room : b < length (out_of w).blocks) where
+    (h : ℕ → ℕ → Known) (ever : ℕ → Bol) (b : ℕ) (eo : out_of w' ≡ opened (out_of w) b)
+    (nb : ¬ Passes (L.settled b)) (rom : b < length (out_of w).blocks) where
   abbrev W₂ : Walker
   W₂ = with_out w w'
 
@@ -120,7 +120,7 @@ mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (
   other_b : (x : ℕ) → Passes (L.settled x) → ¬ (x ≡ b)
   other_b x t e = nb (subst (λ (z : ℕ). Passes (L.settled z)) e t)
 
-  -- a block that is not settled is empty in the opened table too
+  -- a block that is not settled is empty in the opened table to
   unclosed_at : (x : ℕ)
       → x < S.f.nblocks
       → ¬ Passes (L.settled x)
@@ -142,7 +142,7 @@ mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (
               };
               term = (block_row (out_of w) b).term;
             })
-            no_block room in
+            no_block rom in
         subst
           (λ (z : ℕ).
             ((block_row (opened (out_of w) b) z).term ≡ Term.Stuck)
@@ -182,10 +182,10 @@ mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (
     entered_from = Q.entered_from;
     ends_read = λ x m.
         subst (λ (v : Func). TermRead v (block_row v x).term) (sym eo)
-          (read_opened (out_of w) b x room (Q.ends_read x m));
+          (read_opened (out_of w) b x rom (Q.ends_read x m));
     ends_words = λ x m.
         subst (λ (v : Func). TermWords (block_row v x).term) (sym eo)
-          (words_opened (out_of w) b x room (Q.ends_words x m));
+          (words_opened (out_of w) b x rom (Q.ends_words x m));
     sc-ever = Q.sc-ever;
     unclosed = λ x l n.
         subst (λ (v : Func). ((block_row v x).term ≡ Term.Stuck) × ((block_row v x).insts.len ≡ 0))
@@ -195,7 +195,7 @@ mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (
     join_names = Q.join_names;
     inputs_in = Q.inputs_in;
     homes_in = Q.homes_in;
-    books = Q.books;
+    boks = Q.boks;
     fresh = Q.fresh;
     unborn = Q.unborn;
     value_role = Q.value_role;
@@ -205,7 +205,7 @@ mod _ (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w w' : Walker) (
 
 mod _ (w w' : Walker) (S : Setting) (i : ℕ) (g : Point) (Op : Opened S i 0 w g)
     (eo : out_of w' ≡ opened (out_of w) (block_at S i))
-    (room : block_at S i < length (out_of w).blocks) where
+    (rom : block_at S i < length (out_of w).blocks) where
   abbrev bk : ℕ
   bk = block_at S i
 
@@ -217,7 +217,7 @@ mod _ (w w' : Walker) (S : Setting) (i : ℕ) (g : Point) (Op : Opened S i 0 w g
 
   row_here : block_row (out_of w') bk ≡ started
   row_here =
-      ap (λ (v : Func). block_row v bk) eo ∙ get_set_at (out_of w).blocks bk started no_block room
+      ap (λ (v : Func). block_row v bk) eo ∙ get_set_at (out_of w).blocks bk started no_block rom
 
   pub Opened-out : Opened S i 0 (with_out w w') g
   Opened-out = record {
@@ -228,7 +228,7 @@ mod _ (w w' : Walker) (S : Setting) (i : ℕ) (g : Point) (Op : Opened S i 0 w g
     ledger = Op.ledger;
     tied =
         Tied-out S i 0 (live_in S bk) (live_in S bk) w w' g.log Op.ended Op.history g.ever bk eo
-          Op.unsettled room Op.tied;
+          Op.unsettled rom Op.tied;
     rows_walked = Op.rows_walked;
     counted = Op.counted;
     told =
@@ -253,7 +253,7 @@ mod _ (w w' : Walker) (S : Setting) (i : ℕ) (g : Point) (Op : Opened S i 0 w g
     entered_only = Op.entered_only;
     no_cut = Op.no_cut;
     up_is = Op.up_is;
-    up_root = Op.up_root;
+    up_rot = Op.up_rot;
     walked_here = Op.walked_here;
   }
 

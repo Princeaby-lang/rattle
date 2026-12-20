@@ -20,11 +20,11 @@ from Rattle.x64_double_theory.specs.Lemmas.Numbers.Unique use value-one
 from Rattle.x64_double_theory.specs.Lemmas.Values.Forms use none_of, zero_words
 from Rattle.x64_double_theory.specs.Table use Same, entry, nothing, unknown, zero
 from Rattle.x64_halves.types use Fact, Halves, Seat, Value
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     both_pass, both_pass as and_r, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub seat_number : Regs → ℕ → Seat → ℕ
@@ -57,7 +57,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
       → ValueIs (start_env ρ) (old_value P b x) n
   old-holds x n l same = kept (P.local x) refl
     where
-      go : (q : P.local x ≡ false) (t : Bool)
+      go : (q : P.local x ≡ false) (t : Bol)
           → (ltb (P.numbers x) 512 && is_known P b (P.numbers x)) ≡ t
           → ValueIs (start_env ρ) (cond t zero (entry x)) n
       go q true e =
@@ -68,7 +68,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
             (zero_words (start_env ρ))
       go q false e = rw (← (same q)) (refl, refl)
 
-      kept : (c : Bool)
+      kept : (c : Bol)
           → P.local x ≡ c
           → ValueIs
               (start_env ρ)
@@ -87,7 +87,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
       → Pair₀ (seat_start P b x s) (ρ'.vec x) (over_of ρ' x)
   seat-holds x Seat.Alone e l = go (ltb x P.old) refl
     where
-      go : (t : Bool)
+      go : (t : Bol)
           → ltb x P.old ≡ t
           → Pair₀ (seat_start P b x Seat.Alone) (ρ'.vec x) (over_of ρ' x)
       go true t =
@@ -97,7 +97,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
           absurd (subst (SeatNew P x) e (S.added x (le_of_Passes-not-ltb x P.old (rw t tt)) l))
   seat-holds x (Seat.Low u) e l = go (ltb x P.old) refl
     where
-      go : (t : Bool)
+      go : (t : Bol)
           → ltb x P.old ≡ t
           → Pair₀ (seat_start P b x (Seat.Low u)) (ρ'.vec x) (over_of ρ' x)
       go true t =
@@ -111,7 +111,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
   seat-holds x (Seat.High u) e l = ((tt, tt), (tt, tt))
   seat-holds x (Seat.Twice a k) e l = go (ltb x P.old) refl
     where
-      go : (t : Bool)
+      go : (t : Bol)
           → ltb x P.old ≡ t
           → Pair₀ (seat_start P b x (Seat.Twice a k)) (ρ'.vec x) (over_of ρ' x)
       go true t = absurd (subst (SeatFits P x) e (S.apart x (lt_of_Passes-ltb x P.old (rw t tt))))
@@ -119,7 +119,7 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
           let new = subst (SeatNew P x) e (S.added x (le_of_Passes-not-ltb x P.old (rw t tt)) l) in
           known (is_known P b k) refl new
         where
-          known : (c : Bool)
+          known : (c : Bol)
               → is_known P b k ≡ c
               → SeatNew P x (Seat.Twice a k)
               → Pair₀
@@ -132,21 +132,21 @@ mod _ (P : Plan) (S : Seated P) (b : ℕ) (ρ ρ' : Regs) (h : Sits P b ρ ρ') 
           known false c n = ((tt, tt), (tt, tt))
   seat-holds x Seat.New e l = ((tt, tt), (tt, tt))
 
-  after_holds : (x : ℕ) (t : Bool)
+  after_holds : (x : ℕ) (t : Bol)
       → ltb x P.new ≡ t
       → Pair₀ (cond t (seat_start P b x (P.of x)) nothing) (ρ'.vec x) (over_of ρ' x)
   after_holds x true t = seat-holds x (P.of x) refl (lt_of_Passes-ltb x P.new (rw t tt))
   after_holds x false t = ((tt, tt), (tt, tt))
 
-  abbrev start_halves : ℕ → Bool → Halves
+  abbrev start_halves : ℕ → Bol → Halves
   start_halves x t = cond t (record { low = old_value P b x; high = unknown }) nothing
 
   before-holds :
-      (x : ℕ) (t : Bool) → ltb x P.old ≡ t → ValueIs (start_env ρ) (start_halves x t).low (ρ.vec x)
+      (x : ℕ) (t : Bol) → ltb x P.old ≡ t → ValueIs (start_env ρ) (start_halves x t).low (ρ.vec x)
   before-holds x true t = old-holds x (ρ.vec x) (lt_of_Passes-ltb x P.old (rw t tt)) λ q. refl
   before-holds x false t = (tt, tt)
 
-  before-above : (x : ℕ) (t : Bool) → ValueIs (start_env ρ) (start_halves x t).high (over_of ρ x)
+  before-above : (x : ℕ) (t : Bol) → ValueIs (start_env ρ) (start_halves x t).high (over_of ρ x)
   before-above x true = (tt, tt)
   before-above x false = (tt, tt)
 

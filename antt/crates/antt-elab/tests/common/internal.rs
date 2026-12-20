@@ -16,11 +16,11 @@ use antt_elab::span::Span;
 
 /// Whether `words`, of an error or a note, put the blame on antt. Some errors do that and are not of the kind
 /// `Internal`, and some notes do that and do not begin `internal:`.
-fn blame_antt(words: &str) -> bool {
+fn blame_antt(words: &str) -> bol {
     words.contains("internal error") || words.contains("bug in antt")
 }
 
-fn is_antts_own(e: &&ElabError) -> bool {
+fn is_antts_own(e: &&ElabError) -> bol {
     e.kind.name() == ElabErrorKind::Internal.name() || blame_antt(&e.words())
 }
 

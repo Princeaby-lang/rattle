@@ -12,7 +12,7 @@
 --   that have since changed.
 -- - `s` holds the registers, hidden ones included, each `Status`, the interrupt controllers,
 --   clocks, platform registers and memory.
--- - `s` holds what is still pending: buffered stores, interrupt messages, shootdowns, walks that
+-- - `s` holds what is still pending: buffered stores, interrupt messages, shotdowns, walks that
 --   are cached, failed or under way, and code and data read early.
 --
 -- **Then** some run of `x86 cfg` from `s` matches the system.
@@ -39,7 +39,7 @@
 --
 -- **What a system does not show.** Some of `s` records history, such as `xrstorInfo`, or an outcome
 -- that the model settles before a chip does, such as the pieces of a buffered store. The claim is
--- only that some values make it true, so a proof must cover all. docs/CLAIM.md lists these under
+-- only that some values make it true, so a prof must cover all. docs/CLAIM.md lists these under
 -- Start.
 --
 -- **Empty caches.** docs/CLAIM.md says under Statement when the claim also holds with a processor's
@@ -50,7 +50,7 @@
 --
 -- **Profiles.** The profile may be the least (`Config.Exact`). A result that it frees need not
 -- match `CpuModel.result`. `Evidence` says what the claim rests on, and any family it names is the
--- true one; `withCurrentCode`, `withExactTraps`, `withOrderedShootdowns` and `withOrderedStartup`
+-- true one; `withCurrentCode`, `withExactTraps`, `withOrderedShotdowns` and `withOrderedStartup`
 -- assume more.
 use X86.Base.Address.{PAddr}
 use X86.Base.Bits.{Bits}
@@ -71,7 +71,7 @@ use X86.Config.Feature
 use X86.Config.Feature.{CpuidReg, CpuidResult-get, Feature}
 use X86.Config.Profile
 use X86.Config.Profile.{Policy-admits, Profile}
-use X86.Init.{Bool, Fin, List, Nat, Option, none, some, true, ◌#◌, ◌&&◌, ◌<◌, ◌^◌, ◌||◌, ◌≡◌, ◌≤◌}
+use X86.Init.{Bol, Fin, List, Nat, Option, none, some, true, ◌#◌, ◌&&◌, ◌<◌, ◌^◌, ◌||◌, ◌≡◌, ◌≤◌}
 use X86.Insn.Xsave.Fit.{CpuModel-saveAreaFits}
 use X86.Msr.VmxSupport
 use X86.Std.List
@@ -87,7 +87,7 @@ pub data Evidence : Type 0 where
 
 -- The processor has the vendor, the `chipFeatures` and a signature of the family. Under a
 -- hypervisor, which may misreport it, the signature is not checked.
-unfoldable pub CpuModel-fits : (c : CpuModel) → Evidence → Bool
+unfoldable pub CpuModel-fits : (c : CpuModel) → Evidence → Bol
 CpuModel-fits c manual = true
 CpuModel-fits c (measured family) =
     List.contains (Vendor-chips c.vendor) family
@@ -125,7 +125,7 @@ pub record Config-Valid {n : Nat} (cfg : Config n) (e : Evidence) : Type 0 where
   pub nothingBeyondLastLeaf : (i : Fin n) (leaf subleaf : Nat) (reg : CpuidReg)
       → CpuModel-lastLeaf (cfg.cpu i) leaf < leaf
       → CpuidResult-get ((cfg.cpu i).cpuid leaf subleaf) reg ≡ 0 # 32
-  -- The parts of a save area have room for their state, lie apart and stay below 64 KiB.
+  -- The parts of a save area have rom for their state, lie apart and stay below 64 KiB.
   pub saveAreaFits : (i : Fin n)
       → CpuModel-has (cfg.cpu i) Feature.xsave ≡ true
       → CpuModel-saveAreaFits (cfg.cpu i) ≡ true
@@ -135,7 +135,7 @@ pub record Config-Valid {n : Nat} (cfg : Config n) (e : Evidence) : Type 0 where
   pub ramAddressable :
       (i : Fin n) (a : PAddr) → Config.isRam cfg a ≡ true → a < 2 ^ CpuModel-physBits (cfg.cpu i)
 
--- A theorem about a kernel that runs VMX instructions assumes this too.
+-- A theorem about a kernel that runs VMX instructions assumes this to.
 pub record Config-ValidVmx {n : Nat} (cfg : Config n) : Type 0 where
   pub each : (i : Fin n) → CpuModel-ValidVmx (cfg.cpu i)
   -- Processors of one revision read each other's VMCS.
@@ -147,6 +147,6 @@ pub record Config-ValidVmx {n : Nat} (cfg : Config n) : Type 0 where
 -- assumes this, since a valid profile may be larger.
 pub record Config-Exact {n : Nat} (cfg : Config n) (e : Evidence) : Type 0 where
   pub valid : Config-Valid cfg e
-  pub least : (d : Choice) (shown : Bool)
+  pub least : (d : Choice) (shown : Bol)
       → Policy-admits (cfg.profile d) shown ≡ true
       → (i : Fin n) × (Policy-admits (CpuModel-profile (cfg.cpu i) e d) shown ≡ true)

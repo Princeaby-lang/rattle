@@ -14,7 +14,7 @@ use object::{
     Batch, Contents, Declaration, Definition, FOOTER_BYTES, Import, Linkable, Object, Place,
     StoredObject, Symbol,
 };
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::io;
 
@@ -45,12 +45,12 @@ impl Input {
     pub fn open(
         path: &str,
         limits: CompilationConfig,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(Versions, Input), String> {
         if let Some((versions, file)) = ObjectFile::open(path, limits) {
             return Ok((versions, Input::Stored(file)));
         }
-        let (versions, object) = disk::read_object(path, limits, pool)?;
+        let (versions, object) = disk::read_object(path, limits, pol)?;
         if disk::is_file(path) {
             return Err(disk::damaged(path));
         }
@@ -65,11 +65,11 @@ impl Input {
     }
 
     #[unconfined]
-    fn into_whole(self, pool: &Pool) -> Result<Object, String> {
+    fn into_whole(self, pol: &Pol) -> Result<Object, String> {
         match self {
             Input::Loaded(object) => Ok(object),
             Input::Stored(file) => {
-                let (versions, object) = disk::read_object(&file.path, file.limits, pool)?;
+                let (versions, object) = disk::read_object(&file.path, file.limits, pol)?;
                 disk::check_unchanged(&file.path, &file.versions, versions)?;
                 Ok(object)
             }
@@ -77,21 +77,21 @@ impl Input {
     }
 
     #[unconfined]
-    fn crossings(&self, pool: &Pool) -> Result<Object, String> {
+    fn crossings(&self, pol: &Pol) -> Result<Object, String> {
         let batches = match self {
             Input::Loaded(object) => batches_that_cross(object),
-            Input::Stored(file) => file.load(&file.object.marked(), pool)?,
+            Input::Stored(file) => file.load(&file.object.marked(), pol)?,
         };
         Ok(Object::from_batches(batches, Vec::new()))
     }
 
     #[unconfined]
-    fn load(&self, kept: &Kept, pool: &Pool) -> Result<Loaded, String> {
+    fn load(&self, kept: &Kept, pol: &Pol) -> Result<Loaded, String> {
         match self {
             Input::Loaded(_) => Ok((Vec::new(), Vec::new())),
             Input::Stored(file) => {
                 Ok((
-                    file.load(kept.blocks(), pool)?,
+                    file.load(kept.blocks(), pol)?,
                     file.load_imports(kept.imports())?,
                 ))
             }
@@ -102,10 +102,10 @@ impl Input {
 type Loaded = (Vec<Batch>, Vec<Declaration>);
 
 #[unconfined]
-pub(crate) fn load_whole(inputs: Vec<Input>, pool: &Pool) -> Result<Vec<Object>, String> {
+pub(crate) fn load_whole(inputs: Vec<Input>, pol: &Pol) -> Result<Vec<Object>, String> {
     let mut objects = Vec::new();
     for input in inputs {
-        objects.push(input.into_whole(pool)?);
+        objects.push(input.into_whole(pol)?);
     }
     Ok(objects)
 }
@@ -128,9 +128,9 @@ pub fn imported_items(inputs: &[Input]) -> HashSet<ItemId> {
 
 /// They have each crossing to or from foreign code, and no imports.
 #[unconfined]
-pub(crate) fn load_crossings(inputs: &[Input], pool: &Pool) -> Result<Vec<Object>, String> {
+pub(crate) fn load_crossings(inputs: &[Input], pol: &Pol) -> Result<Vec<Object>, String> {
     let mut objects = Vec::new();
-    for object in pool.map(inputs, |input| input.crossings(pool)) {
+    for object in pol.map(inputs, |input| input.crossings(pol)) {
         objects.push(object?);
     }
     Ok(objects)
@@ -141,11 +141,11 @@ pub(crate) fn load_crossings(inputs: &[Input], pool: &Pool) -> Result<Vec<Object
 pub(crate) fn load_reached(
     inputs: &[Input],
     main: ItemId,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Object>, String> {
     let linkable: Vec<Linkable<'_>> = inputs.iter().map(|it| it.linkable()).collect();
-    let chosen = choose(inputs, Choice::new(&linkable, vec![main], pool), pool)?;
-    let loaded = load_all(inputs, &chosen, pool);
+    let chosen = chose(inputs, Choice::new(&linkable, vec![main], pol), pol)?;
+    let loaded = load_all(inputs, &chosen, pol);
 
     let mut objects = Vec::new();
     for (kept, loaded) in chosen.into_iter().zip(loaded) {
@@ -156,13 +156,13 @@ pub(crate) fn load_reached(
 }
 
 #[unconfined]
-fn choose(inputs: &[Input], mut choice: Choice<'_>, pool: &Pool) -> Result<Vec<Kept>, String> {
+fn chose(inputs: &[Input], mut choice: Choice<'_>, pol: &Pol) -> Result<Vec<Kept>, String> {
     let (stored, mut files) = (stored_among(inputs), Vec::new());
     let damaged = |number: usize| disk::damaged(stored.get(number).map_or("", |it| &it.path));
-    'waves: loop {
-        let runs = choice.advance(pool).map_err(damaged)?;
+    'waves: lop {
+        let runs = choice.advance(pol).map_err(damaged)?;
         if runs.is_empty() {
-            return Ok(choice.finish(pool));
+            return Ok(choice.finish(pol));
         }
         'runs: for run in runs {
             let it = stored.get(run.file).ok_or_else(|| damaged(run.file))?;
@@ -187,21 +187,21 @@ fn stored_among(inputs: &[Input]) -> Vec<&ObjectFile> {
 }
 
 #[unconfined]
-fn load_all(inputs: &[Input], chosen: &[Kept], pool: &Pool) -> Vec<Result<Loaded, String>> {
+fn load_all(inputs: &[Input], chosen: &[Kept], pol: &Pol) -> Vec<Result<Loaded, String>> {
     let pairs: Vec<(&Input, &Kept)> = inputs.iter().zip(chosen.iter()).collect();
-    pool.map(&pairs, |pair| pair.0.load(pair.1, pool))
+    pol.map(&pairs, |pair| pair.0.load(pair.1, pol))
 }
 
 impl ObjectFile {
     #[unconfined]
     fn open(path: &str, limits: CompilationConfig) -> Option<(Versions, Self)> {
         let file = Opened::new(path).ok()?;
-        let footer_at = file.len().ok()?.checked_sub(FOOTER_BYTES as u64)?;
-        let (read, whole) = StoredObject::lengths_in(&file.read_part(footer_at, FOOTER_BYTES)?)?;
-        let end = footer_at.checked_sub(read as u64)?;
+        let foter_at = file.len().ok()?.checked_sub(FOOTER_BYTES as u64)?;
+        let (read, whole) = StoredObject::lengths_in(&file.read_part(foter_at, FOOTER_BYTES)?)?;
+        let end = foter_at.checked_sub(read as u64)?;
         let object = StoredObject::from_vec(file.read_part(end, read as usize)?)?;
 
-        let start = footer_at.checked_sub(whole as u64)?;
+        let start = foter_at.checked_sub(whole as u64)?;
         let first = start.checked_sub(object.front())?;
         let before = file.read_part(0, first as usize)?;
         let versions = disk::check_header(path, &before, Kind::Object, limits)?;
@@ -217,19 +217,19 @@ impl ObjectFile {
     }
 
     #[unconfined]
-    fn load(&self, blocks: &[Place], pool: &Pool) -> Result<Vec<Batch>, String> {
+    fn load(&self, blocks: &[Place], pol: &Pol) -> Result<Vec<Batch>, String> {
         if blocks.is_empty() {
             return Ok(Vec::new());
         }
 
         let (pieces, mut batches) = (parallel::pieces(blocks, BLOCKS_PER_LOAD), Vec::new());
-        for batch in pool.map(&pieces, |piece| self.load_some(*piece)) {
+        for batch in pol.map(&pieces, |piece| self.load_some(*piece)) {
             batches.push(batch?);
         }
         Ok(batches)
     }
 
-    /// It opens the file itself, since no proof can share one between threads.
+    /// It opens the file itself, since no prof can share one between threads.
     #[unconfined]
     fn load_some(&self, blocks: &[Place]) -> Result<Batch, String> {
         let file = Opened::new(&self.path).map_err(|error| self.cannot_read(&error))?;
@@ -324,7 +324,7 @@ fn batches_that_cross(object: &Object) -> Vec<Batch> {
     found
 }
 
-fn is_crossing(definition: &Definition) -> bool {
+fn is_crossing(definition: &Definition) -> bol {
     if let Symbol::Static(id) = definition.symbol()
         && let Contents::Constant(data) = definition.contents()
         && let Some(first) = data.bytes().runs().first()

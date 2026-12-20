@@ -20,7 +20,7 @@ use types::{Access, Head, ItemKind, Items, LangItem, Owner, Receiver, Ty, Unknow
 #[derive(Clone, Copy)]
 pub(super) struct Holder {
     pointer: ItemId,
-    pub(super) is_borrowed: bool,
+    pub(super) is_borrowed: bol,
 }
 
 impl<'src> Checker<'src> {
@@ -28,7 +28,7 @@ impl<'src> Checker<'src> {
     pub(super) fn search_pointee(
         &mut self,
         place: Expr,
-        borrows: bool,
+        borrows: bol,
         name: &str,
         in_scope: &[Method<'src>],
     ) -> Search<'src>
@@ -198,7 +198,7 @@ impl<'src> Checker<'src> {
     }
 
     /// With the pointer's first argument, or what a `&pin const` points to.
-    fn as_holder(&self, written: Ty, borrows: bool) -> Option<(Holder, Ty)>
+    fn as_holder(&self, written: Ty, borrows: bol) -> Option<(Holder, Ty)>
         requires { HasTy self.now.cx written }
         ensures { IfSome result (λ it. HasTy self.now.cx it.1) }
     {
@@ -235,7 +235,7 @@ impl<'src> Checker<'src> {
 
 /// Whether a method takes `self` in this pointer or its form for a `dyn`, or with `None` in none.
 #[inline]
-pub(super) fn takes_self_in(cx: &Context, method: Method, given: Option<Holder>) -> bool
+pub(super) fn takes_self_in(cx: &Context, method: Method, given: Option<Holder>) -> bol
     requires { HasMethod cx.now method }
 {
     match (holder_of(cx, method), given) {
@@ -250,7 +250,7 @@ pub(super) fn takes_self_in(cx: &Context, method: Method, given: Option<Holder>)
 }
 
 /// Whether a method takes `self` in the pointer whose form for a `dyn` this is.
-pub(super) fn takes_in_form(cx: &Context, method: Method, form: Ty) -> bool
+pub(super) fn takes_in_form(cx: &Context, method: Method, form: Ty) -> bol
     requires { HasMethod cx.now method × HasTy cx.now form }
 {
     match (holder_of(cx, method), cx.head(form)) {
@@ -298,7 +298,7 @@ pub(super) fn holder_of(cx: &Context, method: Method) -> Option<Holder>
     }
 }
 
-fn is_in_dyn_impl(items: &Items, method: Method) -> bool {
+fn is_in_dyn_impl(items: &Items, method: Method) -> bol {
     if let Owner::Impl(owner) = method.signature.owner() {
         return matches!(items.find(owner), Some(it) if it.is_impl_for_dyn());
     }

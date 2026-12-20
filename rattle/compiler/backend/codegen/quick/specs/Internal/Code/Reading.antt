@@ -23,7 +23,7 @@ from Rattle.flat.specs.Types.FromCodeReader use Reader
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use
     data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer, data-Type as Written-Type,
-    from_code-Owner as Owner, from_code-rooms-Held as Held
+    from_code-Owner as Owner, from_code-roms-Held as Held
 use Rattle.flat_ir.specs.Program as Flat
 from Rattle.flat_ir.specs.Program use Encloses, is_jump_to, op_at
 use Rattle.flat_rules.specs.Reading.Data as Kept
@@ -48,9 +48,9 @@ from RattleSpecializer.Meaning use
     Each, Frame, HasType, IsCodeOf, Ready, Steps, Target, at, frame_of, local_of, operands_of,
     variable, written_in
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, some
@@ -114,7 +114,7 @@ owner_at r position = get_or r.own.owners position Owner.Gone
 abbrev pub variable_at : Reader → (number : ℕ) → Datum
 variable_at r number = get_or r.own.variables number missing
 
-abbrev pub is_made : Reader → (position : ℕ) → Bool
+abbrev pub is_made : Reader → (position : ℕ) → Bol
 is_made r position = not (eqb (value_at r position).ty.size (2 ^ 32 - 1))
 
 abbrev pub label_of : Reader → Target → ℕ
@@ -127,22 +127,22 @@ mod _ (r : Reader) where
   pub record IsHeld (object until : ℕ) : Type 0 where
     pub exists : (object < length r.l.b.objects) × (object < Flat.shared)
     pub how :
-        IsIn (record { object = object; until = until }) r.own.rooms.held
-        ⊎ (until < r.own.rooms.released)
+        IsIn (record { object = object; until = until }) r.own.roms.held
+        ⊎ (until < r.own.roms.released)
 
-  -- Each room is around the later ones, and around those that are made next.
+  -- Each rom is around the later ones, and around those that are made next.
   pub record AreHeld : Type 0 where
     pub are_shared :
-        (it : Held) → IsIn it r.own.rooms.held → Encloses r.l.b.objects Flat.shared it.object
+        (it : Held) → IsIn it r.own.roms.held → Encloses r.l.b.objects Flat.shared it.object
     pub are_nested : (first second : ℕ) (outer inner : Held)
         → first < second
-        → get_elem? r.own.rooms.held first ≡ some outer
-        → get_elem? r.own.rooms.held second ≡ some inner
+        → get_elem? r.own.roms.held first ≡ some outer
+        → get_elem? r.own.roms.held second ≡ some inner
         → IsAtOrAround r.l.b outer.object inner.object
     pub inner :
         (r.l.inner ≡ Flat.lasting)
         ⊎ (((r.l.inner ≡ Flat.shared) ⊎ Encloses r.l.b.objects Flat.shared r.l.inner)
-            × ((it : Held) → IsIn it r.own.rooms.held → IsAtOrAround r.l.b it.object r.l.inner))
+            × ((it : Held) → IsIn it r.own.roms.held → IsAtOrAround r.l.b it.object r.l.inner))
 
 mod _ (source : Source) where
   abbrev frame : Frame
@@ -155,7 +155,7 @@ mod _ (source : Source) where
       × IsFormOf source.program.declarations own form
 
   -- A vector has the variable of a float.
-  abbrev pub is_vector : (number : ℕ) → Datum → Bool
+  abbrev pub is_vector : (number : ℕ) → Datum → Bol
   is_vector number held = elim held.ty.form [
     | Form.Float ↦
         eqb held.ty.size 8
@@ -163,8 +163,8 @@ mod _ (source : Source) where
     | _ ↦ false
   ]
 
-  -- Two vectors have a larger room, and so have four.
-  abbrev pub is_pair : (number : ℕ) → Datum → Bool
+  -- Two vectors have a larger rom, and so have four.
+  abbrev pub is_pair : (number : ℕ) → Datum → Bol
   is_pair number held = elim held.ty.form [
     | Form.Memory ↦
         (eqb held.ty.size 80 || eqb held.ty.size 96)
@@ -181,10 +181,10 @@ mod _ (source : Source) where
   abbrev pub place_for : (number : ℕ) → Datum → Kept.Datum
   place_for number held = cond (is_vector number held) (Kept.vector held.at) (variable_of held)
 
-  abbrev pub is_loop : (position : ℕ) → Bool
-  is_loop position = elim (at frame position).op [ Code.Op.loop ↦ true | _ ↦ false ]
+  abbrev pub is_lop : (position : ℕ) → Bol
+  is_lop position = elim (at frame position).op [ Code.Op.lop ↦ true | _ ↦ false ]
 
-  abbrev pub sets_memory : Reader → (position : ℕ) → Bool
+  abbrev pub sets_memory : Reader → (position : ℕ) → Bol
   sets_memory r position = elim (at frame position).op [
     | Code.Op.set ↦ elim (variable_at r (at frame position).c).ty.form [
       | Form.Memory ↦ true
@@ -193,12 +193,12 @@ mod _ (source : Source) where
     | _ ↦ false
   ]
 
-  -- The value isn't used after `until`, nor does a loop go on that started since it was made.
+  -- The value isn't used after `until`, nor does a lop go on that started since it was made.
   pub record Outlasts (position until : ℕ) : Type 0 where
     pub uses : last_use frame position ≤ until
-    pub loops : (start : ℕ)
+    pub lops : (start : ℕ)
         → (position < start) × (start ≤ until)
-        → is_loop start ≡ true
+        → is_lop start ≡ true
         → last_use frame start ≤ until
 
   -- What lets a value stay where it is.
@@ -215,12 +215,12 @@ mod _ (source : Source) where
   MayStay r position (Owner.Variable number) =
       (number < frame.variable_count)
       × ((value_at r position).ty.form ≡ Form.Memory)
-      × IsSpared frame position is_loop
+      × IsSpared frame position is_lop
       × IsSpared frame position (sets_memory r)
       × ((variable_at r number).ty.form ≡ Form.Memory)
   MayStay r position Owner.Program =
       ((value_at r position).ty.form ≡ Form.Memory)
-      × IsSpared frame position is_loop
+      × IsSpared frame position is_lop
       × IsSpared frame position λ other. may_write (at frame other).op
   MayStay r position Owner.Gone =
       ((value_at r position).ty.form ≡ Form.Memory) × (last_use frame position ≡ suc position)
@@ -257,7 +257,7 @@ mod _ (source : Source) where
         → (here ≤ position) × (position < length frame.listing)
         → owner_at r position ≡ Owner.Itself 0
     pub is_scoped : IsScoped r.l.b
-    pub rooms : AreHeld r × (r.own.rooms.released ≤ here)
+    pub roms : AreHeld r × (r.own.roms.released ≤ here)
     pub variables : (number : ℕ)
         → number < frame.variable_count
         → IsVariable r.l (variable_at r number)
@@ -378,7 +378,7 @@ mod _ (r : Reader) (ready : Ready) where
 abbrev pub HasExit : Reader → (start : ℕ) → Type 0
 HasExit r start = owner_at r start ≡ Owner.Gone
 
--- A block, loop or switch has begun.
+-- A block, lop or switch has begun.
 pub record IsBegun (r : Reader) (here : ℕ) (target : Target) : Type 0 where
   pub is_earlier : target.0 < here
   pub has_no_value : is_made r target.0 ≡ false
@@ -424,7 +424,7 @@ mod _ (source : Source) (place : Place) (old new : State) where
 
   pub record AchievesAiming (fresh least : ℕ) (Wanted : Deed) : Type 1 where
     pub extends : ExtendsFrom old.r.l new.r.l fresh
-    -- A new jump to a label below `least` leaves a block or a loop around it.
+    -- A new jump to a label below `least` leaves a block or a lop around it.
     pub sends : (label from : ℕ)
         → (count old.r.l.b ≤ from) × (label < least)
         → is_jump_to label (op_at (program_of new.r.l.b) from) ≡ true

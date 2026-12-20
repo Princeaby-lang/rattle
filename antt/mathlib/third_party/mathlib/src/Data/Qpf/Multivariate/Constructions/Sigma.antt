@@ -18,7 +18,7 @@ from mathlib.Prelude.Basic use Inhabited, Sigma, Sigma-coded, default
 pub mod MvQpf where
   pub from mathlib.Data.Qpf.Multivariate.Basic.MvQpf use abs-map, abs-repr
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Sigma
 
   pub mod Sigma where
@@ -29,7 +29,7 @@ pub mod MvQpf where
   -- universe of types
   unfoldable pub Sigma {ℓ} :
       {A : Type ℓ} {n : ℕ} (F : A → TypeVec {ℓ} n → Type ℓ) (v : TypeVec {ℓ} n) → Type ℓ
-  Sigma {A} F v = Root.Sigma λ (α : A). F α v
+  Sigma {A} F v = Rot.Sigma λ (α : A). F α v
 
   pub mod Sigma where
     instance unfoldable abbrev pub coded {ℓ} :
@@ -37,7 +37,7 @@ pub mod MvQpf where
         ⦃cF : (a : A) (a' : TypeVec {ℓ} n) → Coded (F a a')⦄ {v : TypeVec {ℓ} n}
         → Coded (Sigma F v)
     unfolding Sigma
-    coded = Root.Sigma.coded
+    coded = Rot.Sigma.coded
 
   from Sigma use coded as Sigma-coded
 
@@ -60,7 +60,7 @@ pub mod MvQpf where
   pub mod Sigma where
     unfoldable abbrev pub wrap {ℓ} :
         {A : Type ℓ} {n : ℕ} {F : A → TypeVec {ℓ} n → Type ℓ} {v : TypeVec {ℓ} n}
-        (x : Root.Sigma λ (α : A). F α v)
+        (x : Rot.Sigma λ (α : A). F α v)
         → Sigma F v
     unfolding Sigma
     wrap x = x
@@ -69,7 +69,7 @@ pub mod MvQpf where
         {A : Type ℓ} {n : ℕ} (F : A → TypeVec n → Type ℓ) ⦃inhA : Inhabited A⦄ {α : TypeVec n}
         ⦃inhFα : Inhabited (F default α)⦄
         → Inhabited (Sigma F α)
-    inhabited F = record { default = wrap (Root.Sigma.mk default default) }
+    inhabited F = record { default = wrap (Rot.Sigma.mk default default) }
 
   from Sigma use inhabited as Sigma-inhabited
 
@@ -91,15 +91,15 @@ pub mod MvQpf where
 
   pub mod Sigma where
     mod _ {ℓ} {A : Type ℓ} {n : ℕ} {F : A → TypeVec {ℓ} n → Type ℓ} {v : TypeVec {ℓ} n} where
-      unfoldable abbrev pub unwrap : (x : Sigma F v) → Root.Sigma λ (α : A). F α v
+      unfoldable abbrev pub unwrap : (x : Sigma F v) → Rot.Sigma λ (α : A). F α v
       unfolding Sigma
       unwrap x = x
 
       instance abbrev pub wrap-cast : Wrap (Sigma F v)
-      wrap-cast = record { Inner = Root.Sigma λ (α : A). F α v; fn = wrap }
+      wrap-cast = record { Inner = Rot.Sigma λ (α : A). F α v; fn = wrap }
 
       instance abbrev pub unwrap-cast : Unwrap (Sigma F v)
-      unwrap-cast = record { Inner = Root.Sigma λ (α : A). F α v; fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Sigma λ (α : A). F α v; fn = unwrap }
 
     unfoldable abbrev pub mv_functor-cast {ℓ κ} :
         {α₁ : Type ℓ} {a : ℕ} {α₂ : α₁ → TypeVec {ℓ} a → Type ℓ} {b : TypeVec {ℓ} a}
@@ -111,7 +111,7 @@ pub mod MvQpf where
     abbrev pub mv_functor-cases {ℓ κ} :
         {A : Type ℓ} {n : ℕ} (F : A → TypeVec {ℓ} n → Type ℓ) {α : TypeVec {ℓ} n}
         (motive : Sigma F α → Type κ) (x : Sigma F α)
-        (h₁ : (a : A) (x : F a α) → motive (wrap (Root.Sigma.mk a x)))
+        (h₁ : (a : A) (x : F a α) → motive (wrap (Rot.Sigma.mk a x)))
         → motive x
     mv_functor-cases F motive x h₁ =
         mv_functor-cast {α₃ = motive} (h₁ (unwrap x).fst (unwrap x).snd)
@@ -121,7 +121,7 @@ pub mod MvQpf where
         → MvFunctor λ a. Sigma F a
     mv_functor F = record {
       map = λ _ β f x.
-          mv_functor-cases F _ x λ a x. wrap (Root.Sigma.mk a (MvFunctor-map {F = F a} f x));
+          mv_functor-cases F _ x λ a x. wrap (Rot.Sigma.mk a (MvFunctor-map {F = F a} f x));
     }
 
     mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ {n : ℕ} where
@@ -130,8 +130,8 @@ pub mod MvQpf where
         unfoldable pub P : MvPFunctor {ℓ} n
         P = record {
           A =
-              ⟨◌⟩ (Root.Sigma λ (a : A). (MvQpf-P (F a)).A.carrier)
-                ⦃c = Root.Sigma.coded ⦃cβ = λ a. (MvQpf-P (F a)).A.coded⦄⦄;
+              ⟨◌⟩ (Rot.Sigma λ (a : A). (MvQpf-P (F a)).A.carrier)
+                ⦃c = Rot.Sigma.coded ⦃cβ = λ a. (MvQpf-P (F a)).A.coded⦄⦄;
           B = λ x. (MvQpf-P (F x.fst)).B x.snd;
         }
 
@@ -198,8 +198,8 @@ pub mod MvQpf where
               ⟨◌⟩ ((a : A) → (MvQpf-P (F a)).A.carrier)
                 ⦃c = Π_coded ⦃b = λ a. (MvQpf-P (F a)).A.coded⦄⦄;
           B = λ x i.
-              ⟨◌⟩ (Root.Sigma λ a. ((MvQpf-P (F a)).B (x a) i).carrier)
-                ⦃c = Root.Sigma.coded ⦃cβ = λ a. ((MvQpf-P (F a)).B (x a) i).coded⦄⦄;
+              ⟨◌⟩ (Rot.Sigma λ a. ((MvQpf-P (F a)).B (x a) i).carrier)
+                ⦃c = Rot.Sigma.coded ⦃cβ = λ a. ((MvQpf-P (F a)).B (x a) i).coded⦄⦄;
         }
 
         -- abstraction function for dependent products

@@ -17,7 +17,7 @@ impl Tc<'_, '_> {
         cx: Cx,
         (t, v): (Tm, Val),
         known: &mut Reach,
-    ) -> bool {
+    ) -> bol {
         let (m, depth) = (&mut *self.m, self.cx.depth);
         let outer = |m: &antt_values::Machine, x| matches!(m.view(x), View::Dim(l) | View::CofVar(l) if l < depth);
         m.is_made_from(cx, self.cx)

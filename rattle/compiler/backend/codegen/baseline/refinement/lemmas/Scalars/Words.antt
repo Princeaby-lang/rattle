@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code for an integer or Boolean operator computes its result.
+-- The code for an integer or Bolean operator computes its result.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌/◌
 from Rattle.assembler.specs.Assembler use Placement, When, ◌▹◌
@@ -11,7 +11,7 @@ from Rattle.x64_refinement.specs.Instructions use
     Above, AboveOrEqual, Below, BelowOrEqual, Condition, Equal, Greater, GreaterOrEqual, Less,
     LessOrEqual, NotEqual, Rax, Rdx, Sar, Shr, Source
 from Rattle.x64_refinement.specs.Internal.Codegen use Extend, has_sign
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use
     CompareWith, Divide, IsCompiled, ShiftBy, Unary, WordOperator, may_wrap
 from Rattle.x64_refinement.specs.Lemmas.Activation use
@@ -31,7 +31,7 @@ from RattleLanguage.Operators use binary_value, unary_value
 from RattleLanguage.Syntax use BinaryOp, UnaryOp, div, eq, ge, gt, le, lt, ne, neg, rem, shl, shr
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use some
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
 
@@ -48,13 +48,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → At aim tree h from s
   run_unary_word (a_float _) _ _ is_word _ = absurd is_word.0
   run_unary_word (an_int _) neg code _ rest = go code tt tt refl (rest _ refl refl)
-  run_unary_word a_bool UnaryOp.not code _ rest = go code tt tt refl (rest _ refl refl)
+  run_unary_word a_bol UnaryOp.not code _ rest = go code tt tt refl (rest _ refl refl)
   run_unary_word (an_int ty) UnaryOp.not code _ rest =
       go code.first tt tt refl (run_extend at to (an_int ty) code.rest (rest _ refl refl))
-  run_unary_word a_bool neg code _ _ = absurd code
+  run_unary_word a_bol neg code _ _ = absurd code
   run_unary_word _ _ _ is_word _ = absurd is_word.1
 
-  run_extend_when : (extends : Bool) (kind : Scalar)
+  run_extend_when : (extends : Bol) (kind : Scalar)
       → When extends (Extend kind) at from to
       → WithWord aim tree h to s (extend_when extends kind (s.register Rax))
       → At aim tree h from s
@@ -62,7 +62,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_extend_when false _ code rest = at_address code (rest s refl refl)
 
   mod _ (right : Source) (can_read : MayAccess this h (source_access right s)) where
-    run_divide : (signed : Bool)
+    run_divide : (signed : Bol)
         → Divide signed right at from to
         → CanDivide signed (s.register Rax) (source_word right s)
         → ((t : Core)
@@ -80,7 +80,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             rest _ refl (ap (λ n. n / source_word right s) (omega only))
               (ap (λ n. n % source_word right s) (omega only)))))
 
-    run_shift_right : (signed : Bool)
+    run_shift_right : (signed : Bol)
         → ShiftBy (cond signed Sar Shr) right at from to
         → WithWord aim tree h to s (shift_right signed (s.register Rax) (source_word right s % 64))
         → At aim tree h from s
@@ -104,7 +104,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} (right : Source)
     (can_read : MayAccess this h (source_access right s)) where
-  run_operator : (operator : BinaryOp) (signed : Bool)
+  run_operator : (operator : BinaryOp) (signed : Bol)
       → WordOperator signed right operator at from to
       → CanApply signed (s.register Rax) (source_word right s) operator
       → WithWord aim tree h to s

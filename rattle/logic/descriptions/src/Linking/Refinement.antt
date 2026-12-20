@@ -8,7 +8,7 @@ mod Refinement {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleDenotation.Operations use Builtin
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Callable, row_at
-from RattleDescriptions.Calls use Floor, Receiver, ThisCall, Wanted, needs_for
+from RattleDescriptions.Calls use Flor, Receiver, ThisCall, Wanted, needs_for
 from RattleDescriptions.Clauses {𝓁} use Clauses, Starred, header_for
 from RattleDescriptions.Generics.GenericMethod {𝓁} use all_bounds
 from RattleDescriptions.Mode {𝓁} use Effects
@@ -26,7 +26,7 @@ from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract, row_of
 from RattleSpecs.Weakening {𝓁} use Weakening
 from RattleTriples.Measure use IsShallower
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -96,19 +96,19 @@ pub record Descent : Type (𝓁 + 1) where
   pub result : Concrete
   pub Ghost : Type 𝓁
   pub clauses : Ghost → Clauses
-  pub may : Builtin → Bool
-  pub own : Floor
-  pub inner : Floor
+  pub may : Builtin → Bol
+  pub own : Flor
+  pub inner : Flor
   pub Fits : Type 0
   pub fits : (g : Ghost) (m : Model) (π : Ends) → (clauses g).Requires m π → Fits
   pub is_shallower : Fits → IsShallower inner.depth own.depth
 
-abbrev pub going_to : (own inner : Floor) → Floor
+abbrev pub going_to : (own inner : Flor) → Flor
 going_to own inner = record inner { during = own.during; level = own.level; alive = own.alive }
 
-abbrev pub contract_from : Descent → Floor → Contract
-contract_from x floor =
-    let needs = needs_for (record { is_total = true; may = x.may }) floor in
+abbrev pub contract_from : Descent → Flor → Contract
+contract_from x flor =
+    let needs = needs_for (record { is_total = true; may = x.may }) flor in
     contract_at
       (header_for x.receiver x.parameters x.result x.Ghost
         (λ g. record (x.clauses g) { needs = λ _. needs }) none)
@@ -210,12 +210,12 @@ pub data Step : Type (𝓁 + 1) where
   use_given : (given : ℕ → Bound) (n : ℕ) → Row → Step
   use_supposed : (given : ℕ → Bound) → Bound → Row → Step
   use_facts : (given : ℕ → Bound) (P : Type 0) → (((n : ℕ) → (given n).Fact) → P) → Row → Step
-  assume_more : (given : ℕ → Bound) (c : Callable) → Assumed c → Wanted → Floor → Step
+  assume_more : (given : ℕ → Bound) (c : Callable) → Assumed c → Wanted → Flor → Step
   forget_marks : (given : ℕ → Bound) (c : Callable) (Less : Promise c) (More : Limit c)
       → IsKept c Less
       → IsWider c More
       → Wanted
-      → Floor
+      → Flor
       → Step
 
 abbrev pub discharging : Weakening
@@ -227,18 +227,18 @@ discharging = record {
     | use_given given n s ↦ supposing given (under_bound (given n) s)
     | use_supposed given b s ↦ supposing given (under_bound b s)
     | use_facts given P _ s ↦ supposing given (under_bound (fact_bound P) s)
-    | assume_more given c _ wanted floor ↦ supposing given (row_at (unstarred c) wanted floor)
-    | forget_marks given c _ _ _ _ wanted floor ↦
-        supposing given (row_at (unstarred c) wanted floor)
+    | assume_more given c _ wanted flor ↦ supposing given (row_at (unstarred c) wanted flor)
+    | forget_marks given c _ _ _ _ wanted flor ↦
+        supposing given (row_at (unstarred c) wanted flor)
   ];
   weaker = elim [
     | suppose given s ↦ supposing given s
     | use_given given _ s ↦ supposing given s
     | use_supposed given b s ↦ under_bound (supposed given b) (supposing given s)
     | use_facts given _ _ s ↦ supposing given s
-    | assume_more given c it wanted floor ↦ supposing given (row_at (assuming c it) wanted floor)
-    | forget_marks given c Less More _ _ wanted floor ↦
-        supposing given (row_at (unmarked c Less More) wanted floor)
+    | assume_more given c it wanted flor ↦ supposing given (row_at (assuming c it) wanted flor)
+    | forget_marks given c Less More _ _ wanted flor ↦
+        supposing given (row_at (unmarked c Less More) wanted flor)
   ];
 }
 

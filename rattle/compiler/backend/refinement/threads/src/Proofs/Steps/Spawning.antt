@@ -10,7 +10,7 @@ from RattleDenotation.Platform use spawn_refused
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use at_builtin, resumed
 from RattleFunction.Processor use Processor
-from RattleFunction.Proofs.Blocks use by_equality
+from RattleFunction.Profs.Blocks use by_equality
 from RattleFunction.Simulation use State, after_step
 from RattleInstances.Machine use schedules, spawns
 from RattleIntegers.Integer use negsuc, pos
@@ -23,26 +23,26 @@ from RattleThreads.Kernel use starts_thread, unmaps
 from RattleThreads.Machine use
     Process, Task, abandoned, absent, answered, asking, asleep, charged, copying, entered,
     executing, holding, in_kernel, ready, with_task, withdrawn, working
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Forward use IsRecent, no_stretch, starts_with
-from RattleThreads.Proofs.Protocol use Reserve, for_spawn, left_over, no_spare, reserved
-from RattleThreads.Proofs.SharingLaws use Local
-from RattleThreads.Proofs.Steps.Accounts use Affords, balances_with_child, excuses_more, region_of
-from RattleThreads.Proofs.Steps.Invariant use
-    Behaves, Books, Core, Delay, Ghost, IsLiving, IsPoised, IsReady, IsServed, Premises, Slice,
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Forward use IsRecent, no_stretch, starts_with
+from RattleThreads.Profs.Protocol use Reserve, for_spawn, left_over, no_spare, reserved
+from RattleThreads.Profs.SharingLaws use Local
+from RattleThreads.Profs.Steps.Accounts use Affords, balances_with_child, excuses_more, region_of
+from RattleThreads.Profs.Steps.Invariant use
+    Behaves, Boks, Core, Delay, Ghost, IsLiving, IsPoised, IsReady, IsServed, Premises, Slice,
     WereBuilt, leaving, living, local_of, scene_of, slice_of, unborn, unranked, whole_of
-from RattleThreads.Proofs.Steps.Mir use stays_safe
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Mir use stays_safe
+from RattleThreads.Profs.Steps.Moves use
     GhostLeads, IsAwake, assigned_elsewhere, assigned_here, balances_after_step, behaves_alike,
-    behaves_anew, books_after_step, plain_of, renews, seeing, set_elsewhere, set_here, sets_local,
+    behaves_anew, boks_after_step, plain_of, renews, seeing, set_elsewhere, set_here, sets_local,
     sync_of
-from RattleThreads.Proofs.Steps.Owing use owed_by, owes_less, owes_nothing
-from RattleThreads.Proofs.Steps.Pages use fails_to_spawn
-from RattleThreads.Proofs.Steps.Serving use
+from RattleThreads.Profs.Steps.Owing use owed_by, owes_less, owes_nothing
+from RattleThreads.Profs.Steps.Pages use fails_to_spawn
+from RattleThreads.Profs.Steps.Serving use
     Answers, Offers, plainly_answered, poised, resumes_from, still_excused
-from RattleThreads.Proofs.Steps.Sleepers use is_awake, no_naps
+from RattleThreads.Profs.Steps.Sleepers use is_awake, no_naps
 from native.List use get_elem?, get_elem?-eq-none, length, length-append, length-set, set
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some, some, some-injective
@@ -62,7 +62,7 @@ off_the_end (_ ∷ _) _ zero _ = refl
 off_the_end (_ ∷ rest) new (suc id) differs = off_the_end rest new id λ same. differs (ap suc same)
 
 mod _ {processor : Processor} (given : Premises processor) (id : ThreadId)
-    (delay : Delay given.protocol.Rank) (stable : ℕ → Bool) (slice : Slice processor) where
+    (delay : Delay given.protocol.Rank) (stable : ℕ → Bol) (slice : Slice processor) where
   has_thread : (task : Task processor)
       → IsLiving given id delay slice stable task
       → (thread : Thread) × (slice.thread ≡ some thread)
@@ -94,9 +94,9 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
     {tags : Tags} {delays : ThreadId → Delay given.protocol.Rank} {ghost : Ghost processor}
     (core : Core given now tags delays ghost) where
   child_is_new : get_elem? ghost.threads now.task_count ≡ none
-  child_is_new = get_elem?-eq-none ghost.threads (omega core.books.same_count)
+  child_is_new = get_elem?-eq-none ghost.threads (omega core.boks.same_count)
 
-  mod _ {asked : ℕ} (invocation : Invocation) (next : Bool → Computation) (callers : List Caller)
+  mod _ {asked : ℕ} (invocation : Invocation) (next : Bol → Computation) (callers : List Caller)
       (found : get_elem? ghost.threads id ≡ some (at_builtin (spawn invocation asked) next callers))
       (awake : IsAwake given id ghost) where
     abbrev parents : List Thread
@@ -121,12 +121,12 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
         none-ne-some _ (sym child_is_new ∙ ap (get_elem? ghost.threads) same ∙ found)
 
     parents_count : length parents ≡ now.task_count
-    parents_count = length-set ghost.threads id _ ∙ core.books.same_count
+    parents_count = length-set ghost.threads id _ ∙ core.boks.same_count
 
     spawn_leads : GhostLeads given id tags true ghost spawned
     spawn_leads =
         subst (λ child. GhostLeads given id tags true ghost (spawned_as child))
-          core.books.same_count ([ id ],
+          core.boks.same_count ([ id ],
             starts_with
               (schedules ghost.threads ghost.world id _ found (is_awake id ghost.world awake)
                 (spawns invocation next callers))
@@ -145,12 +145,12 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
         ∙ at_the_end parents (new_thread invocation)
 
     -- The spawn also pays for the unmapping that will end the child.
-    spawned_books : (part : Reserve)
+    spawned_boks : (part : Reserve)
         → ghost.spares id ≡ some (reserved part)
-        → Books given (suc now.task_count) now.trace (charged now.ledger starts_thread) spawned
-    spawned_books part has_spare =
+        → Boks given (suc now.task_count) now.trace (charged now.ledger starts_thread) spawned
+    spawned_boks part has_spare =
         let ledger = charged now.ledger starts_thread in
-        let excused = core.books.few_failures in
+        let excused = core.boks.few_failures in
         let affords : Affords given.build.source.config id now.ledger
             (charged ledger (unmaps part.pages)) ghost.world.trace
             (at_builtin (spawn invocation asked) next callers) (reserved part) no_spare =
@@ -164,7 +164,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           omega (length-append parents [ new_thread invocation ]) in
         let balanced =
           balances_with_child given.build.source.config
-            (balances_after_step given id core.books (resumed (next true) callers) found has_spare
+            (balances_after_step given id core.boks (resumed (next true) callers) found has_spare
               affords)
             ledger spawned.threads spawned.spares one_more
             (ap spawned.spares parents_count
@@ -175,10 +175,10 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
               (old_thread other differs,
                 assigned_elsewhere parent_spares now.task_count (some no_spare) other differs))
             (elim [ unmappings ↦ omega | _ ↦ omega ]) in
-        subst (λ trace. Books given (suc now.task_count) trace ledger spawned) core.books.same_trace
-          (books_after_step given id core.books (at_builtin (spawn invocation asked) next callers)
+        subst (λ trace. Boks given (suc now.task_count) trace ledger spawned) core.boks.same_trace
+          (boks_after_step given id core.boks (at_builtin (spawn invocation asked) next callers)
             spawned.threads spawned.world (suc now.task_count) ledger spawned.spares
-            (stays_safe (source_in given.build) (IsRecent tags) spawn_leads.1 core.books.is_safe)
+            (stays_safe (source_in given.build) (IsRecent tags) spawn_leads.1 core.boks.is_safe)
             (one_more ∙ ap suc parents_count) (still_excused given id core starts_thread refl)
             balanced)
 
@@ -202,7 +202,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           refused_threads = suc now.ledger.refused_threads;
         } in
         let excused =
-          excuses_more core.books.few_failures ledger (spawn_refused asked) (λ _. omega)
+          excuses_more core.boks.few_failures ledger (spawn_refused asked) (λ _. omega)
             λ _. grind_qf only tt in
         fails_to_spawn given id core it starts_thread (negsuc error) ledger (left_over part)
           invocation next callers is_at in_sync (ap region_of has_spare) refl
@@ -233,8 +233,8 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
         let found = it.is_in.thread ∙ ap some is_at in
         let middle = spawned invocation next callers found it.awake in
         let differs = child_differs invocation next callers found it.awake in
-        let books =
-          spawned_books invocation next callers found it.awake part
+        let boks =
+          spawned_boks invocation next callers found it.awake part
             (it.is_in.has_spare ∙ ap some has_spare) in
         let made =
           (sync_of given id inside in_sync).on_spawn part (ap region_of has_spare) is_clean
@@ -259,15 +259,15 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
             → WereBuilt given found.tables =
           λ own latest found same.
             subst (WereBuilt given) (sym latest ∙ λ i. (some-injective own found same i).tables)
-              books.tables_built in
+              boks.tables_built in
         let one =
-          sets_local given child books tags
+          sets_local given child boks tags
             (some (local_of (region_in given.build part.pages) no_spare newborn)) ghost.tables
-            books.tables_built
+            boks.tables_built
             (has_tables (local_of (region_in given.build part.pages) no_spare newborn) refl) in
         let two =
           sets_local given id one.0 tags (some (local_of it.region no_spare parent)) ghost.tables
-            books.tables_built (has_tables (local_of it.region no_spare parent) refl) in
+            boks.tables_built (has_tables (local_of it.region no_spare parent) refl) in
         let with_child = record middle {
           locals =
               assigned ghost.locals child
@@ -277,7 +277,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           locals = assigned with_child.locals id (some (local_of it.region no_spare parent));
         } in
         let synced =
-          renews given id core.books it.region no_spare it.now picture
+          renews given id core.boks it.region no_spare it.now picture
             (plain_of given id inside).others_update
             (whole_of (record (scene_of now tags) { count = suc child }) with_child) made.5.1 in
         let served : IsServed given id unranked (slice_of later id) registers
@@ -377,7 +377,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {now 
           moved = true;
           leads = spawn_leads invocation next callers found it.awake;
           core = record {
-            books = two.0;
+            boks = two.0;
             shared = made.5.1;
             owes =
                 owes_less core.owes now.mapped now.leaving later.spares

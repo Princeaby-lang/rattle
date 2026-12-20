@@ -5,19 +5,19 @@
 
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
-from RattleDenotation.Platform use Buffer, Footprint, SystemCall
+from RattleDenotation.Platform use Buffer, Fotprint, SystemCall
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Value use
     BlockId, Byte, Provenance, Value, Values, aggregate, any_bytes, byte, next_value, no_values,
     ptr, to_block, uninit
 from RattleMirOptimizer.BlockIds use
-    KeepsApart, in_buffer, in_byte, in_footprint, in_provenance, in_value, in_values, map_some
-from RattlePruning.Proofs.Live use
+    KeepsApart, in_buffer, in_byte, in_fotprint, in_provenance, in_value, in_values, map_some
+from RattlePruning.Profs.Live use
     Clear, ClearProvenance, Every, LiveBuffers, LiveByte, LiveBytes, LiveProvenance, LiveValue,
     LiveValues, Scene, Visible, hidden
-from RattlePruning.Proofs.Options use every_cons, every_head, every_tail, no_element
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from RattlePruning.Profs.Options use every_cons, every_head, every_tail, no_element
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -89,7 +89,7 @@ mod _ (scene : Scene) where
       → ClearProvenance scene it
   stays_visible (to_block id) stays = by_test (hidden scene id) refl
     where
-      by_test : (test : Bool) → hidden scene id ≡ test → Visible scene id
+      by_test : (test : Bol) → hidden scene id ≡ test → Visible scene id
       by_test false is = is
       by_test true is =
           let differs = (scene.partner id is).1.1 in
@@ -126,8 +126,8 @@ mod _ (scene : Scene) where
           × ((header : Bytes)
               → row.list (in_bytes header) moved ≡ in_buffer f (row.list header operands))
           × ((header list : Bytes)
-              → row.footprint (in_bytes header) (in_bytes list) moved
-                ≡ map_some (in_footprint f) (row.footprint header list operands))
+              → row.fotprint (in_bytes header) (in_bytes list) moved
+                ≡ map_some (in_fotprint f) (row.fotprint header list operands))
       laws = (scene.partner id is).0 f (swapping_keeps_apart id _) name row operands found
 
     pub header_is_live : Clear scene (row.header operands).start
@@ -141,18 +141,18 @@ mod _ (scene : Scene) where
               (unmoved id is i))
           ∙ (laws id is).1 header
 
-      pub footprint_is_live : (list : Bytes)
+      pub fotprint_is_live : (list : Bytes)
           → LiveBytes scene list
-          → (it : Footprint) → row.footprint header list operands ≡ some it
+          → (it : Fotprint) → row.fotprint header list operands ≡ some it
           → LiveBuffers scene it.sent × LiveBuffers scene it.filled
-      footprint_is_live list listed it has =
+      fotprint_is_live list listed it has =
           let stays = λ (id : BlockId) (is : Swap id).
-            some-injective it (in_footprint (away id is) it) (
+            some-injective it (in_fotprint (away id is) it) (
               sym has
               ∙ sym (λ i.
-                row.footprint (same_bytes (away id is) (leaves_visible id is) header held i)
+                row.fotprint (same_bytes (away id is) (leaves_visible id is) header held i)
                   (same_bytes (away id is) (leaves_visible id is) list listed i) (unmoved id is i))
               ∙ (laws id is).2 header list
-              ∙ ap (map_some (in_footprint (away id is))) has) in
+              ∙ ap (map_some (in_fotprint (away id is))) has) in
           (are_clear it.sent λ id is i. (stays id is i).sent,
             are_clear it.filled λ id is i. (stays id is i).filled)

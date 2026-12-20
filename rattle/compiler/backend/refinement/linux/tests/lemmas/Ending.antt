@@ -13,18 +13,18 @@ from RattleIntegers.Integer use negsuc
 from X86.Base.Bits use ofNat
 from X86.Std.List use countP
 from X86User.Exec.Load use load
-from X86User.Linux.Host use boot
+from X86User.Linux.Host use bot
 from X86User.Linux.Interface use Notice, interface
 from X86User.Linux.State use State
 from X86User.Machine.Interface use notice
 from X86User.Machine.UserMachine use UserMachine
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, true
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use map, some
 from std.Path use refl, ◌≡◌
 
-abbrev is_ending : LinuxEvent → Bool
+abbrev is_ending : LinuxEvent → Bol
 is_ending (notice _ (Notice.ending _)) = true
 is_ending _ = false
 
@@ -48,7 +48,7 @@ abbrev EndsAs : (code : List ℕ) → Status → (notices : ℕ) → List Event 
 EndsAs code status notices trace =
     let file = elf_with ([ 0xb0, 56, 0xbf, 0, 0x0f, 5, 0, 0x48, 0x89, 0xe6, 0x0f, 0x05 ] ++ code) in
     map how_it_ends (
-      load (boot plain_host) file (record launch { ignored = ofNat 64 0x1000 })
+      load (bot plain_host) file (record launch { ignored = ofNat 64 0x1000 })
         (record { random = ofNat 128 0; pid = ofNat 64 2 }))
     ≡ some (status, notices, trace)
 
@@ -63,7 +63,7 @@ cuts_a_read :
       (exited 1)
       2
       [ requested child (empty_call "read" []) ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 cuts_a_read = refl
 
 -- The child writes and then spins, and the parent aborts.
@@ -74,5 +74,5 @@ aborts_after_a_write :
       [ requested child (empty_call "write" [ [] ]),
         replied child
           (record { request = empty_call "write" [ [] ]; received = []; result = negsuc 31 }) ]
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 aborts_after_a_write = refl

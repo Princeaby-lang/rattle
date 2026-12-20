@@ -44,7 +44,7 @@ fn levels(v: T) -> T {
 }
 
 #[inline(always)]
-fn at_sight(p: &Place, q: &Place) -> bool {
+fn at_sight(p: &Place, q: &Place) -> bol {
     if !same(p.text, q.text) {
         false
     } else if closed(p.text) {
@@ -58,7 +58,7 @@ fn at_sight(p: &Place, q: &Place) -> bool {
 
 /// The kids from `i` on; those from `bound` on are under a binder.
 #[inline(always)]
-fn kids(m: &mut M, p: &Place, q: &Place, mut i: usize, bound: usize) -> bool {
+fn kids(m: &mut M, p: &Place, q: &Place, mut i: usize, bound: usize) -> bol {
     while i < len(p.text) {
         let more = if i < bound { 0 } else { 1 };
         let (x, y) = (down(p, i, more), down(q, i, more));
@@ -71,7 +71,7 @@ fn kids(m: &mut M, p: &Place, q: &Place, mut i: usize, bound: usize) -> bool {
 }
 
 #[inline(always)]
-fn fronts(m: &mut M, p: &Place, q: &Place) -> bool {
+fn fronts(m: &mut M, p: &Place, q: &Place) -> bol {
     if tag(p.text) < LEVELED {
         return same(kid(p.text, 0), kid(q.text, 0));
     }
@@ -80,11 +80,11 @@ fn fronts(m: &mut M, p: &Place, q: &Place) -> bool {
 }
 
 #[inline(always)]
-fn one_former(a: T, b: T) -> bool {
+fn one_former(a: T, b: T) -> bol {
     tag(a) == tag(b) && tag(a) > WCLO && aux(a) == aux(b) && len(a) == len(b)
 }
 
-pub fn nodes(m: &mut M, p: &Place, q: &Place) -> bool {
+pub fn nodes(m: &mut M, p: &Place, q: &Place) -> bol {
     let k = tag(p.text);
     if !one_former(p.text, q.text) || advice::conv::tired(&mut m.adv) {
         false
@@ -110,6 +110,6 @@ pub fn nodes(m: &mut M, p: &Place, q: &Place) -> bool {
 }
 
 #[inline(always)]
-pub fn values(m: &mut M, a: T, b: T) -> bool {
+pub fn values(m: &mut M, a: T, b: T) -> bol {
     advice::conv::may_be_twins(&mut m.adv, a) && knot::twin_nodes(m, &start(a), &start(b))
 }

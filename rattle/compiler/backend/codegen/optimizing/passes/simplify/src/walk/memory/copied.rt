@@ -49,7 +49,7 @@ fn loaded(f: &Func, row: u32) -> Option<Reg> {
 }
 
 /// Whether the two lines store the words side by side.
-fn store_both(first: Inst, second: Inst, p: Pair) -> bool {
+fn store_both(first: Inst, second: Inst, p: Pair) -> bol {
     let (
         Inst::Store {
             w: Width::W64,
@@ -71,14 +71,14 @@ fn store_both(first: Inst, second: Inst, p: Pair) -> bool {
         && addr.disp as i64 + 8 == above.disp as i64
 }
 
-fn is_in_test(test: Test, r: Reg) -> bool {
+fn is_in_test(test: Test, r: Reg) -> bol {
     match test {
         Test::Int { lhs, rhs, .. } => same(lhs, reg(r)) || same(rhs, reg(r)),
         Test::Float { .. } => false,
     }
 }
 
-fn is_in_address(addr: Addr, r: Reg) -> bool {
+fn is_in_address(addr: Addr, r: Reg) -> bol {
     let is_base = match addr.base {
         Base::Reg { reg } => reg.id == r.id,
         Base::Area => false,
@@ -89,8 +89,8 @@ fn is_in_address(addr: Addr, r: Reg) -> bool {
     }
 }
 
-/// Whether the line reads the register as an integer or an address. Calls are not looked into.
-fn reads(inst: Inst, r: Reg) -> bool {
+/// Whether the line reads the register as an integer or an address. Calls are not loked into.
+fn reads(inst: Inst, r: Reg) -> bol {
     match inst {
         Inst::Bin { lhs, rhs, .. } | Inst::Div { lhs, rhs, .. } | Inst::Lanes { lhs, rhs, .. } => {
             same(lhs, reg(r)) || same(rhs, reg(r))
@@ -129,7 +129,7 @@ fn reads(inst: Inst, r: Reg) -> bool {
 }
 
 /// Whether the rows up to the next call store the words side by side, and else only move them.
-fn are_only_copied(f: &Func, from: u32, first: Pair) -> bool {
+fn are_only_copied(f: &Func, from: u32, first: Pair) -> bol {
     let mut p = first;
     let mut stored = false;
     let mut before = Inst::Nop;
@@ -151,7 +151,7 @@ fn are_only_copied(f: &Func, from: u32, first: Pair) -> bool {
 
 /// Whether the row and the next one load two words that `mates` may pair and that are only
 /// copied. Pairs are counted from the first of a run of neighboring loads.
-fn is_pair(f: &Func, lower: u32) -> bool
+fn is_pair(f: &Func, lower: u32) -> bol
     requires { lower < INSTS }
 {
     let (Some(low), Some(high)) = (loaded(f, lower), loaded(f, lower + 1)) else {
@@ -161,14 +161,14 @@ fn is_pair(f: &Func, lower: u32) -> bool
 }
 
 /// The first row of the pair in which the row is the high word, or else the low one.
-fn lower_row(row: u32, is_high: bool) -> u32
+fn lower_row(row: u32, is_high: bol) -> u32
     ensures { result ≤ row }
 {
     if is_high { row.saturating_sub(1) } else { row }
 }
 
 /// Whether a load left the word that the table holds, and not as this half of another copy.
-fn was_loaded_alone(w: &Walk, at: Addr, is_high: bool) -> bool
+fn was_loaded_alone(w: &Walk, at: Addr, is_high: bol) -> bol
     requires { WalkOk w.now }
 {
     let key = key_of(w.version.nth, Class::Int, Width::W64, at);
@@ -186,7 +186,7 @@ fn was_loaded_alone(w: &Walk, at: Addr, is_high: bool) -> bool
 }
 
 /// Whether the load is to be made again, so that the copy has the word to itself.
-pub fn is_parted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bool
+pub fn is_parted(w: &Walk, dst: Reg, width: Width, at: Addr) -> bol
     requires { WalkOk w.now }
 {
     if width != Width::W64 || lanes::is_empty(&w.t.lanes) {

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A jump back that runs a copy of the loop's head.
+-- A jump back that runs a copy of the lop's head.
 
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat_emission.specs.Internal use
@@ -21,10 +21,10 @@ from Rattle.flat_emission.specs.Lemmas.Seeing use
 from Rattle.flat_emission.specs.Lemmas.Simple use simple_goes_on
 from Rattle.flat_ir.specs.Lemmas.Equations use branch_step, jump_step
 from Rattle.flat_ir.specs.Meaning use State, jumping, perform, test
-from Rattle.flat_ir.specs.Program use is_loop, op_at
+from Rattle.flat_ir.specs.Program use is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Internal.Selected use
-    EndsWith, IsCopied, Settles, loops, mark, repeats, tests_again
+    EndsWith, IsCopied, Settles, lops, mark, repeats, tests_again
 from Rattle.flat_machine.specs.Internal.Shows use Waiting, settled
 from Rattle.flat_machine.specs.Lines use Line, branch, jump
 from Rattle.flat_machine.specs.Live use jumps
@@ -36,9 +36,9 @@ from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some-injective
@@ -49,14 +49,14 @@ mod _ (it : Call) (now : State) where
   op = op_at it.setup.program now.position
 
   pub at_turn : (head : ℕ) (copy : List Line)
-      → (op.kind ≡ Kind.Jump) × (is_loop op.c (op_at it.setup.program head) ≡ true)
+      → (op.kind ≡ Kind.Jump) × (is_lop op.c (op_at it.setup.program head) ≡ true)
       → IsCopied it.setup now.position 17 head settled copy
       → EndsWith it.setup
           (it.selected.own now.position)
           copy
           (Settles it.setup now.position false (it.selected.waiting now.position))
       → StepsFrom it now
-  at_turn head copy (kind, at_loop) copied (first, has_lines, settles) rank held bytes cpu avoids
+  at_turn head copy (kind, at_lop) copied (first, has_lines, settles) rank held bytes cpu avoids
         start =
       let memory = seen it held bytes in
       let core = start.is_at.core in
@@ -74,7 +74,7 @@ mod _ (it : Call) (now : State) where
               let (to, found, own) = jump_found it now done.own done.is_found in
               let there = is_landing it now.position to start.is_reached is_jump found in
               let same : head ≡ to =
-                it.setup.is_shaped.binds_once op.c head to (inr at_loop)
+                it.setup.is_shaped.binds_once op.c head to (inr at_lop)
                   (grind_qf only there.direction) in
               rw (done.acts, own)
                 λ readable writable within grants.
@@ -96,7 +96,7 @@ mod _ (it : Call) (now : State) where
                               is_copied = rw same at copied;
                               is_ranked = omega only;
                               is_reached =
-                                  inl (grind_qf only (rw same at at_loop), there.is_reached.0);
+                                  inl (grind_qf only (rw same at at_lop), there.is_reached.0);
                               has_not_sent = start.has_not_sent;
                               line = line_of it now.position + length first;
                               is_late = (start.is_inside, omega only);
@@ -117,9 +117,9 @@ mod _ (it : Call) (now : State) where
   mod _ (rank : ℕ) (held : Held) (bytes : Bytes) (cpu : Cpu Registers)
       (avoids : AvoidsSpills (frame it) held) (seems : Stack.Shows (frame it) bytes cpu)
       (copies : Copies it rank now cpu) where
-    is_reached : ¬ (op.kind ≡ Kind.Loop) → it.selected.is_reached now.position ≡ true
+    is_reached : ¬ (op.kind ≡ Kind.Lop) → it.selected.is_reached now.position ≡ true
     is_reached other = elim copies.is_reached [
-      | inl loop ↦ absurd (other loop.0)
+      | inl lop ↦ absurd (other lop.0)
       | inr reached ↦ reached
     ]
 
@@ -129,7 +129,7 @@ mod _ (it : Call) (now : State) where
         → AreAt it copies.line lines
         → IsAtLine it copies.line before now cpu
         → Acts it (Midway it) rank now held bytes cpu
-    by_copy (loops {left = left} {rest = rest} kind copied) ranked listed is_at =
+    by_copy (lops {left = left} {rest = rest} kind copied) ranked listed is_at =
         let bound = binding it now (inr kind) in
         elim (acts_alone it.setup.program it.setup.placement now (seen it held bytes) _
           is_at.shows.goes_on bound.is_alone (bound.steps _)) [
@@ -147,7 +147,7 @@ mod _ (it : Call) (now : State) where
                       is_ranked = omega only;
                       is_reached = inr (
                           rw bound.is_next.0 (elim copies.is_reached [
-                            | inl loop ↦ loop.1
+                            | inl lop ↦ lop.1
                             | inr reached ↦
                                 it.selected.falls now.position reached bound.falls
                                   λ table. cc only (table.0, kind)

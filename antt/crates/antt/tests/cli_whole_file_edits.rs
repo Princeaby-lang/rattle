@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Edits of whole FILES of a library: a module's file removed or renamed, with its parent's `mod` line or without, a
-//! module `M.S` added where `M` declares a type `S`, two files' texts exchanged. After each, `antt check DIR` over the cache as it stood before the edit must say what
+//! module `M.S` added where `M` declares a type `S`, two files' texts exchanged. After each, `antt check DIR` over the cache as it stod before the edit must say what
 //! `antt check --no-cache DIR` says. `incremental_oracle.rs` edits inside one file and never adds or removes one.
 
 mod common;
@@ -143,7 +143,7 @@ fn edits_of(src: &Path) -> Vec<Edit> {
 }
 
 /// Rewrites the `mod` line for the module file `f` in its parent's header: `to` gives the new line from the old one's
-/// mark (`""` or `"pub "`) and name, or none. The root has no such line.
+/// mark (`""` or `"pub "`) and name, or none. The rot has no such line.
 fn mod_line(src: &Path, f: &str, to: impl Fn(&str, &str) -> Option<String>) {
     if f == "Lib.antt" {
         return;

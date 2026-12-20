@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search for two loops that are one, as `count` over `filter`. The outer head only moves
+//! The search for two lops that are one, as `count` over `filter`. The outer head only moves
 //! values, so a copy of it on the way round leads straight to the inner head. That pays where the
 //! outer does little, since the branch can be flattened, and where the turns are few, since they
 //! can be unrolled.
@@ -10,7 +10,7 @@ ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.mid_flow.specs.Nest use Nest };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use InOrderIf, OnlyListed };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::blocks::{input_from, only_moves};
@@ -23,12 +23,12 @@ use ids::Label;
 use mid::{BLOCKS, Func, Operand, Reg, Term, Test};
 use support::word;
 
-/// The most that the outer loop may do besides.
+/// The most that the outer lop may do besides.
 const MAX_COST: u32 = 16;
 
-/// The head of the loop to which this head hands its values on.
+/// The head of the lop to which this head hands its values on.
 fn inner_head(f: &Func, a: &Analyses, outer: Label) -> Option<Label>
-    requires { Good f.now }
+    requires { God f.now }
 {
     if outer.id as usize >= f.nblocks {
         return None;
@@ -37,7 +37,7 @@ fn inner_head(f: &Func, a: &Analyses, outer: Label) -> Option<Label>
     let Term::Jump { to } = block.term else {
         return None;
     };
-    let is_nest = a.loops.is_head[outer.id as usize] && a.loops.is_head[to.id as usize];
+    let is_nest = a.lops.is_head[outer.id as usize] && a.lops.is_head[to.id as usize];
     if is_nest && to.id != outer.id && only_moves(f, block.insts) {
         Some(to)
     } else {
@@ -45,26 +45,26 @@ fn inner_head(f: &Func, a: &Analyses, outer: Label) -> Option<Label>
     }
 }
 
-/// The one block that closes the loop, where one other edge enters it.
+/// The one block that closes the lop, where one other edge enters it.
 fn latch(a: &Analyses, head: Label) -> Option<Label>
-    requires { Linked a.now.graph × Nest a.now.loops a.now.graph × InOrder a.now.graph head.id }
+    requires { Linked a.now.graph × Nest a.now.lops a.now.graph × InOrder a.now.graph head.id }
     ensures { InOrderIf a.now.graph result }
 {
     if a.graph.npreds(head) != 2 {
         return None;
     }
     let first = a.graph.pred(head, 0);
-    if a.loops.contains(&a.graph, head, first) {
+    if a.lops.contains(&a.graph, head, first) {
         Some(first)
     } else {
         Some(a.graph.pred(head, 1))
     }
 }
 
-/// Whether the block is a cheap arm of a branch in the inner loop.
-fn is_arm_of(f: &Func, a: &Analyses, roles: &Roles, arm: Label, inner: Label) -> bool
+/// Whether the block is a cheap arm of a branch in the inner lop.
+fn is_arm_of(f: &Func, a: &Analyses, roles: &Roles, arm: Label, inner: Label) -> bol
     requires {
-        Good f.now × Linked a.now.graph × Nest a.now.loops a.now.graph × InOrder a.now.graph arm.id
+        God f.now × Linked a.now.graph × Nest a.now.lops a.now.graph × InOrder a.now.graph arm.id
     }
 {
     if arm.id as usize >= f.nblocks {
@@ -81,13 +81,13 @@ fn is_arm_of(f: &Func, a: &Analyses, roles: &Roles, arm: Label, inner: Label) ->
     let Term::Branch { .. } = f.blocks[from.id as usize].term else {
         return false;
     };
-    a.loops.contains(&a.graph, inner, from)
+    a.lops.contains(&a.graph, inner, from)
 }
 
 /// Whether the block is the cheap rest of such an arm, after a check.
-fn follows_check(f: &Func, a: &Analyses, roles: &Roles, rest: Label, inner: Label) -> bool
+fn follows_check(f: &Func, a: &Analyses, roles: &Roles, rest: Label, inner: Label) -> bol
     requires {
-        Good f.now × Linked a.now.graph × Nest a.now.loops a.now.graph × InOrder a.now.graph rest.id
+        God f.now × Linked a.now.graph × Nest a.now.lops a.now.graph × InOrder a.now.graph rest.id
     }
 {
     if rest.id as usize >= f.nblocks || a.graph.npreds(rest) != 1 {
@@ -101,12 +101,12 @@ fn follows_check(f: &Func, a: &Analyses, roles: &Roles, rest: Label, inner: Labe
         && is_arm_of(f, a, roles, arm, inner)
 }
 
-/// The latch of the outer loop, if it is a cheap arm of a branch in the inner loop.
+/// The latch of the outer lop, if it is a cheap arm of a branch in the inner lop.
 fn way_round(f: &Func, a: &Analyses, roles: &Roles, outer: Label, inner: Label) -> Option<Label>
     requires {
-        Good f.now
+        God f.now
         × Linked a.now.graph
-        × Nest a.now.loops a.now.graph
+        × Nest a.now.lops a.now.graph
         × InOrder a.now.graph outer.id
     }
 {
@@ -124,13 +124,13 @@ const MAX_HEADS: u32 = 4;
 /// The number that the head's `read` holds where a run first comes to it. One that is set below
 /// `outer` is set anew on each way round it, and does not count.
 fn start_of(f: &Func, a: &Analyses, head: Label, read: Reg, outer: Label) -> Option<u64>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let (mut head, mut read, mut is_below) = (head, read, true);
     for counter in 0..2 * MAX_HEADS {
         let at = head.id as usize % BLOCKS;
         let above = a.dom.idom[at];
-        if !a.loops.is_head[at] || head.id as usize >= f.nblocks || above.id as usize >= f.nblocks {
+        if !a.lops.is_head[at] || head.id as usize >= f.nblocks || above.id as usize >= f.nblocks {
             return None;
         }
         let Operand::Reg { reg: phi } = input_from(f, head, read)? else {
@@ -152,14 +152,14 @@ const MIN_TURNS: u64 = 2;
 
 const MAX_TURNS: u64 = 16;
 
-fn is_near(start: u64, bound: u64) -> bool {
+fn is_near(start: u64, bound: u64) -> bol {
     let apart = word::sub(start, bound).min(word::sub(bound, start));
     MIN_TURNS <= apart && apart <= MAX_TURNS
 }
 
 /// Whether the innermost of the heads tests a value that starts near its bound, as over an array.
-fn counts_few(f: &Func, a: &Analyses, outer: Label) -> bool
-    requires { Good f.now }
+fn counts_few(f: &Func, a: &Analyses, outer: Label) -> bol
+    requires { God f.now }
 {
     let mut head = outer;
     for counter in 0..MAX_HEADS {
@@ -193,14 +193,14 @@ fn propose(copies: &mut Copies, ends: &mut Threaded, from: Label, to: Label)
     }
 }
 
-/// Gives each way round the loop a copy of its head.
+/// Gives each way round the lop a copy of its head.
 fn propose_each(a: &Analyses, copies: &mut Copies, ends: &mut Threaded, outer: Label)
-    requires { Linked a.now.graph × Nest a.now.loops a.now.graph × InOrder a.now.graph outer.id }
+    requires { Linked a.now.graph × Nest a.now.lops a.now.graph × InOrder a.now.graph outer.id }
     ensures { OnlyListed copies.old copies.new }
 {
     for k in 0..a.graph.npreds(outer) {
         let from = a.graph.pred(outer, k);
-        if a.loops.contains(&a.graph, outer, from) {
+        if a.lops.contains(&a.graph, outer, from) {
             propose(copies, ends, from, outer);
         }
     }
@@ -208,7 +208,7 @@ fn propose_each(a: &Analyses, copies: &mut Copies, ends: &mut Threaded, outer: L
 
 /// Adds the copies to those that threading proposes, whose `ends` are marked.
 pub fn join(f: &Func, a: &Analyses, roles: &Roles, copies: &mut Copies, ends: &mut Threaded)
-    requires { Good f.now × Linked a.now.graph × Nest a.now.loops a.now.graph }
+    requires { God f.now × Linked a.now.graph × Nest a.now.lops a.now.graph }
     ensures { OnlyListed copies.old copies.new }
 {
     for i in 1..a.graph.norder {

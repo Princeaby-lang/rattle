@@ -8,7 +8,7 @@ from RattleReference.Macros.Hygiene use unmarked
 from RattleReference.Names.Items use Id, Item, Visibility
 from RattleReference.Names.Outlines use Segment, is_just, lone, unqualified
 from RattleReference.Prelude use
-    Bool, List, Option, Result, String, Text, [], any, done, false, filter_map, invalid, is_empty,
+    Bol, List, Option, Result, String, Text, [], any, done, false, filter_map, invalid, is_empty,
     length, list_of, map, maybe_of, none, pure, require, some, spells, take, text, try_flat_map,
     try_map, unwrap_or, without, without_last, if◌then◌else◌, ◌&&◌, ◌++◌, ◌<◌, ◌==◌, ◌>>=◌, ◌>>◌,
     ◌∷◌
@@ -42,7 +42,7 @@ known_attributes = [ "derive", "allow", "deny", "deprecated", "doc", "expect", "
     "never_panics", "partial", "repr", "total", "unconfined", "unsafe", "form_in", "ref_form",
     "sized_form", "slice_form", "str_form", "tail_form", "tail_ref_form", "global_allocator" ]
 
-abbrev pub attributes_of : (in_core : Bool) → Ast Sort.attribute → Result (List (Text × Text))
+abbrev pub attributes_of : (in_core : Bol) → Ast Sort.attribute → Result (List (Text × Text))
 attributes_of in_core (Ast.attribute_named _ written value arguments) = do
   let name = unmarked written
   let known =
@@ -74,17 +74,17 @@ attributes_of in_core (Ast.attribute_named _ written value arguments) = do
 attributes_of _ Ast.malformed = pure []
 
 -- Whether an impl marks one of its parameters `#[may_dangle]`.
-abbrev pub may_dangle : Item → Bool
+abbrev pub may_dangle : Item → Bol
 may_dangle this = elim this.syntax [
   | Ast.impl_item generics _ _ _ _ _ _ ↦ any is_marked (list_of generics)
   | _ ↦ false
 ]
   where
-    is_mark : Ast Sort.attribute → Bool
+    is_mark : Ast Sort.attribute → Bol
     is_mark (Ast.attribute_named _ name _ _) = spells "may_dangle" (unmarked name)
     is_mark _ = false
 
-    is_marked : Ast Sort.generic → Bool
+    is_marked : Ast Sort.generic → Bol
     is_marked (Ast.lifetime_parameter attributes _ _) = any is_mark (list_of attributes)
     is_marked (Ast.type_parameter attributes _ _ _) = any is_mark (list_of attributes)
     is_marked (Ast.const_parameter attributes _ _ _) = any is_mark (list_of attributes)

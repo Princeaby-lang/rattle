@@ -156,7 +156,7 @@ impl El<'_, '_> {
     }
 
     /// The kernel has refused the declaration. If the fault is in a face, the refusal stands there.
-    pub fn look_for_the_fault_in_a_face(&mut self, sig: &Sig, kind: Kind, part: Vec<u8>) {
+    pub fn lok_for_the_fault_in_a_face(&mut self, sig: &Sig, kind: Kind, part: Vec<u8>) {
         let (params, wire) = (sig.sorts[0].params.cx, sig.wire);
         let faces = Vec::from_iter(sig.cons.iter().map(|it| it.faces_at.clone()));
         self.tell_later(move |el, made| {
@@ -236,7 +236,7 @@ impl El<'_, '_> {
         self.m.out().app(head, &[&params, indices].concat())
     }
 
-    /// `short`: it stands at a field of an earlier constructor, of whose arguments the λs around have bound too few.
+    /// `short`: it stands at a field of an earlier constructor, of whose arguments the λs around have bound to few.
     fn face_term(
         &mut self,
         of: &Of,
@@ -536,7 +536,7 @@ impl El<'_, '_> {
                         for &b in &self.tree[binders] {
                             let bound = names.len() as u32 + 1;
                             let Some(dom) = doms.get(names.len()) else {
-                                let found = ConstructorArity::InfinitaryFieldBindsTooMany {
+                                let found = ConstructorArity::InfinitaryFieldBindsToMany {
                                     constructor,
                                     nth_field,
                                     arguments,

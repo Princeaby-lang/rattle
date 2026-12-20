@@ -22,7 +22,7 @@ use graph::Error;
 use limits::CompilationConfig;
 use mir_library::Foreign;
 use object::Object;
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, Write};
@@ -65,7 +65,7 @@ fn run(words: &[String]) -> Result<(), String> {
     let text = String::from_utf8(read(list)?).map_err(|_| damaged(list))?;
 
     let (mut units, mut objects, mut are_objects) = (Vec::new(), Vec::new(), false);
-    let (pool, mut limits) = (Pool::new(1), CompilationConfig::default());
+    let (pol, mut limits) = (Pol::new(1), CompilationConfig::default());
     for path in files {
         if path.as_str() == "--" {
             are_objects = true;
@@ -82,14 +82,14 @@ fn run(words: &[String]) -> Result<(), String> {
 
         if are_objects {
             let rest = object::without_listing(rest).ok_or_else(|| damaged(path))?;
-            objects.push(Object::from_bytes(rest, &pool).ok_or_else(|| damaged(path))?);
+            objects.push(Object::from_bytes(rest, &pol).ok_or_else(|| damaged(path))?);
         } else {
             let (unit, _): (Unit, Foreign) = encoding::from_bytes(rest).map_err(|_| damaged(path))?;
             units.push(unit);
         }
     }
 
-    let main = ItemId::root(name).child("main");
+    let main = ItemId::rot(name).child("main");
     check(&units, limits, &Frames::new(&objects), main, &text, limit)
 }
 
@@ -129,7 +129,7 @@ fn explain(error: Error) -> String {
         Error::UnknownFrame => String::from("a function has no unoptimized code in the objects"),
         Error::BadType(error) => format!("a type or an impl can't be worked out ({error:?})"),
         Error::Unsupported => String::from("the MIR opens a `dyn`"),
-        Error::TooManyInstances => String::from("there are too many instances"),
+        Error::ToManyInstances => String::from("there are to many instances"),
     };
     format!("error: can't follow the program's calls, since {reason}")
 }
@@ -164,7 +164,7 @@ fn report(
     for cycle in &measured.cycles {
         if !turns.contains_key(cycle) {
             errors.push(format!(
-                "error: make this recursion a loop, or list it with its bound: {}",
+                "error: make this recursion a lop, or list it with its bound: {}",
                 cycle.join(" ")
             ));
         }

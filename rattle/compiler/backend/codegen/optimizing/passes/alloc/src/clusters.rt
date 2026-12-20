@@ -41,9 +41,9 @@ pub struct Cluster {
     pub last: u32,
     pub last_write: u32,
     /// Whether its first access reads.
-    pub loads: bool,
+    pub loads: bol,
     /// Whether its last write must reach the slot.
-    pub stores: bool,
+    pub stores: bol,
     /// The reads and writes of memory that the bundle would take without the cluster.
     pub accesses: u32,
     pub block: Label,
@@ -85,7 +85,7 @@ impl Clusters {
     }
 
     /// Whether the bundle is live after the instruction at this index. The walk asks in order.
-    fn is_live_after(&mut self, vs: &VRegs, b: VReg, index: u32) -> bool
+    fn is_live_after(&mut self, vs: &VRegs, b: VReg, index: u32) -> bol
         requires { Ranged vs.now × (b.id < vs.now.count) × (index < INDICES) }
     {
         let point = 2 * index + 2;
@@ -105,7 +105,7 @@ impl Clusters {
     }
 
     /// Starts a cluster, and returns its row. With the table full, the access uses the slot.
-    fn open(&mut self, b: VReg, index: u32, reads: bool) -> Option<usize>
+    fn open(&mut self, b: VReg, index: u32, reads: bol) -> Option<usize>
         requires { b.id < MAX_VREGS }
         ensures { IsRow result }
     {
@@ -125,7 +125,7 @@ impl Clusters {
     }
 
     /// The row of the cluster that an access at this index goes on, a new one if none is near.
-    fn row_for(&mut self, b: VReg, index: u32, reads: bool) -> Option<usize>
+    fn row_for(&mut self, b: VReg, index: u32, reads: bol) -> Option<usize>
         requires { b.id < MAX_VREGS }
         ensures { IsRow result }
     {
@@ -141,7 +141,7 @@ impl Clusters {
         self.open(b, index, reads)
     }
 
-    fn access(&mut self, vs: &VRegs, b: VReg, index: u32, reads: bool, writes: bool)
+    fn access(&mut self, vs: &VRegs, b: VReg, index: u32, reads: bol, writes: bol)
         requires { Ranged vs.now × (b.id < vs.now.count) × (index < INDICES) }
     {
         let Assignment::Slot { .. } = vs.assigned[b.id as usize] else {
@@ -164,7 +164,7 @@ impl Clusters {
         self.rows[row] = cluster;
     }
 
-    fn access_loc(&mut self, vs: &VRegs, loc: Loc, index: u32, writes: bool)
+    fn access_loc(&mut self, vs: &VRegs, loc: Loc, index: u32, writes: bol)
         requires { Ranged vs.now × (index < INDICES) }
     {
         if let Kind::Virtual { vreg } = vs.bundle_of(loc) {

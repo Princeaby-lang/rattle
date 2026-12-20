@@ -18,7 +18,7 @@ impl El<'_, '_> {
         .at(self.tree[d].name.at)
     }
 
-    pub fn may_be_a_pattern(&self, d: DeclId, in_a_block: bool) -> Res {
+    pub fn may_be_a_pattern(&self, d: DeclId, in_a_block: bol) -> Res {
         let it = self.tree[d].sealing;
         match it.pattern && (it.opaque || in_a_block) {
             true => Err(self.no_pattern(d, NoPattern::NoAbbrevByItself)),

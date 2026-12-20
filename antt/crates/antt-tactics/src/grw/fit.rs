@@ -4,7 +4,7 @@
 //! An entry at a place or a statement: what its arguments are, held to their types before anything is computed with them.
 
 use super::laws::{Kind, Law, Link, Relations, stages, written_binder};
-use crate::matcher::{Binds, HeldBack, LooksUp};
+use crate::matcher::{Binds, HeldBack, LoksUp};
 use crate::tc::Tc;
 use crate::written::{How, Written};
 use antt_values::{At, Binder, Cx, Level, Map, Name, Set, Tm, Val, View};
@@ -20,8 +20,8 @@ pub struct Call<'l> {
     typed: Map<Val, Val>,
     /// its `wanted` is raised if a fit at the recursive call that a fired clause has left was refused
     pub fired: HeldBack,
-    /// an instance was looked up in vain
-    pub missed: bool,
+    /// an instance was loked up in vain
+    pub missed: bol,
 }
 
 /// An instance of a listed law: its head with levels chosen, and a value for each argument.
@@ -35,8 +35,8 @@ pub struct Instance {
     /// The premises that are to be proved. Each has for its value a variable of `inner`, which `end` may name where that computes away.
     pub open: Vec<usize>,
     inner: Cx,
-    /// the instances that were looked up
-    looked_up: Vec<usize>,
+    /// the instances that were loked up
+    loked_up: Vec<usize>,
 }
 
 /// Why an entry that fits in shape does not apply.
@@ -65,15 +65,15 @@ pub struct Site<'w> {
     pub old: Val,
     pub ty: Val,
     /// it is the right side of what is wanted
-    pub back: bool,
+    pub back: bol,
     pub wanted: Wanted<'w>,
 }
 
-/// A rewriting of one part: the new part, and the proof that relates it to the old one.
+/// A rewriting of one part: the new part, and the prof that relates it to the old one.
 #[derive(Clone, Copy)]
 pub struct Step {
     pub new: Val,
-    pub proof: Tm,
+    pub prof: Tm,
     pub states: Val,
 }
 
@@ -81,7 +81,7 @@ pub struct Step {
 pub type Applied = (Instance, Vec<Tm>);
 
 /// Whether what is open in the value stands bare, applied, or under constructors and records. For any other value the call waits.
-fn is_open_in_sight(tc: &mut Tc, v: Val) -> bool {
+fn is_open_in_sight(tc: &mut Tc, v: Val) -> bol {
     let (mut todo, mut seen) = (vec![v], Set::default());
     while let Some(v) = todo.pop() {
         if !v.meta() || !seen.insert(v) {
@@ -100,7 +100,7 @@ fn is_open_in_sight(tc: &mut Tc, v: Val) -> bool {
 }
 
 /// Whether `v` has the type, and what is open in it is in sight. For what a step has built; what a match proposes goes through `holds`.
-pub fn is_of(tc: &mut Tc, cx: Cx, v: Val, ty: Val) -> bool {
+pub fn is_of(tc: &mut Tc, cx: Cx, v: Val, ty: Val) -> bol {
     is_open_in_sight(tc, v) && tc.is_of(cx, v, ty)
 }
 
@@ -125,15 +125,15 @@ impl Instance {
             end: ty,
             open: Vec::new(),
             inner: cx,
-            looked_up: Vec::new(),
+            loked_up: Vec::new(),
         }
     }
 
     fn leaves(&mut self, tc: &mut Tc, k: usize, dom: Val) -> Val {
-        let (inner, proof) = tc.m.assume(self.inner, dom);
+        let (inner, prof) = tc.m.assume(self.inner, dom);
         self.open.push(k);
         self.inner = inner;
-        proof
+        prof
     }
 
     fn takes(&mut self, tc: &mut Tc, (dom, pi): (Val, Val), v: Val) {
@@ -185,7 +185,7 @@ impl<'l> Notes<'l> {
     }
 
     /// The links of which just one end is noted, each with whether that is the right one. Until a part is rewritten, its other end is the same.
-    pub fn parts(&mut self) -> Vec<(Link, bool)> {
+    pub fn parts(&mut self) -> Vec<(Link, bol)> {
         let part = |&link: &Link| {
             let [left, right] = link.ends.map(|k| self.value(k).is_some());
             (left != right).then_some((link, right))
@@ -201,13 +201,13 @@ impl<'l> Notes<'l> {
     }
 
     /// Whether an argument has no note that is neither among these nor an instance.
-    pub fn lack_more_than(&self, these: &[usize]) -> bool {
+    pub fn lack_more_than(&self, these: &[usize]) -> bol {
         let aside = |k| these.contains(&k) || self.law.is_an_instance(k);
         (0..self.law.vars.len()).any(|k| !aside(k) && self.value(k).is_none())
     }
 
     /// Each argument and level is found, but for premises that are to be proved and the ends of links.
-    fn is_whole(&self) -> bool {
+    fn is_whole(&self) -> bol {
         let linked = |k| self.law.links.iter().any(|it| it.ends.contains(&k));
         let found = |k| self.law.is_proved(k) || linked(k) || self.value(k).is_some();
         (0..self.law.vars.len()).all(found) && self.b.has_each_of(&self.law.function.levels)
@@ -219,7 +219,7 @@ impl<'l> Notes<'l> {
         tc: &mut Tc,
         cx: Cx,
         mut pairs: Vec<(Val, Val)>,
-        types: bool,
+        types: bol,
     ) -> Option<Vec<(Val, Val)>> {
         let (mut more, mut fit) = (self.b.clone(), true);
         more.in_a_type = types;
@@ -233,7 +233,7 @@ impl<'l> Notes<'l> {
     }
 
     /// The type of the next note against its argument's, if the value tells one. None: all have been read.
-    fn next_type_fits(&mut self, tc: &mut Tc, cx: Cx) -> Option<bool> {
+    fn next_type_fits(&mut self, tc: &mut Tc, cx: Cx) -> Option<bol> {
         let &(key, v) = self.b.terms.get(self.read)?;
         self.read += 1;
         let var = self.law.vars.iter().find(|it| it.key == key)?;
@@ -277,7 +277,7 @@ impl<'l> Notes<'l> {
     }
 
     /// The levels that are noted, or that joins show; and whether these are all.
-    pub fn levels(&self, tc: &mut Tc, cx: Cx) -> (Vec<(u32, Level)>, bool) {
+    pub fn levels(&self, tc: &mut Tc, cx: Cx) -> (Vec<(u32, Level)>, bol) {
         let function = &self.law.function;
         let known = match self.b.has_each_of(&function.levels) {
             true => self.b.levels.clone(),
@@ -322,19 +322,19 @@ impl<'l> Call<'l> {
     }
 
     /// As [`is_of`], for what a match proposes: the parts of a value that has been held need no second check.
-    fn holds(&mut self, tc: &mut Tc, cx: Cx, v: Val, ty: Val) -> bool {
+    fn holds(&mut self, tc: &mut Tc, cx: Cx, v: Val, ty: Val) -> bol {
         is_open_in_sight(tc, v) && tc.held_in_turn(cx, (v, ty), &mut self.typed, true)
     }
 
     /// The first reading of pairs of a pattern and a value, and of the types of what it finds.
     fn fits(&self, tc: &mut Tc, cx: Cx, law: &'l Law, pairs: &[(Val, Val)]) -> Option<Notes<'l>> {
         let (mut notes, fired) = (Notes::of(law), Some(&self.fired));
-        let looks = LooksUp {
+        let loks = LoksUp {
             fired,
-            ..LooksUp::default()
+            ..LoksUp::default()
         };
         for &pair in pairs {
-            (looks.instance(tc, cx, law.pattern(), pair, &mut notes.b)).then_some(())?;
+            (loks.instance(tc, cx, law.pattern(), pair, &mut notes.b)).then_some(())?;
         }
         while let Some(fits) = notes.next_type_fits(tc, cx) {
             fits.then_some(())?;
@@ -343,7 +343,7 @@ impl<'l> Call<'l> {
     }
 
     /// A side of a rule or congruence at a place.
-    pub fn fits_at(&self, tc: &mut Tc, law: &'l Law, right: bool, at: &Site) -> Option<Notes<'l>> {
+    pub fn fits_at(&self, tc: &mut Tc, law: &'l Law, right: bol, at: &Site) -> Option<Notes<'l>> {
         let side = law.end.sides[usize::from(right)];
         self.fits(tc, at.cx, law, &[(side, at.old)])
     }
@@ -363,9 +363,9 @@ impl<'l> Call<'l> {
     pub fn seek(
         &self,
         tc: &mut Tc,
-        (notes, right): (&mut Notes, bool),
+        (notes, right): (&mut Notes, bol),
         at: &Site,
-        read: &mut bool,
+        read: &mut bol,
     ) -> Option<()> {
         let (cx, law) = (at.cx, notes.law);
         notes.by_types(tc, cx);
@@ -387,7 +387,7 @@ impl<'l> Call<'l> {
         tc: &mut Tc,
         cx: Cx,
         (law, mut notes): (usize, Notes),
-        at: Option<(&Site, bool)>,
+        at: Option<(&Site, bol)>,
     ) -> Result<Instance, Unfit> {
         notes.by_types(tc, cx);
         let values = Vec::from_iter((0..notes.law.vars.len()).map(|k| notes.value(k)));
@@ -404,7 +404,7 @@ impl<'l> Call<'l> {
         choices.find_map(serves).ok_or(Unfit::Untold)
     }
 
-    /// In their order, each value is held to its type, and each instance that is not found is looked up.
+    /// In their order, each value is held to its type, and each instance that is not found is loked up.
     fn held(
         &mut self,
         tc: &mut Tc,
@@ -429,8 +429,8 @@ impl<'l> Call<'l> {
                 Some(_) => return Err(Unfit::OfAnotherType(k)),
                 None if it.is_proved(k) => instance.leaves(tc, k, dom),
                 None if it.is_an_instance(k) => {
-                    instance.looked_up.push(k);
-                    self.look_up(tc, cx, dom).ok_or(Unfit::NotShown(k))?
+                    instance.loked_up.push(k);
+                    self.lok_up(tc, cx, dom).ok_or(Unfit::NotShown(k))?
                 }
                 None => return Err(Unfit::NotShown(k)),
             };
@@ -439,8 +439,8 @@ impl<'l> Call<'l> {
         Ok(instance)
     }
 
-    fn look_up(&mut self, tc: &mut Tc, cx: Cx, ty: Val) -> Option<Val> {
-        let found = tc.look_up(cx, ty);
+    fn lok_up(&mut self, tc: &mut Tc, cx: Cx, ty: Val) -> Option<Val> {
+        let found = tc.lok_up(cx, ty);
         self.missed |= found.is_none();
         found
     }
@@ -465,12 +465,12 @@ impl<'l> Call<'l> {
     }
 
     /// A side as the conclusion writes it.
-    pub fn side(&self, tc: &mut Tc, instance: &Instance, right: bool) -> Option<Val> {
+    pub fn side(&self, tc: &mut Tc, instance: &Instance, right: bol) -> Option<Val> {
         Some(self.relations.read(tc, instance.end)?.sides[usize::from(right)])
     }
 
     /// Whether the value is what stands at the place.
-    pub fn stands_at(&mut self, tc: &mut Tc, v: Val, at: &Site) -> bool {
+    pub fn stands_at(&mut self, tc: &mut Tc, v: Val, at: &Site) -> bol {
         self.holds(tc, at.cx, v, at.ty) && tc.m.conv(at.cx.depth as usize, at.ty, v, at.old)
     }
 
@@ -479,7 +479,7 @@ impl<'l> Call<'l> {
         &mut self,
         tc: &mut Tc,
         instance: &Instance,
-        (at, right): (&Site, bool),
+        (at, right): (&Site, bol),
     ) -> Option<()> {
         let (cx, depth) = (at.cx, at.cx.depth as usize);
         let end = self.relations.read(tc, instance.end)?;
@@ -520,7 +520,7 @@ impl<'l> Call<'l> {
                 let ty = beneath(tc, dom, by.bound)?;
                 (tc.m.conv_ty(inner.depth as usize, ty, step.states)).then_some(())?;
                 (
-                    abstracted(tc, names, step.proof),
+                    abstracted(tc, names, step.prof),
                     instance.leaves(tc, k, dom),
                 )
             } else if left == Some(k) {
@@ -530,7 +530,7 @@ impl<'l> Call<'l> {
             } else {
                 let value = match dom == was.types[k] {
                     true => had,
-                    false if was.looked_up.contains(&k) => self.look_up(tc, cx, dom)?,
+                    false if was.loked_up.contains(&k) => self.lok_up(tc, cx, dom)?,
                     false => Some(had).filter(|&v| self.holds(tc, cx, v, dom))?,
                 };
                 (tc.m.quote_at(cx, value, dom), value)
@@ -547,7 +547,7 @@ impl<'l> Call<'l> {
         Some((instance, args))
     }
 
-    /// A proof by the first listed reflexivity that serves, under the binders of the type.
+    /// A prof by the first listed reflexivity that serves, under the binders of the type.
     pub fn reflexivity(&mut self, tc: &mut Tc, mut cx: Cx, mut ty: Val) -> Option<Tm> {
         let mut names = Vec::new();
         while let Some((name, dom, pi)) = written_binder(tc, ty) {
@@ -564,7 +564,7 @@ impl<'l> Call<'l> {
                 (tc.m.conv_ty(cx.depth as usize, instance.end, ty)).then_some(instance)
             })?;
         let (instance, args) = instance.applied(tc, cx);
-        let proof = tc.app(instance.head, &args);
-        Some(abstracted(tc, &names, proof))
+        let prof = tc.app(instance.head, &args);
+        Some(abstracted(tc, &names, prof))
     }
 }

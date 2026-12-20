@@ -44,7 +44,7 @@
 -- ## Main definitions
 --
 -- * `Set.c_icc`: Closed-closed circular interval.
--- * `Set.c_ioo`: Open-open circular interval.
+-- * `Set.c_io`: Open-open circular interval.
 --
 -- ## References
 --
@@ -111,7 +111,7 @@ sbtwᵖ ⦃i⦄ a b c = i.sbtw a b c
 abbrev pub sbtw {ℓ} : {α : Type ℓ} ⦃i : SBtw α⦄ → α → α → α → Type 0
 sbtw a b c = El (sbtwᵖ a b c)
 
--- A circular preorder is the analog of a preorder where you can loop around. `≤` and `<` are
+-- A circular preorder is the analog of a preorder where you can lop around. `≤` and `<` are
 -- replaced by ternary relations `btw` and `sbtw`. `btw` is reflexive and cyclic. `sbtw` is
 -- transitive.
 pub record CircularPreorder {ℓ} (α : Type ℓ) : Type ℓ where
@@ -194,7 +194,7 @@ pub sbtw_trans_left {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃i : Circular
     → sbtw a d c
 sbtw_trans_left ⦃i⦄ {a} {b} {c} {d} h₁ h₂ = i.sbtw_trans_left' a b c d h₁ h₂
 
--- A circular partial order is the analog of a partial order where you can loop around. `≤` and
+-- A circular partial order is the analog of a partial order where you can lop around. `≤` and
 -- `<` are replaced by ternary relations `btw` and `sbtw`. `btw` is reflexive, cyclic and
 -- antisymmetric. `sbtw` is transitive.
 pub record CircularPartialOrder {ℓ} (α : Type ℓ) : Type ℓ where
@@ -236,7 +236,7 @@ pub btw_antisymm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃i : CircularPar
     → a ≡ b ∨₁ b ≡ c ∨₁ c ≡ a
 btw_antisymm ⦃i⦄ {a} {b} {c} h₁ h₂ = dec (i.btw_antisymm' a b c h₁ h₂)
 
--- A circular order is the analog of a linear order where you can loop around. `≤` and `<` are
+-- A circular order is the analog of a linear order where you can lop around. `≤` and `<` are
 -- replaced by ternary relations `btw` and `sbtw`. `btw` is reflexive, cyclic, antisymmetric and
 -- total. `sbtw` is transitive.
 pub record CircularOrder {ℓ} (α : Type ℓ) : Type ℓ where
@@ -413,17 +413,17 @@ pub mod Set where
     c_icc a b = set_of λ x. btwᵖ a x b
 
     -- Open-open circular interval
-    unfoldable pub c_ioo : α → (b : α) → Set α
-    c_ioo a b = set_of λ x. sbtwᵖ a x b
+    unfoldable pub c_io : α → (b : α) → Set α
+    c_io a b = set_of λ x. sbtwᵖ a x b
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : CircularPreorder α⦄ {a b x : α} where
     pub mem-c_icc : x ∈ c_icc a b ↔ btw a x b
     unfolding c_icc Unwrapᵖ ◌∈ᵖ◌
     mem-c_icc = Iff.rfl
 
-    pub mem-c_ioo : x ∈ c_ioo a b ↔ sbtw a x b
-    unfolding c_ioo Unwrapᵖ ◌∈ᵖ◌
-    mem-c_ioo = Iff.rfl
+    pub mem-c_io : x ∈ c_io a b ↔ sbtw a x b
+    unfolding c_io Unwrapᵖ ◌∈ᵖ◌
+    mem-c_io = Iff.rfl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : CircularOrder α⦄ where
     pub left_mem-c_icc : (a b : α) → a ∈ c_icc a b
@@ -434,25 +434,25 @@ pub mod Set where
     unfolding c_icc Unwrapᵖ ◌∈ᵖ◌
     right_mem-c_icc a b = btw_rfl_right {b = b}
 
-    pub compl-c_icc : {a b : α} → (c_icc a b) ᶜ ≡ c_ioo b a
+    pub compl-c_icc : {a b : α} → (c_icc a b) ᶜ ≡ c_io b a
     compl-c_icc = ext λ x.
         Iff.trans (mem-compl_iff _ x) (
-          Iff.trans (Iff.not mem-c_icc) (Iff.symm (Iff.trans mem-c_ioo (sbtw_iff_not-btw {α = α}))))
+          Iff.trans (Iff.not mem-c_icc) (Iff.symm (Iff.trans mem-c_io (sbtw_iff_not-btw {α = α}))))
 
-    pub compl-c_ioo : {a b : α} → (c_ioo a b) ᶜ ≡ c_icc b a
-    compl-c_ioo = ext λ x.
+    pub compl-c_io : {a b : α} → (c_io a b) ᶜ ≡ c_icc b a
+    compl-c_io = ext λ x.
         Iff.trans (mem-compl_iff _ x) (
-          Iff.trans (Iff.not mem-c_ioo) (Iff.symm (Iff.trans mem-c_icc (btw_iff_not-sbtw {α = α}))))
+          Iff.trans (Iff.not mem-c_io) (Iff.symm (Iff.trans mem-c_icc (btw_iff_not-sbtw {α = α}))))
 
 -- ### Circularizing instances
 
 pub mod Le where
-  -- The betweenness relation obtained from "looping around" `≤`.
+  -- The betweenness relation obtained from "loping around" `≤`.
   abbrev pub to_btw {ℓ} : (α : Type ℓ) ⦃leα : Le α⦄ → Btw α
   to_btw α = record { btw = λ a b c. a ≤ᵖ b ∧ᵖ b ≤ᵖ c ∨ᵖ b ≤ᵖ c ∧ᵖ c ≤ᵖ a ∨ᵖ c ≤ᵖ a ∧ᵖ a ≤ᵖ b }
 
 pub mod Lt where
-  -- The strict betweenness relation obtained from "looping around" `<`.
+  -- The strict betweenness relation obtained from "loping around" `<`.
   abbrev pub to_sbtw {ℓ} : (α : Type ℓ) ⦃ltα : Lt α⦄ → SBtw α
   to_sbtw α = record { sbtw = λ a b c. a <ᵖ b ∧ᵖ b <ᵖ c ∨ᵖ b <ᵖ c ∧ᵖ c <ᵖ a ∨ᵖ c <ᵖ a ∧ᵖ a <ᵖ b }
 
@@ -483,7 +483,7 @@ pub mod Preorder {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : Preorder α
       → El (a <ᵖ d ∧ᵖ d <ᵖ c ∨ᵖ d <ᵖ c ∧ᵖ c <ᵖ a ∨ᵖ c <ᵖ a ∧ᵖ a <ᵖ d)
   to_circular_preorder-sbtw_trans_left a _ _ _ = dec (by_order₀ (in_preorder a) (reify points) tt)
 
-  -- The circular preorder obtained from "looping around" a preorder.
+  -- The circular preorder obtained from "loping around" a preorder.
   abbrev pub to_circular_preorder : CircularPreorder α
   to_circular_preorder = record {
     to_btw = record { btw = λ a b c. a ≤ᵖ b ∧ᵖ b ≤ᵖ c ∨ᵖ b ≤ᵖ c ∧ᵖ c ≤ᵖ a ∨ᵖ c ≤ᵖ a ∧ᵖ a ≤ᵖ b };
@@ -526,7 +526,7 @@ pub mod PartialOrder {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : Partial
       e : {x y : α} → El (x ≤ᵖ y) → El (y ≤ᵖ x) → El (x ≡ᵖ y)
       e p q = in_eq (le_antisymm (dec p) (dec q))
 
-  -- The circular partial order obtained from "looping around" a partial order.
+  -- The circular partial order obtained from "loping around" a partial order.
   abbrev pub to_circular_partial_order : CircularPartialOrder α
   to_circular_partial_order = record {
     to_circular_preorder = Preorder.to_circular_preorder α;
@@ -554,7 +554,7 @@ pub mod LinearOrder {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃oα : LinearOr
       k : {x y z w : α} → x ≤ y → z ≤ w → El (x ≤ᵖ y ∧ᵖ z ≤ᵖ w)
       k p q = in_and p q
 
-  -- The circular order obtained from "looping around" a linear order.
+  -- The circular order obtained from "loping around" a linear order.
   abbrev pub to_circular_order : CircularOrder α
   to_circular_order = record {
     to_circular_partial_order = PartialOrder.to_circular_partial_order α;
@@ -606,4 +606,4 @@ pub from OrderDual use
     circular_order as OrderDual-circular_order
 
 -- ── rulesets
-pub ruleset simps = (Set.mem-c_ioo, Set.mem-c_icc)
+pub ruleset simps = (Set.mem-c_io, Set.mem-c_icc)

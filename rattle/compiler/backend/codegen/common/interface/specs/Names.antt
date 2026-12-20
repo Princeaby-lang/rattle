@@ -12,9 +12,9 @@ from Rattle.x64_refinement.specs.Instructions use
 from RattleFunction.Processor use Access, reads, updates, writes
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use all
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -36,7 +36,7 @@ stack_words [] = 0
 stack_words (on_stack index ∷ rest) = max (index + 1) (stack_words rest)
 stack_words (_ ∷ rest) = stack_words rest
 
-abbrev pub is_register : Register → Place → Bool
+abbrev pub is_register : Register → Place → Bol
 is_register r (in_register other) = eqb (register_number r) (register_number other)
 is_register _ _ = false
 
@@ -60,21 +60,21 @@ pub data Action : Type 0 where
   atomic : Atomic → (size : ℕ) → Action
   thread_offset barrier : Action
 
-abbrev pub is_jump : Action → Bool
+abbrev pub is_jump : Action → Bol
 is_jump (to_symbol _) = true
 is_jump to_descriptor = true
 is_jump to_pointer = true
 is_jump _ = false
 
 -- These go to a function of MIR, which may run out of stack as it starts.
-abbrev pub may_overflow : Action → Bool
+abbrev pub may_overflow : Action → Bol
 may_overflow (to_symbol (Symbol.Function _)) = true
 may_overflow to_descriptor = true
 may_overflow to_pointer = true
 may_overflow _ = false
 
 -- These end the process, whatever the registers hold.
-abbrev pub is_trap : Action → Bool
+abbrev pub is_trap : Action → Bol
 is_trap (to_symbol (Symbol.Runtime Runtime.Panic)) = true
 is_trap (to_symbol (Symbol.Runtime Runtime.Overflow)) = true
 is_trap _ = false
@@ -103,10 +103,10 @@ pub record Callee : Type 0 where
   pub action : Action
   pub parameters : List Place
   pub results : List Place
-  pub leaves : Bool  -- nothing in the caller's area is needed once the call starts
+  pub leaves : Bol  -- nothing in the caller's area is needed once the call starts
 
 -- Only a function of MIR may have the caller's area.
-abbrev pub gives_up : Callee → Bool
+abbrev pub gives_up : Callee → Bol
 gives_up callee = elim callee.action [ to_symbol (Symbol.Function _) ↦ callee.leaves | _ ↦ false ]
 
 pub record Names : Type 0 where
@@ -118,7 +118,7 @@ pub record Names : Type 0 where
 -- ## Names that a back end can meet
 
 -- No callee has to keep these.
-abbrev pub is_scratch : Register → Bool
+abbrev pub is_scratch : Register → Bol
 is_scratch Rbx = false
 is_scratch Rsp = false
 is_scratch Rbp = false
@@ -128,12 +128,12 @@ is_scratch R14 = false
 is_scratch R15 = false
 is_scratch _ = true
 
-abbrev pub can_pass : Place → Bool
+abbrev pub can_pass : Place → Bol
 can_pass (in_register Rax) = false
 can_pass (in_register r) = is_scratch r
 can_pass _ = true
 
-abbrev pub can_return : Place → Bool
+abbrev pub can_return : Place → Bol
 can_return (in_register r) = is_scratch r
 can_return (in_xmm _) = true
 can_return (on_stack _) = false

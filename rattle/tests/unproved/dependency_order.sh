@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Checks that the order in which a crate names its dependencies changes no byte, in a session too.
+# Checks that the order in which a crate names its dependencies changes no byte, in a session to.
 set -euo pipefail
 
 rattle=$(realpath -s "$RATTLE")

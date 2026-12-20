@@ -7,30 +7,30 @@ mod Printing {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.crate.contracts {𝓁} use str-print_float-scaled-FIVES-value
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Numbers.Floats.Fewest use
+from Rattle.core.crate.profs.Numbers.Floats.Fewest use
     found_after, found_before, found_here, unit_pos
-from Rattle.core.crate.proofs.Numbers.Floats.Scaled use
+from Rattle.core.crate.profs.Numbers.Floats.Scaled use
     estimate_is, estimated, is_scaled, least_is, most_is, of_fraction, some_whole, whole_fits
-from Rattle.core.crate.proofs.Numbers.Floats.Tens use ten_to_pos, tens_are, tens_eq
+from Rattle.core.crate.profs.Numbers.Floats.Tens use ten_to_pos, tens_are, tens_eq
 from Rattle.core.specs.Numbers.FloatDigits use halfway_below, scale, shortest, unit
 from Rattle.core.specs.Numbers.FloatSteps use IsScaled
 from Rattle.core.specs.Numbers.Limbs use limb_weight
 from Rattle.core.specs.Traits.Cmp use nat_cmp
-from RattleSep.Proofs.Ieee.Numbers use pow-add, pow_mono, pow_pos
+from RattleSep.Profs.Ieee.Numbers use pow-add, pow_mono, pow_pos
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
 from native.Nat use
     div-add-mod', div-mul-le_self, le-mul_of_pos_right, mod-eq_of_lt, mul-le-mul_right,
     mul-lt-mul_of_pos_right, mul-pos
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- The fewest digits
 
-of_zero : (is_narrow : Bool) (twos : ℕ) → (0, 309) ≡ shortest 0 is_narrow twos
+of_zero : (is_narrow : Bol) (twos : ℕ) → (0, 309) ≡ shortest 0 is_narrow twos
 unfolding shortest
 of_zero _ _ = refl
 
@@ -112,7 +112,7 @@ str-print_float-of_fields-returns it = grind (of_zero false it.args.lift)
 
 -- ---- Exact ways
 
-abbrev are_fives : (from : ℕ) → List ℕ → Bool
+abbrev are_fives : (from : ℕ) → List ℕ → Bol
 are_fives _ [] = true
 are_fives from (x ∷ rest) = eqb x (5 ^ from) && are_fives (suc from) rest
 
@@ -233,7 +233,7 @@ str-print_float-scaled-by_table-by_comparison-then-fraction-down-requires it =
     let small : it.whole.result * 2 ^ it.down.result < 2 ^ 128 = omega only (found.from, it.product.range) in
     let fraction = rw (mod-eq_of_lt small) at it.fraction.is in
     let one : 1 * 2 ^ it.down.result < 2 ^ 128 = omega only found.two in
-    let room = rw (mod-eq_of_lt one) at it.if-fraction-down.is in
+    let rom = rw (mod-eq_of_lt one) at it.if-fraction-down.is in
     let above = found.above (omega only (fraction, it.if-fraction-eq0.is)) in
     let under = found.under (it.whole.result + 2) (omega only (found.below, found.two)) in
     (it.requires.0, it.requires.2.bounds.0, it.requires.2.bounds.1, omega only above, omega only under)
@@ -249,9 +249,9 @@ str-print_float-scaled-by_table-returns it =
     let small : it.whole.result * 2 ^ it.down.result < 2 ^ 128 = omega only (found.from, it.product.range) in
     let fraction = rw (mod-eq_of_lt small) at it.fraction.is in
     let one : 1 * 2 ^ it.down.result < 2 ^ 128 = omega only found.two in
-    let room = rw (mod-eq_of_lt one) at it.if-fraction-down.is in
+    let rom = rw (mod-eq_of_lt one) at it.if-fraction-down.is in
     let above = found.above (omega only (fraction, it.if-fraction-eq0.is)) in
-    let under = found.under (it.whole.result + 1) (omega only (fraction, found.from, room)) in
+    let under = found.under (it.whole.result + 1) (omega only (fraction, found.from, rom)) in
     is_scaled _ _ _ it.whole.result false found.at_least (omega only under) (grind_qf only above)
 
 -- ---- The ends
@@ -279,9 +279,9 @@ str-print_float-ends-returns-clause-most it =
 
 -- ---- By comparison
 
-room : (2 ^ 64 + 1) * unit < limb_weight 74
+rom : (2 ^ 64 + 1) * unit < limb_weight 74
 unfolding limb_weight
-room = omega only
+rom = omega only
 
 canceled : (word tens twos common : ℕ)
     → common ≤ tens
@@ -306,13 +306,13 @@ pub str-print_float-scaled-by_comparison-of_word-number-requires :
     needs.str-print_float-scaled-by_comparison-of_word-number-requires-goal
 str-print_float-scaled-by_comparison-of_word-number-requires it =
     (omega only it.requires.1,
-      omega only (room, it.requires.4, mul-le-mul_right {m = it.args.near} {n = 2 ^ 64} unit (omega only it.ranges.near),
+      omega only (rom, it.requires.4, mul-le-mul_right {m = it.args.near} {n = 2 ^ 64} unit (omega only it.ranges.near),
         no_larger it.args.quarters it.args.place it.args.twos it.if-place-lt309.common grind_qf))
 
 pub str-print_float-scaled-by_comparison-of_word-whole-requires :
     needs.str-print_float-scaled-by_comparison-of_word-whole-requires-goal
 str-print_float-scaled-by_comparison-of_word-whole-requires it =
-    (omega only, omega only (room, it.ranges.near, no_larger it.args.near 309 1076 it.if-place-lt309.common grind_qf))
+    (omega only, omega only (rom, it.ranges.near, no_larger it.args.near 309 1076 it.if-place-lt309.common grind_qf))
 
 pub str-print_float-scaled-by_comparison-returns :
     needs.str-print_float-scaled-by_comparison-returns-goal

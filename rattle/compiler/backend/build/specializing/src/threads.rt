@@ -20,7 +20,7 @@ use crate::worker::{Made, Worker};
 use base::ItemId;
 use codegen::{BuildError, Refusal};
 use evidence::{Claim, Proved};
-use pool::Pool;
+use pol::Pol;
 use specializer::{Library, Queue, take_tasks};
 
 #[derive(Drop)]
@@ -51,20 +51,20 @@ type Outcome<'l, 's, 'a> = Proved<Portion<'l, 's, 'a>, IsSound>;
 pub(crate) fn work<level l>(
     library: &Library<'_, '_>,
     scope: &Scope,
-    roots: &[ItemId],
-    pool: &Pool,
+    rots: &[ItemId],
+    pol: &Pol,
 ) -> Result<Work, BuildError>
 where
     l >= 1,
     logic l
     ensures { IfOk result (IsWorkedOut library.now) }
 {
-    let claims = Claims::new(pool.threads());
-    let roots = claims.reach_all(roots);
-    let queue = Queue::new(roots.clone(), pool.threads());
+    let claims = Claims::new(pol.threads());
+    let rots = claims.reach_all(rots);
+    let queue = Queue::new(rots.clone(), pol.threads());
 
-    let mut all = no_work(library, roots);
-    add_portions(library, scope, &claims, &queue, pool, &mut all)?;
+    let mut all = no_work(library, rots);
+    add_portions(library, scope, &claims, &queue, pol, &mut all)?;
     Ok(all)
 }
 
@@ -73,7 +73,7 @@ fn add_portions<level l>(
     scope: &Scope,
     claims: &Claims,
     queue: &Queue<ItemId>,
-    pool: &Pool,
+    pol: &Pol,
     all: &mut Work,
 ) -> Result<(), BuildError>
 where
@@ -82,8 +82,8 @@ where
     requires { IsWorkedOut library.now all.old }
     ensures { IsWorkedOut library.now all.new }
 {
-    let threads = vec![(); pool.threads()];
-    let outcomes = pool.map(
+    let threads = vec![(); pol.threads()];
+    let outcomes = pol.map(
         &threads,
         |_thread: &()|
             ensures { IfOk result λ it. it.value.library.now ≡ library.now }
@@ -107,7 +107,7 @@ fn portion<'l, 's, 'a>(
     let walker = Walker::new(scope.crate_id, &*library, scope.policy, &scope.offers);
     let mut reach = Reach::new(walker, library, scope, claims);
     take_tasks(&mut reach, first, queue);
-    if let Some(name) = &reach.walker.too_large {
+    if let Some(name) = &reach.walker.to_large {
         return Err(BuildError::Refused(name.clone(), Refusal::LargeCode));
     }
 
@@ -147,7 +147,7 @@ fn finish(walker: Walker<'_>, reached: Vec<ItemId>) -> Work
     }
 }
 
-fn no_work<level l>(library: &Library<'_, '_>, roots: Vec<ItemId>) -> Work
+fn no_work<level l>(library: &Library<'_, '_>, rots: Vec<ItemId>) -> Work
 where
     l >= 1,
     logic l
@@ -158,7 +158,7 @@ where
         declarations: Vec::new(),
         made: Vec::new(),
         called: Vec::new(),
-        reached: roots,
+        reached: rots,
     }
 }
 

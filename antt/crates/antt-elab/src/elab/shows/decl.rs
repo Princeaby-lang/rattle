@@ -51,7 +51,7 @@ impl<'a> Elab<'a> {
             R::Sort(s) => (self.data_read(s.data)).map(|d| &*d.sorts[s.sort as usize].name),
             R::Con(c) => (self.data_read(c.data)).map(|d| &*d.cons[c.con as usize].name),
             R::Record(r) => self.record_read(r).map(|record| &*record.name),
-            // (of a row that waits the kernel has nothing yet; the look at it was a miss, so the run in hand counts for nothing: `Table::get`)
+            // (of a row that waits the kernel has nothing yet; the lok at it was a miss, so the run in hand counts for nothing: `Table::get`)
             R::Set | R::Tactic(_) | R::Unadmitted | R::Waiting(_) => None,
         }
     }

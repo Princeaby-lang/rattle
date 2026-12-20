@@ -14,7 +14,7 @@ use specializer::{Declared, Defined, Hint, Library, Policy, Session, Shelf};
 /// Each generic item has one parameter.
 #[derive(Drop)]
 pub struct Program {
-    functions: Vec<(ItemId, PackedFunction, bool)>,
+    functions: Vec<(ItemId, PackedFunction, bol)>,
     declarations: Vec<(ItemId, PackedDeclaration)>,
 }
 
@@ -29,10 +29,10 @@ pub enum Step {
 }
 
 pub fn id(name: &str, index: u64) -> ItemId {
-    ItemId::root(name).child(&format!("{}", index))
+    ItemId::rot(name).child(&format!("{}", index))
 }
 
-fn generics(is_generic: bool, terms: &TermBuf) -> Generics<'_> {
+fn generics(is_generic: bol, terms: &TermBuf) -> Generics<'_> {
     Generics {
         parameter_count: is_generic as u32,
         terms: terms.as_list(),
@@ -130,7 +130,7 @@ impl Program {
             generics: generics(is_generic, &terms),
             parameters: List::new(&[Ty::NonNull]),
             result: Ty::Unit,
-            variables: List::new(&[Ty::Unit, Ty::NonNull, Ty::Bool]),
+            variables: List::new(&[Ty::Unit, Ty::NonNull, Ty::Bol]),
             entry: Entry::Start,
             body: body.as_body(),
         });
@@ -138,13 +138,13 @@ impl Program {
     }
 
     /// It takes nothing and gives this answer. It alone may be inlined.
-    pub fn guard(&mut self, holds: bool) {
+    pub fn guard(&mut self, holds: bol) {
         let (terms, mut body) = (TermBuf::new(), BodyBuf::new());
-        body.push(&Statement::Return(Constant(Ty::Bool, holds as u64)));
+        body.push(&Statement::Return(Constant(Ty::Bol, holds as u64)));
         let function = PackedFunction::new(&Function {
             generics: generics(true, &terms),
             parameters: List::empty(),
-            result: Ty::Bool,
+            result: Ty::Bol,
             variables: List::empty(),
             entry: Entry::Start,
             body: body.as_body(),
@@ -241,7 +241,7 @@ fn bought_from<'s, 'a>(shelf: &'s Shelf<'a>, fuel: u32) -> usize {
 }
 
 fn bought_in<'a>(library: &'a Library<'a, 'a>, fuel: u32) -> usize {
-    let mut session = Session::new(ItemId::root("app"), library, Policy::with_exposed(fuel));
+    let mut session = Session::new(ItemId::rot("app"), library, Policy::with_exposed(fuel));
     assert!(is_written(&mut session));
     let mut count = 0usize;
     while session.next_exposed().is_some() {
@@ -250,6 +250,6 @@ fn bought_in<'a>(library: &'a Library<'a, 'a>, fuel: u32) -> usize {
     count
 }
 
-fn is_written(session: &mut Session<'_>) -> bool {
+fn is_written(session: &mut Session<'_>) -> bol {
     session.function(id("main", 0)).is_ok()
 }

@@ -10,13 +10,13 @@ from Rattle.flat.specs.Cells use
     JoinsCells, MayPeek, ReadsCells, ReadsPart, ReadsVector, SplitsCells, Works, WritesCells,
     WritesVector, cells_of, is_for, layout_of, vectors_of
 from Rattle.flat.specs.Internal.Promoting use
-    IsAccess, IsAgain, IsDoing, IsDue, IsEnding, IsFramed, IsLoose, IsSeen, IsTable, Job, Locates,
+    IsAccess, IsAgain, IsDoing, IsDue, IsEnding, IsFramed, IsLose, IsSeen, IsTable, Job, Locates,
     Matches, table_of
 from Rattle.flat.specs.Internal.Shape use has_label
 use Rattle.flat.specs.Lemmas.Promoting.Again
 from Rattle.flat.specs.Lemmas.Promoting.Again use gives_between
 use Rattle.flat.specs.Lemmas.Promoting.Arms
-from Rattle.flat.specs.Lemmas.Promoting.Choosing use offsets_agree
+from Rattle.flat.specs.Lemmas.Promoting.Chosing use offsets_agree
 from Rattle.flat.specs.Lemmas.Readers.Cells.Layout use as_vectors, as_words, has_vector
 from Rattle.flat.specs.Lemmas.Readers.Cells.Working use scene, works_quietly, works_then
 from Rattle.flat.specs.Lemmas.Tables.Building use adds_plain
@@ -31,7 +31,7 @@ from Rattle.flat_ir.specs.Lemmas.Positions use op_found
 from Rattle.flat_ir.specs.Operators use is_wide, is_width
 from Rattle.flat_ir.specs.Program use Placement, Program, is_valid, nothing, op_at, third
 from Rattle.flat_ir.specs.Words use Word, low_part, unknown
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.flat_rules.specs.Cells use Cells, ReadsIn, ReadsVectorIn, WritesVectorIn, loaded
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_rules.specs.Lemmas.Bytes use
@@ -45,12 +45,12 @@ from Rattle.flat_rules.specs.Rebuilt use
     if_so, is_unframed, keeps_index, loads, missing, reads_cells, reads_vector, skips, stores,
     taken_from, writes_cells, writes_vector
 from Rattle.flat_stages.specs.Building use IsMore, result_of, the_value_as
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, ◌>>=◌
 from RattleLists.Elements use all_pass, at_below, passes_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -66,7 +66,7 @@ pub is_load : {kind : Kind}
 is_load (inl load) _ = load
 is_load (inr store) other = absurd (other store)
 
-abbrev is_inside : Cells → Op → Bool
+abbrev is_inside : Cells → Op → Bol
 is_inside cells op = elim op.kind [ Kind.Nothing ↦ true | _ ↦ is_for cells op ]
 
 all_inside : (cells : Cells) (ops : List Op)
@@ -82,13 +82,13 @@ all_inside cells ops each =
 
 names_none : (cells : Cells) (op : Op) → is_inside cells op ≡ true → has_label op.kind ≡ false
 names_none _ record { kind = Kind.Label; .. } never = absurd (cc only never)
-names_none _ record { kind = Kind.Loop; .. } never = absurd (cc only never)
-names_none _ record { kind = Kind.EndLoop; .. } never = absurd (cc only never)
+names_none _ record { kind = Kind.Lop; .. } never = absurd (cc only never)
+names_none _ record { kind = Kind.EndLop; .. } never = absurd (cc only never)
 names_none _ record { kind = Kind.Jump; .. } never = absurd (cc only never)
 names_none _ record { kind = Kind.Branch; .. } never = absurd (cc only never)
 names_none _ _ _ = refl
 
-low_bytes_stay : (width : ℕ) (is_signed : Bool) (bytes found : Word)
+low_bytes_stay : (width : ℕ) (is_signed : Bol) (bytes found : Word)
     → IsMore (loaded width is_signed bytes) found
     → IsMore (low_part width bytes unknown) (low_part width found unknown)
 low_bytes_stay width is_signed bytes found more =
@@ -132,9 +132,9 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
       → IsTable p old object it
       → it.first ≡ missing
       → job.choice.cells object ≡ none
-  has_no_table object it is_table loose =
+  has_no_table object it is_table lose =
       let absent : table_of job.accesses job.old.objects object ≡ none =
-        rw (← doing.accesses, ← doing.objects) (is_table ∙ rw loose refl) in
+        rw (← doing.accesses, ← doing.objects) (is_table ∙ rw lose refl) in
       job.cells object ∙ rw absent refl
 
   -- Only the object's own variables are set.
@@ -172,8 +172,8 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
   mod _ (is_frame : op.kind ≡ Kind.Frame) (it : Table) (is_table : IsTable p old op.c it) where
     never_matters : ¬ (it.first ≡ missing) → ¬ (Matters job.old job.choice position)
     never_matters _ (inl first) = omega only (first, due.is_inside.0)
-    never_matters promoted (inr (_, loose)) =
-        loose (layout_of it) (is_frame, (has_table op.c it is_table promoted).1)
+    never_matters promoted (inr (_, lose)) =
+        lose (layout_of it) (is_frame, (has_table op.c it is_table promoted).1)
 
     again_left_out :
         new ≡ old
@@ -222,7 +222,7 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
         → it.first ≡ missing
         → new ≡ old
         → Goal
-    again_unused seen (found, unused) loose same =
+    again_unused seen (found, unused) lose same =
         again_left_out same
           (elim [
             | inl first ↦ omega only (first, due.is_inside.0)
@@ -233,20 +233,20 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
                       rw (doing.accesses, job.is_choice.all_objects)
                         (job.is_shaped.frames_exist position is_frame)))))
           ])
-          (inr (has_no_table op.c it is_table loose))
+          (inr (has_no_table op.c it is_table lose))
 
     pub again_framed :
         it.first ≡ missing
         → (result ≡ count old) × Pushes old new [ op ] × (new ≡ record old { ops = new.ops })
         → Goal
-    again_framed loose (last, pushes, keeps) =
+    again_framed lose (last, pushes, keeps) =
         let unread : (op.a ≡ 0) × (op.b ≡ 0) = grind_qf only (rw is_frame at is_fine) in
         let any = Again.any_stays job p.values old new position result due in
         let same : Arms.copy job p.values old new position result due ≡ op =
           rw (is_frame, unread.0, unread.1, any) refl in
         Arms.again_push job p.values old new position result due (rw is_frame refl,
             record { a = inl unread.0; b = inl unread.1; c = inl (rw is_frame refl) })
-          (λ _. has_no_table op.c it is_table loose)
+          (λ _. has_no_table op.c it is_table lose)
           (last, subst (λ own. Pushes old new [ own ]) (sym same) pushes, keeps)
 
   -- ## Accesses
@@ -301,7 +301,7 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
       is_frame : op_at job.old op.a ≡ frame
       is_frame = sym (rw doing.source at found)
 
-      mod _ (loose : IsLoose p frame) where
+      mod _ (lose : IsLose p frame) where
         pub matter : Arms.AllMatter job p.values old new position result due
         matter =
             let (b, c) = Arms.others_matter job p.values old new position result due unframed in
@@ -313,10 +313,10 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
                     let (seen, is_seen) = at_below p.accesses frame.c (
                       rw (doing.accesses, job.is_choice.all_objects, ← is_frame)
                         (job.is_shaped.frames_exist op.a (rw is_frame kind))) in
-                    let absent = loose kind seen is_seen in
+                    let absent = lose kind seen is_seen in
                     let nothing_there : table_of job.accesses job.old.objects frame.c ≡ none =
                       rw (← doing.accesses, is_seen, absent)
-                        (no_room (get_elem? job.old.objects frame.c)) in
+                        (no_rom (get_elem? job.old.objects frame.c)) in
                     let no_cells : job.choice.cells frame.c ≡ none =
                       job.cells frame.c ∙ rw nothing_there refl in
                     absurd (cc only (is_cells, no_cells))
@@ -328,14 +328,14 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
             nowhere : Option Table
             nowhere = none
 
-            no_room : (found : Option Room) → (found >>= λ _. nowhere) ≡ nowhere
-            no_room none = refl
-            no_room (some _) = refl
+            no_rom : (found : Option Rom) → (found >>= λ _. nowhere) ≡ nowhere
+            no_rom none = refl
+            no_rom (some _) = refl
 
-      mod _ (loose : IsLoose p frame) (middle : Builder) (at : Address)
+      mod _ (lose : IsLose p frame) (middle : Builder) (at : Address)
           (locates : Locates old middle op x y at) where
         all_matter : Arms.AllMatter job p.values old new position result due
-        all_matter = matter loose
+        all_matter = matter lose
 
         located :
             Finds old middle
@@ -500,11 +500,11 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
       is_first absent =
           let (listed, (kind, seen, is_seen, promoted)) = framed in
           let same = is_frame frame listed in
-          let (room, has_room) =
+          let (rom, has_rom) =
             at_below old.objects frame.c
               (rw doing.objects (rw same at (job.is_shaped.frames_exist op.a (rw same kind)))) in
           let there : not (eqb seen.first missing) ≡ true = grind_qf only promoted in
-          cc only (rw (is_seen, has_room, there, absent) at is_table)
+          cc only (rw (is_seen, has_rom, there, absent) at is_table)
 
       pub has_cells : HasCells old it
       has_cells = record {
@@ -527,14 +527,14 @@ mod _ (job : Job) (p : Promoter) (old new : Builder) (position result : ℕ)
                 cc only (kind,
                   rw (first, op_found job.old 0 _ job.is_shaped.starts_with_any) at
                     (ap (λ (own : Op). own.kind) same)))
-            | inl (inr (_, loose)) ↦ absurd (loose (layout_of it) (rw same (kind, is_cells)))
+            | inl (inr (_, lose)) ↦ absurd (lose (layout_of it) (rw same (kind, is_cells)))
             | inr (_, cells, wide_offset, inside, matches) ↦
                 let equal : cells ≡ layout_of it =
                   some-injective _ _ (sym (rw same at inside.is_promoted.1) ∙ is_cells) in
-                let room = rw equal at inside.is_inside in
+                let rom = rw equal at inside.is_inside in
                 let agrees : offset ≡ wide_offset =
                   offsets_agree frame.d op.d wide_offset small (rw same at inside.is_at)
-                    (omega only (room, few.0)) in
+                    (omega only (rom, few.0)) in
                 (is_cells, rw (agrees, ← equal) inside, few,
                   rw agrees (subst (λ own. Matches own wide_offset op) equal matches))
           ]

@@ -3,7 +3,7 @@
 
 -- The result of merge_rows: the rows that it found and what it wrote make one merge.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.ids.types use Class
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -12,10 +12,10 @@ from Rattle.mid.specs.Shape use Below, Word, addr_regs, operand_regs
 from Rattle.mid.specs.TheConstants use REGS
 from Rattle.mid.types use Addr, Func, Inst, Operand
 from Rattle.simplify.specs.Bounds.Marks use row_at, with_row
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreCases use Frame-fresh, row_last, row_other
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use
-    Below-left, Below-right, Good-nop, Good-shift, Traced-fit
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use
+    Below-left, Below-right, God-nop, God-shift, Traced-fit
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreTables use row_of
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreWalk use upper
 from Rattle.simplify.specs.Merging use
@@ -27,7 +27,7 @@ from Rattle.simplify_theory.specs.Uses use output
 from RattleIntegers.Integer use ◌+ℤ◌
 from RattleLemmas.Widths use FitsSigned, bits, bytes, to_ℤ, w32, w64
 from native.List use length
-from std.Bool use true, true≢false
+from std.Bol use true, true≢false
 from std.List use ◌++◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -35,7 +35,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub record Found (f : Func) (t : Tables) (last row : ℕ) (w : Width) (ad ad₂ : Addr)
     (s s₂ word : Operand) (shift : ℕ) : Type 0 where
-  pub good : Good f
+  pub god : God f
   pub writers : Writers f t
   pub apart : last < row
   pub near : row < f.ninsts
@@ -43,7 +43,7 @@ pub record Found (f : Func) (t : Tables) (last row : ℕ) (w : Width) (ad ad₂ 
   pub low : row_at f last ≡ Inst.Store w ad s
   pub high : row_at f row ≡ Inst.Store w ad₂ s₂
   pub narrow : ¬ (w ≡ Width.W64)
-  pub room : f.nregs < REGS
+  pub rom : f.nregs < REGS
   pub same_base : ad₂.base ≡ ad.base
   pub same_index : ad₂.index ≡ ad.index
   pub next : ad₂.disp ≡ ad.disp +ℤ to_ℤ w64 (bytes (width w))
@@ -58,10 +58,10 @@ mod _ (roles : Roles) (f f₁ g : Func) (t t₁ : Tables) (last row : ℕ) (w : 
   near_last = omega (F.apart, F.near)
 
   long : row < length f.insts
-  long = omega (F.near, F.good.0.ninsts, F.good.0.insts)
+  long = omega (F.near, F.god.0.ninsts, F.god.0.insts)
 
   b_all : Below f.nregs (addr_regs ad ++ operand_regs s)
-  b_all = (rw F.low at (F.good.1.rows last near_last)).1
+  b_all = (rw F.low at (F.god.1.rows last near_last)).1
 
   b_addr : Below f.nregs (addr_regs ad)
   b_addr = Below-left f.nregs (addr_regs ad) (operand_regs s) b_all
@@ -70,13 +70,13 @@ mod _ (roles : Roles) (f f₁ g : Func) (t t₁ : Tables) (last row : ℕ) (w : 
   b_s = Below-right f.nregs (addr_regs ad) (operand_regs s) b_all
 
   words_last : Word s × FitsSigned w32 ad.disp
-  words_last = rw F.low at (F.good.1.words.insts last near_last)
+  words_last = rw F.low at (F.god.1.words.insts last near_last)
 
   words_row : Word s₂ × FitsSigned w32 ad₂.disp
-  words_row = rw F.high at (F.good.1.words.insts row F.near)
+  words_row = rw F.high at (F.god.1.words.insts row F.near)
 
   on_word : Below f.nregs (operand_regs word) × Word word
-  on_word = Traced-fit f t (bits (width w)) F.good F.writers F.low_part b_s words_last.0
+  on_word = Traced-fit f t (bits (width w)) F.god F.writers F.low_part b_s words_last.0
 
   pair : Pair f t last row w ad ad₂ s s₂ word shift
   pair = record {
@@ -117,7 +117,7 @@ mod _ (roles : Roles) (f f₁ g : Func) (t t₁ : Tables) (last row : ℕ) (w : 
   no_shift : shift ≡ 0 → OneMerge f g₀ t t last row true
   no_shift z₀ = (λ z. absurd (true≢false z),
       λ z. (last, w, ad, ad₂, s, s₂, word, shift, omega, pair, inl (z₀, refl),
-        Good-nop roles f last row (twice_of w) ad word F.good near_last F.near b_addr on_word.0
+        God-nop roles f last row (twice_of w) ad word F.god near_last F.near b_addr on_word.0
           on_word.1 words_last.1,
         kept_writer g₀ (row_other f f (Frame-same f) refl last row Inst.Nop st₀ F.apart long) refl,
         λ x at near e. inl (near, e)))
@@ -139,7 +139,7 @@ mod _ (roles : Roles) (f f₁ g : Func) (t t₁ : Tables) (last row : ℕ) (w : 
       → OneMerge f g₁ t t₁ last row true
   with_shift z₀ at_new others small = (λ z. absurd (true≢false z),
       λ z. (last, w, ad, ad₂, s, s₂, word, shift, omega, pair, inr (z₀, refl),
-        Good-shift roles f last row shift (twice_of w) ad word F.good near_last F.near F.room b_addr
+        God-shift roles f last row shift (twice_of w) ad word F.god near_last F.near F.rom b_addr
           on_word.0 on_word.1 small words_last.1,
         λ r y near e.
           either ((y < g₁.ninsts) × (output (row_at g₁ y) ≡ some r)) r f.nregs

@@ -12,14 +12,14 @@ from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsFact use F
 from Rattle.mir_optimizer.specs.Types.Propagating.PassesPropagateFactsPlaceBuf use PlaceBuf
 from Rattle.mir_optimizer.types use passes-propagate-facts-Fact as Recorded-variants
 from RattleGenerated.Prelude use ⊤
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Local, Operand, Place, copy, deref
 from RattleMirOptimizer.Propagate use
     Fact, Facts, Knows, equals, has_count, has_field, has_lanes, has_numbers, has_variant, ignores,
     is_address, is_further, is_scaled, points_to
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, none as None, some as Some
@@ -96,9 +96,9 @@ pub record AreTimes (events : List Event) (times : List ℕ) (latest : List (May
 abbrev pub IsLatest : List Event → Operand → (time : ℕ) → Type 0
 IsLatest events a time = (x : Local) × (a ≡ copy x) × (latest_at events x ≡ Some time)
 
-abbrev pub Pushed : (old new : List Event) → Local → (is_assignment : Bool) → Recorded → Type 0
+abbrev pub Pushed : (old new : List Event) → Local → (is_assignment : Bol) → Recorded → Type 0
 Pushed old new x is_assignment fact =
-    (previous : (ℕ × Maybe ℕ) × Bool) × (new ≡ record {
+    (previous : (ℕ × Maybe ℕ) × Bol) × (new ≡ record {
       local = x;
       is_assignment = is_assignment;
       fact = fact;
@@ -141,7 +141,7 @@ forget_all [] facts = facts
 forget_all (x ∷ rest) facts = forget_all rest (forget x facts)
 
 -- Adds the claims that pass a test.
-abbrev pub learn : Local → (Fact → Bool) → List Fact → Facts → Facts
+abbrev pub learn : Local → (Fact → Bol) → List Fact → Facts → Facts
 learn _ _ [] facts = facts
 learn x test (first ∷ rest) facts =
     let others = learn x test rest facts in cond (test first) ((x, first) ∷ others) others
@@ -188,16 +188,16 @@ WereUnnamed [] = ⊤
 WereUnnamed (last ∷ earlier) =
     (last.was_unnamed ≡ true → IsUnnamed last.local earlier) × WereUnnamed earlier
 
-pub record AreUnnamed (count : ℕ) (events : List Event) (unnamed : List Bool) : Type 0 where
+pub record AreUnnamed (count : ℕ) (events : List Event) (unnamed : List Bol) : Type 0 where
   pub sized : length unnamed ≡ count
   pub each : (x : Local) → get_or unnamed x false ≡ true → IsUnnamed x events
   pub were : WereUnnamed events
 
-pub record Narrows (old new : List Bool) (P : Local → Type 0) : Type 0 where
+pub record Narrows (old new : List Bol) (P : Local → Type 0) : Type 0 where
   pub same : length new ≡ length old
   pub each : (x : Local) → get_or new x false ≡ true → (get_or old x false ≡ true) × P x
 
--- ---- Looking a fact up
+-- ---- Loking a fact up
 
 abbrev pub KnowsOf : Facts → Operand → Fact → Type 0
 KnowsOf facts a fact = (x : Local) × (a ≡ copy x) × Knows facts x fact

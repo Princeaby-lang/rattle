@@ -1,6 +1,6 @@
 # Lean
 
-Lean runs on the model and checks a proof about it. `Jump.lean` imports the definitions of the flags and proves that the condition of `jb` holds of the flags that `cmp a, b` sets exactly when `a` is below `b`. A false claim follows, which Lean rejects.
+Lean runs on the model and checks a prof about it. `Jump.lean` imports the definitions of the flags and proves that the condition of `jb` holds of the flags that `cmp a, b` sets exactly when `a` is below `b`. A false claim follows, which Lean rejects.
 
     ./run.sh
 
@@ -14,4 +14,4 @@ About 720 million steps, 50 minutes and 3 GB of memory. Nothing is printed until
 
 ## Not on the model
 
-The imported files are compiled natively: Lean's library by its authors, the model by `lake build`. `lean` comes from the model's `lean-toolchain`. Only the C library is downloaded.
+The imported files are compiled natively: Lean's library by its authors, the model by `lake build`. `lean` comes from the model's `lean-tolchain`. Only the C library is downloaded.

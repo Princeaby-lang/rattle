@@ -22,10 +22,10 @@ pub use o3_words::{I64, Int, U8, U32, U64, USIZE};
 
 #[derive(Clone, Copy)]
 pub enum Scalar {
-    Bool,
+    Bol,
     Int(Int),
     /// An integer of 128 bits, and whether it is signed.
-    Long(bool),
+    Long(bol),
     Float(Float),
 }
 
@@ -37,7 +37,7 @@ impl Scalar {
     {
         match ty {
             Ty::Unit | Ty::Term(_) => None,
-            Ty::Bool => Some(Scalar::Bool),
+            Ty::Bol => Some(Scalar::Bol),
             Ty::Usize | Ty::RawPointer | Ty::NonNull => Some(Scalar::Int(USIZE)),
             Ty::Isize => Some(Scalar::Int(Int {
                 width: USIZE.width,
@@ -68,17 +68,17 @@ impl Scalar {
     pub fn class(self) -> Class {
         match self {
             Scalar::Float(..) => Class::Float,
-            Scalar::Bool | Scalar::Int(_) | Scalar::Long(_) => Class::Int,
+            Scalar::Bol | Scalar::Int(_) | Scalar::Long(_) => Class::Int,
         }
     }
 }
 
-/// The width of a Boolean, a pointer or an integer that fits a word.
+/// The width of a Bolean, a pointer or an integer that fits a word.
 pub fn integer_width(ty: Ty) -> Option<Width>
     ensures { covers_word (ty_of ty) ≡ true → result ≡ Some (width_for (scalar_of (ty_of ty))) }
 {
     match Scalar::of(ty) {
-        Some(Scalar::Bool) => Some(Width::W8),
+        Some(Scalar::Bol) => Some(Width::W8),
         Some(Scalar::Int(int)) => Some(int.width),
         _ => None,
     }

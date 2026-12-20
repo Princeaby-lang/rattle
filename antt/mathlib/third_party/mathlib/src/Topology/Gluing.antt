@@ -243,7 +243,7 @@ mod Types where
       coequalizer_iso, coequalizer_iso-π-comp-hom_apply
   pub from mathlib.CategoryTheory.Limits.Types.Colimits.Types use has_colimit
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.GlueData use GlueData
 
   pub mod GlueData where
@@ -275,13 +275,13 @@ pub mod TopCat where
   -- Most of the times it would be easier to use the constructor `TopCat.GlueData.mk'` where the
   -- conditions are stated in a less categorical way.
   pub record GlueData {ℓ} : Type (ℓ + 1) where
-    pub to_glue_data : Root.GlueData ⌜ TopCat {ℓ} ⌝
+    pub to_glue_data : Rot.GlueData ⌜ TopCat {ℓ} ⌝
     pub open to_glue_data use *
     pub f_open' : (i j : to_glue_data.J.carrier) → IsOpenEmbedding ⟦ to_glue_data.f i j ⟧
 
   pub mod GlueData where
     instance pub coded {ℓ} : Coded (GlueData {ℓ})
-    coded = hlevel (codes, TopCat.coded, Root.GlueData.coded)
+    coded = hlevel (codes, TopCat.coded, Rot.GlueData.coded)
 
     pub f_open {ℓ} : (s : GlueData {ℓ}) (i j : s.to_glue_data.J.carrier)
         → IsOpenEmbedding ⟦ s.to_glue_data.f i j ⟧
@@ -318,29 +318,29 @@ pub mod TopCat where
     }
 
     pub EqvGen-of_π-eq-has_multicoequalizer {ℓ} :
-        (D : GlueData {ℓ}) → HasMulticoequalizer (Root.GlueData.diagram D.to_glue_data)
+        (D : GlueData {ℓ}) → HasMulticoequalizer (Rot.GlueData.diagram D.to_glue_data)
     EqvGen-of_π-eq-has_multicoequalizer D = recode (has_colimit_of_has_colimits_of_shape (
-        MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)))
+        MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)))
 
     pub π-Surjective {ℓ} : (D : GlueData {ℓ})
         → let instance iD = EqvGen-of_π-eq-has_multicoequalizer D in
-          Surjective ⟦ Root.GlueData.π D.to_glue_data ⟧
-    π-Surjective D = (Epi-iff_Surjective _).0 (Root.GlueData.π_epi D.to_glue_data ⦃mulD = _⦄)
+          Surjective ⟦ Rot.GlueData.π D.to_glue_data ⟧
+    π-Surjective D = (Epi-iff_Surjective _).0 (Rot.GlueData.π_epi D.to_glue_data ⦃mulD = _⦄)
 
     pub IsOpen-iff {ℓ} :
-        (D : GlueData {ℓ}) (U : Set (↥₁ (Root.GlueData.glued D.to_glue_data ⦃mulD = _⦄)))
+        (D : GlueData {ℓ}) (U : Set (↥₁ (Rot.GlueData.glued D.to_glue_data ⦃mulD = _⦄)))
         → IsOpen U ↔ (
             (i : D.J.carrier)
             → IsOpen (
-                ⟦ Root.GlueData.ι D.to_glue_data
+                ⟦ Rot.GlueData.ι D.to_glue_data
                   ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                      (Root.GlueData.diagram D.to_glue_data)))⦄
+                      (Rot.GlueData.diagram D.to_glue_data)))⦄
                   i ⟧
                 ⁻¹' U))
     unfolding Multicoequalizer.sigma_π homeo_of_iso
     IsOpen-iff D U =
         let instance cD = D.J.coded in
-        let I = Root.GlueData.diagram D.to_glue_data in
+        let I = Rot.GlueData.diagram D.to_glue_data in
         let m : HasMulticoequalizer I = Multiequalizer.HasMulticoequalizer.of in
         Iff.trans
           (Iff.symm (Homeomorph.IsOpen-preimage (homeo_of_iso (Iso.symm
@@ -357,12 +357,12 @@ pub mod TopCat where
                     (sym (Multicoequalizer.ι-sigma_π I ⦃mulI = m⦄ j.as')) (a j.as'))))
 
     pub ι-JointlySurjective {ℓ} :
-        (D : GlueData {ℓ}) (x : ↥₁ (Root.GlueData.glued D.to_glue_data ⦃mulD = _⦄))
+        (D : GlueData {ℓ}) (x : ↥₁ (Rot.GlueData.glued D.to_glue_data ⦃mulD = _⦄))
         → let instance iD = EqvGen-of_π-eq-has_multicoequalizer D in
-          ∃₂ λ (i : D.J.carrier) (y : ↥₁ (D.U i)). ⟦ Root.GlueData.ι D.to_glue_data i ⟧ y ≡ x
+          ∃₂ λ (i : D.J.carrier) (y : ↥₁ (D.U i)). ⟦ Rot.GlueData.ι D.to_glue_data i ⟧ y ≡ x
     unfolding DFunLike.coe
     ι-JointlySurjective D x =
-        Root.GlueData.ι-JointlySurjective D.to_glue_data ⦃mulD = _⦄ forget
+        Rot.GlueData.ι-JointlySurjective D.to_glue_data ⦃mulD = _⦄ forget
           ⦃pcDF = Preserves.PreservesColimitsOfShape-preserves_colimit ⦃𝒟 = _⦄⦄
           ⦃plDF = λ _ _ _.
             Preserves.PreservesLimitsOfShape-preserves_limit ⦃𝒟 = _⦄
@@ -411,12 +411,12 @@ pub mod TopCat where
                 ∙ id-app _ x.snd in
               fold (
                 ∣ (⟦ CategoryTheory.inv g ⟧ x.snd, (p,
-                  rw (Root.GlueData.t-id D.to_glue_data x.fst, id-app (D.V (x.fst, x.fst))) p)) ∣₁))
+                  rw (Rot.GlueData.t-id D.to_glue_data x.fst, id-app (D.V (x.fst, x.fst))) p)) ∣₁))
             (λ a b h. obtain («unfold» h) λ x e. fold (
               ∣ (⟦ D.t a.fst b.fst ⟧ x, (e.1,
                 sym (cp (D.t a.fst b.fst) (D.t b.fst a.fst) (D.f a.fst b.fst) x)
                   ∙ ap (λ m. ⟦ m ⟧ x)
-                      (Root.GlueData.t-inv_assoc D.to_glue_data a.fst b.fst (D.f a.fst b.fst))
+                      (Rot.GlueData.t-inv_assoc D.to_glue_data a.fst b.fst (D.f a.fst b.fst))
                   ∙ e.0)) ∣₁))
             λ a b c r₁ r₂. obtain («unfold» r₁) λ x e₁.
               obtain («unfold» r₂)
@@ -435,7 +435,7 @@ pub mod TopCat where
               → ⟦ D.f k j ⟧ (⟦ D.t j k ⟧ y) ≡ c
               → ∃ λ (w : ↥₁ (D.V (i, k))). ⟦ D.f i k ⟧ w ≡ a × ⟦ D.f k i ⟧ (⟦ D.t i k ⟧ w) ≡ c
           tr i j k a b c x y e₁ e₂ e₃ e₄ =
-              let instance I = Root.GlueData.t'_is_iso D.to_glue_data k j i in
+              let instance I = Rot.GlueData.t'_is_iso D.to_glue_data k j i in
               let s : Subtype
                   λ (p : ↥₁ (D.V (j, i)) × ↥₁ (D.V (j, k))). ⟦ D.f j i ⟧ p.0 ≡ᵖ ⟦ D.f j k ⟧ p.1 =
                 ((⟦ D.t i j ⟧ x, y), in_eq (e₂ ∙ sym e₃)) in
@@ -446,25 +446,25 @@ pub mod TopCat where
                 (sym (cp t p (D.f i k) z)
                   ∙ ap (λ m. ⟦ m ⟧ z)
                       (ap (t ≫◌) pullback-condition
-                        ∙ Root.GlueData.t_fac_assoc D.to_glue_data j i k (D.f i j))
+                        ∙ Rot.GlueData.t_fac_assoc D.to_glue_data j i k (D.f i j))
                   ∙ cp (pullback-fst (D.f j i) (D.f j k)) (D.t j i) (D.f i j) z
                   ∙ ap (λ v. ⟦ D.f i j ⟧ (⟦ D.t j i ⟧ v))
                       (pullback_iso_prod_subtype-inv-fst_apply (D.f j i) (D.f j k) s)
                   ∙ sym (cp (D.t i j) (D.t j i) (D.f i j) x)
-                  ∙ ap (λ m. ⟦ m ⟧ x) (Root.GlueData.t-inv_assoc D.to_glue_data i j (D.f i j))
+                  ∙ ap (λ m. ⟦ m ⟧ x) (Rot.GlueData.t-inv_assoc D.to_glue_data i j (D.f i j))
                   ∙ e₁,
                 sym (comp-app t (p ≫ D.t i k ≫ D.f k i) z ∙ cp p (D.t i k) (D.f k i) (⟦ t ⟧ z))
                   ∙ ap (λ m. ⟦ m ⟧ z)
                       {y = ◌≫◌ (pullback-snd (D.f j i) (D.f j k)) (◌≫◌ (D.t j k) (D.f k j))}
-                      (ap (t ≫◌) (sym (Root.GlueData.t_fac_assoc D.to_glue_data i k j (D.f k i)))
+                      (ap (t ≫◌) (sym (Rot.GlueData.t_fac_assoc D.to_glue_data i k j (D.f k i)))
                         ∙ Epi.left_cancellation ⦃i = IsIso.epi_of_iso (D.t' k j i)⦄ _ _ (
-                            Root.GlueData.cocycle_assoc D.to_glue_data k j i
+                            Rot.GlueData.cocycle_assoc D.to_glue_data k j i
                               (pullback-snd (D.f k j) (D.f k i) ≫ D.f k i)
                             ∙ sym pullback-condition
                             ∙ ap (pullback-fst (D.f k j) (D.f k i) ≫◌)
-                                (sym (Root.GlueData.t-inv_assoc D.to_glue_data k j (D.f k j)))
+                                (sym (Rot.GlueData.t-inv_assoc D.to_glue_data k j (D.f k j)))
                             ∙ sym (
-                                Root.GlueData.t_fac_assoc D.to_glue_data k j i
+                                Rot.GlueData.t_fac_assoc D.to_glue_data k j i
                                   (D.t j k ≫ D.f k j))))
                   ∙ cp (pullback-snd (D.f j i) (D.f j k)) (D.t j k) (D.f k j) z
                   ∙ ap (λ v. ⟦ D.f k j ⟧ (⟦ D.t j k ⟧ v))
@@ -473,26 +473,26 @@ pub mod TopCat where
 
     pub EqvGen-of_π-eq {ℓ} :
         (D : GlueData {ℓ}) {x y : let instance cD = D.J.coded in ↥₁ (∐⟨ ⌜ TopCat ⌝ ⟩ D.U)}
-        (h : ⟦ Root.GlueData.π D.to_glue_data
+        (h : ⟦ Rot.GlueData.π D.to_glue_data
               ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                  (Root.GlueData.diagram D.to_glue_data)))⦄ ⟧
+                  (Rot.GlueData.diagram D.to_glue_data)))⦄ ⟧
             x
-          ≡ ⟦ Root.GlueData.π D.to_glue_data
+          ≡ ⟦ Rot.GlueData.π D.to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram D.to_glue_data)))⦄ ⟧
+                    (Rot.GlueData.diagram D.to_glue_data)))⦄ ⟧
               y)
         → let instance cD = D.J.coded in
           Relation.EqvGen
             (Function.Coequalizer.Relᵖ
-              ⟦ MultispanIndex.fst_sigma_map (Root.GlueData.diagram D.to_glue_data) ⟧
-              ⟦ MultispanIndex.snd_sigma_map (Root.GlueData.diagram D.to_glue_data) ⟧)
+              ⟦ MultispanIndex.fst_sigma_map (Rot.GlueData.diagram D.to_glue_data) ⟧
+              ⟦ MultispanIndex.snd_sigma_map (Rot.GlueData.diagram D.to_glue_data) ⟧)
             x y
     unfolding mathlib.CategoryTheory.GlueData.GlueData.π Multicoequalizer.sigma_π
     EqvGen-of_π-eq D h =
         let instance cD = D.J.coded in
         step2 _ _ ⦃coefg = _⦄ (
           step1 _
-            (Multicoequalizer.iso_coequalizer (Root.GlueData.diagram D.to_glue_data) ⦃mulI = _⦄) h)
+            (Multicoequalizer.iso_coequalizer (Rot.GlueData.diagram D.to_glue_data) ⦃mulI = _⦄) h)
       where
         step1 : {X Y Z : TopCat {ℓ}} (f : X ⟶ Y) (e : Z ≅⟨ ⌜ TopCat {ℓ} ⌝ ⟩ Y) {a b : ↥₁ X}
             → ⟦◌⟧ (f ≫ e.inv) a ≡ ⟦◌⟧ (f ≫ e.inv) b
@@ -560,14 +560,14 @@ pub mod TopCat where
 
     mod _ {ℓ} (D : GlueData {ℓ}) (i : D.J.carrier) where
       pub ι-eq_iff_Rel : (j : D.J.carrier) (x : ↥₁ (D.U i)) (y : ↥₁ (D.U j))
-          → ⟦ Root.GlueData.ι D.to_glue_data
+          → ⟦ Rot.GlueData.ι D.to_glue_data
                   ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                      (Root.GlueData.diagram D.to_glue_data)))⦄
+                      (Rot.GlueData.diagram D.to_glue_data)))⦄
                   i ⟧
                 x
-              ≡ ⟦ Root.GlueData.ι D.to_glue_data
+              ≡ ⟦ Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     j ⟧
                   y
             ↔ Rel D (Sigma.mk i x) (Sigma.mk j y)
@@ -585,7 +585,7 @@ pub mod TopCat where
               unfold TopCat-carrier in Sigma-Iso-Sigma-hom-ι_apply ⦃cι = D.J.coded⦄ D.U k u in
             let πσ = λ (k : D.J.carrier) (u : ↥₁ D.U k).
               sym (out_eq (
-                concrete_category-comp_apply _ _ _ (σ k) (Root.GlueData.π D.to_glue_data ⦃mulD = _⦄)
+                concrete_category-comp_apply _ _ _ (σ k) (Rot.GlueData.π D.to_glue_data ⦃mulD = _⦄)
                   u))
               ∙ ap (λ f. ⟦◌⟧ ⦃d = concrete_category-coe⦄ f u)
                   (Multicoequalizer.ι-sigma_π G ⦃mulI = _⦄ k) in
@@ -641,12 +641,12 @@ pub mod TopCat where
         λ h.
             let instance cD = D.J.coded in
             obtain (Rel.unfold h) λ z e.
-              ap (⟦◌⟧ ⦃d = concrete_category-coe⦄ (Root.GlueData.ι D.to_glue_data ⦃mulD = _⦄ i))
+              ap (⟦◌⟧ ⦃d = concrete_category-coe⦄ (Rot.GlueData.ι D.to_glue_data ⦃mulD = _⦄ i))
                 (sym e.0)
               ∙ sym (
-                  Root.GlueData.glue_condition_apply D.to_glue_data ⦃mulD = _⦄ i j
+                  Rot.GlueData.glue_condition_apply D.to_glue_data ⦃mulD = _⦄ i j
                     {F = λ X Y. ↥₁ X →ᶜ ↥₁ Y} {carrier = λ X. ↥₁ X} z)
-              ∙ ap (⟦◌⟧ ⦃d = concrete_category-coe⦄ (Root.GlueData.ι D.to_glue_data ⦃mulD = _⦄ j))
+              ∙ ap (⟦◌⟧ ⦃d = concrete_category-coe⦄ (Rot.GlueData.ι D.to_glue_data ⦃mulD = _⦄ j))
                   e.1,
       )
         where
@@ -659,9 +659,9 @@ pub mod TopCat where
 
       pub ι-Injective :
           Injective
-            ⟦ Root.GlueData.ι D.to_glue_data
+            ⟦ Rot.GlueData.ι D.to_glue_data
               ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                  (Root.GlueData.diagram D.to_glue_data)))⦄
+                  (Rot.GlueData.diagram D.to_glue_data)))⦄
               i ⟧
       unfolding CategoryStruct-id ContinuousMap.id DFunLike.coe
       ι-Injective = Injective.fold λ x y h.
@@ -671,25 +671,25 @@ pub mod TopCat where
 
       pub ι_mono :
           let instance iD = EqvGen-of_π-eq-has_multicoequalizer D in
-          Mono (Root.GlueData.ι D.to_glue_data i)
+          Mono (Rot.GlueData.ι D.to_glue_data i)
       ι_mono = (Mono-iff_Injective _).1 ι-Injective
 
       pub image-inter : (j : D.J.carrier)
           → Set.range
-                ⟦ Root.GlueData.ι D.to_glue_data
+                ⟦ Rot.GlueData.ι D.to_glue_data
                   ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                      (Root.GlueData.diagram D.to_glue_data)))⦄
+                      (Rot.GlueData.diagram D.to_glue_data)))⦄
                   i ⟧
               ∩ Set.range
-                  ⟦ Root.GlueData.ι D.to_glue_data
+                  ⟦ Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     j ⟧
             ≡ Set.range
                 ⟦ D.f i j
-                  ≫ Root.GlueData.ι D.to_glue_data
+                  ≫ Rot.GlueData.ι D.to_glue_data
                       ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (
-                        MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)))⦄
+                        MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)))⦄
                       i ⟧
       unfolding Set Set.inter Set.range ◌∈ᵖ◌
       image-inter j = Set.ext λ x.
@@ -708,40 +708,40 @@ pub mod TopCat where
 
     mod _ {ℓ} (D : GlueData {ℓ}) (i : D.J.carrier) where
       pub preimage-range : (j : D.J.carrier)
-          → ⟦ Root.GlueData.ι D.to_glue_data
+          → ⟦ Rot.GlueData.ι D.to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram D.to_glue_data)))⦄
+                    (Rot.GlueData.diagram D.to_glue_data)))⦄
                 j ⟧
               ⁻¹' Set.range
-                  ⟦ Root.GlueData.ι D.to_glue_data
+                  ⟦ Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     i ⟧
             ≡ Set.range ⟦ D.f j i ⟧
       preimage-range j =
           let G = D.to_glue_data in
           let M = let instance code₁ = D.J.coded in MultispanShape.prod D.J.carrier in
-          let instance h : HasMulticoequalizer (Root.GlueData.diagram G) = recode (
+          let instance h : HasMulticoequalizer (Rot.GlueData.diagram G) = recode (
             has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-              (Root.GlueData.diagram G))) in
-          let E : Set.range ⟦ D.f j i ≫ Root.GlueData.ι G j ⟧
-              ≡ ⟦ Root.GlueData.ι G j ⟧ '' Set.range ⟦ D.f j i ⟧ =
-            ap Set.range (coe-comp (D.f j i) (Root.GlueData.ι G j))
+              (Rot.GlueData.diagram G))) in
+          let E : Set.range ⟦ D.f j i ≫ Rot.GlueData.ι G j ⟧
+              ≡ ⟦ Rot.GlueData.ι G j ⟧ '' Set.range ⟦ D.f j i ⟧ =
+            ap Set.range (coe-comp (D.f j i) (Rot.GlueData.ι G j))
             ∙ sym Set.image-univ
             ∙ Set.image-comp _ _ _
-            ∙ ap (λ t. ⟦ Root.GlueData.ι G j ⟧ '' t) Set.image-univ in
+            ∙ ap (λ t. ⟦ Rot.GlueData.ι G j ⟧ '' t) Set.image-univ in
           sym Set.preimage-range-inter
-          ∙ ap (λ t. ⟦ Root.GlueData.ι G j ⟧ ⁻¹' t) (image-inter D j i ∙ E)
+          ∙ ap (λ t. ⟦ Rot.GlueData.ι G j ⟧ ⁻¹' t) (image-inter D j i ∙ E)
           ∙ Set.preimage-image-eq (Set.range ⟦ D.f j i ⟧) (ι-Injective D j)
 
       pub preimage-image-eq-image : (j : D.J.carrier) (U : Set (↥₁ (D.U i)))
-          → ⟦ Root.GlueData.ι D.to_glue_data
+          → ⟦ Rot.GlueData.ι D.to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram D.to_glue_data)))⦄
+                    (Rot.GlueData.diagram D.to_glue_data)))⦄
                 j ⟧
-              ⁻¹' (⟦ Root.GlueData.ι D.to_glue_data
+              ⁻¹' (⟦ Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     i ⟧
                   '' U)
             ≡ ⟦ D.f j i ⟧ '' (⟦ D.t j i ≫ D.f i j ⟧ ⁻¹' U)
@@ -755,16 +755,16 @@ pub mod TopCat where
               let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
               let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
               (x : ↥₁ D.V (j, i))
-              → ⟦ Root.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄ j ⟧
+              → ⟦ Rot.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄ j ⟧
                   (⟦ D.f j i ⟧ x)
-                ≡ ⟦ Root.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄
+                ≡ ⟦ Rot.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄
                       i ⟧
                     (⟦ D.t j i ≫ D.f i j ⟧ x)
           glue x =
               unfold CategoryStruct-comp DFunLike.coe in
               sym (
                 ap (λ g. ⟦ g ⟧ x)
-                  (Root.GlueData.glue_condition D.to_glue_data
+                  (Rot.GlueData.glue_condition D.to_glue_data
                     ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄ j i))
 
           this :
@@ -772,9 +772,9 @@ pub mod TopCat where
               let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
               let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
               ⟦ D.f j i ⟧
-                ⁻¹' (⟦ Root.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄
+                ⁻¹' (⟦ Rot.GlueData.ι D.to_glue_data ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄
                       j ⟧
-                    ⁻¹' (⟦ Root.GlueData.ι D.to_glue_data
+                    ⁻¹' (⟦ Rot.GlueData.ι D.to_glue_data
                           ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄ i ⟧
                         '' U))
               ≡ ⟦ D.t j i ≫ D.f i j ⟧ ⁻¹' U
@@ -783,7 +783,7 @@ pub mod TopCat where
               ∙ ap
                   (λ h.
                     h
-                    ⁻¹' (⟦ Root.GlueData.ι D.to_glue_data
+                    ⁻¹' (⟦ Rot.GlueData.ι D.to_glue_data
                           ⦃mulD = Multiequalizer.HasMulticoequalizer.of⦄ i ⟧
                         '' U))
                   (fun_ext glue)
@@ -791,13 +791,13 @@ pub mod TopCat where
               ∙ ap (λ V. ⟦ D.t j i ≫ D.f i j ⟧ ⁻¹' V) (Set.preimage-image-eq U (ι-Injective D i))
 
       pub preimage-image-eq-image' : (j : D.J.carrier) (U : Set (↥₁ (D.U i)))
-          → ⟦ Root.GlueData.ι D.to_glue_data
+          → ⟦ Rot.GlueData.ι D.to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram D.to_glue_data)))⦄
+                    (Rot.GlueData.diagram D.to_glue_data)))⦄
                 j ⟧
-              ⁻¹' (⟦ Root.GlueData.ι D.to_glue_data
+              ⁻¹' (⟦ Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     i ⟧
                   '' U)
             ≡ ⟦ D.t i j ≫ D.f j i ⟧ '' (⟦ D.f i j ⟧ ⁻¹' U)
@@ -811,13 +811,13 @@ pub mod TopCat where
                   fun_ext⁻ (coe-comp (D.t i j) a) x
                   ∙ fun_ext⁻ (coe-comp (D.t j i) (D.f i j)) (⟦ D.t i j ⟧ x))
                 ∙ ap (λ (h : D.V (i, j) ⟶ D.U i). ⟦ h ⟧ x)
-                    (Root.GlueData.t-inv_assoc D.to_glue_data i j (D.f i j)))
+                    (Rot.GlueData.t-inv_assoc D.to_glue_data i j (D.f i j)))
               (λ y.
                 sym (
                   fun_ext⁻ (coe-comp (D.t j i) b) y
                   ∙ fun_ext⁻ (coe-comp (D.t i j) (D.f j i)) (⟦ D.t j i ⟧ y))
                 ∙ ap (λ (h : D.V (j, i) ⟶ D.U j). ⟦ h ⟧ y)
-                    (Root.GlueData.t-inv_assoc D.to_glue_data j i (D.f j i)))
+                    (Rot.GlueData.t-inv_assoc D.to_glue_data j i (D.f j i)))
               (fun_ext⁻ (coe-comp (D.t j i) (D.f i j))) (fun_ext⁻ (coe-comp (D.t i j) (D.f j i)))
         where
           gen2 :
@@ -840,9 +840,9 @@ pub mod TopCat where
 
       pub IsOpen-image-IsOpen : (U : Opens (↥₁ (D.U i)))
           → IsOpen (
-              ⟦ Root.GlueData.ι D.to_glue_data
+              ⟦ Rot.GlueData.ι D.to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram D.to_glue_data)))⦄
+                    (Rot.GlueData.diagram D.to_glue_data)))⦄
                 i ⟧
               '' ⟦ U ⟧)
       unfolding DFunLike.coe
@@ -857,9 +857,9 @@ pub mod TopCat where
 
       pub ι-IsOpenEmbedding :
           IsOpenEmbedding
-            ⟦ Root.GlueData.ι D.to_glue_data
+            ⟦ Rot.GlueData.ι D.to_glue_data
               ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                  (Root.GlueData.diagram D.to_glue_data)))⦄
+                  (Rot.GlueData.diagram D.to_glue_data)))⦄
               i ⟧
       unfolding DFunLike.coe SetLike.coe
       ι-IsOpenEmbedding =
@@ -1887,15 +1887,15 @@ pub mod TopCat where
       of_open_subsets-to_glue_data-t i j = refl
 
       pub from_open_subsets_glue-has_multicoequalizer :
-          HasMulticoequalizer (Root.GlueData.diagram (of_open_subsets U).to_glue_data)
+          HasMulticoequalizer (Rot.GlueData.diagram (of_open_subsets U).to_glue_data)
       from_open_subsets_glue-has_multicoequalizer = recode (has_colimit_of_has_colimits_of_shape (
-          MultispanIndex.multispan (Root.GlueData.diagram (of_open_subsets U).to_glue_data)))
+          MultispanIndex.multispan (Rot.GlueData.diagram (of_open_subsets U).to_glue_data)))
 
       -- The canonical map from the glue of a family of open subsets `α` into `α`. This map is an
       -- open embedding (`TopCat.GlueData.from_open_subsets_glue-IsOpenEmbedding`), and its range is
       -- ⋃_i U i (`TopCat.GlueData.range-from_open_subsets_glue`).
       unfoldable pub from_open_subsets_glue :
-          Root.GlueData.glued
+          Rot.GlueData.glued
             (of_open_subsets U).to_glue_data
             ⦃mulD = from_open_subsets_glue-has_multicoequalizer⦄
           ⟶ TopCat.of ⟨ α ⟩
@@ -1929,7 +1929,7 @@ pub mod TopCat where
 
       pub ι-from_open_subsets_glue : (i : J)
           → let instance iU = from_open_subsets_glue-has_multicoequalizer in
-            Root.GlueData.ι (of_open_subsets U).to_glue_data i ≫ from_open_subsets_glue
+            Rot.GlueData.ι (of_open_subsets U).to_glue_data i ≫ from_open_subsets_glue
             ≡ Opens.inclusion' (Opens.cast_of_type (U i))
       unfolding from_open_subsets_glue
       ι-from_open_subsets_glue i =
@@ -1951,17 +1951,17 @@ pub mod TopCat where
     mod _ {ℓ} {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃tα₁ : TopologicalSpace α₁⦄ {α₂ : Type ℓ}
         ⦃cα₂ : Coded α₂⦄ where
       pub ι-from_open_subsets_glue_apply-cast-has_multicoequalizer : (a : α₂ → Opens α₁)
-          → HasMulticoequalizer (Root.GlueData.diagram (of_open_subsets a).to_glue_data)
+          → HasMulticoequalizer (Rot.GlueData.diagram (of_open_subsets a).to_glue_data)
       ι-from_open_subsets_glue_apply-cast-has_multicoequalizer a = recode (
           has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-            (Root.GlueData.diagram (of_open_subsets a).to_glue_data)))
+            (Rot.GlueData.diagram (of_open_subsets a).to_glue_data)))
 
       unfoldable abbrev pub ι-from_open_subsets_glue_apply-cast :
           {a : α₂ → Opens α₁}
           (x : let instance ia = ι-from_open_subsets_glue_apply-cast-has_multicoequalizer a in
-            ↥₁ (Root.GlueData.glued (of_open_subsets a).to_glue_data) →ᶜ ↥₁ (of ⟨ α₁ ⟩))
+            ↥₁ (Rot.GlueData.glued (of_open_subsets a).to_glue_data) →ᶜ ↥₁ (of ⟨ α₁ ⟩))
           → let instance ia = ι-from_open_subsets_glue_apply-cast-has_multicoequalizer a in
-            ((↥₁ (Root.GlueData.glued (of_open_subsets a).to_glue_data)) →ᶜ α₁)
+            ((↥₁ (Rot.GlueData.glued (of_open_subsets a).to_glue_data)) →ᶜ α₁)
               ⦃tY = TopologicalSpace.via_of_top_cat_carrier (TopCat-str (TopCat.of ⟨ α₁ ⟩))⦄
       unfolding Set TopCat-carrier
       ι-from_open_subsets_glue_apply-cast x = x
@@ -2045,10 +2045,10 @@ pub mod TopCat where
               hom⟨ concrete_category ⟩
                 (from_open_subsets_glue U)) ⟧⟨ DFunLike.via_glued_continuous_map
                   ContinuousMap.fun_like ⟩
-            (⟦ Root.GlueData.ι
+            (⟦ Rot.GlueData.ι
                 (of_open_subsets U).to_glue_data
                 ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                    (Root.GlueData.diagram (of_open_subsets U).to_glue_data)))⦄
+                    (Rot.GlueData.diagram (of_open_subsets U).to_glue_data)))⦄
                 i ⟧
               x)
           ≡ ⟦ ι-from_open_subsets_glue_apply-cast_continuous_map {a = U} (
@@ -2103,21 +2103,21 @@ pub mod TopCat where
             let hy' : El (∃ᵖ λ a. a ∈ᵖ s ∧ᵖ ⟦ from_open_subsets_glue U ⟧ a ≡ᵖ y) =
               unfold Set Set.image ◌∈ᵖ◌ in hy in
             obtain (out_ex hy') λ x hx. obtain₂ (ι-JointlySurjective (of_open_subsets U) x) λ i z e.
-              let m : HasMulticoequalizer (Root.GlueData.diagram (of_open_subsets U).to_glue_data) =
+              let m : HasMulticoequalizer (Rot.GlueData.diagram (of_open_subsets U).to_glue_data) =
                 recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                  (Root.GlueData.diagram (of_open_subsets U).to_glue_data))) in
+                  (Rot.GlueData.diagram (of_open_subsets U).to_glue_data))) in
               let q : ⟦ from_open_subsets_glue U ⟧
-                    (⟦ Root.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ z)
+                    (⟦ Rot.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ z)
                   ≡ ⟦ Opens.inclusion' (Opens.cast_of_type (U i)) ⟧ z =
                 fun_ext⁻ (sym (coe-comp _ _)) z
                 ∙ ap (λ g. ⟦ g ⟧ z) (ι-from_open_subsets_glue U i) in
               let p : ⟦ Opens.inclusion' (Opens.cast_of_type (U i)) ⟧
                     ⁻¹' (⟦ from_open_subsets_glue U ⟧ '' s)
-                  ≡ ⟦ Root.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ ⁻¹' s =
+                  ≡ ⟦ Rot.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ ⁻¹' s =
                 ap (λ g. Set.preimage g (⟦ from_open_subsets_glue U ⟧ '' s))
                   (ap (λ g. ⟦ g ⟧) (sym (ι-from_open_subsets_glue U i)) ∙ coe-comp _ _)
                 ∙ Set.preimage-comp
-                ∙ ap (λ t. ⟦ Root.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ ⁻¹' t)
+                ∙ ap (λ t. ⟦ Rot.GlueData.ι (of_open_subsets U).to_glue_data ⦃mulD = m⦄ i ⟧ ⁻¹' t)
                     (Set.preimage-image-eq s from_open_subsets_glue-Injective) in
               let ey : ⟦ from_open_subsets_glue U ⟧ x ≡ y = out_eq (hx ⬝₁) in
               ∣ (⟦ from_open_subsets_glue U ⟧ '' s
@@ -2166,7 +2166,7 @@ pub mod TopCat where
       -- The gluing of an open cover is homeomorphic to the original space.
       unfoldable pub open_cover_glue_homeo : (h : ⋃ (λ (i : J). ⟦ U i ⟧) ≐ Set.univ)
           → let instance iU = from_open_subsets_glue-has_multicoequalizer U in
-            ↥₁ (Root.GlueData.glued (of_open_subsets U).to_glue_data) ≃ₜ α
+            ↥₁ (Rot.GlueData.glued (of_open_subsets U).to_glue_data) ≃ₜ α
       unfolding Bijectiveᵖ DFunLike.coe Equiv.of_bijective Set TopCat-carrier
       open_cover_glue_homeo h =
           let instance iU =

@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the tests on a loop's registers and addresses come to.
+-- What the tests on a lop's registers and addresses come to.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree
 from Rattle.expand_theory.specs.Lemmas.Bulk.Leap use Known, Reads, ones, spread
 from Rattle.expand_theory.specs.Turning use
-    Fixed, Kept, Loop, OneByte, Source, Steps, again, base_renamed, byte, first, index_renamed,
+    Fixed, Kept, Lop, OneByte, Source, Steps, again, base_renamed, byte, first, index_renamed,
     loaded, moves, renamed, size, swapped, turn
 from Rattle.machine.specs.Sizes use factor, width
 from Rattle.machine.types use Scale, Width
@@ -17,12 +17,12 @@ from Rattle.simplify_theory.specs.Lemmas.Uses use same_address
 from Rattle.simplify_theory.specs.Swept use Needed
 from Rattle.simplify_theory.specs.Uses use All, OfReg, base, end_inputs, index, line_inputs
 from RattleIntegers.Integer use ℤ
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, bytes, of_ℤ, w64
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List
 from std.Logic use ◌≢◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ scale_for Width.W64 = Scale.X8
 
 pub swapped_same : (r old new : Reg) → r.id ≡ old.id → swapped r old new ≡ new
 swapped_same r old new is =
-    ap (λ (b : Bool). cond b new r)
+    ap (λ (b : Bol). cond b new r)
       (true_of_Passes (eqb r.id old.id)
         (subst (λ (x : ℕ). Passes (eqb x old.id)) (sym is) (Passes-eqb_self old.id)))
 
@@ -46,7 +46,7 @@ swapped_other r old new other =
 pub not_same : (a b : ℕ) → Passes (not (eqb a b)) → a ≢ b
 not_same a b t e =
     let same : eqb b b ≡ true = true_of_Passes _ (Passes-eqb_self b) in
-    subst (λ (x : Bool). Passes (not x)) same (subst (λ (x : ℕ). Passes (not (eqb x b))) e t)
+    subst (λ (x : Bol). Passes (not x)) same (subst (λ (x : ℕ). Passes (not (eqb x b))) e t)
 
 moved_on : (w : Width) (b x p j d : ℕ)
     → x % 2 ^ 64 ≡ p % 2 ^ 64 + j
@@ -57,7 +57,7 @@ moved_on Width.W16 b x p j d h = omega
 moved_on Width.W32 b x p j d h = omega
 moved_on Width.W64 b x p j d h = omega
 
-mod _ (l : Loop) where
+mod _ (l : Lop) where
   pub Fixed-Reg : (r : Reg) → Kept l r.id → Fixed l (Operand.Reg r)
   Fixed-Reg r kept ρ₀ ρ same = same _ kept
 
@@ -138,8 +138,8 @@ one_byte_imm w x is ρ k low =
     ∙ ap (λ (y : ℕ). y / 256 ^ k % 256) whole
     ∙ spread c k omega omega
 
--- ---- the loop reads registers of the source
-mod _ (old : ℕ → Bool) where
+-- ---- the lop reads registers of the source
+mod _ (old : ℕ → Bol) where
   abbrev Old : Operand → Type 0
   Old a = OfReg (λ r. Passes (old r)) a
 
@@ -159,7 +159,7 @@ mod _ (old : ℕ → Bool) where
       (r x y : Reg) → Passes (old r.id) → Passes (old y.id) → Passes (old (swapped r x y).id)
   old-swapped r x y p q = by (eqb r.id x.id)
     where
-      by : (b : Bool) → Passes (old (cond b y r).id)
+      by : (b : Bol) → Passes (old (cond b y r).id)
       by true = q
       by false = p
 
@@ -178,7 +178,7 @@ mod _ (old : ℕ → Bool) where
   abbrev pub EachNeeded : List Line → Type 0
   EachNeeded ls = All (λ x. Needed old (line_inputs x)) ls
 
-  mod _ (l : Loop) (phi : Passes (old l.phi.id)) where
+  mod _ (l : Lop) (phi : Passes (old l.phi.id)) where
     agrees_first : (a : Addr)
         → Old (base a.base)
         → Old (index a.index)
@@ -194,7 +194,7 @@ mod _ (old : ℕ → Bool) where
     parts (byte v) h = (h.0.0, h.0.1.0, agrees v h.0.1.1.0)
     parts (again from d) h = (h.1.0.0, h.1.0.1.0, agrees_at from h.0.0 h.0.1.0)
 
-  pub known : (l : Loop) → EachNeeded (turn l).0 → Needed old (end_inputs (turn l).1) → Known old l
+  pub known : (l : Lop) → EachNeeded (turn l).0 → Needed old (end_inputs (turn l).1) → Known old l
   known l lines end =
       let phi = lines.0.0 in
       let (p, q, reads) = parts l phi l.source lines.1 in

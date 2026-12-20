@@ -22,7 +22,7 @@ fn started(generics: &Generics<'_>) -> Slots {
 
 #[test]
 fn a_refused_call_takes_no_slot() {
-    let (id, known) = (ItemId::root("f"), GenericArg::Known(0));
+    let (id, known) = (ItemId::rot("f"), GenericArg::Known(0));
     let mut slots = started(&generics(1, &[]));
 
     let refused = slots.callee(id, List::new(&[GenericArg::FromTable(Operand::Copy(0))]));
@@ -40,7 +40,7 @@ fn an_offset_is_never_in_the_first_slot() {
     assert_eq!(slots.offset(0, &[(0, 0)]).ok(), Some(-24));
     assert!(
         function_recipe(
-            ItemId::root("f"),
+            ItemId::rot("f"),
             &own,
             &slots,
             true,
@@ -55,7 +55,7 @@ fn an_offset_is_never_in_the_first_slot() {
 fn terms_with_no_step_of_their_own_get_slots() {
     let terms = [
         Term::Type(Ty::Term(0)),
-        Term::Type(Ty::Bool),
+        Term::Type(Ty::Bol),
         Term::MaybeUninit(Ty::Term(0)),
         Term::Type(Ty::Term(3)),
     ];
@@ -67,7 +67,7 @@ fn terms_with_no_step_of_their_own_get_slots() {
     }
     assert!(
         function_recipe(
-            ItemId::root("f"),
+            ItemId::rot("f"),
             &own,
             &slots,
             true,
@@ -85,7 +85,7 @@ fn a_slot_names_a_term_that_the_function_lacks() {
     assert!(slots.local(1).is_ok());
 
     let found = function_recipe(
-        ItemId::root("f"),
+        ItemId::rot("f"),
         &own,
         &slots,
         true,
@@ -97,7 +97,7 @@ fn a_slot_names_a_term_that_the_function_lacks() {
 
 #[test]
 fn a_scope_reads_the_terms_of_all_that_is_around_it() {
-    let (id, own) = (ItemId::root("f"), generics(1, &[]));
+    let (id, own) = (ItemId::rot("f"), generics(1, &[]));
     let (mut slots, mut outer, mut inner) = (started(&own), Slots::new(), Slots::new());
 
     assert!(
@@ -122,8 +122,8 @@ fn a_scope_reads_the_terms_of_all_that_is_around_it() {
 
 #[test]
 fn a_copy_needs_one_global() {
-    let (callee, copy) = (ItemId::root("f"), ItemId::root("copy"));
-    let (terms, arguments) = ([Term::MaybeUninit(Ty::Bool)], [GenericArg::Known(0)]);
+    let (callee, copy) = (ItemId::rot("f"), ItemId::rot("copy"));
+    let (terms, arguments) = ([Term::MaybeUninit(Ty::Bol)], [GenericArg::Known(0)]);
 
     let found = copy_recipe(&generics(0, &terms), callee, List::new(&arguments), copy);
     assert!(matches!(&found, Ok(written) if written.globals == 1));

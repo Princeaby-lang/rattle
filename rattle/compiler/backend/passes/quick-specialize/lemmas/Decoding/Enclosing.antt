@@ -12,7 +12,7 @@ from Rattle.specializer.specs.Internal.Decoding use
 from Rattle.specializer.specs.Internal.Tables use HasFlags, instruction_of, op_of, tables_of
 from Rattle.specializer.specs.Lemmas.Builder.Terms use
     AreLeft, can_still_store, can_store_own, counted, storages_last
-from Rattle.specializer.specs.Lemmas.Builder.Whole use whole_with_floor
+from Rattle.specializer.specs.Lemmas.Builder.Whole use whole_with_flor
 from Rattle.specializer.specs.Lemmas.Decoding.Extending use
     AllIn, continues, continues_below, continues_itself, continues_then, continues_with, keeps_op,
     no_value, one_value, rows_are, stays, then, with_tables
@@ -43,7 +43,7 @@ use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Op
 from RattleTables.Table use IsIn
 from native.List use length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none as None, some as Some
@@ -86,7 +86,7 @@ has_no_list Op.call kind = absurd (is_not Op.call Op.call kind (refl, refl) refl
 has_no_list Op.other kind = absurd (is_not Op.other Op.other kind (refl, refl) refl)
 has_no_list _ _ = refl
 
-mod _ (old : Builder) (it : Instruction) (is_reachable : Bool) (stored : Stored)
+mod _ (old : Builder) (it : Instruction) (is_reachable : Bol) (stored : Stored)
     (held : MayHold old stored) (marks : Marks old it) where
   abbrev new : Builder
   new = written old it is_reachable stored
@@ -182,7 +182,7 @@ mod _ {targets : List ℕ} {old middle new : Builder} {kind : Op}
       still_opened it.continues
         λ scopes among. it.nests (length old.out ∷ scopes) λ target p. inr (among target p)
 
-  -- The body may exit to its own start too.
+  -- The body may exit to its own start to.
   pub goes_on_inside : {results : List ℕ}
       → Extended (targets ++ [ length old.out ]) middle new results
       → Opened targets old new kind
@@ -205,15 +205,15 @@ can_read_inside {old} {earlier = earlier} (_, are_open) (opened, target) pushed 
         | inr own ↦ rw own (opened.is_open target)
       ])
 
-with_floor : {targets : List ℕ} (b : Builder) (floor : ℕ)
+with_flor : {targets : List ℕ} (b : Builder) (flor : ℕ)
     → CanExtend b
-    → Extended targets b (record b { floor = floor }) []
-with_floor b floor can =
+    → Extended targets b (record b { flor = flor }) []
+with_flor b flor can =
     let same = continues_itself can in
     record {
       continues = record {
         can = record {
-          whole = (whole_with_floor b can.whole floor).whole;
+          whole = (whole_with_flor b can.whole flor).whole;
           first_list = can.first_list;
         };
         still = λ _ p. p;
@@ -270,15 +270,15 @@ mod _ (targets : List ℕ) (b : Builder) (can : CanExtend b) where
         })
         can refl)
 
-  pub opens_loop : (new : Builder) (floor : ℕ)
+  pub opens_lop : (new : Builder) (flor : ℕ)
       → new ≡ record b {
-        out = b.out ++ [ row_of Kind.Loop 64 0 0 no_index 0 ];
+        out = b.out ++ [ row_of Kind.Lop 64 0 0 no_index 0 ];
         stored = nothing_stored;
       }
-      → Opened targets b (record new { floor = floor }) Op.loop
-  opens_loop new floor is =
-      let opened : Opened targets b new Op.loop = rw is (
-        started b (row_of Kind.Loop 64 0 0 no_index 0) b.is_reachable nothing_stored (inr refl)
+      → Opened targets b (record new { flor = flor }) Op.lop
+  opens_lop new flor is =
+      let opened : Opened targets b new Op.lop = rw is (
+        started b (row_of Kind.Lop 64 0 0 no_index 0) b.is_reachable nothing_stored (inr refl)
           (record {
             has_flags = inl refl;
             kind = inl refl;
@@ -290,7 +290,7 @@ mod _ (targets : List ℕ) (b : Builder) (can : CanExtend b) where
             term = λ never. absurd (cc only never);
           })
           can refl) in
-      goes_on opened refl (with_floor new floor opened.continues.can)
+      goes_on opened refl (with_flor new flor opened.continues.can)
 
   pub exits : {new : Builder} (target : ℕ)
       → IsIn target targets × IsOpenAt b target
@@ -329,18 +329,18 @@ mod _ {targets : List ℕ} {first last : Builder} where
         })
         opened (refl, refl)
 
-  pub ends_loop : (floor : ℕ)
-      → Opened targets first last Op.loop
+  pub ends_lop : (flor : ℕ)
+      → Opened targets first last Op.lop
       → Extended targets first
           (record last {
-            out = last.out ++ [ row_of Kind.EndLoop 16 0 0 0 (length first.out) ];
+            out = last.out ++ [ row_of Kind.EndLop 16 0 0 0 (length first.out) ];
             is_reachable = false;
-            floor = floor;
+            flor = flor;
           })
           []
-  ends_loop floor opened =
+  ends_lop flor opened =
       let closed =
-        ended last (row_of Kind.EndLoop 16 0 0 0 (length first.out)) false last.stored (inl refl)
+        ended last (row_of Kind.EndLop 16 0 0 0 (length first.out)) false last.stored (inl refl)
           (record {
             has_flags = inl refl;
             kind = inr refl;
@@ -352,7 +352,7 @@ mod _ {targets : List ℕ} {first last : Builder} where
             term = λ never. absurd (cc only never);
           })
           opened (refl, refl) in
-      then closed (with_floor _ floor closed.continues.can)
+      then closed (with_flor _ flor closed.continues.can)
 
   pub is_block : Opened targets first last Op.block → IsBlockAt last (length first.out)
   is_block opened = (opened.is_open refl, opened.is)

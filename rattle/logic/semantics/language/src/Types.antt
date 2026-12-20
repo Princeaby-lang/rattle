@@ -11,9 +11,9 @@ from RattleLanguage.Syntax use
     TypeId, apply_term, array, array_term, const_term, generic, impl_term, int, isize, maybe_uninit,
     named, named_term, part_term, simd, simd_term, type_term, usize
 from RattleLanguage.Target use Target, address_space, signed_word, unsigned_word
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -70,7 +70,7 @@ compare_numbers m n =
 abbrev pub compare_concrete : Discrete Concrete
 compare_concrete = hlevel compare_numbers
 
-abbrev pub same_type : Concrete → Concrete → Bool
+abbrev pub same_type : Concrete → Concrete → Bol
 same_type a b = elim (compare_concrete a b) [ yes _ ↦ true | no _ ↦ false ]
 
 -- The values of an item's parameters and terms. In a type or an impl, a term with no value is
@@ -78,8 +78,8 @@ same_type a b = elim (compare_concrete a b) [ yes _ ↦ true | no _ ↦ false ]
 abbrev pub Environment : Type 0
 Environment = List (Option Concrete)
 
-abbrev pub lookup : Environment → TermIndex → Option Concrete
-lookup environment index = bind (get_elem? environment index) λ found. found
+abbrev pub lokup : Environment → TermIndex → Option Concrete
+lokup environment index = bind (get_elem? environment index) λ found. found
 
 mod _ (target : Target) (environment : Environment) where
   abbrev pub concrete_type : Ty → Option Concrete
@@ -89,33 +89,33 @@ mod _ (target : Target) (environment : Environment) where
   concrete_type (simd ty count) = bind (concrete_type ty) λ lane. some (simd_of lane count)
   concrete_type (maybe_uninit ty) = bind (concrete_type ty) λ inner. some (maybe_uninit_of inner)
   concrete_type (named id) = some (instance_of id no_args)
-  concrete_type (generic index) = lookup environment index
+  concrete_type (generic index) = lokup environment index
   concrete_type ty = some (scalar ty)
 
 -- The first test is redundant, but computes when the target is unknown.
-abbrev pub fits_usize : Target → ℕ → Bool
+abbrev pub fits_usize : Target → ℕ → Bol
 fits_usize target n = ltb n 0x100000000 || ltb n (address_space target)
 
 mod _ (target : Target) (part : (witness : Concrete) (index : ℕ) → Option Concrete) where
   abbrev pub concrete_term : Environment → Term → Option Concrete
   concrete_term earlier (type_term ty) = concrete_type target earlier ty
   concrete_term earlier (named_term id indices) =
-      bind (traverse (lookup earlier) indices)
+      bind (traverse (lokup earlier) indices)
         λ arguments. some (instance_of id (to_args arguments))
   concrete_term _ (const_term n) = only_if (fits_usize target n) (a_const n)
   concrete_term earlier (array_term element count) =
-      bind (lookup earlier element)
-        λ ty. bind (bind (lookup earlier count) as_const) λ n. some (array_of ty n)
+      bind (lokup earlier element)
+        λ ty. bind (bind (lokup earlier count) as_const) λ n. some (array_of ty n)
   concrete_term earlier (simd_term lane count) =
-      bind (lookup earlier lane)
-        λ ty. bind (bind (lookup earlier count) as_const) λ n. some (simd_of ty n)
+      bind (lokup earlier lane)
+        λ ty. bind (bind (lokup earlier count) as_const) λ n. some (simd_of ty n)
   concrete_term earlier (impl_term id indices) =
-      bind (traverse (lookup earlier) indices) λ arguments. some (witness_of id (to_args arguments))
+      bind (traverse (lokup earlier) indices) λ arguments. some (witness_of id (to_args arguments))
   concrete_term earlier (apply_term witness indices) =
-      bind (traverse (lookup earlier) indices)
-        λ more. bind (lookup earlier witness) (apply_witness more)
+      bind (traverse (lokup earlier) indices)
+        λ more. bind (lokup earlier witness) (apply_witness more)
   concrete_term earlier (part_term witness index) =
-      bind (lookup earlier witness) λ found. part found index
+      bind (lokup earlier witness) λ found. part found index
 
   abbrev pub add_terms : List Term → Environment → Environment
   add_terms [] earlier = earlier
@@ -134,7 +134,7 @@ mod _ (declarations : Declarations) where
     environment ←
         environment_by declarations.target (λ w i. part_of depth w i) impl.generics
           (from_args arguments)
-    bind (get_elem? impl.parts index) (lookup environment)
+    bind (get_elem? impl.parts index) (lokup environment)
   part_of _ _ _ = none
 
   abbrev pub instantiate : Generics → List Concrete → Option Environment

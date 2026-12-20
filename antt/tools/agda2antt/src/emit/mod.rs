@@ -51,7 +51,7 @@ impl Library {
         Ok(Library { entries, order })
     }
 
-    /// The names of a bounded dump's '(elsewhere ["Q.name" I H])' records: seeds of the root that
+    /// The names of a bounded dump's '(elsewhere ["Q.name" I H])' records: seeds of the rot that
     /// belong to other files (re-exports), which 'goOwn' does not render.
     pub fn elsewhere(dump: &str) -> R<Vec<QName>> {
         let mut out = Vec::new();
@@ -131,7 +131,7 @@ pub struct Decl {
     /// which of the converter's rewritings its rendering went through ('Emitter::fired')
     pub paths: BTreeSet<&'static str>,
     /// a hand-written override stands in its place
-    pub overridden: bool,
+    pub overridden: bol,
     pub holes: Vec<String>,
     /// could not even be stated (its type did not translate): emitted as a comment only
     pub skipped: Option<String>,
@@ -146,10 +146,10 @@ pub struct Emitter<'a> {
     pub records: HashMap<QName, RecordInfo>,
     /// data constructor → (data type, number of parameters)
     pub ctors: HashMap<QName, (QName, usize)>,
-    pub force_explicit: bool,
+    pub force_explicit: bol,
     /// --qualified-labels: a field's label is written with its record's module and name before
     /// it, so that a label alone says which record it belongs to (term.rs field_local)
-    pub qualified_labels: bool,
+    pub qualified_labels: bol,
     sigs: RefCell<HashMap<QName, Rc<Sig>>>,
     /// accumulators for the declaration being emitted
     pub refs: RefCell<BTreeSet<QName>>,
@@ -188,7 +188,7 @@ pub struct Emitter<'a> {
     /// at each rendering of a function (decl::emit; nothing is invented for another kind of
     /// declaration) and rolled back with an abandoned rendering (fold.rs Snapshot); the
     /// top-level ones join 'current_locals' when the function is done.
-    pub invented: RefCell<BTreeMap<String, bool>>,
+    pub invented: RefCell<BTreeMap<String, bol>>,
     /// the rewritings the declaration at hand went through so far, by short tags ('fired'):
     /// what emit-names.tsv's sixth column says of it. Rolled back with an abandoned rendering.
     pub paths: RefCell<BTreeSet<&'static str>>,
@@ -265,7 +265,7 @@ pub struct SelfRecord {
 /// hypothesis (None = not checked: a dot pattern there), and field-variable name ↦ hypothesis
 /// name; 'used' collects the hypotheses a case body actually reached, so only those are bound.
 /// Comparing locals by NAME is sound because every term-level local of one Cx comes from
-/// Cx::fresh (distinct from all live names and the taboo set, which holds the forced prefix
+/// Cx::fresh (distinct from all live names and the tabo set, which holds the forced prefix
 /// names and the hypothesis names), and the one place a binder REUSES a name — a pattern-λ
 /// applied to plain variables takes their names for its own telescope (term.rs pat_lam) — the
 /// two denote the same value.
@@ -275,13 +275,13 @@ pub struct RecHyps {
     pub expect: Vec<Option<String>>,
     pub hyps: std::collections::HashMap<String, String>,
     pub used: HashSet<String>,
-    /// the motive takes the arguments after position k too: a call's are not checked there and
+    /// the motive takes the arguments after position k to: a call's are not checked there and
     /// are passed on to the hypothesis
-    pub later: bool,
+    pub later: bol,
 }
 
 impl<'a> Emitter<'a> {
-    pub fn new(lib: &'a Library, names: &'a Names, force_explicit: bool) -> Emitter<'a> {
+    pub fn new(lib: &'a Library, names: &'a Names, force_explicit: bol) -> Emitter<'a> {
         let mut fields: HashMap<QName, FieldInfo> = HashMap::new();
         let mut records = HashMap::new();
         let mut ctors: HashMap<QName, (QName, usize)> = HashMap::new();
@@ -298,7 +298,7 @@ impl<'a> Emitter<'a> {
         // a constructor term and the splitting of clauses drop from a constructor's arguments: a
         // copy's number there gives a wrong value in clean text, and a copy as owner makes every
         // use import the copy's module, which can close an import cycle.
-        let owns = |owner: &QName, member: &QName| -> bool {
+        let owns = |owner: &QName, member: &QName| -> bol {
             match lib.entries.get(member).map(|e| &e.defn) {
                 Some(Defn::DataCons { data, .. }) if lib.entries.contains_key(data) => {
                     data == owner
@@ -309,7 +309,7 @@ impl<'a> Emitter<'a> {
                 }
             }
         };
-        let may_keep = |lister: &QName, member: &QName| -> bool {
+        let may_keep = |lister: &QName, member: &QName| -> bol {
             lib.entries.contains_key(member) || member.module_hash == lister.module_hash
         };
         for q in &lib.order {
@@ -476,7 +476,7 @@ impl<'a> Emitter<'a> {
         // hole (README, "WHAT HAS NO PLACE IN ANTT'S TEXT IS A HOLE"), and a type that has one keeps all its
         // parameters: there is no use in an index form that antt refuses.
         // (Under --erasure Agda itself marks a constructor's parameters erased, which are skipped
-        // above; a mark on an ARGUMENT, 'Ir n' with 'Ir : .ℕ → Set', is not looked at.)
+        // above; a mark on an ARGUMENT, 'Ir n' with 'Ir : .ℕ → Set', is not loked at.)
         // (A level that varies is itself at or after the first parameter that does.)
         if left_out || level[uniform..].contains(&true) {
             return *pars;
@@ -492,7 +492,7 @@ impl<'a> Emitter<'a> {
         let e = self.entry(q)?;
         let mut s = sig::compute(&e.ty, &self.lib.entries, self.force_explicit);
         // Every index is written explicit, in the declaration and, since every use is printed by
-        // this signature, at every use. This tool does not yet use antt's implicit
+        // this signature, at every use. This tol does not yet use antt's implicit
         // indices.
         if let Defn::Data { .. } = &e.defn {
             for b in s.binders.iter_mut().skip(self.uniform_pars(q)) {
@@ -508,7 +508,7 @@ impl<'a> Emitter<'a> {
 
     /// q's signature with its declared result type unfolded (unfold_once, at most eight steps)
     /// only as far as needed to show 'want' binders: 'Cmp A → Cmp (List A)' gains the two binders
-    /// of 'Cmp (List A)', which q's clauses may match too; the declared signature where that
+    /// of 'Cmp (List A)', which q's clauses may match to; the declared signature where that
     /// already has as many; fewer than 'want' where the result type cannot be unfolded that far.
     /// Callers may rely on its binder types, its binder count and its Level and Dropped slots;
     /// Implicit/Explicit can differ from sig(), which q is printed with.
@@ -585,7 +585,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// Is the imported name 'q' written qualified all through the module being emitted?
-    fn never_bare(&self, q: &QName) -> bool {
+    fn never_bare(&self, q: &QName) -> bol {
         self.qualify.borrow().contains(q)
             || (self.names.get(q)).is_some_and(|n| self.names.behind_its_module(n))
     }
@@ -596,7 +596,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// 'local' of 'module' written qualified: through the module's alias ([`alias_of`]). A
-    /// qualified name inside a hand-written override's text is the author's to write so too: antt
+    /// qualified name inside a hand-written override's text is the author's to write so to: antt
     /// allows one name for a module in a file. A named module of an Agda file goes by its last name, where that is free.
     pub fn qualified(&self, module: &str, local: &str) -> String {
         match self.names.named_module(module) {
@@ -638,7 +638,7 @@ impl<'a> Emitter<'a> {
             Some(Named { module, local, .. }) => {
                 // what in the OUTPUT's term scope is spelled like it and is nearer: a reserved
                 // name, or a local that is a term binder there (levels are another namespace
-                // for antt; 'self' and an IsOne proof are never written)
+                // for antt; 'self' and an IsOne prof are never written)
                 let nearer = if cx.reserved.contains(local) {
                     Some(
                         "a name the converter has in scope there (a field of the record being declared, or a hypothesis it names)",
@@ -673,26 +673,26 @@ impl<'a> Emitter<'a> {
     }
 
     /// Notes that the declaration at hand went through the rewriting 'tag' (one of the tags
-    /// that tools/agda2antt/README.md lists for emit-names.tsv).
+    /// that tols/agda2antt/README.md lists for emit-names.tsv).
     pub fn fired(&self, tag: &'static str) {
         self.paths.borrow_mut().insert(tag);
     }
 
     /// Is 'name' already the spelling of something that the text of the declaration at hand
-    /// could mean? One of the module's own names ('taboo': emit_module's set, or a context's
+    /// could mean? One of the module's own names ('tabo': emit_module's set, or a context's
     /// widening of it; 'current_locals': the same names and the helpers made for the
     /// declarations emitted so far), a definition in the dumps given to the run, which is all
     /// that an import can bring
     /// (Names::any_spelled), or a name invented so far for this declaration (a helper's or a
     /// where block's).
-    pub fn name_taken(&self, name: &str, taboo: &HashSet<String>) -> bool {
-        self.taken(name, taboo, false)
+    pub fn name_taken(&self, name: &str, tabo: &HashSet<String>) -> bol {
+        self.taken(name, tabo, false)
     }
 
     /// 'name_taken'; with 'top_level_only', a name invented for a where block does not count
     /// (what 'invent_family' asks).
-    fn taken(&self, name: &str, taboo: &HashSet<String>, top_level_only: bool) -> bool {
-        taboo.contains(name)
+    fn taken(&self, name: &str, tabo: &HashSet<String>, top_level_only: bol) -> bol {
+        tabo.contains(name)
             || self.current_locals.borrow().contains(name)
             || self.names.any_spelled(name)
             || self
@@ -713,11 +713,11 @@ impl<'a> Emitter<'a> {
     pub fn invent(
         &self,
         mut candidates: impl Iterator<Item = String>,
-        taboo: &HashSet<String>,
-        top_level: bool,
+        tabo: &HashSet<String>,
+        top_level: bol,
     ) -> String {
         let name = candidates
-            .find(|c| !self.name_taken(c, taboo))
+            .find(|c| !self.name_taken(c, tabo))
             .expect("the candidates do not run out");
         self.invented.borrow_mut().insert(name.clone(), top_level);
         name
@@ -731,7 +731,7 @@ impl<'a> Emitter<'a> {
         &self,
         mut words: impl Iterator<Item = String>,
         members: &[String],
-        taboo: &HashSet<String>,
+        tabo: &HashSet<String>,
     ) -> String {
         // Another where block of the same declaration may use the same names, so of the
         // inventions only a top-level one counts here. That rests on where blocks never
@@ -741,7 +741,7 @@ impl<'a> Emitter<'a> {
             .find(|w| {
                 members
                     .iter()
-                    .all(|m| !self.taken(&format!("{w}-{m}"), taboo, true))
+                    .all(|m| !self.taken(&format!("{w}-{m}"), tabo, true))
             })
             .expect("the candidates do not run out");
         let mut invented = self.invented.borrow_mut();
@@ -761,9 +761,9 @@ impl<'a> Emitter<'a> {
     /// helper the emitter made counts; antt reads it from where it is declared on, and this
     /// says yes for the whole module), where the emitter has reserved the name (a field inside
     /// its record's declaration) and where a local is so spelled. Binders step aside from the
-    /// names this is asked about (emit_module's taboo), so such a local is one that cannot be
+    /// names this is asked about (emit_module's tabo), so such a local is one that cannot be
     /// renamed: a hidden argument's label.
-    fn shadowed(&self, name: &str, cx: &cx::Cx) -> bool {
+    fn shadowed(&self, name: &str, cx: &cx::Cx) -> bol {
         self.current_locals.borrow().contains(name)
             || cx.reserved.contains(name)
             || cx.locals.iter().any(|l| l.name == name)
@@ -798,7 +798,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// Is this record constructor/type the builtin Σ (emitted structurally)?
-    pub fn is_sigma(&self, record: &QName) -> bool {
+    pub fn is_sigma(&self, record: &QName) -> bol {
         record.is(SIGMA)
     }
 
@@ -881,8 +881,8 @@ impl<'a> Emitter<'a> {
     /// must inspect is not constructor-headed (the application is stuck, so no clause may be
     /// chosen), when no clause matches, or for clause shapes this matcher does not read
     /// (projection or absurd patterns). A small first-order evaluator over dump terms with two
-    /// users: absurd_scrutinee (decl.rs), looking through TYPE-level definitions such as
-    /// `Bool→Type* false` or `⊎Path.Cover (inl a) (inr b)` to decide what an absurd pattern
+    /// users: absurd_scrutinee (decl.rs), loking through TYPE-level definitions such as
+    /// `Bol→Type* false` or `⊎Path.Cover (inl a) (inr b)` to decide what an absurd pattern
     /// eliminates, and Emitter::level, reading `ℓ-maxList (ℓ₁ ∷ … ∷ [])`; a term that needs
     /// real computation is simply not unfolded.
     pub fn unfold_match(&self, f: &QName, args: &[crate::syntax::Arg<Rc<Term>>]) -> Option<Term> {
@@ -974,7 +974,7 @@ fn match_pat(
         // a forced pattern binds nothing and constrains nothing the match must check
         Pattern::Dot(_) => M::Yes,
         // an argument that is itself a definition applied may compute to a constructor:
-        // look through it the same two ways (bounded)
+        // lok through it the same two ways (bounded)
         Pattern::Con(..) | Pattern::Lit(_)
             if fuel > 0
                 && let Term::Def(g, gargs) = &**t
@@ -992,7 +992,7 @@ fn match_pat(
         // few no-η records it is not, but antt's records, nominal and structural, all have
         // definitional η (docs/surface-syntax.md "record", "Σ by ×"), so there the reduct
         // still denotes what the applied λ does. (Agda's ⊤, a record with no fields, is written
-        // as Prim's 'Unit', which is one too: a 'tt' pattern reduces here as Agda reduces it.)
+        // as Prim's 'Unit', which is one to: a 'tt' pattern reduces here as Agda reduces it.)
         Pattern::Con(c, ps)
             if !matches!(&**t, Term::Con(..))
                 // (a constructor can also arrive as a Def — apply_def routes those to apply_con —
@@ -1051,7 +1051,7 @@ enum Elim {
 impl Emitter<'_> {
     /// A constructor pattern of a record type (irrefutable; match_pat reads it through the
     /// projections).
-    pub fn is_record_pattern(&self, p: &crate::syntax::Pattern) -> bool {
+    pub fn is_record_pattern(&self, p: &crate::syntax::Pattern) -> bol {
         matches!(p, crate::syntax::Pattern::Con(c, _) if self
             .ctors
             .get(c)
@@ -1093,7 +1093,7 @@ impl Emitter<'_> {
     /// never where Agda would not: the spine is matched against each clause's patterns in source
     /// order (variables and forced patterns bind; a projection pattern wants that same
     /// projection; a constructor or literal pattern wants that constructor or literal and is
-    /// stuck on anything else, which stops the search, since Agda would not look past it —
+    /// stuck on anything else, which stops the search, since Agda would not lok past it —
     /// conservatively so: Agda splits copattern clauses on the projection before any argument,
     /// this matcher reads left to right and then leaves the term as written), and the first
     /// clause whose whole left-hand side matches a prefix of the spine gives its right-hand
@@ -1150,7 +1150,7 @@ impl Emitter<'_> {
         };
         // a reduct may itself be headed by such a redex (a clause whose right-hand side is
         // another projection of g); a handful of rounds is all the library needs, and the
-        // bound keeps a cyclic set of clauses (which Agda would have rejected) from looping
+        // bound keeps a cyclic set of clauses (which Agda would have rejected) from loping
         const ROUNDS: usize = 8;
         let mut cur = t;
         for _ in 0..ROUNDS {
@@ -1235,7 +1235,7 @@ impl Emitter<'_> {
 }
 
 /// Does the type 't' hold the type of universe levels, or a binder that is irrelevant or erased?
-fn not_printed(t: &Term) -> bool {
+fn not_printed(t: &Term) -> bol {
     let any = |args: &[syntax::Arg<Rc<Term>>]| args.iter().any(|a| not_printed(&a.value));
     match t {
         Term::Def(d, args) => d.is(sig::LEVEL) || any(args),
@@ -1328,7 +1328,7 @@ pub fn pi_arity(ty: &Term) -> usize {
 /// texts ('QName::genuine'). Under an Agda whose hashes differed, no name would be known and
 /// the output would be full of holes and refusals: loud.
 const KNOWN_FILES: [(&str, u64); 15] = [
-    ("Agda.Builtin.Bool", 4305008439024043551),
+    ("Agda.Builtin.Bol", 4305008439024043551),
     ("Agda.Builtin.Cubical.Glue", 7945666106491407111),
     ("Agda.Builtin.Cubical.HCompU", 1341489570009264285),
     ("Agda.Builtin.Cubical.Path", 15786302266282204606),
@@ -1387,14 +1387,14 @@ impl QName {
     /// Is this the definition that Agda's built-in modules or the cubical library call 'text'?
     /// The qualified name must read so, and where 'text' lies in one of 'KNOWN_FILES' the name
     /// must be of that very file.
-    pub fn is(&self, text: &str) -> bool {
+    pub fn is(&self, text: &str) -> bol {
         &*self.text == text && self.genuine()
     }
 
     /// Is this name of the file its text says: false for a name that reads like a name of one
     /// of 'KNOWN_FILES' and carries another file's hash. Every place that knows a definition by
-    /// the text of its name asks this too ('is', or 'genuine' beside a table or a match of texts).
-    pub fn genuine(&self) -> bool {
+    /// the text of its name asks this to ('is', or 'genuine' beside a table or a match of texts).
+    pub fn genuine(&self) -> bol {
         known_file(&self.text).is_none_or(|(_, hash)| hash == self.module_hash)
     }
 }
@@ -1412,7 +1412,7 @@ fn unit_of(em: &Emitter<'_>, q: &QName) -> QName {
 }
 
 /// Does the term mention definition (or constructor) q?
-pub fn term_mentions(t: &Term, q: &QName) -> bool {
+pub fn term_mentions(t: &Term, q: &QName) -> bol {
     let mut out = Vec::new();
     term_refs(t, &mut out);
     out.iter().any(|r| r == q)
@@ -1437,7 +1437,7 @@ pub(crate) fn term_refs(t: &Term, out: &mut Vec<QName>) {
             term_refs(b, out);
         }
         Term::Sort(syntax::Sort::Set(t) | syntax::Sort::Prop(t)) => term_refs(t, out),
-        // (a quoted name: the Agda side's walk follows it too, Agda2Antt.agda namesT)
+        // (a quoted name: the Agda side's walk follows it to, Agda2Antt.agda namesT)
         Term::Lit(syntax::Literal::Name(q)) => out.push(q.clone()),
         _ => {}
     }
@@ -1466,7 +1466,7 @@ pub(crate) fn clauses_refs(cs: &[syntax::Clause], out: &mut Vec<QName>) {
 }
 
 /// Every name that an entry's type and definition mention (its constructors and fields by name
-/// too): what 'dump --own --closure' follows from one file's dump to the files it needs.
+/// to): what 'dump --own --closure' follows from one file's dump to the files it needs.
 pub fn entry_mentions(e: &Entry, out: &mut Vec<QName>) {
     term_refs(&e.ty, out);
     match &e.defn {
@@ -1484,7 +1484,7 @@ pub fn entry_mentions(e: &Entry, out: &mut Vec<QName>) {
 /// 0..n in an order in which 'needs(i, j)' (i's printed text names j) holds only for a j placed
 /// before i, keeping 0..n's own order among those that are free to come next. Where the needs
 /// go round, all that is left keeps its order.
-fn names_before_uses(n: usize, needs: &dyn Fn(usize, usize) -> bool) -> Vec<usize> {
+fn names_before_uses(n: usize, needs: &dyn Fn(usize, usize) -> bol) -> Vec<usize> {
     let mut placed: Vec<usize> = Vec::new();
     let mut left: Vec<usize> = (0..n).collect();
     while let Some(pos) = left
@@ -1540,7 +1540,7 @@ fn words_cited(text: &str) -> HashSet<&str> {
 }
 
 /// Do 'words' hold 'name', or the longest part of a mixfix name, if that is two characters or more?
-fn cites(words: &HashSet<&str>, name: &str) -> bool {
+fn cites(words: &HashSet<&str>, name: &str) -> bol {
     let longest = name.split(HOLE).max_by_key(|s| s.chars().count());
     words.contains(name) || longest.is_some_and(|s| s.chars().count() >= 2 && words.contains(s))
 }
@@ -1558,7 +1558,7 @@ fn override_edges(
         .iter()
         .map(|q| em.names.get(q).map(|n| n.local.clone()))
         .collect();
-    fn reaches(adj: &[Vec<usize>], from: usize, to: usize) -> bool {
+    fn reaches(adj: &[Vec<usize>], from: usize, to: usize) -> bol {
         let mut stack = vec![from];
         let mut seen = vec![false; adj.len()];
         while let Some(v) = stack.pop() {
@@ -1686,14 +1686,14 @@ fn needs(em: &Emitter<'_>, in_module: &[QName]) -> Vec<Vec<usize>> {
 }
 
 /// A module's emission units in dependency order; members of a reference cycle are flagged.
-pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
+pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bol)> {
     let in_module = module_units(em, module);
     let mut adj = needs(em, &in_module);
     // (the folder of the module's overrides)
     let module = em.names.found_in(module);
     // A hand override may cite declarations of this module that Agda's own definition did
     // not (a support lemma emitted later, a sibling's private helper): read the override files
-    // and make each such citation an edge too, so the cited declaration is emitted first —
+    // and make each such citation an edge to, so the cited declaration is emitted first —
     // unless it would close a cycle with the edges so far (Agda's and earlier overrides'),
     // which keeps the strongly connected components exactly Agda's; a refused citation is
     // reported and left to fail in scope rather than turn both declarations into cycle holes.
@@ -1710,18 +1710,18 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
     let (mut idx, mut low, mut on, mut stack) =
         (vec![usize::MAX; n], vec![0; n], vec![false; n], Vec::new());
     let mut counter = 0;
-    let mut out: Vec<(QName, bool)> = Vec::new();
-    let mut comps: Vec<(Vec<QName>, bool)> = Vec::new();
+    let mut out: Vec<(QName, bol)> = Vec::new();
+    let mut comps: Vec<(Vec<QName>, bol)> = Vec::new();
     fn strong(
         v: usize,
         adj: &[Vec<usize>],
         idx: &mut [usize],
         low: &mut [usize],
-        on: &mut [bool],
+        on: &mut [bol],
         stack: &mut Vec<usize>,
         counter: &mut usize,
-        out: &mut Vec<(QName, bool)>,
-        comps: &mut Vec<(Vec<QName>, bool)>,
+        out: &mut Vec<(QName, bol)>,
+        comps: &mut Vec<(Vec<QName>, bol)>,
         names: &[QName],
     ) {
         idx[v] = *counter;
@@ -1739,7 +1739,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
         }
         if low[v] == idx[v] {
             let mut comp = Vec::new();
-            loop {
+            lop {
                 let w = stack.pop().unwrap();
                 on[w] = false;
                 comp.push(w);
@@ -1778,7 +1778,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
     // holds; a dump made by need has the order in which the walk met the definitions. So the
     // members are put in an order in which what each one PRINTS names only members before it:
     // for a function its type only (a system that the type inlines counted in), for a data or
-    // record type, which is printed whole, its constructors' and fields' types too. The dump's
+    // record type, which is printed whole, its constructors' and fields' types to. The dump's
     // order stands among those that are free to come next, and where the printed texts
     // themselves go round, for all that is left (antt then says which name is not in scope).
     {
@@ -1898,7 +1898,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
 }
 
 /// The constructors of antt's built-in module Prim (crates/antt-elab/prelude/Prim.antt), which is
-/// open in every module. refl is not listed: it joins the binders' taboo with Prim's Id, J, J'
+/// open in every module. refl is not listed: it joins the binders' tabo with Prim's Id, J, J'
 /// and tr, and a pattern variable printed as refl cannot come from any printer.
 const PRIM_CONSTRUCTORS: [&str; 4] = ["yes", "no", "∣◌∣₁", "squash₁"];
 
@@ -1960,7 +1960,7 @@ pub struct ModuleOut {
     pub module: String,
     pub text: String,
     pub decls: usize,
-    pub passes_on: bool,
+    pub passes_on: bol,
     pub with_holes: usize,
     pub skipped: usize,
     pub hole_notes: Vec<(String, Vec<String>)>,
@@ -1968,7 +1968,7 @@ pub struct ModuleOut {
     pub names: Vec<NameRow>,
 }
 
-/// A line of emit-names.tsv (tools/agda2antt/README.md says what it is for): an Agda name, the
+/// A line of emit-names.tsv (tols/agda2antt/README.md says what it is for): an Agda name, the
 /// antt name the emitter gave it, and what became of the declaration that holds it.
 pub struct NameRow {
     /// the Agda qualified name, as the dump has it
@@ -2023,7 +2023,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
     // further down, after the import qualification has read it, so that binders avoid them
     // without any import being qualified.) Capture of the other imported names is prevented at
     // the reference instead
-    let mut taboo: HashSet<String> = own.clone();
+    let mut tabo: HashSet<String> = own.clone();
     for s in [
         "PathP",
         "Path",
@@ -2067,17 +2067,17 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         "Unit",
         "tt",
     ] {
-        taboo.insert(s.to_string());
+        tabo.insert(s.to_string());
     }
     // (and the hub-and-spoke support module's, which a rewritten truncation writes as text: under
     // a data parameter spelled 'Sp' the 'Sp' of the generated 'hub : (f : Sp → T Sp) → T Sp' would
     // mean the parameter. Like the list above this one stands BEFORE the import qualification
-    // below, which reads the taboo: an import so spelled is then written qualified)
+    // below, which reads the tabo: an import so spelled is then written qualified)
     for s in trunc::SUPPORT_NAMES {
-        taboo.insert(s.to_string());
+        tabo.insert(s.to_string());
     }
     let parts = operator_parts_in_scope(em, module);
-    // (imported names other than data constructors are NOT made taboo: a reference to one that
+    // (imported names other than data constructors are NOT made tabo: a reference to one that
     // a binder in scope shadows is qualified instead — Emitter::refer_in. For constructors that
     // cannot work, see below, at this cost: a binder's name can then depend on which other
     // declarations of the module are in the closure)
@@ -2141,19 +2141,19 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         }
         // (an imported name spelled like a name part of an operator that the module declares or
         // mentions, 'then' beside 'if_then_else_', cannot stand bare: antt reads it as that part.
-        // It is written qualified, a data constructor in a pattern too: 'pick PartName.else = …')
+        // It is written qualified, a data constructor in a pattern to: 'pick PartName.else = …')
         let mut qualify = em.qualify.borrow_mut();
         qualify.clear();
         // a named module goes by its last name where nothing of this module, and no other named module, is spelled so
         let mut short: BTreeMap<&str, &str> = parts_seen.iter().map(|m| (last(m), *m)).collect();
         for m in named_modules {
-            if !taboo.contains(last(m)) && !parts.contains(last(m)) {
+            if !tabo.contains(last(m)) && !parts.contains(last(m)) {
                 short.entry(last(m)).or_insert(m);
             }
         }
         *em.short_modules.borrow_mut() = short.values().map(|m| m.to_string()).collect();
         for (local, homes) in &by_local {
-            let support_clash = taboo.contains(local) && !own.contains(local);
+            let support_clash = tabo.contains(local) && !own.contains(local);
             let part_clash = parts.contains(local);
             // (the other way round: an imported OPERATOR with a name part spelled like one of
             // this module's own names, '◌and◌' beside a constructor 'and', is itself written
@@ -2163,7 +2163,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
                     .split(HOLE)
                     .any(|part| !part.is_empty() && own.contains(part));
             for (k, (_, q)) in homes.iter().enumerate() {
-                // (before a dot antt looks among the members of an item of the module's name first)
+                // (before a dot antt loks among the members of an item of the module's name first)
                 let module_clash =
                     (short.get(&**local).zip(names.get(q))).is_some_and(|(m, n)| *m != n.module);
                 if (homes.len() > 1 && k > 0)
@@ -2176,13 +2176,13 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
                 }
             }
         }
-        taboo.extend(short.keys().map(|s| s.to_string()));
+        tabo.extend(short.keys().map(|s| s.to_string()));
     }
     // Prim's other built-ins are for binders to avoid only (past the qualification above: a
     // library name spelled so is imported where used, shadowing Prim's, and must stay
     // unqualified)
     for s in ["Id", "refl", "J", "J'", "tr"] {
-        taboo.insert(s.to_string());
+        tabo.insert(s.to_string());
     }
     // Binders also avoid every data constructor that this module's declarations mention from
     // another module, written unqualified, and the other constructors of its type. antt reads a
@@ -2192,7 +2192,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
     // the module will import; a check after emission (below) reports what it can of the rest.
     for (local, q) in imported_ctors {
         if !em.qualify.borrow().contains(&q) {
-            taboo.insert(local);
+            tabo.insert(local);
         }
     }
     // and Prim's constructors, in scope in every module, with those emission can bring in
@@ -2202,7 +2202,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         .iter()
         .chain(&trunc::GENERATED_CONSTRUCTORS)
     {
-        taboo.insert(s.to_string());
+        tabo.insert(s.to_string());
     }
     for c in ["Agda.Builtin.Nat.Nat.zero", "Agda.Builtin.Nat.Nat.suc"] {
         if let Some(n) = em
@@ -2212,7 +2212,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
             .find(|q| q.is(c))
             .and_then(|q| em.names.get(q))
         {
-            taboo.insert(n.local.clone());
+            tabo.insert(n.local.clone());
         }
     }
     *em.current_locals.borrow_mut() = own.clone();
@@ -2242,15 +2242,15 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         }
     }
     // (binders also keep off the name parts of the operators the module declares or mentions, and
-    // of the taboo names, '◌r◌' giving 'r': antt refuses a variable spelled like one)
-    taboo.extend(parts);
-    let parts_of_taboo: Vec<String> = taboo
+    // of the tabo names, '◌r◌' giving 'r': antt refuses a variable spelled like one)
+    tabo.extend(parts);
+    let parts_of_tabo: Vec<String> = tabo
         .iter()
         .filter(|t| t.contains(HOLE))
         .flat_map(|t| t.split(HOLE).filter(|p| !p.is_empty()))
         .map(str::to_string)
         .collect();
-    taboo.extend(parts_of_taboo);
+    tabo.extend(parts_of_tabo);
     for (q, cyclic) in &units {
         if em.dropped.contains(q) {
             continue;
@@ -2265,8 +2265,8 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         // a hand-written override replaces the generated declaration wholesale — provided the
         // signature it states for the name is still the one the translator generates (an
         // override is keyed by local name, and which declaration a name lands on can change
-        // when the roots change); a stale override is not applied
-        let generated = decl::emit(em, q, module, *cyclic, &taboo);
+        // when the rots change); a stale override is not applied
+        let generated = decl::emit(em, q, module, *cyclic, &tabo);
         // (an override may replace a data declaration whole — a path constructor's boundary written
         // out by hand — and is then stale exactly when the generated parameters or sort change)
         if let Some(n) = em.names.get(q)
@@ -2388,7 +2388,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
     };
     let _ = writeln!(
         text,
-        "-- {module}: generated by tools/agda2antt from {source}"
+        "-- {module}: generated by tols/agda2antt from {source}"
     );
     for line in comment_lines(&em.provenance) {
         let _ = writeln!(text, "{line}");
@@ -2743,7 +2743,7 @@ fn sig_line(text: &str, local: &str) -> Option<String> {
 /// α; or, where the generated line has translator holes (`?`), equal everywhere except at the
 /// holes, which the override fills in — a signature with a hole is never admitted, so the override
 /// is the only way it gets one, and the rest of the line still guards against staleness.
-fn override_still_applies(theirs: Option<&str>, ours: Option<&str>) -> bool {
+fn override_still_applies(theirs: Option<&str>, ours: Option<&str>) -> bol {
     match (theirs.map(alpha_normal), ours.map(alpha_normal)) {
         (Some(t), Some(o)) => fills_holes(&o, &t),
         _ => false,
@@ -2778,7 +2778,7 @@ fn spliced_override(module: &str, local: &str, text: &str) -> (String, Vec<Strin
 
 /// 'ours' with each '?' standing for any text: does 'theirs' match it? (The pieces between the
 /// holes must occur in order, the first as a prefix and the last as a suffix.)
-fn fills_holes(ours: &str, theirs: &str) -> bool {
+fn fills_holes(ours: &str, theirs: &str) -> bol {
     // a hole is a '?' standing alone as a token (possibly against brackets: '{A = ?}'), not a
     // '?' inside a name such as '_≤?_'
     let bytes = ours.as_bytes();
@@ -2820,7 +2820,7 @@ fn fills_holes(ours: &str, theirs: &str) -> bool {
 /// two lines that differ only in the choice of binder names (the translator renames a binder
 /// that collides with a top-level name of the module) compare equal.
 fn alpha_normal(line: &str) -> String {
-    // binder introductions look like "(name :" and "{name :", and "{ -name :" for a hidden
+    // binder introductions lok like "(name :" and "{name :", and "{ -name :" for a hidden
     // binder that begins with a hyphen, where a space follows the brace (antt.rs 'braced')
     let mut names: Vec<String> = Vec::new();
     let toks: Vec<&str> = line.split(' ').collect();
@@ -2836,7 +2836,7 @@ fn alpha_normal(line: &str) -> String {
             names.push(w[0].to_string());
         }
     }
-    let lookup = |t: &str| names.iter().position(|n| n == t).map(|k| format!("#{k}"));
+    let lokup = |t: &str| names.iter().position(|n| n == t).map(|k| format!("#{k}"));
     toks.iter()
         .enumerate()
         .map(|(ti, t)| {
@@ -2863,7 +2863,7 @@ fn alpha_normal(line: &str) -> String {
                     (&*lead, x, fields)
                 }
             };
-            let head = lookup(head).unwrap_or_else(|| head.to_string());
+            let head = lokup(head).unwrap_or_else(|| head.to_string());
             format!("{lead}{head}{fields}{trail}")
         })
         .collect::<Vec<_>>()
@@ -2885,7 +2885,7 @@ mod tests {
         // (a chain against the order: 0 names 1 names 2)
         assert_eq!(order(3, &[(0, 1), (1, 2)]), vec![2, 1, 0]);
         // (1 and 2 name each other: 0 and 3 are placed, the two keep their order; 4, which
-        // names 1, stays behind them too)
+        // names 1, stays behind them to)
         assert_eq!(order(5, &[(1, 2), (2, 1), (4, 1)]), vec![0, 3, 1, 2, 4]);
     }
 
@@ -2950,7 +2950,7 @@ mod tests {
         );
         assert!(name("Cubical.Foundations.HLevels.Extend.x", 5).genuine());
         assert!(!name("Agda.Builtin.Sigma.Σ", 5).genuine());
-        // the tables and the match of texts ask it too: a namesake of PathP is no built-in
+        // the tables and the match of texts ask it to: a namesake of PathP is no built-in
         let pathp = super::term::PATHP;
         assert_eq!(pathp, "Agda.Primitive.Cubical.PathP");
         assert!(super::term::is_builtin(&name(pathp, 17266683046914518736)));
@@ -3354,40 +3354,40 @@ mod tests {
             axiom("M.self.a", 3)
         ))
         .unwrap();
-        let root = std::env::temp_dir().join(format!("agda2antt-invent-{}", std::process::id()));
-        std::fs::create_dir_all(&root).unwrap();
-        std::fs::write(root.join("M.agda"), "").unwrap();
-        let mut names = Names::new(vec![root.clone()]);
+        let rot = std::env::temp_dir().join(format!("agda2antt-invent-{}", std::process::id()));
+        std::fs::create_dir_all(&rot).unwrap();
+        std::fs::write(rot.join("M.agda"), "").unwrap();
+        let mut names = Names::new(vec![rot.clone()]);
         let entries: Vec<_> = lib.order.iter().map(|q| lib.entries[q].clone()).collect();
         names.assign(&entries);
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&rot);
         assert!(names.any_spelled("g-split") && names.any_spelled("h-λ₀"));
         let em = Emitter::new(&lib, &names, false);
-        let taboo: HashSet<String> = ["own-split".to_string()].into();
+        let tabo: HashSet<String> = ["own-split".to_string()].into();
         let numbered = |base: &'static str| (0..).map(move |k| format!("{base}-λ{}", subscript(k)));
         // a definition that could be imported
         assert_eq!(
-            em.invent(Emitter::primed("g-split"), &taboo, true),
+            em.invent(Emitter::primed("g-split"), &tabo, true),
             "g-split'"
         );
-        assert_eq!(em.invent(numbered("h"), &taboo, true), "h-λ₁");
+        assert_eq!(em.invent(numbered("h"), &tabo, true), "h-λ₁");
         // one of the module's own names
         assert_eq!(
-            em.invent(Emitter::primed("own-split"), &taboo, true),
+            em.invent(Emitter::primed("own-split"), &tabo, true),
             "own-split'"
         );
         // a helper of an earlier declaration
         em.current_locals.borrow_mut().insert("k-λ₀".to_string());
-        assert_eq!(em.invent(numbered("k"), &taboo, true), "k-λ₁");
+        assert_eq!(em.invent(numbered("k"), &tabo, true), "k-λ₁");
         // an earlier invention for the same declaration, which is noted
-        assert_eq!(em.invent(numbered("k"), &taboo, true), "k-λ₂");
+        assert_eq!(em.invent(numbered("k"), &tabo, true), "k-λ₂");
         assert_eq!(em.invented.borrow().get("g-split'"), Some(&true));
         // a primed candidate that is itself taken
         em.current_locals
             .borrow_mut()
             .insert("g-split''".to_string());
         assert_eq!(
-            em.invent(Emitter::primed("g-split"), &taboo, true),
+            em.invent(Emitter::primed("g-split"), &tabo, true),
             "g-split'''"
         );
         // a family whose LAST member alone clashes, with an own name and with an earlier
@@ -3395,47 +3395,47 @@ mod tests {
         em.invented.borrow_mut().clear();
         let last = ["x".to_string(), "split".to_string()];
         assert_eq!(
-            em.invent_family(Emitter::primed("own"), &last, &taboo),
+            em.invent_family(Emitter::primed("own"), &last, &tabo),
             "own'-"
         );
         let last = ["x".to_string(), "λ₀".to_string()];
-        assert_eq!(em.invent_family(Emitter::primed("k"), &last, &taboo), "k'-");
+        assert_eq!(em.invent_family(Emitter::primed("k"), &last, &tabo), "k'-");
         assert_eq!(
-            em.invent_family(Emitter::primed("self"), &[], &taboo),
+            em.invent_family(Emitter::primed("self"), &[], &tabo),
             "self-"
         );
         // an abandoned rendering's invention is taken back with it (fold.rs Snapshot)
         em.invented.borrow_mut().clear();
         let snap = em.snapshot();
-        assert_eq!(em.invent(numbered("m"), &taboo, true), "m-λ₀");
+        assert_eq!(em.invent(numbered("m"), &tabo, true), "m-λ₀");
         em.restore(&snap);
-        assert_eq!(em.invent(numbered("m"), &taboo, true), "m-λ₀");
+        assert_eq!(em.invent(numbered("m"), &tabo, true), "m-λ₀");
         // a where block's names and a helper of the definition, whichever comes first: a
         // function called 'self' (or an operator 'self_', whose helpers are named by its parts)
         // with a field 'λ₀'
         let fields = ["λ₀".to_string(), "other".to_string()];
         em.invented.borrow_mut().clear();
         assert_eq!(
-            em.invent_family(Emitter::primed("self"), &fields, &taboo),
+            em.invent_family(Emitter::primed("self"), &fields, &tabo),
             "self-"
         );
         assert_eq!(em.invented.borrow().get("self-λ₀"), Some(&false));
-        assert_eq!(em.invent(numbered("self"), &taboo, true), "self-λ₁");
+        assert_eq!(em.invent(numbered("self"), &tabo, true), "self-λ₁");
         // (another clause's where block of the same declaration takes the same names: neither
         // block is in scope in the other)
-        let again = em.invent_family(Emitter::primed("self"), &fields, &taboo);
+        let again = em.invent_family(Emitter::primed("self"), &fields, &tabo);
         assert_eq!(again, "self-");
         em.invented.borrow_mut().clear();
-        assert_eq!(em.invent(numbered("self"), &taboo, true), "self-λ₀");
+        assert_eq!(em.invent(numbered("self"), &tabo, true), "self-λ₀");
         assert_eq!(
-            em.invent_family(Emitter::primed("self"), &fields, &taboo),
+            em.invent_family(Emitter::primed("self"), &fields, &tabo),
             "self'-"
         );
         // a field spelled like a definition of a module called 'self' (the whole family moves)
         em.invented.borrow_mut().clear();
         let fields = ["a".to_string(), "b".to_string()];
         assert_eq!(
-            em.invent_family(Emitter::primed("self"), &fields, &taboo),
+            em.invent_family(Emitter::primed("self"), &fields, &tabo),
             "self'-"
         );
         assert_eq!(em.invented.borrow().get("self'-b"), Some(&false));
@@ -3493,14 +3493,14 @@ mod tests {
     #[test]
     fn a_header_note_wraps_at_the_width_of_a_line() {
         let lines = super::comment_lines(
-            "(cubical-0.9, Agda 2.8.0). Do not edit by hand: regenerate (port/cubical/regen.sh). Only the declarations antt admits are kept here; the rest, and why, are the residue tables that regeneration writes into its work directory (tools/agda2antt/README.md).",
+            "(cubical-0.9, Agda 2.8.0). Do not edit by hand: regenerate (port/cubical/regen.sh). Only the declarations antt admits are kept here; the rest, and why, are the residue tables that regeneration writes into its work directory (tols/agda2antt/README.md).",
         );
         assert_eq!(
             lines,
             [
                 "-- (cubical-0.9, Agda 2.8.0). Do not edit by hand: regenerate (port/cubical/regen.sh). Only the",
                 "-- declarations antt admits are kept here; the rest, and why, are the residue tables that",
-                "-- regeneration writes into its work directory (tools/agda2antt/README.md).",
+                "-- regeneration writes into its work directory (tols/agda2antt/README.md).",
             ]
         );
         assert!(super::comment_lines("").is_empty());
@@ -3670,7 +3670,7 @@ mod tests {
             em.reduce_own_redexes(&g, &clauses, cl, 1, &snd_g_x, 0),
             snd_g_x
         );
-        // redexes inside arguments reduce too: 'h (snd (g x) y)' is 'h y'
+        // redexes inside arguments reduce to: 'h (snd (g x) y)' is 'h y'
         let h = q("h", 6);
         let inside = Term::Def(h.clone(), vec![vis(Rc::new(snd_g_x_y.clone()))]);
         assert_eq!(
@@ -3778,7 +3778,7 @@ mod tests {
     #[test]
     fn the_first_matching_clause_wins_and_a_stuck_one_stops_the_search() {
         use crate::syntax::Literal;
-        // record R (A : Set) { fst snd thd }; data Bool { true false }; data Nat { zero suc }
+        // record R (A : Set) { fst snd thd }; data Bol { true false }; data Nat { zero suc }
         let (r, mk, fst, snd, thd, g) = (
             q("R", 1),
             q("mk", 2),
@@ -3787,8 +3787,8 @@ mod tests {
             q("thd", 7),
             q("g", 5),
         );
-        let (bool_, tt, ff, nat, zero, suc) = (
-            q("Bool", 10),
+        let (bol_, tt, ff, nat, zero, suc) = (
+            q("Bol", 10),
             q("true", 11),
             q("false", 12),
             q("Nat", 13),
@@ -3819,9 +3819,9 @@ mod tests {
             ),
         );
         entries.insert(
-            bool_.clone(),
+            bol_.clone(),
             entry(
-                bool_.clone(),
+                bol_.clone(),
                 set.clone(),
                 Defn::Data {
                     pars: 0,
@@ -3900,7 +3900,7 @@ mod tests {
             entry(g.clone(), set.clone(), Defn::Function(clauses.clone())),
         );
         let lib = Library {
-            order: vec![r.clone(), bool_.clone(), nat.clone(), g.clone()],
+            order: vec![r.clone(), bol_.clone(), nat.clone(), g.clone()],
             entries,
         };
         let names = Names::new(vec![]);

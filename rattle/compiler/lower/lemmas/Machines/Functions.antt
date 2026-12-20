@@ -22,8 +22,8 @@ from Rattle.lower.specs.Lowers use lowering_with
 from Rattle.mir.specs.Bodies use append
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Lists.Appending use get_elem?-append_from, take-append_at
-from RattleLemmas.Proofs.Lists.Maps use get_elem?-map
+from RattleLemmas.Profs.Lists.Appending use get_elem?-append_from, take-append_at
+from RattleLemmas.Profs.Lists.Maps use get_elem?-map
 from RattleLists.Elements use still_at
 from native.List use drop, get_elem?, get_elem?-eq-get_or, length, length-append, length-map, take
 from std.List use List, [], map, ◌++◌, ◌∷◌
@@ -73,7 +73,7 @@ mod _ (s : Scene) where
   of_variables = map type_of_local (typed s).variables
 
   abbrev of_flags : List Mir.Ty
-  of_flags = map (λ _. Mir.bool) (typed s).flagged
+  of_flags = map (λ _. Mir.bol) (typed s).flagged
 
   abbrev pub of_scratch : List Mir.Ty
   of_scratch = [ Mir.non_null, Mir.non_null, Mir.usize, Mir.int Mir.u32, Mir.unit, Mir.raw_pointer,
@@ -120,16 +120,16 @@ mod _ (s : Scene) where
   pub local_of_flag : (x : ℕ)
       → length (tables s).declarations ≤ x
       → x < length (tables s).declarations + length (tables s).flagged
-      → get_elem? locals x ≡ Some Mir.bool
+      → get_elem? locals x ≡ Some Mir.bol
   local_of_flag x later inside =
       let first = length (tables s).declarations in
       let places = (typed s).flagged in
       let flagged : x - first < length places = omega (counts s).1 in
-      still_at (of_variables ++ of_flags) of_scratch x {a = Mir.bool} (
+      still_at (of_variables ++ of_flags) of_scratch x {a = Mir.bol} (
         get_elem?-append_from of_variables of_flags first x
           (length-map (typed s).variables type_of_local ∙ (counts s).0) later
-        ∙ get_elem?-map (λ _. Mir.bool) places (x - first)
-        ∙ ap (option_map λ _. Mir.bool)
+        ∙ get_elem?-map (λ _. Mir.bol) places (x - first)
+        ∙ ap (option_map λ _. Mir.bol)
             (get_elem?-eq-get_or places (Syntax.variable 0) {n = x - first} flagged))
 
   pub scratch_comes_last : (count : ℕ)
@@ -138,7 +138,7 @@ mod _ (s : Scene) where
   scratch_comes_last count same =
       let long : length (of_variables ++ of_flags) ≡ count = omega ((counts s).0, (counts s).1,
         length-append of_variables of_flags, length-map (typed s).variables type_of_local,
-        length-map (typed s).flagged λ _. Mir.bool) in
+        length-map (typed s).flagged λ _. Mir.bol) in
       ap (◌++ of_scratch) (take-append_at (of_variables ++ of_flags) of_scratch count long)
 
 mod _ (known : Known) (f : Function) (spare : List Term) (at : Body) (is_whole : at ≡ f.body) where

@@ -5,8 +5,8 @@
 mod QueueSteps {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 from Rattle.core.specs.Threads.AtomicWord use a_u32
-from Rattle.os.crate.proofs.Lock.Promising {𝓁} use promised_objective, promising, swapping
-from Rattle.os.crate.proofs.Lock.Signal {𝓁} use new_signal
+from Rattle.os.crate.profs.Lock.Promising {𝓁} use promised_objective, promising, swapping
+from Rattle.os.crate.profs.Lock.Signal {𝓁} use new_signal
 from Rattle.os.specs.Lock.Promising use owing
 from Rattle.os.specs.Lock.Queue use
     IsNode, Node, QueueLock, answer_to, ffollowed, fgrant, fheld, flast, flink, fmailbox, fnode,
@@ -37,16 +37,16 @@ from RattleSep.Script {𝓁} use both_twice, in_left, refute, update_at, ◌▸�
 from RattleSep.State.Addresses {𝓁} use address_exclusive
 from RattleSep.State.Spans {𝓁} use addresses_objective
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, assoc', at_join, at_mono, at_split, both_objective, emp_objective, first,
     from_view, itself, mono, same, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right, release, seen_at
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right, release, seen_at
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use world_objective
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use world_objective
 from RattleTriples.Memory {𝓁} use address_at, obligations
 from RattleTriples.Obligations use Obligation
 from RattleTriples.State.Blocks {𝓁} use addresses_at
@@ -55,8 +55,8 @@ from RattleTypes.Rules.Invariants {𝓁} use invariant_access, invariant_new, in
 from RattleTypes.Rules.Loans {𝓁} use new_variable
 from RattleTypes.Rules.Words {𝓁} use step_world
 from RattleTypes.Setting {𝓁} use invariant
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
               have [ "link" ] [ "spent", "link", "copy" ]
                   (halve _ _ _ _ ⨾ mono itself (halve _ _ _ _))
               have [ "spent", "copy", "promise", "addresses", "stake" ] [ "mail" ] (
-                  mono (choosing _ name itself) (choosing _ name itself ⨾ on_left _)
+                  mono (chosing _ name itself) (chosing _ name itself ⨾ on_left _)
                   ⨾ on_right _
                   ⨾ same (mean (fmailbox l guarded p link n)))
               finish [ "mail", "last", "link", "waiter" ] itself
@@ -164,11 +164,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
         (entailed (on_left _) ▸ invariant_new emp (fmailbox l guarded p link n))
     have [ "seen", "mailbox" ] [ "node", "copy" ] (both_twice (seen_twice _) (invariant_twice _))
     have [ "last", "stake", "link", "copy" ] [ "tail" ] (
-        choosing _ (link, stake) (mono itself (choosing _ (n, is_node) itself ⨾ on_right _))
+        chosing _ (link, stake) (mono itself (chosing _ (n, is_node) itself ⨾ on_right _))
         ⨾ same (mean (ftail l guarded access (ptr p))))
     have [ "node", "swapped", "right" ] [ "queued" ] itself
     have [ "queued", "setter", "owner" ] [ "held" ] itself
-    finish [ "tail", "held", "debts" ] (mono itself (choosing _ (link, n, refl, refl) itself))
+    finish [ "tail", "held", "debts" ] (mono itself (chosing _ (link, n, refl, refl) itself))
 
   abbrev pub behind : (me : ℕ) → List Obligation → (ahead : Pointer) (place : ℕ) → Assertion
   behind me O ahead place =
@@ -212,7 +212,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
           have [ "held" ] [ "held", "debts" ] itself
           have [ "guarded" ] [ "guarded" ] (along (λ k. mean (guarded k)) z.2)
           finish [ "tail", "held", "debts", "guarded" ] (
-              mono as_written (choosing _ (z.0, z.1, z.3) (mono itself (give is_null ⨾ on_left _))))
+              mono as_written (chosing _ (z.0, z.1, z.3) (mono itself (give is_null ⨾ on_left _))))
         y ← obtain "line" itself
         let answer = answer_to (released l ahead y.0)
         have [ "line" ] [ "their stake", "link", "node" ] itself
@@ -231,8 +231,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
             (swapping l.level me (debt_of (released l p z.1)) (debt_of (answer name)) O)
         finish [ "tail", "held", "debts", "waiter" ] (
             mono as_written (
-              choosing _ (z.0, z.1, z.3)
-                (mono itself (choosing _ (theirs.0, y.0, name, y.1, z.2) itself ⨾ on_right _)))))
+              chosing _ (z.0, z.1, z.3)
+                (mono itself (chosing _ (theirs.0, y.0, name, y.1, z.2) itself ⨾ on_right _)))))
 
   -- ---- Leaving it
 
@@ -272,7 +272,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
                   (if_last ⨾ mono (halve _ _ _ _ ⨾ first _) itself)
               finish [ "spent", "right", "rest" ] (
                   assoc' _ _ _
-                  ⨾ mono (mono (choosing _ 0 itself) (on_right _) ⨾ on_right _) (on_left _))
+                  ⨾ mono (mono (chosing _ 0 itself) (on_right _) ⨾ on_right _) (on_left _))
             have [ "mail" ] [ "spent", "mail" ] itself
             cases "mail" itself do
               finish [ "spent", "right", "mail", "rest" ]
@@ -330,9 +330,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
                 (reset _ _ _ _ (last_is new (pointer_of u).address 0 0))
             have [ "waiter", "seen" ] [ "waiter" ] (acquire n.view)
             have [ "last", "copy", "guarded" ] [ "tail" ] (
-                choosing _ (0, 0)
+                chosing _ (0, 0)
                   (mono itself
-                    (mono itself (choosing _ (n.place + 3) itself) ⨾ give is_null ⨾ on_left _))
+                    (mono itself (chosing _ (n.place + 3) itself) ⨾ give is_null ⨾ on_left _))
                 ⨾ same (mean (ftail l guarded new u)))
             finish [ "tail", "stake", "addresses", "waiter" ]
                 (mono itself (give is_mine ⨾ on_left _))
@@ -370,7 +370,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
                   ap (λ m. number_of (left_of (right_of m))) e
                   ∙ ap (λ x. (pointer_of x).address)
                       (if_seen (has_seen.each access (grind only is))))))
-          let looking : last ∗ (mean (fqueued l guarded p link n) ∗ mean (guarded (n.place + 3)))
+          let loking : last ∗ (mean (fqueued l guarded p link n) ∗ mean (guarded (n.place + 3)))
                 ⇛ last ∗ after_leaving v =
               by do
                 begin [ "last", "queued", "guarded" ]
@@ -387,7 +387,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
                     ⨾ to_view V (variable_objective _ _ _ _))
                   itself)
           update [ "last", "queued" ] [ "both" ]
-              (entailed (at_join _ _ _) ▸ update_at V (world_objective emp_objective) looking)
+              (entailed (at_join _ _ _) ▸ update_at V (world_objective emp_objective) loking)
           have [ "both" ] [ "last", "mine" ] (
               at_split _ _ _
               ⨾ mono
@@ -395,4 +395,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ (l : QueueLock)
                     ⨾ to_view W (variable_objective _ _ _ _))
                   itself)
           finish [ "last", "line", "mine" ]
-              (assoc' _ _ _ ⨾ mono (at_join _ _ _ ⨾ at_mono _ (choosing _ theirs itself)) itself))
+              (assoc' _ _ _ ⨾ mono (at_join _ _ _ ⨾ at_mono _ (chosing _ theirs itself)) itself))

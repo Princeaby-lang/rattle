@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A counter that each way round a loop steps by itself takes its step once, above the ways. The
+//! A counter that each way round a lop steps by itself takes its step once, above the ways. The
 //! next walk finds that they hand on one value, and so that copies of the turn count alike.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::analyses::Analyses;
@@ -50,7 +50,7 @@ pub struct Plan {
 
 /// The line of the block that adds a number to `read` for the phi register.
 fn step_in(f: &Func, t: &Tables, b: Label, phi: Reg, read: Reg) -> Option<Step>
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let Operand::Reg { reg: sum } = input_from(f, b, phi)? else {
         return None;
@@ -70,7 +70,7 @@ fn step_in(f: &Func, t: &Tables, b: Label, phi: Reg, read: Reg) -> Option<Step>
     (is_here && same(lhs, reg(read))).then_some(Step { row, line, by })
 }
 
-/// The nearest block from `b` up that is above `other` too, if it is near.
+/// The nearest block from `b` up that is above `other` to, if it is near.
 fn above_both(_f: &Func, a: &Analyses, b: Label, other: Label) -> Option<Label>
     requires { Analyzed a.now _f.now × InOrder a.now.graph other.id }
 {
@@ -89,7 +89,7 @@ fn above_both(_f: &Func, a: &Analyses, b: Label, other: Label) -> Option<Label>
 
 /// The step of the phi that `read` takes, if two or more ways round each make it.
 fn rise_of(f: &Func, a: &Analyses, t: &Tables, head: Label, phi: Reg, read: Reg) -> Option<Rise>
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
 {
     let mut first: Option<Step> = None;
     let (mut to, mut home) = (head, head);
@@ -110,7 +110,7 @@ fn rise_of(f: &Func, a: &Analyses, t: &Tables, head: Label, phi: Reg, read: Reg)
     }
     let step = first?;
     let is_above = to.id != home.id && to.id != head.id && in_order(&a.graph, to);
-    (is_above && a.loops.is_in(head, to)).then_some(Rise { step, to })
+    (is_above && a.lops.is_in(head, to)).then_some(Rise { step, to })
 }
 
 fn ways_round(_f: &Func, a: &Analyses, head: Label) -> u32
@@ -125,7 +125,7 @@ fn ways_round(_f: &Func, a: &Analyses, head: Label) -> u32
 }
 
 pub fn search(f: &Func, a: &Analyses, t: &mut Tables) -> Option<Plan>
-    requires { Good f.now × Analyzed a.now f.now }
+    requires { God f.now × Analyzed a.now f.now }
 {
     let mut plan = Plan { all: [None; STEPS] };
     let (mut len, mut has_writers) = (0, false);
@@ -157,7 +157,7 @@ pub fn search(f: &Func, a: &Analyses, t: &mut Tables) -> Option<Plan>
 }
 
 impl Plan {
-    fn moves(&self, row: u32) -> bool {
+    fn moves(&self, row: u32) -> bol {
         for k in 0..STEPS {
             if matches!(self.all[k], Some(rise) if rise.step.row == row) {
                 return true;
@@ -180,7 +180,7 @@ impl Plan {
     }
 
     fn copy_staying(&self, f: &Func, out: &mut Func, insts: Run)
-        requires { Good f.now × Within_ insts f.now.ninsts × Sized out.old }
+        requires { God f.now × Within_ insts f.now.ninsts × Sized out.old }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         for first in insts.first..insts.first + insts.len {
@@ -192,7 +192,7 @@ impl Plan {
 
     /// The steps go before the writes of phi registers, which end the block.
     fn copy_block(&self, f: &Func, out: &mut Func, roles: &Roles, b: Label)
-        requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) }
+        requires { God f.now × Sized out.old × (b.id < f.now.nblocks) }
         ensures { Sized out.new }
     {
         build::start(out, b);
@@ -215,7 +215,7 @@ impl Plan {
 
     /// Writes the function to `out` with the steps in their places.
     pub fn write(&self, f: &Func, out: &mut Func, roles: &Roles)
-        requires { Good f.now × Sized out.old }
+        requires { God f.now × Sized out.old }
         ensures { Sized out.new }
     {
         edit::begin(f, out);

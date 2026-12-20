@@ -15,9 +15,9 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Types use Concrete, Declarations, array_of, instance_of, scalar, variants_of
 from RattleLanguage.Value use Value, uninit
 from RattleMirOptimizer.Copying use are_empty, is_skip
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -64,14 +64,14 @@ mod _ (declarations : Declarations) where
   field_type ty variant index = get_elem? (field_types ty variant) index
 
   -- Storing a `char`'s number by itself could change the variant of an enum around it.
-  abbrev pub can_split : Concrete → Bool
+  abbrev pub can_split : Concrete → Bol
   can_split (instance_of id _) =
       holds_of (declarations.types id) λ definition. not (is_some definition.repr.valid)
   can_split (array_of _ _) = true
   can_split _ = false
 
   -- It has several variants, and none until it is stored.
-  abbrev pub is_enum : Concrete → Bool
+  abbrev pub is_enum : Concrete → Bol
   is_enum ty =
       ltb 1 (variant_count ty)
       && leb (variant_count ty) (2 ^ 32)
@@ -115,7 +115,7 @@ ForEach Code (first ∷ rest) code =
 
 -- The operand reads no local from this one on.
 abbrev pub IsBelow : Operand → Local → Type 0
-IsBelow (copy local) floor = local < floor
+IsBelow (copy local) flor = local < flor
 IsBelow (constant _ _) _ = Unit
 
 mod _ (frame : NewLocals) where
@@ -156,17 +156,17 @@ mod _ (frame : NewLocals) where
           → Code variant (arm_for arms variant))
 
   -- Code that computes each field into an operand, and leaves the earlier operands alone. It may
-  -- assign any local from `floor` on.
+  -- assign any local from `flor` on.
   abbrev pub ForFields : {A : Type 0}
-      → ((index : ℕ) → A → (floor : Local) → Operand → Body → Type 0)
+      → ((index : ℕ) → A → (flor : Local) → Operand → Body → Type 0)
       → List A
-      → (floor : Local) → List Operand
+      → (flor : Local) → List Operand
       → Body
       → Type 0
   ForFields _ [] _ [] code = code ≡ skip
-  ForFields Code (first ∷ rest) floor (result ∷ others) code =
-      (own later : Body) × (higher : Local) × Code 0 first floor result own
-      × (floor ≤ higher)
+  ForFields Code (first ∷ rest) flor (result ∷ others) code =
+      (own later : Body) × (higher : Local) × Code 0 first flor result own
+      × (flor ≤ higher)
       × IsBelow result higher
       × ForFields (λ i. Code (suc i)) rest higher others later
       × (code ≡ append own later)
@@ -180,19 +180,19 @@ mod _ (frame : NewLocals) where
       × (code ≡ append first (assign target (construct name variant fields) ⨾ skip))
 
   -- The code puts the part's value together in the target.
-  abbrev pub Gathers : Part → Concrete → (floor target : Local) → Body → Type 0
+  abbrev pub Gathers : Part → Concrete → (flor target : Local) → Body → Type 0
   Gathers (whole local) _ _ target code = code ≡ (assign target (operand (copy local)) ⨾ skip)
-  Gathers (split tag fields) ty floor target code =
+  Gathers (split tag fields) ty flor target code =
       ForVariants tag ty
         (λ variant.
           Constructs
             (ForFields
-              (λ index inner floor result own.
+              (λ index inner flor result own.
                 (local : Local) × (result ≡ copy local)
-                × (floor ≤ local)
+                × (flor ≤ local)
                 × HasType local inner
-                × Gathers (fields variant index) inner floor local own)
-              (field_types frame.context.declarations ty variant) floor)
+                × Gathers (fields variant index) inner flor local own)
+              (field_types frame.context.declarations ty variant) flor)
             ty variant target)
         code
   Gathers stays _ _ _ _ = ⊥
@@ -203,15 +203,15 @@ mod _ (frame : NewLocals) where
   with_tag (some tag) source code = assign tag (variant_of source) ⨾ code
 
   -- The code takes the operand's value apart, into the part's locals.
-  abbrev pub Scatters : Part → Concrete → (floor : Local) → Operand → Body → Type 0
+  abbrev pub Scatters : Part → Concrete → (flor : Local) → Operand → Body → Type 0
   Scatters (whole local) _ _ source code = code ≡ (assign local (operand source) ⨾ skip)
-  Scatters (split tag fields) ty floor source code =
+  Scatters (split tag fields) ty flor source code =
       (rest : Body) × (code ≡ with_tag tag source rest)
       × ForVariants tag ty
           (λ variant.
             ForEach
               (λ index inner own.
-                (local : Local) × (later : Body) × (floor ≤ local)
+                (local : Local) × (later : Body) × (flor ≤ local)
                 × HasType local inner
                 × (own ≡ (assign local (extract source variant index) ⨾ later))
                 × Scatters (fields variant index) inner (suc local) (copy local) later)

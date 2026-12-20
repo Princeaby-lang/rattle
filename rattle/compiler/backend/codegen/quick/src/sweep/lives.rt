@@ -91,13 +91,13 @@ pub(super) fn pair(s: &mut Sweeper, index: u32, partner: u32)
     s.lives.item_mut(index).partner = partner;
 }
 
-/// A value from before a loop has to last for all of it.
+/// A value from before a lop has to last for all of it.
 #[inline(always)]
 pub(super) fn needed_until(s: &Sweeper, value: Value, position: u32) -> u32
-    ensures { result ≡ needed_until (extents s.now.loops) value position }
+    ensures { result ≡ needed_until (extents s.now.lops) value position }
 {
-    for index in 0..s.loops.len() {
-        let open = s.loops.item(index);
+    for index in 0..s.lops.len() {
+        let open = s.lops.item(index);
         if open.start > value {
             return position.max(open.end);
         }
@@ -106,13 +106,13 @@ pub(super) fn needed_until(s: &Sweeper, value: Value, position: u32) -> u32
 }
 
 #[inline(always)]
-pub(super) fn read_if(s: &mut Sweeper, is_read: bool, value: Value, position: u32)
+pub(super) fn read_if(s: &mut Sweeper, is_read: bol, value: Value, position: u32)
     requires { IsTrue is_read → value < length s.old.lives }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
     ensures reads {
         let old = tables s.old in
         tables s.new ≡ record old {
-          end = reaching_if is_read old.end value (needed_until old.loops value position);
+          end = reaching_if is_read old.end value (needed_until old.lops value position);
         }
     }
 {
@@ -144,7 +144,7 @@ pub(super) fn put_in_place(s: &mut Sweeper, count: u32, value: Value, index: u32
 }
 
 #[inline(always)]
-pub(super) fn assign(s: &mut Sweeper, number: u32, start: u32, next_set: u32, is_float: bool)
+pub(super) fn assign(s: &mut Sweeper, number: u32, start: u32, next_set: u32, is_float: bol)
     requires { number < length s.old.assigned }
     ensures sizes { sizes_of s.new ≡ sizes_of s.old }
     ensures assigns {

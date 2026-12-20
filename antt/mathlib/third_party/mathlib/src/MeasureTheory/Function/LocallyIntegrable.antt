@@ -1,13 +1,13 @@
--- Copyright (c) 2022 Floris van Doorn. All rights reserved.
+-- Copyright (c) 2022 Floris van Dorn. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn
+-- Authors: Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Locally integrable functions
 --
 -- A function is called *locally integrable* (`LocallyIntegrable`) if it is integrable
--- on a neighborhood of every point. More generally, it is *locally integrable on `s`* if it is
--- locally integrable on a neighborhood within `s` of any point of `s`.
+-- on a neighborhod of every point. More generally, it is *locally integrable on `s`* if it is
+-- locally integrable on a neighborhod within `s` of any point of `s`.
 --
 -- This file contains properties of locally integrable functions, and integrability results
 -- on compact sets.
@@ -115,7 +115,7 @@ from mathlib.Topology.NhdsWithin use
     nhds_within-univ, self_mem-nhds_within
 from mathlib.Topology.Order.Compact use
     CompactIccSpace, OrderDual-compact_icc_space, cocompact-le-at_bot, cocompact-le-at_bot-at_top
-from mathlib.Topology.Order.LeftRightNhds use mem-nhds_lt_iff_exists_Ioo-subset
+from mathlib.Topology.Order.LeftRightNhds use mem-nhds_lt_iff_exists_Io-subset
 from mathlib.Topology.Order.Real use EnnReal-topological_space
 from std.Logic use ◌≢◌
 use std.Logic.Iff
@@ -204,7 +204,7 @@ mod IsOpen where
   pub from mathlib.MeasureTheory.Constructions.BorelSpace.Basic.IsOpen use measurable_set
   pub from mathlib.Topology.Basic.IsOpen use empty, is_locally_closed, union
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 mod MeasurableEmbedding where
   pub from mathlib.MeasureTheory.Integral.IntegrableOn.MeasurableEmbedding use
@@ -264,9 +264,9 @@ mod Set where
   pub from mathlib.Data.Set.Lattice.Indexed.Set use i_union-inter, mem-i_union_of_mem
   pub from mathlib.Data.Set.Operations.Set use
       mem-image_of_mem, mem-preimage, mem-range, mem-range_self, mem-univ, range
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use compl-union_self, inter-compl_self
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use compl-union_self, inter-compl_self
   pub from mathlib.Order.Interval.Set.Defs.Set use Ioc
-  pub from mathlib.Order.Interval.Set.LinearOrder.Set use Iio-subset-Iic-union-Ioo
+  pub from mathlib.Order.Interval.Set.LinearOrder.Set use Iio-subset-Iic-union-Io
   pub from mathlib.Order.SetNotation.Set use mem-i_union
   unfoldable pub from mathlib.Data.Set.Defs.Set use Nonemptyᵖ, Subsetᵖ, Unwrapᵖ, image, inter
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ici, Iic, Iio, Ioi
@@ -289,7 +289,7 @@ mod Set where
     pub from mathlib.Data.Set.Basic.Set.Subset use refl, rfl
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
 
-mod Root where
+mod Rot where
   pub mod Integrable where
     pub from mathlib.MeasureTheory.Function.L1Space.Integrable.Integrable use zero
 
@@ -303,12 +303,12 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {ε : Type κ} ⦃cε : Coded �
   LocallyIntegrableOnᵖ = code_of ((x : X) → x ∈ s → IntegrableAtFilter f (𝓝⟨ s ⟩ x) μ)
 
   -- A function `f : X → E` is *locally integrable on s*, for `s ⊆ X`, if for every `x ∈ s` there is
-  -- a neighborhood of `x` within `s` on which `f` is integrable.
+  -- a neighborhod of `x` within `s` on which `f` is integrable.
   --
   -- Note that this is, in general, strictly weaker than local integrability with respect to
-  -- `Measure.restrict μ s`. For example, `λ (x : ℝ). 𝟙 / x` is locally integrable on `Set.Ioo 𝟘 𝟙`
+  -- `Measure.restrict μ s`. For example, `λ (x : ℝ). 𝟙 / x` is locally integrable on `Set.Io 𝟘 𝟙`
   -- with respect to the Lebesgue measure, but it is *not* locally integrable with respect to the
-  -- Lebesgue measure restricted to `Set.Ioo 𝟘 𝟙`.
+  -- Lebesgue measure restricted to `Set.Io 𝟘 𝟙`.
   abbrev pub LocallyIntegrableOn : Type 0
   LocallyIntegrableOn = El LocallyIntegrableOnᵖ
 
@@ -475,9 +475,9 @@ pub mod LocallyIntegrableOn where
           obtain (IntegrableAtFilter.unfold («unfold» hf x' (dec hx))) λ _ (ht, h't).
             obtain (mem-nhds_within.0 ht) λ u (u_open, (x_mem, u_sub)).
               ∣ (u, (u_open, (x_mem, IntegrableOn.mono_Set h't u_sub))) ∣₁ in
-        let c = λ (x : ↥ s). Classical.choose (enc (this x)) in
+        let c = λ (x : ↥ s). Classical.chose (enc (this x)) in
         let h : (x : ↥ s) → IsOpen (c x) × (x.0 ∈ c x × IntegrableOn f (c x ∩ s) μ) =
-          λ x. dec (Classical.choose_spec (enc (this x))) in
+          λ x. dec (Classical.chose_spec (enc (this x))) in
         let this' : s ⊆ ⋃ c =
           dec (Set.Subset.fold λ y hy. Set.mem-i_union_of_mem (y, hy) (h (y, hy)).1.0) in
         obtain (TopologicalSpace.IsOpen-i_union-Countable c λ x. (h x).0) λ T (hT_count, hT_un).
@@ -594,7 +594,7 @@ pub mod LocallyIntegrableOn where
     smul_iff c =
         (λ h. by_em (c ≡ 𝟘) or_inl λ n. or_inr (
             fold
-              λ x hx. Root.Or.resolve_left ((IntegrableAtFilter.smul_iff c).0 («unfold» h x hx)) n),
+              λ x hx. Rot.Or.resolve_left ((IntegrableAtFilter.smul_iff c).0 («unfold» h x hx)) n),
           λ h.
             fold
               λ x hx. (IntegrableAtFilter.smul_iff c).1 (Or.imp (λ e. e) (λ g. «unfold» g x hx) h))
@@ -605,7 +605,7 @@ mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {ε : Type κ} ⦃cε : Coded �
   unfoldable pub LocallyIntegrableᵖ : Ω
   LocallyIntegrableᵖ = code_of ((x : X) → IntegrableAtFilter f (𝓝 x) μ)
 
-  -- A function `f : X → ε` is *locally integrable* if it is integrable on a neighborhood of every
+  -- A function `f : X → ε` is *locally integrable* if it is integrable on a neighborhod of every
   -- point. In particular, it is integrable on all compact sets,
   -- see `LocallyIntegrable.IntegrableOn-IsCompact`.
   abbrev pub LocallyIntegrable : Type 0
@@ -763,7 +763,7 @@ pub mod LocallyIntegrable where
     IntegrableOn-IsCompact hf hk =
         search (locally_integrable_on, LocallyIntegrableOn.IntegrableOn-IsCompact)
 
-    -- If a function is locally integrable, then it is integrable on an open neighborhood of any
+    -- If a function is locally integrable, then it is integrable on an open neighborhod of any
     -- compact set.
     pub IntegrableOn-nhds-IsCompact :
         ⦃pmε : PseudoMetrizableSpace ε⦄ {f : X → ε} {μ : Measure X} (hf : LocallyIntegrable f μ)
@@ -861,7 +861,7 @@ pub mod LocallyIntegrable where
       ⦃msX : MeasurableSpace X⦄ ⦃tX : TopologicalSpace X⦄ ⦃tε'' : TopologicalSpace ε''⦄
       ⦃mε'' : ESeminormedAddMonoid ε''⦄ {μ : Measure X} where
     pub zero : LocallyIntegrable {ε = ε''} (λ _. 𝟘) μ
-    zero = search (Integrable.locally_integrable, Root.Integrable.zero)
+    zero = search (Integrable.locally_integrable, Rot.Integrable.zero)
 
 pub mod LocallyIntegrableOn where
   mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {ε'' : Type κ} ⦃cε'' : Coded ε''⦄
@@ -1102,13 +1102,13 @@ pub mod IntegrableOn where
             (IntegrableAtFilter.fold (∣ (Set.Iio a, (self_mem-nhds_within, h)) ∣₁),
             locally_integrable_on h)),
           λ (hbot, (hn, hlocal)). obtain (IntegrableAtFilter.unfold hn) λ s p.
-            obtain (mem-nhds_lt_iff_exists_Ioo-subset.0 p.0) λ u' q.
+            obtain (mem-nhds_lt_iff_exists_Io-subset.0 p.0) λ u' q.
               mono
                 (integrable_on-union.1
                   (Iic_iff_IntegrableAtFilter-at_bot.1
                       (hbot, LocallyIntegrableOn.mono_Set hlocal (Set.Iic.subset-Iio.1 q.0)),
                     mono p.1 q.1 le_rfl))
-                Set.Iio-subset-Iic-union-Ioo le_rfl)
+                Set.Iio-subset-Iic-union-Io le_rfl)
 
   pub Ioi_iff_IntegrableAtFilter-at_top-nhds_within {ℓ κ} :
       {X : Type ℓ} ⦃cX : Coded X⦄ {ε : Type κ} ⦃cε : Coded ε⦄ ⦃msX : MeasurableSpace X⦄

@@ -20,10 +20,10 @@ pub const VARIANT: Ty = Ty::Int(IntTy::U32);
 
 /// Where a place starts.
 #[derive(Clone, Copy)]
-pub struct Root {
+pub struct Rot {
     pub pointer: Operand,
     pub ty: Ty,
-    pub is_writable: bool,
+    pub is_writable: bol,
 }
 
 impl Generator {
@@ -157,42 +157,42 @@ impl Generator {
 
     /// Shows a value through places, overwrites some of its parts, and shows it again.
     fn show_stored(&mut self, value: Operand, ty: TypeId) {
-        let root = self.ty(ty);
+        let rot = self.ty(ty);
         let local = self.open_storage();
         let pointer = Operand::Copy(local);
 
-        self.store(pointer, root, value);
+        self.store(pointer, rot, value);
         self.visit_place(
-            Root {
+            Rot {
                 pointer,
-                ty: root,
+                ty: rot,
                 is_writable: true,
             },
             &mut Vec::new(),
             ty,
         );
         if self.random.one_in(2) {
-            let changed = self.load(pointer, root);
+            let changed = self.load(pointer, rot);
             self.show_fields(changed, ty);
         }
 
-        self.close_storage(local, root);
+        self.close_storage(local, rot);
     }
 
-    pub fn visit_place(&mut self, root: Root, path: &mut Vec<Projection>, ty: TypeId) {
+    pub fn visit_place(&mut self, rot: Rot, path: &mut Vec<Projection>, ty: TypeId) {
         let mir_ty = self.ty(ty);
         let has_fields = matches!(self.view(ty), Type::Named(..) | Type::Array(..));
 
         if !path.is_empty() && self.random.one_in(6) {
             let address = self.compute(
                 Ty::NonNull,
-                Rvalue::AddressOf(place(root.pointer, root.ty, path)),
+                Rvalue::AddressOf(place(rot.pointer, rot.ty, path)),
             );
             return self.visit_place(
-                Root {
+                Rot {
                     pointer: address,
                     ty: mir_ty,
-                    is_writable: root.is_writable,
+                    is_writable: rot.is_writable,
                 },
                 &mut Vec::new(),
                 ty,
@@ -200,12 +200,12 @@ impl Generator {
         }
 
         if !has_fields || !path.is_empty() && self.random.one_in(4) {
-            let value = self.compute(mir_ty, Rvalue::Load(place(root.pointer, root.ty, path)));
+            let value = self.compute(mir_ty, Rvalue::Load(place(rot.pointer, rot.ty, path)));
             self.show(value, ty);
 
-            if root.is_writable && self.random.one_in(3) {
+            if rot.is_writable && self.random.one_in(3) {
                 let value = self.value(ty);
-                self.push(Statement::Store(place(root.pointer, root.ty, path), value));
+                self.push(Statement::Store(place(rot.pointer, rot.ty, path), value));
             }
             return;
         }
@@ -217,7 +217,7 @@ impl Generator {
         } else {
             self.compute(
                 VARIANT,
-                Rvalue::VariantAt(place(root.pointer, root.ty, path)),
+                Rvalue::VariantAt(place(rot.pointer, rot.ty, path)),
             )
         };
         self.print_scalar(variant, VARIANT);
@@ -228,7 +228,7 @@ impl Generator {
             let fields = self.fields(ty, own);
             for index in 0..fields.len() {
                 path.push(self.projection(ty, own, index as u32));
-                self.visit_place(root, path, fields[index]);
+                self.visit_place(rot, path, fields[index]);
                 path.pop();
             }
             arms.push((vec![own as u128], self.close()));

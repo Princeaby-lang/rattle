@@ -4,7 +4,7 @@
 -- What a program does.
 --
 -- It is stuck where a pass may do anything: on arithmetic with unknown bytes, on a wrong `class`,
--- and on a value that this round of its loops hasn't computed. It calls `never` where a hidden
+-- and on a value that this round of its lops hasn't computed. It calls `never` where a hidden
 -- object's address would get out, which the finished code can't do, as it never has that address.
 -- It may also give up and do so at any such check, which lets a pass mark more bytes.
 
@@ -20,7 +20,7 @@ from Rattle.flat_ir.specs.Program use
 from Rattle.flat_ir.specs.Words use
     Byte, Word, ends_at, high_part, inserted, is_blank, is_marked, low_part, number_in, plain,
     pointing, settled, signs, target_of, unknown, unknown_byte, unless_blank, woven
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.mid.specs.Floats use arith, fused, to_int
 from Rattle.mid.specs.Ops use bin, div, high_op, un
 from Rattle.mid.types use BinOp, FloatOp
@@ -30,17 +30,17 @@ from Rattle.x64.specs.Packed use whole_val
 from Rattle.x64.specs.Shuffles use broadcast_val
 from RattleLanguage.Options use any, only_if, ◌>>=◌
 from RattleLemmas.Floats use convert, from_int
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from X86.Syntax.Operand use Length
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
 pub record State : Type 0 where
   pub position : ℕ
-  pub gives_up : Bool
+  pub gives_up : Bol
   pub base : ℕ  -- of the area
   pub thread_pointer : ℕ
   pub values : ℕ → Option Word
@@ -98,15 +98,15 @@ settle_all [] _ = []
 settle_all (first ∷ rest) junk =
     settled 8 first (junk 1) ∷ settle_all rest λ index. junk (suc index)
 
-abbrev pub is_empty : {A : Type 0} → List A → Bool
+abbrev pub is_empty : {A : Type 0} → List A → Bol
 is_empty [] = true
 is_empty _ = false
 
 -- A float or a whole vector.
-abbrev pub fits_vector : (width : ℕ) → Bool
+abbrev pub fits_vector : (width : ℕ) → Bol
 fits_vector width = is_wide width || eqb width 16
 
-abbrev pub takes_outgoing : Op → Bool
+abbrev pub takes_outgoing : Op → Bol
 takes_outgoing op = elim op.kind [
   | Kind.Outgoing ↦ true
   | Kind.Call ↦ true
@@ -115,15 +115,15 @@ takes_outgoing op = elim op.kind [
 ]
 
 mod _ (program : Program) (placement : Placement) where
-  abbrev pub is_float_value : (value : ℕ) → Bool
+  abbrev pub is_float_value : (value : ℕ) → Bol
   is_float_value value = eqb (op_at program value).class 16
 
   -- `ANY` is in place of either.
-  abbrev pub is_as : (is_float : Bool) (value : ℕ) → Bool
+  abbrev pub is_as : (is_float : Bol) (value : ℕ) → Bol
   is_as is_float value =
       eqb value 0 || cond is_float (is_float_value value) (not (is_float_value value))
 
-  abbrev pub compares_floats : Op → Bool
+  abbrev pub compares_floats : Op → Bol
   compares_floats op = is_float_value op.a || is_float_value op.b
 
   mod _ (now : State) where
@@ -155,7 +155,7 @@ mod _ (program : Program) (placement : Placement) where
     abbrev pub vector : ℕ → Option ℕ
     vector index = only_if (is_as true index) tt >>= λ _. value index >>= number_in 16
 
-    abbrev pub strand : (is_word : Bool) → ℕ → Option Word
+    abbrev pub strand : (is_word : Bol) → ℕ → Option Word
     strand is_word index =
         cond is_word (word index >>= λ it. some (low_part 8 it unknown))
           (only_if (is_as true index) tt >>= λ _. value index)
@@ -172,7 +172,7 @@ mod _ (program : Program) (placement : Placement) where
     address op = number 8 op.a >>= λ base. cond (eqb op.b 0) (some 0) (number 8 op.b) >>= λ index.
         only_if (leb op.x 3) ((base + index * 2 ^ op.x + widened op.d) % 2 ^ 64)
 
-    abbrev pub test : Op → Option Bool
+    abbrev pub test : Op → Option Bol
     test op =
         cond (compares_floats op)
           (float op.width op.a >>= λ left.
@@ -193,7 +193,7 @@ mod _ (program : Program) (placement : Placement) where
           (cond (eqb (op.x / 16) 5) (number op.width op.a) (number op.width op.c)))
 
     -- Whether a `Select` takes its first operand.
-    abbrev pub picks : Op → Option Bool
+    abbrev pub picks : Op → Option Bol
     picks op = cond (eqb op.x 0) (number 1 op.c >>= λ flag. some (not (eqb flag 0))) (
         only_if (is_width op.width) tt >>= λ _. left_number op >>= λ left.
         right_number op >>= λ right. words_test (op.x % 16) (width_of op.width) left right)
@@ -218,7 +218,7 @@ mod _ (program : Program) (placement : Placement) where
     abbrev pub float_word : (width bits : ℕ) → Word
     float_word width bits = low_part width (plain bits) unknown
 
-    abbrev pub extended : Op → (is_signed : Bool) → Word → Word
+    abbrev pub extended : Op → (is_signed : Bol) → Word → Word
     extended op is_signed it =
         unless_blank op.width it
           (low_part op.width it (cond is_signed (signs op.width it) (plain 0)))
@@ -226,9 +226,9 @@ mod _ (program : Program) (placement : Placement) where
     -- The bytes of a hidden object from this address on, if the pointer may reach them.
     abbrev pub hidden_offset : (pointer at width : ℕ) → Option (ℕ × ℕ)
     hidden_offset pointer at width = mark_of pointer >>= λ object.
-        get_elem? program.objects object >>= λ (room : Room).
+        get_elem? program.objects object >>= λ (rom : Rom).
         let start = address_of placement now.base object in
-        only_if (placement.is_hidden object && leb start at && leb (at + width) (start + room.size))
+        only_if (placement.is_hidden object && leb start at && leb (at + width) (start + rom.size))
           (object, at - start)
 
     -- An operation that only gives a word.
@@ -259,7 +259,7 @@ mod _ (program : Program) (placement : Placement) where
           only_if (ltb 0 op.width && ltb op.width 8 && leb (op.x + op.width) 8) tt >>= λ _.
           word op.a >>= λ whole. word op.b >>= λ part.
           some (inserted whole op.x op.width part (cond (eqb op.d 0) whole unknown))
-      | Kind.Compare ↦ test op >>= λ holds. some (plain (of_bool holds))
+      | Kind.Compare ↦ test op >>= λ holds. some (plain (of_bol holds))
       | Kind.FloatBinary ↦ float_operator_of op.x >>= λ operator. float op.width op.a >>= λ left.
           float op.width op.b >>= λ right.
           some (float_word op.width (arith x86_floats operator (format_of op.width) left right))
@@ -307,11 +307,11 @@ mod _ (program : Program) (placement : Placement) where
           number 8 op.c >>= λ high.
           only_if (ltb high divisor) tt >>= λ _. some (plain ((high * 2 ^ 64 + low) / divisor))
       | Kind.Carry ↦ number 8 op.a >>= λ word. number 8 op.b >>= λ left.
-          number 8 op.c >>= λ right. some (plain ((word + of_bool (ltb left right)) % 2 ^ 64))
+          number 8 op.c >>= λ right. some (plain ((word + of_bol (ltb left right)) % 2 ^ 64))
       | _ ↦ none
     ]
 
-    abbrev pub gives_float : Op → Bool
+    abbrev pub gives_float : Op → Bol
     gives_float op = elim op.kind [
       | Kind.FloatBinary ↦ true
       | Kind.FloatUnary ↦ true
@@ -328,7 +328,7 @@ mod _ (program : Program) (placement : Placement) where
       | _ ↦ false
     ]
 
-    abbrev pub has_class : Op → Word → Bool
+    abbrev pub has_class : Op → Word → Bol
     has_class op it =
         cond (gives_float op) (eqb op.class 16)
           (leb op.class 8 && (ends_at op.class it || is_blank 8 it))
@@ -468,10 +468,10 @@ mod _ (program : Program) (placement : Placement) where
       | Kind.Return ↦ some (sending (map (pending now.outgoing) result_keys) returns)
       | Kind.Unreachable ↦ none
       | Kind.Label ↦ some (only onward)
-      | Kind.Loop ↦ some (only (record onward {
+      | Kind.Lop ↦ some (only (record onward {
         values = λ index. cond (ltb index now.position) (now.values index) none;
       }))
-      | Kind.EndLoop ↦ some (only onward)
+      | Kind.EndLop ↦ some (only onward)
       | Kind.Jump ↦ jumping op.c
       | Kind.Branch ↦ test op >>= λ holds. cond holds (jumping op.c) (some (only onward))
       | Kind.Incoming ↦ computed symbol op >>= λ it. some (only (giving next it))

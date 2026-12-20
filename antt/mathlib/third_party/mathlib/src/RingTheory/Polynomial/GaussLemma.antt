@@ -96,7 +96,7 @@ from mathlib.RingTheory.IntegralClosure.Algebra.Basic use integral_closure, mem-
 from mathlib.RingTheory.IntegralClosure.IntegrallyClosed use IsIntegrallyClosed
 use mathlib.RingTheory.IntegralClosure.IsIntegral.Basic.IsIntegral
 from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
-from mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic use roots-mem-integral_closure
+from mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic use rots-mem-integral_closure
 from mathlib.RingTheory.Localization.FractionRing use IsFractionRing, Rat-is_fraction_ring
 use mathlib.RingTheory.Localization.Integral.IsLocalization
 from mathlib.RingTheory.OreLocalization.Ring use OreLocalization-comm_ring
@@ -136,13 +136,13 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use
       eq-C_of_degree-eq-zero, leading_coeff-mul
   pub from mathlib.Algebra.Polynomial.Degree.Units.Polynomial use IsUnit-iff
-  pub from mathlib.Algebra.Polynomial.Div.Polynomial use degree-eq-one_of_Irreducible_of_root
+  pub from mathlib.Algebra.Polynomial.Div.Polynomial use degree-eq-one_of_Irreducible_of_rot
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use coeff-map, map-Injective, map-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       coe-map_ring_hom, map, map-C, map-dvd, map-mul, map-zero
   pub from mathlib.Algebra.Polynomial.Eval.SMul.Polynomial use map-smul
   pub from mathlib.Algebra.Polynomial.Lifts.Polynomial use lifts_iff_coeff-lifts, mem-lifts
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use roots, roots-le_of_dvd
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use rots, rots-le_of_dvd
   pub from mathlib.FieldTheory.SplittingField.Construction.Polynomial use SplittingField
   pub from mathlib.RingTheory.Polynomial.Content.Polynomial use
       Associated-content-C-mul, Associated-content-mul, IsPrimitive, content, content-C,
@@ -154,8 +154,8 @@ pub mod Polynomial where
     pub from mathlib.RingTheory.Polynomial.Content.Polynomial.IsPrimitive use
         content-eq-one, ne-zero, of_dvd, «unfold»
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use leading_coeff, ne-zero
@@ -165,7 +165,7 @@ pub mod Polynomial where
     pub from mathlib.RingTheory.Polynomial.Content.Polynomial.Monic use is_primitive
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use mem-lift_of_roots-mem-range
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use mem-lift_of_rots-mem-range
 
   pub mod SplittingField where
     pub from mathlib.FieldTheory.SplittingField.Construction.Polynomial.SplittingField use splits
@@ -180,7 +180,7 @@ mod Tactic where
   pub mod Ring where
     pub from mathlib.Tactic.Ring.Common.Tactic.Ring use mul-zero, zero-mul
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-mul
 
 pub integral_closure-mem-lifts_of_Monic_of_dvd-map {ℓ κ} :
@@ -200,7 +200,7 @@ integral_closure-mem-lifts_of_Monic_of_dvd-map {R} ⦃rR⦄ K {f} hf {g} hg hd =
         obtain
           (Set.mem-range.0 (
             (Polynomial.lifts_iff_coeff-lifts ⦃sR = _⦄ _).0
-              (Polynomial.Splits.mem-lift_of_roots-mem-range (Polynomial.SplittingField.splits g)
+              (Polynomial.Splits.mem-lift_of_rots-mem-range (Polynomial.SplittingField.splits g)
                 (Polynomial.Monic.map _ hg)
                 ⦃rS = (Subalgebra.to_comm_ring
                   (integral_closure R (Polynomial.SplittingField g))).to_ring⦄
@@ -211,15 +211,15 @@ integral_closure-mem-lifts_of_Monic_of_dvd-map {R} ⦃rR⦄ K {f} hf {g} hg hd =
                       (Subalgebra.range-algebra_map
                         (integral_closure R (Polynomial.SplittingField g)))
                       a).1
-                    (roots-mem-integral_closure hf (
-                      subst (λ q. a ∈ Polynomial.roots q)
+                    (rots-mem-integral_closure hf (
+                      subst (λ q. a ∈ Polynomial.rots q)
                         (Polynomial.map-map (algebra_map R K)
                             (algebra_map K (Polynomial.SplittingField g)) f
                           ∙ ap (λ φ. Polynomial.map φ f)
                               (sym
                                 (IsScalarTower.algebra_map-eq R K (Polynomial.SplittingField g))))
                         (Multiset.mem_of_le
-                          (Polynomial.roots-le_of_dvd
+                          (Polynomial.rots-le_of_dvd
                             (Polynomial.Monic.ne-zero
                               (Polynomial.Monic.map _ (Polynomial.Monic.map (algebra_map R K) hf)))
                             (Polynomial.map-dvd (algebra_map K (Polynomial.SplittingField g)) hd))
@@ -403,9 +403,9 @@ pub mod Polynomial where
         λ H. (IsIntegrallyClosed.iff K).1 λ x hx. RingHom.mem-range.0 (
           minpoly-mem-range_of_degree-eq-one R x (
             rw (← Monic.degree-map (minpoly-monic hx) (algebra_map R K)) (
-              degree-eq-one_of_Irreducible_of_root
+              degree-eq-one_of_Irreducible_of_rot
                 ((H _ (minpoly-monic hx)).0 (minpoly-irreducible hx)) {x = x}
-                (IsRoot.fold (rw (eval-map-algebra_map, minpoly-aeval R x)))))))
+                (IsRot.fold (rw (eval-map-algebra_map, minpoly-aeval R x)))))))
 
   pub mod Monic where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {K : Type κ} ⦃cK : Coded K⦄
@@ -452,7 +452,7 @@ pub mod Polynomial where
           IsUnit.of_mul-IsUnit_right {x = 𝐂 (⟦ algebra_map R K ⟧ c)} (
             rw (← rw (Algebra.smul_def c p, algebra_map_apply {A = K} c) at hc,
                 eq-C-content-mul-prim_part N, ← rw (← e) at hu,
-                ← Root.map-mul {M = R} {N = R [X]} {F = R →+* R [X]} _)
+                ← Rot.map-mul {M = R} {N = R [X]} {F = R →+* R [X]} _)
               (IsUnit-iff.1 (
                 ∣ (⟦ algebra_map R K ⟧ (content N * u'.val),
                   (IsUnit.iff_ne-zero.1 λ q.
@@ -464,7 +464,7 @@ pub mod Polynomial where
                         rw (content-eq-zero_iffᵖ, IsFractionRing.integer_normalization-eq-zero_iffᵖ)
                           at (enc (simp (mul-eq-zero {M₀ = R} {a = _}) at q'))))
                       (λ q. h0 (dec q)) λ q. Units.ne-zero u' (dec q),
-                  simp (Root.map-mul, map-C))) ∣₁)))
+                  simp (Rot.map-mul, map-C))) ∣₁)))
 
   pub mod IsPrimitive where
     mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where

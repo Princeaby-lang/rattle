@@ -35,7 +35,7 @@ pub(super) struct Finder<'d> {
     pub(super) found: Vec<Found>,
     pub(super) reads: Vec<ItemId>,
     /// If not, they count as a header's.
-    pub(super) are_reads_kept: bool,
+    pub(super) are_reads_kept: bol,
     /// Why the first path that led to none did.
     failure: Option<Error>,
 }
@@ -67,7 +67,7 @@ impl<'d> Finder<'d> {
     }
 
     /// Such a macro may be used only as one of `locals`, which know the variables that it sees.
-    fn is_in_own_body(&self, id: ItemId) -> bool {
+    fn is_in_own_body(&self, id: ItemId) -> bol {
         let Some(prefix) = &self.body else {
             return false;
         };
@@ -113,8 +113,8 @@ impl<'d> Finder<'d> {
     /// A glob can't hide an outer name, a crate or the prelude from a call.
     fn first(&self, name: &str, origin: Origin, namespace: Namespace) -> Result<Target, Error> {
         let (names, is_alone) = (self.definitions.names(), namespace == Namespace::Macros);
-        if let Some(root) = dollar_crate(origin, namespace) {
-            return Ok(root);
+        if let Some(rot) = dollar_crate(origin, namespace) {
+            return Ok(rot);
         }
 
         let mut found = names.first(self.module, name, namespace);
@@ -157,8 +157,8 @@ impl<'d> Finder<'d> {
         self.follow(path)
     }
 
-    /// A name alone is looked for in the outer modules too, and any name around a block.
-    fn note_reads(&mut self, mut module: ItemId, name: &str, is_alone: bool) {
+    /// A name alone is loked for in the outer modules to, and any name around a block.
+    fn note_reads(&mut self, mut module: ItemId, name: &str, is_alone: bol) {
         self.note_read(module.child(name));
         while (is_alone || self.definitions.names().is_block(module))
             && let Some(parent) = self.definitions.names().parent(module)
@@ -194,7 +194,7 @@ impl<'d> Scope<'d> for Finder<'d> {
         }
     }
 
-    fn macros_from(&self, name: &str, is_marked: bool) -> Vec<String> {
+    fn macros_from(&self, name: &str, is_marked: bol) -> Vec<String> {
         let module = self.home.child(name);
         self.definitions.uncertain_macros.leaving(module, is_marked)
     }

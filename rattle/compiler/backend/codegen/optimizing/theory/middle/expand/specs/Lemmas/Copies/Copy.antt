@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A long copy as loops over pieces: the shape of the target's code, and that it does what the copy
+-- A long copy as lops over pieces: the shape of the target's code, and that it does what the copy
 -- does.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree, Flows, Stands, steps, there
-from Rattle.expand_theory.specs.Lemmas.Copies.Loop use Counter, body, loop
+from Rattle.expand_theory.specs.Lemmas.Copies.Lop use Counter, body, lop
 from Rattle.expand_theory.specs.Lemmas.Copies.Pieces use
     Midway, Span, copy_of, finished, piece_down, piece_effect, piece_up, unmoved
 from Rattle.machine.types use Scale
@@ -15,24 +15,24 @@ from Rattle.mid.types use Addr, Base, Index, Inst, Operand, Reg-Type as Reg
 from Rattle.wide_run.specs.Run use Mem, go, stuck as wide_run-specs-Run-stuck
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Words use displace
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- the fields of `Ranges` in copy.rt: the two registers of the addresses, how many bytes the loop
+-- the fields of `Ranges` in copy.rt: the two registers of the addresses, how many bytes the lop
 -- moves and how many are left
 pub record Ranges : Type 0 where
   pub dst : Reg
   pub src : Reg
   pub whole : ℕ
   pub rest : ℕ
-  pub apart : Bool
+  pub apart : Bol
 
 abbrev pub at : Reg → Index → ℤ → Addr
 at r x disp = record { base = Base.Reg r; index = x; disp = disp }
@@ -48,23 +48,23 @@ abbrev pub rest_lines : Ranges → ℕ → List Line
 rest_lines r zero = []
 rest_lines r (suc k) = [ plain (part r Index.None (pos r.whole) (suc k)) ]
 
-abbrev pub start_loop : Reg → ℕ → Line
-start_loop i first = plain (Inst.Move i (Operand.Imm first))
+abbrev pub start_lop : Reg → ℕ → Line
+start_lop i first = plain (Inst.Move i (Operand.Imm first))
 
--- the lines before the loop going down: the bytes that no piece moves, then the counter's first
+-- the lines before the lop going down: the bytes that no piece moves, then the counter's first
 -- value
 abbrev pub down_lines : Ranges → Reg → ℕ → List Line
-down_lines r i zero = [ start_loop i r.whole ]
-down_lines r i (suc k) = [ plain (part r Index.None (pos r.whole) (suc k)), start_loop i r.whole ]
+down_lines r i zero = [ start_lop i r.whole ]
+down_lines r i (suc k) = [ plain (part r Index.None (pos r.whole) (suc k)), start_lop i r.whole ]
 
 mod _ (G : Graph) (r : Ranges) (i : Reg) where
-  -- the code of a loop going up
+  -- the code of a lop going up
   pub record Up (b tail next : ℕ) (c : Code) : Type 0 where
     pub body_at : get_elem? G.blocks b ≡ some (body (piece r i (pos r.whole)) i 128 b tail)
     pub tail_at : get_elem? G.blocks tail ≡ some (rest_lines r r.rest, jump next)
     pub next-at : get_elem? G.blocks next ≡ some c
 
-  -- the code of a loop going down
+  -- the code of a lop going down
   pub record Down (b next : ℕ) (c : Code) : Type 0 where
     pub body_at :
         get_elem? G.blocks b ≡ some (body (piece r i (negsuc 127)) i (2 ^ 64 - 128) b next)
@@ -138,12 +138,12 @@ falling-Counter limit small = record {
 }
 
 -- what the target's registers hold through the copy
-pub record Held (old : ℕ → Bool) (r : Ranges) (ρ₀ : Regs) (to from : ℕ) (ρ : Regs) : Type 0 where
+pub record Held (old : ℕ → Bol) (r : Ranges) (ρ₀ : Regs) (to from : ℕ) (ρ : Regs) : Type 0 where
   pub dst : ρ r.dst.id ≡ to
   pub src : ρ r.src.id ≡ from
   pub agree : Agree old ρ₀ ρ
 
-mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
+mod _ (old : ℕ → Bol) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
     (fresh : Passes (old i.id) → ⊥) (i_dst : i.id ≢ r.dst.id) (i_src : i.id ≢ r.src.id) (area : ℕ)
     (ρ₀ : Regs) (m₀ : Mem) (to from : ℕ) (span : Span m₀ to from (r.whole + r.rest) r.apart) where
   abbrev pub n : ℕ
@@ -189,7 +189,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
         × (ρ i.id ≡ rising (suc j))
         × (j < r.whole / 128)
         × UpAt j (update ρ i.id (rising j)) m'
-  up_turn way j ρ m (room, at_count, held, going) =
+  up_turn way j ρ m (rom, at_count, held, going) =
       let p = r.whole - 128 * suc j in
       let whole = sizes.multiple in
       let small = sizes.small in
@@ -221,7 +221,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
   is_state t c lines end same =
       λ k. record { lines = lines k; end = end k; regs = t.regs; area = same k }
 
-  -- the bytes after the loop
+  -- the bytes after the lop
   rest_up : (way : (from + n ≤ to) ⊎ (to ≤ from)) (k : ℕ)
       → r.rest ≡ k
       → (next : ℕ) (c : Code) → get_elem? G.blocks next ≡ some c
@@ -267,10 +267,10 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
       let start : UpAt (suc count) ρ m = (omega, rw is at at_count, held, rw none_moved going) in
       let after : Code = (rest_lines r r.rest, jump next) in
       then G _ (Ending c) _ m
-        (loop G area _ i 128 b tail after rising (r.whole / 128) (rising-Counter _ omega)
+        (lop G area _ i 128 b tail after rising (r.whole / 128) (rising-Counter _ omega)
           code.body_at code.tail_at UpAt (up_turn way) count ρ m start)
         λ t m' left.
-          let (room, at_end, held', going') = left.3 in
+          let (rom, at_end, held', going') = left.3 in
           let all_whole : r.whole - 128 * 0 ≡ r.whole = omega in
           subst (λ (x : State). Flows G (Ending c) x m')
             (sym (is_state t after left.0 left.1 left.2))
@@ -280,7 +280,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
   pub run_Up : (way : (from + n ≤ to) ⊎ (to ≤ from)) (b tail next : ℕ) (c : Code)
       → Up G r i b tail next c
       → (ρ : Regs) → Holds ρ
-      → Flows G (Ending c) (state ([ start_loop i (2 ^ 64 - r.whole) ], jump b) ρ area) m₀
+      → Flows G (Ending c) (state ([ start_lop i (2 ^ 64 - r.whole) ], jump b) ρ area) m₀
   unfolding step effect
   run_Up way b tail next c code ρ held =
       let first = 2 ^ 64 - r.whole in
@@ -304,7 +304,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
         × (ρ i.id ≡ falling (suc j))
         × (j < r.whole / 128)
         × DownAt j (update ρ i.id (falling j)) m'
-  down_turn lower j ρ m (room, at_count, held, going) =
+  down_turn lower j ρ m (rom, at_count, held, going) =
       let p = 128 * j in
       let whole = sizes.multiple in
       let small = sizes.small in
@@ -339,10 +339,10 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
       let start : DownAt (suc count) ρ m =
         (omega, rw is at at_count, held, subst (λ (l : ℕ). Going l n m) all_left going) in
       then G _ (Ending c) _ m
-        (loop G area _ i (2 ^ 64 - 128) b next c falling (r.whole / 128) (falling-Counter _ omega)
+        (lop G area _ i (2 ^ 64 - 128) b next c falling (r.whole / 128) (falling-Counter _ omega)
           code.body_at code.next-at DownAt (down_turn lower) count ρ m start)
         λ t m' left.
-          let (room, at_end, held', going') = left.3 in
+          let (rom, at_end, held', going') = left.3 in
           let none_left : 128 * 0 ≡ 0 = refl in
           there (left.0, left.1, left.2, held'.agree,
             finished m₀ to from n r.apart span m' (rw none_left at going'))
@@ -353,7 +353,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
       → (b next : ℕ) (c : Code) → Down G r i b next c
       → (ρ : Regs) (m : Mem) → Holds ρ
       → Going r.whole n m
-      → Flows G (Ending c) (state ([ start_loop i r.whole ], jump b) ρ area) m
+      → Flows G (Ending c) (state ([ start_lop i r.whole ], jump b) ρ area) m
   unfolding step effect
   counted lower b next c code ρ m held going =
       let ρ₁ = update ρ i.id r.whole in
@@ -384,7 +384,7 @@ mod _ (old : ℕ → Bool) (G : Graph) (r : Ranges) (sizes : Sizes r) (i : Reg)
       let m₁ = copy_of m₀ (to + r.whole) (from + r.whole) (suc k) in
       let going = unmoved m₀ to from n r.apart span n in
       steps _ m₁
-        (ap (apply ([ start_loop i r.whole ], jump b) ρ area m₀) (
+        (ap (apply ([ start_lop i r.whole ], jump b) ρ area m₀) (
           piece_effect m₀ to from n r.apart span area ρ m₀ _ _ n n r.whole (suc k) going is_to
             is_from omega))
         λ z. counted lower b next c code ρ m₁ held (

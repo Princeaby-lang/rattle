@@ -14,7 +14,7 @@ ghost { from Rattle.mid.specs.Ops use compare_floats };
 ghost { from Rattle.mid.types use FloatCond };
 ghost { from RattleIeee.Float use binary32, binary64 };
 ghost { from RattleLemmas.Options use IfSome };
-ghost { from std.Bool use cond };
+ghost { from std.Bol use cond };
 
 use crate::builder::Builder;
 use crate::fold;
@@ -77,7 +77,7 @@ pub fn differ(b: &mut Builder, width: u8, left: Value, right: Value) -> Value
     alu(b, OR, 4, unequal, unordered)
 }
 
-pub fn is_below(b: &mut Builder, or_equal: bool, width: u8, lower: Value, upper: Value) -> Value
+pub fn is_below(b: &mut Builder, or_equal: bol, width: u8, lower: Value, upper: Value) -> Value
     requires { IsIndexed b.old × ValueExists b.old lower × ValueExists b.old upper }
     ensures meaning {
         Has b.old lower × Has b.old upper
@@ -116,7 +116,7 @@ fn literal(b: &Builder, value: Value, width: u8) -> Option<u64>
     }
 }
 
-fn are_in_order(or_equal: bool, width: u8, x: u64, y: u64) -> bool
+fn are_in_order(or_equal: bol, width: u8, x: u64, y: u64) -> bol
     ensures {
         is_wide width ≡ true
         → result ≡ compare_floats
@@ -133,14 +133,14 @@ fn are_in_order(or_equal: bool, width: u8, x: u64, y: u64) -> bool
     }
 }
 
-fn singles_in_order(or_equal: bool, a: u32, b: u32) -> bool
+fn singles_in_order(or_equal: bol, a: u32, b: u32) -> bol
     ensures { result ≡ compare_floats (order or_equal) binary32 a b }
 {
     let (x, y) = (f32::from_bits(a), f32::from_bits(b));
     if or_equal { x <= y } else { x < y }
 }
 
-fn doubles_in_order(or_equal: bool, a: u64, b: u64) -> bool
+fn doubles_in_order(or_equal: bol, a: u64, b: u64) -> bol
     ensures { result ≡ compare_floats (order or_equal) binary64 a b }
 {
     let (x, y) = (f64::from_bits(a), f64::from_bits(b));
@@ -148,7 +148,7 @@ fn doubles_in_order(or_equal: bool, a: u64, b: u64) -> bool
 }
 
 /// Whether they are equal, or else whether they differ.
-fn are_alike(equal: bool, width: u8, x: u64, y: u64) -> bool
+fn are_alike(equal: bol, width: u8, x: u64, y: u64) -> bol
     ensures {
         is_wide width ≡ true
         → result ≡ compare_floats
@@ -165,14 +165,14 @@ fn are_alike(equal: bool, width: u8, x: u64, y: u64) -> bool
     }
 }
 
-fn singles_alike(equal: bool, a: u32, b: u32) -> bool
+fn singles_alike(equal: bol, a: u32, b: u32) -> bol
     ensures { result ≡ compare_floats (cond equal FloatCond.Eq FloatCond.Ne) binary32 a b }
 {
     let (x, y) = (f32::from_bits(a), f32::from_bits(b));
     if equal { x == y } else { x != y }
 }
 
-fn doubles_alike(equal: bool, a: u64, b: u64) -> bool
+fn doubles_alike(equal: bol, a: u64, b: u64) -> bol
     ensures { result ≡ compare_floats (cond equal FloatCond.Eq FloatCond.Ne) binary64 a b }
 {
     let (x, y) = (f64::from_bits(a), f64::from_bits(b));

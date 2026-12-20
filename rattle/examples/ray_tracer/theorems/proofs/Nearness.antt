@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A hit with slack is near the exact one. The proof needs only that shapes are convex.
+-- A hit with slack is near the exact one. The prof needs only that shapes are convex.
 
 from Rattle.lemmas.specs.Lengths use
     along_near, cauchy_schwarz, detour, length-≤, length_nonneg, length_squared, projection,
@@ -14,7 +14,7 @@ from Rattle.optics.specs.Solids use IsNormal, Passes, Strikes, Touches, along, b
 from Rattle.optics.specs.Space use
     In, Vec, length, point, whole, ℝ, ℝ_field, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌·◌, ◌≤◌, ◌⊕◌, ◌⊖◌, ◌⊛◌
 from Rattle.optics.types use Ball, Block, Shape
-from Rattle.theorems.crate.proofs.Textbook use same_point
+from Rattle.theorems.crate.profs.Textbok use same_point
 from Rattle.theorems.specs use HitIsNear, MoreSlackAllowsMore
 from reals.Analysis.Sqrt use sqrt_nonneg
 from reals.Field.CompleteField use inv, neg
@@ -48,7 +48,7 @@ convex (Ball center radius) p q d e k (part, rest) one other =
         (linear squares (reify atom)) in
     linear (mixed & part ✕ one & rest ✕ other) (reify atom)
 
--- Where the surface is smooth, the skin rises only ε over its tangent plane.
+-- Where the surface is smoth, the skin rises only ε over its tangent plane.
 skin_is_thin : (ε r : ℝ) (shape : Shape) (p n q : Vec)
     → 𝟘 ≤ ε
     → IsNormal (grown shape 𝟘) p n
@@ -56,10 +56,10 @@ skin_is_thin : (ε r : ℝ) (shape : Shape) (p n q : Vec)
     → q ∈ grown shape ε
     → (q ⊖ p) · n ≤ ε
 unfolding follows
-skin_is_thin ε r shape p n q sign (_, unit, behind) (smooth, fits) in_skin =
-    let wide = <_of_same_gap _ _ 𝟘 (r + ε) smooth (linear sign (reify atom)) in
+skin_is_thin ε r shape p n q sign (_, unit, behind) (smoth, fits) in_skin =
+    let wide = <_of_same_gap _ _ 𝟘 (r + ε) smoth (linear sign (reify atom)) in
     let cancels = of_≡ (mul-inv (r + ε) (inr wide)) in
-    let positive = not-≤_of_< _ _ (inv-pos _ (inr wide) wide) ✕ (not-≤_of_< _ _ smooth & sign) in
+    let positive = not-≤_of_< _ _ (inv-pos _ (inr wide) wide) ✕ (not-≤_of_< _ _ smoth & sign) in
     let k = r * inv (r + ε) (inr wide) in
     let mixed =
       convex shape q _ ε (neg r) k (linear (positive & cancels) (reify atom)) in_skin fits in
@@ -78,17 +78,17 @@ turns_slowly : (ε r : ℝ) (shape : Shape) (p₀ n₀ p n : Vec)
     → IsNormal (grown shape ε) p n
     → length (n ⊖ n₀) * r ≤ whole 2 * length (p ⊖ p₀)
 unfolding follows
-turns_slowly ε r shape p₀ n₀ p n sign exact smooth (in_skin, unit, behind) =
+turns_slowly ε r shape p₀ n₀ p n sign exact smoth (in_skin, unit, behind) =
     let center = p₀ ⊖ n₀ ⊛ r in
-    let r_sign = ≤_of_< _ _ smooth.0 in
+    let r_sign = ≤_of_< _ _ smoth.0 in
     let rises =
       height_near shape center (center ⊕ n ⊛ (r + ε))
         (step_near center n (r + ε) unit (add_nonneg _ _ r_sign sign)) in
     let facts =
       behind _ (
         in_grown shape (center ⊕ n ⊛ (r + ε)) {d = ε}
-          (linear (rises & height-≤ _ _ smooth.1) (reify atom)))
-      & skin_is_thin ε r shape p₀ n₀ p sign exact smooth in_skin
+          (linear (rises & height-≤ _ _ smoth.1) (reify atom)))
+      & skin_is_thin ε r shape p₀ n₀ p sign exact smoth in_skin
       & cauchy_schwarz (p ⊖ p₀) (n ⊖ n₀)
       & multiple r (of_≡ (length_squared (n ⊖ n₀)))
       & multiple r (of_≡ (unit_squared n₀ exact.1))
@@ -100,26 +100,26 @@ turns_slowly ε r shape p₀ n₀ p n sign exact smooth (in_skin, unit, behind) 
 pub hit_is_near : HitIsNear
 unfolding Passes Strikes Touches follows
 hit_is_near ε r ray shape t₀ t p₀ n₀ p n unit (_, ((ahead, inside), at_t₀, exact, faces))
-      (passes, ((_, in_skin), close, normal, _)) smooth =
+      (passes, ((_, in_skin), close, normal, _)) smoth =
     let sign = ≤_trans _ _ _ (sqrt_nonneg _) close in
     let is_p₀ = same_point p₀ (along ray t₀) at_t₀ in
-    let sooner = ≤_of_not-lt t t₀ λ later. passes t₀ (ahead, later) inside in
+    let soner = ≤_of_not-lt t t₀ λ later. passes t₀ (ahead, later) inside in
     let gap =
       subst⁻¹ (λ q. along ray t ∈ ball q (t₀ - t)) is_p₀
-        (along_near ray t₀ t (t₀ - t) unit (linear sooner (reify atom))) in
+        (along_near ray t₀ t (t₀ - t) unit (linear soner (reify atom))) in
     let steep = (rw unit at (projection ray.toward n₀ exact.1)).0 in
     let facts =
-      skin_is_thin ε r shape p₀ n₀ (along ray t) sign exact smooth in_skin
+      skin_is_thin ε r shape p₀ n₀ (along ray t) sign exact smoth in_skin
       & of_≡ (ap (◌· n₀) is_p₀)
       & faces
         ✕ (detour p (along ray t) p₀
             & close
             & gap
-            & turns_slowly ε r shape p₀ n₀ p n sign exact smooth normal)
+            & turns_slowly ε r shape p₀ n₀ p n sign exact smoth normal)
       & sign ✕ steep in
     linear facts (reify atom)
 
 pub more_slack_allows_more : MoreSlackAllowsMore
 unfolding picture
-more_slack_allows_more tight loose pattern scene image looser (ε, (sign, small), pixels) =
-    (ε, (sign, ≤_trans _ _ _ small looser), pixels)
+more_slack_allows_more tight lose pattern scene image loser (ε, (sign, small), pixels) =
+    (ε, (sign, ≤_trans _ _ _ small loser), pixels)

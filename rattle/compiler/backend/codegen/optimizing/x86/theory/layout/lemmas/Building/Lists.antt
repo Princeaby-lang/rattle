@@ -8,25 +8,25 @@ from Rattle.ids.types use Run
 from Rattle.wide_low.specs.Graph use end_of, graph as graph_at
 from Rattle.wide_x64_low.specs.Low use Block, Func, graph
 from Rattle.x64_layout_theory.specs.Laid use Each
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Lists.Parts use take-take_of_le
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, true_of_Passes
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Parts use take-take_of_le
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, true_of_Passes
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, get_or-set_same, length, set, take
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub left_not : (b : Bool) → not b ≡ false → Passes b
+pub left_not : (b : Bol) → not b ≡ false → Passes b
 left_not true t = tt
 left_not false t = subst Passes t tt
 
-pub left_false : (b : Bool) → b ≡ false → ¬ Passes b
+pub left_false : (b : Bol) → b ≡ false → ¬ Passes b
 left_false b e t = subst Passes e t
 
-pub taken_true : (b : Bool) → Passes b → b ≡ true
+pub taken_true : (b : Bol) → Passes b → b ≡ true
 taken_true b h = true_of_Passes b h
 
 pub get_or_of :
@@ -36,21 +36,21 @@ get_or_of (x ∷ xs) zero d h = refl
 get_or_of (x ∷ xs) (suc i) d h = get_or_of xs i d omega
 
 -- a row of marks after a write
-pub get_or-set-false : (l : List Bool) (i : ℕ) → get_or (set l i false) i false ≡ false
+pub get_or-set-false : (l : List Bol) (i : ℕ) → get_or (set l i false) i false ≡ false
 get_or-set-false [] i = refl
 get_or-set-false (x ∷ xs) zero = refl
 get_or-set-false (x ∷ xs) (suc i) = get_or-set-false xs i
 
-pub listed_here : (l : List Bool) (i : ℕ) → i < length l → Passes (get_or (set l i true) i false)
+pub listed_here : (l : List Bol) (i : ℕ) → i < length l → Passes (get_or (set l i true) i false)
 listed_here l i h = rw (get_or-set_same l i true false h) tt
 
-pub listed_more : (l : List Bool) (i x : ℕ)
+pub listed_more : (l : List Bol) (i x : ℕ)
     → i < length l
     → Passes (get_or l x false)
     → Passes (get_or (set l i true) x false)
 listed_more l i x h t = by (eqb x i) refl
   where
-    by : (u : Bool) → eqb x i ≡ u → Passes (get_or (set l i true) x false)
+    by : (u : Bol) → eqb x i ≡ u → Passes (get_or (set l i true) x false)
     by true u = rw (eq_of_Passes-eqb x i (rw u tt)) (listed_here l i h)
     by false u =
         rw
@@ -58,7 +58,7 @@ listed_more l i x h t = by (eqb x i) refl
             λ e. subst Passes u (subst (λ v. Passes (eqb v i)) (sym e) (Passes-eqb_self i)))
           t
 
-pub listed_back : (l : List Bool) (i x : ℕ)
+pub listed_back : (l : List Bol) (i x : ℕ)
     → ¬ (x ≡ i)
     → Passes (get_or (set l i true) x false)
     → Passes (get_or l x false)

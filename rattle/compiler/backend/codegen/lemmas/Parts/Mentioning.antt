@@ -21,20 +21,20 @@ from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement, skip, ◌⨾◌
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, append-nil, append_assoc, map, ◌++◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
-pub mentions_by_body : (tag : Bool) (body : Body) (after : Tagged Bool)
+pub mentions_by_body : (tag : Bol) (body : Body) (after : Tagged Bol)
     → mentions_by (in_body tag body after) ≡ mentions_in tag body ++ mentions_by after
 mentions_by_body _ skip _ = refl
 mentions_by_body tag (_ ⨾ rest) after = rw (mentions_by_body tag rest after, append_assoc)
 
-pub mentions_by_arms : (tag : Bool) (arms : Arms) (after : Tagged Bool)
+pub mentions_by_arms : (tag : Bol) (arms : Arms) (after : Tagged Bol)
     → mentions_by (in_arms tag arms after) ≡ arms_mentions tag arms ++ mentions_by after
 mentions_by_arms tag (Mir.arm _ body rest) after =
     rw (mentions_by_body tag body, mentions_by_arms tag rest after, append_assoc)
@@ -107,8 +107,8 @@ mod _ (name : Mention) where
           in_wrapped (from_label number body) (λ part. Mir.block part ⨾ skip) _
             (λ part from_part it. from_part (rw (append-nil (mentions_in false part)) at it))
             (in_from_label body) found
-      in_inside (Mir.loop body) found =
-          in_wrapped (from_label number body) (λ part. Mir.block part ⨾ Mir.loop body ⨾ skip) _
+      in_inside (Mir.lop body) found =
+          in_wrapped (from_label number body) (λ part. Mir.block part ⨾ Mir.lop body ⨾ skip) _
             (λ part from_part it. elim (in_either name (mentions_in false part) _ it) [
               | inl here ↦ from_part here
               | inr later ↦ rw (append-nil (mentions_in false body)) at later
@@ -149,7 +149,7 @@ pub is_mentioned : (it : Function) (name : Mention)
     → IsIn name (mentions_of it)
 is_mentioned it name found = by_test (eqb (length (mentions_in false (body_of it.body))) 0)
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → let own = mentions_in false (body_of it.body) in
           IsIn name (cond test own (own ++ gather head_mentions (map term_of it.generics.terms)))
     by_test true = in_entered name it.entry (written_function_of it) found

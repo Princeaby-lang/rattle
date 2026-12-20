@@ -135,7 +135,7 @@ impl Socket {
     #[never_panics]
     #[unconfined]
     pub(crate) fn accept(&self) -> io::Result<(Socket, RawAddress)> {
-        loop {
+        lop {
             let mut address = [0; 128];
             let mut size = [128, 0, 0, 0];
             let answer = linux::accept4(self.0.descriptor, &mut address, &mut size, SOCK_CLOEXEC);
@@ -193,11 +193,11 @@ impl Socket {
         Err(Error::with_message(message!(TimedOut, "connection timed out")))
     }
 
-    /// A failed connection counts too. It may give up early.
+    /// A failed connection counts to. It may give up early.
     #[partial]
     #[never_panics]
     #[unconfined]
-    fn becomes_writable(&self, timeout: Duration) -> io::Result<bool> {
+    fn becomes_writable(&self, timeout: Duration) -> io::Result<bol> {
         let millis = timeout.as_millis();
         let millis = if millis < 0x7fff_ffff { millis as u32 + 1 } else { 0x7fff_ffff };
 
@@ -288,7 +288,7 @@ impl Socket {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub(crate) fn receive_data(&self, buffer: &mut [u8], peeks: bool) -> io::Result<usize> {
+    pub(crate) fn receive_data(&self, buffer: &mut [u8], peeks: bol) -> io::Result<usize> {
         checked(if peeks {
             linux::recvfrom_no_address(self.0.descriptor, buffer, MSG_PEEK, 0)
         } else {
@@ -300,7 +300,7 @@ impl Socket {
     #[partial]
     #[never_panics]
     #[unconfined]
-    pub(crate) fn receive(&self, buffer: &mut [u8], peeks: bool) -> io::Result<(usize, RawAddress)> {
+    pub(crate) fn receive(&self, buffer: &mut [u8], peeks: bol) -> io::Result<(usize, RawAddress)> {
         let mut sender = [0; 128];
         let mut size = [128, 0, 0, 0];
         let answer = if peeks {

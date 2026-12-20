@@ -23,7 +23,7 @@ from RattleContracts.Main {𝓁} use
     Executable, InExecutable, IsAdequate, Verified, is_granted, main_call, program_for, runtime,
     verified_correct
 from RattleContracts.Program {𝓁} use AnyDeclares, with_foreign
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_headers, with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_headers, with_specs
 from RattleContracts.Spec {𝓁} use limited_to
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContracts.Theorem {𝓁} use no_more, ◌&◌
@@ -39,8 +39,8 @@ from RattleContractsTests.Effects.Straying use
     strays_inside
 from RattleContractsTests.Specs.Library {𝓁} use by_id, seven, to_byte
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, call_as_on_linux, executable, is_verified, may_call_below, plain_main, plain_proof
-from RattleContractsTests.Support.Hosted {𝓁} use HostedProof, Requirement, hosted_on, is_hosted
+    HasARun, call_as_on_linux, executable, is_verified, may_call_below, plain_main, plain_prof
+from RattleContractsTests.Support.Hosted {𝓁} use HostedProf, Requirement, hosted_on, is_hosted
 from RattleContractsTests.Support.Io {𝓁} use exit_rule, exits_freely
 from RattleContractsTests.Support.Platform {𝓁} use AsOnLinux, CallsLinux, linux_exits
 from RattleContractsTests.Support.Targets use Chip, little64
@@ -53,13 +53,13 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Pointer, Value, ptr
 from RattleMachineTests.Build use fn, ◌≔◌
 from RattleOwnership.Formula {𝓁} use Row, ftrue
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use by_permission
 from RattleOwnership.Values use HasType, int_type, raw_pointer_type, unit_type
-from RattleSep.Places.Typing use bool_typed, raw_pointer_typed
-from RattleSep.Proofs.Fold use allows_listed
+from RattleSep.Places.Typing use bol_typed, raw_pointer_typed
+from RattleSep.Profs.Fold use allows_listed
 from RattleSep.Script {𝓁} use refute
 from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing, pointing_to, starts_thread
 from RattleSep.Statements.Features use HasSystemCalls, HasThreads
@@ -72,21 +72,21 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use
     Header, Signature, contract_at, header, read_change, read_off
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepFold use includes_refl
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepFold use includes_refl
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use entailed, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
 from RattleSpecs.Spec {𝓁} use partially
 from RattleSpecs.Tables use AreCovered
 from RattleSpecs.Weakening {𝓁} use IsSound, MayWeaken, Weakening
 from RattleTriples.Fold use Fold, allowing, partial_fold
 from RattleTriples.Memory {𝓁} use Granted
 from RattleTriples.Permissions use Permissions, usual_permissions
-from native.Bool use eqb
-from std.Bool use Bool, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -149,7 +149,7 @@ to_default = record {
   weaker = λ _. row_of default_job;
 }
 
--- ---- Code and proofs
+-- ---- Code and profs
 
 abbrev worker : Function
 worker =
@@ -157,7 +157,7 @@ worker =
       call x (function 910 []) [ constant (Ty.int u8) 7 ] ⨟ return (constant Ty.unit 0) ⨟ skip
 
 abbrev job : Function
-job = fn [] Ty.unit [ non_null, Ty.bool ] λ entry started.
+job = fn [] Ty.unit [ non_null, Ty.bol ] λ entry started.
     entry ≔ function_pointer (function 12 [])
     ⨟ started ≔ intrinsic Intrinsic.spawn
         [ copy entry, constant raw_pointer 0, constant (int u64) 0 ]
@@ -201,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               claims_less = record { includes = tt; decreases = λ _ h. h; is_total = λ h. h };
             } in
             entailed (
-              choosing _ tt (
+              chosing _ tt (
                 by_framing call emp
                   (mono itself (give λ o _. allows_listed (λ _. true) o refl) ⨾ alone)
                   λ _. first _));
@@ -223,7 +223,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (may_call_below (limited_to may partially).fold)
                   (add_emp ⨾ mono itself (give covered))
             returning refl
-            leaving [] refl (choosing _ tt add_emp)
+            leaving [] refl (chosing _ tt add_emp)
 
     job_meets : Granted also_detaches → Implements job [] (row_of (contract_at job_header 0))
     job_meets detaches =
@@ -246,9 +246,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (includes_refl (allowing may partial_fold)) 0 (λ _. refl)
                   ⦃allowed = covered _ (inl refl)⦄ whole λ _ _. (refl, tt))
                 λ _. forget)
-          receiving refl refl (bool_typed started)
+          receiving refl refl (bol_typed started)
           returning refl
-          leaving [] refl (choosing _ tt add_emp)
+          leaving [] refl (chosing _ tt add_emp)
 
     main_meets :
         Granted also_detaches
@@ -285,7 +285,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 abbrev has_exit : Requirement
 has_exit _ _ g table = CallsLinux "exit_group" g table
 
-app_proved : HostedProof has_exit [ log_exports, app_exports ] app
+app_proved : HostedProf has_exit [ log_exports, app_exports ] app
 app_proved R S os runtime met =
     app_meets ⦃R = R⦄ ⦃S = S⦄ ⦃G = runtime.globals⦄ ⦃has_calls = os.calls⦄
       ⦃has_threads = os.threads⦄ met.0
@@ -303,10 +303,10 @@ verified chip =
     let e = with_logger 2 chip in
     is_verified e (record {
       checks = refl;
-      proof = λ ⦃R⦄ ⦃S⦄ inside.
+      prof = λ ⦃R⦄ ⦃S⦄ inside.
           let os = is_hosted inside refl in
           let globals = with_no_statics inside.ambient in
-          plain_proof inside refl
+          plain_prof inside refl
             (hosted_on os has_write globals (call_as_on_linux inside "write" refl) no_more
                 log_proved,
               (hosted_on os has_exit globals (call_as_on_linux inside "exit_group" refl)
@@ -327,7 +327,7 @@ it_runs = refl
 
 -- ---- The limits
 
-abbrev pub starts_or_logs : Builtin → Bool
+abbrev pub starts_or_logs : Builtin → Bol
 starts_or_logs (spawn (Invocation.call f _ _) _) = eqb f.id 12
 starts_or_logs o = writes_to 2 o
 

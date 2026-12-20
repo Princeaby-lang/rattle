@@ -10,7 +10,7 @@ from Rattle.assembler.specs.Lemmas.Running use
     Goal, Runner, World, assume_words, may_read, same_address, set_register-own
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core, effective, load, set_register
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
 from RattleLanguage.Bytes use in_range
 from RattleLanguage.Options use any
 use RattleMachine.History
@@ -19,18 +19,18 @@ from RattleMini.Commands use Wanted, from_rax, in_order, in_registers
 from RattleMini.Frames use temporary_bytes
 from RattleMini.Words use Word
 from RattleMini.X64 use into, is_chain, reload, spill, temporary
-from RattleMiniProof.Machine.Commands.Steps use effective-below
-from RattleMiniProof.Machine.Meaning use AllIn, CanCompute, value
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Machine.Commands.Steps use effective-below
+from RattleMiniProf.Machine.Meaning use AllIn, CanCompute, value
+from RattleMiniProf.Machine.Placed use
     At, first_of, given_code, past, past-join, rest_of, size_of-nothing, was_given
-from RattleMiniProof.Machine.Processor use
+from RattleMiniProf.Machine.Processor use
     IsAt, Kept, SameBut, Station, is_saved, kept_reflexive, kept_shallower, kept_transitive,
     still_at
-from RattleMiniProof.Machine.X64.Runs use Runs, changed_is_kept, is_register
-from RattleMiniProof.Machine.X64.Steps use may_write, step
-from RattleMiniProof.Machine.X64.Theorem use into_runs
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from RattleMiniProf.Machine.X64.Runs use Runs, changed_is_kept, is_register
+from RattleMiniProf.Machine.X64.Steps use may_write, step
+from RattleMiniProf.Machine.X64.Theorem use into_runs
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -117,7 +117,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       → AllIn (may_write w) (station.stack - (8 * depth + 8)) 8
   slot_is_writable depth fits address above below =
       station.has_temporaries address (omega only (fits, above))
-        (omega only (fits, below, station.has_room))
+        (omega only (fits, below, station.has_rom))
 
   slot_address : (depth : ℕ) (s : Core)
       → 8 * depth + 8 ≤ temporary_bytes
@@ -125,7 +125,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
       → effective (temporary depth) s ≡ station.stack - (8 * depth + 8)
   slot_address depth s fits at = omega only (at.stack_pointer,
       effective-below Rsp (8 * depth + 8) s
-        (omega only (fits, at.stack_pointer, station.has_room, station.fits.pointer)))
+        (omega only (fits, at.stack_pointer, station.has_rom, station.fits.pointer)))
 
   spills : (depth from : ℕ) (s : Core)
       → At linked.text (spill depth) from
@@ -150,7 +150,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               registers = λ _ _. refl;
               bytes = λ address aside.
                   (stored_writes 8 _ (s.register Rax) s.bytes).keeps address
-                    (omega only (aside, is_slot, fits, station.has_room));
+                    (omega only (aside, is_slot, fits, station.has_rom));
             })))
 
   reloads : (r : Register) (depth from : ℕ) (s : Core)
@@ -193,7 +193,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
         into_runs goal station bytes word can Rax depth from s (inl refl) code at
           λ t (has, changed). rest t (has, changed_is_kept _ Rax refl changed)
 
-    alone : (simple : Bool)
+    alone : (simple : Bol)
         → is_chain word ≡ simple
         → Fills (in_order station.frame.places simple r word none) (Holds r word)
     unfolding in_order
@@ -206,7 +206,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               rw is_moved
                 (sets_own r _ t ∙ has, kept_transitive kept (sets_scratch r _ t is_scratch))))
 
-    with_others : (simple : Bool) (others : ℕ → Code) (Then : Core → Type 0)
+    with_others : (simple : Bol) (others : ℕ → Code) (Then : Core → Type 0)
         → is_chain word ≡ simple
         → Fills others Then
         → ((t u : Core) → SameBut (is_register r) t u → Then t → Then u)
@@ -230,7 +230,7 @@ mod _ {linked : Linked} {runner : Runner linked} (goal : Goal runner) {w : World
               let is_there : load 8 slot v.bytes ≡ value station.frame bytes word =
                 load_cong 8 slot slot u.bytes v.bytes (λ i inside.
                   ap (λ n. n % 256)
-                    (more.bytes (slot + i) (omega only (inside, fits, station.has_room))))
+                    (more.bytes (slot + i) (omega only (inside, fits, station.has_rom))))
                 ∙ is_spilled
                 ∙ has in
               let all = kept_transitive so_far (kept_shallower (omega only) more) in

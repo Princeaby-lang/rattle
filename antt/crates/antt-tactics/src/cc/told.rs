@@ -5,7 +5,7 @@
 
 use super::graph::{Id, Shape};
 use super::laws::{Law, Not};
-use super::proof::{Line, Proof};
+use super::prof::{Line, Prof};
 use super::{By, Cc};
 use crate::No;
 use crate::no::{Class, Fields, Part};
@@ -17,7 +17,7 @@ use antt_values::{Map, Node, Set, Tm, Val, View};
 const NAMED: [usize; 2] = [24, 6];
 /// No side that is shown whole has more nodes.
 const SHORT: u8 = 60;
-/// The steps for the proofs of the laws' equations that a refusal names.
+/// The steps for the profs of the laws' equations that a refusal names.
 const FOR_PROOFS: u64 = 250_000;
 
 /// An entry as it is written.
@@ -113,13 +113,13 @@ impl Cc<'_, '_, '_> {
         }
     }
 
-    /// By which steps the proof went.
-    pub fn went_by(&mut self, proof: &Proof) -> Part {
-        let laws = proof.laws.iter().map(|it| it.0);
-        let plain = proof
+    /// By which steps the prof went.
+    pub fn went_by(&mut self, prof: &Prof) -> Part {
+        let laws = prof.laws.iter().map(|it| it.0);
+        let plain = prof
             .takes()
             .into_iter()
-            .filter(|e| proof.laws.iter().all(|it| it.0 != *e));
+            .filter(|e| prof.laws.iter().all(|it| it.0 != *e));
         let all = Vec::from_iter(plain.chain(laws));
         let numbers = Map::from_iter(all.iter().copied().zip(0..));
         let steps = |lines: &[Line]| {
@@ -132,23 +132,23 @@ impl Cc<'_, '_, '_> {
         };
         let equation = |&e: &u32| {
             let (form, mut fields) = self.taken(e);
-            let own = proof.laws.iter().find(|it| it.0 == e);
+            let own = prof.laws.iter().find(|it| it.0 == e);
             fields.extend(own.map(|it| ("went_by", steps(&it.1))));
             Part::Form(form, fields)
         };
         let equations = Part::List(all.iter().map(equation).collect());
         Part::Form(
             "went-by",
-            vec![("steps", steps(&proof.lines)), ("equations", equations)],
+            vec![("steps", steps(&prof.lines)), ("equations", equations)],
         )
     }
 
-    /// Hands the kernel the entries that the proof does not hold, and notes those by which no step went.
-    fn tells_of_the_entries(&mut self, proof: &Proof) {
+    /// Hands the kernel the entries that the prof does not hold, and notes those by which no step went.
+    fn tells_of_the_entries(&mut self, prof: &Prof) {
         let (terms, mut seen) = (self.tc.m.terms, Set::default());
         // (what a term shares with its copies under more variables)
-        let key = |t: Tm, under: u32| (terms.weight(t), terms.loose(t).saturating_sub(under));
-        let (mut paths, mut todo) = (Map::<_, Vec<_>>::default(), vec![(proof.body, 1)]);
+        let key = |t: Tm, under: u32| (terms.weight(t), terms.lose(t).saturating_sub(under));
+        let (mut paths, mut todo) = (Map::<_, Vec<_>>::default(), vec![(prof.body, 1)]);
         while let Some((t, under)) = todo.pop().filter(|_| !self.entries.is_empty()) {
             if let Node::ExtApp(path, _) = terms.node(t) {
                 let like = paths.entry(key(path, under)).or_default();
@@ -158,7 +158,7 @@ impl Cc<'_, '_, '_> {
             todo.extend(parts.filter(|&it| seen.insert(it)));
         }
         let (mut taken, mut copied) = (Set::default(), Set::default());
-        for e in proof.takes() {
+        for e in prof.takes() {
             let it = &self.s.equations[e as usize];
             taken.insert(it.term);
             if let By::Instance { entry, .. } = it.by {
@@ -170,42 +170,42 @@ impl Cc<'_, '_, '_> {
         all.sort_by_key(|it| !self.has_waited(it.0));
         for (k, it) in all {
             let term = self.tc.m.shift(it.term, entered);
-            let took = taken.contains(&term) || copied.contains(&k);
+            let tok = taken.contains(&term) || copied.contains(&k);
             let mut like = paths.get(&key(term, 0)).into_iter().flatten();
-            let stands = took
+            let stands = tok
                 && !self.has_waited(k)
                 && like.any(|&(path, under)| self.tc.m.shift(term, under) == path);
             if !stands {
                 self.tc.dropped(it.text, it.term, it.ty);
             }
-            idle.extend((!took).then(|| quoted(it.text)));
+            idle.extend((!tok).then(|| quoted(it.text)));
         }
         if !idle.is_empty() {
             let entries = vec![("entries", Part::List(idle))];
-            self.tc.note(self.tc.at, "cc-took-no-step-by", entries);
+            self.tc.note(self.tc.at, "cc-tok-no-step-by", entries);
         }
     }
 
-    /// What is told of a proof that has checked.
-    pub fn tells_of(&mut self, proof: &Proof) {
-        self.tells_of_the_entries(proof);
-        let went = self.went_by(proof);
+    /// What is told of a prof that has checked.
+    pub fn tells_of(&mut self, prof: &Prof) {
+        self.tells_of_the_entries(prof);
+        let went = self.went_by(prof);
         if self.tc.read_by_others() {
             let signature = ("signature", Part::Flag(self.tc.stands.signature));
             let fields = vec![("went_by", went.clone()), signature];
-            self.tc.note(self.tc.at, "cc-others-read-the-proof", fields);
+            self.tc.note(self.tc.at, "cc-others-read-the-prof", fields);
         }
         let met = self.shares.told();
         self.tc
             .hover("cc-went", |_| vec![("went_by", went), ("bounds_met", met)]);
     }
 
-    pub fn ill_typed(&mut self, first: &Proof, tried: &'static str) -> Box<No> {
+    pub fn ill_typed(&mut self, first: &Prof, tried: &'static str) -> Box<No> {
         let (kind, class) = (
             Kind::RewriteMotiveIllTyped,
             Class::KernelRefusedWhatWasBuilt,
         );
-        let no = No::new(kind, class, "cc-proof-is-ill-typed", self.tc.at);
+        let no = No::new(kind, class, "cc-prof-is-ill-typed", self.tc.at);
         self.tc.has_refused(&no);
         let (went, term) = (self.went_by(first), self.tc.path(first.body));
         no.with("refusal", Part::Kernel(self.cx, term, self.goal.path))
@@ -221,7 +221,7 @@ impl Cc<'_, '_, '_> {
         }
     }
 
-    /// The first equations that were taken, and how many there are. One that a law gave is named if it is short and has a proof.
+    /// The first equations that were taken, and how many there are. One that a law gave is named if it is short and has a prof.
     fn taken_told(&mut self) -> (Vec<Part>, usize) {
         let (classes, refused) = (&self.s.classes, &self.s.laws.refused);
         let stands = |[a, b]: [Id; 2]| classes.same(a, b) && !refused.contains(&[a, b]);
@@ -231,7 +231,7 @@ impl Cc<'_, '_, '_> {
         if all.iter().any(|&e| self.premise(e).is_some()) {
             let until = self.tc.steps() + self.tc.for_a_step(FOR_PROOFS);
             self.aside(until, |cc| {
-                let mut room = NAMED[0];
+                let mut rom = NAMED[0];
                 for &e in &all {
                     let sides = cc.s.equations[e as usize].sides;
                     let short = sides.map(|n| cc.tc.m.terms.weight(cc.s.graph[n].term) <= SHORT);
@@ -242,8 +242,8 @@ impl Cc<'_, '_, '_> {
                         }
                         from => from.is_none(),
                     };
-                    room -= usize::from(named);
-                    if room == 0 {
+                    rom -= usize::from(named);
+                    if rom == 0 {
                         break;
                     }
                 }
@@ -292,8 +292,8 @@ impl Cc<'_, '_, '_> {
                     fields.push(("field", self.both(field)));
                     "FieldDependsOnAnEarlierOne"
                 }
-                Not::IllTyped => "ProofIsNotWellTyped",
-                Not::OpenEntry => "ProofTakesAnOpenEntry",
+                Not::IllTyped => "ProfIsNotWellTyped",
+                Not::OpenEntry => "ProfTakesAnOpenEntry",
             };
             told.extend((seen.len() <= NAMED[1]).then_some(Part::Form(form, fields)));
         }
@@ -308,7 +308,7 @@ impl Cc<'_, '_, '_> {
             ),
             false => (Class::NothingFound, "cc-equations-do-not-join-the-sides"),
         };
-        let no = No::new(Kind::NoProofFound, class, code, self.tc.at);
+        let no = No::new(Kind::NoProfFound, class, code, self.tc.at);
         self.tc.has_refused(&no);
         let (cx, [left, right]) = (self.cx, self.goal.ends);
         let (taken, all) = self.taken_told();

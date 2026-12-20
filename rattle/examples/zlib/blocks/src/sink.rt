@@ -26,7 +26,7 @@ impl Cursor {
     fn put(&mut self, value: u64, n: u64, buffer: &mut [u8])
         requires fits { value < 2 ^ n }
         requires few { n ≤ types.spelling-MOST_BITS }
-        requires room { (self.old.at + 8 ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
+        requires rom { (self.old.at + 8 ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
         ensures bits {
             specs.written buffer.new self.new.at self.new.word self.new.count
             ≡ specs.written buffer.old self.old.at self.old.word self.old.count ++ specs.lsb n value
@@ -43,7 +43,7 @@ impl Cursor {
         };
     }
 
-    /// Writes up to `most` pairs of tokens from `from` on, while both fit a word and the buffer has room.
+    /// Writes up to `most` pairs of tokens from `from` on, while both fit a word and the buffer has rom.
     /// Returns where it stopped.
     #[inline(never)]
     fn put_pairs(
@@ -56,7 +56,7 @@ impl Cursor {
     ) -> usize
         requires inside { from ≤ length tokens.now }
         requires shaped { specs.All specs.IsToken tokens.now }
-        requires room { (self.old.at ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
+        requires rom { (self.old.at ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
         ensures inside { (from ≤ result) × (result ≤ length tokens.now) }
         ensures bits {
             specs.written buffer.new self.new.at self.new.word self.new.count
@@ -66,7 +66,7 @@ impl Cursor {
         ensures coded {
             specs.All (specs.IsCoded s.now.near.now s.now.far.now) (drop from (take result tokens.now))
         }
-        ensures room { self.new.at ≤ length buffer.old }
+        ensures rom { self.new.at ≤ length buffer.old }
     {
         let (s, mut cursor, mut i) = (*s, *self, from);
         let end = from
@@ -93,7 +93,7 @@ impl Cursor {
         requires wide { s.now.is_wide ≡ true }
         requires inside { from ≤ length tokens.now }
         requires shaped { specs.All specs.IsToken tokens.now }
-        requires room { (self.old.at ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
+        requires rom { (self.old.at ≤ length buffer.old) × (length buffer.old ≤ types.sink-BUFFER) }
         ensures inside { (from ≤ result) × (result ≤ length tokens.now) }
         ensures bits {
             specs.written buffer.new self.new.at self.new.word self.new.count
@@ -103,7 +103,7 @@ impl Cursor {
         ensures coded {
             specs.All (specs.IsCoded s.now.near.now s.now.far.now) (drop from (take result tokens.now))
         }
-        ensures room { self.new.at ≤ length buffer.old }
+        ensures rom { self.new.at ≤ length buffer.old }
     {
         let mut cursor = [self.at as u64, self.word, self.count];
         let done = put_wide(
@@ -124,11 +124,11 @@ impl Cursor {
 
 /// Moves the `at` bytes in the buffer to `out` if a word doesn't fit after them. Returns how many are left.
 #[inline(always)]
-fn make_room(buffer: &[u8], at: usize, out: &mut Target) -> usize
+fn make_rom(buffer: &[u8], at: usize, out: &mut Target) -> usize
     requires { (at ≤ length buffer.now) × (8 ≤ length buffer.now) }
     ensures last { out.new.last ≡ out.old.last }
     ensures same { out.new.bytes ++ take result buffer.now ≡ out.old.bytes ++ take at buffer.now }
-    ensures room { result + 8 ≤ length buffer.now }
+    ensures rom { result + 8 ≤ length buffer.now }
 {
     if at <= buffer.len() - 8 {
         return at;
@@ -207,7 +207,7 @@ impl<'a> Sink<'a> {
         ensures { self.new ≡ specs.and self.old (specs.lsb n value) }
     {
         let mut cursor = self.cursor;
-        cursor.at = make_room(&self.buffer, cursor.at, &mut self.out);
+        cursor.at = make_rom(&self.buffer, cursor.at, &mut self.out);
         cursor.put(value, n, &mut self.buffer);
         self.cursor = cursor;
     }

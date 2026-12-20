@@ -9,7 +9,7 @@ ghost {
   from Rattle.types.specs.Internal.Shared use ArePlaced, KnowsLibraries, place_of, shared_part
 };
 ghost { from Rattle.types.specs.Layout.Layers use FindsFiles };
-ghost { from Rattle.types.specs.Layout.Lookup use item_at };
+ghost { from Rattle.types.specs.Layout.Lokup use item_at };
 ghost { from RattleLemmas.Quantifiers use All };
 ghost { from RattleLemmas.Tests use IsTrue, if◌then◌else◌ };
 ghost { from native.List use get_elem? as slice_get };
@@ -29,19 +29,19 @@ use placed::{Copied, Placed};
 use std::sync::Arc;
 
 impl Items {
-    /// The libraries of `base`, with room for this many more items.
+    /// The libraries of `base`, with rom for this many more items.
     pub fn copy_of(base: &Items, more: usize, shards: usize, limits: EffortConfig) -> Items
         requires { length base.now.added ≡ 0 }
         ensures { length result.added ≡ 0 }
     {
-        let shared = base.shared.copy_with_room(more);
+        let shared = base.shared.copy_with_rom(more);
         let mut by_lang = [None; 256];
         by_lang.copy_from_slice(&base.by_lang);
         Items {
             libraries: base.libraries.as_slice().to_vec(),
             shared,
             added: Vec::new(),
-            by_id: base.by_id.copy_with_room(more),
+            by_id: base.by_id.copy_with_rom(more),
             found: Found::none(),
             by_lang,
             changes: Changes::new(false),
@@ -53,19 +53,19 @@ impl Items {
 
     /// Whether the id means what it did after [`Self::start_with`].
     #[inline]
-    pub fn is_as_started(&self, id: ItemId) -> bool {
+    pub fn is_as_started(&self, id: ItemId) -> bol {
         self.by_id.is_left_to_below(id)
     }
 
     /// The same as adding each library, but copies then share the index. It is false if they disagree or
-    /// are too large, or if these items have a library already. The pair's files took their copies of
+    /// are to large, or if these items have a library already. The pair's files tok their copies of
     /// the items of `parts` from those.
     pub fn start_with(
         &mut self,
         libraries: &[&Arc<Library>],
         pair: Option<Pair>,
         parts: &[usize],
-    ) -> bool
+    ) -> bol
         requires { length self.old.added ≡ 0 }
         ensures { length self.new.added ≡ 0 }
     {
@@ -106,7 +106,7 @@ impl Items {
         self.shared = shared;
     }
 
-    fn has_same(&self, copy: &Copied<'_>) -> bool {
+    fn has_same(&self, copy: &Copied<'_>) -> bol {
         if let Some(earlier) = self.position(copy.id)
             && let Some((first, index)) = self.shared.get(earlier)
             && let Some(other) = self.libraries.get(first as usize)
@@ -148,8 +148,8 @@ impl Items {
         number: usize,
         library: &Arc<Library>,
         needs: &[&Needs],
-        finds_files: bool,
-    ) -> bool
+        finds_files: bol,
+    ) -> bol
         requires listed { slice_get self.now.libraries number ≡ Some library.now }
         requires files { IsTrue finds_files → FindsFiles self.now.last_shard }
         ensures { IsTrue result → All (KnowsItem self.now) (library.now).items }
@@ -163,7 +163,7 @@ impl Items {
     }
 
     /// It is false unless the items are packed.
-    fn finds_all(&self, number: usize, library: &Arc<Library>, finds_files: bool) -> bool
+    fn finds_all(&self, number: usize, library: &Arc<Library>, finds_files: bol) -> bol
         requires listed { slice_get self.now.libraries number ≡ Some library.now }
         requires files { IsTrue finds_files → FindsFiles self.now.last_shard }
         ensures { IsTrue result → All (IsFound self.now) (library.now).items }
@@ -174,7 +174,7 @@ impl Items {
         self.finds_ids(number, &ids, finds_files)
     }
 
-    fn finds_ids(&self, library: usize, ids: &Keys, finds_files: bool) -> bool
+    fn finds_ids(&self, library: usize, ids: &Keys, finds_files: bol) -> bol
         requires { IsTrue finds_files → FindsFiles self.now.last_shard }
         ensures { IsTrue result → ArePlaced self.now library ids.now.keys (length ids.now.keys) }
     {
@@ -184,7 +184,7 @@ impl Items {
         self.finds_each(library, ids)
     }
 
-    fn finds_in_file(&self, library: usize, ids: &Keys) -> bool
+    fn finds_in_file(&self, library: usize, ids: &Keys) -> bol
         requires { FindsFiles self.now.last_shard }
         ensures { IsTrue result → ArePlaced self.now library ids.now.keys (length ids.now.keys) }
     {
@@ -194,7 +194,7 @@ impl Items {
         self.by_id.has_file(start, ids)
     }
 
-    fn finds_each(&self, library: usize, ids: &Keys) -> bool
+    fn finds_each(&self, library: usize, ids: &Keys) -> bol
         ensures { IsTrue result → ArePlaced self.now library ids.now.keys (length ids.now.keys) }
     {
         for position in 0..ids.len() {
@@ -206,7 +206,7 @@ impl Items {
     }
 
     #[inline]
-    fn is_shared_from(&self, id: ItemId, library: usize, position: usize) -> bool
+    fn is_shared_from(&self, id: ItemId, library: usize, position: usize) -> bol
         ensures { IsTrue result → place_of self.now id ≡ Some (library, position) }
     {
         let Some(at) = self.position(id) else {
@@ -219,7 +219,7 @@ impl Items {
     }
 
     /// It may be false of a library that passes a full check.
-    pub(crate) fn knows_library(&self, library: &Arc<Library>, needs: &[&Needs]) -> bool
+    pub(crate) fn knows_library(&self, library: &Arc<Library>, needs: &[&Needs]) -> bol
         ensures { IsTrue result → All (KnowsItem self.now) (library.now).items }
     {
         if library.items.are_known_to(self) {
@@ -241,7 +241,7 @@ impl Items {
     }
 
     #[inline]
-    pub(super) fn is_shared(&self, id: ItemId) -> bool
+    pub(super) fn is_shared(&self, id: ItemId) -> bol
         ensures { result ≡ false → item_at (shared_part self.now) id ≡ None }
     {
         match self.position(id) {
@@ -257,13 +257,13 @@ pub struct Pair {
     pub first: u32,
     pub second: u32,
     /// Whether their ids are searched in their files. That saves an index, and makes each search longer.
-    pub stays_in_files: bool,
+    pub stays_in_files: bol,
     /// Whether the libraries were found to agree already.
-    pub are_compared: bool,
+    pub are_compared: bol,
 }
 
 #[inline]
-pub(super) fn none_if(condition: bool, count: usize) -> usize
+pub(super) fn none_if(condition: bol, count: usize) -> usize
     ensures { result ≡ (if condition then 0 else count) }
 {
     if condition { 0 } else { count }

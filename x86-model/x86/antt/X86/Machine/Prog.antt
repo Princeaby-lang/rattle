@@ -5,7 +5,7 @@
 -- processors can run between any two requests of an instruction.
 use X86.Config.Choice.{Choice}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], eqNat, false, inl, inr, none, ofDiscrete, some,
+  Bol, DecidableEq, List, Nat, Option, [], eqNat, false, inl, inr, none, ofDiscrete, some,
   if◌then◌else◌, ◌!=◌, ◌==◌, ◌∷◌, ◌⊎◌,
 }
 use X86.Machine.Request.{Req, Req-Ans}
@@ -27,7 +27,7 @@ pub data Stop : Type 0 where
   halted : Stop
   -- As `halted`, but it may resume at any time. `masked` asks to wake on an interrupt that IF
   -- holds back (`Processor.wakeDue`).
-  waiting : (masked : Bool) → Stop
+  waiting : (masked : Bol) → Stop
   shutdown : Stop
   -- After INIT, it waits for a startup signal.
   waitForSipi : Stop
@@ -67,14 +67,14 @@ request q = ask q ret
 unfoldable pub anyUpTo : (bound : Nat) → Prog Nat
 anyUpTo bound = if bound == 0 then pure 0 else request (Req.any bound)
 
-unfoldable pub anyBool : Prog Bool
-anyBool = do pure ((← anyUpTo 1) != 0)
+unfoldable pub anyBol : Prog Bol
+anyBol = do pure ((← anyUpTo 1) != 0)
 
-unfoldable pub shows : (d : Choice) → Prog Bool
+unfoldable pub shows : (d : Choice) → Prog Bol
 shows d = request (Req.choice d)
 
 -- `shows d` if it `matters`, and otherwise false without asking.
-abbrev pub showsIf : (d : Choice) (matters : Bool) → Prog Bool
+abbrev pub showsIf : (d : Choice) (matters : Bol) → Prog Bol
 showsIf d matters = if matters then shows d else pure false
 
 unfoldable pub mapM : {α β : Type 0} (f : α → Prog β) → List α → Prog (List β)

@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86Run.Boot.Board
+import X86Run.Bot.Board
 
 /-! The devices, all behind ports: as much of an 8259 interrupt controller, an 8254 timer and a
 16550 serial port as Linux uses. They are not part of the model. -/
-namespace X86.Boot
+namespace X86.Bot
 
 structure Controller where
   (serving base : Nat := 0)
@@ -15,13 +15,13 @@ structure Controller where
 /-- A channel counts down from `count`, which was written at time `start`. -/
 structure Channel where
   (count start latch : Nat := 0)
-  (periodic high : Bool := false)
+  (periodic high : Bol := false)
   due : Option Nat := none
 
 structure Serial where
   regs : Array Nat := .replicate 10 0
   /-- The interrupt for an empty transmitter is due. -/
-  sent : Bool := false
+  sent : Bol := false
   input : List UInt8 := []
   /-- All that was sent, newest first. `written` is its length. -/
   output : List UInt8 := []
@@ -30,7 +30,7 @@ structure Serial where
 structure Devices where
   controller : Controller := {}
   (timer speaker : Channel := {})
-  ticked : Bool := false
+  ticked : Bol := false
   serial : Serial := {}
 
 namespace Controller
@@ -47,7 +47,7 @@ def data (v : Nat) : Controller :=
   else { c with base := if c.setup == 3 then v else c.base, setup := c.setup - 1 }
 
 /-- The line is unmasked, and neither it nor a lower one is in service. -/
-def admits (line : Nat) : Bool :=
+def admits (line : Nat) : Bol :=
   c.setup == 0 && !c.mask.testBit line && c.serving % 2 ^ (line + 1) == 0
 
 end Controller
@@ -75,7 +75,7 @@ def write (v : Nat) : Channel :=
   let count := if count == 0 then 0x10000 else count
   { c with high := false, count, start := now, due := now + count * period }
 
-def expired : Bool := c.due.any (· ≤ now)
+def expired : Bol := c.due.any (· ≤ now)
 
 def reload : Channel :=
   let length := c.count * period
@@ -86,9 +86,9 @@ end Channel
 namespace Serial
 variable (s : Serial)
 
-def listens : Bool := s.regs[1]!.testBit 0
+def listens : Bol := s.regs[1]!.testBit 0
 
-/-- 4 for input, 2 for room to send, 1 for no interrupt. -/
+/-- 4 for input, 2 for rom to send, 1 for no interrupt. -/
 def cause : Nat :=
   if s.listens && !s.input.isEmpty then 4 else if s.regs[1]!.testBit 1 && s.sent then 2 else 1
 
@@ -159,9 +159,9 @@ def acknowledge : Option (Nat × Devices) := do
   pure (c.base + line, { d with controller.serving := c.serving ||| 1 <<< line, ticked })
 
 /-- An interrupt is due, or the timer or typed input may bring one while no processor runs. -/
-def mayInterrupt : Bool :=
+def mayInterrupt : Bol :=
   d.acknowledge.isSome || (d.timer.due.isSome && d.controller.admits 0) ||
     (d.serial.listens && d.controller.admits 4)
 
 end Devices
-end X86.Boot
+end X86.Bot

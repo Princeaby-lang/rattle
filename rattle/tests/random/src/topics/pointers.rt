@@ -63,9 +63,9 @@ element_action: *$at=item(); show(&*$at); show(&(*$at).clone()); show(&($at$comp
     match *$at { ref v if key($N, v) > 0 => show(v), ref mut v => *v = item() }
 
 part_fields:
-    pub struct S { pub n: u8, pub l: Loud, pub a: [u32; 2], pub o: Option<Loud>, pub b: Box<(u8, Loud)>, pub v: Vec<u8>, pub g: Guard<Loud>, pub next: *mut S } pub fn new() -> S { S { n: 1, l: loud(1), a: [2, 3], o: Some(loud(2)), b: Box::new((4, loud(3))), v: vec![5, 6], g: Guard(loud(4)), next: ptr::null_mut() } } pub fn look(s: &S) { show(&((s.n, &s.l, s.a), (&s.o, &s.b, &s.v), &s.g.0)) }
+    pub struct S { pub n: u8, pub l: Loud, pub a: [u32; 2], pub o: Option<Loud>, pub b: Box<(u8, Loud)>, pub v: Vec<u8>, pub g: Guard<Loud>, pub next: *mut S } pub fn new() -> S { S { n: 1, l: loud(1), a: [2, 3], o: Some(loud(2)), b: Box::new((4, loud(3))), v: vec![5, 6], g: Guard(loud(4)), next: ptr::null_mut() } } pub fn lok(s: &S) { show(&((s.n, &s.l, s.a), (&s.o, &s.b, &s.v), &s.g.0)) }
 run_fields:
-    let (mut s, mut t) = (new(), new()); let (mut p, q) = (&raw mut s, &raw mut t); unsafe { (*p).next = q; (*q).next = p; } $field_step*5 look(&s); look(&t);
+    let (mut s, mut t) = (new(), new()); let (mut p, q) = (&raw mut s, &raw mut t); unsafe { (*p).next = q; (*q).next = p; } $field_step*5 lok(&s); lok(&t);
 field_step:
     unsafe { $field_action }
     { let mut f = $capture|| unsafe { $field_action }; say($N); f(); }
@@ -88,12 +88,12 @@ field_action: $byte=9; $byte^=$byte; $byte^={p=q;8}; $whole.a[$small]+=1; $whole
 part_layout:
     #[repr(C)] pub struct Q<X>(pub $field, pub X); $nothing*0 #[repr(C)] pub struct R { pub a: $field, pub b: $field, pub c: Q<$field>, pub d: $field } $nothing*0 #[derive(Clone, Copy)] #[repr(@integer)] pub enum E { A = 1, B = 100, C } pub type I = @integer; $nothing*0 pub fn offset<X>(p: *const Q<X>) -> (usize, usize) { (unsafe { &raw const (*p).1 } as usize - p as usize, size_of::<Q<X>>()) }
 integer: u8 i8 u16 i16 u32 i32 u64 i64 usize u128
-field: $integer $integer $integer bool char f32 f64 () E [$field;$small] [$field;3] UnsafeCell<$field> NonNull<u8> Option<NonNull<u8>> Option<Box<u8>> fn() Option<fn()> std::marker::PhantomData<$field>
+field: $integer $integer $integer bol char f32 f64 () E [$field;$small] [$field;3] UnsafeCell<$field> NonNull<u8> Option<NonNull<u8>> Option<Box<u8>> fn() Option<fn()> std::marker::PhantomData<$field>
     *const u8
     &'static str
     Option<&'static [u8]>
 run_layout:
-    let mut room = [sample::<u128>($N); 99]; let p = &raw mut room as *mut R; let b = p as *mut u8; show(&(size_of::<R>(), align_of::<R>())); $layout_step*7
+    let mut rom = [sample::<u128>($N); 99]; let p = &raw mut rom as *mut R; let b = p as *mut u8; show(&(size_of::<R>(), align_of::<R>())); $layout_step*7
 layout_step:
     show(&(unsafe { &raw const (*p).$member } as usize - p as usize));
     show(&offset(unsafe { &raw const (*p).c }));

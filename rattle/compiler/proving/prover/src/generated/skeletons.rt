@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The declarations that an author can paste, to begin a function's proof.
+//! The declarations that an author can paste, to begin a function's prof.
 
 use crate::generated::marks::WrittenMarks;
 use crate::hiding::Hiding;
 use crate::theorem::hidden_errors::taken_by;
 use base::ItemId;
 use goals::{Plan, Planned};
-use proof_terms::{Proof, Unpromised};
+use prof_terms::{Prof, Unpromised};
 use statements::Terms;
 use types::ItemRef;
 
@@ -19,23 +19,23 @@ const UNFOLDING: &str =
 pub struct Skeleton {
     id: ItemId,
     function: String,
-    /// These four are a [`Proof`]'s.
+    /// These four are a [`Prof`]'s.
     parameters: Vec<&'static str>,
     ungiven: Vec<String>,
-    gives_claims: bool,
+    gives_claims: bol,
     unpromised: Vec<Unpromised>,
 }
 
 impl Skeleton {
     #[never_panics]
-    pub fn of(function: &Planned, proof: &Proof) -> Self {
+    pub fn of(function: &Planned, prof: &Prof) -> Self {
         Skeleton {
             id: function.id(),
             function: String::from(function.name()),
-            parameters: proof.parameters.clone(),
-            ungiven: proof.ungiven.clone(),
-            gives_claims: proof.gives_claims,
-            unpromised: proof.unpromised.clone(),
+            parameters: prof.parameters.clone(),
+            ungiven: prof.ungiven.clone(),
+            gives_claims: prof.gives_claims,
+            unpromised: prof.unpromised.clone(),
         }
     }
 
@@ -73,7 +73,7 @@ impl Skeleton {
         for field in &self.ungiven {
             fields.push_str(&format!(" {field} = ..;"));
         }
-        let mut text = format!("give those in proofs/Invariants.antt, like this:\n{imports}");
+        let mut text = format!("give those in profs/Invariants.antt, like this:\n{imports}");
         text.push_str(
             &format!("  abbrev pub {name} {{{bound}}} : {binders}{name}-given {{{levels}}}{passed}\n"),
         );
@@ -82,9 +82,9 @@ impl Skeleton {
     }
 
     #[never_panics]
-    pub fn answer(&self, plan: &Plan<'_>, hiding: &Hiding, goal: &str, has_record: bool) -> String {
+    pub fn answer(&self, plan: &Plan<'_>, hiding: &Hiding, goal: &str, has_record: bol) -> String {
         let name = format!("{}-{goal}", self.function);
-        let (imports, binders) = citing(plan, hiding, "proofs", "needs", &format!("{name}-goal"));
+        let (imports, binders) = citing(plan, hiding, "profs", "needs", &format!("{name}-goal"));
         let bound = levels_of(plan, self.id, " ");
         let levels = levels_of(plan, self.id, ", ");
         let (passed, known) = (self.passed(), if has_record { " known" } else { "" });
@@ -109,7 +109,7 @@ impl Skeleton {
 #[never_panics]
 pub fn is_parametric(plan: &Plan<'_>, hiding: &Hiding, name: &str) -> String {
     let (imports, binders) = citing(plan, hiding, "invariants", "given", &format!("{name}-goal"));
-    let mut text = format!("prove it in proofs/Invariants.antt, like this:\n{imports}");
+    let mut text = format!("prove it in profs/Invariants.antt, like this:\n{imports}");
     text.push_str("  from native.List use length-map\n");
     text.push_str(&format!("  pub {name} {{𝓁}} : {binders}{name}-goal {{𝓁}}\n"));
     text.push_str(&format!("  {name} = grind length-map\n"));

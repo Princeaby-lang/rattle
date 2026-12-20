@@ -26,7 +26,7 @@ inductive Stop
   | halted
   /-- As `halted`, but it may resume at any time. `masked` asks to wake on an interrupt that IF
   holds back (`Processor.wakeDue`). -/
-  | waiting (masked : Bool)
+  | waiting (masked : Bol)
   | shutdown
   /-- After INIT, it waits for a startup signal. -/
   | waitForSipi
@@ -62,12 +62,12 @@ def request (q : Req) : Prog q.Ans := .ask q .ret
 
 def anyUpTo (bound : Nat) : Prog Nat := if bound == 0 then pure 0 else request (.any bound)
 
-def anyBool : Prog Bool := do return (← anyUpTo 1) != 0
+def anyBol : Prog Bol := do return (← anyUpTo 1) != 0
 
-def shows (d : Choice) : Prog Bool := request (.choice d)
+def shows (d : Choice) : Prog Bol := request (.choice d)
 
 /-- `shows d` if it `matters`, and otherwise false without asking. -/
-abbrev showsIf (d : Choice) (matters : Bool) : Prog Bool := if matters then shows d else pure false
+abbrev showsIf (d : Choice) (matters : Bol) : Prog Bol := if matters then shows d else pure false
 
 def mapM (f : α → Prog β) : List α → Prog (List β)
   | [] => pure []

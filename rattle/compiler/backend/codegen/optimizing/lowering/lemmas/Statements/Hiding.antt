@@ -26,7 +26,7 @@ from Rattle.o3_rules.specs.Lemmas.Writing use scratch_is_own
 from Rattle.o3_tracking.specs.Activation use Stands
 from Rattle.o3_tracking.specs.Admitting use IsFree, is_closed
 from Rattle.o3_tracking.specs.Known use
-    IsSettled, Known, Run, Scope, Shows, base, room_of, size_of, this, types
+    IsSettled, Known, Run, Scope, Shows, base, rom_of, size_of, this, types
 from Rattle.o3_tracking.specs.Numbers use CanGive, UnlessNone
 from Rattle.o3_tracking.specs.Operands use image_of, operand_type
 from Rattle.o3_tracking.specs.Shared.Loans use AreHidden
@@ -67,14 +67,14 @@ from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Context use Action
 from RattleDenotation.Expressions use read
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTrees.Node use choose, ret
+from RattleTrees.Node use chose, ret
 from native.List use get_elem?
 from native.Nat use add-zero
-from std.Bool use false, false≢true, true, ◌&&◌
+from std.Bol use false, false≢true, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -83,18 +83,18 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev hiding : (local : ℕ) → Mir.Ty → Operand → Mir.Statement
 hiding local ty source = Mir.assign local (Mir.intrinsic (Mir.black_box ty) [ operand_of source ])
 
-gives_with : {Fact : Type 0} (Good : Value → Type 0)
+gives_with : {Fact : Type 0} (God : Value → Type 0)
     → Fact
-    → (action : Option Action) → CanGive Good action
-    → CanGive (λ value. Fact × Good value) action
+    → (action : Option Action) → CanGive God action
+    → CanGive (λ value. Fact × God value) action
 gives_with _ _ none _ = tt
-gives_with _ fact (some (ret _)) good = (fact, good)
-gives_with {Fact} Good fact (some (choose _ options)) (choice, good) =
-    (choice, also (options choice) good)
+gives_with _ fact (some (ret _)) god = (fact, god)
+gives_with {Fact} God fact (some (chose _ options)) (choice, god) =
+    (choice, also (options choice) god)
   where
-    also : (found : Option Value) → UnlessNone Good found → UnlessNone (λ v. Fact × Good v) found
+    also : (found : Option Value) → UnlessNone God found → UnlessNone (λ v. Fact × God v) found
     also none _ = tt
-    also (some _) is_good = (fact, is_good)
+    also (some _) is_god = (fact, is_god)
 gives_with _ _ (some _) never = absurd never
 
 -- Only a local's home is in memory.
@@ -203,7 +203,7 @@ mod _ (old : Lowering) (source : Operand) (held : Held) (address : Addr) where
           (λ world regs _ new.
             (own : Regs) × (later : Regs) × IsFound old.out middle.out Found world regs own
             × ((start_of world own held ≡ some (address_at world later address))
-                ⊎ ((0 < world.room)
+                ⊎ ((0 < world.rom)
                     × IsScratch middle.out spilled world (address_at world later address)
                         (padded held.size)))
             × Matches world own held λ i. new (address_at world later address + i))
@@ -334,16 +334,16 @@ mod _ (old : Lowering) (source : Operand) (held : Held) (address : Addr) where
                   (λ scope known now value tree deep settled (hidden, is_value).
                     pauses scope known now value tree deep settled hidden closed is_value)
                   λ known now value (_, is_value).
-                    sets_by_putting it local fits.are_covered is_shut taken value λ scope room due.
+                    sets_by_putting it local fits.are_covered is_shut taken value λ scope rom due.
                       (tt, image_of it.context known (operand_of source),
                         (is_read (operand_of source) value (is_for_x86 it) due.is_settled
                           is_value).is_image,
-                        assigning scope known now value _ _ (omega only (room.0, more.depth)) due
+                        assigning scope known now value _ _ (omega only (rom.0, more.depth)) due
                           free
                           λ _ own bytes copied shows _.
                             are_right it _ scope known now value home own bytes
                               (is_ready, kept, assigns.1.advances) here later due
-                              (room.0, more.depth.1) (free, closed) is_home is_value shows copied))
+                              (rom.0, more.depth.1) (free, closed) is_home is_value shows copied))
 
     pub hides_in_place : (start : Addr)
         → held.source ≡ Source.Memory start
@@ -403,7 +403,7 @@ mod _ (old : Lowering) (source : Operand) (held : Held) (address : Addr) where
                                     | IsKept.in_registers _ none_there _ ↦
                                         absurd (cc only (sym (none_there regs bytes) ∙ begins))
                                     | IsKept.in_memory _ _ _ there lies ↦
-                                        let room : size_of it local ≤ room_of it local = grind_qf in
+                                        let rom : size_of it local ≤ rom_of it local = grind_qf in
                                         let (at, is_at) =
                                           memory_of_start (world_of new it graph now bytes) regs
                                             home first begins in
@@ -411,7 +411,7 @@ mod _ (old : Lowering) (source : Operand) (held : Held) (address : Addr) where
                                           (some-injective _ first
                                               (sym (there regs bytes shows.1.pins) ∙ begins),
                                             some-injective _ from comes, is_start, it_is.is_taken,
-                                            deep, size, room, lies at is_at, whole,
+                                            deep, size, rom, lies at is_at, whole,
                                             it.call.is_placed.is_inside, it.call.is_below)
                                     | IsKept.in_sight _ is_it _ _ _ ↦
                                         absurd (false≢true (sym (rw is_it at free.is_written)))

@@ -19,10 +19,10 @@ use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     Frame, HasType, IsListingOf, IsType, Spells, Written, also, at, frame_of, is_simple, local_of,
     variable
-from RattleSpecializer.Proofs.Spans use at_index
-from native.Bool use ltb
+from RattleSpecializer.Profs.Spans use at_index
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, length-map
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -32,14 +32,14 @@ pub long_indices : (start count : ℕ) → length (indices start count) ≡ coun
 long_indices _ zero = refl
 long_indices start (suc count) = ap suc (long_indices (suc start) count)
 
-each_index : (test : Ty → Bool) (f : ℕ → Ty)
+each_index : (test : Ty → Bol) (f : ℕ → Ty)
     → ((i : ℕ) → test (f i) ≡ true)
     → (count start : ℕ) → all test (map f (indices start count)) ≡ true
 each_index _ _ _ zero _ = refl
 each_index test f each (suc count) start =
     rw (each start) (each_index test f each count (suc start))
 
-all_of_both : (test : Ty → Bool) (front back : List Ty)
+all_of_both : (test : Ty → Bol) (front back : List Ty)
     → all test front ≡ true
     → all test back ≡ true
     → all test (front ++ back) ≡ true
@@ -49,7 +49,7 @@ all_of_both test (first ∷ rest) back early later =
     rw p (all_of_both test rest back q later)
 
 -- The terms that pass the test can be written as types.
-abbrev pub Writes : Reading → Context → (wanted : ℕ → Bool) → Type 0
+abbrev pub Writes : Reading → Context → (wanted : ℕ → Bol) → Type 0
 Writes reading context wanted =
     (term : ℕ) (own : Concrete)
     → wanted term ≡ true
@@ -57,7 +57,7 @@ Writes reading context wanted =
     → (ty : Ty) × (is_simple ty ≡ true) × (concrete context ty ≡ some own)
 
 mod _ (store : Store) (reading : Reading) (written : Written) (declarations : Declarations)
-    (terms : List Term) (environment : Environment) (wanted : ℕ → Bool)
+    (terms : List Term) (environment : Environment) (wanted : ℕ → Bol)
     (writes : Writes reading
       (record { declarations = declarations; environment = environment })
       wanted) where
@@ -81,7 +81,7 @@ mod _ (store : Store) (reading : Reading) (written : Written) (declarations : De
   pub naming : (term : ℕ) → (ty : Ty) × IsNamed term ty
   naming term = by_value (wanted term) refl (reading.value term) refl
     where
-      by_layout : (own : Concrete) (test : Bool)
+      by_layout : (own : Concrete) (test : Bol)
           → wanted term ≡ true
           → reading.value term ≡ some own
           → is_some (layout_of declarations own) ≡ test
@@ -105,7 +105,7 @@ mod _ (store : Store) (reading : Reading) (written : Written) (declarations : De
                   ∙ laid));
           })
 
-      by_value : (test : Bool)
+      by_value : (test : Bol)
           → wanted term ≡ test
           → (found : Option Concrete) → reading.value term ≡ found
           → (ty : Ty) × IsNamed term ty
@@ -176,7 +176,7 @@ mod _ (store : Store) (reading : Reading) (written : Written) (declarations : De
       → get_elem? laid_frame.types (local_of laid_frame position) ≡ some (row_type position)
   row_is_typed position inside = by_test (ltb position count) refl
     where
-      by_test : (test : Bool)
+      by_test : (test : Bol)
           → ltb position count ≡ test
           → get_elem? laid_frame.types (cond test position (length written.variables + position))
             ≡ some (row_type position)
@@ -227,10 +227,10 @@ mod _ (store : Store) (reading : Reading) (written : Written) (declarations : De
           ∙ rw (a, b, c, or_is written.variables number 0 found) refl,
         named_type term want laid)
 
-  abbrev is_laid : Ty → Bool
+  abbrev is_laid : Ty → Bol
   is_laid ty = is_some (type_layout context ty)
 
-  pub each_passes : (test : Ty → Bool)
+  pub each_passes : (test : Ty → Bol)
       → test Ty.raw_pointer ≡ true
       → ((term : ℕ) → test (naming term).0 ≡ true)
       → (x : Local) → test (type_at x) ≡ true
@@ -239,7 +239,7 @@ mod _ (store : Store) (reading : Reading) (written : Written) (declarations : De
         (named (get_or written.variables (x - count) 0)) (of_row (x - length written.variables)))
     where
       either :
-          (which : Bool) (a b : Ty) → test a ≡ true → test b ≡ true → test (cond which a b) ≡ true
+          (which : Bol) (a b : Ty) → test a ≡ true → test b ≡ true → test (cond which a b) ≡ true
       either true _ _ p _ = p
       either false _ _ _ q = q
 

@@ -56,7 +56,7 @@ use mathlib.Data.Fintype.EquivFin.Fintype
 from mathlib.Data.Matrix.Mul use ◌*ᵥ◌
 from mathlib.Data.Pi.Interval use Pi-locally_finite_order_bot
 use mathlib.Data.Rat.Defs.Rat
-from mathlib.Data.Rat.Floor use Rat-floor_ring
+from mathlib.Data.Rat.Flor use Rat-flor_ring
 use mathlib.Data.Set.Function.Injective
 use mathlib.Data.Subtype.Subtype
 from mathlib.GroupTheory.Finiteness use
@@ -163,7 +163,7 @@ mod Basis where
 
 mod Classical where
   pub from mathlib.Basic.Logic.Basic.Classical use dec_eq
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec, prop_decidable
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec, prop_decidable
 
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use
@@ -198,9 +198,9 @@ mod Int where
   pub from mathlib.Algebra.Arithmetic.IntLemmasAux use to_nat-eq-zero
   pub from mathlib.Algebra.Arithmetic.IntOrder use le-to_nat, succ-of_nat-pos, to_nat-sub-to_nat-neg
   pub from mathlib.Algebra.Module.NatInt.Int use cast-smul-eq-zsmul
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use floor, floor-le, fract
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      floor-add-nat_cast, floor-zero, fract-add-floor, fract-add-nat_cast, fract-eq_self,
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use flor, flor-le, fract
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      flor-add-nat_cast, flor-zero, fract-add-flor, fract-add-nat_cast, fract-eq_self,
       fract-lt-one, fract_nonneg
   pub from mathlib.Base.Int.Int use to_nat
   unfoldable pub from mathlib.Base.Int.Int use computes
@@ -276,7 +276,7 @@ mod Set where
   pub from mathlib.Data.Set.Lattice.Indexed.Set use compl-i_union, mem-i_union₂
   pub from mathlib.Data.Set.Operations.Set use
       mem-compl_iff, mem-image, mem-of_pred, mem-of_pred-eq, mem-preimage, mem-range, range
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       compl-eq-univ-sdiff, not_mem-sdiff_of_mem, sdiff-subset
   pub from mathlib.Order.Interval.Set.Defs.Set use Iic, mem-Iic
   pub from mathlib.Order.SetNotation.Set use mem-i_union
@@ -866,12 +866,12 @@ pub mod IsSemilinearSet where
                       AddSubmonoid.Fgᵖ P ∧ᵖ (IsLinearSetᵖ t ∧ᵖ i.0 ≡ᵖ (λ a. a.0) '' t)) =
               λ i.
                 ∥∥₁_map (IsLinearSet.exists_Fg-eq-subtype_val (hS' i.0 i.1)) λ (P, r). (P, enc r) in
-            let P : ↥ S → AddSubmonoid M = λ i. Classical.choose (in_exists (H i)) in
+            let P : ↥ S → AddSubmonoid M = λ i. Classical.chose (in_exists (H i)) in
             let T : (i : ↥ S) → Set (↥ (P i)) = λ i.
-              Classical.choose (in_exists (out_ex (Classical.choose_spec (in_exists (H i))))) in
+              Classical.chose (in_exists (out_ex (Classical.chose_spec (in_exists (H i))))) in
             let q : (i : ↥ S)
                 → AddSubmonoid.Fg (P i) × (IsLinearSet (T i) × i.0 ≡ (λ a. a.0) '' T i) =
-              λ i. dec (Classical.choose_spec (Classical.choose_spec (in_exists (H i)))) in
+              λ i. dec (Classical.chose_spec (Classical.chose_spec (in_exists (H i)))) in
             let f : (i : ↥ S) → ↥ (P i) →+ ↥ (⨆ P) = λ i. AddSubmonoid.inclusion (le-i_sup P i) in
             ∣ (⨆ P,
               ∣ (⋃ λ i. ⟦ f i ⟧ '' T i, (AddSubmonoid.Fg.i_sup ⦃finι = fS⦄ P λ i. (q i).0,
@@ -959,8 +959,8 @@ pub mod IsSemilinearSet where
 -- 1. `base`, `periods`: the base vector and the set of periods of the proper linear set `s`.
 -- 2. `basis`: the linearly independent periods of `s` can be extended to a basis of `ℚ ^ k`.
 -- 3. `ZSpan.fundamental_domain`: the set of vectors in `ℕ ^ k`, starting from `base`, with
---    coordinates under `basis` in [0, 1) ^ k.
--- 4. `floor`, `fract`: every vector in `ℕ ^ k` can be decomposed into a `ℤ`-linear combination of
+--    cordinates under `basis` in [0, 1) ^ k.
+-- 4. `flor`, `fract`: every vector in `ℕ ^ k` can be decomposed into a `ℤ`-linear combination of
 --    the basis vectors and a vector in `ZSpan.fundamental_domain`.
 -- 5. The complement of `s` is decomposed into three semilinear sets.
 --
@@ -1019,23 +1019,23 @@ pub mod IsProperLinearSet where
   mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {s : Set (ι → ℕ)} (hs : IsProperLinearSet s) where
     unfoldable pub base : ι → ℕ
     unfolding IsProperLinearSetᵖ
-    base a = Exists.choose hs a
+    base a = Exists.chose hs a
 
     unfoldable pub periods : Set (ι → ℕ)
     unfolding IsProperLinearSetᵖ
-    periods = Exists.choose (Exists.choose_spec hs)
+    periods = Exists.chose (Exists.chose_spec hs)
 
     Finite-periods : Set.Finite periods
     unfolding periods IsProperLinearSetᵖ
-    Finite-periods = Exists.choose_spec (Exists.choose_spec hs) ⬝₀
+    Finite-periods = Exists.chose_spec (Exists.chose_spec hs) ⬝₀
 
     pub LinearIndepOn-periods : LinearIndepOn ℕ id periods
     unfolding periods IsProperLinearSetᵖ
-    LinearIndepOn-periods = Exists.choose_spec (Exists.choose_spec hs) ⬝₁ ⬝₀
+    LinearIndepOn-periods = Exists.chose_spec (Exists.chose_spec hs) ⬝₁ ⬝₀
 
     eq-base-vadd-closure-periods : s ≡ base +ᵥ ⟦ AddSubmonoid.closure periods ⟧
     unfolding base periods
-    eq-base-vadd-closure-periods = out_eq (Exists.choose_spec (Exists.choose_spec hs) ⬝₁ ⬝₁)
+    eq-base-vadd-closure-periods = out_eq (Exists.chose_spec (Exists.chose_spec hs) ⬝₁ ⬝₁)
 
   mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {s : Set (ι → ℕ)} (hs : IsProperLinearSet s)
       ⦃finι : Finite ι⦄ where
@@ -1141,32 +1141,32 @@ pub mod IsProperLinearSet where
           unfold ◌≤ᵖ◌ in Set.Subset.fold in
         Set.Finite.subset (Set.Finite.iic B) (c k)
 
-    unfoldable pub floor : (x : ι → ℕ) (i : ↥ basis_set) → ℤ
-    floor x i =
+    unfoldable pub flor : (x : ι → ℕ) (i : ↥ basis_set) → ℤ
+    flor x i =
         ⌊ ⟦ ⟦ (basis).repr ⟧ (⟦ to_rat_vec {ι = ι} ⟧ x - ⟦ to_rat_vec {ι = ι} ⟧ (base hs)) ⟧ i ⌋
 
     unfoldable pub fract : (x : ι → ℕ) → ι → ℕ
     fract x a =
         let instance ifinι = fintype_basis_set in
         (x
-            + ∑ (λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0)
-            - ∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0)
+            + ∑ (λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0)
+            - ∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0)
           a
 
-    floor-base : (i : ↥ basis_set) → floor (base hs) i ≡ 𝟘
-    unfolding floor
-    floor-base i =
+    flor-base : (i : ↥ basis_set) → flor (base hs) i ≡ 𝟘
+    unfolding flor
+    flor-base i =
         rw (sub_self (⟦ to_rat_vec {ι = ι} ⟧ (base hs)), map-zero (basis).repr)
-          unfold DFunLike.coe in Int.floor-zero
+          unfold DFunLike.coe in Int.flor-zero
 
     fract-base : fract (base hs) ≡ base hs
     unfolding Int.computes fract Nat.sub
-    fract-base = simp (floor-base, zero-nsmul {M = ι → ℕ} _, Finset.sum-const-zero)
+    fract-base = simp (flor-base, zero-nsmul {M = ι → ℕ} _, Finset.sum-const-zero)
 
-    floor-add-nsmul_self :
-        {x : ι → ℕ} {i : ↥ basis_set} {n : ℕ} → floor (x + n • i.0) i ≡ floor x i + ↑ℤ n
-    unfolding DFunLike.coe Finsupp.on_finset Finsupp.zip_with floor
-    floor-add-nsmul_self {x} {i} {n} =
+    flor-add-nsmul_self :
+        {x : ι → ℕ} {i : ↥ basis_set} {n : ℕ} → flor (x + n • i.0) i ≡ flor x i + ↑ℤ n
+    unfolding DFunLike.coe Finsupp.on_finset Finsupp.zip_with flor
+    flor-add-nsmul_self {x} {i} {n} =
         let v = ⟦ to_rat_vec {ι = ι} ⟧ in
         let Q = ↥ basis_set →₀ ℚ in
         let smul_single : n • Finsupp.single {M = ℚ} i 𝟙 ≡ _ = Finsupp.smul-single n i 𝟙 in
@@ -1177,23 +1177,23 @@ pub mod IsProperLinearSet where
               _,
             map-sub {G = ι → ℚ} {H = Q} {F = (ι → ℚ) ≃ₗ⟨ ℚ ⟩ Q} _,
             map-nsmul {G = ι → ℚ} {H = Q} {F = (ι → ℚ) ≃ₗ⟨ ℚ ⟩ Q} _, Basis.repr_self, smul_single,
-            nsmul-one {A = ℚ} _, Finsupp.single-eq_same, Int.floor-add-nat_cast))
+            nsmul-one {A = ℚ} _, Finsupp.single-eq_same, Int.flor-add-nat_cast))
 
-    floor-add-sum : {f : (ι → ℕ) → ℕ} {x : ι → ℕ} {i : ↥ basis_set}
-        → floor (x + ∑◌ ⦃ftι = fintype_basis_set⦄ λ j. f j.0 • j.0) i ≡ floor x i + ↑ℤ (f i.0)
-    unfolding floor Nat.Subtype.denumerable Nat.pow Nat.pred Nat.shift_right Nat.sub
-    floor-add-sum {f} {x} {i} =
-        ap (λ (v : ι → ℚ). Int.floor {α = ℚ} (⟦ ⟦ (basis).repr ⟧ v ⟧ i))
+    flor-add-sum : {f : (ι → ℕ) → ℕ} {x : ι → ℕ} {i : ↥ basis_set}
+        → flor (x + ∑◌ ⦃ftι = fintype_basis_set⦄ λ j. f j.0 • j.0) i ≡ flor x i + ↑ℤ (f i.0)
+    unfolding flor Nat.Subtype.denumerable Nat.pow Nat.pred Nat.shift_right Nat.sub
+    flor-add-sum {f} {x} {i} =
+        ap (λ (v : ι → ℚ). Int.flor {α = ℚ} (⟦ ⟦ (basis).repr ⟧ v ⟧ i))
           (ap (◌- ⟦ to_rat_vec {ι = ι} ⟧ (base hs)) (map-add (to_rat_vec {ι = ι}) x _)
             ∙ sym (sub-add-eq-add-sub _ _ _))
-        ∙ ap (λ (w : ↥ basis_set →₀ ℚ). Int.floor {α = ℚ} (⟦ w ⟧ i)) (map-add (basis).repr _ _)
-        ∙ ap (Int.floor {α = ℚ}) (
+        ∙ ap (λ (w : ↥ basis_set →₀ ℚ). Int.flor {α = ℚ} (⟦ w ⟧ i)) (map-add (basis).repr _ _)
+        ∙ ap (Int.flor {α = ℚ}) (
             Finsupp.add_apply _ _ i
             ∙ ap
                 (⟦ ⟦ (basis).repr ⟧ (⟦ to_rat_vec {ι = ι} ⟧ x - ⟦ to_rat_vec {ι = ι} ⟧ (base hs)) ⟧
                   i +◌)
                 k)
-        ∙ Int.floor-add-nat_cast _ (f i.0)
+        ∙ Int.flor-add-nat_cast _ (f i.0)
       where
         t : (j : ↥ basis_set)
             → ⟦ ⟦ (basis).repr ⟧ (⟦ to_rat_vec {ι = ι} ⟧ (f j.0 • j.0)) ⟧ i
@@ -1237,10 +1237,10 @@ pub mod IsProperLinearSet where
                 (propext (λ _. in_true, λ _. Finset.mem-univ ⦃ftα = _⦄ i))
             ∙ nsmul-one {A = ℚ} (f i.0)
 
-    floor-le-floor-add_of_mem-closure :
+    flor-le-flor-add_of_mem-closure :
         {x y : ι → ℕ} {i : ↥ basis_set} (hy : y ∈ AddSubmonoid.closure basis_set)
-        → floor x i ≤ floor (x + y) i
-    floor-le-floor-add_of_mem-closure {x} {i} hy =
+        → flor x i ≤ flor (x + y) i
+    flor-le-flor-add_of_mem-closure {x} {i} hy =
         obtain ((AddSubmonoid.mem-closure_iff_of_Fintype ⦃fts = fintype_basis_set⦄).0 hy) λ a e.
           let g : (ι → ℕ) → ℕ =
             λ v. dite (v ∈ᵖ basis_set) ⦃h = Classical.prop_decidable _⦄ (λ h. a (v, h)) λ _. 0 in
@@ -1252,25 +1252,25 @@ pub mod IsProperLinearSet where
               fun_ext λ j.
                 ap (λ (n : ℕ). n • j.0)
                   (sym (dite-eq_left j.1 {t = λ h. a (j.0, h)} {e = λ _. 0}))) in
-          let h1 : floor x i
-              ≤ floor
+          let h1 : flor x i
+              ≤ flor
                   (x
                     + Finset.sum (Finset.univ ⦃ftα = fintype_basis_set⦄)
                         λ (j : ↥ basis_set). g j.0 • j.0)
                   i =
-            rw (floor-add-sum {f = g}) (
+            rw (flor-add-sum {f = g}) (
               (le-add_iff_nonneg_right
                   ⦃alrlα = mathlib.Algebra.Order.Monoid.Unbundled.Defs.AddGroup.to_add_left_reflect_le⦄
-                  (floor x i)).1
+                  (flor x i)).1
                 (Nat.cast_nonneg _)) in
           rw (e, e2) h1
 
-    floor-add_of_mem-closure :
+    flor-add_of_mem-closure :
         {x y : ι → ℕ} {i : ↥ basis_set} {t : Set (ι → ℕ)} (ht : t ⊆ basis_set) (hi : i.0 ∉ t)
         (hy : y ∈ AddSubmonoid.closure t)
-        → floor (x + y) i ≡ floor x i
-    unfolding DFunLike.coe Finsupp.on_finset Finsupp.zip_with floor ◌≤ᵖ◌
-    floor-add_of_mem-closure {x} {y} {i} ht hi hy =
+        → flor (x + y) i ≡ flor x i
+    unfolding DFunLike.coe Finsupp.on_finset Finsupp.zip_with flor ◌≤ᵖ◌
+    flor-add_of_mem-closure {x} {y} {i} ht hi hy =
         let instance iι = classical_eq {α = ι → ℕ} in
         let T = ↥ basis_set in
         let r = (basis).repr in
@@ -1303,46 +1303,46 @@ pub mod IsProperLinearSet where
             map-sub {H = T →₀ ℚ} r (⟦ v ⟧ x) b) in
         ap (λ q. ⌊ q ⌋) e
 
-    floor-to_nat-sum-le : (x : ι → ℕ)
+    flor-to_nat-sum-le : (x : ι → ℕ)
         → let instance j = fintype_basis_set in
-          ∑ (λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0)
-          ≤ x + ∑ λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0
-    unfolding floor
-    floor-to_nat-sum-le x =
+          ∑ (λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0)
+          ≤ x + ∑ λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0
+    unfolding flor
+    flor-to_nat-sum-le x =
         let instance ihι = fintype_basis_set in
         let T = ↥ basis_set in
         let v = to_rat_vec {ι = ι} in
         let B = basis in
         let q = ⟦ v ⟧ x - ⟦ v ⟧ (base hs) in
-        let h1 : ∑ (λ (i : T). Int.cast {R = ℚ} (floor x i) • ⟦ v ⟧ i.0) ≤ ⟦ v ⟧ x =
+        let h1 : ∑ (λ (i : T). Int.cast {R = ℚ} (flor x i) • ⟦ v ⟧ i.0) ≤ ⟦ v ⟧ x =
           le_trans
-            (subst (λ z. ∑ (λ (i : T). Int.cast {R = ℚ} (floor x i) • ⟦ v ⟧ i.0) ≤ z)
+            (subst (λ z. ∑ (λ (i : T). Int.cast {R = ℚ} (flor x i) • ⟦ v ⟧ i.0) ≤ z)
               (Basis.sum-repr B q)
               (Finset.sum-le-sum λ i _.
-                subst (λ z. Int.cast {R = ℚ} (floor x i) • ⟦ v ⟧ i.0 ≤ ⟦ ⟦ B.repr ⟧ q ⟧ i • z)
+                subst (λ z. Int.cast {R = ℚ} (flor x i) • ⟦ v ⟧ i.0 ≤ ⟦ ⟦ B.repr ⟧ q ⟧ i • z)
                   (sym (basis_apply i))
-                  (smul-le-smul_of_nonneg_right (Int.floor-le (⟦ ⟦ B.repr ⟧ q ⟧ i))
+                  (smul-le-smul_of_nonneg_right (Int.flor-le (⟦ ⟦ B.repr ⟧ q ⟧ i))
                     (IsProperLinearSet.to_rat_vec_nonneg i.0))))
             (sub-le_iff_le-add.1 (
               (le-add_iff_nonneg_right
                   ⦃alrlα = mathlib.Algebra.Order.Monoid.Unbundled.Defs.AddGroup.to_add_left_reflect_le⦄
                   _).1
                 (IsProperLinearSet.to_rat_vec_nonneg _))) in
-        let P = λ (i : T). Int.to_nat (floor x i) • ⟦ v ⟧ i.0 in
-        let N = λ (i : T). Int.to_nat (- floor x i) • ⟦ v ⟧ i.0 in
+        let P = λ (i : T). Int.to_nat (flor x i) • ⟦ v ⟧ i.0 in
+        let N = λ (i : T). Int.to_nat (- flor x i) • ⟦ v ⟧ i.0 in
         let h2 : ∑ P - ∑ N ≤ ⟦ v ⟧ x =
           subst (λ z. z ≤ ⟦ v ⟧ x)
-            (sym (ap (Finset.sum Finset.univ) (fun_ext λ (i : T). e (floor x i) (⟦ v ⟧ i.0)))
+            (sym (ap (Finset.sum Finset.univ) (fun_ext λ (i : T). e (flor x i) (⟦ v ⟧ i.0)))
               ∙ Finset.sum-sub_distrib P N)
             h1 in
         let h3 : ∑ P ≤ ⟦ v ⟧ x + ∑ N = sub-le_iff_le-add.0 h2 in
-        let eq_a : ⟦ v ⟧ (∑ λ (i : T). Int.to_nat (floor x i) • i.0) ≡ ∑ P =
+        let eq_a : ⟦ v ⟧ (∑ λ (i : T). Int.to_nat (flor x i) • i.0) ≡ ∑ P =
           map-sum v _ _ ∙ Finset.sum_congr refl λ i _. map-nsmul v _ _ in
-        let eq_b : ⟦ v ⟧ (x + ∑ λ (i : T). Int.to_nat (- floor x i) • i.0) ≡ ⟦ v ⟧ x + ∑ N =
+        let eq_b : ⟦ v ⟧ (x + ∑ λ (i : T). Int.to_nat (- flor x i) • i.0) ≡ ⟦ v ⟧ x + ∑ N =
           map-add v x _
           ∙ ap (⟦ v ⟧ x +◌) (map-sum v _ _ ∙ Finset.sum_congr refl λ i _. map-nsmul v _ _) in
         (IsProperLinearSet.to_rat_vec_mono _ _).0 (
-          subst (λ z. z ≤ ⟦ v ⟧ (x + ∑ λ (i : T). Int.to_nat (- floor x i) • i.0)) (sym eq_a)
+          subst (λ z. z ≤ ⟦ v ⟧ (x + ∑ λ (i : T). Int.to_nat (- flor x i) • i.0)) (sym eq_a)
             (subst (λ z. ∑ P ≤ z) (sym eq_b) h3))
       where
         e : (k : ℤ) (w : ι → ℚ) → Int.to_nat k • w - Int.to_nat (- k) • w ≡ Int.cast {R = ℚ} k • w
@@ -1354,12 +1354,12 @@ pub mod IsProperLinearSet where
             ∙ ap (λ (n : ℤ). n • w) (Int.to_nat-sub-to_nat-neg k)
             ∙ sym (Int.cast-smul-eq-zsmul ℚ k w)
 
-    add-floor-neg-to_nat-sum-eq : (x : ι → ℕ)
+    add-flor-neg-to_nat-sum-eq : (x : ι → ℕ)
         → let instance j = fintype_basis_set in
-          x + ∑ (λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0)
-          ≡ fract x + ∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0
+          x + ∑ (λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0)
+          ≡ fract x + ∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0
     unfolding fract
-    add-floor-neg-to_nat-sum-eq x = sym (tsub-add_cancel_of_le (floor-to_nat-sum-le x))
+    add-flor-neg-to_nat-sum-eq x = sym (tsub-add_cancel_of_le (flor-to_nat-sum-le x))
 
     to_rat_vec-fract-eq : (x : ι → ℕ)
         → ⟦ to_rat_vec {ι = ι} ⟧ (fract x)
@@ -1369,12 +1369,12 @@ pub mod IsProperLinearSet where
                 ⟦ ⟦ (basis).repr ⟧ (⟦ to_rat_vec {ι = ι} ⟧ x - ⟦ to_rat_vec {ι = ι} ⟧ (base hs)) ⟧
                   i)
               • ⟦ to_rat_vec {ι = ι} ⟧ i.0
-    unfolding floor fract
+    unfolding flor fract
     to_rat_vec-fract-eq x =
         let instance ihι = fintype_basis_set in
         sym (
           rw (map-add (to_rat_vec {ι = ι})) at
-            (map-tsub_of_le {β = ι → ℚ} (to_rat_vec {ι = ι}) _ _ (floor-to_nat-sum-le x)))
+            (map-tsub_of_le {β = ι → ℚ} (to_rat_vec {ι = ι}) _ _ (flor-to_nat-sum-le x)))
         ∙ G _ _ _ _ _ _ K R
       where
         G : (a n p b f g : ι → ℚ) → p - n ≡ g → a - b ≡ f + g → a + n - p ≡ b + f
@@ -1392,9 +1392,9 @@ pub mod IsProperLinearSet where
             ∙ ap (◌• t) (Int.to_nat-sub-to_nat-neg n)
 
         K : ⦃ihι : Fintype (↥ basis_set)⦄
-            → ⟦ to_rat_vec {ι = ι} ⟧ (∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0)
-                - ⟦ to_rat_vec {ι = ι} ⟧ (∑ λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0)
-              ≡ ∑ λ (i : ↥ basis_set). floor x i • ⟦ to_rat_vec {ι = ι} ⟧ i.0
+            → ⟦ to_rat_vec {ι = ι} ⟧ (∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0)
+                - ⟦ to_rat_vec {ι = ι} ⟧ (∑ λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0)
+              ≡ ∑ λ (i : ↥ basis_set). flor x i • ⟦ to_rat_vec {ι = ι} ⟧ i.0
         K =
             ap₂ ◌-◌ (map-sum to_rat_vec _ _) (map-sum to_rat_vec _ _)
             ∙ sym (Finset.sum-sub_distrib _ _)
@@ -1404,7 +1404,7 @@ pub mod IsProperLinearSet where
         Rq : (r : ℚ) (v b : ι → ℚ) → b ≡ v → r • b ≡ Int.fract r • v + ⌊ r ⌋ • v
         Rq r v b e =
             ap (r •◌) e
-            ∙ sym (ap (◌• v) (Int.fract-add-floor r))
+            ∙ sym (ap (◌• v) (Int.fract-add-flor r))
             ∙ add-smul {R = ℚ} _ _ v
             ∙ ap (Int.fract r • v +◌) (Int.cast-smul-eq-zsmul ℚ _ v)
 
@@ -1415,7 +1415,7 @@ pub mod IsProperLinearSet where
                   ⟦ ⟦ (basis).repr ⟧ (⟦ to_rat_vec {ι = ι} ⟧ x - ⟦ to_rat_vec {ι = ι} ⟧ (base hs)) ⟧
                     i)
                 • ⟦ to_rat_vec {ι = ι} ⟧ i.0)
-                + ∑ λ (i : ↥ basis_set). floor x i • ⟦ to_rat_vec {ι = ι} ⟧ i.0
+                + ∑ λ (i : ↥ basis_set). flor x i • ⟦ to_rat_vec {ι = ι} ⟧ i.0
         R =
             sym (Basis.sum-repr basis _)
             ∙ Finset.sum_congr refl (λ i _. Rq _ _ _ (basis_apply i))
@@ -1535,11 +1535,11 @@ pub mod IsProperLinearSet where
                 ← basis_apply, Basis.sum-repr b diff, add-sub_cancel base_vec)
               refl))
 
-    pub mem_iff_fract-eq-and-floor_nonneg : (x : ι → ℕ)
+    pub mem_iff_fract-eq-and-flor_nonneg : (x : ι → ℕ)
         → x ∈ s
           ↔ fract x ≡ base hs
-            × ((i : ↥ basis_set) → 𝟘 ≤ floor x i × (i.0 ∉ periods hs → floor x i ≡ 𝟘))
-    mem_iff_fract-eq-and-floor_nonneg x = Iff.trans mem (fwd, bwd)
+            × ((i : ↥ basis_set) → 𝟘 ≤ flor x i × (i.0 ∉ periods hs → flor x i ≡ 𝟘))
+    mem_iff_fract-eq-and-flor_nonneg x = Iff.trans mem (fwd, bwd)
       where
         mem : x ∈ s ↔ ∃ λ (y : ι → ℕ). y ∈ ⟦ AddSubmonoid.closure (periods hs) ⟧ × base hs +ᵥ y ≡ x
         mem =
@@ -1569,37 +1569,37 @@ pub mod IsProperLinearSet where
             → y ∈ AddSubmonoid.closure (periods hs)
             → fract (base hs + y) ≡ base hs
               × ((i : ↥ basis_set)
-                  → # 0 ≤ floor (base hs + y) i × (i.0 ∉ periods hs → floor (base hs + y) i ≡ # 0))
+                  → # 0 ≤ flor (base hs + y) i × (i.0 ∉ periods hs → flor (base hs + y) i ≡ # 0))
         fwd' y hy = (fract-add_of_mem-closure (sub y hy) ∙ fract-base,
             λ i.
-              (subst (λ z. z ≤ floor (base hs + y) i) (floor-base i)
-                  (floor-le-floor-add_of_mem-closure (sub y hy)),
-                λ hi. floor-add_of_mem-closure periods-subset-basis_set hi hy ∙ floor-base i))
+              (subst (λ z. z ≤ flor (base hs + y) i) (flor-base i)
+                  (flor-le-flor-add_of_mem-closure (sub y hy)),
+                λ hi. flor-add_of_mem-closure periods-subset-basis_set hi hy ∙ flor-base i))
 
         fwd :
             (∃ λ (y : ι → ℕ). y ∈ ⟦ AddSubmonoid.closure (periods hs) ⟧ × base hs +ᵥ y ≡ x)
             → fract x ≡ base hs
-              × ((i : ↥ basis_set) → # 0 ≤ floor x i × (i.0 ∉ periods hs → floor x i ≡ # 0))
+              × ((i : ↥ basis_set) → # 0 ≤ flor x i × (i.0 ∉ periods hs → flor x i ≡ # 0))
         fwd h = obtain h λ y hy.
             subst
               (λ w.
                 fract w ≡ base hs
-                × ((i : ↥ basis_set) → # 0 ≤ floor w i × (i.0 ∉ periods hs → floor w i ≡ # 0)))
+                × ((i : ↥ basis_set) → # 0 ≤ flor w i × (i.0 ∉ periods hs → flor w i ≡ # 0)))
               (sym (vadd-eq-add (base hs) y) ∙ hy.1) (fwd' y (hm y hy.0))
 
         e1 :
-            ((i : ↥ basis_set) → # 0 ≤ floor x i × (i.0 ∉ periods hs → floor x i ≡ # 0))
+            ((i : ↥ basis_set) → # 0 ≤ flor x i × (i.0 ∉ periods hs → flor x i ≡ # 0))
             → let instance ifinι = fintype_basis_set in
-              ∑ (λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0) ≡ 𝟘
+              ∑ (λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0) ≡ 𝟘
         e1 hx₂ =
             Finset.sum_congr refl
               (λ i _. ap (◌• i.0) (Int.to_nat-eq-zero.1 (neg_nonpos.1 (hx₂ i).0)) ∙ zero-nsmul i.0)
             ∙ Finset.sum-const-zero
 
         mem' :
-            ((i : ↥ basis_set) → # 0 ≤ floor x i × (i.0 ∉ periods hs → floor x i ≡ # 0))
+            ((i : ↥ basis_set) → # 0 ≤ flor x i × (i.0 ∉ periods hs → flor x i ≡ # 0))
             → let instance ifinι = fintype_basis_set in
-              ∑ (λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0)
+              ∑ (λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0)
               ∈ AddSubmonoid.closure (periods hs)
         mem' hx₂ = sum-mem λ c _.
             by_em (c.0 ∈ periods hs) (λ hc. nsmul-mem (AddSubmonoid.mem-closure_of_mem hc) _)
@@ -1613,17 +1613,17 @@ pub mod IsProperLinearSet where
 
         bwd :
             fract x ≡ base hs
-              × ((i : ↥ basis_set) → # 0 ≤ floor x i × (i.0 ∉ periods hs → floor x i ≡ # 0))
+              × ((i : ↥ basis_set) → # 0 ≤ flor x i × (i.0 ∉ periods hs → flor x i ≡ # 0))
             → ∃ λ (y : ι → ℕ). y ∈ ⟦ AddSubmonoid.closure (periods hs) ⟧ × base hs +ᵥ y ≡ x
         bwd h =
             let instance ifinι = fintype_basis_set in
-            ∣ (∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0, (toc _ (mem' h.1),
-              vadd-eq-add (base hs) (∑◌ λ i. ◌•◌ (Int.to_nat (floor x i)) i.0)
+            ∣ (∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0, (toc _ (mem' h.1),
+              vadd-eq-add (base hs) (∑◌ λ i. ◌•◌ (Int.to_nat (flor x i)) i.0)
                 ∙ sym (
                     sym (add-zero x)
                     ∙ ap (x +◌) (sym (e1 h.1))
-                    ∙ add-floor-neg-to_nat-sum-eq x
-                    ∙ ap (◌+ ∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0) h.0))) ∣₁
+                    ∙ add-flor-neg-to_nat-sum-eq x
+                    ∙ ap (◌+ ∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0) h.0))) ∣₁
 
     unfoldable pub set_of_fract_ne : Set (ι → ℕ)
     set_of_fract_ne = set_of λ x. fract x ≢ᵖ base hs
@@ -1648,11 +1648,11 @@ pub mod IsProperLinearSet where
             (λ hx.
                 let instance ih = fintype_basis_set in
                 Set.mem-bi_union (in_and (fract-mem-fundamental_domain x) hx) (
-                  in_ex (∑ λ (i : ↥ basis_set). Int.to_nat (floor x i) • i.0) (
+                  in_ex (∑ λ (i : ↥ basis_set). Int.to_nat (flor x i) • i.0) (
                     in_and (sum-mem λ i _. nsmul-mem (AddSubmonoid.mem-closure_of_mem i.1) _) (
-                      in_ex (∑ λ (i : ↥ basis_set). Int.to_nat (- floor x i) • i.0) (
+                      in_ex (∑ λ (i : ↥ basis_set). Int.to_nat (- flor x i) • i.0) (
                         in_and (sum-mem λ i _. nsmul-mem (AddSubmonoid.mem-closure_of_mem i.1) _)
-                          (in_eq (add-floor-neg-to_nat-sum-eq x)))))),
+                          (in_eq (add-flor-neg-to_nat-sum-eq x)))))),
               λ hx. obtain₂ (Set.mem-i_union₂.0 hx) λ v hu hxu.
                 let d : ∃ λ (y : ι → ℕ).
                   y ∈ AddSubmonoid.closure basis_set
@@ -1703,12 +1703,12 @@ pub mod IsProperLinearSet where
                 (Matrix.from_cols (Matrix.from_cols 𝟙 𝟘) 𝟙)
                 (Matrix.from_cols (Matrix.from_cols 𝟘 𝟙) 𝟘))
 
-    unfoldable pub set_of_floor_neg : Set (ι → ℕ)
-    set_of_floor_neg = set_of λ x. fract x ≡ᵖ base hs ∧ᵖ ∃ᵖ λ (i : ↥ basis_set). floor x i <ᵖ # 0
+    unfoldable pub set_of_flor_neg : Set (ι → ℕ)
+    set_of_flor_neg = set_of λ x. fract x ≡ᵖ base hs ∧ᵖ ∃ᵖ λ (i : ↥ basis_set). flor x i <ᵖ # 0
 
-    pub IsSemilinearSet-set_of_floor_neg : IsSemilinearSet set_of_floor_neg
-    unfolding DFunLike.coe set_of_floor_neg LinearMap.fun_left Set Set.diff Set.singleton ◌∈ᵖ◌
-    IsSemilinearSet-set_of_floor_neg =
+    pub IsSemilinearSet-set_of_flor_neg : IsSemilinearSet set_of_flor_neg
+    unfolding DFunLike.coe set_of_flor_neg LinearMap.fun_left Set Set.diff Set.singleton ◌∈ᵖ◌
+    IsSemilinearSet-set_of_flor_neg =
         let instance ih = fintype_basis_set in
         subst IsSemilinearSet (sym (Set.ext fb)) (
           IsSemilinearSet.i_union λ i. st (Set.Finite.singleton i.0) (
@@ -1802,17 +1802,17 @@ pub mod IsProperLinearSet where
                   in_and j.1 (enc n))
               _
 
-        fb : (x : ι → ℕ) → x ∈ set_of_floor_neg ↔ x ∈ ⋃ R
+        fb : (x : ι → ℕ) → x ∈ set_of_flor_neg ↔ x ∈ ⋃ R
         fb x =
             (λ hx.
                 let instance ih = fintype_basis_set in
                 let instance dB = classical_eq {α = ↥ basis_set} in
-                let d : fract x ≡ base hs × ∃ λ (i : ↥ basis_set). floor x i < # 0 = dec hx in
+                let d : fract x ≡ base hs × ∃ λ (i : ↥ basis_set). flor x i < # 0 = dec hx in
                 obtain d.1 λ i hi.
-                  let hN : 1 ≤ Int.to_nat (- floor x i) =
+                  let hN : 1 ≤ Int.to_nat (- flor x i) =
                     (Int.le-to_nat {n = 1} (omega (nat_arith, int_arith, hi))).1
                       (omega (nat_arith, int_arith, hi)) in
-                  let F = floor x in
+                  let F = flor x in
                   let E = Finset.erase Finset.univ i in
                   let m = Int.to_nat (- F i) - 1 in
                   let eq =
@@ -1822,7 +1822,7 @@ pub mod IsProperLinearSet where
                           (sym (succ-nsmul' i.0 m) ∙ ap (◌• i.0) (tsub-add_cancel_of_le hN))
                         ∙ Finset.add-sum-erase Finset.univ (λ j. Int.to_nat (- F j) • j.0)
                             (Finset.mem-univ i))
-                    ∙ add-floor-neg-to_nat-sum-eq x
+                    ∙ add-flor-neg-to_nat-sum-eq x
                     ∙ ap₂ ◌+◌ d.0 refl
                     ∙ sym (
                         ap (base hs +◌) (
@@ -1847,15 +1847,15 @@ pub mod IsProperLinearSet where
                     let ni =
                       Set.not_mem-sdiff_of_mem {s = basis_set} {t = ｛ i.0 ｝ˢ}
                         (Set.mem-singleton i.0) in
-                    let K : floor x i + ℕ↑ (n + 1) ≡ # 0 =
-                      sym (floor-add-nsmul_self {x = x} {i = i} {n = n + 1})
-                      ∙ ap (λ w. floor w i) (ap (x +◌) (succ-nsmul' i.0 n ∙ ap (i.0 +◌) hn))
-                      ∙ sym (floor-add_of_mem-closure Set.sdiff-subset ni (r ⬝₀))
-                      ∙ ap (λ w. floor w i)
+                    let K : flor x i + ℕ↑ (n + 1) ≡ # 0 =
+                      sym (flor-add-nsmul_self {x = x} {i = i} {n = n + 1})
+                      ∙ ap (λ w. flor w i) (ap (x +◌) (succ-nsmul' i.0 n ∙ ap (i.0 +◌) hn))
+                      ∙ sym (flor-add_of_mem-closure Set.sdiff-subset ni (r ⬝₀))
+                      ∙ ap (λ w. flor w i)
                           (add_assoc x (i.0 + y) z' ∙ sym (sw {b = x}) ∙ out_eq (r ⬝₁))
-                      ∙ floor-add_of_mem-closure Set.sdiff-subset ni (q ⬝₀)
-                      ∙ floor-base i in
-                    let G : floor x i < # 0 = omega (nat_arith, int_arith, K) in
+                      ∙ flor-add_of_mem-closure Set.sdiff-subset ni (q ⬝₀)
+                      ∙ flor-base i in
+                    let G : flor x i < # 0 = omega (nat_arith, int_arith, K) in
                     in_and
                       (in_eq (
                         sym (
@@ -1869,14 +1869,14 @@ pub mod IsProperLinearSet where
                         ∙ fract-base))
                       (in_ex i G))
 
-    unfoldable pub set_of_floor_pos : Set (ι → ℕ)
-    set_of_floor_pos =
+    unfoldable pub set_of_flor_pos : Set (ι → ℕ)
+    set_of_flor_pos =
         set_of
-          λ x. fract x ≡ᵖ base hs ∧ᵖ ∃ᵖ λ (i : ↥ basis_set). i.0 ∉ᵖ periods hs ∧ᵖ # 0 <ᵖ floor x i
+          λ x. fract x ≡ᵖ base hs ∧ᵖ ∃ᵖ λ (i : ↥ basis_set). i.0 ∉ᵖ periods hs ∧ᵖ # 0 <ᵖ flor x i
 
-    pub IsSemilinearSet-set_of_floor_pos : IsSemilinearSet set_of_floor_pos
-    unfolding set_of_floor_pos
-    IsSemilinearSet-set_of_floor_pos =
+    pub IsSemilinearSet-set_of_flor_pos : IsSemilinearSet set_of_flor_pos
+    unfolding set_of_flor_pos
+    IsSemilinearSet-set_of_flor_pos =
         let instance ih = fintype_basis_set in
         rw (Set.ext ext) (
           IsSemilinearSet.bi_union (Set.to_finite _) λ i _. st (Set.Finite.singleton i.0) (
@@ -1910,14 +1910,14 @@ pub mod IsProperLinearSet where
                 ∧ᵖ x + z' ≡ᵖ (base hs + i.0) + (y + z)
 
         ext : (x : ι → ℕ)
-            → x ∈ set_of_floor_pos
+            → x ∈ set_of_flor_pos
               ↔ x ∈ ⋃∈ {α = ↥ basis_set} (set_of λ (i : ↥ basis_set). i.0 ∉ᵖ periods hs) S
         ext x =
             unfold Set Set.diff Set.singleton ◌∈ᵖ◌ in
             (λ hx.
                 let instance ih = fintype_basis_set in
                 let instance dB = classical_eq {α = ↥ basis_set} in
-                let f = floor x in
+                let f = flor x in
                 let d : fract x ≡ base hs × ∃ λ (i : ↥ basis_set). i.0 ∉ periods hs × # 0 < f i =
                   dec hx in
                 obtain d.1 λ i h.
@@ -1943,7 +1943,7 @@ pub mod IsProperLinearSet where
                                     sym (add-zero _)
                                     ∙ ap (∑∈ U Q +◌) (sym z0)
                                     ∙ Finset.sum-erase-add _ Q (Finset.mem-univ i))
-                                  ∙ add-floor-neg-to_nat-sum-eq x
+                                  ∙ add-flor-neg-to_nat-sum-eq x
                                   ∙ ap (◌+ ∑ P) d.0
                                   ∙ sym (
                                       add_assoc (base hs) i.0 _
@@ -1970,15 +1970,15 @@ pub mod IsProperLinearSet where
                       (in_ex i (
                         in_and (enc hi) (
                           rw
-                            (sym (floor-add_of_mem-closure {x = x} Set.sdiff-subset nm (r ⬝₀))
-                                ∙ ap (λ w. floor w i) (r1 ∙ sym (add_assoc (base hs + i.0) y z))
-                                ∙ floor-add_of_mem-closure Set.sdiff-subset nm (q ⬝₀)
-                                ∙ ap (λ w. floor w i)
+                            (sym (flor-add_of_mem-closure {x = x} Set.sdiff-subset nm (r ⬝₀))
+                                ∙ ap (λ w. flor w i) (r1 ∙ sym (add_assoc (base hs + i.0) y z))
+                                ∙ flor-add_of_mem-closure Set.sdiff-subset nm (q ⬝₀)
+                                ∙ ap (λ w. flor w i)
                                     (ap ((base hs + i.0) +◌) (sym hn)
                                       ∙ add_assoc (base hs) i.0 (n • i.0)
                                       ∙ ap (base hs +◌) (sym (succ-nsmul' i.0 n)))
-                                ∙ floor-add-nsmul_self
-                                ∙ ap (◌+ ℕ↑ (n + 1)) (floor-base i)
+                                ∙ flor-add-nsmul_self
+                                ∙ ap (◌+ ℕ↑ (n + 1)) (flor-base i)
                                 ∙ zero-add (ℕ↑ (n + 1)),
                               Nat.cast-add n 1, Nat.cast-one {R = ℤ})
                             (Int.succ-of_nat-pos n)))))
@@ -2042,21 +2042,21 @@ pub mod Nat where
   mod _ {ℓ} {ι : Type ℓ} ⦃cι : Coded ι⦄ ⦃finι : Finite ι⦄ where
     IsSemilinearSet-compl_of_IsProperLinearSet :
         {s : Set (ι → ℕ)} (hs : IsProperLinearSet s) → IsSemilinearSet (s ᶜ)
-    unfolding IsProperLinearSet.set_of_floor_neg IsProperLinearSet.set_of_floor_pos
+    unfolding IsProperLinearSet.set_of_flor_neg IsProperLinearSet.set_of_flor_pos
         IsProperLinearSet.set_of_fract_ne Set ◌∈ᵖ◌
     IsSemilinearSet-compl_of_IsProperLinearSet {s} hs =
         rw (Set.ext λ x. Iff.trans (Set.mem-compl_iff s x) (e x)) (
           IsSemilinearSet.union (IsProperLinearSet.IsSemilinearSet-set_of_fract_ne hs) (
-            IsSemilinearSet.union (IsProperLinearSet.IsSemilinearSet-set_of_floor_neg hs)
-              (IsProperLinearSet.IsSemilinearSet-set_of_floor_pos hs)))
+            IsSemilinearSet.union (IsProperLinearSet.IsSemilinearSet-set_of_flor_neg hs)
+              (IsProperLinearSet.IsSemilinearSet-set_of_flor_pos hs)))
       where
         e : (x : ι → ℕ)
             → x ∉ s
               ↔ x ∈ IsProperLinearSet.set_of_fract_ne hs
-                  ∪ (IsProperLinearSet.set_of_floor_neg hs ∪ IsProperLinearSet.set_of_floor_pos hs)
+                  ∪ (IsProperLinearSet.set_of_flor_neg hs ∪ IsProperLinearSet.set_of_flor_pos hs)
         e x =
-            let M = IsProperLinearSet.mem_iff_fract-eq-and-floor_nonneg hs x in
-            let F = IsProperLinearSet.floor hs x in
+            let M = IsProperLinearSet.mem_iff_fract-eq-and-flor_nonneg hs x in
+            let F = IsProperLinearSet.flor hs x in
             (λ hx. suppose_not λ n.
                 let fe : IsProperLinearSet.fract hs x ≡ IsProperLinearSet.base hs =
                   suppose_not λ ne. n ((Set.mem-union x _ _).1 (or_inl (enc ne))) in

@@ -5,7 +5,7 @@
 module Renamed where
 
 open import Base
-open import Param Bool using (List; []; Pair) renaming (_∷_ to _,,_; length to len; mkPair to _&_)
+open import Param Bol using (List; []; Pair) renaming (_∷_ to _,,_; length to len; mkPair to _&_)
 
 bits : List
 bits = true ,, (false ,, [])

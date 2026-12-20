@@ -14,12 +14,12 @@ from Rattle.selected.specs.Built use Framed, live_at_end, live_before
 from Rattle.selected.specs.Chip use Chip
 from Rattle.selected.specs.Selected use Live
 from Rattle.wide_low.specs.Target use Target
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-ltb, both_pass, either_passes, eq_of_Passes-eqb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none-ne-some, some
@@ -47,7 +47,7 @@ Live-Below n (l ∷ ls) after h e r t =
       (either_passes (is_one_of (line_reads l) r)
         (live_before ls after r && not (is_one_of (line_writes l) r)) t)
 
-both : (x y : Bool) → Passes x → Passes y → Passes (x && y)
+both : (x y : Bol) → Passes x → Passes y → Passes (x && y)
 both true y a b = b
 both false y a b = elim a [ ]
 
@@ -79,10 +79,10 @@ cut_below h zero (suc n) (y ∷ ys) x e = omega
 cut_below h (suc b) (suc n) (y ∷ ys) x e = let k = cut_below h b n ys x e in omega
 
 -- a set cut at n
-cut_parts : (n r : ℕ) (x : Bool) → Passes (ltb r n && x) → Passes (ltb r n) × Passes x
+cut_parts : (n r : ℕ) (x : Bol) → Passes (ltb r n && x) → Passes (ltb r n) × Passes x
 cut_parts n r x t = both_pass (ltb r n) x t
 
-cut_small : (n r : ℕ) (x : Bool) → Passes (ltb r n && x) → r < n
+cut_small : (n r : ℕ) (x : Bol) → Passes (ltb r n && x) → r < n
 cut_small n r x t = lt_of_Passes-ltb r n (cut_parts n r x t).0
 
 mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
@@ -98,7 +98,7 @@ mod _ {S O C : Type 0} {τ : Target O C} (χ : Chip τ) where
     classes = λ q h. refl;
     kept_at = λ i. rw head.kept omega;
     fresh_at = rw head.kept omega;
-    room = head.regs;
+    rom = head.regs;
     vectors = rw (← head.kept) head.vectors;
     first = closed.first;
     start_small = λ b r t. cut_small (source c).nregs r _ t;

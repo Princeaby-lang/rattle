@@ -6,16 +6,16 @@ from RattleGenerated.Prelude use ThisTarget
 mod OrderedSets {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌≤◌
 from Rattle.core.specs.Lemmas.Traits.Cmp use
-    by_bool, by_ordering, equals_itself, flipped, same_on_the_right, tied, ties
+    by_bol, by_ordering, equals_itself, flipped, same_on_the_right, tied, ties
 from Rattle.core.specs.Traits.Cmp use Equal, Greater, IsTotalOrder, Less, Ordering, is_eq
 from Rattle.core.specs.Traits.Iterator.Drained use kept
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Built {𝓁} use has_listed
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use each_so
-from Rattle.std.crate.proofs.Collections.SetOperations {𝓁} use
+from Rattle.std.crate.profs.Collections.Built {𝓁} use has_listed
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use each_so
+from Rattle.std.crate.profs.Collections.SetOperations {𝓁} use
     each_kept, each_turned, is_among_kept, no_longer
 from Rattle.std.specs.Collections.BTree use
-    Ascends, Each, entries, has, is_some, keys, lookup, lookup_key
+    Ascends, Each, entries, has, is_some, keys, lokup, lokup_key
 from Rattle.std.specs.Collections.Built use as_entries
 from Rattle.std.specs.Collections.OrderedSets use
     IsSubset, Merges, Merging, Picks, Rises, Set, Stores, beside, if_kept, is_among, is_kept,
@@ -23,7 +23,7 @@ from Rattle.std.specs.Collections.OrderedSets use
 from Rattle.std.specs.Collections.SetOperations use NoneEqual, Rule, intersection, keeps, rule
 from RattleOwnership.References use RefValue
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], append-nil, append_assoc, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -42,18 +42,18 @@ mod _ {K : Type 0} (cmp : K → K → Ordering) where
   keys_rise [] _ = tt
   keys_rise (first ∷ rest) (above, others) = (keys_above first.0 rest above, keys_rise rest others)
 
-  kept_rise : (keep : K → Bool) (list : List K) → Rises cmp list → Rises cmp (kept keep list)
+  kept_rise : (keep : K → Bol) (list : List K) → Rises cmp list → Rises cmp (kept keep list)
   kept_rise _ [] _ = tt
   kept_rise keep (key ∷ rest) (above, others) =
       let later = kept_rise keep rest others in
-      by_bool (keep key) (λ is. rw is (each_kept _ keep rest above, later)) λ is. rw is later
+      by_bol (keep key) (λ is. rw is (each_kept _ keep rest above, later)) λ is. rw is later
 
   mod _ (P : K → Type 0) (rule : Rule) where
-    each_if_kept : (is_kept : Bool) (key : K) (rest : List K) → P key → Each P rest → Each P (if_kept is_kept key rest)
+    each_if_kept : (is_kept : Bol) (key : K) (rest : List K) → P key → Each P rest → Each P (if_kept is_kept key rest)
     each_if_kept true _ _ first others = (first, others)
     each_if_kept false _ _ _ others = others
 
-    each_or_none : (is_kept : Bool) (list : List K) → Each P list → Each P (cond is_kept list [])
+    each_or_none : (is_kept : Bol) (list : List K) → Each P list → Each P (cond is_kept list [])
     each_or_none true _ each = each
     each_or_none false _ _ = tt
 
@@ -90,7 +90,7 @@ mod _ {K : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) where
   not_with_tie lower list above key tie = not_above key list (tie_above key lower list (tied _ tie) above)
 
   pub is_found : {V : Type 0} (key : K) (list : List (K × V))
-      → Ascends cmp list → is_some (lookup (cmp key) list) ≡ is_among cmp key (keys list)
+      → Ascends cmp list → is_some (lokup (cmp key) list) ≡ is_among cmp key (keys list)
   is_found _ [] _ = refl
   is_found key (first ∷ rest) (above, others) =
       by_ordering (cmp key first.0)
@@ -99,7 +99,7 @@ mod _ {K : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) where
 
   mod _ {V : Type 0} where
     abbrev IsStored : List (K × V) → K → Type 0
-    IsStored list key = lookup_key (cmp key) list ≡ some key
+    IsStored list key = lokup_key (cmp key) list ≡ some key
 
     still_stored : (entry : K × V) (rest : List (K × V)) (later : List K)
         → Above cmp entry.0 later → Each (IsStored rest) later → Each (IsStored (entry ∷ rest)) later
@@ -115,12 +115,12 @@ mod _ {K : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) where
       still_stored entry rest (keys rest) (keys_above cmp entry.0 rest above) (are_stored rest others))
 
   mod _ (rule : Rule) where
-    rises_if_kept : (is_kept : Bool) (key : K) (rest : List K)
+    rises_if_kept : (is_kept : Bol) (key : K) (rest : List K)
         → Above cmp key rest → Rises cmp rest → Rises cmp (if_kept is_kept key rest)
     rises_if_kept true _ _ above others = (above, others)
     rises_if_kept false _ _ _ others = others
 
-    rises_or_none : (is_kept : Bool) (list : List K) → Rises cmp list → Rises cmp (cond is_kept list [])
+    rises_or_none : (is_kept : Bol) (list : List K) → Rises cmp list → Rises cmp (cond is_kept list [])
     rises_or_none true _ rises = rises
     rises_or_none false _ _ = tt
 
@@ -152,18 +152,18 @@ mod _ {K : Type 0} {cmp : K → K → Ordering} (order : IsTotalOrder cmp) where
         rises_beside first rest rises (merged_rise rest rises.1) right others
 
     mod _ (sought : K) where
-      abbrev finds : List K → Bool
+      abbrev finds : List K → Bol
       finds = is_among cmp sought
 
       abbrev Keeps : (left right : List K) → Type 0
       Keeps left right = finds (merged cmp rule left right) ≡ keeps rule (finds left) (finds right)
 
-      finds_if_kept : (is_kept : Bool) (key : K) (rest : List K)
+      finds_if_kept : (is_kept : Bol) (key : K) (rest : List K)
           → finds (if_kept is_kept key rest) ≡ (cond is_kept (is_eq (cmp sought key)) false || finds rest)
       finds_if_kept true _ _ = refl
       finds_if_kept false _ _ = refl
 
-      finds_or_none : (is_kept : Bool) (list : List K) → finds (cond is_kept list []) ≡ cond is_kept (finds list) false
+      finds_or_none : (is_kept : Bol) (list : List K) → finds (cond is_kept list []) ≡ cond is_kept (finds list) false
       finds_or_none true _ = refl
       finds_or_none false _ = refl
 
@@ -268,18 +268,18 @@ collections-btree_set-impl-BTreeSet-K-2-is_disjoint-returns g it =
     (λ yes key found. grind only (found, ends.0 (grind only (yes, it.is_none.ensures.value)) key),
       λ apart. grind only (it.is_none.ensures.value, ends.1 λ key. grind only (apart key)))
 
-pub collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved :
-    needs.collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved-goal
-collections-set_operations-impl-Merged-a-K-into_set-loop-key-preserved g it exact =
+pub collections-set_operations-impl-Merged-a-K-into_set-lop-key-preserved :
+    needs.collections-set_operations-impl-Merged-a-K-into_set-lop-key-preserved-goal
+collections-set_operations-impl-Merged-a-K-into_set-lop-key-preserved g it exact =
     let step = (rw it.in-Some.is at it.next.ensures.value.lower).1 in
-    grind only (it.loop-key.invariant exact, ap as_entries step, exact _ _ it.clone.ensures.value, it.push.ensures.value,
-      append_assoc it.loop-key.entries [ (it.clone.result, tt) ] (as_entries (picked g.K-Ord.cmp it.borrow-next.new)))
+    grind only (it.lop-key.invariant exact, ap as_entries step, exact _ _ it.clone.ensures.value, it.push.ensures.value,
+      append_assoc it.lop-key.entries [ (it.clone.result, tt) ] (as_entries (picked g.K-Ord.cmp it.borrow-next.new)))
 
 pub collections-set_operations-impl-Merged-a-K-into_set-returns :
     needs.collections-set_operations-impl-Merged-a-K-into_set-returns-goal
 collections-set_operations-impl-Merged-a-K-into_set-returns g it exact key =
     let all = picked g.K-Ord.cmp it.args.self in
     let ended = (rw it.in-None.is at it.next.ensures.value.lower).0 in
-    let same : it.loop-key.entries ≡ as_entries all =
-      grind only (it.loop-key.invariant exact, ap as_entries ended, append-nil it.loop-key.entries) in
+    let same : it.lop-key.entries ≡ as_entries all =
+      grind only (it.lop-key.invariant exact, ap as_entries ended, append-nil it.lop-key.entries) in
     ap is_some (rw same at it.from_entries.ensures.holds key).1 ∙ has_listed g.K-Ord.cmp key all

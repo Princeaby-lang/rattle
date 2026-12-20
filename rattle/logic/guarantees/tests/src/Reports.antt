@@ -14,7 +14,7 @@ from RattleGuaranteesTests.IllFormed use declaring, taking
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use
     Body, Function, Statement, abort, arm, assign, block, constant, copy, heap_overflow, int,
-    intrinsic, isize, loop, otherwise, raw_pointer, return, skip, switch, system_call, u8,
+    intrinsic, isize, lop, otherwise, raw_pointer, return, skip, switch, system_call, u8,
     user_abort, usize, with_storage, with_witness, ◌⨾◌
 from RattleLanguage.Target use x86_64
 from RattleLinuxInputs.Inputs use Inputs, linux_loader
@@ -22,7 +22,7 @@ from RattleMachineTests.Build use fn, usual_limits
 from RattleTypeCheck.Headers use Trait
 from RattleTypeCheck.Items use function_is_typed, trait_ok
 from RattleTypeCheck.Reports use reports_ok
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], map, ◌++◌, ◌∷◌
 from std.Option use Option
 from std.Path use refl, ◌≡◌
@@ -54,7 +54,7 @@ another_call_may_go_on = record {
 abbrev twin : Function
 twin = main_with "report" goes_on
 
-never_both : (a b : Bool) → ¬ ((a && true && true && (b && false && true)) ≡ true)
+never_both : (a b : Bol) → ¬ ((a && true && true && (b && false && true)) ≡ true)
 never_both _ _ both = grind_qf only both
 
 under_no_headers : ¬ (AreTyped x86_64 usual_limits [ alone twin ])
@@ -65,17 +65,17 @@ under_no_headers (next_crate _ headers typed _) =
     never_both (all (λ (one : ℕ × Trait). trait_ok D H one.0 one.1) headers.traits)
       (function_is_typed D H 0 twin) typed
 
-no_proof_helps : (calls : String → Option SystemCall) (claim : Inputs → Claim {0, 0})
+no_prof_helps : (calls : String → Option SystemCall) (claim : Inputs → Claim {0, 0})
     → ¬ (IsVerified x86_64 usual_limits calls linux_loader [ alone twin ] 0 claim)
-no_proof_helps _ _ verified = under_no_headers verified.typed.each
+no_prof_helps _ _ verified = under_no_headers verified.typed.each
 
--- A panic after the enclosing statement isn't enough, since a loop would report again.
+-- A panic after the enclosing statement isn't enough, since a lop would report again.
 abbrev then_panics : Statement → Body
 then_panics first = first ⨾ abort user_abort ⨾ skip
 
 nested_ones_are_refused :
     let it = calling "report" ⨾ skip in
-    map (λ (first : Statement). reports_ok (then_panics first)) [ loop it, block it,
+    map (λ (first : Statement). reports_ok (then_panics first)) [ lop it, block it,
       with_storage 0 (int u8) it, with_witness (copy 0) 0 [] [] it, Statement.cond (copy 0) it skip,
       Statement.cond (copy 0) skip it, switch (copy 0) (arm [ 0 ] it (otherwise skip)),
       switch (copy 0) (arm [ 0 ] skip (otherwise it)) ]

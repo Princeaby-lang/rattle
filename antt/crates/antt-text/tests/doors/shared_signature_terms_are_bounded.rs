@@ -5,7 +5,7 @@
 //! prepared, before any task counts anything. A Rust caller, like the reader of a cache artifact,
 //! builds terms with no parser in front, so a small signature can ask for far more than its size:
 //! many fields sharing one type, recursive fields under many parameters. Such a declaration is
-//! refused as a resource limit by the door it is submitted to, and the session goes on.
+//! refused as a resource limit by the dor it is submitted to, and the session goes on.
 
 use crate::common;
 use crate::judged::judged;
@@ -97,7 +97,7 @@ fn refusals(limits: Limits, sig: impl Fn(&Globals) -> DataSig) -> [Error; 2] {
     let mut g = judged(Globals::with_limits(limits));
     let one_shot = g
         .add_data(&sig(&g))
-        .expect_err("refused by the one-shot door");
+        .expect_err("refused by the one-shot dor");
     goes_on(&mut g);
 
     let mut g = judged(Globals::with_limits(limits));
@@ -117,16 +117,16 @@ fn refusals(limits: Limits, sig: impl Fn(&Globals) -> DataSig) -> [Error; 2] {
     [one_shot, split]
 }
 
-/// An arena with room for a few times the step limit and no more. Preparation that stops at the
+/// An arena with rom for a few times the step limit and no more. Preparation that stops at the
 /// limit fits. Preparation that goes on fills the arena, which ends the session instead of refusing
 /// the declaration.
-fn little_room(max_steps: u64) -> Limits {
-    let room = 6 * max_steps as usize;
+fn little_rom(max_steps: u64) -> Limits {
+    let rom = 6 * max_steps as usize;
     Limits::on(antt_terms::StackBudget::UNLIMITED)
         .with_max_steps(max_steps)
         .with_arena(ArenaCapacity {
-            nodes: room,
-            runs: room,
+            nodes: rom,
+            runs: rom,
             interned: 1 << 16,
         })
 }
@@ -134,7 +134,7 @@ fn little_room(max_steps: u64) -> Limits {
 #[test]
 fn fields_sharing_a_large_type_are_refused_before_the_arena_fills() {
     // 5,000 copies of 1,023 terms
-    refusals(little_room(100_000), |g| {
+    refusals(little_rom(100_000), |g| {
         sharing(5_000, bushy(g.terms(), 9))
     });
 }
@@ -142,7 +142,7 @@ fn fields_sharing_a_large_type_are_refused_before_the_arena_fills() {
 #[test]
 fn fields_sharing_a_wide_type_are_refused_before_the_arena_fills() {
     // 5,000 copies of one term over 10,000 entries
-    refusals(little_room(100_000), |g| {
+    refusals(little_rom(100_000), |g| {
         sharing(5_000, wide(g.terms(), 10_000))
     });
 }
@@ -165,7 +165,7 @@ fn recursive_fields_under_parameters(g: &Globals, each: usize) -> DataSig {
 #[test]
 fn recursive_fields_under_many_parameters_are_refused_before_the_arena_fills() {
     // 2,000 fields of 4,001 terms each
-    refusals(little_room(100_000), |g| {
+    refusals(little_rom(100_000), |g| {
         recursive_fields_under_parameters(g, 2_000)
     });
 }
@@ -191,7 +191,7 @@ fn the_refusal_names_the_constructor_whose_fields_grew() {
 /// many entries, in 1,318 terms. The check that follows refuses it: the face is junk.
 #[test]
 fn redexes_that_share_a_wide_body_are_not_copied_out() {
-    let limits = little_room(100_000);
+    let limits = little_rom(100_000);
     let sig = |g: &Globals| {
         let (ts, own) = (g.terms(), g.next_data_id());
         let t = type0(ts);
@@ -310,8 +310,8 @@ fn record_sharing(fields: usize, t: TmId) -> antt_terms::record::RecordSig {
     }
 }
 
-/// The door answers (a verdict, not an unwinding with the arena full), and the session goes on.
-fn the_record_door_answers(
+/// The dor answers (a verdict, not an unwinding with the arena full), and the session goes on.
+fn the_record_dor_answers(
     limits: Limits,
     sig: impl Fn(&Globals) -> antt_terms::record::RecordSig,
 ) {
@@ -345,7 +345,7 @@ fn bushy_over(ts: &Terms, levels: u32, leaf: u32) -> TmId {
 #[test]
 fn a_records_fields_share_a_large_open_type() {
     // 5,000 walks over 1,023 terms
-    the_record_door_answers(little_room(100_000), |g| {
+    the_record_dor_answers(little_rom(100_000), |g| {
         record_over(g.terms(), 10, 5_000, bushy_over(g.terms(), 9, 9))
     });
 }
@@ -353,7 +353,7 @@ fn a_records_fields_share_a_large_open_type() {
 #[test]
 fn a_records_fields_share_a_wide_open_type() {
     // 5,000 walks over one term of 10,000 entries
-    the_record_door_answers(little_room(100_000), |g| {
+    the_record_dor_answers(little_rom(100_000), |g| {
         let ts = g.terms();
         let (p, t) = (ts.add(Tm::Var(Ix(0))), type0(ts));
         let fs: Vec<_> = (0..10_000)
@@ -363,11 +363,11 @@ fn a_records_fields_share_a_wide_open_type() {
     });
 }
 
-/// One field of 2,001 terms, each met under every number of binders up to its depth: two million looks.
+/// One field of 2,001 terms, each met under every number of binders up to its depth: two million loks.
 #[test]
 fn a_records_open_field_is_shared_under_many_binders() {
     antt_terms::with_large_stack(|_| {
-        the_record_door_answers(little_room(100_000), |g| {
+        the_record_dor_answers(little_rom(100_000), |g| {
             let ts = g.terms();
             let leaf = ts.add(Tm::Var(Ix(2_000)));
             let t = (0..2_000).fold(leaf, |t, _| ts.add(Tm::Pi(ts.name("_"), t, t)));
@@ -380,7 +380,7 @@ fn a_records_open_field_is_shared_under_many_binders() {
 #[test]
 fn a_projection_has_one_type_with_the_list_and_by_the_walk() {
     for prepared_under in [0, 100_000] {
-        let limits = little_room(100_000);
+        let limits = little_rom(100_000);
         let mut g = judged(Globals::with_limits(limits));
         let ts = g.terms();
         let var = |i| ts.add(Tm::Var(Ix(i)));
@@ -455,10 +455,10 @@ fn a_projection_has_one_type_with_the_list_and_by_the_walk() {
     }
 }
 
-/// No type is copied, so records that share one leave the arena its room.
+/// No type is copied, so records that share one leave the arena its rom.
 #[test]
-fn records_that_share_a_closed_type_leave_room() {
-    let mut g = judged(Globals::with_limits(little_room(100_000)));
+fn records_that_share_a_closed_type_leave_rom() {
+    let mut g = judged(Globals::with_limits(little_rom(100_000)));
     let t = bushy(g.terms(), 9);
     for k in 0..200 {
         let name = format!("R{k}");

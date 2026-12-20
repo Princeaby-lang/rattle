@@ -19,9 +19,9 @@ from Rattle.wide_run.specs.Run use Act, Junk, Mem, go, refill, stuck, ◌⊑◌
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Processor use Core
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -79,7 +79,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
     first : t.first ≡ s.first
     reads : Reads G G' s.lines s.end t.lines t.end
 
-  abbrev Trailing : Bool → State τ → Mem → State τ → Mem → Type 0
+  abbrev Trailing : Bol → State τ → Mem → State τ → Mem → Type 0
   Trailing = Trails (meaning π G) (meaning π G') Related
 
   -- where G has the block at which a jump starts, G' has the one at which it lands
@@ -146,7 +146,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
     Both-same none = tt
     Both-same (some a) = (a, refl, S.here)
 
-    edge : (moved : Bool) (ρ : Junk → Regs τ) (s t : State τ) (l l' : Option ℕ)
+    edge : (moved : Bol) (ρ : Junk → Regs τ) (s t : State τ) (l l' : Option ℕ)
         → (meaning π G).act s m ≡ goto π G ρ old m l
         → (meaning π G').act t m ≡ goto π G' ρ old m l'
         → Both l l'
@@ -161,7 +161,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
             target_steps _ m (e' ∙ ap (goto π G' ρ old m) is ∙ ap (entered ρ) there)
               λ z. catches_up lands c' there s ρ z e
 
-    mod _ (moved : Bool) (ρ : Regs τ) where
+    mod _ (moved : Bol) (ρ : Regs τ) where
       abbrev From : Code O C → Code O C → Type 0
       From c c' = Trailing moved (state c ρ old) m (state c' ρ old) m
 
@@ -180,7 +180,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
           edge moved _ _ _ _ _ refl refl (Both-same (get_elem? ls (ρ.gpr i)))
       alike End.ret = back (restored ρ.gpr old τ.saved) refl
         where
-          back : (b : Bool) → restored ρ.gpr old τ.saved ≡ b → From ([], End.ret) ([], End.ret)
+          back : (b : Bol) → restored ρ.gpr old τ.saved ≡ b → From ([], End.ret) ([], End.ret)
           back false e = source_halts (rw e refl)
           back true e =
               both_return (map (word_in ρ ρ.ins) (π G.id).results) (rw e refl) (rw (e, H.id) refl)
@@ -193,7 +193,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
       ends (S.branches {a} {a'} {b} {b'} c d d') =
           edge moved (λ _. ρ) _ _ _ _ refl refl (which (τ.holds c ρ.gpr ρ.flags))
         where
-          which : (o : Option Bool)
+          which : (o : Option Bol)
               → Both (o >>= λ t. some (cond t a b)) (o >>= λ t. some (cond t a' b'))
           which none = tt
           which (some true) = (a', refl, d)
@@ -221,7 +221,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
                   (rw runs refl)
         both (Inst.Move d s) = fits (eqb (holds_bits d) (holds_bits s)) refl
           where
-            fits : (b : Bool)
+            fits : (b : Bol)
                 → eqb (holds_bits d) (holds_bits s) ≡ b
                 → From (Inst.Move d s ∷ ls, e) (Inst.Move d s ∷ ls', e')
             fits false p = source_halts (rw p refl)
@@ -235,7 +235,7 @@ mod _ {O C : Type 0} {τ : Target O C} (π : ℕ → Places) (G G' : Graph τ) (
 
     reads : {ls ls' : List (Inst O)} {e e' : End C}
         → Reads G G' ls e ls' e'
-        → (moved : Bool) (ρ : Regs τ) → From moved ρ (ls, e) (ls', e')
+        → (moved : Bol) (ρ : Regs τ) → From moved ρ (ls, e) (ls', e')
     reads (S.end d) moved ρ = ends moved ρ d
     reads (S.line {ls} {ls'} {e} {e'} x r) moved ρ = both moved ρ ls ls' e e' r x
     reads (S.on {l} c' there r) _ ρ =

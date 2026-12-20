@@ -14,7 +14,7 @@ pub(super) fn asked(by: Asked) -> m::Asked {
 
 pub(super) fn rule(x: Rule) -> m::Rule {
     match x {
-        Rule::Root => m::Rule::Root,
+        Rule::Rot => m::Rule::Rot,
         Rule::Column => m::Rule::Column,
         Rule::IndirectSlot => m::Rule::IndirectSlot,
         Rule::Split => m::Rule::Split,

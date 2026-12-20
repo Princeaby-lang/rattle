@@ -36,7 +36,7 @@ from Rattle.x64_refinement.specs.Lemmas.Thunks.Forwarding use
     AllConvert, HasResultTable, HasTop, IsBelow, IsLent, StandsIn, WasInCaller, forwards_all,
     lends_frame, reads_saved, still_in_caller, was_private, word_signature
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Launching use
-    HasLeft, IsComingBack, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, leaves_room,
+    HasLeft, IsComingBack, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, leaves_rom,
     outer_start
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Leaving use
     Ends, Gives, callers_address, gives_result, keeping, leaves_thunk, not_spilled, result_address,
@@ -50,7 +50,7 @@ from Rattle.x64_refinement.specs.Lemmas.Thunks.Slots use
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Types use as_its_type, as_many_values
 from Rattle.x64_refinement.specs.Lemmas.Values use holds_moves
 from RattleFunction.Agreement use Encodes, MayBecome
-from RattleFunction.Proofs.Frame use InFrame, frame_after_others, frame_at_exit, no_slots
+from RattleFunction.Profs.Frame use InFrame, frame_after_others, frame_at_exit, no_slots
 from RattleFunction.Simulation use Reaches, State
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Value use Byte, Value
@@ -58,10 +58,10 @@ from RattleLists.Cases use both_true
 from RattleMachine.Thread use Computation, at_node
 from RattleTables.Stored use Tables
 from RattleTrees.Node use ret
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use pure
-from native.Bool use leb
-from std.Bool use Bool, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -79,7 +79,7 @@ outside_range part a outside = grind_qf
 pub in_no_range : (start a : ℕ) → in_range (range start 0) a ≡ true → ⊥
 in_no_range start a never = grind_qf
 
-kept_if : (top a : ℕ) (is_lent : Bool) → top ≤ a → is_lent ≡ false → leb top a && not is_lent ≡ true
+kept_if : (top a : ℕ) (is_lent : Bol) → top ≤ a → is_lent ≡ false → leb top a && not is_lent ≡ true
 kept_if top a is_lent is_above not_lent = grind_qf
 
 pub thunk_top :
@@ -341,7 +341,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄ (
               Reaches.arrives (
                 has_left this result now called
                   (record {
-                    is_returning = ap (λ n. at_node n this.site.callers) (root-node (ret result));
+                    is_returning = ap (λ n. at_node n this.site.callers) (rot-node (ret result));
                     same_frames = refl;
                     is_typed = coming.is_typed;
                     in_sync = in_frame.agree;
@@ -400,7 +400,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄ (
           let is_world : world_at this this.start.frames (pure result) last_heap
               ≡ world_of (runner_of this.host) after =
             let has_thread =
-              ap (λ n. at_node n this.site.callers) (root-node (ret result))
+              ap (λ n. at_node n this.site.callers) (rot-node (ret result))
               ∙ sym coming.is_returning in
             λ i. record (world_of (runner_of this.host) after) {
               thread = has_thread i;
@@ -489,7 +489,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄ (
                         has_limit = omega only (has_limit, before.has_limit);
                         is_above_limit = omega only (has_limit, limits);
                       },
-                        leaves_room this (inner_end u)
+                        leaves_rom this (inner_end u)
                           (omega only (limits, inner.ends_low, (thunk_top this called).1)))
                       (comes_back back to u
                         (record {

@@ -61,14 +61,14 @@ from RattleGuarantees.Crates use with_id
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
-from RattleLemmas.Proofs.Tests use and_of_both, or_of_right
+from RattleLemmas.Profs.Tests use and_of_both, or_of_right
 from RattleLists.Ends use is_empty
 from RattleTables.Recipe use for_code
 from RattleTables.Requests use Needs
 from RattleTables.Table use IsIn, Item, function_item
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Maybe, none, none as None, some, some as Some
@@ -137,7 +137,7 @@ one_pass_is_code id function _ _ own has_bytes own_ids compiled = record {
 }
 
 pub holds_thunk :
-    (plan : Plan) (id : ℕ) (body : Definition) (thunk : Maybe (Code × Bool))
+    (plan : Plan) (id : ℕ) (body : Definition) (thunk : Maybe (Code × Bol))
     (whole : List Definition)
     → AreCovered plan
     → IsThunkFor thunk id plan
@@ -161,7 +161,7 @@ is_positive : (n : ℕ) → 0 < n → ltb 0 n ≡ true
 is_positive _ positive = grind_qf only positive
 
 names_are_known :
-    (tables : Tables.Choices) (it : Function) (own : Maybe ℕ) (all : List Reference) (steps : Bool)
+    (tables : Tables.Choices) (it : Function) (own : Maybe ℕ) (all : List Reference) (steps : Bol)
     → NamesOwn it own all steps
     → (steps ≡ true → HasNamed tables (function_of it))
     → ((id : ℕ) → own ≡ Some id → (tables.has_thunk id ≡ true) × (tables.has_descriptor id ≡ true))
@@ -177,7 +177,7 @@ names_are_known tables it _ _ true (starts, names) has_named has_own =
         (has_named refl).callees id arguments is_there)
       has_own
 
-own_is_known : (id other : ℕ) (test : Bool) (P : ℕ → Type 0)
+own_is_known : (id other : ℕ) (test : Bol) (P : ℕ → Type 0)
     → (test ≡ true → P id)
     → cond test (Some id) None ≡ Some other
     → P other
@@ -186,7 +186,7 @@ own_is_known _ _ false _ _ same = absurd (cc only same)
 
 pub holds_recipe :
     (program : Program) (whole : List Definition) (tables : Tables.Choices) (id : ℕ) (it : Function)
-    (slots : Slots) (has_thunk : Bool) {uses : List Use}
+    (slots : Slots) (has_thunk : Bol) {uses : List Use}
     → program.declarations.target ≡ x86_64
     → HasTables id it slots has_thunk uses whole
     → tables.needs (function_item id) ≡ some (needs_for (generics_of it.generics) slots)
@@ -240,7 +240,7 @@ holds_recipe program whole tables id it slots has_thunk is_x86 has same_needs sa
     }
 
 mod _ (program : Program) (known : Known) (declarations : List (Named Declaration))
-    (whole : List Definition) (is_kept has_tables : ℕ → Bool)
+    (whole : List Definition) (is_kept has_tables : ℕ → Bol)
     (IsChecked : (id : ℕ) → List Mention → Type 0) (IsUsable : Named Function → Type 0) where
   pub record PartOf (id : ℕ) : Type 1 where
     pub part : FunctionPart program (declared_in known) declarations whole id
@@ -347,26 +347,26 @@ mod _ (program : Program) (known : Known) (declarations : List (Named Declaratio
           };
           has_steps = has_steps slots;
           uses = entries.uses;
-          holds = λ _ choices same_declared chooses.
+          holds = λ _ choices same_declared choses.
               let has_own : 0 < plan.needs.slot_count
                   → HasOwnTables program choices whole it.id plan =
                 λ any.
                   let steps : has_steps slots ≡ true =
                     is_positive (slot_count slots)
                       (subst (λ (one : Needs). 0 < one.slot_count) compiled.has_needs any) in
-                  (chooses.recipe ∙ ap (λ test. test || is_kept it.id) steps,
+                  (choses.recipe ∙ ap (λ test. test || is_kept it.id) steps,
                     λ is_closed.
                       let is_zero : count ≡ 0 = sym (same_count it.item) ∙ rw same at is_closed in
-                      chooses.globals ∙ and_of_both _ _ (ap (λ n. eqb n 0) is_zero) steps) in
+                      choses.globals ∙ and_of_both _ _ (ap (λ n. eqb n 0) is_zero) steps) in
               record {
                 plan = plan;
                 is_planned =
                     subst (λ declared. IsPlanFor program declared system_call_id it.id plan)
                       same_declared (compiled.is_planned program (declared_in known) within);
-                has_needs = chooses.needs ∙ ap some (sym compiled.has_needs);
+                has_needs = choses.needs ∙ ap some (sym compiled.has_needs);
                 is_outermost = compiled.is_outermost;
                 has_scopes = λ scope needs is_there.
-                    chooses.scopes scope needs (compiled.has_scopes scope needs is_there);
+                    choses.scopes scope needs (compiled.has_scopes scope needs is_there);
                 body = record {
                   code = own.compiled.code;
                   is_defined = entries.entry.body;
@@ -383,7 +383,7 @@ mod _ (program : Program) (known : Known) (declarations : List (Named Declaratio
                 has_tables = has_own;
                 thunk = λ is_chosen.
                     let (has, needed) =
-                      each_true defines.has_thunk is_needed (sym chooses.thunk ∙ is_chosen) in
+                      each_true defines.has_thunk is_needed (sym choses.thunk ∙ is_chosen) in
                     let (is_thunk, covers) = defines.if_any has in
                     let shapes = sym compiled.is_plan.has_shapes in
                     let covered = covers_plan it.item layouts plan covers same shapes in
@@ -396,13 +396,13 @@ mod _ (program : Program) (known : Known) (declarations : List (Named Declaratio
                             entries.entry.label (pointee needed).code);
                     };
               };
-          recipe = λ needed tables chooses has_named can_use.
+          recipe = λ needed tables choses has_named can_use.
               holds_recipe program whole tables it.id it.item slots defines.has_thunk is_x86
-                (pointee needed).tables chooses.needs chooses.globals
+                (pointee needed).tables choses.needs choses.globals
                 (λ steps. has_named steps _ found)
                 (λ has.
                   let both = and_of_both _ _ has needed in
-                  (chooses.thunk ∙ both, chooses.descriptor ∙ both))
+                  (choses.thunk ∙ both, choses.descriptor ∙ both))
                 λ used listed.
                   let (has_thunk, declares) = can_use used listed in
                   (has_thunk,
@@ -413,10 +413,10 @@ mod _ (program : Program) (known : Known) (declarations : List (Named Declaratio
               let (after, within_reach) =
                 scope_follows it.id slots entries.own_ids entries.scopes scope needs is_own in
               (ap is_some found, after, within_reach);
-          scope_recipe = λ scope needs is_own tables chooses.
+          scope_recipe = λ scope needs is_own tables choses.
               holds_scope it.id slots entries.own_ids entries.scopes scope needs is_own program
-                tables is_x86 chooses.needs
-                λ other its is_there. (chooses.scopes other its is_there).0;
+                tables is_x86 choses.needs
+                λ other its is_there. (choses.scopes other its is_there).0;
           has_mentions = λ _ name is_it listed. is_mentioned it.item name (
               subst (λ (f : Mir.Function). IsIn name (mentions_in false f.body))
                 (same_value (sym is_it ∙ found)) listed);

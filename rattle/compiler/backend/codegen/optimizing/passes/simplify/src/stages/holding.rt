@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The stage that holds the cells of loops in registers.
+//! The stage that holds the cells of lops in registers.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, SavedSized, Stepped };
@@ -10,19 +10,19 @@ ghost { from RattleLemmas.Results use IfOk };
 ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::Scratch;
-use crate::stages::widening::{fuse_loops, settle_loops};
+use crate::stages::widening::{fuse_lops, settle_lops};
 use crate::steps::keep::Stopped;
 use crate::steps::maps::note_maps;
 use crate::steps::moving::copy_last_turns;
 use crate::steps::numbering::number_values;
 use crate::steps::rebuilding::{build_with_preheaders, walk_with_preheaders};
-use crate::steps::reshaping::rotate_loops;
-use crate::steps::vectors::{Saved, hold_cells, part_in_loops};
+use crate::steps::reshaping::rotate_lops;
+use crate::steps::vectors::{Saved, hold_cells, part_in_lops};
 use crate::walk::state::Stage;
 use equation_func::Tables as Equations;
 use mid::Func;
 
-/// Brings a function with a loop that `hold` may take back to SSA form, for `hold_cells` to read.
+/// Brings a function with a lop that `hold` may take back to SSA form, for `hold_cells` to read.
 fn settle_unrolled(
     f: &mut Func,
     spare: &mut Func,
@@ -38,12 +38,12 @@ fn settle_unrolled(
     }
 {
     walk_with_preheaders(f, spare, s, eq)?;
-    fuse_loops(f, spare, s, eq)
+    fuse_lops(f, spare, s, eq)
 }
 
-/// Returns whether a loop gained a copy that holds cells in registers, and the function is in SSA
+/// Returns whether a lop gained a copy that holds cells in registers, and the function is in SSA
 /// form again.
-fn copy_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bool
+fn copy_lops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bol
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -57,13 +57,13 @@ fn copy_loops(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equation
     if !hold_cells(f, spare, s) {
         return false;
     }
-    let Ok(()) = settle_loops(f, spare, s, eq) else {
+    let Ok(()) = settle_lops(f, spare, s, eq) else {
         return false;
     };
     !s.stopped
 }
 
-/// Moves the stores to fixed places out of loops that may then be wide.
+/// Moves the stores to fixed places out of lops that may then be wide.
 fn hold_stores(
     f: &mut Func,
     spare: &mut Func,
@@ -84,10 +84,10 @@ fn hold_stores(
     if !hold_cells(f, spare, s) {
         return Ok(());
     }
-    settle_loops(f, spare, s, eq)
+    settle_lops(f, spare, s, eq)
 }
 
-/// Gives a loop whose last value is kept a copy for its last turn.
+/// Gives a lop whose last value is kept a copy for its last turn.
 fn part_last_turns(
     f: &mut Func,
     spare: &mut Func,
@@ -108,11 +108,11 @@ fn part_last_turns(
     build_with_preheaders(f, spare, s, eq)?;
     number_values(f, spare, s, Stage::Early);
     note_maps(f, s, true);
-    rotate_loops(f, spare, s);
-    settle_loops(f, spare, s, eq)
+    rotate_lops(f, spare, s);
+    settle_lops(f, spare, s, eq)
 }
 
-/// Clears loops of what keeps them from being wide.
+/// Clears lops of what keeps them from being wide.
 pub fn sink_stores(
     f: &mut Func,
     spare: &mut Func,
@@ -127,21 +127,21 @@ pub fn sink_stores(
         × IfOk result (λ _. Analyzed s.new.analyses f.new)
     }
 {
-    part_in_loops(f, spare, s);
+    part_in_lops(f, spare, s);
     hold_stores(f, spare, s, eq)?;
     part_last_turns(f, spare, s, eq)
 }
 
-/// Where the pass vectorizes and some loop looks to have cells, gives it a copy that holds them in
+/// Where the pass vectorizes and some lop loks to have cells, gives it a copy that holds them in
 /// registers, once all unrolling but the partial kind is done. Where no copy is made, the function
 /// has the lines and roles that it had. A copy that later rounds fold away keeps what they did.
-pub fn hold_loops(
+pub fn hold_lops(
     f: &mut Func,
     spare: &mut Func,
     back: &mut Saved,
     s: &mut Scratch,
     eq: &mut Equations,
-    vectorizes: bool,
+    vectorizes: bol,
 )
     requires {
         Ready_ f.old spare.old s.old
@@ -161,7 +161,7 @@ pub fn hold_loops(
     }
     back.save(f, s);
     let outcome = s.outcome;
-    if !copy_loops(f, spare, s, eq) {
+    if !copy_lops(f, spare, s, eq) {
         back.go_back(f, s, outcome);
     }
 }

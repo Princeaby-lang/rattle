@@ -7,7 +7,7 @@
 
 use base::{ItemId, SourceFile, Span};
 use expecting::ExpectInItems;
-use pool::Pool;
+use pol::Pol;
 use resolve::{Interface, Resolved, Rounds, Source, resolve_crate, resolve_round};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -33,15 +33,15 @@ pub fn from_arguments(skipped: usize) -> Option<(Crate, Vec<Interface>)> {
     }
 
     let last = crates.pop()?;
-    let (pool, mut interfaces) = (Pool::new(1), Vec::new());
+    let (pol, mut interfaces) = (Pol::new(1), Vec::new());
     for krate in &crates {
-        let interface = krate.interface(&pool, &interfaces);
+        let interface = krate.interface(&pol, &interfaces);
         interfaces.push(interface);
     }
     Some((last, interfaces))
 }
 
-/// Room for what a crate's macros write.
+/// Rom for what a crate's macros write.
 pub fn macro_rounds() -> Vec<Rounds> {
     Rounds::enough()
 }
@@ -61,12 +61,12 @@ pub fn add_witnesses(resolved: &mut Resolved<'_>) -> Impls {
 impl Crate {
     #[unconfined]
     fn from_folder(name: &str, folder: &str) -> Self {
-        let root = read(&format!("{folder}/lib.rt")).or(read(&format!("{folder}/main.rt")));
+        let rot = read(&format!("{folder}/lib.rt")).or(read(&format!("{folder}/main.rt")));
 
         let mut modules = Vec::new();
         load(
-            ItemId::root(name),
-            root.expect("the crate has a root"),
+            ItemId::rot(name),
+            rot.expect("the crate has a rot"),
             folder,
             &mut modules,
         );
@@ -79,7 +79,7 @@ impl Crate {
     /// A crate of one file.
     pub fn from_text(name: &str, text: &str) -> Self {
         let mut modules = Vec::new();
-        modules.push((ItemId::root(name), String::from(text)));
+        modules.push((ItemId::rot(name), String::from(text)));
         Crate {
             name: String::from(name),
             modules,
@@ -128,11 +128,11 @@ impl Crate {
     #[unconfined]
     pub fn resolve<'s>(
         &self,
-        pool: &Pool,
+        pol: &Pol,
         sources: &[Source<'s>],
         dependencies: &[Interface],
     ) -> Resolved<'s> {
-        let resolved = resolve_crate(pool, self.name(), sources, dependencies);
+        let resolved = resolve_crate(pol, self.name(), sources, dependencies);
         for diagnostic in &resolved.errors {
             let line = rest_of_line(self.text(diagnostic.file), diagnostic.span);
             println!("{}: {line}", diagnostic.error.message());
@@ -143,12 +143,12 @@ impl Crate {
 
     /// Here a header may call a macro, as core's do, and may have a number that stays uncomputed.
     #[unconfined]
-    fn interface(&self, pool: &Pool, dependencies: &[Interface]) -> Interface {
+    fn interface(&self, pol: &Pol, dependencies: &[Interface]) -> Interface {
         let (files, rounds) = (self.parse(), macro_rounds());
         let sources = self.sources(&files);
 
         let mut resolved = resolve_round(
-            pool,
+            pol,
             self.name(),
             &sources,
             dependencies,
@@ -162,7 +162,7 @@ impl Crate {
         assert!(resolved.errors.is_empty());
 
         add_witnesses(&mut resolved);
-        Interface::new(&resolved.definitions, pool)
+        Interface::new(&resolved.definitions, pol)
     }
 }
 

@@ -50,7 +50,7 @@ fn a_chain_of_lets_is_not_written_out_by_the_compiler_of_matches() {
             // (2²⁴ is some 16 million)
             assert!(
                 elaboration <= 100_000 && kernel <= 100_000,
-                "`{name}` took {elaboration} elaboration steps and {kernel} kernel steps (bound 100,000 for each): a chain of `let`s was probably written out as a tree"
+                "`{name}` tok {elaboration} elaboration steps and {kernel} kernel steps (bound 100,000 for each): a chain of `let`s was probably written out as a tree"
             );
         }
     });

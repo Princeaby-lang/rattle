@@ -8,7 +8,7 @@ use base::ItemId;
 use codegen::{Declarations, Header, Neighbors, Unit};
 use interpreter::{Options, Outcome};
 use limits::CompilationConfig;
-use pool::Pool;
+use pol::Pol;
 use specializer::{DEFAULT_FUEL, Policy};
 use whole_programs::{Program, fetches};
 
@@ -31,14 +31,14 @@ impl Neighbors for Alone {
 }
 
 fn main() {
-    let pool = Pool::new(1);
-    let Some(program) = fetches(&pool) else {
+    let pol = Pol::new(1);
+    let Some(program) = fetches(&pol) else {
         return println!("not compiled");
     };
     println!("interpreted: {:?}", interpret(&program));
-    println!("one pass: {}", save("one-pass", one_pass(&program, &pool)));
+    println!("one pass: {}", save("one-pass", one_pass(&program, &pol)));
     for (name, fuel) in [("usual", DEFAULT_FUEL), ("shared", 0)] {
-        println!("{}: {}", name, save(name, with_fuel(&program, fuel, &pool)));
+        println!("{}: {}", name, save(name, with_fuel(&program, fuel, &pol)));
     }
 }
 
@@ -58,22 +58,22 @@ fn interpret(program: &Program) -> Option<u128> {
     }
 }
 
-fn one_pass(program: &Program, pool: &Pool) -> Option<Vec<u8>> {
+fn one_pass(program: &Program, pol: &Pol) -> Option<Vec<u8>> {
     let (limits, units) = (CompilationConfig::default(), program.units.as_slice());
     let (unit, mut declared) = (units.first()?, Vec::new());
     for it in unit.declarations() {
         declared.push(it);
     }
-    let alone = Alone(Declarations::new(&declared, limits, pool));
+    let alone = Alone(Declarations::new(&declared, limits, pol));
     let piece = codegen::compile_piece(unit, &alone).ok()?;
     let config = codegen::runtime_config();
-    let linked = codegen::link_pieces(vec![piece], program.main, limits, config, pool).ok()?;
+    let linked = codegen::link_pieces(vec![piece], program.main, limits, config, pol).ok()?;
     let bytes = codegen::executable_for(units, program.main, limits, &linked).ok()?;
     Some(bytes.to_vec())
 }
 
 /// No function may be left to the one-pass backend.
-fn with_fuel(program: &Program, fuel: u32, pool: &Pool) -> Option<Vec<u8>> {
+fn with_fuel(program: &Program, fuel: u32, pol: &Pol) -> Option<Vec<u8>> {
     let built = specializing::build(
         &program.units,
         &[],
@@ -82,7 +82,7 @@ fn with_fuel(program: &Program, fuel: u32, pool: &Pool) -> Option<Vec<u8>> {
         Policy::with_exposed(fuel),
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )
     .ok()?;
     eprintln!(
@@ -93,7 +93,7 @@ fn with_fuel(program: &Program, fuel: u32, pool: &Pool) -> Option<Vec<u8>> {
     built.one_pass.is_empty().then(|| built.bytes.to_vec())
 }
 
-fn save(file: &str, bytes: Option<Vec<u8>>) -> bool {
+fn save(file: &str, bytes: Option<Vec<u8>>) -> bol {
     let (Some(folder), Some(bytes)) = (std::env::args().nth(1), bytes) else {
         return false;
     };

@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Coroutine use append
-from RattleDenotation.Operations use Room, on_memory, reserve
+from RattleDenotation.Operations use Rom, on_memory, reserve
 from RattleDenotation.Program use enter
 from RattleGuarantees.Guarantee use main_call
 from RattleLanguage.Bytes use Bytes, from_offset, number_bytes, overwrite, range
@@ -17,19 +17,19 @@ from RattleLanguage.Value use Byte, Pointer, Value, byte, no_provenance, uninit
 from RattleMachine.History use Access, History, collide, empty_history, learn
 from RattleMachine.Thread use at_node, new_thread
 from RattleMachine.World use World, perform_plain
-from RattleMachineTests.Run use at_root
+from RattleMachineTests.Run use at_rot
 from RattleMemory.Memory use MemoryChoice, new_block, pointer_into, stack
 from RattleMemory.Result use Result, done
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
 from RattleMirOptimizerTests.Examples use byte_type, function_of
 from RattleMirOptimizerTests.Returning use on_linux, untouched
 use RattleMirOptimizerTests.Settling
 from RattleMirOptimizerTests.Settling use HasNoThreadLocals, IfDone, IsSeven, Settles
-from RattleTrees.Proofs.Tree use node-bind, pure-bind
-from RattleTrees.Tree use node, op, pure, root
-from native.Bool use eqb, eqb-eq-true_iff, leb, leb-eq-true_iff, ltb, ltb-eq-true_iff
+from RattleTrees.Profs.Tree use node-bind, pure-bind
+from RattleTrees.Tree use node, op, pure, rot
+from native.Bol use eqb, eqb-eq-true_iff, leb, leb-eq-true_iff, ltb, ltb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Path use refl, subst, sym, ◌≡◌
@@ -60,7 +60,7 @@ when_it_gives P p = subst (IfDone P) (sym p)
 
 -- The variable is at address `a`.
 mod _ (a : ℕ) where
-  abbrev then : (writes : Bool) → History → History
+  abbrev then : (writes : Bol) → History → History
   then writes history =
       let new : Access = record {
         location = record { block = 0; addresses = range a 1 };
@@ -72,7 +72,7 @@ mod _ (a : ℕ) where
         messages = λ other. cond (writes && collide other new.location) [] (history.messages other);
       })
 
-  abbrev world : (contents : ℕ → Byte) (live : Bool) → History → World
+  abbrev world : (contents : ℕ → Byte) (live : Bol) → History → World
   world contents live history = record untouched {
     memory = [ record (new_block stack (range a 1) contents) { live = live } ];
     history = history;
@@ -98,7 +98,7 @@ mod _ (a : ℕ) where
       → IfDone P (perform_plain x86_64 0 (allocate_stack 1 1) a untouched)
   allocates P holds = by_tests (ltb 0 a) (ltb (a + 1) (2 ^ 64)) refl refl
     where
-      by_tests : (first second : Bool)
+      by_tests : (first second : Bol)
           → ltb 0 a ≡ first
           → ltb (a + 1) (2 ^ 64) ≡ second
           → IfDone P (perform_plain x86_64 0 (allocate_stack 1 1) a untouched)
@@ -139,18 +139,18 @@ mod _ (a : ℕ) where
 
 -- The same of `main`'s tree, in a form that can be rewritten.
 record At (steps : ℕ) (code : Code Value) (now : World) : Type 0 where
-  out : Settles (on_linux storing) IsSeven steps (at_node (root code) [ pure ]) now
+  out : Settles (on_linux storing) IsSeven steps (at_node (rot code) [ pure ]) now
 
-at_node_of : (steps : ℕ) (n : Root Value) (now : World)
+at_node_of : (steps : ℕ) (n : Rot Value) (now : World)
     → Settles (on_linux storing) IsSeven steps (at_node n [ pure ]) now
     → At steps (node n) now
 at_node_of steps n now it = record {
-  out = at_root (λ t. Settles (on_linux storing) IsSeven steps t now) n [ pure ] it;
+  out = at_rot (λ t. Settles (on_linux storing) IsSeven steps t now) n [ pure ] it;
 }
 
-reserves : {steps : ℕ} (room : Room) (next : Unit {0} → Code Value) {now : World}
+reserves : {steps : ℕ} (rom : Rom) (next : Unit {0} → Code Value) {now : World}
     → At steps (next tt) now
-    → At (suc steps) (node (op (inl (reserve room)) next)) now
+    → At (suc steps) (node (op (inl (reserve rom)) next)) now
 reserves {steps} _ _ {now} it = at_node_of (suc steps) _ now it.out
 
 accesses :
@@ -166,7 +166,7 @@ accesses {steps} _ _ {now} gives awake it =
 returns_seven : (now : World) → HasNoThreadLocals now → At 2 (pure (Settling.byte 7)) now
 returns_seven now none_left =
     at_node_of 2 _ now
-      (at_root (λ t. Settles (on_linux storing) IsSeven 1 t now) _ [] ((7, refl, refl), none_left))
+      (at_rot (λ t. Settles (on_linux storing) IsSeven 1 t now) _ [] ((7, refl, refl), none_left))
 
 from_allocation : {steps : ℕ} (next : Pointer → Code Value)
     → ((a : ℕ)

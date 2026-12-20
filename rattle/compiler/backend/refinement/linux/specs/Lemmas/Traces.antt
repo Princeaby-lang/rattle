@@ -9,7 +9,7 @@ from RattleDenotation.Operations use
     AtomicOp, Invocation, Request, RequestAnswer, atomic, await_reply, plain
 from RattleDenotation.Platform use Buffer, Event, Exchange, OpenCall, SystemCall
 from RattleDenotation.Program use Program
-from RattleFunction.Proofs.Blocks use when_done
+from RattleFunction.Profs.Blocks use when_done
 from RattleGuarantees.Calls use calls_of, count
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, map_pages
 from RattleLanguage.Target use Target
@@ -21,23 +21,23 @@ from RattleMachine.World use
     RequestChoice, World, before_seq_cst, fill_buffers, perform, perform_atomic, perform_plain,
     refusals, start_call
 from RattleMemory.Memory use Memory, MemoryChoice, ThreadId
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, done, impossible
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use refl, subst, ◌≡◌
 
-abbrev pub count_in : (Exchange → Bool) → List Event → ℕ
+abbrev pub count_in : (Exchange → Bol) → List Event → ℕ
 count_in test trace = count test (calls_of trace)
 
-counts_more : (test : Exchange → Bool) (trace more : List Event)
+counts_more : (test : Exchange → Bol) (trace more : List Event)
     → count_in test trace ≤ count_in test (trace ++ more)
 counts_more _ [] _ = omega
 counts_more test (Event.replied _ _ ∷ rest) more = omega (counts_more test rest more)
 counts_more test (_ ∷ rest) more = counts_more test rest more
 
-abbrev pub is_request : Event → Bool
+abbrev pub is_request : Event → Bol
 is_request (Event.requested _ _) = true
 is_request _ = false
 
@@ -115,14 +115,14 @@ pub names_request :
 names_request target me row name operands junk world same =
     when_done (λ (result : OpenCall × World). result.0.request.name ≡ name) _ same grind_qf
 
-pub either_way : (Holds : State → Type 0) (stops : Bool) (last next : State)
+pub either_way : (Holds : State → Type 0) (stops : Bol) (last next : State)
     → Holds last
     → Holds next
     → Holds (cond stops last next)
 either_way _ true _ _ holds _ = holds
 either_way _ false _ _ _ holds = holds
 
-pub count_grows : (test : Exchange → Bool) {program : Program} {before after : State}
+pub count_grows : (test : Exchange → Bol) {program : Program} {before after : State}
     → Step program before after
     → count_in test (trace_of before) ≤ count_in test (trace_of after)
 count_grows test {program} (schedules _ world me _ _ _ (performs request _ _ choice _ _ same)) =

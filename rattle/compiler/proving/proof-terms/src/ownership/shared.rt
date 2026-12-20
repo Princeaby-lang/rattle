@@ -16,15 +16,15 @@ use crate::terms::instances::Type;
 use stack::Stack;
 use types::{Access, Head};
 
-/// One that may be out. The checker knows exactly, and this only chooses between its steps.
+/// One that may be out. The checker knows exactly, and this only choses between its steps.
 #[derive(Clone, Copy, PartialEq)]
 #[total]
 pub(crate) struct Loan<'a> {
     pub(crate) place: Place<'a>,
     pub(crate) key: Expr<'a>,
     /// The place is a slice or a `&mut dyn`, and only what it points to is lent.
-    pub(crate) is_of_elements: bool,
-    pub(crate) is_unique: bool,
+    pub(crate) is_of_elements: bol,
+    pub(crate) is_unique: bol,
 }
 
 /// A place that is some fields behind a `&` in a local.
@@ -70,7 +70,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Of a slice or a `&mut dyn`.
-    pub(crate) fn note_elements_lent(&mut self, slice: Place<'a>, is_unique: bool, key: Expr<'a>) {
+    pub(crate) fn note_elements_lent(&mut self, slice: Place<'a>, is_unique: bol, key: Expr<'a>) {
         self.note_loan(Loan {
             place: slice,
             key,
@@ -101,7 +101,7 @@ impl<'a> Builder<'a> {
         self.state.loans.retain(|it| it.key != key);
     }
 
-    pub(crate) fn may_be_lent(&self, place: Place<'a>) -> bool {
+    pub(crate) fn may_be_lent(&self, place: Place<'a>) -> bol {
         for loan in &self.state.loans {
             if self.contains(loan.place, place) || self.contains(place, loan.place) {
                 return true;
@@ -110,9 +110,9 @@ impl<'a> Builder<'a> {
         false
     }
 
-    pub(crate) fn is_behind_shared(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_behind_shared(&self, place: Place<'a>) -> bol {
         let mut next = place;
-        loop {
+        lop {
             if let Some(element) = self.element_at(next) {
                 return matches!(&element.reference, Some(it) if it.head == Head::Reference(Access::Shared));
             }
@@ -127,7 +127,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether a read of it needs `seen_step`.
-    pub(crate) fn is_only_seen(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_only_seen(&self, place: Place<'a>) -> bol {
         self.is_behind_shared(place) || (self.is_in_memory(place) && self.may_be_lent(place))
     }
 
@@ -242,7 +242,7 @@ impl<'a> Builder<'a> {
     /// The last reference on the way goes in the cursor, unless it is a variable.
     fn anchor(&mut self, place: Place<'a>) -> Result<Anchored<'a>, Unsupported> {
         let (mut waiting, mut behind) = (Stack::new(), self.behind(place));
-        let mut it = loop {
+        let mut it = lop {
             match self.load_reference(&behind)? {
                 Load::Done(local, it) => {
                     break self.anchor_at(&behind, local, it.lifetime, &it.target)?;
@@ -337,7 +337,7 @@ impl<'a> Builder<'a> {
         };
 
         if self.is_whole_local(reference) {
-            let local = self.local_of(self.function.places().root(reference));
+            let local = self.local_of(self.function.places().rot(reference));
             return Ok(Load::Done(local, borrowed.clone()));
         }
         if self.is_mut(reference) || self.is_pinning(reference) {

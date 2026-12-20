@@ -20,7 +20,7 @@ from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance, to_bloc
 from RattleMachine.History use
     Access, History, Message, empty_history, join, learn, message_at_age, messages_at,
     record_access, set_messages
-from RattleMachine.Proofs.Progress use nothing_newer
+from RattleMachine.Profs.Progress use nothing_newer
 from RattleMachine.World use
     RequestChoice, Sleeper, World, access_at, atomic_answer, before_seq_cst, fill_buffers,
     may_write, needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads,
@@ -29,17 +29,17 @@ from RattleMemory.Memory use Memory, MemoryChoice, load_bytes, perform_memory, s
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
 from RattleMemory.ThreadLocals use own_copy
-from RattleMirOptimizer.Proofs.Lists use snoc_length
-from RattleOneThread.Proofs.Contents use
+from RattleMirOptimizer.Profs.Lists use snoc_length
+from RattleOneThread.Profs.Contents use
     Changes, Current, Grown, Stored, load_is_current, location, memory_changes, own_copy_extends,
     store_is_seen
-from RattleOneThread.Proofs.Solo use
+from RattleOneThread.Profs.Solo use
     Solo, after_growing, after_keeping, after_learning, after_message, after_record, reads_latest,
     reads_no_older, recorded, records
-from RattlePruning.Proofs.Machine.Results use when_done
-from native.Bool use eqb, leb
+from RattlePruning.Profs.Machine.Results use when_done
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -180,7 +180,7 @@ mod _ (target : Target) where
     abbrev as_written : Access
     as_written = record as_read { writes = true }
 
-    acquiring : (view : ℕ → Bool) (test : Bool)
+    acquiring : (view : ℕ → Bol) (test : Bol)
         → Solo world.memory (cond test (learn 0 view world.history) world.history)
           × ((cond test (learn 0 view world.history) world.history).accesses
               ≡ world.history.accesses)
@@ -297,7 +297,7 @@ mod _ (target : Target) where
       shared (load_bytes world.memory pointer size size) _ _ λ _ _. both_undefined
 
   abbrev pub simple_wait :
-      Pointer → (expected : ℕ) (has_timeout : Bool) → World → Result (Unit {0} × World)
+      Pointer → (expected : ℕ) (has_timeout : Bol) → World → Result (Unit {0} × World)
   simple_wait pointer expected has_timeout world = do
     current ← load_bytes world.memory pointer 4 4
     _ ← required (access_at pointer 4 false true)
@@ -376,11 +376,11 @@ mod _ (target : Target) where
         ∙ it.sees_all access (subst (λ (list : List Access). access < length list) accesses below);
     latest = λ at.
         coe 1 0
-          (i. RattleOneThread.Proofs.Solo.IsLatest memory (length (accesses i)) at (messages i at))
+          (i. RattleOneThread.Profs.Solo.IsLatest memory (length (accesses i)) at (messages i at))
           (it.latest at);
   }
 
-  wait_is_simple : (pointer : Pointer) (expected : ℕ) (has_timeout : Bool) (world : World)
+  wait_is_simple : (pointer : Pointer) (expected : ℕ) (has_timeout : Bol) (world : World)
       → IsAlone world
       → Exact LikeWith
           (perform target 0 (wait pointer expected has_timeout) 0 world)
@@ -497,16 +497,16 @@ mod _ (target : Target) where
   refused_then _ _ (ruled_out _) = ruled_out _
   refused_then _ _ both_fault = both_fault
 
-  refused_if : {A B : Type 0} (test : Bool) (f : Unit {0} → Result A) (s : Result B)
+  refused_if : {A B : Type 0} (test : Bol) (f : Unit {0} → Result A) (s : Result B)
       → Refused (f tt) s
       → Refused (assume test >>= f) s
   refused_if true _ _ it = it
   refused_if false _ s _ = ruled_out s
 
-  too_old : {A B C : Type 0} (first : Result A) (f : A → Result B) (s : Result C)
+  to_old : {A B C : Type 0} (first : Result A) (f : A → Result B) (s : Result C)
       → first ≡ impossible
       → Refused (first >>= f) s
-  too_old _ f s is = subst (λ it. Refused (it >>= f) s) (sym is) (ruled_out s)
+  to_old _ f s is = subst (λ it. Refused (it >>= f) s) (sym is) (ruled_out s)
 
   older_atomic : (o : AtomicOp) (pointer : Pointer) (size age : ℕ) (world : World)
       → IsAlone world
@@ -516,7 +516,7 @@ mod _ (target : Target) where
   older_atomic _ pointer size age world it =
       refused_after (load_bytes world.memory pointer size size) _ _ λ current.
         refused_after (required (access_at pointer size false true)) _ _ λ as_read.
-          too_old _ _ _
+          to_old _ _ _
             (reads_no_older it as_read.location current (world.history.views 0) age λ _ seen. seen)
 
   abbrev pub Either : {A : Type 0} → Result (A × World) → Result (A × World) → Type 0
@@ -536,7 +536,7 @@ mod _ (target : Target) where
   any_is_simple (wait pointer _ _) (suc age) world it = inr (
       refused_if (skips_nothing_fenced world pointer 4 (suc age)) _ _ (
         refused_after (load_bytes world.memory pointer 4 4) _ _ λ current.
-          refused_after (required (access_at pointer 4 false true)) _ _ λ new. too_old _ _ _ (
+          refused_after (required (access_at pointer 4 false true)) _ _ λ new. to_old _ _ _ (
             reads_no_older it new.location current
               (join (world.history.views 0) (world.history.woken pointer.address)) age
               λ _ seen. rw seen)))
@@ -570,15 +570,15 @@ mod _ (target : Target) where
       let load_all = λ (it : Buffer). simple_plain (load it.start it.size 1) tt
       header ← load_all (row.header operands) world
       list ← load_all (row.list header.0 operands) header.1
-      footprint ← required (row.footprint header.0 list.0 operands)
-      sent ← simple_send junk footprint.sent list.1
+      fotprint ← required (row.fotprint header.0 list.0 operands)
+      sent ← simple_send junk fotprint.sent list.1
       require (row.accepts sent.0)
       let it : SystemRequest = record {
         name = name;
-        arguments = footprint.arguments;
+        arguments = fotprint.arguments;
         sent = sent.0;
       }
-      done (record { row = row; request = it; filled = footprint.filled },
+      done (record { row = row; request = it; filled = fotprint.filled },
           record sent.1 { trace = world.trace ++ [ requested 0 it ] })
 
     pub call_is_simple : (world : World)
@@ -592,6 +592,6 @@ mod _ (target : Target) where
           let list = row.list header operands in
           then _ _ (plain_is_simple (load list.start list.size 1) tt middle held)
             λ bytes later solo.
-              shared (required (row.footprint header bytes operands)) _ _ λ footprint _.
-                then _ _ (send_is_simple junk footprint.sent later solo) λ sent _ last.
+              shared (required (row.fotprint header bytes operands)) _ _ λ fotprint _.
+                then _ _ (send_is_simple junk fotprint.sent later solo) λ sent _ last.
                   shared (require (row.accepts sent)) _ _ λ _ _. both_done _ _ (refl, (refl, last))

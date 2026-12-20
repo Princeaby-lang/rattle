@@ -14,8 +14,8 @@ from RattleContractsTests.Queue.Mir.Ids use cell_type, mutex_type, option_type
 from RattleDenotation.Denotation use denotation
 use RattleDenotation.Operations
 from RattleLanguage.Syntax use
-    Function, Intrinsic, Statement, add, address_of, arm, array, binary, block, bool, copy, deref,
-    element_of, exit, field_of, function, function_pointer, generic, int, intrinsic, load, loop, lt,
+    Function, Intrinsic, Statement, add, address_of, arm, array, binary, block, bol, copy, deref,
+    element_of, exit, field_of, function, function_pointer, generic, int, intrinsic, load, lop, lt,
     named_term, non_null, operand, otherwise, raw_pointer, return, seq, size_of, skip, store,
     strict, switch, u32, u8, usize, variant_at, with_storage
 from RattleLanguage.Target use address_space
@@ -29,7 +29,7 @@ from RattleSep.Milestones {𝓁} use freely
 from RattleSep.Obtaining use learn
 use RattleSep.Operations.Requests {𝓁} as Requests
 from RattleSep.Places.Fields {𝓁} use points_field, points_tag
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Places.Typing use unit_typed
 from RattleSep.Statements.Accesses {𝓁} use
     loading, loading_from, loading_part, matching, releasing, reserving, storing
@@ -39,30 +39,30 @@ from RattleSep.Statements.Known use Extends, Known, nothing_known
 from RattleSep.Statements.Scalars use as_raw, usize_result, usize_type, usize_typed
 from RattleSep.Statements.Steps {𝓁} use
     Invariant, arriving, assigning, branching, comparing, computing, entering, finishing, joining,
-    looping, looping_freely, receiving, repeating, returning, retyping, sizing, switching,
+    loping, loping_freely, receiving, repeating, returning, retyping, sizing, switching,
     unchanging
 from RattleSep.Statements.Symbolic use AllTyped, directly, is_pointer
 from RattleSep.Triple {𝓁} use starting
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, comm, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, comm, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use IsTotal
 from RattleTriples.Memory {𝓁} use Machine, obligations
 from RattleTriples.Rule {𝓁} use Claim, Logic
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌≡◌
 
 -- let mut i = 0; while i < n { i += 1 } i
 abbrev count_up : Function
-count_up = fn [ usize ] usize [ usize, bool ] λ n i test. seq (i ≔ operand (word 0)) (
+count_up = fn [ usize ] usize [ usize, bol ] λ n i test. seq (i ≔ operand (word 0)) (
     seq
       (block (
         seq
-          (loop (
+          (lop (
             seq (test ≔ binary lt usize (copy i) (copy n)) (
               seq (Statement.cond (copy test) skip (seq (exit 1) skip))
                 (seq (i ≔ binary (add strict) usize (copy i) (word 1)) skip))))
@@ -103,7 +103,7 @@ mixed =
               (seq (switch (copy i) (arm [ 0 ] fenced (otherwise skip))) read)))
 
 abbrev forever : Function
-forever = fn [] usize [] (seq (loop skip) skip)
+forever = fn [] usize [] (seq (lop skip) skip)
 
 abbrev core_types : ℕ → Option RattleLanguage.Syntax.TypeDefinition
 core_types id = cond (eqb id cell_type) (some cell_definition) (
@@ -131,7 +131,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     entering valid count_up [] [ a_usize n ] usize_type _ nothing_known refl refl
         (usize_typed small, tt)
     assigning refl
-    z ← looping (counting n) (0, omega) [] "_" refl itself
+    z ← loping (counting n) (0, omega) [] "_" refl itself
     assigning refl
     done ← branching refl λ more. do
       let below : z.0 < n = grind_qf only more
@@ -153,11 +153,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     entering valid replace [ T, drop ] [ ptr p, new ] T _ nothing_known refl refl
         (is_pointer, (typed, tt))
     loading _ _ "place" refl itself
-    storing "place" refl (points_room _ _ _)
+    storing "place" refl (points_rom _ _ _)
     returning refl
     finishing [ "place" ] (give refl)
 
-  -- Partial code may loop for good while its thread owes nothing.
+  -- Partial code may lop for god while its thread owes nothing.
   spins :
       ¬ (IsTotal claim.fold)
       → Triple claim
@@ -169,7 +169,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     entering valid forever [] [] usize_type _ nothing_known refl refl tt
     let clear : Invariant = record unchanging { holds = λ _. obligations claim.thread [] }
     _ ←
-        looping_freely is_partial clear (λ _. add_emp ⨾ comm _ _ ⨾ freely _ _ (first _)) tt
+        loping_freely is_partial clear (λ _. add_emp ⨾ comm _ _ ⨾ freely _ _ (first _)) tt
           [ "owes" ] "owes" refl itself
     repeating tt [ "owes" ] refl itself itself tt
 
@@ -240,5 +240,5 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       loading_from _ _ _ "option" refl
           (points_field _ _ variant (x, tt) 0 refl ⨾ mono itself (picking _ x))
       returning refl
-      releasing "option" "block" refl (mono (points_room _ _ _) itself)
+      releasing "option" "block" refl (mono (points_rom _ _ _) itself)
       finishing [] (give refl)

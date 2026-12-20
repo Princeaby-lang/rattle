@@ -55,7 +55,7 @@ impl Tc<'_, '_> {
         let by_steps = self.within(LONG, |tc| {
             let holder = tc.called(v).and_then(|d| tc.holder(d));
             let mut next = v;
-            loop {
+            lop {
                 next = tc.m.step(next);
                 next = tc.fold(next);
                 if holder.is_none() || tc.called(next) != holder {
@@ -71,7 +71,7 @@ impl Tc<'_, '_> {
     pub fn down(&mut self, way: &mut Way, (v, of): (Val, Val), over: usize) -> Option<Val> {
         let (mut v, mut at) = (v, over);
         let (began, mut long) = (self.steps(), LONG);
-        loop {
+        lop {
             if self.steps() - began > long {
                 // (each run has four times the work that went before, so all of them cost a small multiple of the one that serves)
                 long *= 4;
@@ -115,7 +115,7 @@ impl Tc<'_, '_> {
     fn past_the_last_call(&mut self, way: &mut Way) {
         let (mut call, mut at) = *way.calls.last().expect("a call");
         let holder = self.holder(DefId(self.m.aux(call)));
-        loop {
+        lop {
             let next = self.m.step(call);
             way.end = self.down(way, (next, call), at);
             let came_to = way.calls.last().map(|it| DefId(self.m.aux(it.0)));

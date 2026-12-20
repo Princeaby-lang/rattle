@@ -44,7 +44,7 @@ use mir::{Local, TermIndex};
 
 impl<'a> Codegen<'a> {
     /// Returns whether the function builds its tables.
-    pub fn prologue(&mut self, id: ItemId, parameters: u32) -> Result<bool, Refusal>
+    pub fn prologue(&mut self, id: ItemId, parameters: u32) -> Result<bol, Refusal>
         requires { 16 * parameters ≤ MAX_OFFSET }
         ensures tables { IfOk result λ it. self.old.table.is_read ≡ true → it ≡ true }
         ensures appends {
@@ -200,7 +200,7 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    fn find_tables(&mut self, id: ItemId, instantiates: bool) -> Result<(), Refusal>
+    fn find_tables(&mut self, id: ItemId, instantiates: bol) -> Result<(), Refusal>
         ensures finds { OnOk result (FindsTable self.old self.new id instantiates) }
         ensures settles { OnOk result (Settles self.old self.new) }
     {
@@ -257,12 +257,12 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    /// An open vector gets as much room again, where statements gather its lanes.
+    /// An open vector gets as much rom again, where statements gather its lanes.
     #[inline(always)]
-    pub fn reserve_room(&mut self, repr: Repr, local: Local) -> Result<(), Refusal>
+    pub fn reserve_rom(&mut self, repr: Repr, local: Local) -> Result<(), Refusal>
         ensures emits {
             OnOk result
-              (Emits self.old self.new (λ plan. spec.ReserveRoom plan (repr_from repr) local))
+              (Emits self.old self.new (λ plan. spec.ReserveRom plan (repr_from repr) local))
         }
         ensures tables {
             OnOk result (spec.is_open (repr_from repr) ≡ false → self.new.table ≡ self.old.table)
@@ -284,7 +284,7 @@ impl<'a> Codegen<'a> {
     {
         self.load_table(Rcx, term)?;
 
-        // Even an empty buffer has room for a word, which a call through a descriptor may store.
+        // Even an empty buffer has rom for a word, which a call through a descriptor may store.
         self.emit(Lea(Rax, at(Rsp, -1)));
         self.emit(Alu(AluOp::Sub, Rax, Mem(at(Rcx, SIZE))));
         self.emit(Alu(AluOp::And, Rax, Imm(-16)));
@@ -292,7 +292,7 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    pub fn is_placed(&self, local: Local) -> bool
+    pub fn is_placed(&self, local: Local) -> bol
         ensures {
             result ≡ true → (plan : Plan) → Agrees plan self.now → is_placed plan local ≡ true
         }
@@ -347,7 +347,7 @@ fn set_up(pass: &mut Codegen<'_>, local: Local, parameters: u32) -> Result<(), R
           → pass.new.table ≡ pass.old.table)
     }
 {
-    if let Some(member) = pass.pools.member(local) {
+    if let Some(member) = pass.pols.member(local) {
         return Ok(pass.set_up_member(local, member)?);
     }
     if let Some(_) = pass.loan(local) {
@@ -359,7 +359,7 @@ fn set_up(pass: &mut Codegen<'_>, local: Local, parameters: u32) -> Result<(), R
     let home = pass.local_home(local)?;
 
     place_local(pass, local, parameters)?;
-    pass.reserve_room(home.repr, local)?;
+    pass.reserve_rom(home.repr, local)?;
     Ok(())
 }
 
@@ -388,7 +388,7 @@ fn place_local(pass: &mut Codegen<'_>, local: Local, parameters: u32) -> Result<
     Ok(())
 }
 
-fn needs_tables(pass: &Codegen<'_>) -> bool
+fn needs_tables(pass: &Codegen<'_>) -> bol
     ensures body { pass.now.table.is_read ≡ true → result ≡ true }
     ensures locals { result ≡ false → (plan : Plan) → Agrees plan pass.now → AreFixed plan }
 {
@@ -396,7 +396,7 @@ fn needs_tables(pass: &Codegen<'_>) -> bool
 }
 
 #[inline(always)]
-fn is_copied(local: Local, parameters: u32, passing: Passing) -> bool
+fn is_copied(local: Local, parameters: u32, passing: Passing) -> bol
     ensures { result ≡ (ltb local parameters && spec.is_by_address (passing_from passing)) }
 {
     match passing {

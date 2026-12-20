@@ -12,8 +12,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  false true : Bool
+data Bol : Type 0 where
+  false true : Bol
 
 data Vec (A : Type 0) : ℕ → Type 0 where
   nil : Vec A zero
@@ -42,13 +42,13 @@ fn told(c: &Checked, name: &str) -> (String, Value) {
 /// A mismatch's two types are listed in the order in which the sentence has them, each as the sentence spells it.
 #[test]
 fn the_terms_of_a_sentence_are_listed_in_its_order_and_in_its_words() {
-    let c = check("f : (n : ℕ) → Vec Bool n → Vec ℕ (suc n)\nf n v = v\n");
+    let c = check("f : (n : ℕ) → Vec Bol n → Vec ℕ (suc n)\nf n v = v\n");
     let (words, o) = told(&c, "f");
     assert_eq!(
         o["terms"],
         json!([
             {"text": "Vec ℕ (suc n)", "in": "finding"},
-            {"text": "Vec Bool n", "in": "finding"},
+            {"text": "Vec Bol n", "in": "finding"},
         ]),
         "{words}"
     );
@@ -59,7 +59,7 @@ fn the_terms_of_a_sentence_are_listed_in_its_order_and_in_its_words() {
     }
 }
 
-/// Where the clause in front of a refusal quotes what its two sides compute to whole, those two are listed too, before the sentence's own, and the words are as
+/// Where the clause in front of a refusal quotes what its two sides compute to whole, those two are listed to, before the sentence's own, and the words are as
 /// they were.
 #[test]
 fn what_the_two_sides_compute_to_is_listed_where_it_is_quoted_whole() {
@@ -208,8 +208,8 @@ fn in_a_compiled_case_a_computed_side_tells_of_the_field_that_the_clause_leaves_
 #[test]
 fn a_variable_that_only_a_faces_type_or_a_recursions_data_show_is_not_in_scope() {
     let c = check(
-        "data S : Type 0 where\n  base : S\n  loop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
-         f : {T : Type 0} → T → T → S → T\nf x y base = x\nf x y (loop i) = y\n\n\
+        "data S : Type 0 where\n  base : S\n  lop : (i : 𝕀) → S [ i = 0 ↦ base | i = 1 ↦ base ]\n\n\
+         f : {T : Type 0} → T → T → S → T\nf x y base = x\nf x y (lop i) = y\n\n\
          data W : ℕ → Type 0 where\n  vnil : W zero\n  vcons : {n : ℕ} → W n → W (suc n)\n\n\
          len : {n : ℕ} → W n → ℕ\nlen vnil = zero\nlen (vcons v) = len (vcons v)\n",
     );
@@ -229,7 +229,7 @@ fn a_variable_that_only_a_faces_type_or_a_recursions_data_show_is_not_in_scope()
     assert!(listed("len", "n"), "{words}");
 }
 
-/// The kernel's words mention `y`, a binder that the kernel went under by itself. It is found in the motive, so the terms are listed beneath it too.
+/// The kernel's words mention `y`, a binder that the kernel went under by itself. It is found in the motive, so the terms are listed beneath it to.
 #[test]
 fn terms_are_listed_beneath_a_binder_that_the_kernel_went_under() {
     let c = check(
@@ -296,7 +296,7 @@ fn a_long_term_is_given_from_its_beginning_and_says_that_it_is_cut() {
 /// The terms of one error share a bound: what is past it is listed, empty, and says that it is cut. A cut falls between two characters.
 #[test]
 fn the_terms_of_one_error_share_a_bound() {
-    let c = check("f : (n : ℕ) → Vec Bool n → Vec ℕ (suc n)\nf n v = v\n");
+    let c = check("f : (n : ℕ) → Vec Bol n → Vec ℕ (suc n)\nf n v = v\n");
     let d = c.decls.iter().find(|d| d.name == "f").expect("f");
     let message = &d.errors.first().expect("an error").message;
     // ("Vec ℕ" is seven bytes, of which ℕ has three)
@@ -316,7 +316,7 @@ fn the_terms_of_one_error_share_a_bound() {
     );
 }
 
-/// A term that the printer itself cut says so too, though it is under the cap. (A boundary's two values are printed up to 4 KiB.)
+/// A term that the printer itself cut says so to, though it is under the cap. (A boundary's two values are printed up to 4 KiB.)
 #[test]
 fn a_term_that_the_printer_cut_says_so() {
     let deep = format!("{}zero{}", "s (".repeat(1200), ")".repeat(1200));
@@ -362,7 +362,7 @@ fn texts_in_the_order_of(words: &str, o: &Value) -> Vec<String> {
 fn a_comparison_that_waited_lists_its_two_sides() {
     let c = check(
         "App : {A : Type 0} (F : A → Type 0) (a : A) → F a → ((x : A) → F x) → Type 0\nApp F a x y = ℕ\n\n\
-         late : (n : ℕ) (u : Vec Bool n) (v : (x : ℕ) → ℕ) → Type 0\nlate n u v = App _ (suc n) u v\n",
+         late : (n : ℕ) (u : Vec Bol n) (v : (x : ℕ) → ℕ) → Type 0\nlate n u v = App _ (suc n) u v\n",
     );
     let (words, o) = told(&c, "late");
     assert!(
@@ -371,16 +371,16 @@ fn a_comparison_that_waited_lists_its_two_sides() {
     );
     let mut texts = texts_in_the_order_of(&words, &o);
     texts.sort();
-    assert_eq!(texts, ["Vec Bool n", "ℕ"], "{words}");
+    assert_eq!(texts, ["Vec Bol n", "ℕ"], "{words}");
 }
 
 /// So does a boundary that was decided late: the face, the value that was found on it, and the one that the type requires there.
 #[test]
 fn a_boundary_that_was_decided_late_lists_its_face_and_its_two_values() {
     let c = check(
-        "abbrev not : Bool → Bool\nnot true = false\nnot false = true\n\n\
-         abbrev K : {c : Bool} → ((i : 𝕀) → Bool [ i = 0 ↦ not c | i = 1 ↦ not c ]) → Id {0} Bool c false → Bool\nK p e = true\n\n\
-         abbrev lw : Bool\nlw = K (λ i. false) refl\n",
+        "abbrev not : Bol → Bol\nnot true = false\nnot false = true\n\n\
+         abbrev K : {c : Bol} → ((i : 𝕀) → Bol [ i = 0 ↦ not c | i = 1 ↦ not c ]) → Id {0} Bol c false → Bol\nK p e = true\n\n\
+         abbrev lw : Bol\nlw = K (λ i. false) refl\n",
     );
     let (words, o) = told(&c, "lw");
     assert!(
@@ -397,7 +397,7 @@ fn a_boundary_that_was_decided_late_lists_its_face_and_its_two_values() {
 /// A boundary that is refused at once lists the same three.
 #[test]
 fn a_boundary_that_is_refused_at_once_lists_its_face_and_its_two_values() {
-    let c = check("p : (i : 𝕀) → Bool [ i = 0 ↦ true | i = 1 ↦ true ]\np = λ i. false\n");
+    let c = check("p : (i : 𝕀) → Bol [ i = 0 ↦ true | i = 1 ↦ true ]\np = λ i. false\n");
     let (words, o) = told(&c, "p");
     assert!(
         words.contains("on the face") && !words.contains("decided only once"),
@@ -525,7 +525,7 @@ fn a_term_that_misses_its_subtypes_boundary_lists_its_face_and_its_two_values() 
 /// the advice. Each says that it is a formula.
 #[test]
 fn faces_that_do_not_cover_list_the_formula_and_the_branch_that_is_bare() {
-    let c = check("half : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → Bool\nhalf i = [ i = 0 ↦ true ]\n");
+    let c = check("half : (i : 𝕀) → [ i = 0 ∨ i = 1 ] → Bol\nhalf i = [ i = 0 ↦ true ]\n");
     let (words, o) = told(&c, "half");
     assert!(words.contains("these faces do not cover"), "{words}");
     assert_eq!(
@@ -581,7 +581,7 @@ fn a_vin_whose_premise_fails_lists_the_equation_on_its_dimension() {
 }
 
 /// A path constructor that stands unapplied where a path is wanted is η-expanded, and no text binds the dimension of which its refusal speaks. The refusal says so, and each listed
-/// term, the face too, has the binder: `λ (i : 𝕀). …` can be pasted at the place where `i = 0` names nothing.
+/// term, the face to, has the binder: `λ (i : 𝕀). …` can be pasted at the place where `i = 0` names nothing.
 #[test]
 fn a_refusal_of_an_eta_expanded_path_constructor_says_beneath_which_dimension_it_stands() {
     let c = check(
@@ -721,7 +721,7 @@ fn a_pair_that_waited_beneath_a_binder_of_conversions_own_says_so() {
         "{words}: {listed:?}"
     );
     // Nothing is said where conversion went under no binder. Beside the global `x`, which one side alone shows, both prints give the binder another name, and it is said.
-    // It is said too where a side is cut before it shows the binder.
+    // It is said to where a side is cut before it shows the binder.
     const PRE: &str = "abbrev plus : ℕ → ℕ → ℕ\nplus zero k = k\nplus (suc j) k = suc (plus j k)\n\n\
          data Box (f : ℕ → ℕ) : Type 0 where\n  box : Box f\n\n";
     let long = format!("{}y{}", "far (".repeat(1200), ")".repeat(1200));
@@ -732,8 +732,8 @@ fn a_pair_that_waited_beneath_a_binder_of_conversions_own_says_so() {
     );
     for (text, binder) in [
         (
-            "take : {c : ℕ} → Vec Bool (plus c zero) → Id ℕ c (suc zero) → ℕ\ntake b e = zero\n\n\
-             t : Vec Bool zero → ℕ\nt b = take b refl\n",
+            "take : {c : ℕ} → Vec Bol (plus c zero) → Id ℕ c (suc zero) → ℕ\ntake b e = zero\n\n\
+             t : Vec Bol zero → ℕ\nt b = take b refl\n",
             None,
         ),
         (
@@ -749,7 +749,7 @@ fn a_pair_that_waited_beneath_a_binder_of_conversions_own_says_so() {
             Some("x4"),
         ),
         (&*cut, Some("x")),
-        // (the solver's reason names it so too)
+        // (the solver's reason names it so to)
         (
             "x : ℕ\nx = zero\n\n\
              take : {c : ℕ} → (d : ℕ) → Box (λ y. plus c d) → Id ℕ c zero → ℕ\ntake d b e = zero\n\n\
@@ -848,7 +848,7 @@ fn a_pair_that_waited_names_its_variables_as_the_text_at_its_place_does() {
     // (the field that `_` passes over has the name that its declaration gives it, which is none of the text's here)
     assert!(listed.contains(&"Vc ℕ n".to_string()), "{words}");
     assert!(words.contains("`n` is not in scope here"), "{words}");
-    // a variable that no text can write gives way to an item of its name too, which is what the name means there
+    // a variable that no text can write gives way to an item of its name to, which is what the name means there
     let (words, listed) =
         late("n : ℕ\nn = zero\n\nt : DQ → ((y : ℕ) → ℕ) → ℕ\nt (dq _ v) g = App _ zero v g\n");
     given_way(&words, &listed, "n");
@@ -865,7 +865,7 @@ fn a_pair_that_waited_names_its_variables_as_the_text_at_its_place_does() {
     assert!(!words.contains("not in scope"), "{words}");
 }
 
-/// More of the same. The printer gives the declaration's level parameters their names first, so a variable that no text can write is kept off those too. And a function that is
+/// More of the same. The printer gives the declaration's level parameters their names first, so a variable that no text can write is kept off those to. And a function that is
 /// being defined is a variable of the context where its clause is read: no binder of the text stands for it, and the text writes it by its own name.
 #[test]
 fn a_pair_that_waited_keeps_off_the_levels_names_and_writes_the_function_in_hand_by_its_name() {
@@ -949,14 +949,14 @@ fn a_tube_that_does_not_start_at_the_cap_names_its_binder() {
     );
     // A comparison that waited names its variables as the text at its place does: a tube's binder `i` keeps its name in the tube's body, where it hides the outer `i`, and a
     // binder `x` keeps its name beside an unnamed variable, which is printed `x'`.
-    const K: &str = "K : Bool → (c : Bool) → Id Bool c true → Bool\nK x c e = x\n\n";
+    const K: &str = "K : Bol → (c : Bol) → Id Bol c true → Bol\nK x c e = x\n\n";
     for (outer, binder, at) in [
         ("b", "j", "j = 0"),
         ("b", "i", "i = 0"),
         ("_", "x", "x = 0"),
     ] {
         let c = check(&format!(
-            "{K}hw : Bool → 𝕀 → Bool\nhw = λ {outer} i. let c : Bool = _ in K (hcom 0 1 c [ i = 0 ↦ {binder}. false | i = 1 ↦ {binder}. false ]) c refl\n"
+            "{K}hw : Bol → 𝕀 → Bol\nhw = λ {outer} i. let c : Bol = _ in K (hcom 0 1 c [ i = 0 ↦ {binder}. false | i = 1 ↦ {binder}. false ]) c refl\n"
         ));
         let (words, _) = told(&c, "hw");
         assert!(
@@ -992,21 +992,21 @@ fn a_boundarys_refusal_lists_its_terms_under_any_limit() {
     }
 }
 
-/// The other wordings of that refusal: each lists the formula that is to be covered wherever it quotes it, in the sketch of the expected type and in the advice too. A cofibration that
+/// The other wordings of that refusal: each lists the formula that is to be covered wherever it quotes it, in the sketch of the expected type and in the advice to. A cofibration that
 /// is a bare variable is listed without the mark.
 #[test]
 fn each_wording_of_faces_that_do_not_cover_lists_its_formulas() {
     for (signature, system, listed, marked) in [
         // nothing covers it
         (
-            "(i j : 𝕀) → [ j = 0 ] → Bool",
+            "(i j : 𝕀) → [ j = 0 ] → Bol",
             "[ i = 0 ↦ true ]",
             vec!["j = 0", "j = 0"],
             true,
         ),
         // two branches are bare: the advice says "each"
         (
-            "(i j : 𝕀) → [ i = 0 ∨ i = 1 ∨ j = 0 ] → Bool",
+            "(i j : 𝕀) → [ i = 0 ∨ i = 1 ∨ j = 0 ] → Bol",
             "[ i = 0 ↦ true ]",
             vec![
                 "i = 0 ∨ (i = 1 ∨ j = 0)",
@@ -1018,14 +1018,14 @@ fn each_wording_of_faces_that_do_not_cover_lists_its_formulas() {
         ),
         // the empty system
         (
-            "(i j : 𝕀) → [ i = 0 ] → Bool",
+            "(i j : 𝕀) → [ i = 0 ] → Bol",
             "[ ]",
             vec!["i = 0", "i = 0", "i = 0"],
             true,
         ),
         // a variable
         (
-            "(i j : 𝕀) (φ : 𝔽) → [ φ ] → Bool",
+            "(i j : 𝕀) (φ : 𝔽) → [ φ ] → Bol",
             "[ i = 0 ↦ true ]",
             vec!["φ", "φ"],
             false,
@@ -1049,10 +1049,10 @@ fn each_wording_of_faces_that_do_not_cover_lists_its_formulas() {
     }
     // (where the formula already holds)
     for (signature, system) in [
-        ("[ φ ] → ([ φ ] → Bool)", "[ φ ↦ [ ] ]"),
-        ("[ φ ] → ([ φ ] → Bool)", "[ φ ↦ [ i = 0 ↦ true ] ]"),
+        ("[ φ ] → ([ φ ] → Bol)", "[ φ ↦ [ ] ]"),
+        ("[ φ ] → ([ φ ] → Bol)", "[ φ ↦ [ i = 0 ↦ true ] ]"),
         (
-            "[ φ ∨ i = 1 ] → ([ φ ∨ i = 1 ] → Bool)",
+            "[ φ ∨ i = 1 ] → ([ φ ∨ i = 1 ] → Bol)",
             "[ φ ∨ i = 1 ↦ [ j = 0 ↦ true ] ]",
         ),
     ] {
@@ -1119,7 +1119,7 @@ fn what_a_nested_action_gave_is_shown_by_a_name_that_no_text_binds() {
             "x' : ℕ  (not in scope: what `(← get zero)` gave; to name it, write `x' ← get zero` as a statement before the one that holds the action (the actions to its left first), and `x'` in the action's place)"
         ]
     );
-    // a goal of a later statement has it too, so the advice says before which statement
+    // a goal of a later statement has it to, so the advice says before which statement
     assert_eq!(
         context("later"),
         [
@@ -1315,14 +1315,14 @@ fn a_term_of_long_names_is_copied_no_further_than_it_is_shown() {
 #[test]
 fn a_pattern_of_the_wrong_type_lists_the_arguments_type() {
     let c = check(
-        "con : (n : ℕ) → Vec Bool n → ℕ\ncon n true = zero\n\n\
-         tuple : (n : ℕ) → Vec Bool n → ℕ\ntuple n (a , b) = zero\n\n\
-         arity : (n : ℕ) → (Vec Bool n × ℕ) → ℕ\narity n (a , b , c) = zero\n",
+        "con : (n : ℕ) → Vec Bol n → ℕ\ncon n true = zero\n\n\
+         tuple : (n : ℕ) → Vec Bol n → ℕ\ntuple n (a , b) = zero\n\n\
+         arity : (n : ℕ) → (Vec Bol n × ℕ) → ℕ\narity n (a , b , c) = zero\n",
     );
     for (name, ty) in [
-        ("con", "Vec Bool n"),
-        ("tuple", "Vec Bool n"),
-        ("arity", "Vec Bool n × ℕ"),
+        ("con", "Vec Bol n"),
+        ("tuple", "Vec Bol n"),
+        ("arity", "Vec Bol n × ℕ"),
     ] {
         let (words, o) = told(&c, name);
         assert_eq!(texts_in_the_order_of(&words, &o), [ty], "{words}");
@@ -1340,7 +1340,7 @@ fn a_clipped_part_is_spelled_up_to_its_bound() {
     assert_eq!(clipped("abcd", 3), "abc…");
     assert_eq!(clipped("aℕd", 3), "a…");
     // (words can stand where a term is not shown: they are cut as the term's print would be)
-    let not_shown = crate::message::words("(not shown: too long)").clipped(10);
+    let not_shown = crate::message::words("(not shown: to long)").clipped(10);
     assert_eq!(&*not_shown.print(), "(not shown…");
 }
 
@@ -1427,7 +1427,7 @@ fn an_import_that_is_advised_is_data() {
     terms_json(&mut o, &e.message);
     assert!(
         e.words()
-            .ends_with("choose another name (`use lib.Other as …`)"),
+            .ends_with("chose another name (`use lib.Other as …`)"),
         "{}",
         e.words()
     );

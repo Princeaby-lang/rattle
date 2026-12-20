@@ -46,7 +46,7 @@ from mathlib.Data.EReal.Basic use
 from mathlib.Data.EReal.Operations use
     EReal-has_distrib_neg, EReal-has_neg, EReal-involutive_neg, EReal-sub_neg_zero_monoid
 from mathlib.Instances.Parts.Ring use
-    basics, boolean_algebras, cancel_orders, class_codes, extended_reals, fields, monoid_homs,
+    basics, bolean_algebras, cancel_orders, class_codes, extended_reals, fields, monoid_homs,
     ordered_rings, real_field
 use mathlib.Order.Hom.Basic.OrderHom
 use mathlib.Order.Interval.Set.Defs.Set
@@ -165,7 +165,7 @@ mod WithBot where
   unfoldable pub from mathlib.Order.TypeTags.WithBot use some
   unfoldable pub from mathlib.Order.WithBot.WithBot use decidable_lt-cast_coe
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use
       abs-neg, mul_comm, inv-neg, inv-inv, mul-inv, inv-StrictAntiOn, div_self
   pub from mathlib.Algebra.Order.Ring.Abs use abs-mul
@@ -235,20 +235,20 @@ pub mod EReal where
   unfolding abs neg WithBot.some
   abs-neg x =
       rec {motive = λ z. abs (- z) ≡ abs z} refl
-        (λ r. rw (← coe-neg r, abs_def, abs_def, Root.abs-neg r)) refl x
+        (λ r. rw (← coe-neg r, abs_def, abs_def, Rot.abs-neg r)) refl x
 
   pub abs-mul : (x y : EReal) → abs (x * y) ≡ abs x * abs y
   unfolding abs mul EnnReal Real.to_ereal WithBot.some WithTop.some
   abs-mul x y =
       induction₂_symm_neg {P = λ x y. abs (x * y) ≡ abs x * abs y}
-        (λ x y h. rw (Root.mul_comm (abs y) (abs x), mul_comm) h)
+        (λ x y h. rw (Rot.mul_comm (abs y) (abs x), mul_comm) h)
         (λ x y h. rw (neg-mul x y, abs-neg (x * y), abs-neg) h) refl
         (λ x h. rw (top-mul-coe_of_pos h,
           EnnReal.top-mul (simp (abs-eq-zero_iff, coe-eq-zero) (ne_of_gt h))))
         (let e : ⊤ {α = EReal} * 𝟘 ≡ _ = mul-zero ⊤ in
           let e' : abs 𝟘 ≡ _ = abs-zero in
           let e'' : abs ⊤ * 𝟘 ≡ _ = mul-zero (abs ⊤) in simp (e, e', e''))
-        (λ x y. ap EnnReal.of_real (Root.abs-mul x y) ∙ EnnReal.of_real-mul (abs_nonneg x)) x y
+        (λ x y. ap EnnReal.of_real (Rot.abs-mul x y) ∙ EnnReal.of_real-mul (abs_nonneg x)) x y
 
   -- ### Sign
 
@@ -289,22 +289,22 @@ pub mod EReal where
   unfolding DFunLike.coe mul Real.to_ereal SignType.sign WithBot.some WithTop.some
   sign-mul x y =
       induction₂_symm_neg {P = λ x y. SignType.sign· (x * y) ≡ SignType.sign· x * SignType.sign· y}
-        (λ x y h. rw (Root.mul_comm (SignType.sign· y) (SignType.sign· x), mul_comm) h)
+        (λ x y h. rw (Rot.mul_comm (SignType.sign· y) (SignType.sign· x), mul_comm) h)
         (λ x y h. rw (neg-mul x y, sign-neg (x * y), sign-neg, h, neg-mul {α = SignType} _)) refl
         (λ _ h. rw (top-mul-coe_of_pos h, sign-pos (coe-pos.1 h)))
         (ap (SignType.sign· {α = EReal}) (mul-zero (⊤ {α = EReal}))
           ∙ sign-zero {α = EReal}
           ∙ sym (simp sign-zero))
-        (λ _ _. simp (sign-coe, Root.sign-mul {α = ℝ} _)) x y
+        (λ _ _. simp (sign-coe, Rot.sign-mul {α = ℝ} _)) x y
 
   pub sign-mul-abs : (x : EReal) → SignType.cast (SignType.sign· x) * EnnReal.to_ereal (abs x) ≡ x
   unfolding Real.to_ereal WithBot.some WithTop.some
-  sign-mul-abs none = simp (abs-bot, coe-EnnReal-top, Root.sign-neg bot-lt-zero,
+  sign-mul-abs none = simp (abs-bot, coe-EnnReal-top, Rot.sign-neg bot-lt-zero,
       SignType.coe-neg-one, neg-mul {α = EReal} _, one-mul {M = EReal} _, neg-top)
   sign-mul-abs (some none) =
       simp (abs-top, coe-EnnReal-top, sign-pos zero-lt-top, SignType.coe-one, one-mul {M = EReal} _)
   sign-mul-abs (some (some x')) =
-      let e : SignType.cast (SignType.sign· x') * ∣ x' ∣ ≡ _ = Root.sign-mul-abs x' in
+      let e : SignType.cast (SignType.sign· x') * ∣ x' ∣ ≡ _ = Rot.sign-mul-abs x' in
       rw (sign-coe, coe-abs, ← coe-coe-sign, ← coe-mul, e)
 
   pub abs-mul-sign : (x : EReal) → EnnReal.to_ereal (abs x) * SignType.cast (SignType.sign· x) ≡ x
@@ -325,7 +325,7 @@ pub mod EReal where
   le_iff_sign {x} {y} =
       let sign_y = ⟦ SignType.sign {α = EReal} ⟧ y in
       (λ h.
-          Root.Or.imp_right
+          Rot.Or.imp_right
             (λ hs.
               (elim sign_y
                   as (λ t.
@@ -423,9 +423,9 @@ pub mod EReal where
             sign-mul x b ∙ ap (◌* SignType.sign· b) (sign-pos x₀) ∙ one-mul _ in
           le_iff_sign.1 (
             rw (ea, eb, abs-mul x a, abs-mul x b)
-              (Root.Or.imp_right
+              (Rot.Or.imp_right
                 (∨_imp (And.imp_right (And.imp_right λ x'. mul-le-mul_right x' (abs x))) (
-                  Root.Or.imp_right (And.imp_right
+                  Rot.Or.imp_right (And.imp_right
                     (And.imp_right λ x'. mul-le-mul_right x' (abs x)))))
                 (le_iff_sign.0 h)))))
 
@@ -440,7 +440,7 @@ pub mod EReal where
 
   pub mul-le-mul_of_nonpos_right : {a b c : EReal} (h : b ≤ a) (hc : c ≤ 𝟘) → a * c ≤ b * c
   mul-le-mul_of_nonpos_right {a} {b} {c} h hc =
-      rw (Root.mul_comm a c, Root.mul_comm b c)
+      rw (Rot.mul_comm a c, Rot.mul_comm b c)
         (neg-le-neg_iff.0 (
           rw (← neg-mul c b, ← neg-mul c a)
             (mul-le-mul_of_nonneg_left h
@@ -484,7 +484,7 @@ pub mod EReal where
 
   -- ### Inverse
 
-  -- Multiplicative inverse of an `EReal`. We choose `𝟘 ⁻¹ ≡ 𝟘` to guarantee several good
+  -- Multiplicative inverse of an `EReal`. We chose `𝟘 ⁻¹ ≡ 𝟘` to guarantee several god
   -- properties, for instance `(a * b) ⁻¹ ≡ a ⁻¹ * b ⁻¹`.
   unfoldable pub inv : EReal → EReal
   unfolding EReal WithBot WithTop
@@ -537,24 +537,24 @@ pub mod EReal where
   pub inv-neg : (a : EReal) → (- a) ⁻¹ ≡ - a ⁻¹
   inv-neg a =
       rec {motive = λ a. (- a) ⁻¹ ≡ - a ⁻¹} (rw (neg-bot, inv-top, inv-bot, neg-zero))
-        (λ r. rw (← coe-neg r, ← coe-inv (- r), ← coe-inv r, ← coe-neg (r ⁻¹), Root.inv-neg))
+        (λ r. rw (← coe-neg r, ← coe-inv (- r), ← coe-inv r, ← coe-neg (r ⁻¹), Rot.inv-neg))
         (rw (neg-top, inv-bot, inv-top, neg-zero)) a
 
   pub inv-inv : {a : EReal} (h : a ≢ ⊥ₒ) (h' : a ≢ ⊤) → a ⁻¹ ⁻¹ ≡ a
-  inv-inv {a} h h' = rw (← coe-to_real h' h, ← coe-inv, ← coe-inv, Root.inv-inv (to_real a))
+  inv-inv {a} h h' = rw (← coe-to_real h' h, ← coe-inv, ← coe-inv, Rot.inv-inv (to_real a))
 
   pub mul-inv : (a b : EReal) → (a * b) ⁻¹ ≡ a ⁻¹ * b ⁻¹
   unfolding EReal inv mul WithBot.some
   mul-inv a b =
       induction₂_symm {P = λ a b. (a * b) ⁻¹ ≡ a ⁻¹ * b ⁻¹}
-        (λ a b h. rw (Root.mul_comm b a, Root.mul_comm (b ⁻¹) (a ⁻¹)) h)
+        (λ a b h. rw (Rot.mul_comm b a, Rot.mul_comm (b ⁻¹) (a ⁻¹)) h)
         (simp (mul-zero {M₀ = EReal} _))
         (λ x x_pos. rw (top-mul_of_pos (coe-pos.1 x_pos), zero-mul ((Real.to_ereal x) ⁻¹)))
         (simp (mul-zero {M₀ = EReal} _, inv-zero))
         (λ x x_neg. rw (top-mul_of_neg (coe-neg'.1 x_neg), zero-mul ((Real.to_ereal x) ⁻¹)))
         (simp (mul-zero {M₀ = EReal} _))
         (λ x x_pos. rw (mul-bot_of_pos (coe-pos.1 x_pos), mul-zero ((Real.to_ereal x) ⁻¹)))
-        (λ x y. rw (← coe-mul, ← coe-inv (x * y), Root.mul-inv x y, coe-mul, coe-inv x, coe-inv))
+        (λ x y. rw (← coe-mul, ← coe-inv (x * y), Rot.mul-inv x y, coe-mul, coe-inv x, coe-inv))
         (simp (zero-mul (⊥ₒ {α = EReal}), inv-zero, mul-zero {M₀ = EReal} _))
         (λ x x_neg. rw (mul-bot_of_neg (coe-neg'.1 x_neg), mul-zero ((Real.to_ereal x) ⁻¹)))
         (simp (mul-zero {M₀ = EReal} _)) a b
@@ -567,10 +567,10 @@ pub mod EReal where
       Real.to_nn_real SignType.cast WithBot.some WithTop.some
   sign-mul-inv-abs a =
       rec {motive = λ a. SignType.cast (SignType.sign· a) * (EnnReal.to_ereal (abs a)) ⁻¹ ≡ a ⁻¹}
-        (simp (Root.sign-neg bot-lt-zero, mul-zero {M₀ = EReal} _))
+        (simp (Rot.sign-neg bot-lt-zero, mul-zero {M₀ = EReal} _))
         (λ a.
           or_elim (lt_trichotomy a 𝟘)
-            (λ a_neg. rw (sign-coe a, Root.sign-neg a_neg,
+            (λ a_neg. rw (sign-coe a, Rot.sign-neg a_neg,
               neg-one-mul {α = EReal} ((EnnReal.to_ereal (abs (Real.to_ereal a))) ⁻¹),
               ← inv-neg (EnnReal.to_ereal (abs (Real.to_ereal a))), max-eq_left (abs_nonneg a),
               ← coe-neg (∣ a ∣), abs_of_neg {α = ℝ} a_neg, neg-neg {G = ℝ} a))
@@ -611,7 +611,7 @@ pub mod EReal where
           or_elim (lt_trichotomy r 𝟘)
             (λ hr.
               let s : SignType.cast {α = EReal} (SignType.sign· (Real.to_ereal r)) ≡ - 𝟙 =
-                rw (sign-coe r, Root.sign-neg hr, SignType.coe-neg-one) in
+                rw (sign-coe r, Rot.sign-neg hr, SignType.coe-neg-one) in
               let m : EnnReal.to_ereal (abs (Real.to_ereal r) ⁻¹) ≡ Real.to_ereal (∣ r ∣ ⁻¹) =
                 rw (abs_def, ← EnnReal.of_real-inv_of_pos (abs-pos_of_neg hr), coe_ennreal_of_real,
                   max-eq_left (inv_nonneg.1 (abs_nonneg r))) in
@@ -619,7 +619,7 @@ pub mod EReal where
               ∙ neg-one-mul _
               ∙ sym (coe-neg _)
               ∙ ap Real.to_ereal
-                  (ap (λ t. - t ⁻¹) (abs_of_neg hr) ∙ ap (λ t. - t) Root.inv-neg ∙ neg-neg _)
+                  (ap (λ t. - t ⁻¹) (abs_of_neg hr) ∙ ap (λ t. - t) Rot.inv-neg ∙ neg-neg _)
               ∙ coe-inv r)
             λ h.
               or_elim h
@@ -706,7 +706,7 @@ pub mod EReal where
       fin x y ha hb hab =
           rw (← coe-inv y, ← coe-inv x)
             (coe-lt-coe_iff.1 (
-              StrictAntiOn.unfold Root.inv-StrictAntiOn x (Set.mem-Ioi.1 (coe-pos.0 ha)) y
+              StrictAntiOn.unfold Rot.inv-StrictAntiOn x (Set.mem-Ioi.1 (coe-pos.0 ha)) y
                 (Set.mem-Ioi.1 (coe-pos.0 hb)) (coe-lt-coe_iff.0 hab)))
 
       go : (a b : EReal) → 𝟘 < a → 𝟘 < b → a < b → b ⁻¹ < a ⁻¹
@@ -809,29 +809,29 @@ pub mod EReal where
   div_self {a} h₁ h₂ h₃ =
       let e = coe-to_real h₂ h₁ in
       let n : to_real a ≢ 𝟘 = coe-ne-zero.0 (rw e h₃) in
-      rw (← e, ← coe-div, Root.div_self n, coe-one)
+      rw (← e, ← coe-div, Rot.div_self n, coe-one)
 
   pub mul-div : (a b c : EReal) → a * (b / c) ≡ a * b / c
   mul-div a b c = rw (div-eq-mul-inv, div-eq-mul-inv, mul_assoc)
 
   mod _ (a b c : EReal) where
     pub mul-div_right : a / b * c ≡ a * c / b
-    mul-div_right = rw (Root.mul_comm (a / b) c, mul-div c a b, Root.mul_comm c a)
+    mul-div_right = rw (Rot.mul_comm (a / b) c, mul-div c a b, Rot.mul_comm c a)
 
     pub mul-div_left_comm : a * (b / c) ≡ b * (a / c)
-    mul-div_left_comm = rw (mul-div a b c, Root.mul_comm a b, ← mul-div b a c)
+    mul-div_left_comm = rw (mul-div a b c, Rot.mul_comm a b, ← mul-div b a c)
 
     pub div-div : a / b / c ≡ a / (b * c)
     div-div = rw (div-eq-mul-inv {G = EReal}, div-eq-mul-inv {G = EReal},
         div-eq-mul-inv {G = EReal}, mul_assoc {G = EReal} a (b ⁻¹), mul-inv b c)
 
   pub div-mul-div_comm : (a b c d : EReal) → a / b * (c / d) ≡ a * c / (b * d)
-  div-mul-div_comm a b c d = rw (← mul-div a, Root.mul_comm b d, ← div-div c,
-      ← mul-div_left_comm (c / d), Root.mul_comm (a / b))
+  div-mul-div_comm a b c d = rw (← mul-div a, Rot.mul_comm b d, ← div-div c,
+      ← mul-div_left_comm (c / d), Rot.mul_comm (a / b))
 
   pub div-mul_cancel : {a b : EReal} (h₁ : b ≢ ⊥ₒ) (h₂ : b ≢ ⊤) (h₃ : b ≢ 𝟘) → a / b * b ≡ a
   div-mul_cancel {a} {b} h₁ h₂ h₃ =
-      rw (Root.mul_comm (a / b) b, ← mul-div_left_comm a b b, div_self h₁ h₂ h₃, mul-one a)
+      rw (Rot.mul_comm (a / b) b, ← mul-div_left_comm a b b, div_self h₁ h₂ h₃, mul-one a)
 
   pub div-mul-div_cancel :
       {a b c : EReal} (hbot : b ≢ ⊥ₒ) (htop : b ≢ ⊤) (hzero : b ≢ 𝟘) → a / b * (b / c) ≡ a / c
@@ -839,7 +839,7 @@ pub mod EReal where
       rw (mul-div (a / b) b c, div-mul_cancel hbot htop hzero)
 
   pub mul-div_cancel : {a b : EReal} (h₁ : b ≢ ⊥ₒ) (h₂ : b ≢ ⊤) (h₃ : b ≢ 𝟘) → b * (a / b) ≡ a
-  mul-div_cancel {a} {b} h₁ h₂ h₃ = rw (Root.mul_comm b (a / b), div-mul_cancel h₁ h₂ h₃)
+  mul-div_cancel {a} {b} h₁ h₂ h₃ = rw (Rot.mul_comm b (a / b), div-mul_cancel h₁ h₂ h₃)
 
   pub mul-div-mul_cancel :
       {a b c : EReal} (h₁ : c ≢ ⊥ₒ) (h₂ : c ≢ ⊤) (h₃ : c ≢ 𝟘) → a * c / (b * c) ≡ a / b
@@ -849,8 +849,8 @@ pub mod EReal where
   pub div-eq_iff :
       {a b c : EReal} (hbot : b ≢ ⊥ₒ) (htop : b ≢ ⊤) (hzero : b ≢ 𝟘) → c / b ≡ a ↔ c ≡ a * b
   div-eq_iff {a} {b} {c} hbot htop hzero =
-      (λ h. rw (← mul-div_cancel {a = c} hbot htop hzero, h, Root.mul_comm a b),
-        λ h. rw (h, Root.mul_comm a b, ← mul-div b a b, mul-div_cancel hbot htop hzero))
+      (λ h. rw (← mul-div_cancel {a = c} hbot htop hzero, h, Rot.mul_comm a b),
+        λ h. rw (h, Rot.mul_comm a b, ← mul-div b a b, mul-div_cancel hbot htop hzero))
 
   -- #### Division and Order
 
@@ -879,8 +879,8 @@ pub mod EReal where
   Antitone-div_right_of_nonpos {b} h = Antitone.fold λ a a' h'.
       let z : 𝟘 ≤ - b = le-neg_of_le-neg (rw neg-zero h) in
       let k : - (a * b ⁻¹) ≤ - (a' * b ⁻¹) =
-        rw (inv-neg b, Root.mul_comm a, Root.mul_comm a', neg-mul, neg-mul, Root.mul_comm (b ⁻¹) a,
-            Root.mul_comm (b ⁻¹) a')
+        rw (inv-neg b, Rot.mul_comm a, Rot.mul_comm a', neg-mul, neg-mul, Rot.mul_comm (b ⁻¹) a,
+            Rot.mul_comm (b ⁻¹) a')
           at (div-le-div_right_of_nonneg z h') in
       neg-le-neg_iff.0 k
 
@@ -903,7 +903,7 @@ pub mod EReal where
     pub le-div_iff_mul-le : {c : EReal} (h : b > 𝟘) (h' : b ≢ ⊤) → a ≤ c / b ↔ a * b ≤ c
     le-div_iff_mul-le {c} h h' =
         let p : a * b / b ≡ a =
-          ap (◌/ b) (Root.mul_comm a b)
+          ap (◌/ b) (Rot.mul_comm a b)
           ∙ sym (mul-div b a b)
           ∙ mul-div_cancel (ne-bot_of_gt h) h' (ne_of_gt h) in
         subst (λ x. x ≤ c / b ↔ a * b ≤ c) p
@@ -926,7 +926,7 @@ pub mod EReal where
       pub lt-div_iff : a < c / b ↔ a * b < c
       lt-div_iff =
           let p : a * b / b ≡ a =
-            ap (◌/ b) (Root.mul_comm a b)
+            ap (◌/ b) (Rot.mul_comm a b)
             ∙ sym (mul-div b a b)
             ∙ mul-div_cancel (ne-bot_of_gt h) h' (ne_of_gt h) in
           subst (λ x. x < c / b ↔ a * b < c) p
@@ -938,7 +938,7 @@ pub mod EReal where
     pub div-lt_iff : {c : EReal} (h : 𝟘 < c) (h' : c ≢ ⊤) → b / c < a ↔ b < a * c
     div-lt_iff {c} h h' =
         let p : a * c / c ≡ a =
-          ap (◌/ c) (Root.mul_comm a c)
+          ap (◌/ c) (Rot.mul_comm a c)
           ∙ sym (mul-div c a c)
           ∙ mul-div_cancel (ne-bot_of_gt h) h' (ne_of_gt h) in
         subst (λ x. b / c < x ↔ b < a * c) p
@@ -968,55 +968,55 @@ pub mod EReal where
         le_of_eq_of_le (sym zero-div) (div-le-div_right_of_nonpos h' h)
 
   exists_lt-mul_left_of_nonneg : {a b c : EReal} (ha : 𝟘 ≤ a) (hc : 𝟘 ≤ c) (h : c < a * b)
-      → ∃ λ (a' : EReal). a' ∈ Set.Ioo 𝟘 a × c < a' * b
+      → ∃ λ (a' : EReal). a' ∈ Set.Io 𝟘 a × c < a' * b
   exists_lt-mul_left_of_nonneg {b} ha hc h =
       or_elim (eq-or-ne b ⊤)
         (λ e.
           or_elim (eq-or-lt_of_le ha) (λ e0. absurd (not-le_of_gt (rw (← e0, zero-mul b) at h) hc))
-            λ ha'. obtain (exists_between ha') λ a' p. ∣ (a', (Set.mem-Ioo.1 p,
+            λ ha'. obtain (exists_between ha') λ a' p. ∣ (a', (Set.mem-Io.1 p,
               rw (e, mul-top_of_pos p.0) (rw (e, mul-top_of_pos ha') at h))) ∣₁)
         λ bt.
           let b0 = pos_of_mul-pos_right (lt_of_le_of_lt hc h) ha in
           obtain (exists_between ((div-lt_iff b0 bt).1 h)) λ a' p. ∣ (a',
-            (Set.mem-Ioo.1 (lt_of_le_of_lt (div_nonneg hc (le_of_lt b0)) p.0, p.1),
+            (Set.mem-Io.1 (lt_of_le_of_lt (div_nonneg hc (le_of_lt b0)) p.0, p.1),
             (div-lt_iff b0 bt).0 p.0)) ∣₁
 
   exists_lt-mul_right_of_nonneg : {a b c : EReal} (ha : 𝟘 ≤ a) (hc : 𝟘 ≤ c) (h : c < a * b)
-      → ∃ λ (b' : EReal). b' ∈ Set.Ioo 𝟘 b × c < a * b'
+      → ∃ λ (b' : EReal). b' ∈ Set.Io 𝟘 b × c < a * b'
   exists_lt-mul_right_of_nonneg {a} {b} ha hc h =
       ∥∥₁_map
         (exists_lt-mul_left_of_nonneg (le_of_lt (pos_of_mul-pos_right (lt_of_le_of_lt hc h) ha)) hc
-          (rw (Root.mul_comm a b) at h))
-        λ (x, hx). (x, (hx.0, rw (Root.mul_comm a x) hx.1))
+          (rw (Rot.mul_comm a b) at h))
+        λ (x, hx). (x, (hx.0, rw (Rot.mul_comm a x) hx.1))
 
   exists_mul_left_lt : {a b c : EReal} (h₁ : a ≢ 𝟘 ∨₁ b ≢ ⊤) (h₂ : a ≢ ⊤ ∨₁ 𝟘 < b) (hc : a * b < c)
-      → ∃ λ (a' : EReal). a' ∈ Set.Ioo a ⊤ × a' * b < c
+      → ∃ λ (a' : EReal). a' ∈ Set.Io a ⊤ × a' * b < c
   exists_mul_left_lt {a} {b} h₁ h₂ hc =
       or_elim (eq-top-or-lt-top a)
         (λ e. absurd (not-top-lt
             (rw (e, top-mul_of_pos (or_elim h₂ (λ n. absurd (n e)) λ x. x)) at hc)))
         λ at.
           or_elim (le-or-gt b 𝟘)
-            (λ b0. obtain (exists_between at) λ a' p. ∣ (a', (Set.mem-Ioo.1 p,
+            (λ b0. obtain (exists_between at) λ a' p. ∣ (a', (Set.mem-Io.1 p,
               lt_of_le_of_lt (mul-le-mul_of_nonpos_right (le_of_lt p.0) b0) hc)) ∣₁)
             λ b0.
               or_elim (eq-top-or-lt-top b)
                 (λ e.
                   or_elim (lt_trichotomy a 𝟘)
                     (λ a0. obtain (exists_between a0) λ a' p. ∣ (a',
-                      (Set.mem-Ioo.1 (p.0, lt-top_of_lt p.1),
+                      (Set.mem-Io.1 (p.0, lt-top_of_lt p.1),
                       rw (e, mul-top_of_neg p.1) (rw (e, mul-top_of_neg a0) at hc))) ∣₁)
                     λ r.
                       or_elim r (λ a0. absurd (or_elim h₁ (λ n. n a0) λ n. n e))
                         λ a0. absurd (not-top-lt (rw (e, mul-top_of_pos a0) at hc)))
                 λ bt. obtain (exists_between ((lt-div_iff b0 (ne_of_lt bt)).1 hc)) λ a' p. ∣ (a',
-                  (Set.mem-Ioo.1 (p.0, lt-top_of_lt p.1), (lt-div_iff b0 (ne_of_lt bt)).0 p.1)) ∣₁
+                  (Set.mem-Io.1 (p.0, lt-top_of_lt p.1), (lt-div_iff b0 (ne_of_lt bt)).0 p.1)) ∣₁
 
   exists_mul_right_lt : {a b c : EReal} (h₁ : 𝟘 < a ∨₁ b ≢ ⊤) (h₂ : a ≢ ⊤ ∨₁ b ≢ 𝟘) (hc : a * b < c)
-      → ∃ λ (b' : EReal). b' ∈ Set.Ioo b ⊤ × a * b' < c
+      → ∃ λ (b' : EReal). b' ∈ Set.Io b ⊤ × a * b' < c
   exists_mul_right_lt {a} {b} h₁ h₂ hc =
-      ∥∥₁_map (exists_mul_left_lt (Or.symm h₂) (Or.symm h₁) (rw (Root.mul_comm a b) at hc))
-        λ (x, hx). (x, (hx.0, rw (Root.mul_comm a x) hx.1))
+      ∥∥₁_map (exists_mul_left_lt (Or.symm h₂) (Or.symm h₁) (rw (Rot.mul_comm a b) at hc))
+        λ (x, hx). (x, (hx.0, rw (Rot.mul_comm a x) hx.1))
 
   mod _ {a b c : EReal} where
     pub le-mul_of_forall_lt :
@@ -1025,20 +1025,20 @@ pub mod EReal where
         → c ≤ a * b
     le-mul_of_forall_lt h₁ h₂ h = le_of_forall_gt_imp_ge_of_dense λ d hd.
         obtain (exists_mul_left_lt (Or.imp ne_of_gt (λ x. x) h₁) h₂ hd) λ a' q.
-          let m = Set.mem-Ioo.0 q.0 in
+          let m = Set.mem-Io.0 q.0 in
           obtain
             (exists_mul_right_lt (Or.imp (λ a0. lt_trans a0 m.0) (λ x. x) h₁)
               (or_inl (ne_of_lt m.1)) q.1)
-            λ b' r. le_trans (h a' m.0 b' (Set.mem-Ioo.0 r.0).0) (le_of_lt r.1)
+            λ b' r. le_trans (h a' m.0 b' (Set.mem-Io.0 r.0).0) (le_of_lt r.1)
 
     pub mul-le_of_forall_lt_of_nonneg :
         (ha : 𝟘 ≤ a) (hc : 𝟘 ≤ c)
-        (h : (a' : EReal) → a' ∈ Set.Ioo 𝟘 a → (b' : EReal) → b' ∈ Set.Ioo 𝟘 b → a' * b' ≤ c)
+        (h : (a' : EReal) → a' ∈ Set.Io 𝟘 a → (b' : EReal) → b' ∈ Set.Io 𝟘 b → a' * b' ≤ c)
         → a * b ≤ c
     mul-le_of_forall_lt_of_nonneg ha hc h = le_of_forall_lt_imp_le_of_dense λ d dab.
         or_elim (lt-or-ge d 𝟘) (λ d0. le_trans (le_of_lt d0) hc)
           λ d0. obtain (exists_lt-mul_left_of_nonneg ha d0 dab) λ a' q.
-            obtain (exists_lt-mul_right_of_nonneg (le_of_lt (Set.mem-Ioo.0 q.0).0) d0 q.1)
+            obtain (exists_lt-mul_right_of_nonneg (le_of_lt (Set.mem-Io.0 q.0).0) d0 q.1)
               λ b' r. le_trans (le_of_lt r.1) (h a' q.0 b' r.0)
 
     -- #### Division Distributivity

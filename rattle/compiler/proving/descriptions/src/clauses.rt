@@ -200,11 +200,11 @@ impl<'a> Clauses<'a> {
         self.parameters = names;
     }
 
-    pub fn ensures_mention(&self, name: &str) -> bool {
+    pub fn ensures_mention(&self, name: &str) -> bol {
         self.all.iter().any(|it| it.0.as_str() == "ensures" && it.1.text().as_str().contains(name))
     }
 
-    fn may_have_limit(&self) -> bool {
+    fn may_have_limit(&self) -> bol {
         !self.written.has_mark("total")
             && !self.written.has_mark("never_panics")
             && !self.has(&["spec", "spec rows"])
@@ -233,25 +233,25 @@ impl<'a> Clauses<'a> {
     }
 
     /// If so, all but `requires` are about its future. The call runs none of the body, so it is total.
-    pub fn is_async(&self) -> bool {
+    pub fn is_async(&self) -> bol {
         self.signature.is_async()
     }
 
     /// Whether it has a clause of any of these kinds.
-    pub fn has(&self, kinds: &[&str]) -> bool {
+    pub fn has(&self, kinds: &[&str]) -> bol {
         self.all
             .iter()
             .any(|(kind, _)| kinds.contains(&kind.as_str()))
     }
 
     /// A crate's mark doesn't reach a function with clauses about IO. A method that the library supplies does nothing.
-    pub fn is_unconfined(&self) -> bool {
+    pub fn is_unconfined(&self) -> bol {
         !self.is_supplied()
             && (self.written.has_mark("unconfined")
                 || self.written.crate_is_unconfined && !self.has_io())
     }
 
-    fn is_supplied(&self) -> bool {
+    fn is_supplied(&self) -> bol {
         let item = self.function.item();
         match self.function.owner() {
             OwnerRef::Impl(owner) => matches!(owner.trait_of(),
@@ -260,11 +260,11 @@ impl<'a> Clauses<'a> {
         }
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.all.is_empty()
     }
 
-    pub fn has_io(&self) -> bool {
+    pub fn has_io(&self) -> bol {
         self.has(&["requires io", "always io", "ensures io"])
     }
 
@@ -281,12 +281,12 @@ impl<'a> Clauses<'a> {
     }
 
     /// A trait's method has its clauses as part of the bound.
-    pub fn is_of_trait(&self) -> bool {
+    pub fn is_of_trait(&self) -> bol {
         matches!(self.signature.owner(), types::Owner::Trait(..))
     }
 
     /// A `Drop` impl's method has its plain contract even if it has a `spec`.
-    pub fn is_of_drop(&self) -> bool {
+    pub fn is_of_drop(&self) -> bol {
         match self.function.owner() {
             OwnerRef::Impl(owner) =>
                 matches!(owner.trait_of(), Some(of) if of.item().lang() == Some(LangItem::Drop)),
@@ -499,7 +499,7 @@ impl<'a> Clauses<'a> {
 
     /// Whether its `total_if` has `bounds-end`, or its `panics_only_if` has `bounds-panic`. Then that guarantee
     /// needs `these-bounds` in scope.
-    pub fn names_bounds(&self, kind: &str) -> bool {
+    pub fn names_bounds(&self, kind: &str) -> bol {
         let (keyword, name, _) = bounds_word(kind);
         for (other, clause) in &self.all {
             if other.as_str() == keyword
@@ -584,7 +584,7 @@ fn bounds_word(kind: &str) -> (&'static str, &'static str, &'static str) {
 }
 
 /// Whether the text is `λ run. limited_to (..) this-clauses run` and no more. Anything around that could change the limit.
-fn is_just_a_limit(text: &str) -> bool
+fn is_just_a_limit(text: &str) -> bol
     panics_only_if { AnttMayPanic }
 {
     let found = antt::arguments(text, "limited_to", 0);
@@ -599,7 +599,7 @@ fn is_just_a_limit(text: &str) -> bool
 
 /// A spec's conditions bind `this-call`, the parameters and the result by position. In some
 /// triples the thread's account comes first, so a spec that mentions both sorts is refused.
-fn misplaces_a_name(text: &str, parameters: &[&str]) -> bool
+fn misplaces_a_name(text: &str, parameters: &[&str]) -> bol
     panics_only_if { AnttMayPanic }
 {
     let has = |name: &str| syntax::antt_mentions(text.as_bytes(), name.as_bytes());
@@ -652,7 +652,7 @@ fn label<'a>(clause: &Clause<'a>) -> &'a str {
 }
 
 /// A clause has none of the names in such a pattern, so each would mean something else there.
-fn is_taken_apart(function: syntax::Function<'_>, parameter: Parameter<'_>) -> bool {
+fn is_taken_apart(function: syntax::Function<'_>, parameter: Parameter<'_>) -> bol {
     match parameter {
         Parameter::Receiver { .. } => false,
         Parameter::Pattern { pattern, .. } => name_of(function, parameter) == "_"

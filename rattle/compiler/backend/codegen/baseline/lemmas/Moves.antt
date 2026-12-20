@@ -35,7 +35,7 @@ mod _ {plan : Plan} where
   stays = record {
     keeps = λ _. refl;
     arrives = λ is_in. is_in;
-    appends = λ _ room. (room, appends_nothing);
+    appends = λ _ rom. (rom, appends_nothing);
   }
 
   pub weaker : {before after : Nesting} {old new : Codegen} {Strong Weak : Fragment}
@@ -45,8 +45,8 @@ mod _ {plan : Plan} where
   weaker moves implies = record {
     keeps = moves.keeps;
     arrives = moves.arrives;
-    appends = λ is_in room.
-        let (earlier, code) = moves.appends is_in room in (earlier, weaken code implies);
+    appends = λ is_in rom.
+        let (earlier, code) = moves.appends is_in rom in (earlier, weaken code implies);
   }
 
   pub labeled :
@@ -89,8 +89,8 @@ mod _ {plan : Plan} {before between after : Nesting} {a b c : Codegen} where
   ◌▷◌ first rest = record {
     keeps = λ is_in. rest.keeps (first.arrives is_in) ∙ first.keeps is_in;
     arrives = λ is_in. rest.arrives (first.arrives is_in);
-    appends = λ is_in room.
-        let (middle, later) = rest.appends (first.arrives is_in) room in
+    appends = λ is_in rom.
+        let (middle, later) = rest.appends (first.arrives is_in) rom in
         let (start, earlier) = first.appends is_in middle in (start, earlier ▸ later);
   }
 
@@ -133,7 +133,7 @@ mod _ {plan : Plan} {nesting : Nesting} {old new : Codegen} where
         (record {
           keeps = λ _. refl;
           arrives = arrives;
-          appends = λ _ room. (room, appends_nothing);
+          appends = λ _ rom. (rom, appends_nothing);
         })
 
 mod _ {plan : Plan} {nesting : Nesting} {old new : Codegen} where
@@ -161,7 +161,7 @@ mod _ {plan : Plan} {nesting : Nesting} {old new : Codegen} where
             depth = is_in.depth;
             resume_points = is_in.resume_points;
           };
-          appends = λ _ room. (room, code);
+          appends = λ _ rom. (rom, code);
         })
 
   pub adds :
@@ -215,7 +215,7 @@ rescopes _ _ depth points = record {
     depth = is_in.depth ∙ sym depth;
     resume_points = rw points is_in.resume_points;
   };
-  appends = λ _ room. (room, appends_nothing);
+  appends = λ _ rom. (rom, appends_nothing);
 }
 
 mod _ {old new : Scopes} {nesting : Nesting} (are : AreScopes old nesting) where

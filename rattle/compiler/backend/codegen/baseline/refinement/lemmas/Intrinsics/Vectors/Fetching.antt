@@ -25,21 +25,21 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Words use HasWord, In
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     CanHold, Kept, Ready, Scope, bounds, kept, local_place, missing_local
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, place_has_room, places_are_apart, read_is_housed
+    can_read_private, place_has_rom, places_are_apart, read_is_housed
 from Rattle.x64_refinement.specs.Lemmas.Places.Wholes use ranges_apart
 from Rattle.x64_refinement.specs.Lemmas.Transfers use run_read
 from RattleDenotation.Context use Action, has_type
 from RattleDenotation.Denotation use run_action
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, update
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Syntax use Local, Operand, Ty, constant, copy, local_types
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -48,12 +48,12 @@ from std.Path use refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 mod _ {linked : Linked} {this : Activation linked} (aim : Aim this) (scope : Scope this)
     (locals : Locals) where
   -- Where the code for one lane runs.
-  pub record AtLane (loop count lane : ℕ) : Type 0 where
+  pub record AtLane (lop count lane : ℕ) : Type 0 where
     pub lends : this.lends ≡ true
     pub are_own : (local : Local) (value : Value)
         → locals local ≡ some value
         → local < length (local_types this.plan.f)
-    pub has_lane : HasWord scope (lanes_depth loop) lane
+    pub has_lane : HasWord scope (lanes_depth lop) lane
     pub is_inside : (lane < count) × (count < 2 ^ 63)
     pub is_running : IsInside this aim.frames
 
@@ -119,7 +119,7 @@ mod _ {linked : Linked} {this : Activation linked} (aim : Aim this) (tree : Comp
       → At aim tree h to t
 
 mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {scope : Scope this}
-    {locals : Locals} {loop count lane : ℕ} (here : AtLane aim scope locals loop count lane) where
+    {locals : Locals} {lop count lane : ℕ} (here : AtLane aim scope locals lop count lane) where
   pub no_lanes_yet : HasLanes this locals count lane locals
   no_lanes_yet = record {
     grows = λ _ _ is_set. is_set;
@@ -151,13 +151,13 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {scope : Sco
         })
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {loop count lane : ℕ}
-    (here : AtLane aim scope locals loop count lane) {more : Locals}
+    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {lop count lane : ℕ}
+    (here : AtLane aim scope locals lop count lane) {more : Locals}
     (has : HasLanes this locals count lane more)
     (ready : Ready scope scope.bottom more h.shared (kept s)) where
   fetch_vector : (local : Local) (value : Value)
       → IsVector this.plan local
-      → (Is (Mov Rcx (Mem (index_at loop)))
+      → (Is (Mov Rcx (Mem (index_at lop)))
             ▹ FindLane this.plan local
             ▹ Read this.plan (spare_of this.plan local) (above Rsi 0))
           at from to
@@ -182,7 +182,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         is_own = λ never. absurd (cc only (never, here.lends));
       } in
       let (grows, has_later) = with_lane here more local value has is_read in
-      run_load_lane_number at _ ready loop lane Rcx code.first here.has_lane (
+      run_load_lane_number at _ ready lop lane Rcx code.first here.has_lane (
         run_find_lane at _ {s = set_register Rcx lane s} own it lane value is_there refl
           code.rest.first
           λ t near is_at.
@@ -197,7 +197,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     (omega only (low, high, is_source, has_size)))))
               (omega only (is_source, limits, ready.frame.is_scope.has_bottom))
               (omega only (is_source, limits, has_size,
-                (place_has_room ready.frame spare value can_hold (read_is_housed code.rest.rest)).0,
+                (place_has_rom ready.frame spare value can_hold (read_is_housed code.rest.rest)).0,
                 ranges_apart (local_place scope local) (local_place scope spare) (
                   places_are_apart ready.frame local spare
                     λ same. omega only (same, is_vector.is_own))))
@@ -207,7 +207,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               λ u is_ready. rest _ u grows has_later is_ready (grind_qf only))
 
   pub run_fetch : (source : Operand) (value : Value)
-      → Fetch this.plan loop source at from to
+      → Fetch this.plan lop source at from to
       → lane_read this locals count lane source ≡ some value
       → WithLanes aim tree h to scope locals count lane more (λ later.
         Expressions.read (the_context this) later (in_lane this.plan source) ≡ some value)
@@ -215,9 +215,9 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_fetch source value code is_read rest =
       by_operand source (is_plain this.plan source) refl code is_read rest
     where
-      by_operand : (own : Operand) (plain : Bool)
+      by_operand : (own : Operand) (plain : Bol)
           → is_plain this.plan own ≡ plain
-          → Fetch this.plan loop own at from to
+          → Fetch this.plan lop own at from to
           → lane_read this locals count lane own ≡ some value
           → WithLanes aim tree h to scope locals count lane more (λ later.
             Expressions.read (the_context this) later (in_lane this.plan own) ≡ some value)
@@ -258,10 +258,10 @@ HaveLanes this locals count lane (first ∷ rest) =
     × HaveLanes this locals count lane rest
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    (to : ℕ) {scope : Scope this} {locals : Locals} {loop count lane : ℕ}
-    (here : AtLane aim scope locals loop count lane) where
+    (to : ℕ) {scope : Scope this} {locals : Locals} {lop count lane : ℕ}
+    (here : AtLane aim scope locals lop count lane) where
   pub run_fetch_all : (sources : List Operand) (from : ℕ) (s : Core) (more : Locals)
-      → FetchAll this.plan loop sources at from to
+      → FetchAll this.plan lop sources at from to
       → HaveLanes this locals count lane sources
       → HasLanes this locals count lane more
       → Ready scope scope.bottom more h.shared (kept s)

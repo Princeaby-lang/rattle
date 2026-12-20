@@ -12,7 +12,7 @@ from Rattle.mir.specs.Types.Items.ItemFunction use Function
 from Rattle.mir.types use item-Declaration as Kinds
 from Rattle.pruned.specs.Pruned use AreDistinct
 from Rattle.pruning.specs.Names use Adds, in_declaration
-from Rattle.pruning.specs.Roots use IsReachedFrom
+from Rattle.pruning.specs.Rots use IsReachedFrom
 from Rattle.pruning.types use walk-Item as Item, walk-SameId as SameId
 from Rattle.std.specs.Collections.Hashed use Map, size as hash_map_len
 from Rattle.std_lemmas.specs.Maps use get
@@ -21,8 +21,8 @@ from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Options use is_some
 from RattlePruning.Names use in_function
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb
-from std.Bool use Bool, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -55,7 +55,7 @@ all_entries = gather entries_in
 abbrev pub ids_of : List (ℕ × Entry) → List ℕ
 ids_of = map λ (it : ℕ × Entry). it.0
 
-abbrev pub always_stays_lem : Declaration → Bool
+abbrev pub always_stays_lem : Declaration → Bol
 always_stays_lem (Kinds.Static _) = true
 always_stays_lem _ = false
 
@@ -65,13 +65,13 @@ if_static it = elim it.item [ Kinds.Static own ↦ in_declaration (Kinds.Static 
 abbrev pub in_statics : List (Named Declaration) → List ℕ
 in_statics = gather if_static
 
-abbrev pub roots : List Crate → (main : ℕ) → List ℕ
-roots crates main = main ∷ gather (λ (it : Crate). in_statics it.declarations) crates
+abbrev pub rots : List Crate → (main : ℕ) → List ℕ
+rots crates main = main ∷ gather (λ (it : Crate). in_statics it.declarations) crates
 
-abbrev pub all_roots : List Crate → (main : ℕ) (others : List ℕ) → List ℕ
-all_roots crates main others = others ++ roots crates main
+abbrev pub all_rots : List Crate → (main : ℕ) (others : List ℕ) → List ℕ
+all_rots crates main others = others ++ rots crates main
 
-abbrev pub is_gone : Map ℕ Item → ℕ → Bool
+abbrev pub is_gone : Map ℕ Item → ℕ → Bol
 is_gone waiting id = not (is_some (get eqb waiting id))
 
 pub record Indexes (waiting : Map ℕ Item) (entries : List (ℕ × Entry)) : Type 0 where
@@ -89,7 +89,7 @@ pub record IndexesMore (old : Map ℕ Item) (more : List (ℕ × Entry)) (new : 
     (result : Result (Unit {0}) SameId) : Type 0 where
   pub after : (before : List (ℕ × Entry)) → Indexes old before → IfAdded before more new result
 
--- Each name that has come up is still to be looked at, or isn't waiting.
+-- Each name that has come up is still to be loked at, or isn't waiting.
 pub record IsUnderWay (crates : List Crate) (main : ℕ) (others : List ℕ) (waiting : Map ℕ Item)
     (names : List ℕ) : Type 0 where
   pub distinct : AreDistinct (ids_of (all_entries crates))
@@ -103,8 +103,8 @@ pub record IsUnderWay (crates : List Crate) (main : ℕ) (others : List ℕ) (wa
       → IsIn id (ids_of (all_entries crates))
       → is_gone waiting id ≡ true
       → IsReachedFrom limits crates main others id
-  pub roots_come_up : (id : ℕ)
-      → IsIn id (all_roots crates main others)
+  pub rots_come_up : (id : ℕ)
+      → IsIn id (all_rots crates main others)
       → IsIn id names ⊎ (is_gone waiting id ≡ true)
   pub names_come_up : (entry : ℕ × Entry) (id : ℕ)
       → IsIn entry (all_entries crates)

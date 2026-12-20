@@ -50,26 +50,26 @@ from RattleDenotation.Program use tree_for
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Function use CallSite, routine_of
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use IsValid, Reaches, State, assumes
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     IntTy, Ty, copy, generic, local_types, return, size_of, skip, type_overflow, u64, usize, ◌⨾◌
 from RattleLanguage.Target use unsigned_word, x86_64
-from RattleLanguage.Types use Environment, instantiate, lookup, scalar
+from RattleLanguage.Types use Environment, instantiate, lokup, scalar
 from RattleLanguage.Value use fits, int
 from RattleLemmas.Memory use allowed, can_read
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleTables.Table use function_item
 from RattleTrees.Node use Node, fault, ret
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -283,7 +283,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
             has_context
           ∙ pure-bind context _
 
-      abbrev running : Bool → Computation
+      abbrev running : Bol → Computation
       running b =
           cond b
             (or_fault (check_result context measure site.result_type) >>= λ _.
@@ -325,7 +325,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
       measures checks are_typed can =
           let (layout, laid_out) =
             is_some_found (type_layout context (generic 0)) (grind_qf only can) in
-          let (ty, has_value, has_layout) = bind_found (lookup environment 0) _ laid_out in
+          let (ty, has_value, has_layout) = bind_found (lokup environment 0) _ laid_out in
           let is_small =
             (layout_is_bounded host.setting.program.declarations ty layout host.is_linked.is_for_x86
               has_layout).0 in
@@ -352,7 +352,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
           ∙ ap (λ it. or_fault it >>= λ _. run_function context measure site.arguments) checks
           ∙ fault-bind _)
       by_result goes (some _) checks =
-          let with_test = λ (b : Bool).
+          let with_test = λ (b : Bol).
             or_fault (only_if b (get_elem? site.arguments)) >>= λ locals.
             run_body context (local_types measure) measure.body locals >>= λ flow.
             or_fault (returned_value context measure.result flow) in
@@ -381,7 +381,7 @@ mod _ (at : Placement) (host : Host at.image) (floats : Floats) (constants : ℕ
                   subst⁻¹ IsOverflowing
                     (ap (λ tree. resumed tree site.callers) (checks_first ∙ ap running stops)
                       ∙ ap (λ n. at_node n site.callers)
-                          (root-node (Node.op (inl (Builtin.abort type_overflow)) absurd)))
+                          (rot-node (Node.op (inl (Builtin.abort type_overflow)) absurd)))
                     tt)
                 λ can. absurd (cc only (can, cannot))
 

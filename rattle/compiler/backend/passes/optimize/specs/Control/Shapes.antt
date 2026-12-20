@@ -14,11 +14,11 @@ from Rattle.mir_optimizer.types use
     passes-control-shapes-Candidate as Candidate, passes-control-shapes-Nest as Nest,
     passes-control-shapes-Shape as Shape, passes-control-shapes-Target as Target
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use Body, Statement, skip, ◌⨾◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, ◌++◌, ◌∷◌
 from std.Option use Option, some as Some
 from std.Path use ◌≡◌
@@ -44,12 +44,12 @@ CanMeasureArms it arms =
 
 -- ## Marks
 
-pub record HasMarks (targets : List Target) (index : ℕ) (is_last is_here : Bool) : Type 0 where
+pub record HasMarks (targets : List Target) (index : ℕ) (is_last is_here : Bol) : Type 0 where
   pub target : Target
   pub found : get_elem? targets index ≡ Some target
   pub marks : IsMarked target.shape is_last is_here
 
-pub record IsNoted (targets : List Target) (depth : ℕ) (is_last is_here : Bool) : Type 0 where
+pub record IsNoted (targets : List Target) (depth : ℕ) (is_last is_here : Bol) : Type 0 where
   pub index : ℕ
   pub from_end : index + depth + 1 ≡ length targets
   pub marks : HasMarks targets index is_last is_here
@@ -61,7 +61,7 @@ noted targets nest depth is_last is_here =
 
 pub record Rises (old new : List Target) : Type 0 where
   pub count : length new ≡ length old
-  pub keeps : (index : ℕ) (is_last is_here : Bool)
+  pub keeps : (index : ℕ) (is_last is_here : Bol)
       → HasMarks old index is_last is_here
       → HasMarks new index is_last is_here
 
@@ -86,7 +86,7 @@ abbrev pub Leaves : (old new : Measurer) → Nest → Statement → Type 0
 Leaves old new nest it = Marks old new (LeafObeys (noted new.targets nest) it)
 
 abbrev pub AreNeeded : List Target → (count : ℕ) → Type 0
-AreNeeded targets count = (depth : ℕ) → depth < count → IsNoted targets depth std.Bool.false true
+AreNeeded targets count = (depth : ℕ) → depth < count → IsNoted targets depth std.Bol.false true
 
 abbrev pub NeedsBlocks : (old new : Measurer) (count : ℕ) → Type 0
 NeedsBlocks old new count = Marks old new (AreNeeded new.targets count)
@@ -106,12 +106,12 @@ pub record Encloses (P : Shape → List Shape → Type 0) (shapes : List Shape) 
   pub count : own.inside ≡ length inside
   pub holds : P own inside
 
-abbrev pub in_scope : (is_block : Bool) → Shape → Rule → Rule
+abbrev pub in_scope : (is_block : Bol) → Shape → Rule → Rule
 in_scope is_block own _ zero is_last = IsMarked own (is_block && is_last)
 in_scope is_block _ P (suc depth) is_last = last_if is_block P depth is_last
 
 mod _ (old new : Measurer) (nest : Nest) where
-  abbrev pub AddsCompound : (is_copied : Bool) → Statement → Type 0
+  abbrev pub AddsCompound : (is_copied : Bol) → Statement → Type 0
   AddsCompound is_copied it = Adds old new (
       Encloses λ own inside.
         (own.is_copied ≡ is_copied) × ObeysInside (noted new.targets nest) it own inside)
@@ -135,7 +135,7 @@ pub record IsAhead (P : Rule) (candidate : Option Candidate) (rest : Body) (shap
       starts_copied shapes ≡ true → (is_some candidate ≡ true) × (leads_to_test rest ≡ true)
 
 mod _ (old new : Measurer) (nest : Nest) where
-  abbrev pub Steps : (is_last : Bool) (before after : Option Candidate) → Statement → Type 0
+  abbrev pub Steps : (is_last : Bol) (before after : Option Candidate) → Statement → Type 0
   Steps is_last before after it = Adds old new λ more.
       (targets : List Target)
       → Rises new.targets targets

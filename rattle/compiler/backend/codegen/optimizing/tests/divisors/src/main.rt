@@ -106,7 +106,7 @@ fn expect(body: &mut BodyBuf, local: u32, ty: Ty, bits: u128) {
     body.push_cond(Copy(0), &mut BodyBuf::new(), &mut aborts);
 }
 
-fn results(signed: bool, dividend: u128, divisor: u128) -> [u128; 2] {
+fn results(signed: bol, dividend: u128, divisor: u128) -> [u128; 2] {
     if !signed {
         return [dividend / divisor, dividend % divisor];
     }
@@ -115,7 +115,7 @@ fn results(signed: bool, dividend: u128, divisor: u128) -> [u128; 2] {
 }
 
 /// It leaves out the quotients by one word.
-fn program(signed: bool, divisors: &[u128]) -> Program {
+fn program(signed: bol, divisors: &[u128]) -> Program {
     let ty = Ty::Int(if signed { IntTy::I128 } else { IntTy::U128 });
     let operators = [BinaryOp::Div(Mode::Strict), BinaryOp::Rem(Mode::Strict)];
     let (mut body, mut functions) = (BodyBuf::new(), Vec::new());
@@ -127,7 +127,7 @@ fn program(signed: bool, divisors: &[u128]) -> Program {
             .enumerate()
             .skip((divisor < WORD) as usize)
         {
-            let id = ItemId::root(&format!("divides{}", functions.len()));
+            let id = ItemId::rot(&format!("divides{}", functions.len()));
             functions.push((id, divides(op, ty, divisor)));
             for dividend in [0, TOP - 1, TOP, u128::MAX].into_iter().chain(near) {
                 let (left, result) = (number(ty, dividend), results(signed, dividend, divisor));
@@ -143,7 +143,7 @@ fn program(signed: bool, divisors: &[u128]) -> Program {
     body.push(&Statement::Return(Constant(STATUS, 0)));
     functions.push((
         Fixed::Main.id(),
-        function(&[], STATUS, &[Ty::Bool, ty], &body),
+        function(&[], STATUS, &[Ty::Bol, ty], &body),
     ));
     Program {
         functions,
@@ -152,7 +152,7 @@ fn program(signed: bool, divisors: &[u128]) -> Program {
 }
 
 fn main() {
-    let tables = o3_worker::zeroed::tables().expect("room for the tables");
+    let tables = o3_worker::zeroed::tables().expect("rom for the tables");
     let mut backend = O3 {
         tables: Box::leak(Box::new(tables)),
         declined: 0,

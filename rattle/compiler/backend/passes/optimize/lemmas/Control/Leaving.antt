@@ -9,7 +9,7 @@ from Rattle.mir.specs.Types.BodyStatement use Statement as Written
 from Rattle.mir.types use body-Statement as Written-variants
 from Rattle.mir_optimizer.specs.Control.Leaving use
     ArmsObey, CasesObey, IsShaped, LeafObeys, MayCopy, Obeys, ObeysInside, Rule, Split, has_shape,
-    in_block, in_loop, is_tail, last_if, leads_to_test
+    in_block, in_lop, is_tail, last_if, leads_to_test
 from Rattle.mir_optimizer.specs.Control.Points use arms_of, is_assign
 from Rattle.mir_optimizer.specs.Lemmas.Control.Branches use same_arms
 from Rattle.mir_optimizer.specs.Traversal.Walking use
@@ -17,11 +17,11 @@ from Rattle.mir_optimizer.specs.Traversal.Walking use
 from Rattle.mir_optimizer.specs.Traversal.Writing use arm_bodies
 from Rattle.mir_optimizer.types use passes-control-shapes-Shape as Shape, walk-Branch as Branch
 from RattleLanguage.Syntax use
-    Arms, Body, Statement, arm, assign, block, exit, loop, otherwise, skip, switch, with_storage,
+    Arms, Body, Statement, arm, assign, block, exit, lop, otherwise, skip, switch, with_storage,
     ◌⨾◌
 from RattleMirOptimizer.Control use bodies_of
 from native.List use drop, get_or, length, length-append, take, take_of_length-le
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -111,22 +111,22 @@ same_split a b =
 
 abbrev pub Implies : Rule → Rule → Type 0
 Implies P Q =
-    (depth : ℕ) (is_last is_here : Bool) → P depth is_last is_here → Q depth is_last is_here
+    (depth : ℕ) (is_last is_here : Bol) → P depth is_last is_here → Q depth is_last is_here
 
 block_more : (own : Shape) (P Q : Rule) → Implies P Q → Implies (in_block own P) (in_block own Q)
 block_more _ _ _ _ zero _ _ h = h
 block_more own _ _ more (suc depth) is_last is_here h =
     more depth (not own.is_pinned && is_last) is_here h
 
-pub loop_more : (P Q : Rule) → Implies P Q → Implies (in_loop P) (in_loop Q)
-loop_more _ _ _ zero _ _ h = h
-loop_more _ _ more (suc depth) _ is_here h = more depth false is_here h
+pub lop_more : (P Q : Rule) → Implies P Q → Implies (in_lop P) (in_lop Q)
+lop_more _ _ _ zero _ _ h = h
+lop_more _ _ more (suc depth) _ is_here h = more depth false is_here h
 
 pub leaf_more : (it : Statement) (P Q : Rule) → Implies P Q → LeafObeys P it → LeafObeys Q it
 leaf_more (exit depth) _ _ more h = more depth true true h
 leaf_more _ _ _ _ h = h
 
-either_more : (test : Bool) {A B C D : Type 0} → (A → C) → (B → D) → cond test A B → cond test C D
+either_more : (test : Bol) {A B C D : Type 0} → (A → C) → (B → D) → cond test A B → cond test C D
 either_more true first _ = first
 either_more false _ second = second
 
@@ -153,8 +153,8 @@ mutual
       → ObeysInside Q it own inside
   inside_more (block body) P Q own inside more h =
       obeys_more body (in_block own P) (in_block own Q) inside (block_more own P Q more) h
-  inside_more (loop body) P Q _ inside more h =
-      obeys_more body (in_loop P) (in_loop Q) inside (loop_more P Q more) h
+  inside_more (lop body) P Q _ inside more h =
+      obeys_more body (in_lop P) (in_lop Q) inside (lop_more P Q more) h
   inside_more (with_storage _ _ body) P Q _ inside more h =
       obeys_more body (λ depth _ _. P depth false false) (λ depth _ _. Q depth false false) inside
         (λ depth _ _. more depth false false) h
@@ -295,14 +295,14 @@ mod _ (P : Rule) where
 -- Only these statements have an inside.
 pub no_other : (P : Rule) (it : Written) (own : Shape) (inside : List Shape)
     → ((body : _) → ¬ (it ≡ Written-variants.Block body))
-    → ((body : _) → ¬ (it ≡ Written-variants.Loop body))
+    → ((body : _) → ¬ (it ≡ Written-variants.Lop body))
     → ((pointer ty body : _) → ¬ (it ≡ Written-variants.WithStorage pointer ty body))
     → ((test a b : _) → ¬ (it ≡ Written-variants.Cond test a b))
     → ((test arms last : _) → ¬ (it ≡ Written-variants.Switch test arms last))
     → ¬ (ObeysInside P (statement_of it) own inside)
 unfolding Obeys
 no_other _ (Written-variants.Block _) _ _ never _ _ _ _ _ = never _ refl
-no_other _ (Written-variants.Loop _) _ _ _ never _ _ _ _ = never _ refl
+no_other _ (Written-variants.Lop _) _ _ _ never _ _ _ _ = never _ refl
 no_other _ (Written-variants.WithStorage _ _ _) _ _ _ _ never _ _ _ = never _ _ _ refl
 no_other _ (Written-variants.Cond _ _ _) _ _ _ _ _ never _ _ = never _ _ _ refl
 no_other _ (Written-variants.Switch _ _ _) _ _ _ _ _ _ never _ = never _ _ _ refl

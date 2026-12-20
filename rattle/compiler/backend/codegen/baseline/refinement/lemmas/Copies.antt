@@ -30,13 +30,13 @@ from Rattle.x64_refinement.specs.Lemmas.Routines use
 from Rattle.x64_refinement.specs.Lemmas.Routines.Bytes use
     Written, loads_old, nothing_written, written_more
 from RattleFunction.Agreement use IsWellFormed, is_own, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌+ℤ◌ as IntN-+ℤ
 from RattleLanguage.Bytes use in_range, range
 from RattleLists.Cases use of_cond
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -141,7 +141,7 @@ mod _ {linked : Linked} {this : Activation linked} {h : Heap} {target source siz
               omega only
                 (readable_is_low this h well_formed source size can_copy.can_read is_positive)))
 
-pub by_when : {Claim : Type 0} (b : Bool) (fragment : Fragment) (at : Placement) (from to : ℕ)
+pub by_when : {Claim : Type 0} (b : Bol) (fragment : Fragment) (at : Placement) (from to : ℕ)
     → When b fragment at from to
     → (b ≡ false → to ≡ from → Claim)
     → (b ≡ true → fragment at from to → Claim)
@@ -177,7 +177,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             ap s.register (register_number-injective base r (grind_qf only holds)))
       is_same _ (negsuc _) _ holds = absurd (cc only holds)
 
-      by_need : (is_there : Bool)
+      by_need : (is_there : Bol)
           → is_just r address ≡ is_there
           → When (not is_there) (Is (Lea r address)) at from to
           → At aim tree h from s
@@ -202,24 +202,24 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → Copied target source (count + byte_count w) old bytes
           → At aim tree h to (record (set_register Rax word s) { bytes = bytes }))
       → At aim tree h from s
-  run_move {target} {source} {count} w into out_of loads stores can_copy copied has_room is_source
+  run_move {target} {source} {count} w into out_of loads stores can_copy copied has_rom is_source
         is_target rest =
       assuming λ well_formed _.
         let low = are_low can_copy well_formed in
         let word = load (byte_count w) (effective out_of s) s.bytes in
         let has_source : effective out_of s ≡ source + count =
-          is_source ∙ omega only (low.1, has_room, byte_count-range w) in
+          is_source ∙ omega only (low.1, has_rom, byte_count-range w) in
         let has_target : effective into (set_register Rax word s) ≡ target + count =
-          is_target word ∙ omega only (low.0, has_room, byte_count-range w) in
+          is_target word ∙ omega only (low.0, has_rom, byte_count-range w) in
         go loads tt
           (subst⁻¹ (λ start. CanRead this h start (byte_count w)) has_source
             λ a above_start below_end.
-              can_copy.can_read a (omega only above_start) (omega only (below_end, has_room)))
+              can_copy.can_read a (omega only above_start) (omega only (below_end, has_rom)))
           refl
           (go stores tt
             (subst⁻¹ (λ start. CanWrite this h start (byte_count w)) has_target
               λ a above_start below_end.
-                can_copy.can_write a (omega only above_start) (omega only (below_end, has_room)))
+                can_copy.can_write a (omega only above_start) (omega only (below_end, has_rom)))
             refl
             (rest word _ (
               subst⁻¹ (Copied target source (count + byte_count w) _)
@@ -229,7 +229,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                         stored (byte_count w) (target + count) (load (byte_count w) a s.bytes)
                           s.bytes)
                       has_source)
-                (copied_more copied (byte_count w) (omega only (can_copy.reads_first, has_room))))))
+                (copied_more copied (byte_count w) (omega only (can_copy.reads_first, has_rom))))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {target source size : ℕ} (can_copy : CanCopy this h target source size) (first : Core) where
@@ -258,11 +258,11 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
               (grind_qf only (is_over, facts.2)) copied)))
         λ has_more parts.
           let w = widest (size - count) in
-          let has_room : count + byte_count w ≤ size =
+          let has_rom : count + byte_count w ≤ size =
             omega only (widest-fits (size - count) (grind_qf only has_more), facts.2) in
           let is_target : (word : ℕ) → effective into (set_register Rax word s) ≡ target = λ word.
             same_effective Rdi into s (set_register Rax word s) into_base refl refl ∙ facts.0 in
-          run_move at _ w _ _ parts.first parts.rest.first can_copy copied has_room
+          run_move at _ w _ _ parts.first parts.rest.first can_copy copied has_rom
             (effective-plus Rsi out_of count s source_base ∙ ap (λ a. wrap (a + count)) facts.1)
             (λ word.
               effective-plus Rdi into count (set_register Rax word s) into_base
@@ -272,12 +272,12 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 parts.rest.rest (is_target word,
                   same_effective Rsi out_of s (set_register Rax word s) source_base refl refl
                     ∙ facts.1,
-                  has_room)
+                  has_rom)
                 (ap (λ (k : Kept). record k { bytes = bytes }) keeps) further rest
 
 -- A call may use the word below `rsp`.
 pub record CanPush {linked : Linked} (this : Activation linked) (h : Heap) (rsp : ℕ) : Type 0 where
-  pub has_room : 8 ≤ rsp
+  pub has_rom : 8 ≤ rsp
   pub is_hidden : (a : ℕ)
       → rsp - 8 ≤ a
       → a < rsp - 8 + 8
@@ -318,16 +318,16 @@ pub only_writes_after : (back junk target size : ℕ) (s t : Core)
     → kept t ≡ record (kept (entered back s junk)) { bytes = t.bytes; rsp = s.register Rsp - 8 + 8 }
     → Writes target size (entered back s junk).bytes t.bytes
     → OnlyWrites target size s t
-only_writes_after back _ target size s t has_room keeps writes =
+only_writes_after back _ target size s t has_rom keeps writes =
     let top = s.register Rsp - 8 in
     (keeps
         ∙ ap (λ rsp. record (kept s) { bytes = t.bytes; rsp = rsp }) {x = top + 8}
-            {y = s.register Rsp} (omega only has_room),
+            {y = s.register Rsp} (omega only has_rom),
       λ a.
         by_test (in_range (range target size) a) (λ in_target. inr (inl (grind_qf only in_target)))
           λ not_target.
             by_test (in_range (range top 8) a)
-              (λ in_stack. inr (inr (grind_qf only (in_stack, has_room))))
+              (λ in_stack. inr (inr (grind_qf only (in_stack, has_rom))))
               λ not_stack. inl (
                 writes.keeps a (grind_qf only not_target)
                 ∙ (stored_writes 8 top back s.bytes).keeps a (grind_qf only not_stack)))
@@ -346,7 +346,7 @@ run_call_runtime {this} {h} {to} {s} code can_push runs = assuming λ well_forme
     let top = s.register Rsp - 8 in
     let is_low = call_ends_low code in
     let can_return = can_read_private this h top 8 can_push.is_hidden in
-    go_call code can_push.has_room (can_write_private this h top 8 can_push.is_hidden) λ junk.
+    go_call code can_push.has_rom (can_write_private this h top 8 can_push.is_hidden) λ junk.
       runs junk (omega only (load-stored 8 top to s.bytes, is_low), is_low)
         (record {
           each = can_return;
@@ -385,7 +385,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → At aim tree h to t)
       → At aim tree h from s
   run_call_routine _ _ _ code can_call runs rest = assuming λ well_formed _.
-      let has_room = can_call.can_push.has_room in
+      let has_rom = can_call.can_push.has_rom in
       run_call_runtime code can_call.can_push λ junk returns can_return. record {
         from =
             runs junk
@@ -397,10 +397,10 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                       (can_read_of_write this h well_formed target size can_call.can_write);
                 returns = returns;
                 can_return = can_return;
-                is_clear = omega only (can_call.is_clear, has_room);
+                is_clear = omega only (can_call.is_clear, has_rom);
               })
               λ t keeps writes each.
-                let only_writes = only_writes_after to junk target size s t has_room keeps writes in
+                let only_writes = only_writes_after to junk target size s t has_rom keeps writes in
                 (rest t only_writes each).from;
       }
 
@@ -423,7 +423,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         λ t only_writes each. rest t (only_writes,
           λ i is_inside. omega only (each i is_inside,
             pushes.keeps (source + i)
-              (omega only (can_copy.is_clear, can_copy.can_call.can_push.has_room, is_inside)),
+              (omega only (can_copy.is_clear, can_copy.can_call.can_push.has_rom, is_inside)),
             well_formed.has_bytes (source + i)))
 
   pub run_call_fill : (byte : ℕ)
@@ -503,7 +503,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_copy_fixed into out_of size code into_base source_base reads_first can_call rest =
       by_size (ltb 64 size) code
     where
-      by_size : (is_long : Bool)
+      by_size : (is_long : Bol)
           → cond is_long
               (Is (Mov Rdx (small size)) ▹ CallCopy into out_of)
               (CopyFrom into out_of size size 0)

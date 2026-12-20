@@ -1,6 +1,6 @@
 -- Copyright (c) 2020 Nicolò Cavalleri. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Nicolò Cavalleri, Sébastien Gouëzel, Heather Macbeth, Patrick Massot, Floris van Doorn
+-- Authors: Nicolò Cavalleri, Sébastien Gouëzel, Heather Macbeth, Patrick Massot, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Vector bundles
@@ -35,11 +35,11 @@
 --   `Bundle.Trivialization.continuous_linear_map_at` and inverses `Bundle.Trivialization.symmₗ` /
 --   `Bundle.Trivialization.symm_l`. Note that these are all defined
 --   everywhere, since they are extended using the zero function.
--- * `Bundle.Trivialization.coord_change_l` is the coordinate change induced by two trivializations.
+-- * `Bundle.Trivialization.cord_change_l` is the cordinate change induced by two trivializations.
 --   It only makes sense on the intersection of their base sets,
 --   but is extended outside it using the identity.
 -- * Given a continuous (semi)linear map between `E x` and `E' y` where `E` and `E'` are bundles
---   over possibly different base sets, `ContinuousLinearMap.in_coordinates` turns this into a
+--   over possibly different base sets, `ContinuousLinearMap.in_cordinates` turns this into a
 --   continuous (semi)linear map between the chosen fibers of those bundles.
 --
 -- ## Implementation notes
@@ -176,7 +176,7 @@ pub mod ContinuousOn where
 
 mod IsOpen where
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 mod Nonempty where
   pub from mathlib.Base.Primitives.Nonempty use intro
@@ -197,7 +197,7 @@ pub mod TopologicalSpace where
 pub mod Zero where
   pub from mathlib.Algebra.Notation.Defs.Zero use nonempty
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Topology.FiberBundle.Basic use trivialization_at
 
@@ -232,7 +232,7 @@ pub mod Bundle where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsLinear R e)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk :
             (linear : (b : B)
@@ -413,7 +413,7 @@ pub mod Bundle where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsLinear R e)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk :
             (linear : (b : B)
@@ -592,9 +592,9 @@ pub mod Bundle where
           Pretrivialization.linear_map_at_symmₗ (to_pretrivialization e)
             (unfold to_pretrivialization in hb) y
 
-    -- A coordinate change function between two trivializations, as a continuous linear equivalence.
+    -- A cordinate change function between two trivializations, as a continuous linear equivalence.
     -- Defined to be the identity when `b` does not lie in the base set of both trivializations.
-    unfoldable pub coord_change_l {ℓ κ μ ν} :
+    unfoldable pub cord_change_l {ℓ κ μ ν} :
         (R : Type ℓ) ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄ {F : Type μ} ⦃cF : Coded F⦄
         {E : B → Type ν} ⦃cE : (a : B) → Coded (E a)⦄ ⦃sR : Semiring R⦄ ⦃tF : TopologicalSpace F⦄
         ⦃tB : TopologicalSpace B⦄ ⦃tFE : TopologicalSpace (TotalSpace F E)⦄ ⦃mF : AddCommMonoid F⦄
@@ -603,7 +603,7 @@ pub mod Bundle where
         ⦃linRe' : IsLinear R e'⦄ (b : B)
         → F ≃L⟨ R ⟩ F
     unfolding Set Set.inter ◌∈ᵖ◌
-    coord_change_l R ⦃cR⦄ {B} {F} ⦃cF⦄ ⦃sR⦄ ⦃mF⦄ ⦃modRF⦄ e e' b =
+    cord_change_l R ⦃cR⦄ {B} {F} ⦃cF⦄ ⦃sR⦄ ⦃mF⦄ ⦃modRF⦄ e e' b =
         let x =
           dite (b ∈ᵖ e.base_set ∩ e'.base_set)
             ⦃h = Set.decidable_inter e.base_set e'.base_set b ⦃dsa = classical⦄ ⦃dta = classical⦄⦄
@@ -647,7 +647,7 @@ pub mod Bundle where
                       dite-eq_right
                         {h = record {
                           decide =
-                              std.Bool.◌&&◌
+                              std.Bol.◌&&◌
                                 (Classical.prop_decidable
                                   (◌∈ᵖ◌ ⦃i = Set.has_membership {α = B}⦄ b e.base_set)).decide
                                 (decide (◌∈ᵖ◌ ⦃i = Set.has_membership {α = B}⦄ b e'.base_set)
@@ -672,13 +672,13 @@ pub mod Bundle where
         ⦃mE : (x : B) → AddCommMonoid (E x)⦄ ⦃modRE : (x : B) → Module R (E x)⦄
         (e e' : Trivialization F λ (a : TotalSpace F E). a.proj) ⦃linRe : IsLinear R e⦄
         ⦃linRe' : IsLinear R e'⦄ {b : B} (hb : b ∈ e.base_set ∩ e'.base_set) where
-      pub coe-coord_change_l :
-          ⟦ coord_change_l R e e' b ⟧
+      pub coe-cord_change_l :
+          ⟦ cord_change_l R e e' b ⟧
           ≡ DFunLike.coe (
               LinearEquiv.symm (linear_equiv_at R e b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₀)
               ≪≫ₗ linear_equiv_at R e' b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₁)
-      unfolding coord_change_l DFunLike.coe
-      coe-coord_change_l i = DFunLike.coe (
+      unfolding cord_change_l DFunLike.coe
+      coe-cord_change_l i = DFunLike.coe (
           dite-eq_left
             {h = Set.decidable_inter e.base_set e'.base_set b ⦃dsa = classical⦄ ⦃dta = classical⦄}
             hb
@@ -686,12 +686,12 @@ pub mod Bundle where
               LinearEquiv.symm (linear_equiv_at R e b (hb ⬝₀)) ≪≫ₗ linear_equiv_at R e' b (hb ⬝₁)}
             {e = λ _. LinearEquiv.refl R F} i)
 
-      pub coe-coord_change_l' :
-          (coord_change_l R e e' b).to_linear_equiv
+      pub coe-cord_change_l' :
+          (cord_change_l R e e' b).to_linear_equiv
           ≡ LinearEquiv.symm (linear_equiv_at R e b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₀)
             ≪≫ₗ linear_equiv_at R e' b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₁
       unfolding DFunLike.coe Injectiveᵖ Set Set.Unwrapᵖ Set.inter ◌∈ᵖ◌
-      coe-coord_change_l' = Injective.unfold LinearEquiv.coe-Injective _ _ coe-coord_change_l
+      coe-cord_change_l' = Injective.unfold LinearEquiv.coe-Injective _ _ coe-cord_change_l
 
     mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄ {F : Type μ}
         ⦃cF : Coded F⦄ {E : B → Type ν} ⦃cE : (a : B) → Coded (E a)⦄ ⦃sR : Semiring R⦄
@@ -700,53 +700,53 @@ pub mod Bundle where
         ⦃mE : (x : B) → AddCommMonoid (E x)⦄ ⦃modRE : (x : B) → Module R (E x)⦄
         (e e' : Trivialization F λ (a : TotalSpace F E). a.proj) ⦃linRe : IsLinear R e⦄
         ⦃linRe' : IsLinear R e'⦄ {b : B} where
-      pub symm_coord_change_l : (hb : b ∈ e'.base_set ∩ e.base_set)
-          → ContinuousLinearEquiv.symm (coord_change_l R e e' b) ≡ coord_change_l R e' e b
+      pub symm_cord_change_l : (hb : b ∈ e'.base_set ∩ e.base_set)
+          → ContinuousLinearEquiv.symm (cord_change_l R e e' b) ≡ cord_change_l R e' e b
       unfolding Set Set.inter ◌∈ᵖ◌
-      symm_coord_change_l hb =
+      symm_cord_change_l hb =
           Injective.unfold ContinuousLinearEquiv.to_linear_equiv-Injective _ _ (
             ContinuousLinearEquiv.to_linear_equiv_symm _
-            ∙ ap LinearEquiv.symm (coe-coord_change_l' e e' (in_and (hb ⬝₁) (hb ⬝₀)))
+            ∙ ap LinearEquiv.symm (coe-cord_change_l' e e' (in_and (hb ⬝₁) (hb ⬝₀)))
             ∙ LinearEquiv.trans_symm
             ∙ ap (LinearEquiv.trans (LinearEquiv.symm (linear_equiv_at R e' b (hb ⬝₀))))
                 (LinearEquiv.symm_symm _)
-            ∙ sym (coe-coord_change_l' e' e hb))
+            ∙ sym (coe-cord_change_l' e' e hb))
 
-      pub coord_change_l_apply : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
-          → ⟦ coord_change_l R e e' b ⟧ y
+      pub cord_change_l_apply : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
+          → ⟦ cord_change_l R e e' b ⟧ y
             ≡ (to_fun' e' (Bundle.TotalSpace.mk b (symm ⦃neE = in_all λ _. Zero.nonempty⦄ e b y))).1
       unfolding Pretrivialization.linear_equiv_at linear_equiv_at Pretrivialization.to_fun' symm
           to_fun' to_pretrivialization DFunLike.coe LinearEquiv.trans
-      coord_change_l_apply hb y = fun_ext⁻ (coe-coord_change_l e e' hb) y
+      cord_change_l_apply hb y = fun_ext⁻ (coe-cord_change_l e e' hb) y
 
-      pub mk-coord_change_l : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
-          → (b, ⟦ coord_change_l R e e' b ⟧ y)
+      pub mk-cord_change_l : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
+          → (b, ⟦ cord_change_l R e e' b ⟧ y)
             ≡ to_fun' e' (Bundle.TotalSpace.mk b (symm ⦃neE = in_all λ _. Zero.nonempty⦄ e b y))
-      mk-coord_change_l hb y =
+      mk-cord_change_l hb y =
           Prod.ext (sym (coe-fst' e' unfold Set.Unwrapᵖ Set.inter ◌∈ᵖ◌ in dec (hb ⬝₁)))
-            (coord_change_l_apply hb y)
+            (cord_change_l_apply hb y)
 
-      pub apply_symm_apply_eq-coord_change_l : (hb : b ∈ e.base_set ∩ e'.base_set) (v : F)
+      pub apply_symm_apply_eq-cord_change_l : (hb : b ∈ e.base_set ∩ e'.base_set) (v : F)
           → to_fun' e' (⟦ OpenPartialHomeomorph.symm e.to_open_partial_homeomorph ⟧ʰ (b, v))
-            ≡ (b, ⟦ coord_change_l R e e' b ⟧ v)
+            ≡ (b, ⟦ cord_change_l R e e' b ⟧ v)
       unfolding Set.Unwrapᵖ Set.inter ◌∈ᵖ◌
-      apply_symm_apply_eq-coord_change_l hb v = rw (mk-coord_change_l hb, mk_symm e (hb ⬝₀))
+      apply_symm_apply_eq-cord_change_l hb v = rw (mk-cord_change_l hb, mk_symm e (hb ⬝₀))
 
-      -- A version of `coord_change_l_apply` that fully unfolds
-      -- `Bundle.Trivialization.coord_change`.
-      pub coord_change_l_apply' : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
-          → ⟦ coord_change_l R e e' b ⟧ y
+      -- A version of `cord_change_l_apply` that fully unfolds
+      -- `Bundle.Trivialization.cord_change`.
+      pub cord_change_l_apply' : (hb : b ∈ e.base_set ∩ e'.base_set) (y : F)
+          → ⟦ cord_change_l R e e' b ⟧ y
             ≡ (to_fun' e' (⟦ OpenPartialHomeomorph.symm e.to_open_partial_homeomorph ⟧ʰ (b, y))).1
       unfolding Set.Unwrapᵖ Set.inter ◌∈ᵖ◌
-      coord_change_l_apply' hb y = rw (coord_change_l_apply hb, mk_symm e (hb ⬝₀))
+      cord_change_l_apply' hb y = rw (cord_change_l_apply hb, mk_symm e (hb ⬝₀))
 
-      pub coord_change_l_symm_apply : (hb : b ∈ e.base_set ∩ e'.base_set)
-          → ⟦ ContinuousLinearEquiv.symm (coord_change_l R e e' b) ⟧
+      pub cord_change_l_symm_apply : (hb : b ∈ e.base_set ∩ e'.base_set)
+          → ⟦ ContinuousLinearEquiv.symm (cord_change_l R e e' b) ⟧
             ≡ DFunLike.coe (
                 LinearEquiv.symm (linear_equiv_at R e' b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₁)
                 ≪≫ₗ linear_equiv_at R e b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₀)
-      unfolding coord_change_l ContinuousLinearEquiv.symm DFunLike.coe Equiv.trans LinearEquiv.trans
-      coord_change_l_symm_apply hb =
+      unfolding cord_change_l ContinuousLinearEquiv.symm DFunLike.coe Equiv.trans LinearEquiv.trans
+      cord_change_l_symm_apply hb =
           ap (λ (s : F ≃ₗ⟨ R ⟩ F). s.inv_fun)
             (dite-eq_left hb
               {t = λ h.
@@ -797,12 +797,12 @@ pub record VectorBundle {ℓ κ μ ν} (R : Type ℓ) ⦃cR : Coded R⦄ {B : Ty
       (e : Bundle.Trivialization F ⦃cF = cF⦄ λ (a : Bundle.TotalSpace F E). a.proj)
       → MemTrivializationAtlas ⦃cF = cF⦄ e
       → Bundle.Trivialization.IsLinear R ⦃cF = cF⦄ e
-  pub continuous_on_coord_change'' :
+  pub continuous_on_cord_change'' :
       (e e' : Bundle.Trivialization F ⦃cF = cF⦄ λ (a : Bundle.TotalSpace F E). a.proj)
       (i : MemTrivializationAtlas ⦃cF = cF⦄ e) (j : MemTrivializationAtlas ⦃cF = cF⦄ e')
       → ContinuousOn ⦃tY = ContinuousLinearMap.topological_space ⦃c𝕜₁ = cR⦄ ⦃cE = cF⦄ ⦃cF = cF⦄⦄
           (λ b. ContinuousLinearEquiv.to_continuous_linear_map (
-            Bundle.Trivialization.coord_change_l R ⦃cR = cR⦄ ⦃cF = cF⦄ e e'
+            Bundle.Trivialization.cord_change_l R ⦃cR = cR⦄ ⦃cF = cF⦄ e e'
               ⦃linRe = trivialization_linear'' e i⦄ ⦃linRe' = trivialization_linear'' e' j⦄ b))
           (e.base_set ∩ e'.base_set)
 
@@ -831,18 +831,18 @@ pub mod VectorBundle where
             λ (a : Bundle.TotalSpace F E). a.proj)
           → MemTrivializationAtlas e
           → Bundle.Trivialization.IsLinear R e)
-        (continuous_on_coord_change' : (e e' : Bundle.Trivialization F
+        (continuous_on_cord_change' : (e e' : Bundle.Trivialization F
               λ (a : Bundle.TotalSpace F E). a.proj)
             (i : MemTrivializationAtlas e) (j : MemTrivializationAtlas e')
           → ContinuousOn
               (λ b. ContinuousLinearEquiv.to_continuous_linear_map (
-                Bundle.Trivialization.coord_change_l R e e' ⦃linRe = trivialization_linear' e i⦄
+                Bundle.Trivialization.cord_change_l R e e' ⦃linRe = trivialization_linear' e i⦄
                   ⦃linRe' = trivialization_linear' e' j⦄ b))
               (e.base_set ∩ e'.base_set))
         → VectorBundle R F E
-    mk trivialization_linear' continuous_on_coord_change' = record {
+    mk trivialization_linear' continuous_on_cord_change' = record {
       trivialization_linear'' = trivialization_linear';
-      continuous_on_coord_change'' = continuous_on_coord_change';
+      continuous_on_cord_change'' = continuous_on_cord_change';
     }
 
     pub Trivialization-IsLinear' :
@@ -851,16 +851,16 @@ pub mod VectorBundle where
         → Bundle.Trivialization.IsLinear R e
     Trivialization-IsLinear' ⦃i⦄ = i.trivialization_linear''
 
-    pub ContinuousOn-coord_change' :
+    pub ContinuousOn-cord_change' :
         ⦃i : VectorBundle R F E⦄
         (e e' : Bundle.Trivialization F λ (a : Bundle.TotalSpace F E). a.proj)
         ⦃mtae : MemTrivializationAtlas e⦄ ⦃mtae' : MemTrivializationAtlas e'⦄
         → ContinuousOn
             (λ b. ContinuousLinearEquiv.to_continuous_linear_map (
-              Bundle.Trivialization.coord_change_l R e e' ⦃linRe = Trivialization-IsLinear' e⦄
+              Bundle.Trivialization.cord_change_l R e e' ⦃linRe = Trivialization-IsLinear' e⦄
                 ⦃linRe' = Trivialization-IsLinear' e'⦄ b))
             (e.base_set ∩ e'.base_set)
-    ContinuousOn-coord_change' ⦃i⦄ = i.continuous_on_coord_change''
+    ContinuousOn-cord_change' ⦃i⦄ = i.continuous_on_cord_change''
 
 pub from VectorBundle use encodes as VectorBundle-encodes
 
@@ -877,7 +877,7 @@ instance pub trivialization_linear {ℓ κ μ ν} :
 trivialization_linear R e = VectorBundle.Trivialization-IsLinear' _
 
 pub mod ContinuousOn where
-  pub coord_change {ℓ κ μ ν} :
+  pub cord_change {ℓ κ μ ν} :
       (R : Type ℓ) ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄ {F : Type μ} ⦃cF : Coded F⦄
       {E : B → Type ν} ⦃cE : (a : B) → Coded (E a)⦄ ⦃fR : NontriviallyNormedField R⦄
       ⦃mE : (x : B) → AddCommMonoid (E x)⦄ ⦃modRE : (x : B) → Module R (E x)⦄
@@ -889,9 +889,9 @@ pub mod ContinuousOn where
       → ContinuousOn
           (λ b.
             ContinuousLinearEquiv.to_continuous_linear_map
-              (Bundle.Trivialization.coord_change_l R e e' b))
+              (Bundle.Trivialization.cord_change_l R e e' b))
           (e.base_set ∩ e'.base_set)
-  coord_change R e e' = VectorBundle.ContinuousOn-coord_change' _ _
+  cord_change R e e' = VectorBundle.ContinuousOn-cord_change' _ _
 
 pub mod Bundle where
   pub mod Trivialization where
@@ -1139,18 +1139,18 @@ pub mod Bundle where
       symm_apply_eq-mk-continuous_linear_equiv_at_symm b hb z =
           rw (continuous_linear_equiv_at_symm_apply R e b hb) (sym (mk_symm e hb z))
 
-      pub comp-continuous_linear_equiv_at-eq-coord_change :
+      pub comp-continuous_linear_equiv_at-eq-cord_change :
           (e' : Trivialization F λ (a : TotalSpace F E). a.proj) ⦃linRe : IsLinear R e⦄
           ⦃linRe' : IsLinear R e'⦄ {b : B} (hb : b ∈ e.base_set ∩ e'.base_set)
           → ContinuousLinearEquiv.trans
               (ContinuousLinearEquiv.symm
                 (continuous_linear_equiv_at R e b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₀))
               (continuous_linear_equiv_at R e' b unfold Set Set.inter ◌∈ᵖ◌ in hb ⬝₁)
-            ≡ coord_change_l R e e' b
+            ≡ cord_change_l R e e' b
       unfolding continuous_linear_equiv_at ContinuousLinearEquiv.symm ContinuousLinearEquiv.trans
           DFunLike.coe LinearEquiv.trans ◌∈ᵖ◌
-      comp-continuous_linear_equiv_at-eq-coord_change e' hb =
-          ContinuousLinearEquiv.ext (fun_ext λ v. sym (coord_change_l_apply e e' hb v))
+      comp-continuous_linear_equiv_at-eq-cord_change e' hb =
+          ContinuousLinearEquiv.ext (fun_ext λ v. sym (cord_change_l_apply e e' hb v))
 
 pub mod VectorBundle where
   mod _ {ℓ κ μ} (R : Type ℓ) ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄ (F : Type μ)
@@ -1211,13 +1211,13 @@ pub record VectorBundleCore {ℓ κ μ ν} (R : Type ℓ) ⦃cR : Coded R⦄ (B 
   pub is_open_base_set' : (i : ι) → IsOpen (base_set i)
   pub index_at : B → ι
   pub mem_base_set_at' : (x : B) → x ∈ base_set (index_at x)
-  pub coord_change : ι → ι → B → F →L⟨ R ⟩ F
-  pub coord_change_self' : (i : ι) (x : B) → x ∈ base_set i → (v : F) → ⟦ coord_change i i x ⟧ v ≐ v
-  pub continuous_on_coord_change' :
-      (i j : ι) → ContinuousOn (coord_change i j) (base_set i ∩ base_set j)
-  pub coord_change_comp' : (i j k : ι) (x : B)
+  pub cord_change : ι → ι → B → F →L⟨ R ⟩ F
+  pub cord_change_self' : (i : ι) (x : B) → x ∈ base_set i → (v : F) → ⟦ cord_change i i x ⟧ v ≐ v
+  pub continuous_on_cord_change' :
+      (i j : ι) → ContinuousOn (cord_change i j) (base_set i ∩ base_set j)
+  pub cord_change_comp' : (i j k : ι) (x : B)
       → x ∈ base_set i ∩ base_set j ∩ base_set k
-      → (v : F) → ⟦ coord_change j k x ⟧ (⟦ coord_change i j x ⟧ v) ≐ ⟦ coord_change i k x ⟧ v
+      → (v : F) → ⟦ cord_change j k x ⟧ (⟦ cord_change i j x ⟧ v) ≐ ⟦ cord_change i k x ⟧ v
 
 pub mod VectorBundleCore where
   mod _ {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄ {F : Type μ}
@@ -1229,20 +1229,20 @@ pub mod VectorBundleCore where
     pub mem-base_set_at : (s : VectorBundleCore R B F ι) (x : B) → x ∈ s.base_set (s.index_at x)
     mem-base_set_at s = s.mem_base_set_at'
 
-    pub coord_change_self : (s : VectorBundleCore R B F ι) (i : ι) (x : B)
+    pub cord_change_self : (s : VectorBundleCore R B F ι) (i : ι) (x : B)
         → x ∈ s.base_set i
-        → (v : F) → ⟦ s.coord_change i i x ⟧ v ≡ v
-    coord_change_self s i x h v = dec (s.coord_change_self' i x h v)
+        → (v : F) → ⟦ s.cord_change i i x ⟧ v ≡ v
+    cord_change_self s i x h v = dec (s.cord_change_self' i x h v)
 
-    pub ContinuousOn-coord_change : (s : VectorBundleCore R B F ι) (i j : ι)
-        → ContinuousOn (s.coord_change i j) (s.base_set i ∩ s.base_set j)
-    ContinuousOn-coord_change s = s.continuous_on_coord_change'
+    pub ContinuousOn-cord_change : (s : VectorBundleCore R B F ι) (i j : ι)
+        → ContinuousOn (s.cord_change i j) (s.base_set i ∩ s.base_set j)
+    ContinuousOn-cord_change s = s.continuous_on_cord_change'
 
-    pub coord_change-comp : (s : VectorBundleCore R B F ι) (i j k : ι) (x : B)
+    pub cord_change-comp : (s : VectorBundleCore R B F ι) (i j k : ι) (x : B)
         → x ∈ s.base_set i ∩ s.base_set j ∩ s.base_set k
         → (v : F)
-        → ⟦ s.coord_change j k x ⟧ (⟦ s.coord_change i j x ⟧ v) ≡ ⟦ s.coord_change i k x ⟧ v
-    coord_change-comp s i j k x h v = out_eq (s.coord_change_comp' i j k x h v)
+        → ⟦ s.cord_change j k x ⟧ (⟦ s.cord_change i j x ⟧ v) ≡ ⟦ s.cord_change i k x ⟧ v
+    cord_change-comp s i j k x h v = out_eq (s.cord_change_comp' i j k x h v)
 
   pub IsOpen-base_set {ℓ κ μ ν} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {B : Type κ} {F : Type μ} ⦃cF : Coded F⦄
@@ -1253,7 +1253,7 @@ pub mod VectorBundleCore where
 
 pub from VectorBundleCore use coded as VectorBundleCore-coded
 
--- The trivial vector bundle core, in which all the changes of coordinates are the
+-- The trivial vector bundle core, in which all the changes of cordinates are the
 -- identity.
 unfoldable pub trivial_vector_bundle_core {ℓ κ μ ν} :
     (R : Type ℓ) ⦃cR : Coded R⦄ (B : Type κ) ⦃cB : Coded B⦄ (F : Type μ) ⦃cF : Coded F⦄
@@ -1265,10 +1265,10 @@ trivial_vector_bundle_core R B F ι = record {
   is_open_base_set' = λ _. IsOpen.univ;
   index_at = default;
   mem_base_set_at' = Set.mem-univ;
-  coord_change = λ _ _ _. ContinuousLinearMap.id R F;
-  coord_change_self' = unfold ContinuousLinearMap.id DFunLike.coe in λ _ _ _ _. in_refl;
-  continuous_on_coord_change' = λ _ _. ContinuousOn.const;
-  coord_change_comp' = unfold ContinuousLinearMap.id DFunLike.coe in λ _ _ _ _ _ _. in_refl;
+  cord_change = λ _ _ _. ContinuousLinearMap.id R F;
+  cord_change_self' = unfold ContinuousLinearMap.id DFunLike.coe in λ _ _ _ _. in_refl;
+  continuous_on_cord_change' = λ _ _. ContinuousOn.const;
+  cord_change_comp' = unfold ContinuousLinearMap.id DFunLike.coe in λ _ _ _ _ _ _. in_refl;
 }
 
 pub mod VectorBundleCore where
@@ -1289,14 +1289,14 @@ pub mod VectorBundleCore where
       is_open_base_set' = Z.is_open_base_set';
       index_at = Z.index_at;
       mem_base_set_at' = Z.mem_base_set_at';
-      coord_change = λ i j b. ⟦ Z.coord_change i j b ⟧;
-      coord_change_self' = Z.coord_change_self';
-      continuous_on_coord_change' = λ i j.
+      cord_change = λ i j b. ⟦ Z.cord_change i j b ⟧;
+      cord_change_self' = Z.cord_change_self';
+      continuous_on_cord_change' = λ i j.
           Continuous.comp-ContinuousOn
             (IsBoundedBilinearMap.continuous (IsBoundedBilinearMap.apply {𝕜 = R} {E = F} {F = F}))
-            (ContinuousOn.prod_map (Z.continuous_on_coord_change' i j)
+            (ContinuousOn.prod_map (Z.continuous_on_cord_change' i j)
               (ContinuousOn.id {α = F} {s = Set.univ}));
-      coord_change_comp' = Z.coord_change_comp';
+      cord_change_comp' = Z.cord_change_comp';
     }
 
     pub to_fiber_bundle_core-index_at : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι)
@@ -1309,17 +1309,17 @@ pub mod VectorBundleCore where
     unfolding to_fiber_bundle_core
     to_fiber_bundle_core-base_set Z = refl
 
-    pub to_fiber_bundle_core-coord_change : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι)
-        → (to_fiber_bundle_core Z).coord_change ≡ λ i j b. ⟦ Z.coord_change i j b ⟧
+    pub to_fiber_bundle_core-cord_change : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι)
+        → (to_fiber_bundle_core Z).cord_change ≡ λ i j b. ⟦ Z.cord_change i j b ⟧
     unfolding to_fiber_bundle_core
-    to_fiber_bundle_core-coord_change Z = refl
+    to_fiber_bundle_core-cord_change Z = refl
 
-    pub coord_change_linear_comp : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (i j k : ι) (x : B)
+    pub cord_change_linear_comp : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (i j k : ι) (x : B)
         → x ∈ Z.base_set i ∩ Z.base_set j ∩ Z.base_set k
-        → Z.coord_change j k x ∘L Z.coord_change i j x ≡ Z.coord_change i k x
+        → Z.cord_change j k x ∘L Z.cord_change i j x ≡ Z.cord_change i k x
     unfolding ContinuousLinearMap.comp DFunLike.coe
-    coord_change_linear_comp Z i j k x h =
-        ContinuousLinearMap.ext λ v. out_eq (Z.coord_change_comp' i j k x h v)
+    cord_change_linear_comp Z i j k x h =
+        ContinuousLinearMap.ext λ v. out_eq (Z.cord_change_comp' i j k x h v)
 
   -- The index set of a vector bundle core.
   unfoldable pub Index {ℓ} : (ι : Type ℓ) → Type ℓ
@@ -1703,10 +1703,10 @@ pub mod VectorBundleCore where
               ∩ (FiberBundleCore.local_triv_as_partial_equiv (to_fiber_bundle_core Z) i).to_fun
                 ⁻¹' s ｝ˢ
 
-    pub coe-coord_change : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (b : B) (i j : ι)
-        → (to_fiber_bundle_core Z).coord_change i j b ≡ ⟦ Z.coord_change i j b ⟧
+    pub coe-cord_change : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (b : B) (i j : ι)
+        → (to_fiber_bundle_core Z).cord_change i j b ≡ ⟦ Z.cord_change i j b ⟧
     unfolding to_fiber_bundle_core
-    coe-coord_change Z b i j = refl
+    coe-cord_change Z b i j = refl
 
     -- One of the standard local trivializations of a vector bundle constructed from core, taken by
     -- considering this in particular as a fiber bundle constructed from core.
@@ -1717,7 +1717,7 @@ pub mod VectorBundleCore where
 
     pub local_triv_apply : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) {i : ι} (p : TotalSpace Z)
         → Bundle.Trivialization.to_fun' (local_triv Z i) p
-          ≡ (p.proj, ⟦ Z.coord_change (Z.index_at p.proj) i p.proj ⟧ (⇓ (Fiber.unwrap p.snd)))
+          ≡ (p.proj, ⟦ Z.cord_change (Z.index_at p.proj) i p.proj ⟧ (⇓ (Fiber.unwrap p.snd)))
     unfolding Bundle.Trivialization.to_fun' FiberBundleCore.local_triv
         FiberBundleCore.local_triv_as_partial_equiv local_triv to_fiber_bundle_core
     local_triv_apply Z p = refl
@@ -1735,11 +1735,11 @@ pub mod VectorBundleCore where
               (λ a b. in_eq (
                 ContinuousLinearMap.map-add ⦃cR₁ = cR⦄ ⦃cR₂ = cR⦄ ⦃sR₁ = _⦄ ⦃sR₂ = _⦄ ⦃cM₁ = cF⦄
                   ⦃tM₁ = _⦄ ⦃mM₁ = _⦄ ⦃cM₂ = cF⦄ ⦃tM₂ = _⦄ ⦃mM₂ = _⦄ ⦃modR₁M₁ = _⦄ ⦃modR₂M₂ = _⦄
-                  (Z.coord_change (Z.index_at x) i x) a b))
+                  (Z.cord_change (Z.index_at x) i x) a b))
               λ c a. in_eq (
                 ContinuousLinearMap.map-smul ⦃cR₁ = cR⦄ ⦃sR₁ = _⦄ ⦃cM₁ = cF⦄ ⦃tM₁ = _⦄ ⦃mM₁ = _⦄
                   ⦃cM₂ = cF⦄ ⦃tM₂ = _⦄ ⦃mM₂ = _⦄ ⦃modR₁M₁ = _⦄ ⦃modR₁M₂ = _⦄
-                  (Z.coord_change (Z.index_at x) i x) c a)
+                  (Z.cord_change (Z.index_at x) i x) c a)
 
     pub mem-local_triv-source :
         ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (i : ι) (p : TotalSpace Z)
@@ -1761,7 +1761,7 @@ pub mod VectorBundleCore where
     pub local_triv_symm_fst : ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) (i : ι) (p : B × F)
         → ⟦ OpenPartialHomeomorph.symm (local_triv Z i).to_open_partial_homeomorph ⟧ʰ p
           ≡ Bundle.TotalSpace.mk p.0
-              (Fiber.wrap (⇑ (⟦ Z.coord_change i (Z.index_at p.0) p.0 ⟧ p.1)))
+              (Fiber.wrap (⇑ (⟦ Z.cord_change i (Z.index_at p.0) p.0 ⟧ p.1)))
     unfolding FiberBundleCore.local_triv FiberBundleCore.local_triv_as_partial_equiv
         OpenPartialHomeomorph.symm OpenPartialHomeomorph.to_fun' PartialEquiv.symm
         PartialHomeomorph.symm local_triv to_fiber_bundle_core
@@ -1774,7 +1774,7 @@ pub mod VectorBundleCore where
     mod _ ⦃cι : Coded ι⦄ (Z : VectorBundleCore R B F ι) where
       pub local_triv_symm_apply : (i : ι) {b : B} (hb : b ∈ (local_triv Z i).base_set) (v : F)
           → Bundle.Trivialization.symm ⦃neE = local_triv_symm_apply-nonempty Z⦄ (local_triv Z i) b v
-            ≡ Fiber.wrap (⇑ (⟦ Z.coord_change i (Z.index_at b) b ⟧ v))
+            ≡ Fiber.wrap (⇑ (⟦ Z.cord_change i (Z.index_at b) b ⟧ v))
       unfolding FiberBundleCore.local_triv FiberBundleCore.local_triv_as_partial_equiv
           OpenPartialHomeomorph.symm OpenPartialHomeomorph.to_fun' PartialEquiv.symm
           PartialHomeomorph.symm local_triv to_fiber_bundle_core
@@ -1784,18 +1784,18 @@ pub mod VectorBundleCore where
             ⦃tFE = _⦄ ⦃neE = λ x. Nonempty.intro v⦄ _ hb v
           ∙ cast-eq ⦃cα = cF⦄ in_refl _
 
-      pub local_triv-coord_change-eq :
+      pub local_triv-cord_change-eq :
           (i j : ι) {b : B} (hb : b ∈ (local_triv Z i).base_set × b ∈ (local_triv Z j).base_set)
           (v : F)
-          → ⟦ Bundle.Trivialization.coord_change_l R (local_triv Z i) (local_triv Z j) b ⟧ v
-            ≡ ⟦ Z.coord_change i j b ⟧ v
+          → ⟦ Bundle.Trivialization.cord_change_l R (local_triv Z i) (local_triv Z j) b ⟧ v
+            ≡ ⟦ Z.cord_change i j b ⟧ v
       unfolding FiberBundleCore.local_triv Set.inter local_triv to_fiber_bundle_core ◌∈ᵖ◌
-      local_triv-coord_change-eq i j {b} hb v =
-          Bundle.Trivialization.coord_change_l_apply' ⦃cE = _⦄ ⦃tFE = _⦄ ⦃mE = _⦄ ⦃modRE = _⦄
+      local_triv-cord_change-eq i j {b} hb v =
+          Bundle.Trivialization.cord_change_l_apply' ⦃cE = _⦄ ⦃tFE = _⦄ ⦃mE = _⦄ ⦃modRE = _⦄
             (local_triv Z i) (local_triv Z j) ⦃linRe = _⦄ ⦃linRe' = _⦄ (in_and hb.0 hb.1) v
           ∙ rw (local_triv_symm_fst Z i (b, v), local_triv_apply)
               let h =
-                  coord_change-comp Z i (Z.index_at b) j b
+                  cord_change-comp Z i (Z.index_at b) j b
                     (in_and (in_and hb.0 (Z.mem_base_set_at' b)) hb.1) v in
                 unfold FiberBundleCore.Fiber in h
 
@@ -1899,7 +1899,7 @@ pub mod VectorBundleCore where
     }
 
     pub trivialization_at : (Z : VectorBundleCore R B F ι) (b : B)
-        → Root.trivialization_at F (λ a. Fiber Z a) b ≡ local_triv_at Z b
+        → Rot.trivialization_at F (λ a. Fiber Z a) b ≡ local_triv_at Z b
     unfolding FiberBundleCore.local_triv_at local_triv local_triv_at to_fiber_bundle_core
     trivialization_at Z b = refl
 
@@ -1916,7 +1916,7 @@ pub mod VectorBundleCore where
             (l : L x) (l' : L y)
             → ContinuousOn
                 (λ b. ContinuousLinearEquiv.to_continuous_linear_map (
-                  Bundle.Trivialization.coord_change_l R ⦃cE = λ b. Fiber.coded {Z = Z} {a = b}⦄
+                  Bundle.Trivialization.cord_change_l R ⦃cE = λ b. Fiber.coded {Z = Z} {a = b}⦄
                     ⦃tFE = _⦄ ⦃mE = _⦄ ⦃modRE = _⦄ x y ⦃linRe = l⦄ ⦃linRe' = l'⦄ b))
                 (x.base_set ∩ y.base_set) in
         VectorBundle.mk ⦃cE = _⦄ ⦃mE = _⦄ ⦃modRE = _⦄ ⦃tFE = _⦄ ⦃tE = _⦄ ⦃fbFE = _⦄
@@ -1946,10 +1946,10 @@ pub mod VectorBundleCore where
                   p) in
             let r : M e e' = obtain h λ i p. obtain h' λ j q. subst (M e) q (
               subst (λ x. M x (t j)) p
-                λ l l'. ContinuousOn.congr (ContinuousOn-coord_change Z i j) (
+                λ l l'. ContinuousOn.congr (ContinuousOn-cord_change Z i j) (
                   EqOn.fold λ b hb.
                     ContinuousLinearMap.ext
-                      λ v. local_triv-coord_change-eq Z i j (hb ⬝₀, hb ⬝₁) v)) in
+                      λ v. local_triv-cord_change-eq Z i j (hb ⬝₀, hb ⬝₁) v)) in
             r _ _
 
     -- The projection on the base of a vector bundle created from core is continuous
@@ -1988,7 +1988,7 @@ pub mod VectorBundleCore where
       (Z : VectorBundleCore R B F ι) where
     pub local_triv-continuous_linear_map_at : {i : ι} {b : B} (hb : b ∈ (local_triv Z i).base_set)
         → Bundle.Trivialization.continuous_linear_map_at R (local_triv Z i) b
-          ≡ ContinuousLinearMap.cast_fiber_dom (Z.coord_change (Z.index_at b) i b)
+          ≡ ContinuousLinearMap.cast_fiber_dom (Z.cord_change (Z.index_at b) i b)
     local_triv-continuous_linear_map_at {i} {b} hb = ContinuousLinearMap.ext λ v.
         rw (Bundle.Trivialization.continuous_linear_map_at_apply R (local_triv Z i) b,
             Bundle.Trivialization.coe-linear_map_at_of_mem (local_triv Z i) hb)
@@ -1997,17 +1997,17 @@ pub mod VectorBundleCore where
             refl
 
     pub trivialization_at-continuous_linear_map_at :
-        {b₀ b : B} (hb : b ∈ (Root.trivialization_at F (λ a. Fiber Z a) b₀).base_set)
+        {b₀ b : B} (hb : b ∈ (Rot.trivialization_at F (λ a. Fiber Z a) b₀).base_set)
         → Bundle.Trivialization.continuous_linear_map_at R
-            (Root.trivialization_at F (λ a. Fiber Z a) b₀)
+            (Rot.trivialization_at F (λ a. Fiber Z a) b₀)
             b
-          ≡ ContinuousLinearMap.cast_fiber_dom (Z.coord_change (Z.index_at b) (Z.index_at b₀) b)
+          ≡ ContinuousLinearMap.cast_fiber_dom (Z.cord_change (Z.index_at b) (Z.index_at b₀) b)
     unfolding FiberBundleCore.local_triv_at local_triv to_fiber_bundle_core
     trivialization_at-continuous_linear_map_at hb = local_triv-continuous_linear_map_at hb
 
     pub local_triv-symm_l : {i : ι} {b : B} (hb : b ∈ (local_triv Z i).base_set)
         → Bundle.Trivialization.symm_l R (local_triv Z i) b
-          ≡ ContinuousLinearMap.cast_fiber (Z.coord_change i (Z.index_at b) b)
+          ≡ ContinuousLinearMap.cast_fiber (Z.cord_change i (Z.index_at b) b)
     local_triv-symm_l {i} hb = ContinuousLinearMap.ext λ v.
         rw (Bundle.Trivialization.symm_l_apply (local_triv Z i) hb v,
             Bundle.Trivialization.symm_apply ⦃neE = λ _. Zero.nonempty⦄ (local_triv Z i) hb v)
@@ -2017,26 +2017,26 @@ pub mod VectorBundleCore where
             rw cast-eq refl
 
     pub trivialization_at-symm_l :
-        {b₀ b : B} (hb : b ∈ (Root.trivialization_at F (λ a. Fiber Z a) b₀).base_set)
-        → Bundle.Trivialization.symm_l R (Root.trivialization_at F (λ a. Fiber Z a) b₀) b
-          ≡ ContinuousLinearMap.cast_fiber (Z.coord_change (Z.index_at b₀) (Z.index_at b) b)
+        {b₀ b : B} (hb : b ∈ (Rot.trivialization_at F (λ a. Fiber Z a) b₀).base_set)
+        → Bundle.Trivialization.symm_l R (Rot.trivialization_at F (λ a. Fiber Z a) b₀) b
+          ≡ ContinuousLinearMap.cast_fiber (Z.cord_change (Z.index_at b₀) (Z.index_at b) b)
     unfolding FiberBundleCore.local_triv_at local_triv to_fiber_bundle_core
     trivialization_at-symm_l hb = local_triv-symm_l hb
 
-    pub trivialization_at-coord_change-eq :
+    pub trivialization_at-cord_change-eq :
         {b₀ b₁ b : B}
-        (hb : b ∈ (Root.trivialization_at F (λ a. Fiber Z a) b₀).base_set
-            ∩ (Root.trivialization_at F (λ a. Fiber Z a) b₁).base_set)
+        (hb : b ∈ (Rot.trivialization_at F (λ a. Fiber Z a) b₀).base_set
+            ∩ (Rot.trivialization_at F (λ a. Fiber Z a) b₁).base_set)
         (v : F)
-        → ⟦ Bundle.Trivialization.coord_change_l R
-              (Root.trivialization_at F (λ a. Fiber Z a) b₀)
-              (Root.trivialization_at F (λ a. Fiber Z a) b₁)
+        → ⟦ Bundle.Trivialization.cord_change_l R
+              (Rot.trivialization_at F (λ a. Fiber Z a) b₀)
+              (Rot.trivialization_at F (λ a. Fiber Z a) b₁)
               b ⟧
             v
-          ≡ ⟦ Z.coord_change (Z.index_at b₀) (Z.index_at b₁) b ⟧ v
+          ≡ ⟦ Z.cord_change (Z.index_at b₀) (Z.index_at b₁) b ⟧ v
     unfolding FiberBundleCore.local_triv_at Set.inter local_triv to_fiber_bundle_core ◌∈ᵖ◌
-    trivialization_at-coord_change-eq {b₀} {b₁} hb v =
-        local_triv-coord_change-eq Z (Z.index_at b₀) (Z.index_at b₁) (hb ⬝₀, hb ⬝₁) v
+    trivialization_at-cord_change-eq {b₀} {b₁} hb v =
+        local_triv-cord_change-eq Z (Z.index_at b₀) (Z.index_at b₁) (hb ⬝₀, hb ⬝₁) v
 
 -- ### Vector prebundle
 
@@ -2046,9 +2046,9 @@ pub mod VectorBundleCore where
 -- equivalences are also open partial homeomorphisms and hence vector bundle trivializations. The
 -- topology on the fibers is induced from the one on the total space.
 --
--- The field `exists_coord_change'` is stated as an existential statement (instead of 3 separate
+-- The field `exists_cord_change'` is stated as an existential statement (instead of 3 separate
 -- fields), since it depends on propositional information (namely `e e' ∈ pretrivialization_atlas`).
--- This makes it inconvenient to explicitly define a `VectorPrebundle.coord_change` function when
+-- This makes it inconvenient to explicitly define a `VectorPrebundle.cord_change` function when
 -- constructing a `VectorPrebundle`.
 pub record VectorPrebundle {ℓ κ μ ν} (R : Type ℓ) ⦃cR : Coded R⦄ {B : Type κ} ⦃cB : Coded B⦄
     (F : Type μ) ⦃cF : Coded F⦄ (E : B → Type ν) ⦃cE : (a : B) → Coded (E a)⦄
@@ -2063,7 +2063,7 @@ pub record VectorPrebundle {ℓ κ μ ν} (R : Type ℓ) ⦃cR : Coded R⦄ {B :
   pub pretrivialization_at : B → Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj
   pub mem_base_pretrivialization_at' : (x : B) → x ∈ (pretrivialization_at x).base_set
   pub pretrivialization_mem_atlas' : (x : B) → pretrivialization_at x ∈ pretrivialization_atlas
-  pub exists_coord_change' : (e : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj)
+  pub exists_cord_change' : (e : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj)
       → e ∈ pretrivialization_atlas
       → (e' : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj)
       → e' ∈ pretrivialization_atlas
@@ -2104,7 +2104,7 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
             ∘ Bundle.TotalSpace.mk {F = F} {E = E} b)
     total_space_mk-IsInducing = s.total_space_mk_is_inducing'
 
-  pub exists_coord_change :
+  pub exists_cord_change :
       (p : VectorPrebundle R F E)
       (e : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj)
       → e ∈ p.pretrivialization_atlas
@@ -2119,7 +2119,7 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
               ≡ (Bundle.Pretrivialization.to_fun' e' (
                   Bundle.TotalSpace.mk b
                     (Bundle.Pretrivialization.symm ⦃neE = in_all λ _. Zero.nonempty⦄ e b v))).1)
-  exists_coord_change p e h₁ e' h₂ = dec (p.exists_coord_change' e h₁ e' h₂)
+  exists_cord_change p e h₁ e' h₂ = dec (p.exists_cord_change' e h₁ e' h₂)
 
   pub Pretrivialization-IsLinear' :
       (p : VectorPrebundle R F E)
@@ -2128,50 +2128,50 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
       → Bundle.Pretrivialization.IsLinear R e
   Pretrivialization-IsLinear' p = dec p.pretrivialization_linear''
 
-  -- A randomly chosen coordinate change on a `VectorPrebundle`, given by
-  -- the field `exists_coord_change'`.
-  unfoldable pub coord_change :
+  -- A randomly chosen cordinate change on a `VectorPrebundle`, given by
+  -- the field `exists_cord_change'`.
+  unfoldable pub cord_change :
       (a : VectorPrebundle R F E)
       {e e' : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj}
       (he : e ∈ a.pretrivialization_atlas) (he' : e' ∈ a.pretrivialization_atlas) (b : B)
       → F →L⟨ R ⟩ F
-  coord_change a {e} {e'} he he' b = Classical.choose (enc (exists_coord_change a e he e' he')) b
+  cord_change a {e} {e'} he he' b = Classical.chose (enc (exists_cord_change a e he e' he')) b
 
-  pub ContinuousOn-coord_change :
+  pub ContinuousOn-cord_change :
       (a : VectorPrebundle R F E)
       {e e' : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj}
       (he : e ∈ a.pretrivialization_atlas) (he' : e' ∈ a.pretrivialization_atlas)
-      → ContinuousOn (coord_change a he he') (e.base_set ∩ e'.base_set)
-  unfolding coord_change
-  ContinuousOn-coord_change a {e} {e'} he he' =
-      Classical.choose_spec (a.exists_coord_change' e he e' he') ⬝₀
+      → ContinuousOn (cord_change a he he') (e.base_set ∩ e'.base_set)
+  unfolding cord_change
+  ContinuousOn-cord_change a {e} {e'} he he' =
+      Classical.chose_spec (a.exists_cord_change' e he e' he') ⬝₀
 
-  pub coord_change_apply :
+  pub cord_change_apply :
       (a : VectorPrebundle R F E)
       {e e' : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj}
       (he : e ∈ a.pretrivialization_atlas) (he' : e' ∈ a.pretrivialization_atlas) {b : B}
       (hb : b ∈ e.base_set ∩ e'.base_set) (v : F)
-      → ⟦ coord_change a he he' b ⟧ v
+      → ⟦ cord_change a he he' b ⟧ v
         ≡ (Bundle.Pretrivialization.to_fun' e' (
             Bundle.TotalSpace.mk b
               (Bundle.Pretrivialization.symm ⦃neE = in_all λ _. Zero.nonempty⦄ e b v))).1
-  unfolding coord_change
-  coord_change_apply a {e} {e'} he he' {b} hb v =
-      out_eq (Classical.choose_spec (a.exists_coord_change' e he e' he') ⬝₁ ⬝ b ⬝ hb ⬝ v)
+  unfolding cord_change
+  cord_change_apply a {e} {e'} he he' {b} hb v =
+      out_eq (Classical.chose_spec (a.exists_cord_change' e he e' he') ⬝₁ ⬝ b ⬝ hb ⬝ v)
 
-  pub mk-coord_change :
+  pub mk-cord_change :
       (a : VectorPrebundle R F E)
       {e e' : Bundle.Pretrivialization F λ (a : Bundle.TotalSpace F E). a.proj}
       (he : e ∈ a.pretrivialization_atlas) (he' : e' ∈ a.pretrivialization_atlas) {b : B}
       (hb : b ∈ e.base_set ∩ e'.base_set) (v : F)
-      → (b, ⟦ coord_change a he he' b ⟧ v)
+      → (b, ⟦ cord_change a he he' b ⟧ v)
         ≡ Bundle.Pretrivialization.to_fun' e' (
             Bundle.TotalSpace.mk b
               (Bundle.Pretrivialization.symm ⦃neE = in_all λ _. Zero.nonempty⦄ e b v))
   unfolding Set Set.inter ◌∈ᵖ◌
-  mk-coord_change a {e'} he he' hb v =
+  mk-cord_change a {e'} he he' hb v =
       Prod.ext (sym (Bundle.Pretrivialization.coe-fst' e' (hb ⬝₁)))
-        (coord_change_apply a he he' hb v)
+        (cord_change_apply a he he' hb v)
 
   -- Natural identification of `VectorPrebundle` as a `FiberPrebundle`.
   unfoldable pub to_fiber_prebundle : VectorPrebundle R F E → FiberPrebundle F E
@@ -2194,12 +2194,12 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
               (ContinuousOn.prod_mk continuous_on-fst (
                 Continuous.comp-ContinuousOn
                   (IsBoundedBilinearMap.continuous IsBoundedBilinearMap.apply)
-                  (ContinuousOn.prod_map (ContinuousOn-coord_change a he' he) ContinuousOn.id)))
+                  (ContinuousOn.prod_map (ContinuousOn-cord_change a he' he) ContinuousOn.id)))
               (in_all₂ λ (x : B × F) h. in_eq (
                 sym (
                   ap (Bundle.Pretrivialization.to_fun' e)
                     (Bundle.Pretrivialization.mk_symm ⦃neE = _⦄ e' {b = x.0} (h ⬝₀ ⬝₀) x.1))
-                ∙ sym (mk-coord_change a he' he {b = x.0} (h ⬝₀) x.1)))));
+                ∙ sym (mk-cord_change a he' he {b = x.0} (h ⬝₀) x.1)))));
     total_space_mk_is_inducing' = a.total_space_mk_is_inducing';
   }
 
@@ -2261,7 +2261,7 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
   -- "trivializations" (i.e., homeomorphisms with respect to the constructed topology).
   pub to_vector_bundle :
       (a : VectorPrebundle R F E) → VectorBundle R F E ⦃tFE = _⦄ ⦃fbFE = to_fiber_bundle a⦄
-  unfolding Bundle.Trivialization.coord_change_l Bundle.Pretrivialization.to_fun'
+  unfolding Bundle.Trivialization.cord_change_l Bundle.Pretrivialization.to_fun'
       Bundle.Trivialization.symm Bundle.Trivialization.to_fun'
       Bundle.Trivialization.to_pretrivialization ContinuousLinearEquiv.to_continuous_linear_map
       DFunLike.coe EqOnᵖ FiberPrebundle.trivialization_of_mem_pretrivialization_atlas
@@ -2277,7 +2277,7 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
             let s : e₀.base_set ∩ e₁.base_set ≡ e.base_set ∩ e'.base_set =
               rw (out_eq p, out_eq q) refl in
             ContinuousOn.congr
-              (subst (ContinuousOn (coord_change a m₀ m₁)) s (ContinuousOn-coord_change a m₀ m₁))
+              (subst (ContinuousOn (cord_change a m₀ m₁)) s (ContinuousOn-cord_change a m₀ m₁))
               (in_all₂ λ b hb. in_eq (
                 ContinuousLinearMap.ext λ v.
                   let Y : (Bundle.Trivialization.to_fun' ⦃tZ = _⦄ e' (record {
@@ -2292,34 +2292,34 @@ pub mod VectorPrebundle {ℓ κ μ ν} {R : Type ℓ} ⦃cR : Coded R⦄ {B : Ty
                             Bundle.Pretrivialization.symm ⦃neE = in_all λ _. Zero.nonempty⦄ e₀ b v;
                       })).1 =
                     rw (out_eq p, out_eq q) refl in
-                  Bundle.Trivialization.coord_change_l_apply ⦃tFE = _⦄ e e' ⦃linRe = _⦄ ⦃linRe' = _⦄
+                  Bundle.Trivialization.cord_change_l_apply ⦃tFE = _⦄ e e' ⦃linRe = _⦄ ⦃linRe' = _⦄
                     (dec hb) v
                   ∙ Y
-                  ∙ sym (coord_change_apply a m₀ m₁ (subst (λ t. b ∈ t) (sym s) (dec hb)) v)))
+                  ∙ sym (cord_change_apply a m₀ m₁ (subst (λ t. b ∈ t) (sym s) (dec hb)) v)))
 
 pub from VectorPrebundle use coded as VectorPrebundle-coded
 
 pub mod ContinuousLinearMap where
   mod _ {ℓ₁} {B : Type ℓ₁} ⦃cB : Coded B⦄ where
     -- When `ϕ` is a continuous (semi)linear map between the fibers `E x` and `E' y` of two vector
-    -- bundles `E` and `E'`, `in_coordinates F E F' E' x₀ x y₀ y ϕ` is a
-    -- coordinate change of this continuous linear map w.r.t. the chart around `x₀` and the chart
+    -- bundles `E` and `E'`, `in_cordinates F E F' E' x₀ x y₀ y ϕ` is a
+    -- cordinate change of this continuous linear map w.r.t. the chart around `x₀` and the chart
     -- around `y₀`.
     --
-    -- It is defined by composing `ϕ` with appropriate coordinate changes given by the vector
+    -- It is defined by composing `ϕ` with appropriate cordinate changes given by the vector
     -- bundles `E` and `E'`.
     -- We use the operations `Bundle.Trivialization.continuous_linear_map_at` and
     -- `Bundle.Trivialization.symm_l` in the definition, instead of
     -- `Bundle.Trivialization.continuous_linear_equiv_at`, so that
-    -- `in_coordinates` is defined everywhere (but see
-    -- `ContinuousLinearMap.in_coordinates-eq`).
+    -- `in_cordinates` is defined everywhere (but see
+    -- `ContinuousLinearMap.in_cordinates-eq`).
     --
     -- This is the (second component of the) underlying function of a trivialization of the
-    -- hom-bundle (see `hom-trivialization_at_apply`). However, note that `in_coordinates` is
+    -- hom-bundle (see `hom-trivialization_at_apply`). However, note that `in_cordinates` is
     -- defined even when `x` and `y` live in different base sets.
     -- Therefore, it is also convenient when working with the hom-bundle between pulled back
     -- bundles.
-    unfoldable pub in_coordinates {ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
+    unfoldable pub in_cordinates {ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
         (F : Type ℓ₂) ⦃cF : Coded F⦄ (E : B → Type ℓ₃) ⦃cE : (a : B) → Coded (E a)⦄
         ⦃mE : (x : B) → AddCommMonoid (E x)⦄ ⦃gF : NormedAddCommGroup F⦄ ⦃tB : TopologicalSpace B⦄
         ⦃tE : (x : B) → TopologicalSpace (E x)⦄ {𝕜₁ : Type ℓ₄} ⦃c𝕜₁ : Coded 𝕜₁⦄ {𝕜₂ : Type ℓ₅}
@@ -2334,12 +2334,12 @@ pub mod ContinuousLinearMap where
         ⦃fbF'E' : FiberBundle F' E'⦄ ⦃vb𝕜₂ : VectorBundle 𝕜₂ F' E'⦄ (x₀ x : B) (y₀ y : B')
         (ϕ : E x →SL⟨ σ ⟩ E' y)
         → F →SL⟨ σ ⟩ F'
-    in_coordinates F E {𝕜₁} {𝕜₂} {σ} F' E' x₀ x y₀ y ϕ =
+    in_cordinates F E {𝕜₁} {𝕜₂} {σ} F' E' x₀ x y₀ y ϕ =
         comp (Bundle.Trivialization.continuous_linear_map_at 𝕜₂ (trivialization_at F' E' y₀) y)
           (comp {σ₁₃ = σ} ϕ (Bundle.Trivialization.symm_l 𝕜₁ (trivialization_at F E x₀) x))
 
-    -- Rewrite `in_coordinates` using continuous linear equivalences.
-    pub in_coordinates-eq {ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
+    -- Rewrite `in_cordinates` using continuous linear equivalences.
+    pub in_cordinates-eq {ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
         {F : Type ℓ₂} ⦃cF : Coded F⦄ {E : B → Type ℓ₃} ⦃cE : (a : B) → Coded (E a)⦄
         ⦃mE : (x : B) → AddCommMonoid (E x)⦄ ⦃gF : NormedAddCommGroup F⦄ ⦃tB : TopologicalSpace B⦄
         ⦃tE : (x : B) → TopologicalSpace (E x)⦄ {𝕜₁ : Type ℓ₄} ⦃c𝕜₁ : Coded 𝕜₁⦄ {𝕜₂ : Type ℓ₅}
@@ -2354,7 +2354,7 @@ pub mod ContinuousLinearMap where
         ⦃vb𝕜₂ : VectorBundle 𝕜₂ F' E'⦄ {σ : 𝕜₁ →+* 𝕜₂} {x₀ x : B} {y₀ y : B'}
         {ϕ : E x →SL⟨ σ ⟩ E' y} (hx : x ∈ (trivialization_at F E x₀).base_set)
         (hy : y ∈ (trivialization_at F' E' y₀).base_set)
-        → in_coordinates F E F' E' x₀ x y₀ y ϕ
+        → in_cordinates F E F' E' x₀ x y₀ y ϕ
           ≡ comp
               (ContinuousLinearEquiv.to_continuous_linear_map (
                 Bundle.Trivialization.continuous_linear_equiv_at 𝕜₂
@@ -2365,14 +2365,14 @@ pub mod ContinuousLinearMap where
                   Bundle.Trivialization.continuous_linear_equiv_at 𝕜₁
                     (trivialization_at F E x₀)
                     x hx))))
-    unfolding ContinuousLinearEquiv.to_continuous_linear_map in_coordinates comp DFunLike.coe
-    in_coordinates-eq {F} {E} {F'} {E'} {x₀} {y₀} {ϕ} hx hy = ext λ v. sym (
+    unfolding ContinuousLinearEquiv.to_continuous_linear_map in_cordinates comp DFunLike.coe
+    in_cordinates-eq {F} {E} {F'} {E'} {x₀} {y₀} {ϕ} hx hy = ext λ v. sym (
         ap₂ (λ f g. f (⟦ ϕ ⟧ (g v)))
           (Bundle.Trivialization.coe-continuous_linear_equiv_at-eq (trivialization_at F' E' y₀) hy)
           (Bundle.Trivialization.symm_continuous_linear_equiv_at-eq (trivialization_at F E x₀) hx))
 
 pub mod VectorBundleCore where
-  unfoldable abbrev pub in_coordinates-eq-cast {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
+  unfoldable abbrev pub in_cordinates-eq-cast {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
       {α₁ : Type ℓ₁} ⦃cα₁ : Coded α₁⦄ {α₂ : Type ℓ₂} ⦃cα₂ : Coded α₂⦄ ⦃gα₂ : NormedAddCommGroup α₂⦄
       ⦃tα₁ : TopologicalSpace α₁⦄ {α₃ : Type ℓ₃} ⦃cα₃ : Coded α₃⦄ {α₄ : Type ℓ₄} ⦃cα₄ : Coded α₄⦄
       ⦃fα₃ : NontriviallyNormedField α₃⦄ ⦃fα₄ : NontriviallyNormedField α₄⦄ {α₅ : Type ℓ₅}
@@ -2382,10 +2382,10 @@ pub mod VectorBundleCore where
       {a₃ : VectorBundleCore α₄ α₅ α₆ α₈} {a₄ : α₁} {a₅ : α₅} (x : α₂ →SL⟨ a₁ ⟩ α₆)
       → Fiber a₂ a₄ →SL⟨ a₁ ⟩ Fiber a₃ a₅
   unfolding FiberBundleCore.Fiber Set Fiber
-  in_coordinates-eq-cast x = x
+  in_cordinates-eq-cast x = x
 
-  -- Rewrite `ContinuousLinearMap.in_coordinates` in a `VectorBundleCore`.
-  pub in_coordinates-eq {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
+  -- Rewrite `ContinuousLinearMap.in_cordinates` in a `VectorBundleCore`.
+  pub in_cordinates-eq {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅ ℓ₆ ℓ₇ ℓ₈} :
       {B : Type ℓ₁} ⦃cB : Coded B⦄ {F : Type ℓ₂} ⦃cF : Coded F⦄ ⦃gF : NormedAddCommGroup F⦄
       ⦃tB : TopologicalSpace B⦄ {𝕜₁ : Type ℓ₃} ⦃c𝕜₁ : Coded 𝕜₁⦄ {𝕜₂ : Type ℓ₄} ⦃c𝕜₂ : Coded 𝕜₂⦄
       ⦃f𝕜₁ : NontriviallyNormedField 𝕜₁⦄ ⦃f𝕜₂ : NontriviallyNormedField 𝕜₂⦄ {B' : Type ℓ₅}
@@ -2394,22 +2394,22 @@ pub mod VectorBundleCore where
       ⦃cι : Coded ι⦄ {ι' : Type ℓ₈} ⦃cι' : Coded ι'⦄ {σ : 𝕜₁ →+* 𝕜₂} (Z : VectorBundleCore 𝕜₁ B F ι)
       (Z' : VectorBundleCore 𝕜₂ B' F' ι') {x₀ x : B} {y₀ y : B'} (ϕ : F →SL⟨ σ ⟩ F')
       (hx : x ∈ Z.base_set (Z.index_at x₀)) (hy : y ∈ Z'.base_set (Z'.index_at y₀))
-      → ContinuousLinearMap.in_coordinates F
+      → ContinuousLinearMap.in_cordinates F
           (λ a. Fiber Z a)
           F'
           (λ a. Fiber Z' a)
           x₀ x y₀ y
-          (in_coordinates-eq-cast ϕ)
+          (in_cordinates-eq-cast ϕ)
         ≡ ContinuousLinearMap.comp
-            (Z'.coord_change (Z'.index_at y) (Z'.index_at y₀) y)
-            (ContinuousLinearMap.comp {σ₁₃ = σ} ϕ (Z.coord_change (Z.index_at x₀) (Z.index_at x) x))
-  unfolding ContinuousLinearMap.in_coordinates FiberBundleCore.local_triv
+            (Z'.cord_change (Z'.index_at y) (Z'.index_at y₀) y)
+            (ContinuousLinearMap.comp {σ₁₃ = σ} ϕ (Z.cord_change (Z.index_at x₀) (Z.index_at x) x))
+  unfolding ContinuousLinearMap.in_cordinates FiberBundleCore.local_triv
       FiberBundleCore.local_triv_at to_fiber_bundle_core
-  in_coordinates-eq {σ} Z Z' {x₀} {x} {y₀} {y} ϕ hx hy =
+  in_cordinates-eq {σ} Z Z' {x₀} {x} {y₀} {y} ϕ hx hy =
       ap₂
         (λ a b. ContinuousLinearMap.comp a (
           ContinuousLinearMap.comp {σ₁₃ = σ}
-            (in_coordinates-eq-cast {a₂ = Z} {a₃ = Z'} {a₄ = x} {a₅ = y} ϕ) b))
+            (in_cordinates-eq-cast {a₂ = Z} {a₃ = Z'} {a₄ = x} {a₅ = y} ϕ) b))
         (trivialization_at-continuous_linear_map_at Z' {b₀ = y₀} unfold fiber_bundle-cast in hy)
         (trivialization_at-symm_l Z {b₀ = x₀} unfold fiber_bundle-cast in hx)
       ∙ unfold FiberBundleCore.Fiber fiber_bundle-cast in refl
@@ -2421,15 +2421,15 @@ pub ruleset simps = (Bundle.Pretrivialization.symmₗ_apply, Bundle.Trivializati
     VectorBundleCore.local_triv_at_apply, VectorBundleCore.local_triv_at_apply_mk,
     VectorBundleCore.mem-local_triv-source, Bundle.Pretrivialization.linear_equiv_at_apply,
     Bundle.zero_section-snd, VectorBundleCore.local_triv_symm_fst,
-    VectorBundleCore.local_triv_apply, VectorBundleCore.local_triv-coord_change-eq,
+    VectorBundleCore.local_triv_apply, VectorBundleCore.local_triv-cord_change-eq,
     Bundle.Pretrivialization.coe-linear_map_at_of_mem,
     Bundle.Trivialization.symm_l_apply_of_not_mem, VectorBundleCore.to_fiber_bundle_core-index_at,
     Bundle.Trivialization.continuous_linear_map_at_apply,
     Bundle.Trivialization.continuous_linear_equiv_at_symm_apply,
     VectorBundleCore.mem-triv_change-source, VectorBundleCore.to_fiber_bundle_core-base_set,
-    VectorBundleCore.mem-local_triv_at-base_set, VectorBundleCore.trivialization_at-coord_change-eq,
+    VectorBundleCore.mem-local_triv_at-base_set, VectorBundleCore.trivialization_at-cord_change-eq,
     VectorBundleCore.mem-source_at, Bundle.Trivialization.coe-linear_map_at_of_mem,
-    VectorBundleCore.to_fiber_bundle_core-coord_change,
+    VectorBundleCore.to_fiber_bundle_core-cord_change,
     VectorBundle.continuous_linear_equiv_at_symm_apply, VectorBundleCore.mem-local_triv-target,
     Bundle.Trivialization.continuous_linear_equiv_at_apply',
     VectorBundle.continuous_linear_equiv_at_apply, VectorPrebundle.total_space_mk-preimage-source,
@@ -2438,21 +2438,21 @@ pub ruleset simps = (Bundle.Pretrivialization.symmₗ_apply, Bundle.Trivializati
     VectorBundleCore.trivialization_at-continuous_linear_map_at, VectorBundleCore.local_triv-symm_l,
     VectorBundleCore.trivialization_at-symm_l, VectorBundleCore.local_triv_symm_apply,
     Bundle.Trivialization.linear_equiv_at_symm_apply, VectorBundleCore.base_set_at,
-    Bundle.Pretrivialization.linear_equiv_at_symm_apply, VectorBundleCore.coe-coord_change,
+    Bundle.Pretrivialization.linear_equiv_at_symm_apply, VectorBundleCore.coe-cord_change,
     VectorBundleCore.local_triv_at_def, Bundle.Trivialization.linear_map_at_symm)
 
 pub ruleset mfld_simps = (VectorBundleCore.local_triv_at_apply,
     VectorBundleCore.local_triv_at_apply_mk, VectorBundleCore.mem-local_triv-source,
     Bundle.zero_section-snd, VectorBundleCore.local_triv_symm_fst,
-    VectorBundleCore.local_triv_apply, VectorBundleCore.local_triv-coord_change-eq,
+    VectorBundleCore.local_triv_apply, VectorBundleCore.local_triv-cord_change-eq,
     VectorBundleCore.to_fiber_bundle_core-index_at, VectorBundleCore.mem-triv_change-source,
     VectorBundleCore.to_fiber_bundle_core-base_set, VectorBundleCore.mem-local_triv_at-base_set,
-    VectorBundleCore.trivialization_at-coord_change-eq, VectorBundleCore.mem-source_at,
-    VectorBundleCore.to_fiber_bundle_core-coord_change, VectorBundleCore.mem-local_triv-target,
+    VectorBundleCore.trivialization_at-cord_change-eq, VectorBundleCore.mem-source_at,
+    VectorBundleCore.to_fiber_bundle_core-cord_change, VectorBundleCore.mem-local_triv-target,
     VectorBundleCore.local_triv-continuous_linear_map_at,
     VectorBundleCore.trivialization_at-continuous_linear_map_at, VectorBundleCore.local_triv-symm_l,
     VectorBundleCore.trivialization_at-symm_l, VectorBundleCore.local_triv_symm_apply,
-    VectorBundleCore.base_set_at, VectorBundleCore.coe-coord_change,
+    VectorBundleCore.base_set_at, VectorBundleCore.coe-cord_change,
     VectorBundleCore.local_triv_at_def)
 
 pub ruleset continuity =

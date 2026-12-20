@@ -21,7 +21,7 @@ from RattleOwnership.Name {𝓁} use
 from RattleOwnership.Observations {𝓁} use follows_names
 from RattleOwnership.Observations.Tracking {𝓁} use follows, tracks
 from RattleOwnership.Place {𝓁} use remainder
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, reference, variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -32,12 +32,12 @@ from RattleOwnership.Values use HasVariants, field_pointer, pointer_of
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assoc', comm, drop_emp, first, forget, itself, mono, rotate,
     unchanged, under, update_beside, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use atom_ends, dead_by_atom, dead_twice
 from RattleTypes.Builtin.Owned {𝓁} use
@@ -54,7 +54,7 @@ from RattleTypes.Rules.Loans {𝓁} use new_tracker
 from RattleTypes.Rules.Ownership {𝓁} use pack_elastic, unpack_elastic
 from RattleTypes.Setting {𝓁} use borrow, lender
 from RattleTypes.Tracking {𝓁} use pairwise, tracks_agree, tracks_follow, tracks_link, tracks_set
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [] [ "name" ] (ghost _ (new_tracker x))
     γ ← obtain "name" itself
     have [ "name" ] [ "mine", "theirs" ] itself
-    finish [ "mine", "place", "theirs" ] (choosing _ γ (mono itself (choosing _ x itself)))
+    finish [ "mine", "place", "theirs" ] (chosing _ γ (mono itself (chosing _ x itself)))
 
   pub referent_at : (T : Name) (γ : ℕ) (x : Model) (p : Pointer)
       → mean (freferent T γ p) ∗ tracks γ x ⊢ place T x p ∗ tracks γ x ∗ tracks γ x
@@ -183,14 +183,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   last_values : (parts : List Part) (last : Assertion)
       → referents parts ∗ last
         ⊢ exists λ xs. part_places parts (model_at xs) last ∗ pairwise tracks (part_names parts) xs
-  last_values [] last = choosing _ [] (comm _ _)
+  last_values [] last = chosing _ [] (comm _ _)
   last_values (part ∷ rest) last =
       assoc _ _ _
       ⨾ by do
         from [ "one", "rest" ]
         x ← obtain "one" itself
         xs ← obtain "rest" (last_values rest last)
-        exact [ "one", "rest" ] (choosing _ (x ∷ xs) (interchange _ _ _ _))
+        exact [ "one", "rest" ] (chosing _ (x ∷ xs) (interchange _ _ _ _))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub current_defining : (m : Model) → mean (fcurrent m) ⊢ defining (fcurrent m)
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     have [ "both" ] [ "mine", "referent" ] itself
     update [ "referent" ] [ "borrow", "lender" ] (lend _ κ (freferent T γ p))
     have [ "mine", "borrow" ] [ "reference" ] (mut_in _ T (mut γ x) (ptr p))
-    finish [ "reference", "lender" ] (choosing _ γ itself)
+    finish [ "reference", "lender" ] (chosing _ γ itself)
 
   pub mut_drop : (κ : Lifetime) (T : Name) (γ : ℕ) (x : Model) (v : Value)
       → own (Mut κ T) (mut γ x) v ⊢ tracks γ x
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "borrow", "alive" ] [ "opened", "referent" ] (borrow_open _ _ _ h)
     have [ "referent", "mine" ] [ "place", "name" ] (referent_at T γ x (pointer_of v))
     finish [ "opened", "name", "place" ]
-        (assoc' _ _ _ ⨾ mono (mono itself (choosing _ x itself)) itself)
+        (assoc' _ _ _ ⨾ mono (mono itself (chosing _ x itself)) itself)
 
   pub mut_close :
       (G : Assertion) (κ : Lifetime) (τ : Token) (T : Name) (γ : ℕ) (y : Model) (v : Value)
@@ -293,8 +293,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     have [ "reference" ] [ "mine", "borrow" ] (mut_out _ _ _ _)
     update [ "borrow", "alive" ] [ "borrow", "alive" ] (
         borrow_iff _ _ (freferent T γ (pointer_of v)) (freferent U γ (pointer_of v)) h
-          (for_each λ x. choosing _ x (mono (forth x) itself))
-          (for_each λ x. choosing _ x (mono (back x) itself)))
+          (for_each λ x. chosing _ x (mono (forth x) itself))
+          (for_each λ x. chosing _ x (mono (back x) itself)))
     have [ "mine", "borrow" ] [ "reference" ] (mut_in _ U m v)
     finish [ "reference", "alive" ] itself
 
@@ -337,7 +337,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "lending", "part" ] [ "lending", "borrow" ] (lend_part _ _ _ _ _ _ _ (freferent U ε r))
     have [ "mine", "borrow" ] [ "reference" ] (mut_in _ U (mut ε y) (ptr r))
     finish [ "lending", "name", "reference" ]
-        (choosing _ ε (assoc' _ _ _ ⨾ mono (mono (choosing _ ω itself) itself) itself))
+        (chosing _ ε (assoc' _ _ _ ⨾ mono (mono (chosing _ ω itself) itself) itself))
 
   -- The whole will be F of what the parts end as. Rest is what wasn't lent.
   pub end_split_after :
@@ -366,7 +366,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             exact [ "whole", "link", "last" ] (
                 update_beside _ _
                 ⨾ under
-                    (choosing _ (F xs) (mono itself (tracks_follow γ (part_names parts) F xs))))))
+                    (chosing _ (F xs) (mono itself (tracks_follow γ (part_names parts) F xs))))))
     finish [ "link", "both" ] itself
 
   pub end_split :
@@ -412,7 +412,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "splitting", "rest" ] [ "all" ] (
         end_split _ _ _ _ _ _ _ _ [ (U, ε, r) ] (λ xs. F (only_part xs))
           λ xs. rebuild (only_part xs))
-    finish [ "reference", "all" ] (choosing _ ε itself)
+    finish [ "reference", "all" ] (chosing _ ε itself)
 
   -- `&mut *r`
   pub reborrow :
@@ -429,7 +429,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "opened", "place" ] [ "all" ]
         (mut_part G emp τ T γ v x (pointer_of v) T (λ w. w) shorter λ w. first _)
     finish [ "all" ]
-        (for_each λ ε. choosing _ ε (mono (mut_out _ _ _ _ ⨾ mut_in _ T (mut ε x) v) itself))
+        (for_each λ ε. chosing _ ε (mono (mut_out _ _ _ _ ⨾ mut_in _ T (mut ε x) v) itself))
 
   -- A reference to each field, and then one more assertion.
   abbrev pub field_muts :
@@ -459,8 +459,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "splitting", "one" ] [ "both" ] (split_part _ _ _ _ _ _ _ _ _ _ U)
     ε ← obtain "both" itself
     have [ "both" ] [ "splitting", "one" ] itself
-    finish [ "splitting", "rest", "one", "others" ] (choosing _ (name_before ε names) itself)
-  split_fields G α κ T γ v τ Rest _ m address = entailed (choosing _ (λ _. 0) (mono itself alone))
+    finish [ "splitting", "rest", "one", "others" ] (chosing _ (name_before ε names) itself)
+  split_fields G α κ T γ v τ Rest _ m address = entailed (chosing _ (λ _. 0) (mono itself alone))
 
   and_last :
       (α : Lifetime) (last : Assertion) (fields : Name) (names : ℕ → ℕ) (m : Model)
@@ -500,7 +500,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- `let Variant(a, b, ..) = r`. At a known variant it gives a reference to each field, that γ follows
   -- their names, the suspended reference and the token.
   pub mut_fields :
-      {c : Concrete} {hides : Bool} {α κ : Lifetime} (G : Assertion) (τ : Token) (γ : ℕ) (x : Model)
+      {c : Concrete} {hides : Bol} {α κ : Lifetime} (G : Assertion) (τ : Token) (γ : ℕ) (x : Model)
       (v : Value) (T : Name)
       → HasVariants c hides (variant_concretes (variants_named T))
       → α ⊑ κ
@@ -534,4 +534,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             ⨾ fields_place_of variants declared k found.0 (models_by fields (model_at xs))
                 (models_trimmed fields (model_at xs)) p)
     finish [ "references", "last" ]
-        (choosing _ names (and_last α _ fields names (right_of x) address))
+        (chosing _ names (and_last α _ fields names (right_of x) address))

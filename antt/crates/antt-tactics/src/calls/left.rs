@@ -13,9 +13,9 @@ pub(super) struct Left {
     /// by function, all subterms of its body and of the cases of its first match
     own: Map<DefId, Rc<Set<Tm>>>,
     /// by value and function, the answers of `holds_a_match` and, marked `true`, of `captures`
-    holds: Map<(Val, DefId, bool), bool>,
+    holds: Map<(Val, DefId, bol), bol>,
     /// whether an eliminator stands in a value
-    values: Map<Val, bool>,
+    values: Map<Val, bol>,
 }
 
 impl Left {
@@ -32,7 +32,7 @@ type Own<'x> = (DefId, &'x Set<Tm>);
 impl Tc<'_, '_> {
     /// `end`: the head form of the call with all frames over it. True also if the function recurses through a memo, or has no first match
     /// at variables.
-    pub(crate) fn keeps_a_match(&mut self, call: Val, end: Val) -> bool {
+    pub(crate) fn keeps_a_match(&mut self, call: Val, end: Val) -> bol {
         let Some(first) = self.first_match(call) else {
             return true;
         };
@@ -55,7 +55,7 @@ impl Tc<'_, '_> {
     }
 
     /// Calls that an author wrote are not opened, and nothing under a binder is run.
-    fn holds_a_match(&mut self, v: Val, own: Own) -> bool {
+    fn holds_a_match(&mut self, v: Val, own: Own) -> bol {
         self.m.meter.probe();
         if let Some(&known) = self.ways.left.holds.get(&(v, own.0, false)) {
             return known;
@@ -73,13 +73,13 @@ impl Tc<'_, '_> {
             _ if kind.is_closure() || form.tag() == Tag::Lam => self.captures(form, own),
             _ => (self.m.parts(form).iter()).any(|it| self.holds_a_match(it, own)),
         });
-        self.m.holds_beside(size_of::<((Val, DefId, bool), bool)>());
+        self.m.holds_beside(size_of::<((Val, DefId, bol), bol)>());
         self.ways.left.holds.insert((v, own.0, false), it);
         it
     }
 
     /// The same of a closure and what it holds, as far as that is computed already; only generated calls are opened.
-    fn captures(&mut self, v: Val, own: Own) -> bool {
+    fn captures(&mut self, v: Val, own: Own) -> bol {
         self.m.meter.probe();
         let v = self.as_known(v);
         let Some(kind) = self.m.kind_of(v) else {
@@ -95,13 +95,13 @@ impl Tc<'_, '_> {
             Kind::Call if self.made(self.def_called(v)) != Made::Text => self.holds_a_match(v, own),
             _ => (self.m.parts(v).iter()).any(|it| self.captures(it, own)),
         };
-        self.m.holds_beside(size_of::<((Val, DefId, bool), bool)>());
+        self.m.holds_beside(size_of::<((Val, DefId, bol), bol)>());
         self.ways.left.holds.insert((v, own.0, true), it);
         it
     }
 
     /// Whether the text of the cases is among `own`; for an eliminator that lacks arguments, the text of its motive.
-    fn stems_from(&mut self, cases: Val, own: &Set<Tm>) -> bool {
+    fn stems_from(&mut self, cases: Val, own: &Set<Tm>) -> bol {
         let mut code = self.m.cases_as_written(cases);
         if self.m.kind(code) == Kind::ElimPart {
             let motive = self.m.parts(code).from(2 + self.m.params(code).len());
@@ -115,7 +115,7 @@ impl Tc<'_, '_> {
     }
 
     /// With nothing computed.
-    fn has_an_eliminator(&mut self, v: Val) -> bool {
+    fn has_an_eliminator(&mut self, v: Val) -> bol {
         self.m.meter.probe();
         let Some(kind) = self.m.kind_of(v) else {
             return false;
@@ -129,7 +129,7 @@ impl Tc<'_, '_> {
             Kind::Var | Kind::Big | Kind::Str => false,
             _ => (self.m.parts(v).iter()).any(|it| self.has_an_eliminator(it)),
         };
-        self.m.holds_beside(size_of::<(Val, bool)>());
+        self.m.holds_beside(size_of::<(Val, bol)>());
         self.ways.left.values.insert(v, it);
         it
     }

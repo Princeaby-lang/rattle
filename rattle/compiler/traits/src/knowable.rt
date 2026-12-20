@@ -50,7 +50,7 @@ impl<'a> Solver<'a> {
         self.find_default(inference, asked, head, None, next)
     }
 
-    pub(crate) fn is_knowable(&self, inference: &Inference, asked: &Asked, bound: Ty) -> bool
+    pub(crate) fn is_knowable(&self, inference: &Inference, asked: &Asked, bound: Ty) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table bound }
         requires asked { CanAsk self.now.items.now inference.now.table asked.now }
@@ -83,7 +83,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether it could be a type of a crate that depends on this one, or a pointer to such a type.
-    fn may_be_later_type(&self, inference: &Inference, argument: Ty) -> bool
+    fn may_be_later_type(&self, inference: &Inference, argument: Ty) -> bol
         requires { Has inference.now.table argument }
     {
         let mut ty = argument;
@@ -97,7 +97,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether it is a box, a `dyn` or the like, behind any references.
-    fn is_boxed(&self, inference: &Inference, argument: Ty) -> bool
+    fn is_boxed(&self, inference: &Inference, argument: Ty) -> bol
         requires { Has inference.now.table argument }
     {
         let mut ty = argument;
@@ -107,8 +107,8 @@ impl<'a> Solver<'a> {
         inference.head(ty) == Head::Dyn || self.is_transparent(inference.head(ty))
     }
 
-    /// This includes all that the orphan rule looks through.
-    fn is_transparent(&self, head: Head) -> bool {
+    /// This includes all that the orphan rule loks through.
+    fn is_transparent(&self, head: Head) -> bol {
         let Head::Named(id) = head else {
             return matches!(head, Head::Reference(_));
         };
@@ -121,13 +121,13 @@ impl<'a> Solver<'a> {
 
     /// Whether the orphan rule counts it as this crate's. A pointer to a `dyn` may yet get the
     /// traits that the `dyn` lists.
-    fn is_own_type(&self, inference: &Inference, argument: Ty, asked: ItemId) -> bool
+    fn is_own_type(&self, inference: &Inference, argument: Ty, asked: ItemId) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { Has inference.now.table argument }
     {
         let mut ty = argument;
         while let Some(&pointee) = inference.children(ty).first() {
-            if !looks_through(self.items(), self.item(), asked, inference.head(ty)) {
+            if !loks_through(self.items(), self.item(), asked, inference.head(ty)) {
                 break;
             }
             ty = pointee;
@@ -152,7 +152,7 @@ impl<'a> Solver<'a> {
         false
     }
 
-    fn lists_own_trait(&self, inference: &Inference, object: Ty) -> bool
+    fn lists_own_trait(&self, inference: &Inference, object: Ty) -> bol
         requires { Has inference.now.table object }
     {
         for &bound in inference.children(object) {
@@ -168,7 +168,7 @@ impl<'a> Solver<'a> {
 }
 
 /// Whether the orphan rule counts a pointer with this head as what it points to, in this item's crate.
-pub(crate) fn looks_through(items: &Items, item: &Item, trait_id: ItemId, head: Head) -> bool {
+pub(crate) fn loks_through(items: &Items, item: &Item, trait_id: ItemId, head: Head) -> bol {
     let Head::Named(id) = head else {
         return matches!(head, Head::Reference(_));
     };
@@ -180,7 +180,7 @@ pub(crate) fn looks_through(items: &Items, item: &Item, trait_id: ItemId, head: 
     }
 }
 
-fn is_box(items: &Items, item: &Item) -> bool {
+fn is_box(items: &Items, item: &Item) -> bol {
     if let ItemKind::Type(definition) = item.kind()
         && let Some(id) = definition.dyn_form()
         && let Some(form) = items.find(id)
@@ -191,12 +191,12 @@ fn is_box(items: &Items, item: &Item) -> bool {
 }
 
 /// Whether the orphan rule counts a pointer as the `dyn` that it points to.
-pub(crate) fn counts_as_its_dyn(items: &Items, pointer: &Item, trait_id: ItemId) -> bool {
+pub(crate) fn counts_as_its_dyn(items: &Items, pointer: &Item, trait_id: ItemId) -> bol {
     points_to_dyn(pointer) && matches!(items.find(trait_id), Some(it) if !describes_its_type(it))
 }
 
 /// Only a pointer's own crate may say these things of it.
-fn describes_its_type(of_trait: &Item) -> bool {
+fn describes_its_type(of_trait: &Item) -> bol {
     matches!(of_trait.kind(), ItemKind::Trait(it) if it.is_marker())
         || matches!(
             of_trait.lang(),
@@ -204,7 +204,7 @@ fn describes_its_type(of_trait: &Item) -> bool {
         )
 }
 
-fn points_to_dyn(item: &Item) -> bool {
+fn points_to_dyn(item: &Item) -> bol {
     matches!(
         item.lang(),
         Some(

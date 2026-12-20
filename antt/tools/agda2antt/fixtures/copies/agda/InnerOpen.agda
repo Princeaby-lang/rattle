@@ -19,7 +19,7 @@ module Inner (a : Box (Box A → A)) (b : Box A) where
 module Sized {X : Set} (b : Box X) where
   open Box b public
 
--- c's type is Pack at exactly the parameters before c, so Agda treats 'same' like a field too
+-- c's type is Pack at exactly the parameters before c, so Agda treats 'same' like a field to
 module Packed (a : Box (Box A → A)) (c : Pack A a) where
   open Pack c public
 

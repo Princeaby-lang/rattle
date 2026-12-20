@@ -4,7 +4,7 @@
 //! Refusals, notes and the hover. They speak of the attempt that stands.
 
 use super::apply::Why;
-use super::call::{A_LOOK, Attempt, Call, may_be_a_loop};
+use super::call::{A_LOOK, Attempt, Call, may_be_a_lop};
 use super::rounds::{Endless, Plan, Refused, Short};
 use super::{bounds, not_closed, once};
 use crate::added::*;
@@ -25,8 +25,8 @@ const WANTED: usize = 3;
 pub struct Told {
     /// of the call's own rounds, each equation with each kind of reason once, in the order met
     pub not_applied: Vec<(usize, Why)>,
-    /// a look-up waited for the reading under binders
-    pub put_off: bool,
+    /// a lok-up waited for the reading under binders
+    pub put_off: bol,
     /// equations that a numeral kept out
     pub at_a_numeral: Vec<usize>,
     /// equations that would have been applied at a place which was left alone, and the givens that they would have used
@@ -49,7 +49,7 @@ impl Told {
 }
 
 /// What is rewritten: as a finding's `Rewritten`, and in words.
-pub(super) fn names_of(a_hypothesis: bool) -> (&'static str, &'static str) {
+pub(super) fn names_of(a_hypothesis: bol) -> (&'static str, &'static str) {
     match a_hypothesis {
         true => ("TheTypeOfAHypothesis", "the hypothesis's type"),
         false => ("TheGoal", "the goal"),
@@ -60,20 +60,20 @@ pub(super) fn names_of(a_hypothesis: bool) -> (&'static str, &'static str) {
 #[derive(Clone, Copy, Default)]
 struct Use {
     /// it gives an equation by a path or by `↔`
-    rewrites: bool,
+    rewrites: bol,
     /// that, or it is a fact for which `Unit` may be put
-    steps: bool,
-    a_given: bool,
-    a_fact: bool,
-    applied: bool,
+    steps: bol,
+    a_given: bol,
+    a_fact: bol,
+    applied: bol,
     /// it has filled an argument or fitted a side condition
-    lent: bool,
+    lent: bol,
     /// it would have served at a place that was left alone
-    held: bool,
+    held: bol,
 }
 
 impl Use {
-    fn served(self) -> bool {
+    fn served(self) -> bol {
         self.applied || self.lent
     }
 }
@@ -83,7 +83,7 @@ impl Call {
         let (mut all, told) = (vec![Use::default(); self.listed.len()], &it.rules.told);
         for (n, equation) in self.lists.equations.iter().enumerate() {
             let of = &mut all[equation.of.entry];
-            of.rewrites |= equation.gives != Gives::Proof;
+            of.rewrites |= equation.gives != Gives::Prof;
             of.steps = true;
             of.applied |= it.marks.0[n];
             of.held |= told.left_alone.contains(&n);
@@ -283,7 +283,7 @@ impl Call {
     }
 
     /// Whether means that were wanted and not tried would rewrite what is left.
-    fn a_second_call_goes_on(&mut self, tc: &mut Tc, it: &Attempt, left: Val) -> bool {
+    fn a_second_call_goes_on(&mut self, tc: &mut Tc, it: &Attempt, left: Val) -> bol {
         let (wanted, on) = (it.seen.wanted, it.rules.rounds.on);
         let untried = wanted.cases && !on.cases || wanted.computed && !on.computed || wanted.parts;
         if !untried || tc.stands.tried || tc.refused_a_line {
@@ -301,7 +301,7 @@ impl Call {
             rewrites(false) || wanted.parts && rewrites(true)
         };
         let goes_on = tc.for_a_note(A_LOOK, goes_on) == Some(true);
-        // (a line that this look has refused is none of the call's)
+        // (a line that this lok has refused is none of the call's)
         tc.refused_a_line = false;
         goes_on
     }
@@ -374,11 +374,11 @@ impl Call {
         let wants = |it: &(usize, Why)| matches!(it.1, Why::NotSupplied { .. });
         let lacked = told.not_applied.iter().any(wants);
         let brackets = (self.lists.equations.iter()).any(|it| it.of.in_brackets.contains(&true));
-        let looked_up = |shut: bool| match brackets && !tc.refused_a_line && (passed || !shut) {
-            true => Part::Word("looked-up"),
+        let loked_up = |shut: bol| match brackets && !tc.refused_a_line && (passed || !shut) {
+            true => Part::Word("loked-up"),
             false => Part::Absent,
         };
-        let [beside_a_name, alone] = [true, false].map(looked_up);
+        let [beside_a_name, alone] = [true, false].map(loked_up);
         let written = self.shut(it).find(|it| self.roles[it.0].written);
         if let Some((_, shut)) = written.filter(|_| !lacked) {
             // (the name that cannot be opened is the likely cause)
@@ -411,7 +411,7 @@ impl Call {
         if told.refused.is_some() {
             return no.with("@more", besides(shut.filter(|_| !lacked)));
         }
-        let looked = Part::Row(vec![
+        let loked = Part::Row(vec![
             ("rewrites", rewrites),
             ("whole", Part::says(tc.cx, whole)),
             ("of_iff", Part::Word(self.of_iff())),
@@ -419,19 +419,19 @@ impl Call {
         if passed {
             let besides = shut.map_or(Part::Absent, |it| Part::No(it.clone().into()));
             let none = vec![
-                ("looked", looked),
+                ("loked", loked),
                 ("not_applied", self.not_applied(tc, it)),
                 ("besides", besides),
             ];
             no = no.with("none", Part::Row(none));
         } else {
-            no = no.with("looked", looked).with("@more", besides(shut));
+            no = no.with("loked", loked).with("@more", besides(shut));
         }
         if tc.stands.tried {
             return no;
         }
         let holds = |tc: &mut Tc| {
-            (!self.may_try_last(tc) || may_be_a_loop(tc, whole)) && tc.refl(tc.cx, whole).is_some()
+            (!self.may_try_last(tc) || may_be_a_lop(tc, whole)) && tc.refl(tc.cx, whole).is_some()
         };
         if self.subject.is_none() && tc.for_a_note(A_LOOK, holds) == Some(true) {
             tc.note(tc.at, "refl-proves-the-goal", Vec::new());
@@ -531,27 +531,27 @@ fn a_field_of_type(tc: &mut Tc, ty: Tm) -> Option<Part> {
     let cx = tc.cx;
     tc.needs_the_hypotheses();
     let levels = Vec::from_iter(tc.reach.iter().rev().copied());
-    let root = |&l: &u32| (tc.m.value_at(cx, l), tc.m.type_at(cx, l));
-    let roots = Vec::from_iter(levels.iter().map(root));
-    let look = |tc: &mut Tc| {
+    let rot = |&l: &u32| (tc.m.value_at(cx, l), tc.m.type_at(cx, l));
+    let rots = Vec::from_iter(levels.iter().map(rot));
+    let lok = |tc: &mut Tc| {
         let ty = tc.m.eval_in(cx.env, ty);
-        let all = fields::of_any_universe(tc, cx.depth, &roots);
+        let all = fields::of_any_universe(tc, cx.depth, &rots);
         let has = |it: &&fields::Field| tc.m.conv_ty(cx.depth as usize, ty, it.ty);
         let field = all.fields.iter().find(has)?;
-        let root = tc.var(cx, levels[field.root]);
+        let rot = tc.var(cx, levels[field.rot]);
         let path = all.path(field).into_iter().map(Part::Name).collect();
-        let written = vec![("of", Part::Tm(cx, root)), ("path", Part::List(path))];
+        let written = vec![("of", Part::Tm(cx, rot)), ("path", Part::List(path))];
         Some(Part::Row(vec![
-            ("field", Part::Tm(cx, all.projected(tc, field, root))),
+            ("field", Part::Tm(cx, all.projected(tc, field, rot))),
             ("written", Part::Form("@field", written)),
         ]))
     };
-    tc.for_a_note(fields::STEPS, look)?
+    tc.for_a_note(fields::STEPS, lok)?
 }
 
 /// The definitions that types of the call's context name, also behind what unfolds here.
 fn definitions_in(tc: &mut Tc, types: &[Val]) -> Vec<DefId> {
-    let look = |tc: &mut Tc| {
+    let lok = |tc: &mut Tc| {
         let (mut found, mut seen) = (Vec::new(), Set::default());
         let mut todo = Vec::from_iter(types.iter().map(|&ty| tc.m.quote(tc.cx, ty)));
         while let Some(t) = todo.pop() {
@@ -567,5 +567,5 @@ fn definitions_in(tc: &mut Tc, types: &[Val]) -> Vec<DefId> {
         }
         found
     };
-    tc.for_a_note(A_LOOK, look).unwrap_or_default()
+    tc.for_a_note(A_LOOK, lok).unwrap_or_default()
 }

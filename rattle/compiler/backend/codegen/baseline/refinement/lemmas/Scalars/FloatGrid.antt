@@ -10,25 +10,25 @@ from Rattle.x64_refinement.specs.Internal.Codegen use has_sign
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatRoundTrip use round_keeps
 from RattleFloats.Grid use grid
 from RattleFloats.Support.Scale use overflow, round_same, round_val
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Arithmetic use add, closest, round_with, sub, sum
 from RattleIeee.Float use Float, Format, down, fin, low, neg, prec, up, with_sign
 from RattleIeee.Round use nearest, round, size
 from RattleLanguage.Bytes use digits
 from RattleLemmas.Tests use Passes
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Digits use size-le, size-lt, size_reaches
-from RattleSep.Proofs.Ieee.Exact use HasValue
-from RattleSep.Proofs.Ieee.Fits use down_pos
-from RattleSep.Proofs.Ieee.Nearest use closest_same
-from RattleSep.Proofs.Ieee.Signs use with_sign-round
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Digits use size-le, size-lt, size_reaches
+from RattleSep.Profs.Ieee.Exact use HasValue
+from RattleSep.Profs.Ieee.Fits use down_pos
+from RattleSep.Profs.Ieee.Nearest use closest_same
+from RattleSep.Profs.Ieee.Signs use with_sign-round
 from RattleTrees.Tree use step
 from native.Bits use two-pow-le-two-pow, two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use
     div-add-mod, div-eq_of_eq-mul_left, le_of_mul-le-mul_right, lt_of_mul-lt-mul_right, mod-lt,
     mul-le-mul_right, mul-lt-mul_of_pos_right, mul-pos, mul_assoc, pow-add, pow-suc
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -151,7 +151,7 @@ dropped_digits p n is_long =
           omega only (splits, size-lt n))
 
 signed_value :
-    (x : Float) (s : Bool) (a c : ℕ) → HasValue x false a c → HasValue (with_sign s x) s a c
+    (x : Float) (s : Bol) (a c : ℕ) → HasValue x false a c → HasValue (with_sign s x) s a c
 unfolding with_sign
 signed_value (fin _ _ _) _ _ _ has = (refl, has.1)
 signed_value _ _ _ _ has = has
@@ -178,7 +178,7 @@ grid_at f a c n d j is_positive in_steps (is_above, is_below) =
     ∙ ap (λ k. k * (2 ^ d * 2 ^ j)) keeps
     ∙ sym (mul_assoc (closest n (2 ^ d)) (2 ^ d) (2 ^ j))
 
-pub rounds_at : (f : Format) (s : Bool) (a c n d j : ℕ)
+pub rounds_at : (f : Format) (s : Bol) (a c n d j : ℕ)
     → 0 < c
     → a * 2 ^ low f ≡ n * 2 ^ j * c
     → (2 ^ prec f * 2 ^ d ≤ 2 * n) × (n < 2 ^ prec f * 2 ^ d)
@@ -201,12 +201,12 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   round_of_value (fin true _ _) _ _ has = absurd (cc only has.0)
   round_of_value _ _ _ has = absurd has
 
-  same_signs : (s : Bool) (a b d : ℕ) → sum f s a s b d ≡ round f s (a + b) d
+  same_signs : (s : Bol) (a b d : ℕ) → sum f s a s b d ≡ round f s (a + b) d
   unfolding sum
   same_signs true _ _ _ = refl
   same_signs false _ _ _ = refl
 
-  pub add_values : (x y : Float) (s : Bool) (a b : ℕ)
+  pub add_values : (x y : Float) (s : Bol) (a b : ℕ)
       → HasValue x s a c
       → HasValue y s b c
       → add f x y ≡ round f s (a + b) c
@@ -251,7 +251,7 @@ mod _ (f : Format) (c : ℕ) (is_positive : 0 < c) where
   sub_values (fin _ _ _) _ _ _ _ has = absurd has
   sub_values _ _ _ _ has _ = absurd has
 
-  pub whole_of_value : (x : Float) (p : ℕ → ℕ → ℕ) (s : Bool) (a : ℕ)
+  pub whole_of_value : (x : Float) (p : ℕ → ℕ → ℕ) (s : Bol) (a : ℕ)
       → ((a c b d : ℕ) → 0 < c → 0 < d → a * d ≤ b * c → p a c ≤ p b d)
       → HasValue x s a c
       → round_with p p f x ≡ round f s (p a c) 1

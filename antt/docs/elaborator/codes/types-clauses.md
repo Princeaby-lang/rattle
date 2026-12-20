@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/clauses.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -18,7 +18,7 @@ One of the three sorts that may only be a binder's domain. None of them is a typ
 |---|---|---|---|
 | `cofibrations` | `Cofibrations` | `𝔽`, the cofibrations | none |
 | `interval` | `Interval` | `𝕀`, the interval | none |
-| `proofs` | `Proofs` | `[φ]`, the proofs of a cofibration | none |
+| `profs` | `Profs` | `[φ]`, the profs of a cofibration | none |
 
 ## `FirstOpen`
 
@@ -59,7 +59,7 @@ How a binder is written that is not explicit.
 |---|---|---|---|
 | `implicit` | `Implicit` | `{x : A}` | none |
 | `instance` | `Instance` | `⦃x : A⦄` | none |
-| `proofs` | `Proofs` | `[φ]`, the proofs of a cofibration | none |
+| `profs` | `Profs` | `[φ]`, the profs of a cofibration | none |
 
 ## `OnlyLines`
 
@@ -72,7 +72,7 @@ What alone makes a type a pretype, where that is functions from `𝕀`: the refu
 
 ## `Open`
 
-A metavariable that is not determined yet, and that a refusal is about: `?3 (the implicit argument {A} of `f`)`. (It has no line and column: some of these refusals are caught, and the check waits, so they are made in right texts too, and a line and a column are read off the whole text.)
+A metavariable that is not determined yet, and that a refusal is about: `?3 (the implicit argument {A} of `f`)`. (It has no line and column: some of these refusals are caught, and the check waits, so they are made in right texts to, and a line and a column are read off the whole text.)
 
 | Field | Type | What it is |
 |---|---|---|
@@ -137,7 +137,7 @@ A binder that no text binds at the refusal's place.
 | Field | Type | What it is |
 |---|---|---|
 | `name` | `NamedItem` | as antt prints the variable |
-| `dimension` | `bool` | whether it is a dimension |
+| `dimension` | `bol` | whether it is a dimension |
 
 ## `Waited`
 

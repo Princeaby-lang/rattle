@@ -8,8 +8,8 @@ from RattleDenotation.Operations use for_frame
 from RattleFunction.Agreement use Encodes, IsWellFormed, is_private
 from RattleFunction.Function use CallSite, Implements, IsEntry, IsExit
 from RattleFunction.Processor use Setting, function
-from RattleFunction.Proofs.Compose use WholeSimulation, functions_compose
-from RattleFunction.Proofs.Frame use is_spill, no_slots
+from RattleFunction.Profs.Compose use WholeSimulation, functions_compose
+from RattleFunction.Profs.Frame use is_spill, no_slots
 from RattleFunction.Simulation use State
 from RattleFunctionTests.Calls use calls_function
 from RattleFunctionTests.Goes use
@@ -25,12 +25,12 @@ from RattleFunctionTests.Trees use
     setting_is_linked, takes_one, unit_type, with_no_slots
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Syntax use FunctionId
-from RattleLanguage.Value use Value, bool, unit
+from RattleLanguage.Value use Value, bol, unit
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Memory
 from RattleTrees.Node use fault
 from RattleTrees.Tree use node, pure
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use none-ne-some
@@ -38,7 +38,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- helper(); b
 abbrev caller : Value → Computation
-caller (bool b) = reserving for_frame (invokes helper [] λ _. pure (bool b))
+caller (bol b) = reserving for_frame (invokes helper [] λ _. pure (bol b))
 caller _ = node fault
 
 abbrev callee : List Value → Computation
@@ -48,7 +48,7 @@ callee _ = pure unit
 abbrev both : List Instruction
 both = [ take_stack, write_memory 1 sp r0, call_address 5, read_memory 1 sp r0, return, return ]
 
-reloaded : (b : Bool) (spilled : ℕ) → spilled ≡ cond b 1 0 % 256 → cond b 1 0 ≡ spilled + 256 * 0
+reloaded : (b : Bol) (spilled : ℕ) → spilled ≡ cond b 1 0 % 256 → cond b 1 0 ≡ spilled + 256 * 0
 reloaded true _ same = omega same
 reloaded false _ same = omega same
 
@@ -61,7 +61,7 @@ caller_is_right {setting} has_helper it _ _ _ _ memory touched bytes (one (flag 
     let spilled = write_word bytes place 1 word in
     opens (
       checks_stack (refl, refl, refl, refl)
-        λ has_room. has_reserved (
+        λ has_rom. has_reserved (
           given_well_formed λ well_formed.
             let is_free : (later : Memory) (new_bytes some_bytes : ℕ → ℕ)
                 → Keeps it no_slots later new_bytes
@@ -69,12 +69,12 @@ caller_is_right {setting} has_helper it _ _ _ _ memory touched bytes (one (flag 
                 → (i : ℕ) → i < 1
                 → is_private setting later (place + i) ≡ true =
               λ _ _ _ kept holds i less.
-                is_spill kept holds (place + i) (omega (less, has_room))
-                  (grind_qf only (less, has_room, it.is_entry.is_call.passes.1.1))
+                is_spill kept holds (place + i) (omega (less, has_rom))
+                  (grind_qf only (less, has_rom, it.is_entry.is_call.passes.1.1))
                   λ _ part never. absurd (none-ne-some part never) in
             let was_free = is_free memory bytes bytes keeps well_formed in
             let kept =
-              frame_after_spill keeps (place + 0) spilled (inl (omega has_room)) (was_free 0 omega)
+              frame_after_spill keeps (place + 0) spilled (inl (omega has_rom)) (was_free 0 omega)
                 λ other differs.
                   let outside : in_range (range place 1) other ≡ false = grind_qf only differs in
                   ap (λ test. cond test (digit word (other - place)) (bytes other)) outside in
@@ -87,7 +87,7 @@ caller_is_right {setting} has_helper it _ _ _ _ memory touched bytes (one (flag 
                     λ _ touched_since _ after new_bytes _ _ returned unchanged.
                       given_well_formed λ still_well_formed.
                         let inside : in_range (range place 1) (place + 0) ≡ true =
-                          grind_qf only has_room in
+                          grind_qf only has_rom in
                         let offset : place + 0 - place ≡ 0 = omega in
                         let same : word ≡ read_word new_bytes place 1 =
                           reloaded b (new_bytes (place + 0)) (
@@ -101,7 +101,7 @@ caller_is_right {setting} has_helper it _ _ _ _ memory touched bytes (one (flag 
                             opens (
                               finishes (read_word new_bytes place 1) returned (λ _. refl)
                                 (subst
-                                  (Represents (Encodes (PointsToCode setting.image) after) (bool b))
+                                  (Represents (Encodes (PointsToCode setting.image) after) (bol b))
                                   same (flag b))
                                 (refl, refl)))))))))
 caller_is_right _ _ _ _ _ _ _ _ _ _ _ = opens is_undefined

@@ -9,19 +9,19 @@ from RattleLanguage.Value use Value
 from RattleMachine.Machine use Outcome, State, halted, running
 from RattleMachine.Thread use Caller, Thread, at_node
 from RattleMachine.World use World
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
-from RattlePruning.Proofs.Live use LiveAnswer, LiveOp, LiveValue, LiveWorld, Scene, back
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret, ◌⊕◌
-from RattleTrees.Tree use root
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
+from RattlePruning.Profs.Live use LiveAnswer, LiveOp, LiveValue, LiveWorld, Scene, back
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret, ◌⊕◌
+from RattleTrees.Tree use rot
 from std.List use List, [], ◌∷◌
 
 pub data InStep (scene : Scene) {A : Type 0} (Result : A → Type 0) (Next : Code A → Code A → Type 0)
-    : (new old : Root A) → Type 0 where
+    : (new old : Rot A) → Type 0 where
   both_return : (a : A) → Result a → InStep scene Result Next (ret a) (ret a)
   both_fault : InStep scene Result Next fault fault
-  both_choose : (arity : Arity) (new old : Choice arity → Code A)
+  both_chose : (arity : Arity) (new old : Choice arity → Code A)
       → ((choice : Choice arity) → Next (new choice) (old choice))
-      → InStep scene Result Next (choose arity new) (choose arity old)
+      → InStep scene Result Next (chose arity new) (chose arity old)
   both_perform : (o : (Op ⊕ Call).Operation) (new old : (Op ⊕ Call).Answer o → Code A)
       → LiveOp scene o
       → ((answer : (Op ⊕ Call).Answer o)
@@ -29,14 +29,14 @@ pub data InStep (scene : Scene) {A : Type 0} (Result : A → Type 0) (Next : Cod
           → Next (new answer) (old answer))
       → InStep scene Result Next (op o new) (op o old)
 
-pub record AlikeRoots (scene : Scene) {A : Type 0} (Result : A → Type 0) (new old : Root A)
+pub record AlikeRots (scene : Scene) {A : Type 0} (Result : A → Type 0) (new old : Rot A)
     : Type 1 where
   pub Related : Code A → Code A → Type 0
-  pub closed : (t s : Code A) → Related t s → InStep scene Result Related (root t) (root s)
+  pub closed : (t s : Code A) → Related t s → InStep scene Result Related (rot t) (rot s)
   pub now : InStep scene Result Related new old
 
 abbrev pub Alike : (scene : Scene) {A : Type 0} (Result : A → Type 0) (new old : Code A) → Type 1
-Alike scene Result new old = AlikeRoots scene Result (root new) (root old)
+Alike scene Result new old = AlikeRots scene Result (rot new) (rot old)
 
 pub data AlikeCallers (scene : Scene) : (new old : List Caller) → Type 1 where
   no_callers : AlikeCallers scene [] []
@@ -49,7 +49,7 @@ pub data AlikeCallers (scene : Scene) : (new old : List Caller) → Type 1 where
 
 abbrev pub AlikeThreads : Scene → (new old : Thread) → Type 1
 AlikeThreads scene (at_node new news) (at_node old olds) =
-    AlikeRoots scene (LiveValue scene) new old × AlikeCallers scene news olds
+    AlikeRots scene (LiveValue scene) new old × AlikeCallers scene news olds
 
 pub data AllAlike (scene : Scene) : (new old : List Thread) → Type 1 where
   no_threads : AllAlike scene [] []

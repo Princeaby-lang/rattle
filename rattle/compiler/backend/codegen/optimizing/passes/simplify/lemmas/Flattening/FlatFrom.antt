@@ -10,7 +10,7 @@ from Rattle.mid.types use Func, Inst
 from Rattle.simplify.specs.Checks.Hoisting use Total
 from Rattle.simplify.specs.Flattening use
     AllCheap, Flat, Flattening, NoPhiMove, pushed, rows_of, speculated, writes_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use total_runs
 from Rattle.simplify.specs.Lemmas.Flattening.FlatBlocks use Fs, Gt, T, on
 from Rattle.simplify.specs.Lemmas.Flattening.FlatOnce use Line-plain, own, spec_phi
@@ -26,19 +26,19 @@ from Rattle.simplify.specs.View use Analyzed, order_of, parent_of, phi_of
 from Rattle.simplify.types use analyses-Analyses as Analyses, ssa-roles-Roles as Roles
 from Rattle.simplify_theory.specs.Uses use output
 from Rattle.walk_theory.specs.Formed use LineAt
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Lemmas.Lines use Pure-of, writes_one
 from Rattle.walk_theory.specs.Walked use writes, ◌∈◌
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev is_move : Inst → Bool
+abbrev is_move : Inst → Bol
 is_move Inst.Nop = false
 is_move (Inst.Move v₁ v₂) = true
 is_move (Inst.Bin v₁ v₂ v₃ v₄ v₅) = false
@@ -123,7 +123,7 @@ Tailing-at roles (Inst.Havoc _ ∷ xs) x23 j z e = elim x23 [ ]
 pushed_app : (roles : Roles) (s : Inst → Inst) (xs ys : List Inst)
     → pushed roles s (xs ++ ys) ≡ pushed roles s xs ++ pushed roles s ys
 pushed_app roles s [] ys = refl
-pushed_app roles s (x ∷ xs) ys = elim (Bool-cases (writes_phi roles (s x))) [
+pushed_app roles s (x ∷ xs) ys = elim (Bol-cases (writes_phi roles (s x))) [
   | inl t ↦ rw (t, pushed_app roles s xs ys) refl
   | inr u ↦ rw (u, pushed_app roles s xs ys) refl
 ]
@@ -157,16 +157,16 @@ split_pushed roles pre tail h =
     ∙ ap (λ (l : List Inst). l ++ pushed roles (λ x. x) tail) (pushed_free roles pre h)
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) where
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) where
   abbrev rows₀ : ℕ → List Inst
-  rows₀ = own f₀ f a roles i H good A S
+  rows₀ = own f₀ f a roles i H god A S
 
   line₀ : (b k : ℕ) (x : Inst)
       → b < f₀.nblocks
       → get_elem? (rows₀ b) k ≡ some x
       → LineAt (graph f₀) b k (line_of f₀ x)
   line₀ b k x near at =
-      (code_at f₀ b, code₀ f₀ f a roles i H good A b near, map_fwd (line_of f₀) (rows₀ b) k x at)
+      (code_at f₀ b, code₀ f₀ f a roles i H god A b near, map_fwd (line_of f₀) (rows₀ b) k x at)
 
   -- a row that writes a phi register is a move, and so is what comes after it, or a Nop
   writer_IsTail : (b k : ℕ) (x : Inst)
@@ -215,12 +215,12 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         λ k n x y l at at₂ w. after_IsTail b k n x y inside near l at at₂ w
 
   abbrev Gt₀ : Graph
-  Gt₀ = Gt f₀ f a roles i H good A S
+  Gt₀ = Gt f₀ f a roles i H god A S
 
   -- a line that may run ahead, at a row of the flat block, with what it reads standing before it
   mod _ (b : ℕ) (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks)
-      (is_flat : fa f₀ f a roles i H good A b ≡ some F)
-      (free_b : am f₀ f a roles i H good A b ≡ false) where
+      (is_flat : fa f₀ f a roles i H god A b ≡ some F)
+      (free_b : am f₀ f a roles i H god A b ≡ false) where
     abbrev c : Code
     c = code_at f₀ b
 
@@ -228,16 +228,16 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
     c' = code_at f b
 
     pub at₀ : get_elem? (graph f₀).blocks b ≡ some c
-    at₀ = code₀ f₀ f a roles i H good A b near
+    at₀ = code₀ f₀ f a roles i H god A b near
 
     pub at₁ : get_elem? Gt₀.blocks b ≡ some c'
-    at₁ = rw free_b at (mid_at f₀ f a roles i H good A b near)
+    at₁ = rw free_b at (mid_at f₀ f a roles i H god A b near)
 
     abbrev pub Ah : Inst → ℕ → ℕ → Type 0
     Ah y d k =
         Ahead (graph f₀) Gt₀ (phi_of roles) (order_of a) (parent_of a)
-          (Fs f₀ f a roles i H good A S) (on f₀ f a roles i H good A S)
-          (T f₀ f a roles i H good A S) b c c' inside at₀ at₁ y d k
+          (Fs f₀ f a roles i H god A S) (on f₀ f a roles i H god A S)
+          (T f₀ f a roles i H god A S) b c c' inside at₀ at₁ y d k
 
     pub ahead_of_lem : (k : ℕ) (y : Inst)
         → Total y
@@ -249,7 +249,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         let (d, pure) = total_pure y t in
         let (p, computes, out) = Pure-of y d pure in
         let wrote : d ∈ writes (plain y) = rw (writes_one y d out) (Memᴰ.head refl) in
-        let line_y = Flat-line f₀ f a roles i H good A S b k F y is_flat near free_b at in
+        let line_y = Flat-line f₀ f a roles i H god A S b k F y is_flat near free_b at in
         let plain_y : line_of f y ≡ plain y = elim (line_view f y) [
           | inl e ↦ e
           | inr u ↦ absurd (none-ne-some d (sym u ∙ out))
@@ -263,7 +263,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
             free = free;
             no_start = start;
             reads =
-                line_reads_lem f₀ f a roles i H good A S b k d y inside
+                line_reads_lem f₀ f a roles i H god A S b k d y inside
                   (subst (λ (v : Line). LineAt Gt₀ b k v) plain_y line_y) wrote free start;
           })
 
@@ -277,7 +277,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         elim (cheap z (at_mem (rows_of f₀ r) j z at_z)) [
           | inl nop ↦ inl (is_y ∙ rw nop refl)
           | inr u ↦ elim u [
-            | inl t ↦ absurd (true≢false (sym t ∙ sym (spec_phi f₀ f a roles i H good A S z) ∙ w))
+            | inl t ↦ absurd (true≢false (sym t ∙ sym (spec_phi f₀ f a roles i H god A S z) ∙ w))
             | inr v ↦
                 let (wf, total, nr) = v in
                 inr (rw is_y total, spec_no_Move roles z y is_y nr, rw is_y w)
@@ -295,9 +295,9 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
             (phi_of roles)
             (order_of a)
             (parent_of a)
-            (Fs f₀ f a roles i H good A S)
-            (on f₀ f a roles i H good A S)
-            (T f₀ f a roles i H good A S)
+            (Fs f₀ f a roles i H god A S)
+            (on f₀ f a roles i H god A S)
+            (T f₀ f a roles i H god A S)
             b c c' inside at₀ at₁ k'
             (map (line_of f) ws)
     Added-of [] k' h = a_nil

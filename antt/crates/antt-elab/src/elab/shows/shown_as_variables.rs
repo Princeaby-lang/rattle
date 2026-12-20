@@ -12,7 +12,7 @@ use crate::fillings::tree::{TreeDigest, Walk, unrenamed};
 use crate::hash::{Map, Set};
 use antt_terms::syntax::{Ix, Terms, Tm, TmId};
 
-/// The two terms that a refusal holds against each other, with `f r` for `f record { x = r.x; … }` if `f r` stands in one of them too. Then `r` has the type that the literal stands at, so
+/// The two terms that a refusal holds against each other, with `f r` for `f record { x = r.x; … }` if `f r` stands in one of them to. Then `r` has the type that the literal stands at, so
 /// the two are equal by η, and the prints do not seem to differ there. No step is counted.
 pub(super) fn spelled_alike(
     ts: &Terms,
@@ -74,7 +74,7 @@ pub(super) struct Hovered<'a> {
     projects: Map<TmId, Option<TmId>>,
     /// of an `r` under so many binders: its type there
     types: Map<(TreeDigest, u32), Option<TreeDigest>>,
-    /// how many more declared types may pass [`MOST_NODES_OF_A_TYPE`] before no more are looked at
+    /// how many more declared types may pass [`MOST_NODES_OF_A_TYPE`] before no more are loked at
     may_give_up: u32,
 }
 
@@ -189,7 +189,7 @@ impl<'a> Hovered<'a> {
 }
 
 /// Whether `t` is a variable or a field of one.
-fn is_a_path(ts: &Terms, mut t: TmId) -> bool {
+fn is_a_path(ts: &Terms, mut t: TmId) -> bol {
     while let Tm::Proj(of, _) = ts.get(t) {
         t = of;
     }
@@ -197,12 +197,12 @@ fn is_a_path(ts: &Terms, mut t: TmId) -> bool {
 }
 
 /// Whether `t` is a record literal whose first field may be a projection.
-fn begins_with_a_projection(ts: &Terms, t: TmId) -> bool {
+fn begins_with_a_projection(ts: &Terms, t: TmId) -> bol {
     matches!(ts.get(t), Tm::Rec(fields) if !fields.is_empty() && matches!(ts.get(ts.field(fields, 0).1), Tm::Proj(..) | Tm::Rec(_) | Tm::Lam(..)))
 }
 
 /// Whether such a literal is an argument somewhere in `terms`. No step is counted.
-pub(super) fn some_argument_projects(ts: &Terms, terms: &[TmId]) -> bool {
+pub(super) fn some_argument_projects(ts: &Terms, terms: &[TmId]) -> bol {
     let mut one = false;
     ts.for_each_reachable(terms, |_, node| {
         one |= matches!(node, Tm::App(_, argument) if begins_with_a_projection(ts, argument));

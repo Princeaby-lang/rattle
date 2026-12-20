@@ -8,8 +8,8 @@ from RattleGenerated.Prelude use Err, Ok, Result
 use RattleIeee.Compare
 from RattleIeee.Float use Float
 from RattleIntegers.Integer use ltb_ℤ, ℤ
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 pub from std.List use Perm
 from std.Logic use ◌≢◌
@@ -23,7 +23,7 @@ pub data Ordering : Type 0 where
   Equal : Ordering
   Greater : Ordering
 
-abbrev pub is_eq : Ordering → Bool
+abbrev pub is_eq : Ordering → Bol
 is_eq Less = false
 is_eq Equal = true
 is_eq Greater = false
@@ -46,29 +46,29 @@ abbrev pub partial_then : Option Ordering → Option Ordering → Option Orderin
 partial_then none _ = none
 partial_then (some first) next = cond (is_eq first) next (some first)
 
-abbrev pub is_tie : Option Ordering → Bool
+abbrev pub is_tie : Option Ordering → Bol
 is_tie none = false
 is_tie (some it) = is_eq it
 
-abbrev pub is_lt : Option Ordering → Bool
+abbrev pub is_lt : Option Ordering → Bol
 is_lt none = false
 is_lt (some Less) = true
 is_lt (some Equal) = false
 is_lt (some Greater) = false
 
-abbrev pub is_le : Option Ordering → Bool
+abbrev pub is_le : Option Ordering → Bol
 is_le none = false
 is_le (some Less) = true
 is_le (some Equal) = true
 is_le (some Greater) = false
 
-abbrev pub is_gt : Option Ordering → Bool
+abbrev pub is_gt : Option Ordering → Bol
 is_gt none = false
 is_gt (some Less) = false
 is_gt (some Equal) = false
 is_gt (some Greater) = true
 
-abbrev pub is_ge : Option Ordering → Bool
+abbrev pub is_ge : Option Ordering → Bol
 is_ge none = false
 is_ge (some Less) = false
 is_ge (some Equal) = true
@@ -77,17 +77,17 @@ is_ge (some Greater) = true
 -- ---- Laws
 
 mod _ {A : Type 0} where
-  pub record IsPartialEquivalence (eq : A → A → Bool) : Type 0 where
+  pub record IsPartialEquivalence (eq : A → A → Bol) : Type 0 where
     pub symm : (x y : A) → eq x y ≡ eq y x
     pub trans : (x y z : A) → eq x y ≡ true → eq y z ≡ true → eq x z ≡ true
 
-  pub record IsPartialOrder (eq : A → A → Bool) (cmp : A → A → Option Ordering) : Type 0 where
+  pub record IsPartialOrder (eq : A → A → Bol) (cmp : A → A → Option Ordering) : Type 0 where
     pub antisymm : (x y : A) → cmp x y ≡ partial_reversed (cmp y x)
     pub trans : (x y z : A) → cmp x y ≡ some Less → cmp y z ≡ some Less → cmp x z ≡ some Less
     pub matches_eq : (x y : A) → eq x y ≡ is_tie (cmp x y)
     pub congr : (x y z : A) → eq x y ≡ true → cmp x z ≡ cmp y z
 
-  pub record IsEquivalence (eq : A → A → Bool) : Type 0 where
+  pub record IsEquivalence (eq : A → A → Bol) : Type 0 where
     pub refl : (x : A) → eq x x ≡ true
     pub symm : (x y : A) → eq x y ≡ eq y x
     pub congr : (x y z : A) → eq x y ≡ true → eq x z ≡ eq y z
@@ -118,11 +118,11 @@ mod _ {A : Type 0} where
 
 -- ---- Scalars
 
-abbrev pub by_tests : (is_less is_greater : Bool) → Ordering
+abbrev pub by_tests : (is_less is_greater : Bol) → Ordering
 by_tests is_less is_greater = cond is_less Less (cond is_greater Greater Equal)
 
-abbrev pub bool_cmp : Bool → Bool → Ordering
-bool_cmp x y = by_tests (not x && y) (not y && x)
+abbrev pub bol_cmp : Bol → Bol → Ordering
+bol_cmp x y = by_tests (not x && y) (not y && x)
 
 abbrev pub nat_cmp : ℕ → ℕ → Ordering
 nat_cmp x y = by_tests (ltb x y) (ltb y x)
@@ -138,7 +138,7 @@ rank Greater = 2
 abbrev pub ordering_cmp : Ordering → Ordering → Ordering
 ordering_cmp x y = nat_cmp (rank x) (rank y)
 
-abbrev pub float_eq : Float → Float → Bool
+abbrev pub float_eq : Float → Float → Bol
 float_eq = Compare.eq
 
 abbrev pub float_cmp : Float → Float → Option Ordering
@@ -149,7 +149,7 @@ float_cmp x y =
 -- ---- Lists and options, where the shorter comes first
 
 mod _ {A B : Type 0} where
-  abbrev pub list_eq : (A → B → Bool) → List A → List B → Bool
+  abbrev pub list_eq : (A → B → Bol) → List A → List B → Bol
   list_eq _ [] [] = true
   list_eq _ [] (_ ∷ _) = false
   list_eq _ (_ ∷ _) [] = false
@@ -184,5 +184,5 @@ as_list (some x) = [ x ]
 abbrev pub text_cmp : List ℕ → List ℕ → Ordering
 text_cmp = list_cmp nat_cmp
 
-abbrev pub text_eq : List ℕ → List ℕ → Bool
+abbrev pub text_eq : List ℕ → List ℕ → Bol
 text_eq x y = is_eq (text_cmp x y)

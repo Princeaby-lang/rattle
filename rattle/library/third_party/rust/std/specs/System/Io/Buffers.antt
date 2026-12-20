@@ -12,9 +12,9 @@ from Rattle.std.types use io-seek-SeekFrom as SeekFrom
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use pos, ℤ, ◌-ℤ◌
 from RattleOwnership.References use RefValue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -164,8 +164,8 @@ SplitsLines bytes lines rest =
     × ((lines ≡ []) ⊎ (get_or lines (length lines - 1) 0 ≡ 10))
 
 mod _ {W : Type 0} where
-  abbrev pub room : Writer W → ℕ
-  room it = it.capacity - length it.pending
+  abbrev pub rom : Writer W → ℕ
+  rom it = it.capacity - length it.pending
 
   abbrev pub Inside : {A : Type 0} → Giving W A → Giving (Writer W) A
   Inside moves before result after =
@@ -196,15 +196,15 @@ mod _ {W : Type 0} where
           result after
         × dropped after
 
-    abbrev pub MakesRoom : (count : ℕ) → Giving (Writer W) (Unit {0})
-    MakesRoom count before result after =
-        (count ≤ room before × Stays before result after)
-        ⊎ (room before < count × Drains before result after)
+    abbrev pub MakesRom : (count : ℕ) → Giving (Writer W) (Unit {0})
+    MakesRom count before result after =
+        (count ≤ rom before × Stays before result after)
+        ⊎ (rom before < count × Drains before result after)
 
     -- Bytes that would fill the buffer skip it.
     abbrev pub Gathers : {A : Type 0} (passes : Writing W A) (value : A) → Writing (Writer W) A
     Gathers passes value before bytes =
-        Then (MakesRoom (length bytes))
+        Then (MakesRom (length bytes))
           (λ _ middle result after.
             (middle.capacity ≤ length bytes
               × Inside (λ inner. passes inner bytes) middle result after)
@@ -220,7 +220,7 @@ mod _ {W : Type 0} where
     abbrev pub KeepsRest : (lines rest : List ℕ) (written : ℕ) → Giving (Writer W) ℕ
     KeepsRest lines rest written before result after =
         (written < length lines × (result ≡ Ok written) × (after ≡ before))
-        ⊎ let kept = take (room before) rest in
+        ⊎ let kept = take (rom before) rest in
           length lines ≤ written
           × (result ≡ Ok (written + length kept))
           × (after ≡ record before { pending = before.pending ++ kept })
@@ -286,7 +286,7 @@ mod _ {R : Type 0} where
 pub record Chained (A B : Type 0) : Type 0 where
   pub first : A
   pub second : B
-  pub is_first_done : Bool
+  pub is_first_done : Bol
 
 mod _ {A B : Type 0} where
   abbrev pub InFirst : (A → A → Type 0) → (before after : Chained A B) → Type 0
@@ -341,7 +341,7 @@ YieldsByte {R} reads before (some (Err error)) after =
 YieldsByte {R} reads before none after =
     (middle : R) × Received reads before [] middle × Tries reads middle (Ok 0) after
 
-abbrev pub ends_in : (byte : ℕ) → List ℕ → Bool
+abbrev pub ends_in : (byte : ℕ) → List ℕ → Bol
 ends_in _ [] = false
 ends_in byte (first ∷ rest) = eqb (get_or (first ∷ rest) (length rest) 0) byte
 

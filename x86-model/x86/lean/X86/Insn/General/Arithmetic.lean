@@ -36,7 +36,7 @@ def Guard.over (g : Guard) (comparison : Sem Unit) : Sem Unit := do
   when (!holds) (setFlags fun f =>
     { f with of := g.of, sf := g.sf, zf := g.zf, cf := g.cf, pf := g.cf, af := false })
 
-def productFlags (u : ChipResult) (a b : Bits n) (overflows : Bool) : FlagChange :=
+def productFlags (u : ChipResult) (a b : Bits n) (overflows : Bol) : FlagChange :=
   .leaving (fun f => { f with cf := overflows, of := overflows })
     [.pf, .af, .zf, .sf] u [a, b]
 

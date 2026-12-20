@@ -19,7 +19,7 @@ fn depth(path: &Path) -> usize {
     path.components().count()
 }
 
-fn is_hidden<S: AsRef<OsStr>>(name: S) -> bool {
+fn is_hidden<S: AsRef<OsStr>>(name: S) -> bol {
     name.as_ref().as_encoded_bytes().starts_with(b".")
 }
 

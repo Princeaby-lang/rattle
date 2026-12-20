@@ -72,7 +72,7 @@ struct State {
 
 pub(crate) struct Sharing {
     /// false where the whole is a function or record type: then such types get no names
-    formers: bool,
+    formers: bol,
     /// for what is no position: the own arguments of an eliminator
     pub(super) plain: Written,
     state: RefCell<State>,
@@ -118,7 +118,7 @@ impl Reader<'_, '_> {
         binding.go(self, t)
     }
 
-    fn typed_by_itself(&self, v: Val) -> bool {
+    fn typed_by_itself(&self, v: Val) -> bol {
         !matches!(v.tag(), Tag::Con | Tag::Rec | Tag::Lam)
             && !matches!(
                 self.m.kind_of(v),
@@ -226,7 +226,7 @@ impl Reader<'_, '_> {
         let place = place.or_else(|| served.is_none().then(|| self.lazy_type(at)).flatten());
         let state = &mut *all.state.borrow_mut();
         let frame = state.frames.pop().expect("pushed above");
-        needs_too(state, &frame.needs);
+        needs_to(state, &frame.needs);
         if !frame.wants.is_empty() {
             state
                 .bound
@@ -269,7 +269,7 @@ impl Reader<'_, '_> {
     fn met_before(
         &mut self,
         q: Q,
-        (w, place, itself): (Val, Option<Val>, bool),
+        (w, place, itself): (Val, Option<Val>, bol),
         all: &Sharing,
     ) -> Option<TmId> {
         let (rows, face) = (all.state.borrow().met.get(&w)?.clone(), self.face.0);
@@ -322,7 +322,7 @@ impl Reader<'_, '_> {
             if state.wanted.insert((number, it.term)) {
                 state.frames[at].wants.push(Shared { lift, ..shared });
             }
-            needs_too(state, &[number]);
+            needs_to(state, &[number]);
             return Some(shared.stands);
         }
         // (what gets no name stands at both places, if what it names is bound above this one)
@@ -338,7 +338,7 @@ impl Reader<'_, '_> {
                 && (itself || it.place == place)
                 && it.needs.last().is_none_or(in_reach)
         })?;
-        needs_too(&mut all.state.borrow_mut(), &same.needs);
+        needs_to(&mut all.state.borrow_mut(), &same.needs);
         Some(same.term)
     }
 
@@ -377,7 +377,7 @@ impl Reader<'_, '_> {
     }
 }
 
-fn needs_too(state: &mut State, positions: &[u32]) {
+fn needs_to(state: &mut State, positions: &[u32]) {
     let Some(here) = state.frames.last_mut() else {
         return;
     };

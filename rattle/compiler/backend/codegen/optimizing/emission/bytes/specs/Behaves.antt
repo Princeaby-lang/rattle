@@ -5,8 +5,8 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, address_of, branch_to, byte_of, call_to, item, jump_to, pool, pool_byte,
-    pool_header
+    Line, Referent, address_of, branch_to, byte_of, call_to, item, jump_to, pol, pol_byte,
+    pol_header
 from Rattle.x64.specs.Exec use exec, named, push, rax, spanned
 from Rattle.x64.specs.Flags use holds
 from Rattle.x64.specs.State use Core, State
@@ -23,7 +23,7 @@ from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use IsWellFormed, at, set_gpr
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List
 from std.Option use Option, some
 from std.Path use ◌≡◌
@@ -36,12 +36,12 @@ Makes core (Inst.Sync SyncOp.Load width place register) access =
 Makes core it access = Accesses core.gpr it access
 
 -- The linker may send a call or a jump through a stub, which leaves the target in `rax`.
-abbrev pub arrived : (by_stub : Bool) (target : ℕ) → Core → Core
+abbrev pub arrived : (by_stub : Bol) (target : ℕ) → Core → Core
 arrived by_stub target core = record core {
   gpr = cond by_stub (update core.gpr rax target) core.gpr;
 }
 
-mod _ (by_stub : Bool) (target : ℕ) where
+mod _ (by_stub : Bol) (target : ℕ) where
   abbrev pub calling : (next : ℕ) → Core → Option State
   calling next core = push (arrived by_stub target core) next >>= λ pushed. some (at target pushed)
 
@@ -75,7 +75,7 @@ mod _ (host : Host) (image : Image) where
   -- The code at this address has this effect.
   abbrev pub From : (address : ℕ) (effect : Core → Option State) → Type 0
   From address effect =
-      (readable writable : ℕ → Bool) (core : Core) (cpu : Cpu Registers) (after : State)
+      (readable writable : ℕ → Bol) (core : Core) (cpu : Cpu Registers) (after : State)
       → IsWellFormed core
       → IsShown (at address core) cpu
       → effect (under (plain readable writable) core) ≡ some after
@@ -117,10 +117,10 @@ mod _ (host : Host) (image : Image) where
     abbrev pub LineBehaves : (here next : ℕ) → Line → Type 0
     LineBehaves here next (item it) = ItemBehaves here next it
     LineBehaves here next (call_to it) =
-        (by_stub : Bool) × From here (calling by_stub (place it) next)
-    LineBehaves here _ (jump_to it) = (by_stub : Bool) × From here (jumping by_stub (place it))
+        (by_stub : Bol) × From here (calling by_stub (place it) next)
+    LineBehaves here _ (jump_to it) = (by_stub : Bol) × From here (jumping by_stub (place it))
     LineBehaves here next (branch_to condition it) =
-        (by_stub : Bool) × From here (branching by_stub (place it) condition next)
+        (by_stub : Bol) × From here (branching by_stub (place it) condition next)
     LineBehaves here next (address_of register it) =
         From here λ core. some (at next (set_gpr core register.n (place it)))
 
@@ -131,7 +131,7 @@ mod _ (host : Host) (image : Image) where
       pub are_low : (i : ℕ) → (address i < 2 ^ 47) × (label i < 2 ^ 47)
       pub are_near : (first second : ℕ) → label first < label second + 2 ^ 31
       pub places_are_low : (it : Referent) → place it < 2 ^ 47
-      pub has_pool : (i : ℕ)
+      pub has_pol : (i : ℕ)
           → i < 8 * length constants
-          → HasConstant (place pool + pool_header + i) (pool_byte constants i)
-      pub pool_is_low : place pool + pool_header + 8 * length constants < 2 ^ 47
+          → HasConstant (place pol + pol_header + i) (pol_byte constants i)
+      pub pol_is_low : place pol + pol_header + 8 * length constants < 2 ^ 47

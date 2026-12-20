@@ -29,18 +29,18 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Steps {𝓁} use assigning, returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>◌
 from RattleStatements.DataType {𝓁} use layout_use
 from RattleStatements.Goal {𝓁} use Goal
 from RattleStatements.Linking.Closing {0, 0, 𝓁} use code_of
 from RattleStatements.Linking.Crates {𝓁} use crate_is_proved
 from RattleStatements.Linking.Executable {0, 0, 𝓁} use executable_of
 from RattleStatements.Program {𝓁} use all_code
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
-from RattleStatements.Proofs.Derived {𝓁} use derived_copy_is_sound
-from RattleStatements.Proofs.Goals {𝓁} use by_goal
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Profs.Derived {𝓁} use derived_copy_is_sound
+from RattleStatements.Profs.Goals {𝓁} use by_goal
 from RattleStatements.Use {𝓁} use calls_function
 from RattleStatementsTests.DataTypes {𝓁} use option_type
 from RattleStatementsTests.Hosts {𝓁} use
@@ -49,7 +49,7 @@ from RattleStatementsTests.InStages {𝓁} use linked_correctly, staged
 from RattleTriples.Measure use no_calls
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Observing use observed_always
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use refl, ◌≡◌
@@ -77,15 +77,15 @@ abbrev of_option : List Use
 of_option = [ layout_use option_type, fields_use option_type,
     copy_impl option_type.head.id (derived_copy option_type) ]
 
-main-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal of_option main-mir main-contract none
-main-proof G B g uses _ _ =
+main-prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal of_option main-mir main-contract none
+main-prof G B g uses _ _ =
     implementing main-mir [] (goal_contract main-contract none B g)
       (known_by G B.callees of_option uses) refl refl
       λ _ _ _ _ _. do
         assigning refl
         returning refl
         leaving [] refl (
-            choosing _ (number 7) (
+            chosing _ (number 7) (
               add_emp
               ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ (Ty.int u8) (Value.int u8 (pos 7)))
                   (observed_always λ _. record { lower = refl })))
@@ -106,7 +106,7 @@ library_is_proved =
             id = option_type.head.id;
             impl = derived_copy option_type;
             uses = [ fields_use option_type ];
-            proof = λ ⦃R⦄ ⦃S⦄ runtime _ _ uses.
+            prof = λ ⦃R⦄ ⦃S⦄ runtime _ _ uses.
                 derived_copy_is_sound ⦃B = runtime.builtins⦄ option_type uses.0;
           },
         ];
@@ -121,7 +121,7 @@ app_is_proved =
     crate_is_proved _ _ _
       (only_functions 1
         [ ranked 0
-            (by_goal of_option main-mir main-contract none λ R S. main-proof ⦃R = R⦄ ⦃S = S⦄) ])
+            (by_goal of_option main-mir main-contract none λ R S. main-prof ⦃R = R⦄ ⦃S = S⦄) ])
       refl
 
 makes_an_option : ProgramIsCorrect (test_host little64) [ code_of app, code_of library ] the_main

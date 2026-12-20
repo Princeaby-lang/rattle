@@ -25,18 +25,18 @@ use wide_low::{BLOCKS, Func, Inst};
 
 /// Whether the range starts with a value that bundle `b` already holds. Two values live into a
 /// block also overlap where the later one was defined, so only the function's entry needs a check.
-fn continues(vs: &VRegs, range: LiveRange, b: VReg) -> bool
+fn continues(vs: &VRegs, range: LiveRange, b: VReg) -> bol
     requires { Ranged vs.now × OriginOk vs.now.count range.origin }
 {
     match range.origin {
         Origin::LiveIn => range.start != 0,
-        Origin::Copy { of } => vs.root(of).id == b.id,
+        Origin::Copy { of } => vs.rot(of).id == b.id,
         Origin::Removable | Origin::Computed => false,
     }
 }
 
 /// Whether the later of two overlapping ranges starts with a value of its own.
-fn overlap_conflicts(vs: &VRegs, x: LiveRange, y: LiveRange, a: VReg, b: VReg) -> bool
+fn overlap_conflicts(vs: &VRegs, x: LiveRange, y: LiveRange, a: VReg, b: VReg) -> bol
     requires { Ranged vs.now × OriginOk vs.now.count x.origin × OriginOk vs.now.count y.origin }
 {
     let later = if x.start < y.start { y } else { x };
@@ -52,7 +52,7 @@ struct Places {
 
 /// Whether one bundle is defined where the other is live, other than by a copy of either. The ranges
 /// of `a` before `near` end before `b` starts.
-fn interfere(vs: &VRegs, a: VReg, at: Places, b: VReg) -> bool
+fn interfere(vs: &VRegs, a: VReg, at: Places, b: VReg) -> bol
     requires {
         Ranged vs.now
         × Linked vs.now.nranges at.near
@@ -89,7 +89,7 @@ fn interfere(vs: &VRegs, a: VReg, at: Places, b: VReg) -> bool
     true
 }
 
-fn starts_before(vs: &VRegs, a: Link, b: Link) -> bool
+fn starts_before(vs: &VRegs, a: Link, b: Link) -> bol
     requires { Ranged vs.now × Linked vs.now.nranges a × Linked vs.now.nranges b }
 {
     match a {
@@ -105,7 +105,7 @@ fn starts_before(vs: &VRegs, a: Link, b: Link) -> bool
 
 /// Adds a range that starts no earlier than the bundle's last. If it touches the last and only
 /// continues the bundle's value, the last one grows instead. Says whether the row joined the chain.
-fn append(vs: &mut VRegs, b: VReg, row: u32) -> bool
+fn append(vs: &mut VRegs, b: VReg, row: u32) -> bol
     requires { Ranged vs.old × (b.id < vs.old.count) × (row < vs.old.nranges) }
     ensures { Ranged vs.new × Same vs.old vs.new }
 {
@@ -267,7 +267,7 @@ impl Cursors {
         found
     }
 
-    /// It starts from `near` where its own row is too late or has left the chain.
+    /// It starts from `near` where its own row is to late or has left the chain.
     fn seek_far(&mut self, vs: &VRegs, b: VReg, near: Link, point: u32) -> Link
         requires {
             Ranged vs.now
@@ -287,7 +287,7 @@ impl Cursors {
     }
 }
 
-fn has_left(vs: &VRegs, at: Link) -> bool
+fn has_left(vs: &VRegs, at: Link) -> bol
     requires { Ranged vs.now × Linked vs.now.nranges at }
 {
     match at {
@@ -296,7 +296,7 @@ fn has_left(vs: &VRegs, at: Link) -> bool
     }
 }
 
-fn starts_by(vs: &VRegs, at: Link, point: u32) -> bool
+fn starts_by(vs: &VRegs, at: Link, point: u32) -> bol
     requires { Ranged vs.now × Linked vs.now.nranges at }
 {
     match at {
@@ -372,8 +372,8 @@ fn coalesce_move<O>(vs: &mut VRegs, cursors: &mut Cursors, inst: &Inst<O>)
     };
     if let Kind::Virtual { vreg: to } = vs.kind_of(dst) {
         if let Kind::Virtual { vreg: from } = vs.kind_of(src) {
-            let x = vs.root(to);
-            let y = vs.root(from);
+            let x = vs.rot(to);
+            let y = vs.rot(from);
             if x.id != y.id {
                 try_unite(vs, cursors, x, y);
             }
@@ -412,7 +412,7 @@ pub struct Turns {
 }
 
 impl Turns {
-    /// The deepest loops come first, and at each depth the rare arms last, since a move that is
+    /// The deepest lops come first, and at each depth the rare arms last, since a move that is
     /// joined early may keep another apart.
     fn fill<O, C>(&mut self, f: &Func<O, C>, regions: &Regions)
         requires { f.now.nblocks ≤ BLOCKS }
@@ -449,6 +449,6 @@ pub fn coalesce<O, C>(
         coalesce_block(f, order, vs, cursors, b);
     }
     for id in 0..vs.count {
-        vs.bundles[id as usize] = vs.root(VReg { id });
+        vs.bundles[id as usize] = vs.rot(VReg { id });
     }
 }

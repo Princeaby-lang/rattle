@@ -12,7 +12,7 @@ With no PATH it reads all of antt but the files in LEFT. It can't tell the verb 
 To keep a quotation, an outside name or the verb "forwards", add it to STAYS.
 """
 
-import functools
+import functols
 import os
 import re
 import sys
@@ -31,7 +31,7 @@ RULES = [
     (rf"({IZE})is(e|ed|es|ing|ers?|ations?|able|ably|ability){END}", r"\1iz\2"),
     (rf"(anal|paral|catal)ys(e|ed|ing|ers?){END}", r"\1yz\2"),
     (
-        rf"(neighb|behavi|col|fav|hon|lab|flav|hum|rum|arm|harb|endeav|rig|vig|sav|vap)our(?=s|ed|ing|er|abl|al|ful|less|hood|ite|y|{END})",
+        rf"(neighb|behavi|col|fav|hon|lab|flav|hum|rum|arm|harb|endeav|rig|vig|sav|vap)our(?=s|ed|ing|er|abl|al|ful|less|hod|ite|y|{END})",
         r"\1or",
     ),
     (
@@ -81,8 +81,8 @@ STAYS = (
     # `forwards` as a verb
     "|(?:[Ee]vacuat(?:or|ion)|collector|visits or|only|call that) forwards|forwards them"
 )
-# Files that keep their spelling: others' texts, and this tool.
-KEPT = "third_party/|tools/american/"
+# Files that keep their spelling: others' texts, and this tol.
+KEPT = "third_party/|tols/american/"
 # (mathlib/ is the Mathlib library, with its authors' names and spelling)
 LEFT = re.compile(
     rf"({KEPT}|mathlib/|target/|Cargo\.lock$)|.*(/target/|LICEN[SC]E|COPYING)"
@@ -91,7 +91,7 @@ LEFT = re.compile(
 WORD = re.compile(rf"({STAYS}|\\[nt])|[A-Z]?[a-z]+|[A-Z]+(?![a-z])")
 
 
-@functools.cache
+@functols.cache
 def word(it):
     turned = it.lower()
     for british, american in RULES:
@@ -163,7 +163,7 @@ def main(how, *paths):
             print(f"{name}\t{turn(name)}")
     if found:
         print(
-            "To keep a quotation or an outside name, add it to STAYS in tools/american/american.py."
+            "To keep a quotation or an outside name, add it to STAYS in tols/american/american.py."
         )
     return 1 if found else 0
 

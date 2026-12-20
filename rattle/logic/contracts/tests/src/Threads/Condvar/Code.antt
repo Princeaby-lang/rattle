@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The code and proof of the condition variable.
+-- The code and prof of the condition variable.
 --
 --     fn notify_all(&self) { self.count.fetch_add(1); wake_all(&self.count) }
 --
@@ -41,7 +41,7 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use traverse
 from RattleLanguage.Syntax use
     BinaryOp, Function, Intrinsic, Rvalue, Statement, Ty, acquire_release, assign, binary, block,
-    call, constant, copy, exit, function, generic, intrinsic, known, loop, named_term, non_null,
+    call, constant, copy, exit, function, generic, intrinsic, known, lop, named_term, non_null,
     return, skip, u32, wrapping, ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Callee, Pointer, Value, ptr
@@ -79,13 +79,13 @@ from RattleSep.Statements.Waiting {𝓁} use staying, waiting_for
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, comm, first, itself, mono, rotate, same, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, have, others, taken, taking, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepDerived {𝓁} use either
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, have, others, taken, taking, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleSpecs.Termination use returns
 from RattleTriples.Fold use Fold
 from RattleTriples.Measure use Measure, above, first_below, no_calls
@@ -95,9 +95,9 @@ from RattleTriples.State.Ledger {𝓁} use will_wake
 from RattleTriples.State.Reasons {𝓁} use reason
 from RattleTypes.Rules.Invariants {𝓁} use atomic_twice
 from RattleTypes.Rules.Words {𝓁} use Stores, cut_to, still_represents
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -116,10 +116,10 @@ await_change_id = 766
 
 abbrev pub await_change : Function
 await_change =
-    fn [ non_null, Ty.int u32 ] Ty.unit [ Ty.int u32, Ty.bool, Ty.unit ]
+    fn [ non_null, Ty.int u32 ] Ty.unit [ Ty.int u32, Ty.bol, Ty.unit ]
       λ count before now is_unchanged done.
         block (
-          loop (
+          lop (
             now ≔ intrinsic (Intrinsic.atomic_load acquire_release (Ty.int u32)) [ copy count ]
             ⨟ is_unchanged ≔ binary BinaryOp.eq (Ty.int u32) (copy now) (copy before)
             ⨟ Statement.cond (copy is_unchanged)
@@ -143,7 +143,7 @@ condvar_wait =
         ⨟ skip
 
 mod _ ⦃D : Declarations⦄ where
-  -- This is the one loop that waits, and it takes no lock.
+  -- This is the one lop that waits, and it takes no lock.
   abbrev await_change_contract : Contract
   await_change_contract =
       contract [ reference, int_type u32 ] unit_type
@@ -319,7 +319,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           let risen : before < now.0 = has_risen now.0 before differs now.2
           have [ "ambient", "debts" ] [ "thread" ] itself
           returning refl
-          leaving [ "counted" ] refl (choosing _ (now.0, risen, now.3) itself)
+          leaving [ "counted" ] refl (chosing _ (now.0, risen, now.3) itself)
 
   abbrev wait_fold : Fold
   wait_fold = returns wait_measure
@@ -356,7 +356,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 (declares V (leveled_unlock_declared level z.ticket I T glue κ (returns no_calls)))
                 (record { lower = (z.guard, z.content, t, z.lasts) }) ⦃calm = tt⦄ refl
                 (_, first_below) (give refl))
-          have [ "unlocked" ] [ "alive", "thread", "room" ] itself
+          have [ "unlocked" ] [ "alive", "thread", "rom" ] itself
           _ ←
               invoking τ t (declares this (inr await_change_declared)) (κ, c, before.0, before.3)
                 [ "condvar", "counted" ] "counted" refl z.lasts (z.below.1, tt) (_, first_below)
@@ -372,8 +372,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
           y ← obtain "locked" itself
           have [ "locked" ] [ "alive", "thread", "value", "invariant" ] itself
           returning refl
-          finishing [ "alive", "thread", "room", "value", "invariant", "counted" ]
-              (choosing _ (y, now.0, omega only (risen, earlier), now.2) itself)
+          finishing [ "alive", "thread", "rom", "value", "invariant", "counted" ]
+              (chosing _ (y, now.0, omega only (risen, earlier), now.2) itself)
 
   pub condvar_proved :
       ⦃has_threads : HasThreads⦄ → Sees condvar_crate.exports → Proved condvar_crate

@@ -449,7 +449,7 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use
       cast_order_embedding, cast_order_embedding_apply
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose-one_right, choose_symm_add
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose-one_right, chose_symm_add
   unfoldable pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
@@ -592,7 +592,7 @@ mod WithZero where
   unfoldable pub from mathlib.Algebra.Group.WithOne.Defs.WithZero use coded
   unfoldable pub from mathlib.Algebra.GroupWithZero.WithZero.WithZero use exp
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Cauchy
 
   pub mod Cauchy where
@@ -615,12 +615,12 @@ abbrev pub ◌⸨X⸩ {ℓ} : (R : Type ℓ) ⦃zeroR : Zero R⦄ → Type ℓ
 pub mod LaurentSeries where
   pub hasse_deriv-support-BddBelow {ℓ} :
       {V : Type ℓ} ⦃cV : Coded V⦄ ⦃gV : AddCommGroup V⦄ (k : ℕ) (f : V ⸨X⸩)
-      → BddBelow (Function.support λ (n : ℤ). Ring.choose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k))
+      → BddBelow (Function.support λ (n : ℤ). Ring.chose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k))
   unfolding BddBelowᵖ Set.Nonemptyᵖ Set.Unwrapᵖ lower_bounds ◌∈ᵖ◌
   hasse_deriv-support-BddBelow k f = in_ex (HahnSeries.order f - ℕ↑ k) (
       in_all λ x. in_all (
         Contrapose.contrapose₁ λ n. Function.not_mem-support.1 (
-          ap (λ c. Ring.choose (x + ℕ↑ k) k • c)
+          ap (λ c. Ring.chose (x + ℕ↑ k) k • c)
             (HahnSeries.coeff-eq-zero_of_lt-order (
               (lt-sub_iff_add-lt
                   ⦃arsmα = IsRightCancelAdd.add_right_strict_mono_of_add_right_mono ℤ
@@ -636,11 +636,11 @@ pub mod LaurentSeries where
     hasse_deriv k = record {
       to_add_hom = record {
         to_fun = λ f.
-            HahnSeries.of_supp_bdd_below (λ n. Ring.choose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k))
+            HahnSeries.of_supp_bdd_below (λ n. Ring.chose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k))
               (hasse_deriv-support-BddBelow k f);
         map_add'' = λ f g. in_eq (HahnSeries.ext (
               fun_ext λ n.
-                smul-add (Ring.choose (n + ℕ↑ k) k) (f.coeff (n + ℕ↑ k)) (g.coeff (n + ℕ↑ k))));
+                smul-add (Ring.chose (n + ℕ↑ k) k) (f.coeff (n + ℕ↑ k)) (g.coeff (n + ℕ↑ k))));
       };
       map_smul'' = in_all₂ λ _ _. in_eq (HahnSeries.ext
             (fun_ext λ _. simp (RingHom.id_apply, smul_comm {M = R} {N = ℤ} {α = V} _)));
@@ -653,19 +653,19 @@ pub mod LaurentSeries where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {V : Type κ} ⦃cV : Coded V⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ where
     pub hasse_deriv-coeff : (k : ℕ) (f : V ⸨X⸩) (n : ℤ)
-        → (⟦ hasse_deriv R {V = V} k ⟧ f).coeff n ≡ Ring.choose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k)
+        → (⟦ hasse_deriv R {V = V} k ⟧ f).coeff n ≡ Ring.chose (n + ↑ℤ k) k • f.coeff (n + ↑ℤ k)
     unfolding DFunLike.coe HahnSeries.of_supp_bdd_below hasse_deriv
     hasse_deriv-coeff k f n = refl
 
     pub hasse_deriv-zero : hasse_deriv R {V = V} 0 ≡ LinearMap.id
     unfolding DFunLike.coe HahnSeries.of_supp_bdd_below hasse_deriv
     hasse_deriv-zero = LinearMap.ext λ _. HahnSeries.ext (
-        fun_ext λ _. simp (add-zero {M = ℤ}, Ring.choose-zero_right' {R = ℤ}, pow-zero {M = ℤ},
+        fun_ext λ _. simp (add-zero {M = ℤ}, Ring.chose-zero_right' {R = ℤ}, pow-zero {M = ℤ},
           one-smul ℤ {α = V} _))
 
     pub hasse_deriv-single-add : (k : ℕ) (n : ℤ) (x : V)
         → ⟦ hasse_deriv R {V = V} k ⟧ (⟦ HahnSeries.single {R = V} (n + ↑ℤ k) ⟧ x)
-          ≡ ⟦ HahnSeries.single {R = V} n ⟧ (Ring.choose (n + ↑ℤ k) k • x)
+          ≡ ⟦ HahnSeries.single {R = V} n ⟧ (Ring.chose (n + ↑ℤ k) k • x)
     unfolding DFunLike.coe HahnSeries.of_supp_bdd_below hasse_deriv
     hasse_deriv-single-add k n x = HahnSeries.ext (
         fun_ext λ m.
@@ -680,22 +680,22 @@ pub mod LaurentSeries where
 
     pub hasse_deriv-single : (k : ℕ) (n : ℤ) (x : V)
         → ⟦ hasse_deriv R {V = V} k ⟧ (⟦ HahnSeries.single {R = V} n ⟧ x)
-          ≡ ⟦ HahnSeries.single {R = V} (n - ↑ℤ k) ⟧ (Ring.choose n k • x)
+          ≡ ⟦ HahnSeries.single {R = V} (n - ↑ℤ k) ⟧ (Ring.chose n k • x)
     hasse_deriv-single k n x =
         rw (← Int.sub-add_cancel n (↑ℤ k), hasse_deriv-single-add, Int.sub-add_cancel)
 
     pub hasse_deriv-comp-coeff : (k l : ℕ) (f : V ⸨X⸩) (n : ℤ)
         → (⟦ hasse_deriv R {V = V} k ⟧ (⟦ hasse_deriv R {V = V} l ⟧ f)).coeff n
-          ≡ (Nat.choose (k + l) k • ⟦ hasse_deriv R {V = V} (k + l) ⟧ f).coeff n
+          ≡ (Nat.chose (k + l) k • ⟦ hasse_deriv R {V = V} (k + l) ⟧ f).coeff n
     unfolding DFunLike.coe HahnSeries.of_supp_bdd_below hasse_deriv
     hasse_deriv-comp-coeff k l f n = simp (Nat.cast-add {R = ℤ} _) (
         rw (smul-smul {M = ℤ} {α = V} _, mul_comm {G = ℤ} _,
-          ← Ring.choose-add-smul-choose {R = ℤ} _, add_assoc n (↑ℤ k) (ℕ↑ l), Nat.choose_symm_add,
+          ← Ring.chose-add-smul-chose {R = ℤ} _, add_assoc n (↑ℤ k) (ℕ↑ l), Nat.chose_symm_add,
           smul_assoc {α = V} {M = ℕ} {N = ℤ} _))
 
     pub hasse_deriv-comp : (k l : ℕ) (f : V ⸨X⸩)
         → ⟦ hasse_deriv R {V = V} k ⟧ (⟦ hasse_deriv R {V = V} l ⟧ f)
-          ≡ Nat.choose (k + l) k • ⟦ hasse_deriv R {V = V} (k + l) ⟧ f
+          ≡ Nat.chose (k + l) k • ⟦ hasse_deriv R {V = V} (k + l) ⟧ f
     hasse_deriv-comp k l f = HahnSeries.ext (fun_ext (hasse_deriv-comp-coeff k l f))
 
     pub hasse_deriv-map {μ} :
@@ -729,8 +729,8 @@ pub mod LaurentSeries where
         go zero f = rw (hasse_deriv-zero, one-smul ℕ f) refl
         go (suc k) f =
             go k (⟦ derivative R {V = V} ⟧ f)
-            ∙ rw (derivative_apply f, hasse_deriv-comp k 1 f, Nat.choose_symm_add {a = k} {b = 1},
-                  Nat.choose-one_right (k + 1),
+            ∙ rw (derivative_apply f, hasse_deriv-comp k 1 f, Nat.chose_symm_add {a = k} {b = 1},
+                  Nat.chose-one_right (k + 1),
                   ← mul-nsmul (⟦ hasse_deriv R {V = V} (k + 1) ⟧ f) (k + 1) (k !))
                 refl
 
@@ -754,9 +754,9 @@ pub mod LaurentSeries where
           ≡ Polynomial.smeval (desc_pochhammer ℤ k) (n + ↑ℤ k) • f.coeff (n + ↑ℤ k)
     derivative-iterate-coeff k f n =
         rw (derivative-iterate, hasse_deriv-coeff)
-          (sym (smul_assoc (k !) (Ring.choose (n + ↑ℤ k) k) (f.coeff (n + ↑ℤ k)))
+          (sym (smul_assoc (k !) (Ring.chose (n + ↑ℤ k) k) (f.coeff (n + ↑ℤ k)))
             ∙ sym λ i.
-              Ring.desc_pochhammer-eq-factorial-smul-choose (n + ↑ℤ k) k i • f.coeff (n + ↑ℤ k))
+              Ring.desc_pochhammer-eq-factorial-smul-chose (n + ↑ℤ k) k i • f.coeff (n + ↑ℤ k))
 
     pub coeff-coe-PowerSeries : (x : R ⟦X⟧) (n : ℕ)
         → (⟦ HahnSeries.of_power_series ℤ R ⟧ x).coeff (↑ℤ n) ≡ PowerSeries.coeff· n x
@@ -1474,7 +1474,7 @@ pub mod LaurentSeries where
 
   pub mod Cauchy where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {ℱ : Filter (K ⸨X⸩)}
-        (hℱ : Root.Cauchy ℱ) where
+        (hℱ : Rot.Cauchy ℱ) where
       -- Since extracting coefficients is uniformly continuous, every Cauchy filter in
       -- `K ⸨X⸩` gives rise to a Cauchy filter in `K` for every `d : ℤ`, and such Cauchy filter
       -- in `K` converges to a principal filter
@@ -1482,7 +1482,7 @@ pub mod LaurentSeries where
       coeff n =
           let instance icK = ⊥ₒ {α = UniformSpace K} in
           DiscreteUniformity.cauchy_const {f = Filter.map (λ f. f.coeff n) ℱ}
-            (Root.Cauchy.map hℱ (UniformContinuous-coeff n))
+            (Rot.Cauchy.map hℱ (UniformContinuous-coeff n))
 
       pub coeff-Tendsto : (D : ℤ) → Tendsto (λ f. f.coeff D) ℱ (𝓟 ｛ coeff D ｝ˢ)
       unfolding coeff Tendstoᵖ

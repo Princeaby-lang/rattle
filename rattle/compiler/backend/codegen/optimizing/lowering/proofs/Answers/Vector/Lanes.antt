@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Lanes {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.layout.specs.Lemmas.Ids use shape_is_current
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Meaning use Regs, operand
@@ -13,34 +13,34 @@ from Rattle.mid.types use BinOp, Cond
 from Rattle.o3_tracking.specs.Operations use bytes_in, test, whole
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Internal.Temporaries use World, count, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use HasParts
+from Rattle.to_mid.specs.Internal.Words.Coking use HasParts
 from Rattle.to_mid.specs.Internal.Words.Vectors use
-    Inputs, ShowAll, cooked, has_bit, in_each, top_bits
+    Inputs, ShowAll, coked, has_bit, in_each, top_bits
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use always
 from Rattle.to_mid.specs.Lemmas.Moving.Masks use fits_word, tests_one
-from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Cooking use
+from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Coking use
     and_then, and_yields, from_start, has_more_parts, nothing_yet, one_more_part, one_more_top,
     reads_lane
 from Rattle.to_mid.types use vector-Side as Side
-from RattleLemmas.Proofs.Rules use bounds
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Profs.Rules use bounds
+from RattleLemmas.Widths use of_bol
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub vector-lanes-bitmask-loop-index-preserved : goal.vector-lanes-bitmask-loop-index-preserved-goal
-vector-lanes-bitmask-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-lanes-bitmask-lop-index-preserved : goal.vector-lanes-bitmask-lop-index-preserved-goal
+vector-lanes-bitmask-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists = grind_qf;
         main =
             let w = known.args.lanes.width in
-            let done = known.loop-index.index in
-            let so_far = known.loop-index.bits in
+            let done = known.lop-index.index in
+            let so_far = known.lop-index.bits in
             let read =
               and_yields
                 (λ _ regs bits.
@@ -52,7 +52,7 @@ vector-lanes-bitmask-loop-index-preserved known =
               and_then
                 (λ _ regs bits.
                   (operand regs so_far ≡ top_bits w done bits)
-                  × (operand regs known.flag-flag.result ≡ of_bool (test Cond.Slt w (bits done) 0)))
+                  × (operand regs known.flag-flag.result ≡ of_bol (test Cond.Slt w (bits done) 0)))
                 read
                 (always _ (
                   rw (known.test.ensures.value, known.number.ensures.value) at
@@ -63,7 +63,7 @@ vector-lanes-bitmask-loop-index-preserved known =
                 (λ _ regs bits.
                   (operand regs so_far ≡ top_bits w done bits)
                   × (operand regs known.whole-placed.result
-                      ≡ whole BinOp.Shl (of_bool (test Cond.Slt w (bits done) 0)) done))
+                      ≡ whole BinOp.Shl (of_bol (test Cond.Slt w (bits done) 0)) done))
                 flagged
                 (always _ (rw known.number-2.ensures.value at known.whole-placed.ensures.value))
                 λ _ _ _ _ (earlier, flag). (tt, λ shifted. (earlier, rw (← flag) shifted)) in
@@ -72,40 +72,40 @@ vector-lanes-bitmask-loop-index-preserved known =
                 λ sum.
                   (rw (earlier, shifted) at sum)
                   ∙ one_more_top w done bits
-                      (omega only (known.loop-index-test.is, known.requires.1))
-                      (has.are_small done known.loop-index-test.is));
+                      (omega only (known.lop-index-test.is, known.requires.1))
+                      (has.are_small done known.lop-index-test.is));
       };
     })
 
-pub vector-lanes-each_lane-loop-index-preserved :
-    goal.vector-lanes-each_lane-loop-index-preserved-goal
-vector-lanes-each_lane-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-lanes-each_lane-lop-index-preserved :
+    goal.vector-lanes-each_lane-lop-index-preserved-goal
+vector-lanes-each_lane-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.borrow-widened.new known.loop-index.parts =
+            let had : HasParts known.args.out.old known.borrow-widened.new known.lop-index.parts =
               grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-widened.new known.borrow-lane_part.new
                 _ _ had known.lane_part.ensures.exists);
         main =
-            let done = known.loop-index.index in
+            let done = known.lop-index.index in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-index.parts done
+              one_more_part _ _ known.args.made known.lop-index.parts done
                 known.widened-bits.result known.lane_part.result index-holds.main
-                (known.loop-index-test.is, grind_qf)
+                (known.lop-index-test.is, grind_qf)
                 (and_then _
                   (from_start
                     (λ world regs it.
                       operand regs known.in_lane-own.result
-                      ≡ in_each (cooked (floats_of world) known.args.recipe) it done)
+                      ≡ in_each (coked (floats_of world) known.args.recipe) it done)
                     known.in_lane-own.ensures.value
                     λ _ _ it (shows, can).
-                      (it, (shows, can done known.loop-index-test.is), λ is. is))
+                      (it, (shows, can done known.lop-index-test.is), λ is. is))
                   (always _ known.widened-bits.ensures.value)
                   λ _ _ _ _ own. (tt, λ is. rw own at is))
                 known.lane_part.ensures.value);
@@ -156,16 +156,16 @@ vector-lanes_of-element-requires known =
     shape_is_current known.args.layouts.now _ _
       (sym (rw known.in_ok-shape.is at known.shape-shape.ensures.value))
 
-pub vector-lanes-select-loop-index-preserved : goal.vector-lanes-select-loop-index-preserved-goal
-vector-lanes-select-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-lanes-select-lop-index-preserved : goal.vector-lanes-select-lop-index-preserved-goal
+vector-lanes-select-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.borrow-select.new known.loop-index.parts =
+            let had : HasParts known.args.out.old known.borrow-select.new known.lop-index.parts =
               grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-select.new known.borrow-lane_part.new _
@@ -174,7 +174,7 @@ vector-lanes-select-loop-index-preserved known =
             let grows : count known.args.out.old ≤ count known.borrow-select.new = grind_qf in
             let given = λ (world : World) (regs : Regs) (it : Inputs).
               ShowAll world regs known.args.mask known.args.on_true known.args.on_false it in
-            let done = known.loop-index.index in
+            let done = known.lop-index.index in
             let flag =
               from_start {Given = given}
                 (λ _ regs it. operand regs known.lane_of-flag.result ≡ it.first done)
@@ -194,30 +194,30 @@ vector-lanes-select-loop-index-preserved known =
                   × (operand regs known.lane_of-second.result ≡ it.third done))
                 first known.lane_of-second.ensures.value
                 λ _ _ it shows (x, y). (it.third, shows.2, λ z. (x, y, z)) in
-            let chooses =
+            let choses =
               rw (known.test-is_set.ensures.value, known.width.ensures.value,
                   known.number.ensures.value)
                 at known.select-bits.ensures.value in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-index.parts done known.select-bits.result
-                known.lane_part.result index-holds.main (known.loop-index-test.is, grows)
-                (and_then _ second (always _ chooses)
+              one_more_part _ _ known.args.made known.lop-index.parts done known.select-bits.result
+                known.lane_part.result index-holds.main (known.lop-index-test.is, grows)
+                (and_then _ second (always _ choses)
                   λ _ _ _ _ (x, y, z). (tt, λ is. rw (x, y, z) at is))
                 known.lane_part.ensures.value);
       };
     })
 
-pub vector-lanes-select_by_bits-loop-index-preserved :
-    goal.vector-lanes-select_by_bits-loop-index-preserved-goal
-vector-lanes-select_by_bits-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-lanes-select_by_bits-lop-index-preserved :
+    goal.vector-lanes-select_by_bits-lop-index-preserved-goal
+vector-lanes-select_by_bits-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         exists =
-            let had : HasParts known.args.out.old known.borrow-select.new known.loop-index.parts =
+            let had : HasParts known.args.out.old known.borrow-select.new known.lop-index.parts =
               grind_qf in
             rw known.push.ensures.value (
               has_more_parts known.args.out.old known.borrow-select.new known.borrow-lane_part.new _
@@ -227,11 +227,11 @@ vector-lanes-select_by_bits-loop-index-preserved known =
             let given = λ (world : World) (regs : Regs) (it : Inputs).
               ShowAll world regs (Side.Scalar known.args.flags w) known.args.on_true
                 known.args.on_false it in
-            let done = known.loop-index.index in
+            let done = known.lop-index.index in
             let Tests = λ (regs : Regs) (it : Inputs).
               test Cond.Eq Width.W64 (operand regs known.whole-flag.result) 1
               ≡ has_bit (it.first done) done in
-            let short : done < 64 = omega only (known.loop-index-test.is, known.requires) in
+            let short : done < 64 = omega only (known.lop-index-test.is, known.requires) in
             let rest =
               and_then {Given = given}
                 (λ _ regs it.
@@ -258,13 +258,13 @@ vector-lanes-select_by_bits-loop-index-preserved known =
                   × (operand regs known.lane_of-second.result ≡ it.third done))
                 first known.lane_of-second.ensures.value
                 λ _ _ it shows (x, y). (it.third, shows.2, λ z. (x, y, z)) in
-            let chooses =
+            let choses =
               rw (known.test-is_set.ensures.value, known.number-3.ensures.value) at
                 known.select-bits.ensures.value in
             rw known.push.ensures.value (
-              one_more_part _ _ known.args.made known.loop-index.parts done known.select-bits.result
-                known.lane_part.result (index-holds.main w) (known.loop-index-test.is, grows)
-                (and_then _ second (always _ chooses)
+              one_more_part _ _ known.args.made known.lop-index.parts done known.select-bits.result
+                known.lane_part.result (index-holds.main w) (known.lop-index-test.is, grows)
+                (and_then _ second (always _ choses)
                   λ _ _ _ _ (x, y, z). (tt, λ is. rw (x, y, z) at is))
                 known.lane_part.ensures.value);
       };

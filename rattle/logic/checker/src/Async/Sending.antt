@@ -16,7 +16,7 @@ from RattleOwnership.Name {𝓁} use Name, args, nothing
 from RattleTyping.Holders.Objects {𝓁} use dyn_name, like_pointer
 from RattleTyping.Loans {𝓁} use
     Loans, a_move, a_reader, a_writer, any_of, behind, below, has, has_key, left, marks, right
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 
 -- The types that have each marker whenever the future is `Send`.
@@ -32,15 +32,15 @@ types_with it sync = it.syncs
 -- ---- The test, which follows a variable's outline
 
 abbrev pub Sender : Type 0
-Sender = (type : ℕ) (is_in_memory : Bool) → Loans → Bool
+Sender = (type : ℕ) (is_in_memory : Bol) → Loans → Bol
 
-mod _ (part : Sender) (is_in_memory : Bool) where
-  abbrev pub sends_fields : List Scheme → Loans → Bool
+mod _ (part : Sender) (is_in_memory : Bol) where
+  abbrev pub sends_fields : List Scheme → Loans → Bol
   sends_fields [] _ = true
   sends_fields (it ∷ rest) L =
       part it.type is_in_memory (below left L) && sends_fields rest (below right L)
 
-  abbrev pub sends_variants : List (List Scheme) → Loans → Bool
+  abbrev pub sends_variants : List (List Scheme) → Loans → Bol
   sends_variants [] _ = true
   sends_variants (it ∷ rest) L =
       sends_fields it (below left L) && sends_variants rest (below right L)
@@ -79,7 +79,7 @@ mod _ (it : Sending) (info_of : ℕ → TypeInfo) where
         each.0)
 
 -- Only its memory is kept, so its type doesn't matter.
-abbrev pub is_vacated : Loans → Bool
+abbrev pub is_vacated : Loans → Bol
 is_vacated L = has a_move (marks L) && not (any_of false [ a_writer, a_reader ] L)
 
 -- ---- What a state says. Each name here is a list, which has the markers that all its types have.

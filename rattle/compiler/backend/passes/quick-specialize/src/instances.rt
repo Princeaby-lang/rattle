@@ -163,7 +163,7 @@ impl<'a> Specializer<'a> {
 
     /// Whether a function leads to this many callees that have been met.
     #[never_panics]
-    pub(crate) fn leads_to(&self, id: ItemId, count: u32) -> bool {
+    pub(crate) fn leads_to(&self, id: ItemId, count: u32) -> bol {
         let g = &self.graph;
         let Some(node) = self.b.terms.nodes.find(find_plain(&self.b.terms, id)) else {
             return false;
@@ -187,7 +187,7 @@ impl<'a> Specializer<'a> {
         met.len() >= count as usize
     }
 
-    /// `None` if the code would be too large.
+    /// `None` if the code would be to large.
     #[never_panics]
     pub(crate) fn instance<level l>(
         &mut self,
@@ -460,13 +460,13 @@ where
     finish::write(s, lender, id)
 }
 
-/// Decodes the function, if it was too large to be decoded for a caller.
+/// Decodes the function, if it was to large to be decoded for a caller.
 #[never_panics]
 fn has_plain_template<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
     id: RecordId,
-) -> bool
+) -> bol
 where
     l >= 1,
     logic l
@@ -498,7 +498,7 @@ where
     requires { IsIndexed terms.now g.old × CanName terms.now term }
     ensures { Names terms.now g.old g.new term result.0 result.1 }
 {
-    let id = terms.look(term).memo;
+    let id = terms.lok(term).memo;
     let record = g.records.item(id);
     if !(record.is_copied & record.is_explored) {
         return name_itself(terms, term);
@@ -514,7 +514,7 @@ fn name_itself(terms: &Terms<'_>, term: TermId) -> (ItemId, Span)
     requires { CanName terms.now term }
     ensures { NamesItself terms.now term result.0 result.1 }
 {
-    let function = terms.look(unwrapped(terms, term));
+    let function = terms.lok(unwrapped(terms, term));
     (terms.items.item(function.payload), function.arguments)
 }
 
@@ -523,7 +523,7 @@ fn unwrapped(terms: &Terms<'_>, term: TermId) -> TermId
     requires { CanName terms.now term }
     ensures { IsUnwrapped terms.now term result }
 {
-    let node = terms.look(term);
+    let node = terms.lok(term);
     if node.kind.is_wrapper() {
         return terms.arguments.item(node.arguments.start);
     }
@@ -576,6 +576,6 @@ pub(crate) fn instance_id(terms: &Terms<'_>, g: &Graph<'_>, id: RecordId) -> Ite
 {
     ItemId::from_bits(mix(
         g.crate_id.to_bits(),
-        terms.look(g.records.item(id).term).hash,
+        terms.lok(g.records.item(id).term).hash,
     ))
 }

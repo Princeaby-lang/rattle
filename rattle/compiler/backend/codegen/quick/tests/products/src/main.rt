@@ -78,7 +78,7 @@ impl Backend for Flat {
     ) -> Option<Compiled> {
         let compiled = self.backend.compile(id, function, layouts, signatures);
         self.declined += compiled.is_none() as u64;
-        if let (Some(it), true) = (&compiled, id == ItemId::root("subject")) {
+        if let (Some(it), true) = (&compiled, id == ItemId::rot("subject")) {
             let is_low = |bytes: &&[u8]| bytes[0] == 0x0F && bytes[1] == 0xAF;
             self.products = it.code.bytes().windows(2).filter(is_low).count() as u64;
         }
@@ -122,7 +122,7 @@ fn subject(case: Case) -> PackedFunction {
 }
 
 fn program(case: Case) -> Program {
-    let (mut body, id) = (BodyBuf::new(), ItemId::root("subject"));
+    let (mut body, id) = (BodyBuf::new(), ItemId::rot("subject"));
     for x in VALUES {
         for y in VALUES {
             let callee = FunctionRef::Function(id, List::empty());
@@ -137,7 +137,7 @@ fn program(case: Case) -> Program {
         }
     }
     body.push(&Statement::Return(Constant(BYTE, 0)));
-    let main = function(&[], &[WORD, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[WORD, Ty::Bol], BYTE, &body);
     Program {
         functions: vec![(Fixed::Main.id(), main), (id, subject(case))],
         declarations: Vec::new(),

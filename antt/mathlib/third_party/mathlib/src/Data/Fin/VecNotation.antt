@@ -83,7 +83,7 @@ mod Set where
   pub from mathlib.Data.Set.Insert.Set use mem-insert_iff, singleton-union
   pub from mathlib.Data.Set.Operations.Set use mem-range, range
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Fin
 
   pub mod Fin where
@@ -95,16 +95,16 @@ mod Root where
 
 pub mod Matrix where
   -- `[]ᵥ` is the vector with no entries.
-  unfoldable pub vec_empty {ℓ} : {α : Type ℓ} → Root.Fin 0 → α
-  vec_empty a = Root.Fin.elim0 a
+  unfoldable pub vec_empty {ℓ} : {α : Type ℓ} → Rot.Fin 0 → α
+  vec_empty a = Rot.Fin.elim0 a
 
   -- `vec_cons h t` prepends an entry `h` to a vector `t`.
   --
   -- The inverse functions are `Matrix.vec_head` and `Matrix.vec_tail`. The notation !⟨ a, b, … ⟩
   -- stands for `vec_cons` a (`vec_cons` b …).
   unfoldable pub vec_cons {ℓ} :
-      {α : Type ℓ} {n : ℕ} (h : α) (t : Root.Fin n → α) → Root.Fin (suc n) → α
-  vec_cons {α} h t a = Root.Fin.cons {α = λ _. α} h t a
+      {α : Type ℓ} {n : ℕ} (h : α) (t : Rot.Fin n → α) → Rot.Fin (suc n) → α
+  vec_cons {α} h t a = Rot.Fin.cons {α = λ _. α} h t a
 
 infixr 67 ◌::ᵥ◌
 abbrev pub ◌::ᵥ◌ {ℓ} : {α : Type ℓ} {n : ℕ} → α → (v : Fin n → α) → Fin (suc n) → α
@@ -112,7 +112,7 @@ abbrev pub ◌::ᵥ◌ {ℓ} : {α : Type ℓ} {n : ℕ} → α → (v : Fin n �
 
 pub mod Matrix where
   pub vec_cons-eq_1 {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} (h : α) (t : Root.Fin n → α) → h ::ᵥ t ≡ Root.Fin.cons h t
+      {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} (h : α) (t : Rot.Fin n → α) → h ::ᵥ t ≡ Rot.Fin.cons h t
   unfolding vec_cons
   vec_cons-eq_1 h t = refl
 
@@ -123,47 +123,47 @@ abbrev pub !⟨◌，◌⟩ {ℓ} : {α : Type ℓ} → α → (b : α) → Fin 
 !⟨◌，◌⟩ a b c = Matrix.vec_cons a !⟨ b ⟩ c
 
 pub mod Matrix where
-  mod _ {ℓ} {α : Type ℓ} {n : ℕ} (v : Root.Fin (suc n) → α) where
+  mod _ {ℓ} {α : Type ℓ} {n : ℕ} (v : Rot.Fin (suc n) → α) where
     -- `vec_head v` gives the first entry of the vector `v`
     unfoldable pub vec_head : α
     vec_head = v (#' 0)
 
     -- `vec_tail v` gives a vector consisting of all entries of `v` except the first
-    unfoldable pub vec_tail : Root.Fin n → α
-    vec_tail a = (v ∘ Root.Fin.succ) a
+    unfoldable pub vec_tail : Rot.Fin n → α
+    vec_tail a = (v ∘ Rot.Fin.succ) a
 
 abbrev pub []ᵥ {ℓ} : {α : Type ℓ} → Fin 0 → α
 []ᵥ a = Matrix.vec_empty a
 
 pub mod Matrix where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub empty-eq : (v : Root.Fin 0 → α) → v ≡ []ᵥ
+    pub empty-eq : (v : Rot.Fin 0 → α) → v ≡ []ᵥ
     empty-eq v = grind nat_arith
 
     pub head-Fin-const : {n : ℕ} (a : α) → vec_head {n = n} (λ _. a) ≡ a
     unfolding vec_head
     head-Fin-const a = refl
 
-    pub cons-val-zero : {m : ℕ} (x : α) (u : Root.Fin m → α) → (x ::ᵥ u) (#' 0) ≡ x
+    pub cons-val-zero : {m : ℕ} (x : α) (u : Rot.Fin m → α) → (x ::ᵥ u) (#' 0) ≡ x
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
     cons-val-zero x u = refl
 
     pub cons-val-zero' :
-        {m : ℕ} (h : 0 < suc m) (x : α) (u : Root.Fin m → α) → (x ::ᵥ u) (Root.Fin.mk 0 h) ≡ x
+        {m : ℕ} (h : 0 < suc m) (x : α) (u : Rot.Fin m → α) → (x ::ᵥ u) (Rot.Fin.mk 0 h) ≡ x
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
     cons-val-zero' h x u = refl
 
     pub cons-val-succ :
-        {m : ℕ} (x : α) (u : Root.Fin m → α) (i : Root.Fin m) → (x ::ᵥ u) (Root.Fin.succ i) ≡ u i
+        {m : ℕ} (x : α) (u : Rot.Fin m → α) (i : Rot.Fin m) → (x ::ᵥ u) (Rot.Fin.succ i) ≡ u i
     unfolding vec_cons
     cons-val-succ x u i = mathlib.Data.Fin.Tuple.Basic.Fin.cons-succ {α = λ _. α} x u i
 
-    pub cons-val-succ' : {m i : ℕ} (h : suc i < suc m) (x : α) (u : Root.Fin m → α)
-        → (x ::ᵥ u) (Root.Fin.mk (suc i) h) ≡ u (Root.Fin.mk i (Nat.lt_of_succ-lt-succ h))
+    pub cons-val-succ' : {m i : ℕ} (h : suc i < suc m) (x : α) (u : Rot.Fin m → α)
+        → (x ::ᵥ u) (Rot.Fin.mk (suc i) h) ≡ u (Rot.Fin.mk i (Nat.lt_of_succ-lt-succ h))
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
@@ -173,13 +173,13 @@ pub mod Matrix where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       -- In cases where we are already mixing the declarations for dependent tuples and
       -- non-dependent tuples, we can simplify to the non-dependent tuples.
-      pub cons-vec_empty : (x : α) → Root.Fin.cons x []ᵥ ≡ !⟨ x ⟩
+      pub cons-vec_empty : (x : α) → Rot.Fin.cons x []ᵥ ≡ !⟨ x ⟩
       unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
           vec_cons
       cons-vec_empty x = refl
 
       -- Simplify `Fin.snoc` to `vec_cons` in this case.
-      pub snoc-vec_empty : (x : α) → Root.Fin.snoc []ᵥ x ≡ !⟨ x ⟩
+      pub snoc-vec_empty : (x : α) → Rot.Fin.snoc []ᵥ x ≡ !⟨ x ⟩
       unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
           mathlib.Algebra.Arithmetic.FinLemmas.induction
           mathlib.Algebra.Arithmetic.FinLemmas.induction-go mathlib.Data.Fin.Tuple.Basic.Fin.snoc
@@ -192,20 +192,20 @@ pub mod Matrix where
       -- non-dependent tuples, we can simplify to the non-dependent tuples. This allows us to
       -- simplify `Fin.cons (# 5) !⟨ 𝟙 ， # 3 ， # 7 ⟩` to `!⟨ # 5 ， 𝟙 ， # 3 ， # 7 ⟩`.
       pub cons-vec_cons :
-          {n : ℕ} (x y : α) (p : Root.Fin n → α) → Root.Fin.cons x (y ::ᵥ p) ≡ x ::ᵥ y ::ᵥ p
+          {n : ℕ} (x y : α) (p : Rot.Fin n → α) → Rot.Fin.cons x (y ::ᵥ p) ≡ x ::ᵥ y ::ᵥ p
       unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
           vec_cons
       cons-vec_cons x y p = refl
 
       -- We push `Fin.snoc` inside `vec_cons`. This allows us to simplify e.g.
       -- `Fin.snoc !⟨ 𝟙 ， # 3 ， # 7 ⟩ (# 5)` to `!⟨ 𝟙 ， # 3 ， # 7 ， # 5 ⟩`.
-      pub snoc-vec_cons : {n : ℕ} (x y : α) (p : Root.Fin n → α)
-          → Root.Fin.snoc (y ::ᵥ p) x ≡ y ::ᵥ Root.Fin.snoc p x
+      pub snoc-vec_cons : {n : ℕ} (x y : α) (p : Rot.Fin n → α)
+          → Rot.Fin.snoc (y ::ᵥ p) x ≡ y ::ᵥ Rot.Fin.snoc p x
       unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
           vec_cons
       snoc-vec_cons x y p = sym (mathlib.Data.Fin.Tuple.Basic.Fin.cons-snoc-eq-snoc-cons y p x)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {m : ℕ} (x : α) (u : Root.Fin m → α) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {m : ℕ} (x : α) (u : Rot.Fin m → α) where
     pub head-cons : vec_head (x ::ᵥ u) ≡ x
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
@@ -227,25 +227,25 @@ pub mod Matrix where
     pub empty-val' {κ} : {n' : Type κ} ⦃cn' : Coded n'⦄ (j : n') → (λ i. []ᵥ {α = n' → α} i j) ≡ []ᵥ
     empty-val' j = empty-eq _
 
-    pub cons-head-tail : {m : ℕ} (u : Root.Fin (suc m) → α) → vec_head u ::ᵥ vec_tail u ≡ u
+    pub cons-head-tail : {m : ℕ} (u : Rot.Fin (suc m) → α) → vec_head u ::ᵥ vec_tail u ≡ u
     unfolding mathlib.Data.Fin.Tuple.Basic.Fin.tail vec_cons vec_head vec_tail
     cons-head-tail u = fun_ext (fun_ext⁻ (mathlib.Data.Fin.Tuple.Basic.Fin.cons_self_tail u))
 
     pub range-cons :
-        {n : ℕ} (x : α) (u : Root.Fin n → α) → Set.range (x ::ᵥ u) ≡ ｛ x ｝ˢ ∪ Set.range u
+        {n : ℕ} (x : α) (u : Rot.Fin n → α) → Set.range (x ::ᵥ u) ≡ ｛ x ｝ˢ ∪ Set.range u
     range-cons x u = Set.ext λ y.
-        simp (Set.mem-range, eq_comm, Root.Fin.exists_Fin-succ, cons-val-zero, eq_comm {b = x},
+        simp (Set.mem-range, eq_comm, Rot.Fin.exists_Fin-succ, cons-val-zero, eq_comm {b = x},
             cons-val-succ, Set.singleton-union, Set.mem-insert_iff, ∥∥₁_congr, ∨_congr)
           Iff.rfl
 
-    pub range-empty : (u : Root.Fin 0 → α) → Set.range u ≡ ∅
+    pub range-empty : (u : Rot.Fin 0 → α) → Set.range u ≡ ∅
     range-empty u = Set.range-eq-empty _
 
-    pub range-cons-empty : (x : α) (u : Root.Fin 0 → α) → Set.range (x ::ᵥ u) ≡ ｛ x ｝ˢ
+    pub range-cons-empty : (x : α) (u : Rot.Fin 0 → α) → Set.range (x ::ᵥ u) ≡ ｛ x ｝ˢ
     range-cons-empty x u = rw (range-cons, range-empty, Set.union-empty)
 
     pub range-cons-cons-empty :
-        (x y : α) (u : Root.Fin 0 → α) → Set.range (x ::ᵥ y ::ᵥ u) ≡ ｛ x ， y ｝ˢ
+        (x y : α) (u : Rot.Fin 0 → α) → Set.range (x ::ᵥ y ::ᵥ u) ≡ ｛ x ， y ｝ˢ
     range-cons-cons-empty x y u = rw (range-cons, range-cons-empty, Set.singleton-union)
 
     pub vec_cons-const : {n : ℕ} (a : α) → ◌::ᵥ◌ {n = n} a (λ _. a) ≡ λ _. a
@@ -263,44 +263,44 @@ pub mod Matrix where
     vec-single-eq-const a = fun_ext ((Unique.forall_iff {p = λ y. (a ::ᵥ []ᵥ) y ≡ a}).1 refl)
 
     -- The vector with entries a, b, … evaluated at 1 is equal to `b`.
-    pub cons-val-one : {m : ℕ} (x : α) (u : Root.Fin (suc m) → α) → (x ::ᵥ u) (#' 1) ≡ u (#' 0)
+    pub cons-val-one : {m : ℕ} (x : α) (u : Rot.Fin (suc m) → α) → (x ::ᵥ u) (#' 1) ≡ u (#' 0)
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
     cons-val-one x u = refl
 
     pub cons-val-two :
-        {m : ℕ} (x : α) (u : Root.Fin (suc (suc m)) → α) → (x ::ᵥ u) (#' 2) ≡ vec_head (vec_tail u)
+        {m : ℕ} (x : α) (u : Rot.Fin (suc (suc m)) → α) → (x ::ᵥ u) (#' 2) ≡ vec_head (vec_tail u)
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons vec_head vec_tail
     cons-val-two x u = refl
 
-    pub cons-val-three : {m : ℕ} (x : α) (u : Root.Fin (suc (suc (suc m))) → α)
+    pub cons-val-three : {m : ℕ} (x : α) (u : Rot.Fin (suc (suc (suc m))) → α)
         → (x ::ᵥ u) (#' 3) ≡ vec_head (vec_tail (vec_tail u))
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons vec_head vec_tail
     cons-val-three x u = refl
 
-    pub cons-val-four : {m : ℕ} (x : α) (u : Root.Fin (suc (suc (suc (suc m)))) → α)
+    pub cons-val-four : {m : ℕ} (x : α) (u : Rot.Fin (suc (suc (suc (suc m)))) → α)
         → (x ::ᵥ u) (#' 4) ≡ vec_head (vec_tail (vec_tail (vec_tail u)))
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons vec_head vec_tail
     cons-val-four x u = refl
 
-    pub cons-val-Fin-one : (x : α) (u : Root.Fin 0 → α) (i : Root.Fin 1) → (x ::ᵥ u) i ≡ x
+    pub cons-val-Fin-one : (x : α) (u : Rot.Fin 0 → α) (i : Rot.Fin 1) → (x ::ᵥ u) i ≡ x
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
     cons-val-Fin-one x u i =
         (mathlib.Algebra.Arithmetic.FinLemmas.forall_Fin-one {p = λ j. (x ::ᵥ u) j ≡ x}).1 refl i
 
-    pub cons-Fin-one : (x : α) (u : Root.Fin 0 → α) → x ::ᵥ u ≡ λ _. x
+    pub cons-Fin-one : (x : α) (u : Rot.Fin 0 → α) → x ::ᵥ u ≡ λ _. x
     cons-Fin-one x u = simp cons-val-Fin-one
 
-    pub vec_cons_inj : {n : ℕ} {x y : α} {u v : Root.Fin n → α} → x ::ᵥ u ≡ y ::ᵥ v ↔ x ≡ y × u ≡ v
+    pub vec_cons_inj : {n : ℕ} {x y : α} {u v : Rot.Fin n → α} → x ::ᵥ u ≡ y ::ᵥ v ↔ x ≡ y × u ≡ v
     unfolding vec_cons
     vec_cons_inj = mathlib.Data.Fin.Tuple.Basic.Fin.cons_inj
 
@@ -309,22 +309,22 @@ pub mod Matrix where
   -- `vec_append ho u v` appends two vectors of lengths `m` and `n` to produce one of length
   -- `o ≡ m + n`. This is a variant of `Fin.append` with an additional `ho` argument.
   unfoldable pub vec_append {ℓ} :
-      {α : Type ℓ} {m n o : ℕ} (ho : o ≐ m + n) (u : Root.Fin m → α) (v : Root.Fin n → α)
-      → Root.Fin o
+      {α : Type ℓ} {m n o : ℕ} (ho : o ≐ m + n) (u : Rot.Fin m → α) (v : Rot.Fin n → α)
+      → Rot.Fin o
       → α
-  vec_append ho u v a = (Root.Fin.append u v ∘ Root.Fin.cast ho) a
+  vec_append ho u v a = (Rot.Fin.append u v ∘ Rot.Fin.cast ho) a
 
   pub vec_append-eq-ite-sub-lt :
-      {m n o : ℕ} (ho : o ≐ m + n) (i : Root.Fin o) (h : ¬ i.val < m) → i.val - m < n
-  vec_append-eq-ite-sub-lt ho i h = omega only (nat_arith, out_eq ho, in_not h, Root.Fin.is_lt i)
+      {m n o : ℕ} (ho : o ≐ m + n) (i : Rot.Fin o) (h : ¬ i.val < m) → i.val - m < n
+  vec_append-eq-ite-sub-lt ho i h = omega only (nat_arith, out_eq ho, in_not h, Rot.Fin.is_lt i)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub vec_append-eq-ite : {m n o : ℕ} (ho : o ≐ m + n) (u : Root.Fin m → α) (v : Root.Fin n → α)
+    pub vec_append-eq-ite : {m n o : ℕ} (ho : o ≐ m + n) (u : Rot.Fin m → α) (v : Rot.Fin n → α)
         → vec_append ho u v ≡ λ i.
             dite
               (i.val <ᵖ m)
-              (λ h. u (Root.Fin.mk i.val h))
-              λ h. v (Root.Fin.mk (i.val - m) (vec_append-eq-ite-sub-lt ho i (out_not h)))
+              (λ h. u (Rot.Fin.mk i.val h))
+              λ h. v (Rot.Fin.mk (i.val - m) (vec_append-eq-ite-sub-lt ho i (out_not h)))
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.add_cases mathlib.Data.Fin.Tuple.Basic.Fin.append
         vec_append
     vec_append-eq-ite {m} {n} ho u v = fun_ext λ i.
@@ -335,14 +335,14 @@ pub mod Matrix where
                 (Nat.le_of_not-lt (dec h)))))
 
     pub vec_append_apply_zero :
-        {m n o : ℕ} (ho : o + 1 ≐ m + 1 + n) (u : Root.Fin (m + 1) → α) (v : Root.Fin n → α)
+        {m n o : ℕ} (ho : o + 1 ≐ m + 1 + n) (u : Rot.Fin (m + 1) → α) (v : Rot.Fin n → α)
         → vec_append ho u v (#' 0) ≡ u (#' 0)
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.add_cases mathlib.Data.Fin.Tuple.Basic.Fin.append
         vec_append
     vec_append_apply_zero ho u v = refl
 
     pub empty-vec_append :
-        {n : ℕ} (v : Root.Fin n → α) → vec_append (in_eq (sym (Nat.zero-add n))) []ᵥ v ≡ v
+        {n : ℕ} (v : Rot.Fin n → α) → vec_append (in_eq (sym (Nat.zero-add n))) []ᵥ v ≡ v
     unfolding Nat.Subtype.denumerable Nat.pred Nat.shift_right Nat.sub
     empty-vec_append {n} v =
         vec_append-eq-ite (in_eq (sym (Nat.zero-add n))) (vec_empty {α = α}) v
@@ -354,13 +354,13 @@ pub mod Matrix where
                 (vec_append-eq-ite-sub-lt (in_eq (sym (Nat.zero-add n))) i (out_not h)))}
             (propext (λ h. absurd (Nat.not-lt-zero i.val h), λ b. absurd (out_false b)))
 
-    pub vec_append-empty : {n : ℕ} (v : Root.Fin n → α) → vec_append in_refl v []ᵥ ≡ v
+    pub vec_append-empty : {n : ℕ} (v : Rot.Fin n → α) → vec_append in_refl v []ᵥ ≡ v
     vec_append-empty {n} v =
         vec_append-eq-ite in_refl v []ᵥ
         ∙ fun_ext λ i.
-          dite-eq_left (Root.Fin.is_lt i) {t = λ x. v (Root.Fin.mk i.val x)}
+          dite-eq_left (Rot.Fin.is_lt i) {t = λ x. v (Rot.Fin.mk i.val x)}
             {e = λ x. []ᵥ (
-              Root.Fin.mk (i.val - n) (
+              Rot.Fin.mk (i.val - n) (
                 vec_append-eq-ite-sub-lt (≡ᵖ_intro ℕ (n + 0) (n + 0) refl) i
                   (¬ᵖ_elim (i.val <ᵖ n) x)))}
 
@@ -368,54 +368,54 @@ pub mod Matrix where
   cons-vec_append-pred-eq-add ho = in_eq (omega only (nat_arith, out_eq ho))
 
   pub cons-vec_append {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {m n o : ℕ} (ho : o + 1 ≐ m + 1 + n) (x : α) (u : Root.Fin m → α)
-      (v : Root.Fin n → α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {m n o : ℕ} (ho : o + 1 ≐ m + 1 + n) (x : α) (u : Rot.Fin m → α)
+      (v : Rot.Fin n → α)
       → vec_append ho (x ::ᵥ u) v ≡ x ::ᵥ vec_append (cons-vec_append-pred-eq-add ho) u v
   unfolding mathlib.Algebra.Arithmetic.FinLemmas.add_cases mathlib.Data.Fin.Tuple.Basic.Fin.append
       mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
       mathlib.Algebra.Arithmetic.FinLemmas.induction
       mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_append vec_cons
-  cons-vec_append {m} {n} {o} ho x u v = fun_ext λ i. g i.val (Root.Fin.law i)
+  cons-vec_append {m} {n} {o} ho x u v = fun_ext λ i. g i.val (Rot.Fin.law i)
     where
       fv : (a b : ℕ) (p : a ≡ b) (ha : a < n) (hb : b < n)
-          → v (Root.Fin.mk a ha) ≡ v (Root.Fin.mk b hb)
+          → v (Rot.Fin.mk a ha) ≡ v (Rot.Fin.mk b hb)
       fv a b p ha hb =
-          subst (λ b'. (hb' : b' < n) → v (Root.Fin.mk a ha) ≡ v (Root.Fin.mk b' hb')) p (λ _. refl)
+          subst (λ b'. (hb' : b' < n) → v (Rot.Fin.mk a ha) ≡ v (Rot.Fin.mk b' hb')) p (λ _. refl)
             hb
 
       g : (k : ℕ) (h : k < o + 1)
-          → vec_append ho (x ::ᵥ u) v (Root.Fin.mk k h)
-            ≡ (x ::ᵥ vec_append (cons-vec_append-pred-eq-add ho) u v) (Root.Fin.mk k h)
+          → vec_append ho (x ::ᵥ u) v (Rot.Fin.mk k h)
+            ≡ (x ::ᵥ vec_append (cons-vec_append-pred-eq-add ho) u v) (Rot.Fin.mk k h)
       g zero h =
-          rw (fun_ext⁻ (vec_append-eq-ite ho (x ::ᵥ u) v) (Root.Fin.mk zero h),
+          rw (fun_ext⁻ (vec_append-eq-ite ho (x ::ᵥ u) v) (Rot.Fin.mk zero h),
               dite-eq_left (Nat.zero-lt-succ m))
             refl
       g (suc k) h =
           let l = Nat.add-lt-add_iff_right {k = 1} {n = k} {m = m} in
           let c : (k + 1 <ᵖ m + 1) ≡ (k <ᵖ m) = propext l in
           let e : k + 1 - (m + 1) ≡ k - m = omega nat_arith in
-          fun_ext⁻ (vec_append-eq-ite ho (x ::ᵥ u) v) (Root.Fin.mk (suc k) h)
+          fun_ext⁻ (vec_append-eq-ite ho (x ::ᵥ u) v) (Rot.Fin.mk (suc k) h)
           ∙ dite_congr {db = infer_instance} c (λ _. refl) (λ _. fv _ _ e _ _)
           ∙ sym (
               fun_ext⁻ (vec_append-eq-ite (cons-vec_append-pred-eq-add ho) u v)
-                (Root.Fin.mk k (Nat.lt_of_succ-lt-succ h)))
+                (Rot.Fin.mk k (Nat.lt_of_succ-lt-succ h)))
 
-  mod _ {ℓ} {α : Type ℓ} {m n : ℕ} (hm : m ≐ n + n) (v : Root.Fin m → α) (k : Root.Fin n) where
+  mod _ {ℓ} {α : Type ℓ} {m n : ℕ} (hm : m ≐ n + n) (v : Rot.Fin m → α) (k : Rot.Fin n) where
     -- `vec_alt0 hm v` gives a vector with half the length of `v`, with only alternate elements
     -- (even-numbered).
     unfoldable pub vec_alt0 : α
-    vec_alt0 = v (Root.Fin.mk (k.val + k.val) (omega only (nat_arith, out_eq hm, Root.Fin.is_lt k)))
+    vec_alt0 = v (Rot.Fin.mk (k.val + k.val) (omega only (nat_arith, out_eq hm, Rot.Fin.is_lt k)))
 
     -- `vec_alt1 hm v` gives a vector with half the length of `v`, with only alternate elements
     -- (odd-numbered).
     unfoldable pub vec_alt1 : α
     vec_alt1 = v (
-        Root.Fin.mk (k.val + k.val + 1)
-          (rw (out_eq hm) (Nat.add-succ-lt-add (Root.Fin.is_lt k) (Root.Fin.is_lt k))))
+        Rot.Fin.mk (k.val + k.val + 1)
+          (rw (out_eq hm) (Nat.add-succ-lt-add (Rot.Fin.is_lt k) (Rot.Fin.is_lt k))))
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub vec_alt0-vec_append :
-        {n : ℕ} (v : Root.Fin n → α) → vec_alt0 in_refl (vec_append in_refl v v) ≡ v ∘ λ n. n + n
+        {n : ℕ} (v : Rot.Fin n → α) → vec_alt0 in_refl (vec_append in_refl v v) ≡ v ∘ λ n. n + n
     unfolding vec_alt0
     vec_alt0-vec_append {n} v = fun_ext λ i.
         fun_ext⁻ (vec_append-eq-ite in_refl v v) _
@@ -433,7 +433,7 @@ pub mod Matrix where
                     sym (Nat.mod-eq-sub-mod hn ∙ Nat.mod-eq_of_lt l)
                     ∙ sym (mathlib.Algebra.Arithmetic.FinLemmas.val-add i i)))
 
-    pub vec_alt1-vec_append : {n : ℕ} (v : Root.Fin (n + 1) → α)
+    pub vec_alt1-vec_append : {n : ℕ} (v : Rot.Fin (n + 1) → α)
         → vec_alt1 in_refl (vec_append in_refl v v) ≡ v ∘ λ n. n + n + #' 1
     unfolding vec_alt1
     vec_alt1-vec_append {n} v = fun_ext λ i.
@@ -464,7 +464,7 @@ pub mod Matrix where
                 → v (mathlib.Core.Prelude.Fin.mk a ha) ≡ v (mathlib.Core.Prelude.Fin.mk b hb))
               p (λ _. refl) (mathlib.Core.Prelude.Fin.law j)
 
-    mod _ {m n : ℕ} (hm : m + 2 ≐ n + 1 + (n + 1)) (v : Root.Fin (m + 2) → α) where
+    mod _ {m n : ℕ} (hm : m + 2 ≐ n + 1 + (n + 1)) (v : Rot.Fin (m + 2) → α) where
       pub vec_head-vec_alt0 : vec_head (vec_alt0 hm v) ≡ v (#' 0)
       unfolding vec_alt0 vec_head
       vec_head-vec_alt0 = refl
@@ -473,8 +473,8 @@ pub mod Matrix where
       unfolding vec_alt1 vec_head
       vec_head-vec_alt1 = refl
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} (x : α) (u : Root.Fin n → α)
-      (i : Root.Fin (n + 1)) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {n : ℕ} (x : α) (u : Rot.Fin n → α)
+      (i : Rot.Fin (n + 1)) where
     pub cons-vec-bit0-eq-alt0 :
         (x ::ᵥ u) (i + i) ≡ vec_alt0 in_refl (vec_append in_refl (x ::ᵥ u) (x ::ᵥ u)) i
     cons-vec-bit0-eq-alt0 = sym (fun_ext⁻ (vec_alt0-vec_append (x ::ᵥ u)) i)
@@ -488,20 +488,20 @@ pub mod Matrix where
 
   pub cons-vec_alt0 {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {m n : ℕ} (h : m + 1 + 1 ≐ n + 1 + (n + 1)) (x y : α)
-      (u : Root.Fin m → α)
+      (u : Rot.Fin m → α)
       → vec_alt0 h (x ::ᵥ y ::ᵥ u) ≡ x ::ᵥ vec_alt0 (cons-vec_alt0-pred-pred-eq-add h) u
   unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
       mathlib.Algebra.Arithmetic.FinLemmas.induction
       mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_alt0 vec_cons
-  cons-vec_alt0 {α} {m} {n} h x y u = fun_ext λ i. g i.val (Root.Fin.law i)
+  cons-vec_alt0 {α} {m} {n} h x y u = fun_ext λ i. g i.val (Rot.Fin.law i)
     where
-      cg : {p a b : ℕ} (f : Root.Fin p → α) (e : a ≡ b) (ha : a < p)
-          → f (Root.Fin.mk a ha) ≡ f (Root.Fin.mk b (subst (λ z. z < p) e ha))
+      cg : {p a b : ℕ} (f : Rot.Fin p → α) (e : a ≡ b) (ha : a < p)
+          → f (Rot.Fin.mk a ha) ≡ f (Rot.Fin.mk b (subst (λ z. z < p) e ha))
       cg f e ha = ap f ((Grind.Fin.eq_iff_val-eq _ _).1 e)
 
       g : (k : ℕ) (hk : k < n + 1)
-          → vec_alt0 {n = n + 1} h (x ::ᵥ y ::ᵥ u) (Root.Fin.mk k hk)
-            ≡ (x ::ᵥ vec_alt0 (cons-vec_alt0-pred-pred-eq-add h) u) (Root.Fin.mk k hk)
+          → vec_alt0 {n = n + 1} h (x ::ᵥ y ::ᵥ u) (Rot.Fin.mk k hk)
+            ≡ (x ::ᵥ vec_alt0 (cons-vec_alt0-pred-pred-eq-add h) u) (Rot.Fin.mk k hk)
       g zero hk = refl
       g (suc k) hk =
           let e : suc k + k ≡ suc (k + k) = omega nat_arith in
@@ -509,30 +509,30 @@ pub mod Matrix where
 
   pub empty-vec_alt0 {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ {h : ℕ# 0 ≐ 0 + 0} → vec_alt0 h ([]ᵥ {α = α}) ≡ []ᵥ
-  empty-vec_alt0 α = fun_ext λ k. Root.Fin.elim0 k
+  empty-vec_alt0 α = fun_ext λ k. Rot.Fin.elim0 k
 
   pub cons-vec_alt1 {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {m n : ℕ} (h : m + 1 + 1 ≐ n + 1 + (n + 1)) (x y : α)
-      (u : Root.Fin m → α)
+      (u : Rot.Fin m → α)
       → vec_alt1 h (x ::ᵥ y ::ᵥ u) ≡ y ::ᵥ vec_alt1 (cons-vec_alt0-pred-pred-eq-add h) u
   unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
       mathlib.Algebra.Arithmetic.FinLemmas.induction
       mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_alt1 vec_cons
-  cons-vec_alt1 {α} {n} h x y u = fun_ext λ i. g i.val (Root.Fin.law i)
+  cons-vec_alt1 {α} {n} h x y u = fun_ext λ i. g i.val (Rot.Fin.law i)
     where
-      cg : {p a b : ℕ} (f : Root.Fin p → α) (e : a ≡ b) {ha : a < p}
-          → f (Root.Fin.mk a ha) ≡ f (Root.Fin.mk b (subst (λ z. z < p) e ha))
+      cg : {p a b : ℕ} (f : Rot.Fin p → α) (e : a ≡ b) {ha : a < p}
+          → f (Rot.Fin.mk a ha) ≡ f (Rot.Fin.mk b (subst (λ z. z < p) e ha))
       cg f e = ap f ((Grind.Fin.eq_iff_val-eq _ _).1 e)
 
       g : (k : ℕ) (hk : k < n + 1)
-          → vec_alt1 {n = n + 1} h (x ::ᵥ y ::ᵥ u) (Root.Fin.mk k hk)
-            ≡ (y ::ᵥ vec_alt1 (cons-vec_alt0-pred-pred-eq-add h) u) (Root.Fin.mk k hk)
+          → vec_alt1 {n = n + 1} h (x ::ᵥ y ::ᵥ u) (Rot.Fin.mk k hk)
+            ≡ (y ::ᵥ vec_alt1 (cons-vec_alt0-pred-pred-eq-add h) u) (Rot.Fin.mk k hk)
       g zero hk = refl
       g (suc k) hk = let e : suc k + k ≡ suc (k + k) = omega nat_arith in cg u e
 
   pub empty-vec_alt1 {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ {h : ℕ# 0 ≐ 0 + 0} → vec_alt1 h ([]ᵥ {α = α}) ≡ []ᵥ
-  empty-vec_alt1 α = fun_ext λ k. Root.Fin.elim0 k
+  empty-vec_alt1 α = fun_ext λ k. Rot.Fin.elim0 k
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     pub const-fin1-eq : (x : α) → (λ _. x) ≡ !⟨ x ⟩
@@ -540,8 +540,8 @@ pub mod Matrix where
 
     -- ### Interaction between cons and `Equiv.swap`
 
-    pub cons-cons-comp-swap-zero-one : {n : ℕ} (a b : α) (x : Root.Fin n → α)
-        → (a ::ᵥ b ::ᵥ x) ∘ ⟦ Equiv.swap (#' {α = Root.Fin (suc (suc n))} 0) (#' 1) ⟧
+    pub cons-cons-comp-swap-zero-one : {n : ℕ} (a b : α) (x : Rot.Fin n → α)
+        → (a ::ᵥ b ::ᵥ x) ∘ ⟦ Equiv.swap (#' {α = Rot.Fin (suc (suc n))} 0) (#' 1) ⟧
           ≡ b ::ᵥ a ::ᵥ x
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons
         mathlib.Algebra.Arithmetic.FinLemmas.induction
@@ -574,9 +574,9 @@ pub mod Matrix where
                     (mathlib.Algebra.Arithmetic.Fin.succ r))
                   (mathlib.Algebra.Arithmetic.FinLemmas.succ-succ-ne-one r)))
 
-    pub cons-swap : {n : ℕ} (a : α) (x : Root.Fin n → α) (i j : Root.Fin n)
+    pub cons-swap : {n : ℕ} (a : α) (x : Rot.Fin n → α) (i j : Rot.Fin n)
         → a ::ᵥ x ∘ ⟦ Equiv.swap i j ⟧
-          ≡ (a ::ᵥ x) ∘ ⟦ Equiv.swap (Root.Fin.succ i) (Root.Fin.succ j) ⟧
+          ≡ (a ::ᵥ x) ∘ ⟦ Equiv.swap (Rot.Fin.succ i) (Rot.Fin.succ j) ⟧
     unfolding DFunLike.coe Equiv.swap Equiv.swap_core mathlib.Algebra.Arithmetic.FinLemmas.cases
         mathlib.Data.Fin.Tuple.Basic.Fin.cons mathlib.Algebra.Arithmetic.FinLemmas.induction
         mathlib.Algebra.Arithmetic.FinLemmas.induction-go vec_cons
@@ -609,8 +609,8 @@ pub mod Matrix where
                 ∙ ap x (Equiv.swap_apply_left i j)
                 ∙ sym (cons-val-succ a x j)
                 ∙ ap (a ::ᵥ x) (
-                    sym (Equiv.swap_apply_left (Root.Fin.succ i) (Root.Fin.succ j))
-                    ∙ ap (λ t. ⟦ Equiv.swap (Root.Fin.succ i) (Root.Fin.succ j) ⟧ (Root.Fin.succ t))
+                    sym (Equiv.swap_apply_left (Rot.Fin.succ i) (Rot.Fin.succ j))
+                    ∙ ap (λ t. ⟦ Equiv.swap (Rot.Fin.succ i) (Rot.Fin.succ j) ⟧ (Rot.Fin.succ t))
                         (sym q)))
               λ e.
                 dite (k ≡ᵖ j)
@@ -621,10 +621,10 @@ pub mod Matrix where
                     ∙ ap x (Equiv.swap_apply_right i j)
                     ∙ sym (cons-val-succ a x i)
                     ∙ ap (a ::ᵥ x) (
-                        sym (Equiv.swap_apply_right (Root.Fin.succ i) (Root.Fin.succ j))
+                        sym (Equiv.swap_apply_right (Rot.Fin.succ i) (Rot.Fin.succ j))
                         ∙ ap
                             (λ t.
-                              ⟦ Equiv.swap (Root.Fin.succ i) (Root.Fin.succ j) ⟧ (Root.Fin.succ t))
+                              ⟦ Equiv.swap (Rot.Fin.succ i) (Rot.Fin.succ j) ⟧ (Rot.Fin.succ t))
                             (sym q)))
                   λ f.
                     let n1 : k ≢ i = λ q. out_not e (in_eq q) in
@@ -635,10 +635,10 @@ pub mod Matrix where
                     ∙ ap (a ::ᵥ x) (sym (Equiv.swap_apply_of_ne_of_ne (sn n1) (sn n2)))
 
         g : (v : ℕ) (hv : v < n + 1)
-            → (a ::ᵥ (x ∘ ⟦ Equiv.swap i j ⟧)) (Root.Fin.mk v hv)
-              ≡ ((a ::ᵥ x) ∘ ⟦ Equiv.swap (Root.Fin.succ i) (Root.Fin.succ j) ⟧) (Root.Fin.mk v hv)
+            → (a ::ᵥ (x ∘ ⟦ Equiv.swap i j ⟧)) (Rot.Fin.mk v hv)
+              ≡ ((a ::ᵥ x) ∘ ⟦ Equiv.swap (Rot.Fin.succ i) (Rot.Fin.succ j) ⟧) (Rot.Fin.mk v hv)
         g zero hv = sym (ap (a ::ᵥ x) (Equiv.swap_apply_of_ne_of_ne (z i hv) (z j hv)))
-        g (suc v) hv = s (Root.Fin.mk v (Nat.lt_of_succ-lt-succ hv))
+        g (suc v) hv = s (Rot.Fin.mk v (Nat.lt_of_succ-lt-succ hv))
 
     pub Injective-pair_iff_ne : {x y : α} → Injective !⟨ x ， y ⟩ ↔ x ≢ y
     unfolding mathlib.Algebra.Arithmetic.FinLemmas.cases mathlib.Data.Fin.Tuple.Basic.Fin.cons

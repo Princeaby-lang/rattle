@@ -5,13 +5,13 @@ from RattleGenerated.Prelude use ThisTarget
 mod ImplErasureVisitAll {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.Internal.Erasures.Erasable use HasVisitedAll
 from Rattle.lower.specs.Lemmas.Erasing.Visiting use advances_then, stays, stops_after, stops_early
 from Rattle.lower.specs.Lemmas.Lists use prefix_refl, prefix_trans
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Covering use visited_below_more
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Keeping use stays_then
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Covering use visited_below_more
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Keeping use stays_then
 from Rattle.lower.specs.Order use entries_below
 from Rattle.types.types use table-Ty as Ty
 from RattleLists.Cases use below_or_beyond
@@ -34,21 +34,21 @@ below_more low (suc high) below = elim (below_or_beyond high low) [
 pub erasure-impl-Erasure-visit_all-returns-in_err-visit-clause-visits :
     goal.erasure-impl-Erasure-visit_all-returns-in_err-visit-clause-visits-goal
 erasure-impl-Erasure-visit_all-returns-in_err-visit-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     stops_early _
-      (below_more (suc known.loop-index.index) (length known.args.table.now.entries)
-        (omega only (known.loop-index-test.is, known.len.ensures.value)))
+      (below_more (suc known.lop-index.index) (length known.args.table.now.entries)
+        (omega only (known.lop-index-test.is, known.len.ensures.value)))
       (stops_after index-holds.advances (
         rw (known.in_err-visit.is, is_entry _ _ known.from_index.ensures.value) at
           known.visit.ensures.visits))
 
-pub erasure-impl-Erasure-visit_all-loop-index-preserved :
-    goal.erasure-impl-Erasure-visit_all-loop-index-preserved-goal
-erasure-impl-Erasure-visit_all-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub erasure-impl-Erasure-visit_all-lop-index-preserved :
+    goal.erasure-impl-Erasure-visit_all-lop-index-preserved-goal
+erasure-impl-Erasure-visit_all-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -58,7 +58,7 @@ erasure-impl-Erasure-visit_all-loop-index-preserved known =
             visited = rw (← known.from_index.ensures.value) (
                 visited_below_more known.args.cx.now known.args.table.now known.from_index.result
                   (rw known.from_index.ensures.value index-holds.visited) it.ready.1 it.visited);
-            advances = rw (add-one known.loop-index.index) (
+            advances = rw (add-one known.lop-index.index) (
                 advances_then index-holds.advances
                   (rw (is_entry _ _ known.from_index.ensures.value) at it.visits));
           };
@@ -68,23 +68,23 @@ pub erasure-impl-Erasure-visit_all-returns-clause-all :
     goal.erasure-impl-Erasure-visit_all-returns-clause-all-goal
 unfolding HasVisitedAll
 erasure-impl-Erasure-visit_all-returns-clause-all known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.args.self.new (
       simp known.end-self
         (λ ty has.
             ((simp known.end-self at (bridge.beside known.args.self.new index-holds)).0).visited ty
-              (omega only (has, known.loop-index-test.is, known.len.ensures.value)),
+              (omega only (has, known.lop-index-test.is, known.len.ensures.value)),
           refl))
 
 pub erasure-impl-Erasure-visit_all-returns-clause-visits :
     goal.erasure-impl-Erasure-visit_all-returns-clause-visits-goal
 erasure-impl-Erasure-visit_all-returns-clause-visits known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
-    let all : known.loop-index.index ≡ length known.args.table.now.entries =
-      omega only (known.loop-index-test.is, index-stays, known.len.ensures.value) in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
+    let all : known.lop-index.index ≡ length known.args.table.now.entries =
+      omega only (known.lop-index-test.is, index-stays, known.len.ensures.value) in
     bridge.but known.args.self.new (
       simp known.end-self
         (rw (← all)

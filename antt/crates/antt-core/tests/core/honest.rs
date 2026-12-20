@@ -122,7 +122,7 @@ fn an_axiom_is_printed_and_must_be_allowed() {
     ends(&args, 0, &[printed, "axioms: \"l.A.any\""]);
     // (a built-in axiom counts only where something rests on it)
     let plain = dir.checked("plain", &[["l.A", TWO, ""]]);
-    assert!(!core(&[&plain]).1.contains("no proof"));
+    assert!(!core(&[&plain]).1.contains("no prof"));
     ends(
         &["--show", "Prim.Axiom.lem", &plain],
         1,
@@ -312,7 +312,7 @@ fn a_long_chain_of_constructors_is_compared_to_its_end() {
 }
 
 /// Each list has a different number of elements before the shared tail.
-/// The proved kernel's step limit is too low to walk the tail once for each list.
+/// The proved kernel's step limit is to low to walk the tail once for each list.
 #[test]
 fn the_proved_kernel_compares_a_shared_tail_once() {
     let nat = "\"Prim.Native.Nat.ℕ\"";

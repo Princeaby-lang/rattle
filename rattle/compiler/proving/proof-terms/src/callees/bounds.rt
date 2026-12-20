@@ -51,7 +51,7 @@ pub(crate) struct Called<'a> {
     pub(crate) bound: Option<(Type<'a>, u32)>,
 }
 
-/// It isn't derived, so that a proof sees one call and not each field's drop.
+/// It isn't derived, so that a prof sees one call and not each field's drop.
 impl<'a> Drop for Called<'a> {
     fn drop(&mut self);
 }
@@ -78,7 +78,7 @@ pub(crate) enum Need<'a> {
     IsUnpin(Type<'a>),
     IsFnPtr(Type<'a>),
     /// `Sync` if it is set, and otherwise `Send`.
-    IsMarked(bool, Type<'a>),
+    IsMarked(bol, Type<'a>),
     IsPlain(Type<'a>),
     Part(Type<'a>, u32),
     /// The same at other lifetimes, with the rule that moves it to those.
@@ -395,8 +395,8 @@ impl<'a> Builder<'a> {
             ),
             Need::Fits(number, None) => x.call("a_usize_constant", &[self.is_usize(number)?]),
             Need::Fits(argument, Some(limit)) => {
-                let (number, proof) = (self.constant(argument), self.is_below(argument, *limit));
-                x.call("a_narrow_constant", &[self.as_power(*limit), number, proof])
+                let (number, prof) = (self.constant(argument), self.is_below(argument, *limit));
+                x.call("a_narrow_constant", &[self.as_power(*limit), number, prof])
             }
             Need::IsCopy(ty) => x.call("a_copy_type", &[self.is_copy(ty)?]),
             Need::IsUnpin(ty) => x.call("an_unpin_type", &[self.never_pinned(ty)?]),
@@ -567,8 +567,8 @@ impl<'a> Builder<'a> {
     pub(crate) fn may_roam(&self, callee: Callable<'a>) -> Expr<'a> {
         let (x, contract) = (self.exprs, self.offered_contract(callee));
         let is_confined = x.field(contract, "is_confined");
-        let proof = x.call("callee_roams", &[x.the("entry"), is_confined, x.refl()]);
-        self.found_once(("RattleStatements.Goal", "MayRoam"), &[contract], proof)
+        let prof = x.call("callee_roams", &[x.the("entry"), is_confined, x.refl()]);
+        self.found_once(("RattleStatements.Goal", "MayRoam"), &[contract], prof)
     }
 
     /// That the callee's offer is among the uses, with the number of its instance.
@@ -595,11 +595,11 @@ impl<'a> Builder<'a> {
         &self,
         callee: Callable<'a>,
         contract: Expr<'a>,
-        is_lower: bool,
+        is_lower: bol,
     ) -> Expr<'a> {
-        let proof = self.is_offered(callee);
+        let prof = self.is_offered(callee);
         if !self.has_one_entry() {
-            return proof;
+            return prof;
         }
         let how = if is_lower {
             "calls_function"
@@ -608,18 +608,18 @@ impl<'a> Builder<'a> {
         };
         let used = self.logic("RattleStatements.Use", how, &[contract]);
         let about = [self.own_givens(), used];
-        self.found_once(("RattleTyping.Givens", "Calls"), &about, proof)
+        self.found_once(("RattleTyping.Givens", "Calls"), &about, prof)
     }
 
     // The default guarantees, which say that a function keeps what its bounds' methods keep
 
-    pub(crate) fn is_total_by_default(&self, callee: Callable<'a>) -> bool {
+    pub(crate) fn is_total_by_default(&self, callee: Callable<'a>) -> bol {
         callee.summary().is_marked_total && !callee.summary().has_guarantees
             || self.own.calls_default() && callee.summary().says_only_when_it_panics()
             || callee.is_empty_drop()
     }
 
-    fn panics_only_by_bounds(&self, callee: Callable<'a>) -> bool {
+    fn panics_only_by_bounds(&self, callee: Callable<'a>) -> bol {
         callee.summary().never_panics && !callee.summary().has_guarantees
             || callee.summary().says_only_when_it_ends()
             || callee.is_empty_drop()
@@ -628,7 +628,7 @@ impl<'a> Builder<'a> {
     fn position_of_witness(&mut self, witness: &Type<'a>) -> Option<usize> {
         let has_default = self.panics_only_by_bounds(self.own)
             || self.is_total_by_default(self.own)
-            || self.keeps_marks_too();
+            || self.keeps_marks_to();
         if !has_default && !self.calling.is_at_named_bounds {
             return None;
         }
@@ -695,12 +695,12 @@ impl<'a> Builder<'a> {
     }
 
     /// A future's method keeps only what its function promised.
-    pub(crate) fn is_hidden_method(&self, callee: Callable<'a>) -> bool {
+    pub(crate) fn is_hidden_method(&self, callee: Callable<'a>) -> bol {
         self.plan.opaque_type_of(callee.id()).is_some()
     }
 }
 
-/// A family's type at other lifetimes has its own arguments, and the root of what it is a copy of.
+/// A family's type at other lifetimes has its own arguments, and the rot of what it is a copy of.
 fn first_applied<'a>(value: &Value<'a>) -> Value<'a> {
     match value.form() {
         Form::Variable(_) => value.general(),

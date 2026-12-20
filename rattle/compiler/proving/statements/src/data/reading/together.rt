@@ -13,7 +13,7 @@ use crate::stating::Stated;
 use crate::{Error, Summaries};
 use antt::Term;
 use base::ItemId;
-use types::{DataRef, Head, HeadRef, LangItem, Origin, ProofView, TypeRef};
+use types::{DataRef, Head, HeadRef, LangItem, Origin, ProfView, TypeRef};
 
 fn of_readers(name: &str) -> Term {
     quote::cite("RattleGlue", "Reader", name)
@@ -62,7 +62,7 @@ pub(crate) fn note_carriers(summaries: &mut Summaries, ty: DataRef<'_>) {
 
 /// Whether its parameters are only inside types that are known to have `agrees`. A carrier can't do without
 /// one, so it cites that of any other crate's type, and antt says if there is none.
-pub(super) fn passes_agreement(summaries: &Summaries, ty: DataRef<'_>) -> bool {
+pub(super) fn passes_agreement(summaries: &Summaries, ty: DataRef<'_>) -> bol {
     let is_carrier = summaries.carriers.contains(&ty.id());
     let (mut seen, mut pending) = (vec![ty], Vec::new());
     for (_, mut fields) in ty.variants() {
@@ -94,7 +94,7 @@ pub(super) fn passes_agreement(summaries: &Summaries, ty: DataRef<'_>) -> bool {
     is_read_by_fields(ty)
 }
 
-fn holds_a_parameter(ty: TypeRef<'_>) -> bool {
+fn holds_a_parameter(ty: TypeRef<'_>) -> bol {
     let mut pending = vec![ty];
     while let Some(next) = pending.pop() {
         if matches!(next.head(), Head::Parameter(_)) {
@@ -105,7 +105,7 @@ fn holds_a_parameter(ty: TypeRef<'_>) -> bool {
     false
 }
 
-fn holds_one_of<'a>(ty: TypeRef<'a>, ring: &[DataRef<'a>]) -> bool {
+fn holds_one_of<'a>(ty: TypeRef<'a>, ring: &[DataRef<'a>]) -> bol {
     let mut pending = vec![ty];
     while let Some(next) = pending.pop() {
         if matches!(next.head_ref(), HeadRef::Named(it) if is_among(it, ring)) {
@@ -117,7 +117,7 @@ fn holds_one_of<'a>(ty: TypeRef<'a>, ring: &[DataRef<'a>]) -> bool {
 }
 
 /// `Block` holds the entries of a `BTreeMap`'s node.
-fn is_known_to_agree(ty: DataRef<'_>) -> bool {
+fn is_known_to_agree(ty: DataRef<'_>) -> bol {
     ty.item().lang() == Some(LangItem::Option)
         || is_of_alloc(ty, "Box")
         || is_of_alloc(ty, "Slots")
@@ -126,12 +126,12 @@ fn is_known_to_agree(ty: DataRef<'_>) -> bool {
 }
 
 /// A recursive one has to be a struct with a model, whose `any` uses no reader.
-fn is_read_by_fields(ty: DataRef<'_>) -> bool {
+fn is_read_by_fields(ty: DataRef<'_>) -> bol {
     ty.get().origin() == Origin::Written
-        && ty.get().proof_view() != ProofView::Custom
+        && ty.get().prof_view() != ProfView::Custom
         && ty.item().lang().is_none()
         && !ty.get().variants().is_empty()
-        && (!is_recursive(ty) || ty.get().proof_view() == ProofView::Modeled && !ty.get().is_enum())
+        && (!is_recursive(ty) || ty.get().prof_view() == ProfView::Modeled && !ty.get().is_enum())
         && !is_mutually_recursive(ty, &own_types_reached(ty))
 }
 
@@ -148,11 +148,11 @@ impl<'w, 'a> Data<'w, 'a> {
         self.position_among_several(ty.as_data()?.id())
     }
 
-    pub(super) fn is_tied(&self, ty: &Value<'a>) -> bool {
+    pub(super) fn is_tied(&self, ty: &Value<'a>) -> bol {
         matches!(ty.as_data(), Some(it) if is_among(it, &self.members))
     }
 
-    pub(super) fn is_between(&self, ty: &Value<'a>) -> bool {
+    pub(super) fn is_between(&self, ty: &Value<'a>) -> bol {
         matches!(ty.as_data(), Some(it) if is_among(it, &self.between))
     }
 
@@ -203,14 +203,14 @@ impl<'w, 'a> Data<'w, 'a> {
         let depth = binders.len();
         let own = |part: &str| reading(ty, part, depth);
 
-        let (inner, proof) = match self.position_among_several(self.id()) {
+        let (inner, prof) = match self.position_among_several(self.id()) {
             Some(position) => {
                 self.define_shared(depth, stated)?;
-                let proof = lemma("unfolds_together")
+                let prof = lemma("unfolds_together")
                     .apply(self.all_values())
                     .apply(reading(self.leader(), "ring-cases", depth))
                     .apply(reading(self.leader(), "ring-reads_parts", depth));
-                (self.all_readers(depth), proof.apply(position))
+                (self.all_readers(depth), prof.apply(position))
             }
             None => {
                 let parts = vec![own("any"), own("cases"), own("reads_parts")];
@@ -221,7 +221,7 @@ impl<'w, 'a> Data<'w, 'a> {
         let claim = lemma("Unfolds")
             .apply(own("read"))
             .apply(own("cases").apply(inner));
-        self.written.define(stated, Library::Contracts, "unfolds", binders, claim, proof);
+        self.written.define(stated, Library::Contracts, "unfolds", binders, claim, prof);
         Ok(())
     }
 

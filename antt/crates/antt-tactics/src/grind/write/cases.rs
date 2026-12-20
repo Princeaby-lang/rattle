@@ -4,7 +4,7 @@
 //! Eliminators: for splits, for empty types, and for functions by cases.
 
 use super::{PATH, Slot, Typed, Writer, untold};
-use crate::grind::proof::Cases;
+use crate::grind::prof::Cases;
 use crate::grind::told::Outside;
 use crate::grind::{Stop, Try};
 use antt_values::data::{ConInfo, RecInfo};
@@ -21,7 +21,7 @@ pub(super) fn binders(fields: &[Option<RecInfo>]) -> u32 {
 impl Writer<'_, '_, '_, '_> {
     /// A depth above all variables that the search has bound.
     pub(super) fn depth(&self) -> u32 {
-        self.base.max(self.s.proofs.deepest)
+        self.base.max(self.s.profs.deepest)
     }
 
     /// The level of a type.

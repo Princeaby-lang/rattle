@@ -40,7 +40,7 @@ impl<'src> Checker<'src> {
             if self.cx.unknown_kind(witness).is_some()
                 && let &Parameter::Witness(bound) = &parameters[index]
                 && let Head::Bound { trait_id, .. } = item.table().head_at(bound)
-                && self.cx.scope().only_chooses_code(trait_id)
+                && self.cx.scope().only_choses_code(trait_id)
                 && (item.table().children_at(bound).len() < 2 || !is_returned(item))
                 && !self.is_postponed(witness)
             {
@@ -50,7 +50,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    pub(crate) fn has_to_wait(&self, goal: Goal) -> bool
+    pub(crate) fn has_to_wait(&self, goal: Goal) -> bol
         requires { HasGoal self.now.cx goal }
     {
         !self.cx.postponed().is_empty()
@@ -87,7 +87,7 @@ impl<'src> Checker<'src> {
         self.solve();
     }
 
-    fn is_pending_part(&self, needed: Ty) -> bool
+    fn is_pending_part(&self, needed: Ty) -> bol
         requires { HasTy self.now.cx needed }
     {
         if matches!(self.cx.head(needed), Head::Unknown(it) if self.stuck_goals.is_sought(it)) {
@@ -102,7 +102,7 @@ impl<'src> Checker<'src> {
         false
     }
 
-    fn is_postponed_argument(&self, needed: Ty) -> bool
+    fn is_postponed_argument(&self, needed: Ty) -> bol
         requires { HasTy self.now.cx needed }
     {
         let Head::Unknown(unknown) = self.cx.head(needed) else {
@@ -124,7 +124,7 @@ impl<'src> Checker<'src> {
         false
     }
 
-    fn postpones_argument(&self, goal: Goal, needed: Ty) -> bool
+    fn postpones_argument(&self, goal: Goal, needed: Ty) -> bol
         requires { HasGoal self.now.cx goal × HasTy self.now.cx needed }
     {
         if let Goal::Holds { bound, witness } = goal
@@ -135,7 +135,7 @@ impl<'src> Checker<'src> {
         false
     }
 
-    fn is_among(&self, needed: Ty, types: &[Ty]) -> bool
+    fn is_among(&self, needed: Ty, types: &[Ty]) -> bol
         requires { HasTy self.now.cx needed × HasTys self.now.cx types.now }
     {
         for &ty in types {
@@ -146,7 +146,7 @@ impl<'src> Checker<'src> {
         false
     }
 
-    fn is_postponed(&self, witness: Ty) -> bool
+    fn is_postponed(&self, witness: Ty) -> bol
         requires { HasTy self.now.cx witness }
     {
         if self.cx.unknown_kind(witness).is_none() {
@@ -161,7 +161,7 @@ impl<'src> Checker<'src> {
         false
     }
 
-    pub(crate) fn has_impl_name(&mut self, written: List<'src, GenericArgument<'src>>) -> bool
+    pub(crate) fn has_impl_name(&mut self, written: List<'src, GenericArgument<'src>>) -> bol
         ensures { self.new.cx ≡ self.old.cx }
     {
         for index in 0..written.len() {
@@ -215,7 +215,7 @@ impl<'src> Checker<'src> {
         &self,
         receiver: syntax::Expr<'src>,
         method: Method,
-    ) -> bool {
+    ) -> bol {
         matches!(method.signature.owner().enclosing_trait(), Some(id) if self.cx.scope().is_in_name_of(id))
             && is_self(receiver)
     }
@@ -303,7 +303,7 @@ impl<'src> Checker<'src> {
     }
 
     /// An integer's own `min`, `max` and `clamp` hide `Ord`'s, and use the default order.
-    fn hides_imported_order(&mut self, expr: Expr) -> bool
+    fn hides_imported_order(&mut self, expr: Expr) -> bol
         requires { HasExpr self.old.cx expr }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -314,7 +314,7 @@ impl<'src> Checker<'src> {
         {
             let ty = self.cx.leaf(Head::Scalar(scalar));
             return self.has_import(LangItem::Ord, &[ty])
-                || self.has_import(LangItem::LooseOrd, &[ty]);
+                || self.has_import(LangItem::LoseOrd, &[ty]);
         }
         false
     }
@@ -339,7 +339,7 @@ impl<'src> Checker<'src> {
     }
 
     /// An operator on scalars calls no impl.
-    fn bypasses_import(&mut self, operator: Expr) -> bool
+    fn bypasses_import(&mut self, operator: Expr) -> bol
         requires { HasExpr self.old.cx operator }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -365,8 +365,8 @@ impl<'src> Checker<'src> {
             || self.has_either_import(lang, written.as_slice())
     }
 
-    /// Of the trait, or of its loose version.
-    fn has_either_import(&mut self, lang: LangItem, arguments: &[Ty]) -> bool
+    /// Of the trait, or of its lose version.
+    fn has_either_import(&mut self, lang: LangItem, arguments: &[Ty]) -> bol
         requires { HasTys self.old.cx arguments.now × NamesTrait lang }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -377,14 +377,14 @@ impl<'src> Checker<'src> {
             return false;
         };
         match lang {
-            LangItem::PartialEq => self.has_import(LangItem::LoosePartialEq, &[ty, ty]),
-            LangItem::PartialOrd => self.has_import(LangItem::LoosePartialOrd, &[ty, ty]),
+            LangItem::PartialEq => self.has_import(LangItem::LosePartialEq, &[ty, ty]),
+            LangItem::PartialOrd => self.has_import(LangItem::LosePartialOrd, &[ty, ty]),
             _ => false,
         }
     }
 
     /// Whether a bound in scope gives the type this trait, so that a caller may give it a name.
-    pub(crate) fn has_bound(&mut self, lang: LangItem, ty: Ty) -> bool
+    pub(crate) fn has_bound(&mut self, lang: LangItem, ty: Ty) -> bol
         requires { HasTy self.old.cx ty × NamesTrait lang }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -398,7 +398,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether an import fits this trait, given `Self` and its other arguments.
-    pub(crate) fn has_import(&mut self, lang: LangItem, arguments: &[Ty]) -> bool
+    pub(crate) fn has_import(&mut self, lang: LangItem, arguments: &[Ty]) -> bol
         requires { HasTys self.old.cx arguments.now × NamesTrait lang }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -412,7 +412,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether one of these types holds a witness that a `dyn` hides.
-    pub(crate) fn holds_hidden_witness(&self, types: &[Ty]) -> bool
+    pub(crate) fn holds_hidden_witness(&self, types: &[Ty]) -> bol
         requires { HasTys self.now.cx types.now }
     {
         self.cx.any_part(types, |part| {
@@ -421,7 +421,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline]
-    pub(crate) fn is_overridden(&self, lang: LangItem, ty: Ty) -> bool
+    pub(crate) fn is_overridden(&self, lang: LangItem, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx.has_imports()
@@ -430,7 +430,7 @@ impl<'src> Checker<'src> {
 }
 
 /// Whether it is a future or an `impl Trait`.
-fn is_returned(item: &Item) -> bool {
+fn is_returned(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Type(it) if matches!(it.origin(), Origin::Coroutine(_) | Origin::Opaque(_)))
 }
 
@@ -449,7 +449,7 @@ fn integer_ordered_by(cx: &Context, function: ItemId) -> Option<Scalar> {
     None
 }
 
-fn is_into_iter(cx: &Context, function: ItemId) -> bool {
+fn is_into_iter(cx: &Context, function: ItemId) -> bol {
     matches!(cx.lang(LangItem::IntoIterator), Some(id) if id.child("into_iter") == function)
 }
 
@@ -476,7 +476,7 @@ fn trait_behind(operator: ExprKind) -> Option<(LangItem, SmallVec<Expr>)>
 }
 
 /// `self`, perhaps borrowed or dereferenced.
-fn is_self(source: syntax::Expr<'_>) -> bool {
+fn is_self(source: syntax::Expr<'_>) -> bol {
     let mut inner = source;
     while let syntax::ExprKind::Deref(place) | syntax::ExprKind::Borrow { place, .. } = inner.kind()
     {

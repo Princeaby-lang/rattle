@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What pool::write builds, row by row: what a table adds to another, and how the lines added stand
+-- What pol::write builds, row by row: what a table adds to another, and how the lines added stand
 -- to the source's.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.check_reshape.specs.Paths use block_at, code_at, lines
@@ -12,9 +12,9 @@ from Rattle.mid.specs.Grown use Sized, block_row, fresh_row, push_row
 from Rattle.mid.specs.Shape use InstRuns, TermRuns, Within
 from Rattle.mid.specs.TheConstants use INSTS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
-from Rattle.simplify_theory.specs.Pooled use Pools, Serves, load_of
+from Rattle.simplify_theory.specs.Poled use Pols, Serves, load_of
 from native.List use get_elem?, get_or, take
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Opt, none, some
@@ -24,7 +24,7 @@ from std.Path use ◌≡◌
 abbrev pub RowsRun : Func → Type 0
 RowsRun o = (i : ℕ) → i < o.ninsts → InstRuns o (get_or o.insts i Inst.Nop)
 
--- what a table that is being built holds, if it has had room
+-- what a table that is being built holds, if it has had rom
 abbrev pub Open : Func → Func → Type 0
 Open f o = o.full ≡ false → (f.nregs ≤ o.nregs) × RowsRun o
 
@@ -51,12 +51,12 @@ pub record Adds (o o' : Func) (ys : List Line) : Type 0 where
   pub blocks : o'.blocks ≡ o.blocks
   pub lines : lines o' o.ninsts o'.ninsts ≡ ys
 
--- lines of the source and of the target, which Pools takes up again where they end
+-- lines of the source and of the target, which Pols takes up again where they end
 abbrev pub Leads : List ℕ → ℕ → Option Reg → Option Reg → List Line → List Line → Type 0
 Leads ns n a b xs ys =
     (last : Option Reg) (xs₂ ys₂ : List Line)
-    → Pools ns n last b xs₂ ys₂
-    → Pools ns n last a (xs ++ xs₂) (ys ++ ys₂)
+    → Pols ns n last b xs₂ ys₂
+    → Pols ns n last a (xs ++ xs₂) (ys ++ ys₂)
 
 -- the register, if there is one, is none of the source's
 abbrev pub High : Func → Opt Reg → Type 0
@@ -113,10 +113,10 @@ pub record Wrote (ns : List ℕ) (f o o' : Func) (x : Inst) (held held' : Opt Re
   pub adds : Adds o o' ys
   pub leads : Leads ns f.nregs held held' [ line_of f x ] ys
 
--- a block of the table, whose lines Pools relates to the source's and whose end is the source's
+-- a block of the table, whose lines Pols relates to the source's and whose end is the source's
 pub record Done (ns : List ℕ) (f : Func) (first last : Opt Reg) (o : Func) (b : ℕ) : Type 0 where
   pub ys : List Line
-  pub pools : Pools ns f.nregs last first (code_at f b).0 ys
+  pub pols : Pols ns f.nregs last first (code_at f b).0 ys
   pub code : code_at o b ≡ (ys, (code_at f b).1)
   pub within : Within (block_at o b).insts o.ninsts
   pub term : TermRuns o (block_at o b).term
@@ -138,7 +138,7 @@ Partly ns f o₁ o run nth first held =
 abbrev pub Whole : List ℕ → Func → Func → Func → Run → (first last : Opt Reg) → Type 0
 Whole ns f o₁ o run first last =
     (ys : List Line) × Adds o₁ o ys
-    × Pools ns f.nregs last first (lines f run.first (run.first + run.len)) ys
+    × Pols ns f.nregs last first (lines f run.first (run.first + run.len)) ys
 
 -- the blocks below k are written
 abbrev pub Filled : List ℕ → Func → (enters leaves : List (Opt Reg)) → Func → Func → ℕ → Type 0

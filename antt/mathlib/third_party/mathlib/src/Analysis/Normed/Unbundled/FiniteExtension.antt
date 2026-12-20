@@ -48,8 +48,8 @@ use mathlib.Analysis.Normed.Unbundled.RingSeminorm.RingSeminorm
 from mathlib.Analysis.Normed.Unbundled.SeminormFromBounded use
     seminorm_from_bounded, seminorm_from_bounded-IsNonarchimedean, seminorm_from_bounded-one-le,
     seminorm_from_bounded_of_mul_apply, seminorm_from_bounded_of_mul_is_mul
-from mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm use
-    smoothing_seminorm, smoothing_seminorm_apply_of_map-mul-eq-mul, smoothing_seminorm_of_mul
+from mathlib.Analysis.Normed.Unbundled.SmothingSeminorm use
+    smothing_seminorm, smothing_seminorm_apply_of_map-mul-eq-mul, smothing_seminorm_of_mul
 from mathlib.Base.Encode use the
 from mathlib.Base.Steps use in_all₂
 use mathlib.Basic.FunLike.Basic.DFunLike
@@ -104,7 +104,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Pi.Finset use sum_apply
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum, sum-mul
   pub from mathlib.Algebra.Order.GroupWithZero.Finset.Finset use mul₀-sup'
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-Nonempty
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-Nonempty
   pub from mathlib.Data.Finset.Empty.Finset use Nonempty
   pub from mathlib.Data.Finset.Lattice.Fold.Finset use
       exists_mem-eq-sup', le-sup', le-sup'_iff, le-sup'_of_le, sup', sup'-const, sup'-le_iff,
@@ -123,10 +123,10 @@ mod Finsupp where
 mod IsNonarchimedean where
   pub from mathlib.Algebra.Order.Ring.Basic.IsNonarchimedean use fold, «unfold»
   pub from mathlib.Algebra.Order.Ring.IsNonarchimedean.IsNonarchimedean use Finset-image-add, add-le
-  pub from mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm.IsNonarchimedean use smoothing_fun
+  pub from mathlib.Analysis.Normed.Unbundled.SmothingSeminorm.IsNonarchimedean use smothing_fun
 
 mod IsPowMul where
-  pub from mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm.IsPowMul use smoothing_fun
+  pub from mathlib.Analysis.Normed.Unbundled.SmothingSeminorm.IsPowMul use smothing_fun
 
 mod LinearIndepOn where
   pub from mathlib.LinearAlgebra.LinearIndependent.Defs.LinearIndepOn use singleton
@@ -143,7 +143,7 @@ mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Analysis use norm_nonneg
   unfoldable pub from mathlib.Prelude.Analysis use norm
 
@@ -179,7 +179,7 @@ pub mod Basis where
     -- For any `K`-basis of `L`, and any `x : L`, we have `𝟘 ≤ norm B x`.
     pub norm_nonneg : (B : Basis ι K L) (x : L) → 𝟘 ≤ norm B x
     norm_nonneg B x =
-        nonempty_elim neι λ i. le_trans (Root.norm_nonneg {E = K} _) (norm-repr-le-norm B i)
+        nonempty_elim neι λ i. le_trans (Rot.norm_nonneg {E = K} _) (norm-repr-le-norm B i)
 
     -- For any `K`-basis `B` of `L` containing `𝟙`, `norm B` extends the norm on `K`.
     pub norm_extends : {B : Basis ι K L} {i : ι} (hBi : ⟦ B ⟧ᵇ i ≡ 𝟙) (x : K)
@@ -197,7 +197,7 @@ pub mod Basis where
 
     -- For any `K`-basis of `L`, if the norm on `K` is nonarchimedean, then so is `norm B`.
     pub norm-IsNonarchimedean :
-        {B : Basis ι K L} (hna : IsNonarchimedean (Root.norm {E = K})) → IsNonarchimedean (norm B)
+        {B : Basis ι K L} (hna : IsNonarchimedean (Rot.norm {E = K})) → IsNonarchimedean (norm B)
     unfolding norm
     norm-IsNonarchimedean {B} hna = IsNonarchimedean.fold λ x y.
         obtain
@@ -220,7 +220,7 @@ pub mod Basis where
     -- `∃ λ (c : ℝ). c > 𝟘` such that
     -- `(x y : L) → norm B (x * y) ≤ c * norm B x * norm B y`.
     pub norm-mul-le-const-mul-norm :
-        {B : Basis ι K L} {i : ι} (hBi : ⟦ B ⟧ᵇ i ≡ 𝟙) (hna : IsNonarchimedean (Root.norm {E = K}))
+        {B : Basis ι K L} {i : ι} (hBi : ⟦ B ⟧ᵇ i ≡ 𝟙) (hna : IsNonarchimedean (Rot.norm {E = K}))
         → ∃₂ λ (c : ℝ) (_ : 𝟘 < c). (x y : L) → norm B (x * y) ≤ c * norm B x * norm B y
     norm-mul-le-const-mul-norm {B} {i} hBi hna =
         obtain (Finset.exists_mem-eq-sup' H λ (p : ι × ι). norm B (⟦ B ⟧ᵇ p.0 * ⟦ B ⟧ᵇ p.1)) λ c hc.
@@ -305,7 +305,7 @@ pub mod Basis where
             obtain (na λ l. ⟦ ⟦ B.repr ⟧ t ⟧ l * ⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * ⟦ B ⟧ᵇ l) ⟧ j) λ l hl.
               let q =
                 mul-le-mul (norm-repr-le-norm B l) (le_trans (norm-repr-le-norm B j) (h (k, l)))
-                  (Root.norm_nonneg {E = K} (⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * ⟦ B ⟧ᵇ l) ⟧ j))
+                  (Rot.norm_nonneg {E = K} (⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * ⟦ B ⟧ᵇ l) ⟧ j))
                   (norm_nonneg B t) in
               let s : ‖ ⟦ ⟦ B.repr ⟧ t ⟧ l * ⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * ⟦ B ⟧ᵇ l) ⟧ j ‖
                   ≤ M * norm B t =
@@ -323,7 +323,7 @@ pub mod Basis where
             obtain (na λ k. ⟦ ⟦ B.repr ⟧ x ⟧ k * ⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * y) ⟧ j) λ k hk.
               let q =
                 mul-le-mul (norm-repr-le-norm B k) (A M h k y j)
-                  (Root.norm_nonneg {E = K} (⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * y) ⟧ j)) (norm_nonneg B x) in
+                  (Rot.norm_nonneg {E = K} (⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * y) ⟧ j)) (norm_nonneg B x) in
               let s : ‖ ⟦ ⟦ B.repr ⟧ x ⟧ k * ⟦ ⟦ B.repr ⟧ (⟦ B ⟧ᵇ k * y) ⟧ j ‖
                   ≤ M * norm B x * norm B y =
                 subst (λ v. v ≤ M * norm B x * norm B y)
@@ -358,7 +358,7 @@ pub exists_IsNonarchimedean-pow-mul-seminorm_of_FiniteDimensional {ℓ κ} :
     ⦃algKL : Algebra K L⦄ (hfd : FiniteDimensional K L) (hna : IsNonarchimedean (norm {E = K}))
     → ∃ λ (f : AlgebraNorm K L).
       IsPowMul ⟦ f ⟧ × (((x : K) → ⟦ f ⟧ (⟦ algebra_map K L ⟧ x) ≡ ‖ x ‖) × IsNonarchimedean ⟦ f ⟧)
-unfolding DFunLike.coe RingSeminorm.to_ring_norm seminorm_from_bounded smoothing_seminorm
+unfolding DFunLike.coe RingSeminorm.to_ring_norm seminorm_from_bounded smothing_seminorm
 exists_IsNonarchimedean-pow-mul-seminorm_of_FiniteDimensional {K} {L} hfd hna =
     let h : LinearIndepOn K id ｛ 𝟙 {α = L} ｝ˢ =
       LinearIndepOn.singleton (one-ne-zero ⦃h = NeZero.one⦄) in
@@ -381,9 +381,9 @@ exists_IsNonarchimedean-pow-mul-seminorm_of_FiniteDimensional {K} {L} hfd hna =
       let fn = seminorm_from_bounded-IsNonarchimedean (Pi.le_def.1 g) d na in
       let s = Basis.norm-smul u in
       let hk = λ (k : K). seminorm_from_bounded_of_mul_is_mul (Pi.le_def.1 g) d (s k) in
-      let F' = smoothing_seminorm f f1 fn in
+      let F' = smothing_seminorm f f1 fn in
       let e = λ (k : K).
-        smoothing_seminorm_apply_of_map-mul-eq-mul f f1 fn (hk k)
+        smothing_seminorm_apply_of_map-mul-eq-mul f f1 fn (hk k)
         ∙ seminorm_from_bounded_of_mul_apply (Pi.le_def.1 g) d (s k)
         ∙ Basis.norm_extends u k in
       ∣ (record {
@@ -395,7 +395,7 @@ exists_IsNonarchimedean-pow-mul-seminorm_of_FiniteDimensional {K} {L} hfd hna =
             ∙ refl);
         smul'' = in_all₂ λ k y. in_eq (
             ap (λ (z : L). ⟦ F' ⟧ z) (Algebra.smul_def k y)
-            ∙ smoothing_seminorm_of_mul f f1 fn (hk k) y
+            ∙ smothing_seminorm_of_mul f f1 fn (hk k) y
             ∙ ap (◌* ⟦ F' ⟧ y) (e k));
       },
-        (IsPowMul.smoothing_fun f f1, (e, IsNonarchimedean.smoothing_fun f f1 fn))) ∣₁
+        (IsPowMul.smothing_fun f f1, (e, IsNonarchimedean.smothing_fun f f1 fn))) ∣₁

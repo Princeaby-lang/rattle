@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Finds the counters of up to 32 bits that a loop's head tests against a bound. The walk writes their
-//! steps and tests on whole words where nothing wraps, so that the steps for loops take them.
+//! Finds the counters of up to 32 bits that a lop's head tests against a bound. The walk writes their
+//! steps and tests on whole words where nothing wraps, so that the steps for lops take them.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS, REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::analyses::Analyses;
 use crate::ssa::roles::{Role, Roles};
@@ -37,16 +37,16 @@ fn phi_of(f: &Func, roles: &Roles, head: Label, rows: Run, read: Operand) -> Opt
     None
 }
 
-/// What a loop's head keeps below a bound.
+/// What a lop's head keeps below a bound.
 #[derive(Clone, Copy)]
 struct Counter {
     read: Reg,
     phi: Reg,
-    is_signed: bool,
+    is_signed: bol,
 }
 
-fn stays(a: &Analyses, head: Label, to: Label) -> bool {
-    (to.id as usize) < BLOCKS && a.loops.is_in(head, to)
+fn stays(a: &Analyses, head: Label, to: Label) -> bol {
+    (to.id as usize) < BLOCKS && a.lops.is_in(head, to)
 }
 
 fn counter_at(f: &Func, a: &Analyses, roles: &Roles, head: Label) -> Option<Counter> {
@@ -90,7 +90,7 @@ fn counter_at(f: &Func, a: &Analyses, roles: &Roles, head: Label) -> Option<Coun
 }
 
 /// The longest step of a counter. A signed one could pass the greatest number by a step above 1.
-fn longest_step(is_signed: bool) -> u64 {
+fn longest_step(is_signed: bol) -> u64 {
     if is_signed { 1 } else { 4096 }
 }
 
@@ -117,7 +117,7 @@ fn next_of(f: &Func, read: Reg, most: u64) -> Option<Reg>
 }
 
 /// Whether the phi register takes only the next value and numbers that are not negative.
-fn only_rises(f: &Func, phi: Reg, next: Reg) -> bool
+fn only_rises(f: &Func, phi: Reg, next: Reg) -> bol
     requires { f.now.ninsts ≤ INSTS }
 {
     for row in 0..f.ninsts {
@@ -134,7 +134,7 @@ fn only_rises(f: &Func, phi: Reg, next: Reg) -> bool
     true
 }
 
-/// Each counter that is tried costs two looks through the function.
+/// Each counter that is tried costs two loks through the function.
 const MAX_COUNTERS: u32 = 64;
 
 /// Marks what reads each counter, and the phi registers of those that are to be claimed not
@@ -143,14 +143,14 @@ pub fn mark(
     f: &Func,
     a: &Analyses,
     roles: &Roles,
-    reads: &mut [bool; REGS],
-    signed: &mut [bool; REGS],
-) -> bool
-    requires { Good f.now }
+    reads: &mut [bol; REGS],
+    signed: &mut [bol; REGS],
+) -> bol
+    requires { God f.now }
 {
     let (mut tried, mut any) = (0, false);
     for b in 0..f.nblocks {
-        if !a.loops.is_head[b] || tried >= MAX_COUNTERS {
+        if !a.lops.is_head[b] || tried >= MAX_COUNTERS {
             continue;
         }
         let Some(counter) = counter_at(f, a, roles, Label { id: b as u32 }) else {
@@ -170,7 +170,7 @@ pub fn mark(
 }
 
 /// Takes the marks off the first registers, which are those of the function that was marked.
-pub fn clear(marks: &mut [bool; REGS], nregs: usize)
+pub fn clear(marks: &mut [bol; REGS], nregs: usize)
     requires { nregs ≤ REGS }
 {
     for r in 0..nregs {

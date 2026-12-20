@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Removing the elements that a function chooses.
+//! Removing the elements that a function choses.
 
 use super::Vec;
 use super::gap::{Gap, replace_with};
@@ -10,10 +10,10 @@ use core::ops::DerefSliceMut;
 impl<T, A: Allocator> Vec<T, A> {
     pub fn pop_if<F>(&mut self, is_chosen: F) -> Option<T>
     where
-        F: FnOnce(&mut T) -> bool + Unconditional + Drop,
+        F: FnOnce(&mut T) -> bol + Unconditional + Drop,
         ensures empty { length self.old ≡ 0 → (result ≡ None) × (self.new ≡ self.old) }
         ensures last {
-            (test : T → Bool)
+            (test : T → Bol)
             → specs.vec.Tests (F-FnOnce.post is_chosen) test
             → specs.vec.PopsIf test self.old result self.new
         }
@@ -21,7 +21,7 @@ impl<T, A: Allocator> Vec<T, A> {
         if is_chosen(self.deref_mut().last_mut()?) { self.pop() } else { None }
     }
 
-    pub fn retain<F: FnMut(&T) -> bool + Unconditional + Drop>(&mut self, keep: F)
+    pub fn retain<F: FnMut(&T) -> bol + Unconditional + Drop>(&mut self, keep: F)
     where
         T: Drop,
         ensures { specs.vec.Retains F-FnMut.post keep self.old self.new }
@@ -33,7 +33,7 @@ impl<T, A: Allocator> Vec<T, A> {
         });
     }
 
-    pub fn retain_mut<F: FnMut(&mut T) -> bool + Unconditional + Drop>(&mut self, keep: F)
+    pub fn retain_mut<F: FnMut(&mut T) -> bol + Unconditional + Drop>(&mut self, keep: F)
     where
         T: Drop,
         ensures shorter { length self.new ≤ length self.old }
@@ -70,7 +70,7 @@ impl<T, A: Allocator> Vec<T, A> {
     pub fn dedup_by<F>(&mut self, is_same: F)
     where
         T: Drop,
-        F: FnMut(&mut T, &mut T) -> bool + Unconditional + Drop,
+        F: FnMut(&mut T, &mut T) -> bol + Unconditional + Drop,
         ensures { length self.new ≤ length self.old }
     {
         replace_with(self, |elements: Vec<T, A>| -> Vec<T, A>
@@ -81,13 +81,13 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 }
 
-// Nothing moves until an element is dropped, so each has a loop for before that and one for after.
+// Nothing moves until an element is dropped, so each has a lop for before that and one for after.
 
 /// It also gives how many at the front stayed where they were.
 #[inline]
 pub fn retained<T: Drop, A: Allocator, F>(elements: Vec<T, A>, mut keep: F) -> (Vec<T, A>, usize)
 where
-    F: FnMut(&T) -> bool + Unconditional + Drop,
+    F: FnMut(&T) -> bol + Unconditional + Drop,
     ensures retains { specs.vec.Retains F-FnMut.post keep elements result.0 }
     ensures stayed { result.1 ≤ length result.0 × (take result.1 result.0 ≡ take result.1 elements) }
 {
@@ -101,7 +101,7 @@ where
     }
 
     let stayed = gap.kept();
-    'loose: while !gap.is_empty() {
+    'lose: while !gap.is_empty() {
         let is_kept = keep(gap.first());
         gap.settle_first(is_kept);
     }
@@ -111,7 +111,7 @@ where
 #[inline]
 fn retained_mut<T: Drop, A: Allocator, F>(elements: Vec<T, A>, mut keep: F) -> Vec<T, A>
 where
-    F: FnMut(&mut T) -> bool + Unconditional + Drop,
+    F: FnMut(&mut T) -> bol + Unconditional + Drop,
     ensures shorter { length result ≤ length elements }
     ensures retains { specs.retaining.RetainsChanged F-FnMut.post keep elements result }
 {
@@ -124,7 +124,7 @@ where
         gap.pass_first();
     }
 
-    'loose: while !gap.is_empty() {
+    'lose: while !gap.is_empty() {
         let is_kept = keep(gap.first_mut());
         gap.settle_first(is_kept);
     }
@@ -148,7 +148,7 @@ fn deduped<T: PartialEq + Drop, A: Allocator>(elements: Vec<T, A>) -> Vec<T, A>
         gap.pass_first();
     }
 
-    'loose: while !gap.is_empty() {
+    'lose: while !gap.is_empty() {
         if T::eq(gap.first(), gap.last_kept()) { gap.drop_first() } else { gap.move_first() }
     }
     gap.close()
@@ -157,7 +157,7 @@ fn deduped<T: PartialEq + Drop, A: Allocator>(elements: Vec<T, A>) -> Vec<T, A>
 #[inline]
 fn deduped_by<T: Drop, A: Allocator, F>(elements: Vec<T, A>, mut is_same: F) -> Vec<T, A>
 where
-    F: FnMut(&mut T, &mut T) -> bool + Unconditional + Drop,
+    F: FnMut(&mut T, &mut T) -> bol + Unconditional + Drop,
     ensures { length result ≤ length elements }
 {
     if elements.is_empty() {
@@ -174,7 +174,7 @@ where
         gap.pass_first();
     }
 
-    'loose: while !gap.is_empty() {
+    'lose: while !gap.is_empty() {
         let (next, kept) = gap.neighbors_mut();
         if is_same(next, kept) { gap.drop_first() } else { gap.move_first() }
     }

@@ -9,7 +9,7 @@ from Rattle.flat.specs.Internal.Code.Lending use
     last_before, last_use, may_write, named_by, positions
 from Rattle.flat.specs.Internal.Code.Loans use FindsLastUse, Notes, OnlyNotes, Surveys
 from Rattle.flat.specs.Internal.Code.Reading use
-    IsAbout, Source, State, both, frame_in, is_loop, sets_memory, variable_at
+    IsAbout, Source, State, both, frame_in, is_lop, sets_memory, variable_at
 from Rattle.flat.specs.Lemmas.Readers.Code.Straight use
     all_held_later, held_later, reads_alone, reads_less, ready_again
 from Rattle.flat.specs.Lemmas.Tables.Building use follows_itself
@@ -20,10 +20,10 @@ from RattleLists.Cases use by_test
 from RattleLists.Tests use any-append
 from RattleSpecializer.Code use Instruction, Op, reads_a, reads_b, slice
 from RattleSpecializer.Meaning use Frame, at, operands_of
-from RattleSpecializer.Proofs.Spans use mapped_is, or_at_index, slice_next
-from native.Bool use eqb
+from RattleSpecializer.Profs.Spans use mapped_is, or_at_index, slice_next
+from native.Bol use eqb
 from native.List use get_or, length, length-replicate, replicate
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -168,12 +168,12 @@ finds_last_use old r value _ keeps found which = record {
                     is_scoped = rw keeps ready.is_scoped;
                     are_held =
                         all_held_later old.r r (rw keeps) (rw keeps λ _ _ entry. entry)
-                          (inl (rw keeps)) ready.rooms.0;
+                          (inl (rw keeps)) ready.roms.0;
                     still_held = held_later old.r r (rw keeps) (rw keeps λ _ _ entry. entry);
                     variables = rw keeps;
                     last_uses = inr listed;
                   })
-                  here (rw keeps (refl, refl, ready.rooms.1)) ready,
+                  here (rw keeps (refl, refl, ready.roms.1)) ready,
                 λ inside.
                   found ∙ rw listed (or_at_index (last_use frame) 0 0 _ value inside ∙ rw start));
         };
@@ -191,24 +191,24 @@ surveys_more surveys implies = record {
   };
 }
 
--- No instruction from this value up to there is a loop, or may write its memory.
-abbrev pub IsSparedTo : Source → Reader → (is_shared : Bool) (value bound : ℕ) → Type 0
+-- No instruction from this value up to there is a lop, or may write its memory.
+abbrev pub IsSparedTo : Source → Reader → (is_shared : Bol) (value bound : ℕ) → Type 0
 IsSparedTo source r is_shared value bound =
     (position : ℕ)
     → (value < position) × (position < bound)
-    → (is_loop source position ≡ false)
+    → (is_lop source position ≡ false)
       × (cond is_shared (λ other. may_write (at (frame_in source) other).op) (sets_memory source r)
             position
           ≡ false)
 
-abbrev pub disturbs : Reader → (is_shared : Bool) → Op → (variable : ℕ) → Bool
-disturbs _ _ Op.loop _ = true
+abbrev pub disturbs : Reader → (is_shared : Bol) → Op → (variable : ℕ) → Bol
+disturbs _ _ Op.lop _ = true
 disturbs r is_shared Op.set variable =
     not is_shared && eqb (the_tag (variable_at r variable).ty.form) (the_tag Form.Memory)
 disturbs _ is_shared op _ = is_shared && may_write op
 
 pub spared_further :
-    (source : Source) (r : Reader) (is_shared : Bool) (value bound : ℕ) (row : Instruction)
+    (source : Source) (r : Reader) (is_shared : Bol) (value bound : ℕ) (row : Instruction)
     → IsSparedTo source r is_shared value bound
     → row ≡ at (frame_in source) bound
     → disturbs r is_shared row.op row.c ≡ false
@@ -226,16 +226,16 @@ spared_further source r is_shared _ bound _ early is_row quiet position range =
     not_memory Form.Memory never = never
     not_memory _ _ = refl
 
-    by_op : (shared : Bool) (op : Op)
+    by_op : (shared : Bol) (op : Op)
         → (at (frame_in source) bound).op ≡ op
         → disturbs r shared op (at (frame_in source) bound).c ≡ false
-        → (is_loop source bound ≡ false)
+        → (is_lop source bound ≡ false)
           × (cond shared
                 (λ other. may_write (at (frame_in source) other).op)
                 (sets_memory source r)
                 bound
               ≡ false)
-    by_op _ Op.loop _ never = absurd (cc only never)
+    by_op _ Op.lop _ never = absurd (cc only never)
     by_op true _ is fact = rw is (refl, fact)
     by_op false Op.set is fact = rw is (refl, not_memory _ fact)
     by_op false _ is _ = rw is (refl, refl)

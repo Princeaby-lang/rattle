@@ -5,14 +5,14 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use
-    IsLoop, Program, SameHeader, is_jump_to, is_label, is_loop, is_static, nothing, op_at, third
+    IsLop, Program, SameHeader, is_jump_to, is_label, is_lop, is_static, nothing, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use goes_on, jumps
 from Rattle.flat_sweeping.specs.Steps use
     Fixed, Row, View, absent, is_noted, is_pure_kind, jump_to, negated, nowhere, unreachable
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -22,7 +22,7 @@ left_of fixed position end op = elim op.kind [
   | Kind.Constant ↦ op
   | Kind.Frame ↦ cond (ltb position end) (record op { x = 0 }) nothing
   | Kind.Set ↦ record op { c = op.c - fixed.count; d = 0 }
-  | Kind.EndLoop ↦ op
+  | Kind.EndLop ↦ op
   | Kind.Unreachable ↦ op
   | Kind.Get ↦ cond (eqb end 0) nothing (record op { c = fixed.number op.c })
   | _ ↦ cond (eqb end 0) nothing op
@@ -39,13 +39,13 @@ abbrev pub ◌⊆◌ : Row → Row → Type 0
 ◌⊆◌ some all = (number : ℕ) → some number ≡ true → all number ≡ true
 
 -- It changes nothing but the position and the words that came in.
-abbrev pub is_idle : Op → Bool
+abbrev pub is_idle : Op → Bol
 is_idle op = elim op.kind [
   | Kind.Nothing ↦ true
   | Kind.Constant ↦ true
   | Kind.Frame ↦ eqb op.x 0
   | Kind.Label ↦ true
-  | Kind.EndLoop ↦ true
+  | Kind.EndLop ↦ true
   | _ ↦ false
 ]
 
@@ -71,7 +71,7 @@ mod _ (old : Program) (fixed : Fixed) (new : Ops) (it : Trace) where
   -- Where a jump from this position may as well go.
   pub data Goes (from label : ℕ) : (goal : ℕ) → Type 0 where
     back :
-        (start : ℕ) → is_loop label (op_at old start) ≡ true → start < from → Goes from label label
+        (start : ℕ) → is_lop label (op_at old start) ≡ true → start < from → Goes from label label
     onward : (to : ℕ)
         → is_label label (op_at old to) ≡ true
         → from < to
@@ -98,7 +98,7 @@ mod _ (old : Program) (fixed : Fixed) (new : Ops) (it : Trace) where
     is_unread :
         (op_at old position).kind ≡ Kind.Set → IsUnread position after → IsDropped position after
     is_marker :
-        ((op_at old position).kind ≡ Kind.EndLoop) ⊎ ((op_at old position).kind ≡ Kind.Label)
+        ((op_at old position).kind ≡ Kind.EndLop) ⊎ ((op_at old position).kind ≡ Kind.Label)
         → IsDropped position after
 
   -- The old program goes on alone.
@@ -150,7 +150,7 @@ mod _ (old : Program) (fixed : Fixed) (new : Ops) (it : Trace) where
         → (goes_on (op_at old position) ≡ true
             → Enters (suc position) × wanted (suc position) ⊆ it.needs position)
         → ((label : ℕ)
-            → is_loop label (op_at old position) ≡ true
+            → is_lop label (op_at old position) ≡ true
             → it.needs position ⊆ it.aim label)
         → Meets is_float position
     gets : (op : Op)
@@ -209,12 +209,12 @@ Reaches old from label =
     ((to : ℕ) × (is_label label (op_at old to) ≡ true)
       × (from ≤ to)
       × ((outer start end : ℕ)
-          → IsLoop old outer start end
+          → IsLop old outer start end
           → (start < to) × (to < end)
           → start < from))
-    ⊎ ((start end : ℕ) × IsLoop old label start end × (start < from) × (from < end))
+    ⊎ ((start end : ℕ) × IsLop old label start end × (start < from) × (from < end))
 
-abbrev pub may_go : Kind → Bool
+abbrev pub may_go : Kind → Bol
 may_go Kind.Constant = false
 may_go Kind.Set = true
 may_go Kind.Jump = true

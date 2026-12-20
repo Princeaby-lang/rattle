@@ -10,7 +10,7 @@ from Rattle.flat.specs.Internal.Data use
     Finds, Goes, Holds, IsNumber, IsThere, IsWord, KeepsLists, NoVariable, Runs, made_of, making
 from Rattle.flat.specs.Internal.Fine use AreFine, IsSide, Makes, Refines
 from Rattle.flat.specs.Internal.Operating use HoldsNumber
-from Rattle.flat.specs.Internal.Operating.Moving use AreSpelled, IsIndex, Lookup
+from Rattle.flat.specs.Internal.Operating.Moving use AreSpelled, IsIndex, Lokup
 from Rattle.flat.specs.Internal.Operating.Sides use HasLaneAt, IsSet, IsSpelled, as_lane, lane_start
 from Rattle.flat.specs.Internal.Operating.Slow use
     Built, Fair, HoldViews, Inputs, MadeLane, Right, Sees, SeesAll, SeesIndex, View, block_size,
@@ -32,7 +32,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as, runs_on
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use ends_before
 from Rattle.flat.specs.Lemmas.Readers.Values.Learning use Family, Learns, learns_as, learns_both
 from Rattle.flat.specs.Lemmas.Readers.Values.Sides use
-    Choice, FindsLane, HasChosen, MayChoose, MovesTo, number_held, number_is_small, scalar_anywhere
+    Choice, FindsLane, HasChosen, MayChose, MovesTo, number_held, number_is_small, scalar_anywhere
 from Rattle.flat.specs.Open use count
 from Rattle.flat.types use
     builder-Builder as Builder, data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer,
@@ -56,12 +56,12 @@ use Rattle.wide_run.specs.Run as Machine
 from Rattle.x64_refinement.specs.Lemmas.Places.Digits use digit_is_byte
 from RattleLanguage.Bytes use Bytes, from_offset
 from RattleLanguage.Value use no_provenance
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLists.Cases use by_test
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
 from native.Nat use mod-eq_of_lt, mod-lt, pow-le-pow_right, zero-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -142,7 +142,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Machine.Bytes) (l : Low
         → IsIndex index image n
         → Holds it now l index address image regs bytes
         → IsNumber it now at n regs bytes
-  index_in_form Form.Bool size at address n image _ (spelled, _) holds =
+  index_in_form Form.Bol size at address n image _ (spelled, _) holds =
       number_held it now regs bytes l size at address n image spelled holds
   index_in_form Form.Unsigned size at address n image _ (spelled, _) holds =
       number_held it now regs bytes l size at address n image spelled holds
@@ -181,7 +181,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Machine.Bytes) (l : Low
       holds_number it now regs bytes l address size at n _ small
         (λ i _. digit_is_byte n no_provenance i) has
 
-abbrev answer : (condition x y : ℕ) → Bool
+abbrev answer : (condition x y : ℕ) → Bol
 answer condition x y = cond (eqb condition 4) (eqb y x) (ltb x y)
 
 is_answer : (condition x y : ℕ)
@@ -210,13 +210,13 @@ pub tests_index :
               (record l { b = second })
               it known now nothing
               (Holds it now l index address image)
-              (IsNumber it now result (of_bool (answer condition n number)))
+              (IsNumber it now result (of_bol (answer condition n number)))
 tests_index l first second index condition number own result (which, small) (side, is_lane, other)
       (is_number, made) (compares, makes) =
     let stays : number % 256 ^ 8 ≡ number = omega only small in
     let Short : Family ℕ = λ _ _ n _ _. n < 256 ^ 8 in
     let both : Learns l (record l { b = second }) ℕ (λ it now. IsNumber it now index.at)
-        (λ it now n. IsNumber it now result (of_bool (answer condition n number))) =
+        (λ it now n. IsNumber it now result (of_bol (answer condition n number))) =
       learns_both
         {Between = λ it now n regs bytes.
           IsNumber it now own number regs bytes × IsNumber it now index.at n regs bytes}
@@ -270,7 +270,7 @@ as_learned _ _ knows = runs_as knows λ _ _ _ _ moving _. moving
 mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
   abbrev pub Asked : Type 0
   Asked =
-      (it : Lookup) × (AreSpelled table it.image it.bits × IsIndex wanted it.index it.wanted)
+      (it : Lokup) × (AreSpelled table it.image it.bits × IsIndex wanted it.index it.wanted)
       × ((0 < size) × (first + size ≤ table.count))
 
   abbrev kept_of : Asked → ℕ
@@ -280,7 +280,7 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
   HasTable it now asked = Holds it now old table.value asked.0.address asked.0.image
 
   pub finds_entry :
-      (tested started clamped looked zeroed new : Lowerer) (counted placed : Builder)
+      (tested started clamped loked zeroed new : Lowerer) (counted placed : Builder)
       (test start kept own place blank result : ℕ) (found : Datum)
       → IsThere old table.value × IsWord old wanted.at × HasWidth table.lane
       → (HasWidth wanted.ty × (is_float wanted.ty.form ≡ false))
@@ -292,11 +292,11 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
             → (wanted.ty.form ≡ Form.Signed → n < 2 ^ (8 * wanted.ty.size - 1))
             → Goes old tested it known now nothing
                 (Holds it now old wanted address image)
-                (IsNumber it now test (of_bool (ltb n size))))
+                (IsNumber it now test (of_bol (ltb n size))))
       → Knows tested started start 0
       → IsWord clamped kept
         × Learns started clamped Choice
-            (MayChoose test wanted.at start)
+            (MayChose test wanted.at start)
             (HasChosen test wanted.at start kept)
       → Adding.Finds clamped.b counted (the_word own) (always (plain first))
         × Makes clamped.b counted false own
@@ -305,7 +305,7 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
       → (found.ty ≡ as_lane table Form.Unsigned)
         × Finds
             (record clamped { b = placed })
-            looked found
+            loked found
             (ℕ × Bytes × ℕ)
             (λ it now asked regs bytes.
               HasLaneAt it now
@@ -316,9 +316,9 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
               × IsNumber it now place asked.2 regs bytes)
             (λ _. 0)
             (λ asked. from_offset (asked.2 * table.lane.size) asked.1)
-      → Knows looked zeroed blank 0
+      → Knows loked zeroed blank 0
       → Learns zeroed new Choice
-          (MayChoose test found.at blank)
+          (MayChose test found.at blank)
           (HasChosen test found.at blank result)
       → Learns old new Asked
           (λ it now asked regs bytes.
@@ -326,11 +326,11 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
           λ it now asked.
             IsNumber it now result
               (cond (ltb asked.0.wanted size) (asked.0.bits (first + asked.0.wanted)) 0)
-  finds_entry tested started clamped looked zeroed new counted placed test start kept own place
+  finds_entry tested started clamped loked zeroed new counted placed test start kept own place
         blank result found (there, side, is_lane) (is_index, near, few) (is_test, tests) starts
-        (is_kept, clamps) (counts, made) (adds, makes) (same, finds) zeroes chooses =
+        (is_kept, clamps) (counts, made) (adds, makes) (same, finds) zeroes choses =
       let inside = λ (asked : Asked). ltb asked.0.wanted size in
-      let Tested : Family Asked = λ it now asked. IsNumber it now test (of_bool (inside asked)) in
+      let Tested : Family Asked = λ it now asked. IsNumber it now test (of_bol (inside asked)) in
       let Wanted : Family Asked = λ it now asked. IsNumber it now wanted.at asked.0.wanted in
       let Rest : Family Asked = λ it now asked regs bytes.
         Tested it now asked regs bytes × HasTable it now asked regs bytes in
@@ -338,7 +338,7 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
         λ (l : Lowerer) (later : count old.b ≤ count l.b) (after : count tested.b ≤ count l.b)
             (it : Run) (now : MirState) (asked : Asked).
           both_last it {made = made_of l} {allowed = nothing}
-            (number_lasts it now test (of_bool (inside asked))
+            (number_lasts it now test (of_bol (inside asked))
               (omega only (is_test.is_there.0, after)))
             (holds_lasts it now old table.value asked.0.address asked.0.image (there, later)
               λ _. nothing_avoids it _ _) in
@@ -413,10 +413,10 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
                 number),
               is))
           λ it now asked regs bytes (holds, is).
-            (number_held it now regs bytes looked table.lane.size found.at 0 _ _
+            (number_held it now regs bytes loked table.lane.size found.at 0 _ _
                 (asked.1.0 (first + kept_of asked) (grind_qf only asked.2)).1 (rw same at holds),
               is)) in
-      let at_found : count tested.b ≤ count looked.b =
+      let at_found : count tested.b ≤ count loked.b =
         omega only (at_place, finds.runs.writes.extends.ops) in
       learns_both six (
         learns_both
@@ -424,10 +424,10 @@ mod _ (old : Lowerer) (table : Side) (first size : ℕ) (wanted : Datum) where
             (λ it now asked.
               both_last it
                 (number_lasts it now found.at (entry asked) (rw same at finds.is_there).is_there.0)
-                (number_lasts it now test (of_bool (inside asked))
+                (number_lasts it now test (of_bol (inside asked))
                   (omega only (is_test.is_there.0, at_found))))
             (λ _ _ _ _ _ has. (tt, has)) λ _ _ _ _ _ has. has)
-          (learns_as (λ asked. (inside asked, entry asked, 0)) (λ _ _ _ _ _. Unit) chooses
+          (learns_as (λ asked. (inside asked, entry asked, 0)) (λ _ _ _ _ _. Unit) choses
             (λ it _ _. fact_lasts it Unit)
             (λ _ _ _ _ _ (has, (number, is)). ((is, number, has), tt))
             λ _ _ asked _ _ (is, _).
@@ -554,14 +554,14 @@ mod _ (old : Lowerer) (a b : Side) where
     is_picked none _ n = rw (zero-add n)
     is_picked (some _) _ _ = refl
 
-    pub looks_up : (block : Option ℕ)
+    pub loks_up : (block : Option ℕ)
         → 0 < block_size block a.count
         → let first = block_start block index in
           let size = block_size block a.count in
           KeepsLists middle new
             × (result.ty ≡ as_lane a Form.Unsigned)
             × IsWord new result.at
-            × Runs middle new NoVariable (λ it known now. (asked : Lookup)
+            × Runs middle new NoVariable (λ it known now. (asked : Lokup)
                 → AreSpelled a asked.image asked.bits × IsIndex wanted asked.index asked.wanted
                 → (0 < size) × (first + size ≤ a.count)
                 → Goes middle new it known now nothing
@@ -575,7 +575,7 @@ mod _ (old : Lowerer) (a b : Side) where
                 SeesAll a it.x × SeesIndex b it.y own × (block_start block own + size ≤ a.count))
               (λ it own n. n ≡ picked block a.count it.x.bits own (it.y.bits own))
               index result
-    looks_up block positive (lists, same, is_word, finds) =
+    loks_up block positive (lists, same, is_word, finds) =
         let first = block_start block index in
         let size = block_size block a.count in
         let is_so = (of_scalar a.lane.form a.lane.size is_lane.0).width is_lane.1 in
@@ -616,7 +616,7 @@ mod _ (old : Lowerer) (a b : Side) where
                   is_picked block inputs.x.bits _, moving (inputs, sees, (each, inside)));
         }
 
--- ## Through a room
+-- ## Through a rom
 
 abbrev moved : Inputs → (other : ℕ) → Inputs
 moved inputs other = record inputs { x = record inputs.x { address = other } }
@@ -641,7 +641,7 @@ pub all_moved : (side : Side) (value : Datum) (view : View) (other : ℕ)
 all_moved side value view other size all index inside =
     sees_moved side value view other index size (all index inside)
 
-pub built_in_room :
+pub built_in_rom :
     (old middle new : Lowerer) (a b : Side) (value : Datum) (IsFair Asks : Fair)
     (IsRight Tells : Right) (lanes size : ℕ) (result : Datum)
     → IsThere old b.value × ¬ (b.value.ty.form ≡ Form.Memory)
@@ -652,7 +652,7 @@ pub built_in_room :
         → IsRight inputs index n)
     → Built middle new (in_table a value) b b Asks Tells lanes size result
     → Built old new a b b IsFair IsRight lanes size result
-built_in_room old middle new _ b _ _ _ _ _ _ _ _ (there, small) (lists, moves) asks tells built =
+built_in_rom old middle new _ b _ _ _ _ _ _ _ _ (there, small) (lists, moves) asks tells built =
     record {
       lists = record {
         fields = built.lists.fields ∙ lists.fields;

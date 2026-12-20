@@ -144,7 +144,7 @@ fn readers_chasing_a_publishing_writer_see_only_written_values() {
                         i += step;
                     }
                     seen = r.len();
-                    std::hint::spin_loop();
+                    std::hint::spin_lop();
                 }
                 checked
             })
@@ -226,7 +226,7 @@ fn the_index_finds_what_was_inserted_and_confirms_candidates() {
     // half full is full
     let mut n = iw.len();
     let mut k = 100u64;
-    let err = loop {
+    let err = lop {
         match iw.insert(h(k), 0) {
             Ok(()) => {
                 n += 1;
@@ -363,7 +363,7 @@ fn a_reader_that_takes_the_node_length_first_can_read_whatever_a_visible_node_na
                         told = true;
                         half_built.fetch_add(1, Ordering::Relaxed);
                     }
-                    std::hint::spin_loop();
+                    std::hint::spin_lop();
                 }
                 (seen, entries)
             })
@@ -420,7 +420,7 @@ fn writing_across_a_chunk_boundary_commits_the_next_chunk() {
                     assert_eq!(r.get(i), f(i), "slot {i}");
                 }
                 seen = r.len();
-                std::hint::spin_loop();
+                std::hint::spin_lop();
             }
         })
     };
@@ -444,13 +444,13 @@ fn writing_across_a_chunk_boundary_commits_the_next_chunk() {
 /// within one allocation must fit an `isize`.
 #[test]
 fn a_reservation_above_isize_max_bytes_is_refused() {
-    let too_large = isize::MAX as usize + 1;
+    let to_large = isize::MAX as usize + 1;
     assert_eq!(
-        AppendVec::<u8>::with_capacity(too_large).err(),
-        Some(ReserveError::TooLarge)
+        AppendVec::<u8>::with_capacity(to_large).err(),
+        Some(ReserveError::ToLarge)
     );
     assert_eq!(
-        AppendVec::<u64>::with_capacity(too_large / 8).err(),
-        Some(ReserveError::TooLarge)
+        AppendVec::<u64>::with_capacity(to_large / 8).err(),
+        Some(ReserveError::ToLarge)
     );
 }

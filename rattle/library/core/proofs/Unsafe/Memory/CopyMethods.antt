@@ -7,14 +7,14 @@ mod CopyMethods {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌*◌, ◌+◌
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Unsafe.Memory.Copying {𝓁} use
+from Rattle.core.crate.profs.Unsafe.Memory.Copying {𝓁} use
     all_bytes, back, middle, other_parts, recut, sides
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     naming_pointer, naming_size, nth_pointer, starred_result
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
-    arrive, depart, joined, joined_are_bytes, rooms_run, run, run_fits, run_rooms, values_rooms
+    arrive, depart, joined, joined_are_bytes, roms_run, run, run_fits, run_roms, values_roms
 from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
 from Rattle.core.specs.Unsafe.Memory use size_of
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -35,10 +35,10 @@ from RattleSep.Statements.Pointers {𝓁} use copying_bytes, runs_are_apart
 from RattleSep.Statements.Scalars use usize_result
 from RattleSep.Statements.Steps {𝓁} use computing, returning, rewriting, sizing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use from, have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use from, have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from native.List use length
 from std.List use [], ◌∷◌
 from std.Option use none
@@ -71,11 +71,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting 0 refl (ap ptr is_source)
           rewriting 1 refl (ap ptr is_target)
           parts ← learn [ "front", "values", "back" ] (
-              mono itself (mono (values_rooms T source models) itself)
+              mono itself (mono (values_roms T source models) itself)
               ⨾ other_parts T start count shift.from shift.to shift.same_run)
-          front ← obtain "front" (rooms_run T start shift.from.before)
+          front ← obtain "front" (roms_run T start shift.from.before)
           new ← obtain "values" (depart T source models)
-          rear ← obtain "back" (rooms_run T (back T start count shift.from) shift.from.after)
+          rear ← obtain "back" (roms_run T (back T start count shift.from) shift.from.after)
           have [ "values" ] [ "bytes", "owned" ] itself
           let all = all_bytes T start count shift.from front.0 new.0 rear.0
           let are_bytes : AreBytes all =
@@ -96,9 +96,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "front", "values", "back" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T start shift.to.before (all, are_bytes, parts.0)) (
+                (mono (run_roms T start shift.to.before (all, are_bytes, parts.0)) (
                   mono itself (
-                    run_rooms T (back T start count shift.to) shift.to.after (last,
+                    run_roms T (back T start count shift.to) shift.to.after (last,
                       λ i. are_bytes (shift.to.before * size_of T + (count * size_of T + i)),
                       parts.2)))))
 
@@ -123,7 +123,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           naming_pointer 0 refl λ is_raw. is_raw
           naming_pointer 1 refl λ is_raw. is_raw
           new ← obtain "source" (depart T source models)
-          old ← obtain "target" (along (rooms T target) (sym is_count) ⨾ rooms_run T target count)
+          old ← obtain "target" (along (roms T target) (sym is_count) ⨾ roms_run T target count)
           have [ "source" ] [ "source", "owned" ] itself
           apart ← learn [ "target", "source" ] (
               runs_are_apart BulkOp.copy_nonoverlapping whole target source (count * size_of T)
@@ -138,7 +138,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "source", "owned", "target" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T source count new ⨾ along (rooms T source) is_count)
+                (mono (run_roms T source count new ⨾ along (roms T source) is_count)
                   (arrive T target models new.0 old.2)))
 
   pub ptr-accesses-impl-mut-T-2-copy_to-by_hand : goals.ptr-accesses-impl-mut-T-2-copy_to
@@ -167,11 +167,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting 0 refl (ap ptr is_source)
           rewriting 1 refl (ap ptr is_target)
           parts ← learn [ "front", "values", "back" ] (
-              mono itself (mono (values_rooms T source models) itself)
+              mono itself (mono (values_roms T source models) itself)
               ⨾ other_parts T start count shift.from shift.to shift.same_run)
-          front ← obtain "front" (rooms_run T start shift.from.before)
+          front ← obtain "front" (roms_run T start shift.from.before)
           new ← obtain "values" (depart T source models)
-          rear ← obtain "back" (rooms_run T (back T start count shift.from) shift.from.after)
+          rear ← obtain "back" (roms_run T (back T start count shift.from) shift.from.after)
           have [ "values" ] [ "bytes", "owned" ] itself
           let all = all_bytes T start count shift.from front.0 new.0 rear.0
           let are_bytes : AreBytes all =
@@ -192,9 +192,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "front", "values", "back" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T start shift.to.before (all, are_bytes, parts.0)) (
+                (mono (run_roms T start shift.to.before (all, are_bytes, parts.0)) (
                   mono itself (
-                    run_rooms T (back T start count shift.to) shift.to.after (last,
+                    run_roms T (back T start count shift.to) shift.to.after (last,
                       λ i. are_bytes (shift.to.before * size_of T + (count * size_of T + i)),
                       parts.2)))))
 
@@ -219,7 +219,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           naming_pointer 0 refl λ is_raw. is_raw
           naming_pointer 1 refl λ is_raw. is_raw
           new ← obtain "source" (depart T source models)
-          old ← obtain "target" (along (rooms T target) (sym is_count) ⨾ rooms_run T target count)
+          old ← obtain "target" (along (roms T target) (sym is_count) ⨾ roms_run T target count)
           have [ "source" ] [ "source", "owned" ] itself
           apart ← learn [ "target", "source" ] (
               runs_are_apart BulkOp.copy_nonoverlapping whole target source (count * size_of T)
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "source", "owned", "target" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T source count new ⨾ along (rooms T source) is_count)
+                (mono (run_roms T source count new ⨾ along (roms T source) is_count)
                   (arrive T target models new.0 old.2)))
 
   pub ptr-accesses-impl-mut-T-copy_from-by_hand : goals.ptr-accesses-impl-mut-T-copy_from
@@ -263,11 +263,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           rewriting 1 refl (ap ptr is_source)
           rewriting 0 refl (ap ptr is_target)
           parts ← learn [ "front", "values", "back" ] (
-              mono itself (mono (values_rooms T source models) itself)
+              mono itself (mono (values_roms T source models) itself)
               ⨾ other_parts T start count shift.from shift.to shift.same_run)
-          front ← obtain "front" (rooms_run T start shift.from.before)
+          front ← obtain "front" (roms_run T start shift.from.before)
           new ← obtain "values" (depart T source models)
-          rear ← obtain "back" (rooms_run T (back T start count shift.from) shift.from.after)
+          rear ← obtain "back" (roms_run T (back T start count shift.from) shift.from.after)
           have [ "values" ] [ "bytes", "owned" ] itself
           let all = all_bytes T start count shift.from front.0 new.0 rear.0
           let are_bytes : AreBytes all =
@@ -288,9 +288,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "front", "values", "back" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T start shift.to.before (all, are_bytes, parts.0)) (
+                (mono (run_roms T start shift.to.before (all, are_bytes, parts.0)) (
                   mono itself (
-                    run_rooms T (back T start count shift.to) shift.to.after (last,
+                    run_roms T (back T start count shift.to) shift.to.after (last,
                       λ i. are_bytes (shift.to.before * size_of T + (count * size_of T + i)),
                       parts.2)))))
 
@@ -315,7 +315,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           naming_pointer 0 refl λ is_raw. is_raw
           naming_pointer 1 refl λ is_raw. is_raw
           new ← obtain "source" (depart T source models)
-          old ← obtain "target" (along (rooms T target) (sym is_count) ⨾ rooms_run T target count)
+          old ← obtain "target" (along (roms T target) (sym is_count) ⨾ roms_run T target count)
           have [ "source" ] [ "source", "owned" ] itself
           apart ← learn [ "target", "source" ] (
               runs_are_apart BulkOp.copy_nonoverlapping whole target source (count * size_of T)
@@ -330,5 +330,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "source", "owned", "target" ] refl (
               starred_result G Ty.unit _ _ Value.unit (λ _. tt)
-                (mono (run_rooms T source count new ⨾ along (rooms T source) is_count)
+                (mono (run_roms T source count new ⨾ along (roms T source) is_count)
                   (arrive T target models new.0 old.2)))

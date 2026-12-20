@@ -13,18 +13,18 @@ A `try_` method gives an error when its allocator is full, and any other aborts.
 
 ## Lemmas
 
-The files in `specs/Lemmas/`, for other crates' proofs.
+The files in `specs/Lemmas/`, for other crates' profs.
 
 | File | What it has |
 |---|---|
-| `Allocators` | The proofs of the functions that `global_allocator!` writes, for any allocator |
+| `Allocators` | The profs of the functions that `global_allocator!` writes, for any allocator |
 | `Blocks` | What an owner of heap memory may know of the right to free it |
 | `Boxed` | Dropping a `Box<T>` ends and panics just as dropping its value does, since `Global` is total |
 | `Buffers` | A vector's buffer, for code that has taken the vector apart |
-| `Clearing` | A loop that drops a list's elements from the front |
+| `Clearing` | A lop that drops a list's elements from the front |
 | `Collecting` | A `default_tactic` for code that collects, extends or counts |
 | `Draining` | A drain has as many items as it has left |
-| `EmptyVec` | A vector or a block of slots in a static starts with no room |
+| `EmptyVec` | A vector or a block of slots in a static starts with no rom |
 | `Global` | `Global` always ends and never panics, so a vector's clauses about its allocator ask nothing of it |
 | `Lists` | Lists of models, and what a clause sees of them |
 | `Objects` | A boxed trait object is one of the logic's pointers |

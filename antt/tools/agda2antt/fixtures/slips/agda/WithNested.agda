@@ -14,7 +14,7 @@ plus (suc m) n = suc (plus m n)
 dbl : ℕ → ℕ
 dbl n = plus n n
 
-even? : ℕ → Bool
+even? : ℕ → Bol
 even? zero          = true
 even? (suc zero)    = false
 even? (suc (suc n)) = even? n
@@ -23,7 +23,7 @@ data T : Set where
   lf   : ℕ → T
   node : T → T → T
 
--- (a) two levels; both matched values are Booleans, so no with-clause binds a variable: the inner
+-- (a) two levels; both matched values are Boleans, so no with-clause binds a variable: the inner
 -- function's arguments are the clause's variables and its own matched value only
 nest : T → ℕ → ℕ → ℕ
 nest (lf v)     a b = plus v (plus (dbl a) b)

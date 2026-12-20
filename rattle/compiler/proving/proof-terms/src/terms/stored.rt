@@ -3,7 +3,7 @@
 
 //! How the arena keeps a term. A slot owns a share of each slot and each text that it mentions.
 
-ghost { from Rattle.proof_terms.specs.Internal.Keys use same_keys };
+ghost { from Rattle.prof_terms.specs.Internal.Keys use same_keys };
 ghost { from RattleLemmas.Tests use ◌==◌ };
 
 use std::marker::Model;
@@ -28,7 +28,7 @@ impl PartialEq for Spelled {
     ghost laws = { same_keys λ (it : Self). it.number };
 
     #[total]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.number == other.number
     }
 }
@@ -59,7 +59,7 @@ impl Key<Spelled> for &str {
         hash
     }
 
-    fn is_of(&self, row: &Spelled) -> bool {
+    fn is_of(&self, row: &Spelled) -> bol {
         *self == row.as_str()
     }
 }
@@ -77,7 +77,7 @@ impl PartialEq for Module {
     ghost laws = { same_keys λ (it : Self). it.id };
 
     #[total]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.id == other.id
     }
 }
@@ -100,7 +100,7 @@ impl Key<Module> for ItemId {
         mix(0, self.to_bits())
     }
 
-    fn is_of(&self, row: &Module) -> bool {
+    fn is_of(&self, row: &Module) -> bol {
         self.to_bits() == row.id
     }
 }
@@ -118,7 +118,7 @@ impl PartialEq for Listed {
     ghost laws = { same_keys λ (it : Self). it.number };
 
     #[total]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.number == other.number
     }
 }
@@ -145,7 +145,7 @@ impl Key<Listed> for &[Level] {
         hash
     }
 
-    fn is_of(&self, row: &Listed) -> bool {
+    fn is_of(&self, row: &Listed) -> bol {
         *self == row.as_slice()
     }
 }
@@ -187,7 +187,7 @@ impl PartialEq for Part {
     ghost laws = { same_keys λ (it : Self). it.number };
 
     #[total]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.number == other.number
     }
 }
@@ -249,7 +249,7 @@ enum Stored {
     HigherRanked(u32, u32),
     Entry(u32, Named),
     Part(u32, Named, Named),
-    LemmaProof(u32, Part),
+    LemmaProf(u32, Part),
 }
 
 impl Drop for Slot {
@@ -302,7 +302,7 @@ impl Slot {
             | Stored::Project(a, _)
             | Stored::Opened(a)
             | Stored::Cases(_, a)
-            | Stored::LemmaProof(_, a) => release(a, pending),
+            | Stored::LemmaProf(_, a) => release(a, pending),
             Stored::Global(_, _)
             | Stored::GlobalAt(_, _, _)
             | Stored::UniverseAt(_)
@@ -383,7 +383,7 @@ impl Stored {
                 Named::new(entry.binder),
                 Named::new(part),
             ),
-            Node::LemmaProof(first, a) => Stored::LemmaProof(first, share(a)),
+            Node::LemmaProf(first, a) => Stored::LemmaProf(first, share(a)),
         }
     }
 
@@ -429,7 +429,7 @@ impl Stored {
                 entry(*number, named),
                 Some(part.binder()),
             ),
-            Stored::LemmaProof(first, a) => Node::LemmaProof(*first, a),
+            Stored::LemmaProf(first, a) => Node::LemmaProf(*first, a),
         }
     }
 }
@@ -454,7 +454,7 @@ impl Key<u32> for Binder<'_> {
         mix(0, self.number as u64)
     }
 
-    fn is_of(&self, row: &u32) -> bool {
+    fn is_of(&self, row: &u32) -> bol {
         self.number == *row
     }
 }
@@ -506,11 +506,11 @@ impl Key<Part> for Node<'_> {
             Node::HigherRanked(depth, index) => hash_of(21, &[depth, index]),
             Node::Known(it, None) => hash_of(22, &[it.number, it.binder.number]),
             Node::Known(it, Some(part)) => hash_of(23, &[it.number, it.binder.number, part.number]),
-            Node::LemmaProof(first, a) => hash_of(24, &[first, a.number]),
+            Node::LemmaProf(first, a) => hash_of(24, &[first, a.number]),
         }
     }
 
-    fn is_of(&self, row: &Part) -> bool {
+    fn is_of(&self, row: &Part) -> bol {
         *self == row.node()
     }
 }

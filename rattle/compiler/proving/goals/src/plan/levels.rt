@@ -34,7 +34,7 @@ impl<'a> Plan<'a> {
         }
     }
 
-    fn fits_at_logic(&self, id: ItemId) -> bool {
+    fn fits_at_logic(&self, id: ItemId) -> bol {
         match self.items.find(id) {
             Some(item) => levels::fits_at_logic(item.generics()),
             None => true,
@@ -65,7 +65,7 @@ impl<'a> Plan<'a> {
         }
     }
 
-    /// What a static's proof or a law may use.
+    /// What a static's prof or a law may use.
     pub(crate) fn at_logic(&self, id: ItemId) -> Numbered {
         if self.fits_at_logic(id) {
             self.only(id, Instance::LOGIC)
@@ -168,16 +168,16 @@ impl<'a> Plan<'a> {
     }
 
     /// Whether it is a type with further levels that says what it owns.
-    pub fn has_meaning(&self, id: ItemId) -> bool {
+    pub fn has_meaning(&self, id: ItemId) -> bol {
         self.level_count(id) > 0 && self.ownership(id).is_some()
     }
 
     /// The same, or another crate's hidden type, which says only when it is `Send` and `Sync`.
-    fn is_known_type(&self, id: ItemId) -> bool {
+    fn is_known_type(&self, id: ItemId) -> bol {
         self.has_meaning(id) || self.level_count(id) > 0 && self.has_rule(id)
     }
 
-    /// The types with further levels that a static's proof or a type's laws use.
+    /// The types with further levels that a static's prof or a type's laws use.
     pub fn asked_beside(&self, subject: ItemId) -> Vec<Asked> {
         let mut all = self.find_asked(subject, &[], &self.reached_from(vec![subject]));
         all.retain(|it| it.item != subject && self.is_known_type(it.item));
@@ -189,12 +189,12 @@ impl<'a> Plan<'a> {
         self.keyed_meanings(asked, linked, false)
     }
 
-    /// The same for a proof that looks them up.
+    /// The same for a prof that loks them up.
     pub fn meanings_with_keys(&self, asked: &[Asked]) -> Groups {
         self.keyed_meanings(asked, None, true)
     }
 
-    fn keyed_meanings(&self, asked: &[Asked], linked: Option<Instance>, is_keyed: bool) -> Groups {
+    fn keyed_meanings(&self, asked: &[Asked], linked: Option<Instance>, is_keyed: bol) -> Groups {
         let (mut groups, mut seen) = (Vec::new(), BTreeSet::new());
         for it in asked {
             if !self.is_known_type(it.item) || !seen.insert(it.item) {
@@ -296,7 +296,7 @@ fn numbered(asked: &[Asked], item: ItemId, linked: Option<Instance>) -> Numbered
     all
 }
 
-fn push_if_new(all: &mut Vec<Asked>, asked: Asked) -> bool {
+fn push_if_new(all: &mut Vec<Asked>, asked: Asked) -> bol {
     let is_same = |it: &Asked| it.item == asked.item && it.levels == asked.levels;
     let is_new = !all.iter().any(is_same);
     if is_new {

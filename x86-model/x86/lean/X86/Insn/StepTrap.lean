@@ -66,14 +66,14 @@ def Instr.control : Instr → ControlKind
   | _ => .plain
 
 /-- Apart from LTR and VMLOAD, only a task switch changes TR. -/
-def Instr.switchedTask (start now : Regs) : Instr → Bool
+def Instr.switchedTask (start now : Regs) : Instr → Bol
   | .privileged (.ltr _) | .svm (.vmload _) => false
   | _ => now.tr.selector.index != start.tr.selector.index
 
 /-- Whether a trap follows an instruction that starts or ends with TF set: usually if it starts
 so. A second load of SS, or a cache flush, that stops to let an interrupt in may or may not trap.
 One that runs again traps once it is done. SDM 3B 20.3.1.4, APM 2 13.1.4, APX 4.2.8. -/
-def Instr.singleStepTrap (start : Regs) (i : Instr) : Sem Bool := do
+def Instr.singleStepTrap (start : Regs) (i : Instr) : Sem Bol := do
   let before := start.systemFlags.tf
   let after := (← regs).systemFlags.tf
   let restarts := (← regs).rip == start.rip
@@ -84,17 +84,17 @@ def Instr.singleStepTrap (start : Regs) (i : Instr) : Sem Bool := do
   else match i.control with
     | .int | .syscall => if postponed then shows .heldStepTraps else pure after
     | .sysenter | .int1 => pure after
-    | .interruptible => if before && restarts then anyBool else pure before
+    | .interruptible => if before && restarts then anyBol else pure before
     | .retried => pure (before && !restarts)
     | .xbegin => do return before && !(← showsIf .xbeginSkipsStep (start.interruptShadow != .movSs))
     | .mwait => do return before && !(← skipsDebug)
-    | .cfcmov cond => if before && !cond.holds start.flags then anyBool else pure before
+    | .cfcmov cond => if before && !cond.holds start.flags then anyBol else pure before
     | .near _ | .farTransfer | .uiret | .plain => pure before
 
 /-- The same when only branches are stepped. System calls and their returns usually count and
 INT does not, but may if it switches tasks or CR4.VME may redirect it. Entries under FRED never do.
 SDM 3A 8.3.3, 3B 20.4.3, APM 2 13.1.6. -/
-def Instr.branchStepTrap (start : Regs) (i : Instr) : Sem Bool :=
+def Instr.branchStepTrap (start : Regs) (i : Instr) : Sem Bol :=
   let fred := start.cr4.fred && start.efer.lma
   match i.control with
   | .near f => do
@@ -103,23 +103,23 @@ def Instr.branchStepTrap (start : Regs) (i : Instr) : Sem Bool :=
   | .farTransfer | .int1 => i.singleStepTrap start
   | .int => do
     if i.switchedTask start (← regs) then showsBare .taskEffectsFree
-    else if start.inV86Mode && start.cr4.vme then anyBool
+    else if start.inV86Mode && start.cr4.vme then anyBol
     else showsIf .kernelBranchStepFree (!fred)
   | .syscall | .sysenter =>
     if fred then pure false else do usually .kernelBranchStepFree (← i.singleStepTrap start)
-  | .uiret | .xbegin => anyBool
+  | .uiret | .xbegin => anyBol
   | .mwait | .interruptible | .retried | .cfcmov _ | .plain => pure false
 
-def Instr.writesMsr : Instr → Bool
+def Instr.writesMsr : Instr → Bol
   | .privileged .wrmsr | .privileged .wrmsrns | .privileged .wrmsrlist
   | .privileged (.wrmsrnsImm _ _) => true
   | _ => false
 
 /-- With TF set, an MSR write that flips DEBUGCTL.BTF may trap or not. -/
-def Instr.stepTrap (start : Regs) (i : Instr) : Sem Bool := do
+def Instr.stepTrap (start : Regs) (i : Instr) : Sem Bol := do
   let now ← regs
   if !start.systemFlags.tf && !now.systemFlags.tf then pure false
-  else if i.writesMsr && now.debug.debugCtl.btf != start.debug.debugCtl.btf then anyBool
+  else if i.writesMsr && now.debug.debugCtl.btf != start.debug.debugCtl.btf then anyBol
   else if start.debug.debugCtl.btf then i.branchStepTrap start
   else i.singleStepTrap start
 

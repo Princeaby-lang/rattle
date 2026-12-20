@@ -17,13 +17,13 @@ AnTT's fixture gate re-checks them on the emitted library, `fixtures/surface/lib
 - `FieldInAType`: a helper whose TYPE names an earlier field of the record under construction and checks only because that field computes (the shape of the cubical library's `pushoutToSquare`).
 - `InALemma`: a lemma about a function whose helpers were rewritten, and a `with` in the lemma.
 - `AbsurdPlace`: a helper's call has a variable that the helper binds itself at a place that the parent matches on ONLY by an absurd pattern, while the recursion goes down on another argument (a bounded search has the shape: `any-elim zero p ()`, and `pick (inl e') = … any-elim m p e'`).
-  `a1`: the place is the last one. `a2`: another argument of the call differs from the clause's too. `a3`: an argument of the clause's own stands after the place.
-- `UnderAField`: a λ with a call, handed to a FIELD (a proof has the shape: `lemma f g .snd (λ x h y k c → … rec …)`). Agda leaves the record type's parameters out of a field's arguments, so the λ's type, which gives the types of the variables that the call is abstracted over, is read off the type of what the field is taken of.
+  `a1`: the place is the last one. `a2`: another argument of the call differs from the clause's to. `a3`: an argument of the clause's own stands after the place.
+- `UnderAField`: a λ with a call, handed to a FIELD (a prof has the shape: `lemma f g .snd (λ x h y k c → … rec …)`). Agda leaves the record type's parameters out of a field's arguments, so the λ's type, which gives the types of the variables that the call is abstracted over, is read off the type of what the field is taken of.
   `u1`, `u2`: the field of a lemma's result. `u3`: a field of a field, and of an argument of the helper.
   `u4`: the call is abstracted over a variable of the λ whose type mentions an earlier one.
   `u5`: the record's type mentions an earlier argument of the helper.
   `u6`: the helper matches first, so the calls are abstracted over what it binds from there on.
-  `u7` to `u10`: groups that come out whole without reading anything off, because the variable is itself an argument of the call and gets the type that the function declares for that argument. They are left as they were. What could be read off is poorer: a type with a parameter that Agda left out (`u7`, `u8`), a type that mentions a variable without a type, a type that brings one more variable into the call.
+  `u7` to `u10`: groups that come out whole without reading anything off, because the variable is itself an argument of the call and gets the type that the function declares for that argument. They are left as they were. What could be read off is porer: a type with a parameter that Agda left out (`u7`, `u8`), a type that mentions a variable without a type, a type that brings one more variable into the call.
 
 *Controls* (before `UnderAField` was added): with the substitution reversed, or its first two entries exchanged, where a helper's mentions are completed (`complete` in `pass_in`), AnTT refuses 76 and 28 of the library's then 176 declarations; the same two faults where a `with` is matched in its clause (`match_in_place`), 17 and 6.
 The last six are all equations that no longer hold.

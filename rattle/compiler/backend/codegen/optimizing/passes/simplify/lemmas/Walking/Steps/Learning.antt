@@ -45,14 +45,14 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes, differ
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, true≢false
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- the register of an operand of the scope
-pub Reg-in : (sc : ℕ → Bool) (o : Operand) (d : Reg)
+pub Reg-in : (sc : ℕ → Bol) (o : Operand) (d : Reg)
     → o ≡ Operand.Reg d
     → Has sc o
     → (x : ℕ) → d.id ≡ x
@@ -74,7 +74,7 @@ within_real o k e = true≢false (
       e)
 
 -- nothing learnt
-pub Taught-none : (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (P : Regs → Type 0)
+pub Taught-none : (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (P : Regs → Type 0)
     → ToldAt fs sc w
     → Taught fs sc w w P
 Taught-none fs sc w P told = record {
@@ -90,13 +90,13 @@ Taught-none fs sc w P told = record {
   clean = λ x a. (refl, refl, refl);
 }
 
-pub Narrowing-none : (fs : List Fact) (sc : ℕ → Bool) (w : Walk) (t : Test) (outcome : Bool)
+pub Narrowing-none : (fs : List Fact) (sc : ℕ → Bol) (w : Walk) (t : Test) (outcome : Bol)
     → ToldAt fs sc w
     → Narrowing fs sc w w t outcome
 Narrowing-none fs sc w t outcome told = Taught-none fs sc w (λ ρ. test ρ t ≡ outcome) told
 
 -- what holds where more is given
-pub Taught-by : (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (P Q : Regs → Type 0)
+pub Taught-by : (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (P Q : Regs → Type 0)
     → ((ρ : Regs) → Q ρ → P ρ)
     → Taught fs sc w w' P
     → Taught fs sc w w' Q
@@ -115,7 +115,7 @@ Taught-by fs sc w w' P Q h a = record {
 
 -- one register narrowed
 pub Taught-one :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (P : Regs → Type 0) (o : Operand) (k : Known)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (P : Regs → Type 0) (o : Operand) (k : Known)
     → Sized (out_of w)
     → ToldAt fs sc w
     → Has sc o
@@ -150,7 +150,7 @@ Taught-one fs sc w w' P o k sized told has narrows meets =
     }
 
 pub Narrowing-one :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (t : Test) (outcome : Bool) (o : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (t : Test) (outcome : Bol) (o : Operand)
     (k : Known)
     → Sized (out_of w)
     → ToldAt fs sc w
@@ -166,7 +166,7 @@ Narrowing-one fs sc w w' t outcome o k sized told has narrows meets =
 
 -- one lesson after another
 pub Narrowing-then :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (t : Test) (outcome : Bool)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (t : Test) (outcome : Bol)
     (a : Narrowing fs sc w w₁ t outcome)
     → (values_of w).nlog ≤ (values_of w₁).nlog
     → Narrowing (a.facts ++ fs) sc w₁ w₂ t outcome
@@ -239,7 +239,7 @@ Logged-then w w₁ w₂ a b = record {
 
 -- ---- a test at a width
 pub holding-true :
-    (c : Cond) (w : Width) (a b : Operand) (outcome : Bool) (holding : Cond) (ρ : Regs)
+    (c : Cond) (w : Width) (a b : Operand) (outcome : Bol) (holding : Cond) (ρ : Regs)
     → ((outcome ≡ true) × (holding ≡ c)) ⊎ ((outcome ≡ false) × (holding ≡ negated c))
     → test ρ (Int c w a b) ≡ outcome
     → compare holding
@@ -256,17 +256,17 @@ holding-true c w a b outcome holding ρ which e = elim which [
         (ap not (e ∙ p.0))
 ]
 
-pub Learns-none : (w : Walk) (t : Test) (outcome : Bool) → Learns w w t outcome
+pub Learns-none : (w : Walk) (t : Test) (outcome : Bol) → Learns w w t outcome
 Learns-none w t outcome = (Fixed-self w, refl, refl, refl, omega,
     λ fs sc told has. Narrowing-none fs sc w t outcome told, Logged-none w)
 
-abbrev pub Holding : Bool → Cond → Cond → Type 0
+abbrev pub Holding : Bol → Cond → Cond → Type 0
 Holding outcome holding c =
     ((outcome ≡ true) × (holding ≡ c)) ⊎ ((outcome ≡ false) × (holding ≡ negated c))
 
 -- the first operand, narrowed by what the second allows
 pub Learns-left_low :
-    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bool) (holding : Cond)
+    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bol) (holding : Cond)
     (a b k : Known)
     → WalkOk w
     → Narrows w w₁ l k
@@ -288,7 +288,7 @@ Learns-left_low w w₁ c wd l r outcome holding a b k ok narrows ka kb which giv
     Logged-Narrows w w₁ l k narrows)
 
 pub Learns-left :
-    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bool) (holding : Cond)
+    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bol) (holding : Cond)
     (a b bl k : Known)
     → WalkOk w
     → Narrows w w₁ l k
@@ -305,7 +305,7 @@ Learns-left w w₁ c wd l r outcome holding a b bl k ok narrows ka kb which fits
 
 -- the second operand, after the first: what is known of the two comes from before
 pub Learns-right_low :
-    (w w₁ w₂ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bool) (holding : Cond)
+    (w w₁ w₂ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bol) (holding : Cond)
     (a b k : Known)
     → WalkOk w₁
     → Learns w w₁ (Int c wd l r) outcome
@@ -336,7 +336,7 @@ Learns-right_low w w₁ w₂ c wd l r outcome holding a b k ok₁ learnt narrows
       Logged-then w w₁ w₂ learnt.6 (Logged-Narrows w₁ w₂ r k narrows))
 
 pub Learns-right :
-    (w w₁ w₂ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bool) (holding : Cond)
+    (w w₁ w₂ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bol) (holding : Cond)
     (a b al k : Known)
     → WalkOk w₁
     → Learns w w₁ (Int c wd l r) outcome
@@ -401,7 +401,7 @@ Follows-term w w' s sum p term whole back k ok parts word kt fits kw kb sound na
 
 -- what the condition that holds teaches is what the outcome of the test teaches
 pub Learns-holding :
-    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bool) (holding : Cond)
+    (w w₁ : Walk) (c : Cond) (wd : Width) (l r : Operand) (outcome : Bol) (holding : Cond)
     → Holding outcome holding c
     → Learns w w₁ (Int holding wd l r) true
     → Learns w w₁ (Int c wd l r) outcome
@@ -414,7 +414,7 @@ Learns-holding w w₁ c wd l r outcome holding which learnt = (learnt.0, learnt.
     learnt.6)
 
 -- ---- the outcome, kept in a row
-tested_real : (t : Test) (b : Bool) → ¬ (tested t b ≡ never)
+tested_real : (t : Test) (b : Bol) → ¬ (tested t b ≡ never)
 tested_real t b e = true≢false (
     ap
       (λ (f : Fact). elim f [
@@ -428,17 +428,17 @@ tested_real t b e = true≢false (
       ])
       e)
 
-differ_back : (f x y : Bool) → differ f x ≡ y → x ≡ differ f y
+differ_back : (f x y : Bol) → differ f x ≡ y → x ≡ differ f y
 differ_back false true y e = rw (sym e) refl
 differ_back false false y e = rw (sym e) refl
 differ_back true true y e = rw (sym e) refl
 differ_back true false y e = rw (sym e) refl
 
-pub Assumes-of : (w w₁ w₂ : Walk) (t : Test) (s : Simple) (outcome : Bool) (bit : ℕ)
+pub Assumes-of : (w w₁ w₂ : Walk) (t : Test) (s : Simple) (outcome : Bol) (bit : ℕ)
     → Learns w w₁ t outcome
     → Noted w₁ w₂ (Key.Outcome s.test) (Operand.Imm bit)
     → ((ρ : Regs) → reading ρ s ≡ test ρ t)
-    → ((sc : ℕ → Bool) → TestHas sc t → TestHas sc s.test)
+    → ((sc : ℕ → Bol) → TestHas sc t → TestHas sc s.test)
     → cond (eqb bit 0) false true ≡ differ s.flipped outcome
     → bit < 2 ^ 64
     → Assumes w w₂ t outcome

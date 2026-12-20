@@ -12,9 +12,9 @@ from RattleDenotation.Platform use Event, Exchange, SystemRequest, is_refusal, r
 from RattleGuarantees.Calls use is_named
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use any
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -25,34 +25,34 @@ from std.Path use ◌≡◌
 -- may make it. All threads share the table.
 
 mod _ (request : SystemRequest) where
-  abbrev pub is_among : List String → Bool
+  abbrev pub is_among : List String → Bol
   is_among = any λ (name : String). is_named name request.name
 
   abbrev pub argument : (index : ℕ) → ℕ
   argument index = get_or request.arguments index 0
 
   -- `signalfd4` has that name only if it is passed -1, and then it returns a new one.
-  abbrev pub is_like_openat : Bool
+  abbrev pub is_like_openat : Bol
   is_like_openat = is_among [ "open", "openat2", "creat", "dup", "socket", "accept", "accept4",
       "epoll_create", "epoll_create1", "eventfd", "eventfd2", "timerfd_create", "inotify_init",
       "inotify_init1", "memfd_create", "mq_open", "pidfd_open", "pidfd_getfd", "open_tree",
       "open_tree_attr", "fsopen", "fsmount", "fspick", "fcntl_dupfd", "fcntl_dupfd_cloexec",
       "signalfd4", "landlock_create_ruleset", "accept4_no_address" ]
 
-  abbrev pub returns_one : Bool
+  abbrev pub returns_one : Bol
   returns_one = is_named "openat" request.name || is_like_openat
 
-  abbrev pub fills_two : Bool
+  abbrev pub fills_two : Bol
   fills_two = is_among [ "pipe", "pipe2", "socketpair" ]
 
   -- It removes the number that it is passed, and then gives it. A copy onto itself does nothing.
-  abbrev pub replaces_one : Bool
+  abbrev pub replaces_one : Bol
   replaces_one = is_among [ "dup2", "dup3" ] && not (eqb (argument 0) (argument 1))
 
-  abbrev pub is_close_of : (descriptor : ℕ) → Bool
+  abbrev pub is_close_of : (descriptor : ℕ) → Bol
   is_close_of n = is_among [ "close" ] && eqb (argument 0) n
 
-  abbrev pub may_remove : (descriptor : ℕ) → Bool
+  abbrev pub may_remove : (descriptor : ℕ) → Bol
   may_remove n = is_close_of n || replaces_one && eqb (argument 1) n
 
 -- The descriptors in a buffer, which take four bytes each, lowest first.
@@ -80,7 +80,7 @@ mod _ (call : Exchange) where
 -- ---- The table
 
 abbrev pub Descriptors : Type 0
-Descriptors = ℕ → Bool
+Descriptors = ℕ → Bol
 
 pub data Progress : Type 0 where
   idle : Progress
@@ -91,7 +91,7 @@ pub record Table : Type 0 where
   pub live : Descriptors
   pub calls : (thread : ℕ) → Progress
 
-abbrev pub with_live : Table → (descriptor : ℕ) → Bool → Table
+abbrev pub with_live : Table → (descriptor : ℕ) → Bol → Table
 with_live now n it = record now { live = λ other. cond (eqb n other) it (now.live other) }
 
 abbrev pub with_call : Table → (thread : ℕ) → Progress → Table

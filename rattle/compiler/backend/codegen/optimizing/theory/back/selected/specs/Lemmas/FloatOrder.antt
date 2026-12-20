@@ -5,12 +5,12 @@
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌<◌
 from RattleIeee.Compare use below, eq, level, lt
 from RattleIeee.Float use Float, down, fin, inf, is_nan, nan, up
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, lt_of_Passes-ltb,
     true_of_Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt, ℕ_discrete
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -33,19 +33,19 @@ eq-true a b e = true_of_Passes (eqb a b) (rw e (Passes-eqb_self b))
 eq-false : (a b : ℕ) → ¬ (a ≡ b) → eqb a b ≡ false
 eq-false a b h = false_unless_Passes (eqb a b) λ q. h (eq_of_Passes-eqb a b q)
 
-beq_level : (s t : Bool) (b : ℕ) → level s b t b ≡ level t b s b
+beq_level : (s t : Bol) (b : ℕ) → level s b t b ≡ level t b s b
 beq_level true true b = refl
 beq_level true false b = refl
 beq_level false true b = refl
 beq_level false false b = refl
 
-level_comm : (s : Bool) (a : ℕ) (t : Bool) (b : ℕ) → level s a t b ≡ level t b s a
+level_comm : (s : Bol) (a : ℕ) (t : Bol) (b : ℕ) → level s a t b ≡ level t b s a
 level_comm s a t b = elim (ℕ_discrete a b) [
   | yes e ↦ rw e (beq_level s t b)
   | no e ↦ rw (eq-false a b e, eq-false b a λ q. e (sym q))
 ]
 
-and-false : (b : Bool) → (b && false) ≡ false
+and-false : (b : Bol) → (b && false) ≡ false
 and-false true = refl
 and-false false = refl
 
@@ -57,7 +57,7 @@ and_none a b z = elim (ℕ_discrete a 0) [
 ]
 
 total_below :
-    (s : Bool) (a : ℕ) (t : Bool) (b : ℕ) → (below s a t b || level s a t b) ≡ not (below t b s a)
+    (s : Bol) (a : ℕ) (t : Bol) (b : ℕ) → (below s a t b || level s a t b) ≡ not (below t b s a)
 total_below false a false b = elim (order3 a b) [
   | inl l ↦ rw (lt-true a b l, lt-false b a λ g. omega)
   | inr (inl e) ↦ rw (e, lt-false b b λ g. omega, eq-true b b refl)
@@ -127,16 +127,16 @@ nan-lt (fin s m x) (nan _ _ _) e = refl
 nan-lt (fin s m x) (inf t) e = absurd (true≢false (sym e))
 nan-lt (fin s m x) (fin t n d) e = absurd (true≢false (sym e))
 
-pub nan_swap : (a b : Bool) → (a || b) ≡ true → (b || a) ≡ true
+pub nan_swap : (a b : Bol) → (a || b) ≡ true → (b || a) ≡ true
 nan_swap true true e = refl
 nan_swap true false e = refl
 nan_swap false true e = refl
 nan_swap false false e = e
 
-pub or_left_false : (a b : Bool) → (a || b) ≡ false → a ≡ false
+pub or_left_false : (a b : Bol) → (a || b) ≡ false → a ≡ false
 or_left_false true b e = e
 or_left_false false b e = refl
 
-pub or_right_false : (a b : Bool) → (a || b) ≡ false → b ≡ false
+pub or_right_false : (a b : Bol) → (a || b) ≡ false → b ≡ false
 or_right_false true b e = absurd (true≢false e)
 or_right_false false b e = e

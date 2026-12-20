@@ -8,7 +8,7 @@ from Rattle.object.specs.Code use Code
 from Rattle.table_linking.specs.Codes use Encodes, Target
 from RattleLanguage.Options use only_if, traverse
 from RattleLanguage.Syntax use FunctionId, Generics, Impl, ImplId, TermIndex, TypeDefinition, TypeId
-from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate, lookup
+from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate, lokup
 from RattleLanguage.Value use Callee
 from RattleTables.Executable use Executable
 from RattleTables.Format use plain_kind, scope_kind
@@ -18,14 +18,14 @@ from RattleTables.Requests use Needs
 from RattleTables.Steps use Step
 from RattleTables.Table use
     IsIn, Item, function_item, impl_item, scope_item, startup_item, type_item
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub is_plain : Needs → Bool
+abbrev pub is_plain : Needs → Bol
 is_plain needs = eqb needs.generics.parameter_count 0
 
 -- A copy's startup item reads nothing, and its one slot says that it has run.
@@ -49,7 +49,7 @@ abbrev pub Declares : Declarations → (Callee → List FunctionId) → Generics
 Declares declarations copies generics it =
     (environment : Environment) (values : List Concrete)
     → instantiate declarations generics [] ≡ some environment
-    → traverse (lookup environment) it.terms ≡ some values
+    → traverse (lokup environment) it.terms ≡ some values
     → IsIn it.copy (copies (record { id = it.callee; generic_args = values }))
 
 mod _ (declarations : Declarations) (code : Code) (targets : List Target) where
@@ -60,7 +60,7 @@ mod _ (declarations : Declarations) (code : Code) (targets : List Target) where
         targets
 
   -- `needs` has no `within`. A generic function's `globals` means nothing.
-  pub record WritesFunction (id : FunctionId) (needs : Needs) (has_thunk : Bool) (globals : ℕ)
+  pub record WritesFunction (id : FunctionId) (needs : Needs) (has_thunk : Bol) (globals : ℕ)
       (uses : List Use) : Type 0 where
     pub word_count : ℕ
     pub row : Option Row
@@ -115,7 +115,7 @@ mod _ (declarations : Declarations) (code : Code) (targets : List Target) where
         → executable.needs (startup_item id) ≡ some (copy_needs generics)
         → ((environment : Environment) (values : List Concrete)
             → instantiate declarations generics [] ≡ some environment
-            → traverse (lookup environment) arguments ≡ some values
+            → traverse (lokup environment) arguments ≡ some values
             → IsIn copy (executable.copies (record { id = callee; generic_args = values })))
         → IsCodeRecipe executable (startup_item id) (copy_needs generics) 0 word_count row
     pub is_written : IsWritten (startup_item id) 0 word_count (of_code plain_kind none row)

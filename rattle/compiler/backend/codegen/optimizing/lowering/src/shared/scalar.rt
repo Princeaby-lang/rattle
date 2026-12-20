@@ -20,7 +20,7 @@ use machine::Width;
 use mid::{Addr, BinOp, Cond};
 use tables::{FLAGS, SCALAR, SIZE};
 
-/// Whether the table's type is a scalar that takes a word. An empty one has no room.
+/// Whether the table's type is a scalar that takes a word. An empty one has no rom.
 pub(super) fn is_scalar(out: &mut Builder, table: Word) -> Word
     requires { Has out.old table }
     ensures tells { TellsScalar out.old out.new table result }
@@ -65,32 +65,32 @@ pub(super) fn word_or_address(out: &mut Builder, flag: Word, start: Addr) -> Wor
     word(passed)
 }
 
-pub(super) fn store_if(out: &mut Builder, flag: Word, room: Addr, value: Word)
-    requires { Has out.old flag × HasAddress out.old room × Has out.old value × IsSound out.old }
-    ensures value { StoresIfSet out.old out.new flag room value }
+pub(super) fn store_if(out: &mut Builder, flag: Word, rom: Addr, value: Word)
+    requires { Has out.old flag × HasAddress out.old rom × Has out.old value × IsSound out.old }
+    ensures value { StoresIfSet out.old out.new flag rom value }
     ensures exists { Grows out.old out.new }
 {
     let done = out.skip_unless(is_true(flag));
-    out.store(Width::W64, room, value);
+    out.store(Width::W64, rom, value);
     out.bind(done);
 }
 
 /// Stores the words that have bytes below `size`.
-pub(super) fn store_words(out: &mut Builder, size: Word, room: Addr, words: &[Word])
+pub(super) fn store_words(out: &mut Builder, size: Word, rom: Addr, words: &[Word])
     requires {
         Has out.old size
-        × HasAddress out.old room
+        × HasAddress out.old rom
         × HasWords out.old words.now
         × IsSound out.old
         × (length words.now ≡ 7)
     }
-    ensures value { StoresWords out.old out.new size room words.now 7 }
+    ensures value { StoresWords out.old out.new size rom words.now 7 }
     ensures exists { Grows out.old out.new }
 {
     for index in 0..7 {
         let offset = 8 * index as u64;
         let has_word = out.flag(test(Cond::Ugt, Width::W64, size, number(offset)));
-        let place = address::advance(out, room, offset);
+        let place = address::advance(out, rom, offset);
         store_if(out, has_word, place, words[index]);
     }
 }

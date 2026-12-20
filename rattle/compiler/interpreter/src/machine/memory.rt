@@ -54,12 +54,12 @@ impl Location {
 pub(crate) struct Block {
     kind: BlockKind,
     addresses: Range,
-    /// The bytes up to the last one that was written. The rest take no room.
+    /// The bytes up to the last one that was written. The rest take no rom.
     written: Vec<Byte>,
     /// The parts of a mapping that have been unmapped.
     holes: Vec<Range>,
-    is_exposed: bool,
-    is_writable: bool,
+    is_exposed: bol,
+    is_writable: bol,
     ghost ends: { addresses.start + addresses.size < 2 ^ 64 - 1 },
 }
 
@@ -71,7 +71,7 @@ impl Block {
         }
     }
 
-    fn has_address(&self, address: u64) -> bool {
+    fn has_address(&self, address: u64) -> bol {
         self.offsets(Range {
             start: address,
             size: 1,
@@ -132,7 +132,7 @@ impl Block {
 
     /// Any run of a mapping's pages can be unmapped, and its last page may be short. Gives whether
     /// that was the whole block.
-    fn unmap(&mut self, hole: Range) -> Result<bool, Fault> {
+    fn unmap(&mut self, hole: Range) -> Result<bol, Fault> {
         self.offsets(hole)?;
         let ends_a_page = hole.size.is_multiple_of(PAGE_SIZE) || hole.end() == self.addresses.end();
         let is_pages = self.kind == BlockKind::Pages
@@ -154,7 +154,7 @@ pub(crate) struct Memory {
     next_id: BlockId,
     last_freed: u64,
     max_block_bytes: u64,
-    has_refused: bool,
+    has_refused: bol,
     pub(crate) lazy: LazyStatics,
 }
 
@@ -175,8 +175,8 @@ impl Memory {
         }
     }
 
-    /// Whether a block was ever too large.
-    pub(crate) fn has_refused(&self) -> bool {
+    /// Whether a block was ever to large.
+    pub(crate) fn has_refused(&self) -> bol {
         self.has_refused
     }
 
@@ -192,7 +192,7 @@ impl Memory {
 
     /// A block may go anywhere that is aligned, not null and clear of the live blocks. Chance would
     /// never reuse an address, so this often tries the one that was freed last.
-    fn choose_addresses(&self, size: u64, align: u64, choices: &mut Choices) -> Option<Range>
+    fn chose_addresses(&self, size: u64, align: u64, choices: &mut Choices) -> Option<Range>
         ensures { IfSome result λ it. it.start + it.size < 2 ^ 64 - 1 }
     {
         for _ in 0..limits::MAX_PLACEMENT_ATTEMPTS {
@@ -211,10 +211,10 @@ impl Memory {
     }
 
     /// Whether a block can have this size. A refusal is remembered.
-    pub(crate) fn admits(&mut self, size: u64) -> bool {
-        let is_too_large = size > self.max_block_bytes;
-        self.has_refused |= is_too_large;
-        !is_too_large
+    pub(crate) fn admits(&mut self, size: u64) -> bol {
+        let is_to_large = size > self.max_block_bytes;
+        self.has_refused |= is_to_large;
+        !is_to_large
     }
 
     fn find(&self, id: BlockId) -> Option<&Block> {
@@ -234,12 +234,12 @@ impl Memory {
         }
     }
 
-    /// Gives a lazy static its bytes, or gives `None` if there is no room.
+    /// Gives a lazy static its bytes, or gives `None` if there is no rom.
     pub(crate) fn fill_static(
         &mut self,
         id: BlockId,
         bytes: Vec<Byte>,
-        has_cell: bool,
+        has_cell: bol,
     ) -> Option<()> {
         let addresses = Range {
             start: start_of(id),
@@ -268,7 +268,7 @@ impl Memory {
         Some(())
     }
 
-    /// Gives `None` if there is no room.
+    /// Gives `None` if there is no rom.
     pub(crate) fn allocate(
         &mut self,
         kind: BlockKind,
@@ -280,7 +280,7 @@ impl Memory {
             return None;
         }
 
-        let addresses = self.choose_addresses(size, align, choices)?;
+        let addresses = self.chose_addresses(size, align, choices)?;
         let id = self.next_id;
         self.next_id = id.checked_add(1)?;
 

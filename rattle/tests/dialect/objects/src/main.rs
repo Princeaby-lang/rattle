@@ -87,7 +87,7 @@ impl Debug for Box<dyn Secret> {
     }
 }
 
-/// Proofs can't state this one's `dyn`, which doesn't matter while nothing uses it.
+/// Profs can't state this one's `dyn`, which doesn't matter while nothing uses it.
 trait Extension: Iterator {}
 
 fn main() {

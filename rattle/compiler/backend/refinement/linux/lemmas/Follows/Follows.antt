@@ -39,7 +39,7 @@ use X86User.Machine.Interface
 from X86User.Machine.Interface use OrError, U64
 from X86User.Machine.KernelProg use KernelExit, KernelReq, KernelReq-Ans, ThreadEnd, ask, exit, ret
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -49,8 +49,8 @@ from std.Path use ◌≡◌
 pub record Stay (setup : Setup) : Type 0 where
   pub local : Local setup
   pub pins : List Buffer
-  pub may_have_stored : Bool
-  pub is_returning : Bool  -- only in the step that leaves the kernel
+  pub may_have_stored : Bol
+  pub is_returning : Bol  -- only in the step that leaves the kernel
 
 -- Leaving the kernel drops the pins.
 abbrev pub at_return : {setup : Setup} → Stay setup → Stay setup
@@ -60,7 +60,7 @@ abbrev pub range_of : Buffer → Range
 range_of buffer = range (toNat buffer.start) buffer.size
 
 -- No other thread writes this byte: the task has it pinned, or it is read-only.
-abbrev pub is_steady : (setup : Setup) → Task (processor_of setup) → (address : ℕ) → Bool
+abbrev pub is_steady : (setup : Setup) → Task (processor_of setup) → (address : ℕ) → Bol
 is_steady setup task address =
     is_pinned task address
     || setup.loading.is_loaded address && not (setup.loading.is_writable address)
@@ -79,13 +79,13 @@ stored start bytes old address =
     cond (in_range (range (toNat start) (length bytes)) address)
       (some (get_or (numbers bytes) (address - toNat start) 0)) (old address)
 
-abbrev pub is_storing : {processor : Processor} → Task processor → Bool
+abbrev pub is_storing : {processor : Processor} → Task processor → Bol
 is_storing (in_kernel _ _ (copying _ _)) = true
 is_storing (in_kernel _ _ abandoned) = true
 is_storing (in_kernel _ _ withdrawn) = true
 is_storing _ = false
 
-pub data StoresIn {processor : Processor} : Task processor → (area : ℕ → Bool) → Type 0 where
+pub data StoresIn {processor : Processor} : Task processor → (area : ℕ → Bol) → Type 0 where
   any_buffer :
       {task : Task processor} → is_storing task ≡ true → StoresIn task (is_being_filled task)
   lent_stack : {registers : processor.Registers} {it : Transfer} {sent : List (List ℕ)}
@@ -97,7 +97,7 @@ abbrev pub MayStore : {setup : Setup} → Stay setup → Buffer → Type 0
 MayStore stay buffer =
     (is_storing stay.local.task ≡ true)
     ⊎ ((stay.may_have_stored ≡ false)
-        × (area : ℕ → Bool) × StoresIn stay.local.task area
+        × (area : ℕ → Bol) × StoresIn stay.local.task area
         × ((address : ℕ) → in_range (range_of buffer) address ≡ true → area address ≡ true))
 
 abbrev pub asked_by : {processor : Processor} → Task processor → Option SystemRequest
@@ -107,7 +107,7 @@ asked_by _ = none
 -- A thread can be held up by one of MIR's calls only once it has made the request.
 abbrev pub IsPending : {processor : Processor}
     → Task processor
-    → (is_over : State → Bool) (asked : Request)
+    → (is_over : State → Bol) (asked : Request)
       (admit : Request-Reply asked → State → Option State)
     → Type 0
 IsPending task is_over (Request.syscall call args _) _ =
@@ -127,14 +127,14 @@ abbrev pub newborn : {setup : Setup} → ThreadId → UserRegs → Local setup
 newborn id registers = record {
   id = id;
   task = ready (registers_of registers);
-  mood = calm;
+  mod = calm;
   reserved = none;
   duty = clear;
   is_drained = false;
   seen = no_patch;
 }
 
-abbrev pub is_farewell : LinuxEvent → Bool
+abbrev pub is_farewell : LinuxEvent → Bol
 is_farewell (Interface.notice _ (Notice.answered _ _)) = false
 is_farewell (Interface.notice _ (Notice.sigprocmask _ _)) = false
 is_farewell event = is_ordinary event && not (asks_for_thread event)
@@ -241,12 +241,12 @@ mod _ {setup : Setup} (slot : ℕ) where
       Stay setup
       → (asked : KernelReq interface State) → (KernelReq-Ans asked → Stay setup → Type 0)
       → Type 0
-  Asks stay (KernelReq.choose choice) Next =
+  Asks stay (KernelReq.chose choice) Next =
       (it : interface.Answer choice) → interface.allows choice it ≡ true → Next it stay
   Asks stay (KernelReq.getModify f) Next =
       Always stay λ now. Then stay now (f now.kernel) now.events (Next now.kernel)
   Asks stay (KernelReq.scanNonzero f) Next =
-      Always stay λ now. (used : ℕ → Bool) → Then stay now (f used now.kernel) now.events (Next tt)
+      Always stay λ now. (used : ℕ → Bol) → Then stay now (f used now.kernel) now.events (Next tt)
   Asks stay (KernelReq.pinRead buffer) Next =
       Guards setup stay.local.task buffer
       × Always stay λ now.
@@ -265,7 +265,7 @@ mod _ {setup : Setup} (slot : ℕ) where
           → Then stay now now.kernel now.events (Next (found, now.kernel)))
   Asks stay (KernelReq.pin buffer) Next =
       Guards setup stay.local.task buffer × Next tt (record stay { pins = buffer ∷ stay.pins })
-  Asks stay (KernelReq.pinLoose buffer) Next =
+  Asks stay (KernelReq.pinLose buffer) Next =
       Guards setup stay.local.task buffer
       × Always stay λ now.
         (bytes : List Byte)

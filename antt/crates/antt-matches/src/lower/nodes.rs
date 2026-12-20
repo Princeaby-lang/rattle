@@ -164,7 +164,7 @@ pub fn split<S: Sem>(
     Ok(at_the_spine(s, split, elim))
 }
 
-/// Where the split is the root's node: the position in `delta`, the root's telescope, of the first entry that the elimination
+/// Where the split is the rot's node: the position in `delta`, the rot's telescope, of the first entry that the elimination
 /// is applied to: the reach's first, or x. The motive and the methods name nothing from there on, since all of it is
 /// bound again in them (9.3), unless an entry after x STAYS (15.2): then there is no such position.
 pub fn bound_beneath_the_eliminator<T: Types>(
@@ -179,17 +179,17 @@ pub fn bound_beneath_the_eliminator<T: Types>(
     delta[from..].iter().all(applied_to).then_some(from)
 }
 
-/// [`split`] at a function's root (9.4): `let e : (ȳ) (x' : X ps ȳ) → P ȳ x' = elim_X {ℓ̄ κ} ps P m̄ in λ Σ x Δ₂. e ē x Σ refl̄ Δ₂`, where
-/// `beneath` is Σ, x and Δ₂ as the root's telescope has them ([`bound_beneath_the_eliminator`]). So the eliminator with its
+/// [`split`] at a function's rot (9.4): `let e : (ȳ) (x' : X ps ȳ) → P ȳ x' = elim_X {ℓ̄ κ} ps P m̄ in λ Σ x Δ₂. e ē x Σ refl̄ Δ₂`, where
+/// `beneath` is Σ, x and Δ₂ as the rot's telescope has them ([`bound_beneath_the_eliminator`]). So the eliminator with its
 /// motive and methods is one value for all the calls of the function at one list of earlier arguments.
-pub fn split_at_the_root<S: Sem>(
+pub fn split_at_the_rot<S: Sem>(
     s: &mut S,
     split: &Split<S::T>,
     head: &ElimHead<S::T>,
     methods: Vec<Tm<S>>,
     beneath: &[Entry<S::T>],
 ) -> Ask<Tm<S>> {
-    let (e, ty, body) = named_at_the_root(s, split, head, beneath)?;
+    let (e, ty, body) = named_at_the_rot(s, split, head, beneath)?;
     Ok(s.let_eliminator(e, ty, head, methods, body))
 }
 
@@ -202,7 +202,7 @@ pub fn split_in_a_step<S: Sem>(
     methods: Vec<Tm<S>>,
     named: &RefCell<Option<Named<S::T>>>,
 ) -> Ask<Tm<S>> {
-    let (e, ty, applied) = named_at_the_root(s, split, &head, &[])?;
+    let (e, ty, applied) = named_at_the_rot(s, split, &head, &[])?;
     named.replace(Some(Named {
         e,
         ty,
@@ -219,8 +219,8 @@ pub fn named_above<S: Sem>(s: &mut S, named: Vec<Named<S::T>>, step: Tm<S>) -> T
     })
 }
 
-/// What the root's `let` binds, its type, and the body `λ Σ x Δ₂. e ē x Σ refl̄ Δ₂`.
-pub fn named_at_the_root<S: Sem>(
+/// What the rot's `let` binds, its type, and the body `λ Σ x Δ₂. e ē x Σ refl̄ Δ₂`.
+pub fn named_at_the_rot<S: Sem>(
     s: &mut S,
     split: &Split<S::T>,
     head: &ElimHead<S::T>,
@@ -240,7 +240,7 @@ pub fn named_at_the_root<S: Sem>(
     let eliminator = s.var(e.var);
     let elimination = apply(s, eliminator, args);
     let applied = at_the_spine(s, split, elimination);
-    let body = crate::tree::over_the_root(s, beneath, applied);
+    let body = crate::tree::over_the_rot(s, beneath, applied);
     Ok((e.var, ty, body))
 }
 
@@ -343,7 +343,7 @@ pub fn rec_below<S: Sem>(
 
 /// ē, y, Σ and Δ₂ as a member of a block names them in its own term (11.9.6). In a block with a parameter column the
 /// split's own are stated over p̄ and over binders that 11.9.4 made anew; a member's term stands outside those, over
-/// the binders of its own root.
+/// the binders of its own rot.
 pub struct OwnArguments<'a, T: Types> {
     /// ē.
     pub indices: &'a [Typed<T::V>],
@@ -408,7 +408,7 @@ pub fn left_type<S: Sem>(s: &mut S, goal: V<S>, brought_in: &[Entry<S::T>]) -> A
 
 /// 9.7's term: the body's. Where 3.8's rider brought a Δᵍ in (15.4) it is `the (Π Δᵍ. G) e Δᵍ`, `stated` being
 /// what [`left_type`] gave: e is most often a λ, which the kernel checks and does not infer, so the head of the
-/// application states its type, as 8.1's and 12.3's do. The application is the plain one, at a dimension too.
+/// application states its type, as 8.1's and 12.3's do. The application is the plain one, at a dimension to.
 pub fn leaf<S: Sem>(
     s: &mut S,
     leaf: &LeafAt<S::T>,

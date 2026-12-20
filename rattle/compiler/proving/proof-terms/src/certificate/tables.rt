@@ -30,12 +30,12 @@ pub(crate) struct TypeRow<'a> {
     pointed: Vec<PointedLifetime>,
     /// The row is for this field of that type, which is another crate's struct.
     pub(crate) private_field: Option<u32>,
-    pub(crate) is_copied: bool,
-    pub(crate) is_opened: bool,
-    pub(crate) has_facts: bool,
+    pub(crate) is_copied: bol,
+    pub(crate) is_opened: bol,
+    pub(crate) has_facts: bol,
     /// Its facts go as far as these structs. Each is a way through fields, with the last field first.
     pub(crate) opened_inside: Vec<Vec<u32>>,
-    pub(crate) is_lengthened: bool,
+    pub(crate) is_lengthened: bol,
     pub(crate) pinning: Pinning,
     /// The positions of the `&mut`s that it goes behind, in a variable of this type.
     pub(crate) entered: Vec<Expr<'a>>,
@@ -68,15 +68,15 @@ pub(crate) struct Tables<'a> {
     pub(crate) lent_objects: Vec<u32>,
     pub(crate) held_fields: Vec<HeldFields<'a>>,
     /// Whether a lifetime that those have only by a bound gets a position (`fixed_lifetimes.rt`).
-    pub(crate) has_further_positions: bool,
+    pub(crate) has_further_positions: bol,
     /// The slots of the ones that do.
     pub(super) fixed_slots: Vec<usize>,
     /// A literal needs a word of 64 bits.
-    pub(crate) has_wide_words: bool,
+    pub(crate) has_wide_words: bol,
     /// Whether the laws of types may cite `scene`.
-    pub(crate) has_plain_scene: bool,
+    pub(crate) has_plain_scene: bol,
     /// Those of values, which goals read.
-    pub(crate) leaves_out_facts: bool,
+    pub(crate) leaves_out_facts: bol,
     pub(crate) repeated: Repeated<'a>,
     pub(crate) facts_recalled: Vec<FactsRecalled<'a>>,
 }
@@ -98,7 +98,7 @@ impl<'a> Tables<'a> {
         }
     }
 
-    pub(crate) fn set_leaves_out_facts(&mut self, leaves_out: bool) {
+    pub(crate) fn set_leaves_out_facts(&mut self, leaves_out: bol) {
         self.leaves_out_facts = leaves_out;
     }
 }
@@ -302,7 +302,7 @@ impl<'a> Builder<'a> {
         mut outside_witnesses: Relabeling<'_, 'a>,
     ) -> Type<'a> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter((ty, false)));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter((ty, is_in_witness)) => {
                     let (head, mut lifetimes, mut parts) = (ty.named, Vec::new(), Vec::new());
@@ -384,16 +384,16 @@ impl<'a> Builder<'a> {
         self.row(ty).number
     }
 
-    /// The first is `bool`'s.
+    /// The first is `bol`'s.
     pub(crate) fn row(&mut self, ty: &Type<'a>) -> &mut TypeRow<'a> {
-        if self.tables.types.is_empty() && ty.head != Head::Scalar(Scalar::Bool) {
-            let first = self.scalar_type(Scalar::Bool);
+        if self.tables.types.is_empty() && ty.head != Head::Scalar(Scalar::Bol) {
+            let first = self.scalar_type(Scalar::Bol);
             self.row_for(&first, false);
         }
         self.row_for(ty, false)
     }
 
-    pub(crate) fn row_for(&mut self, ty: &Type<'a>, is_pinned: bool) -> &mut TypeRow<'a> {
+    pub(crate) fn row_for(&mut self, ty: &Type<'a>, is_pinned: bol) -> &mut TypeRow<'a> {
         let general = self.generalized(ty, 0);
         let (name, pointed) = (self.type_name(&general), self.pointed_lifetimes(ty));
         let found = self.tables.types.iter().position(|row| {
@@ -510,20 +510,20 @@ impl<'a> Builder<'a> {
     }
 
     /// Of the local that a path to the place starts from.
-    pub(crate) fn root_type(&mut self, place: Place<'a>) -> Type<'a> {
+    pub(crate) fn rot_type(&mut self, place: Place<'a>) -> Type<'a> {
         if let Some(element) = &self.element_above(place)
             && let Some(reference) = &element.reference
         {
             return reference.clone();
         }
-        self.binding(self.function.places().root(place)).ty
+        self.binding(self.function.places().rot(place)).ty
     }
 
     /// Notes each `&mut` that the place is behind, and gives its type by its variable's positions.
     pub(crate) fn note_entered(&mut self, place: Place<'a>) -> Type<'a> {
         let (climb, element) = self.climb_to_element(place);
-        let root = self.root_type(place);
-        let mut whole = self.row(&root).general.clone();
+        let rot = self.rot_type(place);
+        let mut whole = self.row(&rot).general.clone();
         if let Some(element) = &element {
             whole = self.generalized(&element.borrowed.target, 1);
         }
@@ -533,8 +533,8 @@ impl<'a> Builder<'a> {
                 && let Some(borrowed) = self.as_unique(link.parent, &whole)
             {
                 let position = self.position_of(borrowed.lifetime);
-                if !self.row(&root).entered.contains(&position) {
-                    self.row(&root).entered.push(position);
+                if !self.row(&rot).entered.contains(&position) {
+                    self.row(&rot).entered.push(position);
                 }
             }
             whole = self.part_type(&whole, *link);
@@ -575,7 +575,7 @@ impl<'a> Builder<'a> {
             }
         }
         for place in &self.function.flagged() {
-            uses.push(x.call("a_flag", &[self.local(self.function.places().root(*place))]));
+            uses.push(x.call("a_flag", &[self.local(self.function.places().rot(*place))]));
         }
         uses.extend_from_slice(&[x.library("an_address"), x.library("an_address")]);
         let tag = self.tag_type();

@@ -26,7 +26,7 @@ impl<'h> El<'_, 'h> {
         known.then(|| self.variable(cx, x, self.tree[x].at).ok())?
     }
 
-    fn end(&mut self, one: bool) -> Out {
+    fn end(&mut self, one: bol) -> Out {
         let (node, val) = if one {
             (Node::One, Val::ONE)
         } else {
@@ -39,7 +39,7 @@ impl<'h> El<'_, 'h> {
     }
 
     /// Of a variable that a host has given as a dimension: it is read as nothing else.
-    pub fn built_as_a_dimension(&self, e: TmId) -> bool {
+    pub fn built_as_a_dimension(&self, e: TmId) -> bol {
         self.tree.marks(e).has(Marks::DIMENSION)
     }
 
@@ -81,7 +81,7 @@ impl<'h> El<'_, 'h> {
     }
 
     /// The head form is a blank under arguments, projections and eliminators alone.
-    pub fn headed_by_a_blank(&mut self, head: Val) -> bool {
+    pub fn headed_by_a_blank(&mut self, head: Val) -> bol {
         let on = self.m.principal_of(head);
         self.m.kind_of(on) == Some(Kind::Blank)
     }
@@ -94,7 +94,7 @@ impl<'h> El<'_, 'h> {
         self.formula(cx, phi, at)
     }
 
-    fn connected(&mut self, and: bool, a: Out, b: Out) -> Out {
+    fn connected(&mut self, and: bol, a: Out, b: Out) -> Out {
         let (tm, val) = match and {
             true => (Node::And(a.tm, b.tm), self.m.cof_and(a.val, b.val)),
             false => (Node::Or(a.tm, b.tm), self.m.cof_or(a.val, b.val)),

@@ -67,7 +67,7 @@ pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use nat_abs-mul-nat_abs-eq
   pub from mathlib.Algebra.Group.Int.Even.Int use Even-coe_nat, Even-iff, Even-mul, Even-pow
   pub from mathlib.Base.Int.Int use nat_abs, sign
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       dvd_iff_emod-eq-zero, emod-lt_of_pos, emod_nonneg, mul-add-emod_self_left
   pub from mathlib.Data.Int.Init.Int use induction_on
 
@@ -92,7 +92,7 @@ mod Nat where
 pub mod Odd where
   pub from mathlib.Algebra.Ring.Parity.Odd use fold, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Ring.Parity use Odd
 
   pub mod Odd where
@@ -102,38 +102,38 @@ mod Root where
 
 pub mod Int where
   pub mod Odd where
-    pub iff : {n : ℤ} → Root.Odd n ↔ n % # 2 ≡ 𝟙
+    pub iff : {n : ℤ} → Rot.Odd n ↔ n % # 2 ≡ 𝟙
     iff {n} =
-        (λ h. obtain (Root.Odd.unfold h) λ m e.
+        (λ h. obtain (Rot.Odd.unfold h) λ m e.
             let d = Linear.ediv-emod n (# 2) in
             let a = emod_nonneg n {b = # 2} λ z. omega (z, int_arith) in
             let b = emod-lt_of_pos n {b = # 2} (omega int_arith) in
             first_of
               (omega (e, d, a, b, nat_arith, int_arith), grind (e, d, a, b, nat_arith, int_arith)),
-          λ h. Root.Odd.fold (
+          λ h. Rot.Odd.fold (
             ∣ (n / # 2,
               let d = Linear.ediv-emod n (# 2) in
                 first_of
                   (omega (h, d, nat_arith, int_arith), grind (h, d, nat_arith, int_arith))) ∣₁))
 
-  pub not-Odd_iff : {n : ℤ} → ¬ Root.Odd n ↔ n % # 2 ≡ # 0
+  pub not-Odd_iff : {n : ℤ} → ¬ Rot.Odd n ↔ n % # 2 ≡ # 0
   not-Odd_iff = Iff.trans (Iff.not Int.Odd.iff) (grind int_arith)
 
-  pub not-Odd-zero : ¬ Root.Odd (ℤ# 0)
+  pub not-Odd-zero : ¬ Rot.Odd (ℤ# 0)
   not-Odd-zero = grind (nat_arith, int_arith, Grind.eq-false-eq, eq-false_of_decide, Grind.not-not,
       Grind.iff_eq, Classical.by_contradiction, Int.Odd.iff)
 
-  pub not-Odd_iff_Even : {n : ℤ} → ¬ Root.Odd n ↔ Even n
+  pub not-Odd_iff_Even : {n : ℤ} → ¬ Rot.Odd n ↔ Even n
   not-Odd_iff_Even {n} = dec_iff (
       by_cases_on (enc_iff (Even-iff {n = n}) & enc_iff (Int.Odd.iff {n = n})) (reify atomₛ)
         (omega only int_arith))
 
-  pub not-Even_iff_Odd : {n : ℤ} → ¬ Even n ↔ Root.Odd n
+  pub not-Even_iff_Odd : {n : ℤ} → ¬ Even n ↔ Rot.Odd n
   not-Even_iff_Odd =
       (λ a. Classical.by_contradiction λ b. a (not-Odd_iff_Even.0 b), λ o e. not-Odd_iff_Even.1 e o)
 
-  pub Even-or-Odd : (n : ℤ) → Even n ∨₁ Root.Odd n
-  Even-or-Odd n = by_em (Root.Odd n) or_inr λ nh. or_inl (not-Odd_iff_Even.0 nh)
+  pub Even-or-Odd : (n : ℤ) → Even n ∨₁ Rot.Odd n
+  Even-or-Odd n = by_em (Rot.Odd n) or_inr λ nh. or_inl (not-Odd_iff_Even.0 nh)
 
   pub even_or_odd' : (n : ℤ) → ∃ λ (k : ℤ). n ≡ # 2 * k ∨₁ n ≡ # 2 * k + 𝟙
   unfolding Evenᵖ Oddᵖ
@@ -144,7 +144,7 @@ pub mod Int where
 
   pub Even-xor-Odd : (n : ℤ) → Xor (Evenᵖ n) (Oddᵖ n)
   Even-xor-Odd n = Xor.fold (
-      by_em (Root.Odd n) (λ h. or_inr (h, not-Even_iff_Odd.1 h))
+      by_em (Rot.Odd n) (λ h. or_inr (h, not-Even_iff_Odd.1 h))
         λ o. or_inl (not-Odd_iff_Even.0 o, o))
 
   pub even_xor_odd' : (n : ℤ) → ∃ λ (k : ℤ). Xor (n ≡ᵖ # 2 * k) (n ≡ᵖ # 2 * k + 𝟙)
@@ -155,7 +155,7 @@ pub mod Int where
             or_inl (let e : n ≡ # 2 * k = omega (hk, nat_arith, int_arith) in in_eq e,
               λ e.
                 let f : n ≡ # 2 * k + # 1 = out_eq e in omega (hk, f, nat_arith, int_arith)))) ∣₁)
-        λ h. obtain (Root.Odd.unfold h) λ k hk. ∣ (k,
+        λ h. obtain (Rot.Odd.unfold h) λ k hk. ∣ (k,
           Xor.fold (
             or_inr (let e : n ≡ # 2 * k + # 1 = omega (hk, nat_arith, int_arith) in in_eq e,
               λ e. let f : n ≡ # 2 * k = out_eq e in omega (hk, f, nat_arith, int_arith)))) ∣₁
@@ -163,7 +163,7 @@ pub mod Int where
   instance abbrev pub decidable_pred_odd : DecidablePred (Oddᵖ {α = ℤ})
   decidable_pred_odd x = decidable_of_iff (¬ᵖ Evenᵖ x) (iff_by (eqv (not-Even_iff_Odd {n = x})))
 
-  pub Even-add' : {m n : ℤ} → Even (m + n) ↔ (Root.Odd m ↔ Root.Odd n)
+  pub Even-add' : {m n : ℤ} → Even (m + n) ↔ (Rot.Odd m ↔ Rot.Odd n)
   Even-add' {m} {n} =
       (λ x. out_iff (
           (out_iff (
@@ -183,9 +183,9 @@ pub mod Int where
             (enc_iff x))
 
   pub not-Even-two-mul-add-one : (n : ℤ) → ¬ Even (# 2 * n + 𝟙)
-  not-Even-two-mul-add-one n e = not-Odd_iff.1 (Even-iff.0 e) (Root.Odd.fold (∣ (n, refl) ∣₁))
+  not-Even-two-mul-add-one n e = not-Odd_iff.1 (Even-iff.0 e) (Rot.Odd.fold (∣ (n, refl) ∣₁))
 
-  pub Even-sub' : {m n : ℤ} → Even (m - n) ↔ (Root.Odd m ↔ Root.Odd n)
+  pub Even-sub' : {m n : ℤ} → Even (m - n) ↔ (Rot.Odd m ↔ Rot.Odd n)
   Even-sub' {m} {n} =
       let e1 = Linear.ediv-emod m (# 2) in
       let e2 = Linear.ediv-emod n (# 2) in
@@ -207,18 +207,18 @@ pub mod Int where
                 omega (int_arith, e1, e2, e3, p1, p2, p3, q1, q2, q3, a, b))
 
   pub mod Odd where
-    pub mul : {m n : ℤ} → Root.Odd (m * n) ↔ Root.Odd m × Root.Odd n
+    pub mul : {m n : ℤ} → Rot.Odd (m * n) ↔ Rot.Odd m × Rot.Odd n
     mul = Iff.trans (Iff.symm not-Even_iff_Odd) (
         Iff.trans (Iff.not Even-mul) (Iff.trans not-or (Iff.and not-Even_iff_Odd not-Even_iff_Odd)))
 
-    mod _ {m n : ℤ} (h : Root.Odd (m * n)) where
-      pub of_mul_left : Root.Odd m
+    mod _ {m n : ℤ} (h : Rot.Odd (m * n)) where
+      pub of_mul_left : Rot.Odd m
       of_mul_left = grind (nat_arith, int_arith, mul)
 
-      pub of_mul_right : Root.Odd n
+      pub of_mul_right : Rot.Odd n
       of_mul_right = grind (nat_arith, int_arith, mul)
 
-    pub pow : {m : ℤ} {n : ℕ} → Root.Odd (m ^ n) ↔ Root.Odd m ∨₁ n ≡ 0
+    pub pow : {m : ℤ} {n : ℕ} → Rot.Odd (m ^ n) ↔ Rot.Odd m ∨₁ n ≡ 0
     pow {n} =
         (λ h.
             by_em (n ≡ 0) or_inr
@@ -227,12 +227,12 @@ pub mod Int where
             not-Even_iff_Odd.0
               λ e. let (∨_em, nn) = Even-pow.0 e in or_elim d (not-Odd_iff_Even.1 ∨_em) nn)
 
-    pub pow' : {m : ℤ} {n : ℕ} (h : n ≢ 0) → Root.Odd (m ^ n) ↔ Root.Odd m
+    pub pow' : {m : ℤ} {n : ℕ} (h : n ≢ 0) → Rot.Odd (m ^ n) ↔ Rot.Odd m
     pow' h =
         Iff.trans (Iff.symm not-Even_iff_Odd) (
           Iff.trans (Iff.not Even-pow) (Iff.trans (λ a b. a (b, h), λ a b. a b.0) not-Even_iff_Odd))
 
-    pub add : {m n : ℤ} → Root.Odd (m + n) ↔ (Root.Odd m ↔ Even n)
+    pub add : {m n : ℤ} → Rot.Odd (m + n) ↔ (Rot.Odd m ↔ Even n)
     add {m} {n} =
         (λ x. out_iff (
             (out_iff (
@@ -247,7 +247,7 @@ pub mod Int where
                   (reify atomₛ) (omega only int_arith))).1
               (enc_iff x))
 
-    pub add' : {m n : ℤ} → Root.Odd (m + n) ↔ (Root.Odd n ↔ Even m)
+    pub add' : {m n : ℤ} → Rot.Odd (m + n) ↔ (Rot.Odd n ↔ Even m)
     add' {m} {n} =
         (λ x. out_iff (
             (out_iff (
@@ -262,11 +262,11 @@ pub mod Int where
                   (reify atomₛ) (omega only int_arith))).1
               (enc_iff x))
 
-  pub ne_of_Odd-add : {m n : ℤ} (h : Root.Odd (m + n)) → m ≢ n
+  pub ne_of_Odd-add : {m n : ℤ} (h : Rot.Odd (m + n)) → m ≢ n
   ne_of_Odd-add {n} h e = not-Odd_iff.1 (Even-iff.0 (Even.fold (∣ (n, ap (◌+ n) e) ∣₁))) h
 
   pub mod Odd where
-    pub sub : {m n : ℤ} → Root.Odd (m - n) ↔ (Root.Odd m ↔ Even n)
+    pub sub : {m n : ℤ} → Rot.Odd (m - n) ↔ (Rot.Odd m ↔ Even n)
     sub {m} {n} =
         let e1 = Linear.ediv-emod m (# 2) in
         let e2 = Linear.ediv-emod n (# 2) in
@@ -287,7 +287,7 @@ pub mod Int where
                   let b : n % # 2 ≢ # 0 = λ c. a (h.1 c) in
                   omega (int_arith, e1, e2, e3, p1, p2, p3, q1, q2, q3, a, b))
 
-    pub sub' : {m n : ℤ} → Root.Odd (m - n) ↔ (Root.Odd n ↔ Even m)
+    pub sub' : {m n : ℤ} → Rot.Odd (m - n) ↔ (Rot.Odd n ↔ Even m)
     sub' {m} {n} =
         let e1 = Linear.ediv-emod m (# 2) in
         let e2 = Linear.ediv-emod n (# 2) in
@@ -319,7 +319,7 @@ pub mod Int where
         (by_em (n % # 2 ≡ # 0) or_inl λ h. or_inr (omega (nat_arith, int_arith))))
 
   pub mod Odd where
-    pub coe_nat : (n : ℕ) → Root.Odd (↑ℤ n) ↔ Root.Odd n
+    pub coe_nat : (n : ℕ) → Rot.Odd (↑ℤ n) ↔ Rot.Odd n
     coe_nat n = Iff.trans (Iff.symm not-Even_iff_Odd) (
         Iff.trans (Iff.not (Even-coe_nat n))
           (λ a. Classical.by_contradiction λ b. a (Nat.not-Odd_iff_Even.0 b),
@@ -330,7 +330,7 @@ pub mod Int where
       let h : (nat_abs n % 2 ≡ 0) ↔ (n % # 2 ≡ # 0) = omega (nat_arith, int_arith) in
       Iff.trans Nat.Even.iff (Iff.trans h (Iff.symm Even-iff))
 
-  pub nat_abs-Odd : {n : ℤ} → Root.Odd (nat_abs n) ↔ Root.Odd n
+  pub nat_abs-Odd : {n : ℤ} → Rot.Odd (nat_abs n) ↔ Rot.Odd n
   nat_abs-Odd = Iff.trans Nat.Odd.iff (
       Iff.trans (omega int_arith) (
         Iff.trans (Iff.symm (Iff.not Even-iff))
@@ -348,7 +348,7 @@ pub mod Odd where
 
 pub mod Int where
   pub four-dvd-add-or-sub_of_Odd :
-      {a b : ℤ} (ha : Root.Odd a) (hb : Root.Odd b) → # 4 ∣ a + b ∨₁ # 4 ∣ a - b
+      {a b : ℤ} (ha : Rot.Odd a) (hb : Rot.Odd b) → # 4 ∣ a + b ∨₁ # 4 ∣ a - b
   four-dvd-add-or-sub_of_Odd {a} {b} ha hb =
       by_em ((a + b) % # 4 ≡ # 0) (λ h. or_inl (dvd_iff_emod-eq-zero.1 h))
         λ h. or_inr (dvd_iff_emod-eq-zero.1
@@ -357,19 +357,19 @@ pub mod Int where
   pub two-dvd-mul-add-one : (k : ℤ) → # 2 ∣ k * (k + 𝟙)
   two-dvd-mul-add-one k = grind (Even-mul-succ_self, Even.iff_two-dvd)
 
-  pub two-mul-ediv-two-add-one_of_Odd : {n : ℤ} → Root.Odd n → # 2 * (n / # 2) + 𝟙 ≡ n
+  pub two-mul-ediv-two-add-one_of_Odd : {n : ℤ} → Rot.Odd n → # 2 * (n / # 2) + 𝟙 ≡ n
   two-mul-ediv-two-add-one_of_Odd {n} h =
       grind (Int.Odd.iff.0 h, Linear.ediv-emod n (# 2), int_arith)
 
-  pub ediv-two-mul-two-add-one_of_Odd : {n : ℤ} → Root.Odd n → n / # 2 * # 2 + 𝟙 ≡ n
+  pub ediv-two-mul-two-add-one_of_Odd : {n : ℤ} → Rot.Odd n → n / # 2 * # 2 + 𝟙 ≡ n
   ediv-two-mul-two-add-one_of_Odd {n} h =
       grind (Int.Odd.iff.0 h, Linear.ediv-emod n (# 2), int_arith)
 
-  pub add-one-ediv-two-mul-two_of_Odd : {n : ℤ} → Root.Odd n → 𝟙 + n / # 2 * # 2 ≡ n
+  pub add-one-ediv-two-mul-two_of_Odd : {n : ℤ} → Rot.Odd n → 𝟙 + n / # 2 * # 2 ≡ n
   add-one-ediv-two-mul-two_of_Odd {n} h =
       grind (Int.Odd.iff.0 h, Linear.ediv-emod n (# 2), int_arith)
 
-  pub two-mul-ediv-two_of_Odd : {n : ℤ} (h : Root.Odd n) → # 2 * (n / # 2) ≡ n - 𝟙
+  pub two-mul-ediv-two_of_Odd : {n : ℤ} (h : Rot.Odd n) → # 2 * (n / # 2) ≡ n - 𝟙
   two-mul-ediv-two_of_Odd {n} h = grind (Int.Odd.iff.0 h, Linear.ediv-emod n (# 2), int_arith)
 
   pub Even-sign_iff : {z : ℤ} → Even (sign z) ↔ z ≡ # 0
@@ -382,7 +382,7 @@ pub mod Int where
               λ k. rw (ite-eq_right k) (λ e. omega int_arith, λ e. omega int_arith))))
 
   pub mod Odd where
-    pub sign_iff : {z : ℤ} → Root.Odd (sign z) ↔ z ≢ # 0
+    pub sign_iff : {z : ℤ} → Rot.Odd (sign z) ↔ z ≢ # 0
     sign_iff {z} = Iff.trans iff (rw (Grind.Int-sign-eq z) (grind int_arith))
 
   pub IsSquare-nat_cast_iff : {n : ℕ} → IsSquare (↑ℤ n) ↔ IsSquare n
@@ -418,15 +418,15 @@ pub mod Int where
               mul-add-emod_self_left (# 2) k (# 1))
             (omega (nat_arith, int_arith))
 
-  pub sq-emod-four-eq-one_of_Odd : {x : ℤ} (hx : Root.Odd x) → x ^ₙ 2 % # 4 ≡ 𝟙
+  pub sq-emod-four-eq-one_of_Odd : {x : ℤ} (hx : Rot.Odd x) → x ^ₙ 2 % # 4 ≡ 𝟙
   sq-emod-four-eq-one_of_Odd hx = grind (nat_arith, int_arith, sq-emod-four, Int.Odd.iff,
       Grind.iff_eq, Linear.diseq_unsat, Linear.eq_def_struct, Linear.eq_diseq_subst,
       Linear.ediv-emod, Linear.eq_of_core, Linear.diseq_of_core, Linear.norm-eq,
       Linear.eq-eq-subst', Classical.by_contradiction)
 
-  pub eight-dvd-sq-sub-one_of_Odd : {k : ℤ} (hk : Root.Odd k) → # 8 ∣ k ^ₙ 2 - 𝟙
+  pub eight-dvd-sq-sub-one_of_Odd : {k : ℤ} (hk : Rot.Odd k) → # 8 ∣ k ^ₙ 2 - 𝟙
   unfolding ◌∣ᵖ◌
-  eight-dvd-sq-sub-one_of_Odd hk = obtain (Root.Odd.unfold hk) λ m hm.
+  eight-dvd-sq-sub-one_of_Odd hk = obtain (Rot.Odd.unfold hk) λ m hm.
       obtain (dec (two-dvd-mul-add-one m)) λ c hc.
         let r : (# 2 * m + 𝟙) ^ₙ 2 - # 1 ≡ # 4 * (m * (m + # 1)) = by_ring (reify terms) tt in
         let r2 : # 4 * (# 2 * c) ≡ # 8 * c = by_ring (reify terms) tt in

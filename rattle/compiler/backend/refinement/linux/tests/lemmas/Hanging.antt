@@ -21,14 +21,14 @@ use X86.Base.Lts
 from X86.Isa use x86Isa
 from X86.Machine.Fair use Memory-ordered
 from X86.Machine.Memory use processor
-from X86.Proofs.Basics use and_left, and_right
+from X86.Profs.Basics use and_left, and_right
 from X86.Std.List use drop
 from X86User.Abi.Elf use File
 from X86User.Linux.Kernel use linux
 from X86User.Machine.Properties use Closed-blocked, Reachable, Run, Run-Fair
 from X86User.Machine.UserConfig use UserConfig
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -49,7 +49,7 @@ any_call _ _ = true
 abbrev reader : File
 reader = elf_with [ 0x48, 0x89, 0xe6, 0xb2, 2, 0x0f, 0x05, 0xb8, 231, 0, 0, 0, 0x0f, 0x05 ]
 
-abbrev is_none : {A : Type 0} → Option A → Bool
+abbrev is_none : {A : Type 0} → Option A → Bol
 is_none none = true
 is_none _ = false
 
@@ -57,7 +57,7 @@ when_none : {A : Type 0} (it : Option A) → is_none it ≡ true → it ≡ none
 when_none none _ = refl
 when_none (some _) never = absurd (false≢true never)
 
-abbrev runs_for : (steps : ℕ) → Process → Bool
+abbrev runs_for : (steps : ℕ) → Process → Bol
 runs_for zero _ = true
 runs_for (suc steps) now = is_none now.status && runs_for steps (later now 1)
 
@@ -91,7 +91,7 @@ record Rests (first : Machine) : Type 0 where
   has_no_stores : (slot : ℕ) → Memory-ordered (last_of first).mem (processor slot) ≡ []
 
 does_rest : WhenLoaded (loaded reader) Rests
-unfolding x86_user-specs-Proofs-Unfold-all proceed Memory-ordered
+unfolding x86_user-specs-Profs-Unfold-all proceed Memory-ordered
 does_rest = record {
   runs = refl;
   stays = refl;
@@ -102,11 +102,11 @@ abbrev Waits : HangingCalls → Machine → Type 0
 Waits may_hang first = (slot : ℕ) → IsBlocked may_hang slot (last_of first)
 
 waits_if_any_may : WhenLoaded (loaded reader) (Waits any_call)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 waits_if_any_may = elim [ zero ↦ refl | suc _ ↦ refl ]
 
 waits_if_writes_return : WhenLoaded (loaded reader) (Waits (other_calls (assuming "write")))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 waits_if_writes_return = elim [ zero ↦ refl | suc _ ↦ refl ]
 
 -- So where `read` returns, waiting forever isn't fair.
@@ -114,7 +114,7 @@ is_owed_a_reply :
     WhenLoaded
       (loaded reader)
       λ first. ¬ (IsBlocked (other_calls (assuming "read")) main_thread (last_of first))
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 is_owed_a_reply = false≢true
 
 abbrev run : (may_hang : HangingCalls) (first : Machine)
@@ -240,7 +240,7 @@ naming_it_says_nothing _ arguments hangs runs = record {
   is_explained = runs.is_explained;
   has_cause = runs.has_cause;
   ends = λ assumed same grants.
-      let names_read : Option Assumptions → Bool = elim [
+      let names_read : Option Assumptions → Bol = elim [
         | some it ↦ it.returns "read" arguments
         | none ↦ false
       ] in

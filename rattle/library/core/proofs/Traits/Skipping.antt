@@ -11,7 +11,7 @@ from Rattle.core.contracts {𝓁} use
     ops-range-Range-Value as Range, ops-range-RangeFrom-Value as RangeFrom,
     ops-range-RangeInclusive-Value as RangeInclusive
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Traits.Skipping.Laws use
+from Rattle.core.crate.profs.Traits.Skipping.Laws use
     counts_mut, counts_through, lasts_through, skips_later, skips_nothing, skips_spent,
     passes_range, passes_through, skips_back_mut, skips_behind, skips_copies, skips_front_mut,
     skips_past, skips_same
@@ -25,7 +25,7 @@ from Rattle.core.specs.Lemmas.Traits.Skipping use
     skips_back, skips_front, skips_in
 from RattleOwnership.References use RefValue
 from native.List use drop_of_length-le, take_of_length-le
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use append-nil
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -38,7 +38,7 @@ iter-iterator-Iterator-last-returns-in_err-last g known =
 
 -- ---- Ranges
 
-mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T → Type 0) where
+mod _ {T : Type 0} (is_before : T → T → Bol → Type 0) (step : T → T → Type 0) where
   abbrev up : Steps {𝓁} (Range T) T
   up = Lifted λ before it after. CountsUp is_before step before.start before.end it after.start after.end
 
@@ -62,7 +62,7 @@ mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T →
       → Passes up it count (record { start = last; end = it.end })
   passes_up laws it =
       passes_range up laws it.end (λ a. record { start = a; end = it.end })
-        (λ a _ has_room _ moves. (a, record { lower = (has_room, refl, moves, refl) })) it.start
+        (λ a _ has_rom _ moves. (a, record { lower = (has_rom, refl, moves, refl) })) it.start
 
   lasts_up : {precedes : T → T → Type 0} {jump : T → T → ℕ → T → Type 0}
       → IsStepwise is_before step jump
@@ -71,8 +71,8 @@ mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T →
       → StepsOnce (is_before it.start it.end) (precedes it.end) found
       → IsLast up it found
   lasts_up _ _ it none is_empty = has_no_last up it it (record { lower = (is_empty, refl, refl) })
-  lasts_up laws row it (some last) (has_room, back) =
-      let (count, jumps, is_inside, moves) = row.undoes it.end it.start last has_room back in
+  lasts_up laws row it (some last) (has_rom, back) =
+      let (count, jumps, is_inside, moves) = row.undoes it.end it.start last has_rom back in
       let done : Range T = record { start = it.end; end = it.end } in
       is_last up it count (record { start = last; end = it.end }) last done done (passes_up laws it count last jumps)
         (record { lower = (is_inside, refl, moves, refl) }) (record { lower = (row.is_strict it.end, refl, refl) })
@@ -84,7 +84,7 @@ mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T →
       → Passes down it count (record { start = it.start; end = last })
   passes_down laws it =
       passes_range down laws it.start (λ a. record { start = it.start; end = a })
-        (λ _ b has_room _ moves. (b, record { lower = (has_room, moves, refl, refl) })) it.end
+        (λ _ b has_rom _ moves. (b, record { lower = (has_rom, moves, refl, refl) })) it.end
 
 pub iter-step-impl-Iterator-for-Range-T-nth-returns-then-passed-index :
     needs.iter-step-impl-Iterator-for-Range-T-nth-returns-then-passed-index-goal

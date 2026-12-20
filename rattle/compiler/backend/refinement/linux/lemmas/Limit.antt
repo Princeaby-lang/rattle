@@ -13,8 +13,8 @@ from RattleBehavior.Behavior use
     Behavior, Explanation, HangingCalls, IsSafe, MayReach, Shows, Source, StartsIn, Status,
     as_loaded, is_deadlocked, next_operation
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Behavior use last_step, steps_to
-from RattleBehavior.Proofs.Statics use same_steps
+from RattleBehavior.Profs.Behavior use last_step, steps_to
+from RattleBehavior.Profs.Statics use same_steps
 from RattleDenotation.Operations use Builtin, abort, system_call
 from RattleDenotation.Platform use Event, SystemRequest, requested
 from RattleDenotation.Program use Program
@@ -27,17 +27,17 @@ from RattleLinuxInputs.Inputs use Inputs, linux_loader
 from RattleMachine.Machine use
     State, StepBy, Steps, aborted, awaken, calls_platform, exhausts, faulted, halted, halts,
     is_asleep, misuses_platform, moves, running, schedules, trace_of, wakes_up
-from RattleMachine.Proofs.Progress use progress
-from RattleMachine.Thread use Thread, at_node, chooses
+from RattleMachine.Profs.Progress use progress
+from RattleMachine.Thread use Thread, at_node, choses
 from RattleMachine.World use Sleeper, World
 from RattleTrees.Node use op
 from X86User.Abi.Elf use File
 from X86User.Abi.Sysno use Sysno
 from X86User.Linux.Execve.Loaded use Launch, loadable
 from X86User.Machine.Interface use U64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ∥∥₁_map, ◌⊎◌
@@ -56,7 +56,7 @@ pub is_limited {κ μ} : {program : Program} {main : FunctionId} {claim : Inputs
     → (file : File) (launch : Launch) → loadable file launch ≡ true
     → (locals_size : ℕ) (config : RuntimeConfig) {Allowed : Builtin → Type 0}
     → (claim (inputs_of launch)).limit ≡ some Allowed
-    → (may : Builtin → Bool) → ((operation : Builtin) → Allowed operation → may operation ≡ true)
+    → (may : Builtin → Bol) → ((operation : Builtin) → Allowed operation → may operation ≡ true)
     → IsLimited (launched launch locals_size (source_of config program main)) λ it. may it ≡ true
 is_limited {program} {main} is_correct file launch loads locals_size config has_limit may passes =
     let given = config_at launch locals_size config in
@@ -84,7 +84,7 @@ shows_no_fault : {state : State} {status : Status} {shown : List Event}
 shows_no_fault (is_deadlocked {state = halted _ _} never) = absurd never
 shows_no_fault _ = tt
 
-none_left : {A : Type 0} (test : A → Bool) (items : List A) → any test (without test items) ≡ false
+none_left : {A : Type 0} (test : A → Bol) (items : List A) → any test (without test items) ≡ false
 none_left _ [] = refl
 none_left test (_ ∷ rest) = grind_qf (none_left test rest)
 
@@ -167,7 +167,7 @@ mod _ {source : Source} {Allowed : Builtin → Type 0} (limited : IsLimited sour
       absurd (cc only never)
   by_its_step _ _ _ (exhausts (at_node (op (inl (system_call _ _)) _) _) never) _ =
       absurd (cc only never)
-  by_its_step _ _ _ (moves (chooses _ _ _ _)) _ = tt
+  by_its_step _ _ _ (moves (choses _ _ _ _)) _ = tt
   by_its_step _ _ _ _ _ = tt
 
   when_awake : (threads : List Thread) (world : World) (me : ℕ) (thread : Thread)
@@ -186,7 +186,7 @@ mod _ {source : Source} {Allowed : Builtin → Type 0} (limited : IsLimited sour
   at_any_time : (threads : List Thread) (world : World) (me : ℕ) (thread : Thread)
       → IsReached (running threads world)
       → get_elem? threads me ≡ some thread
-      → (sleeps : Bool) → is_asleep world me ≡ sleeps
+      → (sleeps : Bol) → is_asleep world me ≡ sleeps
       → NextMayDo thread
   at_any_time threads world me thread reached found false awake =
       when_awake threads world me thread reached found awake

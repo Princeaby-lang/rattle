@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `array/cloning.rt`, and of the loop that it calls.
+-- The profs of `array/cloning.rt`, and of the lop that it calls.
 from RattleGenerated.Prelude use ThisTarget
 mod Cloning {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Array.Iter {𝓁} use all_filled
+from Rattle.core.crate.profs.Sequences.Array.Iter {𝓁} use all_filled
 from Rattle.core.specs.Lemmas.Traits.Clone use append-clones
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, take_next, written_next
 from Rattle.core.specs.Lemmas.Unsafe.Holes use contents_filled
@@ -27,17 +27,17 @@ same_slots : {T : Type 0} {slots others : List (Option T)} (is_clone : Relation 
     → HoldClones is_clone items slots
 same_slots _ _ same (made, is_filled, are_clones) = (made, same ∙ is_filled, are_clones)
 
-pub slice-slots-put_clones-loop-index-init : needs.slice-slots-put_clones-loop-index-init-goal
-slice-slots-put_clones-loop-index-init _ known = (omega, [], grind, grind)
+pub slice-slots-put_clones-lop-index-init : needs.slice-slots-put_clones-lop-index-init-goal
+slice-slots-put_clones-lop-index-init _ known = (omega, [], grind, grind)
 
-pub slice-slots-put_clones-loop-index-preserved :
-    needs.slice-slots-put_clones-loop-index-preserved-goal
-slice-slots-put_clones-loop-index-preserved g known =
-    let slots = known.loop-index.slots in
-    let index = known.loop-index.index in
+pub slice-slots-put_clones-lop-index-preserved :
+    needs.slice-slots-put_clones-lop-index-preserved-goal
+slice-slots-put_clones-lop-index-preserved g known =
+    let slots = known.lop-index.slots in
+    let index = known.lop-index.index in
     let items = known.args.items.now in
     let clone = known.clone.result in
-    let (_, made, is_filled, are_clones) = known.loop-index.invariant in
+    let (_, made, is_filled, are_clones) = known.lop-index.invariant in
     let inside = at_bound slots index known.element-slots.is in
     (omega, made ++ [ clone ],
       ap (λ n. take n (set slots index known.borrow-put.new)) known.index.is
@@ -51,11 +51,11 @@ slice-slots-put_clones-loop-index-preserved g known =
 
 pub slice-slots-put_clones-returns : needs.slice-slots-put_clones-returns-goal
 slice-slots-put_clones-returns g known =
-    let index = known.loop-index.index in
-    let (_, made, is_filled, are_clones) = known.loop-index.invariant in
+    let index = known.lop-index.index in
+    let (_, made, is_filled, are_clones) = known.lop-index.invariant in
     (made,
       known.end-slots
-        ∙ sym (take_of_length-le known.loop-index.slots {i = index} omega)
+        ∙ sym (take_of_length-le known.lop-index.slots {i = index} omega)
         ∙ is_filled,
       subst (λ front. AreClones g.T-Clone.is_clone front made)
         (take_of_length-le known.args.items.now {i = index} omega) are_clones)

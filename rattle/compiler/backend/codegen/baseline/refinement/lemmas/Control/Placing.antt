@@ -57,7 +57,7 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Laws use holds_field, holds_of_de
 from Rattle.x64_refinement.specs.Lemmas.Places.Loads use mirs_are_clear
 from Rattle.x64_refinement.specs.Lemmas.Places.Locating use
     LacksLayout, bind_cases, by_option, gives-bind, layout_cases, overflow_aborts, overflow_action,
-    place_cases, root_lacks_layout, root_ty
+    place_cases, rot_lacks_layout, rot_ty
 from Rattle.x64_refinement.specs.Lemmas.Places.Projections use base_of, run_advance
 from Rattle.x64_refinement.specs.Lemmas.Places.Sources use
     found_source, run_find_fixed, source_start
@@ -72,26 +72,26 @@ from Rattle.x64_refinement.specs.Lemmas.Transfers use below_has_base, operand_by
 from Rattle.x64_refinement.specs.Lemmas.Values use holds_moves, value_size
 from RattleDenotation.Context use Action, concrete, gives
 from RattleDenotation.Denotation use
-    Flow, and_then, choose_nans, finish_with, normally, returning, run_action
+    Flow, and_then, chose_nans, finish_with, normally, returning, run_action
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, needed_align, store_action, update
 from RattleDenotation.Intrinsics use intrinsic_action
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use State
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Body, FunctionRef, Intrinsic, Local, Operand, Place, Rvalue, Statement, Ty, local_types, ◌⨾◌
 from RattleLanguage.Types use Concrete, array_of
 from RattleLanguage.Value use Value, Values, aggregate, from_values, to_values
 from RattleMachine.Thread use Computation
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -353,9 +353,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         λ shape is_shape.
           along
             (bind_assoc _ _ rest
-              ∙ bind_assoc (choose_nans (changed local)) _ then
-              ∙ ap (λ k. choose_nans (changed local) >>= k) (fun_ext stores)
-              ∙ ap (λ it. choose_nans it >>= λ nans. storing nans >>= after) is_value)
+              ∙ bind_assoc (chose_nans (changed local)) _ then
+              ∙ ap (λ k. chose_nans (changed local) >>= k) (fun_ext stores)
+              ∙ ap (λ it. chose_nans it >>= λ nans. storing nans >>= after) is_value)
             (run_replace at aim scope locals from to h.shared s value guess pointer is_readable
               builds is_positive after
               (λ later t now. continues changed later t (
@@ -475,7 +475,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         finish_with (the_context this) (local_types this.plan.f) locals local value >>= rest in
       let Goes : Option Action → Type 0 = λ action. At aim (run_action action >>= next) h from s in
       let if_fault : Goes none = along (fault-bind next) at_fault in
-      let overflows : LacksLayout (the_context this) locals (root_ty place) → Goes overflow_action =
+      let overflows : LacksLayout (the_context this) locals (rot_ty place) → Goes overflow_action =
         λ lacks.
           run_without_layout at aim _ h from s ready code.middle Rsi place true code.first
             (inl refl) lacks (already (inl (overflow_aborts next this.site.callers))) in
@@ -485,7 +485,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           λ found locates.
             layout_cases Goes if_fault (the_context this) found.1 _
               (λ has_none. overflows (
-                root_lacks_layout (the_context this) this.host.is_linked.is_for_x86 locals place
+                rot_lacks_layout (the_context this) this.host.is_linked.is_for_x86 locals place
                   found locates has_none))
               λ layout has_layout.
                 run_place at aim _ h from s ready code.middle Rsi place true found code.first

@@ -23,7 +23,7 @@ from Rattle.x64_refinement.specs.Lemmas.Copies use
     HasBase, IsClearOfCalls, OnlyWrites, run_sized_copy, same_effective
 from Rattle.x64_refinement.specs.Lemmas.Invariant use Kept, Scope, kept, local_place
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    place_has_room, place_is_own, run_load_word, written_is_housed
+    place_has_rom, place_is_own, run_load_word, written_is_housed
 from Rattle.x64_refinement.specs.Lemmas.Places.Arrangement use fields_do_not_overlap
 from Rattle.x64_refinement.specs.Lemmas.Places.Constructs use
     AreFields, are_fields, still_points, stored_or_same
@@ -43,7 +43,7 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
     holds_moves, size_of_layout, value_size, word_bytes-stored
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use traverse
@@ -51,9 +51,9 @@ from RattleLanguage.Syntax use Local, Operand, constant, copy
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, aggregate, has_nan, to_values
 from RattleMachine.Thread use Computation
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -201,7 +201,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       let frame = now.ready.frame in
       let a = (local_place scope local).start + i in
       let is_in : in_range (local_place scope local) a ≡ true = grind_qf only (inside,
-        (place_has_room frame local value (frame.has_values local value is_read).can_hold
+        (place_has_rom frame local value (frame.has_values local value is_read).can_hold
           (is_housed local refl)).0) in
       own_is_kept site rsp now a
         (place_is_own frame local a is_in, site.avoids_locals local value a is_read is_in)
@@ -289,7 +289,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         (λ local is_local.
           let is_set = sym (ap (Expressions.read (the_context this) locals) is_local) ∙ is_read in
           omega only
-            ((place_has_room frame local value (frame.has_values local value is_set).can_hold
+            ((place_has_rom frame local value (frame.has_values local value is_set).can_hold
                 (written_is_housed code local is_local)).0,
               part_avoids site rsp offset size fits (local_place scope local).start
                 (end_of (local_place scope local))
@@ -307,7 +307,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       (is_typed : IsWellTyped (the_declarations this) (aggregate ty variant (to_values values)))
       (has_layout : HasLayout (the_declarations this) ty) (shape : ShapeId)
       (describes : this.Describes shape ty)
-      (has_room : type_size (the_declarations this) ty ≤ site.size) (guess : ℕ → ℕ) where
+      (has_rom : type_size (the_declarations this) ty ≤ site.size) (guess : ℕ → ℕ) where
     record HasFields (count : ℕ) (bytes : ℕ → ℕ) : Type 0 where
       pub each : (index : ℕ) (value : Value) (a : ℕ × Concrete)
           → index < count
@@ -329,7 +329,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
             is_typed index value is_value in
         let same : own ≡ a.1 = cc only (sym is_found ∙ is_field) in
         (has_size ∙ ap (type_size (the_declarations this)) same,
-          omega only (has_room,
+          omega only (has_rom,
             (field_has_layout (the_declarations this) this.host.is_linked.is_for_x86 ty a.1 variant
               index a.0 has_layout is_field).1))
 
@@ -459,7 +459,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
     run_tag (some number) count _ to s code has_tag is_tag now fields rest =
         let has_size = ap (λ (it : Range). it.size) is_tag in
         let has_start = ap (λ (it : Range). it.start) is_tag in
-        let fits : end_of tag ≤ site.size = omega only (has_room,
+        let fits : end_of tag ≤ site.size = omega only (has_rom,
           tag_is_inside (the_declarations this) this.host.is_linked.is_for_x86 ty has_layout) in
         let aimed = set_register Rsi site.start s in
         run_load_start at site rsp has_word Rsi s code.first now (

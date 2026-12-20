@@ -13,7 +13,7 @@ use types::{Head, Ty, UnknownKind};
 impl Checker<'_> {
     /// A `*const _` may point to an array or to its element. A `&_` doesn't wait for an expected type,
     /// as it can only coerce to a slice or a `dyn`.
-    pub(super) fn cast_has_to_wait(&mut self, from: Ty, to: Ty, expected: Option<Ty>) -> bool
+    pub(super) fn cast_has_to_wait(&mut self, from: Ty, to: Ty, expected: Option<Ty>) -> bol
         requires { HasTy self.old.cx from × HasTy self.old.cx to × HasAnyTy self.old.cx expected }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -31,13 +31,13 @@ impl Checker<'_> {
         }
     }
 
-    fn refers_to_array(&self, ty: Ty) -> bool
+    fn refers_to_array(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         matches!(self.cx.as_reference(ty), Some((_, it)) if self.cx.head(it) == Head::Array)
     }
 
-    fn is_open(&self, ty: Ty) -> bool
+    fn is_open(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx.unknown_kind(ty) == Some(UnknownKind::Any)
@@ -62,7 +62,7 @@ impl Checker<'_> {
     }
 
     /// Returns whether any was settled.
-    fn settle_ready_casts(&mut self) -> bool
+    fn settle_ready_casts(&mut self) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let waiting = std::mem::take(&mut self.late_casts);
@@ -75,7 +75,7 @@ impl Checker<'_> {
     }
 
     /// By now nothing else will decide a `&_`, so the operand does.
-    fn settle_cast(&mut self, node: Expr) -> bool
+    fn settle_cast(&mut self, node: Expr) -> bol
         requires { HasExpr self.old.cx node }
         ensures { Grows self.old.cx self.new.cx }
     {

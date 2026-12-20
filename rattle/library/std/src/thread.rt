@@ -7,7 +7,7 @@
 //! its parent may wait for, and joining it counts as taking that lock. Only partial code joins any other.
 //!
 //! A stack size is in bytes, and 0 means the default. All of it is for calls, since the thread locals
-//! and the runtime's own room come on top.
+//! and the runtime's own rom come on top.
 
 mod builder;
 mod current;
@@ -36,8 +36,8 @@ use orphans::{Claim, Claims, Held, Left, claims, reap};
 
 pub use os::thread_local;
 
-/// It is always `false`, even in a panic hook. A panic runs no destructor.
-pub fn panicking() -> bool {
+/// It is always `false`, even in a panic hok. A panic runs no destructor.
+pub fn panicking() -> bol {
     false
 }
 
@@ -252,7 +252,7 @@ pub fn spawn_detached_with_stack<F: FnOnce() + Send + 'static>(stack_size: usize
     if unsafe { intrinsics::spawn(run_detached::<F>, job, stack_size as u64) } {
         return;
     }
-    make_room();
+    make_rom();
     if !unsafe { intrinsics::spawn(run_detached::<F>, job, stack_size as u64) } {
         intrinsics::heap_overflow();
     }
@@ -275,7 +275,7 @@ pub fn spawn_endless<F: FnOnce() + Send + 'static>(work: F)
     if unsafe { intrinsics::spawn(run_detached::<F>, job, 0) } {
         return;
     }
-    make_room();
+    make_rom();
     if !unsafe { intrinsics::spawn(run_detached::<F>, job, 0) } {
         intrinsics::heap_overflow();
     }
@@ -288,12 +288,12 @@ pub(crate) fn note_spawn() {
     HAS_SPAWNED.store(1, Ordering::Relaxed);
 }
 
-/// The default heap keeps freed large blocks mapped, and a stack may need their room.
-pub(crate) fn make_room() {
+/// The default heap keeps freed large blocks mapped, and a stack may need their rom.
+pub(crate) fn make_rom() {
     heap::release_kept();
 }
 
-pub(crate) fn has_spawned() -> bool {
+pub(crate) fn has_spawned() -> bol {
     HAS_SPAWNED.load(Ordering::Relaxed) != 0
 }
 
@@ -471,7 +471,7 @@ where
     if unsafe { intrinsics::spawn(run::<T, F, U>, job, stack_size as u64) } {
         return Ok(child);
     }
-    make_room();
+    make_rom();
     if unsafe { intrinsics::spawn(run::<T, F, U>, job, stack_size as u64) } {
         return Ok(child);
     }
@@ -499,7 +499,7 @@ unsafe fn run<T, F: FnOnce() -> T, U: Drop + 'static>(job: *mut Job<T, F, U>)
         Left::Nothing => {
             unsafe { thread_local::destroy_all() };
 
-            // The flag may be freed as soon as it is set, but waking reads no memory.
+            // The flag may be freed as son as it is set, but waking reads no memory.
             unsafe { intrinsics::atomic_store(child.is_done, 1) };
             intrinsics::wake_all(child.is_done);
         }

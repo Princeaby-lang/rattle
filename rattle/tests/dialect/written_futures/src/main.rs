@@ -11,8 +11,8 @@ use std::task::{Context, Poll, Waker};
 
 fn block_on<F: Future>(future: F) -> F::Output {
     let mut future = pin!(future);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
             return output;
         }
@@ -117,6 +117,6 @@ fn main() {
     block_on(all());
 
     let mut canceled = Box::pin(async { stays(5).await });
-    let is_pending = canceled.as_mut().poll(&mut Context::from_waker(Waker::noop())).is_pending();
+    let is_pending = canceled.as_mut().poll(&mut Context::from_waker(Waker::nop())).is_pending();
     println!("pending: {is_pending}");
 }

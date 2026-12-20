@@ -14,8 +14,8 @@ from Rattle.mid.types use LaneOp, VectorOp
 from Rattle.mid_func.specs.Fits use end_short, reads_short, term_rows
 use Rattle.simplify.crate.needs {𝓁} as goal
 from Rattle.simplify.specs.Lemmas.Checking.DeadMarks use below_more
-from Rattle.simplify.specs.Lemmas.Checking.LooseRows use havoc_settles
-from Rattle.simplify.specs.Lemmas.Checking.Loosening use
+from Rattle.simplify.specs.Lemmas.Checking.LoseRows use havoc_settles
+from Rattle.simplify.specs.Lemmas.Checking.Losening use
     reads_bin, reads_float, reads_from_int, reads_fused, reads_lanes, reads_move, reads_neg,
     reads_select, reads_set, reads_sext, reads_store, reads_to_int, reads_un, reads_widen,
     reads_zext, reads_zip
@@ -24,8 +24,8 @@ from Rattle.simplify.specs.Lemmas.StoreMerging.StoreFill use Fills-same
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub cleanup-loose-reading-passes_low-returns : goal.cleanup-loose-reading-passes_low-returns-goal
-cleanup-loose-reading-passes_low-returns known = elim known.after-match-op.branch [
+pub cleanup-lose-reading-passes_low-returns : goal.cleanup-lose-reading-passes_low-returns-goal
+cleanup-lose-reading-passes_low-returns known = elim known.after-match-op.branch [
   | inl way ↦ λ _. rw (way.in-Each.is, way.in-And.is) (low_and known.args.w)
   | inr (inl way) ↦ λ _. rw (way.in-Each.is, way.in-Or.is) (low_or known.args.w)
   | inr (inr (inl way)) ↦ λ _. rw (way.in-Each.is, way.in-Xor.is) (low_xor known.args.w)
@@ -36,14 +36,14 @@ cleanup-loose-reading-passes_low-returns known = elim known.after-match-op.branc
       rw (way.in-FloatTest.is, half) (low_test way.in-FloatTest.cond)
   | inr (inr (inr (inr (inr (inl way))))) ↦ λ sure.
       let half : known.args.w ≡ Width.W32 = grind_qf in
-      rw (way.in-FloatChoose.is, half) (low_choice way.in-FloatChoose.greater)
+      rw (way.in-FloatChose.is, half) (low_choice way.in-FloatChose.greater)
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦
       λ _. rw way.in-Lowest.is (low_lowest way.in-Lowest.op known.args.w)
   | inr (inr (inr (inr (inr (inr (inr way)))))) ↦ λ t. absurd (rw way.value-is at t)
 ]
 
-pub cleanup-loose-reading-of_floats-returns : goal.cleanup-loose-reading-of_floats-returns-goal
-cleanup-loose-reading-of_floats-returns known = elim known.after-match-inst.branch [
+pub cleanup-lose-reading-of_floats-returns : goal.cleanup-lose-reading-of_floats-returns-goal
+cleanup-lose-reading-of_floats-returns known = elim known.after-match-inst.branch [
   | inl way ↦
       rw (way.value-is, way.reading.ensures.value, way.reg.ensures.value, way.in-FloatBin.is,
           way.in-F32.is)
@@ -78,8 +78,8 @@ cleanup-loose-reading-of_floats-returns known = elim known.after-match-inst.bran
   | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ rw way.value-is tt
 ]
 
-pub cleanup-loose-reading-of_line-returns : goal.cleanup-loose-reading-of_line-returns-goal
-cleanup-loose-reading-of_line-returns known = elim known.after-match-inst.branch [
+pub cleanup-lose-reading-of_line-returns : goal.cleanup-lose-reading-of_line-returns-goal
+cleanup-lose-reading-of_line-returns known = elim known.after-match-inst.branch [
   | inl way ↦
       rw (way.value-is, way.reading.ensures.value, way.in-Move.is)
         (reads_move way.in-Move.dst way.in-Move.src)
@@ -112,8 +112,8 @@ cleanup-loose-reading-of_line-returns known = elim known.after-match-inst.branch
   | inr (inr (inr (inr (inr (inr (inr (inr way))))))) ↦ rw way.value-is way.of_floats.ensures.value
 ]
 
-pub cleanup-loose-rows-end-returns : goal.cleanup-loose-rows-end-returns-goal
-cleanup-loose-rows-end-returns known =
+pub cleanup-lose-rows-end-returns : goal.cleanup-lose-rows-end-returns-goal
+cleanup-lose-rows-end-returns known =
     let same = sym (
       bridge.element_is known.args.f.now.blocks known.args.b known.element-f-blocks.value
         (record {
@@ -122,19 +122,19 @@ cleanup-loose-rows-end-returns known =
         })
         known.element-f-blocks.is) in
     let f = known.args.f.now in
-    let good = known.requires.0 in
-    let below = end_Below f good.0 good.1 known.args.b known.requires.1 in
+    let god = known.requires.0 in
+    let below = end_Below f god.0 god.1 known.args.b known.requires.1 in
     bridge.but known.element-f-blocks.value
-      (simp same ((refl, below_more f.nregs REGS _ good.0.nregs below), refl))
+      (simp same ((refl, below_more f.nregs REGS _ god.0.nregs below), refl))
 
-pub cleanup-loose-rows-list_line-reads-requires :
-    goal.cleanup-loose-rows-list_line-reads-requires-goal
-cleanup-loose-rows-list_line-reads-requires known = (known.requires.2, known.requires.0,
+pub cleanup-lose-rows-list_line-reads-requires :
+    goal.cleanup-lose-rows-list_line-reads-requires-goal
+cleanup-lose-rows-list_line-reads-requires known = (known.requires.2, known.requires.0,
     known.requires.1.0, reads_short known.args.f.now known.args.line known.requires.1.0)
 
-pub cleanup-loose-rows-list_end-term_reads-requires :
-    goal.cleanup-loose-rows-list_end-term_reads-requires-goal
-cleanup-loose-rows-list_end-term_reads-requires known =
+pub cleanup-lose-rows-list_end-term_reads-requires :
+    goal.cleanup-lose-rows-list_end-term_reads-requires-goal
+cleanup-lose-rows-list_end-term_reads-requires known =
     let same = sym (
       bridge.element_is known.args.f.now.blocks known.args.b known.element-f-blocks.value
         (record {
@@ -143,14 +143,14 @@ cleanup-loose-rows-list_end-term_reads-requires known =
         })
         known.element-f-blocks.is) in
     let f = known.args.f.now in
-    let good = known.requires.0 in
-    let runs = term_rows f good.0 good.1 known.args.b known.requires.1 in
+    let god = known.requires.0 in
+    let runs = term_rows f god.0 god.1 known.args.b known.requires.1 in
     bridge.but known.element-f-blocks.value (
       simp same
-        ((known.requires.2, good.0, runs, end_short f (block_row f known.args.b).term runs), refl))
+        ((known.requires.2, god.0, runs, end_short f (block_row f known.args.b).term runs), refl))
 
-pub cleanup-loose-sent-take_upper-returns : goal.cleanup-loose-sent-take_upper-returns-goal
-cleanup-loose-sent-take_upper-returns known = elim known.after-match-line.branch [
+pub cleanup-lose-sent-take_upper-returns : goal.cleanup-lose-sent-take_upper-returns-goal
+cleanup-lose-sent-take_upper-returns known = elim known.after-match-line.branch [
   | inl way ↦
       rw (way.set_line.ensures.value.0, way.imm.ensures.value)
         (havoc_settles known.args.f.old known.args.row (LaneOp.Vector VectorOp.Shr) Width.W64

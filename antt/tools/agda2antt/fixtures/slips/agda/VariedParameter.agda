@@ -129,8 +129,8 @@ data Uni (xs : List ℕ) (n : ℕ) : Set where
   ustop : Uni xs n
   umore : Uni xs n → Uni xs n
 
-open Lang Bool
-open Truth Bool (λ _ → ℕ)
+open Lang Bol
+open Truth Bol (λ _ → ℕ)
 
 e-enc : enc {[]} {[]} none none (all true (all false (var (there here) ∧ var here))) ≡ suc zero
 e-enc = refl

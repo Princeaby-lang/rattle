@@ -48,27 +48,27 @@ from RattleSep.Typing use field_values
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws, reading
 from RattleSpecs.Objects {𝓁} use fn_pointer_type
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc', assuming, comm, drop_emp, first, for_each₁, itself,
     mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
-from RattleTypes.Builtin.Chars {𝓁} use char_in, char_twice, look_char
+from RattleTypes.Builtin.Chars {𝓁} use char_in, char_twice, lok_char
 from RattleTypes.Builtin.Owned {𝓁} use
     Represented, data_pack, data_unpack, interchange, is_variant, represented_in, represented_out,
     scalar_in, scalar_twice, spread_typed, typed_values
 from RattleTypes.Builtin.Shared {𝓁} use
-    borrow_peek, freeze_bytes, look_padded, look_ref, look_represented, look_scalar, read_close,
+    borrow_peek, freeze_bytes, lok_padded, lok_ref, lok_represented, lok_scalar, read_close,
     ref_in, ref_twice, some_twice
 from RattleTypes.Builtin.Simd {𝓁} use
-    look_simd_at, simd_concrete, simd_in_at, simd_lane, simd_twice, simd_type
+    lok_simd_at, simd_concrete, simd_in_at, simd_lane, simd_twice, simd_type
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Pin {𝓁} use never_pinned, never_pinned_elastic
 from RattleTypes.Rules.Borrows {𝓁} use fractured_included, fractured_open, fractured_twice, opened
-from RattleTypes.Rules.Ownership {𝓁} use Converts, IfPinned, look, shared_twice, subtype
-from std.Bool use false
+from RattleTypes.Rules.Ownership {𝓁} use Converts, IfPinned, lok, shared_twice, subtype
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -129,7 +129,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "bytes", "alive" ] [ "bytes" ] (
           start_reading (λ q. fpoints (concrete_of T) q p v) τ
             (record { split = λ q. points_split _ _ _ _; join = λ q. points_join _ _ _ _ _ }) live)
-      finish [ "bytes", "value" ] (choosing _ v itself);
+      finish [ "bytes", "value" ] (chosing _ v itself);
   }
 
   -- A type that another one represents.
@@ -145,10 +145,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ for_each λ z. laws.twice z.0 v ⨾ mono (represented_in v it z.1) (represented_in v it z.1);
     read = λ κ τ m p live. by do
       begin [ "both" ]
-      update [ "both" ] [ "inner", "alive" ] (look_represented τ m p it live)
+      update [ "both" ] [ "inner", "alive" ] (lok_represented τ m p it live)
       z ← obtain "inner" itself
       update [ "inner", "alive" ] [ "all" ] (laws.read κ τ z.0 p live)
-      finish [ "all" ] (for_each λ v. choosing _ v (mono itself (represented_in v it z.1)));
+      finish [ "all" ] (for_each λ v. chosing _ v (mono itself (represented_in v it z.1)));
   }
 
   -- A type that is shared as a readable copy of its value.
@@ -165,7 +165,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   copied_whole {id} {d} it c a is_plain lends twice = readable_copies (record {
     is_unpin = never_pinned it is_plain c a;
     twice = twice a (sub_refl a);
-    read = λ κ τ m p live. look _ _ _ _ _ it a live λ b β below.
+    read = λ κ τ m p live. lok _ _ _ _ _ it a live λ b β below.
         let T = item c id b in
         let lent = fsome Value λ v. freadable c β p v ⋆ fown T m v in
         let to_definition = along mean (lends b β m p) in
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             update [ "both" ] [ "value", "_", "alive" ]
                 (borrow_peek G (own T m v) σ (fown T m v) lasts (twice b below m v))
             finish [ "readable", "value", "alive" ]
-                (assoc' _ _ _ ⨾ mono (choosing _ v itself ⨾ to_definition) itself);
+                (assoc' _ _ _ ⨾ mono (chosing _ v itself ⨾ to_definition) itself);
           begins_pinned =
               subst (IfPinned (Converts τ.lifetime β (fholds T m (pinned_at p)) ((d b).lent β m p)))
                 (sym (is_plain b)) tt;
@@ -191,7 +191,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           shortens =
               mono itself from_definition
               ⨾ comm _ _
-              ⨾ for_each_beside _ _ λ v. choosing _ v (
+              ⨾ for_each_beside _ _ λ v. chosing _ v (
                   comm _ _
                   ⨾ assoc' _ _ _
                   ⨾ mono (fractured_included _ _ _) (subtype _ _ (sub_item below)));
@@ -209,11 +209,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         is_unpin = never_pinned it (λ _. refl) _ _;
         twice = simd_twice it c T a is;
         read = λ κ τ m p live.
-            look_simd_at it c T a is τ m p live
+            lok_simd_at it c T a is τ m p live
             ▸ entailed (
                 mono
                   (for_each λ z.
-                    choosing _ z.0
+                    chosing _ z.0
                       (add_emp ⨾ comm _ _ ⨾ mono itself (simd_in_at it c T a is m z.0 z.1)))
                   itself);
       })
@@ -251,11 +251,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     is_unpin = never_pinned B.scalars (λ _. refl) _ _;
     twice = λ m v. scalar_twice _ _ _;
     read = λ κ τ m p live.
-        look_scalar _ _ _ _ live
+        lok_scalar _ _ _ _ live
         ▸ entailed (
             mono
               (for_each λ z.
-                choosing _ z.0
+                chosing _ z.0
                   (alone ⨾ mono itself (scalar_in _ z.0 ⨾ along (λ x. own (Scalar ty) x z.0) z.1)))
               itself);
   })
@@ -265,9 +265,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     is_unpin = never_pinned B.scalars (λ _. refl) _ _;
     twice = char_twice;
     read = λ κ τ m p live.
-        look_char τ m p live
+        lok_char τ m p live
         ▸ entailed
-            (mono (for_each λ z. choosing _ z.0 (alone ⨾ mono itself (char_in m z.0 z.1))) itself);
+            (mono (for_each λ z. chosing _ z.0 (alone ⨾ mono itself (char_in m z.0 z.1))) itself);
   })
 
   pub ref_copies : (α : Lifetime) (T : Name) → CopyLaws (Ref α T)
@@ -275,9 +275,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     is_unpin = never_pinned_elastic B.refs (λ _. refl) _ _;
     twice = λ m v. ref_twice _ _ _ _;
     read = λ κ τ m l live.
-        look_ref _ _ _ _ _ live
+        lok_ref _ _ _ _ _ live
         ▸ entailed
-            (mono (for_each λ p. choosing _ (ptr p) (mono itself (ref_in _ _ _ (ptr p)))) itself);
+            (mono (for_each λ p. chosing _ (ptr p) (mono itself (ref_in _ _ _ (ptr p)))) itself);
   })
 
   -- ---- Structs and enums
@@ -332,12 +332,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     v ← obtain "one" itself
     z ← obtain "rest" itself
     finish [ "one", "rest" ] (
-        choosing _ (next_value v z.0, ap (next_value v) z.1)
+        chosing _ (next_value v z.0, ap (next_value v) z.1)
           (interchange _ _ _ _ ⨾ mono (reading_both _ _ τ) itself))
   read_fields κ last halving _ _ τ m address live =
       entailed drop_emp
       ▸ start_reading last τ halving live
-      ▸ entailed (choosing _ (no_values, refl) alone)
+      ▸ entailed (chosing _ (no_values, refl) alone)
 
   pub read_parts : {c : Concrete} (variants : Name)
       → HasVariants c false (variant_concretes variants)
@@ -361,7 +361,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     let found = is_variant variants declared k is.0
     let values = typed_values fields z.0
     finish [ "all" ] (
-        choosing _ (aggregate c k z.0) (
+        chosing _ (aggregate c k z.0) (
           mono
             (share_of_same _
                 (λ q. points c q p (aggregate c k (field_values (concretes fields) values))) _
@@ -393,7 +393,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           ⨾ mono (data_pack is) (data_pack is);
     read = λ κ τ m p live. by do
       begin [ "both" ]
-      update [ "both" ] [ "view", "alive" ] (look_padded variants τ m p declared live)
+      update [ "both" ] [ "view", "alive" ] (lok_padded variants τ m p declared live)
       have [ "view" ] [ "padding", "_", "fields" ] itself
       update [ "padding", "fields", "alive" ] [ "all" ]
           (read_parts variants declared laws κ τ m p live)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What the body's types and callees are among the items. It is found once, so no rule or name looks
+//! What the body's types and callees are among the items. It is found once, so no rule or name loks
 //! an item up.
 
 ghost {
@@ -10,7 +10,7 @@ ghost {
 };
 ghost { from Rattle.body.specs.Reading use read };
 ghost { from Rattle.derivation.specs.Handles.Arms use ArmFits };
-ghost { from Rattle.derivation.specs.Handles.Lookups use AreFor };
+ghost { from Rattle.derivation.specs.Handles.Lokups use AreFor };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 ghost { from RattleLemmas.Tests use IsTrue };
@@ -36,8 +36,8 @@ pub(crate) struct Kind<'a> {
 #[derive(Clone, Copy)]
 struct Called<'a> {
     name: &'a str,
-    is_closure: bool,
-    gives_place: bool,
+    is_closure: bol,
+    gives_place: bol,
 }
 
 /// What a call is named after.
@@ -51,15 +51,15 @@ pub(crate) struct Call<'a> {
 }
 
 #[derive(Drop)]
-pub(crate) struct Lookups<'a> {
+pub(crate) struct Lokups<'a> {
     kinds: Vec<Kind<'a>>,
     called: Vec<Called<'a>>,
     inside_operators: Set<Point>,
 }
 
-impl<'a> Lookups<'a> {
+impl<'a> Lokups<'a> {
     ghost {
-      from Rattle.derivation.specs.Handles.Lookups use
+      from Rattle.derivation.specs.Handles.Lokups use
         AllFit, AreFor, AreLong, Fits, HasReceiver, Lends, ValueFits, kind_at
     };
 
@@ -67,7 +67,7 @@ impl<'a> Lookups<'a> {
     pub(crate) fn new(source: &Source<'a>, function: Ranged<'_>) -> Option<Self>
         ensures { IfSome result (AreFor (read function)) }
     {
-        let all = Lookups {
+        let all = Lokups {
             kinds: kinds_of(source, function)?,
             called: called_by(source, function)?,
             inside_operators: points_inside_operators(function),
@@ -80,7 +80,7 @@ impl<'a> Lookups<'a> {
     }
 
     #[inline]
-    pub(crate) fn is_inside_operator(&self, point: Point) -> bool {
+    pub(crate) fn is_inside_operator(&self, point: Point) -> bol {
         self.inside_operators.contains(point)
     }
 
@@ -141,7 +141,7 @@ impl<'a> Lookups<'a> {
         }
     }
 
-    fn all_fit(&self, function: Ranged<'_>) -> bool
+    fn all_fit(&self, function: Ranged<'_>) -> bol
         requires { AreLong (read function) self.now }
         ensures { IsTrue result → AllFit (read function) self.now }
     {
@@ -153,7 +153,7 @@ impl<'a> Lookups<'a> {
         true
     }
 
-    fn fits(&self, function: Ranged<'_>, statement: &Statement) -> bool
+    fn fits(&self, function: Ranged<'_>, statement: &Statement) -> bol
         requires long { AreLong (read function) self.now }
         requires statement { StatementIn (read function) statement.now }
         ensures { IsTrue result → Fits (read function) self.now statement.now }
@@ -172,7 +172,7 @@ impl<'a> Lookups<'a> {
         }
     }
 
-    fn value_fits(&self, function: Ranged<'_>, variable: Variable, value: Rvalue) -> bool
+    fn value_fits(&self, function: Ranged<'_>, variable: Variable, value: Rvalue) -> bol
         requires long { AreLong (read function) self.now }
         requires variable { HasVariable (read function) variable }
         ensures { IsTrue result → ValueFits (read function) self.now variable value }
@@ -234,12 +234,12 @@ fn called_by<'a>(source: &Source<'a>, function: Ranged<'_>) -> Option<Vec<Called
 {
     let mut called = Vec::with_capacity(function.callees().len());
     for callee in function.callees() {
-        called.push(look_up(source, *callee)?);
+        called.push(lok_up(source, *callee)?);
     }
     Some(called)
 }
 
-fn look_up<'a>(source: &Source<'a>, callee: Callee) -> Option<Called<'a>> {
+fn lok_up<'a>(source: &Source<'a>, callee: Callee) -> Option<Called<'a>> {
     let (trait_id, index, is_static) = match callee {
         Callee::Function(id, _) => return Some(by_name(source.find(id)?.name())),
         Callee::Indirect(_) => return Some(by_name("call")),
@@ -288,7 +288,7 @@ fn by_name<'a>(name: &'a str) -> Called<'a> {
     }
 }
 
-fn arms_fit(function: Ranged<'_>, variants: Option<u32>, arms: &[Arm]) -> bool
+fn arms_fit(function: Ranged<'_>, variants: Option<u32>, arms: &[Arm]) -> bol
     requires { All (HasKeys (read function)) arms.now }
     ensures { IsTrue result → All (ArmFits (read function) variants) arms.now }
 {
@@ -300,7 +300,7 @@ fn arms_fit(function: Ranged<'_>, variants: Option<u32>, arms: &[Arm]) -> bool
     true
 }
 
-fn arm_fits(function: Ranged<'_>, variants: Option<u32>, arm: Arm) -> bool
+fn arm_fits(function: Ranged<'_>, variants: Option<u32>, arm: Arm) -> bol
     requires { HasKeys (read function) arm }
     ensures { IsTrue result → ArmFits (read function) variants arm }
 {
@@ -312,7 +312,7 @@ fn arm_fits(function: Ranged<'_>, variants: Option<u32>, arm: Arm) -> bool
     }
 }
 
-fn are_below(keys: &[u64], count: u32) -> bool
+fn are_below(keys: &[u64], count: u32) -> bol
     ensures { IsTrue result → All (λ key. key < count) keys.now }
 {
     for key in keys {

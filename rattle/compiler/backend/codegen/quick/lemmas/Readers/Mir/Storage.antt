@@ -16,8 +16,8 @@ from Rattle.flat.specs.Lemmas.Fine.Refining use side_if_lasting, still_lasts
 from Rattle.flat.specs.Lemmas.Fine.Words use idle_after_one
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     lasting_variable, of_scalar, variable_lasts
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use builds_scope, scope_refines
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Padding use IsStraight
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use builds_scope, scope_refines
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Padding use IsStraight
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use has_op
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Storage use
     Opened, Suits, opened_by, storage_in_variable, within_object
@@ -47,9 +47,9 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use ptr
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_end, at_other, at_set, is_below, same_or_set, still_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-append, length-set, set
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some, some as Some, some-injective
@@ -210,7 +210,7 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
   mod _ (ready : IsReady old) (fine : AreFine old.l.b) where
     made : Opened old.l first kept.size align start
     made = opened_by old.l first _ _ start added fine (may.is_aligned,
-        is_small kept.form kept.size (has_type.0.is_type has_type.1), may.has_room, ready.is_scoped)
+        is_small kept.form kept.size (has_type.0.is_type has_type.1), may.has_rom, ready.is_scoped)
 
     follows : Follows old.l.b second
     follows = follows_then made.builds.follows sets.0.builds.follows
@@ -264,17 +264,17 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
       is_idle = ready.is_idle;
       has_word = side_if_lasting follows (ready.has_word, ready.word_lasts);
       word_lasts = still_lasts _ follows ready.word_lasts;
-      rooms_last = λ local it is_there.
+      roms_last = λ local it is_there.
           let (was, is_old, same, _) = from_old local it is_there in
           rw same.0 (
             variable_lasts old.l entered.l follows was.variable
-              (ready.rooms_last local was is_old));
+              (ready.roms_last local was is_old));
       are_made = λ local it is_there.
           let (was, is_old, same, if_final) = from_old local it is_there in
           let (made, scalar) = ready.are_made local was is_old in
           rw same.0
             (lasting_variable old.l entered.l follows was.variable
-                (made, ready.rooms_last local was is_old),
+                (made, ready.roms_last local was is_old),
               λ final. elim (if_final final) [
                 | inl is_pointer ↦
                     rw (some-injective was home (sym (rw is_pointer at is_old) ∙ found))
@@ -293,8 +293,8 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
           let (other, also, alike, _) = from_old b two is_two in
           rw (same.0, alike.0) (ready.are_in_order a b was other order is_old also);
       has_targets = rw same_tables.1 ready.has_targets;
-      loops_are_few = omega only (ready.loops_are_few, longer);
-      is_scoped = inl (omega only (sets.0.header.numbers.0, made.scopes.0, more, may.has_room));
+      lops_are_few = omega only (ready.lops_are_few, longer);
+      is_scoped = inl (omega only (sets.0.header.numbers.0, made.scopes.0, more, may.has_rom));
     }
 
     ready_after : IsReady middle → Extends entered.l middle.l → IsReady left
@@ -304,17 +304,17 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
           is_idle = inside_ready.is_idle;
           has_word = side_if_lasting back (inside_ready.has_word, inside_ready.word_lasts);
           word_lasts = still_lasts _ back inside_ready.word_lasts;
-          rooms_last = λ local it is_there.
+          roms_last = λ local it is_there.
               let (was, is_old, same) = from_middle local it is_there in
               rw same (
                 variable_lasts middle.l left.l back was.variable
-                  (inside_ready.rooms_last local was is_old));
+                  (inside_ready.roms_last local was is_old));
           are_made = λ local it is_there.
               let (was, is_old, same) = from_middle local it is_there in
               let (made, scalar) = inside_ready.are_made local was is_old in
               rw same
                 (lasting_variable middle.l left.l back was.variable
-                    (made, inside_ready.rooms_last local was is_old),
+                    (made, inside_ready.roms_last local was is_old),
                   scalar);
           are_right = λ local it is_there.
               let (was, is_old, same) = from_middle local it is_there in
@@ -325,7 +325,7 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
               let (other, also, alike) = from_middle b two is_two in
               rw (same, alike) (inside_ready.are_in_order a b was other order is_old also);
           has_targets = inside_ready.has_targets;
-          loops_are_few = inside_ready.loops_are_few;
+          lops_are_few = inside_ready.lops_are_few;
           is_scoped = omega only (ready.is_scoped, extends.objects, more);
         }
 
@@ -355,28 +355,28 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
             (has_pointer, λ _. final pointer _ owns refl)).0
 
       final_before : KeepsFinal entered whole → KeepsFinal old whole
-      final_before final local it is_there is_final label begin end position loop range =
+      final_before final local it is_there is_final label begin end position lop range =
           let (own, is_own, same, stays) = to_entered local it is_there is_final in
           let is_past : count second ≤ begin =
             by_test (ltb begin (count first))
               (λ early.
                 absurd (
-                  (is_straight begin (range.0, grind_qf only early)).0 (grind_qf only loop.starts)))
+                  (is_straight begin (range.0, grind_qf only early)).0 (grind_qf only lop.starts)))
               λ not_frame.
                 by_test (eqb begin (count first))
                   (λ test.
                     let here : begin ≡ count first = grind_qf only test in
-                    absurd (cc only (rw (here, is_set) at loop.starts)))
+                    absurd (cc only (rw (here, is_set) at lop.starts)))
                   λ not_set. grind_qf only (not_frame, not_set, longer) in
           rw (← same)
-            (final local own is_own stays label begin end position loop (is_past, range.1, range.2))
+            (final local own is_own stays label begin end position lop (is_past, range.1, range.2))
 
       spares_early : (local position : ℕ) (it : Home)
-          → 0 < old.loops
+          → 0 < old.lops
           → (get_elem? old.homes local ≡ some it) × (it.is_final ≡ true)
           → (count old.l.b ≤ position) × (position < count second)
           → is_set_of it.variable.at (op_at whole position) ≡ false
-      spares_early local position it in_loop (is_there, final) range =
+      spares_early local position it in_lop (is_there, final) range =
           by_test (ltb position (count first))
             (λ early.
               let other = (is_straight position (range.0, grind_qf only early)).1 in
@@ -393,7 +393,7 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
                       (is_there, final) (λ never. cc only (rw never at may.is_word.0),
                         omega only same, omega only (same, may.is_word.1)) in
                   let alike = some-injective it home (sym (rw is_pointer at is_there) ∙ found) in
-                  absurd (grind_qf only (may.may_set, in_loop, rw alike at final)))
+                  absurd (grind_qf only (may.may_set, in_lop, rw alike at final)))
                 λ spared. spared
 
     mod _ (it : Run) (scope : Scope) (fits : Fits it old) (is_scope : IsScope it old scope) where
@@ -508,8 +508,8 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
             objects = omega only (two.extends.objects, more ready fit.1);
             numbers = (refl, two.extends.numbers.1 ∙ tables.2);
             result = two.extends.result;
-            rooms = λ index room found.
-                two.extends.rooms index room
+            roms = λ index rom found.
+                two.extends.roms index rom
                   (rw (sets.0.header.objects, opens.adds) (still_at old.l.b.objects _ index found));
             inner = two.extends.inner;
           } in
@@ -536,15 +536,15 @@ mod _ (old typed middle : Reader) (first second : Builder) (pointer : ℕ) (home
             was_final = λ whole is_end final.
                 final_before ready fit.1 whole (ends whole is_end)
                   (final_inside whole is_end final);
-            spares_final = λ whole local position it is_end in_loop is_there final range.
+            spares_final = λ whole local position it is_end in_lop is_there final range.
                 by_test (ltb position (count second))
                   (λ early.
-                    spares_early ready fit.1 whole (ends whole is_end) local position it in_loop
+                    spares_early ready fit.1 whole (ends whole is_end) local position it in_lop
                       (is_there, final) (grind_qf only (range, early)))
                   λ late.
                     let (own, is_own, same, stays) = to_entered local it is_there final in
                     rw (← same) (
-                      two.spares_final whole local position own (back.back whole is_end) in_loop
+                      two.spares_final whole local position own (back.back whole is_end) in_lop
                         is_own stays (grind_qf only (range, late)));
             does = λ it landing scope is_end is_open final fits aimed is_scope used.
                 let whole = it.program in

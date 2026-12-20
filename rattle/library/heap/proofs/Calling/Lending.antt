@@ -10,12 +10,12 @@ use Rattle.core.specs.Lemmas.Written
 use Rattle.heap.contracts {𝓁} as contracts
 use Rattle.heap.crate.contracts {𝓁} as private
 use Rattle.heap.crate.goals {𝓁} as goals
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use
-    Body, Call, Here, Lists, Spec, a_bool, a_pointer, a_size, any_in, any_out, arguments_read,
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use
+    Body, Call, Here, Lists, Spec, a_bol, a_pointer, a_size, any_in, any_out, arguments_read,
     before, by_body, callee, calling, entered, giving, giving_out, nothing_much, one_down,
     starred_in, starred_out, starting_plain
 from Rattle.core.specs.Lemmas.Written use asked_possible, ghost_of
-from Rattle.heap.crate.proofs.Calling.Ghosts use passing_ghost
+from Rattle.heap.crate.profs.Calling.Ghosts use passing_ghost
 use Rattle.heap.crate.src
 use Rattle.heap.specs as specs
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -25,15 +25,15 @@ from RattleOwnership.Formula {𝓁} use ftrue, ◌⋆◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations, the_notes
 from RattleOwnership.Tokens use Token
-from RattleOwnership.Values use a_usize, bool_type, raw_pointer_type
+from RattleOwnership.Values use a_usize, bol_type, raw_pointer_type
 from RattleSep.Obtaining use learn
 from RattleSep.Statements.Scalars use usize_type
 from RattleSpecs.Accounts use Thread
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Budget
 from RattleStatements.Use {𝓁} use calls_function
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
@@ -82,9 +82,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (raw_pointer_type, ptr (specs.page_header e.segment j)),
     ];
     pre = specs.segment e;
-    result = bool_type;
-    Out = (result : Bool) × specs.slots.IsParkedIf result e j;
-    value = λ o. Value.bool o.0;
+    result = bol_type;
+    Out = (result : Bol) × specs.slots.IsParkedIf result e j;
+    value = λ o. Value.bol o.0;
     post = λ _. specs.segment e;
   }
 
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   abbrev pub lending_is_back : (e : specs.Entry) (j : ℕ) → Spec
   lending_is_back e j =
-      giving a_bool
+      giving a_bol
         [ (raw_pointer_type, ptr (specs.page_header e.segment j)) ]
         (specs.segment e) λ _. specs.segment e
 
@@ -208,7 +208,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ only_starred (and_scalar here.basics _ (ptr (specs.page_header e.segment j)) itself)
                 λ _. Written.asking_fallibly refl B.wanted ⦃free = here.allocates⦄ asked)
           λ _ typed.
-            starred_out here.basics a_bool (λ result. Lift {0, 𝓁}
+            starred_out here.basics a_bol (λ result. Lift {0, 𝓁}
                 (specs.slots.IsParkedIf result e j))
               (λ _. mean (specs.segment e)) typed
               λ x is holds. giving_out (lending_is_parked e j) (x, holds.lower) is
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (before refl
             ⨾ only_starred (and_scalar here.basics _ (ptr (specs.page_header e.segment j)) itself)
                 λ _. Written.asking_fallibly refl B.wanted ⦃free = here.allocates⦄ asked)
-          (any_out here.basics a_bool)
+          (any_out here.basics a_bol)
 
     pub to_lending_take_back :
         Lists uses (calls_function contracts.segment-lending-take_back-contract)
@@ -410,7 +410,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let here = entered goals.segment-lending-is_parked-uses G uses allocates suits
           by_body here τ src.segment-lending-is_parked (lending_is_parked e j) refl refl typed
               (are ∙ λ along_it. [ ptr (fact1 along_it) ]) itself
-              (starred_in G a_bool (λ result. Lift {0, 𝓁} (specs.slots.IsParkedIf result e j))
+              (starred_in G a_bol (λ result. Lift {0, 𝓁} (specs.slots.IsParkedIf result e j))
                 (λ _. mean (specs.segment e)) (lending_is_parked e j)
                 (λ o. o.0) (λ o. (refl, record { lower = o.1 })) λ _. itself)
               (body B t here τ e j asked.1.0)
@@ -479,7 +479,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let here = entered goals.segment-lending-is_back-uses G uses allocates suits
           by_body here τ src.segment-lending-is_back (lending_is_back e j) refl refl typed
               (are ∙ λ along_it. [ ptr (fact1 along_it) ]) itself
-              (any_in G a_bool)
+              (any_in G a_bol)
               (body B t here τ e j asked.1.0)
 
   pub in_lending_take_back :

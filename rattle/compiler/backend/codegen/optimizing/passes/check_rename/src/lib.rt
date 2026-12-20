@@ -31,7 +31,7 @@ use equation_func::steady::{Both, Steady};
 use ids::Label;
 use mid::{BLOCKS, Func, REGS, Reg};
 
-fn same_frame(source: &Func, target: &Func) -> bool
+fn same_frame(source: &Func, target: &Func) -> bol
     ensures { result ≡ true → SameFrame source.now target.now }
 {
     source.nblocks == target.nblocks
@@ -46,7 +46,7 @@ fn same_frame(source: &Func, target: &Func) -> bool
 
 /// Makes the steady equations the first needs, row for row. Returns whether they fit their table,
 /// and their registers are the functions' and lead back to their rows.
-fn need_steady(st: &mut State, steady: &Steady) -> bool
+fn need_steady(st: &mut State, steady: &Steady) -> bol
     requires { Ready_ st.old }
     ensures { Ready_ st.new × (result ≡ true → Listed st.new steady.now) }
 {
@@ -74,7 +74,7 @@ fn blocks_hold(
     steady: &Steady,
     source: &Func,
     target: &Func,
-) -> bool
+) -> bol
     requires { Ready_ st.old × EntriesOk entries.now source.now.nblocks × Listed st.old steady.now }
     ensures {
         Ready_ st.new
@@ -95,7 +95,7 @@ fn blocks_hold(
 /// A register of the source holds any word where a call starts, so it may as well hold what one
 /// register of the target does. So block 0 may have one such equation for each, and no other. A
 /// constant in `before` marks a register that already has its equation.
-fn mark(st: &mut State, row: Equation) -> bool
+fn mark(st: &mut State, row: Equation) -> bol
     requires { StateFit st.old }
     ensures { Marked result st.old st.new row }
 {
@@ -109,7 +109,7 @@ fn mark(st: &mut State, row: Equation) -> bool
     true
 }
 
-fn starts_well(st: &mut State, entries: &Entries, steady: &Steady) -> bool
+fn starts_well(st: &mut State, entries: &Entries, steady: &Steady) -> bol
     requires { Ready_ st.old × RunFits entries.now 0 × (steady.now.len ≤ steady_rows) }
     ensures { Ready_ st.new × (result ≡ true → StartsWell entries.now steady.now) }
 {
@@ -170,7 +170,7 @@ pub fn propose_number(t: &mut Tables, block: Label, after: Reg, value: u64)
 
 /// As `propose`, for the start of every block. Returns whether the equation was taken. A
 /// block's own equations must not name `before`, or the check may refuse.
-pub fn propose_steady(t: &mut Tables, before: Reg, after: Reg) -> bool
+pub fn propose_steady(t: &mut Tables, before: Reg, after: Reg) -> bol
     ensures { (t.new.entries ≡ t.old.entries) × (t.new.state ≡ t.old.state) }
 {
     t.steady.add(Both {
@@ -194,7 +194,7 @@ fn limits_of(f: &Func) -> Limits
 }
 
 /// Whether the target does what the source does, by the equations that were proposed.
-pub fn holds(source: &Func, target: &Func, t: &mut Tables) -> bool
+pub fn holds(source: &Func, target: &Func, t: &mut Tables) -> bol
     requires { StateOk t.old.state }
     ensures state_ok { StateOk t.new.state }
     ensures renamed { T result → Renamed (graph source.now) (graph target.now) }

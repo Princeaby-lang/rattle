@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What each of MIR's memory operations does, in terms of looking up blocks.
+-- What each of MIR's memory operations does, in terms of loking up blocks.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌<◌
 from RattleLanguage.Bytes use Bytes, from_offset, is_inside, overlap, overwrite, range
@@ -12,11 +12,11 @@ from RattleLanguage.Value use BlockId, Pointer, uninit
 from RattleMemory.Memory use
     Block, Memory, access, block_id, deallocate, is_stack, load_bytes, new_block, pages,
     perform_memory, store_bytes, write_block
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, done, impossible, require, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some
@@ -28,7 +28,7 @@ pub when_done : {A : Type 0} (P : A → Type 0) (result : Result A) {a : A}
     → P a
 when_done P _ went = subst (λ it. IfDone it P) went
 
-pub by_test : {Goal : Type 0} (test : Bool) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
+pub by_test : {Goal : Type 0} (test : Bol) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
 by_test true holds _ = holds refl
 by_test false _ otherwise = otherwise refl
 
@@ -37,7 +37,7 @@ by_equality a b same different =
     by_test (eqb a b) (λ test. same (grind_qf only test)) λ test. different (grind_qf only test)
 
 mod _ {A : Type 0} where
-  pub any_at : (test : A → Bool) (list : List A) (index : ℕ) (a : A)
+  pub any_at : (test : A → Bol) (list : List A) (index : ℕ) (a : A)
       → get_elem? list index ≡ some a
       → test a ≡ true
       → any test list ≡ true
@@ -46,7 +46,7 @@ mod _ {A : Type 0} where
   any_at test (first ∷ rest) (suc index) a found passes =
       grind_qf only (any_at test rest index a found passes)
 
-  pub any_found : (test : A → Bool) (list : List A)
+  pub any_found : (test : A → Bol) (list : List A)
       → any test list ≡ true
       → (index : ℕ) × (a : A) × (get_elem? list index ≡ some a) × (test a ≡ true)
   any_found _ [] never = absurd (false≢true never)
@@ -174,7 +174,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
       finish _ _ = tt
   after_access _ _ _ _ _ = tt
 
-  when_aligned : {A : Type 0} (P : A → Type 0) (is_aligned is_empty : Bool) (empty rest : Result A)
+  when_aligned : {A : Type 0} (P : A → Type 0) (is_aligned is_empty : Bol) (empty rest : Result A)
       → is_empty ≡ false
       → IfDone rest P
       → IfDone (require is_aligned >> cond is_empty empty rest) P
@@ -182,7 +182,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) where
   when_aligned _ true false _ _ _ holds = holds
   when_aligned _ true true _ _ never _ = absurd (false≢true (sym never))
 
-  when_allowed : (is_allowed : Bool) (after : Memory)
+  when_allowed : (is_allowed : Bol) (after : Memory)
       → IfDone (require is_allowed >> done after) λ it. after ≡ it
   when_allowed true _ = refl
   when_allowed false _ = tt

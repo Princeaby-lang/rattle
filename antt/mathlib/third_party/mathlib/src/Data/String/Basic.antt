@@ -11,12 +11,12 @@ from mathlib.Algebra.Arithmetic.NatPrelude use has_lt as Nat-has_lt
 from mathlib.Base.Notation use ◌≢◌
 from mathlib.Base.Std.Pairs use PSigma
 use mathlib.Core.Core.PSigma
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 from mathlib.Core.Data.Char.Basic use Char-decidable_lt, Char-has_lt, Char-inhabited
 from mathlib.Core.Data.Ord.String use String-has_ord
 from mathlib.Core.Data.String.Basic use
     String-dec_le, String-decidable_lt, String-has_le, String-has_lt
-from mathlib.Core.Data.String.Bootstrap use String-Pos-Raw-has_of_nat
+from mathlib.Core.Data.String.Botstrap use String-Pos-Raw-has_of_nat
 use mathlib.Core.Data.String.Decode.Char
 from mathlib.Core.Data.String.Iterator use
     String-Legacy-Iterator-coded, String-Legacy-Iterator-has_size_of
@@ -31,11 +31,11 @@ from mathlib.Data.Char use Char-linear_order
 from mathlib.Data.List.Lex use List-has_le', List-linear_order
 from mathlib.Instances.Parts.Order use basics, lattices
 from mathlib.Prelude.Base use
-    #', Bool, El, List, ap, ap₂, by_em, dec, decode, enc, false, in_eq, in_not, in_refl, in_true,
+    #', Bol, El, List, ap, ap₂, by_em, dec, decode, enc, false, in_eq, in_not, in_refl, in_true,
     law, obtain, or_elim, or_inl, or_inr, out_eq, out_false, propext, refl, subst, suc, sym, true,
     zero, Ω, ℕ, ∨_congr, ¬ᵖ◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≭◌
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Char, Char-coded, Char-decidable_eq, Decidable, HAdd-hadd, LinearOrder,
+    Bol-decidable_eq, Char, Char-coded, Char-decidable_eq, Decidable, HAdd-hadd, LinearOrder,
     LinearOrder-to_partial_order, List-has_lt, Nat-dec_lt, Nat-partial_order,
     SemilatticeInf-to_partial_order, String, String-coded, String-decidable_eq, decide,
     decide-eq-true-eq, default, dite, iff_of_false, iff_of_true', ite, ite-eq_left, ite_congr,
@@ -84,8 +84,8 @@ pub mod String where
   abbrev pub ltb-unary-step : (s₁ s₂ : Legacy-Iterator)
       → ((y : PSigma λ (_ : Legacy-Iterator). Legacy-Iterator)
           → WellFoundedRelation-rel ⦃i = inv_image (λ x. x.0) size_of_wf_rel⦄ y (s₁, s₂)
-          → Bool)
-      → Bool
+          → Bol)
+      → Bol
   ltb-unary-step s₁ s₂ a =
       dite (Legacy.Iterator.has_next s₂ ≡ᵖ true)
         (λ _.
@@ -99,20 +99,20 @@ pub mod String where
             λ _. true)
         λ _. false
 
-  unfoldable pub ltb-unary : (x : PSigma λ (_ : Legacy-Iterator). Legacy-Iterator) → Bool
+  unfoldable pub ltb-unary : (x : PSigma λ (_ : Legacy-Iterator). Legacy-Iterator) → Bol
   ltb-unary x =
       let instance i =
         inv_image
           (λ (x : PSigma λ (_ : Legacy-Iterator). Legacy-Iterator).
             PSigma.cases_on {motive = λ _. Legacy-Iterator} x λ s₁ _. s₁)
           size_of_wf_rel in
-      WellFounded.fix {C = λ _. Bool}
+      WellFounded.fix {C = λ _. Bol}
         {r = (inv_image (λ (x : PSigma λ (_ : Legacy-Iterator). Legacy-Iterator). x.0)
           size_of_wf_rel).rel}
         (opaque_id WellFoundedRelation.wf) (λ x. ltb-unary-step x.0 x.1) x
 
   -- `<` on string iterators. This coincides with `<` on strings as lists.
-  unfoldable pub ltb : (s₁ s₂ : Legacy-Iterator) → Bool
+  unfoldable pub ltb : (s₁ s₂ : Legacy-Iterator) → Bol
   ltb s₁ s₂ = ltb-unary (s₁, s₂)
 
   mod _ (it₁ it₂ : Legacy-Iterator) where
@@ -222,7 +222,7 @@ pub mod String where
       I : Type 0
       I = Legacy-Iterator
 
-      hx : I → Bool
+      hx : I → Bol
       hx = Legacy.Iterator.has_next
 
       cr : I → Char
@@ -243,9 +243,9 @@ pub mod String where
                   (ite (cr a ≡ᵖ cr b) (ltb (nt a) (nt b)) (decide (cr a <ᵖ cr b)))
                   true)
                 false
-      ltb_eq a b = WellFounded.fix-eq {C = λ _. Bool} _ _ (a, b)
+      ltb_eq a b = WellFounded.fix-eq {C = λ _. Bol} _ _ (a, b)
 
-      G : {hb hb' ha ha' : Bool} {ca ca' cb cb' : Char} {x y : Bool}
+      G : {hb hb' ha ha' : Bol} {ca ca' cb cb' : Char} {x y : Bol}
           → hb ≡ hb'
           → ha ≡ ha'
           → ca ≡ ca'
@@ -320,16 +320,16 @@ pub mod String where
                 (Legacy.iter (of_list l₂))
                 λ y _. ltb y.0 y.1
       unf l₁ l₂ =
-          WellFounded.fix-eq {C = λ _. Bool} _ _
+          WellFounded.fix-eq {C = λ _. Bol} _ _
             (Legacy.iter (of_list l₁), Legacy.iter (of_list l₂))
 
-      dp : {c : Ω} ⦃d : Decidable c⦄ {a : El c → Bool} {b : El (¬ᵖ c) → Bool} {r : Bool} (h : El c)
+      dp : {c : Ω} ⦃d : Decidable c⦄ {a : El c → Bol} {b : El (¬ᵖ c) → Bol} {r : Bol} (h : El c)
           → a h ≡ r
           → dite c a b ≡ r
       dp ⦃d⦄ h k = Grind.dite-cond-eq-true' {dc = d} (propext (λ _. in_true, λ _. h)) k
 
       dn :
-          {c : Ω} ⦃d : Decidable c⦄ {a : El c → Bool} {b : El (¬ᵖ c) → Bool} {r : Bool} (n : ¬ El c)
+          {c : Ω} ⦃d : Decidable c⦄ {a : El c → Bol} {b : El (¬ᵖ c) → Bol} {r : Bol} (n : ¬ El c)
           → b (in_not n) ≡ r
           → dite c a b ≡ r
       dn ⦃d⦄ n k =
@@ -362,7 +362,7 @@ pub mod String where
       nh h = (lt_self_iff_false 0).0 ((hn []).0 h)
 
       ft : false ≢ true
-      ft e = out_false (rw Bool.false-eq-true at (in_eq e))
+      ft e = out_false (rw Bol.false-eq-true at (in_eq e))
 
       nil_f : (l : List Char) → ltb (Legacy.iter (of_list l)) (Legacy.iter (of_list [])) ≡ false
       nil_f l = unf l [] ∙ sF (Legacy.iter (of_list l)) (Legacy.iter (of_list [])) nh

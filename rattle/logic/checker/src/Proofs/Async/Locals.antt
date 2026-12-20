@@ -17,17 +17,17 @@ from RattleChecker.Async.States {𝓁} use copy_in
 from RattleChecker.Invariant {𝓁} use Around, FlagsIn, Holds, SeatedIn, World
 from RattleChecker.Meaning {𝓁} use Laws, Scene, concrete_for, local_for
 from RattleChecker.Places {𝓁} use binding_of, is_bound, no_binding
-from RattleChecker.Proofs.Async.Frames {𝓁} use
+from RattleChecker.Profs.Async.Frames {𝓁} use
     AreInSlots, HasFrame, pointing_to_slot, returning_slot, same_concrete, taking_slot
-from RattleChecker.Proofs.Invariant {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use
     flag_of_is_flag, flag_value, other_local, this_local, told_apart
-from RattleChecker.Proofs.Invariant.Snapshots {𝓁} use bound_listed
-from RattleChecker.Proofs.Invariant.Stored {𝓁} use points_there
-from RattleChecker.Proofs.Keyed {𝓁} use changed_list
-from RattleChecker.Proofs.Paths {𝓁} use dereferenced
-from RattleChecker.Proofs.Paths.Ties {𝓁} use flags_kept
-from RattleChecker.Proofs.Regions {𝓁} use address_local, local_is, mir_is, type_laws, value_local
-from RattleChecker.Proofs.Tests {𝓁} use
+from RattleChecker.Profs.Invariant.Snapshots {𝓁} use bound_listed
+from RattleChecker.Profs.Invariant.Stored {𝓁} use points_there
+from RattleChecker.Profs.Keyed {𝓁} use changed_list
+from RattleChecker.Profs.Paths {𝓁} use dereferenced
+from RattleChecker.Profs.Paths.Ties {𝓁} use flags_kept
+from RattleChecker.Profs.Regions {𝓁} use address_local, local_is, mir_is, type_laws, value_local
+from RattleChecker.Profs.Tests {𝓁} use
     by_truth, for_listed, is_less, never_both, same_number, when_so
 from RattleChecker.Rules {𝓁} use is_in_a_local
 from RattleChecker.Rules.Keyed use Keyed, entries, is_in_list, list_for, those_with, value_in_list
@@ -36,7 +36,7 @@ from RattleChecker.Steps {𝓁} use Await, Binding, Kept, State, Variable, copie
 from RattleChecker.Tables {𝓁} use
     LocalUse, a_flag, a_scratch, a_value, an_address, has_a_local, info, is_a_flag, mir_of_local
 from RattleChecker.Tests use Passes, find, for_every, is
-from RattleCoroutines.Proofs.Frames {𝓁} use frame_place
+from RattleCoroutines.Profs.Frames {𝓁} use frame_place
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, same_type
 from RattleLanguage.Value use Value, ptr
@@ -44,22 +44,22 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Values use IsPlace, bool_type, non_null_type, or_else, unit_type
+from RattleOwnership.Values use IsPlace, bol_type, non_null_type, or_else, unit_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Control {𝓁} use Stack, before_body
 from RattleSep.Statements.Steps {𝓁} use After
 from RattleSep.Statements.Symbolic use Assigned, Typed, local_type, local_value, place_in, type_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono, unchanged, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono, unchanged, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, have, ◌>>=◌, ◌>>◌
 from RattleTyping.Context {𝓁} use activation
 from RattleTyping.Loans {𝓁} use has_key
-from RattleTyping.Proofs.Loans {𝓁} use each_of, one_of
-from native.Bool use eqb
+from RattleTyping.Profs.Loans {𝓁} use each_of, one_of
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -79,7 +79,7 @@ kept_in_list : (kept : List ℕ) (all : List (Variable × Binding)) (x : Variabl
 kept_in_list _ [] _ = never_both refl
 kept_in_list kept (y ∷ rest) x =
     let later = those_with (has_key kept) rest in
-    let Found = λ (is_first : Bool) (b : Binding).
+    let Found = λ (is_first : Bol) (b : Binding).
       (has_key kept x ≡ true)
       × (cond is_first true (is_in_list rest x) ≡ true)
       × (cond is_first y.1 (value_in_list no_binding rest x) ≡ b) in
@@ -197,14 +197,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
   is_copyable _ around W x (a_flag owner) holds ((is_there, (in_range, is_its)), each_case) =
       let (is_set, found) = flag_value laws around W owner (holds owner is_there) x each_case in
       (local_is laws x in_range
-          ∙ is_a_bool (find Z.tables.locals x) (flag_of_is_flag Z.tables owner x is_its),
-        refl, is_copied W.assigned x bool_type (Value.bool is_set) (found is_its))
+          ∙ is_a_bol (find Z.tables.locals x) (flag_of_is_flag Z.tables owner x is_its),
+        refl, is_copied W.assigned x bol_type (Value.bol is_set) (found is_its))
     where
-      is_a_bool : (u : LocalUse)
+      is_a_bol : (u : LocalUse)
           → is_a_flag u ≡ true
-          → type_in Z.typing.frame (mir_of_local Z.tables u) ≡ some bool_type
-      is_a_bool (a_flag _) _ = refl
-      is_a_bool _ e = never_both refl e
+          → type_in Z.typing.frame (mir_of_local Z.tables u) ≡ some bol_type
+      is_a_bol (a_flag _) _ = refl
+      is_a_bol _ e = never_both refl e
 
   -- A has the locals as they were before the `await`.
   mod _ (F : Framing Z) (A : Assigned) where
@@ -235,7 +235,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
     releasing_copies [] _ _ = itself
     releasing_copies (pointing _ _ ∷ rest) taken each = releasing_copies rest taken each.2
     releasing_copies (copied _ slot ∷ rest) taken ((is_slot, _), _, each) =
-        mono (points_room _ _ _) (releasing_copies rest (slot ∷ taken) each)
+        mono (points_rom _ _ _) (releasing_copies rest (slot ∷ taken) each)
         ⨾ returning_slot M taken slot (is_less slot (length M.slots) is_slot)
 
     abbrev with_cursor : (slot : ℕ) → Assigned → Assigned
@@ -309,7 +309,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
         → IsRestored kept ((x, it) ∷ second) last
         → IsRestored (x ∷ kept) first last
     one_restored x it kept first second _ found between later y differs =
-        let its_value = λ (b : Bool). elim b as (λ _. Option Typed) [
+        let its_value = λ (b : Bol). elim b as (λ _. Option Typed) [
           | true ↦ some it
           | false ↦ local_value second y
         ] in

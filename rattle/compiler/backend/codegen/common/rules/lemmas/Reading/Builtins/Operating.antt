@@ -26,19 +26,19 @@ from RattleDenotation.Context use Action, gives, performs
 from RattleDenotation.Denotation use or_fault, run_action
 from RattleDenotation.Operations use Builtin, BuiltinAnswer, Call, Op
 from RattleFunction.Operations use at_builtin, resumed
-from RattleFunction.Proofs.Frame use Grows
+from RattleFunction.Profs.Frame use Grows
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use IntTy, i128, u128
 from RattleLanguage.Value use Pointer, Value, fits, has_nan, int, is_signed, ptr, unit
 from RattleMachine.Thread use Caller, Computation, at_node
 from RattleTables.View use Extends
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use Tree, ◌>>=◌
 from native.Nat use pow-le-pow_right
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
@@ -147,7 +147,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {known : Known} {now : M
   unless_none none _ _ = faults
   unless_none (some a) _ rest = rest a refl
 
-  pub when_allowed : (test : Bool) (action : Option Action)
+  pub when_allowed : (test : Bol) (action : Option Action)
       → (test ≡ true → Operates it taken from to known now (run_action action) Given result)
       → Operates it taken from to known now (run_action (cond test action none)) Given result
   when_allowed false _ _ = faults
@@ -167,7 +167,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {known : Known} {now : M
   }
 
   -- A test of MIR's state that Mid's state decides may be used before Mid moves.
-  pub learning_of : {action : Tree (Op ⊕ Call) Value} (test : Bool)
+  pub learning_of : {action : Tree (Op ⊕ Call) Value} (test : Bol)
       → ((regs : it.Regs) (bytes : Bytes)
           → Shows it known now regs bytes
           → Given regs bytes
@@ -217,4 +217,4 @@ pub at_operation :
       ≡ at_builtin o (λ answer. or_fault (result answer) >>= next) callers
 at_operation o result next callers =
     ap (λ tree. resumed tree callers) (node-bind _ next)
-    ∙ ap (λ top. at_node top callers) (root-node _)
+    ∙ ap (λ top. at_node top callers) (rot-node _)

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the proofs share: one call of a turned function, and how its two versions are compared.
+-- What the profs share: one call of a turned function, and how its two versions are compared.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from RattleDenotation.Context use Context, has_type, have_types
@@ -14,19 +14,19 @@ from RattleLanguage.Options use any, bind, is_some
 from RattleLanguage.Syntax use Function, FunctionId, Local, Operand, Ty, local_types
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
-from RattleMirOptimizer.Proofs.Copying.Guarded use Guarded
-from RattleMirOptimizer.Proofs.Refinement.Relation use
+from RattleMirOptimizer.Profs.Copying.Guarded use Guarded
+from RattleMirOptimizer.Profs.Refinement.Relation use
     Code, ProgramSetting, Same, Setting, for_calls
-from RattleMirOptimizer.Proofs.Renaming use Kept
+from RattleMirOptimizer.Profs.Renaming use Kept
 from RattleRecursion.Owed use
     Ending, Held, Holds, Join, Owed, earlier, joined, joined_with, just_result, result, type_of,
     wrapping_form
 from RattleRecursion.Turning use Scope, can_join
 from RattleTrees.Node use fault, op
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use eqb
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌
 from std.Logic use inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -119,7 +119,7 @@ mod _ (c : Case) where
     abbrev pub Describes : Holds → Locals → Type 0
     Describes holds locals =
         ((x : Local) → Kept (locals x) (value_of (holds.at x)))
-        × ((it : Bool) → holds.tested ≡ some it → answer ≡ Value.bool it)
+        × ((it : Bol) → holds.tested ≡ some it → answer ≡ Value.bol it)
 
     abbrev pub amount : Owed → Option Value
     amount just_result = some answer
@@ -135,7 +135,7 @@ mod _ (c : Case) where
 
       -- The code does nothing but fault, or go on to return what is owed.
       abbrev pub Comes : Code Flow → Type 0
-      Comes code = (root code ≡ fault) ⊎ ((flow : Flow) × (code ≡ pure flow) × LeadsTo flow)
+      Comes code = (rot code ≡ fault) ⊎ ((flow : Flow) × (code ≡ pure flow) × LeadsTo flow)
 
   -- The gatherer has taken over what is owed.
   abbrev pub TakesOver : (before : Locals) → Owed → (so_far later : Value) → Type 0
@@ -153,11 +153,11 @@ mod _ (c : Case) where
   resume (calls arguments result_type next) =
       node (op (inr (call itself arguments result_type)) next)
 
-  -- Otherwise the source is sure to fault, and the target may do so sooner.
-  abbrev pub is_good : Stop → Bool
-  is_good (flows (returning value)) = has_type c.context value c.f.result
-  is_good (flows _) = true
-  is_good (calls arguments _ _) = have_types c.context arguments c.f.parameters
+  -- Otherwise the source is sure to fault, and the target may do so soner.
+  abbrev pub is_god : Stop → Bol
+  is_god (flows (returning value)) = has_type c.context value c.f.result
+  is_god (flows _) = true
+  is_god (calls arguments _ _) = have_types c.context arguments c.f.parameters
 
   pub record Restarts (scope : Scope) (so_far : Value) (new : Locals) (arguments : List Value)
       (next : Value → Code Flow) : Type 0 where
@@ -185,4 +185,4 @@ mod _ (c : Case) where
     pub splits : (locals : Locals) → old locals ≡ (first locals >>= resume)
     pub refines : (so_far : Value) (t s : Locals)
         → Agree so_far scope.assigned t s
-        → Guarded (setting_of c.source) is_good (Stops scope so_far after) (new t) (first s)
+        → Guarded (setting_of c.source) is_god (Stops scope so_far after) (new t) (first s)

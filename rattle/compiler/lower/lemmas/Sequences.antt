@@ -25,14 +25,14 @@ from Rattle.mir.specs.Bodies use Body, append, body_of
 from Rattle.types.types use lang-LangItem as LangItem
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Lists.Maps use map-take_next
-from RattleLemmas.Proofs.Quantifiers use All-head, All-tail
+from RattleLemmas.Profs.Lists.Maps use map-take_next
+from RattleLemmas.Profs.Quantifiers use All-head, All-tail
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Results use IfErr, IsErrAnd
 from native.List use get_elem?, get_or, length, take, take_of_length-le
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none as None, some, some-injective
@@ -184,7 +184,7 @@ pub writes_as : {old new : Emitter} {was spec : Scene → Option Mir.Body}
 writes_as same writes = (writes.0,
     λ s fits. let (more, is_more, adds) = writes.1 s fits in (more, same s fits ∙ is_more, adds))
 
--- The same, for a proof of the equation by a tactic, which has to know both sides.
+-- The same, for a prof of the equation by a tactic, which has to know both sides.
 pub writes_so : {old new : Emitter} {was spec : Scene → Option Mir.Body}
     → Writes old new was
     → ((s : Scene) → Fits s old → spec s ≡ was s)
@@ -217,15 +217,15 @@ writes_later {spec} stays writes =
     writes_as (λ s _. sym (skip_first (spec s)))
       (writes_both {rest = spec} (stays_writes stays) writes)
 
-pub writes_sooner : {a b c : Emitter} {spec : Scene → Option Mir.Body}
+pub writes_soner : {a b c : Emitter} {spec : Scene → Option Mir.Body}
     → Writes a b spec
     → Stays b c
     → Writes a c spec
-writes_sooner {spec} writes stays =
+writes_soner {spec} writes stays =
     writes_as (λ s _. sym (in_order_one (spec s)))
       (writes_both {first = spec} writes (stays_writes stays))
 
--- The step and the end of a loop that writes a part for each item.
+-- The step and the end of a lop that writes a part for each item.
 mod _ {A : Type 0} (each : Scene → A → Option Mir.Body) (items : List A) (index : ℕ) where
   pub writes_next : {a b c : Emitter} (default : A)
       → index < length items
@@ -259,11 +259,11 @@ pub refuses_more :
 refuses_more _ _ _ error spoils refuses s fits =
     explains_more s.known s.function (seen s) error (spoils s fits) (refuses s fits)
 
-pub refuses_sooner : {A : Type 0} {a b : Emitter} (spec : Scene → Option A) (error : Error)
+pub refuses_soner : {A : Type 0} {a b : Emitter} (spec : Scene → Option A) (error : Error)
     → Keeps a b
     → Refuses b spec error
     → Refuses a spec error
-refuses_sooner _ _ keeps refuses s fits = refuses s (kept_fits keeps s fits)
+refuses_soner _ _ keeps refuses s fits = refuses s (kept_fits keeps s fits)
 
 pub fails_first :
     {A B : Type 0} {first : Option A} (rest : A → Option B) → first ≡ none → bind first rest ≡ none
@@ -358,7 +358,7 @@ lower_joined lang f convention Syntax.skip rest =
     sym (skip_first _ ∙ in_order_one (Lower.lower_body lang f convention rest))
 lower_joined lang f convention (Syntax.seq _ first others) rest =
     let own = Lower.lower_statement lang f convention first in
-    let set = λ (bits : ℕ) (test : Syntax.Place → Bool).
+    let set = λ (bits : ℕ) (test : Syntax.Place → Bol).
       Lower.set_flags lang f convention bits (Lower.flags lang f convention test) in
     let clear = set 0 (empties first) in
     let parts = cond (Lower.is_owning_borrow first) [ clear, own ] [ own, clear ] in

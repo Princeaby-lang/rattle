@@ -20,9 +20,9 @@ from Rattle.x64_layout_theory.specs.Agrees use Holds
 from Rattle.x64_layout_theory.specs.Laid use Each
 from Rattle.x64_machine.specs.Named use reads_of, writes_of
 from RattleLemmas.Tests use Passes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -69,13 +69,13 @@ NotRsp (Loc.Xmm x) = Unit {0}
 NotRsp (Loc.In k) = Unit {0}
 NotRsp (Loc.Out k) = Unit {0}
 
-abbrev pub is_vector : Loc → Bool
+abbrev pub is_vector : Loc → Bol
 is_vector (Loc.Gpr r) = false
 is_vector (Loc.Xmm x) = true
 is_vector (Loc.In k) = false
 is_vector (Loc.Out k) = false
 
-abbrev pub is_register : Loc → Bool
+abbrev pub is_register : Loc → Bol
 is_register (Loc.Gpr r) = ltb r.n 32
 is_register (Loc.Xmm x) = ltb x.n 32
 is_register (Loc.In k) = false
@@ -85,19 +85,19 @@ is_register (Loc.Out k) = false
 abbrev pub MoveOk : Loc → Loc → Type 0
 MoveOk d s = (is_vector d ≡ is_vector s) × (Passes (is_register d) ⊎ Passes (is_register s))
 
--- what an instruction names has room, and it does not write rsp
-pub record Rooms (f : Func) (s : Signatures) (n : ℕ) (x : LowInst) : Type 0 where
+-- what an instruction names has rom, and it does not write rsp
+pub record Roms (f : Func) (s : Signatures) (n : ℕ) (x : LowInst) : Type 0 where
   pub reads : Each (LocHas f n) (reads_of s x)
   pub writes : Each (LocHas f n) (writes_of s x)
   pub spared : Each NotRsp (writes_of s x)
 
 -- an instruction that this frame can do
 abbrev pub InstOk : Func → Signatures → ℕ → LowInst → Type 0
-InstOk f s n Inst.Nop = Rooms f s n Inst.Nop
-InstOk f s n (Inst.Havoc d) = Rooms f s n (Inst.Havoc d)
-InstOk f s n (Inst.Address d at) = Rooms f s n (Inst.Address d at)
-InstOk f s n (Inst.Op o) = Rooms f s n (Inst.Op o)
-InstOk f s n (Inst.Move d a) = Rooms f s n (Inst.Move d a) × (Passes (self_move d a) ⊎ MoveOk d a)
+InstOk f s n Inst.Nop = Roms f s n Inst.Nop
+InstOk f s n (Inst.Havoc d) = Roms f s n (Inst.Havoc d)
+InstOk f s n (Inst.Address d at) = Roms f s n (Inst.Address d at)
+InstOk f s n (Inst.Op o) = Roms f s n (Inst.Op o)
+InstOk f s n (Inst.Move d a) = Roms f s n (Inst.Move d a) × (Passes (self_move d a) ⊎ MoveOk d a)
 InstOk f s n (Inst.Call g) =
     SignatureFits s g
     × SignatureTravels s (row_at s g.id)
@@ -144,11 +144,11 @@ CodedInst (Machine.Pop r) = Unit {0}
 abbrev pub CodedItems : List Item → Type 0
 CodedItems items = (i : ℕ) (x : Machine) → get_elem? items i ≡ some (Item.Inst x) → CodedInst x
 
-abbrev pub marked : List Bool → ℕ → Bool
+abbrev pub marked : List Bol → ℕ → Bol
 marked d l = get_or d l false
 
 -- d marks the labels that stand, each at one row
-pub record Marked (c : Code) (d : List Bool) : Type 0 where
+pub record Marked (c : Code) (d : List Bol) : Type 0 where
   pub once : (l : Label) (i j : ℕ)
       → i < c.nitems
       → j < c.nitems
@@ -161,7 +161,7 @@ pub record Marked (c : Code) (d : List Bool) : Type 0 where
       → (j : ℕ) × (j < c.nitems) × (get_elem? c.items j ≡ some (Item.Here record { id = l }))
 
 -- what verify finds of a row
-abbrev pub ItemOk : List Bool → Bool → Item → Type 0
+abbrev pub ItemOk : List Bol → Bol → Item → Type 0
 ItemOk d w (Item.Inst i) = Encodable i × (Passes w → CodedInst i)
 ItemOk d w (Item.Here l) = Unit {0}
 ItemOk d w (Item.Jmp x) = Passes (marked d x.id)

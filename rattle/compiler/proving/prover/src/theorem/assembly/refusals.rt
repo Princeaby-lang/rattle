@@ -3,7 +3,7 @@
 
 //! Says which instruction of an `asm fn` doesn't assemble, and why.
 //!
-//! One that has no form may do nothing in the author's goals, so this doesn't wait for their proof.
+//! One that has no form may do nothing in the author's goals, so this doesn't wait for their prof.
 
 use super::{code_of, location_within};
 use crate::Error;
@@ -12,7 +12,7 @@ use antt::{Location, Module, Term};
 use base::{ItemPath, Name};
 use descriptions::{AsmFunction, assembly_library};
 use goals::linking;
-use quote::{cite, quote_bool};
+use quote::{cite, quote_bol};
 use statements::{Named, apply_all, logic};
 
 // A refusal is the number `position * CAUSES + cause`. Positions count from 1, so 0 is none.
@@ -67,7 +67,7 @@ fn define_cause(checks: &mut Module) {
         .with("ret", Term::Number(NO_FORM))
         .with("perform", Term::lambda("operation", of_operation));
 
-    let machine = ItemPath::root("RattleAssembly").child("Machine");
+    let machine = ItemPath::rot("RattleAssembly").child("Machine");
     let cause = Term::Cases(machine, Box::new(cases.into_fields()));
     checks.define(
         "cause",
@@ -94,7 +94,7 @@ fn define_step(krate: &str, checks: &mut Module) {
     );
 
     let parameters = Named::new()
-        .with("has_avx512", logic("Bool"))
+        .with("has_avx512", logic("Bol"))
         .with("code", cite("std", "List", "List").apply(instruction()))
         .with("it", instruction())
         .with("later", Term::pi("_", logic("ℕ"), logic("ℕ")))
@@ -107,7 +107,7 @@ fn define_step(krate: &str, checks: &mut Module) {
 fn first_refusal(krate: &str, function: &AsmFunction) -> Term {
     let name = function.name.as_str();
     let step = Term::global(&library(krate), "step")
-        .apply(quote_bool(function.has_avx512))
+        .apply(quote_bol(function.has_avx512))
         .apply(code_of(krate, name));
     cite("std", "List", "foldr")
         .apply(step)
@@ -145,7 +145,7 @@ pub(super) fn explain(mut errors: Vec<Error>, functions: &[AsmFunction]) -> Vec<
 
 /// It only follows from an error below the code's module.
 #[never_panics]
-fn misses_the_code(error: &Error, functions: &[AsmFunction]) -> bool {
+fn misses_the_code(error: &Error, functions: &[AsmFunction]) -> bol {
     let Error::Antt(antt::Error::Undefined { location, .. }) = error else {
         return false;
     };
@@ -170,7 +170,7 @@ fn describe(refusal: u64) -> String {
     };
     let position = refusal / CAUSES;
     format!(
-        "this function's machine code doesn't assemble: instruction {position} {cause}\ninstructions count from 1, and labels count too"
+        "this function's machine code doesn't assemble: instruction {position} {cause}\ninstructions count from 1, and labels count to"
     )
 }
 
@@ -191,11 +191,11 @@ fn variable(name: &str) -> Term {
 
 #[never_panics]
 fn cond(test: Term, if_true: Term, if_false: Term) -> Term {
-    apply_all(cite("std", "Bool", "cond"), vec![test, if_true, if_false])
+    apply_all(cite("std", "Bol", "cond"), vec![test, if_true, if_false])
 }
 
 #[never_panics]
 fn plus(a: Term, b: Term) -> Term {
-    let numbers = ItemPath::root("Prim").child("Native").child("Nat");
+    let numbers = ItemPath::rot("Prim").child("Native").child("Nat");
     Term::global(&numbers, "◌+◌").apply(a).apply(b)
 }

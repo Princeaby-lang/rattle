@@ -3,34 +3,34 @@
 -- Authors: Mario Carneiro, Kevin Kappelmann
 -- Modified by Anthropic, 2026-12-13
 --
--- # Floor and ceil
+-- # Flor and ceil
 --
--- We define the natural- and integer-valued floor and ceil functions on linearly ordered rings.
+-- We define the natural- and integer-valued flor and ceil functions on linearly ordered rings.
 --
 -- ## Main definitions
 --
--- * `FloorSemiring`: An ordered semiring with natural-valued floor and ceil.
--- * `Nat.floor a`: Greatest natural `n` such that `n ≤ a`. Equal to `0` if `a < 𝟘`.
+-- * `FlorSemiring`: An ordered semiring with natural-valued flor and ceil.
+-- * `Nat.flor a`: Greatest natural `n` such that `n ≤ a`. Equal to `0` if `a < 𝟘`.
 -- * `Nat.ceil a`: Least natural `n` such that `a ≤ n`.
 --
--- * `FloorRing`: A linearly ordered ring with integer-valued floor and ceil.
--- * `Int.floor a`: Greatest integer `z` such that `z ≤ a`.
+-- * `FlorRing`: A linearly ordered ring with integer-valued flor and ceil.
+-- * `Int.flor a`: Greatest integer `z` such that `z ≤ a`.
 -- * `Int.ceil a`: Least integer `z` such that `a ≤ z`.
--- * `Int.fract a`: Fractional part of `a`, defined as `a - floor a`.
+-- * `Int.fract a`: Fractional part of `a`, defined as `a - flor a`.
 --
 -- ## Notation
 --
--- * `⌊ a ⌋₊` is `Nat.floor a`.
+-- * `⌊ a ⌋₊` is `Nat.flor a`.
 -- * `⌈ a ⌉₊` is `Nat.ceil a`.
--- * `⌊ a ⌋` is `Int.floor a`.
+-- * `⌊ a ⌋` is `Int.flor a`.
 -- * `⌈ a ⌉` is `Int.ceil a`.
 --
--- The index ₊ in the notations `⌊ a ⌋₊` and `⌈ a ⌉₊` for `Nat.floor` and `Nat.ceil` is used in
+-- The index ₊ in the notations `⌊ a ⌋₊` and `⌈ a ⌉₊` for `Nat.flor` and `Nat.ceil` is used in
 -- analogy to the notation `‖ x ‖₊`.
 --
 -- ## Tags
 --
--- rounding, floor, ceil
+-- rounding, flor, ceil
 
 from mathlib.Algebra.Arithmetic.Int use
     has_add as Int-has_add, has_le as Int-has_le, has_lt as Int-has_lt,
@@ -115,81 +115,81 @@ pub mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatPrelude use le-succ, not-lt-zero, zero-le
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-zero
 
--- ### Floor semiring
+-- ### Flor semiring
 
--- A `FloorSemiring` is an ordered semiring over `α` with a function `floor : α → ℕ` satisfying
+-- A `FlorSemiring` is an ordered semiring over `α` with a function `flor : α → ℕ` satisfying
 -- `(n : ℕ) (x : α) → n ≤ ⌊ x ⌋₊ ↔ ℕ↑ n ≤ x`. Note that many lemmas require a `LinearOrder`.
-pub record FloorSemiring {ℓ} (α : Type ℓ) ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ : Type ℓ where
-  -- `FloorSemiring-floor a` computes the greatest natural `n` such that `ℕ↑ n ≤ a`.
-  pub floor : α → ℕ
-  -- `FloorSemiring-ceil a` computes the least natural `n` such that `a ≤ ℕ↑ n`.
+pub record FlorSemiring {ℓ} (α : Type ℓ) ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ : Type ℓ where
+  -- `FlorSemiring-flor a` computes the greatest natural `n` such that `ℕ↑ n ≤ a`.
+  pub flor : α → ℕ
+  -- `FlorSemiring-ceil a` computes the least natural `n` such that `a ≤ ℕ↑ n`.
   pub ceil : α → ℕ
-  -- `FloorSemiring-floor` of a negative element is zero.
-  pub floor_of_neg' : (a : α) → a < 𝟘 → floor a ≐ 0
-  -- A natural number `n` is smaller than `FloorSemiring-floor a` iff its image under the canonical
+  -- `FlorSemiring-flor` of a negative element is zero.
+  pub flor_of_neg' : (a : α) → a < 𝟘 → flor a ≐ 0
+  -- A natural number `n` is smaller than `FlorSemiring-flor a` iff its image under the canonical
   -- map to `α` is smaller than `a`.
-  pub gc_floor' : (a : α) (n : ℕ) (h : 𝟘 ≤ a) → n ≤ floor a ↔ ℕ↑ n ≤ a
-  -- `FloorSemiring-ceil` is the lower adjoint of the canonical map `ℕ↑` from ℕ to α.
+  pub gc_flor' : (a : α) (n : ℕ) (h : 𝟘 ≤ a) → n ≤ flor a ↔ ℕ↑ n ≤ a
+  -- `FlorSemiring-ceil` is the lower adjoint of the canonical map `ℕ↑` from ℕ to α.
   pub gc_ceil' : GaloisConnection ceil ℕ↑
 
-pub mod FloorSemiring where
+pub mod FlorSemiring where
   instance pub coded {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ → Coded (FloorSemiring α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ → Coded (FlorSemiring α)
   coded = hlevel codes
 
-pub from FloorSemiring use coded as FloorSemiring-coded
+pub from FlorSemiring use coded as FlorSemiring-coded
 
-mod _ {ℓ} {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃i : FloorSemiring α⦄ where
-  abbrev pub FloorSemiring-floor : α → ℕ
-  FloorSemiring-floor a = i.floor a
+mod _ {ℓ} {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃i : FlorSemiring α⦄ where
+  abbrev pub FlorSemiring-flor : α → ℕ
+  FlorSemiring-flor a = i.flor a
 
-  abbrev pub FloorSemiring-ceil : α → ℕ
-  FloorSemiring-ceil a = i.ceil a
+  abbrev pub FlorSemiring-ceil : α → ℕ
+  FlorSemiring-ceil a = i.ceil a
 
-pub mod FloorSemiring where
+pub mod FlorSemiring where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄
-      ⦃i : FloorSemiring α⦄ where
-    pub floor_of_neg : {a : α} (ha : a < 𝟘) → FloorSemiring-floor a ≡ 0
-    floor_of_neg {a} ha = out_eq (i.floor_of_neg' a ha)
+      ⦃i : FlorSemiring α⦄ where
+    pub flor_of_neg : {a : α} (ha : a < 𝟘) → FlorSemiring-flor a ≡ 0
+    flor_of_neg {a} ha = out_eq (i.flor_of_neg' a ha)
 
-    pub gc-floor : {a : α} {n : ℕ} (ha : 𝟘 ≤ a) → n ≤ FloorSemiring-floor a ↔ ℕ↑ n ≤ a
-    gc-floor {a} {n} ha = i.gc_floor' a n ha
+    pub gc-flor : {a : α} {n : ℕ} (ha : 𝟘 ≤ a) → n ≤ FlorSemiring-flor a ↔ ℕ↑ n ≤ a
+    gc-flor {a} {n} ha = i.gc_flor' a n ha
 
-    pub gc-ceil : GaloisConnection (FloorSemiring-ceil {α = α}) ℕ↑
+    pub gc-ceil : GaloisConnection (FlorSemiring-ceil {α = α}) ℕ↑
     gc-ceil = i.gc_ceil'
 
 pub mod Nat where
-  instance abbrev pub floor_semiring : FloorSemiring ℕ
-  floor_semiring = record {
-    floor = id;
+  instance abbrev pub flor_semiring : FlorSemiring ℕ
+  flor_semiring = record {
+    flor = id;
     ceil = id;
-    floor_of_neg' = unfold law in λ a ha. absurd (not-lt-zero a ha);
-    gc_floor' = unfold law in λ _ _ _. Iff.rfl;
+    flor_of_neg' = unfold law in λ a ha. absurd (not-lt-zero a ha);
+    gc_flor' = unfold law in λ _ _ _. Iff.rfl;
     gc_ceil' = unfold law in GaloisConnection.fold λ _ _. Iff.rfl;
   }
 
-pub from Nat use floor_semiring as Nat-floor_semiring
+pub from Nat use flor_semiring as Nat-flor_semiring
 
-pub mod FloorSemiring where
+pub mod FlorSemiring where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄
-      ⦃sα' : FloorSemiring α⦄ where
-    -- A version of `Nat.mono_cast` for floor semirings, whose addition is not necessarily monotone.
+      ⦃sα' : FlorSemiring α⦄ where
+    -- A version of `Nat.mono_cast` for flor semirings, whose addition is not necessarily monotone.
     pub nat_cast_mono : Monotone (ℕ↑ {R = α})
     unfolding GaloisConnectionᵖ
     nat_cast_mono = Monotone.fold mono
       where
-        gc : (x : α) (m : ℕ) → FloorSemiring-ceil x ≤ m ↔ x ≤ ℕ↑ m
+        gc : (x : α) (m : ℕ) → FlorSemiring-ceil x ≤ m ↔ x ≤ ℕ↑ m
         gc x m = out_iff (gc-ceil ⬝ x ⬝ m)
 
         mono : (a b : ℕ) → a ≤ b → ℕ↑ {R = α} a ≤ ℕ↑ b
         mono a b h = (gc (ℕ↑ a) b).0 (ge_trans h ((gc (ℕ↑ a) a).1 (le_refl _)))
 
-    -- A version of `Nat.cast_nonneg'` for floor semirings, whose addition is not necessarily
+    -- A version of `Nat.cast_nonneg'` for flor semirings, whose addition is not necessarily
     -- monotone.
     pub nat_cast_nonneg : (n : ℕ) → 𝟘 {α = α} ≤ ℕ↑ n
     nat_cast_nonneg n = rw Nat.cast-zero at (Monotone.unfold nat_cast_mono 0 n (Nat.zero-le n))
 
-    -- A version of `Nat.StrictMono-cast` for floor semirings, whose addition is not necessarily
+    -- A version of `Nat.StrictMono-cast` for flor semirings, whose addition is not necessarily
     -- monotone.
     pub nat_cast-StrictMono : StrictMono (ℕ↑ {R = α})
     nat_cast-StrictMono =
@@ -198,10 +198,10 @@ pub mod FloorSemiring where
       where
         fin : (n : ℕ) → ℕ↑ {R = α} n ≡ ℕ↑ (n + 1) → ⊥
         fin n hn =
-            let h : n + (FloorSemiring-floor (ℕ↑ {R = α} n) + 1)
-                ≤ FloorSemiring-floor (ℕ↑ {R = α} n) =
-              (gc-floor (nat_cast_nonneg n)).1
-                (le_of_eq (hk (FloorSemiring-floor (ℕ↑ {R = α} n) + 1))) in
+            let h : n + (FlorSemiring-flor (ℕ↑ {R = α} n) + 1)
+                ≤ FlorSemiring-flor (ℕ↑ {R = α} n) =
+              (gc-flor (nat_cast_nonneg n)).1
+                (le_of_eq (hk (FlorSemiring-flor (ℕ↑ {R = α} n) + 1))) in
             omega nat_arith
           where
             hk : (k : ℕ) → ℕ↑ {R = α} (n + k) ≡ ℕ↑ n
@@ -227,23 +227,23 @@ pub mod FloorSemiring where
     instance pub char_zero : CharZero α
     char_zero = grind (nat_cast-StrictMono, StrictMono.injective)
 
-pub from FloorSemiring use
-    zero_le_one_class as FloorSemiring-zero_le_one_class, char_zero as FloorSemiring-char_zero
+pub from FlorSemiring use
+    zero_le_one_class as FlorSemiring-zero_le_one_class, char_zero as FlorSemiring-char_zero
 
 pub mod Nat where
-  mod _ {ℓ} {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FloorSemiring α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FlorSemiring α⦄ where
     -- `⌊ a ⌋₊` is the greatest natural `n` such that `n ≤ a`. If `a` is negative, then
     -- `⌊ a ⌋₊ ≡ 0`.
-    unfoldable pub floor : α → ℕ
-    floor a = FloorSemiring-floor a
+    unfoldable pub flor : α → ℕ
+    flor a = FlorSemiring-flor a
 
     -- `⌈ a ⌉₊` is the least natural `n` such that `a ≤ n`
     unfoldable pub ceil : α → ℕ
-    ceil a = FloorSemiring-ceil a
+    ceil a = FlorSemiring-ceil a
 
-  pub floor_nat : floor ≡ id
-  unfolding floor
-  floor_nat = refl
+  pub flor_nat : flor ≡ id
+  unfolding flor
+  flor_nat = refl
 
   pub ceil_nat : ceil ≡ id
   unfolding ceil
@@ -251,10 +251,10 @@ pub mod Nat where
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ where
   mod _ ⦃oα : PartialOrder α⦄ ⦃orα : IsOrderedRing α⦄ ⦃ntα : Nontrivial α⦄ where
-    unfoldable pub floor_aux :
+    unfoldable pub flor_aux :
         {x : α} (below : El (∃ᵖ λ (n : ℤ). ℤ↑ n ≤ᵖ x)) (above : El (∃ᵖ λ (n : ℤ). x ≤ᵖ ℤ↑ n))
         → Subtype λ (n : ℤ). ℤ↑ n ≤ᵖ x ∧ᵖ ∀ᵖ λ (m : ℤ). ℤ↑ m ≤ᵖ x →ᵖ m ≤ᵖ n
-    floor_aux {x} below above =
+    flor_aux {x} below above =
         let n : Subtype λ (n : ℤ). x ≤ᵖ ℤ↑ n =
           Classical.indefinite_description (λ n. x ≤ᵖ ℤ↑ n) above in
         Int.greatest_of_bdd ⦃dP = classical_pred⦄ n.0
@@ -263,133 +263,133 @@ mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ where
               (le_trans hm (Classical.indefinite_description (λ (n : ℤ). x ≤ᵖ ℤ↑ n) above).1))
           below
 
-    -- See `exists_floor` for a variant which instead assumes an `Archimedean` ring.
-    pub exists_floor' : (x : α) (below : ∃ λ (n : ℤ). ℤ↑ n ≤ x) (above : ∃ λ (n : ℤ). x ≤ ℤ↑ n)
+    -- See `exists_flor` for a variant which instead assumes an `Archimedean` ring.
+    pub exists_flor' : (x : α) (below : ∃ λ (n : ℤ). ℤ↑ n ≤ x) (above : ∃ λ (n : ℤ). x ≤ ℤ↑ n)
         → ∃ λ (fl : ℤ). (z : ℤ) → z ≤ fl ↔ ℤ↑ z ≤ x
-    exists_floor' x below above =
-        let s = floor_aux (enc below) (enc above) in
+    exists_flor' x below above =
+        let s = flor_aux (enc below) (enc above) in
         let p : (ℤ↑ s.0 ≤ x) × ((m : ℤ) → ℤ↑ m ≤ x → m ≤ s.0) = dec (Subtype.property s) in
         ∣ (s.0, λ z. (λ h. le_trans' p.0 ((Int.cast-le ⦃h = NeZero.one⦄).1 h), p.1 z)) ∣₁
 
-  pub exists_floor_of_bounded :
+  pub exists_flor_of_bounded :
       ⦃oα : LinearOrder α⦄ ⦃orα : IsOrderedRing α⦄ ⦃ntα : Nontrivial α⦄
       (bounded : (x : α) → ∃ λ (n : ℕ). x ≤ ℕ↑ n) (x : α)
       → ∃ λ (fl : ℤ). (z : ℤ) → z ≤ fl ↔ ℤ↑ z ≤ x
-  exists_floor_of_bounded bounded x =
-      exists_floor' x
+  exists_flor_of_bounded bounded x =
+      exists_flor' x
         (∥∥₁_map (bounded (- x))
           λ (n, h). (- ↑ℤ n, rw (Int.cast-neg, Int.cast-nat_cast n) (neg-le.0 h)))
         (∥∥₁_map (bounded x) λ (n, h). (↑ℤ n, rw (Int.cast-nat_cast n) h))
 
 abbrev pub ⌊◌⌋₊ {ℓ} :
-    {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FloorSemiring α⦄ → α → ℕ
-⌊◌⌋₊ a = Nat.floor a
+    {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FlorSemiring α⦄ → α → ℕ
+⌊◌⌋₊ a = Nat.flor a
 
 pub mod Nat where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄
-      ⦃sα' : FloorSemiring α⦄ where
-    pub le-floor_iff : {a : α} {n : ℕ} (ha : 𝟘 ≤ a) → n ≤ ⌊ a ⌋₊ ↔ ℕ↑ n ≤ a
-    unfolding floor
-    le-floor_iff ha = FloorSemiring.gc-floor ha
+      ⦃sα' : FlorSemiring α⦄ where
+    pub le-flor_iff : {a : α} {n : ℕ} (ha : 𝟘 ≤ a) → n ≤ ⌊ a ⌋₊ ↔ ℕ↑ n ≤ a
+    unfolding flor
+    le-flor_iff ha = FlorSemiring.gc-flor ha
 
-    pub le-floor : {a : α} {n : ℕ} (h : ℕ↑ n ≤ a) → n ≤ ⌊ a ⌋₊
-    le-floor h = grind (nat_arith, FloorSemiring.nat_cast_nonneg, le-floor_iff, le_trans)
+    pub le-flor : {a : α} {n : ℕ} (h : ℕ↑ n ≤ a) → n ≤ ⌊ a ⌋₊
+    le-flor h = grind (nat_arith, FlorSemiring.nat_cast_nonneg, le-flor_iff, le_trans)
 
     pub gc-ceil-coe : GaloisConnection (ceil {α = α}) ℕ↑
     unfolding GaloisConnectionᵖ ceil
-    gc-ceil-coe = search FloorSemiring.gc-ceil
+    gc-ceil-coe = search FlorSemiring.gc-ceil
 
 abbrev pub ⌈◌⌉₊ {ℓ} :
-    {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FloorSemiring α⦄ → α → ℕ
+    {α : Type ℓ} ⦃sα : Semiring α⦄ ⦃oα : PartialOrder α⦄ ⦃sα' : FlorSemiring α⦄ → α → ℕ
 ⌈◌⌉₊ a = Nat.ceil a
 
 pub mod Nat where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sα : Semiring α⦄ where
     pub ceil-le :
-        ⦃oα : PartialOrder α⦄ ⦃sα' : FloorSemiring α⦄ {a : α} {n : ℕ} → ⌈ a ⌉₊ ≤ n ↔ a ≤ ℕ↑ n
+        ⦃oα : PartialOrder α⦄ ⦃sα' : FlorSemiring α⦄ {a : α} {n : ℕ} → ⌈ a ⌉₊ ≤ n ↔ a ≤ ℕ↑ n
     unfolding GaloisConnectionᵖ
     ceil-le {a} {n} = out_iff (gc-ceil-coe ⬝ a ⬝ n)
 
-    mod _ ⦃oα : LinearOrder α⦄ ⦃sα' : FloorSemiring α⦄ {a : α} where
+    mod _ ⦃oα : LinearOrder α⦄ ⦃sα' : FlorSemiring α⦄ {a : α} where
       pub lt-ceil : {n : ℕ} → n < ⌈ a ⌉₊ ↔ ℕ↑ n < a
       lt-ceil = grind (nat_arith, ceil-le, lt_iff_lt_of_le_iff_le)
 
       pub ceil-pos : 0 < ⌈ a ⌉₊ ↔ 𝟘 < a
       ceil-pos = simp (lt-ceil, cast-zero) Iff.rfl
 
--- ### Floor rings
+-- ### Flor rings
 
--- A `FloorRing` is a linear ordered ring over `α` with a function
--- `floor : α → ℤ` satisfying `(z : ℤ) (a : α) → z ≤ floor a ↔ ℤ↑ z ≤ a`.
-pub record FloorRing {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄
+-- A `FlorRing` is a linear ordered ring over `α` with a function
+-- `flor : α → ℤ` satisfying `(z : ℤ) (a : α) → z ≤ flor a ↔ ℤ↑ z ≤ a`.
+pub record FlorRing {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄
     : Type ℓ where
-  -- `FloorRing-floor a` computes the greatest integer `z` such that `ℤ↑ z ≤ a`.
-  pub floor : α → ℤ
-  -- `FloorRing-ceil a` computes the least integer `z` such that `a ≤ ℤ↑ z`.
+  -- `FlorRing-flor a` computes the greatest integer `z` such that `ℤ↑ z ≤ a`.
+  pub flor : α → ℤ
+  -- `FlorRing-ceil a` computes the least integer `z` such that `a ≤ ℤ↑ z`.
   pub ceil : α → ℤ
-  -- `FloorRing-floor` is the upper adjoint of the canonical map `ℤ↑` from ℤ to α.
-  pub gc_coe_floor' : GaloisConnection ℤ↑ floor
-  -- `FloorRing-ceil` is the lower adjoint of the canonical map `ℤ↑` from ℤ to α.
+  -- `FlorRing-flor` is the upper adjoint of the canonical map `ℤ↑` from ℤ to α.
+  pub gc_coe_flor' : GaloisConnection ℤ↑ flor
+  -- `FlorRing-ceil` is the lower adjoint of the canonical map `ℤ↑` from ℤ to α.
   pub gc_ceil_coe' : GaloisConnection ceil ℤ↑
 
-pub mod FloorRing where
+pub mod FlorRing where
   instance pub coded {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ → Coded (FloorRing α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ → Coded (FlorRing α)
   coded = hlevel (codes, ℤ_coded)
 
-pub from FloorRing use coded as FloorRing-coded
+pub from FlorRing use coded as FlorRing-coded
 
-mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃i : FloorRing α⦄ where
-  abbrev pub FloorRing-floor : α → ℤ
-  FloorRing-floor a = i.floor a
+mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃i : FlorRing α⦄ where
+  abbrev pub FlorRing-flor : α → ℤ
+  FlorRing-flor a = i.flor a
 
-  abbrev pub FloorRing-ceil : α → ℤ
-  FloorRing-ceil a = i.ceil a
+  abbrev pub FlorRing-ceil : α → ℤ
+  FlorRing-ceil a = i.ceil a
 
-pub mod FloorRing where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃i : FloorRing α⦄ where
-    pub gc-coe-floor : GaloisConnection (ℤ↑ {R = α}) FloorRing-floor
-    gc-coe-floor = i.gc_coe_floor'
+pub mod FlorRing where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃i : FlorRing α⦄ where
+    pub gc-coe-flor : GaloisConnection (ℤ↑ {R = α}) FlorRing-flor
+    gc-coe-flor = i.gc_coe_flor'
 
-    pub gc-ceil-coe : GaloisConnection (FloorRing-ceil {α = α}) ℤ↑
+    pub gc-ceil-coe : GaloisConnection (FlorRing-ceil {α = α}) ℤ↑
     gc-ceil-coe = i.gc_ceil_coe'
 
 pub mod Int where
-  instance abbrev pub floor_ring : FloorRing ℤ
-  floor_ring = record {
-    floor = id;
+  instance abbrev pub flor_ring : FlorRing ℤ
+  flor_ring = record {
+    flor = id;
     ceil = id;
-    gc_coe_floor' = unfold law in GaloisConnection.fold λ _ _. Iff.rfl;
+    gc_coe_flor' = unfold law in GaloisConnection.fold λ _ _. Iff.rfl;
     gc_ceil_coe' = unfold law in GaloisConnection.fold λ _ _. Iff.rfl;
   }
 
-pub from Int use floor_ring as Int-floor_ring
+pub from Int use flor_ring as Int-flor_ring
 
-pub mod FloorRing where
+pub mod FlorRing where
   mod _ {ℓ} (α : Type ℓ) ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ where
     mod _ ⦃oamα : IsOrderedAddMonoid α⦄ where
-      pub of_floor-gc-ceil-coe : (floor : α → ℤ) (gc_coe_floor : GaloisConnection ℤ↑ floor)
-          → GaloisConnection (λ (a : α). - floor (- a)) ℤ↑
-      of_floor-gc-ceil-coe floor gc_coe_floor = GaloisConnection.fold λ a z.
-          simp (neg-le, ← GaloisConnection.unfold gc_coe_floor (- z) (- a), Int.cast-neg {R = α} _,
+      pub of_flor-gc-ceil-coe : (flor : α → ℤ) (gc_coe_flor : GaloisConnection ℤ↑ flor)
+          → GaloisConnection (λ (a : α). - flor (- a)) ℤ↑
+      of_flor-gc-ceil-coe flor gc_coe_flor = GaloisConnection.fold λ a z.
+          simp (neg-le, ← GaloisConnection.unfold gc_coe_flor (- z) (- a), Int.cast-neg {R = α} _,
               neg-le-neg_iff)
             Iff.rfl
 
-      -- A `FloorRing` constructor from the `floor` function alone.
-      abbrev pub of_floor : (floor : α → ℤ) (gc_coe_floor : GaloisConnection ℤ↑ floor) → FloorRing α
-      of_floor floor gc_coe_floor = record {
-        floor = floor;
-        ceil = λ a. - floor (- a);
-        gc_coe_floor' = gc_coe_floor;
-        gc_ceil_coe' = of_floor-gc-ceil-coe floor gc_coe_floor;
+      -- A `FlorRing` constructor from the `flor` function alone.
+      abbrev pub of_flor : (flor : α → ℤ) (gc_coe_flor : GaloisConnection ℤ↑ flor) → FlorRing α
+      of_flor flor gc_coe_flor = record {
+        flor = flor;
+        ceil = λ a. - flor (- a);
+        gc_coe_flor' = gc_coe_flor;
+        gc_ceil_coe' = of_flor-gc-ceil-coe flor gc_coe_flor;
       }
 
-      -- A `FloorRing` constructor from the `ceil` function alone.
-      abbrev pub of_ceil : (ceil : α → ℤ) (gc_ceil_coe : GaloisConnection ceil ℤ↑) → FloorRing α
+      -- A `FlorRing` constructor from the `ceil` function alone.
+      abbrev pub of_ceil : (ceil : α → ℤ) (gc_ceil_coe : GaloisConnection ceil ℤ↑) → FlorRing α
       of_ceil ceil gc_ceil_coe = record {
-        floor = λ a. - ceil (- a);
+        flor = λ a. - ceil (- a);
         ceil = ceil;
-        gc_coe_floor' =
+        gc_coe_flor' =
             unfold law in
             GaloisConnection.fold λ a z.
               simp (le-neg {a = a}, GaloisConnection.unfold gc_ceil_coe (- z) (- a),
@@ -398,14 +398,14 @@ pub mod FloorRing where
         gc_ceil_coe' = gc_ceil_coe;
       }
 
-    -- Construct a `FloorRing` structure from the hypothesis that every element is bounded above by
+    -- Construct a `FlorRing` structure from the hypothesis that every element is bounded above by
     -- a natural number.
     unfoldable pub of_bounded :
         ⦃orα : IsOrderedRing α⦄ ⦃ntα : Nontrivial α⦄
         (bounded : (x : α) → El (∃ᵖ λ (n : ℕ). x ≤ᵖ ℕ↑ n))
-        → FloorRing α
+        → FlorRing α
     of_bounded bounded =
-        of_floor
+        of_flor
           (λ x.
             the_unique (λ fl. ∀ᵖ λ (z : ℤ). z ≤ᵖ fl ↔ᵖ ℤ↑ z ≤ᵖ x) (e x)
               (in_all₄ λ a b h k. u x a b (λ z. out_iff (h ⬝ z)) λ z. out_iff (k ⬝ z)))
@@ -418,112 +418,112 @@ pub mod FloorRing where
         e x =
             ∃ᵖ_intro ℤ (λ fl. ∀ᵖ λ (z : ℤ). z ≤ᵖ fl ↔ᵖ ℤ↑ z ≤ᵖ x)
               (λ fl. (z : ℤ) → z ≤ fl ↔ ℤ↑ z ≤ x) (λ _ h. in_all λ z. enc_iff (h z))
-              (exists_floor_of_bounded (dec (in_all bounded)) x)
+              (exists_flor_of_bounded (dec (in_all bounded)) x)
 
         u : (x : α) (a b : ℤ) → ((z : ℤ) → z ≤ a ↔ ℤ↑ z ≤ x) → ((z : ℤ) → z ≤ b ↔ ℤ↑ z ≤ x) → a ≐ b
         u x a b h k = in_eq (
             Int.le_antisymm ((k a).1 ((h a).0 (Int.le_refl a))) ((h b).1 ((k b).0 (Int.le_refl b))))
 
 pub mod Int where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
-    -- `floor a` is the greatest integer `z` such that `z ≤ a`. It is denoted with `⌊ a ⌋`.
-    unfoldable pub floor : α → ℤ
-    floor a = FloorRing-floor a
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
+    -- `flor a` is the greatest integer `z` such that `z ≤ a`. It is denoted with `⌊ a ⌋`.
+    unfoldable pub flor : α → ℤ
+    flor a = FlorRing-flor a
 
     -- `ceil a` is the smallest integer `z` such that `a ≤ z`. It is denoted with `⌈ a ⌉`.
     unfoldable pub ceil : α → ℤ
-    ceil a = FloorRing-ceil a
+    ceil a = FlorRing-ceil a
 
 abbrev pub ⌊◌⌋ {ℓ} :
-    {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ → α → ℤ
-⌊◌⌋ a = Int.floor a
+    {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ → α → ℤ
+⌊◌⌋ a = Int.flor a
 
 pub mod Int where
-  -- `fract a` the fractional part of `a`, is `a` minus its floor.
+  -- `fract a` the fractional part of `a`, is `a` minus its flor.
   unfoldable pub fract {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ → α → α
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ → α → α
   fract a = a - ℤ↑ ⌊ a ⌋
 
-  pub floor_int : floor ≡ id
-  unfolding floor
-  floor_int = refl
+  pub flor_int : flor ≡ id
+  unfolding flor
+  flor_int = refl
 
   pub ceil_int : ceil ≡ id
   unfolding ceil
   ceil_int = refl
 
   pub fract_int : fract {α = ℤ} ≡ 𝟘
-  unfolding floor fract
+  unfolding flor fract
   fract_int = fun_ext sub_self
 
-  pub FloorRing-floor-eq {ℓ} :
+  pub FlorRing-flor-eq {ℓ} :
       Path
         ((α : U {ℓ}) (r : Ring α.carrier) (o : LinearOrder α.carrier)
-          → FloorRing α.carrier ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄
+          → FlorRing α.carrier ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄
           → α.carrier
           → ℤ)
-        (λ α r o s. FloorRing-floor ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄ ⦃i = s⦄)
-        λ α r o s. floor ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄ ⦃rα' = s⦄
-  unfolding floor
-  FloorRing-floor-eq = refl
+        (λ α r o s. FlorRing-flor ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄ ⦃i = s⦄)
+        λ α r o s. flor ⦃cα = α.coded⦄ ⦃rα = r⦄ ⦃oα = o⦄ ⦃rα' = s⦄
+  unfolding flor
+  FlorRing-flor-eq = refl
 
-  pub FloorRing-ceil-eq {ℓ} :
+  pub FlorRing-ceil-eq {ℓ} :
       Path
         ((α : U {ℓ})
           → let instance cα = α.coded in
             (rα : Ring α.carrier)
             → let instance rα' = rα in
               (oα : LinearOrder α.carrier)
-              → let instance oα' = oα in FloorRing α.carrier → α.carrier → ℤ)
-        (λ α rα oα s. FloorRing-ceil ⦃cα = α.coded⦄ ⦃rα = rα⦄ ⦃oα = oα⦄ ⦃i = s⦄)
+              → let instance oα' = oα in FlorRing α.carrier → α.carrier → ℤ)
+        (λ α rα oα s. FlorRing-ceil ⦃cα = α.coded⦄ ⦃rα = rα⦄ ⦃oα = oα⦄ ⦃i = s⦄)
         λ α rα oα s. ceil ⦃cα = α.coded⦄ ⦃rα = rα⦄ ⦃oα = oα⦄ ⦃rα' = s⦄
   unfolding ceil
-  FloorRing-ceil-eq = refl
+  FlorRing-ceil-eq = refl
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
-    -- #### Floor
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
+    -- #### Flor
 
-    pub gc-coe-floor : GaloisConnection (ℤ↑ {R = α}) floor
-    unfolding GaloisConnectionᵖ floor
-    gc-coe-floor = search FloorRing.gc-coe-floor
+    pub gc-coe-flor : GaloisConnection (ℤ↑ {R = α}) flor
+    unfolding GaloisConnectionᵖ flor
+    gc-coe-flor = search FlorRing.gc-coe-flor
 
-    pub le-floor : {z : ℤ} {a : α} → z ≤ ⌊ a ⌋ ↔ ℤ↑ z ≤ a
+    pub le-flor : {z : ℤ} {a : α} → z ≤ ⌊ a ⌋ ↔ ℤ↑ z ≤ a
     unfolding GaloisConnectionᵖ
-    le-floor {z} {a} = ((out_iff (gc-coe-floor ⬝ z ⬝ a)).1, (out_iff (gc-coe-floor ⬝ z ⬝ a)).0)
+    le-flor {z} {a} = ((out_iff (gc-coe-flor ⬝ z ⬝ a)).1, (out_iff (gc-coe-flor ⬝ z ⬝ a)).0)
 
-    pub floor-lt : {z : ℤ} {a : α} → ⌊ a ⌋ < z ↔ a < ℤ↑ z
-    floor-lt = grind (le-floor, lt_iff_lt_of_le_iff_le)
+    pub flor-lt : {z : ℤ} {a : α} → ⌊ a ⌋ < z ↔ a < ℤ↑ z
+    flor-lt = grind (le-flor, lt_iff_lt_of_le_iff_le)
 
-    pub floor-le : (a : α) → ℤ↑ ⌊ a ⌋ ≤ a
-    floor-le a = grind (nat_arith, int_arith, gc-coe-floor, GaloisConnection.l-u-le)
+    pub flor-le : (a : α) → ℤ↑ ⌊ a ⌋ ≤ a
+    flor-le a = grind (nat_arith, int_arith, gc-coe-flor, GaloisConnection.l-u-le)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
-    pub floor-le_iff : {z : ℤ} {a : α} → ⌊ a ⌋ ≤ z ↔ a < ℤ↑ z + 𝟙
-    floor-le_iff =
-        rw (← cast-one {R = α}, ← cast-add {R = α}) (Iff.trans (Iff.symm lt-add-one_iff) floor-lt)
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
+    pub flor-le_iff : {z : ℤ} {a : α} → ⌊ a ⌋ ≤ z ↔ a < ℤ↑ z + 𝟙
+    flor-le_iff =
+        rw (← cast-one {R = α}, ← cast-add {R = α}) (Iff.trans (Iff.symm lt-add-one_iff) flor-lt)
 
-    pub lt-floor_iff : {z : ℤ} {a : α} → z < ⌊ a ⌋ ↔ ℤ↑ z + 𝟙 ≤ a
-    lt-floor_iff =
-        rw (← cast-one {R = α}, ← cast-add {R = α}) (Iff.trans (Iff.symm add-one-le_iff) le-floor)
+    pub lt-flor_iff : {z : ℤ} {a : α} → z < ⌊ a ⌋ ↔ ℤ↑ z + 𝟙 ≤ a
+    lt-flor_iff =
+        rw (← cast-one {R = α}, ← cast-add {R = α}) (Iff.trans (Iff.symm add-one-le_iff) le-flor)
 
-    pub floor_nonneg : {a : α} → 𝟘 ≤ ⌊ a ⌋ ↔ 𝟘 ≤ a
-    floor_nonneg = simp (le-floor, cast-zero) Iff.rfl
+    pub flor_nonneg : {a : α} → 𝟘 ≤ ⌊ a ⌋ ↔ 𝟘 ≤ a
+    flor_nonneg = simp (le-flor, cast-zero) Iff.rfl
 
-    pub floor-lt-zero : {a : α} → ⌊ a ⌋ < 𝟘 ↔ a < 𝟘
-    floor-lt-zero = Iff.trans floor-lt (rw cast-zero Iff.rfl)
+    pub flor-lt-zero : {a : α} → ⌊ a ⌋ < 𝟘 ↔ a < 𝟘
+    flor-lt-zero = Iff.trans flor-lt (rw cast-zero Iff.rfl)
 
     -- #### Ceil
 
     pub gc-ceil-coe : GaloisConnection (ceil {α = α}) ℤ↑
     unfolding GaloisConnectionᵖ ceil
-    gc-ceil-coe = search FloorRing.gc-ceil-coe
+    gc-ceil-coe = search FlorRing.gc-ceil-coe
 
 abbrev pub ⌈◌⌉ {ℓ} :
-    {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ → α → ℤ
+    {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ → α → ℤ
 ⌈◌⌉ a = Int.ceil a
 
 pub mod Int where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄
       {z : ℤ} {a : α} where
     pub ceil-le : ⌈ a ⌉ ≤ z ↔ a ≤ ℤ↑ z
     unfolding GaloisConnectionᵖ
@@ -532,7 +532,7 @@ pub mod Int where
     pub lt-ceil : z < ⌈ a ⌉ ↔ ℤ↑ z < a
     lt-ceil = grind (ceil-le, lt_iff_lt_of_le_iff_le)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
     pub le-ceil : (a : α) → a ≤ ℤ↑ ⌈ a ⌉
     le-ceil a = grind (nat_arith, int_arith, gc-ceil-coe, GaloisConnection.le-u-l)
 
@@ -550,71 +550,71 @@ pub mod Int where
     pub ceil-pos : {a : α} → 𝟘 < ⌈ a ⌉ ↔ 𝟘 < a
     ceil-pos = rw (← cast-zero ⦃gR = _⦄) lt-ceil
 
-pub mod FloorRing where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
-    -- #### A floor ring as a floor semiring
+pub mod FlorRing where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
+    -- #### A flor ring as a flor semiring
 
-    pub to_floor_semiring-floor_of_neg : (x : α) → x < 𝟘 → Int.to_nat ⌊ x ⌋ ≐ 0
-    to_floor_semiring-floor_of_neg x ha = in_eq (Int.to_nat_of_nonpos (le_of_lt (Int.floor-lt.1
+    pub to_flor_semiring-flor_of_neg : (x : α) → x < 𝟘 → Int.to_nat ⌊ x ⌋ ≐ 0
+    to_flor_semiring-flor_of_neg x ha = in_eq (Int.to_nat_of_nonpos (le_of_lt (Int.flor-lt.1
           (lt_of_lt_of_eq ha (sym Int.cast-zero)))))
 
-    pub to_floor_semiring-gc-floor : (a : α) (n : ℕ) (h : 𝟘 ≤ a) → n ≤ Int.to_nat ⌊ a ⌋ ↔ ℕ↑ n ≤ a
-    to_floor_semiring-gc-floor _ _ ha =
-        simp (Int.le-to_nat (Int.floor_nonneg.1 ha), Int.le-floor, Int.cast-nat_cast {R = α} _)
+    pub to_flor_semiring-gc-flor : (a : α) (n : ℕ) (h : 𝟘 ≤ a) → n ≤ Int.to_nat ⌊ a ⌋ ↔ ℕ↑ n ≤ a
+    to_flor_semiring-gc-flor _ _ ha =
+        simp (Int.le-to_nat (Int.flor_nonneg.1 ha), Int.le-flor, Int.cast-nat_cast {R = α} _)
           Iff.rfl
 
-    pub to_floor_semiring-gc-ceil : GaloisConnection (λ (a : α). Int.to_nat ⌈ a ⌉) ℕ↑
-    to_floor_semiring-gc-ceil =
+    pub to_flor_semiring-gc-ceil : GaloisConnection (λ (a : α). Int.to_nat ⌈ a ⌉) ℕ↑
+    to_flor_semiring-gc-ceil =
         GaloisConnection.fold
           λ _ _. simp (Int.to_nat-le, Int.ceil-le, Int.cast-nat_cast {R = α} _) Iff.rfl
 
-    instance abbrev pub to_floor_semiring : FloorSemiring α
-    to_floor_semiring = record {
-      floor = λ a. Int.to_nat ⌊ a ⌋;
+    instance abbrev pub to_flor_semiring : FlorSemiring α
+    to_flor_semiring = record {
+      flor = λ a. Int.to_nat ⌊ a ⌋;
       ceil = λ a. Int.to_nat ⌈ a ⌉;
-      floor_of_neg' = to_floor_semiring-floor_of_neg;
-      gc_floor' = to_floor_semiring-gc-floor;
-      gc_ceil' = to_floor_semiring-gc-ceil;
+      flor_of_neg' = to_flor_semiring-flor_of_neg;
+      gc_flor' = to_flor_semiring-gc-flor;
+      gc_ceil' = to_flor_semiring-gc-ceil;
     }
 
-pub from FloorRing use to_floor_semiring as FloorRing-to_floor_semiring
+pub from FlorRing use to_flor_semiring as FlorRing-to_flor_semiring
 
 pub mod Int where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄
       (a : α) where
-    pub floor-to_nat : to_nat ⌊ a ⌋ ≡ ⌊ a ⌋₊
-    unfolding Nat.floor
-    floor-to_nat = refl
+    pub flor-to_nat : to_nat ⌊ a ⌋ ≡ ⌊ a ⌋₊
+    unfolding Nat.flor
+    flor-to_nat = refl
 
     pub ceil-to_nat : to_nat ⌈ a ⌉ ≡ ⌈ a ⌉₊
     unfolding Nat.ceil
     ceil-to_nat = refl
 
 pub mod Nat where
-  pub floor_int : floor ≡ Int.to_nat
-  unfolding Int.floor floor
-  floor_int = refl
+  pub flor_int : flor ≡ Int.to_nat
+  unfolding Int.flor flor
+  flor_int = refl
 
   pub ceil_int : ceil ≡ Int.to_nat
   unfolding Int.ceil ceil
   ceil_int = refl
 
-pub mod FloorRing where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄ where
-    -- #### `ℤ↑` is strictly monotone on floor rings
+pub mod FlorRing where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄ where
+    -- #### `ℤ↑` is strictly monotone on flor rings
 
-    -- A version of `Int.cast_mono` for floor rings, whose addition is not necessarily monotone.
+    -- A version of `Int.cast_mono` for flor rings, whose addition is not necessarily monotone.
     pub int_cast_mono : Monotone (ℤ↑ {R = α})
     unfolding GaloisConnectionᵖ
     int_cast_mono = Monotone.fold mono
       where
-        gc : (x : α) (m : ℤ) → FloorRing-ceil x ≤ m ↔ x ≤ ℤ↑ m
+        gc : (x : α) (m : ℤ) → FlorRing-ceil x ≤ m ↔ x ≤ ℤ↑ m
         gc x m = out_iff (gc-ceil-coe ⬝ x ⬝ m)
 
         mono : (a b : ℤ) → a ≤ b → ℤ↑ {R = α} a ≤ ℤ↑ b
         mono a b h = (gc (ℤ↑ a) b).0 (ge_trans h ((gc (ℤ↑ a) a).1 (le_refl _)))
 
-    -- A version of `Int.cast-StrictMono` for floor rings, whose addition is not necessarily
+    -- A version of `Int.cast-StrictMono` for flor rings, whose addition is not necessarily
     -- monotone.
     pub int_cast-StrictMono : StrictMono (ℤ↑ {R = α})
     int_cast-StrictMono = StrictMono.Int_of_lt-succ λ n.
@@ -631,19 +631,19 @@ pub mod FloorRing where
     int_cast-le_iff = StrictMono.le_iff_le int_cast-StrictMono
 
 pub mod Int where
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FloorRing α⦄
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃rα : Ring α⦄ ⦃oα : LinearOrder α⦄ ⦃rα' : FlorRing α⦄
       {a : α} where
     pub ceil_nonneg : (ha : 𝟘 ≤ a) → 𝟘 ≤ ⌈ a ⌉
     ceil_nonneg ha =
-        (StrictMono.le_iff_le (FloorRing.int_cast-StrictMono {α = α})).0
+        (StrictMono.le_iff_le (FlorRing.int_cast-StrictMono {α = α})).0
           (rw cast-zero (le_trans ha (le-ceil a)))
 
-    pub floor_nonpos : (ha : a ≤ 𝟘) → ⌊ a ⌋ ≤ 𝟘
-    floor_nonpos ha =
-        (StrictMono.le_iff_le (FloorRing.int_cast-StrictMono {α = α})).0
-          (rw cast-zero (le_trans (floor-le a) ha))
+    pub flor_nonpos : (ha : a ≤ 𝟘) → ⌊ a ⌋ ≤ 𝟘
+    flor_nonpos ha =
+        (StrictMono.le_iff_le (FlorRing.int_cast-StrictMono {α = α})).0
+          (rw cast-zero (le_trans (flor-le a) ha))
 
 -- ── rulesets
-pub ruleset simps = (Int.floor_int, Int.ceil-pos, Int.ceil_int, Nat.ceil-le, Nat.ceil_int,
-    Nat.ceil-pos, Int.FloorRing-floor-eq, Nat.floor_int, Nat.floor_nat, Int.FloorRing-ceil-eq,
+pub ruleset simps = (Int.flor_int, Int.ceil-pos, Int.ceil_int, Nat.ceil-le, Nat.ceil_int,
+    Nat.ceil-pos, Int.FlorRing-flor-eq, Nat.flor_int, Nat.flor_nat, Int.FlorRing-ceil-eq,
     Nat.ceil_nat, Int.fract_int)

@@ -8,7 +8,7 @@ ghost { from Rattle.mir.specs.Meaning use operand_of, place_of };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Bodies.Propagating use FactsIn };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use PlaceIn, StaysTyped };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Facts use Has };
-ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, Rebuilds, room, seen };
+ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use IsSized, Rebuilds, rom, seen };
 ghost {
   from Rattle.mir_optimizer.specs.Traversal.Scoping use
     IsScoped, Lists, NamesOnly, StaysScoped, below
@@ -35,7 +35,7 @@ const LARGEST_LEFT: u64 = 16;
 
 /// For each local, whether stores are all that read it. Another reader would keep its first value.
 /// A copy counts as its own readers do. The same walk shows each statement to `lending`.
-pub fn only_stored(body: Body<'_>, local_count: u32, lending: &mut Lending) -> Table<bool>
+pub fn only_stored(body: Body<'_>, local_count: u32, lending: &mut Lending) -> Table<bol>
     requires names { IsScoped local_count (body_of body) }
     requires count { lending.old.local_count ≡ local_count }
     ensures { local_count ≤ length result }
@@ -53,10 +53,10 @@ pub fn only_stored(body: Body<'_>, local_count: u32, lending: &mut Lending) -> T
 
 #[derive(Drop)]
 struct Readers<'l> {
-    only_stored: Table<bool>,
+    only_stored: Table<bol>,
     /// The source and then the target of each.
     copies: Table<Local>,
-    /// Room for the locals that one statement reads.
+    /// Rom for the locals that one statement reads.
     reads: Table<Local>,
     lending: &'l mut Lending,
 }
@@ -88,7 +88,7 @@ impl<'l> Visitor for Readers<'l> {
 
 /// Whether it reads no value that is put together from fields, but for one that it stores.
 #[inline]
-fn reads_scalars(statement: &Statement<'_>) -> bool {
+fn reads_scalars(statement: &Statement<'_>) -> bol {
     matches!(
         statement,
         Statement::Store(..)
@@ -116,7 +116,7 @@ fn list_reads(statement: &Statement<'_>, reads: &mut Table<Local>)
     add_reads(statement, reads);
 }
 
-fn clear_all(reads: &mut Table<Local>, only_stored: &mut Table<bool>)
+fn clear_all(reads: &mut Table<Local>, only_stored: &mut Table<bol>)
     requires { Lists (below (length only_stored.old)) reads.old }
     ensures { length only_stored.new ≡ length only_stored.old }
 {
@@ -126,7 +126,7 @@ fn clear_all(reads: &mut Table<Local>, only_stored: &mut Table<bool>)
 }
 
 /// Last first, so that a chain of copies in order takes one turn.
-fn follow_copies(copies: &mut Table<Local>, only_stored: &mut Table<bool>)
+fn follow_copies(copies: &mut Table<Local>, only_stored: &mut Table<bol>)
     requires { Lists (below (length only_stored.old)) copies.old }
     ensures { length only_stored.new ≡ length only_stored.old }
 {
@@ -149,7 +149,7 @@ impl Knowledge {
         last: Option<Local>,
         terms: &mut Terms<'_>,
     ) -> Option<Ty>
-        requires sized { IsSized self.now × Has (room self.now) value }
+        requires sized { IsSized self.now × Has (rom self.now) value }
         requires typed { PlaceIn (count_of terms.old) (place_of place.now) }
         ensures learns { Learns terms.old terms.new λ _. ⊤ }
         ensures items { KeepsItems terms.old terms.new }
@@ -170,9 +170,9 @@ impl Knowledge {
 
     /// Writes nothing unless the operand has this type and its fields are still at hand.
     pub(super) fn rebuild(&self, value: Operand, wanted: Option<Ty>, out: &mut Writer)
-        requires sized { IsSized self.now × Has (room self.now) value }
+        requires sized { IsSized self.now × Has (rom self.now) value }
         ensures written { Wrote out.old out.new (Rebuilds (seen self.now) (operand_of value)) }
-        ensures scope { StaysScoped out.old out.new (room self.now) }
+        ensures scope { StaysScoped out.old out.new (rom self.now) }
         ensures tame { (depth : ℕ) → StaysTame out.old out.new depth }
         ensures typed {
             (count : ℕ)

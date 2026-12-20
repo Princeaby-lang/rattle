@@ -11,10 +11,10 @@ from Rattle.codegen.specs.Lemmas.Lists use in_back
 from Rattle.codegen.specs.Lemmas.Parts.Items.Assuming use assumes_last
 use Rattle.core.specs.Traits.Cmp as order
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use bounds as rules, common_steps
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use bounds as rules, common_steps
 from native.List use length, take
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -50,43 +50,43 @@ convention-impl-Convention-of-returns known =
         known.parameters.ensures.value)
       (reads_signature known.args.signature.now)
 
-pub convention-record_callees-loop-callee-init :
-    goal.convention-record_callees-loop-callee-init-goal
-convention-record_callees-loop-callee-init known = record {
+pub convention-record_callees-lop-callee-init :
+    goal.convention-record_callees-lop-callee-init-goal
+convention-record_callees-lop-callee-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
   holds = grind_qf;
 }
 
-pub convention-record_callees-loop-callee-preserved :
-    goal.convention-record_callees-loop-callee-preserved-goal
-convention-record_callees-loop-callee-preserved known =
-    let callee-loop = known.loop-callee.invariant in
-    let callee-steps : known.loop-callee.callee-iterator ≡ known.in-Some.field-0.now
+pub convention-record_callees-lop-callee-preserved :
+    goal.convention-record_callees-lop-callee-preserved-goal
+convention-record_callees-lop-callee-preserved known =
+    let callee-lop = known.lop-callee.invariant in
+    let callee-steps : known.lop-callee.callee-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step callee-loop callee-steps grind_qf
+    lops.counted_step callee-lop callee-steps grind_qf
 
-pub convention-to_bytes-loop-passing-preserved :
-    goal.convention-to_bytes-loop-passing-preserved-goal
-convention-to_bytes-loop-passing-preserved known =
+pub convention-to_bytes-lop-passing-preserved :
+    goal.convention-to_bytes-lop-passing-preserved-goal
+convention-to_bytes-lop-passing-preserved known =
     let passing-same : known.into_iter.result ≡ known.args.rest.now = grind_qf in
-    let passing-loop = known.loop-passing.invariant in
-    let passing-steps : known.loop-passing.passing-iterator ≡ known.in-Some.field-0.now
+    let passing-lop = known.lop-passing.invariant in
+    let passing-steps : known.lop-passing.passing-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let passing-item =
-      loops.counted_item passing-loop passing-same passing-steps known.in-Some.field-0.now in
+      lops.counted_item passing-lop passing-same passing-steps known.in-Some.field-0.now in
     let item = known.in-Some.field-0.now in
-    let within : passing-loop.index < length known.args.rest.now = grind (usual, common_steps) in
-    let more : take (passing-loop.index + 1) known.args.rest.now
-        ≡ take passing-loop.index known.args.rest.now ++ [ item ] =
+    let within : passing-lop.index < length known.args.rest.now = grind (usual, common_steps) in
+    let more : take (passing-lop.index + 1) known.args.rest.now
+        ≡ take passing-lop.index known.args.rest.now ++ [ item ] =
       take_one_more _ _ item within ∙ rw (← passing-item) in
-    loops.counted_step passing-loop passing-steps (
-      rw (more, known.push-2.ensures.value, passing-loop.holds)
+    lops.counted_step passing-lop passing-steps (
+      rw (more, known.push-2.ensures.value, passing-lop.holds)
         (sym (
-          bytes_of_one_more (known.args.first ∷ take passing-loop.index known.args.rest.now) item)))
+          bytes_of_one_more (known.args.first ∷ take passing-lop.index known.args.rest.now) item)))
 
 pub convention-push-returns : goal.convention-push-returns-goal
 convention-push-returns known =

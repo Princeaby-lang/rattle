@@ -4,7 +4,7 @@
 -- The reference parser of each enum and struct. They follow the order of its declaration.
 
 from Rattle.mir.specs.Internal.Parser use
-    Parser, bool, counted_bytes, i64, list, map1, map2, map3, map4, map5, one_of, option, pair, raw,
+    Parser, bol, counted_bytes, i64, list, map1, map2, map3, map4, map5, one_of, option, pair, raw,
     return, u128, u32, u64, ◌>>=◌
 from Rattle.mir.specs.Types.BodyArm use Arm
 from Rattle.mir.specs.Types.BodyStatement use Statement
@@ -47,7 +47,7 @@ unfoldable pub format : Parser Format
 format = one_of (return Format.Binary32) [ return Format.Binary64 ]
 
 unfoldable pub ty : Parser Ty
-ty = one_of (return Ty.Unit) [ return Ty.Bool, return Ty.Usize, return Ty.Isize,
+ty = one_of (return Ty.Unit) [ return Ty.Bol, return Ty.Usize, return Ty.Isize,
     return Ty.RawPointer, return Ty.NonNull, map1 Ty.Int int_ty, map1 Ty.Float format,
     map1 Ty.MaybeNan format, map1 Ty.Term u32 ]
 
@@ -100,7 +100,7 @@ intrinsic = one_of (map2 Intrinsic-variants.Wide wide_op ty) [ return Intrinsic-
     return Intrinsic-variants.FunnelShr, map1 Intrinsic-variants.Select ty,
     map1 Intrinsic-variants.Repeat ty, map1 Intrinsic-variants.BlackBox ty,
     map2 Intrinsic-variants.Transmute ty ty, return Intrinsic-variants.Prefetch,
-    return Intrinsic-variants.SpinLoop, return Intrinsic-variants.Offset,
+    return Intrinsic-variants.SpinLop, return Intrinsic-variants.Offset,
     return Intrinsic-variants.Distance, return Intrinsic-variants.Addr,
     return Intrinsic-variants.WithAddr, return Intrinsic-variants.ExposeProvenance,
     return Intrinsic-variants.WithExposedProvenance, return Intrinsic-variants.MapPages,
@@ -146,7 +146,7 @@ rvalue =
       map3 Rvalue-variants.Cast ty ty operand, map3 Rvalue-variants.TruncatingCast ty ty operand,
       map3 Rvalue-variants.SaturatingCast ty ty operand, map3 Rvalue-variants.BitCast ty ty operand,
       map4 Rvalue-variants.RoundingCast mode ty ty operand,
-      map2 Rvalue-variants.ChooseBits format operand,
+      map2 Rvalue-variants.ChoseBits format operand,
       map3 Rvalue-variants.Construct ty u32 (list operand),
       map3 Rvalue-variants.Extract operand u32 u32, map1 Rvalue-variants.VariantOf operand,
       map1 Rvalue-variants.Load place, map1 Rvalue-variants.AddressOf place,
@@ -174,7 +174,7 @@ vector_op =
       map3 VectorOp-variants.Shuffle operand operand (list u32),
       map3 VectorOp-variants.ShuffleBy operand operand operand,
       map3 VectorOp-variants.Swizzle (option u32) operand operand,
-      map1 VectorOp-variants.ToBools mask, map1 VectorOp-variants.ToBitmask operand,
+      map1 VectorOp-variants.ToBols mask, map1 VectorOp-variants.ToBitmask operand,
       map1 VectorOp-variants.FromArray operand, map1 VectorOp-variants.ToArray operand,
       map1 VectorOp-variants.Reinterpret operand,
       map3 VectorOp-variants.MaskedLoad mask operand operand,
@@ -202,7 +202,7 @@ statement =
         map5 Statement-variants.WithWitness operand u64 (list term) (list ty) raw,
         map3 Statement-variants.Cond operand raw raw,
         map3 Statement-variants.Switch operand (list arm) raw, map1 Statement-variants.Block raw,
-        map1 Statement-variants.Loop raw, map1 Statement-variants.Exit u32,
+        map1 Statement-variants.Lop raw, map1 Statement-variants.Exit u32,
         map1 Statement-variants.Return operand, map1 Statement-variants.Label u32,
         map1 Statement-variants.Abort abort_kind, return Statement-variants.Unreachable ]
 
@@ -258,7 +258,7 @@ type_definition = do
   generics' ← generics
   variants' ← list (list ty)
   repr' ← repr
-  hides_niche' ← bool
+  hides_niche' ← bol
   return (record {
     generics = generics';
     variants = variants';
@@ -301,7 +301,7 @@ static = do
   terms' ← list term
   ty' ← ty
   initial' ← constant
-  writable' ← bool
+  writable' ← bol
   return (record { id = id'; terms = terms'; ty = ty'; initial = initial'; writable = writable' })
 
 unfoldable pub declaration : Parser Declaration

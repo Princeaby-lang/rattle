@@ -49,29 +49,29 @@ fn eliminations(doublings: u32) -> String {
     doubling(doublings, "ℕ → ℕ", once)
 }
 
-/// A declaration `c` in two sizes: one that any stack has room for, and a deep one.
-type Text = fn(deep: bool) -> String;
+/// A declaration `c` in two sizes: one that any stack has rom for, and a deep one.
+type Text = fn(deep: bol) -> String;
 
-fn a_candidate(deep: bool) -> String {
+fn a_candidate(deep: bol) -> String {
     let k = if deep { 14 } else { 3 };
     let lets = eliminations(k);
     format!("c : ℕ → ℕ\nc v = {lets}let m : ℕ = _ in let e : P m = mk (q{k} v) in zero\n")
 }
 
-fn an_argument_type(deep: bool) -> String {
+fn an_argument_type(deep: bol) -> String {
     let k = if deep { 14 } else { 3 };
     let lets = eliminations(k);
     format!("abbrev c : (v a : ℕ) → ({lets}P (q{k} a)) → P a → ℕ\nc v a w (mk b) = zero\n")
 }
 
-fn an_index(deep: bool) -> String {
+fn an_index(deep: bol) -> String {
     let k = if deep { 14 } else { 3 };
     let lets = eliminations(k);
     format!("abbrev c : (v : ℕ) → ({lets}P (q{k} v)) → ℕ\nc v (mk k) = zero\n")
 }
 
 /// Coercions along a line of data types, each stuck on its argument: these nest in the value.
-fn coercions(deep: bool) -> String {
+fn coercions(deep: bol) -> String {
     let k = if deep { 13 } else { 3 };
     let lets = doubling(k, "Box A → Box A", "λ y. coe 0 1 (i. Box (L i)) y");
     format!(
@@ -81,7 +81,7 @@ c A L v = {lets}let m : Box A = _ in let e : Q A (coe 0 1 (i. Box (L i)) m) = mq
 }
 
 /// Blanks `b0`, `b1`, … of which each is solved by a short chain of eliminations of the next.
-fn solutions_one_over_the_next(deep: bool) -> String {
+fn solutions_one_over_the_next(deep: bol) -> String {
     let (k, blanks) = if deep { (8, 64) } else { (2, 4) };
     let mut body = eliminations(k);
     for j in 0..=blanks {
@@ -95,7 +95,7 @@ fn solutions_one_over_the_next(deep: bool) -> String {
 
 /// Thousands of blanks, each solved by the successor of the next, and then a candidate that names the
 /// first. They are written side by side, as arguments of `g`, so that the text nests little.
-fn solutions_in_a_long_chain(deep: bool) -> String {
+fn solutions_in_a_long_chain(deep: bol) -> String {
     let (links, calls) = if deep { (64, 128) } else { (2, 2) };
     let names: Vec<String> = (0..=links).map(|i| format!("a{i}")).collect();
     let steps: String = (0..links)
@@ -141,7 +141,7 @@ fn check(text: String) -> (Status, Vec<(EK, String)>) {
 
 #[test]
 fn a_walk_handed_more_depth_than_there_is_stack_does_not_overflow_it() {
-    // where the text beside it takes a walk deeper than the stack has room for
+    // where the text beside it takes a walk deeper than the stack has rom for
     let rows: [(&str, Text); 6] = [
         ("unify::stuck_on, under Scan::go", a_candidate),
         ("derived::free_levels", an_argument_type),
@@ -176,9 +176,9 @@ fn a_walk_handed_more_depth_than_there_is_stack_does_not_overflow_it() {
     }
 }
 
-/// A goal that holds a long numeral is told, as not shown, on a stack that has no room for a frame at each of its links.
+/// A goal that holds a long numeral is told, as not shown, on a stack that has no rom for a frame at each of its links.
 #[test]
-fn a_goal_with_a_long_numeral_is_read_in_a_loop() {
+fn a_goal_with_a_long_numeral_is_read_in_a_lop() {
     const ROOM: usize = 192 << 20;
     super::clauses_depth::on_a_stack_of(ROOM, || {
         let limits = antt_terms::store::Limits::on(StackBudget::at_thread_entry(ROOM));

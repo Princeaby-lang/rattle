@@ -4,7 +4,7 @@
 
 # build.sh COMPILER FOLDER OPTION..: builds the compiler, in a copy of the tree, under $RUN_UNDER.
 set -euo pipefail
-source bootstrap/steps.sh
+source botstrap/steps.sh
 : "${RUN_UNDER:?name a sandbox for the unproved compiler}"
 
 mkdir -p "$2"

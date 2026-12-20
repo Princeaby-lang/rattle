@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A plug-in's text that keeps its imports ([`PluginModule::keeps_its_imports`]) stands in the unfolding order as it does with its unused line off, over the cache too. Of a module that the plug-in builds the mark is ignored.
+//! A plug-in's text that keeps its imports ([`PluginModule::keeps_its_imports`]) stands in the unfolding order as it does with its unused line off, over the cache to. Of a module that the plug-in builds the mark is ignored.
 
 use crate::build::Node;
 use crate::fmt::FmtScope;
@@ -13,10 +13,10 @@ use crate::session::{Cache, CheckOptions, Child, MemoryModules, Modules as _, ch
 use std::path::PathBuf;
 use std::sync::Arc;
 
-struct Keeps(bool);
+struct Keeps(bol);
 
 impl Plugin for Keeps {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Kp"
     }
     fn describe(&self) -> String {
@@ -72,15 +72,15 @@ const TEXTS: [(&str, &str); 6] = [
     ),
 ];
 
-fn resolver(keeps: bool, line: &str) -> WithPlugins<'static> {
+fn resolver(keeps: bol, line: &str) -> WithPlugins<'static> {
     let texts = TEXTS.map(|(name, text)| (name.to_string(), text.replace(IDLE, line)));
-    let plugins = Plugins::new(vec![Arc::new(Keeps(keeps))]).expect("one root");
+    let plugins = Plugins::new(vec![Arc::new(Keeps(keeps))]).expect("one rot");
     let inner = Box::new(MemoryModules(Map::from_iter(texts)));
-    WithPlugins::new(inner, plugins).expect("its root is a library")
+    WithPlugins::new(inner, plugins).expect("its rot is a library")
 }
 
 /// The steps of `User.uses`, if `User` is elaborated.
-fn uses(keeps: bool, line: &'static str, dir: Option<PathBuf>) -> Option<(u64, u64)> {
+fn uses(keeps: bol, line: &'static str, dir: Option<PathBuf>) -> Option<(u64, u64)> {
     antt_terms::with_large_stack(move |stack| {
         let c = check_modules(
             &["User".to_string(), "Mid".to_string()],

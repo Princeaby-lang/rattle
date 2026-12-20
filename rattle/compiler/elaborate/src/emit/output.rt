@@ -39,7 +39,7 @@ pub(crate) struct Output {
     writer: Writer,
     /// Every type that the body may mention is below this.
     terms: usize,
-    /// The blocks and loops that are open.
+    /// The blocks and lops that are open.
     targets: u32,
     ghost invariant: {
         IsRanged writer terms × IsLed writer × (targets ≡ targets_in writer.opened)
@@ -150,11 +150,11 @@ impl Output {
     }
 
     #[inline(always)]
-    pub fn root_of(&self, place: Place) -> Variable
+    pub fn rot_of(&self, place: Place) -> Variable
         requires { WrotePlace self.now place }
         ensures { WroteVariable self.now result }
     {
-        self.writer.root_of(place)
+        self.writer.rot_of(place)
     }
 
     #[inline(always)]
@@ -318,11 +318,11 @@ impl Output {
     }
 
     #[inline(always)]
-    pub fn begin_loop(&mut self, site: Site)
-        ensures { Adds self.old self.new (Level.Loop ∷ self.old.opened) }
+    pub fn begin_lop(&mut self, site: Site)
+        ensures { Adds self.old self.new (Level.Lop ∷ self.old.opened) }
     {
         self.targets = to_u32(self.targets as usize + 1);
-        self.writer.begin_loop(site);
+        self.writer.begin_lop(site);
     }
 
     #[inline(always)]
@@ -364,7 +364,7 @@ impl Output {
         requires { CanEnd self.old.opened }
         ensures { Adds self.old self.new (drop 1 self.old.opened) }
     {
-        let is_target = matches!(self.writer.innermost(), Some(Level::Block | Level::Loop));
+        let is_target = matches!(self.writer.innermost(), Some(Level::Block | Level::Lop));
         self.targets -= if is_target { 1 } else { 0 };
         self.writer.end();
     }

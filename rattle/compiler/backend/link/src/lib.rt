@@ -38,7 +38,7 @@ pub use locals::thread_locals;
 pub use object::Rope;
 use object::{Object, Runtime, Symbol};
 use parts::Parts;
-use pool::Pool;
+use pol::Pol;
 pub use relink::{Patch, Relinker, Update, share, unshare};
 
 #[derive(Debug, Drop)]
@@ -59,33 +59,33 @@ pub enum Error {
     Malformed(Name),
     /// No object defines `Runtime::Start`.
     NoStart,
-    /// The executable might take more than `MAX_IMAGE_BYTES` of memory, counting the room to align it.
-    TooLarge,
+    /// The executable might take more than `MAX_IMAGE_BYTES` of memory, counting the rom to align it.
+    ToLarge,
     /// The executable might take more than `MAX_OFFSET` bytes, and this code can't have stubs.
-    TooFar(Name),
+    ToFar(Name),
     /// The items' names take `MAX_NAME_BYTES` bytes or more in the symbol table.
-    NamesTooLong,
+    NamesToLong,
 }
 
 /// Makes an executable that starts at `Runtime::Start`.
 #[partial]
-pub fn link(objects: &[Object], pool: &Pool) -> Result<Rope, Error>
+pub fn link(objects: &[Object], pol: &Pol) -> Result<Rope, Error>
     ensures succeeds { IsOk result ↔ CanLink (as_linked objects.now) }
     ensures format { IfOk result IsStaticPie }
     ensures size { IfOk result (FitsIn (image_size (as_linked objects.now))) }
     ensures loads { IfOk result (λ file. WhenLoaded file (HasProgram (as_linked objects.now))) }
 {
-    let layout = Layout::new_in(objects, pool)?;
+    let layout = Layout::new_in(objects, pol)?;
     if reach::is_small(&layout) {
-        return write(objects, &layout, pool);
+        return write(objects, &layout, pol);
     }
 
-    let larger = stubs::added(objects, pool);
-    write(&larger, &Layout::new_in(&larger, pool)?, pool)
+    let larger = stubs::added(objects, pol);
+    write(&larger, &Layout::new_in(&larger, pol)?, pol)
 }
 
 #[partial]
-fn write(objects: &[Object], layout: &Layout<'_>, pool: &Pool) -> Result<Rope, Error>
+fn write(objects: &[Object], layout: &Layout<'_>, pol: &Pol) -> Result<Rope, Error>
     requires { IsLayoutOf layout.now (definitions_of objects.now) }
     ensures succeeds { IsOk result ↔ CanLink objects.now }
     ensures format { IfOk result IsStaticPie }
@@ -100,7 +100,7 @@ fn write(objects: &[Object], layout: &Layout<'_>, pool: &Pool) -> Result<Rope, E
         rodata,
         text,
         variables,
-    } = Parts::new(objects, layout, pool)?;
+    } = Parts::new(objects, layout, pol)?;
     reach::check(objects, layout)?;
 
     let body = elf::join_sections(
@@ -110,7 +110,7 @@ fn write(objects: &[Object], layout: &Layout<'_>, pool: &Pool) -> Result<Rope, E
         contents::joined(text),
         contents::joined(variables),
     );
-    let symbols = elf::SymbolTable::new(layout, pool)?;
+    let symbols = elf::SymbolTable::new(layout, pol)?;
     let entry = layout.address(Symbol::Runtime(Runtime::Start));
-    Ok(elf::write(layout.sizes(), entry, body, symbols, pool))
+    Ok(elf::write(layout.sizes(), entry, body, symbols, pol))
 }

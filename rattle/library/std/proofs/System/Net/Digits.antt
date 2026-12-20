@@ -11,9 +11,9 @@ from Rattle.std.specs.System.Net use IsHexAfter, IsSegment, hex_value, is_betwee
 from Rattle.std.specs.System.NetReading use
     Taken, after, number_from, segment_from, take_digit, take_hex_digit, take_number, take_octet,
     take_segment
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -123,11 +123,11 @@ number_complete (byte ∷ later) rest most n numeral fits ends =
       (omega only (numeral.2, fits)) ends in
     grind only (it, numeral.1.0, numeral.2)
 
--- Once it is too large, later digits don't help.
-pub number_too_large : (most number : ℕ) (text : List ℕ) → most < number → number_from most number text ≡ none
-number_too_large _ _ [] h = grind only h
-number_too_large most number (byte ∷ later) h =
-    grind only (h, number_too_large most (number * 10 + (byte - 48)) later omega)
+-- Once it is to large, later digits don't help.
+pub number_to_large : (most number : ℕ) (text : List ℕ) → most < number → number_from most number text ≡ none
+number_to_large _ _ [] h = grind only h
+number_to_large most number (byte ∷ later) h =
+    grind only (h, number_to_large most (number * 10 + (byte - 48)) later omega)
 
 -- ---- A segment
 
@@ -153,17 +153,17 @@ pub none_or_some : (found : Taken) → (found ≡ none) ⊎ ((it : ℕ × List �
 none_or_some none = inl refl
 none_or_some (some it) = inr (it, refl)
 
-segment_from_sound : (room segment : ℕ) (text : List ℕ)
-    → let it = segment_from room segment text in
-      (front : List ℕ) × (text ≡ front ++ it.1) × length front ≤ room × IsHexAfter segment front it.0
+segment_from_sound : (rom segment : ℕ) (text : List ℕ)
+    → let it = segment_from rom segment text in
+      (front : List ℕ) × (text ≡ front ++ it.1) × length front ≤ rom × IsHexAfter segment front it.0
 segment_from_sound zero _ _ = ([], refl, grind, refl)
-segment_from_sound (suc room) segment text = elim (none_or_some (take_hex_digit text)) [
+segment_from_sound (suc rom) segment text = elim (none_or_some (take_hex_digit text)) [
       inl e ↦ ([], grind only e, grind, grind only e)
     | inr found ↦
         let d = found.0.0 in
         let first = hex_sound text d found.0.1 found.1 in
-        let later = segment_from_sound room (segment * 16 + d) found.0.1 in
-        let same : segment_from (suc room) segment text ≡ segment_from room (segment * 16 + d) found.0.1 =
+        let later = segment_from_sound rom (segment * 16 + d) found.0.1 in
+        let same : segment_from (suc rom) segment text ≡ segment_from rom (segment * 16 + d) found.0.1 =
           grind only found.1 in
         (first.0 ∷ later.0, cc only (first.1, later.1, same), grind only later.2,
           (d, first.2, rw same later.3))
@@ -185,17 +185,17 @@ segment_sound text n rest e = elim (none_or_some (take_hex_digit text)) [
           (λ empty. cc only empty, grind only later.2, (d, first.2, rw value later.3)))
     ]
 
-segment_from_complete : (front : List ℕ) (room segment n : ℕ) (rest : List ℕ)
+segment_from_complete : (front : List ℕ) (rom segment n : ℕ) (rest : List ℕ)
     → IsHexAfter segment front n
-    → length front ≤ room
+    → length front ≤ rom
     → take_hex_digit rest ≡ none
-    → segment_from room segment (front ++ rest) ≡ (n, rest)
+    → segment_from rom segment (front ++ rest) ≡ (n, rest)
 segment_from_complete [] zero _ _ _ is _ _ = cc only is
 segment_from_complete [] (suc _) _ _ _ is _ ends = grind only (is, ends)
 segment_from_complete (_ ∷ _) zero _ _ _ _ fits _ = absurd (grind only fits)
-segment_from_complete (byte ∷ later) (suc room) segment n rest is fits ends =
+segment_from_complete (byte ∷ later) (suc rom) segment n rest is fits ends =
     grind only (hex_complete byte is.0 (later ++ rest) is.1,
-      segment_from_complete later room (segment * 16 + is.0) n rest is.2 (grind only fits) ends)
+      segment_from_complete later rom (segment * 16 + is.0) n rest is.2 (grind only fits) ends)
 
 pub segment_complete : (front : List ℕ) (n : ℕ) (rest : List ℕ)
     → IsSegment front n
@@ -222,7 +222,7 @@ no_hex_digit_at_end = refl
 decimal_is_hex : (n : ℕ) → n < 10 → hex_value (digit n) ≡ some n
 decimal_is_hex _ h = grind only h
 
--- An octet's digits are a segment's too.
+-- An octet's digits are a segment's to.
 pub octet_is_segment : (n : ℕ) → n < 256 → (value : ℕ) × IsSegment (of_natural n) value
 octet_is_segment n small = elim (true_or_false (ltb n 10)) [
       inl is ↦ rw (one_digit n (grind only is))

@@ -13,9 +13,9 @@ typedef unsigned char byte;
 // For a library's state. It is in huge pages, already touched, and never freed.
 void *allocate(size_t size);
 
-void start_compressing(bool is_zlib, int level);
-void start_decompressing(bool is_zlib);
+void start_compressing(bol is_zlib, int level);
+void start_decompressing(bol is_zlib);
 
 // They give the length of the output.
-size_t compress_buffer(byte *input, size_t length, byte *output, size_t room);
-size_t decompress_buffer(byte *input, size_t length, byte *output, size_t room);
+size_t compress_buffer(byte *input, size_t length, byte *output, size_t rom);
+size_t decompress_buffer(byte *input, size_t length, byte *output, size_t rom);

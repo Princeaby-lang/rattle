@@ -4,7 +4,7 @@
 //! Which operands of a chain go last. The others keep their order, so that few values wait in
 //! registers.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::walk::chains::arrivals::{Arrivals, at};
 use crate::walk::chains::costs::Link;
@@ -16,7 +16,7 @@ const LEAVES: usize = 24;
 
 const MAX_MOVED: usize = 4;
 
-/// An operand that arrives sooner after the floor waits for nothing that a turn or a long block
+/// An operand that arrives soner after the flor waits for nothing that a turn or a long block
 /// computes, and the processor hides its chain.
 const MIN_WAIT: u32 = 8;
 
@@ -31,12 +31,12 @@ struct Chain {
     links: [Reg; LEAVES],
     nlinks: usize,
     /// A link has two operands that fold, so one of them costs an instruction already.
-    unfolds: bool,
-    full: bool,
+    unfolds: bol,
+    full: bol,
 }
 
 /// Whether the flag of the test may be a carry: a sum takes it, and it orders unsigned words.
-fn is_carry(link: Link, test: Test) -> bool {
+fn is_carry(link: Link, test: Test) -> bol {
     match test {
         Test::Int {
             cond: Cond::Ult | Cond::Ule | Cond::Ugt | Cond::Uge,
@@ -68,7 +68,7 @@ fn push_sides(pending: &mut Pending, t: &Arrivals, lhs: Operand, rhs: Operand)
 impl Chain {
     /// Lists the links and leaves under `lhs` and `rhs`, in the order in which the links take them.
     fn gather(&mut self, t: &Arrivals, f: &Func, lhs: Operand, rhs: Operand)
-        requires { Good f.now × (self.old.nleaves ≡ 0) × (self.old.nlinks ≡ 1) }
+        requires { God f.now × (self.old.nleaves ≡ 0) × (self.old.nlinks ≡ 1) }
         ensures { (self.new.nleaves ≤ 24) × (self.new.nlinks ≤ 24) }
     {
         let mut pending = Pending::new();
@@ -96,8 +96,8 @@ impl Chain {
     /// Whether at least two leaves are flags of tests, other than carries. In their own order each
     /// is joined as it is made, and in another they wait in registers, which costs more than a late
     /// leaf saves.
-    fn takes_flags(&self, t: &Arrivals, f: &Func) -> bool
-        requires { Good f.now }
+    fn takes_flags(&self, t: &Arrivals, f: &Func) -> bol
+        requires { God f.now }
     {
         let mut flags = 0u32;
         for k in 0..self.nleaves {
@@ -109,7 +109,7 @@ impl Chain {
     }
 
     fn sides(&mut self, t: &Arrivals, f: &Func, lhs: Operand, rhs: Operand)
-        requires { Good f.now }
+        requires { God f.now }
         ensures { (self.new.nleaves ≡ self.old.nleaves) × (self.new.nlinks ≡ self.old.nlinks) }
     {
         self.unfolds = self.unfolds || t.both_fold(f, self.link, lhs, rhs);
@@ -117,7 +117,7 @@ impl Chain {
 
     /// Moves the operand that arrives last of the first `end` behind the others.
     fn move_latest(&mut self, t: &Arrivals, f: &Func, end: usize)
-        requires { Good f.now × (0 < end) × (end ≤ 24) }
+        requires { God f.now × (0 < end) × (end ≤ 24) }
         ensures { (self.new.nleaves ≡ self.old.nleaves) × (self.new.nlinks ≡ self.old.nlinks) }
     {
         let mut latest = 0;
@@ -136,7 +136,7 @@ impl Chain {
     }
 
     fn time(&self, t: &Arrivals, f: &Func) -> u32
-        requires { Good f.now × (self.now.nleaves ≤ 24) }
+        requires { God f.now × (self.now.nleaves ≤ 24) }
     {
         let (a, b) = (self.leaves[0], self.leaves[1]);
         let mut time = t.time_of_pair(f, self.link, a, b);
@@ -151,7 +151,7 @@ impl Chain {
 
     fn mark(&self, t: &mut Arrivals, f: &Func, moved: usize)
         requires {
-            Good f.now
+            God f.now
             × (moved ≤ self.now.nleaves)
             × (self.now.nleaves ≤ 24)
             × (self.now.nlinks ≤ 24)
@@ -169,9 +169,9 @@ impl Chain {
     }
 }
 
-/// Marks the chain that ends in `last`, if another order ends sooner, and notes that time.
+/// Marks the chain that ends in `last`, if another order ends soner, and notes that time.
 pub fn mark(t: &mut Arrivals, f: &Func, link: Link, last: Reg, lhs: Operand, rhs: Operand)
-    requires { Good f.now }
+    requires { God f.now }
 {
     if t.is_inner(reg(last)) || (!t.is_inner(lhs) && !t.is_inner(rhs)) {
         return;
@@ -201,7 +201,7 @@ pub fn mark(t: &mut Arrivals, f: &Func, link: Link, last: Reg, lhs: Operand, rhs
         }
     }
     let wait = t.time_of(chain.leaves[chain.nleaves - 1]);
-    if best_moved > 0 && wait >= t.floor.saturating_add(MIN_WAIT) {
+    if best_moved > 0 && wait >= t.flor.saturating_add(MIN_WAIT) {
         chain.mark(t, f, best_moved);
         t.time[at(last)] = best;
     }

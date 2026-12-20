@@ -8,7 +8,7 @@ from Rattle.syntax.specs.Grammar use fuel
 from Rattle.syntax.specs.Input use Input, drop_bytes, front, past_trivia, size, upcoming
 from Rattle.syntax.specs.Internal.Nesting use nested_rule, nesting, piece_part, unlimited
 use Rattle.syntax.specs.Internal.Productions as M
-from Rattle.syntax.specs.Internal.State use good, run
+from Rattle.syntax.specs.Internal.State use god, run
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Internal.Steps use Mark, Nested, State
 from Rattle.syntax.specs.Lemmas.Grammar.Depth.Expressions use
@@ -22,15 +22,15 @@ from Rattle.syntax.specs.Lemmas.Grammar.Depth.Types use
     alternative, any_pattern, any_type, block_like, expression, path, pattern, ty, unqualified_path
 from Rattle.syntax.specs.Lemmas.Pieces use empty_input
 from Rattle.syntax.specs.Lemmas.Progress use past_trivia_shortens
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     Test, at, at_byte, at_list_end, at_word, non, same_kind, second_is, ◌and◌, ◌or◌
 from Rattle.syntax.specs.Operators use at_operator, precedence
 from Rattle.syntax.types use
     CloseBrace, Dot, OpenBrace, OpenBracket, OpenParen, Question, Unsafe, form-Form as Form,
     view-macros-Nonterminal as Nonterminal
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use []
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -114,13 +114,13 @@ mod _ (one other : Deeper) where
       empty_list_then (λ it. S.close (length state.stack) Form.List one (M.item_list_end one it))
         (at_list_end CloseBrace) M.item_or_broken (S.failed (ended state)) refl omega
 
-  unary_at_end : (structs : Bool) → AtEnd (M.unary structs)
+  unary_at_end : (structs : Bol) → AtEnd (M.unary structs)
   unfolding M.unary M.primary M.keyword_expression
   unary_at_end structs = at_end (M.unary structs) λ state.
       empty_list_then (λ it. it) (non (at OpenParen or at OpenBracket or at Question or at Dot))
         (M.suffix (length state.stack)) (S.failed (ended state)) refl omega
 
-  binary_at_end : (lowest : ℕ) (structs : Bool)
+  binary_at_end : (lowest : ℕ) (structs : Bol)
       → ((start : Mark) → AtEnd (M.operators start lowest structs))
       → AtEnd (nested_rule (Nested.binary lowest structs))
   unfolding nested_rule
@@ -130,19 +130,19 @@ mod _ (one other : Deeper) where
         (unary_at_end structs) (later (length state.stack)) state
 
   tighter_at_end :
-      (lowest : ℕ) (structs : Bool) → AtEnd (nested_rule (Nested.binary (suc lowest) structs))
+      (lowest : ℕ) (structs : Bol) → AtEnd (nested_rule (Nested.binary (suc lowest) structs))
   tighter_at_end lowest structs =
-      let is_looser : not (leb (suc lowest) 0) ≡ true = grind_qf in
+      let is_loser : not (leb (suc lowest) 0) ≡ true = grind_qf in
       binary_at_end (suc lowest) structs λ start.
         at_end (M.operators start (suc lowest) structs) λ state.
           empty_list_then (λ it. it) (non (at_operator (suc lowest))) (M.operator start structs)
-            (ended state) is_looser omega
+            (ended state) is_loser omega
 
   -- The end of the text counts as an operator of precedence 0.
-  loosest_at_end :
-      (structs : Bool) → AtEnd (M.binary 1 structs) → AtEnd (nested_rule (Nested.binary 0 structs))
+  losest_at_end :
+      (structs : Bol) → AtEnd (M.binary 1 structs) → AtEnd (nested_rule (Nested.binary 0 structs))
   unfolding M.operator
-  loosest_at_end structs operand = binary_at_end 0 structs λ start.
+  losest_at_end structs operand = binary_at_end 0 structs λ start.
       alike_repeat 0 one other (non (at_operator 0)) (M.operator start structs)
         (at_end (M.operator start structs) λ state.
           let right = operand (S.keep one (ended state)) omega in
@@ -150,10 +150,10 @@ mod _ (one other : Deeper) where
         MAX_FILE_BYTES
 
   nested_at_end :
-      ((structs : Bool) → AtEnd (M.binary 1 structs)) → (which : Nested) → AtEnd (nested_rule which)
+      ((structs : Bol) → AtEnd (M.binary 1 structs)) → (which : Nested) → AtEnd (nested_rule which)
   unfolding nested_rule M.any_type M.unqualified_path M.any_pattern M.literal_pattern
       M.range_pattern M.any_import M.name
-  nested_at_end operand (Nested.binary zero structs) = loosest_at_end structs (operand structs)
+  nested_at_end operand (Nested.binary zero structs) = losest_at_end structs (operand structs)
   nested_at_end operand (Nested.binary (suc lowest) structs) = tighter_at_end lowest structs
   nested_at_end operand Nested.block_like = block_like_at_end
   nested_at_end operand Nested.else_block = block_at_end
@@ -166,7 +166,7 @@ AlikeBelow (suc len) one other = (which : Nested) → Alike len len (one which) 
 
 -- What a nested rule may enter before it reads.
 abbrev AlikeAtOnce : (len : ℕ) (one other : Deeper) → Type 0
-AlikeAtOnce zero one other = (structs : Bool) → AtEnd one other (M.binary 1 structs)
+AlikeAtOnce zero one other = (structs : Bol) → AtEnd one other (M.binary 1 structs)
 AlikeAtOnce (suc len) one other = Alike (suc len) len (M.block_like one) (M.block_like other)
 
 abbrev around : Deeper → Deeper
@@ -225,14 +225,14 @@ unlimited_unfolds which state =
     ∙ fuel_is_enough (nested_is_tame which) (fuel state.rest) state omega
 
 abbrev pub run_within : (depth : ℕ) → S.Rule → Input → State
-run_within depth rule text = rule (nesting depth) (good (past_trivia text) [])
+run_within depth rule text = rule (nesting depth) (god (past_trivia text) [])
 
 pub runs_alike : {start : Start} {rule : S.Rule}
     → Tame start rule
     → (depth : ℕ) (text : Input) → fuel text ≤ depth
     → run_within depth rule text ≡ run rule text
 runs_alike tame depth text enough =
-    fuel_is_enough tame depth (good (past_trivia text) []) (omega (past_trivia_shortens text))
+    fuel_is_enough tame depth (god (past_trivia text) []) (omega (past_trivia_shortens text))
 
 piece_is_tame : (kind : Nonterminal) → (start : Start) × Tame start (piece_part kind)
 piece_is_tame Nonterminal.Alternative = (_, alternative)

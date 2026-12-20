@@ -33,17 +33,17 @@ pub enum Finding of a tactic {
     RuleRewritesNothing = "grw-rule-rewrites-nothing" in RewriteNoOccurrence, NothingFound {
         goal: ShownTerm,
         rule: Quoted,
-        /// the rule is marked `←`: an instance of its right side is looked for
-        back: bool,
+        /// the rule is marked `←`: an instance of its right side is loked for
+        back: bol,
         /// an instance stands there that does not show all of the rule's arguments
-        an_instance_leaves_arguments_open: bool,
+        an_instance_leaves_arguments_open: bol,
         /// an instance stands where only a lemma that runs the other way would be sound
-        an_instance_runs_the_other_way: bool,
+        an_instance_runs_the_other_way: bol,
         unfinished: Option<Box<Unfinished>>,
         /// the first few places into which no listed congruence goes
         stopped_at: Vec<ShownTerm>,
         /// there are more such places than those
-        and_more_stopped: bool,
+        and_more_stopped: bol,
     },
 }
 }
@@ -67,8 +67,8 @@ pub enum NoKind {
     EndsInNoRelation,
     /// both its sides are bare variables, and it is no transitivity
     FitsEverything,
-    /// it carries a proof under an argument of its own
-    CarriesAProofUnderItsOwnArgument,
+    /// it carries a prof under an argument of its own
+    CarriesAProfUnderItsOwnArgument,
 }
 }
 
@@ -88,8 +88,8 @@ antt_elab::shaped! {
 /// A congruence that fitted a place, and could not be used there.
 pub struct Unfinished {
     pub congruence: Quoted,
-    /// its right side is the one that was tried, and it fitted: only the side that the wanted proof starts from is tried
-    pub back: bool,
+    /// its right side is the one that was tried, and it fitted: only the side that the wanted prof starts from is tried
+    pub back: bol,
     pub place: ShownTerm,
     pub fell_at: WhereItFell,
 }
@@ -118,8 +118,8 @@ impl NoKind {
             NoKind::FitsEverything => {
                 "both its sides are bare variables, so it would fit everything, and it is no transitivity `R a b → R b c → R a c`"
             }
-            NoKind::CarriesAProofUnderItsOwnArgument => {
-                "it carries a proof under an argument of its own, as `R (G a) (G b)` does, and an argument applied or eliminated fits no place"
+            NoKind::CarriesAProfUnderItsOwnArgument => {
+                "it carries a prof under an argument of its own, as `R (G a) (G b)` does, and an argument applied or eliminated fits no place"
             }
         }
     }
@@ -130,7 +130,7 @@ impl Needs {
     pub(crate) fn then(&self) -> &'static str {
         match self {
             Needs::WhatIsLeft => {
-                ". `grw L` closes it by a reflexivity only once it is fully determined: give a proof of it as a last argument, `grw L t`"
+                ". `grw L` closes it by a reflexivity only once it is fully determined: give a prof of it as a last argument, `grw L t`"
             }
             Needs::ASideOfTheGoal => {
                 ". `grw` walks a side of the goal only once that side is fully determined, and this rule rewrites nothing in the other"
@@ -142,7 +142,7 @@ impl Needs {
     }
 }
 
-pub(crate) fn side(back: bool) -> &'static str {
+pub(crate) fn side(back: bol) -> &'static str {
     match back {
         false => "left",
         true => "right",
@@ -177,7 +177,7 @@ impl Worded for Finding {
             Finding::NoReflexivityClosesWhatIsLeft { left } => {
                 to.words("`grw`: after the last rule the goal is `")
                     .term(left)
-                    .words("`, which no reflexivity of the list proves. Give a proof of it as a last argument, `grw L t`");
+                    .words("`, which no reflexivity of the list proves. Give a prof of it as a last argument, `grw L t`");
             }
             Finding::NoTransitivityFits { goal, listed } => {
                 to.words("`grw`: no transitivity of the list fits the goal `")
@@ -202,7 +202,7 @@ impl Worded for Finding {
             } => {
                 to.words("`grw`: this rule rewrites nothing in the goal `")
                     .term(goal)
-                    .words("`. It looks for an instance of the ")
+                    .words("`. It loks for an instance of the ")
                     .words(side(*back))
                     .words(" side of `")
                     .quoted(rule)
@@ -231,24 +231,24 @@ impl Worded for Finding {
                         WhereItFell::ArgumentNotShown { argument } => {
                             to.words("does not show its argument `")
                                 .name(argument)
-                                .words("`, so `grw` did not look inside `")
+                                .words("`, so `grw` did not lok inside `")
                                 .term(place)
                                 .words("`: give that argument in the list");
                         }
                         WhereItFell::ArgumentOfAnotherType { argument } => {
                             to.words("what that gives for its argument `")
                                 .name(argument)
-                                .words("` is not of the argument's type, so `grw` did not look inside `")
+                                .words("` is not of the argument's type, so `grw` did not lok inside `")
                                 .term(place)
                                 .words("`");
                         }
                         WhereItFell::APremiseIsLeft { premise } => {
                             to.words("`grw` does not prove its premise `")
                                 .term(premise)
-                                .words("`: list that congruence applied to a proof of it, with `_` for each explicit argument before the proof");
+                                .words("`: list that congruence applied to a prof of it, with `_` for each explicit argument before the prof");
                         }
                         WhereItFell::Elsewhere => {
-                            to.words("`grw` could not use it there, and did not look inside `")
+                            to.words("`grw` could not use it there, and did not lok inside `")
                                 .term(place)
                                 .words("`");
                         }

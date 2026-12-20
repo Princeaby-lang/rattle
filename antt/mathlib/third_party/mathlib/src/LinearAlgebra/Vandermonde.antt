@@ -107,7 +107,7 @@ use mathlib.Logic.Equiv.Defs.Equiv
 from mathlib.Order.Fin.Basic use Fin-partial_order
 from mathlib.Order.Interval.Finset.Fin use Fin-locally_finite_order_top
 from mathlib.Prelude.Base use
-    #', Bool, Coded, El, Fin, ap, ap₂, by_em, dec, enc, false, fun_ext, fun_ext⁻, in_eq, in_ex,
+    #', Bol, Coded, El, Fin, ap, ap₂, by_em, dec, enc, false, fun_ext, fun_ext⁻, in_eq, in_ex,
     obtain, or_elim, out_eq, out_not, refl, subst, suc, suppose_not, sym, true, via, zero, ℕ, ℤ, ⇑,
     ⇓, ∀₂ᵖ, ∃₂, 𝟘, 𝟙, -◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌^ₙ◌, ◌^◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌∣ᵖ◌, ◌∣◌, ◌≐◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≤◌, ◌≭◌, ◌⬝◌, ⟦◌⟧
@@ -146,7 +146,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use prod, prod-empty, prod-map
   pub from mathlib.Algebra.BigOperators.GroupWithZero.Finset.Finset use prod-eq-zero_iff
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use prod-nat_cast
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-eq-empty
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-eq-empty
   pub from mathlib.Data.Finset.Lattice.Fold.Finset use inf', inf'-le
   pub from mathlib.Data.Fintype.Card.Finset use card-Fin
   pub from mathlib.Data.Fintype.Defs.Finset use mem-univ, univ
@@ -187,7 +187,7 @@ mod Nat where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Nat use cast-prod
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, desc_factorial-eq-factorial-mul-choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, desc_factorial-eq-factorial-mul-chose
   pub from mathlib.Data.Nat.Factorial.SuperFactorial.Nat use prod-range-succ-factorial
   unfoldable pub from mathlib.Base.Nat.Nat use sub
   unfoldable pub from mathlib.Data.Nat.Factorial.SuperFactorial.Nat use super_factorial
@@ -547,16 +547,16 @@ pub mod Matrix where
                     ∙ ap₂ ◌-◌ (map-mul ψ _ _ ∙ ap₂ ◌*◌ (ev true j) (ev false i))
                         (map-mul ψ _ _ ∙ ap₂ ◌*◌ (ev true i) (ev false j))))
       where
-        X : Bool → Fin n → MvPolynomial (Fin n × Bool) ℤ
+        X : Bol → Fin n → MvPolynomial (Fin n × Bol) ℤ
         X b i = MvPolynomial.X (i, b)
 
-        g : Fin n × Bool → R
+        g : Fin n × Bol → R
         g x = elim x.1 [ false ↦ w x.0 | true ↦ v x.0 ]
 
-        ψ : MvPolynomial (Fin n × Bool) ℤ →+* R
+        ψ : MvPolynomial (Fin n × Bol) ℤ →+* R
         ψ = MvPolynomial.eval₂_hom (Int.cast_ring_hom R) g
 
-        φ : MvPolynomial (Fin n × Bool) ℤ →+* FractionRing (MvPolynomial (Fin n × Bool) ℤ)
+        φ : MvPolynomial (Fin n × Bol) ℤ →+* FractionRing (MvPolynomial (Fin n × Bol) ℤ)
         φ = algebra_map _ _
 
         hA :
@@ -575,7 +575,7 @@ pub mod Matrix where
                           fun_ext
                             λ j. RingHom.map-sub φ _ _ ∙ ap₂ ◌-◌ (map-mul φ _ _) (map-mul φ _ _)))))
 
-        ev : (b : Bool) (i : Fin n) → ⟦ ψ ⟧ (X b i) ≡ g (i, b)
+        ev : (b : Bol) (i : Fin n) → ⟦ ψ ⟧ (X b i) ≡ g (i, b)
         ev b i =
             fun_ext⁻ (MvPolynomial.coe-eval₂_hom (Int.cast_ring_hom R) g) (X b i)
             ∙ MvPolynomial.eval₂-X _ g (i, b)
@@ -681,15 +681,15 @@ pub mod Matrix where
               rw (Nat.cast-add {R = R}, Nat.cast-add {R = R}, add-sub-add_right_eq-sub {G = R})
                 refl)))
 
-  of_eval-desc_pochhammer-eq-mul_of_choose : {n : ℕ} (v : Fin n → ℕ)
+  of_eval-desc_pochhammer-eq-mul_of_chose : {n : ℕ} (v : Fin n → ℕ)
       → det (of· λ i j. Polynomial.eval (↑ℤ (v i)) (desc_pochhammer ℤ j.val))
-        ≡ ↑ℤ ∏ (λ (i : Fin n). i.val !) * det (of· λ i j. ↑ℤ (Nat.choose (v i) j.val))
-  of_eval-desc_pochhammer-eq-mul_of_choose {n} v =
+        ≡ ↑ℤ ∏ (λ (i : Fin n). i.val !) * det (of· λ i j. ↑ℤ (Nat.chose (v i) j.val))
+  of_eval-desc_pochhammer-eq-mul_of_chose {n} v =
       rw (Nat.cast-prod {R = ℤ} {ι = Fin n}, ← det-mul-row {n = Fin n} {R = ℤ})
         (ap det (
           ext λ i j.
             simp (of_apply, desc_pochhammer-eval-eq-desc_factorial ℤ,
-                Nat.desc_factorial-eq-factorial-mul-choose, Nat.cast-mul {α = ℤ})
+                Nat.desc_factorial-eq-factorial-mul-chose, Nat.cast-mul {α = ℤ})
               refl))
 
   pub super_factorial-dvd-vandermonde-det :
@@ -706,7 +706,7 @@ pub mod Matrix where
           λ i. Monic-desc_pochhammer ℤ i.val in
       dec
         let s₂ = of {m = Fin (n + 1)} {n = Fin (n + 1)} {α = ℤ} in
-          in_ex (det (⟦ s₂ ⟧ λ i j. ℕ↑ (Nat.choose (Int.to_nat (v i - min_val)) j.val)))
+          in_ex (det (⟦ s₂ ⟧ λ i j. ℕ↑ (Nat.chose (Int.to_nat (v i - min_val)) j.val)))
             let poly_det = det (
                 ⟦ s₂ ⟧ λ i j.
                   Polynomial.eval (ℕ↑ (Int.to_nat (v i - min_val))) (desc_pochhammer ℤ j.val)) in
@@ -720,7 +720,7 @@ pub mod Matrix where
                               (← ap det (ap vandermonde (fun_ext hw'))
                                 ∙ det-vandermonde-sub v min_val) in
                           a),
-                    of_eval-desc_pochhammer-eq-mul_of_choose λ i. Int.to_nat (v i - min_val),
+                    of_eval-desc_pochhammer-eq-mul_of_chose λ i. Int.to_nat (v i - min_val),
                     Fin.prod-univ-eq-prod-range ◌! (n + 1), Nat.prod-range-succ-factorial n))
 
 -- ── rulesets

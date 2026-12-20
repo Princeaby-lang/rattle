@@ -3,7 +3,7 @@
 -- Authors: Leonardo de Moura
 -- Modified by Anthropic, 2026-12-13
 --
--- Helper definitions and theorems for constructing linear arithmetic proofs.
+-- Helper definitions and theorems for constructing linear arithmetic profs.
 
 from mathlib.Algebra.Arithmetic.Int use
     dec_le as Int-dec_le, dec_lt as Int-dec_lt, decidable_eq as Int-decidable_eq,
@@ -14,7 +14,7 @@ from mathlib.Algebra.Arithmetic.IntDivMod use has_div, has_mod
 from mathlib.Algebra.Arithmetic.Nat use lawful_beq as Nat-lawful_beq
 from mathlib.Algebra.Arithmetic.NatCast use ℕ↑, #◌, -#◌
 from mathlib.Algebra.Arithmetic.NatPrelude use has_sub as Nat-has_sub
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Codes.Inductive use
     first_of, ind_pair, ind_tag, leaf, leaf_inj, rest_of, tags_apart, untag
 from mathlib.Base.Notation use
@@ -29,12 +29,12 @@ from mathlib.Core.Data.BEq use EquivBEq-to_refl_beq, equiv_beq_of_lawful_beq
 from mathlib.Core.Data.RArray use RArray, RArray-coded
 use mathlib.Core.Data.RArray.RArray
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Nat-decidable_eq, PProd-coded, PUnit-coded, beq_of_decidable_eq, cond,
+    Bol-decidable_eq, Nat-decidable_eq, PProd-coded, PUnit-coded, beq_of_decidable_eq, cond,
     decide, has_pow_nat, id, ite, nonempty_of_inhabited, of_decide-eq-false, if◌then◌else◌, ◌==◌,
     ◌∘◌
 from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Prelude.Base use
-    Add-coded, Bool, Coded, Div-coded, El, El-coded, El-encodes, El-mere, IntCast-coded, Inv-coded,
+    Add-coded, Bol, Coded, Div-coded, El, El-coded, El-encodes, El-mere, IntCast-coded, Inv-coded,
     Le-coded, Lt-coded, Max-coded, Mere, Min-coded, Mul-coded, NatCast-coded, Neg-coded,
     OfNat-coded, One-coded, Prf, Quot-coded, SDiff-coded, SMul-coded, SameCode-refl, Sub-coded,
     U-coded, Unit-encodes, Unit-mere, VAdd-coded, V⁰, Zero-coded, ap, by_em, dec, enc, false,
@@ -44,12 +44,12 @@ from mathlib.Prelude.Base use
     ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌>ᵖ◌, ◌>◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝₀, ◌⬝₁
 from mathlib.Solve.Int use int_arith
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.Logic use ◌≢◌
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true, not-eq-eq-eq-not, not-eq-true, not-true
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true, not-eq-eq-eq-not, not-eq-true, not-true
 pub mod Int where
   pub from mathlib.Algebra.Arithmetic.IntLemmas use
       add-neg-eq-sub, beq'-eq, beq'-eq-beq, beq'-ne, mul-ne-zero_iff, mul-sub, neg-eq-zero,
@@ -68,7 +68,7 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use beq-eq, blt
   pub from mathlib.Base.Nat.Nat use beq
 
-mod Root where
+mod Rot where
   pub mod Id where
     pub from mathlib.Base.Codes.Inductive.Id use cong, cong₃
 
@@ -113,9 +113,9 @@ pub mod Int where
       code (Poly.add k v p) = ind_tag 1 (ind_pair (leaf k) (ind_pair (leaf v) (code p)))
 
       abbrev pub code_inj : (x y : Poly) → Prf (code x ≡ code y) → Id {0} Poly x y
-      code_inj (Poly.num _) (Poly.num _) p = Root.Id.cong Poly.num (leaf_inj (untag p))
+      code_inj (Poly.num _) (Poly.num _) p = Rot.Id.cong Poly.num (leaf_inj (untag p))
       code_inj (Poly.add _ _ p) (Poly.add _ _ p') p'' =
-          Root.Id.cong₃ Poly.add (leaf_inj (first_of (untag p'')))
+          Rot.Id.cong₃ Poly.add (leaf_inj (first_of (untag p'')))
             (leaf_inj (first_of (rest_of (untag p''))))
             (code_inj p p' (rest_of (rest_of (untag p''))))
       code_inj _ _ p = tags_apart p tt
@@ -123,7 +123,7 @@ pub mod Int where
       instance abbrev pub coded : Coded Poly
       coded = record { code = code; inj = code_inj }
 
-      unfoldable pub beq' : (p₁ : Poly) → Poly → Bool
+      unfoldable pub beq' : (p₁ : Poly) → Poly → Bol
       beq' p₁ = elim p₁ [
         | Poly.num k₁ ↦ λ p₂. elim p₂ [ Poly.num k₂ ↦ Int.beq' k₁ k₂ | Poly.add _ _ _ ↦ false ]
         | Poly.add k₁ v₁ (_ → ih) ↦ λ p₂. elim p₂ [
@@ -137,7 +137,7 @@ pub mod Int where
       beq'-eq (Poly.num _) (Poly.num _) =
           rw Int.beq'-eq (propext (λ h. in_eq (cc (out_eq h)), λ h. in_eq (cc (out_eq h))))
       beq'-eq (Poly.add _ _ p) (Poly.add _ _ _) =
-          simp (Bool.and-eq-true, Int.beq'-eq, Nat.beq-eq, beq'-eq p)
+          simp (Bol.and-eq-true, Int.beq'-eq, Nat.beq-eq, beq'-eq p)
             (propext (λ h. in_eq (cc (out_eq (h ⬝₀), out_eq (h ⬝₁ ⬝₀), out_eq (h ⬝₁ ⬝₁))),
               λ h.
                 let e = out_eq h in in_and (in_eq (cc e)) (in_and (in_eq (cc e)) (in_eq (cc e)))))
@@ -170,7 +170,7 @@ pub mod Int where
           (ctx : Context) (p : Poly) (r : ℤ) → denote'-go ctx p r ≡ denote ctx p + r
       denote'-go-eq-denote ctx (Poly.num k) r = h (Int.beq' k (# 0)) refl
         where
-          h : (b : Bool) → Int.beq' k (# 0) ≡ b → elim b [ false ↦ r + k | true ↦ r ] ≡ k + r
+          h : (b : Bol) → Int.beq' k (# 0) ≡ b → elim b [ false ↦ r + k | true ↦ r ] ≡ k + r
           h false e = add_comm r k
           h true e = rw (simp (beq_iff_eq {α = ℤ} {a = _}) at e, zero-add) refl
       denote'-go-eq-denote ctx (Poly.add k v p) r =
@@ -178,7 +178,7 @@ pub mod Int where
         where
           h :
               ((r' : ℤ) → denote'-go ctx p r' ≡ denote ctx p + r')
-              → (b : Bool) → Int.beq' k (# 1) ≡ b
+              → (b : Bol) → Int.beq' k (# 1) ≡ b
               → elim b [
                 | false ↦ denote'-go ctx p (r + k * Var.denote ctx v)
                 | true ↦ denote'-go ctx p (r + Var.denote ctx v)
@@ -194,7 +194,7 @@ pub mod Int where
       denote'-eq-denote ctx (Poly.num k) = refl
       denote'-eq-denote ctx (Poly.add k v p') = h (Int.beq' k (# 1)) refl
         where
-          h : (bb : Bool)
+          h : (bb : Bol)
               → Int.beq' k (# 1) ≡ bb
               → elim bb [
                 | false ↦ denote'-go ctx p' (k * Var.denote ctx v)
@@ -284,7 +284,7 @@ pub mod Int where
           by_em (k ≡ # 0) (λ h. rw (dec {P = Int.beq' k (# 0) ≡ true} (rw Int.beq'-eq (in_eq h))))
             λ h.
               rw (ite-eq_right λ x. h (beq_iff_eq.0 (out_eq x)))
-                (m p (dec (rw (← Bool.not-eq-true, Int.beq'-eq) (enc h))))
+                (m p (dec (rw (← Bol.not-eq-true, Int.beq'-eq) (enc h))))
         where
           m : (q : Poly) → Int.beq' k (# 0) ≡ false → mul_k q k ≡ mul' q k
           m (Poly.num k') e = rw e
@@ -363,7 +363,7 @@ pub mod Int where
 
           h :
               denote ctx (insert k v p) ≡ denote ctx p + k * Var.denote ctx v
-              → (b₁ b₂ : Bool) → Nat.beq v v' ≡ b₂
+              → (b₁ b₂ : Bol) → Nat.beq v v' ≡ b₂
               → denote ctx (
                   cond b₁ (Poly.add k v (Poly.add k' v' p)) (
                     cond b₂
@@ -425,7 +425,7 @@ pub mod Int where
           m :
               (C : Poly → Poly → Poly)
               (ih : (p q : Poly) → denote ctx (C p q) ≡ a * denote ctx p + b * denote ctx q)
-              (k₁ k₂ : ℤ) (v₁ v₂ : Var) (p q : Poly) (c d e : Bool)
+              (k₁ k₂ : ℤ) (v₁ v₂ : Var) (p q : Poly) (c d e : Bol)
               → Nat.beq v₁ v₂ ≡ c
               → Int.beq' (a * k₁ + b * k₂) (# 0) ≡ e
               → denote ctx (elim c [
@@ -463,7 +463,7 @@ pub mod Int where
           key (suc f) (Poly.add k₁ v₁ p) (Poly.add k₂ v₂ q) =
               m (combine_mul_k' f a b) (key f) k₁ k₂ v₁ v₂ p q _ _ _ refl refl
 
-          h1 : (c d : Bool)
+          h1 : (c d : Bol)
               → Int.beq' a (# 0) ≡ c
               → Int.beq' b (# 0) ≡ d
               → denote ctx (elim c [
@@ -506,7 +506,7 @@ pub mod Int where
             a =
           go coeff a
         where
-          cs : {X : Type ℓ} (b : Bool) → (b ≡ true → X) → (b ≡ false → X) → X
+          cs : {X : Type ℓ} (b : Bol) → (b ≡ true → X) → (b ≡ false → X) → X
           cs true t u = t refl
           cs false t u = u refl
 
@@ -541,7 +541,7 @@ pub mod Int where
       denote-norm ctx e =
           rw (Poly.denote-norm ctx, denote-to_poly'-go ctx e, one-mul, add_comm, zero-add)
 
-    unfoldable pub norm_eq_cert : (lhs rhs : Expr) (p : Poly) → Bool
+    unfoldable pub norm_eq_cert : (lhs rhs : Expr) (p : Poly) → Bol
     norm_eq_cert lhs rhs p = Poly.beq' p (Expr.norm (Expr.sub lhs rhs))
 
     mod _ (ctx : Context) (lhs rhs : Expr) (p : Poly) (h : norm_eq_cert lhs rhs p ≡ true) where
@@ -566,7 +566,7 @@ pub mod Int where
             λ e. le_of_sub_nonpos (subst (λ z. El (z ≤ᵖ # 0)) d e))
 
     pub mod Poly where
-      unfoldable pub is_unsat_le : (p : Poly) → Bool
+      unfoldable pub is_unsat_le : (p : Poly) → Bol
       is_unsat_le p = elim p [ Poly.num k ↦ decide (k >ᵖ # 0) | Poly.add _ _ _ ↦ false ]
 
     pub le-eq-false : (ctx : Context) (lhs rhs : Expr)
@@ -592,13 +592,13 @@ pub mod Int where
                 (rw (q, zero-add) e') in
             let h₅ = lt_of_lt_of_le {a = # 0} (gt_iff_lt.0 hp) le in
             of_decide-eq-false {p = ℤ# 0 <ᵖ # 0} (unfold computes in refl) h₅
-        go (Poly.add _ _ _) e h e' = out_false (subst El Bool.false-eq-true (enc h))
+        go (Poly.add _ _ _) e h e' = out_false (subst El Bol.false-eq-true (enc h))
 
     pub mod Poly where
       unfoldable pub lead_coeff : (p : Poly) → ℤ
       lead_coeff p = elim p [ Poly.num _ ↦ # 1 | Poly.add k _ _ ↦ k ]
 
-    unfoldable pub le_combine_cert : (p₁ p₂ p₃ : Poly) → Bool
+    unfoldable pub le_combine_cert : (p₁ p₂ p₃ : Poly) → Bol
     le_combine_cert p₁ p₂ p₃ =
         let a₁ : ℕ = nat_abs (Poly.lead_coeff p₁) in
         let a₂ : ℕ = nat_abs (Poly.lead_coeff p₂) in
@@ -630,14 +630,14 @@ pub mod Int where
       where
         go : (q : Poly) → Poly.is_unsat_le q ≡ true → Poly.denote' ctx q ≤ # 0 → ⊥
         go (Poly.num k) e d = not-le.1 (subst El decide-eq-true-eq (in_eq e)) d
-        go (Poly.add k v q) e d = out_false (subst El Bool.false-eq-true (in_eq e))
+        go (Poly.add k v q) e d = out_false (subst El Bol.false-eq-true (in_eq e))
 
     pub mod Poly where
       unfoldable pub coeff : (p : Poly) (x : Var) → ℤ
       coeff (Poly.num _) x = # 0
       coeff (Poly.add k y p') x = cond (x == y) k (coeff p' x)
 
-    unfoldable pub eq_eq_subst'_cert : ℤ → (b : ℤ) (p₁ p₂ p₃ : Poly) → Bool
+    unfoldable pub eq_eq_subst'_cert : ℤ → (b : ℤ) (p₁ p₂ p₃ : Poly) → Bol
     eq_eq_subst'_cert n b p₁ p₂ p₃ = Poly.beq' p₃ (Poly.combine_mul_k b (- n) p₁ p₂)
 
     pub eq-eq-subst' : (ctx : Context) (a b : ℤ) (p₁ p₂ p₃ : Poly)
@@ -651,7 +651,7 @@ pub mod Int where
         rw Poly.denote'-eq-denote at h₂, rw Poly.denote'-eq-denote at h₃, mul-zero, mul-zero,
         add-zero)
 
-    unfoldable pub eq_of_core_cert : (p₁ p₂ p₃ : Poly) → Bool
+    unfoldable pub eq_of_core_cert : (p₁ p₂ p₃ : Poly) → Bol
     eq_of_core_cert p₁ p₂ p₃ = Poly.beq' p₃ (Poly.combine_mul_k (# 1) (-# 1) p₁ p₂)
 
     pub eq_of_core : (ctx : Context) (p₁ p₂ p₃ : Poly)
@@ -665,7 +665,7 @@ pub mod Int where
         add-neg-eq-sub, sub_self)
 
     pub mod Poly where
-      unfoldable pub is_unsat_diseq_k : (p : Poly) → Bool
+      unfoldable pub is_unsat_diseq_k : (p : Poly) → Bol
       is_unsat_diseq_k p = elim p [ Poly.num k ↦ Int.beq' k (# 0) | Poly.add _ _ _ ↦ false ]
 
     pub diseq_unsat :
@@ -675,13 +675,13 @@ pub mod Int where
       where
         go : (q : Poly) → Poly.is_unsat_diseq_k q ≡ true → Poly.denote' ctx q ≢ # 0 → ⊥
         go (Poly.num k) a b = b (out_eq (subst El (beq'-eq k (# 0)) (in_eq a)))
-        go (Poly.add _ _ _) a b = out_false (subst El Bool.false-eq-true (in_eq a))
+        go (Poly.add _ _ _) a b = out_false (subst El Bol.false-eq-true (in_eq a))
 
-    unfoldable pub diseq_eq_subst_cert : (x : Var) (p₁ p₂ p₃ : Poly) → Bool
+    unfoldable pub diseq_eq_subst_cert : (x : Var) (p₁ p₂ p₃ : Poly) → Bol
     diseq_eq_subst_cert x p₁ p₂ p₃ =
         let a : ℤ = Poly.coeff p₁ x in
         let b : ℤ = Poly.coeff p₂ x in
-        Bool.not (beq' a (# 0)) && Poly.beq' p₃ (Poly.combine_mul_k b (- a) p₁ p₂)
+        Bol.not (beq' a (# 0)) && Poly.beq' p₃ (Poly.combine_mul_k b (- a) p₁ p₂)
 
     pub eq_diseq_subst : (ctx : Context) (x : Var) (p₁ p₂ p₃ : Poly)
         → diseq_eq_subst_cert x p₁ p₂ p₃ ≡ true
@@ -690,9 +690,9 @@ pub mod Int where
         → Poly.denote' ctx p₃ ≢ # 0
     unfolding diseq_eq_subst_cert
     eq_diseq_subst ctx x p₁ p₂ p₃ h₁ h₂ h₃ = λ h.
-        let c = out_and (subst El (Bool.and-eq-true _ _) (in_eq h₁)) in
+        let c = out_and (subst El (Bol.and-eq-true _ _) (in_eq h₁)) in
         let e = out_eq (subst El (Poly.beq'-eq _ _) c.1) in
-        let b = rw Bool.not-true at (Bool.not-eq-eq-eq-not.0 (out_eq c.0)) in
+        let b = rw Bol.not-true at (Bol.not-eq-eq-eq-not.0 (out_eq c.0)) in
         mul-ne-zero_iff.1 (λ z. out_not (subst El (beq'-ne _ _) (in_eq b)) (in_eq z),
             λ z. h₃ (rw Poly.denote'-eq-denote z))
           (neg-eq-zero.0 (
@@ -716,7 +716,7 @@ pub mod Int where
     ediv-emod x y =
         rw (add_assoc, mul-ediv-add-emod, add_comm, neg-one-mul, add-neg-eq-sub, sub_self)
 
-    unfoldable pub eq_def_struct_cert : (x : Var) (e : Expr) (p : Poly) → Bool
+    unfoldable pub eq_def_struct_cert : (x : Var) (e : Expr) (p : Poly) → Bol
     eq_def_struct_cert x e p = Poly.beq' p (Poly.add (-# 1) x (Expr.to_poly' e))
 
     pub eq_def_struct : (ctx : Context) (x : Var) (e : Expr) (p : Poly)

@@ -15,7 +15,7 @@ struct Guard;
 
 impl Drop for Guard {
     fn drop(&mut self) {
-        ROOM.with(|_| println!("room"));
+        ROOM.with(|_| println!("rom"));
     }
 }
 

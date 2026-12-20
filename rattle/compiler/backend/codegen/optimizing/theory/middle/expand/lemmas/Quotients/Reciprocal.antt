@@ -16,17 +16,17 @@ from Rattle.mid.types use
     BinOp, Cond, DivOp, Func, Inst, Operand, Reg-Type as Reg, Test-Type as Test, UnOp
 from Rattle.wide_run.specs.Run use Mem, go
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use divide, truncate
 from native.Bits use bit_or-zero, bit_or_comm, two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.Nat use div-le_self, lt_of_le_of_lt, mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use some, some-injective
@@ -53,7 +53,7 @@ reciprocal_lines wd s dst src none by rest =
 abbrev divisor : ℕ → ℕ
 divisor x = cond (eqb x 0) 1 x
 
-made : (x : ℕ) → bit_or x (of_bool (eqb x 0)) ≡ divisor x
+made : (x : ℕ) → bit_or x (of_bol (eqb x 0)) ≡ divisor x
 made x = elim (ℕ_discrete x 0) [
   | yes z ↦ rw (z, Passes-eqb_self 0) (bit_or_comm 0 1 ∙ bit_or-zero 1)
   | no n ↦
@@ -62,18 +62,18 @@ made x = elim (ℕ_discrete x 0) [
 ]
 
 divisor_range : (x n : ℕ) → x < n → 1 < n → (0 < divisor x) × (divisor x < n)
-divisor_range x n word room = elim (ℕ_discrete x 0) [
-  | yes z ↦ rw (z, Passes-eqb_self 0) (omega, room)
+divisor_range x n word rom = elim (ℕ_discrete x 0) [
+  | yes z ↦ rw (z, Passes-eqb_self 0) (omega, rom)
   | no o ↦
       let f : eqb x 0 ≡ false = false_unless_Passes _ λ t. o (eq_of_Passes-eqb x 0 t) in
       rw f (omega, word)
 ]
 
-room : (s : Size) → 2 < 2 ^ bits (size s)
-room Size.S32 = omega
-room Size.S64 = omega
+rom : (s : Size) → 2 < 2 ^ bits (size s)
+rom Size.S32 = omega
+rom Size.S64 = omega
 
-byte_small : (b : Bool) → of_bool b < 2
+byte_small : (b : Bol) → of_bol b < 2
 byte_small true = omega
 byte_small false = omega
 
@@ -90,16 +90,16 @@ quotient s x pos word =
       lt_of_le_of_lt (div-le_self _ _) (omega (two-pow-pos (bits (size s)))) in
     rw (top, true_of_Passes _ (Passes-ltb _ _ pos), true_of_Passes _ (Passes-ltb _ _ fits))
 
-mod _ (old : ℕ → Bool) (G G' : Graph) where
+mod _ (old : ℕ → Bol) (G G' : Graph) where
   set_line :
       (Q : State → Mem → Type 0) (t : Test) (d : Reg) (ls : List Line) (e : End) (ρ : Regs)
       (area : ℕ) (m : Mem)
-      → Flows G' Q (state (ls, e) (update ρ d.id (of_bool (test ρ t))) area) m
+      → Flows G' Q (state (ls, e) (update ρ d.id (of_bol (test ρ t))) area) m
       → Flows G' Q (state (plain (Inst.Set t d) ∷ ls, e) ρ area) m
   unfolding step effect
   set_line Q t d ls e ρ area m k =
       let act : step G' (plain (Inst.Set t d) ∷ ls) e ρ area m
-          ≡ go (λ z. state (ls, e) (update ρ d.id (of_bool (test ρ t))) area) m =
+          ≡ go (λ z. state (ls, e) (update ρ d.id (of_bol (test ρ t))) area) m =
         refl in
       steps _ m act λ z. k
 
@@ -146,12 +146,12 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
   reciprocal wd s dst src none by c same read new_none new_by apart area ρ ρ' m e agree bytes p =
       let x = ρ' src.id in
       let X = truncate (size s) x in
-      let power = room s in
+      let power = rom s in
       let below : X < 2 ^ bits (size s) = mod-lt x (two-pow-pos (bits (size s))) in
       let source : ρ src.id ≡ x = agree _ read in
       let tested : test ρ' (is_zero wd src) ≡ eqb X 0 =
         rw same (ap (eqb X) (mod-eq_of_lt (two-pow-pos (bits (size s))))) in
-      let v₁ = of_bool (eqb X 0) in
+      let v₁ = of_bol (eqb X 0) in
       let v₂ = op s BinOp.Or x v₁ in
       let ρ₁ = update ρ' none.id v₁ in
       let ρ₂ = update ρ₁ by.id v₂ in

@@ -11,13 +11,13 @@ from Rattle.wide_run.specs.Lemmas.Trailing use
 from Rattle.wide_run.specs.Run use
     Act, AreBytes, AreWords, Around, Bytes, Fresh, Fun, Junk, LeavesRom, Mem, Refinement, call, go,
     grant, refill, ret, stuck, ◌⊑◌
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub data Phase : Type 0 where
-  before : (may_stop : Bool) → Phase
+  before : (may_stop : Bol) → Phase
   answered : List ℕ → Bytes → Around → Phase
 
 pub record Goal (S : Type 0) : Type 1 where
@@ -32,11 +32,11 @@ pub data Replies (X : Calls) (f : Fun) (Q : Goal f.S) : Phase → f.S → Mem �
       → f.act s m ≡ go k m'
       → ((z : Junk) → Replies X f Q phase (k z) m')
       → Replies X f Q phase s m
-  moves : {may_stop : Bool} {s : f.S} {m : Mem} (k : Junk → f.S) (m' : Mem)
+  moves : {may_stop : Bol} {s : f.S} {m : Mem} (k : Junk → f.S) (m' : Mem)
       → f.act s m ≡ go k m'
       → ((z : Junk) → Replies X f Q (before true) (k z) m')
       → Replies X f Q (before may_stop) s m
-  calls : {may_stop : Bool} {s : f.S} {m : Mem} (g : ℕ) (ws : List ℕ) (k : List ℕ → Junk → f.S)
+  calls : {may_stop : Bol} {s : f.S} {m : Mem} (g : ℕ) (ws : List ℕ) (k : List ℕ → Junk → f.S)
       → f.act s m ≡ call g ws k
       → (need : X.Need g ws m)
       → ((rs : List ℕ) (at : Bytes) (w : Around) (z : Junk)
@@ -45,32 +45,32 @@ pub data Replies (X : Calls) (f : Fun) (Q : Goal f.S) : Phase → f.S → Mem �
           → X.Gives g ws m need rs at w
           → Replies X f Q (answered rs at w) (k rs z) (refill m at w))
       → Replies X f Q (before may_stop) s m
-  returns : {may_stop : Bool} {s : f.S} {m : Mem} (rs : List ℕ)
+  returns : {may_stop : Bol} {s : f.S} {m : Mem} (rs : List ℕ)
       → f.act s m ≡ ret rs
       → Q.Returned rs m
       → Replies X f Q (before may_stop) s m
 
-pub record MayPause (at_line may_stop : Bool) : Type 0 where
+pub record MayPause (at_line may_stop : Bol) : Type 0 where
   pub allows : at_line ≡ true → may_stop ≡ true
 
-pub only_at_lines : {at_line : Bool} → MayPause at_line at_line
+pub only_at_lines : {at_line : Bol} → MayPause at_line at_line
 only_at_lines = record { allows = λ it. it }
 
 pub stands_still :
-    {X : Calls} {f : Fun} {Q : Goal f.S} {may_stop : Bool} {s : f.S} {m : Mem}
+    {X : Calls} {f : Fun} {Q : Goal f.S} {may_stop : Bol} {s : f.S} {m : Mem}
     ⦃may : MayPause true may_stop⦄
     → Replies X f Q (before true) s m
     → Replies X f Q (before may_stop) s m
 stands_still {X} {f} {Q} {s} {m} ⦃may⦄ =
     subst (λ it. Replies X f Q (before it) s m) (sym (may.allows refl))
 
-abbrev pub has_lines : {Line : Type 0} → List Line → Bool
+abbrev pub has_lines : {Line : Type 0} → List Line → Bol
 has_lines [] = false
 has_lines (_ ∷ _) = true
 
 -- The steps of the source at which the target may stand still.
 pub record Pauses (f : Fun) : Type 0 where
-  pub may_pause : f.S → Bool
+  pub may_pause : f.S → Bol
   pub measure : f.S → ℕ
   pub falls : (s : f.S) (m m' : Mem) (k : Junk → f.S) (z : Junk)
       → may_pause s ≡ true
@@ -85,13 +85,13 @@ no_pauses _ = record {
 }
 
 -- The source goes on alone, with some junk, until P holds or it is stuck.
-pub data Soon (f : Fun) (P : f.S → Mem → Type 0) : f.S → Mem → Type 0 where
-  soon_here : {s : f.S} {m : Mem} → P s m → Soon f P s m
-  soon_stuck : {s : f.S} {m : Mem} → f.act s m ≡ stuck → Soon f P s m
-  soon_after : {s : f.S} {m : Mem} (k : Junk → f.S) (m' : Mem)
+pub data Son (f : Fun) (P : f.S → Mem → Type 0) : f.S → Mem → Type 0 where
+  son_here : {s : f.S} {m : Mem} → P s m → Son f P s m
+  son_stuck : {s : f.S} {m : Mem} → f.act s m ≡ stuck → Son f P s m
+  son_after : {s : f.S} {m : Mem} (k : Junk → f.S) (m' : Mem)
       → f.act s m ≡ go k m'
-      → (z : Junk) → Soon f P (k z) m'
-      → Soon f P s m
+      → (z : Junk) → Son f P (k z) m'
+      → Son f P s m
 
 mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Type 0) where
   -- With a step or more, the target comes to where it is related to the source at s.
@@ -109,7 +109,7 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
             → R (k z) m' t' n'
             → Replies X f' Q (before true) t' n')
         → (pauses.may_pause s ≡ false
-            → (z : Junk) (t' : f'.S) (n' : Mem) → Soon f (CatchesUp X Q t' n') (k z) m'
+            → (z : Junk) (t' : f'.S) (n' : Mem) → Son f (CatchesUp X Q t' n') (k z) m'
             → Replies X f' Q (before false) t' n')
         → Replies X f' Q (before (pauses.may_pause s)) t n
     pub on_call :
@@ -130,7 +130,7 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
         → Q.Returned rs m
         → Replies X f' Q (before (pauses.may_pause s)) t n
 
-  abbrev Trailing : Bool → f.S → Mem → f'.S → Mem → Type 0
+  abbrev Trailing : Bol → f.S → Mem → f'.S → Mem → Type 0
   Trailing = Trails f f' R
 
   mod _ (s : f.S) (m : Mem) where
@@ -141,14 +141,14 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
       Gives = λ _ _ n _ _ at _. LeavesRom n at;
     }
 
-    abbrev MayStop : (moved : Bool) → Type 0
+    abbrev MayStop : (moved : Bol) → Type 0
     MayStop moved = (moved ≡ true) ⊎ (pauses.may_pause s ≡ true)
 
     abbrev source_goal : (k : List ℕ → Junk → f.S) → Goal f'.S
     source_goal k = record {
       Arrived = elim [
-        | before true ↦ λ t n. (moved : Bool) → MayStop moved → Trailing moved s m t n
-        | before false ↦ λ t n. (moved : Bool) → Trailing moved s m t n
+        | before true ↦ λ t n. (moved : Bol) → MayStop moved → Trailing moved s m t n
+        | before false ↦ λ t n. (moved : Bol) → Trailing moved s m t n
         | answered rs at w ↦ Opens f f' R (k rs) (refill m at w)
       ];
       Returned = λ rs n. (m ≡ n) × (f.act s m ≡ ret rs);
@@ -157,7 +157,7 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
     mod _ (k : List ℕ → Junk → f.S) where
       abbrev Meant : Phase → f'.S → Mem → Type 0
       Meant (before may_stop) t n =
-          (moved : Bool) → (may_stop ≡ true → MayStop moved) → Trailing moved s m t n
+          (moved : Bol) → (may_stop ≡ true → MayStop moved) → Trailing moved s m t n
       Meant (answered rs at w) t n = Opens f f' R (k rs) (refill m at w) t n
 
       meant : {phase : Phase} {t : f'.S} {n : Mem}
@@ -183,20 +183,20 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
 
       runs_ahead : {t : f'.S} {n later : Mem} {ahead : f.S}
           → pauses.may_pause s ≡ false
-          → Soon f (CatchesUp (source_calls k) (source_goal k) t n) ahead later
-          → ((moved : Bool) (t' : f'.S) (n' : Mem)
+          → Son f (CatchesUp (source_calls k) (source_goal k) t n) ahead later
+          → ((moved : Bol) (t' : f'.S) (n' : Mem)
               → Trailing moved ahead later t' n'
               → Trailing moved s m t' n')
           → ((t' : f'.S) (n' : Mem) → R ahead later t' n' → Trailing true s m t' n')
           → Replies (source_calls k) f' (source_goal k) (before false) t n
-      runs_ahead no_pause (soon_here catches_up) _ arrive = catches_up λ t' n' related. arrives λ _.
+      runs_ahead no_pause (son_here catches_up) _ arrive = catches_up λ t' n' related. arrives λ _.
           elim [
             | inl has_moved ↦
                 subst (λ it. Trailing it s m t' n') (sym has_moved) (arrive t' n' related)
             | inr never ↦ absurd (false≢true (sym no_pause ∙ never))
           ]
-      runs_ahead _ (soon_stuck e) back _ = arrives λ moved. back moved _ _ (source_halts e)
-      runs_ahead no_pause (soon_after next m' e z rest) back _ =
+      runs_ahead _ (son_stuck e) back _ = arrives λ moved. back moved _ _ (source_halts e)
+      runs_ahead no_pause (son_after next m' e z rest) back _ =
           runs_ahead no_pause rest (λ moved t' n' h. back moved t' n' (source_steps next m' e z h))
             λ t' n' related. back true t' n' (source_arrives next m' e z related)
 
@@ -206,11 +206,11 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
         → ((s' : f.S) (m' : Mem) (t' : f'.S) (n' : Mem)
             → pauses.measure s' < pauses.measure s
             → R s' m' t' n'
-            → (moved : Bool) → Trailing moved s' m' t' n')
-        → (moved : Bool) (action : Act f.S) → f.act s m ≡ action
+            → (moved : Bol) → Trailing moved s' m' t' n')
+        → (moved : Bol) (action : Act f.S) → f.act s m ≡ action
         → Trailing moved s m t n
     answers _ _ _ _ _ _ _ stuck e = source_halts e
-    answers s m t n r sooner moved (go k m') e =
+    answers s m t n r soner moved (go k m') e =
         let no_call = λ (_ : List ℕ) (_ : Junk). s in
         let it =
           lags (source_calls s m no_call) (λ _ _ _ _ _ _ _ given. given)
@@ -222,10 +222,10 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
                   subst (λ b. Trailing b s m t' n') (sym same) (source_arrives k m' e z related)
               | inr pause ↦
                   source_steps k m' e z
-                    (sooner _ _ _ _ (pauses.falls s m m' k z pause e) related has_moved)
+                    (soner _ _ _ _ (pauses.falls s m m' k z pause e) related has_moved)
             ])
-            λ no_pause z _ _ soon.
-              runs_ahead s m no_call no_pause soon (λ _ _ _. source_steps k m' e z)
+            λ no_pause z _ _ son.
+              runs_ahead s m no_call no_pause son (λ _ _ _. source_steps k m' e z)
                 λ _ _. source_arrives k m' e z)
           moved λ pause. inr pause
     answers s m t n r _ moved (call g ws k) e =
@@ -244,7 +244,7 @@ mod _ (f f' : Fun) (pauses : Pauses f) (R : f.S → Mem → f'.S → Mem → Typ
     trails : (bound : ℕ) (s : f.S) (m : Mem) (t : f'.S) (n : Mem)
         → pauses.measure s < bound
         → R s m t n
-        → (moved : Bool) → Trailing moved s m t n
+        → (moved : Bol) → Trailing moved s m t n
     trails zero _ _ _ _ never _ _ = absurd (omega never)
     trails (suc bound) s m t n below r moved =
         answers s m t n r (λ s' m' t' n' less. trails bound s' m' t' n' (omega (below, less))) moved

@@ -16,7 +16,7 @@ use X86.Config.Choice.Choice.{nonTemporalStoresReorder, partialForwarding, repea
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, DecidableEq, List, Option, [], eqBits, eqNat, false, inl, inr, none, refl, some, true, !◌,
+  Bol, DecidableEq, List, Option, [], eqBits, eqNat, false, inl, inr, none, refl, some, true, !◌,
   ◌&&◌, ◌++◌, ◌==◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌⊎◌,
 }
 use X86.Machine.Memory
@@ -30,11 +30,11 @@ use X86.Machine.Memory.Fence.{buffered, lfence}
 use X86.Machine.Memory.MemEvent.{fence, load}
 use X86.Machine.Memory.RmwKind.{implicit, lock}
 use X86.Machine.Memory.StoreKind.{nonTemporal, plain, string}
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   and_left, and_right, beq_false_of_ne, beq_self, by_cases, eq_of_beq, foldl_append, get_set_other,
   get_set_same,
 }
-use X86.Proofs.Bytes.{Contents-get_write, drained_empty, empty_drained, seenBy_eq}
+use X86.Profs.Bytes.{Contents-get_write, drained_empty, empty_drained, seenBy_eq}
 use X86.Std.List
 use X86.Std.Option
 use X86.Theory.Ex86
@@ -45,7 +45,7 @@ use X86.Theory.Ex86.{
 }
 use X86.Theory.Ex86.Ex86Entry.{endString, nonTemporal, sfence, string, write}
 use X86.Theory.Theorems
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.List.{append-nil, append_assoc, map-append}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
@@ -69,7 +69,7 @@ write_append :
 unfolding Contents-write
 write_append t x y = foldl_append _ t x y
 
-filter_map : {α β : Type 0} (f : α → β) (g : β → Bool) (xs : List α)
+filter_map : {α β : Type 0} (f : α → β) (g : β → Bol) (xs : List α)
     → List.filter g (List.map f xs) ≡ List.map f (List.filter (λ x. g (f x)) xs)
 filter_map f g [] = refl
 filter_map f g (x ∷ xs) =
@@ -134,11 +134,11 @@ module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ where
   abbrev prompt : History π → History π
   prompt = List.filter λ x. MemEvent-immediate x.1
 
-abbrev pub cut : {π : Type 0} (shared : PAddr → Bool) → History π → History π
+abbrev pub cut : {π : Type 0} (shared : PAddr → Bol) → History π → History π
 cut shared = List.filterMap λ x. Option.map (λ e. (x.0, e)) (MemEvent-within shared x.1)
 
 -- A load through `q` may give these bytes.
-pub record Sees (shared : PAddr → Bool) (c : Contents) (q : List BufferEntry) (bytes : Bytes)
+pub record Sees (shared : PAddr → Bol) (c : Contents) (q : List BufferEntry) (bytes : Bytes)
     : Type 0 where
   pub free : List.any q (BufferEntry-isFence mfence) ≡ false
   pub get : (y : PAddr × Byte)
@@ -155,7 +155,7 @@ holds_mem t ◌∈◌.head h = eq_of_beq _ _ (and_left _ _ h)
 holds_mem t (◌∈◌.tail m) h = holds_mem t m (and_right _ _ h)
 
 pub Sees-served :
-    (shared : PAddr → Bool) {π : Type 0} ⦃eqπ : DecidableEq π⦄ {p : Profile} {m : Memory π}
+    (shared : PAddr → Bol) {π : Type 0} ⦃eqπ : DecidableEq π⦄ {p : Profile} {m : Memory π}
     {i : Agent π} {bytes : Bytes} {t : Memory π}
     → Memory.Serve p m i (load bytes) t
     → Sees shared m.contents (Table.get m.buffer i) bytes
@@ -165,7 +165,7 @@ Sees-served shared {m} {i} (Memory.Serve.load bytes ready current) = record {
   get = λ y k _. holds_mem _ k (subst (λ t. Contents-holds t bytes ≡ true) (seenBy_eq m i) current);
 }
 
-module _ (p : Profile) (shared : PAddr → Bool) where
+module _ (p : Profile) (shared : PAddr → Bol) where
   abbrev events : List BufferEntry → List MemEvent
   events q = List.filterMap (λ x. MemEvent-within shared x) (List.map BufferEntry-event q)
 
@@ -196,7 +196,7 @@ module _ (p : Profile) (shared : PAddr → Bool) where
   written_apart a h (x ∷ bytes) b out =
       rw (differs a x.0 h grind_qf) (written_apart a h bytes b grind_qf)
 
-  any_cut : (bytes : Bytes) (f g : PAddr → Bool)
+  any_cut : (bytes : Bytes) (f g : PAddr → Bol)
       → ((a : PAddr) → f a ≡ false → g a ≡ false)
       → List.any (Bytes-loc bytes) f ≡ false
       → List.any (Bytes-loc (only bytes)) g ≡ false
@@ -206,7 +206,7 @@ module _ (p : Profile) (shared : PAddr → Bool) where
       let rest = any_cut bytes f g k grind_qf in
       by_cases (shared x.0) (λ c. rw c (rw (k x.0 grind_qf) rest)) λ c. rw c rest
 
-  overlap_cut : (b : Bool) (x y : Bytes)
+  overlap_cut : (b : Bol) (x y : Bytes)
       → (b && ! overlap (Bytes-loc x) (Bytes-loc y)) ≡ true
       → (! overlap (Bytes-loc (only x)) (Bytes-loc (only y))) ≡ true
   unfolding overlap
@@ -763,7 +763,7 @@ module _ (p : Profile) (shared : PAddr → Bool) where
           Rest-serve (Memory.Serve.walkUpdate _ _ _) out rest = Rest-skip _ out (kept rest)
           Rest-serve _ out rest = kept rest
 
-module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (shared : PAddr → Bool) where
+module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (shared : PAddr → Bol) where
   served : {m : Memory π} {i : Agent π} {x : MemEvent} {t : Memory π}
       → Memory.Serve p m i x t
       → Table.set m.buffer i (Table.get t.buffer i) ≡ t.buffer

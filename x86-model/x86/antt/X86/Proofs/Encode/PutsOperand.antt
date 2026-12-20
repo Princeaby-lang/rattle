@@ -30,20 +30,20 @@ use X86.Encode.Prefixes.{bit3, bit4, byteIf, flag, headValid}
 use X86.Encode.SimdField as EncSimdField
 use X86.Encode.SystemField as EncSystemField
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqNat, false, id, modNat, mulNat, refl, some, subNat, true,
+  Bol, List, Nat, [], addNat, divNat, eqNat, false, id, modNat, mulNat, refl, some, subNat, true,
   !◌, ~~~◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌==◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
-use X86.Proofs.Basics.{beq_self, by_cases, by_option, or_true}
-use X86.Proofs.Encode.Address.{gpr_lt, ofNumber_number, run, zext_self}
-use X86.Proofs.Encode.Feed.{bits, field_byte, none_ne, some_inj}
-use X86.Proofs.Encode.PutsRule.{Ctx-facts, Puts-of, Puts-then, afterModrm, rules, sides}
-use X86.Proofs.Encode.Reads.{
+use X86.Profs.Basics.{beq_self, by_cases, by_option, or_true}
+use X86.Profs.Encode.Address.{gpr_lt, ofNumber_number, run, zext_self}
+use X86.Profs.Encode.Feed.{bits, field_byte, none_ne, some_inj}
+use X86.Profs.Encode.PutsRule.{Ctx-facts, Puts-of, Puts-then, afterModrm, rules, sides}
+use X86.Profs.Encode.Reads.{
   Ctx, Ctx-bytes, Ctx-h, Ctx-state, Ctx-stateWith, Phase, Pos, Pos-sawModrm, Pos-sawRm, Pos-use,
   Pos-uses, Puts, Puts-impossible, Puts-map, Puts-to, Reads, Reads-bind, Reads-consume,
   Reads-dialect, Reads-head, Reads-long, Reads-map, Reads-modrm, Reads-no, Reads-pure,
   Reads-require, Reads-skip, Reads-to, Reads-yes, filter_congr,
 }
-use X86.Proofs.Encode.Slots.{Only, RmField-bare, Slot, Slots, eqSlot, inRmSlots, regSlots}
+use X86.Profs.Encode.Slots.{Only, RmField-bare, Slot, Slots, eqSlot, inRmSlots, regSlots}
 use X86.State.Regs.{Gpr, Gpr-number, KReg, MReg, Seg, VReg, eqGpr}
 use X86.State.Tiles.{TReg}
 use X86.Std.BitVec
@@ -187,7 +187,7 @@ module _ {f : Form} {c : Ctx f} where
   reads_register _ (Reg.low r) k x = Reads-map _ (reads_gpr r k x)
 
   pub reads_unless :
-      {p : Pos} (d : Choice) {b : Bool} → b ≡ true → Reads c (DecodeM.mayRejectUnless d b) p tt p
+      {p : Pos} (d : Choice) {b : Bol} → b ≡ true → Reads c (DecodeM.mayRejectUnless d b) p tt p
   unfolding DecodeM.mayRejectUnless
   reads_unless d e = Reads-yes _ e Reads-pure
 
@@ -501,7 +501,7 @@ Puts-registerPair {a} {b} =
                     (Reads-bind _ (Reads-require (simp on k)) Reads-pure))))))
       λ k. rw k (never search ◌∈◌.head)
 
-flags_back : (hi : Nat) (a b c d : Bool)
+flags_back : (hi : Nat) (a b c d : Bol)
     → hi < 2
     → let v = ~~~ Bits.ofNat 5 (31 - (16 * hi + (8 * flag a + 4 * flag b + 2 * flag c + flag d))) in
       (Bits.field v 4 1 ≡ hi)
@@ -516,7 +516,7 @@ code_back : (x : SourceCond) (code : Nat)
     → EncGeneralField.sourceCode x ≡ some code
     → (code < 16)
       × (Option.getD
-            (List.lookup code [ (10, SourceCond.always), (11, SourceCond.never) ])
+            (List.lokup code [ (10, SourceCond.always), (11, SourceCond.never) ])
             (SourceCond.cond (DecField.condOf code))
           ≡ x)
 unfolding EncGeneralField.sourceCode EncField.condCode DecField.condOf

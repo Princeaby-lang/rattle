@@ -3,7 +3,7 @@
 
 //! The tests at run time that a write misses the words.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.TheConstants use motion-versions-search-tests-MAX_TESTS as MAX_TESTS
 };
@@ -23,7 +23,7 @@ use support::word;
 
 pub const MAX_TESTS: usize = 8;
 
-/// Writes that must miss a range of words. The test stands before `row`, or before the loop.
+/// Writes that must miss a range of words. The test stands before `row`, or before the lop.
 #[derive(Clone, Copy)]
 pub struct Test {
     pub written: Range,
@@ -32,7 +32,7 @@ pub struct Test {
     pub bound: Option<Bound>,
 }
 
-/// A block of the loop by its place in the list, and a row of it.
+/// A block of the lop by its place in the list, and a row of it.
 pub type Line = (usize, u32);
 
 /// The index of a write is at most `top`, from the line after `from` to the write at `to`.
@@ -44,7 +44,7 @@ pub struct Bound {
     to: Line,
 }
 
-fn is_before(a: Line, b: Line) -> bool {
+fn is_before(a: Line, b: Line) -> bol {
     a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
 }
 
@@ -67,7 +67,7 @@ fn top_of(inst: Inst) -> u64 {
 
 /// The line that makes the index small, if each way to `to` passes it in the same turn.
 fn bound_of(f: &Func, blocks: &Blocks, index: Reg, to: Line) -> Option<Bound>
-    requires { Good f.now × Listed f.now blocks.now × (to.0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (to.0 < blocks.now.len) }
 {
     for k in 0..to.0 + 1 {
         let rows = blocks.rows(f, k);
@@ -92,7 +92,7 @@ fn bound_of(f: &Func, blocks: &Blocks, index: Reg, to: Line) -> Option<Bound>
 
 /// All that the write may reach, if its index is small.
 fn table(f: &Func, blocks: &Blocks, to: Line, range: Range) -> Option<(Range, Bound)>
-    requires { Good f.now × Listed f.now blocks.now × (to.0 < blocks.now.len) }
+    requires { God f.now × Listed f.now blocks.now × (to.0 < blocks.now.len) }
 {
     let Index::Scaled { reg: index, scale } = range.at.index else {
         return None;
@@ -106,8 +106,8 @@ fn table(f: &Func, blocks: &Blocks, to: Line, range: Range) -> Option<(Range, Bo
 }
 
 /// Whether the table's address stays, or is a word that the version holds and no line stores.
-fn stays_put(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now }
+fn stays_put(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now }
 {
     let Base::Reg { reg: base } = at.base else {
         return true;
@@ -121,7 +121,7 @@ fn stays_put(f: &Func, blocks: &Blocks, words: &Words, at: Addr) -> bool
     }
 }
 
-fn writes(inst: &Inst, r: Reg) -> bool {
+fn writes(inst: &Inst, r: Reg) -> bol {
     matches!(edit::written_by(inst), Written::One { dst } if dst.id == r.id)
 }
 
@@ -130,12 +130,12 @@ pub struct Tests {
     pub of: [Test; MAX_TESTS],
     pub len: usize,
     /// Each write has tests of its own, right before it.
-    pub at_each: bool,
+    pub at_each: bol,
 }
 
-/// The range with its counter as the index, so that what stays leaves the loop.
+/// The range with its counter as the index, so that what stays leaves the lop.
 fn upright(f: &Func, blocks: &Blocks, range: Range) -> Range
-    requires { Good f.now × Listed f.now blocks.now }
+    requires { God f.now × Listed f.now blocks.now }
 {
     let (Base::Reg { reg: base }, Some(at)) = (range.at.base, turned(range.at)) else {
         return range;
@@ -148,11 +148,11 @@ fn upright(f: &Func, blocks: &Blocks, range: Range) -> Range
 }
 
 impl Test {
-    fn stays_in(&self) -> bool {
+    fn stays_in(&self) -> bol {
         self.row.is_some() && self.bound.is_none()
     }
 
-    fn is_in(&self, rows: Run) -> bool {
+    fn is_in(&self, rows: Run) -> bol {
         match self.row {
             Some(row) => rows.first <= row && row - rows.first < rows.len,
             None => false,
@@ -175,9 +175,9 @@ impl Tests {
         }
     }
 
-    /// A test that stands earlier among the rows, or before the loop, takes the new one in if it
-    /// can. Returns whether there was room.
-    fn ask(&mut self, new: Test, rows: Run) -> bool
+    /// A test that stands earlier among the rows, or before the lop, takes the new one in if it
+    /// can. Returns whether there was rom.
+    fn ask(&mut self, new: Test, rows: Run) -> bol
         requires { self.old.len ≤ MAX_TESTS }
         ensures { self.new.len ≤ MAX_TESTS }
     {
@@ -203,7 +203,7 @@ impl Tests {
         true
     }
 
-    fn ask_all(&mut self, words: &Words, like: Test, rows: Run) -> bool
+    fn ask_all(&mut self, words: &Words, like: Test, rows: Run) -> bol
         requires { (self.old.len ≤ MAX_TESTS) × Few words.now }
         ensures { self.new.len ≤ MAX_TESTS }
     {
@@ -218,9 +218,9 @@ impl Tests {
         true
     }
 
-    fn find_in(&mut self, f: &Func, blocks: &Blocks, words: &Words, k: usize) -> bool
+    fn find_in(&mut self, f: &Func, blocks: &Blocks, words: &Words, k: usize) -> bol
         requires {
-            Good f.now
+            God f.now
             × Listed f.now blocks.now
             × Few words.now
             × (self.old.len ≤ MAX_TESTS)
@@ -250,9 +250,9 @@ impl Tests {
         true
     }
 
-    /// Returns whether there was room.
-    pub fn find(&mut self, f: &Func, blocks: &Blocks, words: &Words) -> bool
-        requires { Good f.now × Listed f.now blocks.now × Few words.now }
+    /// Returns whether there was rom.
+    pub fn find(&mut self, f: &Func, blocks: &Blocks, words: &Words) -> bol
+        requires { God f.now × Listed f.now blocks.now × Few words.now }
         ensures { self.new.len ≤ MAX_TESTS }
     {
         self.len = 0;
@@ -264,7 +264,7 @@ impl Tests {
         true
     }
 
-    pub fn has_table(&self) -> bool
+    pub fn has_table(&self) -> bol
         requires { self.now.len ≤ MAX_TESTS }
     {
         for t in 0..self.len {
@@ -288,7 +288,7 @@ impl Tests {
         set
     }
 
-    /// A test in each turn costs two lines, but one of a table leaves the loop.
+    /// A test in each turn costs two lines, but one of a table leaves the lop.
     pub fn cost(&self) -> u32
         requires { self.now.len ≤ MAX_TESTS }
     {
@@ -312,13 +312,13 @@ impl Tests {
     }
 
     /// Whether the test before it stands elsewhere.
-    pub fn is_first_at_row(&self, t: usize) -> bool
+    pub fn is_first_at_row(&self, t: usize) -> bol
         requires { t < MAX_TESTS }
     {
         t == 0 || self.of[t - 1].row != self.of[t].row
     }
 
-    pub fn has_fixed(&self) -> bool
+    pub fn has_fixed(&self) -> bol
         requires { self.now.len ≤ MAX_TESTS }
     {
         for t in 0..self.len {
@@ -329,7 +329,7 @@ impl Tests {
         false
     }
 
-    fn any_in(&self, rows: Run) -> bool
+    fn any_in(&self, rows: Run) -> bol
         requires { self.now.len ≤ MAX_TESTS }
     {
         for t in 0..self.len {
@@ -353,7 +353,7 @@ impl Tests {
 
     /// The blocks that make a test.
     pub fn blocks(&self, f: &Func, blocks: &Blocks) -> u32
-        requires { Good f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_TESTS) }
+        requires { God f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_TESTS) }
     {
         let mut set = 0;
         for k in 0..blocks.len {

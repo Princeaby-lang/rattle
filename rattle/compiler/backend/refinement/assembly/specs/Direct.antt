@@ -27,7 +27,7 @@ from X86.Syntax.Instr use Instr
 use X86.Syntax.Operand as O
 use X86.Syntax.Simd as S
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use none
 
@@ -68,7 +68,7 @@ doubling size8 = S.Widths.bw
 doubling size16 = S.Widths.wd
 doubling _ = S.Widths.dq
 
-abbrev pub predicate : W.Order → (is_signed : Bool) → S.IntPredicate
+abbrev pub predicate : W.Order → (is_signed : Bol) → S.IntPredicate
 predicate W.same _ = S.IntPredicate.equal
 predicate W.different _ = S.IntPredicate.notEqual
 predicate W.before is_signed = cond is_signed S.IntPredicate.less S.IntPredicate.below
@@ -113,7 +113,7 @@ abbrev pub one_float : V.Length → (to : ℕ) → V.Source → O.Unary O.FloatS
 one_float V.bits512 to from = one to (float_source from)
 one_float length to from = O.Unary.vex (vex_length length) (zmm to) (place from)
 
-abbrev pub answering : (less equal otherwise : Bool) → S.CompareKind → S.FloatPredicate
+abbrev pub answering : (less equal otherwise : Bol) → S.CompareKind → S.FloatPredicate
 answering less equal otherwise kind = record {
   less = less;
   equal = equal;
@@ -138,7 +138,7 @@ float_op F.least = S.FloatOp.min
 float_op F.greatest = S.FloatOp.max
 float_op _ = S.FloatOp.add
 
-abbrev pub fma_op : (negates_product negates_term : Bool) → S.FmaOp
+abbrev pub fma_op : (negates_product negates_term : Bol) → S.FmaOp
 fma_op p t = cond p (cond t S.FmaOp.fnmsub S.FmaOp.fnmadd) (cond t S.FmaOp.fmsub S.FmaOp.fmadd)
 
 abbrev pub fma_order : F.Roles → S.FmaOrder
@@ -167,7 +167,7 @@ on_floats o w length to a b =
     S.SimdFloat.packed (float_op o) (precision_of (F.format_of w)) (two_floats length to a b)
 
 abbrev pub of_floats : F.OfFloat → Width → O.Unary O.FloatSource → Instr
-of_floats F.root w it = Instr.simdFloat (S.SimdFloat.sqrtPacked (precision_of (F.format_of w)) it)
+of_floats F.rot w it = Instr.simdFloat (S.SimdFloat.sqrtPacked (precision_of (F.format_of w)) it)
 of_floats (F.whole way) w it =
     Instr.simdMath
       (S.SimdMath.unaryPacked (to_whole (round_mode way)) (precision_of (F.format_of w)) it)
@@ -237,7 +237,7 @@ mod _ (size : Size) (to a : ℕ) (b : V.Source) where
   permuting o = Instr.simdShuffle (S.SimdShuffle.vperm o (of_lanes size) (two to a (source b)))
 
 abbrev pub on_blocks : V.InBlocks → (to a : ℕ) → V.Source → S.SimdShuffle
-on_blocks V.look_up to a b = S.SimdShuffle.pshufb (O.OrMmx.vec (two to a (place b)))
+on_blocks V.lok_up to a b = S.SimdShuffle.pshufb (O.OrMmx.vec (two to a (place b)))
 on_blocks (V.align skip) to a b =
     S.SimdShuffle.palignr (O.OrMmx.vec (two to a (place b))) (byte skip)
 on_blocks (V.interleave is_high size) to a b =
@@ -279,10 +279,10 @@ wide_instr (W.slide w to high low count) =
       (S.SimdShuffle.valign (sl (to_size w)) (two to high (source low)) (byte count))
 wide_instr (W.pick_blocks to a b order) =
     Instr.simdShuffle (S.SimdShuffle.vshuf S.Lane32Up.b64 (two to a (source b)) (byte order))
-wide_instr (W.look_up size to indices table) = permuting size to indices table S.VpermOp.vperm
-wide_instr (W.look_up_in_two size to indices high) =
+wide_instr (W.lok_up size to indices table) = permuting size to indices table S.VpermOp.vperm
+wide_instr (W.lok_up_in_two size to indices high) =
     permuting size to indices high S.VpermOp.vpermt2
-wide_instr (W.look_up_in_place size to low high) = permuting size to low high S.VpermOp.vpermi2
+wide_instr (W.lok_up_in_place size to low high) = permuting size to low high S.VpermOp.vpermi2
 wide_instr (W.count_bits o w to from) =
     Instr.simdInt
       (S.SimdInt.unary (count_op o) (of_size (size_of w)) (O.OrMmx.vec (one to (source from))))

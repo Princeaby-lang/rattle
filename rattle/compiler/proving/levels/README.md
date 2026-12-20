@@ -11,6 +11,6 @@ Headers say at which universe levels their types and bounds stand. This crate in
 5. **What nothing decides is the logic's level.** But a function uses itself and its block at its own levels.
 6. **Bounds are checked last.** A number in a body may be above the written bound on the logic's level, since the theorem then assumes it.
 
-`statements` evaluates the types, so inference sees them as the proof generator does. A type that no proof can mention adds no equations.
+`statements` evaluates the types, so inference sees them as the prof generator does. A type that no prof can mention adds no equations.
 
 An `async` block has no unknowns yet, so what it captures and returns has to be at the logic's level. An `async fn` has no such limit.

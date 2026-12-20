@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop over a table of constants is written out though it has more turns than others may have.
+//! A lop over a table of constants is written out though it has more turns than others may have.
 
 use base::{ItemId, Name};
 use limits::CompilationConfig;
@@ -12,7 +12,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Int(IntTy::U32);
@@ -29,22 +29,22 @@ fn main() {
 fn show(name: &str, function: Defined) {
     let crates = vec![Bodies::new(vec![function], Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
-    let mut loops = 0;
+    let mut lops = 0;
     let mut walk = Preorder::new(function.get().body, ());
     while let Some(statement) = &walk.next_untagged() {
-        loops += matches!(statement, Statement::Loop(_)) as u32;
+        lops += matches!(statement, Statement::Lop(_)) as u32;
         walk.enter(statement, ());
     }
-    println!("{name}: {loops} loops");
+    println!("{name}: {lops} lops");
 }
 
 /// Adds up the elements of an array of constants, or of a copy of the one that it is given.
-fn summing(is_table: bool) -> Defined {
+fn summing(is_table: bol) -> Defined {
     let (from, counter, stays, element, sum) = (0, 1, 2, 3, 4);
     let (array, whole, turns) = (5, 6, Constant(Ty::Usize, 20));
     let mut leaving = BodyBuf::new();
@@ -68,7 +68,7 @@ fn summing(is_table: bool) -> Defined {
     turn.push(&Statement::Assign(sum, more));
 
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     let mut stored = BodyBuf::new();
     let numbers = [Constant(WORD, 7); 20];
     let value = if is_table {
@@ -100,7 +100,7 @@ fn define(body: &BodyBuf) -> Defined {
         },
         parameters: List::new(&[Ty::NonNull]),
         result: WORD,
-        variables: List::new(&[Ty::Usize, Ty::Bool, WORD, WORD, Ty::NonNull, ROW]),
+        variables: List::new(&[Ty::Usize, Ty::Bol, WORD, WORD, Ty::NonNull, ROW]),
         entry: Entry::Start,
         body: body.as_body(),
     });

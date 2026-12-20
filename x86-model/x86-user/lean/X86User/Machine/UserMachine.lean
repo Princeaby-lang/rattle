@@ -21,14 +21,14 @@ structure Pin where
   buffer : Buffer
   loc : Loc
   /-- Others may write it. -/
-  loose : Bool
+  lose : Bol
 
 /-- What a thread in the kernel has pinned. -/
 structure Pins where
   held : List Pin
   /-- The bytes stored by `KernelStep.copyOut`, which may write them again. -/
   written : Loc
-  /-- The bytes that others may have written. Only those under a loose pin count. -/
+  /-- The bytes that others may have written. Only those under a lose pin count. -/
   contested : Loc
 
 def Pins.empty : Pins := ⟨[], [], []⟩
@@ -39,7 +39,7 @@ inductive Thread (I : Interface) (κ : Type)
   | ready (u : UserRegs)
   /-- Inside an instruction, with the registers that a fault restores. It is `delayed` once it
   has met a fault of paging (`UserStep.pageFault`). -/
-  | running (saved : Regs) (delayed : Bool) (rest : Prog Regs)
+  | running (saved : Regs) (delayed : Bol) (rest : Prog Regs)
   | inKernel (pins : Pins) (rest : KernelProg I κ UserRegs)
 
 /-- Threads by index. One that has ended keeps its place. -/
@@ -67,7 +67,7 @@ def Threads.set : Threads I κ → Nat → Thread I κ → Threads I κ
   | _ :: rest, .zero, t => t :: rest
   | first :: rest, .succ i, t => first :: set rest i t
 
-def Thread.born (child : UserRegs) : (hold : Option (κ → Bool)) → Thread I κ
+def Thread.born (child : UserRegs) : (hold : Option (κ → Bol)) → Thread I κ
   | none => .ready child
   | some free => .inKernel .empty (.ask (.block free) fun _ => .ret child)
 
@@ -77,16 +77,16 @@ abbrev Thread.entering (K : Kernel I κ) (i : Nat) (u : UserRegs) (e : KernelEnt
 def UserMachine.setThread (s : UserMachine I κ) (i : Nat) (t : Thread I κ) : UserMachine I κ :=
   { s with threads := s.threads.set i t }
 
-def Thread.isAbsent : Thread I κ → Bool
+def Thread.isAbsent : Thread I κ → Bol
   | .absent => true
   | _ => false
 
-def Thread.isRunning : Thread I κ → Bool
+def Thread.isRunning : Thread I κ → Bol
   | .running _ _ _ => true
   | _ => false
 
 /-- The thread is not inside an instruction, and its stores have reached memory. -/
-def UserMachine.drained (s : UserMachine I κ) (thread : Nat) : Bool :=
+def UserMachine.drained (s : UserMachine I κ) (thread : Nat) : Bol :=
   s.mem.drained (.thread thread) && !(s.threads.get thread).isRunning
 
 /-- Thread `j` can start, which leaves the kernel in state `x`. It gets the next index. -/

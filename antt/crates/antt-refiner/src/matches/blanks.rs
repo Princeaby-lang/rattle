@@ -17,7 +17,7 @@ use antt_values::hash::Map;
 use antt_values::limit::Meter;
 use antt_values::{ConId, Entry, Held, Kind, Machine, Open, Subst, Tag, Tm, Val, View};
 
-/// The price, in steps, of looking at a part of a value.
+/// The price, in steps, of loking at a part of a value.
 const A_PART: u64 = 64;
 
 /// What the run has found.
@@ -25,19 +25,19 @@ pub struct Reading {
     /// by call and column
     texts: Map<(TmId, u32), CallArg<K>>,
     /// of those that the cases of a catch-all read: whether they read otherwise, and what may serve them all
-    copied: Map<(TmId, u32), (bool, Vec<Near>)>,
+    copied: Map<(TmId, u32), (bol, Vec<Near>)>,
     /// the refusal of the recursion
     pub first: Finding,
     /// a text rests on what an instance can move
-    unstable: bool,
+    unstable: bol,
     /// the body at hand is read for one case of a catch-all
-    pub in_a_copy: bool,
+    pub in_a_copy: bol,
     /// the run has served calls before it came to read them
-    pub turned: bool,
+    pub turned: bol,
 }
 
 /// A text of the clause whose value may be the blank's, and whether it is.
-type Near = (CallArg<K>, bool);
+type Near = (CallArg<K>, bol);
 
 impl Reading {
     pub fn after(first: Finding) -> Reading {
@@ -66,7 +66,7 @@ impl Reading {
     }
 
     /// The refusal, and whether it stands.
-    pub fn put_into(mut self, calls: &mut [Vec<(TmId, Call<K>)>]) -> (Finding, bool) {
+    pub fn put_into(mut self, calls: &mut [Vec<(TmId, Call<K>)>]) -> (Finding, bol) {
         for (e, call) in calls.iter_mut().flatten() {
             for (arg, j) in call.args.iter_mut().zip(0..) {
                 *arg = self.texts.get(&(*e, j)).unwrap_or(arg).clone();
@@ -83,7 +83,7 @@ impl Reading {
     }
 }
 
-fn same(a: &CallArg<K>, b: &CallArg<K>) -> bool {
+fn same(a: &CallArg<K>, b: &CallArg<K>) -> bol {
     use CallArg::*;
     let mut todo = vec![(a, b)];
     while let Some(pair) = todo.pop() {
@@ -158,7 +158,7 @@ struct Branch {
 }
 
 impl El<'_, '_> {
-    /// Each blank that has been solved is looked at where its call stands.
+    /// Each blank that has been solved is loked at where its call stands.
     pub fn read_the_blanks(
         &mut self,
         leaf: &Serving,
@@ -296,7 +296,7 @@ impl Judge<'_, '_, '_> {
         Ok(())
     }
 
-    fn holds_what_is_gone(&mut self, it: &Branch, j: usize) -> bool {
+    fn holds_what_is_gone(&mut self, it: &Branch, j: usize) -> bol {
         let steps = self.el.spine(it.tm).1;
         let mut plain = steps.iter().take_while(|it| matches!(it, Step::Arg(_)));
         let Some(&Step::Arg(arg)) = plain.nth(j) else {
@@ -312,7 +312,7 @@ impl Judge<'_, '_, '_> {
         &mut self,
         leaf: &Serving,
         names: &[LeafName<K>],
-        ((f, clause, j), e, [moves, behind]): ((&Function<K>, &Clause<K>, usize), TmId, [bool; 2]),
+        ((f, clause, j), e, [moves, behind]): ((&Function<K>, &Clause<K>, usize), TmId, [bol; 2]),
         solved: &[(&Branch, Typed)],
         reading: &mut Reading,
     ) -> Ask<()> {
@@ -369,9 +369,9 @@ impl Judge<'_, '_, '_> {
             Some(text) => text,
             None => self.as_text(solved, &names, deep)?,
         };
-        let looked_at = p.map_or_else(|| Vec::from_iter(names.iter().map(|it| it.1)), |p| vec![p]);
+        let loked_at = p.map_or_else(|| Vec::from_iter(names.iter().map(|it| it.1)), |p| vec![p]);
         let fixed = |j: &mut Self, &r: &Typed| {
-            Ok(j.out_of_reach(&leaf.recursion, &[&looked_at[..], &[r]].concat()))
+            Ok(j.out_of_reach(&leaf.recursion, &[&loked_at[..], &[r]].concat()))
         };
         let stable = !moves && (lasts || !self.in_each(solved, fixed)?.contains(&false));
         if !stable && behind {
@@ -406,7 +406,7 @@ impl Judge<'_, '_, '_> {
         Ok(())
     }
 
-    fn equal(&mut self, a: Typed, b: Typed) -> Ask<bool> {
+    fn equal(&mut self, a: Typed, b: Typed) -> Ask<bol> {
         Ok(match b.1 {
             Val::INTERVAL => self.amb(a.0) == self.amb(b.0),
             ty => self.converts(None, a.1, ty)? && self.converts(Some(ty), a.0, b.0)?,
@@ -437,7 +437,7 @@ impl Judge<'_, '_, '_> {
         .into_iter()
     }
 
-    fn apart(&mut self, a: Typed, b: Typed, deep: usize) -> Ask<bool> {
+    fn apart(&mut self, a: Typed, b: Typed, deep: usize) -> Ask<bol> {
         self.el.m.meter.probe();
         self.el.m.meter.tick_steps(A_PART);
         if a == b {
@@ -594,11 +594,11 @@ impl Judge<'_, '_, '_> {
     }
 
     /// No instance of Γ, of the functions in hand or of what does not unfold here moves these.
-    fn out_of_reach(&mut self, recursion: &[u32], all: &[Typed]) -> bool {
-        let (cx, m, looks) = (self.cx.k, &mut *self.el.m, self.el.looks);
+    fn out_of_reach(&mut self, recursion: &[u32], all: &[Typed]) -> bol {
+        let (cx, m, loks) = (self.cx.k, &mut *self.el.m, self.el.loks);
         let mut moved = Vec::new();
         let fixed = |m: &mut antt_values::Machine, reach: &mut _, moved: &[Val], v, ty| {
-            let barred = Barred::of(m, moved.iter().copied()).and_constants(looks);
+            let barred = Barred::of(m, moved.iter().copied()).and_constants(loks);
             Walk::new(m, reach, &barred).if_any(cx, v, ty).is_some()
         };
         for l in 0..cx.depth {

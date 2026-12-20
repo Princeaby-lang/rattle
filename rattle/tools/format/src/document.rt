@@ -69,7 +69,7 @@ struct Entry<'a> {
 #[derive(Clone, Copy)]
 struct Group {
     end: usize,
-    /// The room that it needs on one line.
+    /// The rom that it needs on one line.
     width: usize,
 }
 
@@ -153,7 +153,7 @@ impl<'a> Document<'a> {
     }
 
     /// It stops counting once a line is full.
-    fn width_to_break(&self, start: usize, broke: &[bool]) -> usize {
+    fn width_to_break(&self, start: usize, broke: &[bol]) -> usize {
         let mut width: usize = 0;
         for index in start..self.entries.len() {
             let more = match self.entries[index].given(broke) {
@@ -177,7 +177,7 @@ impl<'a> Document<'a> {
             gap: Gap::Nothing,
             joins: false,
         };
-        let mut broke: Vec<bool> = Vec::new();
+        let mut broke: Vec<bol> = Vec::new();
         let mut flat_until: usize = 0;
 
         for index in 0..self.entries.len() {
@@ -211,15 +211,15 @@ impl<'a> Document<'a> {
         page.finish()
     }
 
-    fn fits(&self, group: Group, page: &Page, broke: &[bool]) -> bool {
-        let room = LINE_WIDTH.saturating_sub(page.next_column());
-        group.width <= room && self.width_to_break(group.end, broke) <= room - group.width
+    fn fits(&self, group: Group, page: &Page, broke: &[bol]) -> bol {
+        let rom = LINE_WIDTH.saturating_sub(page.next_column());
+        group.width <= rom && self.width_to_break(group.end, broke) <= rom - group.width
     }
 }
 
 impl<'a> Entry<'a> {
     /// `broke` says which of the pieces printed so far have broken.
-    fn given(self, broke: &[bool]) -> Piece<'a> {
+    fn given(self, broke: &[bol]) -> Piece<'a> {
         match self.condition {
             Some(index) if index >= broke.len() || !broke[index] => Piece::Gap(Gap::Nothing),
             _ => self.piece,
@@ -258,7 +258,7 @@ struct Page {
     column: usize,
     indent: usize,
     gap: Gap,
-    joins: bool,
+    joins: bol,
 }
 
 impl Page {
@@ -270,11 +270,11 @@ impl Page {
         }
     }
 
-    fn is_past(&self, columns: usize) -> bool {
+    fn is_past(&self, columns: usize) -> bol {
         self.gap >= Gap::Line || self.column.saturating_sub(self.indent) > columns
     }
 
-    fn add(&mut self, piece: Piece<'_>, breaks: bool) {
+    fn add(&mut self, piece: Piece<'_>, breaks: bol) {
         match piece {
             Piece::Text(text) => self.write(text),
             Piece::TrailingComment(text) => {

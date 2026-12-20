@@ -14,7 +14,7 @@ core=$(dirname "$0")/../../library/core
 step logic core "${logic[@]}"
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
 callers='fn apply<F: FnOnce(u8) -> u8 + Drop>(f: F, x: u8) requires { F-FnOnce.pre f x } {}
 #[total] fn any<F: FnOnce(u8) -> u8 + Unconditional>(f: F) -> u8 { f(0) }'
@@ -26,7 +26,7 @@ refused() {
   proving_step contracts app "${source[@]}"
 
   if (($# > 2)); then
-    printf '%s\n' 'from RattleGenerated.Prelude use ThisTarget' 'mod proofs ⦃this_target : ThisTarget⦄ where' 'from Rattle.app.crate.needs use user-needs' \
+    printf '%s\n' 'from RattleGenerated.Prelude use ThisTarget' 'mod profs ⦃this_target : ThisTarget⦄ where' 'from Rattle.app.crate.needs use user-needs' \
       'pub user {𝓁} : user-needs {𝓁}' "user = record { $3 }" > "$work/Lib.antt"
     source+=(--antt "Lib.antt=$work/Lib.antt")
   fi

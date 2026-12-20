@@ -15,7 +15,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, Nat, [], addNat, divNat, eqNat, false, mulNat, true, !◌, if◌then◌else◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌,
+  Bol, Nat, [], addNat, divNat, eqNat, false, mulNat, true, !◌, if◌then◌else◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Sem.Access.{load, store}
@@ -26,7 +26,7 @@ use X86.Sem.SegmentLoad.{
   SystemTable-locate, SystemTable-read, loadStack, markBusy, padded, setSegment,
 }
 use X86.Sem.Sem.{
-  Sem, anyBool, anyOf, maybe, onFault, pure, quirk, raise, regs, showsIf, void, when, whenShownIf,
+  Sem, anyBol, anyOf, maybe, onFault, pure, quirk, raise, regs, showsIf, void, when, whenShownIf,
   ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{setStack, stackBits}
@@ -48,7 +48,7 @@ SystemTable-ioMapBase tss =
     SystemTable-read tss 16 0x66 (Exception.generalProtection ErrorCode-zero)
 
 -- A VM entry loads the register under any selector. SDM 3C 29.3.2.2.
-unfoldable pub Regs-taskUnloaded : (r : Regs) → Bool
+unfoldable pub Regs-taskUnloaded : (r : Regs) → Bol
 Regs-taskUnloaded r = Selector-isNull r.tr.selector && ! Virt.inVmxGuest r.virt
 
 -- The protection fault of an instruction that names a selector.
@@ -96,7 +96,7 @@ readSelector t slot = do pure (Selector-ofBits (← load 16 (← locate t slot 1
 -- A selector need not fill its slot.
 unfoldable pub writeSelector : (t : Tss) (slot : Nat) (s : Selector) → Sem Unit
 writeSelector t slot s = do
-  if (← anyBool)
+  if (← anyBol)
       then do store (← locate t slot 16 AccessKind.write) (Selector-toBits s)
       else do write t slot (← padded s)
 
@@ -119,7 +119,7 @@ enterStack = do
 
 -- Long mode may refuse a 16-bit task. AMD has one, under a null selector, until the register is
 -- first loaded. APM 2 12.2.2 and 14.1.3.
-unfoldable pub longModeTask : (external : Bool) → Sem SystemTable
+unfoldable pub longModeTask : (external : Bol) → Sem SystemTable
 longModeTask external = do
   let t = (← regs).tr
   let code : ErrorCode = record { index = ErrorIndex.segment t.selector; external = external }
@@ -138,7 +138,7 @@ unfoldable pub dedicatedSlot : (stack : Bits 3) → Nat
 dedicatedSlot stack = 28 + 8 * Bits.toNat stack
 
 -- A stack pointer that the task holds in long mode.
-unfoldable pub longModeStack : (offset : Nat) (external : Bool) → Sem (Bits 64)
+unfoldable pub longModeStack : (offset : Nat) (external : Bol) → Sem (Bits 64)
 longModeStack offset external = do
   let outside =
       Exception.invalidTss
@@ -146,5 +146,5 @@ longModeStack offset external = do
   SystemTable-read (← longModeTask external) 64 offset outside
 
 -- Load the stack for the current level.
-unfoldable pub switchStack : (external : Bool) → Sem Unit
+unfoldable pub switchStack : (external : Bol) → Sem Unit
 switchStack external = onFault enterStack λ e. raise (Exception-withExternal external e)

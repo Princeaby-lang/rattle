@@ -3,7 +3,7 @@
 -- Authors: Mario Carneiro, Markus Himmel
 -- Modified by Anthropic, 2026-12-13
 
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Core.Core use LawfulBEq, LawfulBEq-to_refl_beq, ReflBEq, beq_iff_eq, ◌!=◌
 use mathlib.Core.Core.ReflBEq
 use mathlib.Core.Core.Std
@@ -12,10 +12,10 @@ from mathlib.Prelude.Base use
     Coded, El, El-encodes, Enc, Mere, ap, by_prf, dec, enc, false, in_all₃, in_all₅, in_eq, out_eq,
     refl, sym, true, Π_encodes, Ω, →_encodes, ∀ᵖ, ≡_encodes, ◌→ᵖ◌, ◌↔◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌⬝◌,
     ⟪◌⟫
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use eq-false_iff, eq_iff_iff
-  pub from mathlib.Core.Prelude.Bool use not
-mod Root where
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use eq-false_iff, eq_iff_iff
+  pub from mathlib.Core.Prelude.Bol use not
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- `PartialEquivBEq α` says that the `BEq` implementation is a
@@ -36,7 +36,7 @@ pub mod PartialEquivBEq where
   encodes = by_prf λ x _ _. x
 
   instance pub mere {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → Mere (PartialEquivBEq α)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub mk {ℓ} :
       {α : Type ℓ} ⦃beα : BEq α⦄ (symm : (a b : α) → a == b ≡ true → b == a ≐ true)
@@ -88,7 +88,7 @@ pub mod EquivBEq where
   encodes = by_prf λ x _ _. x
 
   instance pub mere {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → Mere (EquivBEq α)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub mk {ℓ} :
       {α : Type ℓ} ⦃beα : BEq α⦄ ⦃to_partial_equiv_beq : PartialEquivBEq α⦄
@@ -116,14 +116,14 @@ pub mod BEq where
     symm {a} {b} h = out_eq (Std.Symm.symm {r = λ (x₁ x₂ : α). (x₁ == x₂) ≡ᵖ true} a b (in_eq h))
 
     pub comm : ⦃pebeα : PartialEquivBEq α⦄ {a b : α} → a == b ≡ b == a
-    comm = grind (symm, Bool.eq_iff_iff)
+    comm = grind (symm, Bol.eq_iff_iff)
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ where
-  pub bne-eq : {a b : α} → a != b ≡ Bool.not (a == b)
+  pub bne-eq : {a b : α} → a != b ≡ Bol.not (a == b)
   bne-eq = refl
 
   pub bne_comm : ⦃pebeα : PartialEquivBEq α⦄ {a b : α} → a != b ≡ b != a
-  bne_comm = ap Bool.not (BEq.comm {α = α})
+  bne_comm = ap Bol.not (BEq.comm {α = α})
 
 pub mod BEq where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃pebeα : PartialEquivBEq α⦄ where
@@ -134,18 +134,18 @@ pub mod BEq where
     trans h₁ h₂ = search PartialEquivBEq.trans
 
     pub congr_left : {a b c : α} (h : a == b ≡ true) → a == c ≡ b == c
-    congr_left h = grind (trans, symm, Bool.eq_iff_iff)
+    congr_left h = grind (trans, symm, Bol.eq_iff_iff)
 
     pub congr_right : {a b c : α} (h : b == c ≡ true) → a == b ≡ a == c
-    congr_right h = grind (trans, symm, Bool.eq_iff_iff)
+    congr_right h = grind (trans, symm, Bol.eq_iff_iff)
 
     pub neq_of_neq_of_beq : {a b c : α} → a == b ≡ false → b == c ≡ true → a == c ≡ false
     neq_of_neq_of_beq h₁ h₂ =
-        Bool.eq-false_iff.1 λ h₃. Bool.eq-false_iff.0 h₁ (trans h₃ (symm {α = α} h₂))
+        Bol.eq-false_iff.1 λ h₃. Bol.eq-false_iff.0 h₁ (trans h₃ (symm {α = α} h₂))
 
     pub neq_of_beq_of_neq : {a b c : α} → a == b ≡ true → b == c ≡ false → a == c ≡ false
     neq_of_beq_of_neq h₁ h₂ =
-        Bool.eq-false_iff.1 λ h₃. Bool.eq-false_iff.0 h₂ (trans (symm {α = α} h₁) h₃)
+        Bol.eq-false_iff.1 λ h₃. Bol.eq-false_iff.0 h₂ (trans (symm {α = α} h₁) h₃)
 
 instance pub equiv_beq_of_lawful_beq {ℓ} :
     {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ ⦃lbeα : LawfulBEq α⦄ → EquivBEq α

@@ -7,7 +7,7 @@ ghost {
   from Rattle.parts.specs.Lay use
     fields, has_rex, high_bits, lay, lay_disp, lay_head, lay_mem, lay_operands, lay_prefix, lay_rm,
     lay_start, lay_tail, lay_vex, little, mem_numbers, mode_of, numbers, opcode_of, optionally,
-    prefix_bits, rex_bits, rm_numbers, roomy, scale_bits, short
+    prefix_bits, rex_bits, rm_numbers, romy, scale_bits, short
 };
 ghost { from Rattle.parts.specs.Spells use Real, RealMem, RealRm, Wrote };
 ghost { from RattleLemmas.Tests use Passes as T };
@@ -105,9 +105,9 @@ fn put_prefix(out: &mut [u8], at: usize, prefix: Prefix) -> usize
     }
 }
 
-fn put_rex(out: &mut [u8], at: usize, force_rex: bool, wide: bool, operands: &Operands) -> usize
+fn put_rex(out: &mut [u8], at: usize, force_rex: bol, wide: bol, operands: &Operands) -> usize
     requires real_operands { Real operands.now }
-    requires room { at + 1 ≤ length out.old }
+    requires rom { at + 1 ≤ length out.old }
     ensures {
         Wrote out.old at
           (optionally
@@ -127,7 +127,7 @@ fn put_rex(out: &mut [u8], at: usize, force_rex: bool, wide: bool, operands: &Op
 
 /// The opcode, with the register that it holds.
 fn full_opcode(opcode: u16, operands: &Operands) -> u16
-    requires { T (roomy opcode operands.now) }
+    requires { T (romy opcode operands.now) }
     ensures { result ≡ opcode_of opcode operands.now }
 {
     match *operands {
@@ -277,7 +277,7 @@ fn prefix_bits(prefix: Prefix) -> u8
 }
 
 /// VEX in two bytes or three, and the opcode. R, X, B and `second` are inverted.
-fn put_vex(out: &mut [u8], at: usize, parts: &Parts, second: u32, long: bool) -> usize
+fn put_vex(out: &mut [u8], at: usize, parts: &Parts, second: u32, long: bol) -> usize
     requires { Real parts.now.operands × (second < 16) × (at + 4 ≤ length out.old) }
     ensures {
         Wrote out.old at
@@ -305,7 +305,7 @@ fn put_vex(out: &mut [u8], at: usize, parts: &Parts, second: u32, long: bool) ->
 fn put_head(out: &mut [u8], at: usize, parts: &Parts) -> usize
     requires {
         Real parts.now.operands
-        × T (roomy parts.now.opcode parts.now.operands)
+        × T (romy parts.now.opcode parts.now.operands)
         × (at + 6 ≤ length out.old)
     }
     ensures {
@@ -328,9 +328,9 @@ fn put_head(out: &mut [u8], at: usize, parts: &Parts) -> usize
 
 pub fn emit(parts: &Parts, out: &mut [u8], at: usize) -> usize
     requires real_operands { Real parts.now.operands }
-    requires roomy { T (roomy parts.now.opcode parts.now.operands) }
+    requires romy { T (romy parts.now.opcode parts.now.operands) }
     requires short_tail { T (short parts.now.prefix parts.now.operands parts.now.tail) }
-    requires room { at + 15 ≤ length out.old }
+    requires rom { at + 15 ≤ length out.old }
     ensures { Wrote out.old at (lay parts.now []) out.new result }
 {
     let end = put_head(out, at, parts);
@@ -431,7 +431,7 @@ fn opcode_len(opcode: u16) -> usize
     }
 }
 
-fn has_rex(force_rex: bool, wide: bool, operands: &Operands) -> bool
+fn has_rex(force_rex: bol, wide: bol, operands: &Operands) -> bol
     requires { Real operands.now }
     ensures { result ≡ has_rex force_rex wide (numbers operands.now) }
 {
@@ -441,7 +441,7 @@ fn has_rex(force_rex: bool, wide: bool, operands: &Operands) -> bool
 
 /// A head that is not VEX's.
 fn plain_len(parts: &Parts) -> usize
-    requires { Real parts.now.operands × T (roomy parts.now.opcode parts.now.operands) }
+    requires { Real parts.now.operands × T (romy parts.now.opcode parts.now.operands) }
     ensures len {
         result ≡ length (
           lay_head parts.now.prefix parts.now.force_rex parts.now.rex_w
@@ -459,7 +459,7 @@ fn plain_len(parts: &Parts) -> usize
 fn vex_len(parts: &Parts) -> usize
     requires { Real parts.now.operands }
     ensures len {
-        (second : ℕ) (long : Bool)
+        (second : ℕ) (long : Bol)
         → length (
             lay_vex parts.now.prefix parts.now.rex_w
               (numbers parts.now.operands)
@@ -477,7 +477,7 @@ fn vex_len(parts: &Parts) -> usize
 }
 
 fn head_len(parts: &Parts) -> usize
-    requires { Real parts.now.operands × T (roomy parts.now.opcode parts.now.operands) }
+    requires { Real parts.now.operands × T (romy parts.now.opcode parts.now.operands) }
     ensures len {
         result ≡ length (
           lay_start parts.now.prefix parts.now.force_rex parts.now.rex_w parts.now.operands
@@ -497,7 +497,7 @@ fn head_len(parts: &Parts) -> usize
 
 /// How many bytes `emit` writes.
 pub fn len(parts: &Parts) -> usize
-    requires { Real parts.now.operands × T (roomy parts.now.opcode parts.now.operands) }
+    requires { Real parts.now.operands × T (romy parts.now.opcode parts.now.operands) }
     ensures { result ≡ length (lay parts.now []) }
 {
     head_len(parts) + operands_len(&parts.operands) + tail_len(parts.tail)

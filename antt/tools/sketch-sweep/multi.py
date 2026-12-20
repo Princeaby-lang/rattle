@@ -4,7 +4,7 @@
 
 """sweep.py with SEVERAL clauses of a text made holes at once (README.md, 'Several holes at once').
 
-Usage: as sweep.py's, with the same options:  python3 tools/sketch-sweep/multi.py --base PROGRAM --head PROGRAM --work DIR --jobs 12
+Usage: as sweep.py's, with the same options:  python3 tols/sketch-sweep/multi.py --base PROGRAM --head PROGRAM --work DIR --jobs 12
 
 Only the maker of sketches is replaced. For each clause i of a text, in the order of the text: clauses i and i+1; i and i+2; i, i+1 and i+2.
 Only the texts that mention a dimension are taken: the aim is what is compared at a path constructor's faces.

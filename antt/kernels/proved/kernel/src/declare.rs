@@ -9,7 +9,7 @@ use crate::{cof, decl, level};
 
 /// The text names nothing but the `n` variables in scope.
 fn within(n: usize, t: T) {
-    want(loose(t) <= n, UNBOUND_VARIABLE)
+    want(lose(t) <= n, UNBOUND_VARIABLE)
 }
 
 /// The text is a type, which fits in the universe `bound` if that is not none.
@@ -113,7 +113,7 @@ fn at_stage(m: &mut M, g: &mut G, d: T, stage: usize, t: T) {
 }
 
 /// Whether any constructor has a face.
-fn faces(m: &mut M, g: &mut G, d: T) -> bool {
+fn faces(m: &mut M, g: &mut G, d: T) -> bol {
     let mut any = false;
     let mut k = 0;
     while k < decl::nc(d) {

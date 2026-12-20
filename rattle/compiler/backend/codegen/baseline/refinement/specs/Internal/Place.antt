@@ -25,9 +25,9 @@ from RattleLanguage.Syntax use
     Local, Operand, Place, TermIndex, Ty, constant, copy, deref, element_of, field_of, generic,
     unaligned
 from RattleTables.Requests use FieldPath, offset_request
-from native.Bool use all_below, eqb, leb, ltb
+from native.Bol use all_below, eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ known_of none = known_nothing
 abbrev pub largest_offset : ℕ
 largest_offset = 2 ^ 31 - 1 - largest_fixed
 
-abbrev pub is_near : Address → (bytes : ℕ) → Bool
+abbrev pub is_near : Address → (bytes : ℕ) → Bol
 is_near address bytes =
     leb bytes largest_offset
     && (elim address.offset [ pos n ↦ leb n (largest_offset - bytes) | negsuc _ ↦ true ])
@@ -67,14 +67,14 @@ abbrev pub tag_width : (size : ℕ) → Width
 tag_width size =
     cond (eqb size 1) Bits8 (cond (eqb size 2) Bits16 (cond (eqb size 4) Bits32 Bits64))
 
-abbrev pub root_ty : Place → Ty
-root_ty (deref _ ty) = ty
-root_ty (field_of place _ _) = root_ty place
-root_ty (element_of place _) = root_ty place
-root_ty (Place.further place _) = root_ty place
-root_ty (unaligned place) = root_ty place
+abbrev pub rot_ty : Place → Ty
+rot_ty (deref _ ty) = ty
+rot_ty (field_of place _ _) = rot_ty place
+rot_ty (element_of place _) = rot_ty place
+rot_ty (Place.further place _) = rot_ty place
+rot_ty (unaligned place) = rot_ty place
 
-abbrev pub is_projected : Place → Bool
+abbrev pub is_projected : Place → Bol
 is_projected (deref _ _) = false
 is_projected (unaligned place) = is_projected place
 is_projected _ = true
@@ -87,7 +87,7 @@ path_of (element_of place _) = path_of place ++ [ (0, 0) ]
 path_of (Place.further place _) = path_of place
 path_of (unaligned place) = path_of place
 
-abbrev pub has_field : Place → Bool
+abbrev pub has_field : Place → Bol
 has_field (deref _ _) = false
 has_field (field_of _ _ _) = true
 has_field (element_of place _) = has_field place
@@ -112,11 +112,11 @@ pub record Run : Type 0 where
   pub lowest : ℕ
   pub count : ℕ
 
-abbrev pub is_in_run : Run → (variant : ℕ) → Bool
+abbrev pub is_in_run : Run → (variant : ℕ) → Bol
 is_in_run run variant = leb run.lowest variant && ltb variant (run.lowest + run.count)
 
 -- A number that the run skips stands for the untagged variant, so only that one may be skipped.
-abbrev pub is_in_turn : Run → (limit : ℕ) (tag untagged : Option ℕ) (variant : ℕ) → Bool
+abbrev pub is_in_turn : Run → (limit : ℕ) (tag untagged : Option ℕ) (variant : ℕ) → Bol
 is_in_turn run limit (some number) _ variant =
     let counted = run.first + (variant - run.lowest) in
     is_in_run run variant && (eqb number counted || eqb (number + limit) counted)
@@ -124,7 +124,7 @@ is_in_turn run _ none (some untagged) variant = eqb untagged variant || not (is_
 is_in_turn _ _ none none _ = true
 
 mod _ (tag : (variant : ℕ) → Option ℕ) (untagged : Option ℕ) (limit : ℕ) (run : Run) where
-  abbrev pub are_in_turn : (count : ℕ) → Bool
+  abbrev pub are_in_turn : (count : ℕ) → Bol
   are_in_turn count = all_below count λ variant. is_in_turn run limit (tag variant) untagged variant
 
   -- Of an enum with `count` variants, whose tags are below `limit`.
@@ -167,7 +167,7 @@ PickCounted run (some untagged) =
     ▹ Is (Cmov AboveOrEqual Rax Rdx)
 
 -- The place's type is an open local's, and so is already laid out.
-abbrev pub is_type_of : Repr → Place → Bool
+abbrev pub is_type_of : Repr → Place → Bol
 is_type_of (open_repr own) (deref _ (generic term)) = eqb own term
 is_type_of _ _ = false
 
@@ -223,7 +223,7 @@ mod _ (plan : Plan) where
       Steps base term place ▹ Skip base term (path_of place) count
   Steps base term (unaligned place) = Steps base term place
 
-  abbrev pub OpenPlace : (base : Register) → TermIndex → Place → (lays_out : Bool) → Fragment
+  abbrev pub OpenPlace : (base : Register) → TermIndex → Place → (lays_out : Bol) → Fragment
   OpenPlace base term place lays_out =
       When (lays_out || is_projected place) (CheckLayout plan term)
       ▹ Steps base term place
@@ -281,7 +281,7 @@ mod _ (plan : Plan) where
       ▹ StepBy base count (word_source (plan.shapes.size shape) Rdx)
   FurtherCode _ _ _ = Never
 
-  -- These three are for a place whose root has a shape.
+  -- These three are for a place whose rot has a shape.
   abbrev pub closed_known : Place → Known
   closed_known (deref _ ty) = known_of (plan.shapes.shape ty)
   closed_known (field_of place variant index) = field_known (closed_known place) variant index
@@ -308,31 +308,31 @@ mod _ (plan : Plan) where
       ClosedPlace base place ▹ FurtherCode base (closed_known place) count
   ClosedPlace base (unaligned place) = ClosedPlace base place
 
-  abbrev pub known_from : (root : Option ShapeId) → Ty → Place → Known
+  abbrev pub known_from : (rot : Option ShapeId) → Ty → Place → Known
   known_from (some _) _ place = closed_known place
   known_from none (generic term) place = known_path term (path_of place)
   known_from none _ _ = known_nothing
 
-  abbrev pub address_from : (root : Option ShapeId) (base : Register) → Place → Address
+  abbrev pub address_from : (rot : Option ShapeId) (base : Register) → Place → Address
   address_from (some _) base place = closed_address base place
   address_from none base _ = above base 0
 
   abbrev pub PlaceFrom :
-      (root : Option ShapeId) → Ty → (base : Register) → Place → (lays_out : Bool) → Fragment
+      (rot : Option ShapeId) → Ty → (base : Register) → Place → (lays_out : Bol) → Fragment
   PlaceFrom (some _) _ base place _ = ClosedPlace base place
   PlaceFrom none (generic term) base place lays_out = OpenPlace base term place lays_out
   PlaceFrom none _ _ _ _ = Never
 
-  -- What is known once the code has laid out the root.
+  -- What is known once the code has laid out the rot.
   abbrev pub place_known : Place → Known
-  place_known place = known_from (plan.shapes.shape (root_ty place)) (root_ty place) place
+  place_known place = known_from (plan.shapes.shape (rot_ty place)) (rot_ty place) place
 
   -- `place` gives this and emits `PlaceCode`.
   abbrev pub place_address : (base : Register) → Place → Address
-  place_address base place = address_from (plan.shapes.shape (root_ty place)) base place
+  place_address base place = address_from (plan.shapes.shape (rot_ty place)) base place
 
-  abbrev pub PlaceCode : (base : Register) → Place → (lays_out : Bool) → Fragment
-  PlaceCode base place = PlaceFrom (plan.shapes.shape (root_ty place)) (root_ty place) base place
+  abbrev pub PlaceCode : (base : Register) → Place → (lays_out : Bol) → Fragment
+  PlaceCode base place = PlaceFrom (plan.shapes.shape (rot_ty place)) (rot_ty place) base place
 
   -- ## Tags
 

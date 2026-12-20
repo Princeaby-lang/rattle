@@ -54,8 +54,8 @@ use mathlib.CategoryTheory.NatIso.NatIso
 use mathlib.Combinatorics.Quiver.Basic.Quiver
 use mathlib.Core.Core.PUnit
 use mathlib.Core.Data.Function.Surjective
-from mathlib.Data.Bool.Basic use Bool-linear_order
-use mathlib.Data.Bool.Basic.Bool
+from mathlib.Data.Bol.Basic use Bol-linear_order
+use mathlib.Data.Bol.Basic.Bol
 use mathlib.Data.Set.Operations.Set
 from mathlib.Instances.Parts.Order use basics, decidables, lattices
 use mathlib.Logic.Equiv.Defs.Equiv
@@ -63,7 +63,7 @@ from mathlib.Logic.Small.Basic use small_subsingleton, small_subtype, small_sum
 use mathlib.Logic.Small.Basic.Small
 from mathlib.Logic.Small.Defs use Small
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, Mere, PUnit, Prf, Subtype, U, V⁰, ap, by_em, codes, dec, enc, false,
+    Bol, Coded, El, Enc, Mere, PUnit, Prf, Subtype, U, V⁰, ap, by_em, codes, dec, enc, false,
     in_all, in_all₃, in_eq, in_refl, law, mere, no_confusion_of_nat, or_elim, out_eq, out_false,
     recode, refl, subst, subst_refl, sym, true, Σ_coded, Ω, ⇑, ⇓, ∃, ≡_mere, ⊤ᵖ, ⊥ᵖ, ↥◌, ◌<ᵖ◌, ◌↔◌,
     ◌∈ᵖ◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌⊎◌, ⟨◌⟩
@@ -120,7 +120,7 @@ mod Sum where
   pub from mathlib.Core.Core.Sum use coded, inl-at
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Category use IsLimit, IsColimit
   pub from mathlib.Prelude.Basic use id
   pub from mathlib.Prelude.Base use mere
@@ -226,19 +226,19 @@ pub mod MultispanShape where
       pub of_linear_order-L : of_linear_order.L ≡ ⟨ ↥ (set_of λ (x : ι × ι). x.0 <ᵖ x.1) ⟩
       of_linear_order-L = refl
 
-  pub L-unique-uniq : (a : (of_linear_order Bool).L.carrier)
+  pub L-unique-uniq : (a : (of_linear_order Bol).L.carrier)
       → a ≐ ((decide ⊥ᵖ, decide ⊤ᵖ),
-          unfold law in simp (decide-false, decide-true, Set.mem-of_pred-eq) Bool.false-lt-true)
+          unfold law in simp (decide-false, decide-true, Set.mem-of_pred-eq) Bol.false-lt-true)
   unfolding Set ◌<ᵖ◌ ◌∈ᵖ◌
   L-unique-uniq ((false, false), p) = in_eq (cc only (out_eq p))
   L-unique-uniq ((false, true), p) = in_refl
   L-unique-uniq ((true, false), p) = in_eq (cc only (out_eq p))
   L-unique-uniq ((true, true), p) = in_eq (cc only (out_eq p))
 
-  instance abbrev pub L-unique : Unique (of_linear_order Bool).L.carrier
+  instance abbrev pub L-unique : Unique (of_linear_order Bol).L.carrier
   L-unique = record {
     to_inhabited = record {
-      default = ((decide ⊥ᵖ, decide ⊤ᵖ), unfold Set ◌∈ᵖ◌ in Bool.false-lt-true);
+      default = ((decide ⊥ᵖ, decide ⊤ᵖ), unfold Set ◌∈ᵖ◌ in Bol.false-lt-true);
     };
     uniq' = L-unique-uniq;
   }
@@ -262,9 +262,9 @@ pub mod WalkingMulticospan where
       → Prf (code x ≡ code y)
       → Id {ℓ ⊔ κ} (WalkingMulticospan J) x y
   code_inj (WalkingMulticospan.left _) (WalkingMulticospan.left _) p =
-      Root.Id.cong WalkingMulticospan.left (leaf_inj (untag p))
+      Rot.Id.cong WalkingMulticospan.left (leaf_inj (untag p))
   code_inj (WalkingMulticospan.right _) (WalkingMulticospan.right _) p =
-      Root.Id.cong WalkingMulticospan.right (leaf_inj (untag p))
+      Rot.Id.cong WalkingMulticospan.right (leaf_inj (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded {ℓ κ} : {J : MulticospanShape {ℓ, κ}} → Coded (WalkingMulticospan J)
@@ -295,9 +295,9 @@ pub mod WalkingMultispan where
       → Prf (code x ≡ code y)
       → Id {ℓ ⊔ κ} (WalkingMultispan J) x y
   code_inj (WalkingMultispan.left _) (WalkingMultispan.left _) p =
-      Root.Id.cong WalkingMultispan.left (leaf_inj (untag p))
+      Rot.Id.cong WalkingMultispan.left (leaf_inj (untag p))
   code_inj (WalkingMultispan.right _) (WalkingMultispan.right _) p =
-      Root.Id.cong WalkingMultispan.right (leaf_inj (untag p))
+      Rot.Id.cong WalkingMultispan.right (leaf_inj (untag p))
   code_inj _ _ p = tags_apart p tt
 
   instance abbrev pub coded {ℓ κ} : {J : MultispanShape {ℓ, κ}} → Coded (WalkingMultispan J)
@@ -464,7 +464,7 @@ pub mod WalkingMulticospan where
     unfoldable pub comp {ℓ κ} :
         {J : MulticospanShape {ℓ, κ}} {A B C : WalkingMulticospan J} (x : Hom A B) (y : Hom B C)
         → Hom A C
-    comp x y = comp-cases (λ a _ c _ _. Hom a c) _ _ _ x y (λ _ _. Root.id) Hom.fst Hom.snd
+    comp x y = comp-cases (λ a _ c _ _. Hom a c) _ _ _ x y (λ _ _. Rot.id) Hom.fst Hom.snd
 
   from Hom use coded as Hom-coded, inhabited as Hom-inhabited
 
@@ -877,7 +877,7 @@ pub mod WalkingMultispan where
     unfoldable pub comp {ℓ κ} :
         {J : MultispanShape {ℓ, κ}} {A B C : WalkingMultispan J} (x : Hom A B) (y : Hom B C)
         → Hom A C
-    comp x y = comp-cases (λ a _ c _ _. Hom a c) _ _ _ x y (λ _ _. Root.id) Hom.fst Hom.snd
+    comp x y = comp-cases (λ a _ c _ _. Hom a c) _ _ _ x y (λ _ _. Rot.id) Hom.fst Hom.snd
 
   from Hom use coded as Hom-coded, inhabited as Hom-inhabited
 
@@ -2120,7 +2120,7 @@ pub mod Multifork where
             (uniq : (E : Multifork I) (m : E.pt ⟶⟨ 𝒞 ⟩ K.pt)
               → ((i : J.L.carrier) → m ≫ ι K i ≡ ι E i)
               → m ≐ lift E)
-            → Root.IsLimit K
+            → Rot.IsLimit K
         unfolding ι
         mk uniq = record {
           lift = lift;
@@ -2138,7 +2138,7 @@ pub mod Multifork where
         mk-lift uniq E = refl
 
       pub hom_ext :
-          {K : Multifork I} (hK : Root.IsLimit K) {T : C} {f g : T ⟶⟨ 𝒞 ⟩ K.pt}
+          {K : Multifork I} (hK : Rot.IsLimit K) {T : C} {f g : T ⟶⟨ 𝒞 ⟩ K.pt}
           (h : (a : J.L.carrier) → f ≫ ι K a ≡ g ≫ ι K a)
           → f ≡ g
       unfolding ι
@@ -2151,7 +2151,7 @@ pub mod Multifork where
               ∙ Reassoc.eq-whisker' (h (J.fst b)) (I.fst b)
               ∙ Category.assoc g _ _)
 
-      mod _ {K : Multifork I} (hK : Root.IsLimit K) {T : C}
+      mod _ {K : Multifork I} (hK : Rot.IsLimit K) {T : C}
           (k : (a : J.L.carrier) → T ⟶⟨ 𝒞 ⟩ I.left a)
           (hk : (b : J.R.carrier) → k (J.fst b) ≫ I.fst b ≐ k (J.snd b) ≫ I.snd b) where
         -- Constructor for morphisms to the point of a limit multifork.
@@ -2179,15 +2179,15 @@ pub mod Multifork where
         (hl : (i : J.R.carrier) → I.fst i ≫ (er i).hom ≐ (el (J.fst i)).hom ≫ I'.fst i)
         (hr : (i : J.R.carrier) → I.snd i ≫ (er i).hom ≐ (el (J.snd i)).hom ≫ I'.snd i)
         (he : (i : J.L.carrier) → e.hom ≫ ι c' i ≐ ι c i ≫ (el i).hom)
-        → Root.IsLimit c ≃ Root.IsLimit c'
+        → Rot.IsLimit c ≃ Rot.IsLimit c'
     unfolding CategoryStruct-comp ι WalkingMulticospan.functor_ext
     is_limit_equiv_of_isos {I'} c c' e el er hl hr he =
         mathlib.CategoryTheory.Limits.IsLimit.IsLimit.equiv_of_nat_iso_of_iso
           (WalkingMulticospan.functor_ext el er hl hr) c c' (ext {I = I'} e he)
 
     mod _ (K : Multifork I) {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsLimit c) {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsLimit d) where
+        (hc : let instance cJ = J.L.coded in Rot.IsLimit c) {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
+        (hd : let instance cJ = J.R.coded in Rot.IsLimit d) where
       pub pi_condition :
           let instance cJ = J.L.coded in
           Fan.IsLimit.lift hc (ι K) ≫ MulticospanIndex.fst_pi_map_of_is_limit I c hd
@@ -2203,8 +2203,8 @@ pub mod Multifork where
       pi_condition_assoc h =
           sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' pi_condition h ∙ Category.assoc _ _ h
 
-    mod _ {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left} (hc : let instance cJ = J.L.coded in Root.IsLimit c)
-        {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right} (hd : let instance cJ = J.R.coded in Root.IsLimit d)
+    mod _ {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left} (hc : let instance cJ = J.L.coded in Rot.IsLimit c)
+        {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right} (hd : let instance cJ = J.R.coded in Rot.IsLimit d)
         (K : Multifork I) where
       pub to_pi_fork-condition :
           let instance cJ = J.L.coded in
@@ -2224,8 +2224,8 @@ pub mod Multifork where
       to_pi_fork-pt = refl
 
     mod _ (K : Multifork I) {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsLimit c) {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsLimit d) where
+        (hc : let instance cJ = J.L.coded in Rot.IsLimit c) {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
+        (hd : let instance cJ = J.R.coded in Rot.IsLimit d) where
       pub to_pi_fork-π-app-zero :
           Fork.ι (to_pi_fork hc hd K) ≡ Fan.IsLimit.lift ⦃cβ = J.L.coded⦄ hc (ι K)
       to_pi_fork-π-app-zero = refl
@@ -2237,7 +2237,7 @@ pub mod Multifork where
       to_pi_fork-π-app-one = refl
 
     mod _ {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left} {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        {hd : let instance cJ = J.R.coded in Root.IsLimit d} where
+        {hd : let instance cJ = J.R.coded in Rot.IsLimit d} where
       pub of_pi_fork-naturality :
           (a : Fork
             (MulticospanIndex.fst_pi_map_of_is_limit I c hd)
@@ -2316,7 +2316,7 @@ pub mod Multifork where
       of_pi_fork-pt a = refl
 
     mod _ {c : Fan ⦃cβ = J.L.coded⦄ 𝒞 I.left} {d : Fan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsLimit d)
+        (hd : let instance cJ = J.R.coded in Rot.IsLimit d)
         (a : Fork
           (MulticospanIndex.fst_pi_map_of_is_limit I c hd)
           (MulticospanIndex.snd_pi_map_of_is_limit I c hd)) where
@@ -2998,7 +2998,7 @@ pub mod Multicofork where
             (uniq : (E : Multicofork I) (m : K.pt ⟶⟨ 𝒞 ⟩ E.pt)
               → ((i : J.R.carrier) → π K i ≫ m ≡ π E i)
               → m ≐ desc E)
-            → Root.IsColimit K
+            → Rot.IsColimit K
         unfolding π
         mk uniq = record {
           desc = desc;
@@ -3016,7 +3016,7 @@ pub mod Multicofork where
         mk-desc uniq E = refl
 
       pub hom_ext :
-          {K : Multicofork I} (hK : Root.IsColimit K) {T : C} {f g : K.pt ⟶⟨ 𝒞 ⟩ T}
+          {K : Multicofork I} (hK : Rot.IsColimit K) {T : C} {f g : K.pt ⟶⟨ 𝒞 ⟩ T}
           (h : (a : J.R.carrier) → π K a ≫ f ≡ π K a ≫ g)
           → f ≡ g
       unfolding π
@@ -3025,7 +3025,7 @@ pub mod Multicofork where
         | WalkingMultispan.right _ ↦ simp h
       ])
 
-      mod _ {K : Multicofork I} (hK : Root.IsColimit K) {T : C}
+      mod _ {K : Multicofork I} (hK : Rot.IsColimit K) {T : C}
           (k : (a : J.R.carrier) → I.right a ⟶⟨ 𝒞 ⟩ T)
           (hk : (b : J.L.carrier) → I.fst b ≫ k (J.fst b) ≐ I.snd b ≫ k (J.snd b)) where
         -- Constructor for morphisms from the point of a colimit multicofork.
@@ -3042,9 +3042,9 @@ pub mod Multicofork where
   mod _ {ℓ κ μ ν} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {J : MultispanShape {μ, ν}}
       {I : MultispanIndex J 𝒞} where
     mod _ (K : Multicofork I) {c : Cofan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsColimit c)
+        (hc : let instance cJ = J.L.coded in Rot.IsColimit c)
         {d : Cofan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsColimit d) where
+        (hd : let instance cJ = J.R.coded in Rot.IsColimit d) where
       pub sigma_condition :
           let instance cJ = J.R.coded in
           MultispanIndex.fst_sigma_map_of_is_colimit I d hc ≫ Cofan.IsColimit.desc hd (π K)
@@ -3063,9 +3063,9 @@ pub mod Multicofork where
           sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' sigma_condition h ∙ Category.assoc _ _ h
 
     mod _ {c : Cofan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsColimit c)
+        (hc : let instance cJ = J.L.coded in Rot.IsColimit c)
         {d : Cofan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsColimit d) (K : Multicofork I) where
+        (hd : let instance cJ = J.R.coded in Rot.IsColimit d) (K : Multicofork I) where
       pub to_sigma_cofork-condition :
           let instance cJ = J.R.coded in
           MultispanIndex.fst_sigma_map_of_is_colimit I d hc ≫ Cofan.IsColimit.desc hd (π K)
@@ -3085,14 +3085,14 @@ pub mod Multicofork where
 
     pub to_sigma_cofork-π :
         (K : Multicofork I) {c : Cofan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsColimit c)
+        (hc : let instance cJ = J.L.coded in Rot.IsColimit c)
         {d : Cofan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
-        (hd : let instance cJ = J.R.coded in Root.IsColimit d)
+        (hd : let instance cJ = J.R.coded in Rot.IsColimit d)
         → Cofork.π (to_sigma_cofork hc hd K) ≡ Cofan.IsColimit.desc ⦃cβ = J.R.coded⦄ hd (π K)
     to_sigma_cofork-π K hc hd = refl
 
     mod _ {c : Cofan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        {hc : let instance cJ = J.L.coded in Root.IsColimit c}
+        {hc : let instance cJ = J.L.coded in Rot.IsColimit c}
         {d : Cofan ⦃cβ = J.R.coded⦄ 𝒞 I.right} where
       -- Given a cofork over ∐ I.left ⇉ ∐ I.right, we may obtain a multicofork.
       abbrev pub of_sigma_cofork :
@@ -3147,7 +3147,7 @@ pub mod Multicofork where
       of_sigma_cofork-pt a = refl
 
     mod _ {c : Cofan ⦃cβ = J.L.coded⦄ 𝒞 I.left}
-        (hc : let instance cJ = J.L.coded in Root.IsColimit c)
+        (hc : let instance cJ = J.L.coded in Rot.IsColimit c)
         {d : Cofan ⦃cβ = J.R.coded⦄ 𝒞 I.right}
         (a : Cofork
           (MultispanIndex.fst_sigma_map_of_is_colimit I d hc)
@@ -3676,7 +3676,7 @@ pub mod HasMultiequalizer where
       }
 
       instance pub mere : {I : MulticospanIndex J 𝒞} → Mere (HasMultiequalizer I)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       instance pub of : {I : MulticospanIndex J 𝒞} ⦃of : HasLimit (MulticospanIndex.multicospan I)⦄
           → HasMultiequalizer I
@@ -3720,7 +3720,7 @@ pub mod HasMulticoequalizer where
     }
 
     instance pub mere : Mere (HasMulticoequalizer I)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     instance pub of : ⦃of : HasColimit (MultispanIndex.multispan I)⦄ → HasMulticoequalizer I
     of ⦃of = of'⦄ = record { out = HasColimit.enc (MultispanIndex.multispan I) of' }
@@ -4297,8 +4297,8 @@ pub mod Multicofork where
     -- colimit multicofork for `I`, then `to_linear_order c` is a colimit multicofork for
     -- `MultispanIndex.to_linear_order I`.
     unfoldable pub is_colimit_to_linear_order :
-        (c : Multicofork I) (hc : Root.IsColimit c) (h : MultispanIndex.SymmStruct I)
-        → Root.IsColimit (to_linear_order c)
+        (c : Multicofork I) (hc : Rot.IsColimit c) (h : MultispanIndex.SymmStruct I)
+        → Rot.IsColimit (to_linear_order c)
     unfolding π
     is_colimit_to_linear_order c hc h =
         Multicofork.IsColimit.mk {I = MultispanIndex.to_linear_order I} (to_linear_order c)

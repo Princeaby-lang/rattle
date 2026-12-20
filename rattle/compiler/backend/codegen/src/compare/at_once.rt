@@ -16,14 +16,14 @@ use crate::files::Origin;
 use crate::{BuildError, Named, Unit};
 use base::ItemId;
 use mir::PackedFunction;
-use pool::Pool;
+use pol::Pol;
 
 #[never_panics]
 pub(crate) fn covered<'a>(
     crates: &'a [Unit],
     main: ItemId,
     origins: &'a [Origin],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Sides<'a>, BuildError>
     ensures placed { IfOk result IsPlaced }
     ensures covers {
@@ -31,16 +31,16 @@ pub(crate) fn covered<'a>(
     }
     ensures code { IfOk result HasAllCode }
 {
-    let sides = arranged(crates, main, origins, &[], in_scopes(crates, pool), true)?;
-    check_crates(&sides, crates, pool)?;
+    let sides = arranged(crates, main, origins, &[], in_scopes(crates, pol), true)?;
+    check_crates(&sides, crates, pol)?;
     Ok(sides)
 }
 
 #[never_panics]
-fn in_scopes(crates: &[Unit], pool: &Pool) -> Vec<ItemId> {
+fn in_scopes(crates: &[Unit], pol: &Pol) -> Vec<ItemId> {
     let mut all = Vec::new();
     'crates: for unit in crates {
-        let found = pool.map(unit.functions(), |it: &Named<PackedFunction>| scope_ids(it));
+        let found = pol.map(unit.functions(), |it: &Named<PackedFunction>| scope_ids(it));
         'functions: for mut ids in found {
             all.append(&mut ids);
         }
@@ -56,24 +56,24 @@ fn scope_ids(named: &Named<PackedFunction>) -> Vec<ItemId> {
 }
 
 #[never_panics]
-fn check_crates(sides: &Sides<'_>, all: &[Unit], pool: &Pool) -> Result<(), BuildError>
+fn check_crates(sides: &Sides<'_>, all: &[Unit], pol: &Pol) -> Result<(), BuildError>
     requires placed { IsPlaced sides.now }
     requires fit { UsedOnesFit sides.now }
     ensures { IfOk result (λ _. Every (CoversCrate sides.now) all.now) }
 {
     for it in all {
-        check_crate(sides, it, pool)?;
+        check_crate(sides, it, pol)?;
     }
     Ok(())
 }
 
 #[never_panics]
-fn check_crate(sides: &Sides<'_>, unit: &Unit, pool: &Pool) -> Result<(), BuildError>
+fn check_crate(sides: &Sides<'_>, unit: &Unit, pol: &Pol) -> Result<(), BuildError>
     requires placed { IsPlaced sides.now }
     requires fit { UsedOnesFit sides.now }
     ensures { IfOk result (λ _. CoversCrate sides.now unit.now) }
 {
-    check_functions(sides, unit.functions(), pool)?;
+    check_functions(sides, unit.functions(), pol)?;
     sides.check_declarations(unit.declarations())?;
     Ok(())
 }
@@ -83,15 +83,15 @@ fn check_crate(sides: &Sides<'_>, unit: &Unit, pool: &Pool) -> Result<(), BuildE
 fn check_functions(
     sides: &Sides<'_>,
     all: &[Named<PackedFunction>],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(), BuildError>
     requires placed { IsPlaced sides.now }
     requires fit { UsedOnesFit sides.now }
     ensures { IfOk result (λ _. Every (CoversFunction sides.now) all.now) }
 {
-    let answers = pool.map(
+    let answers = pol.map(
         all,
-        move |named: &Named<PackedFunction>| -> bool
+        move |named: &Named<PackedFunction>| -> bol
             requires { IsPlaced sides.now × UsedOnesFit sides.now }
             ensures { IsTrue result → CoversFunction sides.now named.now }
         { is_covered(sides, named) },
@@ -104,7 +104,7 @@ fn check_functions(
 }
 
 #[never_panics]
-fn is_covered(sides: &Sides<'_>, named: &Named<PackedFunction>) -> bool
+fn is_covered(sides: &Sides<'_>, named: &Named<PackedFunction>) -> bol
     requires { IsPlaced sides.now × UsedOnesFit sides.now }
     ensures { IsTrue result → CoversFunction sides.now named.now }
 {
@@ -115,7 +115,7 @@ fn is_covered(sides: &Sides<'_>, named: &Named<PackedFunction>) -> bool
 }
 
 #[never_panics]
-fn all_true(answers: &[bool]) -> bool
+fn all_true(answers: &[bol]) -> bol
     ensures { IsTrue result → Every IsTrue answers.now }
 {
     for answer in answers {

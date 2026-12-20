@@ -32,7 +32,7 @@ fn a_chain_of_inferred_implicits_in_a_clause_is_checked_in_steps_that_grow_with_
     let (e, k) = steps_of("clauses/AChainOfThirtyInferredImplicitsInAClause", "f");
     assert!(
         e <= 6_300 && k <= 8_900,
-        "`f` took {e} elaboration and {k} kernel steps (bounds 6,300 and 8,900; 5,809 and 8,234 when set; the kernel once met the limit of 10,000,000)"
+        "`f` tok {e} elaboration and {k} kernel steps (bounds 6,300 and 8,900; 5,809 and 8,234 when set; the kernel once met the limit of 10,000,000)"
     );
 }
 
@@ -44,7 +44,7 @@ fn two_equal_chains_of_arrows_are_found_equal_in_steps_that_grow_with_them() {
     let (e, k) = steps_of_two_chains(0);
     assert!(
         e <= 500 && k <= 550,
-        "`same` took {e} elaboration and {k} kernel steps (bounds 500 and 550; 449 and 492 when set; the elaboration once met the limit of 10,000,000)"
+        "`same` tok {e} elaboration and {k} kernel steps (bounds 500 and 550; 449 and 492 when set; the elaboration once met the limit of 10,000,000)"
     );
 }
 
@@ -56,7 +56,7 @@ fn two_equal_chains_of_arrows_under_twelve_module_parameters_are_found_equal_in_
     let (e, k) = steps_of_two_chains(12);
     assert!(
         e <= 310 && k <= 2_800,
-        "`same` took {e} elaboration and {k} kernel steps (bounds 310 and 2,800; 278 and 2,544 when set; 194 and 2,332 under eight parameters; once the limit from nine on)"
+        "`same` tok {e} elaboration and {k} kernel steps (bounds 310 and 2,800; 278 and 2,544 when set; 194 and 2,332 under eight parameters; once the limit from nine on)"
     );
 }
 

@@ -10,28 +10,28 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Parts use the_value
 from Rattle.x64_refinement.specs.Lemmas.Values use digits-word_bytes
 from RattleDenotation.Context use Context, concrete, has_type, type_layout
 from RattleDenotation.Expressions use scalar_value
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use nan_bits
 from RattleIeee.Float use Format, binary32, binary64
 from RattleLanguage.Bytes use Bytes, digits, from_list
 from RattleLanguage.Floats use forget_nan, is_pattern, some_nan
 from RattleLanguage.Layout use Layout, layout_of, layout_within, scalar_layout
 from RattleLanguage.Layout.Scalars use
-    bool_layout, float_layout, int_layout, is_byte, maybe_nan_layout, maybe_uninit_layout,
+    bol_layout, float_layout, int_layout, is_byte, maybe_nan_layout, maybe_uninit_layout,
     pattern_bytes, pointer_layout
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use all, bind, only_if, repeat
-from RattleLanguage.Proofs.Floats use nans_are_choices
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Floats use nans_are_choices
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 from RattleLanguage.Syntax use Ty
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, maybe_uninit_of, same_type, scalar
 from RattleLanguage.Value use
     Value, any_bytes, byte, eqb_IntTy, fits, from_bits, no_provenance, uninit, width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -85,12 +85,12 @@ scalar_has_bits Ty.unit _ bits value plain has_layout found =
       λ _.
         rw (← (only_if_found (eqb bits 0) _ found).1)
           (_, refl, λ _ never. absurd (omega only never))
-scalar_has_bits Ty.bool _ bits value plain has_layout found =
+scalar_has_bits Ty.bol _ bits value plain has_layout found =
     let (is_small, same) = only_if_found (ltb bits 2) _ found in
     let is_bits : cond (eqb bits 1) 1 0 ≡ bits = grind_qf only is_small in
     from_some (λ (it : Layout). it.encode 0 value ≡ some plain → HasBits it bits value) has_layout
       λ _. rw (← same) (
-        by_digits (bool_layout x86_64) bits (Value.bool (eqb bits 1))
+        by_digits (bol_layout x86_64) bits (Value.bol (eqb bits 1))
           (ap (λ n. some (digits n no_provenance)) is_bits))
 scalar_has_bits (Ty.int ty) _ bits value plain has_layout found =
     let (is_small, same) = only_if_found (ltb bits (2 ^ width ty)) _ found in
@@ -121,7 +121,7 @@ scalar_has_bits Ty.raw_pointer _ bits value plain has_layout found =
             (rw (only_if_found (leb 0 bits && ltb bits (256 ^ 8)) _ encodes).0 refl))
 scalar_has_bits _ _ _ _ _ _ never = absurd (cc only never)
 
-if_passed : (test : Bool) (found : Option Bytes) (it : Bytes)
+if_passed : (test : Bol) (found : Option Bytes) (it : Bytes)
     → cond test found none ≡ some it
     → found ≡ some it
 if_passed true _ _ same = same

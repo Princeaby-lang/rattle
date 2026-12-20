@@ -21,14 +21,14 @@ from Rattle.mir_optimizer.types use
 from Rattle.stack.specs.Lemmas.Ending use ends_so
 from Rattle.stack.types use step-Step as Step
 from RattleGenerated.Prelude use Err, Ok, Result
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
-    Arms, Body, Local, Statement, arm, block, loop, otherwise, skip, switch, with_storage,
+    Arms, Body, Local, Statement, arm, block, lop, otherwise, skip, switch, with_storage,
     with_witness, ◌⨾◌
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Results use IfErr
 from RattlePlans.Checks use Checks, Fewer, InAllArms, Inside, Throughout, checked_next
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List as Items
 from std.Option use Option, none, none as None, some as Some
 from std.Path use subst
@@ -41,35 +41,35 @@ mod _ (plan : Table) where
   sole_part _ _ None _ _ = tt
   sole_part _ _ (Some _) exists sole = subst (λ it. IfSome it (Has plan)) sole.0 exists
 
-  refusal : (scope new : Items Local) (P : Bool → Type 0) (value : Result Bool ℕ)
+  refusal : (scope new : Items Local) (P : Bol → Type 0) (value : Result Bol ℕ)
       → Gives plan scope P new value
       → IfErr value (Has plan)
   refusal _ _ _ (Ok _) _ = tt
   refusal _ _ _ (Err _) it = it
 
-  gives_so : (scope new : Items Local) (P Q : Bool → Type 0) (value : Result Bool ℕ)
+  gives_so : (scope new : Items Local) (P Q : Bol → Type 0) (value : Result Bol ℕ)
       → Gives plan scope P new value
-      → ((goes_on : Bool) → P goes_on → Q goes_on)
+      → ((goes_on : Bol) → P goes_on → Q goes_on)
       → Gives plan scope Q new value
   gives_so _ _ _ _ (Ok goes_on) it so = (it.0, so goes_on it.1)
   gives_so _ _ _ _ (Err _) it _ = it
 
   pub ends_in_so :
-      (scope now : Items Local) (P Q : Bool → Type 0) (step : Step Rest Frame (Result Bool ℕ))
+      (scope now : Items Local) (P Q : Bol → Type 0) (step : Step Rest Frame (Result Bol ℕ))
       → EndsIn plan scope P now step
-      → ((goes_on : Bool) → P goes_on → Q goes_on)
+      → ((goes_on : Bol) → P goes_on → Q goes_on)
       → EndsIn plan scope Q now step
   ends_in_so scope now P Q step ends so =
       ends_so (checking plan) (Gives plan scope P) (Gives plan scope Q) now step ends
         λ new value it. gives_so scope new P Q value it so
 
-  refused : (scope other new : Items Local) (P : Bool → Type 0) (value : Result Bool ℕ)
+  refused : (scope other new : Items Local) (P : Bol → Type 0) (value : Result Bol ℕ)
       → Gives plan scope (λ _. ⊥) new value
       → Gives plan other P new value
   refused _ _ _ _ (Ok _) it = absurd it.1
   refused _ _ _ _ (Err _) it = it
 
-  pub checked_from : (scope : Items Local) (it : Around) (previous : Option Tag) (goes_on : Bool)
+  pub checked_from : (scope : Items Local) (it : Around) (previous : Option Tag) (goes_on : Bol)
       → IsSafeAndReads (plan_of plan) scope (tests_of it.known) (statement_of it.statement) it.tag
       → CheckedFrom plan scope it previous goes_on
       → Checks
@@ -87,11 +87,11 @@ mod _ (plan : Table) where
 
   pub calls :
       (now : Items Local) (body : Packed) (known : Items Test) (frame : Frame)
-      (Goal : Bool → Type 0)
+      (Goal : Bol → Type 0)
       → AreOfParts plan known
       → CanWalk plan (body_of body)
       → CanResume plan frame
-      → ((inner_goes_on goes_on : Bool)
+      → ((inner_goes_on goes_on : Bol)
           → Checks (plan_of plan) now (tests_of known) none (body_of body) inner_goes_on
           → CheckedAfter plan now frame inner_goes_on goes_on
           → Goal goes_on)
@@ -106,11 +106,11 @@ mod _ (plan : Table) where
               value done),
           later middle value done))
     where
-      later : (middle : Items Local) (first : Result Bool ℕ)
+      later : (middle : Items Local) (first : Result Bol ℕ)
           → Gives plan now
               (Checks (plan_of plan) now (tests_of known) none (body_of body))
               middle first
-          → (new : Items Local) (value : Result Bool ℕ)
+          → (new : Items Local) (value : Result Bol ℕ)
           → Gives plan (scope_around frame middle) (After plan middle frame first) new value
           → Gives plan (scope_around frame now) Goal new value
       later _ (Ok first) done new value it =
@@ -146,7 +146,7 @@ mod _ (P : Statement → Type 0) {T : Type 0} where
         → AllThrough (in_statement tag it after)
         → Inside P it × AllThrough after
     through_statement (block body) after h = through_body body after h
-    through_statement (loop body) after h = through_body body after h
+    through_statement (lop body) after h = through_body body after h
     through_statement (with_storage _ _ body) after h = through_body body after h
     through_statement (with_witness _ _ _ _ body) after h = (tt, (through_body body after h).1)
     through_statement (Statement.cond _ on_true on_false) after h =

@@ -6,11 +6,11 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lanes_theory.specs.Lane use lane
 from Rattle.lanes_theory.specs.Lemmas.Bits use is_false, is_true
-from Rattle.lanes_theory.specs.Lemmas.Choosing use at_least_word
+from Rattle.lanes_theory.specs.Lemmas.Chosing use at_least_word
 from Rattle.lanes_theory.specs.Lemmas.Folds.Sums use tops_lt
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Looking use
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Loking use
     in_table, named, named_low, named_top, past_table
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Picking use four_lanes, lane-Pick
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Picking use four_lanes, lane-Pick
 from Rattle.lanes_theory.specs.Lemmas.Multiplying.Long use half, long_is, long_op
 from Rattle.machine.specs.Sizes use format, size, width
 from Rattle.machine.types use Float, Reg, Size, Vreg, Width
@@ -20,8 +20,8 @@ from Rattle.mid.specs.Ops use bin, compare, compare_floats
 from Rattle.mid.types use BinOp, Cond, FloatCond, FloatOp, LaneOp, VectorOp
 use Rattle.selected.specs.Lemmas.Lanes as Shared
 from Rattle.selected.specs.Lemmas.Lanes use
-    Packs-signed, applies, arranged, chooses, cuts, float_width, tests, upper
-from Rattle.selected.specs.Lemmas.Lookups use Reads, Tables, table_at
+    Packs-signed, applies, arranged, choses, cuts, float_width, tests, upper
+from Rattle.selected.specs.Lemmas.Lokups use Reads, Tables, table_at
 from Rattle.x64.specs.Bitwise use shift_val
 from Rattle.x64.specs.Floats use float_lane, float_lanes
 from Rattle.x64.specs.Meaning use exec_op, meaning
@@ -47,21 +47,21 @@ from RattleLemmas.Lanes use
     Halves, high_word, join_lanes, lanes, lanewise, low_word, map_lanes, pack, sign_mask
 from RattleLemmas.Lists use pick
 from RattleLemmas.Processor use get_whole, set_gpr, set_vec, set_whole
-from RattleLemmas.Proofs.Lanes.Halves use
+from RattleLemmas.Profs.Lanes.Halves use
     Halves-interleave_low-w64, Halves-join_lanes, lanes_of_words, sign_mask_of_halves
-from RattleLemmas.Proofs.Lanes.Joining use join_lanes-lanes, length-lanes, map_lanes-lt
-from RattleLemmas.Proofs.Tests use Passes-ltb, Passes-not-ltb
-from RattleLemmas.Proofs.Widths use
+from RattleLemmas.Profs.Lanes.Joining use join_lanes-lanes, length-lanes, map_lanes-lt
+from RattleLemmas.Profs.Tests use Passes-ltb, Passes-not-ltb
+from RattleLemmas.Profs.Widths use
     divides_vector as the-divides_vector, divides_word as the-divides_word
 from RattleLemmas.Widths use Width as S-Width, bits, bytes, w32, w64, w8, width_of
 from RattleLemmas.Words use sign_extend, truncate
 from RattleX86Floats.Results use truncated
 from native.Bits use mul-two-pow-bit_or, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.List use get_or
 from native.Nat use mod-eq_of_lt, mod-mod, mul-le-mul, mul-suc, mul_comm, pow-le-pow_right
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use some
@@ -274,15 +274,15 @@ floats_to_ints a b =
     rw (P.cvttps2dq_law a b)
       (Shared.floats_to_ints choices (truncated binary32 w32) (truncated_is binary32 w32) a b)
 
-pub chooses_least :
-    (w : Width) → Wordwise (LaneOp.Choose Cond.Ult) w (lane_val XLaneOp.MinUnsigned (width w))
+pub choses_least :
+    (w : Width) → Wordwise (LaneOp.Chose Cond.Ult) w (lane_val XLaneOp.MinUnsigned (width w))
 unfolding compare
-chooses_least w a b = rw (P.min_unsigned_law w a b) (chooses choices Cond.Ult w a b)
+choses_least w a b = rw (P.min_unsigned_law w a b) (choses choices Cond.Ult w a b)
 
-pub chooses_most :
-    (w : Width) → Wordwise (LaneOp.Choose Cond.Ugt) w (lane_val XLaneOp.MaxUnsigned (width w))
+pub choses_most :
+    (w : Width) → Wordwise (LaneOp.Chose Cond.Ugt) w (lane_val XLaneOp.MaxUnsigned (width w))
 unfolding compare
-chooses_most w a b = rw (P.max_unsigned_law w a b) (chooses choices Cond.Ugt w a b)
+choses_most w a b = rw (P.max_unsigned_law w a b) (choses choices Cond.Ugt w a b)
 
 pub at_least : (w : Width)
     → Wordwise
@@ -291,22 +291,22 @@ pub at_least : (w : Width)
         λ a b. lane_val XLaneOp.Eq (width w) (lane_val XLaneOp.MaxUnsigned (width w) a b) a
 at_least w a b h k =
     let m = lane_val XLaneOp.MaxUnsigned (width w) a b in
-    let most = chooses_most w a b h k in
+    let most = choses_most w a b h k in
     let same = equals w m a (P.lane-lt XLaneOp.MaxUnsigned (width w) a b) h in
     record {
       low = same.low ∙ at_least_word choices w a b m most.low;
       high = same.high ∙ at_least_word choices w (upper a) (upper b) (upper m) most.high;
     }
 
-pub chooses_lowest :
-    (w : Width) → Wordwise (LaneOp.Choose Cond.Slt) w (lane_val XLaneOp.MinSigned (width w))
+pub choses_lowest :
+    (w : Width) → Wordwise (LaneOp.Chose Cond.Slt) w (lane_val XLaneOp.MinSigned (width w))
 unfolding compare
-chooses_lowest w a b = rw (P.min_signed_law w a b) (chooses choices Cond.Slt w a b)
+choses_lowest w a b = rw (P.min_signed_law w a b) (choses choices Cond.Slt w a b)
 
-pub chooses_highest :
-    (w : Width) → Wordwise (LaneOp.Choose Cond.Sgt) w (lane_val XLaneOp.MaxSigned (width w))
+pub choses_highest :
+    (w : Width) → Wordwise (LaneOp.Chose Cond.Sgt) w (lane_val XLaneOp.MaxSigned (width w))
 unfolding compare
-chooses_highest w a b = rw (P.max_signed_law w a b) (chooses choices Cond.Sgt w a b)
+choses_highest w a b = rw (P.max_signed_law w a b) (choses choices Cond.Sgt w a b)
 
 -- ---- floats
 
@@ -357,19 +357,19 @@ compares FloatCond.Le f a b =
     rw (float_lanes_is 16 FloatLaneOp.Le (format f) a b refl)
       (Shared.compares choices FloatCond.Le f a b)
 
-abbrev pub chooser : Bool → FloatLaneOp
-chooser true = FloatLaneOp.Max
-chooser false = FloatLaneOp.Min
+abbrev pub choser : Bol → FloatLaneOp
+choser true = FloatLaneOp.Max
+choser false = FloatLaneOp.Min
 
-pub chooses_floats : (g : Bool) (f : Float)
-    → Wordwise (LaneOp.FloatChoose g) (float_width f) (float_val (chooser g) f)
+pub choses_floats : (g : Bol) (f : Float)
+    → Wordwise (LaneOp.FloatChose g) (float_width f) (float_val (choser g) f)
 unfolding on_lane compare_floats
-chooses_floats true f a b =
-    rw (float_lanes_is 16 (chooser true) (format f) a b refl)
-      (Shared.chooses_floats choices true f a b)
-chooses_floats false f a b =
-    rw (float_lanes_is 16 (chooser false) (format f) a b refl)
-      (Shared.chooses_floats choices false f a b)
+choses_floats true f a b =
+    rw (float_lanes_is 16 (choser true) (format f) a b refl)
+      (Shared.choses_floats choices true f a b)
+choses_floats false f a b =
+    rw (float_lanes_is 16 (choser false) (format f) a b refl)
+      (Shared.choses_floats choices false f a b)
 
 -- ---- shifts
 
@@ -388,11 +388,11 @@ Shifts-sar w a n =
     rw (each_congr 16 (width w) _ _ a λ x h. shift_sar (width w) x h n)
       (Shared.Shifts-sar choices w a n)
 
-abbrev pub direction : Bool → ShiftOp
+abbrev pub direction : Bol → ShiftOp
 direction true = ShiftOp.Shl
 direction false = ShiftOp.Shr
 
-pub shifts_and : (left : Bool) (n : ℕ) (w : Width)
+pub shifts_and : (left : Bol) (n : ℕ) (w : Width)
     → Wordwise
         (LaneOp.ShiftAnd left n)
         w
@@ -575,19 +575,19 @@ pshufb_Tables t n small = elim (dec_lt n 128) [
   | yes l ↦
       let is : ltb n 128 ≡ true = is_true (ltb n 128) (Passes-ltb n 128 l) in
       let place : named n ≡ n % 16 = named_low n l in
-      ap (λ (b : Bool). truncate w8 (cond b (get_or (lanes 16 w8 t) (n % 16) 0) 0)) is
+      ap (λ (b : Bol). truncate w8 (cond b (get_or (lanes 16 w8 t) (n % 16) 0) 0)) is
       ∙ table_at t (n % 16) omega
       ∙ ap (in_table (low_word t) (high_word t)) (sym place)
   | no f ↦
       let is : ltb n 128 ≡ false = is_false (ltb n 128) (Passes-not-ltb n 128 omega) in
       let same : named n ≡ n = named_top n omega in
       let big : 16 ≤ named n = rw same omega in
-      ap (λ (b : Bool). truncate w8 (cond b (get_or (lanes 16 w8 t) (n % 16) 0) 0)) is
+      ap (λ (b : Bol). truncate w8 (cond b (get_or (lanes 16 w8 t) (n % 16) 0) 0)) is
       ∙ sym (past_table (low_word t) (high_word t) (named n) big)
 ]
 
-pub looks_up : Reads (packed_val PackedOp.Pshufb)
-looks_up t = (_, pshufb_Tables t, P.pshufb_law t)
+pub loks_up : Reads (packed_val PackedOp.Pshufb)
+loks_up t = (_, pshufb_Tables t, P.pshufb_law t)
 
 -- ---- the top bits of two registers, in one register of 256 bits
 cut_fits : (s : Size) (x : ℕ) → x < 2 ^ 32 → truncate (size s) x ≡ x
@@ -617,9 +617,9 @@ appended_bits : (s s' : Size) (k a b : ℕ)
 unfolding bin
 appended_bits s s' k a b few small small' =
     let H = 2 ^ k in
-    let room : H ≤ 2 ^ 16 = pow-le-pow_right {n = 2} omega few in
+    let rom : H ≤ 2 ^ 16 = pow-le-pow_right {n = 2} omega few in
     let up : suc a ≤ 2 ^ 16 = omega in
-    let wide_a : H * suc a ≤ 2 ^ 16 * 2 ^ 16 = mul-le-mul room up in
+    let wide_a : H * suc a ≤ 2 ^ 16 * 2 ^ 16 = mul-le-mul rom up in
     let one : 0 < H = two-pow-pos k in
     let turned = mul_comm a H in
     let fits : a * H < 2 ^ 32 = omega (wide_a, mul-suc H a) in

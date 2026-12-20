@@ -7,24 +7,24 @@ mod Finding {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Cmp use Equal, Ordering
-from Rattle.std.crate.proofs.Collections.Ordered.Balance {𝓁} use each_set
-from Rattle.std.crate.proofs.Collections.Ordered.Changes {𝓁} use leaf_is_balanced
-from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Balance {𝓁} use each_set
+from Rattle.std.crate.profs.Collections.Ordered.Changes {𝓁} use leaf_is_balanced
+from Rattle.std.crate.profs.Collections.Ordered.Counts {𝓁} use
     child_of, full_child, is_leaf, opened, parts, replaced, same_below, same_shape
-from Rattle.std.crate.proofs.Collections.Ordered.Descent {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Descent {𝓁} use
     Edit, at_own, in_child, in_leaf, own_ascend
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use also_at, not_past, set_same
-from Rattle.std.crate.proofs.Collections.Ordered.Parts {𝓁} use in_leaf as only_own
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Located {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use also_at, not_past, set_same
+from Rattle.std.crate.profs.Collections.Ordered.Parts {𝓁} use in_leaf as only_own
+from Rattle.std.crate.profs.Collections.Ordered.Places.Located {𝓁} use
     before_is, child_ascends, child_place, own_place
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Naming {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Places.Naming {𝓁} use
     ends_here, from_start, one_down
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Positions {𝓁} use also_leads, missed
-from Rattle.std.crate.proofs.Collections.Ordered.Places.Ranks {𝓁} use
-    Misses, at_root, ends_in_leaf, goes_to_child
-from Rattle.std.crate.proofs.Collections.Ordered.Shapes {𝓁} use from_leaf, own_replaced
-from Rattle.std.crate.proofs.Collections.Ordered.Walks.Gaps {𝓁} use whole_length
-from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, lookup
+from Rattle.std.crate.profs.Collections.Ordered.Places.Positions {𝓁} use also_leads, missed
+from Rattle.std.crate.profs.Collections.Ordered.Places.Ranks {𝓁} use
+    Misses, at_rot, ends_in_leaf, goes_to_child
+from Rattle.std.crate.profs.Collections.Ordered.Shapes {𝓁} use from_leaf, own_replaced
+from Rattle.std.crate.profs.Collections.Ordered.Walks.Gaps {𝓁} use whole_length
+from Rattle.std.specs.Collections.BTree use Ascends, BelongsAt, lokup
 from Rattle.std.specs.Collections.Nodes use
     IsPlace, Node, in_children, in_order, node, shape_of, with_digit
 from Rattle.std.specs.Collections.Nodes.Balance use IsBalanced, IsFull, IsTree
@@ -35,7 +35,7 @@ from Rattle.std.specs.Collections.RawTree use Searches
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleOwnership.References use MutValue, RefValue
 from native.List use length, lengths, set
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌≡◌
@@ -69,14 +69,14 @@ count_with (_ ∷ _) (_ ∷ _) zero _ _ at _ = grind only (at, lengths)
 count_with (_ ∷ rest) (_ ∷ others) (suc index) old new at inside =
     grind only (count_with rest others index old new at (grind only inside), lengths)
 
-pub lends_root : {K V : Type 0} (root : MutValue (Node K V)) → IsTree (shape_of root.old) → LendsNode root root
-lends_root root (zero, low, narrow, leaf, _) = record {
+pub lends_rot : {K V : Type 0} (rot : MutValue (Node K V)) → IsTree (shape_of rot.old) → LendsNode rot rot
+lends_rot rot (zero, low, narrow, leaf, _) = record {
   height = 0; narrow = narrow; balanced = leaf; forked = λ never. omega only never; same = λ same. same;
   same_shape = λ same. same; sets = λ here _ _ at is. (here, at, is);
   counts = omega; is_tree = λ still fits. (0, low, fits.0, still, λ any. grind only (still.0, any));
 }
-lends_root root (suc height, low, narrow, balanced, forked) =
-    let any : 0 < length root.old.below = grind only (balanced.0.0, (parts root.old).2) in
+lends_rot rot (suc height, low, narrow, balanced, forked) =
+    let any : 0 < length rot.old.below = grind only (balanced.0.0, (parts rot.old).2) in
     record {
       height = suc height; narrow = narrow; balanced = balanced; forked = λ _. any; same = λ same. same;
       same_shape = λ same. same; sets = λ here _ _ at is. (here, at, is); counts = omega;
@@ -84,13 +84,13 @@ lends_root root (suc height, low, narrow, balanced, forked) =
         (suc height, low, fits.0, still, λ _. omega only (fits.1 any, forked (omega only balanced.0.0)));
     }
 
-mod _ {K V : Type 0} {root tree : MutValue (Node K V)} (lends : LendsNode root tree)
+mod _ {K V : Type 0} {rot tree : MutValue (Node K V)} (lends : LendsNode rot tree)
     (entries : List (K × V)) (children : List (Node K V))
     (was : tree.old ≡ node entries children) where
   pub lends_child : (index : ℕ) (child : MutValue (Node K V))
       → HasAt children index child.old
       → tree.new ≡ node entries (set children index child.new)
-      → LendsNode root child
+      → LendsNode rot child
   lends_child index child at is =
       let (lower, above, full) =
         full_child lends.height tree.old entries children index child.old was lends.balanced at in
@@ -117,10 +117,10 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} (lends : LendsNode root t
             (omega only (change.count, lends.narrow), λ _. omega only change.count);
       }
 
-  pub lends_row : (row : List (K × V)) (is_bare : Bool)
+  pub lends_row : (row : List (K × V)) (is_bare : Bol)
       → tree.new ≡ node row children
       → (is_bare ≡ true → length children ≡ 0)
-      → LendsRow root (record { old = entries; new = row }) is_bare
+      → LendsRow rot (record { old = entries; new = row }) is_bare
   lends_row row _ is bare =
       let old = opened tree.old entries children was in
       let new = opened tree.new row children is in
@@ -146,43 +146,43 @@ mod _ {K V : Type 0} {root tree : MutValue (Node K V)} (lends : LendsNode root t
 
 -- ---- Searching
 
-pub from_root : {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} (root : Node K V) {digits shift : ℕ}
-    → IsTree (shape_of root) → digits ≡ 0 → shift ≡ 57 → Descends gives root root digits shift
-from_root root (height, low, narrow, balanced, _) empty top = record {
+pub from_rot : {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} (rot : Node K V) {digits shift : ℕ}
+    → IsTree (shape_of rot) → digits ≡ 0 → shift ≡ 57 → Descends gives rot rot digits shift
+from_rot rot (height, low, narrow, balanced, _) empty top = record {
   height = height; spare = 9 - height; earlier = 0;
-  room = omega only (low, top); top = omega only top; narrow = narrow; balanced = balanced;
-  reaches = from_start (shape_of root) height low empty top;
-  within = λ index entry. also_at root.all index (0 + index) entry (omega only);
+  rom = omega only (low, top); top = omega only top; narrow = narrow; balanced = balanced;
+  reaches = from_start (shape_of rot) height low empty top;
+  within = λ index entry. also_at rot.all index (0 + index) entry (omega only);
   ascends = λ _ all. all;
-  leads = λ cmp query _. also_leads cmp query root root empty top (at_root cmp query root);
+  leads = λ cmp query _. also_leads cmp query rot rot empty top (at_rot cmp query rot);
 }
 
 -- It has come to a node with these fields, and found this place among its entries.
-pub record Visits {K V : Type 0} (gives : RefValue K → Ordering → Type 𝓁) (root tree : Node K V) (digits shift : ℕ)
+pub record Visits {K V : Type 0} (gives : RefValue K → Ordering → Type 𝓁) (rot tree : Node K V) (digits shift : ℕ)
     (entries : List (K × V)) (children : List (Node K V)) (place : Result ℕ ℕ) : Type 𝓁 where
-  pub way : Descends gives root tree digits shift
+  pub way : Descends gives rot tree digits shift
   pub is : tree ≡ node entries children
   pub narrow : length entries ≤ 63
   pub says : (cmp : K → K → Ordering) (query : K → Ordering)
       → Searches gives cmp query → Ascends cmp entries → IsPlace query entries place
 
-mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree : Node K V}
+mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {rot tree : Node K V}
     {digits shift : ℕ} where
-  pub has_digit : Descends gives root tree digits shift
+  pub has_digit : Descends gives rot tree digits shift
       → (entries : List (K × V)) (children : List (Node K V)) (index : ℕ) (child : Node K V)
       → tree ≡ node entries children
       → HasAt children index child
       → 6 ≤ shift
   has_digit way entries children index child is has =
-      omega only ((full_child way.height tree entries children index child is way.balanced has).1, way.room)
+      omega only ((full_child way.height tree entries children index child is way.balanced has).1, way.rom)
 
-  pub visits : Descends gives root tree digits shift
+  pub visits : Descends gives rot tree digits shift
       → (entries : List (K × V)) (children : List (Node K V)) {result place : Result ℕ ℕ}
       → tree ≡ node entries children
       → result ≡ place
       → ((cmp : K → K → Ordering) (query : K → Ordering)
           → Searches gives cmp query → Ascends cmp entries → IsPlace query entries result)
-      → Visits gives root tree digits shift entries children place
+      → Visits gives rot tree digits shift entries children place
   visits way entries children is arm says = record {
     way = way;
     is = is;
@@ -190,14 +190,14 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
     says = λ cmp query searches all. subst (IsPlace query entries) arm (says cmp query searches all);
   }
 
-mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree : Node K V}
+mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {rot tree : Node K V}
     {digits shift : ℕ} {entries : List (K × V)} {children : List (Node K V)} {index : ℕ} where
   abbrev At : Result ℕ ℕ → Type 𝓁
-  At = Visits gives root tree digits shift entries children
+  At = Visits gives rot tree digits shift entries children
 
   pub names_own : At (Ok index) → index < length entries → (position : ℕ)
       → position ≡ with_digit digits shift (suc index)
-      → IsIn root entries (Ok index) position
+      → IsIn rot entries (Ok index) position
   names_own it inside _ is =
       let way = it.way in
       let (entry, at) = item_at entries index inside in
@@ -211,9 +211,9 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
 
   misses : At (Err index) → index ≤ length entries → {cmp : K → K → Ordering} {query : K → Ordering}
       → Searches gives cmp query
-      → Misses cmp query root entries children digits shift index
+      → Misses cmp query rot entries children digits shift index
   misses it inside {cmp} {query} searches =
-      missed cmp query root tree entries children digits shift index searches.guides
+      missed cmp query rot tree entries children digits shift index searches.guides
         (it.way.top, it.way.leads cmp query searches) it.is refl refl (it.says cmp query searches) inside
         (omega only (inside, it.narrow))
 
@@ -221,14 +221,14 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
       → HasAt children index child
       → (shift ≤ 57 → index < 64 → more ≡ with_digit digits shift index)
       → lower + 6 ≡ shift
-      → Descends gives root child more lower
+      → Descends gives rot child more lower
   goes_down it inside child {lower = lower} has longer next =
       let way = it.way in
       let fits : index ≤ 63 = omega only (inside, it.narrow) in
       let (less, above, full) = full_child way.height tree entries children index child it.is way.balanced has in
       rw (longer way.top (omega only fits)) (record {
         height = less; spare = way.spare; earlier = way.earlier + before index (shape_of tree) + index;
-        room = omega only (above, way.room, next); top = omega only (way.top, next); narrow = full.1; balanced = full.2;
+        rom = omega only (above, way.rom, next); top = omega only (way.top, next); narrow = full.1; balanced = full.2;
         reaches =
           one_down way.height less way.spare index above way.top fits way.reaches (shape_of child) lower
             (omega only (inside, (opened tree entries children it.is).0))
@@ -236,7 +236,7 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
         within = λ inner entry at.
           let place = in_children index children + index + inner in
           let there = (child_place entries children index inner place child entry inside has at refl).0 in
-          also_at root.all (way.earlier + place) _ entry (omega only (before_is tree entries children index it.is))
+          also_at rot.all (way.earlier + place) _ entry (omega only (before_is tree entries children index it.is))
             (way.within place entry (rw it.is there));
         ascends = λ cmp all.
           child_ascends cmp entries children index child inside has (rw it.is at (way.ascends cmp all));
@@ -244,7 +244,7 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
       })
 
   mod _ {cmp : K → K → Ordering} {query : K → Ordering} (searches : Searches gives cmp query)
-      (ascends : Ascends cmp root.all) where
+      (ascends : Ascends cmp rot.all) where
     abbrev edit : Option (K × V) → Option V → Edit K V
     edit added value = record { cmp = cmp; query = query; guides = searches.guides; added = added; value = value }
 
@@ -258,15 +258,15 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
 
     pub belongs : At (Err index) → index ≤ length entries → length children ≡ 0 → (position : ℕ)
         → position ≡ with_digit digits shift index
-        → BelongsAt query root.all (root.rank position)
+        → BelongsAt query rot.all (rot.rank position)
     belongs it inside leaf _ is = rw is (ends_in_leaf (misses it inside searches) (omega only leaf) ascends)
 
-    mod _ (last_root last : Node K V)
-        (alters : AltersBelow query (record { old = root; new = last_root }) (record { old = tree; new = last })) where
+    mod _ (last_rot last : Node K V)
+        (alters : AltersBelow query (record { old = rot; new = last_rot }) (record { old = tree; new = last })) where
       abbrev whole : MutValue (Node K V)
-      whole = record { old = root; new = last_root }
+      whole = record { old = rot; new = last_rot }
 
-      pub alters_own : At (Ok index) → index < length entries → (new : List (K × V)) (is_bare : Bool)
+      pub alters_own : At (Ok index) → index < length entries → (new : List (K × V)) (is_bare : Bol)
           → last ≡ node new children
           → (is_bare ≡ true → length children ≡ 0)
           → AltersAt query whole (record { old = entries; new = new }) (Ok index) is_bare
@@ -299,6 +299,6 @@ mod _ {K V : Type 0} {gives : RefValue K → Ordering → Type 𝓁} {root tree 
       alters_child it inside child has is added value below =
           let (all, place) = searched it in
           let edits =
-            in_child (edit added value) entries children index child.old child.new (lookup query child.old.all) inside
+            in_child (edit added value) entries children index child.old child.new (lokup query child.old.all) inside
               place has (λ _. (refl, below)) all in
           alters added value (grind only (it.is, is, edits.1))

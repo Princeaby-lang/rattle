@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The pass writes items one after another, and what a rule says of an item looks at the finished list: a jump names a label that stands later. So what the
+-- The pass writes items one after another, and what a rule says of an item loks at the finished list: a jump names a label that stands later. So what the
 -- pass knows at any moment is about every list that the items so far grow into. Finishing, which checks the labels, gives Laid.
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use FnId, Label
@@ -22,9 +22,9 @@ from Rattle.x64_layout_theory.specs.Laid use At, Begins, Each, Item_at, Opens, S
 from Rattle.x64_support.specs.Vectors use is_vector
 from RattleIntegers.Integer use pos, ℤ
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -66,7 +66,7 @@ pub record Grew (c c' : Items) : Type 0 where
   pub kept : take c.nitems c'.items ≡ take c.nitems c.items
   pub labels : c.nlabels ≤ c'.nlabels
   pub frame : c'.frame ≡ c.frame
-  pub room : c'.full ≡ false → c.full ≡ false
+  pub rom : c'.full ≡ false → c.full ≡ false
 
 -- an item that names no place of its own
 abbrev pub NotHere : Item → Type 0
@@ -98,8 +98,8 @@ pub record Plain (n : ℕ) (c c' : Items) : Type 0 where
       → Below c'.nlabels x
 
 -- There is a row for each item, and the count is within them.
-abbrev pub Room : Items → Type 0
-Room c = (c.nitems ≤ ITEMS) × (length c.items ≡ ITEMS) × (c.nlabels ≤ LABELS)
+abbrev pub Rom : Items → Type 0
+Rom c = (c.nitems ≤ ITEMS) × (length c.items ≡ ITEMS) × (c.nlabels ≤ LABELS)
 
 -- What a push did: the code has the item after its rows, or it is full.
 pub record Pushes (c c' : Items) (x : Item) : Type 0 where
@@ -133,14 +133,14 @@ abbrev pub Cleared : Items → Items → Type 0
 Cleared c c' = (c' ≡ c) ⊎ Pushes c c' (Item.Inst Machine.Vzeroupper)
 
 -- rsp comes back from a frame of n bytes: by the word at n where the function lowered it, else by moving it
-abbrev pub RspBack : Items → Items → Bool → ℕ → Type 0
+abbrev pub RspBack : Items → Items → Bol → ℕ → Type 0
 RspBack c c' false n = RspMoved c c' AluOp.Add n
 RspBack c c' true n = Pushes c c' (
     Item.Inst
       (Machine.Op Coding.Plain (Op.Mov Size.S64 rsp_reg (Rm.Mem (Mem.Base rsp_reg (pos n))))))
 
 -- the code that unmakes a frame of n bytes, and returns
-abbrev pub Unmakes : Items → Items → Bool → ℕ → Type 0
+abbrev pub Unmakes : Items → Items → Bol → ℕ → Type 0
 Unmakes c c' lowered n =
     (b d : Items) × Cleared c b × RspBack b d lowered n × Pushes d c' (Item.Inst Machine.Ret)
 
@@ -175,7 +175,7 @@ pub record RspLowered (c c' : Items) : Type 0 where
   pub round :
       Pushes d₁ d₂
         (Item.Inst (Machine.Op Coding.Plain (Op.AluImm AluOp.And (Rm.Reg rsp_reg) (Imm.I64 mask))))
-  pub room : RspMoved d₂ d₃ AluOp.Sub 8
+  pub rom : RspMoved d₂ d₃ AluOp.Sub 8
   pub keep :
       Pushes d₃ c'
         (Item.Inst (Machine.Op Coding.Plain (Op.Store Width.W64 (Mem.Base rsp_reg (pos 0)) rax)))
@@ -184,7 +184,7 @@ pub record RspLowered (c c' : Items) : Type 0 where
 -- A list that the pass may finish with.
 pub record Finished (c g : Items) : Type 0 where
   pub grew : Grew c g
-  pub room : g.full ≡ false
+  pub rom : g.full ≡ false
   pub stand : Stand (items_of g)
   pub encodes : (i : ℕ) (x : Machine) → get_elem? (items_of g) i ≡ some (Item.Inst x) → Encodable x
   pub real :
@@ -194,7 +194,7 @@ abbrev pub Finally : Items → (List Item → Type 0) → Type 0
 Finally c P = (g : Items) → Finished c g → P (items_of g)
 
 -- the opening code of a frame of `top` bytes
-abbrev pub Entered : Items → Items → Bool → ℕ → Type 0
+abbrev pub Entered : Items → Items → Bol → ℕ → Type 0
 Entered c c' lowered top =
     Plain c.nlabels c c'
     × ((ps : List Where)

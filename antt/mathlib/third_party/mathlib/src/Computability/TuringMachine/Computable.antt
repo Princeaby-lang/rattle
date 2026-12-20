@@ -13,9 +13,9 @@
 --
 -- ## Main theorems
 --
--- - `Turing.id_computable_in_poly_time` : a TM + a proof it computes the identity on a type in
+-- - `Turing.id_computable_in_poly_time` : a TM + a prof it computes the identity on a type in
 --   polytime.
--- - `Turing.id_computable`           : a TM + a proof it computes the identity on a type.
+-- - `Turing.id_computable`           : a TM + a prof it computes the identity on a type.
 --
 -- ## Implementation notes
 --
@@ -26,7 +26,7 @@
 -- once, this execution time is up to multiplication by a constant the amount of fundamental steps.
 
 from mathlib.Base.Notation use Unwrap
-from mathlib.Computability.Encoding use encode_bool
+from mathlib.Computability.Encoding use encode_bol
 from mathlib.Computability.StateTransition use
     StateTransition-EvalsTo-coded, StateTransition-EvalsToInTime-coded
 use mathlib.Computability.StateTransition.StateTransition
@@ -45,10 +45,10 @@ use mathlib.Logic.Function.Iterate.Nat
 from mathlib.Prelude.Algebra use
     Nat-has_le, Nat-semiring, Polynomial-coded, Polynomial-has_one, ◌[X]
 from mathlib.Prelude.Base use
-    Bool, Coded, List, Option, U, Wrap, ap, codes, false, in_eq, in_refl, none, out_eq, some, subst,
+    Bol, Coded, List, Option, U, Wrap, ap, codes, false, in_eq, in_refl, none, out_eq, some, subst,
     sym, ℕ, ⇑, 𝟙, ◌≐◌, ◌≡ᵖ◌, ◌≤◌, ⟨◌⟩
 from mathlib.Prelude.Basic use
-    Bool-fintype, Decidable-coded, DecidableEq, Equiv-coded, Fintype, Fintype-coded, Inhabited,
+    Bol-fintype, Decidable-coded, DecidableEq, Equiv-coded, Fintype, Fintype-coded, Inhabited,
     Monad-to_bind, Nat-preorder, PUnit-decidable_eq, PUnit-fintype, Preorder-to_le, default, dite,
     flip, id, le_refl, ◌>>=◌
 from std.Equiv use ◌≃◌
@@ -259,7 +259,7 @@ pub mod Turing where
               λ _. [];
       }
 
-  -- A proof of tm outputting l' when given l.
+  -- A prof of tm outputting l' when given l.
   unfoldable pub Tm2Outputs :
       (tm : FinTm2) (l : List (tm.Γ tm.k₀).carrier) (l' : Option (List (tm.Γ tm.k₁).carrier))
       → Type 0
@@ -309,7 +309,7 @@ pub mod Turing where
       coded as Tm2Outputs-coded, wrap-cast as Tm2Outputs-wrap-cast,
       unwrap-cast as Tm2Outputs-unwrap-cast
 
-  -- A proof of tm outputting l' when given l in at most m steps.
+  -- A prof of tm outputting l' when given l in at most m steps.
   unfoldable pub Tm2OutputsInTime :
       (tm : FinTm2) (l : List (tm.Γ tm.k₀).carrier) (l' : Option (List (tm.Γ tm.k₁).carrier))
       (m : ℕ)
@@ -349,12 +349,12 @@ pub mod Turing where
 
   from Tm2ComputableAux use coded as Tm2ComputableAux-coded
 
-  -- A Turing machine + a proof it outputs `f`.
+  -- A Turing machine + a prof it outputs `f`.
   pub record Tm2Computable {α β αΓ βΓ : Type 0} (ea : α → List αΓ) (eb : β → List βΓ) (f : α → β)
       : Type 1 where
     pub to_tm2_computable_aux : Tm2ComputableAux αΓ βΓ
     pub open to_tm2_computable_aux use *
-    -- a proof this machine outputs `f`
+    -- a prof this machine outputs `f`
     pub outputs_fun : (a : α)
         → Tm2Outputs to_tm2_computable_aux.tm
             (List.map (Equiv.inv_fun to_tm2_computable_aux.input_alphabet) (ea a))
@@ -369,7 +369,7 @@ pub mod Turing where
 
   from Tm2Computable use coded as Tm2Computable-coded
 
-  -- A Turing machine + a time function + a proof it outputs `f` in at most
+  -- A Turing machine + a time function + a prof it outputs `f` in at most
   -- `time (List.length input)` steps.
   pub record Tm2ComputableInTime {α β αΓ βΓ : Type 0} (ea : α → List αΓ) (eb : β → List βΓ)
       (f : α → β) : Type 1 where
@@ -377,7 +377,7 @@ pub mod Turing where
     pub open to_tm2_computable_aux use *
     -- a time function
     pub time : ℕ → ℕ
-    -- proof this machine outputs `f` in at most `time (List.length input)` steps
+    -- prof this machine outputs `f` in at most `time (List.length input)` steps
     pub outputs_fun : (a : α)
         → Tm2OutputsInTime to_tm2_computable_aux.tm
             (List.map (Equiv.inv_fun to_tm2_computable_aux.input_alphabet) (ea a))
@@ -393,7 +393,7 @@ pub mod Turing where
 
   from Tm2ComputableInTime use coded as Tm2ComputableInTime-coded
 
-  -- A Turing machine + a polynomial time function + a proof it outputs `f` in at most time(n)
+  -- A Turing machine + a polynomial time function + a prof it outputs `f` in at most time(n)
   -- steps, where n is the length of the input.
   pub record Tm2ComputableInPolyTime {α β αΓ βΓ : Type 0} (ea : α → List αΓ) (eb : β → List βΓ)
       (f : α → β) : Type 1 where
@@ -401,7 +401,7 @@ pub mod Turing where
     pub open to_tm2_computable_aux use *
     -- a polynomial time function
     pub time : ℕ [X]
-    -- proof that this machine outputs `f` in at most time(n) steps, where n is the length of the
+    -- prof that this machine outputs `f` in at most time(n) steps, where n is the length of the
     -- input
     pub outputs_fun : (a : α)
         → Tm2OutputsInTime to_tm2_computable_aux.tm
@@ -461,7 +461,7 @@ pub mod Turing where
   }
 
   instance abbrev pub inhabited_fin_tm2 : Inhabited FinTm2
-  inhabited_fin_tm2 = record { default = id_computer Bool }
+  inhabited_fin_tm2 = record { default = id_computer Bol }
 
   pub mod Tm2OutputsInTime where
     unfoldable abbrev pub wrap :
@@ -514,7 +514,7 @@ pub mod Turing where
     unfolding Nat.iterate FinTm2.step halt_list init_list Tm2.step Tm2.step_aux flip
     id_computable_in_poly_time-evals_in_steps x = in_refl
 
-    -- A proof that the identity map on α is computable in polytime.
+    -- A prof that the identity map on α is computable in polytime.
     abbrev pub id_computable_in_poly_time : Tm2ComputableInPolyTime ea ea id
     id_computable_in_poly_time = record {
       to_tm2_computable_aux = record {
@@ -533,29 +533,29 @@ pub mod Turing where
     }
 
   instance abbrev pub inhabited_tm2_computable_in_poly_time :
-      Inhabited (Tm2ComputableInPolyTime encode_bool encode_bool id)
+      Inhabited (Tm2ComputableInPolyTime encode_bol encode_bol id)
   inhabited_tm2_computable_in_poly_time = record {
-    default = id_computable_in_poly_time encode_bool;
+    default = id_computable_in_poly_time encode_bol;
   }
 
   instance abbrev pub inhabited_tm2_outputs_in_time : Inhabited (
       Tm2OutputsInTime
-        (id_computer Bool)
+        (id_computer Bol)
         (List.map (Equiv.inv_fun (Equiv.cast in_refl)) (false ∷ []))
         (some (List.map (Equiv.inv_fun (Equiv.cast in_refl)) (false ∷ [])))
         (Polynomial.eval 1 𝟙))
   inhabited_tm2_outputs_in_time = record {
-    default = (id_computable_in_poly_time encode_bool).outputs_fun false;
+    default = (id_computable_in_poly_time encode_bol).outputs_fun false;
   }
 
   instance abbrev pub inhabited_tm2_outputs : Inhabited (
       Tm2Outputs
-        (id_computer Bool)
+        (id_computer Bol)
         (List.map (Equiv.inv_fun (Equiv.cast in_refl)) (false ∷ []))
         (some (List.map (Equiv.inv_fun (Equiv.cast in_refl)) (false ∷ []))))
   inhabited_tm2_outputs =
-      let instance c = ((id_computer Bool).Γ (id_computer Bool).k₀).coded in
-      let instance c' = ((id_computer Bool).Γ (id_computer Bool).k₁).coded in
+      let instance c = ((id_computer Bol).Γ (id_computer Bol).k₀).coded in
+      let instance c' = ((id_computer Bol).Γ (id_computer Bol).k₁).coded in
       record { default = Tm2OutputsInTime.to_tm2_outputs {m = Polynomial.eval 1 𝟙} default }
 
   instance abbrev pub inhabited_evals_to_in_time : Inhabited (
@@ -575,7 +575,7 @@ pub mod Turing where
     default = StateTransition.EvalsTo.refl (λ _. some PUnit.unit) PUnit.unit;
   }
 
-  -- A proof that the identity map on α is computable in time.
+  -- A prof that the identity map on α is computable in time.
   unfoldable pub id_computable_in_time :
       {α αΓ : Type 0} ⦃cαΓ : Coded αΓ⦄ ⦃ftαΓ : Fintype αΓ⦄ (ea : α → List αΓ)
       → Tm2ComputableInTime ea ea id
@@ -583,20 +583,20 @@ pub mod Turing where
       Tm2ComputableInPolyTime.to_tm2_computable_in_time (id_computable_in_poly_time ea)
 
   instance abbrev pub inhabited_tm2_computable_in_time :
-      Inhabited (Tm2ComputableInTime encode_bool encode_bool id)
-  inhabited_tm2_computable_in_time = record { default = id_computable_in_time encode_bool }
+      Inhabited (Tm2ComputableInTime encode_bol encode_bol id)
+  inhabited_tm2_computable_in_time = record { default = id_computable_in_time encode_bol }
 
-  -- A proof that the identity map on α is computable.
+  -- A prof that the identity map on α is computable.
   unfoldable pub id_computable :
       {α αΓ : Type 0} ⦃cαΓ : Coded αΓ⦄ ⦃ftαΓ : Fintype αΓ⦄ (ea : α → List αΓ)
       → Tm2Computable ea ea id
   id_computable ea = Tm2ComputableInTime.to_tm2_computable (id_computable_in_time ea)
 
   instance abbrev pub inhabited_tm2_computable :
-      Inhabited (Tm2Computable encode_bool encode_bool id)
-  inhabited_tm2_computable = record { default = id_computable encode_bool }
+      Inhabited (Tm2Computable encode_bol encode_bol id)
+  inhabited_tm2_computable = record { default = id_computable encode_bol }
 
-  instance abbrev pub inhabited_tm2_computable_aux : Inhabited (Tm2ComputableAux Bool Bool)
+  instance abbrev pub inhabited_tm2_computable_aux : Inhabited (Tm2ComputableAux Bol Bol)
   inhabited_tm2_computable_aux = record {
     default = (default ⦃i = inhabited_tm2_computable⦄).to_tm2_computable_aux;
   }

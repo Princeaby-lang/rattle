@@ -107,7 +107,7 @@ u5-b : u5 wB n1 (tag n1 nil) ≡ cons n2 (cons n3 (cons n2 (cons n3 (cons n3 (co
 u5-b = refl
 
 -- The helper matches on its first argument, so what it binds from there on are its OWN variables in
--- the sense of src/passed.rs: the calls are abstracted over them too, and the types read off the
+-- the sense of src/passed.rs: the calls are abstracted over them to, and the types read off the
 -- record's type are stated over them. Two calls, with variables of one type in another order.
 record Run (m : ℕ) (F : ℕ → Set) : Set where
   constructor mkRun
@@ -138,7 +138,7 @@ u6-b = refl
 
 -- In u7 to u10 the group comes out whole WITHOUT reading anything off, because x is itself an
 -- argument of the call and gets the type that the function declares for that argument. What could be
--- read off is poorer, and such a group is left as it was.
+-- read off is porer, and such a group is left as it was.
 -- u7: v is the variable of a λ that is a constructor's argument and has no type, so Nest's parameter
 -- cannot be read off, and inner's own type gives v .inner : Iff L (_ → ℕ → L).
 record Nest (A : Set) : Set where
@@ -225,7 +225,7 @@ u9-a = refl
 u9-b : u9 wB n1 (tag n1 nil) ≡ cons n4 (cons n2 (cons n4 (cons n3 nil)))
 u9-b = refl
 
--- u10: the same with m typed. Reading off would serve too, and would abstract the call over m as well.
+-- u10: the same with m typed. Reading off would serve to, and would abstract the call over m as well.
 u10 : W → (n : ℕ) → Tag n → L
 u10 (tip v) n t = cons v (cons n (untag t))
 u10 (sup h) n t = go n2

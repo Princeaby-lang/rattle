@@ -29,20 +29,20 @@ from mathlib.Core.SimpLemmas use decide-eq-true-eq
 from mathlib.Core.SizeOf use List-has_size_of, SizeOf, size_of
 from mathlib.Instances.Parts.Base use basics, class_codes, decidables, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Mere, Option, Subtype, ap, ap₂, by_em, dec, enc, eq_comm, eqv, false,
+    Bol, Coded, El, List, Mere, Option, Subtype, ap, ap₂, by_em, dec, enc, eq_comm, eqv, false,
     heq_of_eq, iff_by, in_all, in_and, in_eq, in_ex, in_refl, in_true, is_true, logicᵖ, none,
     obtain, obtain₂, of_true, or_elim, or_inl, or_inr, out_eq, out_ex, out_false, prf, propext,
     refl, some, subst, subst_law, suc, sym, true, unbox, via, zero, Ω, ℕ, ↔_symm, ↔_trans, ∀ᵖ, ∃,
     ∃ᵖ, ∥∥₁_congr, ⊤ᵖ, ⊥ᵖ, -◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≤◌, ◌⊆ₗᵖ◌, ◌⊆ₗ◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟪◌⟫
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.List use [], ◌∷◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Data.Bool.Bool use eq_iff_iff, false-eq-true, or_comm
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use and-eq-true, or_assoc
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Data.Bol.Bol use eq_iff_iff, false-eq-true, or_comm
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use and-eq-true, or_assoc
 mod HEq where
   pub from mathlib.Core.Core.HEq use trans
   pub from mathlib.Core.Prelude.HEq use rfl
@@ -102,7 +102,7 @@ mod Nat where
 mod Ne where
   pub from mathlib.Base.Lemmas.Ne use symm
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
 
 pub mod List where
@@ -264,7 +264,7 @@ pub mod List where
           Perm-unfold l₁ l₂ h.out (λ x y. contains x a ≡ᵖ contains y a) in_refl
             (λ x s t e. in_eq (simp contains-cons (ap (λ b. (a == x) || b) (out_eq e))))
             (λ x y s.
-              in_eq (simp (contains-cons, ← Bool.or_assoc) (rw (Bool.or_comm (a == y)) Root.refl)))
+              in_eq (simp (contains-cons, ← Bol.or_assoc) (rw (Bol.or_comm (a == y)) Rot.refl)))
             λ _ _ _ p q. in_eq (out_eq p ∙ out_eq q))
 
       pub eq-nil : {l : List α} (p : l ~ []) → l ≡ []
@@ -289,7 +289,7 @@ pub mod List where
   pub mod Perm where
     pub is_empty-eq {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {l l' : List α} (h : l ~ l') → is_empty l ≡ is_empty l'
-    is_empty-eq {α} {l = []} {l' = []} h = Root.refl
+    is_empty-eq {α} {l = []} {l' = []} h = Rot.refl
     is_empty-eq {α} {l = []} {l' = x ∷ t} h = absurd (nc (nil-perm.0 h))
       where
         nc : {b : α} {s : List α} → b ∷ s ≡ [] → ⊥
@@ -298,7 +298,7 @@ pub mod List where
       where
         nc : {b : α} {s : List α} → b ∷ s ≡ [] → ⊥
         nc e = subst (λ k. elim k [ [] ↦ ⊥ | _ ∷ _ ↦ Unit ]) e tt
-    is_empty-eq {l = x ∷ t} {l' = y ∷ s} h = Root.refl
+    is_empty-eq {l = x ∷ t} {l' = y ∷ s} h = Rot.refl
 
   pub reverse-perm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (l : List α) → reverse l ~ l
   unfolding reverse reverse_aux
@@ -355,8 +355,8 @@ pub mod List where
       filter_map {β} f {l₁} {l₂} p = record {
         out =
             Perm-unfold l₁ l₂ p.out (λ a b. Permᵖ (List.filter_map f a) (List.filter_map f b))
-              rfl.out (λ x a b ih. (cc x a b (f x) Root.refl (record { out = ih })).out)
-              (λ x y l. (sw x y l (f x) Root.refl (f y) Root.refl).out)
+              rfl.out (λ x a b ih. (cc x a b (f x) Rot.refl (record { out = ih })).out)
+              (λ x y l. (sw x y l (f x) Rot.refl (f y) Rot.refl).out)
               λ a b c g₁ g₂. (Perm-trans (record { out = g₁ }) (record { out = g₂ })).out;
       }
         where
@@ -412,23 +412,23 @@ pub mod List where
       unattach h = search map
 
       pub filter :
-          (p : α → Bool) {l₁ l₂ : List α} (s : l₁ ~ l₂) → List.filter p l₁ ~ List.filter p l₂
+          (p : α → Bol) {l₁ l₂ : List α} (s : l₁ ~ l₂) → List.filter p l₁ ~ List.filter p l₂
       filter p s = grind (filter_map, filter_map-eq-filter)
 
-  pub filter-append-perm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α)
-      → filter p l ++ filter (λ x. Bool.not (p x)) l ~ l
+  pub filter-append-perm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α)
+      → filter p l ++ filter (λ x. Bol.not (p x)) l ~ l
   unfolding filter
   filter-append-perm p [] = Perm.refl []
   filter-append-perm p (x ∷ l) = go (p x) refl (filter-append-perm p l)
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → p x ≡ b
-          → filter p l ++ filter (λ y. Bool.not (p y)) l ~ l
-          → filter p (x ∷ l) ++ filter (λ y. Bool.not (p y)) (x ∷ l) ~ x ∷ l
+          → filter p l ++ filter (λ y. Bol.not (p y)) l ~ l
+          → filter p (x ∷ l) ++ filter (λ y. Bol.not (p y)) (x ∷ l) ~ x ∷ l
       go true e ih = rw e (Perm.cons x ih)
       go false e ih = rw e (
           Perm-trans
-            (Perm-trans (perm-append_comm {l₂ = x ∷ filter (λ y. Bool.not (p y)) l})
+            (Perm-trans (perm-append_comm {l₂ = x ∷ filter (λ y. Bol.not (p y)) l})
               (Perm.cons x (perm-append_comm {l₂ = filter p l})))
             (Perm.cons x ih))
 
@@ -483,7 +483,7 @@ pub mod List where
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃sizeα : SizeOf α⦄ {l₁ l₂ : List α} (h : l₁ ~ l₂)
         → size_of l₁ ≡ size_of l₂
     size_of-eq-size_of {l₁} {l₂} h =
-        rec {motive = λ l₁ l₂ _. size_of l₁ ≡ size_of l₂} Root.refl (λ _ _ _ _ h. simp h)
+        rec {motive = λ l₁ l₂ _. size_of l₁ ≡ size_of l₂} Rot.refl (λ _ _ _ _ h. simp h)
           (λ x y l. Nat.add_left_comm (1 + size_of y) (1 + size_of x) (size_of l))
           (λ _ _ _ _ _ h k. h ∙ k) h
 
@@ -498,24 +498,24 @@ pub mod List where
 
   pub mod Perm where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-      pub count_p-eq : (p : α → Bool) {l₁ l₂ : List α} (s : l₁ ~ l₂) → count_p p l₁ ≡ count_p p l₂
+      pub count_p-eq : (p : α → Bol) {l₁ l₂ : List α} (s : l₁ ~ l₂) → count_p p l₁ ≡ count_p p l₂
       count_p-eq p s =
           rw (count_p-eq-length-filter, count_p-eq-length-filter) (length-eq (filter p s))
 
       pub count_p_congr :
-          {l₁ l₂ : List α} (s : l₁ ~ l₂) {p p' : α → Bool} (hp : (x : α) → x ∈ l₁ → p x ≡ p' x)
+          {l₁ l₂ : List α} (s : l₁ ~ l₂) {p p' : α → Bol} (hp : (x : α) → x ∈ l₁ → p x ≡ p' x)
           → count_p p l₁ ≡ count_p p' l₂
       count_p_congr {l₁} s {p} {p'} hp = rw (← count_p-eq p' s) (go l₁ hp)
         where
           go : (l : List α) → ((x : α) → x ∈ l → p x ≡ p' x) → count_p p l ≡ count_p p' l
-          go [] _ = unfold count_p count_p-go in Root.refl
+          go [] _ = unfold count_p count_p-go in Rot.refl
           go (y ∷ t) k =
               rw (count_p-cons, count_p-cons, go t λ x m. k x (mem-cons.1 (or_inr m)),
-                  k y (mem-cons.1 (or_inl Root.refl)))
-                Root.refl
+                  k y (mem-cons.1 (or_inl Rot.refl)))
+                Rot.refl
 
-  pub count_p-eq-count_p-filter-add {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (l : List α) (p q : α → Bool)
-      → count_p p l ≡ count_p p (filter q l) + count_p p (filter (λ a. Bool.not (q a)) l)
+  pub count_p-eq-count_p-filter-add {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (l : List α) (p q : α → Bol)
+      → count_p p l ≡ count_p p (filter q l) + count_p p (filter (λ a. Bol.not (q a)) l)
   count_p-eq-count_p-filter-add l p q =
       Perm.count_p-eq p (Perm.symm (filter-append-perm q l)) ∙ count_p-append
 
@@ -540,7 +540,7 @@ pub mod List where
           {motive = λ l₁ l₂ _.
             ((x : α) → x ∈ l₁ → (y : α) → y ∈ l₁ → (z : β) → f (f z x) y ≡ f (f z y) x)
             → (i : β) → foldl f i l₁ ≡ foldl f i l₂}
-          p (λ _ _. Root.refl) (λ x l _ _ I c i. I (w (λ a m. (Mem-tail x (dec m)).out) c) (f i x))
+          p (λ _ _. Rot.refl) (λ x l _ _ I c i. I (w (λ a m. (Mem-tail x (dec m)).out) c) (f i x))
           (λ x y l _ _ I c i. simp foldl-cons (
             rw (c x (Mem-tail y (Mem-head l)).out y (Mem-head (x ∷ l)).out i)
               (I (w (λ a m. (Mem-tail y (Mem-tail x (dec m))).out) c) (f (f i y) x))))
@@ -774,12 +774,12 @@ pub mod List where
         go : (x y : List α) → is_perm x y ≡ true ↔ x ~ y
         go [] [] = (λ _. Perm.refl [], λ _. refl)
         go [] (b ∷ l) =
-            (λ e. let f : false ≡ true = e in absurd (out_false (rw Bool.false-eq-true at (enc f))),
+            (λ e. let f : false ≡ true = e in absurd (out_false (rw Bol.false-eq-true at (enc f))),
               λ p. ap is_empty (nil-perm.0 p))
         go (a ∷ x) y =
             ↔_trans
               (iff_by (
-                Bool.and-eq-true _ _
+                Bol.and-eq-true _ _
                 ∙ ap (λ c. c ∧ᵖ (is_perm x (erase y a) ≡ᵖ true))
                     (ap (λ b. b ≡ᵖ true) (contains-eq-mem a y) ∙ decide-eq-true-eq)))
               (↔_trans (Iff.and Iff.rfl (go x (erase y a))) (↔_symm cons-perm_iff_perm-erase))
@@ -977,7 +977,7 @@ pub mod List where
       flat_map_right f p = search (flatten, map)
 
       pub erase_p :
-          (f : α → Bool) {l₁ l₂ : List α}
+          (f : α → Bol) {l₁ l₂ : List α}
           (H : Pairwise (λ a b. f a ≡ᵖ true →ᵖ f b ≡ᵖ true →ᵖ ⊥ᵖ) l₁) (p : l₁ ~ l₂)
           → List.erase_p f l₁ ~ List.erase_p f l₂
       erase_p f {l₁} {l₂} H p =
@@ -1043,7 +1043,7 @@ pub mod List where
       g : (l : List α) (i : ℕ) → i ≤ length l → modify_tail_idx-go (x ∷◌) i l ~ x ∷ l
       g l zero h = Perm.refl _
       g [] (suc j) k = absurd (out_false (
-            Nat.Le-unfold (suc j) 0 k (λ m. Bool.rec {motive = λ _. Ω} ⊤ᵖ ⊥ᵖ (Nat.beq m 0)) in_true
+            Nat.Le-unfold (suc j) 0 k (λ m. Bol.rec {motive = λ _. Ω} ⊤ᵖ ⊥ᵖ (Nat.beq m 0)) in_true
               λ m _. in_true))
       g (c ∷ l) (suc j) k =
           Perm-trans (Perm.cons c (g l j (Nat.le_of_succ-le-succ k))) (Perm.swap x c l)
@@ -1079,12 +1079,12 @@ pub mod List where
             (λ x a b e. in_eq (ap (λ z. x * z) (out_eq e)))
             (λ x y l. in_eq (Nat.mul_left_comm y x _)) λ a b c e f. in_eq (out_eq e ∙ out_eq f))
 
-    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ : List α} {f : α → Bool} (hp : l₁ ~ l₂) where
+    mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ : List α} {f : α → Bol} (hp : l₁ ~ l₂) where
       pub all-eq : all l₁ f ≡ all l₂ f
-      all-eq = Bool.eq_iff_iff.1 (simp (all-eq-true, mem_iff hp) Iff.rfl)
+      all-eq = Bol.eq_iff_iff.1 (simp (all-eq-true, mem_iff hp) Iff.rfl)
 
       pub any-eq : any l₁ f ≡ any l₂ f
-      any-eq = Bool.eq_iff_iff.1 (simp (any-eq-true, mem_iff hp, ∥∥₁_congr) Iff.rfl)
+      any-eq = Bol.eq_iff_iff.1 (simp (any-eq-true, mem_iff hp, ∥∥₁_congr) Iff.rfl)
 
 pub from List use is_setoid as List-is_setoid, decidable_perm as List-decidable_perm
 

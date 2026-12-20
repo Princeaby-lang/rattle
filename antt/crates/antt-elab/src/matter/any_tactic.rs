@@ -20,12 +20,12 @@ pub enum Finding of a tactic {
         about: Option<Box<NotYet>>,
     },
     /// The call's own work nested deeper than a call's may, and the call broke off. The task is gone, and the goal with it.
-    NestedTooDeep = "tactic-nested-too-deep" in TacticRefused, BoundMet {
+    NestedToDeep = "tactic-nested-to-deep" in TacticRefused, BoundMet {
         called: NamedItem,
         /// a function in which it nests, if one is known
         recurs: Option<Box<Recurs>>,
         /// the call could begin with `only`
-        takes_only: bool,
+        takes_only: bol,
         /// what it was deciding when it stopped
         deciding: Option<Box<NotYet>>,
     },
@@ -42,8 +42,8 @@ shaped! {
 pub struct Recurs {
     pub function: NamedItem,
     /// it is no `abbrev`: an `unfolding` line or an `unfold … in` has opened it
-    pub opened: bool,
-    pub of_another_library: bool,
+    pub opened: bol,
+    pub of_another_library: bol,
 }
 }
 
@@ -74,7 +74,7 @@ impl Worded for Finding {
             } => {
                 to.words("`")
                     .name(called)
-                    .words("` broke off: the call's work took more than ")
+                    .words("` broke off: the call's work tok more than ")
                     .number(*ceiling)
                     .words(" steps, not counting the elaboration of the terms that you wrote inside the call.");
                 if let Some(deciding) = deciding {
@@ -92,7 +92,7 @@ impl Worded for Finding {
                     "give the call less to do: list the lemma that is meant, state the step in between, or write the term",
                 );
             }
-            Finding::NestedTooDeep {
+            Finding::NestedToDeep {
                 called,
                 recurs,
                 takes_only,
@@ -100,7 +100,7 @@ impl Worded for Finding {
             } => {
                 to.words("`")
                     .name(called)
-                    .words("` broke off: what it computed nests too deep");
+                    .words("` broke off: what it computed nests to deep");
                 if let Some(it) = recurs {
                     to.words(", in `").name(&it.function).words("`");
                 }
@@ -109,7 +109,7 @@ impl Worded for Finding {
                     to.words(" It stopped while ").not_yet(deciding).words(".");
                 }
                 to.words(" No option changes that");
-                to.advice().words("a tactic computes the terms that it sees, in hypotheses and their fields too: ");
+                to.advice().words("a tactic computes the terms that it sees, in hypotheses and their fields to: ");
                 if *takes_only {
                     to.words("list what the call needs after `only`, or ");
                 }

@@ -74,8 +74,8 @@ from mathlib.Algebra.GroupWithZero.Defs use
 use mathlib.Algebra.GroupWithZero.NeZero.NeZero
 from mathlib.Algebra.GroupWithZero.Units.Basic use CommGroupWithZero-to_division_comm_monoid
 from mathlib.Algebra.Order.Field.Basic use abs-div, one-div-le-one-div_of_le
-from mathlib.Algebra.Order.Floor.Defs use
-    FloorRing, FloorRing-to_floor_semiring, FloorSemiring-char_zero, FloorSemiring-zero_le_one_class
+from mathlib.Algebra.Order.Flor.Defs use
+    FlorRing, FlorRing-to_flor_semiring, FlorSemiring-char_zero, FlorSemiring-zero_le_one_class
 from mathlib.Algebra.Order.Group.Unbundled.Abs use abs_of_pos, ∣◌∣
 from mathlib.Algebra.Order.GroupWithZero.Basic use
     MulPosReflectLe-to_mul_pos_reflect_lt, PosMulReflectLe-to_pos_mul_reflect_lt,
@@ -167,8 +167,8 @@ pub mod GenContFract where
         iff_part_den-none
 
 mod Int where
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use floor-le, le-floor
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use fract-lt-one, fract_nonneg
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use flor-le, le-flor
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use fract-lt-one, fract_nonneg
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-le
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-one
 
@@ -202,7 +202,7 @@ mod Stream' where
 pub mod GenContFract where
   pub mod IntFractPair where
     mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ where
-      mod _ ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄ {v : K} {n : ℕ} where
+      mod _ ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄ {v : K} {n : ℕ} where
         mod _ {ifp_n : IntFractPair K} (nth_stream_eq : stream v n ≡ some ifp_n) where
           -- We begin with some lemmas about the stream of `GenContFract.IntFractPair`s, which
           -- presumably are not of great interest for the end user.
@@ -237,16 +237,16 @@ pub mod GenContFract where
         unfolding of
         one-le-succ-nth-stream-b succ_nth_stream_eq =
             obtain (succ-nth-stream-eq-some_iff.0 succ_nth_stream_eq) λ p h. rw (← h.1.1) (
-              Int.le-floor.1 (
+              Int.le-flor.1 (
                 rw Int.cast-one (
                   (one-le-inv₀ (lt_of_le_of_ne' (nth-stream-fr_nonneg h.0) h.1.0)).1
                     (le_of_lt (nth-stream-fr-lt-one h.0)))))
 
       -- Shows that the `n + 1`th integer part `bₙ₊₁` of the stream is smaller or equal than the
       -- inverse of the `n`th fractional part frₙ of the stream.
-      -- This result is straight-forward as `bₙ₊₁` is defined as the floor of 1 / frₙ.
+      -- This result is straight-forward as `bₙ₊₁` is defined as the flor of 1 / frₙ.
       pub succ-nth-stream-b-le-nth-stream-fr-inv :
-          ⦃rK : FloorRing K⦄ {v : K} {n : ℕ} {ifp_n ifp_succ_n : IntFractPair K}
+          ⦃rK : FlorRing K⦄ {v : K} {n : ℕ} {ifp_n ifp_succ_n : IntFractPair K}
           (nth_stream_eq : stream v n ≡ some ifp_n)
           (succ_nth_stream_eq : stream v (n + 1) ≡ some ifp_succ_n)
           → ℤ↑ ifp_succ_n.b ≤ ifp_n.fr ⁻¹
@@ -255,7 +255,7 @@ pub mod GenContFract where
           obtain (succ-nth-stream-eq-some_iff.0 succ_nth_stream_eq) λ p h.
             let q : p ≡ ifp_n =
               ap (λ o. elim o [ none ↦ p | some x ↦ x ]) (sym h.0 ∙ nth_stream_eq) in
-            rw (← h.1.1, ← q) (Int.floor-le (p.fr ⁻¹))
+            rw (← h.1.1, ← q) (Int.flor-le (p.fr ⁻¹))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ where
     -- Next we translate above results about the stream of `GenContFract.IntFractPair`s to the
@@ -263,7 +263,7 @@ pub mod GenContFract where
 
     -- Shows that the integer parts of the continued fraction are at least one.
     pub of_one-le-get?-part_den :
-        ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄ {v : K} {n : ℕ} {b : K}
+        ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄ {v : K} {n : ℕ} {b : K}
         (nth_part_den_eq : Stream'.Seq.get? (part_dens (of v)) n ≡ some b)
         → 𝟙 ≤ b
     of_one-le-get?-part_den nth_part_den_eq =
@@ -272,7 +272,7 @@ pub mod GenContFract where
             rw (← h.1, ← k.1, ← Int.cast-one)
               ((Int.cast-le ⦃h = NeZero.one⦄).1 (IntFractPair.one-le-succ-nth-stream-b k.0))
 
-    mod _ ⦃rK : FloorRing K⦄ {v : K} {n : ℕ} where
+    mod _ ⦃rK : FlorRing K⦄ {v : K} {n : ℕ} where
       -- Shows that the partial numerators `aᵢ` of the continued fraction are equal to one and the
       -- partial denominators `bᵢ` correspond to integers.
       pub of_part_num-eq-one-and_exists_Int-part_den-eq :
@@ -302,18 +302,18 @@ pub mod GenContFract where
             λ gp h. rw (← h.1) (of_part_num-eq-one-and_exists_Int-part_den-eq h.0).1
 
   pub of_IsSimpContFract {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ (v : K) ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FloorRing K⦄
+      {K : Type ℓ} ⦃cK : Coded K⦄ (v : K) ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FlorRing K⦄
       → IsSimpContFract (of v)
   of_IsSimpContFract v = IsSimpContFract.fold λ n a. of_part_num-eq-one
 
 pub mod SimpContFract where
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ (v : K) ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ where
     -- Creates the simple continued fraction of a value.
-    unfoldable pub of : ⦃rK : FloorRing K⦄ → SimpContFract K
+    unfoldable pub of : ⦃rK : FlorRing K⦄ → SimpContFract K
     unfolding SimpContFract
     of = (GenContFract.of v, GenContFract.of_IsSimpContFract v)
 
-    pub of_IsContFract : ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄ → IsContFract of
+    pub of_IsContFract : ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄ → IsContFract of
     unfolding GenContFract.of of IsContFractᵖ ∀ᵖ
     of_IsContFract = in_all₃ λ n b e.
         lt_of_lt_of_le (zero-lt-one ⦃h = NeZero.one⦄)
@@ -323,14 +323,14 @@ pub mod ContFract where
   -- Creates the continued fraction of a value.
   unfoldable pub of {ℓ} :
       {K : Type ℓ} ⦃cK : Coded K⦄ (v : K) ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄
-      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄
+      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄
       → ContFract K
   unfolding ContFract
   of v = (SimpContFract.of v, SimpContFract.of_IsContFract v)
 
 pub mod GenContFract where
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄
-      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FloorRing K⦄ {v : K} where
+      ⦃sorK : IsStrictOrderedRing K⦄ ⦃rK : FlorRing K⦄ {v : K} where
     -- One of our next goals is to show that `bₙ * Bₙ ≤ Bₙ₊₁`. For this, we first show that the
     -- partial denominators `Bₙ` are bounded from below by the Fibonacci sequence. This then implies
     -- that `𝟘 ≤ Bₙ` and hence Bₙ₊₂ = bₙ₊₁ * Bₙ₊₁ + Bₙ ≥ bₙ₊₁ * Bₙ₊₁ + 0 = bₙ₊₁ * Bₙ₊₁.
@@ -431,7 +431,7 @@ pub mod GenContFract where
     -- Next we derive some approximations for the error term when computing a continued fraction up
     -- a given position, i.e. bounds for the term `∣ v - convs (of v) n ∣`.
 
-    -- This lemma follows from the finite correctness proof, the determinant equality, and
+    -- This lemma follows from the finite correctness prof, the determinant equality, and
     -- by simplifying the difference.
     pub sub-convs-eq :
         {n : ℕ} {ifp : IntFractPair K} (stream_nth_eq : IntFractPair.stream v n ≡ some ifp)

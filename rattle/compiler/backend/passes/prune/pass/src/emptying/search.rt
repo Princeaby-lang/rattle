@@ -13,7 +13,7 @@ use mir::{
     AllStatements, Declaration, FunctionRef, Impl, PackedDeclaration, PackedFunction, Rvalue,
     Statement, VectorOp,
 };
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 
 #[derive(Drop)]
@@ -31,7 +31,7 @@ pub(crate) fn find_used<'u>(
     units: &'u [Unit],
     main: ItemId,
     others: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Option<(Waiting<'u>, Selected)> {
     let mut waiting = index(units).ok()?;
     let mut search = Search {
@@ -44,15 +44,15 @@ pub(crate) fn find_used<'u>(
         add_statics(unit, &mut search.names);
     }
 
-    let alone = pool.alone();
+    let alone = pol.alone();
     while !search.names.is_empty() {
         let reached = search.take_functions(&mut waiting);
-        let pool = if reached.len() < NAMED_ITEMS_PER_TASK {
+        let pol = if reached.len() < NAMED_ITEMS_PER_TASK {
             &alone
         } else {
-            pool
+            pol
         };
-        for read in pool.map(&reached, |it: &&PackedFunction| read_one(it)) {
+        for read in pol.map(&reached, |it: &&PackedFunction| read_one(it)) {
             search.take(read);
         }
     }

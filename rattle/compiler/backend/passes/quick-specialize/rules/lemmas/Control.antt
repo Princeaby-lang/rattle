@@ -1,33 +1,33 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Sequences, blocks, loops and branches.
+-- Sequences, blocks, lops and branches.
 
 from Prim.Native.Nat use ℕ
 from Rattle.specializer_rules.specs.Following use Follows, Side, run
 from Rattle.specializer_rules.specs.Lemmas.Steps use same_abort, source_goes_on, target_goes_on
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use
     Flow, after_block, after_iteration, and_then, exiting, normally, or_fault, returning, run_arms
 from RattleDenotation.Expressions use Locals, read
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
-    AbortKind, Arms, Body, Operand, Statement, abort, block, exit, label, loop, return, skip,
+    AbortKind, Arms, Body, Operand, Statement, abort, block, exit, label, lop, return, skip,
     switch, unreachable, ◌⨾◌
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Laws use
     Either, hides_at, hides_bind, hides_fault, hides_iterate, hides_pure, hides_weaken
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_arms-arm_for, run_body-append, run_single
-from RattleMirOptimizer.Proofs.Promote.Accesses use source_gets
-from RattleMirOptimizer.Proofs.Refinement use aborting-bind
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use run_arms-arm_for, run_body-append, run_single
+from RattleMirOptimizer.Profs.Promote.Accesses use source_gets
+from RattleMirOptimizer.Profs.Refinement use aborting-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev returns : Option Value → Code Flow
 returns found = or_fault (bind found λ value. some (returning value))
 
-run-cond : (side : Side) (holds : Bool) (on_true on_false : Body) (locals : Locals)
+run-cond : (side : Side) (holds : Bol) (on_true on_false : Body) (locals : Locals)
     → cond holds (run side on_true locals) (run side on_false locals)
       ≡ run side (cond holds on_true on_false) locals
 run-cond _ true _ _ _ = refl
@@ -55,7 +55,7 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
     runs = λ now l m h. hides_weaken last (inner.runs now l m (first now l m h));
   }
 
-  -- The proof may depend on the state.
+  -- The prof may depend on the state.
   pub by_state : {a b : Body}
       → ((now : Secrets) (l m : Locals)
           → Before now l m
@@ -100,14 +100,14 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
           λ _ x y ends. hides_pure x (after_block y) ends);
   }
 
-  pub by_loop : {a b : Body}
+  pub by_lop : {a b : Body}
       → Follows setting new old Before a b
           (λ now x y. Either Before After now (after_iteration x) (after_iteration y))
-      → Rule (loop a ⨾ skip) (loop b ⨾ skip)
-  by_loop {a} {b} inner = record {
+      → Rule (lop a ⨾ skip) (lop b ⨾ skip)
+  by_lop {a} {b} inner = record {
     runs = λ now l m h.
-        hides_at (run_single new.context new.types (loop a) l)
-          (run_single old.context old.types (loop b) m)
+        hides_at (run_single new.context new.types (lop a) l)
+          (run_single old.context old.types (lop b) m)
           (hides_iterate {Q = Before} (once new a) (once old b)
             (λ it l' m' h'.
               hides_bind (inner.runs it l' m' h')
@@ -189,9 +189,9 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
               λ _ x _ ends. hides_pure x _ ends)
 
   pub by_old_cond : (test : Operand) {a on_true on_false : Body}
-      → ((holds : Bool)
+      → ((holds : Bol)
           → Follows setting new old
-              (λ now l m. Before now l m × (bind (read old.context m test) as_bool ≡ some holds))
+              (λ now l m. Before now l m × (bind (read old.context m test) as_bol ≡ some holds))
               a
               (cond holds on_true on_false)
               After)
@@ -199,22 +199,22 @@ mod _ (setting : Setting) (new old : Side) (Before : Relation Locals Locals)
   by_old_cond test {on_true} {on_false} each = record {
     runs = λ now l m h.
         hides_at refl (run_single old.context old.types (Statement.cond test on_true on_false) m) (
-          source_gets (bind (read old.context m test) as_bool)
+          source_gets (bind (read old.context m test) as_bol)
             (λ holds. cond holds (run old on_true m) (run old on_false m))
             λ holds reads.
               hides_at refl (run-cond old holds on_true on_false m)
                 ((each holds).runs now l m (h, reads)));
   }
 
-  pub by_new_cond : (test : Operand) (holds : Bool) {on_true on_false b : Body}
+  pub by_new_cond : (test : Operand) (holds : Bol) {on_true on_false b : Body}
       → ((now : Secrets) (l m : Locals)
           → Before now l m
-          → bind (read new.context l test) as_bool ≡ some holds)
+          → bind (read new.context l test) as_bol ≡ some holds)
       → Rule (cond holds on_true on_false) b
       → Rule (Statement.cond test on_true on_false ⨾ skip) b
   by_new_cond test holds {on_true} {on_false} known inner = record {
     runs = λ now l m h.
-        let branch = λ (it : Bool). cond it (run new on_true l) (run new on_false l) in
+        let branch = λ (it : Bol). cond it (run new on_true l) (run new on_false l) in
         hides_at
           (run_single new.context new.types (Statement.cond test on_true on_false) l
             ∙ ap (λ found. or_fault found >>= branch) (known now l m h)

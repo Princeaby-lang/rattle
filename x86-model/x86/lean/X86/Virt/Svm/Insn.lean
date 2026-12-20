@@ -124,8 +124,8 @@ def execVmrun (a : PAddr) : Sem Unit := do
   let host ← regs
   stuckUnless (!host.virt.pastUnknown || v.flushes == some [.allAsids])
   let spare ← showsIf .spareCleanBitsCount v.spareClean
-  misusedIf (c.has .vmcbClean && !v.matchesCache spare (host.virt.vmcbCache.lookup a))
-  let early ← anyBoolIf (c.has .hypervisor && [SvmExit.intr, SvmExit.nmi].any v.intercepts)
+  misusedIf (c.has .vmcbClean && !v.matchesCache spare (host.virt.vmcbCache.lokup a))
+  let early ← anyBolIf (c.has .hypervisor && [SvmExit.intr, SvmExit.nmi].any v.intercepts)
   let g : SvmGuest :=
     { address := a, saveArea := saveArea.toNat, vmcb := v, host := fill 0#16384 (← v.exchanged)
       owesEvent := v.injected.valid, exitsEarly := early, pauses := v.pauseCount, adjusted := []
@@ -146,7 +146,7 @@ def execVmrun (a : PAddr) : Sem Unit := do
   trimCr0
   let loaded ← v.exchanged
   let bad := (← attempt (checkTarget guest.rip)).isLeft
-  let owes := g.owesEvent || (bad && !(← anyBoolIf (bad && guest.in64BitMode)))
+  let owes := g.owesEvent || (bad && !(← anyBolIf (bad && guest.in64BitMode)))
   if owes then leakInterruptShadow else startGuest
   { g with owesEvent := owes, adjusted := raw.adjustments loaded }.setGuest
   Sem.forM flush ((v.knownFlushes c).getD [])
@@ -157,7 +157,7 @@ def execVmrun (a : PAddr) : Sem Unit := do
   when v.logs (openLog (v.word pmlBase) v.logIndex)
   fence (.buffered .sfence)
   enterSpace (v.space host)
-  when (v.flag avicEnable) (g.answerDoorbell true)
+  when (v.flag avicEnable) (g.answerDorbell true)
   resume .active
 
 end Vmcb

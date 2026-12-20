@@ -23,14 +23,14 @@ from Rattle.to_mid.specs.Lemmas.Moving.Addresses use
     based_is_outside, displaced_address, plain_address, reduced_address, scaled_address
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use computing_advances
 from Rattle.to_mid.specs.Lemmas.Statements.Projections use
-    add_reduced, at_root, product_bits, project-cons, projected, same_address, sum_bits
+    add_reduced, at_rot, product_bits, project-cons, projected, same_address, sum_bits
 from Rattle.to_mid.types use place-address-Movement as Movement
 from RattleLanguage.Options use bind, is_some
-from RattleLemmas.Proofs.Rules use bounds as rules, elements
-from RattleTableRuntime.Proofs.Shapes.Fields use get_or_at
+from RattleLemmas.Profs.Rules use bounds as rules, elements
+from RattleTableRuntime.Profs.Shapes.Fields use get_or_at
 from native.List use get_elem?, length
 from native.Nat use mul-one
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 use std.Option as maybe
@@ -136,13 +136,13 @@ place-address-index-returns-clause-anywhere known =
               ∙ rw known.number.ensures.value (product_bits steps known.args.stride))
         ∙ add_reduced start (steps * known.args.stride)
 
-pub place-address-locate-loop-projections-init :
-    goal.place-address-locate-loop-projections-init-goal
-place-address-locate-loop-projections-init known = record {
-  main = λ has_root. (_, refl, known.at-address.ensures.value.0,
+pub place-address-locate-lop-projections-init :
+    goal.place-address-locate-lop-projections-init-goal
+place-address-locate-lop-projections-init known = record {
+  main = λ has_rot. (_, refl, known.at-address.ensures.value.0,
       computes_less _ _ known.at-address.ensures.value.1 λ regs is_at.
-        at_root known.args.layouts.now regs known.args.place.pointer known.args.place.ty
-          known.args.root _ has_root
+        at_rot known.args.layouts.now regs known.args.place.pointer known.args.place.ty
+          known.args.rot _ has_rot
           (is_at ∙ ap (λ word. operand regs word % 2 ^ 64) known.word_for.ensures.value));
   exists = grind_qf;
   current = known.requires.1;
@@ -152,24 +152,24 @@ pub place-address-locate-returns-in_err-step-clause-advances :
     goal.place-address-locate-returns-in_err-step-clause-advances-goal
 place-address-locate-returns-in_err-step-clause-advances known = bridge.but known.args.out.new (
     simp known.end-out
-      (λ has_root.
+      (λ has_rot.
           let (_, _, _, found) =
             ((simp known.end-out at
-                (bridge.beside known.args.out.new known.loop-projections.invariant.main)).0)
-              has_root in
+                (bridge.beside known.args.out.new known.lop-projections.invariant.main)).0)
+              has_rot in
           (computing_advances (always _ found)).0,
         refl))
 
-pub place-address-locate-loop-projections-preserved :
-    goal.place-address-locate-loop-projections-preserved-goal
-place-address-locate-loop-projections-preserved known = record {
-  main = λ has_root.
-      let (so_far, is_start, has_base, found) = known.loop-projections.invariant.main has_root in
+pub place-address-locate-lop-projections-preserved :
+    goal.place-address-locate-lop-projections-preserved-goal
+place-address-locate-lop-projections-preserved known = record {
+  main = λ has_rot.
+      let (so_far, is_start, has_base, found) = known.lop-projections.invariant.main has_rot in
       let moved = known.move_by-address.ensures.value has_base in
       let step = known.in_ok-step.field-0 in
       let further = project so_far [ known.in-Some.field-0 ] in
       let is_next : known.in-Some.field-0 ∷ known.borrow-next.new
-          ≡ known.loop-projections.projections =
+          ≡ known.lop-projections.projections =
         grind rules in
       (further,
         project-cons so_far known.in-Some.field-0 known.borrow-next.new
@@ -178,7 +178,7 @@ place-address-locate-loop-projections-preserved known = record {
         moved.0,
         then_computes _ _ _ found moved.1 λ regs outer is_moved.
           subst⁻¹ (λ at. IsFoundAt known.args.layouts.now further at step.1 regs) is_moved
-            (projected known.args.layouts.now regs so_far _ known.loop-projections.ty
+            (projected known.args.layouts.now regs so_far _ known.lop-projections.ty
               known.in-Some.field-0 step.0 step.1
               (rw known.in_ok-step.is at known.project-step.ensures).value outer));
   exists = grind_qf;
@@ -189,11 +189,11 @@ pub place-address-locate-returns-clause-advances :
     goal.place-address-locate-returns-clause-advances-goal
 place-address-locate-returns-clause-advances known = bridge.but known.args.out.new (
     simp known.end-out
-      (λ has_root.
+      (λ has_rot.
           let (_, _, _, found) =
             ((simp known.end-out at
-                (bridge.beside known.args.out.new known.loop-projections.invariant.main)).0)
-              has_root in
+                (bridge.beside known.args.out.new known.lop-projections.invariant.main)).0)
+              has_rot in
           (computing_advances (always _ found)).0,
         refl))
 

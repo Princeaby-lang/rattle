@@ -61,7 +61,7 @@ pub(crate) fn cast_value<level l>(to: Ty, value: &Value) -> Result<Value, Fault>
     ensures { IfOk result (IsPlain {l}) }
 {
     match (to, value) {
-        (Ty::Int(ty), Value::Bool(a)) => Ok(Value::Int(ty, Integer::natural(*a as u64))),
+        (Ty::Int(ty), Value::Bol(a)) => Ok(Value::Int(ty, Integer::natural(*a as u64))),
         (_, Value::Int(_, a)) => cast_int(to, *a),
         (_, Value::Float(a)) => cast_float(to, *a),
         _ => Err(Fault::InvalidOperands),
@@ -75,7 +75,7 @@ pub(crate) fn truncated_value<level l>(to: Ty, value: &Value) -> Result<Value, F
 {
     match (to, value) {
         (Ty::Int(ty), Value::Int(_, a)) => Ok(Value::Int(ty, a.wrap(ty))),
-        (Ty::Int(_), Value::Bool(_)) => cast_value(to, value),
+        (Ty::Int(_), Value::Bol(_)) => cast_value(to, value),
         (Ty::Int(ty), Value::Float(a)) => exact(
             ty,
             floats::truncate(a.number()).ok_or(Fault::Overflow)?,
@@ -159,7 +159,7 @@ pub(crate) fn constant_value<level l>(ty: Ty, bits: u128) -> Option<Value>
 {
     match ty {
         Ty::Unit if bits == 0 => Some(Value::Unit),
-        Ty::Bool if bits < 2 => Some(Value::Bool(bits == 1)),
+        Ty::Bol if bits < 2 => Some(Value::Bol(bits == 1)),
         Ty::Int(ty) if bits.unbounded_shr(ty.width()) == 0 => Some(Value::Int(
             ty,
             Integer::from_bits(ty, bits),

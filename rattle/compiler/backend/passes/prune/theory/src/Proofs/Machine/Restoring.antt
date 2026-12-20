@@ -17,21 +17,21 @@ from RattleMemory.Memory use
     deallocate, exposes, find_block, has_address, holds_static, is_clear_of, is_pages, is_stack,
     is_thread_local, load_bytes, mark_exposed, new_block, pages, perform_memory, pointer_into,
     stack, store_bytes, thread_local, unmap, write_block
-from RattleMemory.Proofs.Memory use is_clear
+from RattleMemory.Profs.Memory use is_clear
 from RattleMemory.Result use Result, assume, done, require, required, ◌>>=◌, ◌>>◌
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Live use
     Clear, ClearMemoryOp, IfSome, LiveMemory, Scene, Visible, hidden, restored
-from RattlePruning.Proofs.Machine.Hidden use
+from RattlePruning.Profs.Machine.Hidden use
     finds_same, holds_another, is_no_copy, is_unexposed, named_is_visible, restores_more,
     restores_set, same_block, same_length
-from RattlePruning.Proofs.Machine.Memory use Accessed, access_is_live, misses, next_is_visible
-from RattlePruning.Proofs.Machine.Results use
+from RattlePruning.Profs.Machine.Memory use Accessed, access_is_live, misses, next_is_visible
+from RattlePruning.Profs.Machine.Results use
     Follows, anyway, follows_after, follows_any, follows_assumed, follows_either, follows_with
-from RattlePruning.Proofs.Options use if_found
-from native.Bool use all_below, all_below_of_forall, eqb, ltb
+from RattlePruning.Profs.Options use if_found
+from native.Bol use all_below, all_below_of_forall, eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -41,8 +41,8 @@ pub clear_if : (new : Range) (old : Block)
     → is_clear_of new old ≡ true
 clear_if new old free = by_overlap (old.live && overlap old.addresses new)
   where
-    by_overlap : (test : Bool)
-        → elim test as (λ _. Bool) [
+    by_overlap : (test : Bol)
+        → elim test as (λ _. Bol) [
           | true ↦ all_below new.size λ i. not (has_address old (new.start + i))
           | false ↦ true
         ]
@@ -52,7 +52,7 @@ clear_if new old free = by_overlap (old.live && overlap old.addresses new)
         all_below_of_forall new.size _
           λ i below. ap not (free (new.start + i) (grind_qf only below))
 
-pub passes_at : (test : Block → Bool) (memory : Memory) (id : ℕ) (block : Block)
+pub passes_at : (test : Block → Bol) (memory : Memory) (id : ℕ) (block : Block)
     → all test memory ≡ true
     → get_elem? memory id ≡ some block
     → test block ≡ true
@@ -63,14 +63,14 @@ passes_at test (_ ∷ rest) (suc id) block passes found =
     passes_at test rest id block (grind_qf only passes) found
 
 mod _ (scene : Scene) where
-  all_pass : (test : Block → Bool)
+  all_pass : (test : Block → Bol)
       → ((id : BlockId) → hidden scene id ≡ true → test (scene.attic.was id) ≡ true)
       → (first : BlockId) (memory : Memory) → all test memory ≡ true
       → all test (restored scene first memory) ≡ true
   all_pass _ _ _ [] _ = refl
   all_pass test was first (block ∷ rest) passes =
       let later = all_pass test was (first + 1) rest (grind_qf only passes) in
-      let own : (is : Bool)
+      let own : (is : Bol)
           → hidden scene first ≡ is
           → test (cond is (scene.attic.was first) block) ≡ true =
         elim [ true ↦ was first | false ↦ λ _. grind_qf only passes ] in
@@ -90,10 +90,10 @@ mod _ (scene : Scene) where
       → get_elem? (restore memory) id ≡ get_elem? memory id
   same_at memory id visible = same_block scene 0 memory id (from_zero visible)
 
-  sets_too : (memory : Memory) (id : BlockId) (block : Block)
+  sets_to : (memory : Memory) (id : BlockId) (block : Block)
       → Visible scene id
       → done (set (restore memory) id block) ≡ done (restore (set memory id block))
-  sets_too memory id block visible =
+  sets_to memory id block visible =
       ap done (restores_set scene 0 memory id block (from_zero visible))
 
   changes : (new old : Result Memory)
@@ -151,9 +151,9 @@ mod _ (scene : Scene) where
               (access_is_live scene memory live pointer size at)
               λ found it.
                 follows_any restore (require found.1.writable) _ _
-                  λ _. sets_too memory found.0 _ it.1)
+                  λ _. sets_to memory found.0 _ it.1)
 
-    free_follows : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+    free_follows : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
         → Clear scene pointer
         → Follows restore
             (deallocate memory pointer size may_free)
@@ -163,7 +163,7 @@ mod _ (scene : Scene) where
           (same_access pointer size at) (access_is_live scene memory live pointer size at)
           λ found it.
             follows_any restore (require (eqb size found.1.addresses.size && may_free found.1.kind))
-              _ _ λ _. sets_too memory found.0 _ it.1
+              _ _ λ _. sets_to memory found.0 _ it.1
 
     unmap_follows : (pointer : Pointer) (page_size size : ℕ)
         → Clear scene pointer
@@ -180,7 +180,7 @@ mod _ (scene : Scene) where
                 && eqb (pointer.address % page_size) 0
                 && (eqb (size % page_size) 0
                     || eqb (pointer.address + size) (end_of found.1.addresses))))
-              _ _ λ _. sets_too memory found.0 _ it.1
+              _ _ λ _. sets_to memory found.0 _ it.1
 
     still_clear : (new : Range)
         → all (is_clear_of new) memory ≡ true
@@ -190,7 +190,7 @@ mod _ (scene : Scene) where
         was_clear :
             (id : BlockId) → hidden scene id ≡ true → is_clear_of new (scene.attic.was id) ≡ true
         was_clear id is = clear_if new (scene.attic.was id) λ address within.
-            let by_test : (test : Bool)
+            let by_test : (test : Bol)
                 → has_address (scene.attic.was id) address ≡ test
                 → test ≡ false =
               elim [
@@ -220,11 +220,11 @@ mod _ (scene : Scene) where
                   restores_more scene 0 memory new (from_zero (next_is_visible scene memory live))
                     i)
 
-    exposes_too : (found : Option BlockId)
+    exposes_to : (found : Option BlockId)
         → IfSome (Visible scene) found
         → mark_exposed found (restore memory) ≡ restore (mark_exposed found memory)
-    exposes_too none _ = refl
-    exposes_too (some id) visible = rw (same_at memory id visible) (by_block (get_elem? memory id))
+    exposes_to none _ = refl
+    exposes_to (some id) visible = rw (same_at memory id visible) (by_block (get_elem? memory id))
       where
         by_block : (found : Option Block)
             → elim found as (λ _. Memory) [
@@ -282,7 +282,7 @@ mod _ (scene : Scene) where
         changes _ _ (unmap_follows pointer target.page_size size at)
     memory_op_follows _ (expose pointer) _ at =
         ap (λ it. done (tt, it))
-          (exposes_too (block_id pointer)
+          (exposes_to (block_id pointer)
             (if_found (Visible scene) _ λ id. named_is_visible scene pointer id at))
     memory_op_follows _ (find_exposed address) _ _ =
         ap (λ it. done (cast_pointer address it, restore memory))

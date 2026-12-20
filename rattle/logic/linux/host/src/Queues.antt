@@ -14,25 +14,25 @@ from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use bind
 from RattleLanguage.Target use is_report, x86_64
-from RattleLinux.Proofs use call_table
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use by_row, command_of, may_take, meaning, with_size
 from RattleSep.Signature use HasCall
 from RattleSpecs.SystemCalls use
     Argument, CallSignature, HasCallAs, IsAnswer, MayLend, filling_queued, fills_queued,
-    footprint_of, is_defined, operands_of, parameter_of, parameters_of, returns_number,
+    fotprint_of, is_defined, operands_of, parameter_of, parameters_of, returns_number,
     sending_queued, sends_queued, takes_u32, with_u32
-from native.Bool use eqb, ltb
-from std.Bool use false, true
+from native.Bol use eqb, ltb
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev HasFootprint : SystemCall → CallSignature → List Argument → Type 0
-HasFootprint row signature arguments =
+abbrev HasFotprint : SystemCall → CallSignature → List Argument → Type 0
+HasFotprint row signature arguments =
     MayLend arguments
-    → is_defined signature (footprint_of arguments) ≡ true
+    → is_defined signature (fotprint_of arguments) ≡ true
     → (header list : Bytes)
-    → row.footprint header list (operands_of x86_64 arguments) ≡ some (footprint_of arguments)
+    → row.fotprint header list (operands_of x86_64 arguments) ≡ some (fotprint_of arguments)
 
 record IsMessage (address size : ℕ) : Type 0 where
   in_bytes : size * 1 ≡ size
@@ -85,7 +85,7 @@ mod _ (own : String) where
 
   sends_it : (arguments : List Argument)
       → map parameter_of arguments ≡ parameters_of sends_message
-      → HasFootprint sender sends_message arguments
+      → HasFotprint sender sends_message arguments
   sends_it [ with_u32 _, sending_queued p size _ ] _ = λ sized defined _ _.
       let it = is_message p.address size sized.0 in
       simp (it.in_bytes, it.has_text, it.is_positive, it.has_type, it.text_is_there, it.follows,
@@ -94,7 +94,7 @@ mod _ (own : String) where
 
   fills_it : (arguments : List Argument)
       → map parameter_of arguments ≡ parameters_of receives_message
-      → HasFootprint receiver receives_message arguments
+      → HasFotprint receiver receives_message arguments
   fills_it [ with_u32 _, filling_queued p size _ _ ] _ = λ sized defined _ _.
       let it = is_message p.address size sized.0 in
       simp (it.in_bytes, it.has_text, it.is_positive, it.follows, defined)
@@ -120,7 +120,7 @@ mod _ (own : String) where
       row = sender;
       listed = listed ∙ ap (with_command Sysno.msgsnd) plain ∙ in_the_table.0;
       loads = λ _ _. (refl, refl);
-      has_footprint = sends_it;
+      has_fotprint = sends_it;
       accepts = λ _ _. refl;
       kind = refl;
       stops = refl;
@@ -134,7 +134,7 @@ mod _ (own : String) where
       row = receiver;
       listed = listed ∙ ap (with_command Sysno.msgrcv) plain ∙ in_the_table.1;
       loads = λ _ _. (refl, refl);
-      has_footprint = fills_it;
+      has_fotprint = fills_it;
       accepts = λ _ _. refl;
       kind = refl;
       stops = refl;

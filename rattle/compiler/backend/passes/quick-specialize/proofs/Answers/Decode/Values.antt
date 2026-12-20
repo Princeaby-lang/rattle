@@ -11,7 +11,7 @@ use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.mir.specs.Meaning use operand_of, project, ty_of
 from Rattle.mir.types use rvalue-Projection as Projection
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Decoding use stepped
 from Rattle.specializer.specs.Lemmas.Decoding.Extending use
     continues_itself, no_value, one_value, stays, then, two_values, value_of, with_constant,
@@ -33,10 +33,10 @@ from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use moved
 from RattleDenotation.Context use Context
 from RattleDenotation.Expressions use Locals
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use bounds
-from native.Bool use ltb
+from RattleLemmas.Profs.Rules use bounds
+from native.Bol use ltb
 from native.List use length, length-append
-from std.Bool use false, false≢true, true, ◌||◌
+from std.Bol use false, false≢true, true, ◌||◌
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -283,9 +283,9 @@ both_read : (context : Context) (m : Locals) (front : List Mir.Operand) (a : Mir
 both_read _ _ [] _ p = (refl, p)
 both_read context m (_ ∷ rest) a p = grind_qf only (p, both_read context m rest a)
 
-pub decode-values-read_list-loop-operands-init :
-    goal.decode-values-read_list-loop-operands-init-goal
-decode-values-read_list-loop-operands-init known = bridge.but known.len-start.result (
+pub decode-values-read_list-lop-operands-init :
+    goal.decode-values-read_list-lop-operands-init-goal
+decode-values-read_list-lop-operands-init known = bridge.but known.len-start.result (
     simp known.len-start.ensures.value
       (record {
         done = [];
@@ -305,12 +305,12 @@ pub decode-values-read_list-read_operand-value-requires :
     goal.decode-values-read_list-read_operand-value-requires-goal
 decode-values-read_list-read_operand-value-requires known = search bounds
 
-pub decode-values-read_list-loop-operands-preserved :
-    goal.decode-values-read_list-loop-operands-preserved-goal
-decode-values-read_list-loop-operands-preserved known =
+pub decode-values-read_list-lop-operands-preserved :
+    goal.decode-values-read_list-lop-operands-preserved-goal
+decode-values-read_list-lop-operands-preserved known =
     let so_far =
       (simp known.len-start.ensures.value at
-        (bridge.beside known.len-start.result known.loop-operands.invariant)).0 in
+        (bridge.beside known.len-start.result known.lop-operands.invariant)).0 in
     let done = so_far.done in
     let a = known.in-Some.field-0 in
     let front = map operand_of done in
@@ -353,7 +353,7 @@ pub decode-values-read_list-returns-clause-step :
     goal.decode-values-read_list-returns-clause-step-goal
 decode-values-read_list-returns-clause-step known =
     let record { done = done; split = is; size = size; step = so_far; .. } =
-      known.loop-operands.invariant in
+      known.lop-operands.invariant in
     let all_done : known.args.operands ≡ done =
       is
       ∙ ap (λ rest. done ++ rest) (rw known.in-None.is at known.next.ensures.value.lower).0
@@ -375,9 +375,9 @@ pub decode-values-read_place-read_operand-requires :
     goal.decode-values-read_place-read_operand-requires-goal
 decode-values-read_place-read_operand-requires known = search bounds
 
-pub decode-values-read_place-loop-projections-init :
-    goal.decode-values-read_place-loop-projections-init-goal
-decode-values-read_place-loop-projections-init known =
+pub decode-values-read_place-lop-projections-init :
+    goal.decode-values-read_place-lop-projections-init-goal
+decode-values-read_place-lop-projections-init known =
     let place = known.args.place.now in
     (Mir.deref (operand_of place.pointer) (ty_of place.ty),
       rw known.clone-projections.ensures.value, known.read_operand.ensures.is_reachable,
@@ -394,15 +394,15 @@ decode-values-read_place-loop-projections-init known =
 pub decode-values-read_place-read_step-step-requires :
     goal.decode-values-read_place-read_step-step-requires-goal
 decode-values-read_place-read_step-step-requires known =
-    let (_, _, _, (whole, _, ty, _), _) = known.loop-projections.invariant in
+    let (_, _, _, (whole, _, ty, _), _) = known.lop-projections.invariant in
     (whole.continues.can, value_of whole, ty)
 
-pub decode-values-read_place-loop-projections-preserved :
-    goal.decode-values-read_place-loop-projections-preserved-goal
-decode-values-read_place-loop-projections-preserved known =
-    let (done, is, alive, (whole, targets, _, counts), so_far) = known.loop-projections.invariant in
+pub decode-values-read_place-lop-projections-preserved :
+    goal.decode-values-read_place-lop-projections-preserved-goal
+decode-values-read_place-lop-projections-preserved known =
+    let (done, is, alive, (whole, targets, _, counts), so_far) = known.lop-projections.invariant in
     let steps = rw known.in-Some.is at known.next.ensures.value.lower in
-    let folded : (known.args.last_folds || ltb 0 (length known.loop-projections.projections))
+    let folded : (known.args.last_folds || ltb 0 (length known.lop-projections.projections))
         ≡ true =
       rw steps (grind_qf only) in
     let folds : (known.args.last_folds || ltb 0 (length known.borrow-next.new))
@@ -424,7 +424,7 @@ decode-values-read_place-returns-clause-whole known =
     let same_1 = known.end-b in
     let (_, _, _, kept, _) =
       (simp (known.end-d, same_1) at
-        (bridge.beside known.args.d.new known.loop-projections.invariant)).0 in
+        (bridge.beside known.args.d.new known.lop-projections.invariant)).0 in
     bridge.but known.args.d.new (simp (known.end-d, same_1) (kept.0, refl))
 
 pub decode-values-read_place-returns-clause-step :
@@ -432,9 +432,9 @@ pub decode-values-read_place-returns-clause-step :
 decode-values-read_place-returns-clause-step known =
     let (done, is, _, _, so_far) =
       (simp (known.end-d, known.end-b) at
-        (bridge.beside known.args.d.new known.loop-projections.invariant)).0 in
+        (bridge.beside known.args.d.new known.lop-projections.invariant)).0 in
     let none_left = (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let folds : (known.args.last_folds || ltb 0 (length known.loop-projections.projections))
+    let folds : (known.args.last_folds || ltb 0 (length known.lop-projections.projections))
         ≡ known.args.last_folds =
       rw none_left (grind_qf only) in
     bridge.but known.args.d.new (

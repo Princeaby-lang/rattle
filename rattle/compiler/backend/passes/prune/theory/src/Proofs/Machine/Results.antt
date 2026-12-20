@@ -3,9 +3,9 @@
 
 -- Laws of `IfDone`, and of results that follow others.
 
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, assume, done, impossible, required, undefined, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
@@ -14,7 +14,7 @@ mod _ {A : Type 0} (P : A → Type 0) where
   when_done _ _ is = subst (λ it. IfDone it P) is
 
   pub either_done :
-      (test : Bool) (a b : Result A) → IfDone a P → IfDone b P → IfDone (cond test a b) P
+      (test : Bol) (a b : Result A) → IfDone a P → IfDone b P → IfDone (cond test a b) P
   either_done true _ _ first _ = first
   either_done false _ _ _ second = second
 
@@ -46,7 +46,7 @@ pub if_required : {A : Type 0} (found : Option A) → IfDone (required found) λ
 if_required (some _) = refl
 if_required none = tt
 
--- What the new program's machine may do, the old one's may too.
+-- What the new program's machine may do, the old one's may to.
 abbrev pub Follows : {A : Type 0} → (A → A) → (new old : Result A) → Type 0
 Follows f (done a) old = old ≡ done (f a)
 Follows _ undefined old = old ≡ undefined
@@ -81,7 +81,7 @@ mod _ {A B : Type 0} (g : B → B) where
   follows_any impossible _ _ _ = tt
 
 mod _ {B : Type 0} (g : B → B) where
-  pub follows_assumed : (new old : Bool) (next other : Unit {0} → Result B)
+  pub follows_assumed : (new old : Bol) (next other : Unit {0} → Result B)
       → (new ≡ true → old ≡ true)
       → Follows g (next tt) (other tt)
       → Follows g (assume new >>= next) (assume old >>= other)
@@ -89,7 +89,7 @@ mod _ {B : Type 0} (g : B → B) where
   follows_assumed true _ next other weaker rest =
       subst (λ it. Follows g (next tt) (assume it >>= other)) (sym (weaker refl)) rest
 
-  pub follows_either : (test : Bool) (a b c d : Result B)
+  pub follows_either : (test : Bol) (a b c d : Result B)
       → Follows g a c
       → Follows g b d
       → Follows g (cond test a b) (cond test c d)

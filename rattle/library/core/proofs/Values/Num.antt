@@ -37,31 +37,31 @@ from RattleSep.Places.Floats use
     float_of, float_type, given_bits, given_bits_class, given_bits_typed, is_or_nan, is_plain,
     typed_float
 from RattleSep.Places.Shapes use IfAny
-from RattleSep.Proofs.Floats use
-    Computes, denoted_fits, is_a_float, mul_add_on, result_denotes, roots, strictly, unary_on, wraps
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is, to_bits-of_bits
-from RattleSep.Proofs.Ieee.Fits use mul_add-fits, with_sign-fits
-from RattleSep.Proofs.Ieee.Nan use mul_add_canonical
+from RattleSep.Profs.Floats use
+    Computes, denoted_fits, is_a_float, mul_add_on, result_denotes, rots, strictly, unary_on, wraps
+from RattleSep.Profs.Ieee.Bits use nan_bits_is, to_bits-of_bits
+from RattleSep.Profs.Ieee.Fits use mul_add-fits, with_sign-fits
+from RattleSep.Profs.Ieee.Nan use mul_add_canonical
 from RattleSep.Statements.Control {𝓁} use Activation, Stack
 from RattleSep.Statements.Copies {𝓁} use past_copies
-from RattleSep.Statements.Floats {𝓁} use choosing_bits, operating, operation
+from RattleSep.Statements.Floats {𝓁} use chosing_bits, operating, operation
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Scalars use typed_int
 from RattleSep.Statements.Steps {𝓁} use After, At, returning, rewriting, typing
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, ◌>>=◌, ◌>>◌
 from RattleStatements.Clauses {𝓁} use fresult
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from RattleTriples.Tests use T
 from RattleTypes.Builtin.Floats {𝓁} use models_float
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in, scalar_out
 from RattleTypes.FloatSource {𝓁} use denotes_its_model
 from RattleTypes.Observing use observed_always
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -83,7 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → ((π : Ends) → Ensures (scalar_model v) π)
       → emp ⊢ mean (fresult (Scalar ty) Ensures v)
   gives_scalar G ty v Ensures holds =
-      choosing _ (scalar_model v)
+      chosing _ (scalar_model v)
         (add_emp ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ ty v) (observed_always holds))
 
   first_scalar : (G : Basics) (ty : Ty) (m : Model) (v : Value) (others clauses : Assertion)
@@ -104,14 +104,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           typed ← typing 0 refl
           is ← learn [ "pre" ] (first_scalar G _ _ _ _ _)
           facts ← learn [ "pre" ] (second _ ⨾ asked_possible _)
-          let root =
-              roots (denotes_its_model (plain binary64) typed is)
+          let rot =
+              rots (denotes_its_model (plain binary64) typed is)
                 (subst (λ b. T (not b)) (sym facts.1.0) tt)
           past_copies refl
-          operating refl root.is
+          operating refl rot.is
           past_copies refl
           returning refl
-          leaving [] refl (gives_scalar G _ _ _ λ _. record { lower = models_float root.denotes })
+          leaving [] refl (gives_scalar G _ _ _ λ _. record { lower = models_float rot.denotes })
 
   pub num-impl-f64-abs-by_hand : goals.num-impl-f64-abs
   num-impl-f64-abs-by_hand G B g _ _ _ =
@@ -195,12 +195,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ _ _ _ _ _. do
           typed ← typing 0 refl
           is ← learn [ "pre" ] (first_scalar G _ _ _ _ _)
-          let root = roots (denotes_its_model (or_nan binary64) typed is) tt
+          let rot = rots (denotes_its_model (or_nan binary64) typed is) tt
           past_copies refl
-          operating refl root.is
+          operating refl rot.is
           past_copies refl
           returning refl
-          leaving [] refl (gives_scalar G _ _ _ λ _. record { lower = models_float root.denotes })
+          leaving [] refl (gives_scalar G _ _ _ λ _. record { lower = models_float rot.denotes })
 
   abbrev Forgets : (choice : ℕ) → Value → Type 0
   Forgets choice v =
@@ -228,7 +228,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           canonicalize_is x
           ∙ ap (λ b. cond b canonical_nan x) (given_bits_class {format = binary64} choice is_typed)
 
-  choosing_pattern :
+  chosing_pattern :
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {r : Rvalue}
       {types : List Concrete} {v : Value}
       → let c = float_type (plain binary64) in
@@ -237,9 +237,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → ((z : (choice : ℕ) × (bits : ℕ) × (Value.float binary64 bits ≡ given_bits v choice))
             → After X Γ ((x, (c, Value.float binary64 z.1)) ∷ A) s)
         → At X Γ A (assign x r) s
-  choosing_pattern {X} {Γ} {A} {s} {x} {v} = λ typed e rest.
+  chosing_pattern {X} {Γ} {A} {s} {x} {v} = λ typed e rest.
       let c = float_type (plain binary64) in
-      choosing_bits e refl λ choice.
+      chosing_bits e refl λ choice.
         let it =
           is_plain {format = binary64}
             (given_bits_typed {c = c} {v = v} (binary64, refl, typed) choice) in
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           typed ← typing 0 refl
           is ← learn [ "pre" ] (first_scalar G _ _ _ _ _)
           past_copies refl
-          picked ← choosing_pattern typed refl
+          picked ← chosing_pattern typed refl
           past_copies refl
           operating refl refl
           past_copies refl

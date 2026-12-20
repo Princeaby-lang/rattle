@@ -32,31 +32,31 @@ from RattleDenotation.Context use Context, concrete, has_type, type_layout
 from RattleDenotation.Expressions use scalar_value
 from RattleDenotation.Program use Program
 from RattleFunction.Agreement use Encodes, IsPublic, block_is, is_own, is_real
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes, Range, end_of, overlap, range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Shapes use Field, encode_fields, is_number
 from RattleLanguage.Options use bind, is_some, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Constant, Constants, FunctionId, Static, StaticId, TermIndex, Ty, aggregate_constant,
     function_constant, next_constant, no_constants, repeat_constant, static_constant,
     table_constant, u64
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Concrete, Environment, lookup
+from RattleLanguage.Types use Concrete, Environment, lokup
 from RattleLanguage.Value use
     BlockId, Callee, Pointer, Provenance, Value, Values, aggregate, next_value, no_values, ptr,
     to_function, to_table, to_values
 from RattleMachine.Statics use
     Placement as StaticPlacement, position_of, value_of_constant, values_of_constants
 from RattleMemory.Memory use Memory, pointer_into
-from RattleTables.Proofs.Among use among_back, among_front
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Among use among_back, among_front
+from RattleTables.Profs.Lists use value_in
 from RattleTables.Requests use callee_request, vtable_request
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -107,14 +107,14 @@ mod _ (filler : Filler) (program : Program)
           × Describes (to_function origin callee)
     pub vtable_is_there : (term : TermIndex) (addend : ℕ) (witness : Concrete)
         → IsSlotFor holder (vtable_request term) addend
-        → lookup environment term ≡ some witness
+        → lokup environment term ≡ some witness
         → ((placement.of_table item.id witness).0 + 1 ≡ filler.word addend)
           × Describes (to_table (filler.word addend) witness)
     pub instance_is_there :
         (id : FunctionId) (first : TermIndex) (rest : List TermIndex) (addend : ℕ)
         (values : List Concrete)
         → IsSlotFor holder (callee_request id (first ∷ rest)) addend
-        → traverse (lookup environment) (first ∷ rest) ≡ some values
+        → traverse (lokup environment) (first ∷ rest) ≡ some values
         → let callee : Callee = record { id = id; generic_args = values } in
           ((placement.of_function item.id callee).0 + 1 ≡ filler.word addend)
           × Describes (to_function (filler.word addend) callee)
@@ -641,7 +641,7 @@ mod _ (filler : Filler) (program : Program)
               (Symbol.Static id) addend offset before after wrote
               (ap (λ n. n + addend) (right.static_is_there id)) (are_real id position is_position))
       writes_value (table_constant term) offset before after _ (addend, is_slot, wrote) found _ =
-          let (witness, is_witness, is_value) = bind_found (lookup environment term) _ found in
+          let (witness, is_witness, is_value) = bind_found (lokup environment term) _ found in
           let origin = (placement.of_table item.id witness).0 + 1 in
           let (is_there, is_described) =
             right.vtable_is_there term addend witness is_slot is_witness in
@@ -652,7 +652,7 @@ mod _ (filler : Filler) (program : Program)
       writes_value (function_constant id (first ∷ rest)) offset before after _
             (addend, is_slot, wrote) found _ =
           let (values, are_values, is_value) =
-            bind_found (traverse (lookup environment) (first ∷ rest)) _ found in
+            bind_found (traverse (lokup environment) (first ∷ rest)) _ found in
           let callee : Callee = record { id = id; generic_args = values } in
           let origin = (placement.of_function item.id callee).0 + 1 in
           let (is_there, is_described) =

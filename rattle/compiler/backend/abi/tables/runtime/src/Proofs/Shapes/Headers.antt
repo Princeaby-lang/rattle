@@ -14,15 +14,15 @@ from RattleTableRuntime.Contents use
 from RattleTableRuntime.Keys use a_slot, count_below, head_for
 from RattleTableRuntime.Language use Name, fill, in_type, read_info
 from RattleTableRuntime.Meaning use Caller, HasWord, Memory, Postcondition, Reads, in_cache
-from RattleTableRuntime.Proofs.Rules use enter
-from RattleTableRuntime.Proofs.Shapes.Drafts use Words, with_words
-from RattleTableRuntime.Proofs.Shapes.Numbers use Yields, yields
-from RattleTableRuntime.Proofs.Shapes.Variants use IsKnown, extent_word
-from RattleTableRuntime.Proofs.Slots use fills_own, reads_own
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Rules use enter
+from RattleTableRuntime.Profs.Shapes.Drafts use Words, with_words
+from RattleTableRuntime.Profs.Shapes.Numbers use Yields, yields
+from RattleTableRuntime.Profs.Shapes.Variants use IsKnown, extent_word
+from RattleTableRuntime.Profs.Slots use fills_own, reads_own
+from RattleTableRuntime.Profs.Steps.Recipes use
     TypeAt, address_part, address_part_is, constant_facts, counts_of, has_arguments, impl_units,
     moved_word, recipe_at, recipe_fits, type_header_at, type_words_at, witness_head
-from RattleTableRuntime.Proofs.Tables use content_of, inspect_table
+from RattleTableRuntime.Profs.Tables use content_of, inspect_table
 from RattleTableRuntime.Protocol use HasPosition, IsCache, in_block
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use niche_size_slot
@@ -33,19 +33,19 @@ from RattleTables.Format use
     array_head, const_head, depth_unit, first_address, first_power, impl_kind, info_at,
     layout_slots, maybe_uninit_head, simd_head
 from RattleTables.Metadata use HasLayout, all_fields, digit_of, is_scalar_type
-from RattleTables.Proofs.Growing use still_has_layout
-from RattleTables.Proofs.Lists use inspect, settled_value
-from RattleTables.Proofs.View use same_view, ◌then◌
+from RattleTables.Profs.Growing use still_has_layout
+from RattleTables.Profs.Lists use inspect, settled_value
+from RattleTables.Profs.View use same_view, ◌then◌
 from RattleTables.Recipe use is_constant, is_enum
 from RattleTables.Stored use Tables
 from RattleTables.Table use impl_item, or_zero, slot_at, type_item, value_table, word_at
 from RattleTables.View use Extends, Represents, View
-from RattleUsable.Proofs.Deeper use is_found_deeper
-from native.Bool use eqb, ltb
+from RattleUsable.Profs.Deeper use is_found_deeper
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use length
 from native.Nat use pow-le-pow_right
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -105,7 +105,7 @@ built_from head inner count =
 
 mod _ (caller : Caller) where
   -- The call changes no scratch word.
-  pub record Updates (tables : Tables) (words : Words) (room : ℕ) (name : Name) (arguments : List ℕ)
+  pub record Updates (tables : Tables) (words : Words) (rom : ℕ) (name : Name) (arguments : List ℕ)
       (Ensures : ℕ → View → Type 0) : Type 1 where
     pub next : {Then : Postcondition}
         → ((n : ℕ) (later : Tables)
@@ -113,7 +113,7 @@ mod _ (caller : Caller) where
             → Extends tables.view later.view
             → Ensures n later.view
             → Then n (with_words later words))
-        → Calls caller room name arguments (with_words tables words) Then
+        → Calls caller rom name arguments (with_words tables words) Then
 
   pub data IsForm (head : ℕ) (ty : Concrete) : Type 0 where
     is_built : (inner : Concrete) (count : ℕ)
@@ -141,7 +141,7 @@ mod _ (caller : Caller) where
     pub has_position : (index : ℕ)
         → index < count_below caller.executable (address_part n)
         → HasPosition caller.is_linked (value_table ty) (a_slot index)
-    pub has_room :
+    pub has_rom :
         layout_words caller.executable.program.declarations ty
         ≤ count_below caller.executable (address_part n)
 
@@ -156,7 +156,7 @@ mod _ (caller : Caller) where
     form = it.form;
     is_type = it.is_type;
     has_position = it.has_position;
-    has_room = it.has_room;
+    has_rom = it.has_rom;
   }
 
   pub data Sort (view : View) (table : ℕ) (ty : Concrete) : Type 0 where
@@ -222,13 +222,13 @@ mod _ (caller : Caller) where
             → layout_words caller.executable.program.declarations ty
               ≤ count_below caller.executable (address_part n)
             → Sort tables.view table ty
-        own form is_type has_room = an_own_type (record {
+        own form is_type has_rom = an_own_type (record {
           represents = represents;
           n = n;
           has_word = has_word;
           form = form;
           is_type = is_type;
-          has_room = has_room;
+          has_rom = has_rom;
           has_position = λ _ inside. in_block _ has_head inside λ wrong. absurd (cc only wrong);
         })
 
@@ -332,7 +332,7 @@ mod _ (caller : Caller) where
             (step_word index)
 
     own_position : HasPosition caller.is_linked (value_table ty) (a_slot index)
-    own_position = own.has_position index (omega only (inside, own.has_room))
+    own_position = own.has_position index (omega only (inside, own.has_rom))
 
     filled_word : {tables : Tables} {n : ℕ}
         → IsCache caller.is_linked tables
@@ -344,15 +344,15 @@ mod _ (caller : Caller) where
           (content_of caller.is_linked is_cache (grows.table_at _ _ own.represents) own_position
             has_word).plays
 
-    pub fill_word : {tables : Tables} {words : Words} {room : ℕ} (value : ℕ)
-        → 0 < room
+    pub fill_word : {tables : Tables} {words : Words} {rom : ℕ} (value : ℕ)
+        → 0 < rom
         → IsCache caller.is_linked tables
         → Extends view tables.view
         → IsLayoutWord caller.executable.program.declarations ty tables.view table index value
         → ((later : View)
             → IsLayoutWord caller.executable.program.declarations ty later table index 0
             → value ≡ 0)
-        → Updates tables words room fill [ table, index, value ] λ _ later.
+        → Updates tables words rom fill [ table, index, value ] λ _ later.
           (n : ℕ) × (later.word (slot_at table index) ≡ some n)
           × IsLayoutWord caller.executable.program.declarations ty later table index n
     fill_word {tables} {words} value deep is_cache grows is_word if_zero = record {
@@ -381,12 +381,12 @@ mod _ (caller : Caller) where
           → (it : HasLayout caller.executable.program.declarations view.word table ty) × (it.info
               ≡ n))
 
-  pub read_info_spec : {tables : Tables} {words : Words} {room : ℕ} (table : ℕ) (ty : Concrete)
-      → 0 < room
+  pub read_info_spec : {tables : Tables} {words : Words} {rom : ℕ} (table : ℕ) (ty : Concrete)
+      → 0 < rom
       → IsCache caller.is_linked tables
       → Represents tables.view table ty
       → (layout_of caller.executable.program.declarations ty ≡ none → caller.MayAbort)
-      → Updates tables words room read_info [ table ] (HasInfo table ty)
+      → Updates tables words rom read_info [ table ] (HasInfo table ty)
   read_info_spec {tables} {words} table ty deep is_cache represents fails = record {
     next = λ {Then} done. enter caller deep (refl,
         λ _. elim (sort_of is_cache table ty represents) [
@@ -472,10 +472,10 @@ mod _ (caller : Caller) where
           ])
           ∙ λ j. some (raised j))
 
-    pub in_type_spec : {room : ℕ} (index : ℕ)
-        → 0 < room
+    pub in_type_spec : {rom : ℕ} (index : ℕ)
+        → 0 < rom
         → IsKnown (extent_of it.layout) index
-        → Yields caller memory room in_type
+        → Yields caller memory rom in_type
             [ table, index ]
             (extent_word (extent_of it.layout) index)
     in_type_spec index deep known = yields caller deep λ _ done.

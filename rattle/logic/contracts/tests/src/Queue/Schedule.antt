@@ -25,18 +25,18 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Tokens use Token, entire
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Script {𝓁} use refute, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, assoc', first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, assoc', first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_or_dead, alive_split, atom_ends, dead_by_atom
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use lender_waits, loan_close_late, promise_first, take_over
 from RattleTypes.Setting {𝓁} use lender, owed
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -46,7 +46,7 @@ pub record Plan : Type 0 where
   -- A worker's shift is a lifetime atom, which ends when it retires.
   pub shifts : ℕ × ℕ
 
-abbrev pub shift_of : Plan → (worker : Bool) → ℕ
+abbrev pub shift_of : Plan → (worker : Bol) → ℕ
 shift_of plan worker = cond worker plan.shifts.0 plan.shifts.1
 
 abbrev pub halves : ℕ → Share → Share
@@ -62,12 +62,12 @@ abbrev pub stack : ℕ → Model
 stack zero = variant 0 []
 stack (suc n) = variant 1 [ variant 0 [ number n, stack n ] ]
 
-abbrev pub fretired : Plan → Bool → Formula
+abbrev pub fretired : Plan → Bol → Formula
 fretired plan worker = fdead [ shift_of plan worker ]
 
 -- The token for the first worker to retire, unless one has.
 abbrev pub fturn : Plan → Formula
-fturn plan = feither (falive plan.token) (fsome Bool (fretired plan))
+fturn plan = feither (falive plan.token) (fsome Bol (fretired plan))
 
 -- The lock's invariant.
 abbrev pub fschedule : Plan → Model → Formula
@@ -80,15 +80,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   waiting plan n = alive (spare plan.token n) ∗ mean (fturn plan)
 
   pub schedule_closes : (plan : Plan) (n : ℕ) → waiting plan n ⊢ mean (fschedule plan (stack n))
-  schedule_closes plan n = choosing _ (n, refl) itself ⨾ on_left _
+  schedule_closes plan n = chosing _ (n, refl) itself ⨾ on_left _
 
-  either_retired : (plan : Plan) (worker : Bool)
+  either_retired : (plan : Plan) (worker : Bol)
       → mean (fretired plan true ⋆ fretired plan false) ⊢ dead [ shift_of plan worker ]
   either_retired plan true = first _
   either_retired plan false = second _
 
   -- Whoever is within a worker's shift finds the queue still open.
-  pub schedule_opens : (τ : Token) (plan : Plan) (worker : Bool) (list : Model)
+  pub schedule_opens : (τ : Token) (plan : Plan) (worker : Bol) (list : Model)
       → τ.lifetime ⊑ [ shift_of plan worker ]
       → mean (fschedule plan list) ∗ alive τ
         ⊢ (exists λ (z : (n : ℕ) × (stack n ≡ list)). waiting plan z.0) ∗ alive τ
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   on_shift a =
       mono itself alone ⨾ alive_or_dead (record { lifetime = [ a ]; portions = λ _. entire }) ⊑_refl
 
-  last_out : (plan : Plan) (me other : Bool)
+  last_out : (plan : Plan) (me other : Bol)
       → dead [ shift_of plan other ] ∗ atom_alive (shift_of plan me) entire
         ⇛ mean (fretired plan true ⋆ fretired plan false)
   last_out plan true true = entailed (on_shift _ ⨾ anything)
@@ -149,7 +149,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "me" ] [ "me" ] (shift_ends _)
     finish [ "other", "me" ] itself
 
-  pub retire : (plan : Plan) (worker : Bool)
+  pub retire : (plan : Plan) (worker : Bol)
       → waiting plan 0 ∗ atom_alive (shift_of plan worker) entire
         ⇛ mean (fschedule plan (stack 0)) ∗ alive plan.token
   retire plan worker = by do
@@ -158,7 +158,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     cases "turn" itself do
       update [ "shift" ] [ "shift" ] (shift_ends _)
       have [ "spare", "shift" ] [ "schedule" ]
-          (mono itself (choosing _ worker itself ⨾ on_right _) ⨾ schedule_closes plan 0)
+          (mono itself (chosing _ worker itself ⨾ on_right _) ⨾ schedule_closes plan 0)
       finish [ "schedule", "turn" ] itself
     other ← obtain "turn" itself
     update [ "turn", "shift" ] [ "both" ] (last_out plan worker other)

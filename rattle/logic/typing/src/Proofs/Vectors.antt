@@ -34,16 +34,16 @@ from RattleSep.Typing use field_values
 from RattleTypes.Slice.Masks use
     bitmask, bitmask-lt, get_or-low_bits, get_or-select_lanes, get_or-zip_with, length-low_bits,
     length-select_lanes
-from RattleTyping.Proofs.FloatLanes {𝓁} use
-    ChoosesFloat, binary_chooses, chooses_float, floats_folded, lanes_choose, one_float,
-    three_floats, two_floats, unary_chooses
-from RattleTyping.Proofs.Integers {𝓁} use natural_fits
-from RattleTyping.Proofs.Lanes {𝓁} use
+from RattleTyping.Profs.FloatLanes {𝓁} use
+    ChosesFloat, binary_choses, choses_float, floats_folded, lanes_chose, one_float,
+    three_floats, two_floats, unary_choses
+from RattleTyping.Profs.Integers {𝓁} use natural_fits
+from RattleTyping.Profs.Lanes {𝓁} use
     AreFound, AreScalars, Evaluates, EvaluatesBinary, IsLaneOp, Produces, all_ones, binary_stands,
     cast_shown, concrete_in, entry_typed, folded, index_found, is_sign, item_as, item_found,
     joined_lanes, joined_scalars, lane_defined, lanes_give, lanes_of, outcome_typed, same_values,
     sort_in, top_bits, value_as, values_as
-from RattleTyping.Proofs.Scalars {𝓁} use
+from RattleTyping.Profs.Scalars {𝓁} use
     Gives, IsScalar, IsSort, arithmetic_gives, binary_in, cast_gives, cast_operand,
     comparison_gives, convert_value, decodes, is_scalar, is_showing, is_sort, scalar_of,
     shift_gives, showing, unary_gives
@@ -58,11 +58,11 @@ from RattleTyping.Scalars {𝓁} use
     Conversion, Partial, Sort, ValueOf, arithmetic, cast_code, comparison, converted, decode_scalar,
     exactly, floats, integers, on_one, shifted, sort_ty
 from native.Bits use two-pow-le-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use
     get_elem?, get_or, get_or-map, get_or-map_of_lt, get_or-replicate, length, length-append,
     length-map, length-replicate, length-zip_with, replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, zip_with, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -190,7 +190,7 @@ mod _ ⦃D : Declarations⦄ where
 
     maps :
         (from to : Ty) (code : Operand → Rvalue) (outcome : Value → Option Value) (mode : Mode)
-        (can_fail : Bool) (f : ValueOf (sort_in from) → Partial (ValueOf (sort_in to)))
+        (can_fail : Bol) (f : ValueOf (sort_in from) → Partial (ValueOf (sort_in to)))
         → Evaluates from to
             (code (copy 0))
             (λ a _. outcome a)
@@ -235,7 +235,7 @@ mod _ ⦃D : Declarations⦄ where
 
     -- What an operator of two operands does in each lane, before `finish` makes a lane of that.
     zips :
-        (op : BinaryOp) (from : Ty) (to : Sort) (can_fail : Bool)
+        (op : BinaryOp) (from : Ty) (to : Sort) (can_fail : Bol)
         (finish : Ty → Option Action → Option Action)
         (f : ValueOf (sort_in from) → ValueOf (sort_in from) → Partial (ValueOf to))
         → let s = sort_in from in
@@ -295,7 +295,7 @@ mod _ ⦃D : Declarations⦄ where
                     get_or-zip_with g xs ys i (decode_scalar s nil) (decode_scalar s nil) _
                       (omega only (below, a.counted)) (omega only (below, b.counted))))
 
-    in_each_lane : (op : BinaryOp) (own : Ty) (can_fail : Bool)
+    in_each_lane : (op : BinaryOp) (own : Ty) (can_fail : Bol)
         → let s = sort_in own in
           (f : ValueOf s → ValueOf s → Partial (ValueOf s))
           → EvaluatesBinary op own own true can_fail f
@@ -316,7 +316,7 @@ mod _ ⦃D : Declarations⦄ where
             (it.0, bind_as gives it.1, it.2, it.3)
 
     selects :
-        (s : Sort) (mask : Mask) (active : List Bool) {on_true on_false : Operand} {v w : Value}
+        (s : Sort) (mask : Mask) (active : List Bol) {on_true on_false : Operand} {v w : Value}
         → length active ≡ count
         → ((i : ℕ)
             → i < count
@@ -360,23 +360,23 @@ mod _ ⦃D : Declarations⦄ where
                       (omega only (below, counted)) (omega only (below, a.counted))
                       (omega only (below, b.counted))))
 
-    choosing : (format : Format) (action : Ty → ℕ → ℕ → Option Action) (wanted : List Float)
+    chosing : (format : Format) (action : Ty → ℕ → ℕ → Option Action) (wanted : List Float)
         → let s = floats (plain format) in
           length wanted ≡ count
           → ((i : ℕ)
               → i < count
-              → ChoosesFloat format (action (Ty.float format) count i) (lane_at s wanted i))
+              → ChosesFloat format (action (Ty.float format) count i) (lane_at s wanted i))
           → PlansSo
               (in_vector s)
               (build (context_for F) l ty nans action)
               λ x. map canonicalize x ≡ wanted
-    choosing format action wanted counted each laid names =
+    chosing format action wanted counted each laid names =
         let own = action (Ty.float format) count in
         let seen =
           λ (all : List Value). map canonicalize (map (scalar_of (floats (plain format))) all) in
-        let (lanes, chooses, are) =
-          lanes_choose format wanted own λ i below. each i (omega only (below, counted)) in
-        let yields = λ (i : ℕ) (below : i < count). chooses i (omega only (below, counted)) in
+        let (lanes, choses, are) =
+          lanes_chose format wanted own λ i below. each i (omega only (below, counted)) in
+        let yields = λ (i : ℕ) (below : i < count). choses i (omega only (below, counted)) in
         inr (record {
           count = count;
           element = scalar (Ty.float format);
@@ -500,7 +500,7 @@ mod _ ⦃D : Declarations⦄ where
         let f = or_else (λ x. x) (on_one_float format op) in
         let a = has_lanes s (sources 0) _ tt found.0 in
         let xs = lanes_of s (first_value values) in
-        choosing format (λ _. in_lane (context_for F) l ty nans (Mir.unary op own (sources 0)))
+        chosing format (λ _. in_lane (context_for F) l ty nans (Mir.unary op own (sources 0)))
           (map f xs) (length-map xs f ∙ a.counted)
           λ i below.
             let reads =
@@ -511,11 +511,11 @@ mod _ ⦃D : Declarations⦄ where
                 (omega only (below, a.counted)) in
             transport
               (λ j.
-                ChoosesFloat format
+                ChosesFloat format
                   (bind (bind (sym reads j) (unary_value op))
-                    (gives_in (sym (unary_chooses format op λ k. (e k).1) j)))
+                    (gives_in (sym (unary_choses format op λ k. (e k).1) j)))
                   (sym is j))
-              (chooses_float format _ (one_float format op (λ j. (e j).1) (a.lane i below).stands))
+              (choses_float format _ (one_float format op (λ j. (e j).1) (a.lane i below).stands))
     lane_op_does (lanes_float_binary op own) e = λ sources values found _.
         let format = format_in own in
         let s = floats (plain format) in
@@ -525,7 +525,7 @@ mod _ ⦃D : Declarations⦄ where
         let xs = lanes_of s (first_value values) in
         let ys = lanes_of s (first_value (other_values values)) in
         let other = decode_scalar s nil in
-        choosing format
+        chosing format
           (λ _. in_lane (context_for F) l ty nans (Mir.binary op own (sources 0) (sources 1)))
           (zip_with f xs ys) (omega only (length-zip_with f xs ys, a.counted, b.counted))
           λ i below.
@@ -537,12 +537,12 @@ mod _ ⦃D : Declarations⦄ where
                 (omega only (below, b.counted)) in
             transport
               (λ j.
-                ChoosesFloat format
+                ChosesFloat format
                   (bind (sym reads j) λ left. bind (sym (b.seen i below) j) λ right.
                     bind (binary_value op left right)
-                      (gives_in (sym (binary_chooses format op λ k. (e k).1) j)))
+                      (gives_in (sym (binary_choses format op λ k. (e k).1) j)))
                   (sym is j))
-              (chooses_float format _ (
+              (choses_float format _ (
                 two_floats format op false (λ j. (e j).1) (a.lane i below).stands
                   (b.lane i below).stands))
     lane_op_does (lanes_float_fold op own) e = λ sources values found _ _ _.
@@ -557,7 +557,7 @@ mod _ ⦃D : Declarations⦄ where
           floats_folded format op (λ j. (e j).1) (lane_list v)
             (omega only (some_lane typed.has_layout, (is_vector typed).counted)) a.scalars false
             start _ (is_scalar s start tt reads.1).stands in
-        let it = chooses_float format _ (total, refl, is_typed, denotes) in
+        let it = choses_float format _ (total, refl, is_typed, denotes) in
         let plan : Mode → Value → Plan = λ mode r. record {
           lanes = [ gives_in mode r ];
           result = λ all. get_or all 0 Value.unit;
@@ -570,7 +570,7 @@ mod _ ⦃D : Declarations⦄ where
           is_found =
               (λ j. bind (a.whole j) λ (vector : Vector). bind (reads.0 j) λ first.
                 bind (fold_from op first vector.values)
-                  λ r. some (plan (binary_chooses format op (λ k. (e k).1) j) r))
+                  λ r. some (plan (binary_choses format op (λ k. (e k).1) j) r))
               ∙ bind_as (λ r. some (plan Mir.any_nan r)) is_total;
           lanes = λ _. it.0;
           yields = λ _ _. it.1;
@@ -591,7 +591,7 @@ mod _ ⦃D : Declarations⦄ where
         let code = Mir.mul_add Mir.any_nan own (sources 0) (sources 1) (sources 2) in
         let counted : length (zip_with f xs ys) ≡ count =
           omega only (length-zip_with f xs ys, a.counted, b.counted) in
-        choosing format (λ _. in_lane (context_for F) l ty nans code) (fused_lanes format xs ys zs)
+        chosing format (λ _. in_lane (context_for F) l ty nans code) (fused_lanes format xs ys zs)
           (omega only (length-zip_with finish (zip_with f xs ys) zs, counted, c.counted))
           λ i below.
             let reads =
@@ -605,12 +605,12 @@ mod _ ⦃D : Declarations⦄ where
                     (omega only (below, b.counted))) in
             transport
               (λ j.
-                ChoosesFloat format
+                ChosesFloat format
                   (bind (sym reads j) λ x. bind (sym (b.seen i below) j) λ y.
                     bind (sym (c.seen i below) j)
                       λ z. bind (mul_add_value Mir.any_nan x y z) (gives_in Mir.any_nan))
                   (sym is j))
-              (chooses_float format _ (
+              (choses_float format _ (
                 three_floats format (a.lane i below).stands (b.lane i below).stands
                   (c.lane i below).stands))
     lane_op_does (lanes_compare op own mask) e =
@@ -636,12 +636,12 @@ mod _ ⦃D : Declarations⦄ where
         let small : bitmask active < 2 ^ 64 =
           omega only (bitmask-lt active,
             two-pow-le-two-pow (length active) 64 (omega only (few, counted))) in
-        let test : Value → Option Bool = elim [
-          | Value.bool holds ↦ some holds
+        let test : Value → Option Bol = elim [
+          | Value.bol holds ↦ some holds
           | other ↦ top_bit other
         ] in
-        let result = λ (all : List Bool). Value.int Mir.u64 (pos (bitmask all)) in
-        let finish = λ (all : List Bool). cond (leb (length all) 64) (just (result all)) none in
+        let result = λ (all : List Bol). Value.int Mir.u64 (pos (bitmask all)) in
+        let finish = λ (all : List Bol). cond (leb (length all) 64) (just (result all)) none in
         just_gives (result active)
           ((λ j. bind (bind (a.whole j) λ (it : Vector). traverse test it.values) finish)
             ∙ bind_as finish (top_bits t test (λ j. (e j).0) (λ _. refl) (lane_list v) a.scalars)
@@ -686,7 +686,7 @@ mod _ ⦃D : Declarations⦄ where
         let indices = lanes_of u (first_value (other_values values)) in
         let entry = λ (k : ℕ). get_or (lanes_of s v) k 0 in
         let nothing = Value.int t (pos 0) in
-        let look_up = λ (whole : Option Vector) (lane : Option Value). bind whole λ it.
+        let lok_up = λ (whole : Option Vector) (lane : Option Value). bind whole λ it.
           bind (bind lane as_index) λ k.
             bind
               (elim it.lane_type as (λ _. Option Value) [
@@ -696,14 +696,14 @@ mod _ ⦃D : Declarations⦄ where
               λ other. gives (get_or it.values k other) in
         building s
           (λ _ n i.
-            look_up (read_vector (context_for F) l ty nans (sources 0))
+            lok_up (read_vector (context_for F) l ty nans (sources 0))
               (read_lane (context_for F) l ty nans (sources 1) n i))
           (map entry indices) (length-map indices entry ∙ b.counted)
           λ i below _.
             let k = lane_at u indices i in
             (get_or (lane_list v) k nothing,
               λ j.
-                look_up (table.whole j)
+                lok_up (table.whole j)
                   ((b.found i below ∙ ap some (sym (b.lane i below).stands)) j),
               entry_typed s (lane_list v) k nothing table.scalars (
                 int_typed t _

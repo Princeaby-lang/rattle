@@ -18,12 +18,12 @@ from RattleLanguage.Options use bind, find, only_if
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Kernel use Service, waits, wakes
 from RattleThreads.Machine use entered, in_kernel
-from RattleX86Words.Proofs.Words use word_arithmetic
+from RattleX86Words.Profs.Words use word_arithmetic
 use X86.Base.Bits
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
 from X86.Init use ◌#◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Regs use r10, r8, r9, rax, rdi, rdx, rsi
 use X86.Std.BitVec
 from X86User.Abi.Flags use has
@@ -35,9 +35,9 @@ from X86User.Linux.Monad use M, negErrno, returnZero, syscallArgs, when
 from X86User.Linux.State use State
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use ofNat_toNat
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false≢true, true, ◌&&◌
+from X86User.Profs.Basics use ofNat_toNat
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false≢true, true, ◌&&◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -82,7 +82,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
         (entering setup id (in_kernel registers service entered))
 
   mod _ (address value time other last : U64) where
-    never_external : (kernel : State) (rest : Bool)
+    never_external : (kernel : State) (rest : Bol)
         → ¬ (State-isExternalFutex kernel (private_key address) && rest ≡ true)
     never_external kernel rest holds =
         false≢true (ap (◌&& rest) (sym (is_not_external kernel address)) ∙ holds)
@@ -123,18 +123,18 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) where
         let waiting = λ (n : ℕ).
           waits (toNat address) n (only_if (ltb 0 (toNat time)) (range (toNat time) 16)) in
         let waking = λ (n : ℕ). wakes (toNat address) (least_woken n) in
-        let either = λ (a b : Bool).
+        let either = λ (a b : Bol).
           cond a (some (waiting (toNat value % 2 ^ 32)))
             (only_if b (waking (toNat value % 2 ^ 32))) in
         let finish =
           λ (n : ℕ) (named : ℕ → Service) (is_it : eqb (toNat command) n ≡ true)
               (same : some (named (toNat value % 2 ^ 32)) ≡ some service)
-              (proof : Serves (futex slot address (n # 64) value time other last)
+              (prof : Serves (futex slot address (n # 64) value time other last)
                 (named (toNat (Bits.slice value 0 32)))).
             wp_same (futex slot address (n # 64) value time other last)
               (ap (λ it. futex slot address it value time other last) (is_word command n is_it))
               (subst (Serves (futex slot address (n # 64) value time other last))
-                (ap named (low_half value) ∙ some-injective _ _ same) proof) in
+                (ap named (low_half value) ∙ some-injective _ _ same) prof) in
         by_cases (eqb (toNat command) 128)
           (λ is_wait.
             finish 128 waiting is_wait

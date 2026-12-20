@@ -28,13 +28,13 @@ from RattleSep.State.Interpretation {𝓁} use state_ignores
 from RattleSep.State.Steps {𝓁} use
     Runs, beside, by_heap, defined_by_heap, ends_with, goes_on, heap_load, heap_step, heap_store,
     reply_by_heap, runs_from_each
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, at_mono, at_split, comm, first, forget, from_view, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use Machine, allocation, bytes_at, freed, in_use
 from RattleTriples.Rule {𝓁} use Claim, Logic
@@ -131,7 +131,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           λ _. emp
   unfolding allocation
   free_stack_rule {c} p size xs =
-      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ choosing _ z itself) (
+      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ chosing _ z itself) (
         from_each {Φ = λ z. bytes_at whole p size xs ∗ described_as stack p size z} λ z.
           weaken
             (by_heap (plain (free_stack p size)) (λ _. freed_as stack p size z)
@@ -153,7 +153,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           λ _. emp
   unfolding allocation
   unmap_pages_rule {c} p size xs aligned =
-      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ choosing _ z itself) (
+      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ chosing _ z itself) (
         from_each {Φ = λ z. bytes_at whole p size xs ∗ described_as pages p size z} λ z.
           weaken
             (by_heap (plain (unmap_pages p size)) (λ _. freed_as pages p size z)
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           λ _. allocation pages base total
   unfolding allocation
   unmap_part_rule {c} base total p size xs same_block part =
-      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ choosing _ z itself) (
+      strengthen (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ chosing _ z itself) (
         from_each {Φ = λ z. bytes_at whole p size xs ∗ described_as pages base total z} λ z.
           weaken
             (by_heap (plain (unmap_pages p size)) (λ _. described_as pages base total z)
@@ -186,7 +186,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                     (at_split _ _ _ ⨾ mono itself (from_view _ (variable_objective _ _ _ _))))
                 ▸ heap_unmap_part c.thread w z.0 (range base.address total) p size xs
                     (same_block ∙ z.1) part)
-            λ _. choosing _ z itself)
+            λ _. chosing _ z itself)
 
   -- A refusal changes nothing. Otherwise the bytes past `size` are uninitialized.
   abbrev pub remapped : Pointer → (size new_size : ℕ) → Bytes → Option Pointer → Assertion
@@ -280,6 +280,6 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         | some address ↦
             runs_from_each c.thread w (λ z. bytes_at whole p size xs ∗ described_as pages p size z)
               Φ (perform D.target c.thread (remap_pages p size new_size) (some address) w)
-              (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ choosing _ z itself)
+              (comm _ _ ⨾ for_each_beside _ _ λ z. comm _ _ ⨾ chosing _ z itself)
               λ z. remaps c.thread p size new_size address xs z w aligned
       ]

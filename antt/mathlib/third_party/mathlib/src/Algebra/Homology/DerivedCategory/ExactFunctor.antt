@@ -150,7 +150,7 @@ pub mod NatTrans where
         associator, comp, of_iso_inv, vertical_composition, whisker_left, whisker_right
     pub from mathlib.CategoryTheory.Shift.Localization.NatTrans.CommShift use lift_nat_trans
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Linear.Basic use Linear
 
   pub mod Functor where
@@ -244,14 +244,14 @@ pub mod CategoryTheory where
         {C₁ : Type ℓ₁} ⦃cC₁ : Coded C₁⦄ ⦃𝒞₁ : Category C₁⦄ ⦃abC₁ : Abelian 𝒞₁⦄
         {derC₁ : HasDerivedCategory {ℓ₁, ℓ₂, ℓ₃} 𝒞₁} {C₂ : Type ℓ₄} ⦃cC₂ : Coded C₂⦄
         ⦃𝒞₂ : Category C₂⦄ ⦃abC₂ : Abelian 𝒞₂⦄ {derC₂ : HasDerivedCategory {ℓ₄, ℓ₅, ℓ₆} 𝒞₂}
-        (F : 𝒞₁ ⥤ 𝒞₂) ⦃addF : Root.Functor.Additive F⦄ ⦃pflF : PreservesFiniteLimits F⦄
+        (F : 𝒞₁ ⥤ 𝒞₂) ⦃addF : Rot.Functor.Additive F⦄ ⦃pflF : PreservesFiniteLimits F⦄
         ⦃pfcF : PreservesFiniteColimits F⦄
         → let instance iderC₁ = derC₁ in
           let instance iderC₂ = derC₂ in
           Localization.Lifting
             (DerivedCategory.Q 𝒞₁ ⦃derC = derC₁⦄)
             (HomologicalComplex.quasi_iso 𝒞₁ (ComplexShape.up ℤ))
-            (Root.Functor.map_homological_complex F (ComplexShape.up ℤ)
+            (Rot.Functor.map_homological_complex F (ComplexShape.up ℤ)
               ⋙ DerivedCategory.Q 𝒞₂ ⦃derC = derC₂⦄)
             (Up.ExactFunctor.Functor.map_derived_category F)
     lifting_map_derived_category {derC₁} {derC₂} F = record {
@@ -445,24 +445,24 @@ pub mod CategoryTheory where
         {C₁ : Type ℓ₁} ⦃cC₁ : Coded C₁⦄ ⦃𝒞₁ : Category C₁⦄ ⦃abC₁ : Abelian 𝒞₁⦄
         ⦃derC₁ : HasDerivedCategory {ℓ₁, ℓ₂, ℓ₃} 𝒞₁⦄ {C₂ : Type ℓ₄} ⦃cC₂ : Coded C₂⦄
         ⦃𝒞₂ : Category C₂⦄ ⦃abC₂ : Abelian 𝒞₂⦄ {derC₂ : HasDerivedCategory {ℓ₄, ℓ₅, ℓ₆} 𝒞₂}
-        (F : 𝒞₁ ⥤ 𝒞₂) ⦃addF : Root.Functor.Additive F⦄ ⦃pflF : PreservesFiniteLimits F⦄
+        (F : 𝒞₁ ⥤ 𝒞₂) ⦃addF : Rot.Functor.Additive F⦄ ⦃pflF : PreservesFiniteLimits F⦄
         ⦃pfcF : PreservesFiniteColimits F⦄
         → let instance iderC₂ = derC₂ in
           NatTrans.CommShift
             (Localization.Lifting-iso
               (DerivedCategory.Q 𝒞₁)
               (HomologicalComplex.quasi_iso 𝒞₁ (ComplexShape.up ℤ))
-              (Root.Functor.map_homological_complex F (ComplexShape.up ℤ)
+              (Rot.Functor.map_homological_complex F (ComplexShape.up ℤ)
                 ⋙ DerivedCategory.Q 𝒞₂ ⦃derC = derC₂⦄)
               (Up.ExactFunctor.Functor.map_derived_category F)).hom
             ℤ
-            ⦃csF₁A = Root.Functor.CommShift.comp
+            ⦃csF₁A = Rot.Functor.CommShift.comp
               (DerivedCategory.Q {ℓ₁, ℓ₂, ℓ₃} 𝒞₁)
               (Up.ExactFunctor.Functor.map_derived_category F)⦄
-            ⦃csF₂A = Root.Functor.CommShift.comp
-              (Root.Functor.map_homological_complex F (ComplexShape.up ℤ))
+            ⦃csF₂A = Rot.Functor.CommShift.comp
+              (Rot.Functor.map_homological_complex F (ComplexShape.up ℤ))
               (DerivedCategory.Q 𝒞₂)
-              ⦃csFA = Root.Functor.comm_shift_map_cochain_complex F⦄⦄
+              ⦃csFA = Rot.Functor.comm_shift_map_cochain_complex F⦄⦄
     comm_shift_lifting_iso_map_derived_category F =
         Up.ExactFunctor.Functor.comm_shift_map_derived_category_factors F
 
@@ -580,7 +580,7 @@ pub mod Functor where
         ⦃𝒞₂ : Category {ℓ₄, ℓ₅} C₂⦄ ⦃abC₂ : Abelian 𝒞₂⦄ {derC₂ : HasDerivedCategory {ℓ₄, ℓ₅, ℓ₆} 𝒞₂}
         (F : 𝒞₁ ⥤ 𝒞₂) ⦃addF : Additive F⦄ ⦃pflF : PreservesFiniteLimits F⦄
         ⦃pfcF : PreservesFiniteColimits F⦄ (R : Type ℓ₇) ⦃cR : Coded R⦄ ⦃rR : Ring R⦄
-        ⦃linRC₁ : Root.Linear R 𝒞₁⦄ ⦃linRC₂ : Root.Linear R 𝒞₂⦄ ⦃linRF : Linear R F⦄
+        ⦃linRC₁ : Rot.Linear R 𝒞₁⦄ ⦃linRC₂ : Rot.Linear R 𝒞₂⦄ ⦃linRF : Linear R F⦄
         → Linear R (map_derived_category ⦃derC₁ = derC₁⦄ ⦃derC₂ = derC₂⦄ F)
     linear_derived_category {derC₁} ⦃𝒞₂⦄ {derC₂} F R =
         let instance iderC₂ = derC₂ in

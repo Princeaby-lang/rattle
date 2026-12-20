@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBol, AtomicUsize, Ordering::SeqCst};
 use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -38,7 +38,7 @@ fn detaching() {
 }
 
 fn parking() {
-    let is_ready = Arc::new(AtomicBool::new(false));
+    let is_ready = Arc::new(AtomicBol::new(false));
     let seen = is_ready.clone();
     let builder = thread::Builder::new().name("sleeper".to_string());
     let handle = builder

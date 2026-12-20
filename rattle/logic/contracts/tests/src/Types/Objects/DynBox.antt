@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `DynBoxInterface.antt`.
+-- The profs of `DynBoxInterface.antt`.
 mod DynBox {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
@@ -29,7 +29,7 @@ from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, a_dropping, args, concrete_of, datum, item, region
 from RattleOwnership.Needs use Dropping, Needs
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -37,7 +37,7 @@ from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Values use type_size
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use fields_points, points_fields
-from RattleSep.Places.Laws {𝓁} use points_room, room_place, room_raw
+from RattleSep.Places.Laws {𝓁} use points_rom, rom_place, rom_raw
 from RattleSep.Statements.Accesses {𝓁} use loading
 from RattleSep.Statements.Effects {𝓁} use known_variant, pointing_to_table
 from RattleSep.Statements.Scalars use as_raw
@@ -46,12 +46,12 @@ from RattleSep.Statements.Symbolic use by_part, by_witness
 from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTriples.Measure use Cost
 from std.List use [], ◌∷◌
@@ -66,7 +66,7 @@ dyn_boxes heap = crate (dyn_box_exports heap) [
 ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap : Needs} (allocator : HasAllocator heap)
-    {box_floor : Needs} {box_cost : Cost} (boxes : Sees (box_exports box_floor box_cost))
+    {box_flor : Needs} {box_cost : Cost} (boxes : Sees (box_exports box_flor box_cost))
     (in_core : Defines 900 box_meaning) (this : Sees (dyn_box_exports heap)) where
   erase_meets : (T : Name) (glue w : Concrete) (needs : Needs)
       → Implements dyn_box_new [ concrete_of T, glue, w ] (row_of (erase_contract T w needs))
@@ -80,7 +80,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap : Needs} (allocator : HasAlloc
           table ← pointing_to_table refl refl
           assigning refl
           returning refl
-          leaving [ "pre" ] refl (choosing _ (z.0, ptr table.0, refl, table.1) itself)
+          leaving [ "pre" ] refl (chosing _ (z.0, ptr table.0, refl, table.1) itself)
 
   call_meets :
       (T : Name) (w : Concrete) (x : Model) (task : Task) (inner needs : task.Ghost → Needs)
@@ -104,14 +104,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap : Needs} (allocator : HasAlloc
               invoking_table _ _ 3 refl z.3 (by_witness code.found) code.declared (g.1, z.0)
                 ⦃calm = offers_enter (inner g.1) t (calls_it.offers t offers)⦄ [ "closure", "pre" ]
                 "post" refl lasts (calls_it.offers t offers) calls_it.fold itself
-          have [ "post" ] [ "room", "post" ] itself
-          is_room ← learn [ "room" ] (room_place _ _)
-          sizing_hidden {w = w} {c = concrete_of T} refl z.3 part is_room.has_layout refl
+          have [ "post" ] [ "rom", "post" ] itself
+          is_rom ← learn [ "rom" ] (rom_place _ _)
+          sizing_hidden {w = w} {c = concrete_of T} refl z.3 part is_rom.has_layout refl
           retyping 2 refl as_raw
           _ ←
               invoking _ _ allocator.free (z.0, type_size (concrete_of T))
-                ⦃calm = offers_enter heap t (frees.offers t offers)⦄ [ "room", "block" ] "_" refl
-                ⊑_static (frees.offers t offers) frees.fold (mono (room_raw _ _) itself)
+                ⦃calm = offers_enter heap t (frees.offers t offers)⦄ [ "rom", "block" ] "_" refl
+                ⊑_static (frees.offers t offers) frees.fold (mono (rom_raw _ _) itself)
           returning refl
           leaving [ "post" ] refl itself
 
@@ -148,19 +148,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {heap : Needs} (allocator : HasAlloc
                 ⦃calm = offers_enter (e.dropping.needs e.model) t (e.calls_glue.offers t offers)⦄
                 [ "hidden" ] "dropped" refl (⊑_trans lasts e.lasts) (e.calls_glue.offers t offers)
                 e.calls_glue.fold (on_left _)
-          have [ "dropped" ] [ "room", "ends" ] itself
-          is_room ← learn [ "room" ] (room_place _ _)
+          have [ "dropped" ] [ "rom", "ends" ] itself
+          is_rom ← learn [ "rom" ] (rom_place _ _)
           sizing_hidden {w = e.witness} {c = concrete_of e.type} refl z.3 e.has_type
-              is_room.has_layout refl
+              is_rom.has_layout refl
           retyping 1 refl as_raw
           _ ←
               invoking _ _ allocator.free (z.0, type_size (concrete_of e.type))
-                ⦃calm = offers_enter heap t (frees.offers t offers)⦄ [ "room", "block" ] "_" refl
-                ⊑_static (frees.offers t offers) frees.fold (mono (room_raw _ _) itself)
+                ⦃calm = offers_enter heap t (frees.offers t offers)⦄ [ "rom", "block" ] "_" refl
+                ⊑_static (frees.offers t offers) frees.fold (mono (rom_raw _ _) itself)
           returning refl
           have [ "address", "table", "rest" ] [ "place" ]
               (fields_points _ _ fields (ptr z.0, (z.1, tt)))
-          leaving [ "place", "ends" ] refl (mono (points_room _ _ _) (revealing _ _ e.reveals))
+          leaving [ "place", "ends" ] refl (mono (points_rom _ _ _) (revealing _ _ e.reveals))
 
   pub dyn_boxes_proved : Proved (dyn_boxes heap)
   dyn_boxes_proved _ _ (erase_declared T glue w needs) = erase_meets T glue w needs

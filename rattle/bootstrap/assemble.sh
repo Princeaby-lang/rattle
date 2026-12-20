@@ -75,7 +75,7 @@ awk -v batch="$BATCH" -v bytes="${BATCH_BYTES:-300000}" '
     }
     return batches(low, made)
   }
-  function slot(size, align,   room) { room = int((size + align + 14) / 16) * 16; return room < 16 ? 16 : room }
+  function slot(size, align,   rom) { rom = int((size + align + 14) / 16) * 16; return rom < 16 ? 16 : rom }
   { section = $1 == "stub" ? "code" : $1; line[section, ++lines[section]] = $0; size[section] += slot($3, $4); pointers += 24 * $5 }
   END {
     rodata = 4096 + pages(pointers); text = rodata + pages(size["constant"]); data = text + pages(size["code"])
@@ -101,7 +101,7 @@ grep -qx 'pub mod Target' src/Lib.antt || echo 'pub mod Target' >> src/Lib.antt
 # The theorem, for the modules that the pieces are computed from, in the same cache.
 cp "$here/Compiled.antt" src
 echo 'pub mod Compiled' >> src/Lib.antt
-"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB src/Compiled.antt > proof.log 2>&1 || { cat proof.log >&2; exit 1; }
+"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB src/Compiled.antt > prof.log 2>&1 || { cat prof.log >&2; exit 1; }
 
 # The executable. The backend's theorem is about these pieces, in order, if each has a value.
 piece() {

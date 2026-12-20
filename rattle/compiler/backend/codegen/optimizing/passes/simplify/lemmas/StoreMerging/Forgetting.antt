@@ -18,14 +18,14 @@ from Rattle.simplify.specs.Bounds.Marks use row_at, with_row
 from Rattle.simplify.specs.Checks.Forgetting use
     AllHold, Among, Dropping, EndHolds, IsCovered, IsSpan, Onward, RowHolds, RowsHold, before_row,
     bytes_of, fate
-from Rattle.simplify.specs.Kept use Good, Kept
+from Rattle.simplify.specs.Kept use God, Kept
 from Rattle.simplify.specs.Lemmas.Checking.DeadFates use Frame-row
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of
 from Rattle.simplify.specs.Lemmas.Checking.SweptShape use Shaped-row
 from Rattle.simplify.specs.Lemmas.Editing.Seg use seg, seg-cons
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreCover use high_bit, ones_bit
 from Rattle.simplify.specs.Lemmas.StoreMerging.StoreDrop use any_roles
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use Sized-row
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use Sized-row
 from Rattle.simplify.specs.Lemmas.Walking.Blocks.Lines use run_fits
 from Rattle.simplify.types use cleanup-forgotten-Span as Span, cleanup-forgotten-Tables as Tables
 from Rattle.simplify_theory.specs.Forgotten use
@@ -36,22 +36,22 @@ from Rattle.simplify_theory.specs.Lemmas.Sweeping use Frame-same, Frame-then, li
 from RattleIntegers.Integer use magnitude, negsuc, pos, ℤ
 from RattleLanguage.Bits use bit_at
 from RattleLemmas.Integers use ltb_by_signs
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Numbers use two-pow-sub-one-lt
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Numbers use two-pow-sub-one-lt
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
 from RattleLemmas.Widths use FitsSigned, of_ℤ, to_ℤ, w32
 from native.Bits use two-pow-lt-two-pow, two-pow-lt-two-pow as pow-lt
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_or, get_or-set_same, length
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-by_test : {A : Type 0} (b : Bool) → (b ≡ true → A) → (b ≡ false → A) → A
+by_test : {A : Type 0} (b : Bol) → (b ≡ true → A) → (b ≡ false → A) → A
 by_test true on off = on refl
 by_test false on off = off refl
 
@@ -78,7 +78,7 @@ without : (a b j : ℕ)
     → j < 64
     → bit_at (bit_and a (2 ^ 64 - 1 - b)) j ≡ (bit_at a j && not (bit_at b j))
 without a b j small low =
-    bit_and_lem a (2 ^ 64 - 1 - b) j ∙ ap (λ (x : Bool). bit_at a j && x) (bit_not 64 b j small low)
+    bit_and_lem a (2 ^ 64 - 1 - b) j ∙ ap (λ (x : Bol). bit_at a j && x) (bit_not 64 b j small low)
 
 pub among : (few all : ℕ) → all < 2 ^ 64 → bit_and few (2 ^ 64 - 1 - all) ≡ 0 → Among few all
 among few all small none j low on =
@@ -277,10 +277,10 @@ next_row f t start b row earlier this k low high = elim (ℕ_discrete k row) [
   | no other ↦ earlier k low omega
 ]
 
-pub Dropping-first : (f : Func) (t : Tables) → Good f → Dropping f f t 0
-Dropping-first f t good = record {
+pub Dropping-first : (f : Func) (t : Tables) → God f → Dropping f f t 0
+Dropping-first f t god = record {
   frame = Frame-same f;
-  good = good;
+  god = god;
   count = refl;
   done = λ row never. absurd omega;
   rest = λ row _. refl;
@@ -292,7 +292,7 @@ pub Dropping-keeps : (f g : Func) (t : Tables) (row : ℕ)
     → Dropping f g t (row + 1)
 Dropping-keeps f g t row so_far stays = record {
   frame = so_far.frame;
-  good = so_far.good;
+  god = so_far.god;
   count = so_far.count;
   done = λ k below. elim (ℕ_discrete k row) [
     | yes same ↦
@@ -309,14 +309,14 @@ pub Dropping-drops : (f g : Func) (t : Tables) (row : ℕ)
     → get_or t.gone row false ≡ true
     → Dropping f (with_row g row Inst.Nop) t (row + 1)
 Dropping-drops f g t row so_far near goes =
-    let good = so_far.good in
+    let god = so_far.god in
     let inside : row < g.ninsts = omega so_far.count in
-    let long : row < length g.insts = omega (good.0.ninsts, good.0.insts) in
+    let long : row < length g.insts = omega (god.0.ninsts, god.0.insts) in
     let step = Frame-row g row Inst.Nop in
     record {
       frame = Frame-then so_far.frame step;
-      good = (Sized-row g row Inst.Nop good.0,
-          Shaped-row any_roles g row Inst.Nop good inside (tt, tt, tt) tt);
+      god = (Sized-row g row Inst.Nop god.0,
+          Shaped-row any_roles g row Inst.Nop god inside (tt, tt, tt) tt);
       count = so_far.count;
       done = λ k below. elim (ℕ_discrete k row) [
         | yes same ↦ rw (same, goes, get_or-set_same g.insts row Inst.Nop Inst.Nop long) refl
@@ -329,7 +329,7 @@ Dropping-drops f g t row so_far near goes =
     }
 
 -- ---- the whole function
-mod _ (f g : Func) (t : Tables) (start : ℕ) (good : Good f) (all : AllHold f t start f.nblocks)
+mod _ (f g : Func) (t : Tables) (start : ℕ) (god : God f) (all : AllHold f t start f.nblocks)
     (dropped : Dropping f g t f.ninsts) where
   steps : (b first row n : ℕ)
       → first ≤ row
@@ -342,7 +342,7 @@ mod _ (f g : Func) (t : Tables) (start : ℕ) (good : Good f) (all : AllHold f t
           (bytes_of start (before_row f t start b first (row + n)))
   steps b first row zero low fits each = let e : row + zero ≡ row = omega in rw e done
   steps b first row (suc n) low fits each =
-      let long : row < length f.insts = omega (good.0.ninsts, good.0.insts) in
+      let long : row < length f.insts = omega (god.0.ninsts, god.0.insts) in
       let later : ltb first (row + 1) ≡ true = grind_qf only low in
       let back : row + 1 - 1 ≡ row = omega in
       let sum : row + suc n ≡ row + 1 + n = omega in
@@ -365,18 +365,18 @@ mod _ (f g : Func) (t : Tables) (start : ℕ) (good : Good f) (all : AllHold f t
     area = dropped.frame.area;
     entry = λ b. bytes_of start (get_or t.entry b 0);
     blocks = λ l c at.
-        let (near, is_c) = code_of_lem f good.1.whole l c at in
+        let (near, is_c) = code_of_lem f god.1.whole l c at in
         let insts = (block_row f l).insts in
         let (rows, ends) = all l near in
         let first : ltb insts.first insts.first ≡ false = grind_qf in
         let lines =
-          steps l insts.first insts.first insts.len omega (run_fits f any_roles good l near) rows in
+          steps l insts.first insts.first insts.len omega (run_fits f any_roles god l near) rows in
         ((seg g insts.first insts.len, end_of f (block_row f l).term),
-          has_block g (Known-of g dropped.good) l (rw dropped.frame.nblocks near)
+          has_block g (Known-of g dropped.god) l (rw dropped.frame.nblocks near)
             ∙ rw (dropped.frame.blocks, same_end (block_row f l).term) refl,
           rw is_c (_, rw first at lines, ends, refl));
   }
 
   pub forgetting_keeps : Kept f g × SameEdges f g
-  forgetting_keeps = (record { good = dropped.good; keeps = Forgotten-step _ _ forgotten },
+  forgetting_keeps = (record { god = dropped.god; keeps = Forgotten-step _ _ forgotten },
       Same-of f g dropped.frame.nblocks dropped.frame.blocks dropped.frame.cases)

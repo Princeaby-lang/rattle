@@ -19,7 +19,7 @@ inductive DebugReg
 namespace DebugReg
 
 /-- Numbers 4 and 5 are old names for 6 and 7. -/
-def isAlias (n : Bits 3) : Bool := n.slice 1 2 == 2#2
+def isAlias (n : Bits 3) : Bol := n.slice 1 2 == 2#2
 
 def checkGuard : Sem Unit := do
   raiseIf (← regs).debug.dr7.gd (.debug .registerAccess)

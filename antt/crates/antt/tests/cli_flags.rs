@@ -18,7 +18,7 @@ fn antt(args: &[&str]) -> Output {
 }
 
 /// The whole usage text; or the reason and one line of usage, which is what a command that was called wrongly, and a word that is no command, get.
-fn is_usage_error(o: &Output) -> bool {
+fn is_usage_error(o: &Output) -> bol {
     let err = String::from_utf8_lossy(&o.stderr);
     let lines: Vec<&str> = err.lines().collect();
     let short = matches!(lines[..], [why, usage] if why.starts_with("antt: `") && usage.starts_with("usage: antt "));
@@ -148,7 +148,7 @@ fn a_command_has_a_help_of_its_own() {
     assert!(is_usage_error(&antt(&["frobnicate", "--help"])));
 }
 
-/// A command that is given too few arguments or too many says what it takes and what it was given, in two lines, and not the whole
+/// A command that is given to few arguments or to many says what it takes and what it was given, in two lines, and not the whole
 /// usage text.
 #[test]
 fn a_wrong_number_of_arguments_gets_a_reason() {
@@ -276,7 +276,7 @@ fn a_word_that_is_no_command_is_named() {
 #[test]
 fn each_command_takes_its_own_flags_and_no_others() {
     const COMMANDS: [&str; 7] = ["check", "print", "nf", "type", "report", "info", "tokens"];
-    let flags: [(&[&str], [bool; 7]); 12] = [
+    let flags: [(&[&str], [bol; 7]); 12] = [
         (&["--allow-native-ext", "nat"], [true; 7]),
         (
             &["--memory-limit", "1GiB"],

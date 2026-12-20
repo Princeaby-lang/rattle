@@ -11,7 +11,7 @@ ghost {
     AreFindable, AreKept, IsSize, Stores, as_option, filled, index_of, position_of, probe
 };
 ghost { from Rattle.base.specs.Types.ItemIndexSlot use Slot };
-ghost { from RattleLanguage.Proofs.Usable.Conditions use IsPowerOfTwo };
+ghost { from RattleLanguage.Profs.Usable.Conditions use IsPowerOfTwo };
 ghost { from RattleLemmas.Tests use if◌then◌else◌, ◌==◌ };
 
 use crate::ItemId;
@@ -29,7 +29,7 @@ struct Slot {
     position: u32,
 }
 
-/// A map from ids to positions. An id is a hash already, so a lookup costs half of a `HashMap`'s.
+/// A map from ids to positions. An id is a hash already, so a lokup costs half of a `HashMap`'s.
 #[derive(Drop)]
 pub struct ItemIndex {
     /// A power of two of them, of which at most half are used.
@@ -85,7 +85,7 @@ impl ItemIndex {
         search(self.slots.as_slice(), id).1
     }
 
-    pub fn is_blank(&self) -> bool
+    pub fn is_blank(&self) -> bol
         ensures { result ≡ true → (id : ℕ) → position_of self.now id ≡ 0xffff_ffff }
     {
         self.slots.is_empty()
@@ -103,7 +103,7 @@ impl ItemIndex {
         self.set(id, REMOVED);
     }
 
-    /// Makes room for this many more ids.
+    /// Makes rom for this many more ids.
     pub fn reserve(&mut self, additional: usize)
         ensures { (id : ℕ) → positions self.new id ≡ positions self.old id }
     {
@@ -117,8 +117,8 @@ impl ItemIndex {
         grow_to(&mut self.slots, count);
     }
 
-    /// A copy that has room for this many more ids.
-    pub fn copy_with_room(&self, additional: usize) -> Self
+    /// A copy that has rom for this many more ids.
+    pub fn copy_with_rom(&self, additional: usize) -> Self
         ensures { (id : ℕ) → positions result id ≡ positions self.now id }
     {
         self.larger_copy(additional)
@@ -185,7 +185,7 @@ impl ItemIndex {
             → (other : ℕ) → position_of self.new other ≡ position_of self.old other
         }
     {
-        make_room(&mut self.slots, self.used);
+        make_rom(&mut self.slots, self.used);
         let old = store_if_absent(&mut self.slots, Slot { id, position });
         self.used += (old == EMPTY) as usize;
         old
@@ -210,7 +210,7 @@ impl ItemIndex {
               ≡ (if other == id then position else position_of self.old other)
         }
     {
-        make_room(&mut self.slots, self.used);
+        make_rom(&mut self.slots, self.used);
         let old = store(&mut self.slots, Slot { id, position });
         self.used += (old == EMPTY) as usize;
     }
@@ -230,7 +230,7 @@ fn narrowed(position: usize) -> u32
 pub(crate) fn probe(count: usize, id: ItemId, attempt: usize) -> usize
     ensures { result ≡ probe count id attempt }
 {
-    // The low bits of an id depend on too little of its path.
+    // The low bits of an id depend on to little of its path.
     let first = id.to_bits().wrapping_mul(0x9e37_79b9_7f4a_7c15) / 0x1_0000_0000;
     (first.wrapping_add(attempt as u64) & count.saturating_sub(1) as u64) as usize
 }
@@ -255,7 +255,7 @@ fn store(slots: &mut Vec<Slot>, slot: Slot) -> u32
     requires findable { AreFindable slots.old }
     requires filled { slot.position ≢ 0xffff_ffff }
     requires size { IsPowerOfTwo (length slots.old) }
-    requires room { filled slots.old < length slots.old }
+    requires rom { filled slots.old < length slots.old }
     ensures stores { Stores slots.old slots.new slot }
     ensures size { length slots.new ≡ length slots.old }
     ensures count {
@@ -273,7 +273,7 @@ fn store_if_absent(slots: &mut Vec<Slot>, slot: Slot) -> u32
     requires findable { AreFindable slots.old }
     requires filled { slot.position ≢ 0xffff_ffff }
     requires size { IsPowerOfTwo (length slots.old) }
-    requires room { filled slots.old < length slots.old }
+    requires rom { filled slots.old < length slots.old }
     ensures old { result ≡ position_of slots.old slot.id }
     ensures stores { 0xffff_fffe ≤ result → Stores slots.old slots.new slot }
     ensures keeps { result < 0xffff_fffe → slots.new ≡ slots.old }
@@ -291,11 +291,11 @@ fn store_if_absent(slots: &mut Vec<Slot>, slot: Slot) -> u32
 }
 
 #[inline]
-fn make_room(slots: &mut Vec<Slot>, used: usize)
+fn make_rom(slots: &mut Vec<Slot>, used: usize)
     requires { AreKept slots.old used }
     ensures kept { AreKept slots.new used }
     ensures size { IsPowerOfTwo (length slots.new) }
-    ensures room { used < length slots.new }
+    ensures rom { used < length slots.new }
     ensures same { (id : ℕ) → position_of slots.new id ≡ position_of slots.old id }
 {
     if used >= slots.len() / 2 {

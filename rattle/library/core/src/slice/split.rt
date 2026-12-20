@@ -11,19 +11,19 @@ use crate::iter::FusedIterator;
 use crate::marker::Model;
 
 impl<'a, T> RefSlice<'a, T> {
-    pub fn split<P: FnMut(&T) -> bool>(self, is_separator: P) -> Split<'a, T, P>
+    pub fn split<P: FnMut(&T) -> bol>(self, is_separator: P) -> Split<'a, T, P>
         ensures { result ≡ record { rest = Some self; function = is_separator } }
     {
         Split { rest: Some(self), is_separator }
     }
 
-    pub fn rsplit<P: FnMut(&T) -> bool + Unconditional>(self, is_separator: P) -> RSplit<'a, T, P>
+    pub fn rsplit<P: FnMut(&T) -> bol + Unconditional>(self, is_separator: P) -> RSplit<'a, T, P>
         ensures { result ≡ record { rest = Some self; function = is_separator } }
     {
         self.split(is_separator).rev()
     }
 
-    pub fn splitn<P: FnMut(&T) -> bool>(self, count: usize, is_separator: P) -> SplitN<'a, T, P>
+    pub fn splitn<P: FnMut(&T) -> bol>(self, count: usize, is_separator: P) -> SplitN<'a, T, P>
         ensures {
             result ≡ record {
                 parts = record { rest = Some self; function = is_separator };
@@ -35,7 +35,7 @@ impl<'a, T> RefSlice<'a, T> {
         SplitN { parts: self.split(is_separator), count, is_backward: false }
     }
 
-    pub fn rsplitn<P: FnMut(&T) -> bool>(self, count: usize, is_separator: P) -> RSplitN<'a, T, P>
+    pub fn rsplitn<P: FnMut(&T) -> bol>(self, count: usize, is_separator: P) -> RSplitN<'a, T, P>
         ensures {
             result ≡ record {
                 parts = record { rest = Some self; function = is_separator };
@@ -47,13 +47,13 @@ impl<'a, T> RefSlice<'a, T> {
         SplitN { parts: self.split(is_separator), count, is_backward: true }
     }
 
-    pub fn split_inclusive<P: FnMut(&T) -> bool>(self, is_last: P) -> SplitInclusive<'a, T, P>
+    pub fn split_inclusive<P: FnMut(&T) -> bol>(self, is_last: P) -> SplitInclusive<'a, T, P>
         ensures { result ≡ record { rest = Some self; function = is_last } }
     {
         SplitInclusive { rest: Some(self), is_last }
     }
 
-    pub fn chunk_by<P: FnMut(&T, &T) -> bool>(self, are_together: P) -> ChunkBy<'a, T, P>
+    pub fn chunk_by<P: FnMut(&T, &T) -> bol>(self, are_together: P) -> ChunkBy<'a, T, P>
         ensures { result ≡ record { rest = Some self; function = are_together } }
     {
         ChunkBy { rest: Some(self), are_together }
@@ -85,7 +85,7 @@ unsafe impl<#[may_dangle] 'a, level m, #[may_dangle] T, #[may_dangle] P: Drop<m>
 
 pub type RSplit<'a, T, P> = Rev<Split<'a, T, P>>;
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for Split<'a, T, P> {
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> Iterator for Split<'a, T, P> {
     type Item = &'a [T];
 
     ghost next_gives = {
@@ -104,9 +104,9 @@ impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for Split<'a, T, P> {
     }
 }
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> FusedIterator for Split<'a, T, P> {}
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> FusedIterator for Split<'a, T, P> {}
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> DoubleEndedIterator for Split<'a, T, P> {
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> DoubleEndedIterator for Split<'a, T, P> {
     ghost next_back_gives = {
         specs.splitting.Separates specs.splitting.shared false (specs.splitting.last_match P-FnMut.post)
     };
@@ -127,7 +127,7 @@ impl<'a, T, P: FnMut(&T) -> bool + Unconditional> DoubleEndedIterator for Split<
 pub struct SplitN<'a, T, P> {
     parts: Split<'a, T, P>,
     count: usize,
-    is_backward: bool,
+    is_backward: bol,
 }
 
 impl<'a, T, P> Model for SplitN<'a, T, P> {
@@ -151,7 +151,7 @@ unsafe impl<#[may_dangle] 'a, level m, #[may_dangle] T, #[may_dangle] P: Drop<m>
 
 pub type RSplitN<'a, T, P> = SplitN<'a, T, P>;
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for SplitN<'a, T, P> {
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> Iterator for SplitN<'a, T, P> {
     type Item = &'a [T];
 
     ghost next_gives = {
@@ -177,7 +177,7 @@ impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for SplitN<'a, T, P> 
     }
 }
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> FusedIterator for SplitN<'a, T, P> {}
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> FusedIterator for SplitN<'a, T, P> {}
 
 /// Each run keeps the separator that ends it.
 pub struct SplitInclusive<'a, T, P> {
@@ -202,7 +202,7 @@ unsafe impl<#[may_dangle] 'a, level m, #[may_dangle] T, #[may_dangle] P: Drop<m>
     fn drop(&mut self);
 }
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for SplitInclusive<'a, T, P> {
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> Iterator for SplitInclusive<'a, T, P> {
     type Item = &'a [T];
 
     ghost next_gives = {
@@ -223,9 +223,9 @@ impl<'a, T, P: FnMut(&T) -> bool + Unconditional> Iterator for SplitInclusive<'a
     }
 }
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> FusedIterator for SplitInclusive<'a, T, P> {}
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> FusedIterator for SplitInclusive<'a, T, P> {}
 
-impl<'a, T, P: FnMut(&T) -> bool + Unconditional> DoubleEndedIterator for SplitInclusive<'a, T, P> {
+impl<'a, T, P: FnMut(&T) -> bol + Unconditional> DoubleEndedIterator for SplitInclusive<'a, T, P> {
     ghost next_back_gives = {
         specs.splitting.Groups specs.splitting.shared false (specs.splitting.last_match_before_end P-FnMut.post)
     };
@@ -267,7 +267,7 @@ unsafe impl<#[may_dangle] 'a, level m, #[may_dangle] T, #[may_dangle] P: Drop<m>
     fn drop(&mut self);
 }
 
-impl<'a, T, P: FnMut(&T, &T) -> bool + Unconditional> Iterator for ChunkBy<'a, T, P> {
+impl<'a, T, P: FnMut(&T, &T) -> bol + Unconditional> Iterator for ChunkBy<'a, T, P> {
     type Item = &'a [T];
 
     ghost next_gives = {
@@ -299,9 +299,9 @@ impl<'a, T, P: FnMut(&T, &T) -> bool + Unconditional> Iterator for ChunkBy<'a, T
     }
 }
 
-impl<'a, T, P: FnMut(&T, &T) -> bool + Unconditional> FusedIterator for ChunkBy<'a, T, P> {}
+impl<'a, T, P: FnMut(&T, &T) -> bol + Unconditional> FusedIterator for ChunkBy<'a, T, P> {}
 
-impl<'a, T, P: FnMut(&T, &T) -> bool + Unconditional> DoubleEndedIterator for ChunkBy<'a, T, P> {
+impl<'a, T, P: FnMut(&T, &T) -> bol + Unconditional> DoubleEndedIterator for ChunkBy<'a, T, P> {
     ghost next_back_gives = {
         specs.splitting.Groups specs.splitting.shared false (specs.splitting.last_break P-FnMut.post)
     };

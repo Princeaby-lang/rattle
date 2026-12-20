@@ -57,20 +57,20 @@ from RattleDenotation.Denotation use Flow, finish_with, normally, or_fault
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, offset_by
 from RattleDenotation.Operations use Call, Op
-from RattleFunction.Proofs.Frame use Grows, grows_reflexive
+from RattleFunction.Profs.Frame use Grows, grows_reflexive
 from RattleIntegers.Integer use pos
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Operand, Place, Ty, assign, u32
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, pure-bind
 from RattleTrees.Tree use Tree, ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -81,7 +81,7 @@ mod _ (it : Run) where
   pub record FindsPlace (made : Made) (scope : Scope) (place : Place) (from to : Code it)
       (bound : ℕ) (aim : State → Option Word) : Type 1 where
     pub is_within : IsWithin it made scope
-    pub has_room : made.objects ≤ length it.program.objects
+    pub has_rom : made.objects ≤ length it.program.objects
     pub is_laid_out : (known : Known) (now : MirState)
         → IsSettled it scope known now
         → ¬ (Overflows it.context known.locals place)
@@ -330,7 +330,7 @@ mod _ (it : Run) where
           evaluates_by_finding made _ (λ (loaded : Loaded). loaded.value)
             (λ known. IsLoaded (reader_of it) (WasRead it) known place)
             (λ _ loaded. Aims it aim loaded.found.0) _ (stays_in_block (size_of it target))
-            (finds.is_within.depth, finds.has_room)
+            (finds.is_within.depth, finds.has_rom)
             (λ known now _ settled. finds_as (bind_assoc _ _ _) (
               Accesses.finds_loaded place (Located finds) (WasRead it) (aborts finds) (reads finds)
                 known now _ settled))
@@ -390,7 +390,7 @@ mod _ (it : Run) where
           evaluates_by_finding made _ (λ (tag : Tag). int u32 (pos tag.variant))
             (λ known. IsTag (reader_of it) (WasRead it) known place)
             (λ _ tag. Aims it aim tag.found.0) anywhere (λ _ _ _ _ _ _. tt)
-            (finds.is_within.depth, finds.has_room)
+            (finds.is_within.depth, finds.has_rom)
             (λ known now _ settled. finds_as (bind_assoc _ _ _) (
               Accesses.finds_tag place (Located finds) (WasRead it) (aborts finds) (reads finds)
                 known now _ settled))
@@ -436,7 +436,7 @@ mod _ (it : Run) where
       address_rule gives =
           evaluates_by_finding made _ (λ (found : Found). ptr found.0)
             (λ known found _. Locates it.context known.locals place found) (Located finds) anywhere
-            (λ _ _ _ _ _ _. tt) (finds.is_within.depth, finds.has_room)
+            (λ _ _ _ _ _ _. tt) (finds.is_within.depth, finds.has_rom)
             (λ known now _ settled. finds_as (bind_assoc _ _ _) (
               finds_address place (Located finds) known now _ (λ _. aborts finds)
                 (finds_place finds) settled))
@@ -453,9 +453,9 @@ mod _ (it : Run) where
   within_fewer _ among within = record {
     depth = within.depth;
     storages = within.storages;
-    roots = within.roots;
+    rots = within.rots;
     variables = within.variables;
-    rooms = within.rooms;
+    roms = within.roms;
     loans = λ loan place listed. within.loans loan place (among loan listed);
     pins = within.pins;
   }
@@ -496,9 +496,9 @@ mod _ (it : Run) where
             (run_reserved (reader_of it) (Syntax.store place source) known.locals >>= rest)
             start from
             (Shows (reader_of it) known start)
-    stores_known targets place source (within, further) has_room (among, hidden) is_laid_out points
+    stores_known targets place source (within, further) has_rom (among, hidden) is_laid_out points
           onward known start puts =
-        Accesses.at_storing targets place source left (omega only (within.depth, has_room))
+        Accesses.at_storing targets place source left (omega only (within.depth, has_rom))
           (λ _ other now _ settled overflows _. absurd (is_laid_out other now settled overflows))
           points onward known start
           λ now found size align next settled is_stored rest.
@@ -507,7 +507,7 @@ mod _ (it : Run) where
             let fewer = with_loans known left in
             knowing _ (λ _ _ shows. (shows, tt))
               (finds_by_moving it scope _ within settled (λ _ _ shows _. shows) own.prepares points
-                scope (λ _ _ _. Unit) (within.depth, has_room) (λ _ _ _ _ _ _ _ _. tt) settled
+                scope (λ _ _ _. Unit) (within.depth, has_rom) (λ _ _ _ _ _ _ _ _. tt) settled
                 (λ _ _ _. tt)
                 λ _ later is_later still (_, same).
                   let stays : Grows (setting it.call) now.memory later.memory
@@ -543,8 +543,8 @@ mod _ (it : Run) where
             (λ _. left)
             (run_reserved (reader_of it) (Syntax.store place source))
             from to
-    store_rule {targets} place source within has_room fewer is_laid_out puts = record {
+    store_rule {targets} place source within has_rom fewer is_laid_out puts = record {
       runs = λ points rest known now.
-          stores_known targets place source within has_room fewer is_laid_out points rest known now
+          stores_known targets place source within has_rom fewer is_laid_out points rest known now
             (puts known);
     }

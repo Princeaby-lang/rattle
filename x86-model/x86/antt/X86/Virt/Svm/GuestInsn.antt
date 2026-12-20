@@ -5,10 +5,10 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Config.Choice.Choice.{
-  exitSetsRf, iretHostNmisFree, misalignedBusLock, pauseCountLoose, svmEffectsFree,
+  exitSetsRf, iretHostNmisFree, misalignedBusLock, pauseCountLose, svmEffectsFree,
 }
 use X86.Init.{
-  Bool, Nat, [], addBits, addNat, eqBits, eqNat, false, mulNat, none, some, subNat, true, !◌,
+  Bol, Nat, [], addBits, addNat, eqBits, eqNat, false, mulNat, none, some, subNat, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌<<<◌, ◌==◌, ◌>>>◌, ◌||◌,
 }
 use X86.Insn.Instr
@@ -22,12 +22,12 @@ use X86.Machine.Prog.Prog.{ask, exit, ret}
 use X86.Machine.Request.{Req}
 use X86.Sem.BusLock.{crossesLine}
 use X86.Sem.Fault.{stuckUnless}
-use X86.Sem.PageRoot.{hostAddress}
+use X86.Sem.PageRot.{hostAddress}
 use X86.Sem.Physical
 use X86.Sem.Progress.{persistResumeFlag}
 use X86.Sem.Registers.{gpr, setGpr}
 use X86.Sem.Sem.{
-  Sem, anyBoolIf, anyUpTo, beforeFault, cpu, detach, lift, maybe, modifyRegs, onFault, persist,
+  Sem, anyBolIf, anyUpTo, beforeFault, cpu, detach, lift, maybe, modifyRegs, onFault, persist,
   pure, raise, regs, showsIf, usually, when, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Interrupt.{ErrorCode-zero, Exception, Exception-vector, Interrupt, SoftwareKind}
@@ -40,7 +40,7 @@ use X86.State.Vmcb
 use X86.State.Vmcb.{
   avicEnable, busLocks, tscOffset, vGif, vGifEnable, vIntrMasking, vNmiEnable, vNmiMask,
 }
-use X86.Std.Bool
+use X86.Std.Bol
 use X86.Std.List
 use X86.Syntax.General.{CacheInstr, Exchange, Move}
 use X86.Syntax.General.FarInstr.{bound, int, iret}
@@ -65,24 +65,24 @@ use X86.Virt.Svm.Msr.{SvmGuest-msrs, Virt-scaledBy, Virt-svmMsrs, Virt-tscRatio,
 use X86.Virt.Svm.Swap.{SvmGuest-change, SvmGuest-setControls, SvmGuest-setGuest, Vmcb-restore}
 use X86.Virt.VirtualApic
 
-unfoldable pub Req-locksBus : Req → Prog Bool
+unfoldable pub Req-locksBus : Req → Prog Bol
 Req-locksBus (Req.rmw RmwKind.lock loc _) =
     if crossesLine (List.headD loc 0) (List.length loc) then ret true
     else if Physical.aligned (List.headD loc 0) (List.length loc) then ret false
     else Prog.shows misalignedBusLock
 Req-locksBus _ = ret false
 
--- Count bus locks down from `left`, and do `spent` in place of one too many. A fault after a
+-- Count bus locks down from `left`, and do `spent` in place of one to many. A fault after a
 -- lock is not modelled.
 unfoldable pub Prog-countLocks :
-    {α : Type 0} (spent : Prog (α × Nat)) (left : Nat) (locked : Bool) → Prog α → Prog (α × Nat)
+    {α : Type 0} (spent : Prog (α × Nat)) (left : Nat) (locked : Bol) → Prog α → Prog (α × Nat)
 Prog-countLocks spent left locked (ret a) = ret (a, left)
 Prog-countLocks spent left locked (exit x) =
     exit (if locked then Exit.stuck Unmodelled.system else x)
 Prog-countLocks spent left locked (ask q k) = Prog.bind (Req-locksBus q) λ locks.
     if locks && left == 0
     then spent
-    else ask q λ a. Prog-countLocks spent (left - Bool.toNat locks) (locked || locks) (k a)
+    else ask q λ a. Prog-countLocks spent (left - Bol.toNat locks) (locked || locks) (k a)
 
 unfoldable pub SvmGuest-limitingLocks : (g : SvmGuest) (m : Sem Unit) → Sem Unit
 SvmGuest-limitingLocks g m = do
@@ -102,10 +102,10 @@ SvmGuest-limitingLocks g m = do
 -- zero.
 unfoldable pub SvmGuest-countPause : (g : SvmGuest) → Sem Unit
 SvmGuest-countPause g = do
-  slow ← anyBoolIf (Vmcb.pauseThreshold g.vmcb != 0)
-  restarts ← showsIf pauseCountLoose (g.pauses != Vmcb.pauseCount g.vmcb)
+  slow ← anyBolIf (Vmcb.pauseThreshold g.vmcb != 0)
+  restarts ← showsIf pauseCountLose (g.pauses != Vmcb.pauseCount g.vmcb)
   let left = if slow || restarts then Vmcb.pauseCount g.vmcb else g.pauses
-  early ← showsIf pauseCountLoose (left == 1)
+  early ← showsIf pauseCountLose (left == 1)
   spared ← showsIf svmEffectsFree (left == 0 && slow)
   when ((left == 0 && ! spared) || early) (SvmGuest-exitWith SvmExit.pause none none)
   SvmGuest-setGuest (record g { pauses = if slow then left else left - 1 })
@@ -128,7 +128,7 @@ SvmGuest-exitOnFault g like first code m = onFault m λ e. do
 unfoldable pub SvmGuest-saveResumeFlag : Sem Unit
 SvmGuest-saveResumeFlag = whenShown exitSetsRf persistResumeFlag
 
-unfoldable pub SvmGuest-virtualGif : (g : SvmGuest) (op : SvmOp) (on : Bool) → Sem Unit
+unfoldable pub SvmGuest-virtualGif : (g : SvmGuest) (op : SvmOp) (on : Bol) → Sem Unit
 SvmGuest-virtualGif g op on =
     if ! Vmcb.flag g.vmcb vGifEnable
     then SvmOp-exec op
@@ -160,7 +160,7 @@ SvmGuest-execIret g i = do
       kept ← usually iretHostNmisFree (Vmcb.flag g.vmcb vNmiMask && ! enters)
       modifyRegs λ r. record r { nmiBlocked = kept }
 
-unfoldable pub SvmGuest-virtualTpr : (g : SvmGuest) → Bool
+unfoldable pub SvmGuest-virtualTpr : (g : SvmGuest) → Bol
 SvmGuest-virtualTpr g = Vmcb.flag g.vmcb vIntrMasking || Vmcb.flag g.vmcb avicEnable
 
 -- What `i` does in a guest if it is not intercepted. Clearing EFER.SVME is undefined
@@ -202,7 +202,7 @@ SvmGuest-exec g i = elim i as (λ _. Sem Unit) [
 ]
 
 -- The instructions that kernels use on an APIC page. Others are not modelled there.
-unfoldable pub SvmGuest-reachesAvic : (g : SvmGuest) → Instr → Bool
+unfoldable pub SvmGuest-reachesAvic : (g : SvmGuest) → Instr → Bol
 SvmGuest-reachesAvic g (move (Move.mov _ _)) = Vmcb.xAvic g.vmcb
 SvmGuest-reachesAvic g (move (Move.movrs _ _ _)) = Vmcb.xAvic g.vmcb
 SvmGuest-reachesAvic g (exchange (Exchange.xchg _ _ _)) = Vmcb.xAvic g.vmcb
@@ -220,7 +220,7 @@ SvmGuest-run g i = do
 unfoldable pub Virt-onSvmHost : (i : Instr) → Sem Unit
 Virt-onSvmHost i = do match i (← regs).efer.svme
   where
-    match : Instr → Bool → Sem Unit
+    match : Instr → Bol → Sem Unit
     match (privileged rdmsr) true = Privileged.runWith rdmsr Virt-svmMsrs
     match (privileged wrmsr) true = Privileged.runWith wrmsr Virt-svmMsrs
     match _ _ = Instr.dispatch i

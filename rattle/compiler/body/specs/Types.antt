@@ -11,9 +11,9 @@ from Prim.Native.Nat use ℕ, ◌-◌
 from Prim.Native.String use String
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use FunctionId, ImplId, TraitId, TypeId
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, not, ◌||◌
+from std.Bol use Bol, cond, not, ◌||◌
 from std.List use List
 from std.Option use Option, none
 
@@ -52,7 +52,7 @@ pub record Bound : Type 0 where
 pub data Term : Type 0 where
   scalar : Mir.Ty → Term
   reference : Lifetime → Access → Ty → Term
-  pointer : (is_mutable : Bool) → Ty → Term
+  pointer : (is_mutable : Bol) → Ty → Term
   function_type : (binds : ℕ) (parameters : List Ty) (result : Ty) → Term
   array : (element length : Ty) → Term
   maybe_uninit : Ty → Term
@@ -103,7 +103,7 @@ pub record Signature : Type 0 where
 pub record Field : Type 0 where
   pub name : String
   pub ty : Ty
-  pub is_pinned : Bool
+  pub is_pinned : Bol
 
 pub record Variant : Type 0 where
   pub name : String
@@ -116,20 +116,20 @@ pub data Variance : Type 0 where
 pub data DropUse : Type 0 where
   ignores_it drops_it uses_it : DropUse
 
-pub data ProofView : Type 0 where
-  by_fields with_invariant user_defined : ProofView
+pub data ProfView : Type 0 where
+  by_fields with_invariant user_defined : ProfView
 
 pub record Definition : Type 0 where
   pub table : Table
   pub variances : List Variance  -- of the lifetimes, and then the other parameters
   pub drop_uses : List DropUse  -- likewise
   pub variants : List Variant
-  pub has_written_drop : Bool
-  pub proof_view : ProofView
+  pub has_written_drop : Bol
+  pub prof_view : ProfView
   pub body : Option FunctionId  -- of a closure or a coroutine
 
 -- Dropping such a value isn't just dropping its fields.
-abbrev pub is_dropped_whole : Definition → Bool
+abbrev pub is_dropped_whole : Definition → Bol
 is_dropped_whole it = not (eqb (length it.variants) 1) || it.has_written_drop
 
 pub record Trait : Type 0 where

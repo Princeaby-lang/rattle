@@ -4,8 +4,8 @@
 -- Triples for single instructions and for operands.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
-use Rattle.exprc.crate.proofs.Machine.Rules
-from Rattle.exprc.crate.proofs.Machine.Rules use Chains, Runs, chain, later, triple
+use Rattle.exprc.crate.profs.Machine.Rules
+from Rattle.exprc.crate.profs.Machine.Rules use Chains, Runs, chain, later, triple
 use Rattle.exprc.specs.Assembler as x86
 from Rattle.exprc.specs.Assembler use AluOp, Encodes, Gpr
 from Rattle.exprc.specs.Machine use
@@ -72,7 +72,7 @@ mod _ where
           (λ _. Unit {0})
           code 1
           λ before after. (after.stack ≡ rax before ∷ before.stack) × (after.trace ≡ before.trace)
-  saves code is p Goal rest s _ room k here f = Rules.push _ is s.at_top omega (
+  saves code is p Goal rest s _ rom k here f = Rules.push _ is s.at_top omega (
       k
         (record s {
           registers = Table.set s.registers Gpr.rsp (pointer (rax s ∷ s.stack));
@@ -110,7 +110,7 @@ pub then_apply : (operand apply : Code) (x : U64) (op : U64 → U64)
     → Computes (operand ++ apply) (op x)
 then_apply operand apply x op first second =
     to (operand ++ apply) (length (operand ++ apply)) (λ _. op x)
-      λ p Goal rest s _ room k. rw append_assoc (
+      λ p Goal rest s _ rom k. rw append_assoc (
         from operand _ (λ _. x) first p Goal (apply ++ rest) s tt
           (omega (length-append operand apply))
           λ s₁ (got, kept, quiet).
@@ -128,7 +128,7 @@ then_combine right push left pop apply x y op second pushes first pops applies =
     let code = right ++ push ++ left ++ pop ++ apply in
     to code (length code) (λ _. op x y)
       λ p Goal rest s _ all k.
-        let room : length s.stack + length left + length right + 1 ≤ length p.file =
+        let rom : length s.stack + length left + length right + 1 ≤ length p.file =
           omega only (simp length-append at all, pushes.size) in
         simp append_assoc (
           from right _ (λ _. y) second p Goal _ s tt omega

@@ -6,7 +6,7 @@ mod Frame {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌≤◌
 use Rattle.body.specs.Coroutines as plan
 from Rattle.body.types use handle-Variable as Variable
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.given {𝓁} as goal
 from Rattle.lower.specs.Internal.Framing use save_one
 from Rattle.lower.specs.Internal.Scene use Fits, Scene, lang, number
@@ -22,13 +22,13 @@ from std.Path use ◌≡◌
 
 abbrev pub emitter-frame-create_body : goal.emitter-frame-create_body-given {0}
 emitter-frame-create_body = record {
-  loop-parameter = λ now.
-      loops.Counted now.parameter-iterator-initial now.parameter-iterator λ parameter-index.
+  lop-parameter = λ now.
+      lops.Counted now.parameter-iterator-initial now.parameter-iterator λ parameter-index.
         map operand_of now.fields
         ≡ Mir.constant plan.u32 0
           ∷ map (λ (x : Variable). Mir.copy x.field-0)
               (take parameter-index now.parameter-iterator-initial);
-  loop-ty = λ now. loops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
+  lop-ty = λ now. lops.Counted now.ty-iterator-initial now.ty-iterator λ ty-index.
       map operand_of now.fields
       ≡ map operand_of now.fields-initial
         ++ map (λ ty. Mir.constant (ty_of ty) 0) (take ty-index now.ty-iterator-initial);
@@ -36,33 +36,33 @@ emitter-frame-create_body = record {
 
 abbrev pub emitter-frame-drop_body : goal.emitter-frame-drop_body-given {0}
 emitter-frame-drop_body = record {
-  loop-it = λ now. loops.Counted now.it-iterator-initial now.it-iterator λ it-index.
+  lop-it = λ now. lops.Counted now.it-iterator-initial now.it-iterator λ it-index.
       Cancels now.args.emitter.old now.emitter.old now.arms (it-index + 1)
         λ s. map (await_of s) (drop it-index now.it-iterator-initial);
 }
 
 abbrev pub emitter-frame-restore : goal.emitter-frame-restore-given {0}
 emitter-frame-restore = record {
-  loop-variable = λ now.
-      loops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
+  lop-variable = λ now.
+      lops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
         WritesKept (λ s. plan.restore (lang s)) now.args.emitter.old now.args.kept.now
           now.emitter.old (take variable-index now.variable-iterator-initial);
 }
 
 abbrev pub emitter-frame-save : goal.emitter-frame-save-given {0}
 emitter-frame-save = record {
-  loop-variable = λ now.
-      loops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
+  lop-variable = λ now.
+      lops.Counted now.variable-iterator-initial now.variable-iterator λ variable-index.
         WritesKept save_one now.args.emitter.old now.args.kept.now now.emitter.old
           (take variable-index now.variable-iterator-initial);
 }
 
 abbrev pub emitter-frame-use_frame : goal.emitter-frame-use_frame-given {0}
 emitter-frame-use_frame = record {
-  loop-slot = λ now. loops.Counted now.slot-iterator-initial now.slot-iterator λ slot-index.
+  lop-slot = λ now. lops.Counted now.slot-iterator-initial now.slot-iterator λ slot-index.
       now.all ≡ now.coroutine.now.fields
         ++ flat_map (λ slot. slot.1) (take slot-index now.slot-iterator-initial);
-  loop-field = λ now. loops.Counted now.field-iterator-initial now.field-iterator λ field-index.
+  lop-field = λ now. lops.Counted now.field-iterator-initial now.field-iterator λ field-index.
       record {
         long : length now.types ≡ field-index;
         types :
@@ -72,7 +72,7 @@ emitter-frame-use_frame = record {
             → HasTypes s now.coroutine.now same (take field-index now.field-iterator-initial)
                 (map ty_of now.types);
       };
-  loop-slot-2 = λ now. loops.Counted now.slot-iterator-initial now.slot-iterator λ slot-2-index.
+  lop-slot-2 = λ now. lops.Counted now.slot-iterator-initial now.slot-iterator λ slot-2-index.
       record {
         long : length now.types-initial ≤ length now.types;
         types :

@@ -36,25 +36,25 @@ impl Location {
 #[derive(Clone, Copy)]
 pub(crate) struct Access {
     pub(crate) location: Location,
-    pub(crate) writes: bool,
-    pub(crate) is_atomic: bool,
+    pub(crate) writes: bol,
+    pub(crate) is_atomic: bol,
 }
 
 impl Access {
-    fn is_same_atomic(self, other: Access) -> bool {
+    fn is_same_atomic(self, other: Access) -> bol {
         self.is_atomic && other.is_atomic && self.location == other.location
     }
 
     /// Overlapping accesses to a block conflict if one writes, unless both are atomics on the same
     /// bytes.
-    fn conflicts(self, other: Access) -> bool {
+    fn conflicts(self, other: Access) -> bol {
         self.location.addresses.overlaps(other.location.addresses)
             && (self.writes || other.writes)
             && !self.is_same_atomic(other)
     }
 
     /// Whether whatever conflicts with `other` also conflicts with this.
-    fn covers(self, other: Access) -> bool {
+    fn covers(self, other: Access) -> bol {
         other.location.addresses.is_inside(self.location.addresses)
             && (self.writes || !other.writes)
             && (!self.is_atomic || self.is_same_atomic(other))
@@ -69,7 +69,7 @@ pub(crate) struct Message {
     /// What a reader acquires.
     pub(crate) view: View,
     /// Whether it read the message before it, so that nothing can come between.
-    pub(crate) is_update: bool,
+    pub(crate) is_update: bol,
 }
 
 #[derive(Drop)]
@@ -126,7 +126,7 @@ pub(crate) struct History {
     /// What the running thread has seen.
     view: View,
     /// Every thread sees all that happened before the first spawn, so none of that is recorded.
-    has_spawned: bool,
+    has_spawned: bol,
     lines: HashMap<LineId, Line>,
     /// The global view: what any thread had seen at a fence or a `SeqCst` write.
     fenced: View,
@@ -258,7 +258,7 @@ impl History {
         }]
     }
 
-    /// Puts back what `take_messages` took.
+    /// Puts back what `take_messages` tok.
     pub(crate) fn restore_messages(&mut self, location: Location, mut messages: Vec<Message>)
         requires { 0 < length messages }
     {

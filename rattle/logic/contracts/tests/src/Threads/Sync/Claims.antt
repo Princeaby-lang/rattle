@@ -9,7 +9,7 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomicPointers, HasAtomics
 from RattleContracts.Crate {𝓁} use Crate, declares
 from RattleContracts.Forms.RunsMain {0, 𝓁} use RunsMain
 from RattleContracts.Main {𝓁} use Executable, IsAdequate, program_for
-from RattleContracts.Proofs.Loading {𝓁} use can_load
+from RattleContracts.Profs.Loading {𝓁} use can_load
 from RattleContracts.Theorem {𝓁} use AllLinkable, Linkable, apart, apart_where, no_more, ◌&◌
 from RattleContractsTests.Memory.Heap.Closing {𝓁} use OverHeap, passes_with_heap, with_heap
 from RattleContractsTests.Memory.Heap.Dependencies {𝓁} use allocator_seen, an_allocator
@@ -24,11 +24,11 @@ from RattleContractsTests.Threads.Sync.Borrowing {𝓁} use
     borrowing, borrowing_declared, borrowing_proved
 from RattleContractsTests.Threads.Sync.Buffering {𝓁} use
     buffering, buffering_declared, buffering_proved, buffering_with, proved_with
-from RattleContractsTests.Threads.Sync.Code use store_and_look, swap_and_look
+from RattleContractsTests.Threads.Sync.Code use store_and_lok, swap_and_lok
 from RattleContractsTests.Threads.Sync.Counting {𝓁} use counting, counting_declared, counting_proved
 from RattleContractsTests.Threads.Sync.Helping {𝓁} use
     helping, helping_declared, helping_impls, helping_proved, helping_rules
-from RattleContractsTests.Threads.Sync.JoinProof {𝓁} use join_crate, join_proved
+from RattleContractsTests.Threads.Sync.JoinProf {𝓁} use join_crate, join_proved
 from RattleContractsTests.Threads.Sync.SeqCst {𝓁} use storing_meets, swapping_meets
 from RattleContractsTests.Threads.Sync.Sides {𝓁} use numbered_function, returns_one
 from RattleLanguage.Syntax use u8
@@ -41,10 +41,10 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Values use int_type
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Memory {𝓁} use over
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Option use Option
 from std.Path use refl, ◌≡◌
@@ -86,7 +86,7 @@ sees_the_write chip = passes_with_heap (joined_by chip borrowing join_crate) (re
     | little64 ↦ λ _. refl
     | big64 ↦ λ _. refl
   ];
-  proof = λ ⦃R⦄ ⦃S⦄ over each.
+  prof = λ ⦃R⦄ ⦃S⦄ over each.
       linked chip borrowing over
         (apart_following (rules_with heap_impls) each (λ _. Unit {0}) tt
           (over.sees.0 & over.sees.1.0 & no_more)
@@ -107,7 +107,7 @@ never_both_zero chip = passes_with_heap (joined_by chip buffering join_crate) (r
     | little64 ↦ λ _. refl
     | big64 ↦ λ _. refl
   ];
-  proof = λ ⦃R⦄ ⦃S⦄ over _.
+  prof = λ ⦃R⦄ ⦃S⦄ over _.
       linked chip buffering over
         (apart_where Atomics (chip_has_atomics over.inside chip refl)
           (over.sees.0 & over.sees.1.0 & no_more)
@@ -117,47 +117,47 @@ never_both_zero chip = passes_with_heap (joined_by chip buffering join_crate) (r
 })
 
 pub seq_cst_stores_are_seen : (chip : Chip)
-    → IsAdequate (with_heap (joined_by chip (buffering_with store_and_look) join_crate))
+    → IsAdequate (with_heap (joined_by chip (buffering_with store_and_lok) join_crate))
 seq_cst_stores_are_seen chip =
-    passes_with_heap (joined_by chip (buffering_with store_and_look) join_crate) (record {
+    passes_with_heap (joined_by chip (buffering_with store_and_lok) join_crate) (record {
       impls = [];
       has_impls = (refl, refl);
       chip = chip;
       checks = refl;
-      loads = elim chip as (StaticsFit (buffering_with store_and_look)) [
+      loads = elim chip as (StaticsFit (buffering_with store_and_lok)) [
         | little32 ↦ λ _. refl
         | little64 ↦ λ _. refl
         | big64 ↦ λ _. refl
       ];
-      proof = λ ⦃R⦄ ⦃S⦄ over _.
-          linked chip (buffering_with store_and_look) over
+      prof = λ ⦃R⦄ ⦃S⦄ over _.
+          linked chip (buffering_with store_and_lok) over
             (apart_where Atomics (chip_has_atomics over.inside chip refl)
               (over.sees.0 & over.sees.1.0 & no_more)
               λ R S _ met exports exports_2.
-                proved_with ⦃R = R⦄ ⦃S = S⦄ ⦃A = met.0⦄ exports exports_2 store_and_look
+                proved_with ⦃R = R⦄ ⦃S = S⦄ ⦃A = met.0⦄ exports exports_2 store_and_lok
                   (storing_meets ⦃R = R⦄ ⦃S = S⦄))
             (declares over.sees.0 buffering_declared);
     })
 
 pub seq_cst_swaps_are_seen : (chip : Chip)
-    → IsAdequate (with_heap (joined_by chip (buffering_with swap_and_look) join_crate))
+    → IsAdequate (with_heap (joined_by chip (buffering_with swap_and_lok) join_crate))
 seq_cst_swaps_are_seen chip =
-    passes_with_heap (joined_by chip (buffering_with swap_and_look) join_crate) (record {
+    passes_with_heap (joined_by chip (buffering_with swap_and_lok) join_crate) (record {
       impls = [];
       has_impls = (refl, refl);
       chip = chip;
       checks = refl;
-      loads = elim chip as (StaticsFit (buffering_with swap_and_look)) [
+      loads = elim chip as (StaticsFit (buffering_with swap_and_lok)) [
         | little32 ↦ λ _. refl
         | little64 ↦ λ _. refl
         | big64 ↦ λ _. refl
       ];
-      proof = λ ⦃R⦄ ⦃S⦄ over _.
-          linked chip (buffering_with swap_and_look) over
+      prof = λ ⦃R⦄ ⦃S⦄ over _.
+          linked chip (buffering_with swap_and_lok) over
             (apart_where Atomics (chip_has_atomics over.inside chip refl)
               (over.sees.0 & over.sees.1.0 & no_more)
               λ R S _ met exports exports_2.
-                proved_with ⦃R = R⦄ ⦃S = S⦄ ⦃A = met.0⦄ exports exports_2 swap_and_look
+                proved_with ⦃R = R⦄ ⦃S = S⦄ ⦃A = met.0⦄ exports exports_2 swap_and_lok
                   (swapping_meets ⦃R = R⦄ ⦃S = S⦄))
             (declares over.sees.0 buffering_declared);
     })
@@ -173,7 +173,7 @@ last_drop_is_safe chip = passes_with_heap (joined_by chip counting join_crate) (
     | little64 ↦ λ _. refl
     | big64 ↦ λ _. refl
   ];
-  proof = λ ⦃R⦄ ⦃S⦄ over _.
+  prof = λ ⦃R⦄ ⦃S⦄ over _.
       linked chip counting over
         (hosted_where over.host Atomics (chip_has_atomics over.inside chip refl)
           (over.sees.0 & over.sees.1.0 & allocator_seen over.allocator & no_more)
@@ -198,7 +198,7 @@ helped_caller_wins chip = passes_with_heap (helped chip) (record {
     | little64 ↦ λ _. refl
     | big64 ↦ λ _. refl
   ];
-  proof = λ ⦃R⦄ ⦃S⦄ over each.
+  prof = λ ⦃R⦄ ⦃S⦄ over each.
       linked chip helping over
         (apart_following helping_rules each (λ D. Atomics D × HasAtomicPointers ⦃D = D⦄)
           (chip_has_atomics over.inside chip refl, chip_has_atomic_pointers over.inside chip refl)
@@ -216,11 +216,11 @@ buffering_runs : HasARun λ chip. with_heap (joined_by chip buffering join_crate
 buffering_runs = refl
 
 seq_cst_stores_run :
-    HasARun λ chip. with_heap (joined_by chip (buffering_with store_and_look) join_crate)
+    HasARun λ chip. with_heap (joined_by chip (buffering_with store_and_lok) join_crate)
 seq_cst_stores_run = refl
 
 seq_cst_swaps_run :
-    HasARun λ chip. with_heap (joined_by chip (buffering_with swap_and_look) join_crate)
+    HasARun λ chip. with_heap (joined_by chip (buffering_with swap_and_lok) join_crate)
 seq_cst_swaps_run = refl
 
 counting_runs : HasARun λ chip. with_heap (joined_by chip counting join_crate)

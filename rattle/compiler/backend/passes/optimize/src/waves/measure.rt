@@ -29,15 +29,15 @@ pub struct Measured<'a> {
     pub cost: u32,
     /// Its statements, or `None` if the optimizer would leave it alone.
     pub size: Option<u32>,
-    pub loop_depth: u32,
+    pub lop_depth: u32,
     /// An estimate of its own frame.
     pub frame_bytes: u64,
     /// The bytes of all its storages, less those of its parameters, which it may store to drop them.
     pub storage_bytes: u64,
     /// The bytes of its largest storage.
     pub buffer_bytes: u64,
-    /// The functions that it calls in loops.
-    pub looped: Vec<u64>,
+    /// The functions that it calls in lops.
+    pub loped: Vec<u64>,
     /// What it adds to a caller's, in statements.
     pub frame_weight: Option<u32>,
 }
@@ -70,18 +70,18 @@ fn measure_with<'a>(function: &Function<'a>, sizes: &mut Sizes<'_>) -> Option<Me
 {
     let (parameters, _) = locals(function.parameters.clone(), sizes)?;
     let (variables, large) = locals(function.variables.clone(), sizes)?;
-    // The caller has room for the result already.
+    // The caller has rom for the result already.
     let returned = excess(sizes.of(function.result).unwrap_or(0));
     let mut tally = Tally {
         cost: Cost::NOTHING,
         statements: 0,
         nesting: 0,
-        loop_depth: 0,
+        lop_depth: 0,
         deepest: Depth::NOTHING,
         excess: large.saturating_sub(returned),
         storage: 0,
         buffer: 0,
-        looped: Vec::new(),
+        loped: Vec::new(),
     };
     let mut mentions = Vec::new();
     read(function.body.clone(), sizes, &mut tally, &mut mentions);
@@ -91,11 +91,11 @@ fn measure_with<'a>(function: &Function<'a>, sizes: &mut Sizes<'_>) -> Option<Me
         mentions,
         cost: tally.cost.total,
         size: tally.size(),
-        loop_depth: tally.loop_depth,
+        lop_depth: tally.lop_depth,
         frame_bytes: frame_estimate(count, parameters, variables, tally.deepest),
         storage_bytes: tally.storage.saturating_sub(parameters.all_bytes()),
         buffer_bytes: tally.buffer,
-        looped: take(&mut tally.looped),
+        loped: take(&mut tally.loped),
         frame_weight: frame_weight(unshared(tally.excess, function, sizes)),
     })
 }
@@ -131,12 +131,12 @@ struct Tally {
     statements: u32,
     /// The sum of the statements' levels.
     nesting: u64,
-    loop_depth: u32,
+    lop_depth: u32,
     deepest: Depth,
     excess: u64,
     storage: u64,
     buffer: u64,
-    looped: Vec<u64>,
+    loped: Vec<u64>,
 }
 
 /// What lies around a body.
@@ -144,15 +144,15 @@ struct Tally {
 struct Around {
     part: Part,
     depth: Depth,
-    loops: u32,
-    /// The blocks, loops and branches.
+    lops: u32,
+    /// The blocks, lops and branches.
     level: u32,
 }
 
 const TOP: Around = Around {
     part: Part::Plain,
     depth: Depth::NOTHING,
-    loops: 0,
+    lops: 0,
     level: 0,
 };
 
@@ -172,10 +172,10 @@ impl Tally {
         self.excess = self.excess.saturating_add(excess(storage));
         self.storage = self.storage.saturating_add(storage);
         self.buffer = self.buffer.max(storage);
-        if around.loops > 0
+        if around.lops > 0
             && let Statement::Call(_, FunctionRef::Function(id, _), _) = statement
         {
-            self.looped.push(id.to_bits());
+            self.loped.push(id.to_bits());
         }
         depth
     }
@@ -189,15 +189,15 @@ impl Tally {
         depth: Depth,
     ) -> (Around, Around) {
         let (part, after) = self.cost.enter(statement);
-        let is_loop = matches!(statement, Statement::Loop(_));
+        let is_lop = matches!(statement, Statement::Lop(_));
         let is_storage = matches!(statement, Statement::WithStorage(..));
         let inside = Around {
             part,
             depth,
-            loops: around.loops.saturating_add(is_loop as u32),
+            lops: around.lops.saturating_add(is_lop as u32),
             level: around.level.saturating_add(!is_storage as u32),
         };
-        self.loop_depth = self.loop_depth.max(inside.loops);
+        self.lop_depth = self.lop_depth.max(inside.lops);
         (
             inside,
             Around {

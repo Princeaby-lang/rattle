@@ -10,7 +10,7 @@ public import X86User.Machine.Step
 namespace X86.User.Compiled
 
 theorem refill_drop (m : Memory Nat) (drops)
-    (p : { p : Patched _ _ // p.get = m.prefetched.lookup }) :
+    (p : { p : Patched _ _ // p.get = m.prefetched.lokup }) :
     Table.ofPatched (p.1.refill (dropPrefetched m drops).prefetched.get) =
       (dropPrefetched m drops).prefetched :=
   Table.ext _ _ fun a => p.1.get_refill _ a fun empty => by
@@ -19,7 +19,7 @@ theorem refill_drop (m : Memory Nat) (drops)
     · exact congrArg (List.filter _) empty
     · exact empty
 
-def drop (m : Memory Nat) (drops : Nat → Nat → Bool) : Memory Nat :=
+def drop (m : Memory Nat) (drops : Nat → Nat → Bol) : Memory Nat :=
   { m with
     prefetched := Quot.liftOn m.prefetched.stored
       (fun p => .ofPatched (p.1.refill (dropPrefetched m drops).prefetched.get))

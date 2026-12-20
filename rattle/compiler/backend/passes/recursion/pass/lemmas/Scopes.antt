@@ -14,15 +14,15 @@ from Rattle.recursion.specs.Views use
 from Rattle.recursion.types use owed-Level as Level, owed-Walk as Walk, turn-Turner as Turner
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use
-    Body, Function, FunctionRef, Operand, Statement, block, call, exit, local_types, loop, skip, ◌⨾◌
+    Body, Function, FunctionRef, Operand, Statement, block, call, exit, local_types, lop, skip, ◌⨾◌
 from RattleLemmas.Options use IsSome, option_to_list
 from RattleRecursion.Moves use Move, moving, pass_arguments
 from RattleRecursion.Owed use Ending, Join, Owed, after_call, elsewhere, ending, push
 from RattleRecursion.Turning use
-    Scope, Turns, TurnsStatement, after, at_last_call, before, destination_of, in_block, in_loop,
+    Scope, Turns, TurnsStatement, after, at_last_call, before, destination_of, in_block, in_lop,
     in_turn, inside, is_gatherer, is_itself, paying
 from native.List use get_elem?, length, length as vec_len, take
-from std.Bool use cond, not, true, ◌&&◌
+from std.Bol use cond, not, true, ◌&&◌
 from std.List use List, List as Vec, [], append_assoc, reverse, ◌++◌, ◌∷◌
 from std.Option use Option, Option as Maybe, none, none as None, some, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -35,7 +35,7 @@ within walk outer found = elim found [
   | some (Level.Rest rest) ↦
       (ending (maybe_join walk.join) (ty_of walk.result) outer.0 outer.1 (body_of rest), outer.1)
   | some Level.Block ↦ (outer.0, push outer.0 outer.1)
-  | some Level.Loop ↦ (elsewhere, push elsewhere outer.1)
+  | some Level.Lop ↦ (elsewhere, push elsewhere outer.1)
   | none ↦ (elsewhere, λ _. elsewhere)
 ]
 
@@ -203,19 +203,19 @@ mod _ {old new : Turner} (depth inner : ℕ) (deeper : inner ≡ depth + 1) {a b
           h.out f describes same);
   }
 
-  pub turning_loop :
-      Pushed old new Level.Loop
+  pub turning_lop :
+      Pushed old new Level.Lop
       → Turning new inner a b
-      → TurningStatement old depth (loop a) (loop b)
-  turning_loop it h = record {
-    out = λ f describes same. in_loop (
+      → TurningStatement old depth (lop a) (lop b)
+  turning_lop it h = record {
+    out = λ f describes same. in_lop (
         moved (λ join id g scope. Turns join id g scope a b) old new
           (λ g.
             inside (maybe_join old.walk.join) old.header.now.id g (scope_of old depth) elsewhere)
           (scope_of new inner) it.join it.result it.header
           (λ _ _ i.
             with_top (one_more deeper i)
-              (pushed_top old.walk new.walk Level.Loop it.join it.result it.levels i)
+              (pushed_top old.walk new.walk Level.Lop it.join it.result it.levels i)
               (it.assigned i))
           h.out f describes same);
   }

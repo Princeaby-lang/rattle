@@ -46,7 +46,7 @@ pub fn run<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Value
     ensures { M-Machine.contract.Post machine.old task machine.new result }
 {
     let (mut frames, mut next) = (Stack::new(), task);
-    'tasks: loop {
+    'tasks: lop {
         let mut value = match machine.start(next) {
             Step::Done(value) => value,
             Step::Tail(other) => {
@@ -59,7 +59,7 @@ pub fn run<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Value
                 continue;
             }
         };
-        next = 'values: loop {
+        next = 'values: lop {
             let Some(waiting) = frames.pop() else {
                 frames.destroy_empty();
                 return value;
@@ -76,7 +76,7 @@ pub fn run<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Value
     }
 }
 
-/// Like `run`, for a machine whose measure shows that it ends. A proof picks `most`, any number
+/// Like `run`, for a machine whose measure shows that it ends. A prof picks `most`, any number
 /// that the measure starts within.
 #[inline]
 pub fn run_total<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Value
@@ -87,7 +87,7 @@ pub fn run_total<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Valu
     ensures { M-Machine.contract.Post machine.old task machine.new result }
 {
     let (mut frames, mut next) = (Stack::new(), task);
-    'tasks: loop {
+    'tasks: lop {
         let mut value = match machine.start(next) {
             Step::Done(value) => value,
             Step::Tail(other) => {
@@ -100,7 +100,7 @@ pub fn run_total<Task, M: Machine<Task>>(machine: &mut M, task: Task) -> M::Valu
                 continue;
             }
         };
-        next = 'values: loop {
+        next = 'values: lop {
             let Some(waiting) = frames.pop() else {
                 frames.destroy_empty();
                 return value;

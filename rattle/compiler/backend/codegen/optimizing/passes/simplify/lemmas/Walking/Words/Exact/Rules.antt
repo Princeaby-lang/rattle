@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What each look of walk/words/exact.rt finds, and what each rule gives.
+-- What each lok of walk/words/exact.rt finds, and what each rule gives.
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Size, Width
@@ -30,7 +30,7 @@ from Rattle.simplify.specs.Rules.Signed use AsksHalves, Extends, IsMadeBy
 from Rattle.simplify.specs.Rules.Ways use IsEquality
 from Rattle.simplify.specs.Walk.Conditions use KeptTest, TestHolding
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Reading use SameLow, Unextended
 from Rattle.simplify.specs.Walk.Told use
     Both, Has, Holding, Live, Readable, Valued, WalkOk, inst_word, no_reg, out_of, values_of,
@@ -47,10 +47,10 @@ from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated, compare-swapped, 
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Fits
 from Rattle.walk_rules.specs.Words use at, low
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool, w32, w64
+from RattleLemmas.Widths use of_bol, w32, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, not, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -185,7 +185,7 @@ mod _ (out : Func) (v : Values) where
             by_equality c Width.W64 Width.W32 (operand ρ' kept) (operand ρ' whole) _ _ eq
               (exact_halved _ _ _ _ exact extends)))
 
-not_twice : (b : Bool) → not (not b) ≡ b
+not_twice : (b : Bol) → not (not b) ≡ b
 not_twice true = refl
 not_twice false = refl
 
@@ -275,12 +275,12 @@ Raised w w' a b r =
 set_gives : (t : Test) (area : ℕ) (ρ : Regs) (m : Mem)
     → (z : ℕ) × (inst_word (Inst.Set t no_reg) area ρ m ≡ some z)
 unfolding effect
-set_gives t area ρ m = (of_bool (test ρ t), refl)
+set_gives t area ρ m = (of_bol (test ρ t), refl)
 
 -- one more flag, with what was kept
 flag_Emits : (w w₁ w₂ : Walk) (base kept : List Operand) (a b r : Operand)
     → Emits w w₁ base kept
-    → ((sc : ℕ → Bool) → All (Has sc) kept → Has sc a × Has sc b)
+    → ((sc : ℕ → Bol) → All (Has sc) kept → Has sc a × Has sc b)
     → Raised w₁ w₂ a b r
     → Emits w w₂ base (r ∷ kept)
 flag_Emits w w₁ w₂ base kept a b r E need V =
@@ -342,7 +342,7 @@ mod _ (w w₁ : Walk) (c : Cond) (kept whole x : Operand) (n : Narrow)
 
   mod _ (w₂ w₃ : Walk) (lesser greater order sign : Operand) (which : Sided n x lesser greater)
       (V₂ : Raised w₁ w₂ lesser greater order) (V₃ : Raised w₂ w₃ n.rhs (Operand.Imm 0) sign) where
-    sides : (sc : ℕ → Bool) → All (Has sc) [ x, n.lhs, n.rhs ] → Has sc lesser × Has sc greater
+    sides : (sc : ℕ → Bol) → All (Has sc) [ x, n.lhs, n.rhs ] → Has sc lesser × Has sc greater
     sides sc p = elim which [
       | inl e ↦ rw (e.1, e.2) (p.0, p.1.0)
       | inr e ↦ rw (e.1, e.2) (p.1.0, p.0)

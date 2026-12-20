@@ -4,7 +4,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Skip {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌
-from Rattle.core.specs.Numbers.Simd use any, bools, both, either, leading_unset
+from Rattle.core.specs.Numbers.Simd use any, bols, both, either, leading_unset
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 use Rattle.syntax.crate.needs {𝓁} as goal
@@ -12,15 +12,15 @@ from Rattle.syntax.specs.Internal.Skips use stops_at
 from Rattle.syntax.specs.Lemmas.Skipping use Skips-run
 from Rattle.syntax.types use skip-Stop as Stop
 from RattleLemmas.Lists use prefix_length
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, replicate
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, zip_with, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
 
 -- The lanes before the first that is set, or all of them.
-leading : (test : ℕ → Bool) (bytes : List ℕ)
+leading : (test : ℕ → Bol) (bytes : List ℕ)
     → cond (any (map test bytes)) (leading_unset (map test bytes)) (length bytes)
       ≡ prefix_length (λ byte. not (test byte)) bytes
 leading _ [] = refl
@@ -34,7 +34,7 @@ leading test (byte ∷ rest) =
           | false ↦ grind_qf (leading test rest)
         ]
 
-abbrev equal : (bytes : List ℕ) (count other : ℕ) → List Bool
+abbrev equal : (bytes : List ℕ) (count other : ℕ) → List Bol
 equal bytes count other = zip_with eqb bytes (replicate count other)
 
 delimiters : (bytes : List ℕ) (count : ℕ)
@@ -73,7 +73,7 @@ skip-run_len-returns known = elim known.match-stop.branch [
   | inl way ↦
       let bytes = known.from_slice-bytes.result in
       let full : length bytes ≡ 32 = grind usual in
-      let mask : bools known.match-stop.stops ≡ map (stops_at Stop.Delimiter) bytes =
+      let mask : bols known.match-stop.stops ≡ map (stops_at Stop.Delimiter) bytes =
         rw (way.stops-is, way.bitor-stops.ensures.value, way.bitor.ensures.value,
             way.bitor-braces.ensures.value, way.bitor-quotes.ensures.value,
             way.bitor-others.ensures.value, way.simd_eq.ensures.value,
@@ -87,11 +87,11 @@ skip-run_len-returns known = elim known.match-stop.branch [
       let first = rw mask at known.first_set.ensures.first in
       rw (way.in-Delimiter.is, ← known.index.ensures.value, ← known.from_slice-bytes.ensures.value)
         (grind_qf only
-          (leading (stops_at Stop.Delimiter) bytes, full, first, known.unwrap_or.ensures.chooses))
+          (leading (stops_at Stop.Delimiter) bytes, full, first, known.unwrap_or.ensures.choses))
   | inr way ↦
       let bytes = known.from_slice-bytes.result in
       let full : length bytes ≡ 32 = grind usual in
-      let mask : bools known.match-stop.stops ≡ map (stops_at Stop.Unusual) bytes =
+      let mask : bols known.match-stop.stops ≡ map (stops_at Stop.Unusual) bytes =
         rw (way.stops-is, way.bitor-stops-in-Unusual.ensures.value,
             way.bitand-controls.ensures.value, way.simd_lt.ensures.value, way.simd_ne.ensures.value,
             way.simd_lt-in-Unusual.ensures.value, way.splat-in-Unusual.ensures.value,
@@ -100,21 +100,21 @@ skip-run_len-returns known = elim known.match-stop.branch [
       let first = rw mask at known.first_set.ensures.first in
       rw (way.in-Unusual.is, ← known.index.ensures.value, ← known.from_slice-bytes.ensures.value)
         (grind_qf only
-          (leading (stops_at Stop.Unusual) bytes, full, first, known.unwrap_or.ensures.chooses))
+          (leading (stops_at Stop.Unusual) bytes, full, first, known.unwrap_or.ensures.choses))
 ]
 
 pub skip-toward-returns-then-len-lt32 : goal.skip-toward-returns-then-len-lt32-goal
 skip-toward-returns-then-len-lt32 known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (Skips-run known.args.stop known.args.text.now known.args.start known.loop-text.end
-          known.run_len-len.result known.run_len-len.result known.loop-text.invariant omega
+      (Skips-run known.args.stop known.args.text.now known.args.start known.lop-text.end
+          known.run_len-len.result known.run_len-len.result known.lop-text.invariant omega
           known.run_len-len.ensures.value omega,
         refl))
 
-pub skip-toward-loop-text-preserved : goal.skip-toward-loop-text-preserved-goal
-skip-toward-loop-text-preserved known = bridge.but known.len.result (
+pub skip-toward-lop-text-preserved : goal.skip-toward-lop-text-preserved-goal
+skip-toward-lop-text-preserved known = bridge.but known.len.result (
     simp (known.len.ensures.value, known.end.is)
-      (Skips-run known.args.stop known.args.text.now known.args.start known.loop-text.end
-          known.run_len-len.result 32 known.loop-text.invariant omega
+      (Skips-run known.args.stop known.args.text.now known.args.start known.lop-text.end
+          known.run_len-len.result 32 known.lop-text.invariant omega
           known.run_len-len.ensures.value omega,
         refl))

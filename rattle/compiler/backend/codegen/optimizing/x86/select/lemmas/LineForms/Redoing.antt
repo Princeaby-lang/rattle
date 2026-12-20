@@ -59,16 +59,16 @@ from Rattle.x64_select_theory.specs.Chip use chip
 from Rattle.x64_select_theory.specs.Lemmas.At use vreg
 from Rattle.x64_select_theory.specs.Lemmas.Operands use set_code, set_word
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Carry use pick
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use holds_negated
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use holds_negated
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Overflow use Left, branch-renews
 from Rattle.x64_select_theory.specs.Lemmas.Sources use Supplies
 from RattleLemmas.Instructions use read
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use low_part, truncate
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use some
@@ -298,7 +298,7 @@ both_done c c₁ c₂ c₃ c₄ w x y p acc op V F ready ok fits place fresh put
 Grew-at : (b b' r r' : ℕ) (f g : Func) → b' ≡ b → r' ≡ r → Grew b r f g → Grew b' r' f g
 Grew-at b b' r r' f g e₁ e₂ h = rw (e₁, e₂) h
 
--- the same code, said otherwise, and after a look that wrote nothing
+-- the same code, said otherwise, and after a lok that wrote nothing
 pub done_as : (c c₁ c' : Cx) (acc : XReg) (V V' : Value) (F F' : Flags → Words → Type 0)
     → Did c c₁ []
     → ((area : ℕ) (ρ : Words) (m : Mem) → V area ρ m ≡ V' area ρ m)
@@ -362,7 +362,7 @@ pub holds_when : (o : Over) (f : Flags) (ρ : Words)
     → holds (when_is o) f ≡ some (pick o.wraps (over o ρ))
 holds_when o f ρ h = by o.wraps
   where
-    by : (b : Bool) → holds (cond b XCond.O XCond.No) f ≡ some (pick b (over o ρ))
+    by : (b : Bol) → holds (cond b XCond.O XCond.No) f ≡ some (pick b (over o ρ))
     by true = h
     by false = holds_negated XCond.O f ∙ rw h refl
 
@@ -399,7 +399,7 @@ pub chosen :
     → ((area : ℕ) (ρ : Words) (m : Mem) (f : Flags)
         → Past area (past_of c) ρ m
         → F f ρ
-        → (v : Bool) × (holds k f ≡ some v)
+        → (v : Bol) × (holds k f ≡ some v)
           × (cond v (operand ρ other) (V area ρ m) ≡ cond (test ρ tst) (operand ρ a) (operand ρ b)))
     → LineSelected c c₂ (MidInst.Select tst to a b)
 chosen c c₁ c₂ tst to a b other acc k V F ready ok done chose picks =
@@ -450,11 +450,11 @@ chosen c c₁ c₂ tst to a b other acc k V F ready ok done chose picks =
                     (h.0, Keeps-line κ more dead h.1, x.0, x.1, rw (h.2.2, h.2.0, h.0) x.2))
                   (S area ρ m t first p st)))
 
-left_of : (x y : Bool) → Passes (x && y) → Passes x
+left_of : (x y : Bol) → Passes (x && y) → Passes x
 left_of true y t = tt
 left_of false y t = t
 
--- the branch writes the register that it took over
+-- the branch writes the register that it tok over
 pub renewing : (c c₀ c₃ : Cx) (tst : Test) (o : Over) (l₁ l₂ : Label)
     → Ready c
     → Found c (λ ρ. test ρ tst) o
@@ -462,19 +462,19 @@ pub renewing : (c c₀ c₃ : Cx) (tst : Test) (o : Over) (l₁ l₂ : Label)
     → Did c c₀ []
     → Renewed c₀ c₃ o
     → EndSelected c c₃ (Mid.branch tst l₁.id l₂.id) (LowTerm.Jcc (when_is o) l₁ l₂)
-renewing c c₀ c₃ tst o l₁ l₂ ready found here look (c₁, c₂, acc, less, kept, done, last, int) =
-    let f₁ = Frame-then look.1 (Kept-frame c₀ c₁ kept) in
+renewing c c₀ c₃ tst o l₁ l₂ ready found here lok (c₁, c₂, acc, less, kept, done, last, int) =
+    let f₁ = Frame-then lok.1 (Kept-frame c₀ c₁ kept) in
     let later = Frame-then done.1 last.1 in
     (last.0, Frame-then f₁ later,
       λ fine.
         let y = last.2 fine in
         let q = done.2 y.0 in
-        let b = look.2 (Kept-Fine c₀ c₁ kept q.0) in
+        let b = lok.2 (Kept-Fine c₀ c₁ kept q.0) in
         let f₀ = b.0 in
         let em = Emitted-then q.4 y.1 in
         let rows = Appended-then b.1.rows (rw kept.same_out at em.rows) in
         let row₀ : row_of c₁ ≡ row_of c₀ = rw (kept.same_out, kept.same_block) refl in
-        let row₁ = row₀ ∙ row_same c c₀ [] look.1 b.1 in
+        let row₁ = row₀ ∙ row_same c c₀ [] lok.1 b.1 in
         let d = o.to.id in
         let moves : List LowInst = mov_code (vreg o.to) acc in
         (f₀, _,

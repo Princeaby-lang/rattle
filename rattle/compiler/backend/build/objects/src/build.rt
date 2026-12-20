@@ -13,7 +13,7 @@ use crate::{Scope, emitter, linking, shelves};
 use base::ItemId;
 use codegen::BuildError;
 use limits::SPECIALIZED_ITEMS_PER_TASK;
-use pool::Pool;
+use pol::Pol;
 use specializer::{Library, Policy, Queue, take_tasks};
 
 /// What the threads share.
@@ -23,20 +23,20 @@ pub struct Build<'a> {
     pub library: &'a Library<'a, 'a>,
     pub scope: Scope,
     pub policy: Policy,
-    pub is_staged: bool,
+    pub is_staged: bol,
     pub claims: Claims<'a>,
     pub queue: Queue<Own<'a>>,
 }
 
 impl<'a> Build<'a> {
-    pub fn run(&self, pool: &Pool) -> Result<Output, BuildError> {
-        self.run_on(pool.threads(), pool)
+    pub fn run(&self, pol: &Pol) -> Result<Output, BuildError> {
+        self.run_on(pol.threads(), pol)
     }
 
-    pub fn run_on(&self, count: usize, pool: &Pool) -> Result<Output, BuildError> {
+    pub fn run_on(&self, count: usize, pol: &Pol) -> Result<Output, BuildError> {
         let threads = vec![(); count];
         let mut all = Output::new();
-        for outcome in pool.map(&threads, |_thread| self.portion()) {
+        for outcome in pol.map(&threads, |_thread| self.portion()) {
             all.append(outcome?);
         }
         Ok(all)
@@ -62,17 +62,17 @@ impl<'a> Build<'a> {
     /// Gives a thunk, a recipe and a descriptor to each function that more than calls lead to.
     pub fn complete(
         &self,
-        roots: &[ItemId],
+        rots: &[ItemId],
         emitted: &mut [Emitted],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), BuildError> {
-        let linked = linked_among(self.library, roots);
+        let linked = linked_among(self.library, rots);
         let exported: &[ItemId] = match self.scope {
             Scope::Program => &linked,
             Scope::Crate => &[],
         };
-        let pointees = &linking::take_pointees(exported, emitted, pool);
-        'tasks: for outcome in pool.map(
+        let pointees = &linking::take_pointees(exported, emitted, pol);
+        'tasks: for outcome in pol.map(
             &parallel::cuts(pointees.len(), SPECIALIZED_ITEMS_PER_TASK),
             |cut|
                 requires { cut.now.end ≤ length pointees.now }
@@ -88,9 +88,9 @@ impl<'a> Build<'a> {
 }
 
 /// Those that a crate below may have declared, and so may point to.
-fn linked_among(library: &Library<'_, '_>, roots: &[ItemId]) -> Vec<ItemId> {
+fn linked_among(library: &Library<'_, '_>, rots: &[ItemId]) -> Vec<ItemId> {
     let mut linked = Vec::new();
-    for &id in roots {
+    for &id in rots {
         if library
             .own_function(id)
             .is_some_and(|it| shelves::is_linked(it.name))

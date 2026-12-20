@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-// A derived `Hash` and a match on two values have proofs, though their enums have many variants.
+// A derived `Hash` and a match on two values have profs, though their enums have many variants.
 
 use std::collections::HashSet;
 

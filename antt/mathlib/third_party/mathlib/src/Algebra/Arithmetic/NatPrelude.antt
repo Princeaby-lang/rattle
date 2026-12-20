@@ -7,7 +7,7 @@
 --
 -- The part of `Init.Prelude` about `Nat`.
 
-from mathlib.Base.Data use Bool-coded, ℕ_coded
+from mathlib.Base.Data use Bol-coded, ℕ_coded
 from mathlib.Base.Nat.Laws use mod_below
 use mathlib.Base.Notation
 from mathlib.Prelude.Base use
@@ -18,13 +18,13 @@ from mathlib.Prelude.Base use
     ◌∧ᵖ◌, ◌∨₁◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≥◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟪◌⟫
 from std.Logic use ◌≢◌
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
 mod Nat where
   pub from mathlib.Base.Nat.Nat use add, beq, ble, div, mod_core, mul
   unfoldable pub from mathlib.Base.Nat.Nat use pred, sub
   pub from mathlib.Base.Nat.Laws.Nat use mul_at_suc
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- # if-then-else
@@ -47,7 +47,7 @@ pub mod Le where
   encodes {n} {m} = record { code = Leᵖ n m; enc = λ h. h.out; dec = λ h. record { out = h } }
 
   instance pub mere : {n m : ℕ} → Mere (Le n m)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub fold : (n m : ℕ)
       → ((P : ℕ → Ω) → El (P n) → ((m : ℕ) → El (P m) → El (P (suc m))) → El (P m))
@@ -108,7 +108,7 @@ succ-le-succ {n} {m} h =
 pub le_of_ble-eq-true : {n m : ℕ} (h : Nat.ble n m ≡ true) → n ≤ m
 le_of_ble-eq-true {n = zero} {m} h = zero-le m
 le_of_ble-eq-true {n = suc n} {m = zero} h =
-    absurd (out_false (no_confusion_of_nat (Bool.rec 0 1) h))
+    absurd (out_false (no_confusion_of_nat (Bol.rec 0 1) h))
 le_of_ble-eq-true {n = suc n} {m = suc m} h = succ-le-succ (le_of_ble-eq-true h)
 
 pub ble_self_eq-true : (n : ℕ) → Nat.ble n n ≡ true
@@ -118,7 +118,7 @@ ble_self_eq-true (suc n) = ble_self_eq-true n
 pub ble-succ-eq-true : {n m : ℕ} → Nat.ble n m ≡ true → Nat.ble n (suc m) ≡ true
 ble-succ-eq-true {n = zero} h = refl
 ble-succ-eq-true {n = suc n} {m = zero} h =
-    absurd (out_false (no_confusion_of_nat (Bool.rec 0 1) h))
+    absurd (out_false (no_confusion_of_nat (Bol.rec 0 1) h))
 ble-succ-eq-true {n = suc n} {m = suc m} h = ble-succ-eq-true {n = n} h
 
 pub ble-eq-true_of_le : {n m : ℕ} (h : n ≤ m) → Nat.ble n m ≡ true
@@ -130,7 +130,7 @@ ble-eq-true_of_le {n} {m} h = out_eq (
 pub not-le_of_not-ble-eq-true : {n m : ℕ} (h : Nat.ble n m ≢ true) → ¬ n ≤ m
 not-le_of_not-ble-eq-true h = search ble-eq-true_of_le
 
--- # Boolean operators
+-- # Bolean operators
 
 instance abbrev pub has_mul : Mul ℕ
 has_mul = record { mul = Nat.mul }
@@ -138,14 +138,14 @@ has_mul = record { mul = Nat.mul }
 pub eq_of_beq-eq-true : {n m : ℕ} → Nat.beq n m ≡ true → n ≡ m
 eq_of_beq-eq-true {n = zero} {m = zero} h = refl
 eq_of_beq-eq-true {n = zero} {m = suc m} h =
-    absurd (out_false (subst (λ b. El (Bool.rec ⊤ᵖ ⊥ᵖ b)) h in_true))
+    absurd (out_false (subst (λ b. El (Bol.rec ⊤ᵖ ⊥ᵖ b)) h in_true))
 eq_of_beq-eq-true {n = suc n} {m = zero} h =
-    absurd (out_false (subst (λ b. El (Bool.rec ⊤ᵖ ⊥ᵖ b)) h in_true))
+    absurd (out_false (subst (λ b. El (Bol.rec ⊤ᵖ ⊥ᵖ b)) h in_true))
 eq_of_beq-eq-true {n = suc n} {m = suc m} h = ap suc (eq_of_beq-eq-true h)
 
 pub ne_of_beq-eq-false : {n m : ℕ} → Nat.beq n m ≡ false → n ≢ m
 ne_of_beq-eq-false {n = zero} {m = zero} h =
-    λ _. out_false (subst (λ b. El (Bool.rec ⊥ᵖ ⊤ᵖ b)) h in_true)
+    λ _. out_false (subst (λ b. El (Bol.rec ⊥ᵖ ⊤ᵖ b)) h in_true)
 ne_of_beq-eq-false {n = zero} {m = suc m} h =
     λ e. out_false (subst (λ k. El (elim k [ zero ↦ ⊤ᵖ | suc j ↦ ⊥ᵖ ])) e in_true)
 ne_of_beq-eq-false {n = suc n} {m = zero} h =

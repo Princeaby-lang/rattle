@@ -10,7 +10,7 @@ from Rattle.specializer_rules.specs.Building use
 from Rattle.specializer_rules.specs.Decoding use
     Accepts, Agree, Ahead, AreAtHand, Assigned, Assigns, AssignsIn, Behind, Fact, HasAll, HasLayout,
     IsLaidOut, IsSamePlace, IsTypeTerm, Visit, Within, are_read, is_late, operands_in, place_reads,
-    reads_of, reads_safely, root_of
+    reads_of, reads_safely, rot_of
 from Rattle.specializer_rules.specs.Following use Side, run
 from Rattle.specializer_rules.specs.Moves use Begins, Names
 from Rattle.specializer_rules.specs.Open use goes_on, row
@@ -23,21 +23,21 @@ from RattleLanguage.Syntax use
     assign, binary, cast, const_value, construct, copy, element_of, extract, field_of, further,
     intrinsic, known, load, otherwise, size_of, skip, store, switch, truncating_cast, unary,
     unreachable, variant_at, variant_of, with_addr, ◌⨾◌
-from RattleLanguage.Types use Concrete, lookup
+from RattleLanguage.Types use Concrete, lokup
 use RattleLanguage.Value
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Hiding.Relation use KnowsValue
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use KnowsValue
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleMirOptimizer.Propagate use type_of_element, type_of_field
 from RattleSpecializer.Code use Instruction, Op, Span, Store, reached, slice
 from RattleSpecializer.Leaves use target_of
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Each, Frame, PointsTo, Ready
 from RattleTables.Table use IsIn
-from RattleTrees.Tree use root, ◌>>=◌
+from RattleTrees.Tree use rot, ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -81,8 +81,8 @@ mod _ (scene : Scene) (source : Side) where
     pub same : IsSamePlace scene.world source facts own place
     pub is_ready : Building.CanRead it ready address
     pub is_laid : IsLaid it ty ⊎ ((it.reading.is_open ≡ true) × (ty ≡ reached))
-    pub root : IsLaidOut it.context (root_of own)
-    pub typed : is_some (type_layout source.context (root_of place)) ≡ true
+    pub rot : IsLaidOut it.context (rot_of own)
+    pub typed : is_some (type_layout source.context (rot_of place)) ≡ true
 
   mod _ (rest : scene.Index → Flow → Code Flow) where
     abbrev pub Runs : Statement → Point scene.Index → Type 0
@@ -266,7 +266,7 @@ mod _ (scene : Scene) (source : Side) (ready : Ready) (facts : List Fact) (row :
       (row.op ≡ Op.const_value)
       × (row.ty ≡ target)
       × (own : Concrete) × (scene.world.frame.reading.value row.c ≡ some own)
-      × (lookup source.context.environment index ≡ some own)
+      × (lokup source.context.environment index ≡ some own)
   IsRowFor (intrinsic addr (a ∷ _)) = (row.op ≡ Op.addr) × (row.ty ≡ target) × IsIn (row.a, a) facts
   IsRowFor (intrinsic with_addr (a ∷ b ∷ _)) =
       (row.op ≡ Op.with_addr) × (row.ty ≡ target) × IsIn (row.a, a) facts × IsIn (row.b, b) facts

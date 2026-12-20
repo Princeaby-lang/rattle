@@ -20,7 +20,7 @@ from RattleReference.Names.Outlines use
     no_arguments, or_unit, path_of, terms_for, terms_of, traits_of, traits_on, unqualified
 from RattleReference.Names.Queries use member, trait_of
 from RattleReference.Prelude use
-    Bool, List, Option, Result, String, Text, [], attempt, distinct, expect, false, filter, find,
+    Bol, List, Option, Result, String, Text, [], attempt, distinct, expect, false, filter, find,
     invalid, is_empty, is_some, last_or, length, list_of, map, no_fuel, none, not, pure, require,
     same_text, skip, some, sort_by_key, spells, suc, take, text, true, try_filter, try_flat_map,
     try_map, undecided, unwrap_or, when, without_last, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
@@ -117,7 +117,7 @@ length_in here (Ast.block (Ast.cons (Ast.evaluate (Ast.named path) false) Ast.ni
     length_in_path here path
 length_in here other = computed_length here other
 
-abbrev pub argument_in : (here : Item) (is_const : Bool) → Ast Sort.argument → Result Ty
+abbrev pub argument_in : (here : Item) (is_const : Bol) → Ast Sort.argument → Result Ty
 argument_in here false (Ast.type_argument type) = inner here type
 argument_in here true (Ast.type_argument (Ast.named_type path)) = length_in here (Ast.named path)
 argument_in _ true (Ast.type_argument Ast.inferred_type) = pure (leaf of_hole)
@@ -127,7 +127,7 @@ argument_in _ _ _ = invalid "a generic argument is of the wrong kind"
 
 -- An item's arguments, after the `known` ones. An expression may leave all of them to inference.
 abbrev pub arguments_for :
-    (infers : Bool) (here target : Item) (known : List Ty) → Segment → Result (List Ty)
+    (infers : Bol) (here target : Item) (known : List Ty) → Segment → Result (List Ty)
 arguments_for infers here target known segment =
     let needed = skip (length known) target.generics.parameters in
     let terms = terms_for here target needed segment in
@@ -136,7 +136,7 @@ arguments_for infers here target known segment =
     else fill needed terms known
   where
     fill : List Generic → List (Ast Sort.argument) → List Ty → Result (List Ty)
-    fill [] given earlier = require (is_empty given) "too many generic arguments" >> pure earlier
+    fill [] given earlier = require (is_empty given) "to many generic arguments" >> pure earlier
     fill (next ∷ rest) given earlier = do
       τ ← elim given [
         | first ∷ _ ↦ argument_in here next.is_const first
@@ -144,7 +144,7 @@ arguments_for infers here target known segment =
           let so_far = record target {
             generics.parameters = take (length earlier) target.generics.parameters;
           }
-          expand 0 earlier (← inner so_far (← expect "too few generic arguments" next.default))
+          expand 0 earlier (← inner so_far (← expect "to few generic arguments" next.default))
       ]
       fill rest (skip 1 given) (earlier ++ [ τ ])
 
@@ -163,7 +163,7 @@ from_bounds types_of subject here = do
       self ← inner here (Ast.named_type (name_path subject))
       pure (substitute (← trait_arguments here self trait segment) projection)
 
-mod _ (wanted : Text → Bool) where
+mod _ (wanted : Text → Bol) where
   abbrev declared_by : (trait : Item) → List Ty
   declared_by trait =
       map (λ it. shape (of_projection (item_of it).id) (own_arguments trait))
@@ -227,7 +227,7 @@ dyn_in here listed = do
     item_number (equation (node (of_projection id) _) _) = [ id ]
     item_number _ = []
 
-abbrev pub type_found : (infers : Bool) (here : Item) → Resolution → Segment → Result Ty
+abbrev pub type_found : (infers : Bol) (here : Item) → Resolution → Segment → Result Ty
 type_found infers here (to_item id) segment =
     let target = item items id in
     let arguments = arguments_for infers here target [] segment in
@@ -264,7 +264,7 @@ self_type here = do
   ]
 
 -- A member that the trait itself declares, and the trait's arguments.
-abbrev pub trait_member : (infers : Bool) (here : Item) (self : Ty) (trait : Item × Segment)
+abbrev pub trait_member : (infers : Bol) (here : Item) (self : Ty) (trait : Item × Segment)
     → Namespace
     → Text
     → Result (Item × List Ty)
@@ -280,7 +280,7 @@ from_generic here name [] = elim (parameter_named here types name) [
 from_generic here name [ member ] = do no_arguments member; associated_type here name member.name
 from_generic _ _ _ = invalid "an associated type needs its trait"
 
-abbrev pub type_named : (infers : Bool) (here : Item) → Path → Result Ty
+abbrev pub type_named : (infers : Bol) (here : Item) → Path → Result Ty
 type_named infers here (from_here, first ∷ rest) =
     if is_generic here types first.name
     then no_arguments first >> from_generic here first.name rest

@@ -7,13 +7,13 @@
 //! the scope (locals, pending group members, block frames) reports its bindings here
 //! through the one method that changes it, so that the index and the scope do not drift apart
 //! (`Scoper::check_ops` checks that they agree, in every build); what a name *denotes* stays with the
-//! layer and is looked up there when an operator is actually met (`OpsHere::winner`). The cost of
-//! an event is proportional to the names it adds or removes, with a lookup of each where the next
+//! layer and is loked up there when an operator is actually met (`OpsHere::winner`). The cost of
+//! an event is proportional to the names it adds or removes, with a lokup of each where the next
 //! sequence begins; the cost of a query to the few names sharing the queried part.
 //!
 //! Every query is asked *at a watermark*: locals in slots at or above it do not count. A
 //! sequence is classified and resolved against the operators usable where it begins, while a
-//! pattern's variables are already in scope for name lookup in its later items; the watermark is
+//! pattern's variables are already in scope for name lokup in its later items; the watermark is
 //! the depth of the context at its start, and behind a Σ binder the depth beneath that. Nothing
 //! but locals changes while a sequence is read, which [`OpIndex::generation`] lets the caller
 //! assert.
@@ -36,17 +36,17 @@ struct Entry {
     /// block frames binding it, and those whose lines bring one operator under it (not an ambiguous set)
     frames: u32,
     /// it stands in [`OpIndex::changed`]
-    changed: bool,
+    changed: bol,
     /// it was entered into the part maps, or taken out, since [`OpIndex::take_changed`] was last called
-    relisted: bool,
+    relisted: bol,
 }
 
 impl Entry {
-    fn bound(&self) -> bool {
+    fn bound(&self) -> bol {
         self.frames > 0 || self.pending > 0 || !self.locals.is_empty()
     }
 
-    fn bound_at(&self, watermark: u32) -> bool {
+    fn bound_at(&self, watermark: u32) -> bol {
         self.frames > 0 || self.pending > 0 || self.locals.first().is_some_and(|&s| s < watermark)
     }
 
@@ -58,7 +58,7 @@ impl Entry {
     }
 
     /// (does the pattern begin with a hole, its first name part)
-    fn first(&self) -> (bool, &str) {
+    fn first(&self) -> (bol, &str) {
         let led = matches!(self.pattern.first(), Some(PatElem::Hole));
         let first = self
             .parts()
@@ -184,7 +184,7 @@ impl OpIndex {
     /// Put `name` into the list under one of its keys, or take it out, and do not note the spelling as
     /// changed.
     #[cfg(test)]
-    pub(super) fn relist(&mut self, name: &str, key: super::OpsKey, listed: bool) {
+    pub(super) fn relist(&mut self, name: &str, key: super::OpsKey, listed: bol) {
         use super::OpsKey::*;
         let id = *self.ids.get(name).expect("a name that was bound");
         let Self {
@@ -223,7 +223,7 @@ impl OpIndex {
 
     /// The spellings bound or unbound since the last call, each with whether the part maps were
     /// changed for it.
-    pub(super) fn take_changed(&mut self) -> Vec<(OpId, bool)> {
+    pub(super) fn take_changed(&mut self) -> Vec<(OpId, bol)> {
         let changed = std::mem::take(&mut self.changed).into_iter();
         let with_maps = changed.map(|id| {
             let e = &mut self.entries[id.0 as usize];
@@ -303,12 +303,12 @@ impl OpIndex {
     }
 
     /// Has a spelling like `name` ever been bound?
-    pub(super) fn has_met(&self, name: &str) -> bool {
+    pub(super) fn has_met(&self, name: &str) -> bol {
         self.ids.contains_key(name)
     }
 
     /// Is the spelling bound at the watermark?
-    pub(super) fn is_bound_at(&self, id: OpId, watermark: u32) -> bool {
+    pub(super) fn is_bound_at(&self, id: OpId, watermark: u32) -> bol {
         self.entries[id.0 as usize].bound_at(watermark)
     }
 
@@ -327,7 +327,7 @@ impl OpIndex {
 
     /// Do the part maps hold the spelling under each of its keys if it is bound anywhere, and under
     /// none if it is not?
-    pub(super) fn is_listed_as_bound(&self, id: OpId) -> bool {
+    pub(super) fn is_listed_as_bound(&self, id: OpId) -> bol {
         let e = &self.entries[id.0 as usize];
         let holds = |map: &TextMap<Box<str>, Vec<OpId>>, key: &str| {
             let by_spelling = |o: &OpId| match *o == id {
@@ -360,7 +360,7 @@ impl OpIndex {
     }
 
     /// Is `text` a name part of an operator usable here (R1)?
-    pub(super) fn is_part(&self, text: &str, watermark: u32) -> bool {
+    pub(super) fn is_part(&self, text: &str, watermark: u32) -> bol {
         self.bound_in(self.by_part.get(text), watermark)
             .next()
             .is_some()
@@ -375,7 +375,7 @@ impl OpIndex {
     /// `led` — by spelling.
     pub(super) fn starting_with(
         &self,
-        led: bool,
+        led: bol,
         part: &str,
         watermark: u32,
     ) -> impl Iterator<Item = OpId> + '_ {
@@ -385,7 +385,7 @@ impl OpIndex {
 
     /// The operators usable here that `text` is a section of, with the kept-hole masks, by
     /// spelling.
-    pub(super) fn sections_of(&self, text: &str, watermark: u32) -> Vec<(OpId, Vec<bool>)> {
+    pub(super) fn sections_of(&self, text: &str, watermark: u32) -> Vec<(OpId, Vec<bol>)> {
         if !atoms::has_a_hole(text) {
             return Vec::new();
         }

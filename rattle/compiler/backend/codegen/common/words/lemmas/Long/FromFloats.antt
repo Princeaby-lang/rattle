@@ -33,12 +33,12 @@ from RattleIeee.Float use Float, binary32, binary64, down, fin, inf, low, nan, u
 from RattleIntegers.Integer use ltb_ℤ, neg_ℤ, pos, ℤ
 from RattleLanguage.Operators use clamp
 from RattleLanguage.Value use fits
-from RattleSep.Proofs.Ieee.Nearest use div_same
+from RattleSep.Profs.Ieee.Nearest use div_same
 from native.Bits use two-pow-le-two-pow, two-pow-le-two-pow as pow_mono, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use div-lt_iff_lt-mul, le-div_iff_mul-le, mod-eq_of_lt, mul-le-mul, pow-add
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 abbrev bits : ℤ → Halves
@@ -52,13 +52,13 @@ unfolding compare
 is_less_is _ _ first second = grind_qf only (first, second)
 
 picks :
-    (test b : Bool) (first other : Halves) → test ≡ b → either test first other ≡ cond b first other
+    (test b : Bol) (first other : Halves) → test ≡ b → either test first other ≡ cond b first other
 picks _ true _ _ same = rw same refl
 picks _ false _ _ same = rw same refl
 
 -- ## The sign
 
-in_range : (signed negative : Bool) (n : ℕ)
+in_range : (signed negative : Bol) (n : ℕ)
     → let size = min n most in
       clamp (long_type signed) (saturated 128 negative n)
       ≡ cond signed
@@ -71,7 +71,7 @@ in_range true true zero = refl
 in_range false true zero = refl
 in_range signed true (suc n) = by signed (min n most) (omega only) (omega only)
   where
-    by : (signed : Bool) (m : ℕ)
+    by : (signed : Bol) (m : ℕ)
         → min (suc n) (2 ^ 128) ≡ suc m
         → m ≡ min n most
         → let size = min (suc n) most in
@@ -89,7 +89,7 @@ in_range signed true (suc n) = by signed (min n most) (omega only) (omega only)
 in_range true false _ = grind_qf only
 in_range false false _ = grind_qf only
 
-takes_sign : (signed negative : Bool) (sign n : ℕ)
+takes_sign : (signed negative : Bol) (sign n : ℕ)
     → has_sign sign ≡ negative
     → Long.with_sign signed sign (split (min n most))
       ≡ bits (clamp (long_type signed) (saturated 128 negative n))
@@ -131,7 +131,7 @@ takes_sign true negative sign n is_sign =
 abbrev unsigned : Kind → ℕ → ℕ
 unsigned f x = x % sign_pattern (format_for f)
 
-abbrev is_negative : Kind → ℕ → Bool
+abbrev is_negative : Kind → ℕ → Bol
 is_negative f x = leb (sign_pattern (format_for f)) x
 
 abbrev raised : Kind → ℕ → ℕ
@@ -197,16 +197,16 @@ below_one Kind.F64 (suc e) fraction is_low is_short =
         (two-pow-le-two-pow e 1021 (omega only is_low)) in
     omega only small
 
-too_large : (f : Kind) (exponent fraction : ℕ)
+to_large : (f : Kind) (exponent fraction : ℕ)
     → bias f + 127 < exponent
     → 2 ^ 128 ≤ whole_of f exponent fraction
-too_large Kind.F32 zero _ never = absurd (omega only never)
-too_large Kind.F64 zero _ never = absurd (omega only never)
-too_large Kind.F32 (suc e) fraction is_high =
+to_large Kind.F32 zero _ never = absurd (omega only never)
+to_large Kind.F64 zero _ never = absurd (omega only never)
+to_large Kind.F32 (suc e) fraction is_high =
     let large : 2 ^ 23 * 2 ^ 254 ≤ (2 ^ 23 + fraction) * 2 ^ e =
       mul-le-mul {n₁ = 2 ^ 23} (omega only) (two-pow-le-two-pow 254 e (omega only is_high)) in
     omega only large
-too_large Kind.F64 (suc e) fraction is_high =
+to_large Kind.F64 (suc e) fraction is_high =
     let large : 2 ^ 52 * 2 ^ 1150 ≤ (2 ^ 52 + fraction) * 2 ^ e =
       mul-le-mul {n₁ = 2 ^ 52} (omega only) (two-pow-le-two-pow 1150 e (omega only is_high)) in
     omega only large
@@ -273,7 +273,7 @@ is_whole_part f _ exponent fraction has_exponent has_digits is_field is_short =
             picks _ false _ _ (small ∙ grind_qf only is_not_low) ∙ elim (dec_lt top exponent) [
               | yes is_high ↦
                   picks _ true _ _ (large ∙ grind_qf only is_high)
-                  ∙ ap split {x = most} (omega only (too_large f exponent fraction is_high))
+                  ∙ ap split {x = most} (omega only (to_large f exponent fraction is_high))
               | no is_not_high ↦
                   let places = top - exponent in
                   let (moved, within) =
@@ -291,7 +291,7 @@ is_whole_part f _ exponent fraction has_exponent has_digits is_field is_short =
 
 -- ## The float
 
-measured : (c n : ℕ) (sign : Bool) (x : Float)
+measured : (c n : ℕ) (sign : Bol) (x : Float)
     → 0 < c
     → Measures c x n
     → HasWhole (with_sign sign x) sign (n / c)
@@ -332,11 +332,11 @@ has_digits : (f : Kind) (word : ℕ) → word % hid (format_for f) < hid (format
 has_digits Kind.F32 _ = omega only
 has_digits Kind.F64 _ = omega only
 
-clamped_zero : (signed : Bool) → halves 0 0 ≡ bits (clamp (long_type signed) (pos 0))
+clamped_zero : (signed : Bol) → halves 0 0 ≡ bits (clamp (long_type signed) (pos 0))
 clamped_zero true = refl
 clamped_zero false = refl
 
-pub is_saturated : (signed : Bool) (f : Kind) (x : ℕ)
+pub is_saturated : (signed : Bol) (f : Kind) (x : ℕ)
     → IsPattern (format_for f) x
     → from_float signed f x
       ≡ bits (clamp (long_type signed) (to_signed 128 (of_bits (format_for f) x)))
@@ -373,7 +373,7 @@ is_saturated signed f x is_small =
                 ∙ ap result (sym (rw test at value))
             | no is_infinite ↦
                 let test : ltb (infinity_pattern own) word ≡ false = grind_qf only is_infinite in
-                let large = too_large f _ (word % hid own) is_high in
+                let large = to_large f _ (word % hid own) is_high in
                 let same : saturated 128 (is_negative f x) n
                     ≡ saturated 128 (is_negative f x) (2 ^ 128) =
                   ap₂ (λ a b. cond (is_negative f x) (neg_ℤ (pos a)) (pos b))
@@ -387,13 +387,13 @@ is_saturated signed f x is_small =
 
 -- ## Within the range
 
-unclamped : (signed : Bool) (a b : ℤ)
+unclamped : (signed : Bol) (a b : ℤ)
     → a ≡ b
     → fits (long_type signed) a ≡ true
     → a ≡ clamp (long_type signed) b
 unclamped _ _ _ same inside = rw (← same, inside) refl
 
-wider : (signed negative : Bool) (n : ℕ)
+wider : (signed negative : Bol) (n : ℕ)
     → fits (long_type signed) (saturated 129 negative n) ≡ true
     → saturated 129 negative n ≡ clamp (long_type signed) (saturated 128 negative n)
 wider signed negative n inside = elim (dec_lt n (2 ^ 128)) [
@@ -406,7 +406,7 @@ wider signed negative n inside = elim (dec_lt n (2 ^ 128)) [
       absurd (never signed negative (min n (2 ^ 129) - 1) (omega only is_large) is_large inside)
 ]
   where
-    never : (signed negative : Bool) (m : ℕ)
+    never : (signed negative : Bol) (m : ℕ)
         → min n (2 ^ 129) ≡ suc m
         → ¬ (n < 2 ^ 128)
         → ¬ (fits (long_type signed) (saturated 129 negative n) ≡ true)
@@ -415,7 +415,7 @@ wider signed negative n inside = elim (dec_lt n (2 ^ 128)) [
     never true false _ _ is_large inside = grind_qf only (is_large, inside)
     never false false _ _ is_large inside = grind_qf only (is_large, inside)
 
-pub if_truncated : (signed : Bool) (y : Float)
+pub if_truncated : (signed : Bol) (y : Float)
     → fits (long_type signed) (to_signed 129 y) ≡ true
     → to_signed 129 y ≡ clamp (long_type signed) (to_signed 128 y)
 if_truncated signed (fin s m e) inside = wider signed s (m * up e / down e) inside
@@ -423,7 +423,7 @@ if_truncated signed (inf true) inside = wider signed true (2 ^ 129) inside
 if_truncated signed (inf false) inside = wider signed false (2 ^ 129) inside
 if_truncated signed (nan _ _ _) inside = unclamped signed _ _ refl inside
 
-pub if_exact : (signed : Bool) (f : Kind) (y : Float)
+pub if_exact : (signed : Bol) (f : Kind) (y : Float)
     → Convert.whole (format_for f) y ≡ true
     → fits (long_type signed) (to_signed 64 y) ≡ true
     → to_signed 64 y ≡ clamp (long_type signed) (to_signed 128 y)

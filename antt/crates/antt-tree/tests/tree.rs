@@ -5,7 +5,7 @@
 
 use antt_tree::bytes::{Bytes, Keyed};
 use antt_tree::finding::Kind;
-use antt_tree::looks::at_home;
+use antt_tree::loks::at_home;
 use antt_tree::rows::{Block, Implicit, Kernel, Row};
 use antt_tree::syntax::{
     Arg, ArgKind, Clause, Decl, DeclKind, Label, LamBinder, List, Marks, Origin, Passes, Tm, TmId,
@@ -149,7 +149,7 @@ fn a_key_numbers_items_as_they_are_cited() {
 #[test]
 fn a_walk_meets_a_term_before_its_parts_in_the_order_of_the_text() {
     let (tree, body) = sample(0, 1, ITEMS);
-    let met = |into_calls: bool| {
+    let met = |into_calls: bol| {
         let mut met = Vec::new();
         tree.walk(body, |t| {
             met.push(match tree[t] {

@@ -3,7 +3,7 @@
 
 -- Moving a variable's loads and stores to locals. Its storage stays, so addresses don't change.
 --
--- A heuristic chooses which storage to promote, how far to split it, and which variants to keep
+-- A heuristic choses which storage to promote, how far to split it, and which variants to keep
 -- track of.
 
 pub mod Parts
@@ -15,7 +15,7 @@ from RattleLanguage.Options use all, any, is_some
 from RattleLanguage.Syntax use
     Arms, Body, Function, Local, Operand, Place, Rvalue, Statement, Ty, abort, assign, block, bulk,
     call, constant, copy, deref, element_of, exit, extract, field_of, function, further, known,
-    label, load, local_types, loop, method, operand, read_constant, return, skip, store, switch,
+    label, load, local_types, lop, method, operand, read_constant, return, skip, store, switch,
     unreachable, usize, variant_at, variant_of, vector, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete, array_of, maybe_uninit_of
 from RattleMirOptimizer.Operands use have_layouts, with_body
@@ -25,9 +25,9 @@ from RattleMirOptimizer.Promote.Parts use
     variant_count, variant_in, whole
 from RattleMirOptimizer.Promote.Reads use
     callee_operands, operands_of, place_operands, table_operands, vector_operands
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -39,14 +39,14 @@ from std.Path use ◌≡◌
 abbrev pub Steps : Type 0
 Steps = List (ℕ × ℕ)
 
-abbrev pub is_prefix : Steps → Steps → Bool
+abbrev pub is_prefix : Steps → Steps → Bol
 is_prefix [] _ = true
 is_prefix (a ∷ shorter) (b ∷ longer) = eqb a.0 b.0 && eqb a.1 b.1 && is_prefix shorter longer
 is_prefix _ [] = false
 
 -- The enum there has this variant.
 abbrev pub Known : Type 0
-Known = (pointer : Local) → Steps → (variant : ℕ) → Bool
+Known = (pointer : Local) → Steps → (variant : ℕ) → Bol
 
 abbrev pub Implies : Known → Known → Type 0
 Implies more fewer =
@@ -75,14 +75,14 @@ pub record Promotion : Type 0 where
   pub storage : (pointer : Local) → Option Storage
 
 mod _ (it : Promotion) where
-  abbrev pub is_kept : Local → Bool
+  abbrev pub is_kept : Local → Bol
   is_kept local = ltb local (length it.old_types) && not (is_some (it.storage local))
 
-  abbrev pub are_kept : List Operand → Bool
+  abbrev pub are_kept : List Operand → Bol
   are_kept = all (elim [ copy local ↦ is_kept local | constant _ _ ↦ true ])
 
   -- A statement that has no body and no exit, and has nothing to do with promoted storage.
-  abbrev pub is_unrelated : Statement → Bool
+  abbrev pub is_unrelated : Statement → Bol
   is_unrelated (assign target rvalue) = is_kept target && are_kept (operands_of rvalue)
   is_unrelated (store place source) = are_kept (source ∷ place_operands place)
   is_unrelated (vector target operation) = is_kept target && are_kept (vector_operands operation)
@@ -94,7 +94,7 @@ mod _ (it : Promotion) where
   is_unrelated (label _) = true
   is_unrelated _ = false
 
-  abbrev pub is_final : Statement → Bool
+  abbrev pub is_final : Statement → Bol
   is_final (return source) = are_kept [ source ]
   is_final (abort _) = true
   is_final unreachable = true
@@ -125,7 +125,7 @@ mod _ (it : Promotion) where
 -- What a statement is inside of, innermost first.
 pub record Around : Type 0 where
   pub pointers : List Local  -- of promoted storage
-  pub exits : List Known  -- what is known at the end of each block, or the top of each loop
+  pub exits : List Known  -- what is known at the end of each block, or the top of each lop
 
 -- The last place is this element of the array, reached by constant steps that stay inside it.
 pub data Moves (place : Place) (count : ℕ) : (index : ℕ) → Place → Type 0 where
@@ -278,7 +278,7 @@ pub data Promotes (it : Promotion) : Around → Known → (old new : Body) → K
       → new ≡ append first later
       → Promotes it around before (store place source ⨾ rest) new after
   -- The store stays, for what stays in the part.
-  storing_too :
+  storing_to :
       {around : Around} {before after : Known} {rest later new : Body} {pointer : Local}
       {place : Place} {steps : Steps} {part : Part} {ty : Concrete} (source : Operand)
       (first : Body)
@@ -401,10 +401,10 @@ pub data Promotes (it : Promotion) : Around → Known → (old new : Body) → K
       → Promotes it (inside joined around) before old new joined
       → Promotes it around joined rest later after
       → Promotes it around before (block old ⨾ rest) (block new ⨾ later) after
-  same_loop :
+  same_lop :
       {around : Around} {before : Known} {old new : Body} (rest later : Body) (after : Known)
       → Promotes it (inside before around) before old new before
-      → Promotes it around before (loop old ⨾ rest) (loop new ⨾ later) after
+      → Promotes it around before (lop old ⨾ rest) (lop new ⨾ later) after
 
 -- The pass may turn `f` into `with_body f more body`.
 pub record IsPromotion (context : Context) (f : Function) (more : List Ty) (body : Body)

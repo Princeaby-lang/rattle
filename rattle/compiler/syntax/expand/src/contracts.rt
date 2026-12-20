@@ -14,7 +14,7 @@ use syntax::{AnyNode, Form, Input, Kind, Nonterminal, Origin, Piece, TokenBuf, T
 /// What a `$name` stands for in antt text. None has a variable, so no binder can capture one.
 #[derive(Clone, Drop)]
 pub enum Constant {
-    Bool(bool),
+    Bol(bol),
     Number(u128),
     /// An item of the crate's `specs/`, after its modules.
     Spec(Vec<Name>, Name),
@@ -33,7 +33,7 @@ pub struct Binding {
 #[derive(Drop)]
 pub(crate) struct Written {
     pub(crate) tokens: TokenBuf,
-    pub(crate) may_have_contracts: bool,
+    pub(crate) may_have_contracts: bol,
     /// What it is known to parse as, with no call, contract or item in a block.
     pub(crate) plain_form: Option<Nonterminal>,
     /// The antt texts that it copied.
@@ -59,8 +59,8 @@ impl Constant {
         let first = words.first()?.as_str();
         if words.len() == 1 {
             return Some(match first {
-                "true" => Constant::Bool(true),
-                "false" => Constant::Bool(false),
+                "true" => Constant::Bol(true),
+                "false" => Constant::Bol(false),
                 _ => Constant::Number(number(first)?),
             });
         }
@@ -82,7 +82,7 @@ impl Constant {
 
     pub(crate) fn print(&self) -> String {
         match self {
-            Constant::Bool(value) => format!("{value}"),
+            Constant::Bol(value) => format!("{value}"),
             Constant::Number(value) => format!("{value}"),
             Constant::Spec(modules, item) => {
                 let mut text = String::from("specs.");
@@ -124,7 +124,7 @@ fn number(spelling: &str) -> Option<u128> {
 }
 
 impl Written {
-    pub(crate) fn new(tokens: TokenBuf, may_have_contracts: bool) -> Self {
+    pub(crate) fn new(tokens: TokenBuf, may_have_contracts: bol) -> Self {
         Written {
             tokens,
             may_have_contracts,
@@ -141,9 +141,9 @@ impl Written {
 
     /// Whether the rule wrote each contract, on the header of an item in it. `piece` is what it parses to.
     /// If `is_partial`, it may also pass on its caller's `#[partial]`.
-    pub(crate) fn owns_its_contracts(&self, piece: &Piece<'_>, is_partial: bool) -> bool {
+    pub(crate) fn owns_its_contracts(&self, piece: &Piece<'_>, is_partial: bol) -> bol {
         // Each node comes with the nearest form around it that isn't a list, and whether an impl or a trait is.
-        let mut pending = vec![(piece.root(), Form::List, false)];
+        let mut pending = vec![(piece.rot(), Form::List, false)];
         let (mut texts, mut has_mark) = (0usize, false);
         while let Some((node, around, is_member)) = pending.pop() {
             let (form, children) = (node.form(), node.children());
@@ -177,7 +177,7 @@ impl Written {
         self.may_have_contracts && texts == self.texts.len() && (texts > 0 || has_mark)
     }
 
-    fn may_write_mark(&self, name: Option<AnyNode<'_>>, is_partial: bool) -> bool {
+    fn may_write_mark(&self, name: Option<AnyNode<'_>>, is_partial: bol) -> bol {
         let Some(node) = name else {
             return false;
         };
@@ -186,7 +186,7 @@ impl Written {
             || is_partial && self.text_of(name) == "partial" && origin == Origin::Source
     }
 
-    fn wrote(&self, word: Option<AnyNode<'_>>) -> bool {
+    fn wrote(&self, word: Option<AnyNode<'_>>) -> bol {
         let Some(node) = word else {
             return false;
         };
@@ -194,7 +194,7 @@ impl Written {
         self.has_own_word(self.text_of(word), origin)
     }
 
-    pub(crate) fn has_own_word(&self, name: &str, origin: Origin) -> bool {
+    pub(crate) fn has_own_word(&self, name: &str, origin: Origin) -> bol {
         for (own, from) in &self.own_words {
             if own.as_str() == name && *from == origin {
                 return true;
@@ -211,19 +211,19 @@ impl Written {
     }
 }
 
-pub(crate) fn is_clause_keyword(word: &str) -> bool {
+pub(crate) fn is_clause_keyword(word: &str) -> bol {
     matches!(word, "always" | "canceled" | "ensures" | "for" | "ghost")
         || matches!(word, "panics_only_if" | "requires" | "spec" | "total_if")
 }
 
 /// Whether no macro wrote or passed on any of it.
-pub(crate) fn is_source(input: Input<'_>) -> bool {
+pub(crate) fn is_source(input: Input<'_>) -> bol {
     let mut pieces = input.pieces();
     pieces.next().is_some() && pieces.next().is_none()
 }
 
 /// Whether a call's arguments have the keyword of an item that can take a contract.
-pub(crate) fn has_item(arguments: &Tokens) -> bool {
+pub(crate) fn has_item(arguments: &Tokens) -> bol {
     for index in 0..arguments.len() {
         if matches!(
             arguments.spelling(index),
@@ -236,7 +236,7 @@ pub(crate) fn has_item(arguments: &Tokens) -> bool {
 }
 
 /// Whether it has a `#![dialect(..)]`.
-pub(crate) fn picks_dialect(input: Input<'_>) -> bool {
+pub(crate) fn picks_dialect(input: Input<'_>) -> bol {
     let text = input.as_str();
     text.contains('#')
         && text.contains("dialect")

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What holds of each instruction that has bytes: the processor has the form, the registers and room for the constants.
+-- What holds of each instruction that has bytes: the processor has the form, the registers and rom for the constants.
 from Prim.Native.Nat use ◌<◌, ◌^◌
 from Rattle.machine.types use FloatUn, Reg, Vreg, Width
 from Rattle.x64.types use
@@ -9,7 +9,7 @@ from Rattle.x64.types use
     vector-FloatLaneOp as FloatLaneOp, vector-Lane as Lane, vector-LaneOp as LaneOp,
     vector-Long as Long, vector-PackedOp as PackedOp, vector-Whole as Whole
 from RattleLemmas.Widths use FitsSigned, w32, w8
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.Logic use ◌≢◌
 from std.Path use ◌≡◌
 
@@ -125,38 +125,38 @@ RealOp c (Op.Prefetch m) = RealMem m
 
 -- ---- forms
 
-abbrev pub is_plain : Coding → Bool
+abbrev pub is_plain : Coding → Bol
 is_plain Coding.Plain = true
 is_plain _ = false
 
-abbrev pub is_reg : Xm → Bool
+abbrev pub is_reg : Xm → Bol
 is_reg (Xm.Xmm x) = true
 is_reg (Xm.Mem m) = false
 
-abbrev pub above8 : Width → Bool
+abbrev pub above8 : Width → Bol
 above8 Width.W8 = false
 above8 _ = true
 
-abbrev pub above16 : Width → Bool
+abbrev pub above16 : Width → Bol
 above16 Width.W8 = false
 above16 Width.W16 = false
 above16 _ = true
 
-abbrev pub below64 : Width → Bool
+abbrev pub below64 : Width → Bol
 below64 Width.W64 = false
 below64 _ = true
 
-abbrev pub not16 : Width → Bool
+abbrev pub not16 : Width → Bol
 not16 Width.W16 = false
 not16 _ = true
 
-abbrev pub fourfold : Width → Width → Bool
+abbrev pub fourfold : Width → Width → Bol
 fourfold Width.W8 Width.W32 = true
 fourfold Width.W16 Width.W64 = true
 fourfold _ _ = false
 
 -- `short` says 128 bits, from a register
-abbrev pub has_whole : (short : Bool) → Whole → Bool
+abbrev pub has_whole : (short : Bol) → Whole → Bol
 has_whole short (Whole.Lanes LaneOp.Extend w) = short && below64 w
 has_whole short (Whole.Floats (FloatLaneOp.Of FloatUn.Round) t) = false
 has_whole short (Whole.Packed PackedOp.Cvtps2pd) = short
@@ -170,7 +170,7 @@ has_whole short (Whole.ShiftAll o w) = short && above8 w
 has_whole short (Whole.Spread w) = short
 has_whole short _ = true
 
-abbrev pub has_long : Long → Bool
+abbrev pub has_long : Long → Bol
 has_long (Long.Vector by v x q) = has_whole false by
 has_long (Long.Shift o w v x n) = above8 w
 has_long (Long.Signs w d x) = not16 w
@@ -179,7 +179,7 @@ has_long (Long.Widen s w v q) = below64 w
 has_long (Long.Grow s u w v x) = fourfold u w
 has_long _ = true
 
-abbrev pub has_op : Coding → Op → Bool
+abbrev pub has_op : Coding → Op → Bol
 has_op c (Op.Unary UnaryOp.Swap w (Rm.Mem m)) = false
 has_op c (Op.Unary UnaryOp.Swap w (Rm.Reg r)) = is_plain c && above16 w
 has_op c (Op.FloatLoad t v m) = true

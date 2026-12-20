@@ -31,7 +31,7 @@ impl Iterator for Each<'_> {
     type Item = usize;
     #[inline(always)]
     fn next(&mut self) -> Option<usize> {
-        loop {
+        lop {
             if let Some(x) = self.0.next() {
                 return Some(self.1 + x as usize);
             }
@@ -96,12 +96,12 @@ impl BitSet {
     }
 
     #[inline(always)]
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.low == 0 && self.high.is_none()
     }
 
     #[inline(always)]
-    pub fn has(&self, k: usize) -> bool {
+    pub fn has(&self, k: usize) -> bol {
         let word = if k < 64 {
             self.low
         } else {
@@ -127,7 +127,7 @@ impl BitSet {
     }
 
     #[cold]
-    fn put_high(&mut self, k: usize, on: bool) {
+    fn put_high(&mut self, k: usize, on: bol) {
         if self.has(k) == on {
             return;
         }
@@ -171,7 +171,7 @@ impl BitSet {
     }
 
     #[inline(always)]
-    pub fn meets(&self, other: &BitSet) -> bool {
+    pub fn meets(&self, other: &BitSet) -> bol {
         self.low & other.low != 0 || (self.high().iter().zip(other.high())).any(|(a, b)| a & b != 0)
     }
 
@@ -266,10 +266,10 @@ impl Machine<'_> {
 
     #[cold]
     fn variables_listed(&mut self, t: Tm) -> BitSet {
-        if !self.terms.rooted(t) {
+        if !self.terms.roted(t) {
             return self.free(t, false).map(|x| x as usize).collect();
         }
-        let (shared, all) = (self.terms.written(t).0, self.terms.loose(t));
+        let (shared, all) = (self.terms.written(t).0, self.terms.lose(t));
         let mut named = BitSet::first((all - shared) as usize).up(shared as usize);
         self.written(t, false).for_each(|x| named.add(x as usize));
         named
@@ -284,7 +284,7 @@ impl Machine<'_> {
     /// The same of `set.down(from)`.
     #[inline(always)]
     pub fn variables_among_from(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> BitSet {
-        // (of the variables below 63 the mask never says too little)
+        // (of the variables below 63 the mask never says to little)
         let word = set
             .as_word()
             .map(|it| it.unbounded_shr(from.min(64) as u32));
@@ -299,7 +299,7 @@ impl Machine<'_> {
 
     /// Whether `variables_among_from` finds any.
     #[inline(always)]
-    pub fn names_among_from(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> bool {
+    pub fn names_among_from(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> bol {
         let word = set
             .as_word()
             .map(|it| it.unbounded_shr(from.min(64) as u32));
@@ -313,7 +313,7 @@ impl Machine<'_> {
     }
 
     #[cold]
-    fn names_among_many(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> bool {
+    fn names_among_many(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> bol {
         !self.variables_among_from(t, under, set, from).is_empty()
     }
 
@@ -328,7 +328,7 @@ impl Machine<'_> {
 
     #[cold]
     fn below_many(&mut self, t: Tm, n: usize) -> BitSet {
-        match n < self.terms.loose(t) as usize {
+        match n < self.terms.lose(t) as usize {
             true => self.variables_among(t, 0, &BitSet::first(n)),
             false => self.variables_listed(t),
         }
@@ -336,7 +336,7 @@ impl Machine<'_> {
 
     /// It names one of the innermost `n` variables.
     #[inline(always)]
-    pub fn names_inner(&mut self, t: Tm, n: usize) -> bool {
+    pub fn names_inner(&mut self, t: Tm, n: usize) -> bol {
         match self.terms.exact_mask(t) {
             Some(mask) => mask & !u64::MAX.unbounded_shl(n.min(64) as u32) != 0,
             None => !self.below_many(t, n).is_empty(),
@@ -344,22 +344,22 @@ impl Machine<'_> {
     }
 
     /// For each entry of a telescope, whether a later one names it.
-    pub fn named_later(&mut self, tele: &[Tm]) -> Vec<bool> {
+    pub fn named_later(&mut self, tele: &[Tm]) -> Vec<bol> {
         crate::check::named_later(tele, &[], |t| self.variables_in(t))
     }
 
     #[cold]
-    fn lists_what_it_writes(&self, t: Tm) -> bool {
-        self.terms.rooted(t) && self.terms.written(t).2.is_some()
+    fn lists_what_it_writes(&self, t: Tm) -> bol {
+        self.terms.roted(t) && self.terms.written(t).2.is_some()
     }
 
     #[cold]
     fn among_many(&mut self, t: Tm, under: u32, set: &BitSet, from: usize) -> BitSet {
         let last = set.last().and_then(|it| it.checked_sub(from));
-        let Some(last) = last.filter(|_| self.terms.loose(t) > under) else {
+        let Some(last) = last.filter(|_| self.terms.lose(t) > under) else {
             return BitSet::NONE;
         };
-        if self.terms.rooted(t) {
+        if self.terms.roted(t) {
             self.meter.walk(set.words() as u64 / 8);
             return self
                 .variables_listed(t)

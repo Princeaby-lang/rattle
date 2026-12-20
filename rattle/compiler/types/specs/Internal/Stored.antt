@@ -32,9 +32,9 @@ from RattleLemmas.Options use IfSome, IsSome, and_then, is_none, option_to_list
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue, if◌then◌else◌
 from RattleLemmas.Widths use w64
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, map, none as None, some as Some
 from std.Path use ◌≡◌
@@ -54,7 +54,7 @@ number_of Sort.Impl = 2
 number_of Sort.Function = 3
 number_of Sort.Other = 4
 
-abbrev pub is_bound_if_any : Table → Option Ty → Bool
+abbrev pub is_bound_if_any : Table → Option Ty → Bol
 is_bound_if_any table (Some ty) =
     ltb ty.index (length table.entries)
     && (is_bound (node_at table ty).head && ltb 0 (length (node_at table ty).children))
@@ -64,7 +64,7 @@ abbrev pub AreBounds : Table → List Parameter → Type 0
 AreBounds table = All λ it. IsTrue (is_bound_if_any table (bound_of it))
 
 mod _ (sorted : Sorted) where
-  unfoldable pub is_at : (id position : ℕ) → Bool
+  unfoldable pub is_at : (id position : ℕ) → Bol
   is_at id position = elim (get_elem? sorted.keys.keys position) [
     | Some it ↦ eqb it id
     | None ↦ false
@@ -130,16 +130,16 @@ mod _ (outlines : Outlines) where
   abbrev pub EachListed : (ℕ × Sort × ℕ → Type 0) → Type 0
   EachListed P = EachOwn P × All P outlines.needs
 
-  unfoldable pub lists_id : ℕ → Bool
+  unfoldable pub lists_id : ℕ → Bol
   lists_id id = elim (listed_at id) [ Some it ↦ eqb it.0 id | None ↦ false ]
 
-  unfoldable pub lists : (id : ℕ) → Sort → (parameters : ℕ) → Bool
+  unfoldable pub lists : (id : ℕ) → Sort → (parameters : ℕ) → Bol
   lists id sort parameters = elim (listed_at id) [
     | Some it ↦ eqb it.0 id && (eqb (number_of it.1) (number_of sort) && leb it.2 parameters)
     | None ↦ false
   ]
 
-  abbrev pub lists_head : Head → (children : ℕ) → Bool
+  abbrev pub lists_head : Head → (children : ℕ) → Bol
   lists_head (Head.Named id) children = lists id Sort.Data children
   lists_head (Head.Bound has_self _ id) children =
       lists id Sort.Trait (min (children + left_out has_self) 18446744073709551615)
@@ -153,56 +153,56 @@ mod _ (outlines : Outlines) where
   lists_head Head.Error _ = false
   lists_head _ _ = true
 
-  abbrev pub lists_owner : Owner → (parameters : ℕ) → Bool
+  abbrev pub lists_owner : Owner → (parameters : ℕ) → Bol
   lists_owner (Owner.Trait id _) _ = lists id Sort.Trait 18446744073709551615
   lists_owner (Owner.Final id) _ = lists id Sort.Trait 18446744073709551615
   lists_owner (Owner.Impl id) parameters = lists id Sort.Impl parameters
   lists_owner _ _ = true
 
-  unfoldable pub admits_node : Head → (children : ℕ) → Bool
+  unfoldable pub admits_node : Head → (children : ℕ) → Bol
   admits_node head children = leb (least_children head) children && lists_head head children
 
   abbrev pub AdmitsEntry : Table → Ty → Type 0
   AdmitsEntry table ty =
       IsTrue (admits_node (node_at table ty).head (length (node_at table ty).children))
 
-  unfoldable pub admits_table : Table → Bool
+  unfoldable pub admits_table : Table → Bol
   admits_table table = list_all (λ it. admits_node it.head (length it.children)) (nodes table)
 
-  unfoldable pub lists_ids : List ℕ → Bool
+  unfoldable pub lists_ids : List ℕ → Bol
   lists_ids = list_all lists_id
 
-  unfoldable pub lists_all : Sort → List ℕ → Bool
+  unfoldable pub lists_all : Sort → List ℕ → Bol
   lists_all sort = list_all λ id. lists id sort 18446744073709551615
 
-  unfoldable pub lists_conditions : List (ℕ × ℕ) → Bool
+  unfoldable pub lists_conditions : List (ℕ × ℕ) → Bol
   lists_conditions = list_all λ (it : ℕ × ℕ). lists it.1 Sort.Trait 18446744073709551615
 
-  unfoldable pub lists_markers : List (ℕ × List (ℕ × ℕ)) → Bool
+  unfoldable pub lists_markers : List (ℕ × List (ℕ × ℕ)) → Bol
   lists_markers = list_all λ (it : ℕ × List (ℕ × ℕ)). lists_conditions it.1
 
-  abbrev pub lists_kind : ItemKind → Bool
+  abbrev pub lists_kind : ItemKind → Bol
   lists_kind (ItemKind.«Type» it) = lists_all Sort.Trait it.default_only && lists_markers it.markers
   lists_kind (ItemKind.Trait it) =
       lists_all Sort.Function it.methods && (lists_ids it.constants && lists_ids it.final_methods)
   lists_kind (ItemKind.Impl it) = lists_ids it.members
   lists_kind _ = true
 
-unfoldable pub are_bounds : Table → List Parameter → Bool
+unfoldable pub are_bounds : Table → List Parameter → Bol
 are_bounds table = list_all λ it. is_bound_if_any table (bound_of it)
 
-unfoldable pub are_all_bounds : Table → List Ty → Bool
+unfoldable pub are_all_bounds : Table → List Ty → Bol
 are_all_bounds table = list_all λ it. is_bound_if_any table (Some it)
 
-abbrev pub is_plain_part : Table → Part → Bool
+abbrev pub is_plain_part : Table → Part → Bol
 is_plain_part _ (Part.«Type» _) = true
 is_plain_part table (Part.Witness bound) = is_bound_if_any table (Some bound)
 is_plain_part _ (Part.Family _) = false
 
-unfoldable pub are_plain_parts : Table → List Part → Bool
+unfoldable pub are_plain_parts : Table → List Part → Bol
 are_plain_parts table = list_all (is_plain_part table)
 
-abbrev pub is_plain_kind : Table → Generics → ItemKind → Bool
+abbrev pub is_plain_kind : Table → Generics → ItemKind → Bol
 is_plain_kind table _ (ItemKind.«Type» it) = is_none it.dyn_form && are_all_bounds table it.bounds
 is_plain_kind table generics (ItemKind.Trait it) =
     ltb generics.inherited (length generics.parameters) && are_plain_parts table it.parts
@@ -210,21 +210,21 @@ is_plain_kind table _ (ItemKind.Impl it) =
     eqb (length it.namesakes) 0 && is_bound_if_any table it.implements
 is_plain_kind _ _ _ = true
 
-unfoldable pub is_plain : Header → Bool
+unfoldable pub is_plain : Header → Bol
 is_plain item =
     leb (parameters_in item.table) (length item.generics.parameters)
     && (are_bounds item.table item.generics.parameters
         && (is_plain_kind item.table item.generics item.kind && has_result item.table item.kind))
 
-abbrev pub suits_lang : Sort → Option LangItem → Bool
+abbrev pub suits_lang : Sort → Option LangItem → Bol
 suits_lang sort (Some lang) = eqb (number_of (sort_of_lang lang)) (number_of sort)
 suits_lang _ None = true
 
-unfoldable pub is_common : Header → Bool
+unfoldable pub is_common : Header → Bol
 is_common item = suits_lang (sort_of item.kind) item.lang && are_intact item.table.levels
 
 -- Any items with these outlines know such an item.
-unfoldable pub admits : Outlines → Header → Bool
+unfoldable pub admits : Outlines → Header → Bol
 admits outlines item =
     fits item
     && ((is_plain item && is_common item)
@@ -271,7 +271,7 @@ unfoldable pub between : List ℕ → (start end : ℕ) → Option (List ℕ)
 between bytes start end =
     if leb start end && leb end (length bytes) then Some (drop start (take end bytes)) else None
 
-unfoldable pub is_like : Header → (id : ℕ) (like : Header) → Bool
+unfoldable pub is_like : Header → (id : ℕ) (like : Header) → Bol
 is_like item id like =
     eqb item.path.id id
     && (eqb (number_of (sort_of item.kind)) (number_of (sort_of like.kind))

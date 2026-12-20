@@ -14,7 +14,7 @@ from RattleGuarantees.Calls use calls_of, count
 from RattleGuarantees.Guarantee use
     Assumptions, Claim, IsCorrect, MayEndAs, Settles, main_call, may_block
 from RattleGuarantees.Limit use KeepsWithin
-from RattleGuarantees.Proofs.Termination use fair_with_more
+from RattleGuarantees.Profs.Termination use fair_with_more
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.MemoryOp use load
 from RattleLanguage.Syntax use FunctionId, u8, user_abort
@@ -37,17 +37,17 @@ from RattleSep.Outside use usual_outside
 from RattleTrees.Node use op, ret
 from RattleTriples.Fold use may_deadlock
 from RattleTriples.Outside use Outside, exited, is_setback, only_events, with_result
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, ∥∥₁_elim, ∥∥₁_map, ∥∥₁_prop
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- ---- A cooperative run is fair and quiet.
+-- ---- A coperative run is fair and quiet.
 
--- The claim assumes that a call returns wherever the proof did.
+-- The claim assumes that a call returns wherever the prof did.
 abbrev pub CoversReturns : Outside → Assumptions → Type 0
 CoversReturns outside it =
     (call : SystemRequest)
@@ -61,12 +61,12 @@ also_hangs : (outside : Outside) (it : Assumptions)
 also_hangs _ _ covers (at_node (op (inl (on_world (await_reply call))) _) _) = covers call.request
 also_hangs _ _ _ _ = λ blocks. blocks
 
-or_else_too : (first own other : Bool)
+or_else_to : (first own other : Bol)
     → (own ≡ true → other ≡ true)
     → (first || own) ≡ true
     → (first || other) ≡ true
-or_else_too _ false _ _ holds = grind_qf only holds
-or_else_too _ true _ follows _ = let second = follows refl in grind_qf only second
+or_else_to _ false _ _ holds = grind_qf only holds
+or_else_to _ true _ follows _ = let second = follows refl in grind_qf only second
 
 abbrev pub IfDone {κ} : {A : Type 0} → Result A → (A → Type κ) → Type κ
 IfDone (done a) Q = Q a
@@ -78,7 +78,7 @@ pub past {κ} : {A B : Type 0} (result : Result A) (next : A → Result B) (Q : 
 past (done a) _ _ rest = rest a
 past _ _ _ _ = tt
 
-one_more : (test : Exchange → Bool) (thread : ℕ) (last : Exchange) (trace : List Event)
+one_more : (test : Exchange → Bol) (thread : ℕ) (last : Exchange) (trace : List Event)
     → count test (calls_of (trace ++ [ replied thread last ]))
       ≡ count test (calls_of trace) + cond (test last) 1 0
 one_more _ _ _ [] = omega
@@ -87,7 +87,7 @@ one_more test thread last (replied _ _ ∷ rest) =
 one_more test thread last (_ ∷ rest) = one_more test thread last rest
 
 -- Each setback passes the test.
-abbrev pub CoversSetbacks : Outside → (test : Exchange → Bool) → Type 0
+abbrev pub CoversSetbacks : Outside → (test : Exchange → Bol) → Type 0
 CoversSetbacks outside test = (call : Exchange) → outside.sets_back call ≡ true → test call ≡ true
 
 pub record Covers (outside : Outside) (it : Assumptions) : Type 0 where
@@ -100,7 +100,7 @@ assumes_nothing _ = record {
   setbacks = λ _ (clash : false ≡ true). absurd (cc only clash);
 }
 
-uncounted : (counts passes : Bool)
+uncounted : (counts passes : Bol)
     → (counts ≡ true → passes ≡ true)
     → ◌≡◌ {A = ℕ} (cond passes 1 0) 0
     → counts ≡ false
@@ -109,7 +109,7 @@ uncounted true true _ e = absurd (omega only e)
 uncounted true false follows _ = sym (follows refl)
 
 pub not_counted {κ} :
-    (g : Guarantee {κ}) (test : Exchange → Bool) (target : Target) (me : ℕ) (w after : World)
+    (g : Guarantee {κ}) (test : Exchange → Bol) (target : Target) (me : ℕ) (w after : World)
     (request : Request) (choice : RequestChoice request) (answer : RequestAnswer request)
     → CoversSetbacks g.outside test
     → perform target me request choice w ≡ done (answer, after)
@@ -127,7 +127,7 @@ not_counted g test target me w _ (await_reply call) (received, result) _ covers 
           uncounted (g.outside.sets_back it) (test it) (covers it) (omega only (counted, same)))
 not_counted _ _ _ _ _ _ _ _ _ _ _ = λ _. refl
 
-pub finitely_many : (since : ℕ) (happens : ℕ → Bool)
+pub finitely_many : (since : ℕ) (happens : ℕ → Bol)
     → ((k : ℕ) → since ≤ k → happens k ≡ false)
     → (left : ℕ → ℕ) × ((k : ℕ) → left k ≡ cond (happens k) (suc (left (suc k))) (left (suc k)))
 finitely_many zero _ never = (λ _. 0, λ k. ap (λ b. cond b 1 0) (sym (never k omega)))
@@ -138,7 +138,7 @@ finitely_many (suc since) happens never =
       elim [ zero ↦ refl | suc k ↦ rest.1 k ])
 
 no_setback {κ} :
-    {program : Program} {before after : State} (g : Guarantee {κ}) (test : Exchange → Bool)
+    {program : Program} {before after : State} (g : Guarantee {κ}) (test : Exchange → Bol)
     → CoversSetbacks g.outside test
     → (step : Step program before after)
     → count test (calls_of (trace_of after)) ≡ count test (calls_of (trace_of before))
@@ -148,7 +148,7 @@ no_setback {program} g test covers
     not_counted g test program.declarations.target me w after request choice answer covers e
 no_setback _ _ _ _ = λ _. refl
 
--- ---- The trace before a request that stops the program was a state's trace too.
+-- ---- The trace before a request that stops the program was a state's trace to.
 
 abbrev but_last : List Event → List Event
 but_last [] = []
@@ -175,7 +175,7 @@ mod _ {κ} (Holds : List Event → Type κ) where
         let loading = λ (it : Buffer). perform_plain target me (load it.start it.size 1) tt in
         past (loading (row.header operands) w) _ Q λ header.
           past (loading (row.list header.0 operands) header.1) _ Q λ loaded.
-            past (required (row.footprint header.0 loaded.0 operands)) _ Q λ it.
+            past (required (row.fotprint header.0 loaded.0 operands)) _ Q λ it.
               past (send_buffers target me junk it.sent loaded.1) _ Q λ sent.
                 past (require (row.accepts sent.0)) _ Q λ _.
                   subst Holds
@@ -330,7 +330,7 @@ mod _ {κ μ ν} (g : Guarantee {κ}) (claim : Claim {μ, ν}) (program : Progra
           (fair_with_more (λ thread. has_returned thread || may_block assumed thread)
             (λ thread. has_returned thread || may_hang g.outside thread)
             (λ thread.
-              or_else_too (has_returned thread) (may_block assumed thread)
+              or_else_to (has_returned thread) (may_block assumed thread)
                 (may_hang g.outside thread)
                 (also_hangs g.outside assumed (implies.terminates assumed claimed).1.returns
                   thread))

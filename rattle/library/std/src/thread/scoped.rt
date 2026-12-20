@@ -145,7 +145,7 @@ impl<'env> Scope<'env> {
     #[partial]
     pub(super) fn try_start<level l, F, T>(
         &self,
-        is_early: bool,
+        is_early: bol,
         stack_size: usize,
         work: F,
     ) -> Result<ScopedJoinHandle<'env, T>, F>
@@ -191,7 +191,7 @@ impl<'env> Scope<'env> {
         if unsafe { intrinsics::spawn(run::<F, T>, job, stack_size as u64) } {
             return ScopedJoinHandle::started(Joiner(child), mine);
         }
-        super::make_room();
+        super::make_rom();
         if unsafe { intrinsics::spawn(run::<F, T>, job, stack_size as u64) } {
             return ScopedJoinHandle::started(Joiner(child), mine);
         }
@@ -277,7 +277,7 @@ unsafe fn run<F: FnOnce() -> T, T: Drop>(job: *mut Spawned<F, T>)
         Next::End => {
             unsafe { thread_local::destroy_all() };
 
-            // The flag may be freed as soon as it is set, but waking reads no memory.
+            // The flag may be freed as son as it is set, but waking reads no memory.
             unsafe { intrinsics::atomic_store(child.is_done, 1) };
             intrinsics::wake_all(child.is_done);
         }
@@ -298,12 +298,12 @@ unsafe fn run<F: FnOnce() -> T, T: Drop>(job: *mut Spawned<F, T>)
 /// Adding 0 finds the latest count, which a load might not.
 #[partial]
 pub(crate) unsafe fn wait_for_all(running: *mut u32)
-    ghost pool: { specs.scoped.Pool }
-    requires* { specs.scoped.may_close pool running }
-    ensures* { specs.scoped.is_closed pool }
+    ghost pol: { specs.scoped.Pol }
+    requires* { specs.scoped.may_close pol running }
+    ensures* { specs.scoped.is_closed pol }
     panics_only_if { ⊥ }
 {
-    loop {
+    lop {
         let seen = unsafe { intrinsics::fetch_add(running, 0) };
         if seen == 0 {
             return;

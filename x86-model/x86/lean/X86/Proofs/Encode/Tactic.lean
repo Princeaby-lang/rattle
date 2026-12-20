@@ -4,9 +4,9 @@ module
 
 public meta import Lean
 public import X86.Encode.Encoder
-public import X86.Proofs.Encode.Rows
-public import X86.Proofs.Encode.GetsRow
-public import X86.Proofs.Encode.PutsRow
+public import X86.Profs.Encode.Rows
+public import X86.Profs.Encode.GetsRow
+public import X86.Profs.Encode.PutsRow
 
 /-! `forms_decode C` proves that the forms of the instructions under constructor `C` decode to them,
 and `lines_encode ls` that what the lines read has a form. Both follow each line, reader by reader,
@@ -20,12 +20,12 @@ structure Env where
   /-- The fields of each line. -/
   lines : Array (Nat × Nat × Expr × Expr)
   lemmas : Std.HashMap (Name × String) (Array Name)
-  checked : IO.Ref (Std.HashMap Expr Bool)
-  /-- The failure furthest into the proof. -/
+  checked : IO.Ref (Std.HashMap Expr Bol)
+  /-- The failure furthest into the prof. -/
   deepest : IO.Ref (Nat × MessageData)
   depth : Nat
   /-- Also run the checks that are otherwise left to the kernel. -/
-  careful : Bool
+  careful : Bol
 
 abbrev M := ReaderT Env MetaM
 
@@ -44,14 +44,14 @@ def quietly (x : M Unit) : M Unit := do
 def evaluate (e : Expr) : MetaM Expr := do
   ofExceptKernelException (Kernel.whnf (← getEnv) (← getLCtx) (← instantiateMVars e))
 
-def same (a b : Expr) : MetaM Bool := do
+def same (a b : Expr) : MetaM Bol := do
   ofExceptKernelException (Kernel.isDefEq (← getEnv) {} a b)
 
 def number (e : Expr) : MetaM Nat := do
   let some n := (← evaluate e).rawNatLit? | throwError "not a number{indentExpr e}"
   return n
 
-def holds (b : Expr) : M Bool := do
+def holds (b : Expr) : M Bol := do
   if b.hasMVar then stuck m!"undetermined: {b}"
   if let some value := (← (← read).checked.get)[b]? then return value
   let value := (← evaluate b).isConstOf ``true
@@ -62,7 +62,7 @@ def variantsOf (rows : Expr) : MetaM Expr := do
   mkAppM ``List.map #[← mkAppOptM ``Prod.snd #[mkConst ``Nat, mkConst ``Variant], rows]
 
 /-- A form written like the line covers it. -/
-def likely (b : Expr) : M Bool := do
+def likely (b : Expr) : M Bol := do
   let (``covers, #[_, first, _, variants, rows]) := b.getAppFnArgs | return false
   if (← read).careful || !rows.getAppArgs.contains first then return false
   same variants (← variantsOf rows)
@@ -122,7 +122,7 @@ def use (g : MVarId) (lemma : Name) (key : Option Nat := none) : MetaM (List MVa
   let goal := (← instantiateMVars (← g.getType)).headBeta
   if let some k := key then
     unless ← withReducible (isDefEq (type.getArg! k) (goal.getArg! k)) do failure
-  let opens (_ : Meta.Config) (c : ConstantInfo) : CoreM Bool :=
+  let opens (_ : Meta.Config) (c : ConstantInfo) : CoreM Bol :=
     return ![``Bind.bind, ``Pure.pure, ``Operands.merge].contains c.name && !(← isIrreducible c.name)
   unless ← withCanUnfoldPred opens (isDefEq type goal) do failure
   g.assign (mkAppN c xs)
@@ -157,7 +157,7 @@ partial def unmerged (o : Expr) : List Expr :=
   if let (``Operands.merge, #[a, b]) := o.getAppFnArgs then a :: unmerged b else []
 
 /-- The reader takes all the parts that are left. -/
-def takesRest (m : Expr) : M Bool := do
+def takesRest (m : Expr) : M Bol := do
   (← named ``Puts (readerName m)).anyM fun n =>
     return (← getConstInfo n).type.getForallBody.appArg!.isAppOf ``join
 
@@ -199,9 +199,9 @@ partial def tryLemmas (g : MVarId) (names : List Name) (key : Option Nat) : List
   names.map fun n => do
     solveAll (← use g n key)
     if n == ``Twin.bind then
-      let some proof ← getExprMVarAssignment? g | unreachable!
-      let some a ← proof.getAppArgs.findM? (fun x => notM x.mvarId!.isAssigned) | return
-      let first ← instantiateMVars (← inferType (proof.getRevArg! 3))
+      let some prof ← getExprMVarAssignment? g | unreachable!
+      let some a ← prof.getAppArgs.findM? (fun x => notM x.mvarId!.isAssigned) | return
+      let first ← instantiateMVars (← inferType (prof.getRevArg! 3))
       let #[α, slots, m, o] := first.getAppArgs | unreachable!
       solve (← mkFreshExprMVar (mkApp5 (mkConst ``Puts) α slots m a o)).mvarId!
 
@@ -225,7 +225,7 @@ partial def solve (g : MVarId) : M Unit := g.withContext do
   | (``Puts, _) => chain g type 2 (some 4)
   | (``Twin, _) => chain g type 2 (some 3)
   | (``Gets, _) | (``Undoes, _) => chain g type 3 none
-  | (``Good, #[i, fs]) => good g i fs
+  | (``God, #[i, fs]) => god g i fs
   | (``Done, #[_, _, fs, o]) =>
     let waiting ← IO.mkRef none
     firstOf ([done g fs waiting] ++ (tryLemmas g (← named ``Done "") none).map quietly ++ [do
@@ -286,25 +286,25 @@ partial def chain (g : MVarId) (type : Expr) (place : Nat) (key : Option Nat) : 
   let slots ← instantiateMVars (type.getArg! (place - 1))
   if slots.isMVar then slots.mvarId!.assign (← mkListLit (mkConst ``Slot) [])
 
-partial def good (g : MVarId) (i fs : Expr) : M Unit := do
-  let goal (fs : Expr) := restate g (mkApp2 (mkConst ``Good) i fs)
+partial def god (g : MVarId) (i fs : Expr) : M Unit := do
+  let goal (fs : Expr) := restate g (mkApp2 (mkConst ``God) i fs)
   let plain : M Unit := do
     match ← view fs with
-    | .nil => g.assign (mkApp (mkConst ``Good.nil) i)
-    | .append a b => solveAll (← use (← goal (← mkAppM ``HAppend.hAppend #[a, b])) ``Good.append)
+    | .nil => g.assign (mkApp (mkConst ``God.nil) i)
+    | .append a b => solveAll (← use (← goal (← mkAppM ``HAppend.hAppend #[a, b])) ``God.append)
     | .waits x => solveAll (← split g x)
     | .onlyIf test forms =>
       if !test.hasFVar then
-        if ← holds test then good g i forms else g.assign (mkApp (mkConst ``Good.nil) i)
+        if ← holds test then god g i forms else g.assign (mkApp (mkConst ``God.nil) i)
         return
       if test.isAppOf ``and then
-        return ← solveAll (← use (← goal (mkApp2 (mkConst ``onlyIf) test forms)) ``Good.onlyIfAnd)
+        return ← solveAll (← use (← goal (mkApp2 (mkConst ``onlyIf) test forms)) ``God.onlyIfAnd)
       firstOf [do
         let (``BEq.beq, #[_, _, a, b]) := test.getAppFnArgs | failure
         guard (a.isFVar && !(← getLCtx).any (·.type.containsFVar a.fvarId!))
         let h ← mkFreshExprSyntheticOpaqueMVar
-          (mkApp2 (mkConst ``Good) (i.replaceFVar a b) (forms.replaceFVar a b))
-        g.assign (← mkAppOptM ``Good.onlyIfEq
+          (mkApp2 (mkConst ``God) (i.replaceFVar a b) (forms.replaceFVar a b))
+        g.assign (← mkAppOptM ``God.onlyIfEq
           #[none, none, ← mkLambdaFVars #[a] i, ← mkLambdaFVars #[a] forms, a, b, h])
         solve h.mvarId!,
         do solveAll (← split g (collectFVars {} test).fvarIds[0]!)]
@@ -320,12 +320,12 @@ partial def good (g : MVarId) (i fs : Expr) : M Unit := do
         let h ← mkFreshExprSyntheticOpaqueMVar (mkApp5 (mkConst ``Puts) instr slots reader i o)
         deeper (if first ≤ code then 50 else 0) (solve h.mvarId!)
         let g ← goal (mkApp2 (mkConst ``entry) rows o)
-        deeper 100 <| firstOf <| [``Good.entry, ``Good.twin].map fun n => do
+        deeper 100 <| firstOf <| [``God.entry, ``God.twin].map fun n => do
           let puts :: rest ← use g n | unreachable!
           discard (isDefEq (← puts.getType) (← inferType h))
           puts.assign h
           solveAll rest
-  firstOf (tryLemmas g (← named ``Good "") (some 1) ++ [plain])
+  firstOf (tryLemmas g (← named ``God "") (some 1) ++ [plain])
 
 partial def done (g : MVarId) (fs : Expr) (waiting : IO.Ref (Option FVarId)) : M Unit := do
   let type := (← instantiateMVars (← g.getType)).headBeta
@@ -346,7 +346,7 @@ partial def done (g : MVarId) (fs : Expr) (waiting : IO.Ref (Option FVarId)) : M
     solveAll (← use (← goal (mkApp2 (mkConst ``entry) rows type.appArg!)) ``Done.entry)
 
 /-- The same writers, with arguments that evaluate alike. -/
-partial def alike (a b : Expr) : M Bool := do
+partial def alike (a b : Expr) : M Bol := do
   let b ← if b.isAppOf ``join && !a.isAppOf ``join then merged b.appArg! else pure b
   unless a.getAppFn == b.getAppFn && a.getAppNumArgs == b.getAppNumArgs do return false
   if a.isAppOf ``Operands.merge then
@@ -355,7 +355,7 @@ partial def alike (a b : Expr) : M Bool := do
 
 end
 
-def proof (type : Expr) (tactic : MVarId → M Unit) : M Expr := do
+def prof (type : Expr) (tactic : MVarId → M Unit) : M Expr := do
   let g ← mkFreshExprSyntheticOpaqueMVar type
   tactic g.mvarId!
   instantiateMVars g
@@ -363,22 +363,22 @@ def proof (type : Expr) (tactic : MVarId → M Unit) : M Expr := do
 def add (name : Name) (type value : Expr) : MetaM Unit :=
   withOptions (Elab.async.set · false) (addDecl (.thmDecl { name, levelParams := [], type, value }))
 
-/-- Proofs are found in parallel. One that the kernel rejects is sought again with care. -/
+/-- Profs are found in parallel. One that the kernel rejects is sought again with care. -/
 def proveAll (goals : List (Name × Expr)) : M Unit := do
   let env ← read
   let context ← readThe Meta.Context
-  let find ← Core.wrapAsync (fun type => (proof type solve env).run' context) none
+  let find ← Core.wrapAsync (fun type => (prof type solve env).run' context) none
   let tasks ← goals.mapM fun (_, type) => EIO.asTask (find type)
   for (name, type) in goals, task in tasks do
     let before ← getEnv
     try add name type (← MonadExcept.ofExcept task.get) catch _ =>
       setEnv before
-      try add name type (← proof type solve { env with careful := true }) catch e =>
+      try add name type (← prof type solve { env with careful := true }) catch e =>
         setEnv before
         logError m!"{name}: {e.toMessageData}"
         add name type (← mkSorry type true)
 
-def goodFor (i : Expr) : Expr := mkApp2 (mkConst ``Good) i (mkApp (mkConst ``forms) i)
+def godFor (i : Expr) : Expr := mkApp2 (mkConst ``God) i (mkApp (mkConst ``forms) i)
 
 scoped elab "forms_decode " cs:ident* : command => Command.liftTermElabM do run do
   let families ← cs.toList.mapM fun c => do
@@ -387,12 +387,12 @@ scoped elab "forms_decode " cs:ident* : command => Command.liftTermElabM do run 
     let name := (`X86.Encode.decodes).str c.getString!
     let cases ← (← getConstInfoInduct family.constName!).ctors.mapM fun k => do
       let type ← forallTelescope (← getConstInfo k).type fun xs _ =>
-        mkForallFVars xs (goodFor (mkApp (mkConst c) (mkAppN (mkConst k) xs)))
+        mkForallFVars xs (godFor (mkApp (mkConst c) (mkAppN (mkConst k) xs)))
       return (name.appendAfter s!"_{k.getString!}", type)
-    return (name, Expr.forallE `i family (goodFor (mkApp (mkConst c) (.bvar 0))) .default, cases)
+    return (name, Expr.forallE `i family (godFor (mkApp (mkConst c) (.bvar 0))) .default, cases)
   proveAll (families.flatMap (·.2.2))
   for (name, type, cases) in families do
-    add name type <| ← proof type fun g => do
+    add name type <| ← prof type fun g => do
       let (x, g) ← g.intro1
       for g in ← split g x, (lemma, _) in cases do g.withContext (discard (use g lemma))
 

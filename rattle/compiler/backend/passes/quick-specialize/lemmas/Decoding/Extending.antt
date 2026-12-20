@@ -47,7 +47,7 @@ use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Listing, Op
 from RattleTables.Table use IsIn
 from native.List use length, length-map
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -83,23 +83,23 @@ keeps_op old new position _ rows (is, lasting, some_row) =
       rows position _ (row_found old position inside) (ap is_lasting is ∙ lasting) in
     ap (λ (it : Theory.Instruction). it.op) (row_is new position later there) ∙ same_op like ∙ is
 
-block_or_loop : (op : Op) → is_target op ≡ true → (op ≡ Op.block) ⊎ (op ≡ Op.loop)
-block_or_loop Op.block _ = inl refl
-block_or_loop Op.loop _ = inr refl
-block_or_loop _ never = absurd (false≢true never)
+block_or_lop : (op : Op) → is_target op ≡ true → (op ≡ Op.block) ⊎ (op ≡ Op.lop)
+block_or_lop Op.block _ = inl refl
+block_or_lop Op.lop _ = inr refl
+block_or_lop _ never = absurd (false≢true never)
 
 same_target : (old new : State) (target : ℕ)
     → Lasts old new
     → IsOpenAt old.out target × IsOpenAt new.out target
     → (row new.out target).op ≡ (row old.out target).op
-same_target old new target lasts (was, is) = elim (block_or_loop _ was.is_one) [
+same_target old new target lasts (was, is) = elim (block_or_lop _ was.is_one) [
   | inl block ↦ elim (lasts.blocks target block).1 [
     | inl (still, _) ↦ still ∙ sym block
     | inr gone ↦ absurd (false≢true (sym (ap is_target gone) ∙ is.is_one))
   ]
-  | inr loop ↦
-      keeps_op old.out new.out target Op.loop lasts.rows (loop, refl, λ never. cc only never)
-      ∙ sym loop
+  | inr lop ↦
+      keeps_op old.out new.out target Op.lop lasts.rows (lop, refl, λ never. cc only never)
+      ∙ sym lop
 ]
 
 no_fewer : (old new : State) → Lasts old new → length old.variables ≤ length new.variables
@@ -245,23 +245,23 @@ abbrev pub IsFlat : Op → Type 0
 IsFlat op = (opens op ≡ false) × (closes op ≡ false) × ¬ (op ≡ Op.exit)
 
 -- It also names no variable.
-abbrev pub is_simple : Op → Bool
+abbrev pub is_simple : Op → Bol
 is_simple Op.get = false
 is_simple Op.set = false
 is_simple Op.storage = false
 is_simple Op.end_storage = false
 is_simple Op.block = false
 is_simple Op.end_block = false
-is_simple Op.loop = false
-is_simple Op.end_loop = false
+is_simple Op.lop = false
+is_simple Op.end_lop = false
 is_simple Op.switch = false
 is_simple Op.case = false
 is_simple Op.end_switch = false
 is_simple Op.exit = false
 is_simple _ = true
 
--- It also names no term that the builder looks into.
-abbrev pub is_common : Op → Bool
+-- It also names no term that the builder loks into.
+abbrev pub is_common : Op → Bol
 is_common Op.field = false
 is_common Op.element = false
 is_common Op.further = false
@@ -284,8 +284,8 @@ simple_kind Op.storage never = absurd (false≢true never)
 simple_kind Op.end_storage never = absurd (false≢true never)
 simple_kind Op.block never = absurd (false≢true never)
 simple_kind Op.end_block never = absurd (false≢true never)
-simple_kind Op.loop never = absurd (false≢true never)
-simple_kind Op.end_loop never = absurd (false≢true never)
+simple_kind Op.lop never = absurd (false≢true never)
+simple_kind Op.end_lop never = absurd (false≢true never)
 simple_kind Op.switch never = absurd (false≢true never)
 simple_kind Op.case never = absurd (false≢true never)
 simple_kind Op.end_switch never = absurd (false≢true never)
@@ -360,7 +360,7 @@ mod _ {b : Builder} {it : Instruction} (can : CanPut b it) where
         term = can.term;
       }
 
-mod _ (old : Builder) (it : Instruction) (is_reachable : Bool) (stored : Stored)
+mod _ (old : Builder) (it : Instruction) (is_reachable : Bol) (stored : Stored)
     (held : (stored ≡ old.stored) ⊎ (stored.storage ≡ no_index)) where
   abbrev new : Builder
   new = written old it is_reachable stored
@@ -405,7 +405,7 @@ mod _ (old : Builder) (it : Instruction) (is_reachable : Bool) (stored : Stored)
                   (refl, refl, refl, refl) moved.lasts;
             types = moved.types;
             opens = moved.opens;
-            floor = refl;
+            flor = refl;
             first_list = refl;
           })
 

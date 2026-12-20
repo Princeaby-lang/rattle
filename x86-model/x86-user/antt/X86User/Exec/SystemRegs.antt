@@ -16,10 +16,10 @@ use X86.State.Virt
 use X86User.Machine.UserConfig
 use X86User.Machine.UserConfig.{UserConfig, idtBase, userCr0}
 
--- `root` is the frame of the top page table. PAT entry 0 is write-back.
+-- `rot` is the frame of the top page table. PAT entry 0 is write-back.
 -- CR4: PAE OSFXSR OSXMMEXCPT. EFER: SCE LME LMA NXE.
-unfoldable pub UserConfig-systemRegs : (h : UserConfig) (root : Nat) → SystemRegs
-UserConfig-systemRegs h root = record {
+unfoldable pub UserConfig-systemRegs : (h : UserConfig) (rot : Nat) → SystemRegs
+UserConfig-systemRegs h rot = record {
   ldtr = SystemSegment-empty (Selector-null ring0);
   tr = record {
     toSystemSegment = SystemSegment-empty (Selector-null ring0);
@@ -30,7 +30,7 @@ UserConfig-systemRegs h root = record {
   cpl = ring3;
   cr0 = userCr0;
   cr2 = 0 # 64;
-  cr3 = record { low = 0 # 12; frame = Bits.ofNat 40 root; lamU57 = false; lamU48 = false };
+  cr3 = record { low = 0 # 12; frame = Bits.ofNat 40 rot; lamU57 = false; lamU48 = false };
   cr4 = record (Cr4-ofBits (0x620 # 64)) {
     osxsave = h.osxsave;
     tsd = ! h.rdtsc;

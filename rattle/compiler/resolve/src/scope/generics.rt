@@ -111,7 +111,7 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    fn is_parameter(&self, ty: syntax::Type<'_>) -> bool {
+    fn is_parameter(&self, ty: syntax::Type<'_>) -> bol {
         let syntax::TypeKind::Path(path) = ty.kind() else {
             return false;
         };
@@ -365,7 +365,7 @@ pub(crate) fn refuse_level_predicates(predicates: List<'_, Predicate<'_>>) -> Ou
 fn as_const_type(head: Head) -> Option<Scalar> {
     match head {
         Head::Scalar(Scalar::Int(int)) if !int.is_wide() => Some(Scalar::Int(int)),
-        Head::Scalar(Scalar::Bool) => Some(Scalar::Bool),
+        Head::Scalar(Scalar::Bol) => Some(Scalar::Bol),
         Head::Scalar(Scalar::Char) => Some(Scalar::Char),
         _ => None,
     }
@@ -384,11 +384,11 @@ pub(super) fn const_types(parameters: &[scope::Generic<'_>]) -> Vec<(u32, Scalar
     found
 }
 
-fn needs_later_bound(error: Error) -> bool {
+fn needs_later_bound(error: Error) -> bol {
     error == Error::UnknownAssociatedType || error == Error::UnmetBound
 }
 
-fn may_follow(earlier: GenericKind<'_>, later: GenericKind<'_>) -> bool {
+fn may_follow(earlier: GenericKind<'_>, later: GenericKind<'_>) -> bol {
     match later {
         GenericKind::Lifetime { .. } => matches!(earlier, GenericKind::Lifetime { .. }),
         GenericKind::Level => matches!(earlier, GenericKind::Lifetime { .. } | GenericKind::Level),
@@ -396,7 +396,7 @@ fn may_follow(earlier: GenericKind<'_>, later: GenericKind<'_>) -> bool {
     }
 }
 
-fn has_default(kind: GenericKind<'_>) -> bool {
+fn has_default(kind: GenericKind<'_>) -> bol {
     match kind {
         GenericKind::Type { default, .. } => default.is_some(),
         GenericKind::Const { default, .. } => default.is_some(),

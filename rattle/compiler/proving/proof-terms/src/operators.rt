@@ -76,7 +76,7 @@ pub(crate) enum Intrinsic<'a> {
     Extreme(Expr<'a>, Operand<'a>, Operand<'a>),
     Shift(Expr<'a>, Operand<'a>, Operand<'a>),
     /// It isn't a function of its operand.
-    ChooseBits(Operand<'a>),
+    ChoseBits(Operand<'a>),
     RawTag(Operand<'a>),
     Wide(Wide<'a>, Operands<'a>),
     OnLanes(LaneOp<'a>, Operands<'a>),
@@ -92,7 +92,7 @@ struct Applied<'a> {
     partial: Typed<'a>,
 }
 
-fn is_comparison(op: BinaryOp) -> bool {
+fn is_comparison(op: BinaryOp) -> bol {
     matches!(
         op,
         BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
@@ -165,19 +165,19 @@ fn on_floats<'a>(x: &'a Exprs, op: BinaryOp, format: Expr<'a>) -> Option<Expr<'a
     }
 }
 
-fn is_signed(scalar: Scalar) -> bool {
+fn is_signed(scalar: Scalar) -> bol {
     matches!(scalar, Scalar::Int(int) if int.is_signed())
 }
 
 /// `to` is the result's type.
-fn has_condition<'a>(operator: Operator<'a>, from: Scalar, to: Scalar) -> bool {
+fn has_condition<'a>(operator: Operator<'a>, from: Scalar, to: Scalar) -> bol {
     let is_from_float = matches!(from, Scalar::Float(_) | Scalar::MaybeNan(_));
     match operator {
         Operator::Binary(BinaryOp::BitAnd | BinaryOp::BitOr | BinaryOp::BitXor, _) => false,
         Operator::Binary(..) | Operator::Sqrt => matches!(to, Scalar::Int(_) | Scalar::Float(_)),
         Operator::ToWhole(_) | Operator::Extreme(..) => matches!(to, Scalar::Float(_)),
         Operator::Unary(UnaryOp::Neg) => !is_from_float,
-        Operator::Cast => from != Scalar::Bool,
+        Operator::Cast => from != Scalar::Bol,
         Operator::TruncatingCast => is_from_float,
         Operator::RoundingCast => is_from_float && matches!(to, Scalar::Float(_)),
         Operator::Wrapping(..)
@@ -327,7 +327,7 @@ impl<'a> Builder<'a> {
                 }
                 ("abs", &[it]) => Intrinsic::Unary(Operator::Abs, it),
                 ("sqrt", &[it]) => Intrinsic::Unary(Operator::Sqrt, it),
-                ("floor", &[it]) => Intrinsic::Unary(
+                ("flor", &[it]) => Intrinsic::Unary(
                     Operator::ToWhole(x.library("toward_negative")),
                     it,
                 ),
@@ -348,7 +348,7 @@ impl<'a> Builder<'a> {
                 ("saturating_cast", &[it]) => Intrinsic::Unary(Operator::SaturatingCast, it),
                 ("rounding_cast", &[it]) => Intrinsic::Unary(Operator::RoundingCast, it),
                 ("bit_cast", &[it]) => Intrinsic::Unary(Operator::BitCast, it),
-                ("choose_bits", &[it]) => Intrinsic::ChooseBits(it),
+                ("chose_bits", &[it]) => Intrinsic::ChoseBits(it),
                 ("transmute", &[it]) if declared.item().lang() == Some(LangItem::RawTag) =>
                     Intrinsic::RawTag(it),
                 (other, _) if let Some(op) = lane_op(x, other) => Intrinsic::OnLanes(op, operands),
@@ -395,7 +395,7 @@ impl<'a> Builder<'a> {
                 let (first, second) = (self.input(operand)?, self.input(amount)?);
                 self.operate(first, Operator::Shift(op, second), &ty, variable, &goal)?
             }
-            Intrinsic::ChooseBits(operand) => self.choose_bits(operand, &ty, variable, name)?,
+            Intrinsic::ChoseBits(operand) => self.chose_bits(operand, &ty, variable, name)?,
             Intrinsic::RawTag(operand) => self.read_raw_tag(operand, &ty, variable, name)?,
             Intrinsic::Wide(op, operands) => self.operate_wide(op, operands, &ty, variable)?,
             Intrinsic::OnLanes(op, operands) => self.on_lanes(op, operands, &ty, variable, name)?,
@@ -439,12 +439,12 @@ impl<'a> Builder<'a> {
                 }
                 _
                     if goal.is_empty()
-                        && let Some(proof) = self.holds_of_tag(first, operator, to) =>
-                    condition.backward(x, proof),
-                Operator::Cast if let Some(proof) = self.holds_of_raw_tag(first, to, computed) =>
-                    condition.backward(x, proof),
+                        && let Some(prof) = self.holds_of_tag(first, operator, to) =>
+                    condition.backward(x, prof),
+                Operator::Cast if let Some(prof) = self.holds_of_raw_tag(first, to, computed) =>
+                    condition.backward(x, prof),
                 _ => match self.holds_of_literal(first, operator) {
-                    Some(proof) => proof,
+                    Some(prof) => prof,
                     None => self.ask_of_operator(goal, condition),
                 },
             }
@@ -636,7 +636,7 @@ impl<'a> Builder<'a> {
         let function = match (operator, first.scalar) {
             (Operator::Binary(op, second), _) => return self.written_binary(op, first, second),
             (Operator::Unary(UnaryOp::Neg), Scalar::Int(_)) => x.library("integer_neg"),
-            (Operator::Unary(UnaryOp::Not), Scalar::Bool) => x.library("negation"),
+            (Operator::Unary(UnaryOp::Not), Scalar::Bol) => x.library("negation"),
             (Operator::Sqrt, Scalar::Float(format) | Scalar::MaybeNan(format)) => x.call(
                 "float_sqrt",
                 &[self.format(format)],
@@ -656,11 +656,11 @@ impl<'a> Builder<'a> {
         match (op, first.scalar) {
             (BinaryOp::Gt, _) => self.library_binary(BinaryOp::Lt, second, first),
             (BinaryOp::Ge, _) => self.library_binary(BinaryOp::Le, second, first),
-            (BinaryOp::Ne | BinaryOp::BitXor, Scalar::Bool) => {
+            (BinaryOp::Ne | BinaryOp::BitXor, Scalar::Bol) => {
                 // Tactics can't unfold `xor`.
                 let (a, b) = (first.value, second.value);
                 Some(Typed {
-                    term: x.call("negation", &[x.call("boolean_eq", &[a.term, b.term])]),
+                    term: x.call("negation", &[x.call("bolean_eq", &[a.term, b.term])]),
                     path: x.on(x.call("xor_is", &[a.path, b.path])),
                 })
             }
@@ -681,9 +681,9 @@ impl<'a> Builder<'a> {
     ) -> Option<Typed<'a>> {
         let x = self.exprs;
         let function = match (op, first.scalar) {
-            (BinaryOp::Eq, Scalar::Bool) => x.library("boolean_eq"),
-            (BinaryOp::BitAnd, Scalar::Bool) => x.library("boolean_and"),
-            (BinaryOp::BitOr, Scalar::Bool) => x.library("boolean_or"),
+            (BinaryOp::Eq, Scalar::Bol) => x.library("bolean_eq"),
+            (BinaryOp::BitAnd, Scalar::Bol) => x.library("bolean_and"),
+            (BinaryOp::BitOr, Scalar::Bol) => x.library("bolean_or"),
             (_, Scalar::Int(int)) if int.is_signed() => on_integers(x, op)?,
             (_, Scalar::Int(_)) => on_naturals(x, op)?,
             (_, Scalar::Float(format) | Scalar::MaybeNan(format)) => on_floats(
@@ -826,7 +826,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn choose_bits(
+    fn chose_bits(
         &mut self,
         operand: Operand<'a>,
         ty: &Type<'a>,
@@ -834,7 +834,7 @@ impl<'a> Builder<'a> {
         name: &str,
     ) -> Result<Value<'a>, Unsupported> {
         let (x, Scalar::MaybeNan(format)) = (self.exprs, self.scalar_of(operand)?) else {
-            return self.unsupported("`choose_bits` of this type");
+            return self.unsupported("`chose_bits` of this type");
         };
         let (argument, Value { typed: before, .. }) = self.argument(operand)?;
         self.setting_step(

@@ -1,6 +1,6 @@
 -- Copyright (c) 2017 Johannes Hölzl. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Floris van Doorn, Violeta Hernández Palacios
+-- Authors: Mario Carneiro, Floris van Dorn, Violeta Hernández Palacios
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Initial and principal segments
@@ -93,7 +93,7 @@ mod Acc where
   pub from mathlib.Base.Primitives.Acc use intro, rec
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec, prop_decidable
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec, prop_decidable
 mod Embedding where
   pub from mathlib.Logic.Embedding.Basic.Embedding use inj'
   unfoldable pub from mathlib.Logic.Embedding.Basic.Embedding use subtype, trans
@@ -155,7 +155,7 @@ pub mod WellFounded where
   pub from mathlib.Order.RelIso.Set.WellFounded use iff_WellFounded-Subrel
   pub from mathlib.Order.WellFounded.WellFounded use has_min, min, min-mem, not-lt-min
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
   pub from mathlib.Order.Defs.Unbundled use trans
 
@@ -315,7 +315,7 @@ pub mod InitialSeg where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- The identity function shows that `≼i` is reflexive
     unfoldable pub refl : (r : α → α → Ω) → r ≼i r
-    refl r = RelIso.to_initial_seg (Root.RelIso.refl r)
+    refl r = RelIso.to_initial_seg (Rot.RelIso.refl r)
 
     instance abbrev pub inhabited : (r : α → α → Ω) → Inhabited (r ≼i r)
     inhabited r = record { default = refl r }
@@ -331,7 +331,7 @@ pub mod InitialSeg where
           unfold DFunLike.coe Embedding.trans RelEmbedding.trans Set Set.range ◌∈ᵖ◌ in
           λ a c h. obtain (Set.mem-range.0 (g.mem_range_of_rel'' _ c h)) λ b e.
             obtain (Set.mem-range.0 (f.mem_range_of_rel'' a b ((map-rel_iff g).0 (rw (← e) at h))))
-              λ a' e'. rw (← e, ← e') (Set.mem-range.1 (∣ (a', Root.refl) ∣₁));
+              λ a' e'. rw (← e, ← e') (Set.mem-range.1 (∣ (a', Rot.refl) ∣₁));
     }
 
     pub refl_apply : {r : α → α → Ω} (x : α) → ⟦ refl r ⟧ x ≡ x
@@ -586,7 +586,7 @@ pub mod PrincipalSeg where
         ⦃transβs : IsTrans β s⦄ (f : r ≺i s) {a : α} {b : β}
         (h : El (s b (⟦ f.to_rel_embedding ⟧ a)))
         → b ∈ Set.range ⟦ f.to_rel_embedding ⟧
-    mem-range_of_rel f h = grind (lt-top, mem-range_of_rel-top, Root.trans)
+    mem-range_of_rel f h = grind (lt-top, mem-range_of_rel-top, Rot.trans)
 
     pub surj_on : (f : r ≺i s) → SurjOn ⟦ f.to_rel_embedding ⟧ Set.univ (set_of λ b. s b f.top)
     unfolding Set.Subsetᵖ Set.Unwrapᵖ SurjOnᵖ ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -634,14 +634,14 @@ pub mod InitialSeg where
       → r ≺i s
   to_principal_seg {β} {s} f hf = record {
     to_rel_embedding = f.to_rel_embedding;
-    top = Classical.choose (
+    top = Classical.chose (
         ∃ᵖ_intro β (λ b. ∀ᵖ λ (x : β). x ∈ᵖ Set.range ⟦ f ⟧ ↔ᵖ s x b)
           (λ b. (x : β) → x ∈ Set.range ⟦ f ⟧ ↔ El (s x b)) (λ _ x. in_all λ x'. enc_iff (x x'))
           (Or.resolve_left (eq-or-principal f) hf));
     mem_range_iff_rel'' =
         unfold DFunLike.coe in
         λ b. out_iff (
-          Classical.choose_spec (in_exists (
+          Classical.chose_spec (in_exists (
             Or.resolve_left
               (∨_imp (λ x. x) (∃_imp λ (_ : β) x. in_all λ x'. enc_iff (x x')) (eq-or-principal f))
               hf))
@@ -653,7 +653,7 @@ pub mod InitialSeg where
       ⦃woβs : IsWellOrder β s⦄ (f : r ≼i s) (hf : ¬ Surjective ⟦ f ⟧) (x : α)
       → ⟦ (to_principal_seg f hf).to_rel_embedding ⟧ x ≡ ⟦ f ⟧ x
   unfolding DFunLike.coe to_principal_seg
-  to_principal_seg_apply f hf x = Root.refl
+  to_principal_seg_apply f hf x = Rot.refl
 
 pub mod PrincipalSeg where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
@@ -981,7 +981,7 @@ pub mod InitialSeg where
               Nonempty.intro (
                 RelIso.trans
                   (RelIso.sum_lex_congr (RelIso.symm (PrincipalSeg.subrel_iso g))
-                    (Root.RelIso.refl _))
+                    (Rot.RelIso.refl _))
                   (RelIso.sum_lex_compl_left s g.top ⦃dr = λ a b. Classical.prop_decidable _⦄)))
       | Sum.inr g ↦
           witness₂ ⟨ PEmpty ⟩ (λ a b. ⊥ᵖ) (is_well_order_of_is_empty _,
@@ -1092,7 +1092,7 @@ pub mod InitialSeg where
               let P =
                 PrincipalSeg.trans_rel_iso
                   (PrincipalSeg.cod_restrict (Set.of_pred λ x. L x g.top) f
-                    (λ a. Root.trans ⦃transαr = t⦄ (PrincipalSeg.lt-top f a) h) h)
+                    (λ a. Rot.trans ⦃transαr = t⦄ (PrincipalSeg.lt-top f a) h) h)
                   (PrincipalSeg.subrel_iso g) in
               Nonempty.intro (Sum.inl
                 (mk P.to_rel_embedding λ x _. PrincipalSeg.mem-range_of_rel P)))
@@ -1107,7 +1107,7 @@ pub mod InitialSeg where
                   let P =
                     PrincipalSeg.trans_rel_iso
                       (PrincipalSeg.cod_restrict (Set.of_pred λ x. L x f.top) g
-                        (λ a. Root.trans {r = L} ⦃transαr = t⦄ (PrincipalSeg.lt-top g a) h) h)
+                        (λ a. Rot.trans {r = L} ⦃transαr = t⦄ (PrincipalSeg.lt-top g a) h) h)
                       (PrincipalSeg.subrel_iso f) in
                   Nonempty.intro (Sum.inr
                     (mk P.to_rel_embedding λ x _. PrincipalSeg.mem-range_of_rel P))

@@ -46,7 +46,7 @@ struct Resolved<'a> {
 }
 
 /// Whether it has a plain contract or one about IO, and no starred clauses.
-pub(crate) fn is_simple(summary: &Summary, with_io: bool) -> bool {
+pub(crate) fn is_simple(summary: &Summary, with_io: bol) -> bol {
     (summary.is_plain || with_io) && !summary.has_starred
 }
 
@@ -92,21 +92,21 @@ impl<'a> Builder<'a> {
         self.clause_with(ghosts, callee, keyword, arguments, values)
     }
 
-    /// Lifts a proof of `f-KEYWORD-as-written` to one of `f-KEYWORD`, where the two differ.
+    /// Lifts a prof of `f-KEYWORD-as-written` to one of `f-KEYWORD`, where the two differ.
     pub(crate) fn at_level(
         &self,
         function: Callable<'a>,
         keyword: &str,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         if self.is_raised(function, keyword) {
-            self.exprs.lifted(proof)
+            self.exprs.lifted(prof)
         } else {
-            proof
+            prof
         }
     }
 
-    pub(crate) fn is_raised(&self, function: Callable<'a>, keyword: &str) -> bool {
+    pub(crate) fn is_raised(&self, function: Callable<'a>, keyword: &str) -> bol {
         let found = statements::is_raised(self.plan.summaries(), function.declared, keyword);
         matches!(self.stated(found), Ok(true))
     }
@@ -378,7 +378,7 @@ impl<'a> Builder<'a> {
         name: &str,
         operands: Operands<'a>,
         mut values: Vec<Typed<'a>>,
-        is_pin_field: bool,
+        is_pin_field: bol,
     ) -> Result<(), Unsupported> {
         let x = self.exprs;
         let (model, ensured) = (self.assume("returned"), self.assume("ensured"));
@@ -415,7 +415,7 @@ impl<'a> Builder<'a> {
                 self.add_ensured(entry, names, claim, ensured)
             };
             if called.function.item().lang() == Some(types::LangItem::CheckedIndex)
-                && let Some(is_below) = self.known_proof(claim.term)
+                && let Some(is_below) = self.known_prof(claim.term)
             {
                 self.state
                     .note_checked(&self.function.operands(operands), &arguments, is_below);
@@ -784,7 +784,7 @@ impl<'a> Builder<'a> {
         Ok(x.apply(callee, &[used, self.may_roam(called.function), shown]))
     }
 
-    fn is_called_at(&self, callee: Callable<'a>, is_second: bool, is_lower: bool) -> Expr<'a> {
+    fn is_called_at(&self, callee: Callable<'a>, is_second: bol, is_lower: bol) -> Expr<'a> {
         if is_second {
             self.is_offered(callee)
         } else {

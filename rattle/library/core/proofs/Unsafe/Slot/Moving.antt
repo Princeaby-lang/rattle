@@ -4,7 +4,7 @@
 -- Slots as bytes, and what those own. A copy of the bytes can take that over, leaving empty slots.
 mod Moving {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
-from Rattle.core.crate.proofs.Unsafe.Slot.Splicing {𝓁} use
+from Rattle.core.crate.profs.Unsafe.Slot.Splicing {𝓁} use
     front_length, moved, rear_length, spliced, spliced_length, window, window_length
 from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use element_next, element_zero
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
@@ -29,11 +29,11 @@ from RattleSep.Ghost {𝓁} use each_mono
 from RattleSep.Places.Laws {𝓁} use no_raw_bytes
 from RattleSep.Places.Runs {𝓁} use each_append, offset_twice
 from RattleSep.Places.Typing use lawful_for
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assoc', forget, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use byte_at, bytes_at
 from RattleTypes.Builtin.Owned {𝓁} use place_in
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (U : Name) where
   to_bytes p [] =
       no_raw_bytes p
       ⨾ along {x = 0} {y = 0 * size_of U} (raw_bytes p) grind
-      ⨾ for_each λ b. for_each λ h. choosing _ (b, h) alone
+      ⨾ for_each λ b. for_each λ h. chosing _ (b, h) alone
   to_bytes p (m ∷ rest) = by do
     let size = size_of U
     from [ "first", "rest" ]
@@ -120,9 +120,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (U : Name) where
         bytes_join p size (length rest * size) a z.0
         ⨾ along (λ n. bytes_at whole p n b) (sym (one_more (length rest) size)))
     exact [ "bytes", "value", "others" ] (
-        choosing _ (b, joined_are_bytes size a z.0 is.are_bytes z.1)
+        chosing _ (b, joined_are_bytes size a z.0 is.are_bytes z.1)
           (mono itself
-            (mono (choosing _ (v, is.typed, decodes) itself) (along (λ x. carried x rest) follows))))
+            (mono (chosing _ (v, is.typed, decodes) itself) (along (λ x. carried x rest) follows))))
 
   pub to_places : (p : Pointer) (b : Bytes) (ms : List Model) (n : ℕ)
       → length ms ≡ n
@@ -140,7 +140,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (U : Name) where
         record { place = at.0; typed = z.1; decodes = z.2; are_bytes = are_bytes }
     have [ "bytes" ] [ "first", "rest" ]
         (along (λ k. bytes_at whole p k b) (one_more n size) ⨾ bytes_split p size (n * size) b)
-    have [ "first", "value" ] [ "first" ] (mono (choosing _ b (give is)) itself ⨾ place_in m p z.0 U)
+    have [ "first", "value" ] [ "first" ] (mono (chosing _ b (give is)) itself ⨾ place_in m p z.0 U)
     exact [ "first", "rest", "others" ] (
         mono itself
           (to_places (offset_by p size) (from_offset size b) rest n omega
@@ -211,7 +211,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {T : Name} (it : AreSlots T) where
   carry_nothing _ zero _ = itself
   carry_nothing b (suc count) h =
       add_emp
-      ⨾ mono (choosing _ (_, it.laid.typed b h, it.laid.decodes b) (owns_nothing it _))
+      ⨾ mono (chosing _ (_, it.laid.typed b h, it.laid.decodes b) (owns_nothing it _))
           (carry_nothing (from_offset (size_of (Slot T)) b) count λ i. h (size_of (Slot T) + i))
 
   pub after_move : (p : Pointer) (b : Bytes) (ms : List Model) (source to count : ℕ)

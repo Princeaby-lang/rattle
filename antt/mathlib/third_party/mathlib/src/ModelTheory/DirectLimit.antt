@@ -159,7 +159,7 @@ mod Subtype where
   pub from mathlib.Core.Prelude.Subtype use coded
   pub from mathlib.Data.Set.Image.Subtype use range-coe-Subtype
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.DirectedInverseSystem use DirectedSystem
   pub from mathlib.Prelude.Basic use Sigma
 
@@ -176,14 +176,14 @@ pub mod FirstOrder where
           ⦃cF : (a : ι) → Coded (F a)⦄ {T : (i j : ι) → i ≤ j → Type μ}
           ⦃cT : (i j : ι) (a : i ≤ j) → Coded (T i j a)⦄ (f : (i j : ι) (h : i ≤ j) → T i j h)
           ⦃flT : (i j : ι) (h : i ≤ j) → FunLike (T i j h) (F i) (F j)⦄
-          ⦃dsFι : Root.DirectedSystem F λ x₁ x₂ x₃. ⟦ f x₁ x₂ x₃ ⟧⟨ flT x₁ x₂ x₃ ⟩⦄ {i : ι} where
+          ⦃dsFι : Rot.DirectedSystem F λ x₁ x₂ x₃. ⟦ f x₁ x₂ x₃ ⟧⟨ flT x₁ x₂ x₃ ⟩⦄ {i : ι} where
         pub map_self : (x : F i) → ⟦ f i i le_rfl ⟧⟨ flT i i le_rfl ⟩ x ≡ x
         map_self x = DirectedSystem-map_self' {F = F} f x
 
         pub map-map : {j k : ι} (hij : i ≤ j) (hjk : j ≤ k) (x : F i)
             → ⟦ f j k hjk ⟧⟨ flT j k hjk ⟩ (⟦ f i j hij ⟧⟨ flT i j hij ⟩ x)
               ≡ ⟦ f i k (le_trans hij hjk) ⟧⟨ flT i k (le_trans hij hjk) ⟩ x
-        map-map hij hjk x = Root.DirectedSystem.map-map' {F = F} f hij hjk x
+        map-map hij hjk x = Rot.DirectedSystem.map-map' {F = F} f hij hjk x
 
       -- Given a chain of embeddings of structures indexed by `ℕ`, defines a `DirectedSystem` by
       -- composing them.
@@ -221,9 +221,9 @@ pub mod FirstOrder where
       instance pub nat_le_rec-directed_system {ℓ κ μ} :
           {G' : ℕ → Type μ} ⦃cG' : (a : ℕ) → Coded (G' a)⦄ {L : Language {ℓ, κ}}
           ⦃strLG' : (i : ℕ) → Language-Structure L (G' i)⦄ (f' : (n : ℕ) → G' n ↪ᴸ⟨ L ⟩ G' (n + 1))
-          → Root.DirectedSystem G' λ i j h. ⟦ nat_le_rec f' i j h ⟧
+          → Rot.DirectedSystem G' λ i j h. ⟦ nat_le_rec f' i j h ⟧
       nat_le_rec-directed_system {G'} f' =
-          Root.DirectedSystem.intro
+          Rot.DirectedSystem.intro
             (λ i x. fun_ext⁻ (coe-nat_le_rec f' i i _) x ∙ Nat.le_rec_on_self {C = G'} x)
             λ k j i hij hjk x.
               simp (coe-nat_le_rec f' i j hij, coe-nat_le_rec f' j k hjk,
@@ -241,7 +241,7 @@ pub mod FirstOrder where
           {ι : Type μ} ⦃oι : Preorder ι⦄ {G : ι → Type ν} {L : Language {ℓ, κ}}
           ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
           → Type (μ ⊔ ν)
-      Sigma {G} f = Root.Sigma G
+      Sigma {G} f = Rot.Sigma G
 
       pub mod Sigma where
         abbrev pub coded {ℓ κ μ ν} :
@@ -249,7 +249,7 @@ pub mod FirstOrder where
             ⦃cG : (a : ι) → Coded (G a)⦄ {L : Language {ℓ, κ}}
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
             → Coded (Sigma f)
-        coded = Root.Sigma.coded
+        coded = Rot.Sigma.coded
 
         -- Constructor for `Sigma` alias.
         abbrev pub mk {ℓ κ μ ν} :
@@ -284,7 +284,7 @@ pub mod FirstOrder where
                 λ x x''. obtain (out_ex x'') λ _ hj. by_order (in_preorder x) hj (reify points) tt
 
           pub unify-sigma-mk_self :
-              ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {i : ι} {x : α → G i}
+              ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {i : ι} {x : α → G i}
               → unify f
                   (λ a. Structure.Sigma.mk f i (x a))
                   i
@@ -294,7 +294,7 @@ pub mod FirstOrder where
           unify-sigma-mk_self {x} = fun_ext λ a. DirectedSystem-map_self' {F = G} f (x a)
 
           pub comp-unify :
-              ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {x : α → Structure.Sigma f}
+              ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {x : α → Structure.Sigma f}
               {i j : ι} (ij : i ≤ j) (h : i ∈ upper_bounds (Set.range ((λ a. a.fst) ∘ x)))
               → ⟦ f i j ij ⟧ ∘ unify f x i h
                 ≡ unify f x j
@@ -309,7 +309,7 @@ pub mod FirstOrder where
           (G : ι → Type ν) where
         mod _ ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
             (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
           pub setoid-iseqv : Lean.Equivalence λ (x x' : Structure.Sigma f).
               ∃₃ᵖ λ (k : ι) (ik : x.fst ≤ k) (jk : x'.fst ≤ k).
                 ⟦ f x.fst k ik ⟧ x.snd ≡ᵖ ⟦ f x'.fst k jk ⟧ x'.snd
@@ -349,14 +349,14 @@ pub mod FirstOrder where
         mod _ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
             (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄
             ⦃neι : Nonempty ι⦄ where
-          pub sigma_structure-choose-mem-upper_bounds : {n : ℕ} (x : Fin n → Structure.Sigma f)
-              → Classical.choose {α = ι}
+          pub sigma_structure-chose-mem-upper_bounds : {n : ℕ} (x : Fin n → Structure.Sigma f)
+              → Classical.chose {α = ι}
                   {p = Membership.memᵖ (upper_bounds (Set.range λ (a : Fin n). (x a).fst))}
                   (unfold BddAboveᵖ Set.Nonemptyᵖ in Finite.BddAbove-range λ a. (x a).fst)
                 ∈ upper_bounds (Set.range λ (a : Fin n). (x a).fst)
           unfolding BddAboveᵖ Set.Nonemptyᵖ
-          sigma_structure-choose-mem-upper_bounds {n} x =
-              Classical.choose_spec (Finite.BddAbove-range λ (a : Fin n). (x a).fst)
+          sigma_structure-chose-mem-upper_bounds {n} x =
+              Classical.chose_spec (Finite.BddAbove-range λ (a : Fin n). (x a).fst)
 
           pub sigma_structure-exists_upper-bound : (n : ℕ) (x : Fin n → Structure.Sigma f)
               → El (∃ᵖ λ (x' : ι). x' ∈ᵖ upper_bounds (Set.range λ (a : Fin n). (x a).fst))
@@ -371,20 +371,20 @@ pub mod FirstOrder where
             → Language-Structure L (Structure.Sigma f)
         sigma_structure f =
             Structure.of_defaults
-              (λ n F x. Sigma.mk (Classical.choose (sigma_structure-exists_upper-bound f n x)) (
+              (λ n F x. Sigma.mk (Classical.chose (sigma_structure-exists_upper-bound f n x)) (
                 Structure-fun_map {L = L} F (
-                  unify f x (Classical.choose (sigma_structure-exists_upper-bound f n x))
-                    (sigma_structure-choose-mem-upper_bounds f x))))
+                  unify f x (Classical.chose (sigma_structure-exists_upper-bound f n x))
+                    (sigma_structure-chose-mem-upper_bounds f x))))
               λ n R x. Structure.RelMapᵖ {L = L} R (
-                unify f x (Classical.choose (sigma_structure-exists_upper-bound f n x))
-                  (sigma_structure-choose-mem-upper_bounds f x))
+                unify f x (Classical.chose (sigma_structure-exists_upper-bound f n x))
+                  (sigma_structure-chose-mem-upper_bounds f x))
 
     -- The direct limit of a directed system is the structures glued together along the embeddings.
     unfoldable pub DirectLimit {ℓ κ μ ν} :
         {ι : Type μ} ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ {L : Language {ℓ, κ}} (G : ι → Type ν)
         ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
         (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄
-        ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+        ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
         → Type (μ ⊔ ν)
     DirectLimit G f = Quotient (DirectLimit.setoid G f)
 
@@ -395,7 +395,7 @@ pub mod FirstOrder where
             {doι : IsDirectedOrder ι ⦃leα = oι.to_le⦄} {L : Language {ℓ, κ}}
             {strLG : (i : ι) → Language-Structure L (G i)}
             {f : let instance s = strLG in (i j : ι) → i ≤⟬ oι.to_le ⟭ j → G i ↪ᴸ⟨ L ⟩ G j}
-            {dsGι : Root.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
+            {dsGι : Rot.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
             → Coded (DirectLimit ⦃oι = oι⦄ G ⦃strLG = strLG⦄ f ⦃doι = doι⦄ ⦃dsGι = dsGι⦄)
         unfolding DirectLimit
         coded = Quotient.coded
@@ -406,7 +406,7 @@ pub mod FirstOrder where
             {f : (i j : ι)
               → i ≤⟬ oι.to_le ⟭ j
               → ◌↪ᴸ⟨◌⟩◌ (G i) L ⦃strLA = strLG i⦄ (G j) ⦃strLB = strLG j⦄}
-            {dsGι : Root.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
+            {dsGι : Rot.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
             (x : Quotient (setoid ⦃oι = oι⦄ G ⦃strLG = strLG⦄ f ⦃doι = h⦄ ⦃dsGι = dsGι⦄))
             → DirectLimit ⦃oι = oι⦄ G ⦃strLG = strLG⦄ f ⦃doι = h⦄ ⦃dsGι = dsGι⦄
         unfolding DirectLimit
@@ -417,7 +417,7 @@ pub mod FirstOrder where
             (G : ι → Type ν) ⦃cG : (a : ι) → Coded (G a)⦄
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
             ⦃doι : IsDirectedOrder ι⦄ ⦃inhι : Inhabited ι⦄ ⦃inhG : Inhabited (G default)⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             → Inhabited (DirectLimit G f)
         inhabited G f = record {
           default = wrap (Quotient.mk (setoid G f) (Sigma.mk default default));
@@ -425,7 +425,7 @@ pub mod FirstOrder where
 
         mod _ {ν} (G : ι → Type ν) ⦃cG : (a : ι) → Coded (G a)⦄
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
-            ⦃doι : IsDirectedOrder ι⦄ ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
+            ⦃doι : IsDirectedOrder ι⦄ ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
           pub equiv_iff : {x y : Structure.Sigma f} {i : ι} (hx : x.fst ≤ i) (hy : y.fst ≤ i)
               → let instance k = setoid G f in
                 x ≈ y ↔ ⟦ f x.fst i hx ⟧ x.snd ≡ ⟦ f y.fst i hy ⟧ y.snd
@@ -474,7 +474,7 @@ pub mod FirstOrder where
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
           {α : Type ℓ₅} ⦃cα : Coded α⦄ ⦃finα : Finite α⦄
-          ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {x y : α → Structure.Sigma f}
+          ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {x y : α → Structure.Sigma f}
           (xy : ◌≈◌ ⦃equivα = has_equiv_of_setoid ⦃setα = pi_setoid ⦃setα = λ _. setoid G f⦄⦄⦄ x y)
           → ∃₃
               λ (i : ι) (hx : i ∈ upper_bounds (Set.range ((λ a. a.fst) ∘ x)))
@@ -497,7 +497,7 @@ pub mod FirstOrder where
         mod _ {ν} ⦃oι : Preorder ι⦄ {L : Language {ℓ, κ}} (G : ι → Type ν)
             ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
             (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {n : ℕ} where
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {n : ℕ} where
           pub fun_map-equiv-unify :
               (F : (L.Functions n).carrier) (x : Fin n → Structure.Sigma f) (i : ι)
               (hi : i ∈ upper_bounds (Set.range ((λ a. a.fst) ∘ x)))
@@ -508,8 +508,8 @@ pub mod FirstOrder where
           unfolding BddAboveᵖ Set.Nonemptyᵖ
           fun_map-equiv-unify F x i hi =
               fun_map-unify-equiv G f F x
-                (Classical.choose (Finite.BddAbove-range λ (a : Fin n). (x a).fst)) i
-                (Classical.choose_spec (in_exists (out_ex
+                (Classical.chose (Finite.BddAbove-range λ (a : Fin n). (x a).fst)) i
+                (Classical.chose_spec (in_exists (out_ex
                     (Finite.BddAbove-range λ (a : Fin n). (x a).fst))))
                 hi
 
@@ -521,8 +521,8 @@ pub mod FirstOrder where
           unfolding BddAboveᵖ Set.Nonemptyᵖ
           RelMap-equiv-unify R x i hi =
               RelMap-unify-equiv G f R x
-                (Classical.choose (Finite.BddAbove-range λ (a : Fin n). (x a).fst)) i
-                (Classical.choose_spec (in_exists (out_ex
+                (Classical.chose (Finite.BddAbove-range λ (a : Fin n). (x a).fst)) i
+                (Classical.chose_spec (in_exists (out_ex
                     (Finite.BddAbove-range λ (a : Fin n). (x a).fst))))
                 hi
 
@@ -533,7 +533,7 @@ pub mod FirstOrder where
             ⦃oι : Preorder ι⦄ {L : Language {ℓ, κ}} (G : ι → Type ν) ⦃cG : (a : ι) → Coded (G a)⦄
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
             ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             → Prestructure L (setoid G f)
         prestructure {L} G f = record {
           to_structure = sigma_structure G f;
@@ -561,7 +561,7 @@ pub mod FirstOrder where
             {f : (i j : ι)
               → i ≤⟬ oι.to_le ⟭ j
               → ◌↪ᴸ⟨◌⟩◌ (G i) L ⦃strLA = strLG i⦄ (G j) ⦃strLB = strLG j⦄}
-            {dsGι : Root.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
+            {dsGι : Rot.DirectedSystem ⦃oι = oι⦄ G λ i j h. ⟦ f i j h ⟧}
             (x : DirectLimit ⦃oι = oι⦄ G ⦃strLG = strLG⦄ f ⦃doι = h⦄ ⦃dsGι = dsGι⦄)
             → Quotient (setoid ⦃oι = oι⦄ G ⦃strLG = strLG⦄ f ⦃doι = h⦄ ⦃dsGι = dsGι⦄)
         unfolding DirectLimit
@@ -570,7 +570,7 @@ pub mod FirstOrder where
       mod _ {ℓ κ μ ν} {ι : Type μ} ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ {L : Language {ℓ, κ}}
           {G : ι → Type ν} ⦃cG : (a : ι) → Coded (G a)⦄
           ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-          ⦃doι : IsDirectedOrder ι⦄ ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
+          ⦃doι : IsDirectedOrder ι⦄ ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
         instance abbrev pub wrap-cast : Wrap (DirectLimit G f)
         wrap-cast = record { Inner = Quotient (DirectLimit.setoid G f); fn = wrap }
 
@@ -584,7 +584,7 @@ pub mod FirstOrder where
             (G : ι → Type ν) ⦃cG : (a : ι) → Coded (G a)⦄
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
             ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             → Language-Structure L (DirectLimit G f)
         structure G f =
             let instance ineι = prestructure G f in
@@ -594,7 +594,7 @@ pub mod FirstOrder where
         mod _ {ν} (G : ι → Type ν) ⦃cG : (a : ι) → Coded (G a)⦄
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
             ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {n : ℕ} where
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {n : ℕ} where
           pub fun_map-quotient-mk'-sigma-mk' :
               {F : (L.Functions n).carrier} {i : ι} {x : Fin n → G i}
               → let instance k = prestructure G f in
@@ -606,8 +606,8 @@ pub mod FirstOrder where
           unfolding BddAboveᵖ unify Set.Nonemptyᵖ
           fun_map-quotient-mk'-sigma-mk' {F} {i} {x} =
               let b = Finite.BddAbove-range λ _. i in
-              let c = Classical.choose b in
-              let t = Classical.choose_spec b in
+              let c = Classical.chose b in
+              let t = Classical.chose_spec b in
               simp (fun_map-quotient-mk' _, Quotient.eq)
                 (obtain (IsDirected.of ◌≤ᵖ◌ i c) λ k (ik, jk). dec (
                   in_ex k (
@@ -637,7 +637,7 @@ pub mod FirstOrder where
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
           {α : Type ℓ₅} ⦃cα : Coded α⦄ ⦃finα : Finite α⦄
-          ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (x : α → DirectLimit G f)
+          ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (x : α → DirectLimit G f)
           → ∃₂ λ (i : ι) (y : α → G i).
             x ≡ λ a. wrap (Quotient.mk (setoid G f) (Structure.Sigma.mk f i (y a)))
       unfolding BddAboveᵖ DirectLimit Set.Nonemptyᵖ Set.Unwrapᵖ upper_bounds ◌∈ᵖ◌
@@ -657,7 +657,7 @@ pub mod FirstOrder where
           (L : Language {ℓ, κ}) (ι : Type μ) ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ (G : ι → Type ν)
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-          ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (i : ι)
+          ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (i : ι)
           → G i ↪ᴸ⟨ L ⟩ DirectLimit G f
       unfolding DirectLimit unwrap wrap Injectiveᵖ
       of L ι G f i = record {
@@ -679,7 +679,7 @@ pub mod FirstOrder where
             {G : ι → Type ν} ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄
             ⦃neι : Nonempty ι⦄ {L : Language {ℓ, κ}} ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
             {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {i : ι} {x : G i}
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {i : ι} {x : G i}
             → ⟦ of L ι G f i ⟧ x ≡ wrap (Quotient.mk (setoid G f) (Structure.Sigma.mk f i x))
         unfolding DFunLike.coe of
         of_apply = refl
@@ -687,7 +687,7 @@ pub mod FirstOrder where
         mod _ {ν} {G : ι → Type ν} ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄
             ⦃neι : Nonempty ι⦄ {L : Language {ℓ, κ}} ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
             {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
           pub of_f : {i j : ι} {hij : i ≤ j} {x : G i}
               → ⟦ of L ι G f j ⟧ (⟦ f i j hij ⟧ x) ≡ ⟦ of L ι G f i ⟧ x
           unfolding DirectLimit
@@ -712,7 +712,7 @@ pub mod FirstOrder where
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
           {L : Language {ℓ₁, ℓ₂}} ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-          ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {C : DirectLimit G f → Type ℓ₅}
+          ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ {C : DirectLimit G f → Type ℓ₅}
           ⦃mC : (a : DirectLimit G f) → Mere (C a)⦄ (z : DirectLimit G f)
           (ih : (i : ι) (x : G i) → C (⟦ of L ι G f i ⟧ x))
           → C z
@@ -722,7 +722,7 @@ pub mod FirstOrder where
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
           {L : Language {ℓ, κ}} ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-          ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
+          ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ where
         pub i_sup-range_of_eq-top : ⨆ (λ (i : ι). Hom.range (Embedding.to_hom (of L ι G f i))) ≡ ⊤
         unfolding DFunLike.coe Embedding.to_hom Hom.range HomClass.to_hom Substructure.copy ◌∈ᵖ◌
             ◌≤ᵖ◌
@@ -765,7 +765,7 @@ pub mod FirstOrder where
           (L : Language {ℓ₁, ℓ₂}) (ι : Type ℓ₃) ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ (G : ι → Type ℓ₄)
           ⦃cG : (a : ι) → Coded (G a)⦄ ⦃strLG : (i : ι) → Language-Structure L (G i)⦄
           (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j) ⦃doι : IsDirectedOrder ι⦄ ⦃neι : Nonempty ι⦄
-          {P : Type ℓ₅} ⦃cP : Coded P⦄ ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+          {P : Type ℓ₅} ⦃cP : Coded P⦄ ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
           ⦃strLP : Language-Structure L P⦄ (g : (i : ι) → G i ↪ᴸ⟨ L ⟩ P)
           (Hg : (i j : ι) (hij : i ≤ j) (x : G i) → ⟦ g j ⟧ (⟦ f i j hij ⟧ x) ≐ ⟦ g i ⟧ x)
           → DirectLimit G f ↪ᴸ⟨ L ⟩ P
@@ -812,7 +812,7 @@ pub mod FirstOrder where
         mod _ {ℓ₄ ℓ₅} {G : ι → Type ℓ₄} ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄
             ⦃neι : Nonempty ι⦄ {P : Type ℓ₅} ⦃cP : Coded P⦄ {L : Language {ℓ₁, ℓ₂}}
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ ⦃strLP : Language-Structure L P⦄
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ ⦃strLP : Language-Structure L P⦄
             (g : (i : ι) → G i ↪ᴸ⟨ L ⟩ P)
             (Hg : (i j : ι) (hij : i ≤ j) (x : G i) → ⟦ g j ⟧ (⟦ f i j hij ⟧ x) ≐ ⟦ g i ⟧ x) {i : ι}
             (x : G i) where
@@ -830,7 +830,7 @@ pub mod FirstOrder where
         mod _ {ℓ₄ ℓ₅} {G : ι → Type ℓ₄} ⦃cG : (a : ι) → Coded (G a)⦄ ⦃doι : IsDirectedOrder ι⦄
             ⦃neι : Nonempty ι⦄ {P : Type ℓ₅} ⦃cP : Coded P⦄ {L : Language {ℓ₁, ℓ₂}}
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ {f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j}
-            ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             ⦃strLP : Language-Structure L P⦄ where
           pub lift_unique-comp_of_comm :
               (F : DirectLimit G f ↪ᴸ⟨ L ⟩ P) (i j : ι) (hij : i ≤ j) (x : G i)
@@ -901,7 +901,7 @@ pub mod FirstOrder where
             (G' : ι → Type ℓ₅) ⦃cG' : (a : ι) → Coded (G' a)⦄
             ⦃strLG' : (i : ι) → Language-Structure L (G' i)⦄
             (f' : (i j : ι) → i ≤ j → G' i ↪ᴸ⟨ L ⟩ G' j) (g : (i : ι) → G i ≃ᴸ⟨ L ⟩ G' i)
-            ⦃dsG'ι : Root.DirectedSystem G' λ i j h. ⟦ f' i j h ⟧⦄
+            ⦃dsG'ι : Rot.DirectedSystem G' λ i j h. ⟦ f' i j h ⟧⦄
             (H_commuting : (i j : ι) (hij : i ≤ j) (x : G i)
               → ⟦ g j ⟧ (⟦ f i j hij ⟧ x) ≐ ⟦ f' i j hij ⟧ (⟦ g i ⟧ x))
             (i j : ι) (hij : i ≤ j) (x : G i)
@@ -911,10 +911,10 @@ pub mod FirstOrder where
         equiv_lift-of_comp_comm G' f' g H_commuting i j hij x =
             in_eq (simp (out_eq (H_commuting i j hij x), of_f {f = f'}))
 
-        mod _ {ℓ₅} ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (G' : ι → Type ℓ₅)
+        mod _ {ℓ₅} ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄ (G' : ι → Type ℓ₅)
             ⦃cG' : (a : ι) → Coded (G' a)⦄ ⦃strLG' : (i : ι) → Language-Structure L (G' i)⦄
             (f' : (i j : ι) → i ≤ j → G' i ↪ᴸ⟨ L ⟩ G' j) (g : (i : ι) → G i ≃ᴸ⟨ L ⟩ G' i)
-            ⦃dsG'ι : Root.DirectedSystem G' λ i j h. ⟦ f' i j h ⟧⦄
+            ⦃dsG'ι : Rot.DirectedSystem G' λ i j h. ⟦ f' i j h ⟧⦄
             (H_commuting : (i j : ι) (hij : i ≤ j) (x : G i)
               → ⟦ g j ⟧ (⟦ f i j hij ⟧ x) ≐ ⟦ f' i j hij ⟧ (⟦ g i ⟧ x)) where
           pub equiv_lift-lift-Bijective :
@@ -959,14 +959,14 @@ pub mod FirstOrder where
         pub cg {ν} :
             {G : ι → Type ν} ⦃cG : (a : ι) → Coded (G a)⦄ {L : Language {ℓ, κ}}
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
-            (h : (i : ι) → Structure.Cg L (G i)) ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            (h : (i : ι) → Structure.Cg L (G i)) ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             → Structure.Cg L (DirectLimit G f)
         unfolding Substructure.Cgᵖ ◌≤ᵖ◌
         cg {G} {L} ⦃strLG⦄ f h = record {
           out' = in_ex (⋃ I) (
               in_and
                 (Set.Countable.i_union
-                  λ i. Set.Countable.image (Classical.choose_spec (in_exists (E i)) ⬝₀) _)
+                  λ i. Set.Countable.image (Classical.chose_spec (in_exists (E i)) ⬝₀) _)
                 (in_eq (eq-top_iff.1 l)));
         }
           where
@@ -976,7 +976,7 @@ pub mod FirstOrder where
             E i = out_ex (h i).out'
 
             I : (i : ι) → Set (DirectLimit G f)
-            I i = ⟦ Embedding.to_hom (of L ι G f i) ⟧ '' Classical.choose (in_exists (E i))
+            I i = ⟦ Embedding.to_hom (of L ι G f i) ⟧ '' Classical.chose (in_exists (E i))
 
             o : DirectLimit G f → Sigma G
             o x = Quotient.out (unwrap x)
@@ -987,7 +987,7 @@ pub mod FirstOrder where
                   (sym (
                     Substructure.closure-image _
                     ∙ ap (Substructure.map _)
-                        (out_eq (Classical.choose_spec (in_exists (E (o x).fst)) ⬝₁))))
+                        (out_eq (Classical.chose_spec (in_exists (E (o x).fst)) ⬝₁))))
                   (Substructure.mem-map.1 (
                     ∣ ((o x).snd, (Substructure.mem-top _,
                       rw (Embedding.coe-to_hom, of_apply)
@@ -1014,7 +1014,7 @@ pub mod FirstOrder where
         instance pub cg' {ν} :
             {G : ι → Type ν} ⦃cG : (a : ι) → Coded (G a)⦄ {L : Language {ℓ, κ}}
             ⦃strLG : (i : ι) → Language-Structure L (G i)⦄ (f : (i j : ι) → i ≤ j → G i ↪ᴸ⟨ L ⟩ G j)
-            ⦃h : (i : ι) → Structure.Cg L (G i)⦄ ⦃dsGι : Root.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
+            ⦃h : (i : ι) → Structure.Cg L (G i)⦄ ⦃dsGι : Rot.DirectedSystem G λ i j h. ⟦ f i j h ⟧⦄
             → Structure.Cg L (DirectLimit G f)
         cg' f ⦃h⦄ = cg f h
 
@@ -1025,12 +1025,12 @@ pub mod FirstOrder where
     instance pub directed_system_subtype_mem {ℓ κ μ ν} :
         {ι : Type μ} ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ {M : Type ν} ⦃cM : Coded M⦄
         {L : Language {ℓ, κ}} ⦃strLM : Language-Structure L M⦄ (S : ι →o Language-Substructure L M)
-        → Root.DirectedSystem
+        → Rot.DirectedSystem
             (λ (i : ι). ↥ (⟦ S ⟧ i))
             λ x x' h. ⟦ Substructure.inclusion (Monotone.unfold (OrderHom.monotone S) x x' h) ⟧
     unfolding DFunLike.coe Embedding.cod_restrict Embedding.to_hom Hom.cod_restrict HomClass.to_hom
         Substructure.inclusion Substructure.subtype
-    directed_system_subtype_mem S = Root.DirectedSystem.intro (λ _ _. refl) λ _ _ _ _ _ _. refl
+    directed_system_subtype_mem S = Rot.DirectedSystem.intro (λ _ _. refl) λ _ _ _ _ _ _. refl
 
     pub mod DirectLimit where
       mod _ {ℓ κ μ} {ι : Type μ} ⦃cι : Coded ι⦄ ⦃oι : Preorder ι⦄ where

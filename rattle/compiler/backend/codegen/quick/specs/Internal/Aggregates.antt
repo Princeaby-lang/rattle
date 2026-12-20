@@ -38,9 +38,9 @@ from RattleLanguage.Layout.Shapes use index_of_tag
 from RattleLanguage.Options use bind
 from RattleLanguage.Value use no_provenance, uninit
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -63,7 +63,7 @@ mod _ (it : Run) (now : MirState) where
       ⊎ (¬ (whole.ty.form ≡ Form.Memory) × Holds it now l whole address image regs bytes)
 
   -- The word's low bytes are these, and it is extended if they can be a scalar's.
-  abbrev pub SpellsExtended : (value width : ℕ) (is_signed : Bool) → Bytes → Facts
+  abbrev pub SpellsExtended : (value width : ℕ) (is_signed : Bol) → Bytes → Facts
   SpellsExtended value width is_signed image regs _ =
       (own : Word) × (word it.program it.placement regs.state value ≡ some own)
       × ((i : ℕ) → (i < width) × (i < 8) → Stands (this it) regs.hiding now (image i) (own i))
@@ -73,7 +73,7 @@ mod _ (it : Run) (now : MirState) where
 
 mod _ (old new : Lowerer) where
   abbrev pub TakesBytes :
-      (whole : Datum) (offset width : ℕ) (is_signed : Bool) (result : ℕ) → Type 1
+      (whole : Datum) (offset width : ℕ) (is_signed : Bol) (result : ℕ) → Type 1
   TakesBytes whole offset width is_signed result =
       (new ≡ record old { b = new.b })
       × Lowers old new (
@@ -175,11 +175,11 @@ mod _ (old new : Lowerer) where
 -- ## Wholes
 
 -- The bytes that the code may overwrite before it has read its sources.
-abbrev pub span : Kept → (room : ℕ) → ℕ
-span ty room = cond (eqb room 0) (padded ty.size) ty.size
+abbrev pub span : Kept → (rom : ℕ) → ℕ
+span ty rom = cond (eqb rom 0) (padded ty.size) ty.size
 
-abbrev pub IsGiven : Kept → (room : ℕ) → Type 0
-IsGiven ty room = (ty.form ≡ Form.Memory) × ¬ (room ≡ 0)
+abbrev pub IsGiven : Kept → (rom : ℕ) → Type 0
+IsGiven ty rom = (ty.form ≡ Form.Memory) × ¬ (rom ≡ 0)
 
 abbrev pub IsElsewhere : (value : Datum) (source target size : ℕ) → Type 0
 IsElsewhere value source target size =
@@ -267,17 +267,17 @@ SpreadsKnown old new start size element = Lowers old new (
               Points it now start mark target regs bytes
               × IsUnder it now mark target size image regs bytes)
 
-mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
+mod _ (old new : Lowerer) (ty : Kept) (rom : ℕ) where
   abbrev pub filling : (it : Run) (mark : Option ℕ) (target : ℕ) → Allowed
   filling it mark target = record {
     Variable = λ _. ⊥;
     Hidden =
-        λ object offset. IsGiven ty room × (behind it mark target ty.size).Hidden object offset;
-    Address = λ address. IsGiven ty room × (behind it mark target ty.size).Address address;
+        λ object offset. IsGiven ty rom × (behind it mark target ty.size).Hidden object offset;
+    Address = λ address. IsGiven ty rom × (behind it mark target ty.size).Address address;
     objects = length new.b.objects;
   }
 
-  -- It builds a value in words, in the room that it is given, or in a new one.
+  -- It builds a value in words, in the rom that it is given, or in a new one.
   pub record Fills (result : Datum) (to : Option ℕ) (Asked : Type 0)
       (IsFair : Asked → (target : ℕ) → Type 0) (Needs : (it : Run) → MirState → Asked → Facts)
       (image : Asked → Bytes) : Type 1 where
@@ -286,12 +286,12 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
     pub lists : (new.fields ≡ []) × (new.arguments ≡ old.arguments) × (new.outgoing ≡ old.outgoing)
     pub place :
         ty.form ≡ Form.Memory
-        → ((room ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
-          ⊎ (¬ (room ≡ 0) × (result.at ≡ room) × (new.b.objects ≡ old.b.objects))
+        → ((rom ≡ 0) × IsMade old new result.at (length old.b.objects) ty.size)
+          ⊎ (¬ (rom ≡ 0) × (result.at ≡ rom) × (new.b.objects ≡ old.b.objects))
     pub nests : (field : ℕ × Datum) → IsIn field old.fields → Nests field.1.ty ty
     pub writes : Writes old new NoVariable λ it.
         (known : Known) (now : MirState) (asked : Asked) (mark : Option ℕ) (target : ℕ)
-        → (ty.form ≡ Form.Memory → room ≡ 0 → target ≡ start_of it (length old.b.objects))
+        → (ty.form ≡ Form.Memory → rom ≡ 0 → target ≡ start_of it (length old.b.objects))
         → IsFair asked target
         → Moves it
             (made_of old)
@@ -299,7 +299,7 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
             (filling it mark target)
             (λ regs bytes.
               Needs it now asked regs bytes
-              × (IsGiven ty room → IsFree it now room mark target ty.size regs bytes))
+              × (IsGiven ty rom → IsFree it now rom mark target ty.size regs bytes))
             λ _ _. Holds it now new result target (image asked)
 
   -- The image has each field's bytes, and no others. A field may be in its place already.
@@ -313,8 +313,8 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
               × (i < field.0 + field.1.ty.size))
     pub are_clear : (field : ℕ × Datum)
         → IsIn field old.fields
-        → (¬ (room ≡ 0) × (source field.0 ≡ target + field.0))
-          ⊎ IsElsewhere field.1 (source field.0) target (span ty room)
+        → (¬ (rom ≡ 0) × (source field.0 ≡ target + field.0))
+          ⊎ IsElsewhere field.1 (source field.0) target (span ty rom)
 
   abbrev pub HoldsFields : (it : Run) → MirState → Bytes → (source : (offset : ℕ) → ℕ) → Facts
   HoldsFields it now image source regs bytes =
@@ -324,7 +324,7 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
 
   abbrev pub Constructs : (result : Datum) → Type 1
   Constructs result = Lowers old new (
-      IsType ty × AreThere old × IsWord old room
+      IsType ty × AreThere old × IsWord old rom
       → (new.b.is_reached ≡ old.b.is_reached)
         × Fills result (some (count new.b)) (Bytes × (ℕ → ℕ)) (λ asked. AreFields asked.0 asked.1)
             (λ it now asked. HoldsFields it now asked.0 asked.1) λ asked. asked.0)
@@ -337,13 +337,13 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
 
   abbrev pub Gathers : (element result : Datum) → Type 1
   Gathers element result = Lowers old new (
-      IsType ty × (IsThere old element × IsType element.ty) × IsWord old room × (old.fields ≡ [])
+      IsType ty × (IsThere old element × IsType element.ty) × IsWord old rom × (old.fields ≡ [])
       → (old.b.is_reached ≡ true → new.b.is_reached ≡ true)
         × ((More : (it : Run) → MirState → Copied → Facts)
             → Fills result (code_of new) Copied
                 (λ asked target.
                   (asked.count * element.ty.size ≡ ty.size)
-                  × IsElsewhere element asked.source target (span ty room)
+                  × IsElsewhere element asked.source target (span ty rom)
                   × (old.b.is_reached ≡ true))
                 (λ it now asked regs bytes.
                   HoldsCopies it now old element asked.source asked.count asked.image regs bytes
@@ -352,12 +352,12 @@ mod _ (old new : Lowerer) (ty : Kept) (room : ℕ) where
 
   abbrev pub Repeats : (element result : Datum) → Type 1
   Repeats element result = Lowers old new (
-      IsType ty × (IsThere old element × IsType element.ty) × IsWord old room × (old.fields ≡ [])
+      IsType ty × (IsThere old element × IsType element.ty) × IsWord old rom × (old.fields ≡ [])
       → (old.b.is_reached ≡ true → new.b.is_reached ≡ true)
         × Fills result (code_of new) Copied
             (λ asked target.
               (asked.count * element.ty.size ≡ ty.size)
-              × IsElsewhere element asked.source target (span ty room)
+              × IsElsewhere element asked.source target (span ty rom)
               × (old.b.is_reached ≡ true))
             (λ it now asked regs bytes.
               HoldsCopies it now old element asked.source asked.count asked.image regs bytes
@@ -463,7 +463,7 @@ mod _ (old new : Lowerer) where
                 → HasPart it now old whole address shape.tag.offset shape.tag.size image regs bytes)
               (IsNumber it now result variant))
 
-  abbrev pub TestsKey : (tested : Datum) (key : ℕ) (is_last : Bool) (taken next : ℕ) → Type 1
+  abbrev pub TestsKey : (tested : Datum) (key : ℕ) (is_last : Bol) (taken next : ℕ) → Type 1
   TestsKey tested key is_last taken next = Lowers old new (
       IsThere old tested × IsType tested.ty
       → CanTest tested.ty

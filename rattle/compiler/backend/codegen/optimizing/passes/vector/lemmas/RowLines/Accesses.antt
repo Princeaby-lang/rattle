@@ -27,7 +27,7 @@ from Rattle.vector.specs.Lemmas.RowLines.Thirds use items_painted, items_writabl
 from Rattle.vector.specs.Lemmas.Source.Viewing use Row-as, row_back
 from Rattle.vector.specs.Parts use HasParts, part_of
 from Rattle.vector.specs.Turns.Moment use
-    Did, Knows, Moment, Roomy, Set, Stored, Storing, loop, turns, way_of
+    Did, Knows, Moment, Romy, Set, Stored, Storing, lop, turns, way_of
 from Rattle.vector.specs.Turns.Ranged use Addressed, Trebled, range_of, stride_of
 from Rattle.vector.specs.View use len_of, row_of
 from Rattle.vector.types use
@@ -42,22 +42,22 @@ from Rattle.vector_theory.specs.Turns use IsStore, Row, access, skips, stores
 from Rattle.vector_theory.specs.Way use turn_of
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use pos, positive_part as up, ◌+ℤ◌
-from RattleLemmas.Proofs.Widths use signed_integers
+from RattleLemmas.Profs.Widths use signed_integers
 from RattleLemmas.Widths use bytes
 from native.List use get_elem?, get_or
 from native.Nat use add-mul, mul-le-mul_right
 from native.Numerals use add-one
-from std.Bool use false
+from std.Bol use false
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now) (at : Addr)
-    (roomy : Roomy at) where
-  from Rattle.vector.specs.Lemmas.RowLines.Accesses.Found b s row inside at roomy use
+    (romy : Romy at) where
+  from Rattle.vector.specs.Lemmas.RowLines.Accesses.Found b s row inside at romy use
       Plain, along, k, stride, σ
-  from Rattle.vector.specs.Lemmas.RowLines.Accesses.Loads b s row inside at roomy use
+  from Rattle.vector.specs.Lemmas.RowLines.Accesses.Loads b s row inside at romy use
       listed, touches
 
   abbrev Done : After
@@ -85,10 +85,10 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
       let touches = ap access (sym (row_back σ.f σ.t row _ listed).1) in
       let (onward, by, full) = facts fine in
       let (m', ran, painted) =
-        Store-many (loop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) ρ m at row
+        Store-many (lop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) ρ m at row
           (words_of b.e.turns g.w) (group_of g) a v listed h.1
           (along μ ρ a _ _ h.0 touches onward found by) (filled g.w _ full ∙ s.count)
-          (in_word _ roomy.1) lanes in
+          (in_word _ romy.1) lanes in
       (ρ, m', ran, λ r l. refl, rw (add-one row) painted)
 
   -- ---- the row was the last of its item: all of the parts go at once
@@ -100,7 +100,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
     slot i = row_in (part_of x i)
 
     abbrev at_row : ℕ → Row
-    at_row i = get_or (loop σ).rows (slot i) skips
+    at_row i = get_or (lop σ).rows (slot i) skips
 
     abbrev to_at : ℕ → Addr
     to_at i = to_of at (at_row i)
@@ -116,7 +116,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
         → Stored σ μ (Option.some x) (row + 1) ρ m
         → (i : ℕ) (p : Part) → part_of x i ≡ Option.some p
         → (slot i ≡ p.row)
-          × (get_elem? (loop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i)))
+          × (get_elem? (lop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i)))
           × ((to_at i).disp ≡ x.low +ℤ pos (i * size))
           × (range_of σ.p.ranges (slot i) ≡ range_of σ.p.ranges x.row)
           × Carries k ρ (group_of p.lanes) (field_of μ i)
@@ -124,11 +124,11 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
         let (first, last, same, along₀, to, value, listed, place, lanes) = parts i p there in
         let is : slot i ≡ p.row = ap row_in there in
         let got : at_row i ≡ stores x.w to value =
-          ap (λ (u : ℕ). get_or (loop σ).rows u skips) is
-          ∙ got_or (loop σ).rows p.row skips _ listed in
+          ap (λ (u : ℕ). get_or (lop σ).rows u skips) is
+          ∙ got_or (lop σ).rows p.row skips _ listed in
         let to_is : to_at i ≡ to = ap (to_of at) got in
         let value_is : from_at i ≡ value = ap from_of got in
-        (is, rw (to_is, value_is) (ap (get_elem? (loop σ).rows) is ∙ listed), rw to_is place,
+        (is, rw (to_is, value_is) (ap (get_elem? (lop σ).rows) is ∙ listed), rw to_is place,
           ap (range_of σ.p.ranges) is ∙ along₀, rw value_is lanes)
 
     -- the parts are rows from the first of the item to this one
@@ -138,7 +138,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
         → (i : ℕ) → i < x.all
         → (x.row ≤ slot i)
           × (slot i ≤ row)
-          × (get_elem? (loop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i)))
+          × (get_elem? (lop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i)))
     parts_in_turn μ ρ m stored whole i l =
         let (p, there) = whole i l in
         let (first, last, same, along₀, to, value, listed, place, lanes) = stored.3 i p there in
@@ -150,7 +150,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
         → Stored σ μ (Option.some x) (row + 1) ρ m
         → (u : ℕ) (y : Row) → x.row ≤ u
         → u ≤ row
-        → get_elem? (loop σ).rows u ≡ some y
+        → get_elem? (lop σ).rows u ≡ some y
         → IsStore y
         → (i : ℕ) × (i < x.all) × (slot i ≡ u)
     parts_cover μ ρ m stored u y low high is store =
@@ -210,7 +210,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
                   let first = facts_of i p at₁ in
                   let second = facts_of i' p' at₂ in
                   let one : a i ≡ a i' =
-                    ap (λ (u : ℕ). to_of at (get_or (loop σ).rows u skips)) same in
+                    ap (λ (u : ℕ). to_of at (get_or (lop σ).rows u skips)) same in
                   let disp : x.low +ℤ pos (i * size) ≡ x.low +ℤ pos (i' * size) =
                     sym first.2 ∙ ap (λ (y : Addr). y.disp) one ∙ second.2 in
                   let more : (i + 1) * size ≤ i' * size = mul-le-mul_right size omega in
@@ -259,7 +259,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
               let (p₀, at₀) = it.whole 0 it.some in
               let early₀ = rows_fact 0 it.some in
               let (fits, m', stored₂, after) =
-                store_group (loop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row x.all slot
+                store_group (lop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row x.all slot
                   x.w a v (address μ.area ρ₁ lower) words (λ q. ρ₁ (word_of d' q)) m it.some omega
                   (address_word μ.area ρ₁ lower) rows_fact apart covers painted places it.count
                   lanes in
@@ -306,12 +306,12 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
                 → i < 3
                 → (x.row ≤ slot i)
                   × (slot i ≤ row)
-                  × (get_elem? (loop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i))) =
+                  × (get_elem? (lop σ).rows (slot i) ≡ some (stores x.w (to_at i) (from_at i))) =
               λ i l. parts_in_turn μ ρ m stored it.whole i (rw it.three l) in
             let cover₃ : (u : ℕ) (y : Row)
                 → x.row ≤ u
                 → u ≤ row
-                → get_elem? (loop σ).rows u ≡ some y
+                → get_elem? (lop σ).rows u ≡ some y
                 → IsStore y
                 → (i : ℕ) × (i < 3) × (slot i ≡ u) =
               λ u y low high is store.
@@ -369,7 +369,7 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
             let first₀ = rows₃ 0 omega in
             let ordered : x.row ≤ row = omega (first₀.0, first₀.1) in
             let writable =
-              items_writable (loop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row slot x.w
+              items_writable (lop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row slot x.w
                 to_at from_at B m low_B ordered rows₃ cover₃ painted places in
             let n₁ = bytes (width fields.a.w) in
             let same_n : n ≡ n₁ = sym (ap (λ (u : Width). bytes (width u)) it.same_w) in
@@ -392,5 +392,5 @@ mod _ (b : Body) (s : Set b) (row : ℕ) (inside : row < len_of b.f.now b.t.now)
             let sw₂ = subst (λ (z : ℕ). Swept m m' B (k * (3 * n)) z fs 3 0) (sym same_n) sw₁ in
             (ρ', m', ran, below,
               rw (add-one row) (
-                items_painted (loop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row slot x.w
+                items_painted (lop σ) μ.area μ.m₀ k μ.F μ.ran (way_of b.trip) x.row row slot x.w
                   to_at from_at B m low_B ordered rows₃ cover₃ painted places m' sw₂))

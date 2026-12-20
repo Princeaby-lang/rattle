@@ -54,9 +54,9 @@ from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 use RattleLanguage.Value as Values
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length, take
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌↔◌, ◌⊎◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
@@ -83,7 +83,7 @@ Pins it regs =
 -- The value is at the start of the result's place.
 abbrev pub IsAtAnchor : Lowering → Value → (to : Addr) → Type 0
 IsAtAnchor pass value to =
-    (0 < pass.zone.room)
+    (0 < pass.zone.rom)
     × (to ≡ at_base (Base.Reg pass.zone.anchor) 0)
     × (value.source ≡ Source.Memory to)
 
@@ -94,14 +94,14 @@ origin it (Base.Reg register) = it.pin register.id
 abbrev pub place_of : Run → Addr → ℕ
 place_of it start = origin it start.base + magnitude start.disp
 
-abbrev pub IsSharedAt : Run → (planned : Home) → Base → (offset room : ℕ) → Type 0
-IsSharedAt it planned Base.Area offset room =
-    (planned ≡ seen (base it + offset)) × (offset + room ≤ it.call.scene.area)
-IsSharedAt it planned (Base.Reg register) offset room =
+abbrev pub IsSharedAt : Run → (planned : Home) → Base → (offset rom : ℕ) → Type 0
+IsSharedAt it planned Base.Area offset rom =
+    (planned ≡ seen (base it + offset)) × (offset + rom ≤ it.call.scene.area)
+IsSharedAt it planned (Base.Reg register) offset rom =
     let start = it.pin register.id + offset in
     (it.plan.is_pinned register.id ≡ true)
     × ((planned ≡ seen start) ⊎ (planned ≡ in_result start))
-    × IsInCallers it start room
+    × IsInCallers it start rom
 
 -- The local is at its own home, or has the use of memory that it shares.
 abbrev pub IsHoused : Run → Builder → Value → (planned : Home) → Type 0
@@ -241,7 +241,7 @@ pub record Fits (it : Run) (graph : Graph) (pass : Lowering) : Type 1 where
   pub has_result : it.plan.result ≡ register_in pass.result_address
   pub has_passing : HasPassing it pass
   pub has_anchor :
-      0 < pass.zone.room
+      0 < pass.zone.rom
       → it.plan.is_pinned pass.zone.anchor.id ≡ true
       → it.pin pass.zone.anchor.id ≡ it.result_address
 

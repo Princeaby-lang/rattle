@@ -167,7 +167,7 @@ fn what_a_hint_says_to_write_is_admitted() {
         (
             "&&",
             "",
-            "data Bool : Type 0 where\n  true : Bool\n  false : Bool\n\ninfixl 3 ◌&&◌\n◌&&◌ : Bool → Bool → Bool\ntrue && b = b\nfalse && b = false\n\nt : Bool\nt = true && false\n\nP : Type 0\nP = ℕ × ℕ\n",
+            "data Bol : Type 0 where\n  true : Bol\n  false : Bol\n\ninfixl 3 ◌&&◌\n◌&&◌ : Bol → Bol → Bol\ntrue && b = b\nfalse && b = false\n\nt : Bol\nt = true && false\n\nP : Type 0\nP = ℕ × ℕ\n",
         ),
         (
             "∨",
@@ -177,7 +177,7 @@ fn what_a_hint_says_to_write_is_admitted() {
         (
             "||",
             "",
-            "data Bool : Type 0 where\n  true : Bool\n  false : Bool\n\ninfixl 2 ◌||◌\n◌||◌ : Bool → Bool → Bool\ntrue || b = true\nfalse || b = b\n\nt : Bool\nt = true || false\n\ndata Either (A B : Type 0) : Type 0 where\n  inl : A → Either A B\n  inr : B → Either A B\n\ninfixr 2 ◌∨₁◌\nabbrev ◌∨₁◌ : Type 0 → Type 0 → Type 0\nA ∨₁ B = ∥ Either A B ∥₁\n\nP : Type 0\nP = ℕ ∨₁ ℕ\n",
+            "data Bol : Type 0 where\n  true : Bol\n  false : Bol\n\ninfixl 2 ◌||◌\n◌||◌ : Bol → Bol → Bol\ntrue || b = true\nfalse || b = b\n\nt : Bol\nt = true || false\n\ndata Either (A B : Type 0) : Type 0 where\n  inl : A → Either A B\n  inr : B → Either A B\n\ninfixr 2 ◌∨₁◌\nabbrev ◌∨₁◌ : Type 0 → Type 0 → Type 0\nA ∨₁ B = ∥ Either A B ∥₁\n\nP : Type 0\nP = ℕ ∨₁ ℕ\n",
         ),
         (
             "⟨",
@@ -400,7 +400,7 @@ fn what_is_written_so_elsewhere_is_told_antts_way() {
         ("class C (A : Type 0) where\n  x : A\n", "class"),
         ("postulate\n  ax : ℕ\n", "postulate"),
         ("variable (n : ℕ)\n", "variable"),
-        ("namespace Foo\nf : ℕ\nf = zero\nend Foo\n", "namespace"),
+        ("namespace Fo\nf : ℕ\nf = zero\nend Fo\n", "namespace"),
         ("section\nf : ℕ\nf = zero\nend\n", "section"),
         ("notation \"x\" => zero\n", "notation"),
         ("import Lib2\n", "import"),
@@ -904,7 +904,7 @@ fn a_hint_stands_only_where_it_has_something_to_say() {
 #[test]
 fn a_name_of_the_files_own_gets_no_hint() {
     for (text, name) in [
-        // (a lemma that a program cut out of the proof whose `λ` binds the variable)
+        // (a lemma that a program cut out of the prof whose `λ` binds the variable)
         ("g5 : ℕ\ng5 = suc i0\n\ng2 : ℕ → ℕ\ng2 = λ i0. i0\n", "i0"),
         ("g2 : (i0 : ℕ) → ℕ\ng2 n = n\n\ng5 : ℕ\ng5 = i0\n", "i0"),
         (

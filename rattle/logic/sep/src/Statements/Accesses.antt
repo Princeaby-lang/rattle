@@ -11,7 +11,7 @@ from RattleAssertions.Shares use Share, whole
 use RattleDenotation.Context as Contexts
 from RattleDenotation.Context use Action, with_layout
 use RattleDenotation.Denotation
-from RattleDenotation.Denotation use Flow, choose_nans, or_fault, run_action, run_body
+from RattleDenotation.Denotation use Flow, chose_nans, or_fault, run_action, run_body
 from RattleDenotation.Expressions use
     Locals, begin_storage, end_storage, holds_of, needed_align, read, store_action, with_place
 from RattleDenotation.Operations use Call, Op, on_memory
@@ -21,20 +21,20 @@ from RattleLanguage.Layout use Layout, layout_of, shape_of
 from RattleLanguage.Layout.Shapes use Shape, read_variant, variant_of_tag
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp
 from RattleLanguage.Options use all, bind, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Body, Operand, Place, Rvalue, Statement, Ty, assign, u32, variant_at, with_storage
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of, scalar
 from RattleLanguage.Value use Pointer, Value, any_bytes, fits, has_nan, ptr, uninit
 from RattleMemory.Memory use BlockKind
-from RattleOwnership.Place {𝓁} use has_tag, points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use has_tag, points, raw_bytes, rom
 from RattleOwnership.Values use
     HasLayout, HasType, HasVariants, IsPlace, IsValidTarget, Represents, int_type, layout_for,
     shape_for, type_align, type_size
 from RattleSep.Operations.Allocation {𝓁} use allocate_stack_rule, free_stack_rule
 from RattleSep.Operations.Plain {𝓁} use load_rule, store_rule
 from RattleSep.Places.Agreement use same_number
-from RattleSep.Places.Laws {𝓁} use maybe_uninit_is, room_place, tag_open
+from RattleSep.Places.Laws {𝓁} use maybe_uninit_is, rom_place, tag_open
 from RattleSep.Places.Typing use
     int_typed, lawful_for, layout_found, place_non_null, same_type_itself, stored_with, structure_of
 from RattleSep.Quantifiers use learned
@@ -54,24 +54,24 @@ from RattleSep.Statements.Steps {𝓁} use After, At, laid_out
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, Typed, field_types, is_pointer, kind_of, local_type, operand_in, place_in,
     type_in
-from RattleSep.Triple {𝓁} use choose_rule, frame
+from RattleSep.Triple {𝓁} use chose_rule, frame
 from RattleSep.Typing use tag_align
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, applied, assoc, comm, drop_emp, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Plain, Proof, held, hypothesis, others, remove, taken, taking
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, pure-bind
-from RattleTrees.Tree use choose, node, pure, trigger, ω, ◌>>=◌, ◌⊕◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Plain, Prof, held, hypothesis, others, remove, taken, taking
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, pure-bind
+from RattleTrees.Tree use chose, node, pure, trigger, ω, ◌>>=◌, ◌⊕◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, allocation, bytes_at
 from RattleTriples.Rule {𝓁} use Claim, Code, Logic
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -80,7 +80,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev accessing : (o : MemoryOp) → Code (MemoryAnswer o)
 accessing o = trigger {E = Op ⊕ Call} (inl (on_memory o))
 
-abbrev pub is_leaving : Focus → Bool
+abbrev pub is_leaving : Focus → Bol
 is_leaving (to_run _) = false
 is_leaving (to_assign _ _) = false
 is_leaving _ = true
@@ -111,15 +111,15 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           (trimmed_at (type_size c) b)
         ∙ h.decodes in
       weaken (load_rule q p (type_size c) (type_align c) b h.place.aligned) λ answer. for_each λ e.
-        choosing _ (ap (layout_for c).decode (sym e) ∙ decodes, h.typed) (choosing _ b (give h))
+        chosing _ (ap (layout_for c).decode (sym e) ∙ decodes, h.typed) (chosing _ b (give h))
 
   pub store_typed :
       {claim : Claim} {c : Concrete} {v : Value} (p : Pointer) (nans : ℕ) (typed : HasType c v)
       → Triple claim
-          (room c p)
+          (rom c p)
           (accessing (MemoryOp.store p (type_size c) (type_align c) (stored_with nans typed).bytes))
           λ _. points c whole p v
-  unfolding points room raw_bytes
+  unfolding points rom raw_bytes
   store_typed {c} {v} p nans typed = from_each λ place. from_each λ old. from_each λ _.
       let new = stored_with nans typed in
       let h : Represents c p v new.bytes = record {
@@ -129,24 +129,24 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         are_bytes = new.are_bytes;
       } in
       weaken (store_rule p (type_size c) (type_align c) old new.bytes place.aligned)
-        λ _. choosing _ new.bytes (give h)
+        λ _. chosing _ new.bytes (give h)
 
-  -- The proof covers every choice of bits for a value's NaNs.
+  -- The prof covers every choice of bits for a value's NaNs.
   pub after_nans :
       {B : Type 0} {claim : Claim} {P : Assertion} {Q : B → Assertion} (value : Option Value)
       (k : ℕ → Code B)
       → ((nans : ℕ) → Triple claim P (k nans) Q)
-      → Triple claim P (choose_nans value >>= k) Q
+      → Triple claim P (chose_nans value >>= k) Q
   after_nans {claim} {P} {Q} value k h =
       elim (holds_of value has_nan)
-        as (λ b. Triple claim P (cond b (node (choose ω pure)) (pure 0) >>= k) Q) [
-          | true ↦ same_code (node-bind (choose ω pure) k) (
-              choose_rule ω (λ nans. pure nans >>= k) λ nans. same_code (pure-bind nans k) (h nans))
+        as (λ b. Triple claim P (cond b (node (chose ω pure)) (pure 0) >>= k) Q) [
+          | true ↦ same_code (node-bind (chose ω pure) k) (
+              chose_rule ω (λ nans. pure nans >>= k) λ nans. same_code (pure-bind nans k) (h nans))
           | false ↦ same_code (pure-bind 0 k) (h 0)
         ]
 
   load_tag :
-      {claim : Claim} {c : Concrete} {hides : Bool} {variants : List (List Concrete)} (q : Share)
+      {claim : Claim} {c : Concrete} {hides : Bol} {variants : List (List Concrete)} (q : Share)
       (p : Pointer) (k : ℕ)
       → HasVariants c hides variants
       → Triple claim
@@ -173,14 +173,14 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           λ answer. for_each_beside _ _ λ e.
             comm _ _ ⨾ applied _ ⨾ give (ap (read_variant (shape_for c) D.target) (sym e) ∙ reads))
 
-  reserve_room : {claim : Claim} {c : Concrete}
+  reserve_rom : {claim : Claim} {c : Concrete}
       → IsValidTarget D.target
       → HasLayout c
       → Triple claim emp
           (accessing (MemoryOp.allocate_stack (type_size c) (type_align c)))
-          λ p. given (IsPlace c p) (room c p ∗ allocation BlockKind.stack p (type_size c))
-  unfolding room raw_bytes
-  reserve_room {c} valid h = weaken (allocate_stack_rule (type_size c) (type_align c)) λ p.
+          λ p. given (IsPlace c p) (rom c p ∗ allocation BlockKind.stack p (type_size c))
+  unfolding rom raw_bytes
+  reserve_rom {c} valid h = weaken (allocate_stack_rule (type_size c) (type_align c)) λ p.
       for_each λ placed.
         let place : IsPlace c p = record {
           valid_target = valid;
@@ -189,11 +189,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           not_null = placed.not_null;
           in_space = placed.fits;
         } in
-        choosing _ place
-          (mono (choosing _ place (choosing _ (λ _. uninit) (give λ _. refl))) itself)
+        chosing _ place
+          (mono (chosing _ place (chosing _ (λ _. uninit) (give λ _. refl))) itself)
 
   abbrev pub live_storage : Concrete → Pointer → Assertion
-  live_storage c p = room c p ∗ allocation BlockKind.stack p (type_size c)
+  live_storage c p = rom c p ∗ allocation BlockKind.stack p (type_size c)
 
   by_its_bytes :
       {claim : Claim} {t : Code (Unit {0})} {Q : Unit {0} → Assertion} (c : Concrete) (p : Pointer)
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (bytes_at whole p (type_size c) b ∗ allocation BlockKind.stack p (type_size c))
               t Q)
       → Triple claim (live_storage c p) t Q
-  unfolding room raw_bytes
+  unfolding rom raw_bytes
   by_its_bytes c p rule =
       let Owned = λ (b : Bytes).
         bytes_at whole p (type_size c) b ∗ allocation BlockKind.stack p (type_size c) in
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   -- The local x has the type d, and the place is a c at p.
   abbrev pub LoadsInto : Frame → Assigned → ℕ → Place → (d c : Concrete) → Pointer → Type 0
   LoadsInto F A x place d c p =
-      ◌≡◌ {A = Option Concrete × Option ((Concrete × Pointer) × Bool)}
+      ◌≡◌ {A = Option Concrete × Option ((Concrete × Pointer) × Bol)}
         (local_type F x, place_in F A place) (some d, some ((c, p), true))
 
   pub beside_fact :
@@ -227,7 +227,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   beside_fact fact Q F rule = weaken (frame F rule) λ b. for_each_beside _ _ λ h. give h
 
   -- `Unaligned.antt` has the steps for the other places.
-  needs_alignment : (F : Frame) (A : Assigned) (place : Place) (found : (Concrete × Pointer) × Bool)
+  needs_alignment : (F : Frame) (A : Assigned) (place : Place) (found : (Concrete × Pointer) × Bol)
       → place_in F A place ≡ some found
       → ◌≡◌ {A = ℕ → ℕ} (λ align. align) (needed_align place)
   needs_alignment F A (Place.deref _ _) _ _ = refl
@@ -402,7 +402,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         {place : Place} {source : Operand} {c : Concrete} {p : Pointer} {v : Value} (name : String)
         → operand_in A source ≡ some (c, v)
         → place_in X.frame A place ≡ some ((c, p), true)
-        → hypothesis name Γ ⊢ room c p
+        → hypothesis name Γ ⊢ rom c p
         → Plain
             (After X ((name, points c whole p v) ∷ remove name Γ) A s)
             (At X Γ A (Statement.store place source) s)
@@ -423,7 +423,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             let action = store_action (context_for X.frame) l place source in
             let stores = λ (nans : ℕ). run_action (action nans) >>= λ _. pure (Flow.normally l) in
             let value = read (context_for X.frame) l source in
-            same_code (bind_assoc (choose_nans value) stores (resume X.frame s)) (
+            same_code (bind_assoc (chose_nans value) stores (resume X.frame s)) (
               after_nans value (λ nans. stores nans >>= resume X.frame s)
                 λ nans.
                   let new = stored_with nans reads.1 in
@@ -450,10 +450,10 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
     pub storing :
         {place : Place} {source : Operand} {c : Concrete} {p : Pointer} {v : Value} (name : String)
-        → ◌≡◌ {A = Option Typed × Option ((Concrete × Pointer) × Bool)}
+        → ◌≡◌ {A = Option Typed × Option ((Concrete × Pointer) × Bol)}
             (operand_in A source, place_in X.frame A place)
             (some (c, v), some ((c, p), true))
-        → hypothesis name Γ ⊢ room c p
+        → hypothesis name Γ ⊢ rom c p
         → Plain
             (After X ((name, points c whole p v) ∷ remove name Γ) A s)
             (At X Γ A (Statement.store place source) s)
@@ -465,9 +465,9 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         (Q : Assertion) (name : String) (k : ℕ)
         → ◌≡◌
             {A = Option Concrete
-              × Option ((Concrete × Pointer) × Bool)
+              × Option ((Concrete × Pointer) × Bol)
               × Option (List Concrete)
-              × Bool}
+              × Bol}
             (local_type X.frame x, place_in X.frame A place, field_types X.frame.known c k,
               fits u32 (pos k))
             (some (int_type u32), some ((c, p), true), some types, true)
@@ -538,7 +538,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         → HasLayout c
         → ((p : Pointer)
             → After X
-                ((name, room c p) ∷ (right, allocation BlockKind.stack p (type_size c)) ∷ Γ)
+                ((name, rom c p) ∷ (right, allocation BlockKind.stack p (type_size c)) ∷ Γ)
                 ((x, (d, ptr p)) ∷ A)
                 (before_body body (in_storage ty p s)))
         → At X Γ A (with_storage x ty body) s
@@ -560,11 +560,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 (λ p. some (ptr p))
                 (λ p.
                   given (IsPlace c p)
-                    ((room c p ∗ allocation BlockKind.stack p (type_size c)) ∗ held Γ))
+                    ((rom c p ∗ allocation BlockKind.stack p (type_size c)) ∗ held Γ))
                 (strengthen add_emp (
                   beside_fact (IsPlace c)
-                    (λ p. room c p ∗ allocation BlockKind.stack p (type_size c)) (held Γ)
-                    (reserve_room X.frame.valid h)))
+                    (λ p. rom c p ∗ allocation BlockKind.stack p (type_size c)) (held Γ)
+                    (reserve_rom X.frame.valid h)))
                 λ p. from_each λ place.
                   let typed =
                     any_pointer_type d (ptr p) (λ i. (target i).1) (place_non_null place) in
@@ -583,12 +583,12 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     }
 
     pub reserving : {x : ℕ} {ty : Ty} {body : Body} {c d : Concrete} (name right : String)
-        → ◌≡◌ {A = Option Concrete × Bool × Option Concrete}
+        → ◌≡◌ {A = Option Concrete × Bol × Option Concrete}
             (local_type X.frame x, is_pointer (kind_of d), type_in X.frame ty)
             (some d, true, some c)
         → ((p : Pointer)
             → After X
-                ((name, room c p) ∷ (right, allocation BlockKind.stack p (type_size c)) ∷ Γ)
+                ((name, rom c p) ∷ (right, allocation BlockKind.stack p (type_size c)) ∷ Γ)
                 ((x, (d, ptr p)) ∷ A)
                 (before_body body (in_storage ty p s)))
         → At X Γ A (with_storage x ty body) s
@@ -616,11 +616,11 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
     -- However control leaves the storage's scope.
     pub releasing : {focus : Focus} {ty : Ty} {p : Pointer} {c : Concrete} (name right : String)
-        → ◌≡◌ {A = Option Concrete × Bool} (type_in X.frame ty, is_leaving focus) (some c, true)
-        → taken [ name, right ] Γ ⊢ room c p ∗ allocation BlockKind.stack p (type_size c)
+        → ◌≡◌ {A = Option Concrete × Bol} (type_in X.frame ty, is_leaving focus) (some c, true)
+        → taken [ name, right ] Γ ⊢ rom c p ∗ allocation BlockKind.stack p (type_size c)
         → Plain
-            (Proof (executing X) (others [ name, right ] Γ) (A, settled focus s))
-            (Proof (executing X) Γ (A, about focus (in_storage ty p s)))
+            (Prof (executing X) (others [ name, right ] Γ) (A, settled focus s))
+            (Prof (executing X) Γ (A, about focus (in_storage ty p s)))
     releasing {focus} {ty} {p} {c} name right e out = record {
       run = λ rest. taking [ name, right ] (record {
         it = λ begun l knows.
@@ -640,7 +640,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               Contexts.performs (on_memory (MemoryOp.free_stack p layout.size))
                 λ _. some Value.unit in
             strengthen
-              (mono out itself ⨾ learned (IsPlace c p) (first _ ⨾ first _ ⨾ room_place _ _))
+              (mono out itself ⨾ learned (IsPlace c p) (first _ ⨾ first _ ⨾ rom_place _ _))
               (from_each λ place.
                 let ends : end_storage (context_for X.frame) ty (ptr p) ≡ freeing (layout_for c) =
                   storage_layout X.frame ty c freeing (λ i. (e i).0) place.has_layout in

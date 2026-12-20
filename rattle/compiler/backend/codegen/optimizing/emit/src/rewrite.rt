@@ -54,7 +54,7 @@ pub fn rewrite(graph: &Graph, items: &[Item], size: u32, plan: &Plan, bases: &Ba
 }
 
 /// Whether the check follows the first item, which has to be written.
-fn checks_late(items: &[Item], size: u32, plan: &Plan) -> bool
+fn checks_late(items: &[Item], size: u32, plan: &Plan) -> bol
     ensures { IsTrue result → WaitsWell items.now size plan.now }
 {
     if !plan.is_checked || matches!(plan.mark(1).stance, Stance::Bare) {
@@ -130,8 +130,8 @@ struct Place {
     base: u32,
     here: Mark,
     next: Mark,
-    is_based: bool,
-    stays_based: bool,
+    is_based: bol,
+    stays_based: bol,
 }
 
 fn spell(lines: &mut Vec<Line>, graph: &Graph, place: Place, item: &Item)
@@ -189,7 +189,7 @@ fn move_rsp(distance: i32) -> Line
     })
 }
 
-fn rises(from: Stance, to: Stance) -> bool
+fn rises(from: Stance, to: Stance) -> bol
     ensures { result ≡ spec_rises (stance_of from) (stance_of to) }
 {
     match (from, to) {
@@ -199,7 +199,7 @@ fn rises(from: Stance, to: Stance) -> bool
     }
 }
 
-fn sinks(from: Stance, to: Stance) -> bool
+fn sinks(from: Stance, to: Stance) -> bol
     ensures { result ≡ spec_sinks (stance_of from) (stance_of to) }
 {
     match (from, to) {
@@ -209,7 +209,7 @@ fn sinks(from: Stance, to: Stance) -> bool
     }
 }
 
-fn is_load(op: Op) -> bool
+fn is_load(op: Op) -> bol
     ensures { result ≡ spec.is_load op }
 {
     matches!(
@@ -221,7 +221,7 @@ fn is_load(op: Op) -> bool
     )
 }
 
-fn is_store(op: Op) -> bool
+fn is_store(op: Op) -> bol
     ensures { result ≡ spec.is_store op }
 {
     matches!(op, Op::Store { .. })
@@ -340,7 +340,7 @@ fn call_from(lines: &mut Vec<Line>, graph: &Graph, place: Place, id: FnId)
     switch(lines, place.top, place.here.stance, place.next.stance);
 }
 
-fn call(lines: &mut Vec<Line>, graph: &Graph, id: FnId, is_tail: bool)
+fn call(lines: &mut Vec<Line>, graph: &Graph, id: FnId, is_tail: bol)
     requires { HasCode graph.now id.id }
     ensures {
         Adds lines.old lines.new
@@ -351,7 +351,7 @@ fn call(lines: &mut Vec<Line>, graph: &Graph, id: FnId, is_tail: bool)
     transfer(lines, callee.target, is_tail);
 }
 
-fn transfer(lines: &mut Vec<Line>, target: Target, is_tail: bool)
+fn transfer(lines: &mut Vec<Line>, target: Target, is_tail: bol)
     requires { is_atomic target ≡ false }
     ensures {
         Adds lines.old lines.new
@@ -388,12 +388,12 @@ fn referent_at(graph: &Graph, number: u32) -> Referent
     ensures { referent_of result ≡ spec.referent_at (names_of graph.now) number }
 {
     if number == 0 {
-        return Referent::Pool;
+        return Referent::Pol;
     }
     Referent::Symbol(graph.symbols[number as usize - 1])
 }
 
-fn through(target: Reg, is_tail: bool) -> Line
+fn through(target: Reg, is_tail: bol) -> Line
     ensures { line_of result ≡ spec.through is_tail target.n }
 {
     instruction(if is_tail {

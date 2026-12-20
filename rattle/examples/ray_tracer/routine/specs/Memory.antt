@@ -7,13 +7,13 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^�
 from Rattle.kernel.specs.Steps use LANES, WORDS, Words, column, enqueue, put, put_lanes
 from Rattle.routine.specs.Call use HasFloats, HasQueues, HasWalkers
 from Rattle.routine.specs.Vectors use Has, Holds, by_lanes, packed, spread_word, word, wrapping
-from RattleAssembly.Proofs.Lanes use lane-first, lane-lt
-from RattleAssembly.Proofs.Running use stored
+from RattleAssembly.Profs.Lanes use lane-first, lane-lt
+from RattleAssembly.Profs.Running use stored
 from RattleAssembly.State use Size, lane, size32, size8
 from RattleIeee.Float use Float
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Path use refl, ◌≡◌
 
@@ -31,7 +31,7 @@ put-at : (r : ℕ) (w : Words) (all : ℕ → Words) (n i : ℕ)
 unfolding put
 put-at r w all n i = by (eqb n r)
   where
-    by : (test : Bool) → cond test w (all n) i ≡ cond test (w i) (all n i)
+    by : (test : Bol) → cond test w (all n) i ≡ cond test (w i) (all n i)
     by true = refl
     by false = refl
 
@@ -66,7 +66,7 @@ mod _ {all : ℕ → Words} {r : ℕ} {flat w : Words} (h : Shows all r flat w) 
 
   pub reads_lanes :
       (i : ℕ) → i + LANES ≤ WORDS → Has (packed λ k. flat (WORDS * r + i + k)) λ k. w (i + k)
-  reads_lanes i room = wrapping _ λ k few. grind_qf only (h.own (i + k) (omega only (room, few)))
+  reads_lanes i rom = wrapping _ λ k few. grind_qf only (h.own (i + k) (omega only (rom, few)))
 
   pub writes : (k : ℕ) {n x : ℕ}
       → k < WORDS × (n % 2 ^ 32 ≡ x)
@@ -83,9 +83,9 @@ mod _ {all : ℕ → Words} {r : ℕ} {flat w : Words} (h : Shows all r flat w) 
       → Has n x
       → Shows all r (stored size32 (WORDS * r + k) LANES n flat) (put_lanes k x w)
   unfolding put_lanes stored
-  writes_lanes k {n} room has = record {
+  writes_lanes k {n} rom has = record {
     own = λ i few. grind_qf only (h.own i few, has.at (i - k), lane-lt size32 (i - k) n);
-    others = λ m i inside apart. grind_qf only (h.others m i inside apart, room, inside, apart);
+    others = λ m i inside apart. grind_qf only (h.others m i inside apart, rom, inside, apart);
   }
 
 -- ---- The other arrays

@@ -9,7 +9,7 @@ from RattleBehavior.Budget use RuntimeConfig, Usage
 from RattleDenotation.Operations use Invocation
 from RattleDenotation.Platform use Event
 from RattleInstances.Program use Program, bare, own_tree
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use AbortKind
 from RattleMachine.History use History
 from RattleMachine.Machine use Outcome, State, aborted, halted, is_asleep, running
@@ -17,29 +17,29 @@ from RattleMachine.Thread use Thread, new_thread
 from RattleMachine.World use World
 from RattleMemory.Memory use Memory
 from RattleMirOptimizer.Foreign use IsTame
-from RattleMirOptimizer.Proofs.Declaring use ProgramSetting, for_calls
-from RattleMirOptimizer.Proofs.Discipline.Sleepers use neat_start
-from RattleMirOptimizer.Proofs.Hiding.Confined use CallsAreConfined
-from RattleMirOptimizer.Proofs.Hiding.Memories use SameButPrivate
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Declaring use ProgramSetting, for_calls
+from RattleMirOptimizer.Profs.Discipline.Sleepers use neat_start
+from RattleMirOptimizer.Profs.Hiding.Confined use CallsAreConfined
+from RattleMirOptimizer.Profs.Hiding.Memories use SameButPrivate
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Held, IsWithin, Known, KnowsCall, ProgramHides, Secrets, no_secrets
-from RattleMirOptimizer.Proofs.Hiding.Tidy use Tidy
-from RattleMirOptimizer.Proofs.Lists use
+from RattleMirOptimizer.Profs.Hiding.Tidy use Tidy
+from RattleMirOptimizer.Profs.Lists use
     found_below, found_in_set, found_in_snoc, set_keeps_length, snoc_length
-from RattleMirOptimizer.Proofs.Programs.Basics use Anyone, IsAsleep, UsesLess, same_or_not
-from RattleMirOptimizer.Proofs.Programs.Catching use leads_on
-from RattleMirOptimizer.Proofs.Programs.Histories use Agree
-from RattleMirOptimizer.Proofs.Programs.Leading use Rests, SameNode
-from RattleMirOptimizer.Proofs.Programs.Moods use Decides
-from RattleMirOptimizer.Proofs.Programs.Private use AreHeld, catches_up, with_both
-from RattleMirOptimizer.Proofs.Programs.Quiet use
+from RattleMirOptimizer.Profs.Programs.Basics use Anyone, IsAsleep, UsesLess, same_or_not
+from RattleMirOptimizer.Profs.Programs.Catching use leads_on
+from RattleMirOptimizer.Profs.Programs.Histories use Agree
+from RattleMirOptimizer.Profs.Programs.Leading use Rests, SameNode
+from RattleMirOptimizer.Profs.Programs.Mods use Decides
+from RattleMirOptimizer.Profs.Programs.Private use AreHeld, catches_up, with_both
+from RattleMirOptimizer.Profs.Programs.Quiet use
     Later, NeverFaults, Quiet, other_entry, own_entry, quiet_trans, safe_after_quiet, still
-from RattleMirOptimizer.Proofs.Programs.Threads use
+from RattleMirOptimizer.Profs.Programs.Threads use
     Apart, Settled, Tracks, inside_call, tracks_itself
-from RattleMirOptimizer.Proofs.Programs.Unseen use IsRecalled, still_recalled
-from native.Bool use eqb, ltb
+from RattleMirOptimizer.Profs.Programs.Unseen use IsRecalled, still_recalled
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -112,7 +112,7 @@ shadow_after {more} {secrets} {target'} {source'} {k'} me new it same tidy withi
 
 mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) where
   -- A source thread has caught up, unless `Behind` excuses it.
-  pub record Matched (secrets : ℕ → Secrets) (Behind : ℕ → Type 0) (asleep : ℕ → Bool)
+  pub record Matched (secrets : ℕ → Secrets) (Behind : ℕ → Type 0) (asleep : ℕ → Bol)
       (ts ss : List Thread) (ut us : Usage) : Type 1 where
     pub same_count : length ts ≡ length ss
     pub paired : (id : ℕ) (t s : Thread)
@@ -144,7 +144,7 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) where
 
 mod _ {setting : ProgramSetting} {Excused : Type 0} {target : Program} {ut us : Usage} where
   pub all_excused :
-      {secrets : ℕ → Secrets} {Behind : ℕ → Type 0} {asleep : ℕ → Bool} {ts ss : List Thread}
+      {secrets : ℕ → Secrets} {Behind : ℕ → Type 0} {asleep : ℕ → Bol} {ts ss : List Thread}
       → Matched setting Excused target secrets Behind asleep ts ss ut us
       → Matched setting Excused target secrets (λ _. Unit) asleep ts ss ut us
   all_excused it = record {
@@ -166,7 +166,7 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} {target : Program} {ut us : 
   excuse_all (both_ran_out kind other trace same) = both_ran_out kind other trace same
 
   pub fewer_asleep :
-      {secrets : ℕ → Secrets} {Behind : ℕ → Type 0} {asleep now : ℕ → Bool} {ts ss : List Thread}
+      {secrets : ℕ → Secrets} {Behind : ℕ → Type 0} {asleep now : ℕ → Bol} {ts ss : List Thread}
       → ((id : ℕ) → now id ≡ true → asleep id ≡ true)
       → Matched setting Excused target secrets Behind asleep ts ss ut us
       → Matched setting Excused target secrets Behind now ts ss ut us
@@ -178,7 +178,7 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} {target : Program} {ut us : 
   }
 
   pub with_child :
-      {secrets : ℕ → Secrets} {asleep : ℕ → Bool} {ts ss : List Thread} (known : Known)
+      {secrets : ℕ → Secrets} {asleep : ℕ → Bol} {ts ss : List Thread} (known : Known)
       (invocation : Invocation)
       → KnowsCall known invocation
       → Matched setting Excused target secrets (λ _. Unit) asleep ts ss ut us
@@ -409,7 +409,7 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} {target : Program} (config :
                         (shadow.recalled id));
           }
 
-      by_test : (can_move : Bool) → (ltb me (length ts) && not (is_asleep w me)) ≡ can_move → Goal
+      by_test : (can_move : Bol) → (ltb me (length ts) && not (is_asleep w me)) ≡ can_move → Goal
       by_test false test =
           unless_behind λ t _ p _. inr (excused w (grind_qf only (test, index_in_bounds ts me t p)))
       by_test true test =

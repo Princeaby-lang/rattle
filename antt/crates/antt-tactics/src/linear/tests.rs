@@ -36,7 +36,7 @@ fn vars(all: &[Constraint]) -> usize {
     named.map(|it| it.0 + 1).max().unwrap_or(0)
 }
 
-fn holds(row: &Constraint, at: &[Int]) -> bool {
+fn holds(row: &Constraint, at: &[Int]) -> bol {
     let sum = (row.a.iter()).fold(row.c.clone(), |sum, (x, k)| &sum + &(k * &at[*x]));
     sum.is_zero() || !row.eq && sum.is_pos()
 }

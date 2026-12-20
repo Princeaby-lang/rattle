@@ -17,9 +17,9 @@ from RattleSpecializer.Code use Instruction, Op, Store, blank, slice
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use at
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -53,14 +53,14 @@ mod _ {P Q : (term : ℕ) → Type 0} (weaker : (term : ℕ) → P term → Q te
   fair_later value (inr (own, found, size)) = inr (own, by_size (ltb value (2 ^ 31)) found,
       elim size [ inl fits ↦ inl (weaker own.size_of fits) | inr none_there ↦ inr none_there ])
     where
-      by_size : (small : Bool)
+      by_size : (small : Bol)
           → cond small none (get_elem? old.constants (value - 2 ^ 31)) ≡ some own
           → cond small none (get_elem? new.constants (value - 2 ^ 31)) ≡ some own
       by_size true never = never
       by_size false there = grows.constants _ own there
 
-  pub row_fair_later : (floor : ℕ) (it : Instruction)
-      → (has_list it.op ≡ true → IsListed old floor it)
+  pub row_fair_later : (flor : ℕ) (it : Instruction)
+      → (has_list it.op ≡ true → IsListed old flor it)
       → IsFairRow P old it
       → IsFairRow Q new it
   row_fair_later _ it listed (mentions, operands) =
@@ -92,16 +92,16 @@ mod _ {P Q : (term : ℕ) → Type 0} (weaker : (term : ℕ) → P term → Q te
       by_op Op.other is = rw is (same_list (ap has_list is))
       by_op _ is = rw is refl
 
-  pub uses_later : (state : State) (floor : ℕ)
+  pub uses_later : (state : State) (flor : ℕ)
       → state.store ≡ old
-      → AreListed old floor state.out
+      → AreListed old flor state.out
       → Uses P state
       → Uses Q (record state { store = new })
-  uses_later state floor is listed uses = record {
+  uses_later state flor is listed uses = record {
     rows = λ it inside.
         let (here, found) = at_in state.out inside in
-        row_fair_later floor it
-          (subst (λ own. has_list own.op ≡ true → IsListed old floor own)
+        row_fair_later flor it
+          (subst (λ own. has_list own.op ≡ true → IsListed old flor own)
             (or_is state.out here blank found) (listed.inside here))
           (rw is at (uses.rows it inside));
     variables = λ number entry found.

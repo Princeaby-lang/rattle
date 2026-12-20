@@ -19,7 +19,7 @@
 -- `α t₀ ≡ x`. In other words, there exists a local flow `α : E → ℝ → E` defined on
 -- `closed_ball x₀ r` and `Set.Icc tmin tmax`.
 --
--- The proof relies on demonstrating the existence of a solution `α` to the following integral
+-- The prof relies on demonstrating the existence of a solution `α` to the following integral
 -- equation:
 -- α(t) = x₀ + ∫_t₀ᵗ f(τ, α(τ)) dτ.
 -- This is done via the contraction mapping theorem, applied to the space of Lipschitz continuous
@@ -36,7 +36,7 @@
 --
 -- ## Implementation notes
 --
--- * The structure `Ode.FunSpace` and the theorems about it are auxiliary to the proof of the
+-- * The structure `Ode.FunSpace` and the theorems about it are auxiliary to the prof of the
 --   Picard-Lindelöf theorem.
 -- * Some sources, such as Lang, define `Ode.FunSpace` as the space of continuous functions from a
 --   closed interval to a closed ball. We instead define `Ode.FunSpace` here as the space of
@@ -155,7 +155,7 @@ from mathlib.SolverAdapter.Order use over_field
 from mathlib.SolverAdapter.Plain use by_default
 from mathlib.SolverAdapter.Reading use found, terms, ◌⨾◌
 use mathlib.Tactic.Linarith.Lemmas.Linarith
-use mathlib.Topology.Algebra.Order.Floor.FloorSemiring
+use mathlib.Topology.Algebra.Order.Flor.FlorSemiring
 from mathlib.Topology.CompactOpen use ContinuousMap-continuous_eval_const
 from mathlib.Topology.Compactness.CompactlyCoherentSpace use
     CompactlyCoherentSpace-of_sequential_space
@@ -269,14 +269,14 @@ mod Set where
   pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc-subset-Icc, u_ioc-subset-u_icc
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ
   unfoldable pub from mathlib.Data.Set.Operations.Set use prod, range
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Io
   unfoldable pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use u_icc, u_ioc
 
   pub mod Icc where
     pub from mathlib.Order.Interval.Set.Basic.Set.Icc use eq-empty
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Icc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Icc_self
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
@@ -289,13 +289,13 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use eventually
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use const-mul, mul-const
   pub from mathlib.Topology.MetricSpace.Pseudo.Constructions.Tendsto use dist
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
 
 mod UniqueDiffOn where
   pub from mathlib.Analysis.Calculus.TangentCone.Defs.UniqueDiffOn use unique_diff_within_at
   pub from mathlib.Analysis.Calculus.TangentCone.Real.UniqueDiffOn use icc
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- ## Assumptions of the Picard-Lindelöf theorem
@@ -335,7 +335,7 @@ pub mod IsPicardLindelof where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsPicardLindelof f t₀ x₀ a r L K)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (lipschitz_on_with : (t : ℝ)
@@ -910,7 +910,7 @@ pub mod Ode where
           obtain
             (Eventually.exists (
               Tendsto.eventually
-                (FloorSemiring.Tendsto-pow-div-factorial-at_top
+                (FlorSemiring.Tendsto-pow-div-factorial-at_top
                   (↑ℝ K * max (tmax - t₀.0) (t₀.0 - tmin)))
                 (gt-mem-nhds (zero-lt-one {α = ℝ} ⦃h = NeZero.char_zero_one⦄))))
             λ n hn.
@@ -939,7 +939,7 @@ pub mod Ode where
 
       -- ## Lipschitz continuity of the solution with respect to the initial condition
       --
-      -- The proof relies on the fact that the repeated application of `next` to any curve `α`
+      -- The prof relies on the fact that the repeated application of `next` to any curve `α`
       -- converges to the fixed point of `next`, so it suffices to bound the distance between `α`
       -- and `(next ^⟨ n ⟩) α`. Since there is some `m : ℕ` such that `next ^⟨ m ⟩` is a contracting
       -- map, it further suffices to bound the distance between `α` and `(next ^⟨ m ⟩ ^⟨ n ⟩) α`.
@@ -1100,12 +1100,12 @@ pub mod Ode where
         (hα : (t' : ℝ) → t' ∈ ⟦⟦ t₀ ， t ⟧⟧ → HasDerivWithinAt α (f t' (α t')) ⟦⟦ t₀ ， t ⟧⟧ t')
         (hmap : MapsTo α ⟦⟦ t₀ ， t ⟧⟧ u)
         → picard f t₀ (α t₀) α t ≡ α t
-    unfolding Set Set.Ioo Set.u_icc ◌∈ᵖ◌ ◌≤ᵖ◌
+    unfolding Set Set.Io Set.u_icc ◌∈ᵖ◌ ◌≤ᵖ◌
     picard-eq_of_HasDerivAt {α} {t₀} {t} hf hα hmap = rw (← add-sub_cancel (α t₀) (α t),
         picard_apply,
         interval_integral-integral-eq-sub_of_has_deriv_right (HasDerivWithinAt.continuous_on hα)
           (λ t' ht'. HasDerivAt.has_deriv_within_at (
-            HasDerivWithinAt.has_deriv_at (hα t' (Set.Subset.unfold Set.Ioo.subset-Icc_self t' ht'))
+            HasDerivWithinAt.has_deriv_at (hα t' (Set.Subset.unfold Set.Io.subset-Icc_self t' ht'))
               (Icc-mem-nhds (ht' ⬝₀) (ht' ⬝₁))))
           (ContinuousOn.interval_integrable
             (ContinuousOn-comp hf (HasDerivWithinAt.continuous_on hα) hmap)))
@@ -1282,7 +1282,7 @@ pub mod IsPicardLindelof where
 
   mod _ {ℓ} {E : Type ℓ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ where
     -- Given `IsPicardLindelof` on a symmetric interval [t₀ - ε, t₀ + ε], if we shrink the radius
-    -- from `a` to `a'` with `a' ≤ a`, and choose any `r' < a'`, then there exists `ε' > 𝟘` such
+    -- from `a` to `a'` with `a' ≤ a`, and chose any `r' < a'`, then there exists `ε' > 𝟘` such
     -- that `IsPicardLindelof` holds on [t₀ - ε', t₀ + ε'] with the new parameters.
     pub exists_shrink-radius :
         {f : ℝ → E → E} {t₀ ε : ℝ} (hε : 𝟘 < ε) {x₀ : E} {a r L K : ℝ≥0}

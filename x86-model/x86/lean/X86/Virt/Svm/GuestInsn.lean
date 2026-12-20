@@ -11,16 +11,16 @@ public import X86.Virt.Svm.Intercept
 namespace X86
 open Insn Sem Virt Vmcb
 
-def Req.locksBus : Req → Prog Bool
+def Req.locksBus : Req → Prog Bol
   | .rmw .lock loc _ =>
     if crossesLine (loc.headD 0) loc.length then .ret true
     else if Physical.aligned (loc.headD 0) loc.length then .ret false
     else Prog.shows .misalignedBusLock
   | _ => .ret false
 
-/-- Count bus locks down from `left`, and do `spent` in place of one too many. A fault after a
+/-- Count bus locks down from `left`, and do `spent` in place of one to many. A fault after a
 lock is not modelled. -/
-def Prog.countLocks {α : Type} (spent : Prog (α × Nat)) (left : Nat) (locked : Bool) :
+def Prog.countLocks {α : Type} (spent : Prog (α × Nat)) (left : Nat) (locked : Bol) :
     Prog α → Prog (α × Nat)
   | .ret a => .ret (a, left)
   | .exit x => .exit (if locked then .stuck .system else x)
@@ -43,10 +43,10 @@ def limitingLocks (m : Sem Unit) : Sem Unit := do
 /-- The threshold is in cycles, which are not modelled. It usually has no effect on a count of
 zero. -/
 def countPause : Sem Unit := do
-  let slow ← anyBoolIf (g.vmcb.pauseThreshold != 0)
-  let restarts ← showsIf .pauseCountLoose (g.pauses != g.vmcb.pauseCount)
+  let slow ← anyBolIf (g.vmcb.pauseThreshold != 0)
+  let restarts ← showsIf .pauseCountLose (g.pauses != g.vmcb.pauseCount)
   let left := if slow || restarts then g.vmcb.pauseCount else g.pauses
-  let early ← showsIf .pauseCountLoose (left == 1)
+  let early ← showsIf .pauseCountLose (left == 1)
   let spared ← showsIf .svmEffectsFree (left == 0 && slow)
   when ((left == 0 && !spared) || early) (exitWith SvmExit.pause none none)
   setGuest { g with pauses := if slow then left else left - 1 }
@@ -65,7 +65,7 @@ def exitOnFault (like : Exception) (first : Sem Unit) (code : Nat) (m : Sem Unit
 
 def saveResumeFlag : Sem Unit := whenShown .exitSetsRf persistResumeFlag
 
-def virtualGif (op : SvmOp) (on : Bool) : Sem Unit :=
+def virtualGif (op : SvmOp) (on : Bol) : Sem Unit :=
   if !g.vmcb.flag vGifEnable then op.exec else do
     op.require
     setControls (·.setFlag vGif on)
@@ -96,7 +96,7 @@ def execIret (i : Instr) : Sem Unit := do
       let kept ← usually .iretHostNmisFree (g.vmcb.flag vNmiMask && !enters)
       modifyRegs fun r => { r with nmiBlocked := kept }
 
-def virtualTpr : Bool := g.vmcb.flag vIntrMasking || g.vmcb.flag avicEnable
+def virtualTpr : Bol := g.vmcb.flag vIntrMasking || g.vmcb.flag avicEnable
 
 /-- What `i` does in a guest if it is not intercepted. Clearing EFER.SVME is undefined
 (APM 2 3.1.7). -/
@@ -133,7 +133,7 @@ def exec (i : Instr) : Sem Unit :=
   | _ => i.dispatch
 
 /-- The instructions that kernels use on an APIC page. Others are not modelled there. -/
-def reachesAvic : Instr → Bool
+def reachesAvic : Instr → Bol
   | .move (.mov _ _) | .move (.movrs _ _ _) | .exchange (.xchg _ _ _) => g.vmcb.xAvic
   | _ => false
 

@@ -18,12 +18,12 @@ from Rattle.routine.specs.Stages use Rest, begins, stage
 use Rattle.routine.specs.Vectors as V
 from Rattle.routine.specs.Vectors use Has, Holds, Says
 from RattleAssembly.Machine use after_label
-from RattleAssembly.Proofs.Running use Contents, run, within
+from RattleAssembly.Profs.Running use Contents, run, within
 from RattleAssembly.State use Registers, r8, rax
 from RattleIeee.Float use Float
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop, length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 keeps_end : (w keys : Words) (top link : ℕ)
@@ -36,7 +36,7 @@ mod _ {it : Turn} {w : Words} (goal : Expects it (at_node it.run.call.tables w))
   abbrev box : ℕ → Numbers
   box = column it.run.call.tables.boxes (w LINK / 8)
 
-  abbrev met : ℕ → Bool
+  abbrev met : ℕ → Bol
   met k = meets_box (ray_of w) (box k) (float (w END))
 
   pushes : {s : Registers} {c : Contents}
@@ -46,7 +46,7 @@ mod _ {it : Turn} {w : Words} (goal : Expects it (at_node it.run.call.tables w))
       → Says (by_width s.vector s.mask 1) (λ k. not (met k))
       → At it Code.PUSH s c
   unfolding at_node
-  pushes (fixed, points, shows) (link, depth, small, end) soon missed =
+  pushes (fixed, points, shows) (link, depth, small, end) son missed =
       let top = w DEPTH + 1 in
       let any = ap (λ mask. ltb mask (2 ^ LANES - 1)) (V.signs missed) ∙ has_any met in
       run (
@@ -55,7 +55,7 @@ mod _ {it : Turn} {w : Words} (goal : Expects it (at_node it.run.call.tables w))
             pops goal (fixed, points,
                 writes
                   (writes_lanes shows (KEYS + LANES * top) (omega only shallow)
-                    (V.or_dead met soon fixed.is_dead missed))
+                    (V.or_dead met son fixed.is_dead missed))
                   (NODES + top) (omega only (link, small, shallow)))
               (grind_qf only (any, depth, shallow)) (V.also end λ _ _. keeps_end w _ top _))))
 

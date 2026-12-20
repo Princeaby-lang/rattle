@@ -6,7 +6,7 @@
 use std::hash::BuildHasher;
 use std::sync::Arc;
 
-/// A list in pieces of `N`, which other lists may hold too ([`Pieces::cut`]), and what is left over.
+/// A list in pieces of `N`, which other lists may hold to ([`Pieces::cut`]), and what is left over.
 pub(crate) struct InPieces<T, const N: usize> {
     whole: Box<[Arc<[T; N]>]>,
     rest: Box<[T]>,
@@ -39,7 +39,7 @@ impl<T, const N: usize> InPieces<T, N> {
         }
     }
 
-    /// The entries that nothing else holds (no other list, and no [`Pieces`]), for whoever frees a chain of such lists by a loop.
+    /// The entries that nothing else holds (no other list, and no [`Pieces`]), for whoever frees a chain of such lists by a lop.
     pub(crate) fn into_its_own(self) -> impl Iterator<Item = T> {
         let alone = self.whole.into_iter().filter_map(Arc::into_inner);
         alone.flatten().chain(self.rest)

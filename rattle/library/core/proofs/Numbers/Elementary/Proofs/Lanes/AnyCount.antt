@@ -3,14 +3,14 @@
 
 -- What the operations on vectors of any count do in one lane.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Lanes.Lists use IsBlind, mul_add_blind
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Lanes.Lists use IsBlind, mul_add_blind
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with3, test_bit-bitmask
 from Rattle.core.specs.Numbers.Elementary.Lanes use InBoth, InLanes, Relation
 from Rattle.core.specs.Numbers.Elementary.Models.Floats use flag
 from Rattle.core.specs.Numbers.Elementary.Models.Four use lane, real, word
 use Rattle.core.specs.Numbers.F64 as F64
-from Rattle.core.specs.Numbers.Simd use bitmask, bools, both, either, f32, floats, zip_with3
+from Rattle.core.specs.Numbers.Simd use bitmask, bols, both, either, f32, floats, zip_with3
 from RattleIeee.Bits use of_bits
 from RattleIeee.Float use Float, Format, binary32, canonicalize
 from RattleIntegers.Integer use ℤ
@@ -20,7 +20,7 @@ from native.List use
     drop, drop-drop, drop_left, elements, get_or, get_or-append, get_or-append_right, get_or-drop,
     get_or-map_of_lt, get_or-map_same, get_or-take, length, length-append, length-take_of_le,
     replicate, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append_assoc, map, zip_with, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
@@ -96,16 +96,16 @@ mod _ {i n : ℕ} (within : i < n) where
   spelled f {a} count is =
       ap (λ v. lane v i) is ∙ get_or-map_of_lt a 0 _ i _ (omega only (within, count))
 
-  pub tested : {A : Type 0} (f : A → A → Bool) (or : A) {a b : List A} (r : List ℤ)
+  pub tested : {A : Type 0} (f : A → A → Bol) (or : A) {a b : List A} (r : List ℤ)
       → length a ≡ n
       → length b ≡ n
-      → bools r ≡ zip_with f a b
+      → bols r ≡ zip_with f a b
       → flag r i ≡ f (get_or a i or) (get_or b i or)
   unfolding flag
   tested f or {a} {b} r first second is =
-      ap (λ (v : List Bool). get_or v i false) is ∙ zipped f or or false a b i (grind auto)
+      ap (λ (v : List Bol). get_or v i false) is ∙ zipped f or or false a b i (grind auto)
 
-pub both_set : (a b : List Bool) (i : ℕ)
+pub both_set : (a b : List Bol) (i : ℕ)
     → get_or (zip_with both a b) i false ≡ (get_or a i false && get_or b i false)
 unfolding get_or zip_with
 both_set [] _ _ = refl
@@ -113,7 +113,7 @@ both_set (_ ∷ _) [] _ = grind_qf
 both_set (_ ∷ _) (_ ∷ _) zero = refl
 both_set (_ ∷ a) (_ ∷ b) (suc i) = both_set a b i
 
-pub either_set : (a b : List Bool) (i : ℕ)
+pub either_set : (a b : List Bol) (i : ℕ)
     → get_or (zip_with either a b) i false ≡ true
     → (get_or a i false || get_or b i false) ≡ true
 unfolding get_or zip_with
@@ -123,13 +123,13 @@ either_set (_ ∷ _) (_ ∷ _) zero is = is
 either_set (_ ∷ a) (_ ∷ b) (suc i) is = either_set a b i is
 
 pub not_set :
-    (a : List Bool) (i : ℕ) → get_or (map not a) i false ≡ true → not (get_or a i false) ≡ true
+    (a : List Bol) (i : ℕ) → get_or (map not a) i false ≡ true → not (get_or a i false) ≡ true
 unfolding get_or
 not_set [] _ _ = refl
 not_set (_ ∷ _) zero is = is
 not_set (_ ∷ a) (suc i) is = not_set a i is
 
-pub chosen : (mask : List Bool) (a b : List Float) (i : ℕ)
+pub chosen : (mask : List Bol) (a b : List Float) (i : ℕ)
     → i < length (select_lanes mask a b)
     → lane (select_lanes mask a b) i ≡ cond (get_or mask i false) (lane a i) (lane b i)
 unfolding get_or lane select_lanes
@@ -139,9 +139,9 @@ chosen (_ ∷ _) (_ ∷ _) [] _ never = absurd (omega only never)
 chosen (_ ∷ _) (_ ∷ _) (_ ∷ _) zero _ = refl
 chosen (_ ∷ mask) (_ ∷ a) (_ ∷ b) (suc i) within = chosen mask a b i (omega only within)
 
-pub bit_at : (r : List ℤ) (i : ℕ) → test_bit (bitmask (bools r)) i ≡ flag r i
+pub bit_at : (r : List ℤ) (i : ℕ) → test_bit (bitmask (bols r)) i ≡ flag r i
 unfolding flag
-bit_at r = test_bit-bitmask (bools r)
+bit_at r = test_bit-bitmask (bols r)
 
 pub low_ones : (n count i : ℕ)
     → n < 2 ^ 64
@@ -159,9 +159,9 @@ earlier_and_own : (Holds : Relation) (x y made : List Float) (i n : ℕ)
     → InLanes i Holds x y
     → InLanes n Holds (take n (drop i x)) made
     → InLanes (i + n) Holds x (take i y ++ made ++ drop (i + n) y)
-earlier_and_own Holds x y made i n room count earlier own j within =
+earlier_and_own Holds x y made i n rom count earlier own j within =
     let order : j < i ⊎ i ≤ j = omega in
-    let size = length-take_of_le i y room in
+    let size = length-take_of_le i y rom in
     let whole = length-append (take i y) made in
     let front =
       get_or-append (take i y ++ made) (drop (i + n) y) F64.zero j
@@ -232,16 +232,16 @@ pub some_more : {Holds : Relation} {x y made next : List Float} {i later : ℕ} 
     → i ≤ length y × (length made ≡ n) × (later ≡ i + n)
     → next ≡ take i y ++ (made ++ drop n (drop i y))
     → InLanes later Holds x next × (drop later next ≡ drop later x)
-some_more {Holds} {x} {y} {made} {next} {i} n (earlier, kept) own (room, count, moved) is =
+some_more {Holds} {x} {y} {made} {next} {i} n (earlier, kept) own (rom, count, moved) is =
     let front = take i y ++ made in
     let same : front ++ drop (i + n) y ≡ next =
       append_assoc (take i y) made _
       ∙ ap (λ v. take i y ++ (made ++ v)) (sym (drop-drop n i y))
       ∙ sym is in
     let size : i + n ≡ length front =
-      omega only (length-append (take i y) made, length-take_of_le i y room, count) in
+      omega only (length-append (take i y) made, length-take_of_le i y rom, count) in
     subst₂ (λ k v. InLanes k Holds x v × (drop k v ≡ drop k x)) (sym moved) same
-      (earlier_and_own Holds x y made i n room count earlier
+      (earlier_and_own Holds x y made i n rom count earlier
           (subst (λ v. InLanes n Holds (take n v) made) kept own),
         ap (λ k. drop k (front ++ drop (i + n) y)) size
           ∙ drop_left front _

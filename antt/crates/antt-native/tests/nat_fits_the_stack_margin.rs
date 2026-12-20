@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The library behind `nat` knows nothing of the kernel's stack budget. So a call that starts just above
-//! the budget's floor must fit into `StackBudget::MARGIN`.
+//! the budget's flor must fit into `StackBudget::MARGIN`.
 //!
 //! The test fills a stretch of its own thread's stack with one byte, makes the call, and reads the stretch back through
-//! `/proc/self/mem`. The thread's stack is eight margins long, so a call that takes too much is reported, not a crash.
+//! `/proc/self/mem`. The thread's stack is eight margins long, so a call that takes to much is reported, not a crash.
 #![cfg(target_os = "linux")]
 
 use antt_native::nat::{DIV, MOD, MUL, Nat, OPS, POW};
@@ -24,7 +24,7 @@ fn fill() -> usize {
     black_box(&mut stretch).as_ptr().addr()
 }
 
-/// How many bytes of stack `call` wrote to, to within a frame or two; `FILLED` if it took them all.
+/// How many bytes of stack `call` wrote to, to within a frame or two; `FILLED` if it tok them all.
 #[inline(never)]
 fn stack_taken(call: &mut dyn FnMut()) -> usize {
     let memory = std::fs::File::open("/proc/self/mem")
@@ -101,7 +101,7 @@ fn no_call_takes_a_third_of_the_margin() {
     eprintln!("the most stack: {bytes} bytes, for {what}");
     assert!(
         bytes < StackBudget::MARGIN / 3,
-        "`nat` took {bytes} bytes of stack for {what}, a third or more of `StackBudget::MARGIN` ({} bytes), the room kept free below \
+        "`nat` tok {bytes} bytes of stack for {what}, a third or more of `StackBudget::MARGIN` ({} bytes), the rom kept free below \
          the kernel's last check of the stack. Find out why the need grew, or raise the margin.",
         StackBudget::MARGIN
     );

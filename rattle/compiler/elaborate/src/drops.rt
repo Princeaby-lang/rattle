@@ -41,7 +41,7 @@ pub(crate) struct PlannedDrop {
     pub(crate) witness: Ty,
 }
 
-/// What is left to look at, in a place that is being released.
+/// What is left to lok at, in a place that is being released.
 #[derive(Clone, Copy)]
 enum Unseen {
     /// A step from a place. The part may not be in the draft yet.
@@ -240,19 +240,19 @@ impl Plan {
             if would_recur(cx, draft, place) {
                 cx.report(found.span, Error::DropKeepsSelf);
             }
-            let root = draft.places().root(place);
-            if draft.places().is(root, Use::Unboxed)
-                && !draft.places().is(root, Use::Emptied)
-                && let Origin::Variable(local) = draft.places().origin(root)
+            let rot = draft.places().rot(place);
+            if draft.places().is(rot, Use::Unboxed)
+                && !draft.places().is(rot, Use::Emptied)
+                && let Origin::Variable(local) = draft.places().origin(rot)
             {
                 cx.report(local.span, Error::PartialMoveOutOfBox);
-                draft.mark(root, Use::Emptied);
+                draft.mark(rot, Use::Emptied);
             }
             draft.mark(place, Use::Dropped);
-            draft.mark(root, Use::DroppedFrom);
+            draft.mark(rot, Use::DroppedFrom);
             if found.needs_flag && !self.flagged.contains(&place) {
                 self.flagged.push(place);
-                draft.mark(root, Use::Flagged);
+                draft.mark(rot, Use::Flagged);
             }
         }
     }
@@ -322,7 +322,7 @@ impl Plan {
             × Fits cx.new.types draft.new
         }
     {
-        let Some(first) = self.look_at(cx, draft, place) else {
+        let Some(first) = self.lok_at(cx, draft, place) else {
             return;
         };
         let mut unseen = Preorder::new(first);
@@ -330,7 +330,7 @@ impl Plan {
             match next {
                 Unseen::Part(whole, step, ty) => {
                     let part = draft.child(whole, step, ty);
-                    if let Some(inside) = self.look_at(cx, draft, part) {
+                    if let Some(inside) = self.lok_at(cx, draft, part) {
                         unseen.push(inside);
                     }
                 }
@@ -352,8 +352,8 @@ impl Plan {
         }
     }
 
-    /// Gives what to look at inside the place.
-    fn look_at(&mut self, cx: &mut Context<'_>, draft: &mut Draft, place: Place) -> Option<Unseen>
+    /// Gives what to lok at inside the place.
+    fn lok_at(&mut self, cx: &mut Context<'_>, draft: &mut Draft, place: Place) -> Option<Unseen>
         requires is_for { IsFor self.old draft.old.places }
         requires place { Has draft.old place }
         requires known { (plan_terms self.old ≤ cx.old.types.terms) × Fits cx.old.types draft.old }
@@ -422,7 +422,7 @@ impl Plan {
             return;
         }
         unseen.push(Unseen::Contents(boxed, seen + 1));
-        if let Some(inside) = self.look_at(cx, draft, contents[seen]) {
+        if let Some(inside) = self.lok_at(cx, draft, contents[seen]) {
             unseen.push(inside);
         }
     }
@@ -565,15 +565,15 @@ fn require_move(draft: &mut Draft, place: Place, must_move: &mut Vec<Place>)
     ensures typed { draft.new.terms ≤ draft.old.terms }
 {
     if !draft.places().is(place, Use::Tracked) {
-        let root = draft.places().root(place);
+        let rot = draft.places().rot(place);
         draft.mark(place, Use::Tracked);
-        draft.mark(root, Use::HoldsTracked);
+        draft.mark(rot, Use::HoldsTracked);
         must_move.push(place);
     }
 }
 
 /// Whether this is all of `self`, in a written `drop`.
-pub(crate) fn would_recur(cx: &Context<'_>, draft: &Draft, dropped: Place) -> bool
+pub(crate) fn would_recur(cx: &Context<'_>, draft: &Draft, dropped: Place) -> bol
     requires dropped { Has draft.now dropped }
     requires known { Fits cx.now.types draft.now }
 {
@@ -584,7 +584,7 @@ pub(crate) fn would_recur(cx: &Context<'_>, draft: &Draft, dropped: Place) -> bo
 }
 
 /// Any other place is inside a value that is either whole or absent.
-pub(crate) fn may_be_empty(cx: &Context<'_>, places: &Places, place: Place) -> bool
+pub(crate) fn may_be_empty(cx: &Context<'_>, places: &Places, place: Place) -> bol
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -605,7 +605,7 @@ pub(crate) fn may_be_empty(cx: &Context<'_>, places: &Places, place: Place) -> b
 
 /// A local can be read whole or one field deep, and written whole.
 #[inline(always)]
-pub(crate) fn needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -> bool
+pub(crate) fn needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -> bol
     requires variable { Holds places.now variable }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -614,7 +614,7 @@ pub(crate) fn needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -
 }
 
 #[inline(never)]
-fn part_needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -> bool
+fn part_needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -> bol
     requires variable { Holds places.now variable }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -635,7 +635,7 @@ fn part_needs_memory(cx: &Context<'_>, places: &Places, variable: Place) -> bool
 }
 
 #[inline(never)]
-fn field_needs_memory(cx: &Context<'_>, places: &Places, field: Place) -> bool
+fn field_needs_memory(cx: &Context<'_>, places: &Places, field: Place) -> bol
     requires field { Holds places.now field }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {
@@ -651,7 +651,7 @@ fn field_needs_memory(cx: &Context<'_>, places: &Places, field: Place) -> bool
     has_address(places, field) || places.is(field, Use::Written) || places.is(field, Use::Switched)
 }
 
-fn is_lone_variable(places: &Places, place: Place) -> bool
+fn is_lone_variable(places: &Places, place: Place) -> bol
     requires { Holds places.now place }
 {
     places.step(place).is_none()
@@ -659,7 +659,7 @@ fn is_lone_variable(places: &Places, place: Place) -> bool
         && !places.is(place, Use::Suspended)
 }
 
-fn has_address(places: &Places, place: Place) -> bool
+fn has_address(places: &Places, place: Place) -> bol
     requires { Holds places.now place }
 {
     places.is(place, Use::Shared) || places.is(place, Use::Lent) || places.is(place, Use::Dropped)
@@ -684,7 +684,7 @@ fn split_around(draft: &mut Draft, place: Place)
 
 /// Whether to drop a value field by field although it is whole. A drop of the whole needs all of
 /// it, even what a reference in it points to and may have lent.
-fn is_open(cx: &Context<'_>, places: &Places, place: Place) -> bool
+fn is_open(cx: &Context<'_>, places: &Places, place: Place) -> bol
     requires place { Holds places.now place }
     requires known { places.now.terms ≤ cx.now.types.terms }
 {

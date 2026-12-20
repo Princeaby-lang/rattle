@@ -8,7 +8,7 @@ from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.Ast use Ast, Sort
 from Rattle.syntax.specs.Grammar.Words use
     abi, at_literal, at_name, at_path, at_plain_path, borrow_access, const_or_mut, lifetime, name
-from Rattle.syntax.specs.Lookahead use
+from Rattle.syntax.specs.Lokahead use
     Test, at, at_block, at_byte, at_clause, at_word, holds, next, non, second, second_is, ◌and◌,
     ◌or◌
 from Rattle.syntax.specs.Notation use
@@ -18,7 +18,7 @@ from Rattle.syntax.specs.TheConstants use operator-ASSIGNMENT as ASSIGNMENT
 from Rattle.syntax.types use
     End, Identifier, Lifetime, Number, OpenBlockLike, OpenExpression, OpenPath, OpenType
 from RattleLemmas.Text use codes
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, []
 from std.Option use none as None, some as Some
 
@@ -39,7 +39,7 @@ abbrev pub angle_comma : Rule Text
 angle_comma = separator "," (at_byte b'>')
 
 -- An expression whose operators have at least this precedence, with struct literals or without.
-abbrev pub operand : (lowest : ℕ) (structs : Bool) → Rule (Ast Sort.expr)
+abbrev pub operand : (lowest : ℕ) (structs : Bol) → Rule (Ast Sort.expr)
 operand lowest structs = λ inner. inner.operand lowest structs
 
 abbrev pub expr : Rule (Ast Sort.expr)
@@ -107,7 +107,7 @@ angle_arguments =
     just <· bytes (λ _. 1) · until at_angle_end (argument <· angle_comma) <· closing_angle
 
 -- Outside a type, arguments follow a `::`.
-abbrev pub segment : (in_type : Bool) → Rule (Ast Sort.segment)
+abbrev pub segment : (in_type : Bol) → Rule (Ast Sort.segment)
 segment in_type = name >>= λ it.
     when (holds in_type and next "(")
       (is (Ast.fn_segment it) ~ "(" · list type ")" · optional "->" type)
@@ -121,13 +121,13 @@ segment in_type = name >>= λ it.
     ∣ is (Ast.plain_segment it Ast.nil)
 
 -- A leading `::` is a segment of its own.
-unfoldable pub path : (in_type : Bool) → Rule (Ast Sort.path)
+unfoldable pub path : (in_type : Bol) → Rule (Ast Sort.path)
 path in_type =
     let segments = is Ast.cons · segment in_type · each_after "::" (segment in_type) in
     b'<' ⇛ is Ast.qualified_path · type · optional "as" trait <· closing_angle ~ "::" · segments
     ∣ fragment OpenPath trait
     ∣ when (next "::") (
-        is (λ root rest. Ast.plain_path (Ast.cons (Ast.plain_segment root Ast.nil) rest))
+        is (λ rot rest. Ast.plain_path (Ast.cons (Ast.plain_segment rot Ast.nil) rest))
         · any_token
         · segments)
     ∣ is Ast.plain_path · segments

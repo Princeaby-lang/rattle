@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The hashes of a session's items: content hashes, for `antt-export` and for reports, and a cache's, which cover the names of bound
-//! variables too.
+//! variables to.
 //!
 //! The kernel makes no hash. It records what a check read as (item, kind of read)
 //! (`antt_terms::trace`), and this module hashes an item from the kernel's public API when somebody
@@ -48,11 +48,11 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 ///
 /// There are two kinds of table. [`Digests::default`] keeps CONTENT hashes, which leave the names of bound variables out
 /// ([`hash_term`]): they are what `antt-export` lists and what a report shows. [`Digests::with_bound_names`] keeps hashes that cover those
-/// names too: they are what a cache holds a kept result to.
+/// names to: they are what a cache holds a kept result to.
 #[derive(Debug, Default)]
 pub struct Digests {
     /// whether its hashes cover the names of bound variables
-    bound_names: bool,
+    bound_names: bol,
     /// The name of the session's first definition, from the first question on. A share of the
     /// allocation is held here, so no other session's name can have its address.
     session: OnceLock<Arc<str>>,
@@ -92,7 +92,7 @@ impl HashWhenAsked {
 /// One cell for each number below `2^31`, where the ids of the session's tables end and those of a task's layer
 /// begin. The cells stand in blocks, and a block is made when one of its cells is
 /// first asked for. It never moves after that, so a reader takes no lock. Block `k` holds `2^k` cells,
-/// so the room made is at most twice the highest number asked for.
+/// so the rom made is at most twice the highest number asked for.
 #[derive(Debug, Default)]
 pub struct Cells([OnceLock<Box<[HashWhenAsked]>>; 32]);
 
@@ -242,7 +242,7 @@ impl<'a> Ahead<'a> {
 
     /// The hashes of `item`: of a definition's interface and body, or a declaration's one. `None`: there is no such item, or its body is withheld and may yet be given.
     pub fn of(&self, terms: &Terms, item: ItemRef) -> Option<(Digest, Option<Digest>)> {
-        let (kept, bound) = (self.kept, BoundNamesToo(&self.items));
+        let (kept, bound) = (self.kept, BoundNamesTo(&self.items));
         let names: &dyn RefNames = if kept.bound_names {
             &bound
         } else {
@@ -320,7 +320,7 @@ impl<'a> DigestsOf<'a> {
     /// What `make` gives. It is handed the names by which references are hashed, and with them whether this table's hashes cover bound names.
     fn made(&self, make: impl FnOnce(&dyn RefNames) -> Digest) -> Digest {
         match self.kept.bound_names {
-            true => make(&BoundNamesToo(&self.items)),
+            true => make(&BoundNamesTo(&self.items)),
             false => make(&self.items),
         }
     }
@@ -333,7 +333,7 @@ impl<'a> DigestsOf<'a> {
         Some(self.kept.ifaces.at(d.0, make))
     }
 
-    pub fn is_a_symbol(&self, d: DefId) -> bool {
+    pub fn is_a_symbol(&self, d: DefId) -> bol {
         (self.items.def(d)).is_some_and(|it| matches!(it.body, DefBody::Symbol(_)))
     }
 
@@ -463,24 +463,24 @@ impl HashedAsStored for Globals {
     fn iface_hash(&self, d: DefId) -> Option<Digest> {
         Some(iface_hash_of(
             self.terms(),
-            &BoundNamesToo(self),
+            &BoundNamesTo(self),
             self.def(d)?,
         ))
     }
     fn body_hash(&self, d: DefId) -> Option<Digest> {
         Some(body_hash_of(
             self.terms(),
-            &BoundNamesToo(self),
+            &BoundNamesTo(self),
             self.def(d)?,
         ))
     }
     fn data_hash(&self, x: DataId) -> Option<Digest> {
-        Some(data_hash(self.terms(), &BoundNamesToo(self), self.data(x)?))
+        Some(data_hash(self.terms(), &BoundNamesTo(self), self.data(x)?))
     }
     fn record_hash(&self, r: RecordId) -> Option<Digest> {
         Some(record_hash(
             self.terms(),
-            &BoundNamesToo(self),
+            &BoundNamesTo(self),
             self.record(r)?,
         ))
     }
@@ -494,7 +494,7 @@ fn iface_hash_of(terms: &Terms, names: &dyn RefNames, def: &Def) -> Digest {
 
 /// [`RefNames::home`] of the item that is hashed.
 fn own_home(names: &dyn RefNames, home: u32, h: &mut Sha256) {
-    if names.bound_names_too() {
+    if names.bound_names_to() {
         h.u32(home);
     }
 }
@@ -700,11 +700,11 @@ fn record_hash(ts: &Terms, names: &dyn RefNames, d: &RecordDecl) -> Digest {
     h.finish()
 }
 
-/// A structural content hash of the term rooted at `t`: SHA-256 (`hash.rs`) over an explicit
+/// A structural content hash of the term roted at `t`: SHA-256 (`hash.rs`) over an explicit
 /// encoding of the term's DAG as ONE byte stream — pre-order, one record per node: a tag byte
 /// per term form, fixed-width little-endian integers, length-prefixed FIELD names (binder names
 /// are printing hints, irrelevant to conversion, and are left out: α-equivalent terms hash
-/// equally; a cache's hash has them, [`RefNames::bound_names_too`]), levels by their normal-form structure, references by the stable NAME of what they
+/// equally; a cache's hash has them, [`RefNames::bound_names_to`]), levels by their normal-form structure, references by the stable NAME of what they
 /// refer to (never the positional `DefId`/`DataId`: an insertion higher up a file renumbers
 /// everything below it; names do not move) — a constructor by two names, its sort's and its own,
 /// since constructors of different declarations may share a name and only the pair is unique
@@ -714,8 +714,8 @@ fn record_hash(ts: &Terms, names: &dyn RefNames, d: &RecordDecl) -> Digest {
 /// if they are one tree up to α-equivalence, however they share their subterms.
 ///
 /// A cache's hash goes by handles instead: a node reached a second time is the back-reference. That
-/// needs one SHA-256 state per root, where one per node measured at half of a small file's admission
-/// time. So it sees sharing too, and the elaborator builds the same DAG from the same source. A
+/// needs one SHA-256 state per rot, where one per node measured at half of a small file's admission
+/// time. So it sees sharing to, and the elaborator builds the same DAG from the same source. A
 /// collision would be a wrong cached verdict, hence the cryptographic width.
 pub fn hash_term(ts: &Terms, names: &dyn RefNames, t: TmId) -> Digest {
     let mut h = Sha256::new();
@@ -723,17 +723,17 @@ pub fn hash_term(ts: &Terms, names: &dyn RefNames, t: TmId) -> Digest {
     h.finish()
 }
 
-/// Write the term rooted at `t` — its whole encoding ([`hash_term`]), closed by an end byte —
+/// Write the term roted at `t` — its whole encoding ([`hash_term`]), closed by an end byte —
 /// into an ongoing hash (for hashing larger structures, an interface or a declaration, that
 /// contain terms).
 pub(crate) fn hash_term_into(ts: &Terms, names: &dyn RefNames, t: TmId, h: &mut Sha256) {
     let mut enc = TermEncoder {
         ts,
         names,
-        bound_names: names.bound_names_too(),
+        bound_names: names.bound_names_to(),
         h,
         seen: HashMap::default(),
-        trees: (!names.bound_names_too()).then(|| trees_under(ts, names, t)),
+        trees: (!names.bound_names_to()).then(|| trees_under(ts, names, t)),
     };
     enc.run(t);
     // the records are self-delimiting already; the end byte is a guard, so that the stream stays
@@ -741,10 +741,10 @@ pub(crate) fn hash_term_into(ts: &Terms, names: &dyn RefNames, t: TmId, h: &mut 
     enc.h.u8(END);
 }
 
-/// A number for each node under `root`, the same for two nodes exactly if they are one tree up to binders' names.
-fn trees_under(ts: &Terms, names: &dyn RefNames, root: TmId) -> Table<TmId> {
+/// A number for each node under `rot`, the same for two nodes exactly if they are one tree up to binders' names.
+fn trees_under(ts: &Terms, names: &dyn RefNames, rot: TmId) -> Table<TmId> {
     let (mut trees, mut records) = (Table::<TmId>::default(), Table::<Digest>::default());
-    let (mut todo, mut after) = (vec![root], Vec::new());
+    let (mut todo, mut after) = (vec![rot], Vec::new());
     while let Some(&t) = todo.last() {
         if trees.contains_key(&t) {
             todo.pop();
@@ -792,8 +792,8 @@ const END: u8 = 255;
 struct TermEncoder<'a> {
     ts: &'a Terms,
     names: &'a dyn RefNames,
-    /// [`RefNames::bound_names_too`]
-    bound_names: bool,
+    /// [`RefNames::bound_names_to`]
+    bound_names: bol,
     h: &'a mut Sha256,
     /// Ordinal of each node already written, in first-visit order: by its number in `trees`, or else by its handle.
     seen: Table<Result<u32, TmId>>,
@@ -813,8 +813,8 @@ pub trait RefNames {
     /// A native extension's stable name (`nat`): a literal hashes by it and its payload bytes,
     /// never by the extension's index in this binary's registry.
     fn ext_name(&self, x: antt_terms::native::ExtIx) -> &'static str;
-    /// Whether the names of BOUND variables are hashed too. In a content hash they are not.
-    fn bound_names_too(&self) -> bool {
+    /// Whether the names of BOUND variables are hashed to. In a content hash they are not.
+    fn bound_names_to(&self) -> bol {
         false
     }
     /// Where the name of the item's module ends (`Globals::set_home`). It is hashed where bound names are.
@@ -823,10 +823,10 @@ pub trait RefNames {
     }
 }
 
-/// Hashes references by the names that the wrapped value gives, and the names of bound variables too ([`Digests::with_bound_names`]).
-pub(crate) struct BoundNamesToo<'a>(pub(crate) &'a dyn RefNames);
+/// Hashes references by the names that the wrapped value gives, and the names of bound variables to ([`Digests::with_bound_names`]).
+pub(crate) struct BoundNamesTo<'a>(pub(crate) &'a dyn RefNames);
 
-impl RefNames for BoundNamesToo<'_> {
+impl RefNames for BoundNamesTo<'_> {
     fn def_name(&self, d: DefId) -> Arc<str> {
         self.0.def_name(d)
     }
@@ -842,7 +842,7 @@ impl RefNames for BoundNamesToo<'_> {
     fn ext_name(&self, x: antt_terms::native::ExtIx) -> &'static str {
         self.0.ext_name(x)
     }
-    fn bound_names_too(&self) -> bool {
+    fn bound_names_to(&self) -> bol {
         true
     }
     fn home(&self, it: ItemRef) -> u32 {
@@ -894,14 +894,14 @@ impl TermEncoder<'_> {
         self.h.update(whole.as_bytes());
     }
 
-    /// Write the stream of the term rooted at `root`. An explicit work stack, not recursion: a
+    /// Write the stream of the term roted at `rot`. An explicit work stack, not recursion: a
     /// term is as deep as the program's nesting (a binder group `(y0 … yN : A)` alone is N nested
     /// Π from flat source) and this runs with no stack probe in reach (`stack.rs`). The byte stream
     /// is exactly the recursive pre-order encoding's: each node's record is written when it is
     /// popped, and whatever the encoding places after it — its children in order, a name between
     /// or after them — is pushed in reverse so that it pops in order.
-    fn run(&mut self, root: TmId) {
-        let mut work = vec![Work::Node(root)];
+    fn run(&mut self, rot: TmId) {
+        let mut work = vec![Work::Node(rot)];
         while let Some(w) = work.pop() {
             match w {
                 Work::Node(t) => self.visit(t, &mut work),

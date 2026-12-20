@@ -14,7 +14,7 @@ use X86.Config.Feature.{busLockThreshold, decodeAssists, lbrStack, nrips, vnmi}
 use X86.Delivery.EventKind.{EventKind, Interrupt-byInstruction, Interrupt-kind, eqEventKind}
 use X86.Delivery.EventKind.EventKind.{hardwareException, nmi, softwareInterrupt}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, eqOption, eqPair, false,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, eqOption, eqPair, false,
   mulNat, none, some, subNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
   ◌-◌, ◌/◌, ◌<<<◌, ◌==◌, ◌^^^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -80,7 +80,7 @@ SvmGuest-reportedKind e =
     then hardwareException
     else Interrupt-kind e
 
-unfoldable pub SvmGuest-beganInjecting : Sem Bool
+unfoldable pub SvmGuest-beganInjecting : Sem Bol
 SvmGuest-beganInjecting = do
   elim (← startRegs).virt.mode [ VirtMode.svmGuest x ↦ pure x.owesEvent | _ ↦ pure false ]
 
@@ -97,7 +97,7 @@ SvmGuest-interrupted g during = elim during.event [
   | none ↦ Vmcb-usual (0 # 64) (~~~ bitsAt [ 31 ])
 ]
 
-unfoldable pub SvmGuest-leftShadow : Sem Bool
+unfoldable pub SvmGuest-leftShadow : Sem Bol
 SvmGuest-leftShadow = do
   pure (
       (← startRegs).interruptShadow != InterruptShadow.none
@@ -140,7 +140,7 @@ SvmGuest-reservedInfo x =
     let unnamed : Bits 64 × Bits 64 =
       (if Option.any Bits.msb x.info1 then 0 # 64 else 15 # 64, 0 # 64) in
     Option.getD
-      (List.lookup x.code [
+      (List.lokup x.code [
         (SvmExit.crRead 0, unnamed),
         (SvmExit.crWrite 0, unnamed),
         (SvmExit.cr0Selective, unnamed),
@@ -194,7 +194,7 @@ unfoldable pub SvmGuest-openBits : (x : Vmcb-Slot) → Sem Vmcb-Slot
 SvmGuest-openBits x = do
   let code = (Vmcb-pack (Virt-rights (← regs).cs) ^^^ x.value) ||| bitsAt [ 0, 8, 11 ]
   let bits : Option (Bits 64) =
-      List.lookup x.offset [ (attrib Vmcb.Save-cs, code), (interruptShadow, 2 # 64) ]
+      List.lokup x.offset [ (attrib Vmcb.Save-cs, code), (interruptShadow, 2 # 64) ]
   pure (record x { value = (← Option.getD (Option.map (Vmcb-usual x.value) bits) (pure x.value)) })
 
 -- The guest's state as an exit saves it. A virtual NMI whose delivery is cut short does not mask
@@ -207,7 +207,7 @@ SvmGuest-guestState g event = do
   let request = SvmGuest-requested g != (← showsIf avicFree (Vmcb.flag g.vmcb avicEnable))
   let masked = Vmcb.flag g.vmcb vNmiMask && ! cutNmi
   let pending = Bits.setBit (Bits.setBit (Vmcb.word g.vmcb intControl) vNmiMask masked) vIrq request
-  let shadow = Bits.ofBool 64 ((← regs).interruptShadow != InterruptShadow.none)
+  let shadow = Bits.ofBol 64 ((← regs).interruptShadow != InterruptShadow.none)
   records ← SvmGuest-branchStack g
   Sem.forM (λ seg. do setSegment seg (← Vmcb-savedSegment seg)) [ es, ss, ds ]
   let all : List Vmcb-Slot =
@@ -275,7 +275,7 @@ SvmGuest-loadHost g = do
 -- After a shutdown the copy holds any guest state. A refusal that saved no state (`idle`) may
 -- keep an older copy.
 unfoldable pub SvmGuest-cache :
-    (g : SvmGuest) (code : Nat) (idle : Bool) (slots : List Vmcb-Slot) → Sem Unit
+    (g : SvmGuest) (code : Nat) (idle : Bol) (slots : List Vmcb-Slot) → Sem Unit
 SvmGuest-cache g code idle slots = do
   let saved = Vmcb-fill g.vmcb slots
   copy ←
@@ -283,7 +283,7 @@ SvmGuest-cache g code idle slots = do
       then pure saved
       else do pure (saved ^^^ (← anyBits 16384) <<< (8 * Vmcb.Save-start))
   stale ← showsIf refusedVmrunKeepsCopy idle
-  let other : PAddr × Vmcb → Bool =
+  let other : PAddr × Vmcb → Bol =
       λ x. x.0 != g.address || Vmcb.guestAsid x.1 != Vmcb.guestAsid copy
   when (! stale)
       (Virt-setVirt λ s. record s { vmcbCache = (g.address, copy) ∷ List.filter other s.vmcbCache })

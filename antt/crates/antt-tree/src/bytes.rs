@@ -47,7 +47,7 @@ impl Bytes for u64 {
     }
     fn take(r: &mut &[u8]) -> Option<u64> {
         let (mut n, mut shift) = (0u64, 0u32);
-        loop {
+        lop {
             let byte = u8::take(r)?;
             n |= u64::from(byte & 0x7f).checked_shl(shift)?;
             if byte < 0x80 {
@@ -76,11 +76,11 @@ impl Bytes for usize {
     }
 }
 
-impl Bytes for bool {
+impl Bytes for bol {
     fn put(&self, w: &mut Vec<u8>) {
         w.push(u8::from(*self))
     }
-    fn take(r: &mut &[u8]) -> Option<bool> {
+    fn take(r: &mut &[u8]) -> Option<bol> {
         Some(u8::take(r)? != 0)
     }
 }
@@ -158,7 +158,7 @@ impl<T: Bytes> Bytes for Option<T> {
         self.iter().for_each(|it| it.key(w))
     }
     fn take(r: &mut &[u8]) -> Option<Option<T>> {
-        Some(if bool::take(r)? {
+        Some(if bol::take(r)? {
             Some(T::take(r)?)
         } else {
             None

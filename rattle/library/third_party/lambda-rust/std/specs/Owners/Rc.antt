@@ -13,7 +13,7 @@ from Rattle.std.specs.Owners.SharedObject {𝓁} use Form, FirstWords, Holding, 
 from RattleAssertions.Shares use Share, whole
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer
-from RattleOwnership.Atom {𝓁} use has_room, is_atom_alive
+from RattleOwnership.Atom {𝓁} use has_rom, is_atom_alive
 from RattleOwnership.Builtin {𝓁} use freadable
 from RattleOwnership.Formula {𝓁} use
     Definition, Formula, fatom, fbelow, fdead, feither, fhere, fincluded, flender, fpoints, fshared,
@@ -26,7 +26,7 @@ from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Values use IsPlace, a_usize, usize_type
 from RattleSpecs.Ambient {𝓁} use fkey
 from RattleSpecs.Threads {𝓁} use fthread_cell
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -56,7 +56,7 @@ fobserving s = fpiece (flasts s.block_atom) s.observers
 abbrev pub fgone : Sharing → Formula
 fgone s = fdead [ s.value_atom ] ⋆ fdead [ s.block_atom ] ⋆ fpermit s
 
-abbrev pub its_atom : (is_owner : Bool) → Sharing → ℕ
+abbrev pub its_atom : (is_owner : Bol) → Sharing → ℕ
 its_atom is_owner s = cond is_owner s.value_atom s.block_atom
 
 mod _ ⦃D : Declarations⦄ (c : Concrete) where
@@ -64,7 +64,7 @@ mod _ ⦃D : Declarations⦄ (c : Concrete) where
   ffor_owner T m p s = flender 0 [ s.value_atom ] (flent_place T whole m (value_in c p)) ⋆ fpermit s
 
   abbrev pub fvacated : Pointer → Sharing → Formula
-  fvacated p s = fatom (has_room c (value_in c p)) ⋆ fpermit s
+  fvacated p s = fatom (has_rom c (value_in c p)) ⋆ fpermit s
 
   -- The owners together count as one observer. The last gets that piece when the value has gone.
   abbrev pub fwith_owners : Name → Model → Pointer → Sharing → (count : ℕ) → Formula
@@ -101,7 +101,7 @@ mod _ ⦃D : Declarations⦄ (c : Concrete) where
   -- An owner or an observer lasts for κ.
   abbrev pub fview : Name → Lifetime → Pointer → Formula
   fview T κ p =
-      fsome (Model × Sharing × Bool)
+      fsome (Model × Sharing × Bol)
         λ (m, s, is_owner). fhandle T m p s ⋆ fincluded κ [ its_atom is_owner s ]
 
   abbrev pub meaning : (Self : Concrete) (T : Name) → Definition
@@ -172,7 +172,7 @@ mod _ ⦃D : Declarations⦄ where
 
   abbrev pub a_view_inside : Lifetime → Holding
   a_view_inside κ shown T p =
-      fsome (Inside shown × Sharing × Bool) λ ((m, _), s, is_owner).
+      fsome (Inside shown × Sharing × Bol) λ ((m, _), s, is_owner).
         fhandle (concrete_of T) T m p s ⋆ fincluded κ [ its_atom is_owner s ]
 
   abbrev pub hidden_owner : (Self : Concrete) (K : Form) → Definition

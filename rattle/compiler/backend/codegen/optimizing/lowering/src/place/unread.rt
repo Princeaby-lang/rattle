@@ -37,7 +37,7 @@ use mir::{
 };
 
 /// An answer for each of this many locals.
-pub(crate) fn find(function: &Function<'_>, layouts: &Layouts<'_>, count: usize) -> Vec<bool>
+pub(crate) fn find(function: &Function<'_>, layouts: &Layouts<'_>, count: usize) -> Vec<bol>
     ensures count { length result ≡ count }
     ensures hides {
         AreHideable layouts.now result
@@ -54,7 +54,7 @@ pub(crate) fn find(function: &Function<'_>, layouts: &Layouts<'_>, count: usize)
     answers(&uses, &shown)
 }
 
-pub(crate) fn none(count: usize) -> Vec<bool>
+pub(crate) fn none(count: usize) -> Vec<bol>
     ensures { length result ≡ count }
 {
     let mut found = Vec::new();
@@ -67,13 +67,13 @@ pub(crate) fn none(count: usize) -> Vec<bool>
 /// The locals that point to some storage, and those that some statement names.
 #[derive(Drop)]
 struct Uses {
-    stored: Vec<bool>,
-    named: Vec<bool>,
+    stored: Vec<bol>,
+    named: Vec<bol>,
 
     ghost paired: { length stored ≡ length named },
 }
 
-fn answers(uses: &Uses, shown: &[bool]) -> Vec<bool>
+fn answers(uses: &Uses, shown: &[bol]) -> Vec<bol>
     requires { length uses.now.named ≡ length shown.now }
     ensures count { length result ≡ length shown.now }
     ensures shown { AreAnswered shown.now result }
@@ -87,7 +87,7 @@ fn answers(uses: &Uses, shown: &[bool]) -> Vec<bool>
 }
 
 /// The pass declines an entry or a statement that names a local which the function lacks.
-fn in_entry(named: &mut Vec<bool>, entry: &Entry<'_>)
+fn in_entry(named: &mut Vec<bol>, entry: &Entry<'_>)
     ensures count { length named.new ≡ length named.old }
     ensures marks {
         (layouts shown : _)
@@ -106,7 +106,7 @@ fn in_entry(named: &mut Vec<bool>, entry: &Entry<'_>)
     }
 }
 
-fn in_body(uses: &mut Uses, shown: &mut Vec<bool>, layouts: &Layouts<'_>, body: Body<'_>)
+fn in_body(uses: &mut Uses, shown: &mut Vec<bol>, layouts: &Layouts<'_>, body: Body<'_>)
     requires { length uses.old.named ≡ length shown.old }
     ensures count { length uses.new.named ≡ length uses.old.named }
     ensures marks {
@@ -129,7 +129,7 @@ fn in_body(uses: &mut Uses, shown: &mut Vec<bool>, layouts: &Layouts<'_>, body: 
 /// Ignores the statement's bodies.
 fn in_statement(
     uses: &mut Uses,
-    shown: &mut Vec<bool>,
+    shown: &mut Vec<bol>,
     layouts: &Layouts<'_>,
     statement: &Statement<'_>,
 )
@@ -148,7 +148,7 @@ fn in_statement(
     }
 }
 
-fn storage(uses: &mut Uses, shown: &mut Vec<bool>, layouts: &Layouts<'_>, pointer: Local, ty: Ty)
+fn storage(uses: &mut Uses, shown: &mut Vec<bol>, layouts: &Layouts<'_>, pointer: Local, ty: Ty)
     requires { length uses.old.named ≡ length shown.old }
     ensures count { length uses.new.named ≡ length uses.old.named }
     ensures marks {
@@ -168,7 +168,7 @@ fn storage(uses: &mut Uses, shown: &mut Vec<bool>, layouts: &Layouts<'_>, pointe
     }
 }
 
-fn name_if_known(named: &mut Vec<bool>, statement: &Statement<'_>)
+fn name_if_known(named: &mut Vec<bol>, statement: &Statement<'_>)
     ensures count { length named.new ≡ length named.old }
     ensures marks { MarksKnown named.old named.new (statement_of statement.now) }
 {
@@ -178,7 +178,7 @@ fn name_if_known(named: &mut Vec<bool>, statement: &Statement<'_>)
 }
 
 /// The pass declines the statements that are left out.
-pub(super) fn name_in(named: &mut Vec<bool>, statement: &Statement<'_>)
+pub(super) fn name_in(named: &mut Vec<bol>, statement: &Statement<'_>)
     requires { named_by_leaf statement.now ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -218,7 +218,7 @@ pub(super) fn name_in(named: &mut Vec<bool>, statement: &Statement<'_>)
     }
 }
 
-pub(super) fn name(named: &mut Vec<bool>, local: Local)
+pub(super) fn name(named: &mut Vec<bol>, local: Local)
     requires { suc local ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks { MarksNamed named.old named.new λ it. is_closed it (Mir.copy local) }
@@ -226,7 +226,7 @@ pub(super) fn name(named: &mut Vec<bool>, local: Local)
     named[local as usize] = true;
 }
 
-pub(super) fn operand(named: &mut Vec<bool>, operand: Operand)
+pub(super) fn operand(named: &mut Vec<bol>, operand: Operand)
     requires { named_by operand ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -238,7 +238,7 @@ pub(super) fn operand(named: &mut Vec<bool>, operand: Operand)
     }
 }
 
-fn operands(named: &mut Vec<bool>, mut operands: List<'_, Operand>)
+fn operands(named: &mut Vec<bol>, mut operands: List<'_, Operand>)
     requires { greatest named_by operands ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -251,7 +251,7 @@ fn operands(named: &mut Vec<bool>, mut operands: List<'_, Operand>)
     }
 }
 
-fn place(named: &mut Vec<bool>, place: &Place<'_>)
+fn place(named: &mut Vec<bol>, place: &Place<'_>)
     requires { named_by_place place.now ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -262,7 +262,7 @@ fn place(named: &mut Vec<bool>, place: &Place<'_>)
     steps(named, place.projections.clone());
 }
 
-pub(super) fn steps(named: &mut Vec<bool>, mut steps: List<'_, Projection>)
+pub(super) fn steps(named: &mut Vec<bol>, mut steps: List<'_, Projection>)
     requires { greatest named_by_step steps ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -276,7 +276,7 @@ pub(super) fn steps(named: &mut Vec<bool>, mut steps: List<'_, Projection>)
     }
 }
 
-fn argument(named: &mut Vec<bool>, argument: GenericArg)
+fn argument(named: &mut Vec<bol>, argument: GenericArg)
     requires { named_by_argument argument ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -289,7 +289,7 @@ fn argument(named: &mut Vec<bool>, argument: GenericArg)
     }
 }
 
-fn arguments(named: &mut Vec<bool>, mut arguments: List<'_, GenericArg>)
+fn arguments(named: &mut Vec<bol>, mut arguments: List<'_, GenericArg>)
     requires { greatest named_by_argument arguments ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -302,7 +302,7 @@ fn arguments(named: &mut Vec<bool>, mut arguments: List<'_, GenericArg>)
     }
 }
 
-fn callee(named: &mut Vec<bool>, function: &FunctionRef<'_>)
+fn callee(named: &mut Vec<bol>, function: &FunctionRef<'_>)
     requires { named_by_callee function.now ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -322,7 +322,7 @@ fn callee(named: &mut Vec<bool>, function: &FunctionRef<'_>)
     }
 }
 
-fn rvalue(named: &mut Vec<bool>, rvalue: &Rvalue<'_>)
+fn rvalue(named: &mut Vec<bol>, rvalue: &Rvalue<'_>)
     requires { named_by_rvalue rvalue.now ≤ length named.old }
     ensures count { length named.new ≡ length named.old }
     ensures marks {
@@ -337,7 +337,7 @@ fn rvalue(named: &mut Vec<bool>, rvalue: &Rvalue<'_>)
         | Rvalue::SaturatingCast(_, _, source)
         | Rvalue::BitCast(_, _, source)
         | Rvalue::RoundingCast(_, _, _, source)
-        | Rvalue::ChooseBits(_, source)
+        | Rvalue::ChoseBits(_, source)
         | Rvalue::Extract(source, _, _)
         | Rvalue::VariantOf(source) => operand(named, *source),
         Rvalue::Binary(_, _, left, right) => {

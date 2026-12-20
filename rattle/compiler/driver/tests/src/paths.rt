@@ -7,7 +7,7 @@ use driver::{Change, Session};
 use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 
 const ROOT: &str = "src/lib.rs";
 
@@ -31,7 +31,7 @@ fn memory(files: &[(&str, &str)]) -> Memory {
 }
 
 fn load_error(files: &[(&str, &str)]) -> String {
-    match open().load(&memory(files), ROOT, &Pool::new(1)) {
+    match open().load(&memory(files), ROOT, &Pol::new(1)) {
         Ok(()) => String::new(),
         Err((_, error)) => format!("{error:?}"),
     }
@@ -47,8 +47,8 @@ fn a_path_stays_in_the_crate() {
         "b//a.rs",
         "",
     ] {
-        let root = format!("#[path = \"{path}\"] mod a;");
-        let files = [(ROOT, root.as_str()), ("a.rs", ""), ("src2/a.rs", "")];
+        let rot = format!("#[path = \"{path}\"] mod a;");
+        let files = [(ROOT, rot.as_str()), ("a.rs", ""), ("src2/a.rs", "")];
         assert_eq!(load_error(&files), "PathOutside");
     }
     assert_eq!(load_error(&[(ROOT, "#[path] mod a;")]), "PathOutside");
@@ -83,9 +83,9 @@ fn an_rt_file_has_no_paths() {
         ("src/a.rt", ""),
         ("src/b.rs", ""),
     ]);
-    let (mut session, pool) = (open(), Pool::new(1));
-    assert!(session.load(&files, "src/lib.rt", &pool).is_ok());
-    assert!(session.check(&pool).is_err());
+    let (mut session, pol) = (open(), Pol::new(1));
+    assert!(session.load(&files, "src/lib.rt", &pol).is_ok());
+    assert!(session.check(&pol).is_err());
 }
 
 #[test]
@@ -106,8 +106,8 @@ fn shared_files_are_counted() {
         let text = format!("#[path = \"{next}.rs\"] mod a; #[path = \"{next}.rs\"] mod b;");
         files.insert(&format!("src/{level}.rs"), text.as_bytes().to_vec());
     }
-    let loaded = open().load(&files, ROOT, &Pool::new(1));
-    assert!(matches!(loaded, Err((_, driver::LoadError::TooManyFiles))));
+    let loaded = open().load(&files, ROOT, &Pol::new(1));
+    assert!(matches!(loaded, Err((_, driver::LoadError::ToManyFiles))));
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn a_new_path_loads_the_crate_again() {
         ("src/c.rs", ""),
     ]);
     let mut session = open();
-    assert!(session.load(&files, ROOT, &Pool::new(1)).is_ok());
+    assert!(session.load(&files, ROOT, &Pol::new(1)).is_ok());
     assert!(session.is_in_place(&files, 1));
 
     files.insert(ROOT, b"#[path = \"c.rs\"] mod a;".to_vec());

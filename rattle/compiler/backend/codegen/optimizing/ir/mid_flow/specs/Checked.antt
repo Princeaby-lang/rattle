@@ -18,28 +18,28 @@ from Rattle.mid_flow.specs.TheConstants use live_check-SET_WORDS as SET_WORDS
 from Rattle.mid_flow.types use
     graph-Graph as Graph, live-Live as Live, live_check-LastWrite as LastWrite,
     live_check-Tables as Tables
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.mid_func.types use regs-Regs as Regs
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, take
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub TablesSized : Tables → Type 0
-TablesSized t = (length t.passing ≡ SET_WORDS) × Room t.regs × (length t.last_write ≡ REGS)
+TablesSized t = (length t.passing ≡ SET_WORDS) × Rom t.regs × (length t.last_write ≡ REGS)
 
-abbrev pub is_last : LastWrite → ℕ → Bool
+abbrev pub is_last : LastWrite → ℕ → Bol
 is_last LastWrite.Never b = false
 is_last (LastWrite.In x) b = eqb x.id b
 
 abbrev pub last_at : List LastWrite → ℕ → LastWrite
 last_at lw r = get_or lw r LastWrite.Never
 
-abbrev pub crosses_at : Live → ℕ → Bool
+abbrev pub crosses_at : Live → ℕ → Bol
 crosses_at l r = get_or l.crosses r false
 
 abbrev pub num_at : Live → ℕ → ℕ
@@ -54,21 +54,21 @@ Numbers l f =
         → Passes (crosses_at l r)
         → (num_at l r < l.count) × ((get_or l.numbered (num_at l r) record { id = 0 }).id ≡ r))
 
-abbrev pub Rooms : Live → Graph → Func → Type 0
-Rooms l g f = (b : ℕ) → b < f.nblocks → Passes (is_reached l g b) → RowIn l g b
+abbrev pub Roms : Live → Graph → Func → Type 0
+Roms l g f = (b : ℕ) → b < f.nblocks → Passes (is_reached l g b) → RowIn l g b
 
 -- what a reader of the sets needs of them: the tables, each reached block's row and each crossing
 -- register's bit
 pub record LiveReady (l : Live) (g : Graph) (f : Func) : Type 0 where
   pub sized : LiveSized l
   pub numbers : Numbers l f
-  pub rooms : Rooms l g f
+  pub roms : Roms l g f
 
 -- what fill leaves: all of LiveReady, and each number names a register of the function
 pub record LiveOk (l : Live) (g : Graph) (f : Func) : Type 0 where
   pub sized : LiveSized l
   pub numbers : Numbers l f
-  pub rooms : Rooms l g f
+  pub roms : Roms l g f
   pub named : (x : ℕ) → x < l.count → (get_or l.numbered x record { id = 0 }).id < f.nregs
 
 abbrev pub Reached : Live → Graph → Func → ℕ → Type 0
@@ -138,7 +138,7 @@ abbrev pub Written : Live → Func → ℕ → Tables → Tables → Type 0
 Written l f b t t' = WrittenTo l f b t t' t.regs.len
 
 -- ---- the first lines of a block
-pub wanted_snoc : (xs : List Line) (x : Line) (h : ℕ → Bool) (r : ℕ)
+pub wanted_snoc : (xs : List Line) (x : Line) (h : ℕ → Bol) (r : ℕ)
     → wanted (xs ++ x ∷ []) h r ≡ wanted xs (wanted [ x ] h) r
 wanted_snoc [] x h r = refl
 wanted_snoc (y ∷ ys) x h r = rw (wanted_snoc ys x h r) refl
@@ -165,19 +165,19 @@ ne_false a b e = eq_of_Passes-eqb a b (
     ]
       refl)
 
-pub not-true-eq : (a : Bool) → not a ≡ true → a ≡ false
+pub not-true-eq : (a : Bol) → not a ≡ true → a ≡ false
 not-true-eq true e = absurd (true≢false (sym e))
 not-true-eq false e = refl
 
-pub not-false : (a : Bool) → not a ≡ false → a ≡ true
+pub not-false : (a : Bol) → not a ≡ false → a ≡ true
 not-false true e = refl
 not-false false e = absurd (true≢false e)
 
-pub or_left : (a b : Bool) → Passes a → Passes (a || b)
+pub or_left : (a b : Bol) → Passes a → Passes (a || b)
 or_left true b h = tt
 or_left false b h = absurd h
 
-pub or_right : (a b : Bool) → Passes b → Passes (a || b)
+pub or_right : (a b : Bol) → Passes b → Passes (a || b)
 or_right true b h = tt
 or_right false b h = h
 
@@ -195,23 +195,23 @@ pub is_one : (x : LastWrite) (a c : ℕ) → Passes (is_last x a) → Passes (is
 is_one LastWrite.Never a c p q = absurd p
 is_one (LastWrite.In y) a c p q = sym (eq_of_Passes-eqb y.id a p) ∙ eq_of_Passes-eqb y.id c q
 
-pub or_cases : (a b : Bool) → Passes (a || b) → Passes a ⊎ Passes b
+pub or_cases : (a b : Bol) → Passes (a || b) → Passes a ⊎ Passes b
 or_cases true b h = inl tt
 or_cases false b h = inr h
 
-pub and_left : (a b : Bool) → Passes (a && b) → Passes a
+pub and_left : (a b : Bol) → Passes (a && b) → Passes a
 and_left true b h = tt
 and_left false b h = absurd h
 
-pub and_right : (a b : Bool) → Passes (a && b) → Passes b
+pub and_right : (a b : Bol) → Passes (a && b) → Passes b
 and_right true b h = h
 and_right false b h = absurd h
 
-pub and_both : (a b : Bool) → Passes a → Passes b → Passes (a && b)
+pub and_both : (a b : Bol) → Passes a → Passes b → Passes (a && b)
 and_both true b p q = q
 and_both false b p q = absurd p
 
-pub not-true : (a : Bool) → Passes (not a) → ¬ (Passes a)
+pub not-true : (a : Bol) → Passes (not a) → ¬ (Passes a)
 not-true true h t = absurd h
 not-true false h t = t
 
@@ -224,7 +224,7 @@ abbrev pub Scan : Live → Graph → Func → ℕ → List LastWrite → ℕ →
 Scan l g f b lw k =
     (r : ℕ)
     → r < f.nregs
-    → (h : ℕ → Bool) → Passes (wanted (first_lines f b k) h r)
+    → (h : ℕ → Bol) → Passes (wanted (first_lines f b k) h r)
     → Passes (at_entry l g b r) ⊎ (Passes (h r) × ¬ (Passes (is_last (last_at lw r) b)))
 
 abbrev pub Passing : Live → Graph → Func → ℕ → List LastWrite → List ℕ → Type 0

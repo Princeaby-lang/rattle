@@ -26,7 +26,7 @@ from RattleChecker.Steps {𝓁} use
     end_releasing, exit, extracted, fail_if, finish_pin_field, finish_pinned, follow_dyn,
     follow_mut, follow_slice, give_up_all, guard_reference, guard_slice, in_field, in_local,
     in_task, index_of_field, indexed, its_field, keep_polling, keys_of, leave_to_caller, lend_dyn,
-    lend_slice, lent_slice, list_values, literal, loaded, loop, move_of, next, numbered,
+    lend_slice, lent_slice, list_values, literal, loaded, lop, move_of, next, numbered,
     of_seen_array, of_seen_slice, of_slice, of_struct, of_variant, opening, operate, operate_wide,
     otherwise, panic, pass_on, pass_on_pinned, pin_variable, reach_element, read, read_constant,
     read_dyn, read_length, read_pinned_tag, read_seen, read_slice, read_tag, reborrow,
@@ -52,14 +52,14 @@ from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTyping.Holders.Data {𝓁} use IsBuilt
 from RattleTyping.Holders.Mending {𝓁} use EachElement
 from RattleTyping.Holders.Pair {𝓁} use field_model, with_field as with_element
-from RattleTyping.Proofs.Citations {𝓁} use measured
+from RattleTyping.Profs.Citations {𝓁} use measured
 from RattleTyping.Rules.Elements.Repeats {𝓁} use repeated_model
 from RattleTyping.Rules.Lending.LentObjects {𝓁} use IsLastValue, shared_dyn
 from RattleTyping.Scalars {𝓁} use
-    AreWideResults, IsNoneOf, IsOneOf, booleans, decode_scalar, sort_of, two_fields, wide_results
-from native.Bool use eqb
+    AreWideResults, IsNoneOf, IsOneOf, boleans, decode_scalar, sort_of, two_fields, wide_results
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -83,10 +83,10 @@ listed_with (suc i) m fields = pair (left_of fields) (listed_with i m (right_of 
 abbrev pub length_of : Model → ℕ
 length_of m = length (unlisted m)
 
-abbrev pub array_in : (is_slice : Bool) → Model → Model
+abbrev pub array_in : (is_slice : Bol) → Model → Model
 array_in is_slice m = cond is_slice (mut_now m) m
 
-abbrev pub with_array : (is_slice : Bool) (new whole : Model) → Model
+abbrev pub with_array : (is_slice : Bol) (new whole : Model) → Model
 with_array is_slice new m = cond is_slice (mut (mut_name m) new) new
 
 abbrev pub model_past : Models → Projection → Model → Model
@@ -193,7 +193,7 @@ abbrev pub ElementGoals :
 ElementGoals x i count from all Next =
     Exists (elements_where from) all (IndexGoals x i count from all Next)
 
--- The proof picks how to write an index, so an element has one model whichever variable reaches it.
+-- The prof picks how to write an index, so an element has one model whichever variable reaches it.
 abbrev pub AsWritten : (index : ℕ) (Rest : ℕ → Type 𝓁) → Type 𝓁
 AsWritten index Rest = (i : ℕ) × ((index ≡ i) × Rest i)
 
@@ -227,7 +227,7 @@ pub record Claims : Type (𝓁 + 1) where
   -- It gives a word's range.
   pub target : Target
   pub constants : (term : ℕ) → Option ℕ
-  -- What each proof by hand says of the models that it takes and gives back.
+  -- What each prof by hand says of the models that it takes and gives back.
   pub hands : List CallClauses
   -- What a `return` asks of the starring variable's model.
   pub Leaves : Ends → (result ghost : Model) → Type 𝓁
@@ -261,14 +261,14 @@ abbrev pub left_dyn : (last old : Model) → Model
 left_dyn last old = pair (left_of old) (mut (mut_name (right_of old)) last)
 
 abbrev pub DynGoals :
-    (is_mut : Bool) → Where → Ends → Models → (Next : (lent : Model) → Models → Type 𝓁) → Type 𝓁
+    (is_mut : Bol) → Where → Ends → Models → (Next : (lent : Model) → Models → Type 𝓁) → Type 𝓁
 DynGoals false w _ all Next = Next (shared_dyn (model_of w all)) all
 DynGoals true w π all Next =
     let old = model_of w all in
     (ε : ℕ) → Next (lent_dyn ε old) (with_value w (left_dyn (π ε) old) all)
 
 abbrev pub SliceGoals :
-    (is_mut : Bool) → Where → Ends → Models → (Next : (lent : Model) → Models → Type 𝓁) → Type 𝓁
+    (is_mut : Bol) → Where → Ends → Models → (Next : (lent : Model) → Models → Type 𝓁) → Type 𝓁
 SliceGoals false w _ all Next = Next (mut_now (model_of w all)) all
 SliceGoals true w π all Next =
     let old = model_of w all in
@@ -277,7 +277,7 @@ SliceGoals true w π all Next =
         (with_value w (mut (mut_name old) (as_long_as (mut_now old) (π ε))) all)
 
 abbrev pub SlicingGoals :
-    (is_mut : Bool) (reference : Model) → Ends → (Next : Model → Type 𝓁) → Type 𝓁
+    (is_mut : Bol) (reference : Model) → Ends → (Next : Model → Type 𝓁) → Type 𝓁
 SlicingGoals false m _ Next = Next m
 SlicingGoals true m π Next =
     (ε : ℕ) → as_long_as (mut_now m) (π ε) ≡ π (mut_name m) → Next (mut ε (mut_now m))
@@ -317,16 +317,16 @@ CalleeGoals C f π all m Next =
     it.Requires π m × ((result : Model) → it.Ensures π m result → Next result)
 
 -- The left of an account's model lists the debts on top of the base.
-abbrev pub has_no_debts : (account : Model) → Bool
+abbrev pub has_no_debts : (account : Model) → Bol
 has_no_debts m = elim (left_of m) [ pair _ _ ↦ false | _ ↦ true ]
 
--- A loop has to end if the function claims to, or while its thread is in debt.
+-- A lop has to end if the function claims to, or while its thread is in debt.
 abbrev pub MustEnd : Option Starring → (IsTotal : Type 𝓁) → Models → Type 𝓁
 MustEnd none IsTotal _ = IsTotal
 MustEnd (some it) IsTotal all = IsTotal ⊎ (has_no_debts (all it.variable) ≡ false)
 
 pub only_if_total :
-    {IsTotal : Type 𝓁} {is_free : Bool} → is_free ≡ true → IsTotal ⊎ (is_free ≡ false) → IsTotal
+    {IsTotal : Type 𝓁} {is_free : Bol} → is_free ≡ true → IsTotal ⊎ (is_free ≡ false) → IsTotal
 only_if_total _ (inl total) = total
 only_if_total free (inr owes) = absurd (cc only (free, owes))
 
@@ -335,14 +335,14 @@ ReturnGoals C a π all =
     WithStarred C.starring (C.Leaves π (argument_model a all)) all
       (C.Ensures π (argument_model a all))
 
--- The sizes are the measures at the start of this turn of each enclosing loop, innermost first.
+-- The sizes are the measures at the start of this turn of each enclosing lop, innermost first.
 pub record Cut : Type (𝓁 + 1) where
   pub Known : (sizes : List ℕ) → Ends → Models → Type 𝓁
   pub measured : List Variable
   pub measure : List Model → ℕ
   -- The size of any turn but the first.
   pub next_size : (sizes : List ℕ) (measure : ℕ) → ℕ
-  -- At an `await`: polling took the future from its first value to this one, with this latest result.
+  -- At an `await`: polling tok the future from its first value to this one, with this latest result.
   pub Waited : Ends → (first now result : Model) → Type 𝓁
 
 abbrev pub a_cut : (List ℕ → Ends → Models → Type 𝓁) → Cut
@@ -393,7 +393,7 @@ size_of it all = it.measure (map all it.measured)
 abbrev pub size_again : Cut → (sizes : List ℕ) → Models → ℕ
 size_again it sizes all = it.next_size sizes (size_of it all)
 
--- Each open loop has the size that its turn began with, innermost first. A later poll has none for the
+-- Each open lop has the size that its turn began with, innermost first. A later poll has none for the
 -- turns that it resumes, so their measures needn't fall.
 abbrev pub HasFallen : (size : ℕ) (sizes : List ℕ) → Type 0
 HasFallen _ [] = Unit {0}
@@ -404,9 +404,9 @@ pub data WentOn (sizes later : List ℕ) (AtOnce : Type 𝓁) : Type 𝓁 where
   in_a_later_poll : later ≡ [] → WentOn sizes later AtOnce
   in_the_same_poll : later ≡ sizes → AtOnce → WentOn sizes later AtOnce
 
-abbrev pub outer_sizes : (loops : ℕ) → List ℕ → List ℕ
+abbrev pub outer_sizes : (lops : ℕ) → List ℕ → List ℕ
 outer_sizes zero sizes = sizes
-outer_sizes (suc loops) sizes = outer_sizes loops (elim sizes [ [] ↦ [] | _ ∷ outer ↦ outer ])
+outer_sizes (suc lops) sizes = outer_sizes lops (elim sizes [ [] ↦ [] | _ ∷ outer ↦ outer ])
 
 mod _ (C : Claims) where
   abbrev pub PartGoals :
@@ -482,7 +482,7 @@ mod _ (C : Claims) where
   FieldsAreValid (it ∷ rest) m π = C.Invariant it.1 (field_model it.0 m) π × FieldsAreValid rest m π
 
   abbrev pub ValidInEach :
-      (type : ℕ) (is_slice : Bool) → Where → List Inward → Ends → Models → Type 𝓁
+      (type : ℕ) (is_slice : Bol) → Where → List Inward → Ends → Models → Type 𝓁
   ValidInEach type is_slice w inward π all =
       Throughout (each_one ∷ inward) (λ m. C.Invariant type m π)
         (array_in is_slice (model_of w all))
@@ -511,7 +511,7 @@ mod _ (C : Claims) where
           → AreWideResults C.target how ty m first second
           → Next (with_model x (two_fields first second) all))
   StepGoals (fail_if a failure) π all Next =
-      let fails = decode_scalar booleans (argument_model a all) in
+      let fails = decode_scalar boleans (argument_model a all) in
       (fails ≡ true → StepGoals failure π all λ _. Lift {0, 𝓁} ⊥) × (fails ≡ false → Next all)
   StepGoals (construct x _ k arguments) _ all Next =
       Next (with_model x (pair (number k) (argument_models arguments all)) all)
@@ -649,7 +649,7 @@ mod _ (C : Claims) where
     abbrev pub AtHead : Label → (outer : List ℕ) → Ends → Models → Type 𝓁
     AtHead label outer π all = (find cuts label).Known (size_of (find cuts label) all ∷ outer) π all
 
-    abbrev pub Arrives : (is_to_head : Bool) → Label → (sizes : List ℕ) → Ends → Models → Type 𝓁
+    abbrev pub Arrives : (is_to_head : Bol) → Label → (sizes : List ℕ) → Ends → Models → Type 𝓁
     Arrives false label sizes π all = (find cuts label).Known sizes π all
     Arrives true label sizes π all =
         let size = size_again (find cuts label) sizes all in
@@ -657,9 +657,9 @@ mod _ (C : Claims) where
         × (MustEnd (if_debts C.starring) (C.IsTotal π) all → HasFallen size sizes)
 
     abbrev pub JumpGoals : Jump → (sizes : List ℕ) → Ends → Models → Type 𝓁
-    JumpGoals jump sizes = Arrives jump.is_to_head jump.label (outer_sizes jump.loops sizes)
+    JumpGoals jump sizes = Arrives jump.is_to_head jump.label (outer_sizes jump.lops sizes)
 
-    -- A generated proof answers the first part, and the second but for `Requires`, in the same way each time.
+    -- A generated prof answers the first part, and the second but for `Requires`, in the same way each time.
     abbrev pub PollGoals :
         Await → (sizes : List ℕ) → Ends → Models → (Next : List ℕ → Ends → Models → Type 𝓁) → Type 𝓁
     PollGoals a sizes π all Next =
@@ -721,7 +721,7 @@ mod _ (C : Claims) where
       Goals (block body _ _) sizes π all = Goals body sizes π all
       Goals (scope x _ body _ _) sizes π all = Goals body sizes π (with_model x nil all)
       Goals (opening it _ _ _) sizes π all = (find cuts it.start).Known sizes π all
-      Goals (loop _ label _) sizes π all = AtHead label sizes π all
+      Goals (lop _ label _) sizes π all = AtHead label sizes π all
       Goals (in_task step rest) sizes π all = TaskGoals step sizes π all (Goals rest)
       Goals (close jump) sizes π all = JumpGoals jump sizes π all
       Goals (exit _ jump) sizes π all = JumpGoals jump sizes π all
@@ -764,7 +764,7 @@ abbrev mutual
   EveryCut Each (scope _ _ body label rest) =
       EveryCut Each body × (Each label rest × EveryCut Each rest)
   EveryCut Each (opening _ _ label rest) = Each label rest × EveryCut Each rest
-  EveryCut Each (loop _ label body) = Each label body × EveryCut Each body
+  EveryCut Each (lop _ label body) = Each label body × EveryCut Each body
   EveryCut Each (in_task step rest) =
       WithAwait step (λ a. Each a.label (in_task (keep_polling a) rest)) (EveryCut Each rest)
   EveryCut _ _ = Unit {𝓁}

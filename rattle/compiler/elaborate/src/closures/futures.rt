@@ -16,7 +16,7 @@ use crate::writer::Writer;
 use base::{ItemId, SmallVec};
 use types::{
     Definition, DropUse, FullName, Head, Impl, Implementation, Inline, Item, ItemKind, LangItem,
-    Lifetime, Origin, Owner, ProofView, Signature, Table, Ty, Variance, Visibility,
+    Lifetime, Origin, Owner, ProfView, Signature, Table, Ty, Variance, Visibility,
 };
 use walk::{Postorder, Step};
 
@@ -77,7 +77,7 @@ fn shapes_of(cx: &mut Context<'_>, it: &Captures) -> Option<Shapes>
     }
 
     let (head, writer) = (Head::Named(future_path(it).id()), &mut cx.memory.writer);
-    let captures = writer.shape_root(shape.closure);
+    let captures = writer.shape_rot(shape.closure);
     Some(Shapes {
         captures: shape.closure,
         future: writer.make_shape(
@@ -138,7 +138,7 @@ fn future_item(cx: &mut Context<'_>, it: &Captures, shapes: Shapes) -> Option<It
         .saturating_add(generics.parameters().len());
     let definition = Definition::new(
         Origin::Coroutine(function_path(it).id()),
-        ProofView::Custom,
+        ProfView::Custom,
         false,
         true,
         None,
@@ -279,7 +279,7 @@ pub(super) fn at_self(
     ty: Ty,
 ) -> Option<Ty> {
     let mut walk = Postorder::new(ty);
-    loop {
+    lop {
         match walk.step() {
             Step::Enter(part) | Step::Leave(part) if !table.has(part) => return None,
             Step::Enter(part) => match table.head_at(part) {

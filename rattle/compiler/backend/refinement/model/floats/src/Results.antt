@@ -16,7 +16,7 @@ from RattleLemmas.Widths use Width, of_ℤ, sign_place
 from X86.Arith.Ieee use FloatOrder, eqFloatOrder
 from X86.Init use ◌==◌
 from X86.Syntax.Simd use FloatOp, FloatPredicate
-from std.Bool use Bool, cond, ◌||◌
+from std.Bol use Bol, cond, ◌||◌
 from std.Path use ◌≡◌
 
 -- ## Arithmetic
@@ -53,11 +53,11 @@ operation_result FloatOp.max format a b = cond (lt (of_bits format b) (of_bits f
 
 -- ## Comparisons
 
-abbrev pub has_nan : Format → (a b : ℕ) → Bool
+abbrev pub has_nan : Format → (a b : ℕ) → Bol
 has_nan format a b = nan_bits format a || nan_bits format b
 
 -- Which of the four outcomes a comparison had.
-pub record IsOutcome (order : FloatOrder) (is_unordered is_less is_equal is_greater : Bool)
+pub record IsOutcome (order : FloatOrder) (is_unordered is_less is_equal is_greater : Bol)
     : Type 0 where
   pub less : (order == FloatOrder.less) ≡ is_less
   pub equal : (order == FloatOrder.equal) ≡ is_equal
@@ -65,7 +65,7 @@ pub record IsOutcome (order : FloatOrder) (is_unordered is_less is_equal is_grea
   pub unordered : (order == FloatOrder.unordered) ≡ is_unordered
 
 -- A predicate has an answer for each outcome.
-abbrev pub satisfies : FloatPredicate → Float → Float → Bool
+abbrev pub satisfies : FloatPredicate → Float → Float → Bol
 satisfies answers x y =
     cond (eq x y) answers.equal
       (cond (lt x y) answers.less (cond (lt y x) answers.greater answers.unordered))
@@ -76,8 +76,8 @@ satisfies answers x y =
 abbrev pub truncate_value : Width → Float → ℕ
 truncate_value width x =
     let place = sign_place width in
-    let is_too_large = leb_ℤ (pos (2 ^ place)) (to_signed (suc place) x) in
-    cond (is_nan x || is_too_large) (2 ^ place) (of_ℤ width (to_signed place x))
+    let is_to_large = leb_ℤ (pos (2 ^ place)) (to_signed (suc place) x) in
+    cond (is_nan x || is_to_large) (2 ^ place) (of_ℤ width (to_signed place x))
 
 abbrev pub truncated : Format → Width → (pattern : ℕ) → ℕ
 truncated format width pattern = truncate_value width (of_bits format pattern)

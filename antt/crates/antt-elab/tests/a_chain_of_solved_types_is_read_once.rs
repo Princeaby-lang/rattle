@@ -3,7 +3,7 @@
 
 //! `let x₁ = dup x₀ in let x₂ = dup x₁ in …` leaves a chain of solved metavariables for the types, `?Aₖ := ?Aₖ₋₁ × ?Aₖ₋₁`. A hole beneath
 //! them, with a hypothesis whose type names `xₙ`, has that type read back for its placeholder. Each link is read once at a depth, so
-//! the hole costs the square of the chain's length at most, and not 2ⁿ. So too under a dimension and in a face.
+//! the hole costs the square of the chain's length at most, and not 2ⁿ. So to under a dimension and in a face.
 
 use antt_elab::session::{CheckOptions, Status, check_file_with};
 
@@ -59,7 +59,7 @@ k4 y p = zero
 fn four_more_cost_next_to_nothing(head: &str, last: &str) {
     let (at_16, at_20) = (steps_of(head, 16, last), steps_of(head, 20, last));
     assert!(
-        // (the time is the clock's, in microseconds, so it has room for a busy machine: read as a tree it is sixteen times)
+        // (the time is the clock's, in microseconds, so it has rom for a busy machine: read as a tree it is sixteen times)
         at_20.0 < at_16.0 + at_16.0 / 2 && at_20.1 < 6 * at_16.1 + 1_000_000,
         "[needs a calm machine] {at_16:?} at 16, {at_20:?} at 20"
     );
@@ -76,7 +76,7 @@ fn nor_where_the_hole_carries_a_boundary() {
     four_more_cost_next_to_nothing("f : ℕ → ℕ\nf a =", "k4 X (λ i. ?)");
 }
 
-/// A dimension is in the context, so each `?Aₖ` is applied to it too.
+/// A dimension is in the context, so each `?Aₖ` is applied to it to.
 #[test]
 fn nor_under_a_dimension() {
     four_more_cost_next_to_nothing("f : ℕ → (i : 𝕀) → ℕ\nf a i =", "k5 X (λ q. ?)");
@@ -120,7 +120,7 @@ s0 w u = vs u
 ";
 
 /// Whether every declaration is admitted of the text that has `f`, with `T` and `t0` as given, and `more` declared before it.
-fn is_admitted(more: &str, ty: &str, t0: &str) -> bool {
+fn is_admitted(more: &str, ty: &str, t0: &str) -> bol {
     let text = format!(
         "{TWO_PLACES}{more}f : ℕ → ℕ
 f a =
@@ -166,7 +166,7 @@ fn a_call_that_is_a_function_is_read_at_each_place() {
 }
 
 /// Whether every declaration is admitted of a text like [`is_admitted`]'s, with `links` links in the chain, each at `{A = T}`, and `local` for `f`'s `where` functions.
-fn is_admitted_with(more: &str, links: usize, local: &str) -> bool {
+fn is_admitted_with(more: &str, links: usize, local: &str) -> bol {
     let chain = format!(
         "{}z0 {{A = T}} w t0{}",
         "s0 {A = T} w (".repeat(links),
@@ -219,7 +219,7 @@ fn a_function_at_two_places_is_not_written_by_the_type_of_the_first() {
     ));
     let h = "    h : Path ℕ zero zero → ℕ\n    h p = p 0\n    T : Type 0\n    T = Two h\n";
     assert!(is_admitted_with(D, 18, &types(h)));
-    // inside a constructor's application, which is then written for its place too
+    // inside a constructor's application, which is then written for its place to
     let d2 = format!("{R}data D2 (x : Pr (ℕ → R) (B → R)) : Type 0 where\n  d2 : D2 x\n\n");
     let local = format!("{TWO_VALUES}    T : Type 0\n    T = D2 c\n    t0 : T\n    t0 = d2\n");
     assert!(is_admitted_with(&d2, 60, &local));

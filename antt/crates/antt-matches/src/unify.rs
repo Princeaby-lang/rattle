@@ -90,7 +90,7 @@ pub fn equations<S: Sem>(s: &mut S, mut st: State<S::T>) -> Made<S, Outcome<S::T
 /// The caller has asked what the text owes (that T's head form is a record type of the pattern's
 /// arity) and 15.2's premise, with x in hand and under the copy of ALL that is movable after x:
 /// nothing is left out of an opening. Here G is asked to be a Kan type (15.4). Then x leaves Δ; the
-/// components stand where x stood; everything goes through `[⟨c̄⟩/x]`; Ξ, every movable entry after
+/// components stand where x stod; everything goes through `[⟨c̄⟩/x]`; Ξ, every movable entry after
 /// x, is bound again and stands last. The components of an opened field are fields of the case in its
 /// stead, those of a reach's copy or of an index variable are what it was (3.7). No node is recorded.
 ///
@@ -101,7 +101,7 @@ pub fn open<S: Sem>(
     st: &mut State<S::T>,
     x: Var<S>,
     stays: AllStay<S::T>,
-    slots: bool,
+    slots: bol,
     by: Asked,
     at: At<S>,
 ) -> Made<S, Opening<S::T>> {
@@ -115,7 +115,7 @@ fn open_knowing<S: Sem>(
     st: &mut State<S::T>,
     x: Var<S>,
     stays: AllStay<S::T>,
-    slots: bool,
+    slots: bol,
     by: Asked,
     at: At<S>,
     goal_level: Lv<S>,
@@ -163,7 +163,7 @@ fn open_knowing<S: Sem>(
     let again = st.bind_again(s, vec![(x, tuple)], &[x], &xi, by);
     let again = st.asked(again, s, by, &[ty], at)?;
     // In a statement nothing leaves, and "binders for the fields are appended" (13.4, 6): they stand after all that
-    // stood, the dead x among it, and in front of the copies that the opening has just made.
+    // stod, the dead x among it, and in front of the copies that the opening has just made.
     let position = match st.nothing_leaves() {
         true => st.delta.len() - again.new.len(),
         false => position,
@@ -344,8 +344,8 @@ struct InHand<S: Sem> {
     opening: Option<Vec<Field<S>>>,
     /// T's head form is a record type with one field or more; false until it has been asked. (An opening puts `⟨c̄⟩` for p in T,
     /// and a head form is kept.)
-    at_a_record: bool,
-    /// The variables at record types that this run's equations have solved whole so far, each as it stood when it was solved.
+    at_a_record: bol,
+    /// The variables at record types that this run's equations have solved whole so far, each as it stod when it was solved.
     /// It decides nothing: a refusal tells it, for its advice.
     solved_whole: Vec<WhyEntry<S::T>>,
     /// G's level, once a step of this case has asked for it.
@@ -412,7 +412,7 @@ fn case_of<'a, T: Types>(st: &'a State<T>, q: &EquationAt<T>) -> Option<&'a Case
 }
 
 /// Whether a `rec` node has put the equation, or that of which it is a part (11.7).
-fn put_by_a_rec_node<T: Types>(st: &State<T>, q: &EquationAt<T>) -> bool {
+fn put_by_a_rec_node<T: Types>(st: &State<T>, q: &EquationAt<T>) -> bol {
     matches!(st.node(q.equation.put_by).kind, NodeKind::Rec(_))
 }
 

@@ -20,7 +20,7 @@ from Rattle.flat.types use builder-Builder as Builder, data-Lowerer as Lowerer
 from Rattle.flat_ir.specs.Lemmas.Positions use listed_at, op_found
 from Rattle.flat_ir.specs.Meaning use State, is_as
 from Rattle.flat_ir.specs.Program use
-    Placement, Program, is_jump_to, is_loop, nothing as no_op, op_at
+    Placement, Program, is_jump_to, is_lop, nothing as no_op, op_at
 from Rattle.flat_ir.specs.Words use Word
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use is_set_of
@@ -32,9 +32,9 @@ from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_back, at_end, passes_at, still_at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or-eq_default, length, length-append
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -52,7 +52,7 @@ has_op position op ends found other = elim (ends.begins.ops position op found) [
   | inr (_, is_jump, _) ↦ absurd (other is_jump)
 ]
 
-pub has_side : {b : Builder} {whole : Program} {is_float : Bool} {value : ℕ} (placement : Placement)
+pub has_side : {b : Builder} {whole : Program} {is_float : Bol} {value : ℕ} (placement : Placement)
     → IsEnd b whole
     → IsSide b is_float value
     → is_as whole placement is_float value ≡ true
@@ -85,7 +85,7 @@ mod _ (old new : Builder) (more : List Op) (pushes : Pushes old new more) where
   pub appends_by : {MaySet : ℕ → Type 0} {least : ℕ}
       → ((index : ℕ) (op : Op)
           → get_elem? more index ≡ some op
-          → (¬ (op.kind ≡ Kind.Loop) × ((label : ℕ) → is_jump_to label op ≡ true → least ≤ label))
+          → (¬ (op.kind ≡ Kind.Lop) × ((label : ℕ) → is_jump_to label op ≡ true → least ≤ label))
             × ((variable : ℕ)
                 → is_set_of variable op ≡ true
                 → MaySet variable ⊎ (length old.variables ≤ variable)))
@@ -98,8 +98,8 @@ mod _ (old new : Builder) (more : List Op) (pushes : Pushes old new more) where
               (λ op.
                 is_set_of variable op ≡ true → MaySet variable ⊎ (length old.variables ≤ variable))
               (λ never. absurd (cc only never)) λ index op found. (each index op found).1 variable;
-        loops_close = λ label start is_new starts. absurd (
-            pushed_or_none (λ op. ¬ (is_loop label op ≡ true)) (λ never. cc only never)
+        lops_close = λ label start is_new starts. absurd (
+            pushed_or_none (λ op. ¬ (is_lop label op ≡ true)) (λ never. cc only never)
               (λ index op found is_it. (each index op found).0.0 (grind_qf only is_it)) start is_new
               starts);
       },
@@ -153,7 +153,7 @@ writes_by _ _ built (refines, idles) (appends, aims) (more, scope, stack) does =
     objects = more.2;
     numbers = (scope, stack);
     result = (refl, refl);
-    rooms = built.follows.objects;
+    roms = built.follows.objects;
     inner = inl refl;
   };
   appends = appends;
@@ -279,7 +279,7 @@ runs_listing _ keeps (starts, longer) runs =
           objects = was.objects;
           numbers = was.numbers;
           result = was.result;
-          rooms = was.rooms;
+          roms = was.roms;
           inner = was.inner;
         };
         appends = runs.writes.appends;
@@ -310,14 +310,14 @@ mod _ (l : Lowerer) (b : Builder) where
       → Adds l.b b op Promise × (b.is_reached ≡ l.b.is_reached)
       → ((whole : Program) → Promise whole)
       → (AreFine l.b → Refines l.b b)
-      → ¬ (op.kind ≡ Kind.Loop) × IsNoJump op × MovesNoWord op.kind
+      → ¬ (op.kind ≡ Kind.Lop) × IsNoJump op × MovesNoWord op.kind
       → ((variable : ℕ) → is_set_of variable op ≡ true → MaySet variable)
       → ((it : Run) (known : Known) (now : MirState)
           → IsEndOf (record l { b = b }) it.program
           → (get_elem? it.program.ops (count l.b) ≡ some op) × (count b ≡ suc (count l.b))
           → Does it known now)
       → Runs l (record l { b = b }) MaySet Does
-  runs_adding op (added, same_reach) promise refines (no_loop, no_jump, no_word) sets does =
+  runs_adding op (added, same_reach) promise refines (no_lop, no_jump, no_word) sets does =
       record {
         writes =
             writes_by l b
@@ -325,7 +325,7 @@ mod _ (l : Lowerer) (b : Builder) where
                 λ whole ends was _. added.builds.on whole ends was (promise whole))
               (refines, idle_after_one l.b b op added.pushes no_word)
               (appends_by l.b b [ op ] added.pushes (elim [
-                | zero ↦ λ own found. rw (← some-injective op own found) ((no_loop,
+                | zero ↦ λ own found. rw (← some-injective op own found) ((no_lop,
                       λ label is_jump. absurd (never_jumps op label no_jump is_jump)),
                     λ variable is_set. inl (sets variable is_set))
                 | suc _ ↦ λ _ never. absurd (cc only never)
@@ -357,7 +357,7 @@ mod _ (l : Lowerer) (b : Builder) where
 
   quiet_is_straight : (op : Op)
       → is_quiet op ≡ true
-      → ¬ (op.kind ≡ Kind.Loop) × IsNoJump op × ¬ (op.kind ≡ Kind.Set)
+      → ¬ (op.kind ≡ Kind.Lop) × IsNoJump op × ¬ (op.kind ≡ Kind.Set)
   quiet_is_straight _ quiet = (λ kind. cc only (rw kind at quiet),
       (λ kind. cc only (rw kind at quiet), λ kind. cc only (rw kind at quiet)),
       λ kind. cc only (rw kind at quiet))

@@ -10,7 +10,7 @@ use X86.Init.{
   true, if◌then◌else◌, ◌++◌, ◌==◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌,
 }
 use X86.Machine.Memory.{Agent, eqAgent}
-use X86.Proofs.Basics.{beq_self, by_cases, eq_of_beq, foldl_append, get_set_other, get_set_same}
+use X86.Profs.Basics.{beq_self, by_cases, eq_of_beq, foldl_append, get_set_other, get_set_same}
 use X86.Std.List
 use X86.Std.Option
 use X86.Theory.Ex86.{eventsOf}
@@ -148,27 +148,27 @@ pub Run-drain :
     → Run F m q g
 Run-drain m q i h = drain_list i (q i) m q refl h
 
-lookup_append : (a : Nat) (b c : List Write)
-    → List.lookup a (b ++ c) ≡ Option.or (List.lookup a b) (List.lookup a c)
-lookup_append a [] c = refl
-lookup_append a (w ∷ b) c = grind_qf (lookup_append a b c)
+lokup_append : (a : Nat) (b c : List Write)
+    → List.lokup a (b ++ c) ≡ Option.or (List.lokup a b) (List.lokup a c)
+lokup_append a [] c = refl
+lokup_append a (w ∷ b) c = grind_qf (lokup_append a b c)
 
-lookup_reverse : (a : Nat) (w : Write) (b : List Write)
-    → List.lookup a (List.reverse (w ∷ b))
-      ≡ Option.or (List.lookup a (List.reverse b)) (List.lookup a [ w ])
-lookup_reverse a w b = ap (List.lookup a) (reverse-cons w b) ∙ lookup_append a _ _
+lokup_reverse : (a : Nat) (w : Write) (b : List Write)
+    → List.lokup a (List.reverse (w ∷ b))
+      ≡ Option.or (List.lokup a (List.reverse b)) (List.lokup a [ w ])
+lokup_reverse a w b = ap (List.lokup a) (reverse-cons w b) ∙ lokup_append a _ _
 
-pub flush_lookup : (m : Nat → Nat) (b : List Write) (a : Nat)
-    → flush m b a ≡ Option.getD (List.lookup a (List.reverse b)) (m a)
+pub flush_lokup : (m : Nat → Nat) (b : List Write) (a : Nat)
+    → flush m b a ≡ Option.getD (List.lokup a (List.reverse b)) (m a)
 unfolding flush put
-flush_lookup m [] a = refl
-flush_lookup m (w ∷ b) a = flush_lookup (put m w) b a ∙ grind_qf (lookup_reverse a w b)
+flush_lokup m [] a = refl
+flush_lokup m (w ∷ b) a = flush_lokup (put m w) b a ∙ grind_qf (lokup_reverse a w b)
 
-pub lookup_none :
-    (b : List Write) (a : Nat) → List.lookup a (List.reverse b) ≡ none ↔ List.lookup a b ≡ none
-lookup_none [] a = (λ h. h, λ h. h)
-lookup_none (w ∷ b) a = (λ h. grind_qf (lookup_reverse a w b, (lookup_none b a).0),
-    λ h. grind_qf (lookup_reverse a w b, (lookup_none b a).1))
+pub lokup_none :
+    (b : List Write) (a : Nat) → List.lokup a (List.reverse b) ≡ none ↔ List.lokup a b ≡ none
+lokup_none [] a = (λ h. h, λ h. h)
+lokup_none (w ∷ b) a = (λ h. grind_qf (lokup_reverse a w b, (lokup_none b a).0),
+    λ h. grind_qf (lokup_reverse a w b, (lokup_none b a).1))
 
 abbrev pub Allows :
     {π : Type 0} ⦃eqπ : DecidableEq π⦄ (F : Nat → Nat) (t : Tso π) (ev : Agent π → List TsoEvent)
@@ -214,12 +214,12 @@ module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ {F : Nat → Nat} {t t' : Tso
 readStep : {π : Type 0} ⦃eqπ : DecidableEq π⦄ (t : Tso π) (i : Agent π) (a : Nat)
     → Tso.unblocked t i ≡ true
     → Tso.Step t i (some (TsoEvent.read a (flush t.mem (Table.get t.buffer i) a))) t
-readStep t i a u = rw (flush_lookup t.mem (Table.get t.buffer i) a) (found _ refl)
+readStep t i a u = rw (flush_lokup t.mem (Table.get t.buffer i) a) (found _ refl)
   where
     found : (o : Option Nat)
-        → List.lookup a (List.reverse (Table.get t.buffer i)) ≡ o
+        → List.lokup a (List.reverse (Table.get t.buffer i)) ≡ o
         → Tso.Step t i (some (TsoEvent.read a (Option.getD o (t.mem a)))) t
-    found none h = Tso.Step.readMemory u ((lookup_none _ a).0 h)
+    found none h = Tso.Step.readMemory u ((lokup_none _ a).0 h)
     found (some v) h = Tso.Step.readBuffer u h
 
 unblocked_own : {π : Type 0} ⦃eqπ : DecidableEq π⦄ (t : Tso π) (i : Agent π)
@@ -283,7 +283,7 @@ follows_update {π} m q g i a v r hg e ih b hq =
     Allows-event i (upd E i l₁) (Tso.Step.lock refl) (rw (upd_same E i l₁, upd_same g i r, hg))
       (λ j c. rw (upd_other E i l₁ j c, upd_other g i r j c))
       (Allows-event i (upd E i l₂)
-        (Tso.Step.readMemory (unblocked_own _ i refl) (ap (List.lookup a) empty))
+        (Tso.Step.readMemory (unblocked_own _ i refl) (ap (List.lokup a) empty))
         (rw (upd_same E i l₁, upd_same E i l₂))
         (λ j c. rw (upd_other E i l₁ j c, upd_other E i l₂ j c))
         (Allows-event i (upd E i l₃) (Tso.Step.write {a = a} {v = v})
@@ -597,9 +597,9 @@ ahead_event :
     → Continues t' h F
     → Continues t ((i, e) ∷ h) F
 ahead_event {π} {t} {i} (Tso.Step.readMemory {a = a} u l) ih =
-    λ m q g. ahead_read t i _ m q g a _ u (rw (flush_lookup, (lookup_none _ a).1 l)) ih
+    λ m q g. ahead_read t i _ m q g a _ u (rw (flush_lokup, (lokup_none _ a).1 l)) ih
 ahead_event {π} {t} {i} (Tso.Step.readBuffer {a = a} u l) ih =
-    λ m q g. ahead_read t i _ m q g a _ u (rw (flush_lookup, l)) ih
+    λ m q g. ahead_read t i _ m q g a _ u (rw (flush_lokup, l)) ih
 ahead_event Tso.Step.write ih = λ m q g. ahead_write _ _ _ m q g _ _ ih
 ahead_event (Tso.Step.fence hb) ih = λ m q g. ahead_fence _ _ _ m q g hb ih
 ahead_event (Tso.Step.lock o) ih = λ m q g. ahead_lock _ _ _ m q g o ih

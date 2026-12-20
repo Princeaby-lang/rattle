@@ -8,16 +8,16 @@ from RattleDenotation.Vectors use bitmask
 from RattleLemmas.Bits use count_trailing_zeros
 from RattleLemmas.Digits use from_le_bytes, of_digits, to_digits, to_le_bytes
 from RattleLemmas.Lists use prefix_length
-from RattleLemmas.Proofs.Bits.Counting use count_trailing_zeros_even, count_trailing_zeros_odd
-from RattleLemmas.Proofs.Numbers use mod-mul, mul-add-div_of_lt, mul-add-mod_of_lt
+from RattleLemmas.Profs.Bits.Counting use count_trailing_zeros_even, count_trailing_zeros_odd
+from RattleLemmas.Profs.Numbers use mod-mul, mul-add-div_of_lt, mul-add-mod_of_lt
 from RattleLemmas.Widths use Width, bits, w128, w16, w32, w64, w8
 from native.Bits use two-pow-le-two-pow
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
 from native.Nat use
     div-div-eq-div-mul, div-one, mod-eq_of_lt, mod-lt, mod-mod, mod-one, mul-add, mul_assoc,
     mul_comm, one-le-pow, pow-suc, pow-succ', pow-zero, suc-add, zero-add
-from std.Bool use Bool, cond, not
+from std.Bol use Bol, cond, not
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -75,21 +75,21 @@ from_le_bytes-to_le_bytes w128 n fits = of_digits-to_digits 256 omega 16 n ∙ m
 -- ## A bit for each flag
 
 pub bitmask-append :
-    (low high : List Bool) → bitmask (low ++ high) ≡ bitmask low + 2 ^ length low * bitmask high
+    (low high : List Bol) → bitmask (low ++ high) ≡ bitmask low + 2 ^ length low * bitmask high
 bitmask-append [] _ = omega
 bitmask-append (_ ∷ low) high = rw (bitmask-append low high, pow-succ' 2, mul_assoc 2) omega
 
-pub bitmask-lt : (flags : List Bool) → bitmask flags < 2 ^ length flags
+pub bitmask-lt : (flags : List Bol) → bitmask flags < 2 ^ length flags
 bitmask-lt [] = omega
 bitmask-lt (flag ∷ rest) = grind_qf (bitmask-lt rest, pow-suc 2 (length rest))
 
-pub bitmask-mod : (flags : List Bool) (width : ℕ)
+pub bitmask-mod : (flags : List Bol) (width : ℕ)
     → length flags ≤ width
     → bitmask flags % 2 ^ width ≡ bitmask flags
 bitmask-mod flags width few =
     mod-eq_of_lt (omega (bitmask-lt flags, two-pow-le-two-pow _ width few))
 
-mod _ {A : Type 0} (test : A → Bool) where
+mod _ {A : Type 0} (test : A → Bol) where
   count_trailing_zeros-bitmask_within : (width : ℕ) (xs : List A)
       → length xs ≤ width
       → let flags = bitmask (map test xs) in

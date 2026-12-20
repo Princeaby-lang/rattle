@@ -63,8 +63,8 @@ pub enum Goal {
 pub enum Survey {
     Known,
     HasUnknown,
-    /// Types share their children, so a few entries can spell a type that is too large to walk.
-    TooLarge,
+    /// Types share their children, so a few entries can spell a type that is to large to walk.
+    ToLarge,
 }
 
 #[derive(Clone, Copy)]
@@ -85,18 +85,18 @@ pub struct Inference {
     parameters: Vec<Ty>,
     error: Option<Ty>,
     spare_goals: Vec<Goal>,
-    has_named_impls: bool,
+    has_named_impls: bol,
     /// What a level is where none is written: the logic's in a header, and to be inferred in a body.
     bare_level: Option<Level>,
     /// Whether any type was made with a lifetime of a `for<..>`.
-    has_bound_lifetimes: bool,
+    has_bound_lifetimes: bol,
     /// By index, as far as `find_plain` got.
     measures: Vec<Option<plain::Measure>>,
     /// How many types sharing has saved.
     shared: u64,
-    is_flawed: Cell<bool>,
+    is_flawed: Cell<bol>,
     reached: Cell<Option<Limit>>,
-    is_cut_short: Cell<bool>,
+    is_cut_short: Cell<bol>,
     ghost invariant: {
         HasSlots table unknowns
           × All (HasAny table) scalars
@@ -144,7 +144,7 @@ impl Inference {
     }
 
     /// If one was noted since the last call, the pass has to refuse. `clear` keeps it.
-    pub fn take_flaw(&self) -> bool {
+    pub fn take_flaw(&self) -> bol {
         self.is_flawed.replace(false)
     }
 
@@ -163,7 +163,7 @@ impl Inference {
     /// Whether a search has stopped at a limit since `clear`. The pass then has to refuse the item,
     /// or its output would depend on the limit.
     #[inline]
-    pub fn has_given_up(&self) -> bool {
+    pub fn has_given_up(&self) -> bol {
         self.reached.get().is_some()
     }
 
@@ -175,12 +175,12 @@ impl Inference {
 
     /// Whether a limit left part of the current search undecided. The search gives up only if that
     /// part matters.
-    pub fn is_cut_short(&self) -> bool {
+    pub fn is_cut_short(&self) -> bol {
         self.is_cut_short.get()
     }
 
     /// Returns the old value.
-    pub fn set_cut_short(&self, is_cut_short: bool) -> bool {
+    pub fn set_cut_short(&self, is_cut_short: bol) -> bol {
         self.is_cut_short.replace(is_cut_short)
     }
 
@@ -204,7 +204,7 @@ impl Inference {
     }
 
     /// Whether the trait solver has used one. If not, a body needs none of their checks.
-    pub fn has_named_impls(&self) -> bool {
+    pub fn has_named_impls(&self) -> bol {
         self.has_named_impls
     }
 
@@ -271,7 +271,7 @@ impl Inference {
 
     // Making types
 
-    /// An `Error` has to come from `leaf`, so that `has_error` looks for it.
+    /// An `Error` has to come from `leaf`, so that `has_error` loks for it.
     #[inline(never)]
     pub fn make(&mut self, head: Head, lifetimes: &[Lifetime], children: &[Ty]) -> Ty
         requires { HasAll self.old.table children.now }
@@ -315,7 +315,7 @@ impl Inference {
         self.make_with_levels(head, lifetimes, levels.as_slice(), children)
     }
 
-    /// It is a flaw if there are too few children, or the head is an unknown that `fresh` didn't make.
+    /// It is a flaw if there are to few children, or the head is an unknown that `fresh` didn't make.
     #[inline(always)]
     fn push(&mut self, head: Head, lifetimes: &[Lifetime], children: &[Ty]) -> Ty
         requires { HasAll self.old.table children.now }
@@ -370,7 +370,7 @@ impl Inference {
         }
     }
 
-    /// A bound with no `for<..>`. It is a flaw if there are too few arguments.
+    /// A bound with no `for<..>`. It is a flaw if there are to few arguments.
     #[inline(never)]
     pub fn bound(&mut self, items: &crate::Items, trait_id: ItemId, arguments: &[Ty]) -> Ty
         requires { HasAll self.old.table arguments.now }
@@ -601,25 +601,25 @@ impl Inference {
     }
 
     #[inline]
-    pub fn has_error(&self, ty: Ty) -> bool
+    pub fn has_error(&self, ty: Ty) -> bol
         requires { Has self.now.table ty }
     {
         self.error.is_some() && self.contains(ty, Head::Error)
     }
 
-    pub fn contains(&self, ty: Ty, head: Head) -> bool
+    pub fn contains(&self, ty: Ty, head: Head) -> bol
         requires { Has self.now.table ty }
     {
         self.any_part(ty, |part| self.head(part) == head)
     }
 
     /// Whether every unknown has been found.
-    pub fn is_settled(&self) -> bool {
+    pub fn is_settled(&self) -> bol {
         self.unknowns.is_settled()
     }
 
     #[inline]
-    pub fn has_unknown(&self, ty: Ty) -> bool
+    pub fn has_unknown(&self, ty: Ty) -> bol
         requires { Has self.now.table ty }
     {
         let resolved = self.resolve(ty);
@@ -637,7 +637,7 @@ impl Inference {
         ensures has { Has table.new result }
     {
         let (mut walk, mut copies) = (Postorder::new(ty), Copies::new());
-        loop {
+        lop {
             match walk.step() {
                 Step::Enter(part) => {
                     let resolved = self.resolve(part);
@@ -665,7 +665,7 @@ impl Inference {
     // Unifying
 
     /// Makes two types equal. If they can't be, some of their unknowns may have been set anyway.
-    pub fn unify(&mut self, left: Ty, right: Ty) -> bool
+    pub fn unify(&mut self, left: Ty, right: Ty) -> bol
         requires { HasBoth self.old.table left right }
         ensures table { self.new.table ≡ self.old.table }
         ensures solutions {
@@ -675,8 +675,8 @@ impl Inference {
         self.unknowns.unify(&self.table, left, right)
     }
 
-    /// Whether `unify` could succeed. It looks at each unknown alone, so it may say yes wrongly.
-    pub fn may_unify(&self, left: Ty, right: Ty) -> bool
+    /// Whether `unify` could succeed. It loks at each unknown alone, so it may say yes wrongly.
+    pub fn may_unify(&self, left: Ty, right: Ty) -> bol
         requires { HasBoth self.now.table left right }
     {
         let (mut pairs, mut seen) = (Preorder::new((left, right)), Seen::new());
@@ -713,7 +713,7 @@ impl Inference {
     }
 }
 
-fn are_all(levels: &[Option<Level>], level: Option<Level>) -> bool {
+fn are_all(levels: &[Option<Level>], level: Option<Level>) -> bol {
     for &it in levels {
         if it != level {
             return false;
@@ -753,7 +753,7 @@ fn count_below(limit: u32, types: &[Ty]) -> usize
 }
 
 #[inline]
-fn is_saturated(lifetime: Lifetime) -> bool {
+fn is_saturated(lifetime: Lifetime) -> bol {
     match lifetime {
         Lifetime::HigherRanked { depth, .. } => depth == u32::MAX,
         Lifetime::Declared(index) => index == u32::MAX,
@@ -763,7 +763,7 @@ fn is_saturated(lifetime: Lifetime) -> bool {
 
 /// A sum of depths or indices saturates, which is a flaw once a type has it.
 #[inline]
-fn any_is_saturated(lifetimes: &[Lifetime]) -> bool {
+fn any_is_saturated(lifetimes: &[Lifetime]) -> bol {
     for &lifetime in lifetimes {
         if is_saturated(lifetime) {
             return true;

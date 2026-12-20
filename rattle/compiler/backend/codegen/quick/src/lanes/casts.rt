@@ -32,14 +32,14 @@ use flat_ir::*;
 use mir::{Mode, UnaryOp};
 
 #[total]
-fn has_integers(made: Side, a: Side) -> bool
+fn has_integers(made: Side, a: Side) -> bol
     ensures { IsTrue result → HasIntegers made a }
 {
     matches!(a.lane.form, Form::Signed | Form::Unsigned) && a.count == made.count
 }
 
 #[total]
-fn is_cast(each: Each, made: Side, a: Side) -> bool
+fn is_cast(each: Each, made: Side, a: Side) -> bol
     ensures { IsTrue result → IsCast each made a }
 {
     matches!(each, Each::Computes(Recipe::Truncates)) && has_integers(made, a)
@@ -47,20 +47,20 @@ fn is_cast(each: Each, made: Side, a: Side) -> bool
 
 /// A scalar in each lane is among them.
 #[total]
-pub fn keeps(each: Each, made: Side, a: Side) -> bool
+pub fn keeps(each: Each, made: Side, a: Side) -> bol
     ensures { IsTrue result → Keeps each made a }
 {
     is_sixteen(made) && (is_cast(each, made, a) && is_sixteen(a) || is_splat(each, made, a))
 }
 
 #[total]
-pub fn widens(each: Each, made: Side, a: Side) -> bool
+pub fn widens(each: Each, made: Side, a: Side) -> bol
     ensures { IsTrue result → Widens each made a }
 {
     is_cast(each, made, a) && is_thirty_two(made) && is_sixteen(a)
 }
 
-pub fn narrows(each: Each, made: Side, a: Side) -> bool
+pub fn narrows(each: Each, made: Side, a: Side) -> bol
     ensures { IsTrue result → Narrows each made a }
 {
     is_cast(each, made, a) && is_sixteen(made) && is_thirty_two(a) && a.value.ty == FOUR_WORDS
@@ -68,7 +68,7 @@ pub fn narrows(each: Each, made: Side, a: Side) -> bool
 
 /// The processor has none for lanes of eight bytes.
 #[total]
-pub fn takes_magnitudes(each: Each, made: Side, a: Side) -> bool
+pub fn takes_magnitudes(each: Each, made: Side, a: Side) -> bol
     ensures { IsTrue result → TakesMagnitudes each made a }
 {
     matches!(
@@ -150,7 +150,7 @@ where
 }
 
 /// What each lane has above its bits: copies of its sign, or zeros.
-fn upper<level l>(l: &mut Lowerer, is_signed: bool, width: u8, vector: Value) -> Value
+fn upper<level l>(l: &mut Lowerer, is_signed: bol, width: u8, vector: Value) -> Value
 where
     l >= 1,
     logic l

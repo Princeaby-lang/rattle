@@ -1,7 +1,7 @@
 -- Copyright (c) 2016 Jeremy Avigad. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Jeremy Avigad, Johannes Hölzl, Reid Barton, Kim Morrison, Patrick Massot, Kyle Miller,
--- Minchao Wu, Yury Kudryashov, Floris van Doorn
+-- Minchao Wu, Yury Kudryashov, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Basic definitions about sets
@@ -83,7 +83,7 @@ mod Subtype where
   pub from mathlib.Data.Subtype.Subtype use coind, coind-coe
   unfoldable pub from mathlib.Data.Subtype.Subtype use map
 
-mod Root where
+mod Rot where
   pub mod Subtype where
     pub from mathlib.Data.Subtype.Subtype use coind, coind-coe
     pub from mathlib.Core.Ext.Subtype use ext_iff
@@ -255,12 +255,12 @@ pub mod Set where
     -- We can use the axiom of choice to pick a preimage for every element of `range f`.
     unfoldable pub range_splitting {κ} : {β : Type κ} (f : α → β) → ↥ (range f) → α
     unfolding Set range ◌∈ᵖ◌
-    range_splitting f a = Exists.choose a.1
+    range_splitting f a = Exists.chose a.1
 
     mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ where
       pub apply_range_splitting : (f : α → β) (x : ↥ (range f)) → f (range_splitting f x) ≡ x.0
       unfolding range_splitting
-      apply_range_splitting f x = out_eq (Exists.choose_spec {p = λ y. f y ≡ᵖ x.0} (dec x.1))
+      apply_range_splitting f x = out_eq (Exists.chose_spec {p = λ y. f y ≡ᵖ x.0} (dec x.1))
 
       pub comp-range_splitting : (f : α → β) → f ∘ range_splitting f ≡ λ s. s.0
       comp-range_splitting f = grind (apply_range_splitting, funextˢ⁰)
@@ -276,14 +276,14 @@ pub mod Set where
     pub range-coind {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ (f : α → β) {p : β → Ω}
         (h : (a : α) → El (p (f a)))
-        → range (Root.Subtype.coind f {p = p} h) ≡ (λ a. a.0) ⁻¹' range f
+        → range (Rot.Subtype.coind f {p = p} h) ≡ (λ a. a.0) ⁻¹' range f
     range-coind f h = ext λ x.
         (λ hx. mem-preimage.1 (mem-range.1 (
               ∥∥₁_map (mem-range.0 hx)
-                λ (y, e). (y, sym (Root.Subtype.coind-coe f h y) ∙ ap (λ z. z.0) e))),
+                λ (y, e). (y, sym (Rot.Subtype.coind-coe f h y) ∙ ap (λ z. z.0) e))),
           λ hx. mem-range.1 (
             ∥∥₁_map (mem-range.0 (mem-preimage.0 hx))
-              λ (y, e). (y, Root.Subtype.ext_iff.1 (Root.Subtype.coind-coe f h y ∙ e))))
+              λ (y, e). (y, Rot.Subtype.ext_iff.1 (Rot.Subtype.coind-coe f h y ∙ e))))
 
   -- The Cartesian product `prod s t` is the set of `(a, b)` such that `a ∈ s` and `b ∈ t`.
   unfoldable pub prod {ℓ κ} : {α : Type ℓ} {β : Type κ} (s : Set α) (t : Set β) → Set (α × β)

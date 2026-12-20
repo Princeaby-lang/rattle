@@ -23,8 +23,8 @@ pub const MODULE_NAME: &str = "Prim.Native.Char";
 pub const MODULE: &str = include_str!("../modules/Char.antt");
 /// The kernel name of the data type the literals inhabit.
 pub const SORT: &str = "Prim.Native.Char.Char";
-/// `char`'s fields: the number, and the proof that it is a scalar value.
-const SHAPE: [&[Field]; 1] = [&[Field::Of("nat"), Field::Proof]];
+/// `char`'s fields: the number, and the prof that it is a scalar value.
+const SHAPE: [&[Field]; 1] = [&[Field::Of("nat"), Field::Prof]];
 /// The module's definitions that compute natively at literals.
 pub const OPS: [&str; 1] = ["Prim.Native.Char.len_utf8"];
 
@@ -45,7 +45,7 @@ impl NativeExtension for Char {
     fn name(&self) -> &'static str {
         "char"
     }
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         true
     }
     fn requires(&self) -> &'static [&'static str] {
@@ -93,10 +93,10 @@ impl ScalarLiterals for Char {
             );
         };
         let scalar = small(n).and_then(|n| char::from_u32(u32::try_from(n).ok()?));
-        encode(scalar.expect("char: the module took for a scalar value a number that is none"))
+        encode(scalar.expect("char: the module tok for a scalar value a number that is none"))
     }
     /// Valid UTF-8 of exactly one character.
-    fn is_canonical(&self, bytes: &[u8]) -> bool {
+    fn is_canonical(&self, bytes: &[u8]) -> bol {
         std::str::from_utf8(bytes).is_ok_and(|s| s.chars().count() == 1)
     }
     /// A quoted text of the one character.

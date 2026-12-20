@@ -20,14 +20,14 @@ mod ids;
 mod inputs;
 mod interpret;
 mod notes;
-mod proofs;
+mod profs;
 mod proved;
 mod sources;
 mod testing;
 
 use cli::arguments::{Arguments, Level, Step, USAGE};
 use cli::disk;
-use pool::{Pool, Started};
+use pol::{Pol, Started};
 use std::io::Write;
 use std::process::ExitCode;
 use std::thread::Builder;
@@ -42,7 +42,7 @@ fn main() -> ExitCode {
 fn start() -> ExitCode
     panics_only_if { AnttMayPanic }
 {
-    // This thread takes a share of the pool's work, so it needs as much stack as a worker has.
+    // This thread takes a share of the pol's work, so it needs as much stack as a worker has.
     let thread = Builder::new().stack_size(limits::WORKER_STACK_BYTES).spawn(
         ||
             panics_only_if { AnttMayPanic }
@@ -90,28 +90,28 @@ fn run() -> Result<(), String>
         most
     };
     let started = Started::new();
-    let pool = Pool::noting(first, &started);
+    let pol = Pol::noting(first, &started);
 
     match arguments.step {
-        Step::Expand => expand::run(&arguments, &pool),
-        Step::Logic => proofs::logic(&arguments),
-        Step::Contracts => proofs::contracts(&arguments, &pool),
-        Step::Theorem => proofs::theorem(&arguments, &pool),
-        Step::Typing => proofs::typing(&arguments),
+        Step::Expand => expand::run(&arguments, &pol),
+        Step::Logic => profs::logic(&arguments),
+        Step::Contracts => profs::contracts(&arguments, &pol),
+        Step::Theorem => profs::theorem(&arguments, &pol),
+        Step::Typing => profs::typing(&arguments),
         Step::Verdict if arguments.image.is_some() => {
-            proofs::conditional_verdict(&arguments, &pool)
+            profs::conditional_verdict(&arguments, &pol)
         }
-        Step::Verdict => proofs::verdict(&arguments, &pool),
+        Step::Verdict => profs::verdict(&arguments, &pol),
         Step::Interpret => interpret::run(&arguments),
         Step::Build => {
-            build::build(&arguments, &pool, &started, most)?;
-            pool.end(started);
+            build::build(&arguments, &pol, &started, most)?;
+            pol.end(started);
             Ok(())
         }
-        Step::Bodies => bodies::bodies(&arguments, &pool),
+        Step::Bodies => bodies::bodies(&arguments, &pol),
         Step::Export => bodies::export(&arguments),
         Step::Object if !matches!(arguments.level(), Level::Baseline) => {
-            bodies::object(&arguments, &pool)
+            bodies::object(&arguments, &pol)
         }
         Step::Interface
         | Step::CodegenInterface
@@ -119,14 +119,14 @@ fn run() -> Result<(), String>
         | Step::Mir
         | Step::Object
         | Step::Imports
-        | Step::Link => { cli::compile(&arguments, &pool) }
-        Step::TestList => testing::list(&arguments, &pool),
+        | Step::Link => { cli::compile(&arguments, &pol) }
+        Step::TestList => testing::list(&arguments, &pol),
     }
 }
 
 /// A later word may be an option's value.
 #[never_panics]
-fn asks_for_help(words: &[String]) -> bool {
+fn asks_for_help(words: &[String]) -> bol {
     words.iter().take(2).any(|word| word.as_str() == "--help")
 }
 

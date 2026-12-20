@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One step each of the loops over edges, over what a call clobbers, and over a block's rows.
+-- One step each of the lops over edges, over what a call clobbers, and over a block's rows.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.abi_theory.specs.Signed use places_at
 from Rattle.alloc_theory.specs.Allocated use Walk, clobbered, pair, virtual
 from Rattle.alloc_theory.specs.Names use All, Demand, Names, both, reg, vreg, write, writes, ◌∈◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.check_alloc.specs.Lemmas.Naming use
     Did-flag, Did-then, all_listed, all_of_both, demanded_at, demands, nameless, names_same
 from Rattle.check_alloc.specs.Lemmas.Walking use
@@ -23,32 +23,32 @@ from Rattle.wide_low.specs.Graph use End
 from Rattle.wide_low.specs.Meaning use holds_bits, keeps
 from Rattle.wide_low.specs.Target use Target
 from Rattle.wide_low.types use Inst, Loc
-from RattleLemmas.Proofs.Tests use lt_of_not-leb, not-leb_of_lt, not-ltb_of_le
+from RattleLemmas.Profs.Tests use lt_of_not-leb, not-leb_of_lt, not-ltb_of_le
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_or, length
-from std.Bool use Bool, beq, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, beq, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub neither : (a b : Bool) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
+pub neither : (a b : Bol) → (a || b) ≡ false → (a ≡ false) × (b ≡ false)
 neither true b e = absurd (true≢false e)
 neither false b e = (refl, e)
 
-pub each : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+pub each : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 each true b e = (refl, e)
 each false b e = absurd (true≢false (sym e))
 
-pub same_flag : (a b : Bool) → not (beq a b) ≡ false → a ≡ b
+pub same_flag : (a b : Bol) → not (beq a b) ≡ false → a ≡ b
 same_flag true true e = refl
 same_flag true false e = absurd (true≢false e)
 same_flag false true e = absurd (true≢false e)
 same_flag false false e = refl
 
-pub equal_flags : (a b : Bool) → beq a b ≡ true → a ≡ b
+pub equal_flags : (a b : Bol) → beq a b ≡ true → a ≡ b
 equal_flags true true e = refl
 equal_flags true false e = absurd (true≢false (sym e))
 equal_flags false true e = absurd (true≢false (sym e))
@@ -124,7 +124,7 @@ Did-edge st middle st' t n to to2 e more =
         all_of_both (Demand here (names_of st)) _ _ first.1 (demanded_at here _ early second))
 
 -- ---- what a call clobbers
-off : (b : Bool) → Passes (not b) → b ≡ false
+off : (b : Bol) → Passes (not b) → b ≡ false
 off true t = absurd t
 off false t = refl
 

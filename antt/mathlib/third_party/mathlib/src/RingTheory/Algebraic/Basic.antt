@@ -5,7 +5,7 @@
 --
 -- # Algebraic elements and algebraic extensions
 --
--- An element of an R-algebra is algebraic over R if it is the root of a nonzero polynomial.
+-- An element of an R-algebra is algebraic over R if it is the rot of a nonzero polynomial.
 -- An R-algebra is algebraic over R if and only if all its elements are algebraic over R.
 -- The main result in this file proves transitivity of algebraicity:
 -- a tower of algebraic field extensions is algebraic.
@@ -62,7 +62,7 @@ use mathlib.Algebra.MonoidAlgebra.Defs.AddMonoidAlgebra
 from mathlib.Algebra.Polynomial.AlgebraMap use Polynomial-algebra_of_algebra
 from mathlib.Algebra.Polynomial.Basic use 𝐗, ◌[X], 𝐂◌
 from mathlib.Algebra.Polynomial.Monomial use Polynomial-infinite
-from mathlib.Algebra.Polynomial.Roots use Polynomial-root_set_fintype
+from mathlib.Algebra.Polynomial.Rots use Polynomial-rot_set_fintype
 from mathlib.Algebra.Ring.Basic use IsDomain-to_no_zero_divisors, div-neg, inv-neg
 from mathlib.Algebra.Ring.Defs use
     CommRing, CommRing-to_comm_semiring, CommRing-to_ring, CommSemiring-to_semiring, IsDomain,
@@ -177,7 +177,7 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Lemmas.Polynomial use degree-map-eq_of_Injective
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use X-sub-C-ne-zero
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
-      X-dvd-sub-C, X-dvd_iff, exists_eq-pow-root_multiplicity-mul-and-not-dvd, root_multiplicity
+      X-dvd-sub-C, X-dvd_iff, exists_eq-pow-rot_multiplicity-mul-and-not-dvd, rot_multiplicity
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use map-Surjective, map-ne-zero_iff
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use comp, map, map-zero
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use coeff-comp-degree-mul-degree
@@ -185,9 +185,9 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Inductions.Polynomial use div_x, div_x-mul-X-add
   pub from mathlib.Algebra.Polynomial.Reverse.Polynomial use
       eval₂-reverse-eq-zero_iff, reverse, reverse-eq-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      aeval-eq-zero_of_mem-root_set, mem-root_set, ne-zero_of_mem-root_set, root_set,
-      root_set-MapsTo'
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      aeval-eq-zero_of_mem-rot_set, mem-rot_set, ne-zero_of_mem-rot_set, rot_set,
+      rot_set-MapsTo'
   pub from mathlib.RingTheory.Adjoin.Polynomial.Basic.Polynomial use aeval-mem-adjoin-singleton
   pub from mathlib.RingTheory.Polynomial.Tower.Polynomial use
       aeval-algebra_map_apply, aeval-map-algebra_map
@@ -225,7 +225,7 @@ mod Subtype where
 pub mod Transcendental where
   pub from mathlib.RingTheory.Algebraic.Defs.Transcendental use fold, iff, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Algebra.Defs use algebra_map
   pub from mathlib.RingTheory.Algebraic.Defs use IsAlgebraic
 
@@ -426,16 +426,16 @@ pub mod IsAlgebraic where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄
       ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ ⦃ntR : Nontrivial R⦄ where
     pub one : IsAlgebraic R {A = A} 𝟙
-    one = subst (IsAlgebraic R) (map-one (Root.algebra_map R A)) (is_algebraic-algebra_map 𝟙)
+    one = subst (IsAlgebraic R) (map-one (Rot.algebra_map R A)) (is_algebraic-algebra_map 𝟙)
 
     pub nat_cast : (n : ℕ) → IsAlgebraic R (ℕ↑ {R = A} n)
     nat_cast n =
-        subst (IsAlgebraic R) (map-nat_cast (Root.algebra_map R A) n)
+        subst (IsAlgebraic R) (map-nat_cast (Rot.algebra_map R A) n)
           (is_algebraic-algebra_map (ℕ↑ n))
 
     pub int_cast : (n : ℤ) → IsAlgebraic R (ℤ↑ {R = A} n)
     int_cast n =
-        subst (IsAlgebraic R) (map-int_cast (Root.algebra_map R A) n)
+        subst (IsAlgebraic R) (map-int_cast (Rot.algebra_map R A) n)
           (is_algebraic-algebra_map (ℤ↑ n))
 
   pub rat_cast {ℓ κ} :
@@ -443,16 +443,16 @@ pub mod IsAlgebraic where
       ⦃algRA : Algebra R A⦄ (n : ℚ)
       → IsAlgebraic R (ℚ↑ {R = A} n)
   rat_cast R {A} n =
-      rw (← map-rat_cast {α = R} {β = A} (Root.algebra_map R A) n)
+      rw (← map-rat_cast {α = R} {β = A} (Rot.algebra_map R A) n)
         (is_algebraic-algebra_map ⦃rR = _⦄ (ℚ↑ n))
 
-  pub of_mem-root_set {ℓ κ} :
+  pub of_mem-rot_set {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄ ⦃fA : Field A⦄
-      ⦃algRA : Algebra R A⦄ {p : R [X]} {x : A} (hx : x ∈ Polynomial.root_set p A)
+      ⦃algRA : Algebra R A⦄ {p : R [X]} {x : A} (hx : x ∈ Polynomial.rot_set p A)
       → IsAlgebraic R x
-  of_mem-root_set {p} hx = fold (
-      ∣ (p, (Polynomial.ne-zero_of_mem-root_set hx,
-        Polynomial.aeval-eq-zero_of_mem-root_set hx)) ∣₁)
+  of_mem-rot_set {p} hx = fold (
+      ∣ (p, (Polynomial.ne-zero_of_mem-rot_set hx,
+        Polynomial.aeval-eq-zero_of_mem-rot_set hx)) ∣₁)
 
 pub mod IsLocalization where
   pub is_algebraic {ℓ κ} :
@@ -483,11 +483,11 @@ pub mod IsAlgebraic where
       ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄ ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ ⦃algRS : Algebra R S⦄
       ⦃algSA : Algebra S A⦄ ⦃stR : IsScalarTower R S A⦄ {a : S}
       → IsAlgebraic R a
-      → IsAlgebraic R (⟦ Root.algebra_map S A ⟧ a)
+      → IsAlgebraic R (⟦ Rot.algebra_map S A ⟧ a)
   algebra_map {S} {A} {a} h = fold (
       ∥∥₁_map (IsAlgebraic.unfold h) λ (f, hf). (f, (hf.0,
         rw (Polynomial.aeval-algebra_map_apply A a f, hf.1,
-          RingHom.map-zero (Root.algebra_map S A)))))
+          RingHom.map-zero (Rot.algebra_map S A)))))
 
   mod _ {ℓ κ μ} {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄
       ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ {B : Type μ} ⦃cB : Coded B⦄ ⦃rB : Ring B⦄
@@ -525,8 +525,8 @@ pub mod IsAlgebraic where
       {FAB : Type ℓ₆} ⦃cFAB : Coded FAB⦄ ⦃flR : FunLike FRS R S⦄ ⦃rhR : RingHomClass FRS R S⦄
       ⦃flA : FunLike FAB A B⦄ ⦃rhA : RingHomClass FAB A B⦄ (f : FRS) (g : FAB) {a : A}
       (halg : IsAlgebraic R a) (hf : Injective ⟦ f ⟧⟨ flR ⟩)
-      (h : RingHom.comp (Root.algebra_map S B) (RingHomClass.to_ring_hom f)
-        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Root.algebra_map R A))
+      (h : RingHom.comp (Rot.algebra_map S B) (RingHomClass.to_ring_hom f)
+        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Rot.algebra_map R A))
       → IsAlgebraic S (⟦ g ⟧⟨ flA ⟩ a)
   unfolding DFunLike.coe RingHomClass.to_ring_hom
   RingHom-of_comp-eq {S} {A} {B} {FAB} f g {a} halg hf h =
@@ -592,8 +592,8 @@ pub mod IsAlgebraic where
       ⦃flA : FunLike FAB A B⦄ ⦃rhA : RingHomClass FAB A B⦄ (f : FRS) (g : FAB) {a : A}
       (halg : IsAlgebraic S (⟦ g ⟧⟨ flA ⟩ a)) (hf : Surjective ⟦ f ⟧⟨ flR ⟩)
       (hg : Injective ⟦ g ⟧⟨ flA ⟩)
-      (h : RingHom.comp (Root.algebra_map S B) (RingHomClass.to_ring_hom f)
-        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Root.algebra_map R A))
+      (h : RingHom.comp (Rot.algebra_map S B) (RingHomClass.to_ring_hom f)
+        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Rot.algebra_map R A))
       → IsAlgebraic R a
   unfolding DFunLike.coe RingHomClass.to_ring_hom
   of_RingHom_of_comp-eq {S} {A} ⦃flA⦄ f g {a} halg hf hg h =
@@ -662,8 +662,8 @@ pub mod IsAlgebraic where
       {FAB : Type ℓ₆} ⦃cFAB : Coded FAB⦄ ⦃elR : EquivLike FRS R S⦄ ⦃reR : RingEquivClass FRS R S⦄
       ⦃flA : FunLike FAB A B⦄ ⦃rhA : RingHomClass FAB A B⦄ (f : FRS) (g : FAB)
       (hg : Injective ⟦ g ⟧⟨ flA ⟩)
-      (h : RingHom.comp (Root.algebra_map S B) (RingHomClass.to_ring_hom f)
-        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Root.algebra_map R A))
+      (h : RingHom.comp (Rot.algebra_map S B) (RingHomClass.to_ring_hom f)
+        ≡ RingHom.comp (RingHomClass.to_ring_hom g) (Rot.algebra_map R A))
       {a : A}
       → IsAlgebraic S (⟦ g ⟧⟨ flA ⟩ a) ↔ IsAlgebraic R a
   RingHom_iff_of_comp-eq f g hg h = (λ H. of_RingHom_of_comp-eq f g H (EquivLike.surjective f) hg h,
@@ -748,8 +748,8 @@ pub mod IsAlgebraic where
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ {A : Type μ} ⦃cA : Coded A⦄
       ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄ ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ ⦃algRS : Algebra R S⦄
       ⦃algSA : Algebra S A⦄ ⦃stR : IsScalarTower R S A⦄ {a : S}
-      (h : Injective ⟦ Root.algebra_map S A ⟧)
-      → IsAlgebraic R (⟦ Root.algebra_map S A ⟧ a) ↔ IsAlgebraic R a
+      (h : Injective ⟦ Rot.algebra_map S A ⟧)
+      → IsAlgebraic R (⟦ Rot.algebra_map S A ⟧ a) ↔ IsAlgebraic R a
   unfolding DFunLike.coe IsScalarTower.to_alg_hom
   algebra_map_iff {R} {S} {A} h = AlgHom_iff (IsScalarTower.to_alg_hom R S A) h
 
@@ -767,7 +767,7 @@ pub mod Subalgebra where
   pub mod IsAlgebraic where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄
         ⦃rA : Ring A⦄ ⦃algRA : Algebra R A⦄ {S : Subalgebra R A} {x : ↥ S} where
-      pub iff_IsAlgebraic-val : Root.IsAlgebraic R x ↔ Root.IsAlgebraic R x.0
+      pub iff_IsAlgebraic-val : Rot.IsAlgebraic R x ↔ Rot.IsAlgebraic R x.0
       unfolding DFunLike.coe val
       iff_IsAlgebraic-val = Iff.symm (Up.Basic.IsAlgebraic.AlgHom_iff (val S) Subtype.val-Injective)
 
@@ -785,7 +785,7 @@ pub mod Subalgebra where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄
         ⦃rS : CommRing S⦄ ⦃algRS : Algebra R S⦄ where
       pub of_IsAlgebraic-bot :
-          {x : S} (halg : Root.IsAlgebraic (↥ (⊥ₒ {α = Subalgebra R S})) x) → Root.IsAlgebraic R x
+          {x : S} (halg : Rot.IsAlgebraic (↥ (⊥ₒ {α = Subalgebra R S})) x) → Rot.IsAlgebraic R x
       unfolding AlgHom.range Algebra.of_id DFunLike.coe RingHom.range_s RingHomClass.to_ring_hom Set
           Set.range SetLike.coe Subsemiring.copy Subsemiring.of_class Subsemiring.subtype ◌∈ᵖ◌
       of_IsAlgebraic-bot halg =
@@ -797,7 +797,7 @@ pub mod Subalgebra where
             Injective.id refl
 
       pub bot_iff : (h : Injective ⟦ algebra_map R S ⟧) {x : S}
-          → Root.IsAlgebraic (↥ (⊥ₒ {α = Subalgebra R S})) x ↔ Root.IsAlgebraic R x
+          → Rot.IsAlgebraic (↥ (⊥ₒ {α = Subalgebra R S})) x ↔ Rot.IsAlgebraic R x
       unfolding AlgEquiv.of_bijective AlgEquiv.symm Algebra.bot_equiv_of_injective
           Algebra.cast_subalgebra_hom Algebra.of_id Algebra.of_subsemiring-cast DFunLike.coe
           MulEquiv.symm RingEquiv.of_bijective RingEquiv.symm RingHomClass.to_ring_hom
@@ -838,7 +838,7 @@ pub mod Subalgebra where
   unfolding DFunLike.coe Set.Unwrapᵖ Set.range ◌∈ᵖ◌
   algebra_is_algebraic_bot_right {R} = Algebra.IsAlgebraic.mk λ x.
       obtain (out_ex (Algebra.mem-bot.0 x.1))
-        λ r hr. subst (Root.IsAlgebraic R) (Subtype.ext (out_eq hr)) (is_algebraic-algebra_map r)
+        λ r hr. subst (Rot.IsAlgebraic R) (Subtype.ext (out_eq hr)) (is_algebraic-algebra_map r)
 
 pub from Subalgebra use algebra_is_algebraic_bot_right as Subalgebra-algebra_is_algebraic_bot_right
 
@@ -866,7 +866,7 @@ pub mod IsAlgebraic where
       inv_of {x} h = obtain (IsAlgebraic.unfold h) λ p hpp. fold (
           ∣ (Polynomial.reverse p, (λ e. hpp.0 (Polynomial.reverse-eq-zero.0 e),
             rw (Polynomial.aeval_def (⅟ x) (Polynomial.reverse p)) (
-              (Polynomial.eval₂-reverse-eq-zero_iff (Root.algebra_map R S) x p).1
+              (Polynomial.eval₂-reverse-eq-zero_iff (Rot.algebra_map R S) x p).1
                 (rw (Polynomial.aeval_def x p) at hpp.1)))) ∣₁)
 
       pub inv_of_iff : {x : S} ⦃invx : Invertible x⦄ → IsAlgebraic R (⅟ x) ↔ IsAlgebraic R x
@@ -890,11 +890,11 @@ pub mod IsAlgebraic where
     pub extend_scalars {κ μ} :
         {S : Type κ} ⦃cS : Coded S⦄ {A : Type μ} ⦃cA : Coded A⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄
         ⦃rA : Ring A⦄ ⦃algRS : Algebra R S⦄ ⦃algSA : Algebra S A⦄ ⦃algRA : Algebra R A⦄
-        ⦃stR : IsScalarTower R S A⦄ (hinj : Injective ⟦ Root.algebra_map R S ⟧) {x : A}
+        ⦃stR : IsScalarTower R S A⦄ (hinj : Injective ⟦ Rot.algebra_map R S ⟧) {x : A}
         (A_alg : IsAlgebraic R x)
         → IsAlgebraic S x
     extend_scalars {S} hinj {x} A_alg = obtain (IsAlgebraic.unfold A_alg) λ p hp. fold (
-        ∣ (Polynomial.map (Root.algebra_map R S) p,
+        ∣ (Polynomial.map (Rot.algebra_map R S) p,
           (λ e. hp.0 (Polynomial.degree-eq-bot.0
               (sym (Polynomial.degree-map-eq_of_Injective hinj p) ∙ Polynomial.degree-eq-bot.1 e)),
           Polynomial.aeval-map-algebra_map S x p ∙ hp.1)) ∣₁)
@@ -961,7 +961,7 @@ pub mod IsAlgebraic where
       ⦃fK : Field K⦄ ⦃fL : Field L⦄ ⦃rA : Ring A⦄ ⦃algKL : Algebra K L⦄ ⦃algLA : Algebra L A⦄
       ⦃algKA : Algebra K A⦄ ⦃stK : IsScalarTower K L A⦄ {x : A} (A_alg : IsAlgebraic K x)
       → IsAlgebraic L x
-  tower_top {K} L A_alg = extend_scalars (RingHom.injective (Root.algebra_map K L)) A_alg
+  tower_top {K} L A_alg = extend_scalars (RingHom.injective (Rot.algebra_map K L)) A_alg
 
 pub mod Transcendental where
   -- If `x` is transcendental over `L`, then `x` is transcendental over `K` when
@@ -1003,10 +1003,10 @@ pub mod Algebra where
               obtain
                 (Surjective.unfold
                   ((Finite.Injective-iff_Surjective
-                      {f = MapsTo.restrict ⟦ f ⟧ _ _ (Polynomial.root_set-MapsTo' (λ x. x) f)}).0
+                      {f = MapsTo.restrict ⟦ f ⟧ _ _ (Polynomial.rot_set-MapsTo' (λ x. x) f)}).0
                     (Injective.fold
                       λ x y e. Subtype.ext (Injective.unfold inj _ _ (Subtype.ext_iff.0 e))))
-                  (b, Polynomial.mem-root_set.1 hp))
+                  (b, Polynomial.mem-rot_set.1 hp))
                 λ a ha. ∣ (a.0, Subtype.ext_iff.0 ha) ∣₁)
         where
           inj : Injective ⟦ f ⟧
@@ -1072,10 +1072,10 @@ pub mod IsAlgebraic where
     unfolding Set Set.inter SetLike.coe non_zero_divisors non_zero_divisors_right ◌∈ᵖ◌
     exists_nonzero_coeff-and-aeval-eq-zero {s} hRs hs =
         obtain (IsAlgebraic.unfold hRs) λ p (hp0, hp).
-          obtain (Polynomial.exists_eq-pow-root_multiplicity-mul-and-not-dvd p hp0 𝟘) λ q (hpq, hq).
+          obtain (Polynomial.exists_eq-pow-rot_multiplicity-mul-and-not-dvd p hp0 𝟘) λ q (hpq, hq).
             ∣ (q, (simp (Polynomial.C_0, sub-zero {G = R [X]} _, Polynomial.X-dvd_iff) at hq,
               dec (
-                Submonoid.pow-mem (S ⁰) {x = s} hs (Polynomial.root_multiplicity 𝟘 p) ⬝₁
+                Submonoid.pow-mem (S ⁰) {x = s} hs (Polynomial.rot_multiplicity 𝟘 p) ⬝₁
                 ⬝ Polynomial.aeval· s q
                 ⬝ in_eq (
                     rw (simp (Polynomial.C_0, sub-zero {G = R [X]} _, Polynomial.X-pow-mul) at hpq,
@@ -1085,7 +1085,7 @@ pub mod IsAlgebraic where
 
     pub exists_nonzero_eq-adjoin-mul : {s : S} (hRs : IsAlgebraic R s) (hs : s ∈ S ⁰)
         → ∃ λ (t : S).
-          t ∈ Algebra.adjoin R ｛ s ｝ˢ × ∃ λ (r : R). r ≢ 𝟘 × s * t ≡ ⟦ Root.algebra_map R S ⟧ r
+          t ∈ Algebra.adjoin R ｛ s ｝ˢ × ∃ λ (r : R). r ≢ 𝟘 × s * t ≡ ⟦ Rot.algebra_map R S ⟧ r
     unfolding ◌∣ᵖ◌
     exists_nonzero_eq-adjoin-mul {s} hRs hs =
         obtain (exists_nonzero_coeff-and-aeval-eq-zero hRs hs) λ q (hq0, hq).
@@ -1102,7 +1102,7 @@ pub mod IsAlgebraic where
                     {y = 𝐗 * p} (dec hp))))) ∣₁)) ∣₁
 
     pub exists_nonzero_dvd : {s : S} (hRs : IsAlgebraic R s) (hs : s ∈ S ⁰)
-        → ∃ λ (r : R). r ≢ 𝟘 × s ∣ ⟦ Root.algebra_map R S ⟧ r
+        → ∃ λ (r : R). r ≢ 𝟘 × s ∣ ⟦ Rot.algebra_map R S ⟧ r
     exists_nonzero_dvd hRs hs =
         obtain (exists_nonzero_eq-adjoin-mul hRs hs)
           λ t ht. obtain ht.1 λ r hr. ∣ (r, (hr.0, Dvd.intro t hr.1)) ∣₁
@@ -1176,13 +1176,13 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
         rw (inv-div {α = L} _)
           (eq_comm.1 ((div-eq_iff aeval_ne).1 (sub-eq_iff_eq-add.1 (rw (mul_comm {G = L} _) k)))))
 
-  pub inv-eq_of_root_of_coeff-zero-ne-zero :
+  pub inv-eq_of_rot_of_coeff-zero-ne-zero :
       (aeval_eq : Polynomial.aeval· x p ≡ 𝟘) (coeff_zero_ne : ⟦ Polynomial.coeff p ⟧ 0 ≢ 𝟘)
       → x ⁻¹
         ≡ - (
             Polynomial.aeval· x (Polynomial.div_x p)
             / ⟦ algebra_map K L ⟧ (⟦ Polynomial.coeff p ⟧ 0))
-  inv-eq_of_root_of_coeff-zero-ne-zero aeval_eq coeff_zero_ne =
+  inv-eq_of_rot_of_coeff-zero-ne-zero aeval_eq coeff_zero_ne =
       let k =
         rw
           (map-add ⦃flF = AlgHom.fun_like {A = K [X]} ⦃algRB = algKL⦄⦄ (Polynomial.aeval x)
@@ -1200,11 +1200,11 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
 pub mod Subalgebra where
   mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄
       ⦃algKL : Algebra K L⦄ (A : Subalgebra K L) where
-    pub inv-mem_of_root_of_coeff-zero-ne-zero :
+    pub inv-mem_of_rot_of_coeff-zero-ne-zero :
         {x : ↥ A} {p : K [X]} (aeval_eq : Polynomial.aeval· x p ≡ 𝟘)
         (coeff_zero_ne : ⟦ Polynomial.coeff p ⟧ 0 ≢ 𝟘)
         → x.0 ⁻¹ ∈ A
-    inv-mem_of_root_of_coeff-zero-ne-zero {x} {p} aeval_eq coeff_zero_ne =
+    inv-mem_of_rot_of_coeff-zero-ne-zero {x} {p} aeval_eq coeff_zero_ne =
         let y = ⟦ Polynomial.aeval ⦃algRA = algebra A⦄ x ⟧ (Polynomial.div_x p) in
         let h : ⟦ Polynomial.aeval {R = K} x.0 ⟧ p ≡ 𝟘 =
           aeval-coe A x p ∙ ap (λ z. z.0) aeval_eq ∙ coe-zero A in
@@ -1218,18 +1218,18 @@ pub mod Subalgebra where
         let e : x.0 ⁻¹
             ≡ (- ⟦ Polynomial.coeff p ⟧ 0) ⁻¹
               • ⟦ Polynomial.aeval {R = K} x.0 ⟧ (Polynomial.div_x p) =
-          rw (inv-eq_of_root_of_coeff-zero-ne-zero h coeff_zero_ne, div-eq-inv-mul {α = L} _,
+          rw (inv-eq_of_rot_of_coeff-zero-ne-zero h coeff_zero_ne, div-eq-inv-mul {α = L} _,
             Algebra.smul_def {R = K} {A = L} _, k, neg-mul {α = L} _) in
         rw e (smul-mem A m _)
 
-    pub inv-mem_of_IsAlgebraic : {x : ↥ A} (hx : Root.IsAlgebraic K x.0) → x.0 ⁻¹ ∈ A
+    pub inv-mem_of_IsAlgebraic : {x : ↥ A} (hx : Rot.IsAlgebraic K x.0) → x.0 ⁻¹ ∈ A
     inv-mem_of_IsAlgebraic {x} hx =
-        obtain (Root.IsAlgebraic.unfold ⦃rR = _⦄ hx) λ p (ne_zero, aeval_eq).
+        obtain (Rot.IsAlgebraic.unfold ⦃rR = _⦄ hx) λ p (ne_zero, aeval_eq).
           -- the motive must carry a code, so it is stated as El of a code
           Polynomial.rec_on_horner
             {M = λ q. El (q ≢ᵖ 𝟘 →ᵖ Polynomial.aeval· x q ≡ᵖ 𝟘 →ᵖ x.0 ⁻¹ ∈ᵖ A)} p
             (in_all λ h. suppose_not λ _. out_false (h ⬝ in_refl))
-            (λ q a hq ha _. in_all₂ λ _ e. inv-mem_of_root_of_coeff-zero-ne-zero (out_eq e) (
+            (λ q a hq ha _. in_all₂ λ _ e. inv-mem_of_rot_of_coeff-zero-ne-zero (out_eq e) (
               rw (Polynomial.coeff-add q (𝐂 a) 0, out_eq hq, zero-add {M = K} _, Polynomial.coeff-C,
                   ite-eq_left in_refl)
                 (dec ha)))

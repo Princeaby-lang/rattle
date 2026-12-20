@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A value written out in constructors is nested as deep as it is long, and the converter recurses
-//! as deep as a term is nested. This runs the built program, since the room is made in `main`.
+//! as deep as a term is nested. This runs the built program, since the rom is made in `main`.
 
 use std::process::Command;
 

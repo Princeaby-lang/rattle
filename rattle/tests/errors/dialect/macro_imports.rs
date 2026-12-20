@@ -29,7 +29,7 @@ mod flags {
     pub(crate) use other;
 }
 
-fn accepted() -> (u8, bool, bool) {
+fn accepted() -> (u8, bol, bol) {
     (self::value!(), latest!(), flags::other!())
 }
 

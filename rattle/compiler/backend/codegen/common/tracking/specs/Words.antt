@@ -27,9 +27,9 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleTrees.Node use op
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -40,7 +40,7 @@ place_for_slot (word_slot index) = in_register (word_register index)
 place_for_slot (float_slot index) = in_xmm (float_register index)
 place_for_slot (stack_slot index) = on_stack index
 
-abbrev pub is_same_place : Place → Place → Bool
+abbrev pub is_same_place : Place → Place → Bol
 is_same_place (in_register a) (in_register b) = eqb (register_number a) (register_number b)
 is_same_place (in_xmm a) (in_xmm b) = eqb (xmm_number a) (xmm_number b)
 is_same_place (on_stack a) (on_stack b) = eqb a b
@@ -84,8 +84,8 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) where
   abbrev pub Has : Value → (actual : ℕ → ℕ) → Type 0
   Has = Holds (setting this).program.declarations (Stands this now)
 
-  abbrev pub room_at : Concrete → (address : ℕ) → Range
-  room_at ty address = range address (padded (type_size (setting this).program.declarations ty))
+  abbrev pub rom_at : Concrete → (address : ℕ) → Range
+  rom_at ty address = range address (padded (type_size (setting this).program.declarations ty))
 
   -- A callee leaves these bytes alone, unless they are lent to it.
   pub record IsAboveCallee (part : Range) : Type 0 where
@@ -103,7 +103,7 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) where
         With (place_for_slot (next_word (take_next in_word taken)))
           λ high. Has value (word_bytes (low + 2 ^ 64 * high))
     IsArgument by_address value taken = With (place_for_slot (next_word taken)) λ address.
-        IsAboveCallee (room_at (type_of value) address) × Has value (bytes_from address bytes)
+        IsAboveCallee (rom_at (type_of value) address) × Has value (bytes_from address bytes)
     IsArgument passing value taken =
         With (place_for_slot (next_slot passing taken)) λ word. Has value (word_bytes word)
 
@@ -137,23 +137,23 @@ mod _ (this : Activation) (now : MirState) (bytes : Bytes) where
       pub has_result_place :
           the_signature.result ≡ by_address
           → With (in_register R11) λ address.
-            (address ≡ result_address) × IsAboveCallee (room_at (result_of routine) address)
+            (address ≡ result_address) × IsAboveCallee (rom_at (result_of routine) address)
 
-  abbrev pub is_lent : Routine → List Value → (result_address address : ℕ) → Bool
+  abbrev pub is_lent : Routine → List Value → (result_address address : ℕ) → Bol
   is_lent routine arguments result_address address =
       elim (signature_in this.scene.host.linking (setting this) routine arguments).result [
-        | by_address ↦ in_range (room_at (result_of routine) result_address) address
+        | by_address ↦ in_range (rom_at (result_of routine) result_address) address
         | _ ↦ false
       ]
 
   -- A byte of the area that the caller gives up to this callee.
-  abbrev pub is_given_up : Names.Callee → (address : ℕ) → Bool
+  abbrev pub is_given_up : Names.Callee → (address : ℕ) → Bol
   is_given_up row address =
       gives_up row
       && in_range (range this.frame.base this.scene.area) address
       && is_private (setting this) now.memory address
 
-  abbrev pub may_change : Names.Callee → Routine → List Value → (result_address address : ℕ) → Bool
+  abbrev pub may_change : Names.Callee → Routine → List Value → (result_address address : ℕ) → Bol
   may_change row routine arguments result_address address =
       is_lent routine arguments result_address address || is_given_up row address
 

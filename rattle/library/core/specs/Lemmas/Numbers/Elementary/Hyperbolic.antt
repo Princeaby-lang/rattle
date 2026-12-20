@@ -238,16 +238,16 @@ pub exp-acosh : (x : ℝ) → 𝟙 ≤ x → exp (acosh x) ≡ x + sqrt (x * x -
 exp-acosh x h =
     exp-log _ (acosh_argument-pos x) ∙ ap (λ w. w + sqrt (x * x - 𝟙)) (max-eq_right ℝ 𝟙 x h)
 
-pub root_above : (x : ℝ) → sqrt (x * x + 𝟙) * sqrt (x * x + 𝟙) ≡ x * x + 𝟙
-root_above x = sqrt-mul-sqrt_of_nonneg _ (go x)
+pub rot_above : (x : ℝ) → sqrt (x * x + 𝟙) * sqrt (x * x + 𝟙) ≡ x * x + 𝟙
+rot_above x = sqrt-mul-sqrt_of_nonneg _ (go x)
   where
     go : (x : ℝ) → 𝟘 ≤ x * x + 𝟙
     go =
         over (algebra ℝ) 1 _
           λ ρ. simp (reify, fold-rat ρ) (lin (square (var 0)) unfold follows in tt)
 
-pub root_below : (x : ℝ) → 𝟙 ≤ x → sqrt (x * x - 𝟙) * sqrt (x * x - 𝟙) ≡ x * x - 𝟙
-root_below x h = sqrt-mul-sqrt_of_nonneg _ (go x h)
+pub rot_below : (x : ℝ) → 𝟙 ≤ x → sqrt (x * x - 𝟙) * sqrt (x * x - 𝟙) ≡ x * x - 𝟙
+rot_below x h = sqrt-mul-sqrt_of_nonneg _ (go x h)
   where
     go : (x : ℝ) → 𝟙 ≤ x → 𝟘 ≤ x * x - 𝟙
     go =
@@ -256,7 +256,7 @@ root_below x h = sqrt-mul-sqrt_of_nonneg _ (go x h)
 pub asinh-neg : (x : ℝ) → asinh (neg x) ≡ neg (asinh x)
 asinh-neg x = exp_injective _ _ (
     go _ _ _ x _ (exp-asinh (neg x) ∙ ap (λ w. neg x + sqrt w) (even x)) (exp-asinh x)
-      (exp-neg (asinh x)) (root_above x))
+      (exp-neg (asinh x)) (rot_above x))
   where
     even : (x : ℝ) → neg x * neg x + 𝟙 ≡ x * x + 𝟙
     even = over (algebra ℝ) 1 _ λ ρ. simp (reify, fold-rat ρ) (ring _ _ _ _ unfold alike in tt)
@@ -274,9 +274,9 @@ asinh-neg x = exp_injective _ _ (
                 & multiple (var 2) (of_≡ r))
               unfold follows in tt)
 
--- The root of x x + c, for a c of 1 or -1, is x to within 1 / x.
-pub root_large : (x s c : ℝ) → 𝟘 ≤ x → 𝟘 ≤ s → c ≤± 𝟙 → s * s ≡ x * x + c → (s - x) * x ≤± 𝟙
-root_large x s c p q h e = ≤_cases x s (≤±_stable _ _) (up x s c p q h e) (down x s c p q h e)
+-- The rot of x x + c, for a c of 1 or -1, is x to within 1 / x.
+pub rot_large : (x s c : ℝ) → 𝟘 ≤ x → 𝟘 ≤ s → c ≤± 𝟙 → s * s ≡ x * x + c → (s - x) * x ≤± 𝟙
+rot_large x s c p q h e = ≤_cases x s (≤±_stable _ _) (up x s c p q h e) (down x s c p q h e)
   where
     up : (x s c : ℝ) → 𝟘 ≤ x → 𝟘 ≤ s → c ≤± 𝟙 → s * s ≡ x * x + c → x ≤ s → (s - x) * x ≤± 𝟙
     up = over (algebra ℝ) 3 _ λ ρ.
@@ -290,12 +290,12 @@ root_large x s c p q h e = ≤_cases x s (≤±_stable _ _) (up x s c p q h e) (
           λ p q h e k.
             (lin (q ✕ k & of_≡ e & h.0) unfold follows in tt, lin (p ✕ k) unfold follows in tt)
 
-pub root_near_one : (x : ℝ)
+pub rot_near_one : (x : ℝ)
     → let s = sqrt (x * x + 𝟙) in
       (𝟙 ≤ s) × (s ≤ 𝟙 + ½ * (x * x)) × (𝟙 + ½ * (x * x) - rat (1 // 8) * (x * x * (x * x)) ≤ s)
-root_near_one x =
-    let one = ≤_stable _ _ (low x _ (sqrt_nonneg _) (root_above x)) in
-    let high = above x _ (root_above x) in (one, high, close x _ one high (root_above x))
+rot_near_one x =
+    let one = ≤_stable _ _ (low x _ (sqrt_nonneg _) (rot_above x)) in
+    let high = above x _ (rot_above x) in (one, high, close x _ one high (rot_above x))
   where
     low : (x s : ℝ) → 𝟘 ≤ s → s * s ≡ x * x + 𝟙 → ¬ ¬ (𝟙 ≤ s)
     low = over (algebra ℝ) 2 _ λ ρ.
@@ -321,7 +321,7 @@ asinh_tiny x e h k =
     let p = ≤±_nonneg _ _ h in
     let square_size = ≤±-mul _ _ _ _ h h in
     let cube = mul_nonneg _ _ (square_nonneg e) p in
-    let (_, high, low) = root_near_one x in
+    let (_, high, low) = rot_near_one x in
     ≤±_more _ _ _
       (log_moves (asinh x) x (rat (2 // 3) * (e * e * e))
         (near _ _ _ x e (exp-asinh x) (exp_second x e h (one e k)) high low

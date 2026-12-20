@@ -15,8 +15,8 @@
 --
 -- ## Main statements
 --
--- * `Cubic.discr-ne-zero_iff_roots-Nodup`: the cubic discriminant is not equal to zero if and only
---   if the cubic has no duplicate roots.
+-- * `Cubic.discr-ne-zero_iff_rots-Nodup`: the cubic discriminant is not equal to zero if and only
+--   if the cubic has no duplicate rots.
 --
 -- ## References
 --
@@ -25,7 +25,7 @@
 --
 -- ## Tags
 --
--- cubic, discriminant, polynomial, root
+-- cubic, discriminant, polynomial, rot
 
 from mathlib.Algebra.Arithmetic.NatCast use has_nat_cast as Nat-has_nat_cast, #◌
 from mathlib.Algebra.EuclideanDomain.Defs use EuclideanDomain-to_nontrivial
@@ -113,18 +113,18 @@ mod Polynomial where
       eval, eval-C, eval-X, eval-add, eval-mul, eval-pow, map, map-C, map-X, map-add, map-mul,
       map-pow
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use leading_coeff-map
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use card-roots, mem-roots, roots, roots-zero
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use card-rots, mem-rots, rots, rots-zero
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use coeff
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use
       Monicᵖ, degree, leading_coeff
-  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRootᵖ
+  unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRotᵖ
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial.Monic use of_Subsingleton
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use eq-prod-roots, iff_card-roots
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use eq-prod-rots, iff_card-rots
 
 -- The structure representing a cubic polynomial.
 pub record Cubic {ℓ} (R : Type ℓ) : Type ℓ where
@@ -635,89 +635,89 @@ pub mod Cubic where
             Polynomial.map-X φ)
           refl
 
-    -- ### Roots over an extension
+    -- ### Rots over an extension
 
-    -- The roots of a cubic polynomial.
-    unfoldable pub roots : ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ (P : Cubic R) → Multiset R
-    roots P = Polynomial.roots (to_poly P)
+    -- The rots of a cubic polynomial.
+    unfoldable pub rots : ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ (P : Cubic R) → Multiset R
+    rots P = Polynomial.rots (to_poly P)
 
-  pub map-roots {ℓ κ} :
+  pub map-rots {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄
       ⦃domS : IsDomain S⦄ {P : Cubic R} {φ : R →+* S}
-      → roots (map φ P) ≡ Polynomial.roots (Polynomial.map φ (to_poly P))
-  unfolding roots
-  map-roots = ap Polynomial.roots map-to_poly
+      → rots (map φ P) ≡ Polynomial.rots (Polynomial.map φ (to_poly P))
+  unfolding rots
+  map-rots = ap Polynomial.rots map-to_poly
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ where
-    pub mem-roots_iff : {P : Cubic R} (h0 : to_poly P ≢ 𝟘) (x : R)
-        → x ∈ roots P ↔ P.a * x ^ₙ 3 + P.b * x ^ₙ 2 + P.c * x + P.d ≡ 𝟘
-    unfolding roots to_poly Polynomial.IsRootᵖ
-    mem-roots_iff {P} h0 x =
+    pub mem-rots_iff : {P : Cubic R} (h0 : to_poly P ≢ 𝟘) (x : R)
+        → x ∈ rots P ↔ P.a * x ^ₙ 3 + P.b * x ^ₙ 2 + P.c * x + P.d ≡ 𝟘
+    unfolding rots to_poly Polynomial.IsRotᵖ
+    mem-rots_iff {P} h0 x =
         let e : Polynomial.eval x (to_poly P) ≡ P.a * x ^ₙ 3 + P.b * x ^ₙ 2 + P.c * x + P.d =
           simp (Polynomial.eval-add, Polynomial.eval-mul, Polynomial.eval-pow, Polynomial.eval-C,
               Polynomial.eval-X)
             refl in
-        Iff.trans (Polynomial.mem-roots h0) (λ h. sym e ∙ out_eq h, λ q. in_eq (e ∙ q))
+        Iff.trans (Polynomial.mem-rots h0) (λ h. sym e ∙ out_eq h, λ q. in_eq (e ∙ q))
 
-    pub card-roots-le : ⦃dR : DecidableEq R⦄ {P : Cubic R} → ♯ (Multiset.to_finset (roots P)) ≤ 3
-    unfolding roots to_poly Multiset.card Multiset.of_list Multiset.zero
-    card-roots-le {P} = le_trans (Multiset.to_finset-card-le _) (
-        by_em (to_poly P ≡ 𝟘) (λ hP. rw (hP, Polynomial.roots-zero) (omega nat_arith))
+    pub card-rots-le : ⦃dR : DecidableEq R⦄ {P : Cubic R} → ♯ (Multiset.to_finset (rots P)) ≤ 3
+    unfolding rots to_poly Multiset.card Multiset.of_list Multiset.zero
+    card-rots-le {P} = le_trans (Multiset.to_finset-card-le _) (
+        by_em (to_poly P ≡ 𝟘) (λ hP. rw (hP, Polynomial.rots-zero) (omega nat_arith))
           λ hP.
-            WithBot.coe-le-coe.0 (le_trans (Polynomial.card-roots hP) Polynomial.degree_cubic_le))
+            WithBot.coe-le-coe.0 (le_trans (Polynomial.card-rots hP) Polynomial.degree_cubic_le))
 
   mod _ {ℓ κ} {F : Type ℓ} ⦃cF : Coded F⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃fF : Field F⦄ ⦃fK : Field K⦄
       {P : Cubic F} {φ : F →+* K} where
     mod _ (ha : P.a ≢ 𝟘) where
-      -- ### Roots over a splitting field
+      -- ### Rots over a splitting field
 
-      pub Splits-iff_card-roots :
-          Polynomial.Splits (Polynomial.map φ (to_poly P)) ↔ Multiset.card (roots (map φ P)) ≡ 3
+      pub Splits-iff_card-rots :
+          Polynomial.Splits (Polynomial.map φ (to_poly P)) ↔ Multiset.card (rots (map φ P)) ≡ 3
       unfolding map
-      Splits-iff_card-roots =
+      Splits-iff_card-rots =
           let ha' : (map φ P).a ≢ 𝟘 = (map-ne-zero φ).1 ha in
           let nd : Polynomial.nat_degree (to_poly (map φ P)) ≡ 3 =
             (Polynomial.degree-eq_iff_nat_degree-eq (ne-zero_of_a-ne-zero ha')).0
               (degree_of_a-ne-zero ha') in
-          rw (map-roots, ← map-to_poly, ← nd) Polynomial.Splits.iff_card-roots
+          rw (map-rots, ← map-to_poly, ← nd) Polynomial.Splits.iff_card-rots
 
-      pub Splits-iff_roots-eq-three :
+      pub Splits-iff_rots-eq-three :
           Polynomial.Splits (Polynomial.map φ (to_poly P))
-          ↔ ∃₃ λ (x y z : K). roots (map φ P) ≡ insert x (insert y ｛ z ｝)
-      Splits-iff_roots-eq-three = Iff.trans Splits-iff_card-roots Multiset.card-eq-three
+          ↔ ∃₃ λ (x y z : K). rots (map φ P) ≡ insert x (insert y ｛ z ｝)
+      Splits-iff_rots-eq-three = Iff.trans Splits-iff_card-rots Multiset.card-eq-three
 
-    mod _ {x y z : K} (ha : P.a ≢ 𝟘) (h3 : roots (map φ P) ≡ insert x (insert y ｛ z ｝)) where
-      pub eq-prod-three-roots :
+    mod _ {x y z : K} (ha : P.a ≢ 𝟘) (h3 : rots (map φ P) ≡ insert x (insert y ｛ z ｝)) where
+      pub eq-prod-three-rots :
           to_poly (map φ P) ≡ 𝐂 (⟦ φ ⟧ P.a) * (𝐗 - 𝐂 x) * (𝐗 - 𝐂 y) * (𝐗 - 𝐂 z)
       unfolding Multiset.cons Multiset.map Multiset.zero
-      eq-prod-three-roots =
+      eq-prod-three-rots =
           rw (map-to_poly,
-              Polynomial.Splits.eq-prod-roots
-                ((Splits-iff_roots-eq-three ha).1 (witness₃ x y z h3)),
-              Polynomial.leading_coeff-map, leading_coeff_of_a-ne-zero ha, ← map-roots, h3,
+              Polynomial.Splits.eq-prod-rots
+                ((Splits-iff_rots-eq-three ha).1 (witness₃ x y z h3)),
+              Polynomial.leading_coeff-map, leading_coeff_of_a-ne-zero ha, ← map-rots, h3,
               Multiset.prod-cons (𝐗 - 𝐂 x) (◌::ₘ◌ ⦃cα = Polynomial.coded⦄ (𝐗 - 𝐂 y) ｛ 𝐗 - 𝐂 z ｝),
               Multiset.prod-cons, Multiset.prod-singleton)
             (sym (mul_assoc _ _ _ ∙ mul_assoc _ _ _))
 
-      pub eq-sum-three-roots : map φ P ≡ record {
+      pub eq-sum-three-rots : map φ P ≡ record {
         a = ⟦ φ ⟧ P.a;
         b = ⟦ φ ⟧ P.a * - (x + y + z);
         c = ⟦ φ ⟧ P.a * (x * y + x * z + y * z);
         d = ⟦ φ ⟧ P.a * - (x * y * z);
       }
-      eq-sum-three-roots = (to_poly_injective _ _).0 (eq-prod-three-roots ∙ C-mul-prod-X-sub-C-eq)
+      eq-sum-three-rots = (to_poly_injective _ _).0 (eq-prod-three-rots ∙ C-mul-prod-X-sub-C-eq)
 
-      pub b-eq-three-roots : ⟦ φ ⟧ P.b ≡ ⟦ φ ⟧ P.a * - (x + y + z)
+      pub b-eq-three-rots : ⟦ φ ⟧ P.b ≡ ⟦ φ ⟧ P.a * - (x + y + z)
       unfolding map
-      b-eq-three-roots = ap Cubic.b eq-sum-three-roots
+      b-eq-three-rots = ap Cubic.b eq-sum-three-rots
 
-      pub c-eq-three-roots : ⟦ φ ⟧ P.c ≡ ⟦ φ ⟧ P.a * (x * y + x * z + y * z)
+      pub c-eq-three-rots : ⟦ φ ⟧ P.c ≡ ⟦ φ ⟧ P.a * (x * y + x * z + y * z)
       unfolding map
-      c-eq-three-roots = ap Cubic.c eq-sum-three-roots
+      c-eq-three-rots = ap Cubic.c eq-sum-three-rots
 
-      pub d-eq-three-roots : ⟦ φ ⟧ P.d ≡ ⟦ φ ⟧ P.a * - (x * y * z)
+      pub d-eq-three-rots : ⟦ φ ⟧ P.d ≡ ⟦ φ ⟧ P.a * - (x * y * z)
       unfolding map
-      d-eq-three-roots = ap Cubic.d eq-sum-three-roots
+      d-eq-three-rots = ap Cubic.d eq-sum-three-rots
 
   -- ### Discriminant over a splitting field
 
@@ -732,24 +732,24 @@ pub mod Cubic where
 
   mod _ {ℓ κ} {F : Type ℓ} ⦃cF : Coded F⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃fF : Field F⦄
       ⦃fK : Field K⦄ where
-    pub discr-eq-prod-three-roots :
+    pub discr-eq-prod-three-rots :
         {P : Cubic F} {φ : F →+* K} {x y z : K} (ha : P.a ≢ 𝟘)
-        (h3 : roots (map φ P) ≡ insert x (insert y ｛ z ｝))
+        (h3 : rots (map φ P) ≡ insert x (insert y ｛ z ｝))
         → ⟦ φ ⟧ (discr P) ≡ (⟦ φ ⟧ P.a * ⟦ φ ⟧ P.a * (x - y) * (x - z) * (y - z)) ^ₙ 2
     unfolding discr
-    discr-eq-prod-three-roots {φ} ha h3 =
+    discr-eq-prod-three-rots {φ} ha h3 =
         simp (RingHom.map-add, map-sub {G = F} {H = K} {F = F →+* K} _, map-mul, map-pow,
             map-of_nat {R = F} {S = K} φ 4, map-of_nat {R = F} {S = K} φ 27,
             map-of_nat {R = F} {S = K} φ 18)
-          (rw (b-eq-three-roots ha h3, c-eq-three-roots ha h3, d-eq-three-roots ha h3)
+          (rw (b-eq-three-rots ha h3, c-eq-three-rots ha h3, d-eq-three-rots ha h3)
             (by_ring (reify terms) tt))
 
-    pub discr-ne-zero_iff_roots-ne :
+    pub discr-ne-zero_iff_rots-ne :
         {P : Cubic F} {φ : F →+* K} {x y z : K} (ha : P.a ≢ 𝟘)
-        (h3 : roots (map φ P) ≡ insert x (insert y ｛ z ｝))
+        (h3 : rots (map φ P) ≡ insert x (insert y ｛ z ｝))
         → discr P ≢ 𝟘 ↔ x ≢ y × (x ≢ z × y ≢ z)
-    discr-ne-zero_iff_roots-ne {P} {φ} ha h3 = Iff.trans (Iff.symm (map-ne-zero {M₀' = K} φ)) (
-        rw (discr-eq-prod-three-roots ha h3, pow-two {M = K})
+    discr-ne-zero_iff_rots-ne {P} {φ} ha h3 = Iff.trans (Iff.symm (map-ne-zero {M₀' = K} φ)) (
+        rw (discr-eq-prod-three-rots ha h3, pow-two {M = K})
           (λ h.
               let h1 = mul-ne-zero_iff.0 (mul-ne-zero_iff.0 h).0 in
               let h2 = mul-ne-zero_iff.0 h1.0 in
@@ -765,12 +765,12 @@ pub mod Cubic where
         mn : {a b : K} → a ≢ 𝟘 → b ≢ 𝟘 → a * b ≢ 𝟘
         mn p q = mul-ne-zero_iff.1 (p, q)
 
-    pub discr-ne-zero_iff_roots-Nodup :
+    pub discr-ne-zero_iff_rots-Nodup :
         {P : Cubic F} {φ : F →+* K} (ha : P.a ≢ 𝟘)
         (hP : Polynomial.Splits (Polynomial.map φ (to_poly P)))
-        → discr P ≢ 𝟘 ↔ Multiset.Nodup (roots (map φ P))
-    discr-ne-zero_iff_roots-Nodup ha hP = obtain ((Splits-iff_roots-eq-three ha).0 hP) λ x r.
-        obtain r λ y r2. obtain r2 λ z h3. Iff.trans (discr-ne-zero_iff_roots-ne ha h3) (
+        → discr P ≢ 𝟘 ↔ Multiset.Nodup (rots (map φ P))
+    discr-ne-zero_iff_rots-Nodup ha hP = obtain ((Splits-iff_rots-eq-three ha).0 hP) λ x r.
+        obtain r λ y r2. obtain r2 λ z h3. Iff.trans (discr-ne-zero_iff_rots-ne ha h3) (
           rw h3
             (λ (a, (b, c)).
                 Multiset.nodup-cons.1
@@ -784,13 +784,13 @@ pub mod Cubic where
                   (λ e. p.0 (Multiset.mem-cons.1 (or_inr (Multiset.mem-singleton.1 e))),
                   λ e. q.0 (Multiset.mem-singleton.1 e)))))
 
-    pub card-roots_of_discr-ne-zero :
+    pub card-rots_of_discr-ne-zero :
         ⦃dK : DecidableEq K⦄ {P : Cubic F} {φ : F →+* K} (ha : P.a ≢ 𝟘)
         (h3 : Polynomial.Splits (Polynomial.map φ (to_poly P))) (hd : discr P ≢ 𝟘)
-        → ♯ (Multiset.to_finset (roots (map φ P))) ≡ 3
-    card-roots_of_discr-ne-zero ha h3 hd =
-        rw (Multiset.to_finset-card_of_Nodup ((discr-ne-zero_iff_roots-Nodup ha h3).0 hd))
-          ((Splits-iff_card-roots ha).0 h3)
+        → ♯ (Multiset.to_finset (rots (map φ P))) ≡ 3
+    card-rots_of_discr-ne-zero ha h3 hd =
+        rw (Multiset.to_finset-card_of_Nodup ((discr-ne-zero_iff_rots-Nodup ha h3).0 hd))
+          ((Splits-iff_card-rots ha).0 h3)
 
 -- ── rulesets
 pub ruleset simps = (Cubic.leading_coeff_of_c-eq-zero, Cubic.coeff-eq-a, Cubic.coeff-eq-b,

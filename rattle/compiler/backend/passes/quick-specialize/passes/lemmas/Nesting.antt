@@ -21,9 +21,9 @@ from RattleSpecializer.Meaning use
     aborts, acts, allocates, at, calls, computes, copies, encloses, ends, exits, faults, frame_of,
     goes_on, last_arm, leaves, next_arm, repeats, returns, sets, skips, steps, stores, switches,
     tests, to_element, to_field, to_further
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or-eq_default, length
-from std.Bool use Bool, false, false≢true, true, true≢false
+from std.Bol use Bol, false, false≢true, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -33,7 +33,7 @@ pub final_closes : (kind : Op) → is_final kind ≡ true → (closes kind ≡ t
 final_closes Op.case never = absurd (false≢true never)
 final_closes Op.end_storage _ = (refl, λ p. cc only p)
 final_closes Op.end_block _ = (refl, λ p. cc only p)
-final_closes Op.end_loop _ = (refl, λ p. cc only p)
+final_closes Op.end_lop _ = (refl, λ p. cc only p)
 final_closes Op.end_switch _ = (refl, λ p. cc only p)
 final_closes _ never = absurd (false≢true never)
 
@@ -41,7 +41,7 @@ pub no_open : (kind : Op) → is_final kind ≡ true → ¬ (opens kind ≡ true
 no_open Op.storage never _ = false≢true never
 no_open Op.switch never _ = false≢true never
 no_open Op.block never _ = false≢true never
-no_open Op.loop never _ = false≢true never
+no_open Op.lop never _ = false≢true never
 no_open _ _ never = false≢true never
 
 mod _ (it : Frame) where
@@ -350,7 +350,7 @@ mod _ (it : Frame) where
         wrapped here end Op.end_block closed refl is (refl, refl) (body_in_order body)
           (pushed around here after (ap is_target is)) (owned (body_nests body))
     statement_nests (repeats {around} {head} {here} {end} is _ body closed) =
-        wrapped here end Op.end_loop closed refl is (refl, refl) (body_in_order body)
+        wrapped here end Op.end_lop closed refl is (refl, refl) (body_in_order body)
           (pushed around here head (ap is_target is)) (owned (body_nests body))
     statement_nests (tests {here} {middle} {end} kind _ cases first second closed) =
         let one = body_in_order first in
@@ -392,7 +392,7 @@ mod _ (it : Frame) where
   ]
 
   mod _ (count : ℕ) (first : (here : ℕ) → here < count → op here ≡ Op.parameter) where
-    in_body : (here : ℕ) (test : Op → Bool)
+    in_body : (here : ℕ) (test : Op → Bol)
         → (test Op.parameter ≡ false) × (test Op.nothing ≡ false)
         → test (op here) ≡ true
         → count ≤ here × here < length it.listing
@@ -405,7 +405,7 @@ mod _ (it : Frame) where
               let past = get_or-eq_default it.listing blank (grind_qf only p) in
               absurd (true≢false (sym is ∙ ap (λ (i : Instruction). test i.op) past ∙ plain.1)))
 
-    abbrev is_exit : Op → Bool
+    abbrev is_exit : Op → Bol
     is_exit Op.exit = true
     is_exit _ = false
 

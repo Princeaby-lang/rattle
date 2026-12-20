@@ -109,14 +109,14 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Basic.Polynomial use C
   pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use Monic, degree, nat_degree
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use nat_degree-X-pow-sub-C
-  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use def as IsRoot-def
+  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use def as IsRot-def
 
   pub mod Irreducible where
     pub from mathlib.Algebra.Polynomial.SpecificDegree.Polynomial.Irreducible use
-        iff_roots-eq-zero_of_degree-le-three
+        iff_rots-eq-zero_of_degree-le-three
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Roots.Polynomial.IsRoot use of_mem-roots
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Rots.Polynomial.IsRot use of_mem-rots
 
 mod SetLike where
   pub from mathlib.Basic.SetLike.Basic.SetLike use mem-coe
@@ -189,12 +189,12 @@ pub irreducible_mod_three : Irreducible {M = ZMod 3 [X]} (𝐗 ^ₙ 2 + 𝟙)
 irreducible_mod_three =
     let two : Polynomial.nat_degree {R = ZMod 3} (𝐗 ^ₙ 2 + 𝟙) ≡ 2 =
       has_nat_degree (search degree_rules) refl (by_decide unfold computes in refl) in
-    let no_root : (x : ZMod 3) → x ^ₙ 2 + 𝟙 ≢ 𝟘 = by_decide unfold computes in refl in
-    (Polynomial.Irreducible.iff_roots-eq-zero_of_degree-le-three (omega (nat_arith, two))
+    let no_rot : (x : ZMod 3) → x ^ₙ 2 + 𝟙 ≢ 𝟘 = by_decide unfold computes in refl in
+    (Polynomial.Irreducible.iff_rots-eq-zero_of_degree-le-three (omega (nat_arith, two))
         (omega (nat_arith, two))).1
       (Multiset.eq-zero_of_forall_not_mem λ x hx.
-        no_root x
-          (simp Eval.simps at (Polynomial.IsRoot-def.0 (Polynomial.IsRoot.of_mem-roots hx))))
+        no_rot x
+          (simp Eval.simps at (Polynomial.IsRot-def.0 (Polynomial.IsRot.of_mem-rots hx))))
 
 mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fL : Field L⦄
     ⦃aKL : Algebra K L⦄ where
@@ -205,15 +205,15 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {L : Type κ
   pub degree_dvd : (F : IntermediateField K L) → finrank K (↥ F) ∣ finrank K L
   degree_dvd F = Dvd.intro _ (Module.finrank-mul-finrank K (↥ F) L)
 
-  pub cube_root : (c : K) (x : L)
+  pub cube_rot : (c : K) (x : L)
       → ((b : K) → b ^ₙ 3 ≢ c)
       → x ^ₙ 3 ≡ ⟦ algebra_map K L ⟧ c
       → finrank K (↥ (IntermediateField.adjoin K ｛ x ｝ˢ)) ≡ 3
-  cube_root c x h e =
-      let root : Polynomial.aeval· x (𝐗 ^ₙ 3 - 𝐂 c) ≡ 𝟘 =
+  cube_rot c x h e =
+      let rot : Polynomial.aeval· x (𝐗 ^ₙ 3 - 𝐂 c) ≡ 𝟘 =
         rw (map-sub, map-pow, Polynomial.aeval-X, Polynomial.aeval-C, e, sub_self) in
       let least =
-        minpoly-eq_of_Irreducible_of_Monic (X-pow-sub-C-Irreducible_of_Prime Nat.Prime-three h) root
+        minpoly-eq_of_Irreducible_of_Monic (X-pow-sub-C-Irreducible_of_Prime Nat.Prime-three h) rot
           (monic_by (search degree_rules) refl) in
       let integral : IsIntegral K x =
         IsIntegral.of_pow {n = 3} (omega nat_arith) (rw e is_integral-algebra_map) in

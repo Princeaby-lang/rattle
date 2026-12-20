@@ -4,12 +4,12 @@
 -- A law relates a trait to its supertrait. A default method and a `final fn` are each proved once,
 -- from the other methods' contracts.
 --
---     trait Read { ghost reads; fn can_read() -> bool ensures { result ≡ reads }; }
+--     trait Read { ghost reads; fn can_read() -> bol ensures { result ≡ reads }; }
 --
 --     trait Write: Read {
 --         ghost writes;
 --         ghost law: { writes → reads };
---         fn can_write() -> bool ensures { result ≡ writes };
+--         fn can_write() -> bol ensures { result ≡ writes };
 --
 --         fn mode() -> u8 ensures { result ≡ cond writes 2 0 } {
 --             if !Self::can_write() { 0 } else if Self::can_read() { 2 } else { unreachable }
@@ -18,8 +18,8 @@
 --         final fn describe() -> u8 ensures { result ≡ cond writes 2 0 } { Self::mode() }
 --     }
 --
---     impl Write for File { fn can_write() -> bool { true } }
---     impl Write for Sealed { fn can_write() -> bool { false }  fn mode() -> u8 { 0 } }
+--     impl Write for File { fn can_write() -> bol { true } }
+--     impl Write for Sealed { fn can_write() -> bol { false }  fn mode() -> u8 { 0 } }
 --     fn main() -> u8 { Sealed::describe(); File::describe() }
 
 mod Supertraits {𝓁} where
@@ -28,12 +28,12 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Bounds {𝓁} use has_method, impl_method, satisfying, the_method
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, known_from, no_exports
 from RattleContracts.Forms.Facts use by_fact
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_method, leaving
 from RattleContracts.Theorem {𝓁} use apart, apart_where, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, has_depth, passes, plain_main, plain_proof
+    HasARun, has_depth, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Small {𝓁} use HasNumber, by_a_fault, gives_only
 from RattleContractsTests.Support.Targets use Chip, HasDepth, ValidTarget, as_target
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
@@ -48,10 +48,10 @@ from RattleMachineTests.Build use fn, generic_fn, over
 from RattleOwnership.Formula {𝓁} use Bound, Row, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Model use number
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Values use bool_type, int_type
+from RattleOwnership.Values use bol_type, int_type
 from RattleSep.Statements.Known use known_parts, nothing_known, to_depth
 from RattleSep.Statements.Steps {𝓁} use branching, returning, rewriting
 from RattleSpecs.Bounds {𝓁} use provided
@@ -59,13 +59,13 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -73,10 +73,10 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev giving : Concrete → (Value → Type 0) → Contract
 giving result Holds = simple [] result (Unit {0}) (λ _. []) [] (λ _. ftrue) λ _ v. ftruth (Holds v)
 
-abbrev answering : Bool → Contract
-answering b = giving bool_type λ v. v ≡ Value.bool b
+abbrev answering : Bol → Contract
+answering b = giving bol_type λ v. v ≡ Value.bol b
 
-abbrev mode_contract : (writes : Bool) → Contract
+abbrev mode_contract : (writes : Bol) → Contract
 mode_contract writes = giving (int_type u8) (HasNumber (cond writes 2 0))
 
 abbrev constantly : Ty → ℕ → Function
@@ -86,26 +86,26 @@ constantly ty n = fn [] ty [] (return (constant ty n) ⨟ skip)
 
 mod _ ⦃D : Declarations⦄ where
   -- A default method assumes all of its trait but itself.
-  abbrev without_mode : (w parent : Concrete) (reads writes : Bool) → List Bound
+  abbrev without_mode : (w parent : Concrete) (reads writes : Bol) → List Bound
   without_mode w parent reads writes = [ fact_bound (HasPart w 1 parent),
       has_method parent 40 0 (answering reads), fact_bound (writes ≡ true → reads ≡ true),
       has_method w 41 0 (answering writes) ]
 
-  abbrev has_mode : (w : Concrete) (writes : Bool) → List Bound
+  abbrev has_mode : (w : Concrete) (writes : Bol) → List Bound
   has_mode w writes = [ has_method w 41 1 (mode_contract writes) ]
 
   pub data WriteDeclares : Callee → Row → Type (𝓁 + 1) where
-    default_declared : (w parent : Concrete) (reads writes : Bool)
+    default_declared : (w parent : Concrete) (reads writes : Bol)
         → WriteDeclares
             (callee 400 [ w ])
             (provided (without_mode w parent reads writes) (row_of (mode_contract writes)))
-    describe_declared : (w : Concrete) (writes : Bool)
+    describe_declared : (w : Concrete) (writes : Bol)
         → WriteDeclares
             (callee 401 [ w ])
             (provided (has_mode w writes) (row_of (mode_contract writes)))
 
 abbrev default_code : Function
-default_code = generic_fn (over 1 [ part_term 0 1 ]) [] (Ty.int u8) [ Ty.bool ] λ can.
+default_code = generic_fn (over 1 [ part_term 0 1 ]) [] (Ty.int u8) [ Ty.bol ] λ can.
     call can (method (known 0) 41 0 []) []
     ⨟ Statement.cond (copy can) skip (return (constant (Ty.int u8) 0) ⨟ skip)
     ⨟ call can (method (known 1) 40 0 []) []
@@ -172,12 +172,12 @@ app file_can_read =
       })
       [
         (0, main_code),
-        (402, constantly Ty.bool 1),
-        (403, constantly Ty.bool 0),
+        (402, constantly Ty.bol 1),
+        (403, constantly Ty.bol 0),
         (404, constantly (Ty.int u8) 0),
       ]
 
--- ---- Proofs
+-- ---- Profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   library_proved : Proved library
@@ -223,10 +223,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   app_proved :
       Sees library.exports → Sees (app 402).exports → HasDepth 1 S.declarations → Proved (app 402)
   app_proved _ _ _ _ _ yes_declared =
-      implementing (constantly Ty.bool 1) [] (answering true) nothing_known refl refl
+      implementing (constantly Ty.bol 1) [] (answering true) nothing_known refl refl
         λ _ τ t _ _. do returning refl; leaving [] refl (give refl)
   app_proved _ _ _ _ _ no_declared =
-      implementing (constantly Ty.bool 0) [] (answering false) nothing_known refl refl
+      implementing (constantly Ty.bol 0) [] (answering false) nothing_known refl refl
         λ _ τ t _ _. do returning refl; leaving [] refl (give refl)
   app_proved _ _ _ _ _ override_declared =
       implementing (constantly (Ty.int u8) 0) [] (mode_contract false) nothing_known refl refl
@@ -262,11 +262,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 abbrev linked : ValidTarget → Executable
 linked target = gives_only target [ library, app 402 ] 2
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (linked target)
-    → ExecutableProof (linked target)
-proof target inside =
-    plain_proof inside refl
+    → ExecutableProf (linked target)
+prof target inside =
+    plain_prof inside refl
       (apart (inside.sees.0 & no_more) λ R S runtime below. library_proved ⦃R = R⦄ ⦃S = S⦄,
         (apart_where (HasDepth 1) (has_depth inside 1 refl)
           (inside.sees.0 & inside.sees.1.0 & no_more)
@@ -276,7 +276,7 @@ proof target inside =
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub uses_the_law : (target : ValidTarget) → IsAdequate (linked target)
-uses_the_law target = passes (linked target) (record { checks = refl; proof = proof target })
+uses_the_law target = passes (linked target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. linked (as_target chip)
 it_runs = refl

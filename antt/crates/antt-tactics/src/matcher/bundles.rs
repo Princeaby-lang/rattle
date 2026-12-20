@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Variables under frames that are settled elsewhere: by another part of the place, by a type, or by a look-up.
+//! Variables under frames that are settled elsewhere: by another part of the place, by a type, or by a lok-up.
 
 use super::fit::{At, Fit, Mark};
 use super::types::Writing;
@@ -17,13 +17,13 @@ const CHOICES: u32 = 64;
 /// So many values in sight cost one unit, so that a bound ends the walk.
 const TO_A_UNIT: usize = 1024;
 
-/// What may be looked up.
+/// What may be loked up.
 #[derive(Clone, Copy, Default)]
-pub(super) struct Look<'r> {
+pub(super) struct Lok<'r> {
     pub in_brackets: &'r [Key],
     /// in a round of `simp`
-    pub in_a_round: bool,
-    /// The term for whose sake it is looked up, also while types are matched; with its type, if that was given.
+    pub in_a_round: bol,
+    /// The term for whose sake it is loked up, also while types are matched; with its type, if that was given.
     pub place: (Val, Option<Val>),
 }
 
@@ -31,13 +31,13 @@ pub(super) struct Look<'r> {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Misses {
     /// At a projected one. This is forgotten where the miss lies inside a call that did not fit, or inside a record value.
-    pub projected: bool,
+    pub projected: bol,
     /// at one whose note is a record value, or at an applied one whose note may be put in
-    pub lasting: bool,
+    pub lasting: bol,
 }
 
 impl Misses {
-    pub fn asks_for_bundles(self) -> bool {
+    pub fn asks_for_bundles(self) -> bol {
         self.projected || self.lasting
     }
 
@@ -53,11 +53,11 @@ impl Misses {
 struct Search<'r> {
     cx: Cx,
     place: Val,
-    look: Look<'r>,
+    lok: Lok<'r>,
     /// how many choices may still be tried
     left: u32,
-    /// once it has been asked: the place gets no look-up
-    barred: Option<bool>,
+    /// once it has been asked: the place gets no lok-up
+    barred: Option<bol>,
 }
 
 /// The variables under frames that were taken for anything, with their places; and the types in sight there, once they are asked for.
@@ -68,11 +68,11 @@ type Missed<'b> = (Val, Mark, &'b Binds);
 
 impl Fit<'_> {
     /// A whole match.
-    pub fn whole(&mut self, tc: &mut Tc, cx: Cx, (p, place): (Val, Val), look: Look) -> bool {
+    pub fn whole(&mut self, tc: &mut Tc, cx: Cx, (p, place): (Val, Val), lok: Lok) -> bol {
         let mut search = Search {
             cx,
             place,
-            look,
+            lok,
             left: CHOICES - 1,
             barred: None,
         };
@@ -83,7 +83,7 @@ impl Fit<'_> {
     }
 
     /// η loses no fit: if the reading fails after η has shown something, the answer is that without η.
-    fn fit_or_without_eta(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val)) -> bool {
+    fn fit_or_without_eta(&mut self, tc: &mut Tc, cx: Cx, both: (Val, Val)) -> bol {
         let (mark, shown) = (self.mark(), std::mem::take(&mut self.b.shown_by_eta));
         let mut yes = self.fit(tc, cx, both, At::Unknown);
         if !yes && std::mem::take(&mut self.b.shown_by_eta) {
@@ -149,7 +149,7 @@ impl Fit<'_> {
     }
 
     /// Each note's type is held against its variable's.
-    fn types_of_notes(&mut self, tc: &mut Tc, cx: Cx) -> bool {
+    fn types_of_notes(&mut self, tc: &mut Tc, cx: Cx) -> bol {
         let lenient = replace(&mut self.b.in_a_type, true);
         let (mut k, mut yes) = (0, true);
         while let Some(&note) = self.b.terms.get(k).filter(|_| yes) {
@@ -161,7 +161,7 @@ impl Fit<'_> {
         yes
     }
 
-    /// If the notes or look-ups settle a bundle, the pattern is read again over the variables that are left, with the notes that were
+    /// If the notes or lok-ups settle a bundle, the pattern is read again over the variables that are left, with the notes that were
     /// put in behind the earlier ones. Else what is in sight may tell more.
     fn put_in(
         &mut self,
@@ -171,12 +171,12 @@ impl Fit<'_> {
         wild: &Wild,
     ) -> Option<Val> {
         tc.m.meter.probe();
-        let (all, in_brackets) = (self.vars.terms, s.look.in_brackets);
+        let (all, in_brackets) = (self.vars.terms, s.lok.in_brackets);
         let framed = Vec::from_iter(all.iter().map(|it| wild.0.iter().any(|w| w.0 == it.key)));
         let open = |fit: &Self, it: &Var| fit.b.of(it.key).is_none();
         let sought = |fit: &Self, it: &Var| open(fit, it) && in_brackets.contains(&it.key);
         let last = (all.iter().zip(&framed)).rposition(|(it, &framed)| framed && sought(self, it));
-        let shown = |(it, &framed): (&Var, &bool)| framed && self.settles(tc, self.b.of(it.key));
+        let shown = |(it, &framed): (&Var, &bol)| framed && self.settles(tc, self.b.of(it.key));
         (last.is_some() || all.iter().zip(&framed).any(shown)).then_some(())?;
         let levels = self.b.levels.clone();
         let mut writing = tc.writing(s.cx, all, &levels);
@@ -200,22 +200,22 @@ impl Fit<'_> {
     }
 
     /// Whether the pattern may fit once this stands for a variable under frames.
-    fn settles(&self, tc: &mut Tc, value: Option<Val>) -> bool {
+    fn settles(&self, tc: &mut Tc, value: Option<Val>) -> bol {
         value.is_some_and(|it| self.b.applied.0 || is_a_record(tc, it))
     }
 
     /// Goes along the telescope, and writes each variable's type with the values so far. Up to the last variable under frames that may be
-    /// settled, a note is put in if it has its type, and so is what a look-up finds. One whose type names an open variable, or that
+    /// settled, a note is put in if it has its type, and so is what a lok-up finds. One whose type names an open variable, or that
     /// fails while a level is open, is left out. Gives the values, and the variables that have none at their types; nothing, if a
     /// note has another type or no bundle is settled.
     fn along(
         &mut self,
         tc: &mut Tc,
         s: &mut Search,
-        framed: &[bool],
+        framed: &[bol],
         writing: &mut Writing,
     ) -> Option<(Vec<(Key, Val)>, Vec<Var>)> {
-        let (all, in_brackets) = (self.vars.terms, s.look.in_brackets);
+        let (all, in_brackets) = (self.vars.terms, s.lok.in_brackets);
         let may_serve = |it: &Var| self.b.of(it.key).is_some() || in_brackets.contains(&it.key);
         let reach = (all.iter().zip(framed)).rposition(|(it, &framed)| framed && may_serve(it))?;
         let levels_are_known = self.b.has_each_of(self.vars.levels);
@@ -234,7 +234,7 @@ impl Fit<'_> {
                 _ if waits => None,
                 Some(it) if tc.is_of(s.cx, it, ty) => note,
                 Some(_) if levels_are_known => return None,
-                None if sought && levels_are_known => self.look_up(tc, s, ty),
+                None if sought && levels_are_known => self.lok_up(tc, s, ty),
                 _ => None,
             };
             serves = serves || framed[k] && (sought && value.is_some() || self.settles(tc, value));
@@ -253,17 +253,17 @@ impl Fit<'_> {
         serves.then_some((typed, left))
     }
 
-    /// What a look-up finds, if it is a record value or other roads are open. One that is barred counts as made.
-    fn look_up(&mut self, tc: &mut Tc, s: &mut Search, ty: Val) -> Option<Val> {
-        if *(s.barred).get_or_insert_with(|| gets_no_look_up(tc, s.cx, s.look)) {
-            tc.look_ups += 1;
+    /// What a lok-up finds, if it is a record value or other roads are open. One that is barred counts as made.
+    fn lok_up(&mut self, tc: &mut Tc, s: &mut Search, ty: Val) -> Option<Val> {
+        if *(s.barred).get_or_insert_with(|| gets_no_lok_up(tc, s.cx, s.lok)) {
+            tc.lok_ups += 1;
             return None;
         }
-        let found = tc.look_up(s.cx, ty)?;
+        let found = tc.lok_up(s.cx, ty)?;
         (is_a_record(tc, found) || tc.matcher.other_roads.asked()).then_some(found)
     }
 
-    /// A look-up may wait for an earlier variable, which the type of a later one may tell, held against the types in sight.
+    /// A lok-up may wait for an earlier variable, which the type of a later one may tell, held against the types in sight.
     /// The first that tells something is taken. Neither kind stands in `⦃ ⦄`.
     fn told_in_sight(
         &mut self,
@@ -309,7 +309,7 @@ impl Fit<'_> {
     }
 }
 
-fn is_a_record(tc: &mut Tc, v: Val) -> bool {
+fn is_a_record(tc: &mut Tc, v: Val) -> bol {
     tc.m.force(v).tag() == Tag::Rec
 }
 
@@ -339,14 +339,14 @@ fn in_sight(tc: &mut Tc, cx: Cx, places: &[(Key, Val)]) -> Vec<Val> {
 }
 
 /// η makes all elements of the place's type equal; or, in a round of `simp`, the place is a call that has not come to its explicit arguments.
-fn gets_no_look_up(tc: &mut Tc, cx: Cx, look: Look) -> bool {
-    let (t, ty) = (tc.m.open(look.place.0), look.place.1);
-    look.in_a_round && lacks_an_instance(tc, t)
+fn gets_no_lok_up(tc: &mut Tc, cx: Cx, lok: Lok) -> bol {
+    let (t, ty) = (tc.m.open(lok.place.0), lok.place.1);
+    lok.in_a_round && lacks_an_instance(tc, t)
         || (ty.or_else(|| tc.own_type(t))).is_some_and(|ty| tc.has_one_element(cx, ty))
 }
 
 /// A call that has been given implicit arguments only, and still lacks one in `⦃ ⦄`.
-fn lacks_an_instance(tc: &mut Tc, t: Val) -> bool {
+fn lacks_an_instance(tc: &mut Tc, t: Val) -> bol {
     let Some(s) = tc.spine(t) else {
         return false;
     };

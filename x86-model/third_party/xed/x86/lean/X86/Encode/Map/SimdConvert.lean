@@ -216,15 +216,15 @@ def loadSingles (x : List Operands) : Format16 → Elements → List Form
   | .bfloat16, .odd => vector .pF2 0x0F38B0 [vex [.avxNeConvert] .w0] x  -- VCVTNEOBF162PS
   | .bfloat16, .broadcast => vector .pF3 0x0F38B1 [vex [.avxNeConvert] .w0] x  -- VBCSTNEBF162PS
 
-def fp8Code : Format8 → TooLarge → Nat
+def fp8Code : Format8 → ToLarge → Nat
   | .bf8, .notFinite => 0x0F3874  -- VCVTPH2BF8 VCVT2PH2BF8 VCVTBIASPH2BF8
   | .bf8, .largest => 0x0574  -- VCVTPH2BF8S VCVT2PH2BF8S VCVTBIASPH2BF8S
   | .hf8, .notFinite => 0x0518  -- VCVTPH2HF8 VCVT2PH2HF8 VCVTBIASPH2HF8
   | .hf8, .largest => 0x051B  -- VCVTPH2HF8S VCVT2PH2HF8S VCVTBIASPH2HF8S
 
-def toFp8 (p : MandatoryPrefix) (format : Format8) (tooLarge : TooLarge) :
+def toFp8 (p : MandatoryPrefix) (format : Format8) (toLarge : ToLarge) :
     List Operands → List Form :=
-  vector p (fp8Code format tooLarge) [evexWhen .avx10Aux .w0 (.full 2)]
+  vector p (fp8Code format toLarge) [evexWhen .avx10Aux .w0 (.full 2)]
 
 def toHalves (x : List Operands) : List Form :=
   vector .p66 0x0F3A1D [vex [.f16c] .w0, evex [] .w0 .halfMem] x
@@ -265,9 +265,9 @@ def simdConvertForms : SimdConvert → List Form
     vector .pF2 0x0F3872 [evex [.avx512bf16] .w0 (.full 4)] [packed vecSource x]
   | .vcvt2ps2phx x =>
     vector .p66 0x0F3867 [evexWhen .avx10Aux .w0 (.full 4)] [packed (floatSource er) x]
-  | .halfToFp8 format tooLarge x => toFp8 .pF3 format tooLarge [unary vecSource x]
-  | .halfPairToFp8 format tooLarge x => toFp8 .pF2 format tooLarge [packed vecSource x]
-  | .biasedToFp8 format tooLarge x => toFp8 .np format tooLarge [packed vecSource x]
+  | .halfToFp8 format toLarge x => toFp8 .pF3 format toLarge [unary vecSource x]
+  | .halfPairToFp8 format toLarge x => toFp8 .pF2 format toLarge [packed vecSource x]
+  | .biasedToFp8 format toLarge x => toFp8 .np format toLarge [packed vecSource x]
   | .vcvthf82ph x => vector .pF2 0x051E [evexWhen .avx10Aux .w0 .halfMem] [unary vecMem x]
   | .loadSingles format elements l dst src =>
     loadSingles [vexLength l, vecReg dst, mem src] format elements

@@ -1,16 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The findings that `session.rs` itself makes, each on a real text: what a Rust caller gets, field by field. (These rows hold the words too: only a test that spells a finding's sentence keeps
+//! The findings that `session.rs` itself makes, each on a real text: what a Rust caller gets, field by field. (These rows hold the words to: only a test that spells a finding's sentence keeps
 //! its wording from changing unnoticed. Nothing but these rows reads a field that no word prints. Those that no text is known to reach have their words pinned in `matter/tests.rs`.)
 
 use crate::message::Since;
 use crate::session::{CheckOptions, Checked, check_file_with};
 use serde_json::Value;
 
-/// The numbers and the truth values, each with a proof that it is a set; a second proof of that for the numbers, of which antt knows nothing; and a function that passes a proof on and
+/// The numbers and the truth values, each with a prof that it is a set; a second prof of that for the numbers, of which antt knows nothing; and a function that passes a prof on and
 /// takes a type that nothing determines.
-const BASE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev nset : Prim.IsSet ℕ\nnset = hlevel\n\ndata Bool : Type 0 where\n  true false : Bool\n\nabbrev bset : Prim.IsSet Bool\nbset = hlevel\n\naxiom other : Prim.IsSet ℕ\n\nabbrev by : (A : Type 0) → Prim.IsSet ℕ → Prim.IsSet ℕ\nby A h = h\n\n";
+const BASE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev nset : Prim.IsSet ℕ\nnset = hlevel\n\ndata Bol : Type 0 where\n  true false : Bol\n\nabbrev bset : Prim.IsSet Bol\nbset = hlevel\n\naxiom other : Prim.IsSet ℕ\n\nabbrev by : (A : Type 0) → Prim.IsSet ℕ → Prim.IsSet ℕ\nby A h = h\n\n";
 
 fn check(src: String, max_steps: Option<u64>) -> Checked {
     antt_terms::with_large_stack(move |stack| {
@@ -58,7 +58,7 @@ fn short(e: &crate::elab::error::ElabError, src: &str) -> Value {
     walk(o["matter"].take())
 }
 
-/// An error's `matter` as the report writes it ([`crate::report::matter_json`]), whole but for its places, each of which is `null`: for the tests of other files too.
+/// An error's `matter` as the report writes it ([`crate::report::matter_json`]), whole but for its places, each of which is `null`: for the tests of other files to.
 pub(super) fn matter_of(e: &crate::elab::error::ElabError) -> String {
     let mut o = serde_json::json!({});
     crate::report::matter_json(&mut o, &e.message, &|_| serde_json::Value::Null);
@@ -70,11 +70,11 @@ pub(super) fn matter_of(e: &crate::elab::error::ElabError) -> String {
 /// ([`short`]). In the order of the codes.
 const ROWS: &[(&str, &str, &str, &str, &str)] = &[
     (
-        "ruleset Good = (nset, bset)\n\nruleset BackSet = (← Good)\n",
+        "ruleset God = (nset, bset)\n\nruleset BackSet = (← God)\n",
         "BackSet",
-        "Good",
-        "`←` marks one equation, and `Good` is a set; mark its members where it is declared",
-        r#"{"code":"back-on-a-set-in-a-ruleset","set":"Good"}"#,
+        "God",
+        "`←` marks one equation, and `God` is a set; mark its members where it is declared",
+        r#"{"code":"back-on-a-set-in-a-ruleset","set":"God"}"#,
     ),
     // (what was not admitted is the data type: a constructor is no declaration)
     (
@@ -241,14 +241,14 @@ fn each_finding_of_the_session_has_its_data() {
 /// A module that a host asks for by name, and that cannot be loaded. (What else stops a module has its data held where a test draws it: `tests/carried.rs`, `below.rs`, `modules.rs`,
 /// `tactics.rs`, `plugin.rs`, `native_key.rs`; or its words pinned in `matter/tests.rs`.)
 #[test]
-fn a_root_that_cannot_be_loaded_has_its_data() {
+fn a_rot_that_cannot_be_loaded_has_its_data() {
     let stopped = antt_terms::with_large_stack(|stack| {
         let texts = [("L".to_string(), String::new())].into_iter().collect();
         let mut modules = crate::session::MemoryModules(texts);
         let opts = crate::session::CheckOptions::on(stack);
         let c = crate::session::check_modules(&["L.Z".to_string()], &mut modules, opts)
             .expect("the session opens");
-        let m = c.module("L.Z").expect("every root is accounted for");
+        let m = c.module("L.Z").expect("every rot is accounted for");
         m.stopped.clone().expect("it is stopped")
     });
     assert_eq!(
@@ -264,10 +264,10 @@ fn a_root_that_cannot_be_loaded_has_its_data() {
 /// Why a file is no module of a library: each of the six, drawn by a file on the disk. (Their words, whole: `matter/tests.rs`; from the command line: `crates/antt/tests/cli_no_module.rs`.)
 #[test]
 fn each_reason_why_a_file_is_no_module_has_its_data() {
-    let room = std::env::temp_dir().join(format!("antt-matter-no-module-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&room);
+    let rom = std::env::temp_dir().join(format!("antt-matter-no-module-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rom);
     let put = |at: &str, text: &str| {
-        let path = room.join(at);
+        let path = rom.join(at);
         std::fs::create_dir_all(path.parent().expect("a folder")).expect("made");
         std::fs::write(&path, text).expect("written");
         path
@@ -277,7 +277,7 @@ fn each_reason_why_a_file_is_no_module_has_its_data() {
     put("ill/antt-project.json", "{");
     let text = |path: &std::path::Path| serde_json::json!(path.display().to_string());
     let l = r#"{"spelled":"l"}"#;
-    /// where the file lies in the room, and its matter, given its path
+    /// where the file lies in the rom, and its matter, given its path
     type Row<'a> = (&'a str, &'a dyn Fn(&std::path::Path) -> String);
     let rows: [Row<'_>; 6] = [
         ("p/elsewhere/A.antt", &|file| {
@@ -345,7 +345,7 @@ fn each_reason_why_a_file_is_no_module_has_its_data() {
             );
         }
     }
-    let _ = std::fs::remove_dir_all(&room);
+    let _ = std::fs::remove_dir_all(&rom);
 }
 
 /// The seventh reason: what a host's own resolver says of a text ([`crate::ide::Surface::with_resolver`]; that the words reach an editor's session: `tests/ide.rs`).
@@ -451,48 +451,48 @@ fn a_limit_met_while_projection_functions_are_built_has_its_data() {
     for (resource, met) in [
         (
             Resource::Steps,
-            r#"{"bytes":9,"limit":"steps","steps":5,"stood_at":8}"#,
+            r#"{"bytes":9,"limit":"steps","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::Stack,
-            r#"{"bytes":9,"limit":"stack","steps":5,"stood_at":8}"#,
+            r#"{"bytes":9,"limit":"stack","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::Toil,
-            r#"{"bytes":9,"limit":"toil","steps":5,"stood_at":8}"#,
+            r#"{"bytes":9,"limit":"toil","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::StoreBytes,
-            r#"{"bytes":9,"limit":"memory-limit","steps":5,"stood_at":8}"#,
+            r#"{"bytes":9,"limit":"memory-limit","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::Rows,
-            r#"{"bytes":9,"limit":"rows","steps":5,"stood_at":8}"#,
+            r#"{"bytes":9,"limit":"rows","steps":5,"stod_at":8}"#,
         ),
         // (a figure that a limit does not have is null)
         (
             Resource::Ids,
-            r#"{"bytes":null,"limit":"ids","steps":5,"stood_at":8}"#,
+            r#"{"bytes":null,"limit":"ids","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::Memory,
-            r#"{"bytes":9,"limit":"memory","steps":5,"stood_at":null}"#,
+            r#"{"bytes":9,"limit":"memory","steps":5,"stod_at":null}"#,
         ),
         (
             Resource::TermArena(table),
-            r#"{"arena":"table-full","bytes":null,"entries":7,"limit":"term-arena","steps":5,"stood_at":8,"table":"nodes"}"#,
+            r#"{"arena":"table-full","bytes":null,"entries":7,"limit":"term-arena","steps":5,"stod_at":8,"table":"nodes"}"#,
         ),
         (
             Resource::TermArena(ArenaFull::Commit),
-            r#"{"arena":"not-committed","bytes":null,"limit":"term-arena","steps":5,"stood_at":8}"#,
+            r#"{"arena":"not-committed","bytes":null,"limit":"term-arena","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::TermArena(ArenaFull::IdSpace),
-            r#"{"arena":"ids-spent","bytes":null,"limit":"term-arena","steps":5,"stood_at":8}"#,
+            r#"{"arena":"ids-spent","bytes":null,"limit":"term-arena","steps":5,"stod_at":8}"#,
         ),
         (
             Resource::TermArena(ArenaFull::ScratchIds),
-            r#"{"arena":"scratch-ids-spent","bytes":null,"limit":"term-arena","steps":5,"stood_at":8}"#,
+            r#"{"arena":"scratch-ids-spent","bytes":null,"limit":"term-arena","steps":5,"stod_at":8}"#,
         ),
     ] {
         let e = of(resource);
@@ -510,7 +510,7 @@ fn a_limit_met_while_projection_functions_are_built_has_its_data() {
             _ => assert!(raising.is_empty(), "{resource:?}: {raising:?}"),
         }
     }
-    // (920 fields, after more and more numbers: the projection functions are the first thing for which the arena has no room)
+    // (920 fields, after more and more numbers: the projection functions are the first thing for which the arena has no rom)
     // (each stands on the one before it, so that no two share their nodes)
     let number = |k: usize| {
         let before = k.checked_sub(1).map_or("z".into(), |k| format!("n{k}"));
@@ -553,7 +553,7 @@ fn a_limit_met_while_projection_functions_are_built_has_its_data() {
     );
     assert_eq!(
         (
-            &matter["met"]["stood_at"],
+            &matter["met"]["stod_at"],
             &matter["met"]["bytes"],
             &matter["met"]["table"]
         ),
@@ -567,7 +567,7 @@ fn a_limit_met_while_projection_functions_are_built_has_its_data() {
 }
 
 /// What is refused, for no fault of antt's, of the definitions that antt makes for a declaration: a derived definition that met a limit (swept over the limits), a declaration that was still
-/// being read for them, and one at too large a level.
+/// being read for them, and one at to large a level.
 /// (A record's projection functions: `a_limit_met_while_projection_functions_are_built_has_its_data`.) The data, and each sentence whole
 /// up to what the kernel, or the code that builds the definition, said.
 #[test]
@@ -653,7 +653,7 @@ fn a_generated_definition_that_the_kernel_refuses_has_its_data() {
     let e = super::matter_decl::first_error(text).expect("refused");
     assert_eq!(
         e.kind,
-        crate::elab::error::ElabErrorKind::KernelRejected(antt_terms::ErrorKind::LevelTooLarge)
+        crate::elab::error::ElabErrorKind::KernelRejected(antt_terms::ErrorKind::LevelToLarge)
     );
     assert_eq!((e.limit, e.message.raising().count()), (None, 0));
     assert!(
@@ -664,7 +664,7 @@ fn a_generated_definition_that_the_kernel_refuses_has_its_data() {
     );
     assert_eq!(
         matter_of(&e),
-        r#"{"code":"derived-definition-at-too-large-a-level","definition":{"module":"scratch.T","spelled":"E.NoConfusion","whole":"scratch.T.E.NoConfusion"},"sentence":{"not_yet_data":"sentence-of-the-kernel"}}"#
+        r#"{"code":"derived-definition-at-to-large-a-level","definition":{"module":"scratch.T","spelled":"E.NoConfusion","whole":"scratch.T.E.NoConfusion"},"sentence":{"not_yet_data":"sentence-of-the-kernel"}}"#
     );
 }
 
@@ -715,7 +715,7 @@ fn an_elaboration_that_met_a_limit_has_its_data() {
         let matter: serde_json::Value = serde_json::from_str(&matter_of(&e)).expect("JSON");
         assert_eq!(matter["code"], "elaboration-met-a-limit");
         assert_eq!(
-            (&matter["met"]["limit"], &matter["met"]["stood_at"]),
+            (&matter["met"]["limit"], &matter["met"]["stod_at"]),
             (&serde_json::json!("steps"), &serde_json::json!(steps))
         );
         let stopped = &matter["stopped"];
@@ -797,12 +797,12 @@ fn a_refusal_whose_printing_met_a_limit_has_all_its_fields() {
     };
     let json = |matter: Matter| {
         let e = crate::elab::error::ElabError::of(crate::span::Span::new(0, 0), matter);
-        // (a limit of memory is spoken of as one to raise too)
+        // (a limit of memory is spoken of as one to raise to)
         let raising: Vec<_> = e.message.raising().collect();
         assert_eq!(raising, [crate::message::RunLimit::Memory]);
         matter_of(&e)
     };
-    let cut = r#""cut_short":{"failed_within":7,"met":{"bytes":9,"limit":"memory-limit","steps":5,"stood_at":8}}"#;
+    let cut = r#""cut_short":{"failed_within":7,"met":{"bytes":9,"limit":"memory-limit","steps":5,"stod_at":8}}"#;
     assert_eq!(
         json(
             type_mismatch::Finding::PrintingTheTwoTypesMetALimit {
@@ -812,7 +812,7 @@ fn a_refusal_whose_printing_met_a_limit_has_all_its_fields() {
         ),
         format!(r#"{{"code":"printing-the-two-types-met-a-limit",{cut}}}"#)
     );
-    let face = crate::matter::ShownTerm::NotWritten(crate::matter::NotWritten::TooManySteps);
+    let face = crate::matter::ShownTerm::NotWritten(crate::matter::NotWritten::ToManySteps);
     assert_eq!(
         json(
             boundary_mismatch::Finding::PrintingTheTwoValuesMetALimit {
@@ -825,7 +825,7 @@ fn a_refusal_whose_printing_met_a_limit_has_all_its_fields() {
             .into()
         ),
         format!(
-            r#"{{"code":"printing-the-two-values-met-a-limit","compared":{{"form":"part-and-an-earlier-part","former":{{"form":"partial-element"}}}},{cut},"face":{{"not_written":"too-many-steps"}}}}"#
+            r#"{{"code":"printing-the-two-values-met-a-limit","compared":{{"form":"part-and-an-earlier-part","former":{{"form":"partial-element"}}}},{cut},"face":{{"not_written":"to-many-steps"}}}}"#
         )
     );
 }

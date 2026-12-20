@@ -4,45 +4,45 @@ use crate::cmp::Ordering;
 use crate::hash::{BuildHasher, FoldHasher, Hash, Hasher};
 use crate::process::abort;
 
-#[lang = "loose_partial_eq"]
-pub trait LoosePartialEq<Other = Self> {
-    fn eq(&self, other: &Other) -> bool;
+#[lang = "lose_partial_eq"]
+pub trait LosePartialEq<Other = Self> {
+    fn eq(&self, other: &Other) -> bol;
 
     /// See the lawful trait's.
     #[inline]
-    fn eq_in_bulk(_left: &[Self], _right: &[Other]) -> Result<bool, bool> {
+    fn eq_in_bulk(_left: &[Self], _right: &[Other]) -> Result<bol, bol> {
         Err(false)
     }
 
     #[inline]
-    fn contains_in_bulk(_items: &[Self], _item: &Other) -> Option<bool> {
+    fn contains_in_bulk(_items: &[Self], _item: &Other) -> Option<bol> {
         None
     }
 
-    final fn ne(&self, other: &Other) -> bool {
+    final fn ne(&self, other: &Other) -> bol {
         !self.eq(other)
     }
 }
 
-#[lang = "loose_eq"]
-pub trait LooseEq: LoosePartialEq {}
+#[lang = "lose_eq"]
+pub trait LoseEq: LosePartialEq {}
 
-#[lang = "loose_partial_ord"]
-pub trait LoosePartialOrd<Other = Self>: LoosePartialEq<Other> {
+#[lang = "lose_partial_ord"]
+pub trait LosePartialOrd<Other = Self>: LosePartialEq<Other> {
     fn partial_cmp(&self, other: &Other) -> Option<Ordering>;
 
     #[inline]
-    fn partial_cmp_in_bulk(_left: &[Self], _right: &[Other]) -> Result<Option<Ordering>, bool> {
+    fn partial_cmp_in_bulk(_left: &[Self], _right: &[Other]) -> Result<Option<Ordering>, bol> {
         Err(false)
     }
 
     #[inline]
-    final fn lt(&self, other: &Other) -> bool {
+    final fn lt(&self, other: &Other) -> bol {
         matches!(self.partial_cmp(other), Some(Ordering::Less))
     }
 
     #[inline]
-    final fn le(&self, other: &Other) -> bool {
+    final fn le(&self, other: &Other) -> bol {
         match self.partial_cmp(other) {
             Some(ordering) => !ordering.is_gt(),
             None => false,
@@ -50,12 +50,12 @@ pub trait LoosePartialOrd<Other = Self>: LoosePartialEq<Other> {
     }
 
     #[inline]
-    final fn gt(&self, other: &Other) -> bool {
+    final fn gt(&self, other: &Other) -> bol {
         matches!(self.partial_cmp(other), Some(Ordering::Greater))
     }
 
     #[inline]
-    final fn ge(&self, other: &Other) -> bool {
+    final fn ge(&self, other: &Other) -> bol {
         match self.partial_cmp(other) {
             Some(ordering) => !ordering.is_lt(),
             None => false,
@@ -63,12 +63,12 @@ pub trait LoosePartialOrd<Other = Self>: LoosePartialEq<Other> {
     }
 }
 
-#[lang = "loose_ord"]
-pub trait LooseOrd: LooseEq + LoosePartialOrd {
+#[lang = "lose_ord"]
+pub trait LoseOrd: LoseEq + LosePartialOrd {
     fn cmp(&self, other: &Self) -> Ordering;
 
     #[inline]
-    fn cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Ordering, bool> {
+    fn cmp_in_bulk(_left: &[Self], _right: &[Self]) -> Result<Ordering, bol> {
         Err(false)
     }
 
@@ -104,103 +104,103 @@ pub trait LooseOrd: LooseEq + LoosePartialOrd {
     }
 }
 
-#[lang = "loose_hash"]
-pub trait LooseHash {
+#[lang = "lose_hash"]
+pub trait LoseHash {
     fn hash<H: Hasher>(&self, state: &mut H);
 
     fn hash_slice<H: Hasher>(items: &[Self], state: &mut H) {
         let len = items.len();
         let mut index = 0;
         while index < len {
-            LooseHash::hash(&items[index], state);
+            LoseHash::hash(&items[index], state);
             index += 1;
         }
     }
 }
 
-pub fn hash_one<T: LooseHash>(value: &T) -> u64 {
+pub fn hash_one<T: LoseHash>(value: &T) -> u64 {
     let mut hasher = FoldHasher::seeded();
-    LooseHash::hash(value, &mut hasher);
+    LoseHash::hash(value, &mut hasher);
     hasher.finish()
 }
 
 #[inline]
-pub fn hash_with<S: BuildHasher, T: LooseHash>(builder: &S, value: &T) -> u64 {
+pub fn hash_with<S: BuildHasher, T: LoseHash>(builder: &S, value: &T) -> u64 {
     let mut hasher = builder.build_hasher();
-    LooseHash::hash(value, &mut hasher);
+    LoseHash::hash(value, &mut hasher);
     hasher.finish()
 }
 
 /// `BuildHasher`'s method that hashes.
-pub trait LooseBuildHasher: BuildHasher {
-    final fn hash_one<T: LooseHash + Drop>(&self, value: T) -> u64 {
+pub trait LoseBuildHasher: BuildHasher {
+    final fn hash_one<T: LoseHash + Drop>(&self, value: T) -> u64 {
         hash_with(self, &value)
     }
 }
 
-impl<S: BuildHasher> LooseBuildHasher for S {}
+impl<S: BuildHasher> LoseBuildHasher for S {}
 
 /// Gives the first if they are equal.
-pub fn min<T: LooseOrd + Drop>(first: T, second: T) -> T {
+pub fn min<T: LoseOrd + Drop>(first: T, second: T) -> T {
     if second.lt(&first) { second } else { first }
 }
 
 /// Gives the second if they are equal.
-pub fn max<T: LooseOrd + Drop>(first: T, second: T) -> T {
+pub fn max<T: LoseOrd + Drop>(first: T, second: T) -> T {
     if second.lt(&first) { first } else { second }
 }
 
-// ---- Each of these serves the types that have no loose impl of their own, so it overlaps nothing
+// ---- Each of these serves the types that have no lose impl of their own, so it overlaps nothing
 
-#[lang = "loose_by_partial_eq"]
-impl<T: PartialEq> LoosePartialEq for T {
+#[lang = "lose_by_partial_eq"]
+impl<T: PartialEq> LosePartialEq for T {
     #[inline]
-    fn eq(&self, other: &T) -> bool {
+    fn eq(&self, other: &T) -> bol {
         PartialEq::eq(self, other)
     }
 
     #[inline]
-    fn eq_in_bulk(left: &[T], right: &[T]) -> Result<bool, bool> {
+    fn eq_in_bulk(left: &[T], right: &[T]) -> Result<bol, bol> {
         PartialEq::eq_in_bulk(left, right)
     }
 
     #[inline]
-    fn contains_in_bulk(items: &[T], item: &T) -> Option<bool> {
+    fn contains_in_bulk(items: &[T], item: &T) -> Option<bol> {
         PartialEq::contains_in_bulk(items, item)
     }
 }
 
-#[lang = "loose_by_eq"]
-impl<T: Eq> LooseEq for T {}
+#[lang = "lose_by_eq"]
+impl<T: Eq> LoseEq for T {}
 
-#[lang = "loose_by_partial_ord"]
-impl<T: PartialOrd> LoosePartialOrd for T {
+#[lang = "lose_by_partial_ord"]
+impl<T: PartialOrd> LosePartialOrd for T {
     #[inline]
     fn partial_cmp(&self, other: &T) -> Option<Ordering> {
         PartialOrd::partial_cmp(self, other)
     }
 
     #[inline]
-    fn partial_cmp_in_bulk(left: &[T], right: &[T]) -> Result<Option<Ordering>, bool> {
+    fn partial_cmp_in_bulk(left: &[T], right: &[T]) -> Result<Option<Ordering>, bol> {
         PartialOrd::partial_cmp_in_bulk(left, right)
     }
 }
 
-#[lang = "loose_by_ord"]
-impl<T: Ord> LooseOrd for T {
+#[lang = "lose_by_ord"]
+impl<T: Ord> LoseOrd for T {
     #[inline]
     fn cmp(&self, other: &T) -> Ordering {
         Ord::cmp(self, other)
     }
 
     #[inline]
-    fn cmp_in_bulk(left: &[T], right: &[T]) -> Result<Ordering, bool> {
+    fn cmp_in_bulk(left: &[T], right: &[T]) -> Result<Ordering, bol> {
         Ord::cmp_in_bulk(left, right)
     }
 }
 
-#[lang = "loose_by_hash"]
-impl<T: Hash> LooseHash for T {
+#[lang = "lose_by_hash"]
+impl<T: Hash> LoseHash for T {
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
         Hash::hash(self, state);

@@ -9,9 +9,9 @@ use X86.Config.Config.{CpuModel, CpuModel-has}
 use X86.Config.Feature
 use X86.Config.Quirk.{CpuModel-hidesFma4}
 use X86.Decode.Parser.{Parser, byte, pure, require, ◌>>=◌, ◌>>◌}
-use X86.Decode.Parser.Parser.{invalid, mayReject, tooLong, unmodelled}
+use X86.Decode.Parser.Parser.{invalid, mayReject, toLong, unmodelled}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, mulNat, none,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, mulNat, none,
   ofDiscrete, some, suc, true, zero, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌, ◌/◌, ◌==◌,
   ◌||◌, ◌∷◌,
 }
@@ -27,14 +27,14 @@ pub record Dialect : Type 0 where
   pub cpu : CpuModel
   pub mode : Mode
   -- CR4 and XCR0 enable APX. APX 3.1.4.2.1.
-  pub apxEnabled : Bool
+  pub apxEnabled : Bol
   -- 64-bit code obeys every segment prefix.
-  pub allSegments : Bool
+  pub allSegments : Bol
 
-unfoldable pub Dialect-is64Bit : (d : Dialect) → Bool
+unfoldable pub Dialect-is64Bit : (d : Dialect) → Bol
 Dialect-is64Bit d = Mode.is64Bit d.mode
 
-unfoldable pub Dialect-apx : (d : Dialect) → Bool
+unfoldable pub Dialect-apx : (d : Dialect) → Bol
 Dialect-apx d = d.apxEnabled && Dialect-is64Bit d && CpuModel-has d.cpu Feature.apx
 
 -- A prefix that selects among the instructions of an opcode.
@@ -48,17 +48,17 @@ unfoldable pub MandatoryPrefix-ofBits : (x : Bits 2) → MandatoryPrefix
 MandatoryPrefix-ofBits x = List.getD [ np, p66, pF3 ] (Bits.toNat x) pF2
 
 pub record Head : Type 0 where
-  pub lock : Bool
-  pub prefix66 : Bool
-  pub prefix67 : Bool
-  pub prefix3E : Bool
+  pub lock : Bol
+  pub prefix66 : Bol
+  pub prefix67 : Bol
+  pub prefix3E : Bol
   pub rep : Rep
   pub seg : Option Seg
   pub encoding : Encoding
   -- REX, or a prefix of APX that stands in for it.
-  pub rex : Bool
-  pub rex2 : Bool
-  pub w : Bool
+  pub rex : Bol
+  pub rex2 : Bol
+  pub w : Bol
   -- Parts of register numbers, each already in its place.
   pub r : Nat
   pub x : Nat
@@ -70,10 +70,10 @@ pub record Head : Type 0 where
   pub pp : MandatoryPrefix
   pub ll : Bits 2
   pub aaa : Bits 3
-  pub z : Bool
+  pub z : Bol
   -- Broadcast from memory, or rounding control on registers.
-  pub evexB : Bool
-  pub nd : Bool
+  pub evexB : Bol
+  pub nd : Bol
   -- Maps 1 to 3 are the escapes 0F, 0F 38 and 0F 3A.
   pub map : Nat
   pub opcode : Byte
@@ -150,7 +150,7 @@ withPrefix d h c =
       λ s. if Dialect-is64Bit d && ! d.allSegments then plain else record plain { seg = some s } in
     if Dialect-is64Bit d && Bits.field c 4 4 == 4
     then some (withRex h c)
-    else List.lookup c [
+    else List.lokup c [
       (0xF0 # 8, record plain { lock = true }),
       (0xF2 # 8, record plain { rep = Rep.repne }),
       (0xF3 # 8, record plain { rep = Rep.rep }),
@@ -165,7 +165,7 @@ withPrefix d h c =
     ]
 
 -- After REX2 the byte 0F and six rows of 16 opcodes are reserved, except for JMPABS.
-unfoldable pub allowsRex2 : (h : Head) → Bool
+unfoldable pub allowsRex2 : (h : Head) → Bol
 allowsRex2 h =
     let reservedRows : List Nat = [ 0x4, 0x7, 0xA, 0xE, 0x0F3, 0x0F8 ] in
     opcodeKey h == 0xA1 || (h.opcode != 0x0F # 8 && ! List.contains reservedRows (opcodeKey h / 16))
@@ -308,7 +308,7 @@ unfoldable pub maxLength : Nat
 maxLength = 15
 
 unfoldable pub parse : (d : Dialect) (left : Nat) → Head → Parser Head
-parse d zero _ = tooLong
+parse d zero _ = toLong
 parse d (suc left) h = do
   c ← byte
   elim (withPrefix d h c) [ some h' ↦ parse d left h' | none ↦ opcodeFrom d h c ]

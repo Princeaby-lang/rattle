@@ -23,7 +23,7 @@ fn function(body: &mut BodyBuf) -> PackedFunction {
             parameter_count: 0,
             terms: List::empty(),
         },
-        parameters: List::new(&[Ty::NonNull, Ty::Bool]),
+        parameters: List::new(&[Ty::NonNull, Ty::Bol]),
         result: Ty::Unit,
         variables: List::new(&[Ty::Unit]),
         entry: Entry::Start,
@@ -36,7 +36,7 @@ fn call(body: &mut BodyBuf, callee: usize) {
     body.push(&Statement::Call(2, name, List::new(&[Copy(0), Copy(1)])));
 }
 
-/// It is only inlined in a loop.
+/// It is only inlined in a lop.
 fn step(callee: Option<usize>) -> PackedFunction {
     let mut body = BodyBuf::new();
     for value in 0..5 {
@@ -55,26 +55,26 @@ fn step(callee: Option<usize>) -> PackedFunction {
     function(&mut body)
 }
 
-fn loops(count: usize, callee: usize) -> PackedFunction {
+fn lops(count: usize, callee: usize) -> PackedFunction {
     let mut body = BodyBuf::new();
     for _ in 0..count {
         let (mut turn, mut leave, mut block) = (BodyBuf::new(), BodyBuf::new(), BodyBuf::new());
         leave.push(&Statement::Exit(1));
         call(&mut turn, callee);
         turn.push_cond(Copy(1), &mut leave, &mut BodyBuf::new());
-        block.push_loop(&mut turn);
+        block.push_lop(&mut turn);
         body.push_block(&mut block);
     }
     function(&mut body)
 }
 
-/// Loops that each call the first of a chain of steps. The loops come last.
+/// Lops that each call the first of a chain of steps. The lops come last.
 fn program(count: usize, steps: usize) -> Vec<PackedFunction> {
     let mut functions = vec![step(None)];
     for index in 1..steps {
         functions.push(step(Some(index - 1)));
     }
-    functions.push(loops(count, steps.saturating_sub(1)));
+    functions.push(lops(count, steps.saturating_sub(1)));
     functions
 }
 
@@ -105,7 +105,7 @@ fn written_from<'s, 'a>(shelf: &'s Shelf<'a>, index: usize) -> PackedFunction {
 }
 
 fn written_in<'a>(library: &'a Library<'a, 'a>, index: usize) -> PackedFunction {
-    let mut session = Session::new(ItemId::root("app"), library, Policy::new(DEFAULT_FUEL));
+    let mut session = Session::new(ItemId::rot("app"), library, Policy::new(DEFAULT_FUEL));
     written(&mut session, index)
 }
 
@@ -125,7 +125,7 @@ fn calls_in(function: &PackedFunction) -> (usize, usize) {
             match statement {
                 Statement::Call(_, FunctionRef::Function(..), _) => named = named.wrapping_add(1),
                 Statement::Call(..) => indirect = indirect.wrapping_add(1),
-                Statement::Block(inner) | Statement::Loop(inner) => bodies.push(inner),
+                Statement::Block(inner) | Statement::Lop(inner) => bodies.push(inner),
                 Statement::Cond(_, on_true, on_false) => {
                     bodies.push(on_true);
                     bodies.push(on_false);
@@ -138,7 +138,7 @@ fn calls_in(function: &PackedFunction) -> (usize, usize) {
 }
 
 #[test]
-fn each_loop_gets_its_callee() {
+fn each_lop_gets_its_callee() {
     assert_eq!(calls_in(&specialized(&program(10, 1))), (0, 50));
     assert_eq!(calls_in(&specialized(&program(1000, 1))), (0, 5000));
     assert_eq!(calls_in(&specialized(&program(1000, 3))), (0, 15000));

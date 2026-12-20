@@ -29,14 +29,14 @@ from Rattle.to_mid.specs.Internal.Words.Scalars use
     can_be_int, can_operate, covers_binary, is_long, kind_of, low_bit, operate, to_float, to_int
 from Rattle.to_mid.specs.Lemmas.Values.Operands use type_of
 from Rattle.to_mid.specs.Lemmas.Values.Words.Operators use
-    bool_unary, casting, integer_unary, on_bools, on_integers, pointer_binary
+    bol_unary, casting, integer_unary, on_bols, on_integers, pointer_binary
 from Rattle.to_mid.types use scalar-Scalar as Scalar
 from Rattle.wide_run.specs.Run use Floats
 use Rattle.x64_refinement.specs.Convention
 from Rattle.x64_refinement.specs.Lemmas.Places.Parts use the_value
 from Rattle.x64_refinement.specs.Lemmas.Values use type_of_encoded, value_size
 from RattleDenotation.Context use Context, concrete, has_type
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use binary32, binary64
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Floats use as_float_type
@@ -44,15 +44,15 @@ from RattleLanguage.Layout use Layout, layout_of, scalar_layout
 from RattleLanguage.Operators use
     binary_value, cast_value, rounded_value, saturated_value, truncated_value, unary_value
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, scalar
 from RattleLanguage.Value use Pointer, Value, Values, eqb_IntTy, fits, to_bits, width
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some as Some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -60,7 +60,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 -- ## Kinds
 
 -- No cast gives such a type. Of these, only pointers have values.
-abbrev pub is_address : Mir.Ty → Bool
+abbrev pub is_address : Mir.Ty → Bol
 is_address Mir.raw_pointer = true
 is_address Mir.non_null = true
 is_address Mir.usize = true
@@ -68,7 +68,7 @@ is_address Mir.isize = true
 is_address _ = false
 
 abbrev pub IsTypeOf : Scalar → Mir.Ty → Type 0
-IsTypeOf Scalar.Bool ty = ty ≡ Mir.bool
+IsTypeOf Scalar.Bol ty = ty ≡ Mir.bol
 IsTypeOf (Scalar.Int int) ty =
     (ty ≡ Mir.int (type_of int))
     ⊎ ((is_address ty ≡ true) × ((ty ≡ Mir.isize) ⊎ (int ≡ int_for as_u64)))
@@ -76,7 +76,7 @@ IsTypeOf (Scalar.Float f) ty = IsFloatType (format_for f) ty
 IsTypeOf (Scalar.Long signed) ty = ty ≡ Mir.int (long_type signed)
 
 abbrev pub IsOfKind : Scalar → Value → Type 0
-IsOfKind Scalar.Bool (Value.bool _) = Unit
+IsOfKind Scalar.Bol (Value.bol _) = Unit
 IsOfKind (Scalar.Int int) (Value.int ty _) = ty ≡ type_of int
 IsOfKind (Scalar.Int int) (Value.ptr _) = int ≡ int_for as_u64
 IsOfKind (Scalar.Float f) value = HasFormat (format_for f) value
@@ -91,7 +91,7 @@ as_kind ty own kind same =
 pub type_of_kind : (ty : Ty) (kind : Scalar) → kind_of ty ≡ Some kind → IsTypeOf kind (ty_of ty)
 type_of_kind Ty.Unit _ never = absurd (cc only never)
 type_of_kind (Ty.Term _) _ never = absurd (cc only never)
-type_of_kind Ty.Bool kind same = as_kind Mir.bool _ kind same refl
+type_of_kind Ty.Bol kind same = as_kind Mir.bol _ kind same refl
 type_of_kind Ty.Isize kind same = as_kind Mir.isize _ kind same (inr (refl, inl refl))
 type_of_kind (Ty.Int IntTy.U128) kind same = as_kind (Mir.int Mir.u128) _ kind same refl
 type_of_kind (Ty.Int IntTy.I128) kind same = as_kind (Mir.int Mir.i128) _ kind same refl
@@ -125,16 +125,16 @@ pub of_own_type : (kind : Scalar) (own : Mir.Ty) (value : Value)
     → IsOfKind kind value
 of_own_type _ _ (Value.any_bytes _ _) never _ _ = absurd never
 of_own_type _ _ (Value.aggregate _ _ _) never _ _ = absurd never
-of_own_type Scalar.Bool _ (Value.bool _) _ _ _ = tt
+of_own_type Scalar.Bol _ (Value.bol _) _ _ _ = tt
 of_own_type (Scalar.Float _) (Mir.Ty.float _) value _ is_type has = grind_qf only (is_type, has)
 of_own_type (Scalar.Float _) (Mir.Ty.maybe_nan _) value _ is_type has = grind_qf only (is_type, has)
 of_own_type (Scalar.Float _) _ _ _ never _ = absurd never
 of_own_type _ own _ _ is_type has = grind_qf only (is_type, has)
 
 scalar_of_kind : (kind : Scalar) (value : Value) → IsOfKind kind value → IsScalar value
-scalar_of_kind Scalar.Bool (Value.any_bytes _ _) never = never
+scalar_of_kind Scalar.Bol (Value.any_bytes _ _) never = never
 scalar_of_kind _ (Value.any_bytes _ _) never = never
-scalar_of_kind Scalar.Bool (Value.aggregate _ _ _) never = never
+scalar_of_kind Scalar.Bol (Value.aggregate _ _ _) never = never
 scalar_of_kind _ (Value.aggregate _ _ _) never = never
 scalar_of_kind _ _ _ = tt
 
@@ -200,7 +200,7 @@ mod _ (context : Context) (is_x86 : context.declarations.target ≡ x86_64) wher
   general_size (Ty.Int IntTy.U128) never = absurd (cc only never)
   general_size (Ty.Int IntTy.I128) never = absurd (cc only never)
   general_size Ty.Unit _ = omega only
-  general_size Ty.Bool _ = omega only
+  general_size Ty.Bol _ = omega only
   general_size (Ty.Int _) _ = omega only
   general_size _ _ = rw is_x86 (omega only)
 
@@ -220,8 +220,8 @@ int_word :
     (kind : Kind) (a : ℤ) (x : ℕ) → IsWordOf x (Value.int (type_for kind) a) → x ≡ bits_for kind a
 int_word kind a _ it = it.is_all (subst⁻¹ (◌< 2 ^ 64) it.is_number (is_small kind a)) ∙ it.is_number
 
-bool_word : (b : Bool) (x : ℕ) → IsWordOf x (Value.bool b) → x ≡ of_bool b
-bool_word b _ it = it.is_all (grind_qf only it.is_number) ∙ it.is_number
+bol_word : (b : Bol) (x : ℕ) → IsWordOf x (Value.bol b) → x ≡ of_bol b
+bol_word b _ it = it.is_all (grind_qf only it.is_number) ∙ it.is_number
 
 pointer_word :
     (pointer : Pointer) (x : ℕ) → IsWordOf x (Value.ptr pointer) → x ≡ pointer.address % 2 ^ 64
@@ -323,8 +323,8 @@ mod _ (floats : Floats) where
           (can_apply floats kind operator x)
           (apply floats kind operator x)
           (unary_value (unary_op_of operator) a)
-  applying Scalar.Bool operator (Value.bool b) x _ _ _ is_word =
-      rw (bool_word b x is_word) (bool_unary (unary_op_of operator) b)
+  applying Scalar.Bol operator (Value.bol b) x _ _ _ is_word =
+      rw (bol_word b x is_word) (bol_unary (unary_op_of operator) b)
   applying (Scalar.Int int) operator (Value.int ty a) x _ covered is_kind is_word =
       by_int
         (λ it value n.
@@ -348,10 +348,10 @@ mod _ (floats : Floats) where
           (can_operate floats kind operator x y)
           (operate floats kind operator x y)
           (binary_value (binary_op_of operator) a b)
-  operating Scalar.Bool operator (Value.bool a) (Value.bool b) x y _ _ _ first second =
-      rw (bool_word a x first, bool_word b y second) (on_bools operator a b)
-  operating Scalar.Bool BinaryOp.CopySign (Value.bool _) _ _ _ _ _ _ _ _ = tt
-  operating Scalar.Bool _ (Value.bool _) _ _ _ _ _ _ _ _ = tt
+  operating Scalar.Bol operator (Value.bol a) (Value.bol b) x y _ _ _ first second =
+      rw (bol_word a x first, bol_word b y second) (on_bols operator a b)
+  operating Scalar.Bol BinaryOp.CopySign (Value.bol _) _ _ _ _ _ _ _ _ = tt
+  operating Scalar.Bol _ (Value.bol _) _ _ _ _ _ _ _ _ = tt
   operating (Scalar.Int int) operator (Value.int ty a) (Value.int other b) x y _ covered is_kind
         first second =
       by_int
@@ -382,7 +382,7 @@ conversion Mode.Wrapping = truncated_value
 conversion Mode.Saturating = saturated_value
 conversion _ = cast_value
 
--- The code of an exact cast serves a rounding one too.
+-- The code of an exact cast serves a rounding one to.
 abbrev pub CastsIn : Mode → (Goal : Option Value → Type 0) → Mir.Ty → Value → Type 0
 CastsIn mode Goal to a =
     Goal (conversion mode to a)
@@ -422,18 +422,18 @@ pub no_rounding : (Goal : Option Value → Type 0) (ty : Mir.IntTy) (a : Value) 
 no_rounding Goal ty a rounding =
     let fails : rounded_value rounding (Mir.int ty) a ≡ none = grind_qf only in subst⁻¹ Goal fails
 
-is_low_bit : (b : Bool) → low_bit (of_bool b) ≡ of_bool b
+is_low_bit : (b : Bol) → low_bit (of_bol b) ≡ of_bol b
 unfolding bin
 is_low_bit true = refl
 is_low_bit false = refl
 
-bool_to_int : (to : Kind) (mode : Mode) (b : Bool)
+bol_to_int : (to : Kind) (mode : Mode) (b : Bol)
     → IsResult
-        (Words.can_cast Words.u8 (int_for to) mode (of_bool b))
-        (Words.cast Words.u8 (int_for to) mode (of_bool b))
-        (conversion mode (Mir.int (type_for to)) (Value.bool b))
-bool_to_int _ Mode.Saturating _ = tt
-bool_to_int to _ b = grind_qf
+        (Words.can_cast Words.u8 (int_for to) mode (of_bol b))
+        (Words.cast Words.u8 (int_for to) mode (of_bol b))
+        (conversion mode (Mir.int (type_for to)) (Value.bol b))
+bol_to_int _ Mode.Saturating _ = tt
+bol_to_int to _ b = grind_qf
 
 int_to_int : (from to : Kind) (mode : Mode) (a : ℤ)
     → ¬ (mode ≡ Mode.AnyNan)
@@ -455,8 +455,8 @@ mod _ (floats : Floats) where
           (can_be_int floats mode from (int_for to) x)
           (to_int floats mode from (int_for to) x)
           (conversion mode (Mir.int (type_for to)) a)
-  to_integer mode Scalar.Bool to (Value.bool b) x _ _ _ is_word =
-      rw (bool_word b x is_word, is_low_bit b) (bool_to_int to mode b)
+  to_integer mode Scalar.Bol to (Value.bol b) x _ _ _ is_word =
+      rw (bol_word b x is_word, is_low_bit b) (bol_to_int to mode b)
   to_integer mode (Scalar.Int from) to (Value.int ty a) x is_mode _ is_kind is_word =
       by_int
         (λ it value n.
@@ -508,11 +508,11 @@ mod _ (floats : Floats) where
         CastsIn mode
           (IsResult (can_be_float floats source to x) (to_float floats source to x))
           own a
-  casting_to_float mode Scalar.Bool to own (Value.bool b) x _ is_type _ _ =
+  casting_to_float mode Scalar.Bol to own (Value.bol b) x _ is_type _ _ =
       let source = Scalar.Int Words.u8 in
       let Goal = IsResult (can_be_float floats source to x) (to_float floats source to x) in
-      every_cast mode Goal own (Value.bool b)
-        (FloatCasts.casting_bool Goal tt (format_for to) b own is_type)
+      every_cast mode Goal own (Value.bol b)
+        (FloatCasts.casting_bol Goal tt (format_for to) b own is_type)
   casting_to_float mode (Scalar.Int from) to own (Value.int ty a) x _ is_type is_kind is_word =
       by_int
         (λ it value n.

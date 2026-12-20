@@ -6,7 +6,7 @@ mod Fields {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.vector.crate.needs {𝓁} as goal
 from Rattle.vector.specs.Lemmas.RowLines.Fields use Awaits-on, Did-here, Parts-on, part_gets
 from Rattle.vector.specs.Lemmas.RowLines.Moments use
@@ -17,15 +17,15 @@ from Rattle.vector.specs.Lemmas.RowLines.Storing use
 from Rattle.vector.specs.Parts use part_of, with_part
 from Rattle.vector.specs.Turns.Moment use Scene
 from Rattle.vector.specs.View use row_at
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use get_elem?, get_elem?-eq-get_or, length
-from std.Bool use true≢false
+from std.Bol use true≢false
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub rows-fields-flush-loop-row-init : goal.rows-fields-flush-loop-row-init-goal
-rows-fields-flush-loop-row-init known = record {
+pub rows-fields-flush-lop-row-init : goal.rows-fields-flush-lop-row-init-goal
+rows-fields-flush-lop-row-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -34,42 +34,42 @@ rows-fields-flush-loop-row-init known = record {
         Did-here b b _ _ known.requires.0 refl λ σ is μ ρ m h. (h.0, h.1.0, h.1.3));
 }
 
-pub rows-fields-flush-loop-row-preserved : goal.rows-fields-flush-loop-row-preserved-goal
-rows-fields-flush-loop-row-preserved known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+pub rows-fields-flush-lop-row-preserved : goal.rows-fields-flush-lop-row-preserved-goal
+rows-fields-flush-lop-row-preserved known =
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let b = known.args.b.old in
           let (low, kept, did) = row-holds in
           let waits =
-            Awaits-on b known.loop-row.b known.args.x did.0 kept.1 did.1 known.requires.3 in
-          (omega known.loop-row-test.is,
-            Keeps-then b known.loop-row.b known.borrow-put.new kept known.put.ensures.value.0,
-            Did-then b known.loop-row.b known.borrow-put.new _ _ _ _ _ kept.1 did
+            Awaits-on b known.lop-row.b known.args.x did.0 kept.1 did.1 known.requires.3 in
+          (omega known.lop-row-test.is,
+            Keeps-then b known.lop-row.b known.borrow-put.new kept known.put.ensures.value.0,
+            Did-then b known.lop-row.b known.borrow-put.new _ _ _ _ _ kept.1 did
               known.put.ensures.value.1
               (λ fine σ is μ ρ ρ₁ m m₁ below h p. (rw kept.2 p.0, p.1, p.2))
               λ f₁ f₂ σ is μ ρ₁ ρ₂ m m₁ m₂ below p q.
                 let here = is ∙ std.Path.sym kept.1 in
                 (rw kept.2 at
-                    (Knows-on known.loop-row.b kept.0 f₁ ρ₁ ρ₂ below σ here μ (rw kept.2 p.0)),
+                    (Knows-on known.lop-row.b kept.0 f₁ ρ₁ ρ₂ below σ here μ (rw kept.2 p.0)),
                   q,
-                  Parts-on known.loop-row.b known.args.x known.args.end ρ₁ ρ₂ σ μ kept.0 f₁ below
+                  Parts-on known.lop-row.b known.args.x known.args.end ρ₁ ρ₂ σ μ kept.0 f₁ below
                     here waits p.2));
     })
 
 pub rows-fields-flush-returns : goal.rows-fields-flush-returns-goal
 rows-fields-flush-returns known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
     let spelled = known.end-b in
     let (low, kept, did) = (simp spelled at (bridge.beside known.args.b.new row-holds)).0 in
-    let all : known.loop-row.row ≡ known.args.end = omega (low, known.loop-row-test.is) in
+    let all : known.lop-row.row ≡ known.args.end = omega (low, known.lop-row-test.is) in
     bridge.but known.args.b.new (
       simp spelled ((kept,
-          Did-map known.args.b.old known.loop-row.b _ _ _ _ did (λ fine σ is μ ρ m h. h)
+          Did-map known.args.b.old known.lop-row.b _ _ _ _ did (λ fine σ is μ ρ m h. h)
             λ fine σ is μ ρ ρ' m m' below h p. rw all at p.1),
         refl))
 
@@ -78,12 +78,12 @@ rows-fields-item_of-returns known = grind (usual, common_steps)
 
 pub rows-fields-lanes_of-returns-then-row-row : goal.rows-fields-lanes_of-returns-then-row-row-goal
 rows-fields-lanes_of-returns-then-row-row known =
-    let inside : known.loop-i.i < length known.args.x.parts =
-      omega (known.requires, known.loop-i-test.is) in
-    let at : get_elem? known.args.x.parts known.loop-i.i
-        ≡ some (part_of known.args.x known.loop-i.i) =
+    let inside : known.lop-i.i < length known.args.x.parts =
+      omega (known.requires, known.lop-i-test.is) in
+    let at : get_elem? known.args.x.parts known.lop-i.i
+        ≡ some (part_of known.args.x known.lop-i.i) =
       get_elem?-eq-get_or known.args.x.parts none inside in
-    (known.loop-i.i, known.in-Some.field-0, cc (at, known.element-x-parts.is, known.in-Some.is),
+    (known.lop-i.i, known.in-Some.field-0, cc (at, known.element-x-parts.is, known.in-Some.is),
       known.if-row-row.is, refl)
 
 pub rows-fields-park-returns-then-not-is_free : goal.rows-fields-park-returns-then-not-is_free-goal

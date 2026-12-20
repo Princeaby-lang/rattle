@@ -24,7 +24,7 @@ type Entry = (Op, Span, Name);
 
 impl Draft {
     /// This comes before `enclose_openings`. The places that it adds aren't in `openings`.
-    pub fn open_early(&mut self, openings: &[(Opening, Vec<bool>)])
+    pub fn open_early(&mut self, openings: &[(Opening, Vec<bol>)])
         ensures { Edits self.old self.new }
     {
         for (opening, needs) in openings {
@@ -35,7 +35,7 @@ impl Draft {
         }
     }
 
-    fn open_before_calls(&mut self, object: Ty, name: Span, needs: &[bool])
+    fn open_before_calls(&mut self, object: Ty, name: Span, needs: &[bol])
         ensures { Edits self.old self.new }
     {
         // Statements are added only before the present one, so this counts those that are left.
@@ -52,7 +52,7 @@ impl Draft {
     }
 
     /// It gives the position of the new call. The variable has to have its value by then.
-    fn open_before(&mut self, call: usize, name: Span, needs: &[bool]) -> Option<usize>
+    fn open_before(&mut self, call: usize, name: Span, needs: &[bol]) -> Option<usize>
         requires { IsPosition self.old call }
         ensures { Edits self.old self.new × (self.old.ops ≤ self.new.ops) }
     {
@@ -67,7 +67,7 @@ impl Draft {
 
     /// The outermost scope with a variable that needs the opening, and that is used before the call, or
     /// in a statement around the call whose end can be reached without it.
-    fn scope_left_out(&self, call: usize, needs: &[bool]) -> Option<usize> {
+    fn scope_left_out(&self, call: usize, needs: &[bol]) -> Option<usize> {
         for &scope in &self.open_at(call) {
             let variables = self.declared_at(scope, needs);
             if !variables.is_empty() && self.is_left_out(&variables, scope, call) {
@@ -77,7 +77,7 @@ impl Draft {
         None
     }
 
-    fn is_left_out(&self, variables: &[Declared], scope: usize, call: usize) -> bool {
+    fn is_left_out(&self, variables: &[Declared], scope: usize, call: usize) -> bol {
         let end = match self.barrier(scope, call) {
             Some(outer) => self.extent(outer, outer),
             None => call,
@@ -91,7 +91,7 @@ impl Draft {
     }
 
     /// The last position from which a scope can hold each use of the type in `scope`.
-    fn first_need(&self, scope: usize, call: usize, needs: &[bool]) -> usize
+    fn first_need(&self, scope: usize, call: usize, needs: &[bol]) -> usize
         requires { IsPosition self.now call }
         ensures { result ≤ self.now.ops }
     {
@@ -123,7 +123,7 @@ impl Draft {
         requires { Has self.now place }
     {
         let mut current = place;
-        loop {
+        lop {
             match self.places.origin(current) {
                 Origin::Inside(parent, Step::Deref) => current = parent,
                 Origin::Variable(local) if local.name == name && !local.is_mutable => {
@@ -134,7 +134,7 @@ impl Draft {
         }
     }
 
-    fn is_in_scope(&self, variable: Place, position: usize) -> bool {
+    fn is_in_scope(&self, variable: Place, position: usize) -> bol {
         for &outer in &self.open_at(position) {
             if let Some((Op::Scope(scope), _, _)) = self.op(outer)
                 && declares(self.variables_of(scope), variable)
@@ -158,7 +158,7 @@ impl Draft {
         };
         let (mut position, mut target) = (call, self.add_twin(pointer, span));
         let (mut copies, mut declared) = (Vec::new(), Vec::new());
-        loop {
+        lop {
             let (copy, source) = self.copy_into(target.place, position)?;
             self.add_copy(&mut copies, copy);
             declared.push(target);

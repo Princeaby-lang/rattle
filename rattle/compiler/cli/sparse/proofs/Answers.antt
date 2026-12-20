@@ -6,7 +6,7 @@ mod Answers {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌+◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.object.contracts {𝓁} use rope-Rope-read-Hidden
 from Rattle.object.specs.Rope use joined
 use Rattle.sparse_file.crate.needs {𝓁} as goal
@@ -17,7 +17,7 @@ from Rattle.sparse_file.specs.Lemmas.Writing use
     may_write_again, may_write_now, puts_more, puts_no_more, puts_nothing
 from Rattle.sparse_file.specs.Writing use Writes, nothing
 from RattleGenerated.Prelude use Err, Ok, Result
-from RattleLemmas.Proofs.Lists.Maps use flat_map-append
+from RattleLemmas.Profs.Lists.Maps use flat_map-append
 from RattleLemmas.Results use IfOk
 from native.List use length, length-append, replicate, take_of_length-le
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
@@ -81,19 +81,19 @@ impl-Buffered-write_zeros-returns-clause-gathers generics known =
     let is_empty = rw known.in_ok-flush.is at known.flush.ensures.empty in
     rw (known.end-self, is_empty) (Gathers-then (rw is_empty at flushed) (by_skipping _ _ _))
 
-pub write_all_at-loop-done-init : goal.write_all_at-loop-done-init-goal
-write_all_at-loop-done-init generics known = (known.requires.allowed, omega,
+pub write_all_at-lop-done-init : goal.write_all_at-lop-done-init-goal
+write_all_at-lop-done-init generics known = (known.requires.allowed, omega,
     puts_nothing known.args.file.old known.args.offset known.args.bytes.now)
 
 pub write_all_at-write_at-requires : goal.write_all_at-write_at-requires-goal
 write_all_at-write_at-requires generics known =
-    may_write_now generics.File-ghosts.allows known.loop-done.file known.loop-done.invariant.0 _ _
+    may_write_now generics.File-ghosts.allows known.lop-done.file known.lop-done.invariant.0 _ _
 
-pub write_all_at-loop-done-preserved : goal.write_all_at-loop-done-preserved-goal
-write_all_at-loop-done-preserved generics known =
-    let (may, within, so_far) = known.loop-done.invariant in
+pub write_all_at-lop-done-preserved : goal.write_all_at-lop-done-preserved-goal
+write_all_at-lop-done-preserved generics known =
+    let (may, within, so_far) = known.lop-done.invariant in
     let did = rw known.split_at.ensures.rest at known.write_at.ensures.value in
-    let again = may_write_again generics.File-ghosts.allows known.loop-done.file may did in
+    let again = may_write_again generics.File-ghosts.allows known.lop-done.file may did in
     elim known.after-match-write_at.branch [
       | inl way ↦
           let done = way.done-is ∙ way.done.is in
@@ -107,8 +107,8 @@ write_all_at-loop-done-preserved generics known =
 
 pub write_all_at-returns-clause-puts : goal.write_all_at-returns-clause-puts-goal
 write_all_at-returns-clause-puts generics known =
-    let (_, _, so_far) = known.loop-done.invariant in
-    let all = take_of_length-le known.args.bytes.now {i = known.loop-done.done} omega in
+    let (_, _, so_far) = known.lop-done.invariant in
+    let all = take_of_length-le known.args.bytes.now {i = known.lop-done.done} omega in
     rw known.end-file (rw all at so_far)
 
 length-next : {rest later : List (List ℕ)} {run : List ℕ}
@@ -117,9 +117,9 @@ length-next : {rest later : List (List ℕ)} {run : List ℕ}
 length-next {later = later} {run} steps =
     ap (λ it. length (joined it)) steps ∙ length-append run (joined later)
 
-pub write_rope-loop-run-init :
-    ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-loop-run-init-goal
-write_rope-loop-run-init generics known =
+pub write_rope-lop-run-init :
+    ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-lop-run-init-goal
+write_rope-lop-run-init generics known =
     let run-same : known.into_iter.result ≡ known.runs.result.now = grind_qf in
     (grind usual, grind usual,
       record {
@@ -131,37 +131,37 @@ write_rope-loop-run-init generics known =
 pub write_rope-write-requires-clause-fits :
     ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-write-requires-clause-fits-goal
 write_rope-write-requires-clause-fits generics known =
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some-next.field-0.now
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let (_, fits, _) = known.loop-run.invariant in
+    let (_, fits, _) = known.lop-run.invariant in
     omega only (fits, length-next run-steps, known.parts-bytes.ensures.len)
 
 pub write_rope-write_zeros-requires-clause-fits :
     ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-write_zeros-requires-clause-fits-goal
 write_rope-write_zeros-requires-clause-fits generics known =
-    let run-steps : known.loop-run.run-iterator ≡ known.in-Some-next.field-0.now
+    let run-steps : known.lop-run.run-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let (_, fits, _) = known.loop-run.invariant in
+    let (_, fits, _) = known.lop-run.invariant in
     let bytes = rw known.in_ok-write.is at known.write.ensures.gathers in
     omega only (fits, length-next run-steps, known.parts-bytes.ensures.len, bytes.ends)
 
-pub write_rope-loop-run-preserved :
-    ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-loop-run-preserved-goal
-write_rope-loop-run-preserved generics known =
+pub write_rope-lop-run-preserved :
+    ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_rope-lop-run-preserved-goal
+write_rope-lop-run-preserved generics known =
     let run = known.in-Some-next.field-0.now in
-    let run-steps : known.loop-run.run-iterator ≡ run ∷ known.borrow-next.new =
+    let run-steps : known.lop-run.run-iterator ≡ run ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let (_, fits, run-loop) = known.loop-run.invariant in
+    let (_, fits, run-lop) = known.lop-run.invariant in
     let bytes = rw known.in_ok-write.is at known.write.ensures.gathers in
     let zeros = rw known.in_ok-write_zeros.is at known.write_zeros.ensures.gathers in
     let both = rw (← known.parts-bytes.ensures.whole) at (Gathers-then bytes zeros) in
-    let one_more : joined (run-loop.yielded ++ [ run ]) ≡ joined run-loop.yielded ++ run =
+    let one_more : joined (run-lop.yielded ++ [ run ]) ≡ joined run-lop.yielded ++ run =
       simp (flat_map-append, append-nil) in
     (rw known.in_ok-write_zeros.is at known.write_zeros.ensures.allowed,
       omega only (fits, length-next run-steps, both.ends),
-      loops.yielded_step run-loop run-steps (rw one_more (Gathers-then run-loop.holds both)))
+      lops.yielded_step run-lop run-steps (rw one_more (Gathers-then run-lop.holds both)))
 
 from_both : {E P Q R : Type 0} (it : Result Unit E)
     → IfOk it (λ _. P)
@@ -175,10 +175,10 @@ pub write_rope-returns : ⦃hidden-0 : rope-Rope-read-Hidden⦄ → goal.write_r
 unfolding replicate
 write_rope-returns generics known =
     let rope = known.args.rope.now in
-    let (_, _, run-loop) = known.loop-run.invariant in
-    let run-ended : known.loop-run.run-iterator ≡ [] =
+    let (_, _, run-lop) = known.lop-run.invariant in
+    let run-ended : known.lop-run.run-iterator ≡ [] =
       (rw known.in-None-next.is at known.next.ensures.value.lower).0 in
-    let all : joined run-loop.yielded ++ [] ≡ rope = grind (usual, append-nil) in
+    let all : joined run-lop.yielded ++ [] ≡ rope = grind (usual, append-nil) in
     let sizing : Writes known.args.file.old [] known.after-match-checked_sub.file
         (padded (length rope) []) =
       elim known.after-match-checked_sub.branch [
@@ -190,4 +190,4 @@ write_rope-returns generics known =
       ] in
     from_both known.flush.result known.flush.ensures.gathers known.flush.ensures.empty
       λ flushed is_empty.
-        is_filled sizing (rw (all, is_empty) at (Gathers-then run-loop.holds flushed))
+        is_filled sizing (rw (all, is_empty) at (Gathers-then run-lop.holds flushed))

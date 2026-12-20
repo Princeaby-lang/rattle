@@ -92,7 +92,7 @@ abbrev pdf : ℕ → ℕ
 pdf x = elim x as (λ _. ℕ) [ zero ↦ zero | suc n ↦ n ]
 
 abbrev hs : ℕ → S1 → S1
-hs n x = (elim x as (λ _. ℕ → S1) [ base ↦ λ _. base | loop i ↦ λ n′. (elim n′ as (λ _. (k : 𝕀) → S1 [ k = 0 ↦ base | k = 1 ↦ base ]) [ zero ↦ λ _. base | suc _ ↦ λ k. loop k ]) i ]) n
+hs n x = (elim x as (λ _. ℕ → S1) [ base ↦ λ _. base | lop i ↦ λ n′. (elim n′ as (λ _. (k : 𝕀) → S1 [ k = 0 ↦ base | k = 1 ↦ base ]) [ zero ↦ λ _. base | suc _ ↦ λ k. lop k ]) i ]) n
 
 abbrev sndf : ℕ → S1 → S1
 sndf n x = x
@@ -149,13 +149,13 @@ abbrev Kt : S1 → Type 0
 Kt _ = ⊤
 
 abbrev Kn : S1 → Type 0
-Kn x = elim x as (λ _. Type 0) [ base ↦ ℕ | loop i ↦ ℕ ]
+Kn x = elim x as (λ _. Type 0) [ base ↦ ℕ | lop i ↦ ℕ ]
 
 abbrev Ku : S1 → Type 0
-Ku x = elim x as (λ _. Type 0) [ base ↦ ⊤ | loop i ↦ ⊤ ]
+Ku x = elim x as (λ _. Type 0) [ base ↦ ⊤ | lop i ↦ ⊤ ]
 
 abbrev KP : ((i : 𝕀) → Type 0 [ i = 0 ↦ ⊤ | i = 1 ↦ ⊤ ]) → S1 → Type 0
-KP p x = elim x as (λ _. Type 0) [ base ↦ ⊤ | loop i ↦ p i ]
+KP p x = elim x as (λ _. Type 0) [ base ↦ ⊤ | lop i ↦ p i ]
 
 data D2 (s : S1) : Type 0 where
   d0 : D2 s
@@ -171,7 +171,7 @@ data T2 : Type 0 where
   surf : (i j : 𝕀) → T2 [ i = 0 ↦ lq j | i = 1 ↦ lq j | j = 0 ↦ lp i | j = 1 ↦ lp i ]
 
 abbrev hq : ℕ → T2 → S1
-hq n x = elim x as (λ _. S1) [ pt ↦ base | lp i ↦ hs n (loop i) | lq i ↦ base | surf i j ↦ hs n (loop i) ]
+hq n x = elim x as (λ _. S1) [ pt ↦ base | lp i ↦ hs n (lop i) | lq i ↦ base | surf i j ↦ hs n (lop i) ]
 
 abbrev kq : ℕ → T2 → S1
 kq n x = base
@@ -182,7 +182,7 @@ data SU : Type 0 where
   merid : (a : ℕ) (i : 𝕀) → SU [ i = 0 ↦ north | i = 1 ↦ south ]
 
 abbrev hm : ℕ → SU → S1
-hm n x = elim x as (λ _. S1) [ north ↦ base | south ↦ base | merid a i ↦ hs n (loop i) ]
+hm n x = elim x as (λ _. S1) [ north ↦ base | south ↦ base | merid a i ↦ hs n (lop i) ]
 
 abbrev km : ℕ → SU → S1
 km n x = base
@@ -321,7 +321,7 @@ def eq_text(fid, parts):
         px = ""
         m = re.match(
             r"^(\[ [^\]]* \] → )(.*)$", ty
-        )  # a match under a face: '[ φ ] → T' is no type of Type 0, so the question is asked under the face: '[ φ ] → IdR (T) …' (a proof is never written)
+        )  # a match under a face: '[ φ ] → T' is no type of Type 0, so the question is asked under the face: '[ φ ] → IdR (T) …' (a prof is never written)
         if m:
             px, ty = m.group(1), m.group(2)
         ls = list(bl[:-1]) + [ab(d), ab(d.replace(gi, ii))]
@@ -449,9 +449,9 @@ def add(gap, s, decl, shape, tagf, tele=None, insts=None, above=""):
                 decl=decl,
                 k3=k3,
                 blank=blank,
-                cub=bool(
+                cub=bol(
                     set(words(decl))
-                    & {"oi", "oj", "oφ", "loop", "S1", "T2", "oK", "os", "𝕀"}
+                    & {"oi", "oj", "oφ", "lop", "S1", "T2", "oK", "os", "𝕀"}
                 ),
                 parts=P,
                 **shape,
@@ -490,7 +490,7 @@ def old():
                         for carrier in "MW":
                             shapes.append((s, fam, fill, goal, form, carrier, d))
     random.Random(1).shuffle(shapes)
-    cub = lambda sh: sh[0] == "S" or bool(set(words(sh[6])) & {"oi", "oj", "oφ"})
+    cub = lambda sh: sh[0] == "S" or bol(set(words(sh[6])) & {"oi", "oj", "oφ"})
     shapes.sort(key=lambda sh: (cub(sh),))
     for ofid, (s, fam, fill, goal, form, carrier, d) in enumerate(shapes):
         if carrier == "M":
@@ -789,7 +789,7 @@ def wide():  # noqa: C901 (a list of grids of texts)
         (v, "t6", "Fz", [], {}),
         (v, "n1", "nF ny", [("nF", "ℕ → ℕ → Type 0"), ("ny", "ℕ")], {}),
     ]
-    # at a match on the circle: Kt and Ku give ⊤ at both visits (one step each: 'plain'); KP nP gives ⊤ at base and a stuck type on the loop: the exception's first place. At an OUTER point ('pt') Ku ox and KP nP ox are stuck: no excuse.
+    # at a match on the circle: Kt and Ku give ⊤ at both visits (one step each: 'plain'); KP nP gives ⊤ at base and a stuck type on the lop: the exception's first place. At an OUTER point ('pt') Ku ox and KP nP ox are stuck: no excuse.
     KY = lambda v, pt=False: [
         (v, "t1", "Kt", [], {"x14": "plain"}),
         (v, "t2", "Ku", [], {} if pt else {"x14": "plain"}),
@@ -949,7 +949,7 @@ def wide():  # noqa: C901 (a list of grids of texts)
                 "K",
                 f"L4-{nm}",
                 [oK],
-                f"@ : {bs} → EE (oK x) u w → ℕ\n@ base {names} ce = zero\n@ (loop i) {names} ce = zero",
+                f"@ : {bs} → EE (oK x) u w → ℕ\n@ base {names} ce = zero\n@ (lop i) {names} ce = zero",
                 KY("oK"),
             )
         )
@@ -965,7 +965,7 @@ def wide():  # noqa: C901 (a list of grids of texts)
     # GAP 3d: a match on a higher inductive type, then on a later argument whose type hangs on an outer function of both (the summary's example)
     # three higher inductive types (one cube; two cubes; a field and a cube) x four later arguments x two orders x (in the open, under a cofibration variable, under a disjunction)
     HITS = [
-        ("S1", ["base", "(loop i)"], ("oh", "ℕ → S1 → S1", "G"), HY("oh")),
+        ("S1", ["base", "(lop i)"], ("oh", "ℕ → S1 → S1", "G"), HY("oh")),
         (
             "T2",
             ["pt", "(lp i)", "(lq i)", "(surf i j)"],
@@ -1036,7 +1036,7 @@ def wide():  # noqa: C901 (a list of grids of texts)
                 "K",
                 f"K-E2-{nm}",
                 [oK],
-                f"@ : {bs} → E2 (oK x) u w n → ℕ\n@ base {names} (c2 t k) = k\n@ (loop i) {names} (c2 t k) = k",
+                f"@ : {bs} → E2 (oK x) u w n → ℕ\n@ base {names} (c2 t k) = k\n@ (lop i) {names} (c2 t k) = k",
                 KY("oK"),
             )
         )
@@ -1045,7 +1045,7 @@ def wide():  # noqa: C901 (a list of grids of texts)
             "K",
             "K-EE-local",
             [oK],
-            "@ : (x : S1) (u w : oK x) (b : ℕ) → EE (oK x) u w → ℕ\n@ base u w b e = elim e [ ce ↦ zero ]\n@ (loop i) u w b e = elim e [ ce ↦ zero ]",
+            "@ : (x : S1) (u w : oK x) (b : ℕ) → EE (oK x) u w → ℕ\n@ base u w b e = elim e [ ce ↦ zero ]\n@ (lop i) u w b e = elim e [ ce ↦ zero ]",
             KY("oK"),
         )
     )
@@ -1316,13 +1316,13 @@ def sysgen(n, seed, only=None):
         )
 
 
-# ---- 'dim': OUTER DIMENSIONS AND COFIBRATIONS. The shapes: a line or a loop OF Δ applied to a dimension OF Γ, inside a matched type, an index, a parameter, a recursion variable's type, a body;
+# ---- 'dim': OUTER DIMENSIONS AND COFIBRATIONS. The shapes: a line or a lop OF Δ applied to a dimension OF Γ, inside a matched type, an index, a parameter, a recursion variable's type, a body;
 # a path constructor at an outer dimension in a call; an entry at a cubical subtype whose face is Γ's; V at an outer dimension; each in the open and under a face. σ := 0, 1, another dimension, two identified,
 # ⊤, ⊥, a face, a disjunction. NO instance is excused but by 1.5 (σ makes false a face that the declaration stands under) and, where a type gets one element or becomes a record, by 1.4.
 EXTRA_D = """
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 data LL : Type 0 where
   lnil : LL
@@ -1345,19 +1345,19 @@ abbrev Qp : Type 0
 Qp = (i : 𝕀) → (ℕ × ℕ) [ i = 0 ↦ (zero , zero) ]
 
 abbrev TB : S1 → Type 0
-TB x = elim x as (λ _. Type 0) [ base ↦ Bool | loop i ↦ Bool ]
+TB x = elim x as (λ _. Type 0) [ base ↦ Bol | lop i ↦ Bol ]
 
 abbrev TP : S1 → Type 0
-TP x = elim x as (λ _. Type 0) [ base ↦ ℕ × ℕ | loop i ↦ ℕ × ℕ ]
+TP x = elim x as (λ _. Type 0) [ base ↦ ℕ × ℕ | lop i ↦ ℕ × ℕ ]
 
 abbrev TL : S1 → Type 0
-TL x = elim x as (λ _. Type 0) [ base ↦ LL | loop i ↦ LL ]
+TL x = elim x as (λ _. Type 0) [ base ↦ LL | lop i ↦ LL ]
 
 abbrev TZ : S1 → ℕ → Type 0
-TZ x n = elim x as (λ _. Type 0) [ base ↦ ZN (kzf n) | loop i ↦ ZN (kzf n) ]
+TZ x n = elim x as (λ _. Type 0) [ base ↦ ZN (kzf n) | lop i ↦ ZN (kzf n) ]
 
 abbrev NB : ℕ → Type 0
-NB n = elim n as (λ _. Type 0) [ zero ↦ Bool | suc _ ↦ ⊤ ]
+NB n = elim n as (λ _. Type 0) [ zero ↦ Bol | suc _ ↦ ⊤ ]
 
 abbrev NL : ℕ → Type 0
 NL n = elim n as (λ _. Type 0) [ zero ↦ LL | suc _ ↦ ⊤ ]
@@ -1450,7 +1450,7 @@ def dim():
 
     T = []
 
-    # (No family stands under a prefix '[ φ ] →': that is a proof's binder of the function's own, under which 15.6 and trunk alike refuse every split.)
+    # (No family stands under a prefix '[ φ ] →': that is a prof's binder of the function's own, under which 15.6 and trunk alike refuse every split.)
     def put(gap, name, tele, d, insts, under=None):
         T.append((gap, name, tele, d, insts))
 
@@ -1590,7 +1590,7 @@ def dim():
         "body",
         "leaf-S1",
         [oi],
-        "@ : (x : S1) (q : Qn) → ℕ\n@ base q = q oi\n@ (loop j) q = q oi",
+        "@ : (x : S1) (q : Qn) → ℕ\n@ base q = q oi\n@ (lop j) q = q oi",
         DI("oi"),
     )
     put(
@@ -1602,9 +1602,9 @@ def dim():
     )
     put(
         "body",
-        "leaf-loop",
+        "leaf-lop",
         [oi],
-        "@ : (b : Bool) → S1\n@ true = loop oi\n@ false = base",
+        "@ : (b : Bol) → S1\n@ true = lop oi\n@ false = base",
         DI("oi"),
     )
     # (5) A PATH CONSTRUCTOR AT AN OUTER DIMENSION IN A CALL
@@ -1632,7 +1632,7 @@ def dim():
             "subtype",
             f"carried-{fn}",
             tele,
-            f"@ : (b : Bool) (y : ℕ [ {face} ↦ zero ]) → ℕ\n@ true y = y\n@ false y = zero",
+            f"@ : (b : Bol) (y : ℕ [ {face} ↦ zero ]) → ℕ\n@ true y = y\n@ false y = zero",
             insts,
             under=False,
         )
@@ -1694,7 +1694,7 @@ def dim():
             "V",
             f"eq-{vn}",
             tele,
-            f"@ : (y w : {vv}) (x : EE ({vv}) y w) (b : Bool) → Bool\n@ y w ce b = b",
+            f"@ : (y w : {vv}) (x : EE ({vv}) y w) (b : Bol) → Bol\n@ y w ce b = b",
             ins,
             under=False,
         )
@@ -1702,7 +1702,7 @@ def dim():
             "V",
             f"carried-{vn}",
             tele,
-            f"@ : (b : Bool) (v : {vv}) → {vv}\n@ true v = v\n@ false v = v",
+            f"@ : (b : Bol) (v : {vv}) → {vv}\n@ true v = v\n@ false v = v",
             ins,
             under=False,
         )
@@ -1725,23 +1725,23 @@ def dim():
             for v, l, t, n, tg in ins
         ]
         put(
-            "proof",
+            "prof",
             f"after-{fn}",
             tele,
-            f"@ : (b : Bool) → [ {face} ] → (c : ℕ) → ℕ\n@ b c = c",
+            f"@ : (b : Bol) → [ {face} ] → (c : ℕ) → ℕ\n@ b c = c",
             dead(insts),
             under=False,
         )
         put(
-            "proof",
+            "prof",
             f"split-before-{fn}",
             tele,
-            f"@ : (b : Bool) → [ {face} ] → (c : ℕ) → ℕ\n@ true c = c\n@ false c = zero",
+            f"@ : (b : Bol) → [ {face} ] → (c : ℕ) → ℕ\n@ true c = c\n@ false c = zero",
             dead(insts),
             under=False,
         )
     # (8b) AN OPENING AND NO SPLIT beside such a hypothesis: a TUPLE pattern is no split, so 15.6 did not stop the base, and at a σ that makes the face false 3.8 refused: a flip of the
-    # verdict, which (8)'s six families did not see. The proof is the function's own, in Δ: 1.5 does not cover it, and no instance is NOLAW.
+    # verdict, which (8)'s six families did not see. The prof is the function's own, in Δ: 1.5 does not cover it, and no instance is NOLAW.
     for fn, face, tele, insts in [
         ("i", "oi = 0", [oi], DI("oi")),
         ("φ", "oφ", [of_], CFd("oφ")),
@@ -1749,35 +1749,35 @@ def dim():
         ("c", "oi = 0 ∧ oj = 1", [oi, oj], D2_()),
     ]:
         put(
-            "proof",
+            "prof",
             f"tuple-before-{fn}",
             tele,
             f"@ : (p : ℕ × ℕ) → [ {face} ] → ℕ\n@ (a , b) = a",
             insts,
         )
         put(
-            "proof",
+            "prof",
             f"tuple-after-{fn}",
             tele,
             f"@ : (c : ℕ) → [ {face} ] → (p : ℕ × ℕ) → ℕ\n@ c (a , b) = a",
             insts,
         )
         put(
-            "proof",
+            "prof",
             f"tuple-then-more-{fn}",
             tele,
             f"@ : (p : ℕ × ℕ) → [ {face} ] → (c : ℕ) → ℕ\n@ (a , b) c = c",
             insts,
         )
         put(
-            "proof",
+            "prof",
             f"tuple-of-a-unit-{fn}",
             tele,
             f"@ : (p : ⊤ × ℕ) → [ {face} ] → ℕ\n@ (u , b) = b",
             insts,
         )
         put(
-            "proof",
+            "prof",
             f"nested-tuple-{fn}",
             tele,
             f"@ : (p : (ℕ × ℕ) × ℕ) → [ {face} ] → ℕ\n@ ((a , b) , c) = b",
@@ -1874,7 +1874,7 @@ def dim():
                     )
     for gap, name, tele, d, insts in T:
         tags = {(i[0], i[1]): i[4] for i in insts}
-        POINTWISE[0] = gap in ("subtype", "proof")
+        POINTWISE[0] = gap in ("subtype", "prof")
         add(
             gap,
             "N",
@@ -1893,7 +1893,7 @@ def dim():
         )
     POINTWISE[0] = False
 
-    # (9) A PROOF IN Γ. A proof comes into Γ by a 'where' under a function that takes it (G3c, G4c), if the clause names an argument after it. antt reports such a helper under its enclosing function's name: so the ENCLOSING function has the family's name, g…, and the
+    # (9) A PROOF IN Γ. A prof comes into Γ by a 'where' under a function that takes it (G3c, G4c), if the clause names an argument after it. antt reports such a helper under its enclosing function's name: so the ENCLOSING function has the family's name, g…, and the
     # helper is k…: the verdict that every script reads is the helper's. THE VERDICT's HALF ALONE: a helper's term cannot be asked for from outside, so set e has the same text and no question ("TERM not asked: a control fails").
     def add_where(name, tele, face, decl, insts):
         if WITH_OWN[0]:
@@ -1935,7 +1935,7 @@ def dim():
             (
                 dict(
                     fid=fid,
-                    gap="proof-in-Γ",
+                    gap="prof-in-Γ",
                     s="N",
                     decl=decl,
                     k3=False,
@@ -2004,7 +2004,7 @@ def dim():
             f"leaf-c-{un}",
             tele,
             face,
-            "@ : (b : Bool) (q : Qn) → ℕ\n@ true q = q oi\n@ false q = zero",
+            "@ : (b : Bol) (q : Qn) → ℕ\n@ true q = q oi\n@ false q = zero",
             insts,
         )
         for fn, above in enumerate(("i = 0", "oi = 0", "i = oi")):

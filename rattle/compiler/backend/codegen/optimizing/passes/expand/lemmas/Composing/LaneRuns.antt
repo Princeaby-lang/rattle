@@ -5,7 +5,7 @@
 -- the lanes together are the line's word.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand.specs.Lanes use LaneDone, Partial, Shift, Temps, lane_lines, lane_of, widen_line
-from Rattle.expand_theory.specs.Expanded use After as Stood, Agree, Flows, steps, there
+from Rattle.expand_theory.specs.Expanded use After as Stod, Agree, Flows, steps, there
 from Rattle.expand_theory.specs.Lemmas.Rules use Agree-update
 from Rattle.expand_theory.specs.Lemmas.Running use
     Begun-Lines, Expands-Lines, Lines-then, lines_none
@@ -26,23 +26,23 @@ from Rattle.mid.types use BinOp, Func, Inst, LaneOp, Operand, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Uses use OfReg
 from Rattle.walk_theory.specs.Leaves use After, Next
 from Rattle.wide_run.specs.Run use Floats, Mem
-from RattleIntegers.Integer use floor_div
+from RattleIntegers.Integer use flor_div
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Integers use extent-floor_div
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-leb, true_of_Passes
-from RattleLemmas.Proofs.Widths use Fits-of_ℤ, FitsSigned-le, FitsSigned-to_ℤ
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Integers use extent-flor_div
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Widths use Fits-of_ℤ, FitsSigned-le, FitsSigned-to_ℤ
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, bits, bytes, of_ℤ, to_ℤ, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-two-pow-sub-one, two-pow-le-two-pow, two-pow-pos
-from native.Bool use leb
+from native.Bol use leb
 from native.Nat use
     add-mul-div_left, add-mul-mod_self_left, div-div-eq-div-mul, div-eq_of_lt, div-one,
     lt_of_lt_of_le, mod-eq_of_lt, mod-lt, mod-mod, mul-le-mul_left, mul_comm, pow-add, pow-suc,
     pow-zero, zero-add
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -61,11 +61,11 @@ bits_pos Width.W32 = omega
 bits_pos Width.W64 = omega
 
 -- a lane stands inside the word
-pub lane-Room : (w : Width) (k : ℕ) → k < per w → k * bits (width w) + bits (width w) ≤ 64
-lane-Room Width.W8 k h = omega
-lane-Room Width.W16 k h = omega
-lane-Room Width.W32 k h = omega
-lane-Room Width.W64 k h = omega
+pub lane-Rom : (w : Width) (k : ℕ) → k < per w → k * bits (width w) + bits (width w) ≤ 64
+lane-Rom Width.W8 k h = omega
+lane-Rom Width.W16 k h = omega
+lane-Rom Width.W32 k h = omega
+lane-Rom Width.W64 k h = omega
 
 -- the word's bits from lane k up, cut to the lane
 pub high_lane : (w : Width) (x k : ℕ)
@@ -74,11 +74,11 @@ pub high_lane : (w : Width) (x k : ℕ)
       ≡ lane w x k
 unfolding bin
 high_lane w x k h =
-    let room = lane-Room w k h in
+    let rom = lane-Rom w k h in
     let n = k * bits (width w) in
     let small : n < 64 = let most = bits_pos w in omega in
     let same : truncate w64 n % 64 ≡ n = omega in
-    rw same (bits_inside x 64 n (bits (width w)) room) ∙ sym (lane_field w x k)
+    rw same (bits_inside x 64 n (bits (width w)) rom) ∙ sym (lane_field w x k)
 
 -- a lane of the count, modulo the width
 pub count_lane : (w : Width) (y : ℕ)
@@ -149,13 +149,13 @@ signed_lane w x y small =
     let wide : bits (width w) ≤ 64 = bits_most w in
     let z = to_ℤ (width w) x in
     let fit = FitsSigned-to_ℤ (width w) x in
-    let out : FitsSigned (width w) (floor_div z (2 ^ c)) =
-      FitsSigned-le (extent-floor_div z (2 ^ c)) fit in
+    let out : FitsSigned (width w) (flor_div z (2 ^ c)) =
+      FitsSigned-le (extent-flor_div z (2 ^ c)) fit in
     let word : truncate w64 (sign_word w Size.S64 x) ≡ sign_word w Size.S64 x =
       mod-eq_of_lt (sign_fits w Size.S64 x) in
     let count : truncate w64 c % 64 ≡ c = rw (count_small w y) omega in
     let reads = sign_reads w Size.S64 wide x small in
-    let fits : of_ℤ (width w) (floor_div z (2 ^ c)) < 2 ^ bits (width w) =
+    let fits : of_ℤ (width w) (flor_div z (2 ^ c)) < 2 ^ bits (width w) =
       (Fits-of_ℤ (width w) _ out).fits in
     rw (word, count, reads) (cut_of_z (width w) w64 _ wide out) ∙ sym (mod-eq_of_lt fits)
 
@@ -209,7 +209,7 @@ up_fits w h v n high low =
     let sum : (n + 1) * bits (width w) ≡ bits (width w) + n * bits (width w) = omega in
     let whole : 2 ^ ((n + 1) * bits (width w)) ≡ p * q =
       rw sum (pow-add 2 (bits (width w)) (n * bits (width w))) in
-    let room : p * (h + 1) ≤ p * q = mul-le-mul_left p omega in
+    let rom : p * (h + 1) ≤ p * q = mul-le-mul_left p omega in
     let more : p * (h + 1) ≡ p * h + p = omega in rw whole omega
 
 lanes_step : (f : ℕ → ℕ) (w : Width) (k h v : ℕ)
@@ -428,7 +428,7 @@ run_lane op w a b k t r n area m ρ i vx near low_a low_b rising made word =
           τ λ τ₀. Keeps n ρ τ₀ × (τ₀ r.id ≡ lane_of op w (ρ a.id) (ρ b.id) k))
       (sym made) (keeps, value)
 
--- the lines of a lane give its result, and keep what stood below n
+-- the lines of a lane give its result, and keep what stod below n
 pub lane_runs :
     (op : BinOp) (w : Width) (a b : Reg) (k : ℕ) (t : Temps) (r : Reg) (n area : ℕ) (m : Mem)
     (ρ : Regs)
@@ -512,7 +512,7 @@ lane_done op w a b k t r o₀ o₁ o₂ o₃ o₄ o₅ o₆ o₇ a₁ a₂ a₃ 
       let x₆ = a₆.1 w₆ in
       let x₇ = a₇.1 whole in ((x₁.0, omega, omega, omega, omega, omega, omega), x₇.1))
 
--- ---- the loop over the lanes
+-- ---- the lop over the lanes
 -- From o the lines so far take the operands from a and b, and all holds the lanes from k up of the
 -- word whose lanes F gives, where all₀ held 0.
 abbrev pub Laned : Func → Func → (ℕ → ℕ → ℕ → ℕ) → Width → Reg → Reg → Reg → ℕ → Reg → Type 0
@@ -528,7 +528,7 @@ Laned o o' F w a b all₀ k all =
               → After area m ls ρ
                   λ τ. Keeps o.nregs ρ τ × Partial (F (ρ a.id) (ρ b.id)) w k (τ all.id)))
 
--- lines that put lane k of the word in r, and keep what stood before them
+-- lines that put lane k of the word in r, and keep what stod before them
 abbrev pub LaneRan : Func → Func → (ℕ → ℕ → ℕ → ℕ) → Reg → Reg → ℕ → Reg → Type 0
 LaneRan o o' F a b k r =
     (ys : List Line) × Lines o o' ys
@@ -661,7 +661,7 @@ Laned-shift op w a b all₀ all all' above r k o o₁ o₂ o₃ o₄ shift near 
               lane_runs op w a b k t r o₁.nregs area m ρ shift near low_a low_b rising))
       a₃ a₄
 
-operand_same : (old : ℕ → Bool) (n : ℕ) (ρ ρ' : Regs) (a : Operand)
+operand_same : (old : ℕ → Bol) (n : ℕ) (ρ ρ' : Regs) (a : Operand)
     → Olds old n
     → OfReg (λ r. Passes (old r)) a
     → Keeps n ρ ρ'
@@ -669,7 +669,7 @@ operand_same : (old : ℕ → Bool) (n : ℕ) (ρ ρ' : Regs) (a : Operand)
 operand_same old n ρ ρ' (Operand.Reg r) below read same = same r.id (below r.id read)
 operand_same old n ρ ρ' (Operand.Imm c) below read same = refl
 
-operand_agrees : (old : ℕ → Bool) (ρ ρ' : Regs) (a : Operand)
+operand_agrees : (old : ℕ → Bol) (ρ ρ' : Regs) (a : Operand)
     → OfReg (λ r. Passes (old r)) a
     → Agree old ρ ρ'
     → operand ρ' a ≡ operand ρ a
@@ -741,7 +741,7 @@ Lanes-expand op F w dst a b all₀ all lhs rhs o₀ o₁ o₂ o₃ o₄ o₅ wor
               rw (whole_word, at_a, at_b, same_y, same_x) (Agree-update old ρ τ dst.id V kept) in
           subst
             (λ (x' : Effect).
-              Flows G' (Stood old c ρ area m x') (state (whole_lines ++ c.0, c.1) ρ' area) m)
+              Flows G' (Stod old c ρ area m x') (state (whole_lines ++ c.0, c.1) ρ' area) m)
             (some-injective _ _ p)
             (After-Flows area m G' _ whole_lines c ρ' goal
               (λ τ hold. (refl, refl, refl, hold, refl)) after))

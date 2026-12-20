@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Data whose values, words and variables exist. This holds after a decline too.
+-- Data whose values, words and variables exist. This holds after a decline to.
 
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Calls use words_in
@@ -14,9 +14,9 @@ from Rattle.flat_ir.specs.Program use lasting
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.x64_backend.types use signature-Passing as Passing
 from RattleLists.Greatest use greatest
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -41,9 +41,9 @@ words_needed_by it = elim it.ty.form [
   | _ ↦ 0
 ]
 
--- As a variable, it has a room or else variables.
-abbrev pub rooms_needed_by : Datum → ℕ
-rooms_needed_by it = elim it.ty.form [ Form.Memory ↦ suc it.at | _ ↦ 0 ]
+-- As a variable, it has a rom or else variables.
+abbrev pub roms_needed_by : Datum → ℕ
+roms_needed_by it = elim it.ty.form [ Form.Memory ↦ suc it.at | _ ↦ 0 ]
 
 abbrev pub variables_needed_by : Datum → ℕ
 variables_needed_by it = elim it.ty.form [ Form.Memory ↦ 0 | _ ↦ it.at + word_count it.ty ]
@@ -52,7 +52,7 @@ abbrev pub misfits : Datum → ℕ
 misfits it = cond (is_sized it.ty.form it.ty.size) 0 1
 
 -- It has a word for each that goes this way.
-abbrev pub can_go : Passing → Written-Type → Bool
+abbrev pub can_go : Passing → Written-Type → Bol
 can_go Passing.Nothing ty = eqb ty.size 0
 can_go Passing.Address _ = true
 can_go Passing.TwoWords ty = ltb 8 ty.size && leb ty.size 16
@@ -64,14 +64,14 @@ abbrev pub CanGo : Passing → Written-Type → Type 0
 CanGo way ty = can_go way ty ≡ true
 
 -- Only a result comes in many words.
-abbrev pub can_pass : Passing → Written-Type → Bool
+abbrev pub can_pass : Passing → Written-Type → Bol
 can_pass (Passing.ManyWords _) _ = false
 can_pass way ty = can_go way ty
 
 abbrev pub CanPass : Passing → Written-Type → Type 0
 CanPass way ty = can_pass way ty ≡ true
 
--- What `scalar` looks at: a datum of another form is dropped.
+-- What `scalar` loks at: a datum of another form is dropped.
 abbrev pub as_scalar : Datum → Datum
 as_scalar it =
     cond (is_scalar it.ty.form) it (record { ty = record { form = Form.Words; size = 0 }; at = 0 })
@@ -122,9 +122,9 @@ words_below _ zero = 0
 words_below [] (suc _) = 0
 words_below (first ∷ rest) (suc count) = words_in first.1 + words_below rest count
 
--- One if new rooms last.
-abbrev pub lasting_rooms : Lowerer → ℕ
-lasting_rooms l = cond (eqb l.inner lasting) 1 0
+-- One if new roms last.
+abbrev pub lasting_roms : Lowerer → ℕ
+lasting_roms l = cond (eqb l.inner lasting) 1 0
 
 mod _ (l : Lowerer) where
   abbrev pub ValuesExist : List ℕ → Type 0
@@ -166,7 +166,7 @@ mod _ (l : Lowerer) where
 
   abbrev pub HomeExists : Datum → Type 0
   HomeExists it =
-      (rooms_needed_by it ≤ length l.b.ops)
+      (roms_needed_by it ≤ length l.b.ops)
       × (variables_needed_by it ≤ length l.b.variables)
       × IsType it.ty
 
@@ -198,7 +198,7 @@ mod _ (old new : Lowerer) where
       IsBacked new
       × StaysIndexed old.b new.b
       × (length old.words ≤ length new.words)
-      × (lasting_rooms old ≤ lasting_rooms new)
+      × (lasting_roms old ≤ lasting_roms new)
 
   abbrev pub StaysListed : Type 0
   StaysListed = StaysBacked × (new.arguments ≡ old.arguments) × (new.outgoing ≡ old.outgoing)

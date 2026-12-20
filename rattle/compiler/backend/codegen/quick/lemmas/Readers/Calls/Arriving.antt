@@ -43,8 +43,8 @@ from RattleLanguage.Target use Target
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use Value, Values, aggregate, any_bytes, uninit
 from RattleLists.Cases use by_test, same_some
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -65,7 +65,7 @@ no_aggregate :
     → scalar_layout target ty ≡ some layout
     → ¬ (layout.encode nans (aggregate (scalar ty) variant fields) ≡ some image)
 no_aggregate _ Ty.unit _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
-no_aggregate _ Ty.bool _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
+no_aggregate _ Ty.bol _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
 no_aggregate _ (Ty.int _) _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
 no_aggregate _ (Ty.float _) _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
 no_aggregate _ (Ty.maybe_nan _) _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
@@ -73,12 +73,12 @@ no_aggregate _ Ty.raw_pointer _ _ _ _ _ found never = cc only (rw (← same_some
 no_aggregate _ Ty.non_null _ _ _ _ _ found never = cc only (rw (← same_some found) at never)
 no_aggregate _ _ _ _ _ _ _ never _ = cc only never
 
-by_size : (test : Bool) → ¬ (is_scalar (cond test Form.Words Form.Memory) ≡ true)
+by_size : (test : Bol) → ¬ (is_scalar (cond test Form.Words Form.Memory) ≡ true)
 by_size test never =
     by_test test (λ short. cc only (rw short at never)) λ long. cc only (rw long at never)
 
 is_number : (declarations : Declarations) (own : Value) (image : Mir.Bytes) (size : ℕ)
-    {wide : Bool}
+    {wide : Bol}
     → IsImage declarations own image
     → is_scalar (form_of wide (type_of own) size) ≡ true
     → IsScalar own
@@ -237,7 +237,7 @@ mod _ (it : Run) (now : MirState) (ty : Kept) where
         → IsUnder it now none address ty.size image regs bytes
     under_in_callers address valid lies each =
         let hidden = λ (i : ℕ) (inside : i < ty.size).
-          lies.each (address + i) (in_room address ty.size i inside) in
+          lies.each (address + i) (in_rom address ty.size i inside) in
         let low = λ (i : ℕ) (inside : i < ty.size).
           (valid.is_mapped (address + i) (grind_qf only (hidden i inside))).1 in
         inl
@@ -252,7 +252,7 @@ mod _ (it : Run) (now : MirState) (ty : Kept) where
               spells = each;
             })
       where
-        in_room : (start size i : ℕ)
+        in_rom : (start size i : ℕ)
             → i < size
             → Mir.in_range (range start (padded size)) (start + i) ≡ true
-        in_room _ _ _ inside = grind_qf only inside
+        in_rom _ _ _ inside = grind_qf only inside

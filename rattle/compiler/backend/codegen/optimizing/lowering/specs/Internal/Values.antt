@@ -13,10 +13,10 @@ from RattleLanguage.Target use Target, bits64
 use RattleLanguage.Types
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Byte, Provenance, Value, to_bits, width
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from native.Bits use test_bit
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.Option use none, some
 from std.Path use ◌≡◌
 
@@ -26,29 +26,29 @@ width_of (Value.ptr _) = 64
 width_of Value.unit = 0
 width_of _ = 8
 
-abbrev pub is_unit : Value → Bool
+abbrev pub is_unit : Value → Bol
 is_unit Value.unit = true
 is_unit _ = false
 
-abbrev pub is_compound : Value → Bool
+abbrev pub is_compound : Value → Bol
 is_compound (Value.aggregate _ _ _) = true
 is_compound (Value.any_bytes _ _) = true
 is_compound _ = false
 
 -- These bits are those of the bytes, wherever one is initialized.
-pub record Spells (bit : (place : ℕ) → Bool) (size : ℕ) (bytes : Bytes) : Type 0 where
+pub record Spells (bit : (place : ℕ) → Bol) (size : ℕ) (bytes : Bytes) : Type 0 where
   pub each : (i j n : ℕ) (provenance : Provenance)
       → i < size
       → j < 8
       → bytes i ≡ Byte.byte n provenance
       → test_bit n j ≡ bit (8 * i + j)
 
-abbrev pub bit_in : (low high place : ℕ) → Bool
+abbrev pub bit_in : (low high place : ℕ) → Bol
 bit_in low high place = cond (ltb place 64) (test_bit low place) (test_bit high (place - 64))
 
 abbrev pub type_of_value : Value → Concrete
 type_of_value Value.unit = Types.scalar Mir.unit
-type_of_value (Value.bool _) = Types.scalar Mir.bool
+type_of_value (Value.bol _) = Types.scalar Mir.bol
 type_of_value (Value.int ty _) = Types.scalar (Mir.int ty)
 type_of_value (Value.float format _) = Types.scalar (Mir.Ty.float format)
 type_of_value (Value.maybe_nan format _) = Types.scalar (Mir.Ty.maybe_nan format)
@@ -64,7 +64,7 @@ mod _ (program : Declarations) where
     | none ↦ Scalars.unit_layout
   ]
 
-  abbrev pub SpellsValue : (bit : (place : ℕ) → Bool) → Value → Type 0
+  abbrev pub SpellsValue : (bit : (place : ℕ) → Bol) → Value → Type 0
   SpellsValue bit value =
       (bytes : Bytes)
       → (layout_for value).encode 0 value ≡ some bytes
@@ -80,7 +80,7 @@ mod _ (program : Declarations) where
 abbrev pub IsSupported : Target → Type 0
 IsSupported target = target.pointer_size ≡ bits64
 
-abbrev pub is_pointer_type : Mir.Ty → Bool
+abbrev pub is_pointer_type : Mir.Ty → Bol
 is_pointer_type Mir.raw_pointer = true
 is_pointer_type Mir.non_null = true
 is_pointer_type _ = false

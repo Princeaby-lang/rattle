@@ -72,7 +72,7 @@ fn distance(p: &Places, end: u32, to: Label) -> i64
 }
 
 /// How a jump that ends at `end` reaches its label.
-fn reach_of(p: &Places, short: bool, end: u32, label: Label) -> Option<Rel>
+fn reach_of(p: &Places, short: bol, end: u32, label: Label) -> Option<Rel>
     requires {
         (label.id < LABELS) × (p.now.nlabels ≤ LABELS) × (end ≤ p.now.len) × (p.now.len < 2 ^ 31)
     }
@@ -89,7 +89,7 @@ fn reach_of(p: &Places, short: bool, end: u32, label: Label) -> Option<Rel>
 }
 
 /// Writes the item at `at`. The places say that it ends at `end`, from the function's start.
-fn item(p: &Places, item: &Item, short: bool, end: u32, bytes: &mut [u8], at: usize) -> Wrote
+fn item(p: &Places, item: &Item, short: bol, end: u32, bytes: &mut [u8], at: usize) -> Wrote
     requires labels_below { Below p.now.nlabels item.now }
     requires fits {
         (p.now.nlabels ≤ LABELS)
@@ -138,7 +138,7 @@ fn item(p: &Places, item: &Item, short: bool, end: u32, bytes: &mut [u8], at: us
 }
 
 impl Wrote {
-    fn ended_at(self, at: usize) -> bool
+    fn ended_at(self, at: usize) -> bol
         ensures { T result → EndedAt at self }
     {
         match self {
@@ -165,7 +165,7 @@ fn wrong_item(k: usize) -> Outcome
 /// Writes the items from `start` on. Each must end where the places say. A refusal names the item.
 fn write(code: &Code, p: &Places, start: usize, bytes: &mut [u8]) -> Outcome
     requires fine_code { Fine code.now × (p.now.nlabels ≡ code.now.nlabels) }
-    requires room { (start + p.now.len < 2 ^ 31) × (start + p.now.len + 15 ≤ length bytes.old) }
+    requires rom { (start + p.now.len < 2 ^ 31) × (start + p.now.len + 15 ≤ length bytes.old) }
     ensures { IsOk result → (id : ℕ) → Assembled (piece_of id code.now start p.now) bytes.new }
 {
     let last = start + p.len as usize;

@@ -51,10 +51,10 @@ impl El<'_, '_> {
         }
     }
 
-    fn its_operator_takes(&mut self, cx: Cx, e: TmId) -> Res<(bool, bool)> {
+    fn its_operator_takes(&mut self, cx: Cx, e: TmId) -> Res<(bol, bol)> {
         let (trial, open) = (self.begin_trial(), self.m.open_blanks());
         let takes = self.operator(cx, e).map(|it| self.what_it_takes(cx, e, it));
-        // (to read it may leave something out too)
+        // (to read it may leave something out to)
         let whole = self.m.open_blanks() == open;
         self.drop_trial(trial).does_not_count(Because::AskedAgain);
         takes.map(|(one, terms)| (one && whole, terms))
@@ -62,7 +62,7 @@ impl El<'_, '_> {
 
     /// By the operator's type, at any arguments: whether it leaves nothing out, so that the section has one type, and whether each open
     /// place takes an element of a type.
-    fn what_it_takes(&mut self, cx: Cx, e: TmId, it: Prefix) -> (bool, bool) {
+    fn what_it_takes(&mut self, cx: Cx, e: TmId, it: Prefix) -> (bol, bol) {
         let Text::Section(_, places) = self.tree[e] else {
             unreachable!("a section")
         };
@@ -200,7 +200,7 @@ impl El<'_, '_> {
     }
 
     /// The application is a recursive call, which the match serves.
-    pub fn served(&mut self, cx: Cx, e: TmId, it: Applied, checked: bool) -> Res<Out> {
+    pub fn served(&mut self, cx: Cx, e: TmId, it: Applied, checked: bol) -> Res<Out> {
         let head = match self.tree[e] {
             Text::App(h, _) | Text::Section(h, _) => h,
             _ => e,

@@ -30,30 +30,30 @@ from RattleMachine.Machine use
     violates, wakes_up
 from RattleMachine.Statics use initial_memory
 from RattleMachine.Thread use
-    Caller, Computation, Thread, ThreadStep, at_node, calls, chooses, new_thread, reserves, returns
+    Caller, Computation, Thread, ThreadStep, at_node, calls, choses, new_thread, reserves, returns
 from RattleMachine.World use RequestChoice, World, fill_buffers, perform, refusals, start_call
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, assume, done, impossible, undefined, ◌>>=◌
 from RattleReordering.Early use
     CanReorder, IsPaired, MayBeEarly, RepliesOnce, allowed_by, bare, early_calls, next_reply,
     result_of
-from RattleReordering.Proofs.Basics use
+from RattleReordering.Profs.Basics use
     Gives, IsAwaiting, Started, anyway, awaited, awaiting, awaits_nothing, in_turn, is_set, is_true,
     its_trace, joined, just, knowing, no_calls, no_more, one_more, outcome_of, redone, started,
     unchanged
-from RattleReordering.Proofs.Retraced use
+from RattleReordering.Profs.Retraced use
     IsNoReply, exchange, performing, replying, requesting, trace_after, traced
 from RattleTrees.Node use op
-from RattleTrees.Tree use root
-from native.Bool use eqb
+from RattleTrees.Tree use rot
+from native.Bol use eqb
 from native.List use get_elem?, length, set, set-set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ {program : Program} {is_early : String → Bool} (table : CanReorder program is_early) where
+mod _ {program : Program} {is_early : String → Bol} (table : CanReorder program is_early) where
   abbrev target : Target
   target = program.declarations.target
 
@@ -232,7 +232,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
         λ _ others trace _. (running others (traced world trace), pauses _, inl refl, refl)
 
   is_moving : {a b : Thread} → ThreadStep program a b → ¬ (IsAwaiting a)
-  is_moving (chooses _ _ _ _) = awaits_nothing refl
+  is_moving (choses _ _ _ _) = awaits_nothing refl
   is_moving (reserves _ _ _) = awaits_nothing refl
   is_moving (calls _ _ _) = awaits_nothing refl
   is_moving (returns _ _ _) = awaits_nothing refl
@@ -336,8 +336,8 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
           (λ (filled : List Buffer).
             perform target me (await_reply (record it { filled = filled })) ([], result) now)
           empty
-        ∙ ap (λ (b : Bool). assume b >>= λ _. done last)
-            (ap (λ (b : Bool). fits (signed_word target) result && b) same ∙ allowed)
+        ∙ ap (λ (b : Bol). assume b >>= λ _. done last)
+            (ap (λ (b : Bol). fits (signed_word target) result && b) same ∙ allowed)
 
     is_allowed : (it : OpenCall) (reply : Option ℤ)
         → program.system_calls it.request.name ≡ some it.row
@@ -348,7 +348,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
         either (allowed_by program (program.system_calls it.request.name) it.request result)
           (ap (λ (row : Option SystemCall). allowed_by program row it.request result) (sym its_row))
       where
-        either : (b : Bool)
+        either : (b : Bol)
             → allowed_by program (some it.row) it.request result ≡ b
             → allowed_by program (some it.row) it.request (cond b result (negsuc 0)) ≡ true
         either true is = is
@@ -372,12 +372,12 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
       is_empty is_it =
           sym facts.filled
           ∙ (table.early_rows it.request.name it.row its_row is_it).fills_nothing facts.header
-              facts.list operands facts.footprint facts.has_it
+              facts.list operands facts.fotprint facts.has_it
 
       abbrev asked : List Event → OpenCall → List Event
       asked trace call = trace ++ [ requested me call.request ]
 
-      abbrev after_asking : Bool → List Thread → World → State
+      abbrev after_asking : Bol → List Thread → World → State
       after_asking exits all now =
           cond exits (halted stopped now.trace)
             (running (set all me (awaiting it next callers)) now)
@@ -387,23 +387,23 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
         abbrev guessed : ℤ
         guessed = result_of program it.request (next_reply future me)
 
-        now_waiting : (e : Bool)
+        now_waiting : (e : Bol)
             → is_early it.request.name ≡ e
             → AllAhead (next_reply future) (set threads me (awaiting it next callers)) (
                 set others me
-                  (cond e (at_node (root (next guessed)) callers) (awaiting it next callers)))
+                  (cond e (at_node (rot (next guessed)) callers) (awaiting it next callers)))
         now_waiting e is_it =
             replacing (next_reply (requested me it.request ∷ future)) (next_reply future) threads
               others me {a = awaiting it next callers}
-              {b = cond e (at_node (root (next guessed)) callers) (awaiting it next callers)} all
-              found (λ i differs. ap (λ (b : Bool). cond b none (next_reply future i)) differs)
+              {b = cond e (at_node (rot (next guessed)) callers) (awaiting it next callers)} all
+              found (λ i differs. ap (λ (b : Bol). cond b none (next_reply future i)) differs)
               (inr ((it, next, callers, refl), (its_row, is_empty,
                 ap
-                  (λ (b : Bool).
-                    cond b (at_node (root (next guessed)) callers) (awaiting it next callers))
+                  (λ (b : Bol).
+                    cond b (at_node (rot (next guessed)) callers) (awaiting it next callers))
                   is_it)))
 
-        asking : (exits e : Bool)
+        asking : (exits e : Bol)
             → it.row.exits ≡ exits
             → is_early it.request.name ≡ e
             → Step program
@@ -434,7 +434,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
         asking false true _ is_it step =
             let may = table.early_rows it.request.name it.row its_row is_it in
             let waiting = awaiting it next callers in
-            let resumed = at_node (root (next guessed)) callers in
+            let resumed = at_node (rot (next guessed)) callers in
             let now = traced after (asked trace it) in
             let last = asked trace it ++ [ replied me (bare it.request guessed) ] in
             let there =
@@ -464,7 +464,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
                   ∙ one_more (asked trace it) (replied me (bare it.request guessed)) (early future);
             }
 
-      either_way : (exits : Bool) → after.trace ≡ trace_of (after_asking exits threads after)
+      either_way : (exits : Bol) → after.trace ≡ trace_of (after_asking exits threads after)
       either_way true = refl
       either_way false = refl
 
@@ -516,7 +516,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
       event = replied me (exchange it reply)
 
       abbrev resume : ℤ → Thread
-      resume result = at_node (root (next result)) callers
+      resume result = at_node (rot (next result)) callers
 
       mod _ (future : List Event) (others : List Thread) (trace : List Event)
           (is_last : next_reply future me ≡ none)
@@ -530,10 +530,10 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
               (set others me (resume answer))
         level_again =
             replacing (next_reply (event ∷ future)) (next_reply future) threads others me all found
-              (λ i differs. ap (λ (b : Bool). cond b (some reply.1) (next_reply future i)) differs)
+              (λ i differs. ap (λ (b : Bol). cond b (some reply.1) (next_reply future i)) differs)
               (inl (is_last, refl))
 
-        answering : (e : Bool)
+        answering : (e : Bol)
             → is_early it.request.name ≡ e
             → get_elem? others me
               ≡ some (
@@ -573,13 +573,13 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
                   reply.1
                 ≡ true =
               ap (λ (row : Option SystemCall). allowed_by program row it.request reply.1) its_row
-              ∙ ap (λ (b : Bool). fits (signed_word target) reply.1 && b)
+              ∙ ap (λ (b : Bol). fits (signed_word target) reply.1 && b)
                   (sym (
                     table.ignores_the_trace it.request.name it.row its_row world.trace
                       (bare it.request reply.1)))
               ∙ holds in
             let was_right : result_of program it.request (some reply.1) ≡ answer =
-              ap (λ (b : Bool). cond b reply.1 (negsuc 0)) allowed ∙ is_answer in
+              ap (λ (b : Bol). cond b reply.1 (negsuc 0)) allowed ∙ is_answer in
             let same_threads =
               unchanged others me (there ∙ ap (λ (result : ℤ). some (resume result)) was_right) in
             record {
@@ -606,7 +606,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
               one_of (next_reply (event ∷ future)) threads others me all found in
             let mine =
               subst
-                (λ (b : Bool).
+                (λ (b : Bol).
                   Ahead (cond b (some reply.1) (next_reply future me)) (awaiting it next callers)
                     other)
                 is_me ahead in
@@ -627,7 +627,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
           get_elem? threads me ≡ some (at_node (op (inl (on_world request)) next) callers)
           → perform target me request choice world ≡ done (answer, after)
           → Simulated threads world
-              (running (set threads me (at_node (root (next answer)) callers)) after)
+              (running (set threads me (at_node (rot (next answer)) callers)) after)
 
       no_reply :
           IsNoReply request
@@ -635,7 +635,7 @@ mod _ {program : Program} {is_early : String → Bool} (table : CanReorder progr
           → Silent (λ trace. trace_after request trace answer)
           → IsSimulated
       no_reply other free silent found is =
-          going_on found (awaits_nothing free) (at_node (root (next answer)) callers) after
+          going_on found (awaits_nothing free) (at_node (rot (next answer)) callers) after
             (λ trace. trace_after request trace answer) silent
             (its_trace is (trace_after request world.trace)
               (performing target me world.trace request other choice world))

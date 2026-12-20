@@ -10,7 +10,7 @@ ghost { from Rattle.stack.specs.Pieces use in_pieces };
 ghost { from Rattle.std_lemmas.specs.Maps use get };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use IsTrue };
-ghost { from native.Bool use eqb as nat_eq };
+ghost { from native.Bol use eqb as nat_eq };
 
 use super::{Head, TermId, Terms};
 use stack::{Machine, Step, run};
@@ -32,10 +32,10 @@ pub struct Lists<'x, 'a, 'b> {
 /// A pair whose arguments are being compared, and the terms after it.
 type Waiting<'x, 'a, 'b> = (TermId, TermId, Lists<'x, 'a, 'b>);
 
-type Next<'x, 'a, 'b> = Step<Lists<'x, 'a, 'b>, Waiting<'x, 'a, 'b>, bool>;
+type Next<'x, 'a, 'b> = Step<Lists<'x, 'a, 'b>, Waiting<'x, 'a, 'b>, bol>;
 
 /// Whether two terms have the same structure. Their hashes play no part.
-pub fn is_same_term(terms: &Terms<'_>, term: TermId, other: &Terms<'_>, other_term: TermId) -> bool
+pub fn is_same_term(terms: &Terms<'_>, term: TermId, other: &Terms<'_>, other_term: TermId) -> bol
     requires own { term < count_of terms.now }
     requires other { other_term < count_of other.now }
     ensures { IsTrue result → IsSameTerm terms.now term other.now other_term }
@@ -80,7 +80,7 @@ fn arguments_of<'x, 'a, 'b>(
 impl<'x, 'a, 'b> Machine<Lists<'x, 'a, 'b>> for Matches {
     type Frame = Waiting<'x, 'a, 'b>;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { lifted (in_pieces comparing) };
 
@@ -107,7 +107,7 @@ impl<'x, 'a, 'b> Machine<Lists<'x, 'a, 'b>> for Matches {
     }
 
     #[inline(always)]
-    fn resume(&mut self, waiting: Waiting<'x, 'a, 'b>, is_same: bool) -> Next<'x, 'a, 'b> {
+    fn resume(&mut self, waiting: Waiting<'x, 'a, 'b>, is_same: bol) -> Next<'x, 'a, 'b> {
         if !is_same {
             return Step::Done(false);
         }
@@ -119,20 +119,20 @@ impl<'x, 'a, 'b> Machine<Lists<'x, 'a, 'b>> for Matches {
     }
 }
 
-/// A term with none is compared sooner than it is looked up.
-fn has_arguments(terms: &Terms<'_>, term: TermId) -> bool
+/// A term with none is compared soner than it is loked up.
+fn has_arguments(terms: &Terms<'_>, term: TermId) -> bol
     requires { term < count_of terms.now }
 {
     terms.node(term).arguments.len() > 0
 }
 
-fn is_same_head(head: Head, other: Head) -> bool
+fn is_same_head(head: Head, other: Head) -> bol
     ensures { IsTrue result → head ≡ other }
 {
     head == other
 }
 
-fn is_matched(matches: &Matches, term: TermId, other_term: TermId) -> bool
+fn is_matched(matches: &Matches, term: TermId, other_term: TermId) -> bol
     ensures { IsTrue result → get nat_eq matches.now.field-0 term ≡ Some other_term }
 {
     match matches.0.get(&term) {

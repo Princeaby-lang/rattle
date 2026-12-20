@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The tables of lives and loops.
+-- The tables of lives and lops.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Sweeping use extents, needed_by_partner, sizes_of, tables
@@ -12,15 +12,15 @@ from Rattle.flat.types use sweep-Assigned as Assigned, sweep-Life as Life, sweep
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_sweeping.specs.Steps use
     Row, View, absent, outer_end, reaching, stretched, without_last
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Options use MatchOption
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLists.Elements use at_set, is_below, or_is
 from RattleLists.Greatest use greatest, greatest-set
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     drop, get_elem?, get_elem? as slice_get, get_or, get_or-set_same, length, length-set, set
-from std.Bool use cond, false, ◌||◌
+from std.Bol use cond, false, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, none as None, some, some as Some
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -69,23 +69,23 @@ finds_partner s index new paired inside =
       omega only (paired, inside, size, greatest-set needed_by_partner s.lives index new) in
     λ i. record (sizes_of s) { lives = size i; missing_partners = missing i }
 
-pub next_loop : (loops : List Open) (index value : ℕ) (it : Open)
-    → get_elem? loops index ≡ some it
-    → outer_end (extents (drop index loops)) value
-      ≡ cond (ltb value it.start) it.end (outer_end (extents (drop (index + 1) loops)) value)
-next_loop [] _ _ _ never = absurd (cc only never)
-next_loop (first ∷ _) zero _ it found = let same : first ≡ it = cc only found in rw same refl
-next_loop (_ ∷ rest) (suc index) value it found =
+pub next_lop : (lops : List Open) (index value : ℕ) (it : Open)
+    → get_elem? lops index ≡ some it
+    → outer_end (extents (drop index lops)) value
+      ≡ cond (ltb value it.start) it.end (outer_end (extents (drop (index + 1) lops)) value)
+next_lop [] _ _ _ never = absurd (cc only never)
+next_lop (first ∷ _) zero _ it found = let same : first ≡ it = cc only found in rw same refl
+next_lop (_ ∷ rest) (suc index) value it found =
     let same : suc index + 1 ≡ suc (index + 1) = omega only in
-    rw same (next_loop rest index value it found)
+    rw same (next_lop rest index value it found)
 
-pub no_loop : (loops : List Open) (index value : ℕ)
-    → length loops ≤ index
-    → outer_end (extents (drop index loops)) value ≡ 0
-no_loop [] zero _ _ = refl
-no_loop [] (suc _) _ _ = refl
-no_loop (_ ∷ _) zero _ never = absurd (omega only never)
-no_loop (_ ∷ rest) (suc index) value past = no_loop rest index value (omega only past)
+pub no_lop : (lops : List Open) (index value : ℕ)
+    → length lops ≤ index
+    → outer_end (extents (drop index lops)) value ≡ 0
+no_lop [] zero _ _ = refl
+no_lop [] (suc _) _ _ = refl
+no_lop (_ ∷ _) zero _ never = absurd (omega only never)
+no_lop (_ ∷ rest) (suc index) value past = no_lop rest index value (omega only past)
 
 pub map_back : {A B : Type 0} (f : A → B) (list : List A) (last : A)
     → map f (list ++ [ last ]) ≡ map f list ++ [ f last ]
@@ -93,7 +93,7 @@ map_back _ [] _ = refl
 map_back f (first ∷ rest) last = ap (λ more. f first ∷ more) (map_back f rest last)
 
 popped :
-    (loops : List Open) (last : Open) → without_last (extents (loops ++ [ last ])) ≡ extents loops
+    (lops : List Open) (last : Open) → without_last (extents (lops ++ [ last ])) ≡ extents lops
 popped [] _ = refl
 popped [ _ ] _ = refl
 popped (first ∷ second ∷ rest) last =

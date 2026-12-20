@@ -35,7 +35,7 @@ struct Bench {
     target: Vec<Typed<Val>>,
     /// X at ps, once a case is laid.
     family: Option<Family<M>>,
-    /// Δ as it stood when the equations were run, and the steps that were taken.
+    /// Δ as it stod when the equations were run, and the steps that were taken.
     start: Vec<Entry<M>>,
     steps: Vec<Step<M>>,
 }
@@ -380,9 +380,9 @@ impl Bench {
         (told, m, m_prime)
     }
 
-    /// A value's print in which only the names that stood in Δ at the start lose their primes. A binder
+    /// A value's print in which only the names that stod in Δ at the start lose their primes. A binder
     /// that a step made differs from the entry that it binds again by a prime alone; left free in the
-    /// term, because no λ of the emitted term took it, it keeps its prime here and is seen.
+    /// term, because no λ of the emitted term tok it, it keeps its prime here and is seen.
     fn show_over_the_start(&self, v: Val) -> String {
         let start: Vec<String> = self
             .start
@@ -1623,7 +1623,7 @@ fn a_whole_side_that_is_a_copy_before_the_field_is_case_2() {
 }
 
 #[test]
-fn a_field_against_itself_is_deletion_too() {
+fn a_field_against_itself_is_deletion_to() {
     // c : (m : ℕ) → E m m, `ind` at y : E n n with n in the reach: m , n° , q₁ : Id ℕ m n° , q₂ : Id ℕ m n°.
     // n° ≔ m by Binder; then m ≗ m at a bare place: Field, case 2, and no refusal says "declare m before m"
     let mut b = Bench::new();
@@ -1721,7 +1721,7 @@ rotR (node rh a x (node rh b z d)) y c = zero"##;
 #[test]
 fn a_solved_fields_solution_is_not_in_the_block_and_is_left_alone_all_the_same() {
     // In the fifth clause's inner case rh : {k : ℕ} → Bal k (suc k) (suc k), at Bal l r n: k ≔ l (Field);
-    // r ≔ suc l; then suc l ≗ n, n the root's first variable. The block of that place is k, which is solved
+    // r ≔ suc l; then suc l ≗ n, n the rot's first variable. The block of that place is k, which is solved
     // (3.7), and nothing is merged (7.5): l, a field of the ENCLOSING case, is bound after n: a crossing. The side hangs on
     // l through a constructor, at every instance: l is left alone where it stands (6.3's third left-out).
     let text = r##"pub data ℕ : Type 0 where
@@ -1822,7 +1822,7 @@ f c j (k a b d r) = suc (f c j r)"##
 #[test]
 fn a_leaf_that_names_an_entry_between_a_copy_and_the_field_is_stuck_at_field() {
     // a ≔ suc c°, which puts b, d and the rest after the copies; j° ≔ suc b; then d ≗ suc b: Field, with c° live
-    // and BEFORE b. 6.3's wider copy is a whole final segment, from c° on, so it takes b too, though b : ℕ is typed
+    // and BEFORE b. 6.3's wider copy is a whole final segment, from c° on, so it takes b to, though b : ℕ is typed
     // over no copy: the leaf b does not live before d under it, and is no copy of Σ°.
     assert_eq!(
         compiled(&a_repeated_index_against("(suc b)")),
@@ -2182,7 +2182,7 @@ fn law_2_under_an_outer_type_at_one_element() {
 #[test]
 fn a_numeral_costs_one_question_on_either_side_of_the_entry() {
     // c2 N y and c2 y N, N of 400 layers: the part N lives before w, so the reading stops there (2.3c's first row)
-    let probes = |first: bool| {
+    let probes = |first: bol| {
         let mut b = Bench::new();
         let (ty, c2) = declare_c2(&mut b);
         let node = b.node(NodeKind::Split);
@@ -2431,14 +2431,14 @@ cl2 y u = refl"##;
 fn one_d_in_two_neighboring_cases_so_the_face_holds() {
     let text = r##"data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 data T : Type 0 where
   c : S¹ → Nt → T
 data EqT (x : T) : T → Type 0 where
   rt : EqT x x
 abbrev f : (x : S¹) (w : T) (y : Nt) (q : EqT w (c x y)) → Nt
 f base _ y rt = y
-f (loop i) _ y rt = y"##;
+f (lop i) _ y rt = y"##;
     assert_eq!(crossing(text), Ok(()));
 }
 
@@ -2457,7 +2457,7 @@ cl n y = refl"##;
 
 #[test]
 fn a_method_at_an_outer_type_is_not_read() {
-    // The eliminator's motive is constantly A, of Γ: its methods stand at a type that is not firm. (T = A too, so 2.3d has said no
+    // The eliminator's motive is constantly A, of Γ: its methods stand at a type that is not firm. (T = A to, so 2.3d has said no
     // already; with the value under a constructor of a data type over A it is the reading that stops.)
     let text = r##"pub data W (X : Type 0) : Type 0 where
   wd : X → W X
@@ -2485,11 +2485,11 @@ mod _ (g h : Nt → Nt) where
     refused_as_a_crossing(
         r##"data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 mod _ (k : S¹ → Nt → Nt) where
   abbrev f : (x : S¹) (w y : Nt) (q : Eq w (k x y)) → Nt
   f base _ y rf = y
-  f (loop i) _ y rf = y"##,
+  f (lop i) _ y rf = y"##,
     );
     refused_as_a_crossing(
         r##"mod _ (h : Nt → Nt) (R : Nt → Nt → Type 0) (r : (y : Nt) → R (h y) y) where
@@ -2533,7 +2533,7 @@ fn an_entry_at_an_outer_type_is_refused_at_the_open_end() {
 }
 
 #[test]
-fn field_leaves_d_alone_too() {
+fn field_leaves_d_alone_to() {
     // f ≔ s n by Field, case 2: D = n, Ξ = the later field
     let f1 = r##"data P : Nt → Type 0 where
   p : (n : Nt) → P n
@@ -2801,7 +2801,7 @@ fn a_bare_field_at_a_record_type_is_solved_whole() {
     let (steps, delta) = b.admitted();
     assert_eq!(steps, ["field m ≔ p by J' []"]);
     assert_eq!(delta, "p : ⟪ℕ × ℕ⟫");
-    // against a side of Γ's making, too: Field's guard reads a place, and no side
+    // against a side of Γ's making, to: Field's guard reads a place, and no side
     let mut b = Bench::new();
     let pair = nat_pair(&mut b);
     let d = family(&mut b, pair, |b| {
@@ -2894,7 +2894,7 @@ fn the_pass_on_asks_that_the_other_side_is_shut() {
 }
 
 #[test]
-fn a_part_at_a_type_that_is_not_firm_hangs_too() {
+fn a_part_at_a_type_that_is_not_firm_hangs_to() {
     // A in Γ. p : A × ℕ , v : A , q : Id (A × ℕ) (v , zero) p. R stops at v, whose type is not firm; but the part v IS an entry after p.
     let mut b = Bench::new();
     let (_, a) = b.p.m.outer("A", b.p.type0);
@@ -2959,7 +2959,7 @@ fn an_opening_that_went_before_the_pass_on_stays() {
 }
 
 #[test]
-fn a_blocks_field_typed_over_w_passes_on_too() {
+fn a_blocks_field_typed_over_w_passes_on_to() {
     // Σ = (n : ℕ) × Fin n. E (k : Σ) : Σ → Type 0 ; c : (b : Fin (k.0)) → E k (k.0 , b), at E p p: p , b , q : Id Σ (p.0 , b) p.
     // Binder at p; the block b is left out, and its type, Fin (p.0), hangs on p itself: premise 2's no is a no at every instance. The
     // other side is shut, by b. So Record takes the equation; its first part is p.0 ≗ p.0, which is deletion, and is stuck at ℕ.
@@ -2988,23 +2988,23 @@ fn a_blocks_field_typed_over_w_passes_on_too() {
 }
 
 #[test]
-fn the_wall_is_stuck_at_a_record_type_too() {
+fn the_wall_is_stuck_at_a_record_type_to() {
     // σ keeps the wall, but a face does not: the neighbor's case has no cube, and solves p whole
     let text = r##"data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 abbrev f : (p : Nt × Nt) (x : S¹) → E2 p → Nt
 f p base (c2 c d) = d
-f p (loop i) (c2 c d) = d"##;
+f p (lop i) (c2 c d) = d"##;
     let refused = Err("Stuck.CrossesACube".to_owned());
     assert_eq!(crossing(&(AT_ANY_TYPE.to_owned() + text)), refused);
     // 14.4's remedy
     let remedy = r##"data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 abbrev f : (x : S¹) (p : Nt × Nt) → E2 p → Nt
 f base p (c2 c d) = d
-f (loop i) p (c2 c d) = d"##;
+f (lop i) p (c2 c d) = d"##;
     assert_eq!(crossing(&(AT_ANY_TYPE.to_owned() + remedy)), Ok(()));
 }
 

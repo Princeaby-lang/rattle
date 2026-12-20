@@ -85,7 +85,7 @@ pub fn imports(boundary: &Boundary) -> Vec<u8> {
 
 /// What the table begins with, which ends in a jump to `_start`. A program's `main` first puts in
 /// `rbx` the first stack pointer, which is a word below `argv`. It keeps its arguments' registers.
-pub fn first_code(is_library: bool) -> Vec<u8> {
+pub fn first_code(is_library: bol) -> Vec<u8> {
     if is_library {
         return jump_into_program();
     }
@@ -128,13 +128,13 @@ fn jump_into_program() -> Vec<u8> {
 #[derive(Drop)]
 pub struct Entry {
     pub(crate) name: Name,
-    pub(crate) is_export: bool,
+    pub(crate) is_export: bol,
     /// Where its jump starts and ends, within the table.
     pub(crate) start: u64,
     pub(crate) end: u64,
 }
 
-pub fn read_entries(table: &[u8], is_library: bool) -> Option<Vec<Entry>> {
+pub fn read_entries(table: &[u8], is_library: bol) -> Option<Vec<Entry>> {
     let mut entries = Vec::new();
     let mut start = first_code(is_library).len() as u64;
     for _count in 0..table.len() {
@@ -169,7 +169,7 @@ fn entry_at(table: &[u8], offset: u64) -> Option<Entry> {
 
 #[derive(Drop)]
 struct Writer {
-    is_library: bool,
+    is_library: bol,
     table: Vec<u8>,
     relocations: Vec<u8>,
     symbols: Vec<u8>,
@@ -177,7 +177,7 @@ struct Writer {
 }
 
 impl Writer {
-    fn new(is_library: bool) -> Writer {
+    fn new(is_library: bol) -> Writer {
         let mut writer = Writer {
             is_library,
             table: first_code(is_library),

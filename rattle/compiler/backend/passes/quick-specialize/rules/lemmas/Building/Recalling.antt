@@ -32,7 +32,7 @@ from RattleDenotation.Denotation use Flow
 from RattleDenotation.Expressions use Locals, evaluate, read, with_field
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Place, extract
 from RattleLanguage.Types use Concrete, Declarations
 use RattleLanguage.Value
@@ -40,17 +40,17 @@ from RattleLanguage.Value use
     Pointer, Value, Values, aggregate, next_value, no_values, ptr, to_values
 from RattleLists.Cases use by_test, same_found
 from RattleMirOptimizer.Promote.Parts use variant_count
-from RattleMirOptimizer.Proofs.Hiding.Relation use Known, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives
-from RattleMirOptimizer.Proofs.Promote.Layouts use layout_is_local
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use Known, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives
+from RattleMirOptimizer.Profs.Promote.Layouts use layout_is_local
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op, reached
 from RattleSpecializer.Meaning use
     Computes, Frame, PointsTo, Ready, at, of_constant, of_position, operands_of
 from RattleTables.Table use IsIn
 from RattleTrees.Node use ret
-from native.Bool use eqb-eq-true_iff
-from std.Bool use false, false≢true, true
+from native.Bol use eqb-eq-true_iff
+from std.Bol use false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,13 +74,13 @@ mod _ {world : World} {state : State} {ready : Ready} (expects : Expects world s
     (are_ready : AreReady world.frame state ready) where
   pub ready_row : (position : ℕ)
       → ready position ≡ true
-      → ¬ ((row state.out position).op ≡ Op.loop)
+      → ¬ ((row state.out position).op ≡ Op.lop)
       → at world.frame position ≡ row state.out position
   ready_row position is_ready plain =
       let (inside, lasts) = are_ready.written position is_ready in
       elim (row_in_world expects position inside lasts).1 [
         | inl same ↦ same
-        | inr (loops, _) ↦ absurd (plain loops)
+        | inr (lops, _) ↦ absurd (plain lops)
       ]
 
   pub has_that_variant : {now : Secrets} {l : Locals} (value variant : ℕ) (x : Value)
@@ -138,7 +138,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) where
       let (inside, lasts) = way.are_ready.written _ (readable small).0 in
       let stands =
         ready_row expects way.are_ready _ (readable small).0
-          λ loops. cc only (loops, is_storage, same_op (row_in_world expects _ inside lasts).1) in
+          λ lops. cc only (lops, is_storage, same_op (row_in_world expects _ inside lasts).1) in
       record {
         goes_on = stays_put (
             old_side_moves scene is_world

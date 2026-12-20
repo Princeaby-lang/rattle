@@ -17,7 +17,7 @@ pub mod Arith
 from Prim.Native.Nat use bit_and, ℕ, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.machine.specs.Sizes use size, width
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Ops use bin, compare, un
@@ -46,13 +46,13 @@ use Rattle.vector.types as vector-types
 from Rattle.vector.types use body-Body as Body
 from Rattle.vector_theory.specs.Carries use Carries
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules, common_steps, elements
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Rules use bounds, bounds as rules, common_steps, elements
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Decide use ℕ_discrete
 from native.List use get_or-set_same
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option
@@ -151,7 +151,7 @@ body-impl-Body-above-returns known =
                       ones_if w (compare Cond.Sgt w (truncate w (fx f j)) (truncate w (fx g j))))
                     (λ j. ones_if w (compare Cond.Ugt w (truncate w (f j)) (truncate w (g j)))) is_d
                     (λ j l.
-                      ap (λ (t : Bool). truncate w (ones_if w t))
+                      ap (λ (t : Bol). truncate w (ones_if w t))
                         (flipped_above x.w (f j) (g j) s refl))
                     (test_at k e₂.turns both.1.0.1 φ ρ₁ ρ₂ x.w known.wordwise-2.result
                       known.with-first.result known.with-second.result is_d
@@ -160,8 +160,8 @@ body-impl-Body-above-returns known =
                       is_v (fx f) (fx g) Cond.Sgt q (p f g hx hy).0 (p f g hx hy).1))),
           refl))
 
-pub body-impl-Body-choose-returns : goal.body-impl-Body-choose-returns-goal
-body-impl-Body-choose-returns known = elim known.if-holds.branch [
+pub body-impl-Body-chose-returns : goal.body-impl-Body-chose-returns-goal
+body-impl-Body-chose-returns known = elim known.if-holds.branch [
   | inl way ↦
       let b = known.args.self.old in
       let e = b.e in
@@ -188,7 +188,7 @@ body-impl-Body-choose-returns known = elim known.if-holds.branch [
                 λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q t f g hm hy hn.
                   let f₀ = Fine-back e e₁ _ a₁ f₁ in
                   let is : mask.holds ≡ true = way.if-holds.is in
-                  let u : ℕ → Bool = λ j. t j in
+                  let u : ℕ → Bol = λ j. t j in
                   let lanes : Carries e.turns ρ₁ (group_of known.mask_resized-lanes.result)
                       (λ j. ones_if (width known.mask_resized-lanes.result.w) (u j)) =
                     subst
@@ -234,7 +234,7 @@ body-impl-Body-choose-returns known = elim known.if-holds.branch [
                 λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q t f g hm hy hn.
                   let f₀ = Fine-back e e₁ _ a₁ f₁ in
                   let is : mask.holds ≡ false = way.if-holds.is in
-                  let u : ℕ → Bool = λ j. not (t j) in
+                  let u : ℕ → Bol = λ j. not (t j) in
                   let lanes : Carries e.turns ρ₁ (group_of known.mask_resized-lanes.result)
                       (λ j. ones_if (width known.mask_resized-lanes.result.w) (u j)) =
                     subst
@@ -295,7 +295,7 @@ body-impl-Body-compare-returns-then-equal known =
                   refl
                   (λ j l.
                     rw (is_d, is)
-                      (ap (λ (u : Bool). truncate w (ones_if w u))
+                      (ap (λ (u : Bol). truncate w (ones_if w u))
                         (rw equal at (asked o s w (truncate w (f j)) (truncate w (g j))))))
                   (test_at e.turns e.turns refl φ ρ ρ' x.w known.wordwise-lanes.result x y is_d refl
                     known.requires.2.1 f g Cond.Eq p hx hy)),
@@ -327,7 +327,7 @@ body-impl-Body-compare-returns-then-swapped known =
             refl
             (λ j l.
               rw (is_d, is)
-                (ap (λ (u : Bool). truncate w (ones_if w u))
+                (ap (λ (u : Bol). truncate w (ones_if w u))
                   (rw (equal, swapped) at (asked o s w (truncate w (f j)) (truncate w (g j))))))
             (subst
               (λ (u : Width). Carries e.turns ρ' (group_of known.above-lanes.result) λ j.
@@ -362,7 +362,7 @@ body-impl-Body-compare-returns known =
             refl
             (λ j l.
               rw (is_d, is)
-                (ap (λ (u : Bool). truncate w (ones_if w u))
+                (ap (λ (u : Bol). truncate w (ones_if w u))
                   (rw (equal, swapped) at (asked o s w (truncate w (f j)) (truncate w (g j))))))
             (p f g hx hy))
 
@@ -501,7 +501,7 @@ body-impl-Body-only_if-returns known = elim known.if-holds.branch [
                 way.wordwise.ensures.value.1
                 λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q t f hm ha.
                   let is : mask.holds ≡ true = way.if-holds.is in
-                  let u : ℕ → Bool = λ j. t j in
+                  let u : ℕ → Bol = λ j. t j in
                   let a' = carried_on e a ρ ρ₁ f known.requires.2 (Fine-back e e₁ _ a₁ f₁) b₁ ha in
                   Carries-so e.turns ρ₂ way.wordwise.result a.w
                     (λ j.
@@ -542,7 +542,7 @@ body-impl-Body-only_if-returns known = elim known.if-holds.branch [
                 way.wordwise-else-holds.ensures.value.1
                 λ f₁ f₂ φ ρ ρ₁ ρ₂ b₁ b₂ p q t f hm ha.
                   let is : mask.holds ≡ false = way.if-holds.is in
-                  let u : ℕ → Bool = λ j. not (t j) in
+                  let u : ℕ → Bol = λ j. not (t j) in
                   let a' = carried_on e a ρ ρ₁ f known.requires.2 (Fine-back e e₁ _ a₁ f₁) b₁ ha in
                   Carries-so e.turns ρ₂ way.wordwise-else-holds.result a.w
                     (λ j.
@@ -581,8 +581,8 @@ body-impl-Body-order-returns known = elim known.match-test.branch [
   | inr way ↦ grind_qf
 ]
 
-pub body-impl-Body-ramp-loop-q-init : goal.body-impl-Body-ramp-loop-q-init-goal
-body-impl-Body-ramp-loop-q-init known = record {
+pub body-impl-Body-ramp-lop-q-init : goal.body-impl-Body-ramp-lop-q-init-goal
+body-impl-Body-ramp-lop-q-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -597,11 +597,11 @@ body-impl-Body-ramp-loop-q-init known = record {
       (omega, Running-none e₁ (ramp_line made way k by w) fr.0.0.0, refl);
 }
 
-pub body-impl-Body-ramp-loop-q-preserved : goal.body-impl-Body-ramp-loop-q-preserved-goal
-body-impl-Body-ramp-loop-q-preserved known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
-    loops.ranged_at (known.loop-q.q + 1) grind_qf (record {
+pub body-impl-Body-ramp-lop-q-preserved : goal.body-impl-Body-ramp-lop-q-preserved-goal
+body-impl-Body-ramp-lop-q-preserved known =
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
+    lops.ranged_at (known.lop-q.q + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -618,7 +618,7 @@ body-impl-Body-ramp-loop-q-preserved known =
             f = known.args.self.old.f;
             t = known.args.self.old.t;
             p = known.args.self.old.p;
-            e = known.loop-q.self-e;
+            e = known.lop-q.self-e;
             trip = known.args.self.old.trip;
             done = known.args.self.old.done;
             groups = known.args.self.old.groups;
@@ -631,16 +631,16 @@ body-impl-Body-ramp-loop-q-preserved known =
           let line =
             rw (known.imm-src.ensures.value, known.ramp_word.ensures.value, trip_is) at
               known.put.ensures.value.0 in
-          (omega known.loop-q-test.is,
-            Running-more e₁ known.loop-q.self-e e₂ known.loop-q.q (ramp_line made way k by w)
+          (omega known.lop-q-test.is,
+            Running-more e₁ known.lop-q.self-e e₂ known.lop-q.q (ramp_line made way k by w)
               q-holds.1 line known.put.ensures.value.1,
             ap (λ (b : Body). with b e₂) q-holds.2);
     })
 
 pub body-impl-Body-ramp-returns : goal.body-impl-Body-ramp-returns-goal
 body-impl-Body-ramp-returns known =
-    let q-loop = known.loop-q.invariant in
-    let q-holds = q-loop.holds in
+    let q-lop = known.lop-q.invariant in
+    let q-holds = q-lop.holds in
     let self₀ = known.args.self.old in
     let w = known.args.w in
     let by = known.args.by in
@@ -652,19 +652,19 @@ body-impl-Body-ramp-returns known =
     let way = way_of self₀.trip in
     let k = self₀.trip.turns in
     let inv = (simp known.end-self at (bridge.beside known.args.self.new q-holds)).0 in
-    let e₂ = known.loop-q.self-e in
+    let e₂ = known.lop-q.self-e in
     let run = inv.1 in
     let set = known.requires in
     let turns : e₁.turns ≡ self₀.e.turns = fr.0.0.1 in
     let same_k : e₁.turns ≡ k = turns ∙ set.count in
-    let end : known.loop-q.q ≡ known.words-q_end.result = omega (known.loop-q-test.is, inv.0) in
-    let count : known.loop-q.q ≡ words_of k w =
+    let end : known.lop-q.q ≡ known.words-q_end.result = omega (known.lop-q-test.is, inv.0) in
+    let count : known.lop-q.q ≡ words_of k w =
       end ∙ known.words-q_end.ensures.value ∙ ap (λ (x : ℕ). words_of x w) same_k in
     let lines = Added-then self₀.e e₁ e₂ [] _ fr.0 run.0 in
     bridge.but known.args.self.new (
       simp known.end-self ((Shaped-on e₁ e₂ _ run.0 made w fr.1,
           subst (λ (x : Body). Keeps self₀ x) (sym inv.2) (Keeps-on self₀ e₂ _ set lines),
-          ramp_Wrote self₀.e e₁ e₂ made way k by w known.loop-q.q set.count fr.0 fr.3 fr.2 fr.1.1
+          ramp_Wrote self₀.e e₁ e₂ made way k by w known.lop-q.q set.count fr.0 fr.3 fr.2 fr.1.1
             count run.0),
         refl))
 
@@ -747,58 +747,58 @@ body-impl-Body-row-returns known = elim known.match-of.branch [
             refl))
 ]
 
-pub body-impl-Body-rows-loop-row-init : goal.body-impl-Body-rows-loop-row-init-goal
-body-impl-Body-rows-loop-row-init known = record {
+pub body-impl-Body-rows-lop-row-init : goal.body-impl-Body-rows-lop-row-init-goal
+body-impl-Body-rows-lop-row-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (omega,
       Passed-none known.args.self.old known.args.held.now 0 known.requires.0 known.requires.1);
 }
 
-pub body-impl-Body-rows-loop-row-preserved : goal.body-impl-Body-rows-loop-row-preserved-goal
-body-impl-Body-rows-loop-row-preserved known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+pub body-impl-Body-rows-lop-row-preserved : goal.body-impl-Body-rows-lop-row-preserved-goal
+body-impl-Body-rows-lop-row-preserved known =
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let p = known.row.ensures.value in
           let h = known.args.held.now in
-          (omega known.loop-row-test.is,
+          (omega known.lop-row-test.is,
             Passed-then known.args.self.old known.borrow-row.new known.borrow-hand_on.new h 0
-              (known.loop-row.row + 1) _
-              (Passed-then known.args.self.old known.loop-row.self known.borrow-row.new h 0
-                known.loop-row.row _ row-holds.1 p)
-              (handed_row known.borrow-row.new known.borrow-hand_on.new h (known.loop-row.row + 1)
+              (known.lop-row.row + 1) _
+              (Passed-then known.args.self.old known.lop-row.self known.borrow-row.new h 0
+                known.lop-row.row _ row-holds.1 p)
+              (handed_row known.borrow-row.new known.borrow-hand_on.new h (known.lop-row.row + 1)
                 p.0 p.2 known.hand_on.ensures.value));
     })
 
 pub body-impl-Body-rows-close-requires : goal.body-impl-Body-rows-close-requires-goal
 body-impl-Body-rows-close-requires known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
     let after : Passed known.args.self.old
-          (with known.loop-row.self (known.after-match-waiting).self-e) known.args.held.now 0
+          (with known.lop-row.self (known.after-match-waiting).self-e) known.args.held.now 0
           (len_of known.args.self.old.f.now known.args.self.old.t.now)
-        × ((with known.loop-row.self (known.after-match-waiting).self-e).e.ok ≡ true
-            → (with known.loop-row.self (known.after-match-waiting).self-e).waiting ≡ Option.none) =
+        × ((with known.lop-row.self (known.after-match-waiting).self-e).e.ok ≡ true
+            → (with known.lop-row.self (known.after-match-waiting).self-e).waiting ≡ Option.none) =
       let b = known.args.self.old in
       let h = known.args.held.now in
       let n = len_of b.f.now b.t.now in
-      let all : known.loop-row.row ≡ n =
-        omega (row-holds.0, known.loop-row-test.is, known.len-row_end.ensures.value) in
-      let p = subst (Passed b known.loop-row.self h 0) all row-holds.1 in
+      let all : known.lop-row.row ≡ n =
+        omega (row-holds.0, known.lop-row-test.is, known.len-row_end.ensures.value) in
+      let p = subst (Passed b known.lop-row.self h 0) all row-holds.1 in
       elim (known).after-match-waiting.branch [
         | inl v11 ↦
             let never = λ (ok : v11.borrow-need.new.ok ≡ true).
               true≢false (sym (v11.need.ensures.value.2 ok)) in
             rw v11.self-e-is
-              (Passed-then b known.loop-row.self (with known.loop-row.self v11.borrow-need.new) h 0
+              (Passed-then b known.lop-row.self (with known.lop-row.self v11.borrow-need.new) h 0
                   n n p
-                  (failed_row known.loop-row.self (with known.loop-row.self v11.borrow-need.new) h n
+                  (failed_row known.lop-row.self (with known.lop-row.self v11.borrow-need.new) h n
                     n p.2
-                    (set_on known.loop-row.self v11.borrow-need.new [] p.0 v11.need.ensures.value.0)
+                    (set_on known.lop-row.self v11.borrow-need.new [] p.0 v11.need.ensures.value.0)
                     refl refl refl v11.need.ensures.value.0 λ fine. never fine.1),
                 λ ok. absurd (never ok))
         | inr v11 ↦ rw v11.self-e-is (p, λ ok. v11.in-None.is)
@@ -807,36 +807,36 @@ body-impl-Body-rows-close-requires known =
 
 pub body-impl-Body-rows-returns : goal.body-impl-Body-rows-returns-goal
 body-impl-Body-rows-returns known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
     let after : Passed known.args.self.old
-          (with known.loop-row.self (known.after-match-waiting).self-e) known.args.held.now 0
+          (with known.lop-row.self (known.after-match-waiting).self-e) known.args.held.now 0
           (len_of known.args.self.old.f.now known.args.self.old.t.now)
-        × ((with known.loop-row.self (known.after-match-waiting).self-e).e.ok ≡ true
-            → (with known.loop-row.self (known.after-match-waiting).self-e).waiting ≡ Option.none) =
+        × ((with known.lop-row.self (known.after-match-waiting).self-e).e.ok ≡ true
+            → (with known.lop-row.self (known.after-match-waiting).self-e).waiting ≡ Option.none) =
       let b = known.args.self.old in
       let h = known.args.held.now in
       let n = len_of b.f.now b.t.now in
-      let all : known.loop-row.row ≡ n =
-        omega (row-holds.0, known.loop-row-test.is, known.len-row_end.ensures.value) in
-      let p = subst (Passed b known.loop-row.self h 0) all row-holds.1 in
+      let all : known.lop-row.row ≡ n =
+        omega (row-holds.0, known.lop-row-test.is, known.len-row_end.ensures.value) in
+      let p = subst (Passed b known.lop-row.self h 0) all row-holds.1 in
       elim (known).after-match-waiting.branch [
         | inl v11 ↦
             let never = λ (ok : v11.borrow-need.new.ok ≡ true).
               true≢false (sym (v11.need.ensures.value.2 ok)) in
             rw v11.self-e-is
-              (Passed-then b known.loop-row.self (with known.loop-row.self v11.borrow-need.new) h 0
+              (Passed-then b known.lop-row.self (with known.lop-row.self v11.borrow-need.new) h 0
                   n n p
-                  (failed_row known.loop-row.self (with known.loop-row.self v11.borrow-need.new) h n
+                  (failed_row known.lop-row.self (with known.lop-row.self v11.borrow-need.new) h n
                     n p.2
-                    (set_on known.loop-row.self v11.borrow-need.new [] p.0 v11.need.ensures.value.0)
+                    (set_on known.lop-row.self v11.borrow-need.new [] p.0 v11.need.ensures.value.0)
                     refl refl refl v11.need.ensures.value.0 λ fine. never fine.1),
                 λ ok. absurd (never ok))
         | inr v11 ↦ rw v11.self-e-is (p, λ ok. v11.in-None.is)
       ] in
     let x = after in
     let C = known.close.ensures.value in
-    rowed known.args.self.old (with known.loop-row.self (known.after-match-waiting).self-e)
+    rowed known.args.self.old (with known.lop-row.self (known.after-match-waiting).self-e)
       known.args.self.new known.args.held.now known.requires x.0 x.1 C.0 C.1 C.2 C.3 C.4 C.5 C.6 C.7
 
 pub body-impl-Body-set_lanes-returns : goal.body-impl-Body-set_lanes-returns-goal

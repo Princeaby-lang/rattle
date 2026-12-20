@@ -3,7 +3,7 @@
 module
 
 public import X86.Theory.Tso
-public import X86.Proofs.Bytes
+public import X86.Profs.Bytes
 
 /-! A word-level machine with atomic updates, and its agreement with `Tso`. A locked sequence
 happens at once when its read is made. -/
@@ -63,17 +63,17 @@ theorem Run.drain {F m} {q : Queues π} {g} (i) (h : Run F (flush m (q i)) (upd 
   | nil => simpa [flush, upd_self e] using h
   | cons x l ih => exact .dequeue e (ih (by simp [upd]) (by simpa [flush, upd_upd] using h))
 
-theorem flush_lookup (m) (b : List Write) (a) : flush m b a = (b.reverse.lookup a).getD (m a) := by
+theorem flush_lokup (m) (b : List Write) (a) : flush m b a = (b.reverse.lokup a).getD (m a) := by
   induction b generalizing m with
   | nil => rfl
   | cons w b ih =>
     have := ih (put m w)
     simp only [flush] at this
-    simp only [flush, List.foldl_cons, this, List.reverse_cons, List.lookup_append]
-    cases b.reverse.lookup a <;> cases c : a == w.1 <;> simp only [put, List.lookup, c] <;> rfl
+    simp only [flush, List.foldl_cons, this, List.reverse_cons, List.lokup_append]
+    cases b.reverse.lokup a <;> cases c : a == w.1 <;> simp only [put, List.lokup, c] <;> rfl
 
-theorem lookup_none {b : List Write} {a} : b.reverse.lookup a = none ↔ b.lookup a = none := by
-  simp [List.lookup_eq_none_iff]
+theorem lokup_none {b : List Write} {a} : b.reverse.lokup a = none ↔ b.lokup a = none := by
+  simp [List.lokup_eq_none_iff]
 
 variable {F : Nat → Nat}
 
@@ -96,9 +96,9 @@ theorem Allows.silent {t t' : Tso π} {i ev} (s : Tso.Step t i none t') (h : All
 
 theorem readStep (t : Tso π) (i a) (u : t.unblocked i = true) :
     Tso.Step t i (some (.read a (flush t.mem (t.buffer.get i) a))) t := by
-  rw [flush_lookup]
-  cases h : (t.buffer.get i).reverse.lookup a
-  · exact .readMemory u (lookup_none.1 h)
+  rw [flush_lokup]
+  cases h : (t.buffer.get i).reverse.lokup a
+  · exact .readMemory u (lokup_none.1 h)
   · exact .readBuffer u h
 
 def events (g : Accesses π) (i : Agent π) : List TsoEvent := (g i).flatMap WordAccess.toTso
@@ -228,8 +228,8 @@ theorem ofTso {t u : Tso π} {h} (tr : Tso.lts.Trace t h u)
         t' = t ∧ t.unblocked i = true ∧ v = flush t.mem (t.buffer.get i) a := by
       rintro a v rfl
       cases s with
-      | readMemory u l => exact ⟨rfl, u, by simp [flush_lookup, lookup_none.2 l]⟩
-      | readBuffer u l => exact ⟨rfl, u, by simp [flush_lookup, l]⟩
+      | readMemory u l => exact ⟨rfl, u, by simp [flush_lokup, lokup_none.2 l]⟩
+      | readBuffer u l => exact ⟨rfl, u, by simp [flush_lokup, l]⟩
     by_cases o : t.owner = some i
     · have only : ∀ j, t.owner = some j → j = i := fun j oj => Option.some.inj (oj.symm.trans o)
       obtain ⟨e0, x, p, hm⟩ := inv.held i o

@@ -21,22 +21,22 @@ use Rattle.core.specs.Numbers.Elementary.Models.Trig as Trig
 from RattleFloats.Ieee use
     Float, binary32, binary64, canonical_nan, canonicalize, down, eq, fin, fits, inf,
     is_sign_negative, le, lt, nan, neg, round, rounded, up, with_sign
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use lt_iff
-from RattleFloats.Proofs.Patterns use sign_bit
-from RattleFloats.Proofs.RoundRat use same_val
-from RattleFloats.Proofs.Shapes use neg-round
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use lt_iff
+from RattleFloats.Profs.Patterns use sign_bit
+from RattleFloats.Profs.RoundRat use same_val
+from RattleFloats.Profs.Shapes use neg-round
 from RattleFloats.Value use val
 from RattleIntegers.Integer use pos, ℤ
-from RattleSep.Proofs.Ieee.Bits use to_bits-lt
-from RattleSep.Proofs.Ieee.Fits use down_pos, neg-fits
+from RattleSep.Profs.Ieee.Bits use to_bits-lt
+from RattleSep.Profs.Ieee.Fits use down_pos, neg-fits
 from RattleTriples.Tests use T
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.Nat use zero-mul
 use reals.Rational.Rat as Q
 from reals.Rational.RatLaws use total, ℚ_algebra, ≤_antisymm
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌↔◌
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
@@ -61,7 +61,7 @@ pub of_opposite : {a b : Float} → Opposite a b → Mirrored a b
 unfolding Mirrored
 of_opposite {a} h = by_sign (λ z. as_number z ≡ as_number (neg a)) h (go a)
   where
-    go : (a : Float) (u : Bool) → Flips a u → as_number (with_sign u a) ≡ as_number (neg a)
+    go : (a : Float) (u : Bol) → Flips a u → as_number (with_sign u a) ≡ as_number (neg a)
     go (nan _ _ _) _ _ = refl
     go (inf _) _ k = ap inf k
     go (fin _ zero _) _ _ = refl
@@ -75,7 +75,7 @@ IsOdd-narrowed f odd x h =
     ∙ of_number (neg (f x))
     ∙ of_neg (f x)
   where
-    of_zero : (s : Bool) (e : ℤ) → rounded binary32 (fin s 0 e) ≡ fin s 0 (pos 0)
+    of_zero : (s : Bol) (e : ℤ) → rounded binary32 (fin s 0 e) ≡ fin s 0 (pos 0)
     of_zero s e =
         ap (λ n. round binary32 s n (down e)) (zero-mul (up e)) ∙ round_zero binary32 s (down e)
 
@@ -106,7 +106,7 @@ by_top_bit P x h plus_first minus_first =
     subst₂ P (top x h) (ap (λ s. cond s 1 0) (other x) ∙ top (neg x) (neg-fits binary64 x h))
       (go (is_sign_negative x))
   where
-    bit_is : (b : ℕ) (s : Bool) → b < 2 ^ 64 → eqb (b / 2 ^ 63) 1 ≡ s → cond s 1 0 ≡ b / 2 ^ 63
+    bit_is : (b : ℕ) (s : Bol) → b < 2 ^ 64 → eqb (b / 2 ^ 63) 1 ≡ s → cond s 1 0 ≡ b / 2 ^ 63
     bit_is b s few is = grind
 
     top : (x : Float) → T (fits binary64 x) → cond (is_sign_negative x) 1 0 ≡ to_bits x / 2 ^ 63
@@ -115,7 +115,7 @@ by_top_bit P x h plus_first minus_first =
     other : (x : Float) → not (is_sign_negative x) ≡ is_sign_negative (neg x)
     other _ = grind_qf
 
-    go : (s : Bool) → P (cond s 1 0) (cond (not s) 1 0)
+    go : (s : Bol) → P (cond s 1 0) (cond (not s) 1 0)
     go false = plus_first
     go true = minus_first
 
@@ -138,7 +138,7 @@ itself : (x : Float) → Mirrored (canonicalize x) (canonicalize (neg x))
 itself x = of_opposite (canonical (negated x))
 
 branch :
-    {t : Bool} {a b c d : Float} → Mirrored a b → Mirrored c d → Mirrored (cond t a c) (cond t b d)
+    {t : Bol} {a b c d : Float} → Mirrored a b → Mirrored c d → Mirrored (cond t a c) (cond t b d)
 branch {t = true} h _ = h
 branch {t = false} _ k = k
 
@@ -168,10 +168,10 @@ pub atanh_odd : IsOdd Log.atanh
 unfolding Log.atanh Log.wide_atanh
 atanh_odd x h = rw (size-neg x) (branch (signed x h) (branch (itself x) (signed x h)))
 
-cube_roots : (x : Float) {bits bias : ℕ}
+cube_rots : (x : Float) {bits bias : ℕ}
     → Mirrored (Power.normal_cbrt x bits bias) (Power.normal_cbrt (neg x) bits bias)
 unfolding Power.normal_cbrt Power.signed
-cube_roots x {bits} {bias} =
+cube_rots x {bits} {bias} =
     let it = Power.cube_parts bits bias in
     let starts = times (units x) it.0 in
     of_opposite (fused (times starts it.1) (Power.cube_series it.1) starts)
@@ -189,13 +189,13 @@ unfolding Power.cbrt
 cbrt_odd x _ =
     let a = with_sign false x in
     rw (size-neg x) (
-      branch (cube_roots x)
-        (branch {t = lt (lit 0) a && le a (lit 0x7fefffffffffffff)} (cube_roots x) (itself x)))
+      branch (cube_rots x)
+        (branch {t = lt (lit 0) a && le a (lit 0x7fefffffffffffff)} (cube_rots x) (itself x)))
 
 signed_as : (x angle : Float) → Mirrored (Arc.signed_as x angle) (Arc.signed_as (neg x) angle)
 signed_as x angle = by_sign_of x
   where
-    go : (s : Bool) (a : Float)
+    go : (s : Bol) (a : Float)
         → Mirrored (canonicalize (with_sign s a)) (canonicalize (with_sign (not s) a))
     go s (nan t q p) = itself (nan s q p)
     go s (inf _) = itself (inf s)
@@ -215,8 +215,8 @@ unfolding Power.hypot
 hypot_even _ y _ = rw (size-neg y) refl
 
 same_size : (m n : ℕ) (e d : ℤ)
-    → Good (fin false m e)
-    → Good (fin false n d)
+    → God (fin false m e)
+    → God (fin false n d)
     → val (fin false m e) ≡ val (fin false n d)
     → fin false m e ≡ fin false n d
 same_size zero zero e d h k _ =
@@ -225,13 +225,13 @@ same_size zero (suc n) _ d h k is = sym (same_val binary64 _ _ k.1 h.1 (size_pos
 same_size (suc m) _ e _ h k is = same_val binary64 _ _ h.1 k.1 (size_pos m e) is
 
 in_order : (f : Float → Float → Float) (a b : Float)
-    → Good a
-    → Good b
+    → God a
+    → God b
     → (val a ≡ val b → a ≡ b)
     → f (cond (lt b a) a b) (cond (lt b a) b a) ≡ f (cond (lt a b) b a) (cond (lt a b) a b)
 in_order f a b h k same = go (lt b a) (lt a b) (lt_iff b a k.0 h.0) (lt_iff a b h.0 k.0)
   where
-    go : (s t : Bool)
+    go : (s t : Bol)
         → T s ↔ Q.◌<◌ (val b) (val a)
         → T t ↔ Q.◌<◌ (val a) (val b)
         → f (cond s a b) (cond s b a) ≡ f (cond t b a) (cond t a b)
@@ -243,7 +243,7 @@ in_order f a b h k same = go (lt b a) (lt a b) (lt_iff b a k.0 h.0) (lt_iff a b 
         ap (f b) is ∙ ap (λ z. f z b) (sym is)
 
 -- `near` leaves no choice at an infinity or a NaN.
-pub hypot_comm : (x y : Float) → Good x → Good y → Power.hypot x y ≡ Power.hypot y x
+pub hypot_comm : (x y : Float) → God x → God y → Power.hypot x y ≡ Power.hypot y x
 unfolding Power.hypot
 hypot_comm (nan _ _ _) _ h _ = absurd h.0
 hypot_comm (inf _) _ h _ = absurd h.0
@@ -394,7 +394,7 @@ small_atan x =
     let both = canonical (negated x) in
     rw (square-neg x) (fused both (Arc.shrinkage (canonicalize x)) both)
 
-abbrev at_ends : Bool → Bool → Float
+abbrev at_ends : Bol → Bol → Float
 at_ends is_one is_minus_one =
     cond is_one (lit 0x3ff921fb54442d18) (cond is_minus_one (lit 0xbff921fb54442d18) canonical_nan)
 
@@ -405,13 +405,13 @@ ends : (x : Float)
 ends (nan _ _ _) = nans
 ends (inf _) = nans
 ends (fin s m e) =
-    let is = λ (t u : Bool). eq (fin t m e) (fin u 1 (pos 0)) in
+    let is = λ (t u : Bol). eq (fin t m e) (fin u 1 (pos 0)) in
     let first : is s true ≡ is (not s) false = grind_qf in
     let second : is s false ≡ is (not s) true = grind_qf in
     subst₂ (λ c d. Opposite (at_ends (is s false) (is s true)) (at_ends c d)) first second
       (go (is s false) (is s true) (grind_qf (down_pos e)))
   where
-    go : (a b : Bool) → T (not (a && b)) → Opposite (at_ends a b) (at_ends b a)
+    go : (a b : Bol) → T (not (a && b)) → Opposite (at_ends a b) (at_ends b a)
     go true true never = absurd never
     go true false _ = negated (at_ends true false)
     go false true _ = negated (at_ends false true)

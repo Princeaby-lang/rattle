@@ -16,7 +16,7 @@ use X86.Config.Choice.Choice.{
 }
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, inl, inr, max, min, modNat, mulNat, subNat,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, inl, inr, max, min, modNat, mulNat, subNat,
   true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌,
   ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -35,7 +35,7 @@ use X86.Sem.Progress.{commitProgress}
 use X86.Sem.Registers.{setUintr}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyOf, anyUpTo, attempt, beforeFault, cpu, maybe, modifyRegs, par, parAll,
+  Sem, anyBits, anyBol, anyOf, anyUpTo, attempt, beforeFault, cpu, maybe, modifyRegs, par, parAll,
   parAllUnder, persist, pure, quirk, raise, regs, shows, showsIf, unlessShown, usually, void, when,
   whenShown, whenShownIf, ◌>>=◌, ◌>>◌,
 }
@@ -51,11 +51,11 @@ use X86.Std.Sum
 use X86.Syntax.Operand.{Address}
 
 -- The list without some of the elements that are `optional`.
-unfoldable pub dropAny : {α : Type 0} (optional : α → Bool) → List α → Sem (List α)
+unfoldable pub dropAny : {α : Type 0} (optional : α → Bol) → List α → Sem (List α)
 dropAny optional [] = pure []
 dropAny optional (x ∷ rest) = do
   kept ← dropAny optional rest
-  keep ← if optional x then anyBool else pure true
+  keep ← if optional x then anyBol else pure true
   pure (if keep then x ∷ kept else kept)
 
 -- The check of the start may pass code that cannot be read.
@@ -165,7 +165,7 @@ valueWrites offset bytes v = do
         (← valueParts bytes))
 
 unfoldable pub XsaveField-writes :
-    (r : Regs) (paddingFree : Bool) (c : XsaveField) → Sem (List AreaWrite)
+    (r : Regs) (paddingFree : Bol) (c : XsaveField) → Sem (List AreaWrite)
 XsaveField-writes r paddingFree c =
     if paddingFree && c.used <ᵇ c.bytes
     then do
@@ -247,7 +247,7 @@ stopNotifications = persist λ r. record r { uintr.uinv = 0 # 8 }
 -- its initial one, but PKRU is kept. Notifications stay off; if on, their component changes only
 -- where a source was accepted. `probe` runs beside the loads, and its fault changes nothing.
 unfoldable pub restoreFields :
-    (tiles : Bool) (probe : Sem Unit) (sources : List (XsaveField × Sem RegUpdate)) → Sem Unit
+    (tiles : Bol) (probe : Sem Unit) (sources : List (XsaveField × Sem RegUpdate)) → Sem Unit
 restoreFields tiles probe sources = do
   let results = (← par probe (parAll (List.map (λ s. attempt s.1) sources))).1
   let updates = List.filterMap Sum.getRight? results

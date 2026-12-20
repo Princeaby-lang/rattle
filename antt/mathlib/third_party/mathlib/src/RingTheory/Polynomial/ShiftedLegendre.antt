@@ -27,7 +27,7 @@ from mathlib.Algebra.Polynomial.Coeff use Polynomial-char_zero
 use mathlib.Core.Data.Zero.Zero
 from mathlib.Data.Int.Cast.Lemmas use eq-int_cast, zsmul-eq-mul
 from mathlib.Data.Int.Order.Basic use Int-linear_order
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 from mathlib.Data.Nat.Factorial.Basic use ◌!
 from mathlib.Instances.Parts.Ring use
     algebra_homs, basics, finsets, integers, lattices, naturals, ordered_rings, polynomials, rings,
@@ -73,8 +73,8 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-lt
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      add-choose, choose, choose-eq-zero_of_lt, choose-pos, choose_self,
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      add-chose, chose, chose-eq-zero_of_lt, chose-pos, chose_self,
       factorial-mul-factorial-dvd-factorial-add
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       desc_factorial, desc_factorial-eq-div, factorial-ne-zero, factorial-pos
@@ -95,12 +95,12 @@ pub mod Polynomial where
 
 pub mod Polynomial where
   -- `shifted_legendre n` is an integer polynomial for each `n : ℕ`, defined by: Pₙ(x) =
-  -- ∑_{k ∈ {0, …, n}} (-1)ᵏ * choose n k * choose (n + k) n * xᵏ. These polynomials appear in
+  -- ∑_{k ∈ {0, …, n}} (-1)ᵏ * chose n k * chose (n + k) n * xᵏ. These polynomials appear in
   -- combinatorics and the theory of orthogonal polynomials.
   unfoldable pub shifted_legendre : (n : ℕ) → ℤ [X]
   shifted_legendre n =
       ∑∈ (Finset.range (n + 1))
-        λ k. 𝐂 ((-# 1) ^ k * ↑ℤ (Nat.choose n k) * ↑ℤ (Nat.choose (n + k) n)) * 𝐗 ^ k
+        λ k. 𝐂 ((-# 1) ^ k * ↑ℤ (Nat.chose n k) * ↑ℤ (Nat.chose (n + k) n)) * 𝐗 ^ k
 
   -- The shifted Legendre polynomial multiplied by a factorial equals the higher-order derivative of
   -- the combinatorial function `X ^ n * (𝟙 - X) ^ n`. This is the analog of Rodrigues' formula for
@@ -131,23 +131,23 @@ pub mod Polynomial where
 
       A :
           𝐗 ^ n * (𝟙 - 𝐗 {R = ℤ}) ^ n
-          ≡ ∑∈ (Finset.range (n + 1)) λ m. 𝐂 ((- # 1) ^ m * ℕ↑ (Nat.choose n m)) * 𝐗 ^ (n + m)
+          ≡ ∑∈ (Finset.range (n + 1)) λ m. 𝐂 ((- # 1) ^ m * ℕ↑ (Nat.chose n m)) * 𝐗 ^ (n + m)
       A =
           rw (sub-eq-add-neg (𝟙 {α = ℤ [X]}) (𝐗 {R = ℤ}), add_comm (𝟙 {α = ℤ [X]}) (- 𝐗 {R = ℤ}),
               add-pow (- 𝐗 {R = ℤ}) 𝟙 n)
             (Finset.mul-sum _ _ _
               ∙ Finset.sum_congr refl
-                  λ m _. rw (C1 m (Nat.choose n m)) (R1 𝐗 (ℕ↑ (Nat.choose n m)) m n))
+                  λ m _. rw (C1 m (Nat.chose n m)) (R1 𝐗 (ℕ↑ (Nat.chose n m)) m n))
 
       T : (k : ℕ)
           → ℕ↑ (n !)
-              * (𝐂◌ {R = ℤ} ((- # 1) ^ k * ℕ↑ (Nat.choose n k) * ℕ↑ (Nat.choose (n + k) n)) * 𝐗 ^ k)
-            ≡ (derivative· ^⟨ n ⟩) (𝐂◌ {R = ℤ} ((- # 1) ^ k * ℕ↑ (Nat.choose n k)) * 𝐗 ^ (n + k))
+              * (𝐂◌ {R = ℤ} ((- # 1) ^ k * ℕ↑ (Nat.chose n k) * ℕ↑ (Nat.chose (n + k) n)) * 𝐗 ^ k)
+            ≡ (derivative· ^⟨ n ⟩) (𝐂◌ {R = ℤ} ((- # 1) ^ k * ℕ↑ (Nat.chose n k)) * 𝐗 ^ (n + k))
       T k =
           let e : n + k - n ≡ k = omega nat_arith in
           let le : n ≤ n + k = omega nat_arith in
-          let D : Nat.desc_factorial (n + k) n ≡ n ! * Nat.choose (n + k) n =
-            rw (Nat.desc_factorial-eq-div le, e, add_comm n k, Nat.add-choose k n,
+          let D : Nat.desc_factorial (n + k) n ≡ n ! * Nat.chose (n + k) n =
+            rw (Nat.desc_factorial-eq-div le, e, add_comm n k, Nat.add-chose k n,
               ← Nat.mul-div_assoc (n !) (Nat.factorial-mul-factorial-dvd-factorial-add k n),
               mul_comm (n !), Nat.mul-div-mul_right _ _ (Nat.factorial-pos n)) in
           ap (λ z. ℕ↑ (n !) * (z * 𝐗 ^ k)) (C2 k _ _)
@@ -161,10 +161,10 @@ pub mod Polynomial where
                       (ap (λ j. 𝐗 {R = ℤ} ^ j) e)))
 
   -- The coefficient of the shifted Legendre polynomial at `k` is
-  -- `(- 𝟙) ^ k * Nat.choose n k * Nat.choose (n + k) n`.
+  -- `(- 𝟙) ^ k * Nat.chose n k * Nat.chose (n + k) n`.
   pub coeff-shifted_legendre : (n k : ℕ)
       → ⟦ coeff (shifted_legendre n) ⟧ k
-        ≡ (-# 1) ^ k * ↑ℤ (Nat.choose n k) * ↑ℤ (Nat.choose (n + k) n)
+        ≡ (-# 1) ^ k * ↑ℤ (Nat.chose n k) * ↑ℤ (Nat.chose (n + k) n)
   unfolding shifted_legendre
   coeff-shifted_legendre n k = rw finset_sum-coeff (
       simp coeff-C-mul-X-pow (
@@ -173,20 +173,20 @@ pub mod Polynomial where
             λ nh.
               let q : n < k = omega nat_arith in
               rw (ite-eq_right λ m. nh (Finset.mem-range.0 m))
-                (simp (Nat.choose-eq-zero_of_lt q, mul-zero _, zero-mul _)))))
+                (simp (Nat.chose-eq-zero_of_lt q, mul-zero _, zero-mul _)))))
 
   -- The degree of `shifted_legendre n` is `n`.
   pub degree-shifted_legendre : (n : ℕ) → degree (shifted_legendre n) ≡ ℕ↑ n
   degree-shifted_legendre n =
       le_antisymm
         ((degree-le_iff_coeff-zero _ _).1 λ k h. simp (coeff-shifted_legendre,
-          Nat.choose-eq-zero_of_lt (simp (Nat.cast-lt {α = WithBot ℕ} {m = _}) at h),
+          Nat.chose-eq-zero_of_lt (simp (Nat.cast-lt {α = WithBot ℕ} {m = _}) at h),
           mul-zero {M₀ = ℤ} _, zero-mul {M₀ = ℤ} _))
         (le-degree_of_ne-zero {n = n} (
-          rw (coeff-shifted_legendre, Nat.choose_self, Nat.cast-one {R = ℤ}, mul-one {M = ℤ} _)
+          rw (coeff-shifted_legendre, Nat.chose_self, Nat.cast-one {R = ℤ}, mul-one {M = ℤ} _)
             λ e.
               or_elim (mul-eq-zero.0 e) (λ a. one-ne-zero (neg-eq-zero.0 (pow-eq-zero_iff'.0 a).0))
-                λ b. ne_of_gt (Nat.choose-pos (omega nat_arith)) (Int.nat_cast-eq-zero.0 b)))
+                λ b. ne_of_gt (Nat.chose-pos (omega nat_arith)) (Int.nat_cast-eq-zero.0 b)))
 
   pub nat_degree-shifted_legendre : (n : ℕ) → nat_degree (shifted_legendre n) ≡ n
   nat_degree-shifted_legendre n = nat_degree-eq_of_degree-eq-some (degree-shifted_legendre n)

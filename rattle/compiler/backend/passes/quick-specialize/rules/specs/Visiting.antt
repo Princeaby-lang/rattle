@@ -22,18 +22,18 @@ from RattleLanguage.Syntax use Body, Function, Ty, arm, block, return, store
 from RattleLanguage.Types use Concrete
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, Values, aggregate
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Relation use KnowsValue, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Relation use KnowsValue, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Constant, Instruction, Op, constant_at, indices
 from RattleSpecializer.Meaning use
     AreAmong, Frame, Ready, Target, at, local_of, operands_of, variable
 from RattleTrees.Node use fault, op
-from RattleTrees.Tree use pure, root, ◌>>=◌
-from native.Bool use eqb, ltb
+from RattleTrees.Tree use pure, rot, ◌>>=◌
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use some
@@ -155,9 +155,9 @@ several = 2 ^ 32 - 2
 
 -- It frees storage, and then it faults.
 pub data WillFault : Code Flow → Type 0 where
-  faults : {t : Code Flow} → root t ≡ fault → WillFault t
+  faults : {t : Code Flow} → rot t ≡ fault → WillFault t
   frees : {t : Code Flow} (pointer : Pointer) (size : ℕ) (next : Unit {0} → Code Flow)
-      → root t ≡ op (inl (on_memory (free_stack pointer size))) next
+      → rot t ≡ op (inl (on_memory (free_stack pointer size))) next
       → WillFault (next tt)
       → WillFault t
 
@@ -239,7 +239,7 @@ mod _ (scene : Scene) (visit : Visit scene.Index) where
     pub found : get_elem? scene.around depth ≡ some (target, there)
     pub lands : Implies Arrives (scene.Lands target)
 
-  -- What a threaded switch tests: the result if it is a `bool`, and else its variant.
+  -- What a threaded switch tests: the result if it is a `bol`, and else its variant.
   abbrev pub HasKey : (number first : ℕ) → Value → (key : ℕ) → Type 0
   HasKey number first x key =
       ((get_elem? scene.world.variables number ≡ some 1) × (key_of first x ≡ some key))
@@ -359,8 +359,8 @@ mod _ (scene : Scene) (visit : Visit scene.Index) (rest : Body) where
     used = λ m. m;
   }
 
-  abbrev pub into_loop : (here : ℕ) (head : Ready) → Visit (scene.Index × visit.Ghost)
-  into_loop here head = record {
+  abbrev pub into_lop : (here : ℕ) (head : Ready) → Visit (scene.Index × visit.Ghost)
+  into_lop here head = record {
     guest = visit.guest;
     ending = visit.ending;
     Ghost = visit.Ghost;

@@ -16,14 +16,14 @@ use std::sync::atomic::Ordering::{Relaxed, Release};
 enum Shape {
     Own,
     Of(Extension),
-    Proof,
+    Prof,
 }
 
 /// The fields of the sort's constructors, in order.
 fn shape(x: Extension) -> &'static [&'static [Shape]] {
     match x {
         Extension::Nat => &[&[], &[Shape::Own]],
-        Extension::Char => &[&[Shape::Of(Extension::Nat), Shape::Proof]],
+        Extension::Char => &[&[Shape::Of(Extension::Nat), Shape::Prof]],
         Extension::String => &[&[], &[Shape::Of(Extension::Char), Shape::Own]],
     }
 }
@@ -33,7 +33,7 @@ const SHAPE: &str = "InvalidSignature";
 const MISUSE: &str = "Internal";
 
 /// One sort, and no level parameter, parameter, index or dimension.
-fn stands_alone(data: &Data) -> bool {
+fn stands_alone(data: &Data) -> bol {
     data.levels == 0 && data.sorts.len() == 1 && data.info().plain && data.info().closed
 }
 
@@ -46,7 +46,7 @@ fn extension_of(g: &Globals, ty: Tm) -> Option<Extension> {
 }
 
 /// Every definition that the type reaches has a body to compute by, or is a bound operation.
-fn computes_everywhere(g: &Globals, ty: Tm) -> bool {
+fn computes_everywhere(g: &Globals, ty: Tm) -> bol {
     let (mut work, mut seen) = (vec![ty], Default::default());
     while let Some(t) = work.pop() {
         let stuck = any_node(&g.terms, t, &mut seen, |node| match node {
@@ -76,7 +76,7 @@ pub fn bind_sort(m: &mut Machine, x: Extension, d: DataId) -> Res {
     // (a numeral's node has no flag)
     want(x != Extension::Nat || g.sym(d.0) == 0, SHAPE)?;
     let found = |field: &Field| match field {
-        &Field::Ext(ty) => Some(extension_of(g, ty).map_or(Shape::Proof, Shape::Of)),
+        &Field::Ext(ty) => Some(extension_of(g, ty).map_or(Shape::Prof, Shape::Of)),
         Field::Rec { doms, .. } => doms.is_empty().then_some(Shape::Own),
     };
     want(
@@ -87,7 +87,7 @@ pub fn bind_sort(m: &mut Machine, x: Extension, d: DataId) -> Res {
         want(con.fields.len() == fields.len(), SHAPE)?;
         for (field, wanted) in con.fields.iter().zip(*fields) {
             want(found(field).as_ref() == Some(wanted), SHAPE)?;
-            if let (&Field::Ext(ty), Shape::Proof) = (field, wanted) {
+            if let (&Field::Ext(ty), Shape::Prof) = (field, wanted) {
                 want(computes_everywhere(g, ty), SHAPE)?;
                 // the witness is U+0000
                 let env = m.frame(Lenv::NONE, [Val::nat(0)]);

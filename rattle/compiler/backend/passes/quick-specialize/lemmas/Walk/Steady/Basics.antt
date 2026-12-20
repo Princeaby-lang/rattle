@@ -43,9 +43,9 @@ from RattleLists.Elements use at_other, at_set, is_below, or_is
 from RattleSpecializer.Code use Instruction, Op
 from RattleSpecializer.Meaning use Frame, at, operands_of
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, get_or-set-ne, get_or-set_same, length, length-map, set
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none as None, some, some as Some
@@ -53,7 +53,7 @@ from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
 -- ## The builder
 
-intact_alike : (state : State) (is_reachable : Bool) (held : Held)
+intact_alike : (state : State) (is_reachable : Bol) (held : Held)
     → IsIntact state
     → HeldExists state held
     → IsIntact (record state { is_reachable = is_reachable; held = held })
@@ -72,7 +72,7 @@ intact_alike _ _ _ intact exists = record {
   unit = intact.unit;
 }
 
-mod _ (old : Builder) (it : Row-Instruction) (is_reachable : Bool) (stored : Stored) where
+mod _ (old : Builder) (it : Row-Instruction) (is_reachable : Bol) (stored : Stored) where
   abbrev pub written : Builder
   written = record old { out = old.out ++ [ it ]; is_reachable = is_reachable; stored = stored }
 
@@ -125,7 +125,7 @@ stays_with_tables old terms store (sound, complete) (more, grows) =
     let same : HasSameRows (state_of old) (state_of new) = record {
       out = refl;
       store = store_begins grows;
-      floor = old.first_list;
+      flor = old.first_list;
       listed = sound.listed;
       count = omega only;
     } in
@@ -171,7 +171,7 @@ stays_with_variables old variables (sound, complete) more each =
     let same : HasSameRows (state_of old) (state_of new) = record {
       out = refl;
       store = store_begins (store_itself _);
-      floor = old.first_list;
+      flor = old.first_list;
       listed = sound.listed;
       count = count;
     } in
@@ -201,11 +201,11 @@ stays_knowing_less old new whole (only, count, each) =
           elim how [ inl same ↦ inl (rw same was) | inr gone ↦ inr (rw gone refl) ]),
       rw only refl)
 
-abbrev pub is_bare : Op → Bool
+abbrev pub is_bare : Op → Bol
 is_bare Op.parameter = true
 is_bare Op.end_storage = true
-is_bare Op.loop = true
-is_bare Op.end_loop = true
+is_bare Op.lop = true
+is_bare Op.end_lop = true
 is_bare (Op.abort _) = true
 is_bare Op.unreachable = true
 is_bare _ = false
@@ -234,8 +234,8 @@ names_nothing state here it kind = record {
     reads_none : (op : Op) → it.op ≡ op → (value : ℕ) → ¬ (IsIn value (operands_in state.store it))
     reads_none Op.parameter is = rw is λ _ never. never
     reads_none Op.end_storage is = rw is λ _ never. never
-    reads_none Op.loop is = rw is λ _ never. never
-    reads_none Op.end_loop is = rw is λ _ never. never
+    reads_none Op.lop is = rw is λ _ never. never
+    reads_none Op.end_lop is = rw is λ _ never. never
     reads_none (Op.abort _) is = rw is λ _ never. never
     reads_none Op.unreachable is = rw is λ _ never. never
     reads_none Op.block is = rw is λ _ never. never
@@ -369,7 +369,7 @@ mod _ {g : Graph} {job : Job g} {source : Source job} {own : Walk-Frame} {route 
     pub slot_fits : (position : ℕ)
         → position < len
         → (own.values + position < length w.values) × (own.values + position < 2 ^ 32)
-    slot_fits _ inside = omega only (inside, long, placed.has_values, placed.written.room)
+    slot_fits _ inside = omega only (inside, long, placed.has_values, placed.written.rom)
 
     pub has_slot : (position : ℕ) → position < len → HasSlot w own position
     has_slot position inside = omega only (slot_fits position inside)

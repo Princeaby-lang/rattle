@@ -8,9 +8,9 @@
 set -euo pipefail
 tr=$1; dump=$2; base=$3; dir=$4; below=${5:-}
 [ -e .mathlib-antt ] && [[ $dir != /* && $dir != *..* ]] || { echo "seal.sh runs in WORK, and DIR is a folder inside it" >&2; exit 2; }
-rm -rf "$dir"; mkdir -p "$dir"; : > "$dir/all.loose"; : > "$dir/0.seal.rows"
+rm -rf "$dir"; mkdir -p "$dir"; : > "$dir/all.lose"; : > "$dir/0.seal.rows"
 TR_WRAPS=1 TR_SEAL=${below:-:} "$tr" seal "$dump" "$dir/wraps.seal" "$base"
-first=${below:+$below:}$dir/wraps.seal:$dir/all.loose; list=$first
+first=${below:+$below:}$dir/wraps.seal:$dir/all.lose; list=$first
 for k in $(seq 60); do
   # In the library, the types of base/BOXED.txt become records from the fourth round on, where most casts are found.
   if [ -z "$below" ] && [ "$k" -le 3 ]; then export TR_BOXED=; else unset TR_BOXED; fi
@@ -18,7 +18,7 @@ for k in $(seq 60); do
   list=$first:$dir/$k.seal; echo "$list" > "$dir/list"
   changed=$(diff "$dir/$k.seal.rows" "$dir/$((k - 1)).seal.rows" | grep -c '^[<>]' || true)
   # From the third round on, a definition outside the libraries is opened if it alone makes a cast needed.
-  if [ "$k" -gt 2 ] && ! cmp -s "$dir/$k.seal.loose" "$dir/all.loose"; then cp "$dir/$k.seal.loose" "$dir/all.loose"; changed=$((changed + 1)); fi
+  if [ "$k" -gt 2 ] && ! cmp -s "$dir/$k.seal.lose" "$dir/all.lose"; then cp "$dir/$k.seal.lose" "$dir/all.lose"; changed=$((changed + 1)); fi
   echo "round $k: $changed changes"
   rm -f "$dir/$((k - 1)).seal"
   if [ "$changed" = 0 ] && [ -n "$below" ] && [ "$k" -gt 2 ]; then exit 0; fi

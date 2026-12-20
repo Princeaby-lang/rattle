@@ -24,13 +24,13 @@ pub struct Front {
     joins: Vec<(usize, [usize; 2])>,
 }
 
-/// The root of the variable's class, and by how much the variable is greater.
-fn root(up: &mut [(usize, i128)], x: usize) -> (usize, i128) {
+/// The rot of the variable's class, and by how much the variable is greater.
+fn rot(up: &mut [(usize, i128)], x: usize) -> (usize, i128) {
     let (mut at, mut more) = (x, 0);
     while up[at].0 != at {
         (more, at) = (more + up[at].1, up[at].0);
     }
-    // (all on the way now hang on the root itself)
+    // (all on the way now hang on the rot itself)
     let (mut on, mut left) = (x, more);
     while on != at {
         let (next, by) = std::mem::replace(&mut up[on], (at, left));
@@ -42,7 +42,7 @@ fn root(up: &mut [(usize, i128)], x: usize) -> (usize, i128) {
 impl Front {
     pub fn of(all: &[Constraint], vars: usize, work: &mut Work) -> Go<Front> {
         let alone = || Vec::from_iter((0..=vars).map(|x| (x, 0)));
-        // (of each root: the least difference in its class, and its size)
+        // (of each rot: the least difference in its class, and its size)
         let (mut up, mut class, mut joins) = (alone(), vec![(0, 1); vars + 1], Vec::new());
         work.pay((vars + 4 * all.len()) as u64)?;
         for (i, row) in all
@@ -55,12 +55,12 @@ impl Front {
                 [(x, k), (y, l)] if k.bits() == 1 && (k + l).is_zero() => (*x, *y, k),
                 _ => continue,
             };
-            let ((x_root, x_more), (y_root, y_more)) = (root(&mut up, x), root(&mut up, y));
+            let ((x_rot, x_more), (y_rot, y_more)) = (rot(&mut up, x), rot(&mut up, y));
             let by = y_more - x_more - (&row.c * k).to_i128().expect("it is short");
             let (under, over, by) =
-                match y_root == vars || x_root != vars && class[x_root].1 <= class[y_root].1 {
-                    true => (x_root, y_root, by),
-                    false => (y_root, x_root, -by),
+                match y_rot == vars || x_rot != vars && class[x_rot].1 <= class[y_rot].1 {
+                    true => (x_rot, y_rot, by),
+                    false => (y_rot, x_rot, -by),
                 };
             let least = class[under].0 + by;
             if under != over && (over != vars || least >= 0) {
@@ -70,7 +70,7 @@ impl Front {
             }
         }
         let lowered = |x| {
-            let (at, more) = root(&mut up, x);
+            let (at, more) = rot(&mut up, x);
             (at, more - class[at].0)
         };
         let mut of = Vec::from_iter((0..vars).map(lowered));
@@ -94,7 +94,7 @@ impl Front {
                     more = &more + &work.times(k, &Int::from(by))?;
                 }
                 if at != vars {
-                    let its = root(&mut tied, at).0;
+                    let its = rot(&mut tied, at).0;
                     group = if group == vars { its } else { group };
                     tied[its].0 = group;
                 }
@@ -108,14 +108,14 @@ impl Front {
             } else {
                 (&row.c + more).signum()
             };
-            *group = root(&mut tied, *group).0;
+            *group = rot(&mut tied, *group).0;
             live[*group] |= sign < 0 || row.eq && sign > 0;
         }
-        let mut roots =
-            Vec::from_iter((0..vars).filter(|&x| rank[x].3 != NONE && live[root(&mut tied, x).0]));
-        roots.sort_unstable_by_key(|&x| rank[x]);
-        let (mut place, mut least) = (vec![NONE; vars + 1], vec![0; roots.len()]);
-        (roots.iter().enumerate()).for_each(|(k, &x)| place[x] = k);
+        let mut rots =
+            Vec::from_iter((0..vars).filter(|&x| rank[x].3 != NONE && live[rot(&mut tied, x).0]));
+        rots.sort_unstable_by_key(|&x| rank[x]);
+        let (mut place, mut least) = (vec![NONE; vars + 1], vec![0; rots.len()]);
+        (rots.iter().enumerate()).for_each(|(k, &x)| place[x] = k);
         for (x, it) in of.iter_mut().enumerate() {
             it.0 = place[it.0];
             if it.0 != NONE && it.1 == 0 {

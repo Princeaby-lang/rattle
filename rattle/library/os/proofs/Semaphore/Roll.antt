@@ -5,7 +5,7 @@
 mod Roll {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Traits.Iterator use begins
-from Rattle.os.crate.proofs.Lock.WordSteps {𝓁} use counting_on
+from Rattle.os.crate.profs.Lock.WordSteps {𝓁} use counting_on
 from Rattle.os.specs.Lock.Promising use HasLevel, fpromised, fwhen
 from Rattle.os.specs.Lock.Whole use Hold
 from Rattle.os.specs.Lock.WordAtRest use terms_for
@@ -31,19 +31,19 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger {𝓁} use promise_unheard
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc', first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Milestones {𝓁} use heard
 from RattleTriples.Obligations use News, Obligation, Tells, is_kept
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -60,18 +60,18 @@ no_first [] _ = refl
 no_first (none ∷ rest) e = let inner = no_first rest e in omega only inner
 no_first (some _ ∷ _) e = absurd (cc only e)
 
-in_two : (m : Model) (b : Bool)
+in_two : (m : Model) (b : Bol)
     → let part : Piece Model = cond b (some (half whole, m)) none in
       Splits (cond b (some (whole, m)) none) part part
 in_two _ true = in_halves
 in_two _ false = to_first
 
-overwritten : (old m : Model) (b : Bool)
+overwritten : (old m : Model) (b : Bol)
     → Changes {X = Model} (cond b (some (whole, old)) none) (cond b (some (whole, m)) none)
 overwritten _ _ true = becomes
 overwritten _ _ false = stays
 
-is_there : (x : Share × Model) (b : Bool) → b ≡ true → cond b (some x) none ≡ some x
+is_there : (x : Share × Model) (b : Bol) → b ≡ true → cond b (some x) none ≡ some x
 is_there x _ e = ap (λ b. cond b (some x) none) e
 
 -- Nobody had heard that this holder has kept its promise.
@@ -99,7 +99,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
   abbrev listed_at : ℕ → Entry → Assertion
   listed_at i e = line i (half whole) (entry_model e)
 
-  abbrev roll_at : Bool → Roll → ℕ → Assertion
+  abbrev roll_at : Bol → Roll → ℕ → Assertion
   roll_at b roll i = mean (froll w b roll i)
 
   same_line : (i : ℕ) (p q : Share) (x y : Model)
@@ -125,15 +125,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
         ⨾ same (listed_at i e ∗ listed_at i e))
     have [ "line", "bound" ] [ "entry" ] itself
     have [ "entry", "blank" ] [ "roll" ] itself
-    finish [ "roll", "mine" ] (choosing _ ([ some e ], omega) (mono itself (choosing _ i itself)))
+    finish [ "roll", "mine" ] (chosing _ ([ some e ], omega) (mono itself (chosing _ i itself)))
   enrolling e (x ∷ rest) i = by do
     begin [ "roll", "bound" ]
     have [ "roll" ] [ "entry", "roll" ] itself
     update [ "roll", "bound" ] [ "roll" ] (enrolling e rest (suc i))
     (more, weighs) ← obtain "roll" itself
-    finish [ "entry", "roll" ] (choosing _ (x ∷ more, omega only weighs) (assoc' _ _ _))
+    finish [ "entry", "roll" ] (chosing _ (x ∷ more, omega only weighs) (assoc' _ _ _))
 
-  striking : (b : Bool) (e : Entry) (x : Option Entry) (i : ℕ)
+  striking : (b : Bol) (e : Entry) (x : Option Entry) (i : ℕ)
       → mean (fentry w b x i) ∗ listed_at i e
         ⊢ given (some e ≡ x) (mean (fentry w b none i) ∗ mean (fbound w e.0 b))
   striking _ _ none i = for_each_beside _ _ λ _. same_line i _ _ _ _ ⨾ for_each λ z. absurd (z.1 refl)
@@ -146,14 +146,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
         named_join _ _ _ _ _ (λ j _. in_two (entry_model e) (eqb j i))
         ⨾ same (line i whole (entry_model e)))
     exact [ "line", "bound" ]
-        (mono (choosing _ (entry_model e) itself) itself ⨾ give (ap some (sym is)))
+        (mono (chosing _ (entry_model e) itself) itself ⨾ give (ap some (sym is)))
 
   behind : (e : Entry) (rest : Roll) (x : Option Entry) (it : Without e rest)
       → (some e.0 ≡ first_of (x ∷ rest)) ⊎ (first_of (x ∷ rest) ≡ first_of (x ∷ it.others))
   behind _ _ none it = it.begins
   behind _ _ (some _) _ = inr refl
 
-  pub departing : (b : Bool) (e : Entry) (k : ℕ) (roll : Roll) (i : ℕ)
+  pub departing : (b : Bol) (e : Entry) (k : ℕ) (roll : Roll) (i : ℕ)
       → i ≤ k
       → roll_at b roll i ∗ listed_at k e
         ⊢ exists λ (z : Without e roll). roll_at b z.others i ∗ mean (fbound w e.0 b)
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
           weighs = omega only weight;
           begins = inl (ap (λ y. first_of (y ∷ rest)) is);
         }
-        exact [ "entry", "roll", "bound" ] (choosing _ it (assoc' _ _ _))
+        exact [ "entry", "roll", "bound" ] (chosing _ it (assoc' _ _ _))
       | no differs ↦ do
         have [ "roll", "mine" ] [ "roll" ] (departing b e k rest (suc i) omega)
         z ← obtain "roll" itself
@@ -185,10 +185,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
           weighs = omega only z.weighs;
           begins = behind e rest x z;
         }
-        exact [ "entry", "roll" ] (choosing _ it (assoc' _ _ _))
+        exact [ "entry", "roll" ] (chosing _ it (assoc' _ _ _))
     ]
 
-  pub reweighing : (b : Bool) (e : Entry) (less k : ℕ) (roll : Roll) (i : ℕ)
+  pub reweighing : (b : Bol) (e : Entry) (less k : ℕ) (roll : Roll) (i : ℕ)
       → i ≤ k
       → roll_at b roll i ∗ listed_at k e
         ⇛ exists λ (z : Lighter e less roll). roll_at b z.now i ∗ mean (fentered w (e.0, less))
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
           was_in = omega only weight;
           begins = ap (λ y. first_of (y ∷ rest)) (sym is);
         }
-        finish [ "roll", "mine" ] (choosing _ it (mono itself (choosing _ i itself)))
+        finish [ "roll", "mine" ] (chosing _ it (mono itself (chosing _ i itself)))
       | no differs ↦ do
         update [ "roll", "mine" ] [ "roll" ] (reweighing b e less k rest (suc i) omega)
         z ← obtain "roll" itself
@@ -235,7 +235,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
             | some _ ↦ refl
           ];
         }
-        finish [ "entry", "roll" ] (choosing _ it (assoc' _ _ _))
+        finish [ "entry", "roll" ] (chosing _ it (assoc' _ _ _))
     ]
 
   -- ---- The holders' promises
@@ -252,7 +252,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
               | some _ ↦ itself
             ])
 
-  pub awaiting : (h : Hold) (b : Bool)
+  pub awaiting : (h : Hold) (b : Bol)
       → mean (fbound w h b) ⇛ mean (fpromised w.word.level (hold_debt w h) true)
   awaiting h b = by do
     begin [ "bound" ]
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
     update [ "bound" ] [ "bound" ] (awaiting e.0 false)
     finish [ "line", "bound", "roll" ] (assoc' _ _ _ ⨾ mono (mono itself alone) itself)
 
-  pub awaiting_nobody : (b : Bool) (roll : Roll) (i : ℕ)
+  pub awaiting_nobody : (b : Bol) (roll : Roll) (i : ℕ)
       → (b ≡ true → MayStopAt w.word.level (total_of roll))
       → roll_at b roll i ⊢ roll_at false roll i
   awaiting_nobody false _ _ _ = itself
@@ -285,7 +285,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) where
   awaiting_nobody true (some e ∷ rest) i empty = elim (empty refl) [
     | inl is_none ↦ absurd (omega only is_none)
     | inr is_free ↦
-        let bound = λ (b : Bool) (level : Option ℕ). mean (
+        let bound = λ (b : Bol) (level : Option ℕ). mean (
           fpromised level (hold_debt w e.0) b
           ⋆ cond b ftrue (fwhen level (fatom (has_credit (e.0).1)))) in
         mono (mono itself (along (bound true) is_free ⨾ along (bound false) (sym is_free)))

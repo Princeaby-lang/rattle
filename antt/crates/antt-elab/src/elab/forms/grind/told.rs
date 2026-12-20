@@ -14,9 +14,9 @@ pub enum Finding of a tactic {
         tactic: NamedItem,
         count: Count,
         /// the call's `steps n` or `fits n` has lowered the limit
-        lowered: bool,
+        lowered: bol,
         /// with `Splits`: what was met is how deep a split stands in cases and binders, not how many were made
-        too_deep: bool,
+        to_deep: bol,
         /// values at which the goal fails by the facts that it had used
         so_far: Option<Box<FailsAt>>,
         not_taken: Box<NotTaken>,
@@ -24,14 +24,14 @@ pub enum Finding of a tactic {
         recurs: Option<Box<Recurs>>,
     },
     /// The kernel has checked that the hypotheses hold, and the goal fails, at closed values for all the variables: these, among others.
-    GoalFails = "grind-goal-fails" in NoProofFound, NothingFound {
+    GoalFails = "grind-goal-fails" in NoProfFound, NothingFound {
         at: Box<FailsAt>,
         /// variables that the text can't write, such as the result of a recursive call: only their types are known
         unnamed: Vec<ShownTerm>,
     },
     /// The goal is not determined yet. The elaborator's own refusal says which unknown is open.
     GoalIsNotDetermined = "grind-goal-is-not-determined" in CannotInfer, NotDeterminedYet { tactic: NamedItem, refusal: HeldMessage },
-    /// The call does not have the theorems of the `nat` extension, from which the tactic builds its proofs.
+    /// The call does not have the theorems of the `nat` extension, from which the tactic builds its profs.
     NoKit = "grind-has-no-kit" in TacticRefused, CallIllFormed {
         tactic: NamedItem,
         /// the `use` line that brings them
@@ -42,30 +42,30 @@ pub enum Finding of a tactic {
     /// The list of `grind_qf` names a lemma, which it takes at no term.
     LemmaInTheList = "grind-qf-lemma-in-the-list" in TacticRefused, EntryUnusable { entry: Quoted },
     /// The goal does not follow from the facts alone: it fails at these values, if nothing more is known of the terms that are named.
-    NotFromTheFacts = "grind-qf-not-from-the-facts" in NoProofFound, NothingFound {
+    NotFromTheFacts = "grind-qf-not-from-the-facts" in NoProfFound, NothingFound {
         /// terms that it read as unknowns
         terms: Vec<ShownTerm>,
         /// pairs of terms of a recursive type, of which only induction tells whether they are equal
         equations: Vec<TermAt>,
         at: Box<FailsAt>,
     },
-    /// No proof was found, and something in sight is outside the fragment that `grind_qf` decides: the goal may hold.
+    /// No prof was found, and something in sight is outside the fragment that `grind_qf` decides: the goal may hold.
     BeyondTheFragment = "grind-qf-beyond-the-fragment" in TacticRefused, NothingFound {
-        /// statements that bind a variable or equate what is not plain data, and terms that hold code, have a dependent type or were too slow to read
+        /// statements that bind a variable or equate what is not plain data, and terms that hold code, have a dependent type or were to slow to read
         parts: Vec<ShownTerm>,
         /// how many more it met
         more: usize,
         /// values at which the goal fails by the other facts
         at: Box<FailsAt>,
     },
-    /// It found no proof. Any values that it shows may not respect what it did not look into: no counterexample.
-    NotLookedInto = "grind-not-looked-into" in NoProofFound, NothingFound {
+    /// It found no prof. Any values that it shows may not respect what it did not lok into: no counterexample.
+    NotLokedInto = "grind-not-loked-into" in NoProfFound, NothingFound {
         /// terms whose meaning no listed lemma gives
         terms: Vec<ShownTerm>,
         /// pairs of terms of which it did not settle whether they are equal
         equations: Vec<TermAt>,
         /// a hypothesis speaks of all values of a variable, and was taken at some
-        a_general_fact: bool,
+        a_general_fact: bol,
         /// lemmas that the list names, of which it had taken no instance when it stopped
         fit_nothing: Vec<Quoted>,
         /// others that it names, of which it had applied no instance
@@ -73,14 +73,14 @@ pub enum Finding of a tactic {
         not_taken: Box<NotTaken>,
         at: Box<FailsAt>,
     },
-    /// The kernel refuses the proof that was written: a step rewrites what a type beside it depends on, or takes a term at another type.
-    ProofIsIllTyped = "grind-proof-is-ill-typed" in RewriteMotiveIllTyped, KernelRefusedWhatWasBuilt { tactic: NamedItem, refusal: Box<KernelsRefusal> },
-    /// It met a form of which it can build no proof.
+    /// The kernel refuses the prof that was written: a step rewrites what a type beside it depends on, or takes a term at another type.
+    ProfIsIllTyped = "grind-prof-is-ill-typed" in RewriteMotiveIllTyped, KernelRefusedWhatWasBuilt { tactic: NamedItem, refusal: Box<KernelsRefusal> },
+    /// It met a form of which it can build no prof.
     OutsideTheFragment = "grind-outside-the-fragment" in TacticRefused, NothingFound {
         tactic: NamedItem,
         met: Outside,
         /// the call is `grind_qf`'s, or was made as one to its end
-        facts_alone: bool,
+        facts_alone: bol,
     },
 }
 }
@@ -90,7 +90,7 @@ antt_elab::shaped! {
 pub struct FailsAt {
     /// which found them
     pub tactic: NamedItem,
-    /// the part of the goal that was to be proved; none where it is too long to show
+    /// the part of the goal that was to be proved; none where it is to long to show
     pub part: Option<ShownTerm>,
     pub values: Vec<TermAt>,
     /// how many more terms have a value
@@ -135,7 +135,7 @@ pub enum Count {
     Reach,
     /// the times that a lemma's key is held against a term
     Matches,
-    /// comparisons of terms that differ only in code that is not looked into, and attempts to prove premises as goals of their own
+    /// comparisons of terms that differ only in code that is not loked into, and attempts to prove premises as goals of their own
     Comparisons,
     /// the work of the solver for numbers
     Arithmetic,
@@ -153,7 +153,7 @@ pub enum Count {
     Arguments,
     /// records and pairs opened
     Records,
-    /// the size of a term that is written into the proof
+    /// the size of a term that is written into the prof
     Size,
     /// the steps for computing the goal and the hypotheses at trial values
     Check,
@@ -163,9 +163,9 @@ pub enum Count {
 }
 
 antt_elab::shaped! {
-/// A form that is outside what `grind` builds proofs of.
+/// A form that is outside what `grind` builds profs of.
 pub enum Outside {
-    /// a function of a dimension, of a cofibration or of a face's proof
+    /// a function of a dimension, of a cofibration or of a face's prof
     GoalOverTheInterval,
     /// a field of the goal that is a value, where no value that was tried proves the later fields
     ValueToBeFound,
@@ -209,7 +209,7 @@ impl Count {
     pub(crate) fn word<'w>(
         &self,
         to: &'w mut Wording,
-        (tactic, too_deep): (&NamedItem, bool),
+        (tactic, to_deep): (&NamedItem, bol),
         recurs: Option<&Recurs>,
     ) -> &'w mut Wording {
         match self {
@@ -218,7 +218,7 @@ impl Count {
                 .words(" steps (`steps n` at the end of a call of `")
                 .name(tactic)
                 .words("` sets it, up to 12800000)"),
-            Count::Splits if !too_deep => to.words("case splits"),
+            Count::Splits if !to_deep => to.words("case splits"),
             Count::Splits => {
                 to.words("depth for a case split (each case and each binder around it counts)")
             }
@@ -233,7 +233,7 @@ impl Count {
             Count::Comparisons => to.words("comparisons of terms and attempts to prove premises"),
             Count::Arithmetic => to.words("work on numbers"),
             Count::Depth => to.words("depth in a statement"),
-            Count::Types => to.words("types looked through for statements"),
+            Count::Types => to.words("types loked through for statements"),
             Count::Parts => to.words("parts in one statement"),
             Count::Pairs => to.words("parts compared in values that are to be equal"),
             Count::Unrolled => to.words("splits in one case, past which no list or tree is split"),
@@ -261,13 +261,13 @@ impl Worded for Finding {
                 tactic,
                 count,
                 lowered,
-                too_deep,
+                to_deep,
                 so_far,
                 not_taken: _,
                 recurs,
             } => {
                 ticked(to, tactic).words(" stopped at its own limit of ");
-                count.word(to, (tactic, *too_deep), recurs.as_deref());
+                count.word(to, (tactic, *to_deep), recurs.as_deref());
                 if *lowered {
                     to.words(" (lowered by this call's `steps n` or `fits n`)");
                 }
@@ -308,14 +308,14 @@ impl Worded for Finding {
                     .quoted(entry)
                     .words("` is a lemma with variables");
                 to.advice()
-                    .words("list it at its arguments, or call `grind`, which looks for them");
+                    .words("list it at its arguments, or call `grind`, which loks for them");
             }
             Finding::NotFromTheFacts {
                 terms,
                 equations,
                 at,
             } => {
-                to.words("`grind_qf` finds no proof");
+                to.words("`grind_qf` finds no prof");
                 if let (true, Some(part)) = (at.values.is_empty(), &at.part) {
                     to.words(" of `").term(part).words("`");
                 }
@@ -339,10 +339,10 @@ impl Worded for Finding {
                         .term(value)
                         .words("`");
                 }
-                to.advice().words("list the fact that is missing, such as a lemma at its arguments; or call `grind`, which looks for one");
+                to.advice().words("list the fact that is missing, such as a lemma at its arguments; or call `grind`, which loks for one");
             }
             Finding::BeyondTheFragment { parts, more, at } => {
-                to.words("`grind_qf` finds no proof, but the goal may hold: it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread");
+                to.words("`grind_qf` finds no prof, but the goal may hold: it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread");
                 for (i, part) in parts.iter().enumerate() {
                     to.words(if i == 0 { ". Outside that: `" } else { ", `" })
                         .term(part)
@@ -369,7 +369,7 @@ impl Worded for Finding {
                     .words("`");
                 to.advice().words("take the mark off");
             }
-            Finding::NotLookedInto {
+            Finding::NotLokedInto {
                 terms,
                 equations,
                 a_general_fact,
@@ -380,14 +380,14 @@ impl Worded for Finding {
             } => {
                 let nothing = terms.is_empty() && equations.is_empty() && !a_general_fact;
                 let values = !at.values.is_empty();
-                to.words("`grind` found no proof");
+                to.words("`grind` found no prof");
                 if let (false, Some(part)) = (values, &at.part) {
                     to.words(" of `").term(part).words("`");
                 }
                 to.words(match (nothing, values) {
                     (true, true) => ", and could not check its values",
                     (true, false) => "",
-                    (false, _) => ". It did not look into ",
+                    (false, _) => ". It did not lok into ",
                 });
                 for (i, term) in terms.iter().enumerate() {
                     to.words(if i == 0 { "`" } else { ", `" })
@@ -444,15 +444,15 @@ impl Worded for Finding {
                     return;
                 }
                 to.advice().words(match (nothing, terms.is_empty() && equations.is_empty()) {
-                    (true, _) if !values => "list a lemma or a constructor that proves it, or write the proof by hand",
+                    (true, _) if !values => "list a lemma or a constructor that proves it, or write the prof by hand",
                     (true, _) => "check the values shown by hand: change the goal if they break it, or list a lemma that rules them out",
                     (false, true) => "list the instance that you need, `grind (h a)`",
-                    (false, false) if *a_general_fact => "list a lemma about the terms that it did not look into, or the instance that you need, `grind (h a)`",
-                    (false, false) => "list a lemma about the terms that it did not look into",
+                    (false, false) if *a_general_fact => "list a lemma about the terms that it did not lok into, or the instance that you need, `grind (h a)`",
+                    (false, false) => "list a lemma about the terms that it did not lok into",
                 });
             }
-            Finding::ProofIsIllTyped { tactic, refusal } => {
-                ticked(to, tactic).words(": the proof that it wrote is not well typed: ");
+            Finding::ProfIsIllTyped { tactic, refusal } => {
+                ticked(to, tactic).words(": the prof that it wrote is not well typed: ");
                 refusal.sentence(to);
                 to.words(". That says nothing against the goal: a step rewrites what a type beside it depends on, or takes a term at another type");
                 refusal.whose_and_then(to);
@@ -467,7 +467,7 @@ impl Worded for Finding {
                 facts_alone,
             } => {
                 ticked(to, tactic)
-                    .words(" builds no proof here: it met ")
+                    .words(" builds no prof here: it met ")
                     .words(match met {
                         Outside::GoalOverTheInterval => "a function of a dimension or of a face",
                         Outside::ValueToBeFound => {
@@ -508,10 +508,10 @@ pub(crate) fn ticked<'w>(to: &'w mut Wording, tactic: &NamedItem) -> &'w mut Wor
 }
 
 /// Whether `refusal` is `grind`'s, and has [`FailsAt::shut`].
-pub(crate) fn tells_of_a_private_field(refusal: &HeldMessage) -> bool {
+pub(crate) fn tells_of_a_private_field(refusal: &HeldMessage) -> bol {
     let by = refusal.message().matter().and_then(|it| it.by_a_tactic());
     matches!(
         by.and_then(|it| it.as_a::<Finding>()),
-        Some(Finding::NotLookedInto { at, .. } | Finding::CountMet { so_far: Some(at), .. }) if at.shut.is_some()
+        Some(Finding::NotLokedInto { at, .. } | Finding::CountMet { so_far: Some(at), .. }) if at.shut.is_some()
     )
 }

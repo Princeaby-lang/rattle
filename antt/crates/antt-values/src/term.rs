@@ -44,7 +44,7 @@ impl Levels {
     pub const NONE: Levels = Levels(0);
 
     /// The list is known to be the first parameters in order: such lists fill the first chunk of the store.
-    pub fn stand_for_themselves(self) -> bool {
+    pub fn stand_for_themselves(self) -> bol {
         self.0 < 1 << 10
     }
 }
@@ -75,7 +75,7 @@ pub enum Binder {
     Term,
     Dim,
     Cof,
-    Proof(Tm),
+    Prof(Tm),
 }
 
 /// A node as it is read and made. ↑: under one more variable. Variables of all classes share one numbering.
@@ -150,7 +150,7 @@ pub enum Node<'a> {
     // The kernel gets none of these.
     /// the term in the environment made of these, outermost first
     Moved(Tm, &'a [Tm]),
-    /// a partial element whose proof takes no index
+    /// a partial element whose prof takes no index
     Delay(Tm),
     /// evaluated when its head form is needed
     Later(Tm),
@@ -226,7 +226,7 @@ pub struct Terms {
     /// places of the table that are taken or reserved
     taken: Apart<AtomicUsize>,
     vars: [Tm; 512],
-    /// the room for drafts of pens that are gone
+    /// the rom for drafts of pens that are gone
     idle: Mutex<Vec<Chunk>>,
 }
 
@@ -253,7 +253,7 @@ fn spelled(bytes: &[u8]) -> impl Iterator<Item = u32> {
 }
 
 impl Terms {
-    /// With room for so many words.
+    /// With rom for so many words.
     pub(crate) fn new(words: usize) -> Terms {
         let table = Arc::new(zeroed(8 * BATCH).unwrap_or_else(|| limit(Limit::Memory)));
         let mut terms = Terms {
@@ -287,7 +287,7 @@ impl Terms {
             .get(t as usize + HEAD, (self.head(t) >> 10) as usize)
     }
 
-    /// The operands of any node. The head has no room for the length of a long text or numeral: the rest is in its weight.
+    /// The operands of any node. The head has no rom for the length of a long text or numeral: the rest is in its weight.
     fn all_ops(&self, t: u32) -> &[u32] {
         let (head, at) = (self.head(t), t as usize);
         let more = match head as u8 & 63 {
@@ -299,7 +299,7 @@ impl Terms {
 
     /// It is the node of this tag and these operands.
     #[inline(always)]
-    fn is(&self, t: u32, tag: u8, ops: &[u32]) -> bool {
+    fn is(&self, t: u32, tag: u8, ops: &[u32]) -> bol {
         self.head(t) & !(15 << 6) == u32::from(tag) | (ops.len() as u32) << 10
             && (!matches!(tag, BIG | BYTES) || self.all_ops(t).len() == ops.len())
             && (self.words.get(t as usize + HEAD, ops.len()).iter().zip(ops)).all(|(a, b)| a == b)
@@ -341,7 +341,7 @@ impl Terms {
     /// What lies behind that.
     #[inline(always)]
     fn behind(&self, t: Tm) -> usize {
-        t.0 as usize + HEAD + (self.head(t.0) >> 10) as usize + usize::from(self.loose(t) > 32)
+        t.0 as usize + HEAD + (self.head(t.0) >> 10) as usize + usize::from(self.lose(t) > 32)
     }
 
     /// The free variables from 63 on, in order, of a term that has some; None if it is [`FUZZY`].
@@ -353,7 +353,7 @@ impl Terms {
 
     /// One more than the largest free variable; 0 if the term is closed.
     #[inline(always)]
-    pub fn loose(&self, t: Tm) -> u32 {
+    pub fn lose(&self, t: Tm) -> u32 {
         self.words.word(t.0 as usize + 1) << 2 >> 10
     }
 
@@ -369,7 +369,7 @@ impl Terms {
     /// How many of the innermost `under` variables reach to the last that it may name.
     pub(crate) fn innermost_named(&self, t: Tm, under: u32) -> u32 {
         let (mask, near) = (self.mask(t), under.min(63));
-        let far = match under > 63 && mask >= DEEP || self.rooted(t) {
+        let far = match under > 63 && mask >= DEEP || self.roted(t) {
             true => self
                 .far(t)
                 .map(|it| &it[..it.partition_point(|&x| x < under)]),
@@ -381,13 +381,13 @@ impl Terms {
 
     /// A blank or a level blank stands in it.
     #[inline(always)]
-    pub fn hole(&self, t: Tm) -> bool {
+    pub fn hole(&self, t: Tm) -> bol {
         self.words.word(t.0 as usize + 1) & HAS_BLANK != 0
     }
 
-    /// A blank in it shares the variables around the term (then `loose` is the depth of its place), or those that it binds.
+    /// A blank in it shares the variables around the term (then `lose` is the depth of its place), or those that it binds.
     #[inline(always)]
-    pub fn rooted(&self, t: Tm) -> bool {
+    pub fn roted(&self, t: Tm) -> bol {
         self.words.word(t.0 as usize + 1) & ROOTED != 0
     }
 
@@ -400,11 +400,11 @@ impl Terms {
 
     /// It may be a term of a context of this depth.
     #[inline]
-    pub fn fits(&self, t: Tm, depth: u32) -> bool {
-        self.loose(t) == depth || self.loose(t) < depth && !self.rooted(t)
+    pub fn fits(&self, t: Tm, depth: u32) -> bol {
+        self.lose(t) == depth || self.lose(t) < depth && !self.roted(t)
     }
 
-    /// Of a rooted term: the least index that a blank shares, and the variables that are written out, as `mask` and `far`.
+    /// Of a roted term: the least index that a blank shares, and the variables that are written out, as `mask` and `far`.
     #[inline]
     pub(crate) fn written(&self, t: Tm) -> (u32, u64, Option<&[u32]>) {
         let end = self.behind(t);
@@ -419,7 +419,7 @@ impl Terms {
     }
 
     /// One former over as many children, whatever their variables are called.
-    pub(crate) fn same_former(&self, t: Tm, u: Tm) -> bool {
+    pub(crate) fn same_former(&self, t: Tm, u: Tm) -> bol {
         let (tag, [x, y]) = (self.tag(t), [t, u].map(|t| self.ops(t.0)));
         let named = matches!(tag, LAM | ILAM | CLAM | LAMP | PI | LET);
         let own = plain(tag, x.len());
@@ -433,7 +433,7 @@ impl Terms {
         words_as(&o[plain(self.tag(t), o.len())..])
     }
 
-    pub fn alike_but_children(&self, a: Tm, b: Tm) -> bool {
+    pub fn alike_but_children(&self, a: Tm, b: Tm) -> bol {
         let own = |t: Tm| {
             let o = self.all_ops(t.0);
             (self.tag(t), &o[..plain(self.tag(t), o.len())])
@@ -506,7 +506,7 @@ impl Terms {
 
     /// Whether a variable in `lo..hi` occurs: exact, whatever the mask says.
     #[inline]
-    pub fn mentions(&self, t: Tm, lo: u32, hi: u32) -> bool {
+    pub fn mentions(&self, t: Tm, lo: u32, hi: u32) -> bol {
         match self.exact_mask(t) {
             Some(it) => it.unbounded_shr(lo) & !u64::MAX.unbounded_shl(hi.saturating_sub(lo)) != 0,
             None => self.is_written_with(t, lo, hi),
@@ -516,19 +516,19 @@ impl Terms {
     /// The mask, if it has the variables that are written out or shared by a blank, and no others.
     #[inline(always)]
     pub fn exact_mask(&self, t: Tm) -> Option<u64> {
-        let listed = || self.rooted(t) && self.written(t).2.is_some();
+        let listed = || self.roted(t) && self.written(t).2.is_some();
         Some(self.mask(t)).filter(|&it| it < DEEP && (self.flags(t) & FUZZY == 0 || listed()))
     }
 
-    fn is_written_with(&self, t: Tm, lo: u32, hi: u32) -> bool {
+    fn is_written_with(&self, t: Tm, lo: u32, hi: u32) -> bol {
         let mut seen = crate::hash::Set::default();
         let mut work = vec![(t, 0)];
         while let Some((t, d)) = work.pop() {
-            let (lo, hi) = (lo + d, (hi + d).min(self.loose(t)));
+            let (lo, hi) = (lo + d, (hi + d).min(self.lose(t)));
             if lo >= hi {
                 continue;
             }
-            if hi == self.loose(t) {
+            if hi == self.lose(t) {
                 return true;
             }
             if self.tag(t) == BLANK && matches!(self.placing(t), (1.., skip, _) if skip < hi) {
@@ -550,13 +550,13 @@ impl Terms {
         false
     }
 
-    /// The variables that occur, ascending: exact too.
+    /// The variables that occur, ascending: exact to.
     pub fn all_free(&self, t: Tm) -> Vec<u32> {
         let (mut seen, mut work) = (crate::hash::Set::default(), vec![(t, 0)]);
-        let mut found = vec![false; self.loose(t) as usize];
+        let mut found = vec![false; self.lose(t) as usize];
         while let Some((t, d)) = work.pop() {
             let mut is = |x: u32| x.checked_sub(d).map(|x| found[x as usize] = true);
-            if self.loose(t) <= d {
+            if self.lose(t) <= d {
                 continue;
             }
             if self.flags(t) & FUZZY == 0 {
@@ -687,7 +687,7 @@ impl Terms {
             LAM => Lam(Binder::Term, o(3)),
             ILAM => Lam(Binder::Dim, o(3)),
             CLAM => Lam(Binder::Cof, o(3)),
-            LAMP => Lam(Binder::Proof(o(3)), o(4)),
+            LAMP => Lam(Binder::Prof(o(3)), o(4)),
             APP => App(o(0), from(1)),
             RECTY => RecTy(Labels(w(0)), from(1)),
             REC => Rec(Labels(w(0)), from(1)),
@@ -757,14 +757,14 @@ impl Terms {
     #[inline(always)]
     fn write(&self, chunk: &mut Chunk, tag: u8, flags: u8, ops: &[u32]) -> u32 {
         let (first, kids) = (ops.first().copied().unwrap_or(0), plain(tag, ops.len()));
-        let (mut own, mut marks, mut mask, mut loose) = (0, 0, 0, 0);
+        let (mut own, mut marks, mut mask, mut lose) = (0, 0, 0, 0);
         let mut weight = 1 + (ops.len() / SHORT) as u32;
         for (k, &c) in ops[kids..].iter().enumerate() {
             let ([a, b, low], under) = (self.words.three(c as usize), binds(tag, first, k));
             let high = self.high(c, a, b);
             (own, marks) = (own | a | high >> 31 << 9, marks | b);
             mask |= (u64::from(low) | u64::from(high) << 32).unbounded_shr(under);
-            loose = (b << 2 >> 10).saturating_sub(under).max(loose);
+            lose = (b << 2 >> 10).saturating_sub(under).max(lose);
             weight += b & 255;
         }
         let own = (own >> 6) as u8 & 15 | flags;
@@ -776,11 +776,11 @@ impl Terms {
         let head = [
             0,
             u32::from(tag) | u32::from(own & !HOLE | dim) << 6 | (ops.len() as u32) << 10,
-            marks | loose << 8 | weight.min(255),
+            marks | lose << 8 | weight.min(255),
             mask as u32,
         ];
         let at = self.words.take(chunk, head, ops.len()) + 1;
-        if loose > 32 {
+        if lose > 32 {
             self.words.take(chunk, [(mask >> 32) as u32], 0);
         }
         at
@@ -788,7 +788,7 @@ impl Terms {
 
     /// The same of any node: also of one with variables from 63 on, or with blanks that share variables.
     fn write_wide(&self, chunk: &mut Chunk, tag: u8, flags: u8, ops: &[u32]) -> u32 {
-        let (mut flags, mut mask, mut loose, mut weight) = (flags, 0, 0, 1u8);
+        let (mut flags, mut mask, mut lose, mut weight) = (flags, 0, 0, 1u8);
         let first = ops.first().copied().unwrap_or(0);
         if tag == VAR && first >= (1 << 22) - 1 {
             limit(Limit::Rows)
@@ -804,7 +804,7 @@ impl Terms {
         };
         let mut far = Vec::new();
         if tag == VAR {
-            (mask, loose) = (1 << first.min(63), first + 1);
+            (mask, lose) = (1 << first.min(63), first + 1);
             far.extend((first >= 63).then_some(first));
         }
         if matches!(tag, ITYPE..=CAP | COFSYM | PRIM) && tag != BIND {
@@ -813,27 +813,27 @@ impl Terms {
         let mut hole = flags & HOLE != 0 || tag == BLANK || tag == MOVED && self.hole(Tm(first));
         flags &= !HOLE;
         // the least index that a blank shares, and the depth of this place
-        let mut root = (tag == BLANK && ops[1] > 0).then(|| (ops[2], ops[1] + ops[2]));
+        let mut rot = (tag == BLANK && ops[1] > 0).then(|| (ops[2], ops[1] + ops[2]));
         for (k, &c) in ops[plain(tag, ops.len())..].iter().enumerate() {
             let (c, under) = (Tm(c), binds(tag, first, k));
             let (mut m, mut known, mut own) = (self.mask(c), None, self.flags(c));
-            let l = self.loose(c).saturating_sub(under);
+            let l = self.lose(c).saturating_sub(under);
             hole |= self.hole(c);
-            if self.rooted(c) {
+            if self.roted(c) {
                 let reach;
                 (reach, m, known) = self.written(c);
-                let (least, depth) = root.unwrap_or((u32::MAX, l));
+                let (least, depth) = rot.unwrap_or((u32::MAX, l));
                 assert!(
-                    depth == l && self.loose(c) >= under.max(1),
+                    depth == l && self.lose(c) >= under.max(1),
                     "a blank out of its depth"
                 );
-                root = Some((least.min(reach.saturating_sub(under)), l));
+                rot = Some((least.min(reach.saturating_sub(under)), l));
                 own &= if known.is_some() { !FUZZY } else { !0 };
             } else if m >= DEEP {
                 known = self.far(c);
             }
             flags |= own;
-            (weight, loose) = (weight.saturating_add(self.weight(c)), loose.max(l));
+            (weight, lose) = (weight.saturating_add(self.weight(c)), lose.max(l));
             if m < DEEP {
                 mask |= m.checked_shr(under).unwrap_or(0);
             } else if let Some(known) = known {
@@ -867,8 +867,8 @@ impl Terms {
         } else if mask >= DEEP {
             words = 1;
         }
-        if let Some((reach, depth)) = root {
-            assert!(loose <= depth, "a blank out of its depth");
+        if let Some((reach, depth)) = rot {
+            assert!(lose <= depth, "a blank out of its depth");
             let count = if flags & FUZZY == 0 {
                 behind[0]
             } else {
@@ -878,14 +878,14 @@ impl Terms {
             (behind, words) = ([reach, mask as u32, (mask >> 32) as u32, count], 4);
             let ones = |n: u32| (1u64 << n.min(63)) - 1;
             mask |= (ones(depth) - ones(reach)) | if depth > 63 { DEEP } else { 0 };
-            (loose, flags) = (depth, flags | FUZZY);
+            (lose, flags) = (depth, flags | FUZZY);
         }
         let head = u32::from(tag) | u32::from(flags) << 6 | (ops.len() as u32) << 10;
-        let marks = (u32::from(hole) * HAS_BLANK) | (u32::from(root.is_some()) * ROOTED);
-        let head = [0, head, marks | loose << 8 | u32::from(weight), mask as u32];
-        assert!(loose > 32 || mask >> 32 == 0);
+        let marks = (u32::from(hole) * HAS_BLANK) | (u32::from(rot.is_some()) * ROOTED);
+        let head = [0, head, marks | lose << 8 | u32::from(weight), mask as u32];
+        assert!(lose > 32 || mask >> 32 == 0);
         let at = self.words.take(chunk, head, ops.len()) + 1;
-        if loose > 32 {
+        if lose > 32 {
             self.words.take(chunk, [(mask >> 32) as u32], 0);
         }
         let behind = self.words.lay(chunk, 0, &behind[..words], &far).len();
@@ -894,28 +894,28 @@ impl Terms {
     }
 
     /// Reserves a batch of places in the table, which grows first if it must.
-    fn reserve(&self, door: usize) {
+    fn reserve(&self, dor: usize) {
         let taken = self.taken.0.fetch_add(BATCH, Relaxed) + BATCH;
-        if taken * 4 <= self.table[door].0.read().expect("the table").len() * 3 {
+        if taken * 4 <= self.table[dor].0.read().expect("the table").len() * 3 {
             return;
         }
-        let mut doors = self
+        let mut dors = self
             .table
             .each_ref()
-            .map(|door| door.0.write().expect("the table"));
-        if taken * 4 > doors[0].len() * 3 {
+            .map(|dor| dor.0.write().expect("the table"));
+        if taken * 4 > dors[0].len() * 3 {
             let Some(wider) = zeroed::<AtomicU64>(taken * 2).map(Arc::new) else {
-                drop(doors);
+                drop(dors);
                 limit(Limit::Memory)
             };
-            for t in doors[0].iter().map(|t| t.load(Relaxed)).filter(|&t| t != 0) {
+            for t in dors[0].iter().map(|t| t.load(Relaxed)).filter(|&t| t != 0) {
                 let mut at = row((t >> 32) as u32, &wider);
                 while wider[at].load(Relaxed) != 0 {
                     at = (at + 1) % wider.len();
                 }
                 wider[at].store(t, Relaxed);
             }
-            doors.iter_mut().for_each(|door| **door = wider.clone());
+            dors.iter_mut().for_each(|dor| **dor = wider.clone());
         }
     }
 }
@@ -927,7 +927,7 @@ pub struct Pen {
     chunks: [Chunk; 3],
     draft: Draft,
     reserved: usize,
-    door: Option<usize>,
+    dor: Option<usize>,
     ops: Vec<u32>,
     seen: Vec<([u32; 3], u32)>,
     /// lasting nodes of three operands at most that it has met: those, tag, flags and length, and the id
@@ -940,7 +940,7 @@ pub struct Pen {
     asked_in_all: u64,
     /// the words of wide nodes, and of those that were counted before
     held: usize,
-    /// its first room is so many times half the usual
+    /// its first rom is so many times half the usual
     pub(crate) smaller: u32,
 }
 
@@ -950,10 +950,10 @@ const WIDE: usize = 32;
 /// Words of a draft's first chunk, and of those that stay in memory.
 const FIRST: [usize; 2] = [1 << 20, 1 << 18];
 
-/// A task's own nodes, which no other pen finds, and whose room the next task uses: what has children, literals, blanks.
+/// A task's own nodes, which no other pen finds, and whose rom the next task uses: what has children, literals, blanks.
 #[derive(Default)]
 struct Draft {
-    open: bool,
+    open: bol,
     /// as the table of all, in the rows up to `last`, which is one less than a power of two; the others are zero
     table: Vec<u64>,
     last: usize,
@@ -1000,7 +1000,7 @@ impl Pen {
     #[inline(always)]
     pub(crate) fn price(&mut self) -> u64 {
         self.asked_in_all += self.asked;
-        // (past a million they lie out of the caches, and are memory too)
+        // (past a million they lie out of the caches, and are memory to)
         let each = if self.asked_in_all < 1 << 20 { 3 } else { 16 };
         each * std::mem::take(&mut self.asked)
     }
@@ -1025,7 +1025,7 @@ impl Pen {
         if !std::mem::replace(&mut draft.open, true) {
             let need = (FIRST[0] >> self.smaller).min(words.most() >> 11);
             let mut idle = terms.idle();
-            let fits = idle.iter().position(|it| it.room() == need);
+            let fits = idle.iter().position(|it| it.rom() == need);
             let first = fits.map(|k| idle.swap_remove(k));
             *own = first
                 .or_else(|| words.chunk(false, need))
@@ -1058,7 +1058,7 @@ impl Pen {
         let mut idle = terms.idle();
         for mut chunk in all.chain([own]) {
             terms.words.take_back(&mut chunk, 0);
-            idle.extend((chunk.room() > 0).then_some(chunk));
+            idle.extend((chunk.rom() > 0).then_some(chunk));
         }
     }
 
@@ -1067,24 +1067,24 @@ impl Pen {
         self.held + 5 * self.asked_in_all as usize
     }
 
-    pub(crate) fn holds_much(&self) -> bool {
+    pub(crate) fn holds_much(&self) -> bol {
         self.draft.last >= 0x1_0000
             || self.chunks[2].taken() > FIRST[1]
             || !self.draft.filled.is_empty()
     }
 
-    /// Chunk `k`, with room for so many words.
+    /// Chunk `k`, with rom for so many words.
     #[cold]
     fn new_chunk(&mut self, terms: &Terms, k: usize, need: usize) {
         if need >= LONGEST {
             limit(Limit::Rows)
         }
-        let spare = (self.draft.spare).pop_if(|it| k == 2 && it.room() >= need);
-        let idle = || (terms.idle()).pop_if(|it| k == 2 && it.room() >= need);
+        let spare = (self.draft.spare).pop_if(|it| k == 2 && it.rom() >= need);
+        let idle = || (terms.idle()).pop_if(|it| k == 2 && it.rom() >= need);
         let new = (spare.or_else(idle)).or_else(|| terms.words.chunk(k == 1, need));
         let new = new.unwrap_or_else(|| limit(Limit::Memory));
         if k != 2 {
-            terms.lasting.fetch_add(new.room(), Relaxed);
+            terms.lasting.fetch_add(new.rom(), Relaxed);
         }
         let full = std::mem::replace(&mut self.chunks[k], new);
         self.draft.filled.extend((k == 2).then_some(full));
@@ -1124,7 +1124,7 @@ impl Builder<'_> {
             };
             return self.leaf(k, tag, flags, [word(0), word(1), word(2)], len);
         }
-        if self.pen.chunks[k].room() < 6 + HEAD + len {
+        if self.pen.chunks[k].rom() < 6 + HEAD + len {
             if matches!(tag, BYTES | BIG)
                 && !drafted
                 && rest.is_empty()
@@ -1138,7 +1138,7 @@ impl Builder<'_> {
         self.hashed(k, tag, flags, ops, 0)
     }
 
-    /// The node, if it lasts already: a long literal that comes again takes no new room.
+    /// The node, if it lasts already: a long literal that comes again takes no new rom.
     #[cold]
     fn known(&mut self, tag: u8, ops: &[u32]) -> Option<u32> {
         self.hold();
@@ -1164,13 +1164,13 @@ impl Builder<'_> {
             2 * usize::from(drafted),
             6 + HEAD + len + MAX_FAR,
         );
-        if self.pen.chunks[k].room() < need {
+        if self.pen.chunks[k].rom() < need {
             self.pen.new_chunk(terms, k, need);
         }
         let ops = terms.words.lay(&self.pen.chunks[k], 1 + HEAD, front, rest);
-        let (first, room) = self.pen.draft.first;
+        let (first, rom) = self.pen.draft.first;
         let young = |&c: &u32| {
-            if !drafted || c.wrapping_sub(first) < room {
+            if !drafted || c.wrapping_sub(first) < rom {
                 c
             } else {
                 0
@@ -1199,7 +1199,7 @@ impl Builder<'_> {
             }
         };
         // (a closed term whose blanks share its own variables begins an environment of its own)
-        if terms.rooted(Tm(t)) && terms.loose(Tm(t)) == 0 {
+        if terms.roted(Tm(t)) && terms.lose(Tm(t)) == 0 {
             return self.mk(Node::Moved(Tm(t), &[])).0;
         }
         t
@@ -1227,23 +1227,23 @@ impl Builder<'_> {
 
     #[inline(never)]
     fn lasting(&mut self, k: usize, tag: u8, flags: u8, ops: &[u32]) -> u32 {
-        if self.pen.chunks[k].room() < 16 {
+        if self.pen.chunks[k].rom() < 16 {
             self.pen.new_chunk(self.terms, k, 16);
         }
         let ops = (self.terms.words).lay(&self.pen.chunks[k], 1 + HEAD, ops, &[]);
         self.hashed(k, tag, flags, ops, 0)
     }
 
-    /// Takes hold of the table, with room for a new node.
+    /// Takes hold of the table, with rom for a new node.
     fn hold(&mut self) {
         let terms = self.terms;
-        let door = *(self.pen.door).get_or_insert_with(|| terms.pens.fetch_add(1, Relaxed) % DOORS);
+        let dor = *(self.pen.dor).get_or_insert_with(|| terms.pens.fetch_add(1, Relaxed) % DOORS);
         self.table = None;
         if self.pen.reserved == 0 {
-            terms.reserve(door);
+            terms.reserve(dor);
             self.pen.reserved = BATCH;
         }
-        self.table = Some(terms.table[door].0.read().expect("the table"));
+        self.table = Some(terms.table[dor].0.read().expect("the table"));
     }
 
     /// What `make` gives, which is a function of the key.
@@ -1302,7 +1302,7 @@ impl Builder<'_> {
     fn publish(
         &mut self,
         hash: u32,
-        is: impl Fn(u64) -> bool,
+        is: impl Fn(u64) -> bol,
         make: impl FnOnce(&mut Pen) -> u32,
     ) -> u32 {
         if self.pen.reserved == 0 || self.table.is_none() {
@@ -1310,7 +1310,7 @@ impl Builder<'_> {
         }
         let table = self.table.as_ref().expect("held");
         let (mut at, mut make, mut made) = (row(hash, table), Some(make), 0);
-        loop {
+        lop {
             let mut it = table[at].load(Acquire);
             if it == 0 {
                 if let Some(make) = make.take() {
@@ -1412,7 +1412,7 @@ impl Builder<'_> {
             Binder::Term => return Tm(self.above(LAM, 0, &[n + 1, inner.0, x.0, body.0], &[])),
             Binder::Dim => (ILAM, &[body]),
             Binder::Cof => (CLAM, &[body]),
-            Binder::Proof(c) => (LAMP, &[c, body]),
+            Binder::Prof(c) => (LAMP, &[c, body]),
         };
         Tm(self.intern(tag, 0, &[n + 1, inner.0, x.0], as_words(kids)))
     }
@@ -1428,7 +1428,7 @@ impl Builder<'_> {
     /// `f` applied to `args`; `f` itself if there is none.
     pub fn app(&mut self, mut f: Tm, args: &[Tm]) -> Tm {
         let terms = self.terms;
-        let room = |f| match terms.node(f) {
+        let rom = |f| match terms.node(f) {
             Node::Elim(.., shared, _) => shared as usize,
             _ => MAX_ARGS,
         };
@@ -1437,14 +1437,14 @@ impl Builder<'_> {
         }
         let (all, mut args) = (&mut Vec::new(), args);
         if let Node::App(g, before) = terms.node(f)
-            && before.len() < room(g)
+            && before.len() < rom(g)
             && !args.is_empty()
         {
             *all = [before, args].concat();
             (f, args) = (g, all);
         }
         while !args.is_empty() {
-            let (now, later) = args.split_at(args.len().min(room(f)));
+            let (now, later) = args.split_at(args.len().min(rom(f)));
             (f, args) = (Tm(self.intern(APP, 0, &[f.0], as_words(now))), later);
         }
         f
@@ -1466,8 +1466,8 @@ impl Builder<'_> {
             Node::App(..) => self.app(kids[0], &kids[1..]),
             Node::Pi(..) => self.pi(Name(ops[0]), kids[0], kids[1]),
             _ if plain(tag, ops.len()) == ops.len() => t,
-            Node::Lam(Binder::Proof(_), _) => {
-                self.lam(Name(ops[2]), Binder::Proof(kids[0]), kids[1])
+            Node::Lam(Binder::Prof(_), _) => {
+                self.lam(Name(ops[2]), Binder::Prof(kids[0]), kids[1])
             }
             Node::Lam(binder, _) => self.lam(Name(ops[2]), binder, kids[0]),
             Node::Moved(inner, _) => self.mk(Node::Moved(inner, kids)),
@@ -1588,7 +1588,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_long_text_that_comes_again_takes_no_room() {
+    fn a_long_text_that_comes_again_takes_no_rom() {
         let (terms, text) = (Terms::new(1 << 22), vec![b'a'; 1 << 20]);
         let name = || terms.build(&mut Pen::default()).name(&text);
         let first = name();

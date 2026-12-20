@@ -29,7 +29,7 @@ from Rattle.flat_rules.specs.Reading.Moving use Made, taken_of
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_interface.specs.Names use atomic
 from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Layouts use
-    IsAtomic, is_atomic, of_bool, of_int, of_non_null, of_pointer
+    IsAtomic, is_atomic, of_bol, of_int, of_non_null, of_pointer
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Acting use is_for_x86
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Atomics.Adding use fetch_add_operates
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Atomics.Plain use
@@ -55,16 +55,16 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use read_digits
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use scalar_layout
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Intrinsic, Ordering, Ty, acquire_release, add, seq_cst, wrapping
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Value, from_bits, int, ptr, unit, width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
 from native.Nat use mod-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -93,9 +93,9 @@ mod _ (declarations : Declarations) (is_x86 : declarations.target ≡ x86_64) wh
       → IsAtomic own layout
       → layout.decode bytes ≡ some found
       → fits_in declarations layout.size found ≡ true
-  decoded_fits bytes _ of_bool found =
+  decoded_fits bytes _ of_bol found =
       let (n, _, is_value) = bind_found (read_digits 1 bytes) _ found in
-      sized Syntax.bool _ _ _ ((only_if_found (ltb n 2) _ is_value).1, refl, refl) refl
+      sized Syntax.bol _ _ _ ((only_if_found (ltb n 2) _ is_value).1, refl, refl) refl
   decoded_fits bytes own (of_int ty _) found =
       let (n, _, is_value) = bind_found (read_digits (width ty / 8) bytes) _ found in
       sized (Syntax.int ty) _ _ _
@@ -159,7 +159,7 @@ mod _ (context : Context) (is_x86 : context.declarations.target ≡ x86_64) (ord
           λ layout has_layout. answers_if _ _ λ _ _. performing _ _ (old_fits layout has_layout)
     fetches_old _ = faulting
 
-abbrev is_access : Intrinsic → Bool
+abbrev is_access : Intrinsic → Bol
 is_access (Intrinsic.atomic_load _ _) = true
 is_access (Intrinsic.atomic_store _ _) = true
 is_access (Intrinsic.swap _ _) = true
@@ -357,7 +357,7 @@ mod _ (it : Run) where
               (rw (x, wide, access.operands.0, access.operands.1, access.operands.2) at
                 (atomic_is_line it made.position access.op (access.found, kind)
                   (rw (x, wide, class) (grind_qf only access.is_valid)))))
-            (omega only, λ loop. cc only (rw same at loop, kind)))
+            (omega only, λ lop. cc only (rw same at lop, kind)))
 
     gets_any : (old : Regs) (results : List ℕ) (new : Regs)
         → HasResult results new

@@ -160,17 +160,17 @@
 //! what descent gives there is uniqueness up to a path. And it justifies less than ends: a size is a
 //! height and no count, so a rotation of a tree is not justified.
 //!
-//! HOW THE TEST IS TESTED. strikes.rs and red_team.rs: small programs that must be found to loop, beside
+//! HOW THE TEST IS TESTED. strikes.rs and red_team.rs: small programs that must be found to lop, beside
 //! programs that must not; made_equal.rs: the same for the index equations, each program that descends read
-//! again without them, when it must loop. Mutants: in every function that descends, each call's arguments are
+//! again without them, when it must lop. Mutants: in every function that descends, each call's arguments are
 //! altered ([`descent::Group::mutants`]) and the function read again; the counts are printed. A search
-//! ([`descent::search`]): for every group of functions that descends, mutants too, small arguments are
+//! ([`descent::search`]): for every group of functions that descends, mutants to, small arguments are
 //! tried for a way by calls back to themselves; one found fails the test. (Its values are untyped: it enters a
-//! point only with values of which the point's index equations can hold, which it decides by code of its own.) Two looks from another side that no
-//! call was passed over ([`descent::Group::overlooked`], [`spelled_in_its_bodies`]). The mutants and the search
+//! point only with values of which the point's index equations can hold, which it decides by code of its own.) Two loks from another side that no
+//! call was passed over ([`descent::Group::overloked`], [`spelled_in_its_bodies`]). The mutants and the search
 //! are for the repository's own trees. On a directory named in the environment the reading alone is run: on
 //! one file the search had not ended after twelve minutes. So there a wrong "descends"
-//! is caught by nothing but the two looks for a call passed over.
+//! is caught by nothing but the two loks for a call passed over.
 //!
 //! The trees: the repository's `lib`, `bench`, `port/*`, `fixtures/surface/{accept,reject}`, and every
 //! directory named in the environment variable `ANTT_DESCENT_TREES` (colon-separated). To ask about
@@ -236,7 +236,7 @@ const NOT_READ: &[&str] = &[
     "clauses/WhereHelperOfAnotherMember.antt: ge",
     "clauses/WhereHelperOfAnotherMember.antt: gf",
     "clauses/WhereLaterHelperNotInScope.antt: f",
-    "clauses/WhereOuterNotInScope.antt: loop",
+    "clauses/WhereOuterNotInScope.antt: lop",
     "core/ANamePartAfterALambdaIsItsBodys.antt: wrong",
     "core/APartBesideAPatternAbbrevOrATakenName.antt: above_a_declaration",
     "core/APartBesideAPatternAbbrevOrATakenName.antt: above_an_open",
@@ -256,7 +256,7 @@ const NOT_READ: &[&str] = &[
     "core/DoSemicolonEndsALambda.antt: wrong",
     "core/EscapedPartOfAnOperatorBound.antt: bad",
     "core/NameWithAPartThatIsNoName.antt: and◌elim◌left",
-    "core/NotInScope.antt: oops",
+    "core/NotInScope.antt: ops",
     "core/SimpSetInAMutualBlock.antt: S",
     "core/SimpSetInAMutualBlock.antt: even",
     "core/SimpSetInAMutualBlock.antt: odd",
@@ -293,7 +293,7 @@ const NOT_READ: &[&str] = &[
     "signatures/ModuleParameterRebound.antt: thrice",
 ];
 
-/// How many functions of the reject fixtures loop by this reading and are not admitted by antt either.
+/// How many functions of the reject fixtures lop by this reading and are not admitted by antt either.
 /// In the other trees of the repository, which other gates hold admitted whole, there is to be none.
 const REFUSED_TOO: usize = 20;
 
@@ -326,11 +326,11 @@ pub struct Tally {
     pub descends: usize,
     /// per reason: how many, and the first one's place
     pub undecided: BTreeMap<Why, (usize, String)>,
-    pub loops: Vec<Candidate>,
-    /// of `loops`, those that antt admits
+    pub lops: Vec<Candidate>,
+    /// of `lops`, those that antt admits
     pub red: Vec<String>,
     /// … those that it does not, each with what it says of the declaration instead
-    pub refused_by_antt_too: Vec<String>,
+    pub refused_by_antt_to: Vec<String>,
     /// … and those of whose declaration it gave no report: the test fails
     pub no_report: Vec<String>,
     /// texts that the parser or the scope checker stopped on, and declarations that the scope
@@ -339,7 +339,7 @@ pub struct Tally {
     pub unscoped: Vec<String>,
     pub panicked: Vec<String>,
     /// How sharp the reading is on this tree's own code: of every function that descends, each
-    /// mutant ([`descent::Group::mutants`]) was read: per kind, how many then loop, are undecided,
+    /// mutant ([`descent::Group::mutants`]) was read: per kind, how many then lop, are undecided,
     /// still descend.
     pub mutants: BTreeMap<MutantKind, [usize; 3]>,
     /// Of the groups of functions and the mutants that descend: how many were searched for a
@@ -348,13 +348,13 @@ pub struct Tally {
     pub searched: usize,
     pub searched_in_part: usize,
     pub refuted: Vec<String>,
-    /// of the mutants that loop, those in which the search finds a way round as well
-    pub loops_seen: usize,
+    /// of the mutants that lop, those in which the search finds a way round as well
+    pub lops_seen: usize,
     /// the mutants that still descend
     pub still_descend: Vec<String>,
     /// functions in which a recursive call seems to have been passed over
-    /// ([`descent::Group::overlooked`], [`spelled_in_its_bodies`])
-    pub overlooked: Vec<String>,
+    /// ([`descent::Group::overloked`], [`spelled_in_its_bodies`])
+    pub overloked: Vec<String>,
     /// under `ANTT_DESCENT_EACH`: the verdict on each function, a line each
     pub each: Vec<String>,
 }
@@ -370,9 +370,9 @@ impl Tally {
             mine.0 += n;
             mine.1 = example.min(std::mem::take(&mut mine.1));
         }
-        self.loops.extend(other.loops);
+        self.lops.extend(other.lops);
         self.red.extend(other.red);
-        self.refused_by_antt_too.extend(other.refused_by_antt_too);
+        self.refused_by_antt_to.extend(other.refused_by_antt_to);
         self.no_report.extend(other.no_report);
         self.stopped.extend(other.stopped);
         self.unscoped.extend(other.unscoped);
@@ -384,22 +384,22 @@ impl Tally {
         self.searched += other.searched;
         self.searched_in_part += other.searched_in_part;
         self.refuted.extend(other.refuted);
-        self.loops_seen += other.loops_seen;
+        self.lops_seen += other.lops_seen;
         self.still_descend.extend(other.still_descend);
-        self.overlooked.extend(other.overlooked);
+        self.overloked.extend(other.overloked);
         self.each.extend(other.each);
     }
 
     /// `probed`: as for [`read_text`].
-    fn lines(&self, tree: &str, probed: bool) -> String {
+    fn lines(&self, tree: &str, probed: bol) -> String {
         let undecided: usize = self.undecided.values().map(|(n, _)| n).sum();
         let mut lines = format!(
-            "DESCENT {tree}: {} function(s) by clauses: {} without a recursive call, {} descend, {undecided} undecided, {} RED ({} more that antt refuses too); not read: {} text(s), {} declaration(s)",
+            "DESCENT {tree}: {} function(s) by clauses: {} without a recursive call, {} descend, {undecided} undecided, {} RED ({} more that antt refuses to); not read: {} text(s), {} declaration(s)",
             self.read,
             self.no_calls,
             self.descends,
             self.red.len(),
-            self.refused_by_antt_too.len(),
+            self.refused_by_antt_to.len(),
             self.stopped.len(),
             self.unscoped.len(),
         );
@@ -409,19 +409,19 @@ impl Tally {
                 why.words()
             ));
         }
-        for (kind, [loops, undecided, descends]) in &self.mutants {
+        for (kind, [lops, undecided, descends]) in &self.mutants {
             lines.push_str(&format!(
-                "\n      mutants, {}: {loops} loop, {undecided} undecided, {descends} still descend",
+                "\n      mutants, {}: {lops} lop, {undecided} undecided, {descends} still descend",
                 kind.words()
             ));
         }
         lines.push_str(&match probed {
             true => format!(
-                "\n      searched for a counterexample: {} (in part: {}), found: {}; of the mutants that loop it sees {}",
+                "\n      searched for a counterexample: {} (in part: {}), found: {}; of the mutants that lop it sees {}",
                 self.searched,
                 self.searched_in_part,
                 self.refuted.len(),
-                self.loops_seen
+                self.lops_seen
             ),
             false => "\n      NOT searched for a counterexample, no mutants: a directory named in ANTT_DESCENT_TREES or ANTT_DESCENT_EACH".to_string(),
         });
@@ -434,7 +434,7 @@ impl Tally {
         lines
     }
 
-    fn json(&self, probed: bool) -> serde_json::Value {
+    fn json(&self, probed: bol) -> serde_json::Value {
         let undecided: serde_json::Map<String, serde_json::Value> = (self.undecided.iter())
             .map(|(why, (n, _))| (format!("{why:?}"), (*n).into()))
             .collect();
@@ -447,15 +447,15 @@ impl Tally {
             "descends": self.descends,
             "undecided": undecided,
             "red": self.red.len(),
-            "refused_by_antt_too": self.refused_by_antt_too.len(),
+            "refused_by_antt_to": self.refused_by_antt_to.len(),
             "texts_not_read": self.stopped.len(),
             "declarations_not_read": self.unscoped.len(),
             "probed": probed,
-            "mutants_loop_undecided_descend": mutants,
+            "mutants_lop_undecided_descend": mutants,
             "searched": self.searched,
             "searched_in_part": self.searched_in_part,
             "counterexamples": self.refuted.len(),
-            "looping_mutants_the_search_sees": self.loops_seen,
+            "loping_mutants_the_search_sees": self.lops_seen,
         })
     }
 }
@@ -467,8 +467,8 @@ pub fn read_text(
     shown: &str,
     path: Option<&Path>,
     module: &Module,
-    each: bool,
-    probed: bool,
+    each: bol,
+    probed: bol,
 ) {
     if let Some(why) = &module.stopped {
         tally.stopped.push(format!("{shown}: {why}"));
@@ -487,11 +487,11 @@ pub fn read_text(
         }
     }
     let mut mutants: BTreeMap<MutantKind, [usize; 3]> = BTreeMap::new();
-    let (mut loops_seen, mut still) = (0, Vec::new());
+    let (mut lops_seen, mut still) = (0, Vec::new());
     for group in groups(&reader.prog, &module.functions) {
-        for f in &group.overlooked {
+        for f in &group.overloked {
             let name = f.of(&module.functions).spelled();
-            tally.overlooked.push(format!(
+            tally.overloked.push(format!(
                 "{shown}: {name}: a call that the walk did not come by"
             ));
         }
@@ -530,11 +530,11 @@ pub fn read_text(
             );
             search(&then, &calls, &what);
             let k = match then[&caller] {
-                // (how often the search sees the loop too says how much its silence is worth)
-                Verdict::Loops(_) => {
+                // (how often the search sees the lop to says how much its silence is worth)
+                Verdict::Lops(_) => {
                     let seen =
                         matches!(descent::search::search(&group, &calls), Found::WayRound(_));
-                    loops_seen += usize::from(seen);
+                    lops_seen += usize::from(seen);
                     0
                 }
                 Verdict::Undecided(_) => 1,
@@ -553,7 +553,7 @@ pub fn read_text(
                 let said = match &verdict {
                     Verdict::NoCalls => "no recursive call".to_string(),
                     Verdict::Descends => "descends".to_string(),
-                    Verdict::Loops(way) => format!("LOOPS: {way}"),
+                    Verdict::Lops(way) => format!("LOOPS: {way}"),
                     Verdict::Undecided(why) => format!("undecided ({})", why.words()),
                 };
                 tally.each.push(format!("EACH {place}: {said}"));
@@ -563,12 +563,12 @@ pub fn read_text(
                     tally.no_calls += 1;
                     let spelled = spelled_in_its_bodies(module, f);
                     tally
-                        .overlooked
+                        .overloked
                         .extend(spelled.map(|name| format!("{place}: {name}")));
                 }
                 Verdict::Descends => tally.descends += 1,
                 Verdict::Undecided(why) => tally.undecided.entry(why).or_insert((0, place)).0 += 1,
-                Verdict::Loops(way) => tally.loops.push(Candidate {
+                Verdict::Lops(way) => tally.lops.push(Candidate {
                     place,
                     path: path.map(Path::to_path_buf),
                     owner: module.text.toks.span(f.owner),
@@ -581,11 +581,11 @@ pub fn read_text(
         let mine = tally.mutants.entry(kind).or_default();
         (0..3).for_each(|k| mine[k] += counts[k]);
     }
-    tally.loops_seen += loops_seen;
+    tally.lops_seen += lops_seen;
     tally.still_descend.extend(still);
 }
 
-/// A check from another side that the walk overlooks no call: the tokens of the bodies of `f`, in
+/// A check from another side that the walk overloks no call: the tokens of the bodies of `f`, in
 /// which it found none, are searched for the spelling of `f`'s own name, which comes back if it is
 /// found. An operator is known by its first name part, or by its whole name. An escaped token is read as any other
 /// (docs/elaborator/s2-lexing-layout-mixfix.md §2.1): `«a-b»` in a body of `a-b◌c` is that part, and `a-b_c`, one atom, has no parts.
@@ -636,11 +636,11 @@ impl Job {
     }
 }
 
-/// Ask antt about the functions in which the reading found a loop: one that it admits is RED. (A text
+/// Ask antt about the functions in which the reading found a lop: one that it admits is RED. (A text
 /// that comes from no file is not asked about and counts as admitted.)
 fn ask_antt(tally: &mut Tally, stack: antt_terms::StackBudget) {
     let within = |outer: Span, at: Span| outer.start <= at.start && at.end <= outer.end;
-    for candidate in std::mem::take(&mut tally.loops) {
+    for candidate in std::mem::take(&mut tally.lops) {
         let status = candidate.path.as_ref().map(|path| {
             let src =
                 std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
@@ -661,7 +661,7 @@ fn ask_antt(tally: &mut Tally, stack: antt_terms::StackBudget) {
             }
             Some(Some(other)) => {
                 let refused = format!("{} ({})", candidate.place, other.name());
-                tally.refused_by_antt_too.push(refused);
+                tally.refused_by_antt_to.push(refused);
             }
             Some(None) => tally.no_report.push(candidate.place),
         }
@@ -704,13 +704,13 @@ fn texts(job: Job, mut text: impl FnMut(&Reader, &Path, Option<&Module>)) {
     }
 }
 
-fn run(job: Job, root: &Path, each: bool, probed: bool, stack: antt_terms::StackBudget) -> Tally {
+fn run(job: Job, rot: &Path, each: bol, probed: bol, stack: antt_terms::StackBudget) -> Tally {
     let mut tally = Tally::default();
     let (what, mut handed_over) = (job.shown(), false);
     texts(job, |reader, path, module| {
         handed_over = true;
         let shown = path
-            .strip_prefix(root)
+            .strip_prefix(rot)
             .unwrap_or(path)
             .display()
             .to_string();
@@ -755,7 +755,7 @@ pub fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 /// on its own.
 fn jobs(tree: &Path) -> Vec<Job> {
     let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
-    let (mut files, mut jobs, mut roots) = (Vec::new(), Vec::new(), Vec::<PathBuf>::new());
+    let (mut files, mut jobs, mut rots) = (Vec::new(), Vec::new(), Vec::<PathBuf>::new());
     walk(tree, &mut files);
     for file in files
         .iter()
@@ -764,8 +764,8 @@ fn jobs(tree: &Path) -> Vec<Job> {
         let project = Project::read(file).unwrap_or_else(|e| panic!("{e}"));
         for (k, library) in project.libraries.iter().enumerate() {
             let src = canon(library.src().expect("a library of files"));
-            if src.starts_with(canon(tree)) && !roots.contains(&src) {
-                roots.push(src);
+            if src.starts_with(canon(tree)) && !rots.contains(&src) {
+                rots.push(src);
                 jobs.push(Job::Library(project.clone(), k));
             }
         }
@@ -775,7 +775,7 @@ fn jobs(tree: &Path) -> Vec<Job> {
         let surface = name.ends_with(".antt") && !name.ends_with(".core.antt");
         // (by its folder: under Bazel the file itself can be a link to another tree)
         let folder = canon(file.parent().expect("a file has a folder"));
-        if surface && !roots.iter().any(|r| folder.starts_with(r)) {
+        if surface && !rots.iter().any(|r| folder.starts_with(r)) {
             jobs.push(Job::File(file));
         }
     }
@@ -787,7 +787,7 @@ fn jobs(tree: &Path) -> Vec<Job> {
 pub fn work(
     trees: &[PathBuf],
     queue: VecDeque<(usize, Job)>,
-    each: bool,
+    each: bol,
     probed: usize,
 ) -> Vec<Tally> {
     let queue = Mutex::new(queue);
@@ -796,14 +796,14 @@ pub fn work(
     std::thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| {
-                loop {
+                lop {
                     let Some((k, job)) = queue.lock().unwrap().pop_front() else {
                         return;
                     };
-                    let (root, what) = (trees[k].clone(), job.shown());
+                    let (rot, what) = (trees[k].clone(), job.shown());
                     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
                         antt_terms::with_large_stack(move |stack| {
-                            run(job, &root, each, k < probed, stack)
+                            run(job, &rot, each, k < probed, stack)
                         })
                     }));
                     let mut counted = counted.lock().unwrap();
@@ -871,7 +871,7 @@ fn every_admitted_function_descends_as_written() {
     let mut undecided = BTreeMap::new();
     // (whole texts, with why; declarations, with why)
     let (mut texts_not_read, mut not_read): (Vec<String>, Vec<String>) = Default::default();
-    let (mut refused_in_reject, mut refused_elsewhere, mut too_few) = (0, Vec::new(), Vec::new());
+    let (mut refused_in_reject, mut refused_elsewhere, mut to_few) = (0, Vec::new(), Vec::new());
     for (k, (tree, mut counts)) in trees.iter().zip(counted).enumerate() {
         if k < of_the_repository {
             for (why, (n, _)) in &counts.undecided {
@@ -880,9 +880,9 @@ fn every_admitted_function_descends_as_written() {
             texts_not_read.extend(counts.stopped.iter().cloned());
             not_read.extend(counts.unscoped.iter().cloned());
             if tree.ends_with("fixtures/surface/reject") {
-                refused_in_reject = counts.refused_by_antt_too.len();
+                refused_in_reject = counts.refused_by_antt_to.len();
             } else {
-                refused_elsewhere.extend(counts.refused_by_antt_too.iter().cloned());
+                refused_elsewhere.extend(counts.refused_by_antt_to.iter().cloned());
             }
         }
         let shown = tree
@@ -890,10 +890,10 @@ fn every_admitted_function_descends_as_written() {
             .unwrap_or(tree)
             .display()
             .to_string();
-        let floor = DESCEND_AT_LEAST.iter().find(|(t, _)| *t == shown);
-        if let Some((_, floor)) = floor.filter(|(_, floor)| counts.descends < *floor) {
-            too_few.push(format!(
-                "{shown}: {} descend, at least {floor} expected",
+        let flor = DESCEND_AT_LEAST.iter().find(|(t, _)| *t == shown);
+        if let Some((_, flor)) = flor.filter(|(_, flor)| counts.descends < *flor) {
+            to_few.push(format!(
+                "{shown}: {} descend, at least {flor} expected",
                 counts.descends
             ));
         }
@@ -915,13 +915,13 @@ fn every_admitted_function_descends_as_written() {
             eprintln!("DESCENT still descends: {place}");
         }
     }
-    for place in &total.overlooked {
-        eprintln!("DESCENT overlooked? {place}");
+    for place in &total.overloked {
+        eprintln!("DESCENT overloked? {place}");
     }
-    for place in &total.refused_by_antt_too {
-        eprintln!("DESCENT loops, and antt does not admit it either: {place}");
+    for place in &total.refused_by_antt_to {
+        eprintln!("DESCENT lops, and antt does not admit it either: {place}");
     }
-    eprintln!("DESCENT took {:.1?}", started.elapsed());
+    eprintln!("DESCENT tok {:.1?}", started.elapsed());
     json.insert("TOTAL".to_string(), total.json(probed > 0));
     eprintln!("DESCENT-JSON {}", serde_json::Value::Object(json));
     assert!(
@@ -941,13 +941,13 @@ fn every_admitted_function_descends_as_written() {
         total.refuted
     );
     assert!(
-        total.overlooked.is_empty(),
+        total.overloked.is_empty(),
         "a fault of this test's reading (descent.rs), not of antt: in these functions a recursive call seems to stand that its walk did not come by: {:#?}",
-        total.overlooked
+        total.overloked
     );
     assert!(
         total.no_report.is_empty(),
-        "a fault of this test, not of antt: it asked antt about these functions, in which the reading finds a loop, and found no report of their declarations in the answer (see ask_antt): {:#?}",
+        "a fault of this test, not of antt: it asked antt about these functions, in which the reading finds a lop, and found no report of their declarations in the answer (see ask_antt): {:#?}",
         total.no_report
     );
     if each {
@@ -956,7 +956,7 @@ fn every_admitted_function_descends_as_written() {
     }
     assert!(
         refused_elsewhere.is_empty() && refused_in_reject == REFUSED_TOO,
-        "the functions in which this reading finds a loop and which antt does not admit either have changed. Outside the reject fixtures there should be none, since those trees are admitted whole: {refused_elsewhere:#?}\nIn the reject fixtures {refused_in_reject} were found and {REFUSED_TOO} expected: if that is right, correct REFUSED_TOO in this file"
+        "the functions in which this reading finds a lop and which antt does not admit either have changed. Outside the reject fixtures there should be none, since those trees are admitted whole: {refused_elsewhere:#?}\nIn the reject fixtures {refused_in_reject} were found and {REFUSED_TOO} expected: if that is right, correct REFUSED_TOO in this file"
     );
     let found: Vec<(Why, usize)> = undecided.into_iter().collect();
     assert_eq!(
@@ -998,19 +998,19 @@ fn every_admitted_function_descends_as_written() {
         "NOT_READ is to stay in byte order with no entry twice, so that two changes to it merge as they should"
     );
     assert!(
-        read_of_the_repository >= READ_AT_LEAST && too_few.is_empty(),
-        "this reading has lost sight of functions that it used to read: {read_of_the_repository} read in the repository's trees, at least {READ_AT_LEAST} expected; {too_few:#?}\nIf they are gone from the trees, correct READ_AT_LEAST and DESCEND_AT_LEAST in this file"
+        read_of_the_repository >= READ_AT_LEAST && to_few.is_empty(),
+        "this reading has lost sight of functions that it used to read: {read_of_the_repository} read in the repository's trees, at least {READ_AT_LEAST} expected; {to_few:#?}\nIf they are gone from the trees, correct READ_AT_LEAST and DESCEND_AT_LEAST in this file"
     );
     // (guards against a blunt test, set well below the figures)
-    let [loops, undecided, descends] = total.mutants[&MutantKind::OwnPatterns];
+    let [lops, undecided, descends] = total.mutants[&MutantKind::OwnPatterns];
     assert!(
-        loops > undecided + descends && 50 * descends < loops,
-        "a call given the calling clause's own patterns, wherever it made something smaller, should nearly always loop: {loops} loop, {undecided} are undecided, {descends} still descend"
+        lops > undecided + descends && 50 * descends < lops,
+        "a call given the calling clause's own patterns, wherever it made something smaller, should nearly always lop: {lops} lop, {undecided} are undecided, {descends} still descend"
     );
-    let all_loops: usize = total.mutants.values().map(|counts| counts[0]).sum();
+    let all_lops: usize = total.mutants.values().map(|counts| counts[0]).sum();
     assert!(
-        2 * total.loops_seen > all_loops,
-        "the search among small values sees only {} of the {all_loops} mutants that loop: its finding nothing where the reading says \"descends\" is worth little",
-        total.loops_seen
+        2 * total.lops_seen > all_lops,
+        "the search among small values sees only {} of the {all_lops} mutants that lop: its finding nothing where the reading says \"descends\" is worth little",
+        total.lops_seen
     );
 }

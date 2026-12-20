@@ -27,7 +27,7 @@ from RattleLanguage.Syntax use Arms, Body, Local
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Results use IfErr
 from RattlePlans.Checks use Checks, ChecksInside
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List as Items, ◌++◌
 from std.Option use Option, none, none as None
 from std.Path use ◌≡◌
@@ -35,7 +35,7 @@ from std.Path use ◌≡◌
 abbrev pub arms_left : Switch → Arms
 arms_left it = arms_with body_of it.arms it.last
 
-abbrev pub past_arm : Switch → (taken : Items ℕ) (goes_on : Bool) → Switch
+abbrev pub past_arm : Switch → (taken : Items ℕ) (goes_on : Bol) → Switch
 past_arm it taken goes_on = record it { going_on = cond goes_on (it.going_on ++ taken) it.going_on }
 
 abbrev pub scope_around : Frame → Items Local → Items Local
@@ -72,23 +72,23 @@ mod _ (plan : Table) where
 
   -- In each of these, the flag says whether control may reach the end of the body.
   mod _ (scope : Items Local) where
-    abbrev pub Checked : Rest → Bool → Type 0
+    abbrev pub Checked : Rest → Bol → Type 0
     Checked it =
         Checks (plan_of plan) scope (tests_of it.known) (tag_of it.previous) (body_of it.body)
 
-    abbrev pub LaterChecked : Around → (passed : Option Test) → Bool → Type 0
+    abbrev pub LaterChecked : Around → (passed : Option Test) → Bol → Type 0
     LaterChecked it passed goes_on =
         (known : Items Test) × AreLasting plan (and_test it.known passed)
           (statement_of it.statement) known
         × Checked (record { body = it.later; known = known; previous = it.tag }) goes_on
 
-    abbrev pub CheckedFrom : Around → (previous : Option Tag) → Bool → Type 0
+    abbrev pub CheckedFrom : Around → (previous : Option Tag) → Bol → Type 0
     CheckedFrom it previous goes_on =
         (passed : Option Test) × ChecksInside (plan_of plan) scope (tests_of it.known)
           (tag_of previous) (statement_of it.statement) (test_of passed)
         × LaterChecked it passed goes_on
 
-    abbrev pub OtherArmsChecked : Around → Switch → Bool → Type 0
+    abbrev pub OtherArmsChecked : Around → Switch → Bol → Type 0
     OtherArmsChecked around it goes_on =
         (arms : Arms)
         → ArmsSoFar (plan_of plan) scope (tests_of around.known) it.tested arms (arms_left it)
@@ -97,13 +97,13 @@ mod _ (plan : Table) where
             it.tested arms passed
           × LaterChecked around passed goes_on
 
-  abbrev pub CheckedAfter : Items Local → Frame → (inner_goes_on goes_on : Bool) → Type 0
+  abbrev pub CheckedAfter : Items Local → Frame → (inner_goes_on goes_on : Bol) → Type 0
   CheckedAfter scope (Frame-variants.Inner around) _ goes_on =
       LaterChecked scope around None goes_on
   CheckedAfter scope (Frame-variants.Storage around has_entered) _ goes_on =
       LaterChecked (left_if has_entered scope) around None goes_on
   CheckedAfter scope (Frame-variants.OnTrue around on_false) _ goes_on =
-      (other : Bool) × Checks (plan_of plan) scope (tests_of around.known) none (body_of on_false)
+      (other : Bol) × Checks (plan_of plan) scope (tests_of around.known) none (body_of on_false)
         other
       × LaterChecked scope around None goes_on
   CheckedAfter scope (Frame-variants.Arm around switch taken) inner goes_on =
@@ -114,15 +114,15 @@ mod _ (plan : Table) where
       × LaterChecked scope around passed goes_on
 
   abbrev pub Gives :
-      (scope : Items Local) → (Bool → Type 0) → (new : Items Local) → Result Bool ℕ → Type 0
+      (scope : Items Local) → (Bol → Type 0) → (new : Items Local) → Result Bol ℕ → Type 0
   Gives scope P new (Ok goes_on) = (new ≡ scope) × P goes_on
   Gives _ _ _ (Err part) = Has plan part
 
-  abbrev pub After : Items Local → Frame → Result Bool ℕ → Bool → Type 0
+  abbrev pub After : Items Local → Frame → Result Bol ℕ → Bol → Type 0
   After scope frame (Ok inner) = CheckedAfter scope frame inner
   After _ _ (Err _) = λ _. ⊥
 
-  abbrev pub checking : Pieces (Items Local) Rest Frame (Result Bool ℕ)
+  abbrev pub checking : Pieces (Items Local) Rest Frame (Result Bol ℕ)
   checking = record {
     Pre = λ _ it. CanCheck it;
     Post = λ old it. Gives old (Checked old it);
@@ -131,7 +131,7 @@ mod _ (plan : Table) where
   }
 
   abbrev pub EndsIn : (scope : Items Local)
-      → (Bool → Type 0)
-      → (now : Items Local) → Step Rest Frame (Result Bool ℕ)
+      → (Bol → Type 0)
+      → (now : Items Local) → Step Rest Frame (Result Bol ℕ)
       → Type 0
   EndsIn scope P = Ends checking (Gives scope P)

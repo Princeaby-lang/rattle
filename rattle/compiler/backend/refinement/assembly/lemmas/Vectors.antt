@@ -38,8 +38,8 @@ from RattleAssembly.Forms use has_first_form, is_short, is_source, is_vector
 from RattleAssembly.Operands use
     Address, Shift, Width, effective, shifted, sign_extended, size_of, width32, width64
 from RattleAssembly.Operations use clear_high_halves, step_of, vector
-from RattleAssembly.Proofs.Bits use with_bits-cong
-from RattleAssembly.Proofs.Lanes use joined-cong, joined-lt, lane-first, lane-lt
+from RattleAssembly.Profs.Bits use with_bits-cong
+from RattleAssembly.Profs.Lanes use joined-cong, joined-lt, lane-first, lane-lt
 from RattleAssembly.State use
     Flags, Registers, Size, Step, bits, bytes, joined, lane, set_vector, size32, size64, size8
 use RattleAssembly.Vector as V
@@ -50,9 +50,9 @@ from RattleLemmas.Memory use load_bytes, update
 from RattleLemmas.Processor use at as Core-at, get_whole, set_vec, set_whole
 from RattleLemmas.Widths use Width as Widths-Width, w128, w32, w64
 from RattleLemmas.Words use replace_low, sign_extend, truncate
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-mod
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -86,7 +86,7 @@ broadcast-eq size raw n same =
     mapped-eq size size 32 (λ _. raw) 0
     ∙ joined-wraps size _ _ _ λ _ _. rw (← same, bits-eq size, mod-mod)
 
-widen-eq : (is_signed : Bool) (from to : Size) (n : ℕ)
+widen-eq : (is_signed : Bol) (from to : Size) (n : ℕ)
     → bits from ≤ bits to
     → grown 16 is_signed (to_w from) (to_w to) (n % 2 ^ 128)
       ≡ joined to
@@ -97,7 +97,7 @@ widen-eq is_signed from to n grows =
     ∙ mapped-eq from to 16 _ _
     ∙ joined-cong to _ _ _ λ k is_in. rw (lane-low from k n is_in) (one is_signed k)
   where
-    one : (it : Bool) (k : ℕ)
+    one : (it : Bol) (k : ℕ)
         → cond it (sign_extend (to_w from) (to_w to)) (λ x. x) (lane from k n)
           ≡ cond it (sign_extended from to (lane from k n)) (lane from k n)
     one true k = extend-eq from to _ grows (lane-lt from k n)

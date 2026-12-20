@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Write {𝓁 ≥ 1} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Lemmas.Finishing use
     cut_at_end, if_some, starts_latest, still_can_finish, was_finished
 from Rattle.specializer.specs.Lemmas.Sessions.Holding use goes_on
@@ -64,8 +64,8 @@ finish-write-returns-then-code-ne4294967295-clause-valid known = rw known.end-le
   are_plain = known.ranges-returned-lender.lender-invariant.are_plain;
 })
 
-pub finish-write-choose_targets-requires : goal.finish-write-choose_targets-requires-goal
-finish-write-choose_targets-requires known =
+pub finish-write-chose_targets-requires : goal.finish-write-chose_targets-requires-goal
+finish-write-chose_targets-requires known =
     let instance valid-0 : IsValidLender known.args.lender.old = record {
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
@@ -88,13 +88,13 @@ finish-write-finish_callees-requires known =
       are_plain = known.ranges-returned-lender.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender.lender-invariant.are_first;
     } in
-    let instance valid-2 : IsValidLender known.borrow-choose_targets.new = record {
+    let instance valid-2 : IsValidLender known.borrow-chose_targets.new = record {
       are_plain = known.ranges-returned-lender-2.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender-2.lender-invariant.are_first;
     } in
     (omega only (known.requires.serves.0, known.finish_small.ensures.more,
-        known.choose_targets.ensures.more),
-      (opens_serves known.choose_targets.ensures.lends known.choose_targets.ensures.goes
+        known.chose_targets.ensures.more),
+      (opens_serves known.chose_targets.ensures.lends known.chose_targets.ensures.goes
         (opens_serves known.finish_small.ensures.lends known.finish_small.ensures.goes
           known.requires.serves.1).0).0)
 
@@ -110,23 +110,23 @@ finish-write-finish-requires-clause-held known =
       are_plain = known.ranges-returned-lender.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender.lender-invariant.are_first;
     } in
-    let instance valid-2 : IsValidLender known.borrow-choose_targets.new = record {
+    let instance valid-2 : IsValidLender known.borrow-chose_targets.new = record {
       are_plain = known.ranges-returned-lender-2.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender-2.lender-invariant.are_first;
     } in
     let prepared =
       goes_on known.finish_callees.ensures.lends
-        (goes_on known.choose_targets.ensures.lends known.finish_small.ensures.goes
-          known.choose_targets.ensures.goes)
+        (goes_on known.chose_targets.ensures.lends known.finish_small.ensures.goes
+          known.chose_targets.ensures.goes)
         known.finish_callees.ensures.goes in
     let lends =
       lends_then known.finish_small.ensures.lends
-        (lends_then known.choose_targets.ensures.lends known.finish_callees.ensures.lends) in
+        (lends_then known.chose_targets.ensures.lends known.finish_callees.ensures.lends) in
     let (ready, follows, _) = opens_serves lends prepared known.requires.serves.1 in
-    let (started, follows_too, _) =
+    let (started, follows_to, _) =
       held_after (held_by ready.serves) (starts_latest _) ready.is_open in
     (omega only (known.requires.serves.0, known.finish_small.ensures.more,
-        known.choose_targets.ensures.more, known.finish_callees.ensures.more),
+        known.chose_targets.ensures.more, known.finish_callees.ensures.more),
       rw (known.len.ensures.value, known.len-2.ensures.value) started,
       rw (known.len.ensures.value, known.len-2.ensures.value)
         (cut_at_end known.borrow-finish_callees-2.new.b.store))
@@ -143,7 +143,7 @@ finish-write-finish-requires-clause-ready known =
       are_plain = known.ranges-returned-lender.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender.lender-invariant.are_first;
     } in
-    let instance valid-2 : IsValidLender known.borrow-choose_targets.new = record {
+    let instance valid-2 : IsValidLender known.borrow-chose_targets.new = record {
       are_plain = known.ranges-returned-lender-2.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender-2.lender-invariant.are_first;
     } in
@@ -151,12 +151,12 @@ finish-write-finish-requires-clause-ready known =
       opens_serves known.finish_small.ensures.lends known.finish_small.ensures.goes
         known.requires.serves.1 in
     let (chosen, _, _) =
-      opens_serves known.choose_targets.ensures.lends known.choose_targets.ensures.goes small in
-    let (_, follows_too, _) =
+      opens_serves known.chose_targets.ensures.lends known.chose_targets.ensures.goes small in
+    let (_, follows_to, _) =
       opens_serves known.finish_callees.ensures.lends known.finish_callees.ensures.goes chosen in
     still_ready (serves_later known.finish_callees.ensures.lends chosen.serves).holds
-      follows_too.moves known.args.id
-      (known.choose_targets.ensures.ready (
+      follows_to.moves known.args.id
+      (known.chose_targets.ensures.ready (
         still_can_finish known.args.id
           (serves_later known.finish_small.ensures.lends known.requires.serves.1.serves).holds
           follows known.requires.can))
@@ -166,12 +166,12 @@ finish-write-returns-clause-code known = record {
   at = λ program held is_open.
       let prepared =
         goes_on known.finish_callees.ensures.lends
-          (goes_on known.choose_targets.ensures.lends known.finish_small.ensures.goes
-            known.choose_targets.ensures.goes)
+          (goes_on known.chose_targets.ensures.lends known.finish_small.ensures.goes
+            known.chose_targets.ensures.goes)
           known.finish_callees.ensures.goes in
       let (ready, follows, (still, _)) = prepared.at program held is_open in
-      let (started, follows_too, _) = (starts_latest _).at program ready still in
-      let both = follows_twice follows follows_too in
+      let (started, follows_to, _) = (starts_latest _).at program ready still in
+      let both = follows_twice follows follows_to in
       let (last, follows_last, code) =
         (rw (known.len.ensures.value, known.len-2.ensures.value) at known.finish.ensures.code).at
           program started (cut_at_end known.borrow-finish_callees-2.new.b.store) in
@@ -183,7 +183,7 @@ finish-write-returns-clause-code known = record {
 pub finish-write-returns-clause-lends : goal.finish-write-returns-clause-lends-goal
 finish-write-returns-clause-lends known =
     lends_then known.finish_small.ensures.lends
-      (lends_then known.choose_targets.ensures.lends known.finish_callees.ensures.lends)
+      (lends_then known.chose_targets.ensures.lends known.finish_callees.ensures.lends)
 
 pub finish-write-returns-clause-valid : goal.finish-write-returns-clause-valid-goal
 finish-write-returns-clause-valid known = known.finish_callees.ensures.valid

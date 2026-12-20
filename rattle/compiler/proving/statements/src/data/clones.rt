@@ -29,7 +29,7 @@ pub(crate) fn clone_word(of: TraitRef<'_>, name: &str) -> Term {
 }
 
 /// Whether a type's derived `clone` just copies it.
-pub fn clones_by_copy(ty: DataRef<'_>) -> bool {
+pub fn clones_by_copy(ty: DataRef<'_>) -> bol {
     for parameter in ty.item().generics().parameters() {
         if matches!(parameter, Parameter::Type(_)) {
             return false;
@@ -43,7 +43,7 @@ pub fn clones_by_copy(ty: DataRef<'_>) -> bool {
 }
 
 /// A model may hide its fields, and a recursive type's `is_clone` can't cite itself.
-pub fn relates_fields(ty: DataRef<'_>, has_model: bool) -> bool {
+pub fn relates_fields(ty: DataRef<'_>, has_model: bol) -> bol {
     !has_model
         && !ty.get().variants().is_empty()
         && built_in(ty.item().lang()).is_none()
@@ -63,7 +63,7 @@ struct Cloning<'w, 'a> {
     premises: Vec<Value<'a>>,
     /// Whether some field's witness is unknown, or equal fields needn't make equal values. Then the only premise
     /// is a false one.
-    is_inexact: bool,
+    is_inexact: bol,
 }
 
 #[derive(Drop)]
@@ -86,7 +86,7 @@ enum Reason {
     InPair,
 }
 
-/// Defines `derived`, and for the method's proof `clone-relation` and `clone-steps`.
+/// Defines `derived`, and for the method's prof `clone-relation` and `clone-steps`.
 pub(crate) fn define_clone<'a>(
     written: &Written<'a>,
     it: TraitImplRef<'a>,
@@ -239,7 +239,7 @@ impl<'w, 'a> Cloning<'w, 'a> {
         Ok(Some(reasons))
     }
 
-    fn is_itself(&self, witness: &Value<'a>) -> bool {
+    fn is_itself(&self, witness: &Value<'a>) -> bol {
         matches!(witness.as_impl(), Some(it) if it.id() == self.written.item.id())
             && witness.arguments().has_values_of(&self.terms.scope.own())
     }
@@ -360,7 +360,7 @@ impl<'w, 'a> Cloning<'w, 'a> {
         Ok(all)
     }
 
-    /// A proof of those, if each field's impl has one.
+    /// A prof of those, if each field's impl has one.
     fn known_premises(&mut self) -> Result<Term, Error> {
         if self.is_inexact {
             return Ok(self.word("unknown"));
@@ -378,7 +378,7 @@ impl<'w, 'a> Cloning<'w, 'a> {
         Ok(all)
     }
 
-    // ---- What the method's proof cites
+    // ---- What the method's prof cites
 
     /// Each variant has a record of steps, by field.
     fn define_steps(
@@ -440,24 +440,24 @@ impl<'w, 'a> Cloning<'w, 'a> {
             return Ok(for_each_clone(self.word("from_never").apply(variable("this-premises"))));
         }
 
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for (witness, reason) in reasons.iter().rev() {
-            let proof = self
-                .by_reason(*reason, &mut proofs)
+            let prof = self
+                .by_reason(*reason, &mut profs)
                 .ok_or(Error::Unsupported(Feature::DeriveOnField))?;
             if reasons.len() == 1 {
-                return Ok(proof);
+                return Ok(prof);
             }
 
             let is_clone = Term::project(self.terms.members(witness)?, "is_clone");
-            proofs.push(self.word("equality_of").apply(is_clone).apply(proof));
+            profs.push(self.word("equality_of").apply(is_clone).apply(prof));
         }
-        proofs
+        profs
             .pop()
             .ok_or(Error::Unsupported(Feature::DeriveOnField))
     }
 
-    /// It takes its parts' proofs from the end of `parts`.
+    /// It takes its parts' profs from the end of `parts`.
     fn by_reason(&self, reason: Reason, parts: &mut Vec<Term>) -> Option<Term> {
         let if_derived = self.word("rest").apply(variable("this-fact"));
         Some(match reason {
@@ -582,7 +582,7 @@ pub fn cloned_contents<'a>(
     Ok(contents)
 }
 
-pub(super) fn is_for_copy(witness: &Value<'_>) -> bool {
+pub(super) fn is_for_copy(witness: &Value<'_>) -> bol {
     matches!(witness.as_impl(), Some(it) if it.item().lang() == Some(LangItem::CloneForCopy))
 }
 

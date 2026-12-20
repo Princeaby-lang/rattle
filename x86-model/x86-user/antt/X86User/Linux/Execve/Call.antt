@@ -6,7 +6,7 @@ use X86.Base.Bits.{Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqBool, eqList, eqNat, eqOption,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqBol, eqList, eqNat, eqOption,
   eqPair, false, max, modNat, mulNat, none, some, subNat, suc, true, zero, !◌, if◌then◌else◌, ◌!=◌,
   ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌,
 }
@@ -28,7 +28,7 @@ use X86User.Abi.Signal.{SIGRTMAX, SIGSEGV, SIG_IGN, SI_TIMER, Signo}
 use X86User.Linux.Attr.{Attrs, Attrs-afterExec, Attrs-agree, Attrs-inAuxv, Attrs-over}
 use X86User.Linux.Descriptors.{State-fdInfo, State-fdState}
 use X86User.Linux.Execve.Loaded.{
-  Launch, Launch-argRoom, Launch-minSigstackFits, Launch-strings, Loaded, loadable,
+  Launch, Launch-argRom, Launch-minSigstackFits, Launch-strings, Loaded, loadable,
 }
 use X86User.Linux.Execve.Stack.{loaderAuxKeys}
 use X86User.Linux.Exit.{processEnd, releaseThreadMemory, syncFiles, unpinAndDrain}
@@ -107,27 +107,27 @@ execPath name (dirfd ∷ _) =
 
 -- Unless loading fails, a sole thread hands on no descriptor that is surely closed or marked
 -- close-on-exec, but perhaps one for the file.
-unfoldable pub State-handsOn : (x : State) → OrError Executable → Bool
+unfoldable pub State-handsOn : (x : State) → OrError Executable → Bol
 State-handsOn x (OrError.error number) = validErrno number
 State-handsOn x (OrError.ok y) =
-    let stays : Nat → Bool = λ n.
+    let stays : Nat → Bol = λ n.
       (State-fdState x n != FdState.free && (State-fdInfo x n).cloexec != some true)
       || List.contains y.auxv (AT_EXECFD, Bits.ofNat 64 n) in
     List.length x.tasks != 1 || y.fails || List.all y.descriptors stays
 
 -- The real user and group stay.
-unfoldable pub fitsIds : (old : Attrs) → OrError Executable → Bool
+unfoldable pub fitsIds : (old : Attrs) → OrError Executable → Bol
 fitsIds old (OrError.error _) = true
 fitsIds old (OrError.ok y) = Attrs-agree (Attrs-afterExec old) (Attrs-inAuxv y.auxv)
 
 -- A signal may cut the call.
 unfoldable pub sendExec :
     (i : Nat) (path : List Byte) (args env : List (List Byte)) (more : List U64)
-    (valid : OrError Executable → Bool)
+    (valid : OrError Executable → Bol)
     → M (Option (OrError Executable))
 sendExec i path args env more valid = do
   x ← getModifyState (expose i)
-  let fits : OrError Executable → Bool =
+  let fits : OrError Executable → Bol =
       λ a. valid a && State-handsOn x a && fitsIds (State.task x i).attrs a
   elim (← askWorld (Request.execve path args env more false) fits λ x. State-signalPending x i) [
     | some a ↦ pure (some a)
@@ -138,7 +138,7 @@ sendExec i path args env more valid = do
 
 unfoldable pub askExec :
     (i : Nat) (path : List Byte) (args env : List (List Byte)) (more : List U64)
-    (fits : OrError Executable → Bool)
+    (fits : OrError Executable → Bol)
     → M Executable
 askExec i path args env more fits = do
   a ←
@@ -146,7 +146,7 @@ askExec i path args env more fits = do
         (sendExec i path args env more fits)
   orFail (Option.getD a (OrError.error EINTR))
 
-unfoldable pub State-inExec : (x : State) → Bool
+unfoldable pub State-inExec : (x : State) → Bol
 State-inExec x = Option.any (λ y. Option.isSome (ExitStatus-nextProgram y)) x.groupExit
 
 -- Linux knows the signals of POSIX timers by their code alone.
@@ -166,7 +166,7 @@ becomeLeader i x =
 unfoldable pub State-nextLaunch : (x : State) (i : Nat) (g : NextProgram) → Launch
 State-nextLaunch x i g =
     let capped = List.contains g.auxv (AT_SECURE, 1 # 64) && Bits.ult STK_LIM x.stack.limit in
-    let ignores : Signo → Bool = λ signo. (Table.get x.actions signo).handler == SIG_IGN in
+    let ignores : Signo → Bol = λ signo. (Table.get x.actions signo).handler == SIG_IGN in
     record {
       path = g.path;
       args = g.args;
@@ -193,7 +193,7 @@ stateAfterExec i new x = pruneCache (record new {
   frames = record x.frames { nextFrame = x.nextFrame + new.nextFrame };
   vm = MmState-relocate new.mm x.nextFrame;
   pid = x.pid;
-  isRoot = x.isRoot;
+  isRot = x.isRot;
   groupExit = Option.filter (λ y. Option.isNone (ExitStatus-nextProgram y)) x.groupExit;
   threads = x.threads;
   tasks =
@@ -213,7 +213,7 @@ stateAfterExec i new x = pruneCache (record new {
   firstThread = x.firstThread;
   parent = x.parent;
   otherSpaces = State.spacesLeft x;
-  rootStatus = x.rootStatus;
+  rotStatus = x.rotStatus;
   family = x.family;
 })
 
@@ -221,7 +221,7 @@ stateAfterExec i new x = pruneCache (record new {
 abbrev pub Loads : (x : State) (i : Nat) (g : NextProgram) (y : NewImage State) → Type 0
 Loads x i g y =
     (x.threads ≡ [ i ])
-    × ((s : UserMachine interface State) × Loaded s x.boot (File-ofList g.file)
+    × ((s : UserMachine interface State) × Loaded s x.bot (File-ofList g.file)
           (State-nextLaunch x i g)
         × (Threads-get s.threads 0 ≡ Thread.ready y.regs)
         × (y ≡ record {
@@ -234,15 +234,15 @@ Loads x i g y =
 
 -- ## What the next program gets
 
--- The path is not too long, and empty only if a flag allows that.
-unfoldable pub namesFile : (name : List Byte) (more : List U64) → Bool
+-- The path is not to long, and empty only if a flag allows that.
+unfoldable pub namesFile : (name : List Byte) (more : List U64) → Bol
 namesFile name more =
     List.length name <ᵇ PATH_MAX
     && (! List.isEmpty name || has (List.getD more 1 (0 # 64)) (Bits.ofNat 64 AT_EMPTY_PATH))
 
 -- The program gets the arguments `passed`. For a script or `binfmt_misc`, two or more take the
 -- place of the first.
-unfoldable pub Launch-gets : (l : Launch) (passed : List (List Byte)) → Bool
+unfoldable pub Launch-gets : (l : Launch) (passed : List (List Byte)) → Bol
 Launch-gets l passed =
     l.args == passed
     || (List.length passed <ᵇ List.length l.args
@@ -250,15 +250,15 @@ Launch-gets l passed =
         && List.drop (List.length l.args + 1 - List.length passed) l.args == List.drop 1 passed)
 
 -- The strings fit, before and after Linux adds arguments, with pointers to those `passed`.
-unfoldable pub Launch-hasRoomFor : (l : Launch) (passed : List (List Byte)) → Bool
-Launch-hasRoomFor l passed =
+unfoldable pub Launch-hasRomFor : (l : Launch) (passed : List (List Byte)) → Bol
+Launch-hasRomFor l passed =
     List.all (passed ++ l.env) (λ s. List.length s <ᵇ MAX_ARG_STRLEN)
     && max (Launch-strings l) (Launch-strings (record l { args = passed }))
         + 8 * List.length (passed ++ l.env)
-      ≤ᵇ Launch-argRoom (record l { auxv = [] })
+      ≤ᵇ Launch-argRom (record l { auxv = [] })
 
 -- It has the entries that C libraries read, and fits beside those of the loader.
-unfoldable pub Launch-usualAuxv : (l : Launch) → Bool
+unfoldable pub Launch-usualAuxv : (l : Launch) → Bol
 Launch-usualAuxv l =
     let keys = List.map (λ y. y.0) l.auxv in
     List.all [ AT_MINSIGSTKSZ, AT_HWCAP, AT_HWCAP2, AT_UID, AT_EUID, AT_GID, AT_EGID, AT_SECURE ]
@@ -273,19 +273,19 @@ Launch-usualAuxv l =
 unfoldable pub fitsExec :
     (x : State) (i : Nat) (args : List (List Byte)) (next : Executable → NextProgram)
     → OrError Executable
-    → Bool
+    → Bol
 fitsExec x i args next (OrError.error error) = validErrno error
 fitsExec x i args next (OrError.ok y) =
     let l = record (State-nextLaunch x i (next y)) { stackLimit = x.stack.limit } in
     let passed = if List.isEmpty args then [ [] ] else args in
-    Launch-gets l passed && Launch-hasRoomFor l passed && Launch-usualAuxv l
+    Launch-gets l passed && Launch-hasRomFor l passed && Launch-usualAuxv l
 
 -- ## Starting it
 
 -- Once the other threads have ended, the next program starts or the process leaves the model.
 unfoldable pub finishExec : (scope : Scope) (i : Nat) (g : NextProgram) → M UserRegs
 finishExec scope i g = do
-  block λ x. x.threads == [ i ] || (! scope.programs g && x.isRoot && State.alone x)
+  block λ x. x.threads == [ i ] || (! scope.programs g && x.isRot && State.alone x)
   x ← get
   if scope.programs g && State-inExec x
       then do
@@ -297,7 +297,7 @@ finishExec scope i g = do
 -- first. The signals of POSIX timers go before it lets go of its memory, or `later`. A failure
 -- kills.
 unfoldable pub beginNewExec :
-    (scope : Scope) (i : Nat) (g : NextProgram) (fails : Bool) → M UserRegs
+    (scope : Scope) (i : Nat) (g : NextProgram) (fails : Bol) → M UserRegs
 beginNewExec scope i g fails = do
   x ← getModifyState λ y. if ThreadGroup-dying y.group then y else setGroupExit (replaced g) y
   failIf (ThreadGroup-dying x.group) EAGAIN

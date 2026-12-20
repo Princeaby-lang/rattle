@@ -7,9 +7,9 @@ module Tagged where
 open import Base
 
 data Tagged : Set where
-  mk : {item : ℕ} → Bool → Tagged
+  mk : {item : ℕ} → Bol → Tagged
 
--- here the field stays hidden in antt too: the index determines it
+-- here the field stays hidden in antt to: the index determines it
 data Same : ℕ → Set where
   same : (n : ℕ) → Same n
 

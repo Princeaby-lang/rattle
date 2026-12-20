@@ -25,7 +25,7 @@ use antt_terms::{Error, ErrorKind, Globals, StackBudget};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// The library with this source root, elaborated in one session of the kernel's.
+/// The library with this source rot, elaborated in one session of the kernel's.
 fn session_of(src: &Path, stack: StackBudget) -> Globals {
     let project = Project::locate(src).expect("readable").expect("a project");
     let here = std::fs::canonicalize(src).expect("a directory");
@@ -36,7 +36,7 @@ fn session_of(src: &Path, stack: StackBudget) -> Globals {
                 .as_ref()
                 == Some(&here)
         })
-        .expect("a library's source root");
+        .expect("a library's source rot");
     let limits = Limits::on(stack);
     let options = CheckOptions::under(limits);
     let checked = check_library(&project, library, options).expect("checked");
@@ -68,7 +68,7 @@ struct Defined {
 }
 
 /// (An abbreviation's twin is left out: it is the abbreviation's own body over fewer parameters. The far pairs of the sample go by how
-/// many definitions there are, so each new twin would move them all. `Prim.Axiom.resize`, which came after the floors were set, is left out for that reason alone.)
+/// many definitions there are, so each new twin would move them all. `Prim.Axiom.resize`, which came after the flors were set, is left out for that reason alone.)
 fn defined(g: &Globals) -> Vec<Defined> {
     let with_body = g
         .defs()
@@ -178,7 +178,7 @@ struct Joined {
 
 /// `equal`: the pairs that got a yes, as positions in a list of `n`.
 fn joined(n: usize, equal: &Pairs) -> Joined {
-    fn root(class: &mut [usize], mut x: usize) -> usize {
+    fn rot(class: &mut [usize], mut x: usize) -> usize {
         while class[x] != x {
             class[x] = class[class[x]];
             x = class[x];
@@ -188,11 +188,11 @@ fn joined(n: usize, equal: &Pairs) -> Joined {
     let mut class: Vec<usize> = (0..n).collect();
     let mut implied = 0;
     for &(a, b) in equal {
-        let (a, b) = (root(&mut class, a), root(&mut class, b));
+        let (a, b) = (rot(&mut class, a), rot(&mut class, b));
         implied += usize::from(a == b);
         class[a] = b;
     }
-    let class = (0..n).map(|x| root(&mut class, x)).collect();
+    let class = (0..n).map(|x| rot(&mut class, x)).collect();
     Joined { class, implied }
 }
 
@@ -226,7 +226,7 @@ fn the_law_sees_a_no_between_two_that_answers_of_yes_join() {
 
 /// What is known of a sealed constant `f : A [ψ ↦ u]`: a reference to it has the type `A`; under `ψ` it is `u`; nothing else unfolds it.
 /// So with no symbol assumed `f ≡ u : A` is a "no", with three exceptions. It is a yes if any two elements of `A` are equal, which is
-/// asked of two variables: `λ x y. x ≡ λ x y. y : A → A → A`. It is a yes if `ψ` holds with nothing assumed, or if `A` looks at its
+/// asked of two variables: `λ x y. x ≡ λ x y. y : A → A → A`. It is a yes if `ψ` holds with nothing assumed, or if `A` loks at its
 /// elements only under `ψ`, as `[ψ] → B` does: no library here has either, so the assertion below does not allow them. Any other yes
 /// means that the seal leaks.
 fn sealed_counted(g: &Globals, counts: &mut Counts) {
@@ -359,8 +359,8 @@ fn counted(src: &Path, by_name: &[(&str, &str)], stack: StackBudget) -> Counts {
                 tm: body,
             });
             let name = format!("{} at the type of {}", d.name, all[k].name);
-            let door = second.add_definition(&name, &levels, twins[k].ty, twin.body);
-            assert_eq!(here, in_words(door.map(Some)), "{name}");
+            let dor = second.add_definition(&name, &levels, twins[k].ty, twin.body);
+            assert_eq!(here, in_words(dor.map(Some)), "{name}");
             let types = ask(Statement::EqualTypes {
                 a: ty,
                 b: all[k].ty,
@@ -476,12 +476,12 @@ fn library(path: &str) -> PathBuf {
         .join(path)
 }
 
-/// What a library's counts are held to: five floors and a ceiling.
+/// What a library's counts are held to: five flors and a ceiling.
 struct Expected {
     definitions: usize,
     elsewhere_yes: usize,
     types_yes: usize,
-    /// A floor for a weaker conversion: `types_yes` is mostly pairs of one term, which a conversion that only walks two copies equates. It
+    /// A flor for a weaker conversion: `types_yes` is mostly pairs of one term, which a conversion that only walks two copies equates. It
     /// fires on a large loss, not on one wrong pair.
     types_yes_apart: usize,
     /// Pairs of definitions whose types are equal and are two terms, asked by name and counted with the others. The far pairs of the sample go by how many
@@ -490,21 +490,21 @@ struct Expected {
     sealed: usize,
     /// The most answers that may run past a limit. It is set to the number seen: the limit met is the count of steps, which depends on the
     /// kernel and the library and not on the machine. One more means that a comparison has become expensive, or that a new one is:
-    /// look at it before raising this.
+    /// lok at it before raising this.
     lost: usize,
 }
 
-/// The counts are over a floor, so that the test cannot pass on nothing. The assertions in [`counted`] catch the kernel contradicting itself or
+/// The counts are over a flor, so that the test cannot pass on nothing. The assertions in [`counted`] catch the kernel contradicting itself or
 /// the law. Any other "no" that should be a "yes", given alike by `judge` and `add_definition`, passes them and shows only as a low count
-/// here. So before moving a floor, find out why its count fell: the sample moved, the library's types did, or conversion finds less.
+/// here. So before moving a flor, find out why its count fell: the sample moved, the library's types did, or conversion finds less.
 fn run(path: &'static str, expected: Expected) {
     let by_name = expected.equal_types;
     let counts = antt_terms::with_large_stack(move |stack| counted(&library(path), by_name, stack));
     println!("{path}: {counts:?}");
     assert_eq!(counts.own_body, counts.definitions);
-    // Near pairs are asked both ways, so the floor on `types_yes_implied`, a third of the floor on `types_yes`, is met by symmetry alone. A
-    // sealed constant with an `unfolding` line seals a term that is typed only under its face, and cannot answer "no": so the floor on
-    // `shut_no` is a quarter of the floor on `sealed`.
+    // Near pairs are asked both ways, so the flor on `types_yes_implied`, a third of the flor on `types_yes`, is met by symmetry alone. A
+    // sealed constant with an `unfolding` line seals a term that is typed only under its face, and cannot answer "no": so the flor on
+    // `shut_no` is a quarter of the flor on `sealed`.
     assert!(
         counts.definitions >= expected.definitions
             && counts.elsewhere_yes >= expected.elsewhere_yes
@@ -525,7 +525,7 @@ fn run(path: &'static str, expected: Expected) {
     );
 }
 
-/// (The floors lie about a quarter under the counts. Which pairs are sampled goes by the order of the definitions, so the pairs
+/// (The flors lie about a quarter under the counts. Which pairs are sampled goes by the order of the definitions, so the pairs
 /// of `Prim.Derive.sym` with the two of `std.Path` are asked by name.)
 #[test]
 fn on_the_standard_library() {
@@ -549,7 +549,7 @@ fn on_the_standard_library() {
 /// (The definition that holds the body of an abstract `x : S` has the
 /// type `[ψ'] → S`, ψ' being the guards of what x's `unfolding` line opens (docs/elaborator/s4-bidirectional-rules.md §4.14), so two such
 /// definitions share a type only if their ψ' agree.
-/// A floor of 200 lies about a quarter under the counts of 275 and 255 yes answers; a re-ordering of the definitions
+/// A flor of 200 lies about a quarter under the counts of 275 and 255 yes answers; a re-ordering of the definitions
 /// moved the counts by 6 to 7%. The two lost answers are `Hopf.sect-sq`'s.)
 #[test]
 #[ignore = "slow: run it by name when Globals::judge or what it calls changes"]

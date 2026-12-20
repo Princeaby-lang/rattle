@@ -11,49 +11,49 @@ use std::thread;
 use std::thread_local::{self, ThreadLocal};
 
 /// Its destructor logs a digit, and then calls back.
-struct Hook(u32, fn(Log), Log);
+struct Hok(u32, fn(Log), Log);
 
-impl Drop for Hook {
+impl Drop for Hok {
     fn drop(&mut self) {
-        let Hook(digit, callback, log) = *self;
+        let Hok(digit, callback, log) = *self;
         note(log, digit);
         callback(log);
     }
 }
 
 #[thread_local(uses(THIRD))]
-static FOURTH: ThreadLocal<Hook>;
+static FOURTH: ThreadLocal<Hok>;
 
-fn replace_fourth(value: Option<Hook>) -> Option<Hook> {
+fn replace_fourth(value: Option<Hok>) -> Option<Hok> {
     unsafe {
-        thread_local::replace(&raw const FOURTH, value, thread_local::destroy::<Hook>, thread_local::stage(&raw const FOURTH))
+        thread_local::replace(&raw const FOURTH, value, thread_local::destroy::<Hok>, thread_local::stage(&raw const FOURTH))
     }
 }
 
 #[thread_local(uses(bottom::MARKER, left::MARKER, UNRELATED))]
-static THIRD: ThreadLocal<Hook>;
+static THIRD: ThreadLocal<Hok>;
 
-fn replace_third(value: Option<Hook>) -> Option<Hook> {
+fn replace_third(value: Option<Hok>) -> Option<Hok> {
     unsafe {
-        thread_local::replace(&raw const THIRD, value, thread_local::destroy::<Hook>, thread_local::stage(&raw const THIRD))
+        thread_local::replace(&raw const THIRD, value, thread_local::destroy::<Hok>, thread_local::stage(&raw const THIRD))
     }
 }
 
 #[thread_local(uses(LAST))]
-static UNRELATED: ThreadLocal<Hook>;
+static UNRELATED: ThreadLocal<Hok>;
 
-fn replace_unrelated(value: Option<Hook>) -> Option<Hook> {
+fn replace_unrelated(value: Option<Hok>) -> Option<Hok> {
     unsafe {
-        thread_local::replace(&raw const UNRELATED, value, thread_local::destroy::<Hook>, thread_local::stage(&raw const UNRELATED))
+        thread_local::replace(&raw const UNRELATED, value, thread_local::destroy::<Hok>, thread_local::stage(&raw const UNRELATED))
     }
 }
 
 #[thread_local]
-static LAST: ThreadLocal<Hook>;
+static LAST: ThreadLocal<Hok>;
 
-fn replace_last(value: Option<Hook>) -> Option<Hook> {
+fn replace_last(value: Option<Hok>) -> Option<Hok> {
     unsafe {
-        thread_local::replace(&raw const LAST, value, thread_local::destroy::<Hook>, thread_local::stage(&raw const LAST))
+        thread_local::replace(&raw const LAST, value, thread_local::destroy::<Hok>, thread_local::stage(&raw const LAST))
     }
 }
 
@@ -64,19 +64,19 @@ fn note(log: Log, digit: u32) {
 fn uses_nothing(_: Log) {}
 
 fn uses_fourth(log: Log) {
-    forget(replace_fourth(Some(Hook(4, uses_nothing, log))));
+    forget(replace_fourth(Some(Hok(4, uses_nothing, log))));
 }
 
 fn uses_last(log: Log) {
-    forget(replace_last(Some(Hook(0, uses_nothing, log))));
+    forget(replace_last(Some(Hok(0, uses_nothing, log))));
 }
 
 fn touch(which: u32, log: Log) {
     match which % 4 {
         0 => bottom::touch(log),
         1 => left::touch(log),
-        2 => forget(replace_third(Some(Hook(3, uses_nothing, log)))),
-        _ => forget(replace_fourth(Some(Hook(4, uses_nothing, log)))),
+        2 => forget(replace_third(Some(Hok(3, uses_nothing, log)))),
+        _ => forget(replace_fourth(Some(Hok(4, uses_nothing, log)))),
     }
 }
 
@@ -89,16 +89,16 @@ fn touch_chain(order: u32, log: Log) {
 
 fn touch_with_last(order: u32, log: Log) {
     if order == 0 {
-        forget(replace_last(Some(Hook(0, uses_nothing, log))));
+        forget(replace_last(Some(Hok(0, uses_nothing, log))));
     }
-    forget(replace_unrelated(Some(Hook(1, uses_last, log))));
+    forget(replace_unrelated(Some(Hok(1, uses_last, log))));
     if order == 1 {
-        forget(replace_last(Some(Hook(0, uses_nothing, log))));
+        forget(replace_last(Some(Hok(0, uses_nothing, log))));
     }
 }
 
-fn touch_too_late(_: u32, log: Log) {
-    forget(replace_third(Some(Hook(3, uses_fourth, log))));
+fn touch_to_late(_: u32, log: Log) {
+    forget(replace_third(Some(Hok(3, uses_fourth, log))));
 }
 
 fn logged(work: fn(u32, Log), order: u32) -> u32 {
@@ -114,8 +114,8 @@ fn main() -> u8 {
         }
     }
 
-    // The third's destructor is the first to use the fourth, which is too late for it to be dropped.
-    if logged(touch_too_late, 0) != 0x3 {
+    // The third's destructor is the first to use the fourth, which is to late for it to be dropped.
+    if logged(touch_to_late, 0) != 0x3 {
         return 2;
     }
 
@@ -126,7 +126,7 @@ fn main() -> u8 {
         }
     }
 
-    // A scoped thread runs them too, before its scope ends.
+    // A scoped thread runs them to, before its scope ends.
     let log = Log(Box::leak(Box::new(AtomicU32::new(0))));
     thread::scope(|scope| {
         scope.spawn(move || touch_with_last(0, log));

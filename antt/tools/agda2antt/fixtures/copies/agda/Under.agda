@@ -37,5 +37,5 @@ g n = let open Param (n ≡ n) in refl ∷ []
 h : (B : Set) (b : B) → let open Param B in Pair
 h B b = let open Param B in mkPair b b
 
-h-fst : Param.Pair.fst (h Bool true) ≡ true
+h-fst : Param.Pair.fst (h Bol true) ≡ true
 h-fst = refl

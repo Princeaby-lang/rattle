@@ -5,11 +5,11 @@
 -- The solver's fractions by native arithmetic, and powers of polynomials over them.
 use Prim.Native.Nat as N
 from Prim.Native.Nat use Ordering, compare, pred, suc, zero, ℕ
-from native.Bool use leb
+from native.Bol use leb
 from solver.Algebra use Cast, Field, IsEq, semifield
 from solver.Exponent use by_order_ind, cond_ind, exp, exps, of_order_exp, of_then
 use solver.Laws
-use solver.NormNum.Root
+use solver.NormNum.Rot
 use solver.Numbers.Q
 from solver.Numbers.Q use Q, frac
 use solver.Numbers.Z
@@ -20,32 +20,32 @@ from solver.Poly use Base, Exp, Exps, Mono, Poly, factor, nil, order_exp, sum, t
 use solver.SemifieldLaws
 use solver.Value
 from solver.Value use base, mono, value
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev pub sub : Q → Q → Q
 sub c d = Q.add c (Q.neg d)
 
-abbrev pub le : Q → Q → Bool
+abbrev pub le : Q → Q → Bol
 le c d = Z.is_nonneg (Q.num (sub d c))
 
-abbrev pub lt : Q → Q → Bool
+abbrev pub lt : Q → Q → Bol
 lt c d = Q.is_pos (sub d c)
 
-abbrev pub same : Q → Q → Bool
+abbrev pub same : Q → Q → Bol
 same c d = Q.is_zero (sub d c)
 
-abbrev pub floor : Q → Z
-floor (frac (pos a) d) = pos (a N./ suc d)
-floor (frac (neg_suc a) d) = neg_suc (a N./ suc d)
+abbrev pub flor : Q → Z
+flor (frac (pos a) d) = pos (a N./ suc d)
+flor (frac (neg_suc a) d) = neg_suc (a N./ suc d)
 
 abbrev pub ceil : Q → Z
-ceil c = Z.neg (floor (Q.neg c))
+ceil c = Z.neg (flor (Q.neg c))
 
--- the square root of a square
-abbrev pub root : Q → Q
-root (frac a d) = frac (pos (Root.sqrt (Z.abs a))) (pred (Root.sqrt (suc d)))
+-- the square rot of a square
+abbrev pub rot : Q → Q
+rot (frac a d) = frac (pos (Rot.sqrt (Z.abs a))) (pred (Rot.sqrt (suc d)))
 
 -- p ^ (k + 1), multiplied out if k is at most n
 abbrev pub expand : ℕ → Poly Q → ℕ → Poly Q
@@ -104,13 +104,13 @@ tidy_all (term c m p) = Poly.add Q.numbers (term c (tidy_mono m) nil) (tidy_all 
 
 -- Two sums stand side by side, or a power (−1) ^ n is raised to a power above 1. (Inverses come
 -- before sums, and sums before atoms and casts.)
-abbrev pub is_untidy_mono : Mono Q → Bool
+abbrev pub is_untidy_mono : Mono Q → Bol
 is_untidy_mono (factor (sum p) e k (factor (sum q) f l m)) = true
 is_untidy_mono (factor (sum (term (frac (neg_suc zero) zero) unit nil)) e (suc k) m) = true
 is_untidy_mono (factor (Poly.recip b) e k m) = is_untidy_mono m
 is_untidy_mono m = false
 
-abbrev pub is_untidy : Poly Q → Bool
+abbrev pub is_untidy : Poly Q → Bol
 is_untidy nil = false
 is_untidy (term c m p) = elim (is_untidy_mono m) [ true ↦ true | false ↦ is_untidy p ]
 

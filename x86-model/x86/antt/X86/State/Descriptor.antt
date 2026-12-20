@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Size.{Size, Size16To32, Size16To32-size, bits as Size-bits}
 use X86.Init.{
-  Bool, [], addNat, eqBits, false, true, !◌, if◌then◌else◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+++◌, ◌==◌, ◌|||◌,
+  Bol, [], addNat, eqBits, false, true, !◌, if◌then◌else◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+++◌, ◌==◌, ◌|||◌,
   ◌||◌, ◌∷◌,
 }
 use X86.State.Regs.{Regs}
@@ -21,16 +21,16 @@ use X86.Std.List
 pub record Descriptor : Type 0 where
   pub bits : Bits 64
 
-unfoldable pub accessed : (d : Descriptor) → Bool
+unfoldable pub accessed : (d : Descriptor) → Bol
 accessed d = Bits.bit d.bits 40
 
 unfoldable pub setAccessed : (d : Descriptor) → Descriptor
 setAccessed d = record { bits = Bits.setBit d.bits 40 true }
 
-unfoldable pub isSystem : (d : Descriptor) → Bool
+unfoldable pub isSystem : (d : Descriptor) → Bol
 isSystem d = ! Bits.bit d.bits 44
 
-unfoldable pub present : (d : Descriptor) → Bool
+unfoldable pub present : (d : Descriptor) → Bol
 present d = Bits.bit d.bits 47
 
 unfoldable pub dpl : (d : Descriptor) → Bits 2
@@ -62,16 +62,16 @@ unfoldable pub trapGate : Bits 5
 trapGate = 15 # 5
 
 -- `wanted` is a 32-bit type. Outside long mode its 16-bit form, which is 8 lower, also matches.
-unfoldable pub hasType : (d : Descriptor) (r : Regs) (wanted : Bits 5) → Bool
+unfoldable pub hasType : (d : Descriptor) (r : Regs) (wanted : Bits 5) → Bol
 hasType d r wanted = type d == wanted || (! r.efer.lma && type d ||| 8 # 5 == wanted)
 
 unfoldable pub systemSize : (d : Descriptor) → Size16To32
 systemSize d = if Bits.bit d.bits 43 then Size16To32.b32 else Size16To32.b16
 
-unfoldable pub isTable : (d : Descriptor) (r : Regs) → Bool
+unfoldable pub isTable : (d : Descriptor) (r : Regs) → Bol
 isTable d r = List.any [ localTable, availableTask, busyTask ] (hasType d r)
 
-unfoldable pub isTaskGate : (d : Descriptor) (r : Regs) → Bool
+unfoldable pub isTaskGate : (d : Descriptor) (r : Regs) → Bol
 isTaskGate d r = ! r.efer.lma && type d == taskGate
 
 -- The segment a gate leads to.
@@ -91,7 +91,7 @@ gateTarget d r upper =
 unfoldable pub codeSize : (d : Descriptor) → CodeSize
 codeSize d = match (Bits.bit d.bits 53) (Bits.bit d.bits 54)
   where
-    match : Bool → Bool → CodeSize
+    match : Bol → Bol → CodeSize
     match false false = code16
     match false true = code32
     match true false = code64

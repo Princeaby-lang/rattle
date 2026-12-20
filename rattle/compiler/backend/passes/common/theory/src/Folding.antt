@@ -5,16 +5,16 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLanguage.Syntax use
-    BinaryOp, IntTy, Mode, add, bit_and, bit_or, bit_xor, bool, div, eq, ge, gt, int, le, lt, mul,
+    BinaryOp, IntTy, Mode, add, bit_and, bit_or, bit_xor, bol, div, eq, ge, gt, int, le, lt, mul,
     ne, rem, shl, shr, strict, sub, wrapping
 from RattleLanguage.Types use Concrete, scalar
-from RattleLanguage.Value use bool, int, is_signed, width
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from RattleLanguage.Value use bol, int, is_signed, width
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
--- An integer type of at most 64 bits, or `bool`.
+-- An integer type of at most 64 bits, or `bol`.
 pub record Scalar : Type 0 where
   pub width : ℕ
   pub count : ℕ  -- of its values
@@ -28,10 +28,10 @@ scalar_of ty = record {
 }
 
 pub data IsScalar : Option Concrete → Scalar → Type 0 where
-  a_bool : IsScalar (some (scalar bool)) (record { width = 1; count = 2; sign = 0 })
+  a_bol : IsScalar (some (scalar bol)) (record { width = 1; count = 2; sign = 0 })
   an_int : (ty : IntTy) → width ty ≤ 64 → IsScalar (some (scalar (int ty))) (scalar_of ty)
 
-abbrev pub may_wrap : Mode → Bool
+abbrev pub may_wrap : Mode → Bol
 may_wrap strict = true
 may_wrap wrapping = true
 may_wrap _ = false
@@ -57,7 +57,7 @@ mod _ (it : Scalar) where
     computes_or : Computes a b bit_or (Prim.Native.Nat.bit_or a b)
     computes_xor : Computes a b bit_xor (Prim.Native.Nat.bit_xor a b)
 
-abbrev pub compared : BinaryOp → (left right : ℕ) → Option Bool
+abbrev pub compared : BinaryOp → (left right : ℕ) → Option Bol
 compared eq a b = some (eqb a b)
 compared ne a b = some (not (eqb a b))
 compared lt a b = some (ltb a b)
@@ -67,7 +67,7 @@ compared ge a b = some (leb b a)
 compared _ _ _ = none
 
 -- The operator gives its left operand.
-abbrev pub is_identity : BinaryOp → (right : ℕ) → Bool
+abbrev pub is_identity : BinaryOp → (right : ℕ) → Bol
 is_identity (add mode) b = may_wrap mode && eqb b 0
 is_identity (sub mode) b = may_wrap mode && eqb b 0
 is_identity (mul mode) b = may_wrap mode && eqb b 1

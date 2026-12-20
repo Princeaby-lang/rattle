@@ -12,7 +12,7 @@ namespace X86.Virt
 open Sem
 variable {n : Nat}
 
-def misusedIf (b : Bool) : Sem Unit := when b (stuck .controlBlock)
+def misusedIf (b : Bol) : Sem Unit := when b (stuck .controlBlock)
 
 /-- Bytes within one page of ordinary memory. -/
 def physical (a : PAddr) (bytes : Nat) : Sem Loc := do
@@ -62,12 +62,12 @@ def checkLeases : Sem Unit := do
     (← regs).virt.leases
 
 /-- The leases may go unchecked, since loading them would hold back later loads. -/
-def mapBit (map : Bits 64) (i : Nat) : Sem Bool := do
+def mapBit (map : Bits 64) (i : Nat) : Sem Bol := do
   let byte ← loadPhysical 8 (map.toNat + i / 8)
   maySkip checkLeases
   pure (byte.bit (i % 8))
 
-def anyMapBit (map : Bits 64) (bits : List Nat) : Sem Bool := do
+def anyMapBit (map : Bits 64) (bits : List Nat) : Sem Bol := do
   pure ((← parAll (bits.map (mapBit map))).any id)
 
 end X86.Virt

@@ -8,7 +8,7 @@ use Rattle.flat.specs.Adding
 from Rattle.flat.specs.Adding use IsBits, always, ideal, known_value, moved, reached, the_word
 from Rattle.flat.specs.Internal.Aggregates use HasPart
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, Finds, Goes, Holds, IsNumber, IsThere, IsWhole, IsWord, Leads, NoVariable, Runs,
+    AddsRom, Finds, Goes, Holds, IsNumber, IsThere, IsWhole, IsWord, Leads, NoVariable, Runs,
     made_of, making, mark_of_object
 from Rattle.flat.specs.Internal.Fine use AreFine, IsAddress, Makes, Refines
 from Rattle.flat.specs.Internal.Operating use TakesWord, datum
@@ -32,7 +32,7 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Loading use IsLoadable
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use
     made_is_new, under_fits, under_part, was_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Numbers use holds_alike
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use added_is_made
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use added_is_made
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use runs_as, runs_nowhere, runs_on
 from Rattle.flat.specs.Lemmas.Readers.Values.Learning use Family, Learns, learns_as, learns_both
 from Rattle.flat.types use
@@ -56,18 +56,18 @@ from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known
 use Rattle.wide_run.specs.Run as Machine
 from RattleLanguage.Bytes use Bytes, from_offset
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Value use Byte, uninit
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLists.Cases use by_test
 from native.Bits use
     bit_and-div-two-pow, bit_and-le_right, bit_and-mod-two-pow, bit_and-two-pow-sub-one,
     bit_and-zero, two-pow-pos
-from native.Bool use all_below, all_below_of_forall, eqb, leb, ltb, of_all_below
+from native.Bol use all_below, all_below_of_forall, eqb, leb, ltb, of_all_below
 from native.List use length
 from native.Nat use
     div-add-mod, div_self, mod-eq_of_lt, mod-lt, mod_self, pow-le-pow_right, zero-add
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -105,7 +105,7 @@ mod _ (it : Run) (now : MirState) (regs : Regs) (bytes : Machine.Bytes) (l : Low
   scalar_anywhere held _ _ _ form holds =
       rw (kept_alone l held form) (rw (kept_alone l held form) at holds)
 
-abbrev is_set : Byte → Bool
+abbrev is_set : Byte → Bol
 is_set uninit = false
 is_set _ = true
 
@@ -246,7 +246,7 @@ pub tests_sign :
           HasLane old side index Form.Unsigned it now (asked.0, asked.1) regs bytes
           × IsSpelled side.lane.size (from_offset (lane_start side index) asked.1) asked.2)
         λ it now asked.
-          IsNumber it now result (of_bool (leb (2 ^ (8 * side.lane.size - 1)) asked.2))
+          IsNumber it now result (of_bol (leb (2 ^ (8 * side.lane.size - 1)) asked.2))
 tests_sign old middle side index first second bits top result (width, same) finds (is_top, made)
       (compares, makes) =
     let size = side.lane.size in
@@ -317,7 +317,7 @@ pub tests_flag :
         (λ it now asked regs bytes.
           HasLane old side index Form.Unsigned it now (asked.0, asked.1) regs bytes
           × IsSpelled side.lane.size (from_offset (lane_start side index) asked.1) asked.2)
-        λ it now asked. IsNumber it now result (of_bool (eqb (asked.2 / 2 ^ index % 2) 1))
+        λ it now asked. IsNumber it now result (of_bol (eqb (asked.2 / 2 ^ index % 2) 1))
 tests_flag old middle side index first second third bits own kept result (width, same, inside) finds
       (is_own, made) (keeps, masked) (compares, makes) =
     let size = side.lane.size in
@@ -361,23 +361,23 @@ tests_flag old middle side index first second third bits own kept result (width,
                 at is)))
 
 abbrev pub Choice : Type 0
-Choice = Bool × ℕ × ℕ
+Choice = Bol × ℕ × ℕ
 
 mod _ (test on_true on_false : ℕ) where
-  abbrev pub MayChoose : Family Choice
-  MayChoose it now asked regs bytes =
-      IsNumber it now test (of_bool asked.0) regs bytes
+  abbrev pub MayChose : Family Choice
+  MayChose it now asked regs bytes =
+      IsNumber it now test (of_bol asked.0) regs bytes
       × IsNumber it now on_true asked.1 regs bytes
       × IsNumber it now on_false asked.2 regs bytes
 
   abbrev pub HasChosen : (result : ℕ) → Family Choice
   HasChosen result it now asked = IsNumber it now result (cond asked.0 asked.1 asked.2)
 
-  pub chooses_now : (l : Lowerer) (known result : ℕ)
+  pub choses_now : (l : Lowerer) (known result : ℕ)
       → IsWord l test × IsBits l.b test known × (known < 2 ^ 64)
       → result ≡ cond (eqb known 0) on_false on_true
-      → Learns l l Choice MayChoose (HasChosen result)
-  chooses_now l known _ (side, bits, small) same = runs_nowhere l λ it _ _ ends (holds, _, _).
+      → Learns l l Choice MayChose (HasChosen result)
+  choses_now l known _ (side, bits, small) same = runs_nowhere l λ it _ _ ends (holds, _, _).
       moves_nothing it λ regs _ _ (_, (tested, first, second)).
         let is = constant_is it test known _ regs.state ends.is_end (side, bits) tested in
         by_test holds
@@ -388,9 +388,9 @@ mod _ (test on_true on_false : ℕ) where
             let zero : eqb known 0 ≡ true = grind_qf only (rw no at is, small) in
             rw (same, zero, no) second
 
-  blended : (holds : Bool) (x y : ℕ)
+  blended : (holds : Bol) (x y : ℕ)
       → (x < 256 ^ 8) × (y < 256 ^ 8)
-      → bin BinOp.Add w64 y (bin BinOp.Sub w64 x y * of_bool holds % 2 ^ 64) ≡ cond holds x y
+      → bin BinOp.Add w64 y (bin BinOp.Sub w64 x y * of_bol holds % 2 ^ 64) ≡ cond holds x y
   unfolding bin
   blended true _ _ small = omega only small
   blended false _ _ small = omega only small
@@ -399,7 +399,7 @@ mod _ (test on_true on_false : ℕ) where
   unfolding bin
   wraps _ _ = (mod-lt _ (omega only), mod-lt _ (omega only))
 
-  pub chooses_later : (l : Lowerer) (first second third : Builder) (difference change result : ℕ)
+  pub choses_later : (l : Lowerer) (first second third : Builder) (difference change result : ℕ)
       → IsWord l test × IsWord l on_false
       → Adding.Finds l.b first
           (the_word difference)
@@ -413,8 +413,8 @@ mod _ (test on_true on_false : ℕ) where
           (the_word result)
           (result_of (ideal Kind.Alu 8 0 on_false change 0))
         × Makes second third false result
-      → Learns l (record l { b = third }) Choice MayChoose (HasChosen result)
-  chooses_later l first second third difference change result (tested, other) (subtracts, one)
+      → Learns l (record l { b = third }) Choice MayChose (HasChosen result)
+  choses_later l first second third difference change result (tested, other) (subtracts, one)
         (multiplies, two) (adds, three) =
       let step =
         folds_wide l first 5 on_true on_false difference BinOp.Sub refl (λ x y. (wraps x y).1)
@@ -426,7 +426,7 @@ mod _ (test on_true on_false : ℕ) where
       learns_both
         {Between = λ it now asked regs bytes.
           IsNumber it now difference (apart asked) regs bytes
-          × (IsNumber it now test (of_bool asked.0) regs bytes × Last it now asked regs bytes)}
+          × (IsNumber it now test (of_bol asked.0) regs bytes × Last it now asked regs bytes)}
         (learns_as (λ asked. (asked.1, asked.2)) _ step
           (λ it now asked.
             both_last it (number_lasts it now test _ tested.is_there.0)
@@ -437,9 +437,9 @@ mod _ (test on_true on_false : ℕ) where
           λ _ _ _ _ _ both. both)
         (learns_both
           {Between = λ it now asked regs bytes.
-            IsNumber it now change (apart asked * of_bool asked.0 % 2 ^ 64) regs bytes
+            IsNumber it now change (apart asked * of_bol asked.0 % 2 ^ 64) regs bytes
             × Last it now asked regs bytes}
-          (learns_as (λ asked. (apart asked, of_bool asked.0)) Last
+          (learns_as (λ asked. (apart asked, of_bol asked.0)) Last
             (folds_product (record l { b = first }) second difference test change multiplies two)
             (λ it now asked.
               both_last it
@@ -447,7 +447,7 @@ mod _ (test on_true on_false : ℕ) where
                   (omega only (other.is_there.0, step.writes.extends.ops)))
                 (fact_lasts it _))
             (λ _ _ _ _ _ (x, (is, last)). ((x, is), last)) λ _ _ _ _ _ both. both)
-          (learns_as (λ asked. (asked.2, apart asked * of_bool asked.0 % 2 ^ 64)) Small
+          (learns_as (λ asked. (asked.2, apart asked * of_bol asked.0 % 2 ^ 64)) Small
             (folds_wide (record l { b = second }) third 0 on_false change result BinOp.Add refl
               (λ x y. (wraps x y).0) adds three)
             (λ it _ _. fact_lasts it _) (λ _ _ _ _ _ (x, (y, small)). ((y, x), small))
@@ -455,8 +455,8 @@ mod _ (test on_true on_false : ℕ) where
 
 -- ## Lanes in memory
 
-abbrev pub in_room : Datum → (start : ℕ) → Datum
-in_room value start = record {
+abbrev pub in_rom : Datum → (start : ℕ) → Datum
+in_rom value start = record {
   ty = record { form = Form.Memory; size = value.ty.size };
   at = start;
 }
@@ -473,31 +473,31 @@ stays_in_memory l _ =
     runs_nowhere l λ it _ _ _ address _. (address, tt, moves_nothing it λ _ _ _ (_, holds). holds)
 
 pub spills : (old middle new : Lowerer) (start : ℕ) (to : Address) (value : Datum)
-    → AddsRoom old middle old.inner value.ty.size start
+    → AddsRom old middle old.inner value.ty.size start
     → (AreFine old.b × AreFine middle.b) × IsThere old value × ¬ (value.ty.form ≡ Form.Memory)
     → Adding.Finds middle.b middle.b (reached to) (known_value start) × IsAddress middle.b to
     → StoresBy middle new value (λ it now. Leads it now to)
     → new.b.objects ≡ middle.b.objects
-    → IsThere new (in_room value start) × MovesTo old new value (in_room value start)
+    → IsThere new (in_rom value start) × MovesTo old new value (in_rom value start)
 spills old middle new start to value added ((old_fine, fine), there, other) finds stores objects =
     let size = value.ty.size in
     let object = length old.b.objects in
     let counted : length new.b.objects ≡ suc object = rw objects (omega only added.is_next.1) in
     let made =
       still_made stores.writes.extends fine stores.writes.builds.follows (added_is_made added) in
-    let room = made.is_room in
+    let rom = made.is_rom in
     let still = still_there added.runs.writes.extends old_fine value there in
-    let result = in_room value start in
-    (pointer_is_there new result refl room.has,
+    let result = in_rom value start in
+    (pointer_is_there new result refl rom.has,
       runs_on added.runs (stores_by_pointer middle new start to value (fine, still) finds stores)
         λ it _ now ends makes storing address image.
           let mark = mark_of_object it now object in
           let target = start_of it object in
-          let found = ends.is_end.objects object _ room.room in
+          let found = ends.is_end.objects object _ rom.rom in
           let is_new : IsNew it (made_of old) (suc object) object =
             made_is_new it old new object (suc object) (omega only) (
               was_made it old new object
-                (rw objects added.runs.writes.extends.rooms, ends.is_end.objects) made) in
+                (rw objects added.runs.writes.extends.roms, ends.is_end.objects) made) in
           let same : object + 1 ≡ suc object = omega only in
           (target, tt,
             rw counted (
@@ -514,12 +514,12 @@ spills old middle new start to value added ((old_fine, fine), there, other) find
                         there holds),
                     points))
                   (goes_keeping it
-                    (points_lasts it now start mark target added.is_room.has.is_there.0)
+                    (points_lasts it now start mark target added.is_rom.has.is_there.0)
                     (storing mark target address image λ never. absurd (other never)))
                   λ _ _ _ (under, points).
                     rw
                       (kept_in_memory new result refl (
-                        omega only (room.has.is_there.0, ends.is_end.is_longer,
+                        omega only (rom.has.is_there.0, ends.is_end.is_longer,
                           ends.is_end.is_shaped.is_small.0)))
                       (mark, points, under)))))
 

@@ -28,7 +28,7 @@ use mathlib.Core.Core.Std
 from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
 from mathlib.Core.Data.Sum.Basic use Sum-Lex-decidable_rel, Sum-LiftRel-encodes
 from mathlib.Core.Prelude use DecidableEq, DecidableLe, DecidableLt, decide, if◌then◌else◌, ◌∘◌
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.PUnit
 use mathlib.Core.SimpLemmas.Or
 from mathlib.Core.Wf use WellFounded
@@ -128,7 +128,7 @@ pub mod WithTop where
   pub from mathlib.Order.WithBot.WithTop use coe-le-coeᵖ, not-top-le-coe
   unfoldable pub from mathlib.Order.TypeTags.WithTop use coded, some
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Defs.Unbundled use irrefl, trans, antisymm
 
   pub mod OrderIso where
@@ -162,9 +162,9 @@ pub mod Sum where
 
           go : (x : Sum α β) → ¬ El (LiftRelᵖ r s x x)
           go (Sum.inl a) h =
-              Root.irrefl {r = r} a (LiftRel-unfold r s _ _ h Q (λ a c e. e) λ b d e. e)
+              Rot.irrefl {r = r} a (LiftRel-unfold r s _ _ h Q (λ a c e. e) λ b d e. e)
           go (Sum.inr a) h =
-              Root.irrefl {r = s} a (LiftRel-unfold r s _ _ h Q (λ a c e. e) λ b d e. e)
+              Rot.irrefl {r = s} a (LiftRel-unfold r s _ _ h Q (λ a c e. e) λ b d e. e)
 
       pub trans :
           (r : α → α → Ω) (s : β → β → Ω) ⦃transαr : IsTrans α r⦄ ⦃transβs : IsTrans β s⦄
@@ -190,9 +190,9 @@ pub mod Sum where
           bk (Sum.inr x) (Sum.inl y) e = absurd (out_false e)
 
           go : (x y z : α ⊎ β) → El (T x y) → El (T y z) → El (T x z)
-          go (Sum.inl x) (Sum.inl y) (Sum.inl z) e f = Root.trans {r = r} e f
+          go (Sum.inl x) (Sum.inl y) (Sum.inl z) e f = Rot.trans {r = r} e f
           go (Sum.inl x) (Sum.inl y) (Sum.inr z) e f = f
-          go (Sum.inr x) (Sum.inr y) (Sum.inr z) e f = Root.trans {r = s} e f
+          go (Sum.inr x) (Sum.inr y) (Sum.inr z) e f = Rot.trans {r = s} e f
           go (Sum.inr x) (Sum.inr y) (Sum.inl z) e f = f
           go (Sum.inl x) (Sum.inr y) z e f = absurd (out_false e)
           go (Sum.inr x) (Sum.inl y) z e f = absurd (out_false e)
@@ -222,8 +222,8 @@ pub mod Sum where
         T (Sum.inr x) (Sum.inl y) = ⊥ᵖ
 
         go : (x y : α ⊎ β) → El (T x y) → El (T y x) → x ≡ y
-        go (Sum.inl x) (Sum.inl y) e f = ap Sum.inl (Root.antisymm {r = r} e f)
-        go (Sum.inr x) (Sum.inr y) e f = ap Sum.inr (Root.antisymm {r = s} e f)
+        go (Sum.inl x) (Sum.inl y) e f = ap Sum.inl (Rot.antisymm {r = r} e f)
+        go (Sum.inr x) (Sum.inr y) e f = ap Sum.inr (Rot.antisymm {r = s} e f)
         go (Sum.inl x) (Sum.inr y) e f = absurd (out_false e)
         go (Sum.inr x) (Sum.inl y) e f = absurd (out_false e)
 
@@ -245,8 +245,8 @@ pub mod Sum where
       irrefl r s = Std.Irrefl.mk go
         where
           go : (x : α ⊎ β) → Lex r s x x → ⊥
-          go (Sum.inl a) e = Root.irrefl {r = r} a (inl-inl.0 e)
-          go (Sum.inr b) e = Root.irrefl {r = s} b (inr-inr.0 e)
+          go (Sum.inl a) e = Rot.irrefl {r = r} a (inl-inl.0 e)
+          go (Sum.inr b) e = Rot.irrefl {r = s} b (inr-inr.0 e)
 
   from Lex use refl as Lex-refl, irrefl as Lex-irrefl
 
@@ -274,11 +274,11 @@ pub mod Sum where
         where
           t : (a b : α ⊎ β) → Lex r s a b → Lex r s b a → a ≡ b
           t (Sum.inl a) (Sum.inl b) x y =
-              ap Sum.inl (Root.antisymm {r = r} (inl-inl.0 x) (inl-inl.0 y))
+              ap Sum.inl (Rot.antisymm {r = r} (inl-inl.0 x) (inl-inl.0 y))
           t (Sum.inl a) (Sum.inr b) x y = absurd (inr-inl y)
           t (Sum.inr a) (Sum.inl b) x y = absurd (inr-inl x)
           t (Sum.inr a) (Sum.inr b) x y =
-              ap Sum.inr (Root.antisymm {r = s} (inr-inr.0 x) (inr-inr.0 y))
+              ap Sum.inr (Rot.antisymm {r = s} (inr-inr.0 x) (inr-inr.0 y))
 
       instance pub total :
           (r : α → α → Ω) (s : β → β → Ω) ⦃totalr : Std.Total r⦄ ⦃totals : Std.Total s⦄
@@ -739,21 +739,21 @@ pub mod Sum where
 
       mod _ ⦃cβ : Coded β⦄ ⦃oα : LinearOrder α⦄ ⦃oβ : LinearOrder β⦄ where
         pub linear_order-reflects_decide :
-            (a b : α ⊕ₗ β) → Bool.Reflects (decide (Lexᵖ ◌≤ᵖ◌ ◌≤ᵖ◌ (⇓ a) (⇓ b))) (a ≤ᵖ b)
+            (a b : α ⊕ₗ β) → Bol.Reflects (decide (Lexᵖ ◌≤ᵖ◌ ◌≤ᵖ◌ (⇓ a) (⇓ b))) (a ≤ᵖ b)
         unfolding ◌≤ᵖ◌
         linear_order-reflects_decide a b =
             (decidable_rel ⦃dr = oα.to_decidable_le⦄ ⦃ds = oβ.to_decidable_le⦄ (⇓ a)
               (⇓ b)).reflects_decide'
 
         pub linear_order-reflects_decide-lt :
-            (a b : α ⊕ₗ β) → Bool.Reflects (decide (Lexᵖ ◌<ᵖ◌ ◌<ᵖ◌ (⇓ a) (⇓ b))) (a <ᵖ b)
+            (a b : α ⊕ₗ β) → Bol.Reflects (decide (Lexᵖ ◌<ᵖ◌ ◌<ᵖ◌ (⇓ a) (⇓ b))) (a <ᵖ b)
         unfolding ◌<ᵖ◌
         linear_order-reflects_decide-lt a b =
             (decidable_rel ⦃dr = oα.to_decidable_lt⦄ ⦃ds = oβ.to_decidable_lt⦄ (⇓ a)
               (⇓ b)).reflects_decide'
 
         pub linear_order-reflects_decide-eq :
-            (a b : α ⊕ₗ β) → Bool.Reflects (decide (⇓ a ≡ᵖ ⇓ b)) (a ≡ᵖ b)
+            (a b : α ⊕ₗ β) → Bol.Reflects (decide (⇓ a ≡ᵖ ⇓ b)) (a ≡ᵖ b)
         unfolding mathlib.Order.Lex.Lex
         linear_order-reflects_decide-eq a b = (decidable_eq a b).reflects_decide'
 
@@ -1035,7 +1035,7 @@ pub mod OrderIso where
 
   pub sum_congr_refl {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃leα : Le α⦄ ⦃leβ : Le β⦄
-      → sum_congr (Root.OrderIso.refl α) (Root.OrderIso.refl β) ≡ Root.OrderIso.refl (α ⊎ β)
+      → sum_congr (Rot.OrderIso.refl α) (Rot.OrderIso.refl β) ≡ Rot.OrderIso.refl (α ⊎ β)
   unfolding mathlib.Order.Hom.Basic.OrderIso.refl DFunLike.coe Equiv.refl RelIso.refl
   sum_congr_refl = ext (fun_ext λ x. rw sum_congr_apply (fun_ext⁻ Sum.map-id-id x))
 
@@ -1250,7 +1250,7 @@ pub mod OrderIso where
 
   pub sum_lex_congr_refl {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃leα : Le α⦄ ⦃leβ : Le β⦄
-      → sum_lex_congr (Root.OrderIso.refl α) (Root.OrderIso.refl β) ≡ Root.OrderIso.refl (α ⊕ₗ β)
+      → sum_lex_congr (Rot.OrderIso.refl α) (Rot.OrderIso.refl β) ≡ Rot.OrderIso.refl (α ⊕ₗ β)
   unfolding mathlib.Order.Hom.Basic.OrderIso.refl DFunLike.coe Equiv.refl RelIso.refl Sum.map of_lex
       to_lex
   sum_lex_congr_refl =

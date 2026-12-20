@@ -41,16 +41,16 @@ from RattleLemmas.Instructions use
     to_vec, to_whole, write
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use set_flags, set_gpr, set_mem
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, false_unless_Passes, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes, differ
-from RattleLemmas.Widths use Width as W, Width as the-Width, bits, of_bool, w16, w32, w8
+from RattleLemmas.Widths use Width as W, Width as the-Width, bits, of_bol, w16, w32, w8
 from RattleLemmas.Words use low_part, sign_bit, wrapping_add, wrapping_sub
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use add-mod_right, mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -77,7 +77,7 @@ Names (added w x a b) r = (r ≡ x) ⊎ ((r ≡ a) ⊎ (r ≡ b))
 Names (held x) r = r ≡ x
 Names (raised x z) r = (r ≡ x) ⊎ (r ≡ z)
 
-Tests-stay : (w : Width) (x : ℕ) (wholly written : Bool) (t t' : Regs)
+Tests-stay : (w : Width) (x : ℕ) (wholly written : Bol) (t t' : Regs)
     → t'.flags ≡ t.flags
     → t'.gpr x ≡ t.gpr x
     → Tests w x wholly written t
@@ -150,14 +150,14 @@ Follows-test k w r t m c s e =
       (refl, refl, λ h. refl, λ h. absurd h)
 
 -- all that is read of what a register tested with itself would set is what the flags say
-tested-Agree : (n : Reads) (w : Width) (r : ℕ) (wholly written : Bool) (t : Regs)
+tested-Agree : (n : Reads) (w : Width) (r : ℕ) (wholly written : Bol) (t : Regs)
     → Says (tested w r wholly written) t
     → (Passes n.carry ⊎ Passes n.rest → Passes wholly)
     → Agree n (logic_flags (width w) (low_part (width w) (t.gpr r))) t.flags
 tested-Agree n w r wholly written t s h = (λ x. rw (s.2 (h (inl x))), λ x. sym s.0, λ x. sym s.1,
     λ x. rw (s.2 (h (inr x))), λ x. rw (s.2 (h (inr x))))
 
-pub Answered-test : (w : Width) (r : Reg) (wholly written : Bool) (n : Reads)
+pub Answered-test : (w : Width) (r : Reg) (wholly written : Bol) (n : Reads)
     → (Passes n.carry ⊎ Passes n.rest → Passes wholly)
     → Answered (tested w r.n wholly written) (Op.Test w (Rm.Reg r) r) n
 unfolding row perform
@@ -169,7 +169,7 @@ Answered-test w r wholly written n h t m c fit s e =
 abbrev pub ZeroAlone : Reads → Type 0
 ZeroAlone n = (n.carry ≡ false) × (n.sign ≡ false) × (n.rest ≡ false)
 
-wide_Agree : (n : Reads) (r : ℕ) (wholly : Bool) (t : Regs)
+wide_Agree : (n : Reads) (r : ℕ) (wholly : Bol) (t : Regs)
     → Says (tested Width.W32 r wholly true) t
     → ZeroAlone n
     → Agree n (logic_flags (width Width.W64) (t.gpr r)) t.flags
@@ -180,7 +180,7 @@ wide_Agree n r wholly t s h =
         logic_flags_is (width Width.W64) (t.gpr r) omega),
       λ x. absurd (rw h.1 at x), λ x. absurd (rw h.2 at x), λ x. absurd (rw h.2 at x))
 
-pub Answered-test_wide : (r : Reg) (wholly : Bool) (n : Reads)
+pub Answered-test_wide : (r : Reg) (wholly : Bol) (n : Reads)
     → ZeroAlone n
     → Answered (tested Width.W32 r.n wholly true) (Op.Test Width.W64 (Rm.Reg r) r) n
 unfolding row perform
@@ -215,14 +215,14 @@ put_32 Width.W32 a r h = λ e. h
 put_32 Width.W64 a r h = λ e. absurd (subst is32 (sym e) tt)
 
 -- what ZF and SF say of a word r, and all of it where r came from a line that clears CF and OF
-abbrev Sets : Width → Flags → ℕ → Bool → Type 0
+abbrev Sets : Width → Flags → ℕ → Bol → Type 0
 Sets w f r wholly =
     (f.zf ≡ (logic_flags (width w) r).zf)
     × (f.sf ≡ (logic_flags (width w) r).sf)
     × (Passes wholly → f ≡ logic_flags (width w) r)
 
 -- a line that leaves the flags f and puts r in the register d
-pub result_Says : (w : Width) (t : Regs) (d a r : ℕ) (f : Flags) (wholly : Bool) (c : Core)
+pub result_Says : (w : Width) (t : Regs) (d a r : ℕ) (f : Flags) (wholly : Bol) (c : Core)
     → Sets w f r wholly
     → Small w r
     → c.flags ≡ f
@@ -234,7 +234,7 @@ result_Says w t d a r f wholly c s h ef eg =
       λ x e. rw eg (put_32 w a r h e))
 
 -- ---- the operations of flags.rt that leave a result
-abbrev pub wholly_of : AluOp → Bool
+abbrev pub wholly_of : AluOp → Bol
 wholly_of AluOp.Add = false
 wholly_of AluOp.Or = true
 wholly_of AluOp.And = true
@@ -271,7 +271,7 @@ alu_Small op Width.W64 a b = tt
 abbrev wrote : Core → ℕ → ℕ → Flags → Core
 wrote c d v f = set_gpr (set_flags c f) d v
 
-wrote-Says : (w : Width) (t : Regs) (m : Mem) (d a r : ℕ) (f : Flags) (wholly : Bool) (c : Core)
+wrote-Says : (w : Width) (t : Regs) (m : Mem) (d a r : ℕ) (f : Flags) (wholly : Bol) (c : Core)
     → Sets w f r wholly
     → Small w r
     → some (wrote (core t m) d (put_of (width w) a r) f) ≡ some c
@@ -541,7 +541,7 @@ after_write g c₀ c F G (to_spread s) v e =
 after_write g c₀ c F G (to_counted a r) v e =
     stored (allowed can_write c₀.perm (g r) (address g a)) e
   where
-    stored : (b : Bool)
+    stored : (b : Bol)
         → only_if b (set_mem (set_flags c₀ F) (store_bytes c₀.mem (g r) (address g a) v)) ≡ some c
         → (c.flags ≡ F)
           × (only_if b (set_mem (set_flags c₀ G) (store_bytes c₀.mem (g r) (address g a) v))
@@ -550,7 +550,7 @@ after_write g c₀ c F G (to_counted a r) v e =
     stored false q = absurd (none-ne-some _ q)
 after_write g c₀ c F G (to_mem a n) v e = stored (allowed can_write c₀.perm n (address g a)) e
   where
-    stored : (b : Bool)
+    stored : (b : Bol)
         → only_if b (set_mem (set_flags c₀ F) (store_bytes c₀.mem n (address g a) v)) ≡ some c
         → (c.flags ≡ F)
           × (only_if b (set_mem (set_flags c₀ G) (store_bytes c₀.mem n (address g a) v))
@@ -610,7 +610,7 @@ abbrev pub Ends : W → Type 0
 Ends w = (sign_bit w (2 ^ bits w - 1) ≡ true) × (sign_bit w 1 ≡ false)
 
 turned_over :
-    (x p q y z : Bool) → p ≡ true → q ≡ false → y ≡ z → (not (differ x p) && y) ≡ (differ x q && z)
+    (x p q y z : Bol) → p ≡ true → q ≡ false → y ≡ z → (not (differ x p) && y) ≡ (differ x q && z)
 turned_over true true false y z e f g = g
 turned_over false true false y z e f g = refl
 turned_over x false q y z e f g = absurd (true≢false (sym e))
@@ -664,14 +664,14 @@ bit_low Size.S64 x =
     let e : low_part (size Size.S64) x / 2 ^ 0 % 2 ≡ x / 2 ^ 0 % 2 = omega in
     ap (λ (n : ℕ). eqb n 1) e
 
-set_low : (a : ℕ) (v : Bool) → bit_at (put_of w8 a (of_bool v)) 0 ≡ v
+set_low : (a : ℕ) (v : Bol) → bit_at (put_of w8 a (of_bol v)) 0 ≡ v
 set_low a true = let e : (a - a % 2 ^ 8 + 1) / 2 ^ 0 % 2 ≡ 1 = omega in rw e refl
 set_low a false = let e : (a - a % 2 ^ 8 + 0) / 2 ^ 0 % 2 ≡ 0 = omega in rw e refl
 
-set_exec : (g : Reg) (k c : Core) (x : Option Bool)
+set_exec : (g : Reg) (k c : Core) (x : Option Bol)
     → k.flags.cf ≡ x
     → exec_op (Op.Set Cond.B (Rm.Reg g)) k ≡ some c
-    → (v : Bool) × (c.flags.cf ≡ some v) × (c.gpr g.n ≡ put_of w8 (k.gpr g.n) (of_bool v))
+    → (v : Bol) × (c.flags.cf ≡ some v) × (c.gpr g.n ≡ put_of w8 (k.gpr g.n) (of_bol v))
 unfolding row perform holds
 set_exec g k c none q e = absurd (none-ne-some c (rw q at e))
 set_exec g k c (some v) q e =

@@ -6,20 +6,20 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Lemmas.Passes.Peeling.Places use
     IsLow, binds_nearer, binds_once, bound_at, closes, ends, from_high, from_inside, from_low,
-    further, has_moved, high, is_still_loop, jumper, lands_further, lands_nearer, loop_at, low,
-    low_op, moved_op, nearer, new_name, opens, order, place, same_end, same_label, same_loop,
-    starts, the_end, was_loop
+    further, has_moved, high, is_still_lop, jumper, lands_further, lands_nearer, lop_at, low,
+    low_op, moved_op, nearer, new_name, opens, order, place, same_end, same_label, same_lop,
+    starts, the_end, was_lop
 from Rattle.flat.specs.Passes.Peeling use Peels, is_aimed
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at, op_found
 from Rattle.flat_ir.specs.Program use
-    AreBetween, Binds, IsLoop, IsOperand, IsShaped, Program, has_right_sides, has_third,
+    AreBetween, Binds, IsLop, IsOperand, IsShaped, Program, has_right_sides, has_third,
     has_true_class, is_frame_of, is_jump_to, is_label, is_silent, is_valid, kind_at, mentions,
     nothing, op_at, target, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from native.Bool use eqb, ltb
-from std.Bool use cond, false, true
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from native.Bol use eqb, ltb
+from std.Bol use cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -284,7 +284,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
   mod _ (kind : Kind) (is_word : (kind ≡ Kind.Incoming) ⊎ (kind ≡ Kind.Outgoing)) (from to : ℕ)
       (among : AreBetween old kind from to) where
     not_past : (position : ℕ)
-        → (kind_at old position ≡ Kind.Loop) ⊎ (kind_at old position ≡ Kind.EndLoop)
+        → (kind_at old position ≡ Kind.Lop) ⊎ (kind_at old position ≡ Kind.EndLop)
         → (position ≤ from) ⊎ (to ≤ position)
     not_past position marker =
         let cases : ((position ≤ from) ⊎ (to ≤ position)) ⊎ (from < position) × (position < to) =
@@ -418,20 +418,20 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
       grind_qf only (rw same at (lands_on new from name spot found), is_it)
 
   one_way_in : (outer start end name from to : ℕ)
-      → IsLoop new outer start end
+      → IsLop new outer start end
       → is_jump_to name (op_at new from) ≡ true
       → is_label name (op_at new to) ≡ true
       → (start < to) × (to < end)
       → start < from
-  one_way_in outer start end name from to loop is_jump is_it inside =
-      let (first, last, around, is_first, is_last) = was_loop shaped it outer start end loop in
+  one_way_in outer start end name from to lop is_jump is_it inside =
+      let (first, last, around, is_first, is_last) = was_lop shaped it outer start end lop in
       let way : (was origin spot : ℕ)
           → is_jump_to was (op_at old origin) ≡ true
           → to ≡ on spot
           → is_label was (op_at new to) ≡ true
           → first < origin =
         λ was origin spot did there label.
-          shaped.loops_have_one_way_in outer first last was origin spot around did
+          shaped.lops_have_one_way_in outer first last was origin spot around did
             (sym (same_label shaped it was spot) ∙ (rw there at label))
             (grind_qf only (inside, is_first, is_last, there)) in
       elim (jumper shaped it from name is_jump) [
@@ -453,7 +453,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
                       outside, moved, inside, is_first, is_last) in
                   let not_inner : ¬ (it.start < first) = λ late.
                     (it.may.is_innermost first late (omega only (earlier, is_low))).0
-                      (loop_at old outer first around.starts).0 in
+                      (lop_at old outer first around.starts).0 in
                   grind_qf only (earlier, not_own, not_inner, is_first)
             ]
         | from_high origin (_, same) did ↦
@@ -465,11 +465,11 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
       ]
 
   stay_inside : (name start end from : ℕ)
-      → IsLoop new name start end
+      → IsLop new name start end
       → is_jump_to name (op_at new from) ≡ true
       → (start < from) × (from < end)
-  stay_inside name start end from loop is_jump =
-      let (first, last, around, is_first, is_last) = was_loop shaped it name start end loop in
+  stay_inside name start end from lop is_jump =
+      let (first, last, around, is_first, is_last) = was_lop shaped it name start end lop in
       elim (jumper shaped it from name is_jump) [
         | from_low was is_low did same ↦
             let (spot, found) = shaped.jumps_land was from did in
@@ -576,34 +576,34 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Peels old new) where
           rw (moved, same, moved_op shaped it origin late) differ
     ];
     jumps_land = jumps_land;
-    loops_have_one_way_in = one_way_in;
+    lops_have_one_way_in = one_way_in;
     binds_once = binds_once shaped it;
-    loops_end = λ name start is_it.
-        let (origin, same) = has_moved shaped it start (inl (loop_at new name start is_it).0) in
-        let (end, loop) =
-          shaped.loops_end name origin
-            (sym (same_loop shaped it name origin) ∙ (rw same at is_it)) in
+    lops_end = λ name start is_it.
+        let (origin, same) = has_moved shaped it start (inl (lop_at new name start is_it).0) in
+        let (end, lop) =
+          shaped.lops_end name origin
+            (sym (same_lop shaped it name origin) ∙ (rw same at is_it)) in
         (on end,
-          subst (λ at. IsLoop new name at (on end)) (sym same)
-            (is_still_loop shaped it name origin end loop));
+          subst (λ at. IsLop new name at (on end)) (sym same)
+            (is_still_lop shaped it name origin end lop));
     ends_once = λ name end is_it.
         let (origin, same) = has_moved shaped it end (inr (grind_qf only is_it)) in
-        let (start, loop, earlier, only) =
+        let (start, lop, earlier, only) =
           shaped.ends_once name origin
             (sym (same_end shaped it name origin) ∙ (rw same at is_it)) in
         (on start,
-          subst (IsLoop new name (on start)) (sym same)
-            (is_still_loop shaped it name start origin loop),
+          subst (IsLop new name (on start)) (sym same)
+            (is_still_lop shaped it name start origin lop),
           grind_qf only (earlier, same),
           λ other also.
             let (from, moved) = has_moved shaped it other (inr (grind_qf only also)) in
             let was = sym (same_end shaped it name from) ∙ (rw moved at also) in
             moved ∙ ap on (only from was) ∙ sym same);
-    loops_nest = λ outer inner start end inner_start inner_end loop other earlier.
-        let (a, b, around, is_a, is_b) = was_loop shaped it outer start end loop in
-        let (c, d, inside, is_c, is_d) = was_loop shaped it inner inner_start inner_end other in
+    lops_nest = λ outer inner start end inner_start inner_end lop other earlier.
+        let (a, b, around, is_a, is_b) = was_lop shaped it outer start end lop in
+        let (c, d, inside, is_c, is_d) = was_lop shaped it inner inner_start inner_end other in
         let nest =
-          shaped.loops_nest outer inner a b c d around inside
+          shaped.lops_nest outer inner a b c d around inside
             (grind_qf only (earlier, is_a, is_c)) in
         grind_qf only (nest, is_b, is_c, is_d);
     jumps_stay_inside = stay_inside;

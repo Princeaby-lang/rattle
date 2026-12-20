@@ -26,20 +26,20 @@ from Rattle.x64_refinement.specs.Lemmas.Operands use repr_of_operand, run_load_s
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Operands use run_load_long
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use by_choice
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Fitting use halves
-from RattleDenotation.Context use as_bool
+from RattleDenotation.Context use as_bol
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use as_index, is_active, top_bit
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use modulo, negsuc, pos, ℤ
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     IntTy, Mask, Operand, Ty, first_lanes, set_bits, top_bits, true_lanes, u8
-from RattleLanguage.Value use Value, bool, fits, int, is_signed, to_bits, width
+from RattleLanguage.Value use Value, bol, fits, int, is_signed, to_bits, width
 from RattleMachine.Thread use Computation
 from native.Bits use bit_and-two-pow-sub-one, digit_laws, eq_of_test_bit-eq
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
@@ -87,7 +87,7 @@ loaded_is_lane plan _ _ source at _ to code =
       (λ is _. grind_qf only is)
       λ _ extends. ap (λ repr. is_scalar repr || is_long plan.shapes repr) extends.fact
 
-abbrev bit_of : (lane : ℕ) → Value → Option Bool
+abbrev bit_of : (lane : ℕ) → Value → Option Bol
 bit_of lane = elim [
   | int ty (pos bits) ↦
       only_if (not (is_signed ty) && ltb lane (width ty)) (eqb (bits / 2 ^ lane % 2) 1)
@@ -141,27 +141,27 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     (tested_bit (modulo n (2 ^ 128)) place is_place.1))))))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
-    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {loop count lane : ℕ}
-    (here : AtLane aim scope locals loop count lane)
-    (ready : Ready scope scope.bottom locals h.shared (kept s)) (active : Bool)
+    {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {lop count lane : ℕ}
+    (here : AtLane aim scope locals lop count lane)
+    (ready : Ready scope scope.bottom locals h.shared (kept s)) (active : Bol)
     (rest : (t : Core)
       → Ready scope scope.bottom locals h.shared (kept t)
       → t.register Rax ≡ bit active
       → At aim tree h to t) where
   on_true_lanes : (source : Operand) (value : Value)
-      → TestMask this.plan loop (true_lanes source) at from to
+      → TestMask this.plan lop (true_lanes source) at from to
       → lane_read this locals count lane source ≡ some value
-      → as_bool value ≡ some active
+      → as_bol value ≡ some active
       → At aim tree h from s
-  on_true_lanes source (bool b) code is_read is_bool =
-      run_fetch at _ here (no_lanes_yet here) ready source (bool b) code.first is_read
+  on_true_lanes source (bol b) code is_read is_bol =
+      run_fetch at _ here (no_lanes_yet here) ready source (bol b) code.first is_read
         λ later t _ has still is_fetched.
-          run_load_scalar at to still Rax _ (bool b) code.rest is_fetched
-            λ _ represents. rest _ (with_fewer has.grows still) (cc only (represents, is_bool))
+          run_load_scalar at to still Rax _ (bol b) code.rest is_fetched
+            λ _ represents. rest _ (with_fewer has.grows still) (cc only (represents, is_bol))
   on_true_lanes _ _ _ _ never = absurd (cc only never)
 
   on_top_bits : (source : Operand) (value : Value)
-      → TestMask this.plan loop (top_bits source) at from to
+      → TestMask this.plan lop (top_bits source) at from to
       → lane_read this locals count lane source ≡ some value
       → top_bit value ≡ some active
       → At aim tree h from s
@@ -187,13 +187,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   on_top_bits _ _ _ _ never = absurd (cc only never)
 
   on_set_bits : (source : Operand) (value : Value)
-      → TestMask this.plan loop (set_bits source) at from to
+      → TestMask this.plan lop (set_bits source) at from to
       → read (the_context this) locals source ≡ some value
       → bit_of lane value ≡ some active
       → At aim tree h from s
   on_set_bits source (int ty (pos bits)) code is_read is_set =
       let (passes, is_active) = only_if_found _ _ is_set in
-      run_load_lane_number at _ ready loop lane Rcx code.first here.has_lane (
+      run_load_lane_number at _ ready lop lane Rcx code.first here.has_lane (
         run_test_bit at to {s = set_register Rcx lane s} ready source ty (pos bits) lane code.rest
           is_read (refl, grind_qf only (passes, width_bounds ty))
           λ does_fit u keeps has_bit.
@@ -204,7 +204,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   on_set_bits _ _ _ _ never = absurd (cc only never)
 
   on_first_lanes : (source : Operand) (n : ℕ)
-      → TestMask this.plan loop (first_lanes source) at from to
+      → TestMask this.plan lop (first_lanes source) at from to
       → bind (read (the_context this) locals source) as_index ≡ some n
       → ltb lane n ≡ active
       → At aim tree h from s
@@ -222,7 +222,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                     (grind_qf only (shows.has_word, has_count, is_active, here.is_inside))))))
 
   pub run_test_mask : (destination : Ty) (nans : ℕ) (mask : Mask)
-      → TestMask this.plan loop mask at from to
+      → TestMask this.plan lop mask at from to
       → is_active (the_context this) locals destination nans mask count lane ≡ some active
       → At aim tree h from s
   run_test_mask _ _ (true_lanes source) code found =

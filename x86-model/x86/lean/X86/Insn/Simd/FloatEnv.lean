@@ -30,7 +30,7 @@ def raiseSimdExceptions (raised : List FloatException) : Rounding → Sem Unit
 that faults may also raise what it would if masked. On Intel an underflow does unless
 `halfFaultFlagsFree`, with `needsDenormal` only for a denormal operand. SDM 2 VCVTPS2PH and
 VCVTSI2SH. -/
-def computeLanesOn {n w : Nat} (needsDenormal : Bool) (rounding : Rounding) (lanes : List Nat)
+def computeLanesOn {n w : Nat} (needsDenormal : Bol) (rounding : Rounding) (lanes : List Nat)
     (x : Bits n) (f : Mxcsr → Nat → FloatResult w) : Sem (Bits n) := do
   let c := rounding.apply (← regs).mxcsr
   let results := lanes.map (f c)
@@ -50,11 +50,11 @@ def computeLanes {n w : Nat} (rounding : Rounding) (lanes : List Nat) (x : Bits 
     (f : Mxcsr → Nat → FloatResult w) : Sem (Bits n) :=
   computeLanesOn false rounding lanes x f
 
-def VecSource.mayReload : VecSource → Sem Bool
+def VecSource.mayReload : VecSource → Sem Bol
   | .reg _ => pure false
   | .mem _ | .broadcast _ => shows .floatOperandReloaded
 
-/-- Each flag may be set for good, without a fault. -/
+/-- Each flag may be set for god, without a fault. -/
 def mayFlag (raised : List FloatException) : Rounding → Sem Unit
   | .mxcsr | .masked =>
     Sem.forM (fun e => maybe (persist fun r => { r with mxcsr := r.mxcsr.flagging [e] })) raised
@@ -86,7 +86,7 @@ def Operands.runEachLane (v : Operands) (encoded : Rounding) (p : Precision) (f 
     fun y c i => f i (p.control c) (old.lane w i) (x.lane w i) (y.lane w i))
 
 /-- Whether the processor does what the manual prints, as bit 0 of its result for `u` records. -/
-def follows (u : ChipResult) : Sem Bool := do return ((← cpu).result u 1 []).bit 0
+def follows (u : ChipResult) : Sem Bol := do return ((← cpu).result u 1 []).bit 0
 
 /-- The lanes are computed by `printed` if the processor follows `r`. -/
 def Operands.runBfloat16 (v : Operands) (r : ChipResult) (usual printed : LaneFn .bfloat16) :

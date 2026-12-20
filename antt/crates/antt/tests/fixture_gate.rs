@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The fixture gate (`fixtures/README.md` at the antt root): every `.core.antt` file under
+//! The fixture gate (`fixtures/README.md` at the antt rot): every `.core.antt` file under
 //! `fixtures/accept/` must check and every one under `fixtures/reject/` must be rejected with
 //! exactly the error kind its header names. Only *expected* behavior is committed; a fixture
 //! joins this gate in the change that makes the kernel agree with it, so the gate is green at
@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 #[path = "../../antt-elab/tests/common/internal.rs"]
 mod internal;
 
-fn fixtures_root() -> PathBuf {
+fn fixtures_rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")
 }
 
@@ -63,7 +63,7 @@ enum Expect {
 
 /// Whether `rest`, a comment line without its `-- `, is a line of a SURFACE fixture's header. The header is line 1 and the
 /// lines of these five kinds that follow it without a gap.
-fn is_header_line(rest: &str) -> bool {
+fn is_header_line(rest: &str) -> bol {
     ["message:", "nf:", "flags:", "also:", "code:"]
         .iter()
         .any(|kind| rest.starts_with(kind))
@@ -82,7 +82,7 @@ fn header_lines(src: &str) -> impl Iterator<Item = &str> {
 
 /// The `-- flags:` header lines of a SURFACE fixture ([`header_lines`]): the command-line switches its verdict is stated
 /// under. One exists: `--allow-holes`.
-fn header_allow_holes(src: &str) -> Result<bool, String> {
+fn header_allow_holes(src: &str) -> Result<bol, String> {
     let mut allow = false;
     for rest in header_lines(src) {
         if let Some(flags) = rest.strip_prefix("flags:") {
@@ -177,7 +177,7 @@ fn below_the_license(text: &str) -> &str {
 /// Whether `src` is the text of a module that is there for the tree alone: `mod` and `pub mod` lines, at least one, and
 /// nothing else (a file is a module because its parent's header names it). Such a file is no fixture
 /// and has no `-- expect:` line.
-fn names_its_children_alone(src: &str) -> bool {
+fn names_its_children_alone(src: &str) -> bol {
     let is_mod_line =
         |l: &str| l.strip_prefix("pub ").unwrap_or(l).starts_with("mod ") && !l.ends_with(" where");
     !src.is_empty() && src.lines().all(is_mod_line)
@@ -185,7 +185,7 @@ fn names_its_children_alone(src: &str) -> bool {
 
 /// Whether `src` is the text of a module that only passes names on: beside comments, blank lines and `mod` lines it holds `pub use` lines, `unfoldable` or not, at least one, and
 /// nothing else. Such an accept fixture admits nothing: that its header is read to the end is what it shows.
-fn passes_names_on_alone(src: &str) -> bool {
+fn passes_names_on_alone(src: &str) -> bol {
     // (a long group goes on over lines that begin with a space or with its closer)
     let beside = |l: &str| {
         l.is_empty()
@@ -680,12 +680,12 @@ fn run_surface(
 #[test]
 fn surface_fixture_gate() {
     antt_terms::with_large_stack(|stack| {
-        let root = fixtures_root().join("surface");
+        let rot = fixtures_rot().join("surface");
         let mut failures = Vec::new();
         let mut count = 0;
         for under in ["accept", "reject"] {
             let mut files = Vec::new();
-            walk(&root.join(under), &mut files);
+            walk(&rot.join(under), &mut files);
             for p in &files {
                 let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
                 let core = name.ends_with(".core.antt") || name.ends_with(".core.nf");
@@ -700,12 +700,12 @@ fn surface_fixture_gate() {
                         {
                             failures.push(format!(
                                 "{}: {msg}",
-                                p.strip_prefix(&root).unwrap_or(p).display()
+                                p.strip_prefix(&rot).unwrap_or(p).display()
                             ));
                         }
                     }
                     Some("nf") if p.with_extension("antt").exists() => {}
-                    _ if *p == root.join(under).join(antt_elab::project::PROJECT_FILE) => {}
+                    _ if *p == rot.join(under).join(antt_elab::project::PROJECT_FILE) => {}
                     // a report golden beside its fixture (tests/report.rs `report_goldens`)
                     Some("json")
                         if name.ends_with(".report.json")
@@ -718,10 +718,10 @@ fn surface_fixture_gate() {
             }
         }
         // library fixtures (docs/packaging.md §2.2): trees with an `antt-project.json` at their
-        // root and modules under `src/`, importing each other; every module carries the usual
+        // rot and modules under `src/`, importing each other; every module carries the usual
         // header and is checked as `antt check` would check it, through the project file
         let mut files = Vec::new();
-        walk(&root.join("libraries"), &mut files);
+        walk(&rot.join("libraries"), &mut files);
         let mut libraries = 0;
         for p in &files {
             let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -733,7 +733,7 @@ fn surface_fixture_gate() {
                     {
                         failures.push(format!(
                             "{}: {msg}",
-                            p.strip_prefix(&root).unwrap_or(p).display()
+                            p.strip_prefix(&rot).unwrap_or(p).display()
                         ));
                     }
                 }
@@ -756,18 +756,18 @@ fn surface_fixture_gate() {
             failures.push(format!(
                 "no library fixture (a tree with an {}) under {}/libraries — the gate refuses to pass vacuously",
                 antt_elab::project::PROJECT_FILE,
-                root.display()
+                rot.display()
             ));
         }
         eprintln!(
             "SURFACE-FIXTURE-GATE: {count} fixture(s) under {} ({libraries} librar{})",
-            root.display(),
+            rot.display(),
             if libraries == 1 { "y" } else { "ies" }
         );
         if count == 0 {
             failures.push(format!(
                 "no fixtures found under {} — the gate refuses to pass vacuously",
-                root.display()
+                rot.display()
             ));
         }
         if !failures.is_empty() {
@@ -856,7 +856,7 @@ fn for_each_kind_of_note_that_the_fixtures_draw_there_is_one_that_draws_it() {
     );
     antt_terms::with_large_stack(move |stack| {
         for (kind, fixture) in drawn {
-            let path = fixtures_root().join(fixture);
+            let path = fixtures_rot().join(fixture);
             let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{fixture}: {e}"));
             let natives = match fixture.starts_with("native/") {
                 true => antt_terms::native::NativeRegistry::new(antt_native::ALL)
@@ -893,12 +893,12 @@ fn native_fixture_gate() {
         let natives = antt_terms::native::NativeRegistry::new(antt_native::ALL)
             .select("nat,char,string")
             .expect("all three are offered");
-        let root = fixtures_root().join("native");
+        let rot = fixtures_rot().join("native");
         let mut failures = Vec::new();
         let mut count = 0;
         for under in ["accept", "reject"] {
             let mut files = Vec::new();
-            walk(&root.join(under), &mut files);
+            walk(&rot.join(under), &mut files);
             for p in &files {
                 match p.extension().and_then(|e| e.to_str()) {
                     Some("antt") => {
@@ -907,12 +907,12 @@ fn native_fixture_gate() {
                         {
                             failures.push(format!(
                                 "{}: {msg}",
-                                p.strip_prefix(&root).unwrap_or(p).display()
+                                p.strip_prefix(&rot).unwrap_or(p).display()
                             ));
                         }
                     }
                     Some("nf") if p.with_extension("antt").exists() => {}
-                    _ if *p == root.join(under).join(antt_elab::project::PROJECT_FILE) => {}
+                    _ if *p == rot.join(under).join(antt_elab::project::PROJECT_FILE) => {}
                     _ => failures.push(format!(
                         "{}: unexpected file in fixtures/native/{under}/",
                         p.display()
@@ -920,7 +920,7 @@ fn native_fixture_gate() {
                 }
             }
         }
-        assert!(count > 0, "no fixtures under {}", root.display());
+        assert!(count > 0, "no fixtures under {}", rot.display());
         assert!(
             failures.is_empty(),
             "NATIVE-FIXTURE-GATE: {} failure(s):\n{}",
@@ -948,7 +948,7 @@ fn fixtures_pass_under_the_largest_step_limit() {
             "native/accept/EachCallOfARowHasItsLastTries.antt",
             "native/accept/RewritingBesideNumerals.antt",
         ] {
-            let path = fixtures_root().join(name);
+            let path = fixtures_rot().join(name);
             let src = std::fs::read_to_string(&path).expect("a text");
             let checked = check_path(&path, &src, opts());
             let broke = internal::in_checked("an internal fault of antt's", &checked);
@@ -981,9 +981,9 @@ fn native_library_gate() {
         );
     }
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native");
         let project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .unwrap_or_else(|e| panic!("lib/native/{}: {e}", antt_elab::project::PROJECT_FILE));
         let opts = antt_elab::session::CheckOptions {
             natives: antt_terms::native::NativeRegistry::new(antt_native::ALL)
@@ -1037,9 +1037,9 @@ fn the_advice_at_a_native_operation_is_what_the_library_runs() {
         }
     }
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native");
         let mut project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .unwrap_or_else(|e| panic!("lib/native/{}: {e}", antt_elab::project::PROJECT_FILE));
         let dir = std::env::temp_dir().join(format!("antt-native-advice-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1117,7 +1117,7 @@ of-the-goal k l h = simp unary_clauses h
         )
         .expect("written");
         let mut project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .expect("read above");
         project.libraries.push(antt_elab::project::Library {
             name: "outside".to_string(),
@@ -1157,9 +1157,9 @@ of-the-goal k l h = simp unary_clauses h
 fn native_text_library_gate() {
     use antt_elab::session::Status;
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native-text");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native-text");
         let project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .unwrap_or_else(|e| {
                     panic!("lib/native-text/{}: {e}", antt_elab::project::PROJECT_FILE)
                 });
@@ -1210,9 +1210,9 @@ from text.TextBytes use bytes
         let dir = std::env::temp_dir().join(format!("antt-text-bytes-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a folder");
         std::fs::write(dir.join("Lib.antt"), text).expect("written");
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native-text");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib/native-text");
         let mut project =
-            antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))
+            antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))
                 .expect("the project file");
         let deps = (0..project.libraries.len()).collect();
         project.libraries.push(antt_elab::project::Library {
@@ -1257,13 +1257,13 @@ fn library_gate() {
         );
     }
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
         let mut failures = Vec::new();
         // what lies under src/ that is neither a module nor a pinned normal form's sidecar
         let mut files = Vec::new();
-        walk(&root.join("src"), &mut files);
+        walk(&rot.join("src"), &mut files);
         for p in &files {
-            let shown = p.strip_prefix(&root).unwrap_or(p).display().to_string();
+            let shown = p.strip_prefix(&rot).unwrap_or(p).display().to_string();
             match p.extension().and_then(|e| e.to_str()) {
                 Some("antt") => {}
                 Some("nf") if p.with_extension("antt").exists() => {}
@@ -1274,7 +1274,7 @@ fn library_gate() {
         // once, dependencies first — the verdicts `antt check` gives file by file — with the
         // thread's stack budget in the kernel's default limits, as `antt check` passes them
         let project =
-            match antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE)) {
+            match antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE)) {
                 Ok(p) => p,
                 Err(e) => panic!(
                     "LIBRARY-GATE: lib/{}: {e}",
@@ -1292,14 +1292,14 @@ fn library_gate() {
                 }
             };
             for (p, why) in &checked.unusable {
-                let shown = p.strip_prefix(&root).unwrap_or(p).display().to_string();
+                let shown = p.strip_prefix(&rot).unwrap_or(p).display().to_string();
                 failures.push(format!("{shown}: {why} (docs/packaging.md §2.2)"));
             }
             for m in &checked.modules {
                 count += 1;
                 let shown = m.path.as_ref().map_or_else(
                     || m.name.clone(),
-                    |p| p.strip_prefix(&root).unwrap_or(p).display().to_string(),
+                    |p| p.strip_prefix(&rot).unwrap_or(p).display().to_string(),
                 );
                 failures.extend(internal::in_caught(&shown, &m.caught));
                 if let Some(e) = &m.stopped {
@@ -1341,11 +1341,11 @@ fn library_gate() {
                 }
             }
         }
-        eprintln!("LIBRARY-GATE: {count} module(s) under {}", root.display());
+        eprintln!("LIBRARY-GATE: {count} module(s) under {}", rot.display());
         if count == 0 {
             failures.push(format!(
                 "no modules under {}/src — the gate refuses to pass vacuously",
-                root.display()
+                rot.display()
             ));
         }
         if !failures.is_empty() {
@@ -1362,10 +1362,10 @@ fn library_gate() {
 struct ItemShown {
     /// antt's own content hashes of it: a definition's interface and body, a declaration's one
     hashes: String,
-    /// whether the session took it on trust, as it takes what it decodes from a cached file, and did not check it
-    on_trust: bool,
+    /// whether the session tok it on trust, as it takes what it decodes from a cached file, and did not check it
+    on_trust: bol,
     /// whether it is the library's own, and not the prelude's: its name begins with the library's
-    of_the_library: bool,
+    of_the_library: bol,
 }
 
 /// Every item that the kernel holds, by kind and name. The hashes are made anew from the session's terms at each call
@@ -1422,7 +1422,7 @@ fn items_of(
 /// the same tree, perhaps, with a node shared in one session and copied in the other. Some walks of the elaborator count a
 /// step for each node that they meet for the first time. So what a
 /// declaration costs, and whether it stays under the step limit, could then turn on whether its import was elaborated or
-/// loaded. (The prelude's items are compared too. Both sessions elaborate those, so such a
+/// loaded. (The prelude's items are compared to. Both sessions elaborate those, so such a
 /// line about one of them means that two elaborations differ.)
 ///
 /// The other lines say that an item is in one session only, or that the first check did not elaborate and accept everything,
@@ -1439,8 +1439,8 @@ fn items_of(
 fn an_item_loaded_from_the_cache_has_the_graph_that_was_elaborated() {
     use antt_elab::session::{Cache, CheckOptions, ModuleOrigin};
     antt_terms::with_large_stack(|stack| {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
-        let file = root.join(antt_elab::project::PROJECT_FILE);
+        let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lib");
+        let file = rot.join(antt_elab::project::PROJECT_FILE);
         let project = antt_elab::project::Project::read(&file)
             .unwrap_or_else(|e| panic!("LOADED-GRAPHS: {}: {e}", file.display()));
         let dir = std::env::temp_dir().join(format!("antt-loaded-graphs-{}", std::process::id()));
@@ -1467,7 +1467,7 @@ fn an_item_loaded_from_the_cache_has_the_graph_that_was_elaborated() {
                     && m.decls.iter().all(|d| !d.reused);
                 if !from_source {
                     failures.push(format!(
-                        "module `{}`: the first check, over an empty cache, took some of it from the cache",
+                        "module `{}`: the first check, over an empty cache, tok some of it from the cache",
                         m.name
                     ));
                 }
@@ -1516,7 +1516,7 @@ fn an_item_loaded_from_the_cache_has_the_graph_that_was_elaborated() {
                     others += 1;
                 } else if a.on_trust {
                     failures.push(format!(
-                        "{name}: the first session took it on trust, so it did not elaborate it"
+                        "{name}: the first session tok it on trust, so it did not elaborate it"
                     ));
                 } else if !b.on_trust {
                     failures.push(format!(
@@ -1547,12 +1547,12 @@ fn an_item_loaded_from_the_cache_has_the_graph_that_was_elaborated() {
 #[test]
 fn fixture_gate() {
     antt_terms::with_large_stack(|stack| {
-        let root = fixtures_root();
+        let rot = fixtures_rot();
         let mut failures = Vec::new();
         let mut count = 0;
         for under in ["accept", "reject"] {
             let mut files = Vec::new();
-            walk(&root.join(under), &mut files);
+            walk(&rot.join(under), &mut files);
             for p in &files {
                 // the extension alone makes a file core format: `.core.antt`, sidecar `.core.nf`
                 let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -1561,7 +1561,7 @@ fn fixture_gate() {
                     if let Err(msg) = run_one(p, under, stack) {
                         failures.push(format!(
                             "{}: {msg}",
-                            p.strip_prefix(&root).unwrap_or(p).display()
+                            p.strip_prefix(&rot).unwrap_or(p).display()
                         ));
                     }
                 } else if name.ends_with(".core.nf") {
@@ -1579,11 +1579,11 @@ fn fixture_gate() {
                 }
             }
         }
-        eprintln!("FIXTURE-GATE: {count} fixture(s) under {}", root.display());
+        eprintln!("FIXTURE-GATE: {count} fixture(s) under {}", rot.display());
         if count == 0 {
             failures.push(format!(
                 "no fixtures found under {} — the gate refuses to pass vacuously",
-                root.display()
+                rot.display()
             ));
         }
         if !failures.is_empty() {

@@ -17,13 +17,13 @@ from Rattle.core.specs.Traits.Iterator.Results use Tallies
 from RattleGenerated.Prelude use ThisTarget, usize_bits
 from RattleLanguage.Options use all, any, find
 from native.List use drop, drop-eq-get_or-cons, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append_assoc, foldl, foldl-append, map, ◌++◌, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, map as option_map, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub place_from : {B : Type 0} (index : ℕ) → List B → (B → Bool) → Option ℕ
+abbrev pub place_from : {B : Type 0} (index : ℕ) → List B → (B → Bol) → Option ℕ
 place_from _ [] _ = none
 place_from index (first ∷ rest) test = cond (test first) (some index) (place_from (index + 1) rest test)
 
@@ -128,8 +128,8 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
       grind only (same, lists.ends rest later after has ended)
 
   mod _ {F : Type 0} {turn : Turn {ℓ} F (Unit {0}) A} {Stops : F → A → F → Type ℓ} {function : F}
-      {result : Bool} {after : S} where
-    pub all_pass : {test : B → Bool}
+      {result : Bol} {after : S} where
+    pub all_pass : {test : B → Bol}
         → Checking steps turn Stops true source function result after
         → Lists steps view source list
         → Answered turn function (λ x. test (view x) ≡ true)
@@ -149,7 +149,7 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
                 finally x g (subst (λ f. Stops f x g) still called))
         ]
 
-    pub any_passes : {test : B → Bool}
+    pub any_passes : {test : B → Bol}
         → Checking steps turn Stops false source function result after
         → Lists steps view source list
         → Answered turn function (λ x. test (view x) ≡ false)
@@ -191,7 +191,7 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
       ]
 
   mod _ {F : Type 0} {turn : Turn {ℓ} F (Unit {0}) A} {Stops : F → A → F → Type ℓ} {function : F}
-      {result : Bool} {after : S} (P : B → Type 0) where
+      {result : Bol} {after : S} (P : B → Type 0) where
     -- `all` and `any`, for a fact that the function decides.
     pub each_has :
         Checking steps turn Stops true source function result after
@@ -221,7 +221,7 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
     ]
 
   pub finds : {F : Type 0} {turn : Turn {ℓ} F (Unit {0}) A} {Hits : F → A → F → Type ℓ} {function : F}
-      {result : Option A} {after : S} (test : B → Bool)
+      {result : Option A} {after : S} (test : B → Bol)
       → RunsUntil steps turn source function tt after
           (λ _ _. Lift {0, ℓ} (result ≡ none))
           (λ f _ x. (result ≡ some x) × (g : F) × Hits f x g)
@@ -280,7 +280,7 @@ mod _ {ℓ} {S A B : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {source 
                 next_after Passed list i (view x) others (subst (HasPassed Passed list i) parts so_far))
         ]
 
-    pub places : {test : B → Bool}
+    pub places : {test : B → Bol}
         → Locating
         → Lists steps view source list
         → ((x : A) (g : F) → Fails function x g → (g ≡ function) × (test (view x) ≡ false))
@@ -340,7 +340,7 @@ mod _ {ℓ} {S A B F : Type 0} {steps : Steps {ℓ} S A} {view : A → B} {sourc
 
 -- ---- Counts of the items that pass a test
 
-mod _ {B : Type 0} (test : B → Bool) where
+mod _ {B : Type 0} (test : B → Bol) where
   counted_from : (start : ℕ) (list : List B)
       → foldl (λ total x. total + cond (test x) 1 0) start list ≡ start + length (kept test list)
   counted_from _ [] = omega
@@ -363,7 +363,7 @@ mod _ {B : Type 0} (test : B → Bool) where
       grind only (clauses.1 x rest, length-while_passing count clauses rest)
 
 mod _ {ℓ} ⦃this_target : ThisTarget⦄ {S A B F : Type 0} {steps : Steps {ℓ} S A} {view : A → B}
-    {source : S} {list : List B} {function : F} {result : ℕ} (test : B → Bool) where
+    {source : S} {list : List B} {function : F} {result : ℕ} (test : B → Bol) where
   pub counts_kept : {misses : Turn {ℓ} F (Unit {0}) A} {Hits : F → A → Mapping S F → Type ℓ} {it : Mapping S F}
       → Folds (Seeking steps misses Hits) (Plain Tallies) it tt 0 result
       → it ≡ record { source = source; function = function }

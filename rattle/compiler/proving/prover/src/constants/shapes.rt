@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The law about a hidden type's first value. The logic finds its proof, and leaves only its invariants.
+//! The law about a hidden type's first value. The logic finds its prof, and leaves only its invariants.
 
 use super::cells::remove_rejections;
 use super::scalars::named_in_specs;
@@ -128,7 +128,7 @@ fn state_law<'a>(
     Ok(())
 }
 
-/// Gives the proof of its goal. Each half is checked at a location of its own, so that `explain` can tell them apart.
+/// Gives the prof of its goal. Each half is checked at a location of its own, so that `explain` can tell them apart.
 #[never_panics]
 pub fn prove(
     krate: &str,
@@ -142,7 +142,7 @@ pub fn prove(
         &invariants,
         Library::Goals.cite(krate, &invariants),
         Term::OrElse(
-            Box::new(Library::Proofs.cite(krate, &invariants)),
+            Box::new(Library::Profs.cite(krate, &invariants)),
             Box::new(binders.lambdas(of_shapes("nothing_owed"))),
         ),
         location.map(invariants_part),
@@ -165,7 +165,7 @@ pub fn prove(
 /// `count` is the number of the type's arguments.
 #[never_panics]
 fn from_halves(krate: &str, it: &Shaped<'_>, count: usize) -> Term {
-    let mut proof = of_shapes("starts_inside")
+    let mut prof = of_shapes("starts_inside")
         .apply(variable("runtime"))
         .apply(variable("markers"))
         .apply(variable("callees"))
@@ -177,16 +177,16 @@ fn from_halves(krate: &str, it: &Shaped<'_>, count: usize) -> Term {
         (Library::Theorems, "invariants"),
     ] {
         let half = library.cite(krate, &it.part(part));
-        proof = proof.apply(at_binders(half.apply(of_shapes("the_declarations")), count));
+        prof = prof.apply(at_binders(half.apply(of_shapes("the_declarations")), count));
     }
 
     for _ in 0..count {
-        proof = Term::lambda("_", proof);
+        prof = Term::lambda("_", prof);
     }
     for name in ["hold", "callees", "markers", "runtime"] {
-        proof = Term::lambda(name, proof);
+        prof = Term::lambda(name, prof);
     }
-    proof
+    prof
 }
 
 #[never_panics]
@@ -203,7 +203,7 @@ fn at_binders(mut function: Term, count: usize) -> Term {
     function
 }
 
-/// The logic's `ProvedLaw`, but for its proof.
+/// The logic's `ProvedLaw`, but for its prof.
 #[never_panics]
 pub fn law_fields(krate: &str, it: &Shaped<'_>) -> Named {
     Named::new()
@@ -231,7 +231,7 @@ pub fn explain(errors: &mut Vec<Error>, plan: &Plan<'_>, mir: &Unit, headers: &H
         if remove_rejections(errors, invariants_part(location)) {
             let goal = it.part("invariants");
             let text = format!(
-                "this type's first value has to meet its invariants; add `{goal} : goals.{goal}` to proofs/"
+                "this type's first value has to meet its invariants; add `{goal} : goals.{goal}` to profs/"
             );
             errors.push(Error::NoRule(location, text));
         }

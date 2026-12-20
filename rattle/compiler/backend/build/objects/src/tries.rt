@@ -12,7 +12,7 @@ use crate::{Afterward, Compiled, Scope, linking};
 use backend::{GivenUp, Retry};
 use base::ItemId;
 use codegen::BuildError;
-use pool::Pool;
+use pol::Pol;
 use specializer::{Library, Policy, Queue};
 
 /// What all the tries have in common.
@@ -27,21 +27,21 @@ pub struct Goal {
 struct Failure {
     error: BuildError,
     /// Whether it had come to a copy that is exposed.
-    has_declared: bool,
+    has_declared: bol,
 }
 
 pub fn compile<'a>(
     goal: Goal,
     library: &'a Library<'a, 'a>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     mut policy: Policy,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError>
-    requires { AllAre (IsOwn library.now) roots.now }
+    requires { AllAre (IsOwn library.now) rots.now }
 {
     let mut retries = Vec::new();
-    loop {
-        match attempt_in_order(goal, library, roots, policy, pool) {
+    lop {
+        match attempt_in_order(goal, library, rots, policy, pol) {
             Ok(mut compiled) => {
                 compiled.retries = retries;
                 return Ok(compiled);
@@ -61,8 +61,8 @@ pub fn compile<'a>(
     }
 }
 
-/// A try that failed before it came to an exposed copy would fail without them too.
-fn give_up(policy: &mut Policy, has_declared: bool) -> Option<GivenUp> {
+/// A try that failed before it came to an exposed copy would fail without them to.
+fn give_up(policy: &mut Policy, has_declared: bol) -> Option<GivenUp> {
     if policy.buys_exposed && has_declared {
         policy.buys_exposed = false;
         return Some(GivenUp::ExposedCopies);
@@ -79,47 +79,47 @@ fn give_up(policy: &mut Policy, has_declared: bool) -> Option<GivenUp> {
 fn attempt_in_order<'a>(
     goal: Goal,
     library: &'a Library<'a, 'a>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     policy: Policy,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, Failure>
-    requires { AllAre (IsOwn library.now) roots.now }
+    requires { AllAre (IsOwn library.now) rots.now }
 {
     let is_staged = policy.fuel > 0;
-    let outcome = attempt(goal, library, roots, policy, is_staged, pool);
-    if outcome.is_ok() || (pool.threads() == 1 && !is_staged) {
+    let outcome = attempt(goal, library, rots, policy, is_staged, pol);
+    if outcome.is_ok() || (pol.threads() == 1 && !is_staged) {
         return outcome;
     }
-    attempt(goal, library, roots, policy, false, &pool.alone())
+    attempt(goal, library, rots, policy, false, &pol.alone())
 }
 
 fn attempt<'a>(
     goal: Goal,
     library: &'a Library<'a, 'a>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     policy: Policy,
-    is_staged: bool,
-    pool: &Pool,
+    is_staged: bol,
+    pol: &Pol,
 ) -> Result<Compiled, Failure>
-    requires { AllAre (IsOwn library.now) roots.now }
+    requires { AllAre (IsOwn library.now) rots.now }
 {
-    let ordered = Own::for_threads(Own::all(library, roots), pool.threads());
+    let ordered = Own::for_threads(Own::all(library, rots), pol.threads());
     let build = Build {
         crate_id: goal.crate_id,
         library,
         scope: goal.scope,
         policy,
         is_staged,
-        claims: Claims::new(library, roots, pool.threads()),
-        queue: Queue::new(ordered, pool.threads()),
+        claims: Claims::new(library, rots, pol.threads()),
+        queue: Queue::new(ordered, pol.threads()),
     };
-    let outcome = finish(&build, roots, goal.afterward, pool);
+    let outcome = finish(&build, rots, goal.afterward, pol);
     let has_declared = build.claims.has_declared();
 
     if let Afterward::Exits = goal.afterward
         && outcome.is_ok()
     {
-        parallel::leave(pool, vec![build]);
+        parallel::leave(pol, vec![build]);
     }
     outcome.map_err(|error| Failure {
         error,
@@ -129,20 +129,20 @@ fn attempt<'a>(
 
 fn finish(
     build: &Build<'_>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Compiled, BuildError> {
     let Output {
         mut emitted,
         fallbacks,
         ..
-    } = build.run(pool)?;
-    build.complete(roots, &mut emitted, pool)?;
-    let object = linking::object(build.library, roots, &mut emitted, afterward, pool);
+    } = build.run(pol)?;
+    build.complete(rots, &mut emitted, pol)?;
+    let object = linking::object(build.library, rots, &mut emitted, afterward, pol);
 
     if let Afterward::Exits = afterward {
-        parallel::leave(pool, emitted);
+        parallel::leave(pol, emitted);
     }
     Ok(Compiled {
         object,

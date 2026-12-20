@@ -10,7 +10,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleAssertions.Quantifiers use given as given_that
 from RattleContracts.Crate {𝓁} use Implements
-from RattleContracts.Proofs.Parts {𝓁} use
+from RattleContracts.Profs.Parts {𝓁} use
     GivenPart, aborts_at_start, all_depths, deeper, given_fuller, given_terms, parameter_trails,
     parts_asked, with_given
 from RattleContracts.Steps {𝓁, 𝓁} use HasSignature, from_typed
@@ -18,7 +18,7 @@ from RattleDenotation.Context use Context, type_layout
 from RattleDenotation.Denotation use can_start, denotation, goes_on
 from RattleLanguage.Layout use layout_of, layout_within
 from RattleLanguage.Options use all, bind, is_some, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Function, Ty, TypeDefinition, local_types
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, add_terms, array_of, concrete_type, from_args, instance_of,
@@ -34,9 +34,9 @@ from RattleSep.Statements.Known use
 from RattleSep.Statements.Rules {𝓁} use can_start_then, frame_of
 from RattleSpecs.Contract {𝓁} use Typed, the_logic
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -56,10 +56,10 @@ after_first : {A B : Type 0} {first : Option A} {it : A} (next : A → Option B)
     → IsSome (next it)
 after_first next e h = sym (λ i. is_some (bind (e i) next)) ∙ h
 
-both_true : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both_true : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both_true a b h = (grind only h, grind only h)
 
-each_passes : {A : Type 0} (test : A → Bool) (list : List A) (index : ℕ) (it : A)
+each_passes : {A : Type 0} (test : A → Bol) (list : List A) (index : ℕ) (it : A)
     → all test list ≡ true
     → get_elem? list index ≡ some it
     → test it ≡ true
@@ -135,7 +135,7 @@ mod _ ⦃D : Declarations⦄ where
         let terms = definition.generics.terms in
         let each = given_terms K given terms (parameter_trails 0 (length arguments)) in
         let start = map some arguments in
-        ◌≡◌ {A = Bool × List (Option (Concrete × ℕ)) × Option (List (List Concrete))}
+        ◌≡◌ {A = Bol × List (Option (Concrete × ℕ)) × Option (List (List Concrete))}
           (eqb (length arguments) definition.generics.parameter_count,
             parts_asked K true terms each start,
             fields_at definition (with_given K terms each start))
@@ -223,11 +223,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {environment : Environment} (f : Fun
       → Typed s.parameters arguments
       → (CanStart f environment → MeetsAt z arguments)
       → MeetsAt z arguments
-  if_call_starts z arguments typed proof =
+  if_call_starts z arguments typed prof =
       let frame = frame_of S.valid_target nothing_known f environment s.result in
       (elim (goes_on its_context f arguments s.result)
           as (λ b. goes_on its_context f arguments s.result ≡ b → MeetsAt z arguments) [
-            | true ↦ λ goes. proof (
+            | true ↦ λ goes. prof (
                 can_start_then frame f arguments s.parameters (λ i. (signature i).0)
                   (λ i. (signature i).1) (from_typed s.parameters arguments typed) goes)
             | false ↦ aborts_at_start f generic_args s found z arguments
@@ -236,5 +236,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {environment : Environment} (f : Fun
 
   pub if_can_start :
       (CanStart f environment → Implements f generic_args s) → Implements f generic_args s
-  if_can_start proof z arguments typed =
-      if_call_starts z arguments typed λ starts. proof starts z arguments typed
+  if_can_start prof z arguments typed =
+      if_call_starts z arguments typed λ starts. prof starts z arguments typed

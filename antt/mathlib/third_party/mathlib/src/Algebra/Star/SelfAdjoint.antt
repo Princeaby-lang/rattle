@@ -146,7 +146,7 @@ pub mod Subtype where
   pub from mathlib.Core.Ext.Subtype use ext_iff
   pub from mathlib.Core.Prelude.Subtype use val
   pub from mathlib.Data.Subtype.Subtype use coe-Injective, prop
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Algebra.Notation.Defs use star
   pub from mathlib.Algebra.Star.Basic use star-star
@@ -189,13 +189,13 @@ pub mod IsStarNormal where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {x : R} → Mere (IsStarNormal x)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
-    pub mk : {x : R} (star_comm_self : Commute (Root.star x) x) → IsStarNormal x
+    pub mk : {x : R} (star_comm_self : Commute (Rot.star x) x) → IsStarNormal x
     mk star_comm_self = record { star_comm_self' = star_comm_self }
 
   pub iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mulR : Mul R⦄ ⦃starR : Star R⦄ (x : R)
-      → IsStarNormal x ↔ Commute (Root.star x) x
+      → IsStarNormal x ↔ Commute (Rot.star x) x
   iff x = (λ a. let x' = a in x'.star_comm_self', mk)
 
 pub from IsStarNormal use encodes as IsStarNormal-encodes, mere as IsStarNormal-mere
@@ -379,9 +379,9 @@ pub mod IsSelfAdjoint where
 pub mod IsUnit where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃mR : Monoid R⦄ ⦃smR : StarMul R⦄ where
     pub IsSelfAdjoint-conjugate_iff :
-        {a u : R} (hu : IsUnit u) → IsSelfAdjoint (u * a * Root.star u) ↔ IsSelfAdjoint a
+        {a u : R} (hu : IsUnit u) → IsSelfAdjoint (u * a * Rot.star u) ↔ IsSelfAdjoint a
     IsSelfAdjoint-conjugate_iff {a} {u} hu =
-        let e : Root.star (u * a * Root.star u) ≡ u * Root.star a * Root.star u =
+        let e : Rot.star (u * a * Rot.star u) ≡ u * Rot.star a * Rot.star u =
           rw (star-mul, star-mul {R = R}, star-star {R = R}, mul_assoc {G = R}) refl in
         Iff.trans IsSelfAdjoint.iff (
           rw e (
@@ -389,7 +389,7 @@ pub mod IsUnit where
               (Iff.trans (mul_right_inj hu) (Iff.symm IsSelfAdjoint.iff))))
 
     pub IsSelfAdjoint-conjugate_iff' :
-        {a u : R} (hu : IsUnit u) → IsSelfAdjoint (Root.star u * a * u) ↔ IsSelfAdjoint a
+        {a u : R} (hu : IsUnit u) → IsSelfAdjoint (Rot.star u * a * u) ↔ IsSelfAdjoint a
     IsSelfAdjoint-conjugate_iff' {a} {u} hu =
         rw (star-star u) at (IsSelfAdjoint-conjugate_iff {a = a} (star hu))
 
@@ -875,7 +875,7 @@ pub mod IsStarNormal where
     one = search (Commute.refl, star-one)
 
     instance pub star :
-        ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R} ⦃snx : IsStarNormal x⦄ → IsStarNormal (Root.star x)
+        ⦃mulR : Mul R⦄ ⦃smR : StarMul R⦄ {x : R} ⦃snx : IsStarNormal x⦄ → IsStarNormal (Rot.star x)
     unfolding Commuteᵖ SemiconjByᵖ ◌≡ᵖ◌
     star {x} = mk (in_eq (rw (star-star x, star_comm_self' x) refl))
 
@@ -892,7 +892,7 @@ pub mod IsStarNormal where
     pub val_inv : ⦃mR : Monoid R⦄ ⦃smR : StarMul R⦄ {x : R ˣ} ⦃snx : IsStarNormal x.val⦄
         → IsStarNormal (x ⁻¹).val
     val_inv {x} ⦃snx⦄ = mk (
-        simp (Commute.Units-inv_right_iffᵖ, Commute.Units-inv_left_iffᵖ {u = Root.star x})
+        simp (Commute.Units-inv_right_iffᵖ, Commute.Units-inv_left_iffᵖ {u = Rot.star x})
           snx.star_comm_self')
 
     pub pow : ⦃mR : Monoid R⦄ ⦃smR : StarMul R⦄ {x : R} ⦃snx : IsStarNormal x⦄ (n : ℕ)
@@ -921,7 +921,7 @@ pub mod IsStarNormal where
       → IsStarNormal (r • a)
   smul r a = mk (
       subst (λ z. Commute z (r • a)) (sym (star-smul r a))
-        (Commute.smul_right (Commute.smul_left star_comm_self (Root.star r)) r))
+        (Commute.smul_right (Commute.smul_left star_comm_self (Rot.star r)) r))
 
 pub from IsStarNormal use
     one as IsStarNormal-one, star as IsStarNormal-star, map as IsStarNormal-map
@@ -950,7 +950,7 @@ pub mod Commute where
         → IsStarNormal (a + b)
     IsStarNormal-add {a} {b} hab ⦃ha⦄ ⦃hb⦄ =
         (IsStarNormal.iff _).1
-          let this : Commute (star a) b = rw (← Root.star-star b) (star-star hab) in
+          let this : Commute (star a) b = rw (← Rot.star-star b) (star-star hab) in
             simp (star-add {R = R} _, iff_eq, mul-add {R = R}, add-mul {R = R})
               (rw (eq ((IsStarNormal.iff a).0 ha), eq ((IsStarNormal.iff b).0 hb),
                 add-add-add_comm (a * star a) (star b * a) (star a * b) (b * star b), eq hab,

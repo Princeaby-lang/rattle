@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A block that is a loop, as the rows of the theory.
+-- A block that is a lop, as the rows of the theory.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.ids.types use Label
 from Rattle.machine.types use Width
@@ -16,23 +16,23 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, inputs, of_test, output
 from Rattle.vector.types use turn-Turn as Turn
 from Rattle.vector_theory.specs.Stepping use From
 from Rattle.vector_theory.specs.Turns use
-    Loop, Orderly, Row, Unwritten, carries, gives, inst_of, loads, skips, stores, turn
+    Lop, Orderly, Row, Unwritten, carries, gives, inst_of, loads, skips, stores, turn
 from RattleLemmas.Widths use Width as W
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
-abbrev pub is_w32 : Width → Bool
+abbrev pub is_w32 : Width → Bol
 is_w32 Width.W8 = false
 is_w32 Width.W16 = false
 is_w32 Width.W32 = true
 is_w32 Width.W64 = false
 
-abbrev pub each_taken : BinOp → Width → Bool
+abbrev pub each_taken : BinOp → Width → Bol
 each_taken BinOp.Add w = false
 each_taken BinOp.Sub w = false
 each_taken BinOp.Mul w = false
@@ -49,7 +49,7 @@ each_taken BinOp.Extract w = false
 each_taken BinOp.MulHighSigned w = false
 
 -- what takes_line says
-abbrev pub line_taken : LaneOp → Width → Bool
+abbrev pub line_taken : LaneOp → Width → Bol
 line_taken (LaneOp.Each o) w = each_taken o w
 line_taken (LaneOp.Test c) w = false
 line_taken (LaneOp.Float o) w = is_w32 w
@@ -57,10 +57,10 @@ line_taken (LaneOp.FloatTest c) w = false
 line_taken (LaneOp.Vector o) w = false
 line_taken (LaneOp.Pick low high) w = false
 line_taken (LaneOp.ShiftAnd left n) w = false
-line_taken (LaneOp.Choose c) w = false
-line_taken (LaneOp.Lookup high) w = false
+line_taken (LaneOp.Chose c) w = false
+line_taken (LaneOp.Lokup high) w = false
 line_taken (LaneOp.Slide n) w = false
-line_taken (LaneOp.FloatChoose g) w = false
+line_taken (LaneOp.FloatChose g) w = false
 line_taken (LaneOp.Lowest o) w = false
 
 -- what written says
@@ -93,13 +93,13 @@ written_by (Inst.FloatToFloat f d a) = Option.some d
 written_by (Inst.Call g args results) = Option.none
 written_by (Inst.Havoc d) = Option.none
 
-abbrev pub sets : Option Reg → ℕ → Bool
+abbrev pub sets : Option Reg → ℕ → Bol
 sets Option.none r = false
 sets (Option.some d) r = eqb d.id r
 
 -- The row that an instruction is, where later says which registers the rows after it write. An
 -- instruction that no turn has is skipped.
-abbrev pub as_row : (ℕ → Bool) → Inst → Row
+abbrev pub as_row : (ℕ → Bol) → Inst → Row
 as_row later Inst.Nop = skips
 as_row later (Inst.Move d (Operand.Reg p)) =
     cond (later p.id) (carries d p) (gives d (Inst.Move d (Operand.Reg p)))
@@ -142,7 +142,7 @@ abbrev pub list_from : (ℕ → Row) → ℕ → ℕ → List Row
 list_from g i zero = []
 list_from g i (suc n) = g i ∷ list_from g (suc i) n
 
-abbrev pub any_from : (ℕ → Bool) → ℕ → ℕ → Bool
+abbrev pub any_from : (ℕ → Bol) → ℕ → ℕ → Bol
 any_from p i zero = false
 any_from p i (suc n) = p i || any_from p (suc i) n
 
@@ -165,11 +165,11 @@ mod _ (f : Func) (t : Turn) where
   row_at i = get_or f.insts (t.insts.first + i) Inst.Nop
 
   -- the row writes the register
-  abbrev pub writes_at : ℕ → ℕ → Bool
+  abbrev pub writes_at : ℕ → ℕ → Bol
   writes_at r i = sets (written_by (row_at i)) r
 
   -- a row after the i-th writes the register
-  abbrev pub writes_after : ℕ → ℕ → Bool
+  abbrev pub writes_after : ℕ → ℕ → Bol
   writes_after i r = any_from (writes_at r) (suc i) (len_of - suc i)
 
   abbrev pub row_of : ℕ → Row
@@ -178,8 +178,8 @@ mod _ (f : Func) (t : Turn) where
   abbrev pub rows_of : List Row
   rows_of = list_from row_of 0 len_of
 
-  abbrev pub loop_of : Loop
-  loop_of = record {
+  abbrev pub lop_of : Lop
+  lop_of = record {
     head = t.head.id;
     exit = t.exit.id;
     rows = rows_of;
@@ -207,7 +207,7 @@ mod _ (f : Func) (t : Turn) where
 
   -- at the end of each turn the two operands hold the same
   abbrev pub Alike : Operand → Operand → Type 0
-  Alike a b = From loop_of len_of λ area F j. operand (F (suc j)) a ≡ operand (F (suc j)) b
+  Alike a b = From lop_of len_of λ area F j. operand (F (suc j)) a ≡ operand (F (suc j)) b
 
   -- the row is one that a turn has, and no later row writes what it writes
   abbrev pub Alone : ℕ → Option Reg → Type 0
@@ -231,13 +231,13 @@ mod _ (f : Func) (t : Turn) where
     pub leaves : t.exit.id ≢ t.head.id
     pub insts : t.insts ≡ (block_row f t.head.id).insts
     pub places : (v : ℕ) → v < len_of → InPlace v
-    pub here : get_elem? (graph f).blocks t.head.id ≡ some (turn loop_of)
+    pub here : get_elem? (graph f).blocks t.head.id ≡ some (turn lop_of)
     pub orderly : Orderly [] rows_of
     pub again :
-        (ρ : Regs) → test ρ loop_of.again ≡ test ρ (Test.Int t.cond t.w (Operand.Reg t.count) t.end)
+        (ρ : Regs) → test ρ lop_of.again ≡ test ρ (Test.Int t.cond t.w (Operand.Reg t.count) t.end)
     pub asks :
-        (of_test loop_of.again [] ≡ Operand.Reg t.count ∷ t.end ∷ [])
-        ⊎ (of_test loop_of.again [] ≡ t.end ∷ Operand.Reg t.count ∷ [])
+        (of_test lop_of.again [] ≡ Operand.Reg t.count ∷ t.end ∷ [])
+        ⊎ (of_test lop_of.again [] ≡ t.end ∷ Operand.Reg t.count ∷ [])
 
 abbrev pub Finds : Func → Label → Option Turn → Type 0
 Finds f head Option.none = Unit {0}

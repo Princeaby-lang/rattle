@@ -12,7 +12,7 @@ from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
     naming_pointer, nth_pointer, rewriting_latest, starred_result
 from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use values
 from Rattle.core.specs.Lemmas.Unsafe.Memory.Moving {𝓁} use
-    arrive, bytes_join, bytes_unjoin, in_transit, joined, one_more, one_more_in_transit, rooms_run,
+    arrive, bytes_join, bytes_unjoin, in_transit, joined, one_more, one_more_in_transit, roms_run,
     run, run_fits
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use slice_parts, slices_used
 from Rattle.core.specs.Lemmas.Written use fact_of
@@ -36,7 +36,7 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use Model, left_of, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Place {𝓁} use out_of, points
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
@@ -52,13 +52,13 @@ from RattleSep.Statements.Scalars use as_raw, usize_result
 from RattleSep.Statements.Steps {𝓁} use assigning, computing, returning, rewriting, sizing, typing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws, reading
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assuming, comm, first, forget, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
@@ -110,7 +110,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → τ.lifetime ⊑ κ
       → mean (shared_values_at T κ p models) ∗ alive τ
         ⇛ exists λ values. reading (λ q. lent T q p models values) τ ∗ copies T models values
-  read_each T laws [] p τ _ = entailed (second _ ⨾ choosing _ tt (reading_nothing τ ⨾ alone))
+  read_each T laws [] p τ _ = entailed (second _ ⨾ chosing _ tt (reading_nothing τ ⨾ alone))
   read_each {κ} T laws (m ∷ rest) p τ lasts = by do
     begin [ "shared", "alive" ]
     have [ "shared" ] [ "first", "rest" ] itself
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "first" ] [ "first", "copy" ] itself
     have [ "rest" ] [ "rest", "copies" ] itself
     have [ "first", "rest" ] [ "all" ] (reading_both _ _ τ)
-    finish [ "all", "copy", "copies" ] (choosing _ (v, values) itself)
+    finish [ "all", "copy", "copies" ] (chosing _ (v, values) itself)
 
   -- The copies go wherever the bytes are copied to.
   lend_bytes : (T : Name) (q : Share) (p : Pointer) (models : List Model) (values : Values models)
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   unfolding points bytes_at
   lend_bytes T q p [] _ =
       let none_long : 0 ≡ 0 * size_of T = omega in
-      choosing _ (λ _. uninit) (
+      chosing _ (λ _. uninit) (
         mono
           (alone ⨾ mono (along (λ n. bytes_at q p n λ _. uninit) none_long) (assuming _ _ _ forget))
           (for_all λ _. assuming _ _ _ forget))
@@ -157,10 +157,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             along (λ n. bytes_at q p n (joined size a b)) (one_more count size)
             ⨾ bytes_unjoin p size (count * size) a b)
           ⨾ rotate _ _ _
-          ⨾ mono (choosing _ a (give is)) (applied _)))
+          ⨾ mono (chosing _ a (give is)) (applied _)))
     have [ "bytes", "back" ] [ "bytes" ] itself
     exact [ "bytes", "copy", "others" ]
-        (choosing _ (joined size a b) (mono itself (one_more_in_transit T p m rest v a b is)))
+        (chosing _ (joined size a b) (mono itself (one_more_in_transit T p m rest v a b is)))
 
   pub slice-copying-copy_to_raw-by_hand : goals.slice-copying-copy_to_raw
   slice-copying-copy_to_raw-by_hand G B g uses met _ =
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           new ← obtain "source" itself
           have [ "source" ] [ "source", "owned" ] itself
           have [ "source" ] [ "source", "back" ] itself
-          old ← obtain "target" (rooms_run T target count)
+          old ← obtain "target" (roms_run T target count)
           apart ← learn [ "target", "source" ]
               (runs_are_apart BulkOp.copy_nonoverlapping q target source (count * size_of T) old.0 new tt)
           assigning refl

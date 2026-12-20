@@ -5,18 +5,18 @@
 
 use crate::clauses::{all_clauses, has_attribute, named_clause, plain_clauses};
 use crate::functions::specs::spec_of;
-use crate::names::{Library, Named, logic, name_of, quote_bool, quote_id};
+use crate::names::{Library, Named, logic, name_of, quote_bol, quote_id};
 use crate::stating::{Stated, Written};
 use crate::{Error, Summary};
 use antt::{Level, Term};
 use types::{FunctionRef, Head, IntTy, Item, ItemKind, Scalar};
 
-/// The least lock limit that `main`'s proof assumes. `main` starts with no lock held, so any number will do.
+/// The least lock limit that `main`'s prof assumes. `main` starts with no lock held, so any number will do.
 pub fn lock_limit(krate: &str) -> Term {
     Term::global(&Library::Contracts.path(krate), "main-lock_limit")
 }
 
-pub fn is_main(item: &Item) -> bool {
+pub fn is_main(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Function(_)) && name_of(item.path()).as_str() == "main"
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn check_clauses(
     if summary.is_unconfined && (summary.has_ensures || summary.has_io) {
         return Err(Error::PromiseOfUnconfinedMain);
     }
-    // The crate's default goes by its root's own text, which doesn't show a `main` that a macro writes.
+    // The crate's default goes by its rot's own text, which doesn't show a `main` that a macro writes.
     if summary.is_unconfined
         && !has_attribute(written.syntax, "unconfined")
         && !all_clauses(written.syntax).is_empty()
@@ -70,7 +70,7 @@ pub(crate) fn check_clauses(
 }
 
 /// Defines `main-guarantee`, which the verdict states, and `main-claim`, `main-lock_limit` and
-/// `main-contract`, which its proof goes through.
+/// `main-contract`, which its prof goes through.
 pub(crate) fn define_claim(written: &Written<'_>, summary: &Summary, stated: &mut Stated) {
     let own = |part: &str| Library::Contracts.cite(written.item.path(), part);
     let promised = |started: Term| {
@@ -87,7 +87,7 @@ pub(crate) fn define_claim(written: &Written<'_>, summary: &Summary, stated: &mu
     let both = |name: &str| logic(name).apply(own("always")).apply(own("at_exit"));
     let small = |name: &str| logic(name).at_levels(vec![Level::number(0)]);
     // Each clause stays at its own level, which antt finds.
-    let level_if = |is_written: bool| {
+    let level_if = |is_written: bol| {
         if is_written {
             Level::blank()
         } else {
@@ -123,7 +123,7 @@ pub(crate) fn define_claim(written: &Written<'_>, summary: &Summary, stated: &mu
                 quote::none()
             },
         )
-        .with("detaches", quote_bool(!summary.may_be_total))
+        .with("detaches", quote_bol(!summary.may_be_total))
         .with("limit", optional_limit(written));
     written.define(
         stated,
@@ -137,7 +137,7 @@ pub(crate) fn define_claim(written: &Written<'_>, summary: &Summary, stated: &mu
     );
 
     let wanted = Named::new()
-        .with("is_total", quote_bool(summary.may_be_total))
+        .with("is_total", quote_bol(summary.may_be_total))
         .with("may_panic", may_panic(written, summary))
         .with("limit", optional_limit(written));
     let claim = Named::new()
@@ -194,7 +194,7 @@ fn may_panic(written: &Written<'_>, summary: &Summary) -> Term {
     if spec_of(written.syntax).is_some() {
         Library::Contracts.cite(written.item.path(), "may_panic")
     } else {
-        quote_bool(!summary.never_panics)
+        quote_bol(!summary.never_panics)
     }
 }
 

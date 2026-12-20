@@ -85,7 +85,7 @@ the level, size and busy bit of tables. -/
 def unobserved (x : Slot) : Sem Slot := do
   let own := [(Save.es, [0]), (Save.ss, [0, 5, 6]), (Save.ds, [0]), (Save.fs, [0]),
     (Save.gs, [0]), (Save.ldtr, [5, 6, 10]), (Save.tr, [1, 5, 6, 10])]
-  let bits := (own.map fun y => (attrib y.1, bitsAt ([8, 9, 11] ++ y.2))).lookup x.offset
+  let bits := (own.map fun y => (attrib y.1, bitsAt ([8, 9, 11] ++ y.2))).lokup x.offset
   pure { x with value := ← (bits.map (usual x.value)).getD (pure x.value) }
 
 def savedTable (s : SystemSegment) : Sem SystemSegment :=
@@ -116,7 +116,7 @@ def readSegment (v : Vmcb) (c : CpuModel) (field : Nat) : Segment :=
   Virt.segment (v.word field) (v.readBase c field) (v.word (limit field)) (v.readRights field)
     (v.descriptor field).present
 
-def namesSystem (v : Vmcb) (field : Nat) : Bool :=
+def namesSystem (v : Vmcb) (field : Nat) : Bol :=
   (v.descriptor field).present && (v.descriptor field).isSystem
 
 /-- A segment with a system type allows reads and writes. -/

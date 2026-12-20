@@ -40,7 +40,7 @@ pub(super) struct Node<'a, 'f, T: Types> {
     pub served: Vec<(InClause<'f, T>, Vec<Down<T>>, usize)>,
     /// The calls that it leaves in S.
     pub left: Vec<InClause<'f, T>>,
-    /// Where y is later than a split above at a type with a path constructor, so that S is the pool of the outermost
+    /// Where y is later than a split above at a type with a path constructor, so that S is the pol of the outermost
     /// such (11.3): the records of ALL such splits.
     pub beneath: Vec<&'a NodeRecord<T>>,
     /// In a block of functions declared together the reach is all of Δ₁ but the parameter columns, which stand
@@ -63,7 +63,7 @@ fn places<T: Types>(entry: &Entry<T>) -> Vec<&PatPlace<T>> {
 /// it is those in clauses beneath a case whose constructor is declared with a recursive field.
 ///
 /// Which case a clause stands beneath is read off its open constraint at y's slot, since 4.7 can send a
-/// pattern of another column there. A call of a pool (11.3) can stand in a clause that is not alive at
+/// pattern of another column there. A call of a pol (11.3) can stand in a clause that is not alive at
 /// this node, being a neighboring case's: there it is read off the clause's own pattern at y's place,
 /// so that every case of the split above counts the same calls.
 fn that_count<'f, S: Sem>(
@@ -155,12 +155,12 @@ impl<S: Sem> Leaves<S> for Indices<'_, S::T> {
     }
 
     /// t lives before Δ's first entry.
-    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Result<bool, FailedOf<S>> {
+    fn names_nothing(&mut self, s: &mut S, t: Typed<V<S>>) -> Result<bol, FailedOf<S>> {
         let before = judge::holds_before(s, t, self.st.delta[0].key(), &self.all);
         Ok(self.asked(s, before, Premise::Index, t)?.is_some())
     }
 
-    fn may_name(&mut self, x: Var<S>) -> bool {
+    fn may_name(&mut self, x: Var<S>) -> bol {
         let Some(i) = self.st.position(x).filter(|&i| i < self.y) else {
             return false;
         };
@@ -228,7 +228,7 @@ pub(super) fn find<S: Sem>(
     // read only at the places that `super::later` accepts for EACH of them; elsewhere only the calls of clauses alive
     // here are read. A neighboring case's clause writes another constructor in such a split's column, so read at a
     // place beneath this case's constructor its call would name this case's field and draw the reach back across
-    // the cube. That holds of an inner such split as of the outermost: neither restricts the pool (11.3 (a)).
+    // the cube. That holds of an inner such split as of the outermost: neither restricts the pol (11.3 (a)).
     let count = that_count(s, f, st, alive, &node)?;
     let of_this_case = |c: &InClause<'_, S::T>| alive.iter().any(|a| a.clause == c.clause.id);
     let mut start: Option<(usize, ReachStart<S::T>)> = (node.whole)
@@ -403,7 +403,7 @@ pub(super) fn find<S: Sem>(
             of: c.call.of.0 as usize,
         });
     }
-    // (in the order of the calls' numbers, by which they are looked up: [`crate::state::served_among`])
+    // (in the order of the calls' numbers, by which they are loked up: [`crate::state::served_among`])
     serves.sort_by_key(|served| served.call);
     Ok(NodeAt {
         reach: sigma.iter().map(Entry::key).collect(),

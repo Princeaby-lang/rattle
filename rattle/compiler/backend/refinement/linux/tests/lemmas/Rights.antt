@@ -18,11 +18,11 @@ from X86User.Abi.Elf use File
 from X86User.Linux.Interface use interface
 from X86User.Linux.Kernel use linux
 from X86User.Linux.State use State
-from X86User.Machine.AddressSpace use lookup
+from X86User.Machine.AddressSpace use lokup
 from X86User.Machine.UserMachine use Thread, Threads-get, seenBy, space
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌≡◌
@@ -34,15 +34,15 @@ stores_to_nothing = elf_with [ 0x88, 0x00 ]  -- mov [rax], al
 abbrev grows_its_stack : File
 grows_its_stack = elf_with [ 0x48, 0x81, 0xec, 0, 0, 0x10, 0, 0x50, 0xeb, 0xfe ]
 
-abbrev lacks_right : Machine → Thread interface State → Bool
+abbrev lacks_right : Machine → Thread interface State → Bol
 lacks_right machine (Thread.running _ _ (Prog.ask (Req.translate address access) _)) =
     let own = space linux (seenBy linux machine main_thread) in
     Access-isUser access
     && not (access.kind == AccessKind.execute)
-    && not (is_some (lookup own access.kind (toNat address)))
+    && not (is_some (lokup own access.kind (toNat address)))
 lacks_right _ _ = false
 
-abbrev is_stopped : Machine → Bool
+abbrev is_stopped : Machine → Bol
 is_stopped machine = lacks_right machine (Threads-get machine.threads main_thread)
 
 abbrev steps_to_stop : Machine → (most : ℕ) → ℕ
@@ -54,14 +54,14 @@ abbrev Stops : Machine → Type 0
 Stops first = is_stopped (after_steps first (steps_to_stop first 40)) ≡ true
 
 store_stops : WhenLoaded (loaded stores_to_nothing) Stops
-unfolding x86_user-specs-Proofs-Unfold-all advance
+unfolding x86_user-specs-Profs-Unfold-all advance
 store_stops = refl
 
 push_stops : WhenLoaded (loaded grows_its_stack) Stops
-unfolding x86_user-specs-Proofs-Unfold-all advance
+unfolding x86_user-specs-Profs-Unfold-all advance
 push_stops = refl
 
-abbrev is_past_push : Thread interface State → Bool
+abbrev is_past_push : Thread interface State → Bol
 is_past_push (Thread.ready registers) = eqb (toNat registers.rip) (0x400000 + 120 + 8)
 is_past_push _ = false
 
@@ -81,16 +81,16 @@ other_forms = [
   [ 0x0f, 0xae, 0x38 ],  -- clflush [rax]
 ]
 
-abbrev stops : Option Machine → Bool
+abbrev stops : Option Machine → Bol
 stops (some first) = is_stopped (after_steps first (steps_to_stop first 60))
 stops none = false
 
 other_forms_stop :
     all (λ code. stops (loaded (elf_with (code ++ [ 0xeb, 0xfe ])))) other_forms ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all advance
+unfolding x86_user-specs-Profs-Unfold-all advance
 other_forms_stop = refl
 
-abbrev any_below : ℕ → (ℕ → Bool) → Bool
+abbrev any_below : ℕ → (ℕ → Bol) → Bol
 any_below zero _ = false
 any_below (suc limit) test = cond (test limit) true (any_below limit test)
 
@@ -100,7 +100,7 @@ GoesOn first =
     ≡ true
 
 push_goes_on : WhenLoaded (loaded grows_its_stack) GoesOn
-unfolding x86_user-specs-Proofs-Unfold-all advance
+unfolding x86_user-specs-Profs-Unfold-all advance
 push_goes_on = refl
 
 has_no_rights : (machine : Machine) (thread : Thread interface State)

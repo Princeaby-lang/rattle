@@ -10,7 +10,7 @@ from Rattle.flat.specs.Internal.Code.Entering use
 from Rattle.flat.specs.Internal.Code.Loans use CopiesValue
 from Rattle.flat.specs.Internal.Code.Reading use missing, owner_at, value_at
 from Rattle.flat.specs.Internal.Data use
-    Extends, Goes, Holds, IsFit, IsRoom, IsThere, KeepsLists, Lowers, NoVariable, Runs, made_of,
+    Extends, Goes, Holds, IsFit, IsRom, IsThere, KeepsLists, Lowers, NoVariable, Runs, made_of,
     making
 from Rattle.flat.specs.Internal.Fine use AreFine
 from Rattle.flat.specs.Internal.Types use IsType
@@ -18,8 +18,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Fetching use covers_making
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     Avoids, Lasts, both_last, goes_keeping, goes_less, goes_next, holds_lasts, is_further
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
-    pointer_is_there, still_held, still_room, still_there
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use room_has, room_lasts, room_object
+    pointer_is_there, still_held, still_rom, still_there
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use rom_has, rom_lasts, rom_object
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use
     lists_then, runs_as, runs_nowhere, runs_on, still_fit
 from Rattle.flat.specs.Open use Follows, IsEnd, count
@@ -45,9 +45,9 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use range
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, is_below
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or-set-ne, get_or-set_same, length, length-set, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -61,7 +61,7 @@ still_lasting extends lasts = elim extends.inner [
   | inr (never, _) ↦ absurd (never lasts)
 ]
 
-pub copied_is_memory : (copies : Bool) (form : Form)
+pub copied_is_memory : (copies : Bol) (form : Form)
     → is_copied copies form ≡ true
     → (form ≡ Form.Memory) × (copies ≡ true)
 copied_is_memory _ Form.Memory is = (refl, is)
@@ -82,20 +82,20 @@ mod _ {it : Run} {made : Made} {known : Known} {now : MirState} (ready : IsReady
           caller_has_no_object it _ object _ ready.well_formed lies (grind_qf only inside));
   }
 
-  room_avoids : {b : Builder} {pointer object size : ℕ}
+  rom_avoids : {b : Builder} {pointer object size : ℕ}
       → IsEnd b it.program × (object < made.objects)
-      → IsRoom b pointer object size
+      → IsRom b pointer object size
       → Avoids it made (making bound) (start_of it object) size
-  room_avoids {object = object} {size} (ends, early) room = record {
+  rom_avoids {object = object} {size} (ends, early) rom = record {
     each = λ i inside. ((λ _ never. never, λ _ _ never. absurd never),
-        lasting_is_old it ready bound object _ (room_lasts it ends room, early)
+        lasting_is_old it ready bound object _ (rom_lasts it ends rom, early)
           (has_byte_of it (range (start_of it object) size) object _
-            (room_has it ends room (range (start_of it object) size) (omega only, omega only))
+            (rom_has it ends rom (range (start_of it object) size) (omega only, omega only))
             (grind_qf only inside)));
   }
 
   pub kept_last :
-      {until : ℕ} (r : Reader) (copies : Bool) (done : ℕ) (address : ℕ → ℕ) (image : ℕ → Mir.Bytes)
+      {until : ℕ} (r : Reader) (copies : Bol) (done : ℕ) (address : ℕ → ℕ) (image : ℕ → Mir.Bytes)
       → IsEnd r.l.b it.program
       → (count r.l.b ≤ made.position) × (length r.l.b.objects ≤ made.objects)
       → ((index : ℕ)
@@ -110,9 +110,9 @@ mod _ {it : Run} {made : Made} {known : Known} {now : MirState} (ready : IsReady
             λ form.
               by_test (is_copied copies ty.form)
                 (λ copied.
-                  let (object, below, room) = own.if_copied copied in
-                  rw (own.has_type, copied, room_object it ends room)
-                    (room_avoids (ends, omega only (below, own.owner.1, few)) room))
+                  let (object, below, rom) = own.if_copied copied in
+                  rw (own.has_type, copied, rom_object it ends rom)
+                    (rom_avoids (ends, omega only (below, own.owner.1, few)) rom))
                 λ stays.
                   rw (own.has_type, stays)
                     (callers_avoid (address index) ty.size (came (rw own.has_type at form)))).lasts
@@ -122,13 +122,13 @@ mod _ {it : Run} {made : Made} {known : Known} {now : MirState} (ready : IsReady
 -- ## One parameter
 
 -- The value is kept as `result`.
-pub record Stays (old new : Lowerer) (copies : Bool) (value result : Datum) : Type 1 where
+pub record Stays (old new : Lowerer) (copies : Bol) (value result : Datum) : Type 1 where
   pub lists : KeepsLists old new
   pub has_type : result.ty ≡ value.ty
   pub is_there : IsThere new result
   pub if_copied :
       is_copied copies value.ty.form ≡ true
-      → (object : ℕ) × (object < length new.b.objects) × IsRoom new.b result.at object value.ty.size
+      → (object : ℕ) × (object < length new.b.objects) × IsRom new.b result.at object value.ty.size
   pub runs : Runs old new NoVariable λ it known now. (address : ℕ) (image : Mir.Bytes)
       → (value.ty.form ≡ Form.Memory → IsOld it (made_of old) address value.ty.size)
       → Goes old new it known now
@@ -136,11 +136,11 @@ pub record Stays (old new : Lowerer) (copies : Bool) (value result : Datum) : Ty
           (Holds it now old value address image)
           (Holds it now new result (kept_at it copies result address) image)
 
-abbrev pub IsStaying : (old new : Lowerer) (copies : Bool) (value result : Datum) → Type 1
+abbrev pub IsStaying : (old new : Lowerer) (copies : Bol) (value result : Datum) → Type 1
 IsStaying old new copies value result = Lowers old new (
     IsThere old value × IsType value.ty × (old.inner ≡ lasting) → Stays old new copies value result)
 
-pub stays_put : (l : Lowerer) (copies : Bool) (value : Datum)
+pub stays_put : (l : Lowerer) (copies : Bol) (value : Datum)
     → is_copied copies value.ty.form ≡ false
     → IsStaying l l copies value value
 stays_put l _ _ stays = record {
@@ -154,7 +154,7 @@ stays_put l _ _ stays = record {
   };
 }
 
-pub stays_as_copy : (old new : Lowerer) (copies : Bool) (value result : Datum)
+pub stays_as_copy : (old new : Lowerer) (copies : Bol) (value result : Datum)
     → (copies ≡ true) × (value.ty.form ≡ Form.Memory)
     → CopiesValue old new value result
     → IsStaying old new copies value result
@@ -162,23 +162,23 @@ stays_as_copy old new is_copy value result (is_copying, form) copies = record {
   was_supported = copies.was_supported;
   claim = λ is fit (there, is_type, lasts).
       let copied = copies.claim is fit (there, is_type, form) in
-      let room : IsRoom new.b result.at (length old.b.objects) value.ty.size =
-        rw (← lasts) copied.is_made.is_room in
+      let rom : IsRom new.b result.at (length old.b.objects) value.ty.size =
+        rw (← lasts) copied.is_made.is_rom in
       record {
         lists = copied.lists;
         has_type = copied.has_type;
-        is_there = pointer_is_there new result (rw copied.has_type form) room.has;
-        if_copied = λ _. (_, omega only copied.objects, room);
+        is_there = pointer_is_there new result (rw copied.has_type form) rom.has;
+        if_copied = λ _. (_, omega only copied.objects, rom);
         runs = runs_as copied.runs λ it _ _ ends does address image is_old.
             let there : kept_at it is_copy result address ≡ start_of it (length old.b.objects) =
-              rw (copied.has_type, form, is_copying, room_object it ends.is_end room) in
+              rw (copied.has_type, form, is_copying, rom_object it ends.is_end rom) in
             rw there (does address image λ in_memory. is_old in_memory.0);
       };
 }
 
 -- ## One after the other
 
-pub still_parameter : {old new : Reader} {copies : Bool} {until index : ℕ} {ty : Written-Type}
+pub still_parameter : {old new : Reader} {copies : Bol} {until index : ℕ} {ty : Written-Type}
     → Extends old.l new.l × AreFine old.l.b × Follows old.l.b new.l.b
     → (value_at new index ≡ value_at old index) × (owner_at new index ≡ owner_at old index)
     → IsParameter old copies until index ty
@@ -189,11 +189,11 @@ still_parameter {old} {index = index} (extends, fine, follows) (value, owner) ow
   objects = own.objects;
   owner = (owner ∙ own.owner.0, omega only (own.owner.1, extends.objects));
   if_copied = λ copied.
-      let (object, below, room) = own.if_copied copied in
-      (object, below, rw value (still_room extends fine follows room));
+      let (object, below, rom) = own.if_copied copied in
+      (object, below, rw value (still_rom extends fine follows rom));
 }
 
-pub keeps_none : (r : Reader) (copies : Bool) (until : ℕ) → KeepsParameters r r copies until 0
+pub keeps_none : (r : Reader) (copies : Bol) (until : ℕ) → KeepsParameters r r copies until 0
 keeps_none r _ _ = record {
   keeps = refl;
   lowers = record {
@@ -215,7 +215,7 @@ keeping r l until index value = record r {
   own.owners = set r.own.owners index (first_owner until value.ty.form (length l.b.objects));
 }
 
-mod _ (old from : Reader) (l : Lowerer) (copies : Bool) (until done : ℕ) (value result : Datum)
+mod _ (old from : Reader) (l : Lowerer) (copies : Bol) (until done : ℕ) (value result : Datum)
     (way : Passing) (listed : get_elem? from.l.arguments done ≡ some (value, way)) where
   abbrev new : Reader
   new = keeping from l until done result
@@ -235,9 +235,9 @@ mod _ (old from : Reader) (l : Lowerer) (copies : Bool) (until done : ℕ) (valu
           → IsThere from.l value × IsType value.ty × (from.l.inner ≡ lasting)
           → Stays from.l l copies value result)
       → HasKept old new copies until (done + 1)
-  kept_more (fit, lasts) came kept room staying =
+  kept_more (fit, lasts) came kept rom staying =
       let inside : (done < length from.own.values) × (done < length from.own.owners) =
-        omega only (room, kept.others.0, kept.others.1) in
+        omega only (rom, kept.others.0, kept.others.1) in
       let is_set : value_at new done ≡ result =
         get_or-set_same from.own.values done result missing inside.0 in
       let early = kept.runs.writes in
@@ -333,9 +333,9 @@ mod _ (old from : Reader) (l : Lowerer) (copies : Bool) (until done : ℕ) (valu
     keeps = ap (λ r. keeping r l until done result) early.keeps;
     lowers = record {
       was_supported = λ is. early.lowers.was_supported (stays.was_supported is);
-      claim = λ is fit came room lasts.
+      claim = λ is fit came rom lasts.
           kept_more (fit, lasts) came
-            (early.lowers.claim (stays.was_supported is) fit came (omega only room) lasts)
-            (omega only room) (stays.claim is);
+            (early.lowers.claim (stays.was_supported is) fit came (omega only rom) lasts)
+            (omega only rom) (stays.claim is);
     };
   }

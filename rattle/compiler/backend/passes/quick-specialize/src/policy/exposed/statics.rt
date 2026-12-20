@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Drop)]
 pub(super) struct Statics {
     /// Whether a static may lead to a callee, and has yet to get its trip.
-    is_open: HashMap<ItemId, bool>,
+    is_open: HashMap<ItemId, bol>,
     waiting: Vec<ItemId>,
 }
 
@@ -32,7 +32,7 @@ impl Statics {
 
     /// A static gets a trip of its own instead, so that it doesn't matter who names it first.
     #[never_panics]
-    pub(super) fn is_worth_asking(&mut self, lender: &Lender<'_, '_, '_>, head: Head) -> bool {
+    pub(super) fn is_worth_asking(&mut self, lender: &Lender<'_, '_, '_>, head: Head) -> bol {
         let Head::Static(id) = head else {
             return true;
         };
@@ -50,7 +50,7 @@ impl Statics {
 
     /// If it doesn't, neither do those that it points to.
     #[never_panics]
-    fn leads_to_callee(&mut self, lender: &Lender<'_, '_, '_>, first: ItemId) -> bool {
+    fn leads_to_callee(&mut self, lender: &Lender<'_, '_, '_>, first: ItemId) -> bol {
         let (mut pending, mut seen) = (vec![first], HashSet::new());
         while let Some(id) = pending.pop() {
             let is_open = match self.is_open.get(&id) {
@@ -84,7 +84,7 @@ fn holds_callee(
     id: ItemId,
     pending: &mut Vec<ItemId>,
     seen: &mut HashSet<ItemId>,
-) -> bool {
+) -> bol {
     let Some(it) = static_of(lender, id) else {
         return false;
     };

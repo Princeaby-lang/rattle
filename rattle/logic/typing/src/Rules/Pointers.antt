@@ -29,11 +29,11 @@ from RattleSep.Statements.Control {𝓁} use Position, Stack
 from RattleSep.Statements.Effects {𝓁} use HoldsPointer, IsRattles, pointing_to
 from RattleSep.Statements.Symbolic use Assigned, CallTarget, Resolves, target_in
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Pointers {𝓁} use fn_pointer_in, fn_pointer_out, while_live
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, found_row
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Pointers {𝓁} use fn_pointer_in, fn_pointer_out, while_live
+from RattleStatements.Profs.Refinement {𝓁} use Finds, found_row
 from RattleTypes.Alive {𝓁} use mark
 from RattleTypes.Lifetime use ⊑_meet
 from RattleTypes.Observing use observed_both
@@ -41,12 +41,12 @@ from RattleTyping.Context {𝓁} use
     Before, Context, Derivation, Evaluated, Past, Typing, all_alive, foperands, going_on,
     with_operand, with_operands
 from RattleTyping.Facts use with_fact
-from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Reachable, Shown, Uses, by_use, floor_at
-from RattleTyping.Proofs.Loans {𝓁} use not_both
+from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Reachable, Shown, Uses, by_use, flor_at
+from RattleTyping.Profs.Loans {𝓁} use not_both
 from RattleTyping.Rules.Calls.Callees {𝓁} use AllLast
 from RattleTyping.Rules.Variables {𝓁} use IsOnTop
 from RattleTyping.Values {𝓁} use Later, valued_at
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -92,7 +92,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {X : Typing} {
       (signature : (mark : Model) → Callable)
       → IsOnTop Γ (fn_source how p).name r v rest
       → ((mark : Model) → callable_in (prototype_name p) mark ≡ signature mark)
-      → Shown G (all_alive Γ) [ no_lower_than how.floor ]
+      → Shown G (all_alive Γ) [ no_lower_than how.flor ]
       → AllLast (meet (all_alive Γ) G.budget.witnesses.during) (signature_lives (prototype_name p))
       → ((z : (mark : Model) × Reachable G
               (all_alive Γ)
@@ -108,11 +108,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {X : Typing} {
       have [ "value" ] [ "value", "its model" ] itself
       have [ "facts", "its model" ] [ "facts" ] (observed_both Γ.Facts λ π. v π ≡ mark)
       code ← learn₁ [ "value" ] (fn_pointer_out (by_use G has_fn_pointers used) how p mark r)
-      let floor = floor_at G (all_alive Γ) high_enough.height
+      let flor = flor_at G (all_alive Γ) high_enough.height
       let below = high_enough.met.0.satisfied.fact.lower
       let row_for = λ (wanted : Wanted).
           found_row (subst (Finds (as_callee r) (while_live how p)) (is_written mark) code) wanted
-            floor
+            flor
             (record {
               measure = below.measure;
               generic = below.generic;
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {X : Typing} {
                   subst
                     (λ f.
                       Declared (or_else weakest.callee f)
-                        (row_at (signature mark) G.budget.wanted floor))
+                        (row_at (signature mark) G.budget.wanted flor))
                     (sym wanted_row.found ∙ weakest.found) wanted_row.declared;
               suffices = λ _ _ _ h. (λ is_total. (h is_total).1, λ is_total. (h is_total).0);
             }))

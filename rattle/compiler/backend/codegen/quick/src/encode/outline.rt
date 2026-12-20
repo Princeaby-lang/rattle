@@ -32,7 +32,7 @@ pub struct Outline {
     pub references: Table<Reference>,
     /// The stretches to move, if they can be.
     wanted: Table<u32>,
-    are_moved: Table<bool>,
+    are_moved: Table<bol>,
     /// Where each stretch starts now.
     starts: Table<Point>,
 }
@@ -64,7 +64,7 @@ impl Outline {
     {
         want(&mut self.wanted, jumps, labels, rare);
         let wanted = &self.wanted;
-        choose(
+        chose(
             &mut self.are_moved,
             bytes,
             jumps,
@@ -91,7 +91,7 @@ impl Outline {
         jumps: &Table<Jump>,
         _labels: &Table<Point>,
         _references: &Table<Reference>,
-        side: bool,
+        side: bol,
     )
         requires given {
             AreTables (length bytes.now) jumps.now _labels.now _references.now
@@ -147,7 +147,7 @@ impl Outline {
         jumps: &Table<Jump>,
         _labels: &Table<Point>,
         references: &Table<Reference>,
-        side: bool,
+        side: bol,
     )
         requires given {
             AreTables (length _bytes.now) jumps.now _labels.now references.now
@@ -245,15 +245,15 @@ fn target(jumps: &Table<Jump>, labels: &Table<Point>, index: u32) -> u32 {
 }
 
 #[inline(always)]
-fn is_skipped(jumps: &Table<Jump>, labels: &Table<Point>, stretch: u32) -> bool {
+fn is_skipped(jumps: &Table<Jump>, labels: &Table<Point>, stretch: u32) -> bol {
     let over = stretch.wrapping_sub(1);
     jumps.item_if_any(over, NO_JUMP).condition == ALWAYS
         && jumps.item_if_any(stretch, NO_JUMP).condition == ALWAYS
         && target(jumps, labels, over) == stretch.wrapping_add(1)
 }
 
-fn choose(
-    are_moved: &mut Table<bool>,
+fn chose(
+    are_moved: &mut Table<bol>,
     _bytes: &[u8],
     jumps: &Table<Jump>,
     labels: &Table<Point>,
@@ -282,11 +282,11 @@ fn choose(
 /// The jump before it goes to what follows it, and both of its neighbors stay.
 #[inline(always)]
 fn may_move(
-    are_moved: &Table<bool>,
+    are_moved: &Table<bol>,
     jumps: &Table<Jump>,
     labels: &Table<Point>,
     stretch: u32,
-) -> bool
+) -> bol
     requires sizes { (length are_moved.now ≡ suc (length jumps.now)) × (length jumps.now < 2 ^ 31) }
     requires label {
         (0 < stretch) × (stretch < length jumps.now)
@@ -309,7 +309,7 @@ fn may_move(
 
 /// It is a branch over a stretch that moves, so it now goes there.
 #[inline(always)]
-fn turns(are_moved: &Table<bool>, jump: Jump, index: u32) -> bool
+fn turns(are_moved: &Table<bol>, jump: Jump, index: u32) -> bol
     requires { (index + 1 < length are_moved.now) × (index < 2 ^ 31) }
     ensures { result ≡ turns are_moved.now jump index }
 {
@@ -317,7 +317,7 @@ fn turns(are_moved: &Table<bool>, jump: Jump, index: u32) -> bool
 }
 
 #[inline(always)]
-fn condition(are_moved: &Table<bool>, jump: Jump, index: u32) -> u8
+fn condition(are_moved: &Table<bol>, jump: Jump, index: u32) -> u8
     requires { (index + 1 < length are_moved.now) × (index < 2 ^ 31) }
     ensures {
         result ≡ cond (turns are_moved.now jump index) (bit_xor jump.condition 1) jump.condition

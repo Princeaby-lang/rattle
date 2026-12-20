@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A variable's hidden type outlasts the branch or loop that has the call.
+//! A variable's hidden type outlasts the branch or lop that has the call.
 
 use std::cell::Cell;
 
@@ -39,17 +39,17 @@ impl<const N: usize> Parent for Counted<'_, N> {
     }
 }
 
-fn either_arm(parent: &dyn Parent, flag: bool) -> u32 {
+fn either_arm(parent: &dyn Parent, flag: bol) -> u32 {
     let child = if flag { parent.child() } else { parent.child().child() };
     child.age()
 }
 
-fn one_arm(parent: &dyn Parent, flag: bool) -> u32 {
+fn one_arm(parent: &dyn Parent, flag: bol) -> u32 {
     let child = if flag { Some(parent.child()) } else { None };
     child.map_or(0, |it| it.age())
 }
 
-fn never_read(parent: &dyn Parent, flag: bool) -> u32 {
+fn never_read(parent: &dyn Parent, flag: bol) -> u32 {
     let _child;
     if flag {
         _child = parent.child();
@@ -57,7 +57,7 @@ fn never_read(parent: &dyn Parent, flag: bool) -> u32 {
     0
 }
 
-fn from_a_loop(parent: &dyn Parent, flag: bool) -> u32 {
+fn from_a_lop(parent: &dyn Parent, flag: bol) -> u32 {
     let mut children = Vec::new();
     for _ in 0..3 {
         if flag {
@@ -67,8 +67,8 @@ fn from_a_loop(parent: &dyn Parent, flag: bool) -> u32 {
     children.len() as u32
 }
 
-fn by_break(parent: &dyn Parent, flag: bool) -> u32 {
-    let child = loop {
+fn by_break(parent: &dyn Parent, flag: bol) -> u32 {
+    let child = lop {
         if flag {
             break parent.child();
         }
@@ -77,7 +77,7 @@ fn by_break(parent: &dyn Parent, flag: bool) -> u32 {
     child.age()
 }
 
-fn in_finally(parent: &dyn Parent, flag: bool) -> u32 {
+fn in_finally(parent: &dyn Parent, flag: bol) -> u32 {
     let child;
     do {
         if flag {
@@ -89,7 +89,7 @@ fn in_finally(parent: &dyn Parent, flag: bool) -> u32 {
     child.age()
 }
 
-fn assigned_late<'a>(first: &'a dyn Parent, second: &'a dyn Parent, flag: bool) -> u32 {
+fn assigned_late<'a>(first: &'a dyn Parent, second: &'a dyn Parent, flag: bol) -> u32 {
     let parent;
     if flag {
         parent = first;
@@ -103,7 +103,7 @@ fn assigned_late<'a>(first: &'a dyn Parent, second: &'a dyn Parent, flag: bool) 
     child.age()
 }
 
-fn two_at_once(first: &dyn Parent, second: &dyn Parent, flag: bool) -> u32 {
+fn two_at_once(first: &dyn Parent, second: &dyn Parent, flag: bol) -> u32 {
     let (left, right);
     if flag {
         right = second.child();
@@ -116,7 +116,7 @@ fn two_at_once(first: &dyn Parent, second: &dyn Parent, flag: bool) -> u32 {
 }
 
 /// The box may go first, and the other arm may move it.
-fn past_its_box(parent: Box<dyn Parent + '_>, flag: bool) -> u32 {
+fn past_its_box(parent: Box<dyn Parent + '_>, flag: bol) -> u32 {
     let child = if flag {
         parent.child()
     } else {
@@ -127,7 +127,7 @@ fn past_its_box(parent: Box<dyn Parent + '_>, flag: bool) -> u32 {
     child.age()
 }
 
-fn of_a_child(parent: &dyn Parent, flag: bool) -> u32 {
+fn of_a_child(parent: &dyn Parent, flag: bol) -> u32 {
     let child = if flag { parent.child() } else { parent.child().child() };
     let again: &dyn Parent = &child;
     let grandchild = if flag { again.child() } else { again.child().child() };
@@ -135,7 +135,7 @@ fn of_a_child(parent: &dyn Parent, flag: bool) -> u32 {
 }
 
 /// Each pass opens another `dyn`, and gives its stack back.
-fn each_pass(parents: [&dyn Parent; 2], flag: bool) -> u32 {
+fn each_pass(parents: [&dyn Parent; 2], flag: bol) -> u32 {
     let mut sum = 0;
     for pass in 0..12_000 {
         let parent = parents[pass % 2];
@@ -151,7 +151,7 @@ pub fn check() {
     assert!(either_arm(&small, true) == 11 && either_arm(&large, false) == 22);
     assert!(one_arm(&large, true) == 21 && one_arm(&large, false) == 0);
     assert!(never_read(&large, true) == 0 && never_read(&large, false) == 0);
-    assert!(from_a_loop(&large, true) == 3 && from_a_loop(&large, false) == 0);
+    assert!(from_a_lop(&large, true) == 3 && from_a_lop(&large, false) == 0);
     assert!(by_break(&large, true) == 21 && by_break(&large, false) == 0);
     assert!(in_finally(&large, true) == 0 && in_finally(&large, false) == 21);
     assert!(assigned_late(&small, &large, true) == 11 && assigned_late(&small, &large, false) == 22);

@@ -7,9 +7,9 @@ from Prim.Native.Nat use ℕ
 from RattleDenotation.Context use Action, Context, gives, has_type, usize_value, with_layout
 from RattleDenotation.Denotation use run_rvalue
 from RattleDenotation.Expressions use
-    Locals, any_pointer, callee_too_deep, cast_by, declares_method, evaluate, holds_of, impl_of,
-    method_of, needed_align, offset_by, part_too_deep, read, read_as, read_callee, read_generic,
-    read_known, scalar_value, store_action, unless_too_deep, with_field, with_place
+    Locals, any_pointer, callee_to_deep, cast_by, declares_method, evaluate, holds_of, impl_of,
+    method_of, needed_align, offset_by, part_to_deep, read, read_as, read_callee, read_generic,
+    read_known, scalar_value, store_action, unless_to_deep, with_field, with_place
 from RattleDenotation.Intrinsics use intrinsic_action
 from RattleLanguage.Layout use layout_of, shape_of
 from RattleLanguage.Layout.Scalars use Layout
@@ -22,14 +22,14 @@ from RattleLanguage.Syntax use
     generic, indirect, indirect_c, known, method, select, swap, table_part, transmute, wide
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use
-    Concrete, Declarations, array_of, from_args, instantiate, lookup, simd_of, variants_of,
+    Concrete, Declarations, array_of, from_args, instantiate, lokup, simd_of, variants_of,
     witness_of
 from RattleLanguage.Value use Callee, Pointer, Value, to_function
 from RattleMirOptimizer.Matching use
     Pairs, SameArgument, SameCallee, SameIntrinsic, SamePlace, SameRvalue, names_a_type, next_pair,
     no_pairs, same_address_of, same_align_from, same_align_of, same_atomic_load, same_atomic_store,
     same_binary, same_bit_cast, same_black_box, same_c_function_pointer, same_cast,
-    same_choose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
+    same_chose_bits, same_compare_exchange, same_const_value, same_construct, same_deref,
     same_element, same_extract, same_fetch, same_field, same_function, same_function_pointer,
     same_further, same_indirect, same_indirect_c, same_intrinsic, same_is_same, same_known,
     same_load, same_method, same_mul_add, same_operand, same_part, same_repeat, same_rounding_cast,
@@ -41,9 +41,9 @@ from RattleMirOptimizer.Renaming use
     same_constant, same_copy
 from RattleTrees.Node use fault
 from RattleTrees.Tree use node
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -132,10 +132,10 @@ same_support : (r : Renaming) {old new : Intrinsic}
 same_support _ (untyped _) = refl
 same_support _ _ = refl
 
-pub kept_if : {A : Type 0} {old new : Option A} (a b : Bool)
+pub kept_if : {A : Type 0} {old new : Option A} (a b : Bol)
     → a ≡ b
     → Kept old new
-    → Kept (std.Bool.cond a old none) (std.Bool.cond b new none)
+    → Kept (std.Bol.cond a old none) (std.Bol.cond b new none)
 kept_if false _ _ _ = was_faulty refl
 kept_if true true _ h = h
 kept_if true false p _ = absurd (true≢false p)
@@ -168,20 +168,20 @@ same_action r (same_transmute p q) values = λ i.
     intrinsic_action (with_two r.declarations (p i) (q i)) (transmute (generic 0) (generic 1))
       values
 
--- Whether a part or a method is too deep to have a value, and its value.
-abbrev pub argument_at : Context → Locals → GenericArg → Bool × Option Concrete
-argument_at context locals it = (part_too_deep context locals it, read_generic context locals it)
+-- Whether a part or a method is to deep to have a value, and its value.
+abbrev pub argument_at : Context → Locals → GenericArg → Bol × Option Concrete
+argument_at context locals it = (part_to_deep context locals it, read_generic context locals it)
 
-abbrev pub callee_at : Context → Locals → FunctionRef → Bool × Option Callee
-callee_at context locals it = (callee_too_deep context locals it, read_callee context locals it)
+abbrev pub callee_at : Context → Locals → FunctionRef → Bol × Option Callee
+callee_at context locals it = (callee_to_deep context locals it, read_callee context locals it)
 
 abbrev pub method_at :
     Declarations
     → TraitId
     → ℕ
-    → Bool × Option Concrete
+    → Bol × Option Concrete
     → Option (List Concrete)
-    → Bool × Option Callee
+    → Bol × Option Callee
 method_at declarations trait index witness more =
     (witness.0
         || holds_of witness.1 λ it.
@@ -205,7 +205,7 @@ method_found declarations (witness_of id arguments) trait index more =
     found_bind (declarations.impls id) _ _ λ impl.
       found_bind (instantiate declarations impl.generics (from_args arguments)) _ _ λ environment.
         found_bind (get_elem? impl.methods index) _ _ λ entry.
-          found_bind (traverse (lookup environment) entry.1) _ _ λ own.
+          found_bind (traverse (lokup environment) entry.1) _ _ λ own.
             elim (eqb impl.trait trait)
               as (λ b.
                 is_some {A = Callee} (only_if b (record { id = entry.0; generic_args = own ++ [] }))
@@ -236,19 +236,19 @@ pub known_callee_at : (context : Context) (locals : Locals) (name : FunctionRef)
     → callee_at context locals name ≡ (false, some callee)
 known_callee_at _ _ (function _ _) _ p = λ i. (false, p i)
 known_callee_at context locals (method (known it) trait index more) callee p =
-    known_method context.declarations trait index (lookup context.environment it)
+    known_method context.declarations trait index (lokup context.environment it)
       (traverse (read_known context locals) more) callee p
 known_callee_at _ _ (method _ _ _ _) callee p = absurd (none-ne-some callee p)
 known_callee_at _ _ _ callee p = absurd (none-ne-some callee p)
 
-abbrev pub measured : Context → (Layout → ℕ) → Bool × Option Concrete → Option Action
-measured context measure it = unless_too_deep it.0 (
+abbrev pub measured : Context → (Layout → ℕ) → Bol × Option Concrete → Option Action
+measured context measure it = unless_to_deep it.0 (
     bind (bind it.1 (layout_of context.declarations))
       λ layout. gives (usize_value context (measure layout)))
 
 abbrev pub with_any :
-    Declarations → (Concrete → Option Action) → Bool × Option Concrete → Option Action
-with_any declarations next it = unless_too_deep it.0 (
+    Declarations → (Concrete → Option Action) → Bol × Option Concrete → Option Action
+with_any declarations next it = unless_to_deep it.0 (
     bind
       (bind it.1 λ witness.
         bind (impl_of declarations witness)
@@ -257,19 +257,19 @@ with_any declarations next it = unless_too_deep it.0 (
 
 pub kept_any :
     (declarations : Declarations) (f g : Concrete → Option Action)
-    {old new : Bool × Option Concrete}
+    {old new : Bol × Option Concrete}
     → Unless (false, none) old new
     → ((witness : Concrete) → Kept (f witness) (g witness))
     → Kept (with_any declarations f old) (with_any declarations g new)
 kept_any declarations f g {new} h next = through (with_any declarations f) refl h (by_depth new.0)
   where
     by_depth :
-        (b : Bool) → Kept (with_any declarations f (b, new.1)) (with_any declarations g (b, new.1))
+        (b : Bol) → Kept (with_any declarations f (b, new.1)) (with_any declarations g (b, new.1))
     by_depth true = unchanged refl
     by_depth false = kept_bind (unchanged refl) next
 
 abbrev pub or_overflow : Option Layout → (Layout → Option Action) → Option Action
-or_overflow it next = elim it [ some layout ↦ next layout | none ↦ unless_too_deep true none ]
+or_overflow it next = elim it [ some layout ↦ next layout | none ↦ unless_to_deep true none ]
 
 kept_layout : (context : Context) (ty : Concrete) (f g : Layout → Option Action)
     → ((layout : Layout) → Kept (f layout) (g layout))
@@ -295,12 +295,12 @@ kept_field context _ variant index _ _ next pointer ty = kept_layout context ty 
           kept_after (bind (get_elem? variants variant) λ types. get_elem? types index)
             (next (offset_by pointer field.offset))
 
-abbrev pub pointing : Context → Bool × Option Callee → Option Action
+abbrev pub pointing : Context → Bol × Option Callee → Option Action
 pointing context it =
-    unless_too_deep it.0
+    unless_to_deep it.0
       (bind it.1 λ callee. any_pointer context (λ _. none) λ origin. to_function origin callee)
 
--- Each local that has a value has it under its new name too.
+-- Each local that has a value has it under its new name to.
 abbrev pub Carries : Renaming → (old new : Locals) → Type 0
 Carries r old new = (x y : Local) → r.local x ≡ some y → Kept (old x) (new y)
 
@@ -443,7 +443,7 @@ mod _ (r : Renaming) (old new : Locals) (carries : Carries r old new) where
       kept_then _ (kept_cast reinterpreted_value s t s' t' p q h)
   kept_rvalue (same_rounding_cast {mode} {s} {t} {s'} {t'} p q h) =
       kept_then _ (kept_cast (rounded_value mode) s t s' t' p q h)
-  kept_rvalue (same_choose_bits {format} h) =
+  kept_rvalue (same_chose_bits {format} h) =
       kept_then _ (kept_as (Ty.maybe_nan format) (Ty.maybe_nan format) refl h)
   kept_rvalue (same_construct p h) = kept_bind (unchanged p) λ _. kept_then _ (kept_operands h)
   kept_rvalue (same_extract h) = kept_then _ (kept_operand h)

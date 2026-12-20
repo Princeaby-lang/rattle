@@ -21,21 +21,21 @@ from RattleDenotation.Program use Program
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Constant, Constants, aggregate_constant, function_constant, next_constant, no_constants,
     repeat_constant, scalar_constant, static_constant, table_constant
-from RattleLanguage.Types use Concrete, Environment, a_const, array_of, lookup
-from RattleLanguage.Value use Pointer, Value, aggregate, bool, ptr, to_function, to_table, to_values
+from RattleLanguage.Types use Concrete, Environment, a_const, array_of, lokup
+from RattleLanguage.Value use Pointer, Value, aggregate, bol, ptr, to_function, to_table, to_values
 from RattleLists.Cases use not_none, same_found, same_or_not, same_some
 from RattleLists.Elements use is_below, same_or_set
 from RattleLists.Ends use length_next
 from RattleMachine.Statics use Placement, position_of
 from RattleMemory.Memory use Block, Memory, block_id, pointer_into, stack
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, length-set, set
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -81,7 +81,7 @@ pub record Stage : Type 1 where
       → get_elem? types (local_of lang f plain x) ≡ some (mir_ty lang f plain ty)
   pub numbers : (index n : ℕ) (it : Concrete)
       → IsNumber terms index n
-      → lookup environment index ≡ some it
+      → lokup environment index ≡ some it
       → a_const n ≡ it
   pub lengths : (ty : Mir.Ty) (n : ℕ) (element : Concrete) (count : ℕ)
       → HasLength terms ty n
@@ -119,13 +119,13 @@ mod _ (s : Stage) where
         × Stands element each
         × (aggregate own 0 (to_values (repeat count each)) ≡ value)
     Stands (function_constant id indices) value =
-        (arguments : List Concrete) × (choice : ℕ) × (traverse (lookup s.environment) indices
+        (arguments : List Concrete) × (choice : ℕ) × (traverse (lokup s.environment) indices
           ≡ some arguments)
         × (pointer_to (λ origin. to_function origin (record { id = id; generic_args = arguments }))
               choice
             ≡ value)
     Stands (table_constant index) value =
-        (witness : Concrete) × (choice : ℕ) × (lookup s.environment index ≡ some witness)
+        (witness : Concrete) × (choice : ℕ) × (lokup s.environment index ≡ some witness)
         × (pointer_to (λ origin. to_table origin witness) choice ≡ value)
     Stands (static_constant id offset) value =
         (position : ℕ) × (position_of id s.program.statics ≡ some position)
@@ -229,7 +229,7 @@ mod _ (s : Stage) where
       (flag : ℕ) (place : Place) (value : Value)
       → get_elem? s.f.flagged flag ≡ some place
       → locals (at (variable_count + flag)) ≡ some value
-      → (bool false ≡ value) ⊎ Full place
+      → (bol false ≡ value) ⊎ Full place
 
   -- Only the flags of `Full` places may be set.
   pub record Agrees (Full : Place → Type 0) (held : Held) (locals : Locals) (memory : Memory)

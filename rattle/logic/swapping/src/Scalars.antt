@@ -5,7 +5,7 @@
 mod Scalars {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌/◌, ◌<◌, ◌^◌
 from RattleAssembly.Body use
-    IsValid, Kind, Value, array, boolean, count_of, field, float32, float64, has_parts, last_field,
+    IsValid, Kind, Value, array, bolean, count_of, field, float32, float64, has_parts, last_field,
     number_at, scalar_of, signed, size_of, unsigned
 from RattleAssembly.Calls use Returns, Scalar as InRegister, low, word
 from RattleAssembly.State use Registers, Size, bits, bytes, lane, rax, size16, size32, size64, size8
@@ -14,9 +14,9 @@ from RattleIeee.Float use binary32, binary64
 from RattleIntegers.Integer use difference, modulo, negsuc, pos, ℤ
 from RattleLanguage.Bytes use Bytes, digits, number_bytes, read_digits
 from RattleLanguage.Layout use Layout
-from RattleLanguage.Layout.Scalars use bool_layout, int_layout, scalar_layout
+from RattleLanguage.Layout.Scalars use bol_layout, int_layout, scalar_layout
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Value use
+from RattleLanguage.Profs.Value use
     fits-from_bits, from_bits-to_bits, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, Ty, i16, i32, i64, i8, u16, u32, u64, u8
 from RattleLanguage.Target use x86_64
@@ -29,10 +29,10 @@ from RattleOwnership.References use scalar_model
 from RattleOwnership.Source {𝓁} use decode_signed
 from RattleOwnership.Values use or_else
 from RattleRoutines.Tree use as_scalar, int_size, result_bits, result_in
-from RattleSep.Proofs.Ieee.Bits use to_bits-of_bits
+from RattleSep.Profs.Ieee.Bits use to_bits-of_bits
 from RattleSwapping.Reading use low_digits
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use map
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -52,7 +52,7 @@ signed_type size64 = i64
 abbrev pub ty_of : Kind → Ty
 ty_of (unsigned size) = Ty.int (unsigned_type size)
 ty_of (signed size) = Ty.int (signed_type size)
-ty_of boolean = Ty.bool
+ty_of bolean = Ty.bol
 ty_of float32 = Ty.float binary32
 ty_of float64 = Ty.float binary64
 ty_of _ = Ty.unit
@@ -61,7 +61,7 @@ ty_of _ = Ty.unit
 abbrev pub value_of : (kind : Kind) → Model → Value kind
 value_of (unsigned _) m = number_of m
 value_of (signed size) m = decode_signed (signed_type size) m
-value_of boolean m = eqb (number_of m) 1
+value_of bolean m = eqb (number_of m) 1
 value_of float32 m = modeled_float binary32 m
 value_of float64 m = modeled_float binary64 m
 value_of (array kind _) m = map (value_of kind) (unlisted m)
@@ -71,13 +71,13 @@ value_of (last_field kind) m = value_of kind (left_of (right_of m))
 abbrev pub with_bits : Kind → ℕ → MirValue
 with_bits (unsigned size) n = int (unsigned_type size) (from_bits (unsigned_type size) n)
 with_bits (signed size) n = int (signed_type size) (from_bits (signed_type size) n)
-with_bits boolean n = MirValue.bool (eqb n 1)
+with_bits bolean n = MirValue.bol (eqb n 1)
 with_bits float32 n = MirValue.float binary32 n
 with_bits float64 n = MirValue.float binary64 n
 with_bits _ _ = MirValue.unit
 
-abbrev pub may_have : Kind → (bits : ℕ) → Bool
-may_have boolean n = ltb n 2
+abbrev pub may_have : Kind → (bits : ℕ) → Bol
+may_have bolean n = ltb n 2
 may_have _ _ = true
 
 abbrev pub seen_with : (kind : Kind) (bits : ℕ) → Value kind
@@ -104,7 +104,7 @@ pub record IsScalar (kind : Kind) : Type 0 where
   pub is_passed : (it : Value kind) → scalar_of kind it ≡ scalar_with kind (number_at kind it 0)
 
 abbrev layout_by : Kind → Layout
-layout_by kind = or_else (bool_layout x86_64) (scalar_layout x86_64 (ty_of kind))
+layout_by kind = or_else (bol_layout x86_64) (scalar_layout x86_64 (ty_of kind))
 
 abbrev Computed : Kind → Type 0
 Computed kind =
@@ -130,7 +130,7 @@ computed (signed size) _ = elim size as (λ it. Computed (signed it)) [
   | size32 ↦ refl
   | size64 ↦ refl
 ]
-computed boolean _ = refl
+computed bolean _ = refl
 computed float32 _ = refl
 computed float64 _ = refl
 computed _ clash = absurd (cc only clash)
@@ -219,7 +219,7 @@ mod _ (ty : IntTy) (size : Size) (n : ℕ) (small : n < 2 ^ width ty) where
           number_bytes x86_64.endianness (width ty / 8) (to_bits ty (from_bits ty n))
             no_provenance))
 
-passes_if : {A : Type 0} {b : Bool} (a : A) → b ≡ true → is_some (only_if b a) ≡ true
+passes_if : {A : Type 0} {b : Bol} (a : A) → b ≡ true → is_some (only_if b a) ≡ true
 passes_if a e i = is_some (only_if (e i) a)
 
 pub is_read : (kind : Kind) → has_parts kind ≡ false → (n : ℕ) → AreBits kind n → IsRead kind n
@@ -237,9 +237,9 @@ is_read (signed size) _ n (small, _) =
     (subst (IsValid (signed size)) (sym same) ((signed_fits size (from_bits ty n)).1 in_range),
       (λ i. modulo (same i) (2 ^ sym (signed_width size) i)) ∙ to_bits-from_bits ty n narrow,
       int_is_passed ty size n narrow (have_sizes size).1, int_encodes ty size n narrow)
-is_read boolean _ zero _ = (tt, refl, refl, refl)
-is_read boolean _ (suc zero) _ = (tt, refl, refl, refl)
-is_read boolean _ (suc (suc _)) (_, clash) = absurd (grind only clash)
+is_read bolean _ zero _ = (tt, refl, refl, refl)
+is_read bolean _ (suc zero) _ = (tt, refl, refl, refl)
+is_read bolean _ (suc (suc _)) (_, clash) = absurd (grind only clash)
 is_read float32 _ n (small, _) =
     let same = to_bits-of_bits binary32 n small in
     ((subst (λ x. x < 2 ^ 32) (sym same) small, ap (of_bits binary32) same), same, refl,
@@ -265,8 +265,8 @@ is_written (signed size) _ z is_valid =
       (signed_width size) ((to_bits-lt ty z, refl),
         ap (λ x. decode_signed ty (scalar_model (int ty x))) (from_bits-to_bits ty z in_range)
           ∙ decodes_signed ty z in_range)
-is_written boolean _ false _ = ((omega, refl), refl)
-is_written boolean _ true _ = ((omega, refl), refl)
+is_written bolean _ false _ = ((omega, refl), refl)
+is_written bolean _ true _ = ((omega, refl), refl)
 is_written float32 _ _ is_valid = ((is_valid.0, refl), is_valid.1)
 is_written float64 _ _ is_valid = ((is_valid.0, refl), is_valid.1)
 is_written _ clash _ _ = absurd (cc only clash)
@@ -290,7 +290,7 @@ in_result (signed size8) n s = low_bits size8 (s.general rax) n
 in_result (signed size16) n s = low_bits size16 (s.general rax) n
 in_result (signed size32) n s = low_bits size32 (s.general rax) n
 in_result (signed size64) n s = low_bits size64 (s.general rax) n
-in_result boolean n s = low_bits size8 (s.general rax) n
+in_result bolean n s = low_bits size8 (s.general rax) n
 in_result float32 _ _ = λ _ same. omega only same
 in_result float64 _ _ = λ _ same. omega only same
 in_result kind n s = low_bits (size_of kind) (s.general rax) n

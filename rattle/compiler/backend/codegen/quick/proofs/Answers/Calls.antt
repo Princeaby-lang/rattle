@@ -19,7 +19,7 @@ pub mod ReceiveResult
 pub mod PassSecond
 pub mod PassAll
 pub mod Pass
-pub mod Lookups
+pub mod Lokups
 pub mod OnSide
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌, ◌^◌
 use Rattle.flat.crate.needs {𝓁} as goal
@@ -43,16 +43,16 @@ from Rattle.flat.specs.Lemmas.Readers.Calls.Receiving use
     receives_words
 from Rattle.flat.specs.Lemmas.Readers.Calls.Returning use returns_value, writes_abort
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use memory_by_tag, only_words, still_there
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms use added_is_innermost
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms use added_is_innermost
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use still_fit
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 from Rattle.flat.types use data-Datum as Datum, data-Form as Form
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from Rattle.mir.specs.Meaning use abort_kind_of
 from Rattle.x64_backend.types use signature-Passing as Passing
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules, common_steps
+from RattleLemmas.Profs.Rules use bounds, bounds as rules, common_steps
 from native.List use length, length-set
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -307,8 +307,8 @@ calls-receive-returns-then-is_scalar-clause-exists known =
           (known.requires.1, sym (rw known.if-is_scalar.is at known.is_scalar.ensures.value)) has),
       refl)
 
-pub calls-list_words-loop-index-init : goal.calls-list_words-loop-index-init-goal
-calls-list_words-loop-index-init known = record {
+pub calls-list_words-lop-index-init : goal.calls-list_words-lop-index-init-goal
+calls-list_words-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len-first.result (
@@ -321,11 +321,11 @@ calls-list_words-loop-index-init known = record {
           refl));
 }
 
-pub calls-list_words-loop-index-preserved : goal.calls-list_words-loop-index-preserved-goal
-calls-list_words-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub calls-list_words-lop-index-preserved : goal.calls-list_words-lop-index-preserved-goal
+calls-list_words-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len-first.result (
@@ -333,8 +333,8 @@ calls-list_words-loop-index-preserved known =
             (record {
               meaning = λ other.
                   lists_more known.args.l.old known.args.ty known.args.way known.args.word
-                    known.requires.3 known.loop-index.index _ known.borrow-push.new
-                    (other, grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value))
+                    known.requires.3 known.lop-index.index _ known.borrow-push.new
+                    (other, grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value))
                     (λ _. known.after.ensures.value)
                     (known.push.ensures.items, rw (← known.push.ensures.index) known.push.range)
                     (((simp known.len-first.ensures.value at
@@ -346,8 +346,8 @@ calls-list_words-loop-index-preserved known =
                   let (_, can_go, has_come, other) = known.requires in
                   let come =
                     word_has_come known.args.l.old known.args.ty known.args.way known.args.word
-                      known.loop-index.index (other, can_go, has_come)
-                      (grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value)) in
+                      known.lop-index.index (other, can_go, has_come)
+                      (grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value)) in
                   grind_qf only
                     (((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result index-holds)).0
@@ -361,15 +361,15 @@ pub calls-list_words-returns-clause-meaning : goal.calls-list_words-returns-clau
 calls-list_words-returns-clause-meaning known =
     rw (known.end-l, known.len-first.ensures.value)
       (lists_words known.args.l.old known.args.ty known.args.way known.args.word known.requires.3
-        known.loop-index.index
-        (grind_qf only (known.loop-index-test.is, known.div_ceil.ensures.value)) refl
-        known.loop-index.invariant.holds.meaning)
+        known.lop-index.index
+        (grind_qf only (known.lop-index-test.is, known.div_ceil.ensures.value)) refl
+        known.lop-index.invariant.holds.meaning)
 
 pub calls-list_words-returns-clause-exists : goal.calls-list_words-returns-clause-exists-goal
 calls-list_words-returns-clause-exists known =
-    let (stays, more) = known.loop-index.invariant.holds.exists in
+    let (stays, more) = known.lop-index.invariant.holds.exists in
     rw known.end-l (stays,
-      grind_qf only (more, known.len-first.ensures.value, known.loop-index-test.is,
+      grind_qf only (more, known.len-first.ensures.value, known.lop-index-test.is,
         known.div_ceil.ensures.value))
 
 pub calls-receive-list_words-requires : goal.calls-receive-list_words-requires-goal
@@ -391,8 +391,8 @@ calls-receive-returns-clause-exists known =
     rw known.at-2.ensures.value
       ((stays, is_words_datum known.args.l.new _ _ (known.requires.1, form) more), refl)
 
-pub calls-receive_each-loop-index-init : goal.calls-receive_each-loop-index-init-goal
-calls-receive_each-loop-index-init known = record {
+pub calls-receive_each-lop-index-init : goal.calls-receive_each-lop-index-init-goal
+calls-receive_each-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -409,56 +409,56 @@ calls-receive_each-loop-index-init known = record {
 
 pub calls-receive_each-receive-value-requires : goal.calls-receive_each-receive-value-requires-goal
 calls-receive_each-receive-value-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (fills, expected, come, first) =
       ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0).exists in
-    let index = known.loop-index.index in
-    let found = got known.loop-index.l.arguments index known.item-parameter.ensures.value in
+    let index = known.lop-index.index in
+    let found = got known.lop-index.l.arguments index known.item-parameter.ensures.value in
     let all = known.args.l.old.arguments in
     let next = words_below-next all index _ (sym (come.later index (omega only)) ∙ found) in
-    let room = words_below-grows all (index + 1) (length all) (
+    let rom = words_below-grows all (index + 1) (length all) (
       omega only
         ((simp known.len.ensures.value at
-            (bridge.beside known.len.result known.loop-index-test.is)).0,
+            (bridge.beside known.len.result known.lop-index-test.is)).0,
           known.len.ensures.value)) in
-    let (is_type, goes) = is_expected known.loop-index.l index _ expected found in
+    let (is_type, goes) = is_expected known.lop-index.l index _ expected found in
     let item = known.item-parameter.result in
     bridge.but known.len.result (
       simp known.len.ensures.value ((fills.0, is_type, may_go item.1 item.0.ty goes,
-          next_have_come known.loop-index.l item.1 item.0.ty _ goes
-            (omega only (first, next, room, known.requires.2, fills.1.1)),
+          next_have_come known.lop-index.l item.1 item.0.ty _ goes
+            (omega only (first, next, rom, known.requires.2, fills.1.1)),
           λ other form.
             grind_qf only (rw form at is_type, passes_short item.1 item.0.ty goes other)),
         refl))
 
 pub calls-receive_each-after-first-requires : goal.calls-receive_each-after-first-requires-goal
 calls-receive_each-after-first-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (fills, _, come, first) =
       ((simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0).exists in
-    let index = known.loop-index.index in
-    let found = got known.loop-index.l.arguments index known.item-parameter.ensures.value in
+    let index = known.lop-index.index in
+    let found = got known.lop-index.l.arguments index known.item-parameter.ensures.value in
     let all = known.args.l.old.arguments in
     let next = words_below-next all index _ (sym (come.later index (omega only)) ∙ found) in
-    let room = words_below-grows all (index + 1) (length all) (
+    let rom = words_below-grows all (index + 1) (length all) (
       omega only
         ((simp known.len.ensures.value at
-            (bridge.beside known.len.result known.loop-index-test.is)).0,
+            (bridge.beside known.len.result known.lop-index-test.is)).0,
           known.len.ensures.value)) in
     let ((stays, _), _) = known.receive-value.ensures.exists in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (rw known.word_count.ensures.value
-            (omega only (first, next, room, known.requires.2, fills.1.1, stays.0.1.1)),
+            (omega only (first, next, rom, known.requires.2, fills.1.1, stays.0.1.1)),
           refl))
 
-pub calls-receive_each-loop-index-preserved : goal.calls-receive_each-loop-index-preserved-goal
-calls-receive_each-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub calls-receive_each-lop-index-preserved : goal.calls-receive_each-lop-index-preserved-goal
+calls-receive_each-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len.result (
@@ -467,13 +467,13 @@ calls-receive_each-loop-index-preserved known =
               meaning =
                   rw (known.put.ensures.items, known.after-first.ensures.value,
                       known.word_count.ensures.value)
-                    (received_more known.args.l.old known.args.first known.loop-index.l
-                        known.borrow-receive.new known.loop-index.index
+                    (received_more known.args.l.old known.args.first known.lop-index.l
+                        known.borrow-receive.new known.lop-index.index
                         known.item-parameter.result.0 known.receive-value.result
                         known.item-parameter.result.1
-                        (got known.loop-index.l.arguments known.loop-index.index
+                        (got known.lop-index.l.arguments known.lop-index.index
                           known.item-parameter.ensures.value)
-                        known.loop-index.first
+                        known.lop-index.first
                         ((simp known.len.ensures.value at
                             (bridge.beside known.len.result index-holds)).0
                           ).meaning.0
@@ -489,18 +489,18 @@ calls-receive_each-loop-index-preserved known =
                     ((simp known.len.ensures.value at
                       (bridge.beside known.len.result index-holds)).0
                     ).exists in
-                  let index = known.loop-index.index in
+                  let index = known.lop-index.index in
                   let found =
-                    got known.loop-index.l.arguments index known.item-parameter.ensures.value in
+                    got known.lop-index.l.arguments index known.item-parameter.ensures.value in
                   let all = known.args.l.old.arguments in
                   let next =
                     words_below-next all index _ (sym (come.later index (omega only)) ∙ found) in
-                  let room = words_below-grows all (index + 1) (length all) (
+                  let rom = words_below-grows all (index + 1) (length all) (
                     omega only
                       ((simp known.len.ensures.value at
-                          (bridge.beside known.len.result known.loop-index-test.is)).0,
+                          (bridge.beside known.len.result known.lop-index-test.is)).0,
                         known.len.ensures.value)) in
-                  let (is_type, goes) = is_expected known.loop-index.l index _ expected found in
+                  let (is_type, goes) = is_expected known.lop-index.l index _ expected found in
                   let ((stays, has), same) = known.receive-value.ensures.exists in
                   let new = known.borrow-receive.new in
                   let it : Datum × Passing =
@@ -508,9 +508,9 @@ calls-receive_each-loop-index-preserved known =
                   rw (known.put.ensures.items, known.after-first.ensures.value,
                       known.word_count.ensures.value)
                     (grind_qf only (fills, stays.0),
-                      still_expected all known.loop-index.l new index it stays.0 stays.1 expected
+                      still_expected all known.lop-index.l new index it stays.0 stays.1 expected
                         (has.1, rw same goes),
-                      one_more_has_come all known.loop-index.l new index it stays.0 stays.1 come
+                      one_more_has_come all known.lop-index.l new index it stays.0 stays.1 come
                         has.0,
                       omega only (first, next));
             },
@@ -520,19 +520,19 @@ calls-receive_each-loop-index-preserved known =
 pub calls-receive_each-returns-clause-receives :
     goal.calls-receive_each-returns-clause-receives-goal
 calls-receive_each-returns-clause-receives known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
-    let all : known.loop-index.index ≡ length known.args.l.old.arguments =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
+    let all : known.lop-index.index ≡ length known.args.l.old.arguments =
       omega only
         ((simp (known.len.ensures.value, known.end-l) at
-            (bridge.beside known.len.result known.loop-index-test.is)).0,
+            (bridge.beside known.len.result known.lop-index-test.is)).0,
           index-stays, known.len.ensures.value) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-l)
         (rw (← all) (
-            received_all known.args.l.old known.args.first known.loop-index.index
-              known.loop-index.first
+            received_all known.args.l.old known.args.first known.lop-index.index
+              known.lop-index.first
               ((simp (known.len.ensures.value, known.end-l) at
                   (bridge.beside known.len.result index-holds)).0
                 ).meaning.0),
@@ -540,18 +540,18 @@ calls-receive_each-returns-clause-receives known =
 
 pub calls-receive_each-returns-clause-exists : goal.calls-receive_each-returns-clause-exists-goal
 calls-receive_each-returns-clause-exists known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (fills, expected, come, _) =
       ((simp (known.len.ensures.value, known.end-l) at
         (bridge.beside known.len.result index-holds)).0
       ).exists in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-l) ((fills,
-            all_have_come _ known.loop-index.l _ come
+            all_have_come _ known.lop-index.l _ come
               (omega only
                 ((simp (known.len.ensures.value, known.end-l) at
-                    (bridge.beside known.len.result known.loop-index-test.is)).0,
+                    (bridge.beside known.len.result known.lop-index-test.is)).0,
                   known.len.ensures.value,
                   ((simp (known.len.ensures.value, known.end-l) at
                       (bridge.beside known.len.result index-holds)).0
@@ -592,10 +592,10 @@ calls-result_place-temporary-requires known = grind_qf only (known.requires.exis
     known.requires.sized, known.eq.ensures.value, known.if-not-eq.is,
     known.eq-else-not-eq.ensures.value, known.if-not-eq-else-not-eq.is)
 
-pub calls-result_place-room-requires : goal.calls-result_place-room-requires-goal
-calls-result_place-room-requires known = grind_qf only (known.requires.exist, known.requires.sized,
+pub calls-result_place-rom-requires : goal.calls-result_place-rom-requires-goal
+calls-result_place-rom-requires known = grind_qf only (known.requires.exist, known.requires.sized,
     known.eq.ensures.value, known.if-not-eq.is, known.eq-else-not-eq.ensures.value,
-    known.if-not-eq-else-not-eq.is, known.if-room-eq0.is)
+    known.if-not-eq-else-not-eq.is, known.if-rom-eq0.is)
 
 pub calls-result_place-returns-clause-finds : goal.calls-result_place-returns-clause-finds-goal
 calls-result_place-returns-clause-finds known = elim known.if-not-eq.branch [
@@ -616,26 +616,26 @@ calls-result_place-returns-clause-finds known = elim known.if-not-eq.branch [
                     rw added.is_next.0 at added);
             },
               refl))
-    | inr way_2 ↦ elim way_2.if-room-eq0.branch [
+    | inr way_2 ↦ elim way_2.if-rom-eq0.branch [
       | inl way_3 ↦ bridge.but (way.scope-is 0) (
           simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is, way_3.value-is)
             (record {
-              was_supported = way_3.room.ensures.makes.was_supported;
+              was_supported = way_3.rom.ensures.makes.was_supported;
               claim = λ is fit (is_type, _).
-                  let added = way_3.room.ensures.makes.claim is fit (grind_qf only is_type) in
+                  let added = way_3.rom.ensures.makes.claim is fit (grind_qf only is_type) in
                   let made = length known.args.l.old.b.objects in
                   let same : made + 1 ≡ suc made = omega only in
                   let longer = added.is_next.1 ∙ same in
                   let last = added_is_innermost added in
                   inr (grind_qf only (rw way.if-not-eq.is at known.eq.ensures.value),
-                    λ given. given.1 way_3.if-room-eq0.is, _, inr (refl, last), λ _. (refl, last),
+                    λ given. given.1 way_3.if-rom-eq0.is, _, inr (refl, last), λ _. (refl, last),
                     record {
                       lists =
                           rw added.keeps
                             (record { fields = refl; arguments = refl; outgoing = refl });
                       is_next = (refl, longer);
-                      room = added.is_room.room;
-                      is_word = added.is_room.has;
+                      rom = added.is_rom.rom;
+                      is_word = added.is_rom.has;
                       runs = rw same at added.runs;
                     });
             },
@@ -653,10 +653,10 @@ calls-result_place-returns-clause-exists known = elim known.if-not-eq.branch [
     | inl way_2 ↦ bridge.but (way.scope-is 0) (
         simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is)
           (way_2.temporary.ensures.exists.0, refl))
-    | inr way_2 ↦ elim way_2.if-room-eq0.branch [
+    | inr way_2 ↦ elim way_2.if-rom-eq0.branch [
       | inl way_3 ↦ bridge.but (way.scope-is 0) (
           simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is, way_3.value-is)
-            (way_3.room.ensures.exists, refl))
+            (way_3.rom.ensures.exists, refl))
       | inr way_3 ↦ bridge.but known.args.l.new (
           simp (way.scope-is, way_2.scope-is, way.value-is, way_2.value-is, way_3.value-is,
               way_3.end-l)

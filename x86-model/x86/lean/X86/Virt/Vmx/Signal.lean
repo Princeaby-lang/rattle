@@ -5,7 +5,7 @@ module
 public import X86.Machine.Accept
 public import X86.Virt.Vmx.Event
 
-/-! Signals that reach a processor in VMX non-root operation. SDM 3C 28.2 and 32.6. -/
+/-! Signals that reach a processor in VMX non-rot operation. SDM 3C 28.2 and 32.6. -/
 
 @[expose] public section
 namespace X86
@@ -65,7 +65,7 @@ def exitOnArrival (began : ActivityState) : Arrival → Sem VmxExit
     pure { VmxExit.qualified VmxExit.exception (← Fred.eventData (.nmi sources)) with
       event := ← g.signalWord (.nmi sources) }
   | .user | .virtualNmi | .owed | .preemption => stuck .system
-  | .doorbell => do
+  | .dorbell => do
     writeApic (·.dispatch g.notification)
     g.processPosted began
   | .interrupt => do

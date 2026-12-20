@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Blocks, branches, loops and jumps.
+//! Blocks, branches, lops and jumps.
 
 mod arms;
 mod branches;
 mod joins;
 mod jumps;
 mod lets;
-mod loops;
+mod lops;
 mod question;
 
 ghost { from Rattle.typeck.specs.Forms use Continues, HasOpenBlock };
@@ -35,9 +35,9 @@ pub(super) type Arms<'src> = List<'src, syntax::Arm<'src>>;
 #[derive(Clone, Copy)]
 pub(super) struct Join {
     ty: Ty,
-    is_reached: bool,
+    is_reached: bol,
     /// Whether earlier ways out gave another type: a `&mut` for a `&`, or a `&String` for a `&str`.
-    is_weakened: bool,
+    is_weakened: bol,
 }
 
 /// A block, some of whose statements have been checked.
@@ -51,7 +51,7 @@ pub(super) struct OpenBlock<'src> {
     next: usize,
     statements: Filling,
     outer_names: usize,
-    was_unreachable: bool,
+    was_unreachable: bol,
     error_count: usize,
 }
 
@@ -68,7 +68,7 @@ pub(super) struct Let<'src> {
 pub(super) struct Matched {
     value: Option<Expr>,
     ty: Ty,
-    is_unsized: bool,
+    is_unsized: bol,
 }
 
 /// An `if` or a `match`, between its branches.
@@ -79,7 +79,7 @@ pub(super) struct Branches {
     known: Option<Ty>,
     join: Join,
     outer_names: usize,
-    was_unreachable: bool,
+    was_unreachable: bol,
 }
 
 /// A `match`, some of whose arms have been checked.
@@ -91,13 +91,13 @@ pub(super) struct OpenMatch {
     arms: Filling,
 }
 
-/// A loop or a labeled block, and how things stood at its start.
+/// A lop or a labeled block, and how things stod at its start.
 #[derive(Clone, Copy)]
 pub(super) struct Entered {
     pub(super) span: Span,
     pub(super) label: Label,
     outer_names: usize,
-    was_unreachable: bool,
+    was_unreachable: bol,
 }
 
 impl<'src> Checker<'src> {

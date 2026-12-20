@@ -9,7 +9,7 @@
 -- by parts formula ∫_a^b f dg = f b * g b - f a * g a - ∫_a^b g df. Note that the formula as
 -- written is wrong in case of discontinuities : one should use left limits and right limits, and
 -- pay attention as to whether `a` and `b` are included in the integrals. Therefore, we give 4
--- versions, on `Set.Icc` and `Set.Ioc` and `Set.Ico` and `Set.Ioo`. They all follow from a formula
+-- versions, on `Set.Icc` and `Set.Ioc` and `Set.Ico` and `Set.Io`. They all follow from a formula
 -- on a general set `s`, where the boundary contribution is the integral on `s` of the vector
 -- measure associated to the bounded variation function `fg`.
 --
@@ -21,7 +21,7 @@
 --   general pairing function
 -- * `BoundedVariationOn.set_integral-Icc-left_lim-vector_measure-eq-sub` gives the equality
 --   ∫_[a, b] f⁻ dg = f⁺ b * g⁺ b - f⁻ a * g⁻ a - ∫_[a, b] g⁺ df, for a general pairing function.
--- * There are also versions for `Set.Ioc` and `Set.Ico` and `Set.Ioo`.
+-- * There are also versions for `Set.Ioc` and `Set.Ico` and `Set.Io`.
 -- * There are also versions where the pairing is scalar multiplication. For instance, the `Set.Icc`
 --   version is `BoundedVariationOn.set_integral-Icc-left_lim-smul-vector_measure-eq-sub`.
 -- * There are versions of all the previous statements using f⁺ and g⁻ instead. The names are the
@@ -100,12 +100,12 @@ from mathlib.Prelude.Base use
 from mathlib.Prelude.Basic use
     Antitone, ChainCompletePartialOrder-of_complete_lattice,
     ChainCompletePartialOrder-to_partial_order,
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, DenselyOrdered, DistribLattice-to_lattice,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, DenselyOrdered, DistribLattice-to_lattice,
     Lattice-to_semilattice_inf, Lattice-to_semilattice_sup, LinearOrder,
     LinearOrder-to_partial_order, Monotone, Nat-inhabited, Nat-partial_order, Nat-preorder,
     PartialOrder-to_preorder, Preorder-to_le, Preorder-to_lt, SemilatticeInf-to_partial_order,
-    SemilatticeSup-to_max, Set, Set-coded, Set-complete_atomic_boolean_algebra,
+    SemilatticeSup-to_max, Set, Set-coded, Set-complete_atomic_bolean_algebra,
     Set-has_empty_collection, Set-has_inter, Set-has_membership, distrib_lattice_of_linear_order,
     le_of_eq, le_refl, le_trans, lt-or-ge, nonempty_of_inhabited, not-le, set_of, ⋃◌
 from mathlib.Prelude.Measure use
@@ -141,7 +141,7 @@ from mathlib.Topology.UniformSpace.Real use Real-complete_space
 pub mod BoundedVariationOn where
   pub from mathlib.Analysis.BoundedVariation.BoundedVariationOn use bilinear_comp, integrable
   pub from mathlib.MeasureTheory.VectorMeasure.BoundedVariation.BoundedVariationOn use
-      vector_measure, vector_measure-Icc, vector_measure-Ico, vector_measure-Ioc, vector_measure-Ioo
+      vector_measure, vector_measure-Icc, vector_measure-Ico, vector_measure-Ioc, vector_measure-Io
   pub from mathlib.Topology.EMetricSpace.BoundedVariation.BoundedVariationOn use
       Tendsto-left_lim, Tendsto-right_lim, left_lim, right_lim
 mod ContinuousLinearMap where
@@ -184,7 +184,7 @@ mod Set where
   pub from mathlib.Algebra.Notation.Indicator.Set use indicator_of_mem, indicator_of_not_mem
   pub from mathlib.Data.Set.Basic.Set use eq-univ_iff_forall, mem-inter_iff
   pub from mathlib.Data.Set.Defs.Set use ext, univ
-  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, Ioo, mem-Icc
+  pub from mathlib.Order.Interval.Set.Defs.Set use Ico, Ioc, Io, mem-Icc
   pub from mathlib.Order.SetNotation.Set use mem-i_union
   unfoldable pub from mathlib.Algebra.Notation.Indicator.Set use indicator
   unfoldable pub from mathlib.Data.Set.Defs.Set use inter
@@ -774,54 +774,54 @@ pub mod BoundedVariationOn where
       -- *Integration by parts* for Stieltjes vector measure, between `Function.left_lim f dg` and
       -- `Function.right_lim g df`. Version with a general pairing function `B`, over an interval
       -- (a, b).
-      pub set_integral-Ioo-left_lim-vector_measure-eq-sub :
+      pub set_integral-Io-left_lim-vector_measure-eq-sub :
           {a b : α} (hf : BoundedVariationOn f Set.univ) (hg : BoundedVariationOn g Set.univ)
           (hab : a < b)
           → VectorMeasure.integral
-              (VectorMeasure.restrict (vector_measure hg) (Set.Ioo a b))
+              (VectorMeasure.restrict (vector_measure hg) (Set.Io a b))
               (λ x. Function.left_lim f x)
               B
             ≡ ⟦ ⟦ B ⟧ (Function.left_lim f b) ⟧ (Function.left_lim g b)
               - ⟦ ⟦ B ⟧ (Function.right_lim f a) ⟧ (Function.right_lim g a)
               - VectorMeasure.integral
-                  (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                  (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                   (λ x. Function.right_lim g x)
                   (ContinuousLinearMap.flip B)
-      set_integral-Ioo-left_lim-vector_measure-eq-sub {a} {b} hf hg hab =
+      set_integral-Io-left_lim-vector_measure-eq-sub {a} {b} hf hg hab =
           set_integral-left_lim-vector_measure-eq-sub hf hg
           ∙ ap
               (λ t.
                 t
-                - VectorMeasure.integral (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                - VectorMeasure.integral (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                     (Function.right_lim g) (ContinuousLinearMap.flip B))
-              (vector_measure-Ioo (bilinear_comp hf hg B) hab
+              (vector_measure-Io (bilinear_comp hf hg B) hab
                 ∙ ap₂ (λ u v. u - v) (fun_ext⁻ (left_lim_bilinear_comp hf hg B) b)
                     (fun_ext⁻ (right_lim_bilinear_comp hf hg B) a))
 
       -- *Integration by parts* for Stieltjes vector measure, between `Function.right_lim f dg` and
       -- `Function.left_lim g df`. Version with a general pairing function `B`, over an interval (a,
       -- b).
-      pub set_integral-Ioo-right_lim-vector_measure-eq-sub :
+      pub set_integral-Io-right_lim-vector_measure-eq-sub :
           {a b : α} (hf : BoundedVariationOn f Set.univ) (hg : BoundedVariationOn g Set.univ)
           (hab : a < b)
           → VectorMeasure.integral
-              (VectorMeasure.restrict (vector_measure hg) (Set.Ioo a b))
+              (VectorMeasure.restrict (vector_measure hg) (Set.Io a b))
               (λ x. Function.right_lim f x)
               B
             ≡ ⟦ ⟦ B ⟧ (Function.left_lim f b) ⟧ (Function.left_lim g b)
               - ⟦ ⟦ B ⟧ (Function.right_lim f a) ⟧ (Function.right_lim g a)
               - VectorMeasure.integral
-                  (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                  (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                   (λ x. Function.left_lim g x)
                   (ContinuousLinearMap.flip B)
-      set_integral-Ioo-right_lim-vector_measure-eq-sub {a} {b} hf hg hab =
+      set_integral-Io-right_lim-vector_measure-eq-sub {a} {b} hf hg hab =
           set_integral-right_lim-vector_measure-eq-sub hf hg
           ∙ ap
               (λ t.
                 t
-                - VectorMeasure.integral (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                - VectorMeasure.integral (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                     (Function.left_lim g) (ContinuousLinearMap.flip B))
-              (vector_measure-Ioo (bilinear_comp hf hg B) hab
+              (vector_measure-Io (bilinear_comp hf hg B) hab
                 ∙ ap₂ (λ u v. u - v) (fun_ext⁻ (left_lim_bilinear_comp hf hg B) b)
                     (fun_ext⁻ (right_lim_bilinear_comp hf hg B) a))
 
@@ -947,41 +947,41 @@ pub mod BoundedVariationOn where
 
     -- *Integration by parts* for Stieltjes vector measure, between `Function.left_lim f dg` and
     -- `Function.right_lim g df`. Version for scalar multiplication, over an interval (a, b).
-    pub set_integral-Ioo-left_lim-smul-vector_measure-eq-sub : (hab : a < b)
+    pub set_integral-Io-left_lim-smul-vector_measure-eq-sub : (hab : a < b)
         → VectorMeasure.integral
-            (VectorMeasure.restrict (vector_measure hg) (Set.Ioo a b))
+            (VectorMeasure.restrict (vector_measure hg) (Set.Io a b))
             (λ x. Function.left_lim f x)
             (ContinuousLinearMap.lsmul ℝ ℝ)
           ≡ Function.left_lim f b • Function.left_lim g b
             - Function.right_lim f a • Function.right_lim g a
             - VectorMeasure.integral
-                (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                 (λ x. Function.right_lim g x)
                 (ContinuousLinearMap.flip (ContinuousLinearMap.lsmul ℝ ℝ))
     unfolding AlgHom.to_linear_map Algebra.lsmul ContinuousLinearMap.lsmul DFunLike.coe
         DistribSMul.to_linear_map LinearMap.mk_continuous_of_exists_bound
         LinearMap.mk_continuous_of_exists_bound₂ LinearMap.mk_continuous₂
-    set_integral-Ioo-left_lim-smul-vector_measure-eq-sub hab =
-        set_integral-Ioo-left_lim-vector_measure-eq-sub hf hg hab
+    set_integral-Io-left_lim-smul-vector_measure-eq-sub hab =
+        set_integral-Io-left_lim-vector_measure-eq-sub hf hg hab
 
     -- *Integration by parts* for Stieltjes vector measure, between `Function.right_lim f dg` and
     -- `Function.left_lim g df`. Version for scalar multiplication, over an interval (a, b).
-    pub set_integral-Ioo-right_lim-smul-vector_measure-eq-sub : (hab : a < b)
+    pub set_integral-Io-right_lim-smul-vector_measure-eq-sub : (hab : a < b)
         → VectorMeasure.integral
-            (VectorMeasure.restrict (vector_measure hg) (Set.Ioo a b))
+            (VectorMeasure.restrict (vector_measure hg) (Set.Io a b))
             (λ x. Function.right_lim f x)
             (ContinuousLinearMap.lsmul ℝ ℝ)
           ≡ Function.left_lim f b • Function.left_lim g b
             - Function.right_lim f a • Function.right_lim g a
             - VectorMeasure.integral
-                (VectorMeasure.restrict (vector_measure hf) (Set.Ioo a b))
+                (VectorMeasure.restrict (vector_measure hf) (Set.Io a b))
                 (λ x. Function.left_lim g x)
                 (ContinuousLinearMap.flip (ContinuousLinearMap.lsmul ℝ ℝ))
     unfolding AlgHom.to_linear_map Algebra.lsmul ContinuousLinearMap.lsmul DFunLike.coe
         DistribSMul.to_linear_map LinearMap.mk_continuous_of_exists_bound
         LinearMap.mk_continuous_of_exists_bound₂ LinearMap.mk_continuous₂
-    set_integral-Ioo-right_lim-smul-vector_measure-eq-sub hab =
-        set_integral-Ioo-right_lim-vector_measure-eq-sub hf hg hab
+    set_integral-Io-right_lim-smul-vector_measure-eq-sub hab =
+        set_integral-Io-right_lim-vector_measure-eq-sub hf hg hab
 
 -- ── rulesets
 pub ruleset simps =

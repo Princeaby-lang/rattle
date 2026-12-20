@@ -455,19 +455,19 @@ const ROWS: &[(&str, &str)] = &[
     ),
     (
         "infixl 99999999999 ◌+◌\n",
-        r#"{"code":"numeral-too-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-precedence-level"}}"#,
+        r#"{"code":"numeral-to-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-precedence-level"}}"#,
     ),
     (
         "t : Type 1\nt = (a).99999999999\n",
-        r#"{"code":"numeral-too-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-projection"}}"#,
+        r#"{"code":"numeral-to-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-projection"}}"#,
     ),
     (
         "t : Type 1\nt = a.99999999999\n",
-        r#"{"code":"numeral-too-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-projection"}}"#,
+        r#"{"code":"numeral-to-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-projection"}}"#,
     ),
     (
         "t : Type 99999999999\nt = Type 0\n",
-        r#"{"code":"numeral-too-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-universe-level"}}"#,
+        r#"{"code":"numeral-to-large-for","numeral":{"form":"numeral","text":"99999999999"},"read_as":{"form":"a-universe-level"}}"#,
     ),
     (
         "t : Type 1\nt = 1.5\n",
@@ -629,8 +629,8 @@ const ROWS: &[(&str, &str)] = &[
         r#"{"code":"word-of-a-syntax-with-no-opener","syntax":{"close":")","export":"quote {◌}","module":"a.b","open":"(","word":"calc"}}"#,
     ),
     (
-        "from M use syntax foo\n",
-        r#"{"code":"written-name-cannot-name-syntax","local":"foo"}"#,
+        "from M use syntax fo\n",
+        r#"{"code":"written-name-cannot-name-syntax","local":"fo"}"#,
     ),
 ];
 
@@ -645,7 +645,7 @@ const SAYS: &[&str] = &[
     "`{-` is one token, which opens a comment, so `quote {◌}` finds no `{` here: to begin its body with `-`, write `quote { -`; if a comment is meant, put it after the closing brace",
     "`)` cannot continue the declaration here",
     "`in` cannot continue the declaration here; this `in` belongs to no `let` and no `unfold`",
-    "`)` cannot continue the statement here; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` too): if it was meant to end here, parenthesize it",
+    "`)` cannot continue the statement here; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` to): if it was meant to end here, parenthesize it",
     "`where` cannot continue the statement here; a clause's `where` begins a line, at or left of the column of the block's statements",
     "`axiom` cannot continue the declaration here (note: `axiom` is a reserved word; if it was meant as a name, rename it, or write it escaped wherever it is a name: `«axiom»`)",
     "`.` cannot continue the declaration here (note: at 2:5, `λ_` is one name; to write `λ` itself beside a `_`, put a space between them)",
@@ -708,7 +708,7 @@ const SAYS: &[&str] = &[
     "this line starts at column 1, left of the file's first declaration (column 3); top-level declarations all start at that column",
     "this line was read as a continuation of the declaration above, which cannot go on with `)` — a new declaration starts at the block's column; a continuation must fit where it joins",
     "this line was read as a continuation of the declaration above, which cannot go on with `)` — a new declaration starts at the block's column; a continuation must fit where it joins",
-    "this line was read as a continuation of the statement above, which cannot go on with `)` — a new statement starts at the block's column; a continuation must fit where it joins; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` too): if it was meant to end here, parenthesize it",
+    "this line was read as a continuation of the statement above, which cannot go on with `)` — a new statement starts at the block's column; a continuation must fit where it joins; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` to): if it was meant to end here, parenthesize it",
     "this line is indented under the header at 1:1 as a member would be, but that header does not end in `where`; write `mod _ (…) where` and put the members under it",
     "this line starts at column 1, at or left of the enclosing block's column 1, but the `(` opened at 2:5 is still open; indent it past column 1 (only the matching closing bracket may stand at column 1)",
     "this line starts at column 1, at or left of the enclosing block's column 1, but the `(` opened at 2:5 is still open; indent it past column 1 (only the matching closing bracket may stand at column 1) (note: at 3:1, `λ_` is one name; to write `λ` itself beside a `_`, put a space between them)",
@@ -746,17 +746,17 @@ const SAYS: &[&str] = &[
     "a space cannot stand in an escaped name: between `«` and `»` stand only characters that a name may hold (no white space, parenthesis, brace, `⦃`, `⦄`, dot, comma, `;`, `@`, `\"`, `«` or `◌`)",
     "`.` cannot stand in an escaped name: between `«` and `»` stand only characters that a name may hold (no white space, parenthesis, brace, `⦃`, `⦄`, dot, comma, `;`, `@`, `\"`, `«` or `◌`)",
     "`0x` is read as a numeral in hexadecimal, since it begins `0x`, and it has no digits: add some, as in `0x0`, or, for a name, write `«0x»`",
-    "the numeral `99999999999` is too large for a precedence level",
-    "the numeral `99999999999` is too large for a projection",
-    "the numeral `99999999999` is too large for a projection",
-    "the numeral `99999999999` is too large for a universe level",
+    "the numeral `99999999999` is to large for a precedence level",
+    "the numeral `99999999999` is to large for a projection",
+    "the numeral `99999999999` is to large for a projection",
+    "the numeral `99999999999` is to large for a universe level",
     "a numeral after a numeral and a dot: a numeral has no fractional part; if the first number is a variable's name, write it in marks: `«0».1`",
     "`calc` already opens the syntax imported at 1:32; import this one under another word (`syntax sum [◌] as calc' {◌}`)",
     "`quote` already opens the syntax imported at 1:19; import this one under another word (`syntax quote [◌] as quote' [◌]`)",
     "`⟦` already opens the syntax imported at 1:19; import this one under another pair of delimiters (`syntax ⟦◌⟧ as ⟪◌⟫`)",
     "`⟦` already opens the syntax imported at 1:18; import this one under another pair of delimiters (`syntax ⟦◌⟧ as ⟪◌⟫`)",
     "`quote` already opens the syntax imported at 1:27; import this one under another word (`syntax quote (◌) as quote' (◌)`)",
-    "`deriving` is no name, escaped or not: antt keeps the word for itself; choose another",
+    "`deriving` is no name, escaped or not: antt keeps the word for itself; chose another",
     "`package` cannot follow `package.`: a library named `package` is written escaped, `use «package».M`",
     "in a file's header `package.` stands only where the path of a `use` line begins, and says that it begins at the libraries. A module that is itself named `package` is written behind its parent's path: `from lib.A.package use x`",
     "`«…»` is a whole name, or a whole part of one: put a `◌` or a space after it",
@@ -768,7 +768,7 @@ const SAYS: &[&str] = &[
     "no such escape; the escapes are `\\\\ \\\" \\' \\n \\r \\t \\0 \\xHH \\u{…}`",
     "this text has no closing quote on its line; a text ends on its line: write `\\n` for a newline in it",
     "this is a record TYPE, and a pattern is wanted here: a record's pattern has a `=` in each field, `record { x = a; y = b }`",
-    "`in` is a reserved word and cannot name a binder; choose another name, or write it escaped wherever it is a name: `«in»`",
+    "`in` is a reserved word and cannot name a binder; chose another name, or write it escaped wherever it is a name: `«in»`",
     "`com` is a reserved word: it begins the form `com r s …`, and fewer arguments follow it here; if it was meant as a name, rename it, or write it escaped wherever it is a name: `«com»`",
     "`let` is a reserved word and cannot be declared as a name; rename the definition, or write it escaped wherever it is a name: `«let»`",
     "`unfold` is a reserved word (it opens the form `unfold f in e`) and cannot be declared as a name; rename the definition, or write it escaped wherever it is a name: `«unfold»`",
@@ -792,7 +792,7 @@ const SAYS: &[&str] = &[
     "a `where` block has at least one declaration; drop the `where`",
     "`quote` is reserved here: it opens the syntax `quote {◌}` from module `M`, so a `{` must follow it on the same line. Nothing else here can have this name: rename it, or reach it behind a dot (`M.quote`, `r.quote`)",
     "`calc` is reserved here: it opens the syntax `calc (◌)` from module `a.b`, so a `(` must follow it on the same line. Nothing else here can have this name: rename it, or reach it behind a dot (`M.calc`, `r.calc`)",
-    "`foo` cannot name syntax: syntax is named by two delimiters around one `◌`, as in `⟦◌⟧`, or by one word and such a pair, as in `quote {◌}`, with one space between them; a delimiter must be a name by itself (so not `→` or another sign that antt reserves) that holds no letter or digit and does not begin the other, and behind a word the pair may also be `(◌)`, `{◌}` or `[◌]`; the first delimiter may not be `-` alone, which before a dash would begin a comment; the word must be a name by itself that holds a letter or a digit, and no `◌`",
+    "`fo` cannot name syntax: syntax is named by two delimiters around one `◌`, as in `⟦◌⟧`, or by one word and such a pair, as in `quote {◌}`, with one space between them; a delimiter must be a name by itself (so not `→` or another sign that antt reserves) that holds no letter or digit and does not begin the other, and behind a word the pair may also be `(◌)`, `{◌}` or `[◌]`; the first delimiter may not be `-` alone, which before a dash would begin a comment; the word must be a name by itself that holds a letter or a digit, and no `◌`",
 ];
 
 #[test]

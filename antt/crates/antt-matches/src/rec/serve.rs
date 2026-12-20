@@ -44,7 +44,7 @@ struct Server<'a, T: Types> {
     recursion: &'a Recursion<T>,
     served: &'a Served<T>,
     /// A `rec` node (11.7); otherwise `ind` (11.6).
-    rec: bool,
+    rec: bol,
 }
 
 fn server<'a, T: Types>(nodes: &'a Nodes<T>, call: &Call<T>) -> Option<Server<'a, T>> {
@@ -183,7 +183,7 @@ fn what_the_call_has<S: Sem>(
 }
 
 /// 11.8, 6. The term hands on the hypotheses of the nodes above `record` as they are, and each holds only at what its node keeps and at its own part. So θ must fix those:
-/// as they stood at `record`, under θ, they are what they are now. The first that is not, with its place.
+/// as they stod at `record`, under θ, they are what they are now. The first that is not, with its place.
 #[allow(clippy::type_complexity)]
 fn moved_under_a_hypothesis<'n, S: Sem>(
     s: &mut S,
@@ -260,8 +260,8 @@ fn moved_under_a_hypothesis<'n, S: Sem>(
     Ok(None)
 }
 
-/// Whether a column's value, as it stood at the node, hangs on nothing that the node binds again.
-fn is_kept<S: Sem>(s: &mut S, telescope: &[Present<S::T>], column: ColumnThen<S::T>) -> Ask<bool> {
+/// Whether a column's value, as it stod at the node, hangs on nothing that the node binds again.
+fn is_kept<S: Sem>(s: &mut S, telescope: &[Present<S::T>], column: ColumnThen<S::T>) -> Ask<bol> {
     let mut entries = Vec::new();
     for row in telescope {
         if matches!(row.part, Part::Reach | Part::InHand | Part::After) {
@@ -309,7 +309,7 @@ fn the_calls_term<S: Sem>(
         return Err(telling.refused(s, why));
     };
     // In a block of functions declared together (11.9.7) the call is of a member fₖ, which may be
-    // another than the fᵢ at whose leaf it stands. The node keeps each member's root telescope,
+    // another than the fᵢ at whose leaf it stands. The node keeps each member's rot telescope,
     // columns and indices: it is fₖ's that steps 2 to 5 go by. The part and the hypothesis are
     // fᵢ's own.
     let member = match &recursion.block {
@@ -437,15 +437,15 @@ fn the_calls_term<S: Sem>(
                 list.push((present, value, ty));
                 value
             }
-            // A member's own rows are as they stood at its root. What stands before its reach is a
+            // A member's own rows are as they stod at its rot. What stands before its reach is a
             // parameter column, under the block's one binder for that position, which is an entry
-            // of fᵢ's state too: its present value is in fᵢ's record.
+            // of fᵢ's state to: its present value is in fᵢ's record.
             Part::Before if member.is_some() => {
                 let ours = (record.telescope.iter()).find(|ours| ours.was == present.was);
                 ours.unwrap_or(present).held.read(s, trail)?.0
             }
             Part::Before | Part::Stays | Part::BroughtIn => present.held.read(s, trail)?.0,
-            // What a case or the node itself has bound: the label as it stood at 𝒩 names none.
+            // What a case or the node itself has bound: the label as it stod at 𝒩 names none.
             Part::Index(_)
             | Part::Equation(_)
             | Part::Field(_)
@@ -470,7 +470,7 @@ fn the_calls_term<S: Sem>(
         return Err(telling.broken(s));
     };
     let own = in_hand.column;
-    // **It halts too before the first column that may name what 𝒩 binds again,** other than as that entry itself: θ's values are not yet known to
+    // **It halts to before the first column that may name what 𝒩 binds again,** other than as that entry itself: θ's values are not yet known to
     // have their entries' types, so such a column cannot be read under θ. There the types are asked first.
     let taken = || (sigma.iter().chain(&after)).filter_map(|it| it.0.place.as_ref());
     let may_name = (taken().filter(|place| !place.path.is_empty())).chain(&recursion.solved);
@@ -541,7 +541,7 @@ fn the_calls_term<S: Sem>(
                     above: false,
                 };
                 let which = match member {
-                    // (the label is the caller's, and at a block's root nothing inside a column is kept)
+                    // (the label is the caller's, and at a block's rot nothing inside a column is kept)
                     Some(_) => 0..0,
                     None if not_yet_compared.contains(&j) => not_yet_compared.clone(),
                     None => j..j + 1,
@@ -608,7 +608,7 @@ fn the_calls_term<S: Sem>(
         return Err(telling.refused(s, why));
     }
 
-    // 4: the term follows the motive's order: pr s̄ refl̄ d̄. What 15.4 brought into Δ at the root
+    // 4: the term follows the motive's order: pr s̄ refl̄ d̄. What 15.4 brought into Δ at the rot
     // stands last and is no column: d̄ stops before it, and the call's term is a function of it.
     // P binds a variable by a Π, and each cube by an extension type over all its dimensions
     // (9.3): the kernel has an application for each, and the term says which.
@@ -639,7 +639,7 @@ fn the_calls_term<S: Sem>(
 /// 11.8, 4: "the call's term is a function of them, as `f r̄` is". P binds a dimension of Δᵍ as a line (15.4: a motive
 /// lands in a universe, and a Π at 𝕀 is a pretype), while `f r̄` is a function from 𝕀. So where Δᵍ has a dimension the
 /// term is η-expanded: `the (Π Δᵍ. G[θ]) (λ Δᵍ. term Δᵍ)`. The type is stated because a λ is checked and not inferred,
-/// and the body applies the call. `sends` is θ; `goal` is G as it stood at the node.
+/// and the body applies the call. `sends` is θ; `goal` is G as it stod at the node.
 fn as_a_function_of<S: Sem>(
     s: &mut S,
     term: Tm<S>,

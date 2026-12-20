@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/State/Blocks.antt`.
+-- What profs need about `triples/src/State/Blocks.antt`.
 mod Blocks {𝓁} where
 pub mod Exposing
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
@@ -22,13 +22,13 @@ from RattleSep.State.Addresses {𝓁} use
     give_addresses, spare_initial, spare_objective, take_addresses
 from RattleSep.State.Cells {𝓁} use owns_alike
 from RattleSep.State.Locals {𝓁} use locals_objective
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assuming, both_objective, comm, first, forget, itself, mono, same,
     second, unchanged, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, finish, have, others, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use located
 from RattleTriples.Memory {𝓁} use BlockState, Machine, freed, in_use, over, unmade, untouched
@@ -36,9 +36,9 @@ from RattleTriples.State.Blocks {𝓁} use
     AreApart, InUse, Labels, addresses_at, block_piece, blocks_state, description, exposures_state,
     is_exposed, layout_state, locals_state, occupies, spare_addresses, unborn_piece
 from RattleTriples.State.Bytes {𝓁} use Shapes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -50,7 +50,7 @@ pub occupant : (s : Shapes) (b : BlockId) (it : Block) (j a : ℕ)
     → ((j ≡ b) × (occupies (some it) a ≡ true)) ⊎ (occupies (s j) a ≡ true)
 occupant s b it j a = by_test (eqb j b) refl
   where
-    by_test : (t : Bool)
+    by_test : (t : Bol)
         → eqb j b ≡ t
         → occupies (cond t (some it) (s j)) a ≡ true
         → ((j ≡ b) × (occupies (some it) a ≡ true)) ⊎ (occupies (s j) a ≡ true)
@@ -83,7 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   -- ---- One block's cells
 
   one_or_other :
-      {X : Type 0} (x y : Piece X) (t : Bool) → Splits (cond t x y) (cond t x none) (cond t none y)
+      {X : Type 0} (x y : Piece X) (t : Bol) → Splits (cond t x y) (cond t x none) (cond t none y)
   one_or_other x y true = to_first
   one_or_other x y false = to_second
 
@@ -104,7 +104,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                 (λ j _ _. one_or_other y (f j) (eqb j b))
             ⨾ owns_alike T _ _ λ j _ _. new j))
     where
-      already : (j : BlockId) (t : Bool) → eqb j b ≡ t → f j ≡ cond t x (f j)
+      already : (j : BlockId) (t : Bol) → eqb j b ≡ t → f j ≡ cond t x (f j)
       already j false _ = refl
       already j true here = let is : j ≡ b = grind only here in ap f is ∙ old
 
@@ -134,9 +134,9 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       ⊢ layout_state λ _. none
   unfolding layout_state
   layout_empty =
-      choosing _ (λ i j a e _. absurd (cc only e))
+      chosing _ (λ i j a e _. absurd (cc only e))
         (mono itself
-          (mono itself (mono (choosing _ (λ _. whole) itself) (spare_initial (InUse λ _. none)))))
+          (mono itself (mono (chosing _ (λ _. whole) itself) (spare_initial (InUse λ _. none)))))
 
   pub layout_apart : (s : Shapes) → layout_state s ⊢ truth (AreApart s)
   unfolding layout_state
@@ -178,8 +178,8 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         (λ j a _. parts (eqb j b) (in_range r a))
       ⨾ first _
     where
-      parts : (t u : Bool)
-          → Splits {X = Bool}
+      parts : (t u : Bol)
+          → Splits {X = Bol}
               (cond t (some (whole, false)) none)
               (cond (t && u) (some (whole, false)) none)
               (cond (t && not u) (some (whole, false)) none)
@@ -229,7 +229,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "accesses", "blocks", "exposures", "spare" ] [ "state" ] (give (still_apart were_apart))
     finish [ "state", "mine", "rights", "addresses" ] itself
     where
-      nothing : (t : Bool) → ◌≡◌ {A = Piece Bool} none (cond t none none)
+      nothing : (t : Bol) → ◌≡◌ {A = Piece Bol} none (cond t none none)
       nothing true = refl
       nothing false = refl
 
@@ -269,7 +269,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     were_apart ← obtain "state" itself
     have [ "state" ] [ "accesses", "blocks", "exposures", "spare" ] itself
     have [ "accesses" ] [ "accesses" ] (
-        along (λ (f : BlockId → Piece Bool). M.accesses.owns λ j _ _. f j)
+        along (λ (f : BlockId → Piece Bol). M.accesses.owns λ j _ _. f j)
           (unnoticed unborn_piece s b it (ap unborn_piece got)))
     have [ "blocks" ] [ "cell", "blocks" ] (shape_access M.blocks block_piece s b (some old) it got)
     update [ "cell", "mine" ] [ "cell", "mine" ]
@@ -299,7 +299,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   -- ---- Exposure
 
-  exposing : (b : BlockId) (q : Share) (t : Bool)
+  exposing : (b : BlockId) (q : Share) (t : Bol)
       → variable M.exposures b (cond t q whole) t
         ⊢ upd (variable M.exposures b (cond t q whole) true)
   exposing b q true = unchanged
@@ -314,23 +314,23 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   layout_expose s b old got = by do
     begin [ "state" ]
     let it : Block = record old { exposed = true }
-    let same_room = unnoticed occupies s b it (ap occupies got)
+    let same_rom = unnoticed occupies s b it (ap occupies got)
     were_apart ← obtain "state" itself
     have [ "state" ] [ "accesses", "blocks", "exposures", "spare" ] itself
     have [ "accesses" ] [ "accesses" ] (
-        along (λ (f : BlockId → Piece Bool). M.accesses.owns λ j _ _. f j)
+        along (λ (f : BlockId → Piece Bol). M.accesses.owns λ j _ _. f j)
           (unnoticed unborn_piece s b it (ap unborn_piece got)))
     have [ "blocks" ] [ "blocks" ] (
         along (λ (f : BlockId → Piece BlockState). M.blocks.owns λ j _ _. f j)
           (unnoticed block_piece s b it (ap block_piece got)))
     have [ "spare" ] [ "spare" ] (
-        along (λ (has : ℕ → ℕ → Bool). spare_addresses λ a. (j : BlockId) × (has j a ≡ true))
-          same_room)
+        along (λ (has : ℕ → ℕ → Bol). spare_addresses λ a. (j : BlockId) × (has j a ≡ true))
+          same_rom)
     f ← obtain "exposures" itself
     let q = cond old.exposed (f b) whole
     let g : BlockId → Share = λ j. cond (eqb j b) (half q) (f j)
     let piece = λ (o : Option Block) (r : Share).
-        let p : Piece Bool = some (cond (is_exposed o) r whole, is_exposed o) in p
+        let p : Piece Bol = some (cond (is_exposed o) r whole, is_exposed o) in p
     have [ "exposures" ] [ "cell", "exposures" ] (
         block_access M.exposures (λ j. piece (s j) (f j)) (λ j. piece (with_block s b it j) (g j)) b
           (some (q, old.exposed)) (some (half q, true)) (ap (λ o. piece o (f b)) got)
@@ -346,13 +346,13 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "cell" ] [ "cell", "mine" ] (halve M.exposures b q true)
     have [ "exposures", "cell" ] [ "exposures" ] (
         applied _
-        ⨾ choosing _ g itself
+        ⨾ chosing _ g itself
         ⨾ same (exposures_state λ j. is_exposed (with_block s b it j)))
     have [ "accesses", "blocks", "exposures", "spare" ] [ "state" ] (
         give (
-          subst (λ (has : ℕ → ℕ → Bool). (i j a : ℕ) → has i a ≡ true → has j a ≡ true → i ≡ j)
-            same_room were_apart))
-    finish [ "state", "mine" ] (mono itself (choosing _ (half q) itself))
+          subst (λ (has : ℕ → ℕ → Bol). (i j a : ℕ) → has i a ≡ true → has j a ≡ true → i ≡ j)
+            same_rom were_apart))
+    finish [ "state", "mine" ] (mono itself (chosing _ (half q) itself))
 
   pub layout_exposed : (s : Shapes) (b : BlockId) (q : Share)
       → layout_state s ∗ variable M.exposures b q true ⊢ truth (is_exposed (s b) ≡ true)
@@ -363,5 +363,5 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         let here : eqb b b ≡ true = grind in
         M.exposures.agree _ (only_name b λ _ _. some (q, true)) b 0 0
           (cond (is_exposed (s b)) (f b) whole) q (is_exposed (s b)) true refl
-          (ap {B = Piece Bool} (λ t. cond t (some (q, true)) none) here)
+          (ap {B = Piece Bol} (λ t. cond t (some (q, true)) none) here)
         ⨾ for_each λ h. give h.0

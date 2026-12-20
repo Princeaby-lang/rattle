@@ -13,10 +13,10 @@ public import X86.Virt.Vmx.Entry
 namespace X86
 open Insn Sem Virt Vmcs VmxError
 
-namespace VmxRoot
-variable (x : VmxRoot)
+namespace VmxRot
+variable (x : VmxRot)
 
-def update (a : PAddr) (v : Vmcs) : Sem Unit := setMode (.vmxRoot (x.hold a v))
+def update (a : PAddr) (v : Vmcs) : Sem Unit := setMode (.vmxRot (x.hold a v))
 
 def withCurrent (m : PAddr → Vmcs → Sem Unit) : Sem Unit :=
   match x.active.find? (some ·.1 == x.current) with
@@ -37,10 +37,10 @@ def withPage (pointer : Address) (badAddress ownRegion : Nat) (m : PAddr → Sem
 def execVmclear (a : PAddr) : Sem Unit := do
   let s := (← cpu).vmx
   let old ← image a
-  let new := s.write ((x.active.lookup a).getD (s.read old)) old
+  let new := s.write ((x.active.lokup a).getD (s.read old)) old
   storePhysical (a + 8) (new.slice 0 (8 * (s.regionBytes - 8)))
   release [a]
-  setMode (.vmxRoot
+  setMode (.vmxRot
     { x with current := x.current.filter (· != a), active := x.active.filter (·.1 != a)
              left := x.left.filter (·.1 != a) })
   vmSucceed
@@ -54,19 +54,19 @@ def execVmptrld (a : PAddr) : Sem Unit := do
     vmSucceed
 
 /-- The checks that VMRESUME skips are not known if the last exit came before the run. -/
-def vmEntry (launched : Bool) (wrongState : Nat) : Sem Unit :=
+def vmEntry (launched : Bol) (wrongState : Nat) : Sem Unit :=
   x.withCurrent fun a v => do
     if (← loadPhysical 8 (a + 3)).msb then vmFailInvalid
     else if (← startRegs).interruptShadow == .movSs then x.vmFail afterMovSs
     else if v.launched != launched then x.vmFail wrongState else do
-      let left := x.left.lookup a
+      let left := x.left.lokup a
       stuckIf (((← regs).virt.pastUnknown && v.has .ept) || (launched && left.isNone))
       match ← v.entryError left with
       | some error => x.vmFail error
-      | none => (VmxGuest.ofRoot x a v).enter
+      | none => (VmxGuest.ofRot x a v).enter
 
-def dropsAllEpt : TlbOp → Bool
-  | .invept root => root.isNone
+def dropsAllEpt : TlbOp → Bol
+  | .invept rot => rot.isNone
   | _ => false
 
 /-- Bit `first + kind` of the capabilities offers a kind of invalidation. Kind 0, by address, is not
@@ -102,7 +102,7 @@ def invvpidOp (c : CpuModel) (kind : Nat) (descriptor : Bits 128) : Option TlbOp
 def execVmcall : Sem Unit := do
   when (← cpu).vmx.dualMonitor do
     stuckUnless ((← PlatformMsr.held (Bits.ofNat 32 IntelMsr.smmMonitorCtl)).any (!·.bit 0))
-  x.vmFail callInRoot
+  x.vmFail callInRot
 
 /-- What was not cleared may be lost. -/
 def execVmxoff : Sem Unit := do
@@ -145,18 +145,18 @@ def execVmxon (pointer : Address) : Sem Unit := do
   else if (← loadPhysical 32 page.toNat) != Bits.zext 32 s.revision then vmFailInvalid else do
     lease page.toNat 4
     occupyFrom page.toNat 4
-    setMode (.vmxRoot ⟨page.toNat, none, [], []⟩)
+    setMode (.vmxRot ⟨page.toNat, none, [], []⟩)
     setMonitored []
     vmSucceed
 
-end VmxRoot
+end VmxRot
 
 def Insn.VmxOp.exec (op : VmxOp) : Sem Unit := do
   op.require
   checkLeases
   match (← regs).virt.mode, op with
-  | .vmxRoot x, _ => x.run op
-  | _, .vmxon pointer => VmxRoot.execVmxon pointer
+  | .vmxRot x, _ => x.run op
+  | _, .vmxon pointer => VmxRot.execVmxon pointer
   | _, _ => stuck .system
 
 end X86

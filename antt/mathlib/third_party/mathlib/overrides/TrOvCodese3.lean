@@ -79,51 +79,51 @@ theorem TrOv.Set.Finite.union : type_of% @Set.Finite.union.{u1} :=
       back(i, @Finite.of_injective γ _ (Finite.Set.finite_union {x : γ | (i.toFun x).1 ∈ s} {x : γ | (i.toFun x).1 ∈ t})
         (fun x => ⟨x, (i.toFun x).2⟩) fun _ _ h => congrArg Subtype.val h)) ht) hs
 
-theorem TrOv.Submodule.«instInfSet._proof_2» : type_of% @Submodule.instInfSet._proof_2.{u1, u2} :=
+theorem TrOv.Submodule.«instInfSet._prof_2» : type_of% @Submodule.instInfSet._prof_2.{u1, u2} :=
   fun _ _ _ h k _ m => m.elim fun s e => subst (p := fun t : Set _ => _ ∈ t) e fun _ l => l.elim fun n d =>
     subst (p := fun t : Set _ => _ ∈ t) d (s.add_mem' (h _ ⟨s, rfl⟩ _ ⟨n, rfl⟩) (k _ ⟨s, rfl⟩ _ ⟨n, rfl⟩))
 
-theorem TrOv.Submodule.«instInfSet._proof_3» : type_of% @Submodule.instInfSet._proof_3.{u1, u2} :=
+theorem TrOv.Submodule.«instInfSet._prof_3» : type_of% @Submodule.instInfSet._prof_3.{u1, u2} :=
   fun _ _ m => m.elim fun s e => subst (p := fun t : Set _ => _ ∈ t) e fun _ l => l.elim fun _ d =>
     subst (p := fun t : Set _ => _ ∈ t) d s.zero_mem'
 
-theorem TrOv.Submodule.«instInfSet._proof_5» : type_of% @Submodule.instInfSet._proof_5.{u1, u2} :=
+theorem TrOv.Submodule.«instInfSet._prof_5» : type_of% @Submodule.instInfSet._prof_5.{u1, u2} :=
   fun _ c _ h _ m => m.elim fun s e => subst (p := fun t : Set _ => _ ∈ t) e fun _ l => l.elim fun n d =>
     subst (p := fun t : Set _ => _ ∈ t) d (s.smul_mem' c (h _ ⟨s, rfl⟩ _ ⟨n, rfl⟩))
 
-theorem TrOv.Submodule.«instTop._proof_1» : type_of% @Submodule.instTop._proof_1.{u1} :=
+theorem TrOv.Submodule.«instTop._prof_1» : type_of% @Submodule.instTop._prof_1.{u1} :=
   fun _ _ => trivial
 
-theorem TrOv.Submodule.«instTop._proof_2» : type_of% @Submodule.instTop._proof_2.{u1} :=
+theorem TrOv.Submodule.«instTop._prof_2» : type_of% @Submodule.instTop._prof_2.{u1} :=
   trivial
 
-theorem TrOv.AddSubmonoid.«instTop._proof_1» : type_of% @AddSubmonoid.instTop._proof_1.{u1} :=
+theorem TrOv.AddSubmonoid.«instTop._prof_1» : type_of% @AddSubmonoid.instTop._prof_1.{u1} :=
   fun _ _ => trivial
 
-theorem TrOv.AddSubmonoid.«instTop._proof_2» : type_of% @AddSubmonoid.instTop._proof_2.{u1} :=
+theorem TrOv.AddSubmonoid.«instTop._prof_2» : type_of% @AddSubmonoid.instTop._prof_2.{u1} :=
   trivial
 
-theorem TrOv.LinearEquiv.«instEquivLike._proof_1» : type_of% @LinearEquiv.instEquivLike._proof_1.{u1, u2, u3, u4} := by
+theorem TrOv.LinearEquiv.«instEquivLike._prof_1» : type_of% @LinearEquiv.instEquivLike._prof_1.{u1, u2, u3, u4} := by
   rintro _ _ _ _ _ _ _ _ _ _ _ _ _ _ ⟨⟨⟨f, f1⟩, f2⟩, f', f3, f4⟩ ⟨⟨⟨g, g1⟩, g2⟩, g', g3, g4⟩ (h : f = g) (k : f' = g'); revert g1 g2 g3 g4
   refine subst (a := f) (b := g) h ?_; refine subst (a := f') (b := g') k ?_; intros; rfl
 
-theorem TrOv.TopologicalSpace.«coinduced._proof_2» : type_of% @TopologicalSpace.coinduced._proof_2.{u1, u2} :=
+theorem TrOv.TopologicalSpace.«coinduced._prof_2» : type_of% @TopologicalSpace.coinduced._prof_2.{u1, u2} :=
   fun _ t _ _ => t.isOpen_inter _ _
 
-theorem TrOv.TopologicalSpace.«coinduced._proof_1» : type_of% @TopologicalSpace.coinduced._proof_1.{u1, u2} :=
+theorem TrOv.TopologicalSpace.«coinduced._prof_1» : type_of% @TopologicalSpace.coinduced._prof_1.{u1, u2} :=
   fun f t s h => Eq.subst (motive := t.IsOpen)
     (funext fun x => propext ⟨fun m => m.elim fun _ k => k.1.elim fun v l => ⟨v, l.1, subst (p := fun w : Set _ => x ∈ w) (symLaw l.2) k.2⟩,
       fun m => m.elim fun v k => ⟨f ⁻¹' v, ⟨v, k.1, rfl⟩, k.2⟩⟩ : ⋃₀ {w | ∃ v ∈ s, f ⁻¹' v = w} = f ⁻¹' ⋃₀ s)
     (t.isOpen_sUnion _ fun _ m => m.elim fun v k => subst (p := t.IsOpen) k.2 (h v k.1))
 
-theorem TrOv.TopologicalSpace.«induced._proof_3» : type_of% @TopologicalSpace.induced._proof_3.{u1, u2} :=
+theorem TrOv.TopologicalSpace.«induced._prof_3» : type_of% @TopologicalSpace.induced._prof_3.{u1, u2} :=
   fun _ t => ⟨Set.univ, t.isOpen_univ, rfl⟩
 
-theorem TrOv.TopologicalSpace.«induced._proof_1» : type_of% @TopologicalSpace.induced._proof_1.{u1, u2} :=
+theorem TrOv.TopologicalSpace.«induced._prof_1» : type_of% @TopologicalSpace.induced._prof_1.{u1, u2} :=
   fun f t s _ h k => h.elim fun a h => k.elim fun b k =>
     ⟨a ∩ b, t.isOpen_inter _ _ h.1 k.1, transLaw (apLaw (· ∩ f ⁻¹' b) h.2) (apLaw (s ∩ ·) k.2)⟩
 
-theorem TrOv.TopologicalSpace.«induced._proof_2» : type_of% @TopologicalSpace.induced._proof_2.{u1, u2} :=
+theorem TrOv.TopologicalSpace.«induced._prof_2» : type_of% @TopologicalSpace.induced._prof_2.{u1, u2} :=
   fun f t S h => ⟨⋃₀ {v | t.IsOpen v ∧ f ⁻¹' v ∈ S}, t.isOpen_sUnion _ fun _ m => m.1, funext fun x => propext
     ⟨fun m => m.elim fun v k => ⟨f ⁻¹' v, k.1.2, k.2⟩, fun m => m.elim fun w k => (h w k.1).elim fun v l =>
       ⟨v, ⟨l.1, subst (p := (· ∈ S)) (symLaw l.2) k.1⟩, subst (p := fun w : Set _ => x ∈ w) (symLaw l.2) k.2⟩⟩⟩

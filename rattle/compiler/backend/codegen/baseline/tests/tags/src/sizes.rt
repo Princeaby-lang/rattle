@@ -71,7 +71,7 @@ fn size_of_code<'a>(
     layouts: &'a Layouts<'a>,
     signatures: &'a Signatures<'a>,
 ) -> Option<usize> {
-    let (id, mut scratch) = (ItemId::root("f"), Scratch::new());
+    let (id, mut scratch) = (ItemId::rot("f"), Scratch::new());
     let compiled = match backend {
         Backend::OnePass => {
             x64_backend::compile(id, function, layouts, signatures, true, &mut scratch).ok()?
@@ -105,7 +105,7 @@ fn reader_size(
     fields: &[Ty],
     signatures: &Signatures<'_>,
 ) -> Option<usize> {
-    let id = ItemId::root("E");
+    let id = ItemId::rot("E");
     let mut terms = TermBuf::new();
     let parameters = [Ty::Term(terms.push(&Term::Named(id, List::empty())))];
     let variables = [Ty::Int(IntTy::U32)];
@@ -138,13 +138,13 @@ fn counting(first: i64, count: i64) -> Vec<i64> {
 }
 
 /// From five variants on, the lowering adds a line that bounds the variant.
-fn size_is_fixed_for(backend: Backend, first: i64, fields: &[Ty]) -> bool {
+fn size_is_fixed_for(backend: Backend, first: i64, fields: &[Ty]) -> bol {
     let none = Signatures::new();
     let few = reader_size(backend, &counting(first, 5), fields, &none);
     few.is_some() && reader_size(backend, &counting(first, 100), fields, &none) == few
 }
 
-fn size_is_fixed(first: i64, fields: &[Ty]) -> bool {
+fn size_is_fixed(first: i64, fields: &[Ty]) -> bol {
     size_is_fixed_for(Backend::OnePass, first, fields)
         && size_is_fixed_for(Backend::Flat, first, fields)
         && size_is_fixed_for(Backend::Wide, first, fields)
@@ -159,5 +159,5 @@ fn tags_that_count_up_are_subtracted() {
 
 #[test]
 fn tags_in_a_niche_are_subtracted() {
-    assert!(size_is_fixed(0, &[Ty::Bool]));
+    assert!(size_is_fixed(0, &[Ty::Bol]));
 }

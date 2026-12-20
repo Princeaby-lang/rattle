@@ -51,12 +51,12 @@ pub(crate) enum Subject<'s> {
 pub(crate) struct OpenBound<'a> {
     pub(super) item: &'a Item,
     /// Whether the first argument picked `item`.
-    is_form: bool,
+    is_form: bol,
     path: Path<'a>,
     binder: u32,
-    pub(super) is_in_dyn: bool,
+    pub(super) is_in_dyn: bol,
     /// Whether the caller reads its `Name: Bound`s.
-    has_inner_bounds: bool,
+    has_inner_bounds: bol,
 }
 
 /// The `Name = Type`s among a bound's arguments.
@@ -226,7 +226,7 @@ impl<'a> Scope<'a> {
         &mut self,
         path: Path<'a>,
         lifetimes: Option<List<'a, Ident<'a>>>,
-        is_in_dyn: bool,
+        is_in_dyn: bol,
     ) -> Outcome<OpenBound<'a>>
         ensures keeps { Stays self.old self.new }
         ensures bound { IfOk result (IsOpen (items_of self.old)) }
@@ -560,7 +560,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether two of those supertraits, at any distance, have a part of this name.
-    fn has_open_namesakes(&self, types: &Inference, name: &str) -> bool
+    fn has_open_namesakes(&self, types: &Inference, name: &str) -> bol
         requires { IsReady self.now types.now }
     {
         let mut owner = None;
@@ -581,7 +581,7 @@ impl<'a> Scope<'a> {
         false
     }
 
-    fn is_open(&self, trait_id: ItemId) -> bool {
+    fn is_open(&self, trait_id: ItemId) -> bol {
         matches!(&self.open_trait, Some(open) if open.id == trait_id)
     }
 
@@ -625,7 +625,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether another supertrait than `found` has an associated type of this name.
-    fn inherits_namesake(&self, trait_id: ItemId, found: ItemId, name: &str) -> bool
+    fn inherits_namesake(&self, trait_id: ItemId, found: ItemId, name: &str) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         let mut walk = Supertraits::new(self.definitions, trait_id);
@@ -666,7 +666,7 @@ fn push_unless_rival(types: &Inference, fixed: &mut SmallVec<Ty>, binding: Ty) -
 
 fn take_binding<'a>(
     written: List<'a, GenericArgument<'a>>,
-    has_inner_bounds: bool,
+    has_inner_bounds: bol,
     position: &mut usize,
 ) -> Outcome<Option<(Segment<'a>, Type<'a>)>> {
     while *position < written.len() {
@@ -685,7 +685,7 @@ fn take_binding<'a>(
     Ok(None)
 }
 
-fn has_rival(types: &Inference, list: &[Ty], binding: Ty) -> bool
+fn has_rival(types: &Inference, list: &[Ty], binding: Ty) -> bol
     requires list { HasAll types.now.table list.now }
     requires has { Has types.now.table binding }
 {

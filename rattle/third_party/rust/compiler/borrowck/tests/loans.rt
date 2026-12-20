@@ -13,7 +13,7 @@ fn bad_two_elements(s: &mut [u8], i: usize, j: usize) { let a = &mut s[i]; s[j] 
 fn behind_shared(x: &u8, y: &u8) { let mut s = x; let p = &mut s; let r = &**p; s = y; read(r); read(s); }
 fn bad_stored_local(out: &mut &u8) { let x = 1; *out = &x; }
 fn bad_dangles() { let r; { let x = 1; r = &x; } read(r); }
-fn bad_next_turn(c: bool, k: &u8) { let mut r = k; while c { let x = 1; read(r); r = &x; } }
+fn bad_next_turn(c: bol, k: &u8) { let mut r = k; while c { let x = 1; read(r); r = &x; } }
 
 impl Pair {
     fn set(&mut self, a: u8) { self.a = a; }
@@ -31,14 +31,14 @@ fn bad_guard(mut o: Option<u8>) { match o { None => {} _ if { o = None; false } 
 
 // In these, a loan has to be followed path by path.
 
-fn returned_on_one_path(p: &mut Pair, c: bool) -> &mut u8 {
+fn returned_on_one_path(p: &mut Pair, c: bol) -> &mut u8 {
     let a = &mut p.a;
     if c { return a; }
     p.a = 1;
     &mut p.b
 }
 
-fn bad_returned_on_both(p: &mut Pair, c: bool) -> &mut u8 {
+fn bad_returned_on_both(p: &mut Pair, c: bol) -> &mut u8 {
     let a = &mut p.a;
     if c { p.a = 1; }
     a
@@ -49,12 +49,12 @@ fn bad_through_alias(k: &u8) { let mut x = 1; let mut s = k; let p = &mut s; *p 
 
 fn read(_: &u8) {}
 
-fn truth() -> bool { true }
+fn truth() -> bol { true }
 fn same(o: &Option<u8>) -> &Option<u8> { o }
 fn copied(o: &Option<u8>) -> Option<u8> { *o }
 fn bad_guard_on_a_temporary() { match truth() { false => {} mut x if { x = false; false } => {} true => {} } }
 fn match_in_a_guard(o: &Option<u8>) { match same(o) { Some(_) if match copied(o) { Some(_) => true, None => false } => {} _ => {} } }
 fn bad_guard_that_leaves(mut o: Option<&u8>) -> u8 { match o { Some(r) if { o = None; return *r } => 1, _ => 2 } }
-fn bad_guard_that_only_fails(mut c: bool) -> u8 { match c { false => 1, _ if { c = false; false } && return 0 => 2, true => 3 } }
-fn guard_returns(o: Option<Box<u8>>, c: bool) -> u8 { match o { Some(_) if c || return 0 => 1, _ => 2 } }
+fn bad_guard_that_only_fails(mut c: bol) -> u8 { match c { false => 1, _ if { c = false; false } && return 0 => 2, true => 3 } }
+fn guard_returns(o: Option<Box<u8>>, c: bol) -> u8 { match o { Some(_) if c || return 0 => 1, _ => 2 } }
 fn bad_guard_moves_pointer<'a>(mut p: &'a u8, q: &'a u8) -> u8 { match *p { ref r if { p = q; true } => *r, _ => 2 } }

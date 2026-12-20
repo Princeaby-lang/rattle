@@ -3,7 +3,7 @@
 module
 
 public import X86Demo.Output
-public import X86Demo.ProofInfra.Proofs.Calls
+public import X86Demo.ProfInfra.Profs.Calls
 
 /-! What one `write` adds to a trace. -/
 
@@ -17,9 +17,9 @@ theorem flatMap_note (f : Event interface → List Byte) (e : Event interface) :
     (v.note e).trace.flatMap f = v.trace.flatMap f ++ f e := by
   rw [View.note, List.flatMap_append, List.flatMap_singleton]
 
-theorem all_note (test : Event interface → Bool) (e : Event interface) :
+theorem all_note (test : Event interface → Bol) (e : Event interface) :
     (v.note e).trace.all test = (v.trace.all test && test e) := by
-  rw [View.note, List.all_append, List.all_cons, List.all_nil, Bool.and_true]
+  rw [View.note, List.all_append, List.all_cons, List.all_nil, Bol.and_true]
 
 theorem output_asked : output fd (v.asked i q).trace = output fd v.trace :=
   (flatMap_note (bytesWritten fd) _).trans (List.append_nil _)

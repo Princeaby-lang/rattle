@@ -14,7 +14,7 @@ abbrev VmcsFields := List (Nat × Bits 64)
 
 structure Vmcs where
   fields : VmcsFields
-  launched : Bool
+  launched : Bol
 
 /-- The bytes of a VMCS page after its 8-byte header. -/
 abbrev VmcsImage := Bits 32704
@@ -26,7 +26,7 @@ structure VmxSupport where
   /-- The bits of a field that are stored. A field with none does not exist. -/
   kept : (field : Nat) → Bits 64
   /-- Other numbers that VMREAD and VMWRITE accept. Intel erratum SPR153. -/
-  undocumented : (field : Nat) → Bool
+  undocumented : (field : Nat) → Bol
   /-- The layout of a VMCS in memory, which is not documented. An image that VMCLEAR could not
   have left reads as launched. SDM 3C 27.2 and 27.11.3. -/
   read : VmcsImage → Vmcs

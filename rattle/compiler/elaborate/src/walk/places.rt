@@ -156,7 +156,7 @@ impl<'a> Walk<'a> {
     {
         let (mut has_mutable, mut has_shared) = (false, false);
         let mut current = pointer;
-        loop {
+        lop {
             let (base, is_mutable) = match self.tree.kind(current) {
                 ExprKind::Field(base, _) | ExprKind::Index(base, _) | ExprKind::Deref(base) => {
                     (base, None)
@@ -183,7 +183,7 @@ impl<'a> Walk<'a> {
     }
 
     /// A box counts as neither, since its `*` is treated as built in.
-    fn has_deref_mut(&mut self, pointer: Expr) -> Option<bool>
+    fn has_deref_mut(&mut self, pointer: Expr) -> Option<bol>
         requires known { IsReady self.old × HasExpr self.old pointer }
         ensures { Keeps self.old self.new }
     {
@@ -194,7 +194,7 @@ impl<'a> Walk<'a> {
         Some(self.cx.witness(LangItem::DerefMut, ty).is_some())
     }
 
-    fn has_index_mut(&mut self, base: Expr, index: Expr) -> bool
+    fn has_index_mut(&mut self, base: Expr, index: Expr) -> bol
         requires known { IsReady self.old × HasExpr self.old base × HasExpr self.old index }
         ensures { Keeps self.old self.new }
     {
@@ -236,7 +236,7 @@ impl<'a> Walk<'a> {
         self.place_for_fields(todo, expr, need);
     }
 
-    fn is_array_element(&self, expr: Expr) -> bool
+    fn is_array_element(&self, expr: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         matches!(self.tree.kind(expr), ExprKind::Index(base, _) if self.cx.types.head(self.tree.ty(base)) == Head::Array)
@@ -282,13 +282,13 @@ impl<'a> Walk<'a> {
     }
 
     /// Splits `a.b.c` into `a` and the parts that are taken from it, the last one first.
-    fn parts_taken(&self, expr: Expr, follows_pointers: bool) -> (Expr, SmallVec<(Part, Ty)>)
+    fn parts_taken(&self, expr: Expr, follows_pointers: bol) -> (Expr, SmallVec<(Part, Ty)>)
         requires known { IsReady self.now × HasExpr self.now expr }
         ensures typed { HasExpr self.now result.0 × All (λ it. HasTy self.now it.1) result.1 }
     {
         let mut parts = SmallVec::new();
         let mut current = expr;
-        loop {
+        lop {
             let (base, part) = match self.tree.kind(current) {
                 ExprKind::Field(base, index) => (base, Part::Field { variant: 0, index }),
                 ExprKind::Deref(base) if follows_pointers => (base, Part::Deref),
@@ -444,7 +444,7 @@ impl<'a> Walk<'a> {
         ensures typed { IfSome result (HasExpr self.old) }
     {
         let mut current = expr;
-        loop {
+        lop {
             current = match self.tree.kind(current) {
                 ExprKind::OverloadedDeref(base) => {
                     if self.has_deref_mut(base).is_some() {
@@ -462,7 +462,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether finding a place runs no code.
-    fn is_path(&self, expr: Expr) -> bool
+    fn is_path(&self, expr: Expr) -> bol
         requires known { IsReady self.now × HasExpr self.now expr }
     {
         let mut kind = self.tree.kind(expr);

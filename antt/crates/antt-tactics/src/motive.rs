@@ -16,21 +16,21 @@ use crate::walk::{Seeker, Walk};
 use crate::{Res, Tc};
 use antt_values::{Cx, DefId, Tm, Val};
 
-/// The thing to look for, and how to read the goal for it.
+/// The thing to lok for, and how to read the goal for it.
 #[derive(Clone, Copy)]
 pub struct Target {
-    /// a term or a pattern's side, with its type; both are values of [`Search::root`]
+    /// a term or a pattern's side, with its type; both are values of [`Search::rot`]
     pub a: Val,
     pub ty: Val,
     /// Patterns only: if the plain readings fit nowhere and a call or cases may hide more, try the computed reading as well.
-    pub late: bool,
+    pub late: bol,
     /// Make the plain reading alone, under [`crate::walk::How::held`].
-    pub held: bool,
+    pub held: bol,
     /// Terms only: make the computed reading alone, cases included, changed as the turn says.
     pub only: Option<Turn>,
     /// Write the unchanged parts of the body by [`crate::written::How::Folded`] instead of quoting them. A quoted part keeps its `let`s,
     /// ascriptions and coercions, and the types that these state may fail once the term is a variable.
-    pub plain: bool,
+    pub plain: bol,
 }
 
 /// A variant of the computed reading.
@@ -52,16 +52,16 @@ pub struct Pattern {
     /// the term variables, each after those that its type names, and the level parameters
     pub terms: Vec<Var>,
     pub levels: Vec<u32>,
-    /// the variables in `⦃ ⦄`, which a look-up may fill
+    /// the variables in `⦃ ⦄`, which a lok-up may fill
     pub in_brackets: Vec<Key>,
     /// If the matcher let binders through unread and the side is still open, read the place once more, under the binders.
-    pub under_binders: bool,
+    pub under_binders: bol,
     /// With keys: one instance is wanted, so the plain reading stops at the first that gives them all, is neither late nor misread, and has
     /// nothing waiting. With or without, a reading stops once eight instances have none of these three marks, or 64 are not late.
     pub first_alone: Option<Vec<Key>>,
 }
 
-/// What the walk came across. `rw` chooses its next attempt by it, and words its refusals and notes.
+/// What the walk came across. `rw` choses its next attempt by it, and words its refusals and notes.
 #[derive(Default)]
 pub struct Counted {
     /// how many places the term occurs at; a shared value counts at each of its places
@@ -84,7 +84,7 @@ pub struct Found {
     /// For a term that occurs: the goal as a term of [`Search::start`], the occurrences replaced by the motive's variable. It is not checked here.
     pub body: Option<Tm>,
     pub out: Counted,
-    /// For a pattern, in the order met: outside in, left to right. Only these fields are set: `terms` (values of [`Search::root`]), `levels`,
+    /// For a pattern, in the order met: outside in, left to right. Only these fields are set: `terms` (values of [`Search::rot`]), `levels`,
     /// - `waiting`: the keys whose values are unchecked, since their types are still open;
     /// - `doubtful`: the type of such a value did not match its key's;
     /// - `misread`: the reading under binders was a misfit, or what it added did not stand;
@@ -93,20 +93,20 @@ pub struct Found {
     ///
     /// If nothing waits and the side is closed once the values are put in, it was found to convert with the place.
     pub instances: Vec<Binds>,
-    /// the first near miss: a key and the value, of [`Search::root`], that failed the key's type
+    /// the first near miss: a key and the value, of [`Search::rot`], that failed the key's type
     pub passed_over: Option<(Key, Val)>,
     /// [`Turn::First`] left a call folded for what its arguments hold
-    pub by_arguments: bool,
+    pub by_arguments: bol,
     /// the places of `box` forms, which no search enters
     pub skipped: Vec<Part>,
     /// how many places were of unknown type, and so could not be confirmed
     pub untyped: u32,
     /// a later reading did not come to its end
-    cut: bool,
+    cut: bol,
 }
 
 impl Found {
-    /// What a refusal has to add if the search found nothing and did not look everywhere.
+    /// What a refusal has to add if the search found nothing and did not lok everywhere.
     pub fn says_if_cut(&self) -> Part {
         match self.cut && self.body.is_none() && self.instances.is_empty() {
             true => Part::Form("rw-a-walk-was-cut", Vec::new()),
@@ -119,8 +119,8 @@ impl Found {
 #[derive(Clone, Copy)]
 pub struct Search<'x> {
     /// the context of the call
-    pub root: Cx,
-    /// where the walk begins: `root`, and for a term the motive's variable on top
+    pub rot: Cx,
+    /// where the walk begins: `rot`, and for a term the motive's variable on top
     pub start: Cx,
     pub goal: Val,
     pub target: Target,
@@ -132,7 +132,7 @@ pub struct Search<'x> {
 impl Search<'_> {
     /// Reads the goal in one way after another until something is found; if nothing is, the plain reading's account is given. A term: computed
     /// with cases, plain, plain with cases. A pattern: plain, with cases, computed, and as a last try by the matcher's other roads.
-    /// It refuses cases that are too large to write, and an occurrence beneath a form of the cube that cannot be rebuilt.
+    /// It refuses cases that are to large to write, and an occurrence beneath a form of the cube that cannot be rebuilt.
     pub fn run(self, tc: &mut Tc) -> Res<Found> {
         match self.pattern {
             Some(pattern) => self.for_a_pattern(tc, pattern),
@@ -141,7 +141,7 @@ impl Search<'_> {
     }
 
     /// For a note: how many occurrences the plain reading shows, if it shows some and its body differs from `computed`, which `run` gave.
-    /// The look has [`crate::walk::IN_THE_CASES`] steps.
+    /// The lok has [`crate::walk::IN_THE_CASES`] steps.
     pub fn in_plain_sight(self, tc: &mut Tc, computed: Tm) -> Option<u64> {
         let plain = self.plainly(tc)?;
         (plain.body? != computed).then_some(plain.out.count)
@@ -150,8 +150,8 @@ impl Search<'_> {
     /// For a body with `n` occurrences that is ill typed: the body, of `start`, with the term put back just where typing demands it, and the
     /// number of such places. Their order does not matter: if several smallest choices serve, all that any of them puts back is put back.
     /// `None` if no occurrence stays free. The caller sets the bound on steps and checks the result.
-    /// `priced`: each check is charged by the body's size too, so that a large and tangled goal meets that bound early.
-    pub fn each_by_itself(self, tc: &mut Tc, n: u32, priced: bool) -> Option<(Tm, u64)> {
+    /// `priced`: each check is charged by the body's size to, so that a large and tangled goal meets that bound early.
+    pub fn each_by_itself(self, tc: &mut Tc, n: u32, priced: bol) -> Option<(Tm, u64)> {
         let tied = tied::Tied::new(tc, &self, n);
         let apart = Search {
             start: tied.cx(),

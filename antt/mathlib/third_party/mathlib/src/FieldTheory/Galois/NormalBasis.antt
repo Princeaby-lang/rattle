@@ -8,7 +8,7 @@
 -- We prove the normal basis theorem `IsGalois.normal_basis`:
 -- every finite Galois extension has a basis that is an orbit under the Galois group action.
 --
--- The proof follows [ConradLinearChar] Keith Conrad, *Linear Independence of Characters*.
+-- The prof follows [ConradLinearChar] Keith Conrad, *Linear Independence of Characters*.
 
 use mathlib.Algebra.Algebra.Equiv.AlgEquiv
 use mathlib.Algebra.Algebra.Hom.AlgHom
@@ -51,8 +51,8 @@ from mathlib.LinearAlgebra.FiniteDimensional.Defs use FiniteDimensional
 from mathlib.LinearAlgebra.FiniteDimensional.Lemmas use
     basis_of_linear_independent_of_card_eq_finrank,
     coe-basis_of_linear_independent_of_card_eq_finrank
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.FreeModule.Pid use Module-free_of_finite_type_torsion_free'
 from mathlib.LinearAlgebra.FreeModule.StrongRankCondition use comm_ring_strong_rank_condition
 from mathlib.LinearAlgebra.LinearIndependent.Defs use LinearIndependent
@@ -116,9 +116,9 @@ from mathlib.Prelude.Basic use
     DecidableEq, Equiv-equiv_like, EquivLike-to_fun_like, Finite, Fintype, Infinite,
     PartialOrder-to_preorder, classical_eq, flip, ite_congr, le_of_eq, nonempty_of_inhabited,
     smul_of_mul, ⊥ₒ, ◌∘◌, ｛◌｝ˢ
-from mathlib.RingTheory.AdjoinRoot use
-    AdjoinRoot, AdjoinRoot-algebra, AdjoinRoot-coded, AdjoinRoot-comm_ring
-use mathlib.RingTheory.AdjoinRoot.AdjoinRoot
+from mathlib.RingTheory.AdjoinRot use
+    AdjoinRot, AdjoinRot-algebra, AdjoinRot-coded, AdjoinRot-comm_ring
+use mathlib.RingTheory.AdjoinRot.AdjoinRot
 from mathlib.RingTheory.Algebraic.Integral use
     Algebra-IsAlgebraic-of_finite, alg_equiv_equiv_alg_hom
 from mathlib.RingTheory.Ideal.Quotient.Operations use Ideal-Quotient-is_scalar_tower
@@ -217,7 +217,7 @@ mod Module where
 
   pub mod Free where
     unfoldable pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis
+        ChoseBasisIndex, chose_basis
 
 mod MvPolynomial where
   pub from mathlib.Algebra.MvPolynomial.Eval.MvPolynomial use eval-X, eval-sum, smul-eval
@@ -311,14 +311,14 @@ exists_LinearIndependent-AlgEquiv_apply_of_Finite K L =
         let instance qx = Submodule.Quotient.module' {S = K [X]} (Ideal.span ｛ pX ｝ˢ) in
         let hle = le_of_eq hx in
         let lf = Submodule.lift_q (Ideal.span ｛ pX ｝ˢ) ts hle in
-        let g : AdjoinRoot pX →ₗ⟨ K ⟩ L =
-          unfold AdjoinRoot in
+        let g : AdjoinRot pX →ₗ⟨ K ⟩ L =
+          unfold AdjoinRot in
           LinearMap.comp ⦃module_M₁ = qk⦄ (LinearEquiv.symm E).to_linear_map (
             LinearMap.restrict_scalars K ⦃cM = qc⦄ ⦃modRM = qk⦄ ⦃modSM = qx⦄
               ⦃csmM = LinearMap.IsScalarTower.compatible_smul ⦃cM = qc⦄ ⦃modSM = qx⦄ ⦃smulRM₂ = _⦄⦄
               lf) in
         let kg : LinearMap.ker g ≡ ⊥ₒ =
-          unfold AdjoinRoot in
+          unfold AdjoinRot in
           LinearEquiv.ker-comp ⦃cM = qc⦄ ⦃module_M = qk⦄ (LinearEquiv.symm E) _
           ∙ LinearMap.ker-restrict_scalars K ⦃cM = qc⦄ ⦃modRM = qk⦄ ⦃modSM = qx⦄ lf
           ∙ (Submodule.restrict_scalars-eq-bot_iff K (K [X]) (K [X] ⧸ Ideal.span ｛ pX ｝ˢ) ⦃cM = qc⦄
@@ -333,20 +333,20 @@ exists_LinearIndependent-AlgEquiv_apply_of_Finite K L =
         let B = FiniteField.Bijective-frobenius_alg_equiv_of_algebraic-pow K L in
         let e2 = Equiv.of_bijective _ B in
         let eqv = Equiv.trans (fin_congr (in_eq hdeg)) e2 in
-        let N = Polynomial.nat_degree (minpoly K (AdjoinRoot.root pX)) in
-        let u = LinearIndependent.map' (LinearIndependent.pow {K = K} (AdjoinRoot.root pX)) g kg in
+        let N = Polynomial.nat_degree (minpoly K (AdjoinRot.rot pX)) in
+        let u = LinearIndependent.map' (LinearIndependent.pow {K = K} (AdjoinRot.rot pX)) g kg in
         let li : LinearIndependent K
             (λ (i : Fin N). ⟦ DFunLike.coe {β = λ _. L ≃ₐ⟨ K ⟩ L} eqv i ⟧ y) =
           subst (λ (H : Fin N → L). LinearIndependent K H)
             (fun_ext λ (i : Fin N).
               let Xi = 𝐗 {R = K} ^ i.val in
               let hr =
-                rw AdjoinRoot.mk-X at (RingHom.map-pow (AdjoinRoot.mk pX) (𝐗 {R = K}) i.val) in
+                rw AdjoinRot.mk-X at (RingHom.map-pow (AdjoinRot.mk pX) (𝐗 {R = K}) i.val) in
               let s0 =
                 ap ⟦ LinearEquiv.symm E ⟧
                   (Submodule.lift_q_apply (Ideal.span ｛ pX ｝ˢ) ts {h = hle} Xi) in
-              let s1 : ⟦ g ⟧ (⟦ AdjoinRoot.mk pX ⟧ Xi) ≡ ⟦ LinearEquiv.symm E ⟧ (⟦ ts ⟧ Xi) =
-                unfold AdjoinRoot AdjoinRoot.mk DFunLike.coe Ideal.Quotient.mk
+              let s1 : ⟦ g ⟧ (⟦ AdjoinRot.mk pX ⟧ Xi) ≡ ⟦ LinearEquiv.symm E ⟧ (⟦ ts ⟧ Xi) =
+                unfold AdjoinRot AdjoinRot.mk DFunLike.coe Ideal.Quotient.mk
                   LinearMap.restrict_scalars in
                 s0 in
               let hg =
@@ -388,10 +388,10 @@ exists_LinearIndependent-AlgEquiv_apply_of_Finite K L =
             (Polynomial.C_1 {R = K}) Polynomial.nat_degree-X-pow-sub-C)
 
     hdeg :
-        Polynomial.nat_degree (minpoly K (AdjoinRoot.root (𝐗 {R = K} ^ finrank K L - 𝟙)))
+        Polynomial.nat_degree (minpoly K (AdjoinRot.rot (𝐗 {R = K} ^ finrank K L - 𝟙)))
         ≡ finrank K L
     hdeg =
-        rw (AdjoinRoot.minpoly-root hf)
+        rw (AdjoinRot.minpoly-rot hf)
           (hCa _ λ h. hf (Polynomial.leading_coeff-eq-zero.0 (inv-eq-zero.0 h)))
 
 alg_equiv_apply_sum-smul {ℓ κ μ} :
@@ -423,31 +423,31 @@ exists_LinearIndependent-AlgEquiv_apply_of_Infinite K L = obtain hb λ b h. ∣ 
     A : K → L
     A = ⟦ algebra_map K L ⟧
 
-    ev : Module.Free.ChooseBasisIndex K L → L
-    ev k = ⟦ Module.Free.choose_basis K L ⟧ᵇ k
+    ev : Module.Free.ChoseBasisIndex K L → L
+    ev k = ⟦ Module.Free.chose_basis K L ⟧ᵇ k
 
-    fσ : L ≃ₐ⟨ K ⟩ L → Module.Free.ChooseBasisIndex K L → L
+    fσ : L ≃ₐ⟨ K ⟩ L → Module.Free.ChoseBasisIndex K L → L
     fσ σ k = ⟦ σ ⟧ (ev k)
 
     P1 : L ≃ₐ⟨ K ⟩ L → L
     P1 = Pi.single₁ 𝟙 𝟙
 
-    Mf : L ≃ₐ⟨ K ⟩ L → L ≃ₐ⟨ K ⟩ L → MvPolynomial (Module.Free.ChooseBasisIndex K L) L
+    Mf : L ≃ₐ⟨ K ⟩ L → L ≃ₐ⟨ K ⟩ L → MvPolynomial (Module.Free.ChoseBasisIndex K L) L
     Mf i j = ∑ λ k. ⟦ AlgEquiv.symm i ⟧ (⟦ j ⟧ (ev k)) • MvPolynomial.X k
 
-    Mx : Matrix (L ≃ₐ⟨ K ⟩ L) (L ≃ₐ⟨ K ⟩ L) (MvPolynomial (Module.Free.ChooseBasisIndex K L) L)
+    Mx : Matrix (L ≃ₐ⟨ K ⟩ L) (L ≃ₐ⟨ K ⟩ L) (MvPolynomial (Module.Free.ChoseBasisIndex K L) L)
     Mx = Matrix.of· Mf
 
-    δ : MvPolynomial (Module.Free.ChooseBasisIndex K L) L
+    δ : MvPolynomial (Module.Free.ChoseBasisIndex K L) L
     δ = Matrix.det Mx
 
-    md : (c : Module.Free.ChooseBasisIndex K L → L)
+    md : (c : Module.Free.ChoseBasisIndex K L → L)
         → ⟦ MvPolynomial.eval c ⟧ δ ≡ Matrix.det (Matrix.map Mx ⟦ MvPolynomial.eval c ⟧)
     md c = RingHom.map-det _ Mx ∙ ap Matrix.det (RingHom.map_matrix_apply _ Mx)
 
     li : LinearIndependent L fσ
     li =
-        let s = LinearEquiv.symm (Basis.constr (Module.Free.choose_basis K L) L) in
+        let s = LinearEquiv.symm (Basis.constr (Module.Free.chose_basis K L) L) in
         let h =
           LinearIndependent.map'
             (LinearIndependent.comp (LinearIndependent.AlgHom-to_linear_map K L L)
@@ -460,7 +460,7 @@ exists_LinearIndependent-AlgEquiv_apply_of_Infinite K L = obtain hb λ b h. ∣ 
     symmj : (i j : L ≃ₐ⟨ K ⟩ L) (x : L) → ⟦ i ⁻¹ * j ⟧ x ≡ ⟦ AlgEquiv.symm i ⟧ (⟦ j ⟧ x)
     symmj i j x = AlgEquiv.mul_apply (i ⁻¹) j x ∙ ap (λ φ. ⟦ φ ⟧ (⟦ j ⟧ x)) (AlgEquiv.aut-inv i)
 
-    es : (g : Module.Free.ChooseBasisIndex K L → L) (i j : L ≃ₐ⟨ K ⟩ L)
+    es : (g : Module.Free.ChoseBasisIndex K L → L) (i j : L ≃ₐ⟨ K ⟩ L)
         → ⟦ MvPolynomial.eval g ⟧ (Mf i j) ≡ ∑ λ k. g k * ⟦ i ⁻¹ * j ⟧ (ev k)
     es g i j =
         MvPolynomial.eval-sum Finset.univ _ g
@@ -471,7 +471,7 @@ exists_LinearIndependent-AlgEquiv_apply_of_Infinite K L = obtain hb λ b h. ∣ 
           ∙ mul_comm s (g k)
           ∙ ap (g k *◌) (sym (symmj i j (ev k)))
 
-    entry : (g : Module.Free.ChooseBasisIndex K L → L)
+    entry : (g : Module.Free.ChoseBasisIndex K L → L)
         → ∑ (λ k. g k • flip fσ k) ≡ P1
         → Matrix.map Mx ⟦ MvPolynomial.eval g ⟧ ≡ 𝟙
     entry g hg = Matrix.ext λ i j.
@@ -497,23 +497,23 @@ exists_LinearIndependent-AlgEquiv_apply_of_Infinite K L = obtain hb λ b h. ∣ 
             ∙ ap ⟦ MvPolynomial.eval g ⟧ h0
             ∙ map-zero (MvPolynomial.eval g))
 
-    hb : ∃ λ (b : Module.Free.ChooseBasisIndex K L → K). ⟦ MvPolynomial.eval (A ∘ b) ⟧ δ ≢ 𝟘
+    hb : ∃ λ (b : Module.Free.ChoseBasisIndex K L → K). ⟦ MvPolynomial.eval (A ∘ b) ⟧ δ ≢ 𝟘
     hb = suppose_not λ h. hM (
         MvPolynomial.funext_Set (λ _. Set.range A)
           (λ _. Set.Infinite.range_of_Injective (RingHom.injective (algebra_map K L)))
           λ x hx.
             obtain
               (Set.mem-range.0
-                (rw (← Set.range-pi_map λ (_ : Module.Free.ChooseBasisIndex K L). A) at hx))
+                (rw (← Set.range-pi_map λ (_ : Module.Free.ChoseBasisIndex K L). A) at hx))
               λ y hy.
                 let h0 : ⟦ MvPolynomial.eval (A ∘ y) ⟧ δ ≡ 𝟘 = suppose_not λ n. h (∣ (y, n) ∣₁) in
                 unfold Pi.map in
                 subst
-                  (λ (z : Module.Free.ChooseBasisIndex K L → L).
+                  (λ (z : Module.Free.ChoseBasisIndex K L → L).
                     ⟦ MvPolynomial.eval z ⟧ δ ≡ ⟦ MvPolynomial.eval z ⟧ 𝟘)
                   hy (h0 ∙ sym (map-zero (MvPolynomial.eval (A ∘ y)))))
 
-    hmv : (b : Module.Free.ChooseBasisIndex K L → K) (a : L ≃ₐ⟨ K ⟩ L → K)
+    hmv : (b : Module.Free.ChoseBasisIndex K L → K) (a : L ≃ₐ⟨ K ⟩ L → K)
         → ∑ (λ i. a i • ⟦ i ⟧ (∑ λ k. b k • ev k)) ≡ 𝟘
         → Matrix.map Mx ⟦ MvPolynomial.eval (A ∘ b) ⟧ *ᵥ (A ∘ a) ≡ 𝟘
     hmv b a ha = fun_ext λ i.
@@ -551,7 +551,7 @@ pub mod IsGalois where
       → Basis (L ≃ₐ⟨ K ⟩ L) K L
   normal_basis K L =
       basis_of_linear_independent_of_card_eq_finrank
-        (Exists.choose_spec (in_exists (exists_LinearIndependent-AlgEquiv_apply K L)))
+        (Exists.chose_spec (in_exists (exists_LinearIndependent-AlgEquiv_apply K L)))
         (in_eq (Fintype.card-eq-Nat-card ∙ card-aut-eq-finrank K L))
 
   pub normal_basis_apply {ℓ κ} :
@@ -562,6 +562,6 @@ pub mod IsGalois where
   normal_basis_apply {K} {L} e =
       rw
         (coe-basis_of_linear_independent_of_card_eq_finrank
-            (Exists.choose_spec (in_exists (exists_LinearIndependent-AlgEquiv_apply K L)))
+            (Exists.chose_spec (in_exists (exists_LinearIndependent-AlgEquiv_apply K L)))
             (in_eq (Fintype.card-eq-Nat-card ∙ card-aut-eq-finrank K L)),
           AlgEquiv.one_apply)

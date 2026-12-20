@@ -23,5 +23,5 @@ build() {
 for order in cat tac; do
     build 128 $order
     build 129 $order 2> errors && exit 1
-    grep -q 'nests too deeply' errors
+    grep -q 'nests to deeply' errors
 done

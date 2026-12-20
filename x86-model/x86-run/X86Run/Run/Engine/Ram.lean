@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import Std.Data.HashMap
-import X86.Proofs.Bytes
+import X86.Profs.Bytes
 
 /-! Memory as a map of pages, which compiled code updates in place. -/
 namespace X86.User.Runner
@@ -26,7 +26,7 @@ variable (m : Ram) (a : Nat)
   if page.size = 4096 then page.get! (a % 4096) else m.unheld a
 
 /-- The frame holds zeros and was never written. -/
-def blank (frame : Nat) : Bool := (m.page frame).size != 4096 && m.limit ≤ frame * 4096
+def blank (frame : Nat) : Bol := (m.page frame).size != 4096 && m.limit ≤ frame * 4096
 
 def contents : Contents := .ofFn fun a => (m.byte a).toBitVec
 
@@ -71,7 +71,7 @@ decreasing_by simp; omega
 @[inline] def read (loc : Loc) : loc.Value := Bits.ofNat _ (m.number loc)
 
 theorem blank_zero (blank : m.blank (a / 4096)) : m.contents.get a = 0#8 := by
-  simp only [Ram.blank, Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq] at blank
+  simp only [Ram.blank, Bol.and_eq_true, bne_iff_ne, decide_eq_true_eq] at blank
   simp [contents, byte, unheld, blank.1, show ¬ a < m.limit by omega]
 
 theorem size_copy (size) : (m.copy a size).size = size := Array.size_ofFn

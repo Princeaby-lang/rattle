@@ -21,7 +21,7 @@ from Rattle.optics.types use Ball, Block, Point, Shape
 from RattleIeee.Float use Float
 from RattleIntegers.Integer use ℤ
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -84,7 +84,7 @@ abbrev pub IsAround : Shape → Option Boxes → Type 1
 IsAround shape none = (p : Vec) → ¬ (p ∈ grown shape 𝟘)
 IsAround shape (some it) = (i : ℕ) → Fits (box it i) shape × Encloses (box it i) shape
 
-abbrev pub is_ball : Shape → Bool
+abbrev pub is_ball : Shape → Bol
 is_ball (Ball _ _) = true
 is_ball (Block _ _) = false
 
@@ -96,7 +96,7 @@ IsBallOf it shape = Fits it shape × (is_ball shape ≡ true)
 
 -- ---- Meetings
 
--- The ray passes the shape until t, and for good if that is `far`.
+-- The ray passes the shape until t, and for god if that is `far`.
 abbrev pub Clears : Ray → Shape → (t : Float) → Type 1
 Clears r shape t = (s : ℝ) → 𝟘 < s → along r s ∈ grown shape 𝟘 → In (real t) (whole 15) s
 
@@ -105,7 +105,7 @@ abbrev pub place : Course → (s : ℝ) → Vec
 place it s = exact it.from ⊕ exact it.toward ⊛ s
 
 -- How far x is above the one of two planes that is turned to a ray.
-abbrev pub height : (rises : Bool) (low high x : ℝ) → ℝ
+abbrev pub height : (rises : Bol) (low high x : ℝ) → ℝ
 height rises low high x = cond rises (low - x) (x - high)
 
 abbrev pub IsPast : (speed : Float) (low high : ℤ) (x : ℝ) → Type 0
@@ -135,8 +135,8 @@ pub record Stops (it : Course) (r : Ray) (shape : Shape) (t : Float) : Type 1 wh
 
 -- A ray that ends at `end` is tested against shapes that are within something, or are that thing.
 pub record Meets {ℓ} (IsWithin : Shape → Type ℓ) (Is : Shape → Type 0) (it : Course) (end : Float)
-    (met : Bool) (t : Float) : Type (ℓ ⊔ 1) where
-  pub sooner : met ≡ true → IsTime t × (real t ≺ real end)
+    (met : Bol) (t : Float) : Type (ℓ ⊔ 1) where
+  pub soner : met ≡ true → IsTime t × (real t ≺ real end)
   pub clears :
       (r : Ray) (shape : Shape) → Tracks it r → IsWithin shape → Clears r shape (cond met t end)
   pub stops : (r : Ray) (shape : Shape) → Tracks it r → Is shape → met ≡ true → Stops it r shape t
@@ -185,8 +185,8 @@ abbrev pub IsOverlap : (one other both : Span) → Type 1
 IsOverlap one other both =
     (i : ℕ) (a b c d : ℝ) → Lasts one i a b → Lasts other i c d → Lasts both i (max a c) (min b d)
 
-pub record Begins (span : Span) (i : ℕ) (end : Float) (met : Bool) (t : Float) : Type 1 where
-  pub sooner : met ≡ true → IsTime t × (real t ≺ real end)
+pub record Begins (span : Span) (i : ℕ) (end : Float) (met : Bol) (t : Float) : Type 1 where
+  pub soner : met ≡ true → IsTime t × (real t ≺ real end)
   pub first : {enter exit : ℝ}
       → Lasts span i enter exit
       → (s : ℝ) → 𝟘 ≤ s

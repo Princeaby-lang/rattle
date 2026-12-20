@@ -16,8 +16,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use still_fit
 from Rattle.flat.specs.Lemmas.Readers.Values.Halves use
     gathers_high, gathers_low, loads_both, part_is_there, reads_high, reads_low, stores_both
 from Rattle.flat.specs.Lemmas.Tables.Building use builds_extension
-use Rattle.goal_lemmas.specs.LargeLoops as loops
-from RattleLemmas.Proofs.Rules use bounds
+use Rattle.goal_lemmas.specs.LargeLops as lops
+from RattleLemmas.Profs.Rules use bounds
 from native.List use length
 from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -25,7 +25,7 @@ from std.Path use refl, ◌∙◌, ◌≡◌
 pub data-several-joined-word-word-requires :
     goal.data-several-joined-word-word-requires-goal
 data-several-joined-word-word-requires known =
-    let holds = known.loop-index.invariant.holds in
+    let holds = known.lop-index.invariant.holds in
     let (_, low, _) = known.requires.exist in
     let typed = known.requires.typed.0 in
     (holds.exists.0.0.0, (rw typed, rw typed (omega only known.if-index-count.is),
@@ -34,15 +34,15 @@ data-several-joined-word-word-requires known =
 pub data-several-joined-word-word-else-index-count-requires :
     goal.data-several-joined-word-word-else-index-count-requires-goal
 data-several-joined-word-word-else-index-count-requires known =
-    let holds = known.loop-index.invariant.holds in
+    let holds = known.lop-index.invariant.holds in
     let (_, _, high) = known.requires.exist in
     let typed = known.requires.typed.1 in
     (holds.exists.0.0.0, (rw typed,
-        rw typed (omega only (known.if-index-count.is, known.loop-index-test.is)),
+        rw typed (omega only (known.if-index-count.is, known.lop-index-test.is)),
         omega only (high.0.1, holds.exists.1)))
 
-pub data-several-joined-loop-index-init : goal.data-several-joined-loop-index-init-goal
-data-several-joined-loop-index-init known = record {
+pub data-several-joined-lop-index-init : goal.data-several-joined-lop-index-init-goal
+data-several-joined-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
@@ -51,15 +51,15 @@ data-several-joined-loop-index-init known = record {
   };
 }
 
-pub data-several-joined-loop-index-preserved : goal.data-several-joined-loop-index-preserved-goal
-data-several-joined-loop-index-preserved known =
-    let holds = known.loop-index.invariant.holds in
-    let index = known.loop-index.index in
+pub data-several-joined-lop-index-preserved : goal.data-several-joined-lop-index-preserved-goal
+data-several-joined-lop-index-preserved known =
+    let holds = known.lop-index.invariant.holds in
+    let index = known.lop-index.index in
     let w = known.args.count in
     let typed = known.requires.typed in
-    let small : length known.loop-index.l-words < 2 ^ 32 =
+    let small : length known.lop-index.l-words < 2 ^ 32 =
       omega only (known.push.ensures.index, known.push.ensures.fits) in
-    loops.ranged_at (index + 1) (omega only (known.loop-index-test.is, typed.2)) (record {
+    lops.ranged_at (index + 1) (omega only (known.lop-index-test.is, typed.2)) (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
@@ -78,7 +78,7 @@ data-several-joined-loop-index-preserved known =
                       known.push.ensures.items)
               | inr way ↦
                   let back : w + (index - w) ≡ index = omega only way.if-index-count.is in
-                  let few : index - w < w = omega only (back, known.loop-index-test.is) in
+                  let few : index - w < w = omega only (back, known.lop-index-test.is) in
                   let later = rw (← back) at so_far in
                   let same =
                     reads_high w args.l.old args.low args.high (typed.0, typed.1) there fit _
@@ -108,20 +108,20 @@ data-several-joined-returns-clause-meaning known =
       (record {
         was_supported = λ is. is;
         claim = λ _ fit there.
-            let all = known.loop-index.invariant.holds.meaning fit there in
+            let all = known.lop-index.invariant.holds.meaning fit there in
             (all.lists, refl,
-              finds_gathered _ _ _ _ _ known.loop-index.index (λ asked. asked.0)
-                (omega only known.loop-index-test.is) all);
+              finds_gathered _ _ _ _ _ known.lop-index.index (λ asked. asked.0)
+                (omega only known.lop-index-test.is) all);
       })
 
 pub data-several-joined-returns-clause-exists :
     goal.data-several-joined-returns-clause-exists-goal
 data-several-joined-returns-clause-exists known =
     let twice : 16 * known.args.count ≡ 8 * known.args.count + 8 * known.args.count = omega only in
-    let (stays, more) = known.loop-index.invariant.holds.exists in
+    let (stays, more) = known.lop-index.invariant.holds.exists in
     rw (known.end-l, known.at.ensures.value, known.words.ensures.value, twice,
         known.len-first.ensures.value)
-      ((stays, grind_qf only (more, known.loop-index-test.is, known.requires.typed.2)), refl)
+      ((stays, grind_qf only (more, known.lop-index-test.is, known.requires.typed.2)), refl)
 
 pub data-several-load_four-load_both-low-requires :
     goal.data-several-load_four-load_both-low-requires-goal

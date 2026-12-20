@@ -10,7 +10,7 @@ use X86.Config.Choice.Choice.{oddVmcb, svmEffectsFree, svmReportsFree}
 use X86.Config.Config.{CpuModel, CpuModel-asReported, CpuModel-has, CpuModel-signExtend}
 use X86.Config.Feature.{cetSs, lbrStack, specCtrlVirt}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, false, mulNat, none, subNat, true, !◌,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, false, mulNat, none, subNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.System.DebugReg
@@ -27,7 +27,7 @@ use X86.Msr.SyscallMsr.SyscallMsr.{
 }
 use X86.Sem.Breakpoint.{resetDue}
 use X86.Sem.Fault.{stuckIf, stuckUnless}
-use X86.Sem.PageRoot.{badPdptes, pdptes}
+use X86.Sem.PageRot.{badPdptes, pdptes}
 use X86.Sem.SegmentLoad.{dropSegment, setSegment}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
@@ -63,7 +63,7 @@ use X86.Virt.Svm.Slot.{
   Vmcb-unobserved, Vmcb-words,
 }
 
-unfoldable pub Vmcb-slotsIf : (b : Bool) (xs : List Vmcb-Slot) → List Vmcb-Slot
+unfoldable pub Vmcb-slotsIf : (b : Bol) (xs : List Vmcb-Slot) → List Vmcb-Slot
 Vmcb-slotsIf b xs = if b then xs else []
 
 unfoldable pub Vmcb-speculation : Sem (List Vmcb-Slot)
@@ -248,7 +248,7 @@ Vmcb-afterReturn seg = do
             else when (Segment-usable old && Selector-isNull (Regs.segment r seg).selector)
                 (maybe (dropSegment seg))
 
-unfoldable pub Vmcb-hasBadPdpte : (r : Paging) → Sem Bool
+unfoldable pub Vmcb-hasBadPdpte : (r : Paging) → Sem Bol
 Vmcb-hasBadPdpte r = do pure (! List.isEmpty (← badPdptes r (← pdptes r)))
 
 unfoldable pub Vmcb-restoreSpeculation : (s : Vmcb) → Sem Unit
@@ -289,7 +289,7 @@ Vmcb-held c x star = x
 Vmcb-held c x _ = x &&& ~~~ high32
 
 -- A segment that VMLOAD takes has a type that its register cannot hold.
-unfoldable pub Vmcb-mistyped : (v : Vmcb) → Bool
+unfoldable pub Vmcb-mistyped : (v : Vmcb) → Bol
 Vmcb-mistyped v =
     let table = Vmcb-descriptor v Vmcb.Save-ldtr in
     let task = Vmcb-descriptor v Vmcb.Save-tr in

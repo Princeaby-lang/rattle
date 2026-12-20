@@ -10,11 +10,11 @@ pub mod NewLocals
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌/◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.layout.specs.Lemmas.Ids use current_has_shape, field_is_current, shape_is_current
 from Rattle.layout.specs.Lemmas.Inside use offset_is_inside, tag_is_inside
 use Rattle.to_mid.crate.needs {𝓁} as goal
-use Rattle.to_mid.crate.proofs.Help as help
+use Rattle.to_mid.crate.profs.Help as help
 from Rattle.to_mid.specs.Internal.Existing use unfit
 from Rattle.to_mid.specs.Internal.Locals use IsInside, IsLocal, IsNew, LiesIn, Stays, may_share
 from Rattle.to_mid.specs.Internal.Temporaries use count
@@ -30,9 +30,9 @@ from Rattle.to_mid.specs.Lemmas.Values.Leaves use
     starts_later, whole_is_still_held
 from Rattle.to_mid.types use value-Piece as Piece, value-Source as Source, value-Value as Value
 from RattleLanguage.Layout.Rules use Extent
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.List use length, length-append, take-length
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -78,14 +78,14 @@ place-pieces-add_home-returns known =
         partition_is_home known.args.layouts.now known.args.shape known.args.size known.args.own
           known.args.second _ _ leaves partitions (known.if-size-le16.is, adds.count))
 
-pub place-pieces-add_leaves-loop-pending-preserved :
-    goal.place-pieces-add_leaves-loop-pending-preserved-goal
-place-pieces-add_leaves-loop-pending-preserved known = record {
-  grows = starts_later _ _ _ known.loop-pending.invariant.grows known.advance.ensures.grows;
+pub place-pieces-add_leaves-lop-pending-preserved :
+    goal.place-pieces-add_leaves-lop-pending-preserved-goal
+place-pieces-add_leaves-lop-pending-preserved known = record {
+  grows = starts_later _ _ _ known.lop-pending.invariant.grows known.advance.ensures.grows;
   near = known.advance.ensures.near;
   pending = known.advance.ensures.pending;
   holds = λ last grows held.
-      known.loop-pending.invariant.holds last (starts_later _ _ _ known.advance.ensures.grows grows)
+      known.lop-pending.invariant.holds last (starts_later _ _ _ known.advance.ensures.grows grows)
         (rw (rw known.in-Some.is at known.pop.ensures.value)
           (known.advance.ensures.holds last grows held));
 }
@@ -95,7 +95,7 @@ pub place-pieces-add_leaves-returns-clause-holds :
 place-pieces-add_leaves-returns-clause-holds known = bridge.but known.args.leaves.new (
     simp known.end-leaves
       ((((simp known.end-leaves at
-            (bridge.beside known.args.leaves.new known.loop-pending.invariant.holds)).0)
+            (bridge.beside known.args.leaves.new known.lop-pending.invariant.holds)).0)
           _ (starts_itself _) (rw (rw known.in-None.is at known.pop.ensures.value).0 tt)).0,
         refl))
 
@@ -121,8 +121,8 @@ place-pieces-add_pair-returns known = elim known.if-size-gt8.branch [
           refl))
 ]
 
-pub place-pieces-add_partition-loop-leaf-init : goal.place-pieces-add_partition-loop-leaf-init-goal
-place-pieces-add_partition-loop-leaf-init known = record {
+pub place-pieces-add_partition-lop-leaf-init : goal.place-pieces-add_partition-lop-leaf-init-goal
+place-pieces-add_partition-lop-leaf-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -133,13 +133,13 @@ pub place-pieces-add_partition-add_piece-requires :
     goal.place-pieces-add_partition-add_piece-requires-goal
 place-pieces-add_partition-add_piece-requires known =
     let leaf-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
+    let leaf-test = lops.counted_inside leaf-lop leaf-same leaf-steps in
     help.with_default (known).in-Some.field-0.now
-      (loops.counted_item leaf-loop leaf-same leaf-steps)
+      (lops.counted_item leaf-lop leaf-same leaf-steps)
       λ item-default item-spell.
         let same_0 = item-spell in
         let leaves = known.as_slice.result.now in
@@ -147,22 +147,22 @@ place-pieces-add_partition-add_piece-requires known =
         let near = rw (← same) at known.partition-leaves.ensures.near in
         let other = item-default in
         bridge.but known.in-Some.field-0.now
-          (simp same_0 (omega only (near_at leaves leaf-loop.index other near leaf-test), refl))
+          (simp same_0 (omega only (near_at leaves leaf-lop.index other near leaf-test), refl))
 
-pub place-pieces-add_partition-loop-leaf-preserved :
-    goal.place-pieces-add_partition-loop-leaf-preserved-goal
-place-pieces-add_partition-loop-leaf-preserved known =
+pub place-pieces-add_partition-lop-leaf-preserved :
+    goal.place-pieces-add_partition-lop-leaf-preserved-goal
+place-pieces-add_partition-lop-leaf-preserved known =
     let leaf-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-holds = rw leaf-same at leaf-loop.holds in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-holds = rw leaf-same at leaf-lop.holds in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
-    loops.counted_step leaf-loop leaf-steps (
+    let leaf-test = lops.counted_inside leaf-lop leaf-same leaf-steps in
+    lops.counted_step leaf-lop leaf-steps (
       rw leaf-same (
         help.with_default (known).in-Some.field-0.now
-          (loops.counted_item leaf-loop leaf-same leaf-steps)
+          (lops.counted_item leaf-lop leaf-same leaf-steps)
           λ item-default item-spell.
             let same_0 = item-spell in
             bridge.but known.in-Some.field-0.now (
@@ -174,7 +174,7 @@ place-pieces-add_partition-loop-leaf-preserved known =
                           ).main
                         ((simp same_0 at (
                           bridge.beside known.in-Some.field-0.now known.add_piece.ensures.value)).0)
-                        (one_more_numbered _ _ leaf-loop.index _ _ leaf-test
+                        (one_more_numbered _ _ leaf-lop.index _ _ leaf-test
                             ((simp same_0 at (bridge.beside known.in-Some.field-0.now leaf-holds)).0
                               ).main.count,
                           refl);
@@ -185,13 +185,13 @@ place-pieces-add_partition-loop-leaf-preserved known =
 pub place-pieces-add_partition-returns : goal.place-pieces-add_partition-returns-goal
 place-pieces-add_partition-returns known =
     let leaf-same : known.into_iter.result ≡ known.as_slice.result.now = grind_qf in
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-holds = rw leaf-same at leaf-loop.holds in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ [] =
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-holds = rw leaf-same at leaf-lop.holds in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let leaf-test = loops.counted_ended leaf-loop leaf-same leaf-steps in
+    let leaf-test = lops.counted_ended leaf-lop leaf-same leaf-steps in
     let leaves = known.as_slice.result.now in
-    let is_all : leaf-loop.index ≡ length leaves = grind (usual, leaf-test) in
+    let is_all : leaf-lop.index ≡ length leaves = grind (usual, leaf-test) in
     bridge.but known.args.out.new (
       simp known.end-out ((leaves,
           rw known.as_slice.ensures.value known.partition-leaves.ensures.value,
@@ -207,33 +207,33 @@ place-pieces-add_piece-returns known =
 pub place-pieces-add_tag-returns : goal.place-pieces-add_tag-returns-goal
 place-pieces-add_tag-returns known = grind (usual, common_steps)
 
-pub place-pieces-add_words-loop-done-init : goal.place-pieces-add_words-loop-done-init-goal
-place-pieces-add_words-loop-done-init known = (starts_itself _,
+pub place-pieces-add_words-lop-done-init : goal.place-pieces-add_words-lop-done-init-goal
+place-pieces-add_words-lop-done-init known = (starts_itself _,
     λ _ above below. absurd (omega only (above, below)), known.requires.0,
     λ (is_empty, _). rw is_empty (none_in_order _))
 
-pub place-pieces-add_words-loop-done-preserved :
-    goal.place-pieces-add_words-loop-done-preserved-goal
-place-pieces-add_words-loop-done-preserved known =
-    let (starts, spans, near, ordered) = known.loop-done.invariant in
+pub place-pieces-add_words-lop-done-preserved :
+    goal.place-pieces-add_words-lop-done-preserved-goal
+place-pieces-add_words-lop-done-preserved known =
+    let (starts, spans, near, ordered) = known.lop-done.invariant in
     let bytes = known.bytes_in-bytes.result in
     let small : bytes ≤ 8 = grind_qf only known.bytes_in-bytes.ensures.value in
-    let end : known.args.start + (known.loop-done.done + bytes)
-        ≡ known.args.start + known.loop-done.done + bytes =
+    let end : known.args.start + (known.lop-done.done + bytes)
+        ≡ known.args.start + known.lop-done.done + bytes =
       omega only in
     bridge.but known.offset.result (
       simp (known.offset.is, known.done.is)
         ((starts_later _ _ _ starts (_,
               (simp (known.offset.is, known.done.is) at
                 (bridge.beside known.offset.result known.push.ensures.value)).0),
-            spans_further _ _ _ known.args.start known.loop-done.done _
+            spans_further _ _ _ known.args.start known.lop-done.done _
               ((simp (known.offset.is, known.done.is) at
                 (bridge.beside known.offset.result known.push.ensures.value)).0)
               (omega only) spans,
             rw
               ((simp (known.offset.is, known.done.is) at
                 (bridge.beside known.offset.result known.push.ensures.value)).0)
-              (near_with _ _ near (omega only (small, known.requires, known.loop-done-test.is))),
+              (near_with _ _ near (omega only (small, known.requires, known.lop-done-test.is))),
             λ given.
               rw (end,
                   (simp (known.offset.is, known.done.is) at
@@ -279,25 +279,25 @@ place-pieces-advance-enter_field-requires-clause-listed known = λ fields found.
         (answers _ _ _ known.field_count.ensures.value known.unwrap.ensures.value)
         known.if-index-unwrap.is)
 
-pub place-pieces-are_enough-loop-leaf-preserved :
-    goal.place-pieces-are_enough-loop-leaf-preserved-goal
-place-pieces-are_enough-loop-leaf-preserved known =
+pub place-pieces-are_enough-lop-leaf-preserved :
+    goal.place-pieces-are_enough-lop-leaf-preserved-goal
+place-pieces-are_enough-lop-leaf-preserved known =
     let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let leaf-item = loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-    loops.counted_step leaf-loop leaf-steps (grind usual)
+    let leaf-item = lops.counted_item leaf-lop leaf-same leaf-steps known.in-Some.field-0.now in
+    lops.counted_step leaf-lop leaf-steps (grind usual)
 
 pub place-pieces-are_enough-returns : goal.place-pieces-are_enough-returns-goal
 place-pieces-are_enough-returns known =
     let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-holds = leaf-loop.holds in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ [] =
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-holds = leaf-lop.holds in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let leaf-test = loops.counted_ended leaf-loop leaf-same leaf-steps in
+    let leaf-test = lops.counted_ended leaf-lop leaf-same leaf-steps in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-else-len-gt256.ensures.value)
         (λ _. (grind_qf,
@@ -317,37 +317,37 @@ place-pieces-cut-partition-leaves-requires known = (omega only known.if-size-le1
     shape_is_current known.args.layouts.now _ _ known.shape_of-shape.ensures.value,
     known.size-size.ensures.value ∙ ap (λ (it : Extent). it.size) known.layout.ensures.value)
 
-pub place-pieces-cut-loop-leaf-preserved : goal.place-pieces-cut-loop-leaf-preserved-goal
-place-pieces-cut-loop-leaf-preserved known =
-    let leaf-loop = known.loop-leaf.invariant in
-    let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+pub place-pieces-cut-lop-leaf-preserved : goal.place-pieces-cut-lop-leaf-preserved-goal
+place-pieces-cut-lop-leaf-preserved known =
+    let leaf-lop = known.lop-leaf.invariant in
+    let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step leaf-loop leaf-steps grind_qf
+    lops.counted_step leaf-lop leaf-steps grind_qf
 
 pub place-pieces-cuts-cut_once-requires : goal.place-pieces-cuts-cut_once-requires-goal
 place-pieces-cuts-cut_once-requires known =
     let ty-same : known.into_iter.result ≡ known.args.tys.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
-    help.with_default (known).in-Some.field-0.now (loops.counted_item ty-loop ty-same ty-steps)
+    let ty-test = lops.counted_inside ty-lop ty-same ty-steps in
+    help.with_default (known).in-Some.field-0.now (lops.counted_item ty-lop ty-same ty-steps)
       λ item-default item-spell.
         let same_0 = item-spell in
         bridge.but known.in-Some.field-0.now (
           simp same_0
-            (omega only (known.requires.room,
-                within_at (unfit known.args.layouts.now) known.args.tys.now ty-loop.index
+            (omega only (known.requires.rom,
+                within_at (unfit known.args.layouts.now) known.args.tys.now ty-lop.index
                   item-default ty-test),
               refl))
 
-pub place-pieces-cuts-loop-ty-preserved : goal.place-pieces-cuts-loop-ty-preserved-goal
-place-pieces-cuts-loop-ty-preserved known =
-    let ty-loop = known.loop-ty.invariant in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+pub place-pieces-cuts-lop-ty-preserved : goal.place-pieces-cuts-lop-ty-preserved-goal
+place-pieces-cuts-lop-ty-preserved known =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step ty-loop ty-steps (grind usual)
+    lops.counted_step ty-lop ty-steps (grind usual)
 
 pub place-pieces-enter-returns-then-len-gt256-clause-grows :
     goal.place-pieces-enter-returns-then-len-gt256-clause-grows-goal
@@ -521,47 +521,47 @@ place-pieces-field_start-returns-clause-inside known = rw known.as_size.ensures.
       known.known_shape.ensures.value _ _ _
       (answers _ _ _ known.offset.ensures.value known.unwrap.ensures.value))
 
-pub place-pieces-first_from-loop-leaf-preserved :
-    goal.place-pieces-first_from-loop-leaf-preserved-goal
-place-pieces-first_from-loop-leaf-preserved known = elim known.after-if-offset-offset.branch [
+pub place-pieces-first_from-lop-leaf-preserved :
+    goal.place-pieces-first_from-lop-leaf-preserved-goal
+place-pieces-first_from-lop-leaf-preserved known = elim known.after-if-offset-offset.branch [
   | inl way ↦
       let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
-      let leaf-loop = known.loop-leaf.invariant in
-      let leaf-holds = leaf-loop.holds in
-      let leaf-fits = loops.counted_fits leaf-loop leaf-same in
-      let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+      let leaf-lop = known.lop-leaf.invariant in
+      let leaf-holds = leaf-lop.holds in
+      let leaf-fits = lops.counted_fits leaf-lop leaf-same in
+      let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
             ∷ known.borrow-next.new =
         rw known.in-Some.is at known.next.ensures.value.lower in
-      let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
-      let leaf-item = loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-      loops.counted_step leaf-loop leaf-steps (
+      let leaf-test = lops.counted_inside leaf-lop leaf-same leaf-steps in
+      let leaf-item = lops.counted_item leaf-lop leaf-same leaf-steps known.in-Some.field-0.now in
+      lops.counted_step leaf-lop leaf-steps (
         rw way.best-is (way.if-offset-offset.is,
           rw (← leaf-item) at (near_at _ _ known.in-Some.field-0.now known.requires leaf-test)))
   | inr way ↦ elim way.not-then-offset-offset.branch [
     | inl way_2 ↦
         let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
-        let leaf-loop = known.loop-leaf.invariant in
-        let leaf-holds = leaf-loop.holds in
-        let leaf-fits = loops.counted_fits leaf-loop leaf-same in
-        let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+        let leaf-lop = known.lop-leaf.invariant in
+        let leaf-holds = leaf-lop.holds in
+        let leaf-fits = lops.counted_fits leaf-lop leaf-same in
+        let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
               ∷ known.borrow-next.new =
           rw known.in-Some.is at known.next.ensures.value.lower in
-        let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
+        let leaf-test = lops.counted_inside leaf-lop leaf-same leaf-steps in
         let leaf-item =
-          loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-        loops.counted_step leaf-loop leaf-steps grind_qf
+          lops.counted_item leaf-lop leaf-same leaf-steps known.in-Some.field-0.now in
+        lops.counted_step leaf-lop leaf-steps grind_qf
     | inr way_2 ↦
         let leaf-same : known.into_iter.result ≡ known.args.leaves.now = grind_qf in
-        let leaf-loop = known.loop-leaf.invariant in
-        let leaf-holds = leaf-loop.holds in
-        let leaf-fits = loops.counted_fits leaf-loop leaf-same in
-        let leaf-steps : known.loop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
+        let leaf-lop = known.lop-leaf.invariant in
+        let leaf-holds = leaf-lop.holds in
+        let leaf-fits = lops.counted_fits leaf-lop leaf-same in
+        let leaf-steps : known.lop-leaf.leaf-iterator ≡ known.in-Some.field-0.now
               ∷ known.borrow-next.new =
           rw known.in-Some.is at known.next.ensures.value.lower in
-        let leaf-test = loops.counted_inside leaf-loop leaf-same leaf-steps in
+        let leaf-test = lops.counted_inside leaf-lop leaf-same leaf-steps in
         let leaf-item =
-          loops.counted_item leaf-loop leaf-same leaf-steps known.in-Some.field-0.now in
-        loops.counted_step leaf-loop leaf-steps grind_qf
+          lops.counted_item leaf-lop leaf-same leaf-steps known.in-Some.field-0.now in
+        lops.counted_step leaf-lop leaf-steps grind_qf
   ]
 ]
 
@@ -569,22 +569,22 @@ pub place-pieces-is_nested-returns-then-end-offset :
     goal.place-pieces-is_nested-returns-then-end-offset-goal
 place-pieces-is_nested-returns-then-end-offset known =
     let outer-same : known.into_iter.result ≡ known.args.outermost.now = grind_qf in
-    let outer-loop = known.loop-outer.invariant in
-    let outer-steps : known.loop-outer.outer-iterator ≡ known.in-Some.field-0.now
+    let outer-lop = known.lop-outer.invariant in
+    let outer-steps : known.lop-outer.outer-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let outer-item =
-      loops.counted_item outer-loop outer-same outer-steps known.in-Some.field-0.now in
+      lops.counted_item outer-lop outer-same outer-steps known.in-Some.field-0.now in
     grind (usual, common_steps)
 
-pub place-pieces-is_nested-loop-outer-preserved :
-    goal.place-pieces-is_nested-loop-outer-preserved-goal
-place-pieces-is_nested-loop-outer-preserved known =
-    let outer-loop = known.loop-outer.invariant in
-    let outer-steps : known.loop-outer.outer-iterator ≡ known.in-Some.field-0.now
+pub place-pieces-is_nested-lop-outer-preserved :
+    goal.place-pieces-is_nested-lop-outer-preserved-goal
+place-pieces-is_nested-lop-outer-preserved known =
+    let outer-lop = known.lop-outer.invariant in
+    let outer-steps : known.lop-outer.outer-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step outer-loop outer-steps grind_qf
+    lops.counted_step outer-lop outer-steps grind_qf
 
 pub place-pieces-new_local-returns-then-stays-clause-lays_out :
     goal.place-pieces-new_local-returns-then-stays-clause-lays_out-goal
@@ -728,10 +728,10 @@ pub place-pieces-next_field-unwrap-start-allowed :
     goal.place-pieces-next_field-unwrap-start-allowed-goal
 place-pieces-next_field-unwrap-start-allowed known = grind (usual, elements)
 
-pub place-pieces-outermost_leaves-loop-offset-preserved :
-    goal.place-pieces-outermost_leaves-loop-offset-preserved-goal
-place-pieces-outermost_leaves-loop-offset-preserved known =
-    let (ordered, near) = known.loop-offset.invariant in
+pub place-pieces-outermost_leaves-lop-offset-preserved :
+    goal.place-pieces-outermost_leaves-lop-offset-preserved-goal
+place-pieces-outermost_leaves-lop-offset-preserved known =
+    let (ordered, near) = known.lop-offset.invariant in
     let (later, small) = rw known.in-Some.is at known.first_from-leaf.ensures.value in
     bridge.but known.offset.result (
       simp known.offset.is
@@ -762,13 +762,13 @@ place-pieces-partition-returns known = elim known.if-not-are_enough.branch [
           known.add_leaves.ensures.holds nested)
 ]
 
-pub place-pieces-room_for-loop-spot-preserved : goal.place-pieces-room_for-loop-spot-preserved-goal
-place-pieces-room_for-loop-spot-preserved known =
-    let spot-loop = known.loop-spot.invariant in
-    let spot-steps : known.loop-spot.spot-iterator ≡ known.in-Some.field-0.now
+pub place-pieces-rom_for-lop-spot-preserved : goal.place-pieces-rom_for-lop-spot-preserved-goal
+place-pieces-rom_for-lop-spot-preserved known =
+    let spot-lop = known.lop-spot.invariant in
+    let spot-steps : known.lop-spot.spot-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step spot-loop spot-steps grind_qf
+    lops.counted_step spot-lop spot-steps grind_qf
 
 pub place-pieces-shape_of-unwrap-allowed : goal.place-pieces-shape_of-unwrap-allowed-goal
 place-pieces-shape_of-unwrap-allowed known =

@@ -31,24 +31,24 @@ from Rattle.o3_tracking.specs.Shared.Borrowing use IsOffered, IsWithin, Outlasts
 pub from Rattle.o3_tracking.specs.Shared.Delivering use Delivers, Transfers
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, Loan, Loans, Source
 from Rattle.o3_tracking.specs.Shared.Open use
-    IsAddress, IsDraft, IsRoom, Updates, buffer_of, drafted, its_buffer, own_loan, result_place,
-    room_loan
+    IsAddress, IsDraft, IsRom, Updates, buffer_of, drafted, its_buffer, own_loan, result_place,
+    rom_loan
 from Rattle.o3_tracking.specs.Statements use Facts, ground_at
 from Rattle.o3_tracking.specs.Within use ShowsAlso, Taken
 from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Expressions use read
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use grows_reflexive
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use Range, end_of, in_range, overwrite, range
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Local, Operand
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -91,8 +91,8 @@ draft_is_home {it} {target} settled draft =
 mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState} {target : Local} {start : ℕ}
     (settled : IsSettled it scope known now) where
   pub draft_is_within : {within : Source}
-      → IsRoom it target start within
-      → IsDraft known (room_loan target within) start
+      → IsRom it target start within
+      → IsDraft known (rom_loan target within) start
       → (i : ℕ) → i < size_of it target
       → IsWithin it now within (start + i)
   draft_is_within (its_buffer found) draft = (draft_is_home settled draft).2 start found
@@ -102,27 +102,27 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState} {target : Loca
       leaves)
 
   mod _ {any_bytes : Bytes} (valid : IsWellFormed (setting it.call) now.memory any_bytes) where
-    pub room_is_own : {within : Source}
-        → IsRoom it target start within
+    pub rom_is_own : {within : Source}
+        → IsRom it target start within
         → (address : ℕ) → IsWithin it now within address
         → IsOwn (this it) now address × ¬ (IsScratch it scope address)
-    room_is_own (its_buffer _) address is_home =
+    rom_is_own (its_buffer _) address is_home =
         (home_is_own it scope valid settled target _ is_home,
           home_is_not_scratch it scope valid settled _ target address refl is_home)
-    room_is_own (result_place _ _ _) address (is_result, _) =
+    rom_is_own (result_place _ _ _) address (is_result, _) =
         (settled.result_is_own address is_result,
           λ scratch. omega only (scratch, it.call.is_placed.is_inside,
             (settled.is_placed.result_is_above address is_result).0))
 
-    pub room_is_offered : {within : Source}
+    pub rom_is_offered : {within : Source}
         → it.plan.is_open target ≡ true
-        → IsRoom it target start within
-        → IsOffered it now (room_loan target within) start
-    room_is_offered is_open (its_buffer found) = record {
+        → IsRom it target start within
+        → IsOffered it now (rom_loan target within) start
+    rom_is_offered is_open (its_buffer found) = record {
       is_word = buffer_is_word settled valid target start found;
       lies = buffer_lies it now target start found is_open;
     }
-    room_is_offered _ (result_place passing same leaves) =
+    rom_is_offered _ (result_place passing same leaves) =
         let stack = (setting it.call).stack in
         let (above, inside) =
           subst
@@ -144,7 +144,7 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState} {target : Loca
 
     pub shows_after_filling : {within : Source} {regs new_regs : Regs} {bytes new : Bytes}
         → it.plan.is_open target ≡ true
-        → IsRoom it target start within
+        → IsRom it target start within
         → Shows it known now regs bytes
         → known.locals target ≡ none
         → ((loan : Loan) → IsIn loan known.loans → Outlasts loan within)
@@ -155,7 +155,7 @@ mod _ {it : Run} {scope : Scope} {known : Known} {now : MirState} {target : Loca
     shows_after_filling _ (result_place _ _ _) shows =
         λ _. shows_after_filling_result it scope valid settled shows
 
--- It isn't the target's, and a write to the room leaves it alone.
+-- It isn't the target's, and a write to the rom leaves it alone.
 abbrev pub Stays : Known → Local → (within : Source) → Loan → Type 0
 Stays known target within loan =
     IsIn loan known.loans × Outlasts loan within × ¬ (loan.local ≡ target)
@@ -166,13 +166,13 @@ filled known fewer target start offset size part =
 
 mod _ {it : Run} {scope : Scope} {taken : Taken} {from to : Code} {known : Known} {now : MirState}
     {tree : Computation} (target : Local) (start offset : ℕ) (fewer : Loans) {within : Source}
-    (room : IsRoom it target start within) (is_free : scope.owned target ≡ none)
-    (draft : IsDraft known (room_loan target within) start)
+    (rom : IsRom it target start within) (is_free : scope.owned target ≡ none)
+    (draft : IsDraft known (rom_loan target within) start)
     (outlast : (loan : Loan)
       → IsIn loan fewer
-      → (loan ≡ room_loan target within) ⊎ Stays known target within loan) where
-  -- These bytes become a part of what is built in the room.
-  pub fills_room_by_transfer : (size : ℕ) (part : Mir.Bytes) (Given : Facts)
+      → (loan ≡ rom_loan target within) ⊎ Stays known target within loan) where
+  -- These bytes become a part of what is built in the rom.
+  pub fills_rom_by_transfer : (size : ℕ) (part : Mir.Bytes) (Given : Facts)
       → offset + size ≤ size_of it target
       → Transfers it taken from to now
           (start + offset)
@@ -181,18 +181,18 @@ mod _ {it : Run} {scope : Scope} {taken : Taken} {from to : Code} {known : Known
           (λ i. Stands (this it) now (part i))
       → Updates it scope taken from to known now tree Given
           (◌≡ filled known fewer target start offset size part)
-  fills_room_by_transfer size part _ inside transfers = record {
+  fills_rom_by_transfer size part _ inside transfers = record {
     runs = λ points Extra fits lasts settled rest. record {
       goes = λ is_running. assuming (this it) settled.is_laid_out λ any_bytes valid.
-          let own = room_loan target within in
+          let own = rom_loan target within in
           let lent = settled.lent own draft.is_listed in
           let is_open = lent.is_open in
           let offered : IsOffered it now own start = record {
             is_word = rw (← draft.is_at) lent.is_word;
             lies = rw (← draft.is_at) lent.lies;
           } in
-          let is_within = draft_is_within settled room draft in
-          let is_own = room_is_own settled valid room in
+          let is_within = draft_is_within settled rom draft in
+          let is_own = rom_is_own settled valid rom in
           let last = filled known fewer target start offset size part in
           let others = beside target fewer in
           let other = λ (loan : Loan) (listed : IsIn loan others).
@@ -243,7 +243,7 @@ mod _ {it : Run} {scope : Scope} {taken : Taken} {from to : Code} {known : Known
                           | inr (inl scratch, _) ↦ absurd ((is_own _ (is_within i early)).1 scratch)
                           | inr (inr may, _) ↦ absurd (grind_qf only (may, outside))
                         ]))
-                    (shows_after_filling still valid is_open room
+                    (shows_after_filling still valid is_open rom
                       (shows_with_fewer it others among regs bytes shows.0) draft.is_unset
                       (λ loan listed. (other loan listed).1)
                       (record {
@@ -277,17 +277,17 @@ mod _ {it : Run} {scope : Scope} {taken : Taken} {from to : Code} {known : Known
   }
 
 -- So does an operand.
-pub fills_room :
+pub fills_rom :
     {it : Run} {scope : Scope} {taken : Taken} {from to : Code} {place : Addr} {source : Operand}
     {static : Loans} {known : Known} {now : MirState} {tree : Computation} (target : Local)
     (start offset : ℕ) (fewer : Loans) (value : Value) {within : Source}
-    → IsRoom it target start within
+    → IsRom it target start within
     → Delivers it taken from to place within source static
     → scope.owned target ≡ none
-    → IsDraft known (room_loan target within) start
+    → IsDraft known (rom_loan target within) start
     → ((loan : Loan)
         → IsIn loan fewer
-        → (loan ≡ room_loan target within) ⊎ Stays known target within loan)
+        → (loan ≡ rom_loan target within) ⊎ Stays known target within loan)
     → AreAmong static known.loans
     → read it.context known.locals source ≡ some value
     → offset + operand_size it source ≤ size_of it target
@@ -295,8 +295,8 @@ pub fills_room :
         ◌≡ filled known fewer target start offset
           (operand_size it source)
           (image_of it.context known source))
-fills_room {it} {scope} {place} {source} {known} {tree} target start offset fewer value {within}
-      room delivers is_free draft outlast among is_read inside =
+fills_rom {it} {scope} {place} {source} {known} {tree} target start offset fewer value {within}
+      rom delivers is_free draft outlast among is_read inside =
     record {
       runs = λ points Extra fits lasts settled rest.
           let Placed : MirState → Facts = λ _. IsAddress it place (start + offset) in
@@ -308,7 +308,7 @@ fills_room {it} {scope} {place} {source} {known} {tree} target start offset fewe
               λ _ later is_later still _. record {
                 goes = λ is_running. assuming (this it) still.is_laid_out λ any_bytes valid.
                     (knowing _ (λ _ _ shows. ((shows.0.0, shows.0.1.0), (shows.1, shows.0.1.1)))
-                        ((fills_room_by_transfer target start offset fewer room is_free draft
+                        ((fills_rom_by_transfer target start offset fewer rom is_free draft
                             outlast _ (image_of it.context known source)
                             (λ regs bytes.
                               delivers.Ready known later regs bytes × Placed later regs bytes)
@@ -318,7 +318,7 @@ fills_room {it} {scope} {place} {source} {known} {tree} target start offset fewe
                               λ i early.
                                 let same : start + (offset + i) ≡ start + offset + i = omega in
                                 subst (IsWithin it later within) same (
-                                  draft_is_within still room draft (offset + i)
+                                  draft_is_within still rom draft (offset + i)
                                     (omega only (early, inside))))).runs
                           points Extra (omega only (fits, delivers.grows.depth))
                           (lasts_longer (delivers.grows.registers, delivers.grows.depth.0) lasts)

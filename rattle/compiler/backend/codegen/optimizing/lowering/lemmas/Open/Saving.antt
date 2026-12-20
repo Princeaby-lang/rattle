@@ -26,9 +26,9 @@ from RattleLanguage.Options use all
 from RattleLists.Cases use by_test
 from RattleLists.Members use in_at, in_map
 from RattleLists.Tests use all-append, passes_in
-from native.Bool use ltb, of_all_below
+from native.Bol use ltb, of_all_below
 from native.List use get_elem?-eq-get_or, get_or, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, ◌≡◌
@@ -48,98 +48,98 @@ arrives_at locations index default can inside =
     passes_in can_arrive _ _ can.each
       (in_map place_of locations _ (in_at locations index (get_elem?-eq-get_or _ default inside)))
 
--- These places took these slots.
-record Took (taken : Taken) (places : List Place) : Type 0 where
+-- These places tok these slots.
+record Tok (taken : Taken) (places : List Place) : Type 0 where
   each : all can_arrive places ≡ true
   counts : registers_in places ≡ taken.words + taken.floats
   are_few : (taken.words ≤ 6) × (taken.floats ≤ 8)
 
 one_more : (old new : Taken) (places : List Place) (place : Place)
-    → Took old places
+    → Tok old places
     → can_arrive place ≡ true
     → new.words + new.floats ≡ old.words + old.floats + registers_in [ place ]
     → (new.words ≤ 6) × (new.floats ≤ 8)
-    → Took new (places ++ [ place ])
-one_more _ _ places place took can counts are_few = record {
-  each = rw (all-append can_arrive places [ place ], took.each, can) refl;
-  counts = omega only (registers_in-append places [ place ], took.counts, counts);
+    → Tok new (places ++ [ place ])
+one_more _ _ places place tok can counts are_few = record {
+  each = rw (all-append can_arrive places [ place ], tok.each, can) refl;
+  counts = omega only (registers_in-append places [ place ], tok.counts, counts);
   are_few = are_few;
 }
 
 takes_word : (taken : Taken) (places : List Place)
-    → Took taken places
-    → Took (take_next in_word taken) (places ++ [ next_place in_word taken ])
-takes_word taken places took =
+    → Tok taken places
+    → Tok (take_next in_word taken) (places ++ [ next_place in_word taken ])
+takes_word taken places tok =
     by_test (ltb taken.words 6)
       (λ is.
         let inside : taken.words < 6 = grind_qf only is in
         rw is (
-          one_more taken _ places _ took
+          one_more taken _ places _ tok
             (of_all_below 6 (λ n. can_arrive (in_register (word_register n))) refl _ inside)
-            (omega only) (omega only inside, took.are_few.1)))
-      λ is. rw is (one_more taken _ places _ took refl (omega only) took.are_few)
+            (omega only) (omega only inside, tok.are_few.1)))
+      λ is. rw is (one_more taken _ places _ tok refl (omega only) tok.are_few)
 
 takes_float : (taken : Taken) (places : List Place)
-    → Took taken places
-    → Took (take_next in_float taken) (places ++ [ next_place in_float taken ])
-takes_float taken places took =
+    → Tok taken places
+    → Tok (take_next in_float taken) (places ++ [ next_place in_float taken ])
+takes_float taken places tok =
     by_test (ltb taken.floats 8)
       (λ is.
         let inside : taken.floats < 8 = grind_qf only is in
         rw is
-          (one_more taken _ places _ took refl (omega only) (took.are_few.0, omega only inside)))
-      λ is. rw is (takes_word taken places took)
+          (one_more taken _ places _ tok refl (omega only) (tok.are_few.0, omega only inside)))
+      λ is. rw is (takes_word taken places tok)
 
 takes_argument : (passing : Passing) (taken : Taken) (places : List Place)
-    → Took taken places
-    → Took (after_argument passing taken) (places ++ places_for passing taken)
-takes_argument not_passed _ places took = rw (append-nil places) took
-takes_argument in_word taken places took = takes_word taken places took
-takes_argument (in_many_words _) taken places took = takes_word taken places took
-takes_argument by_address taken places took = takes_word taken places took
-takes_argument in_float taken places took = takes_float taken places took
-takes_argument in_two_words taken places took =
-    subst (Took _) (append_assoc places _ _) (takes_word _ _ (takes_word taken places took))
+    → Tok taken places
+    → Tok (after_argument passing taken) (places ++ places_for passing taken)
+takes_argument not_passed _ places tok = rw (append-nil places) tok
+takes_argument in_word taken places tok = takes_word taken places tok
+takes_argument (in_many_words _) taken places tok = takes_word taken places tok
+takes_argument by_address taken places tok = takes_word taken places tok
+takes_argument in_float taken places tok = takes_float taken places tok
+takes_argument in_two_words taken places tok =
+    subst (Tok _) (append_assoc places _ _) (takes_word _ _ (takes_word taken places tok))
 
-took_more : {old new : Slots} {locations more : List At} {passing : Passing}
+tok_more : {old new : Slots} {locations more : List At} {passing : Passing}
     → ListsMore old new locations more passing
-    → Took (taken_of old) (map place_of locations)
-    → Took (taken_of new) (map place_of more)
-took_more {passing} lists took = rw (lists.taken, lists.places) (takes_argument passing _ _ took)
+    → Tok (taken_of old) (map place_of locations)
+    → Tok (taken_of new) (map place_of more)
+tok_more {passing} lists tok = rw (lists.taken, lists.places) (takes_argument passing _ _ tok)
 
-took_first : (is_lent : ℕ → Bool) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
+tok_first : (is_lent : ℕ → Bol) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
     → TakesFirst is_lent old total new it
-    → Took (taken_of it.slots) (map place_of it.locations)
-took_first _ _ zero _ _ (_, listed, _) =
+    → Tok (taken_of it.slots) (map place_of it.locations)
+tok_first _ _ zero _ _ (_, listed, _) =
     rw (listed.taken, listed.places)
       (record { each = refl; counts = refl; are_few = (omega only, omega only) })
-took_first is_lent old (suc local) _ _ (middle, before, earlier, last) =
-    let took = took_first is_lent old local middle before earlier in
+tok_first is_lent old (suc local) _ _ (middle, before, earlier, last) =
+    let tok = tok_first is_lent old local middle before earlier in
     elim last [
-      | inl (_, receives) ↦ took_more receives.adds.lists took
-      | inr (_, lends) ↦ took_more lends.adds.lists took
+      | inl (_, receives) ↦ tok_more receives.adds.lists tok
+      | inr (_, lends) ↦ tok_more lends.adds.lists tok
     ]
 
 arrive_with : (taken : Taken) (places last : List Place)
-    → Took taken places
+    → Tok taken places
     → all can_arrive last ≡ true
     → registers_in last ≤ 2
     → CanArrive (places ++ last)
-arrive_with _ places last took each are_few = record {
-  each = rw (all-append can_arrive places last, took.each) each;
-  are_few = omega only (registers_in-append places last, took.counts, took.are_few, are_few);
+arrive_with _ places last tok each are_few = record {
+  each = rw (all-append can_arrive places last, tok.each) each;
+  are_few = omega only (registers_in-append places last, tok.counts, tok.are_few, are_few);
 }
 
 arrive_last :
     {old new : Lowering} {passing : Passing} {registers : List Reg} (taken : Taken)
     (first last : List At)
-    → Took taken (map place_of first)
+    → Tok taken (map place_of first)
     → HasAddress old new passing last registers
     → CanArrive (map place_of ((first ++ last) ++ [ At.Gpr 10 ]))
-arrive_last taken first _ took (in_registers _ _) =
-    rw (append-nil first, map-append) (arrive_with taken _ _ took refl (omega only))
-arrive_last taken first _ took (at_address _ _ _ _) =
-    rw (append_assoc first, map-append) (arrive_with taken _ _ took refl (omega only))
+arrive_last taken first _ tok (in_registers _ _) =
+    rw (append-nil first, map-append) (arrive_with taken _ _ tok refl (omega only))
+arrive_last taken first _ tok (at_address _ _ _ _) =
+    rw (append_assoc first, map-append) (arrive_with taken _ _ tok refl (omega only))
 
 pub parameters_can_arrive :
     {old new : Lowering} {before after : Shared} {id : ℕ} {function : Function} {it : Parameters}
@@ -147,7 +147,7 @@ pub parameters_can_arrive :
     → CanArrive (map place_of it.locations)
 parameters_can_arrive parts =
     rw parts.declares.has_locations
-      (arrive_last _ _ _ (took_first _ _ _ _ _ parts.receives) parts.declares.has_address)
+      (arrive_last _ _ _ (tok_first _ _ _ _ _ parts.receives) parts.declares.has_address)
 
 -- ## Numbers
 
@@ -156,7 +156,7 @@ none_numbered [] _ = omega only
 none_numbered (_ ∷ _) never = absurd (cc only never)
 
 first_numbered :
-    (is_lent : ℕ → Bool) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
+    (is_lent : ℕ → Bol) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
     → TakesFirst is_lent old total new it
     → AreNumbered it.locations
 first_numbered _ _ zero _ it (_, listed, _) = none_numbered it.locations listed.places

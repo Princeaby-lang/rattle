@@ -54,9 +54,9 @@ from RattleLanguage.Types use Declarations
 from RattleLemmas.Lists use flat_map
 from RattleTableAssembly.Reserve use stack_reserve
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as Maybe, none as None, some as Some
@@ -107,7 +107,7 @@ pub record HasCode (symbol : Symbol) (code : Code) (whole : List Definition) : T
   pub is_defined : Defines whole symbol (Forms.Code code)
   pub has_bytes : 0 < length code.bytes
 
-pub record HasRecipe (id : ℕ) (it : Written) (has_globals : Bool) (whole : List Definition)
+pub record HasRecipe (id : ℕ) (it : Written) (has_globals : Bol) (whole : List Definition)
     : Type 0 where
   pub is_defined : Defines whole (Symbols.Recipe id) (Forms.Code it.code)
   pub globals :
@@ -116,17 +116,17 @@ pub record HasRecipe (id : ℕ) (it : Written) (has_globals : Bool) (whole : Lis
 
 -- ## Functions
 
-abbrev pub has_steps : Slots → Bool
+abbrev pub has_steps : Slots → Bol
 has_steps slots = ltb 0 (slot_count slots)
 
-abbrev pub with_globals : (parameter_count : ℕ) → Slots → Bool
+abbrev pub with_globals : (parameter_count : ℕ) → Slots → Bol
 with_globals count slots = eqb count 0 && has_steps slots
 
-abbrev pub thunk_instantiates : Maybe (Code × Bool) → Bool
+abbrev pub thunk_instantiates : Maybe (Code × Bol) → Bol
 thunk_instantiates (Some it) = it.1
 thunk_instantiates None = false
 
-pub record HasTables (id : ℕ) (function : Function) (slots : Slots) (has_thunk : Bool)
+pub record HasTables (id : ℕ) (function : Function) (slots : Slots) (has_thunk : Bol)
     (uses : List Use) (whole : List Definition) : Type 0 where
   pub written : Written
   pub is_recipe : IsFunctionRecipe id (generics_of function.generics) slots has_thunk uses written
@@ -135,22 +135,22 @@ pub record HasTables (id : ℕ) (function : Function) (slots : Slots) (has_thunk
   pub names_all : (it : Reference) → IsIn it written.references → IsNamedOrUsed named uses it
   pub is_defined : HasRecipe id written (with_globals function.generics.parameter_count slots) whole
 
-abbrev pub HasLabel : (id : ℕ) (body : Definition) → Maybe (Code × Bool) → List Definition → Type 0
+abbrev pub HasLabel : (id : ℕ) (body : Definition) → Maybe (Code × Bol) → List Definition → Type 0
 HasLabel _ _ (Some _) _ = Unit
 HasLabel id body None whole = DefinesLabel whole (Symbols.Thunk id) body
 
-abbrev pub HasThunkCode : (id : ℕ) → Maybe (Code × Bool) → List Definition → Type 0
+abbrev pub HasThunkCode : (id : ℕ) → Maybe (Code × Bol) → List Definition → Type 0
 HasThunkCode id (Some it) whole = HasCode (Symbols.Thunk id) it.0 whole
 HasThunkCode _ None _ = Unit
 
-pub record HasBody (id : ℕ) (thunk : Maybe (Code × Bool)) (code : Code) (whole : List Definition)
+pub record HasBody (id : ℕ) (thunk : Maybe (Code × Bol)) (code : Code) (whole : List Definition)
     : Type 0 where
   pub body : Defines whole (Symbols.Function id) (Forms.Code code)
   pub label : HasLabel id body.it thunk whole
 
 -- What a pointer to the function leads to.
-pub record HasPointee (id : ℕ) (function : Function) (slots : Slots) (has_thunk : Bool)
-    (thunk : Maybe (Code × Bool)) (uses : List Use) (whole : List Definition) : Type 0 where
+pub record HasPointee (id : ℕ) (function : Function) (slots : Slots) (has_thunk : Bol)
+    (thunk : Maybe (Code × Bol)) (uses : List Use) (whole : List Definition) : Type 0 where
   pub code : HasThunkCode id thunk whole
   pub descriptor : DefinesDescriptor whole id
   pub tables : HasTables id function slots has_thunk uses whole
@@ -169,7 +169,7 @@ mod _ (id : ℕ) (function : Function) (slots : Slots) where
     pub each : (index : ℕ) → index < count → HasScope index whole
 
 pub record PutsEntries (id : ℕ) (function : Function) (compiled : Compiled)
-    (thunk : Maybe (Code × Bool)) (has_thunk : Bool) (built : Built) : Type 0 where
+    (thunk : Maybe (Code × Bol)) (has_thunk : Bol) (built : Built) : Type 0 where
   pub own_ids : ScopesDiffer compiled.slots (length compiled.slots.scopes)
   pub scopes : HasScopes id function compiled.slots (length compiled.slots.scopes) built.definitions
   pub entry : HasBody id thunk compiled.code built.definitions
@@ -183,8 +183,8 @@ pub record PutsEntries (id : ℕ) (function : Function) (compiled : Compiled)
 
 pub record DefinesFunction (id : ℕ) (function : Function) (layouts : Layouts) (compiled : Compiled)
     (built : Built) : Type 0 where
-  pub thunk : Maybe (Code × Bool)
-  pub has_thunk : Bool
+  pub thunk : Maybe (Code × Bol)
+  pub has_thunk : Bol
   pub entries : PutsEntries id function compiled thunk has_thunk built
   pub if_any :
       has_thunk ≡ true
@@ -215,7 +215,7 @@ pub record HasStatic (item : Mir.Static) (layouts : Layouts) (whole : List Defin
   pub tables : MakesTables item slots (pointers_of contents) whole
   pub is_defined : Defines whole (Symbols.Static item.id) contents
 
-pub record IsRoomFor (ty : Ty) (layouts : Layouts) (contents : Contents) : Type 0 where
+pub record IsRomFor (ty : Ty) (layouts : Layouts) (contents : Contents) : Type 0 where
   pub has_values : (answers_of layouts).terms_have_values ≡ true
   pub shape : ShapeId
   pub has_shape : (answers_of layouts).shape ty ≡ Some shape
@@ -260,7 +260,7 @@ DefinesDeclaration id layouts (Kinds.«Type» it) whole =
 DefinesDeclaration id _ (Kinds.Impl it) whole = HasImplRecipe id (impl_of it) whole
 DefinesDeclaration _ layouts (Kinds.Static it) whole = HasStatic (static_of it) layouts whole
 DefinesDeclaration id layouts (Kinds.ThreadLocal it) whole =
-    (contents : Contents) × IsRoomFor it.ty layouts contents
+    (contents : Contents) × IsRomFor it.ty layouts contents
     × Defines whole (Symbols.ThreadLocal id) contents
 
 -- ## The runtime
@@ -271,7 +271,7 @@ pub record HasByteRoutines (whole : List Definition) : Type 0 where
   pub compare : DefinesRoutine whole Runtimes.Compare CompareRoutine
   pub remainder : DefinesRoutine whole Runtimes.Remainder RemainderRoutine
 
-pub record AreRuntime (ids : List ℕ) (holes : List Hole) (wanted : ℕ → Bool)
+pub record AreRuntime (ids : List ℕ) (holes : List Hole) (wanted : ℕ → Bol)
     (limits : CompilationConfig) (main : Symbol) (defaults : RuntimeConfig) (objects : List Object)
     : Type 0 where
   pub depth_fits : limits.max_type_depth < 2 ^ 32
@@ -284,7 +284,7 @@ pub record AreRuntime (ids : List ℕ) (holes : List Hole) (wanted : ℕ → Boo
 abbrev pub flattened : (batches : List (List Definition)) → List Definition
 flattened batches = flat_map (λ batch. batch) batches
 
-pub record WithRuntime (copies holders : List ℕ) (wanted : ℕ → Bool) (limits : CompilationConfig)
+pub record WithRuntime (copies holders : List ℕ) (wanted : ℕ → Bol) (limits : CompilationConfig)
     (own : List Definition) (main : Symbol) (defaults : RuntimeConfig) (objects : List Object)
     : Type 0 where
   pub has_own : IsPartOf own (definitions_of objects)

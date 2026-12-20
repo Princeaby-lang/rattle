@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop over a vector's lanes.
+-- The lop over a vector's lanes.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Assembler use Fragment, Label, Placement, label_address
@@ -34,14 +34,14 @@ from std.Logic use inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub depth_order :
-    (loop : ℕ) → (loop + 8 ≤ count_depth loop) × (count_depth loop + 8 ≤ lanes_depth loop)
+    (lop : ℕ) → (lop + 8 ≤ count_depth lop) × (count_depth lop + 8 ≤ lanes_depth lop)
 depth_order _ = omega only
 
 mod _ {linked : Linked} (this : Activation linked) where
-  -- The loop's words have the number of lanes, and the current one.
-  pub record Counts (loop count lane : ℕ) (bytes : ℕ → ℕ) : Type 0 where
-    pub has_count : word_at_depth this (count_depth loop) bytes ≡ count
-    pub has_lane : word_at_depth this (lanes_depth loop) bytes ≡ lane
+  -- The lop's words have the number of lanes, and the current one.
+  pub record Counts (lop count lane : ℕ) (bytes : ℕ → ℕ) : Type 0 where
+    pub has_count : word_at_depth this (count_depth lop) bytes ≡ count
+    pub has_lane : word_at_depth this (lanes_depth lop) bytes ≡ lane
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} {scope : Scope this} {locals : Locals} {rsp : ℕ}
@@ -80,8 +80,8 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   run_start_lanes local it code rest =
       let order = depth_order scope.depth in
       let (first, second) : ℕ × ℕ = (count_depth scope.depth, lanes_depth scope.depth) in
-      let has_room : second ≤ this.plan.greatest_depth = code.rest.rest.rest.fact in
-      let is_low = (effective-depth h s ready second has_room).1 in
+      let has_rom : second ≤ this.plan.greatest_depth = code.rest.rest.rest.fact in
+      let is_low = (effective-depth h s ready second has_rom).1 in
       let counted = compute Rax it.count s in
       let saved = set_bytes 8 (frame_base this - first) it.count counted in
       let wrote = stored_writes 8 (frame_base this - second) 0 saved.bytes in
@@ -90,7 +90,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           (order.0, code.rest.first.fact)
           λ still. go code.rest.rest.first tt tt refl (
             run_store_free at to {s = set_register Rax 0 saved} still second Rax
-              code.rest.rest.rest.code (omega only order, has_room)
+              code.rest.rest.rest.code (omega only order, has_rom)
               λ last.
                 rest _ last
                   (record {
@@ -100,7 +100,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                             load-stored 8 (frame_base this - first) it.count s.bytes);
                     has_lane = omega only (load-stored 8 (frame_base this - second) 0 saved.bytes);
                   })
-                  has_room))
+                  has_rom))
 
   pub run_next_lane : (count lane : ℕ)
       → NextLane scope.depth at from to
@@ -114,20 +114,20 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           → Writes (frame_base this - lanes_depth scope.depth) 8 s.bytes t.bytes
           → At aim tree h to t)
       → At aim tree h from s
-  run_next_lane count lane code has_room counts is_small rest = assuming λ well_formed _.
+  run_next_lane count lane code has_rom counts is_small rest = assuming λ well_formed _.
       let depth = lanes_depth scope.depth in
       let slot = frame_base this - depth in
       let order = depth_order scope.depth in
       let is_past : scope.depth + 8 ≤ depth = omega only order in
-      let found = reads_free h s ready depth has_room well_formed is_past in
-      let is_low = (effective-depth h s ready depth has_room).1 in
+      let found = reads_free h s ready depth has_rom well_formed is_past in
+      let is_low = (effective-depth h s ready depth has_rom).1 in
       let added = add_with Rax 1 0 (set_register Rax lane s) in
       let is_next : wrap (lane + 1 + 0) ≡ lane + 1 = omega only is_small in
       let wrote = stored_writes 8 slot (wrap (lane + 1 + 0)) s.bytes in
       run_load_known s lane code.first
         (record { can_read = found.can_read; has_word = found.has_word ∙ counts.has_lane })
         (go code.rest.first tt tt refl (
-          run_store_free at to {s = added} ready depth Rax code.rest.rest (is_past, has_room)
+          run_store_free at to {s = added} ready depth Rax code.rest.rest (is_past, has_rom)
             λ still.
               rest _ still
                 (record {
@@ -149,7 +149,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       × Counts this scope.depth count lane s.bytes
       × IsBefore lane tree h s.bytes
 
-  -- The code does one lane's work, and leaves the loop's words alone.
+  -- The code does one lane's work, and leaves the lop's words alone.
   abbrev pub DoesLane : (from to : ℕ) → Type 0
   DoesLane from to =
       (lane : ℕ) (tree : Computation) (h : Heap) (s : Core)
@@ -169,7 +169,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       → IsBefore lane tree h old
       → IsBefore lane tree h new
 
-  mod _ (has_room : lanes_depth scope.depth ≤ this.plan.greatest_depth) (is_small : count < 2 ^ 63)
+  mod _ (has_rom : lanes_depth scope.depth ≤ this.plan.greatest_depth) (is_small : count < 2 ^ 63)
       (ignores : IgnoresIndex) (to : ℕ)
       (finishes : (tree : Computation) (h : Heap) (t : Core)
         → IsAtLane count tree h t
@@ -187,12 +187,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           (lane : ℕ) → lane < count → (lane + 1 < count → GoesFrom (lane + 1)) → GoesFrom lane
       one_turn lane is_inside again tree h s is_at =
           does lane tree h s is_inside is_at λ later after t ready counts is_before.
-            run_next_lane at last ready count lane next has_room counts
+            run_next_lane at last ready count lane next has_rom counts
               (omega only (is_inside, is_small))
               λ u still counted has_next wrote. assuming λ well_formed _.
                 let order = depth_order scope.depth in
                 let found =
-                  reads_free after u still (count_depth scope.depth) (omega only (order, has_room))
+                  reads_free after u still (count_depth scope.depth) (omega only (order, has_rom))
                     well_formed order.0 in
                 let has_count = found.has_word ∙ counted.has_count in
                 let now = ignores (lane + 1) later after t.bytes u.bytes wrote is_before in

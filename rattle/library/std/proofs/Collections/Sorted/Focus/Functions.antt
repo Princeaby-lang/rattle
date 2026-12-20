@@ -18,10 +18,10 @@ from Rattle.core.specs.Lemmas.Written use fact_of, to_clause, with_clause
 use Rattle.std.contracts {𝓁} as contracts
 use Rattle.std.crate.contracts {𝓁} as private
 use Rattle.std.crate.goals {𝓁} as goals
-from Rattle.std.crate.proofs.Collections.Sorted.Focus.Data {𝓁} use
+from Rattle.std.crate.profs.Collections.Sorted.Focus.Data {𝓁} use
     IsEither, by_cases, first_in, first_of, pair_in, pair_out, second_in
-from Rattle.std.crate.proofs.Collections.Sorted.Focus.Owning {𝓁} use
-    Focus, Unshared, focus_in, focus_out, lend_value, lend_whole, look_focus, regain, under,
+from Rattle.std.crate.profs.Collections.Sorted.Focus.Owning {𝓁} use
+    Focus, Unshared, focus_in, focus_out, lend_value, lend_whole, lok_focus, regain, under,
     unshare, unshared_in, unshared_out, whole_ends, with_its_atom, without_its_atom
 use Rattle.std.crate.src
 from Rattle.std.specs.Collections.Focus use
@@ -44,7 +44,7 @@ from RattleOwnership.Meaning {𝓁} use own
 from RattleOwnership.Model use left_of, right_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_parent, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_parent, ⊑_trans
 from RattleOwnership.References use mut, mut_name, mut_now, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -60,13 +60,13 @@ from RattleSep.Statements.Effects {𝓁} use addressing_part, known_variant
 from RattleSep.Statements.Scalars use as_raw, typed_raw
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, switching, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc, assoc', first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use known_by
-from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc, assoc', first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, picking
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use known_by
+from RattleStatements.Profs.DataType {𝓁} use owns_its_fields
+from RattleStatements.Profs.Flors {𝓁} use may_call_at
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTypes.Builtin.Mutable {𝓁} use mut_in, mut_included, mut_out, mut_shape, never_end
 from RattleTypes.Builtin.Shared {𝓁} use read_close, read_open, ref_in, ref_out
@@ -76,7 +76,7 @@ from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, within
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
 from RattleTypes.Tracking {𝓁} use tracks_ends
 from RattleTyping.Givens {𝓁} use use_among
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -106,7 +106,7 @@ abbrev held : (c d : Concrete) (key value : Value) → Value
 held c d key value = aggregate c 0 (to_values [ aggregate d 0 (to_values [ key ]), value ])
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  as_held : {c d : Concrete} {hides also : Bool} {v : Value}
+  as_held : {c d : Concrete} {hides also : Bol} {v : Value}
       → HasVariants c hides [ [ d, non_null_type ] ] → HasVariants d also [ [ non_null_type ] ] → HasType c v
       → v ≡ held c d (ptr (key_of v)) (ptr (value_of v))
   as_held {c} {d} outer inner typed =
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ∙ λ i. held c d ((typed_raw (as_raw has_target)).0 i) ((typed_raw (as_raw has_value)).0 i) in
       parts ∙ ap (λ it. held c d (ptr (key_of it)) (ptr (value_of it))) (sym parts)
 
-  mod _ {hides : Bool} (c : Concrete) (q : Share) (p : Pointer) (w : Words)
+  mod _ {hides : Bol} (c : Concrete) (q : Share) (p : Pointer) (w : Words)
       (fields : IsVariant c hides 0 [ non_null_type, non_null_type, non_null_type ]) where
     abbrev HasWord : (index : ℕ) → Pointer → Type (𝓁 + 1)
     HasWord index word =
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "target", "ends" ] refl (
-              choosing _ (mut_now m) (
+              chosing _ (mut_now m) (
                 mono (unshared_in (has contracts.collections-focus-Unshared-ownership refl) κ x.K.name (mut_now m) made)
                   (to_clause λ π stays. (refl, ap (x.K.decode π) stays))))
 
@@ -244,7 +244,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 ⨾ mut_out β V (value_in focus) _)
             have [ "key" ] [ "key" ] (unshared_out (has contracts.collections-focus-Unshared-ownership refl) β K key _)
             have [ "whole", "atom", "key", "value" ] [ "focus" ] (
-                choosing _ (it, refl) itself
+                chosing _ (it, refl) itself
                 ⨾ focus_in (has contracts.collections-focus-Focus-ownership refl) T K V κ focus
                     (as_focus (concrete_of (Focus κ T K V)) it.words))
             rewriting_latest refl is
@@ -267,7 +267,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             assigning refl
             returning refl
             leaving [ "focus", "finds" ] refl (
-                choosing _ (variant 0 [ focus ]) (
+                chosing _ (variant 0 [ focus ]) (
                   mono (first_in Made _ _ either focus _)
                     (to_clause λ _ finds. (rw is_found at finds.lower, refl))))
           (is, is_absent) ← obtain "found" itself
@@ -282,7 +282,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "whole", "ended", "finds" ] refl (
-              choosing _ (variant 1 [ mut γ now ]) (
+              chosing _ (variant 1 [ mut γ now ]) (
                 mono (second_in Made _ _ either (mut γ now) (ptr p)) (
                   observed_both _ _
                   ⨾ to_clause λ _ (ended, finds). (rw ended (rw is_absent at finds.lower), refl))))
@@ -313,7 +313,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           naming_pointer 0 refl as_raw
           have [ "pre" ] [ "focus" ] (first _ ⨾ first _ ⨾ ref_out α Self m (first_value a.values))
           update [ "focus", "alive" ] [ "focus", "alive" ] (
-              look_focus (has contracts.collections-focus-Focus-ownership refl) x.T.name K V τ m p in_use facts.1.3.0)
+              lok_focus (has contracts.collections-focus-Focus-ownership refl) x.T.name K V τ m p in_use facts.1.3.0)
           w ← obtain "focus" itself
           have [ "focus" ] [ "bytes", "key", "value" ] itself
           update [ "bytes", "alive" ] [ "bytes" ] (read_open _ τ c p (as_focus c w) in_use)
@@ -334,7 +334,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               ⨾ pair_in Entry (Ref α K) (Ref α V) is_pair _ _ _ _)
           returning refl
           leaving [ "entry" ] refl
-              (choosing _ (variant 0 [ key_in m, mut_now (value_in m) ]) (with_clause λ _. (refl, refl)))
+              (chosing _ (variant 0 [ key_in m, mut_now (value_in m) ]) (with_clause λ _. (refl, refl)))
 
   pub collections-focus-impl-Focus-a-T-K-V-get_mut-by_hand : goals.collections-focus-impl-Focus-a-T-K-V-get_mut
   collections-focus-impl-Focus-a-T-K-V-get_mut-by_hand G B x uses met _ =
@@ -365,7 +365,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           update [ "later", "bytes" ] [ "value", "alive" ] (resuming _)
           returning refl
           leaving [ "value" ] refl (
-              for_each λ ε. choosing _ (mut ε (mut_now (value_in (mut_now self)))) (
+              for_each λ ε. chosing _ (mut ε (mut_now (value_in (mut_now self)))) (
                 mono itself (
                   to_clause λ π ends_so. record {
                     value = refl; writes_back = ap (decode x.T.decode x.K.decode x.V.decode π) ends_so;
@@ -398,7 +398,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           addressing_part refl refl is_reference
           returning refl
           leaving [ "value", "ends" ] refl
-              (choosing _ (value_in m) (mono itself (to_clause λ π ends_so. (refl, ap (x.T.decode π) ends_so))))
+              (chosing _ (value_in m) (mono itself (to_clause λ π ends_so. (refl, ap (x.T.decode π) ends_so))))
 
   pub collections-focus-impl-Focus-a-T-K-V-into_whole-by_hand : goals.collections-focus-impl-Focus-a-T-K-V-into_whole
   collections-focus-impl-Focus-a-T-K-V-into_whole-by_hand G B x uses met _ =
@@ -428,7 +428,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           addressing_part refl refl is_reference
           returning refl
           leaving [ "whole", "ended", "stays" ] refl (
-              choosing _ (mut (whole_name m) now) (
+              chosing _ (mut (whole_name m) now) (
                 mono itself (
                   observed_both _ _
                   ⨾ to_clause λ π (ended, stays). (

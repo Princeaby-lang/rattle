@@ -17,12 +17,12 @@ from Rattle.vector.specs.Lemmas.Planning.Holding use Free-input
 from Rattle.vector.specs.Lemmas.Source.Rows use true-false
 from Rattle.vector.specs.Sizes use Near, RangesSized, max_disp
 from Rattle.vector.specs.Turns.Ranged use
-    Aimed, Covered, DispNear, Places, RangeAim, RangesAim, RangesGood, RowOk, Starts, Takes, Taking,
+    Aimed, Covered, DispNear, Places, RangeAim, RangesAim, RangesGod, RowOk, Starts, Takes, Taking,
     heading, is_store, no_range, range_of, stride_of, touch_of
 from Rattle.vector.specs.Turns.Roles use Stepping
 from Rattle.vector.specs.Turns.Tied use Among, Reads
 from Rattle.vector.specs.View use
-    Found, Free, as_row, carried_of, len_of, loop_of, row_at, row_of, writes_after
+    Found, Free, as_row, carried_of, len_of, lop_of, row_at, row_of, writes_after
 from Rattle.vector.types use
     ranges-Range as Range, ranges-Ranges as Ranges, ranges-Touch as Touch, roles-Roles as Roles,
     turn-Turn as Turn
@@ -35,15 +35,15 @@ from Rattle.vector_theory.specs.Stepping use Stepper
 from Rattle.vector_theory.specs.Turns use IsStore, Row, access, carries, gives, loads, skips, stores
 from RattleIntegers.Integer use neg_ℤ, pos, ℤ, ◌+ℤ◌
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Proofs.Integers use
+from RattleLemmas.Profs.Integers use
     +ℤ_parts, Passes-leb_of_parts, neg_ℤ_parts, parts_of_Passes-leb
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Widths use FitsSigned_of_IsWithin, to_ℤ-of_ℤ, to_ℤ-pos
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Widths use FitsSigned_of_IsWithin, to_ℤ-of_ℤ, to_ℤ-pos
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, bytes, of_ℤ, to_ℤ, w32, w64
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -64,7 +64,7 @@ abbrev Addr_index : Addr → Rattle.mid.types.Index
 Addr_index a = a.index
 
 -- a row that touches memory takes nothing from the turn before
-pub touch_plain : (later : ℕ → Bool) (i : Inst) (x : Touch)
+pub touch_plain : (later : ℕ → Bol) (i : Inst) (x : Touch)
     → touch_of i ≡ Option.some x
     → carried_of (as_row later i) ≡ Option.none
 touch_plain later (Inst.Load w d a) x e = refl
@@ -208,11 +208,11 @@ IsStore-true (gives d i) s = absurd s
 IsStore-true (carries d p) s = absurd s
 IsStore-true (loads w d a) s = absurd s
 
-pub or_left : (a b : Bool) → a ≡ true → (a || b) ≡ true
+pub or_left : (a b : Bol) → a ≡ true → (a || b) ≡ true
 or_left true b e = refl
 or_left false b e = absurd (true-false false e refl)
 
-pub or_right : (a b : Bool) → b ≡ true → (a || b) ≡ true
+pub or_right : (a b : Bol) → b ≡ true → (a || b) ≡ true
 or_right true b e = refl
 or_right false b e = e
 
@@ -275,13 +275,13 @@ pub take_none : (f : Func) (t : Turn) (r : Roles) (o : Func) (n way : ℕ) (rs :
     → access (row_of f t n) ≡ none
     → Takes f t r o o n way rs rs true
 take_none f t r o n way rs none_is =
-    (Gives-none o.nregs o o _ (lines_none o) λ whole area ρ sure w g H N ρ₀ setting good rows aimed.
+    (Gives-none o.nregs o o _ (lines_none o) λ whole area ρ sure w g H N ρ₀ setting god rows aimed.
         (λ u m a early is. elim (dec_lt u n) [
           | yes l ↦ aimed.0 u m a l is
           | no late ↦ let at : u ≡ n = omega in absurd (none-ne-some _ (sym none_is ∙ rw at at is))
         ],
           λ k l. let (u, early, aim) = aimed.1 k l in (u, omega, aim)),
-      λ sure. (λ whole good. good, λ u early ok. ok,
+      λ sure. (λ whole god. god, λ u early ok. ok,
         λ m a is. absurd (none-ne-some _ (sym none_is ∙ is))))
 
 -- A no from the row says nothing.
@@ -308,7 +308,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
       Starts rs₁ x.addr nth
       × (rs.len ≤ rs₁.len)
       × ((j : ℕ) → j < rs.len → get_or rs₁.all j no_range ≡ get_or rs.all j no_range)
-      × (Whole o' → RangesGood f t rs o.nregs → RangesGood f t rs₁ o'.nregs)
+      × (Whole o' → RangesGod f t rs o.nregs → RangesGod f t rs₁ o'.nregs)
   facts = places.2 nth refl
 
   abbrev old : Range
@@ -338,18 +338,18 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
   -- what the aims of the row and the table give, in the lines' last file
   Aimed-more : (S : Stepper) (N area : ℕ) (ρ₀ ρ ρ' : Regs)
       → Below o.nregs ρ ρ'
-      → RangesGood f t rs o.nregs
+      → RangesGod f t rs o.nregs
       → ((u : ℕ) → u < n → RowOk f t rs u)
       → Aimed f t S rs way N area ρ₀ ρ n
       → RangesAim f t S rs₁ way N area ρ₀ ρ' (n + 1)
       → Aimed f t S rs₂ way N area ρ₀ ρ' (n + 1)
-  Aimed-more S N area ρ₀ ρ ρ' below good rows aimed ranges =
+  Aimed-more S N area ρ₀ ρ ρ' below god rows aimed ranges =
       (λ u m a early is. elim (dec_lt u n) [
         | yes l ↦
             let (cover, inside, disp, stored, alone) = rows u l m a is in
             let j = get_or rs.of u 0 in
             let same = same_at j inside in
-            let start_same = below (get_or rs.all j no_range).start.id (good j inside).2 in
+            let start_same = below (get_or rs.all j no_range).start.id (god j inside).2 in
             let x₀ = range_of rs u in
             let R = range_of rs₂ u in
             let same_start : R.start ≡ x₀.start =
@@ -360,7 +360,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
               same_heading x₀ R way
                 (ap (λ (k : ℕ). (get_or rs₂.all k no_range).against) (row_same u l) ∙ same.3) in
             let A = λ (v c h : ℕ).
-              Aims (loop_of f t) S N area ρ₀ u a ((v + of_ℤ w64 a.disp) % 2 ^ 64)
+              Aims (lop_of f t) S N area ρ₀ u a ((v + of_ℤ w64 a.disp) % 2 ^ 64)
                 (c * h % 2 ^ 64) in
             let first : A (ρ x₀.start.id) x₀.stride (heading x₀ way) = aimed.0 u m a l is in
             let value : ρ' R.start.id ≡ ρ x₀.start.id =
@@ -373,12 +373,12 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
             let (a_is, m_is) = pair_same (a, m) (x.addr, nbytes) (sym (rw here at is) ∙ tells) in
             let starts = facts.0 in
             let (u₀, before, aim) = ranges nth starts.0 in
-            let later = Aims-later (loop_of f t) S N area ρ₀ u₀ n _ _ _ omega aim in
+            let later = Aims-later (lop_of f t) S N area ρ₀ u₀ n _ _ _ omega aim in
             let same_no : no_disp old.addr ≡ no_disp x.addr =
               nodisp_same old.addr x.addr starts.1 starts.2 in
-            let core = Aims-disp (loop_of f t) S N area ρ₀ n _ _ x.addr (rw same_no at later) in
+            let core = Aims-disp (lop_of f t) S N area ρ₀ n _ _ x.addr (rw same_no at later) in
             let A = λ (s : Reg) (c h : ℕ).
-              Aims (loop_of f t) S N area ρ₀ n x.addr ((ρ' s.id + of_ℤ w64 x.addr.disp) % 2 ^ 64)
+              Aims (lop_of f t) S N area ρ₀ n x.addr ((ρ' s.id + of_ℤ w64 x.addr.disp) % 2 ^ 64)
                 (c * h % 2 ^ 64) in
             let at_old : A y.start y.stride (heading y way) =
               subst (λ (h : ℕ). A y.start y.stride h) (sym (same_heading old y way widens.same.3))
@@ -386,13 +386,13 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
                   (subst (λ (s : Reg). A s old.stride (heading old way)) (sym widens.same.1)
                     core)) in
             let G = λ (k : ℕ) (b : Addr).
-              Aims (loop_of f t) S N area ρ₀ k b
+              Aims (lop_of f t) S N area ρ₀ k b
                 ((ρ' (range_of rs₂ k).start.id + of_ℤ w64 b.disp) % 2 ^ 64)
                 (stride_of rs₂ k * heading (range_of rs₂ k) way % 2 ^ 64) in
             let at_y : G n x.addr =
               subst
                 (λ (z : Range).
-                  Aims (loop_of f t) S N area ρ₀ n x.addr
+                  Aims (lop_of f t) S N area ρ₀ n x.addr
                     ((ρ' z.start.id + of_ℤ w64 x.addr.disp) % 2 ^ 64)
                     (z.stride * heading z way % 2 ^ 64))
                 (sym row_here) at_old in
@@ -449,22 +449,22 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
             widens.from_row, widens.past_row),
           omega (starts.0, put.len), near, λ s. widens.stores_row (stored s), λ yes. turned yes)
 
-  pub Good-new : Whole o' → RangesGood f t rs o.nregs → RangesGood f t rs₂ o'.nregs
-  Good-new whole good j l =
+  pub God-new : Whole o' → RangesGod f t rs o.nregs → RangesGod f t rs₂ o'.nregs
+  God-new whole god j l =
       let in_new : j < rs₁.len = omega put.len in
-      let same = same_new j in_new in rw (same.1, same.2) (facts.3 whole good j in_new)
+      let same = same_new j in_new in rw (same.1, same.2) (facts.3 whole god j in_new)
 
   pub take_Gives : Gives o o' λ area ρ ρ'. true ≡ true → Taking f t r o.nregs n way rs rs₂ area ρ ρ'
   take_Gives =
       gives_so o.nregs o.nregs o o' _ _ places.0 (λ whole. omega)
-        λ whole area ρ ρ' below placing sure w g H N ρ₀ setting good rows aimed.
+        λ whole area ρ ρ' below placing sure w g H N ρ₀ setting god rows aimed.
           let free = Touch-reads (Free f t n) inst x touch (
             rw at at (
               Free-input f t n found row
                 (rw at (touch_plain (writes_after f t n) inst x touch)))) in
           let reads = Touch-reads (Reads f t) inst x touch (rw at at (all_read f t n row)) in
-          Aimed-more (Stepping f t g H area ρ₀) N area ρ₀ ρ ρ' below good rows aimed
-            (placing nth refl w g H N ρ₀ n setting good free reads aimed.1)
+          Aimed-more (Stepping f t g H area ρ₀) N area ρ₀ ρ ρ' below god rows aimed
+            (placing nth refl w g H N ρ₀ n setting god free reads aimed.1)
 
   -- the wider range stays near
   Near-new :
@@ -511,4 +511,4 @@ mod _ (f : Func) (t : Turn) (r : Roles) (o o' : Func) (n way nth : ℕ) (rs rs�
       → rs₂.len ≤ 12
       → RangesSized rs₂ × Takes f t r o o' n way rs rs₂ true
   take_done from past small few =
-      (sized_new from past small few, (take_Gives, λ sure. (Good-new, row_before, row_now)))
+      (sized_new from past small few, (take_Gives, λ sure. (God-new, row_before, row_now)))

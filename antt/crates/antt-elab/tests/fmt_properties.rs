@@ -206,7 +206,7 @@ fn nest(depth: usize, innermost: &str) -> String {
 
 /// That `src` is refused at the token or comment `at`, whose line would be indented by `indent` columns.
 fn refused_at(src: &str, at: &str, indent: usize, stack: antt_terms::StackBudget) {
-    let e = fmt::format(src, stack).expect_err("indented too far");
+    let e = fmt::format(src, stack).expect_err("indented to far");
     assert_eq!(e.kind, SyntaxErrorKind::ResourceLimit);
     assert_eq!(e.span.text(src), at);
     assert_eq!(
@@ -221,14 +221,14 @@ fn refused_at(src: &str, at: &str, indent: usize, stack: antt_terms::StackBudget
     let Some(Matter::ResourceLimit(found)) = e.message.matter() else {
         panic!("no matter: {}", e.message)
     };
-    let Finding::FormattingWouldIndentTooFar { columns, most } = **found else {
+    let Finding::FormattingWouldIndentToFar { columns, most } = **found else {
         panic!("another finding: {}", e.message)
     };
     assert_eq!((columns, most), (indent, fmt::MAX_INDENT));
 }
 
 /// A block's members stand 2 columns past its own line, so `MAX_INDENT / 2` blocks are laid out and
-/// one more is refused, at the first token of the line that would stand too far in.
+/// one more is refused, at the first token of the line that would stand to far in.
 #[test]
 fn a_line_is_indented_by_max_indent_columns_and_no_more() {
     let deepest = fmt::MAX_INDENT / 2;
@@ -264,7 +264,7 @@ fn a_line_is_indented_by_max_indent_columns_and_no_more() {
 
 /// A term that is formatted by itself goes on with a line of its host's, which counts like another.
 #[test]
-fn a_term_on_a_line_indented_too_far_is_refused() {
+fn a_term_on_a_line_indented_to_far_is_refused() {
     let term = |indent| {
         fmt::format_term(
             "f x",
@@ -280,7 +280,7 @@ fn a_term_on_a_line_indented_too_far_is_refused() {
         .map_err(|e| e.message.to_string())
     };
     assert_eq!(term(fmt::MAX_INDENT).as_deref(), Ok("f x"));
-    let said = term(fmt::MAX_INDENT + 1).expect_err("indented too far");
+    let said = term(fmt::MAX_INDENT + 1).expect_err("indented to far");
     let says = format!("by {} columns", fmt::MAX_INDENT + 1);
     assert!(said.contains(&says), "{said}");
 }
@@ -304,7 +304,7 @@ fn term_from(src: &str, from: usize, place: fmt::Place) -> Result<String, String
     .map_err(|e| e.message.to_string())
 }
 
-/// The words of a host's line before a term that stands at `place`: where there is room, those of a declaration.
+/// The words of a host's line before a term that stands at `place`: where there is rom, those of a declaration.
 fn host_before(place: fmt::Place) -> String {
     let words = match place.column - place.indent {
         0 => String::new(),
@@ -317,7 +317,7 @@ fn host_before(place: fmt::Place) -> String {
 /// The signs of [`terms`] that lead the line of their second operand.
 const SIGNS: [char; 3] = ['→', '×', '⊞'];
 
-/// The comments of `text`, in order, and all else of it with a mark where each comment stood, the white space taken out,
+/// The comments of `text`, in order, and all else of it with a mark where each comment stod, the white space taken out,
 /// and the separators, which the formatter writes anew (a group over several lines ends in one).
 /// The marks behind a sign of [`SIGNS`] are put before it if one of their comments ends its line or begins it, as the formatter may put them.
 fn comments_and_the_rest(text: &str) -> (Vec<String>, String) {
@@ -530,7 +530,7 @@ fn with_a_comment_in_each_gap(road: Road<'_>, terms: &[&[&str]]) -> usize {
     let places = [(0, 0), (2, 0), (4, 0), (11, 0), (4, 4), (11, 4), (30, 2)];
     let (mut tried, mut passed_over, mut wrong) = (0, 0, Vec::new());
     // `against_a_dot`: the one place where the lexer lets no comment stand, since a dot wants a space there
-    let mut case = |src: String, place: fmt::Place, against_a_dot: bool| {
+    let mut case = |src: String, place: fmt::Place, against_a_dot: bol| {
         let host = host_before(place);
         match road(&format!("{host}{src}"), place.column, place) {
             Ok(out) => {
@@ -544,7 +544,7 @@ fn with_a_comment_in_each_gap(road: Road<'_>, terms: &[&[&str]]) -> usize {
             }
             Err(_) if against_a_dot => passed_over += 1,
             Err(e) => {
-                // the same lines with spaces for the comments: if antt refuses those too, the line breaks have made
+                // the same lines with spaces for the comments: if antt refuses those to, the line breaks have made
                 // another text of the term (a `do` block ends at a line that begins left of its statements)
                 let mut bare = src.clone().into_bytes();
                 let whole = antt_elab::span::Span::new(0, src.len());
@@ -695,7 +695,7 @@ fn terms_are_read_alike_exactly_if_they_have_one_tree() {
     assert!(alike > 100 && apart >= 10, "{alike} alike, {apart} apart");
 }
 
-/// A plug-in for the two tests below, which owns the root `Sample`. It lays out a body by trimming it. Or, told of a stretch of the text and of a
+/// A plug-in for the two tests below, which owns the rot `Sample`. It lays out a body by trimming it. Or, told of a stretch of the text and of a
 /// place (`ask`), it has antt lay out the term that stands there ([`fmt::FmtScope::term`]), keeps what comes of that (`got`), and leaves the body
 /// as it is.
 #[derive(Default)]
@@ -707,7 +707,7 @@ struct Guest {
 }
 
 impl plugin::Plugin for Guest {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Sample"
     }
 
@@ -756,11 +756,11 @@ fn guest() -> (
     let guest = std::sync::Arc::new(Guest::default());
     let syntax =
         plugin::syntax_of_the_header("from Sample.Arith use syntax ⟦◌⟧\n").expect("a header");
-    let plugins = plugin::Plugins::new(vec![std::sync::Arc::clone(&guest) as _]).expect("one root");
+    let plugins = plugin::Plugins::new(vec![std::sync::Arc::clone(&guest) as _]).expect("one rot");
     (guest, syntax, plugins)
 }
 
-/// The blanks at the end of a line go, in a comment too, but not in a body of imported syntax: they may be part of a quoted text of the plug-in's language.
+/// The blanks at the end of a line go, in a comment to, but not in a body of imported syntax: they may be part of a quoted text of the plug-in's language.
 #[test]
 fn a_body_keeps_the_blanks_at_the_end_of_its_lines() {
     let (_, _, plugins) = guest();
@@ -859,7 +859,7 @@ struct Breaks {
 }
 
 impl plugin::Plugin for Breaks {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         "Sample"
     }
 
@@ -953,7 +953,7 @@ fn breaks(
     let breaks = std::sync::Arc::new(Breaks { by, calls });
     let syntax = plugin::syntax_of_the_header(BREAKS_HEADER).expect("a header");
     let plugins =
-        plugin::Plugins::new(vec![std::sync::Arc::clone(&breaks) as _]).expect("one root");
+        plugin::Plugins::new(vec![std::sync::Arc::clone(&breaks) as _]).expect("one rot");
     (breaks, syntax, plugins)
 }
 
@@ -1003,8 +1003,8 @@ fn settles(label: &str, decls: &str, by: By, stack: antt_terms::StackBudget) -> 
 /// That each text [`settles`] in the layout that is wanted, with so many bodies handed to the plug-in.
 fn laid_out_as_wanted(cases: &[(&str, &str, &str, usize)]) {
     let otherwise = cases.iter().filter_map(|&(label, src, wanted, calls)| {
-        let (out, took) = settles(label, src, By::Text, antt_terms::StackBudget::UNLIMITED);
-        ((&*out, took) != (wanted, calls)).then(|| format!("{label}: {out:?}, {took}"))
+        let (out, tok) = settles(label, src, By::Text, antt_terms::StackBudget::UNLIMITED);
+        ((&*out, tok) != (wanted, calls)).then(|| format!("{label}: {out:?}, {tok}"))
     });
     let otherwise: Vec<String> = otherwise.collect();
     assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
@@ -1310,7 +1310,7 @@ fn a_do_on_the_first_line_of_a_term_that_begins_left_of_its_indentation_takes_se
     );
 }
 
-/// [`settles`] without its counts and its look at the parse, for a plug-in that fills a body.
+/// [`settles`] without its counts and its lok at the parse, for a plug-in that fills a body.
 fn twice(decls: &str) -> String {
     let (_, _, plugins) = breaks(By::Text);
     let lay_out = |text: &str| {
@@ -1324,7 +1324,7 @@ fn twice(decls: &str) -> String {
 
 /// An empty body begins at the very place where its closer does. It counts as standing in a `do` that this closer ends.
 #[test]
-fn an_empty_body_that_is_laid_out_over_several_lines_counts_too() {
+fn an_empty_body_that_is_laid_out_over_several_lines_counts_to() {
     assert_eq!(twice("a = do ⟦⟧\n"), "a = do\n  ⟦e\n   f⟧\n");
     for decls in [
         "a = do v ← x; ⟦⟧\n",
@@ -1407,7 +1407,7 @@ const RATTLES_BODIES: [(&str, &str); 31] = [
     ("matchb", "match x { 0 => { let q = x; q } _ => x }"),
     ("for", "{ for i in 0..x { g(i); } x }"),
     ("while", "{ while x > 1 { g(); } x }"),
-    ("loop", "loop { break x; }"),
+    ("lop", "lop { break x; }"),
     ("letelse", "{ let (1 | 2) = x else { return 3 }; x }"),
     ("comment", "{ /* c */ let q = x; q }"),
     ("lcomment", "{ // c\n let q = x; q }"),
@@ -1462,7 +1462,7 @@ fn rattles_bodies_at_rattles_places_are_settled_in_one_pass() {
             );
         }
     }
-    // (if few texts change shape, this loop tests nothing)
+    // (if few texts change shape, this lop tests nothing)
     assert!(reshaped > 100, "only {reshaped} files were laid out twice");
 }
 
@@ -1553,7 +1553,7 @@ fn the_first_refusal_that_is_met_ends_the_layout() {
 }
 
 /// What settling costs, in bodies handed to the plug-in, whose lines go by the text: each body twice, however many groups stand around it and however
-/// many bodies the file has. So too for bodies in the antt of bodies, with a group to open at each level: what was learned of a body is
+/// many bodies the file has. So to for bodies in the antt of bodies, with a group to open at each level: what was learned of a body is
 /// kept for the whole text, or the cost would double with each level.
 #[test]
 fn settling_costs_a_second_run() {
@@ -1674,7 +1674,7 @@ fn broken(rng: &mut common::Rng, src: &str) -> String {
     let ((from, to), (next, end), piece) = (span(nth), span(nth + 1), rng.pick(PIECES));
     let (before, it, after) = (&src[..from], &src[from..to], &src[to..]);
     match rng.below(7) {
-        0 => src[..src.floor_char_boundary(rng.below(src.len()))].to_string(),
+        0 => src[..src.flor_char_boundary(rng.below(src.len()))].to_string(),
         1 => format!("{before}{after}"),
         2 => format!("{before}{it} {it}{after}"),
         3 if to <= next => {
@@ -1723,7 +1723,7 @@ fn broken_text_is_refused_at_a_place_or_read() {
         }
     }
     assert_eq!(wrong, [0; 0], "these seeds panicked, as printed above");
-    // (too few: the damage does too little; all: the formatter was never asked)
+    // (to few: the damage does to little; all: the formatter was never asked)
     assert!(
         n < 100 || (refused > n / 4 && refused < n),
         "{refused} of {n} were refused"
@@ -1879,14 +1879,14 @@ fn surface_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn surface_fixtures_keep_their_parse_and_reach_a_fixed_point() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
     let mut files = Vec::new();
-    surface_files(&root, &mut files);
+    surface_files(&rot, &mut files);
     assert!(
         files.len() > 100,
         "found only {} surface fixtures under {}",
         files.len(),
-        root.display()
+        rot.display()
     );
     eprintln!("FMT-PROPERTIES: {} surface fixture(s)", files.len());
     // the parser and the formatter recurse as deep as the brackets they read, and these inputs are
@@ -1894,12 +1894,12 @@ fn surface_fixtures_keep_their_parse_and_reach_a_fixed_point() {
     antt_terms::with_large_stack(move |_| {
         for path in &files {
             let label = path
-                .strip_prefix(&root)
+                .strip_prefix(&rot)
                 .unwrap()
                 .to_string_lossy()
                 .to_string();
             let src = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{label}: {e}"));
-            // (a fixture that does not parse fails here by name; the fixture gate refuses one too)
+            // (a fixture that does not parse fails here by name; the fixture gate refuses one to)
             check_properties(&label, &src);
         }
     });

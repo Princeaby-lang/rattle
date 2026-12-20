@@ -7,7 +7,7 @@ use std::cell::Cell;
 
 struct Noted<'a> {
     value: u8,
-    is_dropped: &'a Cell<bool>,
+    is_dropped: &'a Cell<bol>,
 }
 
 impl Drop for Noted<'_> {

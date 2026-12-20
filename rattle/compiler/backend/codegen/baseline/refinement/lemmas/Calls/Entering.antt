@@ -18,9 +18,9 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Instructions use
     CallIndirect, Lea, Mem, Mov, R10, R11, Rax, Rbp, Rsp
 from Rattle.x64_refinement.specs.Internal.Call use
-    AreClosed, CallCode, CallDirectly, CallGeneric, CallThrough, FreeRoom, IsClosed, LocalAddress,
-    MakeCall, MakeRoom, PassDirectly, PassEach, PassWords, PointAtResult, callers_signature,
-    stack_room
+    AreClosed, CallCode, CallDirectly, CallGeneric, CallThrough, FreeRom, IsClosed, LocalAddress,
+    MakeCall, MakeRom, PassDirectly, PassEach, PassWords, PointAtResult, callers_signature,
+    stack_rom
 from Rattle.x64_refinement.specs.Internal.Codegen use CheckStack, argument_repr, operand_repr
 from Rattle.x64_refinement.specs.Internal.Frame use
     Plan, below, local_repr, local_ty, passing_of, result_home, returning_of
@@ -36,7 +36,7 @@ from Rattle.x64_refinement.specs.Lemmas.Calls.Outgoing use
     IsReadyFor, Keeps, Making, frame_order, keeps_reflexive, keeps_transitive, r11_is_free,
     rax_is_free, setting_keeps, takes_two_each, with_flags
 from Rattle.x64_refinement.specs.Lemmas.Calls.Passing use
-    AllPassed, HasRoomFor, ReadsAll, Settles, reads_all, run_pass_each
+    AllPassed, HasRomFor, ReadsAll, Settles, reads_all, run_pass_each
 from Rattle.x64_refinement.specs.Lemmas.Calls.Results use AfterCall, Takes
 from Rattle.x64_refinement.specs.Lemmas.Calls.Types use
     TypeHasRepr, closed_returning, local_has_repr, needs_address, source_passing, value_passing
@@ -50,13 +50,13 @@ from Rattle.x64_refinement.specs.Lemmas.Operands use
 from Rattle.x64_refinement.specs.Lemmas.Tables.Descriptors use
     points_to_function, run_descriptor, run_load_site
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use
-    IsResolved, LeadsTo, choosing_code, reading_code, reads_below, run_load_known, seeing_cache
+    IsResolved, LeadsTo, chosing_code, reading_code, reads_below, run_load_known, seeing_cache
 from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use IsRunning, seeing
 from Rattle.x64_refinement.specs.Linking use signature_in
 from RattleDenotation.Context use concrete
 from RattleDenotation.Denotation use Flow, aborting, finish_with, or_fault, run_statement
 use RattleDenotation.Expressions
-from RattleDenotation.Expressions use Locals, callee_too_deep, read_callee, read_known
+from RattleDenotation.Expressions use Locals, callee_to_deep, read_callee, read_known
 from RattleDenotation.Intrinsics use as_c_callee, as_callee
 use RattleDenotation.Operations
 from RattleDenotation.Operations use Invocation, Op
@@ -65,11 +65,11 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Function use CallsThen
 from RattleFunction.Operations use IsOverflowing, is_writable
 from RattleFunction.Processor use Routine
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use State
 from RattleLanguage.Bytes use range
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     FunctionId, FunctionRef, GenericArg, Local, Operand, Statement, constant, copy, from_table,
     function, indirect, indirect_c, known, local_types, method, table_part, type_overflow
@@ -78,11 +78,11 @@ from RattleLanguage.Value use Callee, Value, ptr, to_c_function, to_function
 from RattleMachine.Thread use Computation, at_node
 from RattleTables.Table use uncallable
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, root-node, trigger-bind
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, rot-node, trigger-bind
 from RattleTrees.Tree use Tree, trigger, ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -153,10 +153,10 @@ mod _ {linked : Linked} {this : Activation linked} (m : Making this) where
             (operand_passing source value are_read.0 are_closed.0)
     is_callers_signature _ _ are_read _ = absurd are_read
 
-  -- A call that is about to make room for its arguments.
+  -- A call that is about to make rom for its arguments.
   pub record Begins (it : Invoking m) (sources : List Operand) (depth : ℕ) (s : Core) : Type 0 where
     pub ready : Ready m.scope m.scope.bottom m.locals m.heap.shared (kept s)
-    pub is_rsp : m.rsp ≡ m.scope.bottom - stack_room (length sources)
+    pub is_rsp : m.rsp ≡ m.scope.bottom - stack_rom (length sources)
     pub is_deep : m.scope.depth ≤ depth
     pub are_read : ReadsAll m sources it.values
     pub has_descriptor : HasDescriptor m.heap.shared.tables.view it.callee (s.register R10)
@@ -183,7 +183,7 @@ mod _ {linked : Linked} {this : Activation linked} (m : Making this) where
   with_rax it s word can_call = record {
     ready = can_call.ready;
     is_aligned = can_call.is_aligned;
-    has_room = can_call.has_room;
+    has_rom = can_call.has_rom;
     has_arguments = λ t keeps.
         can_call.has_arguments t (keeps_transitive (setting_keeps (rax_is_free _) word) keeps);
     has_result_address = can_call.has_result_address;
@@ -194,16 +194,16 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     (s : Core) (begins : Begins m it sources depth s) (may_stop : MayStop aim tree m.heap)
     (rest : (t : Core)
       → CanCall m it t
-      → m.rsp + stack_room (length sources) ≡ m.scope.bottom
+      → m.rsp + stack_rom (length sources) ≡ m.scope.bottom
       → t.register R10 ≡ s.register R10
       → At aim tree m.heap to t) where
-  -- Both ways make room, pass each argument, and then may point at the result.
+  -- Both ways make rom, pass each argument, and then may point at the result.
   pub run_passing : (passed pointed : ℕ)
-      → MakeRoom (length sources) at from passed
+      → MakeRom (length sources) at from passed
       → length it.signature.parameters ≡ length sources
       → ((t : Core)
           → IsReadyFor m t
-          → HasRoomFor m (after_arguments it.signature.parameters none_taken)
+          → HasRomFor m (after_arguments it.signature.parameters none_taken)
           → ((u : Core)
               → Settles m depth this.plan.greatest_depth none_taken
                   (after_arguments it.signature.parameters none_taken)
@@ -222,47 +222,47 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             × (type_size (the_declarations this) it.result
                 ≡ type_size (the_declarations this) this.site.result_type))
       → At aim tree m.heap from s
-  run_passing passed pointed makes_room has_length passes points =
+  run_passing passed pointed makes_rom has_length passes points =
       by_test (ltb 3 (length sources))
         (λ is_long.
-          let room = stack_room (length sources) in
+          let rom = stack_rom (length sources) in
           let order = frame_order begins.ready in
-          let code : (Is (Lea Rsp (below Rsp room)) ▹ CheckStack) at from passed =
-            rw is_long at makes_room.code in
-          let t = set_register Rsp (effective (below Rsp room) s) s in
-          let is_lowered : t.register Rsp ≡ wrap (m.scope.bottom + 2 ^ 64 - room) =
-            omega only (lowered room s (omega only makes_room.fact), order.8) in
+          let code : (Is (Lea Rsp (below Rsp rom)) ▹ CheckStack) at from passed =
+            rw is_long at makes_rom.code in
+          let t = set_register Rsp (effective (below Rsp rom) s) s in
+          let is_lowered : t.register Rsp ≡ wrap (m.scope.bottom + 2 ^ 64 - rom) =
+            omega only (lowered rom s (omega only makes_rom.fact), order.8) in
           go code.first tt tt refl (
-            run_check_stack at passed {s = t} m.scope.bottom room code.rest
+            run_check_stack at passed {s = t} m.scope.bottom rom code.rest
               (ap (λ others. get_or others 4 0) begins.ready.keeps_others, omega only order,
-                omega only makes_room.fact, is_lowered)
+                omega only makes_rom.fact, is_lowered)
               (λ _. may_stop)
-              λ flags has_room.
-                with_room_made (set_flags flags t) refl refl (omega only (has_room, begins.is_rsp))
+              λ flags has_rom.
+                with_rom_made (set_flags flags t) refl refl (omega only (has_rom, begins.is_rsp))
                   (record {
                     frame = begins.ready.frame;
-                    has_rsp = omega only (is_lowered, has_room, begins.is_rsp, order);
+                    has_rsp = omega only (is_lowered, has_rom, begins.is_rsp, order);
                     has_rbp = begins.ready.has_rbp;
                     keeps_others = begins.ready.keeps_others;
                   })))
         λ is_short.
           let is_bottom : m.rsp ≡ m.scope.bottom = grind_qf only (is_short, begins.is_rsp) in
-          at_address (rw is_short at makes_room.code) (
-            with_room_made s refl refl (grind_qf only (is_short, is_bottom)) (
+          at_address (rw is_short at makes_rom.code) (
+            with_rom_made s refl refl (grind_qf only (is_short, is_bottom)) (
               subst⁻¹ (λ rsp. Ready m.scope rsp m.locals m.heap.shared (kept s)) is_bottom
                 begins.ready))
     where
-      with_room_made : (t : Core)
+      with_rom_made : (t : Core)
           → t.bytes ≡ s.bytes
           → t.register R10 ≡ s.register R10
-          → m.rsp + stack_room (length sources) ≡ m.scope.bottom
+          → m.rsp + stack_rom (length sources) ≡ m.scope.bottom
           → IsReadyFor m t
           → At aim tree m.heap passed t
-      with_room_made t same_bytes same_r10 is_below ready =
+      with_rom_made t same_bytes same_r10 is_below ready =
           let all = after_arguments it.signature.parameters none_taken in
-          let has_room : HasRoomFor m all =
+          let has_rom : HasRomFor m all =
             omega only (is_below, has_length, takes_two_each it.signature.parameters none_taken) in
-          passes t ready has_room λ u settles.
+          passes t ready has_rom λ u settles.
             let finish : (v : Core)
                 → IsReadyFor m v
                 → Keeps m this.plan.greatest_depth all u v
@@ -274,7 +274,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   (record {
                     ready = is_ready;
                     is_aligned = omega only (is_below, ready.frame.is_scope.has_bottom.2);
-                    has_room = has_room;
+                    has_rom = has_rom;
                     has_arguments = λ last later.
                         let both = keeps_transitive keeps later in
                         (settles.fact last both,
@@ -329,9 +329,9 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       run_passing code.middle code.rest.middle code.first
         (as_many_passings this.plan at it.signature.parameters sources depth none_taken _ _
           code.rest.first)
-        (λ t ready has_room.
+        (λ t ready has_rom.
           run_pass_each at m code.rest.middle it.signature.parameters sources it.values depth
-            none_taken t code.rest.first ready begins.is_deep begins.are_read has_room)
+            none_taken t code.rest.first ready begins.is_deep begins.are_read has_rom)
         (either_way is_own (points it.signature.result code.rest.rest.code))
     where
       points : (passing : Passing)
@@ -353,7 +353,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         (λ t ready.
           subst⁻¹
             (λ passings.
-              HasRoomFor m (after_arguments passings none_taken)
+              HasRomFor m (after_arguments passings none_taken)
               → ((u : Core)
                   → Settles m depth this.plan.greatest_depth none_taken
                       (after_arguments passings none_taken)
@@ -394,12 +394,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
     (result : Concrete) (rest : Flow → Computation) (middle to : ℕ)
     (are_read : traverse (Expressions.read (the_context this) locals) sources ≡ some values)
     (has_result : concrete (the_context this) (local_ty this.plan target) ≡ some result)
-    (frees : FreeRoom (length sources) at middle to)
+    (frees : FreeRom (length sources) at middle to)
     (arrived : AimsAtCalls at aim scope none to rest) where
   abbrev making : Heap → Making this
   making h = record {
     scope = scope;
-    rsp = scope.bottom - stack_room (length sources);
+    rsp = scope.bottom - stack_rom (length sources);
     locals = locals;
     heap = h;
   }
@@ -458,7 +458,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                       middle = middle;
                       takes = inl (refl, inl (code.first.rest.rest.fact, code.rest.rest));
                       frees = frees;
-                      has_room = is_below;
+                      has_rom = is_below;
                     })
                     arrived;
         })
@@ -469,7 +469,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       → it.aside ≡ none
       → Is (CallIndirect Rax) at from back
       → CanCall (making h) it t
-      → (making h).rsp + stack_room (length sources) ≡ scope.bottom
+      → (making h).rsp + stack_rom (length sources) ≡ scope.bottom
       → this.host.setting.image.entry (Routine.function it.callee it.result it.way)
         ≡ some (at.image.address symbol)
       → Takes this it.target it.signature.result at back middle
@@ -492,7 +492,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                     middle = middle;
                     takes = inl (is_own, takes);
                     frees = frees;
-                    has_room = is_below;
+                    has_rom = is_below;
                   })
                   (rw is_own arrived);
       }
@@ -506,7 +506,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
   call_resolved h s from depth callee code ready is_deep describes =
       let m = making h in
       let tail = code.rest.rest in
-      choosing_code _ callee describes λ choice id is_chosen leads has_descriptor has_thunk.
+      chosing_code _ callee describes λ choice id is_chosen leads has_descriptor has_thunk.
         let it = invoking h callee (suc choice) _ refl in
         go code.first tt tt refl (
           run_pass_words at m it sources depth code.rest.middle
@@ -656,7 +656,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             are_known
             λ address is_descriptor.
               let is_generic : eqb (length generic_args) 0 ≡ false = grind_qf only (
-                RattleTables.Proofs.Lists.traverse_length (read_known (the_context this) locals)
+                RattleTables.Profs.Lists.traverse_length (read_known (the_context this) locals)
                   (first ∷ others) generic_args are_known) in
               call_directly h (set_register R10 address s) _ scope.depth _ signature code.rest
                 (rw is_generic (this.has_signatures id signature is_declared)) ready (omega only)
@@ -667,7 +667,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       → IsRunning this aim.frames
       → (is_some (if_late name) ≡ true → MayBuild h)
       → Ready scope scope.bottom locals h.shared (kept s)
-      → callee_too_deep (the_context this) locals name ≡ false
+      → callee_to_deep (the_context this) locals name ≡ false
       → read_callee (the_context this) locals name ≡ some callee
       → Enters callee h from s
   make_call h s from (function id arguments) callee code _ _ ready _ finds =
@@ -688,7 +688,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         finds =
       run_descriptor at code.middle ready (method witness trait index more) code.first
         (λ _ never. absurd (cc only never)) is_running budget
-        (λ is_too_deep. absurd (cc only (has_depth, is_too_deep))) (λ _. ap is_some finds)
+        (λ is_to_deep. absurd (cc only (has_depth, is_to_deep))) (λ _. ap is_some finds)
         λ found tables t _ is_found now_ready is_descriptor.
           let same : found ≡ callee = cc only (finds, is_found) in
           call_through (seeing tables h) t code.middle
@@ -697,8 +697,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             (subst (λ it. DescribedIn this tables (to_function (t.register Rax) it)) same
               is_descriptor)
 
--- Only a method can be too deep, and then finding it aborts.
-too_deep :
+-- Only a method can be to deep, and then finding it aborts.
+to_deep :
     (at : Placement) {this : Activation at.image} {aim : Aim this} {scope : Scope this} {from : ℕ}
     (to : ℕ) (target : Local) (name : FunctionRef) (sources : List Operand) (locals : Locals)
     (h : Heap) (s : Core) (next : Callee → Computation)
@@ -706,17 +706,17 @@ too_deep :
     → IsRunning this aim.frames
     → (is_some (if_late name) ≡ true → MayBuild h)
     → Ready scope scope.bottom locals h.shared (kept s)
-    → callee_too_deep (the_context this) locals name ≡ true
+    → callee_to_deep (the_context this) locals name ≡ true
     → At aim (aborting type_overflow >>= next) h from s
-too_deep at {this} to target (method witness trait index more) sources locals h s next code
-      is_running budget ready is_too_deep =
+to_deep at {this} to target (method witness trait index more) sources locals h s next code
+      is_running budget ready is_to_deep =
     along (node-bind _ next) (
       run_descriptor at code.middle ready (method witness trait index more) code.first
         (λ _ never. absurd (cc only never)) is_running budget
-        (λ _. subst⁻¹ (λ n. IsOverflowing (at_node n this.site.callers)) (root-node _) tt)
-        (λ has_depth. absurd (cc only (has_depth, is_too_deep)))
-        λ _ _ _ has_depth _ _ _. absurd (cc only (has_depth, is_too_deep)))
-too_deep _ _ _ _ _ _ _ _ _ _ _ _ _ is_too_deep = absurd (cc only is_too_deep)
+        (λ _. subst⁻¹ (λ n. IsOverflowing (at_node n this.site.callers)) (rot-node _) tt)
+        (λ has_depth. absurd (cc only (has_depth, is_to_deep)))
+        λ _ _ _ has_depth _ _ _. absurd (cc only (has_depth, is_to_deep)))
+to_deep _ _ _ _ _ _ _ _ _ _ _ _ _ is_to_deep = absurd (cc only is_to_deep)
 
 -- The code reaches the callee's entry.
 pub before_call :
@@ -752,16 +752,16 @@ before_call at {this} {aim} {scope} {from} to target name sources locals h s res
       or_fault (bind (get_elem? types target) (concrete context)) >>= λ result.
       trigger (inr (Invocation.call callee values result))
       >>= finish_with context types locals target in
-    let Goes : Bool → Type 0 = λ b.
+    let Goes : Bol → Type 0 = λ b.
       At aim
         (cond b (aborting type_overflow) (or_fault (read_callee context locals name)) >>= λ callee.
           with_callee callee >>= rest)
         h from s in
     along (bind_assoc _ with_callee rest) (
-      by_test (callee_too_deep context locals name)
-        (λ is_too_deep. subst⁻¹ Goes is_too_deep (
-          too_deep at code.middle target name sources locals h s _ code.first has_budget.0
-            has_budget.1.may_build ready is_too_deep))
+      by_test (callee_to_deep context locals name)
+        (λ is_to_deep. subst⁻¹ Goes is_to_deep (
+          to_deep at code.middle target name sources locals h s _ code.first has_budget.0
+            has_budget.1.may_build ready is_to_deep))
         λ has_depth. subst⁻¹ Goes has_depth (
           unless_fault (read_callee context locals name) λ callee finds.
             along (bind_assoc _ _ rest) (

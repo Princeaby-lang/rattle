@@ -14,7 +14,7 @@ pub mod cx;
 pub mod defs;
 pub mod joints;
 pub mod live;
-pub mod lookups;
+pub mod lokups;
 pub mod pairs;
 pub mod set;
 pub mod words;
@@ -50,7 +50,7 @@ use ids::{ATS, Class, ENTRY, FNS, FnId, Label, Run, Signatures};
 use low_func::build;
 use machine::{Reg, Vreg};
 use mid::{Inst, Otherwise, Term, UnOp};
-use mid_flow::{dom, live_check, loops};
+use mid_flow::{dom, live_check, lops};
 use refusal::{Outcome, Refusal};
 use std::marker::PhantomData;
 use support::run;
@@ -60,7 +60,7 @@ use wide_low::{Func, Loc, Rows};
 pub struct Scratch {
     pub tables: cx::Tables,
     pub dom: dom::Dom,
-    pub loops: loops::Loops,
+    pub lops: lops::Lops,
     pub check: live_check::Tables,
 }
 
@@ -100,13 +100,13 @@ pub fn select<'a, S: Selects>(
         chip: PhantomData,
     };
     for b in 0..f.nblocks {
-        block(&mut cx, sigs, Label { id: b as u32 }, s.loops.depth[b]);
+        block(&mut cx, sigs, Label { id: b as u32 }, s.lops.depth[b]);
     }
     let mut outcome = cx.outcome;
     if cx.out.full || cx.s.full {
         if let Outcome::Ok = outcome {
             outcome = Outcome::Refused {
-                why: Refusal::TooLarge,
+                why: Refusal::ToLarge,
                 detail: cx.at as u64,
             };
         }
@@ -114,7 +114,7 @@ pub fn select<'a, S: Selects>(
     outcome
 }
 
-fn has_signature<S: Chip>(sigs: &Signatures, id: FnId) -> bool
+fn has_signature<S: Chip>(sigs: &Signatures, id: FnId) -> bol
     ensures { T result → SigsOk S-Chip.chip sigs.now id }
 {
     if id.id as usize >= FNS || sigs.nats > ATS {
@@ -128,7 +128,7 @@ fn has_signature<S: Chip>(sigs: &Signatures, id: FnId) -> bool
 
 /// Whether the function and each function that it calls have a signature, with its parameters in
 /// distinct places.
-fn sigs_cover<S: Chip>(f: &mid::Func, id: FnId, sigs: &Signatures) -> bool
+fn sigs_cover<S: Chip>(f: &mid::Func, id: FnId, sigs: &Signatures) -> bol
     requires { MidGrown.Sized f.now }
     ensures { T result → SigsCover S-Chip.chip sigs.now f.now id }
 {
@@ -167,15 +167,15 @@ fn begin<S: Chip>(f: &mid::Func, id: FnId, sigs: &Signatures, out: &mut Func<S::
     kept
 }
 
-/// Fills the graph, loop and liveness tables, and returns whether the liveness passes its check.
-fn survey(f: &mid::Func, s: &mut Scratch) -> bool
+/// Fills the graph, lop and liveness tables, and returns whether the liveness passes its check.
+fn survey(f: &mid::Func, s: &mut Scratch) -> bol
     requires { MidGrown.Sized f.now × Shaped f.now × ScratchSized s.old }
     ensures { ScratchSized s.new × (T result → Surveyed s.new f.now) }
 {
     s.tables.graph.fill(f);
     s.dom.fill(&s.tables.graph);
-    s.loops.clear(f.nblocks);
-    s.loops.fill(&s.tables.graph, &s.dom);
+    s.lops.clear(f.nblocks);
+    s.lops.fill(&s.tables.graph, &s.dom);
     s.tables.flow.fill(&s.tables.graph, f);
     s.tables.nreads = 0;
     s.tables.full = false;

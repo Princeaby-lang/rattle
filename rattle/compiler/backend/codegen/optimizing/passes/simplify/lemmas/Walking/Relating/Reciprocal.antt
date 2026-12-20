@@ -38,28 +38,28 @@ from Rattle.walk_rules.specs.Lemmas.Magnitude use
     Magnitude, Sign, Turned, signed_quot_lem, signed_rest_lem, top
 from Rattle.walk_rules.specs.Words use at, low, one
 from Rattle.walk_theory.specs.Facts use Fact
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, le_of_Passes-leb,
     lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use div-le_self, mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Reading : Operand → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Reading : Operand → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 Reading a b c fs sc = Has sc a × Has sc b × Has sc c
 
-abbrev Four : Operand → Operand → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev Four : Operand → Operand → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 Four a b c d fs sc = Has sc a × Has sc b × Has sc c × Has sc d
 
 -- what is in scope stays in scope
-abbrev more : (sc : ℕ → Bool) (ls : List Line) (o : Operand) → Has sc o → Has (widen sc ls) o
+abbrev more : (sc : ℕ → Bol) (ls : List Line) (o : Operand) → Has sc o → Has (widen sc ls) o
 more sc ls o h = Has-more sc (widen sc ls) (widen-Inside sc ls) o h
 
 pub over_plain : (op : DivOp)
@@ -296,7 +296,7 @@ Valued-down_rem w w₁ w₂ w₃ w₄ dest a d m next q most r k known small v�
         let fits : operand ρ' a < 2 ^ 32 = omega at_a.0 in small_is _ _ _ fits
 
 -- ---- any dividend: the upper half, and one more where the rest reaches the divisor
-abbrev pub over_is : ℕ → ℕ → Bool
+abbrev pub over_is : ℕ → ℕ → Bol
 over_is rest y =
     compare Cond.Uge (width Width.W64) (truncate (width Width.W64) rest)
       (truncate (width Width.W64) y)
@@ -305,7 +305,7 @@ abbrev pub is_over : Operand → Operand → Test
 is_over rest d = Test.Int Cond.Uge Width.W64 rest d
 
 abbrev pub near_div : ℕ → ℕ → ℕ → ℕ
-near_div x y m = at Size.S64 BinOp.Add (near_q x m) (of_bool (over_is (near_rest x y m) y))
+near_div x y m = at Size.S64 BinOp.Add (near_q x m) (of_bol (over_is (near_rest x y m) y))
 
 over_yes : (r y : ℕ) → y ≤ r → r < 2 ^ 64 → over_is r y ≡ true
 unfolding compare
@@ -356,11 +356,11 @@ near_rem_lem p q word pos top = elim (near_parts p q word pos) [
 
 Valued-set : (w w' : Walk) (dest : Dest) (t : Test) (r : Operand)
     → Valued w w' dest (TestHolding t) (inst_word (Inst.Set t no_reg)) r
-    → Valued w w' dest (TestHolding t) (word_of λ ρ. of_bool (test ρ t)) r
+    → Valued w w' dest (TestHolding t) (word_of λ ρ. of_bol (test ρ t)) r
 unfolding effect
 Valued-set w w' dest t r h =
     Valued-by w w' dest (TestHolding t) (TestHolding t) (inst_word (Inst.Set t no_reg))
-      (word_of λ ρ. of_bool (test ρ t)) r h λ fs sc told pre. (pre, λ area ρ ρ' ε m under v e. e)
+      (word_of λ ρ. of_bol (test ρ t)) r h λ fs sc told pre. (pre, λ area ρ ρ' ε m under v e. e)
 
 pub Valued-near_div : (w w₁ w₂ w₃ w₄ w₅ : Walk) (dest : Dest) (a d m q most rest bit r : Operand)
     → Valued w w₁ Dest.Fresh (Both a m) (word_of (On Size.S64 BinOp.MulHigh a m)) q
@@ -378,7 +378,7 @@ pub Valued-near_div : (w w₁ w₂ w₃ w₄ w₅ : Walk) (dest : Dest) (a d m q
 Valued-near_div w w₁ w₂ w₃ w₄ w₅ dest a d m q most rest bit r v₁ v₂ v₃ v₄ v₅ =
     let tested =
       Valued-use w₃ w₄ w₅ dest (Reading q rest d) (TestHolding (is_over rest d)) (Both q bit)
-        (λ ρ. of_bool (test ρ (is_over rest d))) (λ n ρ. at Size.S64 BinOp.Add (operand ρ q) n) bit
+        (λ ρ. of_bol (test ρ (is_over rest d))) (λ n ρ. at Size.S64 BinOp.Add (operand ρ q) n) bit
         r (Valued-set w₃ w₄ Dest.Fresh (is_over rest d) bit v₄) v₅
         (λ fs sc told pre. (pre.1, (pre.2, tt)))
         (λ fs sc told pre lines facts has. (more sc lines q pre.0, has))
@@ -387,7 +387,7 @@ Valued-near_div w w₁ w₂ w₃ w₄ w₅ dest a d m q most rest bit r v₁ v�
     let left =
       Valued-use w₂ w₃ w₅ dest (Four q a most d) (Both a most) (Reading q rest d)
         (On Size.S64 BinOp.Sub a most)
-        (λ n ρ. at Size.S64 BinOp.Add (operand ρ q) (of_bool (over_is n (operand ρ d)))) rest r v₃
+        (λ n ρ. at Size.S64 BinOp.Add (operand ρ q) (of_bol (over_is n (operand ρ d)))) rest r v₃
         tested (λ fs sc told pre. (pre.1, pre.2))
         (λ fs sc told pre lines facts has. (more sc lines q pre.0, has, more sc lines d pre.3))
         λ fs sc told pre ρ τ agrees n.
@@ -397,7 +397,7 @@ Valued-near_div w w₁ w₂ w₃ w₄ w₅ dest a d m q most rest bit r v₁ v�
         (On Size.S64 BinOp.Mul q d)
         (λ n ρ.
           at Size.S64 BinOp.Add (operand ρ q)
-            (of_bool (over_is (at Size.S64 BinOp.Sub (operand ρ a) n) (operand ρ d))))
+            (of_bol (over_is (at Size.S64 BinOp.Sub (operand ρ a) n) (operand ρ d))))
         most r v₂ left (λ fs sc told pre. (pre.0, pre.2))
         (λ fs sc told pre lines facts has.
           (more sc lines q pre.0, more sc lines a pre.1, has, more sc lines d pre.2))
@@ -408,7 +408,7 @@ Valued-near_div w w₁ w₂ w₃ w₄ w₅ dest a d m q most rest bit r v₁ v�
     Valued-use w w₁ w₅ dest (Reading a d m) (Both a m) (Reading q a d)
       (On Size.S64 BinOp.MulHigh a m)
       (λ n ρ. at Size.S64 BinOp.Add n (
-        of_bool (
+        of_bol (
           over_is (at Size.S64 BinOp.Sub (operand ρ a) (at Size.S64 BinOp.Mul n (operand ρ d)))
             (operand ρ d))))
       q r v₁ product (λ fs sc told pre. (pre.0, pre.2))

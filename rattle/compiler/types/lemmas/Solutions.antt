@@ -18,7 +18,7 @@ from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Elements use at_other, at_set, is_below
 from native.List use get_elem?, length, length-map, set
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, map
 from std.Logic use inl, inr, ◌↔◌
 from std.Option use none as None, some as Some
@@ -104,7 +104,7 @@ mod _ (table : Table) (old : List Slot) where
   when_never new P never solution fits =
       (λ (slots, has). absurd (never solution fits slots has), λ (wrong, _). absurd (cc only wrong))
 
-  pub when_equivalent : (new : List Slot) (succeeds : Bool) (P Q : Solution → Type 0)
+  pub when_equivalent : (new : List Slot) (succeeds : Bol) (P Q : Solution → Type 0)
       → Narrows table old new succeeds P
       → Always table old (λ it. P it ↔ Q it)
       → Narrows table old new succeeds Q
@@ -113,7 +113,7 @@ mod _ (table : Table) (old : List Slot) where
       (λ (slots, has). by.0 (slots, (same solution fits slots).1 has),
         λ after. let (slots, has) = by.1 after in (slots, (same solution fits slots).0 has))
 
-  pub when_solved : (new : List Slot) (succeeds : Bool) (unknown : ℕ) (kind : UnknownKind) (ty : Ty)
+  pub when_solved : (new : List Slot) (succeeds : Bol) (unknown : ℕ) (kind : UnknownKind) (ty : Ty)
       → get_elem? old unknown ≡ Some (Slot.Open kind)
       → Narrows table
           (set old unknown (Slot.Equal ty))
@@ -158,7 +158,7 @@ mod _ (table : Table) (old : List Slot) where
           (fits_before solution old unknown _ is_open (Slot.Open both) slots each.0, each.1))
 
 mod _ (table : Table) (old : List Slot) (ty : Ty) where
-  pub when_error : (new : List Slot) (succeeds : Bool) (P : Solution → Type 0)
+  pub when_error : (new : List Slot) (succeeds : Bol) (P : Solution → Type 0)
       → IsTrue (is_error (node_at table ty).head)
       → Narrows table old new succeeds P
   when_error new succeeds P error solution fits =
@@ -180,7 +180,7 @@ mod _ (table : Table) (old : List Slot) (ty : Ty) where
 
   -- A property of an unknown is one of each type that names it.
   pub through_unknown :
-      (new : List Slot) (succeeds : Bool) (unknown : ℕ) (P : Solution → Term → Type 0)
+      (new : List Slot) (succeeds : Bol) (unknown : ℕ) (P : Solution → Term → Type 0)
       → as_unknown (node_at table ty).head ≡ Some unknown
       → Narrows table old new succeeds (λ it. P it (it.of_unknown unknown))
       → Narrows table old new succeeds λ it. P it (it.of_type ty)

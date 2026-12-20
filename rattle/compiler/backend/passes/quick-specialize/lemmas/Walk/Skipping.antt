@@ -11,12 +11,12 @@ from Rattle.specializer.specs.Lemmas.Sweep.Rows use Flags, flags_tell
 from Rattle.specializer.specs.Types.CodeStore use Store
 from Rattle.specializer.types use code-Instruction as Instruction, walk-Frame as Own-Frame
 from Rattle.specializer_rules.specs.Source use Skips, arrives, closes, depth_after, passes
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLists.Cases use by_test
 use RattleSpecializer.Code as Theory
 from RattleSpecializer.Meaning use Frame, at
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -73,13 +73,13 @@ mod _ (store : Store) (own : Own-Frame) (len : ℕ) where
       → IsRead store.instructions (own.code + position) row
       → (has_flag row 16 ≡ true → 0 < depth) × (inner ≡ cond (has_flag row 16) (depth - 1) depth)
       → IsSkipping start depth position
-      → IsSkipping start (inner + of_bool (has_flag row 64)) (position + 1)
+      → IsSkipping start (inner + of_bol (has_flag row 64)) (position + 1)
   skipping_on _ depth inner position row (inside, short) is (nested, counted) (low, skipping) =
       let less : inner ≤ depth =
         by_test (has_flag row 16) (λ p. omega only (rw p at counted))
           λ p. omega only (rw p at counted) in
       let (bit, small) = as_bit (has_flag row 64) in
-      let plain : (inner + of_bool (has_flag row 64)) ≡ inner + cond (has_flag row 64) 1 0 =
+      let plain : (inner + of_bol (has_flag row 64)) ≡ inner + cond (has_flag row 64) 1 0 =
         omega only (bit, small, less, low, inside, short) in
       let next : position + 1 ≡ suc position = omega only in
       (omega only (plain, small, less, low),
@@ -91,6 +91,6 @@ mod _ (store : Store) (own : Own-Frame) (len : ℕ) where
               (λ here. rw here (ends (omega only (here, inside))))
               λ p. nested (flags.closes ∙ rw op p)))
     where
-      as_bit : (test : Bool) → (of_bool test ≡ cond test 1 0) × (cond test 1 0 ≤ 1)
+      as_bit : (test : Bol) → (of_bol test ≡ cond test 1 0) × (cond test 1 0 ≤ 1)
       as_bit true = (refl, omega only)
       as_bit false = (refl, omega only)

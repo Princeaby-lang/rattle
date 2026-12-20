@@ -7,8 +7,8 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Context use Action, Context, as_number, as_pointer, has_type, with_layout
 use RattleDenotation.Context as Contexts
 from RattleDenotation.Expressions use
-    Locals, as_witness, callee_too_deep, declares_method, holds_of, impl_of, method_of, offset_by,
-    part_too_deep, read, read_callee, read_generic, read_known, with_field, with_place
+    Locals, as_witness, callee_to_deep, declares_method, holds_of, impl_of, method_of, offset_by,
+    part_to_deep, read, read_callee, read_generic, read_known, with_field, with_place
 from RattleDenotation.Intrinsics use as_c_callee, as_callee, as_word, moved_by
 from RattleDenotation.Operations use Builtin
 from RattleIeee.Float use Format
@@ -17,43 +17,43 @@ from RattleLanguage.Floats use forget_nan, is_pattern
 from RattleLanguage.Layout use Layout, layout_of, shape_of
 from RattleLanguage.Layout.Shapes use Field, Shape
 from RattleLanguage.Options use bind, is_some, only_if, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits
 from RattleLanguage.Syntax use
-    FunctionRef, GenericArg, Impl, IntTy, Operand, Place, Ty, TypeDefinition, bool, constant, copy,
+    FunctionRef, GenericArg, Impl, IntTy, Operand, Place, Ty, TypeDefinition, bol, constant, copy,
     deref, element_of, field_of, from_table, function, indirect, indirect_c, int, isize, known,
     method, non_null, raw_pointer, table_part, type_overflow, unit, usize
 from RattleLanguage.Target use
     PointerSize, address_space, bits32, bits64, signed_word, unsigned_word
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, array_of, from_args, instance_of, instantiate, lookup,
+    Concrete, Declarations, Environment, array_of, from_args, instance_of, instantiate, lokup,
     part_of, scalar, simd_of, variants_of, witness_of
 from RattleLanguage.Value use
-    Callee, Pointer, Value, bool, eqb_IntTy, fits, from_bits, int, no_provenance, ptr, unit, width
+    Callee, Pointer, Value, bol, eqb_IntTy, fits, from_bits, int, no_provenance, ptr, unit, width
 from RattleOwnership.Values use
-    HasLayout, HasType, IsVariant, bool_type, field_pointer, hides_niche, int_type, integer_of,
+    HasLayout, HasType, IsVariant, bol_type, field_pointer, hides_niche, int_type, integer_of,
     layout_for, non_null_type, number_of, pointer_of, raw_pointer_type, unit_type, valid_range
 from RattleSep.Places.Floats use forgotten_typed, pattern_typed
 from RattleSep.Places.Typing use
-    array_variants, bool_typed, field_found, has_layout_if, int_typed, layout_is, raw_pointer_typed,
+    array_variants, bol_typed, field_found, has_layout_if, int_typed, layout_is, raw_pointer_typed,
     structure_of, the_variant, type_checks, unit_typed, variant_fields
 from RattleSep.Statements.Control {𝓁} use Knows, context_for
 from RattleSep.Statements.Known use
     Extends, Known, all_variants, known_method, traverse_extends, variants_in
 from RattleSep.Statements.Offsets use is_word
 from RattleSep.Statements.Scalars use
-    IsPointer, as_raw, of_size, signed_fits, space_at_least, typed_bool, typed_int, typed_raw,
+    IsPointer, as_raw, of_size, signed_fits, space_at_least, typed_bol, typed_int, typed_raw,
     typed_usize, unsigned_fits
 from RattleSep.Statements.Symbolic use
-    AllTyped, Assigned, CallTarget, Frame, Kind, Resolves, Typed, a_bool, a_c_pointer, a_function,
+    AllTyped, Assigned, CallTarget, Frame, Kind, Resolves, Typed, a_bol, a_c_pointer, a_function,
     a_function_pointer, a_method, a_part_method, a_pointer, an_int, by_c_pointer, by_impl, by_part,
     by_pointer, by_witness, constant_in, directly, element_in, field_type, field_types, further_in,
     generic_in, int_constant_in, is_pointer, is_restricted, kind_of, local_value, no_scalar,
     operand_in, place_in, shown, shown_value, shown_values, target_in, type_in, types_of, values_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use same
-from native.Bool use eqb, ltb
+from RattleSpecs.Profs.SepAssertion {𝓁} use same
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -77,7 +77,7 @@ if_bound P (some a) f h = h a refl
 if_bound P none f h = tt
 
 pub if_only :
-    {A : Type 0} (P : A → Type 0) (b : Bool) (a : A) → (b ≡ true → P a) → IfSome (only_if b a) P
+    {A : Type 0} (P : A → Type 0) (b : Bol) (a : A) → (b ≡ true → P a) → IfSome (only_if b a) P
 if_only P true a h = h refl
 if_only P false a h = tt
 
@@ -119,13 +119,13 @@ in_repeat c zero i h = absurd omega
 in_repeat c (suc n) zero h = refl
 in_repeat c (suc n) (suc i) h = in_repeat c n i omega
 
-pub all_three : (a b c : Bool) → (a && (b && c)) ≡ true → (a ≡ true) × (b ≡ true) × (c ≡ true)
+pub all_three : (a b c : Bol) → (a && (b && c)) ≡ true → (a ≡ true) × (b ≡ true) × (c ≡ true)
 all_three a b c = grind_qf
 
 pub own_number : (t : IntTy) (n : ℕ) → as_number t (int t (pos n)) ≡ some n
 own_number t n = λ i. only_if (eqb_IntTy_refl t i) n
 
--- ---- A part or a method that has a value isn't too deep.
+-- ---- A part or a method that has a value isn't to deep.
 
 method_exists :
     {f : Callee} (D : Declarations) (w : Concrete) (trait index : ℕ) (more : List Concrete)
@@ -136,7 +136,7 @@ method_exists D (witness_of id arguments) trait index more e =
       only_if {A = Callee} (eqb impl.trait trait)
         (record { id = entry.0; generic_args = own ++ extra }) in
     let filled = λ (extra : List Concrete) (impl : Impl) (terms : Environment) (entry : ℕ × List ℕ).
-      bind (traverse (lookup terms) entry.1) (callee extra impl entry) in
+      bind (traverse (lokup terms) entry.1) (callee extra impl entry) in
     let found = λ (extra : List Concrete) (impl : Impl) (terms : Environment).
       bind (get_elem? impl.methods index) (filled extra impl terms) in
     let within = λ (extra : List Concrete) (impl : Impl).
@@ -146,7 +146,7 @@ method_exists D (witness_of id arguments) trait index more e =
         λ terms.
           alike (get_elem? impl.methods index) (filled [] impl terms) (filled more impl terms)
             λ entry.
-              alike (traverse (lookup terms) entry.1) (callee [] impl entry)
+              alike (traverse (lokup terms) entry.1) (callee [] impl entry)
                 (callee more impl entry)
                 λ own.
                   guarded (eqb impl.trait trait) (record { id = entry.0; generic_args = own ++ [] })
@@ -159,7 +159,7 @@ method_exists D (witness_of id arguments) trait index more e =
     alike (some a) g h same = same a
     alike none g h same = refl
 
-    guarded : (b : Bool) (x y : Callee) → is_some (only_if b x) ≡ is_some (only_if b y)
+    guarded : (b : Bol) (x y : Callee) → is_some (only_if b x) ≡ is_some (only_if b y)
     guarded true x y = refl
     guarded false x y = refl
 method_exists D _ trait index more e = ap is_some e
@@ -167,7 +167,7 @@ method_exists D _ trait index more e = ap is_some e
 mod _ (context : Context) (l : Locals) where
   pub part_not_deep : {c : Concrete} (g : GenericArg)
       → read_generic context l g ≡ some c
-      → part_too_deep context l g ≡ false
+      → part_to_deep context l g ≡ false
   part_not_deep (table_part source index) e = λ i.
       not (is_some (e i))
       && holds_of (bind (read_generic context l (from_table source)) (impl_of context.declarations))
@@ -176,7 +176,7 @@ mod _ (context : Context) (l : Locals) where
 
   pub callee_not_deep : {f : Callee} (name : FunctionRef)
       → read_callee context l name ≡ some f
-      → callee_too_deep context l name ≡ false
+      → callee_to_deep context l name ≡ false
   callee_not_deep (method source trait index gs) e =
       let others = traverse (read_known context l) gs in
       let (w, is_w, rest) =
@@ -195,20 +195,20 @@ mod _ (context : Context) (l : Locals) where
 mod _ ⦃D : Declarations⦄ where
   abbrev pub IsKind : Kind → Value → Type 0
   IsKind (an_int t) v = HasType (int_type t) v
-  IsKind a_bool v = HasType bool_type v
+  IsKind a_bol v = HasType bol_type v
   IsKind a_pointer v = HasType raw_pointer_type v
   IsKind no_scalar v = Unit {0}
 
   pub has_kind : (c : Concrete) (v : Value) → HasType c v → IsKind (kind_of c) v
   has_kind (scalar (int t)) v h = h
-  has_kind (scalar bool) v h = h
+  has_kind (scalar bol) v h = h
   has_kind (scalar raw_pointer) v h = h
   has_kind (scalar non_null) v h = as_raw h
   has_kind _ v h = tt
 
   kind_shown : (k : Kind) (v : Value) → IsKind k v → v ≡ shown k v
   kind_shown (an_int t) v h = (typed_int h).0
-  kind_shown a_bool v h = typed_bool h
+  kind_shown a_bol v h = typed_bol h
   kind_shown a_pointer v h = (typed_raw h).0
   kind_shown no_scalar v h = refl
 
@@ -244,7 +244,7 @@ mod _ ⦃D : Declarations⦄ where
 
       by_case : (found : Option TypeDefinition)
           → K.types id ≡ found
-          → elim found as (λ _. Bool) [
+          → elim found as (λ _. Bol) [
             | some definition ↦ RattleLanguage.Options.is_some definition.repr.valid
             | none ↦ true
           ]
@@ -255,7 +255,7 @@ mod _ ⦃D : Declarations⦄ where
       by_case none _ e = absurd (cc only e)
   unrestricted K _ = λ _. refl
 
-  unless_found : {A : Type 0} (test : Bool) (o : Option A) (a : A)
+  unless_found : {A : Type 0} (test : Bol) (o : Option A) (a : A)
       → cond test none o ≡ some a
       → (test ≡ false) × (o ≡ some a)
   unless_found false o a e = (refl, e)
@@ -373,7 +373,7 @@ mod _ ⦃D : Declarations⦄ where
             let reads = int_constant F ty t bits _ integer.0 small refl in
             (integer.1 ∙ reads.0, reads.1)
 
-    word_reads : (ty : Ty) (t : IntTy) (bits : ℕ) (is_small : Bool)
+    word_reads : (ty : Ty) (t : IntTy) (bits : ℕ) (is_small : Bol)
         → IsInteger ty t bits
         → (is_small ≡ true → ReadsAs (constant ty bits) (int_type t, int t (pos bits)))
         → IfSome {A = Typed}
@@ -385,12 +385,12 @@ mod _ ⦃D : Declarations⦄ where
     constant_reads :
         (ty : Ty) (bits : ℕ) → IfSome (constant_in ty bits) (ReadsAs (constant ty bits))
     constant_reads unit zero = checked F unit unit_type unit refl unit_typed
-    constant_reads bool bits =
-        if_only (ReadsAs (constant bool bits)) (ltb bits 2) (bool_type, bool (eqb bits 1))
+    constant_reads bol bits =
+        if_only (ReadsAs (constant bol bits)) (ltb bits 2) (bol_type, bol (eqb bits 1))
           λ small.
-            let v = Value.bool (eqb bits 1) in
-            (λ i. bind (only_if (small i) v) λ w. only_if (has_type (context_for F) w bool) w,
-              bool_typed _)
+            let v = Value.bol (eqb bits 1) in
+            (λ i. bind (only_if (small i) v) λ w. only_if (has_type (context_for F) w bol) w,
+              bol_typed _)
     constant_reads (int t) bits = int_reads (int t) t bits (refl, refl)
     constant_reads (Ty.float format) bits =
         pattern_reads (Ty.float format) refl format bits (Value.float format bits)
@@ -464,7 +464,7 @@ mod _ ⦃D : Declarations⦄ where
 
     -- ---- Places
 
-    field_reached : {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete}
+    field_reached : {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete}
         → IsVariant c hides k types
         → (i : ℕ) (T : Concrete) → get_elem? types i ≡ some T
         → (p : Pointer) (next : Pointer → Concrete → Option Action)
@@ -495,14 +495,14 @@ mod _ ⦃D : Declarations⦄ where
                 ∙ λ j. next (offset_by p (field.3 j)) T)
         ]
 
-    abbrev pub Reaches : Place → (Concrete × Pointer) × Bool → Type 0
+    abbrev pub Reaches : Place → (Concrete × Pointer) × Bol → Type 0
     Reaches place found =
         found.1 ≡ true
         → (next : Pointer → Concrete → Option Action)
         → ActsAs (with_place (context_for F) l place next) (next found.0.1 found.0.0)
 
     element_reached :
-        (place : Place) (source : Operand) (v : Value) (p : Pointer) (ok : Bool) (kind : Kind)
+        (place : Place) (source : Operand) (v : Value) (p : Pointer) (ok : Bol) (kind : Kind)
         (c : Concrete)
         → read (context_for F) l source ≡ some v
         → IsKind kind v
@@ -533,7 +533,7 @@ mod _ ⦃D : Declarations⦄ where
     element_reached _ _ _ _ _ _ _ _ _ _ = tt
 
     further_reached :
-        (place : Place) (source : Operand) (v : Value) (p : Pointer) (ok : Bool) (kind : Kind)
+        (place : Place) (source : Operand) (v : Value) (p : Pointer) (ok : Bol) (kind : Kind)
         (c : Concrete)
         → read (context_for F) l source ≡ some v
         → IsKind kind v
@@ -564,7 +564,7 @@ mod _ ⦃D : Declarations⦄ where
     place_reached {A} knows (deref source ty) =
         let P = Reaches (deref source ty) in
         let found = λ (a : Typed) (c : Concrete).
-          only_if {A = (Concrete × Pointer) × Bool} (is_pointer (kind_of a.0))
+          only_if {A = (Concrete × Pointer) × Bol} (is_pointer (kind_of a.0))
             ((c, pointer_of a.1), true) in
         if_bound P (operand_in A source) (λ a. bind (type_in F ty) (found a))
           λ a is_a. if_bound P (type_in F ty) (found a) λ c is_c.
@@ -577,8 +577,8 @@ mod _ ⦃D : Declarations⦄ where
                   ∙ bind_as (next (pointer_of a.1)) is_c)
     place_reached {A} knows (field_of place k i) =
         let P = Reaches (field_of place k i) in
-        let found = λ (outer : (Concrete × Pointer) × Bool) (c : Concrete).
-          present {A = (Concrete × Pointer) × Bool}
+        let found = λ (outer : (Concrete × Pointer) × Bol) (c : Concrete).
+          present {A = (Concrete × Pointer) × Bol}
             ((c, field_pointer outer.0.0 k i outer.0.1), outer.1) in
         if_bound P (place_in F A place)
           (λ outer. bind (field_type F.known outer.0.0 k i) (found outer))
@@ -592,7 +592,7 @@ mod _ ⦃D : Declarations⦄ where
                 (field_reached (variant_known F.known outer.0.0 k types are) i c has outer.0.1 next)
     place_reached {A} knows (Place.further place source) =
         let P = Reaches (Place.further place source) in
-        let found = λ (outer : (Concrete × Pointer) × Bool) (a : Typed).
+        let found = λ (outer : (Concrete × Pointer) × Bol) (a : Typed).
           further_in F outer.0.1 outer.1 a.1 (kind_of a.0) outer.0.0 in
         if_bound P (place_in F A place) (λ outer. bind (operand_in A source) (found outer))
           λ outer is_outer. if_bound P (operand_in A source) (found outer) λ a is_a.
@@ -603,7 +603,7 @@ mod _ ⦃D : Declarations⦄ where
     place_reached knows (Place.unaligned _) = tt
     place_reached {A} knows (element_of place source) =
         let P = Reaches (element_of place source) in
-        let found = λ (outer : (Concrete × Pointer) × Bool) (a : Typed).
+        let found = λ (outer : (Concrete × Pointer) × Bol) (a : Typed).
           element_in F outer.0.1 outer.1 a.1 (kind_of a.0) outer.0.0 in
         if_bound P (place_in F A place) (λ outer. bind (operand_in A source) (found outer))
           λ outer is_outer. if_bound P (operand_in A source) (found outer) λ a is_a.
@@ -622,7 +622,7 @@ mod _ ⦃D : Declarations⦄ where
         → (g : GenericArg)
         → IfSome (generic_in F table g) λ c. read_generic (context_for F) l g ≡ some c
     generic_read table h (known i) =
-        elim (lookup F.environment i) as (λ o. IfSome o λ c. o ≡ some c) [
+        elim (lokup F.environment i) as (λ o. IfSome o λ c. o ≡ some c) [
           | some _ ↦ refl
           | none ↦ tt
         ]

@@ -38,8 +38,8 @@ from mathlib.Prelude.Base use
     ∥∥₁_map, ∥∥₁_mere, ◌↔◌, ◌∈◌, ◌∉◌, ◌∖◌, ◌∙◌, ◌∩◌, ◌∪◌, ◌≡◌
 from mathlib.Prelude.Basic use
     ChainCompletePartialOrder-to_partial_order, Disjoint,
-    GeneralizedBooleanAlgebra-to_generalized_coheyting_algebra,
-    GeneralizedBooleanAlgebra-to_order_bot, SemilatticeInf-to_partial_order, Set, Set-coded,
+    GeneralizedBoleanAlgebra-to_generalized_coheyting_algebra,
+    GeneralizedBoleanAlgebra-to_order_bot, SemilatticeInf-to_partial_order, Set, Set-coded,
     and_assoc, and_iff_left_of_imp, and_self, le_trans, sdiff-eq_left, sdiff-sdiff_self, ◌⊆◌, ｛◌｝ˢ
 use std.Logic.Iff
 mod Disjoint where
@@ -54,13 +54,13 @@ pub mod Matroid where
   pub from mathlib.Combinatorics.Matroid.Closure.Matroid use
       Spanning, closure, closure-inter-ground, closure-subset-ground, restrict-closure-eq'
   pub from mathlib.Combinatorics.Matroid.Dual.Matroid use Coindep
-  pub from mathlib.Combinatorics.Matroid.Loop.Matroid use
-      Indep-singleton, IsColoop, IsLoop, IsNonloop, compl-loops-eq, restrict-IsColoop_iff,
+  pub from mathlib.Combinatorics.Matroid.Lop.Matroid use
+      Indep-singleton, IsColop, IsLop, IsNonlop, compl-lops-eq, restrict-IsColop_iff,
       singleton-Dep
   pub from mathlib.Combinatorics.Matroid.Minor.Restrict.Matroid use
       IsBase-restrict_iff, restrict-Indep_iff, restrict-IsRestriction, restrict-eq_self_iff,
       restrict-ground-eq, restrict-restrict-eq, restrict_finitary, restrict_rank_finite
-  unfoldable pub from mathlib.Combinatorics.Matroid.Loop.Matroid use loops, remove_loops
+  unfoldable pub from mathlib.Combinatorics.Matroid.Lop.Matroid use lops, remove_lops
   unfoldable pub from mathlib.Combinatorics.Matroid.Minor.Restrict.Matroid use
       restrict, restrict_indep_matroid
 
@@ -100,14 +100,14 @@ mod Set where
       union-empty, union_comm
   pub from mathlib.Data.Set.Disjoint.Set use empty-Disjoint
   pub from mathlib.Data.Set.Operations.Set use mem-sdiff, sdiff-eq
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       empty-sdiff, inter-sdiff_assoc, sdiff-inter_self_eq-sdiff, sdiff-sdiff,
       sdiff-sdiff_cancel_left, sdiff-subset, sdiff-subset-sdiff_left, sdiff-subset_iff,
       subset-sdiff, subset-sdiffᵖ, union-sdiff_self
 
   pub mod Disjoint where
     pub from mathlib.Data.Set.Insert.Set.Disjoint use singleton_left, singleton_right
-    pub from mathlib.Order.BooleanAlgebra.Set.Set.Disjoint use sdiff_left
+    pub from mathlib.Order.BoleanAlgebra.Set.Set.Disjoint use sdiff_left
 
   pub mod Finite where
     pub from mathlib.Data.Set.Finite.Basic.Set.Finite use sdiff
@@ -333,30 +333,30 @@ pub mod Matroid where
       delete h hX = delete-IsBasis_iff.1 (h, hX)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {M : Matroid α} {e : α} {D : Set α} where
-    -- ### Loops, circuits and closure
+    -- ### Lops, circuits and closure
 
-    pub delete-IsLoop_iff : IsLoop (M ＼ D) e ↔ IsLoop M e × e ∉ D
-    delete-IsLoop_iff =
+    pub delete-IsLop_iff : IsLop (M ＼ D) e ↔ IsLop M e × e ∉ D
+    delete-IsLop_iff =
         Iff.trans (Iff.symm singleton-Dep)
           (Iff.trans delete-Dep_iff (Iff.and singleton-Dep Set.Disjoint.singleton_left))
 
-    pub delete-IsNonloop_iff : IsNonloop (M ＼ D) e ↔ IsNonloop M e × e ∉ D
-    delete-IsNonloop_iff =
+    pub delete-IsNonlop_iff : IsNonlop (M ＼ D) e ↔ IsNonlop M e × e ∉ D
+    delete-IsNonlop_iff =
         Iff.trans (Iff.symm Indep-singleton)
           (Iff.trans delete-Indep_iff (Iff.and Indep-singleton Set.Disjoint.singleton_left))
 
-  pub mod IsNonloop where
+  pub mod IsNonlop where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {M : Matroid α} {e : α} {D : Set α} where
-      pub of_delete : (h : IsNonloop (M ＼ D) e) → IsNonloop M e
-      of_delete h = (delete-IsNonloop_iff.0 h).0
+      pub of_delete : (h : IsNonlop (M ＼ D) e) → IsNonlop M e
+      of_delete h = (delete-IsNonlop_iff.0 h).0
 
-      pub iff_delete_of_not_mem : (he : e ∉ D) → IsNonloop M e ↔ IsNonloop (M ＼ D) e
-      iff_delete_of_not_mem he = (λ h. delete-IsNonloop_iff.1 (h, he), of_delete)
+      pub iff_delete_of_not_mem : (he : e ∉ D) → IsNonlop M e ↔ IsNonlop (M ＼ D) e
+      iff_delete_of_not_mem he = (λ h. delete-IsNonlop_iff.1 (h, he), of_delete)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    pub delete-loops-eq-remove_loops : (M : Matroid α) → M ＼ loops M ≡ remove_loops M
-    unfolding remove_loops
-    delete-loops-eq-remove_loops M = rw (delete-eq-restrict, compl-loops-eq)
+    pub delete-lops-eq-remove_lops : (M : Matroid α) → M ＼ lops M ≡ remove_lops M
+    unfolding remove_lops
+    delete-lops-eq-remove_lops M = rw (delete-eq-restrict, compl-lops-eq)
 
     pub delete-IsCircuit_iff :
         {M : Matroid α} {D C : Set α} → IsCircuit (M ＼ D) C ↔ IsCircuit M C × Disjoint C D
@@ -391,15 +391,15 @@ pub mod Matroid where
         (M : Matroid α) {D X : Set α} (hXD : Disjoint X D) → closure (M ＼ D) X ≡ closure M X ∖ D
     delete-closure-eq_of_Disjoint M hXD = rw (delete-closure-eq, Disjoint.sdiff-eq_left hXD)
 
-    pub delete-loops-eq : (M : Matroid α) (D : Set α) → loops (M ＼ D) ≡ loops M ∖ D
-    unfolding loops
-    delete-loops-eq M D = rw (delete-closure-eq, Set.empty-sdiff)
+    pub delete-lops-eq : (M : Matroid α) (D : Set α) → lops (M ＼ D) ≡ lops M ∖ D
+    unfolding lops
+    delete-lops-eq M D = rw (delete-closure-eq, Set.empty-sdiff)
 
-    pub delete-IsColoop_iff : {e : α} (M : Matroid α) (D : Set α)
-        → IsColoop (M ＼ D) e ↔ e ∉ closure M ((M.E ∖ D) ∖ ｛ e ｝ˢ) × (e ∈ M.E × e ∉ D)
-    delete-IsColoop_iff M D =
+    pub delete-IsColop_iff : {e : α} (M : Matroid α) (D : Set α)
+        → IsColop (M ＼ D) e ↔ e ∉ closure M ((M.E ∖ D) ∖ ｛ e ｝ˢ) × (e ∈ M.E × e ∉ D)
+    delete-IsColop_iff M D =
         rw delete-eq-restrict
-          (Iff.trans (restrict-IsColoop_iff Set.sdiff-subset) (simp Set.mem-sdiff Iff.rfl))
+          (Iff.trans (restrict-IsColop_iff Set.sdiff-subset) (simp Set.mem-sdiff Iff.rfl))
 
     -- ### Finiteness
 
@@ -425,6 +425,6 @@ pub from Matroid use
 pub ruleset simps = (Matroid.delete-ground, Matroid.delete-compl, Matroid.delete-IsRestriction,
     Matroid.delete-delete, Matroid.delete-eq_self_iff, Matroid.delete-IsCircuit_iff,
     Matroid.delete-IsBase_iff, Matroid.delete-Indep_iff, Matroid.delete-Dep_iff,
-    Matroid.delete-IsLoop_iff, Matroid.delete-IsBasis_iff, Matroid.delete-IsBasis'_iff,
-    Matroid.delete-closure-eq, Matroid.delete-loops-eq, Matroid.delete-empty,
-    Matroid.delete-IsNonloop_iff)
+    Matroid.delete-IsLop_iff, Matroid.delete-IsBasis_iff, Matroid.delete-IsBasis'_iff,
+    Matroid.delete-closure-eq, Matroid.delete-lops-eq, Matroid.delete-empty,
+    Matroid.delete-IsNonlop_iff)

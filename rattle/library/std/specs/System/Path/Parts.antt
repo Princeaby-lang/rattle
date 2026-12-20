@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A path's components, each as its text: `/` for the root, `.` at the start, `..`, or a name.
+-- A path's components, each as its text: `/` for the rot, `.` at the start, `..`, or a name.
 from Prim.Native.Nat use ℕ, ◌-◌
 from Rattle.core.specs.Traits.Iterator use Steps
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -19,7 +19,7 @@ Text = List ℕ
 abbrev pub byte_at : (path : Text) (index : ℕ) → ℕ
 byte_at path index = get_or path index 47
 
-abbrev pub is_separator : (path : Text) (index : ℕ) → Bool
+abbrev pub is_separator : (path : Text) (index : ℕ) → Bol
 is_separator path index = eqb (byte_at path index) 47
 
 abbrev pub Lacks : (byte : ℕ) → Text → Type 0
@@ -35,7 +35,7 @@ abbrev pub pieces : Text → List Text
 pieces [] = [ [] ]
 pieces (byte ∷ rest) = cond (eqb byte 47) ([] ∷ pieces rest) (onto byte (pieces rest))
 
-abbrev pub is_skipped : Text → Bool
+abbrev pub is_skipped : Text → Bol
 is_skipped [] = true
 is_skipped (only ∷ []) = eqb only 46
 is_skipped _ = false
@@ -47,12 +47,12 @@ unskipped (piece ∷ rest) = cond (is_skipped piece) (unskipped rest) (piece ∷
 abbrev pub names : Text → List Text
 names path = unskipped (pieces path)
 
-abbrev pub has_root : Text → Bool
-has_root [] = false
-has_root (first ∷ _) = eqb first 47
+abbrev pub has_rot : Text → Bol
+has_rot [] = false
+has_rot (first ∷ _) = eqb first 47
 
 -- Whether the first byte is a component.
-abbrev pub has_lead : Text → Bool
+abbrev pub has_lead : Text → Bol
 has_lead [] = false
 has_lead (first ∷ rest) = eqb first 47 || (eqb first 46 && is_separator rest 0)
 
@@ -63,7 +63,7 @@ components path = cond (has_lead path) (take 1 path ∷ names (drop 1 path)) (na
 
 pub record Walking : Type 0 where
   pub rest : Text
-  pub is_at_start : Bool
+  pub is_at_start : Bol
 
 abbrev pub left : Walking → List Text
 left it = cond it.is_at_start (components it.rest) (names it.rest)
@@ -155,5 +155,5 @@ IsStripped path base none = ¬ (StartsWith path base)
 
 abbrev pub joined : (base added : Text) → Text
 joined base added =
-    cond (has_root added) added
+    cond (has_rot added) added
       (cond (eqb (length base) 0 || is_separator base (length base - 1)) (base ++ added) (base ++ 47 ∷ added))

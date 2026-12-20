@@ -164,7 +164,7 @@ fn f(pair: (u8, u8)) -> u8
 
 // ---- A name in a parameter's pattern would mean the prelude's: PatternBesideClause
 
-pub fn differ((min, max): (u8, u8)) -> bool
+pub fn differ((min, max): (u8, u8)) -> bol
     ensures { result ≡ true → min ≢ max }
 {
     true
@@ -173,8 +173,8 @@ pub fn differ((min, max): (u8, u8)) -> bool
 // ---- A closure's clause would see the prelude's item for a name in a pattern: PatternBesideClause
 // Described: a closure has no description to lack.
 
-fn f() -> bool {
-    let differ = |(min, max): (u8, u8)| -> bool ensures { min ≢ max } { true };
+fn f() -> bol {
+    let differ = |(min, max): (u8, u8)| -> bol ensures { min ≢ max } { true };
     differ((4, 4))
 }
 
@@ -318,7 +318,7 @@ fn read(clock: &Clock) -> u8 { clock.now }
 
 pub fn f(a: Clock, b: Clock) {
     let mut n = 0u8;
-    let _unused = || -> bool ensures { after.a.now ≡ after.b.now } { n = 1; read(&a) == read(&b) };
+    let _unused = || -> bol ensures { after.a.now ≡ after.b.now } { n = 1; read(&a) == read(&b) };
 }
 
 // ---- `KT-Drop` is no mention of `T-Drop`: accepted
@@ -339,7 +339,7 @@ fn read(clock: &Clock) -> u8 {
 }
 
 pub fn f(a: Clock, b: Clock) {
-    let _unused = || -> bool requires { a.now ≡ b.now } { read(&a) == read(&b) };
+    let _unused = || -> bol requires { a.now ≡ b.now } { read(&a) == read(&b) };
 }
 
 // ---- A tuple of one would pass for the pair inside it: SingleTuple
@@ -439,28 +439,28 @@ pub fn f<F: Fn((u8, u8))>(g: &F, h: &dyn Fn((u8, u8)), pair: (u8, u8))
 {
 }
 
-// ---- A precondition would read a last value: LastValueTooEarly
+// ---- A precondition would read a last value: LastValueToEarly
 
 pub fn f(x: &mut u8)
     requires { x.new ≡ 5 }
 {
 }
 
-// ---- So would one that writes a name in marks: LastValueTooEarly
+// ---- So would one that writes a name in marks: LastValueToEarly
 
 pub fn f(data: &mut u8)
     requires { «data».new ≡ 5 }
 {
 }
 
-// ---- So would one that writes the field in marks: LastValueTooEarly
+// ---- So would one that writes the field in marks: LastValueToEarly
 
 pub fn f(x: &mut u8)
     requires { x.«new»≡ 5 }
 {
 }
 
-// ---- So would that of a function that is named like a closure: LastValueTooEarly
+// ---- So would that of a function that is named like a closure: LastValueToEarly
 
 pub type closure = u8;
 
@@ -469,7 +469,7 @@ pub fn closure(x: &mut u8)
 {
 }
 
-// ---- So would a guarantee, inside another type: LastValueTooEarly
+// ---- So would a guarantee, inside another type: LastValueToEarly
 
 pub struct S<'a> { pub x: &'a mut u8 }
 
@@ -478,7 +478,7 @@ pub fn f(s: &S<'_>)
 {
 }
 
-// ---- So would a precondition, in an associated type: LastValueTooEarly
+// ---- So would a precondition, in an associated type: LastValueToEarly
 
 pub trait Tr { type Item; }
 impl<'a> Tr for &'a () { type Item = &'a mut u8; }
@@ -489,7 +489,7 @@ pub fn f<'a>(s: &S<&'a ()>)
 {
 }
 
-// ---- So would one in a field whose type a bound fixes: LastValueTooEarly
+// ---- So would one in a field whose type a bound fixes: LastValueToEarly
 
 pub trait Source { type Item; }
 
@@ -500,7 +500,7 @@ pub fn f<'a, I: Source<Item = &'a mut u8>>(p: &Peeking<I>)
 {
 }
 
-// ---- So would a starred clause, in a static field: LastValueTooEarly
+// ---- So would a starred clause, in a static field: LastValueToEarly
 
 pub struct S { pub x: &'static mut u8 }
 
@@ -519,7 +519,7 @@ pub fn f(change: &mut Change, other: &Change, byte: &mut u8)
 {
 }
 
-// ---- That doesn't excuse a last value: LastValueTooEarly
+// ---- That doesn't excuse a last value: LastValueToEarly
 
 pub struct Change { pub old: u8, pub new: u8 }
 
@@ -528,7 +528,7 @@ pub fn f(change: &mut Change)
 {
 }
 
-// ---- Nor does another type's field: LastValueTooEarly
+// ---- Nor does another type's field: LastValueToEarly
 
 pub struct Change { pub new: u8 }
 pub struct S<'a> { pub change: Change, pub x: &'a mut u8 }
@@ -594,12 +594,12 @@ pub trait Conv<A> {
 
 pub trait Bytes: Conv<u8> {}
 
-pub fn f<T: Bytes + Conv<bool>>()
+pub fn f<T: Bytes + Conv<bol>>()
     requires { T-Conv.value ≡ true × T-Conv-2.value ≡ 1 }
 {
 }
 
-pub fn two_are_written<T: Bytes + Conv<bool> + Conv<()>>()
+pub fn two_are_written<T: Bytes + Conv<bol> + Conv<()>>()
     requires { T-Conv-2.value ≡ true × T-Conv-3.value ≡ tt × T-Conv-4.value ≡ 1 }
 {
 }
@@ -609,7 +609,7 @@ pub struct Holder<T>(pub T);
 impl<T: Bytes> Holder<T> {
     pub fn of_a_method()
     where
-        T: Conv<bool>,
+        T: Conv<bol>,
         requires { T-Conv.value ≡ true × T-Conv-2.value ≡ 1 }
     {
     }
@@ -623,7 +623,7 @@ pub trait Conv<A> {
 
 pub trait Bytes: Conv<u8> {}
 
-pub trait Flags: Conv<bool> {}
+pub trait Flags: Conv<bol> {}
 
 pub fn f<T: Bytes + Flags>()
     requires { T-Conv.value ≡ 1 }
@@ -638,7 +638,7 @@ pub trait Conv<A> {
 
 pub trait Bytes: Conv<u8> {}
 
-pub trait Flags: Conv<bool> {}
+pub trait Flags: Conv<bol> {}
 
 pub trait Octets: Conv<u8> {}
 
@@ -665,7 +665,7 @@ pub mod other {
 pub fn f<T>()
 where
     other::T: Conv<u8>,
-    T: Conv<bool>,
+    T: Conv<bol>,
     requires { T-Conv.value ≡ true × type-T-Conv.value ≡ 1 }
 {
 }
@@ -676,7 +676,7 @@ pub trait Conv<A> {
     ghost value: { A };
 }
 
-pub fn f<T: Conv<u8> + Conv<bool>>()
+pub fn f<T: Conv<u8> + Conv<bol>>()
     requires { T-Conv.value ≡ 1 }
 {
 }
@@ -709,7 +709,7 @@ pub trait Conv<A> {
 pub trait Bytes: Conv<u8> {}
 
 pub trait Holder {
-    type Out: Bytes + Conv<bool>;
+    type Out: Bytes + Conv<bol>;
 }
 
 pub fn f<T: Holder>()
@@ -737,13 +737,13 @@ pub trait Conv<A> {
 }
 
 pub trait First {
-    type Out: Conv<u8> + Conv<bool>;
+    type Out: Conv<u8> + Conv<bol>;
     type Of<A>: Conv<u8>;
 }
 
 pub trait Second {
     type Out: Conv<()>;
-    type Of<A>: Conv<bool>;
+    type Of<A>: Conv<bol>;
 }
 
 pub fn f<T: First + Second>()
@@ -783,7 +783,7 @@ pub trait Conv<A> {
 
 pub trait Bytes: Conv<u8> {}
 
-pub fn f<T: Bytes + Conv<bool>>()
+pub fn f<T: Bytes + Conv<bol>>()
     requires { T-Out-Tag.value ≡ 1 }
 {
 }
@@ -795,7 +795,7 @@ pub trait Conv<A> {
 
     final fn both(&self)
     where
-        Self: Conv<bool>,
+        Self: Conv<bol>,
         requires { (it : A) → Self-Conv.value ≡ it × Self-Conv-2.value ≡ true }
     {
     }

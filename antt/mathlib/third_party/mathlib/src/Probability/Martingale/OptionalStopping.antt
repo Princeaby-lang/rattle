@@ -9,7 +9,7 @@
 -- submartingale if and only if for all bounded stopping times `τ` and `π` such that `τ ≤ π`, the
 -- stopped value of `f` at `τ` has expectation smaller than its stopped value at `π`.
 --
--- This file also contains Doob's maximal inequality: given a non-negative submartingale `f`, for
+-- This file also contains Dob's maximal inequality: given a non-negative submartingale `f`, for
 -- all `ε : ℝ≥0`, we have ε • μ {ε ≤ f* n} ≤ ∫_{{ε ≤ f* n}} f n dμ where f* n ω = max_{k ≤ n} f k ω.
 --
 -- ### Main results
@@ -17,7 +17,7 @@
 -- * `Submartingale.iff_expected_stopped_value_mono`: the optional stopping theorem.
 -- * `Submartingale.stopped_process`: the stopped process of a submartingale with
 --   respect to a stopping time is a submartingale.
--- * `maximal_ineq`: Doob's maximal inequality.
+-- * `maximal_ineq`: Dob's maximal inequality.
 
 from mathlib.Algebra.Order.Module.Defs use IsOrderedModule
 use mathlib.Analysis.InnerProductSpace.Basic.RcLike
@@ -166,7 +166,7 @@ mod WithTop where
   pub from mathlib.Algebra.Order.Monoid.Unbundled.WithTop.WithTop use coe-nat_cast, nat_cast-ne-top
   pub from mathlib.Order.WithBot.WithTop use coe-le-coe, untop_d, untop_d-coe
 
-mod Root where
+mod Rot where
   pub from mathlib.Probability.Process.Stopping use stopped_process
 
 pub mod Submartingale where
@@ -266,7 +266,7 @@ pub mod Submartingale where
       {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ ⦃m0 : MeasurableSpace Ω₀⦄ {μ : Measure Ω₀}
       {𝒢 : Filtration ℕ m0} {f : ℕ → Ω₀ → ℝ} {τ : Ω₀ → WithTop ℕ}
       ⦃sffμ𝒢 : SigmaFiniteFiltration μ 𝒢⦄ (h : Submartingale f 𝒢 μ) (hτ : IsStoppingTime 𝒢 τ)
-      → Submartingale (Root.stopped_process f τ) 𝒢 μ
+      → Submartingale (Rot.stopped_process f τ) 𝒢 μ
   unfolding mathlib.Probability.Process.Stopping.stopped_process stopped_value ◌≤ᵖ◌
   stopped_process {Ω₀} {μ} {𝒢} {f} {τ} h hτ =
       let instance p = polish_space_of_separable_of_completely_metrizable {α = ℕ} in
@@ -279,7 +279,7 @@ pub mod Submartingale where
           let t : (ω : Ω₀) → π ω ≢ ⊤ = λ ω. ne-top_of_le-ne-top (WithTop.nat_cast-ne-top n) (c ω) in
           let s : (ω : Ω₀) → σ ω ≢ ⊤ = λ ω. ne-top_of_le-ne-top (t ω) (dec (a ⬝ ω)) in
           let ee = λ (ρ : Ω₀ → WithTop ℕ) (t : (ω : Ω₀) → ρ ω ≢ ⊤).
-            let q : stopped_value (Root.stopped_process f τ) ρ ≡ stopped_value f (λ ω. ρ ω ⊓ τ ω) =
+            let q : stopped_value (Rot.stopped_process f τ) ρ ≡ stopped_value f (λ ω. ρ ω ⊓ τ ω) =
               stopped_value-stopped_process {u = f}
               ∙ fun_ext λ ω.
                 ite-eq_left_of_eq-true {dc = infer_instance} _ _
@@ -333,10 +333,10 @@ smul-le-stopped_value-hitting_btwn {Ω₀} {μ} {𝒢} {f} hsub {ε} n =
         (le_trans (mul_nonneg (NnReal.coe_nonneg ε) EnnReal.to_real_nonneg) h)).1
       (le_trans (le_of_eq (EnnReal.to_real-smul ε _)) h)
 
--- **Doob's maximal inequality**: Given a non-negative submartingale `f`, for all `ε : ℝ≥0`, we have
+-- **Dob's maximal inequality**: Given a non-negative submartingale `f`, for all `ε : ℝ≥0`, we have
 -- ε • μ {ε ≤ f* n} ≤ ∫_{{ε ≤ f* n}} f n dμ where f* n ω = max_{k ≤ n} f k ω.
 --
--- In some literature, the Doob's maximal inequality refers to what we call Doob's Lp inequality
+-- In some literature, the Dob's maximal inequality refers to what we call Dob's Lp inequality
 -- (which is a corollary of this lemma).
 pub maximal_ineq {ℓ} :
     {Ω₀ : Type ℓ} ⦃cΩ₀ : Coded Ω₀⦄ ⦃m0 : MeasurableSpace Ω₀⦄ {μ : Measure Ω₀} {𝒢 : Filtration ℕ m0}

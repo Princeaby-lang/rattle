@@ -16,30 +16,30 @@ check_text() {
     proves text 'naming the argument in its hole'
 
     edit $source '"#{}"' '"#{:4}"'
-    edit text/proofs/Lib.antt 'refl it.format!new.ensures.value.0' \
+    edit text/profs/Lib.antt 'refl it.format!new.ensures.value.0' \
         'refl (it.format!width.ensures.value ∙ it.format!new.ensures.value.0)'
-    edit text/proofs/Lib.antt 'std.Path use refl' 'std.Path use refl, ◌∙◌'
+    edit text/profs/Lib.antt 'std.Path use refl' 'std.Path use refl, ◌∙◌'
     fails text 'claiming the digits of a padded number' is_plain
 
     edit $source '"#{}"' '"#{:x}"'
     fails text 'claiming the digits of a hex number' 'format!display'
 
-    edit $source 'char>) -> bool {' 'char>) -> bool ensures { ⊤ } {'
+    edit $source 'char>) -> bol {' 'char>) -> bol ensures { ⊤ } {'
     proves text 'claiming nothing of a dyn iterator'
 
-    edit $source 'char>) -> bool {' 'char>) -> bool ensures { result ≡ false } {'
+    edit $source 'char>) -> bol {' 'char>) -> bol ensures { result ≡ false } {'
     fails text 'claiming that a dyn iterator has an item' is_spent returns
 
-    edit $source 'String) -> bool {' 'String) -> bool ensures { ⊤ } {'
+    edit $source 'String) -> bol {' 'String) -> bol ensures { ⊤ } {'
     proves text 'claiming nothing of a text behind a dyn writer'
 
-    edit $source 'String) -> bool {' 'String) -> bool ensures { line.new ≡ line.old } {'
+    edit $source 'String) -> bol {' 'String) -> bol ensures { line.new ≡ line.old } {'
     fails text 'claiming that a dyn writer keeps its text' exclaim_in returns
 
-    edit $source 'Write) -> bool {' 'Write) -> bool ensures { result ≡ true } {'
+    edit $source 'Write) -> bol {' 'Write) -> bol ensures { result ≡ true } {'
     fails text 'claiming that a dyn writer succeeds' exclaim returns
 
-    edit $source 'Write) -> bool {' 'Write) -> bool requires { dyn-Write.failed out.old ≡ Some false } {'
+    edit $source 'Write) -> bol {' 'Write) -> bol requires { dyn-Write.failed out.old ≡ Some false } {'
     fails text "naming a dyn writer's members" dyn-Write
 
     edit $source '"né".trim()' 'unsafe { std::str::from_utf8_unchecked("né".as_bytes()) }'

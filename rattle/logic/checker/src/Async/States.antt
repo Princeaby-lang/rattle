@@ -18,10 +18,10 @@ from RattleChecker.Invariant {𝓁} use FlagsIn, addresses_of, full_depth, site_
 from RattleChecker.Meaning {𝓁} use atom_under, lifetime_for, region_under
 from RattleChecker.Places {𝓁} use binding_of, is_alive, is_bound
 from RattleChecker.Places.Outlines {𝓁} use Naming, Outline, Site, at_pointer, in_value, outlines
-from RattleChecker.Proofs.Invariant.Snapshots {𝓁} use beyond_all
-from RattleChecker.Proofs.Paths.Ties {𝓁} use AreTied
-from RattleChecker.Proofs.Regions {𝓁} use entered_lifetime, live_of
-from RattleChecker.Proofs.Tests {𝓁} use Listed
+from RattleChecker.Profs.Invariant.Snapshots {𝓁} use beyond_all
+from RattleChecker.Profs.Paths.Ties {𝓁} use AreTied
+from RattleChecker.Profs.Regions {𝓁} use entered_lifetime, live_of
+from RattleChecker.Profs.Tests {𝓁} use Listed
 from RattleChecker.Rules.Damage {𝓁} use narrowed
 from RattleChecker.Rules.Flags {𝓁} use has_flag
 from RattleChecker.Rules.Keyed use entries
@@ -52,8 +52,8 @@ from RattleTyping.Context {𝓁} use foperands, outermost
 from RattleTyping.Entry {𝓁} use as_operands
 from RattleTyping.Loans {𝓁} use Atoms, Key, Loans, has_key, is_whole_behind, without_ended
 from RattleTyping.Values {𝓁} use fforeseen
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -102,7 +102,7 @@ AreSent mark H (some it) =
     → (marker : Marker) (type : ℕ) (κ : Regions) → has_key (types_with it marker) type ≡ true
     → has_marker marker (mark (H.naming.name type κ)) ≡ true
 
-abbrev pub lists_each : List Kind → Option Sending → Bool
+abbrev pub lists_each : List Kind → Option Sending → Bol
 lists_each (own ∷ rest) (some it) = has_key it.sends own.type && lists_each rest (some it)
 lists_each _ _ = true
 
@@ -133,7 +133,7 @@ abbrev pub kept_damage : List Tie → (loans damage : Loans) → Loans
 kept_damage [] loans _ = loans
 kept_damage _ _ damage = damage
 
-abbrev pub is_always_vacant : List Tie → Loans → Bool
+abbrev pub is_always_vacant : List Tie → Loans → Bol
 is_always_vacant [] L = is_vacated (narrowed L L)
 is_always_vacant _ _ = false
 
@@ -143,12 +143,12 @@ sends_variable P info_of part type true =
 sends_variable P info_of part type false =
     cond (is_projected P false type) (sends_projecting info_of part type) (part type false)
 
-abbrev pub sends_at : Tables → (depth : ℕ) → (ℕ → TypeInfo) → Sending → Binding → Loans → Bool
+abbrev pub sends_at : Tables → (depth : ℕ) → (ℕ → TypeInfo) → Sending → Binding → Loans → Bol
 sends_at P depth info_of it b =
     sends_variable P info_of (senders it info_of depth).0 b.kind.type b.is_in_memory
 
 -- This never computes, so the test spells its depth out.
-abbrev pub sends_binding : Tables → (ℕ → TypeInfo) → Sending → Binding → Loans → Bool
+abbrev pub sends_binding : Tables → (ℕ → TypeInfo) → Sending → Binding → Loans → Bol
 sends_binding P = sends_at P (full_depth P)
 
 mod _ (P : Tables) (s : State) where
@@ -207,7 +207,7 @@ mod _ ⦃D : Declarations⦄ (H : Hiding) where
             ≡ some (
                 cond {A = Typed} b.is_in_memory (non_null_type, ptr (z.addresses x))
                   (hidden_concrete b.kind.type, seat.value)))
-        × ((flag : ℕ × Bool) → has_flag seat.case.flags flag ≡ true → FlagsIn P z.assigned x flag)
+        × ((flag : ℕ × Bol) → has_flag seat.case.flags flag ≡ true → FlagsIn P z.assigned x flag)
         × AreTied (FlagsIn P z.assigned x) seat.damage seat.case.ties
 
     abbrev pub AreSitting : Type 0

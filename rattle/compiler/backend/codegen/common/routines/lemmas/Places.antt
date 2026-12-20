@@ -18,23 +18,23 @@ from RattleFunction.Frames use frames_after
 from RattleFunction.Function use CallSite
 from RattleFunction.Operations use HasFaulted, IsLocal, perform_local, resumed, touched_after
 from RattleFunction.Processor use Cpu, Setting
-use RattleFunction.Proofs.Blocks
-from RattleFunction.Proofs.Blocks use
+use RattleFunction.Profs.Blocks
+from RattleFunction.Profs.Blocks use
     any_at, by_equality, by_test, load_is_possible, set_changes, store_is_possible, store_writes,
     unknown_block
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, change_grows, grows_reflexive, grows_transitive, own_view, stays_encoded, stays_public
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     has_reached_bytes, loaded_from, mapped_done, may_follow_shared, public_is_shared,
     store_keeps_bytes
 use RattleFunction.Simulation as Simulations
 from RattleFunction.Simulation use Reaches, State, assumes, by_memory, by_step, faults
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 from RattleLanguage.Bytes use Bytes, in_range, overwrite, range
 use RattleLanguage.MemoryOp as Mir
 from RattleLanguage.Options use any, only_if
 from RattleLanguage.Value use BlockId, Byte, Pointer, Provenance, byte, uninit
-from RattleLemmas.Proofs.Tests use or_of_right
+from RattleLemmas.Profs.Tests use or_of_right
 use RattleMachine.History
 from RattleMachine.Thread use Computation, at_node
 from RattleMachine.World use access_at, plain_access
@@ -42,18 +42,18 @@ from RattleMemory.Memory use Block, Memory, MemoryChoice, block_id, load_bytes, 
 from RattleMemory.Result use done, impossible
 use RattleRoutines.Tree as Routines
 from RattleRoutines.Tree use Place, agrees, extent, or_overflow, reading, writing
-from RattleTrees.Node use choose, fault, op, ω
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Node use chose, fault, op, ω
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
-from native.Bool use all_below, all_below_of_forall
+from native.Bol use all_below, all_below_of_forall
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev pub spans : (address : ℕ) → Place → Bool
+abbrev pub spans : (address : ℕ) → Place → Bol
 spans address it = in_range (range it.start.address (extent it)) address
 
 abbrev pub IsRead : List Place → (address : ℕ) → Type 0
@@ -72,13 +72,13 @@ HasWritten touched address =
     ≡ true
 
 abbrev pub AreMore : (old new : List History.Access) → Type 0
-AreMore old new = (test : History.Access → Bool) → any test old ≡ true → any test new ≡ true
+AreMore old new = (test : History.Access → Bol) → any test old ≡ true → any test new ≡ true
 
-pub either : {A : Type 0} (a b : Bool) → a || b ≡ true → (a ≡ true → A) → (b ≡ true → A) → A
+pub either : {A : Type 0} (a b : Bol) → a || b ≡ true → (a ≡ true → A) → (b ≡ true → A) → A
 either true _ _ first _ = first refl
 either false _ holds _ second = second holds
 
-pub each_holds : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub each_holds : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 each_holds true _ holds = (refl, holds)
 each_holds false _ never = absurd (cc only never)
 
@@ -88,8 +88,8 @@ one_more none _ _ holds = holds
 one_more (some it) touched test holds = or_of_right (test it) (any test touched) holds
 
 is_noted :
-    (p : Pointer) (size : ℕ) (writes : Bool) (id : BlockId) (touched : List History.Access)
-    (test : History.Access → Bool)
+    (p : Pointer) (size : ℕ) (writes : Bol) (id : BlockId) (touched : List History.Access)
+    (test : History.Access → Bol)
     → block_id p ≡ some id
     → test (record {
       location = record { block = id; addresses = range p.address size };
@@ -130,7 +130,7 @@ same_view : (setting : Setting) (block : Block) (contents : ℕ → Byte)
     → is_real block ≡ true
     → own_view setting (some (record block { contents = contents })) ≡ own_view setting (some block)
 same_view setting block contents real =
-    let seen = λ (other : Block) (b : Bool).
+    let seen = λ (other : Block) (b : Bol).
       only_if (block.live && is_own setting block)
         (cond b (record block { contents = λ _. uninit; exposed = false }) other) in
     ap (seen (record block { contents = contents })) real ∙ sym (ap (seen block) real)
@@ -296,13 +296,13 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
       (memory : Memory) (touched : List History.Access) → GoesOn (node fault) memory touched
   goes_wrong _ _ = record {
     reaches =
-        λ _ _ _. faults (subst⁻¹ (λ it. HasFaulted (at_node it site.callers)) (root-node fault) tt);
+        λ _ _ _. faults (subst⁻¹ (λ it. HasFaulted (at_node it site.callers)) (rot-node fault) tt);
   }
 
-  pub choosing : (next : ℕ → Computation) (n : ℕ) (memory : Memory) (touched : List History.Access)
+  pub chosing : (next : ℕ → Computation) (n : ℕ) (memory : Memory) (touched : List History.Access)
       → GoesOn (next n) memory touched
-      → GoesOn (node (choose ω next)) memory touched
-  choosing next n memory touched rest = record {
+      → GoesOn (node (chose ω next)) memory touched
+  chosing next n memory touched rest = record {
     reaches = λ steps instructions counts.
         subst⁻¹
           (λ it. Reaches (the_processor (runner_of host)) host.setting goal.Holds (
@@ -311,8 +311,8 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
                 thread = at_node it site.callers;
               })
               cpu.registers cpu.bytes steps instructions))
-          (root-node (choose ω next))
-          (by_step (chooses ω next site.callers n)
+          (rot-node (chose ω next))
+          (by_step (choses ω next site.callers n)
             (rest.reaches (suc steps) instructions (omega only counts)));
   }
 
@@ -339,7 +339,7 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
                 thread = at_node it site.callers;
               })
               steps)
-          (root-node (op (inl (on_memory o)) next))
+          (rot-node (op (inl (on_memory o)) next))
           (by_memory {o = o} {next = next} refl choice is_local is_possible
             λ skipped answer after gives.
               subst⁻¹
@@ -455,7 +455,7 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
       when_well_formed _ memory touched λ well_formed.
         let o = Mir.store it.start (extent it) 1 (Routines.bytes_from m it.start.address) in
         let later = writing m others next in
-        let Given = λ (b : Bool).
+        let Given = λ (b : Bol).
           GoesOn (cond b (node (op (inl (on_memory o)) λ _. later)) later) memory touched in
         let splits : (address : ℕ)
             → IsWritten (it ∷ others) address

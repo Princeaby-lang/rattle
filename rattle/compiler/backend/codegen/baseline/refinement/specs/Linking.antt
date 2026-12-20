@@ -23,10 +23,10 @@ from RattleLanguage.Types use Environment, instantiate
 from RattleLanguage.Value use Callee, Provenance, Value, to_c_function
 from RattleTables.Executable use Executable, code_for
 from RattleTables.Prepared use Describes
-from RattleTables.Proofs.Growing use still_describes
+from RattleTables.Profs.Growing use still_describes
 from RattleTables.Stored use Tables
 from RattleTables.View use Extends
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, []
 from std.Logic use ◌↔◌
 from std.Option use Option, none, some
@@ -38,7 +38,7 @@ pub record Growth : Type 1 where
   pub Update : (before after : Tables) → Type 0
   pub extends : (before after : Tables) → Update before after → Extends before.view after.view
   pub bytes : Tables → (address : ℕ) → ℕ
-  pub is_fixed : Tables → (address : ℕ) → Bool
+  pub is_fixed : Tables → (address : ℕ) → Bol
   pub stays_fixed : (before after : Tables) (address : ℕ)
       → Update before after
       → is_fixed before address ≡ true
@@ -50,7 +50,7 @@ pub record Linking : Type 1 where
   pub growth : Growth
   pub IsConstant : Provenance → Type 0  -- a C pointer, or a descriptor in the image
   pub system_call_id : (name : String) → ℕ
-  pub has_thunk : FunctionId → Bool  -- a function with none is only called directly
+  pub has_thunk : FunctionId → Bol  -- a function with none is only called directly
 
 abbrev pub signature_in : Linking → Setting → Routine → (arguments : List Value) → Signature
 signature_in linking setting = signature_of setting.program.declarations true linking.declared
@@ -69,19 +69,19 @@ cache_of linking = record {
 }
 
 -- A new thread comes a way that has no code if its descriptor is `uncallable`.
-abbrev pub way_symbol : (has_thunk : FunctionId → Bool) → Option FunctionId → Option Symbol
+abbrev pub way_symbol : (has_thunk : FunctionId → Bol) → Option FunctionId → Option Symbol
 way_symbol has_thunk (some id) = only_if (has_thunk id) (Symbol.Thunk id)
 way_symbol _ none = some (Symbol.Runtime Runtime.Overflow)
 
 abbrev pub ways_in :
-    (has_thunk : FunctionId → Bool) (runs : Callee → (choice : ℕ) → Option FunctionId)
+    (has_thunk : FunctionId → Bol) (runs : Callee → (choice : ℕ) → Option FunctionId)
     → Callee
     → (way : ℕ) → Option Symbol
 ways_in _ _ callee zero = some (Symbol.Function callee.id)
 ways_in has_thunk runs callee (suc choice) = way_symbol has_thunk (runs callee choice)
 
 abbrev pub symbol_for :
-    (system_call_id : String → ℕ) (has_thunk : FunctionId → Bool)
+    (system_call_id : String → ℕ) (has_thunk : FunctionId → Bol)
     (runs : Callee → (choice : ℕ) → Option FunctionId)
     → Routine
     → Option Symbol

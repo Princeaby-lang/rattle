@@ -20,12 +20,12 @@ from Rattle.o3_rules.specs.Lemmas.Values.Accesses use Aborts, FindsPlace
 from Rattle.o3_rules.specs.Lemmas.Values.Accessing use finds_past_pause
 from Rattle.o3_rules.specs.Lemmas.Values.Computing use constant_word, word_of_operand
 from Rattle.o3_rules.specs.Lemmas.Values.Evaluating use has_word
-from Rattle.o3_rules.specs.Lemmas.Values.Places use root_is_read
+from Rattle.o3_rules.specs.Lemmas.Values.Places use rot_is_read
 from Rattle.o3_tracking.specs.Activation use Public
 from Rattle.o3_tracking.specs.Admitting use is_closed, place_is_closed
 from Rattle.o3_tracking.specs.Known use IsSettled, Known, Run, Scope, Shows, this
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf
-from Rattle.o3_tracking.specs.Places use Found, IsAddressOf, IsWholeWord, Locates, root_pointer
+from Rattle.o3_tracking.specs.Places use Found, IsAddressOf, IsWholeWord, Locates, rot_pointer
 from Rattle.o3_tracking.specs.Statements use DoesStatement, ground_at
 from Rattle.o3_tracking.specs.Within use Taken
 from Rattle.to_mid.specs.Internal.Code use Instructions, Writes
@@ -38,17 +38,17 @@ from Rattle.to_mid.specs.Lemmas.Statements.Admitted use Admitted, has_register
 from Rattle.to_mid.types use
     builder-Builder as Builder, function-Lowering as Lowering, value-Piece as Piece
 from Rattle.wide_run.specs.Run use Bytes
-from Rattle.x64_refinement.specs.Lemmas.Places.Locating use root_ty
+from Rattle.x64_refinement.specs.Lemmas.Places.Locating use rot_ty
 from RattleDenotation.Expressions use read
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use modulo
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use concrete_type
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLemmas.Memory use Permission
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as prelude-Option, some, some as Some, some-injective
@@ -73,26 +73,26 @@ unless_no_word _ (ptr _) holds = holds refl
 unless_no_word _ (int _ _) holds = holds refl
 unless_no_word _ _ _ = tt
 
-root_type : (place : Mir.Place) (projections : List Projection)
-    → root_ty (project place projections) ≡ root_ty place
-root_type _ [] = refl
-root_type place (Projection.Unaligned ∷ rest) = root_type (Mir.unaligned place) rest
-root_type _ (_ ∷ rest) = root_type _ rest
+rot_type : (place : Mir.Place) (projections : List Projection)
+    → rot_ty (project place projections) ≡ rot_ty place
+rot_type _ [] = refl
+rot_type place (Projection.Unaligned ∷ rest) = rot_type (Mir.unaligned place) rest
+rot_type _ (_ ∷ rest) = rot_type _ rest
 
-root_is_closed : (is_open : ℕ → Bool) (place : Mir.Place)
+rot_is_closed : (is_open : ℕ → Bol) (place : Mir.Place)
     → place_is_closed is_open place ≡ true
-    → is_closed is_open (root_pointer place) ≡ true
-root_is_closed _ (Mir.deref _ _) closed = closed
-root_is_closed is_open (Mir.field_of place _ _) closed = root_is_closed is_open place closed
-root_is_closed is_open (Mir.element_of place _) closed =
-    root_is_closed is_open place (grind_qf only closed)
-root_is_closed is_open (Mir.further place _) closed =
-    root_is_closed is_open place (grind_qf only closed)
-root_is_closed is_open (Mir.unaligned place) closed = root_is_closed is_open place closed
+    → is_closed is_open (rot_pointer place) ≡ true
+rot_is_closed _ (Mir.deref _ _) closed = closed
+rot_is_closed is_open (Mir.field_of place _ _) closed = rot_is_closed is_open place closed
+rot_is_closed is_open (Mir.element_of place _) closed =
+    rot_is_closed is_open place (grind_qf only closed)
+rot_is_closed is_open (Mir.further place _) closed =
+    rot_is_closed is_open place (grind_qf only closed)
+rot_is_closed is_open (Mir.unaligned place) closed = rot_is_closed is_open place closed
 
 -- MIR's leave to access these bytes is Mid's.
 pub allowed_at :
-    (can : Permission → Bool) (graph : Graph) (it : Run) (now : MirState) (pieces : List Piece)
+    (can : Permission → Bol) (graph : Graph) (it : Run) (now : MirState) (pieces : List Piece)
     (bytes : Bytes) (start address size : ℕ)
     → Memory.Allows can (ground_at it now) start size
     → address ≡ start % 2 ^ 64
@@ -114,16 +114,16 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
   trusts = (is_for_x86 it, fits.is_sound)
 
   -- A type with a shape has a layout.
-  pub never_aborts : (scope : Scope) (from : Code) (place : Place) (root : ShapeId)
-      → (answers_of pass.layouts.now).shape place.ty ≡ Some root
+  pub never_aborts : (scope : Scope) (from : Code) (place : Place) (rot : ShapeId)
+      → (answers_of pass.layouts.now).shape place.ty ≡ Some rot
       → Aborts it scope from (place_of place)
-  never_aborts _ _ place root has_root _ _ _ _ _ lacks _ =
-      let (own, is_own, stands) = fits.is_sound.shape place.ty root has_root in
-      let (_, has_layout, _) = fits.is_sound.layout root own stands in
+  never_aborts _ _ place rot has_rot _ _ _ _ _ lacks _ =
+      let (own, is_own, stands) = fits.is_sound.shape place.ty rot has_rot in
+      let (_, has_layout, _) = fits.is_sound.layout rot own stands in
       let is_concrete =
         ap (λ target. concrete_type target it.context.environment (ty_of place.ty))
           (sym (is_for_x86 it))
-        ∙ (rw (root_type _ place.projections) at lacks.is_concrete) in
+        ∙ (rw (rot_type _ place.projections) at lacks.is_concrete) in
       let same = some-injective own lacks.own (sym is_own ∙ is_concrete) in
       absurd (cc only (has_layout, lacks.has_none, same))
 
@@ -151,10 +151,10 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
         → Shows it known later regs bytes
         → Public (this it) later found.0.provenance
     place_is_public place found later regs bytes closed locates shows =
-        let (root, is_read, same) = root_is_read it.context known.locals place found locates in
+        let (rot, is_read, same) = rot_is_read it.context known.locals place found locates in
         subst⁻¹ (Public (this it) later) same (
-          is_public (root_pointer place) root later regs bytes
-            (root_is_closed it.plan.is_open place closed) is_read shows)
+          is_public (rot_pointer place) rot later regs bytes
+            (rot_is_closed it.plan.is_open place closed) is_read shows)
 
     mod _ {regs : Regs} {bytes : Bytes} (shows : Shows it known now regs bytes) where
       has_word_for : (source : Mir.Operand)
@@ -198,26 +198,26 @@ mod _ {pass : Lowering} {it : Run} {graph : Graph} (fits : Fits it graph pass) w
 abbrev pub Pauses : (from to : Code) → Type 0
 Pauses from to = (from ≡ to) ⊎ (from ≡ (plain Inst.Nop ∷ to.0, to.1))
 
-pub pauses : (is_needed : Bool) (graph : Graph) (from to : Code)
+pub pauses : (is_needed : Bol) (graph : Graph) (from to : Code)
     → Instructions (pausing is_needed) graph from to
     → Pauses from to
 pauses true _ _ _ same = inr same
 pauses false _ _ _ same = inl same
 
 -- The code that finds the address makes no call, so MIR can go first.
-pub finds_root :
+pub finds_rot :
     {pass : Lowering} {it : Run} {graph : Graph} (scope : Scope) (taken : Taken) {from to : Code}
     (place : Mir.Place) (Needs : Found → Type 0)
     → Fits it graph pass
     → place_is_closed it.plan.is_open place ≡ true
     → Pauses from to
     → FindsPlace it scope from place taken to Needs λ _ _ _ _ _. Unit
-finds_root _ _ place _ fits closed paused _ _ _ found settled locates _ =
+finds_rot _ _ place _ fits closed paused _ _ _ found settled locates _ =
     finds_past_pause _ paused λ later regs bytes shows.
       (place_is_public fits settled place found later regs bytes closed locates shows, tt)
 
 pub after_pause :
-    (old new : Lowering) (paused : Builder) (is_needed : Bool) (statement : Mir.Statement)
+    (old new : Lowering) (paused : Builder) (is_needed : Bol) (statement : Mir.Statement)
     → IsReady old
     → Writes old.out paused (Instructions (pausing is_needed))
     → let start = record old { out = paused } in

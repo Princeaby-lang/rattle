@@ -16,16 +16,16 @@ from Rattle.wide_low.specs.Tags.Loc use the_type
 from Rattle.wide_low.specs.Tags.Term use the_type as term_type
 from Rattle.wide_low.types use Inst, Loc, Term
 from Rattle.wide_x64_low.specs.Low use Func, LowInst, LowTerm
-from Rattle.x64_layout.specs.Fits use InstOk, MoveOk, NotRsp, Rooms, is_register, is_vector
+from Rattle.x64_layout.specs.Fits use InstOk, MoveOk, NotRsp, Roms, is_register, is_vector
 from Rattle.x64_layout.specs.View use EndFits
 from Rattle.x64_layout_theory.specs.Laid use Each
 from Rattle.x64_layout_theory.specs.Lemmas.Building use Each-next, get_or_of
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, le_of_Passes-not-ltb, lt_of_Passes-ltb, not_listed
 from RattleLemmas.Tests use OneOf, Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length, take
-from std.Bool use Bool, beq, false, not, true
+from std.Bol use Bol, beq, false, not, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ⊎_elim, ◌⊎◌
 from std.Path use Path, ap, refl, subst, sym, ◌≡◌
@@ -34,7 +34,7 @@ from std.Path use Path, ap, refl, subst, sym, ◌≡◌
 pub ne_of : (a b : ℕ) → not (eqb a b) ≡ true → ¬ (a ≡ b)
 ne_of a b t e = by (eqb a b) refl t
   where
-    by : (v : Bool) → eqb a b ≡ v → not v ≡ true → ⊥
+    by : (v : Bol) → eqb a b ≡ v → not v ≡ true → ⊥
     by true r u = subst Passes (sym u) tt
     by false r u = subst Passes r (rw e (Passes-eqb_self b))
 
@@ -53,8 +53,8 @@ pub run_step : (P : At → Type 0) (ats : List At) (r : Run) (k : ℕ)
     → Each P (take k (rows ats r))
     → P (get_or ats (r.first + k) (At.Gpr 0))
     → Each P (take (k + 1) (rows ats r))
-run_step P ats r k room small h p =
-    rw (next_row ats r room k (At.Gpr 0) small)
+run_step P ats r k rom small h p =
+    rw (next_row ats r rom k (At.Gpr 0) small)
       (Each-snoc P (take k (rows ats r)) (get_or ats (r.first + k) (At.Gpr 0)) h p)
 
 -- one more element of a table that is read in order
@@ -86,7 +86,7 @@ not_register (Loc.Out k) h = refl
 not_register (Loc.Gpr r) h = absurd (⊎_elim (λ e. omega) (λ e. omega) h)
 not_register (Loc.Xmm y) h = absurd (⊎_elim (λ e. omega) (λ e. omega) h)
 
-pub beq_same : (a b : Bool) → beq a b ≡ true → a ≡ b
+pub beq_same : (a b : Bol) → beq a b ≡ true → a ≡ b
 beq_same true true e = refl
 beq_same true false e = absurd (subst Passes (sym e) tt)
 beq_same false true e = absurd (subst Passes (sym e) tt)
@@ -106,7 +106,7 @@ call_none s (Inst.Call g) h = absurd (not_listed [ 0, 1, 2, 4, 5 ] 3 tt h)
 -- an instruction that is no call, from what the checks of its locations found
 pub Inst-ok {𝓁 ≥ 1} : (f : Func) (s : Signatures) (n : ℕ) (x : LowInst)
     → NotCall {𝓁} x
-    → Rooms f s n x
+    → Roms f s n x
     → ((d a : Loc) → x ≡ Inst.Move d a → Passes (self_move d a) ⊎ MoveOk d a)
     → InstOk f s n x
 Inst-ok f s n Inst.Nop h r m = r
@@ -162,6 +162,6 @@ no_table t h e = not_listed [ 0, 1, 2, 4, 5 ] 3 tt (rw e at h)
 pub rows_step : (P : ℕ → Type 0) (i : ℕ) → ((k : ℕ) → k < i → P k) → P i → (k : ℕ) → k < i + 1 → P k
 rows_step P i old p k h = by (ltb k i) refl
   where
-    by : (v : Bool) → ltb k i ≡ v → P k
+    by : (v : Bol) → ltb k i ≡ v → P k
     by true e = old k (lt_of_Passes-ltb k i (rw e tt))
     by false e = let same : k ≡ i = omega (le_of_Passes-not-ltb k i (rw e tt)) in rw same p

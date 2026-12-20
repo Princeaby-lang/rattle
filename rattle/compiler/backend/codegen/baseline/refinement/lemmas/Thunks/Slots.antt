@@ -20,9 +20,9 @@ from RattleLanguage.Syntax use Ty, u128
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
 from RattleLists.Cases use of_cond
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -30,15 +30,15 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 pub words_taken_is : (count : ℕ)
     → ((words_taken count).words ≡ min count 6) × ((words_taken count).stack ≡ count - 6)
 words_taken_is zero = (refl, refl)
-words_taken_is (suc count) = by_room (words_taken count) (words_taken_is count) _ refl
+words_taken_is (suc count) = by_rom (words_taken count) (words_taken_is count) _ refl
   where
-    by_room : (taken : Taken)
+    by_rom : (taken : Taken)
         → (taken.words ≡ min count 6) × (taken.stack ≡ count - 6)
-        → (b : Bool) → ltb taken.words 6 ≡ b
+        → (b : Bol) → ltb taken.words 6 ≡ b
         → let after = take_slot (cond b (word_slot taken.words) (stack_slot taken.stack)) taken in
           (after.words ≡ min (suc count) 6) × (after.stack ≡ suc count - 6)
-    by_room taken before true holds = grind_qf only (before, holds)
-    by_room taken before false holds = grind_qf only (before, holds)
+    by_rom taken before true holds = grind_qf only (before, holds)
+    by_rom taken before false holds = grind_qf only (before, holds)
 
 abbrev pub IsTaken : Taken → Slot → Type 0
 IsTaken taken (word_slot index) = index < taken.words × index < 6
@@ -182,7 +182,7 @@ pub word_registers_differ : (a b x y : ℕ)
 word_registers_differ a b x y order =
     let back : ℕ → ℕ = λ n. native.List.get_or [ 0, 3, 2, 0, 0, 0, 1, 0, 4, 5 ] n 0 in
     let inverts =
-      native.Bool.eq_of_all_below 6 (λ i. back (register_number (word_register i))) (λ i. i) refl in
+      native.Bol.eq_of_all_below 6 (λ i. back (register_number (word_register i))) (λ i. i) refl in
     are_apart back _ _ a b x y (inverts a (omega only order)) (inverts b order.1) order.0
 
 pub float_registers_differ : (a b x y : ℕ)
@@ -190,5 +190,5 @@ pub float_registers_differ : (a b x y : ℕ)
     → cond (eqb (xmm_number (float_register a)) (xmm_number (float_register b))) x y ≡ y
 float_registers_differ a b x y order =
     let inverts =
-      native.Bool.eq_of_all_below 8 (λ i. xmm_number (float_register i)) (λ i. i) refl in
+      native.Bol.eq_of_all_below 8 (λ i. xmm_number (float_register i)) (λ i. i) refl in
     are_apart (λ n. n) _ _ a b x y (inverts a (omega only order)) (inverts b order.1) order.0

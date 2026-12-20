@@ -13,7 +13,7 @@ from RattleContracts.Weakening {𝓁} use weakened
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use
     Callable, Regions, Stated, clauses_at, first_regions, meet_all
-from RattleDescriptions.Calls use Calling, Floor
+from RattleDescriptions.Calls use Calling, Flor
 from RattleDescriptions.Function {𝓁} use
     Constraint, for_lifetimes, lasts_the_call, relaxed, while_alive
 from RattleDescriptions.Generics.ByLifetimes {𝓁} use in_order
@@ -23,7 +23,7 @@ from RattleDescriptions.Mode {𝓁} use IsBelow, at_any_time, first_order, relax
 from RattleDescriptions.Use {𝓁} use Basics
 from RattleLanguage.Value use Callee
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Declared
@@ -31,15 +31,15 @@ from RattleOwnership.Values use or_else
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
 from RattleSpecs.Weakening {𝓁} use MayWeaken
 from RattleStatements.Goal {𝓁} use AreMet, IsMet
-from RattleStatements.Proofs.Calls {𝓁} use met_for_all, met_for_one
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, finds_method
+from RattleStatements.Profs.Calls {𝓁} use met_for_all, met_for_one
+from RattleStatements.Profs.Refinement {𝓁} use Finds, finds_method
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet, ⊑_refl
 from RattleTypes.Name {𝓁} use sub_refl
-from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, floor_at
+from RattleTyping.Givens {𝓁} use Givens, Shown, Uses, by_use, flor_at
 from RattleTyping.Relaxed {𝓁} use
-    all_met_inside, floor_in, from_unrelaxed, met_inside, relaxed_as, unrelaxed
+    all_met_inside, flor_in, from_unrelaxed, met_inside, relaxed_as, unrelaxed
 from native.List use take
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none
@@ -92,11 +92,11 @@ pub ends_with_span :
     {κ : Lifetime} (picked span : Lifetime) → span ⊑ κ → cut_short_by picked span ⊑ κ
 ends_with_span picked span = ⊑_trans (meet_right picked span)
 
-floor_while : (all : List Lifetime) (c : Constraint) (floor : Floor)
-    → floor_in (relaxed_while all c) (while_alive all floor) ≡ while_alive all (floor_in c floor)
-floor_while all (relaxed at_any_time c) floor = floor_while all c (relax at_any_time floor)
-floor_while all (relaxed (throughout κ) c) floor = floor_while all c (relax (throughout κ) floor)
-floor_while _ _ _ = refl
+flor_while : (all : List Lifetime) (c : Constraint) (flor : Flor)
+    → flor_in (relaxed_while all c) (while_alive all flor) ≡ while_alive all (flor_in c flor)
+flor_while all (relaxed at_any_time c) flor = flor_while all c (relax at_any_time flor)
+flor_while all (relaxed (throughout κ) c) flor = flor_while all c (relax (throughout κ) flor)
+flor_while _ _ _ = refl
 
 -- The same signature in MIR, with these clauses.
 abbrev pub stated_as : Callable → {Ghost : Type 𝓁} → (Ghost → Stated) → Callable
@@ -143,7 +143,7 @@ mod _ {Ghost : Type 𝓁} (own : ℕ) where
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- A callable's list of lifetimes says only which of them have to be alive.
   pub finds_relisted :
-      {lookup : Option Callee} {Index : Type 0} {Ghost : Type 𝓁} (it : Calling) (d : Callable)
+      {lokup : Option Callee} {Index : Type 0} {Ghost : Type 𝓁} (it : Calling) (d : Callable)
       (strong : Index → Ghost → Stated) (more : Index → List Lifetime) (any : Index)
       (which : d.Ghost → Index) (pick : d.Ghost → Ghost)
       → MayWeaken consequence
@@ -152,16 +152,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       })
         ≡ d
       → ((g : d.Ghost) (β : Lifetime)
-          → β ⊑ it.floor.during
+          → β ⊑ it.flor.during
           → meet_all (d.stated g).lifetimes β
             ⊑ meet_all (strong (which g) (pick g)).lifetimes (meet_all (more (which g)) β))
       → ((n : Index)
-          → Finds lookup
-              (record it { floor = while_alive (more n) it.floor })
+          → Finds lokup
+              (record it { flor = while_alive (more n) it.flor })
               (stated_as d (strong n)))
-      → Finds lookup it d
-  finds_relisted {lookup} {Index} {Ghost} it d strong more any which pick may is_like lasts each =
-      subst (Finds lookup it) is_like (record {
+      → Finds lokup it d
+  finds_relisted {lokup} {Index} {Ghost} it d strong more any which pick may is_like lasts each =
+      subst (Finds lokup it) is_like (record {
         rows = λ i.
             let own = λ (n : Index). while_alive (more n) i.1 in
             let clauses = λ (n : Index) (g : Ghost). clauses_at (strong n g) i.0 (own n) in
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               follows = λ _ _ _ h. (h, λ _ ensured. ensured);
             } in
             let above : (n : Index)
-                → IsBelow (while_alive (more n) (first_order it.floor)) (own n) =
+                → IsBelow (while_alive (more n) (first_order it.flor)) (own n) =
               λ n. record {
                 measure = i.2.measure;
                 generic = i.2.generic;
@@ -208,26 +208,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             };
       })
 
-  all_last : (basics : Basics) (is_total : Bool) (floor : Floor) (β : Lifetime)
-      → β ⊑ floor.during
-      → (all : List Lifetime) → AreMet basics is_total floor (map lasts_the_call all)
+  all_last : (basics : Basics) (is_total : Bol) (flor : Flor) (β : Lifetime)
+      → β ⊑ flor.during
+      → (all : List Lifetime) → AreMet basics is_total flor (map lasts_the_call all)
       → β ⊑ meet_all all β
   all_last _ _ _ _ _ [] _ = ⊑_refl
-  all_last basics is_total floor β h (_ ∷ rest) met =
-      ⊑_meet (⊑_trans h met.0.satisfied.fact.lower) (all_last basics is_total floor β h rest met.1)
+  all_last basics is_total flor β h (_ ∷ rest) met =
+      ⊑_meet (⊑_trans h met.0.satisfied.fact.lower) (all_last basics is_total flor β h rest met.1)
 
-  abbrev pub FindsAt : (is_total : Bool) → Floor → Constraint → Type (𝓁 + 1)
-  FindsAt is_total floor c =
+  abbrev pub FindsAt : (is_total : Bol) → Flor → Constraint → Type (𝓁 + 1)
+  FindsAt is_total flor c =
       Finds (method_of S.declarations (method_in c).0 (method_in c).1 (method_in c).2 [])
-        (record { is_total = is_total; floor = floor_in c floor }) (method_in c).3
+        (record { is_total = is_total; flor = flor_in c flor }) (method_in c).3
 
-  pub met_if_found : (basics : Basics) (is_total : Bool) (floor : Floor) (c : Constraint)
+  pub met_if_found : (basics : Basics) (is_total : Bol) (flor : Flor) (c : Constraint)
       → IsAMethod c
-      → FindsAt is_total floor c
-      → IsMet basics is_total floor c
-  met_if_found basics is_total floor c is_method finds =
-      let inner = floor_in c floor in
-      from_unrelaxed basics is_total c floor (
+      → FindsAt is_total flor c
+      → IsMet basics is_total flor c
+  met_if_found basics is_total flor c is_method finds =
+      let inner = flor_in c flor in
+      from_unrelaxed basics is_total c flor (
         subst (IsMet basics is_total inner) (is_its_method c is_method)
           (as_method is_total inner finds))
 
@@ -246,17 +246,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (stated_as weak strong.stated, weak, λ g. (strong.stated (pick g)).lifetimes))
         (shown : Shown G α
           (map (relaxed_as c) (with_callable c strong ∷ map lasts_the_call all))) where
-      pub met_at_fixed : IsMet G.basics G.budget.wanted.is_total (floor_at G α shown.height) c
+      pub met_at_fixed : IsMet G.basics G.budget.wanted.is_total (flor_at G α shown.height) c
       met_at_fixed =
           let is_total = G.budget.wanted.is_total in
           let weak = (method_in c).3 in
-          let floor = floor_at G α shown.height in
-          let inner = floor_in c floor in
+          let flor = flor_at G α shown.height in
+          let inner = flor_in c flor in
           let met =
             all_met_inside G.basics is_total c (with_callable c strong ∷ map lasts_the_call all)
-              floor shown.met in
-          met_if_found G.basics is_total floor c is_method (
-            finds_relisted (record { is_total = is_total; floor = inner }) weak
+              flor shown.met in
+          met_if_found G.basics is_total flor c is_method (
+            finds_relisted (record { is_total = is_total; flor = inner }) weak
               (λ (_ : Unit {0}). strong.stated) (λ _. []) tt (λ _. tt) pick
               (by_use G has_consequence weakens) (λ i. (is_like i).1)
               (λ g β h.
@@ -283,21 +283,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (relaxed_while (first_regions count more) c)
                 (constraint_for (unrelaxed c) more) ]) where
       pub met_relaxed_for_all :
-          IsMet G.basics G.budget.wanted.is_total (floor_at G α shown.height) c
+          IsMet G.basics G.budget.wanted.is_total (flor_at G α shown.height) c
       met_relaxed_for_all =
           let is_total = G.budget.wanted.is_total in
-          let floor = floor_at G α shown.height in
+          let flor = flor_at G α shown.height in
           let one = constraint_for (unrelaxed c) in
           let each = λ (more : Regions).
             relaxed_as (relaxed_while (first_regions count more) c) (one more) in
-          from_unrelaxed G.basics is_total c floor (
-            subst (IsMet G.basics is_total (floor_in c floor)) is_for_all (
-              met_for_all G.basics is_total (floor_in c floor) count one λ more.
+          from_unrelaxed G.basics is_total c flor (
+            subst (IsMet G.basics is_total (flor_in c flor)) is_for_all (
+              met_for_all G.basics is_total (flor_in c flor) count one λ more.
                 let all = first_regions count more in
-                subst (λ inner. IsMet G.basics is_total inner (one more)) (floor_while all c floor)
+                subst (λ inner. IsMet G.basics is_total inner (one more)) (flor_while all c flor)
                   (met_inside G.basics is_total (relaxed_while all c) (one more)
-                    (while_alive all floor)
-                    (met_for_one G.basics is_total floor count each shown.met.0 more))))
+                    (while_alive all flor)
+                    (met_for_one G.basics is_total flor count each shown.met.0 more))))
 
       abbrev pub relaxed_for_all : Shown G α [ c ]
       relaxed_for_all = record { height = shown.height; met = (met_relaxed_for_all, tt) }
@@ -318,17 +318,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               relaxed_as
                 (relaxed_while (first_regions count more) c)
                 (with_callable c (with_fewer_lifetimes (method_in c).3 own (fix more))) ]) where
-      pub met_for_each_call : IsMet G.basics G.budget.wanted.is_total (floor_at G α shown.height) c
+      pub met_for_each_call : IsMet G.basics G.budget.wanted.is_total (flor_at G α shown.height) c
       met_for_each_call =
           let is_total = G.budget.wanted.is_total in
           let weak = (method_in c).3 in
-          let floor = floor_at G α shown.height in
+          let flor = flor_at G α shown.height in
           let strong = λ (more : Regions). with_fewer_lifetimes weak own (fix more) in
           let each = λ (more : Regions).
             relaxed_as (relaxed_while (first_regions count more) c)
               (with_callable c (strong more)) in
-          met_if_found G.basics is_total floor c is_method (
-            finds_relisted (record { is_total = is_total; floor = floor_in c floor }) weak
+          met_if_found G.basics is_total flor c is_method (
+            finds_relisted (record { is_total = is_total; flor = flor_in c flor }) weak
               (λ (more : Regions). (strong more).stated) (first_regions count) (λ _. []) which
               (λ g. g) (by_use G has_consequence weakens) (λ i. (is_like i).0)
               (λ g β _.
@@ -341,9 +341,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 let all = first_regions count more in
                 let one = with_callable c (strong more) in
                 finds_method (
-                  subst (λ inner. IsMet G.basics is_total inner one) (floor_while all c floor)
-                    (met_inside G.basics is_total (relaxed_while all c) one (while_alive all floor)
-                      (met_for_one G.basics is_total floor count each shown.met.0 more))))
+                  subst (λ inner. IsMet G.basics is_total inner one) (flor_while all c flor)
+                    (met_inside G.basics is_total (relaxed_while all c) one (while_alive all flor)
+                      (met_for_one G.basics is_total flor count each shown.met.0 more))))
 
       abbrev pub picked_by_each_call : Shown G α [ c ]
       picked_by_each_call = record { height = shown.height; met = (met_for_each_call, tt) }

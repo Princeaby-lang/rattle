@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What `antt check FILE` prints for a file with many holes stays readable: a file of erased proofs has a
+//! What `antt check FILE` prints for a file with many holes stays readable: a file of erased profs has a
 //! hundred declarations that stand as `name = ?`, and the one being worked on is seldom among them.
 
 mod common;
@@ -255,14 +255,14 @@ fn partly(said: &str) {
 
 /// A hole is met, and then the check of a later argument meets the step limit. The goal is printed beside the refusal. antt still
 /// says that it could not tell, with the flag and without it: the goal does not make the limit the user's fault. Without the flag no run accepts a text with a hole, however
-/// much room it has, and the closing line says so.
+/// much rom it has, and the closing line says so.
 #[test]
 fn a_goal_beside_a_refusal_at_a_limit_leaves_the_exit_status_at_3() {
-    let text = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bool : Type 0 where\n  false true : Bool\n\n\
+    let text = "data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\ndata Bol : Type 0 where\n  false true : Bol\n\n\
                 data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\n\
-                abbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bool\neven zero = true\n\
+                abbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev even : ℕ → Bol\neven zero = true\n\
                 even (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev big : ℕ\nbig = mul 200 200\n\n\
-                after : Bool → Id Bool (even big) true → Bool\nafter b p = b\n\nt : Bool\nt = after ?here refl\n";
+                after : Bol → Id Bol (even big) true → Bol\nafter b p = b\n\nt : Bol\nt = after ?here refl\n";
     for flags in [&["--allow-holes"][..], &[]] {
         let mut args = vec!["check", "--no-cache", "--step-limit", "10000"];
         args.extend(flags);
@@ -292,17 +292,17 @@ fn a_goal_beside_a_refusal_at_a_limit_leaves_the_exit_status_at_3() {
 /// sentence stands in the line of the module that has the hole, and nowhere else.
 #[test]
 fn the_closing_line_speaks_of_a_hole_of_the_file_itself() {
-    let pre = "pub data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\npub data Bool : Type 0 where\n  false true : Bool\n\n\
+    let pre = "pub data Id (A : Type 0) (a : A) : A → Type 0 where\n  refl : Id A a a\n\npub data Bol : Type 0 where\n  false true : Bol\n\n\
                pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev pub add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\n\
-               abbrev pub mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev pub even : ℕ → Bool\neven zero = true\n\
+               abbrev pub mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\nabbrev pub even : ℕ → Bol\neven zero = true\n\
                even (suc zero) = false\neven (suc (suc n)) = even n\n\nabbrev pub big : ℕ\nbig = mul 200 200\n\n\
-               abbrev pub after : Bool → Id Bool (even big) true → Bool\nafter b p = b\n\n";
+               abbrev pub after : Bol → Id Bol (even big) true → Bol\nafter b p = b\n\n";
     let theirs = (
-        format!("{pre}pub t : Bool\nt = after ?here refl\n"),
-        "from package.t.M use t, Bool\n\nu : Bool\nu = t\n",
+        format!("{pre}pub t : Bol\nt = after ?here refl\n"),
+        "from package.t.M use t, Bol\n\nu : Bol\nu = t\n",
     );
     let its_own = (
-        format!("{pre}pub slow : ℕ\nslow = let p : Id Bool (even big) true = refl in zero\n"),
+        format!("{pre}pub slow : ℕ\nslow = let p : Id Bol (even big) true = refl in zero\n"),
         "from t.M use slow, ℕ, add\n\nb : ℕ\nb = add ?h slow\n",
     );
     for (tag, (imported, file), barred) in [("theirs", theirs, false), ("own", its_own, true)] {

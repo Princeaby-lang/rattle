@@ -12,35 +12,35 @@ pub enum Refusal {
     IllTyped,
     /// The caller didn't list the signature of a generic function that is called.
     MissingSignature,
-    /// Only proved code is wanted, and the proof doesn't cover this part of MIR yet.
+    /// Only proved code is wanted, and the prof doesn't cover this part of MIR yet.
     Unproved,
     /// The backend has no code for this part of MIR yet.
     Unsupported,
     /// Over `MAX_OFFSET`.
     LargeFrame,
-    /// A type is too large, or nests too deeply.
+    /// A type is to large, or nests to deeply.
     LargeType,
     /// Over `MAX_OFFSET`.
     LargeCode,
     /// Over `MAX_IMAGE_BYTES`.
     LargeStatic,
-    /// There are too many terms, generic arguments or methods.
+    /// There are to many terms, generic arguments or methods.
     LargeTable,
     /// A type's `repr` has a tag, a range, an order or discriminants that no layout follows.
     BadRepr,
     /// A count or position in its recipe is over `MAX_RECIPE_UNIT`.
     LargeRecipe,
     /// A type has more than `MAX_VARIANTS` variants, or `MAX_FIELDS` fields.
-    TooManyMembers,
+    ToManyMembers,
 }
 
 impl From<recipes::Error> for Refusal {
     #[total]
     fn from(error: recipes::Error) -> Refusal {
         match error {
-            recipes::Error::TooManyTerms | recipes::Error::TooManySites => Refusal::LargeTable,
-            recipes::Error::TooLarge => Refusal::LargeRecipe,
-            recipes::Error::TooManyMembers => Refusal::TooManyMembers,
+            recipes::Error::ToManyTerms | recipes::Error::ToManySites => Refusal::LargeTable,
+            recipes::Error::ToLarge => Refusal::LargeRecipe,
+            recipes::Error::ToManyMembers => Refusal::ToManyMembers,
             recipes::Error::NoLayout => Refusal::LargeType,
             recipes::Error::TermOutOfScope | recipes::Error::Inconsistent => Refusal::IllTyped,
             recipes::Error::TableArgument => Refusal::Unsupported,
@@ -52,7 +52,7 @@ impl From<recipes::Error> for Refusal {
     }
 }
 
-/// The tags start at 2, so that a `bool` doesn't read as a refusal.
+/// The tags start at 2, so that a `bol` doesn't read as a refusal.
 impl Encode for Refusal {
     ghost format = { format_of_Refusal };
 
@@ -69,7 +69,7 @@ impl Encode for Refusal {
             Refusal::LargeStatic => 9u8.encode(out),
             Refusal::LargeRecipe => 10u8.encode(out),
             Refusal::LargeTable => 11u8.encode(out),
-            Refusal::TooManyMembers => 12u8.encode(out),
+            Refusal::ToManyMembers => 12u8.encode(out),
             Refusal::BadRepr => 13u8.encode(out),
         }
     }
@@ -87,7 +87,7 @@ impl Encode for Refusal {
             9 => Ok(Refusal::LargeStatic),
             10 => Ok(Refusal::LargeRecipe),
             11 => Ok(Refusal::LargeTable),
-            12 => Ok(Refusal::TooManyMembers),
+            12 => Ok(Refusal::ToManyMembers),
             13 => Ok(Refusal::BadRepr),
             _ => Err(input.error(DecodeErrorKind::InvalidValue)),
         }

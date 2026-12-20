@@ -5,14 +5,14 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Data use
-    AddsRoom, AddsVariables, Extends, IsPartOf, IsRoom, IsVariable, kept_as, made_of, variable_of
+    AddsRom, AddsVariables, Extends, IsPartOf, IsRom, IsVariable, kept_as, made_of, variable_of
 from Rattle.flat.specs.Internal.Fine use AreFine
-from Rattle.flat.specs.Internal.Housing use AreDeclared, room_in
+from Rattle.flat.specs.Internal.Housing use AreDeclared, rom_in
 from Rattle.flat.specs.Internal.Operating.Vectors use vector_home
 from Rattle.flat.specs.Internal.Types use IsType
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use only_memory
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use still_room, still_variable
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use room_has, room_lasts, room_object
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use still_rom, still_variable
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use rom_has, rom_lasts, rom_object
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use has_op
 from Rattle.flat.specs.Open use Follows, IsEnd, count
 from Rattle.flat.specs.View use program_of
@@ -23,20 +23,20 @@ from Rattle.flat_ir.specs.Program use Program, lasting, outermost
 use Rattle.flat_rules.specs.Reading.Data as Kept
 from Rattle.flat_rules.specs.Reading.Data use memory, vector, words
 from Rattle.flat_rules.specs.Reading.Known use
-    Home, IsPlaced, Run, result_room, size_of, start_of, stored, this, uses
+    Home, IsPlaced, Run, result_rom, size_of, start_of, stored, this, uses
 from Rattle.flat_rules.specs.Reading.Moving use IsWithin
 from Rattle.o3_tracking.specs.Activation use setting, the_start
 from Rattle.o3_tracking.specs.Known use Scope
 from Rattle.x64_refinement.specs.Convention use by_address, padded
 from RattleLanguage.Bytes use end_of, range
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local
 from RattleLists.Cases use by_test, same_some
 from RattleLists.Elements use front_or_end, is_below
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -51,20 +51,20 @@ declared_none _ = record {
   in_order = λ _ _ _ _ _ never. absurd (cc only never);
 }
 
-pub names_room : {b : Builder} {object : ℕ} (it : Datum)
-    → IsRoom b it.at object it.ty.size
-    → room_in (program_of b) it ≡ object
-names_room {b} it room = rw (op_found (program_of b) it.at _ room.op)
+pub names_rom : {b : Builder} {object : ℕ} (it : Datum)
+    → IsRom b it.at object it.ty.size
+    → rom_in (program_of b) it ≡ object
+names_rom {b} it rom = rw (op_found (program_of b) it.at _ rom.op)
 
 mod _ {old new : Lowerer} (extends : Extends old new) (fine : AreFine old.b)
     (follows : Follows old.b new.b) where
-  pub same_room : (it : Datum)
+  pub same_rom : (it : Datum)
       → IsVariable old it
       → it.ty.form ≡ Form.Memory
-      → room_in (program_of new.b) it ≡ room_in (program_of old.b) it
-  same_room it made form =
-      let (_, room) = made.room form in
-      names_room it (still_room extends fine follows room) ∙ sym (names_room it room)
+      → rom_in (program_of new.b) it ≡ rom_in (program_of old.b) it
+  same_rom it made form =
+      let (_, rom) = made.rom form in
+      names_rom it (still_rom extends fine follows rom) ∙ sym (names_rom it rom)
 
   pub still_declared :
       {variables : List Datum} → AreDeclared old variables → AreDeclared new variables
@@ -77,18 +77,18 @@ mod _ {old new : Lowerer} (extends : Extends old new) (fine : AreFine old.b)
         let (before, ascend) = declared.in_order first second a b order is_a is_b in
         (before,
           λ one other.
-            rw (same_room a (declared.are_made first a is_a) one,
-                same_room b (declared.are_made second b is_b) other)
+            rw (same_rom a (declared.are_made first a is_a) one,
+                same_rom b (declared.are_made second b is_b) other)
               (ascend one other));
   }
 
   pub declared_more : (variables : List Datum) (last : Datum)
       → AreDeclared old variables
       → IsVariable new last
-      → (last.ty.form ≡ Form.Memory → AddsRoom old new lasting last.ty.size last.at)
+      → (last.ty.form ≡ Form.Memory → AddsRom old new lasting last.ty.size last.at)
       → (¬ (last.ty.form ≡ Form.Memory) → AddsVariables old new last.ty last.at)
       → AreDeclared new (variables ++ [ last ])
-  declared_more variables last declared made room adds =
+  declared_more variables last declared made rom adds =
       let later = still_declared declared in
       record {
         are_made = λ index it found. elim (front_or_end variables last index found) [
@@ -111,21 +111,21 @@ mod _ {old new : Lowerer} (extends : Extends old new) (fine : AreFine old.b)
                     let own = declared.are_made first a was in
                     rw (← same)
                       ((λ one other.
-                            omega only ((own.room one).1.has.is_there.0, (room other).is_next.0),
+                            omega only ((own.rom one).1.has.is_there.0, (rom other).is_next.0),
                           λ one other.
                             omega only
                               (declared.are_counted first a was one, (adds other).is_next)),
                         λ one other.
-                          rw (same_room a own one, names_room a (own.room one).1,
-                              names_room last (room other).is_room)
-                            (is_below old.b.objects _ (own.room one).1.room))
+                          rw (same_rom a own one, names_rom a (own.rom one).1,
+                              names_rom last (rom other).is_rom)
+                            (is_below old.b.objects _ (own.rom one).1.rom))
               ]
             ];
       }
 
--- ## Whose room an object is
+-- ## Whose rom an object is
 
-abbrev is_memory : Form → Bool
+abbrev is_memory : Form → Bol
 is_memory Form.Memory = true
 is_memory _ = false
 
@@ -134,22 +134,22 @@ memory_form Form.Memory _ = refl
 memory_form _ never = absurd (cc only never)
 
 mod _ (program : Program) (object : ℕ) where
-  -- The first variable that has the room.
+  -- The first variable that has the rom.
   pub owner_in : List Datum → Option ℕ
   owner_in [] = none
   owner_in (first ∷ rest) =
-      cond (is_memory first.ty.form && eqb (room_in program first) object) (some 0)
+      cond (is_memory first.ty.form && eqb (rom_in program first) object) (some 0)
         (bind (owner_in rest) λ index. some (suc index))
 
   owner_has : (variables : List Datum) (index : ℕ)
       → owner_in variables ≡ some index
       → (it : Datum) × (get_elem? variables index ≡ some it)
         × (it.ty.form ≡ Form.Memory)
-        × (room_in program it ≡ object)
+        × (rom_in program it ≡ object)
   unfolding owner_in
   owner_has [] _ never = absurd (cc only never)
   owner_has (first ∷ rest) index found =
-      by_test (is_memory first.ty.form && eqb (room_in program first) object)
+      by_test (is_memory first.ty.form && eqb (rom_in program first) object)
         (λ here.
           rw (← same_some (rw here at found))
             (first, refl, memory_form _ (grind_qf only here), grind_qf only here))
@@ -159,19 +159,19 @@ mod _ (program : Program) (object : ℕ) where
 
   first_owns : (variables : List Datum) (index : ℕ) (it : Datum)
       → get_elem? variables index ≡ some it
-      → (it.ty.form ≡ Form.Memory) × (room_in program it ≡ object)
+      → (it.ty.form ≡ Form.Memory) × (rom_in program it ≡ object)
       → ((earlier : ℕ) (other : Datum)
           → earlier < index
           → get_elem? variables earlier ≡ some other
           → other.ty.form ≡ Form.Memory
-          → ¬ (room_in program other ≡ object))
+          → ¬ (rom_in program other ≡ object))
       → owner_in variables ≡ some index
   unfolding owner_in
   first_owns [] _ _ never _ _ = absurd (cc only never)
-  first_owns (_ ∷ _) zero _ found (form, room) _ =
-      let same : eqb object object ≡ true = grind_qf only in rw (same_some found, form, room, same)
+  first_owns (_ ∷ _) zero _ found (form, rom) _ =
+      let same : eqb object object ≡ true = grind_qf only in rw (same_some found, form, rom, same)
   first_owns (first ∷ rest) (suc index) it found has is_first =
-      by_test (is_memory first.ty.form && eqb (room_in program first) object)
+      by_test (is_memory first.ty.form && eqb (rom_in program first) object)
         (λ here. absurd (
           is_first 0 first (omega only) refl (memory_form _ (grind_qf only here))
             (grind_qf only here)))
@@ -284,40 +284,40 @@ mod _ {it : Run} {l : Lowerer} {variables : List Datum} {local_of : (index : ℕ
   in_program : (index : ℕ) (variable : Datum)
       → get_elem? variables index ≡ some variable
       → variable.ty.form ≡ Form.Memory
-      → room_in it.program variable ≡ room_in (program_of l.b) variable
+      → rom_in it.program variable ≡ rom_in (program_of l.b) variable
   in_program index variable found form =
-      let (_, room) = (declared.are_made index variable found).room form in
-      room_object it ends room ∙ sym (names_room variable room)
+      let (_, rom) = (declared.are_made index variable found).rom form in
+      rom_object it ends rom ∙ sym (names_rom variable rom)
 
   pub owned_by : (object local : ℕ)
       → it.owner object ≡ some local
       → (index : ℕ) × (variable : Datum) × (get_elem? variables index ≡ some variable)
         × (local ≡ local_of index)
         × (variable.ty.form ≡ Form.Memory)
-        × IsRoom l.b variable.at object variable.ty.size
+        × IsRom l.b variable.at object variable.ty.size
   owned_by object _ owns =
       let (index, is_owner, same) =
         bind_found (owner_in it.program object variables) _ (sym (housed.owners object) ∙ owns) in
       let (variable, found, form, names) = owner_has it.program object variables index is_owner in
-      let (_, room) = (declared.are_made index variable found).room form in
+      let (_, rom) = (declared.are_made index variable found).rom form in
       (index, variable, found, sym (same_some same), form,
-        rw (← names, room_object it ends room) room)
+        rw (← names, rom_object it ends rom) rom)
 
   pub is_placed :
       (it.result_passing ≡ by_address
-        → ((the_start (this it)).top ≤ (result_room it).start)
-          × (end_of (result_room it) ≤ end_of (setting it.call).stack))
+        → ((the_start (this it)).top ≤ (result_rom it).start)
+          × (end_of (result_rom it) ≤ end_of (setting it.call).stack))
       → IsPlaced it
   is_placed above = record {
-    rooms = λ local pointer is_home.
+    roms = λ local pointer is_home.
         let (index, variable, found, same, is_place) =
           kept_in local _ (λ _ never. cc only never) is_home in
         let form = only_memory variable.ty.form variable.at pointer _ (sym is_place) in
-        let (object, room) = (declared.are_made index variable found).room form in
-        let names = room_object it ends room in
+        let (object, rom) = (declared.are_made index variable found).rom form in
+        let names = rom_object it ends rom in
         let is_op =
           op_found it.program variable.at _
-            (has_op variable.at _ ends room.op λ never. cc only never) in
+            (has_op variable.at _ ends rom.op λ never. cc only never) in
         rw (only_pointer variable.at pointer (rw form at (sym is_place))) (record {
           is_frame = rw is_op (refl, refl);
           is_owned =
@@ -330,17 +330,17 @@ mod _ {it : Run} {l : Lowerer} {variables : List Datum} {local_of : (index : ℕ
                         (declared.in_order earlier index other variable below is_other found).1 also
                           form),
                     same);
-          lasts = rw names (room_lasts it ends room);
+          lasts = rw names (rom_lasts it ends rom);
           fits = rw names (
-              room_has it ends room (range (start_of it object) (padded (size_of it local)))
+              rom_has it ends rom (range (start_of it object) (padded (size_of it local)))
                 (omega only,
                   omega only (ap (size_of it) same, housed.sizes index variable found form)));
         });
     owned = λ object local owns.
-        let (index, variable, found, same, form, room) = owned_by object local owns in
-        (room_lasts it ends room,
+        let (index, variable, found, same, form, rom) = owned_by object local owns in
+        (rom_lasts it ends rom,
           rw same (
-            room_has it ends room (range (start_of it object) (size_of it (local_of index)))
+            rom_has it ends rom (range (start_of it object) (size_of it (local_of index)))
               (omega only, omega only (housed.sizes index variable found form))));
     variables_differ = λ a b own first second.
         let (one, x, is_x, is_a, in_x) = used_by a own _ refl first in
@@ -370,13 +370,13 @@ mod _ {it : Run} {l : Lowerer} {variables : List Datum} {local_of : (index : ℕ
   is_within _ (depth, none_given, no_loans) (top, lasts) pins = record {
     depth = depth;
     storages = rw none_given λ _ never. absurd never;
-    roots = (inl top, λ _. inl lasts);
+    rots = (inl top, λ _. inl lasts);
     variables = λ local own used.
         let (index, variable, found, _, part) = used_by local own _ refl used in
         omega only (declared.are_counted index variable found part.0, part.1, part.2);
-    rooms = λ object local owns.
-        let (_, _, _, _, _, room) = owned_by object local owns in
-        is_below l.b.objects object room.room;
+    roms = λ object local owns.
+        let (_, _, _, _, _, rom) = owned_by object local owns in
+        is_below l.b.objects object rom.rom;
     loans = rw no_loans λ _ _ never. absurd never;
     pins = pins;
   }

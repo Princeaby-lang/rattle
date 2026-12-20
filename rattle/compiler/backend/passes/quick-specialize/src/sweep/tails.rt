@@ -49,7 +49,7 @@ pub(crate) fn sink(code: &mut Table<Instruction>, tails: &mut Tails)
 
 /// A quick test, which most functions fail.
 #[never_panics]
-pub(crate) fn ends_at_join(code: &[Instruction]) -> bool {
+pub(crate) fn ends_at_join(code: &[Instruction]) -> bol {
     let mut rows = code.iter().rev().map(|it| it.op);
     matches!(rows.find(|op| !matches!(*op, Op::EndStorage)), Some(Op::Return))
         && matches!(rows.find(|op| !matches!(*op, Op::EndStorage | Op::Nothing)), Some(Op::Get))
@@ -80,7 +80,7 @@ fn propose(code: &Table<Instruction>, tails: &mut Tails)
 }
 
 #[never_panics]
-fn are_right(code: &Table<Instruction>, tails: &Tails) -> bool
+fn are_right(code: &Table<Instruction>, tails: &Tails) -> bol
     requires starts { PointBack code.now }
     requires rows { Cover tails.now (length code.now) }
     ensures { IsTrue result → AreRight code.now tails.now (length code.now) }
@@ -116,13 +116,13 @@ fn returned(tails: &Tails, it: Instruction, here: u32, next: u32) -> u32
 
 #[inline(always)]
 #[never_panics]
-fn lands(tails: &Tails, it: Instruction, next: u32) -> bool
+fn lands(tails: &Tails, it: Instruction, next: u32) -> bol
     requires { PointsBelow (length tails.now.after) it }
     ensures { IsTrue result → Lands tails.now it next }
 {
     match it.op {
         Op::EndBlock | Op::EndSwitch => entry(&tails.after, it.c) == next,
-        Op::EndLoop => entry(&tails.after, it.c) == NONE,
+        Op::EndLop => entry(&tails.after, it.c) == NONE,
         _ => true,
     }
 }
@@ -161,7 +161,7 @@ fn rewrite(code: &mut Table<Instruction>, tails: &Tails)
     }
 }
 
-/// Gives the next position to look at.
+/// Gives the next position to lok at.
 #[inline(always)]
 #[never_panics]
 fn rewrite_row(code: &mut Table<Instruction>, tails: &Tails, here: u32) -> u32

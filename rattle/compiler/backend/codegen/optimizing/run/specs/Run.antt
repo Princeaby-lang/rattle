@@ -11,9 +11,9 @@ from RattleLemmas.Memory use
     Permission, allowed, can_read, can_write, load_bytes, readable, store_bytes, unmapped, writable
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width, bits, width_of
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_or
-from std.Bool use Bool, cond, false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -27,7 +27,7 @@ Bytes = ℕ → ℕ
 pub record Around : Type 0 where
   pub held : ℕ → Permission
 
--- What a processor chooses, which no run of MIR shows: the pattern of a quiet NaN that an operation
+-- What a processor choses, which no run of MIR shows: the pattern of a quiet NaN that an operation
 -- on two patterns gives, and the integer of a width that a float gives which is a NaN or above the
 -- range.
 pub record Floats : Type 0 where
@@ -46,11 +46,11 @@ QuietNan f n = (least_quiet f ≤ n % top f) × (n < 2 ^ bits (width_of f))
 -- processor's choices. `symbol` gives the address of each symbol that the function numbers, so each
 -- function has a space of its own. The addresses of `rom` may be read and not written.
 pub record Space : Type 0 where
-  pub fixed : ℕ → Bool
-  pub heap : ℕ → Bool
+  pub fixed : ℕ → Bol
+  pub heap : ℕ → Bol
   pub floats : Floats
   pub symbol : ℕ → ℕ
-  pub rom : ℕ → Bool
+  pub rom : ℕ → Bol
 
 pub record Mem : Type 0 where
   pub space : Space
@@ -58,7 +58,7 @@ pub record Mem : Type 0 where
   pub world : Around
 
 -- the addresses that the function may come to hold
-abbrev pub ok : Mem → ℕ → Bool
+abbrev pub ok : Mem → ℕ → Bol
 ok m x = m.space.fixed x || m.space.heap x
 
 abbrev pub perm_of : Mem → ℕ → Permission
@@ -99,7 +99,7 @@ pub record Fun : Type 1 where
   pub enter : ℕ → List ℕ → Junk → S
 
 -- ---- a whole call: the area is anywhere that is free and aligned, and holds any bytes
-abbrev pub in_area : ℕ → ℕ → ℕ → Bool
+abbrev pub in_area : ℕ → ℕ → ℕ → Bol
 in_area base n x = leb base x && ltb x (base + n)
 
 abbrev pub grant : Mem → ℕ → ℕ → Bytes → Mem

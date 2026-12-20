@@ -16,19 +16,19 @@ from RattleDenotation.Context use Context, has_type
 from RattleDenotation.Denotation use
     Flow, exiting, normally, or_fault, prologue, reserving, returned_value, returning, run_body
 from RattleDenotation.Expressions use Locals
-from RattleDenotation.Operations use Room, for_frame, for_tables, reserve
+from RattleDenotation.Operations use Rom, for_frame, for_tables, reserve
 from RattleFunction.Frames use frames_after
-from RattleFunction.Proofs.Frame use no_slots
+from RattleFunction.Profs.Frame use no_slots
 from RattleInstances.Thread use reserves
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use Function, local_types
 from RattleMachine.Thread use Computation, at_node
 use RattleTrees.Node
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use bind-pure, root-node
+from RattleTrees.Profs.Tree use bind-pure, rot-node
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Logic use inl
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ abbrev pub whole_body : Context → Function → Locals → Computation
 whole_body context f locals = run_body context (local_types f) f.body locals >>= λ flow.
     or_fault (returned_value context f.result flow)
 
-abbrev TakesNoStack : Room → Type 0
+abbrev TakesNoStack : Rom → Type 0
 TakesNoStack for_frame = Unit
 TakesNoStack for_tables = Unit
 TakesNoStack _ = ⊥
@@ -50,14 +50,14 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (known : Known) (point
       → it.IsSettled scope known later
       → At it points tree later code (Shows it known later)
 
-  past_reserve : (is_needed : Bool) (room : Room) (tree : Computation)
-      → TakesNoStack room
+  past_reserve : (is_needed : Bol) (rom : Rom) (tree : Computation)
+      → TakesNoStack rom
       → Onward tree
-      → Onward (reserving is_needed room tree)
+      → Onward (reserving is_needed rom tree)
   past_reserve false _ _ _ onward now settled = onward now settled
-  past_reserve true room tree is_plain onward now settled =
-      let waiting = op (inl (reserve room)) λ _. tree in
-      let same_frames : (own : Room)
+  past_reserve true rom tree is_plain onward now settled =
+      let waiting = op (inl (reserve rom)) λ _. tree in
+      let same_frames : (own : Rom)
           → TakesNoStack own
           → frames_after (at_node (op (inl (reserve own)) λ _. tree) it.call.site.callers)
               now.frames
@@ -67,11 +67,11 @@ mod _ (it : Reader) ⦃laws : Obeys it⦄ (scope : Scope) (known : Known) (point
         goes = λ is_running.
             (by_silent_step {it = it} {points = points} {now = now} {tree = node waiting} tree
                 (steady it settled).is_laid_out
-                (rw (root-node waiting) (reserves room (λ _. tree) it.call.site.callers))
+                (rw (rot-node waiting) (reserves rom (λ _. tree) it.call.site.callers))
                 λ later stepped.
                   let frames : later.frames ≡ now.frames =
                     stepped.frames
-                    ∙ rw (is_running, root-node waiting) (same_frames room is_plain) in
+                    ∙ rw (is_running, rot-node waiting) (same_frames rom is_plain) in
                   knowing _ (still_shows now later stepped.memory stepped.tables it) (
                     onward later (
                       still_settled now later stepped.memory stepped.tables it frames
@@ -114,7 +114,7 @@ mod _ {it : Reader} ⦃laws : Obeys it⦄ {scope : Scope} {known : Known} {now :
                     goes = λ is_running.
                         laws.by_returning points later code value
                           (is_running
-                            ∙ ap (λ n. at_node n it.call.site.callers) (root-node (Node.ret result))
+                            ∙ ap (λ n. at_node n it.call.site.callers) (rot-node (Node.ret result))
                             ∙ ap (λ v. at_node (Node.ret v) it.call.site.callers) (sym checked.1))
                           ((steady it is_settled).has_frames ∙ is_later.frames ∙ has_frames)
                           (subst (λ slots. IsLaidOut it.call slots later) all_gone

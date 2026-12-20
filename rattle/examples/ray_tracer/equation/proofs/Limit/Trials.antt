@@ -4,17 +4,17 @@
 -- Nudge a lucky path's dice, and give it a little slack: its light hardly changes.
 
 use Prim.Native.Nat as Nat
-from Rattle.equation.crate.proofs.Averages use ◌then◌
-from Rattle.equation.crate.proofs.Limit.Aims use AimsWell
-from Rattle.equation.crate.proofs.Limit.Classical use Classical, compare
-from Rattle.equation.crate.proofs.Limit.Contact use AllHit, AllMiss, Hit, hit_of, same_fate
-from Rattle.equation.crate.proofs.Limit.Misses use Behind, Follow, Leaves
-from Rattle.equation.crate.proofs.Limit.Nets use
+from Rattle.equation.crate.profs.Averages use ◌then◌
+from Rattle.equation.crate.profs.Limit.Aims use AimsWell
+from Rattle.equation.crate.profs.Limit.Classical use Classical, compare
+from Rattle.equation.crate.profs.Limit.Contact use AllHit, AllMiss, Hit, hit_of, same_fate
+from Rattle.equation.crate.profs.Limit.Misses use Behind, Follow, Leaves
+from Rattle.equation.crate.profs.Limit.Nets use
     Eventually, Eventually-via, Nears, Nears-via, Tends, Tends-via, aimedₗ, always, equally,
     for_each, gently, hence, on_sphereₗ, stays, stays_below, ◌*ₗ◌, ◌also◌, ◌·ₗ◌, ◌⊕ₗ◌, ◌⊖ₗ◌, ◌⊛ₗ◌
-from Rattle.equation.crate.proofs.Limit.Shrinking use
+from Rattle.equation.crate.profs.Limit.Shrinking use
     Picks, Shrink, added, by_cases, constantly, narrowed, picked, shaded, tending
-from Rattle.equation.crate.proofs.Paths use !-black, !-⊛, leaving
+from Rattle.equation.crate.profs.Paths use !-black, !-⊛, leaving
 from Rattle.equation.specs.Equation use Channel, ◌!◌
 from Rattle.equation.specs.Ordinary use IsOrdinary
 from Rattle.lemmas.specs.Prelude use
@@ -81,8 +81,8 @@ mod _ ⦃classical : Classical⦄ (scene : Scene) (ordinary : IsOrdinary scene) 
     abbrev Aimed : (all.I → Vec) → Type 1
     Aimed vs = Picks λ i. aim (all.ε i) (all.ps i) (vs i)
 
-    abbrev pub look : Vec → all.I → May Vec
-    look v i =
+    abbrev pub lok : Vec → all.I → May Vec
+    lok v i =
         aim (all.ε i) (all.ps i) v >>= radiance (all.ε i) scene (all.suns i) left (all.rolls i)
 
     mod _ {vs : all.I → Vec} {v : Vec} (aims : Nears all.size vs v) (well : AimsWell p v) where
@@ -158,7 +158,7 @@ mod _ ⦃classical : Classical⦄ (scene : Scene) (ordinary : IsOrdinary scene) 
   IsSteady left sun dice p n v =
       (all : Trials left sun dice p n) (vs : all.I → Vec)
       → Nears all.size vs v
-      → Shrink c all.size λ i. look all (vs i) i
+      → Shrink c all.size λ i. lok all (vs i) i
 
   mod _ (left : ℕ) (p n v : Vec) (well : AimsWell p v) (outward : 𝟘 < well.1 · n) (sun : Vec)
       (dice : Dice) where
@@ -211,11 +211,11 @@ mod _ ⦃classical : Classical⦄ (scene : Scene) (ordinary : IsOrdinary scene) 
         let it = fate.hit.it in
         let incoming : Shrink c next.size λ k.
           let roll = all.rolls (trial k) in
-          (do roll 2 < whole it.gloss / 255; look next (reflected k.0.1.0.toward k.1.n) k) or do
+          (do roll 2 < whole it.gloss / 255; lok next (reflected k.0.1.0.toward k.1.n) k) or do
             whole it.gloss / 255 < roll 2
             only (
                 (← sunlight (next.ε k) scene (next.suns k) k.1.p k.1.n)
-                ⊕ (← look next (k.1.n ⊕ on_sphere (roll 0) (roll 1)) k))
+                ⊕ (← lok next (k.1.n ⊕ on_sphere (roll 0) (roll 1)) k))
           = elim onward [
             | inl (glossy, steady) ↦
                 narrowed
@@ -237,10 +237,10 @@ mod _ ⦃classical : Classical⦄ (scene : Scene) (ordinary : IsOrdinary scene) 
         picked (
           by_cases {W = λ (j : Aimed all vs). Hit scene (all.ε j.0) j.1.0}
             (shaded (color it.glow) (color it.color) incoming)
-            (hence (fate.stopped rays also for_each alike) λ j (stopped, looks) y. elim [
+            (hence (fate.stopped rays also for_each alike) λ j (stopped, loks) y. elim [
               | inl (free, _) ↦ absurd (stopped.0 free)
               | inr (inl (other, member, (within, _))) ↦ absurd (stopped.1 other member within)
               | inr (inr (other, member, ((t, q, m), _, (lands, rest)))) ↦
                   let hit : Hit scene (all.ε j.0) j.1.0 = hit_of _ other member t q m lands in
-                  let (same, _) = looks hit in (hit, rw (← same.0, ← same.1, ← same.2) rest)
+                  let (same, _) = loks hit in (hit, rw (← same.0, ← same.1, ← same.2) rest)
             ]))

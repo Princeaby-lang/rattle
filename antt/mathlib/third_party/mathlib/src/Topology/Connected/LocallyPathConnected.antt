@@ -6,7 +6,7 @@
 -- # Locally path-connected spaces
 --
 -- This file defines `LocallyPathConnectedSpace X`, a predicate class asserting that `X` is locally
--- path-connected, in that each point has a basis of path-connected neighborhoods.
+-- path-connected, in that each point has a basis of path-connected neighborhods.
 --
 -- ## Main results
 --
@@ -35,7 +35,7 @@
 --
 -- ## Implementation notes
 --
--- In the definition of `LocallyPathConnectedSpace X` we require neighborhoods in the basis to be
+-- In the definition of `LocallyPathConnectedSpace X` we require neighborhods in the basis to be
 -- path-connected, but not necessarily open; that they can also be required to be open is shown as
 -- a theorem in `IsOpen.IsPathConnected-basis`.
 
@@ -127,7 +127,7 @@ pub mod IsOpen where
   pub from mathlib.Topology.Constructions.IsOpen use IsOpenEmbedding-subtype_val
   pub from mathlib.Topology.Continuous.IsOpen use preimage
   pub from mathlib.Topology.Defs.Basic.IsOpen use univ
-  pub from mathlib.Topology.Neighborhoods.IsOpen use iff_mem-nhds, mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use iff_mem-nhds, mem-nhds
   pub from mathlib.Topology.Order.Defs.IsOpen use coinduced
 
 pub mod IsOpenEmbedding where
@@ -202,15 +202,15 @@ pub mod ZerothHomotopy where
   unfoldable pub from mathlib.Topology.Connected.PathConnected.ZerothHomotopy use
       mk, to_connected_components
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Topology.Connected.PathConnected use path_component_in, path_component
 
 -- A topological space is locally path connected if, at every point, path connected
--- neighborhoods form a neighborhood basis.
+-- neighborhods form a neighborhod basis.
 pub record LocallyPathConnectedSpace {ℓ} (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
     : Type ℓ where
-  -- Each neighborhood filter has a basis of path-connected neighborhoods.
+  -- Each neighborhod filter has a basis of path-connected neighborhods.
   pub path_connected_basis' :
       (x : X) → Filter.HasBasis (𝓝 x) (λ (s : Set X). s ∈ᵖ 𝓝 x ∧ᵖ IsPathConnectedᵖ s) id
 
@@ -224,7 +224,7 @@ pub mod LocallyPathConnectedSpace where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (LocallyPathConnectedSpace X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (path_connected_basis : (x : X)
@@ -257,7 +257,7 @@ pub mod IsOpen where
   mod _ {ℓ} {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄
       ⦃lpcX : LocallyPathConnectedSpace X⦄ where
     pub path_component_in :
-        {F : Set X} (hF : IsOpen F) (x : X) → IsOpen (Root.path_component_in F x)
+        {F : Set X} (hF : IsOpen F) (x : X) → IsOpen (Rot.path_component_in F x)
     unfolding Set.Subsetᵖ ∀ᵖ ◌≤ᵖ◌
     path_component_in hF x = iff_mem-nhds.1 λ y hy.
         obtain
@@ -272,7 +272,7 @@ pub mod IsOpen where
                 (IsPathConnected.subset-path_component_in pc (mem_of_mem-nhds m) hs.1))
 
     -- In a locally path connected space, each path component is an open set.
-    pub path_component : (x : X) → IsOpen (Root.path_component x)
+    pub path_component : (x : X) → IsOpen (Rot.path_component x)
     path_component x = rw (← path_component_in-univ x) (path_component_in univ x)
 
 pub mod IsClosed where
@@ -280,7 +280,7 @@ pub mod IsClosed where
   pub path_component {ℓ} :
       {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ ⦃lpcX : LocallyPathConnectedSpace X⦄
       (x : X)
-      → IsClosed (Root.path_component x)
+      → IsClosed (Rot.path_component x)
   unfolding mathlib.Topology.Connected.PathConnected.path_component Set ◌∈ᵖ◌
   path_component x = IsOpen.compl_iff.0 (
       IsOpen.iff_mem-nhds.1 λ y hxy. obtain (Filter.HasBasis.ex-mem (path_connected_basis y)) λ V h.
@@ -297,7 +297,7 @@ pub mod IsClopen where
   pub path_component {ℓ} :
       {X : Type ℓ} ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ ⦃lpcX : LocallyPathConnectedSpace X⦄
       (x : X)
-      → IsClopen (Root.path_component x)
+      → IsClopen (Rot.path_component x)
   path_component x = fold (IsClosed.path_component x, IsOpen.path_component x)
 
 pub path_component_in-mem-nhds {ℓ} :
@@ -390,7 +390,7 @@ pub mod IsOpen where
       (x : X)
       → Filter.HasBasis (𝓝 x) (λ (s : Set X). IsOpenᵖ s ∧ᵖ x ∈ᵖ s ∧ᵖ IsPathConnectedᵖ s) id
   IsPathConnected-basis x = Filter.HasBasis.intro λ s.
-      (λ hs. obtain (mem-nhds_iff.0 hs) λ u' hu. ∣ (Root.path_component_in u' x,
+      (λ hs. obtain (mem-nhds_iff.0 hs) λ u' hu. ∣ (Rot.path_component_in u' x,
           (in_and (path_component_in hu.1.0 x)
             (in_and (mem-path_component_in_self hu.1.1) (IsPathConnected.path_component_in hu.1.1)),
           le_trans path_component_in-subset hu.0)) ∣₁,
@@ -467,7 +467,7 @@ pub mod LocallyPathConnectedSpace where
                       le_trans path_component_in-subset h1)) ∣₁,
                   λ ex. obtain ex λ t ht. Filter.mem_of_superset (out_and ht.0).0 ht.1)))))
 
-    -- A space is locally path-connected iff all path components of open subsets are neighborhoods.
+    -- A space is locally path-connected iff all path components of open subsets are neighborhods.
     pub iff_path_component_in-mem-nhds :
         LocallyPathConnectedSpace X
         ↔ ((x : X) (u : Set X) → IsOpen u → x ∈ u → path_component_in u x ∈ 𝓝 x)

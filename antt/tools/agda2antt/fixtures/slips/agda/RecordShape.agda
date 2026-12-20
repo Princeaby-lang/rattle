@@ -7,7 +7,7 @@
 --
 -- A data family indexed by a RECORD with named fields, whose constructors' indices are
 -- definitions that build the record ('w0 n = mkW zero'). antt cannot read such a record's
--- value as a pattern, so it matches by index equations, whose proofs each hypothesis takes.
+-- value as a pattern, so it matches by index equations, whose profs each hypothesis takes.
 module RecordShape where
 
 open import Base

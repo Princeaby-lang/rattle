@@ -5,7 +5,7 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.mid.specs.TheConstants use INSTS
 from Rattle.mid.types use Func, Reg-Type as Reg
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.mid_func.types use regs-Regs as Regs
 from Rattle.simplify.specs.Bounds.Marks use
     Chain, Closed, Fresh, Grew, Held, Linked, Marked, Nothing, On, Pending, Work, ends, goes, here,
@@ -17,13 +17,13 @@ from Rattle.simplify.types use
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete
 from native.List use get_or, length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, []
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- the queue
-abbrev is_row : Link → Bool
+abbrev is_row : Link → Bol
 is_row Link.End = false
 is_row (Link.Row r) = true
 
@@ -107,12 +107,12 @@ pub Work-pop : (f : Func) (t t' : Tables) (n : ℕ)
     → (t'.nqueued + 1 ≡ t.nqueued)
     → Work f t' n (OrThis f t' (queued_at t t'.nqueued))
 Work-pop f t t' n w e₁ e₂ e₃ e₄ e₅ e₆ =
-    let (n₁, n₂, n₃, n₄, room, fill) = w.held in
+    let (n₁, n₂, n₃, n₄, rom, fill) = w.held in
     let at_writer : (r : ℕ) → writer_of t r ≡ writer_of t' r =
       λ r. ap (λ (y : List Link). get_or y r Link.End) (sym e₂) in
     record {
       held = (ap length e₁ ∙ n₁, ap length e₂ ∙ n₂, ap length e₃ ∙ n₃, ap length e₄ ∙ n₄,
-          rw e₅ room, rw e₁ omega);
+          rw e₅ rom, rw e₁ omega);
       chains = λ r l.
           subst (λ (x : Link). Chain t' f.ninsts n x) (at_writer r)
             (Chain-same t t' e₃ (w.chains r l));
@@ -171,7 +171,7 @@ pub Grew-from : (t t₁ t₂ : Tables) (rs : List ℕ)
     → Grew t t₂ rs
 Grew-from t t₁ t₂ rs e₁ e₂ e₃ e₄ e₅ g =
     let at_needed : (r : ℕ) → needed_at t₁ r ≡ needed_at t r =
-      λ r. ap (λ (x : List Bool). get_or x r false) e₁ in
+      λ r. ap (λ (x : List Bol). get_or x r false) e₁ in
     let at_queue : (i : ℕ) → queued_at t₁ i ≡ queued_at t i =
       λ i. ap (λ (x : List Reg). (get_or x i (record { id = 0 })).id) e₄ in
     record {
@@ -191,7 +191,7 @@ pub Stage-cases : (s : Stage) → (s ≡ Stage.Early) ⊎ (s ≡ Stage.Last)
 Stage-cases Stage.Early = inl refl
 Stage-cases Stage.Last = inr refl
 
-pub is_true : (b : Bool) → b ≡ true → Passes b
+pub is_true : (b : Bol) → b ≡ true → Passes b
 is_true true e = tt
 is_true false e = absurd (true≢false (sym e))
 
@@ -205,8 +205,8 @@ with_regs t o = record {
   regs = o;
 }
 
-pub held_with : (t : Tables) (o : Regs) → Room o → Held t → Held (with_regs t o)
-held_with t o room (n₁, n₂, n₃, n₄, room₀, fill) = (n₁, n₂, n₃, n₄, room, fill)
+pub held_with : (t : Tables) (o : Regs) → Rom o → Held t → Held (with_regs t o)
+held_with t o rom (n₁, n₂, n₃, n₄, rom₀, fill) = (n₁, n₂, n₃, n₄, rom, fill)
 
 abbrev pub pop_of : Tables → Tables
 pop_of t = record {

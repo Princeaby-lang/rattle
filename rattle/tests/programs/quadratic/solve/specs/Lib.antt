@@ -4,14 +4,14 @@
 use Prim.Native.Nat
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 pub from Rattle.std.specs.System.Io use Own, all_calls
-from Rattle.roots.specs use huge, root, zero
+from Rattle.rots.specs use huge, rot, zero
 from Rattle.std.specs.System.Io use Exchange, bytes_in, bytes_out, count_of, is_transfer
 from RattleIeee.Bits use of_bits, to_bits
 from RattleIeee.Compare use eq, le
 from RattleIeee.Float use Float, binary64, is_nan, with_sign
 from RattleLanguage.Options use all
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -21,7 +21,7 @@ abbrev pub bytes_of : (size number : ℕ) → List ℕ
 bytes_of Nat.zero _ = []
 bytes_of (Nat.suc size) number = number % 256 ∷ bytes_of size (number / 256)
 
-abbrev pub is_standard : Exchange → Bool
+abbrev pub is_standard : Exchange → Bol
 is_standard call = is_transfer "read" 0 call || is_transfer "write" 1 call
 
 abbrev pub EndsWith : List Exchange → (Exchange → Type 0) → Type 0
@@ -53,20 +53,20 @@ abbrev pub WritesStartOf : (before now : List Exchange) (bytes : List ℕ) → T
 WritesStartOf before now bytes =
     (written rest : List ℕ) × Moves before now [] written × (written ++ rest ≡ bytes)
 
-abbrev pub is_moderate : Float → Bool
+abbrev pub is_moderate : Float → Bol
 is_moderate x = le (with_sign false x) huge
 
 mod _ (a b c : Float) where
-  abbrev pub is_in_range : Bool
+  abbrev pub is_in_range : Bol
   is_in_range = ((is_moderate a && is_moderate b) && is_moderate c) && not (eq a zero)
 
   abbrev pub Answers : (status : ℕ) (written : List ℕ) → Type 0
   Answers status written =
       ((status ≡ 2) × (is_in_range ≡ false) × (written ≡ []))
-      ⊎ ((status ≡ 1) × (is_in_range ≡ true) × (root a b c ≡ none) × (written ≡ []))
+      ⊎ ((status ≡ 1) × (is_in_range ≡ true) × (rot a b c ≡ none) × (written ≡ []))
       ⊎ ((status ≡ 0)
           × (is_in_range ≡ true)
-          × (x : Float) × (root a b c ≡ some x)
+          × (x : Float) × (rot a b c ≡ some x)
           × (is_nan x ≡ false)
           × (written ≡ bytes_of 8 (to_bits binary64 x)))
 

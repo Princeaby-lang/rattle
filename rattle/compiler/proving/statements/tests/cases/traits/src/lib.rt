@@ -7,14 +7,14 @@
 
 pub trait Score {
     ghost value: { Self → ℕ };
-    ghost is_good: { Self → Type 0 } = { λ it. 10 ≤ value it };
+    ghost is_god: { Self → Type 0 } = { λ it. 10 ≤ value it };
     ghost is_small: { (it : Self) → value it ≤ 255 };
 
     fn score(&self) -> u8
         ensures { result ≡ value self.now };
 }
 
-impl Score for bool {
+impl Score for bol {
     ghost value = { λ _. 0 };
     ghost is_small = { λ _. specs.zero_is_small };
 
@@ -43,13 +43,13 @@ pub trait Step<Input>: Score {
         ensures { result ≡ next self.old input };
 }
 
-impl Step<u8> for bool {
-    type Output = bool;
+impl Step<u8> for bol {
+    type Output = bol;
 
     ghost next = { λ it _. it };
 
     #[partial]
-    fn step(&mut self, input: u8) -> bool {
+    fn step(&mut self, input: u8) -> bol {
         *self
     }
 }
@@ -72,7 +72,7 @@ pub fn score_of<T: Score>(it: &T) -> u8
     it.score()
 }
 
-pub fn on_borrowed<'a, S: for<'b> Step<&'b &'a u8, Output = bool>>(state: &mut S) {}
+pub fn on_borrowed<'a, S: for<'b> Step<&'b &'a u8, Output = bol>>(state: &mut S) {}
 
 pub fn starred<'a, T>(x: &'a mut T, count: usize) -> T
     ghost model: { specs.Model }
@@ -80,7 +80,7 @@ pub fn starred<'a, T>(x: &'a mut T, count: usize) -> T
     requires* { specs.owning T-name lifetime-a x-model count-mir 0 }
     ensures* { specs.owning T-name lifetime-a result-model result-mir count }
 {
-    loop {}
+    lop {}
 }
 
 pub unsafe fn by_rows<T: Score + 'static>(x: T)
@@ -91,7 +91,7 @@ pub unsafe fn by_rows<T: Score + 'static>(x: T)
 pub trait Guard {
     ghost debt: { Self → specs.Debt };
 
-    fn is_held(&self) -> bool;
+    fn is_held(&self) -> bol;
 }
 
 #[partial]
@@ -107,7 +107,7 @@ pub fn unlock<G: Guard>(guard: &G)
 {
 }
 
-pub fn echo(byte: &mut u8) -> bool
+pub fn echo(byte: &mut u8) -> bol
     requires { byte.old < 9 }
     requires io { io.old ≡ [] }
     always io { (io.log ≡ io.log) × (length io.old ≤ byte.old) }

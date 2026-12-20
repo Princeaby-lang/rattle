@@ -6,17 +6,17 @@
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Calls use IsResultOf, returning_of
 from Rattle.flat.specs.Internal.Data use
-    IsEndOf, IsRoom as IsObject, IsRoomIn, Points, made_of, mark_of_object
-from Rattle.flat.specs.Internal.Invoking use IsRoom
-from Rattle.flat.specs.Lemmas.Readers.Calls.Taking use room_is_home
+    IsEndOf, IsRom as IsObject, IsRomIn, Points, made_of, mark_of_object
+from Rattle.flat.specs.Internal.Invoking use IsRom
+from Rattle.flat.specs.Lemmas.Readers.Calls.Taking use rom_is_home
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use
-    aside_is_free, room_has, room_is_free, room_lasts, room_object
+    aside_is_free, rom_has, rom_is_free, rom_lasts, rom_object
 from Rattle.flat.types use
     calls-Callee as Written-Callee, data-Datum as Datum, data-Form as Form, data-Lowerer as Lowerer,
     data-Type as Data-Type
 from Rattle.flat_rules.specs.Lemmas.Reading.Building use
-    AreApartFromResult, AreApartFromRoom, avoids_all_but_result, avoids_all_but_room
-from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Rooms use
+    AreApartFromResult, AreApartFromRom, avoids_all_but_result, avoids_all_but_rom
+from Rattle.flat_rules.specs.Lemmas.Reading.Calls.Roms use
     aside_is_lendable, avoids_home, kept_stays_old, lasting_is_lendable, lasting_stays_old
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use IsReady
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use settled_with_fewer
@@ -39,9 +39,9 @@ from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_backend.types use signature-Passing as Passing
 from Rattle.x64_refinement.specs.Convention use by_address, padded
 from RattleLanguage.Bytes use in_range, range
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Option use none
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -68,8 +68,8 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState}
         real_is_shown it object (address + 0)
           (has_byte_of it _ object _ inside (is_in_range it address size 0 has_bytes))
           (omega only low) in
-      let (room, found, above, below) = inside in
-      let placed = rw shown at (it.is_running.is_placement.inside object room found) in
+      let (rom, found, above, below) = inside in
+      let placed = rw shown at (it.is_running.is_placement.inside object rom found) in
       let area = it.is_running.has_area in
       record {
         is_above = inl (grind_qf only (placed, area),
@@ -96,20 +96,20 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState}
       aside_is_above object address size low (inl lasts, inside)
 
 mod _ (it : Run) (old new : Lowerer) (callee : Written-Callee) (ty : Data-Type) (way : Passing)
-    (room : ℕ) (result : Datum) {known : Known} {now : MirState}
+    (rom : ℕ) (result : Datum) {known : Known} {now : MirState}
     (ready : IsReady it (made_of old) known now) (left : Loans) (among : AreAmong left known.loans)
     (lost : Local) where
-  pub result_is_room : (l : Lowerer)
-      → IsResultOf it l × (l.result ≡ ty) × (l.result_address ≡ room)
+  pub result_is_rom : (l : Lowerer)
+      → IsResultOf it l × (l.result ≡ ty) × (l.result_address ≡ rom)
       → (returning_of l.result ≡ Passing.Address) × (way ≡ Passing.Address)
       → AreApartFromResult it left
-      → IsRoom old new callee it ty way room result
+      → IsRom old new callee it ty way rom result
           (with_loans known left)
           now lost none it.result_address
         × ((regs : Regs) (bytes : Bytes)
             → Shows (reader_of it) known now regs bytes
-            → Points it now room none it.result_address regs bytes)
-  result_is_room l (is_result, same, is_address) (passing, lends) apart =
+            → Points it now rom none it.result_address regs bytes)
+  result_is_rom l (is_result, same, is_address) (passing, lends) apart =
       let by_place : it.result_passing ≡ by_address = is_result.passing ∙ rw passing in
       let is_for : (address : ℕ)
           → in_range (range it.result_address (padded ty.size)) address ≡ true
@@ -141,58 +141,58 @@ mod _ (it : Run) (old new : Lowerer) (callee : Written-Callee) (ty : Data-Type) 
             bind_found _ _ (rw is_address at (shows.1.has_result _ (is_result.address passing))) in
           (word, found, number, λ _ never. absurd (cc only never)))
 
-  pub variable_is_room : (last : Lowerer) (object : ℕ)
-      → IsEndOf last it.program × IsObject last.b room object ty.size
-      → (it.home lost ≡ stored (memory room)) × (size_of it lost ≡ ty.size)
+  pub variable_is_rom : (last : Lowerer) (object : ℕ)
+      → IsEndOf last it.program × IsObject last.b rom object ty.size
+      → (it.home lost ≡ stored (memory rom)) × (size_of it lost ≡ ty.size)
       → AreApartFrom left lost
-      → IsRoom old new callee it ty way room result
+      → IsRom old new callee it ty way rom result
           (with_loans known left)
           now lost
           (mark_of_object it now object)
           (start_of it object)
         × ((regs : Regs) (bytes : Bytes)
             → Shows (reader_of it) known now regs bytes
-            → Points it now room (mark_of_object it now object) (start_of it object) regs bytes)
-  variable_is_room last object (ends, has) (is_home, has_size) apart =
-      let lasts = room_lasts it ends.is_end has in
-      let same = room_object it ends.is_end has in
-      let owned = rw same at (ready.is_settled.rest.is_placed.rooms lost room is_home).is_owned in
+            → Points it now rom (mark_of_object it now object) (start_of it object) regs bytes)
+  variable_is_rom last object (ends, has) (is_home, has_size) apart =
+      let lasts = rom_lasts it ends.is_end has in
+      let same = rom_object it ends.is_end has in
+      let owned = rw same at (ready.is_settled.rest.is_placed.roms lost rom is_home).is_owned in
       (record {
         is_lendable =
             lasting_is_lendable it ready object ty.size lasts
-              (room_has it ends.is_end has _ (omega only));
+              (rom_has it ends.is_end has _ (omega only));
         is_old =
-            lasting_stays_old it ready object _ lasts (room_has it ends.is_end has _ (omega only))
-              (ready.is_within.rooms object lost owned);
+            lasting_stays_old it ready object _ lasts (rom_has it ends.is_end has _ (omega only))
+              (ready.is_within.roms object lost owned);
         avoids =
             rw (same, has_size) at
-              (avoids_home it (ready_with_fewer it ready left among) lost room is_home apart);
-        is_home = λ _. room_is_home it last room object lost (ends, has) is_home apart;
+              (avoids_home it (ready_with_fewer it ready left among) lost rom is_home apart);
+        is_home = λ _. rom_is_home it last rom object lost (ends, has) is_home apart;
       },
-        λ regs bytes shows. (room_is_free it ends.is_end has regs bytes ready shows.1.has_base).0)
+        λ regs bytes shows. (rom_is_free it ends.is_end has regs bytes ready shows.1.has_base).0)
 
-  pub spent_is_room : (last : Lowerer) (outer object : ℕ)
-      → IsEndOf last it.program × IsRoomIn outer last.b room object ty.size
+  pub spent_is_rom : (last : Lowerer) (outer object : ℕ)
+      → IsEndOf last it.program × IsRomIn outer last.b rom object ty.size
       → (way ≡ Passing.Address) × IsShared it object × IsKept it (mark_at (made_of old)) object
-      → AreApartFromRoom it object left
-      → IsRoom old new callee it ty way room result
+      → AreApartFromRom it object left
+      → IsRom old new callee it ty way rom result
           (with_loans known left)
           now lost
           (mark_of_object it now object)
           (start_of it object)
         × ((regs : Regs) (bytes : Bytes)
             → Shows (reader_of it) known now regs bytes
-            → Points it now room (mark_of_object it now object) (start_of it object) regs bytes)
-  spent_is_room _ _ object (ends, has) (lends, shares, kept) apart =
+            → Points it now rom (mark_of_object it now object) (start_of it object) regs bytes)
+  spent_is_rom _ _ object (ends, has) (lends, shares, kept) apart =
       let inside =
-        room_has it ends.is_end has (range (start_of it object) (padded ty.size))
+        rom_has it ends.is_end has (range (start_of it object) (padded ty.size))
           (omega only, omega only) in
       let less = ready_with_fewer it ready left among in
       (record {
         is_lendable = aside_is_lendable it ready object ty.size (inr shares) inside;
         is_old = kept_stays_old it ready object _ kept inside;
         avoids =
-            avoids_all_but_room it less.well_formed less.is_settled object ty.size lost
+            avoids_all_but_rom it less.well_formed less.is_settled object ty.size lost
               (shares, inside) apart;
         is_home = λ never. absurd (never lends);
       },

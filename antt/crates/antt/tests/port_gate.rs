@@ -80,7 +80,7 @@ fn port_gate() {
     // the libraries to check: (project, library index), after the per-tree sanity checks. One
     // job per library NAME, run from the project file of the tree that HOLDS its sources; a
     // project file that lists another tree's library (a dependency, by relative path) must
-    // declare it identically — same source root, same dependencies — and adds no job for it
+    // declare it identically — same source rot, same dependencies — and adds no job for it
     let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
     struct Decl {
         src: PathBuf,
@@ -91,8 +91,8 @@ fn port_gate() {
     }
     let mut declared: std::collections::BTreeMap<String, Decl> = Default::default();
     for tree in &trees {
-        // the libraries' source roots as the project file declares them (a tree whose project
-        // file is malformed, or that has no module under any root, fails loudly)
+        // the libraries' source rots as the project file declares them (a tree whose project
+        // file is malformed, or that has no module under any rot, fails loudly)
         let project =
             match antt_elab::project::Project::read(&tree.join(antt_elab::project::PROJECT_FILE)) {
                 Ok(p) => p,
@@ -105,7 +105,7 @@ fn port_gate() {
         for (k, lib) in project.libraries.iter().enumerate() {
             if !lib.src().expect("a library of files").is_dir() {
                 failures.push(format!(
-                    "{}: library `{}`'s source root {} does not exist",
+                    "{}: library `{}`'s source rot {} does not exist",
                     tree.display(),
                     lib.name,
                     lib.src().expect("a library of files").display()
@@ -165,16 +165,16 @@ fn port_gate() {
             .any(|p| p.extension().and_then(|e| e.to_str()) == Some("antt"))
         {
             failures.push(format!(
-                "{}: no module under its own libraries' source roots — a port tree is not committed empty",
+                "{}: no module under its own libraries' source rots — a port tree is not committed empty",
                 tree.display()
             ));
         }
-        // what lies under a source root that is neither a module nor a license
+        // what lies under a source rot that is neither a module nor a license
         for p in &files {
             let shown = p.strip_prefix(&port).unwrap_or(p).display().to_string();
             if p.extension().and_then(|e| e.to_str()) != Some("antt") && !p.ends_with("LICENSE") {
                 failures.push(format!(
-                    "{shown}: unexpected file under a port tree's source root"
+                    "{shown}: unexpected file under a port tree's source rot"
                 ));
             }
         }

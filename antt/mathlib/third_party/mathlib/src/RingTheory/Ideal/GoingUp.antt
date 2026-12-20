@@ -9,7 +9,7 @@
 --
 -- ## Implementation notes
 --
--- The proofs of the results that the preimage of a nonzero ideal is nonzero and that taking
+-- The profs of the results that the preimage of a nonzero ideal is nonzero and that taking
 -- preimages preserves strict inclusion use an approach specific for their situation: we construct
 -- an element in `Ideal.comap f I` from the coefficients of a minimal polynomial.
 
@@ -201,7 +201,7 @@ mod Submodule where
   pub mod Quotient where
     unfoldable pub from mathlib.LinearAlgebra.Quotient.Defs.Submodule.Quotient use mk
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
 
   pub mod IsIntegral where
@@ -211,28 +211,28 @@ mod Root where
 pub mod Ideal where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {S : Type κ} ⦃cS : Coded S⦄
       ⦃rS : CommRing S⦄ {f : R →+* S} {I : Ideal S} {r : S} (hr : r ∈ I) {p : R [X]} where
-    pub coeff-zero-mem-comap_of_root-mem_of_eval-mem :
+    pub coeff-zero-mem-comap_of_rot-mem_of_eval-mem :
         (hp : Polynomial.eval₂ f r p ∈ I) → ⟦ Polynomial.coeff p ⟧ 0 ∈ comap· f I
-    coeff-zero-mem-comap_of_root-mem_of_eval-mem hp =
+    coeff-zero-mem-comap_of_rot-mem_of_eval-mem hp =
         let hp' =
           rw (← Polynomial.div_x-mul-X-add p, Polynomial.eval₂-add f r, Polynomial.eval₂-C f r,
               Polynomial.eval₂-mul f r, Polynomial.eval₂-X f r)
             at hp in
         mem-comap.1 ((add-mem_iff_right I (mul-mem_left I _ hr)).0 hp')
 
-    pub coeff-zero-mem-comap_of_root-mem :
+    pub coeff-zero-mem-comap_of_rot-mem :
         (hp : Polynomial.eval₂ f r p ≡ 𝟘) → ⟦ Polynomial.coeff p ⟧ 0 ∈ comap· f I
-    coeff-zero-mem-comap_of_root-mem hp =
-        coeff-zero-mem-comap_of_root-mem_of_eval-mem (rw hp (zero-mem I))
+    coeff-zero-mem-comap_of_rot-mem hp =
+        coeff-zero-mem-comap_of_rot-mem_of_eval-mem (rw hp (zero-mem I))
 
-  pub exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-root-mem {ℓ κ} :
+  pub exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-rot-mem {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄
       {f : R →+* S} {I : Ideal S} {r : S} (r_non_zero_divisor : (x : S) → x * r ≡ 𝟘 → x ≡ 𝟘)
       (hr : r ∈ I) {p : R [X]}
       → p ≢ 𝟘
       → Polynomial.eval₂ f r p ≡ 𝟘
       → ∃ λ (i : ℕ). ⟦ Polynomial.coeff p ⟧ i ≢ 𝟘 × ⟦ Polynomial.coeff p ⟧ i ∈ comap· f I
-  exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-root-mem {R} {f} {I} {r} r_non_zero_divisor hr
+  exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-rot-mem {R} {f} {I} {r} r_non_zero_divisor hr
         {p} h₁ h₂ =
       dec (
         Polynomial.rec_on_horner
@@ -249,7 +249,7 @@ pub mod Ideal where
                   simp (Polynomial.coeff-add p (𝐂 a) 0, out_eq coeff_eq_zero,
                     Polynomial.coeff-C-zero {a = a}, e, eq-false (out_not a_ne_zero),
                     not-false-eq-true))
-              (coeff-zero-mem-comap_of_root-mem hr (dec hp))))
+              (coeff-zero-mem-comap_of_rot-mem hr (dec hp))))
           (λ p p_nonzero ih. in_all₂ λ _ hp.
             obtain {P = λ i. ⟦ Polynomial.coeff p ⟧ i ≢ 𝟘 × ⟦ Polynomial.coeff p ⟧ i ∈ comap· f I}
               (dec (
@@ -343,24 +343,24 @@ pub mod Ideal where
                     (rw mk-ker ((Submodule.eq-bot_iff _).1 λ x hx. hP x (mem-comap.0 hx)))))
                 m.0 pp0)))) ∣₁
 
-    pub exists_coeff-ne-zero-mem-comap_of_root-mem {κ} :
+    pub exists_coeff-ne-zero-mem-comap_of_rot-mem {κ} :
         {S : Type κ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ ⦃domS : IsDomain S⦄ {f : R →+* S}
         {I : Ideal S} {r : S} (r_ne_zero : r ≢ 𝟘) (hr : r ∈ I) {p : R [X]}
         → p ≢ 𝟘
         → Polynomial.eval₂ f r p ≡ 𝟘
         → ∃ λ (i : ℕ). ⟦ Polynomial.coeff p ⟧ i ≢ 𝟘 × ⟦ Polynomial.coeff p ⟧ i ∈ comap· f I
-    exists_coeff-ne-zero-mem-comap_of_root-mem r_ne_zero hr h₁ h₂ =
-        exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-root-mem
+    exists_coeff-ne-zero-mem-comap_of_rot-mem r_ne_zero hr h₁ h₂ =
+        exists_coeff-ne-zero-mem-comap_of_non_zero-divisor-rot-mem
           (λ x h. or_elim (mul-eq-zero.0 h) (λ a. a) λ b. absurd (r_ne_zero b)) hr h₁ h₂
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {S : Type κ} ⦃cS : Coded S⦄
       ⦃rS : CommRing S⦄ {f : R →+* S} {I J : Ideal S} ⦃primeI : IsPrime I⦄ (hIJ : I ≤ J) {r : S}
       (hr : r ∈ ⟦ J ⟧ ∖ ⟦ I ⟧) {p : R [X]}
       (p_ne_zero : Polynomial.map (Quotient-mk (comap· f I)) p ≢ 𝟘) where
-    pub exists_coeff-mem-comap-sdiff-comap_of_root-mem-sdiff : (hpI : Polynomial.eval₂ f r p ∈ I)
+    pub exists_coeff-mem-comap-sdiff-comap_of_rot-mem-sdiff : (hpI : Polynomial.eval₂ f r p ∈ I)
         → ∃ λ (i : ℕ). ⟦ Polynomial.coeff p ⟧ i ∈ ⟦ comap· f J ⟧ ∖ ⟦ comap· f I ⟧
     unfolding Set.diff ◌∈ᵖ◌
-    exists_coeff-mem-comap-sdiff-comap_of_root-mem-sdiff hpI =
+    exists_coeff-mem-comap-sdiff-comap_of_rot-mem-sdiff hpI =
         let h : r ∈ J × ¬ (r ∈ I) = unfold Set in dec hr in
         let mk = Quotient-mk {R = S} I in
         let mkR = Quotient-mk {R = R} (comap f I) in
@@ -379,7 +379,7 @@ pub mod Ideal where
         let ne0 : ⟦ mk ⟧ r ≢ 𝟘 = λ e. h.1 (Quotient.eq-zero_iff_mem.0 e) in
         let memJ : ⟦ mk ⟧ r ∈ K = mem-map_of_mem mk h.0 in
         obtain
-          (exists_coeff-ne-zero-mem-comap_of_root-mem {I = K} ne0 memJ p_ne_zero (
+          (exists_coeff-ne-zero-mem-comap_of_rot-mem {I = K} ne0 memJ p_ne_zero (
             Polynomial.eval₂-map mkR g (⟦ mk ⟧ r)
             ∙ ap (λ φ. Polynomial.eval₂ φ (⟦ mk ⟧ r) p) e1
             ∙ sym (Polynomial.hom-eval₂ p f mk r)
@@ -394,10 +394,10 @@ pub mod Ideal where
                 λ e. hi.0 (Polynomial.coeff-map mkR i ∙ Quotient.eq-zero_iff_mem.1 e)) in
             ∣ (i, unfold Set in enc q) ∣₁
 
-    pub comap-lt-comap_of_root-mem-sdiff :
+    pub comap-lt-comap_of_rot-mem-sdiff :
         (hp : Polynomial.eval₂ f r p ∈ I) → comap· f I < comap· f J
-    comap-lt-comap_of_root-mem-sdiff hp =
-        obtain (exists_coeff-mem-comap-sdiff-comap_of_root-mem-sdiff hp) λ i hi.
+    comap-lt-comap_of_rot-mem-sdiff hp =
+        obtain (exists_coeff-mem-comap-sdiff-comap_of_rot-mem-sdiff hp) λ i hi.
           let h = (Set.mem-sdiff _).0 hi in
           IsConcreteLe.lt_iff_le-and_exists.1 (comap_mono hIJ,
             ∣ (⟦ Polynomial.coeff p ⟧ i, (SetLike.mem-coe.0 h.0,
@@ -412,20 +412,20 @@ pub mod Ideal where
       ⦃rS : CommRing S⦄ where
     pub under-lt-under_of_integral-mem-sdiff :
         ⦃algRS : Algebra R S⦄ {I J : Ideal S} ⦃hI : IsPrime I⦄ (hIJ : I ≤ J) {x : S}
-        (mem : x ∈ ⟦ J ⟧ ∖ ⟦ I ⟧) (integral : Root.IsIntegral R x)
+        (mem : x ∈ ⟦ J ⟧ ∖ ⟦ I ⟧) (integral : Rot.IsIntegral R x)
         → under R I < under R J
     unfolding IsIntegralᵖ
     under-lt-under_of_integral-mem-sdiff {I} hIJ mem integral =
         obtain (RingHom.IsIntegralElem.unfold integral) λ p (p_monic, hpx).
-          comap-lt-comap_of_root-mem-sdiff hIJ mem (Polynomial.map-Monic-ne-zero p_monic)
+          comap-lt-comap_of_rot-mem-sdiff hIJ mem (Polynomial.map-Monic-ne-zero p_monic)
             (simp hpx (zero-mem I))
 
-    pub comap-ne-bot_of_root-mem :
+    pub comap-ne-bot_of_rot-mem :
         ⦃domS : IsDomain S⦄ {f : R →+* S} {I : Ideal S} {r : S} (r_ne_zero : r ≢ 𝟘) (hr : r ∈ I)
         {p : R [X]} (p_ne_zero : p ≢ 𝟘) (hp : Polynomial.eval₂ f r p ≡ 𝟘)
         → comap· f I ≢ ⊥ₒ
-    comap-ne-bot_of_root-mem r_ne_zero hr {p} p_ne_zero hp h =
-        obtain (exists_coeff-ne-zero-mem-comap_of_root-mem r_ne_zero hr p_ne_zero hp)
+    comap-ne-bot_of_rot-mem r_ne_zero hr {p} p_ne_zero hp h =
+        obtain (exists_coeff-ne-zero-mem-comap_of_rot-mem r_ne_zero hr p_ne_zero hp)
           λ i hi. hi.0 (mem-bot.0 (subst (λ J. ⟦ Polynomial.coeff p ⟧ i ∈ J) h hi.1))
 
   pub mod IsMaximal where
@@ -460,15 +460,15 @@ pub mod Ideal where
         (hx : IsAlgebraic R x)
         → under R I ≢ ⊥ₒ
     under-ne-bot_of_IsAlgebraic-mem {x} x_ne_zero x_mem hx = obtain (IsAlgebraic.unfold hx) λ p hp.
-        comap-ne-bot_of_root-mem {f = algebra_map R S} x_ne_zero x_mem hp.0
+        comap-ne-bot_of_rot-mem {f = algebra_map R S} x_ne_zero x_mem hp.0
           (sym (Polynomial.aeval_def x p) ∙ hp.1)
 
     pub under-ne-bot_of_integral-mem :
         ⦃ntR : Nontrivial R⦄ ⦃domS : IsDomain S⦄ {I : Ideal S} {x : S} (x_ne_zero : x ≢ 𝟘)
-        (x_mem : x ∈ I) (hx : Root.IsIntegral R x)
+        (x_mem : x ∈ I) (hx : Rot.IsIntegral R x)
         → under R I ≢ ⊥ₒ
     under-ne-bot_of_integral-mem x_ne_zero x_mem hx =
-        search (under-ne-bot_of_IsAlgebraic-mem, Root.IsIntegral.is_algebraic)
+        search (under-ne-bot_of_IsAlgebraic-mem, Rot.IsIntegral.is_algebraic)
 
     pub eq-bot_of_under-eq-bot :
         ⦃ntR : Nontrivial R⦄ ⦃domS : IsDomain S⦄ ⦃intRS : Algebra.IsIntegral R S⦄ {I : Ideal S}
@@ -557,7 +557,7 @@ pub mod Ideal where
           h0) in
       obtain (exists_IsMaximal T ⦃ntα = IsDomain-to_nontrivial ⦃i = d⦄⦄) λ Q m.
         let i : Algebra.IsIntegral (Localization M) T =
-          Algebra.IsIntegral.mk (out_all Root.IsIntegral.localization) in
+          Algebra.IsIntegral.mk (out_all Rot.IsIntegral.localization) in
         ∣ (under S Q, (IsPrime.under S Q ⦃hP = IsMaximal.is_prime' Q ⦃H = m⦄⦄,
           under-under Q
             ∙ sym (under-under Q)

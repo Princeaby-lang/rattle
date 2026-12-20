@@ -12,7 +12,7 @@ from Rattle.flat.specs.Internal.Types use CanTest, IsType
 from Rattle.flat.specs.Open use Builds, IsOpen, count
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, data-Datum as Datum, data-Lowerer as Lowerer
-from Rattle.flat_ir.specs.Program use is_jump_to, is_loop, is_loop_end, op_at
+from Rattle.flat_ir.specs.Program use is_jump_to, is_lop, is_lop_end, op_at
 from Rattle.flat_ir.types use Op
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_rules.specs.Reading.Known use Run
@@ -22,9 +22,9 @@ from Rattle.o3_tracking.specs.Known use Known
 use RattleLanguage.Bytes
 from RattleLanguage.Bytes use read_digits
 from RattleLanguage.Options use any
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -50,12 +50,12 @@ Picks it l tested bits from to =
     → Travels it (made_of l) from to known now nothing (Holds it now l tested 0 image)
         λ _ _. Holds it now l tested 0 image
 
-abbrev pub ClosesLoops : (old new : Builder) → Type 0
-ClosesLoops old new =
+abbrev pub ClosesLops : (old new : Builder) → Type 0
+ClosesLops old new =
     (label start : ℕ)
     → count old ≤ start
-    → is_loop label (op_at (program_of new) start) ≡ true
-    → (end : ℕ) × (is_loop_end label (op_at (program_of new) end) ≡ true) × (start < end)
+    → is_lop label (op_at (program_of new) start) ≡ true
+    → (end : ℕ) × (is_lop_end label (op_at (program_of new) end) ≡ true) × (start < end)
 
 -- Code that leaves the variables and the lists alone.
 pub record Steers (fresh : ℕ) (old new : Lowerer) : Type 0 where
@@ -67,7 +67,7 @@ pub record Steers (fresh : ℕ) (old new : Lowerer) : Type 0 where
       → count old.b ≤ position
       → is_set_of variable (op_at (program_of new.b) position) ≡ true
       → length old.b.variables ≤ variable
-  pub closes : ClosesLoops old.b new.b
+  pub closes : ClosesLops old.b new.b
 
 abbrev pub TestsKeys : (old new : Lowerer) (tested : Datum) (keys : List ℕ) (next : ℕ) → Type 1
 TestsKeys old new tested keys next = Lowers old new (
@@ -80,7 +80,7 @@ TestsKeys old new tested keys next = Lowers old new (
           → Picks it old tested bits (code_of old)
               (cond (any (eqb bits) keys) (code_of new) there)))
 
-abbrev pub is_done : List ℕ → Bool
+abbrev pub is_done : List ℕ → Bol
 is_done [] = true
 is_done _ = false
 

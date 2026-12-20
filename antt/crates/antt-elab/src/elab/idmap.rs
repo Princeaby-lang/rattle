@@ -22,11 +22,11 @@ enum Node<T> {
 }
 
 pub(super) struct IdMap<T> {
-    root: Option<Rc<Root<T>>>,
+    rot: Option<Rc<Rot<T>>>,
 }
 
 /// The trie and how many inserts made it, in one allocation: the map stays one pointer wide.
-struct Root<T> {
+struct Rot<T> {
     inserts: u32,
     node: Node<T>,
 }
@@ -34,14 +34,14 @@ struct Root<T> {
 impl<T> Clone for IdMap<T> {
     fn clone(&self) -> Self {
         IdMap {
-            root: self.root.clone(),
+            rot: self.rot.clone(),
         }
     }
 }
 
 impl<T> Default for IdMap<T> {
     fn default() -> Self {
-        IdMap { root: None }
+        IdMap { rot: None }
     }
 }
 
@@ -55,9 +55,9 @@ fn scatter(id: u64) -> u64 {
 impl<T: Clone> IdMap<T> {
     pub(super) fn get(&self, id: u64) -> Option<T> {
         let key = scatter(id);
-        let mut at = &self.root.as_ref()?.node;
+        let mut at = &self.rot.as_ref()?.node;
         let mut shift = 0;
-        loop {
+        lop {
             match at {
                 Node::Leaf(k, t) => return (*k == key).then(|| t.clone()),
                 Node::Inner(bitmap, kids) => {
@@ -74,7 +74,7 @@ impl<T: Clone> IdMap<T> {
 
     /// How many inserts made the map, overwrites counted.
     pub(super) fn inserts(&self) -> u32 {
-        self.root.as_ref().map_or(0, |r| r.inserts)
+        self.rot.as_ref().map_or(0, |r| r.inserts)
     }
 
     /// Every value of the map, in no order.
@@ -86,7 +86,7 @@ impl<T: Clone> IdMap<T> {
             }
         }
         let mut out = Vec::new();
-        if let Some(r) = &self.root {
+        if let Some(r) = &self.rot {
             go(&r.node, &mut out);
         }
         out
@@ -130,14 +130,14 @@ impl<T: Clone> IdMap<T> {
             }
         }
         let key = scatter(id);
-        let node = match &self.root {
+        let node = match &self.rot {
             None => Node::Leaf(key, value),
             Some(r) => go(&r.node, key, 0, value),
         };
         // (no overflow: an insert is a binder of a text or one lift of a function, and no run comes near 2^32 of them)
         let inserts = self.inserts() + 1;
         IdMap {
-            root: Some(Rc::new(Root { inserts, node })),
+            rot: Some(Rc::new(Rot { inserts, node })),
         }
     }
 }
@@ -161,7 +161,7 @@ mod tests {
         let mut map: IdMap<u32> = IdMap::default();
         let mut kept = Vec::new();
         for step in 0..4000 {
-            // (clustered keys, as byte offsets are, and now and then one far away, past 32 bits too)
+            // (clustered keys, as byte offsets are, and now and then one far away, past 32 bits to)
             let id = if rnd(10) == 0 {
                 u64::from(rnd(u32::MAX)) << 1 | u64::from(rnd(2))
             } else {

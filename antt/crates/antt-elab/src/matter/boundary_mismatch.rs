@@ -34,7 +34,7 @@ pub enum Finding in BoundaryMismatch {
         /// the binders beneath which all the terms stand, if there are any
         beneath: Option<Box<Beneath>>,
         face: ShownTerm,
-        /// what is checked, as the caller names it: "this λ's body", "the `loop` case"
+        /// what is checked, as the caller names it: "this λ's body", "the `lop` case"
         what: Box<NotYet>,
         got: ShownTerm,
         want: ShownTerm,
@@ -69,7 +69,7 @@ pub enum Finding in BoundaryMismatch {
         entries: Vec<Entry>,
         /// the hypotheses of the recursion that the two values show
         hypotheses: Vec<Hypothesis>,
-        /// where the two values show the proofs of the match's index equations, or `moved` holds: what is said of that (boxed: a finding has a largest size)
+        /// where the two values show the profs of the match's index equations, or `moved` holds: what is said of that (boxed: a finding has a largest size)
         under_equations: Option<Box<UnderEquations>>,
     },
     /// Two parts of one former, two tubes or two faces, differ where both hold.
@@ -144,7 +144,7 @@ pub enum Finding in BoundaryMismatch {
 
 shaped! {
 /// What a case gives at a face and what is wanted there, both taken with the match's index equations proved by `refl`. As they are compared the two are functions of
-/// those proofs, and are printed as that machinery.
+/// those profs, and are printed as that machinery.
 pub enum Plainly {
     /// the two are then printed differently, and otherwise than they are quoted
     Differ {
@@ -153,9 +153,9 @@ pub enum Plainly {
         /// what is demanded there
         required: ShownTerm,
         /// `required` holds a form that is not known to print as it is written: an abstraction over a dimension, an item with an implicit argument, a projection, a tuple. The sentence says so.
-        in_antts_notation: bool,
+        in_antts_notation: bol,
     },
-    /// the two are then printed alike: as they are compared they differ in the equations' proofs alone
+    /// the two are then printed alike: as they are compared they differ in the equations' profs alone
     PrintedAlike { both: ShownTerm },
 }
 }
@@ -163,12 +163,12 @@ pub enum Plainly {
 shaped! {
 /// Of a face's refusal at an indexed type.
 pub struct UnderEquations {
-    /// the names under which the two values show the equations' proofs
-    pub proofs: Vec<NamedItem>,
+    /// the names under which the two values show the equations' profs
+    pub profs: Vec<NamedItem>,
     /// the two values in plain terms, where that says more than the two as they are quoted
     pub plainly: Option<Plainly>,
     /// the end point is an `fcoe` or an `hcom`, the two values show a hypothesis, and no motive is written: the advice names a motive and a variable index
-    pub moved: bool,
+    pub moved: bol,
 }
 }
 
@@ -183,7 +183,7 @@ pub enum ComparedOnAFace {
     TermAndTheFacesOfItsSubtype,
     /// What is checked against an extension (path) type, and what the type requires.
     WhatMeetsTheBoundaryOfItsExtensionType {
-        /// what is checked, as the caller names it: "this λ's body", "the `loop` case"
+        /// what is checked, as the caller names it: "this λ's body", "the `lop` case"
         what: NotYet,
     },
 }
@@ -357,9 +357,9 @@ impl Worded for Finding {
                 under_equations,
                 ..
             } => {
-                let proofs = under_equations
+                let profs = under_equations
                     .as_deref()
-                    .map_or(&[][..], |u| &u.proofs[..]);
+                    .map_or(&[][..], |u| &u.profs[..]);
                 let plainly = under_equations.as_deref().and_then(|u| u.plainly.as_ref());
                 // (The case is said by its left-hand side. The refusal stands at the FIRST clause of the path constructor's case, and the check goes through all that stands beneath the
                 // cube: where a later argument is matched there, the clause that gives the value is another; and a value can be a compiled form that tells a reader nothing.)
@@ -414,15 +414,15 @@ impl Worded for Finding {
                 if !hypotheses.is_empty() {
                     to.words(")");
                 }
-                if !proofs.is_empty() {
+                if !profs.is_empty() {
                     to.words(" (")
-                        .list(proofs, ", ", |to, q| {
+                        .list(profs, ", ", |to, q| {
                             to.words("`").name(q).words("`");
                         })
-                        .words(if proofs.len() == 1 {
-                            " is the proof of an index equation of this match)"
+                        .words(if profs.len() == 1 {
+                            " is the prof of an index equation of this match)"
                         } else {
-                            " are the proofs of index equations of this match)"
+                            " are the profs of index equations of this match)"
                         });
                 }
                 to.clause(&compared.reason);
@@ -446,7 +446,7 @@ impl Worded for Finding {
                 if let Some(Plainly::PrintedAlike { both }) = plainly {
                     to.words(". With this match's index equations proved by `refl` the two are printed alike, `")
                         .term(both)
-                        .words("`: they differ in those proofs alone");
+                        .words("`: they differ in those profs alone");
                 }
                 to.advice();
                 if under_equations.as_ref().is_some_and(|u| u.moved) {

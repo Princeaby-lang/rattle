@@ -62,7 +62,7 @@ fn drawn<T>(doing: &str, untold: usize, work: impl FnOnce(Option<Progress>) -> T
 
 /// Only a terminal gets the line, because programs read antt's two streams together and compare them between runs. A terminal under `CI` is a log, which
 /// would keep every drawing. The lines of `ANTT_CACHE_DEBUG` would leave parts of it standing. The thread takes address space that a check may need.
-fn is_wanted() -> bool {
+fn is_wanted() -> bol {
     let var = std::env::var_os;
     std::io::stderr().is_terminal()
         && var("TERM").is_some_and(|it| it != "dumb")

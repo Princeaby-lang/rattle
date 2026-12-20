@@ -4,7 +4,7 @@
 //! The rounds that move loads to where the walk can use them.
 
 ghost { from Rattle.equation_func.specs.Views use StateOk };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, ScratchSized, Stays, Stepped
 };
@@ -18,12 +18,12 @@ use crate::motion::carried::Carrying;
 use crate::steps::keep::{Stopped, keep_if_carried};
 use crate::steps::rebuilding::build_and_walk;
 use crate::steps::round::end_unreached;
-use crate::steps::still_loops::peel_still_loops;
+use crate::steps::still_lops::peel_still_lops;
 use crate::steps::{moving, start_copy};
 use equation_func::Tables as Equations;
 use mid::Func;
 
-/// Moves the loads of words that joins update to the ways in, and walks. Once the load at a loop's
+/// Moves the loads of words that joins update to the ways in, and walks. Once the load at a lop's
 /// head has become a move, no walk knows that memory holds its word, so this comes first.
 fn carry_updates(
     f: &mut Func,
@@ -46,14 +46,14 @@ pub fn carry_and_peel(
     spare: &mut Func,
     s: &mut Scratch,
     eq: &mut Equations,
-    peels: bool,
+    peels: bol,
 ) -> Result<(), Stopped>
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new × StateOk eq.new.state × Fresh f.new s.new }
 {
     carry_updates(f, spare, s, eq)?;
     if peels {
-        peel_still_loops(f, spare, s);
+        peel_still_lops(f, spare, s);
     }
     Ok(())
 }
@@ -61,15 +61,15 @@ pub fn carry_and_peel(
 /// How many tests a load rises past.
 const MAX_RUNGS: u32 = 4;
 
-fn plan_common(f: &Func, s: &mut Scratch, with_flag: bool) -> bool
-    requires { Good f.now × ScratchSized s.old × Analyzed s.old.analyses f.now }
+fn plan_common(f: &Func, s: &mut Scratch, with_flag: bol) -> bol
+    requires { God f.now × ScratchSized s.old × Analyzed s.old.analyses f.now }
     ensures { Stays s.old s.new }
 {
     s.plans.clear(f.nblocks);
     forks::plan_common(f, &s.analyses, &mut s.plans, with_flag)
 }
 
-fn raise_common(f: &mut Func, spare: &mut Func, s: &mut Scratch, with_flag: bool)
+fn raise_common(f: &mut Func, spare: &mut Func, s: &mut Scratch, with_flag: bol)
     requires { Ready_ f.old spare.old s.old }
     ensures { Stepped f.old f.new spare.new s.new }
 {
@@ -86,7 +86,7 @@ fn raise_common(f: &mut Func, spare: &mut Func, s: &mut Scratch, with_flag: bool
 
 /// Raises the loads that each way from a ladder of tests makes above the ladder, for the two items
 /// that it may compare. Returns whether it moved one: the function is then no longer in SSA form.
-pub fn raise_shared(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn raise_shared(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new × (result ≡ false → Analyzed s.new.analyses f.new)

@@ -14,7 +14,7 @@ ghost {
 };
 ghost { from Rattle.std_lemmas.specs.Maps use get };
 ghost { from RattleLemmas.Options use MatchOption };
-ghost { from native.Bool use eqb as nat_eq };
+ghost { from native.Bol use eqb as nat_eq };
 ghost { from native.List use get_elem? as get_elem__ };
 ghost { from std.Option use some };
 
@@ -50,7 +50,7 @@ pub type Item = u32;
 /// These are the first terms.
 const SCALARS: [Ty; 20] = [
     Ty::Unit,
-    Ty::Bool,
+    Ty::Bol,
     Ty::Usize,
     Ty::Isize,
     Ty::RawPointer,
@@ -90,7 +90,7 @@ pub const SCALAR_COUNT: u32 = 20;
 /// An array of nothing. It has no value, and stands for a term that an item names and lacks.
 pub const NOTHING: TermId = SCALAR_COUNT;
 
-/// How many terms there is room for at first.
+/// How many terms there is rom for at first.
 const ROOM: usize = 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -135,7 +135,7 @@ pub struct Node {
     memo_effort: Effort,
     pub kind: Kind,
     /// Whether evaluating may change it.
-    pub is_open: bool,
+    pub is_open: bol,
     pub depth: u16,
 }
 
@@ -147,9 +147,9 @@ pub(crate) struct Recipe {
     first: Span,
     /// An impl's methods, or all of a type's fields.
     second: Span,
-    is_type: bool,
+    is_type: bol,
     /// A type that asks nothing of its layout.
-    is_plain: bool,
+    is_plain: bol,
 }
 
 #[derive(Drop)]
@@ -230,7 +230,7 @@ pub(crate) fn scalar_at(term: TermId) -> Ty
 impl Kind {
     #[inline]
     #[total]
-    pub fn is_type(self) -> bool
+    pub fn is_type(self) -> bol
         ensures { result ≡ is_type self }
     {
         matches!(
@@ -241,7 +241,7 @@ impl Kind {
 
     #[inline]
     #[total]
-    fn is_value(self) -> bool
+    fn is_value(self) -> bol
         ensures { result ≡ is_value self }
     {
         match self {
@@ -252,7 +252,7 @@ impl Kind {
 
     #[inline]
     #[total]
-    fn is_reduced(self) -> bool
+    fn is_reduced(self) -> bol
         ensures { result ≡ is_reduced self }
     {
         matches!(self, Kind::Part | Kind::Method | Kind::Apply)
@@ -260,7 +260,7 @@ impl Kind {
 
     #[inline]
     #[total]
-    pub(crate) fn is_wrapper(self) -> bool
+    pub(crate) fn is_wrapper(self) -> bol
         ensures { result ≡ is_wrapper self }
     {
         matches!(self, Kind::Partial | Kind::Private | Kind::Shared)
@@ -268,7 +268,7 @@ impl Kind {
 
     #[inline]
     #[total]
-    fn names_item(self) -> bool
+    fn names_item(self) -> bol
         ensures { result ≡ names_item self }
     {
         matches!(self, Kind::Named | Kind::Impl | Kind::Function)

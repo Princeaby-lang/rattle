@@ -49,14 +49,14 @@ impl ForAll {
 }
 
 /// Whether a pair of positions has one that no call does, so that the checker can't test it.
-fn relates_an_argument<'a>(x: &'a Exprs, bound: Expr<'a>) -> bool {
+fn relates_an_argument<'a>(x: &'a Exprs, bound: Expr<'a>) -> bol {
     let Node::Pair(shorter, longer) = x.node(bound) else {
         return false;
     };
     is_an_argument(x, shorter) || is_an_argument(x, longer)
 }
 
-pub(crate) fn is_an_argument<'a>(x: &'a Exprs, position: Expr<'a>) -> bool {
+pub(crate) fn is_an_argument<'a>(x: &'a Exprs, position: Expr<'a>) -> bol {
     matches!(x.node(position), Node::Number(it) if it > FIRST_ARGUMENT)
 }
 
@@ -439,8 +439,8 @@ impl<'a> Builder<'a> {
             same = x.constantly(same);
         }
 
-        for proof in shown {
-            let mut there = self.with_more_lifetimes(all.taken, *proof);
+        for prof in shown {
+            let mut there = self.with_more_lifetimes(all.taken, *prof);
             if provisos.is_some() {
                 there = x.function(&[&self.name_of_supposed()], there);
             }
@@ -450,7 +450,7 @@ impl<'a> Builder<'a> {
         Ok(x.apply(rule, &[same]))
     }
 
-    /// The same for a method, whose proof may use what was supposed.
+    /// The same for a method, whose prof may use what was supposed.
     pub(crate) fn method_shown_for_all(
         &mut self,
         all: ForAll,
@@ -493,8 +493,8 @@ impl<'a> Builder<'a> {
         );
 
         let related = all.related();
-        for proof in shown {
-            let there = self.with_more_lifetimes(all.taken, *proof);
+        for prof in shown {
+            let there = self.with_more_lifetimes(all.taken, *prof);
             let binders = ["more", "during", "is-shorter", "lasts", related.as_str()];
             rule = x.apply(rule, &[x.function(&binders, there)]);
         }
@@ -502,7 +502,7 @@ impl<'a> Builder<'a> {
         Ok(x.apply(rule, &[same]))
     }
 
-    /// A lifetime at which the pairs hold if each that is taken next is that one, and the proof.
+    /// A lifetime at which the pairs hold if each that is taken next is that one, and the prof.
     fn related_somewhere(
         &mut self,
         pairs: &[(Expr<'a>, Expr<'a>)],
@@ -516,15 +516,15 @@ impl<'a> Builder<'a> {
             }
         }
 
-        let mut proofs = Vec::new();
+        let mut profs = Vec::new();
         for (_, longer) in pairs {
-            proofs.push(if picked.contains(longer) {
+            profs.push(if picked.contains(longer) {
                 x.call("within_itself", &[any])
             } else {
                 self.show_outlived(any, *longer)?
             });
         }
-        Ok((any, x.nested(&proofs, x.unit())))
+        Ok((any, x.nested(&profs, x.unit())))
     }
 
     fn rule_for_all(&self, name: &'static str, all: ForAll) -> Expr<'a> {
@@ -587,7 +587,7 @@ impl<'a> Builder<'a> {
 
     // MIR's types
 
-    pub(crate) fn needs_erasing(&self, types: &[Type<'a>]) -> bool {
+    pub(crate) fn needs_erasing(&self, types: &[Type<'a>]) -> bol {
         let (mut terms, mut variables) = (self.terms(), self.first_variables());
         let Ok(all) = self.evaluate_all(&mut terms, &[], &[], types, &mut variables) else {
             return false;
@@ -596,7 +596,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether its MIR type can't be computed to be the one at `'static`. That of an opened `dyn`'s future can.
-    pub(crate) fn varies_in_mir(&self, ty: &Type<'a>) -> bool {
+    pub(crate) fn varies_in_mir(&self, ty: &Type<'a>) -> bol {
         let (forever, mut walk) = (self.exprs.list(&[]), Preorder::of(ty));
         while let Some(it) = walk.next() {
             if self.is_assumed(it) && matches!(self.comes_from_a_dyn(it), Ok(true)) {
@@ -661,7 +661,7 @@ impl<'a> Builder<'a> {
         let (_, mut passed) = self.tried(terms.code_of(function, &at))?;
         if let Some((witness, _)) = &called.bound {
             let inherited = called.function.seen.item().generics().inherited() as usize;
-            if self.root_of(witness).is_none() {
+            if self.rot_of(witness).is_none() {
                 let own = statements::take_from(&mut outside.values, inherited);
                 outside.values = self.tried(terms.bound_at_static(outside.values.last()?))?;
                 outside.values.extend_from_slice(&own);

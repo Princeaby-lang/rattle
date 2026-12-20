@@ -100,7 +100,7 @@ fn body(p: &mut Prelude, id: u32, f: impl Fn(&mut Model, &Leaf<M>) -> Ask<Rc<Ter
     p.m.bodies.push((ClauseId(id), Rc::new(f)));
 }
 
-fn converts(p: &mut Prelude, a: Val, b: Val, ty: Val) -> bool {
+fn converts(p: &mut Prelude, a: Val, b: Val, ty: Val) -> bol {
     ok(judge::converts(&mut p.m, a, b, ty)).is_ok()
 }
 
@@ -522,7 +522,7 @@ fn at_a_mutual_family_one_motive_has_the_cases_of_the_scrutinees_type_alone() {
 }
 
 #[test]
-fn under_a_written_motive_too_implicit_fields_are_named_in_the_types_order() {
+fn under_a_written_motive_to_implicit_fields_are_named_in_the_types_order() {
     // e : {n : ℕ} → ℕ → {m : ℕ} → E
     let mut p = Prelude::new();
     let sort = p.m.declare_data("E", 0, vec![], vec![]);
@@ -550,7 +550,7 @@ fn under_a_written_motive_too_implicit_fields_are_named_in_the_types_order() {
         // e {n = a} k {m = b} ; e k {m = b}
         (vec![named(0, 0, 1), named(2, 1, 2)], None),
         (vec![named(2, 1, 1)], None),
-        // e k {n = a} ; e k {m = b} {n = a}: too late
+        // e k {n = a} ; e k {m = b} {n = a}: to late
         (vec![named(0, 1, 1)], Some(true)),
         (vec![named(2, 1, 1), named(0, 1, 2)], Some(true)),
         // e {m = b} k: m's field comes after the next explicit one
@@ -570,8 +570,8 @@ fn under_a_written_motive_too_implicit_fields_are_named_in_the_types_order() {
         };
         match (made(&mut p, form, &f), wanted) {
             (Ok(_), None) => {}
-            (Err(Why::NamedOutOfOrder { too_late, name, .. }), Some(late)) => {
-                assert_eq!((too_late, name), (late, Span(7)));
+            (Err(Why::NamedOutOfOrder { to_late, name, .. }), Some(late)) => {
+                assert_eq!((to_late, name), (late, Span(7)));
             }
             (said, _) => panic!(
                 "4.6: {:?}, wanted {wanted:?}",
@@ -1217,7 +1217,7 @@ fn a_blank_for_the_hypothesis_is_read_as_the_field_alone() {
         };
         assert_eq!(p.m.show_term(&bare), p.m.show_term(&blank));
     }
-    // On a nested constructor's field, and on a field that is not recursive, it is the field alone too.
+    // On a nested constructor's field, and on a field that is not recursive, it is the field alone to.
     p.m.bodies.clear();
     for id in 0..3 {
         body(&mut p, id, move |m, _| m.quote(a));

@@ -46,7 +46,7 @@ from Rattle.x64_refinement.specs.Lemmas.Thunks.Calling use calls_directly, still
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Forwarding use
     AllConvert, Converts, HasHead, HasResultTable, word_signature
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Launching use
-    CallsBy, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, launching, leaves_room,
+    CallsBy, IsThunkCall, ReturnsBy, has_left, launch_aim, launches, launching, leaves_rom,
     outer_start
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Saving use
     IsPrepared, IsSaving, keeps_table, opens_thunk, saved_frame
@@ -69,12 +69,12 @@ from RattleFunction.Agreement use IsWellFormed, is_own
 from RattleFunction.Cache use no_updates
 from RattleFunction.Function use CallSite, IsExit, Simulation, routine_of
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use InFrame, no_slots
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use InFrame, no_slots
 from RattleFunction.Simulation use Reaches, State
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Options use all, bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
 from RattleLanguage.Syntax use TermIndex, Ty, type_overflow
 from RattleLanguage.Types use Environment, instantiate, same_type
 from RattleLanguage.Value use Value
@@ -85,11 +85,11 @@ from RattleTables.Requests use term_request
 from RattleTables.Stored use Tables
 from RattleTables.Table use descriptor
 from RattleTrees.Node use Node
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -165,7 +165,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄
               (launches this this.start.tables (entry_core this) called
                 (record { updates = no_updates }) this.is_entry.is_call.in_sync
                 (are_alike.0 (outer_start this called,
-                  leaves_room this _ (omega only (thunk_top this called).0)))
+                  leaves_rom this _ (omega only (thunk_top this called).0)))
                 λ result after coming by_own. Reaches.arrives (
                   has_left this result after called coming
                     (are_alike.1 result after by_own))).from);
@@ -338,7 +338,7 @@ mod _ (at : Placement) (this : Activation at.image) ⦃whole : IsWhole this⦄
 
     converts_and_calls :
         IsOwnPlan this this.plan
-        → (does_instantiate : Bool) (from to : ℕ)
+        → (does_instantiate : Bol) (from to : ℕ)
         → HaveReprs this.plan (this.plan.f.result ∷ this.plan.f.parameters)
         → FullThunk this.plan this.site.callee.id does_instantiate at from to
         → (does_instantiate ≡ true → HasOwnSymbols this.host this.site.callee.id this.plan.f)
@@ -389,7 +389,7 @@ mod _ (at : Placement) (host : Host at.image) (plan : Plan) (site : CallSite)
     (start : State (the_processor (runner_of host))) (planned : IsPlanned host site.callee.id plan)
     (by_types : plan.f.generics.parameter_count ≡ 0
       → (entered : Entered host plan site start) → PassesByTypes (activation_of entered planned))
-    (is_entry : StartsCall host site start) (is_indirect : site.way ≡ 1) (does_instantiate : Bool)
+    (is_entry : StartsCall host site start) (is_indirect : site.way ≡ 1) (does_instantiate : Bol)
     (has_symbols : does_instantiate ≡ true → HasOwnSymbols host site.callee.id plan.f) (to : ℕ)
     (code : AnyThunk host.linking.executable plan site.callee.id does_instantiate at
       (host.chip.program_counter start.cpu.registers)
@@ -436,7 +436,7 @@ mod _ (at : Placement) (host : Host at.image) (plan : Plan) (site : CallSite)
         → IsOverflowing (resumed (tree_with environment) site.callers)
     will_abort stops = rw stops (
         subst⁻¹ (λ n. IsOverflowing (at_node n site.callers))
-          (root-node (Node.op (inl (Builtin.abort type_overflow)) absurd)) tt)
+          (rot-node (Node.op (inl (Builtin.abort type_overflow)) absurd)) tt)
 
     lacks_a_value : all is_some environment ≡ false → Launching (tree_with environment)
     lacks_a_value lacks =
@@ -465,7 +465,7 @@ mod _ (at : Placement) (host : Host at.image) (plan : Plan) (site : CallSite)
             ≡ false =
           rw lacks in
         let pc = host.chip.program_counter start.cpu.registers in
-        let by_thunk : (does : Bool)
+        let by_thunk : (does : Bol)
             → does_instantiate ≡ does
             → FullThunk plan site.callee.id does at pc to
             → Launching (tree_with environment) =
@@ -686,7 +686,7 @@ pub thunk_wraps :
     (start : State (the_processor (runner_of host))) (planned : IsPlanned host site.callee.id plan)
     → (plan.f.generics.parameter_count ≡ 0
         → (entered : Entered host plan site start) → PassesByTypes (activation_of entered planned))
-    → (does_instantiate : Bool)
+    → (does_instantiate : Bol)
     → (does_instantiate ≡ true → HasOwnSymbols host site.callee.id plan.f)
     → HasFragment linked
         (linked.address (Symbol.Thunk site.callee.id))
@@ -730,7 +730,7 @@ pub thunk_simulates :
     {linked : Linked} (host : Host linked) (plan : Plan) (site : CallSite)
     (start : State (the_processor (runner_of host)))
     → IsPlanned host site.callee.id plan
-    → (does_instantiate : Bool)
+    → (does_instantiate : Bol)
     → (does_instantiate ≡ true → HasOwnSymbols host site.callee.id plan.f)
     → HasFragment linked
         (linked.address (Symbol.Thunk site.callee.id))

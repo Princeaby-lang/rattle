@@ -22,7 +22,7 @@ def Vendor.chips : Vendor → List Chip
   | .intel => [.skylake, .cascadeLake, .iceLake, .sapphireRapids, .emeraldRapids, .graniteRapids]
   | .amd => [.zen1, .zen2, .zen3, .zen4, .zen5]
 
-def Chip.isIntel (c : Chip) : Bool := Vendor.intel.chips.contains c
+def Chip.isIntel (c : Chip) : Bol := Vendor.intel.chips.contains c
 
 /-- Some features that change results even if CPUID hides them. `measured` fixes only these. -/
 def Vendor.chipFeatures : Vendor → List Feature
@@ -45,7 +45,7 @@ def Chip.signature : Chip → Bits 32
 
 /-- The signature fits the family, as do those of other products with the same model. Steppings
 matter only for Skylake (up to 4) and Cascade Lake (5 to 7). -/
-def Chip.includes (c : Chip) (reported : Bits 32) : Bool :=
+def Chip.includes (c : Chip) (reported : Bits 32) : Bol :=
   reported >>> 4 == c.signature >>> 4 && (c != .skylake || reported.field 0 4 ≤ᵇ 4)
     && (c != .cascadeLake || [5, 6, 7].contains (reported.field 0 4))
 

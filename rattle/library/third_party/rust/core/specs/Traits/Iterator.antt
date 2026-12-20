@@ -14,7 +14,7 @@ from RattleGenerated.Prelude use Err, Ok, Result, ThisTarget, usize_bits
 from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌, ◌-ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
 from RattleOwnership.References use MutValue, RefValue
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use Lift, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -56,7 +56,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
   Trims before zero after = Lift {0, ℓ} (after ≡ before)
   Trims before (suc count) after = (last : Option A) × SkipsThenYields before count last after
 
--- ---- A loop over the items, which keeps a function that it calls and a value
+-- ---- A lop over the items, which keeps a function that it calls and a value
 
 -- What one turn does at an item.
 abbrev pub Turn {ℓ} : (Function Kept Item : Type 0) → Type (ℓ + 1)
@@ -79,13 +79,13 @@ mod _ {ℓ} {S A F K : Type 0} where
     Reaches start f kept x =
         (rest : S) × Runs steps turn source function start rest f kept × (after : S) × steps rest (some x) after
 
-    -- It took a turn at every item.
+    -- It tok a turn at every item.
     abbrev pub Folds : (start result : K) → Type ℓ
     Folds start result =
         (rest : S) × (f : F) × Runs steps turn source function start rest f result
         × (after : S) × steps rest none after
 
-    -- It took turns until the items ended, or until an item at which it stopped.
+    -- It tok turns until the items ended, or until an item at which it stopped.
     abbrev pub RunsUntil :
         (start : K) (after : S) (Ended : F → K → Type ℓ) (Stopped : F → K → A → Type ℓ) → Type ℓ
     RunsUntil start after Ended Stopped =
@@ -149,7 +149,7 @@ mod _ {A : Type 0} where
 
 pub record Lending (A : Type 0) : Type 0 where
   pub rest : MutValue (List A)
-  -- A loop's measure can read this, since it doesn't depend on what the elements end as.
+  -- A lop's measure can read this, since it doesn't depend on what the elements end as.
   pub len : ℕ
 
 mod _ {A : Type 0} where
@@ -177,7 +177,7 @@ mod _ {A : Type 0} where
 
 -- ---- Numbers in a row
 
-abbrev pub Compares : (first second : ℕ) (is_before : Bool) → Type 0
+abbrev pub Compares : (first second : ℕ) (is_before : Bol) → Type 0
 Compares first second true = first < second
 Compares first second false = second ≤ first
 
@@ -198,7 +198,7 @@ Falls far value count last = (last + count ≡ value) × (0 < count → far ≤ 
 abbrev pub Moves : {T : Type 0} (far value : T) (count : ℕ) (last : T) → Type 0
 Moves _ value count last = count ≡ 0 → value ≡ last
 
-abbrev pub ComparesSigned : (first second : ℤ) (is_before : Bool) → Type 0
+abbrev pub ComparesSigned : (first second : ℤ) (is_before : Bol) → Type 0
 ComparesSigned first second true = first <ℤ second
 ComparesSigned first second false = second ≤ℤ first
 
@@ -220,17 +220,17 @@ Counts start end count = count ≡ end - start
 abbrev pub CountsSigned : (start end : ℤ) (count : ℕ) → Type 0
 CountsSigned start end count = (pos count ≡ end -ℤ start) ⊎ ((count ≡ 0) × end ≤ℤ start)
 
-abbrev pub CountsInclusive : (start end : ℕ) (is_exhausted : Bool) (count : ℕ) → Type 0
+abbrev pub CountsInclusive : (start end : ℕ) (is_exhausted : Bol) (count : ℕ) → Type 0
 CountsInclusive _ _ true count = count ≡ 0
 CountsInclusive start end false count = count ≡ end + 1 - start
 
-abbrev pub CountsInclusiveSigned : (start end : ℤ) (is_exhausted : Bool) (count : ℕ) → Type 0
+abbrev pub CountsInclusiveSigned : (start end : ℤ) (is_exhausted : Bol) (count : ℕ) → Type 0
 CountsInclusiveSigned _ _ true count = count ≡ 0
 CountsInclusiveSigned start end false count = CountsSigned start (end +ℤ pos 1) count
 
 -- ---- Ranges. A range from the back has its ends the other way around.
 
-mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T → Type 0) where
+mod _ {T : Type 0} (is_before : T → T → Bol → Type 0) (step : T → T → Type 0) where
   -- A jump is made of single steps.
   pub record IsStepwise (jump : (far value : T) (count : ℕ) (last : T) → Type 0) : Type 0 where
     pub stays : (far value last : T) → jump far value 0 last → value ≡ last
@@ -267,7 +267,7 @@ mod _ {T : Type 0} (is_before : T → T → Bool → Type 0) (step : T → T →
 
   -- One end of an inclusive range moves toward the other, and the range is exhausted once they have met.
   abbrev pub CountsThrough :
-      (near far : T) (was_exhausted : Bool) → Option T → (new_near new_far : T) (is_exhausted : Bool) → Type 0
+      (near far : T) (was_exhausted : Bol) → Option T → (new_near new_far : T) (is_exhausted : Bol) → Type 0
   CountsThrough near far was_exhausted (some x) new_near new_far is_exhausted =
       (was_exhausted ≡ false)
       × is_before far near false
@@ -286,9 +286,9 @@ CountsOn step start (some x) new_start = (x ≡ start) × step start new_start
 CountsOn _ _ none _ = ⊥
 
 -- The next value, unless `value` has reached the far end.
-abbrev pub StepsOnce : {T : Type 0} (has_room : Bool → Type 0) (is_next : T → Type 0) → Option T → Type 0
-StepsOnce has_room is_next (some next) = has_room true × is_next next
-StepsOnce has_room _ none = has_room false
+abbrev pub StepsOnce : {T : Type 0} (has_rom : Bol → Type 0) (is_next : T → Type 0) → Option T → Type 0
+StepsOnce has_rom is_next (some next) = has_rom true × is_next next
+StepsOnce has_rom _ none = has_rom false
 
 -- ---- Adapters
 
@@ -304,7 +304,7 @@ pub record Mapping (S F : Type 0) : Type 0 where
   pub source : S
   pub function : F
 
--- A sum that is too large for a `usize` may have wrapped around.
+-- A sum that is to large for a `usize` may have wrapped around.
 abbrev pub IsSum : ⦃this_target : ThisTarget⦄ (a b sum : ℕ) → Type 0
 IsSum a b sum = (sum ≡ a + b) ⊎ 2 ^ usize_bits ≤ a + b
 
@@ -373,7 +373,7 @@ pub record Counting (S : Type 0) : Type 0 where
 pub record Stepping (S : Type 0) : Type 0 where
   pub source : S
   pub gap : ℕ
-  pub has_started : Bool
+  pub has_started : Bol
 
 mod _ {S : Type 0} (has_len : S → ℕ → Type 0) where
   -- Its length is this function of its source's.
@@ -433,7 +433,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
 pub record Testing (S F : Type 0) : Type 0 where
   pub source : S
   pub function : F
-  pub is_done : Bool
+  pub is_done : Bol
 
 pub record Scanning (S F K : Type 0) : Type 0 where
   pub source : S
@@ -441,9 +441,9 @@ pub record Scanning (S F K : Type 0) : Type 0 where
   pub state : K
 
 mod _ {ℓ} {S A F : Type 0} (steps : Steps {ℓ} S A) where
-  mod _ (post : F → A → Bool → F → Type ℓ) where
+  mod _ (post : F → A → Bol → F → Type ℓ) where
     -- It passed over items until the function gave this answer.
-    abbrev pub Seeks : (answer : Bool) → Steps {ℓ} (Mapping S F) A
+    abbrev pub Seeks : (answer : Bol) → Steps {ℓ} (Mapping S F) A
     Seeks answer before it after =
         RunsUntil steps (Answers post (not answer)) before.source before.function tt after.source
           (λ f _. Lift {0, ℓ} ((it ≡ none) × (after.function ≡ f)))
@@ -560,7 +560,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
           ⊎ (steps before.source none after.source × (it ≡ some x) × (after.peeked ≡ some none))))
 
   -- It gives what is ahead if that passes the test, and otherwise keeps it.
-  abbrev pub TakesIf : (Gives : A → Bool → Type ℓ) → Steps {ℓ} (Peeking S A) A
+  abbrev pub TakesIf : (Gives : A → Bol → Type ℓ) → Steps {ℓ} (Peeking S A) A
   TakesIf Gives before (some x) after = Peeks before (some x) after × Gives x true
   TakesIf Gives before none after =
       (ahead : Option A) × IsAhead before ahead after.source
@@ -590,7 +590,7 @@ mod _ {ℓ} {L R A : Type 0} (first : Steps {ℓ} L A) (second : Steps {ℓ} R A
   ChainsBack before it after = Joins second first before.second before.first it after.second after.first
 
 mod _ {ℓ} {C I A : Type 0} (inner : Steps {ℓ} I A) (becomes : C → I → Type 0) where
-  -- The inner iterator ended, and the outer one's item took its place.
+  -- The inner iterator ended, and the outer one's item tok its place.
   abbrev pub Refills : Turn {ℓ} (Unit {0}) (Option I) C
   Refills _ kept x next _ =
       ((ended : Option I) × Fuses inner kept none ended) × (made : I) × becomes x made × (next ≡ some made)
@@ -673,8 +673,8 @@ mod _ {ℓ} {F A : Type 0} where
 
 -- ---- Collecting
 
-mod _ {C A : Type 0} (adds : C → A → (wants_more : Bool) → C → Type 0) where
-  -- The collection took each item, and still wants more.
+mod _ {C A : Type 0} (adds : C → A → (wants_more : Bol) → C → Type 0) where
+  -- The collection tok each item, and still wants more.
   abbrev pub Takes : (before : C) → List A → (after : C) → Type 0
   Takes before [] after = before ≡ after
   Takes before (x ∷ xs) after = (next : C) × adds before x true next × Takes next xs after
@@ -698,12 +698,12 @@ mod _ {C A : Type 0} (adds : C → A → (wants_more : Bool) → C → Type 0) w
           × ((steps rest none after × (result ≡ so_far))
             ⊎ ((x : A) × steps rest (some x) after × adds so_far x false result)))
 
-  abbrev pub AddsSome : Option C → Option A → (wants_more : Bool) → Option C → Type 0
+  abbrev pub AddsSome : Option C → Option A → (wants_more : Bol) → Option C → Type 0
   AddsSome (some before) (some x) wants_more after =
       (next : C) × adds before x wants_more next × (after ≡ some next)
   AddsSome _ _ wants_more after = (wants_more ≡ false) × (after ≡ none)
 
-  abbrev pub AddsOk : {E : Type 0} → Result C E → Result A E → (wants_more : Bool) → Result C E → Type 0
+  abbrev pub AddsOk : {E : Type 0} → Result C E → Result A E → (wants_more : Bol) → Result C E → Type 0
   AddsOk (Ok before) (Ok x) wants_more after =
       (next : C) × adds before x wants_more next × (after ≡ Ok next)
   AddsOk (Err error) (Ok _) wants_more after = (wants_more ≡ false) × (after ≡ Err error)
@@ -714,5 +714,5 @@ abbrev pub StartsAs : {C W : Type 0} (wrap : C → W) (starts : Option C → Typ
 StartsAs _ starts none = starts none
 StartsAs {C} wrap starts (some it) = (start : C) × starts (some start) × (it ≡ wrap start)
 
-abbrev pub Pushes : {A : Type 0} → List A → A → (wants_more : Bool) → List A → Type 0
+abbrev pub Pushes : {A : Type 0} → List A → A → (wants_more : Bol) → List A → Type 0
 Pushes before x wants_more after = (after ≡ before ++ [ x ]) × (wants_more ≡ true)

@@ -13,7 +13,7 @@ use crate::terms::forms::{Borrowed, Form};
 use crate::terms::instances::{Type, with_all_parts};
 use crate::terms::refusals::Flaw;
 use crate::walks::{Fold, Visit};
-use types::{Access, Head, HeadRef, ProofView, Scalar, Variance};
+use types::{Access, Head, HeadRef, ProfView, Scalar, Variance};
 
 /// One row of the table of types.
 #[derive(Clone, Copy)]
@@ -30,13 +30,13 @@ enum Varied<'t, 'a> {
     Argument(&'t Type<'a>, &'t Type<'a>, usize),
 }
 
-/// How the proofs for a type's parts give its own.
+/// How the profs for a type's parts give its own.
 #[derive(Clone, Copy)]
 enum ByParts<'t, 'a> {
     Rule(Expr<'a>),
     /// With its length.
     Array(&'t Type<'a>),
-    /// The last argument's proof comes first.
+    /// The last argument's prof comes first.
     Declared(&'t Type<'a>, &'t Type<'a>),
 }
 
@@ -247,7 +247,7 @@ impl<'a> Builder<'a> {
         &mut self,
         ty: &Type<'a>,
         listed: &[Expr<'a>],
-        (is_copied, is_opened): (bool, bool),
+        (is_copied, is_opened): (bol, bol),
         entered: Expr<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let x = self.exprs;
@@ -284,7 +284,7 @@ impl<'a> Builder<'a> {
         }
 
         let types = match ty.named {
-            HeadRef::Named(it) if self.seen(it).get().proof_view() == ProofView::Custom => {
+            HeadRef::Named(it) if self.seen(it).get().prof_view() == ProfView::Custom => {
                 return self.unsupported("the fields of a type with its own ownership");
             }
             HeadRef::Named(it) => {
@@ -309,7 +309,7 @@ impl<'a> Builder<'a> {
     // Subtypes
 
     /// Whether it has a lifetime that the borrow checker lets vary, and the logic doesn't.
-    pub(crate) fn has_unvarying(&self, whole: &Type<'a>) -> bool {
+    pub(crate) fn has_unvarying(&self, whole: &Type<'a>) -> bol {
         for ty in &with_all_parts(whole) {
             let (Head::Named(id), Some(definition)) = (ty.head, self.definition(ty.named)) else {
                 continue;
@@ -332,18 +332,18 @@ impl<'a> Builder<'a> {
         ty: &Type<'a>,
         variances: &[(Expr<'a>, Variance)],
     ) -> Result<Expr<'a>, Unsupported> {
-        let (x, mut rest, mut proofs) = (self.exprs, self.exprs.the("varies"), Vec::new());
+        let (x, mut rest, mut profs) = (self.exprs, self.exprs.the("varies"), Vec::new());
         let (mut sources, mut varied, mut moving) = (Vec::new(), Vec::new(), Vec::new());
         for (position, &(lifetime, variance)) in variances.iter().enumerate() {
             let (source, target) = (
                 self.at_position("from", position),
                 self.at_position("to", position),
             );
-            let (proof, is_fixed) = (x.field(rest, "0"), variance == Variance::Invariant);
-            proofs.push((source, proof));
+            let (prof, is_fixed) = (x.field(rest, "0"), variance == Variance::Invariant);
+            profs.push((source, prof));
             sources.push((lifetime, source));
             varied.push((lifetime, if is_fixed { source } else { target }));
-            moving.push((lifetime, if is_fixed { x.on(proof) } else { target }));
+            moving.push((lifetime, if is_fixed { x.on(prof) } else { target }));
             rest = x.field(rest, "1");
         }
 
@@ -352,40 +352,40 @@ impl<'a> Builder<'a> {
             self.with_lifetimes(ty, &varied),
             self.with_lifetimes(ty, &moving),
         );
-        let mut proof = self.subtype(&from, &to, &proofs)?;
+        let mut prof = self.subtype(&from, &to, &profs)?;
         if varied != moving {
-            proof = x.call(
+            prof = x.call(
                 "forward",
                 &[
                     x.along(x.call(
                         "Subtype",
                         &[self.type_name(&from), self.type_name(&between)],
                     )),
-                    proof,
+                    prof,
                 ],
             );
         }
-        Ok(x.function(&["from", "to", "varies"], proof))
+        Ok(x.function(&["from", "to", "varies"], prof))
     }
 
-    /// `proofs` has an inclusion for each lifetime on the side that they vary from.
+    /// `profs` has an inclusion for each lifetime on the side that they vary from.
     fn subtype(
         &self,
         from: &Type<'a>,
         to: &Type<'a>,
-        proofs: &[(Expr<'a>, Expr<'a>)],
+        profs: &[(Expr<'a>, Expr<'a>)],
     ) -> Result<Expr<'a>, Unsupported> {
         let (mut fold, mut visit) = (Fold::new(), Visit::Enter(Varied::Whole(from, to)));
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(Varied::Whole(from, to)) => self.whole_subtype(
-                    &mut fold, from, to, proofs,
+                    &mut fold, from, to, profs,
                 )?,
                 Visit::Enter(Varied::Argument(from, to, position)) => self.argument_subtype(
-                    &mut fold, from, to, position, proofs,
+                    &mut fold, from, to, position, profs,
                 )?,
                 Visit::Leave(rule, parts) => fold.value(self.subtype_by(rule, &parts)),
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
         }
     }
@@ -395,7 +395,7 @@ impl<'a> Builder<'a> {
         fold: &mut Fold<Varied<'t, 'a>, ByParts<'t, 'a>, Expr<'a>>,
         from: &'t Type<'a>,
         to: &'t Type<'a>,
-        proofs: &[(Expr<'a>, Expr<'a>)],
+        profs: &[(Expr<'a>, Expr<'a>)],
     ) -> Result<Visit<Varied<'t, 'a>, ByParts<'t, 'a>, Expr<'a>>, Unsupported> {
         let x = self.exprs;
         if self.type_name(from) == self.type_name(to) || self.pointer_scalar(from).is_some() {
@@ -403,13 +403,13 @@ impl<'a> Builder<'a> {
         }
         let (rule, old, new) = match (from.form(), to.form()) {
             (Form::Reference(Access::Unique, old), Form::Reference(_, new)) => {
-                return Ok(fold.value(self.by_inclusion("sub_mut", old, new, proofs)));
+                return Ok(fold.value(self.by_inclusion("sub_mut", old, new, profs)));
             }
             (Form::Reference(Access::Pinned, old), Form::Reference(_, new)) => {
-                return Ok(fold.value(self.by_inclusion("sub_pin_mut", old, new, proofs)));
+                return Ok(fold.value(self.by_inclusion("sub_pin_mut", old, new, profs)));
             }
             (Form::Reference(Access::Shared, old), Form::Reference(_, new)) => (
-                ByParts::Rule(self.by_inclusion("sub_ref", old, new, proofs)),
+                ByParts::Rule(self.by_inclusion("sub_ref", old, new, profs)),
                 &old.target,
                 &new.target,
             ),
@@ -421,17 +421,17 @@ impl<'a> Builder<'a> {
                 Form::Slice { elements: new, .. },
             ) => {
                 if *is_mut {
-                    return Ok(fold.value(self.by_inclusion("sub_mut_slice", old, new, proofs)));
+                    return Ok(fold.value(self.by_inclusion("sub_mut_slice", old, new, profs)));
                 }
                 (
-                    ByParts::Rule(self.by_inclusion("sub_ref_slice", old, new, proofs)),
+                    ByParts::Rule(self.by_inclusion("sub_ref_slice", old, new, profs)),
                     &old.target,
                     &new.target,
                 )
             }
             (Form::Object { object: old, .. }, Form::Object { object: new, .. })
             | (Form::PinnedObject(old), Form::PinnedObject(new)) => (
-                ByParts::Rule(self.by_inclusion("sub_object", old, new, proofs)),
+                ByParts::Rule(self.by_inclusion("sub_object", old, new, profs)),
                 &old.target,
                 &new.target,
             ),
@@ -441,7 +441,7 @@ impl<'a> Builder<'a> {
                 new,
             ),
             (Form::Dyn(old), Form::Dyn(new)) => {
-                return Ok(fold.value(x.call("sub_bounds", &[self.inclusion(*old, *new, proofs)])));
+                return Ok(fold.value(x.call("sub_bounds", &[self.inclusion(*old, *new, profs)])));
             }
             (
                 Form::Array {
@@ -468,7 +468,7 @@ impl<'a> Builder<'a> {
         from: &'t Type<'a>,
         to: &'t Type<'a>,
         position: usize,
-        proofs: &[(Expr<'a>, Expr<'a>)],
+        profs: &[(Expr<'a>, Expr<'a>)],
     ) -> Result<Visit<Varied<'t, 'a>, ByParts<'t, 'a>, Expr<'a>>, Unsupported> {
         let (x, variance) = (self.exprs, self.variance(from.named, position));
         let (sub, sup) = match variance {
@@ -479,11 +479,11 @@ impl<'a> Builder<'a> {
         let Some(index) = position.checked_sub(from.lifetimes.len()) else {
             let both = sub.lifetimes.get(position).zip(sup.lifetimes.get(position));
             let (old, new) = self.found(both, Flaw::IllKinded)?;
-            let proof = x.call("sub_region", &[self.inclusion(*old, *new, proofs)]);
+            let prof = x.call("sub_region", &[self.inclusion(*old, *new, profs)]);
             return Ok(fold.value(if variance == Variance::Covariant {
-                proof
+                prof
             } else {
-                x.call("sub_contra", &[proof])
+                x.call("sub_contra", &[prof])
             }));
         };
         if self.bound_at(from.named, index).is_some() {
@@ -524,27 +524,27 @@ impl<'a> Builder<'a> {
         rule: &str,
         from: &Borrowed<'a>,
         to: &Borrowed<'a>,
-        proofs: &[(Expr<'a>, Expr<'a>)],
+        profs: &[(Expr<'a>, Expr<'a>)],
     ) -> Expr<'a> {
-        self.exprs.call(rule, &[self.inclusion(from.lifetime, to.lifetime, proofs)])
+        self.exprs.call(rule, &[self.inclusion(from.lifetime, to.lifetime, profs)])
     }
 
     fn inclusion(
         &self,
         longer: Expr<'a>,
         shorter: Expr<'a>,
-        proofs: &[(Expr<'a>, Expr<'a>)],
+        profs: &[(Expr<'a>, Expr<'a>)],
     ) -> Expr<'a> {
-        for (lifetime, proof) in proofs {
+        for (lifetime, prof) in profs {
             if longer != shorter && (*lifetime == longer || *lifetime == shorter) {
-                return *proof;
+                return *prof;
             }
         }
         self.exprs.call("within_itself", &[shorter])
     }
 }
 
-fn refl_if<'a>(x: &'a crate::terms::expr::Exprs, applies: bool) -> Expr<'a> {
+fn refl_if<'a>(x: &'a crate::terms::expr::Exprs, applies: bol) -> Expr<'a> {
     if applies {
         x.constantly(x.refl())
     } else {

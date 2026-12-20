@@ -14,25 +14,25 @@ namespace SvmGuest
 open Vmcb
 variable (g : SvmGuest) (r : Regs)
 
-def interruptFlag : Bool :=
+def interruptFlag : Bol :=
   if g.vmcb.flag vIntrMasking then (SystemFlags.ofBits (g.host.word Save.rflags)).ie
   else r.systemFlags.ie
 
-def acceptsEvents : Bool := r.virt.gif && r.interruptShadow == .none && !r.trapDue
+def acceptsEvents : Bol := r.virt.gif && r.interruptShadow == .none && !r.trapDue
 
-def takesVirtual : Bool := acceptsEvents r && (!g.vmcb.flag vGifEnable || g.vmcb.flag vGif)
+def takesVirtual : Bol := acceptsEvents r && (!g.vmcb.flag vGifEnable || g.vmcb.flag vGif)
 
-def nmiPending : Bool := g.vmcb.flag vNmiEnable && g.vmcb.flag vNmi
+def nmiPending : Bol := g.vmcb.flag vNmiEnable && g.vmcb.flag vNmi
 
-def nmiDue : Bool := g.nmiPending && !g.vmcb.flag vNmiMask && g.takesVirtual r
+def nmiDue : Bol := g.nmiPending && !g.vmcb.flag vNmiMask && g.takesVirtual r
 
-def requested : Bool := if g.vmcb.flag avicEnable then g.offered.isSome else g.vmcb.flag vIrq
+def requested : Bol := if g.vmcb.flag avicEnable then g.offered.isSome else g.vmcb.flag vIrq
 
-def interruptOffered : Bool :=
+def interruptOffered : Bol :=
   if g.vmcb.flag avicEnable then g.offered.any (g.vmcb.vTpr <ᵇ ·.field 4 4)
   else g.vmcb.flag vIrq && (g.vmcb.flag vIgnTpr || g.vmcb.vTpr <ᵇ g.vmcb.vIntrPrio)
 
-def interruptDue : Bool := g.interruptOffered && r.systemFlags.ie && g.takesVirtual r
+def interruptDue : Bol := g.interruptOffered && r.systemFlags.ie && g.takesVirtual r
 
 def route : Arrival → Route
   | .init => .divert
@@ -43,7 +43,7 @@ def route : Arrival → Route
     (Route.divertIf (g.vmcb.intercepts SvmExit.intr)).unless
       !(g.interruptFlag r && (acceptsEvents r || g.exitsEarly && !r.trapDue))
   | .sipi | .user | .preemption => .deliver
-  | .doorbell => Route.divert.unless !g.vmcb.flag avicEnable
+  | .dorbell => Route.divert.unless !g.vmcb.flag avicEnable
   | .virtualNmi => Route.divert.unless !g.nmiDue r
   | .owed => Route.divert.unless !g.interruptDue r
 

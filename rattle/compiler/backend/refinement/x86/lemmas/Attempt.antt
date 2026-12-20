@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.x86_processor.specs.Instruction use
     Answers, Attempt, GetsTo, Host, IsAllowed, IsOrdinary, KeepsControl, Progress, Registers,
-    Translates, beginning, begins, chooses, continues, control_state, fences, fetches, flushes,
+    Translates, beginning, begins, choses, continues, control_state, fences, fetches, flushes,
     grants, grants_read, grants_write, is_code, loads, modifies, physical, picks, saves, stores,
     translates
 pub from Rattle.x86_processor.specs.Internal.Permissions use permission_for, permissions
@@ -15,10 +15,10 @@ from RattleLanguage.Bytes use in_range
 from RattleLanguage.Options use is_some
 from RattleLemmas.Memory use can_fetch, can_read, can_write
 from RattleX86Execution.Environment use Environment, IsRightTranslation, permits, to_physical
-from RattleX86Execution.Proofs.Places use can_read_of_permits
+from RattleX86Execution.Profs.Places use can_read_of_permits
 from RattleX86Execution.Trees use AfterRequest, Space, saving_wp
 from RattleX86Execution.User use IsUserState, fixed_part, user_access
-from RattleX86Words.Proofs.Equality use beq_of_eq
+from RattleX86Words.Profs.Equality use beq_of_eq
 from X86.Base.Address use Contents, PAddr
 use X86.Base.Bits
 from X86.Base.Bits use Bits
@@ -40,7 +40,7 @@ use X86.Std.BitVec
 from X86.Std.BitVec use eqBits
 from X86User.Machine.Entry use NothingPending
 from X86User.Machine.UserConfig use UserConfig, UserMode
-from std.Bool use Bool, and-false, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, and-false, cond, false, true, ◌&&◌, ◌||◌
 from std.List use []
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -111,7 +111,7 @@ control_is_kernel r = refl
 
 -- ## Memory
 
-pub permission_allows : (w x r : Bool)
+pub permission_allows : (w x r : Bol)
     → (can_read (permission_for w x r) ≡ w || x || r)
       × (can_write (permission_for w x r) ≡ w)
       × (can_fetch (permission_for w x r) ≡ cond w false x)
@@ -125,7 +125,7 @@ pub place_is_physical :
 unfolding to_physical
 place_is_physical _ _ = refl
 
-unless_written : (w : Bool) (byte : Option ℕ) (in_code : Bool)
+unless_written : (w : Bol) (byte : Option ℕ) (in_code : Bol)
     → ((n : ℕ) → byte ≡ some n → in_code ≡ true → w ≡ false)
     → cond w false (is_some byte && in_code) ≡ is_some byte && in_code
 unless_written false _ _ _ = refl
@@ -243,7 +243,7 @@ mod _ {host : Host} {image : Image} {rights : Rights} {cpu : Cpu Registers}
         → AfterRequest (space_of Spoils) request saved contents Then
         → KeepsControl attempt new_saved × Then answer new_saved new_contents
     answered _ (picks small) kept holds = (kept, holds.1 _ small)
-    answered _ (chooses allowed) kept holds = (kept, holds.1 _ allowed)
+    answered _ (choses allowed) kept holds = (kept, holds.1 _ allowed)
     answered _ (translates says) kept holds = (kept, holds.1 _ says)
     answered _ fetches kept holds = (kept, holds.1 _ refl)
     answered _ loads kept holds = (kept, holds.1 _ refl)

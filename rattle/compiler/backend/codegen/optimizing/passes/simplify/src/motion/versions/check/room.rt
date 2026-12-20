@@ -1,17 +1,17 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sums with room for what the turns add: the facts that a line gives, and the tests they decide.
+//! Sums with rom for what the turns add: the facts that a line gives, and the tests they decide.
 
 ghost { from Rattle.machine.specs.Sizes use size, width };
 ghost { from Rattle.mid.types use Operand, Reg-Type as Reg };
 ghost {
-  from Rattle.simplify.specs.Variants use a_fact_above, a_fact_flip, a_fact_most, a_fact_room
+  from Rattle.simplify.specs.Variants use a_fact_above, a_fact_flip, a_fact_most, a_fact_rom
 };
 ghost { from Rattle.simplify.specs.Checks.Versions use Derived, Fits, Spaced, Summed, living };
-ghost { use Rattle.versions_theory.specs.Lemmas.Room as Told };
+ghost { use Rattle.versions_theory.specs.Lemmas.Rom as Told };
 ghost {
-  from Rattle.versions_theory.specs.Lemmas.Room use Decides, Most as Most_, NotAbove, Plain, is_low
+  from Rattle.versions_theory.specs.Lemmas.Rom use Decides, Most as Most_, NotAbove, Plain, is_low
 };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use Passes as T };
@@ -70,11 +70,11 @@ fn most(a: &Alive, plan: &Plan, x: Operand) -> Option<u64>
     }
 }
 
-fn room_at(a: &Alive, plan: &Plan, k: usize, x: Reg) -> Option<Space>
+fn rom_at(a: &Alive, plan: &Plan, k: usize, x: Reg) -> Option<Space>
     requires { Fits a.now × (k < a.now.set.len) }
     ensures { IfSome result (Spaced plan.now a.now x) }
 {
-    let Fact::Room { of, space } = plan.facts[a.set.first as usize + k] else {
+    let Fact::Rom { of, space } = plan.facts[a.set.first as usize + k] else {
         return None;
     };
     if !a.on[k] || of.id != x.id {
@@ -84,12 +84,12 @@ fn room_at(a: &Alive, plan: &Plan, k: usize, x: Reg) -> Option<Space>
 }
 
 /// The first that holds, which the search makes the largest.
-fn room(a: &Alive, plan: &Plan, x: Reg) -> Option<Space>
+fn rom(a: &Alive, plan: &Plan, x: Reg) -> Option<Space>
     requires { Fits a.now }
     ensures { IfSome result (Spaced plan.now a.now x) }
 {
     for k in 0..a.set.len as usize {
-        if let Some(space) = room_at(a, plan, k, x) {
+        if let Some(space) = rom_at(a, plan, k, x) {
             return Some(space);
         }
     }
@@ -103,7 +103,7 @@ fn sum_first(a: &Alive, plan: &Plan, lhs: Operand, rhs: Operand) -> Option<Sum>
     let Operand::Reg { reg: of } = lhs else {
         return None;
     };
-    let space = room(a, plan, of)?;
+    let space = rom(a, plan, of)?;
     let part = most(a, plan, rhs)?;
     Some(Sum { of, space, part })
 }
@@ -118,7 +118,7 @@ fn sum(a: &Alive, plan: &Plan, lhs: Operand, rhs: Operand) -> Option<Sum>
     }
 }
 
-fn is_in_size(top: u64, s: Size) -> bool
+fn is_in_size(top: u64, s: Size) -> bol
     ensures { T result → top < 2 ^ bits (size s) }
 {
     match s {
@@ -127,7 +127,7 @@ fn is_in_size(top: u64, s: Size) -> bool
     }
 }
 
-fn is_in_width(top: u64, w: Width) -> bool
+fn is_in_width(top: u64, w: Width) -> bol
     ensures { T result → top < 2 ^ bits (width w) }
 {
     match w {
@@ -138,7 +138,7 @@ fn is_in_width(top: u64, w: Width) -> bool
     }
 }
 
-fn is_in_half(top: u64, w: Width) -> bool
+fn is_in_half(top: u64, w: Width) -> bol
     ensures { T result → top < 2 ^ hbits (width w) }
 {
     match w {
@@ -149,7 +149,7 @@ fn is_in_half(top: u64, w: Width) -> bool
     }
 }
 
-fn covers(top: u64, w: Width) -> bool
+fn covers(top: u64, w: Width) -> bol
     ensures { T result → 2 ^ bits (width w) ≤ top + 1 }
 {
     match w {
@@ -173,7 +173,7 @@ pub fn shifted(s: Size, by: u64) -> Option<u64>
     }
 }
 
-fn covers_shifted(top: u64, s: Size, by: u64) -> bool
+fn covers_shifted(top: u64, s: Size, by: u64) -> bol
     ensures { T result → (by < bits (size s)) × ((2 ^ bits (size s) - 1) / 2 ^ by ≤ top) }
 {
     match shifted(s, by) {
@@ -182,7 +182,7 @@ fn covers_shifted(top: u64, s: Size, by: u64) -> bool
     }
 }
 
-fn is_width(w: Width, s: Size) -> bool
+fn is_width(w: Width, s: Size) -> bol
     ensures { T result → bits (width w) ≡ bits (size s) }
 {
     matches!((w, s), (Width::W32, Size::S32) | (Width::W64, Size::S64))
@@ -197,7 +197,7 @@ pub fn product(x: u64, y: u64) -> Option<u64>
     Some(x * y)
 }
 
-fn is_under(a: &Alive, plan: &Plan, x: Operand, top: u64) -> bool
+fn is_under(a: &Alive, plan: &Plan, x: Operand, top: u64) -> bol
     requires { Fits a.now }
     ensures { T result → Most_ (living plan.now a.now) x top }
 {
@@ -207,7 +207,7 @@ fn is_under(a: &Alive, plan: &Plan, x: Operand, top: u64) -> bool
     }
 }
 
-fn are_under(a: &Alive, plan: &Plan, x: Operand, y: Operand, top: u64) -> bool
+fn are_under(a: &Alive, plan: &Plan, x: Operand, y: Operand, top: u64) -> bol
     requires { Fits a.now }
     ensures { T result → Most_ (living plan.now a.now) x top × Most_ (living plan.now a.now) y top }
 {
@@ -217,7 +217,7 @@ fn are_under(a: &Alive, plan: &Plan, x: Operand, y: Operand, top: u64) -> bool
     is_under(a, plan, y, top)
 }
 
-fn bounds_product(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> bool
+fn bounds_product(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> bol
     requires { Fits a.now }
     ensures { T result → Derived plan.now a.now inst.now (a_fact_most of top) }
 {
@@ -246,7 +246,7 @@ fn bounds_product(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> boo
     }
 }
 
-fn bounds(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> bool
+fn bounds(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> bol
     requires { Fits a.now }
     ensures { T result → Derived plan.now a.now inst.now (a_fact_most of top) }
 {
@@ -278,15 +278,15 @@ fn bounds(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, top: u64) -> bool
     }
 }
 
-fn is_like(a: Space, b: Space) -> bool
+fn is_like(a: Space, b: Space) -> bol
     ensures { T result → (a.turns ≡ b.turns) × (a.each ≡ b.each) × (a.top ≡ b.top) }
 {
     a.turns.id == b.turns.id && a.each == b.each && a.top == b.top
 }
 
-fn moves_room(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bool
+fn moves_rom(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bol
     requires { Fits a.now }
-    ensures { T result → Derived plan.now a.now inst.now (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now inst.now (a_fact_rom of space) }
 {
     let Inst::Move { dst, src } = *inst else {
         return false;
@@ -294,18 +294,18 @@ fn moves_room(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> boo
     if dst.id != of.id || dst.id == space.turns.id {
         return false;
     }
-    has_room(a, plan, src, space)
+    has_rom(a, plan, src, space)
 }
 
-/// Whether the operand has at least this room.
-fn has_room(a: &Alive, plan: &Plan, x: Operand, space: Space) -> bool
+/// Whether the operand has at least this rom.
+fn has_rom(a: &Alive, plan: &Plan, x: Operand, space: Space) -> bol
     requires { Fits a.now }
     ensures { T result → (r : Reg) × (x ≡ Operand.Reg r) × Spaced plan.now a.now r space }
 {
     let Operand::Reg { reg: from } = x else {
         return false;
     };
-    let Some(had) = room(a, plan, from) else {
+    let Some(had) = rom(a, plan, from) else {
         return false;
     };
     if !is_like(had, space) {
@@ -314,22 +314,22 @@ fn has_room(a: &Alive, plan: &Plan, x: Operand, space: Space) -> bool
     space.extra <= had.extra
 }
 
-fn picks_room(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bool
+fn picks_rom(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bol
     requires { Fits a.now }
-    ensures { T result → Derived plan.now a.now inst.now (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now inst.now (a_fact_rom of space) }
 {
     let Inst::Select { dst, yes, no, .. } = *inst else {
         return false;
     };
-    if dst.id != of.id || dst.id == space.turns.id || !has_room(a, plan, yes, space) {
+    if dst.id != of.id || dst.id == space.turns.id || !has_rom(a, plan, yes, space) {
         return false;
     }
-    has_room(a, plan, no, space)
+    has_rom(a, plan, no, space)
 }
 
-fn adds_in_room(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bool
+fn adds_in_rom(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bol
     requires { Fits a.now }
-    ensures { T result → Derived plan.now a.now inst.now (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now inst.now (a_fact_rom of space) }
 {
     let Inst::Bin {
         op: BinOp::Add,
@@ -398,10 +398,10 @@ pub fn has_turns(turns: Reg) -> Test
     }
 }
 
-fn starts(a: &Alive, plan: &Plan, turns: u64, of: Reg, space: Space) -> bool
+fn starts(a: &Alive, plan: &Plan, turns: u64, of: Reg, space: Space) -> bol
     requires { Fits a.now × ¬ (of.id ≡ space.turns.id) }
     ensures {
-        T result → Derived plan.now a.now (Told.counts space.turns turns) (a_fact_room of space)
+        T result → Derived plan.now a.now (Told.counts space.turns turns) (a_fact_rom of space)
     }
 {
     let Some(c) = low(a, plan, of) else {
@@ -416,15 +416,15 @@ fn starts(a: &Alive, plan: &Plan, turns: u64, of: Reg, space: Space) -> bool
     space.extra <= space.top - all - c
 }
 
-fn spends(a: &Alive, plan: &Plan, of: Reg, space: Space) -> bool
+fn spends(a: &Alive, plan: &Plan, of: Reg, space: Space) -> bol
     requires { Fits a.now × ¬ (of.id ≡ space.turns.id) }
-    ensures { T result → Derived plan.now a.now (Told.spends space.turns) (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now (Told.spends space.turns) (a_fact_rom of space) }
 {
     let test = has_turns(space.turns);
     if !a.finds(plan, Fact::Tested { test, out: true }) {
         return false;
     }
-    let Some(had) = room(a, plan, of) else {
+    let Some(had) = rom(a, plan, of) else {
         return false;
     };
     if !is_like(had, space) {
@@ -433,9 +433,9 @@ fn spends(a: &Alive, plan: &Plan, of: Reg, space: Space) -> bool
     space.extra <= space.each
 }
 
-fn counts_turns(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bool
+fn counts_turns(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bol
     requires { Fits a.now }
-    ensures { T result → Derived plan.now a.now inst.now (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now inst.now (a_fact_rom of space) }
 {
     let Inst::Bin {
         op: BinOp::Sub,
@@ -457,7 +457,7 @@ fn counts_turns(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> b
     }
 }
 
-fn raises(a: &Alive, plan: &Plan, inst: &Inst, high: Reg, of: Reg) -> bool
+fn raises(a: &Alive, plan: &Plan, inst: &Inst, high: Reg, of: Reg) -> bol
     requires { Fits a.now }
     ensures { T result → Derived plan.now a.now inst.now (a_fact_above high of) }
 {
@@ -483,7 +483,7 @@ fn raises(a: &Alive, plan: &Plan, inst: &Inst, high: Reg, of: Reg) -> bool
     is_in_size(made.space.top, s)
 }
 
-fn flips(a: &Alive, plan: &Plan, inst: &Inst, turned: Reg, of: Reg, size: Size) -> bool
+fn flips(a: &Alive, plan: &Plan, inst: &Inst, turned: Reg, of: Reg, size: Size) -> bol
     ensures { T result → Derived plan.now a.now inst.now (a_fact_flip turned of size) }
 {
     match *inst {
@@ -497,30 +497,30 @@ fn flips(a: &Alive, plan: &Plan, inst: &Inst, turned: Reg, of: Reg, size: Size) 
     }
 }
 
-fn gives_room(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bool
+fn gives_rom(a: &Alive, plan: &Plan, inst: &Inst, of: Reg, space: Space) -> bol
     requires { Fits a.now }
-    ensures { T result → Derived plan.now a.now inst.now (a_fact_room of space) }
+    ensures { T result → Derived plan.now a.now inst.now (a_fact_rom of space) }
 {
-    if moves_room(a, plan, inst, of, space) {
+    if moves_rom(a, plan, inst, of, space) {
         return true;
     }
-    if adds_in_room(a, plan, inst, of, space) {
+    if adds_in_rom(a, plan, inst, of, space) {
         return true;
     }
-    if picks_room(a, plan, inst, of, space) {
+    if picks_rom(a, plan, inst, of, space) {
         return true;
     }
     counts_turns(a, plan, inst, of, space)
 }
 
 /// Whether the line makes the fact true, by those that hold.
-pub fn derives(a: &Alive, plan: &Plan, inst: &Inst, fact: Fact) -> bool
+pub fn derives(a: &Alive, plan: &Plan, inst: &Inst, fact: Fact) -> bol
     requires { Fits a.now }
     ensures { T result → Derived plan.now a.now inst.now fact }
 {
     match fact {
         Fact::Most { of, top } => bounds(a, plan, inst, of, top),
-        Fact::Room { of, space } => gives_room(a, plan, inst, of, space),
+        Fact::Rom { of, space } => gives_rom(a, plan, inst, of, space),
         Fact::Flip { dst, of, s } => flips(a, plan, inst, dst, of, s),
         Fact::Above { dst, of } => raises(a, plan, inst, dst, of),
         Fact::Same { one, other } => alike::joins(a, plan, inst, one, other),
@@ -530,11 +530,11 @@ pub fn derives(a: &Alive, plan: &Plan, inst: &Inst, fact: Fact) -> bool
     }
 }
 
-fn below_number(a: &Alive, plan: &Plan, w: Width, x: Reg, c: u64) -> bool
+fn below_number(a: &Alive, plan: &Plan, w: Width, x: Reg, c: u64) -> bol
     requires { Fits a.now }
     ensures { T result → NotAbove (living plan.now a.now) w (Operand.Reg x) (Operand.Imm c) }
 {
-    let Some(space) = room(a, plan, x) else {
+    let Some(space) = rom(a, plan, x) else {
         return false;
     };
     if !is_in_width(c, w) || space.extra > space.top {
@@ -543,7 +543,7 @@ fn below_number(a: &Alive, plan: &Plan, w: Width, x: Reg, c: u64) -> bool
     space.top - space.extra <= c
 }
 
-fn below_flip_at(a: &Alive, plan: &Plan, k: usize, w: Width, x: Reg, high: Reg) -> bool
+fn below_flip_at(a: &Alive, plan: &Plan, k: usize, w: Width, x: Reg, high: Reg) -> bol
     requires { Fits a.now × (k < a.now.set.len) }
     ensures { T result → NotAbove (living plan.now a.now) w (Operand.Reg x) (Operand.Reg high) }
 {
@@ -562,20 +562,20 @@ fn below_flip_at(a: &Alive, plan: &Plan, k: usize, w: Width, x: Reg, high: Reg) 
     is_in_size(made.space.top, s)
 }
 
-fn below_sum(a: &Alive, plan: &Plan, w: Width, x: Reg, high: Reg) -> bool
+fn below_sum(a: &Alive, plan: &Plan, w: Width, x: Reg, high: Reg) -> bol
     requires { Fits a.now }
     ensures { T result → NotAbove (living plan.now a.now) w (Operand.Reg x) (Operand.Reg high) }
 {
     if !a.finds(plan, Fact::Above { dst: high, of: x }) {
         return false;
     }
-    match room(a, plan, high) {
+    match rom(a, plan, high) {
         Some(space) => is_in_width(space.top, w),
         None => false,
     }
 }
 
-fn below_register(a: &Alive, plan: &Plan, w: Width, x: Reg, high: Reg) -> bool
+fn below_register(a: &Alive, plan: &Plan, w: Width, x: Reg, high: Reg) -> bol
     requires { Fits a.now }
     ensures { T result → NotAbove (living plan.now a.now) w (Operand.Reg x) (Operand.Reg high) }
 {
@@ -587,7 +587,7 @@ fn below_register(a: &Alive, plan: &Plan, w: Width, x: Reg, high: Reg) -> bool
     below_sum(a, plan, w, x, high)
 }
 
-fn is_not_above(a: &Alive, plan: &Plan, w: Width, x: Operand, high: Operand) -> bool
+fn is_not_above(a: &Alive, plan: &Plan, w: Width, x: Operand, high: Operand) -> bol
     requires { Fits a.now }
     ensures { T result → NotAbove (living plan.now a.now) w x high }
 {
@@ -600,21 +600,21 @@ fn is_not_above(a: &Alive, plan: &Plan, w: Width, x: Operand, high: Operand) -> 
     }
 }
 
-fn is_plain(a: &Alive, plan: &Plan, w: Width, x: Operand) -> bool
+fn is_plain(a: &Alive, plan: &Plan, w: Width, x: Operand) -> bol
     requires { Fits a.now }
     ensures { T result → Plain (living plan.now a.now) w x }
 {
     let Operand::Reg { reg } = x else {
         return false;
     };
-    match room(a, plan, reg) {
+    match rom(a, plan, reg) {
         Some(space) => is_in_half(space.top, w),
         None => false,
     }
 }
 
 /// How the test comes out, if the facts tell.
-pub fn decides(a: &Alive, plan: &Plan, test: Test) -> Option<bool>
+pub fn decides(a: &Alive, plan: &Plan, test: Test) -> Option<bol>
     requires { Fits a.now }
     ensures { IfSome result (Decides (living plan.now a.now) test) }
 {

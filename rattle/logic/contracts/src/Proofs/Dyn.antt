@@ -27,7 +27,7 @@ from RattleOwnership.Name {𝓁} use
     sub_elastic, sub_fixed, sub_item, sub_nothing, sub_region
 from RattleOwnership.Needs use Mark
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use mut_now, reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes, with_send
@@ -44,11 +44,11 @@ from RattleSpecs.Objects {𝓁} use
     DynPointer, MarkedDyn, Pointing, TableName, Thin, Traits, Words, by_box, by_mut, by_pin,
     by_pinned_box, by_ref, dyn_rule, dyn_type, fobject, ftable, object_type, shared_mut, table_for,
     table_type, thin_ref, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, along, assoc', choosing₁, comm, drop_emp, for_each₁, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, along, assoc', chosing₁, comm, drop_emp, for_each₁, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use TableOf, Tagged
 from RattleTypes.Builtin.Mutable {𝓁} use included_both
@@ -59,9 +59,9 @@ from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Pin {𝓁} use never_pinned
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, fractured_included, fractured_twice, lend_one
 from RattleTypes.Rules.Ownership {𝓁} use
-    Converts, Shares, look, pack, pack_shared_unit, share, shared_included, shared_shorter,
+    Converts, Shares, lok, pack, pack_shared_unit, share, shared_included, shared_shorter,
     shared_subtype, shared_twice, subtype, unpack
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -79,7 +79,7 @@ parts_below : {J K : Name} → Subtype J K → Subtype (dyn_parts J) (dyn_parts 
 parts_below (sub_item s) = s
 parts_below _ = sub_nothing
 
-listed_again : (is_send is_sync : Bool)
+listed_again : (is_send is_sync : Bol)
     → let own = with_send (record { is_send = is_send; is_sync = is_sync }) in
       own ≡ by_rule (λ _. own) dyn_rule
 listed_again true true = refl
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (traits : Traits) (it : D
         begins = λ r. never_owned b ϝ γ r (traits arguments T w α tag);
         begins_pinned = tt;
         twice = copies w α;
-        shortens = second _ ⨾ choosing _ (α, longer) itself;
+        shortens = second _ ⨾ chosing _ (α, longer) itself;
       }
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   table_weaker : {J K : Name} (T : Name) (tag : Model) (table : Value)
       → Subtype J K
       → table_of T J tag table ⊢ table_of T K tag table
-  table_weaker {J} {K} T tag table below = for_each λ z. for_each λ has. choosing _ z (
+  table_weaker {J} {K} T tag table below = for_each λ z. for_each λ has. chosing _ z (
       along (λ (P : Assertion). P) (at_first_home (table_for J T z.witness) tag (pointer_of table))
       ⨾ shared_subtype ⦃S = on_home 0⦄ [] tag (pointer_of table) (table_below T z.witness below)
       ⨾ along (λ (P : Assertion). P)
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub with_listed : (T K : Name) (tag : Model) (table : Value) (P : Assertion)
       → table_of T K tag table ∗ P ⊢ table_of T K tag table ∗ given (HasListed K T) P
   with_listed T K tag table P =
-      for_each_beside _ _ λ z. for_each_beside _ _ λ has. mono (choosing _ z (give has)) (give has)
+      for_each_beside _ _ λ z. for_each_beside _ _ λ has. mono (chosing _ z (give has)) (give has)
 
   pub table_in : {id : ℕ}
       → Defines id table_type
@@ -236,23 +236,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         update [ "borrow", "alive" ] [ "table", "_", "alive" ] (
             borrow_peek G (table_of T J tag v) σ (fown (TableName id T J) tag v) live (
               table_out it T J tag v ⨾ table_twice T J tag v ⨾ mono (table_in it T J tag v) itself))
-        finish [ "word", "table", "alive" ] (assoc' _ _ _ ⨾ mono (choosing _ v itself) itself);
+        finish [ "word", "table", "alive" ] (assoc' _ _ _ ⨾ mono (chosing _ v itself) itself);
       begins_pinned = tt;
       twice = some_twice λ v. both_twice (fractured_twice _ _) (table_twice T J tag v);
       shortens =
           comm _ _
           ⨾ for_each_beside _ _ λ v.
             comm _ _
-            ⨾ choosing _ v (
+            ⨾ chosing _ v (
                 both_included κ β _ _ (fractured_included κ β _)
                   (second _ ⨾ table_weaker T tag v below));
     }
 
-    pub look_table :
+    pub lok_table :
         τ.lifetime ⊑ κ
         → shared (TableName id T K) κ tag p ∗ alive τ
           ⇛ (exists λ v. readable reference κ p v ∗ table_of T K tag v) ∗ alive τ
-    look_table live = look reference τ tag p _ it _ live table_pointer_shares
+    lok_table live = lok reference τ tag p _ it _ live table_pointer_shares
 
   -- ---- A list of traits that is in view
 
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ▸ pack_shared_unit ⦃S = on_home 0⦄ G it (dyn_parts (table_for the_dyn T z.witness)) [] tag
             (pointer_of table)
         ▸ entailed (
-            choosing _ z (
+            chosing _ z (
               along (λ (P : Assertion). P)
                 (sym (at_first_home (table_for the_dyn T z.witness) tag (pointer_of table)))
               ⨾ give has))
@@ -295,7 +295,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           along (λ (P : Assertion). P)
             (at_first_home (table_for the_dyn T w) tag (pointer_of table)))
       update [ "table", "alive" ] [ "traits", "alive" ] (
-          look ⦃S = on_home 0⦄ unit_type τ tag (pointer_of table)
+          lok ⦃S = on_home 0⦄ unit_type τ tag (pointer_of table)
             (traits_held ⦃S = on_home 0⦄ traits it listed β arguments T tag table w) it
             (dyn_parts (table_for the_dyn T w)) ⊑_static
             (table_shares ⦃S = on_home 0⦄ traits it listed β arguments T tag table
@@ -307,9 +307,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "traits" ] [ "traits" ] (
           for_each λ y.
             between_homes (traits arguments T w y.0 tag) (are_alike w y.0) 0 S.home
-            ⨾ choosing (λ (z : (γ : Lifetime) × β ⊑ γ). mean (traits arguments T w z.0 tag)) y
+            ⨾ chosing (λ (z : (γ : Lifetime) × β ⊑ γ). mean (traits arguments T w z.0 tag)) y
                 itself)
-      finish [ "traits", "alive" ] (mono (choosing _ z itself) itself)
+      finish [ "traits", "alive" ] (mono (chosing _ z itself) itself)
 
   pub bounds_twice :
       (bounds : List Bound) → mean (fbounds bounds) ⊢ mean (fbounds bounds) ∗ mean (fbounds bounds)
@@ -332,7 +332,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "object" ] [ "table", "thin" ] itself
     _ ← obtain "thin" itself
     exact [ "table", "frame", "thin" ] (
-        choosing₁ _ hidden (
+        chosing₁ _ hidden (
           mono (table_weaker T z.tag table below) (each T z.inner) ⨾ with_listed T K z.tag table _))
 
   pub object_twice : (K : Name) (thin : Thin) (m : Model) (p : Pointer) (table : Value)
@@ -361,8 +361,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     close_object T z p table =
         let v = wide_pointer c p table in
         let words : Words c v = record { address = p; table = table; are = refl } in
-        choosing _ words (
-          choosing₁ _ (T, z)
+        chosing _ words (
+          chosing₁ _ (T, z)
             (mono itself (it.laws.ownable κ T z.inner p) ⨾ with_listed T K z.tag table _))
         ⨾ same (defining ((object_type kind c κ K).owned m v))
         ⨾ pack m v it.defines c (dyn_parts (DynPointer c id κ K))
@@ -375,7 +375,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → mean ((pointer_type kind b).owned m v) ⊢ object_in v
     object_variance v _
           (sub_args sub_datum (sub_args (sub_region {α} longer) (sub_args {a = J} below _))) =
-        for_each λ z. choosing _ z (
+        for_each λ z. chosing _ z (
           add_emp
           ⨾ object_map (kind.owned α) (kind.owned κ) emp m z.address z.table below
               λ T x. drop_emp ⨾ it.laws.shorter κ α T x z.address longer)
@@ -424,9 +424,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (comm _ _ ⨾ close_object it c κ K m T z w.address w.table ⨾ along (own Self m) w.are))
       update [ "thin", "alive" ] [ "thin", "alive" ] (converts T z.inner w.address G σ live lasts)
       have [ "words", "table", "thin" ] [ "lent" ] (
-          choosing _ (w.address, w.table)
+          chosing _ (w.address, w.table)
             (mono (along (readable c β p) (sym w.are)) (
-              choosing₁ _ hidden
+              chosing₁ _ hidden
                 (with_listed T K z.tag w.table (mean (kind.lent κ β T z.inner w.address)))))
           ⨾ same (mean ((object_type kind c κ K).lent β m p)))
       finish [ "lent", "alive" ] itself
@@ -458,16 +458,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 comm _ _
                 ⨾ for_each_beside _ _ λ z.
                   comm _ _
-                  ⨾ choosing _ z (
+                  ⨾ chosing _ z (
                       both_included ν β _ _ (fractured_included ν β _) (
                         object_map lent gotten (included ν β) m z.0 z.1 below
                           λ T x. (each T x z.0).shortens));
           }
 
-      pub look_object :
+      pub lok_object :
           τ.lifetime ⊑ ν
           → shared (DynPointer c id κ K) ν m p ∗ alive τ ⇛ object_view c ν K gotten m p ∗ alive τ
-      look_object live = look c τ m p _ it.defines _ live object_shares
+      lok_object live = lok c τ m p _ it.defines _ live object_shares
 
   -- ---- Each kind
 
@@ -528,9 +528,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           shared (DynPointer c pointer_id κ K) ν m p ∗ alive τ
           ⇛ object_view c ν K gotten m p ∗ alive τ
 
-      pub look_ref_dyn : {id : ℕ} → IsDynPointer id by_ref → ShowsObject id (thin_ref κ)
-      look_ref_dyn it =
-          look_object it c m p κ K ν (thin_ref κ) τ
+      pub lok_ref_dyn : {id : ℕ} → IsDynPointer id by_ref → ShowsObject id (thin_ref κ)
+      lok_ref_dyn it =
+          lok_object it c m p κ K ν (thin_ref κ) τ
             (λ α β longer T x q. record {
               begins = λ G σ alive_here _.
                   borrow_peek G (mean (thin_ref α T x q)) σ (thin_ref α T x q) alive_here
@@ -541,11 +541,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             })
             live
 
-      pub look_box_dyn : {may_free : Name → Pointer → Formula} {id : ℕ}
+      pub lok_box_dyn : {may_free : Name → Pointer → Formula} {id : ℕ}
           → IsDynPointer id (by_box may_free)
           → ShowsObject id (thin_ref ν)
-      look_box_dyn {may_free} it =
-          look_object it c m p κ K ν (thin_ref ν) τ
+      lok_box_dyn {may_free} it =
+          lok_object it c m p κ K ν (thin_ref ν) τ
             (λ _ β _ T x q. record {
               begins = λ G σ alive_here _. by do
                 let boxed = fplace T x q ⋆ may_free T q
@@ -563,23 +563,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             })
             live
 
-      pub look_mut_dyn : ⦃B : HasBuiltins⦄ {id : ℕ}
+      pub lok_mut_dyn : ⦃B : HasBuiltins⦄ {id : ℕ}
           → IsDynPointer id by_mut
           → ν ⊑ κ
           → ShowsObject id (shared_mut ν)
-      look_mut_dyn it inside =
-          look_object it c m p κ K ν (shared_mut ν) τ
+      lok_mut_dyn it inside =
+          lok_object it c m p κ K ν (shared_mut ν) τ
             (λ α β longer T x q. record {
               begins = λ G σ alive_here in_call.
                   share_through G σ T x (ptr q) alive_here
                     (⊑_trans in_call (⊑_trans live (⊑_trans inside longer)))
-                  ▸ entailed (for_each λ z. mono (choosing _ z itself) itself);
+                  ▸ entailed (for_each λ z. mono (chosing _ z itself) itself);
               twice = some_twice λ z. shared_twice T (meet β α) (mut_now x) q;
               shortens =
                   mono (included_both β (⊑_trans inside longer)) itself
                   ⨾ comm _ _
                   ⨾ for_each_beside _ _
-                      λ z. comm _ _ ⨾ choosing _ z (shared_included T ν (meet β α) (mut_now x) q);
+                      λ z. comm _ _ ⨾ chosing _ z (shared_included T ν (meet β α) (mut_now x) q);
             })
             live
 
@@ -594,8 +594,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             exists₁ λ T. table_of T K tag w.table ∗ mean (kind.owned κ T x w.address)
     open_tagged {id} {kind} it tag x =
         open_object it c κ K (pair tag x) v
-        ⨾ for_each λ w. choosing _ w (
-            for_each₁ λ z. choosing₁ _ z.0 (
+        ⨾ for_each λ w. chosing _ w (
+            for_each₁ λ z. chosing₁ _ z.0 (
               mono itself (for_each λ _. itself)
               ⨾ along
                   (λ m.
@@ -621,11 +621,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ mono (table_in it T K tag v) (table_in it T K tag v);
     read = λ κ τ tag p live. by do
       begin [ "table", "alive" ]
-      update [ "table", "alive" ] [ "table", "alive" ] (look_table it T K κ τ tag p live)
+      update [ "table", "alive" ] [ "table", "alive" ] (lok_table it T K κ τ tag p live)
       v ← obtain "table" itself
       have [ "table" ] [ "word", "table" ] (mono itself (table_in it T K tag v))
       update [ "word", "alive" ] [ "word" ] (reading_place reference p v τ live)
-      finish [ "word", "table" ] (choosing _ v itself);
+      finish [ "word", "table" ] (chosing _ v itself);
   }
 
   pub ref_dyn_copies : {id : ℕ}
@@ -636,9 +636,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     twice = λ m. ref_dyn_twice c κ K m it;
     read = λ ν τ m p live. by do
       begin [ "object", "alive" ]
-      update [ "object", "alive" ] [ "object", "alive" ] (look_ref_dyn c κ K m ν τ p live it)
+      update [ "object", "alive" ] [ "object", "alive" ] (lok_ref_dyn c κ K m ν τ p live it)
       z ← obtain "object" itself
       have [ "object" ] [ "words", "object" ] (mono itself (ref_dyn_in c κ K m it z.0 z.1))
       update [ "words", "alive" ] [ "words" ] (reading_place c p (wide_pointer c z.0 z.1) τ live)
-      finish [ "words", "object" ] (choosing _ (wide_pointer c z.0 z.1) itself);
+      finish [ "words", "object" ] (chosing _ (wide_pointer c z.0 z.1) itself);
   }

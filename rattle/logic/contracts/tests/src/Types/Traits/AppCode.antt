@@ -4,10 +4,10 @@
 -- A later crate's MIR.
 --
 --     impl Up: Ord for u8 { .. }    impl Down: Ord for u8 { .. }    impl Key for () { type Hash = u8; }
---     impl Sink for () { .. true }  impl Show for u8 { fn show<W: Sink>(&self) -> bool { W::is_even() } }
+--     impl Sink for () { .. true }  impl Show for u8 { fn show<W: Sink>(&self) -> bol { W::is_even() } }
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    Function, Impl, Ty, array, binary, bool, call, cast, const_term, constant, construct, copy,
+    Function, Impl, Ty, array, binary, bol, call, cast, const_term, constant, construct, copy,
     function, generic, impl_term, int, known, le, method, named, named_term, non_null, return, skip,
     store, table_pointer, type_term, u8, unit, with_storage, ◌⨾◌
 from RattleMachineTests.Build use at, fn, generic_fn, over, ◌≔◌
@@ -28,23 +28,23 @@ impl_for trait ty methods = record {
 -- With the operands 0 and 1 it is `Up`'s, and with 1 and 0 `Down`'s.
 abbrev pub le_code : (a b : ℕ) → Function
 le_code a b =
-    fn [ byte, byte ] bool [ bool ]
+    fn [ byte, byte ] bol [ bol ]
       λ _ _ result. result ≔ binary le byte (copy a) (copy b) ⨾ return (copy result) ⨾ skip
 
 abbrev pub even_code : Function
-even_code = fn [] bool [] (return (constant bool 1) ⨾ skip)
+even_code = fn [] bol [] (return (constant bol 1) ⨾ skip)
 
 abbrev pub show_byte_code : Function
 show_byte_code =
-    generic_fn (over 2 []) [ non_null ] bool [ bool ]
+    generic_fn (over 2 []) [ non_null ] bol [ bol ]
       λ _ result. call result (method (known 1) 22 0 []) [] ⨾ return (copy result) ⨾ skip
 
--- fn search() -> bool { is_below::<(), O, 2>(&mut Ring([a, b]), x) }
+-- fn search() -> bol { is_below::<(), O, 2>(&mut Ring([a, b]), x) }
 abbrev pub search_code : (order a b x : ℕ) → Function
 search_code order a b x =
     generic_fn
       (over 0 [ impl_term 332 [], impl_term order [], const_term 2, named_term 320 [ 0, 2 ] ]) []
-      byte [ non_null, array byte 2, generic 3, bool, byte ]
+      byte [ non_null, array byte 2, generic 3, bol, byte ]
       λ place items ring result status.
         with_storage place (generic 3) (
           items ≔ construct (array byte 2) 0 [ constant byte a, constant byte b ]
@@ -52,15 +52,15 @@ search_code order a b x =
           ⨾ store (at place (generic 3)) (copy ring)
           ⨾ call result (function 320 [ known 0, known 1, known 2 ]) [ copy place, constant byte x ]
           ⨾ skip)
-        ⨾ status ≔ cast bool byte (copy result)
+        ⨾ status ≔ cast bol byte (copy result)
         ⨾ return (copy status)
         ⨾ skip
 
--- fn nested() -> bool { let a: &dyn Show = &0u8; let b: &dyn Show = &a; b.show::<()>() }
+-- fn nested() -> bol { let a: &dyn Show = &0u8; let b: &dyn Show = &a; b.show::<()>() }
 abbrev pub nested_code : Function
 nested_code =
     generic_fn (over 0 [ impl_term 334 [], impl_term 322 [], type_term unit, impl_term 333 [] ]) []
-      byte [ non_null, non_null, non_null, non_null, named 321, bool, byte ]
+      byte [ non_null, non_null, non_null, non_null, named 321, bol, byte ]
       λ x a b table object result status.
         with_storage x byte (
           with_storage a (named 321) (
@@ -76,7 +76,7 @@ nested_code =
               ⨾ skip)
             ⨾ skip)
           ⨾ skip)
-        ⨾ status ≔ cast bool byte (copy result)
+        ⨾ status ≔ cast bol byte (copy result)
         ⨾ return (copy status)
         ⨾ skip
 

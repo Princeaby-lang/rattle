@@ -14,7 +14,7 @@ inductive ChipResult
   | pairedSin | pairedCos
   -- One bit each, set if the processor reads the manual this way.
   /-- The x87 functions are only as accurate as promised. SDM 1 8.3.10, APM 1 6.4.5.1. -/
-  | looseFunctions
+  | loseFunctions
   /-- An FP8 tile product keeps a denormal old result. ISE TDPBF8PS against 3.2. -/
   | tileSumKeepsDenormal
   /-- A BF16 result is flushed if it is tiny before rounding. AVX10.2 ch. 7 is silent. -/

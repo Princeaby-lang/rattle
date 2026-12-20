@@ -27,7 +27,7 @@ use std::mem::replace;
 pub(crate) enum Inner<'a> {
     Storage(Local, Ty),
     Block,
-    Loop,
+    Lop,
     /// Keeps the false arm, not yet rewritten.
     OnTrue(Operand, Body<'a>),
     /// Keeps the true arm, already rewritten.
@@ -76,7 +76,7 @@ pub(crate) fn fold_body(body: Body<'_>, statics: &Statics<'_>, own: &Own<'_>) ->
         out: BodyBuf::new(),
         pointers: no_pointers(),
     };
-    'steps: loop {
+    'steps: lop {
         if let Some(statement) = rewrite.walk.next() {
             if !rewrite.statement(statement, statics, own) {
                 return None;
@@ -90,7 +90,7 @@ pub(crate) fn fold_body(body: Body<'_>, statics: &Statics<'_>, own: &Own<'_>) ->
 }
 
 impl<'a> Rewrite<'a> {
-    fn statement(&mut self, statement: Statement<'a>, statics: &Statics<'_>, own: &Own<'_>) -> bool
+    fn statement(&mut self, statement: Statement<'a>, statics: &Statics<'_>, own: &Own<'_>) -> bol
         ensures {
             IsTrue result
             → Steps statics.now own.now
@@ -113,7 +113,7 @@ impl<'a> Rewrite<'a> {
         rvalue: Rvalue<'a>,
         statics: &Statics<'_>,
         own: &Own<'_>,
-    ) -> bool
+    ) -> bol
         ensures {
             IsTrue result
             → Steps statics.now own.now
@@ -132,7 +132,7 @@ impl<'a> Rewrite<'a> {
         true
     }
 
-    fn other(&mut self, statement: Statement<'a>, own: &Own<'_>) -> bool
+    fn other(&mut self, statement: Statement<'a>, own: &Own<'_>) -> bol
         requires { known_in self.old.pointers ≡ nothing }
         ensures {
             IsTrue result
@@ -166,8 +166,8 @@ impl<'a> Rewrite<'a> {
                 self.enter(body, Inner::Block);
                 true
             }
-            Statement::Loop(body) => {
-                self.enter(body, Inner::Loop);
+            Statement::Lop(body) => {
+                self.enter(body, Inner::Lop);
                 true
             }
             other => {
@@ -196,7 +196,7 @@ impl<'a> Rewrite<'a> {
         match inner {
             Inner::Storage(pointer, ty) => self.out.push_storage(pointer, ty, &mut written),
             Inner::Block => self.out.push_block(&mut written),
-            Inner::Loop => self.out.push_loop(&mut written),
+            Inner::Lop => self.out.push_lop(&mut written),
             Inner::OnTrue(test, on_false) => self.enter(on_false, Inner::OnFalse(test, written)),
             Inner::OnFalse(test, mut on_true) => {
                 self.out.push_cond(test, &mut on_true, &mut written);

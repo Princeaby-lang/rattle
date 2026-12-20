@@ -17,7 +17,7 @@ variable {n : Nat}
 def cleared (f : Flags) : Flags := { Flags.ofBits 0#64 with df := f.df }
 
 /-- Bit `i` counted from the top. -/
-def top (x : Bits n) (i : Nat) : Bool := x.bit (n - 1 - i)
+def top (x : Bits n) (i : Nat) : Bol := x.bit (n - 1 - i)
 
 /-- A 16-bit shift by more than 16 goes on from the fill into `next`. -/
 def longShift (direction : Direction) (fill next : Bits n) (k : Nat) : Bits n :=
@@ -65,7 +65,7 @@ def intelFlags (f : Flags) (a b : Bits n) (k : Nat) : ChipResult → Flags
 
 /-- OF comes from the last step of a shift. A double shift takes CF, and SHLD also OF, from the
 shift without the fill. -/
-def amdFlags (scanKeeps : Bool) (f : Flags) (a b : Bits n) (k : Nat) : ChipResult → Flags
+def amdFlags (scanKeeps : Bol) (f : Flags) (a b : Bits n) (k : Nat) : ChipResult → Flags
   | .mul | .imul | .bitTest => f
   | .div | .idiv => { f with pf := false, af := true, zf := false, sf := false }
   | .shl | .shld =>
@@ -141,7 +141,7 @@ def Chip.undefinedResult (chip : Chip) (width : Nat) (x : Nat → Nat) (u : Chip
   | .tileSumKeepsDenormal | .bf16FlushesEarly | .bf16DenormalScaled | .bf16InfinityInvalid
   | .bf16ScaleKeepsNan | .bf8SparesInfinity | .hf8SparesInfinity | .biasesAdjacent
   | .biasSkipsDenormal => none
-  | .looseFunctions => some 0
+  | .loseFunctions => some 0
   | .logic | .mul | .imul | .div | .idiv | .shl | .shr | .sar | .rol | .ror | .rcl | .rcr | .shld
   | .shrd | .bitTest | .bsf | .bsr | .tzcnt | .lzcnt | .blsi | .blsmsk | .blsr | .andn | .bextr
   | .bzhi | .aaa | .aas | .daa | .das | .aam | .aad | .controlMove | .modeChange | .rolImm

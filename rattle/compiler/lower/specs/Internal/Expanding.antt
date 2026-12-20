@@ -20,15 +20,15 @@ from RattleLanguage.Options use without
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Results use MatchResult
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, true, ◌&&◌, ◌||◌
 from std.List use List, map
 from std.Option use Option, map as option_map, none as None, some as Some
 from std.Path use ◌≡◌
 
 -- Whether `expand` may give something for so many generic arguments and operands.
-abbrev pub allows_by : (is_count : ℕ → ℕ → Bool) → Option Intrinsic → (types operands : ℕ) → Bool
+abbrev pub allows_by : (is_count : ℕ → ℕ → Bol) → Option Intrinsic → (types operands : ℕ) → Bol
 allows_by is_count found types operands =
     let has = λ (m n : ℕ). is_count types m && is_count operands n in
     elim found [
@@ -54,14 +54,14 @@ allows_by is_count found types operands =
       | Some it.table_of ↦ has 2 0
       | Some it.is_same ↦ is_count operands 2
       | Some it.retype ↦ is_count operands 1
-      | Some it.choose_bits ↦ is_count operands 1
+      | Some it.chose_bits ↦ is_count operands 1
       | Some it.size_from ↦ is_count operands 1
       | Some it.align_from ↦ is_count operands 1
       | Some it.drop_from ↦ is_count operands 2
       | _ ↦ true
     ]
 
-abbrev pub allows : Option Intrinsic → (types operands : ℕ) → Bool
+abbrev pub allows : Option Intrinsic → (types operands : ℕ) → Bol
 allows = allows_by eqb
 
 abbrev pub atomic_of : Option Intrinsic → Mir.Ty → Option Mir.Intrinsic
@@ -90,7 +90,7 @@ table_for (Some (Mir.known witness)) = Some (Mir.table_pointer witness)
 table_for _ = None
 
 abbrev pub chosen_bits : Mir.Ty → Option Mir.Operand → Option Mir.Rvalue
-chosen_bits (Mir.maybe_nan format) a = option_map (Mir.choose_bits format) a
+chosen_bits (Mir.maybe_nan format) a = option_map (Mir.chose_bits format) a
 chosen_bits _ _ = None
 
 abbrev pub value_of :
@@ -115,7 +115,7 @@ value_of found ty other a b c =
       | Some it.truncating_cast ↦ between Mir.truncating_cast
       | Some it.saturating_cast ↦ between Mir.saturating_cast
       | Some it.rounding_cast ↦ between (Mir.rounding_cast Mir.strict)
-      | Some it.choose_bits ↦ bind ty λ its. chosen_bits its a
+      | Some it.chose_bits ↦ bind ty λ its. chosen_bits its a
       | _ ↦ None
     ]
 

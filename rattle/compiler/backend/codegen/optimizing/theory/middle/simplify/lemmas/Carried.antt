@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Moving a load to the blocks before it keeps what a function does. Where the source's load would
--- be stuck, the target's is stuck first, and the source gets there or is stuck sooner.
+-- be stuck, the target's is stuck first, and the source gets there or is stuck soner.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -19,7 +19,7 @@ from Rattle.simplify_theory.specs.Carried use
 from Rattle.simplify_theory.specs.Dropped use Clear
 from Rattle.simplify_theory.specs.Lemmas.Blocks use
     Simulates-refines, end_returns, go_both, go_left, source_does, source_goes, step_both,
-    step_call, step_doomed, step_right
+    step_call, step_domed, step_right
 from Rattle.simplify_theory.specs.Lemmas.Uses use
     All-map, Same, changed, effect_writes, same_address, same_effect, same_next, same_test,
     same_words
@@ -28,12 +28,12 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, base, end_inputs, inputs,
 from Rattle.wide_run.specs.Run use Mem, load, perm_of, refill, store, ◌⊑◌
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use allowed, can_write, store_bytes, update
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes_apart, update_other, update_same
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes_apart, update_other, update_same
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Widths use bytes, of_ℤ, w64
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -50,7 +50,7 @@ read-load : (area : ℕ) (ρ : Regs) (m : Mem) (w : Width) (x : Reg) (a : Addr)
 unfolding effect
 read-load area ρ m w x a = by (ltb (address area ρ a + bytes (width w)) (2 ^ 64))
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → (only_if t (address area ρ a) >>= λ p. load m (bytes (width w)) p >>= to area ρ x)
           ≡ ((only_if t (address area ρ a) >>= λ p. load m (bytes (width w)) p) >>= to area ρ x)
     by true = refl
@@ -116,7 +116,7 @@ unfolding load
 past_store area ρ m w x a b u clear fits =
     by (ltb (address area ρ a + bytes (width w)) (2 ^ 64)) refl
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → read area ρ
             (refill m (store_bytes m.at (bytes (width x)) (address area ρ b) u) m.world)
@@ -145,7 +145,7 @@ stored area ρ m x b v e p =
     by (ltb (address area ρ b + bytes (width x)) (2 ^ 64))
       (allowed can_write (perm_of m) (bytes (width x)) (address area ρ b)) refl refl
   where
-    by : (t u : Bool)
+    by : (t u : Bol)
         → ltb (address area ρ b + bytes (width x)) (2 ^ 64) ≡ t
         → allowed can_write (perm_of m) (bytes (width x)) (address area ρ b) ≡ u
         → (address area ρ b + bytes (width x) < 2 ^ 64)
@@ -188,11 +188,11 @@ pub next-Successor : (e : End) (ρ : Regs) (l : ℕ) → next e ρ ≡ some l �
 next-Successor (jump l') ρ l p = sym (some-injective l' l p)
 next-Successor (branch t a b) ρ l p = by (test ρ t) refl
   where
-    by : (q : Bool) → test ρ t ≡ q → Successor (branch t a b) l
+    by : (q : Bol) → test ρ t ≡ q → Successor (branch t a b) l
     by true e =
-        inl (sym (some-injective a l (subst (λ (q : Bool). some (cond q a b) ≡ some l) e p)))
+        inl (sym (some-injective a l (subst (λ (q : Bol). some (cond q a b) ≡ some l) e p)))
     by false e =
-        inr (sym (some-injective b l (subst (λ (q : Bool). some (cond q a b) ≡ some l) e p)))
+        inr (sym (some-injective b l (subst (λ (q : Bol). some (cond q a b) ≡ some l) e p)))
 next-Successor (switch r cases o) ρ l p = (ρ r % 2 ^ 64, p)
 next-Successor (return vs) ρ l p = absurd (none-ne-some l p)
 next-Successor stuck ρ l p = absurd (none-ne-some l p)
@@ -395,7 +395,7 @@ mod _ (G G' : Graph) (H : Carried G G') where
                     (Agree-after ρ ρ' j x h) held' k)
     before w a d c c' high (call g args results ∷ xs) low still ρ ρ' m h held k = absurd still.0
 
-    -- where the load is stuck, the source gets there or is stuck sooner
+    -- where the load is stuck, the source gets there or is stuck soner
     toward :
         (w : Width) (x : Reg) (a : Addr) (post : List Line) (e : End) (c' : Code) (xs : List Line)
         → All (Still w a) xs
@@ -408,7 +408,7 @@ mod _ (G G' : Graph) (H : Carried G G') where
         source_does G G' At area ρ ρ' m i (xs ++ plain (Inst.Load w x a) ∷ post, e) c'
           λ y p.
             let q = Still-effect area ρ m w a i y 0 still.0 p in
-            step_doomed G G' At area ρ ρ' m i (xs ++ plain (Inst.Load w x a) ∷ post, e) c' y 0 p
+            step_domed G G' At area ρ ρ' m i (xs ++ plain (Inst.Load w x a) ∷ post, e) c' y 0 p
               (toward w x a post e ([], stuck) xs still.1 _ ρ' (mem_after m y) (q ∙ none_here))
     toward w x a post e c' (call g args results ∷ xs) still ρ ρ' m none_here = absurd still.0
 
@@ -509,7 +509,7 @@ mod _ (G G' : Graph) (H : Carried G G') where
           by (test ρ t) l (some-injective _ l p),
           λ reads. same_read area ρ ρ' m w a (same_Reads area ρ ρ' (of_addr a []) agree reads))
       where
-        by : (q : Bool) (l : ℕ) → cond q y z ≡ l → plan₀ l ≡ some (w, a, d)
+        by : (q : Bol) (l : ℕ) → cond q y z ≡ l → plan₀ l ≡ some (w, a, d)
         by true l p = rw (← p) to_y
         by false l p = rw (← p) to_z
 
@@ -552,7 +552,7 @@ mod _ (G G' : Graph) (H : Carried G G') where
             let h = same_Reads area ρ ρ' (end_inputs (branch t y z)) agree used in
             sym (same_test area ρ ρ' t h.0 h.1.0)
 
-        by : (q : Bool)
+        by : (q : Bol)
             → test ρ t ≡ q
             → (l : ℕ) → cond q y z ≡ l
             → (a₀ : Addr) × (plan₀ l ≡ some (w, a₀, d))

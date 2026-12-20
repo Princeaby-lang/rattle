@@ -15,7 +15,7 @@
 -- The following particular cases of this statement are especially relevant:
 --
 -- `second_derivative_symmetric_of_Eventually` asserts that, if a function is differentiable on a
--- neighborhood of `x`, and has a second derivative at `x`, then this second derivative is
+-- neighborhod of `x`, and has a second derivative at `x`, then this second derivative is
 -- symmetric.
 --
 -- `second_derivative_symmetric` asserts that, if a function is differentiable, and has a second
@@ -31,12 +31,12 @@
 --
 -- We also deduce statements over an arbitrary field, requiring that the function is C^2 if the
 -- field is `ℝ` or `ℂ`, and analytic otherwise. Formally, we assume that the function is C^n with
--- `min_smoothness 𝕜 (# 2) ≤ n`, where `min_smoothness 𝕜 i` is `i` if `𝕜` is `ℝ` or `ℂ`, and ω
+-- `min_smothness 𝕜 (# 2) ≤ n`, where `min_smothness 𝕜 i` is `i` if `𝕜` is `ℝ` or `ℂ`, and ω
 -- otherwise.
 --
 -- ## Implementation note
 --
--- For the proof, we obtain an asymptotic expansion to order two of `f (x + v + w) - f (x + v)`, by
+-- For the prof, we obtain an asymptotic expansion to order two of `f (x + v + w) - f (x + v)`, by
 -- using the mean value inequality applied to a suitable function along the segment [x + v, x + v +
 -- w]. This expansion involves `⟦ f'' ⟧ w` as we move along a segment directed by `w` (see
 -- `Convex.taylor_approx_two-segment`).
@@ -263,7 +263,7 @@ mod IsLittleO where
 
 mod IsOpen where
   pub from mathlib.Topology.Closure.IsOpen use interior-eq
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
 
 mod Nat where
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use of_nat-pos
@@ -305,7 +305,7 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use Eventually-mem, comp, congr'
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use add
   pub from mathlib.Topology.Algebra.MulAction.Tendsto use smul
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.NhdsWithin.Tendsto use nhds_within_iff
   pub from mathlib.Topology.Order.Basic.Tendsto use order
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique
@@ -319,7 +319,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use interior, ball
 
 mod _ {ℓ κ μ} (𝕜 : Type ℓ) ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ}
@@ -599,9 +599,9 @@ pub mod Convex where
     -- This is a technical statement used to show that the second derivative is symmetric.
     pub taylor_approx_two-segment :
         {f : E → F} {f' : E → E →L⟨ ℝ ⟩ F} {f'' : E →L⟨ ℝ ⟩ E →L⟨ ℝ ⟩ F}
-        (hf : (x : E) → x ∈ Root.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
-        (hx : HasFDerivWithinAt f' f'' (Root.interior s) x) {v w : E} (hv : x + v ∈ Root.interior s)
-        (hw : x + v + w ∈ Root.interior s)
+        (hf : (x : E) → x ∈ Rot.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
+        (hx : HasFDerivWithinAt f' f'' (Rot.interior s) x) {v w : E} (hv : x + v ∈ Rot.interior s)
+        (hw : x + v + w ∈ Rot.interior s)
         → (λ (h : ℝ).
             f (x + h • v + h • w)
             - f (x + h • v)
@@ -621,16 +621,16 @@ pub mod Convex where
             → 𝟘 < h
             → h < 𝟙
             → (t : ℝ) → t ∈ Set.Icc {α = ℝ} 𝟘 𝟙
-            → x + h • v + (t * h) • w ∈ Root.interior s
+            → x + h • v + (t * h) • w ∈ Rot.interior s
         xt_mem h hpos h1 t ht =
             let hI : h ∈ Set.Ioc {α = ℝ} 𝟘 𝟙 =
               unfold Set Set.Ioc ◌∈ᵖ◌ in in_and hpos (le_of_lt h1) in
-            let hy : x + h • v + h • w ∈ Root.interior s =
-              subst (λ (z : E). z ∈ Root.interior s)
+            let hy : x + h • v + h • w ∈ Rot.interior s =
+              subst (λ (z : E). z ∈ Rot.interior s)
                 (sym (add_assoc x (h • v) (h • w) ∙ ap (λ (z : E). x + z) (sym (smul-add h v w))))
                 (add-smul-mem-interior s_conv xs
-                  (subst (λ (z : E). z ∈ Root.interior s) (add_assoc x v w) hw) hI) in
-            subst (λ (z : E). x + h • v + z ∈ Root.interior s) (smul-smul t h w)
+                  (subst (λ (z : E). z ∈ Rot.interior s) (add_assoc x v w) hw) hI) in
+            subst (λ (z : E). x + h • v + z ∈ Rot.interior s) (smul-smul t h w)
               (add-smul-mem (interior s_conv) (add-smul-mem-interior s_conv xs hv hI) hy ht)
 
         dq : (h t : ℝ) → HasDerivAt (λ (u : ℝ). (u * h) ^ₙ 2 / # 2) (t * h ^ₙ 2) t
@@ -800,7 +800,7 @@ pub mod Convex where
                     ≤ ε * (h * (‖ v ‖ + ‖ w ‖)) * (h * ‖ w ‖))
         link ε εpos =
             let hε : set_of (λ (y : E). ‖ f' y - f' x - ⟦ f'' ⟧ (y - x) ‖ ≤ᵖ ε * ‖ y - x ‖)
-                ∈ 𝓝⟨ Root.interior s ⟩ x =
+                ∈ 𝓝⟨ Rot.interior s ⟩ x =
               unfold Eventuallyᵖ in IsLittleO.iff.0 (HasFDerivWithinAt.iff_IsLittleO.0 hx) ε εpos in
             obtain (Metric.mem-nhds_within_iff.0 hε) λ δ hδ. ∣ (δ, (hδ.0,
               λ h t hδ' h1 hpos ht.
@@ -826,12 +826,12 @@ pub mod Convex where
                   ∙ add-sub_cancel_left x (h • v + (t * h) • w) in
                 let I' : ‖ y - x ‖ ≤ h * (‖ v ‖ + ‖ w ‖) =
                   subst (λ (z : E). ‖ z ‖ ≤ h * (‖ v ‖ + ‖ w ‖)) (sym q) I in
-                let hb : y ∈ Root.ball x δ =
-                  subst (λ (z : E). z ∈ Root.ball x δ) (sym (add_assoc x (h • v) ((t * h) • w)))
+                let hb : y ∈ Rot.ball x δ =
+                  subst (λ (z : E). z ∈ Rot.ball x δ) (sym (add_assoc x (h • v) ((t * h) • w)))
                     (add-mem-ball_iff_norm.1 (lt_of_le_of_lt I hδ')) in
                 let hts : t ∈ Set.Icc {α = ℝ} 𝟘 𝟙 =
                   unfold Set Set.Icc ◌∈ᵖ◌ in in_and ht0 (le_of_lt ht1) in
-                let m : y ∈ Root.ball x δ ∩ Root.interior s =
+                let m : y ∈ Rot.ball x δ ∩ Rot.interior s =
                   unfold Set Set.inter ◌∈ᵖ◌ in in_and hb (xt_mem h hpos h1 t hts) in
                 let r = Set.mem_of_subset_of_mem hδ.1 m in
                 let D = f' y - f' x - ⟦ f'' ⟧ (y - x) in
@@ -864,9 +864,9 @@ pub mod Convex where
     -- a quadrilateral based at `h v + h w`.
     pub IsLittleO-alternate_sum-square :
         {f : E → F} {f' : E → E →L⟨ ℝ ⟩ F} {f'' : E →L⟨ ℝ ⟩ E →L⟨ ℝ ⟩ F}
-        (hf : (x : E) → x ∈ Root.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
-        (hx : HasFDerivWithinAt f' f'' (Root.interior s) x) {v w : E}
-        (h4v : x + # 4 •ℝ v ∈ Root.interior s) (h4w : x + # 4 •ℝ w ∈ Root.interior s)
+        (hf : (x : E) → x ∈ Rot.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
+        (hx : HasFDerivWithinAt f' f'' (Rot.interior s) x) {v w : E}
+        (h4v : x + # 4 •ℝ v ∈ Rot.interior s) (h4w : x + # 4 •ℝ w ∈ Rot.interior s)
         → (λ (h : ℝ).
             f (x + h • (ℕ# 2 • v + ℕ# 2 • w))
             + f (x + h • (v + w))
@@ -904,14 +904,14 @@ pub mod Convex where
             ∙ ap (λ (r : ℝ). r • a) hf2
             ∙ one-smul ℝ a
 
-        mv : {a b : E} → a ∈ Root.interior s → a ≡ b → b ∈ Root.interior s
-        mv m e = subst (λ y. y ∈ Root.interior s) e m
+        mv : {a b : E} → a ∈ Rot.interior s → a ≡ b → b ∈ Rot.interior s
+        mv m e = subst (λ y. y ∈ Rot.interior s) e m
 
         mv2 : {c y b : E} (d : E)
-            → c + (𝟙 {α = ℝ} / # 2) • (y - c) ∈ Root.interior s
+            → c + (𝟙 {α = ℝ} / # 2) • (y - c) ∈ Rot.interior s
             → y - c ≡ d + d
             → c + d ≡ b
-            → b ∈ Root.interior s
+            → b ∈ Rot.interior s
         mv2 {c} d m e1 e2 = mv m (ap (λ z. c + (𝟙 {α = ℝ} / # 2) • z) e1 ∙ ap (c +◌) (hh d) ∙ e2)
 
         four : (a : E) → # 4 •ℝ a ≡ ℕ# 2 • a + ℕ# 2 • a
@@ -941,36 +941,36 @@ pub mod Convex where
         G8 : (c a b : E) → c + (b + b) + a ≡ c + (a + b) + b
         G8 c a b = by_abel (reify vectors) tt
 
-        ci : Convex ℝ (Root.interior s)
+        ci : Convex ℝ (Rot.interior s)
         ci = interior s_conv
 
-        h4v' : x + (ℕ# 2 • v + ℕ# 2 • v) ∈ Root.interior s
+        h4v' : x + (ℕ# 2 • v + ℕ# 2 • v) ∈ Rot.interior s
         h4v' = mv h4v (ap (x +◌) (four v))
 
-        h4w' : x + (ℕ# 2 • w + ℕ# 2 • w) ∈ Root.interior s
+        h4w' : x + (ℕ# 2 • w + ℕ# 2 • w) ∈ Rot.interior s
         h4w' = mv h4w (ap (x +◌) (four w))
 
-        h2v : x + ℕ# 2 • v ∈ Root.interior s
+        h2v : x + ℕ# 2 • v ∈ Rot.interior s
         h2v = mv2 (ℕ# 2 • v) (add-smul-sub-mem-interior s_conv xs h4v' hA) (G1 x _) refl
 
-        h2w : x + ℕ# 2 • w ∈ Root.interior s
+        h2w : x + ℕ# 2 • w ∈ Rot.interior s
         h2w = mv2 (ℕ# 2 • w) (add-smul-sub-mem-interior s_conv xs h4w' hA) (G1 x _) refl
 
-        hm : x + (ℕ# 2 • v + w) + w ∈ Root.interior s
+        hm : x + (ℕ# 2 • v + w) + w ∈ Rot.interior s
         hm =
             mv2 (ℕ# 2 • w - ℕ# 2 • v) (add-smul-sub-mem ci h4v' h4w' hB)
               (G2 x (ℕ# 2 • v) (ℕ# 2 • w))
               (ap (λ z. x + (ℕ# 2 • v + ℕ# 2 • v) + (z - ℕ# 2 • v)) (two w) ∙ G34 x (ℕ# 2 • v) w)
 
-        hvw : x + (v + w) ∈ Root.interior s
+        hvw : x + (v + w) ∈ Rot.interior s
         hvw =
             mv2 (v + w) (add-smul-sub-mem-interior s_conv xs hm hA)
               (ap (λ z. x + (z + w) + w - x) (two v) ∙ G5 x v w) refl
 
-        h2vw : x + (ℕ# 2 • v + w) ∈ Root.interior s
+        h2vw : x + (ℕ# 2 • v + w) ∈ Rot.interior s
         h2vw = mv2 w (add-smul-sub-mem ci h2v hm hB) (G6 x (ℕ# 2 • v) w) (add_assoc x _ w)
 
-        hvww : x + (v + w) + w ∈ Root.interior s
+        hvww : x + (v + w) + w ∈ Rot.interior s
         hvww =
             mv2 v (add-smul-sub-mem ci h2w hm hB)
               (ap₂ (λ p q. x + (p + w) + w - (x + q)) (two v) (two w) ∙ G7 x v w)
@@ -1028,9 +1028,9 @@ pub mod Convex where
     -- removes the assumption that `v` and `w` point inside `s`.
     pub second_derivative_within_at_symmetric_of_mem-interior :
         {f : E → F} {f' : E → E →L⟨ ℝ ⟩ F} {f'' : E →L⟨ ℝ ⟩ E →L⟨ ℝ ⟩ F}
-        (hf : (x : E) → x ∈ Root.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
-        (hx : HasFDerivWithinAt f' f'' (Root.interior s) x) {v w : E}
-        (h4v : x + # 4 •ℝ v ∈ Root.interior s) (h4w : x + # 4 •ℝ w ∈ Root.interior s)
+        (hf : (x : E) → x ∈ Rot.interior s → HasFDerivAt f (f' x) x) {x : E} (xs : x ∈ s)
+        (hx : HasFDerivWithinAt f' f'' (Rot.interior s) x) {v w : E}
+        (h4v : x + # 4 •ℝ v ∈ Rot.interior s) (h4w : x + # 4 •ℝ w ∈ Rot.interior s)
         → ⟦ ⟦ f'' ⟧ w ⟧ v ≡ ⟦ ⟦ f'' ⟧ v ⟧ w
     unfolding EventuallyEqᵖ Eventuallyᵖ Set Set.Ioi ◌∈ᵖ◌
     second_derivative_within_at_symmetric_of_mem-interior {f} {f''} hf {x} xs hx {v} {w} h4v h4w =
@@ -1085,9 +1085,9 @@ pub mod Convex where
     -- If a function is differentiable inside a convex set with nonempty interior, and has a second
     -- derivative at a point of this convex set, then this second derivative is symmetric.
     pub second_derivative_within_at_symmetric :
-        (hne : Set.Nonempty (Root.interior s)) {f : E → F} {f' : E → E →L⟨ ℝ ⟩ F}
-        {f'' : E →L⟨ ℝ ⟩ E →L⟨ ℝ ⟩ F} (hf : (x : E) → x ∈ Root.interior s → HasFDerivAt f (f' x) x)
-        {x : E} (xs : x ∈ s) (hx : HasFDerivWithinAt f' f'' (Root.interior s) x) (v w : E)
+        (hne : Set.Nonempty (Rot.interior s)) {f : E → F} {f' : E → E →L⟨ ℝ ⟩ F}
+        {f'' : E →L⟨ ℝ ⟩ E →L⟨ ℝ ⟩ F} (hf : (x : E) → x ∈ Rot.interior s → HasFDerivAt f (f' x) x)
+        {x : E} (xs : x ∈ s) (hx : HasFDerivWithinAt f' f'' (Rot.interior s) x) (v w : E)
         → ⟦ ⟦ f'' ⟧ v ⟧ w ≡ ⟦ ⟦ f'' ⟧ w ⟧ v
     unfolding ContinuousAtᵖ
     second_derivative_within_at_symmetric hne {f''} hf {x} xs hx v w =
@@ -1133,10 +1133,10 @@ pub mod Convex where
               (ap (λ b. x + #◌ {R = ℝ} 4 • b) (ap (z +◌) (zero-smul ℝ m) ∙ add-zero z) ∙ hz) h
 
         B : (y z : E)
-            → y ∈ Root.interior s
+            → y ∈ Rot.interior s
             → x + #◌ {R = ℝ} 4 • z ≡ y
             → (m : E)
-            → ∀ᶠ (𝓝⟨ Set.Ioi {α = ℝ} 𝟘 ⟩ 𝟘) λ t. x + #◌ {R = ℝ} 4 • (z + t • m) ∈ᵖ Root.interior s
+            → ∀ᶠ (𝓝⟨ Set.Ioi {α = ℝ} 𝟘 ⟩ 𝟘) λ t. x + #◌ {R = ℝ} 4 • (z + t • m) ∈ᵖ Rot.interior s
         B y z hy hz m = Eventually.Filter-mono nhds_within-le-nhds (
             Tendsto.Eventually-mem (A y z hz m)
               (interior-mem-nhds.1 (mem-interior_iff_mem-nhds.0 hy)))
@@ -1145,18 +1145,18 @@ pub mod Convex where
         io = unfold Eventuallyᵖ Set.Ioi in self_mem-nhds_within
 
         ex : (y z : E)
-            → y ∈ Root.interior s
+            → y ∈ Rot.interior s
             → x + #◌ {R = ℝ} 4 • z ≡ y
             → ∃ λ (t : ℝ). El (
-                (x + #◌ {R = ℝ} 4 • (z + t • v) ∈ᵖ Root.interior s)
-                ∧ᵖ ((x + #◌ {R = ℝ} 4 • (z + t • w) ∈ᵖ Root.interior s) ∧ᵖ (𝟘 <ᵖ t)))
+                (x + #◌ {R = ℝ} 4 • (z + t • v) ∈ᵖ Rot.interior s)
+                ∧ᵖ ((x + #◌ {R = ℝ} 4 • (z + t • w) ∈ᵖ Rot.interior s) ∧ᵖ (𝟘 <ᵖ t)))
         ex y z hy hz =
             Eventually.exists (Eventually.and (B y z hy hz v) (Eventually.and (B y z hy hz w) io))
 
         fin : (z : E) (t : ℝ)
-            → x + #◌ {R = ℝ} 4 • z ∈ Root.interior s
-            → x + #◌ {R = ℝ} 4 • (z + t • v) ∈ Root.interior s
-            → x + #◌ {R = ℝ} 4 • (z + t • w) ∈ Root.interior s
+            → x + #◌ {R = ℝ} 4 • z ∈ Rot.interior s
+            → x + #◌ {R = ℝ} 4 • (z + t • v) ∈ Rot.interior s
+            → x + #◌ {R = ℝ} 4 • (z + t • w) ∈ Rot.interior s
             → 𝟘 < t
             → ⟦ ⟦ f'' ⟧ v ⟧ w ≡ ⟦ ⟦ f'' ⟧ w ⟧ v
         fin z t hz hv hw tp =
@@ -1175,12 +1175,12 @@ pub mod Convex where
                   (ap (◌+ (t • ⟦ ⟦ f'' ⟧ w ⟧ v)) (sym pq) ∙ sym (L1 z w v t) ∙ m ∙ L2 z w v t)))
 
         go : (y z : E)
-            → y ∈ Root.interior s
+            → y ∈ Rot.interior s
             → x + #◌ {R = ℝ} 4 • z ≡ y
             → ⟦ ⟦ f'' ⟧ v ⟧ w ≡ ⟦ ⟦ f'' ⟧ w ⟧ v
         go y z hy hz =
             obtain (ex y z hy hz) λ t h.
-              fin z t (subst (λ a. a ∈ Root.interior s) (sym hz) hy) (h ⬝₀) (h ⬝₁ ⬝₀) (h ⬝₁ ⬝₁)
+              fin z t (subst (λ a. a ∈ Rot.interior s) (sym hz) hy) (h ⬝₀) (h ⬝₁ ⬝₀) (h ⬝₁ ⬝₁)
 
 -- If a function is differentiable around `x`, and has two derivatives at `x`, then the second
 -- derivative is symmetric. Version over `ℝ`. See `second_derivative_symmetric_of_Eventually` for a
@@ -1231,61 +1231,61 @@ mod _ {ℓ κ μ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : Nontrivi
       second_derivative_symmetric_of_Eventually (Eventually.of_forall hf) hx v w
 
 mod _ {ℓ} (𝕜 : Type ℓ) ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ (n : WithTop ℕ∞) where
-  -- `min_smoothness 𝕜 n` is the minimal smoothness exponent larger than or equal to `n` for which
+  -- `min_smothness 𝕜 n` is the minimal smothness exponent larger than or equal to `n` for which
   -- one can do serious calculus in `𝕜`. If `𝕜` is `ℝ` or `ℂ`, this is just `n`. Otherwise, this is
   -- ω as only analytic functions are well behaved on `ℚ_⟨ p ⟩`, say.
-  unfoldable pub min_smoothness : WithTop ℕ∞
-  min_smoothness = ifᶜ IsRcLikeNormedFieldᵖ 𝕜 then n else ⊤
+  unfoldable pub min_smothness : WithTop ℕ∞
+  min_smothness = ifᶜ IsRcLikeNormedFieldᵖ 𝕜 then n else ⊤
 
-  pub min_smoothness_def : min_smoothness ≡ (ifᶜ IsRcLikeNormedFieldᵖ 𝕜 then n else ⊤)
-  unfolding min_smoothness
-  min_smoothness_def = refl
+  pub min_smothness_def : min_smothness ≡ (ifᶜ IsRcLikeNormedFieldᵖ 𝕜 then n else ⊤)
+  unfolding min_smothness
+  min_smothness_def = refl
 
 mod _ {ℓ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ where
-  pub min_smoothness_of_IsRcLikeNormedField :
-      ⦃h : IsRcLikeNormedField 𝕜⦄ {n : WithTop ℕ∞} → min_smoothness 𝕜 n ≡ n
-  min_smoothness_of_IsRcLikeNormedField ⦃h⦄ = rw (min_smoothness_def, ite-eq_left (enc h))
+  pub min_smothness_of_IsRcLikeNormedField :
+      ⦃h : IsRcLikeNormedField 𝕜⦄ {n : WithTop ℕ∞} → min_smothness 𝕜 n ≡ n
+  min_smothness_of_IsRcLikeNormedField ⦃h⦄ = rw (min_smothness_def, ite-eq_left (enc h))
 
-  pub le-min_smoothness : {n : WithTop ℕ∞} → n ≤ min_smoothness 𝕜 n
-  le-min_smoothness {n} = rw (min_smoothness_def 𝕜 n) (
+  pub le-min_smothness : {n : WithTop ℕ∞} → n ≤ min_smothness 𝕜 n
+  le-min_smothness {n} = rw (min_smothness_def 𝕜 n) (
       by_em (El (IsRcLikeNormedFieldᵖ 𝕜)) (λ c. rw (ite-eq_left c) (le_refl n))
         λ c. rw (ite-eq_right c) le-top)
 
-  pub min_smoothness-add : {n m : WithTop ℕ∞} → min_smoothness 𝕜 (n + m) ≡ min_smoothness 𝕜 n + m
+  pub min_smothness-add : {n m : WithTop ℕ∞} → min_smothness 𝕜 (n + m) ≡ min_smothness 𝕜 n + m
   unfolding Option.map₂ WithTop.map₂
-  min_smoothness-add {n} {m} =
-      rw (min_smoothness_def _ (n + m), min_smoothness_def)
+  min_smothness-add {n} {m} =
+      rw (min_smothness_def _ (n + m), min_smothness_def)
         (by_em (El (IsRcLikeNormedFieldᵖ 𝕜))
           (λ h. rw (ite-eq_left h {α = WithTop ℕ∞}, ite-eq_left h {α = WithTop ℕ∞}))
           λ h. rw (ite-eq_right h {α = WithTop ℕ∞}, ite-eq_right h {α = WithTop ℕ∞}))
 
-  pub min_smoothness-Monotone : Monotone (min_smoothness 𝕜)
-  min_smoothness-Monotone = Monotone.fold λ a b h.
-      rw (min_smoothness_def 𝕜 a, min_smoothness_def 𝕜 b)
+  pub min_smothness-Monotone : Monotone (min_smothness 𝕜)
+  min_smothness-Monotone = Monotone.fold λ a b h.
+      rw (min_smothness_def 𝕜 a, min_smothness_def 𝕜 b)
         (by_em (El (IsRcLikeNormedFieldᵖ 𝕜)) (λ c. rw (ite-eq_left c, ite-eq_left c) h)
           λ n. rw (ite-eq_right n, ite-eq_right n) le_rfl)
 
-  pub min_smoothness-eq-infty :
-      {n : WithTop ℕ∞} → min_smoothness 𝕜 n ≡ ↑⊤ ⊤ ↔ n ≡ ↑⊤ ⊤ × IsRcLikeNormedField 𝕜
-  min_smoothness-eq-infty = rw min_smoothness_def (
+  pub min_smothness-eq-infty :
+      {n : WithTop ℕ∞} → min_smothness 𝕜 n ≡ ↑⊤ ⊤ ↔ n ≡ ↑⊤ ⊤ × IsRcLikeNormedField 𝕜
+  min_smothness-eq-infty = rw min_smothness_def (
       by_em (El (IsRcLikeNormedFieldᵖ 𝕜)) (λ h. rw (ite-eq_left h) (λ e. (e, dec h), λ p. p.0))
         λ h. rw (ite-eq_right h) (λ e. absurd (WithTop.top-ne-coe e), λ p. absurd (h (enc p.1))))
 
-  -- If `min_smoothness 𝕜 (ℕ↑ m) ≤ n` for some (finite) integer `m`, then one can find n' ∈
-  -- [min_smoothness 𝕜 m, n] which is not ∞: over `ℝ` or `ℂ`, just take `m`, and otherwise just take
+  -- If `min_smothness 𝕜 (ℕ↑ m) ≤ n` for some (finite) integer `m`, then one can find n' ∈
+  -- [min_smothness 𝕜 m, n] which is not ∞: over `ℝ` or `ℂ`, just take `m`, and otherwise just take
   -- ω. The interest of this technical lemma is that, if a function is C^{n'} at a point for n' ≠ ∞,
-  -- then it is C^{n'} on a neighborhood of the point (this property fails only in C^∞ smoothness,
+  -- then it is C^{n'} on a neighborhod of the point (this property fails only in C^∞ smothness,
   -- see `ContDiffWithinAt.cont_diff_on`).
-  pub exist_min_smoothness-le-ne-infty : {n : WithTop ℕ∞} {m : ℕ} (hm : min_smoothness 𝕜 (ℕ↑ m) ≤ n)
-      → ∃ λ (n' : WithTop ℕ∞). min_smoothness 𝕜 (ℕ↑ m) ≤ n' × (n' ≤ n × n' ≢ ↑⊤ ⊤)
-  exist_min_smoothness-le-ne-infty {m} hm = rw min_smoothness_def (
+  pub exist_min_smothness-le-ne-infty : {n : WithTop ℕ∞} {m : ℕ} (hm : min_smothness 𝕜 (ℕ↑ m) ≤ n)
+      → ∃ λ (n' : WithTop ℕ∞). min_smothness 𝕜 (ℕ↑ m) ≤ n' × (n' ≤ n × n' ≢ ↑⊤ ⊤)
+  exist_min_smothness-le-ne-infty {m} hm = rw min_smothness_def (
       by_em (El (IsRcLikeNormedFieldᵖ 𝕜))
         (λ h. rw (ite-eq_left h) (
-          ∣ (ℕ↑ m, (le_rfl, (rw (min_smoothness_def, ite-eq_left h) at hm,
+          ∣ (ℕ↑ m, (le_rfl, (rw (min_smothness_def, ite-eq_left h) at hm,
             ENat.nat_cast-ne-coe-top m))) ∣₁))
         λ h.
           rw (ite-eq_right h) (
-            ∣ (⊤, (le_rfl, (rw (min_smoothness_def, ite-eq_right h) at hm,
+            ∣ (⊤, (le_rfl, (rw (min_smothness_def, ite-eq_right h) at hm,
               WithTop.top-ne-coe))) ∣₁))
 
 pub mod IsSymmSndFDerivAt where
@@ -1305,7 +1305,7 @@ pub mod ContDiffAt where
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       {F : Type μ} ⦃cF : Coded F⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ {f : E → F} {x : E} {n : WithTop ℕ∞}
-      (hf : ContDiffAt 𝕜 n f x) (hn : min_smoothness 𝕜 (# 2) ≤ n)
+      (hf : ContDiffAt 𝕜 n f x) (hn : min_smothness 𝕜 (# 2) ≤ n)
       → IsSymmSndFDerivAt 𝕜 f x
   unfolding Eventuallyᵖ
   is_symm_snd_fderiv_at {𝕜} {E} {f} {x} {n} hf hn =
@@ -1319,14 +1319,14 @@ pub mod ContDiffAt where
           IsSymmSndFDerivAt-of_omega
             (subst (λ m. ContDiffAt 𝕜 m f x) (top-le_iff.0 (rw (hms h) at hn)) hf)
     where
-      hms : ¬ IsRcLikeNormedField 𝕜 → min_smoothness 𝕜 (# 2) ≡ ⊤
+      hms : ¬ IsRcLikeNormedField 𝕜 → min_smothness 𝕜 (# 2) ≡ ⊤
       hms h =
-          min_smoothness_def 𝕜 (# 2)
+          min_smothness_def 𝕜 (# 2)
           ∙ ite-eq_right_of_eq-false (# 2) ⊤
               (propext (λ p. absurd (h (dec p)), λ q. absurd (out_false q)))
 
       h12 : IsRcLikeNormedField 𝕜 → 𝟙 + 𝟙 ≤ n
-      h12 h = rw one-add-one-eq-two (le_trans le-min_smoothness hn)
+      h12 h = rw one-add-one-eq-two (le_trans le-min_smothness hn)
 
       d : (t : Set E)
           → ContDiffOn 𝕜 (# 2) f t
@@ -1341,7 +1341,7 @@ pub mod ContDiffAt where
       ev : IsRcLikeNormedField 𝕜 → El (Eventuallyᵖ (λ y. HasFDerivAtᵖ f (fderiv 𝕜 f y) y) (𝓝 x))
       ev h =
           obtain
-            (cont_diff_on (of_le hf hn) le-min_smoothness
+            (cont_diff_on (of_le hf hn) le-min_smothness
               λ e. absurd (ENat.of_nat-ne-top 2 (WithTop.coe_inj.0 e)))
             λ u (hu, h'u). obtain (mem-nhds_iff.0 hu) λ t (tu, (topen, xt)).
               Filter.mp_mem (IsOpen.mem-nhds topen xt) (
@@ -1355,11 +1355,11 @@ pub mod ContDiffWithinAt where
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       {F : Type μ} ⦃cF : Coded F⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ {s : Set E} {f : E → F} {x : E}
-      {n : WithTop ℕ∞} (hf : ContDiffWithinAt 𝕜 n f s x) (hn : min_smoothness 𝕜 (# 2) ≤ n)
+      {n : WithTop ℕ∞} (hf : ContDiffWithinAt 𝕜 n f s x) (hn : min_smothness 𝕜 (# 2) ≤ n)
       (hs : UniqueDiffOn 𝕜 s) (hx : x ∈ closure (interior s)) (h'x : x ∈ s)
       → IsSymmSndFDerivWithinAt 𝕜 f s x
   is_symm_snd_fderiv_within_at {𝕜} {E} {s} {f} {x} hf hn hs hx h'x =
-      obtain (exist_min_smoothness-le-ne-infty hn) λ m p.
+      obtain (exist_min_smothness-le-ne-infty hn) λ m p.
         obtain (cont_diff_on' le_rfl (λ e. absurd (p.1.1 e)) (of_le hf p.1.0)) λ u q.
           obtain (mem-closure_iff_seq_limit.0 hx) λ y r.
             let hu = subst (λ t. ContDiffOn 𝕜 m f (t ∩ u)) (Set.insert-eq_of_mem h'x) q.1.1 in
@@ -1371,7 +1371,7 @@ pub mod ContDiffWithinAt where
                 (ContDiffOn.continuous_on (
                   ContDiffOn.fderiv_within
                     (ContDiffOn.fderiv_within hu us
-                      (le_trans le12 (le_trans le-min_smoothness p.0)))
+                      (le_trans le12 (le_trans le-min_smothness p.0)))
                     us le01))
                 (EqOn.fold λ z hz.
                   fderiv_within-fderiv_within-eq_of_EventuallyEqSet
@@ -1427,4 +1427,4 @@ pub mod ContDiffWithinAt where
 
 -- ── rulesets
 pub ruleset simps =
-    (IsSymmSndFDerivWithinAt.univ, min_smoothness_of_IsRcLikeNormedField, min_smoothness-eq-infty)
+    (IsSymmSndFDerivWithinAt.univ, min_smothness_of_IsRcLikeNormedField, min_smothness-eq-infty)

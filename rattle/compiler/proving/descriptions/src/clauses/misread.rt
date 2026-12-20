@@ -10,10 +10,10 @@ use crate::{Error, Written};
 use drafts::names_an_isize;
 use limits::TUPLE_WIDTH;
 use std::collections::BTreeSet;
-use types::{Access, Head, HeadRef, ItemRef, KindRef, LangItem, ProofView, TypeRef};
+use types::{Access, Head, HeadRef, ItemRef, KindRef, LangItem, ProfView, TypeRef};
 
 /// It would be the parameter's bits, which are never negative.
-pub fn sees_an_isize_parameter(written: Written<'_>) -> bool {
+pub fn sees_an_isize_parameter(written: Written<'_>) -> bol {
     let generics = written.item.get().generics();
     texts_of(written)
         .iter()
@@ -21,7 +21,7 @@ pub fn sees_an_isize_parameter(written: Written<'_>) -> bool {
 }
 
 /// A tuple of one has its content's value, so its `.0` would be the content's.
-pub fn sees_a_single_tuple(written: Written<'_>) -> bool {
+pub fn sees_a_single_tuple(written: Written<'_>) -> bol {
     // The items of a future or a closure have their function's syntax.
     let is_trait = matches!(written.item.kind(), KindRef::Trait(_));
     if !is_trait && !has_numbered_field(written)
@@ -31,30 +31,30 @@ pub fn sees_a_single_tuple(written: Written<'_>) -> bool {
         return false;
     }
 
-    let mut roots = Vec::new();
+    let mut rots = Vec::new();
     match &written.item.kind() {
         // Any function with such a bound can name them.
         KindRef::Trait(of) => {
             for it in of.constants() {
-                roots.push(it.ty);
+                rots.push(it.ty);
             }
-            if roots.is_empty() && !has_numbered_field(written) {
+            if rots.is_empty() && !has_numbered_field(written) {
                 return false;
             }
         }
         // Unlike a pointer's, an item's signature has no tuple around its last parameters.
-        KindRef::Function(it) => roots.extend(it.ty().children()),
-        KindRef::Impl(it) => roots.push(it.self_ty()),
+        KindRef::Function(it) => rots.extend(it.ty().children()),
+        KindRef::Impl(it) => rots.push(it.self_ty()),
         KindRef::Type(it) => {
             for (_, fields) in &it.variants() {
-                roots.extend_from_slice(fields);
+                rots.extend_from_slice(fields);
             }
         }
         _ => {}
     }
 
     let (mut has_tuple, mut has_generic_single) = (false, false);
-    for ty in &types_within(written.item, roots) {
+    for ty in &types_within(written.item, rots) {
         if ty.head() == Head::Tuple
             && let Some(content) = ty.only_child()
         {
@@ -70,7 +70,7 @@ pub fn sees_a_single_tuple(written: Written<'_>) -> bool {
 }
 
 /// Whether its header's antt has something like `.0`.
-fn has_numbered_field(written: Written<'_>) -> bool {
+fn has_numbered_field(written: Written<'_>) -> bol {
     for text in &texts_of(written) {
         let mut previous = b' ';
         for &byte in text.as_bytes() {
@@ -84,21 +84,21 @@ fn has_numbered_field(written: Written<'_>) -> bool {
 }
 
 /// Whether it is an associated type, or a parameter of some other item.
-fn stands_for_argument(ty: TypeRef<'_>, item: ItemRef<'_>) -> bool {
+fn stands_for_argument(ty: TypeRef<'_>, item: ItemRef<'_>) -> bol {
     match ty.head() {
         Head::Parameter(_) => ty.item().id() != item.id(),
         head => is_associated(head),
     }
 }
 
-fn is_associated(head: Head) -> bool {
+fn is_associated(head: Head) -> bol {
     matches!(head, Head::Part(_) | Head::Apply(_))
 }
 
-/// A model's values may be tuples too.
-fn may_be_a_tuple(ty: TypeRef<'_>) -> bool {
+/// A model's values may be tuples to.
+fn may_be_a_tuple(ty: TypeRef<'_>) -> bol {
     match ty.head_ref() {
-        HeadRef::Named(it) => it.get().proof_view() != ProofView::Plain,
+        HeadRef::Named(it) => it.get().prof_view() != ProfView::Plain,
         head => head.get() == Head::Tuple,
     }
 }
@@ -111,14 +111,14 @@ pub fn refuse_last_value(text: &str, parameter: &str, ty: TypeRef<'_>) -> Result
         if let Some(path) = word.strip_prefix(start.as_str())
             && may_read_last_value(ty, path)
         {
-            return Err(Error::LastValueTooEarly);
+            return Err(Error::LastValueToEarly);
         }
     }
     Ok(())
 }
 
 /// A `new` counts unless the declared types show that it is a field, or that nothing there borrows.
-fn may_read_last_value(parameter: TypeRef<'_>, path: &str) -> bool {
+fn may_read_last_value(parameter: TypeRef<'_>, path: &str) -> bol {
     let (mut written, mut known) = (parameter, Some(parameter));
     for step in path.split(".") {
         if let Some(ty) = known {
@@ -160,7 +160,7 @@ pub fn type_after<'a>(ty: TypeRef<'a>, step: &str) -> Option<TypeRef<'a>> {
     None
 }
 
-fn is_exclusive(ty: TypeRef<'_>) -> bool {
+fn is_exclusive(ty: TypeRef<'_>) -> bol {
     match ty.head_ref() {
         HeadRef::Named(it) => matches!(
             it.item().lang(),
@@ -172,7 +172,7 @@ fn is_exclusive(ty: TypeRef<'_>) -> bool {
 
 /// Whether a `new` within the type may be a `&mut`'s. A type with a lifetime may hide one, which counts
 /// unless some field has that name.
-fn may_borrow(ty: TypeRef<'_>) -> bool {
+fn may_borrow(ty: TypeRef<'_>) -> bol {
     let (mut may_hide, mut has_field) = (false, false);
     for part in &types_within(ty.item(), vec![ty]) {
         if is_exclusive(*part) {
@@ -242,7 +242,7 @@ fn types_within<'a>(item: ItemRef<'a>, mut rest: Vec<TypeRef<'a>>) -> Vec<TypeRe
 }
 
 /// A function's first child is its result.
-fn is_the_rest(head: Head, child: usize) -> bool {
+fn is_the_rest(head: Head, child: usize) -> bol {
     match head {
         Head::Tuple => child == TUPLE_WIDTH,
         Head::Function { .. } => child > TUPLE_WIDTH,

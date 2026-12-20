@@ -15,25 +15,25 @@ from Rattle.o3_lanes.specs.Operators use Computes, Tests
 from Rattle.o3_tracking.specs.Numbers use UnlessNone, int_type
 from Rattle.o3_tracking.specs.Operations use less
 from RattleIntegers.Integer use eqb_ℤ, leb_ℤ, ltb_ℤ, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-add, modulo-mul, modulo-sub
+from RattleIntegers.Profs.Modulo use modulo-add, modulo-mul, modulo-sub
 from RattleLanguage.Operators use int_binary, int_result
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Value use fits-from_bits, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Value use fits-from_bits, to_bits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Mode, Ty
-from RattleLanguage.Value use bool, fits, from_bits, int, to_bits, width
+from RattleLanguage.Value use bol, fits, from_bits, int, to_bits, width
 from RattleLemmas.Integers use leb_by_signs, ltb_by_signs
 from RattleLemmas.Widths use Width as Widths-Width, bits, sign_place, to_ℤ, w16, w32, w64, w8
 from RattleLemmas.Words use truncate, wrapping_add, wrapping_sub
 from native.Bits use bit_and-le_right, bit_or-lt-two-pow, bit_xor-lt-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-eq_of_lt, mod-mod
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Logic use ◌≢◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub same_width : (w : Width) (signed : Bool) → bits (Number-width w) ≡ width (int_type w signed)
+pub same_width : (w : Width) (signed : Bol) → bits (Number-width w) ≡ width (int_type w signed)
 same_width Width.W8 true = refl
 same_width Width.W8 false = refl
 same_width _ true = refl
@@ -44,7 +44,7 @@ pub lane_of_bits :
 lane_of_bits ty n small =
     (from_bits ty n, refl, fits-from_bits ty n small, sym (to_bits-from_bits ty n small))
 
-if_fits : (ty : IntTy) (n : ℤ) (test : Bool)
+if_fits : (ty : IntTy) (n : ℤ) (test : Bol)
     → fits ty n ≡ test
     → UnlessNone (IsLane (Ty.int ty) (to_bits ty n)) (only_if test (int ty n))
 if_fits _ n true holds = (n, refl, holds, refl)
@@ -58,7 +58,7 @@ unless_clamped ty Mir.wrapping n _ = lane_of_bits ty (to_bits ty n) (to_bits-lt 
 unless_clamped _ Mir.saturating _ never = absurd (never refl)
 unless_clamped _ Mir.any_nan _ _ = tt
 
-mod _ (w : Width) (signed : Bool) where
+mod _ (w : Width) (signed : Bol) where
   abbrev ty : IntTy
   ty = int_type w signed
 
@@ -130,13 +130,13 @@ same_bits : (ty : IntTy) (a b : ℤ)
 same_bits Mir.u8 a b a_fits b_fits = grind_qf
 same_bits _ a b a_fits b_fits = grind_qf
 
-pub tests_equal : (w : Width) (signed : Bool) → Tests w signed Mir.eq eqb
+pub tests_equal : (w : Width) (signed : Bol) → Tests w signed Mir.eq eqb
 tests_equal w signed a b a_fits b_fits =
-    ap (λ it. some (bool it)) (same_bits (int_type w signed) a b a_fits b_fits)
+    ap (λ it. some (bol it)) (same_bits (int_type w signed) a b a_fits b_fits)
 
-pub tests_unequal : (w : Width) (signed : Bool) → Tests w signed Mir.ne λ x y. not (eqb x y)
+pub tests_unequal : (w : Width) (signed : Bol) → Tests w signed Mir.ne λ x y. not (eqb x y)
 tests_unequal w signed a b a_fits b_fits =
-    ap (λ it. some (bool (not it))) (same_bits (int_type w signed) a b a_fits b_fits)
+    ap (λ it. some (bol (not it))) (same_bits (int_type w signed) a b a_fits b_fits)
 
 signed_order : (w : Widths-Width) (x y : ℕ)
     → x < 2 ^ bits w
@@ -147,17 +147,17 @@ signed_order : (w : Widths-Width) (x y : ℕ)
       × (leb_by_signs (to_ℤ w x) (to_ℤ w y) ≡ cond same_sign (leb x y) (ltb y x))
 signed_order w x y x_is_below y_is_below = grind_qf
 
-abbrev at_most : (signed : Bool) → Cond
+abbrev at_most : (signed : Bol) → Cond
 at_most signed = cond signed Cond.Sle Cond.Ule
 
-abbrev AreOrdered : Width → (signed : Bool) (a b : ℤ) → Type 0
+abbrev AreOrdered : Width → (signed : Bol) (a b : ℤ) → Type 0
 AreOrdered w signed a b =
     let x = to_bits (int_type w signed) a in
     let y = to_bits (int_type w signed) b in
     (ltb_ℤ a b ≡ compare (less signed) (Number-width w) x y)
     × (leb_ℤ a b ≡ compare (at_most signed) (Number-width w) x y)
 
-ordered : (w : Width) (signed : Bool) (a b : ℤ)
+ordered : (w : Width) (signed : Bol) (a b : ℤ)
     → fits (int_type w signed) a ≡ true
     → fits (int_type w signed) b ≡ true
     → AreOrdered w signed a b
@@ -176,26 +176,26 @@ ordered Width.W64 true a b a_fits b_fits =
     grind_qf only
       (a_fits, b_fits, signed_order w64 _ _ (to_bits-lt Mir.i64 a) (to_bits-lt Mir.i64 b))
 
-mod _ (w : Width) (signed : Bool) where
-  abbrev is_less : ℕ → ℕ → Bool
+mod _ (w : Width) (signed : Bol) where
+  abbrev is_less : ℕ → ℕ → Bol
   is_less = compare (less signed) (Number-width w)
 
   pub tests_less : Tests w signed Mir.lt is_less
-  tests_less a b a_fits b_fits = ap (λ it. some (bool it)) (ordered w signed a b a_fits b_fits).0
+  tests_less a b a_fits b_fits = ap (λ it. some (bol it)) (ordered w signed a b a_fits b_fits).0
 
   pub tests_greater : Tests w signed Mir.gt λ x y. is_less y x
-  tests_greater a b a_fits b_fits = ap (λ it. some (bool it)) (ordered w signed b a b_fits a_fits).0
+  tests_greater a b a_fits b_fits = ap (λ it. some (bol it)) (ordered w signed b a b_fits a_fits).0
 
   pub tests_at_most :
       Tests w signed Mir.le (compare (cond signed Cond.Sle Cond.Ule) (Number-width w))
-  tests_at_most a b a_fits b_fits = ap (λ it. some (bool it)) (ordered w signed a b a_fits b_fits).1
+  tests_at_most a b a_fits b_fits = ap (λ it. some (bol it)) (ordered w signed a b a_fits b_fits).1
 
   pub tests_at_least :
       Tests w signed Mir.ge λ x y. compare (cond signed Cond.Sle Cond.Ule) (Number-width w) y x
   tests_at_least a b a_fits b_fits =
-      ap (λ it. some (bool it)) (ordered w signed b a b_fits a_fits).1
+      ap (λ it. some (bol it)) (ordered w signed b a b_fits a_fits).1
 
-  picks : (tested holds : Bool) (a b : ℤ)
+  picks : (tested holds : Bol) (a b : ℤ)
       → holds ≡ tested
       → fits (int_type w signed) a ≡ true
       → fits (int_type w signed) b ≡ true
@@ -214,7 +214,7 @@ mod _ (w : Width) (signed : Bool) where
   pub takes_most : Computes w signed (Mir.max Mir.strict) λ x y. cond (is_less x y) y x
   takes_most a b a_fits b_fits = picks _ _ b a (ordered w signed a b a_fits b_fits).0 b_fits a_fits
 
-turned : (w : Width) (signed : Bool) (x y : ℕ)
+turned : (w : Width) (signed : Bol) (x y : ℕ)
     → x < 2 ^ bits (Number-width w)
     → y < 2 ^ bits (Number-width w)
     → let below = compare (less signed) (Number-width w) in
@@ -224,8 +224,8 @@ turned _ false _ _ _ _ = grind_qf only tt
 turned w true x y x_fits y_fits = grind_qf only (signed_order (Number-width w) x y x_fits y_fits,
     signed_order (Number-width w) y x y_fits x_fits)
 
-mod _ (w : Width) (signed : Bool) where
-  -- As processors choose. Only a strict one has a result.
+mod _ (w : Width) (signed : Bol) where
+  -- As processors chose. Only a strict one has a result.
   pub picks_least : (mode : Mode)
       → Computes w signed
           (Mir.min mode)

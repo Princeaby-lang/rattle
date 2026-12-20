@@ -9,7 +9,7 @@ use crate::{Called, Cx, El, Goal, Out, Res, Sort};
 use antt_tree::Place;
 use antt_tree::finding::parts::{BinderSort, Former, Sortless};
 use antt_tree::finding::{
-    BlankOrigin, CannotInfer, ExpectedType, KernelRejected, LevelOrigin, LevelTooLarge, Shown,
+    BlankOrigin, CannotInfer, ExpectedType, KernelRejected, LevelOrigin, LevelToLarge, Shown,
     Thing, TypeMismatch, Unsupported,
 };
 use antt_tree::made::Dead;
@@ -24,7 +24,7 @@ impl Sort {
         match self {
             Sort::Interval => Some(BinderSort::Interval),
             Sort::Cof => Some(BinderSort::Cofibrations),
-            Sort::Proof => Some(BinderSort::Proofs),
+            Sort::Prof => Some(BinderSort::Profs),
             _ => None,
         }
     }
@@ -36,7 +36,7 @@ impl Sort {
             Sort::Pre => Err(Sortless::Pretype),
             Sort::Interval => Err(Sortless::Interval),
             Sort::Cof => Err(Sortless::Cofibrations),
-            Sort::Proof => Err(Sortless::Proofs),
+            Sort::Prof => Err(Sortless::Profs),
         }
     }
 }
@@ -54,7 +54,7 @@ struct Telescope {
     known: Known,
     cod: TmId,
     /// the leading Πs of a declared type
-    declared: bool,
+    declared: bol,
 }
 
 #[derive(Default)]
@@ -63,7 +63,7 @@ struct Summands {
     /// each with its highest offset
     params: Vec<(u32, u64)>,
     blanks: Vec<u64>,
-    joined: bool,
+    joined: bol,
 }
 
 impl El<'_, '_> {
@@ -82,7 +82,7 @@ impl El<'_, '_> {
     }
 
     #[inline]
-    fn type_within(&mut self, cx: Cx, e: TmId, declared: bool) -> Res<(Out, Sort)> {
+    fn type_within(&mut self, cx: Cx, e: TmId, declared: bol) -> Res<(Out, Sort)> {
         let (cx, outer) = (self.arrived(cx, e), self.told.in_hand.replace(e));
         let found = self.type_by_its_form(cx, e, declared);
         self.told.in_hand = outer;
@@ -92,7 +92,7 @@ impl El<'_, '_> {
         Ok((out, sort))
     }
 
-    fn type_by_its_form(&mut self, cx: Cx, e: TmId, declared: bool) -> Res<(Out, Sort)> {
+    fn type_by_its_form(&mut self, cx: Cx, e: TmId, declared: bol) -> Res<(Out, Sort)> {
         self.m.a_rule();
         let at = self.tree.at(e);
         let (tm, sort) = match self.tree[e] {
@@ -130,7 +130,7 @@ impl El<'_, '_> {
             Text::F => (self.mk(Node::CofSort), Sort::Cof),
             Text::Prf(phi) => {
                 let phi = self.cof(cx, phi, at)?;
-                (self.mk(Node::PrfSort(phi.tm)), Sort::Proof)
+                (self.mk(Node::PrfSort(phi.tm)), Sort::Prof)
             }
             Text::Ext(dims, family, faces) => self.extension_type(cx, at, dims, family, faces)?,
             Text::Sub(base, faces) => (self.subtype(cx, base, faces)?, Sort::Pre),
@@ -185,7 +185,7 @@ impl El<'_, '_> {
     }
 
     /// `elim e [ … ]`
-    fn is_plain_elim(&self, e: TmId) -> bool {
+    fn is_plain_elim(&self, e: TmId) -> bol {
         matches!(self.tree[e], Text::Elim { subject: Some(_), motives, .. } if motives.is_empty())
     }
 
@@ -294,11 +294,11 @@ impl El<'_, '_> {
         }
         let called = x.map_or(Called::Hint(Name(0)), Called::Var);
         let (name, (inner, _)) = (self.binder_name(called), self.bind(cx, called, dom.val));
-        let (cod, whole) = if sort == Sort::Proof {
+        let (cod, whole) = if sort == Sort::Prof {
             if let Some(x) = x {
                 let (name, domain) = (Thing::Var(x), self.tree.at(b.ty));
                 return Err(
-                    TypeMismatch::ProofOfACofibrationNamed { name, domain }.at(self.tree[x].at)
+                    TypeMismatch::ProfOfACofibrationNamed { name, domain }.at(self.tree[x].at)
                 );
             }
             let rest = self.tree[t.binders].first().map_or(t.cod, |b| b.ty);
@@ -325,7 +325,7 @@ impl El<'_, '_> {
         &mut self,
         cx: Cx,
         e: TmId,
-        want: bool,
+        want: bol,
         refuse: impl FnOnce(Sortless, Shown) -> ExpectedType,
     ) -> Res<(Out, Level)> {
         let (out, sort) = self.ty(cx, e, want)?;
@@ -340,7 +340,7 @@ impl El<'_, '_> {
         mut cx: Cx,
         labels: Labels,
         parts: &[(Option<Var>, TmId)],
-        labeled: bool,
+        labeled: bol,
     ) -> Res<(Tm, Sort)> {
         let (mut fields, mut level) = (Vec::with_capacity(parts.len()), self.m.level_nat(0));
         let mut known = None;
@@ -403,8 +403,8 @@ impl El<'_, '_> {
     fn own_face(&mut self, cx: Cx, (of, n, family): (Place, u32, Tm), face: Face) -> Res<Out> {
         use KernelRejected::*;
         let phi = self.cof(cx, face.cof, face.at)?;
-        let (loose, at) = (self.m.terms.loose(phi.tm), face.at);
-        if loose <= n && !self.branches(phi.val).is_empty() {
+        let (lose, at) = (self.m.terms.lose(phi.tm), face.at);
+        if lose <= n && !self.branches(phi.val).is_empty() {
             return Ok(phi);
         }
         let (face, family) = (self.show_tm(cx, phi.tm), self.show_tm(cx, family));
@@ -413,8 +413,8 @@ impl El<'_, '_> {
                 && self.m.type_at(cx.k, cx.index(ix)) == Val::COF_SORT
         };
         Err(match () {
-            _ if loose <= n => DeadFaceOfAnExtensionType { face },
-            _ if (n..loose).any(cof) => FaceMentionsACofibrationVariable { of, face, family },
+            _ if lose <= n => DeadFaceOfAnExtensionType { face },
+            _ if (n..lose).any(cof) => FaceMentionsACofibrationVariable { of, face, family },
             _ => FaceMentionsAnOuterDimension { of, face, family },
         }
         .at(at))
@@ -448,7 +448,7 @@ impl El<'_, '_> {
         Ok(self.mk(Node::Sub(a.tm, phi, u)))
     }
 
-    fn is_written_as_a_pretype(&mut self, e: TmId) -> bool {
+    fn is_written_as_a_pretype(&mut self, e: TmId) -> bol {
         self.m.meter.probe();
         match self.tree[e] {
             Text::Sub(..) => true,
@@ -468,7 +468,7 @@ impl El<'_, '_> {
         }
     }
 
-    fn a_face_is_a_pretype(&mut self, cx: Cx, faces: List<Face>) -> Res<bool> {
+    fn a_face_is_a_pretype(&mut self, cx: Cx, faces: List<Face>) -> Res<bol> {
         for face in &self.tree[faces] {
             if self.is_written_as_a_pretype(face.body) {
                 let phi = self.cof(cx, face.cof, face.at)?;
@@ -578,7 +578,7 @@ impl El<'_, '_> {
             .chain(all.blanks.iter().copied());
         let (least, most) = (offsets.fold(all.number, u64::max), MAX_WRITTEN);
         if least > most {
-            return Err(LevelTooLarge::BeyondTheBoundForWrittenLevels { most }.at(at));
+            return Err(LevelToLarge::BeyondTheBoundForWrittenLevels { most }.at(at));
         }
         let blank = |el: &mut Self, k| {
             let l = el.level_blank(at, LevelOrigin::Written);

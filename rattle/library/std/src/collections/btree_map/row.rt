@@ -10,7 +10,7 @@ ghost {
 };
 
 use super::block::Block;
-use super::room::{checked, close, reserve, rounded, transfer, try_open};
+use super::rom::{checked, close, reserve, rounded, transfer, try_open};
 use super::shifting::{self, is_light};
 use crate::alloc::out_of_memory;
 use crate::collections::focus::{Held, Unshared};
@@ -21,7 +21,7 @@ use core::marker::Model;
 use core::mem::{self, needs_drop};
 use core::slot::{self, Slot};
 
-/// It may have room at both ends, so a change at either moves nothing.
+/// It may have rom at both ends, so a change at either moves nothing.
 pub(crate) struct Row<K, V> {
     block: Block<K, V>,
     len: u16,
@@ -153,7 +153,7 @@ impl<K, V> Row<K, V> {
     }
 
     #[inline(always)]
-    pub(super) fn is_empty(&self) -> bool
+    pub(super) fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now) 0 }
     {
         self.len() == 0
@@ -427,8 +427,8 @@ impl<K, V> Row<K, V> {
         requires inside { index ≤ length parent.old }
         ensures { Promotes self kept parent index result }
     {
-        let (block, has_room) = Block::try_new(capacity as usize);
-        if !has_room {
+        let (block, has_rom) = Block::try_new(capacity as usize);
+        if !has_rom {
             return None;
         }
         let len = parent.len as usize;
@@ -550,7 +550,7 @@ impl<K: Drop, V: Drop> Row<K, V> {
     #[partial]
     #[never_panics]
     #[inline]
-    pub(super) fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional>(&mut self, keep: &mut F)
+    pub(super) fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional>(&mut self, keep: &mut F)
         ensures thins { specs.nodes.Thins self.old self.new }
         ensures sifts { specs.sifting.Sifts F-FnMut.post keep.old self.old self.new keep.new }
     {
@@ -601,18 +601,18 @@ impl<K: Drop, V: Drop> Row<K, V> {
         }
     }
 
-    /// Adds up to `room` entries, each the lesser of two rows' first, until one of those is empty. Of equal keys,
+    /// Adds up to `rom` entries, each the lesser of two rows' first, until one of those is empty. Of equal keys,
     /// the old one gets the new value.
     #[inline]
     pub(super) fn merge<O: Order<K>>(
         &mut self,
         old: &mut Taking<K, V>,
         new: &mut Taking<K, V>,
-        room: usize,
+        rom: usize,
         order: O,
     )
-        requires { 0 < room × room < 2 ^ 16 × 0 < length old.old × 0 < length new.old }
-        ensures fits { length self.old < length self.new × length self.new ≤ length self.old + room }
+        requires { 0 < rom × rom < 2 ^ 16 × 0 < length old.old × 0 < length new.old }
+        ensures fits { length self.old < length self.new × length self.new ≤ length self.old + rom }
         ensures shrinks { length old.new ≤ length old.old × length new.new ≤ length new.old }
         ensures merges {
             (cmp : _) → Compares O-Order.gives cmp
@@ -626,7 +626,7 @@ impl<K: Drop, V: Drop> Row<K, V> {
             &mut self.capacity,
             &mut self.shortcut,
             len,
-            room,
+            rom,
         );
         let (keys, values) = self.block.slots_mut_by(
             self.start as usize,
@@ -636,7 +636,7 @@ impl<K: Drop, V: Drop> Row<K, V> {
         let (old_keys, old_values) = old.block.slots_mut(0, old.capacity as usize);
         let (new_keys, new_values) = new.block.slots_mut(0, new.capacity as usize);
 
-        let (end, old_end, new_end) = (len + room, old.end as usize, new.end as usize);
+        let (end, old_end, new_end) = (len + rom, old.end as usize, new.end as usize);
         let (mut ours, mut theirs) = (old.next, new.next);
         while ours < old_end && theirs < new_end && len < end {
             match order.compare(new_keys[theirs].get(), old_keys[ours].get()) {
@@ -738,7 +738,7 @@ impl<K, V> Taking<K, V> {
     }
 
     #[inline]
-    pub(super) fn is_empty(&self) -> bool
+    pub(super) fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now) 0 }
     {
         self.next == self.end as usize

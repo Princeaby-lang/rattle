@@ -18,7 +18,7 @@ from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Proved, crate, declares, no_exports
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
+    Executable, ExecutableProf, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
     program_for
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContracts.Theorem {𝓁} use no_more
@@ -26,7 +26,7 @@ from RattleContractsTests.Basics.App {𝓁} use main_contract
 from RattleContractsTests.Basics.Library {𝓁} use a_byte
 from RattleContractsTests.Support.Effects use MayUnmap
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, executable, passes, plain_main, plain_proof
+    HasARun, executable, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Hosted {𝓁} use hosted_where, is_hosted
 from RattleContractsTests.Support.Targets use Chip, big64, little32, little64, target_of
 from RattleContractsTests.Support.Twins use faults
@@ -46,13 +46,13 @@ from RattleLanguage.Value use Callee, Pointer
 from RattleMachineTests.Build use at, fn, word, ◌≔◌
 from RattleMemory.Memory use block_id, pages
 from RattleOwnership.Formula {𝓁} use Row
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, int_type, layout_for
 from RattleSep.Operations.Allocation {𝓁} use ArePages, Placed, map_pages_rule, unmap_part_rule
 from RattleSep.Operations.Requests {𝓁} use requesting
-from RattleSep.Places.Laws {𝓁} use points_room, raw_bytes_of, raw_join, raw_room, raw_split
+from RattleSep.Places.Laws {𝓁} use points_rom, raw_bytes_of, raw_join, raw_rom, raw_split
 from RattleSep.Places.Typing use int_typed, layout_is, raw_pointer_typed, unit_typed
 from RattleSep.Statements.Accesses {𝓁} use loading, storing
 from RattleSep.Statements.Effects {𝓁} use maps_pages, performing, unmaps_pages
@@ -64,12 +64,12 @@ from RattleSep.Statements.Steps {𝓁} use
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use allocation, bytes_at
 from RattleTriples.Rule {𝓁} use Claim
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   first_byte : {align : ℕ} (low : Pointer)
       → Placed low 8192 align
       → let high = offset_by low 4096 in
-        raw_bytes high 4096 ⊢ room (int_type u8) high ∗ raw_bytes (offset_by high 1) 4095
+        raw_bytes high 4096 ⊢ rom (int_type u8) high ∗ raw_bytes (offset_by high 1) 4095
   first_byte low placed =
       let high = offset_by low 4096 in
       let inside = placed.fits in
@@ -141,11 +141,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               byte_layout omega;
       } in
       raw_split high 1 4095
-      ⨾ mono (along (λ (l : Layout). raw_bytes high l.size) byte_layout ⨾ raw_room is_place) itself
+      ⨾ mono (along (λ (l : Layout). raw_bytes high l.size) byte_layout ⨾ raw_rom is_place) itself
 
   whole_page :
-      (p : Pointer) → room (int_type u8) p ∗ raw_bytes (offset_by p 1) 4095 ⊢ raw_bytes p 4096
-  unfolding room
+      (p : Pointer) → rom (int_type u8) p ∗ raw_bytes (offset_by p 1) 4095 ⊢ raw_bytes p 4096
+  unfolding rom
   whole_page p =
       mono (for_each λ _. along (λ (l : Layout). raw_bytes p l.size) (sym byte_layout)) itself
       ⨾ raw_join p 1 4095
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         starts_a_page = subst (λ size. p.address % size ≡ 0) small aligned;
         ends_a_page = inl (subst (λ size. 4096 % size ≡ 0) small refl);
       } in
-      strengthen (for_each_beside _ _ λ xs. for_each_beside _ _ λ _. choosing _ xs itself) (
+      strengthen (for_each_beside _ _ λ xs. for_each_beside _ _ λ _. chosing _ xs itself) (
         from_each {Φ = λ xs. bytes_at whole p 4096 xs ∗ allocation pages low 8192}
           λ xs. unmap_part_rule low 8192 p 4096 ⦃allowed = unmaps p 4096⦄ xs same_block page)
 
@@ -201,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   (unmaps_a_page low low small refl (aligned, omega, omega))
             receiving refl refl unit_typed
             loading _ _ "byte" refl itself
-            have [ "byte", "rest" ] [ "high" ] (mono (points_room _ _ _) itself ⨾ whole_page high)
+            have [ "byte", "rest" ] [ "high" ] (mono (points_rom _ _ _) itself ⨾ whole_page high)
             _ ←
                 performing [ "high", "mapping" ] "mapping" refl unmaps_pages
                   (unmaps_a_page low high small refl (omega, omega, omega))
@@ -215,11 +215,11 @@ has_small_pages little32 = refl
 has_small_pages little64 = refl
 has_small_pages big64 = refl
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip)
     → InExecutable (linked one_page chip)
-    → ExecutableProof (linked one_page chip)
-proof chip inside =
-    plain_proof inside refl
+    → ExecutableProf (linked one_page chip)
+prof chip inside =
+    plain_prof inside refl
       (hosted_where (is_hosted inside refl) HasSmallPages
           (subst HasSmallPages inside.declarations (has_small_pages chip)) no_more
           λ R S os _ met. let instance mapping = os.mapping in app_proved ⦃R = R⦄ ⦃S = S⦄ met.0,
@@ -229,7 +229,7 @@ proof chip inside =
 
 pub unmaps_by_pages : (chip : Chip) → IsAdequate (linked one_page chip)
 unmaps_by_pages chip =
-    passes (linked one_page chip) (record { checks = refl; proof = λ ⦃R⦄ ⦃S⦄. proof chip })
+    passes (linked one_page chip) (record { checks = refl; prof = λ ⦃R⦄ ⦃S⦄. prof chip })
 
 it_runs : HasARun (linked one_page)
 it_runs = refl

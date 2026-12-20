@@ -84,7 +84,7 @@ pub struct Out {
     listtable: Map<Vec<u32>, List>,
     pub nats: Vec<Big>,
     pub vars: Vec<Var>,
-    /// The steps that kernel.rs took for the item.
+    /// The steps that kernel.rs tok for the item.
     pub steps: u64,
     /// The variables for which subst has put terms.
     pub replaced: Set<V>,
@@ -121,7 +121,7 @@ impl Out {
         seen.len()
     }
     /// Is v free in a? A binder of v is skipped whole, with its type and a let's value.
-    pub fn is_free(&self, v: V, a: A) -> bool {
+    pub fn is_free(&self, v: V, a: A) -> bol {
         let (mut seen, mut todo, mut parts) = (Set::default(), vec![a], vec![]);
         while let Some(a) = todo.pop() {
             if !seen.insert(a) { continue }
@@ -141,8 +141,8 @@ impl Out {
         r
     }
     pub fn optional(&mut self, t: A, e: A) -> A { let e = self.mk(AN::Unfold(OPTIONAL, e)); self.mk(AN::Ann(t, e)) }
-    pub fn is_optional(&self, a: A) -> bool { matches!(self.n(a), AN::Ann(_, e) if matches!(self.n(e), AN::Unfold(OPTIONAL, _))) }
-    pub fn inferable(&self, a: A) -> bool {
+    pub fn is_optional(&self, a: A) -> bol { matches!(self.n(a), AN::Ann(_, e) if matches!(self.n(e), AN::Unfold(OPTIONAL, _))) }
+    pub fn inferable(&self, a: A) -> bol {
         if self.is_optional(a) { return false }
         match self.n(a) {
             AN::Var(_) | AN::Global(..) | AN::Ann(..) | AN::Pi(..) | AN::Sigma(..) | AN::Univ(_) | AN::Coe(..) | AN::Elim(..) => true,
@@ -247,13 +247,13 @@ impl Out {
         seen.insert(a, r);
         r
     }
-    /// A new node, which is not looked up.
+    /// A new node, which is not loked up.
     pub fn push(&mut self, n: AN) -> A { self.nodes.push(n); self.nodes.len() as A - 1 }
-    /// Keeps only what the roots reach, with f for each application f x that is gone, and numbers it anew. No term can be made afterward but by push.
-    pub fn keep(&mut self, roots: &mut [&mut A], gone: &[bool]) {
+    /// Keeps only what the rots reach, with f for each application f x that is gone, and numbers it anew. No term can be made afterward but by push.
+    pub fn keep(&mut self, rots: &mut [&mut A], gone: &[bol]) {
         let (old, lists) = (std::mem::take(&mut self.nodes), std::mem::take(&mut self.lists));
         let mut to = vec![NONE; old.len()];
-        for r in roots.iter() { to[**r as usize] = 0 }
+        for r in rots.iter() { to[**r as usize] = 0 }
         std::mem::swap(&mut self.lists, &mut { lists.clone() });
         for a in (0..old.len()).rev() {
             if to[a] == NONE { continue }
@@ -263,7 +263,7 @@ impl Out {
         self.lists.clear();
         for a in 0..old.len() {
             if to[a] == NONE { continue }
-            let all = |o: &mut Out, l: List, terms: bool| { let xs: Vec<u32> = lists[l as usize].iter().map(|&x| if terms { to[x as usize] } else { x }).collect(); o.list(&xs) };
+            let all = |o: &mut Out, l: List, terms: bol| { let xs: Vec<u32> = lists[l as usize].iter().map(|&x| if terms { to[x as usize] } else { x }).collect(); o.list(&xs) };
             let n = match old[a] {
                 AN::App(f, _) | AN::Named(f, ..) if gone[a] => { to[a] = to[f as usize]; continue }
                 AN::Record(l, xs) => AN::Record(all(self, l, false), all(self, xs, true)),
@@ -275,7 +275,7 @@ impl Out {
             };
             to[a] = self.mk(n);
         }
-        for r in roots.iter_mut() { **r = to[**r as usize] }
+        for r in rots.iter_mut() { **r = to[**r as usize] }
         (self.table, self.listtable, self.symtable, self.depths, self.tree_sizes) = Default::default();
         self.nodes.shrink_to_fit();
     }
@@ -321,12 +321,12 @@ pub enum Body {
 #[derive(Clone)]
 pub struct Slot {
     pub name: String,
-    /// The Lean name, or "" for a lemma that the translator cut out of a proof.
+    /// The Lean name, or "" for a lemma that the translator cut out of a prof.
     pub lean: String,
     /// "thm", "aux" (such a lemma), "def", "opaque" (Lean's opaque constant) or "data".
     pub kind: &'static str,
     pub levels: Vec<String>, pub binders: Vec<Binder>, pub result: A, pub body: Body,
-    pub abbrev: bool,
+    pub abbrev: bol,
     /// The definitions that antt may unfold while it checks the body.
     pub unfolding: Vec<String>,
     /// Neighbors with the same nonzero number form one mutual block.

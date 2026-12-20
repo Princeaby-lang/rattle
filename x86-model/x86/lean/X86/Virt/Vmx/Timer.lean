@@ -85,7 +85,7 @@ def timeLeft : Sem VmcsFields := do
   | .stopped => do pure [(preemptionTimer, ← anyWithin 1#64)]
   | .expired => pure [(preemptionTimer, 0#64)]
 
-def expired : Sem Bool := do
+def expired : Sem Bol := do
   if g.vmcs.has .preemption then do pure ((← ask .readApic).preemptionTimer == .expired)
   else pure false
 
@@ -102,14 +102,14 @@ def startTimeout (stopped : Option Stop) : Sem Unit := do
     persistGuest { g with timeout := some { t with latest := latest, chained := 0 } }
 
 /-- The time runs on if the instruction has to run again. -/
-def endTimeout (again : Bool) : Sem Unit :=
+def endTimeout (again : Bol) : Sem Unit :=
   setGuest { g with timeout := (g.timeout.filter fun _ => again).map Timeout.retried }
 
-def timesOut : Option Timeout → Sem Bool
+def timesOut : Option Timeout → Sem Bol
   | some t => do
     let now ← askPlatform .clock
     if 1 <ᵇ t.chained && t.latest ≤ᵇ now then pure true
-    else if 1 <ᵇ t.retries && t.earliest ≤ᵇ now then anyBool
+    else if 1 <ᵇ t.retries && t.earliest ≤ᵇ now then anyBol
     else showsIf .instructionTimesOut (t.earliest ≤ᵇ now)
   | none => pure false
 

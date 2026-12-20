@@ -13,7 +13,7 @@ double : ℕ → ℕ
 double zero    = zero
 double (suc n) = suc (suc (double n))
 
-isZero : ℕ → Bool
+isZero : ℕ → Bol
 isZero zero    = true
 isZero (suc _) = false
 
@@ -37,7 +37,7 @@ late : (n : ℕ) → U n → ℕ → ℕ
 late n (leaf m) = λ z → z
 late n (node h) = go (isZero n)
   where
-  go : Bool → ℕ → ℕ
+  go : Bol → ℕ → ℕ
   go true  z = late n h (suc z)
   go false z = suc (late n h z)
 
@@ -66,33 +66,33 @@ shortAbs-it = refl
 -- an argument that only the index variable's TYPE mentions is one the hypothesis takes, in the
 -- plain form (g1) and in the equation form (g2); the recursive call varies it
 K : ℕ → Set
-K _ = Bool
+K _ = Bol
 
-data W : Bool → Set where
+data W : Bol → Set where
   wl : W true
-  wn : {b : Bool} → W b → W b
+  wn : {b : Bol} → W b → W b
 
 g1 : (w : ℕ) (i : K w) → W i → ℕ
 g1 w .true wl = w
 g1 w i (wn h) = go (isZero w)
   where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true  = zero
   go false = g1 (suc (suc w)) i h
 
-not : Bool → Bool
+not : Bol → Bol
 not true  = false
 not false = true
 
-data W2 : Bool → Set where
-  wl2 : (b : Bool) → W2 (not b)
-  wn2 : {b : Bool} → W2 b → W2 b
+data W2 : Bol → Set where
+  wl2 : (b : Bol) → W2 (not b)
+  wn2 : {b : Bol} → W2 b → W2 b
 
 g2 : (w : ℕ) (i : K w) → W2 i → ℕ
 g2 w .(not b) (wl2 b) = w
 g2 w i (wn2 h) = go (isZero w)
   where
-  go : Bool → ℕ
+  go : Bol → ℕ
   go true  = zero
   go false = g2 (suc (suc w)) i h
 

@@ -84,7 +84,7 @@ from mathlib.Algebra.Group.Monoid use
     AddMonoid-to_nsmul, AddZero-to_add, AddZero-to_zero, AddZeroClass-to_add_zero,
     CommMonoid-to_comm_semigroup, CommMonoid-to_monoid, Monoid-to_mul, Monoid-to_mul_one_class,
     Monoid-to_one, Monoid-to_semigroup, MulOne-to_mul, MulOne-to_one, NSMul-to_smul, add-zero,
-    is_mul_torsion_free_of_has_unique_roots, one-mul, zero-add
+    is_mul_torsion_free_of_has_unique_rots, one-mul, zero-add
 from mathlib.Algebra.Group.Semigroup use
     AddCommMagma-to_add, AddCommSemigroup-to_add_comm_magma, CommMagma-to_mul,
     CommSemigroup-to_comm_magma, Semigroup-to_mul, add_comm, mul_assoc, mul_comm
@@ -153,7 +153,7 @@ from mathlib.Algebra.Order.GroupWithZero.Canonical use
     LinearOrderedCommGroupWithZero, LinearOrderedCommGroupWithZero-to_comm_group_with_zero,
     LinearOrderedCommGroupWithZero-to_linear_ordered_comm_monoid_with_zero,
     LinearOrderedCommMonoidWithZero, LinearOrderedCommMonoidWithZero-to_comm_monoid_with_zero,
-    LinearOrderedCommMonoidWithZero-to_has_unique_roots,
+    LinearOrderedCommMonoidWithZero-to_has_unique_rots,
     LinearOrderedCommMonoidWithZero-to_is_bot_zero_class,
     LinearOrderedCommMonoidWithZero-to_is_ordered_monoid,
     LinearOrderedCommMonoidWithZero-to_linear_order,
@@ -383,7 +383,7 @@ mod WithZero where
   unfoldable pub from mathlib.Algebra.GroupWithZero.WithZero.WithZero use
       coe_monoid_hom, lift', map', with_zero_units_equiv
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-add, map-zero, map-one, map-mul
   pub from mathlib.Prelude.Base use mere, refl
 
@@ -453,7 +453,7 @@ pub mod ValuationClass where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (ValuationClass F R Γ₀)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         ⦃to_monoid_with_zero_hom_class : MonoidWithZeroHomClass F R Γ₀⦄
@@ -655,7 +655,7 @@ pub mod Valuation where
           map_add_le_max'' =
               unfold DFunLike.coe MonoidWithZeroHom.comp in
               λ x y.
-                simp (Root.map-add {N = R} f x y,
+                simp (Rot.map-add {N = R} f x y,
                     le-max_iffᵖ {a = ⟦ v ⟧ (⟦ f ⟧ x)} {b = ⟦ v ⟧ (⟦ f ⟧ y)}
                       {c = ⟦ v ⟧ (⟦ f ⟧ x + ⟦ f ⟧ y)})
                   (in_or (map-add' v (⟦ f ⟧ x) (⟦ f ⟧ y)));
@@ -941,14 +941,14 @@ pub mod Valuation where
 
     pub val-le-one-or-val-inv-lt-one : (x : K) → ⟦ v ⟧ x ≤ 𝟙 ∨₁ ⟦ v ⟧ (x ⁻¹) < 𝟙
     val-le-one-or-val-inv-lt-one x =
-        or_elim (eq-or-ne x 𝟘) (λ e. or_inl (rw (e, Root.map-zero v) zero-le))
+        or_elim (eq-or-ne x 𝟘) (λ e. or_inl (rw (e, Rot.map-zero v) zero-le))
           λ n. Or.imp (λ a. a) (one-lt-val_iff n).0 (le-or-gt (⟦ v ⟧ x) 𝟙)
 
     -- This theorem is a weaker version of `val-le-one-or-val-inv-lt-one`, but more
     -- symmetric in `x` and `x ⁻¹`.
     pub val-le-one-or-val-inv-le-one : (x : K) → ⟦ v ⟧ x ≤ 𝟙 ∨₁ ⟦ v ⟧ (x ⁻¹) ≤ 𝟙
     val-le-one-or-val-inv-le-one x =
-        by_em (x ≡ 𝟘) (λ e. or_inl (rw (e, Root.map-zero v) zero-le))
+        by_em (x ≡ 𝟘) (λ e. or_inl (rw (e, Rot.map-zero v) zero-le))
           λ n. or_elim (le_total (⟦ v ⟧ x) 𝟙) or_inl λ b. or_inr ((one-le-val_iff n).0 b)
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {Γ₀ : Type κ} ⦃cΓ₀ : Coded Γ₀⦄ ⦃rR : Ring R⦄
@@ -962,7 +962,7 @@ pub mod Valuation where
           add_mem'' =
               unfold Set ◌∈ᵖ◌ in λ x y x_in y_in. le_trans (map-add v x y) (max-le x_in y_in);
         };
-        zero_mem'' = unfold Set ◌∈ᵖ◌ in simp Root.map-zero zero-le;
+        zero_mem'' = unfold Set ◌∈ᵖ◌ in simp Rot.map-zero zero-le;
       };
       neg_mem'' =
           unfold Set ◌∈ᵖ◌ in
@@ -1069,7 +1069,7 @@ pub mod Valuation where
                 MonoidWithZeroHom.value_group-mk v.to_monoid_with_zero_hom 𝟙 x
                   (unfold law in
                     of_false (
-                      simp (coe-to_monoid_with_zero_hom, Root.map-one,
+                      simp (coe-to_monoid_with_zero_hom, Rot.map-one,
                         one-ne-zeroᵖ {α = Γ₀} ⦃h = NeZero.one⦄)))
                   unfold DFunLike.coe in hx)
       unfolding DFunLike.coe MonoidWithZeroHom.value_group-mk
@@ -1134,14 +1134,14 @@ pub mod Valuation where
     pub restrict-lt-one_iff : {x : R} → ⟦ restrict v ⟧ x < 𝟙 ↔ ⟦ v ⟧ x < 𝟙
     restrict-lt-one_iff =
         simp (restrict-lt_iff_lt-embedding,
-            Root.map-one ⦃oneM = _⦄
+            Rot.map-one ⦃oneM = _⦄
               ⦃ohF = (MonoidWithZeroHom.monoid_with_zero_hom_class
                 ⦃mzoα = WithZero.mul_zero_one_class⦄).to_one_hom_class⦄
               (MonoidWithZeroHom.ValueGroup₀.embedding {f = v.to_monoid_with_zero_hom}))
           Iff.rfl
 
     pub restrict-le-one_iff : {x : R} → ⟦ restrict v ⟧ x ≤ 𝟙 ↔ ⟦ v ⟧ x ≤ 𝟙
-    restrict-le-one_iff = simp (restrict-le_iff_le-embedding, Root.map-one _) Iff.rfl
+    restrict-le-one_iff = simp (restrict-le_iff_le-embedding, Rot.map-one _) Iff.rfl
 
     pub restrict-le-one_iffᵖ : {x : R} → ⟦ restrict v ⟧ x ≤ᵖ 𝟙 ≡ ⟦ v ⟧ x ≤ᵖ 𝟙
     restrict-le-one_iffᵖ = propext restrict-le-one_iff
@@ -1202,7 +1202,7 @@ pub mod Valuation where
                       ∙ sym hax
                       ∙ mul_comm _ _
                       ∙ sym (
-                          Root.map-mul
+                          Rot.map-mul
                             {F = MonoidWithZeroHom.ValueGroup₀ v.to_monoid_with_zero_hom →*₀ Γ₀}
                             (MonoidWithZeroHom.ValueGroup₀.embedding
                               {f = v.to_monoid_with_zero_hom})
@@ -1239,7 +1239,7 @@ pub mod Valuation where
           add_mem'' =
               unfold Set ◌∈ᵖ◌ in λ x y x_in y_in. lt_of_le_of_lt (map-add v x y) (max-lt x_in y_in);
         };
-        zero_mem'' = unfold Set ◌∈ᵖ◌ in simp Root.map-zero (Units.zero-lt γ);
+        zero_mem'' = unfold Set ◌∈ᵖ◌ in simp Rot.map-zero (Units.zero-lt γ);
       };
       neg_mem'' =
           unfold Set ◌∈ᵖ◌ in
@@ -1305,7 +1305,7 @@ pub mod Valuation where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : {v : Valuation R Γ₀} → Mere (IsNontrivial v)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           {v : Valuation R Γ₀}
@@ -1334,7 +1334,7 @@ pub mod Valuation where
       ⦃dR : DecidablePred λ (x : R). x ≡ᵖ 𝟘⦄
       → ¬ IsNontrivial {R = R} {Γ₀ = Γ₀} 𝟙
   not-IsNontrivial-one hv = obtain (IsNontrivial.exists_val-IsNontrivial ⦃i = hv⦄) λ x hx.
-      or_elim (eq-or-ne x 𝟘) (λ e. hx.0 (rw e (Root.map-zero 𝟙))) λ n. hx.1 (one_apply_of_ne-zero n)
+      or_elim (eq-or-ne x 𝟘) (λ e. hx.0 (rw e (Rot.map-zero 𝟙))) λ n. hx.1 (one_apply_of_ne-zero n)
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {Γ₀ : Type κ} ⦃cΓ₀ : Coded Γ₀⦄
       ⦃gΓ₀ : LinearOrderedCommGroupWithZero Γ₀⦄ {v : Valuation R Γ₀} ⦃hv : IsNontrivial v⦄ where
@@ -1435,7 +1435,7 @@ pub mod Valuation where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsTrivialOn A v)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
         pub mk : (eq_one : (a : A) → a ≢ 𝟘 → ⟦ v ⟧ (⟦ algebra_map A B ⟧ a) ≐ 𝟙) → IsTrivialOn A v
         mk eq_one = record { eq_one' = eq_one }
@@ -1454,7 +1454,7 @@ pub mod Valuation where
         pub Valuation-algebra_map-le-one : (v : Valuation B Γ₀) ⦃toAv : IsTrivialOn A v⦄ (a : A)
             → ⟦ v ⟧ (⟦ algebra_map A B ⟧ a) ≤ 𝟙
         Valuation-algebra_map-le-one v a =
-            by_em (a ≡ 𝟘) (λ e. rw (e, Root.map-zero (algebra_map A B), Root.map-zero v) zero-le)
+            by_em (a ≡ 𝟘) (λ e. rw (e, Rot.map-zero (algebra_map A B), Rot.map-zero v) zero-le)
               λ n. rw (eq-one a n) (le_refl 𝟙)
 
   from IsTrivialOn use encodes as IsTrivialOn-encodes, mere as IsTrivialOn-mere
@@ -1525,7 +1525,7 @@ pub mod Valuation where
         eq-zero {r} = rw (map-zero v₁, map-zero v₂) at (eq_iff {r = r} {s = 𝟘})
 
         pub pos_iff : {x : R} → 𝟘 < ⟦ v₁ ⟧ x ↔ 𝟘 < ⟦ v₂ ⟧ x
-        pos_iff = Iff.trans zero-lt_iff (Iff.trans (Root.Iff.ne eq-zero) (Iff.symm zero-lt_iff))
+        pos_iff = Iff.trans zero-lt_iff (Iff.trans (Rot.Iff.ne eq-zero) (Iff.symm zero-lt_iff))
 
         pub le_iff_le : {x y : R} → ⟦ v₁ ⟧ x ≤ ⟦ v₁ ⟧ y ↔ ⟦ v₂ ⟧ x ≤ ⟦ v₂ ⟧ y
         le_iff_le {x} {y} = «unfold» h x y
@@ -1619,7 +1619,7 @@ pub mod Valuation where
                       (dec (d.1 ⬝₀))
                       (dec (d.1 ⬝₁))))
       value_group₀_fun-exists_mk {v} x hx =
-          Root.Or.resolve_left
+          Rot.Or.resolve_left
             (recode (MonoidWithZeroHom.ValueGroup₀.zero-or_exists_mk' v.to_monoid_with_zero_hom x))
             hx
 
@@ -1645,7 +1645,7 @@ pub mod Valuation where
                 x 𝟘⦄
               (λ _. 𝟘)
               λ hx.
-                let c = Exists.choose (value_group₀_fun-exists_mk {v = v} x (dec hx)) in
+                let c = Exists.chose (value_group₀_fun-exists_mk {v = v} x (dec hx)) in
                 WithZero.coe (
                   MonoidWithZeroHom.value_group-mk w.to_monoid_with_zero_hom c.0.0 c.0.1
                     (↔_mp (mathlib.Basic.Logic.Basic.Iff.ne (eq-zero h)) (dec (c.1 ⬝₀)))
@@ -1679,19 +1679,19 @@ pub mod Valuation where
                 (recode
                   (MonoidWithZeroHom.ValueGroup₀.zero-or_exists_mk' v.to_monoid_with_zero_hom X))
                 ne in
-            let D = Exists.choose P in
+            let D = Exists.chose P in
             dite-eq_right (λ e. ne (out_eq e)) {t = λ _. 𝟘}
               {e = λ _. WithZero.coe (
                 MonoidWithZeroHom.value_group-mk W D.0.0 D.0.1
                   ((mathlib.Basic.Logic.Basic.Iff.ne (eq-zero h {r = D.0.0})).0 (dec (D.1 ⬝₀)))
-                  ((Root.Iff.ne (eq-zero h {r = D.0.1})).0 (dec (D.1 ⬝₁))))}
+                  ((Rot.Iff.ne (eq-zero h {r = D.0.1})).0 (dec (D.1 ⬝₁))))}
             ∙ ap WithZero.coe (
                 (MonoidWithZeroHom.value_group-mk_inj W).1 (
                   sym (
                     (eq_iff h).0 (
                       (MonoidWithZeroHom.value_group-mk_inj V).0 (
                         WithZero.coe_inj.0 (out_eq (
-                          Exists.choose_spec
+                          Exists.chose_spec
                             {α = Subtype λ (xy : R × R). ⟦ V ⟧ xy.0 ≢ᵖ 𝟘 ∧ᵖ ⟦ V ⟧ xy.1 ≢ᵖ 𝟘}
                             {p = λ d.
                               X ≡ᵖ WithZero.coe (
@@ -1766,12 +1766,12 @@ pub mod Valuation where
         order_monoid_iso-map-le-map_iff' x y =
             or_elim (MonoidWithZeroHom.ValueGroup₀.zero-or_exists_mk' _ x)
               (λ hx.
-                fin x y 𝟘 y 𝟘 _ hx Root.refl (value_group₀_fun-zero h) Root.refl
+                fin x y 𝟘 y 𝟘 _ hx Rot.refl (value_group₀_fun-zero h) Rot.refl
                   (λ _. zero-le, λ _. zero-le))
               λ ex.
                 or_elim (MonoidWithZeroHom.ValueGroup₀.zero-or_exists_mk' _ y)
                   (λ hy. obtain ex λ d hd.
-                    fin x y x 𝟘 _ 𝟘 Root.refl hy Root.refl (value_group₀_fun-zero h)
+                    fin x y x 𝟘 _ 𝟘 Rot.refl hy Rot.refl (value_group₀_fun-zero h)
                       (λ a. absurd (WithZero.coe-ne-zero (
                             sym (sp d)
                             ∙ ap (value_group₀_fun h) (sym hd)
@@ -1853,7 +1853,7 @@ pub mod Valuation where
                   ≡ ⟦ v ⟧ (s * r')
             ev s r' hs hr' =
                 rw (Units.val-mul {α = Γ₀})
-                  unfold DFunLike.coe Units.mk0 in sym (Root.map-mul {F = Valuation R Γ₀} v s r')
+                  unfold DFunLike.coe Units.mk0 in sym (Rot.map-mul {F = Valuation R Γ₀} v s r')
 
             ew :
                 (s r' : R) (hs : ⟦ w.to_monoid_with_zero_hom ⟧ s ≢ 𝟘)
@@ -1863,7 +1863,7 @@ pub mod Valuation where
                   ≡ ⟦ w ⟧ (s * r')
             ew s r' hs hr' =
                 rw (Units.val-mul {α = Γ'₀})
-                  unfold DFunLike.coe Units.mk0 in sym (Root.map-mul {F = Valuation R Γ'₀} w s r')
+                  unfold DFunLike.coe Units.mk0 in sym (Rot.map-mul {F = Valuation R Γ'₀} w s r')
 
             Lv :
                 (r s r' s' : R) (hr : ⟦ v.to_monoid_with_zero_hom ⟧ r ≢ 𝟘)
@@ -2015,20 +2015,20 @@ pub mod Valuation where
                   or_elim (lt-or-eq_of_le hx)
                     (λ hx'.
                       let this : ⟦ v ⟧ (𝟙 + x) ≡ 𝟙 =
-                        rw (← map-one v) (map-add-eq_of_lt_left v (simp Root.map-one hx')) in
+                        rw (← map-one v) (map-add-eq_of_lt_left v (simp Rot.map-one hx')) in
                       rw (by_abel {s = x} {t = - 𝟙 + (𝟙 + x)} (reify vectors) tt) (
                         le_trans (map-add v' (- 𝟙) (𝟙 + x)) (
-                          simp (map-neg, Root.map-one, (h (𝟙 + x)).0 this, max_self {α = Γ'₀})
+                          simp (map-neg, Rot.map-one, (h (𝟙 + x)).0 this, max_self {α = Γ'₀})
                             (Std.le_refl 𝟙))))
                     λ hx'. le_of_eq ((h x).0 hx'),
                 λ hx.
                   or_elim (lt-or-eq_of_le hx)
                     (λ hx'.
                       let this : ⟦ v' ⟧ (𝟙 + x) ≡ 𝟙 =
-                        rw (← map-one v') (map-add-eq_of_lt_left v' (simp Root.map-one hx')) in
+                        rw (← map-one v') (map-add-eq_of_lt_left v' (simp Rot.map-one hx')) in
                       rw (by_abel {s = x} {t = - 𝟙 + (𝟙 + x)} (reify vectors) tt) (
                         le_trans (map-add v (- 𝟙) (𝟙 + x)) (
-                          simp (map-neg, Root.map-one, (h (𝟙 + x)).1 this, max_self {α = Γ₀})
+                          simp (map-neg, Rot.map-one, (h (𝟙 + x)).1 this, max_self {α = Γ₀})
                             (Std.le_refl 𝟙))))
                     λ hx'. le_of_eq ((h x).1 hx')))
 
@@ -2042,12 +2042,12 @@ pub mod Valuation where
                   (λ hh. suppose_not λ n.
                       or_elim (ne_iff_lt-or-gt.0 n) (λ l. Eq.not-lt hh ((h x).1 l))
                         λ g.
-                          Eq.not-lt (rw (map-inv₀ v x, hh, inv-one) Root.refl)
+                          Eq.not-lt (rw (map-inv₀ v x, hh, inv-one) Rot.refl)
                             ((h (x ⁻¹)).1 ((one-lt-val_iff v' hx).0 g)),
                     λ hh. suppose_not λ n.
                       or_elim (ne_iff_lt-or-gt.0 n) (λ l. Eq.not-lt hh ((h x).0 l))
                         λ g.
-                          Eq.not-lt (rw (map-inv₀ v' x, hh, inv-one) Root.refl)
+                          Eq.not-lt (rw (map-inv₀ v' x, hh, inv-one) Rot.refl)
                             ((h (x ⁻¹)).0 ((one-lt-val_iff v hx).0 g))))
 
         pub iff_val-sub-one-lt-one :
@@ -2106,12 +2106,12 @@ pub mod Valuation where
                   le_trans (map-add v x y)
                     (max-le (le-zero_iff.1 (dec hx)) (le-zero_iff.1 (dec hy)))));
         };
-        zero_mem'' = unfold Set ◌∈ᵖ◌ in in_eq (Root.map-zero v);
+        zero_mem'' = unfold Set ◌∈ᵖ◌ in in_eq (Rot.map-zero v);
       };
       smul_mem'' =
           unfold Set ◌∈ᵖ◌ in
           in_all₃
-            λ c x hx. in_eq (Root.map-mul v c x ∙ ap (⟦ v ⟧ c *◌) (out_eq hx) ∙ mul-zero (⟦ v ⟧ c));
+            λ c x hx. in_eq (Rot.map-mul v c x ∙ ap (⟦ v ⟧ c *◌) (out_eq hx) ∙ mul-zero (⟦ v ⟧ c));
     }
 
     pub mem-supp_iff : (v : Valuation R Γ₀) (x : R) → x ∈ supp v ↔ ⟦ v ⟧ x ≡ 𝟘
@@ -2680,7 +2680,7 @@ pub mod Valuation where
       to_zero = record {
         zero = (𝟘,
             unfold DFunLike.coe MonoidHom.mrange Set Set.range SetLike.coe Submonoid.copy ◌∈ᵖ◌ in
-              in_ex 𝟘 (in_eq (rw Root.map-zero)));
+              in_ex 𝟘 (in_eq (rw Rot.map-zero)));
       };
       zero_mul' =
           unfold DFunLike.coe MonoidHom.mrange Submonoid.map in

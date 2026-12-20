@@ -4,14 +4,14 @@
 -- `put_wide`'s code takes the same turns as its twin.
 from RattleGenerated.Prelude use ThisTarget
 mod Turns {𝓁} ⦃this_target : ThisTarget⦄ where
-from Rattle.blocks.crate.proofs.PutWide.Bytes {𝓁} use by_bytes
-from Rattle.blocks.crate.proofs.PutWide.Call {𝓁} use
+from Rattle.blocks.crate.profs.PutWide.Bytes {𝓁} use by_bytes
+from Rattle.blocks.crate.profs.PutWide.Call {𝓁} use
     AreShort, At, Call, Kept, Lanes, Reads, Waits, answer, arguments, body
-from Rattle.blocks.crate.proofs.PutWide.Pairs {𝓁} use by_pairs
-from Rattle.blocks.crate.proofs.PutWide.Parts {𝓁} use by_parts
-from Rattle.blocks.crate.proofs.PutWide.Words {𝓁} use by_words
+from Rattle.blocks.crate.profs.PutWide.Pairs {𝓁} use by_pairs
+from Rattle.blocks.crate.profs.PutWide.Parts {𝓁} use by_parts
+from Rattle.blocks.crate.profs.PutWide.Words {𝓁} use by_words
 from Prim.Native.Nat use min, ◌%◌
-from Rattle.blocks.crate.proofs.WideLaws use
+from Rattle.blocks.crate.profs.WideLaws use
     append-fits, each_short, puts-few, puts-fit, spelled-fits
 from Rattle.blocks.specs.Labels use finish, turn
 from Rattle.blocks.specs.Wide use
@@ -19,15 +19,15 @@ from Rattle.blocks.specs.Wide use
 from Rattle.common.specs.Lists use at
 from Rattle.format.specs.Bytes use little_endian
 from Rattle.lemmas.specs.Base use
-    Bool, List, [], and_mask, bit_and, elements, false, get_or_past, leb, length, lengths,
+    Bol, List, [], and_mask, bit_and, elements, false, get_or_past, leb, length, lengths,
     mod-eq_of_lt, pow_mono, refl, shl-shr, shl_whole, shr_le, some, suc, true, zero, ℕ, ◌&&◌, ◌*◌,
     ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∙◌, ◌∷◌, ◌≡◌, ◌≤◌
 from Rattle.lemmas.specs.Paste use paste
 from Rattle.lemmas.specs.Vectors.Lanes use difference
 from RattleAssembly.Body use AreValid, Implements, unsigned
 from RattleAssembly.Calls use word_at
-from RattleAssembly.Proofs.Lanes use lane-first, lane-joined, lane-lt
-from RattleAssembly.Proofs.Running use Contents, begin, run, stored, within
+from RattleAssembly.Profs.Lanes use lane-first, lane-joined, lane-lt
+from RattleAssembly.Profs.Running use Contents, begin, run, stored, within
 from RattleAssembly.State use Registers, joined, lane, size64, size8
 from native.Nat use mod-mod
 
@@ -56,7 +56,7 @@ paste-bytes place buffer part old new j = grind (lengths, elements)
 
 mod _ (tokens codes symbols : List ℕ) where
   mod _ (i : ℕ) (buffer cursor : List ℕ) where
-    abbrev goes_on : Bool
+    abbrev goes_on : Bol
     goes_on =
         leb (i + 16) (length tokens)
         && leb (at cursor 0 + 64) (length buffer)
@@ -95,7 +95,7 @@ mod _ (tokens codes symbols : List ℕ) where
         → IsCursor buffer' cursor' × (length buffer' ≡ length buffer) × (length out.bytes ≤ 56)
     went on now =
         let few = puts-few (at cursor 1) (at cursor 2) _ 8 now.2 λ k h. (short on k h).1 in
-        let room : at cursor 0 + 64 ≤ length buffer = grind_qf in
+        let rom : at cursor 0 + 64 ≤ length buffer = grind_qf in
         ((omega lengths, (puts-fit _ _ _ 8 (now.1, now.2)).0, few.1), omega lengths, few.0)
 
   abbrev IsState : (size : ℕ) → ℕ × List ℕ × List ℕ → Type 0
@@ -104,7 +104,7 @@ mod _ (tokens codes symbols : List ℕ) where
       × AreBytes it.1
       × ((it.0 ≤ length tokens) × (length it.1 ≡ size) × (length it.2 ≡ 3))
 
-  stays : (size most i : ℕ) (buffer cursor : List ℕ) (b : Bool)
+  stays : (size most i : ℕ) (buffer cursor : List ℕ) (b : Bol)
       → goes_on i buffer cursor ≡ b
       → IsState size (i, buffer, cursor)
       → IsState size (turns tokens codes symbols most i buffer cursor)
@@ -121,19 +121,19 @@ mod _ (tokens codes symbols : List ℕ) where
 whole : (n : ℕ) → n < 2 ^ 64 → lane size64 0 n ≡ n
 whole n small = lane-first size64 0 n omega ∙ mod-eq_of_lt small
 
-lowered : {held counted word count seven room : ℕ}
+lowered : {held counted word count seven rom : ℕ}
     → Waits held counted word count
     → Lanes size64 seven (λ _. 7)
-    → Lanes size64 room (λ _. 64)
+    → Lanes size64 rom (λ _. 64)
     → let low = joined size64 8 λ k. bit_and (lane size64 k counted) (lane size64 k seven) in
       let down =
         joined size64 8
-          λ k. lane size64 k held / 2 ^ min (lane size64 k (difference size64 8 room low)) 64 in
+          λ k. lane size64 k held / 2 ^ min (lane size64 k (difference size64 8 rom low)) 64 in
       (lane size64 0 down ≡ word) × (lane size64 0 low ≡ count)
-lowered {held = held} {count = count} waits seven room =
+lowered {held = held} {count = count} waits seven rom =
     let first : 0 < 8 = omega in
     let shift : min ((64 + 2 ^ 64 - count % 2 ^ 64) % 2 ^ 64) 64 ≡ 64 - count = omega waits.is in
-    simp (lane-joined, first, waits.lanes.0, waits.lanes.1, seven, room, and_mask waits.more 3,
+    simp (lane-joined, first, waits.lanes.0, waits.lanes.1, seven, rom, and_mask waits.more 3,
         waits.is.1)
       (rw shift
         (omega (waits.is, shr_le waits.top (64 - count), waits.lanes.0 0, lane-lt size64 0 held)))
@@ -144,7 +144,7 @@ pasted : (place v : ℕ) (buffer part : List ℕ) (c : ℕ → ℕ)
     → ((j : ℕ) → c j ≡ at buffer j)
     → (j : ℕ) → stored size8 place 64 v c j ≡ at (paste place buffer part) j
 unfolding stored
-pasted place v buffer part c room lanes old j = grind (lengths, elements, lanes (j - place), old j)
+pasted place v buffer part c rom lanes old j = grind (lengths, elements, lanes (j - place), old j)
 
 three : {place word count : ℕ} (cursor : List ℕ) (c : ℕ → ℕ)
     → place ≡ at cursor 0
@@ -199,9 +199,9 @@ mod _ (it : Call) where
         run (λ few. by_finish _ kept (stop grind_qf),
           λ many. (λ full. by_finish _ kept (stop grind_qf),
             λ free.
-              let room : (i + 16 ≤ length it.tokens) × (at cursor 0 + 64 ≤ length it.buffer) =
+              let rom : (i + 16 ≤ length it.tokens) × (at cursor 0 + 64 ≤ length it.buffer) =
                 grind_qf in
-              by_parts it i _ _ _ _ c kept holds.0 room.0 λ s kept parts.
+              by_parts it i _ _ _ _ c kept holds.0 rom.0 λ s kept parts.
                 by_pairs it i _ _ _ s c kept parts (λ s kept long. by_finish s kept (stop grind_qf))
                   λ s kept fit pairs.
                     let on : goes_on it.tokens it.codes it.symbols i buffer cursor ≡ true =
@@ -235,16 +235,16 @@ raised : (word count : ℕ)
     → word < 2 ^ count
     → count < 8
     → let all = λ (n : ℕ). joined size64 8 λ _. n in
-      let room = difference size64 8 (all 64) (all (lane size64 0 count)) in
+      let rom = difference size64 8 (all 64) (all (lane size64 0 count)) in
       Lanes size64
         (joined size64 8
-          λ k. lane size64 k (all (lane size64 0 word)) * 2 ^ min (lane size64 k room) 64 % 2 ^ 64)
+          λ k. lane size64 k (all (lane size64 0 word)) * 2 ^ min (lane size64 k rom) 64 % 2 ^ 64)
         λ _. word * 2 ^ (64 - count)
 raised word count fits few k h =
-    let room : min ((64 + 2 ^ 64 - count % 2 ^ 64) % 2 ^ 64) 64 ≡ 64 - count = omega in
+    let rom : min ((64 + 2 ^ 64 - count % 2 ^ 64) % 2 ^ 64) 64 ≡ 64 - count = omega in
     let small : word < 2 ^ 64 = omega (pow_mono {i = count} {j = 8} omega) in
     simp (lane-joined, mod-mod, whole word small, whole count omega)
-      (rw (room, mod-eq_of_lt small) (shl_whole word count _ 64 fits omega))
+      (rw (rom, mod-eq_of_lt small) (shl_whole word count _ 64 fits omega))
 
 pub implements : (tokens codes symbols buffer cursor : List ℕ)
     → AreValid (arguments tokens codes symbols buffer cursor)

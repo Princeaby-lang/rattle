@@ -40,12 +40,12 @@ from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Instructions use gives
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use set_flags
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from native.Bits use two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
 from native.Nat use mod-lt
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -132,10 +132,10 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         goes {s = state ([], e) (with_flags t g) first} {m = m}
           (λ z. state r.0 (with_flags t g) first) m (land r.0 r.1) λ z. onward (λ n. 0) _ r.2
 
-    look : (l : ℕ) (c' : Code) (ρ : Junk → Regs) (first : ℕ → ℕ) (m : Mem)
+    lok : (l : ℕ) (c' : Code) (ρ : Junk → Regs) (first : ℕ → ℕ) (m : Mem)
         → get_elem? L'.blocks l ≡ some c'
         → goto π L' ρ first m (some l) ≡ go (λ z. state c' (ρ z) first) m
-    look l c' ρ first m q =
+    lok l c' ρ first m q =
         ap
           (λ (o : Option Code). elim o as (λ (x : Option Code). Act LowX.State) [
             | none ↦ stuck
@@ -146,8 +146,8 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
     -- a branch on what the flags say
     branches : (e : LowEnd) (a b : ℕ) (t : Regs) (g : Flags) (first : ℕ → ℕ) (m : Mem)
         → ((x : ℕ) → ((x ≡ a) ⊎ (x ≡ b)) → Asks x t g m)
-        → (o : Option Bool)
-        → ((c' : Code) (l : ℕ) (x : Bool)
+        → (o : Option Bol)
+        → ((c' : Code) (l : ℕ) (x : Bol)
             → o ≡ some x
             → l ≡ cond x a b
             → get_elem? L'.blocks l ≡ some c'
@@ -164,7 +164,7 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         to_block e b t g first m (lv b (inr refl)) (λ c' q. land c' b false refl refl q)
           (get_elem? L.blocks b) refl
 
-    cond_goes : (x : Bool) (a b : ℕ) → (cond x a b ≡ a) ⊎ (cond x a b ≡ b)
+    cond_goes : (x : Bol) (a b : ℕ) → (cond x a b ≡ a) ⊎ (cond x a b ≡ b)
     cond_goes true a b = inl refl
     cond_goes false a b = inr refl
 
@@ -172,8 +172,8 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         → ((x : ℕ) → ((x ≡ a) ⊎ (x ≡ b)) → Asks x t g m)
         → Agree (read_by c) t.flags g
         → Agree (read_by d) t.flags g
-        → (oc : Option Bool) → holds c t.flags ≡ oc
-        → (od : Option Bool) → holds d t.flags ≡ od
+        → (oc : Option Bol) → holds c t.flags ≡ oc
+        → (od : Option Bol) → holds d t.flags ≡ od
         → Reply
             (goto π L (λ z. t) first m (oc >>= λ x. od >>= λ y. some (cond (x || y) a b)))
             m
@@ -185,7 +185,7 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         to_block (either c d a b) (cond (x || y) a b) t g first m (lv _ (cond_goes (x || y) a b))
           (λ c' q.
             rw (← holds-Agree c t.flags g ac, ec, ← holds-Agree d t.flags g ad, ed)
-              (look _ c' (λ z. with_flags t g) first m q))
+              (lok _ c' (λ z. with_flags t g) first m q))
           (get_elem? L.blocks (cond (x || y) a b)) refl
 
     -- what the jump by a table leaves
@@ -233,7 +233,7 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         goes {s = state ([], table i b₀ t₀ ls) (with_flags t g) first} {m = m}
           (λ z. state (b.0, c.1) (tabled t b₀ t₀ z) first) m
           (ap (goto π L' (tabled t b₀ t₀) first m) e
-            ∙ look l (b.0, c.1) (tabled t b₀ t₀) first m b.3)
+            ∙ lok l (b.0, c.1) (tabled t b₀ t₀) first m b.3)
           λ z. onward z _ (LowX.any_flags z, s.entry l, b.0, refl,
             (b.1, b.2, b.4, (b.6, b.7), Agree-refl _ _, rw (lv l (t.gpr i, e)) tt),
             (tabled-Fit t b₀ t₀ z fit.0, fit.1))
@@ -251,7 +251,7 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
     table_to i b₀ t₀ ls k t g first m lv fit (some l) e =
         table_land i b₀ t₀ ls k t g first m l lv fit e (get_elem? L.blocks l) refl
 
-    ret_to : (k : Known) (t : Regs) (g : Flags) (first : ℕ → ℕ) (m : Mem) (b : Bool)
+    ret_to : (k : Known) (t : Regs) (g : Flags) (first : ℕ → ℕ) (m : Mem) (b : Bol)
         → restored t.gpr first callee_saved ≡ b
         → Reply
             (cond b (back (map (word_in t t.ins) (π L.id).results)) stuck)
@@ -274,13 +274,13 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
     closing (jmp l) k n t g first m lv ag says fit =
         to_block (jmp l) l t g first m
           ((lv.1 l refl).0 _ says, Agree-less _ _ _ g (lv.1 l refl).1 ag, fit)
-          (λ c' q. look l c' (λ z. with_flags t g) first m q) (get_elem? L.blocks l) refl
+          (λ c' q. lok l c' (λ z. with_flags t g) first m q) (get_elem? L.blocks l) refl
     closing (jcc c a b) k n t g first m lv ag says fit =
         branches (jcc c a b) a b t g first m
           (λ x h. ((lv.1 x h).0 _ says, Agree-less _ _ _ g (lv.1 x h).1 ag, fit)) (holds c t.flags)
           λ c' l x e f q.
             rw (← holds-Agree c t.flags g (Agree-less _ _ _ g lv.0 ag), e, ← f)
-              (look l c' (λ z. with_flags t g) first m q)
+              (lok l c' (λ z. with_flags t g) first m q)
     closing (either c d a b) k n t g first m lv ag says fit =
         let both = Agree-less _ _ _ g lv.0 ag in
         either_to c d a b t g first m
@@ -427,7 +427,7 @@ mod _ (π : ℕ → Places) (L L' : Graph) (s : Swept L L') where
         → Agree (reads_to n ls) t.flags g
         → Says k (with_flags t g)
         → Fits t m
-        → (b : Bool) → eqb (holds_bits d) (holds_bits x) ≡ b
+        → (b : Bol) → eqb (holds_bits d) (holds_bits x) ≡ b
         → Reply
             (cond b (go (λ z. state (ls, e) (put_both t d (get t x) (above t x)) first) m) stuck)
             m

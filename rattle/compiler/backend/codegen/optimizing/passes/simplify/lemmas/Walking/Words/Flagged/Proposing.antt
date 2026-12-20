@@ -29,7 +29,7 @@ from Rattle.simplify.specs.Rules.Addressing use AddrPremise
 from Rattle.simplify.specs.Rules.Flagging use Agree, Proposes, Reads
 from Rattle.simplify.specs.Walk.Conditions use Selecting
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Reading use lanes_word
 from Rattle.simplify.specs.Walk.Told use
     Both, Has, HeldIn, Holding, Live, Pushed, Targeted, ToldAt, Valued, WalkOk, inst_word, no_reg,
@@ -45,7 +45,7 @@ from Rattle.walk_theory.specs.Facts use Fact, current
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes, w16
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -57,7 +57,7 @@ Emits-none w base ok = Emits-start w base [] ok tt λ sc h. tt
 pub Emits-and : (w w₁ w₂ : Walk) (base rs mid ss : List Operand)
     → Emits w w₁ base rs
     → Emits w₁ w₂ mid ss
-    → ((sc : ℕ → Bool) → All (Has sc) base → All (Has sc) rs → All (Has sc) mid)
+    → ((sc : ℕ → Bol) → All (Has sc) base → All (Has sc) rs → All (Has sc) mid)
     → Emits w w₂ base (ss ++ rs)
 unfolding held_then Gave-then
 Emits-and w w₁ w₂ base rs mid ss E F need = record {
@@ -98,7 +98,7 @@ Emits-some w w' base rs ss E pick = record {
 pub Emits-last : (w w₁ w₂ : Walk) (base rs mid : List Operand) (r : Operand)
     → Emits w w₁ base rs
     → Emits w₁ w₂ mid [ r ]
-    → ((sc : ℕ → Bool) → All (Has sc) base → All (Has sc) rs → All (Has sc) mid)
+    → ((sc : ℕ → Bol) → All (Has sc) base → All (Has sc) rs → All (Has sc) mid)
     → Emits w w₂ base [ r ]
 Emits-last w w₁ w₂ base rs mid r E F need =
     Emits-some w w₂ base (r ∷ rs) [ r ] (Emits-and w w₁ w₂ base rs mid [ r ] E F need)
@@ -115,7 +115,7 @@ Emits-spent w w₁ w₂ mask rs E F =
 
 pub Emits-moved : (w w' : Walk) (base : List Operand) (o r : Operand)
     → HeldIn w w' Dest.Fresh o r
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → All (Has sc) base → Has sc o)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → All (Has sc) base → Has sc o)
     → Emits w w' base [ r ]
 Emits-moved w w' base o r h need =
     Emits-Valued w w' _ _ r base h.valued (λ area ρ m. (operand ρ o, refl)) need
@@ -189,7 +189,7 @@ Emits-tops w w₂ w₃ dst a b k ok ok₂ ok₃ live within tg pushed =
     Emits-Valued w w₃ _ _ _ [ a, b ] V (λ area ρ m. (_, refl)) λ fs sc told hb. (hb.0, hb.1.0)
 
 -- ---- the value
-stays : (fs : List Fact) (sc : ℕ → Bool) (x : Operand)
+stays : (fs : List Fact) (sc : ℕ → Bol) (x : Operand)
     → Has sc x
     → (ρ τ : Regs) → ((i : ℕ) → Passes (sc i) → τ i ≡ ρ i)
     → some (operand τ x) ≡ some (operand ρ x)

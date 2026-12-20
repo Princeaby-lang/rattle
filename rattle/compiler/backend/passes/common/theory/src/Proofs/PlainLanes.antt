@@ -10,20 +10,20 @@ from RattleLanguage.Layout use if_small, is_vector, layout_of, layout_within, sh
 from RattleLanguage.Layout.Scalars use Layout, scalar_layout
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, encode_variant
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.EveryLayout use of_every_layout
-from RattleLanguage.Proofs.Layout use same_type_found
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.EveryLayout use of_every_layout
+from RattleLanguage.Profs.Layout use same_type_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Ty
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, scalar, simd_of
 from RattleLanguage.Value use Value, aggregate
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_plain : Ty → Bool
+abbrev pub is_plain : Ty → Bol
 is_plain Ty.unit = true
-is_plain Ty.bool = true
+is_plain Ty.bol = true
 is_plain (Ty.int _) = true
 is_plain (Ty.float _) = true
 is_plain (Ty.maybe_nan _) = true
@@ -31,11 +31,11 @@ is_plain Ty.raw_pointer = true
 is_plain Ty.non_null = true
 is_plain _ = false
 
-abbrev pub lanes_are_plain : Concrete → Bool
+abbrev pub lanes_are_plain : Concrete → Bol
 lanes_are_plain (simd_of (scalar lane) _) = is_plain lane
 lanes_are_plain _ = true
 
-abbrev pub has_plain_lanes : Value → Bool
+abbrev pub has_plain_lanes : Value → Bol
 has_plain_lanes (aggregate ty _ _) = lanes_are_plain ty
 has_plain_lanes _ = true
 
@@ -52,7 +52,7 @@ scalar_is_plain : (target : Target) (ty : Ty) (layout : Layout)
     → scalar_layout target ty ≡ some layout
     → is_plain ty ≡ true
 scalar_is_plain _ Ty.unit _ _ = refl
-scalar_is_plain _ Ty.bool _ _ = refl
+scalar_is_plain _ Ty.bol _ _ = refl
 scalar_is_plain _ (Ty.int _) _ _ = refl
 scalar_is_plain _ (Ty.float _) _ _ = refl
 scalar_is_plain _ (Ty.maybe_nan _) _ _ = refl
@@ -103,7 +103,7 @@ mod _ (declarations : Declarations) where
   takes_plain = of_every_layout declarations TakesPlain (record {
     of_scalar = elim [
       | Ty.unit ↦ no_aggregate _ λ _ _ _ _. refl
-      | Ty.bool ↦ no_aggregate _ λ _ _ _ _. refl
+      | Ty.bol ↦ no_aggregate _ λ _ _ _ _. refl
       | Ty.int _ ↦ no_aggregate _ λ _ _ _ _. refl
       | Ty.float _ ↦ no_aggregate _ λ _ _ _ _. refl
       | Ty.maybe_nan _ ↦ no_aggregate _ λ _ _ _ _. refl

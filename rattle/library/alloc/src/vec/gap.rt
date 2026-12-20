@@ -37,7 +37,7 @@ impl<T, A: Allocator> Model for Gap<T, A> {
     ghost Gap = { λ slots kept start end tail. specs.runs.runs slots kept start end tail };
 }
 
-// Some of these read a bound that they don't use, since a proof knows only of those that they fit in a `usize`.
+// Some of these read a bound that they don't use, since a prof knows only of those that they fit in a `usize`.
 impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub(super) fn new(elements: Vec<T, A>, start: usize, end: usize) -> Gap<T, A>
@@ -57,7 +57,7 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub(super) fn tight(elements: Vec<T, A>) -> Gap<T, A>
         ensures whole { (result.front ≡ []) × (result.middle ≡ elements) × (result.tail ≡ []) }
-        ensures room { result.room ≡ 0 }
+        ensures rom { result.rom ≡ 0 }
     {
         let len = elements.len();
         Gap::new(elements, 0, len)
@@ -83,7 +83,7 @@ impl<T, A: Allocator> Gap<T, A> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now.middle) 0 }
     {
         self.start == self.end
@@ -97,8 +97,8 @@ impl<T, A: Allocator> Gap<T, A> {
     }
 
     #[inline]
-    pub(super) fn is_tight(&self) -> bool
-        ensures { result ≡ eqb self.now.room 0 }
+    pub(super) fn is_tight(&self) -> bol
+        ensures { result ≡ eqb self.now.rom 0 }
     {
         self.kept == self.start
     }
@@ -131,7 +131,7 @@ impl<T, A: Allocator> Gap<T, A> {
         ensures value { self.old.middle ≡ result.old ∷ drop 1 self.old.middle }
         ensures writes_back { self.new.middle ≡ result.new ∷ drop 1 self.old.middle }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
-        ensures room { self.new.room ≡ self.old.room }
+        ensures rom { self.new.rom ≡ self.old.rom }
     {
         self.slots[self.start].get_mut()
     }
@@ -140,7 +140,7 @@ impl<T, A: Allocator> Gap<T, A> {
     #[inline]
     pub(super) fn neighbors_mut(&mut self) -> (&mut T, &mut T)
         requires { 0 < length self.old.front × 0 < length self.old.middle }
-        ensures { specs.runs.AreAsLong self.old self.new × (self.new.room ≡ self.old.room) }
+        ensures { specs.runs.AreAsLong self.old self.new × (self.new.rom ≡ self.old.rom) }
     {
         let (before, after) = self.slots.deref_mut().split_at_mut(self.start);
         (after[0].get_mut(), before[self.kept - 1].get_mut())
@@ -150,8 +150,8 @@ impl<T, A: Allocator> Gap<T, A> {
     pub(super) fn take_first(&mut self) -> T
         requires { 0 < length self.old.middle }
         ensures takes { self.old.middle ≡ result ∷ self.new.middle }
-        ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) × 0 < self.new.room }
-        ensures room { self.new.room ≡ self.old.room + 1 }
+        ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) × 0 < self.new.rom }
+        ensures rom { self.new.rom ≡ self.old.rom + 1 }
     {
         let (start, _end) = (self.start, self.end);
         self.start = start + 1;
@@ -175,7 +175,7 @@ impl<T, A: Allocator> Gap<T, A> {
         requires { 0 < length self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.tail ≡ self.old.tail) }
-        ensures room { 0 < self.new.room }
+        ensures rom { 0 < self.new.rom }
     {
         let (start, _end) = (self.start, self.end);
         self.start = start + 1;
@@ -196,10 +196,10 @@ impl<T, A: Allocator> Gap<T, A> {
 
     #[inline]
     pub(super) fn push(&mut self, value: T)
-        requires { 0 < self.old.room }
+        requires { 0 < self.old.rom }
         ensures pushes { self.new.front ≡ self.old.front ++ [ value ] }
         ensures keeps { (self.new.middle ≡ self.old.middle) × (self.new.tail ≡ self.old.tail) }
-        ensures room { self.new.room + 1 ≡ self.old.room }
+        ensures rom { self.new.rom + 1 ≡ self.old.rom }
     {
         let (kept, _start) = (self.kept, self.start);
         self.kept = kept + 1;
@@ -222,7 +222,7 @@ impl<T, A: Allocator> Gap<T, A> {
         requires { 0 < length self.old.middle }
         ensures pushes { self.new.front ≡ self.old.front ++ take 1 self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
-        ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.room ≡ self.old.room) }
+        ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.rom ≡ self.old.rom) }
     {
         let value = self.take_first();
         self.push(value);
@@ -231,10 +231,10 @@ impl<T, A: Allocator> Gap<T, A> {
     /// Keeps the first of the middle where it is.
     #[inline]
     pub(super) fn pass_first(&mut self)
-        requires { 0 < length self.old.middle × (self.old.room ≡ 0) }
+        requires { 0 < length self.old.middle × (self.old.rom ≡ 0) }
         ensures pushes { self.new.front ≡ self.old.front ++ take 1 self.old.middle }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
-        ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.room ≡ 0) }
+        ensures keeps { (self.new.tail ≡ self.old.tail) × (self.new.rom ≡ 0) }
     {
         let (start, _end) = (self.start, self.end);
         self.kept = start + 1;
@@ -243,15 +243,15 @@ impl<T, A: Allocator> Gap<T, A> {
 
     /// Keeps or drops the first of the middle. A small one moves either way, so that plain data takes no branch.
     #[inline]
-    pub(super) fn settle_first(&mut self, is_kept: bool)
+    pub(super) fn settle_first(&mut self, is_kept: bol)
     where
         T: Drop,
-        requires { 0 < length self.old.middle × 0 < self.old.room }
+        requires { 0 < length self.old.middle × 0 < self.old.rom }
         ensures pushes {
             self.new.front ≡ cond is_kept (self.old.front ++ take 1 self.old.middle) self.old.front
         }
         ensures takes { self.new.middle ≡ drop 1 self.old.middle }
-        ensures keeps { (self.new.tail ≡ self.old.tail) × 0 < self.new.room }
+        ensures keeps { (self.new.tail ≡ self.old.tail) × 0 < self.new.rom }
     {
         if !is_kept && size_of::<T>() > SMALL {
             return self.drop_first();
@@ -264,10 +264,10 @@ impl<T, A: Allocator> Gap<T, A> {
         self.start = start + 1;
     }
 
-    /// Makes room after the front, by moving the tail up. Any of the middle that is left leaks.
+    /// Makes rom after the front, by moving the tail up. Any of the middle that is left leaks.
     pub(super) fn widen(&mut self, count: usize)
         ensures keeps { (self.new.front ≡ self.old.front) × (self.new.middle ≡ []) × (self.new.tail ≡ self.old.tail) }
-        ensures room { count ≤ self.new.room }
+        ensures rom { count ≤ self.new.rom }
     {
         let len = self.slots.len();
         self.slots.add_slots(count);
@@ -353,7 +353,7 @@ pub(super) fn replace_with<T, F: FnOnce(T) -> T>(place: &mut T, work: F)
     unsafe { intrinsics::store(place, value) };
 }
 
-/// This keeps the call of a closure out of the proof by hand.
+/// This keeps the call of a closure out of the prof by hand.
 #[inline]
 fn apply<T, F: FnOnce(T) -> T>(work: F, value: T) -> T
     requires { F-FnOnce.pre work value }

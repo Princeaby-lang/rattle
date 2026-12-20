@@ -13,10 +13,10 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  false true : Bool
+data Bol : Type 0 where
+  false true : Bol
 
-abbrev T : Bool → Type 0
+abbrev T : Bol → Type 0
 T false = ⊥
 T true = Unit {0}
 
@@ -31,7 +31,7 @@ abbrev times : ℕ → ℕ → ℕ
 times zero m = zero
 times (suc n) m = plus m (times n m)
 
-abbrev odd : ℕ → Bool → Bool
+abbrev odd : ℕ → Bol → Bol
 odd zero b = b
 odd (suc n) false = odd n true
 odd (suc n) true = odd n false
@@ -43,7 +43,7 @@ none n = zero
 data Counted : ℕ → Type 0 where
   counted : (n : ℕ) → Counted n
 
-abbrev Row : Bool → ℕ → Type 0
+abbrev Row : Bol → ℕ → Type 0
 Row b zero = ⊥
 Row b (suc n) = T (odd (times (suc n) (ten (ten (none n)))) b) × Counted (times (suc n) (ten (ten (none n)))) × Row b n
 
@@ -91,7 +91,7 @@ fn points(said: &str) -> Option<&str> {
 #[test]
 fn the_pair_at_which_conversion_refused_is_shown() {
     let c = check(
-        "f : (b : Bool) → Two (Row b big) (Box zero) → Two (Row b big) (Box (suc zero))
+        "f : (b : Bol) → Two (Row b big) (Box zero) → Two (Row b big) (Box (suc zero))
 f b x = x
 ",
     );
@@ -108,11 +108,11 @@ f b x = x
 #[test]
 fn the_pair_is_told_of_long_types_that_are_shown_with_no_normal_form() {
     let c = check(
-        "abbrev Waits : Bool → ℕ → Type 0
+        "abbrev Waits : Bol → ℕ → Type 0
 Waits b zero = ⊥
 Waits b (suc n) = T (odd (times (suc n) (ten (ten (none n)))) b) × Waits b n
 
-f : (b : Bool) → Two (Waits b big) (Box zero) → Two (Waits b big) (Box (suc zero))
+f : (b : Bol) → Two (Waits b big) (Box zero) → Two (Waits b big) (Box (suc zero))
 f b x = x
 ",
     );
@@ -132,10 +132,10 @@ fn a_pair_that_cites_a_twin_is_shown() {
   abbrev wrap : ℕ → ℕ
   wrap n = f n
 
-  lem : (b : Bool) (p : ℕ → ℕ) (n : ℕ) → Two (Row b big) (Box (p (wrap n))) → Two (Row b big) (Box (p (wrap n)))
+  lem : (b : Bol) (p : ℕ → ℕ) (n : ℕ) → Two (Row b big) (Box (p (wrap n))) → Two (Row b big) (Box (p (wrap n)))
   lem b p n x = x
 
-t : (f : ℕ → ℕ) (w : Box zero) (b : Bool) (p q : ℕ → ℕ) (n : ℕ) → Two (Row b big) (Box (p (f n))) → Two (Row b big) (Box (q (f n)))
+t : (f : ℕ → ℕ) (w : Box zero) (b : Bol) (p q : ℕ → ℕ) (n : ℕ) → Two (Row b big) (Box (p (f n))) → Two (Row b big) (Box (q (f n)))
 t f w b p q n x = lem f w b p n x
 ",
     );
@@ -153,10 +153,10 @@ t f w b p q n x = lem f w b p n x
 #[test]
 fn variables_have_the_names_that_the_refusal_gives_them() {
     let c = check(
-        "h : (b : Bool) (p q : ℕ) → (ℕ → Two (Row b big) (Box p)) → ℕ → Two (Row b big) (Box q)
+        "h : (b : Bol) (p q : ℕ) → (ℕ → Two (Row b big) (Box p)) → ℕ → Two (Row b big) (Box q)
 h b q p x = x
 
-k : (b : Bool) → ((n : ℕ) → Two (Row b big) (Box n)) → (n : ℕ) → Two (Row b big) (Box (suc n))
+k : (b : Bol) → ((n : ℕ) → Two (Row b big) (Box n)) → (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 ",
     );
@@ -182,7 +182,7 @@ k b x = x
 #[test]
 fn the_terms_of_the_pair_say_beneath_which_binders_they_stand() {
     let c = check(
-        "k : (b : Bool) → ((n : ℕ) (v : Box n) → Two (Row b big) (Box n)) → (n : ℕ) (v : Box n) → Two (Row b big) (Box (suc n))
+        "k : (b : Bol) → ((n : ℕ) (v : Box n) → Two (Row b big) (Box n)) → (n : ℕ) (v : Box n) → Two (Row b big) (Box (suc n))
 k b x = x
 ",
     );
@@ -208,7 +208,7 @@ k b x = x
 #[test]
 fn a_binders_type_that_shows_a_variable_which_the_clause_passes_over_is_left_out_of_the_data() {
     let c = check(
-        "k : {M : Type 0} (b : Bool) → ((m : M) (n : ℕ) → Two (Row b big) (Box n)) → (m : M) (n : ℕ) → Two (Row b big) (Box (suc n))
+        "k : {M : Type 0} (b : Bol) → ((m : M) (n : ℕ) → Two (Row b big) (Box n)) → (m : M) (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 ",
     );
@@ -230,10 +230,10 @@ k b x = x
 #[test]
 fn a_variable_that_only_the_pair_shows_is_listed_as_not_in_scope() {
     let c = check(
-        "abbrev W : {M : Type 0} → M → Bool → Type 0
+        "abbrev W : {M : Type 0} → M → Bol → Type 0
 W {M = M} m b = (n : ℕ) → Two (Row b big) (Two M (Box n))
 
-k : {M : Type 0} (m : M) (b : Bool) → W m b → (n : ℕ) → Two (Row b big) (Box n)
+k : {M : Type 0} (m : M) (b : Bol) → W m b → (n : ℕ) → Two (Row b big) (Box n)
 k m b x = x
 ",
     );
@@ -270,7 +270,7 @@ fn the_binders_are_spelled_as_a_text_spells_them() {
         ("(max_len : ℕ)", "max_len", "(max_len : ℕ)"),
     ] {
         let c = check(&format!(
-            "k : (b : Bool) → ({binders} → Two (Row b big) (Box {n})) → {binders} → Two (Row b big) (Box (suc {n}))
+            "k : (b : Bol) → ({binders} → Two (Row b big) (Box {n})) → {binders} → Two (Row b big) (Box (suc {n}))
 k b x = x
 "
         ));
@@ -288,7 +288,7 @@ k b x = x
 fn a_type_that_cannot_be_pasted_leaves_the_names_alone() {
     let k = |binders: &str| {
         format!(
-            "k : (b : Bool) → ({binders} → Two (Row b big) (Box n)) → {binders} → Two (Row b big) (Box (suc n))
+            "k : (b : Bol) → ({binders} → Two (Row b big) (Box n)) → {binders} → Two (Row b big) (Box (suc n))
 k b x = x
 "
         )
@@ -309,7 +309,7 @@ k b x = x
         )
     };
     // a mark: `W3` is a public abbrev of `S`, which is private to another module. (The road that this text takes is a gap, and not the rule: the abbrev
-    // stands in a module below `S`'s, and a private type of a module above is not looked at yet. When that is cured this
+    // stands in a module below `S`'s, and a private type of a module above is not loked at yet. When that is cured this
     // text is refused, and this part wants another road or goes.)
     let src = format!("from A.M.C use W3\n\n{PRE}{}", k("(n : ℕ) (v : W3)"));
     let c = antt_terms::with_large_stack(move |stack| {
@@ -335,7 +335,7 @@ k i m y = y
     );
     let typed = "(r : record {i as i' : ℕ; y : At i m}) (n : ℕ)";
     assert_eq!(told(&c).1.as_deref(), Some(typed));
-    // (so too where it hides a term)
+    // (so to where it hides a term)
     let c = check(
         "abbrev G : ℕ → Type 0
 G n = record { x : ℕ ; y : Box n }
@@ -379,8 +379,8 @@ Dbl (suc n) = Dbl n × Dbl n
 }
 
 /// The three ways in which the binders are written otherwise than by name and type. None of them arises in `lib` or the ports, so only these texts hold
-/// them. A binder that has no name and that nothing shows is written `_`. Where the types take more than the sentence has room for, the sentence has the
-/// names alone, which a `λ` takes too, and the data has the types. Where a type is cut, both have the names alone.
+/// them. A binder that has no name and that nothing shows is written `_`. Where the types take more than the sentence has rom for, the sentence has the
+/// names alone, which a `λ` takes to, and the data has the types. Where a type is cut, both have the names alone.
 #[test]
 fn the_binders_where_a_name_or_a_type_is_wanting() {
     let beneath_of = |c: &Checked| {
@@ -393,17 +393,17 @@ fn the_binders_where_a_name_or_a_type_is_wanting() {
     let pair = "one has `suc n` (expected) and the other has `n` (found)";
     // no name
     let c = check(
-        "k : (b : Bool) → (Bool → (n : ℕ) → Two (Row b big) (Box n)) → Bool → (n : ℕ) → Two (Row b big) (Box (suc n))
+        "k : (b : Bol) → (Bol → (n : ℕ) → Two (Row b big) (Box n)) → Bol → (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 ",
     );
-    let said = format!("where, beneath `(_ : Bool) (n : ℕ)`, {pair}");
+    let said = format!("where, beneath `(_ : Bol) (n : ℕ)`, {pair}");
     assert_eq!(points(&mismatch(&c, "k")), Some(&*said));
-    assert_eq!(beneath_of(&c).as_deref(), Some("(_ : Bool) (n : ℕ)"));
+    assert_eq!(beneath_of(&c).as_deref(), Some("(_ : Bol) (n : ℕ)"));
     // a long type
     let long = format!("{}Two ℕ ℕ{}", "Two ℕ (".repeat(59), ")".repeat(59));
     let c = check(&format!(
-        "k : (b : Bool) → ((w : {long}) (n : ℕ) → Two (Row b big) (Box n)) → (w : {long}) (n : ℕ) → Two (Row b big) (Box (suc n))
+        "k : (b : Bol) → ((w : {long}) (n : ℕ) → Two (Row b big) (Box n)) → (w : {long}) (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 "
     ));
@@ -413,7 +413,7 @@ k b x = x
     // a type past the cap at which a print is cut
     let longer = format!("{}Two ℕ ℕ{}", "Two ℕ (".repeat(599), ")".repeat(599));
     let c = check(&format!(
-        "k : (b : Bool) → ((w : {longer}) (n : ℕ) → Two (Row b big) (Box n)) → (w : {longer}) (n : ℕ) → Two (Row b big) (Box (suc n))
+        "k : (b : Bol) → ((w : {longer}) (n : ℕ) → Two (Row b big) (Box n)) → (w : {longer}) (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 "
     ));
@@ -427,7 +427,7 @@ k b x = x
             "idl {{ℓ}} : {{A : Type ℓ}} → A → A
 idl a = a
 
-k : (b : Bool) → ((w : {w}) (n : ℕ) → Two (Row b big) (Box (idl n))) → (w : {w}) (n : ℕ) → Two (Row b big) (Box (suc (idl n)))
+k : (b : Bol) → ((w : {w}) (n : ℕ) → Two (Row b big) (Box (idl n))) → (w : {w}) (n : ℕ) → Two (Row b big) (Box (suc (idl n)))
 k b x = x
 "
         ));
@@ -443,14 +443,14 @@ k b x = x
 #[test]
 fn the_binders_are_written_as_a_lambda_takes_them() {
     let c = check(
-        "k : (b : Bool) → ((f : (m : ℕ) → Box m) (u : Bool) (n : ℕ) → Two (Row b big) (Box n)) → (f : (m : ℕ) → Box m) (u : Bool) (n : ℕ) → Two (Row b big) (Box (suc n))
+        "k : (b : Bol) → ((f : (m : ℕ) → Box m) (u : Bol) (n : ℕ) → Two (Row b big) (Box n)) → (f : (m : ℕ) → Box m) (u : Bol) (n : ℕ) → Two (Row b big) (Box (suc n))
 k b x = x
 ",
     );
     assert_eq!(
         points(&mismatch(&c, "k")),
         Some(
-            "where, beneath `(f : (m : ℕ) → Box m) (u : Bool) (n : ℕ)`, one has `suc n` (expected) and the other has `n` (found)"
+            "where, beneath `(f : (m : ℕ) → Box m) (u : Bol) (n : ℕ)`, one has `suc n` (expected) and the other has `n` (found)"
         )
     );
 }
@@ -462,7 +462,7 @@ fn a_definition_that_a_side_waits_for_is_named() {
         "one : ℕ
 one = suc zero
 
-s : (b : Bool) → Two (Row b big) (Box one) → Two (Row b big) (Box (suc zero))
+s : (b : Bol) → Two (Row b big) (Box one) → Two (Row b big) (Box (suc zero))
 s b x = x
 ",
     );
@@ -483,7 +483,7 @@ fn a_definition_that_a_side_waits_for_is_named_behind_package_where_its_first_se
     for (header, module) in [("use lib.Th as A\n", "package.A.C"), ("", "A.C")] {
         let whole = format!("{module}.one");
         let src = format!(
-            "{header}from {module} use ℕ, zero, suc\n\n{rest}s : (b : Bool) → Two (Row b big) (Box {whole}) → Two (Row b big) (Box (suc zero))\ns b x = x\n"
+            "{header}from {module} use ℕ, zero, suc\n\n{rest}s : (b : Bol) → Two (Row b big) (Box {whole}) → Two (Row b big) (Box (suc zero))\ns b x = x\n"
         );
         let c = antt_terms::with_large_stack(move |stack| {
             let files = [
@@ -513,12 +513,12 @@ fn a_definition_that_a_side_waits_for_is_named_behind_package_where_its_first_se
 
 /// The same goes out as data.
 #[test]
-fn the_pair_is_under_related_too() {
+fn the_pair_is_under_related_to() {
     let c = check(
         "one : ℕ
 one = suc zero
 
-s : (b : Bool) → Two (Row b big) (Box one) → Two (Row b big) (Box (suc zero))
+s : (b : Bol) → Two (Row b big) (Box one) → Two (Row b big) (Box (suc zero))
 s b x = x
 ",
     );
@@ -550,7 +550,7 @@ s b x = x
 #[test]
 fn nothing_is_said_while_something_is_open() {
     let c = check(
-        "o : (b : Bool) → Two (Row b big) (Box zero) → Two ℕ (Two (Row b big) (Box (suc zero)))
+        "o : (b : Bol) → Two (Row b big) (Box zero) → Two ℕ (Two (Row b big) (Box (suc zero)))
 o b x = two ? x
 ",
     );
@@ -569,13 +569,13 @@ fn the_code_of_two_eliminations_that_wait_is_not_shown() {
 double zero = zero
 double (suc n) = suc (suc (double n))
 
-e : (b : Bool) (n : ℕ) → Two (Row b big) (Box (double n)) → Two (Row b big) (Box (plus n n))
+e : (b : Bol) (n : ℕ) → Two (Row b big) (Box (double n)) → Two (Row b big) (Box (plus n n))
 e b n x = x
 
 shut : ℕ
 shut = zero
 
-w : (b : Bool) → Two (Row b big) (Box (double shut)) → Two (Row b big) (Box (plus shut shut))
+w : (b : Bol) → Two (Row b big) (Box (double shut)) → Two (Row b big) (Box (plus shut shut))
 w b x = x
 ",
     );
@@ -607,7 +607,7 @@ map f (cons x xs) = cons (f x) (map f xs)
 data BoxL : List → Type 0 where
   boxL : (l : List) → BoxL l
 
-m : (b : Bool) (f : ℕ → ℕ) (xs ys : List) → Two (Row b big) (BoxL (map f (app xs ys)))
+m : (b : Bol) (f : ℕ → ℕ) (xs ys : List) → Two (Row b big) (BoxL (map f (app xs ys)))
   → Two (Row b big) (BoxL (app (map f xs) (map f ys)))
 m b f xs ys x = x
 ",
@@ -624,7 +624,7 @@ fn the_two_types_are_not_shown_again() {
         "data Other (A B : Type 0) : Type 0 where
   other : A → B → Other A B
 
-r : (b : Bool) → Two (Row b big) ℕ → Other (Row b big) ℕ
+r : (b : Bol) → Two (Row b big) ℕ → Other (Row b big) ℕ
 r b x = x
 ",
     );
@@ -645,7 +645,7 @@ double (suc n) = suc (suc (double n))
 abbrev K : ℕ → ℕ → ℕ
 K dropped kept = kept
 
-a : (b : Bool) (n : ℕ) → Two (Row b big) (Two (Box (K (double n) zero)) (Box zero))
+a : (b : Bol) (n : ℕ) → Two (Row b big) (Two (Box (K (double n) zero)) (Box zero))
   → Two (Row b big) (Two (Box (K (plus n n) zero)) (Box (suc zero)))
 a b n x = x
 ",
@@ -661,7 +661,7 @@ a b n x = x
 #[test]
 fn a_refusal_that_was_met_after_other_judgments_were_staged_is_found() {
     let c = check(
-        "q : (b : Bool) (p : ℕ → ℕ × ℕ) → Two (Row b big) (Box (p (plus zero zero)).0) → Two (Row b big) (Box (p zero).1)
+        "q : (b : Bol) (p : ℕ → ℕ × ℕ) → Two (Row b big) (Box (p (plus zero zero)).0) → Two (Row b big) (Box (p zero).1)
 q b p x = x
 ",
     );
@@ -711,7 +711,7 @@ p x = x
     assert!(!said.contains(SILENT) && points(&said).is_none(), "{said}");
 }
 
-/// Of two types of paths the ends are compared, so a refused `refl` is pointed at too. Where nothing on the way waits for a definition, no `unfolding` line is advised or tried; where something does, it is.
+/// Of two types of paths the ends are compared, so a refused `refl` is pointed at to. Where nothing on the way waits for a definition, no `unfolding` line is advised or tried; where something does, it is.
 #[test]
 fn a_refused_refl_is_pointed_at_by_its_ends() {
     let c = check(
@@ -721,28 +721,28 @@ refl {a = a} = λ _. a
 shut : ℕ → ℕ
 shut n = n
 
-abbrev Both : ℕ → Bool → ℕ → Type 0
+abbrev Both : ℕ → Bol → ℕ → Type 0
 Both n b m = Two (Box n) (Two (Row b big) (Box (shut m)))
 
-apart : (b : Bool) (m : ℕ) → Path (Type 0) (Both 0 b m) (Both 1 b m)
+apart : (b : Bol) (m : ℕ) → Path (Type 0) (Both 0 b m) (Both 1 b m)
 apart b m = refl
 
-waits : (b : Bool) (m : ℕ) → Path (Type 0) (Both m b m) (Both (shut m) b m)
+waits : (b : Bol) (m : ℕ) → Path (Type 0) (Both m b m) (Both (shut m) b m)
 waits b m = refl
 
 One : Type 0
 One = Unit {0}
 
-by-eta : (b : Bool) (P : One → Type 0) (x y : One) → Path (Type 0) (Two (P x) (Two One (Row b big))) (Two (P y) (Two One (Row b big)))
+by-eta : (b : Bol) (P : One → Type 0) (x y : One) → Path (Type 0) (Two (P x) (Two One (Row b big))) (Two (P y) (Two One (Row b big)))
 by-eta b P x y = refl
 
 three : ℕ → ℕ
 three n = 3
 
-both : (b : Bool) {n : ℕ} → Box (three n) → Path (Type 0) (Two (Row b big) (Two (Box (three 5)) (Box n))) (Two (Row b big) (Two (Box (three 5)) (Box 1))) → ℕ
+both : (b : Bol) {n : ℕ} → Box (three n) → Path (Type 0) (Two (Row b big) (Two (Box (three 5)) (Box n))) (Two (Row b big) (Two (Box (three 5)) (Box 1))) → ℕ
 both b x e = zero
 
-solved : (b : Bool) → Box (three 0) → ℕ
+solved : (b : Bol) → Box (three 0) → ℕ
 solved b x = both b x refl
 ",
     );

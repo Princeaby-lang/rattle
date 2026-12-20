@@ -12,11 +12,11 @@ from Rattle.flat.specs.Internal.Code.Reading use
     value_at
 use Rattle.flat.specs.Internal.Data
 from Rattle.flat.specs.Internal.Data use
-    Goes, Holds, IsCleared, IsEndOf, IsFit, IsNumber, IsRoom, IsThere, IsWord, KeepsLists, Lowers,
+    Goes, Holds, IsCleared, IsEndOf, IsFit, IsNumber, IsRom, IsThere, IsWord, KeepsLists, Lowers,
     NoVariable, made_of, making
 from Rattle.flat.specs.Internal.Fine use AreFine, HasWords, IsIdle, not_sending
 from Rattle.flat.specs.Internal.Flow use HasFlow, finished
-from Rattle.flat.specs.Internal.Housing use AreDeclared, room_in
+from Rattle.flat.specs.Internal.Housing use AreDeclared, rom_in
 from Rattle.flat.specs.Internal.Types use IsType
 from Rattle.flat.specs.Open use Builds, IsOpen, count
 from Rattle.flat.specs.Ready use IsFormOf
@@ -40,9 +40,9 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use range
 from RattleLanguage.Types use Concrete
 from RattleSpecializer.Meaning use variable
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, replicate
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -55,7 +55,7 @@ pub record Clears (old new : Reader) : Type 0 where
     own.owners = replicate old.code.instructions.len (Owner.Itself 0);
     own.variables = [];
     own.last_uses = [];
-    own.rooms = record { held = []; released = 0 };
+    own.roms = record { held = []; released = 0 };
   }
   pub is_cleared : IsCleared new.l
 
@@ -73,14 +73,14 @@ Expects old new done = Reads old new λ source. Fact (
       × (length new.r.l.arguments ≡ done)
       × AreExpected source new.r.l.arguments)
 
-abbrev pub is_copied : (copies : Bool) → Form → Bool
+abbrev pub is_copied : (copies : Bol) → Form → Bol
 is_copied copies Form.Memory = copies
 is_copied _ _ = false
 
 -- Where the parameter is, if it came at this address.
-abbrev pub kept_at : Run → (copies : Bool) → Datum → (address : ℕ) → ℕ
+abbrev pub kept_at : Run → (copies : Bol) → Datum → (address : ℕ) → ℕ
 kept_at it copies value address =
-    cond (is_copied copies value.ty.form) (start_of it (room_in it.program value)) address
+    cond (is_copied copies value.ty.form) (start_of it (rom_in it.program value)) address
 
 -- Large parameters stay with the caller up to `until`, if there is one.
 abbrev pub first_owner : (until : ℕ) → Form → (objects : ℕ) → Owner
@@ -99,7 +99,7 @@ pub record SharesUntil (source : Source) (old new : Reader) (until : ℕ) : Type
         × ForEach old.l.arguments
             λ index own _. own.ty.form ≡ Form.Memory → last_use (frame_in source) index ≤ until
 
-pub record IsParameter (r : Reader) (copies : Bool) (until index : ℕ) (ty : Written-Type)
+pub record IsParameter (r : Reader) (copies : Bol) (until index : ℕ) (ty : Written-Type)
     : Type 0 where
   pub has_type : (value_at r index).ty ≡ ty
   pub is_there : IsThere r.l (value_at r index)
@@ -108,12 +108,12 @@ pub record IsParameter (r : Reader) (copies : Bool) (until index : ℕ) (ty : Wr
       (owner_at r index ≡ first_owner until ty.form objects) × (objects ≤ length r.l.b.objects)
   pub if_copied :
       is_copied copies ty.form ≡ true
-      → (object : ℕ) × (object < objects) × IsRoom r.l.b (value_at r index).at object ty.size
+      → (object : ℕ) × (object < objects) × IsRom r.l.b (value_at r index).at object ty.size
 
 abbrev pub AreKept : (it : Run)
     → MirState
     → Reader
-    → (copies : Bool) (done : ℕ) (address : ℕ → ℕ) (image : ℕ → Mir.Bytes) → Facts
+    → (copies : Bol) (done : ℕ) (address : ℕ → ℕ) (image : ℕ → Mir.Bytes) → Facts
 AreKept it now r copies done address image regs bytes =
     (index : ℕ)
     → index < done
@@ -130,7 +130,7 @@ mod _ (old new : Reader) where
           → (value_at new position ≡ value_at old position)
             × (owner_at new position ≡ owner_at old position))
 
-  pub record HasKept (copies : Bool) (until done : ℕ) : Type 1 where
+  pub record HasKept (copies : Bol) (until done : ℕ) : Type 1 where
     pub lists : KeepsLists old.l new.l
     pub others : LeavesFrom done
     pub each :
@@ -149,7 +149,7 @@ mod _ (old new : Reader) where
             Came
             λ regs bytes. Came regs bytes × AreKept it now new copies done address image regs bytes
 
-  pub record KeepsParameters (copies : Bool) (until done : ℕ) : Type 1 where
+  pub record KeepsParameters (copies : Bol) (until done : ℕ) : Type 1 where
     pub keeps :
         new ≡ record old { l = new.l; own.values = new.own.values; own.owners = new.own.owners }
     pub lowers : Lowers old.l new.l (
@@ -158,11 +158,11 @@ mod _ (old new : Reader) where
         → old.l.inner ≡ lasting
         → HasKept copies until done)
 
-abbrev pub by_address : Passing → Bool
+abbrev pub by_address : Passing → Bol
 by_address Passing.Address = true
 by_address _ = false
 
-abbrev pub copies_for : Written-Type → (until : ℕ) → Bool
+abbrev pub copies_for : Written-Type → (until : ℕ) → Bol
 copies_for result until = by_address (returning_of result) && eqb until (2 ^ 32 - 1)
 
 mod _ (source : Source) (old new : Reader) where
@@ -175,7 +175,7 @@ mod _ (source : Source) (old new : Reader) where
           λ index own _. IsParameter new (copies_for new.l.result until) until index own.ty
     pub others : LeavesFrom old new source.code.parameter_count
     pub shares : SharesUntil source (record old { l.arguments = expected }) new until
-    pub rooms : (new.own.rooms ≡ old.own.rooms) × (new.l.inner ≡ lasting)
+    pub roms : (new.own.roms ≡ old.own.roms) × (new.l.inner ≡ lasting)
     pub result :
         IsType new.l.result
         × (own : Concrete) × (concrete (frame_in source).context source.f.result ≡ some own)
@@ -252,7 +252,7 @@ mod _ (old new : State) where
         (new.r.own.values ≡ old.r.own.values)
         × (new.r.own.owners ≡ old.r.own.owners)
         × (new.r.own.last_uses ≡ old.r.own.last_uses)
-        × (new.r.own.rooms ≡ old.r.own.rooms)
+        × (new.r.own.roms ≡ old.r.own.roms)
     pub lists : KeepsLists old.r.l new.r.l
     pub has_count : length new.r.own.variables ≡ done
     pub are_declared : AreDeclared new.r.l new.r.own.variables
@@ -260,7 +260,7 @@ mod _ (old new : State) where
         → get_elem? new.r.own.variables number ≡ some own
         → HasForm source (variable (frame_in source) number) (type_for source number own)
           × (own.ty.form ≡ Form.Memory
-              → length old.r.l.b.objects ≤ room_in (program_of new.r.l.b) own)
+              → length old.r.l.b.objects ≤ rom_in (program_of new.r.l.b) own)
     pub runs : Data.Runs old.r.l new.r.l NoVariable λ it known now.
         Goes old.r.l new.r.l it known now
           (making (length new.r.l.b.objects))

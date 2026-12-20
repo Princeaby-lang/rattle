@@ -144,7 +144,7 @@ impl<'a> Scope<'a> {
         &mut self,
         types: &mut Inference,
         witness: Ty,
-        may_expand: bool,
+        may_expand: bol,
     ) -> Option<Reduced>
         requires ready { IsReady self.old types.old }
         requires has { Has types.old.table witness }
@@ -167,7 +167,7 @@ impl<'a> Scope<'a> {
         outer: TraitBound,
         family: Family<'_>,
         witness: Ty,
-        may_expand: bool,
+        may_expand: bol,
     ) -> Result<Reduced, Error>
         requires ready { IsReady self.old types.old }
         requires outer { IsBound (items_of self.old) types.old.table outer }
@@ -303,7 +303,7 @@ impl<'a> Scope<'a> {
     // Declarations
 
     /// Whether a bound in scope has a generic associated type.
-    pub(crate) fn may_name_family(&self, types: &Inference) -> bool
+    pub(crate) fn may_name_family(&self, types: &Inference) -> bol
         requires { IsReady self.now types.now }
     {
         for fact in self.facts() {
@@ -315,7 +315,7 @@ impl<'a> Scope<'a> {
     }
 
     /// In a trait or its supertraits.
-    pub(super) fn has_family(&self, trait_id: ItemId) -> bool
+    pub(super) fn has_family(&self, trait_id: ItemId) -> bol
         requires { HasTrait (items_of self.now) trait_id }
     {
         let mut walk = Supertraits::new(self.definitions, trait_id);
@@ -366,7 +366,7 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    fn implies_static(&mut self, bound: Bound<'a>) -> Outcome<bool>
+    fn implies_static(&mut self, bound: Bound<'a>) -> Outcome<bol>
         ensures { Stays self.old self.new }
     {
         if let Bound::Trait { path, .. } = bound
@@ -404,7 +404,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether a member's own bound has a table, and mentions a parameter of its trait.
-    pub(crate) fn has_own_bound_on_inherited(&self, types: &Inference) -> bool
+    pub(crate) fn has_own_bound_on_inherited(&self, types: &Inference) -> bol
         requires { IsReady self.now types.now }
     {
         for index in self.inherited..checked::to_u32(self.parameters.len()) {
@@ -444,7 +444,7 @@ impl<'a> Scope<'a> {
         types: &mut Inference,
         known: &[Fact],
         bound: TraitBound,
-    ) -> Result<bool, Error>
+    ) -> Result<bol, Error>
         requires ready { IsReady self.now types.old }
         requires known { AreFacts (items_of self.now) types.old.table known.now }
         requires bound { IsBound (items_of self.now) types.old.table bound }
@@ -511,7 +511,7 @@ impl<'a> Scope<'a> {
     }
 }
 
-pub(super) fn mentions_first(types: &Inference, ty: Ty, parameter_count: u32) -> bool
+pub(super) fn mentions_first(types: &Inference, ty: Ty, parameter_count: u32) -> bol
     requires { Has types.now.table ty }
 {
     let mut walk = Preorder::new(ty);
@@ -524,7 +524,7 @@ pub(super) fn mentions_first(types: &Inference, ty: Ty, parameter_count: u32) ->
     false
 }
 
-pub(crate) fn has_same(types: &Inference, list: &[Ty], ty: Ty) -> bool
+pub(crate) fn has_same(types: &Inference, list: &[Ty], ty: Ty) -> bol
     requires list { HasAll types.now.table list.now }
     requires has { Has types.now.table ty }
 {
@@ -599,7 +599,7 @@ fn values_of_binder(of_binding: &[Lifetime], wanted: &[Lifetime]) -> Vec<Lifetim
 }
 
 /// `of_binding` is inside its bound, and `wanted` outside.
-fn may_be_at(of_binding: &[Lifetime], wanted: &[Lifetime]) -> bool {
+fn may_be_at(of_binding: &[Lifetime], wanted: &[Lifetime]) -> bol {
     for (&own, &other) in of_binding.iter().zip(wanted) {
         let is_general = matches!(own, Lifetime::HigherRanked { depth: 0, .. });
         if !is_general && own != other.under(1) && !matches!(other, Lifetime::InferredTogether(_)) {
@@ -610,7 +610,7 @@ fn may_be_at(of_binding: &[Lifetime], wanted: &[Lifetime]) -> bool {
 }
 
 /// Whether two of a bound's bindings are of one associated type, at the same types.
-pub(super) fn are_rivals(types: &Inference, a: Ty, b: Ty) -> bool
+pub(super) fn are_rivals(types: &Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth types.now.table a b }
 {
     let (mut left, mut right) = (a, b);

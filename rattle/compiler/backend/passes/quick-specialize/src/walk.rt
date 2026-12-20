@@ -44,18 +44,18 @@ pub struct Walker {
     values: Table<Value>,
     value_count: u32,
     returned: Value,
-    pub loops: u32,
-    pub room: u32,
+    pub lops: u32,
+    pub rom: u32,
     /// What the policy says of the function as a caller.
-    pub helps: bool,
+    pub helps: bol,
     /// For each of the function's terms, its value.
     pub known: Table<TermId>,
-    pub sleeps: bool,
-    pub asks: bool,
+    pub sleeps: bol,
+    pub asks: bol,
     /// The function is plain, and a crate below has compiled it.
-    pub is_below: bool,
+    pub is_below: bol,
     /// Only guards are inlined.
-    pub is_trial: bool,
+    pub is_trial: bol,
     /// The cycle of calls that the function is in.
     pub cycle: RecordId,
 }
@@ -67,8 +67,8 @@ impl Walker {
             values: Table::new(),
             value_count: 0,
             returned: NONE,
-            loops: 0,
-            room: 0,
+            lops: 0,
+            rom: 0,
             helps: false,
             known: Table::new(),
             sleeps: false,
@@ -106,10 +106,10 @@ struct Frame {
     /// `None` if its terms are closed.
     environment: Option<Environment>,
     returns: Returns,
-    inlines: bool,
+    inlines: bol,
     /// Its code has just been decoded. So its calls have no targets yet, and it uses each value
     /// within its own body, as threading needs.
-    is_outermost: bool,
+    is_outermost: bol,
 }
 
 /// In an arm's block, this replaces the one value that has been returned to it.
@@ -132,7 +132,7 @@ where
     ensures { Walks b.old b.new g.now w.old code.now environment result }
 {
     show_counts(b);
-    w.room = g.policy.inlining_room;
+    w.rom = g.policy.inlining_rom;
     b.start();
     w.value_count = 0;
     w.returned = NONE;
@@ -172,7 +172,7 @@ fn show_counts(b: &Builder<'_>)
 
 /// Positions and constants have numbers of their own.
 #[never_panics]
-fn can_end(b: &Builder<'_>) -> bool
+fn can_end(b: &Builder<'_>) -> bol
     ensures small {
         IsTrue result → (length b.now.out ≤ 2 ^ 31) × (length b.now.store.constants < 2 ^ 31 - 2)
     }
@@ -215,8 +215,8 @@ struct Walk<'a, 'b, 'g> {
 enum Waiting {
     Storage(Value),
     Block(u32),
-    /// The loop, and how many loops are around it.
-    Loop(u32, u32),
+    /// The lop, and how many lops are around it.
+    Lop(u32, u32),
     /// How many arms follow.
     TakenArm(u32),
     /// The switch, and how many arms follow.
@@ -279,7 +279,7 @@ where
     match waiting {
         Waiting::Storage(pointer) => after_storage(b, g, w, frame, pointer, end),
         Waiting::Block(block) => after_block(b, g, w, frame, block, end),
-        Waiting::Loop(head, outer) => after_loop(b, g, w, frame, head, outer, end),
+        Waiting::Lop(head, outer) => after_lop(b, g, w, frame, head, outer, end),
         Waiting::TakenArm(left) => after_taken_arm(b, g, w, frame, left, end),
         Waiting::Arm(arms, left) => next_arm(b, g, w, frame, arms, left, end),
         Waiting::LastCallee(caller, call) => after_last_callee(b, g, w, frame, caller, call),
@@ -345,7 +345,7 @@ fn rest_of_body<level l>(b: &Builder<'_>, frame: &Frame, end: u32) -> Next
 
 #[inline(always)]
 #[never_panics]
-fn is_control(it: Instruction) -> bool
+fn is_control(it: Instruction) -> bol
     ensures { HasFlags it → result ≡ is_control (op_of it.op) }
 {
     it.has(OPENS) || it.flags == 0 || matches!(it.op, Op::Call | Op::Return)
@@ -374,7 +374,7 @@ where
         Op::Switch => return open_switch(b, g, w, frame, position, it),
         Op::Storage => return open_storage(b, g, w, frame, position, it),
         Op::Block => return open_block(b, g, w, frame, position, it),
-        Op::Loop => return open_loop(b, g, w, frame, position, it),
+        Op::Lop => return open_lop(b, g, w, frame, position, it),
         Op::Exit => {
             let target = value_in(w, frame, it.c);
             control::exit(b, target);
@@ -494,7 +494,7 @@ where
 
 #[inline(always)]
 #[never_panics]
-fn open_loop<level l>(
+fn open_lop<level l>(
     b: &mut Builder<'_>,
     g: &Graph<'_>,
     w: &mut Walker,
@@ -506,21 +506,21 @@ where
     l >= 1,
     logic l
     requires at { (IsAtControl {l}) g.now frame.now (start b.old w.old position it) }
-    requires is { it.op ≡ Kind.Loop }
+    requires is { it.op ≡ Kind.Lop }
     ensures {
         (Leads {l}) frame.now (start b.old w.old position it) (spot g.now frame.now b.new w.new) result
     }
 {
     forget_assigned(b, frame, position);
-    let (head, outer) = (control::open_loop(b), w.loops);
+    let (head, outer) = (control::open_lop(b), w.lops);
     bind(w, frame, position, head);
-    w.loops = outer.saturating_add(1);
-    Step::Call(position + 1, Waiting::Loop(head, outer))
+    w.lops = outer.saturating_add(1);
+    Step::Call(position + 1, Waiting::Lop(head, outer))
 }
 
 #[inline(always)]
 #[never_panics]
-fn after_loop<level l>(
+fn after_lop<level l>(
     b: &mut Builder<'_>,
     g: &Graph<'_>,
     w: &mut Walker,
@@ -532,18 +532,18 @@ fn after_loop<level l>(
 where
     l >= 1,
     logic l
-    requires { (Resumed {l}) (Awaited.Loop head outer) (spot g.now frame.now b.old w.old) end }
+    requires { (Resumed {l}) (Awaited.Lop head outer) (spot g.now frame.now b.old w.old) end }
     ensures {
         (GoesOn {l})
-          (Awaited.Loop head outer)
+          (Awaited.Lop head outer)
           (spot g.now frame.now b.old w.old)
           end
           (spot g.now frame.now b.new w.new)
           result
     }
 {
-    w.loops = outer;
-    control::close_loop(b, head);
+    w.lops = outer;
+    control::close_lop(b, head);
     rest_of_body(b, frame, end)
 }
 
@@ -562,7 +562,7 @@ where
         let it = fetch(&b.store, frame, position);
         match it.op {
             Op::Set => b.forget(b.variables.after(frame.variables, it.c)),
-            Op::EndLoop => {
+            Op::EndLop => {
                 if it.c == start {
                     return;
                 }

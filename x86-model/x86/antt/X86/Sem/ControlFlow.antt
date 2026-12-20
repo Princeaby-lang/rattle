@@ -8,7 +8,7 @@ use X86.Base.Size
 use X86.Base.Size.{Size32Up-size}
 use X86.Config.Choice.Choice.{endBeforeAlignment, legacyMapIgnoresAc, shadowAlignmentChecked}
 use X86.Init.{
-  Bool, Nat, [], addBits, addNat, divNat, eqBits, eqNat, false, modNat, subBits, subNat, !◌,
+  Bol, Nat, [], addBits, addNat, divNat, eqBits, eqNat, false, modNat, subBits, subNat, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌+++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Sem.Access.{checkFetch, checksAlignment, load, locateLinear, store}
@@ -16,7 +16,7 @@ use X86.Sem.Fault.{alignmentFault, gp}
 use X86.Sem.Segmentation
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBoolIf, anyOf, maybe, modifyRegs, persist, pure, raiseIf, regs, shows, startRegs, when,
+  Sem, anyBolIf, anyOf, maybe, modifyRegs, persist, pure, raiseIf, regs, shows, startRegs, when,
   whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Cet.{Tracker, eqTracker}
@@ -40,7 +40,7 @@ waitUnlessSuppressed = do
   when ((Regs-cetControl (← regs)).tracker != suppressed) (setTracker waiting)
 
 -- Whether the legacy map marks the page of this instruction. SDM 1 18.3.6.
-unfoldable pub onLegacyPage : Sem Bool
+unfoldable pub onLegacyPage : Sem Bol
 onLegacyPage = do
   r ← startRegs
   let page = Bits.field (Segmentation.instructionStart r) 12 (Cr4-linearBits r.cr4 - 12)
@@ -70,7 +70,7 @@ unfoldable pub locateShadow : (la : Bits 64) (size : Nat) (kind : AccessKind) �
 locateShadow la size kind = do
   r ← regs
   let everSet = r.systemFlags.ac || (← startRegs).systemFlags.ac
-  ac ← anyBoolIf (r.cr4.lass && everSet)
+  ac ← anyBolIf (r.cr4.lass && everSet)
   let privilege = if Regs-inUserMode r then user else supervisor ac
   whenShownIf shadowAlignmentChecked (checksAlignment r && Bits.toNat la % size != 0) do
     whenShownIf endBeforeAlignment (! Segmentation.canonicalRange r la size) (maybe gp)
@@ -87,7 +87,7 @@ storeShadow {n} la v = do store (← locateShadow la (n / 8) shadowWrite) v
 unfoldable pub setSsp : (ssp : Bits 64) → Sem Unit
 setSsp ssp = modifyRegs λ r. record r { ssp = ssp }
 
--- Where no check catches a pointer that is too high, its upper half stays or is cleared.
+-- Where no check catches a pointer that is to high, its upper half stays or is cleared.
 unfoldable pub mayNarrow : (ssp : Bits 64) → Sem (Bits 64)
 mayNarrow ssp = do
   let low = Size32Up-wrap (Regs-addressWidth (← regs)) ssp

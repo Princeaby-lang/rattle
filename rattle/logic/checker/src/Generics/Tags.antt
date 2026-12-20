@@ -6,7 +6,7 @@ mod Tags {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleChecker.Contracts {𝓁} use bounds_under
-from RattleChecker.Generics.Stored {𝓁} use Stored, stored_floor
+from RattleChecker.Generics.Stored {𝓁} use Stored, stored_flor
 from RattleChecker.Meaning {𝓁} use fixing
 from RattleChecker.Meaning.Objects {𝓁} use
     AllEnd, AllFollow, Code, Coercion, Making, carries_all, tag_of, tagging_callee, wanted_method
@@ -19,7 +19,7 @@ from RattleDescriptions.Function {𝓁} use FunctionContract, callee_at
 from RattleDescriptions.Generics.Ending {𝓁} use under_promise
 from RattleDescriptions.Generics.Promise use CallsNeverPanic, is_a_promise, promising, stages_of
 from RattleDescriptions.Linking.Refinement {𝓁} use consequence, has_consequence
-from RattleDescriptions.Mode {𝓁} use ranked_floor
+from RattleDescriptions.Mode {𝓁} use ranked_flor
 from RattleDescriptions.Pointers {𝓁} use Method
 from RattleDescriptions.Prototype {𝓁} use total_calls
 from RattleLanguage.Types use Concrete
@@ -39,18 +39,18 @@ from RattleSpecs.Forms.Header {𝓁, 𝓁} use allowed
 from RattleSpecs.Weakening {𝓁} use MayWeaken
 from RattleStatements.Generics.Ending {𝓁} use mark_with
 from RattleStatements.Goal {𝓁} use MayRoam
-from RattleStatements.Proofs.Calls {𝓁} use called
-from RattleStatements.Proofs.Ending {𝓁} use
-    finds_ending, if_it_never_panics, promised_floor, seeing_depth
-from RattleStatements.Proofs.Floors {𝓁} use seen_depth
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, finds_callee, restated, seeing_call_as
+from RattleStatements.Profs.Calls {𝓁} use called
+from RattleStatements.Profs.Ending {𝓁} use
+    finds_ending, if_it_never_panics, promised_flor, seeing_depth
+from RattleStatements.Profs.Flors {𝓁} use seen_depth
+from RattleStatements.Profs.Refinement {𝓁} use Finds, finds_callee, restated, seeing_call_as
 from RattleStatements.Use {𝓁} use calls_function
 from RattleTriples.Measure use Depth, Measure, bounded, no_calls, unbounded
 from RattleTriples.Tests use T
 from RattleTyping.Givens {𝓁} use
     Calls, Givens, Uses, alive_when_called, by_call, by_use, instance_at, known_items, this_call
 from RattleTyping.Rules.Objects {𝓁} use promise_about
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -77,7 +77,7 @@ DropAlwaysEnds this tag = (state : Model) → EndsBelow (promise_for (in_place t
 abbrev pub CallsMayPanic : Ends × Model → Type 0
 CallsMayPanic object = ¬ (CallsNeverPanic object)
 
-abbrev pub TagEnds : (borrowing dropping : Bool) → ThisCall → (tag : Model) → Type 0
+abbrev pub TagEnds : (borrowing dropping : Bol) → ThisCall → (tag : Model) → Type 0
 TagEnds borrowing dropping this tag =
     cond borrowing (CallsAlwaysEnd this tag) (Unit {0})
     × cond dropping (DropAlwaysEnds this tag) (Unit {0})
@@ -98,7 +98,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
   abbrev pub own_promise : Model
   own_promise = at_rank G.budget.callees G.alive.stages
 
-  abbrev pub own_mark : (borrowing dropping : Bool) → Model
+  abbrev pub own_mark : (borrowing dropping : Bol) → Model
   own_mark borrowing dropping =
       mark_with (cond borrowing own_promise nil) nil (cond dropping own_promise nil)
 
@@ -114,14 +114,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
           (has_stages G.budget.callees G.alive.stages) (alive_when_called G);
   }
 
-  pub tag_ends : (borrowing dropping : Bool) (π : Ends)
+  pub tag_ends : (borrowing dropping : Bol) (π : Ends)
       → TagEnds borrowing dropping (this_call G π) (pair (own_mark borrowing dropping) nil)
   tag_ends false false _ = (tt, tt)
   tag_ends false true π = (tt, ends_at_rank π)
   tag_ends true false π = (ends_at_rank π nil, tt)
   tag_ends true true π = (ends_at_rank π nil, ends_at_rank π)
 
-  abbrev pub with_promises : (borrowing dropping : Bool) → Coercion → Coercion
+  abbrev pub with_promises : (borrowing dropping : Bol) → Coercion → Coercion
   with_promises borrowing dropping it = record it {
     mark = own_mark borrowing dropping;
     Made = TagEnds borrowing dropping;
@@ -165,13 +165,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
         ≡ some (callee_at f S.declarations g)
       → (measure : Measure) × Finds
           (method_of S.declarations witness trait index [])
-          (record { is_total = true; floor = promised_floor own_promise measure β })
+          (record { is_total = true; flor = promised_flor own_promise measure β })
           (instance_at f g).callable
   finds_at_rank f g β used roams found witness trait index is_method =
-      let floor = stored_floor G β found.height in
-      let measure = (ranked_floor G.budget.callees floor).measure in
+      let flor = stored_flor G β found.height in
+      let measure = (ranked_flor G.budget.callees flor).measure in
       let own =
-        finds_callee (called G.basics f g floor (by_call G (calls_function f) used) roams found.met)
+        finds_callee (called G.basics f g flor (by_call G (calls_function f) used) roams found.met)
           (known_method (known_items G) witness trait index [] (callee_at f S.declarations g)
             is_method) in
       let stages = G.alive.stages in
@@ -200,12 +200,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
         follows =
       let promise = own_promise in
       let e = same unbounded in
-      let lookup = method_of S.declarations code.witness m.trait m.index [] in
+      let lokup = method_of S.declarations code.witness m.trait m.index [] in
       let (measure, finds) =
         finds_at_rank f g β used roams found code.witness m.trait m.index λ i. (e i).1 in
-      let how : Calling = record { is_total = true; floor = promised_floor promise measure β } in
+      let how : Calling = record { is_total = true; flor = promised_flor promise measure β } in
       let ending =
-        finds_ending weakens promise (subst (Finds lookup how) (λ i. (e i).2) finds)
+        finds_ending weakens promise (subst (Finds lokup how) (λ i. (e i).2) finds)
           (as_any_call (wanted_method tag T m code)) (λ x. code.pick x.0)
           (λ outer i. (same outer i).4)
           λ x this _ _ arguments pre.
@@ -219,7 +219,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
               is_total = λ _. ends;
               allowed = if_it_never_panics never kept.allowed;
             } in
-      (λ _. transport (λ i. Finds lookup (total_calls β) (under_promise (e i).0 (e i).3)) ending,
+      (λ _. transport (λ i. Finds lokup (total_calls β) (under_promise (e i).0 (e i).3)) ending,
         tt)
 
   pub all_end : {Kept : Type 𝓁} (tag : Model) (T : Name) (β : Lifetime)
@@ -232,7 +232,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
         all_end tag T β weakens methods codes keep.1 follow.1)
   all_end _ _ _ _ _ _ _ _ = tt
 
-  abbrev pub promising_callee : (borrowing dropping : Bool) (it : Regions → Coercion)
+  abbrev pub promising_callee : (borrowing dropping : Bol) (it : Regions → Coercion)
       → Uses G has_consequence
       → (own : List (ℕ × Lifetime)) (witness_bounds : List (ℕ × ℕ))
       → ((κ : Regions)

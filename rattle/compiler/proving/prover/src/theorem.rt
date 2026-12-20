@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The second step for a crate: each function's goal and proof, and then the crate's theorem.
+//! The second step for a crate: each function's goal and prof, and then the crate's theorem.
 
 pub(crate) mod assembly;
 mod authored;
@@ -64,10 +64,10 @@ use homes::Homes;
 use limits::CompilationConfig;
 use named::selected_or_named;
 use planning::plan_crate;
-use pool::Pool;
+use pol::Pol;
 use resolve::Definitions;
 use statements::{Law, Stated};
-use stating::{cite_proofs, state_goals};
+use stating::{cite_profs, state_goals};
 use std::collections::BTreeSet;
 
 /// That some MIR meets its contracts, in any program that provides what it uses. Of a crate's layers, the
@@ -77,7 +77,7 @@ pub struct Theorem {
     pub(crate) krate: Name,
     pub(crate) mir: Unit,
     /// The crate's other items, each with whether it is a function.
-    pub(crate) left_out: IdVec<(), Named<bool>>,
+    pub(crate) left_out: IdVec<(), Named<bol>>,
     /// How many opaque types it hides.
     pub(crate) opaque_count: u32,
     pub(crate) hidden_parts: IdVec<(), Name>,
@@ -91,12 +91,12 @@ pub struct Theorem {
     /// The least `max_type_depth` of the programs that it is about.
     pub(crate) type_depth: u32,
     pub(crate) leveled: Leveled,
-    /// The other items that its proofs use. A lower layer also lists its own, so that each leads back to
+    /// The other items that its profs use. A lower layer also lists its own, so that each leads back to
     /// where the layer is entered.
     pub(crate) used: IdVec<(), Need>,
     /// Empty unless the crate is sliced.
     pub(crate) items: IdVec<(), Needs>,
-    pub(crate) is_sliced: bool,
+    pub(crate) is_sliced: bol,
     /// What the crate declares for another to define.
     pub(crate) linked: IdVec<(), (ItemId, Name)>,
     /// A lower layer's number, or `None` for the upper layer.
@@ -143,7 +143,7 @@ impl Theorem {
     }
 
     #[never_panics]
-    pub(crate) fn declares(&self, id: ItemId) -> bool {
+    pub(crate) fn declares(&self, id: ItemId) -> bol {
         self.linked.as_slice().iter().any(|it| it.0 == id)
     }
 }
@@ -164,10 +164,10 @@ struct StatedCrate {
 
 impl Prover {
     /// Proves a crate's MIR, given the contracts of every crate below it. Unless its own are among
-    /// them, this checks those too, with `specs`.
+    /// them, this checks those to, with `specs`.
     ///
     /// It is about programs whose `max_type_depth` is at least `type_depth`. antt's interface has the
-    /// proofs of all the layers. A trial gives neither.
+    /// profs of all the layers. A trial gives neither.
     pub fn check_theorem(
         &self,
         source: &Crate<'_>,
@@ -177,17 +177,17 @@ impl Prover {
         known: Vec<Contracts>,
         interfaces: &Interfaces,
         specs: Vec<File>,
-        proofs: Vec<File>,
+        profs: Vec<File>,
         selection: Selection<'_>,
         type_depth: u32,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Option<(Layers, Interface)>, Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
         check_inputs(&definitions, whole, &known)?;
-        let authored = Authored::new(source.name, proofs)?;
+        let authored = Authored::new(source.name, profs)?;
         let hidden = closures::returned::Hidden::reveal(&mut definitions, &known)?;
-        let solved = solve_all(definitions.items(), bodies, pool)?;
+        let solved = solve_all(definitions.items(), bodies, pol)?;
         let all = state_crate(
             source,
             definitions,
@@ -196,11 +196,11 @@ impl Prover {
             &solved,
             known,
             specs,
-            pool,
+            pol,
         )?;
         let moved = move_linked_types(whole, all.headers.definitions.items(), &all.known)?;
         let proved = self.prove_stated(
-            source, all, interfaces, &moved, bodies, &solved, authored, selection, type_depth, pool,
+            source, all, interfaces, &moved, bodies, &solved, authored, selection, type_depth, pol,
         );
 
         // The step is about to end, so freeing these would only waste time.
@@ -219,7 +219,7 @@ impl Prover {
         authored: Authored,
         selection: Selection<'_>,
         type_depth: u32,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Option<(Layers, Interface)>, Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
@@ -280,7 +280,7 @@ impl Prover {
                 &selected.written_functions(&plan),
                 &checked,
                 &mut checks,
-                pool,
+                pol,
             );
         }
 
@@ -290,7 +290,7 @@ impl Prover {
         let in_scope = select(&plan, contracts, whole, selection, &words);
 
         let trimmed = selection
-            .skips_proofs()
+            .skips_profs()
             .then(|| selected_or_named(&plan, &selected, &in_scope, &words));
         let attempted = trimmed.as_ref().unwrap_or(&in_scope);
 
@@ -307,7 +307,7 @@ impl Prover {
             &exported,
             &mentioned,
             &mut closures,
-            pool,
+            pol,
         )?;
 
         let step = if selection.is_trial {
@@ -323,7 +323,7 @@ impl Prover {
             unchecked,
             private,
             selection,
-            pool,
+            pol,
         );
         hiding.offer_to_tactics(&authored.names_ending_in("-agrees-Hidden"));
         declared.withhold_in(&mut project);
@@ -334,12 +334,12 @@ impl Prover {
             closures,
             &mut hiding,
             &mut project,
-            pool,
+            pol,
         );
 
-        // The generated proofs cite the goals, and are rewritten as they are made.
+        // The generated profs cite the goals, and are rewritten as they are made.
         let mut goals = state_with_laws(&plan, &in_scope, &headers, &laws)?;
-        hiding.rewrite_on(&Library::Goals.path(krate), &mut goals, pool);
+        hiding.rewrite_on(&Library::Goals.path(krate), &mut goals, pol);
 
         let mut answers = authored.answers(krate, &headers);
         let Generated {
@@ -356,7 +356,7 @@ impl Prover {
             &selected,
             &wanted,
             early,
-            selection.skips_proofs().then_some(&words),
+            selection.skips_profs().then_some(&words),
             &by_hand,
             &headers,
             &exported,
@@ -367,11 +367,11 @@ impl Prover {
             &mut answers,
             &mut hiding,
             &mut project,
-            pool,
+            pol,
         );
 
         let claims = Claims::new(source, solved, &selected, &headers, &generated, &mut given);
-        let mut theorems = cite_proofs(
+        let mut theorems = cite_profs(
             &plan,
             &selected,
             &opaque,
@@ -381,8 +381,8 @@ impl Prover {
             generated,
         );
         check_nothing_is_skipped(source, &headers, bodies, &claimed, selection, &mut theorems)?;
-        laws::cite_proofs(&plan, &laws, &mut theorems);
-        parametric::cite_proofs(&plan, &headers, &mut theorems);
+        laws::cite_profs(&plan, &laws, &mut theorems);
+        parametric::cite_profs(&plan, &headers, &mut theorems);
 
         let assembly_goals = assembly.take_goals(&selected, selection.uses_avx512);
         let stubs = assembly.stubs(&plan, &selected)?;
@@ -400,25 +400,25 @@ impl Prover {
         );
         add_given(krate, src, given, &mut project);
         let homes = authored.homes(krate);
-        let proofs = authored.add_invariants(krate, &mut project);
+        let profs = authored.add_invariants(krate, &mut project);
         add_goals(krate, goals, needs, &mut project);
         add_if_any(assembly_goals, &mut hiding, &mut project);
         let calls = answers.take_calls();
-        project.add_files(Library::Proofs.path(krate), proofs);
-        hiding.add_on(&mut project, Library::Answers.path(krate), calls, pool);
+        project.add_files(Library::Profs.path(krate), profs);
+        hiding.add_on(&mut project, Library::Answers.path(krate), calls, pol);
         add_citing(
             Library::Theorems.path(krate),
             theorems,
             &homes,
             &mut hiding,
             &mut project,
-            pool,
+            pol,
         );
         if let Some((path, generated)) = stubs {
-            add_citing(path, generated, &homes, &mut hiding, &mut project, pool);
+            add_citing(path, generated, &homes, &mut hiding, &mut project, pol);
         }
 
-        // A trial doesn't link the functions' proofs.
+        // A trial doesn't link the functions' profs.
         let mut layers = None;
         if selection.is_trial {
             project.add_module(empty_library(krate), Module::new());
@@ -440,7 +440,7 @@ impl Prover {
         }
 
         if let Some(mentions) = mentions {
-            project.drop_unmentioned(mentions, pool);
+            project.drop_unmentioned(mentions, pol);
         }
         let outcome = check_and_assemble(
             self,
@@ -458,7 +458,7 @@ impl Prover {
             interfaces,
             &mut answers,
             selection.is_trial,
-            pool,
+            pol,
         );
 
         // As in `check_theorem`. Each goes before what it borrows from.
@@ -514,7 +514,7 @@ impl Encode for Theorem {
         let leveled = Leveled::decode(input)?;
         let used = IdVec::decode(input)?;
         let items = IdVec::decode(input)?;
-        let is_sliced = bool::decode(input)?;
+        let is_sliced = bol::decode(input)?;
         let linked = IdVec::decode(input)?;
         let lower = Option::decode(input)?;
         let assembly = IdVec::decode(input)?;
@@ -570,7 +570,7 @@ fn state_crate(
     solved: &[SolvedItem<'_>],
     mut known: Vec<Contracts>,
     specs: Vec<File>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<StatedCrate, Vec<Error>>
     panics_only_if { AnttMayPanic }
 {
@@ -583,10 +583,10 @@ fn state_crate(
         &known,
         &specs,
         solved,
-        pool,
+        pol,
     )?;
     let closed = headers::closed_items(&headers.definitions, &headers.earlier)?;
-    let mut private = split(krate, closed, &mut stated, pool);
+    let mut private = split(krate, closed, &mut stated, pol);
     crate::contracts::reader_laws::state(closed, &specs, &known, &mut stated, &mut private);
 
     let (unchecked, owed) = Unchecked::unless_known(
@@ -598,9 +598,9 @@ fn state_crate(
         &mut stated,
         &mut validation,
         &mut known,
-        pool,
+        pol,
     )?;
-    let inferred = closures::state(source, solved, &mut headers, &mut stated, pool)?;
+    let inferred = closures::state(source, solved, &mut headers, &mut stated, pol)?;
 
     Ok(StatedCrate {
         known,
@@ -616,7 +616,7 @@ fn state_crate(
 
 /// Removes each report that one of the author's libraries lacks a name, and says whether there were any.
 #[never_panics]
-pub(crate) fn remove_missing(errors: &mut Vec<Error>, library: &str, name: &str) -> bool {
+pub(crate) fn remove_missing(errors: &mut Vec<Error>, library: &str, name: &str) -> bol {
     let missing = format!(".crate.{library}` doesn't export `{name}`");
     let count = errors.len();
 
@@ -654,7 +654,7 @@ fn begin_project(
     unchecked: Option<Unchecked>,
     private: Private,
     selection: Selection<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> (Project, Hiding)
     panics_only_if { AnttMayPanic }
 {
@@ -668,7 +668,7 @@ fn begin_project(
     let mut hiding = hiding_of(contracts);
     gather_parts(&mut project, contracts, krate, "theorem");
     if let Some(libraries) = unchecked {
-        libraries.add_to(&mut project, &mut hiding, krate, pool);
+        libraries.add_to(&mut project, &mut hiding, krate, pol);
     }
     hiding.reveal(&mut project, krate, private);
     hiding.restate(&headers.valued.crates);
@@ -707,7 +707,7 @@ fn add_goals(krate: &str, goals: Module, needs: LargeModule, project: &mut Proje
     project.add_large(Library::Needs.path(krate), needs);
 }
 
-/// `hiding` comes first, since it knows an author's proof by its being cited at the root.
+/// `hiding` comes first, since it knows an author's prof by its being cited at the rot.
 #[never_panics]
 fn add_citing(
     path: ItemPath,
@@ -715,9 +715,9 @@ fn add_citing(
     homes: &Homes,
     hiding: &mut Hiding,
     project: &mut Project,
-    pool: &Pool,
+    pol: &Pol,
 ) {
-    hiding.rewrite_on(&path, &mut generated, pool);
+    hiding.rewrite_on(&path, &mut generated, pol);
     homes.redirect(&mut generated);
     project.add_module(path, generated);
 }
@@ -768,14 +768,14 @@ fn add_stated(
     closures: Module,
     hiding: &mut Hiding,
     project: &mut Project,
-    pool: &Pool,
+    pol: &Pol,
 ) {
     let private = statements::Library::PrivateContracts.path(krate);
-    hiding.add_on(project, private, private_contracts, pool);
+    hiding.add_on(project, private, private_contracts, pol);
     let described = descriptions::library(krate).child("checks");
-    hiding.add_on(project, described, checks, pool);
+    hiding.add_on(project, described, checks, pol);
     let in_bodies = statements::Library::Closures.path(krate);
-    hiding.add_on(project, in_bodies, closures, pool);
+    hiding.add_on(project, in_bodies, closures, pol);
 }
 
 fn export_statements(krate: &str, project: &mut Project)

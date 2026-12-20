@@ -3,7 +3,7 @@
 
 -- Operations on masks.
 --
--- `names_writemask` and `order-eq` are adapted from the optimizing backend's earlier proofs.
+-- `names_writemask` and `order-eq` are adapted from the optimizing backend's earlier profs.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler_theory.specs.Lemmas.Encodes use by_cases
@@ -31,26 +31,26 @@ from RattleDenotation.Vectors use bitmask
 from RattleLemmas.Instructions use Destination, MicroOp, Source, gives, perform, reading2
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use at as Core-at, set_mask as Core-set_mask
-from RattleLemmas.Proofs.Integers use ltb_by_signs-eq
+from RattleLemmas.Profs.Integers use ltb_by_signs-eq
 from RattleLemmas.Widths use to_ℤ
-from RattleX86Arithmetic.Proofs.Counting use toNat-gatherBits
-from RattleX86Arithmetic.Proofs.Wide use sle-eq-not-slt, ule-eq-leb, ult-eq-ltb
+from RattleX86Arithmetic.Profs.Counting use toNat-gatherBits
+from RattleX86Arithmetic.Profs.Wide use sle-eq-not-slt, ule-eq-leb, ult-eq-ltb
 from RattleX86Execution.Environment use Environment, Wp
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Representation use
     Executes_restartably, Represents_of_some, Represents_of_state
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure, Wp_weaken
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure, Wp_weaken
 from RattleX86Execution.Representation use Represents
 from RattleX86Execution.User use IsEnabled
-from RattleX86Instructions.Proofs.Registers use IsRegister-ofNumber
-from RattleX86Instructions.Proofs.Vectors.Masks use
+from RattleX86Instructions.Profs.Registers use IsRegister-ofNumber
+from RattleX86Instructions.Profs.Vectors.Masks use
     Wp-MaskOp, Wp-kmov_from_gpr, Wp-kmov_to_gpr, Wp-maskToLanes, Wp-signsToMask, Wp-vblendm,
     Wp-writeMask
-from RattleX86Instructions.Proofs.Vectors.Operations use binary_ran
-from RattleX86Instructions.Proofs.Vectors.Wide use Wp-readSource_wide, Wp-readVec_wide_source
+from RattleX86Instructions.Profs.Vectors.Operations use binary_ran
+from RattleX86Instructions.Profs.Vectors.Wide use Wp-readSource_wide, Wp-readVec_wide_source
 from RattleX86Instructions.Vectors use IsMask, PerformsVector
-from RattleX86Words.Proofs.Bits use bit-ofNat, msb-eq-leb
-from RattleX86Words.Proofs.Widths use slt-eq-ltb_ℤ
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Bits use bit-ofNat, msb-eq-leb
+from RattleX86Words.Profs.Widths use slt-eq-ltb_ℤ
+from RattleX86Words.Profs.Words use
     eq-ofNat, toNat-allOnes, toNat-and, toNat-mod, toNat-not, toNat-ofNat_of_lt, toNat-or,
     toNat-xor, toNat-zero
 from X86.Arith.Packed use IntPredicate-holds, MaskOp-apply, filled, gatherBits, signBits
@@ -72,9 +72,9 @@ from X86.Syntax.Operand use Encoding, Length
 from X86.Syntax.Simd use IntPredicate
 from X86.Syntax.VecShape use MaskOperands-shape, Shape-lanes, Writemask-reg, merging
 from native.Bits use test_bit_def
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use pow-add
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -90,7 +90,7 @@ at width k n = Bits.lane (ofNat 512 n) width k
 pub at-eq : (size : Size) (k n : ℕ) → n < 2 ^ 512 → toNat (at (bits size) k n) ≡ lane size k n
 at-eq size k n small = toNat-lane size _ k ∙ ap (lane size k) (toNat-ofNat_of_lt 512 n small)
 
-continues : (theirs ours : ℕ → Bool)
+continues : (theirs ours : ℕ → Bol)
     → ((k : ℕ) → theirs k ≡ ours k)
     → (count first : ℕ)
     → with_bits first ours + 2 ^ first * bitmask (map theirs (range' first count))
@@ -103,7 +103,7 @@ continues theirs ours same (suc count) first =
     ∙ continues theirs ours same count (suc first)
     ∙ ap (λ n. with_bits n ours) omega
 
-pub gathers : (count : ℕ) (theirs ours : ℕ → Bool)
+pub gathers : (count : ℕ) (theirs ours : ℕ → Bol)
     → count ≤ 64
     → ((k : ℕ) → theirs k ≡ ours k)
     → toNat (gatherBits 64 count theirs) ≡ with_bits count ours
@@ -121,7 +121,7 @@ less-eq size x y =
     ∙ sym (ltb_by_signs-eq (to_ℤ (to_w size) (toNat x)) (to_ℤ (to_w size) (toNat y)))
     ∙ signed_less-eq size _ _ (toNat_lt x) (toNat_lt y)
 
-order-eq : (o : W.Order) (is_signed : Bool) (size : Size) (x y : Bits (bits size))
+order-eq : (o : W.Order) (is_signed : Bol) (size : Size) (x y : Bits (bits size))
     → IntPredicate-holds x y (predicate o is_signed)
       ≡ W.is_in_order o is_signed size (toNat x) (toNat y)
 unfolding IntPredicate-holds
@@ -140,7 +140,7 @@ abbrev tested : IntPredicate → (width a b : ℕ) → Bits 64
 tested test width a b =
     gatherBits 64 (512 / width) λ k. IntPredicate-holds (at width k a) (at width k b) test
 
-abbrev pub Tests : IntPredicate → Size → (ℕ → ℕ → Bool) → Type 0
+abbrev pub Tests : IntPredicate → Size → (ℕ → ℕ → Bol) → Type 0
 Tests test size ours =
     (x y : Bits (bits size)) → IntPredicate-holds x y test ≡ ours (toNat x) (toNat y)
 
@@ -164,13 +164,13 @@ pub bit-eq : (mask k : ℕ) → k < 64 → bit (ofNat 64 mask) k ≡ has_bit mas
 bit-eq mask k few = rw (bit-ofNat 64 mask k, test_bit_def mask k) (grind_qf only few)
 
 filled-eq :
-    (size : Size) (it : Bool) → toNat (filled (bits size) it) ≡ V.mask size it % 2 ^ bits size
+    (size : Size) (it : Bol) → toNat (filled (bits size) it) ≡ V.mask size it % 2 ^ bits size
 unfolding filled
 filled-eq size true = sym (toNat-mod _) ∙ ap (◌% 2 ^ bits size) (toNat-allOnes (bits size))
 filled-eq size false = sym (toNat-mod _) ∙ ap (◌% 2 ^ bits size) (toNat-zero (bits size))
 
 mod _ (size : Size) where
-  tested-eq : (test : IntPredicate) (ours : ℕ → ℕ → Bool) (a b : ℕ)
+  tested-eq : (test : IntPredicate) (ours : ℕ → ℕ → Bol) (a b : ℕ)
       → Tests test size ours
       → a < 2 ^ 512
       → b < 2 ^ 512
@@ -311,7 +311,7 @@ mod _ (test : IntPredicate) (size : Size) (mask a : ℕ) (b : V.Source) where
                                 (sym (toNat-mod _)) λ _. Represents_of_some writes)))))));
   }
 
-pub by_test : (test : IntPredicate) (size : Size) (mask a : ℕ) (b : V.Source) (ours : ℕ → ℕ → Bool)
+pub by_test : (test : IntPredicate) (size : Size) (mask a : ℕ) (b : V.Source) (ours : ℕ → ℕ → Bol)
     → Tests test size ours
     → is_mask mask && is_far a && is_far_source b ≡ true
     → Wide
@@ -331,7 +331,7 @@ by_test test size mask a b ours same is_valid =
           (sets_mask ok mask
             (toNat-mod _ ∙ tested-eq size test ours _ n same (all-lt c v f next ok a has_a) small))
 
-pub compare : (o : W.Order) (is_signed : Bool) (size : Size) (mask a : ℕ) (b : V.Source)
+pub compare : (o : W.Order) (is_signed : Bol) (size : Size) (mask a : ℕ) (b : V.Source)
     → IsRight (W.compare o is_signed size mask a b)
 compare o is_signed size mask a b =
     by_test _ size mask a b (W.is_in_order o is_signed size) (order-eq o is_signed size)

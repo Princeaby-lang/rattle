@@ -12,13 +12,13 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.OfExponentials use
     finite_no_nan, keeps_nonneg, keeps_nonpos, through, zero_is_from
 from Rattle.core.specs.Lemmas.Numbers.Elementary.OfLogarithms use size_at_most_one
 from Rattle.core.specs.Lemmas.Numbers.Elementary.OfResults use
-    AtLeast, AtMost, Ceiling, Floor, Gave, IsFrom, IsNumber, NotNan, at_most, by_ltb, from_to,
+    AtLeast, AtMost, Ceiling, Flor, Gave, IsFrom, IsNumber, NotNan, at_most, by_ltb, from_to,
     minus_one, no_nan, nonneg, not_nan, one, ones, plus_zero, ◌≤ᶠ◌
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleFloats.Ieee use Float, Format, binary32, binary64, fin, inf, nan, of_bits
-from RattleFloats.Proofs.Bounds use IsFrom-of, Loosely-pinned
-from RattleFloats.Proofs.Real use of_abs_le, rat_mono, rat_nonneg, ℝ_algebra, ≤_trans
-from RattleFloats.Proofs.Sizes use rat-abs
+from RattleFloats.Profs.Bounds use IsFrom-of, Losely-pinned
+from RattleFloats.Profs.Real use of_abs_le, rat_mono, rat_nonneg, ℝ_algebra, ≤_trans
+from RattleFloats.Profs.Sizes use rat-abs
 from RattleFloats.Rounds use real, round_rat
 from RattleFloats.Solve.Real use atom, follows, lin, ◌&◌, ◌✕◌
 from RattleFloats.Value use IsFinite, val
@@ -33,7 +33,7 @@ from reals.Field.CompleteField use In, neg, rat, ½, 𝟘, 𝟙, ◌*◌, ◌-�
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use computes, ℚ, ◌//◌
 use reals.Rational.RatLaws as QL
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use refl, subst, ◌≡◌
 
 -- The constants `PI`, `FRAC_PI_2` and `FRAC_PI_4`.
@@ -78,9 +78,9 @@ abbrev Caps : Format → (low high : ℚ) → Float → Type 0
 Caps f low high it =
     IsFinite it
     × IsFinite (minus it)
-    × Floor f low it
+    × Flor f low it
     × Ceiling f high it
-    × Floor f (Q.neg high) (minus it)
+    × Flor f (Q.neg high) (minus it)
     × Ceiling f (Q.neg low) (minus it)
     × (minus it ≤ᶠ fin false 0 (pos 0) × minus it ≤ᶠ fin true 0 (pos 0))
     × (fin false 0 (pos 0) ≤ᶠ it × fin true 0 (pos 0) ≤ᶠ it)
@@ -109,7 +109,7 @@ spans f low high it o r c = from_to f (Q.neg high) high (minus it) it o r (c.1, 
 
 zero_spans : (f : Format) (low high : ℚ) (it : Float)
     → Caps f low high it
-    → (s : Bool) → Spans high it (zero_of s)
+    → (s : Bol) → Spans high it (zero_of s)
 zero_spans f low high it c false = (c.6.0, c.7.0)
 zero_spans f low high it c true = (c.6.1, c.7.1)
 
@@ -168,7 +168,7 @@ digits-pi = go π half_digits.0 half_digits.1
         (lin b (reify atom) unfold follows in tt, lin a (reify atom) unfold follows in tt))
 
 eighths_within_pi :
-    (n : ℕ) (s : Bool) → rat {R = ℝ} (n // 4) ≤ 𝟙 → Spans pi_high (pi binary64) (it.eighths s n)
+    (n : ℕ) (s : Bol) → rat {R = ℝ} (n // 4) ≤ 𝟙 → Spans pi_high (pi binary64) (it.eighths s n)
 eighths_within_pi n s h = pick s
   where
     go : (c p : ℝ)
@@ -183,11 +183,11 @@ eighths_within_pi n s h = pick s
         (lin (o ✕ a & o & b) (reify atom) unfold follows in tt,
         lin (z ✕ a & z) (reify atom) unfold follows in tt))
 
-    pick : (s : Bool) → Spans pi_high (pi binary64) (it.eighths s n)
+    pick : (s : Bol) → Spans pi_high (pi binary64) (it.eighths s n)
     pick false = (go _ π (rat_nonneg _ (QL.//_nonneg n 4)) h half_digits.0 half_digits.1).0
     pick true = (go _ π (rat_nonneg _ (QL.//_nonneg n 4)) h half_digits.0 half_digits.1).1
 
-half_spans : (c : Float) (s : Bool) → Spans half_high c (it.eighths s 2)
+half_spans : (c : Float) (s : Bol) → Spans half_high c (it.eighths s 2)
 half_spans c false =
     (≤_trans _ _ _ (rat_mono _ half_low unfold computes in tt) digits-half.0.0, digits-half.0.1)
 half_spans c true =
@@ -236,7 +236,7 @@ acos_outcome c (inf _) h = absurd h.0
 abbrev WithinPi : ℝ → Type 0
 WithinPi a = (rat (Q.neg pi_high) ≤ a) × (a ≤ rat pi_high)
 
-either : (t : Bool) (a b : ℝ) → WithinPi a → WithinPi b → WithinPi (cond t a b)
+either : (t : Bol) (a b : ℝ) → WithinPi a → WithinPi b → WithinPi (cond t a b)
 either true a b h _ = h
 either false a b _ k = k
 
@@ -282,10 +282,10 @@ atan2_outcome f (fin s zero _) (fin false _ _) _ _ = zero_spans f _ _ (pi f) (ca
 atan2_outcome f (fin s zero _) (fin true _ _) _ _ = eighths_within_pi 4 s parts.3
 atan2_outcome f (fin s (suc m) e) (fin t n d) _ _ = atan2_range _ _
 
-abbrev no_ends : Bool → Outcome
+abbrev no_ends : Bol → Outcome
 no_ends _ = it.a_nan
 
-abbrev upright : Bool → Outcome
+abbrev upright : Bol → Outcome
 upright s = it.eighths s 2
 
 mod _ (f : Format) (x r : Float) where
@@ -349,29 +349,29 @@ atan2_bounded f y x r h k =
 
 -- ---- The outcomes of `atan` and `atan2` on the axes and at the infinities
 
-pub eighths-1 : (f : Format) (s : Bool) (r : Float)
+pub eighths-1 : (f : Format) (s : Bol) (r : Float)
     → Gave f (it.eighths s 1) r
     → r ≡ cond s (minus (quarter_pi f)) (quarter_pi f)
 eighths-1 f false r g =
-    Loosely-pinned f _ r _ _ (quarter_pi f) digits-quarter.0.0 digits-quarter.0.1 g (caps f).2.2
+    Losely-pinned f _ r _ _ (quarter_pi f) digits-quarter.0.0 digits-quarter.0.1 g (caps f).2.2
       (caps f).2.3
 eighths-1 f true r g =
-    Loosely-pinned f _ r _ _ (minus (quarter_pi f)) digits-quarter.1.0 digits-quarter.1.1 g
+    Losely-pinned f _ r _ _ (minus (quarter_pi f)) digits-quarter.1.0 digits-quarter.1.1 g
       (caps f).2.4 (caps f).2.5
 
-pub eighths-2 : (f : Format) (s : Bool) (r : Float)
+pub eighths-2 : (f : Format) (s : Bol) (r : Float)
     → Gave f (it.eighths s 2) r
     → r ≡ cond s (minus (half_pi f)) (half_pi f)
 eighths-2 f false r g =
-    Loosely-pinned f _ r _ _ (half_pi f) digits-half.0.0 digits-half.0.1 g (caps f).1.2 (caps f).1.3
+    Losely-pinned f _ r _ _ (half_pi f) digits-half.0.0 digits-half.0.1 g (caps f).1.2 (caps f).1.3
 eighths-2 f true r g =
-    Loosely-pinned f _ r _ _ (minus (half_pi f)) digits-half.1.0 digits-half.1.1 g (caps f).1.4
+    Losely-pinned f _ r _ _ (minus (half_pi f)) digits-half.1.0 digits-half.1.1 g (caps f).1.4
       (caps f).1.5
 
-pub eighths-4 : (f : Format) (s : Bool) (r : Float)
+pub eighths-4 : (f : Format) (s : Bol) (r : Float)
     → Gave f (it.eighths s 4) r
     → r ≡ cond s (minus (pi f)) (pi f)
 eighths-4 f false r g =
-    Loosely-pinned f _ r _ _ (pi f) digits-pi.0.0 digits-pi.0.1 g (caps f).0.2 (caps f).0.3
+    Losely-pinned f _ r _ _ (pi f) digits-pi.0.0 digits-pi.0.1 g (caps f).0.2 (caps f).0.3
 eighths-4 f true r g =
-    Loosely-pinned f _ r _ _ (minus (pi f)) digits-pi.1.0 digits-pi.1.1 g (caps f).0.4 (caps f).0.5
+    Losely-pinned f _ r _ _ (minus (pi f)) digits-pi.1.0 digits-pi.1.1 g (caps f).0.4 (caps f).0.5

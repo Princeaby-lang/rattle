@@ -6,7 +6,7 @@ public import X86.Sem.Access
 public import X86.Sem.Registers
 
 /-! INIT puts a processor in real mode, the 16-bit mode without protection or paging. Vector
-registers and most MSRs are kept. Cached translations may be kept too (SDM 3A Table 12-1 against
+registers and most MSRs are kept. Cached translations may be kept to (SDM 3A Table 12-1 against
 12.1, APM 2 Table 14-1 against 5.5.3). SDM 3A 11.4, APM 2 14.1. -/
 
 @[expose] public section

@@ -3,7 +3,7 @@
 
 //! With the attempts spent, two eliminations of one stuck call compute it once: the call is one node.
 //!
-//! The shape of a proof. More wrappers than a path has attempts pass on an argument that differs between the two sides and is never read, so
+//! The shape of a prof. More wrappers than a path has attempts pass on an argument that differs between the two sides and is never read, so
 //! each attempt fails, and none is left at the bottom. There both sides match on `low w p`, at a closed `w` and a variable `p`. Each case of `low` calls it again.
 
 use antt_elab::session::{Status, check_file};
@@ -35,8 +35,8 @@ w0 c d p = elim (low width p) [ zero ↦ d | suc q ↦ q ]
 ";
 
 /// The verdict on `w a zero p = w b d p` at the outermost wrapper `w`, and its steps.
-/// `in_the_cube`: `low` takes two dimensions too, and one case swaps them.
-fn checked(width: usize, d: &'static str, in_the_cube: bool) -> (Status, u64, u64) {
+/// `in_the_cube`: `low` takes two dimensions to, and one case swaps them.
+fn checked(width: usize, d: &'static str, in_the_cube: bol) -> (Status, u64, u64) {
     antt_terms::with_large_stack(move |stack| {
         let number = format!("{}zero{}", "suc (".repeat(width), ")".repeat(width));
         let top = WRAPPERS;

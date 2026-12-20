@@ -11,7 +11,7 @@ pub mod ImplErasureCompound
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.lower.crate.needs {𝓁} as goal
 from Rattle.lower.specs.BuiltIn use drop_nothing_id
 from Rattle.lower.specs.Internal.Erasures.Erasable use IsSound, IsTerm, StaysOn, Suits, terms_of
@@ -32,10 +32,10 @@ from Rattle.lower.specs.Lemmas.Erasing.Visiting use visited_stays
 from Rattle.lower.specs.Lemmas.Erasing.Waiting use
     none_left, one_less_left, reads_are_left, stops_with_some_left
 from Rattle.lower.specs.Lemmas.Lists use first_or_later
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Forming use pointer_has_result
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Keeping use Widens-refl, knows_entry, stays_then
-from Rattle.lower.specs.Lemmas.Lookups.Erasure.Putting use entry_is_visited, entry_stays_on
-from Rattle.lower.specs.Lemmas.Lookups.Sound use with_lists
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Forming use pointer_has_result
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Keeping use Widens-refl, knows_entry, stays_then
+from Rattle.lower.specs.Lemmas.Lokups.Erasure.Putting use entry_is_visited, entry_stays_on
+from Rattle.lower.specs.Lemmas.Lokups.Sound use with_lists
 from Rattle.lower.specs.Order use visit
 from Rattle.lower.specs.Refusals use ExplainsTerms, IsBuiltInTable, arity
 from Rattle.lower.specs.Terms use built_in, child, children, head, is_drop, is_marker
@@ -48,17 +48,17 @@ from Rattle.types.types use
     table-Ty as Ty
 from RattleGenerated.Prelude use Err, Ok, Result
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Lists.Appending use length-push
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Lists.Appending use length-push
+from RattleLemmas.Profs.Quantifiers use
     All-append, All-drop, All-head, All-push, All-tail, Any-head, Contains-append_right
-from RattleLemmas.Proofs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Rules use bounds, common_steps
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Results use MatchResult
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Elements use is_below
 from RattleLists.Ends use is_empty
 from native.List use drop, get_or, length, length-append, length-drop, take, take_left
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌
 from std.Option use none as None, some as Some
@@ -73,28 +73,28 @@ is_unvisited _ _ (erased, found, tells) =
 pub erasure-adding-impl-Erasure-add-is_visited-requires :
     goal.erasure-adding-impl-Erasure-add-is_visited-requires-goal
 erasure-adding-impl-Erasure-add-is_visited-requires known =
-    knows_entry _ _ known.loop-to_visit.invariant.stays.0 known.in-Some.field-0 (
+    knows_entry _ _ known.lop-to_visit.invariant.stays.0 known.in-Some.field-0 (
       All-head (Has known.args.table.now) known.in-Some.field-0 _ (
         rw (rw known.in-Some.is at known.next.ensures).items at
-          known.loop-to_visit.invariant.inside))
+          known.lop-to_visit.invariant.inside))
 
 pub erasure-adding-impl-Erasure-add-returns-in_err-add_if_ready-clause-visits :
     goal.erasure-adding-impl-Erasure-add-returns-in_err-add_if_ready-clause-visits-goal
 erasure-adding-impl-Erasure-add-returns-in_err-add_if_ready-clause-visits known =
     let unvisited =
-      is_unvisited known.loop-to_visit.self known.in-Some.field-0
+      is_unvisited known.lop-to_visit.self known.in-Some.field-0
         (rw known.if-not-is_visited.is at known.is_visited.ensures.value) in
     let items = rw known.in-Some.is at known.next.ensures.items in
     stops_with_some_left
-      (rw (items, known.new-to_visit.ensures.value) at known.loop-to_visit.invariant.left)
+      (rw (items, known.new-to_visit.ensures.value) at known.lop-to_visit.invariant.left)
       (rw known.in_err-add_if_ready.is at (known.add_if_ready.ensures.adds unvisited))
 
-pub erasure-adding-impl-Erasure-add-loop-to_visit-preserved :
-    goal.erasure-adding-impl-Erasure-add-loop-to_visit-preserved-goal
+pub erasure-adding-impl-Erasure-add-lop-to_visit-preserved :
+    goal.erasure-adding-impl-Erasure-add-lop-to_visit-preserved-goal
 unfolding HasVisited
-erasure-adding-impl-Erasure-add-loop-to_visit-preserved known =
-    let before = known.loop-to_visit.invariant in
-    let it = known.loop-to_visit.self in
+erasure-adding-impl-Erasure-add-lop-to_visit-preserved known =
+    let before = known.lop-to_visit.invariant in
+    let it = known.lop-to_visit.self in
     let cx = known.args.cx.now in
     let table = known.args.table.now in
     let ty = known.in-Some.field-0 in
@@ -118,7 +118,7 @@ erasure-adding-impl-Erasure-add-loop-to_visit-preserved known =
               inside =
                   All-append (Has table) _ _ w.children_at.ensures.has
                     (All-append (Has table) _ _ w.contents.ensures.has (rw items at before.inside));
-              root = elim before.root [
+              rot = elim before.rot [
                 | inl visited ↦ inl (ready.1.visited _ visited)
                 | inr waits ↦ inr (
                     Contains-append_right w.children_at.result.now (w.contents.result.now ++ rest) _
@@ -151,7 +151,7 @@ erasure-adding-impl-Erasure-add-loop-to_visit-preserved known =
               left = one_less_left left advances;
               stays = stays_then _ _ before.stays stays;
               inside = All-tail (Has table) ty _ (rw items at before.inside);
-              root = elim before.root [
+              rot = elim before.rot [
                 | inl seen ↦ inl (stays.1.visited _ seen)
                 | inr waits ↦ elim (first_or_later ty _ _ (rw items at waits)) [
                   | inl same ↦ inl (rw (← same) visited)
@@ -164,14 +164,14 @@ erasure-adding-impl-Erasure-add-loop-to_visit-preserved known =
 pub erasure-adding-impl-Erasure-add-returns-clause-visits :
     goal.erasure-adding-impl-Erasure-add-returns-clause-visits-goal
 erasure-adding-impl-Erasure-add-returns-clause-visits known =
-    let no_more : known.loop-to_visit.to_visit ≡ [] =
+    let no_more : known.lop-to_visit.to_visit ≡ [] =
       is_empty _ (grind_qf only (rw known.in-None.is at known.next.ensures).variant) in
     bridge.but known.args.self.new (
       simp known.end-self
         (none_left (
             rw (no_more, known.new-to_visit.ensures.value) at
               ((simp known.end-self at
-                (bridge.beside known.args.self.new known.loop-to_visit.invariant.left)).0)),
+                (bridge.beside known.args.self.new known.lop-to_visit.invariant.left)).0)),
           refl))
 
 still_visited : (old new : Erasure) (ty : Ty)
@@ -181,9 +181,9 @@ still_visited : (old new : Erasure) (ty : Ty)
 unfolding HasVisited
 still_visited old new ty same visited = rw same visited
 
-pub erasure-adding-impl-Erasure-add_arguments-loop-ty-init :
-    goal.erasure-adding-impl-Erasure-add_arguments-loop-ty-init-goal
-erasure-adding-impl-Erasure-add_arguments-loop-ty-init known = record {
+pub erasure-adding-impl-Erasure-add_arguments-lop-ty-init :
+    goal.erasure-adding-impl-Erasure-add_arguments-lop-ty-init-goal
+erasure-adding-impl-Erasure-add_arguments-lop-ty-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -194,48 +194,48 @@ pub erasure-adding-impl-Erasure-add_arguments-is_marker-requires :
     goal.erasure-adding-impl-Erasure-add_arguments-is_marker-requires-goal
 erasure-adding-impl-Erasure-add_arguments-is_marker-requires known =
     let ty-same : known.into_iter.result ≡ known.args.types.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
-    let ty-item = loops.counted_item ty-loop ty-same ty-steps known.in-Some.field-0.now in
+    let ty-test = lops.counted_inside ty-lop ty-same ty-steps in
+    let ty-item = lops.counted_item ty-lop ty-same ty-steps known.in-Some.field-0.now in
     let old = known.args.self.old in
-    let it = record old { arguments = known.loop-ty.self-arguments } in
+    let it = record old { arguments = known.lop-ty.self-arguments } in
     let ty = known.in-Some.field-0.now in
     visited_entry it ty
-      (still_visited old it ty refl (rw (← ty-item) at (known.requires.1 ty-loop.index ty ty-test)))
+      (still_visited old it ty refl (rw (← ty-item) at (known.requires.1 ty-lop.index ty ty-test)))
 
 pub erasure-adding-impl-Erasure-add_arguments-term-requires :
     goal.erasure-adding-impl-Erasure-add_arguments-term-requires-goal
 erasure-adding-impl-Erasure-add_arguments-term-requires known =
     let ty-same : known.into_iter.result ≡ known.args.types.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
-    let ty-item = loops.counted_item ty-loop ty-same ty-steps known.in-Some.field-0.now in
+    let ty-test = lops.counted_inside ty-lop ty-same ty-steps in
+    let ty-item = lops.counted_item ty-lop ty-same ty-steps known.in-Some.field-0.now in
     let old = known.args.self.old in
-    let it = record old { arguments = known.loop-ty.self-arguments } in
+    let it = record old { arguments = known.lop-ty.self-arguments } in
     let ty = known.in-Some.field-0.now in
     let (_, found, decides) = known.is_marker.ensures.value in
     visited_term it ty
-      (still_visited old it ty refl (rw (← ty-item) at (known.requires.1 ty-loop.index ty ty-test)))
+      (still_visited old it ty refl (rw (← ty-item) at (known.requires.1 ty-lop.index ty ty-test)))
       λ (other, at, same).
         grind_qf only (decides.1 (cc only (found, at, same)), known.if-not-is_marker.is)
 
-pub erasure-adding-impl-Erasure-add_arguments-loop-ty-preserved :
-    goal.erasure-adding-impl-Erasure-add_arguments-loop-ty-preserved-goal
-erasure-adding-impl-Erasure-add_arguments-loop-ty-preserved known =
+pub erasure-adding-impl-Erasure-add_arguments-lop-ty-preserved :
+    goal.erasure-adding-impl-Erasure-add_arguments-lop-ty-preserved-goal
+erasure-adding-impl-Erasure-add_arguments-lop-ty-preserved known =
     let ty-same : known.into_iter.result ≡ known.args.types.now = grind_qf in
-    let ty-loop = known.loop-ty.invariant in
-    let ty-holds = ty-loop.holds in
-    let ty-steps : known.loop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+    let ty-lop = known.lop-ty.invariant in
+    let ty-holds = ty-lop.holds in
+    let ty-steps : known.lop-ty.ty-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let ty-test = loops.counted_inside ty-loop ty-same ty-steps in
-    let ty-item = loops.counted_item ty-loop ty-same ty-steps known.in-Some.field-0.now in
-    loops.counted_step ty-loop ty-steps
+    let ty-test = lops.counted_inside ty-lop ty-same ty-steps in
+    let ty-item = lops.counted_item ty-lop ty-same ty-steps known.in-Some.field-0.now in
+    lops.counted_step ty-lop ty-steps
       let first = known.args.self.old in
-        let it = record first { arguments = known.loop-ty.self-arguments } in
+        let it = record first { arguments = known.lop-ty.self-arguments } in
         let new = record first { arguments = known.if-not-is_marker.self-arguments } in
         let types = known.args.types.now in
         let ty = known.in-Some.field-0.now in
@@ -271,11 +271,11 @@ erasure-adding-impl-Erasure-add_arguments-loop-ty-preserved known =
           ] in
         record {
           gathers =
-              gathers_more types ty-loop.index ty ty-test ty-holds.gathers
+              gathers_more types ty-lop.index ty ty-test ty-holds.gathers
                 (subst (λ other. Gathers it new [ other ]) ty-item next);
           sound = sound;
           count = omega only (count, ty-holds.count,
-              rw (← ty-item) at (terms_more first types ty-loop.index ty ty-test));
+              rw (← ty-item) at (terms_more first types ty-lop.index ty ty-test));
         }
 
 pub erasure-adding-impl-Erasure-add_arguments-returns-clause-count :

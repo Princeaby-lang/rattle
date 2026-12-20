@@ -7,17 +7,17 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
 from RattleFunction.Cache use Purpose, Updates, no_updates, then_update
 from RattleLanguage.Value use Provenance
 from RattleTableCache.Instance use table_cache
-from RattleTableRuntime.Proofs.Changes use grows_twice, unchanged
-from RattleTableRuntime.Proofs.First use first_is_a_cache
-from RattleTableRuntime.Proofs.Words use global_is_inside, link_is_inside, not_in_both
+from RattleTableRuntime.Profs.Changes use grows_twice, unchanged
+from RattleTableRuntime.Profs.First use first_is_a_cache
+from RattleTableRuntime.Profs.Words use global_is_inside, link_is_inside, not_in_both
 from RattleTableRuntime.Protocol use
-    Grows, IsCache, a_constant_word, a_global, a_root, first_tables, of_block, word_of
+    Grows, IsCache, a_constant_word, a_global, a_rot, first_tables, of_block, word_of
 from RattleTables.Encoding use IsLinked
 from RattleTables.Executable use Executable, IsSharedWord, number_at
-from RattleTables.Proofs.Lists use inspect
-from RattleTables.Proofs.Numbers use number_fits
+from RattleTables.Profs.Lists use inspect
+from RattleTables.Profs.Numbers use number_fits
 from RattleTables.Stored use Tables
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -43,7 +43,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
         ⊎ (number_at executable 8 address ≡ some n)
   where_is cache address n filled = elim (cache.words address n filled).1 [
     | a_constant_word found ↦ inr found
-    | a_root is_root _ ↦ inl (omega only (link_is_inside linked cache address (inl is_root)))
+    | a_rot is_rot _ ↦ inl (omega only (link_is_inside linked cache address (inl is_rot)))
     | of_block table block found within aligned _ ↦
         inl (omega only (within, aligned, (cache.blocks table block found).fits))
     | a_global item table index found first last at _ ↦
@@ -68,7 +68,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
       ]
 
   mod _ (IsConstant : Provenance → Type 0) where
-    pub updates_grow : {by : Purpose → Bool} {old new : Tables}
+    pub updates_grow : {by : Purpose → Bol} {old new : Tables}
         → IsCache linked old
         → Updates (table_cache linked IsConstant) by old new
         → Grows linked old new
@@ -76,7 +76,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
     updates_grow cache (then_update earlier _ _ last) =
         grows_twice linked (updates_grow cache earlier) last
 
-    pub reachable_is_a_cache : {by : Purpose → Bool} {tables : Tables}
+    pub reachable_is_a_cache : {by : Purpose → Bol} {tables : Tables}
         → Updates (table_cache linked IsConstant) by (first_tables executable) tables
         → IsCache linked tables
     reachable_is_a_cache updates = (updates_grow (first_is_a_cache linked) updates).is_cache

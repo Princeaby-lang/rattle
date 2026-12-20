@@ -48,14 +48,14 @@ pub(super) struct Expectation {
 pub(super) struct Enclosing {
     frame: Frame,
     names: usize,
-    was_unreachable: bool,
+    was_unreachable: bol,
 }
 
 /// A closure, apart from its body.
 #[derive(Clone, Copy)]
 pub(super) struct OpenClosure {
     span: Span,
-    is_move: bool,
+    is_move: bol,
     kind: Option<LangItem>,
     binds: u32,
     parameters: Run,
@@ -64,7 +64,7 @@ pub(super) struct OpenClosure {
     result: Ty,
     written_result: Option<Ty>,
     /// Whether a constant's value has it as a `dyn Fn`.
-    is_kept_as_dyn: bool,
+    is_kept_as_dyn: bol,
 }
 
 impl<'src> Checker<'src> {
@@ -134,7 +134,7 @@ impl<'src> Checker<'src> {
         item: &Item,
         function: syntax::Function<'src>,
         declared: Ty,
-        is_async: bool,
+        is_async: bol,
     ) -> Option<(Ty, Span)>
         requires { HasTy self.old.cx declared }
         ensures { Grows self.old.cx self.new.cx × IfSome result (λ it. HasTy self.new.cx it.0) }
@@ -159,7 +159,7 @@ impl<'src> Checker<'src> {
         item: &Item,
         function: syntax::Function<'src>,
         output: Ty,
-        is_async: bool,
+        is_async: bol,
     )
         requires { HasTy self.old.cx output }
         ensures { Grows self.old.cx self.new.cx }
@@ -214,7 +214,7 @@ impl<'src> Checker<'src> {
         &mut self,
         block: Block<'src>,
         of_main: Option<(Ty, Span)>,
-        is_test: bool,
+        is_test: bol,
     ) -> Expr
         requires { IfSome of_main (λ it. HasTy self.old.cx it.0) }
         ensures { Builds self.old.cx self.new.cx result }
@@ -313,7 +313,7 @@ impl<'src> Checker<'src> {
         own
     }
 
-    fn new_frame(&self, output: Ty, is_async: bool) -> Frame
+    fn new_frame(&self, output: Ty, is_async: bol) -> Frame
         requires { HasTy self.now.cx output }
         ensures { HasFrame self.now.cx result }
     {
@@ -482,7 +482,7 @@ impl<'src> Checker<'src> {
         &mut self,
         written: List<'src, Parameter<'src>>,
         expectation: Option<Expectation>,
-        binds_elided: bool,
+        binds_elided: bol,
         binds: &mut u32,
     ) -> (SmallVec<Ty>, SmallVec<(Parameter<'src>, Ty, Option<Ty>)>)
         requires { IfSome expectation (HasExpectation self.old.cx) }
@@ -509,7 +509,7 @@ impl<'src> Checker<'src> {
         &mut self,
         parameter: Parameter<'src>,
         ty: Ty,
-        binds_elided: bool,
+        binds_elided: bol,
         binds: &mut u32,
     ) -> (Ty, Option<Ty>)
         requires { HasTy self.old.cx ty }
@@ -639,7 +639,7 @@ impl<'src> Checker<'src> {
 /// A closure waits for its call's other arguments, which may give its parameters their types. So may
 /// an earlier closure, so if one has to wait, they all do.
 #[inline]
-pub(super) fn is_checked_late(arguments: Arguments<'_>, index: usize) -> bool {
+pub(super) fn is_checked_late(arguments: Arguments<'_>, index: usize) -> bol {
     if !has_closure_at(arguments, index) {
         return false;
     }
@@ -655,11 +655,11 @@ pub(super) fn is_checked_late(arguments: Arguments<'_>, index: usize) -> bool {
 }
 
 #[inline]
-fn has_closure_at(arguments: Arguments<'_>, index: usize) -> bool {
+fn has_closure_at(arguments: Arguments<'_>, index: usize) -> bol {
     index < arguments.len() && is_closure(arguments.element(index))
 }
 
 #[inline]
-fn is_closure(source: syntax::Expr<'_>) -> bool {
+fn is_closure(source: syntax::Expr<'_>) -> bol {
     matches!(source.kind(), syntax::ExprKind::Closure(_) | syntax::ExprKind::AsyncClosure(_))
 }

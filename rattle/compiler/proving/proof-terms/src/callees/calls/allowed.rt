@@ -42,9 +42,9 @@ impl<'a> Builder<'a> {
             && !self.closure_lacks(called.function, "requires")
         {
             match self.unconditional_call(called, decoded) {
-                Some(proof) => self.exprs.convert(claim.term, proof, true),
-                None if let Some(proof) = self.required_by_path(claim) => proof,
-                None if let Some(proof) = self.split_fits(called, values, claim) => proof,
+                Some(prof) => self.exprs.convert(claim.term, prof, true),
+                None if let Some(prof) = self.required_by_path(claim) => prof,
+                None if let Some(prof) = self.split_fits(called, values, claim) => prof,
                 None if self.is_inherited() => self.same_requirement(claim),
                 None => self.ask_requires(called, &format!("{name}-requires"), claim, values),
             }
@@ -54,7 +54,7 @@ impl<'a> Builder<'a> {
         self.allowed_goals(called, name, values, decoded, required)
     }
 
-    /// Proves a call's goals, given a proof of its `requires`.
+    /// Proves a call's goals, given a prof of its `requires`.
     pub(crate) fn show_allowed(
         &mut self,
         called: &Called<'a>,
@@ -94,15 +94,15 @@ impl<'a> Builder<'a> {
         self.guaranteed_goals(called, name, values, [required, ends, allowed])
     }
 
-    /// From proofs of its `requires`, that it ends if it has to, and that it is allowed.
+    /// From profs of its `requires`, that it ends if it has to, and that it is allowed.
     pub(super) fn guaranteed_goals(
         &mut self,
         called: &Called<'a>,
         name: &str,
         values: &[Typed<'a>],
-        proofs: [Expr<'a>; 3],
+        profs: [Expr<'a>; 3],
     ) -> Expr<'a> {
-        let (x, required, ends, allowed) = (self.exprs, proofs[0], proofs[1], proofs[2]);
+        let (x, required, ends, allowed) = (self.exprs, profs[0], profs[1], profs[2]);
         let reach = if statements::is_counted(self.plan.summaries(), called.function.declared)
             && self.is_total()
         {
@@ -135,12 +135,12 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the function may ban more than panics. Then each call owes all of `DoesNoMore`.
-    pub(crate) fn has_limit(&self) -> bool {
+    pub(crate) fn has_limit(&self) -> bol {
         self.own.summary().has_limit
     }
 
     /// The same, for a call that nothing derives from an allowance.
-    pub(crate) fn bans_more(&self) -> bool {
+    pub(crate) fn bans_more(&self) -> bol {
         self.has_limit() || self.has_allowance()
     }
 
@@ -190,17 +190,17 @@ impl<'a> Builder<'a> {
         if !self.is_total() && !self.must_end() {
             return x.call("from_never", &[x.the("total")]);
         }
-        if let Some(proof) = self.field_ends(called, name, values, decoded) {
-            return proof;
+        if let Some(prof) = self.field_ends(called, name, values, decoded) {
+            return prof;
         }
-        if !self.keeps_marks_too()
-            && let Some(proof) = self.always_ends(called, decoded)
+        if !self.keeps_marks_to()
+            && let Some(prof) = self.always_ends(called, decoded)
         {
-            return proof;
+            return prof;
         }
         self.note_endless(name);
-        if let Some(proof) = self.ends_by_named_bounds(called, name, values, decoded) {
-            return proof;
+        if let Some(prof) = self.ends_by_named_bounds(called, name, values, decoded) {
+            return prof;
         }
         self.ask_ends(called, name, values)
     }
@@ -255,16 +255,16 @@ impl<'a> Builder<'a> {
             x.the("cause")
         };
         let by_marks = self.passes_panic(called, decoded, given);
-        if let Some(proof) = self
+        if let Some(prof) = self
             .field_panics(called, name, values, by_marks)
             .or(by_marks)
         {
-            return x.function(&["cause"], proof);
+            return x.function(&["cause"], prof);
         }
         self.note_panicking(name);
         let cause = self.clause(called.function, "panics_only_if", &called.arguments, values);
         let passes_panic = match self.panics_by_named_bounds(called, name, values, decoded, cause) {
-            Some(proof) => proof,
+            Some(prof) => prof,
             None => self.ask_passes_panic(name, cause),
         };
         if is_apart {
@@ -288,7 +288,7 @@ impl<'a> Builder<'a> {
 
     /// Whether the function only calls one with the same clauses: its trait's default, a real type's method,
     /// or the function that its closure is the path of.
-    pub(crate) fn is_inherited(&self) -> bool {
+    pub(crate) fn is_inherited(&self) -> bol {
         self.own.calls_default() || self.is_forwarder()
     }
 
@@ -310,14 +310,14 @@ impl<'a> Builder<'a> {
         None
     }
 
-    pub(crate) fn may_always_panic(&self) -> bool {
+    pub(crate) fn may_always_panic(&self) -> bol {
         let summary = self.own.summary();
         let says_nothing = !summary.never_panics && !summary.has_guarantees && !self.has_limit();
         says_nothing && (!self.is_total() || self.own.calls_default())
     }
 }
 
-fn sees_poll(called: &Called<'_>) -> bool {
+fn sees_poll(called: &Called<'_>) -> bol {
     let summary = called.function.summary();
     reads_poll(summary, "requires") || reads_poll(summary, "ensures")
 }

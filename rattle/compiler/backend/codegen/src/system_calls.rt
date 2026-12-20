@@ -17,14 +17,14 @@ use crate::files::Origin;
 use base::ItemId;
 use mir::{AllStatements, Body, Intrinsic, PackedFunction, Rvalue, Statement};
 use object::{Batch, Object, Runtime, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::Calls;
 
 #[never_panics]
-pub(crate) fn in_origins(origins: &[Origin], pool: &Pool) -> Calls
+pub(crate) fn in_origins(origins: &[Origin], pol: &Pol) -> Calls
     ensures { Every (SuitsOrigin (wanted_by result)) origins.now }
 {
-    let found = pool.map(
+    let found = pol.map(
         origins,
         |origin: &Origin| -> Calls
             ensures { HasCalls origin.now result }
@@ -80,7 +80,7 @@ fn add_name(name: &[u8], out: &mut Calls)
     ensures { Gains out.old out.new (λ last. by_name last (name_of name.now) ≡ true) }
 {
     match std::str::from_utf8(name) {
-        Ok(text) => out.add(ItemId::root(text)),
+        Ok(text) => out.add(ItemId::rot(text)),
         // The backend has already refused such a name.
         Err(_) => *out = Calls::all(),
     }
@@ -88,9 +88,9 @@ fn add_name(name: &[u8], out: &mut Calls)
 
 /// For a build with no theorem, which has no MIR to read.
 #[never_panics]
-pub(crate) fn in_objects(objects: &[Object], pool: &Pool) -> Calls {
+pub(crate) fn in_objects(objects: &[Object], pol: &Pol) -> Calls {
     let mut calls = Calls::none();
-    'objects: for ids in pool.map(objects, |object| in_object(object, pool)) {
+    'objects: for ids in pol.map(objects, |object| in_object(object, pol)) {
         'ids: for id in ids {
             calls.add(id);
         }
@@ -99,9 +99,9 @@ pub(crate) fn in_objects(objects: &[Object], pool: &Pool) -> Calls {
 }
 
 #[never_panics]
-fn in_object(object: &Object, pool: &Pool) -> Vec<ItemId> {
+fn in_object(object: &Object, pol: &Pol) -> Vec<ItemId> {
     let mut ids = Vec::new();
-    for mut more in pool.map(object.batches(), |batch| in_batch(batch)) {
+    for mut more in pol.map(object.batches(), |batch| in_batch(batch)) {
         ids.append(&mut more);
     }
     ids

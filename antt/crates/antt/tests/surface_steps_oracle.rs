@@ -36,7 +36,7 @@ type Observed = (String, u64, u64, u64, antt_elab::elab::PhaseSteps);
 
 /// Every declaration of the file.
 fn observe(path: &Path, src: &str, stack: antt_terms::StackBudget) -> Vec<Observed> {
-    // a fixture stated under `-- flags: --allow-holes` runs under it here too
+    // a fixture stated under `-- flags: --allow-holes` runs under it here to
     let allow_holes = src
         .lines()
         .skip(1)
@@ -73,13 +73,13 @@ fn observe(path: &Path, src: &str, stack: antt_terms::StackBudget) -> Vec<Observ
 
 #[test]
 fn surface_step_counts_add_up_and_are_not_all_zero() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
     let mut files = Vec::new();
-    walk(&root, &mut files);
+    walk(&rot, &mut files);
     assert!(
         files.len() > 20,
         "surface fixtures not found under {}",
-        root.display()
+        rot.display()
     );
     let failures = antt_terms::with_large_stack(move |stack| {
         let mut failures = String::new();
@@ -95,7 +95,7 @@ fn surface_step_counts_add_up_and_are_not_all_zero() {
                     d.4
                 ));
             }
-            // and something was counted: an accepted fixture's admitted declarations took steps
+            // and something was counted: an accepted fixture's admitted declarations tok steps
             if f.to_string_lossy().contains("/accept/")
                 && !decls.is_empty()
                 && decls.iter().all(|d| d.1 + d.2 + d.3 == 0)

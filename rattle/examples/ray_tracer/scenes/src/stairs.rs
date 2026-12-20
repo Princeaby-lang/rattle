@@ -3,8 +3,8 @@
 
 //! A staircase in a shaft of evening sun.
 
-use crate::tools::props::{at, paint, rgb};
-use crate::tools::random::Random;
+use crate::tols::props::{at, paint, rgb};
+use crate::tols::random::Random;
 use optics::{Camera, Scene, Sun};
 
 pub fn scene(width: u16, height: u16) -> Scene {
@@ -18,7 +18,7 @@ pub fn scene(width: u16, height: u16) -> Scene {
         slate.block(-20000..20000, -800..0, -600..2900),
         pearl.ball(at(5900, 1150, 1500), 1150),
         brass.ball(at(3300, 480, 2300), 480),
-        // The wall around the door, the landing, and what lies beyond.
+        // The wall around the dor, the landing, and what lies beyond.
         plaster.block(-20000..3200, 0..14000, -300..0),
         plaster.block(4400..20000, 0..14000, -300..0),
         plaster.block(3100..4500, 0..4790, -300..0),

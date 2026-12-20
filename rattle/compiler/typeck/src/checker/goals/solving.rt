@@ -33,7 +33,7 @@ impl Checker<'_> {
     }
 
     #[inline(always)]
-    pub(super) fn has_unsolved(&self) -> bool {
+    pub(super) fn has_unsolved(&self) -> bol {
         !self.cx.pending().is_empty() || !self.undecided.is_empty()
     }
 
@@ -85,7 +85,7 @@ impl Checker<'_> {
         first: &mut HashMap<(u32, ItemId, u32), usize>,
         span: Span,
         goal: Goal,
-    ) -> bool
+    ) -> bol
         requires { HasGoal self.old.cx goal }
         ensures { self.new.cx ≡ self.old.cx }
     {
@@ -122,7 +122,7 @@ impl Checker<'_> {
     }
 
     /// Fits each stuck bound to the only impl that could meet it. Returns whether that set an unknown.
-    fn deduce_each(&mut self) -> bool
+    fn deduce_each(&mut self) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let mut has_learned = self.deduce_woken();
@@ -136,7 +136,7 @@ impl Checker<'_> {
         has_learned
     }
 
-    fn deduce(&mut self, goal: Goal) -> bool
+    fn deduce(&mut self, goal: Goal) -> bol
         requires { HasGoal self.old.cx goal }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -154,7 +154,7 @@ impl Checker<'_> {
     }
 
     /// The solver has just tried them, so they go back to sleep unless something is learned.
-    fn deduce_woken(&mut self) -> bool
+    fn deduce_woken(&mut self) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let (mut start, mut has_learned) = (0, false);
@@ -165,7 +165,7 @@ impl Checker<'_> {
         has_learned
     }
 
-    fn deduce_or_sleep(&mut self, id: usize, has_learned: bool) -> bool
+    fn deduce_or_sleep(&mut self, id: usize, has_learned: bol) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let Some(&(_, goal)) = self.cx.pending().get(id) else {
@@ -287,7 +287,7 @@ impl Checker<'_> {
     }
 
     /// Returns whether any goal was settled.
-    fn solve_each(&mut self) -> bool
+    fn solve_each(&mut self) -> bol
         ensures { Grows self.old.cx self.new.cx }
     {
         let mut goals = self.cx.take_pending();
@@ -307,7 +307,7 @@ impl Checker<'_> {
     }
 
     #[inline]
-    fn solve_woken(&mut self, goals: &[(Span, Goal)]) -> bool
+    fn solve_woken(&mut self, goals: &[(Span, Goal)]) -> bol
         requires { All (λ it. HasGoal self.old.cx it.1) goals.now }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -325,7 +325,7 @@ impl Checker<'_> {
     }
 
     /// Returns false if the goal has to wait.
-    fn settle_goal(&mut self, span: Span, goal: Goal) -> bool
+    fn settle_goal(&mut self, span: Span, goal: Goal) -> bol
         requires { HasGoal self.old.cx goal }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -358,7 +358,7 @@ impl Checker<'_> {
         }
     }
 
-    fn is_watched(&self, witness: Ty) -> bool {
+    fn is_watched(&self, witness: Ty) -> bol {
         for &(_, other, _) in self.cx.contested() {
             if other == witness {
                 return true;
@@ -417,7 +417,7 @@ impl Checker<'_> {
         }
     }
 
-    fn may_contradict_guess(&self, call: Expr) -> bool
+    fn may_contradict_guess(&self, call: Expr) -> bol
         requires { HasExpr self.now.cx call }
     {
         let ExprKind::Call(Callee::Item(_, types), _) = self.cx.kind(call) else {
@@ -477,7 +477,7 @@ impl Checker<'_> {
     }
 
     /// Whether the goal is for a part that is a witness, and not an associated type.
-    fn is_other_impl(&self, goal: Goal) -> bool
+    fn is_other_impl(&self, goal: Goal) -> bol
         requires { HasGoal self.now.cx goal }
     {
         let Goal::Part { ty, .. } = goal else {

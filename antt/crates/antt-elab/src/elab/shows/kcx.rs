@@ -35,13 +35,13 @@ pub struct Theory {
 }
 
 impl PartialEq for Theory {
-    fn eq(&self, other: &Theory) -> bool {
+    fn eq(&self, other: &Theory) -> bol {
         self.faces.iter().eq(other.faces.iter())
     }
 }
 
 impl Theory {
-    pub fn holds(&self, symbol: DefId) -> bool {
+    pub fn holds(&self, symbol: DefId) -> bol {
         self.symbols.contains(&symbol)
     }
 
@@ -64,7 +64,7 @@ impl Theory {
         super::meta::digest_of((all, Vec::from_iter(self.symbols.sorted())))
     }
 
-    pub fn holds_a_symbol(&self) -> bool {
+    pub fn holds_a_symbol(&self) -> bol {
         !self.symbols.is_empty()
     }
 
@@ -76,13 +76,13 @@ impl Theory {
         faces.into_iter().fold(v, |v, s| st.m.subst(v, s))
     }
 
-    /// The same, to be computed with: the symbols hold too.
+    /// The same, to be computed with: the symbols hold to.
     pub fn put_all(&self, st: &mut Reader<'_, '_>, v: Val) -> Val {
         self.faces.iter().fold(v, |v, s| st.m.subst(v, *s))
     }
 
     /// Whether `here` holds all that this holds, which names no variable from the level `shared` on.
-    pub fn holds_in(&self, st: &Reader<'_, '_>, here: &Theory, shared: u32) -> bool {
+    pub fn holds_in(&self, st: &Reader<'_, '_>, here: &Theory, shared: u32) -> bol {
         let image = |x: Val| {
             let put = |x: Val, &s| match st.m.view(x) {
                 Form::Dim(l) | Form::CofVar(l) => {
@@ -177,7 +177,7 @@ impl KCxt {
         self.cx.held()
     }
 
-    pub fn lookup(&self, st: &Reader<'_, '_>, index: u32) -> Option<Bound> {
+    pub fn lokup(&self, st: &Reader<'_, '_>, index: u32) -> Option<Bound> {
         let level = self.cx.depth.checked_sub(index + 1)?;
         let (name, ty) = (self.names[level as usize], st.m.type_at(self.cx, level));
         Some(Bound { name, ty })
@@ -215,7 +215,7 @@ impl KCxt {
     pub fn bind(&self, st: &mut Reader<'_, '_>, name: Name, ty: Val) -> KCxt {
         let sort = st.force(ty).v;
         let binder = sort == Val::INTERVAL || sort == Val::COF_SORT;
-        let binder = binder || st.m.kind_of(sort) == Some(Kind::ProofSort);
+        let binder = binder || st.m.kind_of(sort) == Some(Kind::ProfSort);
         let cx = st.m.assume(self.cx, if binder { sort } else { ty }).0;
         self.with(st, cx, name)
     }
@@ -277,11 +277,11 @@ impl KCxt {
         st.denied((cx, &names, levels), t, ty).err()?
     }
 
-    pub fn conv_tp(&self, st: &mut Reader<'_, '_>, a: Val, b: Val) -> bool {
+    pub fn conv_tp(&self, st: &mut Reader<'_, '_>, a: Val, b: Val) -> bol {
         self.conv_at(st, Val::NONE, a, b)
     }
 
-    pub fn conv_at(&self, st: &mut Reader<'_, '_>, ty: Val, a: Val, b: Val) -> bool {
+    pub fn conv_at(&self, st: &mut Reader<'_, '_>, ty: Val, a: Val, b: Val) -> bol {
         let [ty, a, b] = [ty, a, b].map(|v| {
             let v = self.here(st, v);
             st.solved(v)
@@ -302,7 +302,7 @@ impl KCxt {
         st.m.force(face)
     }
 
-    pub fn entails(&self, st: &mut Reader<'_, '_>, face: Val) -> bool {
+    pub fn entails(&self, st: &mut Reader<'_, '_>, face: Val) -> bol {
         let face = self.face_here(st, face);
         st.m.entails(Val::TOP, face)
     }
@@ -354,12 +354,12 @@ impl KCxt {
         Some(all.into_iter().map(under).collect())
     }
 
-    pub fn assumes_as(&self, other: &KCxt) -> bool {
+    pub fn assumes_as(&self, other: &KCxt) -> bol {
         self.theory == other.theory && self.of_the_cube == other.of_the_cube
     }
 
     /// Whether the binder at level `shared - 1`, which both have, is one by its name and its type as it was bound.
-    pub fn has_the_binder_of(&self, st: &Reader<'_, '_>, other: &KCxt, shared: u32) -> bool {
+    pub fn has_the_binder_of(&self, st: &Reader<'_, '_>, other: &KCxt, shared: u32) -> bol {
         let of = |k: &KCxt, l| match (k.names[l as usize], st.m.at_level(k.plain, l)) {
             (name, x) if st.var_lvl(x) == Some(Lvl(l)) => (name, x),
             (name, _) => (name, st.m.type_at(k.cx, l)),
@@ -409,7 +409,7 @@ impl Tele {
     }
 
     /// Of each, from the first, whether the type of a later one names it.
-    pub fn named_later(&self, st: &mut Reader<'_, '_>) -> Vec<bool> {
+    pub fn named_later(&self, st: &mut Reader<'_, '_>) -> Vec<bol> {
         let all = st.m.tele(self.ty, self.which);
         st.m.named_later(all)
     }
@@ -506,7 +506,7 @@ pub fn view(st: &mut Reader<'_, '_>, v: Val) -> View {
         Form::Sub(a, face, u) => View::SubTy([a, face, u]),
         Form::Interval => View::IType,
         Form::CofSort => View::CofType,
-        Form::ProofSort(face) => View::PrfType(face),
+        Form::ProfSort(face) => View::PrfType(face),
         _ => match st.meta_at_the_head(v) {
             Some(m) => View::Flex(m, v),
             None => View::Other(v),
@@ -607,11 +607,11 @@ impl Reader<'_, '_> {
         self.m.family(ext, dims)
     }
 
-    /// 𝕀, 𝔽 or a sort of proofs, as it stands.
-    pub(crate) fn is_a_binder_sort(&self, ty: Val) -> bool {
+    /// 𝕀, 𝔽 or a sort of profs, as it stands.
+    pub(crate) fn is_a_binder_sort(&self, ty: Val) -> bol {
         matches!(
             self.m.view(self.peek(ty)),
-            Form::Interval | Form::CofSort | Form::ProofSort(_)
+            Form::Interval | Form::CofSort | Form::ProfSort(_)
         )
     }
 
@@ -630,7 +630,7 @@ impl Reader<'_, '_> {
     }
 
     /// Whether a Π is dependent.
-    pub(crate) fn names_its_variable(&self, pi: Val) -> bool {
+    pub(crate) fn names_its_variable(&self, pi: Val) -> bol {
         matches!(self.text(pi), new::Node::Pi(_, cod) if self.m.terms.mentions(cod, 0, 1))
     }
 
@@ -643,7 +643,7 @@ impl Reader<'_, '_> {
     }
 
     /// An extension type of one dimension with a face at each end, in order.
-    pub(crate) fn is_a_type_of_paths(&self, ext: Val) -> bool {
+    pub(crate) fn is_a_type_of_paths(&self, ext: Val) -> bol {
         let end = |face| match self.m.node(face) {
             new::Node::Eq(i, end) if self.m.terms.var(i) == Some(0) => Some(self.m.terms.tag(end)),
             _ => None,

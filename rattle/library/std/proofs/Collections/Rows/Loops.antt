@@ -3,7 +3,7 @@
 
 -- Dropping, cloning and sifting a row's entries.
 from RattleGenerated.Prelude use ThisTarget
-mod Loops {𝓁} ⦃this_target : ThisTarget⦄ where
+mod Lops {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Unsafe.Elements use
     at_bound, at_set_other, at_set_same, drop_next, has_some, is_nil, same_or_not
@@ -11,18 +11,18 @@ from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Clone use AreClones, Relation
 from Rattle.core.specs.Unsafe.Slot use Gains, IsOutside
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Deque.Lists use by_index
-from Rattle.std.crate.proofs.Collections.Rows.Holding {𝓁} use both, count_is, entries_are, entry_is
-from Rattle.std.crate.proofs.Collections.Rows.Passing {𝓁} use
+from Rattle.std.crate.profs.Collections.Deque.Lists use by_index
+from Rattle.std.crate.profs.Collections.Rows.Holding {𝓁} use both, count_is, entries_are, entry_is
+from Rattle.std.crate.profs.Collections.Rows.Passing {𝓁} use
     ClonesBefore, DropsBefore, KeepsFrom, columns
-from Rattle.std.crate.proofs.Collections.Ordered.Thinning {𝓁} use unthinned
-use Rattle.std.crate.proofs.Collections.Sifting {𝓁} as sifting
+from Rattle.std.crate.profs.Collections.Ordered.Thinning {𝓁} use unthinned
+use Rattle.std.crate.profs.Collections.Sifting {𝓁} as sifting
 from Rattle.std.specs.Collections.BTree use IsEntryClone
 from Rattle.std.specs.Collections.Nodes.Rows use Columns, IsFullTo, entries_in
 from Rattle.std.specs.Collections.Nodes use Thins
 from Rattle.std.specs.Collections.Sifting {𝓁} use Keeper, Sifts
 from native.List use get_elem?, length, lengths, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, Sublistᴰ, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, some
@@ -65,33 +65,33 @@ pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-ends :
     needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-ends-goal
 collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-ends _ it ends item held =
     let row = it.fields_of-self in
-    let index = it.loop-index.index in
+    let index = it.lop-index.index in
     let (entry, at, key, value) = entry_at row.block row.len it.invariant_of-self.is_full row.is index omega in
-    grind ((ends index entry at).0, it.loop-index.invariant.0.0 index omega)
+    grind ((ends index entry at).0, it.lop-index.invariant.0.0 index omega)
 
 pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-allowed :
     needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-allowed-goal
 collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-allowed _ it (item, held, cause) =
     let row = it.fields_of-self in
-    let index = it.loop-index.index in
+    let index = it.lop-index.index in
     let (entry, at, key, value) = entry_at row.block row.len it.invariant_of-self.is_full row.is index omega in
-    (index, entry, at, inl (grind (it.loop-index.invariant.0.0 index omega)))
+    (index, entry, at, inl (grind (it.lop-index.invariant.0.0 index omega)))
 
 pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-ends :
     needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-ends-goal
 collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-ends _ it ends item held =
     let row = it.fields_of-self in
-    let index = it.loop-index.index in
+    let index = it.lop-index.index in
     let (entry, at, key, value) = entry_at row.block row.len it.invariant_of-self.is_full row.is index omega in
-    grind ((ends index entry at).1, it.loop-index.invariant.1.0 index omega)
+    grind ((ends index entry at).1, it.lop-index.invariant.1.0 index omega)
 
 pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-allowed :
     needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-allowed-goal
 collections-btree_map-row-impl-Drop-for-Row-K-V-drop-clear-then-needs_drop-allowed _ it (item, held, cause) =
     let row = it.fields_of-self in
-    let index = it.loop-index.index in
+    let index = it.lop-index.index in
     let (entry, at, key, value) = entry_at row.block row.len it.invariant_of-self.is_full row.is index omega in
-    (index, entry, at, inr (grind (it.loop-index.invariant.1.0 index omega)))
+    (index, entry, at, inr (grind (it.lop-index.invariant.1.0 index omega)))
 
 drops_next : {A : Type 0} (dropped : A → Type 𝓁) (initial slots : List (Option A)) (index : ℕ) (old new : Option A)
     → DropsBefore initial slots index dropped → HasAt slots index old → ((it : A) → old ≡ some it → dropped it)
@@ -103,10 +103,10 @@ drops_next _ _ _ index _ _ (later, earlier) at drops = (
       | inr other ↦ earlier i it (omega only (before, other)) has
     ])
 
-pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-loop-index-preserved :
-    needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-loop-index-preserved-goal
-collections-btree_map-row-impl-Drop-for-Row-K-V-drop-loop-index-preserved g it =
-    let was = it.loop-index in
+pub collections-btree_map-row-impl-Drop-for-Row-K-V-drop-lop-index-preserved :
+    needs.collections-btree_map-row-impl-Drop-for-Row-K-V-drop-lop-index-preserved-goal
+collections-btree_map-row-impl-Drop-for-Row-K-V-drop-lop-index-preserved g it =
+    let was = it.lop-index in
     let initial = it.slots_mut-keys.result in
     rw it.index.is (
       drops_next g.K-Drop.dropped initial.0.old was.keys was.index _ it.borrow-clear.new was.invariant.0
@@ -121,8 +121,8 @@ collections-btree_map-row-impl-Drop-for-Row-K-V-drop-returns _ it index entry at
     let (inside, key, value) = slots_of row.block row.len it.invariant_of-self.is_full row.is index entry at in
     elim it.after-if-needs_drop.branch [
       | inl way ↦
-          let (keys, values) = way.loop-index.invariant in
-          let before : index < way.loop-index.index = omega only (inside, way.loop-index-test.is) in
+          let (keys, values) = way.lop-index.invariant in
+          let before : index < way.lop-index.index = omega only (inside, way.lop-index-test.is) in
           (keys.1 index entry.0 before (grind key), values.1 index entry.1 before (grind value))
       | inr way ↦
           (it.needs_drop.ensures.value way.if-needs_drop.is entry.0,
@@ -157,10 +157,10 @@ mod _ {A : Type 0} (is_clone : Relation A) where
   each_clone (first ∷ originals) (clone ∷ clones) count each =
       (each 0 first clone refl refl, each_clone originals clones (grind only count) λ i. each (suc i))
 
-pub collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved :
-    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved-goal
-collections-btree_map-row-impl-Row-K-V-3-duplicate-loop-index-preserved g it =
-    let was = it.loop-index in
+pub collections-btree_map-row-impl-Row-K-V-3-duplicate-lop-index-preserved :
+    needs.collections-btree_map-row-impl-Row-K-V-3-duplicate-lop-index-preserved-goal
+collections-btree_map-row-impl-Row-K-V-3-duplicate-lop-index-preserved g it =
+    let was = it.lop-index in
     let originals = it.slots-originals.result in
     rw (it.index.is, it.put.ensures.value, it.put-2.ensures.value) (
       clones_next g.K-Clone.is_clone originals.0.now was.keys was.index it.get.result.now it.clone.result
@@ -176,7 +176,7 @@ collections-btree_map-row-impl-Row-K-V-3-duplicate-returns g it =
     let row = it.fields_of-self in
     let full = it.invariant_of-self.is_full in
     let block = it.borrow-slots_mut.new in
-    let (keys, values) = it.loop-index.invariant in
+    let (keys, values) = it.lop-index.invariant in
     let filled : IsFullTo block row.len = (grind, grind, λ i. grind (keys.0 i), λ i. grind (values.0 i)) in
     each_clone (IsEntryClone g.K-Clone.is_clone g.V-Clone.is_clone) it.args.self.now (entries_in block row.len)
       (count_is block row.len filled ∙ sym (ap length row.is ∙ count_is row.block row.len full))
@@ -188,7 +188,7 @@ collections-btree_map-row-impl-Row-K-V-3-duplicate-returns g it =
 
 -- ---- Sifting
 
-mod _ {A : Type 0} (old new : List (Option A)) (kept : ℕ) (stays : Bool) (item : A) where
+mod _ {A : Type 0} (old new : List (Option A)) (kept : ℕ) (stays : Bol) (item : A) where
   -- If the item stays, it follows the others that have.
   abbrev Joins : Type 0
   Joins =
@@ -207,7 +207,7 @@ mod _ {A : Type 0} (old new : List (Option A)) (kept : ℕ) (stays : Bool) (item
         λ is. grind only (here is, gains is kept)))
 
 mod _ {K V : Type 0} where
-  joined : (old new : Columns K V) (kept more : ℕ) (stays : Bool) (entry : K × V)
+  joined : (old new : Columns K V) (kept more : ℕ) (stays : Bol) (entry : K × V)
       → IsFullTo old kept → more ≡ kept + cond stays 1 0
       → Joins old.keys new.keys kept stays entry.0 → Joins old.values new.values kept stays entry.1
       → IsFullTo new more × (entries_in new more ≡ entries_in old kept ++ cond stays [ entry ] [])
@@ -234,9 +234,9 @@ mod _ {K V : Type 0} where
   sifted_thins gives (entry ∷ rest) _ _ after (false, _, next, later, _, sifts, is) =
       subst (Thins (entry ∷ rest)) (sym is) (Sublistᴰ.cons (sifted_thins gives rest later next after sifts))
 
-pub collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-init :
-    needs.collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-init-goal
-collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-init g it =
+pub collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-init :
+    needs.collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-init-goal
+collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-init g it =
     let initial = it.slots_mut_by-keys.result in
     let block = columns initial.0.old initial.1.old in
     let full : IsFullTo block 0 =
@@ -248,11 +248,11 @@ pub collections-btree_map-row-impl-Row-K-V-4-retain-clear-then-not-stays-require
     needs.collections-btree_map-row-impl-Row-K-V-4-retain-clear-then-not-stays-requires-goal
 collections-btree_map-row-impl-Row-K-V-4-retain-clear-then-not-stays-requires _ it = grind written
 
-pub collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-preserved :
-    needs.collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-preserved-goal
-collections-btree_map-row-impl-Row-K-V-4-retain-loop-index-preserved g it =
+pub collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-preserved :
+    needs.collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-preserved-goal
+collections-btree_map-row-impl-Row-K-V-4-retain-lop-index-preserved g it =
     let row = it.fields_of-self in
-    let was = it.loop-index in
+    let was = it.lop-index in
     let (ordered, _, later_keys, later_values, full, so_far) = was.invariant in
     let initial = it.slots_mut_by-keys.result in
     let middle = it.after-if-has_drop in
@@ -286,7 +286,7 @@ pub collections-btree_map-row-impl-Row-K-V-4-retain-returns-clause-sifts :
     needs.collections-btree_map-row-impl-Row-K-V-4-retain-returns-clause-sifts-goal
 collections-btree_map-row-impl-Row-K-V-4-retain-returns-clause-sifts g it =
     let row = it.fields_of-self in
-    let was = it.loop-index in
+    let was = it.lop-index in
     let count = count_is row.block row.len it.invariant_of-self.is_full in
     sifting.ends g.F-FnMut.post it.args.self.new it.args.keep.new was.invariant.5
       (is_nil _ (grind (lengths, count))) (grind (same_columns it.borrow-slots_mut_by.new was.kept)) grind

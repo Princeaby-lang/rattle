@@ -25,22 +25,22 @@ from RattleThreads.Machine use
     ends, entered, enters, executing, flushes, flushes_early, grants_stack, has_copied, has_set_up,
     has_told, in_kernel, leaves, long_at, other_step, ready, refuses_stack, resumes, retires,
     set_up, stack_above, tells_size, with_action, with_bytes, with_task, working
-from RattleThreads.Proofs.Solo.Buffer use
+from RattleThreads.Profs.Solo.Buffer use
     buffered_after, covers, covers_leak, is_not_empty, not_main, others_after, seen_after,
     through_leak, through_new
-from RattleThreads.Proofs.Solo.Ranks use Bound, IsUnder, above, least_bound
-from RattleThreads.Proofs.Solo.Systems use by_option
+from RattleThreads.Profs.Solo.Ranks use Bound, IsUnder, above, least_bound
+from RattleThreads.Profs.Solo.Systems use by_option
 from RattleThreads.Runs use is_advance_of, is_buffered
 from RattleThreads.Start use
     AreFree, AreWithin, HasAnswer, Prepares, WithStack, WritesOnly, asks_for_size, asks_for_stack,
     gives_up, has_prepared, no_pages, prepares_more, prepares_within, rights_with
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, get_or, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
-abbrev is_absent : {processor : Processor} → Task processor → Bool
+abbrev is_absent : {processor : Processor} → Task processor → Bol
 is_absent absent = true
 is_absent _ = false
 
@@ -118,7 +118,7 @@ mod _ {processor : Processor} (host : Host processor) where
   abbrev pub HasCode : (bytes : ℕ → ℕ) → Type 0
   HasCode bytes = ((address : ℕ) → bytes address < 256) × Holds bytes (code_bytes host.image)
 
-  pub record MayBoot : Type 1 where
+  pub record MayBot : Type 1 where
     pub Then : Range → Cpu processor.Registers → Type 0
     pub ledger : Ledger
     pub code_is_fixed : (address : ℕ)
@@ -130,12 +130,12 @@ mod _ {processor : Processor} (host : Host processor) where
         → processor.MayRun host.image rights cpu
         → host.kernel.service_at cpu.registers ≡ none
 
-abbrev pub in_given : (given : Option Range) (address : ℕ) → Bool
+abbrev pub in_given : (given : Option Range) (address : ℕ) → Bol
 in_given given = in_range (get_or given no_pages)
 
-mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) where
+mod _ {processor : Processor} {host : Host processor} (bot : MayBot host) where
   abbrev pub Rest : (given : Option Range) → Cpu processor.Registers → Type 0
-  Rest = Prepares host boot.Then
+  Rest = Prepares host bot.Then
 
   abbrev pub rights_in :
       {given : Option Range} {cpu : Cpu processor.Registers} → Rest given cpu → Rights
@@ -149,7 +149,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     reads = λ _ holds. holds;
     writes = λ _ holds. holds;
     reads_enough = λ address _ holds.
-        grind_qf only (holds, boot.writable_is_loaded address, boot.code_is_fixed address);
+        grind_qf only (holds, bot.writable_is_loaded address, bot.code_is_fixed address);
   }
 
   abbrev pub bound_of :
@@ -197,12 +197,12 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         (after : processor.Registers)
         → host.kernel.Resumes registers result after
         → let cpu : Cpu processor.Registers = record { registers = after; bytes = view } in
-          (IsSetUp × WithStack host boot.Then given cpu)
+          (IsSetUp × WithStack host bot.Then given cpu)
           ⊎ ((rest : Rest given cpu) × IsUnder (Outcome host) (bound_of rest) bound)
 
     -- What holds in each phase of a service.
     abbrev pub IsServed :
-        (given : Option Range) (is_set_up : Bool) (buffer : List Store) (view : ℕ → ℕ)
+        (given : Option Range) (is_set_up : Bol) (buffer : List Store) (view : ℕ → ℕ)
         → Service
         → Phase
         → Type 0
@@ -220,7 +220,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     IsServed given _ _ view (reads_size _ _) (answered result) = GoesOn given view result
     IsServed given _ _ view (claims_stack probe) entered =
         (given ≡ none)
-        × (is_inside (range probe 8) host.stack_room ≡ true)
+        × (is_inside (range probe 8) host.stack_rom ≡ true)
         × GoesOn given view (negsuc 13)
         × GoesOnIfGranted (stack_above host probe) view
     IsServed given _ _ view (claims_stack _) (answered result) = GoesOn given view result
@@ -228,7 +228,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     IsServed _ _ _ _ _ _ = ⊥
 
   abbrev pub IsPreparing :
-      (given : Option Range) (flag : Bool) (buffer : List Store) (view : ℕ → ℕ) (stable : ℕ → Bool)
+      (given : Option Range) (flag : Bol) (buffer : List Store) (view : ℕ → ℕ) (stable : ℕ → Bol)
       → Bound (Outcome host)
       → Task processor
       → Type 0
@@ -248,7 +248,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
   IsPreparing _ _ _ _ _ _ absent = ⊥
 
   after_flush :
-      {given : Option Range} {flag : Bool} {old : List Store} {view : ℕ → ℕ} {stable : ℕ → Bool}
+      {given : Option Range} {flag : Bol} {old : List Store} {view : ℕ → ℕ} {stable : ℕ → Bol}
       {bound : Bound (Outcome host)} (new : List Store) (task : Task processor)
       → ¬ (old ≡ [])
       → IsPreparing given flag old view stable bound task
@@ -273,7 +273,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     pub no_trace : now.trace ≡ []
     pub is_running : now.ended ≡ none
     pub asks_nothing : (resource : Resource) → now.ledger.asked resource ≡ 0
-    pub same_ledger : now.ledger ≡ boot.ledger
+    pub same_ledger : now.ledger ≡ bot.ledger
 
   pub given_is_mapped : {given : Option Range} {now : Process processor}
       → IsEarly given now
@@ -282,7 +282,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
   given_is_mapped {given = none} _ _ never = absurd (grind_qf only never)
   given_is_mapped {given = some _} early address inside = (early.has_pages address refl).0 ∙ inside
 
-  pub record IsBooting (now : Process processor) (bound : Bound (Outcome host)) : Type 0 where
+  pub record IsBoting (now : Process processor) (bound : Bound (Outcome host)) : Type 0 where
     pub given : Option Range
     pub is_early : IsEarly given now
     pub pages_are_apart :
@@ -301,7 +301,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
           bound
           (now.tasks 0)
 
-  pub record HasBooted (now : Process processor) : Type 0 where
+  pub record HasBoted (now : Process processor) : Type 0 where
     pub given : Option Range
     pub is_early : IsEarly given now
     pub no_stores : now.memory.buffers 0 ≡ []
@@ -309,17 +309,17 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     pub registers : processor.Registers
     pub is_ready : now.tasks 0 ≡ ready registers
     pub holds :
-        boot.Then (get_or given no_pages) (record { registers = registers; bytes = now.memory.ram })
+        bot.Then (get_or given no_pages) (record { registers = registers; bytes = now.memory.ram })
 
-  pub data BootsOn (bound : Bound (Outcome host)) (label : Label) (after : Process processor)
+  pub data BotsOn (bound : Bound (Outcome host)) (label : Label) (after : Process processor)
       : Type 0 where
-    is_done : HasBooted after → BootsOn bound label after
+    is_done : HasBoted after → BotsOn bound label after
     is_closer : (smaller : Bound (Outcome host))
         → IsUnder (Outcome host) smaller bound
-        → IsBooting after smaller
-        → BootsOn bound label after
-    is_as_far : is_advance_of 0 label ≡ false → IsBooting after bound → BootsOn bound label after
-    has_given_up : after.ended ≡ some overflowed → after.trace ≡ [] → BootsOn bound label after
+        → IsBoting after smaller
+        → BotsOn bound label after
+    is_as_far : is_advance_of 0 label ≡ false → IsBoting after bound → BotsOn bound label after
+    has_given_up : after.ended ≡ some overflowed → after.trace ≡ [] → BotsOn bound label after
 
   may_run_in : {given : Option Range} {cpu : Cpu processor.Registers} (rest : Rest given cpu)
       → host.kernel.service_at cpu.registers ≡ none
@@ -336,7 +336,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
       absurd (none-ne-some _ (sym no_service ∙ is_service))
 
   pub is_alone :
-      {given : Option Range} {view : ℕ → ℕ} {stable : ℕ → Bool} {bound : Bound (Outcome host)}
+      {given : Option Range} {view : ℕ → ℕ} {stable : ℕ → Bol} {bound : Bound (Outcome host)}
       (registers : processor.Registers) (log : Log)
       (it : IsPreparing given false [] view stable bound (executing registers log))
       → MayBeAlone host stable registers log (rights_in it.1) it.0
@@ -353,7 +353,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
   }
 
   on_entering :
-      {given : Option Range} {cpu : Cpu processor.Registers} (rest : Rest given cpu) (flag : Bool)
+      {given : Option Range} {cpu : Cpu processor.Registers} (rest : Rest given cpu) (flag : Bol)
       (buffer : List Store) (seen : ℕ → ℕ) (service : Service)
       → host.kernel.service_at cpu.registers ≡ some service
       → (smaller : Bound (Outcome host)) × IsUnder (Outcome host) smaller (bound_of rest)
@@ -378,57 +378,57 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         (if_granted bytes after free went, ((after, inr (bytes, free, went)), inl refl))))
   on_entering (gives_up own) _ _ _ _ _ = (_, (tt, inl refl), ends_process overflowed, own, refl)
   on_entering (prepares_within _ _ may_run _) _ _ _ service is_service =
-      absurd (none-ne-some service (sym (boot.requests_are_not_run _ _ may_run) ∙ is_service))
+      absurd (none-ne-some service (sym (bot.requests_are_not_run _ _ may_run) ∙ is_service))
   on_entering (prepares_more may_run _) _ _ _ service is_service =
-      absurd (none-ne-some service (sym (boot.requests_are_not_run _ _ may_run) ∙ is_service))
+      absurd (none-ne-some service (sym (bot.requests_are_not_run _ _ may_run) ∙ is_service))
 
   mod _ (now : Process processor) (bound : Bound (Outcome host))
-      (booting : IsBooting now bound) where
+      (boting : IsBoting now bound) where
     abbrev pub MainIs : Task processor → Type 0
     MainIs =
-        IsPreparing booting.given now.is_set_up (now.memory.buffers 0) booting.view (now.stable 0)
+        IsPreparing boting.given now.is_set_up (now.memory.buffers 0) boting.view (now.stable 0)
           bound
 
     early_after : (action : Action) (task : Task processor)
-        → IsEarly booting.given (with_task (with_action now 0 action) 0 task)
+        → IsEarly boting.given (with_task (with_action now 0 action) 0 task)
     early_after action task = record {
-      one_task = booting.is_early.one_task;
-      no_others = λ n. not_main now.tasks task n ∙ booting.is_early.no_others n;
-      no_other_stores = λ n. others_after now.memory action n ∙ booting.is_early.no_other_stores n;
-      has_stack = booting.is_early.has_stack;
-      has_pages = booting.is_early.has_pages;
-      no_trace = booting.is_early.no_trace;
-      is_running = booting.is_early.is_running;
-      asks_nothing = booting.is_early.asks_nothing;
-      same_ledger = booting.is_early.same_ledger;
+      one_task = boting.is_early.one_task;
+      no_others = λ n. not_main now.tasks task n ∙ boting.is_early.no_others n;
+      no_other_stores = λ n. others_after now.memory action n ∙ boting.is_early.no_other_stores n;
+      has_stack = boting.is_early.has_stack;
+      has_pages = boting.is_early.has_pages;
+      no_trace = boting.is_early.no_trace;
+      is_running = boting.is_early.is_running;
+      asks_nothing = boting.is_early.asks_nothing;
+      same_ledger = boting.is_early.same_ledger;
     }
 
-    mod _ (log : Log) (bytes : ℕ → ℕ) (is_view : replayed log bytes ≡ booting.view)
+    mod _ (log : Log) (bytes : ℕ → ℕ) (is_view : replayed log bytes ≡ boting.view)
         (action : Action) (can : CanAct now.memory 0 action) where
       finds_replayed : Holds (replayed log bytes) (read_by action)
       finds_replayed =
-          subst (λ it. Holds it (read_by action)) (booting.is_seen ∙ sym is_view) can.finds
+          subst (λ it. Holds it (read_by action)) (boting.is_seen ∙ sym is_view) can.finds
 
       sees_replayed : seen_by (after_action now.memory 0 action) 0 ≡ replayed (action ∷ log) bytes
       sees_replayed =
           seen_after now.memory action can
-          ∙ ap (patched (written_by action)) (booting.is_seen ∙ sym is_view)
+          ∙ ap (patched (written_by action)) (boting.is_seen ∙ sym is_view)
 
-      booting_after : (task : Task processor) (next : Bound (Outcome host))
-          → IsWithin (written_by action) (lets_write (rights_with host booting.given))
-          → IsPreparing booting.given now.is_set_up
+      boting_after : (task : Task processor) (next : Bound (Outcome host))
+          → IsWithin (written_by action) (lets_write (rights_with host boting.given))
+          → IsPreparing boting.given now.is_set_up
               ((after_action now.memory 0 action).buffers 0)
               (replayed (action ∷ log) bytes)
               (now.stable 0)
               next task
-          → IsBooting (with_task (with_action now 0 action) 0 task) next
-      booting_after task _ writable is_preparing =
+          → IsBoting (with_task (with_action now 0 action) 0 task) next
+      boting_after task _ writable is_preparing =
           let old : HasCode host (replayed log bytes) =
-            subst (HasCode host) (sym is_view) booting.has_code in
+            subst (HasCode host) (sym is_view) boting.has_code in
           record {
-            given = booting.given;
+            given = boting.given;
             is_early = early_after action task;
-            pages_are_apart = booting.pages_are_apart;
+            pages_are_apart = boting.pages_are_apart;
             view = replayed (action ∷ log) bytes;
             is_seen = sees_replayed;
             has_code =
@@ -440,10 +440,10 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
                       (λ missing. rw missing (old.1 address n is_code))
                       λ _ found. absurd (
                         grind_qf only (writable address (ap is_some found),
-                          booting.pages_are_apart address,
-                          boot.code_is_fixed address (ap is_some is_code))));
+                          boting.pages_are_apart address,
+                          bot.code_is_fixed address (ap is_some is_code))));
             stores_fit = λ address is_in. elim (buffered_after now.memory action address is_in) [
-              | inl was_in ↦ booting.stores_fit address was_in
+              | inl was_in ↦ boting.stores_fit address was_in
               | inr is_written ↦ writable address is_written
             ];
             is_preparing = is_preparing;
@@ -453,15 +453,15 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         {given : Option Range} (log : Log) (bytes : ℕ → ℕ) (last : Action)
         (registers : processor.Registers)
         (rest : Rest given (record { registers = registers; bytes = replayed (last ∷ log) bytes }))
-        → given ≡ booting.given
-        → replayed log bytes ≡ booting.view
+        → given ≡ boting.given
+        → replayed log bytes ≡ boting.view
         → CanAct now.memory 0 last
         → IsWithin (written_by last) (lets_write (rights_with host given))
         → IsUnder (Outcome host) (bound_of rest) bound
-        → BootsOn bound (advancing 0) (with_task (with_action now 0 last) 0 (ready registers))
+        → BotsOn bound (advancing 0) (with_task (with_action now 0 last) 0 (ready registers))
     once_retired log bytes last registers rest is_given is_view can is_within is_under =
         is_closer (bound_of rest) is_under (
-          booting_after log bytes is_view last can (ready registers) (bound_of rest)
+          boting_after log bytes is_view last can (ready registers) (bound_of rest)
             (subst (λ it. IsWithin (written_by last) (lets_write (rights_with host it))) is_given
               is_within)
             (transport
@@ -473,10 +473,10 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     on_retiring :
         {given : Option Range} {cpu : Cpu processor.Registers} (rest : Rest given cpu) (log : Log)
         (last : Action) (registers : processor.Registers)
-        → given ≡ booting.given
+        → given ≡ boting.given
         → host.kernel.service_at cpu.registers ≡ none
         → bound_of rest ≡ bound
-        → replayed log cpu.bytes ≡ booting.view
+        → replayed log cpu.bytes ≡ boting.view
         → CanAct now.memory 0 last
         → Permits (rights_in rest) last
         → WritesOnly (rights_in rest) cpu.bytes (replayed (last ∷ log) cpu.bytes)
@@ -484,7 +484,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
             (rights_in rest)
             cpu
             (record { registers = registers; bytes = replayed (last ∷ log) cpu.bytes })
-        → BootsOn bound (advancing 0) (with_task (with_action now 0 last) 0 (ready registers))
+        → BotsOn bound (advancing 0) (with_task (with_action now 0 last) 0 (ready registers))
     on_retiring {cpu} (prepares_more _ next) log last registers is_given _ is_bound is_view can
           allowed _ went =
         once_retired log cpu.bytes last registers (next _ went) is_given is_view can allowed.1
@@ -505,50 +505,50 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     on_retiring (gives_up is_service) _ _ _ _ no_service _ _ _ _ _ _ =
         absurd (none-ne-some _ (sym no_service ∙ is_service))
 
-    early_as : (task : Task processor) (stable : ThreadId → ℕ → Bool) (flag : Bool)
-        → IsEarly booting.given
+    early_as : (task : Task processor) (stable : ThreadId → ℕ → Bol) (flag : Bol)
+        → IsEarly boting.given
             (record (with_task now 0 task) { stable = stable; is_set_up = flag })
     early_as task _ _ = record {
-      one_task = booting.is_early.one_task;
-      no_others = λ n. not_main now.tasks task n ∙ booting.is_early.no_others n;
-      no_other_stores = booting.is_early.no_other_stores;
-      has_stack = booting.is_early.has_stack;
-      has_pages = booting.is_early.has_pages;
-      no_trace = booting.is_early.no_trace;
-      is_running = booting.is_early.is_running;
-      asks_nothing = booting.is_early.asks_nothing;
-      same_ledger = booting.is_early.same_ledger;
+      one_task = boting.is_early.one_task;
+      no_others = λ n. not_main now.tasks task n ∙ boting.is_early.no_others n;
+      no_other_stores = boting.is_early.no_other_stores;
+      has_stack = boting.is_early.has_stack;
+      has_pages = boting.is_early.has_pages;
+      no_trace = boting.is_early.no_trace;
+      is_running = boting.is_early.is_running;
+      asks_nothing = boting.is_early.asks_nothing;
+      same_ledger = boting.is_early.same_ledger;
     }
 
-    booting_as :
-        (task : Task processor) (stable : ThreadId → ℕ → Bool) (flag : Bool)
+    boting_as :
+        (task : Task processor) (stable : ThreadId → ℕ → Bol) (flag : Bol)
         (next : Bound (Outcome host))
-        → IsPreparing booting.given flag (now.memory.buffers 0) booting.view (stable 0) next task
-        → IsBooting (record (with_task now 0 task) { stable = stable; is_set_up = flag }) next
-    booting_as task stable flag _ is_preparing = record {
-      given = booting.given;
+        → IsPreparing boting.given flag (now.memory.buffers 0) boting.view (stable 0) next task
+        → IsBoting (record (with_task now 0 task) { stable = stable; is_set_up = flag }) next
+    boting_as task stable flag _ is_preparing = record {
+      given = boting.given;
       is_early = early_as task stable flag;
-      pages_are_apart = booting.pages_are_apart;
-      view = booting.view;
-      is_seen = booting.is_seen;
-      has_code = booting.has_code;
-      stores_fit = booting.stores_fit;
+      pages_are_apart = boting.pages_are_apart;
+      view = boting.view;
+      is_seen = boting.is_seen;
+      has_code = boting.has_code;
+      stores_fit = boting.stores_fit;
       is_preparing = is_preparing;
     }
 
     -- What is still buffered lies in the executable, which is apart from the pages.
-    booting_granted :
-        (pages : Range) (bytes : ℕ → ℕ) (stable : ThreadId → ℕ → Bool) (task : Task processor)
-        → booting.given ≡ none
+    boting_granted :
+        (pages : Range) (bytes : ℕ → ℕ) (stable : ThreadId → ℕ → Bol) (task : Task processor)
+        → boting.given ≡ none
         → AreFree host pages bytes
         → IsPreparing
             (some pages)
             now.is_set_up
             (now.memory.buffers 0)
-            (with_bytes pages bytes booting.view)
+            (with_bytes pages bytes boting.view)
             (stable 0)
             bound task
-        → IsBooting
+        → IsBoting
             (record (with_task now 0 task) {
               mapped = in_range pages;
               stable = stable;
@@ -557,37 +557,37 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
               main_stack = pages;
             })
             bound
-    booting_granted pages bytes _ task has_none free is_preparing =
+    boting_granted pages bytes _ task has_none free is_preparing =
         let fit : (address : ℕ)
             → is_buffered now.memory 0 address ≡ true
             → host.is_loaded_writable address ≡ true =
-          λ address is_in. grind_qf only (rw has_none at (booting.stores_fit address is_in)) in
+          λ address is_in. grind_qf only (rw has_none at (boting.stores_fit address is_in)) in
         record {
           given = some pages;
           is_early = record {
-            one_task = booting.is_early.one_task;
-            no_others = λ n. not_main now.tasks task n ∙ booting.is_early.no_others n;
-            no_other_stores = booting.is_early.no_other_stores;
+            one_task = boting.is_early.one_task;
+            no_others = λ n. not_main now.tasks task n ∙ boting.is_early.no_others n;
+            no_other_stores = boting.is_early.no_other_stores;
             has_stack = refl;
             has_pages = λ _ _. (refl, refl);
-            no_trace = booting.is_early.no_trace;
-            is_running = booting.is_early.is_running;
-            asks_nothing = booting.is_early.asks_nothing;
-            same_ledger = booting.is_early.same_ledger;
+            no_trace = boting.is_early.no_trace;
+            is_running = boting.is_early.is_running;
+            asks_nothing = boting.is_early.asks_nothing;
+            same_ledger = boting.is_early.same_ledger;
           };
           pages_are_apart = λ address inside. (free address inside).0;
-          view = with_bytes pages bytes booting.view;
+          view = with_bytes pages bytes boting.view;
           is_seen =
               (λ i address.
                 through_new (now.memory.buffers 0) bytes now.memory.ram pages address
                   (λ inside.
                     grind_qf only
-                      ((free address inside).0, fit address, boot.writable_is_loaded address))
+                      ((free address inside).0, fit address, bot.writable_is_loaded address))
                   i)
-              ∙ ap (with_bytes pages bytes) booting.is_seen;
-          has_code = (λ address. grind_qf only (booting.has_code.0 address, free address),
-              λ address n is_code. grind_qf only (booting.has_code.1 address n is_code,
-                free address, (boot.code_is_fixed address (ap is_some is_code)).0));
+              ∙ ap (with_bytes pages bytes) boting.is_seen;
+          has_code = (λ address. grind_qf only (boting.has_code.0 address, free address),
+              λ address n is_code. grind_qf only (boting.has_code.1 address n is_code,
+                free address, (bot.code_is_fixed address (ap is_some is_code)).0));
           stores_fit = λ address is_in. rw (fit address is_in);
           is_preparing = is_preparing;
         }
@@ -596,15 +596,15 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         (registers : processor.Registers) (size : Size) (place : ℕ) (wanted : ℕ → ℕ) (result : ℤ)
         → IsAnswer host size place (seen_by now.memory 0)
         → MainIs (in_kernel registers (reads_size size place) (copying wanted result))
-        → BootsOn bound other_step
+        → BotsOn bound other_step
             (with_task now 0 (in_kernel registers (reads_size size place) (answered result)))
     is_told registers size place _ result is_answer it = is_as_far refl (
-        booting_as (in_kernel registers (reads_size size place) (answered result)) now.stable
+        boting_as (in_kernel registers (reads_size size place) (answered result)) now.stable
           now.is_set_up bound
-          (subst (GoesOn bound registers booting.given booting.view) it.1 (
-            it.2.1 booting.view (record {
-              is_answer = subst (IsAnswer host size place) booting.is_seen is_answer;
-              has_bytes = booting.has_code.0;
+          (subst (GoesOn bound registers boting.given boting.view) it.1 (
+            it.2.1 boting.view (record {
+              is_answer = subst (IsAnswer host size place) boting.is_seen is_answer;
+              has_bytes = boting.has_code.0;
               keeps_rest = λ _ _. refl;
             }))))
 
@@ -613,16 +613,16 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         {after : Process processor}
         → KernelStep host now 0 registers service phase next after
         → MainIs (in_kernel registers service phase)
-        → BootsOn bound other_step (with_task after 0 (in_kernel registers service next))
+        → BotsOn bound other_step (with_task after 0 (in_kernel registers service next))
     on_kernel_step {registers} (set_up {settings}) it = is_as_far refl (
-        booting_as (in_kernel registers (sets_up settings) working) now.stable true bound
+        boting_as (in_kernel registers (sets_up settings) working) now.stable true bound
           (it.0, λ after went. learns (λ _. refl) (it.1 after went)))
     on_kernel_step {registers} (has_set_up {settings} is_drained) it = is_as_far refl (
-        booting_as (in_kernel registers (sets_up settings) (answered (pos 0))) now.stable
+        boting_as (in_kernel registers (sets_up settings) (answered (pos 0))) now.stable
           now.is_set_up bound
           λ after went. learns (λ is_set_up. (is_drained, is_set_up)) (it.1 after went))
     on_kernel_step {registers} (tells_size {size} {place} wanted is_answer) it = is_as_far refl (
-        booting_as (in_kernel registers (reads_size size place) (copying wanted (pos 0))) now.stable
+        boting_as (in_kernel registers (reads_size size place) (copying wanted (pos 0))) now.stable
           now.is_set_up bound (is_answer, refl, it))
     on_kernel_step {registers} (has_told {size} {place} {wanted} {result} is_answer) it =
         is_told registers size place wanted result is_answer it
@@ -633,7 +633,7 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     on_kernel_step {registers} {service = reads_size size place}
           (copies {wanted} {result} piece can within) it =
         is_as_far refl (
-          booting_after [] booting.view refl (stores piece) can
+          boting_after [] boting.view refl (stores piece) can
             (in_kernel registers (reads_size size place) (copying wanted result)) bound
             (λ address is_written. rw (it.2.0 address (within address is_written))) (it.0, it.1,
               (it.2.0,
@@ -644,21 +644,21 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
                     has_answer.keeps_rest address outside ∙ grind_qf only (outside, within address);
               }))))
     on_kernel_step {registers} (grants_stack {probe} bytes free) it = is_as_far refl (
-        booting_granted (stack_above host probe) bytes _
+        boting_granted (stack_above host probe) bytes _
           (in_kernel registers (claims_stack probe) (answered (negsuc 21))) it.0 free
           (it.3 bytes free))
     on_kernel_step {registers} (refuses_stack {probe}) it = is_as_far refl (
-        booting_as (in_kernel registers (claims_stack probe) (answered (negsuc 13))) now.stable
+        boting_as (in_kernel registers (claims_stack probe) (answered (negsuc 13))) now.stable
           now.is_set_up bound it.2)
-    on_kernel_step ends it = has_given_up (ap some it) booting.is_early.no_trace
+    on_kernel_step ends it = has_given_up (ap some it) boting.is_early.no_trace
     on_kernel_step {service = starts_thread} _ never = absurd never
     on_kernel_step _ never = absurd never
 
     goes_on : (registers : processor.Registers) (service : Service) (result : ℤ)
         → MainIs (in_kernel registers service (answered result))
-        → MayFinish bound registers booting.given
+        → MayFinish bound registers boting.given
             ((now.memory.buffers 0 ≡ []) × (now.is_set_up ≡ true))
-            booting.view result
+            boting.view result
     goes_on _ (sets_up _) _ it = it
     goes_on _ (reads_size _ _) _ it = λ after went. inr (it after went)
     goes_on _ (claims_stack _) _ it = λ after went. inr (it after went)
@@ -667,15 +667,15 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
     on_user_step : {task : Task processor} {label : Label} {after : Process processor}
         → UserStep host now 0 task label after
         → MainIs task
-        → BootsOn bound label after
+        → BotsOn bound label after
     on_user_step (begins {start} no_service) (rest, is_bound) = is_as_far refl (
-        booting_as (executing start []) (assigned now.stable 0 now.mapped) now.is_set_up bound
-          (booting.view, rest, is_bound, booting.has_code, tt, refl, no_service,
-            given_is_mapped booting.is_early, λ _. inl refl))
+        boting_as (executing start []) (assigned now.stable 0 now.mapped) now.is_set_up bound
+          (boting.view, rest, is_bound, boting.has_code, tt, refl, no_service,
+            given_is_mapped boting.is_early, λ _. inl refl))
     on_user_step (acts {start} {log} action can explained) it =
         let allowed = (explained _ it.0 (is_alone start log it)).1 in
         is_as_far refl (
-          booting_after log it.0 it.5 action can (executing start (action ∷ log)) bound
+          boting_after log it.0 it.5 action can (executing start (action ∷ log)) bound
             (λ address is_written.
               (are_within it.1).writes address
                 (permits_writes (rights_in it.1) action allowed address is_written))
@@ -691,33 +691,33 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         let (smaller, is_under, own, is_own, served) =
           on_entering rest now.is_set_up (now.memory.buffers 0) seen service is_service in
         is_closer smaller (subst (IsUnder (Outcome host) smaller) is_bound is_under) (
-          booting_as (in_kernel registers (found_in seen service) entered) now.stable now.is_set_up
+          boting_as (in_kernel registers (found_in seen service) entered) now.stable now.is_set_up
             smaller
             (subst
               (λ it.
-                IsServed smaller registers booting.given now.is_set_up (now.memory.buffers 0)
-                  booting.view (found_in seen it) entered)
+                IsServed smaller registers boting.given now.is_set_up (now.memory.buffers 0)
+                  boting.view (found_in seen it) entered)
               (some-injective own service (sym is_own ∙ is_service)) served))
     on_user_step (resumes {before} {after = registers} {service} {result} is_resumed) it =
         elim (goes_on before service result it registers is_resumed) [
           | inl ((is_drained, is_set_up), (has_stack, holds)) ↦ is_done (record {
-            given = booting.given;
+            given = boting.given;
             is_early = early_as (ready registers) now.stable now.is_set_up;
             no_stores = is_drained;
-            is_set_up = (is_set_up, booting.is_early.has_stack ∙ has_stack);
+            is_set_up = (is_set_up, boting.is_early.has_stack ∙ has_stack);
             registers = registers;
             is_ready = refl;
             holds =
                 subst
                   (λ bytes.
-                    boot.Then (get_or booting.given no_pages)
+                    bot.Then (get_or boting.given no_pages)
                       (record { registers = registers; bytes = bytes }))
-                  (sym booting.is_seen ∙ ap (λ buffer. through buffer now.memory.ram) is_drained)
+                  (sym boting.is_seen ∙ ap (λ buffer. through buffer now.memory.ram) is_drained)
                   holds;
           })
           | inr (rest, is_under) ↦
               is_closer (bound_of rest) is_under
-                (booting_as (ready registers) now.stable now.is_set_up (bound_of rest) (rest, refl))
+                (boting_as (ready registers) now.stable now.is_set_up (bound_of rest) (rest, refl))
         ]
     on_user_step leaves never = absurd never
 
@@ -725,43 +725,43 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         → ¬ (now.memory.buffers 0 ≡ [])
         → through buffer ram ≡ seen_by now.memory 0
         → ((address : ℕ) → covers buffer address ≡ true → is_buffered now.memory 0 address ≡ true)
-        → IsBooting
+        → IsBoting
             (record now {
               memory = record { ram = ram; buffers = assigned now.memory.buffers 0 buffer };
             })
             bound
     with_same_view _ buffer has_stores same fewer = record {
-      given = booting.given;
+      given = boting.given;
       is_early = record {
-        one_task = booting.is_early.one_task;
-        no_others = booting.is_early.no_others;
+        one_task = boting.is_early.one_task;
+        no_others = boting.is_early.no_others;
         no_other_stores =
-            λ n. not_main now.memory.buffers buffer n ∙ booting.is_early.no_other_stores n;
-        has_stack = booting.is_early.has_stack;
-        has_pages = booting.is_early.has_pages;
-        no_trace = booting.is_early.no_trace;
-        is_running = booting.is_early.is_running;
-        asks_nothing = booting.is_early.asks_nothing;
-        same_ledger = booting.is_early.same_ledger;
+            λ n. not_main now.memory.buffers buffer n ∙ boting.is_early.no_other_stores n;
+        has_stack = boting.is_early.has_stack;
+        has_pages = boting.is_early.has_pages;
+        no_trace = boting.is_early.no_trace;
+        is_running = boting.is_early.is_running;
+        asks_nothing = boting.is_early.asks_nothing;
+        same_ledger = boting.is_early.same_ledger;
       };
-      pages_are_apart = booting.pages_are_apart;
-      view = booting.view;
-      is_seen = same ∙ booting.is_seen;
-      has_code = booting.has_code;
-      stores_fit = λ address is_in. booting.stores_fit address (fewer address is_in);
+      pages_are_apart = boting.pages_are_apart;
+      view = boting.view;
+      is_seen = same ∙ boting.is_seen;
+      has_code = boting.has_code;
+      stores_fit = λ address is_in. boting.stores_fit address (fewer address is_in);
       is_preparing =
-          after_flush {given = booting.given} {flag = now.is_set_up} {view = booting.view}
+          after_flush {given = boting.given} {flag = now.is_set_up} {view = boting.view}
             {stable = now.stable 0} {bound = bound} buffer (now.tasks 0) has_stores
-            booting.is_preparing;
+            boting.is_preparing;
     }
 
     pub on_main_step : {label : Label} {after : Process processor}
         → ProcessStep host now 0 label after
-        → BootsOn bound label after
+        → BotsOn bound label after
     on_main_step (by_user is_task move) =
-        on_user_step move (subst MainIs is_task booting.is_preparing)
+        on_user_step move (subst MainIs is_task boting.is_preparing)
     on_main_step (by_kernel is_task move) =
-        on_kernel_step move (subst MainIs is_task booting.is_preparing)
+        on_kernel_step move (subst MainIs is_task boting.is_preparing)
     on_main_step (flushes oldest rest is_buffer) = is_as_far refl (
         with_same_view (patched oldest.patch now.memory.ram) rest
           (λ empty. is_not_empty [] oldest rest (sym is_buffer ∙ empty))
@@ -787,10 +787,10 @@ mod _ {processor : Processor} {host : Host processor} (boot : MayBoot host) wher
         → ¬ ProcessStep host now (suc n) label after
     no_other_step n (by_user is_task move) =
         false≢true
-          (sym (is_present move) ∙ ap is_absent (sym is_task ∙ booting.is_early.no_others n))
+          (sym (is_present move) ∙ ap is_absent (sym is_task ∙ boting.is_early.no_others n))
     no_other_step n (by_kernel is_task _) =
-        false≢true (ap is_absent (sym is_task ∙ booting.is_early.no_others n))
+        false≢true (ap is_absent (sym is_task ∙ boting.is_early.no_others n))
     no_other_step n (flushes oldest rest is_buffer) =
-        is_not_empty [] oldest rest (sym is_buffer ∙ booting.is_early.no_other_stores n)
+        is_not_empty [] oldest rest (sym is_buffer ∙ boting.is_early.no_other_stores n)
     no_other_step n (flushes_early older _ newer _ is_buffer _) =
-        is_not_empty older _ newer (sym is_buffer ∙ booting.is_early.no_other_stores n)
+        is_not_empty older _ newer (sym is_buffer ∙ boting.is_early.no_other_stores n)

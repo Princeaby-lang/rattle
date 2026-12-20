@@ -13,35 +13,35 @@ from Rattle.wide_run.specs.Run use Floats
 from RattleLanguage.Options use pair_up
 from RattleLemmas.Digits use of_digits as number_l, to_digits
 from RattleLemmas.Lanes use join_lanes, lanes
-from RattleLemmas.Proofs.Lanes.Halves use lanes-low_word
-from RattleLemmas.Proofs.Widths use Fits-of_ℤ, FitsSigned-to_ℤ
+from RattleLemmas.Profs.Lanes.Halves use lanes-low_word
+from RattleLemmas.Profs.Widths use Fits-of_ℤ, FitsSigned-to_ℤ
 from RattleLemmas.Widths use Width as W, bits, bytes, to_ℤ, w16, w32, w64, w8
 from RattleLemmas.Words use sign_extend, truncate, twice
 from native.Bits use two-pow-pos
 from native.List use length
 from native.Nat use
     add-mul-div_left, add-mul-mod_self_left, div-eq_of_lt, mod-eq_of_lt, mod-lt, mod-mod, zero-add
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- a lane at twice its width, with its sign or with zeros
-abbrev pub long : Bool → W → ℕ → ℕ
+abbrev pub long : Bol → W → ℕ → ℕ
 long true w x = sign_extend w (twice w) x
 long false w x = x
 
 -- the low half of a word, or its high half
-abbrev pub half : Bool → ℕ → ℕ
+abbrev pub half : Bol → ℕ → ℕ
 half false a = truncate w64 a
 half true a = truncate w64 a / 2 ^ 32
 
 -- the lanes of that half, at twice their width
-abbrev pub spread : Bool → Bool → Width → ℕ → ℕ
+abbrev pub spread : Bol → Bol → Width → ℕ → ℕ
 spread signed high w a =
     truncate w64
       (join_lanes (twice (width w)) (map (long signed (width w)) (lanes 4 (width w) (half high a))))
 
-abbrev pub long_op : Bool → LaneOp
+abbrev pub long_op : Bol → LaneOp
 long_op false = LaneOp.Vector VectorOp.MulLongLow
 long_op true = LaneOp.Vector VectorOp.MulLongHigh
 
@@ -85,7 +85,7 @@ uncut_digits p m f pos small (suc n) a =
     ap₂ (λ (y : ℕ) (l : List ℕ). y ∷ l) (mod-eq_of_lt (small (a % p) (mod-lt a pos)))
       (uncut_digits p m f pos small n (a / p))
 
-pub long-lt : (signed : Bool) (w u : Width)
+pub long-lt : (signed : Bol) (w u : Width)
     → Doubles w u
     → (x : ℕ) → x < 2 ^ bits (width w)
     → long signed (width w) x < 2 ^ bits (twice (width w))
@@ -102,7 +102,7 @@ long-lt false w u Doubles.bytes_halves x h = omega
 long-lt false w u Doubles.halves_quarters x h = omega
 long-lt false w u Doubles.quarters_word x h = omega
 
-pub uncut_long : (signed : Bool) (w u : Width)
+pub uncut_long : (signed : Bol) (w u : Width)
     → Doubles w u
     → (n a : ℕ)
     → map (truncate (twice (width w))) (map (long signed (width w)) (lanes n (width w) a))
@@ -140,7 +140,7 @@ unfolding on_lanes
 extend_high φ w x a = refl
 
 -- ---- products
-pub long_is : (φ : Floats) (high : Bool) (w : Width) (a b : ℕ)
+pub long_is : (φ : Floats) (high : Bol) (w : Width) (a b : ℕ)
     → result φ (long_op high) w a b
       ≡ truncate w64 (
           join_lanes (twice (width w)) (
@@ -165,7 +165,7 @@ twice_is w u Doubles.bytes_halves = (refl, omega)
 twice_is w u Doubles.halves_quarters = (refl, omega)
 twice_is w u Doubles.quarters_word = (refl, omega)
 
-spread_lanes : (signed high : Bool) (w u : Width)
+spread_lanes : (signed high : Bol) (w u : Width)
     → Doubles w u
     → (a : ℕ)
     → lanes 8 (twice (width w)) (truncate w64 (spread signed high w a))
@@ -178,7 +178,7 @@ spread_lanes signed high w u d a =
     ∙ uncut_long signed w u d 4 (half high a)
 
 -- the product of lanes that were widened alike is the long product
-pub long_product : (φ : Floats) (high : Bool) (w u : Width)
+pub long_product : (φ : Floats) (high : Bol) (w u : Width)
     → Doubles w u
     → (a b : ℕ)
     → result φ (LaneOp.Each BinOp.Mul) u (spread true high w a) (spread true high w b)
@@ -215,7 +215,7 @@ repeated Width.W16 n = [ n, n ]
 repeated Width.W32 n = [ n ]
 repeated Width.W64 n = []
 
-splat_lanes : (high : Bool) (w u : Width)
+splat_lanes : (high : Bol) (w u : Width)
     → Doubles w u
     → (n : ℕ) → n < 2 ^ bits (width w)
     → lanes 4 (width w) (half high (n * units w % 2 ^ 64)) ≡ repeated w n
@@ -239,7 +239,7 @@ joined_repeated f w u Doubles.bytes_halves n d e h = rw e omega
 joined_repeated f w u Doubles.halves_quarters n d e h = rw e omega
 joined_repeated f w u Doubles.quarters_word n d e h = rw e omega
 
-pub spread_splat : (signed high : Bool) (w u : Width)
+pub spread_splat : (signed high : Bol) (w u : Width)
     → Doubles w u
     → (n d : ℕ) → n < 2 ^ bits (width w)
     → long signed (width w) n ≡ d

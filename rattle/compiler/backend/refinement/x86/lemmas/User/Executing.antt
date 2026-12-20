@@ -16,7 +16,7 @@ from Rattle.x86_processor.specs.Lemmas.User.Thread use
 from Rattle.x86_processor.specs.Processor use Abi, x86
 from RattleFunction.Processor use Access, Cpu, Image, Processor, Rights, atomic, plain
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use cond_of_false, cond_of_true
+from RattleLemmas.Profs.Tests use cond_of_false, cond_of_true
 from RattleLists.Cases use by_test
 from RattleThreads.Buffers use
     Action, Holds, IsPlain, IsWithin, Log, Permits, lets_read, lets_write, patched, read_by,
@@ -35,7 +35,7 @@ from X86.State.Regs use Regs
 from X86.State.Translation use AccessKind
 from X86User.Machine.Entry use NothingPending
 from X86User.Machine.UserConfig use UserMode
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -66,7 +66,7 @@ permitted_reads (atomic (Access.updates _)) (Action.locks _ _) covered =
 permitted_reads _ _ never = absurd never
 
 pub silent_does_nothing :
-    {machine : Host} {pages : Pages} {may_page : Bool} {saved new_saved : Regs} {request : Req}
+    {machine : Host} {pages : Pages} {may_page : Bol} {saved new_saved : Regs} {request : Req}
     {answer : Req-Ans request} {action : Action}
     → Effect machine pages may_page saved request answer new_saved action
     → is_access request ≡ false
@@ -121,12 +121,12 @@ plain_permits (plain _ _) _ _ reading writing = (reading, writing)
 plain_permits (atomic _) _ never _ _ = absurd never
 
 pub record HasStablePages (machine : Host) (abi : Abi) (host : Executable (x86 machine abi))
-    (frame_of : ℕ → ℕ) (is_spare mapped stable : ℕ → Bool) : Type 0 where
+    (frame_of : ℕ → ℕ) (is_spare mapped stable : ℕ → Bol) : Type 0 where
   pub are_valid : AreValid (pages_of machine abi host frame_of is_spare mapped)
   pub are_mapped : (address : ℕ) → stable address ≡ true → mapped address ≡ true
 
 mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_of : ℕ → ℕ}
-    {is_spare mapped stable : ℕ → Bool}
+    {is_spare mapped stable : ℕ → Bol}
     (held : HasStablePages machine abi host frame_of is_spare mapped stable) where
   valid : AreValid (pages_of machine abi host frame_of is_spare mapped)
   valid = held.are_valid
@@ -160,14 +160,14 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
             (valid.image_is_constant address (ap is_some found)).1))
         ∙ alone.has_image address n found
 
-    pub starts_executing : (core : Fin (suc machine.config.lastCore)) (r : Regs) {resumes : Bool}
+    pub starts_executing : (core : Fin (suc machine.config.lastCore)) (r : Regs) {resumes : Bol}
         → IsOrdinary r.user × UserMode machine.config r.system × NothingPending r.hidden
         → MayResume resumes r.user
         → Retries machine host.image rights
             (record { registers = start; bytes = bytes })
             (record { registers = registers_with resumes r.user; bytes = replayed log bytes })
         → IsTame rights log bytes
-        → (may_page : Bool)
+        → (may_page : Bol)
         → IsExecuting machine host.image frame_of rights start bytes log r may_page
             (Sem.run instructionCycle (machine.config.cfg.cpu core) r)
     starts_executing core r ordinary may retries tame may_page = record {
@@ -181,7 +181,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
       is_plain = λ never. absurd (false≢true never);
     }
 
-    mod _ {last : Cpu Registers} {current : ℕ → ℕ} {saved : Regs} {may_page has_accessed : Bool}
+    mod _ {last : Cpu Registers} {current : ℕ → ℕ} {saved : Regs} {may_page has_accessed : Bol}
         {rest : Prog Regs}
         (retries : Retries machine host.image rights
           (record { registers = start; bytes = bytes })
@@ -219,7 +219,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
                   ∙ sym (unwritten address may_not))
 
     pub has_stepped :
-        {last : Cpu Registers} {current : ℕ → ℕ} {saved r : Regs} {may_page has_accessed : Bool}
+        {last : Cpu Registers} {current : ℕ → ℕ} {saved r : Regs} {may_page has_accessed : Bol}
         → Retries machine host.image rights (record { registers = start; bytes = bytes }) last
         → InAttempt machine host.image frame_of rights last current saved may_page
             (Prog.ret r)
@@ -232,7 +232,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
         subst (Step machine host.image rights _) (leaves_current retries inside unwritten r)
           (Step.retires inside.attempt _ r retries inside.gets refl)
 
-    pub will_retry : {saved : Regs} {may_page : Bool} {fault : Exception}
+    pub will_retry : {saved : Regs} {may_page : Bol} {fault : Exception}
         → IsExecuting machine host.image frame_of rights start bytes log saved may_page
             (Prog.exit (Exit.raise fault))
         → Retries machine host.image rights
@@ -245,7 +245,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
           (after_fault under_way.inside.attempt _ under_way.retries under_way.inside.gets refl)
 
     -- An instruction that retires some time after its last access isn't atomic.
-    pub may_retire : {saved r : Regs} {may_page : Bool}
+    pub may_retire : {saved r : Regs} {may_page : Bol}
         → IsExecuting machine host.image frame_of rights start bytes log saved may_page (Prog.ret r)
         → Permits rights nothing
     may_retire under_way =
@@ -258,7 +258,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {frame_
         plain_permits rights nothing is_plain (λ _ never. absurd (false≢true never))
           λ _ never. absurd (false≢true never)
 
-    mod _ {saved new_saved : Regs} {may_page : Bool} {request : Req}
+    mod _ {saved new_saved : Regs} {may_page : Bol} {request : Req}
         {next : Req-Ans request → Prog Regs} {answer : Req-Ans request} {action : Action}
         (under_way : IsExecuting machine host.image frame_of rights start bytes log saved may_page
           (Prog.ask request next))
@@ -312,7 +312,7 @@ code_has_rights valid = record {
 }
 
 pub was_alone :
-    {processor : Processor} {host : Executable processor} {stable : ℕ → Bool}
+    {processor : Processor} {host : Executable processor} {stable : ℕ → Bol}
     {start : processor.Registers} {action : Action} {log : Log} {rights : Rights} {bytes : ℕ → ℕ}
     → MayBeAlone host stable start (action ∷ log) rights bytes
     → MayBeAlone host stable start log rights bytes

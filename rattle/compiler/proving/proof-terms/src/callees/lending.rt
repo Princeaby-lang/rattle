@@ -108,7 +108,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn outlives_each(&self, shorter: &[Expr<'a>], longer: Expr<'a>) -> bool {
+    fn outlives_each(&self, shorter: &[Expr<'a>], longer: Expr<'a>) -> bol {
         for key in shorter {
             if !self.is_implied_key(*key, longer) {
                 return false;
@@ -117,7 +117,7 @@ impl<'a> Builder<'a> {
         true
     }
 
-    pub(crate) fn is_implied_key(&self, shorter: Expr<'a>, longer: Expr<'a>) -> bool {
+    pub(crate) fn is_implied_key(&self, shorter: Expr<'a>, longer: Expr<'a>) -> bol {
         shorter == longer
             || self
                 .implied_keys
@@ -137,7 +137,7 @@ impl<'a> Builder<'a> {
             let position = x.number(count(first.saturating_add(offset)));
             bounds.push(Bound {
                 keys: (self.key_of(&terms, *shorter), self.key_of(&terms, *longer)),
-                proof: x.call("outlives_at", &[x.the("entry"), position]),
+                prof: x.call("outlives_at", &[x.the("entry"), position]),
             });
         }
         bounds
@@ -171,7 +171,7 @@ impl<'a> Builder<'a> {
             {
                 bounds.push(Bound {
                     keys: (self.key_of(&terms, *shorter), self.key_of(&terms, *longer)),
-                    proof: x.call(
+                    prof: x.call(
                         "outlives_by",
                         &[x.the("entry"), x.number(count(position)), x.refl()],
                     ),
@@ -181,11 +181,11 @@ impl<'a> Builder<'a> {
         Ok(bounds)
     }
 
-    pub(crate) fn ignores_any(&self, regions: &[Region]) -> bool {
+    pub(crate) fn ignores_any(&self, regions: &[Region]) -> bol {
         regions.iter().any(|it| is_ignored(&self.own_scope, *it))
     }
 
-    pub(crate) fn ends_with(&self, region: Expr<'a>, key: Expr<'a>) -> Result<bool, Unsupported> {
+    pub(crate) fn ends_with(&self, region: Expr<'a>, key: Expr<'a>) -> Result<bol, Unsupported> {
         let (x, keys, bounds) = (self.exprs, self.keys_in(region), self.own_bounds()?);
         Ok(
             keys.contains(&key)
@@ -269,7 +269,7 @@ impl<'a> Builder<'a> {
 }
 
 /// The key of a lifetime that a closure ignores stands for `'static`, of which its bounds say nothing.
-fn is_ignored(terms: &Terms<'_>, region: Region) -> bool {
+fn is_ignored(terms: &Terms<'_>, region: Region) -> bol {
     let Region::Slot(index) = region else {
         return false;
     };

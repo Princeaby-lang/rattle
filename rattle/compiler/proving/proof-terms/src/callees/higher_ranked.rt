@@ -67,7 +67,7 @@ impl<'a> Ranked<'a> {
     }
 
     /// Whether an impl meets it at each lifetime in turn, just as that impl is written.
-    pub(crate) fn is_met_by_an_impl(&self) -> bool {
+    pub(crate) fn is_met_by_an_impl(&self) -> bol {
         matches!(self.witness.named, HeadRef::Impl(_))
             && self.taken > 0
             && self.fixed.is_empty()
@@ -76,7 +76,7 @@ impl<'a> Ranked<'a> {
 }
 
 /// For two needs that are otherwise identical.
-pub(crate) fn are_ranked_alike<'a>(one: &Option<Ranked<'a>>, other: &Option<Ranked<'a>>) -> bool {
+pub(crate) fn are_ranked_alike<'a>(one: &Option<Ranked<'a>>, other: &Option<Ranked<'a>>) -> bol {
     match (one, other) {
         (Some(a), Some(b)) => {
             a.taken == b.taken && a.fixed == b.fixed && is_identical(&a.witness, &b.witness)
@@ -392,11 +392,11 @@ impl<'a> Builder<'a> {
             return Ok(self.exprs.call("within_itself", &[span]));
         }
 
-        let (parts, mut proofs) = (self.parts_in(longer), Vec::new());
+        let (parts, mut profs) = (self.parts_in(longer), Vec::new());
         for part in &parts {
-            proofs.push(self.span_ends_with(span, part.term)?);
+            profs.push(self.span_ends_with(span, part.term)?);
         }
-        Ok(self.by_parts(&parts, proofs, "within_both", &[]).1)
+        Ok(self.by_parts(&parts, profs, "within_both", &[]).1)
     }
 
     fn span_ends_with(
@@ -405,7 +405,7 @@ impl<'a> Builder<'a> {
         longer: Expr<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let (x, mut outer) = (self.exprs, Vec::new());
-        let mut proof = loop {
+        let mut prof = lop {
             match x.split(span, "cut_short_by") {
                 None => break self.show_outlived(span, longer)?,
                 Some((picked, rest)) if picked == longer => {
@@ -418,9 +418,9 @@ impl<'a> Builder<'a> {
             }
         };
         while let Some((picked, rest)) = outer.pop() {
-            proof = x.call("ends_with_span", &[picked, rest, proof]);
+            prof = x.call("ends_with_span", &[picked, rest, prof]);
         }
-        Ok(proof)
+        Ok(prof)
     }
 
     pub(crate) fn shown_for_each_call(
@@ -582,7 +582,7 @@ fn picked_by(arguments: &Arguments<'_>) -> u32 {
     picked
 }
 
-/// How many of its bound's lifetimes a type needs. A function type or a `dyn` binds its own too.
+/// How many of its bound's lifetimes a type needs. A function type or a `dyn` binds its own to.
 fn bound_lifetimes(ty: &Value<'_>) -> u32 {
     let (mut pending, mut needed) = (Pending::of((ty.clone(), 0u32)), 0u32);
     while let Some((value, outer)) = pending.next() {

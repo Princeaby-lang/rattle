@@ -25,5 +25,5 @@ This compiles a crate, or the top of a program, to an object, for a build with n
 | `lib.rt` | The entries |
 | `tries.rt`, `build.rt` | The tries, and what the threads of one share |
 | `worker.rt`, `emitter.rt` | One thread's walk, and the definitions that it makes |
-| `linking.rt`, `declaring.rt`, `shelves.rt` | The object's order, imports and roots |
+| `linking.rt`, `declaring.rt`, `shelves.rt` | The object's order, imports and rots |
 | `optimize.rt` | A crate at O3 |

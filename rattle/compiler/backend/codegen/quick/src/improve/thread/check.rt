@@ -8,11 +8,11 @@ ghost { from Rattle.flat.specs.Internal.Existing use HasNamed, IsIndexed };
 ghost { from Rattle.flat.specs.Passes.Bypassing use Decides, IsBypass, IsHoist, IsTaken, Leaves };
 ghost {
   from Rattle.flat.specs.Threading use
-    CanVerify, EndsWithLabel, HasFollowed, HasRerun, HasRoom, IsGap, IsMarked, IsMarker, IsRight,
+    CanVerify, EndsWithLabel, HasFollowed, HasRerun, HasRom, IsGap, IsMarked, IsMarker, IsRight,
     IsVerified, Repeats, ReplacesTest, holding_of, plan_of
 };
 ghost { from Rattle.flat.specs.View use program_of };
-ghost { from Rattle.flat_ir.specs.Program use is_label, is_loop, op_at };
+ghost { from Rattle.flat_ir.specs.Program use is_label, is_lop, op_at };
 ghost { from Rattle.flat_ir.types use Kind as Kinds };
 ghost { from RattleLemmas.Tests use IsTrue };
 
@@ -20,14 +20,14 @@ use super::picks::check::is_pick;
 use super::plan::Search;
 use super::walk::{Walk, is_simple, is_still, place_after};
 use crate::builder::Builder;
-use crate::dispatch::{Head, has_room, moved};
+use crate::dispatch::{Head, has_rom, moved};
 use flat_ir::*;
 
-pub fn may_thread(b: &Builder, search: &Search, walk: &mut Walk) -> bool
+pub fn may_thread(b: &Builder, search: &Search, walk: &mut Walk) -> bol
     requires { CanVerify b.now search.now }
     ensures { IsTrue result → IsVerified b.now search.now }
 {
-    if !has_room(b, &search.plan) || search.are_inside.item(b.position()) {
+    if !has_rom(b, &search.plan) || search.are_inside.item(b.position()) {
         return false;
     }
     for position in 0..b.position() {
@@ -39,8 +39,8 @@ pub fn may_thread(b: &Builder, search: &Search, walk: &mut Walk) -> bool
 }
 
 #[inline(always)]
-fn is_right(b: &Builder, search: &Search, walk: &mut Walk, position: u32) -> bool
-    requires { CanVerify b.now search.now × (position < length b.now.ops) × HasRoom search.now }
+fn is_right(b: &Builder, search: &Search, walk: &mut Walk, position: u32) -> bol
+    requires { CanVerify b.now search.now × (position < length b.now.ops) × HasRom search.now }
     ensures { IsTrue result → IsRight b.now search.now position }
 {
     if is_untouched(b, search, position) {
@@ -51,8 +51,8 @@ fn is_right(b: &Builder, search: &Search, walk: &mut Walk, position: u32) -> boo
 
 /// Most operations only move.
 #[inline(always)]
-fn is_untouched(_b: &Builder, search: &Search, position: u32) -> bool
-    requires { CanVerify _b.now search.now × (position < length _b.now.ops) × HasRoom search.now }
+fn is_untouched(_b: &Builder, search: &Search, position: u32) -> bol
+    requires { CanVerify _b.now search.now × (position < length _b.now.ops) × HasRom search.now }
     ensures { IsTrue result → IsRight _b.now search.now position }
 {
     let plan = &search.plan;
@@ -69,7 +69,7 @@ fn is_untouched(_b: &Builder, search: &Search, position: u32) -> bool
 }
 
 #[inline(always)]
-fn is_unmarked(_b: &Builder, search: &Search, position: u32) -> bool
+fn is_unmarked(_b: &Builder, search: &Search, position: u32) -> bol
     requires { CanVerify _b.now search.now × (position < length _b.now.ops) }
     ensures { IsTrue result → IsMarked _b.now search.now position }
 {
@@ -79,8 +79,8 @@ fn is_unmarked(_b: &Builder, search: &Search, position: u32) -> bool
 }
 
 #[inline(never)]
-fn is_changed_well(b: &Builder, search: &Search, walk: &mut Walk, position: u32) -> bool
-    requires { CanVerify b.now search.now × (position < length b.now.ops) × HasRoom search.now }
+fn is_changed_well(b: &Builder, search: &Search, walk: &mut Walk, position: u32) -> bol
+    requires { CanVerify b.now search.now × (position < length b.now.ops) × HasRom search.now }
     ensures { IsTrue result → IsRight b.now search.now position }
 {
     let plan = &search.plan;
@@ -105,14 +105,14 @@ fn is_changed_well(b: &Builder, search: &Search, walk: &mut Walk, position: u32)
 }
 
 #[inline(always)]
-fn is_marked(b: &Builder, search: &Search, position: u32) -> bool
+fn is_marked(b: &Builder, search: &Search, position: u32) -> bol
     requires { CanVerify b.now search.now × (position < length b.now.ops) }
     ensures { IsTrue result → IsMarked b.now search.now position }
 {
     let kind = b.op(position).kind;
     if search.are_inside.item(position) {
         position > 0
-            && !matches!(kind, Kind::Label | Kind::Loop)
+            && !matches!(kind, Kind::Label | Kind::Lop)
             && (kind == Kind::Branch || !search.are_dropped.item(position))
     } else {
         !search.are_dropped.item(position)
@@ -120,10 +120,10 @@ fn is_marked(b: &Builder, search: &Search, position: u32) -> bool
     }
 }
 
-fn is_gap(b: &Builder, search: &Search, start: u32, head: Head) -> bool
+fn is_gap(b: &Builder, search: &Search, start: u32, head: Head) -> bol
     requires {
         CanVerify b.now search.now
-        × ((start < length b.now.ops) × HasRoom search.now)
+        × ((start < length b.now.ops) × HasRom search.now)
         × ((head ≡ head_at search.now.plan start) × (0 < head.len))
     }
     ensures { IsTrue result → IsGap b.now search.now start head }
@@ -150,14 +150,14 @@ fn new_op(search: &Search, _start: u32, head: Head, index: u32) -> Op
     search.plan.ops.item(head.offset + index)
 }
 
-fn is_marker(op: Op, kind: Kind) -> bool
+fn is_marker(op: Op, kind: Kind) -> bol
     ensures { IsTrue result → IsMarker op kind }
 {
     op.kind == kind && op.a == ANY && op.b == ANY && op.class <= 8
 }
 
 /// Walks to the end of the way, past this many new operations.
-fn follow(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head, count: u32) -> bool
+fn follow(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head, count: u32) -> bol
     requires { CanVerify b.now search.now × IsGap b.now search.now start head × (count < head.len) }
     ensures { IsTrue result → HasFollowed b.now search.now start walk.new head.value count }
 {
@@ -179,7 +179,7 @@ fn follow(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head,
     true
 }
 
-fn is_bypass(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head) -> bool
+fn is_bypass(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head) -> bol
     requires { CanVerify b.now search.now × IsGap b.now search.now start head }
     ensures { IsTrue result → IsBypass (program_of b.now) (plan_of search.now) start }
 {
@@ -194,17 +194,17 @@ fn is_bypass(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: He
     leaves(b, search, walk, start, jump.c)
 }
 
-fn sets_value(op: Op) -> bool
+fn sets_value(op: Op) -> bol
     ensures { IsTrue result → (op.kind ≡ Kinds.Set) × ¬ (op.a ≡ 0) }
 {
     op.kind == Kind::Set && op.a != ANY
 }
 
-fn leaves(b: &Builder, search: &Search, walk: &mut Walk, _start: u32, label: Label) -> bool
+fn leaves(b: &Builder, search: &Search, walk: &mut Walk, _start: u32, label: Label) -> bol
     requires {
         CanVerify b.now search.now
         × HasFollowed b.now search.now _start walk.old walk.old.position walk.old.index
-        × ((walk.old.position < length b.now.ops) × HasRoom search.now)
+        × ((walk.old.position < length b.now.ops) × HasRom search.now)
     }
     ensures {
         IsTrue result
@@ -219,7 +219,7 @@ fn leaves(b: &Builder, search: &Search, walk: &mut Walk, _start: u32, label: Lab
     let position = walk.position;
     let op = b.at(position);
     if goes_back(b, walk, op, label) {
-        return is_loop(b, label);
+        return is_lop(b, label);
     } else if walk.latest >= position {
         return false;
     } else if is_label(op, label) {
@@ -240,13 +240,13 @@ fn leaves(b: &Builder, search: &Search, walk: &mut Walk, _start: u32, label: Lab
     is_decided(b, walk, b.at(head.value), false)
 }
 
-fn is_label(op: Op, label: Label) -> bool
+fn is_label(op: Op, label: Label) -> bol
     ensures { IsTrue result → is_label label op ≡ true }
 {
     op.kind == Kind::Label && op.c == label
 }
 
-fn goes_back(b: &Builder, walk: &Walk, op: Op, label: Label) -> bool
+fn goes_back(b: &Builder, walk: &Walk, op: Op, label: Label) -> bol
     requires { IsIndexed b.now × HasNamed b.now op }
     ensures {
         IsTrue result
@@ -263,7 +263,7 @@ fn goes_back(b: &Builder, walk: &Walk, op: Op, label: Label) -> bool
     }
 }
 
-fn is_decided(b: &Builder, walk: &Walk, op: Op, is_taken: bool) -> bool
+fn is_decided(b: &Builder, walk: &Walk, op: Op, is_taken: bol) -> bol
     requires { IsIndexed b.now × HasNamed b.now op }
     ensures { IsTrue result → Decides (program_of b.now) walk.now.cells op is_taken }
 {
@@ -273,10 +273,10 @@ fn is_decided(b: &Builder, walk: &Walk, op: Op, is_taken: bool) -> bool
     }
 }
 
-fn is_loop(b: &Builder, label: Label) -> bool
+fn is_lop(b: &Builder, label: Label) -> bol
     requires { label < length b.now.targets }
     ensures {
-        IsTrue result → (first : ℕ) × (is_loop label (op_at (program_of b.now) first) ≡ true)
+        IsTrue result → (first : ℕ) × (is_lop label (op_at (program_of b.now) first) ≡ true)
     }
 {
     let first = b.targets.item(label).first;
@@ -284,10 +284,10 @@ fn is_loop(b: &Builder, label: Label) -> bool
         return false;
     }
     let op = b.op(first);
-    op.kind == Kind::Loop && op.c == label
+    op.kind == Kind::Lop && op.c == label
 }
 
-fn is_hoist(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head) -> bool
+fn is_hoist(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Head) -> bol
     requires { CanVerify b.now search.now × IsGap b.now search.now start head }
     ensures { IsTrue result → IsHoist (program_of b.now) (plan_of search.now) start }
 {
@@ -313,7 +313,7 @@ fn is_hoist(b: &Builder, search: &Search, walk: &mut Walk, start: u32, head: Hea
     walk.is_copy(b, &search.plan, test, new)
 }
 
-fn replaces_test(b: &Builder, search: &Search, start: u32, head: Head) -> bool
+fn replaces_test(b: &Builder, search: &Search, start: u32, head: Head) -> bol
     requires { CanVerify b.now search.now × IsGap b.now search.now start head }
     ensures { IsTrue result → ReplacesTest b.now search.now start head }
 {
@@ -324,7 +324,7 @@ fn replaces_test(b: &Builder, search: &Search, start: u32, head: Head) -> bool
         && !search.are_inside.item(head.value + 1)
 }
 
-fn ends_with_label(_b: &Builder, search: &Search, start: u32, head: Head) -> bool
+fn ends_with_label(_b: &Builder, search: &Search, start: u32, head: Head) -> bol
     requires { IsGap _b.now search.now start head }
     ensures { IsTrue result → EndsWithLabel search.now start head }
 {
@@ -333,7 +333,7 @@ fn ends_with_label(_b: &Builder, search: &Search, start: u32, head: Head) -> boo
 }
 
 /// Walks the operations up to the branch, beside themselves in their new places.
-fn rerun(b: &Builder, search: &Search, walk: &mut Walk, start: u32, branch: u32) -> bool
+fn rerun(b: &Builder, search: &Search, walk: &mut Walk, start: u32, branch: u32) -> bol
     requires {
         CanVerify b.now search.now
         × ((start < branch) × (branch < length b.now.ops))
@@ -353,7 +353,7 @@ fn rerun(b: &Builder, search: &Search, walk: &mut Walk, start: u32, branch: u32)
     true
 }
 
-fn repeat(b: &Builder, search: &Search, walk: &mut Walk) -> bool
+fn repeat(b: &Builder, search: &Search, walk: &mut Walk) -> bol
     requires {
         CanVerify b.now search.now
         × (walk.old.position < length b.now.ops)

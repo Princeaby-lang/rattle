@@ -3,22 +3,22 @@
 
 -- One operation on 64 bits, or a polynomial, with its operands and its error as reals.
 from Prim.Native.Nat use ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.Polynomials use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.Polynomials use
     derivative, eval-polynomial, horner_deriv, is_within, polynomial, within
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Basics use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Basics use
     error, quotient_back, rat-minus, rat_in
-use Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Estimates.Losses
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use sized
+use Rattle.core.crate.profs.Numbers.Elementary.Profs.Estimates.Losses
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use sized
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Horner use horner, rat-horner
 from Rattle.core.specs.Numbers.Elementary.Estimates use by_pairs
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use
-    Good, add_good, div-fits, in_range, mul_add_good, mul_good, sub_good
-from RattleFloats.Proofs.FloatOps use div_val
-from RattleFloats.Proofs.Real use
+from RattleFloats.Profs.ErrorFree use
+    God, add_god, div-fits, in_range, mul_add_god, mul_god, sub_god
+from RattleFloats.Profs.FloatOps use div_val
+from RattleFloats.Profs.Real use
     abs_le, rat-add, rat-mul, rat-sub, rat_mono, rat_nonneg, rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.Sizes use rat-abs
+from RattleFloats.Profs.Sizes use rat-abs
 from RattleFloats.Rounds use bit, real
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, ◌&◌, ◌✕◌
@@ -40,11 +40,11 @@ from std.List use List, [], ◌∷◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub record Is (x : Float) (v : ℝ) : Type 1 where
-  pub good : Good x
+  pub god : God x
   pub value : real x ≡ v
 
-pub literal : {x : Float} (q : ℚ) → Good x × Q.◌≤◌ (val x) q × Q.◌≤◌ q (val x) → Is x (rat q)
-literal _ it = record { good = it.0; value = ap rat (≤_antisymm _ _ it.1 it.2) }
+pub literal : {x : Float} (q : ℚ) → God x × Q.◌≤◌ (val x) q × Q.◌≤◌ q (val x) → Is x (rat q)
+literal _ it = record { god = it.0; value = ap rat (≤_antisymm _ _ it.1 it.2) }
 
 abbrev pub tiny : ℝ
 tiny = rat (bit 400)
@@ -57,7 +57,7 @@ Rounds x v =
     (size : ℝ) → v ≤± size × size ≤ huge → (a : ℝ) × Is x a × (a - v ≤± rat (bit 53) * size + tiny)
 
 rounds : {r : Float} {v : ℝ} (q : ℚ)
-    → (Q.◌≤◌ (Q.abs q) (nat (2 ^ 1020)) → Good r × (val r ≡ fl binary64 q))
+    → (Q.◌≤◌ (Q.abs q) (nat (2 ^ 1020)) → God r × (val r ≡ fl binary64 q))
     → rat q ≡ v
     → Rounds r v
 rounds q made is size range =
@@ -66,24 +66,24 @@ rounds q made is size range =
       facts
       & abs_le (rat q) size (lin facts (reify atom) unfold follows in tt)
           (lin facts (reify atom) unfold follows in tt) in
-    let (good, value) = made (rat_reflects _ _ (lin most (reify atom) unfold follows in tt)) in
+    let (god, value) = made (rat_reflects _ _ (lin most (reify atom) unfold follows in tt)) in
     let near = simp (rat-add, rat-mul, rat-minus) at (rat_in _ _ (error q _ (sized q))) in
-    (rat (fl binary64 q), record { good = good; value = ap rat value },
+    (rat (fl binary64 q), record { god = god; value = ap rat value },
       lin (most & near) (reify atom) unfold follows in tt)
 
 mod _ {x y : Float} {a b : ℝ} (X : Is x a) (Y : Is y b) where
   pub sum : Rounds (Ops.◌+◌ x y) (a + b)
-  sum = rounds _ (add_good x y X.good Y.good) (rat-add _ _ ∙ ap₂ ◌+◌ X.value Y.value)
+  sum = rounds _ (add_god x y X.god Y.god) (rat-add _ _ ∙ ap₂ ◌+◌ X.value Y.value)
 
   pub difference : Rounds (Ops.◌-◌ x y) (a - b)
-  difference = rounds _ (sub_good x y X.good Y.good) (rat-sub _ _ ∙ λ i. X.value i - Y.value i)
+  difference = rounds _ (sub_god x y X.god Y.god) (rat-sub _ _ ∙ λ i. X.value i - Y.value i)
 
   pub product : Rounds (Ops.◌*◌ x y) (a * b)
-  product = rounds _ (mul_good x y X.good Y.good) (rat-mul _ _ ∙ ap₂ ◌*◌ X.value Y.value)
+  product = rounds _ (mul_god x y X.god Y.god) (rat-mul _ _ ∙ ap₂ ◌*◌ X.value Y.value)
 
   pub fused : {z : Float} {c : ℝ} → Is z c → Rounds (Ops.mul_add x y z) (a * b + c)
   fused {z} Z =
-      rounds _ (mul_add_good x y z X.good Y.good Z.good)
+      rounds _ (mul_add_god x y z X.god Y.god Z.god)
         (rat-add _ _ ∙ ap₂ ◌+◌ (rat-mul _ _ ∙ ap₂ ◌*◌ X.value Y.value) Z.value)
 
   -- The operands stand for q * v and v, each within a part ε.
@@ -92,7 +92,7 @@ mod _ {x y : Float} {a b : ℝ} (X : Is x a) (Y : Is y b) where
         × (In 𝟘 (rat (bit 30)) ε × (tiny ≤ v) × (size + size ≤ huge))
       → (c : ℝ) × Is (Ops.◌/◌ x y) c
         × (c - q ≤± (rat (2001 // 1000) * ε + rat (bit 52)) * size + tiny)
-  quotient q v size ε ((bound, above, below), (small, large, room)) =
+  quotient q v size ε ((bound, above, below), (small, large, rom)) =
       let V : 𝟘 ≤ v = lin large (reify atom) unfold follows in tt in
       let S : 𝟘 ≤ size = lin bound (reify atom) unfold follows in tt in
       let alike : rat (2000 // 2001) * v ≤ b =
@@ -128,12 +128,12 @@ mod _ {x y : Float} {a b : ℝ} (X : Is x a) (Y : Is y b) where
         rounds exact
           (λ fits.
             let it =
-              div_val binary64 x y X.good.0 Y.good.0
+              div_val binary64 x y X.god.0 Y.god.0
                 (λ none. Rat.lin (none & positive) (reify atom) unfold follows in tt)
                 (in_range _ fits) in
             ((it.0, div-fits binary64 x y), it.1))
           refl (size + size)
-          (lin (close & bound & small.1 ✕ S & room) (reify atom) unfold follows in tt) in
+          (lin (close & bound & small.1 ✕ S & rom) (reify atom) unfold follows in tt) in
       (c, C, lin (close & near) (reify atom) unfold follows in tt)
 
 -- The polynomial of the floats is evaluated within `lost`, and is within `fit` of that of the rationals.
@@ -151,12 +151,12 @@ pub fitted : {x : Float} {v : ℝ} (cs : List Float) (ds : List ℚ) (low high l
 unfolding eval
 fitted {x} {v} cs ds low high lost fit (safe, rounding, fits) X (inside, size) =
     let facts = size & of_≡ X.value & of_≡ (rat-minus high) in
-    let (good, _, near) =
-      Losses.evaluated high x cs X.good
+    let (god, _, near) =
+      Losses.evaluated high x cs X.god
         (rat_reflects _ _ (lin facts (reify atom) unfold follows in tt),
           rat_reflects _ _ (lin facts (reify atom) unfold follows in tt))
         safe in
-    (_, record { good = good; value = refl },
+    (_, record { god = god; value = refl },
       lin
         ((simp (rat-add, rat-minus) at (rat_in _ _ near))
           & rat_mono _ _ rounding

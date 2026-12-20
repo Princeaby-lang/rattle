@@ -18,19 +18,19 @@ from Rattle.flat.specs.Internal.Sweeping use
 from Rattle.flat.specs.Lemmas.Sweeping.Ending use has_symbols, opens, partners_exist, reopens
 from Rattle.flat.specs.Lemmas.Sweeping.Lives use changes_nothing, got_or, map_back, pops
 from Rattle.flat.specs.Lemmas.Sweeping.Meeting use
-    begins_as, ends_as, flips, has_room, is_given, other_kind, starts_marked
+    begins_as, ends_as, flips, has_rom, is_given, other_kind, starts_marked
 from Rattle.flat.specs.Lemmas.Tables.Defaults use field_or
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 from Rattle.flat.specs.Sets use Seen
 from Rattle.flat.specs.Swept use no_life, unassigned
 from Rattle.flat.specs.View use number_of, program_of
 from Rattle.flat.types use builder-Builder as Builder, sweep-Cursor as Cursor, sweep-Life as Life
-from Rattle.flat_ir.specs.Lemmas.Positions use loop_fields, op_found
+from Rattle.flat_ir.specs.Lemmas.Positions use lop_fields, op_found
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use op_at
 from Rattle.flat_ir.specs.Tags.Kind use the_tag, the_tag as tag_of-Kind
 from Rattle.flat_ir.types use Kind, Op
-from Rattle.flat_sweeping.specs.Lemmas.Settling use without_loops, without_reads
+from Rattle.flat_sweeping.specs.Lemmas.Settling use without_lops, without_reads
 from Rattle.flat_sweeping.specs.Lemmas.Theorem use starts_midway
 from Rattle.flat_sweeping.specs.Midway use AreSettled, IsMidway
 use Rattle.flat_sweeping.specs.Steps
@@ -40,12 +40,12 @@ from Rattle.flat_sweeping.specs.Steps use
     sets_any, stops, turns, without_last
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Greatest use greatest-replicate, greatest-set
-from native.Bool use eqb, eqb as tags-eqb
+from native.Bol use eqb, eqb as tags-eqb
 from native.List use length, length-replicate
-from std.Bool use false, not, true
+from std.Bol use false, not, true
 from std.List use [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -60,13 +60,13 @@ noted_kind : (kind : Kind) (end : ℕ)
       × ¬ (kind ≡ Kind.Set)
       × ¬ (kind ≡ Kind.Unreachable)
       × ¬ (kind ≡ Kind.Label)
-    → ¬ (kind ≡ Kind.EndLoop) × ¬ (kind ≡ Kind.Jump) × ¬ (kind ≡ Kind.Branch)
+    → ¬ (kind ≡ Kind.EndLop) × ¬ (kind ≡ Kind.Jump) × ¬ (kind ≡ Kind.Branch)
     → is_noted kind ≡ true
 noted_kind Kind.Get _ _ (never, _, _, _) _ = absurd (never refl)
 noted_kind Kind.Set _ _ (_, never, _, _) _ = absurd (never refl)
 noted_kind Kind.Unreachable _ _ (_, _, never, _) _ = absurd (never refl)
 noted_kind Kind.Label _ _ (_, _, _, never) _ = absurd (never refl)
-noted_kind Kind.EndLoop _ _ _ (never, _, _) = absurd (never refl)
+noted_kind Kind.EndLop _ _ _ (never, _, _) = absurd (never refl)
 noted_kind Kind.Jump _ _ _ (_, never, _) = absurd (never refl)
 noted_kind Kind.Branch _ _ _ (_, _, never) = absurd (never refl)
 noted_kind _ _ kept _ _ = grind_qf only kept
@@ -101,7 +101,7 @@ sweep-impl-Sweeper-begin-returns-clause-begins known = elim known.match-kind.bra
         (ends_as known.args.b.old known.args.self.new known.args.at.old refl refl
             ((simp (way.end-b, way.end-at, way.value-is) at
               (bridge.beside known.args.b.new way.enter.ensures.enters)).0)
-            refl (enters way.in-EndLoop.is),
+            refl (enters way.in-EndLop.is),
           refl))
   | inr (inr (inr (inr (inr (inl way))))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inr way))))) ↦ bridge.but known.args.b.new (
@@ -130,11 +130,11 @@ sweep-impl-Sweeper-begin-returns-clause-begins known = elim known.match-kind.bra
 pub sweep-impl-Sweeper-enter-returns-clause-enters :
     goal.sweep-impl-Sweeper-enter-returns-clause-enters-goal
 sweep-impl-Sweeper-enter-returns-clause-enters known =
-    ap tables known.weigh_loops.ensures.value
+    ap tables known.weigh_lops.ensures.value
     ∙ rw (known.push.ensures.items,
           got known.args.b.now.targets known.args.op.c known.item.ensures.value)
-        (ap (λ loops. record (tables known.args.self.old) { loops = loops })
-          (map_back _ known.args.self.old.loops _))
+        (ap (λ lops. record (tables known.args.self.old) { lops = lops })
+          (map_back _ known.args.self.old.lops _))
 
 pub sweep-impl-Sweeper-get-returns-then-next_set-end-clause-begins :
     goal.sweep-impl-Sweeper-get-returns-then-next_set-end-clause-begins-goal
@@ -393,11 +393,11 @@ sweep-impl-Sweeper-note-returns-clause-notes known = elim known.after-match-kind
       first_of
         (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ λ _ same.
-      rw (way.in-Loop.is, same)
-        (ap tables way.weigh_loops.ensures.value
-          ∙ ap (λ loops. record (tables way.borrow-stretch.new) { loops = loops })
+      rw (way.in-Lop.is, same)
+        (ap tables way.weigh_lops.ensures.value
+          ∙ ap (λ lops. record (tables way.borrow-stretch.new) { lops = lops })
               (pops _ _ way.pop.result way.pop.ensures.value)
-          ∙ ap (λ (v : View). record v { loops = without_last v.loops })
+          ∙ ap (λ (v : View). record v { lops = without_last v.lops })
               way.stretch.ensures.stretches)
   | inr (inr (inr (inr (inr (inr (inr way)))))) ↦
       first_of
@@ -480,7 +480,7 @@ pub sweep-impl-Sweeper-run-sweep-requires-clause-ready :
 sweep-impl-Sweeper-run-sweep-requires-clause-ready known =
     let ready = known.restart.ensures.ready.0 in
     let sizes : sizes_of known.borrow-forget.new ≡ sizes_of known.borrow-restart.new =
-      known.forget.ensures.sizes ∙ (elim (known).not-then-latest_loop-gt0.branch [
+      known.forget.ensures.sizes ∙ (elim (known).not-then-latest_lop-gt0.branch [
         | inl v11 ↦ rw v11.self-is refl
         | inr (inl v11) ↦ rw v11.self-is refl
         | inr (inr v11) ↦ rw v11.self-is v11.settle.ensures.sizes
@@ -495,7 +495,7 @@ sweep-impl-Sweeper-run-sweep-requires-clause-ready known =
 pub sweep-impl-Sweeper-run-sweep-requires-clause-starts :
     goal.sweep-impl-Sweeper-run-sweep-requires-clause-starts-goal
 sweep-impl-Sweeper-run-sweep-requires-clause-starts known =
-    elim known.not-then-latest_loop-gt0.branch [
+    elim known.not-then-latest_lop-gt0.branch [
       | inl way ↦
           let premises = known.requires.0 in
           let b = known.args.b.old in
@@ -506,32 +506,32 @@ sweep-impl-Sweeper-run-sweep-requires-clause-starts known =
             (reopens b start start known.borrow-forget.new is_open refl
               (rw way.self-is at known.forget.ensures.forgets))
             (starts_midway ready.is_given _ _ (
-              without_loops ready.is_given (tables start).rows λ label position is_it.
-                let first : position ≡ 0 = omega only (way.if-latest_loop-gt0.is,
-                  (premises.1.0.loops_are_known label position is_it).0) in
+              without_lops ready.is_given (tables start).rows λ label position is_it.
+                let first : position ≡ 0 = omega only (way.if-latest_lop-gt0.is,
+                  (premises.1.0.lops_are_known label position is_it).0) in
                 cc only (
                   rw (first, op_found old 0 _ premises.0.starts_with_any) at
-                    (loop_fields label (op_at old position) is_it).0)))
+                    (lop_fields label (op_at old position) is_it).0)))
       | inr (inl way) ↦
           let premises = known.requires.0 in
           let b = known.args.b.old in
           let old = program_of b in
           let start = known.borrow-restart.new in
-          let settled = (known).not-then-latest_loop-gt0.self in
+          let settled = (known).not-then-latest_lop-gt0.self in
           let (ready, is_open) = known.restart.ensures.ready in
           let found : (settled ≡ record start { live = settled.live })
               × ((most : ℕ → Row) × AreSettled old (fixed_of b) (tables settled).rows most) =
-            elim (known).not-then-latest_loop-gt0.branch [
+            elim (known).not-then-latest_lop-gt0.branch [
               | inl v11 ↦ rw v11.self-is (refl, (_,
                   subst⁻¹ (λ rows. AreSettled old (fixed_of b) rows λ _ _. false)
                     (ap (λ (v : View). v.rows) is_open)
                     (without_reads ready.is_given (tables start).rows λ position kind. grind (usual,
-                      premises.1.0.reads_are_numbered position kind, v11.if-latest_loop-gt0.is))))
+                      premises.1.0.reads_are_numbered position kind, v11.if-latest_lop-gt0.is))))
               | inr (inl v11) ↦ rw v11.self-is (refl, (_,
                   subst⁻¹ (λ rows. AreSettled old (fixed_of b) rows λ _ _. false)
                     (ap (λ (v : View). v.rows) is_open)
                     (without_reads ready.is_given (tables start).rows λ position kind. grind (usual,
-                      premises.1.0.reads_are_numbered position kind, v11.if-latest_loop-gt0.is))))
+                      premises.1.0.reads_are_numbered position kind, v11.if-latest_lop-gt0.is))))
               | inr (inr v11) ↦
                   rw v11.self-is
                     (v11.settle.ensures.rest, v11.settle.ensures.settles v11.if-not-settle.is)
@@ -546,21 +546,21 @@ sweep-impl-Sweeper-run-sweep-requires-clause-starts known =
           let b = known.args.b.old in
           let old = program_of b in
           let start = known.borrow-restart.new in
-          let settled = (known).not-then-latest_loop-gt0.self in
+          let settled = (known).not-then-latest_lop-gt0.self in
           let (ready, is_open) = known.restart.ensures.ready in
           let found : (settled ≡ record start { live = settled.live })
               × ((most : ℕ → Row) × AreSettled old (fixed_of b) (tables settled).rows most) =
-            elim (known).not-then-latest_loop-gt0.branch [
+            elim (known).not-then-latest_lop-gt0.branch [
               | inl v11 ↦ rw v11.self-is (refl, (_,
                   subst⁻¹ (λ rows. AreSettled old (fixed_of b) rows λ _ _. false)
                     (ap (λ (v : View). v.rows) is_open)
                     (without_reads ready.is_given (tables start).rows λ position kind. grind (usual,
-                      premises.1.0.reads_are_numbered position kind, v11.if-latest_loop-gt0.is))))
+                      premises.1.0.reads_are_numbered position kind, v11.if-latest_lop-gt0.is))))
               | inr (inl v11) ↦ rw v11.self-is (refl, (_,
                   subst⁻¹ (λ rows. AreSettled old (fixed_of b) rows λ _ _. false)
                     (ap (λ (v : View). v.rows) is_open)
                     (without_reads ready.is_given (tables start).rows λ position kind. grind (usual,
-                      premises.1.0.reads_are_numbered position kind, v11.if-latest_loop-gt0.is))))
+                      premises.1.0.reads_are_numbered position kind, v11.if-latest_lop-gt0.is))))
               | inr (inr v11) ↦
                   rw v11.self-is
                     (v11.settle.ensures.rest, v11.settle.ensures.settles v11.if-not-settle.is)
@@ -576,10 +576,10 @@ pub sweep-impl-Sweeper-run-sweep-requires-clause-marked :
     goal.sweep-impl-Sweeper-run-sweep-requires-clause-marked-goal
 sweep-impl-Sweeper-run-sweep-requires-clause-marked known =
     let start = known.borrow-restart.new in
-    let settled = (known).not-then-latest_loop-gt0.self in
+    let settled = (known).not-then-latest_lop-gt0.self in
     let (ready, is_open) = known.restart.ensures.ready in
     let rest : settled ≡ record start { live = settled.live } =
-      elim (known).not-then-latest_loop-gt0.branch [
+      elim (known).not-then-latest_lop-gt0.branch [
         | inl way ↦ rw way.self-is refl
         | inr (inl way) ↦ rw way.self-is refl
         | inr (inr way) ↦ rw way.self-is way.settle.ensures.rest
@@ -596,7 +596,7 @@ sweep-impl-Sweeper-run-returns-clause-exist known = λ _.
     let (ready, _) = known.restart.ensures.ready in
     let (enough, (_, paired)) = known.restart.ensures.sizes in
     let sizes : sizes_of known.args.self.new ≡ sizes_of known.borrow-restart.new =
-      keeps.sizes ∙ known.forget.ensures.sizes ∙ (elim (known).not-then-latest_loop-gt0.branch [
+      keeps.sizes ∙ known.forget.ensures.sizes ∙ (elim (known).not-then-latest_lop-gt0.branch [
         | inl v11 ↦ rw v11.self-is refl
         | inr (inl v11) ↦ rw v11.self-is refl
         | inr (inr v11) ↦ rw v11.self-is v11.settle.ensures.sizes

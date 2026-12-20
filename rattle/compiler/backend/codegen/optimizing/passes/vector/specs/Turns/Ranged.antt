@@ -12,7 +12,7 @@ from Rattle.simplify_theory.specs.Uses use All, OfReg, of_addr
 from Rattle.vector.specs.Sizes use max_disp
 from Rattle.vector.specs.Turns.Roles use Setting, Stepping
 from Rattle.vector.specs.Turns.Tied use Reads
-from Rattle.vector.specs.View use Free, len_of, loop_of, row_of, rows_of
+from Rattle.vector.specs.View use Free, len_of, lop_of, row_of, rows_of
 from Rattle.vector.types use
     ranges-Item as Item, ranges-Range as Range, ranges-Ranges as Ranges, ranges-Touch as Touch,
     roles-Roles as Roles, turn-Turn as Turn
@@ -25,9 +25,9 @@ from RattleIntegers.Integer use neg_ℤ, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleLemmas.Integers use leb_by_signs
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes, of_ℤ, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use []
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -138,7 +138,7 @@ Ranged f t S rs way N area ρ₀ ρ =
     (u m : ℕ) (a : Addr)
     → u < len_of f t
     → access (row_of f t u) ≡ some (a, m)
-    → Aims (loop_of f t) S N area ρ₀ u a ((ρ (range_of rs u).start.id + of_ℤ w64 a.disp) % 2 ^ 64)
+    → Aims (lop_of f t) S N area ρ₀ u a ((ρ (range_of rs u).start.id + of_ℤ w64 a.disp) % 2 ^ 64)
         (stride_of rs u * heading (range_of rs u) way % 2 ^ 64)
 
 -- how far the other row lies ahead of the store, the way that the counter goes
@@ -155,7 +155,7 @@ far k st n m = pos (k * st - st + max n m)
 -- What spares says of the store of n bytes at a in row s and of the other row's m bytes at b: they
 -- lie far apart, or else they are the same width, and the stores keep apart within each item or the
 -- load of a later turn lies past the store.
-abbrev pub Spare : ℕ → ℕ → ℕ → ℕ → ℕ → Addr → ℕ → ℕ → Addr → Bool → Type 0
+abbrev pub Spare : ℕ → ℕ → ℕ → ℕ → ℕ → Addr → ℕ → ℕ → Addr → Bol → Type 0
 Spare k st way s n a o m b both =
     at_most (far k st n m) (ahead_of way a b)
     ⊎ at_most (ahead_of way a b) (neg_ℤ (far k st n m))
@@ -166,7 +166,7 @@ Spare k st way s n a o m b both =
                   × at_most (pos n) (ahead_of way a b +ℤ pos st)))
             ((o < s) × at_most (pos n) (ahead_of way a b +ℤ pos st)))
 
-abbrev pub is_store : Row → Bool
+abbrev pub is_store : Row → Bol
 is_store (stores w a v) = true
 is_store skips = false
 is_store (gives d i) = false
@@ -269,7 +269,7 @@ Starting f t r m rs way area ρ ρ' =
 -- goes.
 abbrev pub RangeAim : Func → Turn → Stepper → ℕ → ℕ → ℕ → Regs → Regs → ℕ → Range → Type 0
 RangeAim f t S way N area ρ₀ ρ u x =
-    Aims (loop_of f t) S N area ρ₀ u (no_disp x.addr) (ρ x.start.id)
+    Aims (lop_of f t) S N area ρ₀ u (no_disp x.addr) (ρ x.start.id)
       (x.stride * heading x way % 2 ^ 64)
 
 -- the rows before n aim, and each range opened at one of them
@@ -284,7 +284,7 @@ Aimed f t S rs way N area ρ₀ ρ n =
     ((u m : ℕ) (a : Addr)
       → u < n
       → access (row_of f t u) ≡ some (a, m)
-      → Aims (loop_of f t) S N area ρ₀ u a ((ρ (range_of rs u).start.id + of_ℤ w64 a.disp) % 2 ^ 64)
+      → Aims (lop_of f t) S N area ρ₀ u a ((ρ (range_of rs u).start.id + of_ℤ w64 a.disp) % 2 ^ 64)
           (stride_of rs u * heading (range_of rs u) way % 2 ^ 64))
     × RangesAim f t S rs way N area ρ₀ ρ n
 
@@ -295,11 +295,11 @@ DispNear a =
     × Passes (leb_by_signs a.disp (pos max_disp))
 
 -- what each open range is, beside where it starts
-abbrev pub Good : Func → Turn → ℕ → Range → Type 0
-Good f t m x = (x.stride ≤ 1024) × Unwritten (rows_of f t) x.start.id × (x.start.id < m)
+abbrev pub God : Func → Turn → ℕ → Range → Type 0
+God f t m x = (x.stride ≤ 1024) × Unwritten (rows_of f t) x.start.id × (x.start.id < m)
 
-abbrev pub RangesGood : Func → Turn → Ranges → ℕ → Type 0
-RangesGood f t rs m = (k : ℕ) → k < rs.len → Good f t m (get_or rs.all k no_range)
+abbrev pub RangesGod : Func → Turn → Ranges → ℕ → Type 0
+RangesGod f t rs m = (k : ℕ) → k < rs.len → God f t m (get_or rs.all k no_range)
 
 abbrev pub Way : ℕ → Type 0
 Way way = (way ≡ 1) ⊎ (way ≡ 2 ^ 64 - 1)
@@ -316,7 +316,7 @@ Opening f t r m a way rs rs' k area ρ ρ' =
     → RangeAim f t (Stepping f t g H area ρ₀) way N area ρ₀ ρ' n (get_or rs'.all k no_range)
 
 -- What open leaves, if it says yes: one more range.
-abbrev pub Opens : Func → Turn → Roles → Func → Func → Addr → ℕ → Ranges → Ranges → Bool → Type 0
+abbrev pub Opens : Func → Turn → Roles → Func → Func → Addr → ℕ → Ranges → Ranges → Bol → Type 0
 Opens f t r o o' a way rs rs' b =
     Gives o o' (λ area ρ ρ'. b ≡ true → Opening f t r o.nregs a way rs rs' rs.len area ρ ρ')
     × (rs'.of ≡ rs.of)
@@ -324,7 +324,7 @@ Opens f t r o o' a way rs rs' b =
         → (rs'.len ≡ rs.len + 1)
           × ((k : ℕ) → k < rs.len → get_or rs'.all k no_range ≡ get_or rs.all k no_range)
           × ((get_or rs'.all rs.len no_range).addr ≡ a)
-          × (Whole o' → Good f t o'.nregs (get_or rs'.all rs.len no_range)))
+          × (Whole o' → God f t o'.nregs (get_or rs'.all rs.len no_range)))
 
 -- What place leaves: the range of the address, and every other as it was.
 abbrev pub Placing :
@@ -335,7 +335,7 @@ Placing f t r m a way rs rs' k area ρ ρ' =
     → Way way
     → (g : Roles) (H : Regs) (N : ℕ) (ρ₀ : Regs) (n : ℕ)
     → Setting f t (Stepping f t g H area ρ₀) N area ρ₀ r n m ρ
-    → RangesGood f t rs m
+    → RangesGod f t rs m
     → All (OfReg (Free f t n)) (of_addr a [])
     → All (OfReg (Reads f t)) (of_addr a [])
     → RangesAim f t (Stepping f t g H area ρ₀) rs way N area ρ₀ ρ n
@@ -351,7 +351,7 @@ Places f t r o o' a way rs rs' k =
         → Starts rs' a nth
           × (rs.len ≤ rs'.len)
           × ((j : ℕ) → j < rs.len → get_or rs'.all j no_range ≡ get_or rs.all j no_range)
-          × (Whole o' → RangesGood f t rs o.nregs → RangesGood f t rs' o'.nregs))
+          × (Whole o' → RangesGod f t rs o.nregs → RangesGod f t rs' o'.nregs))
 
 -- the rows before n lie in their ranges
 abbrev pub RowOk : Func → Turn → Ranges → ℕ → Type 0
@@ -370,16 +370,16 @@ Taking f t r m n way rs rs' area ρ ρ' =
     Way way
     → (g : Roles) (H : Regs) (N : ℕ) (ρ₀ : Regs)
     → Setting f t (Stepping f t g H area ρ₀) N area ρ₀ r n m ρ
-    → RangesGood f t rs m
+    → RangesGod f t rs m
     → ((u : ℕ) → u < n → RowOk f t rs u)
     → Aimed f t (Stepping f t g H area ρ₀) rs way N area ρ₀ ρ n
     → Aimed f t (Stepping f t g H area ρ₀) rs' way N area ρ₀ ρ' (n + 1)
 
-abbrev pub Takes : Func → Turn → Roles → Func → Func → ℕ → ℕ → Ranges → Ranges → Bool → Type 0
+abbrev pub Takes : Func → Turn → Roles → Func → Func → ℕ → ℕ → Ranges → Ranges → Bol → Type 0
 Takes f t r o o' n way rs rs' b =
     Gives o o' (λ area ρ ρ'. b ≡ true → Taking f t r o.nregs n way rs rs' area ρ ρ')
     × (b ≡ true
-        → (Whole o' → RangesGood f t rs o.nregs → RangesGood f t rs' o'.nregs)
+        → (Whole o' → RangesGod f t rs o.nregs → RangesGod f t rs' o'.nregs)
           × ((u : ℕ) → u < n → RowOk f t rs u → RowOk f t rs' u)
           × RowOk f t rs' n)
 

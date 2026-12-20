@@ -10,9 +10,9 @@ from Rattle.object.specs.Code use Code, distance, has_near, is_near, little_endi
 from Rattle.object.types use
     Address, AddressOrStub, FarHigh, FarLow, Near, NearOrStub, relocation-Field as Field,
     relocation-Relocation as Relocation, symbol-Symbol as Symbol
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Bol use Bol, cond, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 
 -- ## One stub
@@ -58,7 +58,7 @@ or_stub gap (Address _) = AddressOrStub gap
 or_stub _ field = field
 
 -- `rsp` can't be an index.
-abbrev pub suits_stub : Field → Bool
+abbrev pub suits_stub : Field → Bol
 suits_stub (Address r) = ltb r 16 && not (eqb r 4)
 suits_stub _ = true
 
@@ -90,12 +90,12 @@ in_stubs _ [] = []
 in_stubs start (r ∷ rest) = in_stub start r ++ in_stubs (start + stub_size r.field) rest
 
 -- They lie one after another between these offsets, and each can have a stub.
-abbrev pub suit_stubs : (from : ℕ) → List (Relocation Symbol) → (to : ℕ) → Bool
+abbrev pub suit_stubs : (from : ℕ) → List (Relocation Symbol) → (to : ℕ) → Bol
 suit_stubs from [] to = leb from to
 suit_stubs from (r ∷ rest) to =
     leb from r.offset && suits_stub r.field && suit_stubs (r.offset + width r.field) rest to
 
-abbrev pub takes_stubs : Code → Bool
+abbrev pub takes_stubs : Code → Bol
 takes_stubs code =
     has_near code.relocations
     && leb (length code.bytes + 32 * length code.relocations) MAX_OFFSET

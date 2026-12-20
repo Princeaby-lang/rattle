@@ -51,17 +51,17 @@ pub struct Piece {
     /// How many of `ALL` runs jump, or go by this row.
     pub share: u32,
     pub call: Need,
-    pub leaves: bool,
+    pub leaves: bol,
     /// It names no part of the frame on its way to a trap.
-    pub only_traps: bool,
+    pub only_traps: bol,
 }
 
 impl Piece {
-    pub fn jumps(&self) -> bool {
+    pub fn jumps(&self) -> bol {
         !matches!(self.jump, Jump::None)
     }
 
-    pub fn calls(&self) -> bool {
+    pub fn calls(&self) -> bol {
         matches!(self.call, Need::Function | Need::Routine)
     }
 
@@ -71,7 +71,7 @@ impl Piece {
         &items[self.first as usize..self.first as usize + self.items as usize]
     }
 
-    pub fn needs_frame(&self, items: &[Item], top: u32, named: &mut Locs) -> bool
+    pub fn needs_frame(&self, items: &[Item], top: u32, named: &mut Locs) -> bol
         requires { top < 2 ^ 31 × end_of self.now ≤ length items.now }
     {
         for item in self.of(items) {
@@ -167,7 +167,7 @@ fn rank_after(items: &[Item], index: usize, ranks: &[u32], around: u32) -> u32
 }
 
 /// How often a branch goes to the block of the first rank. Ranks go up by two for a block that isn't
-/// rare and for each loop, and by one for a likely block.
+/// rare and for each lop, and by one for a likely block.
 fn share(rank: u32, other: u32) -> u32 {
     let (depth, other_depth) = (rank.saturating_sub(1) / 2, other.saturating_sub(1) / 2);
     if rank == other {
@@ -185,7 +185,7 @@ fn share(rank: u32, other: u32) -> u32 {
     }
 }
 
-fn is_row(items: &[Item], index: usize) -> bool {
+fn is_row(items: &[Item], index: usize) -> bol {
     matches!(items.get(index), Some(Item::Entry { .. }))
 }
 
@@ -203,7 +203,7 @@ fn rows_from(items: &[Item], first: usize) -> u32
     rows
 }
 
-fn names_frame(items: &[Item], named: &mut Locs) -> bool {
+fn names_frame(items: &[Item], named: &mut Locs) -> bol {
     for item in items {
         if let Item::Inst {
             inst: Inst::Op { op, .. },
@@ -221,10 +221,10 @@ fn names_frame(items: &[Item], named: &mut Locs) -> bool {
 #[derive(Clone, Copy)]
 pub struct Open {
     pub piece: Piece,
-    follows_label: bool,
+    follows_label: bol,
     /// How many rows the last table has.
     rows: u32,
-    ends: bool,
+    ends: bol,
     next_rank: u32,
 }
 
@@ -243,7 +243,7 @@ fn label(open: Open, index: u32, rank: u32, rows: u32) -> Open
     }
 }
 
-fn jump(mut open: Open, jump: Jump, to: Label, share: u32, falls: bool) -> Open
+fn jump(mut open: Open, jump: Jump, to: Label, share: u32, falls: bol) -> Open
     ensures { end_of result.piece ≡ end_of open.piece }
 {
     open.piece.jump = jump;
@@ -271,7 +271,7 @@ fn call(mut open: Open, need: Need, items: &[Item], named: &mut Locs) -> Open
     open
 }
 
-fn stop(mut open: Open, leaves: bool) -> Open
+fn stop(mut open: Open, leaves: bol) -> Open
     ensures { end_of result.piece ≡ end_of open.piece }
 {
     open.piece.end = End::Stops;
@@ -329,7 +329,7 @@ fn take(
 }
 
 /// What follows a piece that has ended. Past a jump, nothing comes but by a label.
-fn after(open: Open, next: u32, is_label: bool) -> Open
+fn after(open: Open, next: u32, is_label: bol) -> Open
     ensures { (result.piece.to ≡ 0) × (end_of result.piece ≡ next) }
 {
     let mut piece = start(next, open.next_rank);
@@ -345,7 +345,7 @@ fn after(open: Open, next: u32, is_label: bool) -> Open
 
 /// The first item, which makes the frame, is in no piece, and an empty piece comes last. It fails at
 /// a label that is out of range.
-fn cut_items(graph: &Graph, items: &[Item], ranks: &[u32], cut: &mut Cut) -> bool
+fn cut_items(graph: &Graph, items: &[Item], ranks: &[u32], cut: &mut Cut) -> bol
     requires { 0 < length items.now × length items.now < 2 ^ 30 × AreCut cut.old }
     ensures { IsTrue result → AreWhole cut.new × EndBy (length items.now) cut.new.pieces }
 {

@@ -4,7 +4,7 @@
 -- When a run may be sent past tests whose answers are known.
 
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat.specs.Passes.Inserting use MakesRoom, Searches, base, moved
+from Rattle.flat.specs.Passes.Inserting use MakesRom, Searches, base, moved
 from Rattle.flat.specs.Passes.Picking use IsPick
 from Rattle.flat.specs.Passes.Pruning use Drops
 from Rattle.flat.specs.Passes.Replacing use IsBare
@@ -12,12 +12,12 @@ from Rattle.flat.specs.Passes.Tracing use bits_of
 from Rattle.flat.types use improve-thread-cells-Cell as Cell, improve-thread-cells-Known as Known
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use
-    Binds, Program, SameHeader, is_jump_to, is_label, is_loop, kind_at, op_at, third
+    Binds, Program, SameHeader, is_jump_to, is_label, is_lop, kind_at, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -26,7 +26,7 @@ from std.Path use ◌≡◌
 abbrev pub unknown : Known
 unknown = record { bytes = 0; bits = 0 }
 
-abbrev pub is_simple_kind : Kind → Bool
+abbrev pub is_simple_kind : Kind → Bol
 is_simple_kind Kind.Get = true
 is_simple_kind Kind.Symbol = true
 is_simple_kind Kind.Address = true
@@ -37,11 +37,11 @@ is_simple_kind Kind.Insert = true
 is_simple_kind Kind.Compare = true
 is_simple_kind _ = false
 
-abbrev pub is_simple : Op → Bool
+abbrev pub is_simple : Op → Bol
 is_simple op = is_simple_kind op.kind && leb op.class 8
 
 -- It changes nothing.
-abbrev pub is_still : Op → Bool
+abbrev pub is_still : Op → Bol
 is_still op = elim op.kind [
   | Kind.Nothing ↦ true
   | Kind.Constant ↦ true
@@ -49,7 +49,7 @@ is_still op = elim op.kind [
   | _ ↦ false
 ]
 
-abbrev pub verdict : (condition left right : ℕ) → Option Bool
+abbrev pub verdict : (condition left right : ℕ) → Option Bol
 verdict condition left right = cond (eqb condition 4) (some (eqb left right)) (
     cond (eqb condition 5) (some (not (eqb left right))) (
       cond (eqb condition 2) (some (ltb left right))
@@ -97,7 +97,7 @@ mod _ (old : Program) where
           × (bits ≡ source.bits % 256 ^ (op_at old index).width)
         → Knows cells index (record { bytes = 8; bits = bits })
 
-  pub record Decides (cells : List Cell) (op : Op) (is_taken : Bool) : Type 0 where
+  pub record Decides (cells : List Cell) (op : Op) (is_taken : Bol) : Type 0 where
     pub kind : op.kind ≡ Kind.Branch
     pub are_words : IsWord op.a × IsWord op.b
     pub left : Known
@@ -116,10 +116,10 @@ mod _ (old : Program) where
         → 0 < last index
         → let op = op_at old position in
           (op.a ≡ index) ⊎ (op.b ≡ index) ⊎ (third op ≡ index) → position ≤ last index
-    pub has_no_loop : (index position : ℕ)
+    pub has_no_lop : (index position : ℕ)
         → 0 < last index
         → (index < position) × (position ≤ last index)
-        → ¬ (kind_at old position ≡ Kind.Loop)
+        → ¬ (kind_at old position ≡ Kind.Lop)
 
 -- The new operations that stand for a run of the old program from `start` on.
 pub record Way : Type 0 where
@@ -211,8 +211,8 @@ pub record Plan : Type 0 where
   pub last : (index : ℕ) → ℕ
   -- The branch whose test is made at this position instead.
   pub branch : (start : ℕ) → ℕ
-  pub is_inside : (position : ℕ) → Bool
-  pub is_dropped : (position : ℕ) → Bool
+  pub is_inside : (position : ℕ) → Bol
+  pub is_dropped : (position : ℕ) → Bol
 
 mod _ (old : Program) (plan : Plan) where
   abbrev pub gap : (start : ℕ) → Way
@@ -293,9 +293,9 @@ mod _ (old : Program) (plan : Plan) where
         is_label label (op_at old position) ≡ true
         → AreDone cells position
         → Leaves position cells held label
-    by_loop : (first : ℕ)
+    by_lop : (first : ℕ)
         → IsTaken old cells (op_at old position) × ((op_at old position).c ≡ label)
-        → is_loop label (op_at old first) ≡ true
+        → is_lop label (op_at old first) ≡ true
         → AreOwn cells
         → Leaves position cells held label
     by_hoist :
@@ -332,7 +332,7 @@ pub record Bypasses (old new : Program) : Type 0 where
   pub middle : Program
   pub drops : Drops old middle
   pub same_drops : drops.is_dropped ≡ plan.is_dropped
-  pub room : MakesRoom plan.all
+  pub rom : MakesRom plan.all
   pub header : SameHeader middle new
   pub floats : new.is_float ≡ middle.is_float
   pub size : (length new.ops ≡ plan.all.shift (length middle.ops)) × (length new.ops < 2 ^ 31)
@@ -357,4 +357,4 @@ pub record Bypasses (old new : Program) : Type 0 where
       → plan.is_inside position ≡ true
       → (0 < position)
         × (position < length old.ops)
-        × (¬ (kind_at old position ≡ Kind.Label) × ¬ (kind_at old position ≡ Kind.Loop))
+        × (¬ (kind_at old position ≡ Kind.Label) × ¬ (kind_at old position ≡ Kind.Lop))

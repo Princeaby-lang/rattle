@@ -16,7 +16,7 @@ fn each_form_is_cheap_under_24_lets() {
         "let x : T24 → T24 = λ u. com 0 1 (_. T24) u [ ]",
         "let x : T24 → hcom 0 1 T24 [ ] = λ u. ([ ], u)",
         "let x : (L : 𝕀 → Type 0) → hcom 0 1 (L 0 × T24) [ i = 0 ↦ j. L j × T24 ] → L 0 × T24 = λ L u. cap u",
-        // (the composite type is a `let` too, and these two need its parts)
+        // (the composite type is a `let` to, and these two need its parts)
         "let C : Type 0 = hcom 0 1 T24 [ i = 0 ↦ _. T24 ] in let x : C → T24 = λ u. cap u",
         "let C : Type 0 = hcom 0 1 T24 [ ] in let x : T24 → C = λ u. ([ ], u)",
     ] {

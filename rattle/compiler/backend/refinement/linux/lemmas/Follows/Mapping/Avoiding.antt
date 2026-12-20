@@ -41,7 +41,7 @@ from X86.Init use ◌∈◌
 from X86.Machine.Memory use Memory, RmwKind, StoreKind
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 from X86.State.Interrupt use Exception
 from X86.State.Regs use Regs, UserRegs
 from X86.State.Translation use Access, AccessKind
@@ -56,8 +56,8 @@ use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, KernelReq-ranges, ask
 from X86User.Machine.UserConfig use idtBase
 from X86User.Machine.UserMachine use Pin, Pins, Thread, Threads-get
-from X86User.Proofs.Basics use mem_singleton
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from X86User.Profs.Basics use mem_singleton
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some
@@ -123,7 +123,7 @@ mod _ {setup : Setup} {now : Scene setup} (scene : IsScene now) (sound : AllSoun
   -- ## In user mode
 
   mod _ {rights : Rights} {last : Cpu Registers} {current : ℕ → ℕ} {saved : Regs}
-      {may_page has_accessed : Bool} (fits : HasRights (pages_in now) rights)
+      {may_page has_accessed : Bol} (fits : HasRights (pages_in now) rights)
       (outside : (address : ℕ)
         → grants setup.loading.image rights AccessKind.read address ≡ true
         → IsOutside address) where
@@ -140,7 +140,7 @@ mod _ {setup : Setup} {now : Scene setup} (scene : IsScene now) (sound : AllSoun
         let (address, placed, may) =
           granted_place pages.are_valid fits inside kind loc allowed place listed in
         (address,
-          pages.looks_up kind address (granted_has_right fits kind address may) ∙ ap some placed,
+          pages.loks_up kind address (granted_has_right fits kind address may) ∙ ap some placed,
           outside address (granted_is_readable setup.loading.image rights kind address may))
 
     allowed_avoids : (rest : Prog Regs) (inside : Within rest)
@@ -202,7 +202,7 @@ mod _ {setup : Setup} {now : Scene setup} (scene : IsScene now) (sound : AllSoun
   fetching_avoids _ (Prog.ask _ _) _ never = absurd never
   fetching_avoids _ _ _ _ = tt
 
-  user_avoids : {thread : RealThread} {has_retired : Bool} (task : Task (processor_of setup))
+  user_avoids : {thread : RealThread} {has_retired : Bol} (task : Task (processor_of setup))
       → now.process.tasks id ≡ task
       → InUser now id thread task has_retired
       → Avoids ((linux_of setup).space now.kernel) page thread
@@ -285,7 +285,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
         only_range buffer (guarded_avoids buffer follows.0)
     ranges_avoid (ask (KernelReq.pin buffer) _) follows =
         only_range buffer (guarded_avoids buffer follows.0)
-    ranges_avoid (ask (KernelReq.pinLoose buffer) _) follows =
+    ranges_avoid (ask (KernelReq.pinLose buffer) _) follows =
         only_range buffer (guarded_avoids buffer follows.0)
     ranges_avoid (ask (KernelReq.store start bytes) _) follows =
         only_range _ (guarded_avoids (Buffer-forStore start bytes) follows.0)
@@ -303,7 +303,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
     peek_avoids _ _ = tt
 
 mod _ {setup : Setup} {threads : List RealThread} {memory : Memory ℕ} {now : Scene setup}
-    {retired : ℕ → Bool} (tied : Tied threads memory now retired) (safe : StaysSound now)
+    {retired : ℕ → Bol} (tied : Tied threads memory now retired) (safe : StaysSound now)
     (slot other page : ℕ) (differ : other ≢ slot)
     (window : InWindow setup.loading now.seats now.process.tasks other page) where
   is_another : (id : ThreadId) → now.seats slot ≡ some id → window.0 ≢ id

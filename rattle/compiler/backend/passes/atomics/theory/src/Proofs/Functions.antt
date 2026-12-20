@@ -17,29 +17,29 @@ from RattleLanguage.Types use Concrete, Environment, instantiate, same_type
 from RattleLanguage.Value use Callee, Value
 from RattleMirOptimizer.Inlined use Functions, with_functions
 from RattleMirOptimizer.Operands use with_body
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Same
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Same
 from RattleOneThread.Plain use
-    AlignsIntegers, IsMadePlain, PlainBody, PlainFunction, both_missing, is_bool, is_integer,
+    AlignsIntegers, IsMadePlain, PlainBody, PlainFunction, both_missing, is_bol, is_integer,
     made_plain
-from RattleOneThread.Proofs.Bodies use follows_body
-from RattleOneThread.Proofs.Following use Follows
-from RattleOneThread.Proofs.Foreign use script_follows
-from RattleOneThread.Proofs.Locals use Extends, Flows, arguments_fit, when_found
-from RattleOneThread.Proofs.Staying use Stays, is_still, itself, was_none
-from RattleOneThread.Proofs.Trees use
+from RattleOneThread.Profs.Bodies use follows_body
+from RattleOneThread.Profs.Following use Follows
+from RattleOneThread.Profs.Foreign use script_follows
+from RattleOneThread.Profs.Locals use Extends, Flows, arguments_fit, when_found
+from RattleOneThread.Profs.Staying use Stays, is_still, itself, was_none
+from RattleOneThread.Profs.Trees use
     follows_abort, follows_at, follows_bind, follows_cond, follows_fault, follows_pure,
     follows_reserving, follows_wanting
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
-from RattleTrees.Tree use root, ◌>>=◌
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
+from RattleTrees.Tree use rot, ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev AreSmall : List Ty → Type 0
-AreSmall more = all (λ ty. is_integer ty || is_bool ty) more ≡ true
+AreSmall more = all (λ ty. is_integer ty || is_bol ty) more ≡ true
 
 past_end :
     {A : Type 0} (list : List A) (index : ℕ) → length list ≤ index → get_elem? list index ≡ none
@@ -52,14 +52,14 @@ shorter [] _ = omega
 shorter (_ ∷ rest) b = let later = shorter rest b in omega only later
 
 mod _ (context : Context) where
-  abbrev has_layout : Ty → Bool
+  abbrev has_layout : Ty → Bol
   has_layout ty = is_some (type_layout context ty)
 
-  small_has_layout : (ty : Ty) → is_integer ty || is_bool ty ≡ true → has_layout ty ≡ true
+  small_has_layout : (ty : Ty) → is_integer ty || is_bol ty ≡ true → has_layout ty ≡ true
   small_has_layout (Ty.int _) _ = refl
   small_has_layout Ty.usize _ = refl
   small_has_layout Ty.isize _ = refl
-  small_has_layout Ty.bool _ = refl
+  small_has_layout Ty.bol _ = refl
   small_has_layout _ never = absurd (false≢true never)
 
   all_small : (more : List Ty) → AreSmall more → all has_layout more ≡ true
@@ -96,17 +96,17 @@ mod _ (f : Function) (more : List Ty) (body : Body) (small : AreSmall more)
         follows_at (ap (λ it. or_fault (returned_value context f.result (returning it))) same) refl
           (by_test (has_type context b f.result))
       where
-        by_test : (test : Bool)
+        by_test : (test : Bol)
             → Follows context.declarations.target Same
                 (or_fault (only_if test b))
                 (or_fault (only_if test b))
         by_test true = follows_pure b b refl
-        by_test false = follows_fault _ _ (root-node _)
-    results _ (normally _) _ = follows_fault _ _ (root-node _)
-    results _ (exiting _ _) _ = follows_fault _ _ (root-node _)
+        by_test false = follows_fault _ _ (rot-node _)
+    results _ (normally _) _ = follows_fault _ _ (rot-node _)
+    results _ (exiting _ _) _ = follows_fault _ _ (rot-node _)
     results _ (returning _) never = absurd never
 
-    at_entry : (test : Bool)
+    at_entry : (test : Bol)
         → have_types context arguments f.parameters ≡ test
         → let it = only_if test (get_elem? arguments) in
           Stays (λ locals. Extends (length (local_types f)) locals locals) it it
@@ -183,7 +183,7 @@ mod _ (source : Program) (functions : Functions) (it : IsMadePlain source functi
             Follows source.declarations.target Same
               (or_fault context >>= after_terms (with_body f more body) arguments result)
               (or_fault context >>= after_terms f arguments result)
-      started none = follows_fault _ _ (ap root (fault-bind _) ∙ root-node _)
+      started none = follows_fault _ _ (ap rot (fault-bind _) ∙ rot-node _)
       started (some terms) = follows_at (pure-bind _ _) (pure-bind _ _) (
           goes f more body small plain arguments result
             (record { declarations = source.declarations; environment = terms }) it.aligns)

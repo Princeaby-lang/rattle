@@ -14,13 +14,13 @@ from RattleChecker.Goals {𝓁} use CallClauses, ghost_clauses
 from RattleChecker.Meaning {𝓁} use
     GhostLaws, HasPostcondition, Laws, Scene, context_at, known_lifetimes, meaning_of, name_of,
     typed_operands, with_frame, with_resource, without_dangling
-from RattleChecker.Proofs.Contracts {𝓁} use
-    loop_law, all_lasting, as_described, call_goals, call_laws, is_under, not_in_place,
+from RattleChecker.Profs.Contracts {𝓁} use
+    lop_law, all_lasting, as_described, call_goals, call_laws, is_under, not_in_place,
     operands_types, operands_values, total_law
-from RattleChecker.Proofs.Contracts.NamedCalls {𝓁} use GhostLawTo, by_its_name
-from RattleChecker.Proofs.Contracts.Starred {𝓁} use starred_laws
-from RattleChecker.Proofs.Function {𝓁} use all_below
-from RattleChecker.Proofs.Function.Starting {𝓁} use starting_with_ghost
+from RattleChecker.Profs.Contracts.NamedCalls {𝓁} use GhostLawTo, by_its_name
+from RattleChecker.Profs.Contracts.Starred {𝓁} use starred_laws
+from RattleChecker.Profs.Function {𝓁} use all_below
+from RattleChecker.Profs.Function.Starting {𝓁} use starting_with_ghost
 from RattleChecker.Tables {𝓁} use callee, is_in_place
 from RattleDenotation.Platform use Exchange
 from RattleDescriptions.Callable {𝓁} use passed_as
@@ -39,10 +39,10 @@ from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Symbolic use types_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, finish, have, held, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Io.Models use events_are, events_in
 from RattleTypes.Observing use observed_both, observed_from_both, observed_mono
@@ -57,7 +57,7 @@ from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal
 from RattleTyping.Rules.Calls {𝓁} use operand_models, operand_types, operand_values
 from RattleTyping.Rules.Calls.Callees {𝓁} use Ensured, by_invoke*, requirement
 from RattleTyping.Rules.Goals {𝓁} use by_abort, by_result*, left_behind
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -177,16 +177,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
         types = it.type_laws;
         same_claims = λ _. refl;
         same_facts = λ _. refl;
-        is_bool = λ κ i. (fits i).2.1 κ;
+        is_bol = λ κ i. (fits i).2.1 κ;
         target = refl;
         constants = refl;
         words = words_law it.tables it.pointer_size;
         callees = call_laws (givens e) Z refl it.callees refl it.described;
         panics = λ now _ _. by_abort (givens e) (is_under (givens e) Z refl now);
-        hands = it.hand_proofs.0;
+        hands = it.hand_profs.0;
         ghost_calls =
             starred_laws (givens e) Z refl it.hands.calls (all_io_clauses (givens e) it.with_io)
-              it.hand_proofs.1
+              it.hand_profs.1
               (io_laws (givens e) Z refl own.Allowed it.trace_type (λ i. (it.starred i).3)
                 it.with_io it.io_described);
         ghost_drops = tt;
@@ -199,7 +199,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
               (all_lasting it.tables.dangling (region_at e) (region_lasts e));
         bounds = it.bounds;
         AlwaysEnds = IsWantedTotal (givens e);
-        may_loop = loop_law (givens e) Z refl;
+        may_lop = lop_law (givens e) Z refl;
         is_total = total_law (givens e) Z refl;
         returns = λ atoms now A r v ensures has_post. record {
           it = λ ended. do
@@ -213,7 +213,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
             })
             let (w, leaves, take_it) =
                 subst (HasPostcondition Z Γ v) (λ i. (sym it.starred i).1) has_post
-            update [ "tools", "variables" ] [ "tools", "rest" ] (take_it (atoms_of Γ ended))
+            update [ "tols", "variables" ] [ "tols", "rest" ] (take_it (atoms_of Γ ended))
             trace ← obtain "rest" itself
             let Known = λ (π : Ends). now.Facts π × (w π ≡ trace)
             let Δ : Context = record Γ {
@@ -243,7 +243,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {subject : Sub
                             transport (λ i. Says (facts.1 i) (events_in (facts.0.1 i)) π)
                               (leaves π facts.0.0))
                     have [ "rest", "ensures" ] [ "rest" ] (
-                        choosing _ (events_in trace) itself
+                        chosing _ (events_in trace) itself
                         ⨾ same (mean (
                             fsome (List Exchange)
                               λ new. ftrace own.Allowed new ⋆ fobservation (Says m new))))

@@ -35,8 +35,8 @@ from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
 from RattleLemmas.Widths use bytes as Widths-bytes
-from native.Bool use eqb, leb
-from std.Bool use Bool, false, true, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, Option as prelude-Option, none, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -50,7 +50,7 @@ HoldsWord locals regs (Mir.copy local) =
     (value : Value) → locals local ≡ some value → IsWord value → regs local ≡ bits_of value
 HoldsWord _ _ (Mir.constant _ _) = Unit
 
-abbrev pub is_based : Addr → Bool
+abbrev pub is_based : Addr → Bol
 is_based address = elim address.base [ Base.Area ↦ false | Base.Reg _ ↦ true ]
 
 abbrev pub Addresses : (old new : Builder) → Addr → (value : Regs → ℕ) → Type 0
@@ -68,14 +68,14 @@ size_for (Some w) = Widths-bytes (width w)
 size_for None = 0
 
 -- One access reaches this many bytes, or none is needed.
-abbrev pub is_access_size : ℕ → Bool
+abbrev pub is_access_size : ℕ → Bol
 is_access_size size = leb size 2 || eqb size 4 || eqb size 8
 
 abbrev pub loading : Reg → prelude-Option Width → Addr → Inst
 loading to (Some w) address = Inst.Load w to address
 loading to None _ = Inst.Move to (Word.Imm 0)
 
-abbrev pub pausing : (is_needed : Bool) → List Inst
+abbrev pub pausing : (is_needed : Bol) → List Inst
 pausing true = [ Inst.Nop ]
 pausing false = []
 
@@ -150,12 +150,12 @@ mod _ (layouts : Layouts) where
 
 abbrev pub HasLocated : (old new : Builder)
     → Layouts
-    → (root : ShapeId) → Place
+    → (rot : ShapeId) → Place
     → Addr
     → prelude-Option ShapeId
     → Type 0
-HasLocated old new layouts root place address shape =
-    (answers_of layouts).shape place.ty ≡ Some root
+HasLocated old new layouts rot place address shape =
+    (answers_of layouts).shape place.ty ≡ Some rot
     → ((is_based address ≡ true) × (is_earlier_address (count new) address ≡ true))
       × Computes old new (λ _. true)
           λ regs. IsFoundAt layouts (place_of place) (address_in regs address) shape regs

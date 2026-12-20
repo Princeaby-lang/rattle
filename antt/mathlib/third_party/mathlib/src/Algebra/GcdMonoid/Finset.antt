@@ -12,7 +12,7 @@
 --
 -- ## Implementation notes
 --
--- Many of the proofs use the lemmas `Finset.gcd_def` and `Finset.lcm_def`, which relate
+-- Many of the profs use the lemmas `Finset.gcd_def` and `Finset.lcm_def`, which relate
 -- `Finset.gcd` and `Finset.lcm` to `Multiset.gcd` and `Multiset.lcm`.
 --
 -- ## Tags
@@ -99,7 +99,7 @@ mod Multiset where
   unfoldable pub from mathlib.Data.Multiset.Fold.Multiset use fold
   unfoldable pub from mathlib.Data.Multiset.MapFold.Multiset use foldr, map
   unfoldable pub from mathlib.Data.Multiset.ZeroCons.Multiset use cons, zero
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.GcdMonoid.Basic use lcm, gcd
 
 pub mod Finset where
@@ -111,7 +111,7 @@ pub mod Finset where
         {β : Type κ} ⦃mα : CommMonoidWithZero α⦄ ⦃mα' : NormalizedGcdMonoid α⦄ (s : Finset β)
         (f : β → α)
         → α
-    lcm s f = fold Root.lcm ⦃hc = commutative_lcm⦄ ⦃ha = associative_lcm⦄ 𝟙 f s
+    lcm s f = fold Rot.lcm ⦃hc = commutative_lcm⦄ ⦃ha = associative_lcm⦄ 𝟙 f s
 
     mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ ⦃mα : CommMonoidWithZero α⦄
         ⦃mα' : NormalizedGcdMonoid α⦄ where
@@ -137,7 +137,7 @@ pub mod Finset where
       dvd-lcm {b} hb = lcm-dvd_iff.0 dvd_rfl b hb
 
       pub lcm-insert : ⦃dβ : DecidableEq β⦄ {s : Finset β} {f : β → α} {b : β}
-          → lcm (insert b s) f ≡ Root.lcm (f b) (lcm s f)
+          → lcm (insert b s) f ≡ Rot.lcm (f b) (lcm s f)
       unfolding lcm fold Multiset.lcm
       lcm-insert {s} {f} {b} =
           by_em (b ∈ s)
@@ -159,9 +159,9 @@ pub mod Finset where
       normalize-lcm {s} {f} = Multiset.normalize-lcm (Multiset.map f (Finset.val s))
 
       pub lcm-union : ⦃dβ : DecidableEq β⦄ {s₁ s₂ : Finset β} {f : β → α}
-          → lcm (s₁ ∪ s₂) f ≡ Root.lcm (lcm s₁ f) (lcm s₂ f)
+          → lcm (s₁ ∪ s₂) f ≡ Rot.lcm (lcm s₁ f) (lcm s₂ f)
       lcm-union {s₁} {s₂} {f} =
-          induction_on {motive = λ t. lcm (t ∪ s₂) f ≡ Root.lcm (lcm t f) (lcm s₂ f)} s₁
+          induction_on {motive = λ t. lcm (t ∪ s₂) f ≡ Rot.lcm (lcm t f) (lcm s₂ f)} s₁
             (rw (empty-union s₂, lcm-empty, lcm-one_left (lcm s₂ f), normalize-lcm) refl)
             λ a s _ ih. rw (insert-union a s s₂, lcm-insert, lcm-insert, ih, lcm_assoc (f a)) refl
 
@@ -222,7 +222,7 @@ pub mod Finset where
         {β : Type κ} ⦃mα : CommMonoidWithZero α⦄ ⦃mα' : NormalizedGcdMonoid α⦄ (s : Finset β)
         (f : β → α)
         → α
-    gcd s f = fold Root.gcd ⦃hc = commutative_gcd⦄ ⦃ha = associative_gcd⦄ 𝟘 f s
+    gcd s f = fold Rot.gcd ⦃hc = commutative_gcd⦄ ⦃ha = associative_gcd⦄ 𝟘 f s
 
     mod _ {κ} {β : Type κ} ⦃cβ : Coded β⦄ ⦃mα : CommMonoidWithZero α⦄
         ⦃mα' : NormalizedGcdMonoid α⦄ where
@@ -248,12 +248,12 @@ pub mod Finset where
       dvd-gcd h = grind dvd-gcd_iff
 
       pub gcd-cons : {s : Finset β} {f : β → α} {b : β} (h : b ∉ s)
-          → gcd (cons b s h) f ≡ Root.gcd (f b) (gcd s f)
+          → gcd (cons b s h) f ≡ Rot.gcd (f b) (gcd s f)
       unfolding gcd cons
       gcd-cons h = grind (commutative_gcd, associative_gcd, fold-cons)
 
       pub gcd-insert : ⦃dβ : DecidableEq β⦄ {s : Finset β} {f : β → α} {b : β}
-          → gcd (insert b s) f ≡ Root.gcd (f b) (gcd s f)
+          → gcd (insert b s) f ≡ Rot.gcd (f b) (gcd s f)
       unfolding gcd fold Multiset.gcd
       gcd-insert {s} {f} {b} =
           by_em (b ∈ s)
@@ -275,9 +275,9 @@ pub mod Finset where
       normalize-gcd {s} {f} = Multiset.normalize-gcd (Multiset.map f s.val)
 
       pub gcd-union : ⦃dβ : DecidableEq β⦄ {s₁ s₂ : Finset β} {f : β → α}
-          → gcd (s₁ ∪ s₂) f ≡ Root.gcd (gcd s₁ f) (gcd s₂ f)
+          → gcd (s₁ ∪ s₂) f ≡ Rot.gcd (gcd s₁ f) (gcd s₂ f)
       gcd-union {s₁} {s₂} {f} =
-          induction_on {motive = λ s. gcd (s ∪ s₂) f ≡ Root.gcd (gcd s f) (gcd s₂ f)} s₁
+          induction_on {motive = λ s. gcd (s ∪ s₂) f ≡ Rot.gcd (gcd s f) (gcd s₂ f)} s₁
             (rw (empty-union s₂, gcd-empty, gcd-zero_left, normalize-gcd))
             λ a s _ ih. rw (insert-union a s s₂, gcd-insert, gcd-insert, ih, gcd_assoc)
 
@@ -342,7 +342,7 @@ pub mod Finset where
       gcd-eq-gcd-filter-ne-zero {s} {f} =
           sym (ap (λ t. gcd t f) (filter-union-filter-not-eq (λ x. f x ≡ᵖ 𝟘) ⦃dα = de⦄ s))
           ∙ gcd-union ⦃dβ = de⦄
-          ∙ ap (λ z. Root.gcd z (gcd (filter (λ a. ¬ᵖ (f a ≡ᵖ 𝟘)) s) f)) z0
+          ∙ ap (λ z. Rot.gcd z (gcd (filter (λ a. ¬ᵖ (f a ≡ᵖ 𝟘)) s) f)) z0
           ∙ gcd-zero_left _
           ∙ normalize-gcd
           ∙ gcd_congr (filter_congr λ x _. Iff.rfl) λ _ _. refl
@@ -428,10 +428,10 @@ pub mod Finset where
           λ n.
             ∣ (λ b.
               dite (b ∈ᵖ s) ⦃h = Classical.prop_decidable (b ∈ᵖ s)⦄
-                (λ hb. Classical.choose (gcd-dvd {f = f} hb)) λ _. 𝟘,
-              (λ b hb. rw (dite-eq_left hb) (out_eq (Classical.choose_spec (gcd-dvd hb))),
+                (λ hb. Classical.chose (gcd-dvd {f = f} hb)) λ _. 𝟘,
+              (λ b hb. rw (dite-eq_left hb) (out_eq (Classical.chose_spec (gcd-dvd hb))),
               extract-gcd' f _ (suppose_not λ k. n λ x hx. suppose_not λ ne. k (∣ (x, (hx, ne)) ∣₁))
-                λ b hb. rw (dite-eq_left hb) (out_eq (Classical.choose_spec (gcd-dvd hb))))) ∣₁
+                λ b hb. rw (dite-eq_left hb) (out_eq (Classical.chose_spec (gcd-dvd hb))))) ∣₁
 
   -- Given a Finset `s` and a function `f` that is nonzero at some element of `s`, if
   -- `d ≡ gcd s f`, then the gcd over `s` of `f i / d` is equal to `𝟙`.
@@ -456,7 +456,7 @@ pub mod Finset where
     pub gcd-eq_of_dvd-sub {κ} :
         {β : Type κ} ⦃cβ : Coded β⦄ ⦃rα : CommRing α⦄ ⦃mα : NormalizedGcdMonoid α⦄ {s : Finset β}
         {f g : β → α} {a : α} (h : (x : β) → x ∈ s → a ∣ f x - g x)
-        → Root.gcd a (gcd s f) ≡ Root.gcd a (gcd s g)
+        → Rot.gcd a (gcd s f) ≡ Rot.gcd a (gcd s g)
     unfolding gcd empty fold List.foldr Multiset.fold Multiset.foldr Multiset.map Multiset.of_list
         Multiset.zero
     gcd-eq_of_dvd-sub {β} {s} {f} {g} {a} h =
@@ -484,9 +484,9 @@ pub mod Finset where
             rw (gcd-cons {f = f} hb, gcd-cons {f = g} hb, gcd_comm (f b) (gcd t f),
                 ← gcd_assoc a (gcd t f) (f b), ih λ x hx. H x (mem-cons.1 (or_inr hx)),
                 gcd_comm a (gcd t g), gcd_assoc (gcd t g) a (f b),
-                gcd_comm a (Root.gcd (g b) (gcd t g)), gcd_comm (g b) (gcd t g),
+                gcd_comm a (Rot.gcd (g b) (gcd t g)), gcd_comm (g b) (gcd t g),
                 gcd_assoc (gcd t g) (g b) a, gcd_comm (g b) a)
-              (ap (Root.gcd (gcd t g)) (gcd-eq_of_dvd-sub_right (H b (mem-cons.1 (or_inl refl)))))
+              (ap (Rot.gcd (gcd t g)) (gcd-eq_of_dvd-sub_right (H b (mem-cons.1 (or_inl refl)))))
 
   -- The gcd of a finset of integers is nonnegative.
   pub Int-finset_gcd_nonneg {ℓ} :

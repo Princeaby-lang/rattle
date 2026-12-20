@@ -79,8 +79,8 @@ pub mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatPrelude use le-succ, lt-succ_self, zero-le
   pub from mathlib.Algebra.Ring.Parity.Nat use not-Even_iff_Odd
   pub from mathlib.Core.Core.Nat use succ-inj
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose-pos, choose_symm_add
-  pub from mathlib.Data.Nat.Choose.Sum.Nat use choose_middle_le-pow
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose-pos, chose_symm_add
+  pub from mathlib.Data.Nat.Chose.Sum.Nat use chose_middle_le-pow
   pub from mathlib.Data.Nat.Init.Nat use strong_induction_on
   pub from mathlib.Data.Nat.Prime.Defs.Nat use
       Prime, min_fac, min_fac-Prime, min_fac-dvd, min_fac-eq-one_iff, min_fac-le
@@ -99,7 +99,7 @@ pub mod Nat where
     pub from mathlib.Algebra.Ring.Parity.Nat.Even use or-Odd
 
   pub mod Prime where
-    pub from mathlib.Data.Nat.Choose.Dvd.Nat.Prime use dvd-choose-add
+    pub from mathlib.Data.Nat.Chose.Dvd.Nat.Prime use dvd-chose-add
     pub from mathlib.Data.Nat.Prime.Basic.Nat.Prime use Even-sub-one
     pub from mathlib.Data.Nat.Prime.Defs.Nat.Prime use pos, prime, three
     pub from mathlib.NumberTheory.PrimeCounting.Nat.Prime use of_mem-primes_le
@@ -108,7 +108,7 @@ mod Set where
   pub mod Pairwise where
     pub from mathlib.Logic.Pairwise.Set.Pairwise use fold
 
-mod Root where
+mod Rot where
   pub mod Prime where
     pub from mathlib.Algebra.BigOperators.Associated.Prime use dvd-finset_prod_iff
 
@@ -125,17 +125,17 @@ prime_factors-primorial n =
     rw (primorial-eq-prod-primes_le n) (Nat.prime_factors-prod λ _. Nat.Prime.of_mem-primes_le)
 
 pub primorial-zero : primorial 0 ≡ 1
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range primorial
 primorial-zero = refl
 
 pub primorial-one : primorial 1 ≡ 1
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range primorial
 primorial-one = refl
 
 pub primorial-two : primorial 2 ≡ 2
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range Nat.sub primorial
 primorial-two = refl
 
@@ -186,20 +186,20 @@ primorial-add m n =
       Finset.Ico-union-Ico-eq-Ico (Nat.zero-le (m + 1)) h)
 
 pub primorial-add-dvd :
-    {m n : ℕ} (h : n ≤ m) → primorial (m + n) ∣ primorial m * Nat.choose (m + n) m
+    {m n : ℕ} (h : n ≤ m) → primorial (m + n) ∣ primorial m * Nat.chose (m + n) m
 primorial-add-dvd {m} {n} h = rw (primorial-add m n) (
     mul-dvd-mul_left (primorial m) (
       Finset.prod_primes_dvd _ (λ a hk. Nat.Prime.prime (Finset.mem-filter.0 hk).1)
         λ p hp.
           let (hi, hpr) = Finset.mem-filter.0 hp in
           let (h1, h2) = Finset.mem-Ico.0 hi in
-          Nat.Prime.dvd-choose-add hpr (lt_of_lt_of_le (Nat.lt-succ_self m) h1)
+          Nat.Prime.dvd-chose-add hpr (lt_of_lt_of_le (Nat.lt-succ_self m) h1)
             (lt_of_le_of_lt h (lt_of_lt_of_le (Nat.lt-succ_self m) h1)) (Nat.lt-succ_iff.0 h2)))
 
 pub primorial-add-le :
-    {m n : ℕ} (h : n ≤ m) → primorial (m + n) ≤ primorial m * Nat.choose (m + n) m
+    {m n : ℕ} (h : n ≤ m) → primorial (m + n) ≤ primorial m * Nat.chose (m + n) m
 primorial-add-le {m} {n} h =
-    Nat.le_of_dvd (mul-pos (primorial-pos m) (Nat.choose-pos (Nat.le-add_right m n)))
+    Nat.le_of_dvd (mul-pos (primorial-pos m) (Nat.chose-pos (Nat.le-add_right m n)))
       (primorial-add-dvd h)
 
 pub mod Nat where
@@ -207,7 +207,7 @@ pub mod Nat where
     pub dvd-primorial_iff : {p n : ℕ} (hp : Prime p) → p ∣ primorial n ↔ p ≤ n
     unfolding primorial
     dvd-primorial_iff hp =
-        (λ h. obtain ((Root.Prime.dvd-finset_prod_iff (prime hp) λ q. q).0 h) λ q hq.
+        (λ h. obtain ((Rot.Prime.dvd-finset_prod_iff (prime hp) λ q. q).0 h) λ q hq.
             let (hm, hd) = hq in
             let (hr, hpr) = Finset.mem-filter.0 hm in
             le_trans (le_of_dvd (pos hpr) hd) (Finset.mem-range-succ_iff.0 hr),
@@ -245,14 +245,14 @@ lt-primorial_self {n} hn =
     omega (nat_arith, t, q, Nat.min_fac-le {n = primorial n - 1} (omega (nat_arith, t)))
 
 pub le-primorial_self : {n : ℕ} → n ≤ primorial n
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range Nat.sub primorial
 le-primorial_self {n} =
     or_elim (le-or-gt n 2) (of_decide-eq-true {p = ∀ᵖ λ n. n ≤ᵖ 2 →ᵖ n ≤ᵖ primorial n} refl ⬝ n ⬝◌)
       λ h. le_of_lt (lt-primorial_self h)
 
 pub primorial-lt-four-pow : (n : ℕ) (hn : n ≢ 0) → primorial n < 4 ^ n
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range Nat.pow Nat.sub
     primorial
 primorial-lt-four-pow n hn =
@@ -265,10 +265,10 @@ primorial-lt-four-pow n hn =
         or_elim (Nat.Even.or-Odd (suc n))
           (λ h. obtain (Even.unfold h) λ m e.
             let e' : suc (suc n) ≡ m + 1 + m = ap suc e ∙ add_right_comm m m 1 in
-            let a = rw Nat.choose_symm_add at (primorial-add-le (Nat.le-succ m)) in
+            let a = rw Nat.chose_symm_add at (primorial-add-le (Nat.le-succ m)) in
             let b =
               Nat.mul-lt-mul_of_lt_of_le (ih (m + 1) (omega (nat_arith, e)) (omega nat_arith))
-                (rw (two-mul m, add_right_comm m m 1) at (Nat.choose_middle_le-pow m))
+                (rw (two-mul m, add_right_comm m m 1) at (Nat.chose_middle_le-pow m))
                 (pow-pos four-pos m) in
             subst (λ x. primorial x < 4 ^ x) (sym e')
               (omega (nat_arith, a, b, pow-add {M = ℕ} 4 (m + 1) m)))
@@ -283,7 +283,7 @@ primorial-lt-four-pow n hn =
                 omega (nat_arith, a, b, c)
 
 pub primorial-le-four-pow : (n : ℕ) → primorial n ≤ 4 ^ n
-unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-loop
+unfolding Finset.filter Finset.prod Finset.range List.filter List.foldr List.range List.range-lop
     Multiset.filter Multiset.foldr Multiset.map Multiset.prod Multiset.range Nat.pow primorial
 primorial-le-four-pow n =
     or_elim (eq-or-ne n 0) (λ h. rw h (dec (of_decide-eq-true refl)))

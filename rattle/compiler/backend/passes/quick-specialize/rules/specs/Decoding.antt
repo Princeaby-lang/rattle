@@ -15,22 +15,22 @@ from RattleLanguage.Options use all, is_some
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, FunctionRef, GenericArg, Local, Operand, Place, Rvalue, Statement, Ty,
     abort, address_of, arm, assign, binary, block, bulk, call, cast, construct, copy, deref,
-    element_of, exit, extract, field_of, function_pointer, further, is_same, known, load, loop,
+    element_of, exit, extract, field_of, function_pointer, further, is_same, known, load, lop,
     method, operand, otherwise, return, skip, store, switch, table_part, truncating_cast, unaligned,
     unary, unreachable, variant_at, variant_of, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete, Declarations
 use RattleLanguage.Value
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Relation use KnowsValue, Relation, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Relation use KnowsValue, Relation, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Leaves use leaf_parts
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use AreAmong, Frame, IsOperand, Ready, Target, also
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use ◌>>=◌
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -38,22 +38,22 @@ from std.Path use ◌≡◌
 -- ## Locals that are sure to have values
 
 abbrev pub Assigned : Type 0
-Assigned = Local → Bool
+Assigned = Local → Bol
 
-abbrev pub is_assigned : Assigned → Operand → Bool
+abbrev pub is_assigned : Assigned → Operand → Bol
 is_assigned sure (copy x) = sure x
 is_assigned _ _ = true
 
-abbrev pub is_known : GenericArg → Bool
+abbrev pub is_known : GenericArg → Bol
 is_known (known _) = true
 is_known _ = false
 
-abbrev pub uses_tables : FunctionRef → Bool
+abbrev pub uses_tables : FunctionRef → Bol
 uses_tables (method witness _ _ arguments) = not (is_known witness && all is_known arguments)
 uses_tables _ = false
 
 -- It may abort before it reads all of its operands.
-abbrev pub is_late : Statement → Bool
+abbrev pub is_late : Statement → Bol
 is_late (call _ name _) = uses_tables name
 is_late (assign _ (function_pointer name)) = uses_tables name
 is_late (assign _ (is_same (table_part _ _) _)) = true
@@ -91,7 +91,7 @@ reads_of (switch a _) = [ a ]
 reads_of (return a) = [ a ]
 reads_of s = operands_in s
 
-abbrev pub are_read : Context → Locals → List Operand → Bool
+abbrev pub are_read : Context → Locals → List Operand → Bol
 are_read context m = all λ a. is_some (read context m a)
 
 abbrev pub after_leaf : Statement → Assigned → Assigned
@@ -101,19 +101,19 @@ after_leaf (Statement.vector x _) sure = also x sure
 after_leaf (call x _ _) sure = also x sure
 after_leaf _ sure = sure
 
-abbrev pub is_nested : Statement → Bool
+abbrev pub is_nested : Statement → Bol
 is_nested (with_storage _ _ _) = true
 is_nested (Statement.cond _ _ _) = true
 is_nested (switch _ _) = true
 is_nested (block _) = true
-is_nested (loop _) = true
+is_nested (lop _) = true
 is_nested (exit _) = true
 is_nested (return _) = true
 is_nested (abort _) = true
 is_nested unreachable = true
 is_nested _ = false
 
-abbrev pub reads_safely : (watched sure : Assigned) → Statement → Bool
+abbrev pub reads_safely : (watched sure : Assigned) → Statement → Bol
 reads_safely watched sure s =
     not (is_late s) || all (is_assigned λ x. not (watched x) || sure x) (operands_in s)
 
@@ -153,10 +153,10 @@ mod _ (watched : Assigned) where
       via_block : {around : List Assigned} {before after : Assigned} {body : Body}
           → Assigns (after ∷ around) before body after
           → AssignsIn around before (block body) after
-      via_loop : {around : List Assigned} {before head after : Assigned} {body : Body}
+      via_lop : {around : List Assigned} {before head after : Assigned} {body : Body}
           → Assigns (head ∷ around) head body head
           → AreAmong head before
-          → AssignsIn around before (loop body) after
+          → AssignsIn around before (lop body) after
       via_exit : {around : List Assigned} {before after : Assigned} {depth : ℕ}
           → ((there : Assigned) → get_elem? around depth ≡ some there → AreAmong there before)
           → AssignsIn around before (exit depth) after
@@ -187,12 +187,12 @@ HasAll sure m = (x : Local) → sure x ≡ true → is_some (m x) ≡ true
 abbrev pub HasLayout : Declarations → Concrete → Type 0
 HasLayout declarations ty = is_some (layout_of declarations ty) ≡ true
 
-abbrev pub root_of : Place → Ty
-root_of (deref _ ty) = ty
-root_of (field_of place _ _) = root_of place
-root_of (element_of place _) = root_of place
-root_of (further place _) = root_of place
-root_of (unaligned place) = root_of place
+abbrev pub rot_of : Place → Ty
+rot_of (deref _ ty) = ty
+rot_of (field_of place _ _) = rot_of place
+rot_of (element_of place _) = rot_of place
+rot_of (further place _) = rot_of place
+rot_of (unaligned place) = rot_of place
 
 abbrev pub IsLaidOut : Context → Ty → Type 0
 IsLaidOut context ty =

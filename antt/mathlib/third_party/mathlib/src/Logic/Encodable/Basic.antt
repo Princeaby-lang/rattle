@@ -48,7 +48,7 @@ from mathlib.Core.Data.Function use Injective, Injectiveᵖ, Surjective, Surject
 from mathlib.Core.Data.Option.Basic use Option-functor
 from mathlib.Core.Data.Option.Instances use Option-has_membership
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Decidable, DecidableEq, DecidablePred, DecidableRel, Inhabited, Nat-dec_lt,
+    Bol-decidable_eq, Decidable, DecidableEq, DecidablePred, DecidableRel, Inhabited, Nat-dec_lt,
     Nat-decidable_eq, PLift-coded, decide, default, dite, id, none-at, of_decide-eq-true, some-at,
     ◌<$>⟨◌⟩◌, ◌∘◌, （◌，◌）
 from mathlib.Core.PropLemmas use decidable_of_iff
@@ -71,7 +71,7 @@ from mathlib.Order.Monotone.Defs use Antitone, Monotone
 from mathlib.Order.RelClasses use Le-total
 use mathlib.Order.RelIso.Basic.RelEmbedding
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, Nonempty, Nonemptyᵖ, Option, PUnit, Subtype, Unwrap, ap, codes, dec, enc,
+    Bol, Coded, El, Fin, Nonempty, Nonemptyᵖ, Option, PUnit, Subtype, Unwrap, ap, codes, dec, enc,
     eq-true, eqv, false, iff_by, in_all, in_and, in_eq, in_ex, in_exists, in_iff, in_refl, law,
     none, nonempty_elim, obtain, out_all, out_and, out_eq, out_ex, out_false, quot_ind, recode,
     refl, some, subst, suc, suppose_not, sym, true, zero, Ω, ℕ, ℤ, ⇓, ∃, ∃ᵖ, ∥∥₁_map, ≡_mere, ⊥ᵖ,
@@ -85,10 +85,10 @@ pub mod Directed where
 mod Equiv where
   pub from mathlib.Data.PNat.Equiv.Equiv use pnat_equiv_nat
   pub from mathlib.Logic.Equiv.Defs.Equiv use
-      apply_eq_iff_eq, mk, plift, prop_equiv_bool, right_inv, symm, symm_apply_apply, ulift
+      apply_eq_iff_eq, mk, plift, prop_equiv_bol, right_inv, symm, symm_apply_apply, ulift
   pub from mathlib.Logic.Equiv.Nat.Equiv use int_equiv_nat
   unfoldable pub from mathlib.Logic.Equiv.Defs.Equiv use Sigma-Equiv-Prod
-  unfoldable pub from mathlib.Logic.Equiv.Sum.Equiv use bool_equiv_punit_sum_punit
+  unfoldable pub from mathlib.Logic.Equiv.Sum.Equiv use bol_equiv_punit_sum_punit
 mod False where
   pub from mathlib.Base.Lemmas.False use «elim»
 pub mod Fin where
@@ -483,11 +483,11 @@ pub mod Encodable where
     | Sum.inr b ↦ 2 * Encodable-encode b + 1
   ]
 
-  abbrev pub decode_sum-cases_bool {ℓ} :
-      (motive : Bool → ℕ → Type ℓ) (x : Bool) (y : ℕ) (h₁ : (m : ℕ) → motive false m)
-      (h₂ : (x : Bool) (m : ℕ) → motive x m)
+  abbrev pub decode_sum-cases_bol {ℓ} :
+      (motive : Bol → ℕ → Type ℓ) (x : Bol) (y : ℕ) (h₁ : (m : ℕ) → motive false m)
+      (h₂ : (x : Bol) (m : ℕ) → motive x m)
       → motive x y
-  decode_sum-cases_bool motive x y h₁ h₂ = elim x as (λ x. motive x y) [
+  decode_sum-cases_bol motive x y h₁ h₂ = elim x as (λ x. motive x y) [
     | false ↦ h₁ y
     | true ↦ h₂ true y
   ]
@@ -542,32 +542,32 @@ pub mod Encodable where
     pub decode-sum-val : (n : ℕ) → Encodable-decode {α = α ⊎ β} n ≡ decode_sum n
     decode-sum-val n = refl
 
-pub mod Bool where
-  instance abbrev pub encodable : Encodable Bool
-  encodable = Encodable.of_equiv (Unit ⊎ Unit) (Equiv.bool_equiv_punit_sum_punit {0, 0})
+pub mod Bol where
+  instance abbrev pub encodable : Encodable Bol
+  encodable = Encodable.of_equiv (Unit ⊎ Unit) (Equiv.bol_equiv_punit_sum_punit {0, 0})
 
-pub from Bool use encodable as Bool-encodable
+pub from Bol use encodable as Bol-encodable
 
 pub mod Encodable where
   pub encode-true : Encodable-encode true ≡ 1
-  unfolding DFunLike.coe encode_sum Equiv.bool_equiv_punit_sum_punit
+  unfolding DFunLike.coe encode_sum Equiv.bol_equiv_punit_sum_punit
   encode-true = refl
 
   pub encode-false : Encodable-encode false ≡ 0
-  unfolding DFunLike.coe encode_sum Equiv.bool_equiv_punit_sum_punit
+  unfolding DFunLike.coe encode_sum Equiv.bol_equiv_punit_sum_punit
   encode-false = refl
 
   pub decode-zero : Encodable-decode 0 ≡ some false
-  unfolding DFunLike.coe decode_sum Equiv.bool_equiv_punit_sum_punit Nat.bitwise Nat.bitwise-unary
+  unfolding DFunLike.coe decode_sum Equiv.bol_equiv_punit_sum_punit Nat.bitwise Nat.bitwise-unary
       Nat.bodd Nat.div2 Nat.land Nat.shift_right
   decode-zero = refl
 
   pub decode-one : Encodable-decode 1 ≡ some true
-  unfolding DFunLike.coe decode_sum Equiv.bool_equiv_punit_sum_punit Nat.bitwise Nat.bitwise-unary
+  unfolding DFunLike.coe decode_sum Equiv.bol_equiv_punit_sum_punit Nat.bitwise Nat.bitwise-unary
       Nat.bodd Nat.div2 Nat.land Nat.shift_right
   decode-one = refl
 
-  pub decode-ge-two : (n : ℕ) (h : 2 ≤ n) → Encodable-decode {α = Bool} n ≡ none
+  pub decode-ge-two : (n : ℕ) (h : 2 ≤ n) → Encodable-decode {α = Bol} n ≡ none
   unfolding decode_sum Nat.div2 ◌<ᵖ◌ ◌≤ᵖ◌
   decode-ge-two n h =
       let this : decode_sum n ≡ none =
@@ -576,7 +576,7 @@ pub mod Encodable where
           (elim (Nat.bodd n)
               as (λ t.
                 Nat.bodd n ≡ t
-                → decode_sum-cases_bool (λ _ _. Option (Unit {0} ⊎ Unit {0})) (Nat.bodd n) (n / 2)
+                → decode_sum-cases_bol (λ _ _. Option (Unit {0} ⊎ Unit {0})) (Nat.bodd n) (n / 2)
                     (λ m. Option.map Sum.inl (Encodable-decode m))
                     (λ _ m. Option.map Sum.inr (Encodable-decode m))
                   ≡ none) [ false ↦ λ h. rw h (simp e) | true ↦ λ h. rw h (simp e) ])
@@ -585,7 +585,7 @@ pub mod Encodable where
 
 pub mod Prop where
   instance abbrev pub encodable : Encodable Ω
-  encodable = Encodable.of_equiv Bool Equiv.prop_equiv_bool
+  encodable = Encodable.of_equiv Bol Equiv.prop_equiv_bol
 
 pub from Prop use encodable as Prop-encodable
 
@@ -848,43 +848,43 @@ pub from ULower use
 
 pub mod Encodable where
   mod _ {ℓ} {α : Type ℓ} (p : α → Ω) where
-    abbrev pub Goodᵖ : Option α → Ω
-    Goodᵖ o = elim o [ none ↦ ⊥ᵖ | some a ↦ p a ]
+    abbrev pub Godᵖ : Option α → Ω
+    Godᵖ o = elim o [ none ↦ ⊥ᵖ | some a ↦ p a ]
 
-    abbrev pub Good : Option α → Type 0
-    Good o = El (Goodᵖ o)
+    abbrev pub God : Option α → Type 0
+    God o = El (Godᵖ o)
 
-    abbrev pub decidable_good : ⦃dp : DecidablePred p⦄ → DecidablePred Goodᵖ
-    decidable_good ⦃dp⦄ x = elim x as (λ x. Decidable (Goodᵖ x)) [
+    abbrev pub decidable_god : ⦃dp : DecidablePred p⦄ → DecidablePred Godᵖ
+    decidable_god ⦃dp⦄ x = elim x as (λ x. Decidable (Godᵖ x)) [
       | none ↦ record { decide = false; reflects_decide' = enc not-false }
       | some a ↦ dp a
     ]
 
   -- Constructive choice function for a decidable subtype of an encodable type.
-  unfoldable pub choose_x {ℓ} :
+  unfoldable pub chose_x {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃encα : Encodable α⦄ {p : α → Ω} ⦃dp : DecidablePred p⦄
       (h : El (∃ᵖ λ (x : α). p x))
       → Subtype p
-  choose_x {α} {p} h =
-      let this : El (∃ᵖ λ (n : ℕ). Goodᵖ p (Encodable-decode n)) =
+  chose_x {α} {p} h =
+      let this : El (∃ᵖ λ (n : ℕ). Godᵖ p (Encodable-decode n)) =
         obtain (out_ex h) λ w pw. in_ex (Encodable-encode w) (simp encodek pw) in
       (elim (Encodable-decode {α = α}
-            (Nat.find ⦃dp = λ a. decidable_good p (Encodable-decode a)⦄ this))
-          as (λ x. Good p x → Subtype p) [
+            (Nat.find ⦃dp = λ a. decidable_god p (Encodable-decode a)⦄ this))
+          as (λ x. God p x → Subtype p) [
             | none ↦ λ a. False.elim (absurd (out_false a))
             | some a ↦ λ a'. (a, a')
           ])
-        (Nat.find_spec ⦃dp = λ a. decidable_good p (Encodable-decode a)⦄ this)
+        (Nat.find_spec ⦃dp = λ a. decidable_god p (Encodable-decode a)⦄ this)
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃encα : Encodable α⦄ where
     -- Constructive choice function for a decidable predicate over an encodable type.
-    unfoldable pub choose : {p : α → Ω} ⦃dp : DecidablePred p⦄ (h : El (∃ᵖ λ (x : α). p x)) → α
-    choose h = (choose_x h).0
+    unfoldable pub chose : {p : α → Ω} ⦃dp : DecidablePred p⦄ (h : El (∃ᵖ λ (x : α). p x)) → α
+    chose h = (chose_x h).0
 
-    pub choose_spec :
-        {p : α → Ω} ⦃dp : DecidablePred p⦄ (h : El (∃ᵖ λ (x : α). p x)) → El (p (choose h))
-    unfolding choose
-    choose_spec h = grind Subtype.property
+    pub chose_spec :
+        {p : α → Ω} ⦃dp : DecidablePred p⦄ (h : El (∃ᵖ λ (x : α). p x)) → El (p (chose h))
+    unfolding chose
+    chose_spec h = grind Subtype.property
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
     -- A constructive version of `Classical.axiom_of_choice` for `Encodable` types.
@@ -893,7 +893,7 @@ pub mod Encodable where
         {R : (x : α) → β x → Ω} ⦃dR : (x : α) (y : β x) → Decidable (R x y)⦄
         (H : (x : α) → ∃ λ (y : β x). El (R x y))
         → ∃ λ (f : (a : α) → β a). (x : α) → El (R x (f x))
-    axiom_of_choice H = ∣ (λ x. choose (in_exists (H x)), λ x. choose_spec (in_exists (H x))) ∣₁
+    axiom_of_choice H = ∣ (λ x. chose (in_exists (H x)), λ x. chose_spec (in_exists (H x))) ∣₁
 
     -- A constructive version of `Classical.skolem` for `Encodable` types.
     pub skolem {κ} :
@@ -936,8 +936,8 @@ pub mod Directed where
         → α
     sequence f hf zero = default
     sequence f hf (suc n') = elim (Encodable-decode {α = α} n') [
-      | none ↦ Classical.choose (sequence-Directed-self f hf (sequence f hf n'))
-      | some a ↦ Classical.choose (sequence-Directed-pair f hf a (sequence f hf n'))
+      | none ↦ Classical.chose (sequence-Directed-self f hf (sequence f hf n'))
+      | some a ↦ Classical.chose (sequence-Directed-pair f hf a (sequence f hf n'))
     ]
 
     mod _ ⦃cβ : Coded β⦄ ⦃encα : Encodable α⦄ ⦃inhα : Inhabited α⦄ where
@@ -950,18 +950,18 @@ pub mod Directed where
               → El (
                   r (f p) (
                     f (elim o [
-                      | none ↦ Classical.choose (hf ⬝ p ⬝ p)
-                      | some a ↦ Classical.choose (hf ⬝ p ⬝ a)
+                      | none ↦ Classical.chose (hf ⬝ p ⬝ p)
+                      | some a ↦ Classical.chose (hf ⬝ p ⬝ a)
                     ])))
-          go p none = Classical.choose_spec (hf ⬝ p ⬝ p) ⬝₀
-          go p (some a) = Classical.choose_spec (hf ⬝ p ⬝ a) ⬝₀
+          go p none = Classical.chose_spec (hf ⬝ p ⬝ p) ⬝₀
+          go p (some a) = Classical.chose_spec (hf ⬝ p ⬝ a) ⬝₀
 
       pub rel-sequence : {r : β → β → Ω} {f : α → β} (hf : Directed r f) (a : α)
           → El (r (f a) (f (sequence f hf (Encodable-encode a + 1))))
       unfolding sequence
       rel-sequence {f} hf a =
           rw (Encodable.encodek a)
-            (out_and (Classical.choose_spec (in_exists (
+            (out_and (Classical.chose_spec (in_exists (
                 ∥∥₁_map (Directed.unfold hf (sequence f hf (Encodable-encode a)) a)
                   λ (z, (h1, h2)). (z, in_and h1 h2))))).1
 
@@ -990,12 +990,12 @@ pub mod Quotient where
       ⦃encα : Encodable α⦄ (q : Quotient s) where
     -- Representative of an equivalence class of a setoid on an encodable type.
     unfoldable pub rep : α
-    rep = Encodable.choose (enc (exists_rep q))
+    rep = Encodable.chose (enc (exists_rep q))
 
     pub rep_spec : mk s rep ≡ q
     unfolding rep
     rep_spec =
-        out_eq (Encodable.choose_spec (in_exists (∥∥₁_map (exists_rep q) λ (a, e). (a, in_eq e))))
+        out_eq (Encodable.chose_spec (in_exists (∥∥₁_map (exists_rep q) λ (a, e). (a, in_eq e))))
 
 -- The quotient of an encodable space by a decidable equivalence relation is encodable.
 abbrev pub encodable_quotient {ℓ} :

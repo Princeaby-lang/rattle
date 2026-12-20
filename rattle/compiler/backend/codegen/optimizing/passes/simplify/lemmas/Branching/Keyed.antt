@@ -12,17 +12,17 @@ from Rattle.mid.specs.Meaning use Regs, effect, operand, test
 from Rattle.mid.specs.Shape use Below, TestWords, operand_regs, test_regs
 from Rattle.mid.types use Cond, Func, Inst, Operand, Term, Test-Type as Test
 from Rattle.mid_func.specs.Fits use ends_Below
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Branching.Joining use dst_of, edge_id
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use Below-left, Below-right
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use Below-left, Below-right
 from Rattle.simplify.specs.Lemmas.Walking.Steps.TryRows use Below-up
 from Rattle.simplify.specs.Walk.Conditions.Spans use Empties, OneTest, Onward
 from Rattle.simplify_theory.specs.Blocks use next
 from Rattle.simplify_theory.specs.Joined use Agree
 from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated, tests
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond, false, not, true, true≢false
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -47,7 +47,7 @@ Below-both : (n : ℕ) (xs ys : List ℕ) → Below n xs → Below n ys → Belo
 Below-both n [] ys p q = q
 Below-both n (x ∷ xs) ys p q = (p.0, Below-both n xs ys p.1 q)
 
-turned : (v : Bool) (a b : ℕ) → cond v a b ≡ cond (not v) b a
+turned : (v : Bol) (a b : ℕ) → cond v a b ≡ cond (not v) b a
 turned true a b = refl
 turned false a b = refl
 
@@ -61,7 +61,7 @@ onward_way c c' w x n to_y to_n met rest (inr e) =
       (turned _ met.id to_n.id)
 
 mod _ (f : Func) (b : ℕ) (first : Test) (met second to_y to_n rest : Label) (c c' : Cond)
-    (w : Width) (lhs : Operand) (bits number : ℕ) (good : Good f) (near : b < f.nblocks)
+    (w : Width) (lhs : Operand) (bits number : ℕ) (god : God f) (near : b < f.nblocks)
     (row : (block_row f b).term ≡ Term.Branch first met second)
     (row₂ : (block_row f second.id).term
       ≡ Term.Branch (Test.Int c w lhs (Operand.Imm bits)) to_y to_n)
@@ -69,28 +69,28 @@ mod _ (f : Func) (b : ℕ) (first : Test) (met second to_y to_n rest : Label) (c
     (on : Onward c to_y to_n met (some (c', rest))) (small : number < 2 ^ 64)
     (fails : tests c' w number bits ≡ false) where
   near₂ : second.id < f.nblocks
-  near₂ = (edge_id f b first met second false good near row).1
+  near₂ = (edge_id f b first met second false god near row).1
 
   into : Onward c to_y to_n met (some (c', rest)) → (0 < rest.id) × (rest.id < f.nblocks)
-  into (inl e) = rw e.2 (edge_id f second.id _ to_y to_n true good near₂ row₂)
-  into (inr e) = rw e.2 (edge_id f second.id _ to_y to_n false good near₂ row₂)
+  into (inl e) = rw e.2 (edge_id f second.id _ to_y to_n true god near₂ row₂)
+  into (inr e) = rw e.2 (edge_id f second.id _ to_y to_n false god near₂ row₂)
 
   first_below : Below f.nregs (test_regs first)
-  first_below = rw row at (ends_Below f good.0 good.1 b near)
+  first_below = rw row at (ends_Below f god.0 god.1 b near)
 
   lhs_below : Below f.nregs (operand_regs lhs)
-  lhs_below = Below-left f.nregs _ _ (rw row₂ at (ends_Below f good.0 good.1 second.id near₂))
+  lhs_below = Below-left f.nregs _ _ (rw row₂ at (ends_Below f god.0 god.1 second.id near₂))
 
   first_words : TestWords first
-  first_words = rw row at (good.1.words.terms b near)
+  first_words = rw row at (god.1.words.terms b near)
 
   last_words : TestWords (Test.Int c w lhs (Operand.Imm bits))
-  last_words = rw row₂ at (good.1.words.terms second.id near₂)
+  last_words = rw row₂ at (god.1.words.terms second.id near₂)
 
   abbrev value : Regs → ℕ
   value ρ = cond (test ρ first) number (operand ρ lhs)
 
-  abbrev last : Regs → Bool
+  abbrev last : Regs → Bol
   last ρ = tests c' w (operand ρ lhs) bits
 
   abbrev Goes : Regs → ℕ → Type 0
@@ -98,16 +98,16 @@ mod _ (f : Func) (b : ℕ) (first : Test) (met second to_y to_n rest : Label) (c
       (next (branch first met.id second.id) ρ ≡ some second.id)
       × (next (branch (Test.Int c w lhs (Operand.Imm bits)) to_y.id to_n.id) ρ ≡ some to)
 
-  goes : (ρ : Regs) (v : Bool) → test ρ first ≡ false → last ρ ≡ v → Goes ρ (cond v rest.id met.id)
+  goes : (ρ : Regs) (v : Bol) → test ρ first ≡ false → last ρ ≡ v → Goes ρ (cond v rest.id met.id)
   goes ρ v e q = (rw e refl,
       ap some (onward_way c c' w (operand ρ lhs) bits to_y to_n met rest on ∙ rw q refl))
 
   inner :
-      (ρ : Regs) (v : Bool) → test ρ first ≡ v → tests c' w (value ρ) bits ≡ true → Goes ρ rest.id
+      (ρ : Regs) (v : Bol) → test ρ first ≡ v → tests c' w (value ρ) bits ≡ true → Goes ρ rest.id
   inner ρ true e h = absurd (true≢false (sym (rw e at h) ∙ fails))
   inner ρ false e h = goes ρ true e (rw e at h)
 
-  outer : (ρ : Regs) (v : Bool)
+  outer : (ρ : Regs) (v : Bol)
       → test ρ first ≡ v
       → tests c' w (value ρ) bits ≡ false
       → (next (branch first met.id second.id) ρ ≡ some met.id) ⊎ Goes ρ met.id
@@ -133,7 +133,7 @@ mod _ (f : Func) (b : ℕ) (first : Test) (met second to_y to_n rest : Label) (c
     row₂ = row₂;
     empty = empty;
     into = into on;
-    away = edge_id f b first met second true good near row;
+    away = edge_id f b first met second true god near row;
     fits = ((tt, Below-up f.nregs _ _ omega (Below-both f.nregs _ _ first_below lhs_below), (omega,
           tt)),
         (first_words, small, last_words.0));

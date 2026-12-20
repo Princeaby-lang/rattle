@@ -31,22 +31,22 @@ from Rattle.flat_rules.specs.Lemmas.Words use exactly_spelled, number_in-pointin
 from Rattle.flat_stages.specs.Building use HasValue
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use Format
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Integers use ltb_by_signs
-from RattleLemmas.Widths use of_bool, to_ℤ
-from native.Bool use eqb
+from RattleLemmas.Widths use of_bol, to_ℤ
+from native.Bol use eqb
 from native.Nat use mod-eq_of_lt, zero-mod
-from std.Bool use Bool, beq, not, true, ◌&&◌
+from std.Bol use Bol, beq, not, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Numbers
 
-abbrev is_less : (width left right : ℕ) → Bool
+abbrev is_less : (width left right : ℕ) → Bol
 is_less width left right =
     ltb_by_signs (to_ℤ (width_of width) left) (to_ℤ (width_of width) right)
 
@@ -92,7 +92,7 @@ low_difference _ _ _ _ (inr eight, inl four, never) _ = absurd (omega only (eigh
 low_difference _ _ _ _ (inr eight, inr same, _) small =
     rw (eight, same) (omega only (rw same at small))
 
-no_signed_floats : (condition : ℕ) (f : Format) (left right : ℕ) (holds : Bool)
+no_signed_floats : (condition : ℕ) (f : Format) (left right : ℕ) (holds : Bol)
     → (condition ≡ 12) ⊎ (condition ≡ 15)
     → ¬ (floats_test condition f left right ≡ some holds)
 no_signed_floats _ _ _ _ _ (inl less) found = cc only (rw less at found)
@@ -123,7 +123,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
           let fields = it.is_shaped.are_valid index (grind_qf only later) in
           grind_qf only (rw (same, kind) at fields, rw (same, later) at as_float)
 
-  of_answers : (condition width left right : ℕ) (holds : Bool)
+  of_answers : (condition width left right : ℕ) (holds : Bol)
       → HasValue part left × ((op_at part left).kind ≡ Kind.Compare)
       → tested it now (comparing condition width left right) ≡ some holds
       → ComparesWords it now (comparing condition width left right) holds
@@ -136,7 +136,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
           absurd (answer_is_no_float width left first own has_left))
         λ words. was_of_words it now op holds words found
 
-  signed_words : (op : Op) (holds : Bool)
+  signed_words : (op : Op) (holds : Bol)
       → (op.x ≡ 12) ⊎ (op.x ≡ 15)
       → tested it now op ≡ some holds
       → ComparesWords it now op holds
@@ -153,7 +153,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
       → HasValue part index × ((op_at part index).kind ≡ Kind.Compare)
       → is_width width ≡ true
       → number_at it now width index ≡ some n
-      → (holds : Bool) × (tested it now (op_at part index) ≡ some holds) × (n ≡ of_bool holds)
+      → (holds : Bol) × (tested it now (op_at part index) ≡ some holds) × (n ≡ of_bol holds)
   was_flag width index n (has, kind) is_it found =
       let (own, is_word, is_number) = bind_found (word_at it now index) (number_in width) found in
       let (holds, has_answer, is_flag) =
@@ -162,7 +162,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
       let power : 256 ≤ 256 ^ width =
         by_width (λ size. 256 ≤ 256 ^ size) (omega only) (omega only) (omega only) (omega only)
           width is_it in
-      let small : of_bool holds < 256 ^ width = grind_qf only power in
+      let small : of_bol holds < 256 ^ width = grind_qf only power in
       (holds, has_answer,
         some-injective _ _
             (sym is_number ∙ ap (number_in width) is_flag ∙ number_in-pointing width _ none)
@@ -265,7 +265,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
               ∙ low_difference _ _ _ _ (wide, gives.is_wide.0, gives.is_wide.1) gives.is_wide.2))
 
   -- What the first test reads, with the smaller side first.
-  record IsOrder (d : Difference) (more : ℕ) (holds : Bool) : Type 0 where
+  record IsOrder (d : Difference) (more : ℕ) (holds : Bol) : Type 0 where
     from : ℕ
     later : ℕ
     is_width : is_width d.width ≡ true
@@ -274,7 +274,7 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
     is_more : number_at it now d.width more ≡ some later
     is_so : holds ≡ is_less d.width from later
 
-  was_order : (back sign : ℕ) (d : Difference) (holds : Bool)
+  was_order : (back sign : ℕ) (d : Difference) (holds : Bol)
       → HasValue part back
       → (tells : TellsOverflow b back sign d) → tested it now (op_at part back) ≡ some holds
       → IsOrder d tells.more holds
@@ -312,11 +312,11 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
 
 -- ## The folds
 
-as_overflow : (condition x width : ℕ) (back sign over holds : Bool)
+as_overflow : (condition x width : ℕ) (back sign over holds : Bol)
     → (condition ≡ 4) ⊎ (condition ≡ 5)
     → x % 2 ≡ (0 + condition + 0 + 1) % 2
     → not (beq back sign) ≡ over
-    → words_test condition (width_of width) (of_bool back) (of_bool sign) ≡ some holds
+    → words_test condition (width_of width) (of_bol back) (of_bol sign) ≡ some holds
     → or_negated x (some over) ≡ some holds
 unfolding compare
 as_overflow _ _ _ _ _ _ _ (inl equal) parity differ found =

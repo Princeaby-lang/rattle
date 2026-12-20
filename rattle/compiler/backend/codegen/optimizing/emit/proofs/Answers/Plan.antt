@@ -6,13 +6,13 @@ mod Plan {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.o3_emission.specs.Lemmas.Entering use each_at
 use Rattle.o3_emit.crate.needs {𝓁} as goal
 from Rattle.o3_emit.specs.Lemmas.Planning use is_planned, prompt_is_planned
 from Rattle.o3_emit.specs.Lemmas.Rows use found_row, takes_all
 from Rattle.x64_layout_theory.specs.Lemmas.Building.Lists use Each-next
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use get_elem?, get_elem?-eq-get_or
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -27,8 +27,8 @@ plan-impl-Plan-mark-returns known = grind (usual, common_steps)
 
 pub plan-is_right-returns : goal.plan-is_right-returns-goal
 plan-is_right-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (λ _.
@@ -44,23 +44,23 @@ plan-is_right-returns known =
                   it later
                   (omega only ((found_row known.args.items.now i it it found).0,
                     (simp known.len.ensures.value at
-                      (bridge.beside known.len.result known.loop-index-test.is)).0))
+                      (bridge.beside known.len.result known.lop-index-test.is)).0))
                   found,
           refl))
 
-pub plan-prompt-loop-item-preserved : goal.plan-prompt-loop-item-preserved-goal
-plan-prompt-loop-item-preserved known =
+pub plan-prompt-lop-item-preserved : goal.plan-prompt-lop-item-preserved-goal
+plan-prompt-lop-item-preserved known =
     let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
-    let item-loop = known.loop-item.invariant in
-    let item-holds = item-loop.holds in
-    let item-steps : known.loop-item.item-iterator ≡ known.in-Some.field-0.now
+    let item-lop = known.lop-item.invariant in
+    let item-holds = item-lop.holds in
+    let item-steps : known.lop-item.item-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let item-test = loops.counted_inside item-loop item-same item-steps in
-    let item-item = loops.counted_item item-loop item-same item-steps known.in-Some.field-0.now in
-    loops.counted_step item-loop item-steps λ unchecked.
+    let item-test = lops.counted_inside item-lop item-same item-steps in
+    let item-item = lops.counted_item item-lop item-same item-steps known.in-Some.field-0.now in
+    lops.counted_step item-lop item-steps λ unchecked.
       let item = known.in-Some.field-0.now in
-      let found : get_elem? known.args.items.now item-loop.index ≡ some item =
+      let found : get_elem? known.args.items.now item-lop.index ≡ some item =
         get_elem?-eq-get_or _ item item-test ∙ ap some (sym item-item) in
       elim known.after-if-is_checked.branch [
         | inl w ↦ absurd (cc only (w.value-is, unchecked))
@@ -73,11 +73,11 @@ plan-prompt-loop-item-preserved known =
 pub plan-prompt-returns : goal.plan-prompt-returns-goal
 plan-prompt-returns known =
     let item-same : known.into_iter.result ≡ known.args.items.now = grind_qf in
-    let item-loop = known.loop-item.invariant in
-    let item-holds = item-loop.holds in
-    let item-steps : known.loop-item.item-iterator ≡ [] =
+    let item-lop = known.lop-item.invariant in
+    let item-holds = item-lop.holds in
+    let item-steps : known.lop-item.item-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let item-test = loops.counted_ended item-loop item-same item-steps in
+    let item-test = lops.counted_ended item-lop item-same item-steps in
     let items = known.args.items.now in
     bridge.but known.is_checked.result (
       simp known.is_checked.is

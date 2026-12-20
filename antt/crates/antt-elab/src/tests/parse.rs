@@ -229,7 +229,7 @@ fn do_blocks() {
         ex("do\n  x ← f λ y. y\n    z\n  b"),
         "(do (← x (seq f (tail (λ y . (seq y z))))) b)"
     );
-    // `←` is a name everywhere else, inside a statement's brackets too
+    // `←` is a name everywhere else, inside a statement's brackets to
     assert_eq!(ex("a ← b"), "(seq a ← b)");
     assert_eq!(ex("do\n  f (a ← b)"), "(do (seq f (paren (seq a ← b))))");
     assert_eq!(ex("do\n  x ← «←»\n  «←» x"), "(do (← x ←) (seq ← x))");
@@ -1033,7 +1033,7 @@ fn a_tactics_name_is_a_name_to_the_parser() {
 }
 
 /// A reserved word starting a declaration with a BROKEN brace group after it keeps the word's own error, not the group's
-/// (the declared-name check looks past a brace group for a colon).
+/// (the declared-name check loks past a brace group for a colon).
 #[test]
 fn a_reserved_word_before_a_broken_brace_group_keeps_its_own_error() {
     assert!(
@@ -1105,8 +1105,8 @@ fn no_escape_is_advised_where_it_would_not_help() {
         "f = coe 0 1 (λ i. N) z",
         "f = let A = Type in A",
         // the `=` or the `↦` is missing or misspelled, or a typed binder stands on the left
-        "structure Foo where\n  x : N",
-        "structure Foo (A : Type 0) where\n  x : A",
+        "structure Fo where\n  x : N",
+        "structure Fo (A : Type 0) where\n  x : A",
         "f x where\n  y = z",
         "f\n  let x = z in x",
         "f x λ y. y",

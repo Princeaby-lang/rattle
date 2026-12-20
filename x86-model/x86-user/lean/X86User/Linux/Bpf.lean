@@ -24,8 +24,8 @@ structure BpfRegs where
 def bpfLoad (word : Nat → Option (Bits 32)) (r : BpfRegs) (mode : Nat) (k : Bits 32) :
     Option (Bits 32) :=
   if mode == BPF_ABS then word k.toNat
-  else if mode == BPF_MEM then r.scratch.lookup k
-  else [(BPF_IMM, k), (BPF_LEN, 64#32)].lookup mode
+  else if mode == BPF_MEM then r.scratch.lokup k
+  else [(BPF_IMM, k), (BPF_LEN, 64#32)].lokup mode
 
 /-- Arithmetic on the accumulator, with operand `v`. -/
 def bpfChanges (v : Bits 32) : List (Nat × (Bits 32 → Bits 32)) :=
@@ -35,7 +35,7 @@ def bpfChanges (v : Bits 32) : List (Nat × (Bits 32 → Bits 32)) :=
    (BPF_XOR, (· ^^^ v))]
 
 /-- Conditions of jumps, which compare the accumulator with `v`. -/
-def bpfTests (v : Bits 32) : List (Nat × (Bits 32 → Bool)) :=
+def bpfTests (v : Bits 32) : List (Nat × (Bits 32 → Bol)) :=
   [(BPF_JEQ, (· == v)), (BPF_JGT, v.ult), (BPF_JGE, v.ule), (BPF_JSET, (· &&& v != 0#32))]
 
 /-- From its low bits up, an instruction has a class, a source of the operand, an operation, two
@@ -52,10 +52,10 @@ def bpfStep (word : Nat → Option (Bits 32)) (r : BpfRegs) (w : U64) : Option B
   else if kind == BPF_STX then some { r with scratch := (k, r.x) :: r.scratch }
   else if kind == BPF_ALU then
     if op == BPF_DIV && v == 0#32 then none
-    else ((bpfChanges v).lookup op).map fun f => { r with a := f r.a }
+    else ((bpfChanges v).lokup op).map fun f => { r with a := f r.a }
   else if kind == BPF_JMP then
     if op == BPF_JA then some { r with skip := k.toNat }
-    else ((bpfTests v).lookup op).map fun f =>
+    else ((bpfTests v).lokup op).map fun f =>
       { r with skip := w.field (if f r.a then 16 else 24) 8 }
   else if op == BPF_TXA then some { r with a := r.x } else some { r with x := r.a }
 

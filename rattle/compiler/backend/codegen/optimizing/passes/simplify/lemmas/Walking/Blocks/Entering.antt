@@ -25,7 +25,7 @@ from Rattle.walk_theory.specs.Facts use
     AllHold, Fact, Names, Sound, current, is, loaded, never, same, tested, within
 from Rattle.walk_theory.specs.Formed use WrittenAt, line, param, skeleton
 from Rattle.walk_theory.specs.Leaves use Arrives
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases, all_of, at_has
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases, all_of, at_has
 from Rattle.walk_theory.specs.Lemmas.Lines use
     All-sames, Option-is_none, Option-pair, in_either, in_left, in_right, in_sames, in_unjoined,
     opens_row, unjoined_sub
@@ -36,14 +36,14 @@ from Rattle.walk_theory.specs.Lemmas.Whole use lines_Code
 from Rattle.walk_theory.specs.Running use Due, Extends, Log, enters
 from Rattle.walk_theory.specs.Walked use Above, Strict, here, takes, up, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes, true_of_Passes
 from RattleLemmas.Tests use Passes
 from native.Bits use bit_and-zero
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, get_or
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -79,7 +79,7 @@ each_write n [] i y e h = absurd (none-ne-some y e)
 each_write n (l ∷ ls) zero y e h = rw (← some-injective l y e) h.1
 each_write n (l ∷ ls) (suc i) y e h = each_write n ls i y e h.2
 
-abbrev link_tag : Link → Bool
+abbrev link_tag : Link → Bol
 link_tag Link.End = false
 link_tag (Link.Row r) = true
 
@@ -106,7 +106,7 @@ phi_none roles x e = go (get_or roles.of x Role.Value) refl
 
 -- ---- a Tied holds of fewer live blocks
 mod _ (S : Setting) (i k : ℕ) (live marked live' marked' : ℕ → Type 0) (w : Walker) (L : Log)
-    (E : ℕ → _) (h : ℕ → ℕ → Known) (ever : ℕ → Bool) where
+    (E : ℕ → _) (h : ℕ → ℕ → Known) (ever : ℕ → Bol) where
   pub Tied-live :
       Tied S i k live marked w L E h ever
       → ((a : ℕ) → live' a → live a)
@@ -136,7 +136,7 @@ mod _ (S : Setting) (i k : ℕ) (live marked live' marked' : ℕ → Type 0) (w 
     join_names = t.join_names;
     inputs_in = t.inputs_in;
     homes_in = t.homes_in;
-    books = t.books;
+    boks = t.boks;
     fresh = t.fresh;
     unborn = t.unborn;
     value_role = t.value_role;
@@ -151,11 +151,11 @@ abbrev pub start_names : Setting → ℕ → List ℕ
 start_names S b = params_at (source_of S) b ++ opens_at S b
 
 -- the parameters that are no join registers
-abbrev pub root_names : Setting → ℕ → List ℕ
-root_names S b = unjoined (join_of S) (params_at (source_of S) b)
+abbrev pub rot_names : Setting → ℕ → List ℕ
+rot_names S b = unjoined (join_of S) (params_at (source_of S) b)
 
-abbrev pub root_scope : Setting → ℕ → ℕ → Bool
-root_scope S b x = among x (root_names S b)
+abbrev pub rot_scope : Setting → ℕ → ℕ → Bol
+rot_scope S b x = among x (rot_names S b)
 
 pub among_of : (x : ℕ) (rs : List ℕ) → x ∈ rs → Passes (among x rs)
 among_of x [] m = absurd (Memᴰ.not-nil m)
@@ -177,8 +177,8 @@ among_in x (r ∷ rs) t = elim (ℕ_discrete x r) [
 
 -- the gone walk before its first block is as it started
 mod _ (S : Setting) (ready : Ready S) where
-  pub Rewound-root : (w : Walker) → w.block.id ≡ block_at S 0 → Gone S 0 w → Rewound S 0 w
-  Rewound-root w at gone = record {
+  pub Rewound-rot : (w : Walker) → w.block.id ≡ block_at S 0 → Gone S 0 w → Rewound S 0 w
+  Rewound-rot w at gone = record {
     log = gone.log;
     ended = gone.ended;
     history = gone.history;
@@ -187,26 +187,26 @@ mod _ (S : Setting) (ready : Ready S) where
     ledger = gone.ledger;
     entered_only = gone.entered_only;
     homes_settled = gone.homes_settled;
-    root_names_lem = gone.root_names_lem;
-    root_inputs = gone.root_inputs;
-    root_kept = gone.root_kept;
+    rot_names_lem = gone.rot_names_lem;
+    rot_inputs = gone.rot_inputs;
+    rot_kept = gone.rot_kept;
     tied =
         Tied-live S 0 0 (λ a. _) (λ a. _) (λ a. _) (λ a. _) w gone.log gone.ended gone.history
           gone.ever gone.tied (no_above w) (no_above w);
     empty = gone.empty;
     rows_walked = gone.rows_walked;
     counted = gone.counted;
-    back = λ p e. absurd (none-ne-some p (rw_root e));
+    back = λ p e. absurd (none-ne-some p (rw_rot e));
   }
     where
-      root_is : block_at S 0 ≡ 0
-      root_is = ready.ssa.1.tree.rooted.entry
+      rot_is : block_at S 0 ≡ 0
+      rot_is = ready.ssa.1.tree.roted.entry
 
-      rw_root : {p : ℕ} → parent_raw S (block_at S 0) ≡ some p → none ≡ some p
-      rw_root e = rw root_is at e
+      rw_rot : {p : ℕ} → parent_raw S (block_at S 0) ≡ some p → none ≡ some p
+      rw_rot e = rw rot_is at e
 
       no_above : (w₂ : Walker) (a : ℕ) → live_in S (block_at S 0) a → live_after S 0 a
-      no_above w₂ a s = absurd (none-ne-some s.parent (rw_root s.of))
+      no_above w₂ a s = absurd (none-ne-some s.parent (rw_rot s.of))
 
 -- ---- the log fixes a block's start
 mod _ (S : Setting) (i : ℕ) (L : Log) (E : ℕ → Ended) (Ld : Ledger S i L E) (b : ℕ) (fs : List Fact)
@@ -282,7 +282,7 @@ mod _ (S : Setting) (i : ℕ) (L : Log) (E : ℕ → Ended) (Ld : Ledger S i L E
     unnamed = Ld.unnamed;
     speaking = Ld.speaking;
     lists = Ld.lists;
-    root_lists = Ld.root_lists;
+    rot_lists = Ld.rot_lists;
     ends = Ld.ends;
     spoke = Ld.spoke;
     sourced = Ld.sourced;
@@ -292,7 +292,7 @@ mod _ (S : Setting) (i : ℕ) (L : Log) (E : ℕ → Ended) (Ld : Ledger S i L E
   }
 
 -- ---- small facts of the start of a block
-abbrev pub is_never : Fact → Bool
+abbrev pub is_never : Fact → Bol
 is_never never = true
 is_never (same s o) = false
 is_never (is d i) = false
@@ -325,11 +325,11 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
   abbrev n₀ : ℕ
   n₀ = w'.versions
 
-  root_is : b ≡ 0
-  root_is = ready.ssa.1.tree.rooted.entry
+  rot_is : b ≡ 0
+  rot_is = ready.ssa.1.tree.roted.entry
 
   inside₀ : has (order_in S) b ≡ true
-  inside₀ = rw root_is (at_has (order_in S) 0 0 ready.ssa.0.first)
+  inside₀ = rw rot_is (at_has (order_in S) 0 0 ready.ssa.0.first)
 
   abbrev L₀ : Log
   L₀ = R.log
@@ -349,7 +349,7 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
       → a ≡ b
       → WrittenAt (source_of S) (join_of S) (order_in S) r a j
       → r ∈ params_at (source_of S) b
-  param_in r a j e q wa = rw root_is (param_of (source_of S) (join_of S) (order_in S) r a j e wa).1
+  param_in r a j e q wa = rw rot_is (param_of (source_of S) (join_of S) (order_in S) r a j e wa).1
 
   abbrev pub g₀ : Point
   g₀ = record {
@@ -358,36 +358,36 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
     given = [ n₀ ];
     inputs = λ x. input_of (tables_of w).phis x;
     local = current n₀ ∷ entry₀;
-    tell = sames (root_names S b);
+    tell = sames (rot_names S b);
     up = [];
-    sc = root_scope S b;
-    ever = root_scope S b;
+    sc = rot_scope S b;
+    ever = rot_scope S b;
   }
 
-  Above-root : (x : ℕ) → Above (skeleton (parent_raw S)) x b → x ≡ b
-  Above-root x here = refl
-  Above-root x (up e h) = absurd (none-ne-some _ (rw root_is at e))
+  Above-rot : (x : ℕ) → Above (skeleton (parent_raw S)) x b → x ≡ b
+  Above-rot x here = refl
+  Above-rot x (up e h) = absurd (none-ne-some _ (rw rot_is at e))
 
-  pub root_Ledger : Ledger S 0 L₁ R.ended
-  root_Ledger =
+  pub rot_Ledger : Ledger S 0 L₁ R.ended
+  rot_Ledger =
       Ledger-enters S 0 L₀ R.ended R.ledger b entry₀ fresh₀ inside₀
-        (all_of _ L₀.due λ d m e. absurd ((member _ L₀.due d m R.ledger.dues_in).1 (e ∙ root_is)))
+        (all_of _ L₀.due λ d m e. absurd ((member _ L₀.due d m R.ledger.dues_in).1 (e ∙ rot_is)))
         (λ z area ρ m s. (λ x. m, sames_hold area ρ (λ x. m) m (start_names S b)))
-        (λ z. absurd (z root_is)) (λ x n u. rw (Above-root x u, self_eq b) at n)
+        (λ z. absurd (z rot_is)) (λ x n u. rw (Above-rot x u, self_eq b) at n)
         (λ n. absurd (no_never (start_names S b) n)) λ n. absurd (no_never (start_names S b) n)
 
   Strict-none : (a : ℕ) → Strict (skeleton (parent_in S)) a b → ⊥
-  Strict-none a s = elim (Bool-cases (has (order_in S) b)) [
-    | inl e ↦ none-ne-some _ (rw (e, root_is) at s.of)
+  Strict-none a s = elim (Bol-cases (has (order_in S) b)) [
+    | inl e ↦ none-ne-some _ (rw (e, rot_is) at s.of)
     | inr e ↦ none-ne-some _ (rw e at s.of)
   ]
 
   Strict-raw : (a : ℕ) → Strict (skeleton (parent_raw S)) a b → ⊥
-  Strict-raw a s = none-ne-some _ (rw root_is at s.of)
+  Strict-raw a s = none-ne-some _ (rw rot_is at s.of)
 
   strict_none₂ : (p : ℕ) → parent_in S b ≡ some p → ⊥
-  strict_none₂ p e = elim (Bool-cases (has (order_in S) b)) [
-    | inl q ↦ none-ne-some _ (rw (q, root_is) at e)
+  strict_none₂ p e = elim (Bol-cases (has (order_in S) b)) [
+    | inl q ↦ none-ne-some _ (rw (q, rot_is) at e)
     | inr q ↦ none-ne-some _ (rw q at e)
   ]
 
@@ -425,12 +425,12 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
   start_small r m = elim (in_either (params_at (source_of S) b) (opens_at S b) r m) [
     | inl k ↦
         let p = params_at_lem (source_of S) b r k in
-        below_in S.f.nregs (source_of S).params r ready.good.1.params p.1
+        below_in S.f.nregs (source_of S).params r ready.god.1.params p.1
     | inr k ↦
         let o = opens_row (source_of S) (join_of S) b r (block_lines (source_of S) b) k in
         let code = lines_Code (source_of S) b o.0 o.1 o.2 in
         let each =
-          Each-read S.f.nregs code.0.0 o.0 o.1 code.2 (ready.good.1.lines b code.0 code.1) in
+          Each-read S.f.nregs code.0.0 o.0 o.1 code.2 (ready.god.1.lines b code.0 code.1) in
         let st = o.3 in
         let reads : Below S.f.nregs (line_reads (plain (Inst.Move st.0 (Operand.Reg st.1)))) =
           subst (λ (l : Line). Below S.f.nregs (line_reads l)) st.2 each in
@@ -439,7 +439,7 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
 
   target_name : (r : ℕ)
       → r ∈ start_names S b
-      → (x : ℕ) → ¬ Passes (root_scope S b x)
+      → (x : ℕ) → ¬ Passes (rot_scope S b x)
       → NonJoin S x
       → ¬ (r ≡ x)
   target_name r m x n j e = elim j [
@@ -447,7 +447,7 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
     | inr free ↦ elim (in_either (params_at (source_of S) b) (opens_at S b) r m) [
       | inl k ↦ n (
           rw (← e) (
-            among_of r (root_names S b)
+            among_of r (rot_names S b)
               (in_unjoined (join_of S) (params_at (source_of S) b) r k (rw e free))))
       | inr k ↦
           let st = (opens_row (source_of S) (join_of S) b r (block_lines (source_of S) b) k).3 in
@@ -457,27 +457,27 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
     ]
   ]
 
-  root_Before : (r : ℕ)
-      → r ∈ root_names S b
+  rot_Before : (r : ℕ)
+      → r ∈ rot_names S b
       → Before (source_of S) (join_of S) (order_in S) (parent_raw S) b 0 r
-  root_Before r m =
+  rot_Before r m =
       let u = unjoined_sub (join_of S) (params_at (source_of S) b) r m in
       let p = params_at_lem (source_of S) b r u.0 in
       (u.1, (0, none, param p.1, inr (sym p.0, λ i e. absurd (none-ne-some i e))))
 
-  pub root_Stands : Stands S b 0 g₀
-  root_Stands = record {
-    stood = λ Tr p H N e' e xs ls rest.
+  pub rot_Stands : Stands S b 0 g₀
+  rot_Stands = record {
+    stod = λ Tr p H N e' e xs ls rest.
         let is_entry : Tr.entry b ≡ entry₀ = H.entry b entered_here ∙ entry_here in
         rw is_entry (takes n₀ N.0 (All-sames _ (start_names S b) λ r m. tt) rest);
-    tells = All-sames _ (root_names S b) λ r m. Memᴰ.tail (
+    tells = All-sames _ (rot_names S b) λ r m. Memᴰ.tail (
         in_entry r
           (in_start_params r (unjoined_sub (join_of S) (params_at (source_of S) b) r m).0));
     above = λ f m. absurd (Memᴰ.not-nil m);
     all_above = λ a f s m. absurd (Strict-none a s);
     source_ok = (tt, All-sames _ (start_names S b) λ r m. (source_name r m, tt));
     up_ok = tt;
-    tell_ok = All-sames _ (root_names S b) λ r m. (root_Before r m, tt);
+    tell_ok = All-sames _ (rot_names S b) λ r m. (rot_Before r m, tt);
     target_ok = (λ x n j. tt, All-sames _ (start_names S b) λ r m x n j. target_name r m x n j);
     in_ever = λ x t. t;
     clear = tt;
@@ -485,15 +485,15 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
   }
 
   in_params :
-      (x : ℕ) → Passes (root_scope S b x) → (x ∈ params_at (source_of S) b) × (join_of S x ≡ none)
+      (x : ℕ) → Passes (rot_scope S b x) → (x ∈ params_at (source_of S) b) × (join_of S x ≡ none)
   in_params x t =
-      unjoined_sub (join_of S) (params_at (source_of S) b) x (among_in x (root_names S b) t)
+      unjoined_sub (join_of S) (params_at (source_of S) b) x (among_in x (rot_names S b) t)
 
-  small_of : (x : ℕ) → Passes (root_scope S b x) → x < S.f.nregs
+  small_of : (x : ℕ) → Passes (rot_scope S b x) → x < S.f.nregs
   small_of x t = start_small x (in_start_params x (in_params x t).0)
 
   unsettled₀ : ¬ Passes (L₀.settled 0)
-  unsettled₀ t = fresh₀ (rw root_is (R.ledger.entered 0 t))
+  unsettled₀ t = fresh₀ (rw rot_is (R.ledger.entered 0 t))
 
   no_old : (x : ℕ) → ¬ Passes (R.ever x)
   no_old = R.empty refl
@@ -503,8 +503,8 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
   names_more n n' l [] h = tt
   names_more n n' l (f ∷ fs) h = (λ x m. h.0 x (omega (l, m)), names_more n n' l fs h.1)
 
-  pub root_Tied : Tied S 0 0 (live_in S b) (live_in S b) w' L₁ R.ended R.history (root_scope S b)
-  root_Tied = record {
+  pub rot_Tied : Tied S 0 0 (live_in S b) (live_in S b) w' L₁ R.ended R.history (rot_scope S b)
+  rot_Tied = record {
     works = record {
       source = fl.source ∙ R.tied.works.source;
       analyses = fl.analyses ∙ R.tied.works.analyses;
@@ -531,7 +531,7 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
           ]);
     version_below = λ l m. rw fl.entered (omega (R.tied.version_below l m, fg.0));
     keeping = λ l v m z t n c.
-        let apart : ¬ (l ≡ b) = λ q. z (q ∙ root_is) in
+        let apart : ¬ (l ≡ b) = λ q. z (q ∙ rot_is) in
         rw fl.entered
           (R.tied.keeping l v m z (rw (other_eq l b apart) at t) n (rw (other_eq l b apart) at c));
     entered_home = λ l m. rw fl.entered (R.tied.entered_home l m);
@@ -545,14 +545,14 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
     unwalked = λ x e q. omega;
     join_names = λ x a l e. rw fl.values (R.tied.join_names x a l e);
     inputs_in = λ r n q v k e.
-        Has-more R.ever (root_scope S b) (λ x t. absurd (no_old x t)) v
+        Has-more R.ever (rot_scope S b) (λ x t. absurd (no_old x t)) v
           (R.tied.inputs_in r n q v k (rw fl.phis at e));
     homes_in = λ x t.
         let f = R.tied.fresh x (small_of x t) (no_old x) in
         let home₀ : (home_at (values_of w') x).id ≡ 0 =
           ap (λ (v : Values). (home_at v x).id) fl.values ∙ f.2 in
-        rw home₀ (rw (← root_is) inside₀);
-    books = rw (fl.phis, fl.entered) R.tied.books;
+        rw home₀ (rw (← rot_is) inside₀);
+    boks = rw (fl.phis, fl.entered) R.tied.boks;
     fresh = λ x l n. rw fl.values (R.tied.fresh x l (no_old x));
     unborn = λ x l h. rw fl.values (R.tied.unborn x l h);
     value_role = λ x t.
@@ -566,18 +566,18 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
   }
 
   same_Speaks : (r : ℕ)
-      → Passes (root_scope S b r)
-      → Speaks (root_scope S b) (same r (Operand.Reg record { id = r }))
+      → Passes (rot_scope S b r)
+      → Speaks (rot_scope S b) (same r (Operand.Reg record { id = r }))
   same_Speaks r t x n e = n (rw (← e) t)
 
-  pub root_told : ToldAt (facts_of g₀) (root_scope S b) w'
-  root_told = record {
+  pub rot_told : ToldAt (facts_of g₀) (rot_scope S b) w'
+  rot_told = record {
     knows = record {
       regs = λ r t. rw fl.out (omega (small_of r t, R.tied.works.regs));
       speaks =
-          all_join _ (sames (root_names S b)) []
-            (All-sames _ (root_names S b) λ r m. same_Speaks r (among_of r (root_names S b) m)) tt;
-      stable = all_join _ (sames (root_names S b)) [] (All-sames _ (root_names S b) λ r m. tt) tt;
+          all_join _ (sames (rot_names S b)) []
+            (All-sames _ (rot_names S b) λ r m. same_Speaks r (among_of r (rot_names S b) m)) tt;
+      stable = all_join _ (sames (rot_names S b)) [] (All-sames _ (rot_names S b) λ r m. tt) tt;
       known = λ r t area ρ ρ' ε m u.
           let f = R.tied.fresh r (small_of r t) (no_old r) in
           let word = u.0.0 r in rw (fl.values, f.0) (omega, omega word, bit_and-zero (ρ' r));
@@ -597,10 +597,10 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
       no_row : (i : ℕ) → i < (table_of w').nentries → ⊥
       no_row i l = omega ((R.rows_walked i (rw fl.table at l)).0)
 
-  Before-root : (r : ℕ)
+  Before-rot : (r : ℕ)
       → Before (source_of S) (join_of S) (order_in S) (parent_raw S) b 0 r
-      → r ∈ root_names S b
-  Before-root r bf =
+      → r ∈ rot_names S b
+  Before-rot r bf =
       let w₀ = bf.1 in
       elim w₀.3 [
         | inl s ↦ absurd (Strict-raw w₀.0 s)
@@ -616,38 +616,38 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
       (r : ℕ) → Before (source_of S) (join_of S) (order_in S) (parent_raw S) b 0 r → r < S.f.nregs
   before_small r bf = start_small r (
       in_start_params r
-        (unjoined_sub (join_of S) (params_at (source_of S) b) r (Before-root r bf)).0)
+        (unjoined_sub (join_of S) (params_at (source_of S) b) r (Before-rot r bf)).0)
 
-  pub root_live : ¬ (never ∈ L₁.entry b)
-  root_live n = no_never (start_names S b) (rw (self_eq b) at n)
+  pub rot_live : ¬ (never ∈ L₁.entry b)
+  rot_live n = no_never (start_names S b) (rw (self_eq b) at n)
 
-  pub root_Opened : Opened S 0 0 w' g₀
-  root_Opened = record {
+  pub rot_Opened : Opened S 0 0 w' g₀
+  rot_Opened = record {
     block = rw fl.block R.block;
-    stands = root_Stands;
+    stands = rot_Stands;
     ended = R.ended;
     history = R.history;
-    ledger = root_Ledger;
-    tied = root_Tied;
+    ledger = rot_Ledger;
+    tied = rot_Tied;
     rows_walked = λ j l. let r = R.rows_walked j (rw fl.table at l) in absurd (omega r.0);
     counted = λ l m. rw fl.entered (R.counted l m);
-    told = root_told;
+    told = rot_told;
     memory = rw fg.1 (Memᴰ.head refl);
     names = λ nv r bf.
         let small_r = before_small r bf in
         let at_r : (name_at (values_of w') r).id ≡ r =
-          rw fl.values (R.root_names_lem refl r small_r) in
+          rw fl.values (R.rot_names_lem refl r small_r) in
         let reg_r : name_at (values_of w') r ≡ record { id = r } =
           ap (λ (x : ℕ). record { id = x }) at_r in
         rw reg_r
-          (in_left (sames (root_names S b)) [] _ (in_sames (root_names S b) r (Before-root r bf)));
+          (in_left (sames (rot_names S b)) [] _ (in_sames (rot_names S b) r (Before-rot r bf)));
     names-below = (λ x l e. omega (l, e),
         all_join _ entry₀ [] (All-sames _ (start_names S b) λ r m y l. tt) tt);
     homes_now = λ x t.
         let f = R.tied.fresh x (small_of x t) (no_old x) in
         let home₀ : (home_at (values_of w') x).id ≡ 0 =
           ap (λ (v : Values). (home_at v x).id) fl.values ∙ f.2 in
-        inr (home₀ ∙ sym root_is);
+        inr (home₀ ∙ sym rot_is);
     home_here = λ x t e. t;
     above_in = λ a x s t. absurd (Strict-none a s);
     opening = λ h. rw entry_here (All-sames _ (start_names S b) λ r m. Memᴰ.tail (in_entry r m));
@@ -657,23 +657,23 @@ mod _ (S : Setting) (ready : Ready S) (w w' : Walker) (R : Rewound S 0 w) (fl : 
           rw entry_here (in_entry r (in_right (params_at (source_of S) b) (opens_at S b) r m));
     closed_in = λ nv o.
         let passed =
-          R.counted b (omega (ready.ssa.1.tree.rooted.inside 0 ready.ssa.1.tree.some_block)) in
+          R.counted b (omega (ready.ssa.1.tree.roted.inside 0 ready.ssa.1.tree.some_block)) in
         let place_0 = ready.ssa.1.tree.placed 0 ready.ssa.1.tree.some_block in
         let said : false ≡ ltb (entered_at w b).passed (len_at S.a.graph b) =
           rw (R.block, R.tied.works.analyses) at (sym o ∙ fl.open_is) in
         let stop : ¬ ((entered_at w b).passed < len_at S.a.graph b) =
           λ l. rw (← said) at (Passes-ltb _ _ l) in
-        (rw (place_0, ← passed) (omega stop), λ r n q m. rw (R.root_inputs refl r n q) tt);
-    open_told = λ z. absurd (z root_is);
-    open_in = λ nv z. absurd (z root_is);
+        (rw (place_0, ← passed) (omega stop), λ r n q m. rw (R.rot_inputs refl r n q) tt);
+    open_told = λ z. absurd (z rot_is);
+    open_in = λ nv z. absurd (z rot_is);
     entered = entered_here;
-    unsettled = λ t. unsettled₀ (rw root_is at t);
+    unsettled = λ t. unsettled₀ (rw rot_is at t);
     entered_only = λ x t. elim (ℕ_discrete x b) [
       | yes q ↦ inr q
       | no q ↦ inl (R.entered_only x (rw (other_eq x b q) at t))
     ];
-    no_cut = λ nv x h n u. no_never (start_names S b) (rw (Above-root x u, self_eq b) at n);
+    no_cut = λ nv x h n u. no_never (start_names S b) (rw (Above-rot x u, self_eq b) at n);
     up_is = λ p e. absurd (strict_none₂ p e);
-    up_root = λ z. refl;
+    up_rot = λ z. refl;
     walked_here = rw R.block at fl.walked_here;
   }

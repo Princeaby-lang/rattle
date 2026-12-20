@@ -30,10 +30,10 @@ from Rattle.flat_rules.specs.Lemmas.Giving use Adds, Scene, slides_then
 from Rattle.flat_rules.specs.Lemmas.Going use Goes, Ready, falls, goes_so, goes_then, sets_any
 from Rattle.flat_rules.specs.Lemmas.Pointing use more_still
 from Rattle.flat_stages.specs.Building use IsMore, stays, steps
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, leb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -90,7 +90,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
     abbrev Read : (new : Builder) (done word : ℕ) → Type 0
     Read new = HasRead old new (cells_of table) offset
 
-    abbrev Loaded : (new : Builder) (is_signed : Bool) (result : ℕ) → Type 0
+    abbrev Loaded : (new : Builder) (is_signed : Bol) (result : ℕ) → Type 0
     Loaded new is_signed result =
         Has new result
         × Works old new (cells_of table) λ whole.
@@ -151,12 +151,12 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                           (rw adds.variables.0 are_in) covers)
 
       pub reads_word :
-          (is_signed : Bool) → (piece.taken ≡ width) × (width ≡ 8) → Loaded got is_signed whole
+          (is_signed : Bol) → (piece.taken ≡ width) × (width ≡ 8) → Loaded got is_signed whole
       reads_word is_signed (all, eight) = (has_whole,
           works_so _ both λ _ ends claim placement symbol start bytes ready are_in.
             let it = scene ends placement symbol in
-            let room = fits done piece is_piece early in
-            let (first, low) : (done ≡ 0) × (piece.start ≡ 0) = omega only (all, eight, room) in
+            let rom = fits done piece is_piece early in
+            let (first, low) : (done ≡ 0) × (piece.start ≡ 0) = omega only (all, eight, rom) in
             goes_so it (claim it start bytes refl ends ready are_in)
               λ _ _ (adds, _, _, _, found, is_found, covers). (adds, found, is_found,
                 unless_blank_less width _ _ found λ _.
@@ -168,14 +168,14 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                         (covers i (omega only (all, eight, inside))))
                     λ _ late inside. absurd (omega only (late, inside, eight))))
 
-      pub reads_part : (new : Builder) (is_signed : Bool) (result : ℕ)
+      pub reads_part : (new : Builder) (is_signed : Bol) (result : ℕ)
           → piece.taken ≡ width
           → (Has got whole → Computes got new result (extracted whole piece.start width is_signed))
           → Loaded new is_signed result
       reads_part new is_signed result all computes =
           let made = computes has_whole in
           let late = works_quietly _ made.0 λ _ _. tt in
-          let room = fits done piece is_piece early in
+          let rom = fits done piece is_piece early in
           (made.1,
             works_then _ both late λ program ends claim _ placement symbol start bytes ready are_in.
               let it = scene ends placement symbol in
@@ -183,7 +183,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                 λ one ready_one (adds, _, _, _, found, is_found, covers).
                   goes_so it
                     (extracts it (cells_of table) ends one ready_one whole piece.start width result
-                      is_signed found made is_found (omega only (all, room)))
+                      is_signed found made is_found (omega only (all, rom)))
                     λ _ _ (also, (last, is_last, more)).
                       (adds_more it (ready, ready_one, both.builds.follows.is_longer) adds also,
                         last, is_last,
@@ -191,7 +191,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                           (rw is_short.2 at (
                             cut_more width is_signed (λ index. bytes (offset + index)) _ is_short.0
                               λ i inside.
-                                let at : done + i ≡ i = omega only (all, room) in
+                                let at : done + i ≡ i = omega only (all, rom) in
                                 rw at at (covers i (omega only (all, inside)))))
                           (rw is_short.2 at more)))
 
@@ -209,7 +209,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
           let has_word = has_later word late.builds.follows read.0 in
           let put = inserting (has_later word second.builds.follows has_word) made.1 in
           let third = works_quietly _ put.0 λ _ _. tt in
-          let room = fits done piece is_piece early in
+          let rom = fits done piece is_piece early in
           (put.1,
             works_then _ both (works_both _ second third)
               λ program ends claim _ placement symbol start bytes ready are_in.
@@ -220,7 +220,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                   λ one ready_one (adds, before, is_before, enough, found, is_found, covers).
                     goes_then it
                       (extracts it (cells_of table) ends_cut one ready_one whole piece.start
-                        piece.taken part false found made is_found (omega only room))
+                        piece.taken part false found made is_found (omega only rom))
                       λ two ready_two (also, (taken, is_taken, more)).
                         let still =
                           word_stays it got word has_word ends_got (omega only ready_one.is_at)
@@ -229,7 +229,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                         goes_so it
                           (inserts it (cells_of table) ends two ready_two word part done piece.taken
                             result true before taken put (still ∙ is_before, is_taken)
-                            (omega only (room, short, is_short)))
+                            (omega only (rom, short, is_short)))
                           λ _ _ (further, (last, is_last, most)).
                             (adds_more it (ready, ready_one, both.builds.follows.is_longer) adds
                                 (adds_more it
@@ -260,7 +260,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                                   λ _ _ _. covers_unknown _)
                                 most))
 
-    pub reads_all : (now new : Builder) (word result : ℕ) (is_signed : Bool)
+    pub reads_all : (now new : Builder) (word result : ℕ) (is_signed : Bol)
         → Read now width word
         → (Has now word → Computes now new result (extracted word 0 width is_signed))
         → Loaded new is_signed result
@@ -343,7 +343,7 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
           → WritesPiece now new (cells_of table) offset width done word piece
           → Written new (done + piece.taken) word
       writes_more now _ done word piece (has, first) (is_piece, early) writes =
-          let room = fits done piece is_piece early in
+          let rom = fits done piece is_piece early in
           let inside =
             rw (← is_piece.variable) at
               ((laid_out table).inside (offset + done) (omega only (early, access.2))) in
@@ -383,11 +383,11 @@ mod _ (table : Table) (offset width : ℕ) (access : IsAccess table offset width
                         },
                           stores_piece (cells_of table) (laid_out table) (offset + done) bytes less
                             offset done piece.taken one two
-                            (refl, rw (← is_piece.start, ← is_piece.size) room.2) stored
+                            (refl, rw (← is_piece.start, ← is_piece.size) rom.2) stored
                             (λ other differs.
                               also.others other (omega only (differs, is_piece.variable)))
                             (λ index within.
-                              let below : done + index < width = omega only (within, room) in
+                              let below : done + index < width = omega only (within, rom) in
                               rw (← is_piece.variable, ← is_piece.start)
                                 (covers_on
                                   (rw (in_low_part width _ less unknown below) at
@@ -422,7 +422,7 @@ mod _ (table : Table) (old : Builder) where
   pub cleared_nothing : HasCleared old old (cells_of table)
   cleared_nothing =
       works_idly _ old
-        λ _ _ _ _ now (is_at, _) good. (now, stays, rw (← is_at) refl, good, λ _ _. refl)
+        λ _ _ _ _ now (is_at, _) god. (now, stays, rw (← is_at) refl, god, λ _ _. refl)
 
   pub clears_more : (now new : Builder) (variable : ℕ)
       → HasCleared old now (cells_of table)
@@ -433,9 +433,9 @@ mod _ (table : Table) (old : Builder) where
   clears_more _ _ variable first inside listed sets =
       works_then _ first
         (works_setting _ sets inside (omega only (inside, listed, first.header.counts.0)))
-        λ _ ends claim (next, is_set) placement symbol start begun good.
+        λ _ ends claim (next, is_set) placement symbol start begun god.
           let it = scene ends placement symbol in
-          let (one, slides, same, fine, others) = claim placement symbol start begun good in
+          let (one, slides, same, fine, others) = claim placement symbol start begun god in
           let is_at = ap (λ (state : State). state.position) same in
           let here = rw (← is_at) at is_set in
           let goes_on = ap (λ (state : State). state.gives_up) same ∙ begun.1 in

@@ -12,7 +12,7 @@ from Rattle.mid.types use Addr
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_rules.specs.Lemmas.Following use knowing
 from Rattle.o3_rules.specs.Lemmas.Images.Typing use stands_for_less
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Machine.Shadow use by_dead_load, by_hidden_load, slot_is_unreal
 from Rattle.o3_rules.specs.Lemmas.Machine.Spares use owned_differs, still_shadowed
 from Rattle.o3_rules.specs.Lemmas.Open.Assigning use size_of_typed
@@ -23,7 +23,7 @@ from Rattle.o3_rules.specs.Lemmas.Reading.Following use at_valid, is_now, learni
 from Rattle.o3_rules.specs.Lemmas.Reading.Mid use mid_obeys
 use Rattle.o3_rules.specs.Lemmas.Reading.Values.Accesses as Reading
 from Rattle.o3_rules.specs.Lemmas.Reading.Values.Accesses use Loaded, ReadsPlace, finds_as
-from Rattle.o3_rules.specs.Lemmas.Reading.Values.Accessing use MayLoad, stood_for, then_load
+from Rattle.o3_rules.specs.Lemmas.Reading.Values.Accessing use MayLoad, stod_for, then_load
 from Rattle.o3_rules.specs.Lemmas.Values.Relaying use shows_nowhere
 from Rattle.o3_rules.specs.Lemmas.Within use finds_less
 from Rattle.o3_rules.specs.Lemmas.Writing use settled_after_write
@@ -32,7 +32,7 @@ from Rattle.o3_tracking.specs.Assigning use Takes
 from Rattle.o3_tracking.specs.Homes use is_for_open, shared, spot_of
 from Rattle.o3_tracking.specs.Known use
     IsSettled, Known, Mirrors, Run, Scope, Shows, base, size_of, this, types, with_loans, with_value
-from Rattle.o3_tracking.specs.Places use Found, Locates, root_pointer
+from Rattle.o3_tracking.specs.Places use Found, Locates, rot_pointer
 from Rattle.o3_tracking.specs.Reaching use Aborts, HasLayout
 from Rattle.o3_tracking.specs.Reading.Reaching use FindsPlace
 from Rattle.o3_tracking.specs.Shared.Borrowing use Lends
@@ -47,8 +47,8 @@ from RattleDenotation.Denotation use finish_with, run_action
 from RattleDenotation.Expressions use Locals, evaluate
 from RattleDenotation.Operations use on_memory
 from RattleFunction.Agreement use IsWellFormed, block_is, is_real, is_visible
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use grows_reflexive
 use RattleLanguage.Bytes as Mir
 use RattleLanguage.MemoryOp
 from RattleLanguage.Syntax use
@@ -56,39 +56,39 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleMachine.Thread use Computation, at_node
 from RattleMemory.Memory use Block
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use bind_assoc, root-node
+from RattleTrees.Profs.Tree use bind_assoc, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb, ltb
-from std.Bool use cond, false, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use cond, false, not, true, ◌&&◌
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub same_block : (context : Context) (locals : Locals) (root : Local) (start : Pointer)
-    → locals root ≡ some (ptr start)
-    → (place : Place) (found : Found) → root_pointer place ≡ copy root
+pub same_block : (context : Context) (locals : Locals) (rot : Local) (start : Pointer)
+    → locals rot ≡ some (ptr start)
+    → (place : Place) (found : Found) → rot_pointer place ≡ copy rot
     → Locates context locals place found
     → found.0.provenance ≡ start.provenance
-same_block _ _ _ start points (deref _ _) found is_root (is_read, _) =
-    let same : found.0 ≡ start = cc only (sym (rw is_root at is_read) ∙ points) in
+same_block _ _ _ start points (deref _ _) found is_rot (is_read, _) =
+    let same : found.0 ≡ start = cc only (sym (rw is_rot at is_read) ∙ points) in
     ap (λ (own : Pointer). own.provenance) same
-same_block context locals root start points (field_of place _ _) _ is_root (outer, locates, field) =
+same_block context locals rot start points (field_of place _ _) _ is_rot (outer, locates, field) =
     ap (λ (own : Pointer). own.provenance) field.has_pointer
-    ∙ same_block context locals root start points place outer is_root locates
-same_block context locals root start points (element_of place _) _ is_root
+    ∙ same_block context locals rot start points place outer is_rot locates
+same_block context locals rot start points (element_of place _) _ is_rot
       (outer, _, _, _, locates, _, _, field) =
     ap (λ (own : Pointer). own.provenance) field.has_pointer
-    ∙ same_block context locals root start points place outer is_root locates
-same_block context locals root start points (further place _) _ is_root
+    ∙ same_block context locals rot start points place outer is_rot locates
+same_block context locals rot start points (further place _) _ is_rot
       (outer, _, _, locates, _, _, is_moved, _) =
     ap (λ (own : Pointer). own.provenance) is_moved
-    ∙ same_block context locals root start points place outer is_root locates
-same_block context locals root start points (unaligned place) found is_root locates =
-    same_block context locals root start points place found is_root locates
+    ∙ same_block context locals rot start points place outer is_rot locates
+same_block context locals rot start points (unaligned place) found is_rot locates =
+    same_block context locals rot start points place found is_rot locates
 
 pub finds_nothing : {it : Run} {scope : Scope} {taken : Taken} {code : Code} (place : Place)
     → FindsPlace (reader_of it) scope code place taken code (HasLayout it) λ _ _ _ _ _. Unit
@@ -184,12 +184,12 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                     goes = λ is_running.
                         by_dead_load (this it) laid_out from shadowed is_gone size align has_bytes
                           callers next
-                          (is_running ∙ ap (λ top. at_node top callers) (root-node waiting));
+                          (is_running ∙ ap (λ top. at_node top callers) (rot-node waiting));
                   }
                   | some part ↦ λ is_slot. record {
                     goes = λ is_running.
                         let is_at =
-                          is_running ∙ ap (λ top. at_node top callers) (root-node waiting) in
+                          is_running ∙ ap (λ top. at_node top callers) (rot-node waiting) in
                         by_hidden_load (this it) laid_out shadowed.id part is_slot
                           (slot_is_unreal (this it) laid_out from shadowed part is_slot) from
                           shadowed.has_id size align callers has_bytes next is_at
@@ -239,14 +239,14 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
                   ]
                 refl;
       are_bytes = λ loaded now regs bytes has shows i inside.
-          stood_for (this it) now (loaded i) _
+          stod_for (this it) now (loaded i) _
             (stands_in_spot (has (omega only inside)) regs bytes shows i inside)
             (shows.0.are_bytes _);
       then = λ _ _ _ _ _ ready. ready.0;
     }
 
   mod _ (is_lent : IsIn (own_loan spare) scope.loans) (place : Place)
-      (is_root : root_pointer place ≡ copy pointer) {taken : Taken} {from to : Code}
+      (is_rot : rot_pointer place ≡ copy pointer) {taken : Taken} {from to : Code}
       (Located : Known → Found → Facts) (aborts : Aborts it scope from place)
       (finds : FindsPlace
         (reader_of it)
@@ -262,7 +262,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
         let was = mirror still in
         then_load (record found.0 { address = at }) size align next
           (may_load is_lent still _ size
-            (same_block it.context known.locals pointer _ was.points place found is_root locates)
+            (same_block it.context known.locals pointer _ was.points place found is_rot locates)
             (Located known found))
           (finds_less (finds known start _ found still locates has_layout) (λ _ _ _ _. tt)
             λ _ later is_later _.
@@ -286,7 +286,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
       {taken more : Taken} {from middle to : Code} (target : Local) (place : Place) (at : Addr)
       (after : Loans)
       → IsIn (own_loan spare) scope.loans
-      → root_pointer place ≡ copy pointer
+      → rot_pointer place ≡ copy pointer
       → 0 < size_of it target
       → scope.depth ≤ taken.depth
       → IsMore it taken more
@@ -294,7 +294,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
       → FindsLaid it scope from place taken middle pointer spot at
       → Takes it scope more middle to (part_of spare target) at after
       → Passes it scope [] (leaving after []) (run_reserved it (assign target (load place))) from to
-  laid_loading_rule {more} target place at after is_lent is_root has_bytes fits grows aborts finds
+  laid_loading_rule {more} target place at after is_lent is_rot has_bytes fits grows aborts finds
         takes =
       let Located : Known → Found → Facts = λ known found regs _.
         IsAddressIn (known.storage pointer) spot (address (base it) regs at) found.0 in
@@ -304,7 +304,7 @@ mod _ {it : Run} {scope : Scope} {pointer spare spot : ℕ}
         (λ known now rest settled.
           let finish = finish_with it.context (types it) known.locals target in
           finds_as (bind_assoc _ finish rest) (
-            finds_loaded is_lent place is_root Located aborts finds known now
+            finds_loaded is_lent place is_rot Located aborts finds known now
               (λ value. finish value >>= rest) settled))
         λ known loaded later tree ty settled has exists is_typed.
           let size = sym has.has_size ∙ size_of_typed it target ty loaded.value exists is_typed in

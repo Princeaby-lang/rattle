@@ -10,7 +10,7 @@ from RattleReference.Macros.Pieces use first_byte, first_word, max_tokens
 from RattleReference.Macros.Reading use after_token, second
 from RattleReference.Names.Outlines use Segment, traits_of, unqualified
 from RattleReference.Prelude use
-    Bool, List, Option, String, Text, [], accepted, after_prefix, count_from, digits_of, false,
+    Bol, List, Option, String, Text, [], accepted, after_prefix, count_from, digits_of, false,
     find, flat_map, is_empty, length, list_of, map, none, not, numbered, position, same_text, skip,
     some, spells, suc, take, text, true, unwrap_or, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌+◌, ◌==◌,
     ◌||◌, ◌∷◌, ◌≤◌
@@ -62,8 +62,8 @@ methods = [
   ("X?", "in_upper_hex().debug"),
 ]
 
-abbrev look_up : List (String × String) → Text → Option Text
-look_up table key = elim (find (λ it. spells it.0 key) table) [
+abbrev lok_up : List (String × String) → Text → Option Text
+lok_up table key = elim (find (λ it. spells it.0 key) table) [
   | some it ↦ some (text it.1)
   | none ↦ none
 ]
@@ -85,7 +85,7 @@ mod _ (fmt : Text) (arguments : List Text) where
   abbrev alignment : Setting
   alignment spec =
       let side = λ (index : ℕ).
-        look_up [ ("<", "Left"), ("^", "Center"), (">", "Right") ] (take 1 (skip index spec)) in
+        lok_up [ ("<", "Left"), ("^", "Center"), (">", "Right") ] (take 1 (skip index spec)) in
       let call = λ (fill name : Text). write ".align('%', %::Alignment::%)" [ fill, fmt, name ] in
       elim (side 1) [
         | some name ↦ (call (take 1 spec) name, skip 2 spec)
@@ -113,7 +113,7 @@ mod _ (fmt : Text) (arguments : List Text) where
   hole value spec =
       let it =
         (alignment then_set flags then_set count "" "width" then_set count "." "precision") spec in
-      write "\")%.%(%, \"" [ it.0, unwrap_or (look_up methods it.1) [], value ]
+      write "\")%.%(%, \"" [ it.0, unwrap_or (lok_up methods it.1) [], value ]
 
   abbrev with_holes : (fuel next : ℕ) → Text → Text
   with_holes zero _ _ = []
@@ -150,7 +150,7 @@ mod _ (fmt : Text) where
   abbrev debug_arm : (path name : Text) → Ast Sort.fields → Text
   debug_arm path name fields =
       let alone = write "return f.write_str(\"%\")" [ name ] in
-      let arm = λ (is_named : Bool) (all : Ast (Sort.many Sort.field_def)).
+      let arm = λ (is_named : Bol) (all : Ast (Sort.many Sort.field_def)).
         let labels : List Text =
           flat_map
             (λ (it : ℕ × Ast Sort.field_def). elim it.1 [

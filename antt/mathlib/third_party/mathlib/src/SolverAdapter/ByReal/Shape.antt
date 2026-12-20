@@ -2,20 +2,20 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
 
--- Terms as they are written, the hints that `Closers` takes, and small tools for the searches.
+-- Terms as they are written, the hints that `Closers` takes, and small tols for the searches.
 -- Nothing is proved of them.
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌
 use mathlib.SolverAdapter.ByReal.Cone
 from mathlib.SolverAdapter.ByReal.Cone use
     alone, constant, invert, is_eq, lead, minus, one, same, scale
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
 use solver.Numbers.Q
 from solver.Numbers.Q use Q
 use solver.Poly
 from solver.Poly use Base, Exp, Exps, Mono, Poly, atom, cast, factor, nil, recip, sum, term, unit
 from solver.Simplex use add_new
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -37,23 +37,23 @@ pub record Hints (H X : Type 0) : Type 0 where
   pub signs : Shape H → List X
   pub between : Shape H → Shape H → List X
 
-abbrev pub if_so {ℓ} : {A : Type ℓ} → Bool → (Unit {0} → List A) → List A
+abbrev pub if_so {ℓ} : {A : Type ℓ} → Bol → (Unit {0} → List A) → List A
 if_so true f = f tt
 if_so false f = []
 
-abbrev pub only {ℓ} : {A : Type ℓ} → Bool → A → List A
+abbrev pub only {ℓ} : {A : Type ℓ} → Bol → A → List A
 only true x = [ x ]
 only false x = []
 
-abbrev pub filter : {A : Type 0} → (A → Bool) → List A → List A
+abbrev pub filter : {A : Type 0} → (A → Bol) → List A → List A
 filter f [] = []
 filter f (x ∷ l) = elim (f x) [ true ↦ x ∷ filter f l | false ↦ filter f l ]
 
-abbrev pub some_of : {A : Type 0} → (A → Bool) → List A → Bool
+abbrev pub some_of : {A : Type 0} → (A → Bol) → List A → Bol
 some_of f [] = false
 some_of f (x ∷ l) = elim (f x) [ true ↦ true | false ↦ some_of f l ]
 
-abbrev pub all_of : {A : Type 0} → (A → Bool) → List A → Bool
+abbrev pub all_of : {A : Type 0} → (A → Bol) → List A → Bol
 all_of f [] = true
 all_of f (x ∷ l) = elim (f x) [ true ↦ all_of f l | false ↦ false ]
 
@@ -70,12 +70,12 @@ abbrev pub copies : {A : Type 0} → A → ℕ → List A → List A
 copies x zero l = l
 copies x (suc k) l = x ∷ copies x k l
 
-abbrev pub is_empty : {A : Type 0} → List A → Bool
+abbrev pub is_empty : {A : Type 0} → List A → Bol
 is_empty [] = true
 is_empty (x ∷ l) = false
 
 -- without repeats
-abbrev pub once : {A : Type 0} → (A → A → Bool) → List A → List A
+abbrev pub once : {A : Type 0} → (A → A → Bol) → List A → List A
 once e [] = []
 once e (x ∷ l) = x ∷ filter (λ y. not (e x y)) (once e l)
 
@@ -86,13 +86,13 @@ single m = term Q.one m nil
 abbrev pub monic : Poly Q → Poly Q
 monic p = scale (Q.inv (lead p)) p
 
-abbrev pub same_mono : Mono Q → Mono Q → Bool
+abbrev pub same_mono : Mono Q → Mono Q → Bol
 same_mono m n = is_eq (Poly.order Q.numbers m n)
 
-abbrev pub same_base : Base Q → Base Q → Bool
+abbrev pub same_base : Base Q → Base Q → Bol
 same_base a b = is_eq (Poly.order_base Q.numbers a b)
 
-abbrev pub is_number : Poly Q → Bool
+abbrev pub is_number : Poly Q → Bol
 is_number nil = true
 is_number (term c unit p) = true
 is_number (term c (factor b e k m) p) = false
@@ -131,7 +131,7 @@ degree nil = 0
 degree (term c m p) = max (mono_degree m) (degree p)
 
 -- an atom or a cast, alone
-abbrev pub is_plain : Mono Q → Bool
+abbrev pub is_plain : Mono Q → Bol
 is_plain (factor (atom i) [] zero unit) = true
 is_plain (factor (cast i) [] zero unit) = true
 is_plain m = false
@@ -160,10 +160,10 @@ abbrev mutual
   codes_base (sum p) l = codes p l
   codes_base (recip b) l = codes_base b l
 
-abbrev pub meets : List ℕ → List ℕ → Bool
+abbrev pub meets : List ℕ → List ℕ → Bol
 meets l r = some_of (λ i. some_of (eqb i) r) l
 
-abbrev pub occurs : Base Q → Poly Q → Bool
+abbrev pub occurs : Base Q → Poly Q → Bol
 occurs b p = meets (codes_base b []) (codes p [])
 
 abbrev pub literal : Exps → Option ℕ
@@ -171,7 +171,7 @@ literal [] = some 0
 literal ((k, []) ∷ s) = elim (literal s) [ none ↦ none | some n ↦ some (suc k + n) ]
 literal ((k, i ∷ e) ∷ s) = none
 
-abbrev pub is_even : ℕ → Bool
+abbrev pub is_even : ℕ → Bol
 is_even n = eqb (n % 2) 0
 
 abbrev pub half : Exps → Option Exps
@@ -182,10 +182,10 @@ half (x ∷ s) = elim (cond (is_even x.0) none (half s)) [
 ]
 
 mod _ {H : Type 0} where
-  abbrev pub side : Bool → Poly Q → Poly Q
+  abbrev pub side : Bol → Poly Q → Poly Q
   side u p = cond u p (invert p)
 
-  abbrev pub form_at : Bool → Shape H → Poly Q
+  abbrev pub form_at : Bol → Shape H → Poly Q
   form_at u (leaf p) = side u p
   form_at u (add a b) = side u (Cone.add (form_at true a) (form_at true b))
   form_at u (mul a b) = Cone.mul (form_at u a) (form_at u b)
@@ -197,11 +197,11 @@ mod _ {H : Type 0} where
   abbrev pub form : Shape H → Poly Q
   form = form_at true
 
-  abbrev pub under : Bool → Shape H → Shape H
+  abbrev pub under : Bol → Shape H → Shape H
   under u a = cond u a (inv a)
 
   -- with each inverse moved down to a sum or an atom
-  abbrev pub pushed : Bool → Shape H → Shape H
+  abbrev pub pushed : Bol → Shape H → Shape H
   pushed u (leaf p) = cond (is_number p) (leaf (side u p)) (under u (leaf p))
   pushed u (add a b) = under u (add (pushed true a) (pushed true b))
   pushed u (mul a b) = mul (pushed u a) (pushed u b)
@@ -210,7 +210,7 @@ mod _ {H : Type 0} where
   pushed u (pow a s) = pow (pushed u a) s
   pushed u (app h x y z r) = under u (app h (pushed true x) (pushed true y) (pushed true z) r)
 
-  abbrev pub alike : Shape H → Shape H → Bool
+  abbrev pub alike : Shape H → Shape H → Bol
   alike a b = same (form a) (form b)
 
   abbrev pub multiplied : List (Shape H) → Shape H
@@ -256,7 +256,7 @@ mod _ {H : Type 0} where
   factors a l = (l.0, a ∷ l.1)
 
   -- the terms of a sum that are not linear, without their numbers, each with its sign
-  abbrev pub summands : Bool → Shape H → List (Bool × Shape H) → List (Bool × Shape H)
+  abbrev pub summands : Bol → Shape H → List (Bol × Shape H) → List (Bol × Shape H)
   summands u (add a b) l = summands u a (summands u b l)
   summands u (neg a) l = summands (not u) a l
   summands u (leaf p) l = l
@@ -280,12 +280,12 @@ mod _ {H : Type 0} where
     | none ↦ let o = shared l r in (o.0, a ∷ o.1, o.2)
   ]
 
-  abbrev pub is_inv : Shape H → Bool
+  abbrev pub is_inv : Shape H → Bol
   is_inv (inv a) = true
   is_inv (pow a s) = is_inv a
   is_inv a = false
 
-  abbrev pub is_leaf : Shape H → Bool
+  abbrev pub is_leaf : Shape H → Bol
   is_leaf (leaf p) = true
   is_leaf a = false
 
@@ -296,7 +296,7 @@ mod _ {H : Type 0} where
   kind (neg a) = kind a
   kind a = 0
 
-  abbrev pub is_sum : Shape H → Bool
+  abbrev pub is_sum : Shape H → Bol
   is_sum a = eqb (kind a) 3
 
   abbrev pub zip : List (Shape H) → List (Shape H) → List (Shape H × Shape H)

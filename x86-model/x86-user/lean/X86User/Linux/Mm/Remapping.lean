@@ -20,7 +20,7 @@ def checkedRequest (q : KernelReq interface State) : M q.Ans := do
 /-- A call that changes the space must not disturb calls under way. -/
 def changingSpace (c : M U64) : M U64 := c.interpret checkedRequest
 
-/-- The caller's stores reach memory first, as Linux locks the space before it looks at anything. In
+/-- The caller's stores reach memory first, as Linux locks the space before it loks at anything. In
 a dying process, unmapping then counts as not done, unless it meets a mapped file or the caller is
 a child of `vfork`. -/
 def endBeforeUnmapping (i : Nat) (p : PageRange) : M Unit := do

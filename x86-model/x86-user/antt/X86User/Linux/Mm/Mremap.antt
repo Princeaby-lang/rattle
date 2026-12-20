@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqNat, false, max, none, some, subNat, !◌,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqNat, false, max, none, some, subNat, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌+◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -15,7 +15,7 @@ use X86User.Abi.Flags.{
   MAP_FIXED, MAP_LOCKED, MAP_SHARED, MREMAP_DONTUNMAP, MREMAP_FIXED, MREMAP_MAYMOVE, PROT_NONE,
   flagIf, has, hasFlags,
 }
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{Chance, KernelChoice}
 use X86User.Linux.Interface.Notice.{growing, mapped}
 use X86User.Linux.Mm.Allocator.{
@@ -31,9 +31,9 @@ use X86User.Linux.Mm.PageRange
 use X86User.Linux.Mm.PageRange.{anywhere, inBytes, misaligned, nowhere, pageOf, pagesFor}
 use X86User.Linux.Mm.Pages.{
   MainStack-pages, MmState-locksWith, MmState-movable, MmState-sealedIn, MmState-stackInWay,
-  MmState-surelyUnmapped, State-inSpace, State-isPageRange, State-roomFor, UserPage-rights,
+  MmState-surelyUnmapped, State-inSpace, State-isPageRange, State-romFor, UserPage-rights,
   endDiscard, inDoubt, mapFresh, markImmovable, readWrite, restoreProt, restrictProt, setForkAdvice,
-  setLocked, setPageState, setProt, setRightsExact, spareVdso, tooLarge, unmap, updatePages,
+  setLocked, setPageState, setProt, setRightsExact, spareVdso, toLarge, unmap, updatePages,
 }
 use X86User.Linux.Mm.Stack.{MmState-inWholeStack, liftStack}
 use X86User.Linux.Monad.{
@@ -87,7 +87,7 @@ moveContents p q x =
       (record (updatePages p (λ page _. left page) y) { nextFrame = y.nextFrame + p.count })
 
 -- All pages show files, whose mappings started in `p` and have nothing left outside it.
-unfoldable pub MmState-wholeFiles : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-wholeFiles : (x : MmState) (p : PageRange) → Bol
 MmState-wholeFiles x p =
     let found = List.filter (MmState-stillMapsIn x p) x.files in
     List.all found (λ v. PageRange.contains p v.pages.first && MmState-endsIn x p v)
@@ -114,10 +114,10 @@ unfoldable pub demandMovable : (p : PageRange) (x : MmState) → M Unit
 demandMovable p x = demand (MmState-movable x p)
 
 unfoldable pub resizeAnonymous :
-    (A : Allocator) (cause : SyscallArgs) (room : Option PageRange) (p stay : PageRange) → M U64
-resizeAnonymous A cause room p stay = do
+    (A : Allocator) (cause : SyscallArgs) (rom : Option PageRange) (p stay : PageRange) → M U64
+resizeAnonymous A cause rom p stay = do
   demandMovable p (← getMm)
-  elim (← allocateIn A cause p stay room (movePages p)) [
+  elim (← allocateIn A cause p stay rom (movePages p)) [
     | granted x q ↦ do demandMovable p x; pure (PageRange.address q)
     | refused _ error ↦ failRefused ENOMEM remapErrors error
   ]
@@ -125,7 +125,7 @@ resizeAnonymous A cause room p stay = do
 -- Linux may let go of the files at the target first. A failure may come half way, but `p` stays if
 -- it was to grow, as only one mapping can.
 unfoldable pub moveFixed :
-    (A : Allocator) (cause : SyscallArgs) (keeps : Bool) (p q : PageRange) → M U64
+    (A : Allocator) (cause : SyscallArgs) (keeps : Bol) (p q : PageRange) → M U64
 moveFixed A cause keeps p q = do
   failIf (! PageRange.disjoint p q || (keeps && p.count != q.count)) EINVAL
   spareVdso q
@@ -154,11 +154,11 @@ moveFixed A cause keeps p q = do
       ]
 
 -- `MREMAP_DONTUNMAP`, with a hint.
-unfoldable pub moveAndKeep : (A : Allocator) (cause : SyscallArgs) (p hint room : PageRange) → M U64
-moveAndKeep A cause p hint room = do
+unfoldable pub moveAndKeep : (A : Allocator) (cause : SyscallArgs) (p hint rom : PageRange) → M U64
+moveAndKeep A cause p hint rom = do
   failIf (p.count != hint.count || ! PageRange.disjoint p hint) EINVAL
   demandMovable p (← getMm)
-  elim (← allocateIn A cause nowhere hint (some room) (moveContents p)) [
+  elim (← allocateIn A cause nowhere hint (some rom) (moveContents p)) [
     | granted x q ↦ do
       demandMovable p x
       modifyMm (setPageState p [ inTransition ] normal)
@@ -174,8 +174,8 @@ shrinkFile A cause stay tail = do
 
 -- What is gained is a new mapping, which goes on from the one at the last page.
 unfoldable pub growFile :
-    (A : Allocator) (cause : SyscallArgs) (room : Option PageRange) (p stay : PageRange) → M U64
-growFile A cause room p stay = do
+    (A : Allocator) (cause : SyscallArgs) (rom : Option PageRange) (p stay : PageRange) → M U64
+growFile A cause rom p stay = do
   let last = PageRange.stop p - 1
   let gained = inBytes (stay.count - p.count)
   x ← getMm
@@ -184,7 +184,7 @@ growFile A cause room p stay = do
       demand (MmState-wholeFiles y p && MmState-stillMaps y v last && Table.get y.rightsExact last)
   whole x
   notify (growing v.number (PageRange.address p) (inBytes p.count) gained)
-  elim (← allocateIn A cause p stay room (moveFiles p)) [
+  elim (← allocateIn A cause p stay rom (moveFiles p)) [
     | granted y q ↦ do
       whole y
       let prot = UserPage-rights (← orUnmodelled (Table.get y.pages last))
@@ -195,11 +195,11 @@ growFile A cause room p stay = do
   ]
 
 unfoldable pub resize :
-    (A : Allocator) (cause : SyscallArgs) (room : Option PageRange) (p stay : PageRange) → M U64
-resize A cause room p stay = do
+    (A : Allocator) (cause : SyscallArgs) (rom : Option PageRange) (p stay : PageRange) → M U64
+resize A cause rom p stay = do
   x ← getMm
-  if ! List.any x.files (MmState-stillMapsIn x p) then resizeAnonymous A cause room p stay
-      else if p.count <ᵇ stay.count then growFile A cause room p stay
+  if ! List.any x.files (MmState-stillMapsIn x p) then resizeAnonymous A cause rom p stay
+      else if p.count <ᵇ stay.count then growFile A cause rom p stay
       else shrinkFile A cause stay (PageRange.drop p stay.count)
 
 -- With an old size of zero, a shared file is mapped once more.
@@ -224,14 +224,14 @@ duplicateShared A cause a size flags to = do
 
 -- Linux may move pages to a place that the allocator allows, and back.
 unfoldable pub tryPlace :
-    (A : Allocator) (cause : SyscallArgs) (i : Nat) (room : Option PageRange)
+    (A : Allocator) (cause : SyscallArgs) (i : Nat) (rom : Option PageRange)
     (moved new : PageRange)
     → M Unit
-tryPlace A cause i room moved new = do
+tryPlace A cause i rom moved new = do
   choice ←
-      choose (KernelChoice.verdict new.first new.count (Option.map (λ r. PageRange.stop r) room))
+      chose (KernelChoice.verdict new.first new.count (Option.map (λ r. PageRange.stop r) rom))
   inDoubt i
-      λ x. Option.getD (settle A (λ _. map cause moved nowhere new room) choice x).pages nowhere
+      λ x. Option.getD (settle A (λ _. map cause moved nowhere new rom) choice x).pages nowhere
 
 -- Unless it is told to, memory moves only to gain pages. It ends past `taskSize` only if it may do
 -- so in place.
@@ -244,7 +244,7 @@ mremapRange A cause i a size newSize flags to = do
   let clear = State-inSpace x stay && ! MmState-stackInWay x.mm (PageRange.drop stay p.count)
   let reach =
       PageRange.span 1 (max (PageRange.stop anywhere) (if clear then PageRange.stop stay else 0))
-  let room = if has flags MREMAP_MAYMOVE && p.count <ᵇ stay.count then some reach else none
+  let rom = if has flags MREMAP_MAYMOVE && p.count <ᵇ stay.count then some reach else none
   demand (State-isPageRange x a size)
   if hasFlags flags (MREMAP_MAYMOVE ||| MREMAP_FIXED) MREMAP_DONTUNMAP
       then do
@@ -253,14 +253,14 @@ mremapRange A cause i a size newSize flags to = do
       else if flags == MREMAP_MAYMOVE ||| MREMAP_DONTUNMAP
       then do
         demand (to == 0 # 64 || State-isPageRange x to newSize)
-        tryPlace A cause i (some (State-roomFor x (PageRange.of to size))) nowhere
+        tryPlace A cause i (some (State-romFor x (PageRange.of to size))) nowhere
             (PageRange.of to size)
-        moveAndKeep A cause p (PageRange.of to newSize) (State-roomFor x (PageRange.of to size))
+        moveAndKeep A cause p (PageRange.of to newSize) (State-romFor x (PageRange.of to size))
       else do
         demand (hasFlags flags (0 # 64) MREMAP_MAYMOVE)
         when (reach.count <ᵇ stay.count) (failAmong EINVAL remapErrors)
-        tryPlace A cause i room p stay
-        resize A cause room p stay
+        tryPlace A cause i rom p stay
+        resize A cause rom p stay
 
 -- The pages gained are out of use, or `maybeMapped` if the first page is missing from `pages`.
 -- Growing the stack into free pages above it is undefined: they would count against its limit.
@@ -281,7 +281,7 @@ growInPlace A cause x a newSize p gained = do
   elim (← allocateAt A (λ _. map cause nowhere nowhere gained none) extend) [
     | granted _ _ ↦ pure a
     | refused y _ ↦ do
-      failIf (MmState-inWholeStack y p && ! tooLarge newSize) ENOMEM
+      failIf (MmState-inWholeStack y p && ! toLarge newSize) ENOMEM
       failAmong ENOMEM remapErrors
   ]
 

@@ -5,7 +5,7 @@
 
 use antt_elab::session::{DeclReport, Status, check_file};
 
-/// `big.lives` takes far more than `SHORT` steps to come to `nil`, and `dear` computes it before it looks at its argument.
+/// `big.lives` takes far more than `SHORT` steps to come to `nil`, and `dear` computes it before it loks at its argument.
 const PRE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata L : Type 0 where\n  nil : L\n  cons : ℕ → L → L\n\n\
     abbrev add : ℕ → ℕ → ℕ\nadd zero n = n\nadd (suc m) n = suc (add m n)\n\n\
     abbrev mul : ℕ → ℕ → ℕ\nmul zero n = zero\nmul (suc m) n = add n (mul m n)\n\n\

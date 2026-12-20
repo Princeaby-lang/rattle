@@ -37,7 +37,7 @@ def doSyscall (i : Nat) (u : UserRegs) (call : Sysno) : M U64 :=
   let int := fun k => (arg k).field 0 32
   let low := fun k => Param.int.truncate (arg k)
   let world := external i call args
-  let without := fun k (unused : Bool) => external i call (if unused then args.set k 0#64 else args)
+  let without := fun k (unused : Bol) => external i call (if unused then args.set k 0#64 else args)
   let toProcess := findingChild i (low 0) world
   let named := PageRange.of (arg 0) (arg 1)
   let forks := fun flags => cloneLike A cause i flags
@@ -139,7 +139,7 @@ def doSyscall (i : Nat) (u : UserRegs) (call : Sysno) : M U64 :=
   | .process_vm_writev => do
     let x ← get
     demand (low 0 == x.pid || !x.pidKnown (low 0))
-    external i call (args ++ [Bits.ofBool 64 (low 0 == x.pid)])
+    external i call (args ++ [Bits.ofBol 64 (low 0 == x.pid)])
   | .setns => setns i (arg 0) (low 1)
   | .mount => mount (arg 4) world
   | .close_range => do

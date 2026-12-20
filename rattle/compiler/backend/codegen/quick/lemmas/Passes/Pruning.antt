@@ -26,17 +26,17 @@ from Rattle.flat_rules.specs.Lemmas.Lockstep use by_lockstep
 from Rattle.flat_rules.specs.Lemmas.Moving use gives_up, is_past
 from Rattle.flat_rules.specs.Lemmas.Sound use After
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    AreSame, ends, gives, jumps, loops, move_makes, passes, sets, waits
+    AreSame, ends, gives, jumps, lops, move_makes, passes, sets, waits
 from Rattle.flat_stages.specs.Building use falls_through, stays, steps
 from Rattle.flat_stages.specs.Stages use Improves
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
 from Rattle.wide_run.specs.Run use ◌⊑◌
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -54,11 +54,11 @@ after_any (copies _ _ _ _) each = each _
 after_any (calls _ _ _) each = λ _. each _
 after_any _ _ = tt
 
-abbrev is_branch : Kind → Bool
+abbrev is_branch : Kind → Bol
 is_branch Kind.Branch = true
 is_branch _ = false
 
-negated : (one other : ℕ) (found : Option Bool) (answer : Bool)
+negated : (one other : ℕ) (found : Option Bol) (answer : Bol)
     → ¬ (one % 2 ≡ other % 2)
     → or_negated one found ≡ some true
     → or_negated other found ≡ some answer
@@ -80,7 +80,7 @@ mod _ (old : Program) (placement : Placement) (s : State) where
       → test old placement later (op_at old position) ≡ test old placement s (op_at old position)
   same_test _ same _ = rw (same.base, same.values)
 
-  fails : {first second : ℕ} (answer : Bool)
+  fails : {first second : ℕ} (answer : Bol)
       → Opposes old first second
       → test old placement s (op_at old first) ≡ some true
       → test old placement s (op_at old second) ≡ some answer
@@ -96,7 +96,7 @@ mod _ (old : Program) (placement : Placement) (s : State) where
       let later : (eqb one.b 0 ≡ false) × (eqb other.b 0 ≡ false) =
         grind_qf only (real, also_real) in
       let plainly : compares_floats old placement one ≡ false = rw (words.0, words.1) in
-      let too : compares_floats old placement other ≡ false = rw (← it.same.0, words.0, words.2) in
+      let to : compares_floats old placement other ≡ false = rw (← it.same.0, words.0, words.2) in
       let key : number old placement s one.width other.b ≡ number old placement s one.width one.b =
         rw (later.0, later.1, words.1, words.2, kind, also, it.bits.0, it.bits.1) in
       let (_, _, both) = bind_found (only_if (is_width one.width) tt) _ (rw plainly at holds) in
@@ -104,7 +104,7 @@ mod _ (old : Program) (placement : Placement) (s : State) where
       let (y, right, tested) = bind_found (number old placement s one.width one.b) _ rest in
       let (_, _, again) =
         bind_found (only_if (is_width one.width) tt) _
-          (rw (too, ← it.same.0, ← it.same.1) at found) in
+          (rw (to, ← it.same.0, ← it.same.1) at found) in
       negated one.x other.x _ answer it.opposite tested
         (rw (left, key, right, ← it.same.2) at again)
 
@@ -125,16 +125,16 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Prunes old new) (placeme
   abbrev IsReached : State → Type 0
   IsReached s = (it.is_reached s.position ≡ true) × Holds s ⊎ (length old.ops ≤ s.position)
 
-  abbrev Took : (s later : State) → Type 0
-  Took s later =
+  abbrev Tok : (s later : State) → Type 0
+  Tok s later =
       is_branch (op_at old s.position).kind ≡ true
       → (test old placement s (op_at old s.position) ≡ some true)
         ⊎ (later.position ≡ suc s.position)
 
-  took : (s : State) (own : Move)
+  tok : (s : State) (own : Move)
       → step old placement s symbol (op_at old s.position) ≡ some own
-      → After own (Took s)
-  took s own found =
+      → After own (Tok s)
+  tok s own found =
       let op = op_at old s.position in
       by_test (is_branch op.kind)
         (λ is.
@@ -166,7 +166,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Prunes old new) (placeme
 
     reached_after :
         it.drops.is_dropped s.position ≡ false
-        → (later : State) → Comes old placement symbol s later × Took s later
+        → (later : State) → Comes old placement symbol s later × Tok s later
         → IsReached later
     reached_after _ _ (inr place, _) = inr (omega only place)
     reached_after _ later (inl (waits _ place same), _) = inl (rw place reached,
@@ -192,9 +192,9 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Prunes old new) (placeme
     reached_after _ later (inl (sets place is_set), _) =
         falls_on later place (rw is_set.is_set refl)
           λ idle. absurd (cc only (rw is_set.is_set at idle))
-    reached_after _ later (inl (loops place is_loop), _) =
-        falls_on later place (rw is_loop.is_loop refl)
-          λ idle. absurd (cc only (rw is_loop.is_loop at idle))
+    reached_after _ later (inl (lops place is_lop), _) =
+        falls_on later place (rw is_lop.is_lop refl)
+          λ idle. absurd (cc only (rw is_lop.is_lop at idle))
 
   mod _ (s t : State) (alike : Alike link s (beside s t)) (inside : s.position < length old.ops)
       (running : s.gives_up ≡ false) (reached : it.is_reached s.position ≡ true)
@@ -258,13 +258,13 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Prunes old new) (placeme
                 (omega only (place, inside, it.drops.same_size.0)) running (rw is_op found.1)
                 (ap (step new placement other symbol) is_op ∙ same_op ∙ is_step))
               (still_related old new placement symbol Level (Near old new placement symbol link)
-                (λ later. Comes old placement symbol s later × Took s later)
+                (λ later. Comes old placement symbol s later × Tok s later)
                 (λ _ later _ near comes.
                   (near, reached_after s inside reached holds kept later comes))
                 _ _
                 (after_both _
                   (what_comes old placement symbol s _ (move_makes old placement symbol s))
-                  (took s _ found.0))
+                  (tok s _ found.0))
                 both))
     ]
 

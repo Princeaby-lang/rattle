@@ -16,7 +16,7 @@ use X86.Config.Quirk.Quirk.{
 }
 use X86.Delivery.Tss.{markTaskBusy}
 use X86.Init.{
-  Bool, Nat, [], eqBits, false, max, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌<<<◌, ◌==◌,
+  Bol, Nat, [], eqBits, false, max, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌<<<◌, ◌==◌,
   ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.ReadWrite.{
@@ -41,7 +41,7 @@ use X86.Sem.Progress.{halt, restart, setResumeFlag, unlessTrapped}
 use X86.Sem.Registers.{gpr, setGpr, setSystemFlags}
 use X86.Sem.SegmentLoad.{loadSegment, markType, readDescriptor, swapGs}
 use X86.Sem.Sem.{
-  Sem, anyBool, askPlatform, cpu, maybe, modifyRegs, pure, quirk, raiseIf, regs, shows, showsIf,
+  Sem, anyBol, askPlatform, cpu, maybe, modifyRegs, pure, quirk, raiseIf, regs, shows, showsIf,
   startRegs, stuck, unlessShown, usually, void, when, whenQuirkIf, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Control.{Cr0}
@@ -83,7 +83,7 @@ readTableRegister size a = do
 unfoldable pub readSystemSegment : (s : Selector) (type : Bits 5) → Sem (SystemSegment × Size16To32)
 readSystemSegment s type = do
   let code : ErrorCode = record { index = ErrorIndex.segment s; external = false }
-  let lowerHalf : Bool → Sem Descriptor = λ wide. do
+  let lowerHalf : Bol → Sem Descriptor = λ wide. do
     whenQuirkIf ltrReadsBothFirst (wide && type != Descriptor.localTable)
         do maybe (void (readDescriptor s 0 false)); void (readDescriptor s 1 false)
     lower ← readDescriptor s 0 false
@@ -128,8 +128,8 @@ execLtr s = do
 -- The SDM both exempts conforming code from the privilege check and does not.
 unfoldable pub execLkgs : (s : Selector) → Sem Unit
 execLkgs s = do
-  strict ← anyBool
-  let valid : Segment → Bool =
+  strict ← anyBol
+  let valid : Segment → Bol =
       λ d. Segment.readable d && (Bits.ule s.rpl d.dpl || (Segment.conforming d && ! strict))
   x ←
       if Selector-isNull s
@@ -147,7 +147,7 @@ execWbinvd = do
   let delayed = start.interruptShadow != InterruptShadow.none
   when (start.efer.intwb && (delayed || ! start.systemFlags.rf)) (
       maybe do
-        let resume = ! delayed || (← anyBool)
+        let resume = ! delayed || (← anyBol)
         modifyRegs λ r. record r { rip = start.rip; systemFlags.rf = resume })
 
 unfoldable pub readWord : (a : Address) (offset : Nat) → Sem (Bits 64)
@@ -188,7 +188,7 @@ SystemAccess-direct = record {
   writeMsr = λ index. Msr.write (Msr.ofIndex index);
 }
 
-unfoldable pub debugMoveRaisesUd : (dr : Bits 3) → Sem Bool
+unfoldable pub debugMoveRaisesUd : (dr : Bits 3) → Sem Bol
 debugMoveRaisesUd dr = do
   let invalid = DebugReg.isAlias dr && (← regs).cr4.de
   let early = ! invalid && (← quirk gdBeforePrivilege)
@@ -196,7 +196,7 @@ debugMoveRaisesUd dr = do
   pure invalid
 
 -- Whether the instruction is invalid in this state, which is mostly checked before privilege.
-unfoldable pub raisesUd : Privileged → Sem Bool
+unfoldable pub raisesUd : Privileged → Sem Bol
 raisesUd (movToDr dr _) = debugMoveRaisesUd dr
 raisesUd (movFromDr _ dr) = debugMoveRaisesUd dr
 raisesUd clac = do pure ((← regs).cpl != ring0)
@@ -307,7 +307,7 @@ execWith via (invlpgb size) = do
 execWith via tlbsync = do
   gpIf ((← regs).efer.enhancedTlbi && (← readNative rax) >>> 1 != 0 # 64)
   serialize
-  -- It runs again while a shootdown that this processor asked for is pending.
+  -- It runs again while a shotdown that this processor asked for is pending.
   when (← askPlatform PlatformReq.tlbsync) do setResumeFlag; restart
 execWith via (invpcid kind a) = do
   k ← readNative kind

@@ -29,13 +29,13 @@ from mathlib.Core.Data.List.Basic use
     List-Mem-encodes, List-Perm-mere, List-Sublist-encodes, List-decidable_b_all, ◌<+ᵖ◌, ◌<+◌, ◌~ᵖ◌,
     ◌~◌
 from mathlib.Core.GetElem use get_elem, ◌⟬◌⟭'◌, ◌⟬◌⟭?
-from mathlib.Core.Prelude use BEq, Bool-decidable_eq, DecidableRel, Nat-dec_le, cond, ◌==◌
+from mathlib.Core.Prelude use BEq, Bol-decidable_eq, DecidableRel, Nat-dec_le, cond, ◌==◌
 use mathlib.Core.Prelude.Option
 from mathlib.Core.PropLemmas use decidable_of_iff, decide-eq-decideᵖ
 from mathlib.Core.SimpLemmas use decide-eq-true-eq, ite_congr
 from mathlib.Instances.Parts.Base use basics, lists
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Fin, List, ap, ap₂, by_em, dec, enc, eq-false, eqv, false, false-∨, iff_by,
+    Bol, Coded, El, Fin, List, ap, ap₂, by_em, dec, enc, eq-false, eqv, false, false-∨, iff_by,
     in_all, in_all₄, in_eq, in_refl, logic, obtain, of_false, or_elim, or_inr, out_eq, out_false,
     refl, subst, suc, sym, true, via, zero, ℕ, ↔-false, ↔_encodes, ∀ᵖ, ∃, ∥∥₁_map, ◌++◌, ◌<ᵖ◌, ◌<◌,
     ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∩◌, ◌∪◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌⊆ₗᵖ◌, ◌⊆ₗ◌, ◌⬝₀, ◌⬝₁, ◌⬝◌
@@ -57,7 +57,7 @@ pub mod List where
   pub from mathlib.Batteries.Data.List.Lemmas.List use
       cons-union, count_before-idx_of_nth_of_lt-count, count_before-lt-count-get_elem, diff-cons,
       diff-erase, get_elem-idx_of_nth-beq, get_elem-idx_of_nth-eq, idx_of_nth-count_before-get_elem,
-      idx_of_nth-lt-length_iff, idx_of_nth-lt-length_of_lt-count, insert_p_loop, nil-union
+      idx_of_nth-lt-length_iff, idx_of_nth-lt-length_of_lt-count, insert_p_lop, nil-union
   pub from mathlib.Core.Data.List.Basic.List use
       Nodup, count_p, decidable_mem, elem, filter, insert, pairwise_consᵖ
   pub from mathlib.Core.Data.List.Count.List use
@@ -79,7 +79,7 @@ pub mod List where
   pub from mathlib.Core.Omega.IntList.List use mem-cons_of_mem-IntList, mem-cons_self-IntList
   pub from mathlib.Core.Prelude.List use flatten, length
   unfoldable pub from mathlib.Batteries.Data.List.Basic.List use
-      Subpermᵖ, diff, insert_p, insert_p-loop, inter, is_subperm, swap, swap_at, union
+      Subpermᵖ, diff, insert_p, insert_p-lop, inter, is_subperm, swap, swap_at, union
   unfoldable pub from mathlib.Core.Data.List.Basic.List use
       Nodupᵖ, Permᵖ, Sublistᵖ, Subsetᵖ, count, erase, foldr, reverse_aux
   unfoldable pub from mathlib.Core.Prelude.List use set
@@ -182,12 +182,12 @@ pub mod List where
             λ u' hu. Subset.trans (Perm.subset (Perm.symm hu.0)) (Sublist.subset hu.1)
 
       pub filter :
-          (p : α → Bool) {l l' : List α} (h : l <+~ l') → List.filter p l <+~ List.filter p l'
+          (p : α → Bol) {l l' : List α} (h : l <+~ l') → List.filter p l <+~ List.filter p l'
       filter p h = fold (
           ∥∥₁_map (List.Subperm.unfold h)
             λ (x, q). (List.filter p x, (Perm.filter p q.0, Sublist.filter p q.1)))
 
-      pub count_p-le : (p : α → Bool) {l₁ l₂ : List α} → l₁ <+~ l₂ → count_p p l₁ ≤ count_p p l₂
+      pub count_p-le : (p : α → Bol) {l₁ l₂ : List α} → l₁ <+~ l₂ → count_p p l₁ ≤ count_p p l₂
       count_p-le p h =
           obtain (List.Subperm.unfold h)
             λ u' hu. rw (Perm.count_p-eq p hu.0) at (Sublist.count_p-le {p = p} hu.1)
@@ -576,20 +576,20 @@ pub mod List where
           λ a b x y r ih. let p : a ~ b = dec r in let q = dec ih in (append p q).out)
 
   pub perm-insert_p {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (a : α) (l : List α) → insert_p p a l ~ a ∷ l
-  unfolding insert_p insert_p-loop reverse_aux
+      {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (a : α) (l : List α) → insert_p p a l ~ a ∷ l
+  unfolding insert_p insert_p-lop reverse_aux
   perm-insert_p p a [] = Perm-refl [ a ]
   perm-insert_p p a (head ∷ tail) = g (p head) (perm-insert_p p a tail)
     where
-      g : (b : Bool)
+      g : (b : Bol)
           → insert_p p a tail ~ a ∷ tail
-          → cond b (a ∷ head ∷ tail) (insert_p-loop p a tail [ head ]) ~ a ∷ head ∷ tail
+          → cond b (a ∷ head ∷ tail) (insert_p-lop p a tail [ head ]) ~ a ∷ head ∷ tail
       g true _ = Perm-refl (a ∷ head ∷ tail)
-      g false ih = rw (insert_p_loop a) (Perm.trans (Perm.cons head ih) (Perm.swap a head tail))
+      g false ih = rw (insert_p_lop a) (Perm.trans (Perm.cons head ih) (Perm.swap a head tail))
 
   pub mod Perm where
     pub insert_p {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ : List α} (p : α → Bool) (a : α) (h : l₁ ~ l₂)
+        {α : Type ℓ} ⦃cα : Coded α⦄ {l₁ l₂ : List α} (p : α → Bol) (a : α) (h : l₁ ~ l₂)
         → List.insert_p p a l₁ ~ List.insert_p p a l₂
     insert_p {l₁} {l₂} p a h =
         trans (perm-insert_p p a l₁) (trans (cons a h) (symm (perm-insert_p p a l₂)))

@@ -5,7 +5,7 @@
 
 ghost { from Rattle.mir.specs.Bodies use body_of, statement_of };
 ghost { from Rattle.mir.specs.Meaning use ty_of };
-ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use room };
+ghost { from Rattle.mir_optimizer.specs.Propagating.Knowledge use rom };
 ghost { from Rattle.mir_optimizer.specs.Propagating.Propagation use IsReady, arms_left, is_cond };
 ghost {
   from Rattle.mir_optimizer.specs.Steps.Propagating use
@@ -18,7 +18,7 @@ ghost { from Rattle.mir_optimizer.specs.Traversal.Writing use arm_bodies };
 ghost { from Rattle.mir_optimizer.types use passes-propagate-bodies-Closing as Closing_variants_ };
 ghost { from Rattle.stack.specs.Machine use Goes, borrowed, lifted };
 ghost { from Rattle.stack.types use step-Step as Step };
-ghost { from RattleLanguage.Proofs.Options use All };
+ghost { from RattleLanguage.Profs.Options use All };
 ghost { use RattleLanguage.Syntax };
 ghost { from RattleLanguage.Syntax use skip, ◌⨾◌ };
 ghost { from RattleLemmas.Options use IfSome };
@@ -45,7 +45,7 @@ pub enum Closing<'b> {
     Storage(BodyBuf, Local, Ty),
     Block(Outside),
     /// With the locals that it assigns.
-    Loop(Outside, Table<Local>),
+    Lop(Outside, Table<Local>),
     /// With what the tested local holds there.
     Arm(Outside, Option<Operand>, Box<Arms<'b>>),
 }
@@ -62,7 +62,7 @@ pub struct Outside {
 #[derive(Drop)]
 pub struct Arms<'b> {
     /// The local that is tested, and whether the branch is a `Cond`.
-    test: (Local, bool),
+    test: (Local, bol),
     original: Branch<'b>,
     left: Branch<'b>,
     join: Join,
@@ -77,7 +77,7 @@ pub struct Propagation<'x, 't> {
 }
 
 /// What a statement does next.
-type Next<'b> = Step<Body<'b>, Closing<'b>, bool>;
+type Next<'b> = Step<Body<'b>, Closing<'b>, bol>;
 
 /// A statement whose body is being propagated, and the statements after it.
 type Frame<'b> = (Closing<'b>, Body<'b>);
@@ -86,17 +86,17 @@ type Frame<'b> = (Closing<'b>, Body<'b>);
 impl<'x, 't, 'b> Machine<Body<'b>> for Propagation<'x, 't> {
     type Frame = Frame<'b>;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = { borrowed run_of names_of (lifted steps) };
 
     #[inline(always)]
-    fn start(&mut self, body: Body<'b>) -> Step<Body<'b>, Frame<'b>, bool> {
+    fn start(&mut self, body: Body<'b>) -> Step<Body<'b>, Frame<'b>, bol> {
         self.propagator.statements(body, self.terms, self.out)
     }
 
     #[inline(always)]
-    fn resume(&mut self, frame: Frame<'b>, goes_on: bool) -> Step<Body<'b>, Frame<'b>, bool> {
+    fn resume(&mut self, frame: Frame<'b>, goes_on: bol) -> Step<Body<'b>, Frame<'b>, bol> {
         let (closing, rest) = frame;
         followed_by(self.propagator.close(closing, goes_on, self.out), rest)
     }
@@ -114,7 +114,7 @@ fn note_tag(spare: &mut Spare, statement: &Statement<'_>)
     }
 }
 
-fn only_faults(mut body: Body<'_>) -> bool
+fn only_faults(mut body: Body<'_>) -> bol
     ensures { IsTrue result → body_of body ≡ (Syntax.unreachable ⨾ skip) }
 {
     match body.next() {
@@ -124,7 +124,7 @@ fn only_faults(mut body: Body<'_>) -> bool
 }
 
 /// Whether both are empty, or the same jump.
-fn end_alike(mut a: Body<'_>, mut b: Body<'_>) -> bool
+fn end_alike(mut a: Body<'_>, mut b: Body<'_>) -> bol
     ensures { IsTrue result → body_of a ≡ body_of b }
 {
     let is_same = match (a.next(), b.next()) {
@@ -136,8 +136,8 @@ fn end_alike(mut a: Body<'_>, mut b: Body<'_>) -> bool
     is_same && a.is_empty() && b.is_empty()
 }
 
-/// Whether some arm ends as `first` does, and the others too or can't be reached.
-fn end_like(first: &Body<'_>, mut others: Branch<'_>) -> bool
+/// Whether some arm ends as `first` does, and the others to or can't be reached.
+fn end_like(first: &Body<'_>, mut others: Branch<'_>) -> bol
     ensures { IsTrue result → All (IsOrFaults (body_of first.now)) (arm_bodies others) }
 {
     let mut found = false;
@@ -175,7 +175,7 @@ fn common_arm<'b>(branch: &Branch<'b>, tag: Option<Local>) -> Option<Body<'b>>
 }
 
 #[inline(always)]
-fn followed_by<'b>(step: Next<'b>, rest: Body<'b>) -> Step<Body<'b>, Frame<'b>, bool>
+fn followed_by<'b>(step: Next<'b>, rest: Body<'b>) -> Step<Body<'b>, Frame<'b>, bol>
     ensures { result ≡ with_rest step rest }
 {
     match step {
@@ -194,7 +194,7 @@ impl Propagator {
         mut body: Body<'b>,
         terms: &mut Terms<'_>,
         out: &mut Writer,
-    ) -> Step<Body<'b>, Frame<'b>, bool>
+    ) -> Step<Body<'b>, Frame<'b>, bol>
         requires { Ready_ self.old terms.old (body_of body) }
         ensures {
             Goes steps
@@ -204,7 +204,7 @@ impl Propagator {
               result
         }
     {
-        'statements: loop {
+        'statements: lop {
             let from = body.clone();
             let Some(statement) = body.next() else {
                 return Step::Done(true);
@@ -219,18 +219,18 @@ impl Propagator {
         }
     }
 
-    /// The body of a loop whose next turn is to be written out before it.
+    /// The body of a lop whose next turn is to be written out before it.
     #[inline(always)]
     fn turn_of<'b>(&mut self, statement: &Statement<'b>) -> Option<Body<'b>>
         requires ready { IsReady self.old }
-        requires names { WholeNames (below (room self.old.knowledge)) (statement_of statement.now) }
+        requires names { WholeNames (below (rom self.old.knowledge)) (statement_of statement.now) }
         ensures ready { IsReady self.new }
         ensures same { self.new ≡ record self.old { spare = self.new.spare } }
-        ensures turn { IfSome result λ it. statement_of statement.now ≡ Syntax.loop (body_of it) }
+        ensures turn { IfSome result λ it. statement_of statement.now ≡ Syntax.lop (body_of it) }
     {
         self.spare.leave(self.is_exited.len());
         note_tag(&mut self.spare, statement);
-        let Statement::Loop(inner) = statement else {
+        let Statement::Lop(inner) = statement else {
             self.spare.pass(self.is_exited.len());
             return None;
         };
@@ -258,7 +258,7 @@ impl Propagator {
     {
         match statement {
             Statement::Block(inner) => self.block(inner, out),
-            Statement::Loop(inner) => self.repeat(inner, out),
+            Statement::Lop(inner) => self.repeat(inner, out),
             Statement::WithStorage(pointer, ty, inner) => self.storage(pointer, ty, inner, out),
             Statement::Cond(..) => self.branch(&statement, out),
             Statement::Switch(..) => self.branch(&statement, out),
@@ -267,7 +267,7 @@ impl Propagator {
     }
 
     #[inline(always)]
-    fn close<'b>(&mut self, closing: Closing<'b>, goes_on: bool, out: &mut Writer) -> Next<'b>
+    fn close<'b>(&mut self, closing: Closing<'b>, goes_on: bol, out: &mut Writer) -> Next<'b>
         requires { CanResume self.old out.old closing goes_on }
         ensures { Resumes self.old out.old closing goes_on self.new out.new result }
     {
@@ -278,7 +278,7 @@ impl Propagator {
                 Step::Done(goes_on)
             }
             Closing::Block(outside) => Step::Done(self.end_block(outside, goes_on, out)),
-            Closing::Loop(outside, targets) => Step::Done(self.end_loop(outside, &targets, out)),
+            Closing::Lop(outside, targets) => Step::Done(self.end_lop(outside, &targets, out)),
             Closing::Arm(outside, value, mut arms) => {
                 self.end_arm(outside, value, &mut arms, goes_on, out);
                 self.next_arm(arms, out)
@@ -322,7 +322,7 @@ impl Propagator {
         Step::Call(inner, Closing::Block(outside))
     }
 
-    fn end_block(&mut self, outside: Outside, goes_on: bool, out: &mut Writer) -> bool
+    fn end_block(&mut self, outside: Outside, goes_on: bol, out: &mut Writer) -> bol
         requires { CanResume self.old out.old (Closing_variants_.Block outside) goes_on }
         ensures {
             Resumes self.old out.old
@@ -353,14 +353,14 @@ impl Propagator {
         true
     }
 
-    fn is_fresh(&self, level: u32) -> bool
+    fn is_fresh(&self, level: u32) -> bol
         ensures { IsTrue result → self.now.fresh ≡ Some level }
     {
         matches!(self.fresh, Some(it) if it == level)
     }
 
-    /// Says whether there is an exit to the innermost block or loop.
-    fn leave_target(&mut self) -> bool
+    /// Says whether there is an exit to the innermost block or lop.
+    fn leave_target(&mut self) -> bol
         requires { 0 < length self.old.is_exited }
         ensures { self.old ≡ record self.new { is_exited = self.new.is_exited ++ [ result ] } }
     {
@@ -369,9 +369,9 @@ impl Propagator {
 
     #[inline(always)]
     fn repeat<'b>(&mut self, inner: Body<'b>, out: &mut Writer) -> Next<'b>
-        requires { CanOpen self.old (Syntax.loop (body_of inner)) }
+        requires { CanOpen self.old (Syntax.lop (body_of inner)) }
         ensures {
-            Opens self.old out.old (Syntax.loop (body_of inner)) self.new out.new result
+            Opens self.old out.old (Syntax.lop (body_of inner)) self.new out.new result
         }
     {
         let targets = targets_in(inner.clone(), self.knowledge.types.len());
@@ -380,26 +380,26 @@ impl Propagator {
 
         let outside = self.open(out);
         self.is_exited.push(false);
-        Step::Call(inner, Closing::Loop(outside, targets))
+        Step::Call(inner, Closing::Lop(outside, targets))
     }
 
-    /// A loop is only left through a block around it, which restores the facts.
-    fn end_loop(&mut self, outside: Outside, targets: &Table<Local>, out: &mut Writer) -> bool
+    /// A lop is only left through a block around it, which restores the facts.
+    fn end_lop(&mut self, outside: Outside, targets: &Table<Local>, out: &mut Writer) -> bol
         requires { 0 < length self.old.is_exited }
         ensures {
             (goes_on : _)
             → Resumes self.old out.old
-                (Closing_variants_.Loop outside targets.now)
+                (Closing_variants_.Lop outside targets.now)
                 goes_on self.new out.new
                 (Step.Done result)
         }
     {
         self.leave_target();
         self.fresh = None;
-        out.close_loop(outside.body);
+        out.close_lop(outside.body);
         self.knowledge.facts.restore(outside.mark);
 
-        // Code that can't run assigns nothing, but its targets have been forgotten too.
+        // Code that can't run assigns nothing, but its targets have been forgotten to.
         self.assigned.truncate(outside.assignments);
         extend(&mut self.assigned, targets, 0);
         false
@@ -453,7 +453,7 @@ impl Propagator {
         outside: Outside,
         value: Option<Operand>,
         arms: &mut Arms<'_>,
-        goes_on: bool,
+        goes_on: bol,
         out: &mut Writer,
     )
         ensures { AddsTo self.old out.old outside value arms.old goes_on self.new out.new arms.new }
@@ -464,7 +464,7 @@ impl Propagator {
         out.close_arm(outside.body, &mut arms.written);
     }
 
-    fn end_branch(&mut self, arms: &mut Arms<'_>, out: &mut Writer) -> bool
+    fn end_branch(&mut self, arms: &mut Arms<'_>, out: &mut Writer) -> bol
         requires arms { CanGoOn self.old out.old arms.old }
         requires last { arms_left arms.old.left ≡ [] }
         ensures { AfterArms self.old out.old arms.old self.new out.new (Step.Done result) }

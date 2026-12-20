@@ -17,7 +17,7 @@ from Rattle.core.specs.Threads.AtomicWord use
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use content_of_value, value_of_content
 from Rattle.core.specs.Lemmas.Threads.Cells {𝓁} use cell_content
 from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use
-    Means, StartsWithField, known_start, look_at, owned_in, owned_out
+    Means, StartsWithField, known_start, lok_at, owned_in, owned_out
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, seen, upd, ◌-∗◌, ◌at◌, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
 from RattleAssertions.Quantifiers use exists, for_any, given
@@ -39,7 +39,7 @@ from RattleOwnership.Meaning {𝓁} use defining, mean, own, shared
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, concrete_of, item
 from RattleOwnership.Place {𝓁} use lent_points, points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use included
@@ -64,15 +64,15 @@ from RattleSep.Statements.Known use Known
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_split, comm, drop_emp, first,
     forget, itself, mono, same, second, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_both
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
-    Hypotheses, Plain, Proof, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_both
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, for_all, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
+    Hypotheses, Plain, Prof, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleTriples.State.Messages use first_message, latest_of
 from RattleTypes.Lifetime use ⊑_refl
@@ -85,7 +85,7 @@ from RattleTypes.Rules.Words {𝓁} use IsAtomic, still_represents, word_from, w
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.World {𝓁} use on_borrows
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               λ w. assuming _ _ _ (drop_emp ⨾ points_without_niche _ r p w λ _. int_no_niche ty));
   }
 
-  lent_field : {c T : Concrete} (hides : Bool)
+  lent_field : {c T : Concrete} (hides : Bol)
       → HasLayout c
       → HasVariants c hides [ [ T ] ]
       → (r : Share) (p : Pointer) (v : Value)
@@ -136,7 +136,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let no_niche = λ (_ : HasLayout c). hidden_niche laid variants in
       lent_without_niche c r p _ no_niche
       ⨾ points_fields whole p it (v, tt)
-      ⨾ choosing _ whole (
+      ⨾ chosing _ whole (
           mono (points_lent _ _ _) (
             for_all λ w. assuming _ _ _ (
               comm _ _
@@ -150,7 +150,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         found = refl;
       } in
       lent_out r p it (v, tt)
-      ⨾ choosing _ (field_share c 0 0 T r)
+      ⨾ chosing _ (field_share c 0 0 T r)
           (mono itself (for_all λ w. assuming _ _ _ (comm _ _ ⨾ lent_in r p it (w, tt))))
 
   only_variant :
@@ -158,7 +158,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   only_variant a b zero e = ap (λ o. (0, or_else a o)) (sym e)
   only_variant a b (suc _) e = absurd cc
 
-  pub struct_value : {c : Concrete} {hides : Bool} {types : List Concrete} {v : Value}
+  pub struct_value : {c : Concrete} {hides : Bol} {types : List Concrete} {v : Value}
       → HasVariants c hides [ types ]
       → HasType c v
       → (fields : FieldValues types) × (aggregate c 0 (field_values types fields) ≡ v)
@@ -171,7 +171,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           × HaveTypes z.1 fields)
         (only_variant types it.types it.variant it.found) (it.values, it.is, it.typed)
 
-  pub struct_wraps : {c inner T : Concrete} {hides : Bool} {wrap unwrap : Value → Value}
+  pub struct_wraps : {c inner T : Concrete} {hides : Bol} {wrap unwrap : Value → Value}
       → HasVariants c hides [ [ inner ] ]
       → StartsWithField c
       → Wraps inner T wrap unwrap
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- `struct_wraps`, for a struct that is in view. The equations are `refl`.
   pub known_wraps :
-      {id : ℕ} {arguments : GenericArgs} {inner T : Concrete} {hides : Bool} {it : TypeDefinition}
+      {id : ℕ} {arguments : GenericArgs} {inner T : Concrete} {hides : Bol} {it : TypeDefinition}
       {wrap unwrap : Value → Value} (K : Known)
       → HasVariants (instance_of id arguments) hides [ [ inner ] ]
       → K.types id ≡ some it
@@ -310,9 +310,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               ⨾ for_each_beside _ _ λ w.
                 comm _ _
                 ⨾ assoc' _ _ _
-                ⨾ choosing _ (wrap w) (mono (mono (picking _ w) itself ⨾ applied _) (packs w))))
+                ⨾ chosing _ (wrap w) (mono (mono (picking _ w) itself ⨾ applied _) (packs w))))
         have [ "borrow", "kept" ] [ "borrow" ] itself
-        finish [ "borrow", "alive" ] (mono (choosing _ typed.1 (choosing _ x itself)) itself)
+        finish [ "borrow", "alive" ] (mono (chosing _ typed.1 (chosing _ x itself)) itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   -- ---- Script steps that make the law which a method's row asks for
@@ -328,11 +328,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             → mean (before action I old W) ∗ mean P
               ⇛ mean (after (new_content action old) I old W) ∗ mean (Q old))
         → Plain
-            (Proof
+            (Prof
               (executing X)
               ((out, mean (keeps_latest I (λ _. ftrue) action P Q)) ∷ Γ)
               (A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) Γ (A, position))
     keeping_only_latest I action P Q valid =
         making_law out (Content × View) (λ z. before action I z.0 z.1 ⋆ P)
           (λ z.
@@ -350,8 +350,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             → mean (before action K old W) ∗ mean P
               ⇛ mean (K old) at W ∗ mean (if_written (new_content action old) K) ∗ mean (Q old))
         → Plain
-            (Proof (executing X) ((out, mean (keeps_each K action P Q)) ∷ Γ) (A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) ((out, mean (keeps_each K action P Q)) ∷ Γ) (A, position))
+            (Prof (executing X) Γ (A, position))
     keeping_each K action P Q valid =
         making_law out (Content × View) (λ z. before action K z.0 z.1 ⋆ P)
           (λ z. fat z.1 (K z.0) ⋆ if_written (new_content action z.0) K ⋆ Q z.0) λ z. valid z.0 z.1
@@ -360,8 +360,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         (J : History {𝓁}) (p : Pointer) (action : Operation) (P : Formula) (Q : Content → Formula)
         → ((z : Landing p action) → mean (before_landing J P z) ⇛ mean (after_landing J Q z))
         → Plain
-            (Proof (executing X) ((out, mean (keeps_history J p action P Q)) ∷ Γ) (A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) ((out, mean (keeps_history J p action P Q)) ∷ Γ) (A, position))
+            (Prof (executing X) Γ (A, position))
     keeping_history J p action P Q =
         making_law out (Landing p action) (before_landing J P) (after_landing J Q)
 
@@ -374,11 +374,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
             → mean (before (exchanges expected new) K z.0 z.1) ∗ mean P
               ⇛ mean (K z.0) at z.1 ∗ mean (Q z.0))
         → Plain
-            (Proof
+            (Prof
               (executing X)
               ((out, mean (keeps_either I K expected new P Q)) ∷ Γ)
               (A, position))
-            (Proof (executing X) Γ (A, position))
+            (Prof (executing X) Γ (A, position))
     keeping_either I K expected new P Q succeeds fails = record {
       run = λ rest. do
         let action : Operation = exchanges expected new
@@ -420,14 +420,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   shared_word_twice κ p J = for_each λ z.
       both_twice (included_twice _ _)
         (both_twice (seen_twice _) (atomic_twice z.0 (fword_with kind.type p z.1 (J z.1))))
-      ⨾ mono (choosing _ z itself) (choosing _ z itself)
+      ⨾ mono (chosing _ z itself) (chosing _ z itself)
 
   shared_word_included : (α κ : Lifetime) (p : Pointer) (J : History {𝓁})
       → included α κ ∗ mean (shared_word κ p J) ⊢ mean (shared_word α p J)
   shared_word_included α κ p J =
       comm _ _
       ⨾ for_each_beside _ _
-          λ z. comm _ _ ⨾ assoc' _ _ _ ⨾ choosing _ z (mono (included_trans α κ z.0) itself)
+          λ z. comm _ _ ⨾ assoc' _ _ _ ⨾ chosing _ z (mono (included_trans α κ z.0) itself)
 
   -- A history starts from K of the number, and gives K back of the last one.
   pub record Describes (J : History {𝓁}) (p : Pointer) (K : Content → Assertion) : Type (𝓁 + 1) where
@@ -451,7 +451,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   describes_any p = record {
     starts = λ n _ _ _ it _. forget ⨾ give ((n, still_represents it), tt);
     ends = λ _ messages nonempty.
-        for_each λ numbers. choosing _ (latest_number p messages nonempty numbers) itself;
+        for_each λ numbers. chosing _ (latest_number p messages nonempty numbers) itself;
   }
 
   first_written : (writers : Writers) (m : Message) → emp ⊢ mean (written_by writers [ m ])
@@ -462,12 +462,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
       → Describes (latest_under writers I p) p λ n. mean (I n)
   describes_latest writers I p = record {
     starts = λ n b V born it since.
-        choosing _ (n, V, ((n, still_represents it), tt), still_represents it,
+        chosing _ (n, V, ((n, still_represents it), tt), still_represents it,
             ⊆_trans since (⊆_left born no_accesses))
           (comm _ _
             ⨾ add_emp
             ⨾ mono (first_written writers (first_message (type_size kind.type) b)) itself);
-    ends = λ _ _ _. for_each λ z. second _ ⨾ comm _ _ ⨾ choosing _ (z.0, z.3) (acquire _);
+    ends = λ _ _ _. for_each λ z. second _ ⨾ comm _ _ ⨾ chosing _ (z.0, z.3) (acquire _);
   }
 
   describes_if_any : (latest : Option (Writers × (Content → Formula))) (p : Pointer)
@@ -506,13 +506,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
           have [ "latest", "seen" ] [ "latest" ] (part.starts n b V born is_number since)
           exact [ "latest", "copy", "each" ] (
               mono itself (
-                choosing _
+                chosing _
                   (n, V, still_represents is_number, ⊆_trans since (⊆_left born no_accesses)) itself
                 ⨾ alone));
         ends = λ born messages nonempty.
             mono (part.ends born messages nonempty) itself
             ⨾ for_each_beside _ _ λ z.
-              choosing _ z
+              chosing _ z
                 (mono itself (last_carried is_kind it.each p born z.0 messages nonempty z.1));
       }
 
@@ -547,12 +547,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             V ← obtain "owned" release
             have [ "owned" ] [ "owned", "second" ] (mono itself (seen_twice _) ⨾ assoc' _ _ _)
             have [ "word", "addresses", "owned" ] [ "body" ] (
-                choosing _ (z.0, [ first_message (type_size kind.type) z.1 ], ⊆_left z.0 V, λ e. cc)
+                chosing _ (z.0, [ first_message (type_size kind.type) z.1 ], ⊆_left z.0 V, λ e. cc)
                   (mono itself
                     (mono itself (history.starts n z.1 V (join z.0 V) z.2 (⊆_right z.0 V))))
                 ⨾ same (mean (body (join z.0 V))))
             exact [ "body", "first", "second" ]
-                (choosing _ (join z.0 V) (mono itself (seen_both _ _)))) in
+                (chosing _ (join z.0 V) (mono itself (seen_both _ _)))) in
       let returns : (born : View)
           → mean (body born) ⊢ exists λ v. points kind.type whole p v ∗ K (kind.content v) =
         λ born. for_each λ z.
@@ -561,7 +561,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             last ← obtain "history" (history.ends born z.1 z.3)
             have [ "word", "addresses" ] [ "place" ] (word_to_place z.0 z.1 last.1)
             exact [ "place", "history" ] (
-                choosing _ (kind.value last.0)
+                chosing _ (kind.value last.0)
                   (mono itself (along K (sym (content_of_value is_kind last.0)))))) in
       borrow_inside U m (λ v. K (kind.content v)) View seen body G β σ r outer it unpacks packs
         lends returns is_within
@@ -579,7 +579,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
         update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ longer.1)
         update [ "back", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
         have [ "included", "born", "word" ] [ "word" ] itself
-        finish [ "word", "alive" ] (mono (choosing _ is_place (choosing _ (κ, born) itself)) itself)
+        finish [ "word", "alive" ] (mono (chosing _ is_place (chosing _ (κ, born) itself)) itself)
 
   -- P is what J asks of a word's first write.
   abbrev pub Begins : History {𝓁} → Pointer → Content → (P : Assertion) → Type (𝓁 + 1)
@@ -605,12 +605,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
     let born = join z.0 V
     let holds = still_represents z.2
     have [ "word", "addresses", "owned" ] [ "body" ] (
-        choosing _ (z.0, [ first_message (type_size kind.type) z.1 ], ⊆_left z.0 V, λ e. cc) (
+        chosing _ (z.0, [ first_message (type_size kind.type) z.1 ], ⊆_left z.0 V, λ e. cc) (
           mono itself (
             mono itself (
               add_emp ⨾ mono (give ((n, holds), tt)) (starts z.1 V born holds (⊆_right z.0 V)))))
         ⨾ same (mean (word_under J p born)))
-    exact [ "body", "first", "second" ] (choosing _ born (mono itself (seen_both _ _)))
+    exact [ "body", "first", "second" ] (chosing _ born (mono itself (seen_both _ _)))
 
   end_history : (J : History {𝓁}) (p : Pointer) (born : View)
       → mean (word_under J p born) ⊢ exists λ n. points kind.type whole p (kind.value n)
@@ -618,7 +618,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
       (by do
         from [ "word", "addresses", "history" ]
         last ← obtain "history" (first _ ⨾ (describes_any p).ends born z.1 z.3)
-        exact [ "word", "addresses" ] (choosing _ last.0 (word_to_place z.0 z.1 last.1)))
+        exact [ "word", "addresses" ] (chosing _ last.0 (word_to_place z.0 z.1 last.1)))
 
   share_borrowed : {κ : Lifetime} (J : History {𝓁}) (p : Pointer) (born : View) (σ : Token)
       → σ.lifetime ⊑ κ
@@ -635,13 +635,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ longer.1)
     update [ "back", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "born", "word" ] [ "word" ] itself
-    finish [ "word", "alive" ] (mono (choosing _ (β, born) itself) itself)
+    finish [ "word", "alive" ] (mono (chosing _ (β, born) itself) itself)
 
-  -- A word that is owned outright is shared for good, under any history.
-  pub share_for_good : (J : History {𝓁}) (p : Pointer) (n : Content) (P : Assertion) (σ : Token)
+  -- A word that is owned outright is shared for god, under any history.
+  pub share_for_god : (J : History {𝓁}) (p : Pointer) (n : Content) (P : Assertion) (σ : Token)
       → Begins J p n P
       → points kind.type whole p (kind.value n) ∗ P ∗ alive σ ⇛ mean (shared_by J [] p) ∗ alive σ
-  share_for_good J p n P σ starts = by do
+  share_for_god J p n P σ starts = by do
     begin [ "place", "owned", "alive" ]
     have [ "place", "owned" ] [ "body" ] (begin_history J p n P starts)
     born ← obtain "body" itself
@@ -701,7 +701,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
         cell_wraps (subst (λ b. HasVariants inner b [ [ kind.type ] ]) hides to_word.variants)
           to_word.at_start)
 
-  look_inside :
+  lok_inside :
       {id : ℕ} {a : Name} {κ : Lifetime} (c : Concrete) (Layout : Type 0)
       (place : Pointer → Pointer) (wrap : Layout → Value → Value)
       → ((it : Layout)
@@ -716,8 +716,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
       → τ.lifetime ⊑ κ
       → shared (item c id a) κ m p ∗ alive τ
         ⇛ given (IsPlace c p) (mean (shared_under (I m) κ (place p))) ∗ alive τ
-  look_inside {id} {a = _} {κ} c Layout place wrap wraps I τ m p meaning plain is_within =
-      look_at meaning c τ m p _ is_within λ b β below.
+  lok_inside {id} {a = _} {κ} c Layout place wrap wraps I τ m p meaning plain is_within =
+      lok_at meaning c τ m p _ is_within λ b β below.
         word_shares (item c id b)
           (λ x v. fgiven Layout (owned_under (I x) (content_in (only_field v)))) place
           (λ x. history_under (I x)) τ.lifetime κ β m p
@@ -747,7 +747,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
             finish [ "shared" ] itself
 
   -- What a `&` gives, for a type that is defined by `definition_under`. The entailment is `itself`.
-  pub look_under :
+  pub lok_under :
       {id : ℕ} {a : Name} {κ : Lifetime} (c : Concrete) (I : Model → AtomicInvariant {𝓁})
       (τ : Token) (m : Model) (p : Pointer)
       → Means id a (definition_under c I)
@@ -755,13 +755,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
       → τ.lifetime ⊑ κ
       → shared (item c id a) κ m p ∗ alive τ
         ⇛ given (IsPlace c p) (mean (shared_under (I m) κ p)) ∗ alive τ
-  look_under c =
-      look_inside c (WrapsAnAtomic c) (λ p. p)
+  lok_under c =
+      lok_inside c (WrapsAnAtomic c) (λ p. p)
         (λ (middle, _, it) v. wrapping c (wrapping middle (wrapping it.0 v)))
         λ (_, outer, it). struct_wraps outer.variants outer.at_start (atomic_wraps it)
 
   -- The same for `definition_marked`.
-  pub look_marked :
+  pub lok_marked :
       {id : ℕ} {a : Name} {κ : Lifetime} (c : Concrete) (I : Model → AtomicInvariant {𝓁})
       (τ : Token) (m : Model) (p : Pointer)
       → Means id a (definition_marked c I)
@@ -769,7 +769,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ (is_kind : IsKind 
       → τ.lifetime ⊑ κ
       → shared (item c id a) κ m p ∗ alive τ
         ⇛ given (IsPlace c p) (mean (shared_under (I m) κ (field_pointer c 0 0 p))) ∗ alive τ
-  look_marked c =
-      look_inside c (MarksAnAtomic c) (field_pointer c 0 0)
+  lok_marked c =
+      lok_inside c (MarksAnAtomic c) (field_pointer c 0 0)
         (λ (inner, marker, _, _, it) v. marking c marker (wrapping inner (wrapping it.0 v)))
         λ (_, _, variants, is_empty, it). marked_wraps variants is_empty (atomic_wraps it)

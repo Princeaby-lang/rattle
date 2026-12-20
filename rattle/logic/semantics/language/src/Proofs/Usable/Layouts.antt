@@ -12,13 +12,13 @@ from RattleLanguage.Layout.Scalars use
     Layout, int_layout, maybe_uninit_layout, no_niche, pointer_layout, restricted, scalar_layout
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, array_shape, is_number
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Arrangements use IsAccepted, accepted_is_usable, shape_extent
-from RattleLanguage.Proofs.Usable.Cases use in_larger, no_niche_is_proper
-from RattleLanguage.Proofs.Usable.Checks use is_usable
-from RattleLanguage.Proofs.Usable.Conditions use Each, IsPowerOfTwo, IsProper, IsTagSize, range_fits
-from RattleLanguage.Proofs.Usable.Lists use each_map, map_twice, traverse_at
-from RattleLanguage.Proofs.Usable.Numbers use
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Arrangements use IsAccepted, accepted_is_usable, shape_extent
+from RattleLanguage.Profs.Usable.Cases use in_larger, no_niche_is_proper
+from RattleLanguage.Profs.Usable.Checks use is_usable
+from RattleLanguage.Profs.Usable.Conditions use Each, IsPowerOfTwo, IsProper, IsTagSize, range_fits
+from RattleLanguage.Profs.Usable.Lists use each_map, map_twice, traverse_at
+from RattleLanguage.Profs.Usable.Numbers use
     int_align_is_power, int_size_is_power, one_is_power, power-mul, power_by_test, tag_size_is_power
 from RattleLanguage.Syntax use IntTy, Repr, Ty, TypeDefinition
 from RattleLanguage.Target use
@@ -27,10 +27,10 @@ from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, array_of, instance_of, maybe_uninit_of, scalar, simd_of,
     variants_of
 from RattleLanguage.Value use bits_type, width
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length, length-map
 from native.Nat use mod-lt, pow-le-pow_right
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -91,7 +91,7 @@ scalar_is_number : (target : Target) (ty : Ty)
         (scalar_layout target ty)
 scalar_is_number target Ty.unit =
     inl (refl, (record { align = one_is_power; niche = no_niche_is_proper 0 }, omega))
-scalar_is_number target Ty.bool =
+scalar_is_number target Ty.bol =
     inr ((record { align = one_is_power; niche = grind_qf }, omega), one_is_power)
 scalar_is_number target (Ty.int ty) = inr (int_is_number target ty)
 scalar_is_number target (Ty.float format) = inr (int_is_number target (bits_type format))
@@ -173,7 +173,7 @@ restricted_is_proper _ (some (first, last)) plain fits proper =
     },
       proper.1)
 
-pub hidden_is_proper : (hides_niche : Bool) (layout : Layout)
+pub hidden_is_proper : (hides_niche : Bol) (layout : Layout)
     → IsProperLayout layout
     → IsProperLayout (record layout { niche = cond hides_niche no_niche layout.niche })
 hidden_is_proper false _ proper = proper

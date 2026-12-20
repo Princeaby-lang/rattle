@@ -95,7 +95,7 @@ impl Backend for Flat {
     ) -> Option<Compiled> {
         let compiled = self.backend.compile(id, function, layouts, signatures);
         self.declined += compiled.is_none() as u64;
-        if let (Some(it), true) = (&compiled, id == ItemId::root("subject")) {
+        if let (Some(it), true) = (&compiled, id == ItemId::rot("subject")) {
             let is_move = |bytes: &&[u8]| bytes[0] == 0x0F && bytes[1] & 0xF0 == 0x40;
             self.moves = it.code.bytes().windows(2).filter(is_move).count() as u64;
         }
@@ -188,7 +188,7 @@ fn picking(case: Case) -> BodyBuf {
 }
 
 fn program(case: Case) -> Program {
-    let (mut body, id, mut sum) = (BodyBuf::new(), ItemId::root("subject"), 0u64);
+    let (mut body, id, mut sum) = (BodyBuf::new(), ItemId::rot("subject"), 0u64);
     body.push(&Statement::Assign(0, Rvalue::Operand(number(0))));
     for x in VALUES {
         for y in VALUES {
@@ -209,11 +209,11 @@ fn program(case: Case) -> Program {
     aborts.push(&Statement::Abort(AbortKind::UserAbort));
     body.push_cond(Copy(2), &mut BodyBuf::new(), &mut aborts);
     body.push(&Statement::Return(Constant(BYTE, 0)));
-    let main = function(&[], &[WORD, WORD, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[WORD, WORD, Ty::Bol], BYTE, &body);
 
     let mut subject = picking(case);
     subject.push(&Statement::Return(Copy(RESULT)));
-    let subject = function(&[WORD, WORD, WORD], &[WORD, Ty::Bool], WORD, &subject);
+    let subject = function(&[WORD, WORD, WORD], &[WORD, Ty::Bol], WORD, &subject);
     Program {
         functions: vec![(Fixed::Main.id(), main), (id, subject)],
         declarations: Vec::new(),

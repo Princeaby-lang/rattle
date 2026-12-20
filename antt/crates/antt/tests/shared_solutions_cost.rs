@@ -136,7 +136,7 @@ fn a_solution_made_under_a_face_costs_no_more_in_a_deeper_context() {
 
 /// A `where`-bound function is closed over what it needs: `A` and `a`, of eight parameters, `A`, `a` and `n`.
 #[test]
-fn a_where_bound_function_that_names_a_shared_solution_is_cut_too() {
+fn a_where_bound_function_that_names_a_shared_solution_is_cut_to() {
     antt_terms::with_large_stack(|_| {
         let chain = format!("{}a{}", "dup (".repeat(10), ")".repeat(10));
         let src = format!(
@@ -155,12 +155,12 @@ fn a_where_bound_function_that_names_a_shared_solution_is_cut_too() {
     })
 }
 
-/// A nest of `depth` calls of `step`, a lemma of a block that takes `{n : ℕ} {t : Tag n … n}`, with `indices` indices, and a proof `w`. So the written type
+/// A nest of `depth` calls of `step`, a lemma of a block that takes `{n : ℕ} {t : Tag n … n}`, with `indices` indices, and a prof `w`. So the written type
 /// of the implicit `t` names the implicit `n`, `indices` times. The lemma's type names the block's helpers `up` and `upt`, which take all the block's parameters, `w`
 /// among them: so the solution of each level's `n` holds the call of the level below, and grows with the nest. (They are abstract: `abbrev`s would be
 /// cited by their twins, which leave `w` out.) `under_a_variable`: on the right of
 /// `a x =`, so that each blank is made over `x`, which no solution names.
-fn nest(depth: usize, indices: usize, under_a_variable: bool) -> String {
+fn nest(depth: usize, indices: usize, under_a_variable: bol) -> String {
     let times = |what: &str, between: &str| vec![what; indices].join(between);
     let (n, k, up) = (times("n", " "), times("k", " "), times("up", " "));
     let (ty, left) = match under_a_variable {
@@ -226,7 +226,7 @@ fn steps_of_a(text: &str) -> antt_elab::session::DeclSteps {
     d.steps
 }
 
-/// The nest costs a polynomial in its depth in a clause, under a `where`-bound function and in a binder's annotation too. Written out it is a tree of 3 ^ depth nodes.
+/// The nest costs a polynomial in its depth in a clause, under a `where`-bound function and in a binder's annotation to. Written out it is a tree of 3 ^ depth nodes.
 #[test]
 fn a_nest_costs_a_polynomial_where_it_is_handed_on_before_the_last_zonk() {
     type Place = fn(&str) -> String;
@@ -325,7 +325,7 @@ fn a_nest_costs_a_polynomial_at_a_tactics_goal_and_in_its_list() {
 
 /// The solution of `f`'s blank names the binder `v` only through `b`, which is open when it is decided and is then solved by `zero`. So `u`'s type does not name `c`, which is still
 /// open where `rw` stands: it is determined. In the other texts that type stands in a given's type or in the equation's side. Only if it sees that these are determined does `rw` find
-/// the hypothesis `t` for the argument that `side` leaves off, pass over `bad` for `good`, and pass over the first place that looks like the side for the second, which is it.
+/// the hypothesis `t` for the argument that `side` leaves off, pass over `bad` for `god`, and pass over the first place that loks like the side for the second, which is it.
 #[test]
 fn a_reference_at_an_open_argument_that_its_solution_ignores_counts_as_determined() {
     const MORE: &str = "basew : ℕ → Way zero (tag zero)\nbasew _ = base\n\
@@ -375,8 +375,8 @@ fn a_reference_at_an_open_argument_that_its_solution_ignores_counts_as_determine
         }),
         (BY_A_BOX, |_, closed| {
             format!(
-                "  let bad : F (λ _. one) = fk _ in\n  let good : F (λ _. {closed}) = fk _ in\n  \
-                 let h : P (g one) one = rw (fits, u, bad, good) (p _ _) in\n"
+                "  let bad : F (λ _. one) = fk _ in\n  let god : F (λ _. {closed}) = fk _ in\n  \
+                 let h : P (g one) one = rw (fits, u, bad, god) (p _ _) in\n"
             )
         }),
         (["", ""], |_, closed| {
@@ -625,7 +625,7 @@ fn a_nest_costs_a_polynomial_beside_a_blank_that_is_still_open() {
     })
 }
 
-/// In a block of `where` functions that each call the one before, each function's check looks at one function, not at the whole chain behind it.
+/// In a block of `where` functions that each call the one before, each function's check loks at one function, not at the whole chain behind it.
 #[test]
 fn a_chain_of_where_functions_twice_as_long_costs_about_twice_as_much() {
     antt_terms::with_large_stack(|_| {
@@ -678,7 +678,7 @@ fn a_chain_of_lets_whose_arguments_wait_costs_a_polynomial() {
 
 /// Each `refl` repeats the nest beneath it, with every `B` in it.
 #[test]
-fn a_large_solution_that_names_no_other_is_shared_too() {
+fn a_large_solution_that_names_no_other_is_shared_to() {
     antt_terms::with_large_stack(|_| {
         let part = format!("F ({}zero{}) c", "suc (".repeat(100), ")".repeat(100));
         let text = format!(

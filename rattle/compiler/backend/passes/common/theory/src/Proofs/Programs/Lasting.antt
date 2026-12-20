@@ -38,13 +38,13 @@ from RattleMemory.Memory use
 from RattleMemory.Result use
     Result, assume, assumed, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
-from RattleMirOptimizer.Proofs.Discipline.Sleepers use done_parts
-from RattleMirOptimizer.Proofs.Hiding.Extending use same_or_not
-from RattleMirOptimizer.Proofs.Hiding.Memories use
+from RattleMirOptimizer.Profs.Discipline.Sleepers use done_parts
+from RattleMirOptimizer.Profs.Hiding.Extending use same_or_not
+from RattleMirOptimizer.Profs.Hiding.Memories use
     IfDone, after_access, after_check, either_done, if_done, set_other, set_same, snoc_old
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, get_or, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -95,7 +95,7 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
               out = λ i. ((has i).0, snoc_old memory (id_of i) (has i).0 new (has i).1, (has i).2);
             }
 
-    after_test : (test : Bool) (own : BlockId) (old new : Block)
+    after_test : (test : Bol) (own : BlockId) (old new : Block)
         → get_elem? memory own ≡ some old
         → (test ≡ true → Outlasts new old)
         → IfDone AllFit (require test >> done (set memory own new))
@@ -122,7 +122,7 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
                   contents = λ never. absurd (false≢true (sym never ∙ allowed));
                 }
 
-    after_freeing : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+    after_freeing : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
         → IfDone AllFit (deallocate memory pointer size may_free)
     after_freeing pointer size may_free = after_access memory pointer size _ λ own old _ found.
         after_test (eqb size old.addresses.size && may_free old.kind) own old
@@ -326,12 +326,12 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
         let list = row.list header.0 operands in
         let o = load list.start list.size 1 in
         let (loaded, a, p2) = done_parts (perform_plain chip me o tt header.1) _ rest in
-        let (footprint, _, p3) =
-          done_parts (required (row.footprint header.0 loaded.0 operands)) _ p2 in
-        let (sent, b, p4) = done_parts (send_buffers chip me junk footprint.sent loaded.1) _ p3 in
+        let (fotprint, _, p3) =
+          done_parts (required (row.fotprint header.0 loaded.0 operands)) _ p2 in
+        let (sent, b, p4) = done_parts (send_buffers chip me junk fotprint.sent loaded.1) _ p3 in
         let (_, _, p5) = done_parts (require (row.accepts sent.0)) _ p4 in
         world_of p5 (
-          sending_stays junk footprint.sent loaded.1 sent b
+          sending_stays junk fotprint.sent loaded.1 sent b
             (plain_stays o tt header.1 loaded a (plain_stays first tt w header h old)))
 
     request_stays :
@@ -398,7 +398,7 @@ mod _ {I : Type 0} (id_of : I → BlockId) (Fits : I → Block → Type 0)
   FitIn (halted _ _) = Unit
 
   mod _ {program : Program} where
-    unless_exiting : (exits : Bool) (threads : List Thread) (w : World)
+    unless_exiting : (exits : Bol) (threads : List Thread) (w : World)
         → AllFit w.memory
         → FitIn (cond exits (halted stopped w.trace) (running threads w))
     unless_exiting true _ _ _ = tt

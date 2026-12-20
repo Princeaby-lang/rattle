@@ -28,7 +28,7 @@ def returning (i : Nat) (taken : List Nat) (c : M U64) : M U64 :=
 def seedBytes : Nat := 144
 
 /-- A call for random bytes, which has the size of a seed in R8. -/
-def drawsRandom (u : UserRegs) (call : Sysno) : Bool :=
+def drawsRandom (u : UserRegs) (call : Sysno) : Bol :=
   call == .getrandom && (u.gpr.get .r8).toNat == seedBytes
 
 /-- All ones in R8 asks for the size of a seed, and the rights and flags with which to map it. -/
@@ -56,8 +56,8 @@ def withSeed (u : UserRegs) (c : M U64) : M U64 := do
 
 /-- More may be written than the result says. -/
 def drawRandom (a size flags : U64) : M U64 := do
-  let room ← Param.marshal [a, size] a ⟨a, size.toNat, .write⟩ (.outReceived 1)
-  let args := [room, .value size, .value (Param.int.truncate flags)]
+  let rom ← Param.marshal [a, size] a ⟨a, size.toNat, .write⟩ (.outReceived 1)
+  let args := [rom, .value size, .value (Param.int.truncate flags)]
   let row := Signature.lockless .getrandom (.cutWith [EINTR] (.sameOrPages 1)) []
   let reply ← fillingFreed (← getMm) (outputs args) (row.filled args) do
     pinOutputs args
@@ -121,15 +121,15 @@ def outsidePages (pages : List Nat) (buffers : List Buffer) : List Buffer :=
   else (buffers.flatMap splitByPage).filter fun r => !pages.contains (pageOf r.start)
 
 /-- What a stopped function needs to go on: its registers `v`, its buffers outside the pages that it
-`spared`, and its stack within the `room` below that of its caller `u`. The first words are `room`,
+`spared`, and its stack within the `rom` below that of its caller `u`. The first words are `rom`,
 the number of those pages, and the pages. -/
-def vdsoSnapshot (u v : UserRegs) (room : Nat) (spared : List Nat) (x : State) : M (List Byte) := do
+def vdsoSnapshot (u v : UserRegs) (rom : Nat) (spared : List Nat) (x : State) : M (List Byte) := do
   let top := (u.gpr.get .rsp).toNat + 8
-  let low := max ((v.gpr.get .rsp).toNat - redZone.toNat) (top - 8 - room)
+  let low := max ((v.gpr.get .rsp).toNat - redZone.toNat) (top - 8 - rom)
   let steady := { v with systemFlags.rf := false }
-  let buffers := outsidePages spared (((x.vdsoEntries.lookup u.rip).bind (vdsoBuffers u)).getD [])
+  let buffers := outsidePages spared (((x.vdsoEntries.lokup u.rip).bind (vdsoBuffers u)).getD [])
   let bytes ← mapM pinReadBuffer (⟨Bits.ofNat 64 low, top - low, .write⟩ :: buffers)
-  let words := (room :: spared.length :: spared).map (Bits.ofNat 64) ++ sigcontextWords steady
+  let words := (rom :: spared.length :: spared).map (Bits.ofNat 64) ++ sigcontextWords steady
     ++ apxGprs.map v.gpr.get
   pure (words.flatMap Bits.toBytes ++ bytes.flatten)
 
@@ -146,44 +146,44 @@ def keepCalleeSaved (u v : UserRegs) (used : List Byte) : UserRegs :=
 /-- A signal finds the thread anywhere in the pages of the vDSO, with the buffers half written and
 almost anything in the general registers but RSP. The trace shows that the call has begun. At an
 entry point it has not, and the signal finds the registers of the caller. -/
-def interruptVdso (u : UserRegs) (call : Sysno) (buffers : List Buffer) (room : Nat)
+def interruptVdso (u : UserRegs) (call : Sysno) (buffers : List Buffer) (rom : Nat)
     (spared : List Nat) (x : State) (signal : UserRegs → M UserRegs) : M UserRegs := do
-  let depth ← choose (.upTo x.boot.vdsoStack)
+  let depth ← chose (.upTo x.bot.vdsoStack)
   let sp := u.gpr.get .rsp - Bits.ofNat 64 depth
-  let rip := x.vdso.address + Bits.ofNat 64 (← choose (.upTo (x.vdso.count * pageBytes - 1)))
+  let rip := x.vdso.address + Bits.ofNat 64 (← chose (.upTo (x.vdso.count * pageBytes - 1)))
   let inside := { u with rip := rip, gpr := u.gpr.set .rsp sp, flags := (← anyFlags) }
-  if (x.vdsoEntries.lookup rip).isSome then signal u
+  if (x.vdsoEntries.lokup rip).isSome then signal u
   else
     notify (.vdsoInterrupted call)
     when (drawsRandom u call) (void (withSeed u (pure 0#64)))
     forM (fun b => copyOutAny b.start b.size) (outsidePages spared buffers)
     let any ← clobberRegs inside (sigcontextGprs.dropLast ++ apxGprs)
-    let used := min depth room
+    let used := min depth rom
     let v := keepCalleeSaved u any (← pinRead (u.gpr.get .rsp - Bits.ofNat 64 used) used)
-    let bytes ← vdsoSnapshot u v room spared x
+    let bytes ← vdsoSnapshot u v rom spared x
     modifyState fun y => { y with interruptedVdso := insertSaved ⟨sp, bytes, u⟩ y.interruptedVdso }
     signal v
 
-/-- A function that has kept to `room` bytes above a freed page may now write that page, from `low`
-up. The result is the new room. -/
-def growVdsoStack (low : U64) (room most : Nat) : M Nat := do
-  if room == most then pure room
+/-- A function that has kept to `rom` bytes above a freed page may now write that page, from `low`
+up. The result is the new rom. -/
+def growVdsoStack (low : U64) (rom most : Nat) : M Nat := do
+  if rom == most then pure rom
   else if ← chance .partialWrite then
     reuseFreed (pageOf low)
-    copyOutAny low (most - room)
+    copyOutAny low (most - rom)
     pure most
-  else pure room
+  else pure rom
 
 /-- Borrow some of these pages, which then count as written. The result is the others. -/
 def takeFreed (pages : List Nat) : (left : Nat) → M (List Nat)
   | .zero => pure pages
   | .succ left => do
-    let page := pages.getD (← choose (.index (pages.length - 1))) 0
+    let page := pages.getD (← chose (.index (pages.length - 1))) 0
     forM borrowFreed (pages.filter (· == page))
     takeFreed (pages.filter (· != page)) left
 
 def spareFreed (pages : List Nat) : M (List Nat) := do
-  if pages.isEmpty then pure [] else takeFreed pages (← choose (.upTo pages.length))
+  if pages.isEmpty then pure [] else takeFreed pages (← chose (.upTo pages.length))
 
 /-- The freed pages under buffers that can be filled to their end. -/
 def MmState.freedToFill (x : MmState) (buffers : List Buffer) : List Nat :=
@@ -198,7 +198,7 @@ def demandUnfiltered (call : Sysno) (first : U64) (t : KernelTask) : M Unit := d
   demand ([Sysno.time, .getcpu].contains call || (t.seccomp call.number args).isNone)
 
 /-- The buffers avoid the function's stack and the `rseq` area. Both are private, and apart. -/
-def MmState.vdsoApart (x : MmState) (stack : Buffer) (area : U64) (buffers : List Buffer) : Bool :=
+def MmState.vdsoApart (x : MmState) (stack : Buffer) (area : U64) (buffers : List Buffer) : Bol :=
   let avoid := fun (start : U64) (size : Nat) =>
     !x.sharedAt start.toNat size && buffers.all (disjointFrom start size)
   avoid stack.start stack.size && avoid area rseqAreaBytes && disjointFrom area rseqAreaBytes stack
@@ -208,19 +208,19 @@ process, a function returns only if it writes the latter. A signal does not stop
 One that asks for time and zone may use more stack between the two. If the lower page of its stack
 refuses, and goes on doing so, it keeps to the upper one or faults. It may reach new stack late. -/
 def enterVdso (i : Nat) (caller : UserRegs) (x : State) : M UserRegs := do
-  let call ← orUnmodelled (x.vdsoEntries.lookup caller.rip)
+  let call ← orUnmodelled (x.vdsoEntries.lokup caller.rip)
   let u ← loseVectors caller call
   let buffers ← orUnmodelled (vdsoBuffers u call)
   let stack : Buffer :=
-    ⟨u.gpr.get .rsp - Bits.ofNat 64 x.boot.vdsoStack, x.boot.vdsoStack + 8, .write⟩
+    ⟨u.gpr.get .rsp - Bits.ofNat 64 x.bot.vdsoStack, x.bot.vdsoStack + 8, .write⟩
   let area := (x.task i).rseq
   demand (x.vdsoApart stack area buffers && !(u.flags.df || u.systemFlags.tf || u.systemFlags.ac))
   let pages := x.freedToFill buffers
   let freed := x.lazyFree (pageOf stack.start) && pages.isEmpty
     && !(call == .gettimeofday && buffers.length == 2)
   let refused := x.mustFault .write stack.start && !x.unreached stack
-  let above := if freed || refused then (u.gpr.get .rsp).field 0 12 else x.boot.vdsoStack
-  let most := if refused then above else x.boot.vdsoStack
+  let above := if freed || refused then (u.gpr.get .rsp).field 0 12 else x.bot.vdsoStack
+  let most := if refused then above else x.bot.vdsoStack
   let start := u.gpr.get .rsp - Bits.ofNat 64 above
   let rip := u64At (← request (.pinRead ⟨start, above + 8, .write⟩)) above
   demand (x.isUserAddress rip)
@@ -228,30 +228,30 @@ def enterVdso (i : Nat) (caller : UserRegs) (x : State) : M UserRegs := do
   when (area != 0#64) (pinRseqArea i area (x.task i).rseqLen)
   let spared ← spareFreed pages
   let taken := pages.filter (!spared.contains ·)
-  store start (← choose (.bytes above))
-  let room ← growVdsoStack stack.start above most
+  store start (← chose (.bytes above))
+  let rom ← growVdsoStack stack.start above most
   let y ← get
   demand (!refused || y.mustFault .write stack.start)
   demandUnfiltered call (u.gpr.get .rdi) (y.task i)
   if (← boundedChance i call .insideVdso) && y.signalPending i then
     returnWritten taken
-    interruptVdso u call buffers room spared y (deliverSignal i)
+    interruptVdso u call buffers rom spared y (deliverSignal i)
   else if refused && (← chance .partialWrite) then
-    let la := stack.start + Bits.ofNat 64 (← choose (.upTo (x.boot.vdsoStack - above - 1)))
+    let la := stack.start + Bits.ofNat 64 (← chose (.upTo (x.bot.vdsoStack - above - 1)))
     returnWritten taken
-    interruptVdso u call buffers room spared y (signalPageFault i · la .write y.mm)
+    interruptVdso u call buffers rom spared y (signalPageFault i · la .write y.mm)
   else
     let result ← toWord (vdsoBody i u call taken)
     when (!spared.isEmpty) (void (unlessGroupExit i))
-    void (growVdsoStack stack.start room most)
-    when (x.unreached stack) do store start (← choose (.bytes above))
+    void (growVdsoStack stack.start rom most)
+    when (x.unreached stack) do store start (← chose (.bytes above))
     when refused do demand ((← get).mustFault .write stack.start)
     vdsoReturn i u rip result
 
 /-- The thread must enter a function or go on with a stopped one, which counts as calling it again,
 once. -/
 def runVdso (i : Nat) (v : UserRegs) (x : State) : M UserRegs := do
-  if (x.vdsoEntries.lookup v.rip).isSome then enterVdso i v x
+  if (x.vdsoEntries.lokup v.rip).isSome then enterVdso i v x
   else
     let s ← orUnmodelled (x.interruptedVdso.find? (·.address == v.gpr.get .rsp))
     let word := fun k => (u64At s.bytes (8 * k)).toNat

@@ -24,8 +24,8 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.First use
 from Rattle.linux.specs.Lemmas.Follows.Signals.Subscribed use subscribed_at_first
 from Rattle.linux.specs.Lemmas.Follows.Space use Loading, promised_frame
 from Rattle.linux.specs.Lemmas.Follows.Stages use
-    HasHeard, Shows, Stage, live, next_stage, stage_follows_table, stage_is_loose, stage_is_modeled,
-    stage_looks_like, still_has_heard, summary_of
+    HasHeard, Shows, Stage, live, next_stage, stage_follows_table, stage_is_lose, stage_is_modeled,
+    stage_loks_like, still_has_heard, summary_of
 from Rattle.linux.specs.Lemmas.Follows.Table use Balances, IsBalanced, clear, first_balances
 from Rattle.linux.specs.Lemmas.Follows.Waiters use ShowsWaiters, still_shows_waiters
 from Rattle.linux.specs.Lemmas.Needs use passes_needs
@@ -42,14 +42,14 @@ from RattleLanguage.Bytes use range
 from RattleMemory.Memory use ThreadId
 use RattleThreads.Machine as Middle
 from RattleThreads.Machine use Task
-from RattleThreads.Runs use FollowsSource, LooksLike, ProcessSteps, stays
-from RattleX86Process.Proofs.Steps use starts_loose, stays_answerable
-from RattleX86Process.Replies use AllAnswerable, IsLoose
+from RattleThreads.Runs use FollowsSource, LoksLike, ProcessSteps, stays
+from RattleX86Process.Profs.Steps use starts_lose, stays_answerable
+from RattleX86Process.Replies use AllAnswerable, IsLose
 use X86.Base.Lts
 use X86.Config.Feature
 from X86.Isa use x86Isa
 use X86.Machine.Memory
-from X86.Proofs.Unfold use all
+from X86.Profs.Unfold use all
 from X86.State.Regs use UserRegs
 use X86.Std.List
 from X86User.Abi.Elf use File
@@ -60,14 +60,14 @@ use X86User.Linux.Host as Linux
 from X86User.Linux.Mm.Allocator use Allocator
 from X86User.Linux.Mm.Touch use residentSpace
 use X86User.Linux.Settings
-from X86User.Linux.State use Boot, FdTable-of, KernelTask-new
+from X86User.Linux.State use Bot, FdTable-of, KernelTask-new
 use X86User.Machine.Closed
 from X86User.Machine.Closed use Closed
 use X86User.Machine.Properties
 from X86User.Machine.Properties use Run-Fair
 from X86User.Machine.UserConfig use Supports, UserConfig, requiredFeatures
 from X86User.Machine.UserMachine use Thread, Threads-get, space
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none-ne-some
@@ -75,7 +75,7 @@ from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 abbrev pub first_process : (processor : Processor)
     → processor.Registers
-    → (ram : ℕ → ℕ) (mapped : ℕ → Bool) → Middle.Process processor
+    → (ram : ℕ → ℕ) (mapped : ℕ → Bol) → Middle.Process processor
 first_process _ registers ram mapped = record {
   tasks = elim [ zero ↦ Task.ready registers | suc _ ↦ Task.absent ];
   task_count = 1;
@@ -92,10 +92,10 @@ first_process _ registers ram mapped = record {
 }
 
 pub record FollowsWhenLoaded (source : Source) (chip : Host) (abi : Abi) (loaded : ProcessImage)
-    (boot : Boot) (launch : Launch) : Type 0 where
+    (bot : Bot) (launch : Launch) : Type 0 where
   pub loading : Loading
   pub ram : ℕ → ℕ
-  pub is_loaded : IsLoadedAs loading ram loaded boot launch
+  pub is_loaded : IsLoadedAs loading ram loaded bot launch
   pub follows :
       FollowsSource
         (linux_host chip abi loading)
@@ -144,21 +144,21 @@ mod _ {setup : Setup} {source : Source} (may_hang : HangingCalls) {start : Proce
       → Stage setup now.machine now.trace
   stage_when_reached reached = (steps_when_reached reached).0
 
-  looks_like : (now : Process)
+  loks_like : (now : Process)
       → HasHeard setup.subscription now
       → (stage : Stage setup now.machine now.trace)
-      → LooksLike (summary_of stage).process (snapshot now)
-  looks_like now same stage =
+      → LoksLike (summary_of stage).process (snapshot now)
+  loks_like now same stage =
       subst
-        (λ world. LooksLike (summary_of stage).process (snapshot (record now { world = world })))
-        (sym same) (stage_looks_like stage)
+        (λ world. LoksLike (summary_of stage).process (snapshot (record now { world = world })))
+        (sym same) (stage_loks_like stage)
 
   shown_when_reached : (now : Process)
       → Properties.Reachable x86Isa setup.chip.config (linux_of setup) (outside may_hang) start now
       → MayShow source (snapshot now)
   shown_when_reached now reached =
       let (stage, labels, steps) = steps_when_reached reached in
-      ∣ follows.is_explained labels _ steps _ (looks_like now (heard_when_reached reached) stage) ∣₁
+      ∣ follows.is_explained labels _ steps _ (loks_like now (heard_when_reached reached) stage) ∣₁
 
   all_answerable : {now : Process}
       → AllAnswerable start.machine
@@ -167,10 +167,10 @@ mod _ {setup : Setup} {source : Source} (may_hang : HangingCalls) {start : Proce
   all_answerable each Lts.Reachable.start = each
   all_answerable each (Lts.Reachable.step before (Closed.ofWorld _ _)) = all_answerable each before
   all_answerable each (Lts.Reachable.step before (Closed.ofMachine step)) =
-      stays_answerable _ _ _ _ _ _ _ step (stage_is_loose (stage_when_reached before))
+      stays_answerable _ _ _ _ _ _ _ step (stage_is_lose (stage_when_reached before))
         (all_answerable each before)
   all_answerable each (Lts.Reachable.step before (Closed.sync step _)) =
-      stays_answerable _ _ _ _ _ _ _ step (stage_is_loose (stage_when_reached before))
+      stays_answerable _ _ _ _ _ _ _ step (stage_is_lose (stage_when_reached before))
         (all_answerable each before)
 
   new_is_in_window : {slot page : ℕ} {now : Process}
@@ -264,29 +264,29 @@ mod _ {setup : Setup} {source : Source} (may_hang : HangingCalls) {start : Proce
         let at = λ (time : ℕ).
           ap (λ (states : ℕ → Middle.Process (processor_of setup)). states time) same in
         follows.is_allowed may_hang middle _ (at 0 ∙ at_first.1) λ time.
-          subst (λ it. LooksLike it (snapshot (run.state time))) (sym (at time))
-            (looks_like (run.state time) (heard_at time) (stage_at time))
+          subst (λ it. LoksLike it (snapshot (run.state time))) (sym (at time))
+            (loks_like (run.state time) (heard_at time) (stage_at time))
 
-mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot : Boot}
-    {launch : Launch} (given : FollowsWhenLoaded source chip abi loaded boot launch)
+mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {bot : Bot}
+    {launch : Launch} (given : FollowsWhenLoaded source chip abi loaded bot launch)
     {host : Linux.Host} {file : File} (is_host : IsHost source host launch)
-    (loose : IsLoose (ProcessImage-state loaded boot launch)) (has_room : boot.vdsoStack + 8 ≤ 4096)
-    (valid : ProcessImage-Valid loaded boot file launch)
-    (formed : WellFormed (ProcessImage-machine loaded boot launch)) (allocator : Allocator) where
+    (lose : IsLose (ProcessImage-state loaded bot launch)) (has_rom : bot.vdsoStack + 8 ≤ 4096)
+    (valid : ProcessImage-Valid loaded bot file launch)
+    (formed : WellFormed (ProcessImage-machine loaded bot launch)) (allocator : Allocator) where
   abbrev the_setup : Setup
   the_setup = record {
     chip = chip;
     abi = abi;
     loading = given.loading;
     filter = launch.seccomp;
-    inherited = is_open (ProcessImage-state loaded boot launch);
+    inherited = is_open (ProcessImage-state loaded bot launch);
     subscription = subscription_at launch;
     allocator = allocator;
   }
 
   abbrev first_scene : Scene the_setup
   first_scene = record {
-    kernel = ProcessImage-state loaded boot launch;
+    kernel = ProcessImage-state loaded bot launch;
     events = [];
     process =
         first_process (x86 chip abi) (registers_of loaded.regs) given.ram
@@ -310,10 +310,10 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
   first_is_scene : IsScene first_scene
   unfolding ProcessImage-state
   first_is_scene = record {
-    plain = first_is_plain loaded boot launch given.is_loaded.has_limit loose;
-    group = first_is_group loaded boot launch valid.pid;
-    layout = first_layout valid formed given.is_loaded has_room;
-    movable = first_movable valid formed given.is_loaded has_room _;
+    plain = first_is_plain loaded bot launch given.is_loaded.has_limit lose;
+    group = first_is_group loaded bot launch valid.pid;
+    layout = first_layout valid formed given.is_loaded has_rom;
+    movable = first_movable valid formed given.is_loaded has_rom _;
     leaving = record { each = λ _ never. absurd (false≢true never) };
     queue = record {
       has_only = λ _ member. elim member [ ];
@@ -322,7 +322,7 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
       has_no_repeats = List.Pairwise.nil;
     };
     seating =
-        first_seating loaded boot launch first_scene.process.tasks valid.pid
+        first_seating loaded bot launch first_scene.process.tasks valid.pid
           (elim [ zero ↦ λ never. absurd omega | suc _ ↦ λ _. refl ]);
     is_running = refl;
     set_up = λ never. absurd (false≢true never);
@@ -342,7 +342,7 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
   unfolding ProcessImage-state FdTable-of
   first_is_balanced =
       subst (λ limit. Balances the_setup.inherited (first_scene.kernel.fds, limit) [] λ _. clear)
-        (sym loose.has_no_fd_limit) (first_balances _ _)
+        (sym lose.has_no_fd_limit) (first_balances _ _)
 
   first_is_tied :
       Tied [ Thread.ready loaded.regs ] (Memory.initial loaded.contents) first_scene λ _. false
@@ -353,17 +353,17 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
     subscribed =
         unfold ProcessImage-state Launch-task KernelTask-new in
         subscribed_at_first launch
-          (Launch-task launch boot.settings loaded.pid loaded.altStackFlags) refl;
+          (Launch-task launch bot.settings loaded.pid loaded.altStackFlags) refl;
     same_count = refl;
     matches =
-        first_memory valid formed given.is_loaded has_room first_scene.seats
+        first_memory valid formed given.is_loaded has_rom first_scene.seats
           (one_seat first_is_scene.seating);
     each = elim [
       | zero ↦ (0, Task.ready (registers_of loaded.regs),
           record {
             seat = refl;
             task = inl refl;
-            mood = first_is_calm loaded boot launch;
+            mod = first_is_calm loaded bot launch;
             reserved = tt;
             drained = λ _. refl;
             seen =
@@ -378,7 +378,7 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
       → chip.uses_avx512 ≡ source.config.uses_avx512
       → RunsAs source chip.config may_hang
           (record {
-            machine = ProcessImage-machine loaded boot launch;
+            machine = ProcessImage-machine loaded bot launch;
             world = subscription_at launch;
             trace = [];
           })
@@ -386,7 +386,7 @@ mod _ {source : Source} {chip : Host} {abi : Abi} {loaded : ProcessImage} {boot 
   unfolding ProcessImage-machine Threads-get
   runs_when_loaded may_hang same_subset =
       let start : Process = record {
-        machine = ProcessImage-machine loaded boot launch;
+        machine = ProcessImage-machine loaded bot launch;
         world = subscription_at launch;
         trace = [];
       } in
@@ -428,11 +428,11 @@ pub has_baseline : (config : UserConfig)
 unfolding requiredFeatures
 has_baseline _ required core = grind_qf only (required core)
 
-vdso_has_room : (host : Linux.Host)
+vdso_has_rom : (host : Linux.Host)
     → Settings.valid host.settings ≡ true
-    → (Linux.boot host).vdsoStack + 8 ≤ 4096
-unfolding Linux.boot Settings.valid
-vdso_has_room _ is_valid = grind_qf only is_valid
+    → (Linux.bot host).vdsoStack + 8 ≤ 4096
+unfolding Linux.bot Settings.valid
+vdso_has_rom _ is_valid = grind_qf only is_valid
 
 abbrev pub chip_of :
     {host : Linux.Host} {source : Source} {launch : Launch} → IsHost source host launch → Host
@@ -450,13 +450,13 @@ pub is_executable : (source : Source) (file : File)
     → ((host : Linux.Host) (loaded : ProcessImage) (launch : Launch)
           (is_host : IsHost (launched launch locals_size source) host launch)
         → IsSafe (launched launch locals_size source)
-        → ProcessImage-Valid loaded (Linux.boot host) file launch
-        → WellFormed (ProcessImage-machine loaded (Linux.boot host) launch)
+        → ProcessImage-Valid loaded (Linux.bot host) file launch
+        → WellFormed (ProcessImage-machine loaded (Linux.bot host) launch)
         → (abi : Abi) × FollowsWhenLoaded
             (launched launch locals_size source)
             (chip_of is_host)
             abi loaded
-            (Linux.boot host)
+            (Linux.bot host)
             launch)
     → IsExecutableOf source file
 is_executable source _ loads is_read_only locals_size needed follows = record {
@@ -468,7 +468,7 @@ is_executable source _ loads is_read_only locals_size needed follows = record {
       let (loaded, valid, same, formed) = starts.machine in
       let is_formed = subst WellFormed same formed in
       let is_start : start ≡ record {
-        machine = ProcessImage-machine loaded (Linux.boot host) launch;
+        machine = ProcessImage-machine loaded (Linux.bot host) launch;
         world = subscription_at launch;
         trace = [];
       } =
@@ -479,6 +479,6 @@ is_executable source _ loads is_read_only locals_size needed follows = record {
             (linux_with allocator))
         (sym is_start)
         (runs_when_loaded (follows host loaded launch is_host safe valid is_formed).1 is_host
-          (starts_loose loaded (Linux.boot host) launch is_host.is_loose valid.pid)
-          (vdso_has_room host is_host.is_modeled.settings) valid is_formed allocator may_hang refl);
+          (starts_lose loaded (Linux.bot host) launch is_host.is_lose valid.pid)
+          (vdso_has_rom host is_host.is_modeled.settings) valid is_formed allocator may_hang refl);
 }

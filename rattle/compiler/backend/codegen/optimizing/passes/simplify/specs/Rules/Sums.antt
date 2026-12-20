@@ -22,7 +22,7 @@ from Rattle.walk_theory.specs.Facts use Fact, Meets, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -33,7 +33,7 @@ abbrev pub IsSum : Walk → BinOp → Size → Operand → Operand → Operand �
 IsSum w op s a from term =
     Live (out_of w) from
     × Live (out_of w) term
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Has sc a
         → Has sc from × Has sc term × Equal fs (λ ρ. operand ρ a) (On s op from term))
@@ -59,9 +59,9 @@ reading = record {
 }
 
 -- what holds of the registers wherever the walk's facts do and these operands are in scope
-abbrev pub Where : Walk → (List Fact → (ℕ → Bool) → Type 0) → (Regs → Type 0) → Type 0
+abbrev pub Where : Walk → (List Fact → (ℕ → Bol) → Type 0) → (Regs → Type 0) → Type 0
 Where w P Q =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → P fs sc
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -81,7 +81,7 @@ abbrev pub InEither : Walk → Width → Operand → Operand → Operand → Ope
 InEither w u small large p q k =
     Where w (λ fs sc. Has sc p × Has sc q)
       λ ρ.
-        (x : Bool)
+        (x : Bol)
         → (x ≡ true → NoMore u small large ρ)
         → (x ≡ false → NoMore u large small ρ)
         → Meets (k_of k) (cond x (operand ρ p) (operand ρ q))

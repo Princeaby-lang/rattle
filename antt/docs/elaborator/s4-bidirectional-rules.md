@@ -8,17 +8,17 @@ A type is *open* if its head form is stuck on an unsolved blank or hole (s5 §5.
 `A ≡ B` is a comparison of s5: it solves what is forced, and may wait.
 ✗ names the code of a refusal (`codes/` has each code's kind and fields, and those that a rule leaves unnamed); ✗w is one that waits first (R4.5.12).
 A refusal stands at the rule's whole term unless @ says otherwise.
-The rules have the shape of cooltt's refiner, the cubical form of Slattery–Sterling's judgments.
+The rules have the shape of coltt's refiner, the cubical form of Slattery–Sterling's judgments.
 Code: `antt-refiner`, whose comments cite these sections.
 
 ### 4.1 Judgments, context, and the discipline
 
-- R4.1.1 A context has terms `x : A`, definitions `x : A = v`, dimensions, cofibration variables and unnamed proofs.
+- R4.1.1 A context has terms `x : A`, definitions `x : A = v`, dimensions, cofibration variables and unnamed profs.
   The judgments are **check**, **synth**, **type** (a type and its sort: Kan `ℓ`, a pretype, or the binder sorts `𝕀`, `𝔽`, `[φ]`), **dim** and **cof**.
 - R4.1.2 **check**, in this order: an implicit place of the signature (R4.11.6); `unfold … in` (§4.15); `A` a subtype (R4.8.3) or `[φ] → B` (R4.4.5); the rule of `e`'s form; else the mode switch.
 - R4.1.3 **The mode switch.**
   `e ⇒ A′`.
-  If `A′` is a subtype or `[φ] → B`, the proofs and `out`s are put in first (not at a hole's type): check has entered these in `A`, and no blank is solved by one.
+  If `A′` is a subtype or `[φ] → B`, the profs and `out`s are put in first (not at a hole's type): check has entered these in `A`, and no blank is solved by one.
   Then `A′ ≡ A` ✗ `type-of-a-term`.
 - R4.1.4 Whether a type is a binder sort, a subtype or a partial type is asked as it stands: these lie in no universe, so no call of a definition is one.
 - R4.1.5 **type** of a term that is no former: `e ⇒ S`, unwrapped as in R4.1.3, `S` is `Type ℓ` ✗ `not-a-type`.
@@ -50,7 +50,7 @@ Code: `antt-refiner`, whose comments cite these sections.
   If the question is long to write, writing it and comparing take turns, so no verdict turns on it short of a limit; where the kernel is needed all the same, that takes up to twice the steps.
   Its yes is remembered in that task, for the pair and for up to 64 comparisons that follow from it.
 - R4.1.13 **One run decides.**
-  If it ends refused, unsolved or at the step limit (where a fault may have been left to the kernel), the group is run once more *for words*, with room to read the text again and 2,000,000 steps besides (after a stop, an eighth of the limit at most): what was left to the kernel is compared here, within 2²¹ units of work each, late failures are gathered, a `let` is read past a tactic's no in its value, and tactics' answers are taken from the first run, but for tasks that asked the elaborator something (a no after look-ups alone is taken too).
+  If it ends refused, unsolved or at the step limit (where a fault may have been left to the kernel), the group is run once more *for words*, with rom to read the text again and 2,000,000 steps besides (after a stop, an eighth of the limit at most): what was left to the kernel is compared here, within 2²¹ units of work each, late failures are gathered, a `let` is read past a tactic's no in its value, and tactics' answers are taken from the first run, but for tasks that asked the elaborator something (a no after lok-ups alone is taken to).
   That run never admits; if it runs out, the first refusal stands.
   (A run over a text with a written hole, a *sketch*, that met none is first made again as over a finished text.)
   A run that guesses may come before it (s5 §5.3, "What would fit"), and if it finds no words the first run is made again to tell its own.
@@ -65,7 +65,7 @@ Code: `antt-refiner`, whose comments cite these sections.
 - R4.2.2 `Type ℓ ⇒ Type (ℓ + 1)`.
   A blank in a level is a level blank.
   Under `⊔`, with `k` the least offset of a blank and no parameter's offset below it, the whole level is ONE blank `?y + k`, held at the end to what is written with blanks at 0 ✗ `written-level-above-what-is-needed`.
-  A level over 2²⁴ is `LevelTooLarge`.
+  A level over 2²⁴ is `LevelToLarge`.
 - R4.2.3 `let x : A = e₁ in e₂`: `A` a type or pretype ✗ `let-binds-a-binder-sort`, `e₁ ⇐ A` (no `A`: `e₁ ⇒ A`), then `e₂` in the mode of the whole under `x : A = v₁`.
   Synthesized, the type is `e₂`'s, as a value.
 - R4.2.4 `let p = e₁ in e₂`, `p` a pattern: an unnamed `let`, then R4.4.3 or R4.6.5.
@@ -78,7 +78,7 @@ Code: `antt-refiner`, whose comments cite these sections.
   Nor is one in which a section, or a block's constructor, leaves part of its type unsaid.
   So it is with constructors that share a type.
   In a type under several branches, and in `data`, `record` and block parameters, such a form or call waits no longer than its type is read, and neither does text that waits unread around one; in a type in the copies of a catch-all that holds of a call.
-  Behind `[φ]` the rest is a type under `φ`; the proof has no name.
+  Behind `[φ]` the rest is a type under `φ`; the prof has no name.
   `{x : A}` and `⦃x : A⦄` stand in declared telescopes alone ✗ `implicit-binder-inside-a-type`.
 - R4.3.2 `(ī : 𝕀) → A [ φ̄ ↦ ū ]` is the extension type, Kan at `ℓA`.
   Each `φ` names only `ī`, `0`, `1` and can hold ✗ `face-mentions-an-outer-dimension`, `dead-face-of-an-extension-type`; `u ⇐ A` under `φ`; R4.8.2.
@@ -105,7 +105,7 @@ Code: `antt-refiner`, whose comments cite these sections.
 - R4.4.5 (Cited as §4.4 (ii).)
   `C` is `[φ] → B`: no binder is used; ANY term is checked whole against `B` under `φ`, also between two binders.
   A system: R4.8.1.
-- R4.4.6 `C` an extension type of `n` dimensions takes `n` plain names, from this λ and those directly inside it ✗ `lambda-binds-too-few-dimensions`.
+- R4.4.6 `C` an extension type of `n` dimensions takes `n` plain names, from this λ and those directly inside it ✗ `lambda-binds-to-few-dimensions`.
   `e ⇐ A[ī]`, then `e ≡ u` on each face ✗ `differs-from-the-boundary-of-its-extension-type` @`e`.
 - R4.4.7 Else ✗ `lambda-at-no-function-type`, ✗w `lambda-at-an-open-type` @the binder.
   A λ solves no blank that stands for its type.
@@ -116,7 +116,7 @@ Code: `antt-refiner`, whose comments cite these sections.
   At `(x : A) → B`: `e ⇐ A`; over `𝕀` by **dim**, over `𝔽` a formula.
 - R4.5.2 A place `[φ]` takes no argument; `φ` must hold here ✗ `partial-element-off-its-face`.
   At the end of the arguments it is filled only if an implicit place follows.
-- R4.5.3 An extension type of `n` dimensions takes `n` arguments at once ✗ `cube-applied-to-too-few-dimensions`.
+- R4.5.3 An extension type of `n` dimensions takes `n` arguments at once ✗ `cube-applied-to-to-few-dimensions`.
 - R4.5.4 A subtype is left by `out`.
   Else ✗ `applied-at-no-function-type`, ✗w `applied-at-an-open-type`.
 - R4.5.5 **Projection** `t.f`: `t ⇒ F`, unwrapped.
@@ -126,7 +126,7 @@ Code: `antt-refiner`, whose comments cite these sections.
   ✗ `record-has-no-field`, `private-field`; ✗w `projection-at-an-open-type`.
 - R4.5.6 **A constructor** `c ā ⇐ C`: behind its binders of terms, then of dimensions, `C` is `X p̄ ī`, which picks `c` among those of that name ✗ `constructor-of-another-data-type`.
   The fields are places at `p̄`, and the target meets `X p̄ ī` ✗ `index-of-a-constructor`.
-- R4.5.7 A point constructor that lacks an explicit argument is the function of its signature, and meets `C` as a name does: its parameters and the fields that are left out before the first missing one do not depend on `C`'s binders, which must be as many as the fields that remain ↝ `λ ȳ. c ā ȳ` ✗ `constructor-given-too-few-arguments`, `constructor-used-as-a-function`.
+- R4.5.7 A point constructor that lacks an explicit argument is the function of its signature, and meets `C` as a name does: its parameters and the fields that are left out before the first missing one do not depend on `C`'s binders, which must be as many as the fields that remain ↝ `λ ȳ. c ā ȳ` ✗ `constructor-given-to-few-arguments`, `constructor-used-as-a-function`.
   Each parameter that `C` shows is met before what is written is read, but for one that no later parameter's type names and that is a bare blank over a binder or is stuck on a blank, and for one whose type names one that has not held.
   While the type that it builds holds a hole, it is read as its λ.
   A section is its λ: the fields from the first that lacks an argument take `C`'s binders in order, each met as a written variable is, and out of reach of what is written, as in R4.5.16.
@@ -142,11 +142,11 @@ Code: `antt-refiner`, whose comments cite these sections.
   Others ✗w `constructor-at-an-open-type`, `shared-constructor-at-an-open-type`.
 - R4.5.11 **The order at a call.**
   Arguments are read from left to right.
-  One whose domain is known is checked; one that states its own type and holds nothing that may choose (a constructor that leaves something out, a section, a tactic's call, a hole) is synthesized, and that type is *matched* against the text of its domain, so that what is forced (s5 §5.4) fills omitted places and levels before a blank is made; any other is checked, with blanks for what its domain lacks.
-  The result meets the expected type `C` ONCE ✗ `type-of-a-term`: last, or **looking ahead**, before the first argument that *needs* its type, if `C` as it stands is not open and the rest of the telescope can be gone through without an explicit argument's value, a dimension or a face.
-  These need it: a λ, tuple, record value, constructor, hole or literal whose type, or that of a written part, is open at its head; a pattern at an open domain; an `elim`, system, `hcom`, `vin`, tactic's call or `unfold … in` whose type holds a blank; a call that will itself look ahead, as its text and its head's declared type tell.
-  An argument that holds a tactic's call asks too, and one whose domain is open and on which nothing depends is put off until a later argument has closed it, or to the end.
-  A constructor does not look ahead, nor does an argument given by name ask.
+  One whose domain is known is checked; one that states its own type and holds nothing that may chose (a constructor that leaves something out, a section, a tactic's call, a hole) is synthesized, and that type is *matched* against the text of its domain, so that what is forced (s5 §5.4) fills omitted places and levels before a blank is made; any other is checked, with blanks for what its domain lacks.
+  The result meets the expected type `C` ONCE ✗ `type-of-a-term`: last, or **loking ahead**, before the first argument that *needs* its type, if `C` as it stands is not open and the rest of the telescope can be gone through without an explicit argument's value, a dimension or a face.
+  These need it: a λ, tuple, record value, constructor, hole or literal whose type, or that of a written part, is open at its head; a pattern at an open domain; an `elim`, system, `hcom`, `vin`, tactic's call or `unfold … in` whose type holds a blank; a call that will itself lok ahead, as its text and its head's declared type tell.
+  An argument that holds a tactic's call asks to, and one whose domain is open and on which nothing depends is put off until a later argument has closed it, or to the end.
+  A constructor does not lok ahead, nor does an argument given by name ask.
   It is the same equation early or late, and all that it solves is forced; the order decides cost, spelling, where a refusal stands, and at times whether all is solved (s5's law).
 - R4.5.12 **A check waits for its type.**
   A rule that needs the head of an open type asks before it has done anything, gives a stand-in of the expected type, and goes on when the head is known (Norell §3.7.2; EZ 06).
@@ -167,7 +167,7 @@ Code: `antt-refiner`, whose comments cite these sections.
   Synthesized: the operands are arguments, and each open place binds at the next binder of the operator's type.
   At an open `C` it is synthesized if the operator leaves nothing out or open, so that it has just one type (with an open dimension, once no term waits by choice, or at its last word); else, if its open places take terms, it refines `C` as in R4.5.10, and so it does with an open rest of `C`; else it waits.
   Where a hole binds the rest, it is synthesized.
-  At a rest of `C` that is stuck it waits too, and at its last word states its one type, if no operand stands before that rest.
+  At a rest of `C` that is stuck it waits to, and at its last word states its one type, if no operand stands before that rest.
   A written operand is out of reach of the open places after it, unless its domain, as the head's type writes it, names a parameter, a place that is left out, or such an operand; open dimensions and cofibrations are in reach.
   The open places before it are in reach.
   Of a constructor: R4.5.7, open places first.
@@ -199,7 +199,7 @@ Code: `antt-refiner`, whose comments cite these sections.
 - R4.7.3 A **probe** `{! e !}` asks whether `e` fits, and is no part of the text: checked, it is a bare hole.
   The session runs the declaration once more for each probe that left a goal, with `e` in its place, through the kernel and withdrawn; the probe fits iff that text is not rejected.
   A probe that could not be judged (a limit, a skipped run, a refused declaration, a `data` or `record`, a probe inside a probe) gets a note.
-  Synthesized, `e ⇒ A` is part of the text, and the hole is at `A`; it is judged too, and in a refused declaration told if it fits.
+  Synthesized, `e ⇒ A` is part of the text, and the hole is at `A`; it is judged to, and in a refused declaration told if it fits.
 - R4.7.4 A blank as AnTT prints it, `?0 k v`, is the blank alone; an argument that is no variable or literal is synthesized and kept under `let _`.
 
 ### 4.8 Cubical terms
@@ -243,10 +243,10 @@ Cubical structure is written, never inferred.
   Parameters (Γ leads) are named and Kan.
   The type after the colon is read off the TEXT: Πs of Kan indices that end in `Type ℓ`.
   A blank in `ℓ` is the join of the levels of indices, external fields and recursive fields' arguments (of a record, its fields).
-- R4.9.9 A constructor's type is read off the text too.
+- R4.9.9 A constructor's type is read off the text to.
   A binder whose type mentions a sort of the group is *recursive*: `(ȳ : B̄) → X p̄ ē`, `ȳ` explicit, `B̄` Kan and free of sorts (else `NotStrictlyPositive`, `NestedRecursion`).
   Others are *external*: Kan, over parameters and earlier external fields.
-- R4.9.10 A target `X p̄ ē` has its own sort at the head, no levels, each parameter as the very variable (an implicit one may be left out), and indices checked at the earlier ones; an omitted implicit index is a blank or is looked up.
+- R4.9.10 A target `X p̄ ē` has its own sort at the head, no levels, each parameter as the very variable (an implicit one may be left out), and indices checked at the earlier ones; an omitted implicit index is a blank or is loked up.
 - R4.9.11 An implicit field is refused only if it is recursive, or has no name and is not determined.
 - R4.9.12 A path constructor has its fields, then `(ī : 𝕀) → X p̄ ē [ faces ]`, `ē` free of `ī`.
   A face's body is read under its formula if that has one branch.
@@ -277,7 +277,7 @@ The compiler's rules are `matches/` §12; these are the elaborator's part.
   **Several motives** are one for each sort, in order; under one, the other sorts get `Unit`.
 - R4.10.4 `elim [ … ]` opens the signature's leading implicit places itself, and its cases go on with the rest of the skeleton; a `[φ]` or `⦃x⦄` before the first explicit place is bound outside, with the implicit places before it.
 - R4.10.5 With no motive, a subject that is a local NAME is out of reach in the cases, where it would mean the unmatched value ✗ `scrutinee-used-in-a-case`.
-  It may stand in a recursive call where it is only compared (R4.10.10), unless a case names its hypothesis; then a call at a name from outside the function is refused too.
+  It may stand in a recursive call where it is only compared (R4.10.10), unless a case names its hypothesis; then a call at a name from outside the function is refused to.
 - R4.10.6 **The form waits whole.**
   If something is open in its types, the compiler is first run with no body read, to learn whether a judgment waits; then the form waits for that blank ✗w `match-needs-what-is-still-open`.
   With no motive, and a call around, it also waits while its goal names an open blank; at its last word it is read as things stand.
@@ -291,7 +291,7 @@ The compiler's rules are `matches/` §12; these are the elaborator's part.
   But a copy of a catch-all case leaves no level of its own open, since a level that is left out is one level.
   All else in a copy waits as in any case, so later text may tell each copy another thing (a known fault).
   Inside a call, what a case leaves open from outside the form is first the call's to decide: the later cases wait for it, by choice.
-  In a sketch (a group with a hole) clauses are left open too.
+  In a sketch (a group with a hole) clauses are left open to.
 - R4.10.10 What a served call TAKES (the part on which it descends, the columns that it passes on, all beyond them) may not hang on a hidden subject that it names, nor come to hang on it through a blank or an omitted argument.
   Nor may a blank from outside the call come to hang on it through the call's text.
 - R4.10.11 A function that is being compiled is a variable; a recursive call is read as an application of it, and served where it stands (`matches/` §11).
@@ -317,7 +317,7 @@ The rules on patterns that a definition heads are numbered RP.
 - R4.11.1 Implicitness belongs to NAMES; the kernel sees plain Πs.
   A skeleton goes with a definition, axiom, constructor, type former, `where` function, `r.f`, and an earlier field in a later field's type.
   A variable has none.
-- R4.11.2 An implicit place takes a next `{x = e}` of its name and brackets; else it is omitted: found by the match (R4.5.11), or `record {}` at a record type with no field as it stands, or a blank; `⦃x⦄` is looked up.
+- R4.11.2 An implicit place takes a next `{x = e}` of its name and brackets; else it is omitted: found by the match (R4.5.11), or `record {}` at a record type with no field as it stands, or a blank; `⦃x⦄` is loked up.
   A label that fits none of the run of implicit places ✗ `no-implicit-argument-of-that-name`, `in-other-brackets`.
   None is omitted at a binder sort.
 - R4.11.3 At the end of the arguments the implicit places up to the next explicit one are filled, in check and synth alike; not in a `tcoe`'s line, nor where a tactic keeps them (R4.13.2).
@@ -331,7 +331,7 @@ The rules on patterns that a definition heads are numbered RP.
   The walk enters formers, constructors, λ, `in`, faces on the type's own dimensions, and the arguments of a head that the type binds, or that a use gives unless a match takes it apart (but a match on an empty type).
   It does not enter another implicit's arguments, an axiom or a name that does not unfold here, Kan and V forms, a given variable applied as a path, or an instance's type.
 - R4.11.8 A record counts leaf by leaf, and a type with one element needs nothing. An argument of a stuck term counts also where that term's type has one element at most; a use may then have to write it.
-  For what is left, an implicit that earlier explicit binders determine whole counts as a given head, and the type of each implicit met whole is walked too (not behind an instance).
+  For what is left, an implicit that earlier explicit binders determine whole counts as a given head, and the type of each implicit met whole is walked to (not behind an instance).
   Behind `[φ]`: in every branch.
 - R4.11.9 An undetermined implicit is accepted, and written where a use does not decide it.
   Refused (`ImplicitNotDetermined`): one at `𝕀`, `𝔽`, `[φ]`, a recursive field, one with no name.
@@ -340,7 +340,7 @@ The rules on patterns that a definition heads are numbered RP.
 - R4.11.10 The row also tells which of the next 64 places determine an implicit exactly, within a share of steps: prints leave such arguments out.
   No verdict rests on it.
 
-### 4.11a The look-up of an instance argument
+### 4.11a The lok-up of an instance argument
 
 An omitted `⦃x⦄` is the one fit in scope: no priorities, no backtracking.
 
@@ -348,35 +348,35 @@ An omitted `⦃x⦄` is the one fit in scope: no priorities, no backtracking.
   A block's parameters go by what stands above the block; a host may list more for a term that is read for it.
   A marked type's result determines each argument but premises and the blocks' explicit parameters (R4.11.7, where a name that does not unfold shows its arguments), and its end is not stuck on one of its own arguments, which would fit any type ✗ `instance-ends-in-an-argument`.
 - K2 **When**: once the goal and each candidate variable (type, and a `let`'s value) hold nothing open, a candidate's holes apart; until then it waits.
-  A comparison may solve it whole, but the look-up is made all the same, and must agree; `⦃x = _⦄` is a plain blank.
+  A comparison may solve it whole, but the lok-up is made all the same, and must agree; `⦃x = _⦄` is a plain blank.
   Open at the text's end it is refused, unless it hangs on a hole.
 - K3 **How**: a goal with one element gets it.
-  Function types over terms, and subtypes, are entered; a goal or candidate that binds a dimension, cofibration or proof is undecided, and so is a function type beside a candidate whose end is stuck on one of its arguments.
+  Function types over terms, and subtypes, are entered; a goal or candidate that binds a dimension, cofibration or prof is undecided, and so is a function type beside a candidate whose end is stuck on one of its arguments.
   Each candidate is applied as far as its type is a function type, out of subtypes, and its end meets the goal in a trial; its places in `⦃ ⦄` are *premises* (a variable has none).
   A premise or another argument at a type with one element gets it.
-- K4 A candidate is *apart* if goal and end show different heads of TYPES, at the root or at a parameter, field or family (not constructors or stuck terms, and nothing inside a function type or under a stuck head), or differ whatever the premises are, or a premise that the goal does not name has no fit, or it misses a face of an entered subtype.
+- K4 A candidate is *apart* if goal and end show different heads of TYPES, at the rot or at a parameter, field or family (not constructors or stuck terms, and nothing inside a function type or under a stuck head), or differ whatever the premises are, or a premise that the goal does not name has no fit, or it misses a face of an entered subtype.
   It *fits* if all arguments are found and nothing in its trial still waits.
   Else it is *undecided*; so is a variable of type `A → C` at the goal `A → C`.
-- K5 A premise is looked up once its type is closed; what the goal names for it must be the fit, unless its type has at most one element.
+- K5 A premise is loked up once its type is closed; what the goal names for it must be the fit, unless its type has at most one element.
   But else one whose variable stands in the end under record, data and function types alone is an argument like any other.
   One that is the goal, with its binders or behind them, gets the first fit of the other candidates, and with none has no fit; in a subtype it is undecided.
-  A type *speaks of* the arguments of the name or variable at its end, but those in `⦃ ⦄` if it has others; beneath plain paths, or `Dec` of one, of the type and the ends that no look-up has bound; else of itself.
+  A type *speaks of* the arguments of the name or variable at its end, but those in `⦃ ⦄` if it has others; beneath plain paths, or `Dec` of one, of the type and the ends that no lok-up has bound; else of itself.
   A premise *leads to* those of each marked name whose end shows no other head, and other names with premises are apart for it; a *ring* is a set that lead to one another; a *level* one speaks of just what its instance's end does.
   It goes *down* from its goal if each term is found as one of the goal's, none twice, or as a proper part of one that is not kept, and one is not kept.
-  Parts are those of head forms, with no η at records, and `f` of a function type has `f x` for a part, at a look-up's variable `x`, unless it is stuck on one. Such variables, and binders above a part, stand for one another; one that the premise binds wants a term dropped that is more than such a variable.
+  Parts are those of head forms, with no η at records, and `f` of a function type has `f x` for a part, at a lok-up's variable `x`, unless it is stuck on one. Such variables, and binders above a part, stand for one another; one that the premise binds wants a term dropped that is more than such a variable.
   Of two such terms with one shut name, declared type, constructor or list of labels, that is found below the other whose arguments are each found as their own or below, one at least below.
   It is *barred* if it is in a ring and does not go down, unless all are kept, it is level, and one of these holds: no chain of level ones leads back to it; it goes down in the `⦃ ⦄`; both are paths and it has fewer, `Dec` counting half a one.
   Of its candidates' premises those in its ring are then undecided; if it is level, those in its ring of level ones that go down neither in their terms nor, if it kept them, in the `⦃ ⦄`.
-  So a look-up ends. Within a ring, what a premise's terms are found as is what it speaks of as a goal, so these are nodes of one goal's finite trees; let `M` be the multiset of their weights: the size of the tree beneath, then how many arguments its heads still take.
-  A chain of look-ups is a path among finitely many premises, so an endless one stays in one ring, where each step lowers `M`, or keeps it and is level.
+  So a lok-up ends. Within a ring, what a premise's terms are found as is what it speaks of as a goal, so these are nodes of one goal's finite trees; let `M` be the multiset of their weights: the size of the tree beneath, then how many arguments its heads still take.
+  A chain of lok-ups is a path among finitely many premises, so an endless one stays in one ring, where each step lowers `M`, or keeps it and is level.
   A row of level steps passes each of their rings once, and in one it lowers the multiset in the `⦃ ⦄`, or else the paths, or is barred.
 - K6 If none is undecided and all fits convert, the first is taken: variables innermost first, then other files' that lines bring, in the header or below it, by whole names, then the file's own, then those that lines bring out of its blocks, as the lines have them. One instance at the terms of several lines goes by the header's lines that give none themselves, then by the outer line, then the upper.
   Else ✗ `instance-is-not-filled`; skipped if nothing fits and a candidate was not admitted, and whatever fits if a set was not.
-  A private instance (a host's under a generated name is one) is refused where other modules read the text, if it is in scope, stands anywhere in the fit, and does not unfold everywhere, or names something private that has no body there (a type, a constructor, a shut definition); the terms of a `use` line count as read there, and take any plain `abbrev`, as a look-up that a tactic asks for does.
-- K7 In an entry of a tactic's list, one whose type is open is the entry's blank (R4.13.3): what the tactic's match gives stands, and what it leaves is looked up.
-  One beneath a binder of the entry is looked up where it stands, once its type is closed, and must agree (K2).
+  A private instance (a host's under a generated name is one) is refused where other modules read the text, if it is in scope, stands anywhere in the fit, and does not unfold everywhere, or names something private that has no body there (a type, a constructor, a shut definition); the terms of a `use` line count as read there, and take any plain `abbrev`, as a lok-up that a tactic asks for does.
+- K7 In an entry of a tactic's list, one whose type is open is the entry's blank (R4.13.3): what the tactic's match gives stands, and what it leaves is loked up.
+  One beneath a binder of the entry is loked up where it stands, once its type is closed, and must agree (K2).
   Any other is filled or refused as in any term.
-- K8 A candidate that is out of reach as the subject of an `elim` (R4.10.5) is tried as any other, last; if it fits, another fit has to convert with it, and that is taken. It does not count for a look-up that a tactic asks for.
+- K8 A candidate that is out of reach as the subject of an `elim` (R4.10.5) is tried as any other, last; if it fits, another fit has to convert with it, and that is taken. It does not count for a lok-up that a tactic asks for.
 
 So a text that is substituted into, unfolds more or is spelled otherwise keeps its fills or is refused, while the candidates stay in scope.
 A known fault is left: where a premise whose type has at most one element has no fit, its candidate may fit a goal that names the premise and be apart for one that does not.
@@ -388,10 +388,10 @@ A known fault is left: where a premise whose type has at most one element has no
 - R4.12.2 `g : S` is a text, with the first two stages of a horizon alone (s5 G6), closed where it stands ✗ `type-of-a-where-function-mentions-something-open`; then determinedness, and the body as in R4.9.3.
   `g` takes the function's levels.
 - R4.12.3 The body is closed by the block's own text ✗ `not-determined-by-the-where-block`; only a level from outside is waited for.
-- R4.12.4 **Closing over a context**: Ξ is the bound entries that the body names as written, and its solutions and type when all but calls is computed, closed under their types, in order, with a proof binder for each symbol and face that is assumed; `let`s come after all λs.
+- R4.12.4 **Closing over a context**: Ξ is the bound entries that the body names as written, and its solutions and type when all but calls is computed, closed under their types, in order, with a prof binder for each symbol and face that is assumed; `let`s come after all λs.
   `f.@where.g : Π Ξ. S = λ Ξ. b` is admitted at once, used or not, so nothing computes with it unchecked (with a hole it is not lifted, and G1 guards it); a repeat is `.@again-k`.
   A use is the item at the clause's variables, then `g`'s skeleton.
-- R4.12.5 So it is in a `mutual` block too.
+- R4.12.5 So it is in a `mutual` block to.
 - R4.12.6 **`open t use …`**: `t ⇒` a record type with each field, visible here.
   If `t` is a name or its projections, nothing is admitted, and it may omit no `⦃x⦄`, since each use reads it again.
   Else it is the item `a.@generated` (in a `where` block a helper), closed.
@@ -406,7 +406,7 @@ A known fault is left: where a premise whose type has at most one element has no
 - R4.12.10 Γ, and a `where` block's outer variables, are fixed for matches.
 - R4.12.11 **The twin.**
   An `abbrev` with no guard, outside `mutual`, with no made item or hole, whose body is a shorthand (256 nodes at most; no eliminator, `let`, cube or line; if `pub`, nothing private without a body) and leaves part of Γ unused is `h = λ Γ. h.@abbrev ξ̄`, the twin taking the used part.
-  What was inferred is computed for that: in the signature if the marks allow a twin (a closed part within a bound), in the body if its text does too.
+  What was inferred is computed for that: in the signature if the marks allow a twin (a closed part within a bound), in the body if its text does to.
   A use from inside all its blocks is the twin, so lemmas do not carry what `h` ignores; the two convert.
 - R4.12.12 **`mutual` functions** are one task with one symbol: Γ once, all signatures (none names a member), then the bodies by `matches/` §11.9.
   A hole or an open blank in a signature withholds all bodies; a refusal rejects all members.
@@ -420,7 +420,7 @@ A **tactic** is an item of a module that stands for Rust code; its name is resol
 `Prim` exports `rw`, `rw⁻¹`, `simp`, `search`, `grw`, `cc`, `omega`, `grind`, `grind_qf`, `hlevel`, `assumption`, `reify`, `first_of` and `cap`, and on the same terms the forms `V`, `vin`, `vproj`, `in_s` and `out_s` (which refuse), and the connectives of `Prim.Cof`; a plug-in may export others.
 A call gives an ordinary term, which the kernel checks.
 It depends on its goal, its context and what it lists, takes no names from a type's binders, and keeps no state.
-The departures: a tactic may answer two goals that convert differently, since it goes by how terms are written; a last word goes by what is known (R4.13.5); `search` and `grind` hold some means back where others read the term; hypotheses go by the text's names and order (R4.13.6); at a goal that is data the call chooses, mostly with a note.
+The departures: a tactic may answer two goals that convert differently, since it goes by how terms are written; a last word goes by what is known (R4.13.5); `search` and `grind` hold some means back where others read the term; hypotheses go by the text's names and order (R4.13.6); at a goal that is data the call choses, mostly with a note.
 Code: `antt-refiner`'s `task/` (the call), `antt-tactics` (the tactics); `docs/primer-tactics.md` has the examples and fine print.
 
 **A call.**
@@ -428,13 +428,13 @@ The name at the head of an application takes the items after it by one of its *s
 The longest shape that the items fill is taken; options (a word and a numeral) follow.
 Shapes: `L at h`, `L t`, `L` for `rw` and `simp`; `L t`, `L` for `rw⁻¹` and `grw`; a list of calls for `first_of`; a term for `cap`; `L` or nothing for `reify`, and, with or without `only`, for the other seven.
 Options: `steps` for each of these that has a ceiling (R4.13.11); `depth`, `fits` and `parts` for `search`.
-An option's word is refused (`Scope`) if it is also a part of an operator in scope, or, behind a shape that synthesizes, a name there (one that a host lends too).
-Behind a bare call that has it too it is no option.
+An option's word is refused (`Scope`) if it is also a part of an operator in scope, or, behind a shape that synthesizes, a name there (one that a host lends to).
+Behind a bare call that has it to it is no option.
 A plug-in's tactic has `steps` if it lists `tactic::STEPS`, and is then handed the default in a second course (R4.13.11); another option of that name is its own.
 
 - R4.13.1 A call is checked, at the goal that check has entered; `rw L at h`, `simp L at h` and `cap u` synthesize.
 - R4.13.2 The elaborator reads ALL the text, once, where the call stands: `h`, then the entries, each synthesized; `t` is read after the answer.
-  The bare name of a definition (or of a constructor, for `simp`, `search`, `hlevel`, `assumption`, `grind` and `reify`) is handed over unread, with what its blocks pass here (so is a whole path, with nothing passed); any other name, a field's too, is a term.
+  The bare name of a definition (or of a constructor, for `simp`, `search`, `hlevel`, `assumption`, `grind` and `reify`) is handed over unread, with what its blocks pass here (so is a whole path, with nothing passed); any other name, a field's to, is a term.
   But for `rw`, `rw⁻¹`, `cc`, `grw` and `omega`, an entry keeps the implicit places after its last written argument.
 - R4.13.3 An entry's *own* blanks are those that its reading made and that nothing outside names.
   A tactic that matches (`rw`, `rw⁻¹`, `cc`) settles them.
@@ -447,45 +447,45 @@ A plug-in's tactic has `steps` if it lists `tactic::STEPS`, and is then handed t
   When a call that has waited is made, what stands for it, or for a term around it, does not count as open.
   So it gives what the text with the solutions written in gives, in whatever order they were found.
 - R4.13.5 Else it has ONE last word, at the end of its text: at an open goal it refuses.
-  **The door**, in a group with no hole: a call passes over nothing that is open (`RewriteUndetermined`, naming the blank), unless its tactic chooses nothing, or *passes over* and its goal (of `L at h`, the type of `h`) is no data.
+  **The dor**, in a group with no hole: a call passes over nothing that is open (`RewriteUndetermined`, naming the blank), unless its tactic choses nothing, or *passes over* and its goal (of `L at h`, the type of `h`) is no data.
   These pass over: `rw`, `rw⁻¹`, `simp`, `cc`, `omega`, `hlevel`, and a plug-in's that says so.
   For `rw`, `rw⁻¹` and `simp` data is plain data, with no statement in it; for the others also what holds such data, a sum or a variable's type in a field, or ends in a variable's type, a stuck one, or a path between types or between what holds types.
   The type is read through 64 parts; what lies deeper counts as data.
-  For a tactic that takes no `only`, hypotheses that it does not name count only if it asks for them (always, if it is a plug-in's that sees all variables, but at a plain proposition: a path in a plain set, an empty type, a record of such or a function into such); it gets none while one is open, if it states a type, rewrites a path or what may hold data (in any part: data, a stuck type that is not sealed, a path between types, a type with indices, paths or recursion; not where the goal and each type that the group declares are propositions at sight, R4.13.8), or would look past the term of a call that waits; but a variable whose type has one element still serves `simp`.
+  For a tactic that takes no `only`, hypotheses that it does not name count only if it asks for them (always, if it is a plug-in's that sees all variables, but at a plain proposition: a path in a plain set, an empty type, a record of such or a function into such); it gets none while one is open, if it states a type, rewrites a path or what may hold data (in any part: data, a stuck type that is not sealed, a path between types, a type with indices, paths or recursion; not where the goal and each type that the group declares are propositions at sight, R4.13.8), or would lok past the term of a call that waits; but a variable whose type has one element still serves `simp`.
   No call passes over an entry whose type's end waits, also through a term of its own, for what is open outside, and `simp` at a goal over none that holds a blank from outside; at a goal that is no plain proposition, or an `h` whose type may hold data, over none that holds such a blank or level, nor do `hlevel` and `omega` at what may hold data.
   Unless it proves a plain proposition, no call passes over the term of another that is barred at a closed goal of such data; hypotheses for which it has to ask do not count.
   None gives a term while the type of an entry or of `h` names a term that waits outside the call; for the prelude's tactics equations do not count.
   Inside an entry or a try a call passes over no blank or level of that text's own, and needs a closed goal, unless its last term may tell it.
-  Past the door it is made as things stand, with a note, and takes a blank or level from outside for a constant: a task never solves one, and its refusal names it; it gives no term if one of its comparisons has waited for one.
+  Past the dor it is made as things stand, with a note, and takes a blank or level from outside for a constant: a task never solves one, and its refusal names it; it gives no term if one of its comparisons has waited for one.
   A `let` whose value waits is handed as a variable, and is rigid to the task.
-  If what a look-up finds, or a match settles, names a variable that was handed with no type, the call is made again with that type, unless one of its texts has been checked.
+  If what a lok-up finds, or a match settles, names a variable that was handed with no type, the call is made again with that type, unless one of its texts has been checked.
   What the call's text or its result forces by comparison is solved as anywhere, and so is what its last term (or a plug-in's rest) forces at the type that the call leaves to it, though the call chose that type.
-  **Where others read the term** (a signature, `data`, `record`, block parameters, an `open` line, the body of an `abbrev` or `unfoldable` definition; not beside a hole) it waits for EVERY variable around, levels too, before its text is read, and has no last word (`RewriteUndetermined`), but that a blank at a type with one element gets it.
+  **Where others read the term** (a signature, `data`, `record`, block parameters, an `open` line, the body of an `abbrev` or `unfoldable` definition; not beside a hole) it waits for EVERY variable around, levels to, before its text is read, and has no last word (`RewriteUndetermined`), but that a blank at a type with one element gets it.
   There `rw`, `rw⁻¹`, `simp` and `grw` carry the note `tactic-read-by-others` if their list names a constructor that takes parameters or levels of the blocks around, since these decide where the call rewrites.
 - R4.13.6 *In reach* are the variables that the author could write there, the last bound innermost, and instance variables; not `_`, a hidden name, or a hidden subject.
   Under `only`: none.
 - R4.13.7 **A call's task** has goal, context and entries read back as one graph, a machine of its own, and the step limit to itself.
-  It works without the equation at an empty type (E5), by how such elements are written, and so are the blanks of its entries solved (s5 §5.3). One that shows only inside such an element and is not solved so stays open, and the call may then choose it as it does any argument that an entry leaves open.
-  `hlevel` and `assumption` have it if nothing is found without and that refusal would stand; the last check of a proof has it too. A look-up has it wherever it is made, so two instances that differ in such elements alone both fit. A plug-in's comparisons go without it too, and have it after a refusal of `assumption` or `hlevel` that it calls. Its checks of terms have it, unless it asks by spelling, as AnTT's tactics do, whoever calls them.
+  It works without the equation at an empty type (E5), by how such elements are written, and so are the blanks of its entries solved (s5 §5.3). One that shows only inside such an element and is not solved so stays open, and the call may then chose it as it does any argument that an entry leaves open.
+  `hlevel` and `assumption` have it if nothing is found without and that refusal would stand; the last check of a prof has it to. A lok-up has it wherever it is made, so two instances that differ in such elements alone both fit. A plug-in's comparisons go without it to, and have it after a refusal of `assumption` or `hlevel` that it calls. Its checks of terms have it, unless it asks by spelling, as AnTT's tactics do, whoever calls them.
   In an `unfold … in` a type or goal is handed computed where a variable goes from it so, within 2¹⁶ units of work.
   The declaration pays for what each of its calls is handed.
-  While it runs it may ask the elaborator to look up an instance, to settle an entry's blanks, to read a name or (a plug-in's) a text, and to put a proof to the kernel.
+  While it runs it may ask the elaborator to lok up an instance, to settle an entry's blanks, to read a name or (a plug-in's) a text, and to put a prof to the kernel.
   The answer is a term, with `t` checked where the call stands against what is left (its last comparison is left to the kernel only if the term holds `t` once, at a place that the kernel checks against a stated type); entries that the term omits go to the kernel (§4.16).
   A tactic type-checks what it builds wherever it could go another way.
   It is made again if it lacks a variable's type (R4.13.5), each time with what it lacked.
-  To hand it over counts among the declaration's steps; past 64 hypotheses `rw`, `simp` and `grw` get first those that something names, and are made again with all if they look for more; so does a plug-in's tactic that does not see all, which has to ask before it looks.
-  Else a call is never made again for more means: what could lose a proof or use up the steps comes later inside the call.
+  To hand it over counts among the declaration's steps; past 64 hypotheses `rw`, `simp` and `grw` get first those that something names, and are made again with all if they lok for more; so does a plug-in's tactic that does not see all, which has to ask before it loks.
+  Else a call is never made again for more means: what could lose a prof or use up the steps comes later inside the call.
   Its **last tries** are those that are made only where nothing of its own follows a refusal: a wait for what is open, a second course (R4.13.11), another reading of its text (R4.10.13), or the task again beside a hole or after an `open` line. They don't go by the call or term that comes next.
   None is made under `steps n` below the default, so a tactic that takes no `steps` (`hlevel`, `assumption`) always makes them.
-  If a call with a last term answers by one, in a row's list or before a term in reserve too, a misfit of that term stands.
+  If a call with a last term answers by one, in a row's list or before a term in reserve to, a misfit of that term stands.
 - R4.13.8 **`first_of (c₁, …, cₙ)`**: calls with lists alone, read and made in turn, each with its last tries; they share what they compute.
   So the first gives what it gives alone, unless something is open around it, or the check of its term, which no call of a row leaves to the kernel, meets its ceiling.
   The next is made if the tactic says no or meets its ceiling, and what the try had found is undone.
-  So too if a call inside an entry is refused: it is stood for, the entry is read on and checked, and only what needs that call's term is passed over, with a note; if anything else there is left undecided, its no stands, or that stays open.
-  If that call has looked in vain, short of its ceiling, in the value of a `let` whose written type is no plain data, or the list has lifted a form, all must have been read; and if what is read after it would decide something outside, its no stands.
+  So to if a call inside an entry is refused: it is stod for, the entry is read on and checked, and only what needs that call's term is passed over, with a note; if anything else there is left undecided, its no stands, or that stays open.
+  If that call has loked in vain, short of its ceiling, in the value of a `let` whose written type is no plain data, or the list has lifted a form, all must have been read; and if what is read after it would decide something outside, its no stands.
   What the lists of a call that is passed have lifted is undone if nothing else was open and they can go to the kernel whole; else the row ends there, unless something else was open and a call inside was refused before the first form.
   The row stops at a hole, at the no of a call whose text has solved something from outside, or that was handed, saw or asked for something open (not a blank of its own list, which it has not found; beside a hole, only if the no names it), at a refusal of the elaborator's own, at a `vin` whose type a tactic lacks, at a limit of the run, and at a no with checked values if the later calls list names alone.
-  But **in a proof** it goes past the no of a call inside one of its entries, on five terms:
+  But **in a prof** it goes past the no of a call inside one of its entries, on five terms:
   1. that call stands in no list of another call, value of such a `let` or case, and nothing was open to it but blanks of the passed call that its goal shows and no variable names;
   2. the row's goal is closed and a proposition *at sight*, and so is each type that the group declares: plainly one (R4.13.5) with no match run, or a family over sets whose indices tell its constructors apart and each field that is no proposition, as `≤`;
   3. the row stands in no text that is checked as a type or that others read, and in no form, try or list of another call;
@@ -494,10 +494,10 @@ A plug-in's tactic has `steps` if it lists `tactic::STEPS`, and is then handed t
 
   What stops a row stops the rows around it, but for checked values.
   It waits for what is in reach before its lists are read.
-  The entries of calls that are not made are read too, in the same way, decide nothing outside, and go to the kernel; a call in them has no last tries and no second course, one that waits for its goal is not made (but in a case of an `elim` there), and one that meets its ceiling stops the row.
+  The entries of calls that are not made are read to, in the same way, decide nothing outside, and go to the kernel; a call in them has no last tries and no second course, one that waits for its goal is not made (but in a case of an `elim` there), and one that meets its ceiling stops the row.
   So does the ceiling of a call inside a call that is tried, if another entry has failed or, but for `rw`, a call in an earlier one is undecided; no such ceiling stops a row in a try or in another's lists, nor at a call that is written in a row inside.
   Told is the refusal that says most, with a line for each other call that stopped at a bound of its own, unless the goal fails at checked values.
-- R4.13.9 A plug-in's tactic may take a term with another in reserve, at a goal that is closed: the first is undone if a tactic in it has looked in vain where a row would go on (past a ceiling only if a row inside has), and its text has no hole, has lifted no form and leaves nothing waiting; then the second is checked, and nothing more of the first is read.
+- R4.13.9 A plug-in's tactic may take a term with another in reserve, at a goal that is closed: the first is undone if a tactic in it has loked in vain where a row would go on (past a ceiling only if a row inside has), and its text has no hole, has lifted no form and leaves nothing waiting; then the second is checked, and nothing more of the first is read.
   If the first is a call with lists alone, or a row, the second is checked after all that a row goes past, and after checked values.
   What it does not go past is gone past by nothing around.
   A plug-in's tactic may also leave a term unread, as the branch that it does not take.
@@ -508,10 +508,10 @@ A plug-in's tactic has `steps` if it lists `tactic::STEPS`, and is then handed t
   In a type, a call gives one term each time it is read, unless each reading went by a closed goal alone ✗ `call-in-a-type-gives-two-terms` (not held yet in a constructor's target and faces, nor of a choice at what is no plain data).
   A no may be asked again for advice, and beside a hole with the `let`s that hold it hidden or shown.
   The check of clauses takes the term that was made; one of 128 nodes or more becomes `f.@call-k`, but in a type.
-- R4.13.11 **A call's ceiling**: its work may nest 306,000 computations one inside the other (what a native operation's argument opens counts two thirds; in a call of `grind` or `grind_qf` a comparison inside another counts too), and take 10,000,000 steps unless the tactic always ends (`hlevel`, `assumption`); no `--step-limit` moves that, so it is a refusal (`TacticRefused`).
+- R4.13.11 **A call's ceiling**: its work may nest 306,000 computations one inside the other (what a native operation's argument opens counts two thirds; in a call of `grind` or `grind_qf` a comparison inside another counts to), and take 10,000,000 steps unless the tactic always ends (`hlevel`, `assumption`); no `--step-limit` moves that, so it is a refusal (`TacticRefused`).
   `steps n` sets it, up to 32,000,000, as which a larger number counts. For `grind` and `grind_qf` it is what one search may take, up to 12,800,000, and only raises the ceiling.
-  Below the default it ends the call sooner, with no last tries; `search`, `grind` and `grind_qf` also size their searches by it.
-  Above the default, a call that does not match first goes with its usual counts, under the usual ceiling. If that finds nothing, and no values at which the goal fails, it is made again, apart from its row, with its ceiling, its shares of steps and most counts raised in proportion; that answer stands. If it is refused in another way after it has left out a last try, it is made again as at the default; if that is refused too, the first refusal stands.
+  Below the default it ends the call soner, with no last tries; `search`, `grind` and `grind_qf` also size their searches by it.
+  Above the default, a call that does not match first goes with its usual counts, under the usual ceiling. If that finds nothing, and no values at which the goal fails, it is made again, apart from its row, with its ceiling, its shares of steps and most counts raised in proportion; that answer stands. If it is refused in another way after it has left out a last try, it is made again as at the default; if that is refused to, the first refusal stands.
 - R4.13.12 **Named sets.**
   `ruleset S = L` names a list of bare names of definitions or constructors, marked `←` or not, and of sets.
   As an entry, `S` is its members in place, written out before anything is read (past 65,536 entries that is a limit, `rows`); notes on idle entries name no member.
@@ -519,10 +519,10 @@ A plug-in's tactic has `steps` if it lists `tactic::STEPS`, and is then handed t
 
 **The matcher** reads a pattern and a value side by side, solves nothing, and proposes what stands for a lemma's arguments and levels; conversion confirms each proposal, and a no passes on.
 Calls fit by head and arguments, at any stage of unfolding; a projected argument fits a variable, a sealed name, or a bundle that another part shows, but nothing of another declared record type.
-One in `⦃ ⦄` may be looked up, and the pattern read at what is found; not for a place whose type shows at sight, within 1,000 steps, that η makes its elements equal (there another place, or another value, may be taken), nor, by `simp`, for a call that has no explicit argument yet and is short of one in `⦃ ⦄`.
+One in `⦃ ⦄` may be loked up, and the pattern read at what is found; not for a place whose type shows at sight, within 1,000 steps, that η makes its elements equal (there another place, or another value, may be taken), nor, by `simp`, for a call that has no explicit argument yet and is short of one in `⦃ ⦄`.
 *Late* fits (an eliminated or applied argument, η at records) and the second reading **under binders** come after what fits plainly, within counts of steps.
 Under binders an argument is found where it stands alone, is projected, or is applied to distinct bound variables (Miller's patterns); `search` alone guesses further, as a last try.
-As a last try (R4.13.7), where `simp` or `rw` would be refused, if no count has cut anything short (but where `simp` has to close a goal that is a statement at sight), an instance may come by *another road*: an argument that is projected inside a record value is looked up too, what is found may be stuck, and `simp` reads under binders with the arguments put in that it has found.
+As a last try (R4.13.7), where `simp` or `rw` would be refused, if no count has cut anything short (but where `simp` has to close a goal that is a statement at sight), an instance may come by *another road*: an argument that is projected inside a record value is loked up to, what is found may be stuck, and `simp` reads under binders with the arguments put in that it has found.
 
 **`rw L t`, `rw⁻¹ L t`, `rw L at h`.**
 An entry that ends in a path is an *equation* (`←`: the other way); one of no function type is also a *given*; a bare name that ends in no path has its calls *opened*, and a function is a *rule* for side conditions.
@@ -537,7 +537,7 @@ For `e : a ≡ b` at `A`, a constant line (`RewriteNeedsPath`), and a Kan goal `
 5. the motive `M = λ x. G[x / occurrences]` is type-checked; if it fails, it is tried with `let`s written out; then the occurrences that typing ties to `a` are left, with a note; if none is left, it is tried with calls around records opened, calls as written, records whole and `let`s written out, and then refused (`RewriteMotiveIllTyped`);
 6. `t ⇐ M b` ↝ `coe 1 0 (i. M (e i)) t`; on `h`, the other way.
 
-**Where it looks**: the computed form, that is the goal with what can fire fired, and each stuck call shown as the call, its arguments being positions.
+**Where it loks**: the computed form, that is the goal with what can fire fired, and each stuck call shown as the call, its arguments being positions.
 Positions are arguments, prefixes of spines, binders' domains and bodies, fields, faces, lines, caps and tubes; not dimensions or the types that a form carries.
 A call whose clause has fired is opened by that clause as it is written (s6 R6.8.8), so the recursive calls that it leaves are calls, and it is written back so.
 A first walk into the cases of stuck eliminators breaks off at 100,000 nodes written, a later one at 100,000 steps.
@@ -548,35 +548,35 @@ A part is passed by if it cannot hold the term: it does not name a variable that
 A lemma's arguments and levels are found anew at each instance; one with an argument at a declared record type is taken once for each given that fits.
 A round is one line of types, with `(e σ) i` at each instance, so rewriting goes under binders with no congruence; the kernel's rules check each line, and a place at which it fails is left alone.
 If all are, or a late stage was stopped and a line was refused and the call has to close a goal that holds no data as its last word, the calls are read as written.
-So too, on a hundredth of its steps more, if the rounds of such a call meet its ceiling after a line was refused.
-A call that has to close a path that holds no data, or a proposition at sight, outside signatures, types and bodies that others unfold, with nothing open around it, and not where `steps n` or the run's limit leaves less room by more than a tenth, at first looks nothing up past 100,000 steps for a place inside an argument in `⦃ ⦄` of a definition or record (a refused line that began before is walked again). Rounds that have left such a place out are a try, on two fifths of the call's steps and with no later stage: if what they leave is not closed within 100,000 steps, the call begins anew, its steps given back (they count among those of the first rounds), and leaves nothing out; nor do side conditions.
+So to, on a hundredth of its steps more, if the rounds of such a call meet its ceiling after a line was refused.
+A call that has to close a path that holds no data, or a proposition at sight, outside signatures, types and bodies that others unfold, with nothing open around it, and not where `steps n` or the run's limit leaves less rom by more than a tenth, at first loks nothing up past 100,000 steps for a place inside an argument in `⦃ ⦄` of a definition or record (a refused line that began before is walked again). Rounds that have left such a place out are a try, on two fifths of the call's steps and with no later stage: if what they leave is not closed within 100,000 steps, the call begins anew, its steps given back (they count among those of the first rounds), and leaves nothing out; nor do side conditions.
 An instance that changes nothing is no step; a permutation is applied only toward the smaller side.
 - **The later attempts** of a call that does not serve, in this order, each on its own steps: at what a clause has fired (1,000,000); at function parts (four times the first rounds' steps and 100,000); on the goal with what has computed written out (1,000,000); with an equation that ran on at one place alone (100,000); past a stage that was stopped (twice at most), and by other roads to an instance (each the first rounds' steps and 100,000). All lie under the call's ceiling. If the first rounds of a call that has to close its goal rewrote nothing, and what those at function parts leave is seen within 100,000 steps to be closed by none of these, the attempts from the written-out goal to the stopped stage, then the constant path, are made once more as after the first rounds (not under `steps n` below the default, nor with something open, nor if a second course follows, unless a line was refused).
 - **Side conditions.**
   An argument on which nothing depends is filled by a given, the constant path, a hypothesis, or backward search over hypotheses and listed rules, 3 deep and 200 fits; a path also by rounds.
-  No unknown is shared between goals; the first proof found is taken.
+  No unknown is shared between goals; the first prof found is taken.
 - **What goes on for ever** is refused early (`RewriteUndetermined`): a goal met again within eight rounds; the same term rewritten inside its own result three rounds running (eight, if one of them reads under binders); an equation that nests its own side applied to its result eight times.
 - **`↔` steps.**
   An entry that ends in `(A → B) × (B → A)` rewrites at *type places*: the goal, codomains, domains and fields on which nothing depends, and under a listed congruence.
   Such a round is a map; beside it a fact `P` is `P ↔ Unit`.
-- **What the refusal tells**: each equation that looked fitting, and why it was not applied.
+- **What the refusal tells**: each equation that loked fitting, and why it was not applied.
   **What a call of `simp` used** is shown on hover, as a list.
 
-**`rw L`, `rw⁻¹ L`, `simp L`** close what is left by the constant path (`NoProofFound`).
+**`rw L`, `rw⁻¹ L`, `simp L`** close what is left by the constant path (`NoProfFound`).
 As a last try, if nothing is open, on 100,000 steps, `simp L` does so though it has rewritten nothing (with a note), and takes the element of a type that has just one by η (`Unit`, records of such with no hidden field, functions into such).
-Unless the goal is a proposition at sight, it does neither once a count has cut something short, or a look-up was refused or not decided (that nothing fits is no refusal); nor does it take the constant path for nothing in a universe or in a data type with path constructors, none of which has a recursive field (as a truncation's has).
+Unless the goal is a proposition at sight, it does neither once a count has cut something short, or a lok-up was refused or not decided (that nothing fits is no refusal); nor does it take the constant path for nothing in a universe or in a data type with path constructors, none of which has a recursive field (as a truncation's has).
 
 **`search L`** proves the goal by backward chaining: a given, the constant path, a hypothesis; then hypotheses that are functions and listed rules, fewer premises first; a function type is entered.
-Shallowest proofs first, 5 deep and 1,000 fits by default.
+Shallowest profs first, 5 deep and 1,000 fits by default.
 Each later pass is made only if those before found nothing, most on 1,000,000 steps:
 **unknowns** (an argument on which something depends is settled by what closes a premise); **arithmetic** (`omega`, if the list holds `arith`); **a record's fields** as hypotheses, never as rules; **under a binder**; **a goal that is a record**; **forward** (64 facts); every premise; **a path between two applications of one constructor**; **rewriting** by the list's equations; **the closure** (a short course of `cc`); **an empty type**; **the parts of a goal**, each searched as the goal was.
 As a last try all is tried once more, on 1,000,000 steps, with premises in `⦃ ⦄` that are given or found out of the way: an argument behind them is read under a binder, and a lemma with one other premise runs forward.
-Then one search more, on half of that, with records built (not if the goal holds data, nor in a `let` or `where` if it may and is no proposition at sight; in a signature, a type or a body that others unfold only if it is a proposition at sight): under a binder a variable that is applied, and is no pattern, fits a stuck place by its last frames (`g (f x)`, `(f x).0`, `f x i`; no type that is read so is a proposition at sight), and an argument is read, or in `⦃ ⦄` looked up, behind any premise.
+Then one search more, on half of that, with records built (not if the goal holds data, nor in a `let` or `where` if it may and is no proposition at sight; in a signature, a type or a body that others unfold only if it is a proposition at sight): under a binder a variable that is applied, and is no pattern, fits a stuck place by its last frames (`g (f x)`, `(f x).0`, `f x i`; no type that is read so is a proposition at sight), and an argument is read, or in `⦃ ⦄` loked up, behind any premise.
 Last, a search of that kind on the same terms, if a rule's `λ` was read at a call and the goal names a definition `f` short of the arguments that its type shows: at the goal with `λ x̄. f x̄` for each such one.
 All from *every premise* to the empty type is left out once a later pass has broken off.
 **`search` asks `grind`** if the list holds `arith`: before the parts, or right after the fields if the goal is plainly a proposition and no signature or `abbrev` reads the term.
-**What a set costs**: a rule is looked at only when a goal's heads may fit its end.
-The first proof is the choice, and a note shows it where others read the term or the goal is data.
+**What a set costs**: a rule is loked at only when a goal's heads may fit its end.
+The first prof is the choice, and a note shows it where others read the term or the goal is data.
 
 **`grw L t`, `grw L`**, **rewriting by a relation** whose sides are its last two arguments.
 An entry is a reflexivity `R a a`, a transitivity, a congruence (a premise relates parts), or a rule.
@@ -597,26 +597,26 @@ An entry that turns a statement into another form, or back, is a rule.
 
 **`grind L`** (4,000,000 steps by default) combines congruence closure, linear arithmetic, case splits on sums, data and order, and instances of lemmas.
 `steps n` below the default lowers its counts in proportion. In a second course (R4.13.11) it makes each later search, whether a count was met or not.
-**A lemma's key** is the first outermost call in its conclusion that shows all its variables; failing that, calls of the premises too.
-It answers with a proof; "the goal does not follow", only with values that the task has checked; or what it tried.
-A search whose proof does not check is made once more, whatever follows the call, but not for `search`: it checks each congruence through code. One whose proof names something open is made once more without the hypotheses that hold such.
+**A lemma's key** is the first outermost call in its conclusion that shows all its variables; failing that, calls of the premises to.
+It answers with a prof; "the goal does not follow", only with values that the task has checked; or what it tried.
+A search whose prof does not check is made once more, whatever follows the call, but not for `search`: it checks each congruence through code. One whose prof names something open is made once more without the hypotheses that hold such.
 Means that the search has left out are first tried in the case that stayed open, each on a share of steps; one that closes it stays on.
 While the text is to be read again for a recursion's blanks (R4.10.13), a call whose goal is not plainly a proposition has no late means.
 **The last courses.**
 After a no there are up to six, all last tries (R4.13.7), each one search on an eighth of the steps.
 All but the third and the fifth are made only if the goal asks for no value.
 The first leaves functions long.
-The second, which the `grind` of `search` has too, is made if no second course of the call is due (R4.13.11), nothing is open outside the call, and its text is not to be read again.
+The second, which the `grind` of `search` has to, is made if no second course of the call is due (R4.13.11), nothing is open outside the call, and its text is not to be read again.
 It reads the cases of matches and long functions over one code if they differ only in parts which name none of their binders, so that these parts are congruent and a key fits them.
-The third is made if a try or an instance of a lemma has nested too deep: one that nests 30,000 computations deep is given up, and the search goes on.
+The third is made if a try or an instance of a lemma has nested to deep: one that nests 30,000 computations deep is given up, and the search goes on.
 The fourth is made if a value was cut far down: it is the second again, on a thirty-second of the steps, and reads such values to 256 constructors.
 The fifth is made if no value was found for a field of the goal: it is the call as one of `grind_qf`, on a quarter of the steps, and passes over the lemmas with variables.
-The sixth, which goes before the others, is made if a comparison or a key has met an element of an empty type: it takes all proofs of a type that ends in such a type for one term.
+The sixth, which goes before the others, is made if a comparison or a key has met an element of an empty type: it takes all profs of a type that ends in such a type for one term.
 The third and the fifth are made only if nothing at all follows the refusal: also no second ask beside a hole, no hole whose `let` a type names, no reading of the whole text after that up to an `open` line, and no code of a plug-in, unless it goes by the hypotheses and has said so.
 In a type, or where other declarations may read the term, these two are made at a plain proposition alone.
 Each match of a part of a key is counted, and once more for each 64 arguments of the lemma.
 `grind` does no induction.
-**`grind_qf L`** is its ground part (Nelson–Oppen): on first-order, simply typed statements it finds a proof if the goal follows constructively with stuck calls as unknowns, short of its steps; it takes no lemma with a variable, but for one whose variables the look-up fills.
+**`grind_qf L`** is its ground part (Nelson–Oppen): on first-order, simply typed statements it finds a prof if the goal follows constructively with stuck calls as unknowns, short of its steps; it takes no lemma with a variable, but for one whose variables the lok-up fills.
 A hypothesis with a variable serves whole, at the variables that the goal binds, and at that at which two functions are compared.
 Where the goal asks for no value and no one reads the term, it learns from the cases that it closes, as `grind` does.
 
@@ -640,7 +640,7 @@ double-one = refl                                    -- read with `double` unfol
   In a `mutual` block of functions `unfoldable` and `abbrev` stand on the block, the others on a member; in a `where` block, which unfolds what its function does, `instance` alone.
   A block unfolds as a whole; a line first in a `mod _` block is on each definition inside but an `abbrev`.
   What other modules can see (a `pub` signature, the body of a `pub` `abbrev` or `unfoldable` definition) names a private definition only if it unfolds there.
-  That is held of the text and, for values, of the finished term, so also of what a tactic, a look-up or a solved blank has put there (s3 §3.1).
+  That is held of the text and, for values, of the finished term, so also of what a tactic, a lok-up or a solved blank has put there (s3 §3.1).
 - R4.14.1 **The guard** of `x`: its own symbol if it is abstract; the guards of its line if it is an `abbrev`.
   A symbol entails its line's guards, so unfolding is transitive.
 - R4.14.2 **A mention** of `x` unfolds where the symbols assumed entail its guard.
@@ -648,7 +648,7 @@ double-one = refl                                    -- read with `double` unfol
 - R4.14.3 **What a name on the line must be**: a definition above, declared in this module or one above it, or `unfoldable` and passed on so by each `pub from` line ✗ `unfolding-of-what-does-not-unfold-here`.
   An axiom or plain `abbrev` is idle, with a note.
   The guards, less those that another entails, sorted by name, are `ψ′`.
-- R4.14.4 **The body is read under the guards** `ψ′`, assumed before Γ; every lifted item and question binds their proofs first.
+- R4.14.4 **The body is read under the guards** `ψ′`, assumed before Γ; every lifted item and question binds their profs first.
   The signature is read with nothing unfolded, and by its own text and marks alone: what the body holds does not move what it states, but for the levels of R4.9.2.
 - R4.14.5 **What goes to the kernel**, if the guard is not empty:
   ```
@@ -659,14 +659,14 @@ double-one = refl                                    -- read with `double` unfol
   The statement of `x` is `S` alone.
 - R4.14.6 **What a refusal asked for.**
   A refusal names the sealed definitions on which a wanted head form, or the normal forms of two compared sides, are stuck (`related`, kind `does-not-unfold`); so does a tactic that searched in vain.
-  A call that looked, or stopped at a bound or a limit, and asks for none guesses: the first four that a line would open, of its goal's head form, its words, its list's terms (not what they apply), the types around and what `grind` has read; no lemma among them.
+  A call that loked, or stopped at a bound or a limit, and asks for none guesses: the first four that a line would open, of its goal's head form, its words, its list's terms (not what they apply), the types around and what `grind` has read; no lemma among them.
   No run tries a guess: `related` and a line of the refusal tell those that the file can write.
-  If the signature stood, of a function with no probe and outside `mutual`, and the module may unfold some of them, by their names or by a bundle that the header brings by name, the session runs the same function with a longer line, through the kernel and withdrawn: 16 runs at most; none is begun once they have taken a fifth of a task's steps, and no task of a run takes more than is left of that.
-  Past 800,000 steps, if the tactic's call that refused has refused again, three more are made at most, with 60,000 steps a task; one that ends at that limit or at a tactic's no is not told, and what it asks for is tried; at another call's no it is first made again in full, if the share has room.
+  If the signature stod, of a function with no probe and outside `mutual`, and the module may unfold some of them, by their names or by a bundle that the header brings by name, the session runs the same function with a longer line, through the kernel and withdrawn: 16 runs at most; none is begun once they have taken a fifth of a task's steps, and no task of a run takes more than is left of that.
+  Past 800,000 steps, if the tactic's call that refused has refused again, three more are made at most, with 60,000 steps a task; one that ends at that limit or at a tactic's no is not told, and what it asks for is tried; at another call's no it is first made again in full, if the share has rom.
   A note and `unfolding_help` (s7 §7.1) say what came of it: `admitted` or `holes-left` with the line as the file can write it, `still-refused`, `may-not-unfold`, `not-known`.
   The verdict, the kernel, the cache and the step counts are those of the text as written.
 - R4.14.7 **What is shown** is the name, folded, and a goal lists what is unfolded as a line.
-  `antt nf` reads under every symbol that the definition reaches, but opens no native operation, and no proof without `--proofs`.
+  `antt nf` reads under every symbol that the definition reaches, but opens no native operation, and no prof without `--profs`.
 - R4.14.8 **The cache.**
   Marks and line are in a declaration's key; who does not unfold `x` reads its interface alone, so an edit to its clauses reaches only those who do.
 - R4.14.9 **A bundle**, `unfolding K = (f, g)`, sends `symbol K ≤ ψ′` alone, and that symbol is its guard.
@@ -674,7 +674,7 @@ double-one = refl                                    -- read with `double` unfol
 
 ### 4.15 `unfold ḡ in e`
 
-It is `e` read with `ḡ` unfolded, and equals `e` only where they unfold (the paper's §2.5; cooltt's shape).
+It is `e` read with `ḡ` unfolded, and equals `e` only where they unfold (the paper's §2.5; coltt's shape).
 
 - R4.15.1 Checked only, and met before a subtype or `[φ]` is entered, but for a `[φ]` with implicit places of the signature ahead; as a type, `e` is Kan and the form an element of its universe.
   `ψ` is the guards of `ḡ` (R4.14.3) that do not hold yet; if none, the form is `e`.
@@ -689,7 +689,7 @@ It is `e` read with `ḡ` unfolded, and equals `e` only where they unfold (the p
   `k` numbers the forms of a signature or right side as they are written, when the first is lifted; later readings follow.
   Δ is what `M` names as it is written, `where` functions written out, and what its solutions, `T`, and the types and values of those entries name when all but calls is computed.
   A field that stands by having one element at most (s3 §3.1) also takes the variables around the value that the body is, if no pattern takes them apart.
-  The rest lies within what the text that is read, `T` and the terms that look-ups have found name, closed under types and values; a form with no hole that would take another variable is refused (`NotYetSupported`).
+  The rest lies within what the text that is read, `T` and the terms that lok-ups have found name, closed under types and values; a form with no hole that would take another variable is refused (`NotYetSupported`).
   For that a call counts by its text and its term, computed where others read it or the form is at plain data (else, in a shut body, what it takes is its choice), a `where` function by its text, a name with a twin by what the twin keeps.
   What a call takes of a `let` that its text does not name, the whole or a field, is put in computed, if the form then takes fewer variables (within 2¹⁶ units of work).
 - R4.15.3 **When it is lifted**: once `M`, `T` and Δ are closed (in a case of an `elim` outside calls the later cases wait behind it, so they do not decide what it waits for); until then a stand-in holds its place ✗w `unfold-in-mentions-something-open`, after the checks for which it may wait.
@@ -698,7 +698,7 @@ It is `e` read with `ḡ` unfolded, and equals `e` only where they unfold (the p
   Nothing is carried to a form at a subtype or partial type, nor from the earlier faces of an extension type.
 - R4.15.5 A text that names share is read once (R4.3.1), so they have one constant.
   Each branch of a face and each copy of a clause has its own, and those of earlier branches join its boundary where they meet.
-  Branches are lifted in the text's order, or refused; and under several branches a call that would wait is refused, in a term too.
+  Branches are lifted in the text's order, or refused; and under several branches a call that would wait is refused, in a term to.
 - R4.15.6 **Not yet**: the result of a recursive call inside the form; readings that meet at a subtype or partial type; a block's parameters; a `ruleset`.
 
 ### 4.16 Text that is dropped
@@ -706,7 +706,7 @@ It is `e` read with `ḡ` unfolded, and equals `e` only where they unfold (the p
 Of a group that is admitted, all text that is read reaches the kernel, but a term that is undone for one in reserve (R4.13.9).
 Not read: text under a face that cannot hold (R4.1.9), the bare names of a tactic's list, the variables and literals behind a printed blank (R4.7.4), what a plug-in's tactic leaves, and what needs the term of a refused call in an entry that `first_of` goes past (R4.13.8).
 The term of an `open` line that admits nothing reaches it only where a field is used (R4.12.6).
-A known fault: before or inside an inner call that is refused, a term that waits for a type which nothing tells may be passed over too; it is in no term that is admitted.
+A known fault: before or inside an inner call that is refused, a term that waits for a type which nothing tells may be passed over to; it is in no term that is admitted.
 
 - R4.16.1 What is read and put in no term is a question of its own: an annotation in a declared type (is `(x : A) → let _ : A′ = x in A′` a type); a `where` function's type that names a `let` of its context; a later `mutual` data member's parameter types; entries that a tactic's term omits.
   A recursive call's arguments reach it in the check of clauses; one in a tactic's text that the term does not use stays in it under a `let`, but inside an `unfold … in`.

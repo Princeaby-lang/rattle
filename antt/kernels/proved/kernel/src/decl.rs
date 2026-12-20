@@ -11,16 +11,16 @@
 //! ```
 //!
 //! derive.rs makes of that the one tree `d` that stands in the table, with a row `c` for each constructor. Its texts are those of
-//! the proof's rules at variables, under the declaration's levels.
+//! the prof's rules at variables, under the declaration's levels.
 use crate::prelude::*;
 
-/// Of a record too.
+/// Of a record to.
 #[inline(always)]
 pub fn levels(d: T) -> u64 {
     aux(kid(d, 0))
 }
 
-/// Of a record too.
+/// Of a record to.
 #[inline(always)]
 pub fn np(d: T) -> usize {
     len(kid(d, 2))
@@ -48,12 +48,12 @@ pub fn ni(d: T, k: usize) -> usize {
 }
 
 #[inline(always)]
-pub fn is_plain(d: T) -> bool {
+pub fn is_plain(d: T) -> bol {
     aux(kid(d, 5)) == 1
 }
 
 #[inline(always)]
-pub fn is_closed(d: T) -> bool {
+pub fn is_closed(d: T) -> bol {
     aux(kid(d, 6)) == 1
 }
 
@@ -110,7 +110,7 @@ pub fn field(c: T, j: usize) -> T {
 
 /// A recursive field has neither domain nor index.
 #[inline(always)]
-pub fn is_simple(field: T) -> bool {
+pub fn is_simple(field: T) -> bol {
     len(kid(field, 0)) == 0 && len(kid(field, 1)) == 0
 }
 

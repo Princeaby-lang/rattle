@@ -10,22 +10,22 @@ use Rattle.body.specs.Intrinsics as it
 from Rattle.body.specs.Intrinsics use Intrinsic
 from Rattle.core.specs.Traits.Cmp use text_eq
 use Rattle.lower.crate.needs {𝓁} as goal
-from Rattle.lower.crate.proofs.Naming {𝓁} use differs, is_named
+from Rattle.lower.crate.profs.Naming {𝓁} use differs, is_named
 from Rattle.lower.specs.Internal.Expanding use allows, binary_in, unary_in
 from Rattle.lower.specs.Lang use intrinsic_named, rows
 from Rattle.lower.specs.Lemmas.Emitting.Names use IsNoneOf, found_in, named, otherwise
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Text use codes
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- Not one that `takes` has a name for.
-abbrev is_unlisted : Option Intrinsic → Bool
+abbrev is_unlisted : Option Intrinsic → Bol
 is_unlisted None = true
 is_unlisted (Some it.forget) = true
 is_unlisted (Some it.inputs) = true
@@ -39,7 +39,7 @@ is_unlisted (Some (it.binary _)) = true
 is_unlisted _ = false
 
 mod _ (name : Text) (types operands : ℕ) where
-  abbrev Allows : Bool → Type 0
+  abbrev Allows : Bol → Type 0
   Allows test = allows (intrinsic_named name) types operands ≡ test
 
   allows_named : {text : Text} → name ≡ text → Allows (allows (found_in rows text) types operands)
@@ -52,7 +52,7 @@ mod _ (name : Text) (types operands : ℕ) where
   of_type (inr (inl is)) = allows_named is
   of_type (inr (inr is)) = allows_named is
 
-  either : {one other : Text} (test : Bool)
+  either : {one other : Text} (test : Bol)
       → allows (found_in rows one) types operands ≡ test
       → allows (found_in rows other) types operands ≡ test
       → (name ≡ one) ⊎ (name ≡ other)
@@ -93,7 +93,7 @@ mod _ (name : Text) (types operands : ℕ) where
 
   on_one_of_any :
       (name ≡ codes "retype")
-        ⊎ ((name ≡ codes "choose_bits")
+        ⊎ ((name ≡ codes "chose_bits")
             ⊎ ((name ≡ codes "size_from") ⊎ (name ≡ codes "align_from")))
       → Allows (eqb operands 1)
   on_one_of_any (inl is) = allows_named is
@@ -101,7 +101,7 @@ mod _ (name : Text) (types operands : ℕ) where
   on_one_of_any (inr (inr (inl is))) = allows_named is
   on_one_of_any (inr (inr (inr is))) = allows_named is
 
-abbrev as_operator : Option Mir.UnaryOp → Option Mir.BinaryOp → (types operands : ℕ) → Bool
+abbrev as_operator : Option Mir.UnaryOp → Option Mir.BinaryOp → (types operands : ℕ) → Bol
 as_operator unary binary types operands =
     cond (is_some unary) (eqb types 1 && eqb operands 1)
       (cond (is_some binary) (eqb types 1 && eqb operands 2) true)
@@ -124,7 +124,7 @@ by_operator (Some _) _ _ never = absurd (false≢true never)
 abbrev listed : List String
 listed = [ "size_of", "align_of", "uninit", "load", "load_unaligned", "black_box", "store",
     "store_unaligned", "mul_add", "select", "drop_in_place", "bit_cast", "truncating_cast",
-    "saturating_cast", "rounding_cast", "transmute", "table_of", "retype", "choose_bits",
+    "saturating_cast", "rounding_cast", "transmute", "table_of", "retype", "chose_bits",
     "size_from", "align_from", "drop_from", "is_same", "copy_bytes", "copy_nonoverlapping",
     "fill_bytes", "compare_bytes" ]
 
@@ -135,7 +135,7 @@ by_default : (name : Text) (types operands : ℕ)
 by_default name types operands differs =
     by_operator _ types operands (otherwise is_unlisted listed name differs refl refl)
 
-allowed : {name text : Text} {test : Bool} (types operands : ℕ)
+allowed : {name text : Text} {test : Bol} (types operands : ℕ)
     → test ≡ text_eq name text
     → test ≡ true
     → Allows name types operands (allows (found_in rows text) types operands)

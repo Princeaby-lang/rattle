@@ -17,15 +17,15 @@ from Rattle.mid.types use
     Test-Type as Test
 from Rattle.mid_func.specs.Fits use at_row, get_or-rows, rows_short, some_in_map
 from Rattle.simplify.specs.Checks.Forming use line_at
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.types use ssa-roles-Roles as Roles
 from Rattle.simplify_theory.specs.Uses use base, end_inputs, index, lhs, line_inputs, rhs
 from Rattle.walk_theory.specs.Formed use LineAt, Names
 from Rattle.walk_theory.specs.Walked use Leads, Tree, writes, ◌∈◌
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
 from native.List use
     drop, get_elem?, get_or, get_or-drop, get_or-take, length, length-drop, length-take, take
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr
@@ -233,7 +233,7 @@ writes_are (plain x) = plain-writes x
 writes_are (call g args results) = refl
 
 -- ---- a move and its parts
-abbrev is_move : Line → Bool
+abbrev is_move : Line → Bol
 is_move (call g args results) = false
 is_move (plain x) = elim x [
   | Inst.Nop ↦ false
@@ -361,7 +361,7 @@ no_move f (Inst.FloatToFloat k u a) d s h p = true≢false (sym (ap is_move p))
 no_move f (Inst.Call callee args results) d s h p = true≢false (sym (ap is_move p))
 no_move f (Inst.Havoc u) d s h p = true≢false (sym (ap is_move p))
 
-abbrev is_nop : Line → Bool
+abbrev is_nop : Line → Bol
 is_nop (call g args results) = false
 is_nop (plain x) = elim x [
   | Inst.Nop ↦ true
@@ -467,12 +467,12 @@ params_are f = refl
 
 -- ---- blocks
 pub block_fits :
-    (f : Func) → Good f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
-block_fits f good b h =
-    (good.1.block_runs b (block_row f b) h
-      (at_row f.blocks b no_block (omega (good.0.blocks, good.0.nblocks)))).0
+    (f : Func) → God f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
+block_fits f god b h =
+    (god.1.block_runs b (block_row f b) h
+      (at_row f.blocks b no_block (omega (god.0.blocks, god.0.nblocks)))).0
 
-mod _ (f : Func) (roles : Roles) (good : Good f) where
+mod _ (f : Func) (roles : Roles) (god : God f) where
   abbrev seen : Block → Code
   seen k = (map (line_of f) (rows f.insts k.insts), end_of f k.term)
 
@@ -481,10 +481,10 @@ mod _ (f : Func) (roles : Roles) (good : Good f) where
       → (b < f.nblocks) × (c ≡ seen (block_row f b))
   unfolding graph
   code_is b c e =
-      let w = some_in_map seen f.nblocks f.blocks b c no_block (rw good.1.whole at e) in (w.0, w.2)
+      let w = some_in_map seen f.nblocks f.blocks b c no_block (rw god.1.whole at e) in (w.0, w.2)
 
   pub run_fits : (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
-  run_fits b h = block_fits f good b h
+  run_fits b h = block_fits f god b h
 
   pub Line-is : (b k : ℕ) (x : Line)
       → LineAt (graph f) b k x
@@ -502,12 +502,12 @@ mod _ (f : Func) (roles : Roles) (good : Good f) where
   has_code b h =
       let n = f.nblocks in
       let long : b < length (take n f.blocks) =
-        omega (length-take n f.blocks, good.0.blocks, good.0.nblocks) in
-      rw (good.1.whole, elem_at seen (take n f.blocks) b no_block long,
+        omega (length-take n f.blocks, god.0.blocks, god.0.nblocks) in
+      rw (god.1.whole, elem_at seen (take n f.blocks) b no_block long,
         get_or-take n f.blocks b no_block h)
 
   pub end_Below : (b : ℕ) → b < f.nblocks → Below f.nregs (end_regs (end_of f (block_row f b).term))
-  end_Below b h = good.1.ends b (seen (block_row f b)) (has_code b h)
+  end_Below b h = god.1.ends b (seen (block_row f b)) (has_code b h)
 
   pub line_at_lem : (b k : ℕ)
       → b < f.nblocks
@@ -517,7 +517,7 @@ mod _ (f : Func) (roles : Roles) (good : Good f) where
       let run = (block_row f b).insts in
       let long : k < length (rows f.insts run) =
         omega (length-take run.len (drop run.first f.insts), length-drop run.first f.insts,
-          run_fits b h, good.0.ninsts, good.0.insts) in
+          run_fits b h, god.0.ninsts, god.0.insts) in
       (seen (block_row f b), has_code b h,
         rw (elem_at (line_of f) (rows f.insts run) k Inst.Nop long,
           get_or-rows f.insts run k Inst.Nop inside))

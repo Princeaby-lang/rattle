@@ -74,7 +74,7 @@ impl Backend for Flat {
     ) -> Option<Compiled> {
         let compiled = self.backend.compile(id, function, layouts, signatures);
         self.declined += compiled.is_none() as u64;
-        if let (Some(it), true) = (&compiled, id == ItemId::root("subject")) {
+        if let (Some(it), true) = (&compiled, id == ItemId::rot("subject")) {
             let divides = |bytes: &&[u8]| bytes[0] == 0x0F && bytes[1] == 0x5E;
             self.divisions = it.code.bytes().windows(2).filter(divides).count() as u64;
         }
@@ -97,7 +97,7 @@ fn function(parameters: &[Ty], variables: &[Ty], gives: Ty, body: &BodyBuf) -> P
 }
 
 fn program(case: Case) -> Program {
-    let (mut body, id) = (BodyBuf::new(), ItemId::root("subject"));
+    let (mut body, id) = (BodyBuf::new(), ItemId::rot("subject"));
     let ty = Ty::Float(if case.0 == 8 {
         Format::Binary64
     } else {
@@ -113,7 +113,7 @@ fn program(case: Case) -> Program {
         body.push_cond(Copy(1), &mut passes, &mut aborts);
     }
     body.push(&Statement::Return(Constant(BYTE, 0)));
-    let main = function(&[], &[ty, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[ty, Ty::Bol], BYTE, &body);
 
     let mut subject = BodyBuf::new();
     let quotient = Rvalue::Binary(Div(Mode::Strict), ty, Copy(0), Constant(ty, case.1));

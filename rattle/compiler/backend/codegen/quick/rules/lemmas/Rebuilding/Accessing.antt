@@ -41,12 +41,12 @@ from Rattle.flat_rules.specs.Lemmas.Words use number_in-pointing
 from Rattle.flat_rules.specs.Rebuilt use IsInCells, IsPromoted, Reaches, address_in, anew, made_by
 from Rattle.flat_stages.specs.Building use
     IsQuiet, IsSound, OnlyAdds, stays, steps as slides_on, the_value_as
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from native.Bool use eqb, leb, ltb
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -86,7 +86,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
   abbrev renewed : Op
   renewed = anew it.old it.choice it.whole it.plan here
 
-  abbrev fits : Bool
+  abbrev fits : Bol
   fits = cond (eqb here.class 16) (fits_vector here.width) (is_width here.width)
 
   pub record Aimed (aim : Op) (middle at : ℕ) : Type 0 where
@@ -220,7 +220,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
         let frame = op_at it.old here.a in
         let (is_frame, is_cells) = inside.is_promoted in
         let hidden = it.hides frame.c (it.is_rebuilding.are_gone frame.c cells is_cells) in
-        let (room, has_room, size) = it.is_rebuilding.are_cells.fit frame.c cells is_cells in
+        let (rom, has_rom, size) = it.is_rebuilding.are_cells.fit frame.c cells is_cells in
         let late : eqb here.a 0 ≡ false =
           by_test (eqb here.a 0)
             (λ first.
@@ -245,21 +245,21 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
             (sym (number_in-pointing 8 _ (some frame.c)) ∙ rw same_word_here at is_number) in
         let alone : eqb here.b 0 ≡ true = grind_qf only inside.has_no_index in
         let sum = (only_if_found (leb here.x 3) _ (rw alone at rest)).1 in
-        let room_left = rw hidden at (it.is_placement.inside frame.c room has_room) in
+        let rom_left = rw hidden at (it.is_placement.inside frame.c rom has_rom) in
         let is_start : start ≡ 2 ^ 63 + 2 ^ 15 * (s.base % 2 ^ 47) + it.placement.offset frame.c =
           rw hidden refl in
         let is_at : at ≡ start + offset = grind_qf only (sum, is_base_number, inside.is_at,
-          inside.is_inside, size, room_left, is_start, it.is_placement.is_small) in
-        let within : leb start at && leb (at + here.width) (start + room.size) ≡ true =
+          inside.is_inside, size, rom_left, is_start, it.is_placement.is_small) in
+        let within : leb start at && leb (at + here.width) (start + rom.size) ≡ true =
           grind_qf only (is_at, inside.is_inside, size) in
         let allowed : it.placement.is_hidden frame.c
               && leb start at
-              && leb (at + here.width) (start + room.size)
+              && leb (at + here.width) (start + rom.size)
             ≡ true =
           grind_qf only (hidden, within) in
         let back : at - start ≡ offset = omega only is_at in
         (grind_qf only (is_at, is_start),
-          rw (is_word, target_of-pointing, has_room)
+          rw (is_word, target_of-pointing, has_rom)
             (ap (λ test. only_if test (frame.c, at - start)) allowed
               ∙ ap (λ (it_offset : ℕ). some (frame.c, it_offset)) back))
 
@@ -284,7 +284,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
         Falling.falls turn later ready on (rw own refl, at)
           (adds.is_quiet.goes_on ∙ rw own refl, rw own refl, adds.is_quiet.has_nothing.1)
           (adds.frame.0 ∙ alike.frame.0 ∙ rw own refl, adds.frame.1 ∙ alike.frame.1 ∙ rw own refl)
-          (values_stay it later ready turn.fell (λ loop. cc only (loop, is_store))
+          (values_stay it later ready turn.fell (λ lop. cc only (lop, is_store))
               (λ _ _. rw own refl) (adds.values, adds.frame.0)
               λ _ (_, gives_one) _. absurd (cc only (rw is_store at gives_one)),
             store)
@@ -339,8 +339,8 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                       (λ unsigned.
                         let narrow : class ≡ here.width =
                           grind_qf only (is_class, other, unsigned) in
-                        let room : leb here.width 8 ≡ true = grind_qf only (short other) in
-                        rw (same_sign other, other, unsigned, narrow, room,
+                        let rom : leb here.width 8 ≡ true = grind_qf only (short other) in
+                        rw (same_sign other, other, unsigned, narrow, rom,
                             widened_ends here.width word)
                           refl)
                       λ signed.
@@ -385,7 +385,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                           (by_test (eqb here.class 16) (λ float. rw float refl)
                             λ other. rw other refl),
                         made_more here (holds fits is_fit) has)))) in
-            let fits_too : only_if
+            let fits_to : only_if
                   (cond (eqb class 16) (fits_vector here.width) (is_width here.width)) tt
                 ≡ some tt =
               rw same_side is_fit in
@@ -399,7 +399,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                         let (also, kept) = same_place (inl is_load) aimed place is_place in
                         let more : Word = λ index. u.hidden place.0 (place.1 + index) in
                         let slips : new_move it u ≡ goes (λ _. after more) =
-                          moves ∙ rw (fits_too, aimed.same, high, also, loaded more) refl in
+                          moves ∙ rw (fits_to, aimed.same, high, also, loaded more) refl in
                         let (same, fell_there) =
                           arrives less more later
                             (λ index _. rw aimed.adds.variables.1 (
@@ -414,16 +414,16 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
               λ low.
                 let reading = reads here.width at λ bits.
                   having_loaded it.whole it.placement u load (flat_ir-specs-Words-plain bits) in
-                let looks : new_move it u ≡ reading = moves ∙ rw (fits_too, aimed.same, low) refl in
+                let loks : new_move it u ≡ reading = moves ∙ rw (fits_to, aimed.same, low) refl in
                 record {
                   follows = λ own.
-                      (together it u _ reading aimed.slides looks (refl, refl,
+                      (together it u _ reading aimed.slides loks (refl, refl,
                           λ bits later is_it.
                             let word = flat_ir-specs-Words-plain bits in
                             (after word, loaded word,
                               then_fell it (
                                 (arrives word word later (λ _ _. covers_itself _) is_it
-                                    (fine_by it u _ aimed.is_fine looks bits _ (loaded word)
+                                    (fine_by it u _ aimed.is_fine loks bits _ (loaded word)
                                       (inr (refl, rw same_op refl)))).1
                                   (sound_by it s _ turn.fell.is_sound own bits later
                                     is_it))))).follows
@@ -582,7 +582,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
   right_there : (object : ℕ) (bytes : ℕ → Byte) → changed s.hidden object bytes object ≡ bytes
   right_there object _ = let same : eqb object object ≡ true = grind_qf only in rw same refl
 
-  abbrev fits_source : Bool
+  abbrev fits_source : Bol
   fits_source =
       cond (is_float_value it.old it.placement here.c) (fits_vector here.width)
         (is_width here.width)
@@ -692,7 +692,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
           Falling.falls turn later ready on (refl, rw same refl)
             (rw same turn.fell.gives_up, turn.fell.sent.0, rw same turn.fell.sent.1)
             (rw same alike.frame)
-            (Falling.nothing_new turn later ready (λ loop. cc only (loop, is_frame))
+            (Falling.nothing_new turn later ready (λ lop. cc only (lop, is_frame))
                 (refl, rw same refl, rw same refl),
               store_but_cells here.c cells later ready is_cells (refl, rw same refl)
                 (λ other. elsewhere here.c other blank) outside

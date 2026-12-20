@@ -7,7 +7,7 @@ pub mod Table
 pub mod Measure
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.link.crate.needs {𝓁} as goal
 from Rattle.link.specs.Internal.Layout use IsSettled, Owns, address_in
 from Rattle.link.specs.Internal.Measure use definitions_in
@@ -20,10 +20,10 @@ from Rattle.link.types use layout-measure-Placed as Placed
 from Rattle.object.specs.Object use Object
 from RattleLanguage.Target use address_space
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Lists.Appending use drop-append_at, take-append_at
-from RattleLemmas.Proofs.Lists.Parts use drop_next
-from RattleLemmas.Proofs.Quantifiers use All-drop, All-push, All-take
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Lists.Appending use drop-append_at, take-append_at
+from RattleLemmas.Profs.Lists.Parts use drop_next
+from RattleLemmas.Profs.Quantifiers use All-drop, All-push, All-take
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLists.Ends use map_next
 from native.List use drop, get_or, length, length-append, map-drop, map-take, take
 from std.List use List, ◌++◌, ◌∷◌
@@ -33,16 +33,16 @@ pub layout-definition_count-overflow_add-count :
     goal.layout-definition_count-overflow_add-count-goal
 layout-definition_count-overflow_add-count known =
     let batch-same : known.into_iter.result ≡ known.batches.result.now = grind_qf in
-    let batch-loop = known.loop-batch.invariant in
-    let batch-holds = rw batch-same at batch-loop.holds in
-    let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
+    let batch-lop = known.lop-batch.invariant in
+    let batch-holds = rw batch-same at batch-lop.holds in
+    let batch-steps : known.lop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let batch-test = loops.counted_inside batch-loop batch-same batch-steps in
+    let batch-test = lops.counted_inside batch-lop batch-same batch-steps in
     let batch-item =
-      loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
+      lops.counted_item batch-lop batch-same batch-steps known.in-Some.field-0.now in
     let all = known.batches.result.now in
-    let i = batch-loop.index in
+    let i = batch-lop.index in
     let before = flat_map (λ batch. batch) (take i all) in
     grind (usual, known.requires, batch-holds, ap length known.batches.ensures.value,
       ap length known.definitions.ensures.value,
@@ -51,17 +51,17 @@ layout-definition_count-overflow_add-count known =
       length-append (before ++ known.in-Some.field-0.now)
         (flat_map (λ batch. batch) (drop (i + 1) all)))
 
-pub layout-definition_count-loop-batch-preserved :
-    goal.layout-definition_count-loop-batch-preserved-goal
-layout-definition_count-loop-batch-preserved known =
+pub layout-definition_count-lop-batch-preserved :
+    goal.layout-definition_count-lop-batch-preserved-goal
+layout-definition_count-lop-batch-preserved known =
     let batch-same : known.into_iter.result ≡ known.batches.result.now = grind_qf in
-    let batch-loop = known.loop-batch.invariant in
-    let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
+    let batch-lop = known.lop-batch.invariant in
+    let batch-steps : known.lop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let batch-item =
-      loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
-    loops.counted_step batch-loop batch-steps
+      lops.counted_item batch-lop batch-same batch-steps known.in-Some.field-0.now in
+    lops.counted_step batch-lop batch-steps
       (grind (usual, sizes_fields, widest_fields, common_steps))
 
 pub layout-definition_count-returns : goal.layout-definition_count-returns-goal
@@ -83,9 +83,9 @@ starts_with : (objects : List Object) (i : ℕ) (it : Object) (rest : List Place
     → definitions_in rest ≡ it.definitions ++ definitions_of (drop (i + 1) objects)
 starts_with objects i it _ inside is_it same = rw (drop_next objects i it inside, ← is_it) at same
 
-pub layout-impl-Layout-a-owners-loop-object-init :
-    goal.layout-impl-Layout-a-owners-loop-object-init-goal
-layout-impl-Layout-a-owners-loop-object-init known = record {
+pub layout-impl-Layout-a-owners-lop-object-init :
+    goal.layout-impl-Layout-a-owners-lop-object-init-goal
+layout-impl-Layout-a-owners-lop-object-init known = record {
   index = 0;
   fits = omega;
   rest_is = refl;
@@ -101,23 +101,23 @@ layout-impl-Layout-a-owners-loop-object-init known = record {
         });
 }
 
-pub layout-impl-Layout-a-owners-loop-object-preserved :
-    goal.layout-impl-Layout-a-owners-loop-object-preserved-goal
-layout-impl-Layout-a-owners-loop-object-preserved known =
+pub layout-impl-Layout-a-owners-lop-object-preserved :
+    goal.layout-impl-Layout-a-owners-lop-object-preserved-goal
+layout-impl-Layout-a-owners-lop-object-preserved known =
     let object-same : known.into_iter.result ≡ known.args.objects.now = grind_qf in
-    let object-loop = known.loop-object.invariant in
-    let object-holds = object-loop.holds in
-    let object-steps : known.loop-object.object-iterator ≡ known.in-Some.field-0.now
+    let object-lop = known.lop-object.invariant in
+    let object-holds = object-lop.holds in
+    let object-steps : known.lop-object.object-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let object-test = loops.counted_inside object-loop object-same object-steps in
+    let object-test = lops.counted_inside object-lop object-same object-steps in
     let object-item =
-      loops.counted_item object-loop object-same object-steps known.in-Some.field-0.now in
-    loops.counted_step object-loop object-steps
+      lops.counted_item object-lop object-same object-steps known.in-Some.field-0.now in
+    lops.counted_step object-lop object-steps
       let was = object-holds in
         let all = known.args.objects.now in
-        let rest = known.loop-object.rest.now in
-        let i = object-loop.index in
+        let rest = known.lop-object.rest.now in
+        let i = object-lop.index in
         let own = known.in-Some.field-0.now.definitions in
         let later = definitions_of (drop (i + 1) all) in
         let count = sym known.definition_count.ensures.value in

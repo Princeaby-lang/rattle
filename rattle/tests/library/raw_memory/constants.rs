@@ -11,9 +11,9 @@ const FULL: u32 = unsafe { MaybeUninit::new(7).assume_init() };
 const ZEROS: ([u16; 2], u8) = unsafe { (MaybeUninit::zeroed().assume_init(), zeroed()) };
 
 const WRITTEN: (u8, u8) = {
-    let mut room = MaybeUninit::uninit();
-    *room.write(1) += 1;
-    unsafe { (*room.assume_init_ref(), room.assume_init_read()) }
+    let mut rom = MaybeUninit::uninit();
+    *rom.write(1) += 1;
+    unsafe { (*rom.assume_init_ref(), rom.assume_init_read()) }
 };
 
 fn main() {

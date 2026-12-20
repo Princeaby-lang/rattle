@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Each way into the pieces or the loop does what the source's loop does.
+-- Each way into the pieces or the lop does what the source's lop does.
 from Prim.Native.Nat use bit_and, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use
     Agree, Ahead, Flows, Leaps, Moves, Stands, as_flow, halts, lands, runs, steps, then_moves, there
@@ -16,7 +16,7 @@ from Rattle.expand_theory.specs.Lemmas.Bulk.Wide.Running use Makes, Names, by_le
 from Rattle.expand_theory.specs.Lemmas.Copies.Long use leaves
 from Rattle.expand_theory.specs.Lemmas.Rules use Agree-fresh
 from Rattle.expand_theory.specs.Turning use
-    Loop, Sound, Source, again, byte, first, loaded, size, turn
+    Lop, Sound, Source, again, byte, first, loaded, size, turn
 from Rattle.machine.types use Width
 from Rattle.mid.specs.Graph use Code, End, Graph, branch, jump, plain
 from Rattle.mid.specs.Meaning use
@@ -25,20 +25,20 @@ from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use Addr, BinOp, Cond, Inst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.wide_run.specs.Run use AreBytes, Mem, go, stuck as halt
 from RattleLemmas.Memory use load_bytes, update
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, le_of_Passes-leb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ (old : ℕ → Bool) (G G' : Graph) where
+mod _ (old : ℕ → Bol) (G G' : Graph) where
   -- the target takes a step that leaves the memory as it is
   earlier : (t t' : State) (n : Mem)
       → step G' t.lines t.end t.regs t.area n ≡ go (λ z. t') n
@@ -49,7 +49,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
   earlier t t' n e s m (lands l q small flows) =
       lands l q small λ b' q'. steps _ n e λ z. as_flow (flows b' q')
 
-  mod _ (l : Loop) (sound : Sound l) (known : Known old l)
+  mod _ (l : Lop) (sound : Sound l) (known : Known old l)
       (here : get_elem? G.blocks l.head ≡ some (turn l)) (base : ℕ)
       (olds : (r : ℕ) → Passes (old r) → r < base) (area : ℕ) (ρ₀ : Regs) (m₀ : Mem)
       (small : AreBytes m₀.at) where
@@ -78,8 +78,8 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
     unfolding step
     line i c ρ d v is = earlier _ _ m₀ (ap (apply c ρ area m₀) is) _ m₀
 
-    -- a test that fails goes to the loop
-    either : (t : Test) (next : ℕ) (c : Code) (ρ : Regs) (b : Bool)
+    -- a test that fails goes to the lop
+    either : (t : Test) (next : ℕ) (c : Code) (ρ : Regs) (b : Bol)
         → test ρ t ≡ b
         → Agree old ρ₀ ρ
         → get_elem? G'.blocks next ≡ some c
@@ -94,7 +94,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
     abbrev Goal : Regs → Mem → Code → State → Mem → Type 0
     Goal ρ₁ m₁ b' = Moves G' (Stands old b' ρ₁ area m₁)
 
-    -- the source runs through the loop, and then the target goes on from c
+    -- the source runs through the lop, and then the target goes on from c
     after_turns :
         p < e
         → (p + 1 ≡ e → ρ₀ l.phi.id < 2 ^ 64)
@@ -206,7 +206,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
           either _ begun c ρ _ told agree at
             λ same. clears c rest ρ agree let is = eq_of_Passes-eqb _ _ same in omega
 
-    mod _ (end count dst span last done : Reg) (made : Made) (big : Bool) (ready body later : ℕ)
+    mod _ (end count dst span last done : Reg) (made : Made) (big : Bol) (ready body later : ℕ)
         (code : Widened G' l base end count dst span last done made big ready body later) where
       -- what holds once the sizes are taken
       record Sized (ρ : Regs) : Type 0 where
@@ -543,7 +543,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
                 sizes omega sixteen (λ is. wider (wider_so is)) ρ₂ agree₂ (rw has_end refl)
                   (has_count ∙ omega)
 
-  mod _ (l : Loop) (sound : Sound l) (known : Known old l)
+  mod _ (l : Lop) (sound : Sound l) (known : Known old l)
       (here : get_elem? G.blocks l.head ≡ some (turn l)) (base : ℕ)
       (olds : (r : ℕ) → Passes (old r) → r < base) where
     pub Leaps-Once : (from : Addr) (begin len begun : ℕ)
@@ -558,7 +558,7 @@ mod _ (old : ℕ → Bool) (G G' : Graph) where
           (enters l sound known here base olds area ρ m small from begin len once begun held ρ'
             agree)
 
-    mod _ (end count dst span last done : Reg) (made : Made) (big : Bool) (ready body later : ℕ)
+    mod _ (end count dst span last done : Reg) (made : Made) (big : Bol) (ready body later : ℕ)
         (code : Widened G' l base end count dst span last done made big ready body later) where
       pub leaps : (long : ℕ)
           → get_elem? G'.blocks long ≡ some (ordered l end ready)

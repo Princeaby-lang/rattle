@@ -4,9 +4,9 @@
 //! The tree of modules (docs/packaging.md §1): which beginning of a `use` path is a module, and
 //! who may name it.
 //!
-//! A module exists because its parent's header says `mod B` or `pub mod B`; a library's root module is named as the
+//! A module exists because its parent's header says `mod B` or `pub mod B`; a library's rot module is named as the
 //! library. So the tree is read off headers, with nothing checked, and what a file needs is read off its own
-//! header and the tree: of each path, the longest beginning that is a module (as a rule less the last name, if that is to be an item's). The rest of the path is looked up in
+//! header and the tree: of each path, the longest beginning that is a module (as a rule less the last name, if that is to be an item's). The rest of the path is loked up in
 //! that module's table by the scope checker.
 
 pub(crate) mod afar;
@@ -33,31 +33,31 @@ pub(crate) struct UsePath {
     /// how many bytes of `whole` the groups' paths take, the dots between them included (0: no group)
     pub groups: usize,
     /// marked `syntax`: what stands around it is then the module
-    pub syntax: bool,
+    pub syntax: bol,
     /// its line is marked `pub`, `unfoldable`
-    pub public: bool,
-    pub unfoldable: bool,
+    pub public: bol,
+    pub unfoldable: bol,
     /// for each beginning of `whole`, by its number of segments less one, where it ends
     /// ([`crate::cst::UseLeaf::place_of`])
     pub places: Vec<Span>,
     /// the name that the leaf brings: its `as` name, or else the path's last segment. If the whole path is a module, that is the
-    /// module's qualifier. (Of a dotted name of the text, [`UsePath::read_as_a_path`]: empty. So too of a glob, which brings no one name.)
+    /// module's qualifier. (Of a dotted name of the text, [`UsePath::read_as_a_path`]: empty. So to of a glob, which brings no one name.)
     pub local: String,
     /// the text has `package.` before it, which is left out of `whole`: it begins at the libraries. Nothing that the header brings hides its first segment, and that segment is
     /// no module of the file's own library
-    pub rooted: bool,
+    pub roted: bol,
     /// it is a leaf of a `use` line that stands in a text: not a line that is given as data, and not a dotted name of a term
-    pub leaf_of_a_text: bool,
-    /// It is stated for the terms of a module that is filled ([`crate::plugin::BuiltModule::reads`]): it makes an edge, and brings no name. Its first name is a library's, `rooted`
+    pub leaf_of_a_text: bol,
+    /// It is stated for the terms of a module that is filled ([`crate::plugin::BuiltModule::reads`]): it makes an edge, and brings no name. Its first name is a library's, `roted`
     /// or not: it is not read in the module's own scope
-    pub for_a_term: bool,
+    pub for_a_term: bol,
     /// It is a dotted name of a declaration ([`UsePath::read_as_a_path`]). Its last name is an item's, whatever the tree has so spelled: a module cannot stand where an item is wanted. So the
     /// module that it leads to is sought among the names before the last. (Not below `Prim`, where a name that is all a native extension's module is told of the extension.)
-    pub ends_in_an_item: bool,
+    pub ends_in_an_item: bol,
     /// what its last name is to be, if it says so. (Of a glob: the name before the `.*`.) An item's name is no step behind a row ([`Tree::find`])
     pub form: Option<LeafForm>,
     /// the name that it brings may pass levels ([`Cst::leaves_that_may_pass`])
-    pub may_pass: bool,
+    pub may_pass: bol,
     /// the named block in which its line stands ([`Cst::blocks_of_the_header`])
     pub block: Option<String>,
 }
@@ -138,7 +138,7 @@ impl UsePath {
         // was read at stands for each.)
         let names: Vec<_> = match read.at.holds_in(src) {
             true => (crate::token::segments(src, read.at))
-                .skip(read.rooted as usize)
+                .skip(read.roted as usize)
                 .collect(),
             false => Vec::new(),
         };
@@ -157,7 +157,7 @@ impl UsePath {
                 false => vec![read.at; count],
             },
             local: String::new(),
-            rooted: read.rooted,
+            roted: read.roted,
             leaf_of_a_text: false,
             for_a_term: false,
             ends_in_an_item: true,
@@ -167,16 +167,16 @@ impl UsePath {
 
     /// [`UsePath::read_as_a_path`] of each of `read`, each spelling once.
     pub(crate) fn all_read_as_paths(src: &str, read: &[crate::scope::PathRead]) -> Vec<UsePath> {
-        let mut seen: crate::hash::TextSet<(bool, &str)> = Default::default();
+        let mut seen: crate::hash::TextSet<(bol, &str)> = Default::default();
         (read.iter())
-            .filter(|path| seen.insert((path.rooted, path.names.as_str())))
+            .filter(|path| seen.insert((path.roted, path.names.as_str())))
             .filter_map(|path| UsePath::read_as_a_path(src, path))
             .collect()
     }
 
     /// How the path came to antt.
     fn came(&self) -> PathCame {
-        match (self.rooted, self.leaf_of_a_text || self.local.is_empty()) {
+        match (self.roted, self.leaf_of_a_text || self.local.is_empty()) {
             (true, true) => PathCame::BehindPackage,
             (true, false) => PathCame::AsData,
             (false, _) => PathCame::Plain,
@@ -188,7 +188,7 @@ impl UsePath {
     }
 
     /// What the walk found for this path.
-    fn found(&self, written: String, module: Result<String, WhyNot>, public: bool) -> Found {
+    fn found(&self, written: String, module: Result<String, WhyNot>, public: bol) -> Found {
         let last = written.split('.').count() - 1;
         Found {
             at: self.place_of(last),
@@ -214,12 +214,12 @@ pub struct Child {
     pub name: String,
     /// the line is marked `pub`: whoever can name the parent can name the child. Else only the parent can, and the modules
     /// below the parent
-    pub public: bool,
+    pub public: bol,
 }
 
 impl Child {
     /// A child with these fields. Unlike a struct literal, this call goes on compiling when `Child` gains a field.
-    pub fn new(name: impl Into<String>, public: bool) -> Child {
+    pub fn new(name: impl Into<String>, public: bol) -> Child {
         Child {
             name: name.into(),
             public,
@@ -269,16 +269,16 @@ pub(crate) struct Header {
     /// the `mod` lines
     pub mods: Vec<Child>,
     /// the text holds nothing else: it declares nothing
-    pub alone: bool,
+    pub alone: bol,
     /// it was read off a text, and is not made of lines that are given as data. Only a text's own paths are read in the module's scope
-    pub of_a_text: bool,
+    pub of_a_text: bol,
 }
 
 impl Header {
     /// The header of a module that is filled: its `use` lines, and then the leaves that are stated for its terms.
     fn of_what_is_stated(stated: &crate::plugin::Stated) -> Header {
         use super::entry::GuestBrings;
-        let for_a_term = |whole: String, module: usize, syntax: bool, rooted: bool| UsePath {
+        let for_a_term = |whole: String, module: usize, syntax: bol, roted: bol| UsePath {
             may_pass: false,
             block: None,
             whole,
@@ -289,7 +289,7 @@ impl Header {
             places: Vec::new(),
             // (it brings no name: [`Header::bringing`])
             local: String::new(),
-            rooted,
+            roted,
             leaf_of_a_text: false,
             for_a_term: true,
             ends_in_an_item: false,
@@ -300,13 +300,13 @@ impl Header {
             let path = names.join(".");
             match &leaf.brings {
                 GuestBrings::Syntax { name, .. } => {
-                    for_a_term(format!("{path}.{name}"), path.len(), true, leaf.rooted)
+                    for_a_term(format!("{path}.{name}"), path.len(), true, leaf.roted)
                 }
                 GuestBrings::Module { .. } => UsePath {
                     form: Some(LeafForm::Module),
-                    ..for_a_term(path, 0, false, leaf.rooted)
+                    ..for_a_term(path, 0, false, leaf.roted)
                 },
-                _ => for_a_term(path, 0, false, leaf.rooted),
+                _ => for_a_term(path, 0, false, leaf.roted),
             }
         });
         let mut header = Header::of_lines(&stated.uses);
@@ -330,7 +330,7 @@ impl Header {
                     .into_owned(),
             },
             // (what is handed over as data meets no scope)
-            rooted: true,
+            roted: true,
             leaf_of_a_text: false,
             for_a_term: false,
             ends_in_an_item: false,
@@ -365,7 +365,7 @@ impl Header {
                 unfoldable: false,
                 places: leaf.places.clone(),
                 local: plain(rename.as_ref().or(leaf.path.last())?),
-                rooted: true,
+                roted: true,
                 leaf_of_a_text: !leaf.places.is_empty(),
                 for_a_term: false,
                 ends_in_an_item: false,
@@ -379,7 +379,7 @@ impl Header {
     }
 
     /// The leaves that bring a name, by their block and that name, each by its place in `paths`. Not a leaf marked `syntax`, which brings no name. Nor a glob: the header does not show what it brings. Only names for which `such` holds.
-    fn bringing(&self, such: impl Fn(&str) -> bool) -> Map<(Option<&str>, &str), Vec<usize>> {
+    fn bringing(&self, such: impl Fn(&str) -> bol) -> Map<(Option<&str>, &str), Vec<usize>> {
         let mut bringing: Map<_, Vec<usize>> = Map::default();
         for (k, path) in self.paths.iter().enumerate() {
             if !path.syntax && !path.local.is_empty() && such(&path.local) {
@@ -411,7 +411,7 @@ impl Header {
             leaves.map(|leaf| (leaf, Some(toks.text(src, *name).to_string())))
         });
         let inside = inside.filter(|(it, _)| {
-            it.rooted(src, toks)
+            it.roted(src, toks)
                 || !names.contains(antt_text::show::first_name(&it.whole(src, toks)))
         });
         let paths: Vec<UsePath> = (leaves.iter().map(|leaf| (leaf.clone(), None)).chain(inside))
@@ -431,7 +431,7 @@ impl Header {
                             .expect("a path has a segment")
                             .to_string(),
                     },
-                    rooted: leaf.rooted(src, toks),
+                    roted: leaf.roted(src, toks),
                     leaf_of_a_text: true,
                     for_a_term: false,
                     ends_in_an_item: false,
@@ -501,7 +501,7 @@ impl Header {
 pub(crate) enum Unread {
     /// the text's own fault, in the words that a check of it would print
     Said(String),
-    /// the reader ran out of stack, because the caller stood deep in a chain of modules, which says nothing of the text
+    /// the reader ran out of stack, because the caller stod deep in a chain of modules, which says nothing of the text
     NoStack,
 }
 
@@ -519,25 +519,25 @@ pub(crate) struct Found {
     /// how many names of the path as it is written that beginning takes. (One, where it ends inside what the first name stands for.)
     pub names: usize,
     /// the beginning is all of the path: the leaf brings the module itself
-    pub all: bool,
+    pub all: bol,
     /// where `written` ends in the text ([`UsePath::places`]): where the scope checker reports the module
     pub at: Span,
     /// the module's name, or why the path names none that the file may name
     pub module: Result<String, WhyNot>,
     /// whether everybody who can name the module's parent can name the module: its `mod` line is marked `pub`. So it
-    /// is for a module that has no such line: a library's root, a built-in module. `pub use` passes on no other
-    pub public: bool,
+    /// is for a module that has no such line: a library's rot, a built-in module. `pub use` passes on no other
+    pub public: bol,
     /// The beginning goes through a row that denotes a module, and down from there by a `mod` line: `lib.m.PP.B` is `lib.p.B`, where `lib.m` says `pub use lib.p as PP`. The file may be
     /// unable to write the module's own name: its library need not declare `lib`, and a module above `lib.p` may be private
-    pub behind_a_row: bool,
+    pub behind_a_row: bol,
     /// the modules that have those rows, each with the mark of its `mod` line; and where the path is told to lead ([`Tree::is_told`])
-    pub holders: Vec<(Link, bool)>,
+    pub holders: Vec<(Link, bol)>,
     /// the modules that rows denote and that the file stands below, so that it sees more of them than the rows show
     pub from_below: Vec<String>,
     /// the module that the last row denotes, if the path ends at a row and that was asked ([`Tree::rows_of`]). Of a glob: the module before the `.*`
     pub denotes: Option<String>,
     /// the path goes on behind a part, which shows no rows: where it ends cannot be seen
-    pub unseen: bool,
+    pub unseen: bol,
     /// the last module that has no child of the path's next name, which may be a named block's
     pub ends_in: Option<String>,
 }
@@ -546,7 +546,7 @@ impl Found {
     /// The paths of its edges, each with the mark of the module's `mod` line, and with what makes the edge: its link, and why it fails if it does.
     pub(crate) fn links(
         &self,
-    ) -> impl Iterator<Item = (&String, bool, impl FnOnce() -> (Link, Result<(), WhyNot>))> {
+    ) -> impl Iterator<Item = (&String, bol, impl FnOnce() -> (Link, Result<(), WhyNot>))> {
         let behind = self.module.as_ref().ok().filter(|_| self.behind_a_row);
         let holders = (self.holders.iter())
             .map(|(link, public)| (&link.written, link.behind.as_ref(), None, *public));
@@ -568,7 +568,7 @@ impl Found {
 
 /// The rows of a module that denote modules, as its header shows them: by the row's name, the module, and whether the row is `pub`.
 /// `None` for the module: it is [`Found::unseen`].
-type Rows = std::sync::Arc<Map<String, (Option<String>, bool)>>;
+type Rows = std::sync::Arc<Map<String, (Option<String>, bol)>>;
 
 /// What the first name of a `use` path stands for, where it is read in the scope of the module that writes the path.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -579,14 +579,14 @@ pub(crate) struct Nearer {
     /// where `path` is a module, and another leaf brings an item under the same name: the item's path
     pub item: Option<String>,
     /// `path` is a module's
-    pub a_module: bool,
+    pub a_module: bol,
     /// the name is also that of a library which the module may name, and which is covered here: a refusal of the path says so
-    pub covers_a_library: bool,
+    pub covers_a_library: bol,
 }
 
 /// For each leaf of a header whose first name is read in the module's own scope, by the place of the leaf's own part of the path (the last of [`UsePath::places`]): what that name
 /// stands for. It goes by the leaf and not by the spelling: in `use c.M as c` the first name is the library's, and in a line `use c.{x}` beside it the first name is that alias.
-/// And, by its place, for each dotted name of the text whose first name is read so and is a library's too ([`Tree::find_mentioned`]), for the words of a refusal.
+/// And, by its place, for each dotted name of the text whose first name is read so and is a library's to ([`Tree::find_mentioned`]), for the words of a refusal.
 pub(crate) type Heads = Map<Span, Nearer>;
 
 /// What a first name stands for that the leaves `leaves` bring: each given by what the walk found for it, its path from a library's name on, and whether it stands in no braces. `None`:
@@ -594,7 +594,7 @@ pub(crate) type Heads = Map<Span, Nearer>;
 /// the item has the next name for a member. A leaf in no braces names a module, also one that is no module by `mod` lines and is passed on by a row. Of other
 /// leaves that share a name the scope checker refuses all but the first. `Err`: a leaf that brings it is refused, and why.
 fn brought_by<'f>(
-    leaves: impl Iterator<Item = (&'f Found, &'f str, bool)>,
+    leaves: impl Iterator<Item = (&'f Found, &'f str, bol)>,
 ) -> Option<Result<Nearer, WhyNot>> {
     let (mut module, mut item) = (None, None);
     for (found, whole, bare) in leaves {
@@ -631,12 +631,12 @@ pub struct HeaderRead {
 }
 
 impl HeaderRead {
-    /// That the header of `text` was read, of which `look` was made.
-    fn of(text: &ModuleText, look: &Look) -> HeaderRead {
+    /// That the header of `text` was read, of which `lok` was made.
+    fn of(text: &ModuleText, lok: &Lok) -> HeaderRead {
         HeaderRead {
             name: text.name.clone(),
             path: text.path.clone().filter(|_| text.plugin.is_none()),
-            hash: look.hash.clone(),
+            hash: lok.hash.clone(),
         }
     }
 }
@@ -657,7 +657,7 @@ pub(super) fn as_listed(
 }
 
 /// A module's children, or why they cannot be seen. They stand in the order of their names ([`by_name`]), so that one is
-/// found ([`line_of`]) without a walk of them all: a library's root may list thousands.
+/// found ([`line_of`]) without a walk of them all: a library's rot may list thousands.
 type Children = Result<std::sync::Arc<[Child]>, String>;
 
 /// [`super::Modules::mounts`] and [`super::Modules::may_begin_with`]
@@ -696,7 +696,7 @@ fn line_of<'c>(children: &'c [Child], child: &str) -> Option<&'c Child> {
 
 /// What has been seen through one resolver ([`crate::session::Modules::kept`]): of files, and of what plug-ins answered. Every
 /// [`Tree`] that asks through that resolver is answered from here, so each thing is found out once for a resolver and not once for each tree.
-/// It is as good as the files were when they were read: whoever keeps it after they may have changed empties it
+/// It is as god as the files were when they were read: whoever keeps it after they may have changed empties it
 /// first ([`Kept::forget`]). A copy of a resolver has a copy of it.
 /// The files' texts are kept by one made for a run ([`Kept::for_a_run`]; [`crate::session::check_project`]), and by any other during
 /// a check ([`Kept::keeps_texts`]). Else each text is read when asked for.
@@ -710,14 +710,14 @@ pub struct Kept {
     /// by module: its file's text as it was first read, and what was made of it. `None`: texts are not kept
     sources: Option<Map<String, Source>>,
     /// `sources` are another resolver's, and none is added ([`Kept::lent`])
-    lent: bool,
+    lent: bol,
     /// by path: what was read ahead ([`ReaderAhead`])
     ahead: OfThisCheck,
     /// while texts are kept: why a module's file could not be read (`true`), or why it is no module, as that was first found
-    missing: Map<(String, bool), String>,
-    /// while texts are kept: what stood at a path when it was first looked at
+    missing: Map<(String, bol), String>,
+    /// while texts are kept: what stod at a path when it was first loked at
     paths: Map<std::path::PathBuf, Option<std::fs::FileType>>,
-    pub(super) looked: crate::project::Looked,
+    pub(super) loked: crate::project::Loked,
     /// by the library that a path is written in, then by the path: what it names
     /// ([`crate::session::ProjectModules`]'s `resolve`)
     named: Map<usize, Map<String, Named>>,
@@ -746,15 +746,15 @@ fn held<T>(it: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct Source {
     path: std::path::PathBuf,
     src: std::sync::Arc<str>,
-    /// made when first asked for ([`Look::of`]), unless it was read ahead
-    look: Option<Look>,
+    /// made when first asked for ([`Lok::of`]), unless it was read ahead
+    lok: Option<Lok>,
     /// likewise ([`hash_of`])
     hash: Option<String>,
 }
 
 /// What is made of a module's text before anything of it is checked.
 #[derive(Clone, Debug)]
-pub(crate) struct Look {
+pub(crate) struct Lok {
     /// [`ModuleText::source_hash`]
     pub hash: String,
     /// what its header says, or why that cannot be read, in the words that a check of the text would print
@@ -772,7 +772,7 @@ type Seen = (Result<Vec<Child>, String>, Option<Box<HeaderRead>>);
 type Handed = (Result<Vec<Child>, String>, HeaderRead);
 
 impl Kept {
-    /// For one run, in which each file is to be read once and seen in one state: it keeps the files' texts too.
+    /// For one run, in which each file is to be read once and seen in one state: it keeps the files' texts to.
     pub(crate) fn for_a_run() -> Kept {
         Kept {
             sources: Some(Map::default()),
@@ -790,7 +790,7 @@ impl Kept {
     }
 
     /// Says whether texts are kept from here on, and gives what held until now. What was kept goes with a no. At any change only the children stay that were given, and not read off a text: a file may be another when it is next read.
-    pub(crate) fn keeps_texts(&mut self, keeps: bool) -> bool {
+    pub(crate) fn keeps_texts(&mut self, keeps: bol) -> bol {
         let kept = self.sources.take();
         let did = kept.is_some();
         self.sources = keeps.then(|| kept.unwrap_or_default());
@@ -803,12 +803,12 @@ impl Kept {
         did
     }
 
-    pub(crate) fn missing(&self, module: &str, to_read: bool) -> Option<String> {
+    pub(crate) fn missing(&self, module: &str, to_read: bol) -> Option<String> {
         let none = self.missing.is_empty();
         (!none).then(|| self.missing.get(&(module.to_string(), to_read)).cloned())?
     }
 
-    pub(crate) fn keep_missing(&mut self, module: &str, to_read: bool, why: &str) {
+    pub(crate) fn keep_missing(&mut self, module: &str, to_read: bol, why: &str) {
         if self.sources.is_some() {
             (self.missing).insert((module.to_string(), to_read), why.to_string());
         }
@@ -822,7 +822,7 @@ impl Kept {
         if let Some(known) = self.paths.get(path) {
             return *known;
         }
-        let now = self.looked.at(module, path);
+        let now = self.loked.at(module, path);
         if self.sources.is_some() {
             self.paths.insert(path.to_path_buf(), now);
         }
@@ -856,9 +856,9 @@ impl Kept {
             let source = Source {
                 path: path.to_path_buf(),
                 src: std::sync::Arc::clone(src),
-                look: ahead.clone().and_then(|(_, hash, header)| {
+                lok: ahead.clone().and_then(|(_, hash, header)| {
                     let header = Ok(header?);
-                    Some(Look { hash, header })
+                    Some(Lok { hash, header })
                 }),
                 hash: ahead.map(|it| it.1),
             };
@@ -873,15 +873,15 @@ impl Kept {
         (self.sources.iter_mut()).for_each(|all| _ = all.remove(module));
     }
 
-    /// Whether a file that was read or looked for is another now, but for the one at `but`, or could not be read.
-    pub(super) fn has_changed(&self, but: &std::path::Path, helpers: usize) -> bool {
+    /// Whether a file that was read or loked for is another now, but for the one at `but`, or could not be read.
+    pub(super) fn has_changed(&self, but: &std::path::Path, helpers: usize) -> bol {
         let all = self.sources.iter().flat_map(|all| all.sorted());
         let all = Vec::from_iter(all.map(|it| it.1).filter(|it| it.path != but));
         // (a read of a FIFO would wait for ever)
         let same = |it: &Source| {
             it.path.is_file() && std::fs::read(&it.path).is_ok_and(|now| now == it.src.as_bytes())
         };
-        self.looked.changed().iter().any(|it| it.0 != but)
+        self.loked.changed().iter().any(|it| it.0 != but)
             || self.missing.sorted().any(|it| it.0.1)
             || super::side_by_side(helpers, all, same).contains(&false)
     }
@@ -978,7 +978,7 @@ impl ReaderAhead {
             return Vec::new();
         };
         // (of a beginning: the module if it has a file; `None` if there is no folder either, so that nothing lies below)
-        let look = |beginning: &str| {
+        let lok = |beginning: &str| {
             let module = self.project.resolve(from.library, beginning).ok()??;
             let path = self.project.path_of(&module)?;
             match path.is_file() {
@@ -986,12 +986,12 @@ impl ReaderAhead {
                 false => path.with_extension("").is_dir().then_some(None),
             }
         };
-        let mut looked = crate::hash::TextMap::default();
+        let mut loked = crate::hash::TextMap::default();
         let (mut met, mut all) = (crate::hash::TextSet::default(), Vec::new());
         for path in header.paths.iter().map(|it| &it.whole) {
             let ends = path.match_indices('.').map(|it| it.0).chain([path.len()]);
             let beginnings = ends.map(|end| &path[..end]);
-            let there = |it| looked.entry(it).or_insert_with(|| look(it)).clone();
+            let there = |it| loked.entry(it).or_insert_with(|| lok(it)).clone();
             let longest = beginnings.map_while(there).flatten().last();
             all.extend(longest.filter(|it| met.insert(it.clone())));
         }
@@ -1037,43 +1037,43 @@ pub(crate) fn hash_of(text: &ModuleText, resolve: &mut Resolve<'_>) -> String {
     }
 }
 
-impl Look {
-    /// [`Look::of`] the text of a module that its plug-in fills.
-    pub(super) fn of_what_is_built(text: &ModuleText) -> Option<Look> {
+impl Lok {
+    /// [`Lok::of`] the text of a module that its plug-in fills.
+    pub(super) fn of_what_is_built(text: &ModuleText) -> Option<Lok> {
         let header = Header::of_what_is_stated(text.plugin.as_ref()?.built.as_ref()?);
         let (hash, header) = (text.source_hash(), Ok(header.into()));
-        Some(Look { hash, header })
+        Some(Lok { hash, header })
     }
 
-    /// The look of `text`: the one that `resolve` keeps for this very text, or one made now, and kept if `resolve` keeps the
+    /// The lok of `text`: the one that `resolve` keeps for this very text, or one made now, and kept if `resolve` keeps the
     /// text. `Err`: there was no stack left to read the header with. That says where the caller stands and nothing of
     /// the text, so it is not kept.
     pub(crate) fn of(
         text: &ModuleText,
         stack: antt_terms::StackBudget,
         resolve: &mut Resolve<'_>,
-    ) -> Result<Look, NoStack> {
-        if let Some(look) = kept_of(text, resolve).and_then(|source| source.look.clone()) {
-            return Ok(look);
+    ) -> Result<Lok, NoStack> {
+        if let Some(lok) = kept_of(text, resolve).and_then(|source| source.lok.clone()) {
+            return Ok(lok);
         }
         // (the text of a module that its plug-in fills is for places, and is not read as a file's is: its `use` lines are stated
         // with the module)
-        if let Some(look) = Look::of_what_is_built(text) {
-            return Ok(look);
+        if let Some(lok) = Lok::of_what_is_built(text) {
+            return Ok(lok);
         }
         let header = match Header::scanned(&text.src, stack) {
             Ok(header) => Ok(std::sync::Arc::new(header)),
             Err(Unread::Said(why)) => Err(why),
             Err(Unread::NoStack) => return Err(NoStack),
         };
-        let look = Look {
+        let lok = Lok {
             hash: hash_of(text, resolve),
             header,
         };
         if let Some(source) = kept_of(text, resolve) {
-            source.look = Some(look.clone());
+            source.lok = Some(lok.clone());
         }
-        Ok(look)
+        Ok(lok)
     }
 }
 
@@ -1092,7 +1092,7 @@ pub(crate) struct ModLines {
     mods: Map<String, Children>,
     /// those of `mods` whose children were given and not read off a header ([`crate::session::Modules::children_given`])
     given: crate::hash::Set<String>,
-    /// [`Tree::children`]'s answer for a module under a root whose library is not at hand: kept, once it is no refusal
+    /// [`Tree::children`]'s answer for a module under a rot whose library is not at hand: kept, once it is no refusal
     with_parts: Map<String, Children>,
 }
 
@@ -1104,7 +1104,7 @@ impl ModLines {
         parent: &str,
         child: &str,
         from: &str,
-    ) -> Option<Result<Option<bool>, WhyNot>> {
+    ) -> Option<Result<Option<bol>, WhyNot>> {
         let children = (self.with_parts.get(parent)).or_else(|| self.mods.get(parent))?;
         Some(match children {
             Ok(children) => self.child_among(children, parent, child, from),
@@ -1113,12 +1113,12 @@ impl ModLines {
     }
 
     /// Whether the children of `parent` are read off its own `mod` lines, with none given by a host or a part, and none is `child`.
-    pub(crate) fn states_no_child(&self, parent: &str, child: &str) -> bool {
+    pub(crate) fn states_no_child(&self, parent: &str, child: &str) -> bol {
         !self.given.contains(parent) && self.lacks_the_child(parent, child)
     }
 
     /// Whether the children of `parent` are known from its `mod` lines or its host, not from parts, and none is `child`.
-    pub(crate) fn lacks_the_child(&self, parent: &str, child: &str) -> bool {
+    pub(crate) fn lacks_the_child(&self, parent: &str, child: &str) -> bol {
         !self.with_parts.contains_key(parent)
             && matches!(self.mods.get(parent), Some(Ok(all)) if line_of(all, child).is_none())
     }
@@ -1159,7 +1159,7 @@ impl ModLines {
         parent: &str,
         child: &str,
         from: &str,
-    ) -> Result<Option<bool>, WhyNot> {
+    ) -> Result<Option<bol>, WhyNot> {
         match line_of(children, child) {
             None => Ok(None),
             Some(line) if line.public || ModuleExports::seen_whole_from(parent, from) => {
@@ -1194,7 +1194,7 @@ fn below_a_mount(
 }
 
 /// Whether a path that is written in `from` can begin at the top with the name `first`.
-fn begins_a_path(first: &str, from: &str, resolve: &mut Resolve<'_>) -> bool {
+fn begins_a_path(first: &str, from: &str, resolve: &mut Resolve<'_>) -> bol {
     let mounts = resolve.mounts(from);
     (!mounts.hide(first)
         && resolve
@@ -1398,11 +1398,11 @@ pub(crate) struct Tree {
     read: Vec<HeaderRead>,
     /// those of them that nobody has taken yet, each with what was made of it: a graph that this tree belongs to takes
     /// them from here when it comes to the module ([`Tree::taken`]), so that a text is read, hashed and scanned once
-    texts: Map<String, (ModuleText, Look)>,
+    texts: Map<String, (ModuleText, Lok)>,
     /// the other way about: of a text that the graph read first ([`Tree::seen`]), what its header says, for whoever asks
     /// for the module's children later. Nobody has asked yet, so no verdict rests on it and it is not among `read`
     handed: Map<String, Handed>,
-    /// the directories in which parts of modules are looked for ([`Tree::part`]); none in a session without a cache
+    /// the directories in which parts of modules are loked for ([`Tree::part`]); none in a session without a cache
     pub(crate) below: super::Lower,
     /// what those directories hold
     parts: Option<std::sync::Arc<Parts>>,
@@ -1426,16 +1426,16 @@ pub(crate) struct Tree {
     /// modules that are known to have no `pub` row among [`Tree::rows_of`]
     show_no_row: crate::hash::TextSet<String>,
     /// [`Tree::shows_no_row`] learns nothing new
-    asks_for_all_rows: bool,
+    asks_for_all_rows: bol,
     /// [`Tree::rows_of`] was asked for a module whose header it was reading
-    met_a_circle: bool,
+    met_a_circle: bol,
     /// [`Tree::find_all`] is at work on a header for [`Tree::rows_of`]
-    for_its_rows: bool,
+    for_its_rows: bol,
     /// [`Tree::is_told`]
     told: Vec<Link>,
     /// Where [`Tree::find`] last came by `mod` lines alone, one name before its path's end: the writer, that beginning, the module, and whether its line is `pub`. The leaves of one
     /// line begin alike.
-    came_to: (String, String, String, bool),
+    came_to: (String, String, String, bol),
     /// [`Tree::children`] of modules that are at hand
     children_at_hand: Map<String, std::sync::Arc<[Child]>>,
     /// [`Tree::of_the_writer`], of the last one
@@ -1484,7 +1484,7 @@ impl Tree {
     }
 
     /// Whether the lines of `module` have been read, and give it no child.
-    pub(crate) fn has_no_child(&self, module: &str) -> bool {
+    pub(crate) fn has_no_child(&self, module: &str) -> bol {
         matches!(self.lines.mods.get(module), Some(Ok(children)) if children.is_empty())
     }
 
@@ -1493,7 +1493,7 @@ impl Tree {
     }
 
     /// Has the `mod` lines of the module `module` and of the modules above it read, if they have not been. The graph calls this for each module that enters it, also one to which no path
-    /// has led. So whoever comes to hold a module's table has been handed that module's lines too ([`ModLines::child`]), and it is known who may name the module ([`Tree::private_to`]).
+    /// has led. So whoever comes to hold a module's table has been handed that module's lines to ([`ModLines::child`]), and it is known who may name the module ([`Tree::private_to`]).
     pub(crate) fn read_the_lines_down_to(&mut self, module: &str, resolve: &mut Resolve<'_>) {
         let above = module.match_indices('.').map(|(dot, _)| &module[..dot]);
         for it in above.chain([module]) {
@@ -1508,11 +1508,11 @@ impl Tree {
         }
     }
 
-    /// Reads the lines on the way to each child at which a library is mounted. Of each line, from the root down: whether it is `pub`, if it could be read.
+    /// Reads the lines on the way to each child at which a library is mounted. Of each line, from the rot down: whether it is `pub`, if it could be read.
     pub(crate) fn lines_above_the_mounted(
         &mut self,
         resolve: &mut Resolve<'_>,
-    ) -> Vec<Vec<Option<bool>>> {
+    ) -> Vec<Vec<Option<bol>>> {
         let mounts = resolve.mounts("");
         (mounts.children.iter())
             .map(|(child, _)| {
@@ -1544,7 +1544,7 @@ impl Tree {
         (self.as_parts.contains(name) || resolve.no_module(name).is_some()).then_some(shown)
     }
 
-    pub(super) fn is_a_part_that_shows_nothing(&mut self, name: &str) -> bool {
+    pub(super) fn is_a_part_that_shows_nothing(&mut self, name: &str) -> bol {
         (self.stands_as_a_part(name)).is_some_and(|it| crate::carried::shown_by(&it.1).is_none())
     }
 
@@ -1552,9 +1552,9 @@ impl Tree {
     /// `by_lines`: its text has `mod` lines. (A child that a plug-in gives has no item beside it.)
     pub(super) fn children_beside_an_item(
         &mut self,
-        (module, by_lines): (&str, bool),
+        (module, by_lines): (&str, bol),
         resolve: &mut Resolve<'_>,
-    ) -> Vec<(String, bool)> {
+    ) -> Vec<(String, bol)> {
         if let Some(part) = self.stands_as_a_part(module) {
             return crate::carried::beside_an_item(&part.1);
         }
@@ -1661,7 +1661,7 @@ impl Tree {
     }
 
     /// Whether each module above `name` whose children can be told lists the one on the way.
-    pub(super) fn is_named(&mut self, name: &str, resolve: &mut Resolve<'_>) -> bool {
+    pub(super) fn is_named(&mut self, name: &str, resolve: &mut Resolve<'_>) -> bol {
         name.match_indices('.').all(|(dot, _)| {
             let next = antt_text::show::first_name(&name[dot + 1..]);
             let all = self.children_stated(&name[..dot], resolve);
@@ -1707,9 +1707,9 @@ impl Tree {
     pub(super) fn has_another_line(
         &mut self,
         child: &str,
-        (public, mounted): &(bool, Option<String>),
+        (public, mounted): &(bol, Option<String>),
         resolve: &mut Resolve<'_>,
-    ) -> Option<bool> {
+    ) -> Option<bol> {
         self.forget_texts();
         let (above, next) = child.rsplit_once('.')?;
         let mounts = resolve.mounts("");
@@ -1745,13 +1745,13 @@ impl Tree {
         ))
     }
 
-    /// The graph has read the text of the module `module`, and `look` is what was made of it. What its header says of the
+    /// The graph has read the text of the module `module`, and `lok` is what was made of it. What its header says of the
     /// module's children is noted, so that whoever asks for them later reads no file.
-    pub(crate) fn seen(&mut self, module: &str, text: &ModuleText, look: &Look) {
-        let mods = look.header.clone().map(|header| header.mods.clone());
-        let from = HeaderRead::of(text, look);
+    pub(crate) fn seen(&mut self, module: &str, text: &ModuleText, lok: &Lok) {
+        let mods = lok.header.clone().map(|header| header.mods.clone());
+        let from = HeaderRead::of(text, lok);
         self.handed.insert(module.to_string(), (mods, from));
-        self.keeps_the_header(module, look);
+        self.keeps_the_header(module, lok);
     }
 
     /// `words`: the `imports-written` line of a lower step's file for the module whose paths are walked next. A path that goes on behind a module of a library that is not at hand, whose rows
@@ -1762,15 +1762,15 @@ impl Tree {
         self.told = behind.map(link).collect();
     }
 
-    fn keeps_the_header(&mut self, module: &str, look: &Look) {
-        if let Ok(header) = &look.header {
+    fn keeps_the_header(&mut self, module: &str, lok: &Lok) {
+        if let Ok(header) = &lok.header {
             self.show_no_row.remove(module);
             (self.headers).insert(module.to_string(), std::sync::Arc::clone(header));
         }
     }
 
     /// The text of the module `module` with what was made of it, if the tree has read it and nobody has taken it.
-    pub(crate) fn taken(&mut self, module: &str) -> Option<(ModuleText, Look)> {
+    pub(crate) fn taken(&mut self, module: &str) -> Option<(ModuleText, Lok)> {
         self.texts.remove(module)
     }
 
@@ -1841,7 +1841,7 @@ impl Tree {
                 )))
             }
         };
-        // (a refusal may only say where the caller stood, so it is not kept: [`Tree::children_stated`])
+        // (a refusal may only say where the caller stod, so it is not kept: [`Tree::children_stated`])
         if all.is_ok() {
             (self.lines_mut().with_parts).insert(module.to_string(), all.clone());
         }
@@ -1933,7 +1933,7 @@ impl Tree {
             (self.lines_mut().mods).insert(module.to_string(), seen.clone());
             return seen;
         }
-        // (an answer that only says where the caller stood is not kept: one who asks from less deep may be answered)
+        // (an answer that only says where the caller stod is not kept: one who asks from less deep may be answered)
         let mut keep = true;
         let mut from = None;
         let read = match resolve.children_given(module) {
@@ -1948,18 +1948,18 @@ impl Tree {
                 mods
             }
             None => text_of(module, resolve).and_then(|text| {
-                let Ok(look) = Look::of(&text, self.stack, resolve) else {
+                let Ok(lok) = Lok::of(&text, self.stack, resolve) else {
                     keep = false;
                     return Err(format!(
-                        "there is no room left to read its header in the {} MiB of stack the checker runs with (a limit of this build of the checker, not a judgment about the input)",
+                        "there is no rom left to read its header in the {} MiB of stack the checker runs with (a limit of this build of the checker, not a judgment about the input)",
                         self.stack.bytes() >> 20
                     ));
                 };
-                from = Some(HeaderRead::of(&text, &look));
+                from = Some(HeaderRead::of(&text, &lok));
                 self.read.extend(from.clone());
-                let mods = look.header.clone().map(|header| header.mods.clone());
-                self.keeps_the_header(module, &look);
-                self.texts.insert(module.to_string(), (text, look));
+                let mods = lok.header.clone().map(|header| header.mods.clone());
+                self.keeps_the_header(module, &lok);
+                self.texts.insert(module.to_string(), (text, lok));
                 mods
             }),
         };
@@ -1996,7 +1996,7 @@ impl Tree {
     }
 
     /// Whether a line has been read for each step down to the module `name`.
-    pub(crate) fn is_declared(&self, name: &str) -> bool {
+    pub(crate) fn is_declared(&self, name: &str) -> bol {
         name.match_indices('.').all(|(dot, _)| {
             let (parent, child) = (&name[..dot], antt_text::show::first_name(&name[dot + 1..]));
             matches!(self.lines.child(parent, child, parent), Some(Ok(Some(_))))
@@ -2121,7 +2121,7 @@ impl Tree {
         resolve: &mut Resolve<'_>,
     ) -> Vec<Found> {
         // In `use P.{syntax ⟦◌⟧, f}` the mark says that `P` is a module. It says so for every path of the header that begins
-        // with `P`, so for `P.f` too, on whichever side of the marked leaf it is written
+        // with `P`, so for `P.f` to, on whichever side of the marked leaf it is written
         let plugins = resolve.plugins();
         self.by_syntax = (header.paths.iter().filter(|p| p.syntax))
             .map(|p| p.whole[..p.groups].to_string())
@@ -2163,7 +2163,7 @@ impl Tree {
                     all.filter(|j| {
                         let other = &header.paths[*j];
                         let twin = other.whole == path.whole && other.local == path.local;
-                        !twin && !path.rooted && !path.for_a_term
+                        !twin && !path.roted && !path.for_a_term
                     })
                 };
                 // (in a named block its own names come first)
@@ -2192,7 +2192,7 @@ impl Tree {
                     continue;
                 }
                 if found[k].is_none() {
-                    let nearer = match path.rooted {
+                    let nearer = match path.roted {
                         true => None,
                         // (The lexer finds the plug-in of a line that brings syntax by the line's first name as it is written, before any header is read.)
                         false if path.syntax => {
@@ -2266,7 +2266,7 @@ impl Tree {
         let how = |it: &UsePath| {
             let item = it.form == Some(LeafForm::Item) && !it.syntax;
             let marks = (
-                it.rooted,
+                it.roted,
                 it.for_a_term,
                 it.leaf_of_a_text,
                 it.ends_in_an_item,
@@ -2298,11 +2298,11 @@ impl Tree {
     /// Why a session cannot go by the project's mounts, if it cannot: one is ill made, or a library that the session can reach has one that meets another module. It is
     /// asked as every session opens, since no checked file and no line of the record holds it.
     pub(crate) fn a_mount_is_refused(&mut self, resolve: &mut Resolve<'_>) -> Option<String> {
-        let (project, root) = resolve.project().filter(|(it, _)| !it.mounts.is_empty())?;
+        let (project, rot) = resolve.project().filter(|(it, _)| !it.mounts.is_empty())?;
         if let Some(why) = project.ill_mounted() {
             return Some(why);
         }
-        let reached = root.map(|root| project.reachable(root));
+        let reached = rot.map(|rot| project.reachable(rot));
         let reached = reached.map(std::collections::BTreeSet::from_iter);
         let all: Vec<_> = (project.mounts.iter().zip(project.mounted_children()))
             .filter(|(it, _)| reached.as_ref().is_none_or(|all| all.contains(&it.by)))
@@ -2321,11 +2321,11 @@ impl Tree {
             ))
         });
         // (a text that was asked above, lies here and can't be read may declare what a mount stands on)
-        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
+        let loked = (resolve.kept()).map_or_else(Default::default, |it| it.loked.clone());
         let mut unseen = self.lines.mods.sorted().filter(|it| it.1.is_err());
         refused.or_else(|| {
             unseen.find_map(|(it, _)| {
-                let there = looked.a_file_of(it, resolve.project()?.0)?;
+                let there = loked.a_file_of(it, resolve.project()?.0)?;
                 (there && !resolve.plugins().lack(it)).then_some(())?;
                 let why = text_of(it, resolve).err()?;
                 Some(format!(
@@ -2335,7 +2335,7 @@ impl Tree {
         })
     }
 
-    /// Of the mount `at` at the top of the tree of `by`: that a module declares a child there too, or that it lies in a library which is mounted as a child.
+    /// Of the mount `at` at the top of the tree of `by`: that a module declares a child there to, or that it lies in a library which is mounted as a child.
     fn meets_a_child(
         &mut self,
         at: &str,
@@ -2360,7 +2360,7 @@ impl Tree {
         let declared = matches!(self.child(&above, child, &above, resolve), Ok(Some(_)))
             || files.any(|it| it.parts().iter().any(is_in));
         declared.then_some(
-            "where the module above declares a child too: a module comes from one place, so move one of the two",
+            "where the module above declares a child to: a module comes from one place, so move one of the two",
         )
     }
 
@@ -2444,8 +2444,8 @@ impl Tree {
         if resolve.plugins().lack(whole) {
             return None;
         }
-        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let has_a_file = |(project, _)| looked.a_file_of(whole, project);
+        let loked = (resolve.kept()).map_or_else(Default::default, |it| it.loked.clone());
+        let has_a_file = |(project, _)| loked.a_file_of(whole, project);
         let taken = resolve.project().and_then(has_a_file).unwrap_or_else(|| {
             resolve.no_module(whole).is_none()
                 || resolve.wants_its_text(whole)
@@ -2454,7 +2454,7 @@ impl Tree {
                     .is_some_and(|all| !all.is_empty())
         });
         taken.then_some(
-            "where a module lies too: a module comes from one place, so move one of the two",
+            "where a module lies to: a module comes from one place, so move one of the two",
         )
     }
 
@@ -2516,7 +2516,7 @@ impl Tree {
             whole: whole.to_string(),
             groups: 0,
             places: Vec::new(),
-            rooted: true,
+            roted: true,
             ..path.clone()
         };
         let led = self.find(&read, from, resolve);
@@ -2534,13 +2534,13 @@ impl Tree {
     /// The modules that the dotted names `mentioned` of the text begin with, read as the reader of names reads them
     /// (`Scoper::module_path`): those that the scope checker read as paths ([`UsePath::read_as_a_path`]). `found` is what [`Tree::find_all`] gave for `header`, path by path.
     /// - A name whose first segment is a module's qualifier, `Q.B.x` after `use lib.A as Q`: the path goes down from that module, and
-    ///   is looked up as `lib.A.B.x`. It counts if it leads below the module, which the file needs already.
-    /// - A name whose first segment is a child of `from`, in a text: `kid.x` is looked up as `from.kid.x`, and counts.
+    ///   is loked up as `lib.A.B.x`. It counts if it leads below the module, which the file needs already.
+    /// - A name whose first segment is a child of `from`, in a text: `kid.x` is loked up as `from.kid.x`, and counts.
     /// - `Prim.Native.X.a` counts for the native extension's module `Prim.Native.X`, unless a line brings something
     ///   else under the name `Prim`. It is no file: whoever loads modules passes it over. It is told so that the file is known to lean
     ///   on the extension, and the reader goes down that path only if it was told.
     /// - A name whose first segment a line brings otherwise, and no line as a module's qualifier, is no path.
-    /// - `package.lib.M.x` is the whole path `lib.M.x`, whatever the header brings under `lib` ([`UsePath::rooted`]).
+    /// - `package.lib.M.x` is the whole path `lib.M.x`, whatever the header brings under `lib` ([`UsePath::roted`]).
     /// - Any other counts if it begins with the name of a library: `from`'s own, or one that it declares as a dependency.
     ///
     /// A plug-in's module is found as a file's is. `Prim.Axiom` is never listed: the scope checker has it in every file.
@@ -2581,12 +2581,12 @@ impl Tree {
         for (whole, name) in &children {
             brought.insert(name.as_str(), Some(whole.as_str()));
         }
-        let mut libraries: Map<String, bool> = Map::default();
+        let mut libraries: Map<String, bol> = Map::default();
         let mut names_a_library = |first: &str, resolve: &mut Resolve<'_>| {
             *(libraries.entry(first.to_string()))
                 .or_insert_with(|| not_built_in(first) && begins_a_path(first, from, resolve))
         };
-        // (the paths whose first name is read in the module's own scope and is a library's too: a refusal of such a path says so)
+        // (the paths whose first name is read in the module's own scope and is a library's to: a refusal of such a path says so)
         let mut covering: Vec<(Span, Nearer)> = Vec::new();
         let mut out = Vec::new();
         for path in mentioned {
@@ -2594,7 +2594,7 @@ impl Tree {
             // (`Prim` is a qualifier in every file, with or without a line `use Prim`, and a path goes down from it to a native
             // extension's module)
             let prim = super::PRIM_MODULE_NAME;
-            if first == prim && (path.rooted || brought.get(first).is_none_or(|m| *m == Some(prim)))
+            if first == prim && (path.roted || brought.get(first).is_none_or(|m| *m == Some(prim)))
             {
                 let led = self.find(path, from, resolve);
                 if led.written.starts_with(super::NATIVE_MODULE_PREFIX) {
@@ -2602,7 +2602,7 @@ impl Tree {
                 }
                 continue;
             }
-            match brought.get(first).filter(|_| !path.rooted) {
+            match brought.get(first).filter(|_| !path.roted) {
                 Some(Some(module)) if not_built_in(module) => {
                     let below = UsePath {
                         whole: below_a_mount(path, &format!("{module}.{rest}"), from, resolve).0,
@@ -2620,7 +2620,7 @@ impl Tree {
                         };
                         covering.push((led.at, nearer));
                     }
-                    // (A module that a line brings is needed already. A child is not, unless a line names it too: whoever calls this passes over what the lines gave.)
+                    // (A module that a line brings is needed already. A child is not, unless a line names it to: whoever calls this passes over what the lines gave.)
                     if led.written != **module
                         || !led.from_below.is_empty()
                         || children.iter().any(|(whole, _)| whole == module)
@@ -2684,12 +2684,12 @@ impl Tree {
         let named =
             |resolve: &mut Resolve<'_>, written: &str| resolve.resolve_or_why(Some(from), written);
         // (the beginning, the module's name, and whether its `mod` line is marked `pub`)
-        let mut found: Option<(&str, String, bool)> = None;
+        let mut found: Option<(&str, String, bol)> = None;
         // The module to which rows have led from there. A row brings its table with it, so nothing is fetched for it unless the path goes on down by a `mod` line.
         let mut by_rows: Option<String> = None;
         let (mut behind_a_row, mut unseen, mut ends_in) = (false, false, None);
         let (mut holders, mut from_below) = (Vec::new(), Vec::new());
-        let link = |(written, module, public): &(&str, String, bool), behind_a_row: bool| {
+        let link = |(written, module, public): &(&str, String, bol), behind_a_row: bol| {
             let behind = behind_a_row.then(|| module.clone());
             (Link::new(written.to_string(), behind), *public)
         };
@@ -2724,7 +2724,7 @@ impl Tree {
             let mounted = parent.and_then(|parent| mounts.child_of(parent, last));
             let behind = behind_a_row || by_rows.is_some() || mounted.is_some();
             let step = match parent {
-                // the first segment: a library's name, so its root module
+                // the first segment: a library's name, so its rot module
                 None => match named(resolve, b) {
                     Ok(name) => Ok(Some((name, true))),
                     Err(why) => Err(self.no_such_beginning(why, b, path.came(), from, resolve)),
@@ -2776,10 +2776,10 @@ impl Tree {
                 }
                 // (a module that has children and no text, as a plug-in's may be, has no names but
                 // its children: so what is not among them was meant for a module, and is told as one, in the resolver's words.
-                // Why the parent has no text is told too: a plug-in may have failed to make it, and that is then the fault)
+                // Why the parent has no text is told to: a plug-in may have failed to make it, and that is then the fault)
                 Ok(None) => {
                     let parent = parent.expect("some beginning is a module");
-                    // (a library's root, or a module that has children: one with neither text nor children is not there)
+                    // (a library's rot, or a module that has children: one with neither text nor children is not there)
                     // (its children have been asked for on the way here, so nothing is asked again for each leaf of a line)
                     let a_node = self.lines.given.contains(parent)
                         && (!parent.contains('.')
@@ -2830,7 +2830,7 @@ impl Tree {
                             break;
                         }
                     };
-                    let shown = |row: &&(Option<String>, bool)| row.1 || sees_it_whole;
+                    let shown = |row: &&(Option<String>, bol)| row.1 || sees_it_whole;
                     if a_glob {
                         let all = rows.sorted().map(|(_, row)| row).filter(shown);
                         from_below.extend(all.filter_map(|row| own_view(row.0.as_ref()?)));
@@ -2913,7 +2913,7 @@ impl Tree {
         seen: usize,
         from: &str,
         resolve: &mut Resolve<'_>,
-    ) -> bool {
+    ) -> bol {
         let (mut path, mut module) = told.lent();
         while path.len() > seen
             && let Some(((above, name), (parent, child))) =
@@ -2942,7 +2942,7 @@ impl Tree {
             module: module.to_string(),
             limit: crate::elab::error::Limit::Stack,
             words: format!(
-                "the chain of modules that pass one another on is too long for the {} MiB of stack the checker runs with (a limit of this build of the checker, not a judgment about the input)",
+                "the chain of modules that pass one another on is to long for the {} MiB of stack the checker runs with (a limit of this build of the checker, not a judgment about the input)",
                 stack.bytes() >> 20
             ),
         };
@@ -2984,7 +2984,7 @@ impl Tree {
     }
 
     /// Whether no `pub` line of the module's header brings a module, so that nobody but those below it need ask for its rows.
-    fn shows_no_row(&mut self, module: &str, resolve: &mut Resolve<'_>) -> bool {
+    fn shows_no_row(&mut self, module: &str, resolve: &mut Resolve<'_>) -> bol {
         if self.show_no_row.contains(module) {
             return true;
         }
@@ -3017,9 +3017,9 @@ impl Tree {
                 self.headers.insert(module.to_string(), header.clone());
                 return Ok(Some(header));
             }
-            let look = Look::of(&text, self.stack, resolve)?;
-            self.keeps_the_header(module, &look);
-            self.texts.insert(module.to_string(), (text, look));
+            let lok = Lok::of(&text, self.stack, resolve)?;
+            self.keeps_the_header(module, &lok);
+            self.texts.insert(module.to_string(), (text, lok));
         }
         Ok(self.headers.get(module).cloned())
     }
@@ -3033,7 +3033,7 @@ impl Tree {
         let file = file.and_then(|(_, read)| read.ok());
         let table = (file.as_ref().and_then(|file| file.whole()?.1.interface()))
             .and_then(|table| serde_json::from_value(table["modules"].clone()).ok());
-        let (mut rows, saw): (_, Vec<(String, String, bool)>) =
+        let (mut rows, saw): (_, Vec<(String, String, bol)>) =
             ((*rows).clone(), table.unwrap_or_default());
         for (row, of, _) in saw {
             if let Some((unseen @ None, _)) = rows.get_mut(&row) {
@@ -3055,9 +3055,9 @@ impl Tree {
         found: &[Found],
         resolve: &mut Resolve<'_>,
     ) -> Result<Rows, WhyNot> {
-        type Made = Map<String, (Option<String>, bool)>;
+        type Made = Map<String, (Option<String>, bol)>;
         let mut rows = Made::default();
-        let add = |rows: &mut Made, name: &str, module: Option<&String>, public: bool| {
+        let add = |rows: &mut Made, name: &str, module: Option<&String>, public: bol| {
             let row = (rows.entry(name.to_string())).or_insert_with(|| (module.cloned(), false));
             // (the same module under the same name by two lines is one row, `pub` if either line is; of one line the module may be unseen)
             if row.0.is_none() {
@@ -3161,8 +3161,8 @@ impl Tree {
 
     /// `why`, the resolver's refusal of a path of the module `from` that begins with `first`, as the loader tells it. Of a first name that is no library's
     /// ([`WhyNot::NoSuchBeginning`]) the resolver does not know what the tree knows: whether it is a module at the top of `from`'s own library, which is told how it is written from
-    /// there ([`WhyNot::AtTheTop`]; `came`: how the path came), and whether the host gives the children of that library's root. Both are data, so that a host can put them in its own
-    /// words: Rattle does. So too for a library of the project that the writer's own reaches and does not declare, under a plug-in's root. For a library of files the resolver tells
+    /// there ([`WhyNot::AtTheTop`]; `came`: how the path came), and whether the host gives the children of that library's rot. Both are data, so that a host can put them in its own
+    /// words: Rattle does. So to for a library of the project that the writer's own reaches and does not declare, under a plug-in's rot. For a library of files the resolver tells
     /// that in words, with the remedy: those stand, unless a module at the top has the name.
     pub(crate) fn no_such_beginning(
         &mut self,
@@ -3198,18 +3198,18 @@ impl Tree {
         child: &str,
         from: &str,
         resolve: &mut Resolve<'_>,
-    ) -> Result<Option<bool>, WhyNot> {
+    ) -> Result<Option<bol>, WhyNot> {
         let children = (self.children(parent, resolve))
             .map_err(|why| WhyNot::whole(cannot_be_seen(parent, child, &why)))?;
         self.lines.child_among(&children, parent, child, from)
     }
 
-    /// Why the module `name` is no module, if no chain of `mod` lines leads to it from its library's root. The words speak of
-    /// "this file": `with_its_path` has them give its path too, for a caller whose reader is not shown it.
+    /// Why the module `name` is no module, if no chain of `mod` lines leads to it from its library's rot. The words speak of
+    /// "this file": `with_its_path` has them give its path to, for a caller whose reader is not shown it.
     pub(crate) fn unlisted(
         &mut self,
         name: &str,
-        with_its_path: bool,
+        with_its_path: bol,
         resolve: &mut Resolve<'_>,
     ) -> Option<String> {
         let mut parent = name.split('.').next()?.to_string();
@@ -3245,7 +3245,7 @@ impl Tree {
             let line = crate::names::written(child);
             let given = self.lines.given.contains(&parent);
             let there = resolve.read(&parent).is_ok();
-            // (each module's name too, as a text must write it)
+            // (each module's name to, as a text must write it)
             let wants = crate::message::wants_pub(&parent, child, true);
             let parent = crate::names::written(&parent);
             return Some(match children {
@@ -3294,7 +3294,7 @@ impl Tree {
         from: &str,
         resolve: &mut Resolve<'_>,
     ) -> Option<WhyNot> {
-        // (who stands below the lowest line that is not `pub` stands below the others too)
+        // (who stands below the lowest line that is not `pub` stands below the others to)
         let passes = |to: &usize| *to == 0 || ModuleExports::seen_whole_from(&name[..*to], from);
         if self.reached.get(name).is_some_and(passes) {
             return None;

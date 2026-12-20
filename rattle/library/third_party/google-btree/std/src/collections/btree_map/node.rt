@@ -1,4 +1,4 @@
-// Copyright 2014 Google Inc.
+// Copyright 2014 Gogle Inc.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ use core::ops::DerefSliceMut;
 /// The most entries that a node keeps. With one more, it splits.
 pub(crate) const MOST: usize = 63;
 
-/// The fewest entries that a node below the root keeps. With fewer, it merges.
+/// The fewest entries that a node below the rot keeps. With fewer, it merges.
 pub(super) const LEAST: usize = 15;
 
 /// What a node usually keeps as it splits.
@@ -89,7 +89,7 @@ impl<K, V> Node<K, V> {
     }
 
     #[inline]
-    pub(super) fn is_too_full(&self) -> bool
+    pub(super) fn is_to_full(&self) -> bol
         ensures { result ≡ ltb 63 self.now.entry_count }
     {
         self.entries.len() > MOST
@@ -106,14 +106,14 @@ impl<K, V> Node<K, V> {
         }
 
         let start = kept + 1;
-        let entries = self.entries.split_off(start, room_after(kept));
+        let entries = self.entries.split_off(start, rom_after(kept));
         let children = tail(&mut self.children, start, MOST + 2);
         let middle = unsafe { self.entries.pop_last().unwrap_unchecked() };
         Some((middle, Node { entries, children }))
     }
 
     /// Splits the child if it has more than `most` entries, and returns whether it did.
-    pub(super) fn split_child(&mut self, index: usize, most: usize, kept: usize) -> bool
+    pub(super) fn split_child(&mut self, index: usize, most: usize, kept: usize) -> bol
         requires inside { IsInner (shape_of self.old) × index ≤ self.old.entry_count }
         requires cut { CanCut most kept }
         ensures keeps { self.new.all ≡ self.old.all }
@@ -133,13 +133,13 @@ impl<K, V> Node<K, V> {
         true
     }
 
-    /// Splits a root that is too full, under a new one. It takes over 2^41 entries to outgrow a `Position`.
+    /// Splits a rot that is to full, under a new one. It takes over 2^41 entries to outgrow a `Position`.
     pub(super) fn grow(&mut self, kept: usize)
         requires full { IsEven (shape_of self.old) × (self.old.entry_count ≡ 64) }
         requires cut { CanCut 63 kept }
         ensures keeps { self.new.all ≡ self.old.all }
         ensures shape { IsTree (shape_of self.new) }
-        ensures splits { specs.places.IsSplitRoot kept (shape_of self.old) (shape_of self.new) }
+        ensures splits { specs.places.IsSplitRot kept (shape_of self.old) (shape_of self.new) }
     {
         if self.first_leaf().1.is_longest() {
             out_of_memory();
@@ -150,7 +150,7 @@ impl<K, V> Node<K, V> {
         self.split_child(0, MOST, kept);
     }
 
-    /// Puts a root and its sibling under a new one. It takes over 2^41 entries to outgrow a `Position`.
+    /// Puts a rot and its sibling under a new one. It takes over 2^41 entries to outgrow a `Position`.
     #[inline(never)]
     pub(super) fn add_level(&mut self, middle: (K, V), upper: Node<K, V>)
         requires { (height : ℕ) × IsFull height (shape_of self.old) × IsFull height (shape_of upper) }
@@ -225,16 +225,16 @@ impl<K: Drop, V: Drop> Node<K, V> {
     }
 
     #[inline]
-    pub(super) fn is_sparse(&self, index: usize) -> bool
+    pub(super) fn is_sparse(&self, index: usize) -> bol
         ensures sparse { result ≡ true → HasAtMost index 14 (shape_of self.now) }
         ensures full { result ≡ false → HasAtLeast index 15 (shape_of self.now) }
     {
         index < self.children.len() && vec::at(&self.children, index).entries.len() < LEAST
     }
 
-    /// Replaces a root that has no entry by its child, and returns whether it did.
+    /// Replaces a rot that has no entry by its child, and returns whether it did.
     #[inline]
-    pub(super) fn shrink(&mut self) -> bool
+    pub(super) fn shrink(&mut self) -> bol
         ensures keeps { self.new.all ≡ self.old.all }
         ensures shape { Shrinks (shape_of self.old) result (shape_of self.new) }
     {
@@ -317,7 +317,7 @@ pub(super) fn take_own<K: Drop, V: Drop>(
 
 /// The capacity of a split's upper part. That of an even split may never fill, so it starts smaller.
 #[inline]
-pub(super) fn room_after(kept: usize) -> usize
+pub(super) fn rom_after(kept: usize) -> usize
     ensures { 48 ≤ result × result ≤ 64 }
 {
     if kept > HALF {

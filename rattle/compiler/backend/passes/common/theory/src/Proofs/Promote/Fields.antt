@@ -15,15 +15,15 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, decode_aggregate, decode_fields, encode_fields, field_niche,
     field_range, index_of_tag, is_number, read_variant, tag_of_variant, variant_of_tag, with_tag
 from RattleLanguage.Options use all, any, bind, is_some
-from RattleLanguage.Proofs.Bytes use overwrite_inside, overwrite_outside, same_number, same_type_iff
-from RattleLanguage.Proofs.Copying use copies_lose, stores_bytes
-from RattleLanguage.Proofs.EveryLayout use Decoded, decoded
-from RattleLanguage.Proofs.Information use AreBytes, ByteBelow
-from RattleLanguage.Proofs.Layout use
-    Apart, Avoids, Covered, GoodVariant, any_found, both_true, covered_outside, field_avoids,
+from RattleLanguage.Profs.Bytes use overwrite_inside, overwrite_outside, same_number, same_type_iff
+from RattleLanguage.Profs.Copying use copies_lose, stores_bytes
+from RattleLanguage.Profs.EveryLayout use Decoded, decoded
+from RattleLanguage.Profs.Information use AreBytes, ByteBelow
+from RattleLanguage.Profs.Layout use
+    Apart, Avoids, Covered, GodVariant, any_found, both_true, covered_outside, field_avoids,
     layout_sound, no_such_tag, range_found
-from RattleLanguage.Proofs.Options use All, all_at, bind_found
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Options use All, all_at, bind_found
+from RattleLanguage.Profs.Usable.Checks use
     all_clear_of, holds_the_niche, holds_the_tags, is_recognized, niches_of, same_range
 from RattleLanguage.Target use Endianness, Target, address_space, big_endian, little_endian
 from RattleLanguage.Types use
@@ -32,14 +32,14 @@ from RattleLanguage.Value use
     Byte, Pointer, Value, Values, aggregate, byte, next_value, no_values, uninit
 from RattleMemory.Memory use pointer_into
 from RattleMirOptimizer.Promote.Parts use can_split, field_type, field_types, is_enum, variant_count
-from RattleMirOptimizer.Proofs.Promote.Assignments use compared
-from RattleMirOptimizer.Proofs.Promote.Layouts use
+from RattleMirOptimizer.Profs.Promote.Assignments use compared
+from RattleMirOptimizer.Profs.Promote.Layouts use
     LaysOut, Opened, Pairwise, layout_is_local, next_pair, no_pairs, opened, opened_array,
     same_field
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
 from native.Nat use zero-div
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -216,7 +216,7 @@ mod _ (target : Target) where
         found_untagged n (first + 1) variant rest otherwise later
           λ i e. untagged (suc i) (omega only e)
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → is_number n tag ≡ b
           → cond b (some first) (index_of_tag n (first + 1) rest otherwise) ≡ some variant
           → (index_of_tag n (first + 1) rest otherwise ≡ some variant → otherwise ≡ some variant)
@@ -243,10 +243,10 @@ mod _ (target : Target) where
       niches [] _ = tt
       niches (_ ∷ rest) each = (each.0, niches rest each.1)
 
-      is_clear : (a b c d e f : Bool) → a && b && c && d && e && f ≡ true → d ≡ true
+      is_clear : (a b c d e f : Bol) → a && b && c && d && e && f ≡ true → d ≡ true
       is_clear a b c d e f holds = grind_qf only holds
 
-      has_niche : (a b c : Bool) → not a || b && c ≡ true → a ≡ true → b ≡ true
+      has_niche : (a b c : Bol) → not a || b && c ≡ true → a ≡ true → b ≡ true
       has_niche a b c holds is = grind_qf only (holds, is)
 
       go : (tag : Option ℕ)
@@ -321,10 +321,10 @@ mod _ (declarations : Declarations) where
       read_variant shape declarations.target
         (from_offset shape.tag.start (from_offset address contents))
 
-  abbrev pub is_typed : Concrete → Value → Bool
+  abbrev pub is_typed : Concrete → Value → Bol
   is_typed ty value = is_some (bind (layout_of declarations ty) λ layout. layout.encode 0 value)
 
-  abbrev pub are_typed : List Concrete → Values → Bool
+  abbrev pub are_typed : List Concrete → Values → Bol
   are_typed [] no_values = true
   are_typed (ty ∷ types) (next_value value values) = is_typed ty value && are_typed types values
   are_typed _ _ = false
@@ -407,7 +407,7 @@ mod _ (declarations : Declarations) where
           reads,
         outside)
     where
-      either : (copy : Bytes) (i : ℕ) (b : Bool)
+      either : (copy : Bytes) (i : ℕ) (b : Bol)
           → (b ≡ true → ByteBelow (copy i) (bytes i))
           → ByteBelow (cond b (copy i) (bytes i)) (bytes i)
       either _ _ true below = below refl
@@ -472,10 +472,10 @@ mod _ (declarations : Declarations) where
     unfolding offset_in
     offset_is _ _ _ _ p q = simp (own.it.has_shape, p, q)
 
-    good : (variant : ℕ) (fields : List Field)
+    god : (variant : ℕ) (fields : List Field)
         → get_elem? own.it.shape.variants variant ≡ some fields
-        → GoodVariant declarations.target own.it.shape variant fields
-    good = own.it.is_good.variant
+        → GodVariant declarations.target own.it.shape variant fields
+    god = own.it.is_god.variant
 
     types_are : (variant : ℕ) → field_types declarations ty variant ≡ get_or own.it.types variant []
     types_are _ = rw own.it.has_types
@@ -539,7 +539,7 @@ mod _ (declarations : Declarations) where
         let it = placed variant index inner found in
         (ap is_some it.laid, it.exists,
           λ address i inside.
-            let small = (good variant it.fields it.has_fields).inside (i - address) (
+            let small = (god variant it.fields it.has_fields).inside (i - address) (
               covered_at declarations.target it.fields index (i - address) it.field it.has_field
                 (in_field variant index address i inner it inside)) in
             (omega only inside.0,
@@ -555,7 +555,7 @@ mod _ (declarations : Declarations) where
         let p = placed variant j a has_a in
         let q = placed variant k b has_b in
         one_owner declarations.target p.fields j k (i - address) p.field q.field
-          (good variant p.fields p.has_fields).apart p.has_field
+          (god variant p.fields p.has_fields).apart p.has_field
           (ap (λ it. get_elem? it k)
               (some-injective p.fields q.fields (sym p.has_fields ∙ q.has_fields))
             ∙ q.has_field)
@@ -598,7 +598,7 @@ mod _ (declarations : Declarations) where
                 (from_offset tag.start (from_offset address old))
                 λ i small. same (address + (tag.start + i)) (omega,
                   omega only
-                    (small, own.it.size, ap size_in own.has_layout, own.it.is_good.tag_inside)))
+                    (small, own.it.size, ap size_in own.has_layout, own.it.is_god.tag_inside)))
 
     decoded_at : (address : ℕ) (contents : Bytes) (value : Value)
         → value_at ty address contents ≡ some value
@@ -717,7 +717,7 @@ mod _ (declarations : Declarations) where
             (by_index target (Decodes target bytes) place.fields after) in
         let reads =
           variant_stays target own.it.shape variant place.fields (from_offset address old) bytes
-            it.tag (good variant place.fields place.has_fields).recognized
+            it.tag (god variant place.fields place.has_fields).recognized
             (by_index target _ place.fields λ i field has.
               let (its_type, laid) = all_at HasLayout place.fields i field typed has in
               field_avoids target field bytes (
@@ -776,7 +776,7 @@ mod _ (declarations : Declarations) where
                 (layout_is_local declarations its_type field.layout laid)
                 (λ j in_it. outside (address + j) λ inside. other (
                   one_owner target place.fields i index j field place.field
-                    (good variant place.fields place.has_fields).apart has place.has_field in_it
+                    (god variant place.fields place.has_fields).apart has place.has_field in_it
                     (in_own j inside)))
               ∙ decoded)
 

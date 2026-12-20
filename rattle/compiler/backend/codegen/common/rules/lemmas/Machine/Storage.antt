@@ -20,13 +20,13 @@ from RattleFunction.Agreement use
     IsWellFormed, has_byte, is_private, is_real, is_visible, lies_on, own_part
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use MayFollow, at_builtin, perform_local, resumed
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     any_at, append_changes, by_equality, by_test, free_is_possible, free_kills, set_changes,
     unknown_block
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, Slots, byte_is_in_range, change_agrees, change_grows, or_else, own_at, own_view,
     with_slot, with_slot_elsewhere, with_slot_here
-from RattleFunction.Proofs.Moves use from_done, lies_on_cases, mapped_done
+from RattleFunction.Profs.Moves use from_done, lies_on_cases, mapped_done
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.MemoryOp use allocate_stack, free_stack
 from RattleLanguage.Options use all, any, only_if, repeat
@@ -39,10 +39,10 @@ from RattleMemory.Memory use
     Block, Memory, block_id, deallocate, has_address, is_clear_of, is_stack, new_block,
     pointer_into, stack
 from RattleMemory.Result use assume, done, ◌>>◌
-from RattleTables.Proofs.Lists use holds_of_all
-from native.Bool use all_below_of_forall, eqb, ltb
+from RattleTables.Profs.Lists use holds_of_all
+from native.Bol use all_below_of_forall, eqb, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -112,7 +112,7 @@ KeepsBytes now later =
 
 -- ## Where a new block may go
 --
--- These follow `frame_after_allocation` in `RattleFunction.Proofs.Moves`.
+-- These follow `frame_after_allocation` in `RattleFunction.Profs.Moves`.
 
 clear_unless_shared : (new : Range) (old : Block)
     → ((address : ℕ) → in_range new address ≡ true → ¬ (has_address old address ≡ true))
@@ -126,7 +126,7 @@ clear_unless_shared new old apart =
               (λ has. absurd (apart (new.start + i) (grind_qf only less) has)) (ap not)))
       λ is_apart. rw is_apart
 
-all_padded : (test : Block → Bool) (memory : Memory) (skipped : ℕ)
+all_padded : (test : Block → Bol) (memory : Memory) (skipped : ℕ)
     → test unknown_block ≡ true
     → all test memory ≡ true
     → all test (memory ++ repeat skipped unknown_block) ≡ true
@@ -139,7 +139,7 @@ all_padded test [] (suc skipped) passes _ = ap₂ ◌&&◌ passes (repeated skip
 all_padded test (first ∷ rest) skipped passes each =
     grind_qf only (each, all_padded test rest skipped passes (grind_qf only each))
 
-same_either_way : (test : Bool) (block : Block) → cond test block block ≡ block
+same_either_way : (test : Bol) (block : Block) → cond test block block ≡ block
 same_either_way true _ = refl
 same_either_way false _ = refl
 
@@ -424,7 +424,7 @@ mod _ (this : Activation) (slots : Slots) (now : MirState) (laid_out : IsLaidOut
           by_test (any (has_byte address) after)
             (λ taken.
               let (other, it, is_there, also) =
-                RattleFunction.Proofs.Blocks.any_found (has_byte address) after taken in
+                RattleFunction.Profs.Blocks.any_found (has_byte address) after taken in
               by_equality other id
                 (λ same. absurd (false≢true (
                     sym (lacks address)
@@ -532,7 +532,7 @@ mod _ (memory : Memory) (pointer : Pointer) (size : ℕ) (id : BlockId) (after :
 
 -- ## The rules
 
-mod _ (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : MirState}
+mod _ (this : Activation) {points : Points this.mid} {mir mid : Bol} {now : MirState}
     {Holds : this.mid.S → Bytes → Type 0} {slots : Slots} where
   pub by_filling : (size align address : ℕ) (next : Pointer → Computation) (callers : List Caller)
       → now.thread ≡ at_builtin (on_memory (allocate_stack size align)) next callers
@@ -575,7 +575,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : Mir
                 ((id, it), it.changed.holds_more, it.changed.is_laid_out.spills_are_private)))
         λ later (id, allocated). rest id later allocated
 
-mod _ (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : MirState}
+mod _ (this : Activation) {points : Points this.mid} {mir mid : Bol} {now : MirState}
     {Holds : this.mid.S → Bytes → Type 0} {slots : Slots} where
   pub by_allocating :
       (size align address : ℕ) (next : Pointer → Computation) (callers : List Caller)
@@ -596,7 +596,7 @@ mod _ (this : Activation) {points : Points this.mid} {mir mid : Bool} {now : Mir
       by_filling this size align address next callers is_at laid_out is_aligned in_frame (inl apart)
 
 -- The block is this call's.
-mod _ (this : Activation) (points : Points this.mid) (mir mid : Bool) (now : MirState)
+mod _ (this : Activation) (points : Points this.mid) (mir mid : Bol) (now : MirState)
     (Holds : this.mid.S → Bytes → Type 0) (slots : Slots) (pointer : Pointer) (size : ℕ)
     (id : BlockId) (next : Unit {0} → Computation) (callers : List Caller) where
   abbrev pub Empties : Type 1

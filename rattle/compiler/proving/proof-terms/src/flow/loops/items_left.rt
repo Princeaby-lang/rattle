@@ -7,7 +7,7 @@
 //! member's own law does the rest. A range of integers that is written out leaves nothing to show.
 
 use super::unnamed::{counted, first_borrowed};
-use super::{Clause, Loop};
+use super::{Clause, Lop};
 use crate::builder::{Builder, Measure};
 use crate::certificate::known::{Entry, Part};
 use crate::handles::{Body, Callee, Function, Place, Statement, Ty, Variable};
@@ -16,7 +16,7 @@ use crate::terms::expr::{Expr, Node};
 use statements::Library;
 use types::{Head, IntTy, Scalar, TraitRef};
 
-/// The part of the loop's entry that says so of its iterator.
+/// The part of the lop's entry that says so of its iterator.
 pub(super) const IS_FINITE: &str = "is-finite";
 
 #[derive(Clone, Copy)]
@@ -64,13 +64,13 @@ fn items_left<'a>(measure: &Option<Clause<'a>>) -> Option<ItemsLeft<'a>> {
 }
 
 impl<'a> Builder<'a> {
-    // Which loops have it
+    // Which lops have it
 
-    /// Whether it has a loop, and none needs a measure from the author.
-    pub(super) fn has_only_for_loops(&self) -> bool {
+    /// Whether it has a lop, and none needs a measure from the author.
+    pub(super) fn has_only_for_lops(&self) -> bol {
         let mut has_one = false;
         for point in self.function.body().points() {
-            if let Statement::Loop(turn) = self.function.statement(point) {
+            if let Statement::Lop(turn) = self.function.statement(point) {
                 if self.next_in(turn).is_none() && self.counting_in(turn).is_none() {
                     return false;
                 }
@@ -116,8 +116,8 @@ impl<'a> Builder<'a> {
         None
     }
 
-    /// Either the author gives nothing for the function, or a record with just the loop's invariant.
-    fn leaves_out_measure(&self, name: &str) -> bool {
+    /// Either the author gives nothing for the function, or a record with just the lop's invariant.
+    fn leaves_out_measure(&self, name: &str) -> bol {
         let field = format!("{}.{name}", self.name);
         !self.has_given()
             || self.is_declared(&field) && !self.is_declared(&format!("{field}-measure"))
@@ -211,12 +211,12 @@ impl<'a> Builder<'a> {
     }
 
     /// That part of the head's entry. Only the way into the first turn has a goal.
-    pub(super) fn show_finite(&mut self, it: &Loop<'a>) -> Option<Expr<'a>> {
+    pub(super) fn show_finite(&mut self, it: &Lop<'a>) -> Option<Expr<'a>> {
         let (x, ItemsLeft::InIterator(own)) = (self.exprs, items_left(&it.measure)?) else {
             return None;
         };
         Some(match self.stays_finite(it, own) {
-            Some(proof) => self.given_reason(proof),
+            Some(prof) => self.given_reason(prof),
             None => {
                 let claim = self.is_finite_now(own);
                 let answer = self.answer(&format!("{}-finite", it.name), claim);
@@ -228,21 +228,21 @@ impl<'a> Builder<'a> {
     /// That the first turn's measure is within its bound, from that part.
     pub(super) fn starts_finite(
         &self,
-        it: &Loop<'a>,
+        it: &Lop<'a>,
         finite: Option<Expr<'a>>,
     ) -> Option<Expr<'a>> {
         let (x, ItemsLeft::InIterator(own)) = (self.exprs, items_left(&it.measure)?) else {
             return None;
         };
-        let mut proof = x.convert(self.is_finite_now(own), finite?, true);
+        let mut prof = x.convert(self.is_finite_now(own), finite?, true);
         if !self.has_reason_to_end() {
-            proof = x.constantly(proof);
+            prof = x.constantly(prof);
         }
-        Some(x.call("countdown_begins_below", &[proof]))
+        Some(x.call("countdown_begins_below", &[prof]))
     }
 
     /// The places whose facts a turn begins with. A counter doesn't wrap because its end is in range.
-    pub(super) fn places_at_head(&self, it: &Loop<'a>) -> Vec<Place<'a>> {
+    pub(super) fn places_at_head(&self, it: &Lop<'a>) -> Vec<Place<'a>> {
         let mut places = it.changed.clone();
         if let Some(ItemsLeft::InRange(own)) = items_left(&it.measure) {
             places.push(self.function.places().of(own.end));
@@ -250,11 +250,11 @@ impl<'a> Builder<'a> {
         places
     }
 
-    /// A note for a loop's `-finite` goal.
+    /// A note for a lop's `-finite` goal.
     pub(crate) fn finite_text(&self, goal: &str) -> String {
         match goal.strip_suffix("-finite") {
             Some(name) =>
-                format!("  -- if the iterator has no `remaining`, give the loop `{name}-measure`\n"),
+                format!("  -- if the iterator has no `remaining`, give the lop `{name}-measure`\n"),
             None => String::new(),
         }
     }
@@ -262,30 +262,30 @@ impl<'a> Builder<'a> {
     // A turn leaves fewer
 
     /// Gives the `-smaller` goal at this position its default answer.
-    pub(super) fn answer_smaller(&mut self, it: &Loop<'a>, position: usize, old: Measure<'a>) {
+    pub(super) fn answer_smaller(&mut self, it: &Lop<'a>, position: usize, old: Measure<'a>) {
         let found = match items_left(&it.measure) {
             Some(ItemsLeft::InRange(own)) => self.counts_on(it, own),
             Some(ItemsLeft::InIterator(own)) => self.shrinks(it, own),
             None => None,
         };
-        if let (x, Some(mut proof)) = (self.exprs, found) {
+        if let (x, Some(mut prof)) = (self.exprs, found) {
             if old.has_suspended.is_some() {
-                proof = x.constantly(proof);
+                prof = x.constantly(prof);
             }
-            let answer = x.function(&["before"], self.given_reason(proof));
+            let answer = x.function(&["before"], self.given_reason(prof));
             self.set_default_answer(position, answer);
         }
     }
 
     /// Binds `reason`, if the function has one to end.
-    fn given_reason(&self, proof: Expr<'a>) -> Expr<'a> {
+    fn given_reason(&self, prof: Expr<'a>) -> Expr<'a> {
         match self.reason_to_end() {
-            Some(_) => self.exprs.function(&["reason"], proof),
-            None => proof,
+            Some(_) => self.exprs.function(&["reason"], prof),
+            None => prof,
         }
     }
 
-    fn counts_on(&self, it: &Loop<'a>, own: Counting<'a>) -> Option<Expr<'a>> {
+    fn counts_on(&self, it: &Lop<'a>, own: Counting<'a>) -> Option<Expr<'a>> {
         let (x, scalar) = (self.exprs, Scalar::Int(own.int));
         let old = self.value_of(&it.head, own.counter).typed;
         let (end, new) = (
@@ -293,14 +293,14 @@ impl<'a> Builder<'a> {
             self.term_now(own.counter),
         );
         let lemma = if own.int.is_signed() {
-            let fits = self.known_proof(self.in_range(scalar, old).term)?;
+            let fits = self.known_prof(self.in_range(scalar, old).term)?;
             let ty = self.int_ty(own.int).term;
             x.call("fewer_integers", &[ty, old.term, fits])
         } else {
             let limit = self.unsigned_limit(own.int).term;
             x.call("fewer_naturals", &[limit, old.term])
         };
-        let fits = self.known_proof(self.in_range(scalar, end).term)?;
+        let fits = self.known_prof(self.in_range(scalar, end).term)?;
         Some(x.apply(
             x.apply(lemma, &[end.term, new, fits]),
             &self.counts_one(it, own)?,
@@ -308,7 +308,7 @@ impl<'a> Builder<'a> {
     }
 
     /// That the turn began with its counter below the end, and that the counter is now the next number.
-    pub(super) fn counts_one(&self, it: &Loop<'a>, own: Counting<'a>) -> Option<[Expr<'a>; 2]> {
+    pub(super) fn counts_one(&self, it: &Lop<'a>, own: Counting<'a>) -> Option<[Expr<'a>; 2]> {
         let x = self.exprs;
         let is_next = match x.node(self.term_now(own.counter)) {
             Node::Known(entry, _) => self.part_named(entry, "is")?,
@@ -323,10 +323,10 @@ impl<'a> Builder<'a> {
             self.value_of(&it.head, own.counter).typed.term,
             self.value_of(&it.head, own.end).typed.term,
         ];
-        Some([self.known_proof(x.call(less, &sides))?, is_next])
+        Some([self.known_prof(x.call(less, &sides))?, is_next])
     }
 
-    fn was_finite(&self, it: &Loop<'a>) -> Option<Expr<'a>> {
+    fn was_finite(&self, it: &Lop<'a>) -> Option<Expr<'a>> {
         let (x, fact) = (self.exprs, self.part_named(it.entry, IS_FINITE)?);
         Some(match self.reason_to_end() {
             Some(_) => x.apply(fact, &[x.the("reason")]),
@@ -335,7 +335,7 @@ impl<'a> Builder<'a> {
     }
 
     /// There is none before the first turn.
-    fn stays_finite(&self, it: &Loop<'a>, own: Iterating<'a>) -> Option<Expr<'a>> {
+    fn stays_finite(&self, it: &Lop<'a>, own: Iterating<'a>) -> Option<Expr<'a>> {
         let at_most = self.counter_of(ItemsLeft::InIterator(own));
         let (x, old) = (self.exprs, self.value_of(&it.head, own.iterator).typed.term);
         let counts = [
@@ -343,11 +343,11 @@ impl<'a> Builder<'a> {
             x.apply(at_most, &[old]),
             own.endless,
         ];
-        let proofs = [self.shrinks(it, own)?, self.was_finite(it)?];
-        Some(x.apply(x.call("stays_below", &counts), &proofs))
+        let profs = [self.shrinks(it, own)?, self.was_finite(it)?];
+        Some(x.apply(x.call("stays_below", &counts), &profs))
     }
 
-    fn shrinks(&self, it: &Loop<'a>, own: Iterating<'a>) -> Option<Expr<'a>> {
+    fn shrinks(&self, it: &Lop<'a>, own: Iterating<'a>) -> Option<Expr<'a>> {
         let call = self.first_entry_after(it.entry, "next")?;
         let (x, arm) = (self.exprs, self.first_entry_after(call, "in-Some")?);
         let old = self.value_of(&it.head, own.iterator).typed.term;

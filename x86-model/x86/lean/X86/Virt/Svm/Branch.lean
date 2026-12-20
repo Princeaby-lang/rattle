@@ -15,7 +15,7 @@ open Insn Sem
 
 def Regs.forgetBranches (r : Regs) : Regs := { r with virt.branches := [] }
 
-abbrev Regs.followsBranches (r : Regs) : Bool := r.efer.svme && r.debug.debugCtl.lbr
+abbrev Regs.followsBranches (r : Regs) : Bol := r.efer.svme && r.debug.debugCtl.lbr
 
 def Regs.beforeEvent (r : Regs) : Regs := if r.followsBranches then r.forgetBranches else r
 
@@ -36,7 +36,7 @@ def branchNumber (index : Bits 32) : Option Nat :=
   (List.range 4).find? (PlatformMsr.lastBranchAndInt.first + · == index.toNat)
 
 /-- Recording exists, and no counter's interrupt can stop it. -/
-def recordsSurely : Sem Bool := do
+def recordsSurely : Sem Bol := do
   pure ((← cpu).reports .lbrVirt && !(← regs).debug.debugCtl.toBits.bit 11)
 
 def recordBranch : Sem Unit := do

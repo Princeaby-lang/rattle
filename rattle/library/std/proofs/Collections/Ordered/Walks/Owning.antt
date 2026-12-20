@@ -8,14 +8,14 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
 from Rattle.core.specs.Sequences.Slice use HasAt
 from Rattle.core.specs.Traits.Iterator use YieldsLast
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Counts {𝓁} use opened, shapes
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use drop_at, is_nil, not_past
-from Rattle.std.crate.proofs.Collections.Ordered.Parts {𝓁} use in_leaf
-from Rattle.std.crate.proofs.Collections.Ordered.Shapes {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Counts {𝓁} use opened, shapes
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use drop_at, is_nil, not_past
+from Rattle.std.crate.profs.Collections.Ordered.Parts {𝓁} use in_leaf
+from Rattle.std.crate.profs.Collections.Ordered.Shapes {𝓁} use
     from_last_child, is_smaller, pops_own
 from Rattle.std.specs.Collections.BTree use Each
 from Rattle.std.specs.Collections.Nodes.Balance use IsSmall
-from Rattle.std.specs.Collections.Nodes use Node, PopsLast, in_order, in_root, node, shape_of
+from Rattle.std.specs.Collections.Nodes use Node, PopsLast, in_order, in_rot, node, shape_of
 from native.List use drop, length, lengths, set, take
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -76,7 +76,7 @@ collections-btree_map-walks-take_first-take_first-smaller _ it _ =
 pub collections-btree_map-walks-impl-IntoEntries-K-V-new-returns-then-len-eq0 :
     needs.collections-btree_map-walks-impl-IntoEntries-K-V-new-returns-then-len-eq0-goal
 collections-btree_map-walks-impl-IntoEntries-K-V-new-returns-then-len-eq0 _ it =
-    grind (in_leaf it.fields_of-root.entries it.fields_of-root.children, append-nil)
+    grind (in_leaf it.fields_of-rot.entries it.fields_of-rot.children, append-nil)
 
 pub collections-btree_map-walks-take_first-returns-then-len-eq0 :
     needs.collections-btree_map-walks-take_first-returns-then-len-eq0-goal
@@ -155,13 +155,13 @@ collections-btree_map-walks-take_last-returns _ it =
       pops_own kept.entries it.borrow-pop_last.new kept.children _ (as_popped _ _ _ it.pop_last-entry.ensures.value)
         (λ other at. absurd (not_past kept.children _ other at same.2)) refl refl)
 
-pub collections-btree_map-walks-impl-IntoEntries-K-V-2-next-loop-self-preserved :
-    needs.collections-btree_map-walks-impl-IntoEntries-K-V-2-next-loop-self-preserved-goal
-collections-btree_map-walks-impl-IntoEntries-K-V-2-next-loop-self-preserved _ it =
+pub collections-btree_map-walks-impl-IntoEntries-K-V-2-next-lop-self-preserved :
+    needs.collections-btree_map-walks-impl-IntoEntries-K-V-2-next-lop-self-preserved-goal
+collections-btree_map-walks-impl-IntoEntries-K-V-2-next-lop-self-preserved _ it =
     let front = it.after-match-rest.self-front in
-    let empty : it.loop-self.self-front ≡ [] = is_nil _ grind in
-    let parts : (in_root it.loop-self.self-rest ≡ front ++ in_root it.borrow-rest.new)
-        × (length front ≡ 0 → in_root it.borrow-rest.new ≡ []) =
+    let empty : it.lop-self.self-front ≡ [] = is_nil _ grind in
+    let parts : (in_rot it.lop-self.self-rest ≡ front ++ in_rot it.borrow-rest.new)
+        × (length front ≡ 0 → in_rot it.borrow-rest.new ≡ []) =
       elim it.after-match-rest.branch [ inl way ↦ grind | inr way ↦ grind empty ] in
     elim it.if-is_empty.branch [
       | inl way ↦ grind (parts, empty, is_nil front, append-nil)

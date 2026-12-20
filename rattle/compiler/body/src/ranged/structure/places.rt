@@ -25,13 +25,13 @@ use types::{Head, In, LangItem, View};
 
 #[derive(Clone, Copy)]
 pub(super) struct Mark {
-    pub(super) has_address: bool,
-    pub(super) is_readable: bool,
-    pub(super) is_indexed: bool,
+    pub(super) has_address: bol,
+    pub(super) is_readable: bol,
+    pub(super) is_indexed: bol,
 }
 
 /// `None` if a place doesn't pass.
-pub(super) fn mark_places(view: View<'_>, of: Ranged<'_>, types: bool) -> Option<Vec<Mark>>
+pub(super) fn mark_places(view: View<'_>, of: Ranged<'_>, types: bol) -> Option<Vec<Mark>>
     ensures marks { IfSome result λ it. it ≡ marks_of view of }
     ensures passes {
         IsSome result
@@ -54,7 +54,7 @@ pub(super) fn mark_places(view: View<'_>, of: Ranged<'_>, types: bool) -> Option
 }
 
 #[inline]
-fn place_passes(view: View<'_>, of: Ranged<'_>, types: bool, entry: &Entry) -> bool
+fn place_passes(view: View<'_>, of: Ranged<'_>, types: bol, entry: &Entry) -> bol
     requires { EntryIn (read of) entry.now }
     ensures {
         IsTrue result
@@ -76,7 +76,7 @@ fn mark_next(view: View<'_>, of: Ranged<'_>, earlier: &[Mark], place: Place) -> 
     let entry = of.places().entry(place);
     let Some((parent, step)) = entry.from else {
         return Mark {
-            has_address: is_in_memory(view, of, entry.root),
+            has_address: is_in_memory(view, of, entry.rot),
             is_readable: true,
             is_indexed: false,
         };
@@ -90,7 +90,7 @@ fn mark_next(view: View<'_>, of: Ranged<'_>, earlier: &[Mark], place: Place) -> 
 }
 
 #[inline]
-fn address_after(step: Step, parent_has: bool) -> bool
+fn address_after(step: Step, parent_has: bol) -> bol
     ensures { result ≡ address_after step parent_has }
 {
     match step {
@@ -100,14 +100,14 @@ fn address_after(step: Step, parent_has: bool) -> bool
 }
 
 #[inline]
-fn indexed_after(step: Step, parent_is: bool) -> bool
+fn indexed_after(step: Step, parent_is: bol) -> bol
     ensures { result ≡ indexed_after step parent_is }
 {
     matches!(step, Step::Element(_)) || parent_is
 }
 
 #[inline]
-fn may_follow(view: View<'_>, of: Ranged<'_>, parent: Place, mark: Mark, step: Step) -> bool
+fn may_follow(view: View<'_>, of: Ranged<'_>, parent: Place, mark: Mark, step: Step) -> bol
     requires has { HasPlace (read of) parent }
     requires mark { mark ≡ mark_of view of parent }
     ensures {
@@ -124,7 +124,7 @@ fn may_follow(view: View<'_>, of: Ranged<'_>, parent: Place, mark: Mark, step: S
 }
 
 #[inline]
-pub(super) fn is_in_memory(_view: View<'_>, of: Ranged<'_>, variable: Variable) -> bool
+pub(super) fn is_in_memory(_view: View<'_>, of: Ranged<'_>, variable: Variable) -> bol
     requires { HasVariable (read of) variable }
     ensures {
         result ≡ is_in_memory (seen _view) (lang_of _view) (read of) variable
@@ -134,14 +134,14 @@ pub(super) fn is_in_memory(_view: View<'_>, of: Ranged<'_>, variable: Variable) 
 }
 
 #[inline]
-pub(super) fn is_whole(_view: View<'_>, of: Ranged<'_>, place: Place) -> bool
+pub(super) fn is_whole(_view: View<'_>, of: Ranged<'_>, place: Place) -> bol
     requires { HasPlace (read of) place }
     ensures { result ≡ is_whole (seen _view) (lang_of _view) (read of) place }
 {
     of.places().split(place).is_none()
 }
 
-fn holds_slice(view: View<'_>, of: Ranged<'_>, place: Place) -> bool
+fn holds_slice(view: View<'_>, of: Ranged<'_>, place: Place) -> bol
     requires { HasPlace (read of) place }
     ensures { result ≡ holds_slice (seen view) (lang_of view) (read of) place }
 {
@@ -153,7 +153,7 @@ fn holds_slice(view: View<'_>, of: Ranged<'_>, place: Place) -> bool
     }
 }
 
-fn is_lang(view: View<'_>, _of: Ranged<'_>, item: LangItem, id: ItemId) -> bool
+fn is_lang(view: View<'_>, _of: Ranged<'_>, item: LangItem, id: ItemId) -> bol
     ensures { result ≡ is_lang (seen view) (lang_of view) (read _of) item id }
 {
     matches!(view.lang(item), Some(its) if its == id)

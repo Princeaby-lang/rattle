@@ -13,7 +13,7 @@ namespace X86
 open Sem Virt Vmcs
 
 /-- The lease is on a VMXON region or an active VMCS, and so outlasts the guest's run. -/
-def VmxRoot.makes (x : VmxRoot) (y : Lease) : Bool :=
+def VmxRot.makes (x : VmxRot) (y : Lease) : Bol :=
   (x.region :: x.active.map (·.1)).any fun a => a ≤ᵇ y.start && y.start ≤ᵇ a + 8
 
 /-- An unusable segment with any limit. -/
@@ -55,7 +55,7 @@ def hostRegs (v : Vmcs) (r : Regs) : Regs :=
 
 def loadHostData (v : Vmcs) (seg : Seg) : Sem Unit := do
   let s := selectorIn v (hostSelector seg)
-  let given := ([(Seg.fs, hostFsBase), (.gs, hostGsBase)].lookup seg).map v.get
+  let given := ([(Seg.fs, hostFsBase), (.gs, hostGsBase)].lokup seg).map v.get
   if !s.isNull then setSegment seg { Segment.flatData s ring0 with base := given.getD 0#64 } else do
     let other := (← cpu).signExtend (← anyBits 64)
     let x ← anyUnusable s ((given.filter fun _ => v.has .host64).getD other)
@@ -64,7 +64,7 @@ def loadHostData (v : Vmcs) (seg : Seg) : Sem Unit := do
 /-- The check may be skipped if the same tables were in use. -/
 def checkHostPdptes (before : Regs) : Sem Unit := do
   let r ← regs
-  checkShortRoot r.paging
+  checkShortRot r.paging
   let bad ← badPdptes r.paging (← pdptes r.paging)
   let same := before.paging.usesPae && before.cr3.toBits == r.cr3.toBits
   let fail := g.abort VmxAbort.pdptes
@@ -78,13 +78,13 @@ def withLog (v : Vmcs) : Sem Vmcs := do
 def loadHost (saved : Vmcs) : Sem α := do
   let v ← withLog saved
   let before ← regs
-  setLeases (·.filter g.root.makes)
+  setLeases (·.filter g.rot.makes)
   writeApic fun a => { a with preemptionTimer := .stopped }
   modifyRegs (hostRegs v)
   Sem.forM (loadHostData v) [.es, .ss, .ds, .fs, .gs]
   Sem.forM v.loadPlace (v.select VmcsRegister.loadedAtExit)
   Sem.forM (VmcsRegister.write 0#64) (v.select VmcsRegister.clearedAtExit)
-  setVirt fun s => { s with mode := .vmxRoot (g.root.hold g.address v), injected := none }
+  setVirt fun s => { s with mode := .vmxRot (g.rot.hold g.address v), injected := none }
   leaveSpace (some (v.space (← startRegs) (← cpu).vmx.eptVpid))
   g.checkHostPdptes before
   Sem.forM (fun a => onFault (void (loadMsr a)) fun _ => g.abort VmxAbort.loadingMsrs)
@@ -93,7 +93,7 @@ def loadHost (saved : Vmcs) : Sem α := do
 
 def apic : VirtualApic := (g.vmcs.get virtualApic).toNat
 
-def delivers : Bool := g.vmcs.has .interruptDelivery
+def delivers : Bol := g.vmcs.has .interruptDelivery
 
 def savePpr : Sem Unit := g.apic.write VirtualApic.ppr (Bits.zext 32 g.priority)
 
@@ -136,8 +136,8 @@ def exit (x : VmxExit) (during : ExitContext) : Sem α := do
     g.abort (← anyOf VmxAbort.pdptes [VmxAbort.leavingLongMode])
   modifyRegs fun r =>
     { r with nmiBlocked := x.byVector VectorOf.nmi || (r.nmiBlocked && !v.has .virtualNmis) }
-  let left := (g.address, v) :: g.root.left.filter (·.1 != g.address)
-  { g with root.left := left }.loadHost v
+  let left := (g.address, v) :: g.rot.left.filter (·.1 != g.address)
+  { g with rot.left := left }.loadHost v
 
 end VmxGuest
 end X86

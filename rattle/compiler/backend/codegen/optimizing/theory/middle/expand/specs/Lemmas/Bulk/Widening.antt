@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the pass writes at a jump into a loop that copies or fills, in the terms of the rule.
+-- What the pass writes at a jump into a lop that copies or fills, in the terms of the rule.
 pub mod Rows
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Lemmas.Blocks use Line-known
@@ -19,7 +19,7 @@ from Rattle.expand_theory.specs.Lemmas.Steps use
     Adds-Lines, Goes-of, Goes-so, step_End, step_fewer, step_label, step_of_lem, step_so,
     step_start, step_then
 from Rattle.expand_theory.specs.Running use Closing, Into, LeavesIn, Lines, old, old_below
-from Rattle.expand_theory.specs.Turning use Loop, Sound, Source, again, byte, loaded, renamed, turn
+from Rattle.expand_theory.specs.Turning use Lop, Sound, Source, again, byte, loaded, renamed, turn
 from Rattle.ids.types use Label
 from Rattle.lower_build.specs.Emits use Whole
 from Rattle.lower_build.specs.Lemmas.Ends use here_in
@@ -34,7 +34,7 @@ from Rattle.mid.types use
     Addr, BinOp, Cond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
 from RattleLemmas.Widths use bytes
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use none, some
@@ -91,7 +91,7 @@ pub Closing-then : (o o₁ o₂ o₃ o₄ : Func) (h : ℕ) (l : Label) (P Q : G
     → Closing o o₄ h λ G c. (o₁.nregs ≡ o.nregs) × P G c × Holds G l.id Q
 Closing-then o o₁ o₂ o₃ o₄ h l P Q label a started b whole =
     let w₂ : Whole o₂ = rw started at (b whole).0 in
-    let (at, is, room) = label (a w₂).0 in
+    let (at, is, rom) = label (a w₂).0 in
     let regs : o₁.nregs ≡ o.nregs = ap (λ (x : Func). x.nregs) at in
     let n = suc l.id in
     let m = o.nblocks in
@@ -116,7 +116,7 @@ Closing-then o o₁ o₂ o₃ o₄ h l P Q label a started b whole =
       whole
 
 -- ---- what each function of the pass leaves
-mod _ (l : Loop) (n : ℕ) where
+mod _ (l : Lop) (n : ℕ) where
   abbrev pub Far : Reg → Reg → Reg → ℕ → Graph → Code → Type 0
   Far a b span next G c = (gap : Reg) × (n ≤ gap.id) × (c ≡ far l gap a b span next)
 
@@ -124,7 +124,7 @@ mod _ (l : Loop) (n : ℕ) where
   Prepared later dst span body made G c =
       ((made_reg made).id < later) × Prepares G l l.source dst span n body made c
 
-  abbrev pub Pieced : Reg → Reg → Bool → Graph → Code → Type 0
+  abbrev pub Pieced : Reg → Reg → Bol → Graph → Code → Type 0
   Pieced end count big G c =
       (dst span last done : Reg) × (made : Made) × (body later : ℕ) × (rest : Code) × ((n ≤ dst.id)
         × (dst.id < span.id)
@@ -139,18 +139,18 @@ mod _ (l : Loop) (n : ℕ) where
 
   abbrev pub Opened : Graph → Code → Type 0
   Opened G c =
-      (end count dst span last done : Reg) × (made : Made) × (big : Bool) × (long ready body
+      (end count dst span last done : Reg) × (made : Made) × (big : Bol) × (long ready body
         later : ℕ)
       × (c ≡ opening l end count long)
       × (get_elem? G.blocks long ≡ some (ordered l end ready))
       × (big ≡ true → l.w ≢ Width.W8)
       × Widened G l n end count dst span last done made big ready body later
 
-abbrev pub Left : Loop → Reg → Graph → Code → Type 0
+abbrev pub Left : Lop → Reg → Graph → Code → Type 0
 Left l end G c = c ≡ (leaving l end, jump l.exit)
 
 pub Prepares-from :
-    (G : Graph) (l : Loop) (s : Source) (dst span : Reg) (r r' body : ℕ) (made : Made) (c : Code)
+    (G : Graph) (l : Lop) (s : Source) (dst span : Reg) (r r' body : ℕ) (made : Made) (c : Code)
     → r' ≤ r
     → Prepares G l s dst span r body made c
     → Prepares G l s dst span r' body made c
@@ -165,11 +165,11 @@ Prepares-from G l (again from d) dst span r r' body (copied x) c le h = h
 Prepares-from G l (again from d) dst span r r' body (filled x) c le (low, unit, a, b, e, is) =
     (low, unit, omega, b, omega, is)
 
-abbrev pub Reloads : Loop → List Line
+abbrev pub Reloads : Lop → List Line
 Reloads l = reload l l.source []
 
 pub reload_then :
-    (l : Loop) (s : Source) (rest : List Line) → reload l s [] ++ rest ≡ reload l s rest
+    (l : Lop) (s : Source) (rest : List Line) → reload l s [] ++ rest ≡ reload l s rest
 reload_then l (loaded from d) rest = refl
 reload_then l (byte v) rest = refl
 reload_then l (again from d) rest = refl
@@ -226,7 +226,7 @@ pub Spreads-of : (o o₁ o₂ o' : Func) (h : ℕ) (low unit x : Reg) (body : La
     → Spreads o o' h low body (filled x)
 Spreads-of o o₁ o₂ o' h low unit x body i₁ i₂ ended = (o₁, o₂, unit, x, refl, i₁, i₂, ended)
 
-mod _ (l : Loop) (h : ℕ) where
+mod _ (l : Lop) (h : ℕ) where
   pub prepared_copy :
       (o o₁ o₂ o₃ o₄ o₅ : Func) (from : Addr) (d x dst span : Reg) (second : Label) (body : ℕ)
       → Into o o₁ (Inst.Lea x (renamed from l.at l.phi)) x
@@ -358,7 +358,7 @@ mod _ (l : Loop) (h : ℕ) where
             (Closing-Lines o₃ o₄ o₅ tail.id _ _ lines left))
           λ u G y (regs, e, (t, found, (t₁, g₁, g₂))). (tail.id, e, found ∙ ap some (rw g₂ at g₁))
 
-    pub chosen : (big : Bool) (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ : Func) (many few : Label)
+    pub chosen : (big : Bol) (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ : Func) (many few : Label)
         → Labeled o o₁ few
         → Labeled o₁ o₂ many
         → (Whole o₃
@@ -376,13 +376,13 @@ mod _ (l : Loop) (h : ℕ) where
             two_from _ _ Width.W32 G _ b z₂)))
 
     -- a range that is known to be long goes straight to the long way
-    pub straight : (big : Bool) (o o' : Func)
+    pub straight : (big : Bol) (o o' : Func)
         → big ≡ true
         → Closing o o' h (Long l s from h)
         → Closing o o' h (Copying l o.nregs s from big h)
     straight big o o' other long = Closing-so o o' h _ _ long λ u G y x. inl (other, x)
 
-  pub filling : (s : Span) (word : Reg) (big : Bool) (o o₁ o₂ o₃ o₄ : Func) (after : Label)
+  pub filling : (s : Span) (word : Reg) (big : Bol) (o o₁ o₂ o₃ o₄ : Func) (after : Label)
       → Labeled o o₁ after
       → Closing o₁ o₂ h (
           Fills
@@ -400,7 +400,7 @@ mod _ (l : Loop) (h : ℕ) where
 
   pub pieced :
       (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ : Func) (end count dst span last done : Reg) (made : Made)
-      (big : Bool) (body : Label)
+      (big : Bol) (body : Label)
       → Into o o₁ (Inst.Lea dst (renamed l.to l.at l.phi)) dst
       → Into o₁ o₂ (scaled l.w span count) span
       → Into o₂ o₃ (Inst.Bin BinOp.Sub Size.S64 last (Operand.Reg span) (Operand.Imm 16)) last
@@ -432,7 +432,7 @@ mod _ (l : Loop) (h : ℕ) where
         all
 
   pub opened_up :
-      (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ o₉ : Func) (end count : Reg) (big : Bool) (ready long : Label)
+      (o o₁ o₂ o₃ o₄ o₅ o₆ o₇ o₈ o₉ : Func) (end count : Reg) (big : Bol) (ready long : Label)
       → (big ≡ true → l.w ≢ Width.W8)
       → Into o o₁ (Inst.Move end l.end) end
       → Into o₁ o₂ (Inst.Bin BinOp.Sub Size.S64 count (Operand.Reg end) (Operand.Reg l.phi)) count
@@ -515,12 +515,12 @@ pub each_needed : (n : ℕ) (ls : List Line) → EachLine n ls → EachNeeded (o
 each_needed n [] h = tt
 each_needed n (x ∷ ls) h = (Line-known n x h.0, each_needed n ls h.2)
 
--- the block is such a loop
-abbrev pub IsLoop : Func → Loop → Type 0
-IsLoop f l = (get_elem? (graph f).blocks l.head ≡ some (turn l)) × Sound l × Known (old f) l
+-- the block is such a lop
+abbrev pub IsLop : Func → Lop → Type 0
+IsLop f l = (get_elem? (graph f).blocks l.head ≡ some (turn l)) × Sound l × Known (old f) l
 
-pub widened : (f o o' : Func) (h : ℕ) (l : Loop)
-    → IsLoop f l
+pub widened : (f o o' : Func) (h : ℕ) (l : Lop)
+    → IsLop f l
     → Closing o o' h (Opened l o.nregs)
     → LeavesIn f o o' h (jump l.head)
 widened f o o' h l (here, sound, known) a = Goes-so o o' (some h) _ _ a λ w v at p. (p.0,
@@ -533,8 +533,8 @@ widened f o o' h l (here, sound, known) a = Goes-so o o' (some h) _ _ a λ w v a
           leaps (old f) (graph f) G l sound known here o.nregs below end count dst span last done
             made big ready body later code long at_long wider)))
 
-pub widened_once : (f o o' : Func) (h : ℕ) (l : Loop) (from : Addr) (begin len : ℕ)
-    → IsLoop f l
+pub widened_once : (f o o' : Func) (h : ℕ) (l : Lop) (from : Addr) (begin len : ℕ)
+    → IsLop f l
     → Once l from begin len
     → Closing o o' h (AtBegin l o.nregs from begin len)
     → LeavesIn f o o' h (jump l.head)

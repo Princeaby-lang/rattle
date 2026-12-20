@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Where everything is in an executable, and what room is left.
+//! Where everything is in an executable, and what rom is left.
 
 use super::changes::is_label;
 use super::{Patch, spare};
@@ -14,7 +14,7 @@ use object::{Contents, Declaration, Definition, Field, Marker, Object, Runtime, 
 use std::collections::HashMap;
 use std::hash::{FoldHasher, Hasher};
 
-/// Every item's room starts and ends at a multiple of this.
+/// Every item's rom starts and ends at a multiple of this.
 const SLOT_ALIGNMENT: u64 = 16;
 
 /// An executable is loaded at a multiple of this. Only its headers can ask for more.
@@ -37,11 +37,11 @@ const MARKERS: [Marker; 7] = [
 pub struct Image {
     items: HashMap<u128, (Declaration, Slot)>,
     markers: HashMap<u128, u64>,
-    spare_code: Room,
-    spare_data: Room,
-    spare_zeros: Room,
-    spare_slots: Room,
-    spare_pointers: Room,
+    spare_code: Rom,
+    spare_data: Rom,
+    spare_zeros: Rom,
+    spare_slots: Rom,
+    spare_pointers: Rom,
     spare_entries: Vec<Entry>,
     /// What an entry in the list of pointers fills if it isn't in use.
     unused_word: u64,
@@ -57,21 +57,21 @@ pub struct Slot {
     pub object: usize,
     /// Where references lead. For a function that has moved, it is a jump to its body.
     pub address: u64,
-    pub body: Room,
+    pub body: Rom,
     /// Its entries in the list of pointers.
-    pub pointers: Room,
+    pub pointers: Rom,
     section: Section,
     entry: Option<Entry>,
 }
 
 /// A loaded byte's address is also its offset in the file.
 #[derive(Clone, Copy)]
-pub struct Room {
+pub struct Rom {
     pub start: u64,
     pub len: u64,
 }
 
-const NO_ROOM: Room = Room { start: 0, len: 0 };
+const NO_ROOM: Rom = Rom { start: 0, len: 0 };
 
 /// A position in `.symtab`, and one in `.strtab`.
 #[derive(Clone, Copy)]
@@ -87,19 +87,19 @@ struct Cursor {
     pointer: u64,
 }
 
-impl Room {
-    fn take(&mut self, len: u64, align: u64) -> Option<Room> {
+impl Rom {
+    fn take(&mut self, len: u64, align: u64) -> Option<Rom> {
         let start = self.start.checked_next_multiple_of(align)?;
         let end = start.checked_add(len)?;
 
         self.len = self.start.checked_add(self.len)?.checked_sub(end)?;
         self.start = end;
-        Some(Room { start, len })
+        Some(Rom { start, len })
     }
 }
 
 impl Image {
-    /// `file` was linked from `objects`, the last of which is the spare room. Gives `None` if it can't be patched.
+    /// `file` was linked from `objects`, the last of which is the spare rom. Gives `None` if it can't be patched.
     pub fn new(objects: &[Object], layout: &Layout<'_>, file: &Rope) -> Option<Self> {
         // The first run has the whole link's build id, and both tables begin with a null entry.
         let mut image = Image::empty(layout, hash(0, file.runs().first()?.parts().0));
@@ -113,7 +113,7 @@ impl Image {
         }
 
         image.names = image.offset_of(next.entry);
-        image.find_room()?;
+        image.find_rom()?;
         Some(image)
     }
 
@@ -167,11 +167,11 @@ impl Image {
         let slot = Slot {
             object,
             address,
-            body: Room {
+            body: Rom {
                 start: address,
-                len: room_after(contents)?,
+                len: rom_after(contents)?,
             },
-            pointers: Room {
+            pointers: Rom {
                 start: start.pointer,
                 len: next.pointer.wrapping_sub(start.pointer),
             },
@@ -185,7 +185,7 @@ impl Image {
         self.insert(definition, slot)
     }
 
-    fn find_room(&mut self) -> Option<()> {
+    fn find_rom(&mut self) -> Option<()> {
         self.spare_code = self.take(spare::symbol(spare::CODE))?.body;
         self.spare_data = self.take(spare::symbol(spare::DATA))?.body;
         self.spare_zeros = self.take(spare::symbol(spare::ZEROS))?.body;
@@ -289,7 +289,7 @@ impl Image {
         symbol: Symbol,
         contents: &Contents,
         old: Slot,
-    ) -> Option<(u64, Room)> {
+    ) -> Option<(u64, Rom)> {
         if LOAD_ALIGNMENT.checked_rem(contents.align())? != 0 {
             return None;
         }
@@ -297,7 +297,7 @@ impl Image {
             return Some((old.address, old.body));
         }
 
-        let body = self.take_room(contents)?;
+        let body = self.take_rom(contents)?;
         let is_code = matches!(
             symbol,
             Symbol::Function(_) | Symbol::Thunk(_) | Symbol::Runtime(_)
@@ -311,7 +311,7 @@ impl Image {
     }
 
     /// What is being edited will probably grow again, so it gets half as much again.
-    fn take_room(&mut self, contents: &Contents) -> Option<Room> {
+    fn take_rom(&mut self, contents: &Contents) -> Option<Rom> {
         let size = contents.size().max(1) as u64;
         let len = size
             .checked_add(size / 2)?
@@ -327,7 +327,7 @@ impl Image {
         }
     }
 
-    fn place_pointers(&mut self, len: u64, old: Room) -> Option<Room> {
+    fn place_pointers(&mut self, len: u64, old: Rom) -> Option<Rom> {
         if len <= old.len {
             return Some(old);
         }
@@ -336,13 +336,13 @@ impl Image {
         self.spare_pointers.take(len, 1)
     }
 
-    /// The rest of the room gets entries that do nothing.
-    pub fn write_pointers(&mut self, room: Room, mut entries: Vec<u8>) {
-        let unused = room.len.saturating_sub(entries.len() as u64) / POINTER_ENTRY_BYTES;
+    /// The rest of the rom gets entries that do nothing.
+    pub fn write_pointers(&mut self, rom: Rom, mut entries: Vec<u8>) {
+        let unused = rom.len.saturating_sub(entries.len() as u64) / POINTER_ENTRY_BYTES;
         for _ in 0..unused {
             elf::write_pointer_entry(&mut entries, self.unused_word, self.unused_word);
         }
-        self.patch(room.start, entries);
+        self.patch(rom.start, entries);
     }
 
     /// Updates its entry in the symbol table.
@@ -464,12 +464,12 @@ fn markers_of(layout: &Layout<'_>) -> HashMap<u128, u64> {
 
 /// How many bytes a whole link leaves from an item's address on.
 #[inline(always)]
-fn room_after(contents: &Contents) -> Option<u64> {
+fn rom_after(contents: &Contents) -> Option<u64> {
     (contents.size() as u64).checked_next_multiple_of(SLOT_ALIGNMENT)
 }
 
 /// Such a label stands for code in a later batch, and so can change when its own batch doesn't.
-fn ends_in_label(definitions: &[Definition]) -> bool {
+fn ends_in_label(definitions: &[Definition]) -> bol {
     for definition in definitions.iter().rev() {
         if let Contents::Code(_) = definition.contents() {
             return is_label(definition);
@@ -479,7 +479,7 @@ fn ends_in_label(definitions: &[Definition]) -> bool {
 }
 
 /// Of the runtime, only the start code changes, with the tables that it makes.
-fn is_fixed(symbol: Symbol) -> bool {
+fn is_fixed(symbol: Symbol) -> bol {
     match symbol {
         Symbol::Runtime(Runtime::Start) => false,
         Symbol::Runtime(_) | Symbol::Marker(_) => true,
@@ -487,7 +487,7 @@ fn is_fixed(symbol: Symbol) -> bool {
     }
 }
 
-fn place_label(symbol: Symbol, next: Option<u64>) -> Option<(u64, Room)> {
+fn place_label(symbol: Symbol, next: Option<u64>) -> Option<(u64, Rom)> {
     let Symbol::Thunk(_) = symbol else {
         return None;
     };
@@ -495,7 +495,7 @@ fn place_label(symbol: Symbol, next: Option<u64>) -> Option<(u64, Room)> {
 }
 
 /// A constant may be where the program can write.
-fn fits(contents: &Contents, old: Slot) -> bool {
+fn fits(contents: &Contents, old: Slot) -> bol {
     let is_allowed = old.section.holds(contents)
         || matches!(
             (old.section, contents),

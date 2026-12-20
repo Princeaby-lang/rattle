@@ -12,13 +12,13 @@ from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌,
 from RattleAssertions.Quantifiers use given
 from RattleContracts.AtomicSteps {𝓁} use HasAtomics, u32_fits, u32_is_atomic
 from RattleContracts.Crate {𝓁} use Crate, Proved, crate, declares, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
-from RattleContracts.Proofs.Updates {𝓁} use on_fetch
-from RattleContracts.Proofs.WordOps {𝓁} use ChangedBy, a_u32_fetch, u32_number
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
+from RattleContracts.Profs.Updates {𝓁} use on_fetch
+from RattleContracts.Profs.WordOps {𝓁} use ChangedBy, a_u32_fetch, u32_number
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving, thread_is_free
 from RattleContracts.Theorem {𝓁} use apart_where, no_more
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, chip_has_atomics, executable, passes, plain_main, plain_proof, retargeted,
+    HasARun, chip_has_atomics, executable, passes, plain_main, plain_prof, retargeted,
     runs_to_the_end
 from RattleContractsTests.Support.Targets use Chip, little64
 from RattleIntegers.Integer use difference, pos
@@ -38,18 +38,18 @@ from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use IsValidTarget, int_type, type_size
 from RattleOwnership.Word {𝓁} use Cargo
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Statements.Accesses {𝓁} use releasing, reserving, storing
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assuming, comm, emp_objective, from_view, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Termination use returns
 from RattleTriples.Fold use Fold, IsTotal, partial_fold
@@ -59,7 +59,7 @@ from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime, within
 from RattleTypes.Rules.Words {𝓁} use Handles, lend_word, word_back, word_for_twice
 from native.Bits use bit_or-lt-two-pow
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -156,7 +156,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Proved (app fetching (fetches fold))
   fetching_proved fold A has _ _ main_declared =
       implementing fetching [] (fetches fold) nothing_known refl refl λ _ τ t _ clear. do
-        -- Where the target lacks the instruction, it is a loop.
+        -- Where the target lacks the instruction, it is a lop.
         let may : (S.declarations.target.has_fetch BinaryOp.bit_or (type_size (int_type u32))
                 ≡ true)
               ⊎ (¬ (IsTotal fold) × (on_thread t ⊢ free t.id (on_thread t))) =
@@ -189,14 +189,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         update [ "alive" ] [ "alive", "dead" ] (end_lifetime a τ)
         update [ "lent", "dead" ] [ "word", "_" ]
             (word_back _ σ.lifetime (int_type u32) p invariant)
-        releasing "word" "storage" refl (mono (for_each λ _. points_room _ _ _) itself)
+        releasing "word" "storage" refl (mono (for_each λ _. points_rom _ _ _) itself)
         returning refl
         leaving [] refl (give allowed)
 
 -- ---- The programs
 
-abbrev by_loop : Chip → Executable
-by_loop chip =
+abbrev by_lop : Chip → Executable
+by_lop chip =
     executable chip [ app fetching (fetches partial_fold) ] 0 (int_type u32) partial_fold Allowed
 
 abbrev with_fetches : Target
@@ -218,19 +218,19 @@ by_instruction = retargeted with_fetches is_valid (
       (returns no_calls) Allowed)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  loop_proof : (chip : Chip) → InExecutable (by_loop chip) → ExecutableProof (by_loop chip)
-  loop_proof chip inside =
-      plain_proof inside refl
+  lop_prof : (chip : Chip) → InExecutable (by_lop chip) → ExecutableProf (by_lop chip)
+  lop_prof chip inside =
+      plain_prof inside refl
         (apart_where (λ D. HasAtomics ⦃D = D⦄) (chip_has_atomics inside chip refl) no_more
             λ R S _ met. fetching_proved ⦃R = R⦄ ⦃S = S⦄ partial_fold met.0 (inr λ total. total),
           tt)
         (plain_main (declares inside.sees.0 main_declared) (λ _. tt) (λ _. refl)
           (λ _. (refl, itself)) λ _ _. itself)
 
-  instruction_proof : InExecutable by_instruction → ExecutableProof by_instruction
-  instruction_proof inside =
+  instruction_prof : InExecutable by_instruction → ExecutableProf by_instruction
+  instruction_prof inside =
       let Needed = λ (D : Declarations). HasAtomics ⦃D = D⦄ × HasFetchOr D in
-      plain_proof inside refl
+      plain_prof inside refl
         (apart_where Needed
             (subst Needed inside.declarations (record { aligned = omega }, λ _. refl)) no_more
             λ R S _ met. fetching_proved ⦃R = R⦄ ⦃S = S⦄ (returns no_calls) met.0.0 (inl met.0.1),
@@ -238,13 +238,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (plain_main (declares inside.sees.0 main_declared) (λ _. tt) (λ _. refl)
           (λ _. (refl, itself)) λ _ _. itself)
 
-pub the_loop_is_safe : (chip : Chip) → IsAdequate (by_loop chip)
-the_loop_is_safe chip =
-    passes (by_loop chip) (record { checks = refl; proof = λ ⦃R⦄ ⦃S⦄. loop_proof chip })
+pub the_lop_is_safe : (chip : Chip) → IsAdequate (by_lop chip)
+the_lop_is_safe chip =
+    passes (by_lop chip) (record { checks = refl; prof = λ ⦃R⦄ ⦃S⦄. lop_prof chip })
 
 pub the_instruction_is_total : IsAdequate by_instruction
 the_instruction_is_total =
-    passes by_instruction (record { checks = refl; proof = λ ⦃R⦄ ⦃S⦄. instruction_proof })
+    passes by_instruction (record { checks = refl; prof = λ ⦃R⦄ ⦃S⦄. instruction_prof })
 
-they_run : HasARun by_loop × (runs_to_the_end by_instruction ≡ true)
+they_run : HasARun by_lop × (runs_to_the_end by_instruction ≡ true)
 they_run = (refl, refl)

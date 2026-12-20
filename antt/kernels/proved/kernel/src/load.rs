@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! From the nodes of a part to lasting trees. The door has held them to the grammar, so a node of another shape is a fault.
+//! From the nodes of a part to lasting trees. The dor has held them to the grammar, so a node of another shape is a fault.
 use crate::prelude::*;
 use crate::wire::{Con, Field, Node, Tele};
 
 /// The tree of a node that was built.
 #[inline(always)]
-pub fn root(made: &Vec<T>, k: u64) -> T {
+pub fn rot(made: &Vec<T>, k: u64) -> T {
     let t = made[k as usize];
     assert!(!is_none(t));
     t
@@ -16,7 +16,7 @@ pub fn root(made: &Vec<T>, k: u64) -> T {
 /// The child at this distance from the node that comes next.
 #[inline(always)]
 fn child(made: &Vec<T>, c: u64) -> T {
-    root(made, made.len() as u64 - c)
+    rot(made, made.len() as u64 - c)
 }
 
 /// Appends the children `xs[first]`, `xs[first + stride]`… of the node that lies `back` behind the next.
@@ -94,11 +94,11 @@ fn spine(m: &mut M, nodes: &Vec<Node>, made: &Vec<T>, kind: u8, mut count: usize
     while count > 0 {
         let n = &nodes[k as usize];
         assert!(n.tag == 7 && n.a > 0 && n.b > 0);
-        out.push(root(made, k - n.b));
+        out.push(rot(made, k - n.b));
         k -= n.a;
         count -= 1;
     }
-    out.push(root(made, k));
+    out.push(rot(made, k));
     out.reverse();
     finish(m, kind, 0, out)
 }
@@ -464,10 +464,10 @@ pub fn all(
 
 // Declarations, as decl.rs lays them out.
 
-fn roots(m: &mut M, made: &Vec<T>, ks: &Vec<u64>, mut first: usize, stride: usize) -> T {
+fn rots(m: &mut M, made: &Vec<T>, ks: &Vec<u64>, mut first: usize, stride: usize) -> T {
     let mut out = buffer(m);
     while first < ks.len() {
-        out.push(root(made, ks[first]));
+        out.push(rot(made, ks[first]));
         first += stride;
     }
     finish(m, LIST, 0, out)
@@ -481,11 +481,11 @@ fn universe_at(m: &mut M, l: &Vec<u64>) -> T {
 
 fn field(m: &mut M, made: &Vec<T>, f: &Field) -> T {
     if !f.recursive {
-        return mk1(m, LIST, 0, root(made, f.sort));
+        return mk1(m, LIST, 0, rot(made, f.sort));
     }
     let (domains, indices) = (
-        roots(m, made, &f.domains, 0, 1),
-        roots(m, made, &f.indices, 0, 1),
+        rots(m, made, &f.domains, 0, 1),
+        rots(m, made, &f.indices, 0, 1),
     );
     mk2(m, LIST, 1 + f.sort, domains, indices)
 }
@@ -502,7 +502,7 @@ fn all_fields(m: &mut M, made: &Vec<T>, xs: &Vec<Field>) -> T {
 fn all_sorts(m: &mut M, made: &Vec<T>, xs: &Vec<Tele>) -> T {
     let (mut out, mut i) = (buffer(m), 0);
     while i < xs.len() {
-        out.push(roots(m, made, &xs[i].roots, 0, 1));
+        out.push(rots(m, made, &xs[i].rots, 0, 1));
         i += 1;
     }
     finish(m, LIST, 0, out)
@@ -520,12 +520,12 @@ fn all_cons(m: &mut M, made: &Vec<T>, xs: &Vec<Con>) -> T {
 fn con(m: &mut M, made: &Vec<T>, c: &Con) -> T {
     let (fields, target, dims) = (
         all_fields(m, made, &c.fields),
-        roots(m, made, &c.indices, 0, 1),
+        rots(m, made, &c.indices, 0, 1),
         mk0(m, NAT, c.dims),
     );
     let (faces, terms) = (
-        roots(m, made, &c.boundary, 0, 2),
-        roots(m, made, &c.boundary, 1, 2),
+        rots(m, made, &c.boundary, 0, 2),
+        rots(m, made, &c.boundary, 1, 2),
     );
     mk5(m, LIST, c.sort, fields, target, dims, faces, terms)
 }
@@ -543,7 +543,7 @@ pub fn data(
     let (n, u, p) = (
         mk0(m, NAT, arity),
         universe_at(m, l),
-        roots(m, made, &params.roots, 0, 1),
+        rots(m, made, &params.rots, 0, 1),
     );
     let (s, c) = (all_sorts(m, made, sorts), all_cons(m, made, cons));
     mk5(m, LIST, id, n, u, p, s, c)
@@ -561,11 +561,11 @@ pub fn record(
     let (n, u, p) = (
         mk0(m, NAT, arity),
         universe_at(m, l),
-        roots(m, made, &params.roots, 0, 1),
+        rots(m, made, &params.rots, 0, 1),
     );
     let (labels, f) = (
         numbers(m, &fields.names, 1),
-        roots(m, made, &fields.roots, 0, 1),
+        rots(m, made, &fields.rots, 0, 1),
     );
     mk5(m, LIST, id, n, u, p, labels, f)
 }

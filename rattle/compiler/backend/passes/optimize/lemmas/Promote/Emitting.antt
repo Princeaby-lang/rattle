@@ -17,7 +17,7 @@ from Rattle.mir_optimizer.specs.Promote.Plans use
     Below, Has, HasLayout, IsPlanned, IsRight, part_in, plan_of
 from Rattle.mir_optimizer.specs.Traversal.Walking use
     IsLeaf, Rewrites, RewritesArms, RewritesStatement, new_storage, rewrite_arm, rewrite_block,
-    rewrite_cond, rewrite_leaf, rewrite_loop, rewrite_next, rewrite_nothing, rewrite_otherwise,
+    rewrite_cond, rewrite_leaf, rewrite_lop, rewrite_next, rewrite_nothing, rewrite_otherwise,
     rewrite_storage, rewrite_switch
 from Rattle.mir_optimizer.specs.Traversal.Writing use
     Writes, new_cond, new_switch, numbered_arms, text, texts
@@ -26,7 +26,7 @@ from Rattle.mir_optimizer.types use passes-promote-plan-Part as Node, writer-Wri
 from RattleDenotation.Context use Context, type_layout
 from RattleDenotation.Coroutine use append
 from RattleLanguage.Options use all, find, is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use
     Arms, Body, Function, Local, Operand, Statement, Ty, local_types, skip, ◌⨾◌
@@ -37,12 +37,12 @@ from RattleMirOptimizer.Promote.Parts use NewLocals, arm_for
 from RattlePlans.Code use
     ArmReplaced, Gathered, LeafCode, Replaced, Replaces, Scattered, StorageCode
 from RattlePlans.Plan use IsOrderly, IsReady, Plan, local_type, pieces, use_in
-from RattlePlans.Proofs.Bodies use body_promotes
-from RattlePlans.Proofs.Emission use counted_arms
-from RattlePlans.Proofs.Trees use is_laid_out, promotion
-from native.Bool use eqb
+from RattlePlans.Profs.Bodies use body_promotes
+from RattlePlans.Profs.Emission use counted_arms
+from RattlePlans.Profs.Trees use is_laid_out, promotion
+from native.Bol use eqb
 from native.List use get_elem?, get_elem? as slice_get, length, length-append, length-map
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List as Items, [], append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none, none as None, none-ne-some, some, some-injective
@@ -56,7 +56,7 @@ mod _ {A : Type 0} where
   get_pushed (_ ∷ _) zero _ = grind_qf
   get_pushed (_ ∷ rest) (suc j) a = grind_qf (get_pushed rest j a)
 
-  all_by_index : (test : A → Bool) (list : Items A)
+  all_by_index : (test : A → Bol) (list : Items A)
       → ((i : ℕ) (a : A) → get_elem? list i ≡ some a → test a ≡ true)
       → all test list ≡ true
   all_by_index _ [] _ = refl
@@ -81,7 +81,7 @@ mod _ (plan : Table) where
       → ((c : Context) → IsRight plan c → HasLayout c ty)
       → StayLaid plan old new
   laid_pushed old ty pushed laid before = λ c right local _ own late found.
-      after_push old ty (λ i it. length plan.roots ≤ i → HasLayout c it) pushed
+      after_push old ty (λ i it. length plan.rots ≤ i → HasLayout c it) pushed
         (λ i it there more. before c right i (is_below old i {a = it} there) it more there)
         (λ _. laid c right) local own found late
 
@@ -157,13 +157,13 @@ mod _ (old : Items Written) (P : NewLocals → ℕ → Body → Type 0) where
   all_arms _ _ _ arms _ _ _ last (many, adds) e writes =
       (many ∙ e, rw (numbered_are_counted arms 0 last) writes, adds)
 
-pub use_lower : (plan : Plan) (frame : NewLocals) (id floor : ℕ) (code : Body)
-    → frame.scratch ≤ floor
+pub use_lower : (plan : Plan) (frame : NewLocals) (id flor : ℕ) (code : Body)
+    → frame.scratch ≤ flor
     → ((target : Local)
-        → Gathered plan frame id floor target code
+        → Gathered plan frame id flor target code
         → Gathered plan frame id frame.scratch target code)
       × ((source : Operand)
-          → Scattered plan frame id floor source code
+          → Scattered plan frame id flor source code
           → Scattered plan frame id frame.scratch source code)
 use_lower _ _ _ _ _ less =
     (λ _ it. record {
@@ -174,13 +174,13 @@ use_lower _ _ _ _ _ less =
       })
 
 mod _ (plan : Table) (frame : NewLocals) (planned : IsPlanned plan frame.context)
-    (scratch : frame.scratch ≡ length plan.roots + length plan.parts) where
+    (scratch : frame.scratch ≡ length plan.rots + length plan.parts) where
   leaf_replaced : (depth : ℕ) (leaf : Statement) (code : Body)
       → IsLeaf depth leaf
       → LeafCode (plan_of plan) frame leaf (use_in (plan_of plan) leaf) code
       → Replaces (plan_of plan) frame leaf code
   leaf_replaced _ (Syntax.block _) _ never _ = absurd never
-  leaf_replaced _ (Syntax.loop _) _ never _ = absurd never
+  leaf_replaced _ (Syntax.lop _) _ never _ = absurd never
   leaf_replaced _ (Syntax.with_storage _ _ _) _ never _ = absurd never
   leaf_replaced _ (Statement.cond _ _ _) _ never _ = absurd never
   leaf_replaced _ (Syntax.switch _ _) _ never _ = absurd never
@@ -191,20 +191,20 @@ mod _ (plan : Table) (frame : NewLocals) (planned : IsPlanned plan frame.context
       → StorageCode
           (plan_of plan)
           frame pointer ty
-          ((plan_of plan).root pointer)
+          ((plan_of plan).rot pointer)
           body
           (new_storage kept (append first body))
   storage_replaced pointer ty first body _ (same, typed, start) =
-      rw (same, typed) (by_root ((plan_of plan).root pointer) start)
+      rw (same, typed) (by_rot ((plan_of plan).rot pointer) start)
     where
-      by_root : (root : Maybe ℕ)
-          → IsStart plan frame root first
+      by_rot : (rot : Maybe ℕ)
+          → IsStart plan frame rot first
           → StorageCode
               (plan_of plan)
-              frame pointer ty root body
+              frame pointer ty rot body
               (Syntax.with_storage pointer ty (append first body) ⨾ skip)
-      by_root none nothing = rw nothing refl
-      by_root (some _) started = (first, started, refl)
+      by_rot none nothing = rw nothing refl
+      by_rot (some _) started = (first, started, refl)
 
   mutual
     replaced : {depth : ℕ} {old new : Body}
@@ -220,7 +220,7 @@ mod _ (plan : Table) (frame : NewLocals) (planned : IsPlanned plan frame.context
     replaces (rewrite_leaf {depth} {s} {written} is_leaf it) =
         leaf_replaced depth s written is_leaf (it scratch planned)
     replaces (rewrite_block {new} inner) = (new, replaced inner, refl)
-    replaces (rewrite_loop {new} inner) = (new, replaced inner, refl)
+    replaces (rewrite_lop {new} inner) = (new, replaced inner, refl)
     replaces (rewrite_storage {x} {ty} {before} {new} {kept} it inner) =
         (new, replaced inner, storage_replaced x ty before new kept (it planned))
     replaces (rewrite_cond {new} {new'} e first second) =
@@ -234,7 +234,7 @@ mod _ (plan : Table) (frame : NewLocals) (planned : IsPlanned plan frame.context
     arms_replaced (rewrite_arm {keys} {old} {new} {olds} {news} first rest) = λ bits.
         let here = replaced first in
         let later = arms_replaced rest bits in
-        let go : (b : Bool)
+        let go : (b : Bol)
             → is_some (find (eqb bits) keys) ≡ b
             → ArmReplaced (plan_of plan) frame (Syntax.arm keys old olds) bits
                 (arm_for (Syntax.arm keys new news) bits) =
@@ -251,7 +251,7 @@ abbrev pub frame_of : Context → Table → Items Written → NewLocals
 frame_of c plan locals = record {
   context = c;
   types = map ty_of locals;
-  scratch = length plan.roots + length plan.parts;
+  scratch = length plan.rots + length plan.parts;
 }
 
 pub plan_promotes : (c : Context) (plan : Table) (old middle new : Items Written) (body code : Body)
@@ -266,16 +266,16 @@ plan_promotes c plan old _ new _ code checked planned orderly (many, _, (_, adds
       rewrites =
     let frame = frame_of c plan new in
     let (kept, locals) = adds frame declares in
-    let count : length (map ty_of old) ≡ length plan.roots = length-map old ty_of ∙ many in
+    let count : length (map ty_of old) ≡ length plan.rots = length-map old ty_of ∙ many in
     let ready : IsReady (plan_of plan) frame = record {
       parts = planned.0.parts;
-      roots = λ pointer.
-          let which : (pointer < length plan.roots) ⊎ (length plan.roots ≤ pointer) =
+      rots = λ pointer.
+          let which : (pointer < length plan.rots) ⊎ (length plan.rots ≤ pointer) =
             omega only many in
           elim which [
-            | inl small ↦ planned.0.roots pointer small
+            | inl small ↦ planned.0.rots pointer small
             | inr late ↦ λ id found.
-                absurd (none-ne-some id (rw (past_the_end plan.roots pointer late) at found))
+                absurd (none-ne-some id (rw (past_the_end plan.rots pointer late) at found))
           ];
       locals = locals;
       scratch = refl;
@@ -332,5 +332,5 @@ promoted_in c old new f code (promoted, layouts) =
           rewrite = own.rewrite;
         })
   where
-    is_laid : Ty → Bool
+    is_laid : Ty → Bol
     is_laid ty = is_some (type_layout c ty)

@@ -35,7 +35,7 @@ from RattleFunction.Processor use
 from RattleFunction.Simulation use IsValid, is_cache_word
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Syntax use FunctionId
-from RattleLemmas.Proofs.Tests use eqb_of_eq, leb_of_le
+from RattleLemmas.Profs.Tests use eqb_of_eq, leb_of_le
 from RattleLists.Cases use by_test
 from X86.Base.Address use Size32Up-wrap
 from X86.Base.Bits use Bits, ofNat, toNat, zext
@@ -44,9 +44,9 @@ use X86.Base.Table
 from X86.Sem.Segmentation use canonicalRange
 from X86.State.Regs use Gpr
 use X86.Std.BitVec
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -60,7 +60,7 @@ record IsWatched (setting : Setting) (access : Access) : Type 0 where
   is_granted : (address : ℕ)
       → grants_write (atomic access) address || grants_read (atomic access) address ≡ true
       → in_cache setting.image address || in_range setting.stack address ≡ true
-  reads_cache : (readable : ℕ → Bool)
+  reads_cache : (readable : ℕ → Bol)
       → ((address : ℕ)
           → in_cache setting.image address ≡ true
           → (readable address ≡ false) × (setting.image.bytes address ≡ none))
@@ -132,7 +132,7 @@ mod _ {program : Program} {id : FunctionId} {loaded : Code}
           valid.0.image_is_apart address));
   }
 
-  -- It would run if the stack held a good address, and read only that.
+  -- It would run if the stack held a god address, and read only that.
   return_is_not_atomic :
       HasText it.linked.text (toNat now.cpu.registers.rip) [ 0xc3 ]
       → in_range it.x86.setting.stack ((x86_chip it.x86.machine).register now.cpu.registers Rsp)
@@ -281,7 +281,7 @@ operand cpu =
     let offset = BitVec.add (BitVec.add rax (ofNat 64 0)) (ofNat 64 0) in
     Size32Up-wrap Size32Up.b64 (BitVec.add (ofNat 64 0) (zext 64 (zext 64 offset)))
 
-abbrev is_canonical : Cpu Registers → Bool
+abbrev is_canonical : Cpu Registers → Bol
 is_canonical cpu = canonicalRange (on_host plain_machine cpu.registers) (operand cpu) 1
 
 in_page : (address : Bits 64) → eqb (min 1 (4096 - toNat address % 4096)) 1 ≡ true
@@ -293,7 +293,7 @@ in_line _ = leb_of_le _ _ omega
 in_word : (address : Bits 64) → leb (toNat address % 8 + 1) 8 ≡ true
 in_word _ = leb_of_le _ _ omega
 
-abbrev AddsQuietly : (offset : ℕ) → Bool → Type 0
+abbrev AddsQuietly : (offset : ℕ) → Bol → Type 0
 AddsQuietly offset canonical =
     offset < 3
     → (cpu : Cpu Registers) → is_canonical cpu ≡ canonical

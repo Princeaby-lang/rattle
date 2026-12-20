@@ -11,7 +11,7 @@ from Rattle.flat.specs.Internal.Code.Forms use AreLasting, IsEmpty, Lasts, Remem
 from Rattle.flat.specs.Internal.Code.Reading use missing, value_at
 from Rattle.flat.specs.Internal.Existing use StaysIndexed
 from Rattle.flat.specs.Internal.Holding use
-    DatumExists, HomeExists, misfits, rooms_needed_by, values_needed_by, variables_needed_by,
+    DatumExists, HomeExists, misfits, roms_needed_by, values_needed_by, variables_needed_by,
     words_needed_by
 from Rattle.flat.specs.Internal.Types use IsType
 from Rattle.flat.specs.Types.FromCodeReader use Reader
@@ -20,7 +20,7 @@ from RattleLists.Cases use by_test
 from RattleLists.Greatest use
     found_is_within, greatest, greatest-push, greatest-replicate, greatest-set, nothing_is_needed,
     within_if_each
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, length, replicate, set
 from std.List use List, [], ◌++◌, ◌∷◌
@@ -28,7 +28,7 @@ from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, ◌≡◌
 
--- What a look-up gives needs no more than the items or the default do.
+-- What a lok-up gives needs no more than the items or the default do.
 or_needs_no_more : {A : Type 0} (size : A → ℕ) (items : List A) (index : ℕ) (other : A)
     → size (get_or items index other) ≤ max (greatest size items) (size other)
 or_needs_no_more size items index other =
@@ -87,7 +87,7 @@ pub indexed_then : (first middle last : Builder)
     → StaysIndexed first middle
     → StaysIndexed middle last
     → StaysIndexed first last
-indexed_then _ _ _ (_, sooner) (indexed, later) = (indexed, omega only (sooner, later))
+indexed_then _ _ _ (_, soner) (indexed, later) = (indexed, omega only (soner, later))
 
 mod _ (r : Reader) (b : Builder) (values : List Datum) where
   pub still_holds :
@@ -97,10 +97,10 @@ mod _ (r : Reader) (b : Builder) (values : List Datum) where
         × (greatest words_needed_by_entry values ≤ greatest words_needed_by_entry r.own.values)
         × (greatest entry_misfits values ≤ greatest entry_misfits r.own.values)
       → HoldsExisting (record r { l.b = b; own.values = values })
-  still_holds ((_, listed), arguments, (entries, variables, types, rooms)) (indexed, more) fewer =
+  still_holds ((_, listed), arguments, (entries, variables, types, roms)) (indexed, more) fewer =
       ((indexed, omega only (listed, more)), omega only (arguments, more),
         (omega only (entries, more, fewer), omega only (variables, more), types,
-        omega only (rooms, more)))
+        omega only (roms, more)))
 
 pub goes_on_around :
     (r : Reader) (b : Builder) (values : List Datum) (middle : Reader) (last : Builder)
@@ -108,11 +108,11 @@ pub goes_on_around :
     → GoesOn (record r { l.b = b; own.values = values }) middle
     → StaysIndexed middle.l.b last
     → GoesOn r (record middle { l.b = last })
-goes_on_around r b _ middle last before (holds, (_, inside, words, rooms)) after =
+goes_on_around r b _ middle last before (holds, (_, inside, words, roms)) after =
     let still = still_holds middle last middle.own.values holds after (omega only) in
     (still, (still.0,
       indexed_then r.l.b middle.l.b last (indexed_then r.l.b b middle.l.b before inside) after,
-      words, rooms))
+      words, roms))
 
 -- ## Variables
 
@@ -121,26 +121,26 @@ pub has_variable : (r : Reader) (number : ℕ) (it : Datum)
     → get_elem? r.own.variables number ≡ some it
     → HomeExists r.l it
 has_variable r number it has found =
-    (omega only (has.0, found_is_within rooms_needed_by r.own.variables number it found),
+    (omega only (has.0, found_is_within roms_needed_by r.own.variables number it found),
       omega only (has.1, found_is_within variables_needed_by r.own.variables number it found),
       grind_qf only (has.2, found_is_within misfits r.own.variables number it found))
 
 pub has_no_variables : (r : Reader) → r.own.variables ≡ [] → HasVariables r
 has_no_variables _ none = rw none (
-    omega only (nothing_is_needed rooms_needed_by, nothing_is_needed variables_needed_by,
+    omega only (nothing_is_needed roms_needed_by, nothing_is_needed variables_needed_by,
       nothing_is_needed misfits))
 
 pub variable_pushed : (old : List Datum) (it : Datum) {new : List Datum}
     → new ≡ old ++ [ it ]
     → IsType it.ty
-    → (greatest rooms_needed_by new ≤ max (greatest rooms_needed_by old) (rooms_needed_by it))
+    → (greatest roms_needed_by new ≤ max (greatest roms_needed_by old) (roms_needed_by it))
       × (greatest variables_needed_by new
           ≤ max (greatest variables_needed_by old) (variables_needed_by it))
       × (greatest misfits new ≤ greatest misfits old)
 variable_pushed old it same is_type =
     let fits : misfits it ≡ 0 = rw is_type refl in
     rw same (
-      omega only (fits, greatest-push rooms_needed_by old it,
+      omega only (fits, greatest-push roms_needed_by old it,
         greatest-push variables_needed_by old it, greatest-push misfits old it))
 
 -- ## Types

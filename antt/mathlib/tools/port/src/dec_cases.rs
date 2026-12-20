@@ -16,7 +16,7 @@ enum Pat { Var(E), Solved, Con(Name, Ls, Vec<Pat>), /** the record of a boxed ty
 struct Case { vars: Vec<E>, pats: Vec<Pat>, /** what stands for each binder */ args: Vec<E>, e: E, p: E, /** equations of indices that are left */ todo: Vec<(E, E)>,
     /// The hypotheses of an induction, each with the indices and the value that it speaks of
     calls: Vec<(E, Vec<E>)>,
-    /// Proofs that are members of the predicate's family
+    /// Profs that are members of the predicate's family
     members: Vec<E> }
 impl Pat {
     fn put(&mut self, x: E, y: &Pat) { match self { Pat::Var(v) => if *v == x { *self = y.clone() }, Pat::Con(_, _, ps) => for p in ps { p.put(x, y) }, Pat::Out(p) => p.put(x, y), _ => {} } }
@@ -26,7 +26,7 @@ fn solve(t: &mut Tr, c: &mut Case, x: E, v: E, pat: Pat) -> Option<()> {
     let (mut from, mut to) = (vec![x], vec![v]);
     c.vars.retain(|&y| y != x);
     let mut hang = vec![];
-    loop { let all = [&[x], &hang[..]].concat(); match c.vars.iter().find(|&&y| !hang.contains(&y) && mentions(t, t.cx.local_type(y), &all)) { Some(&y) => hang.push(y), None => break } }
+    lop { let all = [&[x], &hang[..]].concat(); match c.vars.iter().find(|&&y| !hang.contains(&y) && mentions(t, t.cx.local_type(y), &all)) { Some(&y) => hang.push(y), None => break } }
     if mentions(t, v, &hang) { return None }
     hang.sort_by_key(|&y| t.cx.level(y));
     let sorted = |t: &Tr, from: &[E], to: &[E]| { let mut p: Vec<(E, E)> = from.iter().copied().zip(to.iter().copied()).collect(); p.sort_by_key(|p| t.cx.level(p.0)); p.into_iter().unzip::<E, E, Vec<E>, Vec<E>>() };
@@ -52,9 +52,9 @@ fn solve(t: &mut Tr, c: &mut Case, x: E, v: E, pat: Pat) -> Option<()> {
     Some(())
 }
 /// false: two constructors differ.
-fn unify(t: &mut Tr, c: &mut Case) -> Option<bool> {
+fn unify(t: &mut Tr, c: &mut Case) -> Option<bol> {
     while let Some((a, b)) = c.todo.pop() {
-        if t.cx.is_proof(a) { continue }
+        if t.cx.is_prof(a) { continue }
         let free = |t: &Tr, x: E, y: E| c.vars.contains(&x) && t.cx.tag(x) == DATA && matches!(t.cx.n(x), Local(..)) && !mentions(t, y, &[x]);
         if free(t, b, a) { solve(t, c, b, a, Pat::Solved)?; continue }
         if free(t, a, b) { solve(t, c, a, b, Pat::Solved)?; continue }
@@ -118,7 +118,7 @@ fn split(t: &mut Tr, c: &Case, cs: &Cases, hyp: Option<Sh>) -> Option<Vec<Case>>
         for _ in 0..d.params { let Pi(_, b) = t.cx.n(ty) else { return None }; ty = b }
         let (mut end, mut fs, mut es, mut m) = (t.cx.inst(ty, &ps[..d.params]), vec![], [&c.vars[..], &[c.e, c.p]].concat(), cs.minors[j]);
         while let Pi(a, b) = t.cx.n(end) {
-            let tag = if let Some(f) = &family { f[j][fs.len()].unwrap_or(proof_tag(EL)) } else if let PK::Proof(h) = s.params[d.params + fs.len()].kind { proof_tag(h) } else { DATA };
+            let tag = if let Some(f) = &family { f[j][fs.len()].unwrap_or(prof_tag(EL)) } else if let PK::Prof(h) = s.params[d.params + fs.len()].kind { prof_tag(h) } else { DATA };
             let y = field(t, &mut m, end, a, tag, &mut es);
             fs.push(y);
             end = t.cx.inst(b, &[y]);
@@ -134,7 +134,7 @@ fn split(t: &mut Tr, c: &Case, cs: &Cases, hyp: Option<Sh>) -> Option<Vec<Case>>
                 let at = [&zs[d.params..], &[f]].concat();
                 let q = t.cx.beta(cs.motive, &at);
                 if !t.has_shape(h, q) { return None }
-                let y = field(t, &mut m, u32::MAX, q, proof_tag(h), &mut es);
+                let y = field(t, &mut m, u32::MAX, q, prof_tag(h), &mut es);
                 ys.push(y); n.vars.push(y); n.calls.push((y, at));
             }
             n.e = t.cx.beta(cs.minors[j], &[&ys[..], &cs.extra].concat());
@@ -179,13 +179,13 @@ fn part(t: &mut Tr, w: E, name: &'static str, more: &str) -> Option<A> {
     let (g, rest) = t.telescope(g, ty, &s, &s.takes, &xs[..n], false);
     Some(t.first_apply(g, rest, &xs[n..]))
 }
-/// Cases on a value of an indexed type inside a proof, as a helper under where. It takes what the cases move, and all that the left side does not bind.
+/// Cases on a value of an indexed type inside a prof, as a helper under where. It takes what the cases move, and all that the left side does not bind.
 pub fn helper(t: &mut Tr, e: E, c: &Cases, p: E, s: Sh) -> Option<A> {
     let top = t.l.dec.elim.scope.clone()?;
     let key = t.site(e, "match")?;
-    let (w, mut c, mut e, proof) = (c.major_type(t), c.clone(), e, c.major);
+    let (w, mut c, mut e, prof) = (c.major_type(t), c.clone(), e, c.major);
     let family = t.cx.is_prop(w);
-    if family { c.major = t.fresh(u32::MAX, w, proof_tag(EL), &[e, p]); e = c.term(t) }
+    if family { c.major = t.fresh(u32::MAX, w, prof_tag(EL), &[e, p]); e = c.term(t) }
     let (mut all, mut todo, mut seen) = (vec![], vec![e, p], Set::default());
     while let Some(y) = todo.pop() { if t.cx.level(y) > 0 && seen.insert(y) { match t.cx.n(y) { Local(_, a, _) => { all.push(y); todo.push(a) } LetLocal(..) => return None, n => { n.map(|z, _| { todo.push(z); z }); } } } }
     all.sort_by_key(|&y| t.cx.level(y));
@@ -201,7 +201,7 @@ pub fn helper(t: &mut Tr, e: E, c: &Cases, p: E, s: Sh) -> Option<A> {
     let f = t.l.o.var(v);
     let mut r = t.l.o.apps(f, &ys[..ys.len() - family as usize]);
     if family {
-        let (l, goal, m, h) = (t.form_lev(s, p), t.form_ty(s, p), mere(t, s, p)?, t.check(proof, w, EL));
+        let (l, goal, m, h) = (t.form_lev(s, p), t.form_ty(s, p), mere(t, s, p)?, t.check(prof, w, EL));
         let f = part(t, w, "open", &l)?;
         let f = t.l.o.named(f, Mode::Implicit, "Goal", goal);
         let f = t.l.o.named(f, Mode::Inst, "mGoal", m);
@@ -209,7 +209,7 @@ pub fn helper(t: &mut Tr, e: E, c: &Cases, p: E, s: Sh) -> Option<A> {
     }
     Some(t.mark(key, r))
 }
-/// The proof a under the helpers that it calls.
+/// The prof a under the helpers that it calls.
 pub fn with_helpers(t: &mut Tr, mut a: A) -> A {
     let mut free = t.l.o.variables(&[a]);
     for (v, ty, b) in t.l.dec.elim.helpers.clone().into_iter().rev() { if free.contains(&v) { free.extend(t.l.o.variables(&[b])); a = t.l.o.mk(AN::Let(v, ty, b, a)) } }
@@ -219,7 +219,7 @@ fn clauses(t: &mut Tr, name: &str, sig: Option<&Sig>, xs: &[E], members: &[E], b
     let mut c = Case { vars: xs.to_vec(), pats: xs.iter().map(|&x| Pat::Var(x)).collect(), args: xs.to_vec(), e: b, p: r, todo: vec![], calls: vec![], members: members.to_vec() };
     while let (Shape::Pi(d, k), Pi(a, q)) = (t.shape(s), t.cx.n(c.p)) {
         let named = if let Lam(..) = t.cx.n(c.e) { c.e } else { c.p };
-        let x = t.fresh(named, a, d.map_or(DATA, proof_tag), &[&c.vars[..], &[c.e, c.p]].concat());
+        let x = t.fresh(named, a, d.map_or(DATA, prof_tag), &[&c.vars[..], &[c.e, c.p]].concat());
         (c.e, c.p, s) = (t.cx.beta(c.e, &[x]), t.cx.inst(q, &[x]), k);
         c.vars.push(x); c.pats.push(Pat::Var(x)); c.args.push(x);
     }

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- What a thread's destructors may rely on. A thread has the whole key of each stage that is alive, and
--- gives it up for good when it begins a destructor of that stage or a lower one.
+-- gives it up for god when it begins a destructor of that stage or a lower one.
 mod Winding {𝓁} where
 from Prim.Native.Nat use ℕ, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
@@ -20,11 +20,11 @@ from RattleSep.Ghost {𝓁} use named_split
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use AllFrom
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, assoc', first, itself, mono, same, under, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use
@@ -33,9 +33,9 @@ from RattleSpecs.Threads {𝓁} use fallows_level, fpast, fwound_up, key_if
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Obligations use Obligation
 from RattleTypes.Alive {𝓁} use atom_ends, dead_by_atom
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
@@ -59,7 +59,7 @@ alive_up_to : (k stage : ℕ) (a : Extent) → k ≤ stage → Exceeds a stage �
 alive_up_to _ _ unbounded _ _ = refl
 alive_up_to _ _ (up_to _) low it = grind only (low, it)
 
-part_of : (a b : Bool)
+part_of : (a b : Bol)
     → (b ≡ true → a ≡ true)
     → Splits (key_if whole a) (key_if whole b) (key_if whole (a && not b))
 part_of true true _ = to_first
@@ -73,7 +73,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let part = in_row 3 λ k. key_if (half q) (eqb k stage) in
       named_split _ _ _ part part
         (λ j k. splits_when (eqb j 3) (splits_when (eqb k stage) in_halves))
-      ⨾ mono (choosing _ (half q) itself) (choosing _ (half q) itself)
+      ⨾ mono (chosing _ (half q) itself) (chosing _ (half q) itself)
 
   giving_up : (home stage : ℕ) (a : Extent)
       → Exceeds a stage
@@ -91,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 let lives = alive_up_to k stage a (grind only e) it in
                 let high : ltb k stage ≡ false = grind only e in λ i. lives i && not (high i)))
           ⨾ first _
-          ⨾ choosing _ whole itself)
+          ⨾ chosing _ whole itself)
 
   pub begins_stage : (t : Thread) (stage : ℕ)
       → IsAlive stage t.alive
@@ -106,7 +106,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "last" ] [ "name", "atom", "keys", "level" ] itself
         have [ "keys" ] [ "keys", "past" ] (giving_up t.home stage t.alive.stages it)
         have [ "name", "atom", "keys", "level" ] [ "last" ] (
-            choosing _ ν itself
+            chosing _ ν itself
             ⨾ same (mean (flocals_last t.home t.share (at_stage stage t).alive)))
         have [ "ambient", "last", "standing" ] [ "ambient" ] itself
         exact [ "ambient", "owes", "past" ] (assoc' _ _ _)
@@ -151,14 +151,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "level" ] [ "level", "copy" ]
             (atom_of_twice t.home 4 (extent_code t.alive.exit_level))
         have [ "name", "atom", "keys", "level" ] [ "last" ]
-            (choosing _ ν itself ⨾ same (mean (flocals_last t.home t.share t.alive)))
+            (chosing _ ν itself ⨾ same (mean (flocals_last t.home t.share t.alive)))
         have [ "ambient", "last", "standing" ] [ "ambient" ] itself
         exact [ "ambient", "owes", "copy" ] (assoc' _ _ _)
 
   pub allows_level : (t : Thread) (level : ℕ)
       → AtMost (up_to level) t.alive.exit_level
       → on_thread t ⊢ on_thread t ∗ mean (fallows_level t.home level)
-  allows_level t _ fits = level_out t ⨾ mono itself (choosing _ (t.alive.exit_level, fits) itself)
+  allows_level t _ fits = level_out t ⨾ mono itself (chosing _ (t.alive.exit_level, fits) itself)
 
   pub level_is_allowed : (t : Thread) (level : ℕ)
       → on_thread t ∗ mean (fallows_level t.home level)
@@ -184,5 +184,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "atom" ] [ "dead" ] (
         basic (along (λ r. atom_alive ν λ _. r) is_whole ⨾ atom_ends ν ⨾ under (dead_by_atom ν [])))
     have [ "ambient", "name", "dead" ] [ "ended" ]
-        (mono itself (choosing _ ν itself) ⨾ same (mean (fwound_up t.id t.home)))
+        (mono itself (chosing _ ν itself) ⨾ same (mean (fwound_up t.id t.home)))
     finish [ "ended", "owes" ] itself

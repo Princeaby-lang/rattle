@@ -118,7 +118,7 @@ impl<'a> Codegen<'a> {
         };
 
         let scalar = self.atomic_scalar(ty)?;
-        retry_loop(self, op, scalar, pointer, value)?;
+        retry_lop(self, op, scalar, pointer, value)?;
         self.take_answer(local)?;
         Ok(())
     }
@@ -218,7 +218,7 @@ impl<'a> Codegen<'a> {
                 self.emit(Mov(Rax, Reg(Rdi)))
             }
             Intrinsic::Prefetch => {}
-            Intrinsic::SpinLoop => self.emit(Pause),
+            Intrinsic::SpinLop => self.emit(Pause),
             Intrinsic::Offset => {
                 self.emit(Mov(Rax, Reg(Rdi)));
                 self.emit(Alu(AluOp::Add, Rax, Reg(Rsi)));
@@ -335,7 +335,7 @@ impl<'a> Codegen<'a> {
 }
 
 /// A load, and then compare-exchanges until one succeeds. The old value is left in `rax`.
-fn retry_loop(
+fn retry_lop(
     pass: &mut Codegen<'_>,
     op: BinaryOp,
     scalar: Scalar,
@@ -345,7 +345,7 @@ fn retry_loop(
     ensures {
         OnOk result (
           Emits pass.old pass.new (λ plan.
-            spec.RetryLoop plan
+            spec.RetryLop plan
               (binary_op_of op)
               (scalar_from scalar)
               (operand_of pointer)
@@ -368,14 +368,14 @@ fn retry_loop(
     Ok(())
 }
 
-fn is_repeat(intrinsic: &Intrinsic<'_>) -> bool
+fn is_repeat(intrinsic: &Intrinsic<'_>) -> bol
     ensures { result ≡ spec.is_repeat (intrinsic_of intrinsic.now) }
 {
     matches!(intrinsic, Intrinsic::Repeat(_))
 }
 
 /// x86 has an instruction for only two of the `fetch`es.
-fn retries(intrinsic: &Intrinsic<'_>) -> bool
+fn retries(intrinsic: &Intrinsic<'_>) -> bol
     ensures { result ≡ spec.retries (intrinsic_of intrinsic.now) }
 {
     match *intrinsic {
@@ -406,7 +406,7 @@ fn less(scalar: Scalar) -> Condition
     }
 }
 
-fn moves_value(intrinsic: &Intrinsic<'_>) -> bool
+fn moves_value(intrinsic: &Intrinsic<'_>) -> bol
     ensures { result ≡ values.moves_value (intrinsic_of intrinsic.now) }
 {
     matches!(
@@ -422,7 +422,7 @@ fn operand_register(index: usize) -> Register
     WORD_REGISTERS[index]
 }
 
-fn flag(holds: bool) -> Source
+fn flag(holds: bol) -> Source
     ensures { result ≡ small (bit holds) }
 {
     if holds { Imm(1) } else { Imm(0) }
@@ -434,5 +434,5 @@ fn routine_id(name: &[u8]) -> Result<ItemId, Refusal>
     let Ok(text) = std::str::from_utf8(name) else {
         return Err(Refusal::IllTyped);
     };
-    Ok(ItemId::root(text))
+    Ok(ItemId::rot(text))
 }

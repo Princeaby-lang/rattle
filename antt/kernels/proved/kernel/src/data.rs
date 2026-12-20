@@ -7,7 +7,7 @@ use crate::{decl, globals};
 
 /// The declaration is the one whose faces are being checked. It has no constants yet, so its DATA1 and PCON1 are head forms.
 #[inline(always)]
-pub fn is_open(g: &G, id: u64) -> bool {
+pub fn is_open(g: &G, id: u64) -> bol {
     !is_none(g.draft) && aux(g.draft) == id
 }
 
@@ -135,11 +135,11 @@ fn domain(mut t: T, mut k: usize) -> T {
 
 /// The text may name this variable.
 #[inline(always)]
-fn may_name(t: T, i: usize) -> bool {
+fn may_name(t: T, i: usize) -> bol {
     if i < 64 {
         (mask(t) >> i) & 1 == 1
     } else {
-        i < loose(t)
+        i < lose(t)
     }
 }
 

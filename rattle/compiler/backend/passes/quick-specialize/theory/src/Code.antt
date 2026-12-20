@@ -7,9 +7,9 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌^◌
 from RattleLanguage.Syntax use AbortKind, BinaryOp, FunctionId, Statement, UnaryOp
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -20,7 +20,7 @@ pub data Op : Type 0 where
   binary : BinaryOp → Op
   cast truncating_cast addr with_addr construct extract variant_of : Op
   field element further load variant_at store call other : Op
-  storage end_storage block end_block loop end_loop switch case end_switch : Op
+  storage end_storage block end_block lop end_lop switch case end_switch : Op
   exit return : Op
   abort : AbortKind → Op
   unreachable : Op
@@ -31,7 +31,7 @@ pub record Instruction : Type 0 where
   pub a : ℕ
   pub b : ℕ
   pub c : ℕ
-  pub folds : Bool  -- an address that is spelled out in each place that starts from it
+  pub folds : Bol  -- an address that is spelled out in each place that starts from it
 
 pub record Span : Type 0 where
   pub start : ℕ
@@ -70,7 +70,7 @@ slice items start count = map (λ index. get_or items index 0) (indices start co
 abbrev pub blank : Instruction
 blank = record { op = nothing; ty = 0; a = 0; b = 0; c = 0; folds = false }
 
--- All of a function but its variables and result. The builder's output is one too.
+-- All of a function but its variables and result. The builder's output is one to.
 abbrev pub Listing : Type 0
 Listing = List Instruction
 
@@ -82,13 +82,13 @@ listing_of all code =
 abbrev pub constant_at : Store → (value : ℕ) → Option Constant
 constant_at all value = cond (ltb value (2 ^ 31)) none (get_elem? all.constants (value - 2 ^ 31))
 
-abbrev pub is_address : Op → Bool
+abbrev pub is_address : Op → Bol
 is_address field = true
 is_address element = true
 is_address further = true
 is_address _ = false
 
-abbrev pub reads_b : Op → Bool
+abbrev pub reads_b : Op → Bol
 reads_b (binary _) = true
 reads_b with_addr = true
 reads_b element = true
@@ -96,7 +96,7 @@ reads_b further = true
 reads_b store = true
 reads_b _ = false
 
-abbrev pub reads_a : Op → Bool
+abbrev pub reads_a : Op → Bol
 reads_a (unary _) = true
 reads_a cast = true
 reads_a truncating_cast = true
@@ -121,7 +121,7 @@ pub record Reading : Type 0 where
   pub value : (term : ℕ) → Option Concrete
   pub callee : (term : ℕ) → Option Callee
   pub name : (term : ℕ) → Option Name
-  pub is_open : Bool  -- of a template, which may leave the type that an address reaches unnamed
+  pub is_open : Bol  -- of a template, which may leave the type that an address reaches unnamed
 
 abbrev pub reached : ℕ
 reached = 2 ^ 32 - 2

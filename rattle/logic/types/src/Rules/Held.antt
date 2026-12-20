@@ -13,18 +13,18 @@ from RattleOwnership.Formula {𝓁} use Formula, fatom, fincluded, fowed, ◌⋆
 from RattleOwnership.Formula.Binders use fsome, ftruth
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use defining, mean
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use included, included_by, share_of
 from RattleOwnership.Stored.World {𝓁} use borrow_world, world
 from RattleOwnership.Tokens use Portion, Token, halved, with_atom
 from RattleSep.Script {𝓁} use putting_off
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, comm, itself, mono, rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split, atom_join, atom_split
 from RattleTypes.Lifetime use ⊑_child
 from RattleTypes.Rules.Borrows {𝓁} use opened
@@ -60,7 +60,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub opened_defining :
       (κ : Lifetime) (P : Formula) (τ : Token) → mean (fopened κ P τ) ⊢ defining (fopened κ P τ)
   opened_defining κ P τ =
-      for_each λ z. choosing _ z (mono itself (mono itself (restores_defining z.3 z.1 τ)))
+      for_each λ z. chosing _ z (mono itself (mono itself (restores_defining z.3 z.1 τ)))
 
   pub restore_token : (props : List LentAtom) (σ τ : Token)
       → Update borrow_world (mean (frestores props σ τ) ∗ alive σ) (alive τ)
@@ -82,7 +82,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             alive t.0 ∗ mean (frestores t.1 t.0 τ))
   unfolding alive RattleOwnership.Shift.as_read
   extend_and_hold [] κ β τ h = entailed (
-      for_each_beside _ _ λ l. choosing _ (τ, [], ⊑_trans h l) (comm _ _ ⨾ mono itself (give refl)))
+      for_each_beside _ _ λ l. chosing _ (τ, [], ⊑_trans h l) (comm _ _ ⨾ mono itself (give refl)))
   extend_and_hold (a ∷ rest) κ β τ h = by do
     begin [ "reasons", "alive" ]
     have [ "reasons" ] [ "prop", "reasons" ] itself
@@ -103,7 +103,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (extend_and_hold rest (a ∷ κ) β (with_atom a (share_of r p.1) (halved τ)) (⊑_child h))
     t ← obtain "wider" itself
     finish [ "owed", "wider" ]
-        (choosing _ (t.0, (a, share_of r p.1, age, p.0) ∷ t.1, t.2) (rotate _ _ _))
+        (chosing _ (t.0, (a, share_of r p.1, age, p.0) ∷ t.1, t.2) (rotate _ _ _))
 
   -- The token is for α, and the borrow comes back for κ.
   pub open_and_hold : {α : Lifetime} (G : Assertion) (κ : Lifetime) (P : Formula) (τ : Token)
@@ -124,10 +124,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         update [ "loan", "alive" ] [ "owed", "p" ] (on_loans (loan_open t.0 P t.2))
         age ← obtain "owed" itself
         have [ "included", "owed", "props" ] [ "opened" ] itself
-        finish [ "opened", "p" ] (mono (choosing _ (β, t.0, age, t.1) itself) itself))
+        finish [ "opened", "p" ] (mono (chosing _ (β, t.0, age, t.1) itself) itself))
 
   pub held_open : (κ : Lifetime) (P : Formula) (τ : Token) → mean (fopened κ P τ) ⊢ opened κ P τ
   unfolding RattleTypes.Stored.Borrows.opened
   held_open κ P τ = for_each λ z.
-      choosing _ (z.0, z.1, z.2)
+      chosing _ (z.0, z.1, z.2)
         (mono itself (mono itself (putting_off _ _ (restore_token z.3 z.1 τ))))

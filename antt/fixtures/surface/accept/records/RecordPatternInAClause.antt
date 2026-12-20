@@ -6,8 +6,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 data Vec (A : Type 0) : ℕ → Type 0 where
   nil : Vec A zero
@@ -26,12 +26,12 @@ sum_step : (a b : ℕ) → Id ℕ (sum (record { x = suc a; y = b })) (sum (reco
 sum_step a b = refl
 
 -- a field whose type is told by an earlier one
-abbrev Carrier : Bool → Type 0
+abbrev Carrier : Bol → Type 0
 Carrier true = ℕ
-Carrier false = Bool
+Carrier false = Bol
 
 record Tagged : Type 0 where
-  tag : Bool
+  tag : Bol
   value : Carrier tag
 
 abbrev untag : Tagged → ℕ
@@ -47,7 +47,7 @@ record Sized (A : Type 0) : Type 0 where
   size : ℕ
   items : Vec A size
 
-abbrev count : Sized Bool → ℕ
+abbrev count : Sized Bol → ℕ
 count record { size = _; items = nil } = zero
 count record { size = _; items = cons a v } = suc (count (record { size = _; items = v }))
 
@@ -77,21 +77,21 @@ unread p (some k) (q, suc n) h =
     unread (record { x = suc k; y = _ }) (some k) (q, n) (both (suc k) zero)
 
 -- at a `×` type it is the tuple pattern
-abbrev by_labels : ℕ × Bool → ℕ
+abbrev by_labels : ℕ × Bol → ℕ
 by_labels (zero, b) = zero
 by_labels record { 1 = b; 0 = suc n } = suc (by_labels (n, b))
 
-abbrev by_places : ℕ × Bool → ℕ
+abbrev by_places : ℕ × Bol → ℕ
 by_places (zero, b) = zero
 by_places (suc n, b) = suc (by_places (record { 1 = b; 0 = n }))
 
-one_function : Id (ℕ × Bool → ℕ) by_labels by_places
+one_function : Id (ℕ × Bol → ℕ) by_labels by_places
 one_function = refl
 
--- numbered fields go by their labels, in a call's tuple too
+-- numbered fields go by their labels, in a call's tuple to
 record Swapped : Type 0 where
   1 : ℕ
-  0 : Bool
+  0 : Bol
 
 abbrev second : Swapped → ℕ
 second record { 0 = b; 1 = zero } = zero
@@ -101,7 +101,7 @@ second_one : Id ℕ (second (true, suc zero)) (suc zero)
 second_one = refl
 
 -- a record type with no name; no field
-abbrev nameless : record { tag : Bool; value : Carrier tag } → ℕ
+abbrev nameless : record { tag : Bol; value : Carrier tag } → ℕ
 nameless record { value = n; tag = true } = n
 nameless record { tag = false; value = _ } = zero
 
@@ -148,18 +148,18 @@ picks record { pick = _; n = m } = m
 record Wide : Type 1 where
   pick : {A : Type 0} → A → A
   size : ℕ
-  items : Vec Bool size
+  items : Vec Bol size
   fuel : ℕ
 
-abbrev first : Wide → Bool
+abbrev first : Wide → Bol
 first (record { items = cons a _; .. }) = a
 first record { .. } = false
 
-abbrev first_by_blanks : Wide → Bool
+abbrev first_by_blanks : Wide → Bol
 first_by_blanks record { pick = _; size = _; items = cons a _; fuel = _ } = a
 first_by_blanks record { pick = _; size = _; items = _; fuel = _ } = false
 
-one_first : Id (Wide → Bool) first first_by_blanks
+one_first : Id (Wide → Bol) first first_by_blanks
 one_first = refl
 
 -- the call gives what the pattern leaves out, or repeats it by a blank
@@ -190,7 +190,7 @@ record { .. } ⊗ record { y = d; .. } = d
 
 -- a match on one field leaves the others as they are (matches §5.4); one that rests on the matched field goes with it
 record Machine (A : Type 0) : Type 0 where
-  halted : Bool
+  halted : Bol
   out : Carrier halted
   pc : ℕ
   here : At pc

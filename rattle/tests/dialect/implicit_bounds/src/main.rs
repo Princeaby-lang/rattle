@@ -20,7 +20,7 @@ struct Owner<'a, T>(Handle<'a, T>);
 struct Key<T>(T);
 
 impl<T: PartialEq> PartialEq for Key<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.0 == other.0
     }
 }
@@ -38,7 +38,7 @@ struct Keys<T>(Pair<Key<T>>);
 struct Window<T: 'static>(&'static [T]);
 
 trait Compares<I: Iterator> {
-    fn same(window: &Window<I::Item>) -> bool
+    fn same(window: &Window<I::Item>) -> bol
     where
         I::Item: PartialEq + 'static,
     {

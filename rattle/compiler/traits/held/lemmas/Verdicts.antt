@@ -1,28 +1,28 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Each entry suits its key, through a look-up and an insertion.
+-- Each entry suits its key, through a lok-up and an insertion.
 
 from Prim.Native.Nat use ℕ, ◌≤◌
 from Rattle.held.specs.Verdicts use Key, Suits, arguments_needed
 from Rattle.held.types use rules-Verdict as Verdict
 from Rattle.std.specs.Collections.Hashed use Map, referent, value_of
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-head, All-tail
-from RattleLemmas.Proofs.Sorting use All-permutation
+from RattleLemmas.Profs.Quantifiers use All-cons, All-head, All-tail
+from RattleLemmas.Profs.Sorting use All-permutation
 from RattleLemmas.Quantifiers use All
 from RattleOwnership.References use RefValue as Bor
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, subst, sym, ◌≡◌
 
 pub counts_agree :
-    (others : Bool) (count other : ℕ) → (others && eqb count other) ≡ true → count ≡ other
+    (others : Bol) (count other : ℕ) → (others && eqb count other) ≡ true → count ≡ other
 counts_agree _ _ _ same = grind_qf same
 
-mod _ (key : Key) (test : Key → Bool)
+mod _ (key : Key) (test : Key → Bol)
     (same_count : (other : Key) → test other ≡ true → key.2 ≡ other.2) where
   pub found_suits : (entries : List (Key × Verdict))
       → All Suits entries
@@ -31,7 +31,7 @@ mod _ (key : Key) (test : Key → Bool)
   found_suits (first ∷ rest) all =
       by (test first.0) (same_count first.0) (found_suits rest (All-tail Suits first rest all))
     where
-      by : (passes : Bool)
+      by : (passes : Bol)
           → (passes ≡ true → key.2 ≡ first.0.2)
           → IfSome (value_of test rest) (λ it. Suits (key, it))
           → IfSome (cond passes (Some first.1) (value_of test rest)) λ it. Suits (key, it)

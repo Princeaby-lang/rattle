@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that pushes through a reference holds the vector's address and capacity in registers.
+//! A lop that pushes through a reference holds the vector's address and capacity in registers.
 
 use crate::lines::{bin, branch, give, item, jump, load, local, open, set, store, word, words};
 use crate::{goes_round, report, simplifies};
@@ -17,7 +17,7 @@ const COUNT: Reg = Reg { id: 1 };
 
 const SOURCE: Reg = Reg { id: 2 };
 
-/// Ends the open block with the test for room, and opens the block after the way that grows.
+/// Ends the open block with the test for rom, and opens the block after the way that grows.
 fn grow(f: &mut Func, from: Label, len: Reg) -> Label {
     let (limit, full, on) = (local(f), build::label(f), build::label(f));
     load(f, len, word(OWNER, 16));
@@ -63,7 +63,7 @@ fn pushes_twice(f: &mut Func) {
     give(f, after, imm(0));
 }
 
-fn reads_owner(f: &Func, b: usize) -> bool {
+fn reads_owner(f: &Func, b: usize) -> bol {
     let owner = f.results[f.params.first as usize];
     let rows = f.blocks[b].insts;
     let rows = &f.insts[rows.first as usize..(rows.first + rows.len) as usize];
@@ -74,8 +74,8 @@ fn reads_owner(f: &Func, b: usize) -> bool {
 }
 
 /// Whether some way round loads nothing from the owner.
-fn holds_words(f: &Func) -> bool {
-    let reading: Vec<bool> = (0..f.nblocks).map(|b| reads_owner(f, b)).collect();
+fn holds_words(f: &Func) -> bol {
+    let reading: Vec<bol> = (0..f.nblocks).map(|b| reads_owner(f, b)).collect();
     (0..f.nblocks).any(|b| !reading[b] && goes_round(f, Label { id: b as u32 }, reading.clone()))
 }
 

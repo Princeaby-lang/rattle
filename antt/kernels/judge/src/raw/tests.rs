@@ -15,7 +15,7 @@ const WORDS: usize = 4 * CHUNK;
 #[test]
 fn words_read_as_written_and_any_place_is_mapped() {
     let words = Words::new(WORDS);
-    let mut chunk = words.chunk(false, 5).expect("room");
+    let mut chunk = words.chunk(false, 5).expect("rom");
     let at = words.pushed(&mut chunk, &[1, 2, 3], &[4, 5]) as usize;
     assert_eq!(words.get(at, 5), [1, 2, 3, 4, 5]);
     assert_eq!(words.word(at + 4 + 7 * WORDS), 5);
@@ -33,7 +33,7 @@ fn words_read_as_written_and_any_place_is_mapped() {
 #[test]
 fn chunks_lie_apart_and_end() {
     let words = Words::new(WORDS);
-    let low = std::iter::repeat_with(|| words.chunk(true, 1).expect("room"));
+    let low = std::iter::repeat_with(|| words.chunk(true, 1).expect("rom"));
     let low = Vec::from_iter(low.take(32).map(|it| it.next..it.end));
     assert!(low.is_sorted_by(|a, b| a.end <= b.start));
     assert!(low[30].end <= CHUNK && low[31].start == CHUNK);
@@ -44,7 +44,7 @@ fn chunks_lie_apart_and_end() {
 #[test]
 fn a_draft_is_mended_taken_back_and_written_again() {
     let words = Words::new(WORDS);
-    let [mut before, mut draft, mut after] = [(); 3].map(|()| words.chunk(false, 1).expect("room"));
+    let [mut before, mut draft, mut after] = [(); 3].map(|()| words.chunk(false, 1).expect("rom"));
     before.next = before.end - 1;
     let edges = [&mut before, &mut after].map(|it| words.pushed(it, &[9], &[]) as usize);
     let kept = words.pushed(&mut draft, &[7], &[]) as usize;
@@ -64,7 +64,7 @@ fn a_draft_is_mended_taken_back_and_written_again() {
 #[should_panic]
 fn what_lies_before_the_mark_is_not_mended() {
     let words = Words::new(WORDS);
-    let mut chunk = words.chunk(false, 1).expect("room");
+    let mut chunk = words.chunk(false, 1).expect("rom");
     let at = words.pushed(&mut chunk, &[1], &[]);
     chunk.mark();
     words.mended(&mut chunk, at as usize, 2);
@@ -73,12 +73,12 @@ fn what_lies_before_the_mark_is_not_mended() {
 /// As term.rs does: a node is found by a row of the table, or by the link of a node that was found.
 #[test]
 fn threads_find_what_others_wrote() {
-    let (words, table) = (Words::new(WORDS), zeroed::<AtomicU64>(4).expect("room"));
+    let (words, table) = (Words::new(WORDS), zeroed::<AtomicU64>(4).expect("rom"));
     scope(|s| {
         for k in 1..4 {
             let (words, table) = (&words, &table);
             s.spawn(move || {
-                let mut chunk = words.chunk(false, 1).expect("room");
+                let mut chunk = words.chunk(false, 1).expect("rom");
                 for row in table.iter() {
                     let own = words.pushed(&mut chunk, &[k, k, 0], &[k]);
                     let node = row.compare_exchange(0, own.into(), AcqRel, Acquire).err();
@@ -98,7 +98,7 @@ fn threads_find_what_others_wrote() {
 #[test]
 fn threads_give_back_beside_readers() {
     let words = Words::new(WORDS);
-    let [mut read, mut draft] = [(); 2].map(|()| words.chunk(false, 1).expect("room"));
+    let [mut read, mut draft] = [(); 2].map(|()| words.chunk(false, 1).expect("rom"));
     read.next = read.end - 2;
     let at = words.pushed(&mut read, &[1, 2], &[]) as usize;
     scope(|s| {
@@ -113,29 +113,29 @@ fn threads_give_back_beside_readers() {
 
 #[test]
 fn a_window_reaches_past_the_last_cell() {
-    let cells = Cells::new(1 << 10).expect("room");
-    let room = cells.room();
-    let (last, all) = (room.from(1023), room.all());
+    let cells = Cells::new(1 << 10).expect("rom");
+    let rom = cells.rom();
+    let (last, all) = (rom.from(1023), rom.all());
     last[0].set(5);
     last[0xffff].set(6);
-    room.at(usize::MAX - 1).set(7);
+    rom.at(usize::MAX - 1).set(7);
     assert_eq!(
         [all[1023].get(), all[1022].get(), last[0xffff].get()],
         [5, 7, 6]
     );
-    assert_eq!((room.place(last), all.len()), (1023, 1024));
+    assert_eq!((rom.place(last), all.len()), (1023, 1024));
 }
 
 #[test]
 #[should_panic]
-fn a_window_begins_in_its_room() {
-    Cells::new(1 << 10).expect("room").room().from(1 << 10);
+fn a_window_begins_in_its_rom() {
+    Cells::new(1 << 10).expect("rom").rom().from(1 << 10);
 }
 
 #[test]
 fn what_is_released_is_zero_and_no_more() {
-    let cells = Cells::new(4 * page()).expect("room");
-    let all = cells.room().all();
+    let cells = Cells::new(4 * page()).expect("rom");
+    let all = cells.rom().all();
     let marks = || {
         (0..all.len())
             .step_by(61)
@@ -148,7 +148,7 @@ fn what_is_released_is_zero_and_no_more() {
         release(&all[part.clone()]);
         assert!(marks().all(|k| all[k].get() == u64::from(!part.contains(&k))));
     }
-    spawn(move || cells.room().at(0).set(1))
+    spawn(move || cells.rom().at(0).set(1))
         .join()
         .expect("it ends");
 }
@@ -156,14 +156,14 @@ fn what_is_released_is_zero_and_no_more() {
 #[test]
 fn a_machine_outlives_all_other_holders_of_its_tables() {
     let g = Arc::new(Globals::new(WORDS));
-    let mut first = Tied::new(g, 1 << 19).expect("room");
+    let mut first = Tied::new(g, 1 << 19).expect("rom");
     let made = |m: &mut Machine| {
         m.begin(1 << 20, 1 << 20, 0);
         let it = m.mk(Kind::Rec, 0, [Val::nat(1), Val::nat(2)]);
         m.parts(it).get(1).0
     };
     assert_eq!(first.with(made), Val::nat(2).0);
-    let mut second = first.another(1 << 19).expect("room");
+    let mut second = first.another(1 << 19).expect("rom");
     drop(first);
     second.meter().begin(1, 0);
     let ended = spawn(move || {

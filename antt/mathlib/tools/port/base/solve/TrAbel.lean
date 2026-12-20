@@ -32,19 +32,19 @@ def Lin.merge (F : Flags) (i : Nat) (c : Nf) (r : Lin) (f : Lin → Lin) (t : Li
   t.rec (.cons i c r) fun j d s ih => byOrd (cmpNat i j) (.cons i c (f (.cons j d s))) (.keep i (Nf.add F c d) (f s)) (.cons j d ih)
 def Lin.add (F : Flags) (s : Lin) : Lin → Lin := s.rec (fun t => t) fun i c r ih => Lin.merge F i c r ih
 def Lin.scale (F : Flags) (k : Nf) (s : Lin) : Lin := s.rec .nil fun i c _ ih => .keep i (Nf.mul F k c) ih
-def Lin.same (s : Lin) : Lin → Bool :=
+def Lin.same (s : Lin) : Lin → Bol :=
   s.rec (fun t => t.rec true fun _ _ _ _ => false) fun i c _ ih t => t.rec false fun j d r _ => both (Nat.beq i j) (both (Solver.same c d) (ih r))
 /-- whole: the scalars are the natural numbers. -/
-def Vec.norm (F : Flags) (group whole : Bool) (e : Vec) : Lin :=
+def Vec.norm (F : Flags) (group whole : Bol) (e : Vec) : Lin :=
   e.rec (fun i => .cons i unit .nil) .nil (fun _ _ a b => Lin.add F a b) (fun _ a => pick group (Lin.scale F (const .minus) a) a)
     (fun _ _ a b => pick group (Lin.add F a (Lin.scale F (const .minus) b)) a) (fun c _ a => pick whole a (Lin.scale F (c.norm F) a))
     fun e _ a => Lin.scale F e.norm a
-def matching (F : Flags) (group whole : Bool) (a b : Vec) : Bool := (a.norm F group whole).same (b.norm F group whole)
+def matching (F : Flags) (group whole : Bol) (a b : Vec) : Bol := (a.norm F group whole).same (b.norm F group whole)
 structure Kind where
   flags : Flags
-  group : Bool
-  whole : Bool
-def agree (k : Kind) (a b : Vec) : Bool := matching k.flags k.group k.whole a b
+  group : Bol
+  whole : Bol
+def agree (k : Kind) (a b : Vec) : Bol := matching k.flags k.group k.whole a b
 
 variable {R : Type u} {V : Type v} [CommSemiring R] [AddCommMonoid V] [Module R V] {F : Flags} {M : Model R} {τ : Nat → V}
 def Lin.val (M : Model R) (τ : Nat → V) : Lin → V
@@ -76,11 +76,11 @@ theorem lin_same {s t : Lin} (h : s.same t = true) : s = t := by
   | cons i c r ih => cases t with
     | nil => exact nomatch h
     | cons j d s => have h := both_true h; have k := both_true h.2; cases Nat.eq_of_beq_eq_true h.1; cases same_eq k.1; cases ih k.2; rfl
-structure Suits (group whole : Bool) (Y : Acts R V) (μ : R) : Prop where
+structure Suits (group whole : Bol) (Y : Acts R V) (μ : R) : Prop where
   neg : ∀ a, Y.neg a = pick group (μ • a) a
   sub : ∀ a b, Y.sub a b = pick group (a + μ • b) a
   smul : ∀ c a, Y.smul c a = pick whole a (c • a)
-theorem lin_pick (b : Bool) (s t : Lin) : (pick b s t).val M τ = pick b (s.val M τ) (t.val M τ) := by cases b <;> rfl
+theorem lin_pick (b : Bol) (s t : Lin) : (pick b s t).val M τ = pick b (s.val M τ) (t.val M τ) := by cases b <;> rfl
 theorem agree_run {k : Kind} {X : More R} {Y : Acts R V} {μ : R} {ι : Nat → R} {inv : R → R} (h : ∀ ρ σ, Laws k.flags ⟨ρ, σ, μ, ι, inv⟩)
     (f : Fits k.flags X μ inv) (g : Suits k.group k.whole Y μ) (τ : List V) (ρσ : List R × List Nat) {l r : Vec} (e : agree k l r = true) :
     l.run X Y τ ρσ = r.run X Y τ ρσ := by

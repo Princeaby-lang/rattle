@@ -8,7 +8,7 @@
 //! nothing outside the group: comments, blank lines and edits between OTHER declarations. The
 //! group's own text, first token to last, IS in the key (so that a record's report reproduces at
 //! exact relative positions): a comment or re-indentation inside a declaration re-elaborates
-//! that declaration alone. The text of each enclosing block's telescope is in the key too, since elaboration reads text that the tree does not hold (`?0 x` is read as a blank, `_ x` is refused, and the two have one tree).
+//! that declaration alone. The text of each enclosing block's telescope is in the key to, since elaboration reads text that the tree does not hold (`?0 x` is read as a blank, `_ x` is refused, and the two have one tree).
 //!
 //! What goes in: the build id and options (by the caller, [`GroupKey::begin`]); every node of the
 //! group's resolved syntax with binder NAMES by text (they are printing hints of the items and
@@ -37,11 +37,11 @@
 //! and a count. Whoever adds a table beside `Table::derived` and `Table::fields` must come to
 //! [`rhash`] unprompted.
 //!
-//! The same walk yields the globals the group REFERS to (for its scope-level reads). It loops
+//! The same walk yields the globals the group REFERS to (for its scope-level reads). It lops
 //! down application spines and projection chains, runs of restrictions and chains of a
-//! left-associative operator, each of which the front end builds by a loop, and recurses
+//! left-associative operator, each of which the front end builds by a lop, and recurses
 //! elsewhere: as deep as the group nests (the type of a group `(x y : A)` once), checking the caller's stack budget at each level. A group that it cannot follow to the
-//! end has no key ([`NoKey::TooDeep`]).
+//! end has no key ([`NoKey::ToDeep`]).
 
 use crate::ast::*;
 use crate::scope::{Clause, ClauseLhs, ConDecl, DataDecl, RecordDecl, Scoped, ScopedKind, Toks};
@@ -88,7 +88,7 @@ impl Extent {
 
     /// Whether `at` lies in the group: in its own text, or among its tickets. The key covers both, so such a place is a place of the same
     /// thing wherever the group stands at a later install.
-    pub fn holds(&self, at: crate::span::Span) -> bool {
+    pub fn holds(&self, at: crate::span::Span) -> bol {
         match at.placed() {
             crate::span::Placed::Ticket(k) => self.tickets.binary_search(&k).is_ok(),
             _ => self.bytes.0 <= at.start && at.end <= self.bytes.1,
@@ -108,8 +108,8 @@ pub enum NoKey {
     /// the name at this span (for a generated name: anchored there) is bound while a binder of the
     /// same id is in force
     BoundUnderItself(crate::span::Span),
-    /// from the node at this span on, the group nests too deep for the walk's stack budget
-    TooDeep(crate::span::Span),
+    /// from the node at this span on, the group nests to deep for the walk's stack budget
+    ToDeep(crate::span::Span),
 }
 
 /// The binders in force, as a stack that also knows where each stands, so that a use finds its
@@ -117,7 +117,7 @@ pub enum NoKey {
 /// use made the key's cost quadratic in the depth.
 #[derive(Default)]
 struct Binders {
-    /// outermost first; beside each, the place further down at which the same binder stands too
+    /// outermost first; beside each, the place further down at which the same binder stands to
     stack: Vec<(BinderId, Option<u32>)>,
     /// each binder's topmost place
     place: crate::hash::Map<BinderId, u32>,
@@ -128,7 +128,7 @@ impl Binders {
     fn len(&self) -> usize {
         self.stack.len()
     }
-    fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bol {
         self.stack.is_empty()
     }
     /// How many binders in force stand above `b`'s topmost place in force; `None` if it has none.
@@ -146,7 +146,7 @@ impl Binders {
     fn walked(&self, b: BinderId) -> Option<u32> {
         (self.stack.iter().rev().position(|it| it.0 == b)).map(|d| d as u32)
     }
-    fn in_force(&self, b: BinderId) -> bool {
+    fn in_force(&self, b: BinderId) -> bol {
         self.found(b).is_some()
     }
     fn found(&self, b: BinderId) -> Option<u32> {
@@ -196,9 +196,9 @@ pub struct GroupKey<'a, 't> {
     /// tickets begin. How far they lie from one another is: a host that asks for other tickets between a group's own in one run, and
     /// not in the next, misses the record.
     places: Places,
-    in_context: bool,
+    in_context: bol,
     /// the walk stands in an enclosing block's telescope: `lo`, `hi` and `places` are the telescope's ([`Self::telescope`])
-    in_a_telescope: bool,
+    in_a_telescope: bol,
     /// the extents and places of those telescopes, hashed at `finish` as the group's own are
     telescopes: Vec<((u32, u32), Places)>,
     /// spans of projection-name tokens, which may lie OUTSIDE the group (a use of an `open`ed
@@ -234,32 +234,32 @@ pub struct GroupKey<'a, 't> {
     budget: antt_terms::StackBudget,
     /// the node at which the walk ran out of stack, if it did: it has gone no further down since,
     /// and the group has no key ([`Self::finish_checked`])
-    too_deep: Option<crate::span::Span>,
+    to_deep: Option<crate::span::Span>,
     /// the walk hashes nothing: nothing is written, no global is named and no place is noted
-    checking: bool,
+    checking: bol,
     /// though `checking`, the walk notes the globals that the group refers to ([`Self::unhashed`])
-    cites: bool,
+    cites: bol,
     /// the walk notes every binder that it comes to ([`Self::scoping_fault_and_binders`])
-    every_binder: Option<Vec<(TokIx, bool)>>,
+    every_binder: Option<Vec<(TokIx, bol)>>,
     /// in that walk: of each binder so far, whether it binds an instance
-    of_an_instance: crate::hash::Map<BinderId, bool>,
+    of_an_instance: crate::hash::Map<BinderId, bol>,
     /// in that walk: the first name that binds an instance at one binder and none at another
     both_ways: Option<crate::span::Span>,
     /// The walk writes a LIKENESS and no key ([`Self::likeness`]): what two readings of one tree share, whoever made their names. Left out: how a name came to
     /// be (written, given, generated), a binder's name where nothing finds the binder by it, the text of a name that the group declares,
     /// a `module _` block's number, the name that an `open` line is reported under, the `.` and the `?` that antt's own tokens of a projection and of a
     /// named hole hold, the order of the constructors that share a name, how the record type with no field is said ([`Self::ty`], [`Self::has_no_field`]). Put in: at a tactic's call, which variables a nearer one of their spelling hides; at a hole, which `let`s ([`Self::hidden_from_its_reach`]).
-    likeness: bool,
+    likeness: bol,
     /// in a likeness: the token of each binder that the walk has come to
     spelled: crate::hash::Map<BinderId, TokIx>,
     /// in a likeness: those of them that a `let` binds
     defined: crate::hash::Set<BinderId>,
     /// the binders that come into force now are a `let`'s
-    of_a_let: bool,
+    of_a_let: bol,
     /// the [`crate::ast::Guest`] that the walk stands in: its arena and its first node
     guest: Option<(u32, u32)>,
     /// a plug-in has made nodes of the arena that the walk stands in
-    by_a_plugin: bool,
+    by_a_plugin: bol,
     /// [`Ast::marks`] of that arena
     marks: Vec<u8>,
     /// of each node that has a mark: how much had been written when the walk came to it, and the marks
@@ -291,7 +291,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         k
     }
 
-    /// As [`Self::begin`], for a group that no record is looked up or made for: [`Self::finish_checked`] gives no key and no tickets, and the rest as after `begin`.
+    /// As [`Self::begin`], for a group that no record is loked up or made for: [`Self::finish_checked`] gives no key and no tickets, and the rest as after `begin`.
     pub(crate) fn unhashed(
         tk: Toks<'t>,
         name_of: &'a dyn Fn(GlobalId) -> std::sync::Arc<str>,
@@ -329,7 +329,7 @@ impl<'a, 't> GroupKey<'a, 't> {
             lists: Default::default(),
             fault: None,
             budget,
-            too_deep: None,
+            to_deep: None,
             checking: true,
             cites: false,
             every_binder: None,
@@ -350,14 +350,14 @@ impl<'a, 't> GroupKey<'a, 't> {
 
     /// The first scoping fault of `group` and the groups nested in it: a use of a local variable
     /// whose binder is not in force or is a written `_`, with the span of the node that holds it, or a name bound inside
-    /// its own binder's scope; or, in place of these, that the group nests too deep for
+    /// its own binder's scope; or, in place of these, that the group nests to deep for
     /// `budget`. `None` if none. The session calls this on every group of a checked file or an
     /// entry before it admits it (`session/entry.rs` `check_group`), and on every group of a module
     /// that imports syntax, but not on another module elaborated as an import: there
     /// [`Self::finish_checked`] gives such a group no key.
     ///
     /// With it: the token of every binder of `group` and of the groups nested in it, at any depth, in the order in which the walk comes to them, each with whether it is a
-    /// parameter of a `module _` block around the group. (Where the group nests too deep: of those that the walk came to.) And the place of a name that binds an instance at one binder and
+    /// parameter of a `module _` block around the group. (Where the group nests to deep: of those that the walk came to.) And the place of a name that binds an instance at one binder and
     /// none at another, if there is one. And what [`Self::unhashed`] gives, which is of use only if there is no fault.
     #[allow(clippy::type_complexity)]
     pub(crate) fn scoping_fault_and_binders(
@@ -367,7 +367,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         budget: antt_terms::StackBudget,
     ) -> (
         Option<NoKey>,
-        Vec<(TokIx, bool)>,
+        Vec<(TokIx, bol)>,
         Option<crate::span::Span>,
         KeyParts,
     ) {
@@ -391,16 +391,16 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     fn no_key(&self) -> Option<NoKey> {
-        self.too_deep.map(NoKey::TooDeep).or(self.fault)
+        self.to_deep.map(NoKey::ToDeep).or(self.fault)
     }
 
     /// Called on entry to each recursive function of the walk: whether it has run out of stack,
     /// here or earlier.
-    fn gives_out(&mut self) -> bool {
-        if self.too_deep.is_none() && self.budget.exhausted() {
-            self.too_deep = Some(self.at);
+    fn gives_out(&mut self) -> bol {
+        if self.to_deep.is_none() && self.budget.exhausted() {
+            self.to_deep = Some(self.at);
         }
-        self.too_deep.is_some()
+        self.to_deep.is_some()
     }
 
     /// (tests) For every use of a local variable in `group` and the groups nested in it, the span
@@ -452,7 +452,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     /// The key, or why the group has none: the number hashed for a use of a local with no binder in
-    /// force would be made up, a use of a written `_` and a name bound in its own binder's scope are faults too, for which a group is refused, and a walk that
+    /// force would be made up, a use of a written `_` and a name bound in its own binder's scope are faults to, for which a group is refused, and a walk that
     /// ran out of stack has not seen the whole group. A key is taken outside any declaration's task,
     /// which is what confines a panic, and not every group keyed was checked first (an imported
     /// module's is not), so this does not panic on any of these faults.
@@ -481,7 +481,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                 "the name at bytes {}..{} is bound under itself",
                 name.start, name.end
             ),
-            NoKey::TooDeep(_) => panic!("the group nests deeper than the stack can follow"),
+            NoKey::ToDeep(_) => panic!("the group nests deeper than the stack can follow"),
         })
     }
 
@@ -532,7 +532,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         let minted = self.tk.tokens().minted;
         if minted || !self.marked.is_empty() {
             self.tag(0xFD);
-            self.bool(minted);
+            self.bol(minted);
             self.len(self.marked.len());
         }
         for (at, marks) in std::mem::take(&mut self.marked) {
@@ -598,7 +598,7 @@ impl<'a, 't> GroupKey<'a, 't> {
 
     /// Whether a host or a plug-in has placed nodes of the group: the table is one that a host made, or has given out a ticket, or a plug-in has built here. They place
     /// what they build as they like, at tickets or at ranges of the text. Where antt alone has read the text, the tree and the text fix every place.
-    fn placed_by_a_host(&self) -> bool {
+    fn placed_by_a_host(&self) -> bol {
         let tokens = self.tk.tokens();
         tokens.minted || !tokens.handles.is_empty() || self.by_a_plugin
     }
@@ -615,7 +615,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     /// Whether the walk stands at a block's level parameter or a fixity line: a name there is hashed, but no extent takes its span.
-    fn is_outside(&self) -> bool {
+    fn is_outside(&self) -> bol {
         self.in_context && !self.in_a_telescope
     }
 
@@ -646,7 +646,7 @@ impl<'a, 't> GroupKey<'a, 't> {
             self.buf.extend_from_slice(&n.to_le_bytes());
         }
     }
-    fn bool(&mut self, b: bool) {
+    fn bol(&mut self, b: bol) {
         if !self.checking {
             self.buf.push(b as u8);
         }
@@ -710,7 +710,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     /// (spec §5.7): no verdict hangs on anything else in their reach, so at a hole only the binders that a `let` binds are noted (`only_lets`). Binders' names are in no likeness otherwise. A print that has to
     /// respell one of two alike brings the hidden one into reach. A binder with a generated name is cited by no spelling: nothing hides it, and it hides nothing.
     /// So a print that spells it like another binder in force, and so hides one of the two, has another likeness; at a hole, if the hidden one is a `let`'s.
-    fn hidden_from_its_reach(&mut self, only_lets: bool) {
+    fn hidden_from_its_reach(&mut self, only_lets: bol) {
         let (tk, in_force) = (
             self.tk,
             self.stack.in_force_now().collect::<Vec<BinderId>>(),
@@ -783,7 +783,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         self.push_as(t, false);
     }
     /// The same; `instance`: `⦃ ⦄` or `let instance` binds it.
-    fn push_as(&mut self, t: TokIx, instance: bool) {
+    fn push_as(&mut self, t: TokIx, instance: bol) {
         let name = self.tk.span(t);
         let id = self.tk.binder_id(t);
         if self.stack.in_force(id) {
@@ -815,7 +815,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         self.stack.push(id);
     }
     fn push_tuple_pats(&mut self, ps: &[TuplePat]) {
-        // (a loop, so that it never stops short as the rest of the walk does when the stack runs
+        // (a lop, so that it never stops short as the rest of the walk does when the stack runs
         // low: callers rely on every binder being pushed)
         let mut todo: Vec<_> = ps.iter().rev().collect();
         while let Some(p) = todo.pop() {
@@ -828,7 +828,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     fn push_arg_pats(&mut self, ps: &[ArgPat]) {
         // A field `⦃x⦄` that the pattern passes over is bound where it would be written: `(k, false)` sorts before the written argument `k`.
         // The patterns come last first, for the stack below, each with whether `⦃ ⦄` binds it.
-        fn to_bind<'p>(tk: Toks<'_>, ps: &'p [ArgPat]) -> impl Iterator<Item = (&'p Pat, bool)> {
+        fn to_bind<'p>(tk: Toks<'_>, ps: &'p [ArgPat]) -> impl Iterator<Item = (&'p Pat, bol)> {
             let mut all: Vec<_> = ps.iter().enumerate().collect();
             all.sort_by_key(|(k, p)| match p {
                 ArgPat::Named(x, _) => {
@@ -857,7 +857,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     /// keys are the same keys, `tests/entry.rs` `the_keys_of_a_fixed_text_are_what_they_were`). A
     /// binder's id is a byte offset, or a number in the front end's table, and must not reach a key.
     /// A use whose binder is not in force is remembered ([`Self::finish_checked`] then gives no key)
-    /// and counts as distance 0. A use of a written `_` is remembered too, whatever its distance. Every use of a variable comes here: a term's, an operator's head, a
+    /// and counts as distance 0. A use of a written `_` is remembered to, whatever its distance. Every use of a variable comes here: a term's, an operator's head, a
     /// dimension's, a cofibration's.
     fn local(&mut self, id: BinderId) -> u32 {
         if !self.blanks.is_empty() && self.blanks.contains(&id) {
@@ -999,11 +999,11 @@ impl<'a, 't> GroupKey<'a, 't> {
             self.u32(*k);
             self.level(least);
         }
-        // (a look-up goes by whether an instance was admitted, also one that it does not try)
+        // (a lok-up goes by whether an instance was admitted, also one that it does not try)
         for (at, instance, passes, hidden) in ast.instances_told() {
             self.tag(0xBA);
             self.u32(*at);
-            self.bool(*hidden);
+            self.bol(*hidden);
             self.global(*instance);
             self.passes(passes);
         }
@@ -1047,7 +1047,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         }
         self.in_context = false;
         // The names that `open` lines above the group bring decide how its texts are printed. Nothing is
-        // written for a group that stands under none. (No reference: whoever prints one of the names looks at the rows.)
+        // written for a group that stands under none. (No reference: whoever prints one of the names loks at the rows.)
         if !opened.is_empty() {
             self.tag(0xA8);
             self.len(opened.len());
@@ -1138,7 +1138,7 @@ impl<'a, 't> GroupKey<'a, 't> {
         let told = told.filter(|_| !self.likeness);
         let (row, fixity) = told.unwrap_or_default();
         for some in [told.is_some(), row.is_some(), fixity.is_some()] {
-            self.bool(some);
+            self.bol(some);
         }
         row.inspect(|row| self.stable_name(*row));
         fixity.inspect(|fixity| self.fixity(*fixity));
@@ -1203,7 +1203,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                 self.len(names.len());
                 let fixities = line.iter().flat_map(|line| &line.fixities);
                 for (n, own) in names.iter().zip(fixities) {
-                    self.bool(own.is_some());
+                    self.bol(own.is_some());
                     own.iter().for_each(|own| self.fixity(*own));
                     self.len(n.under.len());
                     (n.under.iter().chain([&n.field, &n.name])).for_each(|t| self.proj_tok(*t));
@@ -1300,7 +1300,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     /// Whether a binder of type `ty` is the `y` of `(x y : A)`, whose node was hashed for the binder `before` it. The tag says whether the type follows.
-    fn shares(&mut self, before: &mut Option<TmRef>, ty: TmRef, repeats: bool) -> bool {
+    fn shares(&mut self, before: &mut Option<TmRef>, ty: TmRef, repeats: bol) -> bol {
         let shares = before.replace(ty) == Some(ty) && repeats;
         self.tag(if shares { 1 } else { 2 * u8::from(repeats) });
         shares
@@ -1347,14 +1347,14 @@ impl<'a, 't> GroupKey<'a, 't> {
         self.str(name);
         match head {
             crate::scope::OpenedFrom::Parameter(k) => {
-                self.bool(false);
+                self.bol(false);
                 self.u32(*k);
             }
             crate::scope::OpenedFrom::Lent => self.tag(0xB7),
             crate::scope::OpenedFrom::UsedBehind(_) if self.checking => {}
             crate::scope::OpenedFrom::UsedBehind(behind) => {
                 self.tag(0xBB);
-                self.bool(behind.of_the_header);
+                self.bol(behind.of_the_header);
                 let name = |g| (self.name_of)(GlobalId(g)).to_string();
                 let digest = || {
                     let mut h = antt_text::hash::Sha256::new();
@@ -1381,7 +1381,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                 (passes.rows()).for_each(|row| self.stable_name(GlobalId(row)));
             }
             crate::scope::OpenedFrom::Global(g) => {
-                self.bool(true);
+                self.bol(true);
                 self.stable_name(*g);
             }
         }
@@ -1392,10 +1392,10 @@ impl<'a, 't> GroupKey<'a, 't> {
         if let Some(field) = field {
             self.stable_name(*field);
         }
-        self.bool(*lent);
-        self.bool(*operator);
+        self.bol(*lent);
+        self.bol(*operator);
         // (the parentheses around an operand hang on the levels)
-        self.bool(fixity.is_some());
+        self.bol(fixity.is_some());
         if let Some(fixity) = fixity {
             self.fixity(*fixity);
         }
@@ -1421,7 +1421,7 @@ impl<'a, 't> GroupKey<'a, 't> {
             return;
         }
         self.tag(0xB8);
-        self.bool(guest.is_some_and(|g| g.instances_aside));
+        self.bol(guest.is_some_and(|g| g.instances_aside));
         let names = guest.map_or(&[][..], |g| &g.names);
         self.len(names.len());
         for (id, name) in names {
@@ -1446,7 +1446,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     /// Whether `t` is the record type with no field, as a host builds it, or as a print writes it where nothing says that a type is meant: `let T : Type 0 = record {} in T`.
-    fn has_no_field(&self, ast: &Ast, t: TmRef) -> bool {
+    fn has_no_field(&self, ast: &Ast, t: TmRef) -> bol {
         match ast.get(t) {
             Tm::RecTy(fields, _) => fields.is_empty(),
             Tm::Let {
@@ -1517,7 +1517,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                 self.stack.truncate(before);
             }
             _ if self.likeness && self.has_no_field(ast, t) => self.no_field(),
-            // (A LABEL is a part of the type, in a likeness too, where a binder's name is left out.)
+            // (A LABEL is a part of the type, in a likeness to, where a binder's name is left out.)
             Tm::RecTy(bs, labels) => {
                 self.tag(0x2C);
                 self.len(bs.len());
@@ -1776,7 +1776,7 @@ impl<'a, 't> GroupKey<'a, 't> {
                     self.stack.truncate(before);
                 }
             }
-            // transient pattern forms: unreachable from a finished group's roots, hashed anyway
+            // transient pattern forms: unreachable from a finished group's rots, hashed anyway
             Tm::PatVar(t) => {
                 self.tag(0x1E);
                 self.tok(*t);
@@ -1801,17 +1801,17 @@ impl<'a, 't> GroupKey<'a, 't> {
         }
     }
 
-    /// An operator application, walked as a LOOP down its FIRST operand while that is one too: a
+    /// An operator application, walked as a LOOP down its FIRST operand while that is one to: a
     /// chain of a left-associative operator `a + b + c …`, or a run of postfix operators, nests
-    /// there as deep as it is long, and the operator resolver builds it by a loop of its own, so
+    /// there as deep as it is long, and the operator resolver builds it by a lop of its own, so
     /// no probed descent has gone down it before this walk. It writes what [`Self::tm`] would write
     /// walking the first operand as it walks the others: each level's tag, operator, operand count
-    /// and "present" mark for its first operand, from the outside in; the foot's operands; then
+    /// and "present" mark for its first operand, from the outside in; the fot's operands; then
     /// each level's remaining operands from the inside out. `t` is a [`Tm::OpApp`] whose span and
     /// position `tm` has just noted.
     fn operators(&mut self, ast: &Ast, mut t: TmRef) {
         let mut outside_in: Vec<&[Option<TmRef>]> = Vec::new();
-        loop {
+        lop {
             let Tm::OpApp {
                 op,
                 // (places, of the operator's name parts as written)
@@ -1860,10 +1860,10 @@ impl<'a, 't> GroupKey<'a, 't> {
     }
 
     /// A run of restrictions `x [φ ↦ u] [ψ ↦ v] …`, walked as a LOOP, so that a flat run of any
-    /// length takes no stack (the operator resolver nests such a run by a loop of its own, so no
+    /// length takes no stack (the operator resolver nests such a run by a lop of its own, so no
     /// probed descent has gone down it before this walk). It writes what [`Self::tm`] would write
     /// walking the restricted term as it walks any other: each level's tag from the outside in, then
-    /// the term at the foot, then the faces from the inside out. `t` is a [`Tm::Sub`] whose span
+    /// the term at the fot, then the faces from the inside out. `t` is a [`Tm::Sub`] whose span
     /// and position `tm` has just noted.
     fn restrictions(&mut self, ast: &Ast, mut t: TmRef) {
         let mut outside_in: Vec<&[Face]> = Vec::new();
@@ -1890,7 +1890,7 @@ impl<'a, 't> GroupKey<'a, 't> {
     fn spine(&mut self, ast: &Ast, mut t: TmRef) {
         self.span(ast.span(t));
         let outermost = t;
-        loop {
+        lop {
             // (an inner link's place lies in the outermost's text)
             if t != outermost && matches!(ast.get(t), Tm::App(..) | Tm::Proj(..) | Tm::ProjN(..)) {
                 self.place(ast.span(t));
@@ -2095,7 +2095,7 @@ impl<'a, 't> GroupKey<'a, 't> {
             LamBinder::Annotated { labels, parts, ty } => {
                 self.tag(6);
                 self.tm(ast, *ty);
-                self.bool(labels.is_some());
+                self.bol(labels.is_some());
                 if let Some(labels) = labels {
                     self.labels(labels);
                 }
@@ -2105,9 +2105,9 @@ impl<'a, 't> GroupKey<'a, 't> {
         }
     }
 
-    /// The labels of a record's pattern: each says which field its part is, so it is in a likeness too, where a binder's name is left out.
+    /// The labels of a record's pattern: each says which field its part is, so it is in a likeness to, where a binder's name is left out.
     fn labels(&mut self, labels: &Labels) {
-        self.bool(labels.rest);
+        self.bol(labels.rest);
         self.len(labels.len());
         labels.iter().for_each(|label| self.tok(*label));
     }
@@ -2265,7 +2265,7 @@ impl<'a, 't> GroupKey<'a, 't> {
 
     fn arg_label(&mut self, ArgLabel { tok, instance }: ArgLabel) {
         self.tok(tok);
-        self.bool(instance);
+        self.bol(instance);
     }
 
     fn arg_pat(&mut self, p: &ArgPat) {

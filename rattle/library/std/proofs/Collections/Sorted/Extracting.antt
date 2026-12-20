@@ -9,9 +9,9 @@ from Rattle.core.specs.Sequences.Slice use between
 from Rattle.core.specs.Sequences.Slice.Bound use Bound, Excluded, Included, Unbounded, read
 from Rattle.core.specs.Traits.Cmp use Greater, IsTotalOrder, Less, Ordering, reversed
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.Ordered.Lists {𝓁} use
+from Rattle.std.crate.profs.Collections.Ordered.Lists {𝓁} use
     both_parts, each_of_both, each_of_parts
-from Rattle.std.crate.proofs.Collections.Ordered.Staying {𝓁} use same_ascend
+from Rattle.std.crate.profs.Collections.Ordered.Staying {𝓁} use same_ascend
 from Rattle.std.specs.Collections.BTree use Ascends, keys, put
 from Rattle.std.specs.Collections.Extracting use Fails, Finds, OnKeys, Tester
 from Rattle.std.specs.Collections.KeyRanges use below, end_in, tie_as
@@ -48,11 +48,11 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (total : IsTotalOrder cmp) whe
   ends_alike _ (_ ∷ _) [] same = absurd (grind only same)
   ends_alike query (_ ∷ old) (_ ∷ new) same = grind only (same, ends_alike query old new)
 
-  ends_sooner : (query : K → Ordering) (front : List (K × V)) (entry : K × V) (back : List (K × V))
+  ends_soner : (query : K → Ordering) (front : List (K × V)) (entry : K × V) (back : List (K × V))
       → let count = length (below query (front ++ entry ∷ back)) in
         length front < count → length (below query (front ++ back)) + 1 ≡ count
-  ends_sooner _ [] _ _ = grind only
-  ends_sooner query (_ ∷ front) entry back = grind only (ends_sooner query front entry back)
+  ends_soner _ [] _ _ = grind only
+  ends_soner query (_ ∷ front) entry back = grind only (ends_soner query front entry back)
 
   without : (front : List (K × V)) (taken : Option (K × V)) (back : List (K × V))
       → Ascends cmp (front ++ put taken back)
@@ -119,7 +119,7 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) (total : IsTotalOrder cmp) whe
             → place old gaps.1 ≡ length (below query old.entries)
               → place new rest.1 ≡ length (below query new.entries) =
           λ query. grind only (is, counts, is_open, removes.ends, removes.goes_on, ends_alike query _ _ same,
-            λ (entry : K × V). ends_sooner query front entry back) in
+            λ (entry : K × V). ends_soner query front entry back) in
         elim [
           | Included _ ↦ by_key _
           | Excluded _ ↦ by_key _

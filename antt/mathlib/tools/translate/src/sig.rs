@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! How a constant is presented: the binders of its signature, which types bring their codes, and the shape of each proof.
+//! How a constant is presented: the binders of its signature, which types bring their codes, and the shape of each prof.
 //! A signature is computed once for each item and shared by all threads.
 use crate::env::*;
 use crate::level::{self, ItemId, Use};
@@ -13,17 +13,17 @@ use crate::util::*;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock, RwLock};
 
 pub type Sh = u32;
-/// The outer structure of a proof's AnTT type. It goes with a Lean proposition that has this structure as written (see Tr::view).
+/// The outer structure of a prof's AnTT type. It goes with a Lean proposition that has this structure as written (see Tr::view).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Shape {
     El,
     /// the record of the head constant
     Rec,
-    /// the domain's shape if it is a proof
+    /// the domain's shape if it is a prof
     Pi(Option<Sh>, Sh),
     Path,
     And(Sh, Sh), Iff(Sh, Sh), Or(Sh, Sh), Not(Sh),
-    /// the body's; a bound proof is El
+    /// the body's; a bound prof is El
     Ex(Sh),
     True, False,
 }
@@ -57,7 +57,7 @@ pub enum PK {
     Data,
     /// A type, or a family with so many arguments, given as its carrier and, apart, its code.
     Type { arity: u32 },
-    Proof(Sh),
+    Prof(Sh),
 }
 #[derive(Clone, Debug)]
 pub struct Param {
@@ -67,51 +67,51 @@ pub struct Param {
     /// In a code that is written by hand: the mode and name, and those of its code.
     pub coded: Option<(Mode, String, Option<(Mode, String)>)>,
 }
-/// What the constant gives at all its parameters: a datum, a type, a proposition or a proof.
+/// What the constant gives at all its parameters: a datum, a type, a proposition or a prof.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Res { Data, Former, Pred, Proof(Sh) }
+pub enum Res { Data, Former, Pred, Prof(Sh) }
 #[derive(Clone, Debug)]
 pub struct Sig {
     pub params: Vec<Param>,
     pub res: Res,
     /// For each parameter: whether the part "main" (or "code" and "form") takes its code, and whether the part "coded" does.
-    pub takes: Vec<bool>,
-    pub coded_takes: Vec<bool>,
+    pub takes: Vec<bol>,
+    pub coded_takes: Vec<bol>,
     /// A predicate has a record.
-    pub form: bool,
-    /// At a use in a proof: the type parameters that get a proposition's form in this shape, where they would get El of it.
+    pub form: bol,
+    /// At a use in a prof: the type parameters that get a proposition's form in this shape, where they would get El of it.
     pub forms: Vec<(usize, Sh)>,
 }
 impl Sig {
     /// The mode of a parameter, in the code instance or not.
-    pub fn mode(&self, p: &Param, coded: bool) -> Mode { if coded && p.mode == Mode::Explicit { Mode::Implicit } else { p.mode } }
+    pub fn mode(&self, p: &Param, coded: bol) -> Mode { if coded && p.mode == Mode::Explicit { Mode::Implicit } else { p.mode } }
     /// A use has at least so many arguments.
     pub fn least(&self) -> usize {
         if self.res == Res::Former { return self.params.len() }
-        self.params.iter().rposition(|p| p.mode != Mode::Explicit || match p.kind { PK::Data => false, PK::Proof(s) => s != EL, _ => true }).map_or(0, |k| k + 1)
+        self.params.iter().rposition(|p| p.mode != Mode::Explicit || match p.kind { PK::Data => false, PK::Prof(s) => s != EL, _ => true }).map_or(0, |k| k + 1)
     }
 }
 
-/// Native: as a theorem states it. Flat: where any two proofs must convert, as in a record: Π, ¬ and × over El and records.
-/// Stored: El for these too, in other constructors, in the base, and where a Π would be too large for its record.
+/// Native: as a theorem states it. Flat: where any two profs must convert, as in a record: Π, ¬ and × over El and records.
+/// Stored: El for these to, in other constructors, in the base, and where a Π would be to large for its record.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Style { Native, Stored, Flat }
 /// The names on the command line.
 pub static ASKED: OnceLock<Vec<Name>> = OnceLock::new();
 /// The final theorems: those that are asked for, and Bridge.model. They stay shut, with all their codes.
-pub fn shown(c: Name) -> bool { ASKED.get().unwrap().contains(&c) || show(c) == "Bridge.model" }
+pub fn shown(c: Name) -> bol { ASKED.get().unwrap().contains(&c) || show(c) == "Bridge.model" }
 
 type Cell = Arc<OnceLock<Result<Arc<Sig>, Fail>>>;
 static SIGS: LazyLock<Vec<Mutex<Map<ItemId, Cell>>>> = LazyLock::new(|| (0..64).map(|_| Default::default()).collect());
 fn cell(k: ItemId) -> Cell { SIGS[k as usize % 64].lock().unwrap().entry(k).or_default().clone() }
 
-/// A proof that Lean took out of a definition.
-pub fn is_aux_proof(c: Name) -> bool {
+/// A prof that Lean tok out of a definition.
+pub fn is_aux_prof(c: Name) -> bol {
     let s = show(c).rsplit('.').next().unwrap();
-    (s.starts_with("_proof_") || s.starts_with("proof_")) && decl(c).range.is_none()
+    (s.starts_with("_prof_") || s.starts_with("prof_")) && decl(c).range.is_none()
 }
-/// It takes the codes that its proof mentions. Other theorems take all, until prune.rs drops those that they don't use.
-fn takes_by_proof(c: Name) -> bool { is_aux_proof(c) || decl(c).instance }
+/// It takes the codes that its prof mentions. Other theorems take all, until prune.rs drops those that they don't use.
+fn takes_by_prof(c: Name) -> bol { is_aux_prof(c) || decl(c).instance }
 
 impl Tr {
     pub fn sh(&mut self, s: Shape) -> Sh { self.shapes.mk(s) }
@@ -132,14 +132,14 @@ impl Tr {
         p
     }
     /// p is a predicate with a record, at all its arguments.
-    pub fn has_form(&mut self, p: E) -> bool {
+    pub fn has_form(&mut self, p: E) -> bol {
         let (f, xs) = self.cx.spine(p);
         let Const(c, ls) = self.cx.n(f) else { return false };
         let (_, s) = self.use_sig(c, ls);
         s.res == Res::Pred && s.form && s.params.len() == xs.len()
     }
     /// The shape of a written proposition. inst: it is the type of an instance argument.
-    pub fn shape_of(&mut self, p: E, style: Style, inst: bool) -> Sh {
+    pub fn shape_of(&mut self, p: E, style: Style, inst: bol) -> Sh {
         let p = if style != Style::Stored { self.view(p) } else { p };
         if let Pi(a, b) = self.cx.n(p) {
             if style == Style::Stored && !inst { return EL }
@@ -180,13 +180,13 @@ impl Tr {
         }
         if self.has_form(p) { self.sh(Shape::Rec) } else { EL }
     }
-    /// The shape of a proof of a that a constructor holds. room: the sort of the type, if it is data. flat: it is a record.
-    pub fn field_shape(&mut self, a: E, room: Option<L>, flat: bool) -> Sh {
+    /// The shape of a prof of a that a constructor holds. rom: the sort of the type, if it is data. flat: it is a record.
+    pub fn field_shape(&mut self, a: E, rom: Option<L>, flat: bol) -> Sh {
         for style in [Style::Flat, Style::Stored] {
             if style == Style::Flat && !flat { continue }
             let s = self.shape_of(a, style, false);
-            let Some(room) = room else { return s };
-            if self.form_sort(s, a).is_none_or(|l| level::fits(&self.cx, l, room)) { return s }
+            let Some(rom) = rom else { return s };
+            if self.form_sort(s, a).is_none_or(|l| level::fits(&self.cx, l, rom)) { return s }
         }
         EL
     }
@@ -262,19 +262,19 @@ impl Tr {
             let (a, b) = (self.cx.local_type(xs[i]), self.cx.local_type(ys[i]));
             s.params[i].kind = match s.params[i].kind {
                 PK::Type { arity } => PK::Type { arity },
-                PK::Data => if self.cx.is_prop(b) { PK::Proof(self.shape_both(a, b)) } else { PK::Data },
-                PK::Proof(h) => PK::Proof(self.shape_again(h, a, b)),
+                PK::Data => if self.cx.is_prop(b) { PK::Prof(self.shape_both(a, b)) } else { PK::Data },
+                PK::Prof(h) => PK::Prof(self.shape_again(h, a, b)),
             }
         }
         s.res = match s.res {
-            Res::Data if self.cx.is_prop(r2) => Res::Proof(self.shape_both(r, r2)),
-            Res::Proof(h) => Res::Proof(self.shape_again(h, r, r2)),
+            Res::Data if self.cx.is_prop(r2) => Res::Prof(self.shape_both(r, r2)),
+            Res::Prof(h) => Res::Prof(self.shape_again(h, r, r2)),
             o => o,
         };
         Arc::new(s)
     }
     /// The local m stands in g only at the head of what a Π binds or gives.
-    fn only_leaves(&mut self, g: E, m: E) -> bool {
+    fn only_leaves(&mut self, g: E, m: E) -> bol {
         if let Pi(a, b) = self.cx.n(g) {
             let l = self.cx.above(&[g]);
             let x = self.cx.local(l, a, 0);
@@ -316,13 +316,13 @@ impl Tr {
             for j in 0..xs.len() { let (Pi(a, b), Pi(a2, b2)) = (self.cx.n(t), self.cx.n(t2)) else { unreachable!() }; alone &= j == i || a == a2; (t, t2) = (b, b2) }
             if !alone || t != t2 { continue }
             let rest: Vec<E> = xs[i + 1..].iter().map(|&x| self.cx.local_type(x)).chain([r]).collect();
-            // Only proofs change their shape, so no other parameter may name it.
-            if (i + 1..xs.len()).any(|j| !matches!(s.params[j].kind, PK::Proof(_)) && self.cx.abstr(rest[j - i - 1], &xs[i..=i]) != rest[j - i - 1]) { continue }
+            // Only profs change their shape, so no other parameter may name it.
+            if (i + 1..xs.len()).any(|j| !matches!(s.params[j].kind, PK::Prof(_)) && self.cx.abstr(rest[j - i - 1], &xs[i..=i]) != rest[j - i - 1]) { continue }
             if rest.iter().all(|&a| self.only_leaves(a, xs[i])) { found.push((i, zeros[..k].iter().filter(|&&z| !z).count())) }
         }
         found
     }
-    /// As use_sig, for a proof with the arguments xs: a proposition that stands for a type keeps its shape where the item allows it.
+    /// As use_sig, for a prof with the arguments xs: a proposition that stands for a type keeps its shape where the item allows it.
     pub fn use_sig_at(&mut self, c: Name, ls: Ls, xs: &[E]) -> (Use, Arc<Sig>) {
         let (mut u, s) = self.use_sig(c, ls);
         if !u.uniform || crate::lines::OFF.get() { return (u, s) }
@@ -351,19 +351,19 @@ impl Tr {
         let g = self.cx.const_type(c, g);
         let (ys, r) = self.cx.open_pis(g, 1, s.params.len());
         let (mut s, ms) = ((*s).clone(), forms.iter().map(|f| (ys[f.0], f.1)).collect::<Vec<_>>());
-        for (i, &y) in ys.iter().enumerate() { if let PK::Proof(h) = s.params[i].kind { let a = self.cx.local_type(y); s.params[i].kind = PK::Proof(self.with_forms(h, a, &ms)) } }
-        if let Res::Proof(h) = s.res { s.res = Res::Proof(self.with_forms(h, r, &ms)) }
+        for (i, &y) in ys.iter().enumerate() { if let PK::Prof(h) = s.params[i].kind { let a = self.cx.local_type(y); s.params[i].kind = PK::Prof(self.with_forms(h, a, &ms)) } }
+        if let Res::Prof(h) = s.res { s.res = Res::Prof(self.with_forms(h, r, &ms)) }
         s.forms = forms;
         let s = Arc::new(s);
         self.formed.insert(key, s.clone());
         (u, s)
     }
-    /// A closed number above some thousands stands in t. antt runs a sum with it in unary where it looks for what determines an implicit argument.
-    fn large_number(&mut self, t: E) -> bool {
+    /// A closed number above some thousands stands in t. antt runs a sum with it in unary where it loks for what determines an implicit argument.
+    fn large_number(&mut self, t: E) -> bol {
         let (mut todo, mut seen) = (vec![t], Set::default());
         while let Some(e) = todo.pop() {
             if !seen.insert(e) { continue }
-            if self.cx.loose(e) == 0 && matches!(self.cx.n(e), App(..) | Nat(_) | Const(..)) {
+            if self.cx.lose(e) == 0 && matches!(self.cx.n(e), App(..) | Nat(_) | Const(..)) {
                 let (f, xs) = self.cx.spine(e);
                 let number = match self.cx.n(f) {
                     Nat(_) => true,
@@ -383,28 +383,28 @@ impl Tr {
     /// The telescope as written, with all codes taken.
     pub fn plain_sig(&mut self, item: ItemId) -> Sig { self.sig_of(item, usize::MAX, true) }
     /// most: the number of binders, for a row of the base.
-    fn sig_of(&mut self, item: ItemId, most: usize, native: bool) -> Sig {
+    fn sig_of(&mut self, item: ItemId, most: usize, native: bol) -> Sig {
         let c = level::item_const(item).0;
         let d = decl(c);
         let own = level::own_levels(&mut self.cx, item);
         let own = self.cx.levels(&own);
         let t = self.cx.const_type(c, own);
-        let proof = self.cx.is_prop(t);
+        let prof = self.cx.is_prop(t);
         let bs = env().binders(d.ty);
         let mut n = bs.len().min(most);
-        let aux = proof && is_aux_proof(c);
+        let aux = prof && is_aux_prof(c);
         if aux { n = n.min(level::aux_arity(&mut self.cx, c)) }
-        let style = if proof && !aux && native { Style::Native } else { Style::Stored };
+        let style = if prof && !aux && native { Style::Native } else { Style::Stored };
         // a constructor's fields are stored, but for those of an inductive predicate or of a proposition of the base
         let fields_from = match &d.kind {
-            Kind::Ctor { ind, params, .. } if !proof || most == usize::MAX && matches!(&decl(*ind).kind, Kind::Ind(i) if i.structure_like()) => *params,
+            Kind::Ctor { ind, params, .. } if !prof || most == usize::MAX && matches!(&decl(*ind).kind, Kind::Ind(i) if i.structure_like()) => *params,
             _ => usize::MAX,
         };
         let explicit = bs.iter().any(|b| matches!(b.1, Bi::Implicit | Bi::Strict)) && self.apart(|s| s.large_number(t)).unwrap_or(true);
         let (xs, r) = self.cx.open_pis(t, 1, n);
         let record = matches!(&d.kind, Kind::Ctor { ind, .. } if matches!(&decl(*ind).kind, Kind::Ind(i) if i.structure_like()))
-            && (!proof || xs[fields_from.min(xs.len())..].iter().all(|&x| { let a = self.cx.local_type(x); self.cx.is_prop(a) }));
-        let room = (fields_from != usize::MAX && !proof).then(|| self.cx.sort_of(r));
+            && (!prof || xs[fields_from.min(xs.len())..].iter().all(|&x| { let a = self.cx.local_type(x); self.cx.is_prop(a) }));
+        let rom = (fields_from != usize::MAX && !prof).then(|| self.cx.sort_of(r));
         let flat = if most == usize::MAX { Style::Flat } else { Style::Stored };
         let mut params: Vec<Param> = vec![];
         let mut taken: Set<String> = level::level_params(item).into_iter().collect();
@@ -416,10 +416,10 @@ impl Tr {
             let kind = match self.family(a) {
                 Some((arity, l)) if !self.cx.is_zero(l) && i < fields_from => PK::Type { arity },
                 Some(_) => PK::Data,
-                None => if self.cx.is_prop(a) { PK::Proof(if i >= fields_from { self.field_shape(a, room, record) } else { self.shape_of(a, if style == Style::Stored { flat } else { style }, bi == Bi::Inst) }) } else { PK::Data },
+                None => if self.cx.is_prop(a) { PK::Prof(if i >= fields_from { self.field_shape(a, rom, record) } else { self.shape_of(a, if style == Style::Stored { flat } else { style }, bi == Bi::Inst) }) } else { PK::Data },
             };
             let plain = raw.is_empty() || raw.starts_with('_') || raw.starts_with("inst") || raw == "[anonymous]";
-            let mut name = if !plain { names().param(raw) } else if mode == Mode::Inst { k += 1; names().param(&format!("i{k}")) } else { names().param(if matches!(kind, PK::Proof(_)) { "h" } else { "a" }) };
+            let mut name = if !plain { names().param(raw) } else if mode == Mode::Inst { k += 1; names().param(&format!("i{k}")) } else { names().param(if matches!(kind, PK::Prof(_)) { "h" } else { "a" }) };
             while !taken.insert(name.clone()) { name = names().param(&format!("{name}'")) }
             params.push(Param { name, mode, kind, code: String::new(), code_mode: Mode::Inst, coded: None });
         }
@@ -430,9 +430,9 @@ impl Tr {
                 p.code = name;
             }
         }
-        let res = if proof { Res::Proof(self.shape_of(r, if aux { flat } else { style }, false)) }
+        let res = if prof { Res::Prof(self.shape_of(r, if aux { flat } else { style }, false)) }
             else if let Sort(l) = self.cx.n(r) { if self.cx.is_zero(l) { Res::Pred } else { Res::Former } } else { Res::Data };
-        let all: Vec<bool> = params.iter().map(|p| matches!(p.kind, PK::Type { .. })).collect();
+        let all: Vec<bol> = params.iter().map(|p| matches!(p.kind, PK::Type { .. })).collect();
         Sig { params, res, takes: all.clone(), coded_takes: all, form: res == Res::Pred, forms: vec![] }
     }
     fn make_sig(&mut self, item: ItemId) -> Sig {
@@ -450,16 +450,16 @@ impl Tr {
                 s.coded_takes[i] = cb.is_some();
                 if let Some(x) = b.2.as_ref() { (p.code_mode, p.code) = x.clone() }
                 p.coded = coded.and_then(|r| r.binders.get(i)).cloned();
-                if let (PK::Proof(_), false) = (p.kind, row.native) { p.kind = PK::Proof(EL) }
+                if let (PK::Prof(_), false) = (p.kind, row.native) { p.kind = PK::Prof(EL) }
             }
-            if let (Res::Proof(_), false) = (s.res, row.native) { s.res = Res::Proof(EL) }
+            if let (Res::Prof(_), false) = (s.res, row.native) { s.res = Res::Prof(EL) }
             s.form = crate::base::row(item, "form").is_some();
             return s;
         }
         match decl(c).kind {
             Kind::Ind(_) | Kind::Ctor { .. } | Kind::Rec(_) => crate::ind::takes(self, item, &mut s),
             Kind::Thm(_) | Kind::Def(..) | Kind::Opaque(_) => {
-                if matches!(s.res, Res::Proof(_)) && !takes_by_proof(c) { return s }
+                if matches!(s.res, Res::Prof(_)) && !takes_by_prof(c) { return s }
                 // where the body can't be translated, all codes are taken
                 if let Ok((a, b)) = attempt(|| self.body_takes(item, &s)) { (s.takes, s.coded_takes) = (a, b) }
             }

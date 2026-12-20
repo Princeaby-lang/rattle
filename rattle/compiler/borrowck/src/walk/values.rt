@@ -66,8 +66,8 @@ impl Walk {
         if !regions.is_empty()
             && let Some(local) = self.facts.local_of(variable)
         {
-            let root = self.facts.local(local).root;
-            self.flow_into(context, regions, root);
+            let rot = self.facts.local(local).rot;
+            self.flow_into(context, regions, rot);
         }
         self.define(variable);
     }
@@ -156,7 +156,7 @@ impl Walk {
     {
         self.facts.add_access(Action::Write, id);
         let place = self.facts.place(id);
-        if place.projection == Projection::Root {
+        if place.projection == Projection::Rot {
             return self.step(Control::Define(place.local));
         } else if !place.is_mutable {
             self.relations.report(Error::WritesImmutable {
@@ -171,7 +171,7 @@ impl Walk {
         context: &Context<'_>,
         source: body::Place,
         witness: Ty,
-        may_run: bool,
+        may_run: bol,
     )
         requires ready { IsWalkOf context.now self.old }
         requires source { body.HasPlace (body_of context.now) source }
@@ -430,9 +430,9 @@ impl Walk {
             return IdRange::empty();
         };
 
-        let root = self.facts.local(id).root;
-        self.facts.add_access(action, root);
-        self.facts.place(root).regions
+        let rot = self.facts.local(id).rot;
+        self.facts.add_access(action, rot);
+        self.facts.place(rot).regions
     }
 
     #[inline]
@@ -442,7 +442,7 @@ impl Walk {
         ensures { result.end ≤ self.now.relations.tables.regions }
     {
         match self.facts.local_of(variable) {
-            Some(local) => self.facts.place(self.facts.local(local).root).regions,
+            Some(local) => self.facts.place(self.facts.local(local).rot).regions,
             None => IdRange::empty(),
         }
     }
@@ -708,7 +708,7 @@ impl Walk {
         ensures { GoesOn self.old self.new }
     {
         let (mut id, mut is_behind_borrow) = (borrowed, false);
-        loop {
+        lop {
             let (projection, parent) = (
                 self.facts.place(id).projection,
                 self.facts.place(id).parent,
@@ -716,7 +716,7 @@ impl Walk {
             self.require_step_outlives(parent, projection, is_behind_borrow, origin);
             if matches!(
                 projection,
-                Projection::Root | Projection::RawDeref { .. } | Projection::Deref(Access::Shared)
+                Projection::Rot | Projection::RawDeref { .. } | Projection::Deref(Access::Shared)
             ) {
                 return;
             }
@@ -730,7 +730,7 @@ impl Walk {
         &mut self,
         parent: PlaceId,
         projection: Projection,
-        is_behind_borrow: bool,
+        is_behind_borrow: bol,
         origin: OriginId,
     )
         requires ready { IsWalk self.old }
@@ -750,7 +750,7 @@ impl Walk {
 
     /// Whether making a value of this type relates no lifetimes.
     #[inline]
-    fn is_plain_type(&self, context: &Context<'_>, ty: Ty) -> bool
+    fn is_plain_type(&self, context: &Context<'_>, ty: Ty) -> bol
         requires ready { IsWalkOf context.now self.now }
         requires ty { HasType (body_of context.now) ty }
     {

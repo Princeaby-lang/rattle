@@ -3,7 +3,7 @@
 
 -- One flatten keeps what the blocks before it left: FlatStep.
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Label, Run
 from Rattle.mid.specs.Grown use Sized, block_row, no_block
@@ -18,16 +18,16 @@ from Rattle.mid_func.specs.Fits use at_row
 from Rattle.simplify.specs.Flattening use
     ArmOf, Chosen, Flat, FlatRows, FlatStep, Flattening, Frame, IsDiamond, agreed, no_write,
     none_left, rows_of, selected
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Flattening.ArmRows use row_of_run, run_length
 from Rattle.simplify.specs.View use Analyzed
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, diamonds-Arm as Arm, diamonds-Diamond as Diamond,
     ssa-roles-Roles as Roles
-from RattleLemmas.Proofs.Tests use eq_of_eqb, ne_of_not-eqb
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use eq_of_eqb, ne_of_not-eqb
+from native.Bol use eqb
 from native.List use ext_get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -105,7 +105,7 @@ arm_later f g i k j comp link li lj pos lk e one =
 
 -- the row of an arm's block has not changed
 Arm-same : (f₀ f : Func) (a : Analyses) (roles : Roles) (i k to : ℕ)
-    → Good f₀
+    → God f₀
     → Analyzed a f₀
     → Flattening f₀ f a roles i
     → i < a.graph.norder
@@ -137,7 +137,7 @@ Arm-same f₀ f a roles i k to g₀ an fl less lk e one =
 
 -- an arm reads the same in the older function
 arm_older : (f₀ f : Func) (a : Analyses) (roles : Roles) (i k : ℕ) (to merge : Label) (arm : Arm)
-    → Good f₀
+    → God f₀
     → Analyzed a f₀
     → Flattening f₀ f a roles i
     → i < a.graph.norder
@@ -156,32 +156,32 @@ arm_older f₀ f a roles i k to merge arm g₀ an fl less e_from lk e_to h =
 
 -- what an arm names lies in the rows
 pub row_inside :
-    (f : Func) → Good f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
+    (f : Func) → God f → (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
 row_inside f g b l =
     (g.1.block_runs b (block_row f b) l
       (at_row f.blocks b no_block (omega (g.0.blocks, g.0.nblocks)))).0
 
 pub arm_runs : (f : Func) (g : Graph) (from : ℕ) (to merge : Label) (arm : Arm)
-    → Good f
+    → God f
     → from < f.nblocks
     → to.id < f.nblocks
     → ArmOf f g from to merge arm
     → Within arm.body f.ninsts × Within arm.inputs f.ninsts
-arm_runs f g from to merge arm good l_from l_to h =
-    ⊎_elim (λ v. (rw v.1 omega, rw v.2 (row_inside f good from l_from)))
-      (λ v. (rw v.1 (row_inside f good to.id l_to), rw (v.2, v.1) (row_inside f good to.id l_to))) h
+arm_runs f g from to merge arm god l_from l_to h =
+    ⊎_elim (λ v. (rw v.1 omega, rw v.2 (row_inside f god from l_from)))
+      (λ v. (rw v.1 (row_inside f god to.id l_to), rw (v.2, v.1) (row_inside f god to.id l_to))) h
 
 eq-or : (q r : ℕ) → (q ≡ r) ⊎ ¬ (q ≡ r)
 eq-or q r = by (eqb q r) refl
   where
-    by : (v : Bool) → eqb q r ≡ v → (q ≡ r) ⊎ ¬ (q ≡ r)
+    by : (v : Bol) → eqb q r ≡ v → (q ≡ r) ⊎ ¬ (q ≡ r)
     by true e = inl (eq_of_eqb q r e)
     by false e = inr (ne_of_not-eqb q r e)
 
 -- a block flat before stays flat
 Flat-on : (f₀ f f' : Func) (g : Graph) (roles : Roles) (b from : ℕ)
-    → Good f
-    → Good f'
+    → God f
+    → God f'
     → Frame f f'
     → block_row f' b ≡ block_row f b
     → b < f.nblocks
@@ -204,7 +204,7 @@ flat_step f₀ f f' a roles i d g₀ an fl less at_i is done =
     let g = a.graph in
     let from = id_at g.order i in
     let s₀ = g₀.0 in
-    let sf = fl.good.0 in
+    let sf = fl.god.0 in
     let row = an.0.0.rows i less in
     let e_from : block_row f from ≡ block_row f₀ from =
       ⊎_elim (λ same. same) (λ z. absurd (omega (z.0, row.2))) (fl.blocks from row.0) in
@@ -262,14 +262,14 @@ flat_step f₀ f f' a roles i d g₀ an fl less at_i is done =
       lines = lines₀;
     } in
     record {
-      good = done.good;
+      god = done.god;
       frame = Frame-then f₀ f f' fr done.frame;
       blocks = λ b low.
           ⊎_elim (λ e. rw e (inr (omega rank_d, order_d, here)))
             (λ ne.
               ⊎_elim (λ same. inl (done.others b ne ∙ same))
                 (λ z. inr (omega z.0, z.1,
-                  Flat-on f₀ f f' g roles b from fl.good done.good done.frame (done.others b ne)
+                  Flat-on f₀ f f' g roles b from fl.god done.god done.frame (done.others b ne)
                     (omega (low, fr.nblocks)) z.2))
                 (fl.blocks b low))
             (eq-or b d.from.id);

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `as_deref` looks through a pointer to a `dyn`, a guard and a `Cow`.
+//! `as_deref` loks through a pointer to a `dyn`, a guard and a `Cow`.
 
 use std::borrow::Cow;
 use std::cell::RefCell;

@@ -4,7 +4,7 @@
 -- The invariant of the sweep.
 
 from Prim.Native.Nat use suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, is_label, is_loop, op_at
+from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, is_label, is_lop, op_at
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_machine.specs.Live use goes_on, jumps
 from Rattle.flat_sweeping.specs.Course use
@@ -12,7 +12,7 @@ from Rattle.flat_sweeping.specs.Course use
 from Rattle.flat_sweeping.specs.Lives use AreLists, AreValues, AreVariables, gets, sets
 from Rattle.flat_sweeping.specs.Steps use Fixed, Row, View, absent, is_set, jump_to, nowhere
 from native.List use length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -29,14 +29,14 @@ pub record IsGiven (old : Program) (fixed : Fixed) : Type 0 where
       → ¬ (fixed.number first ≡ absent)
       → fixed.number first ≡ fixed.number second
       → first ≡ second
-  pub loops_are_known :
-      (label start : ℕ) → is_loop label (op_at old start) ≡ true → fixed.first label ≡ start
+  pub lops_are_known :
+      (label start : ℕ) → is_lop label (op_at old start) ≡ true → fixed.first label ≡ start
   pub labels_fit : (label position : ℕ)
       → (is_label label (op_at old position) ≡ true)
         ⊎ (is_jump_to label (op_at old position) ≡ true)
       → label < 2 ^ 31
 
--- `most` has all that may be live at each position, and the loops' rows agree with it.
+-- `most` has all that may be live at each position, and the lops' rows agree with it.
 pub record AreSettled (old : Program) (fixed : Fixed) (rows most : ℕ → Row) : Type 0 where
   pub falls : (position number : ℕ)
       → goes_on (op_at old position) ≡ true
@@ -55,9 +55,9 @@ pub record AreSettled (old : Program) (fixed : Fixed) (rows most : ℕ → Row) 
       → most to ⊆ most from
   pub back : (label from start : ℕ)
       → is_jump_to label (op_at old from) ≡ true
-      → is_loop label (op_at old start) ≡ true
+      → is_lop label (op_at old start) ≡ true
       → rows label ⊆ most from
-  pub at_loop : (label start : ℕ) → is_loop label (op_at old start) ≡ true → most start ⊆ rows label
+  pub at_lop : (label start : ℕ) → is_lop label (op_at old start) ≡ true → most start ⊆ rows label
 
 -- `needs` is a liveness of the new program.
 pub record Flows (new : Ops) (it : Trace) (position : ℕ) : Type 0 where
@@ -68,7 +68,7 @@ pub record Flows (new : Ops) (it : Trace) (position : ℕ) : Type 0 where
   pub reads : (number : ℕ) → gets number (new position) ≡ true → it.needs position number ≡ true
   pub follows : jumps (new position) ≡ true → it.aim (new position).c ⊆ it.needs position
   pub lands : (label : ℕ)
-      → (is_label label (new position) ≡ true) ⊎ (is_loop label (new position) ≡ true)
+      → (is_label label (new position) ≡ true) ⊎ (is_lop label (new position) ≡ true)
       → it.needs position ⊆ it.aim label
 
 -- It isn't a label that the sweep has yet to reach.
@@ -78,7 +78,7 @@ pub data IsNamed (old : Program) (done label : ℕ) : Type 0 where
       → done ≤ position
       → is_label label (op_at old position) ≡ true
       → IsNamed old done label
-  is_round : (start : ℕ) → is_loop label (op_at old start) ≡ true → IsNamed old done label
+  is_round : (start : ℕ) → is_lop label (op_at old start) ≡ true → IsNamed old done label
 
 pub record IsAhead (old : Program) (position label : ℕ) : Type 0 where
   pub reaches : Reaches old position label
@@ -137,8 +137,8 @@ mod _ (old : Program) (fixed : Fixed) (done : ℕ) (v : View) (it : Trace) where
           (v.alias label ≡ way)
           × ¬ (way ≡ absent)
           × (¬ (way ≡ nowhere) → IsAhead old position way × it.aim way ⊆ v.rows label)
-    pub loops : (label start : ℕ)
-        → is_loop label (op_at old start) ≡ true
+    pub lops : (label start : ℕ)
+        → is_lop label (op_at old start) ≡ true
         → (v.alias label ≡ absent) × it.aim label ⊆ v.rows label × v.rows label ⊆ it.aim label
     pub most : ℕ → Row
     pub are_settled : AreSettled old fixed v.rows most

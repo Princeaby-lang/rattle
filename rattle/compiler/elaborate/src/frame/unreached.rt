@@ -3,8 +3,8 @@
 
 //! The variables that an `await` needn't keep, since only other branches mention them again.
 //!
-//! It reads the draft backward, once. A loop's next turn counts as mentioning each older variable that the
-//! loop has.
+//! It reads the draft backward, once. A lop's next turn counts as mentioning each older variable that the
+//! lop has.
 
 ghost { from Rattle.elaborate.specs.Internal.Drafting use HasOp };
 
@@ -26,7 +26,7 @@ struct Ahead {
     turns: Turns,
 }
 
-/// The loops that may run again.
+/// The lops that may run again.
 #[derive(Clone, Copy)]
 struct Turns {
     /// Their variables from outside are first mentioned before this position.
@@ -57,7 +57,7 @@ impl Turns {
         }
     }
 
-    fn may_mention(self, liveness: &Liveness, variable: Place) -> bool {
+    fn may_mention(self, liveness: &Liveness, variable: Place) -> bol {
         liveness.has_begun(variable, self.older_than)
             && liveness.may_be_named_in(variable, self.start, self.end)
     }
@@ -96,7 +96,7 @@ impl Ahead {
         }
     }
 
-    fn has(&self, variable: Place) -> bool {
+    fn has(&self, variable: Place) -> bol {
         let index = variable.index() / WORD_BITS;
         let at = self.words.partition_point(|it| it.0 < index);
         matches!(self.words.get(at), Some(word) if word.0 == index && word.1 & bit_of(variable) != 0)
@@ -176,7 +176,7 @@ impl Reader {
             Op::Scope(_) | Op::Block => {
                 self.open.pop();
             }
-            Op::Loop => self.pass_loop(),
+            Op::Lop => self.pass_lop(),
             Op::Exit(level, _) => self.pass_exit(level.index()),
             Op::Return(_) | Op::Unreachable => self.ahead = Ahead::only(Turns::NONE),
             Op::Prove(_) => self.ahead.turns = Turns::ANY,
@@ -185,17 +185,17 @@ impl Reader {
     }
 
     fn pass_end(&mut self, level: usize, liveness: &Liveness, end: usize) {
-        if let Some(start) = liveness.start_of_loop(end) {
+        if let Some(start) = liveness.start_of_lop(end) {
             self.ahead = Ahead::only(Turns {
                 older_than: start.saturating_add(1),
                 start,
                 end,
             });
-            // A later turn may leave any statement around the loop.
+            // A later turn may leave any statement around the lop.
             for outer in &self.open {
                 self.ahead.join(&outer.after);
             }
-            // It gives a value afresh to each variable that the loop is the first to mention.
+            // It gives a value afresh to each variable that the lop is the first to mention.
             self.ahead.keep_older(liveness, start.saturating_add(1));
         }
         self.targets.insert(level, self.ahead.clone());
@@ -205,8 +205,8 @@ impl Reader {
         });
     }
 
-    /// All that its turns mention has been read by now, unless a proof may name more.
-    fn pass_loop(&mut self) {
+    /// All that its turns mention has been read by now, unless a prof may name more.
+    fn pass_lop(&mut self) {
         self.open.pop();
         if self.ahead.turns.end != Turns::ANY.end {
             self.ahead.turns = Turns::NONE;
@@ -252,7 +252,7 @@ impl Reader {
         }
     }
 
-    /// Keeping a variable counts as mentioning it, so that each earlier `await` keeps it too.
+    /// Keeping a variable counts as mentioning it, so that each earlier `await` keeps it to.
     fn note_await(
         &mut self,
         draft: &Draft,

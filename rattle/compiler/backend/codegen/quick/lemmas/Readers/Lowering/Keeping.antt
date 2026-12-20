@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Data use
-    EachValue, Extends, ExtendsFrom, Holds, IsAddress, IsLasting, IsMade, IsRoomIn, IsThere,
+    EachValue, Extends, ExtendsFrom, Holds, IsAddress, IsLasting, IsMade, IsRomIn, IsThere,
     IsVariable, IsWhole, IsWord, Spells, WasThere, datum_of, kept_as, word_at
 from Rattle.flat.specs.Internal.Fine use AreFine, HasSide, IsSide
 from Rattle.flat.specs.Internal.Types use CanTest, is_float, is_scalar, is_signed, is_sized
@@ -33,9 +33,9 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use from_offset
 from RattleLists.Cases use by_test
 from RattleLists.Elements use is_below, or_is
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?-eq-get_or, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -115,7 +115,7 @@ is_integer _ _ = (refl, refl)
 same_form : (form other : Form) → eqb (the_tag form) (the_tag other) ≡ true → other ≡ form
 same_form Form.Unsigned Form.Unsigned _ = refl
 same_form Form.Signed Form.Signed _ = refl
-same_form Form.Bool Form.Bool _ = refl
+same_form Form.Bol Form.Bol _ = refl
 same_form Form.Float Form.Float _ = refl
 same_form Form.Words Form.Words _ = refl
 same_form Form.Memory Form.Memory _ = refl
@@ -263,12 +263,12 @@ mod _ (l : Lowerer) (it : Datum) where
 -- ## After more code
 
 abbrev pub AboutValue : Type 1
-AboutValue = (is_float : Bool) (value : ℕ) → Type 0
+AboutValue = (is_float : Bol) (value : ℕ) → Type 0
 
 mod _ (old new : Lowerer) (it : Datum) (starts : IsStart old.words new.words) where
   -- What holds of each of a datum's values.
   pub each_value : (First Second Both : AboutValue)
-      → ((is_float : Bool) (value : ℕ)
+      → ((is_float : Bol) (value : ℕ)
           → First is_float value
           → Second is_float value
           → Both is_float value)
@@ -308,22 +308,22 @@ mod _ (old new : Lowerer) (follows : Follows old.b new.b) where
   pub variable_lasts : (it : Datum) → IsLasting old it → IsLasting new it
   variable_lasts it lasts form = still_lasts it.at follows (lasts form)
 
-  variable_with_room : (it : Datum)
+  variable_with_rom : (it : Datum)
       → (it.ty.form ≡ Form.Memory → IsWord old it.at → IsWord new it.at)
       → IsVariable old it
       → IsVariable new it
-  variable_with_room it stays variable = record {
+  variable_with_rom it stays variable = record {
     is_type = variable.is_type;
-    room = λ form.
-        let (object, room) = variable.room form in
+    rom = λ form.
+        let (object, rom) = variable.rom form in
         (object,
           record {
-            has = stays form room.has;
-            op = elim (follows.ops it.at _ room.op) [
+            has = stays form rom.has;
+            op = elim (follows.ops it.at _ rom.op) [
               | inl there ↦ there
               | inr (_, never, _) ↦ absurd (cc only never)
             ];
-            room = follows.objects object _ room.room;
+            rom = follows.objects object _ rom.rom;
           });
     variables = λ other index inside.
         let (known, found, side, small) = variable.variables other index inside in
@@ -333,7 +333,7 @@ mod _ (old new : Lowerer) (follows : Follows old.b new.b) where
 
   pub lasting_variable : (it : Datum) → IsVariable old it × IsLasting old it → IsVariable new it
   lasting_variable it (variable, lasts) =
-      variable_with_room it (λ form side. side_if_lasting follows (side, lasts form)) variable
+      variable_with_rom it (λ form side. side_if_lasting follows (side, lasts form)) variable
 
 mod _ {old new : Lowerer} {fresh : ℕ} (extends : ExtendsFrom old new fresh) where
   pub held_again :
@@ -410,23 +410,23 @@ mod _ {old new : Lowerer} (extends : Extends old new) where
           (λ _ _ side _. side_stays (extends.refines fine) side) there there
 
     mod _ (follows : Follows old.b new.b) where
-      pub still_room : {outer pointer object size : ℕ}
-          → IsRoomIn outer old.b pointer object size
-          → IsRoomIn outer new.b pointer object size
-      still_room {pointer} {object} room = record {
-        has = still_word room.has;
-        op = elim (follows.ops pointer _ room.op) [
+      pub still_rom : {outer pointer object size : ℕ}
+          → IsRomIn outer old.b pointer object size
+          → IsRomIn outer new.b pointer object size
+      still_rom {pointer} {object} rom = record {
+        has = still_word rom.has;
+        op = elim (follows.ops pointer _ rom.op) [
           | inl there ↦ there
           | inr (_, never, _) ↦ absurd (cc only never)
         ];
-        room = follows.objects object _ room.room;
+        rom = follows.objects object _ rom.rom;
       }
 
       pub still_made : {first : Lowerer} {pointer object size : ℕ}
           → IsMade first old pointer object size
           → IsMade first new pointer object size
       still_made made = record {
-        is_room = still_room made.is_room;
+        is_rom = still_rom made.is_rom;
         is_open = elim made.is_open [
           | inl (was, is) ↦ elim extends.inner [
             | inl same ↦ inl (was, same ∙ is)
@@ -436,15 +436,15 @@ mod _ {old new : Lowerer} (extends : Extends old new) where
               elim extends.inner [
                 | inl same ↦ rw same (elim around [
                   | inl is ↦ inl is
-                  | inr inside ↦ inr (inside_first extends.rooms inside)
+                  | inr inside ↦ inr (inside_first extends.roms inside)
                 ])
                 | inr (_, inward) ↦ inr (elim around [
                   | inl is ↦ rw is inward
-                  | inr inside ↦ further (inside_first extends.rooms inside) inward
+                  | inr inside ↦ further (inside_first extends.roms inside) inward
                 ])
               ])
         ];
       }
 
       pub still_variable : (it : Datum) → IsVariable old it → IsVariable new it
-      still_variable it = variable_with_room old new follows it λ _. still_word
+      still_variable it = variable_with_rom old new follows it λ _. still_word

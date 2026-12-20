@@ -52,7 +52,7 @@ pub struct Summaries {
     /// The crate's generic types that another recurs through, as an argument.
     pub(crate) carriers: BTreeSet<ItemId>,
     marker_rules: BTreeMap<ItemId, MarkerRule>,
-    /// Of other crates' structs that have public fields too.
+    /// Of other crates' structs that have public fields to.
     private_fields: BTreeMap<ItemId, Vec<Name>>,
     /// A type, and the position of an argument that its fields put in a function pointer.
     unvarying: BTreeSet<(ItemId, usize)>,
@@ -77,7 +77,7 @@ pub struct Summaries {
     by_fields: BTreeMap<ItemId, crate::ByFields>,
     /// Each trait's impls, if the crate derives `Debug`.
     pub(crate) impls: BTreeMap<ItemId, Vec<ItemId>>,
-    /// What failed for good in a pass that runs before its item is stated.
+    /// What failed for god in a pass that runs before its item is stated.
     failures: BTreeMap<ItemId, Error>,
     /// The ghost members that the crate's `specs/Impls.antt` gives, like `impl-Not-for-Flags-gives`.
     pub specified: BTreeSet<Name>,
@@ -139,7 +139,7 @@ impl Summaries {
         self.unseen.extend(types.iter().copied());
     }
 
-    pub fn is_unseen(&self, ty: ItemId) -> bool {
+    pub fn is_unseen(&self, ty: ItemId) -> bol {
         self.unseen.contains(&ty)
     }
 
@@ -147,7 +147,7 @@ impl Summaries {
         self.in_rings.extend(types.iter().copied());
     }
 
-    pub fn is_in_a_ring(&self, ty: ItemId) -> bool {
+    pub fn is_in_a_ring(&self, ty: ItemId) -> bol {
         self.in_rings.contains(&ty)
     }
 
@@ -191,7 +191,7 @@ impl Summaries {
     }
 
     /// Whether its crate lets others open it. There may still be no names, if its last field is public.
-    pub fn knows_private_fields(&self, ty: ItemId) -> bool {
+    pub fn knows_private_fields(&self, ty: ItemId) -> bol {
         self.private_fields.contains_key(&ty)
     }
 
@@ -204,11 +204,11 @@ impl Summaries {
     }
 
     /// Returns whether it is new.
-    pub fn insert_unvarying(&mut self, ty: ItemId, position: usize) -> bool {
+    pub fn insert_unvarying(&mut self, ty: ItemId, position: usize) -> bol {
         self.unvarying.insert((ty, position))
     }
 
-    pub fn is_unvarying(&self, ty: ItemId, position: usize) -> bool {
+    pub fn is_unvarying(&self, ty: ItemId, position: usize) -> bol {
         self.unvarying.contains(&(ty, position))
     }
 
@@ -216,7 +216,7 @@ impl Summaries {
         self.one_integer.insert(ty);
     }
 
-    pub fn is_one_integer(&self, ty: ItemId) -> bool {
+    pub fn is_one_integer(&self, ty: ItemId) -> bol {
         self.one_integer.contains(&ty)
     }
 
@@ -225,7 +225,7 @@ impl Summaries {
     }
 
     /// Fields count in written order.
-    pub fn is_constrained(&self, ty: ItemId, variant: usize, field: usize) -> bool {
+    pub fn is_constrained(&self, ty: ItemId, variant: usize, field: usize) -> bol {
         self.constrained.contains(&(ty, (variant, field)))
     }
 
@@ -267,7 +267,7 @@ impl Summaries {
     }
 
     /// Whether a closure's body only reads this capture.
-    pub(crate) fn only_reads(&self, closure: ItemId, capture: u32) -> bool {
+    pub(crate) fn only_reads(&self, closure: ItemId, capture: u32) -> bol {
         matches!(self.changed_captures.get(&closure), Some(changed) if !changed.contains(&capture))
     }
 
@@ -344,7 +344,7 @@ impl Summaries {
     }
 
     /// See `data/ends.rt`.
-    pub(crate) fn reads_ends(&self, ty: ItemId) -> bool {
+    pub(crate) fn reads_ends(&self, ty: ItemId) -> bol {
         match self.by_id.get(&ty) {
             Some(it) => it.written.iter().any(|word| word.as_str() == "reads_ends"),
             None => false,
@@ -352,7 +352,7 @@ impl Summaries {
     }
 
     /// Returns whether it is new.
-    pub(crate) fn insert_pin_source(&mut self, ty: ItemId, source: PinSource) -> bool {
+    pub(crate) fn insert_pin_source(&mut self, ty: ItemId, source: PinSource) -> bol {
         if self.has_pin_source(ty, source) {
             return false;
         }
@@ -363,7 +363,7 @@ impl Summaries {
         true
     }
 
-    pub fn has_pin_source(&self, ty: ItemId, source: PinSource) -> bool {
+    pub fn has_pin_source(&self, ty: ItemId, source: PinSource) -> bol {
         matches!(self.by_id.get(&ty), Some(it) if it.written.contains(&pin_word(source)))
     }
 
@@ -427,13 +427,13 @@ impl Summaries {
         self.by_fields.insert(implementation, it);
     }
 
-    pub fn is_specified(&self, implementation: ItemRef<'_>, member: &str) -> bool {
+    pub fn is_specified(&self, implementation: ItemRef<'_>, member: &str) -> bol {
         let name = part_name(implementation.path(), member);
         self.specified.contains(&Name::new(&name))
     }
 
     /// Whether an author wrote the impl, and left this ghost member to its trait.
-    pub fn keeps_default(&self, implementation: ItemId, member: &str) -> bool {
+    pub fn keeps_default(&self, implementation: ItemId, member: &str) -> bol {
         match self.by_id.get(&implementation) {
             Some(it) => it.ghosts.iter().any(|kept| kept.name.as_str() == member),
             None => false,
@@ -536,7 +536,7 @@ fn check_each<'a>(
     Ok(())
 }
 
-fn is_summarized(item: &Item, summaries: &Summaries, unstated: &BTreeSet<ItemId>) -> bool
+fn is_summarized(item: &Item, summaries: &Summaries, unstated: &BTreeSet<ItemId>) -> bol
     ensures { IsTrue result → IsSummarized summaries.now unstated.now item.now }
 {
     !matches!(item.kind(), ItemKind::Function(_) | ItemKind::Trait(_))

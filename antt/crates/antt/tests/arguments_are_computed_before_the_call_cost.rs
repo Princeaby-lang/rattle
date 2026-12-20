@@ -41,10 +41,10 @@ fn steps_of_t(src: &str) -> (u64, u64) {
 /// `pick` is an if-then-else that is a function.
 const PRELUDE: &str = "from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌/◌
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev pick : Bool → ℕ → ℕ → ℕ
+abbrev pick : Bol → ℕ → ℕ → ℕ
 pick true x y = x
 pick false x y = y
 
@@ -100,14 +100,14 @@ t = refl
 #[test]
 fn a_state_handed_on_through_a_definition_is_computed_at_each_turn() {
     let (_, kernel) = steps_of_t(
-        "abbrev step : (Bool → Bool) → Bool → Bool
+        "abbrev step : (Bol → Bol) → Bol → Bol
 step k a = k (elim a [ true ↦ false | false ↦ true ])
 
-abbrev acc : ℕ → Bool → Bool
+abbrev acc : ℕ → Bol → Bol
 acc zero = λ a. a
 acc (suc n) = step (acc n)
 
-t : Id Bool (acc 1000000 true) true
+t : Id Bol (acc 1000000 true) true
 t = refl
 ",
     );
@@ -118,11 +118,11 @@ t = refl
 #[test]
 fn a_recursive_call_at_a_recursive_result_is_remembered() {
     is_a_line(
-        "abbrev f : ℕ → Bool → Bool
+        "abbrev f : ℕ → Bol → Bol
 f zero a = elim a [ true ↦ false | false ↦ true ]
 f (suc n) a = f n (f n a)
 
-t : Id Bool (f N true) true
+t : Id Bol (f N true) true
 t = refl
 ",
     );
@@ -146,15 +146,15 @@ t = refl
 #[test]
 fn an_accumulator_that_a_hypothesis_computes_is_computed_at_each_turn() {
     let (_, kernel) = steps_of_t(
-        "abbrev iter : (Bool → Bool) → ℕ → Bool → Bool
+        "abbrev iter : (Bol → Bol) → ℕ → Bol → Bol
 iter k zero a = a
 iter k (suc n) a = iter k n (k a)
 
-abbrev pw : ℕ → Bool → Bool
+abbrev pw : ℕ → Bol → Bol
 pw zero a = elim a [ true ↦ false | false ↦ true ]
 pw (suc m) a = iter (pw m) 1000000 a
 
-t : Id Bool (pw 1 true) true
+t : Id Bol (pw 1 true) true
 t = refl
 ",
     );
@@ -172,14 +172,14 @@ fn a_recursive_call_that_nothing_reads_is_not_made() {
         "elim true [ true ↦ 7 | false ↦ g d (suc j) ]",
         "pick true 7 (g d (suc j))",
     ] {
-        for (ty, proof) in [
+        for (ty, prof) in [
             ("Id ℕ (g FUEL 3) 7", "refl"),
             ("(n : ℕ) × Id ℕ (g FUEL 3) (suc n)", "(_, refl)"),
         ] {
             let [small, large] = ["1000", "100000"].map(|fuel| {
                 let ty = ty.replace("FUEL", fuel);
                 steps_of_t(&format!(
-                    "unfoldable g : ℕ → ℕ → ℕ\ng zero j = 0\ng (suc d) j = {body}\n\nt : {ty}\nunfolding g\nt = {proof}\n"
+                    "unfoldable g : ℕ → ℕ → ℕ\ng zero j = 0\ng (suc d) j = {body}\n\nt : {ty}\nunfolding g\nt = {prof}\n"
                 ))
             });
             assert_eq!(small, large, "{body}");

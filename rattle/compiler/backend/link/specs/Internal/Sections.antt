@@ -4,7 +4,7 @@
 -- Where each section is, and how much of it an item takes.
 
 from Prim.Native.Nat use max, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌≤◌
-from Rattle.link.specs.Link use footprint, slot_size
+from Rattle.link.specs.Link use fotprint, slot_size
 from Rattle.link.specs.Types.SectionSizes use Sizes
 from Rattle.link.specs.Types.SectionWidest use Widest
 from Rattle.link.types use
@@ -15,9 +15,9 @@ from Rattle.object.specs.Object use Definition
 from Rattle.object.specs.Types.Contents use Contents
 from Rattle.object.types use Cache, Code, Constant, ThreadLocal, Variable, Zeroed
 from RattleLemmas.Lists use sum_by
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -30,7 +30,7 @@ section_of (Zeroed _ _) = Bss
 section_of (Cache _ _) = Tables
 section_of (ThreadLocal _ _) = ThreadLocals
 
-abbrev pub same_section : Section → Section → Bool
+abbrev pub same_section : Section → Section → Bol
 same_section Pointers Pointers = true
 same_section Rodata Rodata = true
 same_section Text Text = true
@@ -40,12 +40,12 @@ same_section Tables Tables = true
 same_section ThreadLocals ThreadLocals = true
 same_section _ _ = false
 
-abbrev pub room_in : Section → Contents → ℕ
-room_in Pointers contents = 24 * length (pointers_of contents)
-room_in section contents = cond (same_section section (section_of contents)) (slot_size contents) 0
+abbrev pub rom_in : Section → Contents → ℕ
+rom_in Pointers contents = 24 * length (pointers_of contents)
+rom_in section contents = cond (same_section section (section_of contents)) (slot_size contents) 0
 
-abbrev pub room_for_all : Section → List Definition → ℕ
-room_for_all section definitions = sum_by (λ it. room_in section it.contents) definitions
+abbrev pub rom_for_all : Section → List Definition → ℕ
+rom_for_all section definitions = sum_by (λ it. rom_in section it.contents) definitions
 
 abbrev pub in_pages : (size : ℕ) → ℕ
 in_pages size = (size / 4096 + 1) * 4096
@@ -56,7 +56,7 @@ padding_at address align = (align - address % align) % align
 unfoldable pub moved : Widest → (slot : ℕ) → ℕ
 moved widest slot =
     let spare = widest.align - 4096 in
-    cond (ltb slot widest.slot) (slot + (widest.room - spare))
+    cond (ltb slot widest.slot) (slot + (widest.rom - spare))
       (cond (eqb slot widest.slot) 0 (slot - spare))
 
 -- A thread local's slot is before the widest one's, or is that one, or is after it.
@@ -64,8 +64,8 @@ abbrev pub IsBeside : Widest → (slot : ℕ) → Contents → Type 0
 IsBeside widest slot contents =
     (align_of contents ≤ widest.align)
     × ((slot + slot_size contents ≤ widest.slot)
-        ⊎ ((slot ≡ widest.slot) × (size_of contents + widest.align ≤ widest.room + 1))
-        ⊎ (widest.slot + widest.room ≤ slot))
+        ⊎ ((slot ≡ widest.slot) × (size_of contents + widest.align ≤ widest.rom + 1))
+        ⊎ (widest.slot + widest.rom ≤ slot))
 
 mod _ (sizes : Sizes) where
   abbrev pub size_in : Section → ℕ
@@ -127,13 +127,13 @@ mod _ (sizes : Sizes) where
   IsEmpty = (total ≡ 0) × (sizes.align ≡ 4096)
 
 pub record Grows (old : Sizes) (added : Contents) (new : Sizes) : Type 0 where
-  pub each : (section : Section) → size_in new section ≡ size_in old section + room_in section added
-  pub in_total : total new ≡ total old + footprint added
+  pub each : (section : Section) → size_in new section ≡ size_in old section + rom_in section added
+  pub in_total : total new ≡ total old + fotprint added
   pub aligns : new.align ≡ max old.align (align_of added)
   pub widens :
       (old.widest.align ≤ new.widest.align)
       × (((new.widest.align ≡ old.widest.align)
             × (new.widest.slot ≡ old.widest.slot)
-            × (new.widest.room ≡ old.widest.room))
+            × (new.widest.rom ≡ old.widest.rom))
           ⊎ (new.widest.slot ≡ old.thread_locals))
   pub is_beside : section_of added ≡ ThreadLocals → IsBeside new.widest old.thread_locals added

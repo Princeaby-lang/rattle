@@ -20,15 +20,15 @@ from Rattle.flat_ir.specs.Words use
     Word, high_part, inserted, is_blank, low_part, moved_down, plain, signs, unknown
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    Gives, ends, gives, jumps, loops, passes, sets, waits
+    Gives, ends, gives, jumps, lops, passes, sets, waits
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from Rattle.wide_run.specs.Run use Mem, load
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -36,7 +36,7 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 abbrev pub HasNoMark : Word → Type 0
 HasNoMark it = (index : ℕ) → (it index).mark ≡ none
 
-either_word : (test : Bool) (first second : Word)
+either_word : (test : Bol) (first second : Word)
     → HasNoMark first
     → HasNoMark second
     → HasNoMark (cond test first second)
@@ -74,7 +74,7 @@ joined_bytes _ _ _ start width whole part above index =
         by_test (ltb index (start + width)) (λ within. rw (later, within) (part (index - start)))
           λ high. rw (later, high) (above index)
 
-mod _ (program : Program) (placement : Placement) (is_clean : Bool) (is_plain may_get : ℕ → Bool)
+mod _ (program : Program) (placement : Placement) (is_clean : Bol) (is_plain may_get : ℕ → Bol)
     (rules : ArePlain program is_clean is_plain may_get) where
   pub record PointNowhere (now : State) : Type 0 where
     pub values : (index : ℕ) (word : Word)
@@ -144,7 +144,7 @@ mod _ (program : Program) (placement : Placement) (is_clean : Bool) (is_plain ma
               is_raw = sym (some-injective _ raw same);
             }
 
-    extends_plain : (op : Op) (is_signed : Bool) (it : Word)
+    extends_plain : (op : Op) (is_signed : Bol) (it : Word)
         → HasNoMark it
         → HasNoMark (extended program placement now op is_signed it)
     extends_plain op is_signed it own =
@@ -365,11 +365,11 @@ mod _ (program : Program) (placement : Placement) (is_clean : Bool) (is_plain ma
               λ other. rw (set.variables, other) (so_far.variables variable may);
         hidden = hides_none;
       }
-      still_plain (inl (loops _ loop)) = record {
+      still_plain (inl (lops _ lop)) = record {
         values = λ index word is found.
             by_test (ltb index now.position)
-              (λ early. so_far.values index word is (rw (loop.values, early) at found))
-              λ late. absurd (cc only (rw (loop.values, late) at found));
-        variables = rw loop.variables so_far.variables;
+              (λ early. so_far.values index word is (rw (lop.values, early) at found))
+              λ late. absurd (cc only (rw (lop.values, late) at found));
+        variables = rw lop.variables so_far.variables;
         hidden = hides_none;
       }

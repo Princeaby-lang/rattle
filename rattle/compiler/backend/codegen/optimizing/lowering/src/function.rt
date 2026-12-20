@@ -22,7 +22,7 @@ ghost {
   from Rattle.to_mid.specs.Internal.Operands use Denotes, HasShape, ReadsOperand, Sets, SetsWords
 };
 ghost {
-  from Rattle.to_mid.specs.Internal.Shaped use HasLayout, HaveRoom, IsHeld, IsShaped, IsSized
+  from Rattle.to_mid.specs.Internal.Shaped use HasLayout, HaveRom, IsHeld, IsShaped, IsSized
 };
 ghost {
   from Rattle.to_mid.specs.Internal.Statements use
@@ -48,7 +48,7 @@ use crate::function::names::as_local;
 use crate::loans::Loan;
 use crate::operator::long::{Long, long};
 use crate::place::pieces::Zone;
-use crate::place::{filled, pieces, roots, unread};
+use crate::place::{filled, pieces, rots, unread};
 use crate::scalar::Scalar;
 use crate::shared::spots::{self, Spot, ceded, laid};
 use crate::typing::is_large;
@@ -75,10 +75,10 @@ pub struct Lowered {
     /// What its code reads from its table.
     pub slots: Slots,
     /// The plan for its large locals would have lost a value, so they share nothing.
-    pub refused_plan: bool,
+    pub refused_plan: bol,
 }
 
-/// An enclosing block or loop.
+/// An enclosing block or lop.
 #[derive(Drop)]
 pub struct Exit {
     /// Where it is exited to.
@@ -114,11 +114,11 @@ pub struct Lowering<'a> {
     /// The types of the enclosing storages whose type is open, innermost first.
     pub(crate) given: Vec<TermIndex>,
     /// The locals that only point to storage, which then takes no stack.
-    pub(crate) unread: Vec<bool>,
+    pub(crate) unread: Vec<bol>,
     /// The locals that the plan wants to point to their values.
-    pub(crate) lent: Vec<bool>,
+    pub(crate) lent: Vec<bol>,
     /// The spare local that has the bytes of a pointer's storage, and the pointer of each such local.
-    pub(crate) roots: Vec<Option<Local>>,
+    pub(crate) rots: Vec<Option<Local>>,
     pub(crate) mirrors: Vec<Option<Local>>,
     /// The locals whose homes lie here share them.
     pub(crate) zone: Zone,
@@ -166,8 +166,8 @@ fn plain_for(function: &Function<'_>, layouts: &Layouts<'_>, cuts: &[Cut]) -> Pl
     requires { length (function.now.parameters ++ function.now.variables) < 2 ^ 32 }
     ensures { length result.spots ≡ length cuts.now }
 {
-    let roots = roots::find(function, layouts, &local_types(function));
-    o3_homes::plain_beside(cuts, &roots)
+    let rots = rots::find(function, layouts, &local_types(function));
+    o3_homes::plain_beside(cuts, &rots)
 }
 
 fn plan_for(function: &Function<'_>, layouts: &Layouts<'_>, cuts: &[Cut]) -> Plan
@@ -178,11 +178,11 @@ fn plan_for(function: &Function<'_>, layouts: &Layouts<'_>, cuts: &[Cut]) -> Pla
         return o3_homes::plain(cuts);
     }
     let unread = unread::find(function, layouts, cuts.len());
-    let roots = roots::find(function, layouts, &local_types(function));
+    let rots = rots::find(function, layouts, &local_types(function));
     let filled = filled::sizes(function, layouts, cuts.len());
     let storages = Storages {
         unread: &unread,
-        roots: &roots,
+        rots: &rots,
         filled: &filled,
     };
     o3_homes::plan_knowing(function, layouts, cuts, &storages)
@@ -201,7 +201,7 @@ where
     logic l
     requires {
         (function.now.generics.parameter_count ≡ 0)
-        × HaveRoom layouts.now (function.now.parameters ++ function.now.variables)
+        × HaveRom layouts.now (function.now.parameters ++ function.now.variables)
         × HasLayout layouts.now function.now.result
         × MayLower function.now layouts.now
         × (length plan.spots ≡ length (function.now.parameters ++ function.now.variables))
@@ -214,14 +214,14 @@ where
             lowered.slots
     }
 {
-    hooks::lowering(&id, function);
+    hoks::lowering(&id, function);
     let types = local_types(function);
     let unread = unread::find(function, layouts, types.len());
     let slots = crate::shared::slots_with_locals(layouts, function, &types)?;
     let lent = spots::lent::wanted(layouts, &types, &plan.spots);
     let ceding = ceded::wanted(&plan.spots);
-    let roots = laid::planned(function, layouts, &types, &plan.spots);
-    let mirrors = laid::mirrors(&roots);
+    let rots = laid::planned(function, layouts, &types, &plan.spots);
+    let mirrors = laid::mirrors(&rots);
     let mut lowering = Lowering {
         out: Builder::new(),
         layouts,
@@ -240,9 +240,9 @@ where
         given: Vec::new(),
         unread,
         lent,
-        roots,
+        rots,
         mirrors,
-        zone: Zone::without_room(Reg { id: 0 }),
+        zone: Zone::without_rom(Reg { id: 0 }),
         ceding,
     };
     let parameters = lowering.function(id, function, plan);
@@ -303,7 +303,7 @@ pub fn word_for(operand: Operand) -> Word
 }
 
 /// Whether it takes one general register, or none.
-pub fn is_general(ty: Ty) -> bool
+pub fn is_general(ty: Ty) -> bol
     ensures { result ≡ covers_local (ty_of ty) }
 {
     !matches!(
@@ -312,7 +312,7 @@ pub fn is_general(ty: Ty) -> bool
     )
 }
 
-pub fn is_unit(ty: Ty) -> bool
+pub fn is_unit(ty: Ty) -> bol
     ensures { result ≡ is_unit_type (ty_of ty) }
 {
     matches!(ty, Ty::Unit)
@@ -329,7 +329,7 @@ impl<'a> Lowering<'a> {
             × (self.old.table ≡ None)
             × (self.old.result_address ≡ None)
             × Knows self.old (length function.now.parameters)
-            × HaveRoom self.old.layouts.now self.old.types
+            × HaveRom self.old.layouts.now self.old.types
             × HasLayout self.old.layouts.now function.now.result
             × HasNoCode self.old.out
             × (self.old.exits ≡ [])
@@ -347,15 +347,15 @@ impl<'a> Lowering<'a> {
         let start = self.out.new_label();
         let Plan {
             spots,
-            room,
+            rom,
             lasting,
         } = plan;
         let given = function.parameters.len();
         self.zone = Zone {
-            end: pieces::take_zone(&mut self.out, room),
+            end: pieces::take_zone(&mut self.out, rom),
             parameters: given,
             anchor: pieces::reserve(&mut self.out, self.layouts, &self.types),
-            room: pieces::room_for(self.layouts, function.result, &spots),
+            rom: pieces::rom_for(self.layouts, function.result, &spots),
             lends: true,
         };
         self.homes = pieces::new_locals(
@@ -473,7 +473,7 @@ impl<'a> Lowering<'a> {
     }
 
     /// An uninitialized constant may have any size.
-    pub(crate) fn is_too_large(&self, operand: Operand) -> bool
+    pub(crate) fn is_to_large(&self, operand: Operand) -> bol
         ensures { IsFalse result → IsHeld self.now operand }
     {
         match operand {

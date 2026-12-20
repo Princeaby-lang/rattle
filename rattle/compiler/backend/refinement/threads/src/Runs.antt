@@ -22,9 +22,9 @@ from RattleThreads.Machine use
     HasReturn, Host, Label, MayBeAlone, MayRetire, Process, ProcessStep, Task, absent, advancing,
     answered, asking, asleep, entered, executing, holding, in_kernel, is_new, landing, working
 from RattleThreads.Needs use IsNeeded
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -37,38 +37,38 @@ mod _ {processor : Processor} where
   service_of _ = ends_thread
 
   -- Its next step may unmap this byte.
-  abbrev pub is_unmapping : Task processor → (address : ℕ) → Bool
+  abbrev pub is_unmapping : Task processor → (address : ℕ) → Bol
   is_unmapping (in_kernel _ (unmaps part) entered) = in_range (whole_pages part)
   is_unmapping _ = λ _. false
 
-  abbrev pub is_answered : Task processor → Bool
+  abbrev pub is_answered : Task processor → Bol
   is_answered (in_kernel _ _ (answered _)) = true
   is_answered _ = false
 
   -- The bytes that the kernel is reading or writing for a task.
-  abbrev pub is_pinned : Task processor → (address : ℕ) → Bool
+  abbrev pub is_pinned : Task processor → (address : ℕ) → Bol
   is_pinned task address =
       not (is_answered task)
       && (kernel_reads (service_of task) address || kernel_writes (service_of task) address)
 
-  abbrev pub is_being_filled : Task processor → (address : ℕ) → Bool
+  abbrev pub is_being_filled : Task processor → (address : ℕ) → Bol
   is_being_filled task address = not (is_answered task) && kernel_writes (service_of task) address
 
-  abbrev pub is_waiting_on : Task processor → (address : ℕ) → Bool
+  abbrev pub is_waiting_on : Task processor → (address : ℕ) → Bol
   is_waiting_on (in_kernel _ (waits start _ _) entered) = in_range (range start 4)
   is_waiting_on _ = λ _. false
 
-  abbrev pub is_leaving : Task processor → Bool
+  abbrev pub is_leaving : Task processor → Bol
   is_leaving absent = true
   is_leaving (in_kernel _ ends_thread entered) = true
   is_leaving _ = false
 
-  abbrev pub is_stuck : Task processor → Bool
+  abbrev pub is_stuck : Task processor → Bol
   is_stuck absent = true
   is_stuck (in_kernel _ (waits _ _ none) (asleep false)) = true
   is_stuck _ = false
 
-  abbrev pub may_stay : HangingCalls → Task processor → Bool
+  abbrev pub may_stay : HangingCalls → Task processor → Bol
   may_stay may_hang (in_kernel _ (transfers it) (asking _)) = may_hang it.name it.arguments
   may_stay _ task = is_stuck task
 
@@ -82,26 +82,26 @@ mod _ {processor : Processor} where
   HasStatus now deadlocked = (now.ended ≡ none) × ((id : ThreadId) → is_stuck (now.tasks id) ≡ true)
   HasStatus now status = now.ended ≡ some status
 
-  pub record LooksLike (now : Process processor) (seen : Snapshot) : Type 0 where
+  pub record LoksLike (now : Process processor) (seen : Snapshot) : Type 0 where
     pub status : HasStatus now seen.status
     pub trace : now.trace ≡ seen.trace
     pub asked : (resource : Resource) → seen.ledger.asked resource ≤ now.ledger.asked resource
     pub refused_maps :
-        (has_size : ℕ → Bool) → now.ledger.refused_maps has_size ≤ seen.ledger.refused_maps has_size
+        (has_size : ℕ → Bol) → now.ledger.refused_maps has_size ≤ seen.ledger.refused_maps has_size
     pub refused_threads : now.ledger.refused_threads ≤ seen.ledger.refused_threads
 
-abbrev pub is_buffered : Buffered → ThreadId → (address : ℕ) → Bool
+abbrev pub is_buffered : Buffered → ThreadId → (address : ℕ) → Bol
 is_buffered memory id address = any (λ (it : Store). is_some (it.patch address)) (memory.buffers id)
 
-abbrev pub is_update : Rights → Bool
+abbrev pub is_update : Rights → Bol
 is_update (Rights.atomic (updates _)) = true
 is_update _ = false
 
-abbrev pub is_advance_of : ThreadId → Label → Bool
+abbrev pub is_advance_of : ThreadId → Label → Bol
 is_advance_of id (advancing own) = eqb own id
 is_advance_of _ _ = false
 
-abbrev pub is_landing_of : ThreadId → Label → Bool
+abbrev pub is_landing_of : ThreadId → Label → Bol
 is_landing_of id (landing own) = eqb own id
 is_landing_of _ _ = false
 
@@ -167,7 +167,7 @@ mod _ {processor : Processor} (host : Host processor) where
     pub has_stack : changes_pages (service_of (now.tasks id)) ≡ true → now.has_stack ≡ true
     pub claims_once : (registers : processor.Registers) (probe : ℕ)
         → now.tasks id ≡ in_kernel registers (claims_stack probe) entered
-        → (now.has_stack ≡ false) × (is_inside (range probe 8) host.stack_room ≡ true)
+        → (now.has_stack ≡ false) × (is_inside (range probe 8) host.stack_rom ≡ true)
     pub main_stays : id ≡ 0 → is_leaving (now.tasks id) ≡ false
     pub buffer : (address : ℕ) → is_buffered now.memory id address ≡ true → MayWrite now id address
     pub pins : (address : ℕ) → is_pinned (now.tasks id) address ≡ true → MayRead now id address
@@ -247,9 +247,9 @@ mod _ {processor : Processor} (host : Host processor) where
         → (id : ThreadId) → AsksOnly (IsNeeded source) (now.tasks id)
     pub is_explained : (labels : List Label) (now : Process processor)
         → ProcessSteps first labels now
-        → (seen : Snapshot) → LooksLike now seen
+        → (seen : Snapshot) → LoksLike now seen
         → IsShown source seen
     pub is_allowed : (may_hang : HangingCalls) (run : FairRun may_hang) (behavior : Behavior)
         → run.state 0 ≡ first
-        → ((time : ℕ) → LooksLike (run.state time) (behavior time))
+        → ((time : ℕ) → LoksLike (run.state time) (behavior time))
         → Allows source may_hang behavior

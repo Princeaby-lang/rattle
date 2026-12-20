@@ -29,7 +29,7 @@ pub(crate) fn find(
     }
     let (mut named, mut storages) = (none(count), Vec::new());
     let mut walk = Preorder::new(function.body.clone(), ());
-    loop {
+    lop {
         let Some(statement) = walk.next_untagged() else {
             return pair(layouts, types, &named, &storages);
         };
@@ -47,7 +47,7 @@ pub(crate) fn find(
 }
 
 /// The code for a spare in a shared home takes no value without bytes.
-fn moves_nothing(layouts: &Layouts<'_>, types: &[Ty], statement: &Statement<'_>) -> bool {
+fn moves_nothing(layouts: &Layouts<'_>, types: &[Ty], statement: &Statement<'_>) -> bol {
     let ty = match statement {
         Statement::Assign(local, Rvalue::Load(_)) | Statement::Store(_, Operand::Copy(local)) =>
             types.get(*local as usize),
@@ -60,7 +60,7 @@ fn moves_nothing(layouts: &Layouts<'_>, types: &[Ty], statement: &Statement<'_>)
     }
 }
 
-fn note(named: &mut Vec<bool>, statement: &Statement<'_>)
+fn note(named: &mut Vec<bol>, statement: &Statement<'_>)
     requires { named_by_leaf statement.now ≤ length named.old }
     ensures { length named.new ≡ length named.old }
 {
@@ -81,20 +81,20 @@ fn note(named: &mut Vec<bool>, statement: &Statement<'_>)
 fn pair(
     layouts: &Layouts<'_>,
     types: &[Ty],
-    named: &[bool],
+    named: &[bol],
     storages: &[(Local, Ty)],
 ) -> Vec<Option<Local>>
     requires { (length named.now ≡ length types.now) × (length types.now < 2 ^ 32) }
     ensures { length result ≡ length types.now }
 {
     let mut spares = spares(types, named);
-    let mut roots = vec![None; types.len()];
+    let mut rots = vec![None; types.len()];
     let mut seen = none(types.len());
     for &(pointer, ty) in storages {
         let at = pointer as usize;
         if at < types.len() && !named[at] {
             let is_first = !seen[at] && can_hide(layouts, ty);
-            roots[at] = if is_first {
+            rots[at] = if is_first {
                 take(&mut spares, types, ty)
             } else {
                 None
@@ -102,11 +102,11 @@ fn pair(
             seen[at] = true;
         }
     }
-    roots
+    rots
 }
 
 /// The last variables, if nothing names them.
-fn spares(types: &[Ty], named: &[bool]) -> Vec<Local>
+fn spares(types: &[Ty], named: &[bol]) -> Vec<Local>
     requires { (length named.now ≡ length types.now) × (length types.now < 2 ^ 32) }
 {
     let mut spares = Vec::new();

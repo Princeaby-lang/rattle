@@ -18,7 +18,7 @@ pub(crate) struct Leftover<'a> {
     whole: Place<'a>,
     variant: u32,
     /// That if the flag is set, the enum's model has the variant.
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
 impl<'a> Builder<'a> {
@@ -30,7 +30,7 @@ impl<'a> Builder<'a> {
                 if let Step::Payload { variant, .. } = step
                     && self.variant_count(whole) > 1
                     && self.known_flag(flag.place) != Some(false)
-                    && self.variant_proof(whole, variant).is_none()
+                    && self.variant_prof(whole, variant).is_none()
                     && let Some(model) = self.model_at(whole)
                 {
                     let number = x.call("variant_number", &[model]);
@@ -39,7 +39,7 @@ impl<'a> Builder<'a> {
                         flagged: flag.place,
                         whole,
                         variant,
-                        proof: carry(x, claim, ties),
+                        prof: carry(x, claim, ties),
                     });
                 }
                 part = whole;
@@ -55,11 +55,11 @@ impl<'a> Builder<'a> {
             let own = self.state.leftovers.iter().find(|it| it.flagged == wanted.flagged
                 && it.whole == wanted.whole);
             ties.push(
-                match (self.variant_proof(wanted.whole, wanted.variant), own) {
-                    (Some(proof), _) => x.constantly(proof),
+                match (self.variant_prof(wanted.whole, wanted.variant), own) {
+                    (Some(prof), _) => x.constantly(prof),
                     (None, Some(it)) if self.known_flag(wanted.flagged) != Some(false) => self
                         .by_outer_variant(it)
-                        .unwrap_or(it.proof),
+                        .unwrap_or(it.prof),
                     _ => x.library("if_clear"),
                 },
             );
@@ -76,7 +76,7 @@ impl<'a> Builder<'a> {
                 && let Some(known) = self.state.variant_at(outer.whole)
                 && known.variant != outer.variant
             {
-                let are_equal = x.call("if_set_too", &[known.proof, outer.proof, x.the("is-set")]);
+                let are_equal = x.call("if_set_to", &[known.prof, outer.prof, x.the("is-set")]);
                 let never = x.apply(
                     numbers_differ(x, known.variant, outer.variant),
                     &[are_equal],
@@ -95,11 +95,11 @@ impl<'a> Builder<'a> {
                 && self.state.variant_at(it.whole).is_none()
                 && let Some(model) = self.model_at(it.whole)
             {
-                let proof = x.apply(it.proof, &[is_set]);
+                let prof = x.apply(it.prof, &[is_set]);
                 let known = KnownVariant {
                     place: it.whole,
                     variant: it.variant,
-                    proof,
+                    prof,
                     fields: self.name_fields(it.whole, it.variant, model),
                 };
                 self.state.variants.push(known);
@@ -107,7 +107,7 @@ impl<'a> Builder<'a> {
                 // The drop gives the enum a model that has this variant's number.
                 for other in &mut self.state.leftovers {
                     if other.whole == it.whole {
-                        other.proof = x.call("if_set_too", &[proof, other.proof]);
+                        other.prof = x.call("if_set_to", &[prof, other.prof]);
                     }
                 }
             }
@@ -115,11 +115,11 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the flags of these places are never both set.
-    pub(crate) fn excludes(&self, one: Place<'a>, other: Place<'a>) -> bool {
+    pub(crate) fn excludes(&self, one: Place<'a>, other: Place<'a>) -> bol {
         self.is_left_in(one, other) || self.is_left_in(other, one)
     }
 
-    pub(crate) fn is_left_in(&self, mut part: Place<'a>, whole: Place<'a>) -> bool {
+    pub(crate) fn is_left_in(&self, mut part: Place<'a>, whole: Place<'a>) -> bol {
         while let Some((parent, step)) = self.function.places().split(part) {
             if parent == whole {
                 return matches!(step, Step::Payload { .. });
@@ -145,9 +145,9 @@ impl<'a> Builder<'a> {
         fields
     }
 
-    fn variant_proof(&self, whole: Place<'a>, variant: u32) -> Option<Expr<'a>> {
+    fn variant_prof(&self, whole: Place<'a>, variant: u32) -> Option<Expr<'a>> {
         match self.state.variant_at(whole) {
-            Some(known) if known.variant == variant => Some(known.proof),
+            Some(known) if known.variant == variant => Some(known.prof),
             _ => None,
         }
     }
@@ -156,7 +156,7 @@ impl<'a> Builder<'a> {
     fn model_at(&self, place: Place<'a>) -> Option<Expr<'a>> {
         let places = self.function.places();
         let climb = Climb::to_variable(places, place);
-        let mut model = self.state.binding(places.root(climb.top()))?.value.model;
+        let mut model = self.state.binding(places.rot(climb.top()))?.value.model;
         for link in climb.links().iter().rev() {
             if let Some((_, index)) = field_of(link.step) {
                 model = field_model(self.exprs, model, index);

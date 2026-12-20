@@ -80,23 +80,23 @@ enum Role {
 #[derive(Clone, Copy)]
 struct Open {
     role: Role,
-    /// How many blocks and loops are open inside it, itself included.
+    /// How many blocks and lops are open inside it, itself included.
     targets: u32,
     /// Whether an earlier arm or an exit reaches its end.
-    is_left: bool,
+    is_left: bol,
 }
 
 #[derive(Drop)]
 pub(crate) struct Sharing {
     usages: Vec<Usage>,
     /// Each tail with its scope and whether it is waiting. In this order it comes after its rest.
-    order: Vec<(ScopeId, bool, TailId)>,
+    order: Vec<(ScopeId, bol, TailId)>,
     /// Those whose blocks are yet to be opened. The next is last.
     shared: Vec<(ScopeId, TailId)>,
     around: Vec<Open>,
     /// Where each of the draft's own open statements is among those.
     drafted: Vec<usize>,
-    is_reachable: bool,
+    is_reachable: bol,
     /// The block that the next exit goes to instead.
     detour: Option<usize>,
     /// The memory of the last draft's old statements.
@@ -151,7 +151,7 @@ impl Sharing {
     {
         self.order.sort_unstable();
         self.add_up_costs(draft);
-        self.choose_shared(draft);
+        self.chose_shared(draft);
 
         let kept = self.result_variable(draft);
         let spare = std::mem::replace(&mut self.spare, Vec::new());
@@ -179,7 +179,7 @@ impl Sharing {
         Some(variable)
     }
 
-    fn shares_a_return(&self, draft: &Draft) -> bool {
+    fn shares_a_return(&self, draft: &Draft) -> bol {
         for &(_, id) in &self.shared {
             if matches!(draft.tail(id), Some(it) if it.target == 0) {
                 return true;
@@ -188,7 +188,7 @@ impl Sharing {
         false
     }
 
-    // Choosing
+    // Chosing
 
     fn usage(&self, id: Option<TailId>) -> Usage {
         match id {
@@ -212,7 +212,7 @@ impl Sharing {
         Some(())
     }
 
-    fn choose_shared(&mut self, draft: &Draft) {
+    fn chose_shared(&mut self, draft: &Draft) {
         while let Some((scope, _, id)) = self.order.pop() {
             let mut it = self.usage(Some(id));
             let repeated = it.exits.saturating_sub(1).saturating_mul(it.cost);
@@ -440,7 +440,7 @@ impl Sharing {
             self.drafted.pop();
         }
         self.is_reachable = match it.role {
-            Role::Drafted(Kind::Loop) => false,
+            Role::Drafted(Kind::Lop) => false,
             Role::Drafted(Kind::Cancel) => true,
             _ => self.is_reachable || it.is_left,
         };

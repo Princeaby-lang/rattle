@@ -46,7 +46,7 @@ from RattleSpecializer.Code use Instruction, Op, blank, is_address, reached
 from RattleSpecializer.Meaning use Frame, Steps, Target, also, at
 from RattleTables.Table use IsIn
 from native.List use get_elem?, get_or, length, length-map, length-set, set
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -172,12 +172,12 @@ terms_step {all} old new sound (same, own) (table, grows) =
 
 pub is_pushed : (world : World) (state : State) (it : Instruction)
     → Expects world (with_row state it)
-    → (is_lasting it.op ≡ true) × ¬ (it.op ≡ Op.loop)
+    → (is_lasting it.op ≡ true) × ¬ (it.op ≡ Op.lop)
     → (at world.frame (length state.out) ≡ it) × (length state.out < length world.frame.listing)
-is_pushed world state it expects (lasting, no_loop) =
+is_pushed world state it expects (lasting, no_lop) =
     let (now, there, same) = expects.rows (length state.out) it (at_end state.out it) lasting in
     (or_is world.frame.listing _ blank there
-        ∙ (elim same [ inl is ↦ is | inr (never, _) ↦ absurd (no_loop never) ]),
+        ∙ (elim same [ inl is ↦ is | inr (never, _) ↦ absurd (no_lop never) ]),
       is_below world.frame.listing _ there)
 
 pub stays_block : (old new : State) (block : ℕ)
@@ -249,7 +249,7 @@ forgetting _ _ it = record {
   };
   types = it.types;
   opens = it.opens;
-  floor = it.floor;
+  flor = it.flor;
   first_list = it.first_list;
 }
 
@@ -297,8 +297,8 @@ mod _ {g : Graph} (job : Job g) where
     store = store_then written.store advances.store;
     instructions = advances.instructions ∙ written.instructions;
     first_list = advances.first_list ∙ written.first_list;
-    floor = advances.floor ∙ written.floor;
-    room = written.room;
+    flor = advances.flor ∙ written.flor;
+    rom = written.rom;
     variables = λ number entry there.
         let inside : number < length (state_of old).variables =
           omega only (is_below (state_of new).variables number there, count,
@@ -573,8 +573,8 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
     store = written.store;
     instructions = written.instructions;
     first_list = written.first_list;
-    floor = written.floor;
-    room = (rw (length-set w.values (own.values + position) value) written.room.0, written.room.1);
+    flor = written.flor;
+    rom = (rw (length-set w.values (own.values + position) value) written.rom.0, written.rom.1);
     variables = written.variables;
     rows = written.rows;
     are_few = written.are_few;
@@ -603,7 +603,7 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
         | inl same ↦
             rw (same,
                 bound_here w from.position value
-                  (omega only (inside, placed.has_values, placed.written.room.0)))
+                  (omega only (inside, placed.has_values, placed.written.rom.0)))
               (here is_open.0 (rw same at folded))
         | inr earlier ↦ rw (bound_elsewhere w from.position value _ λ p. omega only (p, earlier)) (
             still_reached job old new _ lasts grows (

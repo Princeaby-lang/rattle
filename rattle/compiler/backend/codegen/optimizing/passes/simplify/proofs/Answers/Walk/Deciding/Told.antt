@@ -18,11 +18,11 @@ from Rattle.walk_rules.specs.Lemmas.Arith use add_is
 from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb
+from RattleLemmas.Profs.Tests use le_of_Passes-leb
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use Width as W, of_bool
-from native.Bool use leb
-from std.Bool use Bool, false, true
+from RattleLemmas.Widths use Width as W, of_bol
+from native.Bol use leb
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Path use refl, ◌∙◌, ◌≡◌
 
@@ -41,7 +41,7 @@ uge_is w x y = refl
 
 -- a register that a test wrote, and that holds 1, says that the test held
 test_held :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (q : Reg) (l r : Operand) (d : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (q : Reg) (l r : Operand) (d : Reg)
     → Knows fs sc out v
     → Passes (sc q.id)
     → DefIs (Inst.Set (Test.Int Cond.Uge Width.W64 l r) d) out v (Operand.Reg q)
@@ -56,16 +56,16 @@ test_held fs sc out v q l r d k has e =
     let sh = def_Shown fs sc out v q (Inst.Set t d) k has e tt in
     (sh.1.0, sh.1.1.0,
       λ area ρ ρ' ε m under one.
-        let read : ρ' q.id ≡ of_bool (test ρ' t) =
+        let read : ρ' q.id ≡ of_bol (test ρ' t) =
           is_Makes area ρ ρ' ε m q.id d.id (Inst.Set t d) _ (Makes-set t d)
             (sh.0 area ρ ρ' ε m under) in
         let as_leb : test ρ' t ≡ leb (operand ρ' r % 2 ^ 64) (operand ρ' l % 2 ^ 64) =
           uge_is _ _ _ in
         by ρ' (test ρ' t) as_leb read one)
   where
-    by : (ρ' : Regs) (b : Bool)
+    by : (ρ' : Regs) (b : Bol)
         → b ≡ leb (operand ρ' r % 2 ^ 64) (operand ρ' l % 2 ^ 64)
-        → ρ' q.id ≡ of_bool b
+        → ρ' q.id ≡ of_bol b
         → ρ' q.id ≡ 1
         → operand ρ' r % 2 ^ 64 ≤ operand ρ' l % 2 ^ 64
     by ρ' true e read one = le_of_Passes-leb _ _ (rw (← e) tt)

@@ -32,7 +32,7 @@ use crate::state::{
     Variable,
 };
 
-use crate::text::{Function, Pat, PatPlace, PatStep, PatVar, Pool, Unserved};
+use crate::text::{Function, Pat, PatPlace, PatStep, PatVar, Pol, Unserved};
 use crate::tree::{self, Alive};
 use crate::unify;
 use crate::why::{Ended, HeadKind, Invariant, Made, Why};
@@ -65,9 +65,9 @@ pub fn split<S: Sem>(
         None if alive.is_empty() => Rule::AbsurdSplit,
         None => Rule::Split,
     };
-    let at_the_root = st.root_bound_from.take();
+    let at_the_rot = st.rot_bound_from.take();
     let in_a_step = st.step_names.take();
-    let alone = node.is_none() && in_a_step.is_none() && unserved.pools.is_empty();
+    let alone = node.is_none() && in_a_step.is_none() && unserved.pols.is_empty();
     let (mut split, declared) = premises(s, &mut st, x, at, node, rule)?;
     if alone && !declared.path_constructors {
         let kept = kept_at(&st, &split);
@@ -76,7 +76,7 @@ pub fn split<S: Sem>(
     let head = st.asked(lower::motive(s, &split), s, EMISSION, &[], at)?;
     if declared.path_constructors {
         // 11.3, "Beneath a split at a higher inductive type": what is left in all the cases together.
-        unserved.pools.push(Pool {
+        unserved.pols.push(Pol {
             node: split.parts().node.0,
             calls: unserved.own.clone(),
         });
@@ -130,10 +130,10 @@ pub fn split<S: Sem>(
         }
     }
     let from = lower::bound_beneath_the_eliminator(&split, &st.delta);
-    let term = match (from, at_the_root, in_a_step) {
+    let term = match (from, at_the_rot, in_a_step) {
         (Some(from), Some(bound_from), _) => {
             bound_from.set(from);
-            lower::split_at_the_root(s, &split, &head, methods, &st.delta[from..])
+            lower::split_at_the_rot(s, &split, &head, methods, &st.delta[from..])
         }
         (Some(_), None, Some(InAStep::Above(y, named))) if y == x => {
             lower::split_in_a_step(s, &split, head, methods, &named)
@@ -141,7 +141,7 @@ pub fn split<S: Sem>(
         (_, None, Some(InAStep::AdmittedOnce))
             if let Some(outside) = not_bound_again(&split, &st.delta) =>
         {
-            let named = lower::named_at_the_root(s, &split, &head, &[]);
+            let named = lower::named_at_the_rot(s, &split, &head, &[]);
             let (e, ty, applied) = st.asked(named, s, EMISSION, &[], at)?;
             let itself = s.var(e);
             let eliminator = s.let_eliminator(e, ty.clone(), &head, methods, itself);
@@ -174,7 +174,7 @@ fn kept_at<T: Types>(st: &State<T>, split: &Split<T>) -> Vec<T::Var> {
         ) else {
             continue;
         };
-        // (The parameters name what stood before the record. If all of that stands as it stood, nothing has been put for it. No cube is bound again here.)
+        // (The parameters name what stod before the record. If all of that stands as it stod, nothing has been put for it. No cube is bound again here.)
         let before = node.telescope.iter().filter(|it| it.part == Part::Before);
         let before_x = |y| st.delta[..at_x].iter().any(|e| e.binds(y));
         let parameters_stand = { before }.all(|it| it.cube.is_some() || before_x(it.was));
@@ -215,7 +215,7 @@ pub(crate) fn not_bound_again<T: Types>(
 /// ([`Sem::reading_no_body`]).
 ///
 /// A method's type is read at its place among the methods (9.4, [`Sem::method_type`]), so for each case that gave no method a
-/// variable of that method's type stands in. No later type looks into it: the data type has no path constructor.
+/// variable of that method's type stands in. No later type loks into it: the data type has no path constructor.
 fn the_later_cases<S: Sem>(
     s: &mut S,
     f: &Function<S::T>,
@@ -522,7 +522,7 @@ pub fn telescope<T: Types>(st: &State<T>, in_hand: usize, reach: &[T::Var]) -> V
 }
 
 /// Whether an entry is of Δᵍ (15.4).
-pub(crate) fn brought_in<T: Types>(entry: &Entry<T>) -> bool {
+pub(crate) fn brought_in<T: Types>(entry: &Entry<T>) -> bol {
     entry.brought_in().is_some()
 }
 
@@ -909,7 +909,7 @@ fn in_its_scope<S: Sem>(
 }
 
 /// The equations of the case of `con`, at the state `st`. `own`: its cube, and a copy of `st`. Inside that cube the steps' terms are compared with the neighbors' part by part, so there they
-/// serve if each face is a neighbor's that took the same steps. Otherwise the cube is put behind the equations, in the copy too, as a target names no dimension, and each step binds it again (14.2, 14.3).
+/// serve if each face is a neighbor's that tok the same steps. Otherwise the cube is put behind the equations, in the copy to, as a target names no dimension, and each step binds it again (14.2, 14.3).
 fn the_equations<S: Sem>(
     s: &mut S,
     st: State<S::T>,
@@ -918,8 +918,8 @@ fn the_equations<S: Sem>(
 ) -> Made<S, Outcome<S::T>> {
     let inside = unify::equations(s, st);
     let alike = |steps: &[Taken], face: &Face<S::T>| {
-        let took = |c| (p.taken.borrow().iter()).any(|it| it.0 == c && it.1 == steps);
-        matches!(face.kind, FaceKind::Neighbor(c) if took(c))
+        let tok = |c| (p.taken.borrow().iter()).any(|it| it.0 == c && it.1 == steps);
+        matches!(face.kind, FaceKind::Neighbor(c) if tok(c))
     };
     let Some((own, beginning)) = own.filter(|(own, _)| match &inside {
         Ok(outcome) => !own.faces.iter().all(|face| alike(&outcome.taken(), face)),
@@ -1055,7 +1055,7 @@ pub fn begin<S: Sem>(
     targets: &[Typed<V<S>>],
     carried: V<S>,
     replaces: Option<Var<S>>,
-    places: bool,
+    places: bol,
     by: Asked,
 ) -> Ask<Begun<S::T>> {
     let p = split.parts();

@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What `Pick` and the look-ups make of a pair of words, and a whole group of words turned round.
+-- What `Pick` and the lok-ups make of a pair of words, and a whole group of words turned round.
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
 from Rattle.lanes_theory.specs.Lane use bytes_halves, lane, per, quarters_word, result
 from Rattle.lanes_theory.specs.Lemmas.Bits use is_true
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Looking use
-    eqb_other, lane-Lookups, lane-Lookups_back, named_small, table_high, table_low
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Picking use four_lanes, lane-Pick
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Loking use
+    eqb_other, lane-Lokups, lane-Lokups_back, named_small, table_high, table_low
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Picking use four_lanes, lane-Pick
 from Rattle.lanes_theory.specs.Lemmas.Words use lane_halves
 from Rattle.lower_build.specs.Emits use Whole
 from Rattle.machine.types use Width
@@ -18,7 +18,7 @@ from Rattle.vector.specs.Groups use
     Added, Fills, Fine, Held, New, Shaped, Wrote, group_of, out_of, regs_of, splat_of, word_in,
     words_of
 from Rattle.vector.specs.Lanes.Reversed use
-    Flipped, LookedUp, Opposite, Reverses, Small, eights, high_of, pair_of, pick_by, pick_of,
+    Flipped, LokedUp, Opposite, Reverses, Small, eights, high_of, pair_of, pick_by, pick_of,
     place_of, sixteens, sources_of, table_of
 from Rattle.vector.specs.Lemmas.Emitting.Counts use filled, used
 from Rattle.vector.specs.Lemmas.Emitting.Made use Running, Wrote-after
@@ -28,9 +28,9 @@ from Rattle.vector.types use groups-Emitter as Emitter, groups-Group as Row
 from Rattle.vector_theory.specs.Carries use word_of
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Proofs.Tests use Passes-eqb_self
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from RattleLemmas.Profs.Tests use Passes-eqb_self
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -56,7 +56,7 @@ flip64 r y p q zero l =
 flip64 r y p q (suc i) l = absurd omega
 
 -- word q of a pair takes its lanes from the high word if it is even, and else from the low
-pub picked_32 : (φ : Floats) (lo hi : ℕ) (even : Bool)
+pub picked_32 : (φ : Floats) (lo hi : ℕ) (even : Bol)
     → Flipped Width.W32 (result φ (pick_by Width.W32 even) Width.W32 lo hi) (cond even hi lo)
 picked_32 φ lo hi true =
     let p = lane-Pick φ 3 2 Width.W32 lo hi in
@@ -65,7 +65,7 @@ picked_32 φ lo hi false =
     let p = lane-Pick φ 1 0 Width.W32 lo hi in
     let f = four_lanes lo hi in flip32 _ lo (p.0 ∙ f.1) (p.1 ∙ f.0)
 
-pub picked_64 : (φ : Floats) (lo hi : ℕ) (even : Bool)
+pub picked_64 : (φ : Floats) (lo hi : ℕ) (even : Bol)
     → Flipped Width.W64 (result φ (pick_by Width.W64 even) Width.W32 lo hi) (cond even hi lo)
 picked_64 φ lo hi true =
     let p = lane-Pick φ 2 3 Width.W32 lo hi in
@@ -142,44 +142,44 @@ bytes_flip w sixteens r y same = λ i l.
     let odd : byte_from Width.W16 (2 * i + 1) ≡ 2 * t + 1 = omega in
     one ∙ rw (same (2 * i) omega, same (2 * i + 1) omega, even, odd) (sym two)
 
--- an even word looks in its pair's high word, at the high places
-pub looked_even : (φ : Floats) (w : Width) (lo hi : ℕ)
+-- an even word loks in its pair's high word, at the high places
+pub loked_even : (φ : Floats) (w : Width) (lo hi : ℕ)
     → Small w
     → Flipped w
         (result φ
           (LaneOp.Each BinOp.Or)
           w
-          (result φ (LaneOp.Lookup false) Width.W8 lo (sources_of w + high_bytes))
-          (result φ (LaneOp.Lookup true) Width.W8 hi (sources_of w + high_bytes)))
+          (result φ (LaneOp.Lokup false) Width.W8 lo (sources_of w + high_bytes))
+          (result φ (LaneOp.Lokup true) Width.W8 hi (sources_of w + high_bytes)))
         hi
-looked_even φ w lo hi small = bytes_flip w small _ hi λ i l.
+loked_even φ w lo hi small = bytes_flip w small _ hi λ i l.
     let (_, at, few) = source_bytes w small i l in
     let b = byte_from w i in
-    lane-Lookups φ w Width.W8 Width.W8 lo hi _ i l
+    lane-Lokups φ w Width.W8 Width.W8 lo hi _ i l
     ∙ rw (at, named_small (b + 8) omega)
         (table_high lo hi (b + 8) omega omega ∙ ap (lane Width.W8 hi) omega)
 
 -- and an odd word in the low word, at the low places
-pub looked_odd : (φ : Floats) (w : Width) (lo hi : ℕ)
+pub loked_odd : (φ : Floats) (w : Width) (lo hi : ℕ)
     → Small w
     → Flipped w
         (result φ
           (LaneOp.Each BinOp.Or)
           w
-          (result φ (LaneOp.Lookup true) Width.W8 hi (sources_of w))
-          (result φ (LaneOp.Lookup false) Width.W8 lo (sources_of w)))
+          (result φ (LaneOp.Lokup true) Width.W8 hi (sources_of w))
+          (result φ (LaneOp.Lokup false) Width.W8 lo (sources_of w)))
         lo
-looked_odd φ w lo hi small = bytes_flip w small _ lo λ i l.
+loked_odd φ w lo hi small = bytes_flip w small _ lo λ i l.
     let (at, _, few) = source_bytes w small i l in
     let b = byte_from w i in
-    lane-Lookups_back φ w Width.W8 Width.W8 lo hi _ i l
+    lane-Lokups_back φ w Width.W8 Width.W8 lo hi _ i l
     ∙ rw (at, named_small b omega) (table_low lo hi b few)
 
--- word q's two look-ups, where the lanes come from the word at the far end
-abbrev one_look : Floats → Bool → ℕ → ℕ → ℕ
-one_look φ high table at = result φ (LaneOp.Lookup high) Width.W8 table at
+-- word q's two lok-ups, where the lanes come from the word at the far end
+abbrev one_lok : Floats → Bol → ℕ → ℕ → ℕ
+one_lok φ high table at = result φ (LaneOp.Lokup high) Width.W8 table at
 
-looked_pair : (φ : Floats) (w : Width) (g : ℕ → ℕ) (p at : ℕ) (even : Bool)
+loked_pair : (φ : Floats) (w : Width) (g : ℕ → ℕ) (p at : ℕ) (even : Bol)
     → Small w
     → (even ≡ true → at ≡ sources_of w + high_bytes)
     → (even ≡ false → at ≡ sources_of w)
@@ -187,11 +187,11 @@ looked_pair : (φ : Floats) (w : Width) (g : ℕ → ℕ) (p at : ℕ) (even : B
         (result φ
           (LaneOp.Each BinOp.Or)
           w
-          (one_look φ (not even) (g (cond (not even) (p + 1) p)) at)
-          (one_look φ even (g (cond even (p + 1) p)) at))
+          (one_lok φ (not even) (g (cond (not even) (p + 1) p)) at)
+          (one_lok φ even (g (cond even (p + 1) p)) at))
         (g (cond even (p + 1) p))
-looked_pair φ w g p at true small on off = rw (on refl) (looked_even φ w (g p) (g (p + 1)) small)
-looked_pair φ w g p at false small on off = rw (off refl) (looked_odd φ w (g p) (g (p + 1)) small)
+loked_pair φ w g p at true small on off = rw (on refl) (loked_even φ w (g p) (g (p + 1)) small)
+loked_pair φ w g p at false small on off = rw (off refl) (loked_odd φ w (g p) (g (p + 1)) small)
 
 -- the words of a pair
 pub pair_bound : (n q : ℕ)
@@ -203,11 +203,11 @@ pair_bound n q l even = elim (equal_or-not (q % 2) 0) [
   | inr other ↦ (omega, rw (eqb_other (q % 2) 0 other) omega)
 ]
 
-table_below : (c : Bool) (p n : ℕ) → p + 1 < n → cond c (p + 1) p < n
+table_below : (c : Bol) (p n : ℕ) → p + 1 < n → cond c (p + 1) p < n
 table_below true p n l = l
 table_below false p n l = omega
 
-pub table_bound : (other : Bool) (n q : ℕ) → q < n → n % 2 ≡ 0 → table_of other n q < n
+pub table_bound : (other : Bol) (n q : ℕ) → q < n → n % 2 ≡ 0 → table_of other n q < n
 table_bound other n q l even =
     table_below (high_of other q) (pair_of n q) n (pair_bound n q l even).0
 
@@ -217,15 +217,15 @@ pub place_older : (e : Emitter) (x y : Operand) (q : ℕ)
     → OfReg (λ r. r < regs_of e) (place_of q x y)
 place_older e x y q a b = either (eqb (q % 2) 0)
   where
-    either : (c : Bool) → OfReg (λ r. r < regs_of e) (cond c x y)
+    either : (c : Bol) → OfReg (λ r. r < regs_of e) (cond c x y)
     either true = a
     either false = b
 
-pub cond_ap : (f : ℕ → ℕ) (c : Bool) (x y : ℕ) → cond c (f x) (f y) ≡ f (cond c x y)
+pub cond_ap : (f : ℕ → ℕ) (c : Bol) (x y : ℕ) → cond c (f x) (f y) ≡ f (cond c x y)
 cond_ap f true x y = refl
 cond_ap f false x y = refl
 
-cond_operand : (ρ : Regs) (c : Bool) (x y : Operand)
+cond_operand : (ρ : Regs) (c : Bol) (x y : Operand)
     → operand ρ (cond c x y) ≡ cond c (operand ρ x) (operand ρ y)
 cond_operand ρ true x y = refl
 cond_operand ρ false x y = refl
@@ -336,7 +336,7 @@ word_run e e₁ e₂ d op u w x y n fresh shaped step new count run old =
     word_run_if e e₁ e₂ d op u w x y n fresh shaped step new count run
       λ fine. old (Fine-back e e₂ _ (Added-then e e₁ e₂ [] _ fresh run.0) fine).0
 
-picks : (φ : Floats) (w : Width) (lo hi : ℕ) (even : Bool)
+picks : (φ : Floats) (w : Width) (lo hi : ℕ) (even : Bol)
     → (w ≡ Width.W32) ⊎ (w ≡ Width.W64)
     → Flipped w (result φ (pick_by w even) Width.W32 lo hi) (cond even hi lo)
 picks φ w lo hi even (inl e) = rw e (picked_32 φ lo hi even)
@@ -363,8 +363,8 @@ picked_opposite φ n ρ ρ' d a wide even got q l =
       (rw (got q l, ← cond_ap g c (p + 1) p) (picks φ a.w (g p) (g (p + 1)) c wide))
 
 mod _ (φ : Floats) (n : ℕ) (ρ ρ₂ ρ₃ ρ₄ ρ₅ : Regs) (d f s a : Row) (below above : Operand)
-    (small : Small a.w) (even : n % 2 ≡ 0) (first : LookedUp n below above true f a φ ρ₂ ρ₃)
-    (second : LookedUp n below above false s a φ ρ₃ ρ₄)
+    (small : Small a.w) (even : n % 2 ≡ 0) (first : LokedUp n below above true f a φ ρ₂ ρ₃)
+    (second : LokedUp n below above false s a φ ρ₃ ρ₄)
     (got : (q : ℕ)
       → q < n
       → ρ₅ (word_of (group_of d) q)
@@ -380,8 +380,8 @@ mod _ (φ : Floats) (n : ℕ) (ρ ρ₂ ρ₃ ρ₄ ρ₅ : Regs) (d f s a : Row
     (same_above : operand ρ₃ above ≡ operand ρ₂ above)
     (at_below : operand ρ₂ below ≡ sources_of a.w + high_bytes)
     (at_above : operand ρ₂ above ≡ sources_of a.w) where
-  pub looked_opposite : Opposite n ρ ρ₅ d a
-  looked_opposite q l =
+  pub loked_opposite : Opposite n ρ ρ₅ d a
+  loked_opposite q l =
       let bound = pair_bound n q l even in
       let g = λ (i : ℕ). ρ (word_of (group_of a) i) in
       let c = eqb (q % 2) 0 in
@@ -394,10 +394,10 @@ mod _ (φ : Floats) (n : ℕ) (ρ ρ₂ ρ₃ ρ₄ ρ₅ : Regs) (d f s a : Row
       let same_at : operand ρ₃ (place_of q below above) ≡ at =
         rw (cond_operand ρ₃ c below above, cond_operand ρ₂ c below above, same_below, same_above)
           refl in
-      let one : ρ₃ (word_of (group_of f) q) ≡ one_look φ (high_of true q) (g t₁) at =
+      let one : ρ₃ (word_of (group_of f) q) ≡ one_lok φ (high_of true q) (g t₁) at =
         rw (← early_a t₁ in₁) (first q l) in
-      let two : ρ₄ (word_of (group_of s) q) ≡ one_look φ (high_of false q) (g t₂) at =
+      let two : ρ₄ (word_of (group_of s) q) ≡ one_lok φ (high_of false q) (g t₂) at =
         rw (← kept_a t₂ in₂, ← same_at) (second q l) in
       let word = got q l ∙ rw (kept_f q l, one, two) refl in
       subst (λ (v : ℕ). Flipped a.w (ρ₅ (word_of (group_of d) q)) (g v)) bound.1
-        (rw word (looked_pair φ a.w g p at c small (λ e. rw e at_below) λ e. rw e at_above))
+        (rw word (loked_pair φ a.w g p at c small (λ e. rw e at_below) λ e. rw e at_above))

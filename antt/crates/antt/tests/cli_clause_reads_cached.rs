@@ -6,8 +6,8 @@
 //! stands at a type with one element, and that alone discharges it. The function's type names `⊤`
 //! only through a definition `T`. Then `⊤` is given a field; the texts of `T`, of `D` and of the
 //! function stay, and the equation is stuck. Over the first version's cache the function must be
-//! refused, as it is with no cache. Were the look into `⊤` not among its recorded reads, it would be
-//! reused and the run would end at exit 0. (Who looked is not told apart here: the compiler of
+//! refused, as it is with no cache. Were the lok into `⊤` not among its recorded reads, it would be
+//! reused and the run would end at exit 0. (Who loked is not told apart here: the compiler of
 //! matches asks whether the type has one element, and the kernel may ask the same of the term.)
 
 mod common;
@@ -19,7 +19,7 @@ use std::process::Command;
 const BEFORE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ndata Two : Type 0 where\n  a : Two\n  b : Two\n\n";
 const AFTER: &str = "\ndata Vec (A : Type 0) : ℕ → Type 0 where\n  vnil : Vec A zero\n  vcons : {n : ℕ} → A → Vec A n → Vec A (suc n)\n\nabbrev T : Type 0\nT = ⊤\n\ndata D (g : Two → T) : T → Type 0 where\n  c : (x : Two) → D g (g x)\n\n";
 
-fn text(field: bool, rest: &str) -> String {
+fn text(field: bol, rest: &str) -> String {
     let field = if field { "  it : Two\n" } else { "" };
     format!("{BEFORE}record ⊤ : Type 0 where\n{field}{AFTER}{rest}")
 }
@@ -43,7 +43,7 @@ fn run(command: &str, dir: &Path, cache: Option<&Path>) -> (Option<i32>, String,
 
 /// `antt report` over `cache`: its exit code, and each declaration's name, status, and whether it
 /// was taken from the cache.
-fn report(dir: &Path, cache: &Path) -> (Option<i32>, Vec<(String, String, bool)>) {
+fn report(dir: &Path, cache: &Path) -> (Option<i32>, Vec<(String, String, bol)>) {
     let (code, stdout, said) = run("report", dir, Some(cache));
     let v: Value = serde_json::from_str(&stdout).unwrap_or_else(|e| panic!("{e}: {said}"));
     let declarations = v["declarations"].as_array().expect("declarations");
@@ -53,7 +53,7 @@ fn report(dir: &Path, cache: &Path) -> (Option<i32>, Vec<(String, String, bool)>
             (
                 word(d, "name"),
                 word(d, "status"),
-                d["reused"].as_bool().expect("reused"),
+                d["reused"].as_bol().expect("reused"),
             )
         })
         .collect();
@@ -61,7 +61,7 @@ fn report(dir: &Path, cache: &Path) -> (Option<i32>, Vec<(String, String, bool)>
 }
 
 /// The steps: the first version is admitted into an empty cache, and over that cache all of it is
-/// reused, `refused` too. With the field, over that cache: exactly `refused` are rejected, none of
+/// reused, `refused` to. With the field, over that cache: exactly `refused` are rejected, none of
 /// them reused, while `Vec` is; `check` agrees, over the cache and with none. The first version
 /// again is admitted.
 fn refused_once_the_record_has_a_field(test: &str, rest: &str, refused: &[&str]) {
@@ -77,7 +77,7 @@ fn refused_once_the_record_has_a_field(test: &str, rest: &str, refused: &[&str])
     std::fs::create_dir_all(dir.join("src")).expect("a directory");
     common::write(dir.join("antt-project.json"), r#"{"name":"t"}"#).expect("a project file");
     let write =
-        |field: bool| common::write(dir.join("src/F.antt"), text(field, rest)).expect("a file");
+        |field: bol| common::write(dir.join("src/F.antt"), text(field, rest)).expect("a file");
     let check = |cache: Option<&Path>| {
         let (code, _, said) = run("check", &dir, cache);
         (code, said)

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Typing rules for safe code. A derivation is a list of rules, whose arguments are rows, values and
--- pure facts. Its proof is private, so nothing but the rules can make one.
+-- pure facts. Its prof is private, so nothing but the rules can make one.
 --
 -- Every rule holds for every fold. Only a call, an abort and the end of an iteration mention it.
 -- The modules in `Safe/` have the rules.
@@ -40,8 +40,8 @@ from RattleSep.Triple {𝓁} use frame
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Proof, have, taken, taking, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Prof, have, taken, taking, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTriples.Fold use Fold
@@ -86,7 +86,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   pub record Derivation (X : Typing) (τ : Token) (O : List Opened) (Δ : Rows)
       (g : Assigned × Position) : Type (𝓁 + 2) where
-    it : Proof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) g
+    it : Prof (executing (activation X)) (in_hand X.thread τ O (all_rows Δ)) g
 
   going_on :
       {X : Typing} {τ : Token} {O : List Opened} {Δ : Rows} {g : Assigned × Position}
@@ -94,7 +94,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       → Derivation X τ O Δ g
       → taken [ "alive", "thread", "open", "rows" ] Γ
         ⊢ alive τ ∗ on_thread X.thread ∗ all_open O ∗ all_rows Δ
-      → Proof (executing (activation X)) Γ g
+      → Prof (executing (activation X)) Γ g
   going_on {X} {g} next e = taking [ "alive", "thread", "open", "rows" ] (
       (execution_laws (activation X)).weaken _ _ g
         (first _ ⨾ e ⨾ mono itself (mono itself (mono itself alone))) next.it.it)

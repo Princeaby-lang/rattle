@@ -22,12 +22,12 @@ use crate::resolver::stages::own_type_and_trait;
 use crate::{Definitions, Error, ImplError, steps};
 use base::Span;
 use limits::Limit;
-use pool::Pool;
+use pol::Pol;
 use syntax::ItemKind;
 use types::{Item, LangItem};
 
 impl<'s> Resolver<'s> {
-    pub(super) fn resolve_outlines(&mut self, pool: &Pool, declared: &[(Kind, &Declared<'s>)])
+    pub(super) fn resolve_outlines(&mut self, pol: &Pol, declared: &[(Kind, &Declared<'s>)])
         requires given { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
         ensures advances { Advances self.old self.new }
@@ -37,16 +37,16 @@ impl<'s> Resolver<'s> {
     {
         let mut done = functions_among(declared);
         let mut underived = of_kind(declared, Kind::Type);
-        self.start_outlines(pool, declared, &mut done, &mut underived);
-        self.finish_outlines(pool, declared, &mut done, &mut underived);
+        self.start_outlines(pol, declared, &mut done, &mut underived);
+        self.finish_outlines(pol, declared, &mut done, &mut underived);
     }
 
     /// A derive copies its trait's methods, and an outline that is stuck may need a derive.
     fn start_outlines(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
         underived: &mut Vec<&Declared<'s>>,
     )
         requires located { IsLocated self.old }
@@ -55,16 +55,16 @@ impl<'s> Resolver<'s> {
         ensures advances { Advances self.old self.new }
         ensures done { AreDefinedIf self.new.definitions.items declared.now done.new }
     {
-        self.exhaust_quietly(pool, declared, done);
-        self.resolve_derivable(pool, declared);
-        self.alternate(pool, declared, done, underived);
+        self.exhaust_quietly(pol, declared, done);
+        self.resolve_derivable(pol, declared);
+        self.alternate(pol, declared, done, underived);
     }
 
     fn alternate(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
         underived: &mut Vec<&Declared<'s>>,
     )
         requires located { IsLocated self.old }
@@ -73,22 +73,22 @@ impl<'s> Resolver<'s> {
         ensures advances { Advances self.old self.new }
         ensures done { AreDefinedIf self.new.definitions.items declared.now done.new }
     {
-        loop {
+        lop {
             if !self.errors.is_empty() {
                 return;
             }
-            if !self.try_derives(pool, underived) || !self.errors.is_empty() {
+            if !self.try_derives(pol, underived) || !self.errors.is_empty() {
                 return;
             }
-            self.exhaust_quietly(pool, declared, done);
+            self.exhaust_quietly(pol, declared, done);
         }
     }
 
     fn exhaust_quietly(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
     )
         requires located { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
@@ -96,15 +96,15 @@ impl<'s> Resolver<'s> {
         ensures advances { Advances self.old self.new }
         ensures done { AreDefinedIf self.new.definitions.items declared.now done.new }
     {
-        self.exhaust_outlines(pool, declared, done);
+        self.exhaust_outlines(pol, declared, done);
         self.forget_early_errors();
     }
 
     fn finish_outlines(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
         underived: &mut Vec<&Declared<'s>>,
     )
         requires located { IsLocated self.old }
@@ -119,15 +119,15 @@ impl<'s> Resolver<'s> {
             return self.prefer_causes();
         }
         self.definitions.allow_impls_for_copy();
-        self.exhaust_outlines(pool, declared, done);
+        self.exhaust_outlines(pol, declared, done);
         if !self.errors.is_empty() {
             return self.prefer_causes();
         }
-        self.try_derives(pool, underived);
+        self.try_derives(pol, underived);
         self.prefer_causes();
     }
 
-    /// No derive mends a trait with too many supertraits, and later errors may follow from it.
+    /// No derive mends a trait with to many supertraits, and later errors may follow from it.
     fn forget_early_errors(&mut self)
         ensures { KeepsItems self.old self.new }
     {
@@ -151,22 +151,22 @@ impl<'s> Resolver<'s> {
         }
     }
 
-    fn resolve_derivable(&mut self, pool: &Pool, declared: &[(Kind, &Declared<'s>)])
+    fn resolve_derivable(&mut self, pol: &Pol, declared: &[(Kind, &Declared<'s>)])
         requires given { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
         ensures { Advances self.old self.new }
     {
         let ready = take_defined(&self.definitions, &mut traits_where(declared, true));
-        self.resolve_members(pool, &ready);
+        self.resolve_members(pol, &ready);
     }
 
-    /// An item whose turn comes too early fails, so this goes round until none makes progress. The
+    /// An item whose turn comes to early fails, so this goes round until none makes progress. The
     /// errors are then those of the items that are left.
     fn exhaust_outlines(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
     )
         requires located { IsLocated self.old }
         requires done { AreDefinedIf self.old.definitions.items declared.now done.old }
@@ -178,8 +178,8 @@ impl<'s> Resolver<'s> {
         }
     {
         let (mut ignores_errors, mut waiting) = (true, Waiting::new());
-        loop {
-            if !self.go_round(pool, declared, done, &mut waiting, ignores_errors) {
+        lop {
+            if !self.go_round(pol, declared, done, &mut waiting, ignores_errors) {
                 if !ignores_errors || !any_waits(&self.definitions, declared) {
                     return;
                 }
@@ -191,12 +191,12 @@ impl<'s> Resolver<'s> {
 
     fn go_round(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
         waiting: &mut Waiting,
-        ignores_errors: bool,
-    ) -> bool
+        ignores_errors: bol,
+    ) -> bol
         requires located { IsLocated self.old }
         requires done { AreDefinedIf self.old.definitions.items declared.now done.old }
         requires traits { HasTraits self.old.definitions.items }
@@ -210,22 +210,22 @@ impl<'s> Resolver<'s> {
     {
         self.forget_errors();
         let woken = waiting.take_woken(declared.len());
-        if self.try_outlines(pool, declared, &woken, done, waiting, ignores_errors) {
+        if self.try_outlines(pol, declared, &woken, done, waiting, ignores_errors) {
             return true;
         }
 
         self.forget_errors();
         waiting.clear();
         let (named, impls) = pending(declared, done);
-        if self.try_outlines(pool, declared, &named, done, waiting, ignores_errors) {
+        if self.try_outlines(pol, declared, &named, done, waiting, ignores_errors) {
             return true;
         }
         // No impl is woken, since each waits until the others are stuck.
-        self.try_outlines(pool, declared, &impls, done, &mut Waiting::new(), false)
+        self.try_outlines(pol, declared, &impls, done, &mut Waiting::new(), false)
     }
 
     /// Derives for the types that have an outline, and says whether there were any.
-    fn try_derives(&mut self, pool: &Pool, pending: &mut Vec<&Declared<'s>>) -> bool
+    fn try_derives(&mut self, pol: &Pol, pending: &mut Vec<&Declared<'s>>) -> bol
         requires given { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
         ensures { Advances self.old self.new }
@@ -233,8 +233,8 @@ impl<'s> Resolver<'s> {
         let definitions = &self.definitions;
         let taken = take_defined(definitions, pending);
         let ready = taken.as_slice();
-        let batches = pool.map(
-            &in_cuts(pool, ready.len()),
+        let batches = pol.map(
+            &in_cuts(pol, ready.len()),
             |cut|
                 requires {
                     (cut.now.end ≤ length ready.now)
@@ -244,20 +244,20 @@ impl<'s> Resolver<'s> {
                 ensures { AreMade definitions.now.items result.made }
             { steps::derives(definitions, ready, *cut) },
         );
-        self.add_all(pool, batches);
+        self.add_all(pol, batches);
         !ready.is_empty()
     }
 
     /// Says whether any of those at these positions made progress.
     fn try_outlines(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         declared: &[(Kind, &Declared<'s>)],
         positions: &[usize],
-        done: &mut Vec<bool>,
+        done: &mut Vec<bol>,
         waiting: &mut Waiting,
-        ignores_errors: bool,
-    ) -> bool
+        ignores_errors: bol,
+    ) -> bol
         requires located { IsLocated self.old }
         requires done { AreDefinedIf self.old.definitions.items declared.now done.old }
         requires positions { All (λ it. it < length declared.now) positions.now }
@@ -271,7 +271,7 @@ impl<'s> Resolver<'s> {
         }
     {
         let definitions = &self.definitions;
-        let outlines = pool.map(
+        let outlines = pol.map(
             positions,
             |position|
                 requires { (position.now < length declared.now) × HasTraits definitions.now.items }
@@ -289,8 +289,8 @@ impl<'s> Resolver<'s> {
         &mut self,
         declared: &[(Kind, &Declared<'s>)],
         turns: &[Turn],
-        done: &mut Vec<bool>,
-    ) -> bool
+        done: &mut Vec<bol>,
+    ) -> bol
         requires located { IsLocated self.old }
         requires done { AreDefinedIf self.old.definitions.items declared.now done.old }
         requires turns { All (IsTurn declared.now) turns.now }
@@ -314,8 +314,8 @@ impl<'s> Resolver<'s> {
         &mut self,
         declared: &[(Kind, &Declared<'s>)],
         turn: &Turn,
-        done: &mut Vec<bool>,
-    ) -> bool
+        done: &mut Vec<bol>,
+    ) -> bol
         requires located { IsLocated self.old }
         requires done { AreDefinedIf self.old.definitions.items declared.now done.old }
         requires turn { IsTurn declared.now turn.now }
@@ -348,7 +348,7 @@ impl<'s> Resolver<'s> {
         kind: Kind,
         entry: &Declared<'s>,
         outline: &Outcome<Item>,
-    ) -> Outcome<bool>
+    ) -> Outcome<bol>
         requires located { IsLocated self.old }
         requires id { IfOk outline.now (λ it. it.path.id ≡ entry.now.path.id) }
         requires joins { IfOk outline.now (CanJoin self.old.definitions.items) }
@@ -399,7 +399,7 @@ fn take_turn(
     definitions: &Definitions,
     declared: &[(Kind, &Declared<'_>)],
     position: usize,
-    ignores_errors: bool,
+    ignores_errors: bol,
 ) -> Turn
     requires given { position < length declared.now }
     requires traits { HasTraits definitions.now.items }
@@ -433,7 +433,7 @@ fn check_empty(item: syntax::Item<'_>) -> Outcome<()> {
     Ok(())
 }
 
-fn any_waits(definitions: &Definitions, declared: &[(Kind, &Declared<'_>)]) -> bool
+fn any_waits(definitions: &Definitions, declared: &[(Kind, &Declared<'_>)]) -> bol
     requires { HasTraits definitions.now.items }
 {
     for &(kind, entry) in declared {
@@ -452,7 +452,7 @@ fn subject_span(item: syntax::Item<'_>) -> Span {
 }
 
 /// These need no turn.
-fn functions_among(declared: &[(Kind, &Declared<'_>)]) -> Vec<bool>
+fn functions_among(declared: &[(Kind, &Declared<'_>)]) -> Vec<bol>
     ensures length { length result ≡ length declared.now }
     ensures functions { HaveNoOutlines declared.now result }
 {
@@ -465,7 +465,7 @@ fn functions_among(declared: &[(Kind, &Declared<'_>)]) -> Vec<bool>
 }
 
 /// The positions of those that need a turn. The second list has the impls.
-fn pending(declared: &[(Kind, &Declared<'_>)], done: &[bool]) -> (Vec<usize>, Vec<usize>)
+fn pending(declared: &[(Kind, &Declared<'_>)], done: &[bol]) -> (Vec<usize>, Vec<usize>)
     requires { length done.now ≡ length declared.now }
     ensures named { All (λ it. it < length declared.now) result.0 }
     ensures impls { All (λ it. it < length declared.now) result.1 }

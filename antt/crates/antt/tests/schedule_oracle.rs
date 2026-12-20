@@ -18,10 +18,10 @@
 //! The tree is also checked once without a cache and compared with the first cold run, for the
 //! modules that the cold run elaborated. (In a project of two libraries the second loads what the
 //! first wrote.) `CheckOptions` has no thread count outside its cache today. When it gets one, the
-//! run without a cache belongs at every thread count too: [`options`] names every field, so that a new
+//! run without a cache belongs at every thread count to: [`options`] names every field, so that a new
 //! one stops the build here.
 //!
-//! NOT COVERED: each thread count is tried once, so a rare interleaving can slip through (the pool
+//! NOT COVERED: each thread count is tried once, so a rare interleaving can slip through (the pol
 //! that elaborates declarations will have to offer seeded schedules, as antt-text's does for
 //! tests/parallel_oracle.rs, and this test will have to use them);
 //! a cache that is valid for some modules only; the
@@ -43,12 +43,12 @@ const THREADS: [usize; 4] = [1, 4, 16, 64];
 type Run = (Vec<Seen>, BTreeMap<String, Vec<u8>>);
 
 fn run(
-    root: &Path,
+    rot: &Path,
     stack: antt_terms::StackBudget,
     cache: Option<(&Path, usize)>,
 ) -> Result<Run, String> {
-    let project = antt_elab::project::Project::read(&root.join(antt_elab::project::PROJECT_FILE))?;
-    let libraries = own_libraries(root, &project);
+    let project = antt_elab::project::Project::read(&rot.join(antt_elab::project::PROJECT_FILE))?;
+    let libraries = own_libraries(rot, &project);
     if libraries.is_empty() {
         return Err("the project file lists no library under this tree: nothing to compare".into());
     }
@@ -59,7 +59,7 @@ fn run(
         let registry = antt_terms::native::NativeRegistry::new(antt_native::ALL);
         opts.natives = antt_terms::native::NativeSet::none_of(registry);
         let checked = antt_elab::session::check_library(&project, lib, opts)?;
-        if is_accepted_whole(root) && !checked.accepted() {
+        if is_accepted_whole(rot) && !checked.accepted() {
             return Err("it is not accepted, so this test compares little".into());
         }
         internal::none(internal::in_library(&checked));
@@ -68,19 +68,19 @@ fn run(
     Ok((all, cache.map_or_else(BTreeMap::new, |(d, _)| files_of(d))))
 }
 
-/// Whether the tree at `root` is one of antt's own libraries, of which every declaration is admitted. (A library that is refused at every
+/// Whether the tree at `rot` is one of antt's own libraries, of which every declaration is admitted. (A library that is refused at every
 /// thread count compares little.)
-fn is_accepted_whole(root: &Path) -> bool {
+fn is_accepted_whole(rot: &Path) -> bol {
     ["lib", "lib/native", "lib/native-text"]
         .iter()
-        .any(|tree| root.ends_with(tree))
+        .any(|tree| rot.ends_with(tree))
 }
 
 /// One leg of tree number `n`: no cache, or a thread count's cold and warm runs. A panic in it comes
 /// back as an error that says which run it was.
 fn leg(
     n: usize,
-    root: PathBuf,
+    rot: PathBuf,
     threads: Option<usize>,
 ) -> std::thread::JoinHandle<Result<Vec<Run>, String>> {
     std::thread::spawn(move || {
@@ -90,7 +90,7 @@ fn leg(
             antt_terms::with_large_stack(move |stack| {
                 let Some(threads) = threads else {
                     *now.lock().unwrap() = "the run without a cache";
-                    return Ok(vec![run(&root, stack, None)?]);
+                    return Ok(vec![run(&rot, stack, None)?]);
                 };
                 let dir = std::env::temp_dir().join(format!(
                     "antt-schedule-oracle-{}-{n}-{threads}",
@@ -98,10 +98,10 @@ fn leg(
                 ));
                 let _ = std::fs::remove_dir_all(&dir);
                 *now.lock().unwrap() = "the cold run";
-                let cold = run(&root, stack, Some((&dir, threads)));
+                let cold = run(&rot, stack, Some((&dir, threads)));
                 *now.lock().unwrap() = "the warm run";
                 let both =
-                    cold.and_then(|c| Ok(vec![c, run(&root, stack, Some((&dir, threads)))?]));
+                    cold.and_then(|c| Ok(vec![c, run(&rot, stack, Some((&dir, threads)))?]));
                 let _ = std::fs::remove_dir_all(&dir);
                 both
             })
@@ -115,24 +115,24 @@ fn leg(
     })
 }
 
-/// Compare the trees at `roots` (numbered from `first`, to keep their cache directories apart from
+/// Compare the trees at `rots` (numbered from `first`, to keep their cache directories apart from
 /// another test's), every leg of every tree at once. Panics with every difference found. Returns,
 /// summed over the trees, how many definition, data and record ids hold no item after the cold run at
 /// the reference thread count.
-fn compare(first: usize, roots: Vec<PathBuf>) -> [usize; 3] {
-    let legs: Vec<_> = (roots.iter().enumerate())
-        .map(|(i, root)| {
+fn compare(first: usize, rots: Vec<PathBuf>) -> [usize; 3] {
+    let legs: Vec<_> = (rots.iter().enumerate())
+        .map(|(i, rot)| {
             let counted: Vec<_> = (THREADS.iter())
-                .map(|&t| leg(first + i, root.clone(), Some(t)))
+                .map(|&t| leg(first + i, rot.clone(), Some(t)))
                 .collect();
-            (root.clone(), leg(first + i, root.clone(), None), counted)
+            (rot.clone(), leg(first + i, rot.clone(), None), counted)
         })
         .collect();
     let join = |h: std::thread::JoinHandle<Result<Vec<Run>, String>>| h.join().expect("caught");
     let (mut failures, mut loaded_in_all, mut ids_used_up) = (Vec::new(), 0, [0; 3]);
-    for (root, plain, counted) in legs {
-        let tag = std::fs::canonicalize(&root)
-            .unwrap_or(root)
+    for (rot, plain, counted) in legs {
+        let tag = std::fs::canonicalize(&rot)
+            .unwrap_or(rot)
             .display()
             .to_string();
         let plain = join(plain);
@@ -164,7 +164,7 @@ fn compare(first: usize, roots: Vec<PathBuf>) -> [usize; 3] {
             "the oracle itself".into(),
             (declarations == 0 || reference[0].1.is_empty() || loaded < cached).then(|| {
                 format!(
-                    "too little was compared: {declarations} declaration(s), {} cache file(s), {cached} module(s) cached by the cold run, {loaded} loaded by the warm one",
+                    "to little was compared: {declarations} declaration(s), {} cache file(s), {cached} module(s) cached by the cold run, {loaded} loaded by the warm one",
                     reference[0].1.len()
                 )
             }),
@@ -174,7 +174,7 @@ fn compare(first: usize, roots: Vec<PathBuf>) -> [usize; 3] {
             let held = |s: &Seen| s.items.iter().filter(|i| i.0.starts_with(kind)).count();
             ids_used_up[k] += (reference[0].0.iter().map(|s| s.ids[k] - held(s))).sum::<usize>();
         }
-        // the verdict and the list of axioms: those of the reference's cold run in every run, its own warm one too
+        // the verdict and the list of axioms: those of the reference's cold run in every run, its own warm one to
         let rests_on = |s: &Seen| vec![("as a whole".to_string(), s.rests_on.clone())];
         for (t, runs) in &ok {
             for (which, x) in ["cold", "warm"].iter().zip(runs) {
@@ -269,16 +269,16 @@ fn compare(first: usize, roots: Vec<PathBuf>) -> [usize; 3] {
 
 #[test]
 fn the_quick_trees_check_the_same_at_every_thread_count() {
-    let root = antt_root();
+    let rot = antt_rot();
     let errors = project_with_errors("schedule-oracle-trees");
-    let mut roots = vec![
-        root.join("lib"),
-        root.join("port/cubical"),
-        root.join("docs/primer"),
+    let mut rots = vec![
+        rot.join("lib"),
+        rot.join("port/cubical"),
+        rot.join("docs/primer"),
         errors.clone(),
     ];
-    roots.extend(fixture_libraries());
-    let ids_used_up = compare(0, roots);
+    rots.extend(fixture_libraries());
+    let ids_used_up = compare(0, rots);
     let _ = std::fs::remove_dir_all(errors);
     assert!(
         ids_used_up.iter().all(|&n| n > 0),
@@ -291,24 +291,24 @@ fn the_quick_trees_check_the_same_at_every_thread_count() {
 
 #[test]
 fn the_two_large_ports_check_the_same_at_every_thread_count() {
-    let root = antt_root();
+    let rot = antt_rot();
     compare(
         100,
-        vec![root.join("port/collections"), root.join("port/seplogic")],
+        vec![rot.join("port/collections"), rot.join("port/seplogic")],
     );
 }
 
 /// `lib/native` and `lib/native-text`, which no tree above checks: lib's project file lists neither. Their project files enable native
 /// extensions, and a module of the first calls `omega`, a tactic that keeps tables for the length of a call. Each lists `std`
-/// too, and each cold run elaborates what it imports of them again, which takes minutes. So no gate runs this:
+/// to, and each cold run elaborates what it imports of them again, which takes minutes. So no gate runs this:
 /// `cargo test -p antt --test schedule_oracle -- --ignored`.
 #[test]
 #[ignore = "minutes: each cold run elaborates the imports; run with --ignored"]
 fn the_native_libraries_check_the_same_at_every_thread_count() {
-    let root = antt_root();
+    let rot = antt_rot();
     compare(
         500,
-        vec![root.join("lib/native"), root.join("lib/native-text")],
+        vec![rot.join("lib/native"), rot.join("lib/native-text")],
     );
 }
 
@@ -318,8 +318,8 @@ fn the_native_libraries_check_the_same_at_every_thread_count() {
 /// files after each of those four. (The two streams are captured apart, so their order
 /// against each other is not compared.) From `-j 2` on the command elaborates a library's modules on
 /// threads (docs/parallelism.md), which `check_library`, above, never does.
-fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize]) {
-    let once = |root: &Path, threads: usize, dir: Option<&Path>, holes: bool| -> String {
+fn the_command_says_the_same(first: usize, rots: Vec<PathBuf>, threads: &[usize]) {
+    let once = |rot: &Path, threads: usize, dir: Option<&Path>, holes: bol| -> String {
         let mut c = std::process::Command::new(common::antt_program());
         c.arg("check").arg("-j").arg(threads.to_string());
         if holes {
@@ -329,7 +329,7 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
             Some(dir) => c.env("ANTT_CACHE_DIR", dir),
             None => c.arg("--no-cache"),
         };
-        let out = (c.arg(root).env_remove("ANTT_CACHE_DEBUG").output()).expect("antt runs");
+        let out = (c.arg(rot).env_remove("ANTT_CACHE_DEBUG").output()).expect("antt runs");
         let err = String::from_utf8_lossy(&out.stderr);
         // "… in 3.41 s" at a line's end
         let err: Vec<&str> = (err.lines())
@@ -350,23 +350,23 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
         )
     };
     type Files = BTreeMap<String, Vec<u8>>;
-    let said = |n: usize, root: &Path, threads: usize| -> (Named, [Files; 4]) {
+    let said = |n: usize, rot: &Path, threads: usize| -> (Named, [Files; 4]) {
         let dir = std::env::temp_dir().join(format!(
             "antt-schedule-oracle-{}-{}-{threads}",
             std::process::id(),
             first + n
         ));
         let _ = std::fs::remove_dir_all(&dir);
-        let plain = once(root, threads, None, false);
-        let (cold, after_cold) = (once(root, threads, Some(&dir), false), files_of(&dir));
-        let (warm, after_warm) = (once(root, threads, Some(&dir), false), files_of(&dir));
+        let plain = once(rot, threads, None, false);
+        let (cold, after_cold) = (once(rot, threads, Some(&dir), false), files_of(&dir));
+        let (warm, after_warm) = (once(rot, threads, Some(&dir), false), files_of(&dir));
         // (the artifacts go, the record packs stay: every group is installed from its record)
         for file in after_warm.keys().filter(|f| !f.ends_with(".decls.oantt")) {
             common::remove_file(dir.join(file)).expect("removed");
         }
-        let (records, after_records) = (once(root, threads, Some(&dir), false), files_of(&dir));
+        let (records, after_records) = (once(rot, threads, Some(&dir), false), files_of(&dir));
         let _ = std::fs::remove_dir_all(&dir);
-        let (holes, after_holes) = (once(root, threads, Some(&dir), true), files_of(&dir));
+        let (holes, after_holes) = (once(rot, threads, Some(&dir), true), files_of(&dir));
         let _ = std::fs::remove_dir_all(&dir);
         let all = [
             ("without a cache", plain),
@@ -380,11 +380,11 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
             [after_cold, after_warm, after_holes, after_records],
         )
     };
-    for (n, root) in roots.iter().enumerate() {
+    for (n, rot) in rots.iter().enumerate() {
         // (every thread count at once)
         let mut all = std::thread::scope(|s| {
             let legs: Vec<_> = (threads.iter())
-                .map(|&t| s.spawn(move || said(n, root, t)))
+                .map(|&t| s.spawn(move || said(n, rot, t)))
                 .collect();
             (legs.into_iter().map(|l| l.join().expect("a leg"))).collect::<Vec<_>>()
         });
@@ -393,19 +393,19 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
         for (_, printed) in &reference {
             internal::none(internal::in_printed(printed));
         }
-        if is_accepted_whole(root) {
+        if is_accepted_whole(rot) {
             assert!(
                 reference
                     .iter()
                     .all(|(_, p)| p.starts_with("exit status Some(0)")),
                 "{} is not accepted, so this test compares little:\n{}",
-                root.display(),
+                rot.display(),
                 reference[0].1
             );
             assert!(
                 reference[2].1.contains("loaded from the cache"),
                 "{}: the second run over one cache directory loaded nothing, so no warm run is compared:\n{}",
-                root.display(),
+                rot.display(),
                 reference[2].1
             );
         }
@@ -418,7 +418,7 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
             assert!(
                 d.is_none(),
                 "SCHEDULE-ORACLE: `antt check -j {t} {}` says something else than at the reference -j {}: {}",
-                root.display(),
+                rot.display(),
                 threads[0],
                 d.unwrap_or_default()
             );
@@ -428,27 +428,27 @@ fn the_command_says_the_same(first: usize, roots: Vec<PathBuf>, threads: &[usize
 
 #[test]
 fn the_command_says_the_same_at_every_thread_count() {
-    let root = antt_root();
+    let rot = antt_rot();
     let errors = project_with_errors("schedule-oracle");
-    let mut roots = vec![
-        root.join("lib"),
-        root.join("port/cubical"),
-        root.join("docs/primer"),
+    let mut rots = vec![
+        rot.join("lib"),
+        rot.join("port/cubical"),
+        rot.join("docs/primer"),
         errors.clone(),
     ];
-    roots.extend(fixture_libraries());
-    the_command_says_the_same(200, roots, &THREADS);
+    rots.extend(fixture_libraries());
+    the_command_says_the_same(200, rots, &THREADS);
     let _ = std::fs::remove_dir_all(errors);
 }
 
-/// A single file: the modules that its imports reach are walked side by side too.
+/// A single file: the modules that its imports reach are walked side by side to.
 #[test]
 fn the_command_says_the_same_of_a_file_at_every_thread_count() {
-    let root = antt_root();
+    let rot = antt_rot();
     let errors = project_with_errors("schedule-oracle-files");
     let files = vec![
-        root.join("lib/src/Sip.antt"),
-        root.join("port/cubical/src/Cubical/Homotopy/Hopf.antt"),
+        rot.join("lib/src/Sip.antt"),
+        rot.join("port/cubical/src/Cubical/Homotopy/Hopf.antt"),
         errors.join("src/F.antt"),
         errors.join("src/X.antt"),
         errors.join("src-u/L.antt"),
@@ -457,20 +457,20 @@ fn the_command_says_the_same_of_a_file_at_every_thread_count() {
     let _ = std::fs::remove_dir_all(errors);
 }
 
-/// (port/seplogic's project lists collections too. Two thread counts, to keep the test short: the walks
+/// (port/seplogic's project lists collections to. Two thread counts, to keep the test short: the walks
 /// oracle varies the schedule.)
 #[test]
 fn the_command_says_the_same_of_the_two_large_ports_on_threads() {
-    the_command_says_the_same(300, vec![antt_root().join("port/seplogic")], &[1, 8]);
+    the_command_says_the_same(300, vec![antt_rot().join("port/seplogic")], &[1, 8]);
 }
 
 /// (As [`the_native_libraries_check_the_same_at_every_thread_count`].)
 #[test]
 #[ignore = "minutes: each cold run elaborates the imports; run with --ignored"]
 fn the_command_says_the_same_of_the_native_libraries_on_threads() {
-    let root = antt_root();
-    let roots = vec![root.join("lib/native"), root.join("lib/native-text")];
-    the_command_says_the_same(600, roots, &[1, 8]);
+    let rot = antt_rot();
+    let rots = vec![rot.join("lib/native"), rot.join("lib/native-text")];
+    the_command_says_the_same(600, rots, &[1, 8]);
 }
 
 /// ONE module's artifact cannot be written (a directory stands in its place). Its importers then get
@@ -478,11 +478,11 @@ fn the_command_says_the_same_of_the_native_libraries_on_threads() {
 /// original came to write the module's own.
 #[test]
 fn an_artifact_that_cannot_be_written_costs_its_importers_theirs_at_every_thread_count() {
-    let root = std::env::temp_dir().join(format!("antt-unwritable-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(root.join("src")).expect("a directory");
+    let rot = std::env::temp_dir().join(format!("antt-unwritable-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
+    std::fs::create_dir_all(rot.join("src")).expect("a directory");
     let project = r#"{ "name": "t" }"#;
-    common::write(root.join(antt_elab::project::PROJECT_FILE), project).expect("written");
+    common::write(rot.join(antt_elab::project::PROJECT_FILE), project).expect("written");
     for (module, text) in [
         ("A", "pub data Unit : Type 0 where\n  tt : Unit\n"),
         (
@@ -498,13 +498,13 @@ fn an_artifact_that_cannot_be_written_costs_its_importers_theirs_at_every_thread
             "from t.A use Unit, tt\n\nabbrev pub d : Unit\nd = tt\n",
         ),
     ] {
-        common::write(root.join(format!("src/{module}.antt")), text).expect("written");
+        common::write(rot.join(format!("src/{module}.antt")), text).expect("written");
     }
     let check = |threads: usize| -> (String, BTreeMap<String, Vec<u8>>) {
-        let dir = root.join(format!("cache-{threads}"));
+        let dir = rot.join(format!("cache-{threads}"));
         let run = || {
             let mut c = std::process::Command::new(common::antt_program());
-            c.args(["check", "-j", &threads.to_string()]).arg(&root);
+            c.args(["check", "-j", &threads.to_string()]).arg(&rot);
             c.env("ANTT_CACHE_DIR", &dir).env_remove("ANTT_CACHE_DEBUG");
             c.output().expect("antt runs")
         };
@@ -541,7 +541,7 @@ fn an_artifact_that_cannot_be_written_costs_its_importers_theirs_at_every_thread
         assert_eq!(said, theirs, "-j {t}");
         assert_eq!(compare_files(&files, &their_files), None, "-j {t}");
     }
-    let _ = std::fs::remove_dir_all(root);
+    let _ = std::fs::remove_dir_all(rot);
 }
 
 /// The comparing functions see a difference when there is one.
@@ -561,7 +561,7 @@ fn the_comparisons_see_a_difference() {
     ] {
         assert!(
             first_difference("module", &a, &other).is_some(),
-            "first_difference took these for the same: {a:?} and {other:?}"
+            "first_difference tok these for the same: {a:?} and {other:?}"
         );
     }
     let files = |v: &[(&str, &[u8])]| -> BTreeMap<String, Vec<u8>> {
@@ -576,7 +576,7 @@ fn the_comparisons_see_a_difference() {
     ] {
         assert!(
             compare_files(&f, &other).is_some(),
-            "compare_files took these for the same: {f:?} and {other:?}"
+            "compare_files tok these for the same: {f:?} and {other:?}"
         );
     }
 }

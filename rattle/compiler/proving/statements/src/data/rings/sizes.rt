@@ -73,7 +73,7 @@ impl<'a> Ring<'a> {
         }
 
         let end = || Named::new().into_record();
-        let (mut outlines, mut layers, mut sizes, mut proofs) = (Vec::new(), end(), end(), end());
+        let (mut outlines, mut layers, mut sizes, mut profs) = (Vec::new(), end(), end(), end());
         for member in self.members.iter().rev() {
             it.define_member(member, stated)?;
             outlines.push(it.part(member.ty, "outline"));
@@ -84,7 +84,7 @@ impl<'a> Ring<'a> {
             for constructor in &member.constructors {
                 cases.push(path(it.size_of(constructor, true)));
             }
-            proofs = Term::pair(by_cases(member, cases), proofs);
+            profs = Term::pair(by_cases(member, cases), profs);
         }
         outlines.reverse();
 
@@ -95,7 +95,7 @@ impl<'a> Ring<'a> {
             self.leader,
             "recursive",
             apply_all(Term::global(module, "Recursive"), types()),
-            apply_all(induction, vec![list(outlines), layers, sizes, proofs]),
+            apply_all(induction, vec![list(outlines), layers, sizes, profs]),
         );
         Ok(())
     }
@@ -142,7 +142,7 @@ impl<'w, 'a> Sizing<'w, 'a> {
     }
 
     /// With `is_path`, it goes along `this-i` from a copy's size to the weight of its view.
-    fn size(&self, held: &Held<'_>, value: Term, is_path: bool) -> Term {
+    fn size(&self, held: &Held<'_>, value: Term, is_path: bol) -> Term {
         match held {
             Held::Leaf(..) => Term::Number(0),
             Held::Copy(_) if is_path => self
@@ -153,7 +153,7 @@ impl<'w, 'a> Sizing<'w, 'a> {
         }
     }
 
-    fn size_of(&self, constructor: &Constructor<'_>, is_path: bool) -> Term {
+    fn size_of(&self, constructor: &Constructor<'_>, is_path: bol) -> Term {
         let mut sum = Term::Number(0);
         for (field, held) in constructor.fields.iter().rev() {
             let one = self.size(held, variable(&pattern_name(*field)), is_path);
@@ -162,7 +162,7 @@ impl<'w, 'a> Sizing<'w, 'a> {
         rings("one_more").apply(sum)
     }
 
-    fn size_of_copy(&self, copy: &Copied<'_>, is_path: bool) -> Term {
+    fn size_of_copy(&self, copy: &Copied<'_>, is_path: bol) -> Term {
         let mut sum = None;
         for (held, value) in &copy.parts() {
             let one = self.size(held, variable(value), is_path);
@@ -199,7 +199,7 @@ impl<'w, 'a> Sizing<'w, 'a> {
                 .apply(view().apply(variable("this-value"))),
         );
         let size = copy.by_cases(Term::Number(0), self.size_of_copy(copy, false));
-        let proof = copy.by_cases(
+        let prof = copy.by_cases(
             quote::cite("std", "Path", "refl"),
             path(self.size_of_copy(copy, true)),
         );
@@ -207,7 +207,7 @@ impl<'w, 'a> Sizing<'w, 'a> {
         for (suffix, ty, body) in [
             ("size", Term::pi("_", own(), logic("ℕ")), size),
             ("weight", rings("WeightAfter").apply(view()), weight),
-            ("weighs", Term::pi("this-value", own(), claim), proof),
+            ("weighs", Term::pi("this-value", own(), claim), prof),
             ("form", rings("Form"), form),
         ] {
             self.define(
@@ -290,13 +290,13 @@ impl<'w, 'a> Sizing<'w, 'a> {
             self.part(holder, "layer").apply(made),
             at_position(position, fields),
         );
-        let proof = binders.lambdas(path(at_position(position, undone)));
+        let prof = binders.lambdas(path(at_position(position, undone)));
         self.define(
             stated,
             holder,
             &format!("layer-{name}"),
             binders.into_pis(claim),
-            proof,
+            prof,
         );
         Ok(())
     }

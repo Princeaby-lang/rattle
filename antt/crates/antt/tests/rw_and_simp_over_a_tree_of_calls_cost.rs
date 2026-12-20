@@ -45,10 +45,10 @@ fn tree(g: &str, levels: usize, leaf: &str, second: &str) -> String {
     src
 }
 
-/// The steps of `t f x y = {proof}` at `f (g40 f x y) (zero + y) ≡ f (g40 f x y) y`: the one place to rewrite stands beside the tree.
-fn beside_the_tree(second: &str, proof: &str) -> u64 {
+/// The steps of `t f x y = {prof}` at `f (g40 f x y) (zero + y) ≡ f (g40 f x y) y`: the one place to rewrite stands beside the tree.
+fn beside_the_tree(second: &str, prof: &str) -> u64 {
     let t = "t : (f : ℕ → ℕ → ℕ) (x y : ℕ) → f (g40 f x y) (zero + y) ≡ f (g40 f x y) y";
-    let src = format!("{}{t}\nt f x y = {proof}\n", tree("g", 40, "x", second));
+    let src = format!("{}{t}\nt f x y = {prof}\n", tree("g", 40, "x", second));
     steps_of_t(src, ADVICE)
 }
 
@@ -56,25 +56,25 @@ fn assert_under(what: &str, steps: u64, bound: u64, when_set: u64) {
     println!("{what}: {steps} elaboration steps");
     assert!(
         steps <= bound,
-        "{what} took {steps} elaboration steps (bound {bound}; {when_set} when set). {ADVICE}"
+        "{what} tok {steps} elaboration steps (bound {bound}; {when_set} when set). {ADVICE}"
     );
 }
 
 #[test]
 fn calls_that_differ_in_an_argument_are_opened_once_for_each_way_they_are_written() {
-    for (proof, bound, when_set) in [
+    for (prof, bound, when_set) in [
         ("rw (zero-add y)", 75_000, 59_659),
         ("rw zero-add", 157_000, 125_270),
         ("simp zero-add", 101_000, 81_035),
     ] {
-        assert_under(proof, beside_the_tree("(suc x)", proof), bound, when_set);
+        assert_under(prof, beside_the_tree("(suc x)", prof), bound, when_set);
     }
 }
 
 /// The kernel's evaluator makes one node of two calls with the same argument nodes, but not under a dimension, and a round of
 /// `simp` walks the goal under a dimension.
 #[test]
-fn one_call_written_twice_is_opened_once_under_a_dimension_too() {
+fn one_call_written_twice_is_opened_once_under_a_dimension_to() {
     let steps = beside_the_tree("x", "simp zero-add");
     assert_under("simp zero-add", steps, 5_700, 4_602);
 }
@@ -175,7 +175,7 @@ fn places_that_are_refused_take_steps_by_their_number() {
 
 /// `fan` opens to a record whose law ties the arguments to the cases of an eliminator, beside the tied leaves. The stage in the cases is
 /// stopped by the number of places, and the calls as they are written serve.
-fn over_a_fan(proof: &str) -> Status {
+fn over_a_fan(prof: &str) -> Status {
     let cases = "λ j. elim j as (λ _. ℕ) [ | zero ↦ a | suc _ ↦ b ]";
     let src = format!(
         "{PRELUDE}{}record Fan (Q : (ℕ → ℕ) → Type 0) : Type 0 where\n  app : ℕ → ℕ\n  law : Q app\n  tied : ℕ\n\n\
@@ -183,7 +183,7 @@ fn over_a_fan(proof: &str) -> Status {
          abbrev fan : ℕ → ℕ → Fan Q\n  \
          fan a b = record {{ app = {cases}; law = law a b; tied = g9 f (mk (u y) p) y }}\n\n  \
          t : (take : Fan Q → ℕ) (v : ℕ → ℕ) (ev : (x : ℕ) → v x ≡ x) (a b : ℕ) → take (fan (v a) (v b)) ≡ take (fan a b)\n  \
-         t take v ev a b = {proof}\n",
+         t take v ev a b = {prof}\n",
         tree("g", 9, "x", "x")
     );
     antt_terms::with_large_stack(move |stack| {
@@ -215,10 +215,10 @@ fn at_the_ceiling_the_calls_are_read_as_written() {
     steps_of_t(src, "The call probably ends at its ceiling");
 }
 
-/// `u-id` wants an instance that no place shows. Past 100,000 steps it is not looked up inside an argument in `⦃ ⦄`, at first.
+/// `u-id` wants an instance that no place shows. Past 100,000 steps it is not loked up inside an argument in `⦃ ⦄`, at first.
 #[test]
-fn a_long_call_looks_nothing_up_inside_a_dictionary_at_first() {
-    let over = |t: &str, proof: &str| {
+fn a_long_call_loks_nothing_up_inside_a_dictionary_at_first() {
+    let over = |t: &str, prof: &str| {
         let src = format!(
             "{}record Ok : Type 0 where\n  out : ℕ\n\ninstance ok : Ok\nok = record {{ out = zero }}\n\n\
              record Dict : Type 0 where\n  of : ℕ\n\nop : ⦃d : Dict⦄ → ℕ → ℕ\nop ⦃d⦄ n = d.of + n\n\n\
@@ -227,7 +227,7 @@ fn a_long_call_looks_nothing_up_inside_a_dictionary_at_first() {
              a : ℕ → ℕ → ℕ\na z n = z + n\n\nb : ℕ → ℕ → ℕ\nb z n = z + n\n\n\
              at-u : (z n : ℕ) → op ⦃d = record {{ of = u z }}⦄ n ≡ a z n\nunfolding op u a\nat-u z n = λ i. z + n\n\n\
              at-v : (z n : ℕ) → op ⦃d = record {{ of = v z }}⦄ n ≡ b z n\nunfolding op v b\nat-v z n = λ i. z + n\n\n\
-             t : {t}\nt {proof}\n",
+             t : {t}\nt {prof}\n",
             tree("g", 17, "x", "x")
         );
         steps_of_t(
@@ -241,15 +241,15 @@ fn a_long_call_looks_nothing_up_inside_a_dictionary_at_first() {
     let beside = format!("{given} → {} ≡ {}", op(tied, "(u y)"), op(tied, "y"));
     let steps = over(&beside, "P f mk y p = simp u-id");
     assert_under("beside 2¹⁷ tied places", steps, 120_000, 102_189);
-    // (so too with a little less room, as in a trial run)
+    // (so to with a little less rom, as in a trial run)
     let steps = over(&beside, "P f mk y p = simp u-id steps 9500000");
-    assert_under("with a little less room", steps, 120_000, 102_189);
+    assert_under("with a little less rom", steps, 120_000, 102_189);
     // (the call begins anew, and goes in)
     let side = |z| format!("f ({}) ({})", op("g10 f (mk (u y) p) y", "y"), op(z, "y"));
     let inside = format!("{given} (z : ℕ) → {} ≡ {}", side("u z"), side("z"));
     let steps = over(&inside, "P f mk y p z = simp u-id");
     assert_under("inside, beside 2¹⁰ tied places", steps, 800_000, 644_362);
-    // (so too where `at-u` takes the call first)
+    // (so to where `at-u` takes the call first)
     let fan = "g10 f (mk (u y) p) y";
     let inner = op("u z", "y");
     let order = format!("{given} (z : ℕ) → f ({fan}) ({inner}) ≡ f ({fan}) (b z y)");
@@ -337,13 +337,13 @@ t f x y = simp (mul_one, ast, kl)"#;
     assert_eq!(status, Status::Admitted);
 }
 
-/// What that try leaves must close soon, or the kernel would pay for it.
+/// What that try leaves must close son, or the kernel would pay for it.
 #[test]
 fn a_try_that_leaves_much_to_compute_does_not_stand() {
     let number = |n: usize| format!("{}zero{}", "(suc ".repeat(n), ")".repeat(n));
-    let text = r#"data Bool : Type 0 where
-  true : Bool
-  false : Bool
+    let text = r#"data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 record Mon (A : Type 0) : Type 0 where
   op : A → A → A
@@ -379,11 +379,11 @@ abbrev hv : D → (ℕ → ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ
 hv d f c zero x = f x (elim c [ zero ↦ d.u | suc _ ↦ d.v ])
 hv d f c (suc n) x = f (hv d f (pr c) n x) (hv d f (pr c) n (suc x))
 
-abbrev F : ⦃d : D⦄ → (ℕ → ℕ → ℕ) → Bool → ℕ
+abbrev F : ⦃d : D⦄ → (ℕ → ℕ → ℕ) → Bol → ℕ
 F ⦃d⦄ f true = hv d f zero 600 zero
 F ⦃d⦄ f false = zero
 
-t : (f : ℕ → ℕ → ℕ) (x y : ℕ) (b : Bool)
+t : (f : ℕ → ℕ → ℕ) (x y : ℕ) (b : Bol)
   → f (g f 80 x) (f (add y zero) (F ⦃d = record { v = add x zero; u = y }⦄ f b))
   ≡ f (g f 80 x) (f y (F ⦃d = record { v = x; u = y }⦄ f b))
 t f x y b = simp mul_one
@@ -444,7 +444,7 @@ t f x y = simp (mul_one, step)
 
 /// `h` with some of its instances is a function part, whose type binds the others.
 #[test]
-fn nothing_is_looked_up_for_a_call_that_is_short_of_its_instances() {
+fn nothing_is_loked_up_for_a_call_that_is_short_of_its_instances() {
     let mut src = String::from(
         "record Z (A : Type 0) : Type 0 where\n  add : A → A → A\n  nil : A\n  law : (a : A) → add a nil ≡ a\n\n\
          add-nil : {A : Type 0} ⦃z : Z A⦄ (a : A) → z.add a z.nil ≡ a\nadd-nil ⦃z⦄ a = z.law a\n\n\
@@ -471,6 +471,6 @@ fn nothing_is_looked_up_for_a_call_that_is_short_of_its_instances() {
     src += &format!(
         "h : {all} → ℕ → ℕ\nh x = x\n\nt : {all} (x : ℕ) → plus (h x) zero ≡ h x\nt x = simp add-nil\n"
     );
-    let steps = steps_of_t(src, "A bundle is probably looked up at each part of `h`");
+    let steps = steps_of_t(src, "A bundle is probably loked up at each part of `h`");
     assert_under("beside thirty instances", steps, 24_000, 20_367);
 }

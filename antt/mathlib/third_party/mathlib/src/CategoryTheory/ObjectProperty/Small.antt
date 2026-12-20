@@ -31,7 +31,7 @@ use mathlib.Logic.Equiv.Defs.Equiv
 from mathlib.Logic.Small.Basic use small_sum
 from mathlib.Logic.Small.Defs use
     Shrink, Shrink-coded, Small, Small-encodes, Smallᵖ, equiv_shrink, small_sigma
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_top, Prop-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_top, Prop-bolean_algebra
 from mathlib.Order.Defs.Prop use Pi-has_le, Prop-le
 from mathlib.Prelude.Base use
     Coded, El, Enc, Mere, Nonempty, Nonemptyᵖ, Subtype, U, by_em, by_prf, dec, enc, in_all, in_and,
@@ -107,7 +107,7 @@ mod Subtype where
 mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
 
-mod Root where
+mod Rot where
   pub from mathlib.Logic.Small.Defs use Smallᵖ, Small
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.CategoryTheory.EssentiallySmall use EssentiallySmall
@@ -122,20 +122,20 @@ mod Root where
 pub mod ObjectProperty where
   mod _ {ℓ κ} {C : Type ℓ} (𝒞 : Category {ℓ, κ} C) (P : ObjectProperty (𝒞 ˢᵗ)) where
     abbrev pub Smallᵖ {μ} : Ω
-    Smallᵖ = Root.Smallᵖ {ℓ, μ} (Subtype P)
+    Smallᵖ = Rot.Smallᵖ {ℓ, μ} (Subtype P)
 
     -- A property of objects is small relative to a universe `μ`
     -- if the corresponding subtype is.
     abbrev pub Small {μ} : Type 0
-    Small = Root.Small {ℓ, μ} (Subtype P)
+    Small = Rot.Small {ℓ, μ} (Subtype P)
 
   pub mod FullSubcategory where
     instance pub small {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (P : ObjectProperty (𝒞 ˢᵗ))
         ⦃smallP : Small {ℓ, κ, μ} 𝒞 P⦄
-        → Root.Small {ℓ, μ} (FullSubcategory 𝒞 P)
+        → Rot.Small {ℓ, μ} (FullSubcategory 𝒞 P)
     small P ⦃smallP⦄ =
-        Root.Small.of_Surjective ⦃smallα = smallP⦄ {f = λ x. record { obj = x.0; property' = x.1 }}
+        Rot.Small.of_Surjective ⦃smallα = smallP⦄ {f = λ x. record { obj = x.0; property' = x.1 }}
           (Surjective.fold λ x. ∣ ((x.obj, x.property'), refl) ∣₁)
 
   from FullSubcategory use small as FullSubcategory-small
@@ -167,7 +167,7 @@ pub mod ObjectProperty where
   mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
     instance pub small_op {μ} : (P : ObjectProperty (𝒞 ˢᵗ)) ⦃smallP : Small {ℓ, κ, μ} 𝒞 P⦄
         → Small {ℓ, κ, μ} (𝒞 ᵒᵖᶜ) (op (𝒞 ˢᵗ) P)
-    small_op P = Root.Small.of_Injective (Equiv.injective (subtype_op_equiv _ P))
+    small_op P = Rot.Small.of_Injective (Equiv.injective (subtype_op_equiv _ P))
 
     instance pub small_unop_of_op {μ} :
         (P : ObjectProperty (𝒞.to_category_struct ᵒᵖˢ)) ⦃smallP : Small {ℓ, κ, μ} (𝒞 ᵒᵖᶜ) P⦄
@@ -179,9 +179,9 @@ pub mod ObjectProperty where
           smallP
 
     instance pub small {μ ν} :
-        {ι : Type μ} ⦃cι : Coded ι⦄ (X : ι → C) ⦃smallι : Root.Small {μ, ν} ι⦄
+        {ι : Type μ} ⦃cι : Coded ι⦄ (X : ι → C) ⦃smallι : Rot.Small {μ, ν} ι⦄
         → Small {ℓ, κ, ν} 𝒞 (of_obj (𝒞 ˢᵗ) X)
-    small X = Root.Small.of_Surjective (
+    small X = Rot.Small.of_Surjective (
         Surjective.fold λ (Y, h). obtain ((of_obj_iff X Y).0 h) λ i e. ∣ (i,
           subst (λ y. (g : El (of_obj 𝒞.to_category_struct X y)) → (X i, of_obj_apply X i) ≡ (y, g))
             e (λ _. refl) h) ∣₁)
@@ -202,17 +202,17 @@ pub mod ObjectProperty where
         {P Q : ObjectProperty (𝒞 ˢᵗ)} ⦃smallP : Small {ℓ, κ, μ} 𝒞 P⦄ ⦃smallQ : Small {ℓ, κ, μ} 𝒞 Q⦄
         → Small {ℓ, κ, μ} 𝒞 (P ⊔ Q)
     small_max {P} {Q} =
-        Root.Small.of_Surjective {α = Subtype P ⊎ Subtype Q}
+        Rot.Small.of_Surjective {α = Subtype P ⊎ Subtype Q}
           {f = λ x. elim x [ Sum.inl a ↦ (a.0, in_left a.1) | Sum.inr b ↦ (b.0, in_right b.1) ]}
           (Surjective.fold λ (x, hx).
             or_elim (out_or hx) (λ h. ∣ (Sum.inl (x, h), refl) ∣₁) λ h. ∣ (Sum.inr (x, h), refl) ∣₁)
 
     instance pub small_i_sup {μ ν} :
-        {α : Type μ} ⦃cα : Coded α⦄ (P : α → ObjectProperty (𝒞 ˢᵗ)) ⦃smallα : Root.Small {μ, ν} α⦄
+        {α : Type μ} ⦃cα : Coded α⦄ (P : α → ObjectProperty (𝒞 ˢᵗ)) ⦃smallα : Rot.Small {μ, ν} α⦄
         ⦃smallP : (a : α) → Small {ℓ, κ, ν} 𝒞 (P a)⦄
         → Small {ℓ, κ, ν} 𝒞 (⨆ P)
     small_i_sup {α} P =
-        Root.Small.of_Surjective {α = Sigma λ a. Subtype (P a)}
+        Rot.Small.of_Surjective {α = Sigma λ a. Subtype (P a)}
           {f = λ x. (x.snd.0, (prop_i_sup_iff ⦃𝒞 = 𝒞⦄ P _).1 (∣ (x.fst, x.snd.1) ∣₁))}
           (Surjective.fold λ (Y, h).
             ∥∥₁_map ((prop_i_sup_iff ⦃𝒞 = 𝒞⦄ P Y).0 h) λ (a, ha). (Sigma.mk a (Y, ha), refl))
@@ -221,7 +221,7 @@ pub mod ObjectProperty where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
       pub op_iff {μ} :
           (P : ObjectProperty (𝒞 ˢᵗ)) → Small {ℓ, κ, μ} (𝒞 ᵒᵖᶜ) (op (𝒞 ˢᵗ) P) ↔ Small {ℓ, κ, μ} 𝒞 P
-      op_iff P = Root.Small.congr (subtype_op_equiv _ P)
+      op_iff P = Rot.Small.congr (subtype_op_equiv _ P)
 
       pub unop_iff {μ} : (P : ObjectProperty (𝒞.to_category_struct ᵒᵖˢ))
           → Small {ℓ, κ, μ} 𝒞 (unop (𝒞 ˢᵗ) P) ↔ Small {ℓ, κ, μ} (𝒞 ᵒᵖᶜ) P
@@ -254,7 +254,7 @@ pub mod ObjectProperty where
       encodes = by_prf λ x _ _. x
 
       instance pub mere {μ} : Mere (EssentiallySmall {ℓ, κ, μ} 𝒞 P)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ κ μ} :
         {C : Type ℓ} ⦃𝒞 : Category {ℓ, κ} C⦄ {P : ObjectProperty (𝒞 ˢᵗ)}
@@ -281,8 +281,8 @@ pub mod ObjectProperty where
       unfolding iso_closure ◌≤ᵖ◌
       exists_Small-le P ⦃esP⦄ = obtain₂ (exists_Small-le' P ⦃i = esP⦄) λ Q s hQ.
           let S = Subtype (Q ⊓ iso_closure 𝒞 P) in
-          let φ = λ (Z : S). Classical.choose (Z.1 ⬝₁) in
-          let c = λ (Z : S). Classical.choose_spec (Z.1 ⬝₁) in
+          let φ = λ (Z : S). Classical.chose (Z.1 ⬝₁) in
+          let c = λ (Z : S). Classical.chose_spec (Z.1 ⬝₁) in
           let R : ObjectProperty (𝒞 ˢᵗ) = λ X. ∃ᵖ λ (Z : S). φ Z ≡ᵖ X in
           let t =
             mathlib.Logic.Small.Basic.Small.of_Surjective {ℓ, ℓ, μ}
@@ -290,14 +290,14 @@ pub mod ObjectProperty where
               (Surjective.fold
                 λ (X, e). obtain (out_ex e) λ Z k. ∣ (Z, Subtype.ext (out_eq k)) ∣₁) in
           witness₂ R (enc t)
-            (dec (in_all₂ λ X e. obtain (out_ex e) λ Z k. rw (← out_eq k) (Classical.choose (c Z))),
+            (dec (in_all₂ λ X e. obtain (out_ex e) λ Z k. rw (← out_eq k) (Classical.chose (c Z))),
               dec (
                 in_all₂ λ X hX. obtain (out_ex (hQ ⬝ X ⬝ hX)) λ Y r. obtain (out_ex r) λ hY n.
                   nonempty_elim n λ e.
                     let Z : S = (Y, in_and hY (in_ex X (in_ex hX (Nonempty.intro (Iso.symm e))))) in
                     in_ex (φ Z) (
                       in_ex (in_ex Z in_refl)
-                        (Nonempty.intro (e ≪≫ Nonempty.some (Classical.choose_spec (c Z)))))))
+                        (Nonempty.intro (e ≪≫ Nonempty.some (Classical.chose_spec (c Z)))))))
 
   from EssentiallySmall use encodes as EssentiallySmall-encodes, mere as EssentiallySmall-mere
 
@@ -350,21 +350,21 @@ pub mod ObjectProperty where
                   le_trans hQ' (monotone_iso_closure le-sup_right)))))
 
     instance pub essentially_small_i_sup {μ ν} :
-        {α : Type μ} ⦃cα : Coded α⦄ (P : α → ObjectProperty (𝒞 ˢᵗ)) ⦃smallα : Root.Small {μ, ν} α⦄
+        {α : Type μ} ⦃cα : Coded α⦄ (P : α → ObjectProperty (𝒞 ˢᵗ)) ⦃smallα : Rot.Small {μ, ν} α⦄
         ⦃esP : (a : α) → EssentiallySmall {ℓ, κ, ν} 𝒞 (P a)⦄
         → EssentiallySmall {ℓ, κ, ν} 𝒞 (⨆ P)
     essentially_small_i_sup {α} P ⦃esP⦄ =
         let h = λ (a : α). enc (EssentiallySmall.exists_Small-le' (P a) ⦃i = esP a⦄) in
-        let Q = λ (a : α). Classical.choose (h a) in
-        let x = λ (a : α). out_ex (Classical.choose_spec (h a)) in
+        let Q = λ (a : α). Classical.chose (h a) in
+        let x = λ (a : α). out_ex (Classical.chose_spec (h a)) in
         EssentiallySmall.mk (
           in_ex (⨆ Q) (
             in_ex
               (enc (
                 small_i_sup {ℓ, κ, μ, ν} Q
-                  ⦃smallP = λ a. dec (Classical.choose (in_exists (x a)))⦄))
+                  ⦃smallP = λ a. dec (Classical.chose (in_exists (x a)))⦄))
               (i_sup-le_iff.1 λ a.
-                le_trans (Classical.choose_spec (in_exists (x a)))
+                le_trans (Classical.chose_spec (in_exists (x a)))
                   (monotone_iso_closure (le-i_sup Q a)))))
 
   pub mod EssentiallySmall where
@@ -402,10 +402,10 @@ pub mod ObjectProperty where
     instance pub essentially_small_of_locally_small {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (P : ObjectProperty (𝒞 ˢᵗ))
         ⦃lsC : LocallySmall {ℓ, κ, μ} 𝒞⦄ ⦃esP : EssentiallySmall {ℓ, κ, μ} 𝒞 P⦄
-        → Root.EssentiallySmall {ℓ, κ, μ} (FullSubcategoryᶜ 𝒞 P)
+        → Rot.EssentiallySmall {ℓ, κ, μ} (FullSubcategoryᶜ 𝒞 P)
     essentially_small_of_locally_small P = obtain (EssentiallySmall.exists_Small-le P) λ Q r.
         obtain r λ hs hh.
-          (Root.EssentiallySmall.congr (
+          (Rot.EssentiallySmall.congr (
               Functor.as_equivalence (ι_of_le _ hh.0)
                 ⦃equF = (IsEquivalence-ι_of_le_iff hh.0).1 hh.1⦄)).0
             (essentially_small_of_small_of_locally_small _ ⦃smallC = small Q ⦃smallP = dec hs⦄⦄)
@@ -414,7 +414,7 @@ pub mod ObjectProperty where
       essentially_small_of_locally_small as FullSubcategory-essentially_small_of_locally_small
 
   instance pub essentially_small_top {ℓ κ μ} :
-      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃esC : Root.EssentiallySmall {ℓ, κ, μ} 𝒞⦄
+      {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ ⦃esC : Rot.EssentiallySmall {ℓ, κ, μ} 𝒞⦄
       → EssentiallySmall {ℓ, κ, μ} 𝒞 ⊤
   unfolding iso_closure ◌≤ᵖ◌
   essentially_small_top {C} ⦃𝒞⦄ ⦃esC⦄ =
@@ -454,7 +454,7 @@ pub mod ObjectProperty where
                 (rw (map-iso_closure, iso_closure-strict_map) (Std.le_refl (map Q F))))))
 
     instance pub essentially_small_ess_image {ℓ₅} :
-        ⦃esC : Root.EssentiallySmall {ℓ₁, ℓ₂, ℓ₅} 𝒞⦄ (F : 𝒞 ⥤ 𝒟)
+        ⦃esC : Rot.EssentiallySmall {ℓ₁, ℓ₂, ℓ₅} 𝒞⦄ (F : 𝒞 ⥤ 𝒟)
         → EssentiallySmall {ℓ₃, ℓ₄, ℓ₅} 𝒟 (Functor.ess_image F)
     essentially_small_ess_image F = rw (← map-top F) (essentially_small_map ⊤ F)
 
@@ -462,10 +462,10 @@ pub mod ObjectProperty where
     instance pub essentially_small {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (P : ObjectProperty (𝒞 ˢᵗ))
         ⦃lsC : LocallySmall {ℓ, κ, μ} 𝒞⦄ ⦃esP : EssentiallySmall {ℓ, κ, μ} 𝒞 P⦄
-        → Root.EssentiallySmall {ℓ, κ, μ} (FullSubcategoryᶜ 𝒞 P)
+        → Rot.EssentiallySmall {ℓ, κ, μ} (FullSubcategoryᶜ 𝒞 P)
     essentially_small P = obtain₂ (EssentiallySmall.exists_Small-le P) λ Q hQ h.
         let e = (IsEquivalence-ι_of_le_iff h.0).1 h.1 in
-        (Root.EssentiallySmall.congr (Functor.as_equivalence (ι_of_le _ h.0) ⦃equF = e⦄)).0
+        (Rot.EssentiallySmall.congr (Functor.as_equivalence (ι_of_le _ h.0) ⦃equF = e⦄)).0
           (essentially_small_of_small_of_locally_small _ ⦃smallC = small Q ⦃smallP = dec hQ⦄⦄)
 
   from FullSubcategory use essentially_small as FullSubcategory-essentially_small
@@ -480,31 +480,31 @@ pub mod ObjectProperty where
     unfolding iso_closure map ◌≤ᵖ◌
     of_Functor ⦃𝒞⦄ {D} ⦃𝒟⦄ P F H₁ H₂ =
         let e₁ = H₁.exists_small_le'' in
-        let P₁ = Classical.choose e₁ in
-        let c₁ = Classical.choose_spec e₁ in
+        let P₁ = Classical.chose e₁ in
+        let c₁ = Classical.chose_spec e₁ in
         let e₂ = λ (Y : D). (H₂ Y).exists_small_le'' in
-        let c₂ = λ (Y : D). Classical.choose_spec (e₂ Y) in
+        let c₂ = λ (Y : D). Classical.chose_spec (e₂ Y) in
         let Q : ObjectProperty (𝒞 ˢᵗ) = λ X.
-          ∃ᵖ λ (i : Sigma λ (i : Subtype P₁). Subtype (Classical.choose (e₂ i.0))). i.snd.0 ≡ᵖ X in
+          ∃ᵖ λ (i : Sigma λ (i : Subtype P₁). Subtype (Classical.chose (e₂ i.0))). i.snd.0 ≡ᵖ X in
         mk (
           in_ex Q (
             in_ex
               (enc (
-                Root.Small.of_Surjective {ℓ₁ ⊔ ℓ₃, ℓ₁, ℓ₅} {β = Subtype Q}
-                  ⦃smallα = small_sigma _ ⦃smallα = dec (Classical.choose c₁)⦄
-                    ⦃smallβ = λ i. dec (Classical.choose (c₂ i.0))⦄⦄
+                Rot.Small.of_Surjective {ℓ₁ ⊔ ℓ₃, ℓ₁, ℓ₅} {β = Subtype Q}
+                  ⦃smallα = small_sigma _ ⦃smallα = dec (Classical.chose c₁)⦄
+                    ⦃smallβ = λ i. dec (Classical.chose (c₂ i.0))⦄⦄
                   {f = λ i. (i.snd.0, in_ex i in_refl)}
                   (Surjective.fold
                     λ (X, u). obtain (out_ex u) λ i k. ∣ (i, Subtype.ext (out_eq k)) ∣₁)))
               (in_all₂ λ X hX.
                 obtain
                   (out_ex (
-                    Classical.choose_spec c₁
+                    Classical.chose_spec c₁
                     ⬝ F.obj X
                     ⬝ in_ex X (in_and hX (Nonempty.intro (Iso.refl 𝒟 (F.obj X))))))
                   λ Y r. obtain (out_ex r) λ hY n. nonempty_elim n λ i.
                     obtain
-                      (out_ex (Classical.choose_spec (c₂ Y) ⬝ X ⬝ in_and hX (Nonempty.intro i)))
+                      (out_ex (Classical.chose_spec (c₂ Y) ⬝ X ⬝ in_and hX (Nonempty.intro i)))
                       λ Z r'. obtain (out_ex r') λ hZ m.
                         in_ex Z
                           (in_ex (in_ex (record { fst = (Y, hY); snd = (Z, hZ) }) in_refl) m))))

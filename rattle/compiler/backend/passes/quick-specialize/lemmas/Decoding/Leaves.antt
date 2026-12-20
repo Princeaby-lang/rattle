@@ -50,26 +50,26 @@ use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use slice
 from RattleSpecializer.Leaves use Mention, Parts, leaf_parts, of_term, of_type, target_of
 from RattleSpecializer.Meaning use AreAmong, Each
-from RattleSpecializer.Proofs.Pairs use each_long, each_more, each_next, partner_in
-from RattleSpecializer.Proofs.Spans use mapped_is
+from RattleSpecializer.Profs.Pairs use each_long, each_more, each_next, partner_in
+from RattleSpecializer.Profs.Spans use mapped_is
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length, length-append, length-map, set
 from native.Nat use le_refl
-from std.Bool use Bool, false, false≢true, not, true, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌||◌
 from std.List use List, List as Vec, [], append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub still_marked :
-    (marks : List Bool) (index : ℕ) → AreAmong (marked marks) (marked (set marks index true))
+    (marks : List Bol) (index : ℕ) → AreAmong (marked marks) (marked (set marks index true))
 still_marked [] _ _ p = p
 still_marked (_ ∷ _) zero zero _ = refl
 still_marked (_ ∷ _) zero (suc _) p = p
 still_marked (_ ∷ _) (suc _) zero p = p
 still_marked (_ ∷ rest) (suc index) (suc other) p = still_marked rest index other p
 
-abbrev pub MayReadAll : (late : Bool)
+abbrev pub MayReadAll : (late : Bol)
     → List Mir.Operand
     → (scene : Scene) → Side
     → Assigned
@@ -80,14 +80,14 @@ MayReadAll late operands scene source watched point =
     × (late ≡ true → all (is_assigned λ x. not (watched x) || sure x) operands ≡ true)
     × ((m : Locals) → point.P m → HasAll sure m)
 
-both_parts : {A : Type 0} (test : A → Bool) (front : List A) (last : A)
+both_parts : {A : Type 0} (test : A → Bol) (front : List A) (last : A)
     → all test (front ++ [ last ]) ≡ true
     → (all test front ≡ true) × (test last ≡ true)
 both_parts _ [] _ p = (refl, grind_qf only p)
 both_parts test (_ ∷ rest) last p = grind_qf only (p, both_parts test rest last)
 
 pub may_read_fewer :
-    (late : Bool) (front : List Mir.Operand) (a : Mir.Operand) (scene : Scene) (source : Side)
+    (late : Bol) (front : List Mir.Operand) (a : Mir.Operand) (scene : Scene) (source : Side)
     (watched : Assigned) (point : Point scene.Index)
     → MayReadAll late (front ++ [ a ]) scene source watched point
     → MayReadAll late front scene source watched point
@@ -99,7 +99,7 @@ may_read_fewer _ front a _ _ _ _ (sure, early, late, has) = ((sure,
       λ p m q. (both_parts _ front a (early p m q)).0, λ p. (both_parts _ front a (late p)).0, has),
     (sure, early, late, has))
 
-mod _ {old new : Builder} {x y : Decoder} (late : Bool) (front : List Mir.Operand) (a : Mir.Operand)
+mod _ {old new : Builder} {x y : Decoder} (late : Bol) (front : List Mir.Operand) (a : Mir.Operand)
     (value : ℕ)
     (read : Step Unit
       (IsRead old new y value)
@@ -159,7 +159,7 @@ mod _ {old new : Builder} {x y : Decoder} (late : Bool) (front : List Mir.Operan
           rw is
             λ m p. let found = has m p local (grind_qf only (known, watched)) in grind_qf only found
 
-  pub read_constant : (is_supported : Bool)
+  pub read_constant : (is_supported : Bol)
       → (is_supported ≡ true → (y.is_supported ≡ true) × (2 ^ 31 ≤ value))
       → ((local : ℕ) → a ≡ Mir.copy local → y.is_supported ≡ false)
       → Goal (record y { is_supported = is_supported })
@@ -182,7 +182,7 @@ is_term (Ty.Term _) _ same = cc only same
 is_term _ _ never = absurd (cc only never)
 
 pub mentions_next :
-    {old middle : Builder} {earlier between later : Decoder} {are_terms : Bool} (done : List Ty)
+    {old middle : Builder} {earlier between later : Decoder} {are_terms : Bol} (done : List Ty)
     (ty : Ty) (term : ℕ)
     → ListsMentioned old middle earlier between are_terms done
     → NamesOwn middle.terms.own between later ty term
@@ -263,7 +263,7 @@ abbrev view : Other → Theory.Other
 view it = record { statement = first_of (body_of it.statement); term_count = it.term_count }
 
 pub lists_only :
-    (old : Builder) (read last : Decoder) (new : Builder) (has_terms : Bool) (types : List Ty)
+    (old : Builder) (read last : Decoder) (new : Builder) (has_terms : Bol) (types : List Ty)
     → ListsMentioned old new read last has_terms types
     → Step Unit (ListsMentioned old new read last has_terms types) old new read last Quietly
 lists_only old read last new _ _ it = record {
@@ -277,7 +277,7 @@ lists_only old read last new _ _ it = record {
 }
 
 mod _ (b middle : Builder) (d noting read last : Decoder) (others : Vec Other) (own : Other)
-    (ty : ℕ) (is_pure : Bool) (flags : ℕ) where
+    (ty : ℕ) (is_pure : Bol) (flags : ℕ) where
   abbrev body : Mir.Body
   body = body_of own.statement
 

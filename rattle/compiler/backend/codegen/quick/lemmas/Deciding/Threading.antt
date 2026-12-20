@@ -16,7 +16,7 @@ from Rattle.flat.specs.Lemmas.Passes.Naming use in_last
 from Rattle.flat.specs.Lemmas.Passes.Picking.Parts use is_part
 from Rattle.flat.specs.Passes.Bypassing use
     AreDone, AreLocal, AreOwn, Bypasses, Holding, IsBypass, IsHoist, Reruns, cell, is_still, unknown
-from Rattle.flat.specs.Passes.Inserting use MakesRoom, Searches, moved
+from Rattle.flat.specs.Passes.Inserting use MakesRom, Searches, moved
 from Rattle.flat.specs.Passes.Pruning use may_go
 from Rattle.flat.specs.Pruning use HasDropped, is_marked
 from Rattle.flat.specs.Threading use
@@ -30,10 +30,10 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at
 from Rattle.flat_ir.specs.Program use IsShaped, has_third, kind_at, nothing, op_at, third
 from Rattle.flat_ir.types use Kind, Op
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use get_or, get_or-eq_default, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -46,14 +46,14 @@ pub finds_next : (b : Builder) (old new : Lives) (first second : List ℕ) (posi
       → IsReadAt old.last_reads first op.a position
         × IsReadAt first second op.b position
         × IsReadAt second new.last_reads (third op) position
-      → new.loops ≡ old.loops ++ [ latest ]
+      → new.lops ≡ old.lops ++ [ latest ]
       → ((earlier : ℕ)
           → earlier ≤ position
-          → kind_at (program_of b) earlier ≡ Kind.Loop
+          → kind_at (program_of b) earlier ≡ Kind.Lop
           → earlier ≤ latest)
       → AreFoundBelow b new (position + 1)
-finds_next b old new _ _ position latest so_far ((x, a), (y, b'), (z, c)) loops is_latest = record {
-  sizes = (z ∙ y ∙ x ∙ so_far.sizes.0, rw (loops, length-append) (omega only so_far.sizes.1));
+finds_next b old new _ _ position latest so_far ((x, a), (y, b'), (z, c)) lops is_latest = record {
+  sizes = (z ∙ y ∙ x ∙ so_far.sizes.0, rw (lops, length-append) (omega only so_far.sizes.1));
   reads = λ other index inside reads.
       by_test (eqb other position)
         (λ here.
@@ -63,16 +63,16 @@ finds_next b old new _ _ position latest so_far ((x, a), (y, b'), (z, c)) loops 
           let early : other < position = grind_qf only (apart, inside) in
           grind_qf only (early, so_far.reads other index early reads, a index, b' index, c index);
   are_early = λ index. grind_qf only (so_far.are_early index, a index, b' index, c index);
-  loops = λ other earlier (before, inside) kind.
+  lops = λ other earlier (before, inside) kind.
       by_test (eqb other position)
         (λ here.
-          let same : other ≡ length old.loops = grind_qf only (here, so_far.sizes.1) in
-          rw (loops, same, last_item old.loops latest 0)
+          let same : other ≡ length old.lops = grind_qf only (here, so_far.sizes.1) in
+          rw (lops, same, last_item old.lops latest 0)
             (is_latest earlier (omega only (before, inside)) kind))
         λ apart.
           let early : other < position = grind_qf only (apart, inside) in
-          rw (loops, earlier_item old.loops [ latest ] other 0 (rw so_far.sizes.1 early))
-            (so_far.loops other earlier (before, early) kind);
+          rw (lops, earlier_item old.lops [ latest ] other 0 (rw so_far.sizes.1 early))
+            (so_far.lops other earlier (before, early) kind);
 }
 
 are_local :
@@ -86,13 +86,13 @@ are_local b lives found = record {
           let none_there : op_at (program_of b) position ≡ nothing =
             get_or-eq_default b.ops nothing (grind_qf only past) in
           absurd (grind_qf only (positive, rw none_there at reads));
-  has_no_loop = λ index position positive within kind.
+  has_no_lop = λ index position positive within kind.
       let last = max (get_or lives.last_reads index 0) index in
       let inside = is_inside (program_of b) position λ never. cc only (never, kind) in
-      let facts : (position ≤ last) × (get_or lives.loops last 0 ≤ index) =
+      let facts : (position ≤ last) × (get_or lives.lops last 0 ≤ index) =
         grind_qf only (positive, within) in
       omega only (facts, within,
-        found.loops last position (facts.0, omega only (found.are_early index, inside, within))
+        found.lops last position (facts.0, omega only (found.are_early index, inside, within))
           kind);
 }
 
@@ -111,7 +111,7 @@ mod _ (b : Builder) (search : Search) where
         (are_own known, λ it is_in simple. omega only (early, (latest it is_in simple known).1))
 
   mod _ (start : ℕ) (old new : Walk) where
-    pub follows_skip : (has_moved : Bool)
+    pub follows_skip : (has_moved : Bol)
         → IsFollowing b search start old
         → Skips b search.plan old new has_moved
         → IsFollowing b search start new
@@ -251,11 +251,11 @@ mod _ (old middle : Builder) (search : Search) (can : CanVerify old search)
       by_test (ltb start (length old.ops)) (λ inside. grind_qf only inside)
         λ past. absurd (omega only (some_ops, none_past start (grind_qf only past)))
 
-  room : MakesRoom all
-  room = (verified.sizes.0,
+  rom : MakesRom all
+  rom = (verified.sizes.0,
       λ position.
         by_test (ltb position (length old.ops))
-          (λ inside. (verified.are_right position (grind_qf only inside)).room)
+          (λ inside. (verified.are_right position (grind_qf only inside)).rom)
           λ past.
             grind_qf only (past, can.0.tables.1, none_past (suc position) (grind_qf only past)))
 
@@ -271,12 +271,12 @@ mod _ (old middle : Builder) (search : Search) (can : CanVerify old search)
       (record {
         is_indexed = can_check.is_ready.2;
         tables = (can_check.tables.0, can_check.tables.1, verified.sizes.3);
-        room = (room,
+        rom = (rom,
             by_test (eqb (all.len 0) 0) (λ none. grind_qf only none)
               λ other.
                 let some_ops : 0 < all.len 0 = grind_qf only other in
                 let gap = ((verified.are_right 0 (is_inside_if 0 some_ops)).is_way some_ops).0 in
-                absurd (omega only (gap.room.0, some_ops, room.0)));
+                absurd (omega only (gap.rom.0, some_ops, rom.0)));
         fit = λ start.
             by_test (eqb (all.len start) 0) (λ none. inr (grind_qf only none))
               λ other.
@@ -312,7 +312,7 @@ mod _ (old middle : Builder) (search : Search) (can : CanVerify old search)
           middle = program_of middle;
           drops = drops old middle search.are_dropped can.3 dropped kinds;
           same_drops = refl;
-          room = own.room;
+          rom = own.rom;
           header = own.header;
           floats = own.floats;
           size = own.size;

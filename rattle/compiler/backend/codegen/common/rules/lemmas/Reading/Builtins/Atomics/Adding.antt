@@ -10,7 +10,7 @@ from Rattle.o3_interface.specs.Names use atomic
 from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Changing use
     Applies, OnIntegers, operand_size, spells_change
 from Rattle.o3_rules.specs.Lemmas.Builtins.Atomics.Layouts use
-    IsAtomic, is_atomic, is_small, of_bool, of_int, of_non_null, of_pointer
+    IsAtomic, is_atomic, is_small, of_bol, of_int, of_non_null, of_pointer
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Acting use is_for_x86
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Atomics.Accessing use AreFor
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Atomics.Plain use never_given, one_word, reading
@@ -33,13 +33,13 @@ from RattleIntegers.Integer use ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Operators use wrap
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Intrinsic, Ordering, Ty, add, can_fetch, sub, u64, u8, wrapping
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, byte, int, no_provenance, ptr, to_bits, width
 from native.Nat use mod-lt, one-le-pow
-from std.Bool use cond
+from std.Bol use cond
 from std.List use List, [], ◌∷◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -59,7 +59,7 @@ adds_integers : (ty : IntTy) → OnIntegers (add wrapping) ◌+◌ ty
 adds_integers ty a b c _ _ found = sym (to_bits-add ty a b) ∙ is_wrapped ty (a +ℤ b) c found
 
 adds : {own : Concrete} {layout : Layout} → IsAtomic own layout → Applies (add wrapping) ◌+◌ own
-adds of_bool = λ _ _ c never. absurd (none-ne-some c never)
+adds of_bol = λ _ _ c never. absurd (none-ne-some c never)
 adds (of_int ty _) = adds_integers ty
 adds of_pointer = adds_integers u64
 adds of_non_null = adds_integers u64
@@ -79,7 +79,7 @@ subtracts_integers ty a b c _ _ found =
 subtracts : {own : Concrete} {layout : Layout}
     → IsAtomic own layout
     → Applies (sub wrapping) (less (256 ^ layout.size)) own
-subtracts of_bool = λ _ _ c never. absurd (none-ne-some c never)
+subtracts of_bol = λ _ _ c never. absurd (none-ne-some c never)
 subtracts (of_int ty _) = subtracts_integers ty
 subtracts of_pointer = subtracts_integers u64
 subtracts of_non_null = subtracts_integers u64

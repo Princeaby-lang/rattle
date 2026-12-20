@@ -143,7 +143,7 @@ use mathlib.RingTheory.Localization.FractionRing.IsFractionRing
 from mathlib.RingTheory.Noetherian.Basic use Module-IsNoetherian-finite, is_noetherian_of_finite
 from mathlib.RingTheory.OreLocalization.Ring use
     OreLocalization-algebra, OreLocalization-comm_ring, OreLocalization-division_ring
-from mathlib.RingTheory.Polynomial.RationalRoot use UniqueFactorizationMonoid-is_integrally_closed
+from mathlib.RingTheory.Polynomial.RationalRot use UniqueFactorizationMonoid-is_integrally_closed
 from mathlib.RingTheory.Polynomial.UniqueFactorization use Polynomial-unique_factorization_monoid
 from mathlib.RingTheory.PolynomialAlgebra use
     Polynomial-faithful_smul_polynomials, is_scalar_tower_polynomial
@@ -246,7 +246,7 @@ pub mod Polynomial where
       self_sub-monomial-nat_degree-leading_coeff
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use coeff-map, map-Injective
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRoot, coe-map_ring_hom, eval, eval-C, eval-Multiset-prod, eval-X, eval-mul, eval-sub,
+      IsRot, coe-map_ring_hom, eval, eval-C, eval-Multiset-prod, eval-X, eval-mul, eval-sub,
       eval₂-zero, map, map-C, map-X, map-pow
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use eval-eq-sum-range
   pub from mathlib.Algebra.Polynomial.Lifts.Polynomial use
@@ -264,15 +264,15 @@ pub mod Polynomial where
       eval₂_ring_hom', map_ring_hom
   unfoldable pub from mathlib.Algebra.Polynomial.Lifts.Polynomial use lifts
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Div.Polynomial.IsRoot use dvd-coeff-zero
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use def, fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Div.Polynomial.IsRot use dvd-coeff-zero
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use def, fold
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use
         X-pow, fold, leading_coeff, «unfold»
     pub from mathlib.Algebra.Polynomial.Monic.Polynomial.Monic use add_of_right, map, sub_of_left
-    pub from mathlib.RingTheory.AdjoinRoot.Polynomial.Monic use exists_Splits-map
+    pub from mathlib.RingTheory.AdjoinRot.Polynomial.Monic use exists_Splits-map
 
   pub mod Splits where
     pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_exists_Multiset
@@ -298,7 +298,7 @@ mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
 
-mod Root where
+mod Rot where
   pub mod IsIntegral where
     pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Basic.IsIntegral use zero
 
@@ -332,7 +332,7 @@ pub mod Polynomial where
   pub IsIntegral-coeff_of_factors {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄
       ⦃algRS : Algebra R S⦄ (p : S [X]) (hpmon : IsIntegral R (leading_coeff p)) (hp : Splits p)
-      (hpr : (x : S) → IsRoot p x → IsIntegral R x) (i : ℕ)
+      (hpr : (x : S) → IsRot p x → IsIntegral R x) (i : ℕ)
       → IsIntegral R (⟦ coeff p ⟧ i)
   IsIntegral-coeff_of_factors {R} {S} p hpmon hp hpr i =
       let instance iS = classical_eq {α = S} in
@@ -346,10 +346,10 @@ pub mod Polynomial where
                       (lt_of_le_of_lt (Nat.zero-le _) (Fin.law k.snd))))
                   λ x (hx, e).
                     rw (← e, coeff-sub, coeff-X, coeff-C)
-                      (IsIntegral.sub (H (1 ≡ᵖ j) IsIntegral.one Root.IsIntegral.zero) (
+                      (IsIntegral.sub (H (1 ≡ᵖ j) IsIntegral.one Rot.IsIntegral.zero) (
                         H (j ≡ᵖ 0)
                           (hpr x (
-                            IsRoot.fold (
+                            IsRot.fold (
                               ap (eval x) hm
                               ∙ eval-mul
                               ∙ ap (eval x (𝐂 (leading_coeff p)) *◌) (
@@ -359,7 +359,7 @@ pub mod Polynomial where
                                           Multiset.mem-map)
                                         (∣ (x, (hx, sub-eq-zero.1 refl)) ∣₁)))
                               ∙ mul-zero _)))
-                          Root.IsIntegral.zero)))
+                          Rot.IsIntegral.zero)))
               i))
     where
       H : (c : Ω) ⦃d : Decidable c⦄ {a b : S}
@@ -411,7 +411,7 @@ pub mod Polynomial where
                           ∣ (p, (hp,
                             rw (aeval-map-algebra_map S ⦃sB = _⦄ ⦃stR = scalar_tower_inst⦄ x p) at (
                               aeval-eq-zero_of_dvd-aeval-eq-zero ⦃algRB = w'⦄ H
-                                (simp (IsRoot.def, eval-map-algebra_map _) at hx)))) ∣₁))
+                                (simp (IsRot.def, eval-map-algebra_map _) at hx)))) ∣₁))
                         i))))
 
 pub mod IsAlmostIntegral where
@@ -553,7 +553,7 @@ pub mod IsIntegral where
               (in_eq (Polynomial.eval₂-zero _ _))))
         λ hR.
           Nontriviality.Subsingleton-or-Nontrivial_elim
-            (λ hS. subst (IsIntegral R) (sym (out_eq (hS.all_eq' _ 𝟘))) Root.IsIntegral.zero)
+            (λ hS. subst (IsIntegral R) (sym (out_eq (hS.all_eq' _ 𝟘))) Rot.IsIntegral.zero)
             (main hR)
     where
       main : Nontrivial R → Nontrivial S → IsIntegral R (⟦ Polynomial.coeff p ⟧ i)
@@ -615,9 +615,9 @@ pub mod IsIntegral where
             unfold DFunLike.coe Polynomial.map_ring_hom in Polynomial.map-X (algebra_map R S) in
           let e2 : ⟦ φ ⟧ Xm ≡ Polynomial.X {R = S} ^ m =
             map-pow φ (Polynomial.X {R = R}) m ∙ ap (◌^ m) h₀ in
-          let hroot : Polynomial.IsRoot (Polynomial.map φ (⟦ Polynomial.taylor Xm ⟧ q))
+          let hrot : Polynomial.IsRot (Polynomial.map φ (⟦ Polynomial.taylor Xm ⟧ q))
               (p - 𝐗 ^ m) =
-            Polynomial.IsRoot.fold (
+            Polynomial.IsRot.fold (
               ap (Polynomial.eval (p - 𝐗 ^ m)) (Polynomial.map-taylor q Xm φ)
               ∙ Polynomial.taylor-eval _ _ (p - 𝐗 ^ m)
               ∙ ap (λ y. Polynomial.eval (p - 𝐗 ^ m + y) (Polynomial.map φ q)) e2
@@ -627,7 +627,7 @@ pub mod IsIntegral where
           let h2 : p - 𝐗 ^ m ∣ ⟦ φ ⟧ (Polynomial.eval Xm q) =
             subst (λ x. p - 𝐗 ^ m ∣ x)
               (Polynomial.coeff-map φ 0 ∙ ap ⟦ φ ⟧ (Polynomial.taylor-coeff-zero Xm q))
-              (Polynomial.IsRoot.dvd-coeff-zero hroot) in
+              (Polynomial.IsRot.dvd-coeff-zero hrot) in
           let hdvd : 𝐗 ^ m - p ∣ Polynomial.map (algebra_map R S) (Polynomial.eval Xm q) =
             unfold DFunLike.coe Polynomial.map_ring_hom in
             subst (λ y. y ∣ Polynomial.map (algebra_map R S) (Polynomial.eval Xm q)) (neg-sub p _)
@@ -650,7 +650,7 @@ pub mod IsIntegral where
                 (neg hI))
             λ hi.
               subst (IsIntegral R) (sym (Polynomial.coeff-eq-zero_of_nat_degree-lt hi))
-                Root.IsIntegral.zero
+                Rot.IsIntegral.zero
 
 pub mod Polynomial where
   pub IsIntegral-iff_IsIntegral-coeff {ℓ κ} :
@@ -746,7 +746,7 @@ pub mod MvPolynomial where
                     (rw
                       (coeff-rename-eq-zero v q n
                         λ u hu. elim (hn (Set.mem-range.1 (∣ (u, hu) ∣₁))) [ ])
-                      Root.IsIntegral.zero),
+                      Rot.IsIntegral.zero),
         λ H. rw (← support-sum-monomial-coeff f) (
           IsIntegral.sum ⦃algRA = algebra_mv_polynomial⦄ _ λ m _. rw monomial-eq (
             IsIntegral.mul ⦃algRA = algebra_mv_polynomial⦄

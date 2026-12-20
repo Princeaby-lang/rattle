@@ -19,19 +19,19 @@ from Rattle.wide_low.types use Inst, Loc
 from Rattle.wide_run.specs.Run use Mem, refill
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Processor use Core, set_flags, set_gpr, set_vec, set_whole
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use both_pass, both_pass as and_r, eq_of_Passes-eqb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use both_pass, both_pass as and_r, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use le_trans
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {O C : Type 0} {τ : Target O C} where
-  pub moved_here : (fl : Bool) (A B : ℕ → Type 0) (t : Regs τ) (n x n' x' : ℕ)
+  pub moved_here : (fl : Bol) (A B : ℕ → Type 0) (t : Regs τ) (n x n' x' : ℕ)
       → n ≤ n'
       → x ≤ x'
       → Moved fl A B (under t n x) (under t n' x')
@@ -45,7 +45,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = λ k. refl;
   }
 
-  pub Moved-then : {fl fl' : Bool} {A B : ℕ → Type 0} {w w₁ w₂ : Below τ}
+  pub Moved-then : {fl fl' : Bol} {A B : ℕ → Type 0} {w w₁ w₂ : Below τ}
       → Later fl w w₁
       → Moved fl' A B w₁ w₂
       → Moved (fl && fl') A B w w₂
@@ -60,7 +60,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
   }
 
   -- what was written was not in use
-  pub Moved-new : {fl : Bool} {A B : ℕ → Type 0} {w w₁ w₂ : Below τ}
+  pub Moved-new : {fl : Bol} {A B : ℕ → Type 0} {w w₁ w₂ : Below τ}
       → Later true w w₁
       → Moved fl A B w₁ w₂
       → ((g : ℕ) → A g → w.n ≤ g)
@@ -118,20 +118,20 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = λ k. refl;
   }
 
-  pub Has-on : {fl : Bool} {w w' : Below τ} {g v : ℕ} → Later fl w w' → Has g v w → Has g v w'
+  pub Has-on : {fl : Bol} {w w' : Below τ} {g v : ℕ} → Later fl w w' → Has g v w → Has g v w'
   Has-on {g = g} l h = (omega (l.more, h.0), l.general g h.0 (λ z. z) ∙ h.1)
 
-  pub has_v_on : {fl : Bool} {w w' : Below τ} {g v : ℕ} → Later fl w w' → HasV g v w → HasV g v w'
+  pub has_v_on : {fl : Bol} {w w' : Below τ} {g v : ℕ} → Later fl w w' → HasV g v w → HasV g v w'
   has_v_on {g = g} l h =
       (omega (l.more_vectors, h.0), ap (λ (a : ℕ). a % 2 ^ 64) (l.vector g h.0 λ z. z) ∙ h.1)
 
   pub has_high_on :
-      {fl : Bool} {w w' : Below τ} {g v : ℕ} → Later fl w w' → HasHigh g v w → HasHigh g v w'
+      {fl : Bol} {w w' : Below τ} {g v : ℕ} → Later fl w w' → HasHigh g v w → HasHigh g v w'
   has_high_on {g = g} l h =
       (omega (l.more_vectors, h.0), ap (λ (a : ℕ). a / 2 ^ 64) (l.vector g h.0 λ z. z) ∙ h.1)
 
   -- ---- steps that also write real vector registers
-  pub Later-Scratch : {fl : Bool} {w w' : Below τ} → Later fl w w' → Scratch fl w w'
+  pub Later-Scratch : {fl : Bol} {w w' : Below τ} → Later fl w w' → Scratch fl w w'
   Later-Scratch a = record {
     more = a.more;
     more_vectors = a.more_vectors;
@@ -142,7 +142,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = a.flags;
   }
 
-  pub Scratch-then : {fl fl' : Bool} {w w₁ w₂ : Below τ}
+  pub Scratch-then : {fl fl' : Bol} {w w₁ w₂ : Below τ}
       → Scratch fl w w₁
       → Later fl' w₁ w₂
       → Scratch (fl && fl') w w₂
@@ -156,7 +156,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = λ k. b.flags ((and_r fl fl' k).1) ∙ a.flags ((both_pass fl fl' k).0);
   }
 
-  pub Scratch-But : {fl fl' : Bool} {g : ℕ} {w w₁ w₂ : Below τ}
+  pub Scratch-But : {fl fl' : Bol} {g : ℕ} {w w₁ w₂ : Below τ}
       → Scratch fl w w₁
       → But fl' g w₁ w₂
       → Moved (fl && fl') (λ y. y ≡ g) (RealV τ) w w₂
@@ -170,7 +170,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = λ k. b.flags ((and_r fl fl' k).1) ∙ a.flags ((both_pass fl fl' k).0);
   }
 
-  pub Scratch-ButV : {fl fl' : Bool} {g : ℕ} {w w₁ w₂ : Below τ}
+  pub Scratch-ButV : {fl fl' : Bol} {g : ℕ} {w w₁ w₂ : Below τ}
       → Scratch fl w w₁
       → ButV fl' g w₁ w₂
       → Moved (fl && fl') (λ y. ⊥) (λ y. (y ≡ g) ⊎ RealV τ y) w w₂
@@ -186,7 +186,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
   }
 
   -- a step that writes g writes it among the others
-  pub ButV-Scratch : {fl : Bool} {g : ℕ} {w w' : Below τ}
+  pub ButV-Scratch : {fl : Bol} {g : ℕ} {w w' : Below τ}
       → ButV fl g w w'
       → Moved fl (λ y. ⊥) (λ y. (y ≡ g) ⊎ RealV τ y) w w'
   ButV-Scratch a = record {
@@ -199,7 +199,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
     flags = a.flags;
   }
 
-  has_in_scratch : {fl : Bool} {w w' : Below τ} (k : ℕ → Class) (c : Class) (r v : ℕ)
+  has_in_scratch : {fl : Bol} {w w' : Below τ} (k : ℕ → Class) (c : Class) (r v : ℕ)
       → Scratch fl w w'
       → HasIn k c r v w
       → HasIn k c r v w'
@@ -212,7 +212,7 @@ mod _ {O C : Type 0} {τ : Target O C} where
   has_in_scratch k Class.High r v l h = λ e. (omega (l.more_vectors, (h e).0),
       ap (λ (a : ℕ). a / 2 ^ 64) (l.vector (τ.first + (r - 1)) (h e).0 λ z. omega) ∙ (h e).1)
 
-  has_in_on : {fl : Bool} {w w' : Below τ} (k : ℕ → Class) (c : Class) (r v : ℕ)
+  has_in_on : {fl : Bol} {w w' : Below τ} (k : ℕ → Class) (c : Class) (r v : ℕ)
       → Later fl w w'
       → HasIn k c r v w
       → HasIn k c r v w'
@@ -222,36 +222,36 @@ mod _ {O C : Type 0} {τ : Target O C} where
   has_in_on k Class.High r v l h = λ e. has_high_on l (h e)
 
 mod _ {O C : Type 0} {τ : Target O C} where
-  -- as `SettingAll`, where real vector registers may change too
-  pub record ScratchingAll (fl : Bool) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
+  -- as `SettingAll`, where real vector registers may change to
+  pub record ScratchingAll (fl : Bol) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
       (w w' : Below τ) (m' : Mem) : Type 0 where
     pub memory : m' ≡ u.memory
     pub but : Moved fl (λ y. ⊥) (λ y. (y ≡ g) ⊎ RealV τ y) w w'
     pub says : R u w (w'.regs.vec g)
 
-  -- as `Setting`, where real vector registers may change too
-  pub record ScratchingGeneral (fl : Bool) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
+  -- as `Setting`, where real vector registers may change to
+  pub record ScratchingGeneral (fl : Bol) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
       (w w' : Below τ) (m' : Mem) : Type 0 where
     pub memory : m' ≡ u.memory
     pub but : Moved fl (λ y. y ≡ g) (RealV τ) w w'
     pub says : R u w (w'.regs.gpr g)
 
   -- as `SettingV`, where R speaks of all of the vector register
-  pub record SettingAll (fl : Bool) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
+  pub record SettingAll (fl : Bol) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
       (w w' : Below τ) (m' : Mem) : Type 0 where
     pub memory : m' ≡ u.memory
     pub but : ButV fl g w w'
     pub says : R u w (w'.regs.vec g)
 
   -- as `SettingV`, where R speaks of the whole register, with the bits above `vec`
-  pub record SettingWhole (fl : Bool) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
+  pub record SettingWhole (fl : Bol) (g : ℕ) (R : Above → Below τ → ℕ → Type 0) (u : Above)
       (w w' : Below τ) (m' : Mem) : Type 0 where
     pub memory : m' ≡ u.memory
     pub but : ButV fl g w w'
     pub says : R u w (w'.regs.vec g + 2 ^ 128 * w'.regs.high g)
 
 mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} where
-  pub Now-on : {fl : Bool} {u : Above} {w w' : Below τ}
+  pub Now-on : {fl : Bol} {u : Above} {w w' : Below τ}
       → Now χ u w
       → Later fl w w'
       → Fit w'.regs
@@ -264,7 +264,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} where
     bytes = k.bytes;
   }
 
-  pub Now-on-scratch : {fl : Bool} {u : Above} {w w' : Below τ}
+  pub Now-on-scratch : {fl : Bol} {u : Above} {w w' : Below τ}
       → Now χ u w
       → Scratch fl w w'
       → Fit w'.regs
@@ -381,7 +381,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} where
         (sym j.code) whole
 
   pub Readied-settles :
-      {fl : Bool} {R : Above → Below τ → Below τ → Type 0} → Settles χ (Readied fl R)
+      {fl : Bol} {R : Above → Below τ → Below τ → Type 0} → Settles χ (Readied fl R)
   Readied-settles = record {
     memory = λ h. h.memory;
     now = λ k h f. Now-on k h.later f;
@@ -389,7 +389,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} where
   }
 
   pub Scratched-settles :
-      {fl : Bool} {R : Above → Below τ → Below τ → Type 0} → Settles χ (Scratched fl R)
+      {fl : Bol} {R : Above → Below τ → Below τ → Type 0} → Settles χ (Scratched fl R)
   Scratched-settles = record {
     memory = λ h. h.memory;
     now = λ k h f. Now-on-scratch k h.later f;
@@ -569,7 +569,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} where
 
   moved_vector : (s : Step χ) (g h : Vreg) (u : Above) (t : Regs τ)
       → Grows s
-      → (b : Bool) → eqb g.n h.n ≡ b
+      → (b : Bol) → eqb g.n h.n ≡ b
       → Runs (cond b [] [ Inst.Move (Loc.Xmm g) (Loc.Xmm h) ]) t u.memory λ t' m'.
         SettingAll true g.n
           (λ u w v. v ≡ w.regs.vec h.n)

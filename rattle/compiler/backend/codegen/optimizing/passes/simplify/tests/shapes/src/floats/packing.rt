@@ -46,7 +46,7 @@ fn line(f: &mut Func, op: VectorOp, w: Width, word: Reg, count: u64) -> Reg {
 
 /// Two sums of a lane of a word and the square of a float. Each float is loaded beside the other.
 /// A store into the first of them, if asked for, comes after the sums.
-fn sums_of_squares(f: &mut Func, stores: bool) {
+fn sums_of_squares(f: &mut Func, stores: bol) {
     let entry = open(f, 1);
     let acc = loaded(f, 0);
     let low = line(f, VectorOp::ZipLow, Width::W32, acc, 0);
@@ -121,9 +121,9 @@ fn picks(f: &Func, low: u8, high: u8) -> u32 {
     count
 }
 
-/// A loop that joins the sums of two words in a word by way of general registers, in each turn. A
-/// general register takes it back after the loop.
-fn joined_in_loop(f: &mut Func) {
+/// A lop that joins the sums of two words in a word by way of general registers, in each turn. A
+/// general register takes it back after the lop.
+fn joined_in_lop(f: &mut Func) {
     let entry = open(f, 2);
     let at_now = local(f);
     let (round, after) = (build::label(f), build::label(f));
@@ -159,8 +159,8 @@ fn joined_in_loop(f: &mut Func) {
 
 /// The caller's set of lines has the sum, the zip, the shift and both picks.
 pub fn cases(r: &mut Run) {
-    // A word that a general register takes back after the loop still joins in it.
-    joined_in_loop(&mut r.f);
+    // A word that a general register takes back after the lop still joins in it.
+    joined_in_lop(&mut r.f);
     assert!(float_lines(r.simplified(false)) == (1, 0));
     lanes::add(&mut r.lanes, LaneOp::Float { op: FloatOp::Mul }, Width::W32);
     sums_of_squares(&mut r.f, false);

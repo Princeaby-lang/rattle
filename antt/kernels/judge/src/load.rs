@@ -146,7 +146,7 @@ struct Raw {
     len: u32,
     tm: u32,
     /// how many arguments a node with this head may have
-    room: u32,
+    rom: u32,
     /// 0, or 1 if it names a sort of its own declaration, or 2 + the last own constructor that it names
     own: u32,
 }
@@ -156,7 +156,7 @@ const WHY: [&str; 10] = [
     "InvalidLiteral",
     "ConstructorArity",
     "ExpectedCofibration",
-    "LevelTooLarge",
+    "LevelToLarge",
     "LevelScope",
     "LevelArity",
     "UnknownData",
@@ -191,7 +191,7 @@ impl Told {
 
 const SEEN: usize = 1 << 12;
 
-/// What a door has been told. None: a level that is too large to write.
+/// What a dor has been told. None: a level that is to large to write.
 #[derive(Default)]
 pub struct Told {
     names: Vec<Name>,
@@ -208,7 +208,7 @@ struct Own<'a> {
     levels: u32,
     sorts: u32,
     /// the number of fields, and whether there are dimensions
-    cons: &'a [(u32, bool)],
+    cons: &'a [(u32, bol)],
     first: u32,
 }
 
@@ -217,7 +217,7 @@ enum Class {
     Term,
     Dim,
     Cof,
-    Proof,
+    Prof,
 }
 
 /// The classes of the variables in scope, and what has been walked under them.
@@ -225,19 +225,19 @@ enum Class {
 struct Scope {
     /// class, the id of the list up to here, and how many term variables stand after the last one of another class
     bound: Vec<(Class, u32, u32)>,
-    /// which of the last 64 variables are dimensions, and which cofibrations; a proof counts as both
+    /// which of the last 64 variables are dimensions, and which cofibrations; a prof counts as both
     window: [u64; 2],
     lists: Map<(u32, u8), u32>,
     /// the classes under which each term was walked first, and those under which it was walked again
     first: Map<Tm, [u64; 2]>,
     again: Set<(Tm, [u64; 2])>,
     /// how many rows `lists` and `again` may each have
-    room: usize,
+    rom: usize,
 }
 
 /// A table with so many rows may get one more.
-fn one_more<E>(rows: usize, room: usize, reserved: Result<(), E>) {
-    if rows >= room {
+fn one_more<E>(rows: usize, rom: usize, reserved: Result<(), E>) {
+    if rows >= rom {
         limit(Limit::Bytes)
     }
     reserved.unwrap_or_else(|_| limit(Limit::Memory))
@@ -257,15 +257,15 @@ impl Scope {
             .last()
             .copied()
             .unwrap_or((Class::Term, 0, u32::MAX / 2));
-        one_more(self.lists.len(), self.room, self.lists.try_reserve(1));
+        one_more(self.lists.len(), self.rom, self.lists.try_reserve(1));
         let fresh = self.lists.len() as u32 + 1;
         let list = *self.lists.entry((list, class as u8)).or_insert(fresh);
         let terms = if class == Class::Term { terms + 1 } else { 0 };
         self.bound.push((class, list, terms));
         let [dims, cofs] = self.window.map(|w| w << 1);
         self.window = [
-            dims | u64::from(matches!(class, Class::Dim | Class::Proof)),
-            cofs | u64::from(matches!(class, Class::Cof | Class::Proof)),
+            dims | u64::from(matches!(class, Class::Dim | Class::Prof)),
+            cofs | u64::from(matches!(class, Class::Cof | Class::Prof)),
         ];
     }
 
@@ -293,27 +293,27 @@ impl Scope {
             Entry::Occupied(it) if *it.get() == key => return None,
             Entry::Occupied(_) => {}
         }
-        one_more(self.again.len(), self.room, self.again.try_reserve(1));
+        one_more(self.again.len(), self.rom, self.again.try_reserve(1));
         self.again.insert((t, key)).then_some(1)
     }
 
     /// Each variable has the class that its place asks for. All else was asked when the term was built.
     fn walk(&mut self, g: &Globals, meter: &mut Meter, t: Tm, place: u8) -> Res {
-        let (node, loose) = (g.terms.node(t), g.terms.loose(t));
+        let (node, lose) = (g.terms.node(t), g.terms.lose(t));
         if let Node::Var(ix) = node {
             let ok = match self.bound[self.bound.len() - 1 - ix as usize].0 {
                 Class::Term => place & TERM != 0,
                 Class::Dim => place & (R | N) != 0,
                 Class::Cof => place & (PHI | N) != 0,
-                Class::Proof => false,
+                Class::Prof => false,
             };
             return want(ok, "IllSorted");
         }
         let (_, list, terms) = self.bound.last().copied().unwrap_or((Class::Term, 0, 0));
         let is_term = |&ix: &u32| self.bound[self.bound.len() - 1 - ix as usize].0 == Class::Term;
-        let key = match loose {
+        let key = match lose {
             ..64 => self.window.map(|w| w & g.terms.mask(t)),
-            _ if loose <= terms => [0; 2],
+            _ if lose <= terms => [0; 2],
             _ if g.terms.far(t).is_some_and(|far| far.iter().all(is_term)) => {
                 self.window.map(|w| w & g.terms.mask(t) & !DEEP)
             }
@@ -333,11 +333,11 @@ impl Scope {
             Node::Pi(a, _) => match g.terms.node(a) {
                 Node::Interval => Class::Dim,
                 Node::CofSort => Class::Cof,
-                Node::PrfSort(_) => Class::Proof,
+                Node::PrfSort(_) => Class::Prof,
                 _ => Class::Term,
             },
             Node::Lam(Binder::Cof, _) => Class::Cof,
-            Node::Lam(Binder::Proof(_), _) => Class::Proof,
+            Node::Lam(Binder::Prof(_), _) => Class::Prof,
             Node::Lam(Binder::Term, _) | Node::Let(..) | Node::RecTy(..) => Class::Term,
             _ => Class::Dim,
         };
@@ -372,7 +372,7 @@ impl Scope {
                 Node::App(..) if k > 0 => N,
                 Node::Eq(..) => R,
                 Node::And(..) | Node::Or(..) | Node::PrfSort(_) => PHI,
-                Node::Lam(Binder::Proof(_), _) if k == 0 => PHI,
+                Node::Lam(Binder::Prof(_), _) if k == 0 => PHI,
                 Node::Sub(..) if k == 1 => PHI,
                 Node::Sys(_) if k % 2 == 0 => PHI,
                 Node::ExtApp(..) if k > 0 => R,
@@ -432,17 +432,17 @@ pub struct Loader<'a, 'b> {
     pub buf: &'a mut Buffers,
     pub told: &'a mut Told,
     pub meter: &'a mut Meter,
-    /// where the nodes begin, and how much the door had been told there
+    /// where the nodes begin, and how much the dor had been told there
     start: (&'b [u8], [usize; 2]),
     /// how many level parameters the nodes need in scope
     need: u32,
     flags: u8,
     /// a variable may be of another class than terms, or be asked to
-    cube: bool,
+    cube: bol,
     /// a node is the type of a definition that lists the definitions which it names
-    whole: bool,
+    whole: bol,
     /// it is to hold the body of a seal
-    pub holds: bool,
+    pub holds: bol,
     /// of a seal: its face and its term
     pub opening: Option<[u32; 2]>,
     /// whether the variables in the terms of the faces have their classes: to be asked after the declaration's shape
@@ -466,7 +466,7 @@ struct RawCon {
 
 /// Node `k` is to be built, if it is `wanted` and has not been.
 #[inline(always)]
-fn want_node(todo: &mut [u64], k: u32, raw: &Raw, wanted: bool) {
+fn want_node(todo: &mut [u64], k: u32, raw: &Raw, wanted: bol) {
     todo[k as usize / 64] |= u64::from(wanted & (raw.tm == 0)) << (k % 64);
 }
 
@@ -480,7 +480,7 @@ impl<'a, 'b> Loader<'a, 'b> {
     ) -> Self {
         buf.scope.clear();
         // (128 bytes a row, while the tables grow; the ids of lists have 32 bits)
-        buf.scope.room = (bytes / 128).clamp(1 << 16, 1 << 31) as usize;
+        buf.scope.rom = (bytes / 128).clamp(1 << 16, 1 << 31) as usize;
         told.met = told.len();
         Loader {
             g,
@@ -554,7 +554,7 @@ impl<'a, 'b> Loader<'a, 'b> {
         fn ops<const N: usize>(takes: u32, all: [u32; N]) -> Result<(u32, [u32; 5], usize), u8> {
             Ok((takes, std::array::from_fn(|k| all[k % N]), N))
         }
-        let con = |shape: Option<(u32, bool)>, first: u32, takes: u32| match (tag, shape) {
+        let con = |shape: Option<(u32, bol)>, first: u32, takes: u32| match (tag, shape) {
             (_, None) => Err(UNKNOWN),
             (CON, Some(shape)) if shape == (count, false) => ops(count, [first + k]),
             (PATHCON, Some((_, true))) => ops(takes, [first + k, l]),
@@ -572,9 +572,9 @@ impl<'a, 'b> Loader<'a, 'b> {
             (DATATY | ELIM, _, Some(Decl::Data(d))) if k as usize >= d.sorts.len() => Err(UNKNOWN),
             (DATATY, _, Some(Decl::Data(d))) => ops(d.levels, [id, k, l]),
             (ELIM, _, Some(Decl::Data(d))) => {
-                it.room = (d.params.len() + d.sorts.len() + d.cons.len()) as u32;
+                it.rom = (d.params.len() + d.sorts.len() + d.cons.len()) as u32;
                 let indices = d.sorts[k as usize].indices.len() as u32;
-                ops(d.levels + 1, [id, k, l, it.room, indices])
+                ops(d.levels + 1, [id, k, l, it.rom, indices])
             }
             (_, _, Some(Decl::Data(d))) => con(
                 d.cons
@@ -637,30 +637,30 @@ impl<'a, 'b> Loader<'a, 'b> {
         read
     }
 
-    pub fn root_number(&self, r: &mut Reader) -> Res<u32> {
+    pub fn rot_number(&self, r: &mut Reader) -> Res<u32> {
         r.below(self.buf.nodes.len())
     }
 
-    /// Builds the roots under so many level parameters. The nodes are read again if that, or `own`, tells more of them.
-    fn build_under(&mut self, roots: &[u32], arity: u32, own: Option<&Own>) -> Res {
+    /// Builds the rots under so many level parameters. The nodes are read again if that, or `own`, tells more of them.
+    fn build_under(&mut self, rots: &[u32], arity: u32, own: Option<&Own>) -> Res {
         if self.need > arity || own.is_some() {
             self.told.met = self.start.1;
             self.pass(&mut Reader(self.start.0), arity, own)?;
         }
-        self.build(roots);
+        self.build(rots);
         Ok(())
     }
 
     /// Closed terms, each at its place. Each has a walk of its own, under the whole limit.
-    pub fn closed<const N: usize>(&mut self, roots: [(u32, u8); N], arity: u32) -> Res<[Tm; N]> {
-        self.build_under(&roots.map(|x| x.0), arity, None)?;
-        let (mut all, mut last) = ([Tm(0); N], roots[0].0);
-        for (t, (k, place)) in all.iter_mut().zip(roots) {
+    pub fn closed<const N: usize>(&mut self, rots: [(u32, u8); N], arity: u32) -> Res<[Tm; N]> {
+        self.build_under(&rots.map(|x| x.0), arity, None)?;
+        let (mut all, mut last) = ([Tm(0); N], rots[0].0);
+        for (t, (k, place)) in all.iter_mut().zip(rots) {
             if std::mem::replace(&mut last, k) != k {
                 self.buf.scope.clear();
             }
             self.meter.reset();
-            *t = self.root(k, place, 0, 0)?;
+            *t = self.rot(k, place, 0, 0)?;
         }
         Ok(all)
     }
@@ -671,7 +671,7 @@ impl<'a, 'b> Loader<'a, 'b> {
     }
 
     /// What an item keeps of those, and of the `rest`. A small definition is walked when its definitions are asked for.
-    pub fn kept(&mut self, under: &[u32], rest: bool) -> Mentions {
+    pub fn kept(&mut self, under: &[u32], rest: bol) -> Mentions {
         let whole = under.is_empty() || self.buf.nodes.len() > 512 || self.whole;
         let rest = if rest {
             self.named(&[], [whole; 2])
@@ -681,7 +681,7 @@ impl<'a, 'b> Loader<'a, 'b> {
         Mentions::new(&self.named(under, [whole; 2]), &rest, whole)
     }
 
-    fn named(&mut self, under: &[u32], [defs, listed]: [bool; 2]) -> Box<[u32]> {
+    fn named(&mut self, under: &[u32], [defs, listed]: [bol; 2]) -> Box<[u32]> {
         let Buffers {
             nodes,
             kids,
@@ -690,10 +690,10 @@ impl<'a, 'b> Loader<'a, 'b> {
             ..
         } = &mut *self.buf;
         let bit = |k: u32| (k as usize / 64, 1u64 << (k % 64));
-        if let Some(&root) = under.iter().max() {
+        if let Some(&rot) = under.iter().max() {
             todo.fill(0);
             under.iter().for_each(|&k| todo[bit(k).0] |= bit(k).1);
-            for i in (0..=root).rev() {
+            for i in (0..=rot).rev() {
                 let (it, pair) = (
                     &nodes[i as usize],
                     [nodes[i as usize].at, nodes[i as usize].len],
@@ -743,8 +743,8 @@ impl<'a, 'b> Loader<'a, 'b> {
         lists.resize(SEEN, 0);
         vars.resize(64, Raw::default());
         named.clear();
-        let term = |ok: bool| if ok { TERM } else { 0 };
-        let either = |t: bool, k: bool| term(t) | if k { K | D } else { 0 };
+        let term = |ok: bol| if ok { TERM } else { 0 };
+        let either = |t: bol, k: bol| term(t) | if k { K | D } else { 0 };
         let (b, count) = (&mut g.terms.build(pen), r.below(r.0.len())?);
         if count >= LISTED {
             limit(Limit::Rows)
@@ -763,7 +763,7 @@ impl<'a, 'b> Loader<'a, 'b> {
             *it = Raw {
                 tag,
                 at: kids.len() as u32,
-                room: MAX_ARGS as u32,
+                rom: MAX_ARGS as u32,
                 ..Raw::default()
             };
             let leaf = |it: Raw, places: u8, t: Result<Tm, u8>| match t {
@@ -784,9 +784,9 @@ impl<'a, 'b> Loader<'a, 'b> {
                 APP => {
                     (it.at, it.len) = (r.back(i)?, r.back(i)?);
                     let (f, x) = (&nodes[it.at as usize], &nodes[it.len as usize]);
-                    let (spine, full) = (f.tag == APP, f.n >= f.room);
+                    let (spine, full) = (f.tag == APP, f.n >= f.rom);
                     it.n = if spine & !full { f.n + 1 } else { 1 };
-                    it.room = if spine & full { it.room } else { f.room };
+                    it.rom = if spine & full { it.rom } else { f.rom };
                     want_node(todo, it.at, f, it.n == 1);
                     want_node(todo, it.len, x, true);
                     it.places = term((f.places & T != 0) & (x.places & N != 0));
@@ -1047,8 +1047,8 @@ impl<'a, 'b> Loader<'a, 'b> {
         Ok(())
     }
 
-    /// Builds the roots and what they need, of the nodes that may stand somewhere.
-    fn build(&mut self, roots: &[u32]) {
+    /// Builds the rots and what they need, of the nodes that may stand somewhere.
+    fn build(&mut self, rots: &[u32]) {
         let Buffers {
             nodes,
             kids,
@@ -1063,7 +1063,7 @@ impl<'a, 'b> Loader<'a, 'b> {
         } = &mut *self.buf;
         let (terms, b) = (&self.g.terms, &mut self.g.terms.build(pen));
         b.hold();
-        roots
+        rots
             .iter()
             .for_each(|&k| want_node(todo, k, &nodes[k as usize], true));
         let bits = |(k, &word): (u32, &u64)| Bits(word).map(move |bit| 64 * k + bit);
@@ -1124,13 +1124,13 @@ impl<'a, 'b> Loader<'a, 'b> {
                     } else {
                         ops.extend(ks.iter().filter_map(|&k| inside(k)).map(|x| x.tm));
                     }
-                    // a proof variable may stand nowhere: the mask tells, or else the walk
-                    let proof = tag == LAMP || tag == PI && nodes[ks[0] as usize].tag == PRFTYPE;
+                    // a prof variable may stand nowhere: the mask tells, or else the walk
+                    let prof = tag == LAMP || tag == PI && nodes[ks[0] as usize].tag == PRFTYPE;
                     let exact = terms.flags(Tm(body)) & FUZZY == 0;
-                    self.cube |= proof && !exact;
+                    self.cube |= prof && !exact;
                     match tag {
                         _ if ops[from..].contains(&0)
-                            || proof && exact && terms.mask(Tm(body)) & 1 == 1 =>
+                            || prof && exact && terms.mask(Tm(body)) & 1 == 1 =>
                         {
                             0
                         }
@@ -1139,7 +1139,7 @@ impl<'a, 'b> Loader<'a, 'b> {
                     }
                 }
             };
-            // (these copy what other nodes may copy too)
+            // (these copy what other nodes may copy to)
             let copied = match it.tag {
                 APP => it.n as usize,
                 EXT => ops.len(),
@@ -1166,8 +1166,8 @@ impl<'a, 'b> Loader<'a, 'b> {
         }
     }
 
-    /// Node `k` as a root at this place, under the variables of `self.buf.scope` if it keeps them, `depth` in number.
-    fn root(&mut self, k: u32, place: u8, depth: usize, own: u32) -> Res<Tm> {
+    /// Node `k` as a rot at this place, under the variables of `self.buf.scope` if it keeps them, `depth` in number.
+    fn rot(&mut self, k: u32, place: u8, depth: usize, own: u32) -> Res<Tm> {
         let it = self.buf.nodes[k as usize];
         // (in a constructor's face the grammar of boundary terms speaks first)
         let why = |why| match why {
@@ -1180,7 +1180,7 @@ impl<'a, 'b> Loader<'a, 'b> {
             WHY[usize::from(if own == 0 { UNKNOWN } else { SIGNATURE })],
         )?;
         let t = Tm(it.tm);
-        want(self.g.terms.loose(t) as usize <= depth, why(UNBOUND))?;
+        want(self.g.terms.lose(t) as usize <= depth, why(UNBOUND))?;
         if self.cube || it.tag == VAR || cfg!(antt_plain_way) {
             self.buf.scope.bound.truncate(depth);
             (self.buf.scope.bound.len()..depth).for_each(|_| self.buf.scope.push(Class::Term));
@@ -1199,12 +1199,12 @@ impl<'a, 'b> Loader<'a, 'b> {
 
     fn tele(&mut self, tele: &[u32], depth: usize) -> Res<Tele> {
         (tele.iter().zip(depth..))
-            .map(|(&k, d)| self.root(k, T, d, 0))
+            .map(|(&k, d)| self.rot(k, T, d, 0))
             .collect()
     }
 
     fn terms(&mut self, ks: &[u32], depth: usize) -> Res<Tele> {
-        ks.iter().map(|&k| self.root(k, T, depth, 0)).collect()
+        ks.iter().map(|&k| self.rot(k, T, depth, 0)).collect()
     }
 
     /// `ty`: the nodes that make a definition's interface.
@@ -1220,7 +1220,7 @@ impl<'a, 'b> Loader<'a, 'b> {
 
     pub fn def(&mut self, r: &mut Reader<'b>, outer: u32) -> Res<Item> {
         self.nodes(r, None)?;
-        let (levels, rank, kind, first) = (r.texts()?, r.rank()?, r.u8()?, self.root_number(r)?);
+        let (levels, rank, kind, first) = (r.texts()?, r.rank()?, r.u8()?, self.rot_number(r)?);
         want(kind <= 5, CUT.0)?;
         self.holds = kind == 5;
         if kind == 3 {
@@ -1238,7 +1238,7 @@ impl<'a, 'b> Loader<'a, 'b> {
             ));
         }
         let (ty, body) = if kind == 0 {
-            let [ty, body] = self.closed([(first, K), (self.root_number(r)?, T)], levels)?;
+            let [ty, body] = self.closed([(first, K), (self.rot_number(r)?, T)], levels)?;
             (ty, Body::Defined(body))
         } else {
             (
@@ -1246,7 +1246,7 @@ impl<'a, 'b> Loader<'a, 'b> {
                 [Body::Axiom, Body::Sealed, Body::Late][usize::from(kind) / 2],
             )
         };
-        // (a body that comes later may read symbols, and all others are to look the same)
+        // (a body that comes later may read symbols, and all others are to lok the same)
         self.flags |= SYM;
         let (gift, (native, face, shape)) =
             ((body == Body::Late).then(Box::default), Default::default());
@@ -1292,9 +1292,9 @@ impl<'a, 'b> Loader<'a, 'b> {
     pub fn record(&mut self, r: &mut Reader<'b>, outer: u32) -> Res<Item> {
         self.nodes(r, None)?;
         let (levels, universe) = self.universe(r)?;
-        let mut tele = || r.list(|r| Ok((r.text()?, self.root_number(r)?)));
+        let mut tele = || r.list(|r| Ok((r.text()?, self.rot_number(r)?)));
         let (params, fields) = (tele()?, tele()?);
-        let (names, roots): (Vec<_>, Vec<_>) = params.iter().chain(&fields).copied().unzip();
+        let (names, rots): (Vec<_>, Vec<_>) = params.iter().chain(&fields).copied().unzip();
         let mut b = self.g.terms.build(&mut self.buf.pen);
         let names = Vec::from_iter(names.iter().map(|s| b.name(s.as_bytes())));
         let labels = b.labels(&names[params.len()..]);
@@ -1305,8 +1305,8 @@ impl<'a, 'b> Loader<'a, 'b> {
             WHY[usize::from(SIGNATURE)],
         )?;
         let (universe, np) = (universe?, params.len());
-        self.build_under(&roots, levels, None)?;
-        let (params, fields) = (self.tele(&roots[..np], 0)?, self.tele(&roots[np..], np)?);
+        self.build_under(&rots, levels, None)?;
+        let (params, fields) = (self.tele(&rots[..np], 0)?, self.tele(&rots[np..], np)?);
         let record = Record {
             levels,
             universe,
@@ -1321,22 +1321,22 @@ impl<'a, 'b> Loader<'a, 'b> {
     /// `id`: the place in the table that the item is to have.
     pub fn data(&mut self, r: &mut Reader<'b>, outer: u32, id: ItemId) -> Res<Item> {
         self.nodes(r, Some(outer))?;
-        let ((arity, universe), count, mut roots) =
+        let ((arity, universe), count, mut rots) =
             (self.universe(r)?, self.buf.nodes.len(), Vec::new());
-        let mut root = |r: &mut Reader| r.below(count).inspect(|&k| roots.push(k));
-        let params = r.list(|r| r.text().and_then(|_| root(r)))?;
-        let sorts = r.list(|r| r.list(|r| r.text().and_then(|_| root(r))))?;
+        let mut rot = |r: &mut Reader| r.below(count).inspect(|&k| rots.push(k));
+        let params = r.list(|r| r.text().and_then(|_| rot(r)))?;
+        let sorts = r.list(|r| r.list(|r| r.text().and_then(|_| rot(r))))?;
         let cons = r.list(|r| {
             let fields = r.list(|r| match (r.u8()?, r.text()?) {
-                (0, _) => Ok(RawField::Ext(root(r)?)),
+                (0, _) => Ok(RawField::Ext(rot(r)?)),
                 (1, _) => {
-                    let doms = r.list(|r| r.text().and_then(|_| root(r)))?;
-                    Ok(RawField::Rec(doms, r.u32()?, r.list(&mut root)?))
+                    let doms = r.list(|r| r.text().and_then(|_| rot(r)))?;
+                    Ok(RawField::Rec(doms, r.u32()?, r.list(&mut rot)?))
                 }
                 _ => Err(CUT),
             })?;
             let (sort, indices, dims, boundary) =
-                (r.u32()?, r.list(&mut root)?, r.texts()?, r.list(&mut root)?);
+                (r.u32()?, r.list(&mut rot)?, r.texts()?, r.list(&mut rot)?);
             want(boundary.len().is_multiple_of(2), CUT.0)?;
             Ok(RawCon {
                 fields,
@@ -1364,7 +1364,7 @@ impl<'a, 'b> Loader<'a, 'b> {
             cons: &shapes,
             first: first_con.0,
         };
-        self.build_under(&roots, arity, Some(&own))?;
+        self.build_under(&rots, arity, Some(&own))?;
         let np = params.len();
         let params = self.tele(&params, 0)?;
         let sort = |s: &RawTele| {
@@ -1380,7 +1380,7 @@ impl<'a, 'b> Loader<'a, 'b> {
                 fields.push(match f {
                     &RawField::Ext(ty) => {
                         depth += 1;
-                        Field::Ext(self.root(ty, T, depth - 1, 0)?)
+                        Field::Ext(self.rot(ty, T, depth - 1, 0)?)
                     }
                     RawField::Rec(doms, sort, indices) => Field::Rec {
                         indices: self.terms(indices, depth + doms.len())?,
@@ -1397,8 +1397,8 @@ impl<'a, 'b> Loader<'a, 'b> {
             let depth = terms + c.dims as usize;
             let face = |&[p, m]: &[u32; 2]| {
                 Ok([
-                    self.root(p, PHI, depth, k + 1)?,
-                    self.root(m, T, depth, k + 1)?,
+                    self.rot(p, PHI, depth, k + 1)?,
+                    self.rot(m, T, depth, k + 1)?,
                 ])
             };
             let boundary = c
@@ -1430,7 +1430,7 @@ impl<'a, 'b> Loader<'a, 'b> {
     }
 }
 
-/// Takes in the names and levels of the parts that are left, and nothing else. `met`: how many stood before them.
+/// Takes in the names and levels of the parts that are left, and nothing else. `met`: how many stod before them.
 pub fn skim(g: &Globals, pen: &mut Pen, told: &mut Told, met: [usize; 2], r: &mut Reader) -> Res {
     let b = &mut g.terms.build(pen);
     let numbers = |r: &mut Reader, n: u64| (0..n).try_for_each(|_| r.rank().map(drop));

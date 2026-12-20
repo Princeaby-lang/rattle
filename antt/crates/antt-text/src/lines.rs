@@ -38,8 +38,8 @@ pub enum Joint {
     Field,
 }
 
-/// How many pieces, each the first of the one before, [`Lines::fit`] looks into for a joint that stands before a list. Each is one kind of joint at one depth, so a
-/// text that a person would read needs few. It bounds the cost of the look, and what a deep left nest can use up of [`Style::max_levels`].
+/// How many pieces, each the first of the one before, [`Lines::fit`] loks into for a joint that stands before a list. Each is one kind of joint at one depth, so a
+/// text that a person would read needs few. It bounds the cost of the lok, and what a deep left nest can use up of [`Style::max_levels`].
 const ROUNDS: usize = 8;
 
 /// A word of a text, as far as the breaker needs to know it.
@@ -54,7 +54,7 @@ pub struct Word {
     /// is nothing to open.)
     pub closes_at: Option<usize>,
     /// it begins an item of such a list
-    pub item_start: bool,
+    pub item_start: bol,
 }
 
 /// How the lines are to be.
@@ -85,7 +85,7 @@ pub struct Lines<'a> {
     /// each line's margin
     margins: Vec<usize>,
     stack: StackBudget,
-    out_of_stack: bool,
+    out_of_stack: bol,
 }
 
 impl<'a> Lines<'a> {
@@ -118,7 +118,7 @@ impl<'a> Lines<'a> {
     }
 
     /// The stack ran out: the numbers are not to be used.
-    pub fn failed(&self) -> bool {
+    pub fn failed(&self) -> bol {
         self.out_of_stack
     }
 
@@ -134,9 +134,9 @@ impl<'a> Lines<'a> {
         }
     }
 
-    /// Lays the words out by their shape. The first line is indented by `margin`. A line that would be too wide has its bracketed lists opened, from the left, each that
+    /// Lays the words out by their shape. The first line is indented by `margin`. A line that would be to wide has its bracketed lists opened, from the left, each that
     /// does not fit where it begins: an item a line; what follows a list that was opened, from its closer on, is fitted by itself. If the line has no list to open, or
-    /// what stands before the first of them is too wide by itself and breaking narrows it, the line is broken at some of its joints ([`Self::joints_to_take`]). What
+    /// what stands before the first of them is to wide by itself and breaking narrows it, the line is broken at some of its joints ([`Self::joints_to_take`]). What
     /// then stands on a line is treated likewise.
     pub fn fit(&mut self, margin: usize) {
         self.fit_within(0, self.words.len(), margin, 0);
@@ -145,9 +145,9 @@ impl<'a> Lines<'a> {
     /// Puts as many words on each line as fit, whatever they are. The first line is indented by `margin`, and every other stands `piece` further in. A line
     /// ends before the last word that a line may be broken before ([`Break::May`], or the start of a list's item) and that leaves it within the width (at a
     /// [`Joint::Closer`] or a [`Joint::Field`] only where nothing else on the line will do). Where there is no such word it ends at the next word that may begin
-    /// a line, and is too wide. No line is broken inside a list that fits on a line.
+    /// a line, and is to wide. No line is broken inside a list that fits on a line.
     ///
-    /// It is for sentences, and for a term that [`Self::fit`] leaves too wide, or lays out in more room than its caller has. A long list written as a nest,
+    /// It is for sentences, and for a term that [`Self::fit`] leaves to wide, or lays out in more rom than its caller has. A long list written as a nest,
     /// `cons a (cons b (cons c …))`, is such a term: each nest stands further in, and all its closing brackets stand on the last line, at the deepest margin.
     pub fn fill(&mut self, margin: usize) {
         let (to, rest) = (self.words.len(), margin + self.style.piece);
@@ -207,8 +207,8 @@ impl<'a> Lines<'a> {
 
     /// [`Self::fit`] for the words `from..to`, which begin on the line in hand and came of breaking `level` times over.
     fn fit_within(&mut self, mut from: usize, to: usize, margin: usize, level: u32) {
-        // (Each turn fits what follows a list that the turn before opened, from its closer on. A loop, and no call: lists side by side go no deeper.)
-        loop {
+        // (Each turn fits what follows a list that the turn before opened, from its closer on. A lop, and no call: lists side by side go no deeper.)
+        lop {
             self.out_of_stack |= self.stack.exhausted();
             let whole = margin + self.width(from, to) <= self.style.width;
             let deep = margin > self.style.max_indent || level > self.style.max_levels;
@@ -217,7 +217,7 @@ impl<'a> Lines<'a> {
             }
             // (A list that is opened far to the right would leave all that stands before it on one line. So the joints come first there, if that narrows
             // what stands before the list.)
-            if let Some(list) = self.list_that_stands_too_far_to_the_right(from, to, margin)
+            if let Some(list) = self.list_that_stands_to_far_to_the_right(from, to, margin)
                 && self.a_joint_comes_before(list, from, to)
             {
                 let joints = self.joints_to_take(from, to);
@@ -267,8 +267,8 @@ impl<'a> Lines<'a> {
         }
     }
 
-    /// The first list of `from..to` that does not fit where it begins, if what stands before it is too wide by itself, with the list's opening bracket.
-    fn list_that_stands_too_far_to_the_right(
+    /// The first list of `from..to` that does not fit where it begins, if what stands before it is to wide by itself, with the list's opening bracket.
+    fn list_that_stands_to_far_to_the_right(
         &self,
         from: usize,
         to: usize,
@@ -292,8 +292,8 @@ impl<'a> Lines<'a> {
 
     /// Whether breaking the run `from..to` at its joints to take, then its first piece at that piece's, and so on, comes to a joint that stands no later than
     /// `list`. Only then do the breaks narrow what stands before the list. A run's joints to take are what is outermost in it, and may all stand behind the list:
-    /// an arrow after an application that holds it. No more than [`ROUNDS`] pieces are looked into.
-    fn a_joint_comes_before(&self, list: usize, from: usize, to: usize) -> bool {
+    /// an arrow after an application that holds it. No more than [`ROUNDS`] pieces are loked into.
+    fn a_joint_comes_before(&self, list: usize, from: usize, to: usize) -> bol {
         let mut to = to;
         for _ in 0..ROUNDS {
             match self.joints_to_take(from, to).first() {
@@ -342,7 +342,7 @@ impl<'a> Lines<'a> {
             true => shallowest,
             false => self.words[from].depth,
         };
-        // (Keep this loop as it is written.)
+        // (Keep this lop as it is written.)
         let mut first = None;
         for joint in so_deep(depth).filter_map(rank) {
             if first.is_none_or(|least| joint < least) {
@@ -499,14 +499,14 @@ mod tests {
             filled("f ^(c °.aaaa °.bbbb °.cccc °.dddd °.eeee)"),
             "f\n    (c .aaaa .bbbb\n    .cccc .dddd\n    .eeee)"
         );
-        // (between two closing brackets too, where the writer says so)
+        // (between two closing brackets to, where the writer says so)
         assert_eq!(
             filled(
                 "r ^(c ^(c ^(c ^(c ^(c ^(c ^(c ^(c ^(c ^(c ^(c ^n ) ~) ~) ~) ~) ~) ~) ~) ~) ~) ~)"
             ),
             "r (c (c (c (c (c (c\n    (c (c (c (c (c\n    n ) ) ) ) ) ) )\n    ) ) ) )"
         );
-        // (… but only where nothing else on the line will do: here the line could hold `11 )` too)
+        // (… but only where nothing else on the line will do: here the line could hold `11 )` to)
         assert_eq!(
             filled("rrrrrrr ^(c ^(d ^11 ) ~) ^(cccccccc ^22 )"),
             "rrrrrrr (c (d\n    11 ) )\n    (cccccccc 22 )"
@@ -529,7 +529,7 @@ mod tests {
             broken("f ^(c °.before °.before °.before)"),
             "f\n    (c .before .before .before)"
         );
-        // (A list that fits on a line stays shut, its closing bracket too, though that stands behind another. Here nothing else may begin a line.)
+        // (A list that fits on a line stays shut, its closing bracket to, though that stands behind another. Here nothing else may begin a line.)
         assert_eq!(
             filled("ffffffffffff [ aaa | (b) ~]"),
             "ffffffffffff [ aaa | (b) ]"
@@ -539,7 +539,7 @@ mod tests {
             filled("t = >(c ^[ a | b ] ^(c ^[ a | b ] ^(c ^[ a | b ] ^(c ^[ a | b ] ^n))))"),
             "t = (c [ a | b ] (c\n    [ a | b ] (c\n    [ a | b ] (c\n    [ a | b ] n))))"
         );
-        // (the items of a list that is too wide for a line may each begin one)
+        // (the items of a list that is to wide for a line may each begin one)
         assert_eq!(
             filled("f ^[ xxxxxx | yyyyyy | zzzzzz ]"),
             "f [ xxxxxx | yyyyyy\n    | zzzzzz ]"
@@ -570,7 +570,7 @@ mod tests {
             broken("1111 ∷ >2222 ∷ >3333 ∷ >4444 ∷ >nil"),
             "1111 ∷ 2222 ∷\n    3333 ∷ 4444 ∷\n    nil"
         );
-        // (four pieces are too few, and three words too many)
+        // (four pieces are to few, and three words to many)
         assert_eq!(
             broken("ffff ^aaaaa ^bbbbb ^ccccc"),
             "ffff\n    aaaaa\n    bbbbb\n    ccccc"
@@ -579,7 +579,7 @@ mod tests {
             broken("ff ^aaa ^b b b ^ccccc ^dddddd"),
             "ff\n    aaa\n    b b b\n    ccccc\n    dddddd"
         );
-        // (a last piece that is too wide for a line is fitted again)
+        // (a last piece that is to wide for a line is fitted again)
         assert_eq!(
             broken("ff ^aa ^bb ^cc ^(gggggggg ^hhhhhhhh)"),
             "ff aa bb cc\n    (gggggggg\n        hhhhhhhh)"
@@ -595,7 +595,7 @@ mod tests {
         );
     }
 
-    /// An item that is too wide is fitted like any line: its own list is opened, further in.
+    /// An item that is to wide is fitted like any line: its own list is opened, further in.
     #[test]
     fn an_item_is_fitted_again() {
         assert_eq!(
@@ -622,7 +622,7 @@ mod tests {
         );
     }
 
-    /// What is broken off a piece stands further in than the piece, in an item of an opened list too.
+    /// What is broken off a piece stands further in than the piece, in an item of an opened list to.
     #[test]
     fn what_is_broken_off_a_piece_stands_further_in() {
         assert_eq!(
@@ -631,7 +631,7 @@ mod tests {
         );
     }
 
-    /// What has no joint outside every bracket is broken at its shallowest joints, inside the bracket that holds them. So too where the brackets are words of
+    /// What has no joint outside every bracket is broken at its shallowest joints, inside the bracket that holds them. So to where the brackets are words of
     /// their own; where there are but two words; in a last argument that is itself a last argument, whose piece ends with both closers; and where a word
     /// stands before the bracket.
     #[test]
@@ -675,7 +675,7 @@ mod tests {
             broken("aaaaaaaaaaaaaaaaaa [ b ^c | d ] eeeeeeee"),
             "aaaaaaaaaaaaaaaaaa [\n  b c\n  | d\n] eeeeeeee"
         );
-        // (nor where the list fits, and the line is too wide for what follows it)
+        // (nor where the list fits, and the line is to wide for what follows it)
         assert_eq!(
             broken("aa [ b ^c | d ] eeeeeeeeeeee"),
             "aa [ b c | d ] eeeeeeeeeeee"
@@ -695,10 +695,10 @@ mod tests {
         );
     }
 
-    /// Where what stands before the list to open is too wide by itself, the line is broken at its joints first, and each piece opens its own lists. Where
+    /// Where what stands before the list to open is to wide by itself, the line is broken at its joints first, and each piece opens its own lists. Where
     /// it fits, or no joint stands before the list, the list is opened as before.
     #[test]
-    fn the_joints_come_first_where_a_list_stands_too_far_to_the_right() {
+    fn the_joints_come_first_where_a_list_stands_to_far_to_the_right() {
         assert_eq!(
             broken("ffffffff ^aaaaaaaa ^bbbbbbbb ^[ cccc | dddd ]"),
             "ffffffff\n    aaaaaaaa\n    bbbbbbbb\n    [ cccc | dddd ]"
@@ -720,12 +720,12 @@ mod tests {
             broken("ffffffffffffffffffffffff [ aaaa | bbbb ] ^cc"),
             "ffffffffffffffffffffffff [\n  aaaa\n  | bbbb\n] cc"
         );
-        // (so too inside one bracket)
+        // (so to inside one bracket)
         assert_eq!(
             broken("( ffffffff ^aaaaaaaa ^bbbbbbbb ^[ cccc | dddd ] )"),
             "( ffffffff\n    aaaaaaaa\n    bbbbbbbb\n    [ cccc | dddd ] )"
         );
-        // (a first list that fits, and a second one too far to the right)
+        // (a first list that fits, and a second one to far to the right)
         assert_eq!(
             broken("f ^[ a | b ] ^gggggggg ^[ cccccccc | dddddddd ]"),
             "f\n    [ a | b ]\n    gggggggg\n    [\n      cccccccc\n      | dddddddd\n    ]"
@@ -734,7 +734,7 @@ mod tests {
 
     /// What follows a list that was opened is fitted by itself: it stays behind the closer if it fits there, and else is broken at its joints.
     #[test]
-    fn what_follows_an_opened_list_is_fitted_too() {
+    fn what_follows_an_opened_list_is_fitted_to() {
         assert_eq!(
             broken("f ^[ aaaaaaaa | bbbbbbbb ] ^cccc ^dddd"),
             "f [\n  aaaaaaaa\n  | bbbbbbbb\n] cccc dddd"
@@ -745,7 +745,7 @@ mod tests {
         );
     }
 
-    /// What stands before the list to open is too wide by itself, and the line's joints to take all stand behind the list: an arrow after it. If its first piece has
+    /// What stands before the list to open is to wide by itself, and the line's joints to take all stand behind the list: an arrow after it. If its first piece has
     /// a joint before the list, the line is broken at the arrow all the same, and the first piece then at its own joints.
     #[test]
     fn the_joints_come_first_though_they_stand_behind_the_list_if_that_leads_to_one_before_it() {
@@ -767,7 +767,7 @@ mod tests {
             broken("aa [ b | c ] ^dddddddddd [ eeee | ffff ] → >g"),
             "aa [ b | c ]\n    dddddddddd [\n      eeee\n      | ffff\n    ] →\n    g"
         );
-        // (Nothing before the list can be broken: a break at the arrow would narrow nothing. So too where the first piece's brackets stand side by side, so
+        // (Nothing before the list can be broken: a break at the arrow would narrow nothing. So to where the first piece's brackets stand side by side, so
         // that it has no joint to take.)
         assert_eq!(
             broken("ffff aaaaaaaa bbbbbbbb [ cc | dd ] → >eeee"),
@@ -779,9 +779,9 @@ mod tests {
         );
     }
 
-    /// The look ahead goes through eight pieces, each the first of the one before, and no further.
+    /// The lok ahead goes through eight pieces, each the first of the one before, and no further.
     #[test]
-    fn the_look_ahead_is_bounded() {
+    fn the_lok_ahead_is_bounded() {
         // (so many brackets, each with an arrow behind it, around the application: two rounds more than brackets)
         let nest = |brackets: usize| {
             let inner = "ffff ^aaaaaaaa ^bbbbbbbb [ cc | dd ] → >eeee".to_string();
@@ -809,7 +809,7 @@ mod tests {
             lines
                 .lines()
                 .all(|l| l.chars().count() <= 20 && !l.starts_with("     ")),
-            "too wide, or too far in"
+            "to wide, or to far in"
         );
     }
 

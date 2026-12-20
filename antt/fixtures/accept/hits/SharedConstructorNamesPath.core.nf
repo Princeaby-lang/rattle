@@ -1,1 +1,1 @@
-⟨i⟩ C.loop i
+⟨i⟩ C.lop i

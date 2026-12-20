@@ -161,13 +161,13 @@ mod Nat where
   pub from mathlib.Algebra.Module.NatInt.Nat use smul-one-eq-cast
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   pub from mathlib.Data.Nat.Init.Nat use case_strong_induction_on
   pub from mathlib.Data.Nat.Prime.Defs.Nat use Prime, Primeᵖ
   pub from mathlib.Data.Nat.Totient.Nat use totient, totient-Prime, totient-Prime-pow-succ
 
   pub mod Prime where
-    pub from mathlib.Data.Nat.Choose.Dvd.Nat.Prime use dvd-choose_self
+    pub from mathlib.Data.Nat.Chose.Dvd.Nat.Prime use dvd-chose_self
     pub from mathlib.Data.Nat.Prime.Defs.Nat.Prime use ne-zero, pos, two-le
     pub from mathlib.Data.Nat.Prime.Int.Nat.Prime use iff_Prime_int
 
@@ -270,27 +270,27 @@ mod _ (p : ℕ) ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
 
       sumeq :
           Polynomial.comp (Polynomial.cyclotomic p ℤ) (𝐗 + 𝟙)
-          ≡ ∑∈ (Finset.range p) λ i. ℕ↑ (Nat.choose p (i + 1)) * 𝐗 ^ i
+          ≡ ∑∈ (Finset.range p) λ i. ℕ↑ (Nat.chose p (i + 1)) * 𝐗 ^ i
       sumeq = rw (Polynomial.cyclotomic-Prime ℤ p) (Polynomial.geom_sum-X-comp-X-add-one-eq-sum p)
 
       termeq : (n i : ℕ)
-          → ⟦ Polynomial.lcoeff ℤ n ⟧ (ℕ↑ (Nat.choose p (i + 1)) * 𝐗 ^ i)
-            ≡ (if i ≡ᵖ n then ℕ↑ (Nat.choose p (i + 1)) else 𝟘)
+          → ⟦ Polynomial.lcoeff ℤ n ⟧ (ℕ↑ (Nat.chose p (i + 1)) * 𝐗 ^ i)
+            ≡ (if i ≡ᵖ n then ℕ↑ (Nat.chose p (i + 1)) else 𝟘)
       termeq n i =
           Polynomial.lcoeff_apply n _
           ∙ ap (λ q. ⟦ Polynomial.coeff {R = ℤ} q ⟧ n)
               (ap (λ c. c * 𝐗 {R = ℤ} ^ i)
-                  (sym (Polynomial.C-eq-nat_cast {R = ℤ} (Nat.choose p (i + 1))))
+                  (sym (Polynomial.C-eq-nat_cast {R = ℤ} (Nat.chose p (i + 1))))
                 ∙ Polynomial.C-mul-X-pow-eq-monomial {R = ℤ})
           ∙ Polynomial.coeff-monomial
 
       coefeq : (n : ℕ)
           → ⟦ Polynomial.coeff (Polynomial.comp (Polynomial.cyclotomic p ℤ) (𝐗 + 𝟙)) ⟧ n
-            ≡ (if n ∈ᵖ Finset.range p then ℕ↑ (Nat.choose p (n + 1)) else 𝟘)
+            ≡ (if n ∈ᵖ Finset.range p then ℕ↑ (Nat.chose p (n + 1)) else 𝟘)
       coefeq n =
           rw (sumeq, ← Polynomial.lcoeff_apply, map-sum (Polynomial.lcoeff ℤ n))
             (ap (∑∈ (Finset.range p)) (fun_ext (termeq n))
-              ∙ Finset.sum-ite-eq' (Finset.range p) n λ i. ℕ↑ (Nat.choose p (i + 1)))
+              ∙ Finset.sum-ite-eq' (Finset.range p) n λ i. ℕ↑ (Nat.chose p (i + 1)))
 
       lt1 : (n : ℕ)
           → n < Polynomial.nat_degree (Polynomial.comp (Polynomial.cyclotomic p ℤ) (𝐗 + 𝟙))
@@ -308,7 +308,7 @@ mod _ (p : ℕ) ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
       mem n hn =
           rw (coefeq n, ite-eq_left (Finset.mem-range.1 (lt2 n hn)))
             (Ideal.mem-span-singleton.1 (Int.nat_cast-dvd-nat_cast.1
-                (Nat.Prime.dvd-choose_self hpp (Nat.succ-ne-zero n) (lt1 n hn))))
+                (Nat.Prime.dvd-chose_self hpp (Nat.succ-ne-zero n) (lt1 n hn))))
 
       ev0 : Polynomial.eval (𝟘 {α = ℤ}) (𝐗 + 𝟙) ≡ 𝟙
       ev0 = Polynomial.eval-add ∙ ap₂ ◌+◌ Polynomial.eval-X Polynomial.eval-one ∙ zero-add 𝟙
@@ -499,7 +499,7 @@ dvd-coeff-zero_of_aeval-eq-Prime-smul_of_minpoly-IsEisensteinAt {R} {K} {L} {p} 
         (B.dim ≤ᵖ i)
         →ᵖ ((y ∈ᵖ Algebra.adjoin R ｛ B.gen ｝ˢ) ∧ᵖ (⟦ algebra_map R L ⟧ p * y ≡ᵖ B.gen ^ i))
 
-    -- Lean's `choose!`: a witness for every `i`, of use from `B.dim` on
+    -- Lean's `chose!`: a witness for every `i`, of use from `B.dim` on
     E : (i : ℕ) → El (∃ᵖ λ y. Pc i y)
     E i = in_exists (
         by_em (B.dim ≤ i)
@@ -517,7 +517,7 @@ dvd-coeff-zero_of_aeval-eq-Prime-smul_of_minpoly-IsEisensteinAt {R} {K} {L} {p} 
           λ nh. ∣ (𝟘, in_all λ h. absurd' h (in_not nh)) ∣₁)
 
     fc : ℕ → L
-    fc i = Classical.choose (E i)
+    fc i = Classical.chose (E i)
 
     aux : (n : ℕ) → B.dim ≡ suc n → (x : ℕ) → x ∈ s → B.dim ≤ x + n
     aux n hn x hx = let h = (Finset.mem-erase.0 hx).0 in rw hn (omega nat_arith)
@@ -529,7 +529,7 @@ dvd-coeff-zero_of_aeval-eq-Prime-smul_of_minpoly-IsEisensteinAt {R} {K} {L} {p} 
     hint n hn = IsIntegral.sub (IsIntegral.mul hzint (IsIntegral.pow h_bint n)) (
         IsIntegral.sum _ λ i hi. IsIntegral.smul (⟦ Polynomial.coeff Q ⟧ i) (
           IsIntegral.of_mem_of_Fg _ (IsIntegral.Fg-adjoin-singleton h_bint) _
-            ((Classical.choose_spec (E (i + n)) ⬝ aux n hn i hi) ⬝₀)))
+            ((Classical.chose_spec (E (i + n)) ⬝ aux n hn i hi) ⬝₀)))
 
     this' : (n : ℕ)
         → B.dim ≡ suc n
@@ -541,7 +541,7 @@ dvd-coeff-zero_of_aeval-eq-Prime-smul_of_minpoly-IsEisensteinAt {R} {K} {L} {p} 
         ∙ ap (⟦ Polynomial.coeff Q ⟧ x •◌) (
             sym (
               Algebra.smul_def p (fc (x + n))
-              ∙ out_eq ((Classical.choose_spec (E (x + n)) ⬝ aux n hn x hx) ⬝₁)
+              ∙ out_eq ((Classical.chose_spec (E (x + n)) ⬝ aux n hn x hx) ⬝₁)
               ∙ pow-add B.gen x n))
         ∙ smul-smul _ p _
         ∙ ap (◌• fc (x + n)) (mul_comm (⟦ Polynomial.coeff Q ⟧ x) p)
@@ -607,10 +607,10 @@ mem-adjoin_of_dvd-coeff_of_dvd-aeval {A} {B} {Q} {p} {x} {z} hp hQ hz =
           _)
   where
     c : Fin (Polynomial.nat_degree Q + 1) → A
-    c i = Classical.choose (hQ i.val (Finset.mem-range.1 (Fin-is_lt' i)))
+    c i = Classical.chose (hQ i.val (Finset.mem-range.1 (Fin-is_lt' i)))
 
     s : (i : Fin (Polynomial.nat_degree Q + 1)) → ⟦ Polynomial.coeff Q ⟧ i.val ≡ p * c i
-    s i = dec (Classical.choose_spec (hQ i.val (Finset.mem-range.1 (Fin-is_lt' i))))
+    s i = dec (Classical.chose_spec (hQ i.val (Finset.mem-range.1 (Fin-is_lt' i))))
 
 mod _ {ℓ κ μ} {R : Type ℓ} ⦃cR : Coded R⦄ {K : Type κ} ⦃cK : Coded K⦄ {L : Type μ} ⦃cL : Coded L⦄
     ⦃rR : CommRing R⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄ ⦃algKL : Algebra K L⦄ ⦃algRL : Algebra R L⦄

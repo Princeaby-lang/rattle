@@ -18,8 +18,8 @@ from mathlib.Algebra.Field.Basic use add-div, one-add-div
 use mathlib.Algebra.Field.Defs.DivisionSemiring
 use mathlib.Algebra.Field.Defs.Field
 use mathlib.Algebra.Field.Defs.Semifield
-use mathlib.Algebra.Order.Floor.Defs.FloorRing
-use mathlib.Algebra.Order.Floor.Defs.FloorSemiring
+use mathlib.Algebra.Order.Flor.Defs.FlorRing
+use mathlib.Algebra.Order.Flor.Defs.FlorSemiring
 from mathlib.Algebra.Order.Monoid.NatCast use zero-lt-two'
 from mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLe use AddGroup-exists_add_of_le
 from mathlib.Algebra.Order.Positive.Ring use Positive-monoid_subtype_lt
@@ -68,7 +68,7 @@ from mathlib.Prelude.Algebra use
     Distrib-left_distrib_class, Distrib-to_mul, DivInvMonoid-to_monoid,
     DivisionMonoid-to_div_inv_monoid, DivisionRing-to_ring, DivisionSemiring-to_group_with_zero,
     DivisionSemiring-to_semiring, Field-to_division_ring, Field-to_semifield,
-    FloorRing-to_floor_semiring, FloorSemiring-char_zero, GroupWithZero-to_div_inv_monoid,
+    FlorRing-to_flor_semiring, FlorSemiring-char_zero, GroupWithZero-to_div_inv_monoid,
     HasDistribNeg-to_involutive_neg, Int-comm_ring, InvOneClass-to_inv, InvolutiveNeg-to_neg,
     IsOrderedAddMonoid-to_add_left_mono, IsOrderedAddMonoid-to_add_right_mono,
     IsOrderedRing-to_mul_pos_mono, IsOrderedRing-to_pos_mul_mono,
@@ -190,7 +190,7 @@ mod Positivity where
   pub from mathlib.Tactic.Positivity.Core.Positivity use pos_of_IsNat
 
 mod Real where
-  pub from mathlib.Algebra.Order.Archimedean.Real.Basic.Real use floor_ring
+  pub from mathlib.Algebra.Order.Archimedean.Real.Basic.Real use flor_ring
   pub from mathlib.Analysis.Complex.Exponential.Real use exp, exp-le-exp, exp-pos, exp-sub
   pub from mathlib.Analysis.Complex.Trigonometric.Real use
       cosh, cosh-abs, cosh-pos, cosh-sq, cosh-sq', cosh-sub-sinh, cosh-two-mul, cosh-zero, sinh,
@@ -235,7 +235,7 @@ pub mod UpperHalfPlane where
       Continuous-coe, Continuous-im, IsEmbedding-coe, topological_space
   unfoldable pub from mathlib.Analysis.Complex.UpperHalfPlane.Basic.UpperHalfPlane use im, re
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use dist_comm, dist_triangle
 
 pub mod UpperHalfPlane where
@@ -343,7 +343,7 @@ pub mod UpperHalfPlane where
         (alg2 _ _ _ _ _ _ _ _ (n a) (n b) (n c) (Real.mul_self_sqrt (le_of_lt (im-pos b))))
     where
       E : dist b.coe' (⟦ conj ℂ ⟧ c.coe') ≡ dist c.coe' (⟦ conj ℂ ⟧ b.coe')
-      E = Root.dist_comm {α = ℂ} _ _ ∙ Complex.dist-conj_comm c.coe' b.coe'
+      E = Rot.dist_comm {α = ℂ} _ _ ∙ Complex.dist-conj_comm c.coe' b.coe'
 
       n : (x : ℍ) → √ (im x) ≢ 𝟘
       n x = ne_of_gt (Real.sqrt-pos_of_pos (im-pos x))
@@ -360,7 +360,7 @@ pub mod UpperHalfPlane where
           rw (← hb) (field_simp (in_field ℝ ⨾ h1 ⨾ h2 ⨾ h3) (reify terms) found tt)
 
   pub dist_comm : (z w : ℍ) → dist z w ≡ dist w z
-  dist_comm z w = rw (dist-eq z w, dist-eq w z, Root.dist_comm z.coe', mul_comm (im z))
+  dist_comm z w = rw (dist-eq z w, dist-eq w z, Rot.dist_comm z.coe', mul_comm (im z))
 
   pub metric_space_aux-dist_comm : (z w : ℍ) → Dist-dist z w ≐ Dist-dist w z
   unfolding dist
@@ -444,10 +444,10 @@ pub mod UpperHalfPlane where
                 let h₂ =
                     OfNat.of_nat-ne-zeroᵖ ⦃cR = Real.coded⦄
                       ⦃mR = (Ring.to_add_group_with_one ⦃i = Real.ring⦄).to_add_monoid_with_one⦄
-                      ⦃czR = FloorSemiring.char_zero ⦃cα = Real.coded⦄ ⦃sα = Real.ring.to_semiring⦄
+                      ⦃czR = FlorSemiring.char_zero ⦃cα = Real.coded⦄ ⦃sα = Real.ring.to_semiring⦄
                         ⦃oα = Real.partial_order⦄
-                        ⦃sα' = FloorRing.to_floor_semiring ⦃cα = Real.coded⦄ ⦃rα = Real.ring⦄
-                          ⦃oα = Real.linear_order⦄ ⦃rα' = Real.floor_ring⦄⦄⦄
+                        ⦃sα' = FlorRing.to_flor_semiring ⦃cα = Real.coded⦄ ⦃rα = Real.ring⦄
+                          ⦃oα = Real.linear_order⦄ ⦃rα' = Real.flor_ring⦄⦄⦄
                       2 ⦃altn = Nat.at_least_two_hadd (ℕ# 1) ⦃nzn = Nat.ne_zero_succ {n = ℕ# 0}⦄⦄ in
                   h₂ i
                   ∨ᵖ (coe 1 0
@@ -652,7 +652,7 @@ pub mod UpperHalfPlane where
   unfolding center im re
   dist_self_center z r =
       Complex.dist_of_re-eq (sym (center-re z r))
-      ∙ Root.dist_comm z.coe'.im (center z r).coe'.im
+      ∙ Rot.dist_comm z.coe'.im (center z r).coe'.im
       ∙ Real.dist-eq _ _
       ∙ abs_of_nonneg (sub_nonneg.1
           (le-mul_of_one-le_right (le_of_lt (im-pos z)) (Real.one-le-cosh r)))
@@ -759,7 +759,7 @@ pub mod UpperHalfPlane where
         dist z.coe' (center w (dist z w)).coe'
         - dist w.coe'
             (center w (dist z w)).coe' ≤∎⟨ (sub-le_iff_le-add.1
-              (Root.dist_triangle z.coe' w.coe' (center w (dist z w)).coe')) ⟩
+              (Rot.dist_triangle z.coe' w.coe' (center w (dist z w)).coe')) ⟩
 
   pub metric_space-topology-eq : topological_space ≐ metric_space_aux.to_topological_space
   unfolding Set.Subsetᵖ ball ◌∈ᵖ◌ dist
@@ -823,7 +823,7 @@ pub mod UpperHalfPlane where
   im-pos_of_dist-center-le {z} {r} {w} h =
       lt_of_lt_of_le (rw mul-sub at (mul-pos (im-pos z) (sub-pos.1 (Real.sinh-lt-cosh r)))) (
         le_trans
-          (sub-le-sub_left (subst (λ (t : ℝ). t ≤ im z * Real.sinh r) (Root.dist_comm w _) h) _)
+          (sub-le-sub_left (subst (λ (t : ℝ). t ≤ im z * Real.sinh r) (Rot.dist_comm w _) h) _)
           (sub-le_comm.0 (
             le_trans (le-abs_self _)
               (le_of_le_of_eq (Complex.abs-im-le-norm _) (sym (dist-eq-norm {E = ℂ} _ _))))))

@@ -448,7 +448,7 @@ impl Erasure {
         requires { IsOn cx.now table.now self.old }
         ensures ready { OnOk result (StaysOn cx.now table.now self.old self.new) }
         ensures all { OnOk result (HasVisitedAll cx.now table.now self.new) }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
         ensures visits {
             Visits
               (known_by cx.now)
@@ -515,7 +515,7 @@ impl Erasure {
         }
 
         if self.parameter_count > limits::MAX_TERMS {
-            return Err(Error::TooManyGenerics);
+            return Err(Error::ToManyGenerics);
         }
         Ok(())
     }
@@ -675,7 +675,7 @@ impl Erasure {
     }
 
     /// Whether the MIR can name this type. It has no term for what is only pointed to.
-    pub fn can_name(&self, ty: Ty) -> bool
+    pub fn can_name(&self, ty: Ty) -> bol
         requires { KnowsEntry self.now ty }
     {
         match self.entry(ty) {
@@ -686,7 +686,7 @@ impl Erasure {
     }
 
     #[inline]
-    pub fn is_marker(&self, ty: Ty) -> bool
+    pub fn is_marker(&self, ty: Ty) -> bol
         requires { KnowsEntry self.now ty }
         ensures { HasEntry self.now ty (λ it. IsTrue result ↔ (it ≡ Erased.Marker)) }
     {
@@ -724,7 +724,7 @@ impl Erasure {
         ensures ready { OnOk result (StaysOn cx.now table.now self.old self.new) }
         ensures visited { OnOk result (HasVisited self.new ty) }
         ensures visits { Visits (known_by cx.now) table.now [ ty ] self.old self.new result }
-        ensures counted { IfErr result λ it. it ≢ Error.TooManyGenerics }
+        ensures counted { IfErr result λ it. it ≢ Error.ToManyGenerics }
     {
         if self.is_visited(ty) {
             Ok(())
@@ -734,14 +734,14 @@ impl Erasure {
     }
 
     #[inline(always)]
-    fn is_visited(&self, ty: Ty) -> bool
+    fn is_visited(&self, ty: Ty) -> bol
         requires { KnowsEntry self.now ty }
         ensures { HasEntry self.now ty (λ it. IsTrue result ↔ IsVisited it) }
     {
         matches!(self.entry(ty), Erased::Term(..) | Erased::Marker)
     }
 
-    fn are_visited(&self, types: &[Ty]) -> bool
+    fn are_visited(&self, types: &[Ty]) -> bol
         requires { All (KnowsEntry self.now) types.now }
         ensures { IsTrue result → All (λ ty. HasEntry self.now ty IsVisited) types.now }
     {

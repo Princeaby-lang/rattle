@@ -19,15 +19,15 @@ structure Ratio where
 
 namespace Ratio
 
-def signed (negative : Bool) (a b : Nat) : Ratio :=
+def signed (negative : Bol) (a b : Nat) : Ratio :=
   ⟨if negative then Int.negOfNat a else Int.ofNat a, b⟩
 
 def plus (a places : Nat) : Ratio := signed false a (2 ^ places)
 def minus (a places : Nat) : Ratio := signed true a (2 ^ places)
 
 def size (x : Ratio) : Nat := Int.natAbs x.top
-def negative (x : Ratio) : Bool := Int.toNat x.top != x.size
-def flip (s : Bool) (x : Ratio) : Ratio := signed (x.negative != s) x.size x.bottom
+def negative (x : Ratio) : Bol := Int.toNat x.top != x.size
+def flip (s : Bol) (x : Ratio) : Ratio := signed (x.negative != s) x.size x.bottom
 
 def add (x y : Ratio) : Ratio :=
   ⟨x.top * Int.ofNat y.bottom + y.top * Int.ofNat x.bottom, x.bottom * y.bottom⟩
@@ -49,7 +49,7 @@ def round (mode : RoundMode) (bits : Nat) (x : Ratio) : Ratio :=
 def exact (x : Ratio) : ExactResult := .ratio x.negative (x.size * one) x.bottom
 
 /-- Exact for significands of up to 68 bits, which covers every x87 operand. -/
-def ofUnits (s : Bool) (u : Nat) : Ratio := (signed s u one).round .nearest 68
+def ofUnits (s : Bol) (u : Nat) : Ratio := (signed s u one).round .nearest 68
 
 end Ratio
 
@@ -67,14 +67,14 @@ structure X87Functions where
   log2 : Ratio → Ratio
   log2p1 : Ratio → Ratio
   /-- Whether FSINCOS takes C1 from the cosine rather than the sine. -/
-  cosineSetsC1 : Bool
+  cosineSetsC1 : Bol
 
 namespace X87Functions
 open Ratio (signed plus ofUnits)
 
 /-- The sine of `± u` plus `turns` right angles, from the sine and cosine of what is left after
 the nearest whole number of right angles. -/
-def sine (parts : Ratio → Ratio × Ratio) (turns : Nat) (s : Bool) (u : Nat) : Ratio :=
+def sine (parts : Ratio → Ratio × Ratio) (turns : Nat) (s : Bol) (u : Nat) : Ratio :=
   let q := Ieee.roundDiv .nearest false u Series.rightAngle
   let whole := q * Series.rightAngle
   let rest := parts (ofUnits (s != (u <ᵇ whole)) (Extended.distance u whole))
@@ -84,7 +84,7 @@ def sine (parts : Ratio → Ratio × Ratio) (turns : Nat) (s : Bool) (u : Nat) :
 def eighthTurns (k : Nat) : Ratio := signed false (k * Series.rightAngle) (2 * one)
 
 /-- The angle of the point `(± x, y)`. -/
-def angle (m : X87Functions) (left : Bool) (x y : Nat) : Ratio :=
+def angle (m : X87Functions) (left : Bol) (x y : Nat) : Ratio :=
   if x <ᵇ y then (eighthTurns 2).add ((m.roundAngle (m.arctan x y)).flip (!left))
   else if left then (eighthTurns 4).sub (m.roundAngle (m.arctan y (max x 1)))
   else m.arctan y (max x 1)
@@ -116,7 +116,7 @@ def operand : X87Value → FloatValue
   | .number v _ => v
   | _ => .nan false
 
-def underflows (r : Rounded 80) : Bool := r.raised.contains .underflow || r.value.field 64 15 == 0
+def underflows (r : Rounded 80) : Bol := r.raised.contains .underflow || r.value.field 64 15 == 0
 
 /-- The smallest error, in the sense of `Series.near`, that rounds as `wanted`, or 0 if none
 does. -/
@@ -128,7 +128,7 @@ def step (c : X87Control) (exact : ExactResult) (wanted : Rounded 80) : Bits 5 :
     (Series.near c.mode 80 none k.toInt exact).any fun e => fits (Extended.round c [] e)
   ([0#5, 31#5, 1#5, 30#5, 2#5, 29#5, 3#5, 28#5, 4#5].find? gives).getD 0#5
 
-def setsC1 (m : X87Functions) : ChipResult → Bool
+def setsC1 (m : X87Functions) : ChipResult → Bol
   | .pairedSin => !m.cosineSetsC1
   | .pairedCos => m.cosineSetsC1
   | _ => true

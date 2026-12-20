@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Any operator or cast on scalars, with floats among them. Only `any_nan` and `choose_bits` have
--- more than one result, and a proof then covers every NaN's bits.
+-- Any operator or cast on scalars, with floats among them. Only `any_nan` and `chose_bits` have
+-- more than one result, and a prof then covers every NaN's bits.
 
 mod Floats {𝓁} where
 from Prim.Native.Nat use ℕ
@@ -15,9 +15,9 @@ from RattleLanguage.Operators use
     binary_mode, binary_value, cast_value, mul_add_value, reinterpreted_value, rounded_value,
     unary_mode, unary_value
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
-    Mode, Operand, Rvalue, Ty, any_nan, assign, binary, bit_cast, cast, choose_bits, mul_add,
+    Mode, Operand, Rvalue, Ty, any_nan, assign, binary, bit_cast, cast, chose_bits, mul_add,
     rounding_cast, strict, unary
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Value
@@ -27,8 +27,8 @@ from RattleSep.Places.Floats use
     from_bits_typed, given_bits, given_bits_typed, is_float_type, is_or_nan, mul_add_typed,
     rounded_typed, to_bits_typed, type_given, unary_type
 from RattleSep.Places.Shapes use IfAny, if_bound, if_found
-from RattleSep.Proofs.Floats use is_float_ty
-from RattleSep.Proofs.OneStep use IsOneStep, unless_a_fetch
+from RattleSep.Profs.Floats use is_float_ty
+from RattleSep.Profs.OneStep use IsOneStep, unless_a_fetch
 from RattleSep.Statements.Control {𝓁} use
     Activation, Knows, Stack, Started, context_for, resume, same_code
 from RattleSep.Statements.Expressions {𝓁} use Right, outcome_right, type_at, typed_read
@@ -39,10 +39,10 @@ from RattleSep.Statements.Steps {𝓁} use After, At
 from RattleSep.Statements.Symbolic use
     Assigned, Frame, Outcome, Typed, local_type, operand_in, operands_of, outcome_of, type_in,
     types_of
-from RattleSep.Triple {𝓁} use choose_rule
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain
-from RattleTrees.Proofs.Tree use node-bind
-from RattleTrees.Tree use choose, ω, ◌>>=◌
+from RattleSep.Triple {𝓁} use chose_rule
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain
+from RattleTrees.Profs.Tree use node-bind
+from RattleTrees.Tree use chose, ω, ◌>>=◌
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic
 from std.List use List, [], ◌∷◌
@@ -73,7 +73,7 @@ mod _ ⦃D : Declarations⦄ where
   -- An action gives one of these values, each of which has the type.
   pub record Yields (c : Concrete) (action : Option Action) (values : ℕ → Value) : Type 0 where
     pub acts :
-        (action ≡ gives (values 0)) ⊎ (action ≡ some (choose ω λ choice. some (values choice)))
+        (action ≡ gives (values 0)) ⊎ (action ≡ some (chose ω λ choice. some (values choice)))
     pub typed : (choice : ℕ) → HasType c (values choice)
 
   pub yields : {c : Concrete} (v : Value) (mode : Mode)
@@ -83,7 +83,7 @@ mod _ ⦃D : Declarations⦄ where
       let it = is_or_nan {format = typed.0} typed.2 in
       let Acts = λ (w : Value).
         (with_bits w ≡ gives (given_bits w 0))
-        ⊎ (with_bits w ≡ some (choose ω λ choice. some (given_bits w choice))) in
+        ⊎ (with_bits w ≡ some (chose ω λ choice. some (given_bits w choice))) in
       record {
         acts = subst Acts it.1 (elim it.0 as (λ number. Acts (Value.maybe_nan typed.0 number)) [
           | some _ ↦ inl refl
@@ -115,7 +115,7 @@ mod _ ⦃D : Declarations⦄ where
           λ c. resulting mode [ c ] (type_given mode t) (rounded_value mode (float_ty t) a.1)
     float_result (bit_cast from to _) [ a ] =
         bind (type_in F from) λ c. bind (type_in F to) λ d. bits_result c d a.1
-    float_result (choose_bits format _) [ a ] =
+    float_result (chose_bits format _) [ a ] =
         resulting any_nan [ float_type (or_nan format) ] (float_type (plain format)) (some a.1)
     float_result _ _ = none
 
@@ -123,7 +123,7 @@ mod _ ⦃D : Declarations⦄ where
     or_plain (some result) _ = some result
     or_plain none other = bind other λ outcome. some (strict, outcome)
 
-    -- This covers every expression that `outcome_of` does, too.
+    -- This covers every expression that `outcome_of` does, to.
     abbrev pub scalar_result : Rvalue → List Typed → Option Result
     scalar_result r found = or_plain (float_result r found) (outcome_of F r found)
 
@@ -251,7 +251,7 @@ mod _ ⦃D : Declarations⦄ where
             λ c e.
               if_bound P (type_in F to) (λ d. bits_result c d a.1)
                 λ d. bits_right from to source a c d reads e
-      float_right (choose_bits format source) _ (next_read a reads none_read) = λ same.
+      float_right (chose_bits format source) _ (next_read a reads none_read) = λ same.
           let own = ap (type_at 0) same in
           (λ i.
               bind
@@ -343,13 +343,13 @@ mod _ ⦃D : Declarations⦄ where
 mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic⦄ {X : Activation} {Γ : Hypotheses}
     {A : Assigned} {s : Stack} {x : ℕ} {r : Rvalue} {c : Concrete} {result : Option Value}
     {v : Value} where
-  -- The first argument is `refl`, and `Proofs/Floats.antt` gives the second.
-  pub choosing_bits : {mode : Mode} {types : List Concrete}
+  -- The first argument is `refl`, and `Profs/Floats.antt` gives the second.
+  pub chosing_bits : {mode : Mode} {types : List Concrete}
       → operation X.frame A x r ≡ some ((types, c), (mode, ((types, c), result)))
       → result ≡ some v
       → ((choice : ℕ) → After X Γ ((x, (c, chosen mode v choice)) ∷ A) s)
       → At X Γ A (assign x r) s
-  choosing_bits {mode} {types} e defined rest = record {
+  chosing_bits {mode} {types} e defined rest = record {
     it = assign_rule ⦃one = is_no_fetch X.frame A x r e⦄ λ begun l knows.
         let (is_c, it) =
           operation_right X.frame l begun knows x r
@@ -364,8 +364,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         elim it.acts [
           | inl one ↦ same_code (ap (λ a. run_action a >>= k) one) (goes_on 0)
           | inr many ↦
-              same_code (ap (λ a. run_action a >>= k) many ∙ node-bind (choose ω value) k)
-                (choose_rule ω (λ choice. value choice >>= k) goes_on)
+              same_code (ap (λ a. run_action a >>= k) many ∙ node-bind (chose ω value) k)
+                (chose_rule ω (λ choice. value choice >>= k) goes_on)
         ];
   }
 
@@ -373,4 +373,4 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → operation X.frame A x r ≡ some ((types, c), (strict, ((types, c), result)))
       → result ≡ some v
       → Plain (After X Γ ((x, (c, v)) ∷ A) s) (At X Γ A (assign x r) s)
-  operating e defined = record { run = λ rest. choosing_bits e defined λ _. rest }
+  operating e defined = record { run = λ rest. chosing_bits e defined λ _. rest }

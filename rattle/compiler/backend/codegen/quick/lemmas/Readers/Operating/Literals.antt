@@ -42,13 +42,13 @@ from RattleIeee.Float use binary32
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Value, from_bits, no_provenance, uninit
 from RattleLists.Cases use same_found
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -84,7 +84,7 @@ small_constant _ (Syntax.int Syntax.i128) _ _ _ _ (form, is_so) _ _ =
     absurd (cc only (rw form.form at is_so))
 small_constant _ (Syntax.int _) _ _ _ _ _ found _ = grind_qf only (only_if_found _ _ found).0
 small_constant _ Syntax.unit _ _ _ _ _ found _ = grind_qf only (only_if_found _ _ found).0
-small_constant _ Syntax.bool _ _ _ _ _ found _ = grind_qf only (only_if_found _ _ found).0
+small_constant _ Syntax.bol _ _ _ _ _ found _ = grind_qf only (only_if_found _ _ found).0
 small_constant _ (Syntax.float binary32) _ _ _ _ _ found _ =
     grind_qf only (only_if_found _ _ found).0
 small_constant _ (Syntax.float _) _ _ _ _ _ found _ = grind_qf only (only_if_found _ _ found).0
@@ -119,7 +119,7 @@ some_integer ty bits (is_type, is_word) small = by_form ty.form ty.size is_type 
     by_form Form.Signed _ _ (_, size, _) = (Syntax.int Syntax.i64,
         Value.int Syntax.i64 (from_bits Syntax.i64 bits), (an_int Syntax.i64, refl, rw size),
         rw fits)
-    by_form Form.Bool _ sized (_, size, _) = absurd (grind_qf only (sized, size))
+    by_form Form.Bol _ sized (_, size, _) = absurd (grind_qf only (sized, size))
     by_form Form.Float _ _ (_, _, never) = absurd (cc only never)
     by_form _ _ _ (never, _, _) = absurd (cc only never)
 
@@ -131,7 +131,7 @@ is_constant context ty _ _ _ is_own found =
     let (made, is_made, checked) = bind_found _ (λ it. only_if (has_type context it ty) it) found in
     rw is_own at is_made ∙ ap some (only_if_found (has_type context made ty) made checked).1
 
-long_constant : (signed : Bool) (bits : ℕ) (value : Value)
+long_constant : (signed : Bol) (bits : ℕ) (value : Value)
     → constant_value (Syntax.int (long signed)) bits ≡ some value
     → IsLong value
 long_constant true _ _ found = rw (← (only_if_found _ _ found).1) refl
@@ -192,7 +192,7 @@ mod _ (it : Run) (known : Known) (now : MirState) (ty : Syntax.Ty) (bits : ℕ) 
                 constant_is_of.1 constant_is_of.0 is_so,
               constant)
 
-  pub holds_long : (old new : Lowerer) {Needs : Facts} (signed : Bool)
+  pub holds_long : (old new : Lowerer) {Needs : Facts} (signed : Bol)
       → (own ≡ scalar (Syntax.int (long signed))) × (result.ty ≡ two_words)
       → ((kind : Syntax.Ty)
           → IsKindOf result.ty value × (constant_value kind bits ≡ some value)
@@ -276,7 +276,7 @@ mod _ {Is : Concrete → Type 0} (low high : ℕ) (result : Datum) where
                 rw (equal, ← exact) moving);
   }
 
-  pub makes_long : (old new : Lowerer) (signed : Bool)
+  pub makes_long : (old new : Lowerer) (signed : Bol)
       → result.ty ≡ two_words
       → ((own : Concrete) → Is own → own ≡ scalar (Syntax.int (long signed)))
       → Replies old new result Syntax.Ty

@@ -12,9 +12,9 @@ from Numbers use
 from Prim.Native.Nat use ◌%◌, ◌+◌, ◌/◌, ◌≤◌
 from Rattle.core.specs.Numbers.Decimal use of_natural
 from Rattle.core.specs.Numbers.Int use signed
-from Rattle.exprc.crate.proofs.Lists use appended
-use Rattle.exprc.crate.proofs.Machine.Rules as rule
-from Rattle.exprc.crate.proofs.Machine.Rules use Finishes, chain, later, triple
+from Rattle.exprc.crate.profs.Lists use appended
+use Rattle.exprc.crate.profs.Machine.Rules as rule
+from Rattle.exprc.crate.profs.Machine.Rules use Finishes, chain, later, triple
 from Steps use last, next, pushes, state
 use Rattle.exprc.crate.needs {𝓁} as needs
 from Rattle.exprc.specs.Assembler use Gpr
@@ -25,9 +25,9 @@ from X86.Arith.Scalar use AluOp-apply
 from X86.Base.Table use get, set
 from X86.State.Regs use eqGpr
 use X86.Std.BitVec
-from X86User.Proofs.Basics use ofNat_add, ofNat_toNat
+from X86User.Profs.Basics use ofNat_add, ofNat_toNat
 from native.List use length, length-append, take
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], append-nil, append_assoc, map-append, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -101,9 +101,9 @@ link-push_number-repeat_until_zero-requires-clause-turn it start =
             λ none. (stack ∙ (rw (one_digit n (omega only (none, left))) at so_far), kept ∙ same,
               out ∙ quiet))
 
-pub link-push_number-repeat_until_zero-requires-clause-room :
-    needs.link-push_number-repeat_until_zero-requires-clause-room-goal
-link-push_number-repeat_until_zero-requires-clause-room _ start now (short, so_far, _, _) =
+pub link-push_number-repeat_until_zero-requires-clause-rom :
+    needs.link-push_number-repeat_until_zero-requires-clause-rom-goal
+link-push_number-repeat_until_zero-requires-clause-rom _ start now (short, so_far, _, _) =
     let all = of_natural (unsigned (rax start)) in
     let left = of_natural (unsigned (rax now)) in
     omega only (short, ap length so_far, some_digit (unsigned (rax now)),
@@ -127,13 +127,13 @@ link-push_number-returns-clause-runs it = triple _ _ _ _ λ p Goal rest s _ free
     let x = rax s in
     let a = it.assemble-code.ensures.value in
     let sign = it.if_negative-2.result ++ rest in
-    let loop = it.repeat_until_zero.result ++ sign in
-    let tail = it.if_negative.result ++ loop in
+    let lop = it.repeat_until_zero.result ++ sign in
+    let tail = it.if_negative.result ++ lop in
     let digits = of_natural (absolute x) in
     let whole : Finishes p Goal (it.assemble-code.result ++ tail) s = λ here _.
       last p a.0 tail a.2 a.4 (
         rule.mov _ _ a.3 (
-          chain _ _ _ _ it.if_negative.ensures.runs p Goal loop
+          chain _ _ _ _ it.if_negative.ensures.runs p Goal lop
             (state (set s.registers Gpr.rbx x) s.stack s.trace s.at_top) refl (omega only free)
             (λ t (size, kept, stack, out).
               chain _ _ _ _ it.repeat_until_zero.ensures.runs p Goal sign t
@@ -165,7 +165,7 @@ link-print_and_pop-if_negative-requires-clause-taken _ _ _ _ _ _ (fine, failed) 
 pub link-print_and_pop-returns-clause-runs : needs.link-print_and_pop-returns-clause-runs-goal
 unfolding get set AluOp-apply
 link-print_and_pop-returns-clause-runs it done =
-    triple _ _ _ _ λ p Goal rest s (some, wrote) room k.
+    triple _ _ _ _ λ p Goal rest s (some, wrote) rom k.
       let from : (stack : List U64)
           → s.stack ≡ stack
           → Finishes p Goal
@@ -192,21 +192,21 @@ link-print_and_pop-returns-clause-runs it done =
                       rule.mov _ _ c.3 λ _. next p d.0 d.1 tail d.2 (
                         rule.mov_imm _ _ d.3 λ _. next p e.0 e.1 tail e.2 (
                           rule.write top done e.3 refl refl at_top refl wrote
-                            λ g _ trace kept fine took. last p o.0 tail o.2 o.4 (
+                            λ g _ trace kept fine tok. last p o.0 tail o.2 o.4 (
                               rule.alu _ _ _ o.3 λ f.
                                 chain _ _ _ _ it.if_negative.ensures.runs p Goal
                                   (it.assemble.result ++ rest) (state _ _ _ (kept ∙ at_top)) fine
-                                  (rw is at room)
+                                  (rw is at rom)
                                   (λ t (same, quiet) there _. rw same (
                                     next p u.0 u.1 rest u.2 (
                                       rule.pop _ top u.3 (t.at_top ∙ ap pointer same) (
                                         next p v.0 v.1 rest v.2 (
                                           rule.mov_imm _ _ v.3 λ _. last p w.0 rest w.2 w.4 (
                                             rule.alu _ _ _ w.3 (
-                                              k (state _ stack t.trace refl) (rw (is, quiet) took,
+                                              k (state _ stack t.trace refl) (rw (is, quiet) tok,
                                                   rw is,
                                                   depth stack
-                                                    (omega only (room, ap length is, p.fits)))
+                                                    (omega only (rom, ap length is, p.fits)))
                                                 (later p _ rest there))))))))
                                   (later p _ tail here) f)))))))
         ] in
@@ -218,9 +218,9 @@ link-print_and_pop-returns-clause-runs it done =
 pub link-print_stack-repeat_until_zero-requires-clause-turn :
     needs.link-print_stack-repeat_until_zero-requires-clause-turn-goal
 link-print_stack-repeat_until_zero-requires-clause-turn it start =
-    triple _ _ _ _ λ p Goal rest s (some, (done, so_far, wrote), short) room k.
+    triple _ _ _ _ λ p Goal rest s (some, (done, so_far, wrote), short) rom k.
       let (split, fewer) = one_byte_fewer s.stack some in
-      chain _ _ _ _ (it.print_and_pop.ensures.runs done) p Goal rest s (some, wrote) room
+      chain _ _ _ _ (it.print_and_pop.ensures.runs done) p Goal rest s (some, wrote) rom
         λ a (more_text, popped, size).
           let now = done ++ low_bytes (take 1 s.stack) in
           let moved : now ++ low_bytes a.stack ≡ low_bytes start.stack =
@@ -245,13 +245,13 @@ pub link-print-returns-clause-runs : needs.link-print-returns-clause-runs-goal
 link-print-returns-clause-runs it = triple _ _ _ _ λ p Goal rest s (empty, fresh) free k.
     let newline = it.push_char-code.result in
     let number = it.push_number.result in
-    let loop = it.print_stack.result in
+    let lop = it.print_stack.result in
     let text = decimal (rax s) in
-    let whole : Finishes p Goal (newline ++ (number ++ (loop ++ rest))) s =
-      chain _ _ _ _ it.push_char-code.ensures.runs p Goal (number ++ (loop ++ rest)) s tt
+    let whole : Finishes p Goal (newline ++ (number ++ (lop ++ rest))) s =
+      chain _ _ _ _ it.push_char-code.ensures.runs p Goal (number ++ (lop ++ rest)) s tt
         (omega only free)
         λ a (one, kept, quiet).
-          chain _ _ _ _ it.push_number.ensures.runs p Goal (loop ++ rest) a tt
+          chain _ _ _ _ it.push_number.ensures.runs p Goal (lop ++ rest) a tt
             (omega only (free, ap length one))
             λ b (pushed, silent).
               let stack : b.stack ≡ slots text ++ [ slot 10 ] = rw (kept, one, empty) at pushed in

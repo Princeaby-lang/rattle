@@ -25,7 +25,7 @@ from RattleTypeCheck.Items use function_is_typed, trait_ok, types_in
 from RattleTypeCheck.Kinds use are_arguments, checked_type, kind_ok, terms_ok
 from RattleTypeCheck.OpenTerms use Site, holds_of, own_parameters, pairwise, same, terms_of
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -33,10 +33,10 @@ from std.Path use refl, subst, ◌≡◌
 abbrev giving_up : AbortKind → CrateCode
 giving_up kind = crate_of [ (0, fn [] (int u8) [] (abort kind ⨾ skip)) ]
 
-fails_last : (a b : Bool) → is_some (only_if {A = ℕ} (a && b && false) 0) ≡ false
+fails_last : (a b : Bol) → is_some (only_if {A = ℕ} (a && b && false) 0) ≡ false
 fails_last _ _ = grind_qf
 
-fails_within : (a b c rest : Bool) → rest ≡ false → (a && b && c && rest) ≡ false
+fails_within : (a b c rest : Bol) → rest ≡ false → (a && b && c && rest) ≡ false
 fails_within _ _ _ _ fails = grind_qf only fails
 
 fails_after : {A : Type 0} (found : Option A) (next : A → Option ℕ)
@@ -45,7 +45,7 @@ fails_after : {A : Type 0} (found : Option A) (next : A → Option ℕ)
 fails_after (some a) _ each = each a
 fails_after none _ _ = refl
 
-holds_of_none : {A : Type 0} (found : Option A) (test : A → Bool)
+holds_of_none : {A : Type 0} (found : Option A) (test : A → Bol)
     → ((a : A) → test a ≡ false)
     → holds_of found test ≡ false
 holds_of_none (some a) _ each = each a
@@ -66,7 +66,7 @@ is_refused D H = holds_of_none (H.functions 0) _ λ it.
         fails_after (types_in site it own) _ λ declared.
           fails_last (terms_ok site forged.generics own) (pairwise same declared [ result ]))
 
-never_both : (b : Bool) → ¬ ((b && true && true && false) ≡ true)
+never_both : (b : Bol) → ¬ ((b && true && true && false) ≡ true)
 never_both _ both = grind_qf only both
 
 under_no_headers : ¬ (AreTyped x86_64 usual_limits [ giving_up stack_overflow ])
@@ -129,8 +129,8 @@ nested inner zero = inner
 nested inner (suc depth) = Ty.array (nested inner depth) 1
 
 -- Each nests a one-byte type 65 deep, and together they pass the limit of 128.
-abbrev too_deep : List (ℕ × Function)
-too_deep = [
+abbrev to_deep : List (ℕ × Function)
+to_deep = [
   (0,
       generic_fn (over 0 [ type_term (nested (int u8) 65) ]) [] (int u8) [ int u8 ]
         λ x. call x (function 1 [ known 0 ]) [] ⨾ return (copy x) ⨾ skip),
@@ -139,13 +139,13 @@ too_deep = [
         λ _. return (constant (int u8) 7) ⨾ skip),
 ]
 
-it_is_typed : ProgramIsTyped x86_64 usual_limits [] [ crate_of too_deep ]
+it_is_typed : ProgramIsTyped x86_64 usual_limits [] [ crate_of to_deep ]
 it_is_typed = record {
   each = next_crate _ (declaring [ taking [], taking [ a_type ] ]) refl no_crates;
   agree = refl;
 }
 
-it_overflows : MayEnd (on_linux too_deep) (main_call 0) (aborted type_overflow) []
+it_overflows : MayEnd (on_linux to_deep) (main_call 0) (aborted type_overflow) []
 it_overflows =
-    by_running (on_linux too_deep) (no_scripts (on_linux too_deep)) (main_call 0) []
+    by_running (on_linux to_deep) (no_scripts (on_linux to_deep)) (main_call 0) []
       (aborted type_overflow, []) refl

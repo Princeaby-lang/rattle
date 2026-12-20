@@ -34,7 +34,7 @@ use crate::{
     Head, Item, ItemKind, Items, LangItem, Library, Needs, Owner, Parameter, Part, Table, Ty,
 };
 use base::ItemId;
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 
 /// What is wrong with an item.
@@ -115,15 +115,15 @@ impl Sort {
             SliceIndex | SliceIndexMut | CheckedIndex | CheckedIndexMut => Sort::Function,
             CheckedSubslice | RangeInclusiveNew | Report | ExitStatus | PinSlice => Sort::Function,
             TruncatingCast | RoundingCast | WrappingAdd => Sort::Function,
-            WrappingSub | OverflowingMul | LeadingZeros | ChooseBits => Sort::Function,
+            WrappingSub | OverflowingMul | LeadingZeros | ChoseBits => Sort::Function,
             FailedOperator => Sort::Function,
             ShiftAmount | SaturatingCast | RawTag => Sort::Function,
             ExternFnNew | DestroyLocals | EnterMain | LeaveMain => Sort::Function,
-            LoosePartialEq | LooseEq | LoosePartialOrd | LooseOrd | LooseHash => Sort::Trait,
-            LooseBorrow | LooseEquivalent | LooseComparable => Sort::Trait,
+            LosePartialEq | LoseEq | LosePartialOrd | LoseOrd | LoseHash => Sort::Trait,
+            LoseBorrow | LoseEquivalent | LoseComparable => Sort::Trait,
             Spelled | FmtWrite => Sort::Trait,
             NotGeneric | IsEnum | IntoFuture | FnPtr => Sort::Trait,
-            LooseByPartialEq | LooseByEq | LooseByPartialOrd | LooseByOrd | LooseByHash =>
+            LoseByPartialEq | LoseByEq | LoseByPartialOrd | LoseByOrd | LoseByHash =>
                 Sort::Impl,
             DropForCopy | DropForMut | CloneForCopy | CloneForArray => Sort::Impl,
             DebugForFnPtr | PointerForFnPtr | HashForFnPtr => Sort::Impl,
@@ -149,7 +149,7 @@ impl Items {
     pub(crate) fn check_in_parallel(
         &self,
         needs: &[&Needs],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), (ItemId, Flaw)>
         ensures closed { OnOk result (IsClosed self.now) }
         ensures complete { CanClose self.now → IsOk result }
@@ -157,15 +157,15 @@ impl Items {
         if self.changes_pass() {
             return Ok(());
         }
-        if !self.all_pass(self.added(), pool) {
+        if !self.all_pass(self.added(), pol) {
             return self.check_closed();
         }
         self.check_rest(needs)
     }
 
-    /// The table has been checked, so most items need no trait looked up again.
+    /// The table has been checked, so most items need no trait loked up again.
     #[inline]
-    fn has_known_traits(&self, item: &Item) -> bool
+    fn has_known_traits(&self, item: &Item) -> bol
         requires { Knows self.now item.now.table }
         ensures { IsTrue result ↔ HasItsTraits self.now item.now }
     {
@@ -175,16 +175,16 @@ impl Items {
         self.has_its_traits(item)
     }
 
-    fn added_have_traits(&self, pool: &Pool) -> bool
+    fn added_have_traits(&self, pol: &Pol) -> bol
         ensures { IsTrue result → All (HasTraitsIfCurrent self.now) self.now.added }
     {
-        self.all_have_traits(self.added(), pool)
+        self.all_have_traits(self.added(), pol)
     }
 
-    fn all_have_traits(&self, items: &[Item], pool: &Pool) -> bool
+    fn all_have_traits(&self, items: &[Item], pol: &Pol) -> bol
         ensures { IsTrue result → All (HasTraitsIfCurrent self.now) items.now }
     {
-        let outcomes = pool.map(
+        let outcomes = pol.map(
             items,
             |item: &Item|
                 ensures { IsTrue result → HasTraitsIfCurrent self.now item.now }
@@ -193,16 +193,16 @@ impl Items {
         are_all_true(outcomes.as_slice())
     }
 
-    fn surely_has_traits(&self, item: &Item) -> bool
+    fn surely_has_traits(&self, item: &Item) -> bol
         ensures { IsTrue result → HasTraitsIfCurrent self.now item.now }
     {
         self.has_its_traits(item)
     }
 
-    fn all_pass(&self, items: &[Item], pool: &Pool) -> bool
+    fn all_pass(&self, items: &[Item], pol: &Pol) -> bol
         ensures { IsTrue result → All (KnowsIfCurrent self.now) items.now }
     {
-        let outcomes = pool.map(
+        let outcomes = pol.map(
             items,
             |item: &Item|
                 ensures { IsTrue result → KnowsIfCurrent self.now item.now }
@@ -211,42 +211,42 @@ impl Items {
         are_all_true(outcomes.as_slice())
     }
 
-    fn passes(&self, item: &Item) -> bool
+    fn passes(&self, item: &Item) -> bol
         ensures { IsTrue result → KnowsIfCurrent self.now item.now }
     {
         self.check_listed(item).is_ok()
     }
 
     /// A quicker [`Self::have_traits`]. An item that was removed or replaced can make it false.
-    pub fn have_traits_in_parallel(&self, pool: &Pool) -> bool
+    pub fn have_traits_in_parallel(&self, pol: &Pol) -> bol
         ensures { IsTrue result → HasTraits self.now }
     {
-        if !self.added_have_traits(pool) {
+        if !self.added_have_traits(pol) {
             return false;
         }
-        self.libraries_have_traits(pool)
+        self.libraries_have_traits(pol)
     }
 
-    fn libraries_have_traits(&self, pool: &Pool) -> bool
+    fn libraries_have_traits(&self, pol: &Pol) -> bol
         requires { All (HasTraitsIfCurrent self.now) self.now.added }
         ensures { IsTrue result → HasTraits self.now }
     {
         let libraries = self.libraries();
         for index in self.settled()..libraries.len() {
-            if !self.library_has_traits(&libraries[index], pool) {
+            if !self.library_has_traits(&libraries[index], pol) {
                 return false;
             }
         }
         true
     }
 
-    fn library_has_traits(&self, library: &Arc<Library>, pool: &Pool) -> bool
+    fn library_has_traits(&self, library: &Arc<Library>, pol: &Pol) -> bol
         ensures { IsTrue result → All (HasTraitsIfCurrent self.now) (library.now).items }
     {
         if library.items.have_traits_in(self) {
             return true;
         }
-        self.all_have_traits(library.items(), pool)
+        self.all_have_traits(library.items(), pol)
     }
 
     fn check_rest(&self, needs: &[&Needs]) -> Result<(), (ItemId, Flaw)>
@@ -312,7 +312,7 @@ impl Items {
         }
     }
 
-    fn suits_lang(&self, lang: LangItem, id: ItemId) -> bool
+    fn suits_lang(&self, lang: LangItem, id: ItemId) -> bol
         ensures { IsTrue result ↔ SuitsLang self.now lang id }
     {
         match parameters_of_lang(lang) {
@@ -353,13 +353,13 @@ impl Items {
     }
 
     /// The part of closing that is about one item's own table.
-    pub fn knows_types(&self, item: &Item) -> bool
+    pub fn knows_types(&self, item: &Item) -> bol
         ensures { IsTrue result ↔ HasItsTypes item.now × Knows self.now item.now.table }
     {
         self.knows_table(item.table()) && item.has_its_types()
     }
 
-    fn knows_kind(&self, item: &Item) -> bool
+    fn knows_kind(&self, item: &Item) -> bol
         ensures known {
             IsTrue result
             → HasItsTypes item.now
@@ -393,7 +393,7 @@ impl Items {
         }
     }
 
-    fn has_form(&self, form: Option<ItemId>) -> bool
+    fn has_form(&self, form: Option<ItemId>) -> bol
         ensures { IsTrue result ↔ IfSome form (IsDynForm self.now) }
     {
         match form {
@@ -402,7 +402,7 @@ impl Items {
         }
     }
 
-    fn knows_markers(&self, rules: &[MarkerRule]) -> bool
+    fn knows_markers(&self, rules: &[MarkerRule]) -> bol
         ensures { IsTrue result ↔ All (λ it. NameTraits self.now it.1) rules.now }
     {
         for it in rules {
@@ -413,7 +413,7 @@ impl Items {
         true
     }
 
-    fn has_traits(&self, pairs: &[(u32, ItemId)]) -> bool
+    fn has_traits(&self, pairs: &[(u32, ItemId)]) -> bol
         ensures { IsTrue result ↔ All (λ it. sort_at self.now it.1 ≡ Some Sort.Trait) pairs.now }
     {
         for it in pairs {
@@ -424,7 +424,7 @@ impl Items {
         true
     }
 
-    fn has_families(&self, parts: &[Part]) -> bool
+    fn has_families(&self, parts: &[Part]) -> bol
         ensures { IsTrue result ↔ All (λ it. KnowsHead self.now (head_of_part it)) parts.now }
     {
         for it in parts {
@@ -437,7 +437,7 @@ impl Items {
         true
     }
 
-    pub fn knows_table(&self, table: &Table) -> bool
+    pub fn knows_table(&self, table: &Table) -> bol
         ensures { IsTrue result ↔ Knows self.now table.now }
     {
         for index in 0..table.len() {
@@ -448,7 +448,7 @@ impl Items {
         true
     }
 
-    fn knows_entry(&self, table: &Table, ty: Ty) -> bool
+    fn knows_entry(&self, table: &Table, ty: Ty) -> bol
         requires { Has table.now ty }
         ensures { IsTrue result ↔ KnowsEntry self.now table.now ty }
     {
@@ -456,7 +456,7 @@ impl Items {
     }
 
     #[inline(always)]
-    fn knows_node(&self, head: Head, children: usize) -> bool
+    fn knows_node(&self, head: Head, children: usize) -> bol
         ensures { IsTrue result ↔ KnowsNode self.now head children }
     {
         match head {
@@ -476,7 +476,7 @@ impl Items {
         }
     }
 
-    /// The head for a bound with so many children. If that is too few, it is a flaw, and a tuple's
+    /// The head for a bound with so many children. If that is to few, it is a flaw, and a tuple's
     /// head stands in.
     pub fn counted(&self, inference: &Inference, head: Head, children: usize) -> Head
         ensures { KnowsNode self.now result children }
@@ -489,7 +489,7 @@ impl Items {
     }
 
     #[inline]
-    pub fn knows_head(&self, head: Head) -> bool
+    pub fn knows_head(&self, head: Head) -> bol
         ensures { IsTrue result ↔ KnowsHead self.now head }
     {
         match head {
@@ -500,7 +500,7 @@ impl Items {
         }
     }
 
-    pub fn knows_owner(&self, owner: Owner) -> bool
+    pub fn knows_owner(&self, owner: Owner) -> bol
         ensures { IsTrue result ↔ KnowsOwner self.now owner }
     {
         match owner {
@@ -511,7 +511,7 @@ impl Items {
     }
 
     /// The same, for a member with this many parameters.
-    fn knows_owner_of(&self, owner: Owner, parameters: usize) -> bool
+    fn knows_owner_of(&self, owner: Owner, parameters: usize) -> bol
         ensures {
             IsTrue result ↔ KnowsOwner self.now owner × (of_impl self.now owner ≤ parameters)
         }
@@ -522,7 +522,7 @@ impl Items {
         }
     }
 
-    fn are_all(&self, sort: Sort, ids: &[ItemId]) -> bool
+    fn are_all(&self, sort: Sort, ids: &[ItemId]) -> bol
         ensures { IsTrue result ↔ All (λ it. sort_at self.now it ≡ Some sort) ids.now }
     {
         for it in ids {
@@ -533,7 +533,7 @@ impl Items {
         true
     }
 
-    pub(crate) fn has_all(&self, ids: &[ItemId]) -> bool
+    pub(crate) fn has_all(&self, ids: &[ItemId]) -> bol
         ensures { IsTrue result ↔ All (λ it. IsSome (sort_at self.now it)) ids.now }
     {
         for it in ids {
@@ -544,7 +544,7 @@ impl Items {
         true
     }
 
-    pub fn has(&self, id: ItemId, sort: Sort) -> bool
+    pub fn has(&self, id: ItemId, sort: Sort) -> bol
         ensures { IsTrue result ↔ sort_at self.now id ≡ Some sort }
     {
         match self.sort_at(id) {
@@ -554,7 +554,7 @@ impl Items {
     }
 
     /// Whether it has such an item, with this many parameters.
-    pub(crate) fn has_with(&self, id: ItemId, sort: Sort, parameters: usize) -> bool
+    pub(crate) fn has_with(&self, id: ItemId, sort: Sort, parameters: usize) -> bol
         ensures {
             IsTrue result
             ↔ (sort_at self.now id ≡ Some sort) × (parameters_at self.now id ≡ parameters)
@@ -568,7 +568,7 @@ impl Items {
 
     /// The same, with at most this many.
     #[inline(always)]
-    pub(crate) fn has_at_most(&self, id: ItemId, sort: Sort, parameters: usize) -> bool
+    pub(crate) fn has_at_most(&self, id: ItemId, sort: Sort, parameters: usize) -> bol
         ensures {
             IsTrue result
             ↔ (sort_at self.now id ≡ Some sort) × (parameters_at self.now id ≤ parameters)
@@ -610,9 +610,9 @@ fn check_lang(item: &Item) -> Result<(), Flaw>
 }
 
 impl Item {
-    /// Whether each of its bounds has a subject. Closing the items checks this too.
+    /// Whether each of its bounds has a subject. Closing the items checks this to.
     #[inline(always)]
-    pub fn has_its_types(&self) -> bool
+    pub fn has_its_types(&self) -> bol
         ensures { IsTrue result ↔ HasItsTypes self.now }
     {
         let table = self.own_table();
@@ -624,7 +624,7 @@ impl Item {
     }
 }
 
-fn are_all_true(outcomes: &[bool]) -> bool
+fn are_all_true(outcomes: &[bol]) -> bol
     ensures { IsTrue result → All IsTrue outcomes.now }
 {
     for it in outcomes {

@@ -19,14 +19,14 @@ from Rattle.flat_rules.specs.Lemmas.Words use
     number_in-pointing, number_in_wider, number_spelled, spells_number
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLemmas.Widths use Width
 from native.Bits use bit_and-le_right
-from native.Bool use eqb, ltb, of_all_below
+from native.Bol use eqb, ltb, of_all_below
 from native.Nat use mod-eq_of_lt, mod-le
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -70,7 +70,7 @@ unfolding compare
 is_not_below _ _ _ = refl
 
 -- The same flag, negated or not.
-turned : (first second : ℕ) (flag : Option Bool) (held found : Bool)
+turned : (first second : ℕ) (flag : Option Bol) (held found : Bol)
     → or_negated first flag ≡ some held
     → or_negated second flag ≡ some found
     → found ≡ cond held (eqb (first % 2) (second % 2)) (not (eqb (first % 2) (second % 2)))
@@ -105,7 +105,7 @@ mod _ (program : Program) (shaped : IsShaped program) where
         some-injective _ _ (sym (rw (← same) at is_number) ∙ number_in-pointing width _ none)
 
     -- A test whose first operand is no float compares words.
-    of_words : (op : Op) (found : Bool)
+    of_words : (op : Op) (found : Bol)
         → (op_at program op.a).class ≤ 8
         → test program placement now op ≡ some found
         → (left : ℕ) × (right : ℕ) × (number program placement now op.width op.a ≡ some left)
@@ -193,7 +193,7 @@ mod _ (program : Program) (shaped : IsShaped program) where
           of_constant placement now source.width source.b right constant form.2 second,
           mod-le mask (256 ^ source.width))
 
-    pub by_key : (most : ℕ) (holds : Bool)
+    pub by_key : (most : ℕ) (holds : Bol)
         → let key = (op_at program op.b).c + 2 ^ 32 * (op_at program op.b).d in
           (kind_at program op.b ≡ Kind.Constant) × ¬ (op.b ≡ 0) × (key < 256 ^ op.width)
           → (op_at program op.a).class ≤ 8
@@ -207,20 +207,20 @@ mod _ (program : Program) (shaped : IsShaped program) where
             ∙ mod-eq_of_lt constant.2 in
           some-injective _ _ (sym (rw same at last) ∙ gives _ left (small left first)))
 
-    pub by_floor_key : (least : ℕ) (holds : Bool)
+    pub by_flor_key : (least : ℕ) (holds : Bol)
         → let key = (op_at program op.b).c + 2 ^ 32 * (op_at program op.b).d in
           (kind_at program op.b ≡ Kind.Constant) × ¬ (op.b ≡ 0) × (key < 256 ^ op.width)
           → (op_at program op.a).class ≤ 8
           → ((w : Width) (n : ℕ) → least ≤ n → words_test op.x w n key ≡ some holds)
           → Clears program position least holds
-    by_floor_key _ _ constant class gives placement now found large gave =
+    by_flor_key _ _ constant class gives placement now found large gave =
         let (left, right, first, second, last) = of_words placement now op found class gave in
         let same =
           of_constant placement now op.width op.b right constant.0 constant.1 second
           ∙ mod-eq_of_lt constant.2 in
         some-injective _ _ (sym (rw same at last) ∙ gives _ left (large left first))
 
-    pub is_at_least : (held : Bool) (least : ℕ)
+    pub is_at_least : (held : Bol) (least : ℕ)
         → let key = (op_at program op.b).c + 2 ^ 32 * (op_at program op.b).d in
           (kind_at program op.b ≡ Kind.Constant) × ¬ (op.b ≡ 0) × (key < 256 ^ op.width)
           → (op_at program op.a).class ≤ 8
@@ -234,7 +234,7 @@ mod _ (program : Program) (shaped : IsShaped program) where
         let own : left ≡ n = some-injective _ _ (sym first ∙ found) in
         omega only (own, bounds _ left (rw same at last))
 
-  mod _ (from position : ℕ) (held : Bool) where
+  mod _ (from position : ℕ) (held : Bol) where
     abbrev known : Op
     known = op_at program from
 
@@ -268,7 +268,7 @@ mod _ (program : Program) (shaped : IsShaped program) where
             turned known.x asked.x _ held found last
               (rw (words, may, first, second, ← flag) at also)
 
-    pub by_limit : (above : ℕ) (holds : Bool)
+    pub by_limit : (above : ℕ) (holds : Bol)
         → (known.a ≡ asked.a) × (known.width ≡ asked.width) × (known.x ≡ cond held 2 3)
         → IsLimit program from above
         → Splits program position (above - 1) holds

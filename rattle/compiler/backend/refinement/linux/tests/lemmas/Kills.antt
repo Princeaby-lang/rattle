@@ -22,9 +22,9 @@ from X86User.Abi.Signal use SIGILL, SIGKILL, SIGSEGV, SIGTRAP
 from X86User.Linux.Interface use ExitStatus, SigInfo, WorldAction
 from X86User.Linux.Kernel use linux
 from X86User.Machine.Properties use Reachable
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -72,7 +72,7 @@ abbrev in_the_end : WorldAction → (time : ℕ) → Machine → Process
 in_the_end action time first = later (once_sent action (while_alive (in_world first) time)) 200
 
 abbrev pub Ending : Type 0
-Ending = Option ExitStatus × Bool × Status
+Ending = Option ExitStatus × Bol × Status
 
 abbrev pub ending_of : Process → Ending
 ending_of last = (last.status, was_killed last, (snapshot last).status)
@@ -100,7 +100,7 @@ DiesInCall first =
 
 -- Its request gets no reply.
 dies_in_call : WhenLoaded (loaded reads) DiesInCall
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 dies_in_call = (refl, refl, refl)
 
 abbrev never_ends : Claim {0, 0} → Claim {0, 0}
@@ -135,35 +135,35 @@ a_kill_is_admitted _ =
       })
 
 may_name_a_thread : EndsAs reads (kill_thread 2) 100 as_killed
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 may_name_a_thread = refl
 
 -- ## Races
 
 beats_an_exit : EndsAs exits kill 0 as_killed
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 beats_an_exit = refl
 
 loses_to_an_exit : EndsAs exits kill 100 (some (ExitStatus.exited (ofNat 8 0)), false, exited 0)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 loses_to_an_exit = refl
 
 loses_to_a_panic : EndsAs panics kill 100 (some (ExitStatus.killed SIGILL), false, panicked)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 loses_to_a_panic = refl
 
 loses_to_a_fault : EndsAs faults kill 100 (as_crash SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 loses_to_a_fault = refl
 
 -- ## What excuses nothing
 
 a_subscribed_signal : EndsAs subscribes_and_faults (to_us (from_outside 2)) 300 (as_crash SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_subscribed_signal = refl
 
 a_kill_of_no_thread : EndsAs faults (kill_thread 3) 0 (as_crash SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_kill_of_no_thread = refl
 
 a_kill_of_another_process :
@@ -171,7 +171,7 @@ a_kill_of_another_process :
       (WorldAction.signal (ofNat 64 3) (from_outside SIGKILL))
       0
       (as_crash SIGKILL)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 a_kill_of_another_process = refl
 
 the_world_forges_no_trap :
@@ -179,7 +179,7 @@ the_world_forges_no_trap :
       (λ signal. may_act no_subscription (some (to_us (from_outside signal))))
       [ SIGILL, SIGTRAP, SIGSEGV ]
     ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 the_world_forges_no_trap = refl
 
 -- ## The theorem rejects a file by its run with no kill
@@ -196,14 +196,14 @@ rejects call file signal crashes claim =
       (later_is_reached never_hangs (in_world first) 200) λ i. (ends i).2
 
 does_fault : WhenLoaded (loaded faults) (Crashes SIGSEGV)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_fault = refl
 
 faulting_is_wrong : (call : HarmlessCall) → ¬ (IsExecutableOf (compiled call) faults)
 faulting_is_wrong call = rejects call faults SIGSEGV does_fault
 
 does_kill_itself : WhenLoaded (loaded kills_itself) (Crashes SIGKILL)
-unfolding x86_user-specs-Proofs-Unfold-all proceed
+unfolding x86_user-specs-Profs-Unfold-all proceed
 does_kill_itself = refl
 
 killing_itself_is_wrong : (call : HarmlessCall) → ¬ (IsExecutableOf (compiled call) kills_itself)

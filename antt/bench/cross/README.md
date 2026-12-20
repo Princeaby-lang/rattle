@@ -19,7 +19,7 @@ What is here:
   preludes are Kovács's own files cut at their first test section; the NatConv and TreeConv test
   lines are his (commented out in the Lean and Agda files, live in smalltt's, minus the timing
   annotation); ForceTree is decided by conversion against `true` in AnTT, smalltt (his was an
-  `[nftime]` normalization) and Agda (his `toIBool` line), and by `decide +kernel` in Lean (his
+  `[nftime]` normalization) and Agda (his `toIBol` line), and by `decide +kernel` in Lean (his
   was `#reduce`), with `forcetN_rfl` the `rfl` spelling, which also runs the elaborator's check and
   takes minutes, so `run.sh` runs it only when named. Cases: `convn{1M,5M,10M}` (NatConv),
   `convt{15…23}` (TreeConv), `forcet{15…23}` (ForceTree). Mind that Lean's
@@ -30,7 +30,7 @@ What is here:
   composite of the univalence path of `not`) at n = 10³…10⁶ for AnTT (prelude of
   `../negpath.core.antt`, decimal numerals, an `nf` and a conversion spelling), cctt (files written
   into its `tests/bench/`, which they import from; `nf`, bare elaboration and conversion
-  spellings) and cubical Agda (cctt's `agda/BoolBench.agda` against the cubical library, with an
+  spellings) and cubical Agda (cctt's `agda/BolBench.agda` against the cubical library, with an
   `.agda-lib` beside it).
 - `gen_elab.py SMALLTT_BENCH_DIR OUT` — the elaboration benchmarks, for AnTT's surface language:
   smalltt's `stlc_small` and `stlc_lessimpl` as one copy and at 5k and 10k lines (96/192 and

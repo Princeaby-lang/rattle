@@ -3,7 +3,7 @@
 
 //! Points a function's calls at what its fuel has bought. Any choice gives correct code.
 //!
-//! An instance is *whole* if all that it reaches is bought too. Any other calls some shared code,
+//! An instance is *whole* if all that it reaches is bought to. Any other calls some shared code,
 //! and is named by the targets of its calls as well. Either way its name settles its code, so
 //! buyers that make the same choices share one copy. Only a cycle has no such name, and is private
 //! to the purchase that bought it. So is the instance that a shared purchase starts from.
@@ -38,34 +38,34 @@ pub use choices::Choices;
 
 /// Does nothing where the calls have been found, as a copy's buyer has.
 #[never_panics]
-pub(crate) fn choose_targets<'s, level l>(
+pub(crate) fn chose_targets<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
-    root: RecordId,
+    rot: RecordId,
 )
 where
     l >= 1,
     logic l
-    requires { (root < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
+    requires { (rot < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
     ensures goes { Goes lender.new s.old s.new λ _. ⊤ }
     ensures more { length s.old.graph.records ≤ length s.new.graph.records }
     ensures lends { LendsMore lender.old lender.new }
     ensures valid { IsValidLender lender.new }
     ensures ready {
-        CanFinish (core_of s.old) root → IsReadyToWalk s.new.b.terms s.new.graph.records root
+        CanFinish (core_of s.old) rot → IsReadyToWalk s.new.b.terms s.new.graph.records rot
     }
 {
-    if s.graph.records.item(root).is_usable {
+    if s.graph.records.item(rot).is_usable {
         return;
     }
-    graph::find_calls(s, lender, root);
-    exposed::add_buyer(&mut s.graph, root);
+    graph::find_calls(s, lender, rot);
+    exposed::add_buyer(&mut s.graph, rot);
     // No call of it has been found.
-    if !s.graph.records.item(root).is_usable {
+    if !s.graph.records.item(rot).is_usable {
         return;
     }
-    if !fuel::affords(s, lender, root) {
-        make_purchases(s, lender, root);
+    if !fuel::affords(s, lender, rot) {
+        make_purchases(s, lender, rot);
     }
 }
 
@@ -74,17 +74,17 @@ where
 fn make_purchases<'s, level l>(
     s: &mut Specializer<'s>,
     lender: &mut Lender<'_, 's, '_>,
-    root: RecordId,
+    rot: RecordId,
 )
 where
     l >= 1,
     logic l
-    requires { (root < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
+    requires { (rot < length s.old.graph.records) × ServesOpen lender.old (core_of s.old) }
     ensures went { Went lender.old lender.new (core_of s.old) (core_of s.new) }
     ensures valid { IsValidLender lender.new }
 {
     let mut waiting = vec![Purchase {
-        buyer: root,
+        buyer: rot,
         class: NONE,
     }];
     while let Some(purchase) = waiting.pop() {
@@ -95,7 +95,7 @@ where
 }
 
 #[never_panics]
-fn is_due(g: &mut Graph<'_>, purchase: Purchase) -> bool
+fn is_due(g: &mut Graph<'_>, purchase: Purchase) -> bol
     requires { purchase.buyer < length g.old.records }
     ensures { Surveys g.old g.new }
 {
@@ -142,7 +142,7 @@ fn wait_for_others(
     ledger: &Ledger,
     purchase: Purchase,
     waiting: &mut Vec<Purchase>,
-) -> bool
+) -> bol
     requires purchase { purchase.buyer < length g.old.records }
     requires shares { AreShares ledger.now.shares (length g.old.records) }
     requires waiting { ArePurchases waiting.old (length g.old.records) }
@@ -163,7 +163,7 @@ fn add_unmade(
     ledger: &Ledger,
     purchase: Purchase,
     waiting: &mut Vec<Purchase>,
-) -> bool
+) -> bol
     requires purchase { purchase.buyer < length survey.now.marks }
     requires shares { AreShares ledger.now.shares (length survey.now.marks) }
     requires waiting { ArePurchases waiting.old (length survey.now.marks) }
@@ -189,7 +189,7 @@ fn point_calls<level l>(
     chosen: &mut Choices,
     ledger: &Ledger,
     purchase: Purchase,
-    knows_cycles: bool,
+    knows_cycles: bol,
 )
 where
     l >= 1,
@@ -211,7 +211,7 @@ where
 
 /// Other functions find what a shared purchase starts from by its name, so those copies are private.
 #[never_panics]
-fn order_choices(survey: &Survey, chosen: &mut Choices, purchase: Purchase, knows_cycles: bool)
+fn order_choices(survey: &Survey, chosen: &mut Choices, purchase: Purchase, knows_cycles: bol)
     requires { length chosen.old.choices ≡ length survey.now.marks }
     ensures { length chosen.new.choices ≡ length chosen.old.choices }
 {
@@ -279,7 +279,7 @@ where
 {
     let owner = name_purchase(terms, g, share.purchase);
     let term = name_private(terms, g, share.instance, owner);
-    let copy = terms.look(term).memo;
+    let copy = terms.lok(term).memo;
     if copy != NONE {
         g.bought.put(share.instance, copy);
     }
@@ -414,7 +414,7 @@ where
     add_targets(terms, g, name, id);
 
     let term = terms.wrap(Kind::Partial, name.as_slice());
-    let known = terms.look(term).memo;
+    let known = terms.lok(term).memo;
     if known != NONE {
         return known;
     }
@@ -515,7 +515,7 @@ where
     ensures terms { length terms.old.nodes ≤ length terms.new.nodes }
 {
     let term = name_private(terms, g, id, owner);
-    let known = terms.look(term).memo;
+    let known = terms.lok(term).memo;
     if known != NONE {
         return known;
     }
@@ -643,7 +643,7 @@ where
 {
     let name = [copied_term(g, id)];
     let term = terms.wrap(Kind::Shared, &name);
-    let known = terms.look(term).memo;
+    let known = terms.lok(term).memo;
     if known != NONE {
         return known;
     }
@@ -657,7 +657,7 @@ where
 
 /// Makes `target_of` answer for this caller. Says whether any call has another target.
 #[never_panics]
-pub(crate) fn link_targets(g: &mut Graph<'_>, caller: RecordId) -> bool
+pub(crate) fn link_targets(g: &mut Graph<'_>, caller: RecordId) -> bol
     requires { caller < length g.old.records }
     ensures retargets { Retargets g.old g.new }
     ensures records { g.new.records ≡ g.old.records }
@@ -677,6 +677,6 @@ pub(crate) fn target_of(terms: &Terms<'_>, g: &Graph<'_>, callee: TermId) -> Ter
     requires { IsIndexed terms.now g.now × HasRecord terms.now callee }
     ensures { IsTarget terms.now g.now callee result }
 {
-    let id = terms.look(callee).memo;
+    let id = terms.lok(callee).memo;
     g.records.item(g.targets.item(id)).term
 }

@@ -8,21 +8,21 @@ from RattleDescriptions.Calls use panic
 from RattleDescriptions.Futures {𝓁} use AsyncClauses, Drop, Future
 from RattleDescriptions.Mode {𝓁} use Effects, panics_only_if
 from RattleLanguage.Syntax use user_abort
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use Lift
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 pub record AsyncValue (Arguments : Type 0) : Type 0 where
-  pub is_finished : Bool
+  pub is_finished : Bol
   pub arguments : Arguments
 
 abbrev pub async_value :
-    {Arguments : Type 0} (is_finished : Bool) → Arguments → AsyncValue Arguments
+    {Arguments : Type 0} (is_finished : Bol) → Arguments → AsyncValue Arguments
 async_value is_finished arguments = record { is_finished = is_finished; arguments = arguments }
 
 -- Polling a finished future panics.
-abbrev pub or_late : (is_finished : Bool) → Effects → Effects
+abbrev pub or_late : (is_finished : Bol) → Effects → Effects
 or_late is_finished allowed (abort user_abort) = is_finished ≡ false → allowed panic
 or_late _ allowed operation = allowed operation
 
@@ -35,7 +35,7 @@ mod _ {Arguments Output : Type 0} (clauses : Arguments → AsyncClauses Output) 
 
   -- Unless they limit panics, the clauses already allow a late poll's.
   abbrev pub async_future :
-      (limits_panics : Bool) (Context : Type 0) {Poll : Type 0} (output_of : Poll → Option Output)
+      (limits_panics : Bol) (Context : Type 0) {Poll : Type 0} (output_of : Poll → Option Output)
       → Future (AsyncValue Arguments) Context Poll
   async_future limits_panics _ output_of = record {
     reaches = λ start now result. HasGiven start now (output_of result);

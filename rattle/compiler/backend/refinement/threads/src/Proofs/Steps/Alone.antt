@@ -11,7 +11,7 @@ from RattleFunction.Operations use
     IsAtomic, at_builtin, is_atomic, is_fence, perform_atomic, resumed
 from RattleFunction.Processor use
     Access, Cpu, Image, Processor, Rights, Setting, atomic, in_cache, plain, reads, updates, writes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use
     Executes, IsValid, State, after_instruction, after_step, is_cache_word, plain_rights,
     with_tables
@@ -24,25 +24,25 @@ from RattleThreads.Buffers use
     assigned, lets_read, lets_write, loads, locks, patched, read_by, replayed, stores, written_by
 from RattleThreads.Build use Region, setting_of
 from RattleThreads.Machine use Process, Task, executing
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Protocol use
     CodeMove, Spare, atomically, clears, offers, on_cache, plainly, takes
-from RattleThreads.Proofs.SharingLaws use Local, cache_of, rights_of
-from RattleThreads.Proofs.Steps.Invariant use
-    Books, Core, Delay, Ghost, IsExecuting, IsIn, IsLiving, Premises, Scene, Slice, WereBuilt,
+from RattleThreads.Profs.SharingLaws use Local, cache_of, rights_of
+from RattleThreads.Profs.Steps.Invariant use
+    Boks, Core, Delay, Ghost, IsExecuting, IsIn, IsLiving, Premises, Scene, Slice, WereBuilt,
     leaving, living, local_of, rights_for, scene_of, sequel_of, slice_of, unborn, whole_of,
     with_bytes
-from RattleThreads.Proofs.Steps.Keeping use clears_alone, offers_alone, takes_alone
-from RattleThreads.Proofs.Steps.Mir use
+from RattleThreads.Profs.Steps.Keeping use clears_alone, offers_alone, takes_alone
+from RattleThreads.Profs.Steps.Mir use
     IsNoReply, SleepersAfter, does_perform, keeps_the_rest, trace_after
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Inside, IsAwake, advance, assigned_here, changes_local, defined_of, plain_of, quietly, renews,
     same_calls_of, same_refusals_of, seeing, sees_picture, sets_local, sync_of, valid_of
-from RattleThreads.Proofs.Steps.Outcomes use
+from RattleThreads.Profs.Steps.Outcomes use
     Alone, NoOtherReads, is_also_readable, no_other_reads, or_left, same_tags
-from RattleThreads.Proofs.Steps.Sleepers use naps_of
+from RattleThreads.Profs.Steps.Sleepers use naps_of
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -166,7 +166,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
                 mir = next.1;
                 moves = changed.1;
                 inside = record {
-                  books = changed.2.books;
+                  boks = changed.2.boks;
                   shared = changed.2.shared;
                   is_in = record {
                     thread = changed.2.is_in.thread;
@@ -258,12 +258,12 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
                 } in
               let own = local_of region spare state in
               let built : WereBuilt given next = elim proved.0 [
-                | inl same ↦ subst (WereBuilt given) (sym same) inside.books.tables_built
+                | inl same ↦ subst (WereBuilt given) (sym same) inside.boks.tables_built
                 | inr update ↦
-                    then_update inside.books.tables_built (record { callee = callee }) refl update
+                    then_update inside.boks.tables_built (record { callee = callee }) refl update
               ] in
               let changed =
-                sets_local given id inside.books scene.tags (some own) next built λ it same.
+                sets_local given id inside.boks scene.tags (some own) next built λ it same.
                   subst (λ (it : Local processor). WereBuilt given it.tables)
                     (some-injective own it same) built in
               let later = record ghost {
@@ -279,7 +279,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
                 mir = result.1.1;
                 moves = changed.1;
                 inside = record {
-                  books = changed.0;
+                  boks = changed.0;
                   shared =
                       subst
                         (λ it. given.Shared (
@@ -317,7 +317,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
         let thread = resumed (next answer) callers in
         let executes =
           body before thread memory
-            (sees_picture given id inside.books region spare now picture
+            (sees_picture given id inside.boks region spare now picture
               (plain_of given id inside).others_update well_formed holds)
             (ap (λ it. perform_atomic it picture.memory) is_at ∙ performed) in
         record {
@@ -356,15 +356,15 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
               let after = record scene { real = after_action scene.real id last; tags = tags } in
               let state = seeing given id middle once.0 in
               let obeys = result.1 state (
-                renews given id inside.books region spare middle once.0 no_updates
+                renews given id inside.boks region spare middle once.0 no_updates
                   (whole_of after (record ghost { world = world })) once.1) in
               let advanced =
                 advance given id inside awake after spare state is_at
                   (does_perform request next callers does.0 answer world does.1 does.2) refl
-                  inside.books.tables_built refl
-                  (same_calls_of given id inside.books
+                  inside.boks.tables_built refl
+                  (same_calls_of given id inside.boks
                     (kept.0 ∙ no_refusal answer ghost.world.trace))
-                  (same_refusals_of given id inside.books
+                  (same_refusals_of given id inside.boks
                     (kept.0 ∙ no_refusal answer ghost.world.trace))
                   once.1 in
               let quiet =
@@ -419,18 +419,18 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
                   (with_bytes now (replayed it now.cpu.bytes)))
               is_empty inside))
 
-  mod _ {delay : Delay given.protocol.Rank} {slice : Slice processor} {stable : ℕ → Bool}
+  mod _ {delay : Delay given.protocol.Rank} {slice : Slice processor} {stable : ℕ → Bol}
       {start : processor.Registers} {log : Log}
       (it : IsExecuting given id delay slice stable start log) where
     abbrev pub own_rights : Rights
     own_rights = rights_for given id it.region it.spare _ it.now it.move
 
     pub runs_alone : (scene : Scene) (ghost : Ghost processor)
-        → Books given scene.count scene.trace scene.ledger ghost
+        → Boks given scene.count scene.trace scene.ledger ghost
         → given.Shared (whole_of scene ghost)
         → slice_of ghost id ≡ slice
         → Alone given id scene ghost it.region it.spare it.code start log own_rights
-    runs_alone scene ghost books shared same =
+    runs_alone scene ghost boks shared same =
         subst
           (λ registers.
             Alone given id scene ghost it.region it.spare it.code registers log own_rights)
@@ -439,7 +439,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
             (ap (λ (own : Slice processor). own.naps) same ∙ it.awake) log it.move it.has_log
             it.was_valid it.replays
             (record {
-              books = books;
+              boks = boks;
               shared = shared;
               is_in =
                   subst
@@ -451,7 +451,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) where
 
 mod _ {processor : Processor} (given : Premises processor) {now : Process processor} {tags : Tags}
     {delays : ThreadId → Delay given.protocol.Rank} {ghost : Ghost processor}
-    (core : Core given now tags delays ghost) (gone : ℕ → Bool)
+    (core : Core given now tags delays ghost) (gone : ℕ → Bol)
     (is_gone : (address : ℕ) → gone address ≡ true → now.mapped address ≡ false) where
   living_restricted : (id : ThreadId) (task : Task processor)
       → IsLiving given id (delays id) (slice_of ghost id) (now.stable id) task
@@ -462,7 +462,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
           task
   living_restricted id (executing _ _) it =
       let mapped =
-        (runs_alone given id it (scene_of now tags) ghost core.books core.shared refl).is_mapped in
+        (runs_alone given id it (scene_of now tags) ghost core.boks core.shared refl).is_mapped in
       record {
         region = it.region;
         spare = it.spare;
@@ -491,7 +491,7 @@ mod _ {processor : Processor} (given : Premises processor) {now : Process proces
         (record now { stable = λ other address. not (gone address) && now.stable other address })
         tags delays ghost
   restrict_stable = record {
-    books = core.books;
+    boks = core.boks;
     shared = core.shared;
     owes = core.owes;
     behaves = λ id. elim (core.behaves id) [

@@ -35,7 +35,7 @@ inductive Move
       (src : RegMem srcSize.size)
   /-- CWD, CDQ and CQO fill RDX with the sign of RAX. -/
   | cwd (size : Size16Up)
-  /-- A load with a hint that other processors will read the line too. It only steers caches. -/
+  /-- A load with a hint that other processors will read the line to. It only steers caches. -/
   | movrs (size : Size) (dst : Reg size) (src : Address)
   /-- MOVBE reverses the bytes. -/
   | movbeLoad (size : Size16Up) (dst : Gpr) (src : RegMem size.size)
@@ -101,7 +101,7 @@ inductive SourceCond
 /-- If the condition fails, a comparison sets these flags instead, with PF as CF and AF clear. -/
 structure Guard where
   cond : SourceCond
-  (of sf zf cf : Bool)
+  (of sf zf cf : Bol)
 
 /-- The binary result that is corrected to decimal. -/
 inductive Adjusted | sum | difference
@@ -182,7 +182,7 @@ inductive BitOps
 
 /-! ## Near jumps, calls and returns -/
 
-inductive LoopOp | loop | loope | loopne
+inductive LopOp | lop | lope | lopne
 
 /-- The NOTRACK prefix lets an indirect branch land on something other than ENDBR. -/
 inductive Tracking | tracked | noTrack
@@ -194,7 +194,7 @@ inductive Branch
   | jcc (cond : Cond) (size : Size16Up) (offset : Bits 64)
   /-- JCXZ, JECXZ and JRCXZ; `counter` is the width of RCX. -/
   | jrcxz (counter size : Size16Up) (offset : Bits 64)
-  | loop (op : LoopOp) (counter size : Size16Up) (offset : Bits 64)
+  | lop (op : LopOp) (counter size : Size16Up) (offset : Bits 64)
   | jmp (size : Size16Up) (offset : Bits 64)
   | jmpabs (target : Bits 64)
   | jmpIndirect (tracking : Tracking) (size : Size16Up) (target : RegMem size.size)
@@ -228,8 +228,8 @@ inductive StringOp
   | movs (seg : Seg) (times : Times)
   | stos (times : Times)
   | lods (seg : Seg) (times : Times)
-  | cmps (seg : Seg) (loop : Rep)
-  | scas (loop : Rep)
+  | cmps (seg : Seg) (lop : Rep)
+  | scas (lop : Rep)
 
 structure StringInstr where
   op : StringOp

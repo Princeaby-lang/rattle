@@ -14,15 +14,15 @@ from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use fault, op
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub data AnswersOnly (test : Value → Bool) : Option Action → Type 0 where
+pub data AnswersOnly (test : Value → Bol) : Option Action → Type 0 where
   faulting : AnswersOnly test none
   giving : (value : Value) → test value ≡ true → AnswersOnly test (gives value)
   performing : (o : Builtin) (result : BuiltinAnswer o → Option Value)
@@ -31,24 +31,24 @@ pub data AnswersOnly (test : Value → Bool) : Option Action → Type 0 where
           → test value ≡ true)
       → AnswersOnly test (performs o result)
 
-mod _ {test : Value → Bool} where
+mod _ {test : Value → Bol} where
   pub answers_if : {A : Type 0} (option : Option A) (action : A → Option Action)
       → ((a : A) → option ≡ some a → AnswersOnly test (action a))
       → AnswersOnly test (bind option action)
   answers_if none _ _ = faulting
   answers_if (some a) _ answers = answers a refl
 
-  pub answers_when : (holds : Bool) (action : Option Action)
+  pub answers_when : (holds : Bol) (action : Option Action)
       → (holds ≡ true → AnswersOnly test action)
       → AnswersOnly test (cond holds action none)
   answers_when false _ _ = faulting
   answers_when true _ answers = answers refl
 
-abbrev pub only_after : (test : Value → Bool) (next : Value → Computation) → Value → Computation
+abbrev pub only_after : (test : Value → Bol) (next : Value → Computation) → Value → Computation
 only_after test next value = cond (test value) (next value) (node fault)
 
 -- What follows another value doesn't matter.
-pub same_tree : {test : Value → Bool} {action : Option Action} (next : Value → Computation)
+pub same_tree : {test : Value → Bol} {action : Option Action} (next : Value → Computation)
     → AnswersOnly test action
     → (run_action action >>= next) ≡ (run_action action >>= only_after test next)
 same_tree {test} next faulting = fault-bind next ∙ sym (fault-bind (only_after test next))
@@ -56,7 +56,7 @@ same_tree {test} next (giving value passes) =
     pure-bind value next ∙ rw passes refl ∙ sym (pure-bind value (only_after test next))
 same_tree {test} next (performing o result passes) =
     let other = only_after test next in
-    let root = op (inl o) λ answer. or_fault (result answer) in
+    let rot = op (inl o) λ answer. or_fault (result answer) in
     let each : (found : Option Value)
         → ((value : Value) → found ≡ some value → test value ≡ true)
         → (or_fault found >>= next) ≡ (or_fault found >>= other) =
@@ -65,17 +65,17 @@ same_tree {test} next (performing o result passes) =
         | some value ↦
             λ holds. pure-bind value next ∙ rw (holds value refl) refl ∙ sym (pure-bind value other)
       ] in
-    node-bind root next
+    node-bind rot next
     ∙ (λ i. node (op (inl o) λ answer. each (result answer) (passes answer) i))
-    ∙ sym (node-bind root other)
+    ∙ sym (node-bind rot other)
 
-abbrev pub is_scalar : Value → Bool
+abbrev pub is_scalar : Value → Bol
 is_scalar (Value.any_bytes _ _) = false
 is_scalar (Value.aggregate _ _ _) = false
 is_scalar _ = true
 
 -- A scalar whose bytes in a word are among the first `width`.
-abbrev pub fits_in : Declarations → (width : ℕ) → Value → Bool
+abbrev pub fits_in : Declarations → (width : ℕ) → Value → Bol
 fits_in declarations width value =
     is_scalar value && leb (min (type_size declarations (type_of value)) 8) width
 

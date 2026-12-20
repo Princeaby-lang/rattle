@@ -5,10 +5,10 @@ from RattleGenerated.Prelude use ThisTarget
 mod Describe {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Items use function_of
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Terms.Steps use HasValue, Writes
 from Rattle.specializer.specs.Internal.Terms.Table use graph_of
 from Rattle.specializer.specs.Lemmas.Graph.Describing use
@@ -17,7 +17,7 @@ from Rattle.specializer.specs.Lemmas.Terms.Growing use grows_trans, still_bound
 from Rattle.specializer.specs.Lemmas.Terms.Interning use argument_of, long_arguments
 from Rattle.specializer.specs.Lemmas.Terms.Lists use at_below, take_whole
 from Rattle.specializer.specs.Lemmas.Terms.Writing use writes_then
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from std.List use [], ◌∷◌
 from std.Path use ◌≡◌
 
@@ -47,8 +47,8 @@ pack-describe-description-returns known = rw (ended_at known.args.terms known.en
             (knowledge output (still_bound grows.graph known.args.term bound)).1);
 })
 
-pub pack-describe-write_known-loop-index-init : goal.pack-describe-write_known-loop-index-init-goal
-pack-describe-write_known-loop-index-init known = record {
+pub pack-describe-write_known-lop-index-init : goal.pack-describe-write_known-lop-index-init-goal
+pack-describe-write_known-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = grind (usual, common_steps);
@@ -57,35 +57,35 @@ pack-describe-write_known-loop-index-init known = record {
 pub pack-describe-write_known-write-written-requires :
     goal.pack-describe-write_known-write-written-requires-goal
 pack-describe-write_known-write-written-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let first = known.args.terms.old in
-    let now = known.loop-index.terms in
+    let now = known.lop-index.terms in
     let (declarations, table, values, bound) = known.requires.1 in
     let (steps, writes) = index-holds in
     let is_argument =
-      argument_of first table known.args.term known.loop-index.index _
+      argument_of first table known.args.term known.lop-index.index _
         known.known-node.ensures.value omega
         (rw (writes.nodes, writes.arguments) at known.known_argument-argument.ensures.found) in
     let next = value_at first _ _ values known.known-node.ensures.value bound _ _ is_argument in
     let count = as_many first _ _ values known.known-node.ensures.value bound in
     let len = long_arguments first table _ _ known.known-node.ensures.value in
     let (_, there) =
-      at_below values known.loop-index.index (omega only (count, len, known.loop-index-test.is)) in
+      at_below values known.lop-index.index (omega only (count, len, known.lop-index-test.is)) in
     let same : graph_of now ≡ graph_of first = rw (writes.nodes, writes.arguments, writes.items) in
     let has_value : HasValue now known.known_argument-argument.result = rw (same, ← next, there) in
     (declarations, ((steps values).at declarations table).0, has_value)
 
-pub pack-describe-write_known-loop-index-preserved : goal.pack-describe-write_known-loop-index-preserved-goal
-pack-describe-write_known-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub pack-describe-write_known-lop-index-preserved : goal.pack-describe-write_known-lop-index-preserved-goal
+pack-describe-write_known-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let first = known.args.terms.old in
-          let now = known.loop-index.terms in
+          let now = known.lop-index.terms in
           let (steps, writes) = index-holds in
           let all : Writes first known.borrow-write.new =
             writes_then writes known.write-written.ensures.writes in
@@ -98,7 +98,7 @@ pack-describe-write_known-loop-index-preserved known =
                   λ output bound.
                     let (right, earlier) = so_far output bound in
                     let is_argument =
-                      argument_of first table known.args.term known.loop-index.index _
+                      argument_of first table known.args.term known.lop-index.index _
                         known.known-node.ensures.value omega
                         (rw (writes.nodes, writes.arguments) at
                           known.known_argument-argument.ensures.found) in
@@ -108,8 +108,8 @@ pack-describe-write_known-loop-index-preserved known =
                     let count = as_many first _ _ values known.known-node.ensures.value bound in
                     let len = long_arguments first table _ _ known.known-node.ensures.value in
                     let (_, there) =
-                      at_below values known.loop-index.index
-                        (omega only (count, len, known.loop-index-test.is)) in
+                      at_below values known.lop-index.index
+                        (omega only (count, len, known.lop-index-test.is)) in
                     let same : graph_of now ≡ graph_of first =
                       rw (writes.nodes, writes.arguments, writes.items) in
                     let has_value : HasValue now known.known_argument-argument.result =
@@ -127,8 +127,8 @@ pack-describe-write_known-loop-index-preserved known =
 
 pub pack-describe-write_known-returns-clause-steps : goal.pack-describe-write_known-returns-clause-steps-goal
 pack-describe-write_known-returns-clause-steps known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     rw (ended_at known.args.out known.end-out, ended_at known.args.terms known.end-terms)
       λ values. record {
         at = λ declarations table.
@@ -139,5 +139,5 @@ pack-describe-write_known-returns-clause-steps known =
                 let count = as_many first _ _ values known.known-node.ensures.value bound in
                 let len = long_arguments first table _ _ known.known-node.ensures.value in
                 let (right, all) = knowledge output bound in
-                (right, rw (take_whole values known.loop-index.index omega) at all));
+                (right, rw (take_whole values known.lop-index.index omega) at all));
       }

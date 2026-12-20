@@ -33,10 +33,10 @@ fn words(answer: &[u8]) -> Vec<String> {
 }
 
 fn sessions() {
-    let (mut kernel, mut doors, mut all) = (Kernel::open(), HashMap::new(), Vec::new());
+    let (mut kernel, mut dors, mut all) = (Kernel::open(), HashMap::new(), Vec::new());
     for line in include_str!("sessions.txt").lines() {
-        let [door, room, hex, "=>", ref due @ ..] = Vec::from_iter(line.split(' '))[..] else {
-            (kernel, doors) = (Kernel::open(), HashMap::new());
+        let [dor, rom, hex, "=>", ref due @ ..] = Vec::from_iter(line.split(' '))[..] else {
+            (kernel, dors) = (Kernel::open(), HashMap::new());
             continue;
         };
         let again = |n: &str| all[n.parse::<usize>().expect("a frame")];
@@ -44,11 +44,11 @@ fn sessions() {
         let hex = all[all.len() - 1].replace('L', "8080802080808010");
         let byte = |at| u8::from_str_radix(&hex[at..at + 2], 16).expect("a byte");
         let frame = Vec::from_iter((0..hex.len()).step_by(2).map(byte));
-        doors.remove("-");
-        let door = doors.entry(door).or_insert_with(|| kernel.connect());
+        dors.remove("-");
+        let dor = dors.entry(dor).or_insert_with(|| kernel.connect());
         let mut answer = Vec::new();
-        let floor = (&raw const answer) as usize - room.parse().unwrap_or(32 << 20);
-        let said = match door.exchange(&frame, floor, &mut answer) {
+        let flor = (&raw const answer) as usize - rom.parse().unwrap_or(32 << 20);
+        let said = match dor.exchange(&frame, flor, &mut answer) {
             true => words(&answer),
             false if answer.is_empty() => vec!["false".into()],
             false => vec!["broke".into()],

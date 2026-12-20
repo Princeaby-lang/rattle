@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Lean computes a cast along any proof of `a = a` (its rule K), and antt only between equal closed values. This file rewrites bodies so that
+//! Lean computes a cast along any prof of `a = a` (its rule K), and antt only between equal closed values. This file rewrites bodies so that
 //! they compute without that: it drops a cast whose two ends convert, makes a case analysis through equations on an indexed family direct,
 //! and folds the body of Quot.rec. Applied to constructors, a new body computes as the old one does.
 //! The kernel calls this when it first reads a constant's type or value.
@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 /// The places of the two ends and of the term that is cast, and the number of arguments.
 const CASTS: [(&str, usize, usize, usize, usize); 7] = [("Eq.rec", 1, 4, 3, 6), ("Eq.ndrec", 1, 4, 3, 6), ("Eq.recOn", 1, 3, 5, 6), ("Eq.casesOn", 1, 3, 5, 6),
     ("cast", 0, 1, 3, 4), ("Eq.mp", 0, 1, 3, 4), ("Eq.mpr", 0, 1, 3, 4)];
-/// These stay as they are, because a proof in Mathlib repeats their bodies.
+/// These stay as they are, because a prof in Mathlib repeats their bodies.
 const KEEP: [&str; 2] = ["SimpleGraph.Walk.drop.match_1", "SimpleGraph.ConnectedComponent.walk_toSimpleGraph._unary"];
 static CHANGED: std::sync::Mutex<Vec<(Name, &str)>> = std::sync::Mutex::new(vec![]);
 pub fn note(c: Name, what: &'static str) { CHANGED.lock().unwrap().push((c, what)) }
@@ -32,11 +32,11 @@ fn casts() -> &'static Map<Name, (usize, usize, usize, usize)> {
 /// The state of one walk over a term.
 #[derive(Default)]
 struct Walk {
-    has_cast: Map<E, bool>, done: Map<E, E>,
+    has_cast: Map<E, bol>, done: Map<E, E>,
     /// The locals in scope.
     ctx: Vec<E>,
     /// Whether case analyses may be rewritten, and whether one was.
-    cases: bool, did_cases: bool,
+    cases: bol, did_cases: bol,
 }
 /// An index, or the major premise, at a case analysis: a variable, or a constructor on variables (with its type, levels, parameters and fields).
 enum Index { Var, Ctor(Name, Name, Ls, Vec<E>, Vec<E>) }
@@ -53,7 +53,7 @@ struct Cases {
     level: L,
     old_motive: E, motive: E,
 }
-fn is_no_confusion(c: Name) -> bool { decl(c).no_confusion || show(c).ends_with(".noConfusion") }
+fn is_no_confusion(c: Name) -> bol { decl(c).no_confusion || show(c).ends_with(".noConfusion") }
 
 impl Cx {
     /// v is the value of the definition c of type ty, or, with no ty, the statement of the theorem c. raw is v in the dump.
@@ -66,14 +66,14 @@ impl Cx {
             let mut st = Walk { cases, ..Walk::default() };
             let w = self.decast_term(v, &mut st);
             if w == v || ty.is_none() && !st.did_cases { break }
-            // A statement changes only if the proof fails the check against it, as it does where the statement repeats a changed body.
+            // A statement changes only if the prof fails the check against it, as it does where the statement repeats a changed body.
             if let (None, Kind::Thm(p)) = (ty, &decl(c).kind) {
                 let l = self.ls(ls);
                 let p = self.import(*p, &decl(c).levels, &l);
                 if attempt(|| self.check_against(p, v)).is_err() { r = w; CHANGED.lock().unwrap().push((c, "statement")) }
                 break;
             }
-            // The new body may fail the check, because the proofs inside it may speak of the old one.
+            // The new body may fail the check, because the profs inside it may speak of the old one.
             let ok = attempt(|| { self.check_against(w, ty.unwrap()); let t = self.take(old.0); !self.is_hard(t) });
             self.k.mode = 0; self.k.eager = false;
             match ok {
@@ -100,7 +100,7 @@ impl Cx {
             if xs.len() == 6 && c.is(r, "Eq.rec") && c.is(xs[1], "PSigma.fst") && c.is(xs[3], "PSigma.snd") {
                 let (l, l2) = (*c.spine(xs[1]).1.last().unwrap(), *c.spine(xs[3]).1.last().unwrap());
                 let mut ys = c.spine(l).1;
-                // Lean may have moved the proof into a theorem of its own.
+                // Lean may have moved the prof into a theorem of its own.
                 if let Some(p) = ys.get_mut(4).filter(|p| c.head_const(**p).is_some_and(|k| k != coherent && matches!(decl(k).kind, Kind::Thm(_)))) {
                     let (h, zs) = c.spine(*p);
                     let Const(k, ls) = c.n(h) else { unreachable!() };
@@ -122,7 +122,7 @@ impl Cx {
         if r != e { CHANGED.lock().unwrap().push((c, what)) }
         r
     }
-    fn has_cast(&self, e: E, st: &mut Walk) -> bool {
+    fn has_cast(&self, e: E, st: &mut Walk) -> bol {
         match self.n(e) {
             Const(c, _) => casts().contains_key(&c) || is_no_confusion(c),
             App(..) | Lam(..) | Pi(..) | Let(..) | Proj(..) => {
@@ -139,7 +139,7 @@ impl Cx {
     fn decast_term(&mut self, e: E, st: &mut Walk) -> E {
         if !self.has_cast(e, st) { return e }
         if let Some(&r) = st.done.get(&e) { return r }
-        let r = if self.is_proof(e) { e } else {
+        let r = if self.is_prof(e) { e } else {
             match self.n(e) {
                 Lam(a, b) | Pi(a, b) | Let(a, _, b) => {
                     let (a, level) = (self.decast_term(a, st), self.next_level(st));
@@ -172,7 +172,7 @@ impl Cx {
         let Const(c, _) = self.n(h) else { return None };
         if is_no_confusion(c) {
             let mut e = self.apps(h, xs);
-            loop {
+            lop {
                 e = self.whc(e, false);
                 let h = self.head(e);
                 let Const(d, _) = self.n(h) else { return Some(e) };
@@ -184,7 +184,7 @@ impl Cx {
         let &(a, b, x, n) = casts().get(&c)?;
         (xs.len() >= n && self.bounded(100_000, |c| c.in_mode(SOFT, |c| c.deq(xs[a], xs[b]))) == Some(true)).then(|| self.kbeta(xs[x], &xs[n..]))
     }
-    fn mentions(&mut self, e: E, xs: &[E]) -> bool { let mut s = xs.to_vec(); s.sort_by_key(|&x| self.level(x)); self.abstr(e, &s) != e }
+    fn mentions(&mut self, e: E, xs: &[E]) -> bol { let mut s = xs.to_vec(); s.sort_by_key(|&x| self.level(x)); self.abstr(e, &s) != e }
     /// e with ys for the locals xs, in any order.
     fn replace(&mut self, e: E, xs: &[E], ys: &[E]) -> E {
         let mut p: Vec<(E, E)> = xs.iter().copied().zip(ys.iter().copied()).collect();

@@ -9,7 +9,7 @@
 use antt_elab::session::kernel::core_session;
 use antt_terms::globals::ItemRef;
 use antt_text::binary::tag;
-use antt_text::{Item, Pool, Schedule};
+use antt_text::{Item, Pol, Schedule};
 
 fn encoded(src: &str) -> Vec<u8> {
     let mut s = core_session(antt_terms::StackBudget::UNLIMITED);
@@ -28,7 +28,7 @@ fn encoded(src: &str) -> Vec<u8> {
 /// fails the test.
 fn loaded(bytes: &[u8]) -> Result<(), String> {
     let mut s = core_session(antt_terms::StackBudget::UNLIMITED);
-    s.load_items(bytes, "", &Pool::new(0), Schedule::Fifo)
+    s.load_items(bytes, "", &Pol::new(0), Schedule::Fifo)
         .map(|_| ())
         .map_err(|e| e.to_string())
 }

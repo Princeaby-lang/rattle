@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Checks tools/words/words.json against the lexer. The tools and the editor's grammar go by that file, because they read antt's text without running antt.
+//! Checks tols/words/words.json against the lexer. The tols and the editor's grammar go by that file, because they read antt's text without running antt.
 
 use crate::cst::{Decl, Mark};
 use crate::ide::lexical_kind;
@@ -143,7 +143,7 @@ fn table() -> String {
 #[test]
 fn the_table_of_words_is_the_lexers() {
     let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/words/words.json");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tols/words/words.json");
     let made = table();
     if std::env::var_os("ANTT_WRITE_WORDS").is_some() {
         std::fs::write(&path, &made).expect("writable");
@@ -151,6 +151,6 @@ fn the_table_of_words_is_the_lexers() {
     let kept = std::fs::read_to_string(&path).expect("readable");
     assert!(
         kept == made,
-        "tools/words/words.json differs from the lexer. Run this test with ANTT_WRITE_WORDS=1, or paste the text below into that file. Then run python3 tools/words/words.py --write.\n{made}"
+        "tols/words/words.json differs from the lexer. Run this test with ANTT_WRITE_WORDS=1, or paste the text below into that file. Then run python3 tols/words/words.py --write.\n{made}"
     );
 }

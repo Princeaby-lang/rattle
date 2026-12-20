@@ -20,7 +20,7 @@ from RattleOwnership.Stage use Alive
 from RattleOwnership.Tokens use Token
 from RattleTriples.Fold use Fold
 from RattleTriples.Measure use Cost, Depth
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌++◌
 from std.Logic use Lift
 
@@ -53,7 +53,7 @@ mutual
     -- Predicates on any small types.
     some_predicates : (ℕ → SmallPredicate) → Datum
     a_cost : Cost → Datum
-    a_relation : (Model → Model → Bool) → Datum
+    a_relation : (Model → Model → Bol) → Datum
     a_call_shape : CallShape → Datum
     a_dropping : Dropping → Datum
     -- Which of `Send` and `Sync` a `dyn` lists.
@@ -161,11 +161,11 @@ body_of _ = λ _. nothing
 abbrev pub pin_mark : Name
 pin_mark = fixed nothing
 
-abbrev pub has_pin_mark : (ghosts : Name) → Bool
+abbrev pub has_pin_mark : (ghosts : Name) → Bol
 has_pin_mark (args first rest) = elim first [ fixed _ ↦ true | _ ↦ has_pin_mark rest ]
 has_pin_mark _ = false
 
-abbrev pub ghosts_allow_pins : Name → Bool
+abbrev pub ghosts_allow_pins : Name → Bol
 ghosts_allow_pins (fixed ghosts) = elim (arg_0 ghosts) [
   | datum (a_witness _) ↦ has_pin_mark (arg_1 ghosts)
   | _ ↦ true
@@ -175,7 +175,7 @@ ghosts_allow_pins _ = true
 -- A struct's or an enum's first argument is its MIR type and its ghosts. Without the mark it has no
 -- pinned state, so other crates know that even if its definition is hidden. A name of any other form,
 -- such as a future's, may have one.
-abbrev pub may_be_pinned : (arguments : Name) → Bool
+abbrev pub may_be_pinned : (arguments : Name) → Bol
 may_be_pinned a = ghosts_allow_pins (arg_0 a)
 
 pub data Subtype : Name → Name → Type (𝓁 + 1) where
@@ -204,7 +204,7 @@ shortened _ other = other
 
 -- A future, whose arguments are abstract, or a function pointer. The first case is for the placeholders
 -- that a `dyn`'s promises have for types.
-abbrev pub is_sealed : Concrete → (arguments : Name) → Bool
+abbrev pub is_sealed : Concrete → (arguments : Name) → Bol
 is_sealed (witness_of _ _) _ = false
 is_sealed _ (fixed _) = true
 is_sealed _ _ = false

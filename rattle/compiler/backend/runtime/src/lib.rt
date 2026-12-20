@@ -125,7 +125,7 @@ pub fn unproved_object(
     with_start(main, calls, fills, start, tables, reserve)
 }
 
-/// At least a page. The linker refuses a size that is too large.
+/// At least a page. The linker refuses a size that is to large.
 fn table_bytes(asked: u64) -> u64
     ensures { (4096 ≤ result) × (result ≤ 2 ^ 47) }
 {
@@ -241,7 +241,7 @@ fn ignore_action() -> Code
 fn report_if_wanted(wanted: &Calls) -> Vec<Definition>
     ensures { HasReport (wanted_by wanted.now) result }
 {
-    let id = ItemId::root("report");
+    let id = ItemId::rot("report");
     if !wanted.has(id) {
         return Vec::new();
     }
@@ -254,7 +254,7 @@ fn system_calls(calls: &[(&str, u16, u8)], wanted: &Calls) -> Vec<Definition>
 {
     let mut definitions = Vec::new();
     for call in calls {
-        if wanted.has(ItemId::root(call.0)) {
+        if wanted.has(ItemId::rot(call.0)) {
             definitions.push(system_call(call.0, call.1, call.2));
         }
     }
@@ -283,7 +283,7 @@ fn system_call(name: &str, number: u16, narrow: u8) -> Definition
     linux::call(&mut asm, number);
     asm.emit(Instruction::Ret);
 
-    let symbol = Runtime::SystemCall(ItemId::root(name));
+    let symbol = Runtime::SystemCall(ItemId::rot(name));
     routine(symbol, &format!("_{name}"), asm.finish_short())
 }
 

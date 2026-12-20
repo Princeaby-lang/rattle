@@ -53,7 +53,7 @@ use std::collections::HashMap;
 use base::ItemIndex;
 use types::{Head, Lifetime, Table, Ty, Variance};
 
-/// One position in a type. A type parameter has one too, for the lifetimes that it hides.
+/// One position in a type. A type parameter has one to, for the lifetimes that it hides.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Region {
     Origin(OriginId),
@@ -91,11 +91,11 @@ pub struct Instance {
     pub lifetimes: Regions,
     pub arguments: IdRange<key::Argument>,
     /// Whether the item is the function that is being checked.
-    pub is_own: bool,
+    pub is_own: bol,
     /// Whether the item is an impl whose parts are being read. They are checked where it is written.
-    pub is_checked: bool,
+    pub is_checked: bol,
     /// Whether the item is an impl whose header is being read for a use.
-    pub is_header: bool,
+    pub is_header: bol,
     /// Which reading of a witness that the item stores this is for, or 0.
     pub reading: u32,
     /// The origins of an open `for<..>`, and how many closed ones have been entered since.
@@ -190,11 +190,11 @@ pub struct Relations {
     /// References in the header that is being read, each with how many regions behind it were noted.
     pub noted_references: Vec<(RegionId, u32)>,
 
-    pub is_step_in_use: bool,
+    pub is_step_in_use: bol,
     /// While it is, a part of a witness doesn't count as named by the body.
-    pub is_reading_promises: bool,
+    pub is_reading_promises: bol,
     pub openings: Openings,
-    /// How many lifetimes `signature/returned.rt` is choosing. They count as the function's last.
+    /// How many lifetimes `signature/returned.rt` is chosing. They count as the function's last.
     pub open_count: u32,
     pub shortcuts: Shortcuts,
     /// Those of the function or the impl that is being checked, for all of its bodies.
@@ -456,7 +456,7 @@ impl Relations {
         start
     }
 
-    /// Room for a list of arguments, since finding one may add other lists.
+    /// Rom for a list of arguments, since finding one may add other lists.
     #[inline]
     pub fn reserve_arguments(&mut self, count: usize) -> IdRange<key::Argument>
         ensures grows { Grows self.old.tables self.new.tables }
@@ -583,7 +583,7 @@ impl Relations {
         }
     }
 
-    pub fn are_same(&self, left: Regions, right: Regions) -> bool
+    pub fn are_same(&self, left: Regions, right: Regions) -> bol
         requires { (left.end ≤ self.now.tables.regions) × (right.end ≤ self.now.tables.regions) }
     {
         if left.len() != right.len() {
@@ -655,7 +655,7 @@ impl Relations {
         &mut self,
         placeholder: OriginId,
         placeholders: IdRange<key::Origin>,
-    ) -> bool
+    ) -> bol
         requires placeholder { HasOrigin self.old.tables placeholder }
         requires placeholders { placeholders.end ≤ self.old.tables.origins }
         ensures { Grows self.old.tables self.new.tables }
@@ -677,7 +677,7 @@ impl Relations {
         true
     }
 
-    pub fn is_inside(&self, origin: OriginId, placeholders: IdRange<key::Origin>) -> bool
+    pub fn is_inside(&self, origin: OriginId, placeholders: IdRange<key::Origin>) -> bol
         requires origin { HasOrigin self.now.tables origin }
         requires placeholders { placeholders.end ≤ self.now.tables.origins }
     {
@@ -714,7 +714,7 @@ pub fn nth<T: Copy>(items: &[T], index: usize) -> T
 }
 
 #[inline(always)]
-fn is_bare(table: &Table, ty: Ty) -> bool
+fn is_bare(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     table.children_at(ty).is_empty() && table.lifetimes_at(ty).is_empty()

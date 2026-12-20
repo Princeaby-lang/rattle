@@ -42,7 +42,7 @@ from Rattle.o3_tracking.specs.Shared.Loans use AreHidden, AreOfOthers
 from Rattle.o3_tracking.specs.Statements use DoesBody, ground_at
 from Rattle.to_mid.specs.Internal.Aggregates use ConstructsIn, FindsValues, tag_parts
 from Rattle.to_mid.specs.Internal.Builtins.Acting use taken_by
-from Rattle.to_mid.specs.Internal.Builtins.Loops use FillsMemory
+from Rattle.to_mid.specs.Internal.Builtins.Lops use FillsMemory
 from Rattle.to_mid.specs.Internal.Code use Instructions, Writes
 from Rattle.to_mid.specs.Internal.Moves use
     Advances, AreDisjoint, Assigns, CanAssign, CanCopy, CanWrite, Moves, Part, Stores, byte_of,
@@ -71,7 +71,7 @@ from Rattle.to_mid.specs.Lemmas.Moving.Values use kept_address
 from Rattle.to_mid.specs.Lemmas.Statements.Aggregates use all_at, mapped_at, operand_at
 from Rattle.to_mid.specs.Lemmas.Statements.Constructing use are_right, has_offsets, stands_at
 from Rattle.to_mid.specs.Lemmas.Statements.Locating use
-    Pauses, allowed_at, finds_root, is_found, never_aborts, pauses
+    Pauses, allowed_at, finds_rot, is_found, never_aborts, pauses
 from Rattle.to_mid.specs.Lemmas.Statements.Repeating use elements_fit
 from Rattle.to_mid.specs.Lemmas.Values.Denoting use IsSpelledBy, denoted, denotes_when
 from Rattle.to_mid.specs.Lemmas.Values.Later use
@@ -86,24 +86,24 @@ from Rattle.x64_refinement.specs.Lemmas.Layouts use shape-ty_of
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Expressions use evaluate, read
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes as Images
 from RattleLanguage.Bytes use in_range, range
-from RattleLanguage.Proofs.Information use BytesBelow
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Information use BytesBelow
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleLemmas.Memory use can_write
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length, length-map
 from native.Nat use zero-mul
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none, some, some as Some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-apart : (test : ℕ → Bool) (own shared size other : ℕ)
+apart : (test : ℕ → Bol) (own shared size other : ℕ)
     → 0 < size × 0 < other
     → ((i : ℕ) → i < size → test (own + i) ≡ true)
     → ((i : ℕ) → i < other → test (shared + i) ≡ false)
@@ -299,10 +299,10 @@ mod _ (start new : Lowering) (local : ℕ) (rvalue : Mir.Rvalue) (place : Place)
                   source closed stands prepared.shows.1.pins from i has_start)
               prepared.are_shared)
 
-  mod _ (ready : IsReady start) (same : setting new ≡ setting start) (root : ShapeId)
-      (has_root : (answers_of start.layouts.now).shape place.ty ≡ Some root) (located : Builder)
+  mod _ (ready : IsReady start) (same : setting new ≡ setting start) (rot : ShapeId)
+      (has_rot : (answers_of start.layouts.now).shape place.ty ≡ Some rot) (located : Builder)
       (shape : prelude-Option ShapeId)
-      (locates : HasLocated start.out located start.layouts.now root place address shape)
+      (locates : HasLocated start.out located start.layouts.now rot place address shape)
       (may_write : (owned_in start.owned local ≡ none)
         × AreOfOthers (loans_in start) local
         × AreHidden (loans_in start))
@@ -368,7 +368,7 @@ mod _ (start new : Lowering) (local : ℕ) (rvalue : Mir.Rvalue) (place : Place)
     relays_by finds moves making =
         let computes : ComputesWhen start.out middle (λ _ _. Unit)
             (λ world regs. IsLocated regs × Computed world regs) =
-          then_when _ _ (always IsLocated (locates has_root).1) finds (λ _ _ _. (tt, λ _. tt))
+          then_when _ _ (always IsLocated (locates has_rot).1) finds (λ _ _ _. (tt, λ _. tt))
             λ _ _ first last. (first, last) in
         acts_achieve start new _ ready same (acts_alters (after_computing computes moves))
           λ it graph _ _ fits last_fits hosts altered from paused may.
@@ -382,8 +382,8 @@ mod _ (start new : Lowering) (local : ℕ) (rvalue : Mir.Rvalue) (place : Place)
                 (λ locals. evaluate it.context locals rvalue) made.IsGiven made.IsMade _ made.Was
                 (omega only, omega only, omega only, inside)
                 (may_write.0, λ _ _ _ _. rw made.is_idle tt, may_write.1, may_write.2) made.gives
-                made.makes (never_aborts fits _ from place root has_root)
-                (finds_root _ _ (place_of place) _ fits made.finds paused)
+                made.makes (never_aborts fits _ from place rot has_rot)
+                (finds_rot _ _ (place_of place) _ fits made.finds paused)
                 λ found whole before later own.
                   let known = with_value own.first local own.value own.image in
                   let behind = own.is_behind in
@@ -402,7 +402,7 @@ mod _ (start new : Lowering) (local : ℕ) (rvalue : Mir.Rvalue) (place : Place)
                             → i < size
                             → address_at (world bytes) last address + i ≡ found.0.address + i) =
                     λ regs bytes last shown keeps is_located.
-                      let at = in_any_area (base it) last address (locates has_root).0.0 in
+                      let at = in_any_area (base it) last address (locates has_rot).0.0 in
                       let shows =
                         shows_after_scratch it behind.scope behind.is_valid behind.is_settled
                           {new_regs = last} {new = bytes} shown
@@ -463,10 +463,10 @@ mod _ (start new : Lowering) (local : ℕ) (rvalue : Mir.Rvalue) (place : Place)
                         ((result last bytes is_set computed).2 final filled i gave below))
 
 mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : Mir.Ty)
-    (place : Place) (root : ShapeId)
-    (has_root : (answers_of start.layouts.now).shape place.ty ≡ Some root) (located : Builder)
+    (place : Place) (rot : ShapeId)
+    (has_rot : (answers_of start.layouts.now).shape place.ty ≡ Some rot) (located : Builder)
     (address : Addr) (shape : prelude-Option ShapeId)
-    (locates : HasLocated start.out located start.layouts.now root place address shape)
+    (locates : HasLocated start.out located start.layouts.now rot place address shape)
     (home : Held) (is_home : get_elem? start.homes local ≡ some home)
     (is_small : home.size < 2 ^ 31)
     (may_write : (owned_in start.owned local ≡ none)
@@ -478,7 +478,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
   is_ready : IsReady pass
   is_ready =
       still_ready start pass ready refl
-        (extends (computing_advances (always _ (locates has_root).1)).0)
+        (extends (computing_advances (always _ (locates has_rot).1)).0)
 
   -- ## From fields
 
@@ -499,7 +499,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
     fills : Fills middle.out new.out address home.size parts
     fills = fills_there address home.size parts assigns (
         still_earlier (count located) (count middle.out) address
-          (computing_advances finds.2).0.registers (locates has_root).0.1)
+          (computing_advances finds.2).0.registers (locates has_rot).0.1)
 
     listed : length sources ≡ length values
     listed = length-map fields operand_of ∙ sym finds.1
@@ -510,7 +510,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
         let same = made.same_setting ∙ finds.0 in
         let onward = advances_then (computing_advances finds.2).0 fills.advances in
         relays_by start new local (Mir.construct ty variant sources) place address home.size ready
-          same root has_root located shape locates may_write middle.out (λ _ _. home.size) _ _ _
+          same rot has_rot located shape locates may_write middle.out (λ _ _. home.size) _ _ _
           (λ it. MayRelay it start local (Mir.construct ty variant sources) (place_of place))
           (λ it.
             DoesBody it (scope_of start) []
@@ -604,7 +604,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
       let (so_far, computes) = denotes_when pass middle source element denotes in
       let same = kept ∙ so_far in
       let onward = advances_then (computing_advances computes).0 fills.advances in
-      relays_by start new local rvalue place address home.size ready same root has_root located
+      relays_by start new local rvalue place address home.size ready same rot has_rot located
         shape locates may_write middle.out (λ _ _. home.size / element.size * element.size) _ _ _
         (λ it. MayRelay it start local rvalue (place_of place))
         (λ it. DoesBody it (scope_of start) [] (then_stored local rvalue (place_of place))) computes
@@ -677,7 +677,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
       let (so_far, computes) = denotes_when pass middle source held denotes in
       let same = kept ∙ so_far in
       let onward = advances_then (computing_advances computes).0 stores.advances in
-      relays_by start new local rvalue place address home.size ready same root has_root located
+      relays_by start new local rvalue place address home.size ready same rot has_rot located
         shape locates may_write middle.out (λ _ _. held.size) _ _ _
         (λ it. MayRelay it start local rvalue (place_of place))
         (λ it. DoesBody it (scope_of start) [] (then_stored local rvalue (place_of place))) computes
@@ -731,7 +731,7 @@ mod _ (start middle new : Lowering) (ready : IsReady start) (local : ℕ) (ty : 
           }
 
 pub relays_after_pause :
-    (old new : Lowering) (paused : Builder) (is_needed : Bool) (local : ℕ) (rvalue : Mir.Rvalue)
+    (old new : Lowering) (paused : Builder) (is_needed : Bol) (local : ℕ) (rvalue : Mir.Rvalue)
     (place : Mir.Place)
     → IsReady old
     → Writes old.out paused (Instructions (pausing is_needed))

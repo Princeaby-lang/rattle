@@ -55,7 +55,7 @@ use mathlib.Algebra.GroupWithZero.Defs.CommGroupWithZero
 from mathlib.Algebra.GroupWithZero.NeZero use inv-mul_cancel₀, inv-ne-zero
 from mathlib.Algebra.GroupWithZero.Units.Basic use
     CommGroupWithZero-to_division_comm_monoid, mul-div-mul_left
-from mathlib.Algebra.Order.Floor.Defs use FloorRing, ⌊◌⌋
+from mathlib.Algebra.Order.Flor.Defs use FlorRing, ⌊◌⌋
 from mathlib.Algebra.Ring.Defs use
     CommSemiring-to_semiring, Distrib-to_add, Distrib-to_mul, Ring-to_add_group_with_one,
     Ring-to_semiring, distrib_of_semiring, mul_zero_class_of_semiring
@@ -107,8 +107,8 @@ pub mod GenContFract where
         of, seq1, stream
 
 mod Int where
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use floor-add-fract, fract-add-floor
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Int use fract
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use flor-add-fract, fract-add-flor
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Int use fract
 
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatPrelude use le-succ
@@ -136,9 +136,9 @@ pub mod GenContFract where
         then conts.a / conts.b
         else (next_conts 𝟙 (fr ⁻¹) pconts conts).a / (next_conts 𝟙 (fr ⁻¹) pconts conts).b
 
-    -- Just a computational lemma we need for the next main proof.
+    -- Just a computational lemma we need for the next main prof.
     pub comp_exact_value_correctness_of_stream-eq-some_aux_comp :
-        ⦃rK : FloorRing K⦄ {a : K} (b c : K) (fract_a_ne_zero : Int.fract a ≢ 𝟘)
+        ⦃rK : FlorRing K⦄ {a : K} (b c : K) (fract_a_ne_zero : Int.fract a ≢ 𝟘)
         → (ℤ↑ ⌊ a ⌋ * b + c) / Int.fract a + b ≡ (b * a + c) / Int.fract a
     unfolding Int.fract
     comp_exact_value_correctness_of_stream-eq-some_aux_comp {a} b c fract_a_ne_zero =
@@ -161,7 +161,7 @@ pub mod GenContFract where
   -- position `2` is 0.5. We hence have v = 3 + 1/(2 + 0.5) = 3 + 1/2.5 = 3.4. This computation
   -- corresponds exactly to the one using the recurrence equation in `comp_exact_value`.
   pub comp_exact_value_correctness_of_stream-eq-some {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FloorRing K⦄ {v : K}
+      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FlorRing K⦄ {v : K}
       {n : ℕ} {ifp_n : IntFractPair K}
       → IntFractPair.stream v n ≡ some ifp_n
       → v ≡ comp_exact_value (conts_aux (of v) n) (conts_aux (of v) (n + 1)) ifp_n.fr
@@ -175,7 +175,7 @@ pub mod GenContFract where
           let X = f ⁻¹ * Z + 𝟙 * 𝟙 in
           or_elim (eq-or-ne f 𝟘)
             (λ hz.
-              sym (Int.floor-add-fract v)
+              sym (Int.flor-add-fract v)
               ∙ ap (Z +◌) hz
               ∙ add-zero Z
               ∙ sym (div-one Z)
@@ -187,7 +187,7 @@ pub mod GenContFract where
                 ring_using
                   (in_ring K ⨾ (inv-mul_cancel₀ ⦃gG₀ = CommGroupWithZero.to_group_with_zero⦄ hn))
                   (reify terms) found tt in
-              sym (Int.floor-add-fract v)
+              sym (Int.flor-add-fract v)
               ∙ r
               ∙ sym (div-inv-eq-mul X f)
               ∙ ap (X /◌) (
@@ -221,14 +221,14 @@ pub mod GenContFract where
                 (λ hz.
                   ih
                   ∙ ap (λ x. (x * A + 𝟙 * A0) / (x * B + 𝟙 * B0))
-                      (sym (Int.fract-add-floor (p.fr ⁻¹)) ∙ ap (◌+ Z) hz ∙ zero-add Z)
+                      (sym (Int.fract-add-flor (p.fr ⁻¹)) ∙ ap (◌+ Z) hz ∙ zero-add Z)
                   ∙ sym (
                       ite-eq_left_of_eq-true {dc = oK.to_decidable_eq F 𝟘} _ _
                         (Eq.prop_intro (λ _. in_true) λ _. in_eq hz)))
                 λ hf.
                   ih
                   ∙ ap (λ x. (x * A + 𝟙 * A0) / (x * B + 𝟙 * B0))
-                      (sym (Int.floor-add-fract (p.fr ⁻¹)))
+                      (sym (Int.flor-add-fract (p.fr ⁻¹)))
                   ∙ sym (
                       mul-div-mul_left _ _
                         (inv-ne-zero ⦃gG₀ = CommGroupWithZero.to_group_with_zero⦄ hf))
@@ -246,7 +246,7 @@ pub mod GenContFract where
   -- `GenContFract.IntFractPair.stream` of the corresponding continued fraction terminated at step
   -- `n`.
   pub of_correctness_of_nth-stream-eq-none {ℓ} :
-      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FloorRing K⦄ {v : K}
+      {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FlorRing K⦄ {v : K}
       {n : ℕ} (nth_stream_eq_none : IntFractPair.stream v n ≡ none)
       → v ≡ convs (of v) (n - 1)
   unfolding comp_exact_value conts convs dens nums Nat.sub Stream'.get Stream'.map Stream'.tail
@@ -280,7 +280,7 @@ pub mod GenContFract where
               (of_TerminatedAt-n_iff_succ-nth-IntFractPair-stream-eq-none.1 h'))
             (ih h')
 
-  mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FloorRing K⦄
+  mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃oK : LinearOrder K⦄ ⦃rK : FlorRing K⦄
       {v : K} where
     -- If `GenContFract.of v` terminated at step `n`, then the `n`th convergent is exactly `v`.
     pub of_correctness_of_TerminatedAt :

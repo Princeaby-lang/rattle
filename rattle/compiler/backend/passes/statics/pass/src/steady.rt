@@ -34,7 +34,7 @@ impl Search {
     }
 
     /// Returns whether that is news.
-    fn points(&mut self, local: u64, id: u64) -> bool {
+    fn points(&mut self, local: u64, id: u64) -> bol {
         if self.others.contains(&local) {
             return false;
         }
@@ -67,7 +67,7 @@ impl Search {
     }
 
     /// With `last`, a copy of any other local ends its target's claim. Returns whether one changed.
-    fn follow_copies(&mut self, copies: &[Copied], last: bool) -> bool {
+    fn follow_copies(&mut self, copies: &[Copied], last: bol) -> bol {
         let mut changed = false;
         for copy in copies {
             let (target, source) = *copy;
@@ -82,7 +82,7 @@ impl Search {
         changed
     }
 
-    fn settles(&mut self, copies: &[Copied], last: bool) -> bool {
+    fn settles(&mut self, copies: &[Copied], last: bol) -> bol {
         for _round in 0..MAX_ROUNDS {
             if !self.follow_copies(copies, last) {
                 return true;
@@ -126,7 +126,7 @@ pub(crate) fn steady_in(body: Body<'_>, parameters: usize, statics: &Statics<'_>
     }
 }
 
-pub(crate) fn is_free(steady: &Pointers, local: u64) -> bool
+pub(crate) fn is_free(steady: &Pointers, local: u64) -> bol
     ensures { IsTrue result → known_in steady.now local ≡ none }
 {
     match steady.get(&local) {
@@ -135,7 +135,7 @@ pub(crate) fn is_free(steady: &Pointers, local: u64) -> bool
     }
 }
 
-pub(crate) fn spares_first(steady: &Pointers, count: usize) -> bool
+pub(crate) fn spares_first(steady: &Pointers, count: usize) -> bol
     ensures { IsTrue result → (x : ℕ) → x < count → known_in steady.now x ≡ none }
 {
     for local in 0..count {
@@ -147,7 +147,7 @@ pub(crate) fn spares_first(steady: &Pointers, count: usize) -> bool
 }
 
 /// Whether a steady target gets a pointer into its static.
-pub(crate) fn keeps(steady: &Pointers, target: Local, found: Option<u64>) -> bool
+pub(crate) fn keeps(steady: &Pointers, target: Local, found: Option<u64>) -> bol
     ensures { IsTrue result → KeepsSteady (known_in steady.now) target found }
 {
     match (steady.get(&(target as u64)), found) {
@@ -157,13 +157,13 @@ pub(crate) fn keeps(steady: &Pointers, target: Local, found: Option<u64>) -> boo
     }
 }
 
-fn has_none(steady: &Pointers) -> bool
+fn has_none(steady: &Pointers) -> bol
     ensures { IsTrue result → known_in steady.now ≡ nothing }
 {
     steady.is_empty()
 }
 
-pub(crate) fn spares(steady: &Pointers, statement: &Statement<'_>) -> bool
+pub(crate) fn spares(steady: &Pointers, statement: &Statement<'_>) -> bol
     ensures { IsTrue result → Spares (known_in steady.now) (statement_of statement.now) }
 {
     match statement {

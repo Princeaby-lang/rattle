@@ -24,7 +24,7 @@ deriving instance Repr, DecidableEq for Scale, Index, AddrOrigin, Address, Vsib,
 
 deriving instance Repr, DecidableEq for Direction, Sign, FlagEffect, CfcmovOperands, EnqcmdOp, Move,
   RaoOp, Exchange, StackInstr, AluOp, CarryOp, AdxOp, UnaryOp, SourceCond, Guard, Adjusted,
-  Arithmetic, ShiftOp, PlainShift, Shift, BtOp, BlsOp, BitOps, LoopOp, Branch, FarPointer, FarInstr,
+  Arithmetic, ShiftOp, PlainShift, Shift, BtOp, BlsOp, BitOps, LopOp, Branch, FarPointer, FarInstr,
   Times, StringOp, StringInstr, PortInstr, FlagInstr, BaseSeg, RegMem16, SegmentInstr, PrefetchHint,
   CacheInstr
 
@@ -38,7 +38,7 @@ deriving instance Repr, DecidableEq for Lane, Lane32Up, Domain, SsePrecision, Wi
   FloatOp, Precision, IeeePrecision, Format16, CompareKind, FloatPredicate, FmaOp, AlternatingOp,
   FmaOrder, ComplexOp, HorizontalOp, SimdFloat, Inexact, RoundGrid, Interval, SignKept, Negatives,
   FloatUnaryOp, RangeOp, RangeSign, NanRule, FloatBinaryOp, EstimateOp, SimdMath, Fraction,
-  Conversion, Format8, TooLarge, Elements, SimdConvert, AesRound, ScheduleStep, Sha1Stage, ShaOp,
+  Conversion, Format8, ToLarge, Elements, SimdConvert, AesRound, ScheduleStep, Sha1Stage, ShaOp,
   Sm3Op, Sm4Op, AffineInput, Crypto, TileAddress, TileProduct, RowConversion, TileHint, Amx
 
 deriving instance Repr, DecidableEq for ShortFormat, X87Format, StMem, Pop, X87Op, X87Constant,

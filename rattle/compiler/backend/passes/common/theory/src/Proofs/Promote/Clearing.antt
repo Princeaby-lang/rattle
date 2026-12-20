@@ -14,42 +14,42 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout, is_byte, maybe_uninit_layout
 from RattleLanguage.MemoryOp use store
 from RattleLanguage.Options use all, bind, is_some, only_if, repeat
-from RattleLanguage.Proofs.Information use AreBytes
-from RattleLanguage.Proofs.Layout use same_type_found
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Information use AreBytes
+from RattleLanguage.Profs.Layout use same_type_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Body, Local, Ty, constant, copy, deref, store
 from RattleLanguage.Types use Concrete, maybe_uninit_of
 from RattleLanguage.Value use Byte, Pointer, Value, any_bytes, uninit, unit
 from RattleMemory.Memory use pointer_into
 from RattleMirOptimizer.Promote use IsLaidOut, Known, Promotion, Storage, after_store
 from RattleMirOptimizer.Promote.Parts use HasNoPlace, Initializes
-from RattleMirOptimizer.Proofs.Hiding.Known use overwrite_is_known
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.Hiding.Known use overwrite_is_known
+from RattleMirOptimizer.Profs.Hiding.Laws use
     hides_at, hides_pure, holding-other, holding-same, storing
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, KnowsBytes, Relation, Secrets, holding
-from RattleMirOptimizer.Proofs.Promote.Accesses use source_does, source_needs, with_no_nans
-from RattleMirOptimizer.Proofs.Promote.Assignments use both_hold
-from RattleMirOptimizer.Proofs.Promote.Code use started
-from RattleMirOptimizer.Proofs.Promote.Fields use
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, KnowsBytes, Relation, Secrets, holding
+from RattleMirOptimizer.Profs.Promote.Accesses use source_does, source_needs, with_no_nans
+from RattleMirOptimizer.Profs.Promote.Assignments use both_hold
+from RattleMirOptimizer.Profs.Promote.Code use started
+from RattleMirOptimizer.Profs.Promote.Fields use
     EndsInside, IsLaid, size_in, some_found, value_stored
-from RattleMirOptimizer.Proofs.Promote.Holding use moment, nothing_stays, still_holds
-from RattleMirOptimizer.Proofs.Promote.Layouts use maybe_uninit_opened
-from RattleMirOptimizer.Proofs.Promote.Matching use
-    Matching, Stored, held_as, matching_changed, root_site
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleMirOptimizer.Profs.Promote.Holding use moment, nothing_stays, still_holds
+from RattleMirOptimizer.Profs.Promote.Layouts use maybe_uninit_opened
+from RattleMirOptimizer.Profs.Promote.Matching use
+    Matching, Stored, held_as, matching_changed, rot_site
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
--- Storage for the first type has room for the second.
-abbrev pub HasRoom : Context → (written ty : Concrete) → Type 0
-HasRoom context written ty =
+-- Storage for the first type has rom for the second.
+abbrev pub HasRom : Context → (written ty : Concrete) → Type 0
+HasRom context written ty =
     (address : ℕ)
     → IsLaid context.declarations written
     → EndsInside context.declarations written address
@@ -57,7 +57,7 @@ HasRoom context written ty =
 
 pub written_type : (context : Context) (name : Ty) (ty : Concrete)
     → (concrete context name ≡ some ty) ⊎ (concrete context name ≡ some (maybe_uninit_of ty))
-    → (written : Concrete) × (concrete context name ≡ some written) × HasRoom context written ty
+    → (written : Concrete) × (concrete context name ≡ some written) × HasRom context written ty
 written_type _ _ ty (inl e) = (ty, e, λ _ laid ends. (laid, ends))
 written_type context _ ty (inr e) = (maybe_uninit_of ty, e,
     λ _ laid ends.
@@ -119,7 +119,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       let (inner, has_inner, has_layout) =
         maybe_uninit_opened context.declarations ty layout found in
       let outer = maybe_uninit_layout ty inner in
-      let at = pointer_into root.id root.address in
+      let at = pointer_into rot.id rot.address in
       let writes = λ (bytes : Bytes).
         performs (on_memory (store at inner.size inner.align bytes)) λ _. some unit in
       let encoded = bind (scalar_value context name 0) (outer.encode 0) in
@@ -135,32 +135,32 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
             bind_found (scalar_value context name 0) (outer.encode 0) has_bytes in
           source_does (on_memory (store at inner.size inner.align bytes)) (λ _. some unit) finish
             refl
-            (storing root.id (held_as root.contents root.theirs) root.address inner.size inner.align
-              bytes (λ _. pure unit >>= finish) root.has_block
+            (storing rot.id (held_as rot.contents rot.theirs) rot.address inner.size inner.align
+              bytes (λ _. pure unit >>= finish) rot.has_block
               (hides_at refl (pure-bind unit finish) (
                 cleared inner bytes has_inner
                   (constant_bytes context name ty inner value bytes is_type has_layout reads
                     encodes)
-                  (value_stored context.declarations (maybe_uninit_of ty) outer root.address 0
-                    root.contents bytes value has_layout encodes root.are_bytes).1))))
+                  (value_stored context.declarations (maybe_uninit_of ty) outer rot.address 0
+                    rot.contents bytes value has_layout encodes rot.are_bytes).1))))
         (scalar_value context name 0)
     where
-      root : Stored it facts now new old pointer
-      root = matching.stored position pointer in_scope
+      rot : Stored it facts now new old pointer
+      rot = matching.stored position pointer in_scope
 
       ty : Concrete
-      ty = root.storage.type
+      ty = rot.storage.type
 
-      same_storage : storage ≡ root.storage
-      same_storage = some-injective storage root.storage (sym promoted ∙ root.is_promoted)
+      same_storage : storage ≡ rot.storage
+      same_storage = some-injective storage rot.storage (sym promoted ∙ rot.is_promoted)
 
       is_type : concrete context name ≡ some (maybe_uninit_of ty)
       is_type = is_wrapper ∙ λ i. some (maybe_uninit_of (same_storage i).type)
 
       finds : (next : Pointer → Concrete → Option Action)
           → with_place context old (deref (copy pointer) name) next
-            ≡ next (pointer_into root.id root.address) (maybe_uninit_of ty)
-      finds _ = simp (root.points, is_type)
+            ≡ next (pointer_into rot.id rot.address) (maybe_uninit_of ty)
+      finds _ = simp (rot.points, is_type)
 
       stores : Pointer → Layout → Option Action
       stores p layout =
@@ -178,48 +178,48 @@ mod _ {it : Promotion} (plan : IsLaidOut it) {pointers : List Local} {facts : Kn
       cleared : (inner : Layout) (bytes : Bytes)
           → layout_of context.declarations ty ≡ some inner
           → bytes ≡ (λ _. uninit)
-          → let changed = overwrite (range root.address inner.size) bytes root.contents in
+          → let changed = overwrite (range rot.address inner.size) bytes rot.contents in
             AreBytes changed
             → Hides setting Q
-                (record now { own = holding root.id (held_as changed root.theirs) now.own })
+                (record now { own = holding rot.id (held_as changed rot.theirs) now.own })
                 (run_body context it.frame.types code new)
                 (pure (normally old))
       cleared inner bytes has_inner blank valid =
-          let changed = overwrite (range root.address inner.size) bytes root.contents in
-          let held = held_as changed root.theirs in
+          let changed = overwrite (range rot.address inner.size) bytes rot.contents in
+          let held = held_as changed rot.theirs in
           let fewer = after_store pointer [] facts in
-          let site = root_site root.storage root.address in
-          let fits = plan.fits pointer root.storage root.is_promoted in
+          let site = rot_site rot.storage rot.address in
+          let fits = plan.fits pointer rot.storage rot.is_promoted in
           let (after, runs, holds, same) =
-            started it.frame root.storage.part site code fits root.laid
-              (λ x uses. (plan.parts_are_new pointer x root.storage root.is_promoted uses).1)
+            started it.frame rot.storage.part site code fits rot.laid
+              (λ x uses. (plan.parts_are_new pointer x rot.storage rot.is_promoted uses).1)
               (subst (λ (s : Storage). Initializes it.frame s.part s.type code) same_storage starts)
               new tt in
           hides_at runs.path refl (
             hides_pure _ _ (
               done _ after (
-                matching_changed plan matching position pointer root changed root.theirs
-                  (holding root.id held now.own) after fewer in_scope
-                  (holding-same root.id held now.own)
+                matching_changed plan matching position pointer rot changed rot.theirs
+                  (holding rot.id held now.own) after fewer in_scope
+                  (holding-same rot.id held now.own)
                   (λ i staying. absurd (
-                    nothing_stays it.frame root.storage.part site i
+                    nothing_stays it.frame rot.storage.part site i
                       (subst (λ (s : Storage). HasNoPlace s.part) same_storage free) staying))
-                  (λ id. holding-other root.id id held now.own) same
+                  (λ id. holding-other rot.id id held now.own) same
                   (λ other path n _ known. (both_hold (facts other path n) _ known).0) valid
-                  (overwrite_is_known now.known (range root.address inner.size) bytes root.contents
-                    (subst⁻¹ (KnowsBytes now.known) blank λ _. tt) root.is_known)
-                  (still_holds it.frame root.storage.part site
+                  (overwrite_is_known now.known (range rot.address inner.size) bytes rot.contents
+                    (subst⁻¹ (KnowsBytes now.known) blank λ _. tt) rot.is_known)
+                  (still_holds it.frame rot.storage.part site
                     (moment (λ _. uninit) after λ _ _. false) (moment changed after (fewer pointer))
-                    fits root.laid
+                    fits rot.laid
                     (record {
                       bytes = λ i within.
                           let size = ap (size_in context.declarations) has_inner in
-                          let below : i < root.address + inner.size =
-                            subst (λ n. i < root.address + n) size within.1 in
-                          let inside : in_range (range root.address inner.size) i ≡ true =
+                          let below : i < rot.address + inner.size =
+                            subst (λ n. i < rot.address + n) size within.1 in
+                          let inside : in_range (range rot.address inner.size) i ≡ true =
                             grind_qf only (within.0, below) in
-                          let e : changed i ≡ bytes (i - root.address) = rw inside in
-                          e ∙ λ j. blank j (i - root.address);
+                          let e : changed i ≡ bytes (i - rot.address) = rw inside in
+                          e ∙ λ j. blank j (i - rot.address);
                       locals = λ _ _. refl;
                       facts = λ _ _ _ known. grind_qf only known;
                     })

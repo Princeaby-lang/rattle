@@ -10,15 +10,15 @@ use crate::util::*;
 use std::sync::OnceLock;
 
 /// The modules of base whose names translated text may use.
-pub fn open_module(m: &str) -> bool { m.strip_prefix("ml.Base.").is_some_and(|m| ["Explicit", "Primitives", "Lemmas", "Data", "Classes", "Nat", "NatLaws", "Quot", "Inductive", "Paths", "Short", "Cases"].contains(&m.split('.').next().unwrap())) }
+pub fn open_module(m: &str) -> bol { m.strip_prefix("ml.Base.").is_some_and(|m| ["Explicit", "Primitives", "Lemmas", "Data", "Classes", "Nat", "NatLaws", "Quot", "Inductive", "Paths", "Short", "Cases"].contains(&m.split('.').next().unwrap())) }
 pub struct Row {
     /// For each level parameter: whether it is zero.
-    pub pattern: Vec<bool>,
+    pub pattern: Vec<bol>,
     pub part: String, pub antt: String, pub module: String,
     /// The mode and name of each binder, and those of its code if that follows.
     pub binders: Vec<(Mode, String, Option<(Mode, String)>)>,
-    /// Its proofs have native shapes; else all are El.
-    pub native: bool,
+    /// Its profs have native shapes; else all are El.
+    pub native: bol,
     /// How it unfolds: abbrev, unfoldable, shut, con or data.
     pub open: String,
 }
@@ -50,8 +50,8 @@ pub fn row(item: ItemId, part: &str) -> Option<&'static Row> {
     let part = if part == "code" { "main" } else { part };
     all(c).iter().find(|r| r.part == part && r.pattern == p)
 }
-pub fn is_base(item: ItemId) -> bool { row(item, "main").is_some() }
-pub fn pattern_text(p: &[bool]) -> String { if p.contains(&true) { p.iter().map(|&z| if z { '0' } else { '_' }).collect() } else { String::new() } }
+pub fn is_base(item: ItemId) -> bol { row(item, "main").is_some() }
+pub fn pattern_text(p: &[bol]) -> String { if p.contains(&true) { p.iter().map(|&z| if z { '0' } else { '_' }).collect() } else { String::new() } }
 pub fn item_name(item: ItemId, part: &str) -> String {
     if let Some(r) = row(item, part) { return r.antt.clone() }
     let (c, p) = level::item_const(item);

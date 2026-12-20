@@ -7,14 +7,14 @@ from Prim.Native.Nat use ℕ, ◌≤◌
 from Rattle.linux.specs.Lemmas.Follows.Group use AreApart, all_let_through, listing
 from RattleLanguage.Options use is_some
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌!=◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use and_left, and_right, by_cases, by_option
+from X86.Profs.Basics use and_left, and_right, by_cases, by_option
 use X86.Std.List
 use X86.Std.Option
 use X86User.Linux.State
 from X86User.Linux.State use KernelTask, KernelTask-new, SeccompFilter-allowAll, State
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use all_of_mem, of_find?
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from X86User.Profs.Basics use all_of_mem, of_find?
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -94,7 +94,7 @@ pub contains_without : (slot other : ℕ) (threads : List ℕ)
 contains_without _ _ [] = grind_qf
 contains_without slot other (first ∷ rest) = grind_qf (contains_without slot other rest)
 
-mod _ {A : Type 0} (test other : A → Bool) where
+mod _ {A : Type 0} (test other : A → Bol) where
   pub all_filter :
       (items : List A) → List.all items test ≡ true → List.all (List.filter other items) test ≡ true
   all_filter [] _ = refl
@@ -121,7 +121,7 @@ mod _ {A : Type 0} (test other : A → Bool) where
   filter_keeps_any _ [] = refl
   filter_keeps_any each (first ∷ rest) = grind_qf only (each first, filter_keeps_any each rest)
 
-  pub erase_keeps_any : (known : A → Bool)
+  pub erase_keeps_any : (known : A → Bol)
       → ((it : A) → known it ≡ true → test it ≡ true → other it ≡ false)
       → (items : List A) → List.all items known ≡ true
       → List.any (List.eraseP other items) test ≡ List.any items test
@@ -130,7 +130,7 @@ mod _ {A : Type 0} (test other : A → Bool) where
       grind_qf only (holds, each first, erase_keeps_any known each rest)
 
   -- `other` implies `test` among the known items.
-  mod _ (known : A → Bool)
+  mod _ (known : A → Bol)
       (each : (it : A) → known it ≡ true → other it ≡ true → test it ≡ true) where
     pub none_passes : (items : List A)
         → List.all items known ≡ true

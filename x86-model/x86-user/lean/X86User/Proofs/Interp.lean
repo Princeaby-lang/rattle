@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Interp
+public import X86.Profs.Interp
 public import X86User.Exec.SystemRegs
-public import X86User.Proofs.Lent
+public import X86User.Profs.Lent
 public import X86User.Theorems
 
 /-! The interpreter takes exactly the steps of a process. -/
@@ -16,15 +16,15 @@ variable {I : Interface} {κ : Type} {isa : Isa} {h : UserConfig} {K : Kernel I 
     {s t : UserMachine I κ}
 variable {i : Nat}
 
-theorem UserConfig.userMode (h : UserConfig) (root : Nat) : UserMode h (h.systemRegs root) := by
+theorem UserConfig.userMode (h : UserConfig) (rot : Nat) : UserMode h (h.systemRegs rot) := by
   constructor <;> dsimp only [systemRegs] <;>
     first | trivial | exact id | exact fun _ => rfl | exact ⟨_, rfl⟩ | nofun
 
-theorem UserConfig.threadMode (h : UserConfig) (root : Nat) (x : Option Bool) :
-    ThreadMode h x { h.systemRegs root with xfd := h.xfdValue (x.getD false) } :=
+theorem UserConfig.threadMode (h : UserConfig) (rot : Nat) (x : Option Bol) :
+    ThreadMode h x { h.systemRegs rot with xfd := h.xfdValue (x.getD false) } :=
   have set {r} (mode : UserMode h r) on : UserMode h { r with xfd := h.xfdValue on } :=
     { mode with xfd := ⟨on, rfl⟩ }
-  ⟨set (h.userMode root) _, by cases x <;> simp⟩
+  ⟨set (h.userMode rot) _, by cases x <;> simp⟩
 
 theorem serve_sound {e m} (b : serve h s i e = some m) : s.Serves h i e m :=
   serveMemory_iff.1 ⟨_, b⟩
@@ -44,7 +44,7 @@ theorem answer_sound {r x q a r' m} (e : answer h K s i r x q = some (a, r', m))
   case fetch => obtain ⟨_, b, ⟨⟩⟩ := e; exact .fetch (serveFetch_sound b)
   case rmw =>
     obtain ⟨_, b, known, ⟨⟩⟩ := e
-    exact (Bool.or_eq_true_iff.1 known).elim (eq_of_beq · ▸ .update (serve_sound b))
+    exact (Bol.or_eq_true_iff.1 known).elim (eq_of_beq · ▸ .update (serve_sound b))
       (.rmw _ (serve_sound b))
   case translate | persist | changeTlb => cases e; constructor
   case readApic | writeApic | translatePhysical | virt => cases e
@@ -92,7 +92,7 @@ theorem answerKernel_sound {x q a e t} (b : answerKernel h K s i x q = some (a, 
     KernelAnswer h K s i q a e t := by
   cases q <;> simp only [answerKernel, bind, pure, Option.bind_eq_some_iff, provided_some,
     Option.some.injEq, Prod.mk.injEq] at b
-  case choose => obtain ⟨_, _, ok, rfl, rfl, rfl⟩ := b; exact .choose ok
+  case chose => obtain ⟨_, _, ok, rfl, rfl, rfl⟩ := b; exact .chose ok
   case load =>
     obtain ⟨_, b, rfl, rfl, rfl⟩ := b
     obtain ⟨_, ready, current⟩ := serve_sound b
@@ -115,12 +115,12 @@ theorem answerKernel_sound {x q a e t} (b : answerKernel h K s i x q = some (a, 
       · cases b; exact .noFork inModel admitted
       · obtain ⟨pinned, ⟨⟩⟩ := provided_some.1 b
         exact .fork _ inModel ⟨rfl, admitted⟩ pinned
-    next outside => cases b; exact .forkOutside (Bool.eq_false_iff.2 outside)
+    next outside => cases b; exact .forkOutside (Bol.eq_false_iff.2 outside)
   case receive q _ _ =>
     cases reply : x.reply q <;> simp only [reply] at b
     · obtain ⟨ready, ⟨⟩⟩ := provided_some.1 b; exact .noReply ready
     · obtain ⟨_, admitted, ⟨⟩⟩ := Option.map_eq_some_iff.1 b; exact .receive admitted
-  case getModify | pinRead | pinLoose | peek =>
+  case getModify | pinRead | pinLose | peek =>
     obtain ⟨rfl, rfl, rfl⟩ := b; constructor
   all_goals obtain ⟨_, rfl, rfl⟩ := b; constructor
 
@@ -129,7 +129,7 @@ theorem fill_sound {pins pieces q k} (b : copyOut K s i pins pieces q k = some t
   cases q with
   | store =>
     obtain ⟨ok, rfl⟩ := provided_some.1 b
-    exact .copyOut _ rfl (Bool.and_eq_true_iff.1 ok).1 (Bool.and_eq_true_iff.1 ok).2
+    exact .copyOut _ rfl (Bol.and_eq_true_iff.1 ok).1 (Bol.and_eq_true_iff.1 ok).2
   | _ => cases b
 
 theorem work_sound {pins x rest e} (b : kernelStep h K s i pins x rest = some (e, t)) :
@@ -154,7 +154,7 @@ theorem answerKernel_complete {q a e t'} (b : KernelAnswer h K s i q a e t')
     (stays : ∀ g x, q ≠ .exec g x) :
     ∃ x, x.pieces = none ∧ answerKernel h K s i x q = some (a, e, t') := by
   cases b with
-  | @choose y a ok =>
+  | @chose y a ok =>
     classical
     exact ⟨⟨fun z => if e : y = z then some (e ▸ a) else none, 0, fun _ => none, none, []⟩,
       rfl, by simp [answerKernel, guardThen, ok]⟩
@@ -175,7 +175,7 @@ theorem answerKernel_complete {q a e t'} (b : KernelAnswer h K s i q a e t')
     exact ⟨⟨fun _ => none, 0, fun _ => none, none, junk⟩, rfl, by
       simp only [answerKernel, fork, guardThen, ← can.1, can.2, inModel, pinned]
       rfl⟩
-  | pinLoose junk => exact ⟨⟨fun _ => none, 0, fun _ => none, none, junk⟩, rfl, rfl⟩
+  | pinLose junk => exact ⟨⟨fun _ => none, 0, fun _ => none, none, junk⟩, rfl, rfl⟩
   | exec => exact (stays _ _ rfl).elim
   | forkOutside b =>
     exact ⟨⟨fun _ => none, 0, fun _ => none, none, []⟩, rfl, by simp [answerKernel, b]⟩
@@ -240,10 +240,10 @@ theorem next_sound {a l} (offered : a.Valid h K s) (e : next isa h K s a = some 
   case forget => cases e; exact .forget _
   case act =>
     obtain ⟨_, found, ok, ⟨⟩⟩ := e
-    exact .act (List.mem_of_getElem? found) (by simp_all) (Bool.and_eq_true_iff.1 ok).2 _
+    exact .act (List.mem_of_getElem? found) (by simp_all) (Bol.and_eq_true_iff.1 ok).2 _
   case contest =>
     obtain ⟨ok, ⟨⟩⟩ := e
-    exact .contest _ (bne_iff_ne.1 (Bool.and_eq_true_iff.1 ok).1) (Bool.and_eq_true_iff.1 ok).2
+    exact .contest _ (bne_iff_ne.1 (Bol.and_eq_true_iff.1 ok).1) (Bol.and_eq_true_iff.1 ok).2
   case reread => obtain ⟨_, ok, ⟨⟩⟩ := e; exact .reread _ _ ok
   case stutter => cases e; exact .stutter
   all_goals split at e <;> try contradiction
@@ -259,7 +259,7 @@ theorem next_sound {a l} (offered : a.Valid h K s) (e : next isa h K s a = some 
   next now =>
     obtain ⟨_, b, e⟩ := Option.bind_eq_some_iff.1 e
     obtain ⟨unfenced, ⟨⟩⟩ := provided_some.1 e
-    exact .kernel now (work_sound b) (Bool.not_eq_true' _ ▸ unfenced)
+    exact .kernel now (work_sound b) (Bol.not_eq_true' _ ▸ unfenced)
   next now =>
     obtain ⟨drained, ⟨⟩⟩ := provided_some.1 e
     exact .kernel now (.answer (.exec _ (offered _ _ _ _ now) drained))

@@ -35,7 +35,7 @@ from Rattle.lower.types use emitter-Emitter as Emitter
 from Rattle.types.types use lang-LangItem as LangItem, table-Ty as Ty
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Quantifiers use
     All-cons, All-head, All-nil, All-tail, Contains-append_left, Contains-append_right,
     Contains-cons, Contains-get_or
 from RattleLemmas.Quantifiers use All, Any, Contains
@@ -43,7 +43,7 @@ from RattleLists.Cases use not_none, same_some
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Ends use is_empty
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 use std.Option as spec
@@ -173,7 +173,7 @@ mod _ (it : Emitter) (statement : Statement) (at : IsAtPoint it statement) where
 
 -- ## A body's first statement
 
-in_turns : (test : Bool) (clear own fill rest : spec.Option Mir.Body)
+in_turns : (test : Bol) (clear own fill rest : spec.Option Mir.Body)
     → Lower.in_order (cond test [ clear, own ] [ own, clear ] ++ [ fill, rest ])
       ≡ followed_by (cond test clear (some Mir.skip)) (
           followed_by own
@@ -222,7 +222,7 @@ mod _ (s : Scene) where
                 (flags_after s first)
                 (Lower.lower_body (lang s) (typed s) s.convention rest)))
   with_flags _ first rest =
-      let set = λ (bits : ℕ) (test : Syntax.Place → Bool).
+      let set = λ (bits : ℕ) (test : Syntax.Place → Bol).
         Lower.set_flags (lang s) (typed s) s.convention bits
           (Lower.flags (lang s) (typed s) s.convention test) in
       in_turns (Lower.is_owning_borrow first) (set 0 (empties first))
@@ -281,7 +281,7 @@ has_no_flags read _ same none = sym same ∙ is_empty read none
 
 mod _ (it : Emitter) (has_none : it.function.function.now.tables.flagged ≡ [])
     (statement : Scene → Syntax.Statement) where
-  sets_none : (s : Scene) (bits : ℕ) (test : Syntax.Place → Bool)
+  sets_none : (s : Scene) (bits : ℕ) (test : Syntax.Place → Bol)
       → Fits s it
       → Lower.set_flags
           (lang s)
@@ -313,7 +313,7 @@ mod _ (it : Emitter) (has_none : it.function.function.now.tables.flagged ≡ [])
         (writes_nothing it)
 
 mod _ (s : Scene) where
-  abbrev set_where : (bits : ℕ) → (Syntax.Place → Bool) → spec.Option Mir.Body
+  abbrev set_where : (bits : ℕ) → (Syntax.Place → Bol) → spec.Option Mir.Body
   set_where bits test =
       Lower.set_flags (lang s) (typed s) s.convention bits
         (Lower.flags (lang s) (typed s) s.convention test)
@@ -331,5 +331,5 @@ mod _ (s : Scene) where
   no_flags_after_entered (Statement.Branch _ _ _) _ = sets_no_flag
   no_flags_after_entered (Statement.Switch _ _ _) _ = sets_no_flag
   no_flags_after_entered (Statement.Block _) _ = sets_no_flag
-  no_flags_after_entered (Statement.Loop _) _ = sets_no_flag
+  no_flags_after_entered (Statement.Lop _) _ = sets_no_flag
   no_flags_after_entered _ never = absurd never

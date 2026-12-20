@@ -14,7 +14,7 @@
 //! elaborates as dearly as the inline λ), parameterized by the variables and levels it
 //! mentions, and each occurrence, including textually identical λs Agda lifted separately, is
 //! that definition applied; the types of later arguments of the same head are instantiated with
-//! the definition's name, so they stay folded too. A λ keeps its definition only if it is used
+//! the definition's name, so they stay folded to. A λ keeps its definition only if it is used
 //! twice (a use inside another definition's type counts); one used once, one whose type is not
 //! known (not the argument of a head whose Agda type the emitter has), one in a data or record
 //! declaration or under a face is printed inline.
@@ -54,7 +54,7 @@ pub struct Block {
 pub fn renumber(
     helpers: &mut [(String, String, String)],
     others: &mut [&mut String],
-    taken: impl Fn(&str) -> bool,
+    taken: impl Fn(&str) -> bol,
 ) {
     let delim = |c: char| c.is_whitespace() || "(){}[],".contains(c);
     // every token of the texts that is not a helper's current name: a helper's new name must
@@ -75,7 +75,7 @@ pub fn renumber(
         };
         let k = next.entry(base.to_string()).or_default();
         let mut new = format!("{base}-λ{}", crate::names::subscript(*k));
-        // a name another declaration of the module already took (two operators whose bases
+        // a name another declaration of the module already tok (two operators whose bases
         // coincide), or one the texts already use for something else, is skipped
         while (taken(&new) || present.contains(new.as_str())) && new != *name {
             *k += 1;
@@ -160,14 +160,14 @@ impl Block {
     }
     /// May a helper with this key be created in this rendering? (Any in the first; afterward
     /// only one found worth keeping.)
-    pub fn may_create(&self, key: &str) -> bool {
+    pub fn may_create(&self, key: &str) -> bol {
         self.allow.as_ref().is_none_or(|a| a.contains(key))
     }
     pub fn keys(&self) -> HashSet<String> {
         self.helpers.iter().map(|(k, _, _)| k.clone()).collect()
     }
     /// Every helper's text rendered, and none naming a later one (a module is read in order).
-    pub fn complete(&self) -> bool {
+    pub fn complete(&self) -> bol {
         self.pending.is_empty()
             && self.helpers.iter().enumerate().all(|(i, (_, _, t))| {
                 self.helpers[i + 1..]
@@ -187,7 +187,7 @@ pub struct Frame {
     /// the names no binder of the declaration may capture (the module's set, emit_module): the
     /// helpers' text is rendered against these, not against
     /// whatever the occurrence's context has added, so that one λ renders alike everywhere
-    pub taboo: HashSet<String>,
+    pub tabo: HashSet<String>,
 }
 
 #[derive(Default, Debug)]
@@ -208,7 +208,7 @@ impl State {
     /// rendering of the same declaration and the keys of its helpers to keep this time — with
     /// 'seed', their names are taken over from the start (so a use may precede the defining
     /// occurrence); either way nothing outside 'allow' is created.
-    pub fn open_block(&mut self, again: Option<(&Block, &HashSet<String>, bool)>) {
+    pub fn open_block(&mut self, again: Option<(&Block, &HashSet<String>, bol)>) {
         let mut b = Block::default();
         if let Some((prev, allow, seed)) = again {
             b.allow = Some(allow.clone());
@@ -259,7 +259,7 @@ impl State {
     pub fn pop_frame(&mut self) {
         self.frames.pop();
     }
-    pub fn has_frame(&self) -> bool {
+    pub fn has_frame(&self) -> bol {
         !self.frames.is_empty()
     }
     /// The helper names the innermost open block holds already (taken over from an earlier
@@ -317,11 +317,11 @@ fn free_pat(p: &Pattern, under: usize, out: &mut BTreeSet<usize>) {
     }
 }
 
-fn mentions_def(t: &Term, qs: &[QName]) -> bool {
-    fn args(a: &[Arg<Rc<Term>>], qs: &[QName]) -> bool {
+fn mentions_def(t: &Term, qs: &[QName]) -> bol {
+    fn args(a: &[Arg<Rc<Term>>], qs: &[QName]) -> bol {
         a.iter().any(|x| mentions_def(&x.value, qs))
     }
-    fn pat(p: &Pattern, qs: &[QName]) -> bool {
+    fn pat(p: &Pattern, qs: &[QName]) -> bol {
         match p {
             Pattern::Con(c, ps) => qs.contains(c) || ps.iter().any(|a| pat(&a.value, qs)),
             Pattern::Dot(t) => mentions_def(t, qs),
@@ -364,8 +364,8 @@ fn sigma(len: usize, kept: &[usize]) -> Vec<Rc<Term>> {
         .collect()
 }
 
-fn has_unknown(t: &Term) -> bool {
-    fn args(a: &[Arg<Rc<Term>>]) -> bool {
+fn has_unknown(t: &Term) -> bol {
+    fn args(a: &[Arg<Rc<Term>>]) -> bol {
         a.iter().any(|x| has_unknown(&x.value))
     }
     match t {
@@ -386,7 +386,7 @@ fn has_unknown(t: &Term) -> bool {
 }
 
 /// Does the text name the helper (as a whole token)?
-fn mentions(text: &str, name: &str) -> bool {
+fn mentions(text: &str, name: &str) -> bol {
     text.split(|c: char| c.is_whitespace() || "(){}[],".contains(c))
         .any(|w| w == name)
 }
@@ -474,7 +474,7 @@ pub struct Snapshot {
     support2: std::collections::BTreeSet<&'static str>,
     elim_on: HashSet<QName>,
     pattern_vars: std::collections::BTreeSet<String>,
-    invented: std::collections::BTreeMap<String, bool>,
+    invented: std::collections::BTreeMap<String, bol>,
     paths: std::collections::BTreeSet<&'static str>,
     block: Option<BlockMark>,
 }
@@ -581,10 +581,10 @@ impl Emitter<'_> {
         }
         // the definition's parameters: every local the λ (and its type) mention, closed under
         // what their own types mention; None when one of them has nothing a parameter could be
-        // declared at (a λ-bound variable of unknown type, a face proof, a record self)
-        let params_of = |roots: BTreeSet<usize>| -> Option<Vec<usize>> {
+        // declared at (a λ-bound variable of unknown type, a face prof, a record self)
+        let params_of = |rots: BTreeSet<usize>| -> Option<Vec<usize>> {
             let mut params: BTreeSet<usize> = BTreeSet::new();
-            let mut work: Vec<usize> = roots
+            let mut work: Vec<usize> = rots
                 .iter()
                 .filter_map(|i| len.checked_sub(1 + i))
                 .collect();
@@ -631,10 +631,10 @@ impl Emitter<'_> {
             .filter(|p| matches!(cx.locals[**p].kind, LocalKind::Level))
             .count();
         // the reduced context: the parameters alone
-        let reduced = |canonical: bool| -> Option<(Cx, Vec<String>)> {
-            let mut rcx = Cx::new(frame.taboo.clone());
+        let reduced = |canonical: bol| -> Option<(Cx, Vec<String>)> {
+            let mut rcx = Cx::new(frame.tabo.clone());
             for n in &self.fold.borrow().blocks[bi].names {
-                rcx.taboo.insert(n.clone());
+                rcx.tabo.insert(n.clone());
             }
             let mut pnames = Vec::new();
             for (q, &p) in params.iter().enumerate() {
@@ -672,7 +672,7 @@ impl Emitter<'_> {
         // binders. 'canonical' renders the key: invented names, Agda's name suggestions erased,
         // no λ folded inside.
         let render = |name: &str,
-                      canonical: bool,
+                      canonical: bol,
                       ety: Option<&Rc<Term>>|
          -> Option<(String, String, Option<String>, String)> {
             let (mut rcx, pnames) = reduced(canonical)?;
@@ -751,7 +751,7 @@ impl Emitter<'_> {
         };
         // the key: the parameter telescope and the clause — what the λ IS; a definition is
         // reused for an occurrence of unknown type on that alone, for one of known type only
-        // when the types agree too (textually equal λs Agda lifted separately need not share a
+        // when the types agree to (textually equal λs Agda lifted separately need not share a
         // type)
         let snap0 = self.snapshot();
         let (klv, ktele, kety, kbody) = render("‹helper›", true, expected_r.as_ref())?;
@@ -821,7 +821,7 @@ impl Emitter<'_> {
                     let candidates = (b.names.len()..)
                         .map(|k| format!("{}-λ{}", frame.base, crate::names::subscript(k)))
                         .filter(|c| !b.names.contains(c));
-                    self.invent(candidates, &cx.taboo, true)
+                    self.invent(candidates, &cx.tabo, true)
                 };
                 let Some(text) = text(&name) else {
                     self.restore(&snap0);

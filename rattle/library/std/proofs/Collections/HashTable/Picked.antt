@@ -7,19 +7,19 @@ mod Picked {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Rattle.core.specs.Unsafe.Slot use contents
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use none_is_picked
-from Rattle.std.crate.proofs.Collections.Hashed.Places use passes
+from Rattle.std.crate.profs.Collections.HashTable.Slots {𝓁} use none_is_picked
+from Rattle.std.crate.profs.Collections.Hashed.Places use passes
 from Rattle.std.specs.Collections.HashTable use is_ahead
 from Rattle.std.specs.Collections.HashTable.Slots use Picks, is_full, picked
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ {A : Type 0} where
-  pub same_picked : (slots : List (Option A)) (one other : ℕ → Bool)
+  pub same_picked : (slots : List (Option A)) (one other : ℕ → Bol)
       → ((i : ℕ) → one i ≡ other i)
       → picked one slots ≡ picked other slots
   same_picked slots _ _ same = λ k. picked (λ i. same i k) slots
@@ -29,14 +29,14 @@ mod _ {A : Type 0} where
   all_full (none ∷ rest) = all_full rest
   all_full (some it ∷ rest) = ap (λ later. it ∷ later) (all_full rest)
 
-  pub none_picked : (slots : List (Option A)) (picks : ℕ → Bool)
+  pub none_picked : (slots : List (Option A)) (picks : ℕ → Bol)
       → ((i : ℕ) → picks i ≡ false)
       → picked picks slots ≡ []
   none_picked [] _ _ = refl
   none_picked (none ∷ rest) picks never = none_picked rest _ λ i. never (suc i)
   none_picked (some _ ∷ rest) picks never = rw (never 0) (none_picked rest _ λ i. never (suc i))
 
-  pub some_picked : (slots : List (Option A)) (picks : ℕ → Bool) (slot : ℕ)
+  pub some_picked : (slots : List (Option A)) (picks : ℕ → Bol) (slot : ℕ)
       → is_full slots slot ≡ true
       → picks slot ≡ true
       → 0 < length (picked picks slots)
@@ -48,7 +48,7 @@ mod _ {A : Type 0} where
   some_picked (some _ ∷ rest) picks (suc slot) full chosen =
       let later = some_picked rest (λ i. picks (suc i)) slot full chosen in grind only later
 
-  pub none_to_pick : {slots : List (Option A)} {picks : ℕ → Bool} {count : ℕ}
+  pub none_to_pick : {slots : List (Option A)} {picks : ℕ → Bol} {count : ℕ}
       → ((slot : ℕ) → picks slot ≡ true → is_full slots slot ≡ true)
       → Picks picks slots count
       → count ≡ 0
@@ -57,7 +57,7 @@ mod _ {A : Type 0} where
       grind only
         (it.is, e, λ (chosen : _). some_picked slots picks slot (are_full slot chosen) chosen)
 
-  pub first_picked : (slots : List (Option A)) (old new : ℕ → Bool) (slot : ℕ) (it : A)
+  pub first_picked : (slots : List (Option A)) (old new : ℕ → Bol) (slot : ℕ) (it : A)
       → get_elem? slots slot ≡ some (some it)
       → old slot ≡ true
       → ((i : ℕ) → i < slot → old i ≡ false)

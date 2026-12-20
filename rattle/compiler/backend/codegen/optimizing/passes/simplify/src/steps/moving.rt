@@ -8,8 +8,8 @@ ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::branches::copies;
 use crate::motion::carried::Carrying;
-use crate::motion::versions::loops::Wanted;
-use crate::motion::versions::{abreast, early, loops};
+use crate::motion::versions::lops::Wanted;
+use crate::motion::versions::{abreast, early, lops};
 use crate::motion::{carried, hoist, paces};
 use crate::sink::packs::counts;
 use crate::steps::keep::{
@@ -24,7 +24,7 @@ use mid::Func;
 
 /// Moves loads of that kind to the edges into their blocks, so that the walk can forward what a way
 /// in holds. Returns whether it planned one.
-pub fn carry_loads(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: Carrying) -> bool
+pub fn carry_loads(f: &mut Func, spare: &mut Func, s: &mut Scratch, kind: Carrying) -> bol
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new × Fresh f.new s.new }
 {
@@ -60,20 +60,20 @@ fn move_planned(f: &mut Func, spare: &mut Func, s: &mut Scratch, blocks: usize)
     keep_if_carried(f, spare, s);
 }
 
-/// Gives loops a second version of the wanted kind. Returns whether it wrote one: the function is
+/// Gives lops a second version of the wanted kind. Returns whether it wrote one: the function is
 /// then no longer in SSA form.
-pub fn write_versions(f: &mut Func, spare: &mut Func, s: &mut Scratch, wanted: Wanted) -> bool
+pub fn write_versions(f: &mut Func, spare: &mut Func, s: &mut Scratch, wanted: Wanted) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    if !loops::finds(f, &s.analyses, wanted) {
+    if !lops::finds(f, &s.analyses, wanted) {
         return false;
     }
     if s.stopped {
         return false;
     }
     edit::copy(f, spare);
-    loops::write(f, spare, &s.analyses, &mut s.versions, wanted);
+    lops::write(f, spare, &s.analyses, &mut s.versions, wanted);
     if spare.nblocks == f.nblocks {
         return false;
     }
@@ -82,8 +82,8 @@ pub fn write_versions(f: &mut Func, spare: &mut Func, s: &mut Scratch, wanted: W
     true
 }
 
-/// The same, for loops whose last value is kept.
-pub fn copy_last_turns(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+/// The same, for lops whose last value is kept.
+pub fn copy_last_turns(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -91,11 +91,11 @@ pub fn copy_last_turns(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
 }
 
 /// Lets a counter read another that runs alike. Returns whether it may have changed `f`.
-pub fn join_twins(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn join_twins(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    if !s.analyses.has_loop() {
+    if !s.analyses.has_lop() {
         return false;
     }
     note_writers(f, &mut s.unroll);
@@ -120,9 +120,9 @@ pub fn join_twins(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-/// Loads before a branch what an arm reads of a word that was met before the loop. Returns whether
+/// Loads before a branch what an arm reads of a word that was met before the lop. Returns whether
 /// it may have changed `f`, which is then no longer in SSA form.
-pub fn load_early(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn load_early(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -197,7 +197,7 @@ pub fn hoist_invariants(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    if !s.analyses.has_loop() || s.stopped {
+    if !s.analyses.has_lop() || s.stopped {
         s.hoist.homed = 0;
         return;
     }
@@ -263,7 +263,7 @@ pub fn sink_steps(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     if s.stopped {
         return;
     }
-    if !s.analyses.has_loop() {
+    if !s.analyses.has_lop() {
         return;
     }
     let t = &mut s.sink;

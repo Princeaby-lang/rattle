@@ -4,7 +4,7 @@
 //! Finds what the crate's returned `impl Trait`s stand for, before any item is lowered.
 //!
 //! Every body is checked with those types hidden, so the bodies that return one are checked in any order.
-//! Lowering and proofs then use a second copy of the items, which has the real types in their place.
+//! Lowering and profs then use a second copy of the items, which has the real types in their place.
 
 ghost { from Rattle.engine.specs.Inputs use AreInputs, IsInput };
 
@@ -20,7 +20,7 @@ use crate::scratch::{Scratch, SpareTested};
 use crate::session::Session;
 use base::ItemId;
 use engine::Mode;
-use pool::Pool;
+use pol::Pol;
 use resolve::{Changes, Definitions, MadeItems};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -53,7 +53,7 @@ pub struct Reals {
     /// Why the others are missing, and why any constant that waited for them fails.
     pub(crate) failures: Vec<Failure>,
     /// Whether the definitions have changed since they were revealed.
-    is_stale: bool,
+    is_stale: bol,
 }
 
 impl Reals {
@@ -67,7 +67,7 @@ impl Reals {
     }
 
     /// Says whether it had found any of them from what has changed.
-    pub fn forget(&mut self, changes: &Changes) -> bool {
+    pub fn forget(&mut self, changes: &Changes) -> bol {
         let mut stale = Vec::new();
         for (id, found) in self.found.iter() {
             if changes.touches(&found.reads) {
@@ -87,7 +87,7 @@ impl Reals {
     }
 
     /// Gives what a batch may have read that has changed.
-    fn refresh(&mut self, passes: &mut Passes, batches: Vec<Arc<Batch>>, pool: &Pool) -> Changes
+    fn refresh(&mut self, passes: &mut Passes, batches: Vec<Arc<Batch>>, pol: &Pol) -> Changes
         ensures { passes.new.batch_of ≡ passes.old.batch_of }
     {
         let (mut unchecked, count) = (Vec::new(), self.found.len());
@@ -103,7 +103,7 @@ impl Reals {
 
         // What a body says mustn't depend on an earlier build.
         set_revealed(passes, false, None);
-        all.append(&mut find_all(passes, &unchecked, pool));
+        all.append(&mut find_all(passes, &unchecked, pol));
         all.sort_by_key(|it| it.batch.id.to_bits());
 
         let mut changes = Changes::none();
@@ -222,10 +222,10 @@ impl Reusable {
 }
 
 /// Call this once the crate has resolved, and before asking for any MIR.
-pub fn reveal(session: &mut Session, pool: &Pool)
+pub fn reveal(session: &mut Session, pol: &Pol)
     ensures { AreInputs session.new.engine.inputs (IsInput session.old.engine.inputs) }
 {
-    let changes = refresh(session, pool);
+    let changes = refresh(session, pol);
     if !changes.is_empty() {
         session.is_interface_stale = true;
         session.forget_outputs();
@@ -311,19 +311,19 @@ pub fn const_returner(scope: &Scope, id: ItemId) -> Option<ItemId> {
     Some(innermost?.id())
 }
 
-fn is_inside(item: &Item, outer: &Item) -> bool {
+fn is_inside(item: &Item, outer: &Item) -> bol {
     let rest = item.path().as_str().strip_prefix(outer.path().as_str());
     matches!(rest, Some(it) if it.starts_with("::"))
 }
 
-fn refresh(session: &mut Session, pool: &Pool) -> Changes
+fn refresh(session: &mut Session, pol: &Pol) -> Changes
     ensures { session.new.engine.inputs ≡ session.old.engine.inputs }
 {
     let batches = returning_batches(session);
-    session.reals.refresh(&mut session.passes, batches, pool)
+    session.reals.refresh(&mut session.passes, batches, pol)
 }
 
-fn set_revealed(passes: &mut Passes, is_revealed: bool, items: Option<Items>)
+fn set_revealed(passes: &mut Passes, is_revealed: bol, items: Option<Items>)
     ensures { passes.new.batch_of ≡ passes.old.batch_of }
 {
     passes.scope.is_revealed = is_revealed;
@@ -359,11 +359,11 @@ fn returning_batches(session: &Session) -> Vec<Arc<Batch>> {
     all
 }
 
-fn returns(items: &Items, member: &Member) -> bool {
+fn returns(items: &Items, member: &Member) -> bol {
     !items.returned_types(member.id).is_empty()
 }
 
-fn find_all(context: &Passes, batches: &[Arc<Batch>], pool: &Pool) -> Vec<Found> {
+fn find_all(context: &Passes, batches: &[Arc<Batch>], pol: &Pol) -> Vec<Found> {
     let spare = &SpareTested::new(context.scope.definitions.items(), &context.marks);
     let (mut tasks, mut bytes) = (Vec::with_capacity(batches.len()), 0u32);
     for batch in batches {
@@ -372,12 +372,12 @@ fn find_all(context: &Passes, batches: &[Arc<Batch>], pool: &Pool) -> Vec<Found>
         }
         tasks.push((batch, bytes <= limits::BYTES_KEPT_TO_LOWER));
     }
-    let found = pool.map(&tasks, |task| find(context, spare, task.0, task.1));
+    let found = pol.map(&tasks, |task| find(context, spare, task.0, task.1));
     spare.leave_marks();
     found
 }
 
-fn find(context: &Passes, spare: &SpareTested<'_>, batch: &Arc<Batch>, may_keep: bool) -> Found {
+fn find(context: &Passes, spare: &SpareTested<'_>, batch: &Arc<Batch>, may_keep: bol) -> Found {
     let (scope, mut scratch, mut tested) = (&context.scope, context.scratches.take(), spare.take());
     let mut out = Gathering::new(0, matches!(context.mode, Mode::Incremental));
     out.reals = Some(Vec::new());

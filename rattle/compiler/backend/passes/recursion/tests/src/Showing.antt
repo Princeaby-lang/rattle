@@ -12,15 +12,15 @@ from RattleLanguage.Syntax use user_abort
 from RattleLanguage.Value use Value
 from RattleMachine.Machine use State, Step, aborted, halted, halts, moves, pauses, schedules
 from RattleMachine.Thread use
-    Caller, Computation, Thread, ThreadStep, at_node, calls, chooses, new_thread, reserves
+    Caller, Computation, Thread, ThreadStep, at_node, calls, choses, new_thread, reserves
 from RattleMachineTests.Run use placement
 from RattleMachineTests.Script use no_scripts
 from RattleMirOptimizerTests.Returning use nothing_hangs, on_linux, showing, untouched
 from RattleRecursionTests.Example use Code, running
-from RattleTrees.Node use Node, choose, fin, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root, step
-from std.Bool use false≢true
+from RattleTrees.Node use Node, chose, fin, op, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot, step
+from std.Bol use false≢true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -42,11 +42,11 @@ mod _ (code : Code) (callee : Invocation) (later : Caller) (body : Computation)
     (at_callee : enter (on_linux code) callee ≡ framed body) where
   by_main : {before : Thread} {tree : Computation} (first : First) (callers : List Caller)
       → tree ≡ node first
-      → ThreadStep (on_linux code) before (at_node (root tree) callers)
+      → ThreadStep (on_linux code) before (at_node (rot tree) callers)
       → ThreadStep (on_linux code) before (at_node first callers)
   by_main {before} first callers is =
       subst (λ n. ThreadStep (on_linux code) before (at_node n callers))
-        (ap root is ∙ root-node first)
+        (ap rot is ∙ rot-node first)
 
   mod _ (last : First) (is_last : body ≡ node last) where
     abbrev thread_at : ℕ → Thread
@@ -128,7 +128,7 @@ mod _ (code : Code) (callee : Invocation) (later : Caller) (body : Computation)
   } ∣₁
     where
       last : First
-      last = choose (fin 0) λ _. body
+      last = chose (fin 0) λ _. body
 
       step_at : (time : ℕ)
           → Step
@@ -142,4 +142,4 @@ mod _ (code : Code) (callee : Invocation) (later : Caller) (body : Computation)
       step_at (suc (suc (suc (suc time)))) =
           moving last is (suc (suc (suc (suc time)))) (
             by_main last [ later, pure ] is
-              (chooses (fin 0) (λ _. body) [ later, pure ] (0, omega)))
+              (choses (fin 0) (λ _. body) [ later, pure ] (0, omega)))

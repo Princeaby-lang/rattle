@@ -34,7 +34,7 @@ save() {
     expect "$3"
 }
 
-# In one step, so that no look finds the file empty.
+# In one step, so that no lok finds the file empty.
 replace() {
     echo "$2" > new
     mv new "$1"

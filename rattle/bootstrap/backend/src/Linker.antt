@@ -23,9 +23,9 @@ from RattleMini.Linker.Directory use
 from RattleMini.Linker.Header use header_page
 from RattleMini.Linker.Quick use lay_code
 from RattleMini.Linker.Slots use is_from_runtime, item_named, lay, pointer_list
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, replicate
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -36,7 +36,7 @@ pub data Job : Type 0 where
   padding : (size : ℕ) → Job  -- after a section of this size
 
 -- The batches follow each other, from `start` to `end`.
-abbrev pub are_adjacent : (start end : ℕ) → List Batch → Bool
+abbrev pub are_adjacent : (start end : ℕ) → List Batch → Bol
 are_adjacent start end [] = eqb start end
 are_adjacent start end (first ∷ rest) = eqb first.start start && are_adjacent first.end end rest
 
@@ -44,7 +44,7 @@ abbrev pub pointer_bytes : List Batch → ℕ
 pointer_bytes [] = 0
 pointer_bytes (first ∷ rest) = first.pointers + pointer_bytes rest
 
-abbrev pub are_distinct : List Definition → Bool
+abbrev pub are_distinct : List Definition → Bol
 are_distinct [] = true
 are_distinct (first ∷ rest) =
     not (any (λ it. same_symbol (symbol_of it) (symbol_of first)) rest) && are_distinct rest
@@ -85,19 +85,19 @@ mod _ (hints : Hints) where
                             ++ padding hints.sizes.variables
                               ∷ (jobs_in Bss ++ jobs_in ThreadLocals)))))
 
-  abbrev pub is_filled : Section → (size : ℕ) → Bool
+  abbrev pub is_filled : Section → (size : ℕ) → Bol
   is_filled section size =
       let start = start_of hints.sizes section in
       are_adjacent start (start + size) (batches_in section)
 
-  abbrev pub is_placed : Definition → Bool
+  abbrev pub is_placed : Definition → Bol
   is_placed it = elim (item_named (symbol_of it)) [
     | some item ↦ is_from_runtime item && is_some (places hints item)
     | none ↦ false
   ]
 
   -- All that no single batch can check.
-  unfoldable pub is_whole : (runtime : List Definition) → Bool
+  unfoldable pub is_whole : (runtime : List Definition) → Bol
   is_whole runtime =
       is_filled Rodata hints.sizes.rodata
       && (is_filled Text hints.sizes.text

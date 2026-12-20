@@ -14,36 +14,36 @@ from Rattle.x64_performs.specs.Lemmas.General.Scalar use addr_is_64_bit
 from Rattle.x64_performs.specs.Lemmas.Vectors.Forms use
     At, Row, at_128, at_256, enc, fits, len, one_at, reads, takes, tv, view
 from RattleLanguage.Options use only_if, ◌>>=◌ as Number->>=
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLemmas.Instructions use
     Destination, Source, gives, move, perform, read, write, write_all, write_back
 from RattleLemmas.Memory use allowed, can_write, store_bytes
 from RattleLemmas.Processor use at, set_gpr, set_mem, store
-from RattleLemmas.Proofs.Instructions.Running use move_ran, reading2_ran, wrote_one
-from RattleLemmas.Proofs.Options use by_bind
+from RattleLemmas.Profs.Instructions.Running use move_ran, reading2_ran, wrote_one
+from RattleLemmas.Profs.Options use by_bind
 from RattleLists.Cases use not_none, same_some
-from RattleX86Execution.Proofs.Places use allowed_within
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Places use allowed_within
+from RattleX86Execution.Profs.Representation use
     Represents_gpr_fits, Represents_of_eq, Represents_of_state
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-if, Wp-pure
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-if, Wp-pure
 from RattleX86Execution.Representation use Executes, ExecutesRestartably, Overwrites
 from RattleX86Instructions.Operands use IsAddress
-from RattleX86Instructions.Proofs.Addresses use
+from RattleX86Instructions.Profs.Addresses use
     Represents-IsAddress, Represents-load_fits, Wp-writeMem
-from RattleX86Instructions.Proofs.Registers use IsRegister-ofNumber, Wp-readGpr, Wp-writeGprZx
-from RattleX86Instructions.Proofs.Vectors.Memory use
+from RattleX86Instructions.Profs.Registers use IsRegister-ofNumber, Wp-readGpr, Wp-writeGprZx
+from RattleX86Instructions.Profs.Vectors.Memory use
     Wp-checkMoveAlignment, Wp-loadUnmasked, Wp-storeUnmasked
-from RattleX86Instructions.Proofs.Vectors.Operands use
+from RattleX86Instructions.Profs.Vectors.Operands use
     Wp-readScalar, Wp-readVec_source, Wp-writeLanes_destination
-from RattleX86Instructions.Proofs.Vectors.Operations use PerformsVector_of_eq
-from RattleX86Instructions.Proofs.Vectors.Registers use
+from RattleX86Instructions.Profs.Vectors.Operations use PerformsVector_of_eq
+from RattleX86Instructions.Profs.Vectors.Registers use
     Wp-readVec_low, Wp-vzeroupper, Wp-writeScalar, Wp-writeVec_128
-from RattleX86Instructions.Proofs.Vectors.Shapes use
+from RattleX86Instructions.Profs.Vectors.Shapes use
     IsAccessSize-Length, as_encoded_of_same_high, contains_first_lane
 from RattleX86Instructions.Vectors use
     IsScalarSource, PerformsVector, as_encoded, vector_destination, vector_meaning, vector_source
-from RattleX86Words.Proofs.Sizes use Size-bits_bounds, lanes_fill, pow-Size-bytes
-from RattleX86Words.Proofs.Words use toNat-zext_wider
+from RattleX86Words.Profs.Sizes use Size-bits_bounds, lanes_fill, pow-Size-bytes
+from RattleX86Words.Profs.Words use toNat-zext_wider
 from X86.Base.Bits use zext
 use X86.Base.Size as Z
 from X86.Base.Size use bytes
@@ -68,8 +68,8 @@ from X86.Syntax.Operand use Address, Alignment, Encoding, Length
 from X86.Syntax.VecShape use
     Length-bits, ScalarForm-shape, Shape-lanes, Shape-whole, VecForm-shape, VexLength-length,
     merging
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use Option, some
@@ -115,10 +115,10 @@ mod _ (k : Coding) (d x : Vreg) (td : d.n < 16) (tx : x.n < 16) where
 
 -- ---- loads
 
-abbrev guarded : Bool → ℕ → Core → Result
+abbrev guarded : Bol → ℕ → Core → Result
 guarded b a c = Number->>= (only_if b a) λ v. gives v c.flags
 
-passed : {d : Core} (b : Bool) (a : ℕ) (c : Core) (w : Dst)
+passed : {d : Core} (b : Bol) (a : ℕ) (c : Core) (w : Dst)
     → write_back c [ w ] (guarded b a c) ≡ some d
     → write c.gpr c w a ≡ some d
 passed true a c w e = wrote_one c.gpr w a [] c e
@@ -197,7 +197,7 @@ overwritten : (m n : ℕ → ℕ) (k a v : ℕ)
 unfolding store_bytes
 overwritten m n k a v h = fun_ext λ z. go _ (leb a z && ltb z (a + k)) (h z)
   where
-    go : {x y : ℕ} (u : ℕ) (b : Bool) → (b ≡ false → x ≡ y) → cond b u x ≡ cond b u y
+    go : {x y : ℕ} (u : ℕ) (b : Bol) → (b ≡ false → x ≡ y) → cond b u x ≡ cond b u y
     go u true p = refl
     go u false p = p refl
 
@@ -209,7 +209,7 @@ storing_into e pc c k a s = ending e pc c (
     Number->>= (only_if (allowed can_write c.perm k (address c.gpr a)) (set_mem c s))
       (write_all c.gpr [] []))
 
-same_end : (e : Encoding) (b : Bool) (pc : ℕ) (c : Core) (s : ℕ → ℕ) (k : ℕ) (a : Mem) (v : ℕ)
+same_end : (e : Encoding) (b : Bol) (pc : ℕ) (c : Core) (s : ℕ → ℕ) (k : ℕ) (a : Mem) (v : ℕ)
     → store_bytes s k (address c.gpr a) v ≡ store_bytes c.mem k (address c.gpr a) v
     → ending e pc
         (set_mem c s)
@@ -219,7 +219,7 @@ same_end Encoding.legacy true pc c s k a v q = ap (storing_into Encoding.legacy 
 same_end e true pc c s k a v q = ap (storing_into e pc c k a) q
 same_end e false pc c s k a v q = refl
 
-abbrev under : ℕ → Mem → Core → ℕ → Bool
+abbrev under : ℕ → Mem → Core → ℕ → Bol
 under k a c z = leb (address c.gpr a) z && ltb z (address c.gpr a + k)
 
 unread : (e : Encoding) (l : Length) (k x : ℕ) (a : Mem) (pc : ℕ) (c : Core) (s : ℕ → ℕ)

@@ -5,7 +5,7 @@
 -- processor with none applied. SDM 1 21.1.5 and 4 Tables 2-2 and 2-20, APM 2 3.2.10.
 use X86.Base.Bits
 use X86.Config.Feature.{Feature, hle, monitor, mwait, nx, rdseed, rtm, speedStep, turbo}
-use X86.Init.{Bool, List, Nat, [], eqBool, false, true, ◌++◌, ◌==◌, ◌∷◌}
+use X86.Init.{Bol, List, Nat, [], eqBol, false, true, ◌++◌, ◌==◌, ◌∷◌}
 use X86.Msr.AmdMsr
 use X86.Msr.IntelMsr
 use X86.Msr.PlatformMsr
@@ -18,7 +18,7 @@ use X86.Std.Option
 pub record MsrSwitch : Type 0 where
   pub reg : Nat
   pub bit : Nat
-  pub value : Bool
+  pub value : Bol
 
 unfoldable pub noSpeedStep : MsrSwitch
 noSpeedStep = record { reg = IntelMsr.miscEnable; bit = 16; value = false }
@@ -78,8 +78,8 @@ hidden =
     ++ List.map (λ x. (x, [ hle, rtm ])) hiddenTransactions
 
 -- Chosen again at each check if the platform does not hold the register.
-unfoldable pub applies : (x : MsrSwitch) → Sem Bool
+unfoldable pub applies : (x : MsrSwitch) → Sem Bol
 applies x = do pure (Option.any (λ v. Bits.bit v x.bit == x.value) (← PlatformMsr.setting x.reg))
 
-unfoldable pub anyApplies : (all : List MsrSwitch) → Sem Bool
+unfoldable pub anyApplies : (all : List MsrSwitch) → Sem Bol
 anyApplies all = do pure (List.contains (← Sem.mapM applies all) true)

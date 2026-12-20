@@ -9,7 +9,7 @@ from Rattle.assembler.specs.Machine use load
 from Rattle.o3_interface.specs.Boundary use CanAccess, IsAfter, IsAt, IsReadyFor
 from Rattle.o3_interface.specs.Frame use CpuOf, is_spill, processor_of
 from Rattle.o3_interface.specs.Lowered use
-    GoesOn, IsFrom, MirState, Points, Soon, beside, may_read, mir_of
+    GoesOn, IsFrom, MirState, Points, Son, beside, may_read, mir_of
 from Rattle.o3_interface.specs.Names use atomic, atomic_load, is_jump
 from Rattle.o3_refinement.specs.Lemmas.Traps use only_jumps_stop
 from Rattle.o3_rules.specs.Lemmas.Runtime.Routines use
@@ -30,8 +30,8 @@ from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Frames use call_frame
 use RattleFunction.Processor as Processors
 from RattleFunction.Processor use in_cache
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use Slots
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use Slots
 from RattleFunction.Simulation use Reaches, State, TablesGrow, is_cache_word
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use any
@@ -43,9 +43,9 @@ from RattleTables.Reads use AreTables, IsAwaited, first_slot, vtable_part
 from RattleTables.Stored use Tables
 from RattleTables.Table use or_zero
 from RattleTables.View use Extends, View
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, false≢true, or-false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, or-false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -114,7 +114,7 @@ still_awaited grows (first_slot own table needs found has_needs has_steps same) 
 still_awaited grows (vtable_part own witness impl index found is_impl inside same) =
     vtable_part own witness impl index (grows.table_at _ _ found) is_impl inside same
 
--- What the cache's bytes look like to a thread that reads one of its words.
+-- What the cache's bytes lok like to a thread that reads one of its words.
 mod _ (this : Activation) (now : MirState) (cpu : CpuOf this.scene) (tables : Tables)
     (well_formed : IsWellFormed (setting this) now.memory cpu.bytes) where
   abbrev seen : Bytes
@@ -155,7 +155,7 @@ is_cached this _ (aligned, inr inside) =
     grind_qf only
       (aligned, rw this.scene.host.has_table_runtime.data_agree.has_shortcut_words at inside)
 
-mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirState) (bytes : Bytes)
+mod _ (this : Activation) (points : Points this.mid) (mir : Bol) (now : MirState) (bytes : Bytes)
     (slots : Slots) (number : ℕ) (words : List ℕ) (next : List ℕ → Junk → this.mid.S) where
   -- Another thread may be filling the word, so this is no plain load.
   pub by_reading_cache :
@@ -190,7 +190,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
         (λ _ cpu count same at_call.
           subst⁻¹
             (λ ready.
-              Soon this.scene (GoesOn this.frame number words Back ready cpu false)
+              Son this.scene (GoesOn this.frame number words Back ready cpu false)
                 (beside this.scene ready cpu count))
             same
             (Reaches.assumes λ valid.
@@ -289,7 +289,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
 
   pub by_query :
       (query : Query) (routine : TableRoutine) (given : List ℕ) (index : ℕ) (word : ℕ → Option ℕ)
-      (builds : Bool) (later : Thread)
+      (builds : Bol) (later : Thread)
       → routine_for query ≡ some routine
       → 2 ≤ length given
       → IsSentToTable

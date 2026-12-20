@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `Globals::trust_report`: what a session admitted other than by its own kernel's check of a
-//! body against a type, by name and by door.
+//! body against a type, by name and by dor.
 use crate::build::*;
 use antt_terms::globals::PreparedItem;
 
@@ -10,7 +10,7 @@ fn ty(g: &Globals, l: u32) -> TmId {
     g.terms().add(Tm::Type(g.terms().level(Level::constant(l))))
 }
 
-/// (The third door, a native extension, needs one compiled in: `crates/antt/tests/cli_native_flag.rs`
+/// (The third dor, a native extension, needs one compiled in: `crates/antt/tests/cli_native_flag.rs`
 /// holds `antt report`'s `trust.native_extensions` to the extensions the run enabled.)
 #[test]
 fn a_fresh_session_is_clean_and_assumed_and_trusted_items_show_by_name() {
@@ -27,20 +27,20 @@ fn a_fresh_session_is_clean_and_assumed_and_trusted_items_show_by_name() {
     assert!(g.trust_report().is_clean_under::<Decides>());
     // a definition admitted by its type alone is an assumption
     let t = ty(&g, 0);
-    let oops = g
-        .add_assumed_definition("oops", &[], t)
+    let ops = g
+        .add_assumed_definition("ops", &[], t)
         .expect("Type 0 is a type");
     assert_eq!(
-        g.def(oops).expect("installed").admission,
+        g.def(ops).expect("installed").admission,
         antt_terms::trust::Admission::Assumed,
         "an assumed definition does not read Checked"
     );
     let r = g.trust_report();
-    assert_eq!(r.assumed.iter().map(|s| &**s).collect::<Vec<_>>(), ["oops"]);
+    assert_eq!(r.assumed.iter().map(|s| &**s).collect::<Vec<_>>(), ["ops"]);
     assert!(
         r.on_trust.is_empty() && r.native_extensions.is_empty() && !r.is_clean_under::<Decides>()
     );
-    // an item installed without a check shows too, whatever its body
+    // an item installed without a check shows to, whatever its body
     let (t, b) = (ty(&g, 1), ty(&g, 0));
     let item = PreparedItem::Def(g.prepare_definition("unchecked", &[], t, b));
     let checking = g.begin_checking(&[&item]);
@@ -53,7 +53,7 @@ fn a_fresh_session_is_clean_and_assumed_and_trusted_items_show_by_name() {
         .expect("scope-checked");
     assert_eq!(g.finish_checking(checking), 1);
     let r = g.trust_report();
-    assert_eq!(r.assumed.iter().map(|s| &**s).collect::<Vec<_>>(), ["oops"]);
+    assert_eq!(r.assumed.iter().map(|s| &**s).collect::<Vec<_>>(), ["ops"]);
     assert_eq!(
         r.on_trust.iter().map(|s| &**s).collect::<Vec<_>>(),
         ["unchecked"]
@@ -61,7 +61,7 @@ fn a_fresh_session_is_clean_and_assumed_and_trusted_items_show_by_name() {
     assert_eq!(g.admitted_on_trust(), 1, "the count agrees with the names");
     let said = antt_text::words::in_words(&r).to_string();
     assert!(
-        said.contains("oops") && said.contains("unchecked"),
+        said.contains("ops") && said.contains("unchecked"),
         "{said}"
     );
 }

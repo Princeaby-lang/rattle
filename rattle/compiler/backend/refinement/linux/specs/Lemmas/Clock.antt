@@ -18,17 +18,17 @@ from RattleThreads.Machine use code_bytes
 from X86.Base.Bits use toNat
 use X86.Base.Table
 from X86.State.Regs use r12, r13, r14, r15, rax, rbp, rbx, rdi, rsi, rsp
-from native.Bool use leb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
 
 pub record Clock : Type 0 where
-  pub is_entry : (address : ℕ) → Bool
+  pub is_entry : (address : ℕ) → Bol
   pub returns_to : ℕ  -- the executable calls it from one place
 
-abbrev pub is_at_clock : Clock → Image → Registers → Bool
+abbrev pub is_at_clock : Clock → Image → Registers → Bol
 is_at_clock clock image registers =
     clock.is_entry (toNat registers.rip) && not (is_some (code_bytes image (toNat registers.rip)))
 
@@ -67,7 +67,7 @@ pub record HasReadClock (clock : Clock) (before : Registers) (result : ℤ) (aft
       ≡ map (Table.get before.gpr) [ rbx, rbp, r12, r13, r14, r15 ]
   pub keeps_vectors : (after.vec ≡ before.vec) × (after.mask ≡ before.mask)
 
-abbrev pub ResumesIf : Clock → (was_at_clock : Bool) → Registers → ℤ → Registers → Type 0
+abbrev pub ResumesIf : Clock → (was_at_clock : Bol) → Registers → ℤ → Registers → Type 0
 ResumesIf clock true = HasReadClock clock
 ResumesIf _ false = Resumes
 

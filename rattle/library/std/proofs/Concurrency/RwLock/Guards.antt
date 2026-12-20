@@ -13,11 +13,11 @@ from Rattle.os.specs.Lock.Whole use Hold, raw_lock_type
 from Rattle.os.specs.Semaphore.Count {𝓁} use fentered
 from Rattle.os.specs.Semaphore.Rows {𝓁} use Load, fto_leave
 from Rattle.os.specs.Semaphore.Whole {𝓁} use is_semaphore, its_count, semaphore_at
-from Rattle.std.crate.proofs.Concurrency.RwLock.Phases {𝓁} use
+from Rattle.std.crate.profs.Concurrency.RwLock.Phases {𝓁} use
     content, fa_reader, fa_writer, freader_of, reader_leaves, starts_writing, writer_leaves
-from Rattle.std.crate.proofs.Concurrency.Sync.Guards {𝓁} use
+from Rattle.std.crate.profs.Concurrency.Sync.Guards {𝓁} use
     IsGuard, guard_shares, guard_shorter, guard_view
-from Rattle.std.crate.proofs.Concurrency.Sync.Types {𝓁} use applied_to
+from Rattle.std.crate.profs.Concurrency.Sync.Types {𝓁} use applied_to
 use Rattle.std.mir
 from Rattle.std.specs.Concurrency.Mutex use
     Held, guard_lent, guard_owned, guard_value, held_in, raw_level
@@ -43,7 +43,7 @@ from RattleOwnership.Name {𝓁} use
     Name, Subtype, a_model, concrete_of, datum, item, region, sub_args, sub_fixed, sub_nothing,
     sub_region
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Shift {𝓁} use IsAsFree
@@ -56,11 +56,11 @@ from RattleSep.Places.Fields {𝓁} use points_field
 from RattleSep.Places.Typing use declared_variants, the_variant
 from RattleSep.Script {𝓁} use both_twice, resuming
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    along, assoc, assoc', choosing₁, comm, for_each₁, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    along, assoc, assoc', chosing₁, comm, for_each₁, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Tests use T
 from RattleTypes.Builtin.Mutable {𝓁} use included_both, included_longer
@@ -71,7 +71,7 @@ from RattleTypes.Rules.Borrows {𝓁} use
 from RattleTypes.Rules.Inclusion {𝓁} use
     extend, included_meet, included_shorter, included_statically, included_trans, included_twice
 from RattleTypes.Rules.Ownership {𝓁} use
-    Converts, Shares, look, pack, shared_included, shared_subtype, shared_twice, unpack
+    Converts, Shares, lok, pack, shared_included, shared_subtype, shared_twice, unpack
 from RattleTypes.World {𝓁} use on_borrows
 from std.List use [], ◌∷◌
 from std.Option use some
@@ -124,7 +124,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   pub holding_defining : (k : Load) (held : Held) (lock : Pointer) (T : Name) (c : Content)
       → mean (fholding k held lock T c) ⊢ defining (fholding k held lock T c)
-  holding_defining _ held lock T c = for_each λ z. choosing _ z (
+  holding_defining _ held lock T c = for_each λ z. chosing _ z (
       mono
         (is_semaphore_defining (semaphore_at (raw_level held.mutex) c.lifetime lock z.0) (by_weight T c))
         itself)
@@ -165,8 +165,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     reader_in : (T : Name) (κ : Lifetime) (U : Name) (m : Model) (v : Value)
         → mean ((reader_definition (reader_type T) U κ).owned m v) ⊢ own (Varied T κ U) m v
     reader_in T κ U m v =
-        for_each (λ z. choosing _ z (mono itself (mono
-          (for_each₁ λ y. choosing₁ _ y (for_each λ free. choosing _ free (
+        for_each (λ z. chosing _ z (mono itself (mono
+          (for_each₁ λ y. chosing₁ _ y (for_each λ free. chosing _ free (
             holding_defining reader_load (held_in (right_of m)) z.3 y.0 z.0)))
           itself)))
         ⨾ pack m v it (reader_type T) (varied T κ U)
@@ -178,10 +178,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (λ b.
             mean ((reader_meaning b).owned m v)
             ⊢ mean ((reader_definition (reader_type T) U κ).owned m v))
-          λ _ V longer is_below. for_each λ z. choosing _ z (
+          λ _ V longer is_below. for_each λ z. chosing _ z (
             mono (included_shorter _ longer) (
               mono
-                (for_each₁ λ y. choosing₁ _ y (for_each λ free. give (
+                (for_each₁ λ y. chosing₁ _ y (for_each λ free. give (
                   subst (λ like. IsAsFree like (S.mark y.0)) (S.marked.by_subtype V U is_below) free)))
                 (mono itself (shared_subtype _ _ _ is_below)))))
 
@@ -210,9 +210,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (by do
               from [ "atom", "phase", "key", "included", "lock", "shared" ]
               have [ "atom", "phase", "key" ] [ "piece" ]
-                  (choosing _ i (assoc' _ _ _) ⨾ same (piece (fphase c z.1 z.2) z.2))
+                  (chosing _ i (assoc' _ _ _) ⨾ same (piece (fphase c z.1 z.2) z.2))
               exact [ "included", "lock", "piece", "shared" ]
-                  (choosing _ z itself ⨾ reader_in T κ U m v)))
+                  (chosing _ z itself ⨾ reader_in T κ U m v)))
       update [ "atom" ] [ "inner" ] (outlives _ _ _ _)
       have [ "inner", "outer" ] [ "included" ] (
           mono (included_shorter _ (meet_left β κ)) itself
@@ -221,14 +221,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "included", "mine" ] [ "mine" ] (shared_included _ _ _ _ _)
       have [ "readable" ] [ "readable" ] (along (readable (reader_type T) β p) (sym z.4))
       finish [ "readable", "mine", "alive" ]
-          (assoc' _ _ _ ⨾ mono (choosing _ (z.3, c.value) itself) itself)
+          (assoc' _ _ _ ⨾ mono (chosing _ (z.3, c.value) itself) itself)
 
-    pub look_reader : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
+    pub lok_reader : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
         → shared (RwLockReadGuard κ T) α m p ∗ alive τ
           ⇛ guard_view (reader_type T) T α m p ∗ alive τ
-    look_reader {α} {κ} T τ m p lasts implied = look _ _ _ _ _ it _ lasts λ b γ.
+    lok_reader {α} {κ} T τ m p lasts implied = lok _ _ _ _ _ it _ lasts λ b γ.
         for_readers T κ T
           (λ a.
             Shares (item (reader_type T) reader_head.id a) (reader_meaning a) τ.lifetime α γ m p
@@ -239,7 +239,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             twice = some_twice λ _. both_twice (fractured_twice _ _) (shared_twice _ _ _ _);
             shortens =
                 comm _ _
-                ⨾ for_each_beside _ _ λ z. choosing _ z (
+                ⨾ for_each_beside _ _ λ z. chosing _ z (
                     comm _ _
                     ⨾ both_included _ _ _ _ (fractured_included _ _ _) (
                         mono (included_both _ (⊑_trans implied longer)) itself
@@ -262,11 +262,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (ν, γ, x) ← obtain "mine" itself
       let m = pair x (numbers_for mutex lock hold)
       let holding = λ (U : Name). fholding reader_load (held_in (right_of m)) lock U c
-      have [ "lock", "entered" ] [ "lock" ] (choosing _ (names, refl) itself ⨾ same (mean (holding T)))
+      have [ "lock", "entered" ] [ "lock" ] (chosing _ (names, refl) itself ⨾ same (mean (holding T)))
       let free : IsAsFree (S.mark T) (S.mark T) = record { send = λ is. is; sync = λ is. is }
       finish [ "included", "lock", "mine" ] (
-          choosing _ x (
-            choosing _ (c, ν, γ, lock, refl) (mono itself (mono (choosing₁ _ (T, tt) (give free)) itself))
+          chosing _ x (
+            chosing _ (c, ν, γ, lock, refl) (mono itself (mono (chosing₁ _ (T, tt) (give free)) itself))
             ⨾ reader_in T κ T m (guard_value (reader_type T) lock c.value)))
 
     -- A reader that was a writer keeps its model.
@@ -280,8 +280,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (ν, γ) ← obtain "mine" itself
       let free : IsAsFree (S.mark T) (S.mark T) = record { send = λ is. is; sync = λ is. is }
       exact [ "included", "lock", "mine" ] (
-          choosing _ (c, ν, γ, lock, refl)
-            (mono itself (mono (choosing₁ _ (T, tt) (give free)) itself))
+          chosing _ (c, ν, γ, lock, refl)
+            (mono itself (mono (chosing₁ _ (T, tt) (give free)) itself))
           ⨾ reader_in T κ T m (guard_value (reader_type T) lock c.value))
 
     pub reader_ends : (κ : Lifetime) (T : Name) (τ : Token) (m : Model) (v : Value)
@@ -299,7 +299,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "piece" ] [ "way" ] (reader_leaves U c ν γ)
       have [ "included", "lock", "entered", "way" ] [ "all" ] itself
       finish [ "all", "alive" ]
-          (mono (choosing₁ _ U (choosing _ (c, lock, names, is_here, is) itself)) itself)
+          (mono (chosing₁ _ U (chosing _ (c, lock, names, is_here, is) itself)) itself)
 
   mod _ (is_declared :
         S.declarations.types reader_head.id ≡ some mir.sync-rw_lock-guards-RwLockReadGuard)
@@ -346,7 +346,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     is_writer κ T = record {
       unpacks = λ m v. unpack _ _ _ it _ (writer_varies κ T m v);
       packs = λ m v.
-          for_each (λ z. choosing _ z (mono itself (mono itself (for_each λ ghosts. choosing _ ghosts (
+          for_each (λ z. chosing _ z (mono itself (mono itself (for_each λ ghosts. chosing _ ghosts (
             mono
               (holding_defining writer_load (held_in (right_of m)) z.2 T (content_at z.0 z.3 z.1 ghosts))
               itself)))))
@@ -364,12 +364,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (sub_args (sub_region {α = ν} longer) (sub_args sub_fixed sub_nothing))) =
         guard_shares (is_writer ν T) lasts (⊑_trans implied longer) γ m p
 
-    pub look_writer : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
+    pub lok_writer : {α κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
         → τ.lifetime ⊑ α
         → α ⊑ κ
         → shared (RwLockWriteGuard κ T) α m p ∗ alive τ ⇛ guard_view (writer_type T) T α m p ∗ alive τ
-    look_writer T τ m p lasts implied =
-        look _ _ _ _ _ it _ lasts (each_writer_shares T m p lasts implied)
+    lok_writer T τ m p lasts implied =
+        lok _ _ _ _ _ it _ lasts (each_writer_shares T m p lasts implied)
 
     pub writer_made : (κ : Lifetime) (T : Name) (c : Content) (lock : Pointer) (names : SemaphoreNames)
         (mutex : ℕ) (hold : Hold)
@@ -386,11 +386,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       x ← obtain "value" itself
       let m = pair x (numbers_for mutex lock hold)
       have [ "lock", "entered", "phase" ] [ "lock" ] (
-          choosing _ (c.phase, c.key) (assoc' _ _ _ ⨾ mono (choosing _ (names, refl) itself) itself)
+          chosing _ (c.phase, c.key) (assoc' _ _ _ ⨾ mono (chosing _ (names, refl) itself) itself)
           ⨾ same (mean (writer_holds T (held_in (right_of m)) c.lifetime c.referent lock c.value)))
       finish [ "included", "value", "lock" ] (
-          choosing _ x (
-            choosing _ (c.lifetime, c.referent, lock, c.value, refl) itself
+          chosing _ x (
+            chosing _ (c.lifetime, c.referent, lock, c.value, refl) itself
             ⨾ (is_writer κ T).packs m (guard_value (writer_type T) lock c.value)))
 
     pub writer_ends : (κ : Lifetime) (T : Name) (τ : Token) (m : Model) (v : Value)
@@ -406,7 +406,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (names, is_here) ← obtain "lock" itself
       have [ "lock" ] [ "lock", "entered" ] itself
       let c = content_at β value δ ghosts
-      have [ "value" ] [ "value" ] (choosing _ (left_of m) itself ⨾ same (content T c))
+      have [ "value" ] [ "value" ] (chosing _ (left_of m) itself ⨾ same (content T c))
       have [ "included" ] [ "included", "copy" ] (included_twice _ _)
       update [ "copy", "alive" ] [ "alive" ] (on_borrows emp (extend β τ lasts))
       σ ← obtain "alive" itself
@@ -415,7 +415,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "back", "alive" ] [ "alive" ] (on_borrows emp (resuming _))
       have [ "included", "lock", "entered", "way" ] [ "all" ] itself
       finish [ "all", "alive" ]
-          (mono (choosing₁ _ T (choosing _ (c, lock, names, is_here, is) itself)) itself)
+          (mono (chosing₁ _ T (chosing _ (c, lock, names, is_here, is) itself)) itself)
 
   mod _ (is_declared :
         S.declarations.types writer_head.id ≡ some mir.sync-rw_lock-guards-RwLockWriteGuard)

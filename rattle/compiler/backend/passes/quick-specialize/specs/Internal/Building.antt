@@ -34,9 +34,9 @@ from RattleLemmas.Options use IfSome
 use RattleSpecializer.Code as Theory
 from RattleTables.Table use IsIn
 from RattleUsable.Conditions use Each
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Maybe, none, none as None, some, some as Some
@@ -58,7 +58,7 @@ state_of b = record {
   out = map instruction_of b.out;
   variables = map variable_of b.variables;
   trail = b.trail;
-  floor = b.floor;
+  flor = b.flor;
   is_reachable = b.is_reachable;
   held = held_of b.stored;
 }
@@ -92,7 +92,7 @@ pub record Sees (declarations : Declarations) (scope : Scope) (scene : Scene) (b
   pub reads : Reads scope scene.world (graph_of b.terms)
   pub foresees : Foresees scene (state_of b)
 
--- Blocks and loops before `below` stay open.
+-- Blocks and lops before `below` stay open.
 pub record Advances (old new : Builder) (below : ℕ) : Type 0 where
   pub terms : Grows old.terms new.terms
   pub own : new.terms.own ≡ old.terms.own
@@ -101,7 +101,7 @@ pub record Advances (old new : Builder) (below : ℕ) : Type 0 where
   pub lasts : Lasts (state_of old) (state_of new)
   pub types : KeepsTypes (state_of old) (state_of new)
   pub opens : KeepsOpen (state_of old).out (state_of new).out below
-  pub floor : new.floor ≡ old.floor
+  pub flor : new.flor ≡ old.flor
   pub first_list : new.first_list ≡ old.first_list
 
 abbrev pub GainsExits : (old new : Builder) (Gains : (target : ℕ) → Type 0) → Type 0
@@ -180,7 +180,7 @@ pub record IsPlainRow (b : Builder) (it : Instruction) : Type 0 where
 
 pub record IsFresh (old new : Builder) : Type 0 where
   pub is_empty : (new.out ≡ []) × (new.variables ≡ []) × (new.trail ≡ [])
-  pub starts : (new.floor ≡ 0) × (new.is_reachable ≡ true) × (new.stored ≡ nothing_stored)
+  pub starts : (new.flor ≡ 0) × (new.is_reachable ≡ true) × (new.stored ≡ nothing_stored)
   pub store : (new.store ≡ old.store) × (new.first_list ≡ length old.store.lists)
   pub own : new.terms.own ≡ old.terms.own
   pub sound : (declarations : Declarations)
@@ -290,7 +290,7 @@ IsNewStore store =
 abbrev pub IsBrought : Instruction → Type 0
 IsBrought it = (it.op ≡ Op.Other) ⊎ IsFoldedAddress (instruction_of it)
 
-abbrev pub may_be_brought : Theory.Op → Bool
+abbrev pub may_be_brought : Theory.Op → Bol
 may_be_brought Theory.other = true
 may_be_brought op = Theory.is_address op
 
@@ -324,7 +324,7 @@ abbrev pub held_values : Arms → List ℕ
 held_values arms =
     stored_value arms.before ++ elim arms.after [ Some it ↦ stored_value it | None ↦ [] ]
 
--- ## What its look-ups need
+-- ## What its lok-ups need
 
 abbrev pub IsStorage : State → Held → Type 0
 IsStorage state held =

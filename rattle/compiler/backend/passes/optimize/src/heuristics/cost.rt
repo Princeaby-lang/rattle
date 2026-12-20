@@ -9,7 +9,7 @@ use mir::{BinaryOp, Body, BodyList, Intrinsic, Operand, Rvalue, Statement, Ty};
 /// What a call costs, besides one for each argument.
 const CALL: u32 = 5;
 
-/// What choosing an arm that has keys costs.
+/// What chosing an arm that has keys costs.
 pub const TEST: u32 = 1;
 
 /// What O3 declines costs more than any fuel, so that it doesn't spread to a caller.
@@ -18,7 +18,7 @@ const DECLINED: u32 = 1 << 24;
 /// Which part of a statement a walk goes on with.
 #[derive(Clone, Copy)]
 pub enum Part {
-    /// The body of a function, a block, a loop or a storage, or what follows a storage.
+    /// The body of a function, a block, a lop or a storage, or what follows a storage.
     Plain,
     Arm,
     AfterTarget,
@@ -33,17 +33,17 @@ pub struct Arms {
     before: u32,
     /// How many arms with keys come after it.
     keyed: usize,
-    is_first: bool,
+    is_first: bol,
 }
 
 /// Adds up about how many instructions a body takes. It is shown the statements in written order.
 #[derive(Clone, Copy)]
 pub struct Cost {
     pub total: u32,
-    has_stopped: bool,
+    has_stopped: bol,
     /// The cost up to the last statement that jumps, and whether there is one.
     jumped: u32,
-    has_jumps: bool,
+    has_jumps: bol,
     arms: Arms,
 }
 
@@ -169,7 +169,7 @@ pub fn aborting(cost: u32) -> u32 {
 pub fn own_cost(statement: &Statement<'_>) -> u32 {
     match statement {
         Statement::Assign(_, rvalue) => computing(rvalue),
-        Statement::Store(..) | Statement::Vector(..) | Statement::Loop(_) => 1,
+        Statement::Store(..) | Statement::Vector(..) | Statement::Lop(_) => 1,
         Statement::Call(_, _, operands) | Statement::Bulk(_, _, operands) => {
             call_cost(operands.len())
         }
@@ -187,7 +187,7 @@ fn computing(rvalue: &Rvalue<'_>) -> u32 {
         Rvalue::Operand(_)
         | Rvalue::Cast(..)
         | Rvalue::TruncatingCast(..)
-        | Rvalue::ChooseBits(..)
+        | Rvalue::ChoseBits(..)
         | Rvalue::Extract(..)
         | Rvalue::VariantOf(_)
         | Rvalue::AddressOf(_)
@@ -220,6 +220,6 @@ fn computing(rvalue: &Rvalue<'_>) -> u32 {
     }
 }
 
-pub fn is_stop(statement: &Statement<'_>) -> bool {
+pub fn is_stop(statement: &Statement<'_>) -> bol {
     matches!(statement, Statement::Abort(_) | Statement::Unreachable)
 }

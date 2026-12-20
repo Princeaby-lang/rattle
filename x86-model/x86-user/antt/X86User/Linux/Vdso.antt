@@ -8,7 +8,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqList, eqNat, false, max, min,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqList, eqNat, false, max, min,
   modNat, mulNat, none, some, subBits, subNat, suc, true, zero, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌,
   ◌%◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -27,7 +27,7 @@ use X86User.Abi.Flags.{CLOCK_AUX_LAST, MAP_ANONYMOUS, MAP_DROPPABLE}
 use X86User.Abi.Sysno
 use X86User.Abi.Sysno.{Sysno, eqSysno}
 use X86User.Abi.Sysno.Sysno.{clock_getres, clock_gettime, getcpu, getrandom, gettimeofday, time}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.External.Marshal.{
   Marshalled-value, Param-marshal, Result-allows, Signature-filled, askUninterruptibly,
   disjointFrom, external, outputs, pinOutputs, pinReadBuffer,
@@ -79,7 +79,7 @@ unfoldable pub seedBytes : Nat
 seedBytes = 144
 
 -- A call for random bytes, which has the size of a seed in R8.
-unfoldable pub drawsRandom : (u : UserRegs) (call : Sysno) → Bool
+unfoldable pub drawsRandom : (u : UserRegs) (call : Sysno) → Bol
 drawsRandom u call = call == getrandom && Bits.toNat (Table.get u.gpr r8) == seedBytes
 
 -- All ones in R8 asks for the size of a seed, and the rights and flags with which to map it.
@@ -95,7 +95,7 @@ describeSeed u = do
 -- The place of a seed that lies within a droppable page.
 unfoldable pub State-seed : (x : State) (a : Nat) → Option Nat
 State-seed x a =
-    let holds : UserPage → Bool =
+    let holds : UserPage → Bol =
       λ m. m.state == PageState.droppable && m.writable && a % pageBytes + seedBytes ≤ᵇ pageBytes in
     Option.map (λ m. m.frame * pageBytes + a % pageBytes)
       (Option.filter holds (Table.get x.pages (a / pageBytes)))
@@ -118,10 +118,10 @@ withSeed u c = do
 -- More may be written than the result says.
 unfoldable pub drawRandom : (a size flags : U64) → M U64
 drawRandom a size flags = do
-  room ←
+  rom ←
       Param-marshal [ a, size ] a (record { start = a; size = Bits.toNat size; kind = write })
         (Param.outReceived 1)
-  let args = [ room, Marshalled-value size, Marshalled-value (Param-truncate flags Param.int) ]
+  let args = [ rom, Marshalled-value size, Marshalled-value (Param-truncate flags Param.int) ]
   let row = Signature.lockless getrandom (Result.cutWith [ EINTR ] (Result.sameOrPages 1)) []
   reply ← fillingFreed (← getMm) (outputs args) (Signature-filled row args) do
     pinOutputs args
@@ -206,22 +206,22 @@ outsidePages pages buffers =
         (List.flatMap splitByPage buffers)
 
 -- What a stopped function needs to go on: its registers `v`, its buffers outside the pages that it
--- `spared`, and its stack within the `room` below that of its caller `u`. The first words are
--- `room`, the number of those pages, and the pages.
+-- `spared`, and its stack within the `rom` below that of its caller `u`. The first words are
+-- `rom`, the number of those pages, and the pages.
 unfoldable pub vdsoSnapshot :
-    (u v : UserRegs) (room : Nat) (spared : List Nat) (x : State) → M (List Byte)
-vdsoSnapshot u v room spared x = do
+    (u v : UserRegs) (rom : Nat) (spared : List Nat) (x : State) → M (List Byte)
+vdsoSnapshot u v rom spared x = do
   let top = Bits.toNat (Table.get u.gpr rsp) + 8
-  let low = max (Bits.toNat (Table.get v.gpr rsp) - Bits.toNat redZone) (top - 8 - room)
+  let low = max (Bits.toNat (Table.get v.gpr rsp) - Bits.toNat redZone) (top - 8 - rom)
   let steady = record v { systemFlags.rf = false }
   let buffers =
       outsidePages spared
-        (Option.getD (Option.bind (List.lookup u.rip x.vdsoEntries) (vdsoBuffers u)) [])
+        (Option.getD (Option.bind (List.lokup u.rip x.vdsoEntries) (vdsoBuffers u)) [])
   bytes ←
       mapM pinReadBuffer
         (record { start = Bits.ofNat 64 low; size = top - low; kind = write } ∷ buffers)
   let words =
-      (List.map (Bits.ofNat 64) (room ∷ List.length spared ∷ spared) ++ sigcontextWords steady)
+      (List.map (Bits.ofNat 64) (rom ∷ List.length spared ∷ spared) ++ sigcontextWords steady)
       ++ List.map (Table.get v.gpr) apxGprs
   pure (List.flatMap Bits.toBytes words ++ List.flatten bytes)
 
@@ -235,7 +235,7 @@ keepCalleeSaved u v used =
     let words : List U64 =
       List.map (λ k. u64At used (List.length used % 8 + 8 * k))
         (List.range (List.length used / 8)) in
-    let found : Gpr → Bool =
+    let found : Gpr → Bol =
       λ g. List.contains (List.map (Table.get v.gpr) sigcontextGprs ++ words) (Table.get u.gpr g) in
     if Bits.field (Table.get u.gpr rsp) 0 3 != 0 || List.all calleeSaved found
     then v
@@ -245,43 +245,43 @@ keepCalleeSaved u v used =
 -- almost anything in the general registers but RSP. The trace shows that the call has begun. At an
 -- entry point it has not, and the signal finds the registers of the caller.
 unfoldable pub interruptVdso :
-    (u : UserRegs) (call : Sysno) (buffers : List Buffer) (room : Nat) (spared : List Nat)
+    (u : UserRegs) (call : Sysno) (buffers : List Buffer) (rom : Nat) (spared : List Nat)
     (x : State) (signal : UserRegs → M UserRegs)
     → M UserRegs
-interruptVdso u call buffers room spared x signal = do
-  depth ← choose (KernelChoice.upTo x.boot.vdsoStack)
+interruptVdso u call buffers rom spared x signal = do
+  depth ← chose (KernelChoice.upTo x.bot.vdsoStack)
   let sp = Table.get u.gpr rsp - Bits.ofNat 64 depth
   let rip =
       PageRange.address x.vdso
-      + Bits.ofNat 64 (← choose (KernelChoice.upTo (x.vdso.count * pageBytes - 1)))
+      + Bits.ofNat 64 (← chose (KernelChoice.upTo (x.vdso.count * pageBytes - 1)))
   let inside = record u { rip = rip; gpr = Table.set u.gpr rsp sp; flags = (← anyFlags) }
-  if Option.isSome (List.lookup rip x.vdsoEntries) then signal u else do
+  if Option.isSome (List.lokup rip x.vdsoEntries) then signal u else do
     notify (Notice.vdsoInterrupted call)
     when (drawsRandom u call) (void (withSeed u (pure (0 # 64))))
     forM (λ b. copyOutAny b.start b.size) (outsidePages spared buffers)
     any ← clobberRegs inside (List.dropLast sigcontextGprs ++ apxGprs)
-    let used = min depth room
+    let used = min depth rom
     let v = keepCalleeSaved u any (← pinRead (Table.get u.gpr rsp - Bits.ofNat 64 used) used)
-    bytes ← vdsoSnapshot u v room spared x
+    bytes ← vdsoSnapshot u v rom spared x
     modifyState λ y. record y {
       interruptedVdso =
           insertSaved (record { address = sp; bytes = bytes; regs = u }) y.interruptedVdso;
     }
     signal v
 
--- A function that has kept to `room` bytes above a freed page may now write that page, from `low`
--- up. The result is the new room.
-unfoldable pub growVdsoStack : (low : U64) (room most : Nat) → M Nat
-growVdsoStack low room most = if room == most then pure room else do
+-- A function that has kept to `rom` bytes above a freed page may now write that page, from `low`
+-- up. The result is the new rom.
+unfoldable pub growVdsoStack : (low : U64) (rom most : Nat) → M Nat
+growVdsoStack low rom most = if rom == most then pure rom else do
   if (← chance partialWrite)
-      then do reuseFreed (pageOf low); copyOutAny low (most - room); pure most
-      else pure room
+      then do reuseFreed (pageOf low); copyOutAny low (most - rom); pure most
+      else pure rom
 
 -- Borrow some of these pages, which then count as written. The result is the others.
 unfoldable pub takeFreed : (pages : List Nat) (left : Nat) → M (List Nat)
 takeFreed pages zero = pure pages
 takeFreed pages (suc left) = do
-  let page = List.getD pages (← choose (KernelChoice.index (List.length pages - 1))) 0
+  let page = List.getD pages (← chose (KernelChoice.index (List.length pages - 1))) 0
   forM borrowFreed (List.filter (◌== page) pages)
   takeFreed (List.filter (◌!= page) pages) left
 
@@ -289,7 +289,7 @@ unfoldable pub spareFreed : (pages : List Nat) → M (List Nat)
 spareFreed pages =
     if List.isEmpty pages
     then pure []
-    else do takeFreed pages (← choose (KernelChoice.upTo (List.length pages)))
+    else do takeFreed pages (← chose (KernelChoice.upTo (List.length pages)))
 
 -- The freed pages under buffers that can be filled to their end.
 unfoldable pub MmState-freedToFill : (x : MmState) (buffers : List Buffer) → List Nat
@@ -308,9 +308,9 @@ demandUnfiltered call first t = do
 
 -- The buffers avoid the function's stack and the `rseq` area. Both are private, and apart.
 unfoldable pub MmState-vdsoApart :
-    (x : MmState) (stack : Buffer) (area : U64) (buffers : List Buffer) → Bool
+    (x : MmState) (stack : Buffer) (area : U64) (buffers : List Buffer) → Bol
 MmState-vdsoApart x stack area buffers =
-    let avoid : U64 → Nat → Bool = λ start size.
+    let avoid : U64 → Nat → Bol = λ start size.
       ! MmState-sharedAt x (Bits.toNat start) size && List.all buffers (disjointFrom start size) in
     avoid stack.start stack.size
     && avoid area rseqAreaBytes
@@ -323,12 +323,12 @@ MmState-vdsoApart x stack area buffers =
 -- late.
 unfoldable pub enterVdso : (i : Nat) (caller : UserRegs) (x : State) → M UserRegs
 enterVdso i caller x = do
-  call ← orUnmodelled (List.lookup caller.rip x.vdsoEntries)
+  call ← orUnmodelled (List.lokup caller.rip x.vdsoEntries)
   u ← loseVectors caller call
   buffers ← orUnmodelled (vdsoBuffers u call)
   let stack : Buffer = record {
-    start = Table.get u.gpr rsp - Bits.ofNat 64 x.boot.vdsoStack;
-    size = x.boot.vdsoStack + 8;
+    start = Table.get u.gpr rsp - Bits.ofNat 64 x.bot.vdsoStack;
+    size = x.bot.vdsoStack + 8;
     kind = write;
   }
   let area = (State.task x i).rseq
@@ -341,8 +341,8 @@ enterVdso i caller x = do
       && List.isEmpty pages
       && ! (call == gettimeofday && List.length buffers == 2)
   let refused = MmState-mustFault x.mm write stack.start && ! MmState-unreached x.mm stack
-  let above = if freed || refused then Bits.field (Table.get u.gpr rsp) 0 12 else x.boot.vdsoStack
-  let most = if refused then above else x.boot.vdsoStack
+  let above = if freed || refused then Bits.field (Table.get u.gpr rsp) 0 12 else x.bot.vdsoStack
+  let most = if refused then above else x.bot.vdsoStack
   let start = Table.get u.gpr rsp - Bits.ofNat 64 above
   let rip =
       u64At
@@ -353,27 +353,27 @@ enterVdso i caller x = do
   when (area != 0 # 64) (pinRseqArea i area (State.task x i).rseqLen)
   spared ← spareFreed pages
   let taken = List.filter (λ p. ! List.contains spared p) pages
-  store start (← choose (KernelChoice.bytes above))
-  room ← growVdsoStack stack.start above most
+  store start (← chose (KernelChoice.bytes above))
+  rom ← growVdsoStack stack.start above most
   y ← get
   demand (! refused || MmState-mustFault y.mm write stack.start)
   demandUnfiltered call (Table.get u.gpr rdi) (State.task y i)
   if (← boundedChance i call insideVdso) && State-signalPending y i
-      then do returnWritten taken; interruptVdso u call buffers room spared y (deliverSignal i)
+      then do returnWritten taken; interruptVdso u call buffers rom spared y (deliverSignal i)
       else do
         if refused && (← chance partialWrite)
             then do
               let la =
                   stack.start
-                  + Bits.ofNat 64 (← choose (KernelChoice.upTo (x.boot.vdsoStack - above - 1)))
+                  + Bits.ofNat 64 (← chose (KernelChoice.upTo (x.bot.vdsoStack - above - 1)))
               returnWritten taken
-              interruptVdso u call buffers room spared y λ v. signalPageFault i v la write y.mm
+              interruptVdso u call buffers rom spared y λ v. signalPageFault i v la write y.mm
             else do
               result ← toWord (vdsoBody i u call taken)
               when (! List.isEmpty spared) (void (unlessGroupExit i))
-              void (growVdsoStack stack.start room most)
+              void (growVdsoStack stack.start rom most)
               when (MmState-unreached x.mm stack)
-                  do store start (← choose (KernelChoice.bytes above))
+                  do store start (← chose (KernelChoice.bytes above))
               when refused do demand (MmState-mustFault (← get).mm write stack.start)
               vdsoReturn i u rip result
 
@@ -381,7 +381,7 @@ enterVdso i caller x = do
 -- once.
 unfoldable pub runVdso : (i : Nat) (v : UserRegs) (x : State) → M UserRegs
 runVdso i v x = do
-  if Option.isSome (List.lookup v.rip x.vdsoEntries) then enterVdso i v x else do
+  if Option.isSome (List.lokup v.rip x.vdsoEntries) then enterVdso i v x else do
     s ← orUnmodelled (List.find? (λ y. y.address == Table.get v.gpr rsp) x.interruptedVdso)
     let word : Nat → Nat = λ k. Bits.toNat (u64At s.bytes (8 * k))
     demand

@@ -7,17 +7,17 @@ from Prim.Native.Nat use ℕ
 from Rattle.body.specs.Storage use awaits_in, slot_of, within
 from Rattle.body.specs.Structure use HasField, Keeps, is_among
 from Rattle.body.specs.Types.FunctionCoroutine use Coroutine
-from Rattle.body.specs.Writer.Keeping use has_room, holds_kept
+from Rattle.body.specs.Writer.Keeping use has_rom, holds_kept
 from Rattle.body.types use
     function-Node as Node, handle-Body as Body, handle-Variable as Variable,
     statement-Await as Await, statement-Statement as Statement
 from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use lang-LangItem as LangItem, table-Ty as Ty
 from RattleLanguage.Options use all, any, is_some
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-nil
+from RattleLemmas.Profs.Quantifiers use All-cons, All-nil
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
-from native.Bool use eqb
+from native.Bol use eqb
 from std.List use List, List as Vec, [], map, ◌∷◌
 from std.Option use Option
 from std.Path use refl, ◌≡◌
@@ -40,35 +40,35 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (it : Coroutine) where
   shared = map (λ (slot : Ty × Vec Variable). slot.1) it.shared
 
   have_fields : (variables : List Variable)
-      → IsTrue (all (has_room it.fields shared) variables)
+      → IsTrue (all (has_rom it.fields shared) variables)
       → All (λ (x : Variable). HasField world lang it x.field-0) variables
   have_fields [] _ = All-nil _
-  have_fields (first ∷ rest) room =
+  have_fields (first ∷ rest) rom =
       All-cons (λ (x : Variable). HasField world lang it x.field-0) first rest
         (rw (← either_way first it.fields, ← in_a_slot first it.shared) grind_qf)
         (have_fields rest grind_qf)
 
-  abbrev HaveRoom : List Node → Type 0
-  HaveRoom nodes = IsTrue (
+  abbrev HaveRom : List Node → Type 0
+  HaveRom nodes = IsTrue (
       all
         (λ (its : Await × Body).
-          all (has_room it.fields shared) (within it.function.tables.variables its.0.kept.field-0))
+          all (has_rom it.fields shared) (within it.function.tables.variables its.0.kept.field-0))
         (awaits_in nodes))
 
   first_keeps : (first : Node) (rest : List Node) (statement : Statement)
       → first.statement ≡ statement
-      → HaveRoom (first ∷ rest)
-      → Keeps world lang it statement × HaveRoom rest
-  first_keeps _ _ (Statement.Await _ _) is room =
-      let both = rw is at room in (have_fields _ grind_qf, grind_qf)
-  first_keeps _ _ _ is room = (tt, rw is at room)
+      → HaveRom (first ∷ rest)
+      → Keeps world lang it statement × HaveRom rest
+  first_keeps _ _ (Statement.Await _ _) is rom =
+      let both = rw is at rom in (have_fields _ grind_qf, grind_qf)
+  first_keeps _ _ _ is rom = (tt, rw is at rom)
 
   each_keeps : (nodes : List Node)
-      → HaveRoom nodes
+      → HaveRom nodes
       → All (λ (node : Node). Keeps world lang it node.statement) nodes
   each_keeps [] _ = All-nil _
-  each_keeps (first ∷ rest) room =
-      let (here, later) = first_keeps first rest first.statement refl room in
+  each_keeps (first ∷ rest) rom =
+      let (here, later) = first_keeps first rest first.statement refl rom in
       All-cons (λ (node : Node). Keeps world lang it node.statement) first rest here
         (each_keeps rest later)
 

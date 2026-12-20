@@ -20,10 +20,10 @@ from RattleLanguage.Options use bind, traverse
 from RattleLanguage.Syntax use Body, Ty, assign, copy, deref, field_of, u32
 from RattleLanguage.Types use Concrete, Declarations, maybe_uninit_of
 from RattleLanguage.Value use Pointer, Value, Values, aggregate, next_value, ptr, to_values
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Formula {𝓁} use Formula, fatom, fwand
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Place {𝓁} use points, remainder, room
+from RattleOwnership.Place {𝓁} use points, remainder, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use
@@ -31,8 +31,8 @@ from RattleOwnership.Values use
     or_else, unit_type
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use each_field, each_type
-from RattleSep.Places.Fields {𝓁} use points_fields, rooms_room
-from RattleSep.Places.Laws {𝓁} use maybe_uninit_in, maybe_uninit_out, points_place, points_room
+from RattleSep.Places.Fields {𝓁} use points_fields, roms_rom
+from RattleSep.Places.Laws {𝓁} use maybe_uninit_in, maybe_uninit_out, points_place, points_rom
 from RattleSep.Places.Typing use aggregate_typed, field_has_layout, int_typed
 from RattleSep.Statements.Accesses {𝓁} use
     blank_read, blank_typed, blank_value, loading_from, storing
@@ -47,19 +47,19 @@ from RattleSep.Statements.Symbolic use
     operand_in, place_in, type_in
 from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assuming, comm, drop_emp, forget, itself, mono, rotate, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, by, exact, from, have, ◌>>=◌, ◌>>◌
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev Found : Type 0
-Found = Option ((Concrete × Pointer) × Bool)
+Found = Option ((Concrete × Pointer) × Bol)
 
 abbrev pub slot_in : Slots → ℕ → Symbolic.Typed
 slot_in slots slot = elim (get_elem? slots slot) [
@@ -82,7 +82,7 @@ same_slot _ _ _ [] _ = refl
 same_slot c old zero (it ∷ rest) e = λ i. (it.0, (sym (some-injective it (c, old) e) i).1) ∷ rest
 same_slot c old (suc slot) (it ∷ rest) e = λ i. it ∷ same_slot c old slot rest e i
 
--- What a step looks up, and what it has to find.
+-- What a step loks up, and what it has to find.
 pub record Check : Type 1 where
   pub Of : Type 0
   pub found : Of
@@ -104,7 +104,7 @@ a also b = checking {A = a.Of × b.Of} (a.found, b.found) (a.wanted, b.wanted)
 mod _ ⦃D : Declarations⦄ (F : Frame) (code : FrameCode) (frame : Concrete) (p : Pointer) where
   abbrev pub finds_slot : Assigned → (local : ℕ) → Concrete → (slot : ℕ) → Check
   finds_slot A x pointer slot =
-      checking {A = Option Concrete × Bool × Found × Found} (local_type F x,
+      checking {A = Option Concrete × Bol × Found × Found} (local_type F x,
           is_pointer (kind_of pointer), place_in F A (field_of (whole_frame code) 0 (suc slot)),
           place_in F A (whole_frame code))
         (some pointer, true,
@@ -222,7 +222,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   copy_forgotten : (p : Pointer) (c : Concrete) (it : Contents)
       → mean (fslot p c it) ⊢ mean (fslot p c (without_copy it))
-  copy_forgotten p c (holding v) = points_room c p v
+  copy_forgotten p c (holding v) = points_rom c p v
   copy_forgotten _ _ _ = itself
 
   copies_forgotten : (address : ℕ → Pointer) (all : Formula) (slots : Slots)
@@ -238,12 +238,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   slots_returned _ _ ((_, in_use) ∷ _) e = absurd (false≢true (sym e))
   slots_returned address all ((c, vacant) ∷ rest) e =
       mono itself
-        (slots_returned (λ i. address (suc i)) (fwand (fatom (has_room c (address 0))) all) rest e)
+        (slots_returned (λ i. address (suc i)) (fwand (fatom (has_rom c (address 0))) all) rest e)
       ⨾ comm _ _
       ⨾ applied _
   slots_returned address all ((c, holding v) ∷ rest) e =
-      mono (points_room c (address 0) v)
-        (slots_returned (λ i. address (suc i)) (fwand (fatom (has_room c (address 0))) all) rest e)
+      mono (points_rom c (address 0) v)
+        (slots_returned (λ i. address (suc i)) (fwand (fatom (has_rom c (address 0))) all) rest e)
       ⨾ comm _ _
       ⨾ applied _
 
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (map field_for slots)
             (initial_values slots)
             padding
-          ∗ (each_type (λ i c. room c (address i)) (map field_for slots) padding -∗ mean all)
+          ∗ (each_type (λ i c. rom c (address i)) (map field_for slots) padding -∗ mean all)
         ⊢ mean (fslots address (map initial_slot slots) all)
   slots_filled _ _ _ [] = comm _ _ ⨾ applied _
   slots_filled address all padding (captured _ c _ ∷ rest) =
@@ -262,21 +262,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ mono itself (
           mono itself
             (assuming _ _ _ (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (comm _ _) ⨾ applied _)))
-          ⨾ slots_filled (λ i. address (suc i)) (fwand (fatom (has_room c (address 0))) all) padding
+          ⨾ slots_filled (λ i. address (suc i)) (fwand (fatom (has_rom c (address 0))) all) padding
               rest)
   slots_filled address all padding (blank _ c ∷ rest) = by do
     from [ "fields", "back" ]
     have [ "fields" ] [ "field", "fields" ] itself
     here ← learn [ "field" ] (points_place _ _ _ _)
     exact [ "field", "fields", "back" ] (
-        mono (points_room _ _ _ ⨾ maybe_uninit_out c (address 0)) (
+        mono (points_rom _ _ _ ⨾ maybe_uninit_out c (address 0)) (
           mono itself (
             assuming _ _ _ (
               assuming _ _ _ (
                 assoc _ _ _
                 ⨾ mono itself (comm _ _ ⨾ mono (maybe_uninit_in (address 0) here.has_layout) itself)
                 ⨾ applied _)))
-          ⨾ slots_filled (λ i. address (suc i)) (fwand (fatom (has_room c (address 0))) all) padding
+          ⨾ slots_filled (λ i. address (suc i)) (fwand (fatom (has_rom c (address 0))) all) padding
               rest))
 
   mod _ (frame : Concrete) (p : Pointer) where
@@ -301,16 +301,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     forget_copies slots =
         for_each λ here. copies_forgotten (slot_address frame p) _ slots ⨾ give here
 
-    pub frame_room : (slots : Slots)
+    pub frame_rom : (slots : Slots)
         → any_in_use slots ≡ false
-        → frame_at frame p slots ∗ room (int_type u32) (tag_address frame p) ⊢ room frame p
+        → frame_at frame p slots ∗ rom (int_type u32) (tag_address frame p) ⊢ rom frame p
     unfolding fframe
-    frame_room slots e =
+    frame_rom slots e =
         mono
           (for_each λ _.
             slots_returned (slot_address frame p)
-              (fwand (fatom (has_room (int_type u32) (tag_address frame p)))
-                (fatom (has_room frame p)))
+              (fwand (fatom (has_rom (int_type u32) (tag_address frame p)))
+                (fatom (has_rom frame p)))
               slots e)
           itself
         ⨾ applied _
@@ -336,10 +336,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         mono itself (
           alone
           ⨾ mono itself
-              (assuming _ _ _ (drop_emp ⨾ assuming _ _ _ (comm _ _ ⨾ rooms_room p variant)))
+              (assuming _ _ _ (drop_emp ⨾ assuming _ _ _ (comm _ _ ⨾ roms_rom p variant)))
           ⨾ slots_filled (slot_address frame p)
-              (fwand (fatom (has_room (int_type u32) (tag_address frame p)))
-                (fatom (has_room frame p)))
+              (fwand (fatom (has_rom (int_type u32) (tag_address frame p)))
+                (fatom (has_rom frame p)))
               (remainder frame whole p 0) slots
           ⨾ give here))
 

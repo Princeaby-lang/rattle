@@ -6,9 +6,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod Evaluate {𝓁} ⦃this_target : ThisTarget⦄ where
 mod Rules
 mod Tasks
-from Rattle.exprc.crate.proofs.Lists use popped, was_empty
+from Rattle.exprc.crate.profs.Lists use popped, was_empty
 use Rattle.exprc.crate.needs {𝓁} as needs
-from Rattle.exprc.crate.proofs.Evaluate.Tasks use
+from Rattle.exprc.crate.profs.Evaluate.Tasks use
     for_bin, for_const, for_un, one_more, replace, turns-append
 use Rattle.exprc.specs.Assembler as x86
 from Rattle.exprc.specs.Assembler use AluOp, Gpr
@@ -83,17 +83,17 @@ evaluate-visit-returns-clause-shrinks it = elim it.match-expr.branch [
         (simp turns-append omega)
 ]
 
-pub evaluate-evaluate-loop-tasks-init : needs.evaluate-evaluate-loop-tasks-init-goal
-evaluate-evaluate-loop-tasks-init it =
+pub evaluate-evaluate-lop-tasks-init : needs.evaluate-evaluate-lop-tasks-init-goal
+evaluate-evaluate-lop-tasks-init it =
     rw (it.new-code.ensures.value, it.vec!from_array-tasks.ensures.value)
       λ _ (_, last, is, none, does).
         subst (λ code. Does code (Visit it.args.expr)) (sym (is ∙ ap (◌++ last) none)) does
 
-pub evaluate-evaluate-loop-tasks-preserved : needs.evaluate-evaluate-loop-tasks-preserved-goal
-evaluate-evaluate-loop-tasks-preserved it =
+pub evaluate-evaluate-lop-tasks-preserved : needs.evaluate-evaluate-lop-tasks-preserved-goal
+evaluate-evaluate-lop-tasks-preserved it =
     let kept = it.borrow-pop.new in
     let was = popped _ kept _ (sym it.pop.ensures.last ∙ it.in-Some.is) it.pop.ensures.rest in
-    let before = rw was at it.loop-tasks.invariant in
+    let before = rw was at it.lop-tasks.invariant in
     elim it.match-task.branch [
       | inl way ↦
           rw (way.code-is, way.tasks-is)
@@ -108,8 +108,8 @@ evaluate-evaluate-loop-tasks-preserved it =
                     (one_more kept (Emit way.in-Emit.field-0) bytes later encodes does)))
     ]
 
-pub evaluate-evaluate-loop-tasks-smaller : needs.evaluate-evaluate-loop-tasks-smaller-goal
-evaluate-evaluate-loop-tasks-smaller it =
+pub evaluate-evaluate-lop-tasks-smaller : needs.evaluate-evaluate-lop-tasks-smaller-goal
+evaluate-evaluate-lop-tasks-smaller it =
     let was =
       popped _ it.borrow-pop.new _ (sym it.pop.ensures.last ∙ it.in-Some.is) it.pop.ensures.rest in
     rw (was, turns-append)
@@ -121,7 +121,7 @@ evaluate-evaluate-loop-tasks-smaller it =
 pub evaluate-evaluate-destroy_empty-requires : needs.evaluate-evaluate-destroy_empty-requires-goal
 evaluate-evaluate-destroy_empty-requires it =
     rw
-      (it.pop.ensures.rest, was_empty it.loop-tasks.tasks (sym it.pop.ensures.last ∙ it.in-None.is))
+      (it.pop.ensures.rest, was_empty it.lop-tasks.tasks (sym it.pop.ensures.last ∙ it.in-None.is))
 
 finished : (code : Code) (e : Expr)
     → ((later : Code) → DoesAll later [] → Does (code ++ later) (Visit e))
@@ -130,5 +130,5 @@ finished code e invariant = subst (λ it. Does it (Visit e)) (append-nil code) (
 
 pub evaluate-evaluate-returns : needs.evaluate-evaluate-returns-goal
 evaluate-evaluate-returns it =
-    let empty = was_empty it.loop-tasks.tasks (sym it.pop.ensures.last ∙ it.in-None.is) in
-    finished it.loop-tasks.code it.args.expr (rw empty at it.loop-tasks.invariant)
+    let empty = was_empty it.lop-tasks.tasks (sym it.pop.ensures.last ∙ it.in-None.is) in
+    finished it.lop-tasks.code it.args.expr (rw empty at it.lop-tasks.invariant)

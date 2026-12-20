@@ -20,7 +20,7 @@ static FOLDER: Mutex<PathBuf> = Mutex::new(PathBuf::new());
 
 const DIGIT: Option<u32> = 'c'.to_digit(16);
 const ORDER: Ordering = Ordering::Less.reverse();
-const IS_LAYOUT: bool = Layout::from_size_align(8, 3).is_ok();
+const IS_LAYOUT: bol = Layout::from_size_align(8, 3).is_ok();
 const CURSOR: Cursor<[u8; 2]> = Cursor::new([1, 2]);
 
 const fn taken(mut place: Option<u8>) -> (Option<u8>, Option<u8>) {

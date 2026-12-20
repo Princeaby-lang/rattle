@@ -21,7 +21,7 @@ use std::sync::Arc;
 #[derive(Drop)]
 pub(super) struct Changes {
     /// If not, the lists say nothing, and every item has to be checked.
-    pub(super) are_known: bool,
+    pub(super) are_known: bol,
     /// Positions.
     written: Vec<usize>,
     /// The items that were replaced or removed, which the others may mention, with their counts of parameters.
@@ -31,7 +31,7 @@ pub(super) struct Changes {
 }
 
 impl Changes {
-    pub(super) fn new(are_known: bool) -> Self
+    pub(super) fn new(are_known: bol) -> Self
         ensures known { result.are_known ≡ are_known }
         ensures none { (result.written ≡ []) × (result.displaced ≡ []) }
         ensures stamp { result.stamp ≡ None }
@@ -58,7 +58,7 @@ impl Changes {
     }
 
     #[inline]
-    pub(super) fn are_none(&self) -> bool
+    pub(super) fn are_none(&self) -> bol
         ensures known { IsTrue result → IsTrue self.now.are_known }
         ensures written { IsTrue result → length self.now.written ≡ 0 }
         ensures displaced { IsTrue result → length self.now.displaced ≡ 0 }
@@ -100,7 +100,7 @@ impl Changes {
     }
 
     /// It is false after a removal, since only a check of every item shows that none mentions it.
-    pub(super) fn pass(&self, items: &Items) -> bool
+    pub(super) fn pass(&self, items: &Items) -> bol
         ensures known { IsTrue result → IsTrue self.now.are_known }
         ensures written { IsTrue result → All (KnowsAt items.now) self.now.written }
         ensures displaced { IsTrue result → HasOutlines items.now self.now.displaced }
@@ -111,7 +111,7 @@ impl Changes {
     }
 }
 
-fn are_back(items: &Items, displaced: &[(ItemId, Sort, usize)]) -> bool
+fn are_back(items: &Items, displaced: &[(ItemId, Sort, usize)]) -> bol
     ensures { IsTrue result → HasOutlines items.now displaced.now }
 {
     for it in displaced {
@@ -122,7 +122,7 @@ fn are_back(items: &Items, displaced: &[(ItemId, Sort, usize)]) -> bool
     true
 }
 
-fn all_pass(items: &Items, positions: &[usize]) -> bool
+fn all_pass(items: &Items, positions: &[usize]) -> bol
     ensures { IsTrue result → All (KnowsAt items.now) positions.now }
 {
     for it in positions {
@@ -133,7 +133,7 @@ fn all_pass(items: &Items, positions: &[usize]) -> bool
     true
 }
 
-fn passes(items: &Items, position: usize) -> bool
+fn passes(items: &Items, position: usize) -> bol
     ensures { IsTrue result → KnowsAt items.now position }
 {
     match items.at(position) {

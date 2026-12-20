@@ -1,29 +1,29 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Spans of rows: neighboring rows with one target, and what they choose.
+-- Spans of rows: neighboring rows with one target, and what they chose.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.expand_theory.specs.Choosing use
+from Rattle.expand_theory.specs.Chosing use
     OneSpan, Rising, cases_of, else_of, gapless, joins_at, key_at, to_at
 from Rattle.expand_theory.specs.Lemmas.Switches.Cases use cases_step, run, target_found
 from Rattle.ids.types use Label
 from Rattle.mid.specs.Meaning use target
 from Rattle.mid.types use Func, Otherwise
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use []
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-both_right : (a b : Bool) → Passes (a && b) → Passes b
+both_right : (a b : Bol) → Passes (a && b) → Passes b
 both_right true b t = t
 both_right false b t = absurd t
 
-both_left : (a b : Bool) → Passes (a && b) → Passes a
+both_left : (a b : Bol) → Passes (a && b) → Passes a
 both_left true b t = tt
 both_left false b t = absurd t
 
@@ -71,15 +71,15 @@ mod _ (o : Func) where
       → ((k : ℕ) → k < n → to_at o (first + k) ≡ t)
       → target (cases_of o (run first n)) none x ≡ some l
       → l ≡ t
-  target_to first zero x l t room all e = absurd (none-ne-some l e)
-  target_to first (suc n) x l t room all e = by (eqb (key_at o first) x) refl (
+  target_to first zero x l t rom all e = absurd (none-ne-some l e)
+  target_to first (suc n) x l t rom all e = by (eqb (key_at o first) x) refl (
       target_to (suc first) n x l t omega
         λ k b. let same : suc first + k ≡ first + suc k = omega in rw same (all (suc k) omega))
     where
       at_first : to_at o first ≡ t
       at_first = let same : first + zero ≡ first = omega in rw same at (all zero omega)
 
-      by : (v : Bool)
+      by : (v : Bol)
           → eqb (key_at o first) x ≡ v
           → (target (cases_of o (run (suc first) n)) none x ≡ some l → l ≡ t)
           → l ≡ t
@@ -111,15 +111,15 @@ mod _ (o : Func) where
       → InSpan ot first n x
       → target (cases_of o (run first n)) (else_of ot) x ≡ some l
       → l ≡ to_at o first
-  span_leads Otherwise.Stuck first n x l room rising some_rows span inside e =
-      target_to first n x l (to_at o first) room (λ k b. span_to Otherwise.Stuck first n k span b) e
-  span_leads (Otherwise.Goto g) first n x l room rising some_rows span inside e =
+  span_leads Otherwise.Stuck first n x l rom rising some_rows span inside e =
+      target_to first n x l (to_at o first) rom (λ k b. span_to Otherwise.Stuck first n k span b) e
+  span_leads (Otherwise.Goto g) first n x l rom rising some_rows span inside e =
       let k = x - key_at o first in
       let top = span_key g first n (n - 1) span omega in
       let last : first + (n - 1) ≡ first + n - 1 = omega in
       let within : k < n = omega (inside.0, inside.1, rw last at top) in
       let is : key_at o (first + k) ≡ x = omega (span_key g first n k span within, inside.0) in
       let found =
-        target_found o first n x (first + k) (some g.id) room omega omega is
+        target_found o first n x (first + k) (some g.id) rom omega omega is
           λ j far near same. let less = rising.1 j (first + k) far near omega in omega in
       some-injective _ _ (sym e ∙ found) ∙ span_to (Otherwise.Goto g) first n k span within

@@ -5,9 +5,9 @@
 
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Equations use
-    branch_step, compare_result, jump_step, label_step, loop_step, nothing_step
+    branch_step, compare_result, jump_step, label_step, lop_step, nothing_step
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    is_inside, label_fields, loop_fields, op_found, target_is_bound
+    is_inside, label_fields, lop_fields, op_found, target_is_bound
 use Rattle.flat_ir.specs.Meaning
 from Rattle.flat_ir.specs.Meaning use State, goes, jumping, onward, step, test
 from Rattle.flat_ir.specs.Program use
@@ -34,13 +34,13 @@ from Rattle.flat_rules.specs.Rebuilt use
     Decides, GivesBetween, Leaps, Resolves, always, anew, answer_of, at_run_time, never
 from Rattle.flat_stages.specs.Building use
     IsMore, IsSound, OnlyAdds, result_of, stays, steps as slides_on
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds
-from RattleLemmas.Widths use of_bool
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds
+from RattleLemmas.Widths use of_bol
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -52,17 +52,17 @@ at_place program placement now position = record (onward program placement now) 
 }
 
 same_answer :
-    (less more : Bool) → IsMore (plain (of_bool less)) (plain (of_bool more)) → more ≡ less
+    (less more : Bol) → IsMore (plain (of_bol less)) (plain (of_bol more)) → more ≡ less
 same_answer less more has =
-    let own = number_of_more 8 none (of_bool less) _ omega has in
-    grind_qf only (own, number_in-pointing 8 (of_bool more) none)
+    let own = number_of_more 8 none (of_bol less) _ omega has in
+    grind_qf only (own, number_in-pointing 8 (of_bol more) none)
 
-is_zero : (less : Bool) (n : ℕ)
+is_zero : (less : Bol) (n : ℕ)
     → n < 2 ^ 32
-    → IsMore (plain (of_bool less)) (plain n)
+    → IsMore (plain (of_bol less)) (plain n)
     → eqb n 0 ≡ not less
 is_zero less n short has =
-    let own = number_of_more 8 none (of_bool less) _ omega has in
+    let own = number_of_more 8 none (of_bol less) _ omega has in
     grind_qf only (own, short, number_in-pointing 8 n none)
 
 mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
@@ -83,13 +83,13 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
       let alike = turn.fell.is_alike in
       let placed = turn.fell.is_placed.0 in
       let later = onward it.old it.placement s in
-      let no_loop : ¬ (here.kind ≡ Kind.Loop) = λ loop. cc only (loop, is_it) in
+      let no_lop : ¬ (here.kind ≡ Kind.Lop) = λ lop. cc only (lop, is_it) in
       let (_, none_out) = Falling.has_nothing_out turn (rw is_it refl) in
       rw (label_step it.old it.placement s it.symbol here is_it) (elim how [
         | inl level ↦ alone it later t turn.bound refl stays (turn.fell.is_sound,
             Falling.falls turn later t on (refl, placed ∙ sym level)
               (turn.fell.gives_up, turn.fell.sent.0, turn.fell.sent.1) alike.frame
-              (Falling.nothing_new turn later t no_loop (refl, refl, refl),
+              (Falling.nothing_new turn later t no_lop (refl, refl, refl),
                 Falling.store_stays turn (refl, refl) (refl, refl))
               (Falling.none_arrived turn later t refl, alike.outgoing) turn.fell.is_fine)
         | inr (kind, next) ↦
@@ -103,7 +103,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
             alone it later ready turn.bound refl (slides_on moves stays) (turn.fell.is_sound,
               Falling.falls turn later ready on (refl, ap suc placed ∙ sym next)
                 (turn.fell.gives_up, turn.fell.sent.0, turn.fell.sent.1) alike.frame
-                (Falling.nothing_new turn later ready no_loop (refl, refl, refl),
+                (Falling.nothing_new turn later ready no_lop (refl, refl, refl),
                   Falling.store_stays turn (refl, refl) (refl, refl))
                 (Falling.none_arrived turn later ready refl, alike.outgoing)
                 (fine_by it t _ turn.fell.is_fine moves (λ _. 0) (inr (refl, rw is_label refl))))
@@ -113,12 +113,12 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
   mod _ (u : State) (slides : SlidesOn it t u) (adds : OnlyAdds it.whole it.placement it.symbol t u)
       (fine : IsFine it u) (is_jump : is_jump_to here.c here ≡ true)
       (none_out : s.outgoing ≡ []) where
-    no_loop : ¬ (here.kind ≡ Kind.Loop)
-    no_loop loop = cc only (rw loop at is_jump)
+    no_lop : ¬ (here.kind ≡ Kind.Lop)
+    no_lop lop = cc only (rw lop at is_jump)
 
     values : HasValues it s u
     values =
-        values_stay it s u turn.fell no_loop (λ _ _. refl) (adds.values, adds.frame.0)
+        values_stay it s u turn.fell no_lop (λ _ _. refl) (adds.values, adds.frame.0)
           λ _ (_, gives_one) _. absurd (gives_nothing here gives_one is_jump)
       where
         gives_nothing : (op : Op) → gives_value op.kind ≡ true → ¬ (is_jump_to op.c op ≡ true)
@@ -147,10 +147,10 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
           by_test (ltb s.position binder) (λ on. inl (rw on at is_target))
             λ back. inr (rw back at is_target)
 
-      is_landing : (kind_at it.old binder ≡ Kind.Label) ⊎ (kind_at it.old binder ≡ Kind.Loop)
+      is_landing : (kind_at it.old binder ≡ Kind.Label) ⊎ (kind_at it.old binder ≡ Kind.Lop)
       is_landing = elim is_bound [
         | inl label ↦ inl (label_fields here.c (op_at it.old binder) label).0
-        | inr loop ↦ inr (loop_fields here.c (op_at it.old binder) loop).0
+        | inr lop ↦ inr (lop_fields here.c (op_at it.old binder) lop).0
       ]
 
       inside : binder < total it
@@ -206,13 +206,13 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
             → (it.plan.place binder ≤ to) × (it.plan.place (suc binder) ≡ suc to)
             → it.plan.is_reached (suc binder) ≡ true
             → Goal it rank s t
-        both_jump to (jumps_too, aims) moves same_kind (early, next) reached =
+        both_jump to (jumps_to, aims) moves same_kind (early, next) reached =
             let there = at_place it.whole it.placement u to in
             let there_step =
               quiet_step there (running, adds.is_quiet.has_nothing.0)
                 (is_inside it.whole to λ nothing. grind_qf only (nothing, same_kind, is_landing)) in
             let fine_at = λ (ready : State) (lands : new_move it there ≡ goes λ _. ready).
-              landed_fine ready there jumps_too aims moves lands in
+              landed_fine ready there jumps_to aims moves lands in
             let (later, ready, own, other, arrived) : (later : State) × (ready : State) × (old_move
                     it jumped
                   ≡ goes λ _. later)
@@ -230,14 +230,14 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                     (_, _, own, other,
                       past _ (onward it.whole it.placement there) reached (sym next) (refl, refl)
                         values (sound_by it jumped _ sound own λ _. 0, fine_at _ other))
-                | inr loop ↦
+                | inr lop ↦
                     let own =
                       own_step
-                      ∙ ap or_halts (loop_step it.old it.placement jumped it.symbol _ loop) in
+                      ∙ ap or_halts (lop_step it.old it.placement jumped it.symbol _ lop) in
                     let other =
                       there_step
                       ∙ ap or_halts
-                          (loop_step it.whole it.placement there it.symbol _ (same_kind ∙ loop)) in
+                          (lop_step it.whole it.placement there it.symbol _ (same_kind ∙ lop)) in
                     (_, _, own, other,
                       past (cleared it.old it.placement jumped)
                         (cleared it.whole it.placement there) reached (sym next) (refl, refl)
@@ -255,7 +255,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                 → new_move it u ≡ goes (λ _. there)
                 → new_move it there ≡ goes (λ _. ready)
                 → IsFine it ready
-            landed_fine ready there jumps_too aims moves lands =
+            landed_fine ready there jumps_to aims moves lands =
                 let shaped = it.are_shaped.1 in
                 let sound_there : IsSound it.whole it.placement it.symbol there =
                   (rw moves at (stays_sound it.whole it.placement it.symbol shaped u fine.is_sound))
@@ -267,7 +267,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                         λ _. 0;
                   is_informed =
                       lands_informed it.whole it.placement it.symbol shaped u fine.is_sound
-                        fine.is_informed here.c there ready jumps_too aims moves lands;
+                        fine.is_informed here.c there ready jumps_to aims moves lands;
                   are_named =
                       slides_named it.whole it.placement it.symbol
                         (slides_on moves (slides_on lands stays)) fine.are_named;
@@ -312,8 +312,8 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
             let ahead : s.position < binder =
               it.are_shaped.0.jumps_go_forward here.c s.position binder is_jump (elim is_bound [
                 | inl is_it ↦ is_it
-                | inr loop ↦
-                    absurd (cc only (label, (loop_fields here.c (op_at it.old binder) loop).0))
+                | inr lop ↦
+                    absurd (cc only (label, (lop_fields here.c (op_at it.old binder) lop).0))
               ]) in
             source_goes (λ _. jumped) (λ _. 0) u (suc (2 * (total it - suc binder))) is_move slides
               (omega only (ahead, inside, turn.bound))
@@ -331,10 +331,10 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
           follows = λ is_move.
               let (reached, how) = resolves binder (is_bound binder found) in
               elim how [
-                | inl (to, jumps_too, aims, same_kind, early, next) ↦
-                    both_jump binder found is_move to (jumps_too, aims)
+                | inl (to, jumps_to, aims, same_kind, early, next) ↦
+                    both_jump binder found is_move to (jumps_to, aims)
                       (quiet_step u (running, adds.is_quiet.has_nothing.0) within
-                        ∙ rw (takes jumps_too, aims) refl)
+                        ∙ rw (takes jumps_to, aims) refl)
                       same_kind (early, next) reached
                 | inr (is_nothing, label, next) ↦
                     falls_there binder found is_move (is_nothing, label) within next reached
@@ -344,12 +344,12 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
     pub follows_leap :
         Leaps it.old it.choice it.whole it.plan here.c u.position
         → Decided it rank s t (jumping it.old it.placement s here.c)
-    follows_leap (kind, within, resolves) = follows_jump resolves within λ jumps_too. elim kind [
+    follows_leap (kind, within, resolves) = follows_jump resolves within λ jumps_to. elim kind [
       | inl is_it ↦
           let same : (op_at it.whole u.position).c ≡ here.c =
-            grind_qf only (rw is_it at jumps_too) in
+            grind_qf only (rw is_it at jumps_to) in
           rw (← same) (jump_step it.whole it.placement u it.symbol _ is_it)
-      | inr nothing ↦ absurd (cc only (rw nothing at jumps_too))
+      | inr nothing ↦ absurd (cc only (rw nothing at jumps_to))
     ]
 
   nothing_added : (t.outgoing ≡ []) → OnlyAdds it.whole it.placement it.symbol t t
@@ -377,7 +377,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
       → tested.kind ≡ Kind.Compare
       → (now : State) (found : Word)
       → answer_of tested it.whole it.placement it.symbol now ≡ some found
-      → (test it.whole it.placement now tested >>= λ holds. some (plain (of_bool holds)))
+      → (test it.whole it.placement now tested >>= λ holds. some (plain (of_bol holds)))
         ≡ some found
   compared record { kind = Kind.Compare; .. } kind now _ found =
       sym (compare_result it.whole it.placement now it.symbol _ kind) ∙ found
@@ -415,7 +415,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
               (operand turn here.a other (inl refl) a)
               (operand turn here.b other (inr (inl refl)) b) holds is_so in
           let gave =
-            gives it t (plain (of_bool holds)) between
+            gives it t (plain (of_bol holds)) between
               (turn.fell.is_placed.0, Falling.also_running turn, nor_here, turn.fell.sent.1)
               turn.fell.is_fine (_,
                 compare_result it.whole it.placement t it.symbol compare refl ∙ rw still refl,
@@ -454,7 +454,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
                         (some (goes λ _. onward it.whole it.placement u)) =
                   branch_step it.whole it.placement u it.symbol branch refl
                   ∙ rw (is_answer, agrees) refl in
-                let by_answer = λ (is_taken : Bool).
+                let by_answer = λ (is_taken : Bol).
                   cond is_taken (jumping it.whole it.placement u here.c)
                     (some (goes λ _. onward it.whole it.placement u)) in
                 either it holds _ _

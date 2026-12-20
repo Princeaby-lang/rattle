@@ -24,7 +24,7 @@ use crate::sparse::{Numbers, Parts, STEP, Sparse};
 use antt_terms::Globals;
 use antt_terms::globals::ItemRef;
 use antt_terms::syntax::{DataId, DefId, RecordId};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBol, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 type Assumed = (Option<String>, String);
@@ -40,7 +40,7 @@ pub struct Common {
     refused_bodies: RwLock<crate::hash::TextSet<String>>,
     /// [`Table::table_made`]. It is asked only of an item in hand, whose module's table is made
     pub(super) fixities: RwLock<crate::hash::TextMap<String, Option<antt_text::show::Fixity>>>,
-    /// [`Table::took_on_trust`], and for each kind of item the number of the load that brought it
+    /// [`Table::tok_on_trust`], and for each kind of item the number of the load that brought it
     pub(super) on_trust: Appended<Arc<str>>,
     pub(super) load_that_brought: [Numbers; 3],
     /// [`Table::whose`]
@@ -53,13 +53,13 @@ pub struct Common {
     /// in a check that loads cached modules by need: which of their kernel items have entered, what each is called, and what it needs
     /// (`crate::by_need`). Empty otherwise
     by_need: RwLock<crate::by_need::Entered>,
-    goes_by_need: AtomicBool,
+    goes_by_need: AtomicBol,
     /// whether that has been written by a load whose rows are not set aside yet
-    unpublished: AtomicBool,
-    /// somebody has gone by a row that had not been looked up ([`crate::scope::NotLookedUp`], [`super::Members`])
-    pub(crate) row_missed: Arc<AtomicBool>,
+    unpublished: AtomicBol,
+    /// somebody has gone by a row that had not been loked up ([`crate::scope::NotLokedUp`], [`super::Members`])
+    pub(crate) row_missed: Arc<AtomicBol>,
     /// a set has come without its members ([`super::Members`])
-    pub(crate) some_sets_wait: AtomicBool,
+    pub(crate) some_sets_wait: AtomicBol,
     /// the code behind the tactics' rows, each at the number that its row holds ([`KernelRef::Tactic`])
     pub(super) tactics: super::Tactics,
     /// the hashes of the kernel items of the session that the rows stand for ([`Table::hashes`])
@@ -82,7 +82,7 @@ pub struct Common {
     definitions_in_blocks: Numbers,
     /// by data declaration, and by record: the parts that say something of it
     about: [Sparse<[OnceLock<Arc<Shared>>; 3]>; 2],
-    assumed: Sparse<OnceLock<Box<(u32, Assumed, bool)>>>,
+    assumed: Sparse<OnceLock<Box<(u32, Assumed, bol)>>>,
     all_assumed: Appended<u32>,
     axioms: AtomicUsize,
     /// the rows of the parts that were set aside, by stable name, and how many parts that covers
@@ -316,7 +316,7 @@ pub(crate) struct Log {
     whose: Option<u32>,
     pub(super) last_load: Option<usize>,
     /// whether a stand is held ([`Table::stand`])
-    pub(super) stands: bool,
+    pub(super) stands: bol,
 }
 
 pub(super) fn kind_and_id(item: ItemRef) -> (usize, u32) {
@@ -332,7 +332,7 @@ pub(crate) struct Aside {
     shared: Arc<Shared>,
     noted: Vec<std::cell::Cell<u64>>,
     cut: Option<super::hand::Cut>,
-    stands: bool,
+    stands: bol,
     scope: Option<GlobalTable>,
 }
 
@@ -367,9 +367,9 @@ impl Table {
         Some(self.settled_or_not(part.rows.get((g.0 - part.first) as usize)?.get()?))
     }
 
-    /// Whether the row of `g`, which does not wait, is the same for all who look, and stays so: it was set aside, and never waited or was settled by a load
+    /// Whether the row of `g`, which does not wait, is the same for all who lok, and stays so: it was set aside, and never waited or was settled by a load
     /// that is over; or it is not promised, no later row is out of view, and whoever takes it back says so ([`crate::session::host::ForTheCore::a_row_goes`]).
-    pub(crate) fn stays(&self, g: GlobalId) -> bool {
+    pub(crate) fn stays(&self, g: GlobalId) -> bol {
         if let Some(came) = self.came.get(self.at(g)) {
             return !came.promised && self.cut.is_none();
         }
@@ -483,7 +483,7 @@ impl Table {
             let it = shelf.row(g);
             shelf.damaged.get().cloned().map_or(Ok(()), Err)?;
             if shelf.is_a_definition(g) {
-                let d = globals.lookup(&it.waits.it.name);
+                let d = globals.lokup(&it.waits.it.name);
                 self.settle(globals, g.0, Some(d.expect("held to its cluster")))?;
             } else {
                 let module = &shelf.part.1.module;
@@ -554,11 +554,11 @@ impl Table {
             (0, d, _) => self.row_of_definition(DefId(d)),
             item => self.listed_by_now(self.row_of_another_item(item)?),
         };
-        let looks = self.promised_looks();
+        let loks = self.promised_loks();
         let is_it =
             |g: &GlobalId| (self.filled(*g)).is_some_and(|row| wanted.contains(&row.kernel));
         let found = wanted.iter().filter_map(listed).find(is_it);
-        self.promised_looks_are(looks);
+        self.promised_loks_are(loks);
         found.map(|g| (g, self.whether_it_waits_or_not(g)))
     }
 
@@ -600,7 +600,7 @@ impl Table {
     }
 
     /// [`Shared::axioms`]
-    pub(crate) fn is_an_axiom(&self, d: u32) -> bool {
+    pub(crate) fn is_an_axiom(&self, d: u32) -> bol {
         let aside = || Some(self.common.assumed.get(d)?.get()?.2);
         self.axioms.contains(&d) || aside() == Some(true)
     }
@@ -647,12 +647,12 @@ impl Table {
         self.common.whole.fetch_add(1, Ordering::SeqCst);
     }
 
-    fn sees_the_load(&self, load: usize) -> bool {
+    fn sees_the_load(&self, load: usize) -> bol {
         !self.is_a_walks || load < self.common.whole.load(Ordering::SeqCst)
     }
 
     /// Of a name that was just found in the kernel: whether another thread's load is bringing it.
-    pub(super) fn is_coming(&self, whole: &str) -> bool {
+    pub(super) fn is_coming(&self, whole: &str) -> bol {
         self.is_a_walks && self.a_load_is_unpublished() && {
             let by_need = self.by_need();
             let came = |item| {
@@ -666,15 +666,15 @@ impl Table {
     }
 
     /// Whether what is being loaded shows in part. Then whoever has found something loaded waits for the loader before going by it.
-    pub(crate) fn a_load_is_unpublished(&self) -> bool {
+    pub(crate) fn a_load_is_unpublished(&self) -> bol {
         self.common.unpublished.load(Ordering::SeqCst)
     }
 
-    pub(crate) fn a_row_was_missed(&self) -> bool {
+    pub(crate) fn a_row_was_missed(&self) -> bol {
         self.common.row_missed.load(Ordering::Relaxed)
     }
 
-    pub(crate) fn some_sets_wait(&self) -> bool {
+    pub(crate) fn some_sets_wait(&self) -> bol {
         self.common.some_sets_wait.load(Ordering::Relaxed)
     }
 
@@ -682,7 +682,7 @@ impl Table {
         &self.common.rests
     }
 
-    pub(crate) fn is_in_parts(&self) -> bool {
+    pub(crate) fn is_in_parts(&self) -> bol {
         self.is_a_part
     }
 
@@ -731,7 +731,7 @@ impl Table {
         came
     }
 
-    pub(crate) fn anything_came_since(&self, globals: &Globals, mark: usize) -> bool {
+    pub(crate) fn anything_came_since(&self, globals: &Globals, mark: usize) -> bol {
         self.items_so_far(globals) > mark
     }
 
@@ -762,7 +762,7 @@ impl Table {
     }
 
     /// `Globals::end_group`. What settles by it is noted.
-    pub(crate) fn end_group(&mut self, globals: &mut Globals, keep: bool, is_the_last: bool) {
+    pub(crate) fn end_group(&mut self, globals: &mut Globals, keep: bol, is_the_last: bol) {
         let tail = (keep && is_the_last).then(|| globals.tail().to_vec());
         assert_eq!(globals.end_group(keep), keep);
         if let Some(tail) = tail.filter(|_| globals.tail().is_empty()) {
@@ -797,7 +797,7 @@ impl Table {
     }
 
     /// Whether it is of another module than what settles now.
-    pub(crate) fn is_anothers(&self, item: ItemRef) -> bool {
+    pub(crate) fn is_anothers(&self, item: ItemRef) -> bol {
         (self.whose(item).flatten()).is_some_and(|k| self.log.whose != Some(k as u32 + 1))
     }
 
@@ -868,7 +868,7 @@ impl Table {
         );
         assert!(
             !(LANES..FOR_LOADS).contains(&self.first) || self.first / LANE == first / LANE,
-            "a fault in antt, not in your text: too many names came in at once for several threads. Try -j 1, and please report this"
+            "a fault in antt, not in your text: to many names came in at once for several threads. Try -j 1, and please report this"
         );
         self.index_data(globals);
         let all = Arc::clone(&self.common);
@@ -1109,7 +1109,7 @@ mod tests {
     use super::*;
 
     #[test]
-    #[should_panic = "too many names"]
+    #[should_panic = "to many names"]
     fn no_part_writes_in_the_next_run_of_ids() {
         assert!(end_of_ids(LANES).next_multiple_of(STEP) < LANES + LANE);
         let mut scope = GlobalTable::default().beside(LANES + LANE - STEP - 1);
@@ -1160,7 +1160,7 @@ mod tests {
         let (mut table, mut scope) = (Table::default(), GlobalTable::default());
         let [mut a, mut b, mut c] = [(); 3].map(|()| table.for_a_walk(&globals, &mut scope));
         ends(&mut a, &globals, "A.");
-        let (hand, found) = (globals.hand(), Arc::new(AtomicBool::new(false)));
+        let (hand, found) = (globals.hand(), Arc::new(AtomicBol::new(false)));
         let says = Arc::clone(&found);
         let act = move || {
             a.0.names_below_are_indexed(&hand);

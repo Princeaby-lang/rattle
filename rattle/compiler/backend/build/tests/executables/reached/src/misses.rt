@@ -11,21 +11,21 @@ use limits::CompilationConfig;
 use mir_library::{Bodies, load_reached};
 use object::Object;
 use objects::{Compiled, DEFAULT_FUEL, Policy};
-use pool::Pool;
+use pol::Pol;
 use whole_programs::Program;
 
-pub fn report(program: &Program, folder: &str, pool: &Pool) {
+pub fn report(program: &Program, folder: &str, pol: &Pol) {
     let exports = exports_of(program);
-    let mut objects = lower_objects(program, &exports, pool);
+    let mut objects = lower_objects(program, &exports, pol);
     let mut kept = load_reached(&top(program), &stored(&exports)).expect("sound files");
-    let mut code = code_of(&compile(program, &exports, pool).expect("code"), pool);
+    let mut code = code_of(&compile(program, &exports, pol).expect("code"), pol);
 
     let mut ids: Vec<ItemId> = kept.declarations().iter().map(|it| it.id).collect();
     ids.extend(kept.functions().iter().map(|it| it.id));
     let (mut missing, mut undeclared, mut other, mut shared) = (0usize, 0usize, 0usize, 0usize);
     for id in ids {
         let mut fewer = vec![without(&kept, id)];
-        match build(program, &fewer, &mut objects, pool) {
+        match build(program, &fewer, &mut objects, pol) {
             Err(BuildError::Missing(named)) if named == id => missing += 1,
             Err(BuildError::Link(link::Error::UnknownTarget(..))) => undeclared += 1,
             Err(_) => other += 1,
@@ -40,7 +40,7 @@ pub fn report(program: &Program, folder: &str, pool: &Pool) {
     println!("  nothing else fails: {}", other == 0);
     println!("  some calls stay shared: {}", shared > 0);
 
-    let (_, executable) = build(program, &[kept], &mut objects, pool).expect("an executable");
+    let (_, executable) = build(program, &[kept], &mut objects, pol).expect("an executable");
     let path = format!("{}/{}-missed", folder, program.name);
     println!("  written: {}", std::fs::write(&path, &executable).is_ok());
 }
@@ -50,27 +50,27 @@ fn build(
     program: &Program,
     below: &[Bodies],
     lower: &mut Vec<Object>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<u8>, Vec<u8>), BuildError> {
-    let object = compile(program, below, pool)?;
-    let code = code_of(&object, pool);
+    let object = compile(program, below, pol)?;
+    let code = code_of(&object, pol);
 
     lower.push(object);
-    let needed = link_prune::prune(lower, vec![program.main], pool);
+    let needed = link_prune::prune(lower, vec![program.main], pol);
     lower.pop();
     let linked = codegen::link_program(
         needed,
         "app",
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     )?;
     Ok((code, linked.to_vec()))
 }
 
 /// Leaving out a declaration always changes the imports.
-fn code_of(object: &Object, pool: &Pool) -> Vec<u8> {
-    bytes_of(&importing(object, |_| false), pool)
+fn code_of(object: &Object, pol: &Pol) -> Vec<u8> {
+    bytes_of(&importing(object, |_| false), pol)
 }
 
 fn without(all: &Bodies, id: ItemId) -> Bodies {
@@ -82,7 +82,7 @@ fn without(all: &Bodies, id: ItemId) -> Bodies {
     )
 }
 
-fn lower_objects(program: &Program, exports: &[Bodies], pool: &Pool) -> Vec<Object> {
+fn lower_objects(program: &Program, exports: &[Bodies], pol: &Pol) -> Vec<Object> {
     let mut objects = Vec::new();
     for position in 1..program.bodies.len() {
         let Compiled { object, .. } = objects::specialize(
@@ -91,7 +91,7 @@ fn lower_objects(program: &Program, exports: &[Bodies], pool: &Pool) -> Vec<Obje
             &exports[position..],
             Policy::new(DEFAULT_FUEL),
             CompilationConfig::default(),
-            pool,
+            pol,
         )
         .expect("code");
         objects.push(object);

@@ -7,7 +7,7 @@ check_marks() {
     local source=triples/marks/src/main.rt
 
     edit $source $'    number / 2\n}' $'    while number != 0 {}\n    number / 2\n}'
-    fails triples/marks 'an endless loop under a total spec' loop-number-smaller
+    fails triples/marks 'an endless lop under a total spec' lop-number-smaller
 
     edit $source $'    number / 2\n}' $'    wait_for(&Stone(0));\n    number / 2\n}'
     fails triples/marks 'a partial call under a total spec' wait_for-ends

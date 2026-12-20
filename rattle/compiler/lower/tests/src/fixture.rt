@@ -10,7 +10,7 @@ use scribe::{Plan, Scribe};
 use types::{
     Definition, DropUse, FAMILY_TYPE, FullName, Generics, Head, Impl, Implementation, Inline,
     IntTy, Interner, Item, ItemKind, Items, LangItem, Lifetime, Origin, Owner, Parameter, Part,
-    ProofView, Scalar, Signature, Tested, Trait, Ty, Variance, Visibility,
+    ProfView, Scalar, Signature, Tested, Trait, Ty, Variance, Visibility,
 };
 
 /// A function that is being written, and the items around it.
@@ -137,9 +137,9 @@ impl Fixture {
         &mut self,
         name: &str,
         lang: Option<LangItem>,
-        is_marker: bool,
+        is_marker: bol,
     ) -> ItemId {
-        let path = FullName::root(name);
+        let path = FullName::rot(name);
         let (id, method) = (path.id(), path.child("method"));
 
         let (types, parameters) = in_trait(id);
@@ -162,7 +162,7 @@ impl Fixture {
 
     /// `trait Lend { type Of<T>; }`, whose family also has a witness that its type has this trait.
     pub(crate) fn add_family(&mut self, shown: ItemId) -> ItemId {
-        let outer = FullName::root("Lend");
+        let outer = FullName::rot("Lend");
         let (outer_id, path) = (outer.id(), outer.child("Of"));
 
         let (types, parameters) = in_trait(outer_id);
@@ -190,7 +190,7 @@ impl Fixture {
 
     /// The function has the family's parameters, as a constant in one of its bounds does.
     pub(crate) fn enter_family(&mut self, family: ItemId) {
-        let (types, parameters) = in_family(ItemId::root("Lend"), family);
+        let (types, parameters) = in_family(ItemId::rot("Lend"), family);
         self.types = types;
         self.parameters = parameters;
     }
@@ -202,7 +202,7 @@ impl Fixture {
         let bound = bound_in(&mut types, trait_id, own);
 
         let it = Impl::new(own, Some(bound), Vec::new(), Origin::Written);
-        let (path, generics) = (FullName::root("impl"), generics(Vec::new(), 0));
+        let (path, generics) = (FullName::rot("impl"), generics(Vec::new(), 0));
         let id = self.add(path, None, types, generics, ItemKind::Impl(it));
         self.ty(Head::Impl(id), &[])
     }
@@ -219,7 +219,7 @@ impl Fixture {
     ) -> ItemId {
         let it = Definition::new(
             Origin::Written,
-            ProofView::Plain,
+            ProfView::Plain,
             true,
             false,
             None,
@@ -229,7 +229,7 @@ impl Fixture {
         );
         let types = Interner::new(narrow(parameters.len()));
         self.add(
-            FullName::root(name),
+            FullName::rot(name),
             lang,
             types,
             generics(parameters, 0),
@@ -262,7 +262,7 @@ impl Fixture {
             Implementation::Intrinsic(Name::new(name)),
         );
         self.add(
-            FullName::root(name),
+            FullName::rot(name),
             None,
             types,
             generics(parameters, 0),
@@ -303,7 +303,7 @@ impl Fixture {
         );
         let kind = signature(Owner::Module, ty, Implementation::Upcast);
         self.add(
-            FullName::root("upcast"),
+            FullName::rot("upcast"),
             None,
             types,
             generics(Vec::new(), 0),
@@ -403,7 +403,7 @@ fn admit<'a, 't: 'a>(
     local: &'a [Item],
     source: Source<'a>,
 ) -> Option<(ItemId, Body<'a>)> {
-    let sources = [(ItemId::root("f"), source)];
+    let sources = [(ItemId::rot("f"), source)];
     let admission = admit_unproved(tested, marks, listing, local, &sources)?;
     let bodies = admission.bodies.as_slice();
     assert!(bodies.len() == 1);

@@ -9,7 +9,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// Whether this reading goes on past `refusal` ([`Self::reading_on`]). If so, that is noted. (Never inlined: its callers' frames are
     /// paid once per level of a nested term in every reading.)
     #[inline(never)]
-    pub(super) fn goes_on_past(&mut self, refusal: &ScopeError) -> bool {
+    pub(super) fn goes_on_past(&mut self, refusal: &ScopeError) -> bol {
         self.at_a_limit |= refusal.kind == ScopeErrorKind::ResourceLimit;
         let goes_on = self.reads_on
             && !self.a_plugin_was_at_fault
@@ -26,13 +26,13 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether nobody is told of a refusal here: so in a reading that goes on, except in a term that a plug-in asked for.
-    pub(super) fn refusals_are_untold(&self) -> bool {
+    pub(super) fn refusals_are_untold(&self) -> bol {
         self.reads_on && std::ptr::eq(self.cst, self.whole)
     }
 
     /// Whether `refusal`, of a sequence's operators, is only that one of them came by an `open` line and its fixity comes with a type, which this reading does not have.
     #[inline(never)]
-    pub(super) fn wants_a_type_to_be_read(&self, refusal: &ScopeError) -> bool {
+    pub(super) fn wants_a_type_to_be_read(&self, refusal: &ScopeError) -> bol {
         use crate::matter::{Matter, scope::Finding};
         left_unparsed(&refusal.message)
             || (self.reads_on || self.passes_unknown_members)
@@ -40,9 +40,9 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether this reading goes on past `refusal`, which [`Self::resolve_seq`] gave: every item has been read by then. If not, notes that a grouping was refused.
-    /// Under `open p use *` a reading that elaborates nothing does not know the operators, so there it goes on in a probe's contents too.
+    /// Under `open p use *` a reading that elaborates nothing does not know the operators, so there it goes on in a probe's contents to.
     #[inline(never)]
-    pub(super) fn passes_a_grouping(&mut self, refusal: &ScopeError) -> bool {
+    pub(super) fn passes_a_grouping(&mut self, refusal: &ScopeError) -> bol {
         let ahead_in_a_probe = self.passes_unknown_members;
         let under_a_star = ahead_in_a_probe
             && self.names_may_be_lent.is_some()
@@ -177,7 +177,7 @@ impl<'a, 't> Scoper<'a, 't> {
     #[inline(never)]
     fn past_a_comma(&self, before: &[ExprId], mut refusal: ScopeError) -> ScopeError {
         use crate::matter::{Matter, scope::Finding, scope::Note};
-        let binds = |mut e: ExprId, name: &str| loop {
+        let binds = |mut e: ExprId, name: &str| lop {
             let is_it = |t: &TokIx| self.text(*t) == name;
             let (found, body) = match self.cst.expr(e) {
                 cst::Expr::Lam { binders, body, .. } => {
@@ -212,7 +212,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// not refuse the declaration here: it is kept in `e`'s place ([`Tm::Refused`]), and whoever elaborates the contents gets it as
     /// the error. What is in scope goes back to what it was at entry, as in [`Self::recovering`]; the editor's rows for the names
     /// that were resolved before the error stay, and so do the nodes made, which nothing refers to. Not caught: the refusal of text
-    /// that is nested too deep; and a refusal that comes once a use of imported syntax has been met in the contents, since a plug-in
+    /// that is nested to deep; and a refusal that comes once a use of imported syntax has been met in the contents, since a plug-in
     /// at fault can leave the group in a state in which the declaration cannot go on ([`Self::syntax_use`]).
     #[inline(never)]
     pub(super) fn a_probes_contents(&mut self, e: ExprId, start: usize) -> SResult<Node> {
@@ -613,9 +613,9 @@ impl<'a, 't> Scoper<'a, 't> {
             // (a refusal further on has read the `<-`: the first item may bind it, or be a tactic that takes the word)
             && refusal.span.start <= self.span(*t).start
             && !self.ops_at(here).is_part(arrow)
-            && self.lookup_local(arrow).is_none()
-            && self.lookup_pending(arrow).is_none()
-            && self.lookup_frames(arrow).is_none()
+            && self.lokup_local(arrow).is_none()
+            && self.lokup_pending(arrow).is_none()
+            && self.lokup_frames(arrow).is_none()
         {
             refusal.span = self.span(*t);
             refusal.message = self.not_in_scope_at(arrow, here, refusal.span);
@@ -629,7 +629,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         name: &'static str,
         written: Option<Span>,
-        nested: bool,
+        nested: bol,
         at: Span,
         outside: usize,
     ) -> SResult<Node> {
@@ -682,13 +682,13 @@ impl<'a, 't> Scoper<'a, 't> {
                     .map_err(|refusal| self.past_a_comma(&elems[..read.len()], refusal))?,
             });
         }
-        // (a cofibration is no element: `[ φ ∧ ψ ]` is the type of its proofs)
+        // (a cofibration is no element: `[ φ ∧ ψ ]` is the type of its profs)
         if let [one] = read[..]
             && matches!(ast!(self).get(one), Tm::Cof(_))
             && let Some(face) = grp!(self).raw_cof(one)
         {
-            let proofs = grp!(self).prf(face, span);
-            return Ok(self.placed(proofs, span));
+            let profs = grp!(self).prf(face, span);
+            return Ok(self.placed(profs, span));
         }
         self.list_of((open, close), elems, read, (span, outside))
     }
@@ -728,7 +728,7 @@ impl<'a, 't> Scoper<'a, 't> {
         Ok(rest)
     }
 
-    /// The node of `name` as it is resolved under the first `outside` locals. It is looked up at `sign` and placed at `at`.
+    /// The node of `name` as it is resolved under the first `outside` locals. It is loked up at `sign` and placed at `at`.
     fn named_by_a_list(
         &mut self,
         name: &'static str,
@@ -900,7 +900,7 @@ impl<'a, 't> Scoper<'a, 't> {
     pub(super) fn telescope_as(
         &mut self,
         binders: &'a [cst::Binder],
-        module_params: bool,
+        module_params: bol,
     ) -> SResult<Vec<Bind<'t>>> {
         let base = self.locals.len();
         let mut out: Vec<Bind<'t>> = Vec::new();
@@ -913,7 +913,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
                 cst::Binder::Cof { open, cof, close } => {
                     let sp = self.span(*open).join(self.span(*close));
-                    let ty = self.proof_type(cof, sp)?;
+                    let ty = self.prof_type(cof, sp)?;
                     out.push(Bind::Domain {
                         kind: BinderKind::Cof,
                         ty,
@@ -952,7 +952,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// `[φ]` as a type, for a telescope. A function of its own, never inlined, as
     /// [`Self::bind_group`] is.
     #[inline(never)]
-    fn proof_type(&mut self, cof: &'a cst::Cof, at: Span) -> SResult<Node> {
+    fn prof_type(&mut self, cof: &'a cst::Cof, at: Span) -> SResult<Node> {
         let c = self.cof(cof, at)?;
         Ok(grp!(self).prf(c, at))
     }
@@ -967,7 +967,7 @@ impl<'a, 't> Scoper<'a, 't> {
         names: &[TokIx],
         kind: BinderKind,
         ty: Node,
-        module_params: bool,
+        module_params: bol,
     ) -> SResult<()> {
         // (read before the type moves into the first name's binder)
         let local_kind = match grp!(self).sort_of(&ty) {
@@ -997,7 +997,7 @@ impl<'a, 't> Scoper<'a, 't> {
             let start = s.locals.len();
             let generation = s.ops.generation();
             s.check_ops(items.len());
-            let mut out = ReadSoFar::with_room(items.len());
+            let mut out = ReadSoFar::with_rom(items.len());
             let mut rest = items.iter();
             let read = s.reader_of_items();
             // the depth at which a name is told from an operator's part: the sequence's own, and behind a Σ binder its body's
@@ -1332,9 +1332,9 @@ impl<'a, 't> Scoper<'a, 't> {
                 // its meaning in silence.)
                 let (name, here) = ("←", self.locals.len());
                 let refused = if self.ops_at(here).is_part(name)
-                    || self.lookup_local(name).is_some()
-                    || self.lookup_pending(name).is_some()
-                    || self.lookup_frames(name).is_some()
+                    || self.lokup_local(name).is_some()
+                    || self.lokup_pending(name).is_some()
+                    || self.lokup_frames(name).is_some()
                 {
                     Some(Plain::NestedActionWhereTheArrowIsAName)
                 } else if !self.in_a_do_block {

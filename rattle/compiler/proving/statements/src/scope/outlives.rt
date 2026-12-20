@@ -23,12 +23,12 @@ use base::{ItemId, checked};
 use types::{FunctionRef, ItemRef, KindRef, OwnerRef, TraitImplRef, TraitRef};
 
 /// Whether a bound on this trait mentions its `Self`'s lifetime.
-pub fn has_hidden_lifetime(of: TraitRef<'_>) -> bool {
+pub fn has_hidden_lifetime(of: TraitRef<'_>) -> bol {
     of.lends() || is_relied_on(of)
 }
 
 /// Whether it is an `unsafe trait` with ghost members, on which what a type owns may depend.
-pub fn is_relied_on(of: TraitRef<'_>) -> bool {
+pub fn is_relied_on(of: TraitRef<'_>) -> bol {
     of.get().is_unsafe()
         && !of.get().is_marker()
         && of.get().ghosts() != types::GhostMembers::Absent
@@ -251,7 +251,7 @@ impl<'a> Terms<'a> {
     pub fn written_lifetime(
         &mut self,
         subject: &Value<'a>,
-        only_escaping: bool,
+        only_escaping: bol,
     ) -> Result<Option<Region>, Error> {
         let Some((item, own, _)) = self.relaxing_header() else {
             return Ok(None);
@@ -272,7 +272,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether its header gives that each of these outlives a lifetime, which it writes of some type.
-    fn all_outlive(&mut self, lives: &[Region], written: Region) -> Result<bool, Error> {
+    fn all_outlive(&mut self, lives: &[Region], written: Region) -> Result<bol, Error> {
         let (item, own) = (self.item, self.scope.own());
         let (mut shorter, mut known) = (types::Lifetime::Static, Vec::new());
         for (_, lifetime) in item.lasting_types() {
@@ -348,7 +348,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a bound leaves out a method that says `where Self: 'static`.
-    pub(crate) fn lacks(&self, witness: &Value<'a>, method: FunctionRef<'a>) -> bool {
+    pub(crate) fn lacks(&self, witness: &Value<'a>, method: FunctionRef<'a>) -> bol {
         if !method.needs_static_self() || self.relaxing_header().is_none() {
             return false;
         }
@@ -360,16 +360,16 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a bound's `Self` has a lifetime of its `for<'a>`.
-    fn binds_in_self(&self, witness: &Value<'a>) -> bool {
+    fn binds_in_self(&self, witness: &Value<'a>) -> bol {
         matches!(witness.others().first(), Some(it) if self.bound_outside(it, 0) > 0)
     }
 
-    fn is_own_bound(&self, witness: &Value<'a>) -> bool {
+    fn is_own_bound(&self, witness: &Value<'a>) -> bol {
         self.is_picked(witness) || self.scope.is_methods_own(witness)
     }
 
     /// A method's own bound has to be the same in each impl, so this goes by what its trait says of its `Self`.
-    fn is_declared_static(&self, witness: &Value<'a>) -> bool {
+    fn is_declared_static(&self, witness: &Value<'a>) -> bol {
         if let Some((item, at, _)) = &self.relaxing_header()
             && let KindRef::Function(method) = item.kind()
             && let Some(subject) = witness.others().first()
@@ -385,7 +385,7 @@ impl<'a> Terms<'a> {
         false
     }
 
-    fn holds_forever(&self, witness: &Value<'a>) -> bool {
+    fn holds_forever(&self, witness: &Value<'a>) -> bol {
         if self.is_own_bound(witness) && self.is_declared_static(witness) {
             return true;
         }
@@ -420,7 +420,7 @@ impl<'a> Terms<'a> {
             return Ok(general);
         }
 
-        // A `dyn Fn(T) + 'a` may outlive `T`, so a written `F: 'a` counts unless `T` outlives `'a` too.
+        // A `dyn Fn(T) + 'a` may outlive `T`, so a written `F: 'a` counts unless `T` outlives `'a` to.
         // A closure's aren't written, but inferred from its borrows.
         let escaping = self.written_lifetime(&subject, true)?;
         let mut written = escaping.or(self.written_lifetime(&subject, false)?);
@@ -563,7 +563,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether it is a witness of a trait that has a hidden lifetime.
-    pub fn lends(&mut self, value: &Value<'a>) -> Result<bool, Error> {
+    pub fn lends(&mut self, value: &Value<'a>) -> Result<bol, Error> {
         let found = self.scope.stated_trait(value)?;
         Ok(found.is_some_and(|of| has_hidden_lifetime(of)))
     }

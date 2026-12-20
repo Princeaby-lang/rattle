@@ -59,13 +59,13 @@ from RattleLemmas.Lanes use join_lanes, lanes, lanewise
 from RattleLemmas.Memory use allowed, can_read, can_write, store_bytes, update
 from RattleLemmas.Processor use at, get_whole, set_high, set_vec, set_whole
 from RattleLemmas.Widths use
-    Width as Widths-Width, bytes as Widths-bytes, of_bool, w128, w64, w8, width_of
+    Width as Widths-Width, bytes as Widths-bytes, of_bol, w128, w64, w8, width_of
 from RattleLemmas.Words use low_part, replace_low
 from X86.Syntax.General use Sign
 from X86.Syntax.Operand use Length
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-eq_of_lt, mul-one
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -94,15 +94,15 @@ is_small n fits = omega
 pub is_below : {a b : ℕ} → a < b → ltb a b ≡ true
 is_below less = grind_qf
 
-sets_byte : (word : ℕ) (b : Bool) → replace_low w8 word (of_bool b) ≡ word / 256 * 256 + bit b
+sets_byte : (word : ℕ) (b : Bol) → replace_low w8 word (of_bol b) ≡ word / 256 * 256 + bit b
 sets_byte word true = omega
 sets_byte word false = omega
 
-bool_byte-eq : (b : Bool) → (of_bool b ≡ bit b) × (bit b ≤ 1)
-bool_byte-eq true = omega
-bool_byte-eq false = omega
+bol_byte-eq : (b : Bol) → (of_bol b ≡ bit b) × (bit b ≤ 1)
+bol_byte-eq true = omega
+bol_byte-eq false = omega
 
-cond-mod : (test : Bool) (a b : ℕ) → cond test a b % 2 ^ 64 ≡ cond test (a % 2 ^ 64) (b % 2 ^ 64)
+cond-mod : (test : Bol) (a b : ℕ) → cond test a b % 2 ^ 64 ≡ cond test (a % 2 ^ 64) (b % 2 ^ 64)
 cond-mod true _ _ = refl
 cond-mod false _ _ = refl
 
@@ -256,7 +256,7 @@ mod _ (c : State.Core) (f : Flags) (next : ℕ) where
 
   mod _ (ok : IsSound c f) where
     new_top : 8 ≤ s.register Rsp → (c.gpr 4 + (2 ^ 64 - 8)) % 2 ^ 64 ≡ c.gpr 4 - 8
-    new_top has_room = omega (ok.words Rsp)
+    new_top has_rom = omega (ok.words Rsp)
 
     adds : (r : Register) (b n carry : ℕ) {status : Status}
         → status ≡ added w64 (s.register r) b n
@@ -302,28 +302,28 @@ mod _ (c : State.Core) (f : Flags) (next : ℕ) where
             (alu_flags_is X.AluOp.Sub false w64 (s.register r) b (ok.words r) is_word) omega)
     alu_gives Adc r b is_word can =
         let carry = test Below f in
-        let same : alu_val X.AluOp.Adc (of_bool carry) w64 (s.register r) b
+        let same : alu_val X.AluOp.Adc (of_bol carry) w64 (s.register r) b
             ≡ wrap (s.register r + b + bit carry) =
           omega (alu_val_is X.AluOp.Adc carry w64 (s.register r) b (ok.words r) is_word,
-            bool_byte-eq carry) in
+            bol_byte-eq carry) in
         rw (ok.flags.answers Below can) (0, tt, refl,
           sets r (add_with r b (bit carry) s).flags same,
-          adds r b (b + of_bool carry) (bit carry)
+          adds r b (b + of_bol carry) (bit carry)
             (alu_flags_is X.AluOp.Adc carry w64 (s.register r) b (ok.words r) is_word)
-            (omega (bool_byte-eq carry)))
+            (omega (bol_byte-eq carry)))
     alu_gives Sbb r b is_word can =
         let carry = test Below f in
-        let same : alu_val X.AluOp.Sbb (of_bool carry) w64 (s.register r) b
+        let same : alu_val X.AluOp.Sbb (of_bol carry) w64 (s.register r) b
             ≡ wrap (s.register r + negate (b + bit carry)) =
           omega (alu_val_is X.AluOp.Sbb carry w64 (s.register r) b (ok.words r) is_word,
-            bool_byte-eq carry) in
+            bol_byte-eq carry) in
         rw (ok.flags.answers Below can) (0, tt, refl,
           sets r (borrow_with r b (bit carry) s).flags same,
           subst⁻¹ (λ status. Agrees status (borrow_with r b (bit carry) s).flags)
             (alu_flags_is X.AluOp.Sbb carry w64 (s.register r) b (ok.words r) is_word
-              ∙ ap (λ n. taken w64 (s.register r) b (b + n)) (bool_byte-eq carry).0)
+              ∙ ap (λ n. taken w64 (s.register r) b (b + n)) (bol_byte-eq carry).0)
             (agrees_borrowed (s.register r) b (bit carry) (ok.words r) is_word
-              (bool_byte-eq carry).1))
+              (bol_byte-eq carry).1))
     alu_gives And r b is_word _ = (0, tt, refl,
         sets r (mask_with r b s).flags
           (alu_val_is X.AluOp.And false w64 (s.register r) b (ok.words r) is_word),

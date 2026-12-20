@@ -9,15 +9,15 @@ from Rattle.flat_ir.specs.Program use
     Placement, Program, SameHeader, is_jump_to, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use IsSound, falls_through
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
 -- Neither memory nor a hidden object changes, and no other thread gets a turn.
-abbrev pub spares_memory : Kind → Bool
+abbrev pub spares_memory : Kind → Bol
 spares_memory Kind.Store = false
 spares_memory Kind.Atomic = false
 spares_memory Kind.Copy = false
@@ -27,7 +27,7 @@ spares_memory Kind.Return = false
 spares_memory Kind.Frame = false
 spares_memory _ = true
 
-abbrev pub is_renamed : Kind → Bool
+abbrev pub is_renamed : Kind → Bol
 is_renamed Kind.Load = true
 is_renamed Kind.Store = true
 is_renamed Kind.Address = true
@@ -47,19 +47,19 @@ renamed twin op = cond (is_renamed op.kind) (record op { a = twin op.a; b = twin
 abbrev pub as_load : Op → Op
 as_load store = record store { kind = Kind.Load; class = store.width; c = 0 }
 
-abbrev pub is_incoming : Kind → Bool
+abbrev pub is_incoming : Kind → Bol
 is_incoming Kind.Incoming = true
 is_incoming _ = false
 
 -- A number, which points into no hidden object, or goes where no hidden object is.
-abbrev pub is_number : Op → (came_in : Bool) → Bool
+abbrev pub is_number : Op → (came_in : Bol) → Bol
 is_number word came_in = elim word.kind [
   | Kind.Address ↦ came_in
   | Kind.Alu ↦ came_in || not (eqb word.width 8 && (eqb word.x 0 || eqb word.x 5))
   | _ ↦ false
 ]
 
-abbrev pub decided : Op → (holds : Bool) → Op
+abbrev pub decided : Op → (holds : Bol) → Op
 decided op holds = cond holds (record nothing { kind = Kind.Jump; c = op.c }) nothing
 
 mod _ (program : Program) where
@@ -67,7 +67,7 @@ mod _ (program : Program) where
   pub data IsBefore (from at : ℕ) : Type 0 where
     falls :
         at ≡ suc from
-        → ¬ (kind_at program at ≡ Kind.Label) × ¬ (kind_at program at ≡ Kind.Loop)
+        → ¬ (kind_at program at ≡ Kind.Label) × ¬ (kind_at program at ≡ Kind.Lop)
         → IsBefore from at
     lands :
         (kind_at program at ≡ Kind.Label) × (from < at)
@@ -79,7 +79,7 @@ mod _ (program : Program) where
         → IsBefore from at
 
   -- The only way to a position, over operations that pass.
-  pub data Leads (passes : Kind → Bool) (start : ℕ) : (at : ℕ) → Type 0 where
+  pub data Leads (passes : Kind → Bol) (start : ℕ) : (at : ℕ) → Type 0 where
     here : Leads passes start start
     onward : {from at : ℕ}
         → Leads passes start from
@@ -102,7 +102,7 @@ mod _ (program : Program) where
     pub is_same : IsSameLoad twin from position
     pub is_twin : twin position ≡ twin from
 
-  abbrev pub may_forward : (store : Op) → Bool
+  abbrev pub may_forward : (store : Op) → Bol
   may_forward store =
       let word = op_at program store.c in
       elim store.kind [
@@ -128,19 +128,19 @@ mod _ (program : Program) where
 
   -- ## Tests
 
-  abbrev pub Gives : Placement → State → (position : ℕ) (holds : Bool) → Type 0
+  abbrev pub Gives : Placement → State → (position : ℕ) (holds : Bol) → Type 0
   Gives placement now position holds =
       test program placement now (op_at program position) ≡ some holds
 
-  abbrev pub Forces : (Placement → State → Type 0) → (position : ℕ) (holds : Bool) → Type 0
+  abbrev pub Forces : (Placement → State → Type 0) → (position : ℕ) (holds : Bol) → Type 0
   Forces Known position holds =
-      (placement : Placement) (symbol : ℕ → ℕ) (now : State) (found : Bool)
+      (placement : Placement) (symbol : ℕ → ℕ) (now : State) (found : Bol)
       → IsSound program placement symbol now
       → Known placement now
       → Gives placement now position found
       → found ≡ holds
 
-  pub data IsDecided (position : ℕ) (holds : Bool) : Type 0 where
+  pub data IsDecided (position : ℕ) (holds : Bol) : Type 0 where
     by_itself : Forces (λ _ _. Unit {0}) position holds → IsDecided position holds
     by_test : (from at : ℕ)
         → IsBefore from at
@@ -163,6 +163,6 @@ pub record Settles (old new : Program) : Type 0 where
   pub same_size : (length new.ops ≡ length old.ops) × (new.is_float ≡ old.is_float)
   pub ops : (position : ℕ)
       → (op_at new position ≡ op_at old position)
-        ⊎ (holds : Bool) × (kind_at old position ≡ Kind.Branch)
+        ⊎ (holds : Bol) × (kind_at old position ≡ Kind.Branch)
           × (op_at new position ≡ decided (op_at old position) holds)
           × IsDecided old position holds

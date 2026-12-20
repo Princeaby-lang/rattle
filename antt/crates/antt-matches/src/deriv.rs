@@ -47,9 +47,9 @@ macro_rules! sealed {
     };
 }
 
-/// What every rule that binds again has in hand (7.0, 9.3, 9.5): Ξ as it stood, and the goal.
+/// What every rule that binds again has in hand (7.0, 9.3, 9.5): Ξ as it stod, and the goal.
 pub struct Frame<T: Types> {
-    /// Ξ as it stood before the rule, in order: every movable entry after the variable in hand,
+    /// Ξ as it stod before the rule, in order: every movable entry after the variable in hand,
     /// less what the step leaves out (6.3). The rule's term has the type `Π Ξ. G` and is applied to
     /// Ξ.
     pub xi: Vec<Entry<T>>,
@@ -104,11 +104,11 @@ pub enum Step<T: Types> {
 
 impl<T: Types> Step<T> {
     /// Whether the step refutes the case (5.3).
-    pub fn refutes(&self) -> bool {
+    pub fn refutes(&self) -> bol {
         matches!(self, Step::Conflict(_) | Step::Cycle(_))
     }
 
-    /// Ξ as it stood, and G, before the step.
+    /// Ξ as it stod, and G, before the step.
     pub fn frame(&self) -> &Frame<T> {
         match self {
             Step::OneElement(x) => &x.parts().frame,
@@ -218,7 +218,7 @@ pub struct RecordParts<T: Types> {
     /// The fields of the head form of this step's own L, the later fields as one type: `⟨b , r⟩` wants
     /// r's projections, and the emitting code asks no head form. Empty with two fields or fewer.
     pub later: Vec<T::Field>,
-    /// q₁, and q₂ unless one field was left: they stand where q stood.
+    /// q₁, and q₂ unless one field was left: they stand where q stod.
     pub parts: Vec<EquationAt<T>>,
     /// `ap(u, q₁, q₂)`, which the state has for q.
     pub ap: Emitted<T>,
@@ -420,7 +420,7 @@ pub struct HeadsParts<T: Types> {
     pub target_fields: Vec<Typed<T::V>>,
     /// ā, the fields of the scrutinee's side.
     pub scrutinee_fields: Vec<Typed<T::V>>,
-    /// q̄'', one for each field: they stand where q stood.
+    /// q̄'', one for each field: they stand where q stod.
     pub parts: Vec<EquationAt<T>>,
     /// `Y.ap_c ps_Y b̄ ā q̄''`, which the state has for q.
     pub ap: Emitted<T>,
@@ -468,7 +468,7 @@ pub struct OpeningParts<T: Types> {
     pub x: Bound<T>,
     /// The record's fields.
     pub fields: Vec<T::Field>,
-    /// The components c̄, in field order: they stand where x stood.
+    /// The components c̄, in field order: they stand where x stod.
     pub components: Vec<Bound<T>>,
     /// Ξ, which is every movable entry after x: nothing is left out of an opening (8.2, 2); and G.
     pub frame: Frame<T>,
@@ -523,9 +523,9 @@ pub struct SplitParts<T: Types> {
     /// equations (5.1, 9.2). The emitting code asks neither a sort nor a declaration, so
     /// whoever makes the record fills both.
     pub rests_on: Vec<Vec<usize>>,
-    /// The reach Σ as it stood, in order (11.5): empty at a plain split.
+    /// The reach Σ as it stod, in order (11.5): empty at a plain split.
     pub reach: Vec<Entry<T>>,
-    /// Δ₂'s movable entries as they stood, and G.
+    /// Δ₂'s movable entries as they stod, and G.
     pub frame: Frame<T>,
     /// Those of them that the term does not bind again (5.4).
     pub kept: Vec<T::Var>,
@@ -607,7 +607,7 @@ sealed! {
 
 /// What 11.7's term needs.
 pub struct RecParts<T: Types> {
-    /// As a split's: y for x, the reach, Δ₂ and G as they stood; its `form` is not read. **It is made
+    /// As a split's: y for x, the reach, Δ₂ and G as they stod; its `form` is not read. **It is made
     /// first,** with 11.5's tokens: H's type is `X.Below ps P ȳ y'`, so P is wanted before H can be
     /// bound, and [`crate::lower::motive`] takes a [`Split`].
     pub at: Split<T>,

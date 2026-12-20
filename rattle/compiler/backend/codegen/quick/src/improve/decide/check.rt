@@ -34,7 +34,7 @@ pub fn may_replace<'a>(
     uses: &Uses,
     cells: &mut Table<Cell>,
     new_cells: &mut Table<Cell>,
-) -> bool
+) -> bol
     requires {
         IsIndexed b.now
         × HasTables uses.now b.now
@@ -65,7 +65,7 @@ fn accepts(
     uses: &Uses,
     cells: &mut Table<Cell>,
     new_cells: &mut Table<Cell>,
-) -> bool
+) -> bol
     requires { CanCheck old.now new.now uses.now × (0 < old.now.len) }
     ensures { IsTrue result → Accepts old.now new.now uses.now }
 {
@@ -83,7 +83,7 @@ fn always_agrees(
     uses: &Uses,
     cells: &mut Table<Cell>,
     new_cells: &mut Table<Cell>,
-) -> bool
+) -> bol
     requires { CanCheck old.now new.now uses.now × CanRun old.now × CanRun new.now }
     ensures { IsTrue result → AlwaysAgree old.now new.now uses.now }
 {
@@ -99,7 +99,7 @@ fn always_agrees(
     agrees(old, new, uses, Order::Unordered, cells, new_cells)
 }
 
-fn starts_with_pair(old: &Span<'_>) -> bool
+fn starts_with_pair(old: &Span<'_>) -> bol
     requires { Fits old.now × IsOwn old.now × (0 < old.now.len) }
     ensures { IsTrue result → StartsWithPair (text_of old.now) × CanRun old.now }
 {
@@ -112,7 +112,7 @@ fn starts_with_pair(old: &Span<'_>) -> bool
         && compares_floats == is_floats(pair.family)
 }
 
-fn has_places(old: &Span<'_>, new: &Span<'_>, uses: &Uses) -> bool
+fn has_places(old: &Span<'_>, new: &Span<'_>, uses: &Uses) -> bol
     requires { CanCheck old.now new.now uses.now }
     ensures { IsTrue result → AreChecked old.now new.now uses.now (old.now.start + old.now.len) }
 {
@@ -125,7 +125,7 @@ fn has_places(old: &Span<'_>, new: &Span<'_>, uses: &Uses) -> bool
 }
 
 #[inline(always)]
-fn is_place(old: &Span<'_>, new: &Span<'_>, uses: &Uses, position: u32) -> bool
+fn is_place(old: &Span<'_>, new: &Span<'_>, uses: &Uses, position: u32) -> bol
     requires {
         CanCheck old.now new.now uses.now
         × (old.now.start ≤ position)
@@ -141,7 +141,7 @@ fn is_place(old: &Span<'_>, new: &Span<'_>, uses: &Uses, position: u32) -> bool
 
 /// It may be removed, and no run comes to it from before the span.
 #[inline(always)]
-pub fn is_inner(op: Op, uses: &Uses, start: u32) -> bool
+pub fn is_inner(op: Op, uses: &Uses, start: u32) -> bol
     requires { op.kind ≡ Kinds.Label → op.c < length uses.now.first_jumps }
     ensures { IsTrue result → (is_inner op.kind ≡ true) × IsUnaimed uses.now start op }
 {
@@ -152,7 +152,7 @@ pub fn is_inner(op: Op, uses: &Uses, start: u32) -> bool
 }
 
 #[inline(always)]
-pub fn may_be_inner(kind: Kind) -> bool
+pub fn may_be_inner(kind: Kind) -> bol
     ensures { IsTrue result → is_inner kind ≡ true }
 {
     matches!(
@@ -176,7 +176,7 @@ pub fn may_be_inner(kind: Kind) -> bool
 }
 
 /// What reads the old value may read the new one.
-fn reads_alike(op: Op, fresh: Op) -> bool
+fn reads_alike(op: Op, fresh: Op) -> bol
     ensures { IsTrue result → ReadsAlike op fresh }
 {
     if op.kind == Kind::Constant {
@@ -190,14 +190,14 @@ fn reads_alike(op: Op, fresh: Op) -> bool
 }
 
 #[inline(always)]
-fn is_computed(kind: Kind) -> bool
+fn is_computed(kind: Kind) -> bol
     ensures { result ≡ is_computed kind }
 {
     matches!(kind, Kind::Compare | Kind::Alu | Kind::Multiply)
 }
 
 /// It is well formed where it is.
-fn is_fresh(old: &Span<'_>, new: &Span<'_>, position: u32, op: Op) -> bool
+fn is_fresh(old: &Span<'_>, new: &Span<'_>, position: u32, op: Op) -> bol
     requires {
         Fits old.now
         × Fits new.now
@@ -232,7 +232,7 @@ fn is_fresh(old: &Span<'_>, new: &Span<'_>, position: u32, op: Op) -> bool
 }
 
 #[inline(always)]
-fn tests_pair(pair: Pair, op: Op) -> bool
+fn tests_pair(pair: Pair, op: Op) -> bol
     ensures { IsTrue result → TestsPair pair op }
 {
     let is_straight = op.a == pair.left && op.b == pair.right;
@@ -241,7 +241,7 @@ fn tests_pair(pair: Pair, op: Op) -> bool
 }
 
 #[inline(always)]
-fn is_earlier_word(new: &Span<'_>, position: u32, value: Value) -> bool
+fn is_earlier_word(new: &Span<'_>, position: u32, value: Value) -> bol
     requires { Fits new.now × (position < new.now.start + new.now.len) }
     ensures { IsTrue result → IsEarlierWord (text_of new.now) position value }
 {
@@ -253,7 +253,7 @@ fn is_earlier_word(new: &Span<'_>, position: u32, value: Value) -> bool
 }
 
 /// The old span jumps to the label, which is outside it.
-fn is_exit(old: &Span<'_>, label: Label) -> bool
+fn is_exit(old: &Span<'_>, label: Label) -> bol
     requires { Fits old.now }
     ensures { IsTrue result → IsExit (text_of old.now) label }
 {
@@ -280,7 +280,7 @@ fn agrees(
     order: Order,
     cells: &mut Table<Cell>,
     new_cells: &mut Table<Cell>,
-) -> bool
+) -> bol
     requires { CanCheck old.now new.now uses.now × CanRun old.now × CanRun new.now }
     ensures { IsTrue result → AgreeOn old.now new.now uses.now order }
 {
@@ -298,7 +298,7 @@ fn agrees(
 }
 
 #[inline(always)]
-fn is_same_end(end: End, other: End) -> bool
+fn is_same_end(end: End, other: End) -> bol
     ensures { IsTrue result → (end ≡ other) × ((index : ℕ) → ¬ (end ≡ Ends.Stops index)) }
 {
     match (end, other) {
@@ -315,7 +315,7 @@ fn leave_same(
     cells: &Table<Cell>,
     new_cells: &Table<Cell>,
     index: u32,
-) -> bool
+) -> bol
     requires {
         CanCheck old.now new.now uses.now
         × (CanRun old.now × CanRun new.now)
@@ -338,7 +338,7 @@ fn leave_same(
 }
 
 #[inline(always)]
-fn is_same_word(cell: Cell, other: Cell) -> bool
+fn is_same_word(cell: Cell, other: Cell) -> bol
     ensures { IsTrue result → (bits : ℕ) × (cell ≡ Cells.Word bits) × (other ≡ Cells.Word bits) }
 {
     match (cell, other) {
@@ -356,7 +356,7 @@ fn hold_same(
     cells: &Table<Cell>,
     new_cells: &Table<Cell>,
     op: Op,
-) -> bool
+) -> bol
     requires {
         CanCheck old.now new.now uses.now
         × ((length cells.now ≤ old.now.len) × (length new_cells.now ≤ old.now.len))

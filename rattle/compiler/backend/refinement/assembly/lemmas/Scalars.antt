@@ -45,16 +45,16 @@ from RattleLemmas.Instructions use
 from RattleLemmas.Memory use load_bytes, update
 from RattleLemmas.Processor use at, load, set_flags as Core-set_flags, set_gpr, set_high
 from RattleLemmas.Widths use
-    Width as Widths-Width, bits, bytes as Widths-bytes, of_bool, w32, w64, w8
+    Width as Widths-Width, bits, bytes as Widths-bytes, of_bol, w32, w64, w8
 from RattleLemmas.Words use low_part as low, replace_low
-from RattleX86Words.Proofs.Bits use bit-eq-test_bit
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt
+from RattleX86Words.Profs.Bits use bit-eq-test_bit
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt
 from X86.Base.Bits use Bits, toNat
 from X86.Syntax.General use Sign
 from native.Bits use test_bit_def
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use mod-eq_of_lt, mod-mod
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, ◌∙◌, ◌≡◌
 
@@ -87,11 +87,11 @@ agrees_compared _ a b _first _second = record {
   less = ap some grind_qf;
 }
 
-bool_byte-eq : (b : Bool) → of_bool b ≡ cond b 1 0
-bool_byte-eq true = refl
-bool_byte-eq false = refl
+bol_byte-eq : (b : Bol) → of_bol b ≡ cond b 1 0
+bol_byte-eq true = refl
+bol_byte-eq false = refl
 
-sets_byte : (word : ℕ) (b : Bool) → replace_low w8 word (of_bool b) ≡ word / 256 * 256 + cond b 1 0
+sets_byte : (word : ℕ) (b : Bol) → replace_low w8 word (of_bol b) ≡ word / 256 * 256 + cond b 1 0
 sets_byte _ true = omega
 sets_byte _ false = omega
 
@@ -99,7 +99,7 @@ high-eq : (a b : ℕ) → a < 2 ^ 64 → b < 2 ^ 64 → high_half Sign.unsigned 
 high-eq a b first second = high_half_eq 64 a b ∙ rw (mod-eq_of_lt first, mod-eq_of_lt second)
 
 agrees_bits :
-    (size : Size) (x : Bits (bits (to_w size))) (n : ℕ) (ours : Option Bool) (carry : Bool)
+    (size : Size) (x : Bits (bits (to_w size))) (n : ℕ) (ours : Option Bol) (carry : Bol)
     → toNat x ≡ n
     → Has ours (some carry)
     → Agrees (no_parity x carry) (S.flags_of size n ours)
@@ -211,9 +211,9 @@ mod _ (c : Backend.Core) (v : ℕ → ℕ) (f : Flags) (next : ℕ) (ok : IsSoun
           (low-fits size n small.1))
   reading _ (imm _) _ _ is_valid _ = absurd (cc only is_valid)
 
-  knowing : (ours theirs : Option Bool) (result : Option Backend.State) (rest : Bool → Step)
+  knowing : (ours theirs : Option Bol) (result : Option Backend.State) (rest : Bol → Step)
       → Has ours theirs
-      → ((it : Bool) → theirs ≡ some it → Does result (rest it))
+      → ((it : Bol) → theirs ≡ some it → Does result (rest it))
       → Does result (S.if_known ours s rest)
   knowing none _ _ _ _ _ = λ never. absurd (cc only never)
   knowing (some it) _ _ _ has goes_on = goes_on it has
@@ -221,22 +221,22 @@ mod _ (c : Backend.Core) (v : ℕ → ℕ) (f : Flags) (next : ℕ) (ok : IsSoun
   -- ## Arithmetic
 
   computes :
-      (size : Size) (to : Register) (op : X.AluOp) (carry_in : Bool) (a b n : ℕ) (carry : Bool)
-      {overflow : Option Bool}
+      (size : Size) (to : Register) (op : X.AluOp) (carry_in : Bol) (a b n : ℕ) (carry : Bol)
+      {overflow : Option Bol}
       → Fits size a
       → Fits size b
-      → alu_number op (of_bool carry_in) (to_w size) a b ≡ n
-      → flags_number op (of_bool carry_in) (to_w size) a b
+      → alu_number op (of_bol carry_in) (to_w size) a b ≡ n
+      → flags_number op (of_bol carry_in) (to_w size) a b
         ≡ by_number
             (to_w size)
-            (alu_number op (of_bool carry_in) (to_w size) a b)
+            (alu_number op (of_bol carry_in) (to_w size) a b)
             (some carry)
             overflow
       → Does
           (some (
             with_result to
-              (alu_val op (of_bool carry_in) (to_w size) a b)
-              (alu_flags op (of_bool carry_in) (to_w size) a b)))
+              (alu_val op (of_bol carry_in) (to_w size) a b)
+              (alu_flags op (of_bol carry_in) (to_w size) a b)))
           (S.give size to s n (some carry))
   computes size to op carry_in a b n carry {overflow} first second is_result has_flags =
       sets to (S.flags_of size n (some carry))
@@ -268,13 +268,13 @@ mod _ (c : Backend.Core) (v : ℕ → ℕ) (f : Flags) (next : ℕ) (ok : IsSoun
   combines width32 S.minus to _ a b = computes size32 to X.AluOp.Sub false _ _ _ _ a b refl refl
   combines width64 S.minus to _ a b = computes size64 to X.AluOp.Sub false _ _ _ _ a b refl refl
   combines width32 S.plus_carry to _ a b = knowing f.carry _ _ _ ok.agrees.carry λ carry has.
-      rw (has, ← bool_byte-eq carry) (computes size32 to X.AluOp.Adc carry _ _ _ _ a b refl refl)
+      rw (has, ← bol_byte-eq carry) (computes size32 to X.AluOp.Adc carry _ _ _ _ a b refl refl)
   combines width64 S.plus_carry to _ a b = knowing f.carry _ _ _ ok.agrees.carry λ carry has.
-      rw (has, ← bool_byte-eq carry) (computes size64 to X.AluOp.Adc carry _ _ _ _ a b refl refl)
+      rw (has, ← bol_byte-eq carry) (computes size64 to X.AluOp.Adc carry _ _ _ _ a b refl refl)
   combines width32 S.minus_carry to _ a b = knowing f.carry _ _ _ ok.agrees.carry λ carry has.
-      rw (has, ← bool_byte-eq carry) (computes size32 to X.AluOp.Sbb carry _ _ _ _ a b refl refl)
+      rw (has, ← bol_byte-eq carry) (computes size32 to X.AluOp.Sbb carry _ _ _ _ a b refl refl)
   combines width64 S.minus_carry to _ a b = knowing f.carry _ _ _ ok.agrees.carry λ carry has.
-      rw (has, ← bool_byte-eq carry) (computes size64 to X.AluOp.Sbb carry _ _ _ _ a b refl refl)
+      rw (has, ← bol_byte-eq carry) (computes size64 to X.AluOp.Sbb carry _ _ _ _ a b refl refl)
   combines width32 S.compare _ _ a b =
       sets_flags (rw (alu_flags_is X.AluOp.Cmp false w32 _ _ a b) (agrees_compared size32 _ _ a b))
   combines width64 S.compare _ _ a b =
@@ -305,7 +305,7 @@ mod _ (c : Backend.Core) (v : ℕ → ℕ) (f : Flags) (next : ℕ) (ok : IsSoun
       reading size64 from _ _ is_valid
         λ raw reads small. rw reads (combines width64 o to raw (ok.words to) small)
 
-  steps_by_one : (size : Size) (to : Register) (op : X.AluOp) (a : ℕ) {carry overflow : Option Bool}
+  steps_by_one : (size : Size) (to : Register) (op : X.AluOp) (a : ℕ) {carry overflow : Option Bol}
       → Fits size a
       → Fits size 1
       → flags_number op 0 (to_w size) a 1
@@ -386,7 +386,7 @@ mod _ (c : Backend.Core) (v : ℕ → ℕ) (f : Flags) (next : ℕ) (ok : IsSoun
   picks S.extract size to mask n a b = sets to f (extract-eq size mask n a b) ok.agrees
   picks S.deposit size to mask n a b = sets to f (deposit-eq size mask n a b) ok.agrees
 
-  finds_lowest : (keeps_it : Bool) (size : Size) (to : Register) (n : ℕ)
+  finds_lowest : (keeps_it : Bol) (size : Size) (to : Register) (n : ℕ)
       → Fits size n
       → Does
           (some (

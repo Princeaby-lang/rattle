@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Finds a block that is a loop and only copies or fills, one element each turn.
+//! Finds a block that is a lop and only copies or fills, one element each turn.
 
 ghost {
   from Rattle.expand.specs.View use
-    Counts, IsLoad, Loops, Moves, Repeats, Stores, loop_of, source_of
+    Counts, IsLoad, Lops, Moves, Repeats, Stores, lop_of, source_of
 };
 ghost { from Rattle.expand.types use turns-Source as Source };
 ghost { from Rattle.expand_theory.specs.Lemmas.Bulk.Sounding use scale_for };
@@ -37,7 +37,7 @@ pub enum Source {
 /// `at` takes `phi`, an element goes to `to`, `sum` is `at + 1` and goes to `phi`, and the
 /// block repeats while `sum` is below `end`.
 #[derive(Clone, Copy)]
-pub struct Loop {
+pub struct Lop {
     pub head: Label,
     pub phi: Reg,
     pub at: Reg,
@@ -101,7 +101,7 @@ fn scale_for(w: Width) -> Scale
 }
 
 impl Source {
-    fn not_loaded(self, r: Reg) -> bool
+    fn not_loaded(self, r: Reg) -> bol
         ensures { T result → NotLoaded (source_of self) r.id }
     {
         match self {
@@ -112,9 +112,9 @@ impl Source {
     }
 }
 
-impl Loop {
+impl Lop {
     /// Whether the register is `at`, `phi` or `sum`, which count the turns.
-    fn counts_in(&self, r: Reg) -> bool
+    fn counts_in(&self, r: Reg) -> bol
         ensures {
             T (not result)
             → (r.id ≢ self.now.at.id) × (r.id ≢ self.now.phi.id) × (r.id ≢ self.now.sum.id)
@@ -124,14 +124,14 @@ impl Loop {
     }
 
     /// Whether no turn writes the register.
-    fn keeps(&self, r: Reg) -> bool
-        ensures { T result → Kept (loop_of self.now) r.id }
+    fn keeps(&self, r: Reg) -> bol
+        ensures { T result → Kept (lop_of self.now) r.id }
     {
         !self.counts_in(r) && self.source.not_loaded(r)
     }
 
-    fn keeps_operand(&self, operand: Operand) -> bool
-        ensures { T result → Fixed (loop_of self.now) operand }
+    fn keeps_operand(&self, operand: Operand) -> bol
+        ensures { T result → Fixed (lop_of self.now) operand }
     {
         match operand {
             Operand::Reg { reg } => self.keeps(reg),
@@ -140,14 +140,14 @@ impl Loop {
     }
 
     /// Whether the address is `at` elements past one that every turn keeps.
-    fn steps(&self, addr: Addr) -> bool
-        ensures { T result → Steps (loop_of self.now) addr }
+    fn steps(&self, addr: Addr) -> bol
+        ensures { T result → Steps (lop_of self.now) addr }
     {
         self.steps_at(addr.base, addr.index)
     }
 
-    fn steps_at(&self, base: Base, index: Index) -> bool
-        ensures { T result → StepsAt (loop_of self.now) base index }
+    fn steps_at(&self, base: Base, index: Index) -> bol
+        ensures { T result → StepsAt (lop_of self.now) base index }
     {
         let Index::Scaled { reg, scale } = index else {
             return false;
@@ -164,8 +164,8 @@ impl Loop {
         from.id == self.at.id && self.w == Width::W8 && self.keeps(reg)
     }
 
-    fn is_sound(&self) -> bool
-        ensures { T result → Sound (loop_of self.now) }
+    fn is_sound(&self) -> bol
+        ensures { T result → Sound (lop_of self.now) }
     {
         self.is_sourced(self.source)
             && self.steps(self.to)
@@ -175,8 +175,8 @@ impl Loop {
             && self.phi.id != self.sum.id
     }
 
-    fn is_sourced(&self, source: Source) -> bool
-        ensures { T result → Sourced (loop_of self.now) (source_of source) }
+    fn is_sourced(&self, source: Source) -> bol
+        ensures { T result → Sourced (lop_of self.now) (source_of source) }
     {
         match source {
             Source::Loaded { from, loaded } => self.loads(from, loaded),
@@ -185,14 +185,14 @@ impl Loop {
         }
     }
 
-    fn loads(&self, from: Addr, loaded: Reg) -> bool
-        ensures { T result → Sourced (loop_of self.now) (source_of (Source.Loaded from loaded)) }
+    fn loads(&self, from: Addr, loaded: Reg) -> bol
+        ensures { T result → Sourced (lop_of self.now) (source_of (Source.Loaded from loaded)) }
     {
         self.steps(from) && !self.counts_in(loaded)
     }
 
-    fn keeps_base(&self, base: Base) -> bool
-        ensures { T result → KeptBase (loop_of self.now) base }
+    fn keeps_base(&self, base: Base) -> bol
+        ensures { T result → KeptBase (lop_of self.now) base }
     {
         match base {
             Base::Reg { reg } => self.keeps(reg),
@@ -200,8 +200,8 @@ impl Loop {
         }
     }
 
-    fn keeps_index(&self, index: Index) -> bool
-        ensures { T result → KeptIndex (loop_of self.now) index }
+    fn keeps_index(&self, index: Index) -> bol
+        ensures { T result → KeptIndex (lop_of self.now) index }
     {
         match index {
             Index::Scaled { reg, .. } => self.keeps(reg),
@@ -209,8 +209,8 @@ impl Loop {
         }
     }
 
-    fn reloads(&self, from: Addr, loaded: Reg) -> bool
-        ensures { T result → Sourced (loop_of self.now) (again from loaded) }
+    fn reloads(&self, from: Addr, loaded: Reg) -> bol
+        ensures { T result → Sourced (lop_of self.now) (again from loaded) }
     {
         self.keeps_base(from.base)
             && self.keeps_index(from.index)
@@ -218,14 +218,14 @@ impl Loop {
             && !self.counts_in(loaded)
     }
 
-    fn fills(&self, value: Operand) -> bool
-        ensures { T result → Sourced (loop_of self.now) (source_of (Source.Byte value)) }
+    fn fills(&self, value: Operand) -> bol
+        ensures { T result → Sourced (lop_of self.now) (source_of (Source.Byte value)) }
     {
         self.keeps_operand(value) && has_one_byte(self.w, value)
     }
 }
 
-pub fn has_one_byte(w: Width, value: Operand) -> bool
+pub fn has_one_byte(w: Width, value: Operand) -> bol
     ensures { T result → OneByte w value }
 {
     match value {
@@ -242,7 +242,7 @@ enum Stored {
     None,
 }
 
-/// A load whose address names `at` steps with the loop, and any other stays at one address.
+/// A load whose address names `at` steps with the lop, and any other stays at one address.
 fn load_of(at: Reg, from: Addr, loaded: Reg) -> Source
     ensures { IsLoad from loaded result }
 {
@@ -345,10 +345,10 @@ fn counted(inst: Inst) -> Step
     }
 }
 
-/// The loop at `head`, where that block only copies or fills.
-pub fn find(f: &Func, head: Label) -> Option<Loop>
+/// The lop at `head`, where that block only copies or fills.
+pub fn find(f: &Func, head: Label) -> Option<Lop>
     requires { Sized f.now × Shaped f.now × (head.id < f.now.nblocks) }
-    ensures { Loops f.now head result }
+    ensures { Lops f.now head result }
 {
     let Block { insts, term } = f.blocks[head.id as usize];
     if insts.len < 4 || insts.len > 5 {
@@ -392,7 +392,7 @@ pub fn find(f: &Func, head: Label) -> Option<Loop>
     if back.id != head.id || !same(next, reg(sum)) {
         return None;
     }
-    let found = Loop {
+    let found = Lop {
         head,
         phi,
         at,
@@ -409,8 +409,8 @@ pub fn find(f: &Func, head: Label) -> Option<Loop>
     Some(found)
 }
 
-/// Whether the block is a loop that only fills.
-pub fn fills(f: &Func, head: Label) -> bool
+/// Whether the block is a lop that only fills.
+pub fn fills(f: &Func, head: Label) -> bol
     requires { Sized f.now × Shaped f.now × (head.id < f.now.nblocks) }
 {
     match find(f, head) {

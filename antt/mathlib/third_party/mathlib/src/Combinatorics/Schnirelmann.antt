@@ -19,7 +19,7 @@
 -- ## Implementation notes
 --
 -- We use `Finset.Ioc` rather than a set intersection since the set is finite by construction, which
--- reduces the proof obligations later that would arise with `Nat.card`.
+-- reduces the prof obligations later that would arise with `Nat.card`.
 --
 -- ## References
 --
@@ -103,9 +103,9 @@ mod Finset where
   pub from mathlib.Data.Finset.Insert.Finset use mem-singleton
   pub from mathlib.Data.Finset.Sum.Finset use
       card-disj_sum, disj_sum, inl-mem-disj_sum, inr-mem-disj_sum
-  pub from mathlib.Order.Interval.Finset.Basic.Finset use Ioo-insert_right
+  pub from mathlib.Order.Interval.Finset.Basic.Finset use Io-insert_right
   pub from mathlib.Order.Interval.Finset.Defs.Finset use
-      Icc, Ioo, mem-Icc, mem-Ioc, mem-Iocᵖ, mem-Ioo
+      Icc, Io, mem-Icc, mem-Ioc, mem-Iocᵖ, mem-Io
   unfoldable pub from mathlib.Data.Finset.Card.Finset use card
   unfoldable pub from mathlib.Order.Interval.Finset.Defs.Finset use Ioc
 mod Int where
@@ -120,7 +120,7 @@ mod Nat where
       one-mod-eq-one
   pub from mathlib.Algebra.Arithmetic.NatPrelude use succ-pos
   pub from mathlib.Algebra.Group.Nat.Even.Nat use not-Even-one
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use lt-floor-add-one
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use lt-flor-add-one
   pub from mathlib.Data.Int.Cast.Basic.Nat use cast-pred
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-add-one, cast-one, cast-two, cast-zero
@@ -128,7 +128,7 @@ mod Nat where
       cast-le, cast-le-one, cast-pos', cast_nonneg', mono_cast
   pub from mathlib.Data.Nat.Cast.Order.Ring.Nat use cast-pos
   pub from mathlib.Data.Nat.Prime.Defs.Nat use Primeᵖ, not-Prime-one
-  pub from mathlib.Order.Interval.Finset.Nat.Nat use card-Icc, card-Ioc, card-Ioo
+  pub from mathlib.Order.Interval.Finset.Nat.Nat use card-Icc, card-Ioc, card-Io
   unfoldable pub from mathlib.Base.Nat.Nat use pred, shift_right, sub
 
   pub mod ModEq where
@@ -224,11 +224,11 @@ mod _ {A : Set ℕ} ⦃dA : DecidablePred λ (x : ℕ). x ∈ᵖ A⦄ where
             (div-le-div_of_nonneg_right
               (rw (← Nat.cast-pred {R = ℝ} hk') (
                 Nat.cast-le.1
-                  let this : Finset.filter (◌∈ᵖ A) (Finset.Ioc 0 k) ⊆ Finset.Ioo 0 k =
-                      rw (← Finset.Ioo-insert_right hk', Finset.filter-insert {α = ℕ} _ _,
+                  let this : Finset.filter (◌∈ᵖ A) (Finset.Ioc 0 k) ⊆ Finset.Io 0 k =
+                      rw (← Finset.Io-insert_right hk', Finset.filter-insert {α = ℕ} _ _,
                           ite-eq_right λ x. hk (dec x))
-                        (Finset.filter-subset (◌∈ᵖ A) (Finset.Ioo 0 k)) in
-                    le_of_le_of_eq (Finset.card-le-card this) (Nat.card-Ioo 0 k)))
+                        (Finset.filter-subset (◌∈ᵖ A) (Finset.Io 0 k)) in
+                    le_of_le_of_eq (Finset.card-le-card this) (Nat.card-Io 0 k)))
               (le_of_lt ((Nat.cast-pos' ⦃h = NeZero.one⦄ {n = k}).1 hk'))))
 
   -- The Schnirelmann density of a set not containing `1` is `𝟘`.
@@ -379,7 +379,7 @@ schnirelmann_density-Finset A =
             (div-lt_iff₀ (Nat.cast-pos.1 (Nat.succ-pos N))).1 (
               (div-lt_iff₀' hε).0 (
                 subst⁻¹ (λ (x : ℝ). ℕ↑ count / ε < x) (Nat.cast-add-one {R = ℝ} N)
-                  (lt_of_lt_of_le' (Nat.lt-floor-add-one (ℕ↑ (♯ A) / ε)) (
+                  (lt_of_lt_of_le' (Nat.lt-flor-add-one (ℕ↑ (♯ A) / ε)) (
                     div-le-div_of_nonneg_right
                       (Monotone.unfold (Nat.mono_cast {α = ℝ}) count (♯ A) (
                         Finset.card-le-card (of_true (
@@ -542,20 +542,20 @@ add-eq-univ_of_one-le-schirelmann_density-add-schnirelmann_density {A} {B} hA hB
         → z ∈ Finset.disj_sum
             (Finset.filter (◌∈ᵖ A) (Finset.Ioc 0 n))
             (Finset.filter (◌∈ᵖ B) (Finset.Ioc 0 n))
-        → f n z ∈ Finset.Ioo 0 n
+        → f n z ∈ Finset.Io 0 n
     I n u v (Sum.inl a) z =
         let h = Finset.mem-filter.0 (Finset.inl-mem-disj_sum.0 z) in
         let k = Finset.mem-Ioc.0 h.0 in
         let q = k.1 in
         let r : a ≢ n = λ e. u (subst (λ j. j ∈ A) e h.1) in
-        let s : 0 < a × a < n = (k.0, omega nat_arith) in Finset.mem-Ioo.1 s
+        let s : 0 < a × a < n = (k.0, omega nat_arith) in Finset.mem-Io.1 s
     I n u v (Sum.inr b) z =
         let h = Finset.mem-filter.0 (Finset.inr-mem-disj_sum.0 z) in
         let k = Finset.mem-Ioc.0 h.0 in
         let p = k.0 in
         let q = k.1 in
         let r : b ≢ n = λ e. v (subst (λ j. j ∈ B) e h.1) in
-        let s : 0 < n - b × n - b < n = (omega nat_arith, omega nat_arith) in Finset.mem-Ioo.1 s
+        let s : 0 < n - b × n - b < n = (omega nat_arith, omega nat_arith) in Finset.mem-Io.1 s
 
     G : (n : ℕ)
         → n ≤ ♯ (Finset.filter (◌∈ᵖ A) (Finset.Ioc 0 n)) + ♯ Finset.filter (◌∈ᵖ B) (Finset.Ioc 0 n)
@@ -587,13 +587,13 @@ add-eq-univ_of_one-le-schirelmann_density-add-schnirelmann_density {A} {B} hA hB
               (Finset.filter (◌∈ᵖ A) (Finset.Ioc 0 (suc m)))
               (Finset.filter (◌∈ᵖ B) (Finset.Ioc 0 (suc m)))
     C m u v =
-        let k : ♯ (Finset.Ioo 0 (suc m)) < suc m = rw (Nat.card-Ioo 0 (suc m)) (omega nat_arith) in
+        let k : ♯ (Finset.Io 0 (suc m)) < suc m = rw (Nat.card-Io 0 (suc m)) (omega nat_arith) in
         lt_of_lt_of_le
           (lt_of_le_of_lt
             (Finset.card-le-card (
               Finset.subset_iff.1 λ x y.
                 obtain (Finset.mem-image.0 y)
-                  λ z w. subst (λ j. j ∈ Finset.Ioo 0 (suc m)) w.1 (I (suc m) u v z w.0)))
+                  λ z w. subst (λ j. j ∈ Finset.Io 0 (suc m)) w.1 (I (suc m) u v z w.0)))
             k)
           (rw Finset.card-disj_sum (G (suc m)))
 

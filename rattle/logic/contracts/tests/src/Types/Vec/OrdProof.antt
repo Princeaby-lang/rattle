@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- The library with `Ord`, proved from the vector's interface alone.
-mod OrdProof {𝓁} where
+mod OrdProf {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
 from RattleContracts.Bounds {𝓁} use the_method
@@ -40,27 +40,27 @@ from RattleSep.Statements.Accesses {𝓁} use loading
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Scalars use typed_int, typed_usize, usize_result
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, assigning, branching, computing, looping, repeating, returning, rewriting, typing
+    Invariant, assigning, branching, computing, loping, repeating, returning, rewriting, typing
 from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use Cost, Measure, no_calls
 from RattleTriples.Tests use T
-from RattleTypes.Builtin.Shared {𝓁} use look_scalar, read_close, read_open
+from RattleTypes.Builtin.Shared {𝓁} use lok_scalar, read_close, read_open
 from RattleTypes.Rules.Ownership {𝓁} use shared_twice
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub ord_crate : (floor : Measure) → Crate
-ord_crate floor =
-    crate (ord_exports floor)
+abbrev pub ord_crate : (flor : Measure) → Crate
+ord_crate flor =
+    crate (ord_exports flor)
       [ (byte_cmp_id, byte_cmp_code), (vec_cmp_id, vec_cmp_code), (ascends_id, ascends_code) ]
 
 abbrev after_first : Model → (count : ℕ) → Model
@@ -94,8 +94,8 @@ label_is : (z : ℤ)
 label_is (pos _) _ = refl
 label_is (negsuc _) e = absurd (grind only e)
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measure} {cost : Cost}
-    (vecs : Sees (vec_exports floor cost)) where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {flor : Measure} {cost : Cost}
+    (vecs : Sees (vec_exports flor cost)) where
   as_label : (v : Value) (m : Model)
       → HasType (int_type u8) v
       → scalar_model v ≡ m
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
         nothing_known refl refl
         λ g τ t live _. do
           have [ "pre" ] [ "a", "b" ] itself
-          update [ "a", "alive" ] [ "a", "alive" ] (look_scalar _ _ _ _ live)
+          update [ "a", "alive" ] [ "a", "alive" ] (lok_scalar _ _ _ _ live)
           a ← obtain "a" itself
           update [ "a", "alive" ] [ "a" ] (read_open _ _ _ _ _ live)
           _ ← obtain "a" itself
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
           update [ "opened", "a" ] [ "alive" ] (read_close _ _ _ _)
           typed ← typing 2 refl
           rewriting 2 refl (as_label a.0 g.0 typed a.1)
-          update [ "b", "alive" ] [ "b", "alive" ] (look_scalar _ _ _ _ live)
+          update [ "b", "alive" ] [ "b", "alive" ] (lok_scalar _ _ _ _ live)
           b ← obtain "b" itself
           update [ "b", "alive" ] [ "b" ] (read_open _ _ _ _ _ live)
           _ ← obtain "b" itself
@@ -144,7 +144,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
           leaving [] refl (give (says 1 (grind only (not_less, not_greater))))
 
   vec_cmp_meets : (T : Name) (w : Concrete) (cmp : Comparison) (element needs : Model → Needs)
-      → ((m : Model) → WalksVec floor (λ n. n) (needs m) element m)
+      → ((m : Model) → WalksVec flor (λ n. n) (needs m) element m)
       → Satisfied (compares_by w T cmp element)
       → Implements vec_cmp_code
           [ concrete_of T, w ]
@@ -181,7 +181,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
             holds = λ _. shared (VecOf T) g.2 g.0 g.3 ∗ shared (VecOf T) g.2 g.1 g.4;
             size = λ h. len_of g.0 - h.0;
           }
-          h ← looping rounds (0, omega, omega, refl) [ "pre" ] "pre" refl itself
+          h ← loping rounds (0, omega, omega, refl) [ "pre" ] "pre" refl itself
           let in_own = h.1
           let in_other = h.2
           let from_here =
@@ -261,7 +261,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
         λ g τ t live suits. do
           let method = the_method _ _ _ (cmp_contract T cmp element) given_bound
           let says =
-              λ (result : Bool) (e : result ≡ (eqb (cmp a b) 0 && eqb (cmp b c) 0)). ap Value.bool e
+              λ (result : Bol) (e : result ≡ (eqb (cmp a b) 0 && eqb (cmp b c) 0)). ap Value.bol e
           have [ "pre" ] [ "a", "b", "c" ] itself
           have [ "a" ] [ "a", "a again" ] (shared_twice T g.0 a g.1)
           have [ "b" ] [ "b", "b again" ] (shared_twice T g.0 b g.2)
@@ -302,7 +302,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {floor : Measu
           returning refl
           leaving [] refl (give (says false (grind only first_fails)))
 
-  pub ord_proved : Proved (ord_crate floor)
+  pub ord_proved : Proved (ord_crate flor)
   ord_proved _ _ byte_cmp_declared = byte_cmp_meets
   ord_proved _ _ (vec_cmp_declared T w cmp element needs may) =
       meets_provided (denotation S.declarations vec_cmp_code [ concrete_of T, w ])

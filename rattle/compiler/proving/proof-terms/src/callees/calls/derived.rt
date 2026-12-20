@@ -35,11 +35,11 @@ struct RawTag<'a> {
 struct Path<'a> {
     /// The next fact is the last.
     unread: Vec<Fact<'a>>,
-    /// The tag of `self` and then of `other`, each with the proof that it is that.
+    /// The tag of `self` and then of `other`, each with the prof that it is that.
     tags: Vec<(Expr<'a>, Expr<'a>)>,
     /// What the test compared, if it wasn't those.
     raw_tags: Vec<RawTag<'a>>,
-    /// The same proofs for their ranks.
+    /// The same profs for their ranks.
     ranks: Vec<Expr<'a>>,
     /// For each of the two, that it is some variant, and which.
     variants: (Option<(Expr<'a>, String)>, Option<(Expr<'a>, String)>),
@@ -78,22 +78,22 @@ struct Method<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// Asks for a claim, with this proof from what the goal knows as its answer.
+    /// Asks for a claim, with this prof from what the goal knows as its answer.
     pub(crate) fn ask_answered(
         &mut self,
         name: &str,
         claim: Typed<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         let (x, count) = (self.exprs, self.asked.goals.len());
         let asked = self.ask_here(name, claim);
-        self.set_default_answer(count, x.function(&["before"], proof));
+        self.set_default_answer(count, x.function(&["before"], prof));
         asked
     }
 
     /// For the goal at this position, if there is one.
-    pub(crate) fn set_default_answer(&mut self, position: usize, proof: Expr<'a>) {
-        let (x, mut binders, mut answer) = (self.exprs, Vec::new(), self.for_any_generics(proof));
+    pub(crate) fn set_default_answer(&mut self, position: usize, prof: Expr<'a>) {
+        let (x, mut binders, mut answer) = (self.exprs, Vec::new(), self.for_any_generics(prof));
         while let Node::Pi(binder, _, inside) = x.node(answer) {
             binders.push(binder);
             answer = inside;
@@ -171,7 +171,7 @@ impl<'a> Builder<'a> {
         })
     }
 
-    /// The proof that a derived method may return this.
+    /// The prof that a derived method may return this.
     pub(crate) fn as_derived(&self, returned: Expr<'a>) -> Option<Expr<'a>> {
         let (x, method) = (self.exprs, self.derived_method(returned)?);
         let mut entries = Vec::new();
@@ -184,7 +184,7 @@ impl<'a> Builder<'a> {
         }
 
         let (first, on_paths) = (method.layer(method.left), method.prove(entries)?);
-        let (folded, second, third, proof) = if method.lang == LangItem::Hash {
+        let (folded, second, third, prof) = if method.lang == LangItem::Hash {
             // A derived method's own parameter `H` is called `H-own`.
             let view = x.field(x.field(x.the("generics"), "H-own-Hasher"), "state");
             let state = self.state.parameters.get(1)?.original.typed.term;
@@ -209,9 +209,9 @@ impl<'a> Builder<'a> {
             )
         };
         let Some(steps) = method.unfolded else {
-            return Some(proof);
+            return Some(prof);
         };
-        Some(x.apply(folded, &[steps, method.left, second, third, proof]))
+        Some(x.apply(folded, &[steps, method.left, second, third, prof]))
     }
 }
 
@@ -308,10 +308,10 @@ impl<'a> Method<'a> {
     /// Each call says what the state became, and so does the end of its borrow.
     fn after_feeding(&self, mut path: Path<'a>) -> Expr<'a> {
         let x = self.x;
-        let mut proof = self.lemma("no_part", &[x.refl()]);
+        let mut prof = self.lemma("no_part", &[x.refl()]);
         while let Some(fact) = path.tests.pop() {
-            proof = if fact.name == "ensures" {
-                self.lemma("next_part", &[fact.term, proof])
+            prof = if fact.name == "ensures" {
+                self.lemma("next_part", &[fact.term, prof])
             } else {
                 self.lemma("no_part", &[fact.term])
             };
@@ -322,7 +322,7 @@ impl<'a> Method<'a> {
             Some(it) => it.1,
             None => self.lemma("unread_tag", &[self.steps, self.layer(self.left)]),
         };
-        self.lemma("at_variant", &[self.steps, has_tag, is, proof])
+        self.lemma("at_variant", &[self.steps, has_tag, is, prof])
     }
 
     fn read(&self, fact: Fact<'a>, path: &mut Path<'a>, pending: &mut Vec<(Hole, Path<'a>)>) {
@@ -436,18 +436,18 @@ impl<'a> Method<'a> {
             }
         }
 
-        let mut proof = match answers.pop() {
+        let mut prof = match answers.pop() {
             Some((last, is_returned)) => self.lemma("last_field", &[self.steps, last, is_returned]),
             None => self.lemma("no_field", &[self.steps, x.refl()]),
         };
         while let Some((earlier, _)) = answers.pop() {
-            proof = self.lemma("next_field", &[self.steps, earlier, proof]);
+            prof = self.lemma("next_field", &[self.steps, earlier, prof]);
         }
 
         let is = |variant: &Option<(Expr<'a>, String)>| variant
             .as_ref()
             .map_or(x.refl(), |it| it.0);
-        let of_fields = [self.steps, is(left), is(right), proof];
+        let of_fields = [self.steps, is(left), is(right), prof];
         Some(self.lemma("at_variants", &of_fields))
     }
 
@@ -458,11 +458,11 @@ impl<'a> Method<'a> {
             Head::Scalar(Scalar::Int(_)) => "nat",
             _ if self.lang != LangItem::PartialEq => return self.answer_of_call(tests),
             Head::Scalar(Scalar::Char) => "nat",
-            Head::Scalar(Scalar::Bool) => {
+            Head::Scalar(Scalar::Bol) => {
                 let test = tests.pop()?;
                 let (left, right) = self.sides(self.sides(test.ty)?.0)?;
                 return Some((
-                    self.lemma("bool-tested", &[left, right, test.term]),
+                    self.lemma("bol-tested", &[left, right, test.term]),
                     self.x.refl(),
                 ));
             }
@@ -506,7 +506,7 @@ impl<'a> Method<'a> {
     }
 
     /// The code asks whether one is less, and then whether it is greater. Also says if they are equal.
-    fn order_of_numbers(&self, sort: &str, tests: &mut Vec<Fact<'a>>) -> Option<(Expr<'a>, bool)> {
+    fn order_of_numbers(&self, sort: &str, tests: &mut Vec<Fact<'a>>) -> Option<(Expr<'a>, bol)> {
         let first = tests.pop()?;
         if self.head(first.ty).ends_with("Less") {
             return Some((self.lemma(&format!("{sort}-less"), &[first.term]), false));
@@ -546,7 +546,7 @@ impl<'a> Method<'a> {
         let (x, viewed) = (self.x, self.of_layers(fact.term));
         match self.layer_of(fact, beside, variant) {
             Some(is) => x.apply(
-                x.global(&ItemPath::root("std").child("Path"), "◌∙◌"),
+                x.global(&ItemPath::rot("std").child("Path"), "◌∙◌"),
                 &[viewed, is],
             ),
             None => viewed,
@@ -582,7 +582,7 @@ impl<'a> Method<'a> {
     }
 
     fn ap(&self) -> Expr<'a> {
-        self.x.global(&ItemPath::root("std").child("Path"), "ap")
+        self.x.global(&ItemPath::rot("std").child("Path"), "ap")
     }
 
     fn lemma(&self, name: &str, arguments: &[Expr<'a>]) -> Expr<'a> {
@@ -599,7 +599,7 @@ impl<'a> Method<'a> {
         None
     }
 
-    fn is_constant(&self, term: Expr<'a>) -> bool {
+    fn is_constant(&self, term: Expr<'a>) -> bol {
         !self.head(term).is_empty()
     }
 

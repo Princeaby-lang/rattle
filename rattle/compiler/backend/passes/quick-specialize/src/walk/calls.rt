@@ -3,7 +3,7 @@
 
 //! Copies calls and returns, and inlines callees.
 
-ghost { from Rattle.specializer.specs.Internal.Copying use Chooses, CopiesReturn, FindsTarget };
+ghost { from Rattle.specializer.specs.Internal.Copying use Choses, CopiesReturn, FindsTarget };
 ghost {
   from Rattle.specializer.specs.Internal.Nested.Resuming use
     Enters, GoesOn, IsAtControl, Leads, LeavesCallee, Resumed, spot, start
@@ -50,10 +50,10 @@ where
         (Leads {l}) frame.old (start b.old w.old position it) (spot g.now frame.new b.new w.new) result
     }
 {
-    let is_in_loop = comes_again(&b.store, w, frame, position);
+    let is_in_lop = comes_again(&b.store, w, frame, position);
     it.c = target(b, g, w, frame, it.c);
     let is_decided = is_decided(b, g, w, frame, it);
-    let Some(callee) = choose(&b.terms, g, w, frame, it, is_decided, is_in_loop) else {
+    let Some(callee) = chose(&b.terms, g, w, frame, it, is_decided, is_in_lop) else {
         it.a = copy_list(&mut b.store, w, frame, it.list());
         it.ty = closed(b, g, w, frame, it.ty);
         let value = b.perform(it);
@@ -67,7 +67,7 @@ where
     };
 
     if !callee.returns_early {
-        let caller = inline(b, g, w, frame, it, &callee, Returns::Last, is_in_loop);
+        let caller = inline(b, g, w, frame, it, &callee, Returns::Last, is_in_lop);
         return Step::Call(
             callee.parameter_count,
             Waiting::LastCallee(caller, position),
@@ -75,37 +75,37 @@ where
     }
     let switch = thread::switch_after(&b.store, &mut b.terms, frame, position, callee.result);
     if let Some(at) = switch {
-        return thread::thread(b, g, w, frame, position, at, &callee, is_in_loop);
+        return thread::thread(b, g, w, frame, position, at, &callee, is_in_lop);
     }
 
     let (variable, done) = (b.variable(callee.result), control::open_block(b));
     let returns = Returns::Joined(variable, done);
-    let caller = inline(b, g, w, frame, it, &callee, returns, is_in_loop);
+    let caller = inline(b, g, w, frame, it, &callee, returns, is_in_lop);
     Step::Call(
         callee.parameter_count,
         Waiting::JoinedCallee(caller, position, variable, done),
     )
 }
 
-/// Whether a loop comes back to this call. None does if the run goes on to a stop, or to the
+/// Whether a lop comes back to this call. None does if the run goes on to a stop, or to the
 /// function's return. Either answer is right.
 #[never_panics]
-fn comes_again(store: &Store<'_>, w: &Walker, frame: &Frame, call: u32) -> bool
+fn comes_again(store: &Store<'_>, w: &Walker, frame: &Frame, call: u32) -> bol
     requires { HasRows store.now frame.now frame.now.len }
 {
-    if w.loops == 0 || !frame.inlines {
+    if w.lops == 0 || !frame.inlines {
         return false;
     }
     let (next, mut depth) = (call.saturating_add(1), 0u32);
     for position in next..frame.len.min(next.saturating_add(MAX_ROWS_TO_A_STOP)) {
         let it = fetch(store, frame, position);
         match it.op {
-            Op::Switch | Op::Loop | Op::Block | Op::Storage => depth = depth.wrapping_add(1),
+            Op::Switch | Op::Lop | Op::Block | Op::Storage => depth = depth.wrapping_add(1),
             Op::Return => return !frame.is_outermost || depth > 0,
             Op::Exit if it.c < call => return true,
             Op::Abort(_) | Op::Unreachable if depth == 0 => return false,
-            Op::Case | Op::EndSwitch | Op::EndLoop if depth == 0 => return true,
-            Op::EndSwitch | Op::EndLoop | Op::EndBlock | Op::EndStorage => {
+            Op::Case | Op::EndSwitch | Op::EndLop if depth == 0 => return true,
+            Op::EndSwitch | Op::EndLop | Op::EndBlock | Op::EndStorage => {
                 depth = depth.saturating_sub(1);
             }
             _ => {}
@@ -216,7 +216,7 @@ where
 /// Whether the callee starts with a switch on a variant that is known here, as a drop often does.
 #[inline(always)]
 #[never_panics]
-fn is_decided(b: &Builder<'_>, g: &Graph<'_>, w: &Walker, frame: &Frame, call: Instruction) -> bool
+fn is_decided(b: &Builder<'_>, g: &Graph<'_>, w: &Walker, frame: &Frame, call: Instruction) -> bol
     requires arguments { HasSlots b.now.store.lists w.now frame.now call.a call.b }
     requires callee { IsIndexed b.now.terms g.now × HasRecord b.now.terms call.c }
     requires stored {
@@ -249,17 +249,17 @@ fn finished(terms: &Terms<'_>, g: &Graph<'_>, callee: TermId) -> Option<Code>
 /// The code to copy in the place of the call, if there is any.
 #[inline(always)]
 #[never_panics]
-fn choose(
+fn chose(
     terms: &Terms<'_>,
     g: &Graph<'_>,
     w: &mut Walker,
     frame: &Frame,
     call: Instruction,
-    is_decided: bool,
-    is_in_loop: bool,
+    is_decided: bol,
+    is_in_lop: bol,
 ) -> Option<Code>
     requires { IsIndexed terms.now g.now × HasRecord terms.now call.c }
-    ensures { Chooses terms.now g.now w.old w.new call result }
+    ensures { Choses terms.now g.now w.old w.new call result }
 {
     if !frame.inlines & !is_decided {
         return None;
@@ -271,7 +271,7 @@ fn choose(
         call.c,
         frame.is_outermost,
         is_decided,
-        is_in_loop,
+        is_in_lop,
     )?;
     if fits(w, call, &callee) {
         Some(callee)
@@ -282,7 +282,7 @@ fn choose(
 
 /// The call has the right number of arguments, and the callee's values can be numbered.
 #[never_panics]
-fn fits(w: &Walker, call: Instruction, callee: &Code) -> bool
+fn fits(w: &Walker, call: Instruction, callee: &Code) -> bol
     ensures {
         result ≡ true
         → (call.b ≡ callee.now.parameter_count)
@@ -302,7 +302,7 @@ pub(super) fn inline<level l>(
     call: Instruction,
     callee: &Code,
     returns: Returns,
-    is_in_loop: bool,
+    is_in_lop: bol,
 ) -> Frame
 where
     l >= 1,
@@ -319,7 +319,7 @@ where
 {
     let (caller, inner) = (
         *frame,
-        new_frame(b, g, w, callee, None, returns, is_in_loop),
+        new_frame(b, g, w, callee, None, returns, is_in_lop),
     );
     for index in 0..callee.parameter_count {
         let argument = value_in(w, &caller, b.store.lists.later(call.list().start, index));
@@ -373,7 +373,7 @@ where
         }
         Returns::Threaded(variable, done, switch) => {
             b.set(variable, value);
-            let test = if is_bool(b, variable) {
+            let test = if is_bol(b, variable) {
                 value
             } else {
                 b.emit(instruction(Op::VariantOf, TAG, value, 0, 0))
@@ -384,7 +384,7 @@ where
 }
 
 #[never_panics]
-fn is_bool(b: &Builder<'_>, variable: u32) -> bool
+fn is_bol(b: &Builder<'_>, variable: u32) -> bol
     requires { variable < length b.now.variables }
     ensures { (it : _) → get_elem__ b.now.variables variable ≡ some it → result ≡ eqb it.ty 1 }
 {

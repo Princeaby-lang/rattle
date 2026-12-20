@@ -3,7 +3,7 @@
 
 //! Whether a new line gives a word the low bits that its fact names.
 
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
 ghost {
   from Rattle.simplify.specs.Checks.Sharing use
     FactAt, Fits, GivesSmall, InRegs, LowFills, LowLends, LowSum, MakesHere, NumberLends,
@@ -24,7 +24,7 @@ use support::word;
 
 impl Here<'_> {
     /// Whether the low bits of `x` are those of `a`. The answer says whether `a` is known to fit.
-    fn lends_low(&self, x: Operand, a: Operand, w: Width) -> Option<bool>
+    fn lends_low(&self, x: Operand, a: Operand, w: Width) -> Option<bol>
         requires { Ready_ self.now × InRegs x }
         ensures { IfSome result (LowLends self.now x a w) }
     {
@@ -41,9 +41,9 @@ impl Here<'_> {
         Some(it.exact)
     }
 
-    fn moves_low(&self, it: &Fact, src: Operand, list: &mut Regs) -> bool
-        requires { Ready_ self.now × Fits it.now self.now.at.n × InRegs src × Room_ list.old }
-        ensures { Room_ list.new × (T result → LowFills self.now it.now src) }
+    fn moves_low(&self, it: &Fact, src: Operand, list: &mut Regs) -> bol
+        requires { Ready_ self.now × Fits it.now self.now.at.n × InRegs src × Rom_ list.old }
+        ensures { Rom_ list.new × (T result → LowFills self.now it.now src) }
     {
         let part = it.first();
         let Some(line) = self.line_of(part, list) else {
@@ -73,11 +73,11 @@ impl Here<'_> {
         x: Operand,
         y: Operand,
         list: &mut Regs,
-    ) -> bool
+    ) -> bol
         requires {
-            Ready_ self.now × Fits it.now self.now.at.n × InRegs x × InRegs y × Room_ list.old
+            Ready_ self.now × Fits it.now self.now.at.n × InRegs x × InRegs y × Rom_ list.old
         }
-        ensures { Room_ list.new × (T result → LowSum self.now it.now op s x y) }
+        ensures { Rom_ list.new × (T result → LowSum self.now it.now op s x y) }
     {
         let Some(line) = self.line_of(it.first(), list) else {
             return false;
@@ -103,15 +103,15 @@ impl Here<'_> {
         fits_if_exact(it, line)
     }
 
-    pub fn makes_low(&self, nth: usize, it: &Fact, list: &mut Regs) -> bool
+    pub fn makes_low(&self, nth: usize, it: &Fact, list: &mut Regs) -> bol
         requires {
             Ready_ self.now
             × (self.now.at.row < self.now.g.now.ninsts)
             × FactAt self.now.plan.now nth self.now.at.n it.now
             × T it.now.is_low
-            × Room_ list.old
+            × Rom_ list.old
         }
-        ensures { Room_ list.new × (T result → MakesHere self.now nth) }
+        ensures { Rom_ list.new × (T result → MakesHere self.now nth) }
     {
         let inst = self.g.insts[self.at.row];
         if let Inst::Move { dst, src } = inst {
@@ -137,7 +137,7 @@ impl Here<'_> {
     }
 }
 
-fn number_lends(x: Operand, a: Operand, w: Width) -> Option<bool>
+fn number_lends(x: Operand, a: Operand, w: Width) -> Option<bol>
     ensures { IfSome result (NumberLends x a w) }
 {
     if !same(x, a) {
@@ -149,7 +149,7 @@ fn number_lends(x: Operand, a: Operand, w: Width) -> Option<bool>
     Some(bits <= word::mask(w))
 }
 
-fn fits_if_exact(it: &Fact, line: Inst) -> bool
+fn fits_if_exact(it: &Fact, line: Inst) -> bol
     ensures { T result → T it.now.exact → GivesSmall line it.now.w }
 {
     if !it.exact {

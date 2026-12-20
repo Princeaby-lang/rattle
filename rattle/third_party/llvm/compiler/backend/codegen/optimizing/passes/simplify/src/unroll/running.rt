@@ -1,4 +1,4 @@
-//===- LoopUnroll.cpp - Loop unroller pass --------------------------------===//
+//===- LopUnroll.cpp - Lop unroller pass --------------------------------===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -7,12 +7,12 @@
 //===----------------------------------------------------------------------===//
 // Modified by Anthropic, 2026-12-14
 
-//! Runs a loop on the numbers that it starts from, to count its turns and to price what is left of
+//! Runs a lop on the numbers that it starts from, to count its turns and to price what is left of
 //! them once those numbers are folded. A test of anything else takes both ways. It follows numbers
 //! and addresses of the area through the frame, as the walk does once the turns stand in a line.
 
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.TheConstants use unroll-counted-MEMBERS as MEMBERS };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Listed };
 
@@ -44,21 +44,21 @@ pub struct Tables {
     pub cells: [Cell; REGS],
     /// The last turn that reached each block.
     pub reached: [u64; BLOCKS],
-    /// Turns are numbered across loops, and those before `first` are of others.
+    /// Turns are numbered across lops, and those before `first` are of others.
     pub first: u64,
     pub turn: u64,
-    /// A turn of the loop in hand has reached a call.
-    pub calls: bool,
-    /// A turn has divided by a number that the loop carries, which unrolling makes a constant.
-    pub divides: bool,
+    /// A turn of the lop in hand has reached a call.
+    pub calls: bol,
+    /// A turn has divided by a number that the lop carries, which unrolling makes a constant.
+    pub divides: bol,
     /// The turn in hand has decided a test.
-    pub decides: bool,
+    pub decides: bol,
     pub frame: Frame,
     /// Another way through this turn doesn't pass the block in hand.
-    pub is_aside: bool,
+    pub is_aside: bol,
 }
 
-/// The most rows that the copies of a loop may hold before they are folded.
+/// The most rows that the copies of a lop may hold before they are folded.
 const MAX_ROWS: u32 = 6000;
 
 /// What a branch and a switch that stay cost.
@@ -66,15 +66,15 @@ const BRANCH_COST: u32 = 2;
 
 const SWITCH_COST: u32 = 8;
 
-/// What a call costs, and the most turns of a loop that reaches one.
+/// What a call costs, and the most turns of a lop that reaches one.
 const CALL_COST: u32 = 12;
 
 const MAX_CALLING_TRIPS: u32 = 8;
 
-/// The same for a loop whose divisors become constants, as one over the digits of a number.
+/// The same for a lop whose divisors become constants, as one over the digits of a number.
 pub const MAX_DIVIDING_TRIPS: u32 = 10;
 
-/// The number that a line above the loop gave the register.
+/// The number that a line above the lop gave the register.
 fn number_above(f: &Func, writers: &[u32; REGS], r: Reg) -> Option<u64> {
     let row = writers[r.id as usize % REGS] as usize;
     if row >= f.ninsts || row >= INSTS {
@@ -111,7 +111,7 @@ fn divided(op: DivOp, s: Size, lhs: u64, rhs: u64) -> Option<u64> {
     }
 }
 
-fn same_number(a: Option<u64>, b: Option<u64>) -> bool {
+fn same_number(a: Option<u64>, b: Option<u64>) -> bol {
     match (a, b) {
         (Some(x), Some(y)) => x == y,
         _ => false,
@@ -132,7 +132,7 @@ impl Tables {
         }
     }
 
-    fn outcome(&self, f: &Func, writers: &[u32; REGS], test: Test) -> Option<bool> {
+    fn outcome(&self, f: &Func, writers: &[u32; REGS], test: Test) -> Option<bol> {
         match test {
             Test::Int { cond, w, lhs, rhs } => {
                 let a = self.value(f, writers, lhs)?;
@@ -266,8 +266,8 @@ impl Tables {
         };
     }
 
-    /// Whether the line divides by a register to which this loop gave a number.
-    fn has_known_divisor(&self, inst: Inst) -> bool {
+    /// Whether the line divides by a register to which this lop gave a number.
+    fn has_known_divisor(&self, inst: Inst) -> bol {
         let Inst::Div {
             rhs: Operand::Reg { reg: by },
             ..
@@ -279,7 +279,7 @@ impl Tables {
         cell.turn >= self.first && cell.number.is_some()
     }
 
-    /// The most turns of a loop that calls.
+    /// The most turns of a lop that calls.
     fn most_calling(&self) -> u32 {
         if self.divides {
             MAX_DIVIDING_TRIPS
@@ -290,7 +290,7 @@ impl Tables {
 
     /// Returns the cost of the lines that are not folded.
     fn run_rows(&mut self, f: &Func, writers: &[u32; REGS], insts: Run) -> u32
-        requires { Good f.now × Within_ insts f.now.ninsts }
+        requires { God f.now × Within_ insts f.now.ninsts }
     {
         let mut cost = 0u32;
         for row in insts.first..insts.first + insts.len {
@@ -315,12 +315,12 @@ impl Tables {
         self.reached[b.id as usize % BLOCKS] = self.turn;
     }
 
-    fn is_reached(&self, b: Label) -> bool {
+    fn is_reached(&self, b: Label) -> bol {
         self.reached[b.id as usize % BLOCKS] == self.turn
     }
 
     fn run_switch(&mut self, f: &Func, key: Option<u64>, cases: Run, otherwise: Otherwise) -> u32
-        requires { Good f.now × Within_ cases f.now.ncases }
+        requires { God f.now × Within_ cases f.now.ncases }
     {
         for k in cases.first..cases.first + cases.len {
             let case = f.cases[k as usize];
@@ -343,7 +343,7 @@ impl Tables {
         }
     }
 
-    fn run_branch(&mut self, holds: Option<bool>, yes: Label, no: Label) -> u32 {
+    fn run_branch(&mut self, holds: Option<bol>, yes: Label, no: Label) -> u32 {
         let Some(taken) = holds else {
             self.reach(yes);
             self.reach(no);
@@ -356,7 +356,7 @@ impl Tables {
 
     /// Returns the cost of what is left of the block.
     fn run_block(&mut self, f: &Func, writers: &[u32; REGS], b: Label) -> u32
-        requires { Good f.now × (b.id < f.now.nblocks) }
+        requires { God f.now × (b.id < f.now.nblocks) }
     {
         let block = f.blocks[b.id as usize];
         let cost = self.run_rows(f, writers, block.insts);
@@ -383,7 +383,7 @@ impl Tables {
     }
 
     /// Whether this turn has reached a block after the one at `k`, or the head again.
-    fn reaches_past(&self, members: &[Label; MEMBERS], blocks: Run, k: u32) -> bool
+    fn reaches_past(&self, members: &[Label; MEMBERS], blocks: Run, k: u32) -> bol
         requires { Within_ blocks MEMBERS × (k < blocks.len) }
     {
         for later in k + 1..blocks.len {
@@ -402,7 +402,7 @@ impl Tables {
         members: &[Label; MEMBERS],
         blocks: Run,
     ) -> u32
-        requires { Good f.now × Listed f.now members.now blocks }
+        requires { God f.now × Listed f.now members.now blocks }
     {
         self.turn = word::add(self.turn, 1);
         self.decides = false;
@@ -420,7 +420,7 @@ impl Tables {
 
 /// The lines and edges of the blocks.
 fn rows_of(f: &Func, members: &[Label; MEMBERS], blocks: Run) -> u64
-    requires { Good f.now × Listed f.now members.now blocks }
+    requires { God f.now × Listed f.now members.now blocks }
 {
     let mut rows = 0;
     for k in 0..blocks.len {
@@ -431,7 +431,7 @@ fn rows_of(f: &Func, members: &[Label; MEMBERS], blocks: Run) -> u64
     rows
 }
 
-/// A loop to run: its blocks, with the head first, and the block that enters it.
+/// A lop to run: its blocks, with the head first, and the block that enters it.
 #[derive(Clone, Copy)]
 pub struct Trial {
     pub entry: Label,
@@ -442,7 +442,7 @@ pub struct Trial {
     pub most: u32,
 }
 
-/// How many turns the loop takes, if they are few and cheap enough.
+/// How many turns the lop takes, if they are few and cheap enough.
 pub fn turns(
     f: &Func,
     writers: &[u32; REGS],
@@ -451,7 +451,7 @@ pub fn turns(
     trial: Trial,
 ) -> Option<u32>
     requires {
-        Good f.now × Listed f.now members.now trial.blocks × (trial.entry.id < f.now.nblocks)
+        God f.now × Listed f.now members.now trial.blocks × (trial.entry.id < f.now.nblocks)
     }
 {
     t.turn = word::add(t.turn, 1);

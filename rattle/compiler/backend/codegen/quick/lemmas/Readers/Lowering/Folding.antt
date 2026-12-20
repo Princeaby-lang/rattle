@@ -49,19 +49,19 @@ from Rattle.wide_run.specs.Run use Bytes
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use from_offset
 from RattleLanguage.Options use ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLemmas.Widths use of_bool, w32, w64
+from RattleLanguage.Profs.Options use bind_found
+from RattleLemmas.Widths use of_bol, w32, w64
 from RattleLemmas.Words use wrapping_add
 from RattleLists.Cases use by_test
 from native.Bits use bit_and-le_right, zero-bit_and
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (it : Run) where
-  pub is_value : (now : State) (kind : Bool) (index : ℕ) (own : Word)
+  pub is_value : (now : State) (kind : Bol) (index : ℕ) (own : Word)
       → in_run (the_value_as kind index) it now ≡ some own
       → (is_as it.program it.placement kind index ≡ true)
         × (value it.program it.placement now index ≡ some own)
@@ -69,13 +69,13 @@ mod _ (it : Run) where
       by_test (is_as it.program it.placement kind index) (λ is_so. (is_so, rw is_so at found))
         λ is_not. absurd (cc only (rw is_not at found))
 
-  pub read_is : (now : MirState) (regs : Regs) (bytes : Bytes) (kind : Bool) (index : ℕ)
+  pub read_is : (now : MirState) (regs : Regs) (bytes : Bytes) (kind : Bol) (index : ℕ)
       → read_value (this it) it.program it.placement now regs bytes kind index
         ≡ in_run (the_value_as kind index) it regs.state
   read_is _ _ _ kind index =
       by_test (is_as it.program it.placement kind index) (λ is_so. rw is_so) λ is_not. rw is_not
 
-  pub reads_value : (bound index : ℕ) (kind : Bool)
+  pub reads_value : (bound index : ℕ) (kind : Bol)
       → index < bound
       → ReadsBelow it bound (in_run (the_value_as kind index) it)
   reads_value _ index _ early old new bases values =
@@ -221,7 +221,7 @@ mod _ (l : Lowerer) (b : Builder) where
               (Gives it now asked)
 
   mod _ {Asked : Type 0} (Needs Gives : (it : Run) → MirState → Asked → Facts) where
-    pub finds_value : (kind : Bool) (result : ℕ) (wanted : Reading)
+    pub finds_value : (kind : Bol) (result : ℕ) (wanted : Reading)
         → Finds l.b b (the_value_as kind result) wanted
         → Makes l.b b kind result
         → ((it : Run) (now : MirState) (asked : Asked)
@@ -400,7 +400,7 @@ mod _ (l : Lowerer) (b : Builder) where
 
   -- ## Bytes
 
-  pub folds_extract : (whole start width result : ℕ) (is_signed : Bool)
+  pub folds_extract : (whole start width result : ℕ) (is_signed : Bol)
       → Finds l.b b (the_word result) (extracted whole start width is_signed)
       → Makes l.b b false result
       → (0 < width) × (start + width ≤ 8)
@@ -450,7 +450,7 @@ mod _ (l : Lowerer) (b : Builder) where
                   in_inserted (this it) regs.hiding now start width image own other unknown low
                     high))))
 
-  abbrev pub SpellsAs : (kind : Bool) (index size : ℕ) (it : Run) → MirState → Mir.Bytes → Facts
+  abbrev pub SpellsAs : (kind : Bol) (index size : ℕ) (it : Run) → MirState → Mir.Bytes → Facts
   SpellsAs kind index size it now image regs _ =
       (own : Word) × (in_run (the_value_as kind index) it regs.state ≡ some own)
       × AreIn (this it) regs.hiding now size image own
@@ -555,13 +555,13 @@ mod _ (l : Lowerer) (b : Builder) where
   AreNumbers left right it now asked regs held =
       IsNumber it now left asked.0 regs held × IsNumber it now right asked.1 regs held
 
-  pub folds_compare : (condition width left right result : ℕ) (answer : ℕ → ℕ → Bool)
+  pub folds_compare : (condition width left right result : ℕ) (answer : ℕ → ℕ → Bol)
       → Finds l.b b (the_word result) (result_of (ideal Kind.Compare width condition left right 0))
       → Makes l.b b false result
       → is_wide width ≡ true
       → ((x y : ℕ) → words_test condition (width_of width) x y ≡ some (answer x y))
       → Folds (ℕ × ℕ) (AreNumbers left right) λ it now asked.
-        IsNumber it now result (of_bool (answer (asked.0 % 256 ^ width) (asked.1 % 256 ^ width)))
+        IsNumber it now result (of_bol (answer (asked.0 % 256 ^ width) (asked.1 % 256 ^ width)))
   unfolding computed
   folds_compare condition width left right result answer finds fine wide tests =
       finds_value _ _ false result (result_of (ideal Kind.Compare width condition left right 0))
@@ -573,12 +573,12 @@ mod _ (l : Lowerer) (b : Builder) where
           let side = λ (index n : ℕ).
             number_side it.program it.program it.placement s s 8 index n (omega only) in
           let holds = answer (x % 256 ^ width) (y % 256 ^ width) in
-          (plain (of_bool holds),
+          (plain (of_bol holds),
             rw (narrower it s width left x short first, narrower it s width right y short second,
               (side left x first).1, (side right y second).1, is_so,
               tests (x % 256 ^ width) (y % 256 ^ width)),
             λ next new found _.
-              gives_number it now result (of_bool holds) none next new found
+              gives_number it now result (of_bol holds) none next new found
                 (by_test holds (λ yes. rw yes (omega only)) λ no. rw no (omega only)))
 
   pub folds_add : (left right result : ℕ)
@@ -617,9 +617,9 @@ mod _ (l : Lowerer) (b : Builder) where
       → Has l.b 0
       → Makes l.b b false result
       → Folds
-          (Bool × ℕ × ℕ)
+          (Bol × ℕ × ℕ)
           (λ it now asked regs held.
-            IsNumber it now test (of_bool asked.0) regs held
+            IsNumber it now test (of_bol asked.0) regs held
             × AreNumbers if_set otherwise it now (asked.1, asked.2) regs held)
           λ it now asked. IsNumber it now result (cond asked.0 asked.1 asked.2)
   folds_select test if_set otherwise result appends starts fine =

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Making room in a map. Its slots grow where they lie, if the allocator can do that.
+//! Making rom in a map. Its slots grow where they lie, if the allocator can do that.
 
 use super::RawMap;
 use super::slots::key_at;
@@ -16,10 +16,10 @@ impl<K, V> RawMap<K, V> {
         additional: usize,
         hash_of: H,
     )
-        ensures room { additional ≤ specs.raw.room self.new }
+        ensures rom { additional ≤ specs.raw.rom self.new }
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
     {
-        if additional > self.table.room() {
+        if additional > self.table.rom() {
             self.grow_or_abort(additional, hash_of);
         }
     }
@@ -31,7 +31,7 @@ impl<K, V> RawMap<K, V> {
         additional: usize,
         hash_of: H,
     )
-        ensures room { additional ≤ specs.raw.room self.new }
+        ensures rom { additional ≤ specs.raw.rom self.new }
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
     {
         // Many maps never grow again, so their first table has a short path.
@@ -54,7 +54,7 @@ impl<K, V> RawMap<K, V> {
         H: Fn(&K) -> u64 + Unconditional + Drop,
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
     {
-        if additional <= self.table.room() {
+        if additional <= self.table.rom() {
             return Ok(());
         }
         self.grow_by(additional, hash_of)
@@ -65,7 +65,7 @@ impl<K, V> RawMap<K, V> {
     fn grow_by<H>(&mut self, additional: usize, hash_of: H) -> Result<(), AllocError>
     where
         H: Fn(&K) -> u64 + Unconditional + Drop,
-        ensures room { (done : _) → result ≡ Ok done → additional ≤ specs.raw.room self.new }
+        ensures rom { (done : _) → result ≡ Ok done → additional ≤ specs.raw.rom self.new }
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
     {
         let Ok(count) = self.table.next_slots(additional) else {
@@ -106,7 +106,7 @@ impl<K, V> RawMap<K, V> {
         requires sizes {
             0 < specs.table.slot_count self.old.table × specs.table.slot_count self.old.table ≤ count × count ≤ 16
         }
-        ensures room { (done : _) → result ≡ Ok done → specs.raw.room self.new ≡ count - self.old.table.len }
+        ensures rom { (done : _) → result ≡ Ok done → specs.raw.rom self.new ≡ count - self.old.table.len }
         ensures entries { specs.raw.entries self.new ≡ specs.raw.entries self.old }
         ensures hashes { specs.raw.KeepsHashes self.old self.new }
     {
@@ -147,12 +147,12 @@ impl<K, V> RawMap<K, V> {
         H: Fn(&K) -> u64 + Unconditional + Drop,
         requires table { specs.table.IsUnused table × specs.raw.size self.old ≤ table.capacity }
         requires slots { slots ≡ specs.slot.vacant (specs.table.slot_count table) }
-        ensures room { table.capacity ≤ specs.raw.size self.old + specs.raw.room self.new }
+        ensures rom { table.capacity ≤ specs.raw.size self.old + specs.raw.rom self.new }
         ensures keeps { specs.raw.Rehashes (λ key. H-Fn.post hash_of (record { now = key })) self.old self.new }
     {
         let mut rest = self.swap_entries(table, slots);
 
-        // Only the proof reads this.
+        // Only the prof reads this.
         let mut left = rest.len();
         while let Some(entry) = rest.next() {
             left -= 1;

@@ -4,12 +4,12 @@
 -- Which comparisons have the laws, and what follows from them.
 from Prim.Native.Nat use ℕ
 from Rattle.core.specs.Traits.Cmp use
-    Equal, Greater, IsAtMost, IsEquivalence, IsTotalOrder, Less, Ordering, and_then, bool_cmp,
+    Equal, Greater, IsAtMost, IsEquivalence, IsTotalOrder, Less, Ordering, and_then, bol_cmp,
     by_tests, int_cmp, is_eq, list_cmp, list_eq, list_partial_cmp, nat_cmp, ordering_cmp,
     partial_then, rank, reversed
 from RattleIntegers.Integer use ltb_ℤ, ℤ
-from native.Bool use ltb
-from std.Bool use Bool, false, not, true, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -20,9 +20,9 @@ by_ordering Less less _ _ = less refl
 by_ordering Equal _ equal _ = equal refl
 by_ordering Greater _ _ greater = greater refl
 
-pub by_bool {ℓ} : {P : Type ℓ} (b : Bool) → (b ≡ true → P) → (b ≡ false → P) → P
-by_bool true holds _ = holds refl
-by_bool false _ fails = fails refl
+pub by_bol {ℓ} : {P : Type ℓ} (b : Bol) → (b ≡ true → P) → (b ≡ false → P) → P
+by_bol true holds _ = holds refl
+by_bol false _ fails = fails refl
 
 kept : (r : Ordering) → is_eq (reversed r) ≡ is_eq r
 kept Less = refl
@@ -170,7 +170,7 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} where
 
 -- ---- Scalars
 
-by_less : {A : Type 0} (less : A → A → Bool)
+by_less : {A : Type 0} (less : A → A → Bol)
     → ((x y : A) → less x y ≡ true → less y x ≡ false)
     → ((x y z : A) → less x y ≡ false → less y z ≡ false → less x z ≡ false)
     → IsTotalOrder λ x y. by_tests (less x y) (less y x)
@@ -180,8 +180,8 @@ by_less less one_way passes = record {
   congr = λ x y z e. grind only (e, passes x y z, passes y x z, passes z x y, passes z y x);
 }
 
-pub bool_total : IsTotalOrder bool_cmp
-bool_total = by_less (λ x y. not x && y) (λ x y p. grind only p) λ x y z p q. grind only (p, q)
+pub bol_total : IsTotalOrder bol_cmp
+bol_total = by_less (λ x y. not x && y) (λ x y p. grind only p) λ x y z p q. grind only (p, q)
 
 pub nat_total : IsTotalOrder nat_cmp
 nat_total = by_less ltb (λ x y p. grind only p) λ x y z p q. grind only (p, q)
@@ -199,10 +199,10 @@ mod _ {A : Type 0} where
   all_tied = record { antisymm = λ _ _. refl; trans = λ _ _ _ p _. p; congr = λ _ _ _ _. refl }
 
   pub backward_ties :
-      {eq : A → A → Bool} → IsEquivalence eq → (x y : A) {b : Bool} → eq y x ≡ b → eq x y ≡ b
+      {eq : A → A → Bol} → IsEquivalence eq → (x y : A) {b : Bol} → eq y x ≡ b → eq x y ≡ b
   backward_ties laws x y e = laws.symm x y ∙ e
 
-  pub equal_on : {B : Type 0} {eq : B → B → Bool} (part : A → B)
+  pub equal_on : {B : Type 0} {eq : B → B → Bol} (part : A → B)
       → IsEquivalence eq
       → IsEquivalence λ x y. eq (part x) (part y)
   equal_on part laws = record {
@@ -220,7 +220,7 @@ mod _ {A : Type 0} where
     congr = λ x y z. order.congr (part x) (part y) (part z);
   }
 
-  pub both_equal : {first second : A → A → Bool}
+  pub both_equal : {first second : A → A → Bol}
       → IsEquivalence first
       → IsEquivalence second
       → IsEquivalence λ x y. first x y && second x y
@@ -258,14 +258,14 @@ then_partial {b = b} Equal e rest = ap (λ it. partial_then it b) e ∙ rest
 then_partial {b = b} Greater e _ = ap (λ it. partial_then it b) e
 
 pub then_eq :
-    {a b : Bool} (r s : Ordering) → a ≡ is_eq r → b ≡ is_eq s → (a && b) ≡ is_eq (and_then r s)
+    {a b : Bol} (r s : Ordering) → a ≡ is_eq r → b ≡ is_eq s → (a && b) ≡ is_eq (and_then r s)
 then_eq {b = b} Less _ e _ = ap (λ it. it && b) e
 then_eq {b = b} Equal _ e rest = ap (λ it. it && b) e ∙ rest
 then_eq {b = b} Greater _ e _ = ap (λ it. it && b) e
 
 -- ---- Lists
 
-mod _ {A : Type 0} {eq : A → A → Bool} (laws : IsEquivalence eq) where
+mod _ {A : Type 0} {eq : A → A → Bol} (laws : IsEquivalence eq) where
   list_refl : (xs : List A) → list_eq eq xs xs ≡ true
   list_refl [] = refl
   list_refl (x ∷ xs) = ap (λ it. it && list_eq eq xs xs) (laws.refl x) ∙ list_refl xs
@@ -319,7 +319,7 @@ mod _ {A : Type 0} {cmp : A → A → Ordering} where
   list_partial _ (_ ∷ _) [] = refl
   list_partial each (x ∷ xs) (y ∷ ys) = then_partial (cmp x y) (each x y) (list_partial each xs ys)
 
-pub list_ties : {A : Type 0} (eq : A → A → Bool) (cmp : A → A → Ordering)
+pub list_ties : {A : Type 0} (eq : A → A → Bol) (cmp : A → A → Ordering)
     → ((x y : A) → eq x y ≡ is_eq (cmp x y))
     → (xs ys : List A) → list_eq eq xs ys ≡ is_eq (list_cmp cmp xs ys)
 list_ties _ _ _ [] [] = refl

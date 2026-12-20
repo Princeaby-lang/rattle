@@ -20,16 +20,16 @@ from Rattle.mid_flow.specs.TheConstants use live_check-SET_WORDS as SET_WORDS
 from Rattle.mid_flow.types use
     graph-Graph as Graph, live-Live as Live, live_check-LastWrite as LastWrite,
     live_check-Tables as Tables
-from Rattle.mid_func.specs.Filled use Fills, Room, ids_of
+from Rattle.mid_func.specs.Filled use Fills, Rom, ids_of
 from Rattle.mid_func.specs.Fits use Successor-row, code_of_lem
 from Rattle.mid_func.types use regs-Regs as Regs
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes, is_one_of
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, length-set, set, take
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -87,11 +87,11 @@ get_or-take_in (suc n) (x ∷ xs) (suc i) h = get_or-take_in n xs i omega
 
 -- ---- a register of the list
 not_listed : (x : Regs) (r : ℕ)
-    → Room x
+    → Rom x
     → ¬ (Passes (is_one_of (ids_of x) r))
     → (k : ℕ) → k < x.len
     → ¬ (reg_at x k ≡ r)
-not_listed x r room n k h e = n (at_has x.regs x.len k r h (omega (room.0, room.1)) e)
+not_listed x r rom n k h e = n (at_has x.regs x.len k r h (omega (rom.0, rom.1)) e)
 
 pub either_listed : (x : Regs) (r : ℕ)
     → ((k : ℕ) × (k < x.len) × (reg_at x k ≡ r)) ⊎ ¬ (Passes (is_one_of (ids_of x) r))
@@ -183,7 +183,7 @@ ne_true a b n =
     ]
       refl
 
--- the step of note_written's loop: the register is marked, and its number is out of the set if it
+-- the step of note_written's lop: the register is marked, and its number is out of the set if it
 -- crosses
 pub note_step : (l : Live) (B : Label) (t₀ t t' : Tables) (k : ℕ)
     → t.regs ≡ t₀.regs
@@ -211,18 +211,18 @@ note_step l B t₀ t t' k s sz W h i rg lw pl pass =
         → Passes (member t'.passing y) =
       λ y a m.
         pass y (subst (λ (z : ℕ). Passes (crosses_at l z) → ¬ (y ≡ num_at l z)) (sym e) a) m in
-    (rg ∙ s, (pl, subst Room (sym rg) sz.1,
+    (rg ∙ s, (pl, subst Rom (sym rg) sz.1,
         rw lw (length-set t.last_write (reg_at t.regs k) (LastWrite.In B) ∙ sz.2)),
       λ f n r. Written-step l f B t₀ t t' k n r h (W f n r) lw' (omega sz.2) rg pass')
 
 -- ---- after a line's writes
-mod _ (l : Live) (g : Graph) (f : Func) (b : ℕ) (t t' : Tables) (room : Room t.regs)
+mod _ (l : Live) (g : Graph) (f : Func) (b : ℕ) (t t' : Tables) (rom : Rom t.regs)
     (w : Written l f b t t') where
   pub kept_of : (rs : List ℕ)
       → ids_of t.regs ≡ rs
       → (r : ℕ) → ¬ (Passes (is_one_of rs r))
       → last_at t'.last_write r ≡ last_at t.last_write r
-  kept_of rs e r n = w.else r (not_listed t.regs r room (rw e n))
+  kept_of rs e r n = w.else r (not_listed t.regs r rom (rw e n))
 
   away : (r : ℕ)
       → ¬ (Passes (is_last (last_at t'.last_write r) b))
@@ -240,7 +240,7 @@ mod _ (l : Live) (g : Graph) (f : Func) (b : ℕ) (t t' : Tables) (room : Room t
     | inl p ↦
         let here = rw p.2 at (w.here p.0 p.1) in
         let same = is_one (last_at t'.last_write r) y b z here in absurd omega
-    | inr n ↦ old r m y h (rw (w.else r (not_listed t.regs r room n)) at z)
+    | inr n ↦ old r m y h (rw (w.else r (not_listed t.regs r rom n)) at z)
   ]
 
 pub Cold-next : (f : Func) (lw : List LastWrite) (b : ℕ) → Cold lw f b → Cold lw f (b + 1)
@@ -295,7 +295,7 @@ pub entry_closes : (l : Live) (g : Graph) (f : Func) (b : ℕ) (lw : List LastWr
         → Passes (member (entry_set l g b) (num_at l r)))
     → EntryHolds l g f b
 entry_closes l g f b lw P S e Pa Re Sub r m w =
-    let h : ℕ → Bool =
+    let h : ℕ → Bol =
       λ q. is_one_of (end_regs (end_of f (block_row f b).term)) q || at_exit l g b q in
     elim (S r m h (rw e w)) [
       | inl a ↦ a

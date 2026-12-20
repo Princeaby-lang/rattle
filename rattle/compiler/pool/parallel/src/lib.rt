@@ -16,7 +16,7 @@ mod shards;
 mod sort;
 
 use limits::CHEAP_STEPS_PER_TASK;
-use pool::Pool;
+use pol::Pol;
 pub use search::Reached;
 pub use shards::{Numbered, Shard, Shards, Table, shard_count};
 pub use sort::{SortKey, sort_by_hash};
@@ -51,19 +51,19 @@ pub fn into_pieces<T: Drop>(list: Vec<T>, size: usize) -> Vec<Vec<T>> {
 
 /// At most `most`, and less where that would leave threads idle.
 #[never_panics]
-pub fn task_size(pool: &Pool, len: usize, most: usize) -> usize {
-    len.div_ceil(pool.threads().max(1)).min(most).max(most / 4)
+pub fn task_size(pol: &Pol, len: usize, most: usize) -> usize {
+    len.div_ceil(pol.threads().max(1)).min(most).max(most / 4)
 }
 
 #[never_panics]
-pub fn tasks<'a, T>(pool: &Pool, list: &'a [T], most: usize) -> Vec<&'a [T]> {
-    pieces(list, task_size(pool, list.len(), most))
+pub fn tasks<'a, T>(pol: &Pol, list: &'a [T], most: usize) -> Vec<&'a [T]> {
+    pieces(list, task_size(pol, list.len(), most))
 }
 
 /// For work that takes well under a microsecond an entry.
 #[never_panics]
-pub fn cheap_tasks<'a, T>(pool: &Pool, list: &'a [T]) -> Vec<&'a [T]> {
-    tasks(pool, list, CHEAP_STEPS_PER_TASK)
+pub fn cheap_tasks<'a, T>(pol: &Pol, list: &'a [T]) -> Vec<&'a [T]> {
+    tasks(pol, list, CHEAP_STEPS_PER_TASK)
 }
 
 /// A piece by its position. The borrow checker doesn't cover a list of pieces whose entries borrow.
@@ -113,10 +113,10 @@ pub fn cuts(len: usize, size: usize) -> Vec<Cut>
 }
 
 #[never_panics]
-pub fn cheap_cuts(pool: &Pool, len: usize) -> Vec<Cut>
+pub fn cheap_cuts(pol: &Pol, len: usize) -> Vec<Cut>
     ensures { All (λ cut. cut.end ≤ len) result }
 {
-    cuts(len, task_size(pool, len, CHEAP_STEPS_PER_TASK))
+    cuts(len, task_size(pol, len, CHEAP_STEPS_PER_TASK))
 }
 
 #[never_panics]
@@ -162,12 +162,12 @@ pub trait Job: Send + Drop {
 }
 
 #[never_panics]
-pub fn run_all<J: Job>(pool: &Pool, jobs: Vec<J>) -> Vec<J::Output>
+pub fn run_all<J: Job>(pol: &Pol, jobs: Vec<J>) -> Vec<J::Output>
     requires run_never_panics { (call : _) (job : _) → J-Job.run-allows call job panic → ⊥ }
     ensures { length result ≡ length jobs }
 {
     let cells = into_cells(jobs);
-    pool.map(
+    pol.map(
         &cells,
         |cell|
             panics_only_if { (job : _) × J-Job.run-allows this-call job panic }
@@ -250,24 +250,24 @@ impl<T: Send + Drop> Job for Garbage<T> {
 }
 
 #[never_panics]
-pub fn drop_all<T: Send + Drop>(pool: &Pool, values: Vec<T>)
+pub fn drop_all<T: Send + Drop>(pol: &Pol, values: Vec<T>)
     requires drop_never_panics { (call : _) (it : _) → T-Drop.drop-allows call it panic → ⊥ }
 {
     let mut jobs = Vec::with_capacity(values.len());
     for value in values {
         jobs.push(Garbage(value));
     }
-    run_all(pool, jobs);
+    run_all(pol, jobs);
 }
 
 /// For values that would be left to the process's exit, which gives memory back on one thread. Several
 /// threads do it side by side.
 #[never_panics]
-pub fn leave<T: Send + Drop>(pool: &Pool, values: Vec<T>)
+pub fn leave<T: Send + Drop>(pol: &Pol, values: Vec<T>)
     requires drop_never_panics { (call : _) (it : _) → T-Drop.drop-allows call it panic → ⊥ }
 {
-    if !pool.frees_sooner() {
+    if !pol.frees_soner() {
         return std::mem::forget(values);
     }
-    drop_all(pool, values);
+    drop_all(pol, values);
 }

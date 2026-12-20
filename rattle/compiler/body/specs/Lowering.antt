@@ -14,8 +14,8 @@ from Rattle.body.specs.Syntax use
     Arms, Body, Callee, Declaration, Function, Note, Operand, Place, Rvalue, Statement, Variable,
     abort, address, arm, assign, await, binary, block, borrow, borrow_static, branch, call, cast,
     const_value, constant, construct, copy, deref, drop, dyn_method, element, exit, field, function,
-    in_frame, in_local, indirect, loop, method, move, note, on_stack, operand, operand_type,
-    otherwise, payload, read, reborrow, repeat, replace, return, root_of, scope, seq, skip, switch,
+    in_frame, in_local, indirect, lop, method, move, note, on_stack, operand, operand_type,
+    otherwise, payload, read, reborrow, repeat, replace, return, rot_of, scope, seq, skip, switch,
     take, thread_local, to_pointer, to_slice, to_table, type_of, unary, unpack, unreachable,
     variable, variant_of, write
 from Rattle.body.specs.Types use
@@ -24,9 +24,9 @@ from RattleDenotation.Coroutine use append
 from RattleLanguage.Options use any, bind, without, ◌>>=◌
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Local
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop as all_but, get_elem?, length, take as first_few
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -74,7 +74,7 @@ lower_cast _ Mir.raw_pointer x = Mir.intrinsic Mir.with_exposed_provenance [ x ]
 lower_cast from to x = Mir.cast from to x
 
 -- Its flags are cleared first, so that nothing comes between it and the call that takes it.
-abbrev pub is_owning_borrow : Statement → Bool
+abbrev pub is_owning_borrow : Statement → Bol
 is_owning_borrow (assign _ (borrow owning _)) = true
 is_owning_borrow (assign _ (borrow owning_pinned _)) = true
 is_owning_borrow _ = false
@@ -95,7 +95,7 @@ mod _ (lang : LangItems) (f : Function) (convention : Convention) where
   local_types =
       map (λ (x : Declaration). elim x.home [ in_local ↦ mir_ty x.ty | _ ↦ Mir.non_null ])
         f.variables
-      ++ map (λ _. Mir.bool) f.flagged
+      ++ map (λ _. Mir.bol) f.flagged
       ++ [ Mir.non_null, Mir.non_null, Mir.usize, Mir.int Mir.u32, Mir.unit, Mir.raw_pointer,
           Mir.non_null, Mir.non_null ]
 
@@ -215,7 +215,7 @@ mod _ (lang : LangItems) (f : Function) (convention : Convention) where
 
   abbrev pub switch_on : Place → Mir.Arms → Option Mir.Body
   switch_on place arms = elim (bind (type_of f place) (term_at f.table)) [
-    | some (scalar _) ↦ some (single (Mir.switch (Mir.copy (local_of (root_of place))) arms))
+    | some (scalar _) ↦ some (single (Mir.switch (Mir.copy (local_of (rot_of place))) arms))
     | _ ↦ in_order [ with_place place (tag_into tag_local),
         some (single (Mir.switch (Mir.copy tag_local) arms)) ]
   ]
@@ -316,30 +316,30 @@ mod _ (lang : LangItems) (f : Function) (convention : Convention) where
 
   -- Drop flags
 
-  abbrev pub flags_from : Variable → List Place → (Place → Bool) → List Variable
+  abbrev pub flags_from : Variable → List Place → (Place → Bol) → List Variable
   flags_from _ [] _ = []
   flags_from flag (place ∷ rest) test =
       cond (test place) [ flag ] [] ++ flags_from (flag + 1) rest test
 
   -- The flags of the flagged places that pass the test, numbered as further variables.
-  abbrev pub flags : (Place → Bool) → List Variable
+  abbrev pub flags : (Place → Bol) → List Variable
   flags = flags_from (length f.variables) f.flagged
 
   abbrev pub flags_of : List Variable → List Variable
-  flags_of xs = flags λ place. any (eqb (root_of place)) xs
+  flags_of xs = flags λ place. any (eqb (rot_of place)) xs
 
   abbrev pub set_flags : (bits : ℕ) → List Variable → Option Mir.Body
   set_flags bits xs =
-      in_order (map (λ x. some (local_of x ≔ Mir.operand (Mir.constant Mir.bool bits))) xs)
+      in_order (map (λ x. some (local_of x ≔ Mir.operand (Mir.constant Mir.bol bits))) xs)
 
   -- A parameter's flags start as if it had just been written.
   abbrev pub start_flags : Option Mir.Body
   start_flags =
       let start = λ (place : Place).
-        set_flags (cond (is_within (same_place (variable (root_of place))) place) 1 0)
+        set_flags (cond (is_within (same_place (variable (rot_of place))) place) 1 0)
           (flags (same_place place)) in
       in_order
-        (map start (without (λ place. not (ltb (root_of place) f.parameter_count)) f.flagged))
+        (map start (without (λ place. not (ltb (rot_of place) f.parameter_count)) f.flagged))
 
   abbrev pub if_full : Place → Mir.Body → Option Mir.Body
   if_full place body = some (elim (flags (same_place place)) [
@@ -389,7 +389,7 @@ mod _ (lang : LangItems) (f : Function) (convention : Convention) where
       some (single (Mir.Statement.cond (lower_operand condition) first second))
     lower_statement (switch place arms) = bind (lower_arms arms) (switch_on place)
     lower_statement (block body) = bind (lower_body body) λ inner. some (single (Mir.block inner))
-    lower_statement (loop body) = bind (lower_body body) λ inner. some (single (Mir.loop inner))
+    lower_statement (lop body) = bind (lower_body body) λ inner. some (single (Mir.lop inner))
     lower_statement (exit depth) = some (single (Mir.exit depth))
     lower_statement (return value) = some (convention.on_return (lower_operand value))
     lower_statement abort = some (single (Mir.abort Mir.user_abort))

@@ -7,12 +7,12 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.base.crate.needs {𝓁} as goal
 from Rattle.base.specs.FixedIndex use probed, search_from
 from Rattle.base.specs.Lemmas.Fixing use added, newly_found, still_found
-from Rattle.base.specs.Lemmas.Room use probe_inside
+from Rattle.base.specs.Lemmas.Rom use probe_inside
 from Rattle.base.specs.Types.ItemIndexFixedFixedIndex use FixedIndex
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleLemmas.Proofs.Rules use elements
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleLemmas.Profs.Rules use elements
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
 from native.List use get_elem?, get_or, length
 from std.Option use none as None, some as Some
@@ -22,7 +22,7 @@ pub item_index-fixed-impl-FixedIndex-add-in_bounds-value :
     goal.item_index-fixed-impl-FixedIndex-add-in_bounds-value-goal
 item_index-fixed-impl-FixedIndex-add-in_bounds-value known = bridge.but known.len.result (
     simp (known.len.ensures.value, known.len-count.ensures.value)
-      (grind_qf (probe_inside known.len-count.result known.args.id known.loop-attempt.attempt),
+      (grind_qf (probe_inside known.len-count.result known.args.id known.lop-attempt.attempt),
         refl))
 
 mod _ (index : FixedIndex) (id attempt : ℕ) where
@@ -51,7 +51,7 @@ mod _ (index : FixedIndex) (id attempt : ℕ) where
 pub item_index-fixed-impl-FixedIndex-get-in_bounds-slots :
     goal.item_index-fixed-impl-FixedIndex-get-in_bounds-slots-goal
 item_index-fixed-impl-FixedIndex-get-in_bounds-slots known = grind (usual,
-    probe_inside (length known.as_slice-slots.result.now) known.args.id known.loop-attempt.attempt
+    probe_inside (length known.as_slice-slots.result.now) known.args.id known.lop-attempt.attempt
       (grind usual))
 
 pub item_index-fixed-impl-FixedIndex-get-returns-else-id_at-clause-position :
@@ -61,7 +61,7 @@ item_index-fixed-impl-FixedIndex-get-returns-else-id_at-clause-position known =
       bridge.element_is known.as_slice-slots.result.now known.probe.result known.element-slots.value
         0 known.element-slots.is) in
     let index = known.args.self.now in
-    let attempt = known.loop-attempt.attempt in
+    let attempt = known.lop-attempt.attempt in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value, same_2, known.position.is)
         (grind_qf (at_free index known.args.id attempt (length index.slots - attempt) grind), refl))
@@ -73,7 +73,7 @@ item_index-fixed-impl-FixedIndex-get-returns-then-to_bits-to_bits-clause-positio
       bridge.element_is known.as_slice-slots.result.now known.probe.result known.element-slots.value
         0 known.element-slots.is) in
     let index = known.args.self.now in
-    let attempt = known.loop-attempt.attempt in
+    let attempt = known.lop-attempt.attempt in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value, same_2, known.position.is)
         (grind_qf (
@@ -81,10 +81,10 @@ item_index-fixed-impl-FixedIndex-get-returns-then-to_bits-to_bits-clause-positio
               known.in-Some.field-0 grind_qf grind_qf),
           refl))
 
-pub item_index-fixed-impl-FixedIndex-get-loop-attempt-preserved :
-    goal.item_index-fixed-impl-FixedIndex-get-loop-attempt-preserved-goal
-item_index-fixed-impl-FixedIndex-get-loop-attempt-preserved known =
-    loops.ranged_at (known.loop-attempt.attempt + 1) grind_qf (record {
+pub item_index-fixed-impl-FixedIndex-get-lop-attempt-preserved :
+    goal.item_index-fixed-impl-FixedIndex-get-lop-attempt-preserved-goal
+item_index-fixed-impl-FixedIndex-get-lop-attempt-preserved known =
+    lops.ranged_at (known.lop-attempt.attempt + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -92,7 +92,7 @@ item_index-fixed-impl-FixedIndex-get-loop-attempt-preserved known =
             bridge.element_is known.as_slice-slots.result.now known.probe.result
               known.element-slots.value 0 known.element-slots.is) in
           let index = known.args.self.now in
-          let attempt = known.loop-attempt.attempt in
+          let attempt = known.lop-attempt.attempt in
           bridge.but known.len.result (
             simp (known.len.ensures.value, known.len-2.ensures.value, same_2, known.position.is)
               (grind_qf (
@@ -105,7 +105,7 @@ pub item_index-fixed-impl-FixedIndex-get-returns-clause-position :
     goal.item_index-fixed-impl-FixedIndex-get-returns-clause-position-goal
 item_index-fixed-impl-FixedIndex-get-returns-clause-position known =
     let index = known.args.self.now in
-    let attempt = known.loop-attempt.attempt in
+    let attempt = known.lop-attempt.attempt in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (grind_qf (none_left index known.args.id attempt (length index.slots - attempt) grind_qf),
@@ -134,8 +134,8 @@ item_index-fixed-impl-FixedIndex-add-returns-else-id_at-clause-finds known =
     let same : known.args.self.new ≡ added old known.args.id slot inside free = grind usual in
     let count : length (added old known.args.id slot inside free).slots ≡ length old.slots =
       grind elements in
-    let (_, unchanged, passed) = known.loop-attempt.invariant.holds in
+    let (_, unchanged, passed) = known.lop-attempt.invariant.holds in
     λ _.
       rw (same, count)
-        (newly_found old known.args.id slot inside free known.loop-attempt.attempt 0 _
+        (newly_found old known.args.id slot inside free known.lop-attempt.attempt 0 _
           (rw unchanged at passed) (grind usual) omega (grind usual))

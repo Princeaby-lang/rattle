@@ -66,7 +66,7 @@ pub struct Wants {
     /// A scope has none.
     pub(crate) parameter_count: u32,
     /// Whether it has to be started even if it asks for nothing.
-    pub(crate) must_start: bool,
+    pub(crate) must_start: bol,
     pub(crate) asks: Vec<Ask>,
     /// It aborts as it starts if one of these has no layout.
     pub(crate) required: Vec<TermIndex>,
@@ -127,7 +127,7 @@ impl Slots {
     {
         let count = generics.parameter_count;
         if count > MAX_TERMS {
-            return Err(Error::TooManyTerms);
+            return Err(Error::ToManyTerms);
         }
 
         // The compiler has already worked out a plain function's terms.
@@ -152,7 +152,7 @@ impl Slots {
         ensures { OnOk result (IsFreshScope self.new outer.now id terms) }
     {
         if terms.len() > MAX_TERMS as usize {
-            return Err(Error::TooManyTerms);
+            return Err(Error::ToManyTerms);
         }
 
         self.own.terms = copy_terms(terms);
@@ -177,7 +177,7 @@ impl Slots {
         self.scopes.push(own);
     }
 
-    pub fn is_scope(&self) -> bool
+    pub fn is_scope(&self) -> bol
         ensures { result ≡ false → self.now.own.owner ≡ Owner.Function }
     {
         match self.own.owner {
@@ -216,7 +216,7 @@ impl Slots {
         &self.own.required
     }
 
-    pub fn is_plain(&self) -> bool
+    pub fn is_plain(&self) -> bol
         ensures { result ≡ is_plain self.now }
     {
         self.own.is_plain()
@@ -286,7 +286,7 @@ impl Slots {
         }
     }
 
-    pub fn is_required(&self, term: TermIndex) -> bool
+    pub fn is_required(&self, term: TermIndex) -> bol
         ensures { result ≡ true → IsIn term (required self.now) }
     {
         has_term(self.required(), &self.required, term)
@@ -401,7 +401,7 @@ impl Slots {
     }
 
     /// If so, the function has to call `Routine::Start` while the slot at `ready` is zero.
-    pub fn has_steps(&self) -> bool
+    pub fn has_steps(&self) -> bol
         ensures { result ≡ ltb 0 (slot_count self.now) }
     {
         self.own.has_steps()
@@ -433,7 +433,7 @@ impl Slots {
         let index = find_or_add(&mut self.own.asks, &mut self.asks, ask);
 
         if index >= MAX_TERMS as usize {
-            return Err(Error::TooManySites);
+            return Err(Error::ToManySites);
         }
         Ok(slot_offset(self.own.is_plain(), index))
     }
@@ -442,13 +442,13 @@ impl Slots {
 impl Wants {
     ghost { from Rattle.recipes.specs.Slots use counts_up, slot_count_of };
 
-    pub(crate) fn has_steps(&self) -> bool
+    pub(crate) fn has_steps(&self) -> bol
         ensures { result ≡ ltb 0 (slot_count_of self.now) }
     {
         self.must_start || self.asks.len() > 0 || self.required.len() > 0
     }
 
-    pub(crate) fn is_plain(&self) -> bool
+    pub(crate) fn is_plain(&self) -> bol
         ensures { result ≡ counts_up self.now }
     {
         match self.owner {

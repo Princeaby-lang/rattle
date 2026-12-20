@@ -32,7 +32,7 @@ from Rattle.x64_refinement.specs.Internal.Witness use LeaveFrom
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Local, Rvalue, Statement, ◌⨾◌
 from native.List use length
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -125,7 +125,7 @@ Rest (After-variants.OnTrue it) scopes =
 Rest (After-variants.Arm switch) scopes = JumpingTo switch.done ⋙ FinishesSwitch switch scopes
 Rest (After-variants.LastBranch done) _ = Binding done
 Rest (After-variants.Block done) _ = Binding done
-Rest (After-variants.Loop start) _ = JumpingTo start
+Rest (After-variants.Lop start) _ = JumpingTo start
 Rest (After-variants.Storage it) _ = EndsStorage it
 Rest (After-variants.Witness it) _ = EndsScope it
 
@@ -148,7 +148,7 @@ with_allocation None outer = outer
 -- The scopes of the body, from those around the statement.
 abbrev pub inside : After → (outer : Scopes) → Scopes
 inside (After-variants.Block done) = with_exit done
-inside (After-variants.Loop start) = with_exit start
+inside (After-variants.Lop start) = with_exit start
 inside (After-variants.Storage it) = with_allocation it.saved
 inside _ = λ outer. outer
 
@@ -180,7 +180,7 @@ mod _ (outer : Scopes) (IsDone : Codegen → Type 0) (scopes : Scopes) (pass : C
   Goes (Some inner) = Enters inner
   Goes None = (scopes ≡ outer) × IsDone pass
 
--- `Enters`, for code that doesn't look at the scopes.
+-- `Enters`, for code that doesn't lok at the scopes.
 abbrev pub Branches : (old new : Codegen) → (Scopes → Step) → Inner → Type 0
 Branches old new Whole inner =
     (scopes : Scopes) → HasTargets scopes old → Enters scopes (Whole scopes old) scopes new inner

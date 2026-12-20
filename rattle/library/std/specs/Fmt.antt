@@ -7,17 +7,17 @@ from Prim.Native.Nat use ℕ
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleOwnership.References use MutValue
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, ◌++◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 abbrev pub has_no_options : {Radix : Type 0}
-    (width precision : Option ℕ) (debug_radix : Option Radix) (has_flag : Bool) → Bool
+    (width precision : Option ℕ) (debug_radix : Option Radix) (has_flag : Bol) → Bol
 has_no_options none none none false = true
 has_no_options _ _ _ _ = false
 
-abbrev pub is_ok : {A Error : Type 0} → Result A Error → Bool
+abbrev pub is_ok : {A Error : Type 0} → Result A Error → Bol
 is_ok (Ok _) = true
 is_ok (Err _) = false
 
@@ -55,7 +55,7 @@ join _ _ = none
 abbrev pub hole_text : (before value : Option Text) (after : List ℕ) → Option Text
 hole_text before value after = join before (join value (some (exactly after)))
 
-abbrev pub is_stated {ℓ} : {A : Type ℓ} → Option A → Bool
+abbrev pub is_stated {ℓ} : {A : Type ℓ} → Option A → Bol
 is_stated (some _) = true
 is_stated none = false
 
@@ -78,17 +78,17 @@ Lends before (some text) after =
     (held : List ℕ) → before ≡ some held → (text.old ≡ held) × (after ≡ some text.new)
 
 -- The writer still says whether it has failed, and it has if the result is an error.
-abbrev pub Reports : {A Error : Type 0} (failed : Option Bool) → Result A Error → Type 0
+abbrev pub Reports : {A Error : Type 0} (failed : Option Bol) → Result A Error → Type 0
 Reports failed result = (is_stated failed ≡ true) × (is_ok result ≡ false → failed ≡ some true)
 
 pub record Formatter (W : Type 0) : Type 0 where
   pub out : MutValue W
   -- It has no options, and isn't indenting.
-  pub is_plain : Bool
+  pub is_plain : Bol
 
 -- Only the writer causes an error, whatever the options. `failed` is its member of `Write`.
 abbrev pub Passes :
-    {W A Error : Type 0} (failed : W → Option Bool) (before after : Formatter W)
+    {W A Error : Type 0} (failed : W → Option Bol) (before after : Formatter W)
     → Result A Error
     → Type 0
 Passes failed before after result =
@@ -97,7 +97,7 @@ Passes failed before after result =
 
 -- Besides, a plain formatter passes the bytes on, unless the result is an error.
 abbrev pub Writes :
-    {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool) (bytes : List ℕ)
+    {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bol) (bytes : List ℕ)
     (before after : Formatter W)
     → Result (Unit {0}) Error
     → Type 0
@@ -110,7 +110,7 @@ Writes written failed bytes before after result =
 
 -- The same, for some bytes that fit.
 abbrev pub WritesSome :
-    {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bool) (text : Text)
+    {W Error : Type 0} (written : W → Option (List ℕ)) (failed : W → Option Bol) (text : Text)
     (before after : Formatter W)
     → Result (Unit {0}) Error
     → Type 0
@@ -129,9 +129,9 @@ Shows text before after result = WritesSome (λ it. some it) (λ _. some false) 
 
 pub record Arguments : Type 0 where
   pub text : List ℕ
-  pub is_ok : Bool
+  pub is_ok : Bol
   -- The next hole has no options.
-  pub is_plain : Bool
+  pub is_plain : Bol
 
 -- A hole shows a value, and `after` follows it.
 abbrev pub Fills : (shown : Option Text) (after : List ℕ) (before filled : Arguments) → Type 0

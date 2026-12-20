@@ -11,7 +11,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌�
 from Rattle.expand_theory.specs.Lemmas.Running use Emits-line, Into-fresh, lines_none
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.mid.types as mid-types
 use Rattle.vector.crate.needs {𝓁} as goal
 from Rattle.vector.specs.Lemmas.Planning.Filling use
@@ -25,9 +25,9 @@ from Rattle.vector.specs.View use len_of
 use Rattle.vector.types as vector-types
 from Rattle.vector.types use roles-Role as Role, roles-Roles as Roles
 from Rattle.vector_theory.specs.Lemmas.Guards use Gives-none, gives_Whole, gives_then
-from RattleLemmas.Proofs.Rules use bounds as rules, common_steps, comparisons
+from RattleLemmas.Profs.Rules use bounds as rules, common_steps, comparisons
 from native.List use length-set, set
-from std.Bool use ◌||◌
+from std.Bol use ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -362,8 +362,8 @@ roles-impl-Roles-carried-returns known =
             λ whole. tt),
           refl))
 
-pub roles-impl-Roles-fill-loop-row-init : goal.roles-impl-Roles-fill-loop-row-init-goal
-roles-impl-Roles-fill-loop-row-init known = record {
+pub roles-impl-Roles-fill-lop-row-init : goal.roles-impl-Roles-fill-lop-row-init-goal
+roles-impl-Roles-fill-lop-row-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -377,33 +377,33 @@ roles-impl-Roles-fill-loop-row-init known = record {
             Going-start f t _ o.nregs area ρ found refl
               (λ x outer.
                 let below = Outer-below f t x found outer in
-                let room = known.requires.3 whole in omega)
+                let rom = known.requires.3 whole in omega)
               (known.requires.4 whole),
           λ whole. (known.requires.3 whole, λ u l. absurd omega), λ u nth of l. absurd omega,
           λ p e. absurd (none-some p e), λ p e. absurd (none-some p e), known.requires.4),
         refl);
 }
 
-pub roles-impl-Roles-fill-loop-row-preserved : goal.roles-impl-Roles-fill-loop-row-preserved-goal
-roles-impl-Roles-fill-loop-row-preserved known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
-    loops.ranged_at (known.loop-row.row + 1) grind_qf (record {
+pub roles-impl-Roles-fill-lop-row-preserved : goal.roles-impl-Roles-fill-lop-row-preserved-goal
+roles-impl-Roles-fill-lop-row-preserved known =
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
+    lops.ranged_at (known.lop-row.row + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.loop-row.self.is_guarded known.loop-row.row
+            bridge.element_is known.lop-row.self.is_guarded known.lop-row.row
               known.element-self-is_guarded.value bridge.no known.element-self-is_guarded.is) in
           let same_1 = sym (
-            bridge.element_is known.borrow-role_of-2.new.of known.loop-row.row
+            bridge.element_is known.borrow-role_of-2.new.of known.lop-row.row
               known.element-self-of.value (vector-types.Step (mid-types.Reg (record { id = 0 })) 0)
               known.element-self-of.is) in
           let inv =
             ((simp (same_0, same_1) at
               (bridge.beside known.element-self-is_guarded.value row-holds)).0
             ).0 in
-          let taken = known.loop-row-test.is in
+          let taken = known.lop-row-test.is in
           let e = known.role_of-role.ensures.value in
           let marked = e.2 in
           let w = marked.1 in
@@ -411,7 +411,7 @@ roles-impl-Roles-fill-loop-row-preserved known =
           let few = known.requires.0.table.2 in
           let r = known.borrow-role_of-2.new in
           let next : Roles = record {
-            of = set r.of known.loop-row.row known.checked-of.result;
+            of = set r.of known.lop-row.row known.checked-of.result;
             is_guarded = r.is_guarded;
             sums = r.sums;
             nsums = r.nsums;
@@ -421,12 +421,12 @@ roles-impl-Roles-fill-loop-row-preserved known =
           } in
           bridge.but known.element-self-is_guarded.value (
             simp (same_0, same_1)
-              ((fill_step known.args.f.now known.args.t.now _ known.loop-row.self _ r next _
-                    known.loop-row.out known.borrow-role_of.new known.loop-row.row
+              ((fill_step known.args.f.now known.args.t.now _ known.lop-row.self _ r next _
+                    known.lop-row.out known.borrow-role_of.new known.lop-row.row
                     known.role_of-role.result _ inv taken omega refl refl refl refl e.0 e.1 marked
                     e.3 known.checked-of.ensures.value refl refl refl refl (length-set _ _ _ ∙ w.0,
                       w.1, w.2, w.3, w.4,
-                      named_next r known.loop-row.row known.role_of-role.result _ w omega
+                      named_next r known.lop-row.row known.role_of-role.result _ w omega
                         known.checked-of.ensures.value),
                   marked.4
                     ∙ ((simp (same_0, same_1) at
@@ -437,29 +437,29 @@ roles-impl-Roles-fill-loop-row-preserved known =
 
 pub roles-impl-Roles-fill-returns : goal.roles-impl-Roles-fill-returns-goal
 roles-impl-Roles-fill-returns known =
-    let row-loop = known.loop-row.invariant in
-    let row-holds = row-loop.holds in
+    let row-lop = known.lop-row.invariant in
+    let row-holds = row-lop.holds in
     let f = known.args.f.now in
     let t = known.args.t.now in
     let inv =
       ((simp (known.end-out, known.end-self) at (bridge.beside known.args.out.new row-holds)).0
       ).0 in
-    let end : known.loop-row.row ≡ len_of f t = omega in
+    let end : known.lop-row.row ≡ len_of f t = omega in
     let parts =
-      ands (known.loop-row.self.ok || known.args.holds)
+      ands (known.lop-row.self.ok || known.args.holds)
         (known.sums_close-sums.result || known.args.holds) known.steps_close-steps.result
         known.sums_fit-fit.result known.starts_stand-stand.result in
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-self) ((inv.2, inv.3, λ u nth of l is. inv.6 u nth of omega is,
             inv.7,
-            Filled-of f t known.loop-row.self _ _ known.loop-row.out known.requires.0
+            Filled-of f t known.lop-row.self _ _ known.lop-row.out known.requires.0
               (rw end at inv.8) (rw end at inv.4),
             λ whole. record {
               phis = λ yes. known.sums_fit-fit.ensures.value (parts yes).1;
               under = λ u a by l is.
-                  subst (StartUnder known.loop-row.out.nregs) is ((inv.5 whole).1 u omega);
+                  subst (StartUnder known.lop-row.out.nregs) is ((inv.5 whole).1 u omega);
               paced = λ u phi start per ahead l is.
-                  subst (StartUnder known.loop-row.out.nregs) is ((inv.5 whole).1 u omega);
+                  subst (StartUnder known.lop-row.out.nregs) is ((inv.5 whole).1 u omega);
               stand = λ yes. known.starts_stand-stand.ensures.value (parts yes).2;
             },
             λ yes. known.steps_close-steps.ensures.value (parts yes).0,

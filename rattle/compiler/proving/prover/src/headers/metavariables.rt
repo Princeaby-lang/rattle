@@ -10,7 +10,7 @@ use antt::{Definition, Module, SubtermsMut, Term};
 use expansion::Constant;
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{Job, concat, into_pieces, run_all};
-use pool::Pool;
+use pol::Pol;
 use statements::{Library, logic};
 
 #[never_panics]
@@ -25,9 +25,9 @@ pub fn bind_in(source: &Crate<'_>, module: &mut Module) {
     }
 }
 
-/// The same, with the pool's help.
+/// The same, with the pol's help.
 #[never_panics]
-pub fn bind_on(source: &Crate<'_>, module: &mut Module, pool: &Pool) {
+pub fn bind_on(source: &Crate<'_>, module: &mut Module, pol: &Pol) {
     if !source.has_bindings() {
         return;
     }
@@ -38,7 +38,7 @@ pub fn bind_on(source: &Crate<'_>, module: &mut Module, pool: &Pool) {
             definitions,
         });
     }
-    for definition in concat(run_all(pool, pieces)) {
+    for definition in concat(run_all(pol, pieces)) {
         module.add(definition);
     }
 }
@@ -67,8 +67,8 @@ impl Job for Piece<'_, '_> {
 }
 
 #[never_panics]
-fn bind_snippets(source: &Crate<'_>, root: &mut Term) {
-    let mut subterms = SubtermsMut::of(root);
+fn bind_snippets(source: &Crate<'_>, rot: &mut Term) {
+    let mut subterms = SubtermsMut::of(rot);
     while let Some(term) = subterms.next() {
         let Term::Snippet(snippet) = &*term else {
             subterms.enter(term);
@@ -88,7 +88,7 @@ fn bind_snippets(source: &Crate<'_>, root: &mut Term) {
 #[never_panics]
 fn term_of(krate: &str, constant: &Constant) -> Term {
     match constant {
-        Constant::Bool(value) => quote::quote_bool(*value),
+        Constant::Bol(value) => quote::quote_bol(*value),
         Constant::Number(value) => logic("natural").apply(quote::quote_wide(*value)),
         Constant::Spec(modules, item) => {
             let mut path = Library::Specs.path(krate);

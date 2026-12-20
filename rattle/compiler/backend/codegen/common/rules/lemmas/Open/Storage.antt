@@ -17,7 +17,7 @@ from Rattle.o3_rules.specs.Lemmas.Following use as_tree, at_fault, knowing, lear
 from Rattle.o3_rules.specs.Lemmas.Machine.Storage use top_is_low
 from Rattle.o3_rules.specs.Lemmas.Scopes use SetsPointer, at_storage, well_formed
 from Rattle.o3_rules.specs.Lemmas.Wrapper.Places use
-    inner_is_lower, lowered_has_room, lowered_is_below
+    inner_is_lower, lowered_has_rom, lowered_is_below
 from Rattle.o3_tracking.specs.Activation use setting
 from Rattle.o3_tracking.specs.Known use
     IsSettled, IsUnmirrored, Known, Opens, Run, Scope, this, types
@@ -31,19 +31,19 @@ from RattleDenotation.Context use Context, concrete, type_layout
 from RattleDenotation.Denotation use Flow, run_action, run_body
 from RattleDenotation.Expressions use begin_storage
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Body, Local, TermIndex, generic, with_storage
 from RattleLanguage.Types use Concrete
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.Lists use inspect, value_in
+from RattleTables.Profs.Lists use inspect, value_in
 from RattleTables.Table use IsIn
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use cond, true
+from native.Bol use eqb
+from std.Bol use cond, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -82,12 +82,12 @@ mod _ {it : Run} {list : ℕ} {chains : List Chain} (stack : HasStack it list ch
   end = chain_start it.context stack.end scope.given
 
   pub is_above : top it.call.frame ≤ start
-  is_above = omega only (rw is_part at (stack.has_room whole is_listed),
+  is_above = omega only (rw is_part at (stack.has_rom whole is_listed),
       inner_is_lower it.context stack.end inner (term ∷ scope.given))
 
   mod _ (layout : Layout) (has_layout : type_layout it.context (generic term) ≡ some layout) where
-    has_room : (start + layout.size ≤ end) × (start % layout.align ≡ 0)
-    has_room = lowered_has_room it.context end term layout has_layout (omega only is_above)
+    has_rom : (start + layout.size ≤ end) × (start % layout.align ≡ 0)
+    has_rom = lowered_has_rom it.context end term layout has_layout (omega only is_above)
 
     opens : (depth : ℕ) (pointer : Local) {known : Known} {now : MirState} {any_bytes : Bytes}
         → scope.owned pointer ≡ none
@@ -102,7 +102,7 @@ mod _ {it : Run} {list : ℕ} {chains : List Chain} (stack : HasStack it list ch
             (range start layout.size)
     opens depth pointer is_free plain deeper settled valid =
         let above = is_above in
-        let room = has_room.0 in
+        let rom = has_rom.0 in
         let below = chain_is_below it.context stack.end scope.given in
         let inside = stack.is_inside in
         let is_start = stack.is_given (term ∷ scope.given) in
@@ -123,20 +123,20 @@ mod _ {it : Run} {list : ℕ} {chains : List Chain} (stack : HasStack it list ch
           has_depth = deeper;
           grows = λ _. elim [
             | inl early ↦ inl (omega only (early, deeper))
-            | inr (inl given) ↦ inr (inl (omega only (given, room, is_start, is_end)))
+            | inr (inl given) ↦ inr (inl (omega only (given, rom, is_start, is_end)))
             | inr (inr hidden) ↦ inr (inr (omega only (hidden, deeper)))
           ];
           is_real = λ _. omega only above;
-          is_taken = inr (inl (omega only (above, room, below, inside, is_start)));
-          is_in_frame = inr (grind_qf only (above, room, below, inside));
+          is_taken = inr (inl (omega only (above, rom, below, inside, is_start)));
+          is_in_frame = inr (grind_qf only (above, rom, below, inside));
           is_new = λ _. elim [
             | inl early ↦ grind_qf only (early, deeper, placed, above)
-            | inr (inl given) ↦ grind_qf only (given.1, room, is_end)
-            | inr (inr hidden) ↦ grind_qf only (hidden.0, room, below, inside, low)
+            | inr (inl given) ↦ grind_qf only (given.1, rom, is_end)
+            | inr (inr hidden) ↦ grind_qf only (hidden.0, rom, below, inside, low)
           ];
           is_apart = λ address within.
               stack.is_free address (grind_qf only (within, above))
-                (grind_qf only (within, room, below));
+                (grind_qf only (within, rom, below));
         }
 
   -- The code lays the type out and finds where the storage starts, unless MIR stops.
@@ -195,7 +195,7 @@ mod _ {it : Run} {list : ℕ} {chains : List Chain} (stack : HasStack it list ch
                               knowing _ (λ _ _ (shows, has). (shows.0, has.0 ∙ has.2.1))
                                 (at_storage {it = it} start (λ flow. inl (hidden flow)) pointer
                                   (generic term) body layout _ _ has_layout
-                                  (has_room layout has_layout).1
+                                  (has_rom layout has_layout).1
                                   (opens layout has_layout depth pointer is_free plain.0
                                     (omega only fits) still valid)
                                   plain.1 sets is_body points rest known later still

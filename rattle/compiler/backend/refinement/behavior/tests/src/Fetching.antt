@@ -4,7 +4,7 @@
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleBehavior.Behavior use
     Allows, Behavior, HangingCalls, IsSafe, Shows, Source, Status, exited, has_aborted, has_returned
-from RattleBehavior.Proofs.Behavior use IsRunning, IsUnfinished, keeps_termination
+from RattleBehavior.Profs.Behavior use IsRunning, IsUnfinished, keeps_termination
 from RattleBehaviorTests.Atomics use
     Has, all_are_awake, calm, first_message, has, has_at_first, having_accessed, having_written,
     messages_after, new_message, on_messages, once_found, performs_on_cell
@@ -39,9 +39,9 @@ from RattleMachine.Thread use Thread
 from RattleMachine.World use World, latest_writes, perform
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use assumed, done, require
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, length, set, take
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim, ◌⊎◌
@@ -53,7 +53,7 @@ with_one_step = contended one_step_or
 
 -- ## Each operation
 
-abbrev is_number : Message → Bool
+abbrev is_number : Message → Bol
 is_number it = is_some (read_number little_endian 4 it.bytes)
 
 if_found : {A : Type 0} (found : Option A) → Holds (λ a. found ≡ some a) (assumed found)
@@ -101,7 +101,7 @@ inserts _ (suc age) (first ∷ rest) =
       holds_then _ (if_possible (not following.is_update)) λ _ _. is_done (_, _, refl, refl)
 
 passes_newest :
-    (test : Message → Bool) (newest : Message) (age : ℕ) (kept : List Message) (current : Bytes)
+    (test : Message → Bol) (newest : Message) (age : ℕ) (kept : List Message) (current : Bytes)
     → elim kept as (λ _. List Message) [
       | [] ↦ [ record first_message { bytes = current } ]
       | first ∷ rest ↦ first ∷ rest
@@ -211,7 +211,7 @@ mod _ (places : Places) where
                 found, is_found, refl))
           λ _ then. is_done then)
 
-  misses_flag : {newest : Message} {world : World} (test : Message → Bool) (age : ℕ)
+  misses_flag : {newest : Message} {world : World} (test : Message → Bol) (age : ℕ)
       → Tidy [ newest, first_message ] world
       → all test (latest_writes world (pointer_of places second_cell) 4 (suc age)) ≡ true
       → test newest ≡ true
@@ -286,19 +286,19 @@ mod _ (places : Places) where
   abbrev placed : FunctionId → Position → Thread
   placed = thread_at places one_step_or
 
-  abbrev looping : (polls : Bool) → Thread
-  looping polls = placed 0 (on (cond polls polling adding))
+  abbrev loping : (polls : Bol) → Thread
+  loping polls = placed 0 (on (cond polls polling adding))
 
   abbrev having_polled : Bytes → Thread
   having_polled bytes = placed 0 (on (by_value bytes (λ n. cond (eqb n 0) adding finished) broken))
 
-  record Leads (may_miss : Message → Bool) (Then : List Thread → World → Type 0)
+  record Leads (may_miss : Message → Bol) (Then : List Thread → World → Type 0)
       (threads : List Thread) (world : World) (me : ThreadId) (position : Position) : Type 0 where
     once_open :
         AfterFairStep with_one_step.program may_miss Then threads world me
           (opened places one_step_or me position)
 
-  mod _ {may_miss : Message → Bool} {Then : List Thread → World → Type 0}
+  mod _ {may_miss : Message → Bol} {Then : List Thread → World → Type 0}
       {threads : List Thread} where
     leads : {world : World} {me : ThreadId} {position : Position}
         → Leads may_miss Then threads world me position
@@ -329,7 +329,7 @@ mod _ (places : Places) where
 
     adds : {flags : List Message} {world : World}
         → Tidy flags world
-        → ((after : World) → Tidy flags after → Then (set threads 0 (looping true)) after)
+        → ((after : World) → Tidy flags after → Then (set threads 0 (loping true)) after)
         → Leads may_miss Then threads world 0 (on adding)
     adds it then = record {
       once_open = λ age.
@@ -357,24 +357,24 @@ mod _ (places : Places) where
               facts.2 (then age result.1 facts.0 is_fair));
     }
 
-    keeps_looping : {world : World} (polls : Bool)
+    keeps_loping : {world : World} (polls : Bol)
         → Tidy [ first_message ] world
-        → ((next : Bool) (after : World)
+        → ((next : Bol) (after : World)
             → Tidy [ first_message ] after
-            → Then (set threads 0 (looping next)) after)
+            → Then (set threads 0 (loping next)) after)
         → Leads may_miss Then threads world 0 (on (cond polls polling adding))
-    keeps_looping true it then =
+    keeps_loping true it then =
         polls_flag it
           (elim [ zero ↦ λ after still _. then false after still | suc _ ↦ λ _ _ _. tt ])
-    keeps_looping false it then = adds it (then true)
+    keeps_loping false it then = adds it (then true)
 
-  record Covers (may_miss : Message → Bool) (Then : ThreadId → List Thread → World → Type 0)
+  record Covers (may_miss : Message → Bol) (Then : ThreadId → List Thread → World → Type 0)
       (helper : ThreadId) (threads : List Thread) (world : World) : Type 0 where
     each : EachThread with_one_step.program may_miss Then threads world
     can_help :
         (hangs : HangingCalls) → is_runnable (in_calls hangs) (running threads world) helper ≡ true
 
-  abbrev is_busy : ThreadId → Position → Bool
+  abbrev is_busy : ThreadId → Position → Bol
   is_busy id ended = eqb id 0
   is_busy _ _ = true
 
@@ -404,7 +404,7 @@ mod _ (places : Places) where
         cond (is_awake it id i) (is_blocked world id)
           ((ap is_idle (opens places one_step_or id position) ∙ at_work position busy) i))
 
-  mod _ {may_miss : Message → Bool} {Then : ThreadId → List Thread → World → Type 0}
+  mod _ {may_miss : Message → Bol} {Then : ThreadId → List Thread → World → Type 0}
       {flags : List Message} {world : World} (it : Tidy flags world) (b : Position) where
     only_b :
         Leads may_miss (Then 0) [ placed 0 b ] world 0 b
@@ -438,7 +438,7 @@ mod _ (places : Places) where
 
   -- ## After A's store, B is at most four steps from the end, unless it passes over that store
 
-  abbrev a_is_done : (has_left : Bool) → Position
+  abbrev a_is_done : (has_left : Bol) → Position
   a_is_done has_left = cond has_left ended (on finished)
 
   data ToGo : Position → (rank : ℕ) → Type 0 where
@@ -451,17 +451,17 @@ mod _ (places : Places) where
       : (helper : ThreadId) → List Thread → World → Type 0 where
     stored : {b : Position} {world : World}
         → ToGo b rank
-        → (has_left : Bool) → Tidy [ raised_flag access view, first_message ] world
+        → (has_left : Bol) → Tidy [ raised_flag access view, first_message ] world
         → Stored access view rank 0 [ placed 0 b, placed 1 (a_is_done has_left) ] world
 
-  mod _ (may_miss : Message → Bool) (access : AccessId) (view : View) where
+  mod _ (may_miss : Message → Bol) (access : AccessId) (view : View) where
     abbrev Missed : List Thread → World → Type 0
     Missed threads world =
         (may_miss (raised_flag access view) ≡ true) × Stored access view 4 0 threads world
 
     b_advances : {b : Position} {rank : ℕ} {world : World}
         → ToGo b rank
-        → (has_left : Bool) → Tidy [ raised_flag access view, first_message ] world
+        → (has_left : Bol) → Tidy [ raised_flag access view, first_message ] world
         → (is_busy 0 b ≡ true)
           × Leads may_miss
               (Advances (Stored access view) Missed rank 0 0)
@@ -514,15 +514,15 @@ mod _ (places : Places) where
         → Waiting rank 0 [ placed 0 b ] world
     together : {a : Position} {world : World}
         → ToStore a rank
-        → (polls : Bool) → Tidy [ first_message ] world
-        → Waiting rank 1 [ looping polls, placed 1 a ] world
+        → (polls : Bol) → Tidy [ first_message ] world
+        → Waiting rank 1 [ loping polls, placed 1 a ] world
 
   abbrev JustStored : List Thread → World → Type 0
   JustStored threads world =
       (access : AccessId) × (view : View) × (rank : ℕ) × access < length world.history.accesses
       × Stored access view rank 0 threads world
 
-  mod _ (may_miss : Message → Bool) where
+  mod _ (may_miss : Message → Bol) where
     alone_advances : {b : Position} {rank : ℕ} {world : World}
         → Alone b rank
         → Tidy [ first_message ] world
@@ -544,11 +544,11 @@ mod _ (places : Places) where
 
     a_advances : {a : Position} {rank : ℕ} {world : World}
         → ToStore a rank
-        → (polls : Bool) → Tidy [ first_message ] world
+        → (polls : Bol) → Tidy [ first_message ] world
         → (is_busy 1 a ≡ true)
           × Leads may_miss
               (Advances Waiting JustStored rank 1 1)
-              [ looping polls, placed 1 a ]
+              [ loping polls, placed 1 a ]
               world 1 a
     a_advances (a_starts calling) polls it =
         (refl, starts_up calling it (gets_closer (together (a_starts entering) polls it) refl))
@@ -565,7 +565,7 @@ mod _ (places : Places) where
                 λ _ after _. gets_closer (together a_stores polls after) refl;
         })
     a_advances a_stores polls it =
-        let to_go : (own : Bool) → ToGo (on (cond own polling adding)) (cond own 3 4) = elim [
+        let to_go : (own : Bol) → ToGo (on (cond own polling adding)) (cond own 3 4) = elim [
           | true ↦ to_poll
           | false ↦ to_add
         ] in
@@ -583,11 +583,11 @@ mod _ (places : Places) where
     waiting_advances (together {a} stage polls it) =
         let own = a_advances stage polls it in
         b_and_a it (on (cond polls polling adding)) a own.0
-          (keeps_looping polls it λ next _ after. marks_time (together stage next after) refl) own.1
+          (keeps_loping polls it λ next _ after. marks_time (together stage next after) refl) own.1
 
   -- ## Every run
 
-  abbrev anything : Message → Bool
+  abbrev anything : Message → Bol
   anything _ = true
 
   may_miss_any : (missed : List Message) → all anything missed ≡ true

@@ -22,9 +22,9 @@ from RattleMachine.World use
     World, atomic_answer, may_write, needs_a_number, perform, reads, written
 from RattleMemory.Memory use Memory, ThreadId, store_bytes
 from RattleMemory.Result use Result, done, require, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -68,7 +68,7 @@ mod _ (places : Places) where
       → ((id : ThreadId) → is_asleep world id ≡ false) × (trace ≡ world.trace)
   all_are_awake (has _ _ _) = (λ _. refl, refl)
 
-  pub still_calm : (acquires : Bool) (me : ThreadId) (view : View) (history : History)
+  pub still_calm : (acquires : Bol) (me : ThreadId) (view : View) (history : History)
       → NeverRaces places history.accesses
       → NeverRaces places (cond acquires (learn me view history) history).accesses
   still_calm true _ _ _ holds = holds
@@ -78,7 +78,7 @@ mod _ (places : Places) where
     abbrev pub acquired : (found : Message) → History
     acquired found = cond (reads o) (learn me found.view scene.history) scene.history
 
-    abbrev pub having_accessed : (found : Message) (writes : Bool) → Scene places
+    abbrev pub having_accessed : (found : Message) (writes : Bol) → Scene places
     having_accessed found writes = record scene {
       history = recorded places me (atomic_on places cell writes) (acquired found);
       never_races =
@@ -113,7 +113,7 @@ mod _ (places : Places) where
           messages_of places after.contents after.history other
           ≡ with_cell (messages_of places scene.contents scene.history) cell (newest ∷ older) other
     messages_after found bytes newest older other =
-        let same : (acquires : Bool)
+        let same : (acquires : Bol)
             → messages_of places scene.contents
                 (cond acquires (learn me found.view scene.history) scene.history)
               ≡ messages_of places scene.contents scene.history =
@@ -148,10 +148,10 @@ mod _ (places : Places) where
           ≡ on_messages trace messages
     performs_on_cell trace _ same =
         let world = calm scene trace in
-        let recording = λ (found : Message) (writes : Bool).
+        let recording = λ (found : Message) (writes : Bol).
           records places me cell writes (acquired found)
             (still_calm (reads o) me found.view scene.history scene.never_races) in
-        let is_writable : (current : Bytes) (writes : Bool)
+        let is_writable : (current : Bytes) (writes : Bol)
             → (memory : Memory) × (cond writes
                   (store_bytes world.memory (pointer_of places cell) 4 4 current)
                   (done world.memory)

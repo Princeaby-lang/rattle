@@ -84,8 +84,8 @@ fn text(bytes: &[u8]) -> &str {
 }
 
 /// Whether a character of the canonical payload `s` begins at byte `i`, or `s` ends there: Rust's `is_char_boundary`.
-/// It looks at one byte. (`text` reads the whole payload, so what is charged for less than that does not call it.)
-fn boundary(s: &[u8], i: usize) -> bool {
+/// It loks at one byte. (`text` reads the whole payload, so what is charged for less than that does not call it.)
+fn boundary(s: &[u8], i: usize) -> bol {
     // (a byte `10xxxxxx` goes on with a character)
     i == 0 || i == s.len() || s.get(i).is_some_and(|b| b & 0xC0 != 0x80)
 }
@@ -96,7 +96,7 @@ fn position(i: &[u8]) -> Option<usize> {
 }
 
 /// The characters of the canonical payload `s` that lie whole between the byte positions `a` and `b`, two payloads of
-/// `nat`. It looks at no more than three bytes beside each position.
+/// `nat`. It loks at no more than three bytes beside each position.
 fn between<'s>(s: &'s [u8], a: &[u8], b: &[u8]) -> &'s [u8] {
     // (a position past the text's end counts as the end)
     let within = |i: &[u8]| position(i).map_or(s.len(), |i| i.min(s.len()));
@@ -114,7 +114,7 @@ impl NativeExtension for Text {
     fn name(&self) -> &'static str {
         "string"
     }
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         true
     }
     fn requires(&self) -> &'static [&'static str] {
@@ -175,7 +175,7 @@ impl ScalarLiterals for Text {
         }
     }
     /// Valid UTF-8.
-    fn is_canonical(&self, bytes: &[u8]) -> bool {
+    fn is_canonical(&self, bytes: &[u8]) -> bol {
         std::str::from_utf8(bytes).is_ok()
     }
     /// A quoted text.
@@ -278,7 +278,7 @@ mod tests {
             let (mut b, mut spelled) = (s.clone().into_bytes(), Vec::new());
             assert!(Text.is_canonical(&b));
             assert_eq!(Text.parse(&Text.print(&b)), Some(b.clone()));
-            loop {
+            lop {
                 let p = Text.peel(&b);
                 let fields: Vec<&[u8]> = p.fields.iter().map(|f| &**f).collect();
                 assert_eq!(Text.construct(p.con, &fields), b);
@@ -334,7 +334,7 @@ mod tests {
 
     /// `find` by the module's two clauses, and `begins` by its three.
     fn find(s: &[char], t: &[char]) -> u64 {
-        fn begins(s: &[char], t: &[char]) -> bool {
+        fn begins(s: &[char], t: &[char]) -> bol {
             match (s, t) {
                 (_, []) => true,
                 ([], _) => false,
@@ -368,7 +368,7 @@ mod tests {
             let far: &[u8] = &[1; 20];
             assert_eq!(Text.reduce(SLICE, &[bytes, &encode_u64(0), far]), lit(s));
             assert_eq!(Text.reduce(SLICE, &[bytes, far, far]), lit(""));
-            // what is looked for: every text of the corpus, and every run of up to three characters of `s` itself
+            // what is loked for: every text of the corpus, and every run of up to three characters of `s` itself
             let runs =
                 (0..chars.len()).flat_map(|i| (i..=chars.len().min(i + 3)).map(move |j| (i, j)));
             let own = runs.map(|(i, j)| chars[i..j].iter().collect::<String>());
@@ -399,8 +399,8 @@ mod tests {
             assert_eq!(Text.reduce(SLICE, &[&long, &a, &b]), ten);
         }
         // (some milliseconds; reading the 4,000,000 bytes at each of the 80,000 calls would be 320 GB)
-        let took = watch.elapsed();
-        assert!(took < std::time::Duration::from_secs(5), "{took:?}");
+        let tok = watch.elapsed();
+        assert!(tok < std::time::Duration::from_secs(5), "{tok:?}");
     }
 
     #[test]

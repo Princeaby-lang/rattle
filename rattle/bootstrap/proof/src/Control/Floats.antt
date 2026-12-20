@@ -28,36 +28,36 @@ from RattleLanguage.Floats use
     FloatTy, as_float, as_float_type, common_type, float_result, is_pattern, some_nan
 from RattleLanguage.Operators use binary_mode, binary_value, float_binary, rounded_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Floats use nans_are_choices
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Floats use nans_are_choices
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     BinaryOp, Local, Mode, Operand, Rvalue, Ty, any_nan, assign, binary, copy_sign, i128,
     local_types, rounding_cast, u128
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, scalar
-from RattleLanguage.Value use Provenance, Value, bool, eqb_Format, float, int, maybe_nan, ptr
+from RattleLanguage.Value use Provenance, Value, bol, eqb_Format, float, int, maybe_nan, ptr
 from RattleMachine.Thread use Computation, Thread
 from RattleMemory.Memory use Memory
 from RattleMini.Code use Code, assemble, emit, ◌++◌
 from RattleMini.Frames use Home
 from RattleMini.Statements.Calls use as_word, keep_result, put
 from RattleMini.Statements.Floats use conversion, float_code, in_xmm, instructions, precision_of
-from RattleMiniProof.Activation.Trees use giving, if_found, no_action, picking, regrouped, world_on
-from RattleMiniProof.Control.Claims use GoesOn, IsAt, IsRunBy
-from RattleMiniProof.Control.Floats.Steps use Leaves, runs_conversion, runs_operator
-from RattleMiniProof.Control.Floats.Values use
+from RattleMiniProf.Activation.Trees use giving, if_found, no_action, picking, regrouped, world_on
+from RattleMiniProf.Control.Claims use GoesOn, IsAt, IsRunBy
+from RattleMiniProf.Control.Floats.Steps use Leaves, runs_conversion, runs_operator
+from RattleMiniProf.Control.Floats.Values use
     IsFloatOperand, float_operand, float_type, represents_result, seen
-from RattleMiniProof.Control.Passing use FitsWord, keeps_result, puts_word
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Described, Heap, IsFrame, PublicIn, Ready, Scope
-from RattleMiniProof.Machine.Commands.Steps use saved
-from RattleMiniProof.Machine.Placed use first_of, past, past-join, rest_of
-from RattleMiniProof.Machine.X64.Steps use step
-from RattleMiniProof.Objects.Claims use IsOf
-from RattleMiniProof.Objects.Typing use is_of_type
+from RattleMiniProf.Control.Passing use FitsWord, keeps_result, puts_word
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Described, Heap, IsFrame, PublicIn, Ready, Scope
+from RattleMiniProf.Machine.Commands.Steps use saved
+from RattleMiniProf.Machine.Placed use first_of, past, past-join, rest_of
+from RattleMiniProf.Machine.X64.Steps use step
+from RattleMiniProf.Objects.Claims use IsOf
+from RattleMiniProf.Objects.Typing use is_of_type
 from RattleTrees.Node use ω
 from RattleTrees.Tree use ◌>>=◌
-from std.Bool use Bool, false, not, true, ◌||◌
+from std.Bol use Bol, false, not, true, ◌||◌
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -94,7 +94,7 @@ fits_word : (Public : Provenance → Type 0) (word : ℕ) (value : Value)
 fits_word _ _ (int u128 _) it = absurd it.2
 fits_word _ _ (int i128 _) it = absurd it.2
 fits_word _ _ (int _ _) _ = refl
-fits_word _ _ (bool _) _ = refl
+fits_word _ _ (bol _) _ = refl
 fits_word _ _ (float _ _) _ = refl
 fits_word _ _ (maybe_nan _ _) _ = refl
 fits_word _ _ (ptr _) _ = refl
@@ -106,7 +106,7 @@ operand_in : (declarations : Declarations)
     → IsFloat p value
     → word < 2 ^ 64
     → Holds declarations (Encodes Describes memory) value (word_bytes word)
-    → (forgets : Bool) × IsFloatOperand (float_part p word) value (format_of p) forgets
+    → (forgets : Bol) × IsFloatOperand (float_part p word) value (format_of p) forgets
 operand_in declarations is_for_x86 Describes memory Single word value is_float is_word holds =
     float_operand (IsPublic Describes memory) _ value binary32
       (represents_of_holds declarations is_for_x86 Describes memory word value _ is_float is_word
@@ -150,12 +150,12 @@ same_format : (format : Format) → eqb_Format format format ≡ true
 same_format binary32 = refl
 same_format binary64 = refl
 
-rounding_ignores : (format : Format) (forgets : Bool) (x : Float)
+rounding_ignores : (format : Format) (forgets : Bol) (x : Float)
     → rounded format (seen forgets x) ≡ rounded format x
 rounding_ignores _ true (inf _) = refl
 rounding_ignores _ _ _ = refl
 
-abbrev forgets_nan : Concrete → Bool
+abbrev forgets_nan : Concrete → Bol
 forgets_nan (scalar (Ty.maybe_nan _)) = true
 forgets_nan _ = false
 
@@ -198,7 +198,7 @@ rounds_float mode (scalar (Ty.maybe_nan binary64)) _ value result it found is_fl
     rw (← some-injective _ _ found) (rounds_value mode _ value result it is_float gives)
 rounds_float _ _ _ _ _ _ never _ _ = absurd (cc only never)
 
-has_no_bits : (b : Bool) (word : ℕ) → none ≡ only_if (not b) word → b ≡ true
+has_no_bits : (b : Bol) (word : ℕ) → none ≡ only_if (not b) word → b ≡ true
 has_no_bits true _ _ = refl
 has_no_bits false _ never = absurd (cc only never)
 
@@ -269,7 +269,7 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
       → IsFloat p value
       → IsAt this code from
       → Ready this scope locals h.memory s
-      → ((word : ℕ) (forgets : Bool)
+      → ((word : ℕ) (forgets : Bol)
           → IsFloatOperand (float_part p word) value (format_of p) forgets
           → From goal
               (world_on this scope.frames thread h)

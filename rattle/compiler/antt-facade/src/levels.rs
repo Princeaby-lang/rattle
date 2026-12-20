@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Level {
     /// It is left to antt, and the other fields say nothing.
-    pub(crate) is_blank: bool,
+    pub(crate) is_blank: bol,
     /// It is at least each number that is added.
     pub(crate) constant: u32,
     pub(crate) above_logic: Option<u32>,
@@ -95,10 +95,10 @@ pub struct Signature {
     pub(crate) further: Vec<Parameter>,
     /// The logic's level is at least this.
     pub(crate) least: Level,
-    pub(crate) is_optional: bool,
-    pub(crate) may_be_empty: bool,
-    pub(crate) has_no_level: bool,
-    pub(crate) has_no_instance: bool,
+    pub(crate) is_optional: bol,
+    pub(crate) may_be_empty: bol,
+    pub(crate) has_no_level: bol,
+    pub(crate) has_no_instance: bol,
 }
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
@@ -117,7 +117,7 @@ impl Signature {
         }
     }
 
-    /// The logic's level is at least this one too.
+    /// The logic's level is at least this one to.
     pub fn push(&mut self, name: &str, key: u64, least: Level) {
         self.least.raise_to_further(self.further.len() as u32, 0);
         self.least.raise_to(&least, 0);

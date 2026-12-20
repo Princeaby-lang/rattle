@@ -15,13 +15,13 @@ from RattleMachine.World use World
 from RattleMachineTests.Run use
     ScriptState, ScriptThread, advance, by_cases, callers_of, first_memory, first_state, live,
     placement, state_of, thread_of, thread_present
-from RattleMachineTests.Script use Script, choose_script, no_scripts, op_script, ret_script, tree_of
+from RattleMachineTests.Script use Script, chose_script, no_scripts, op_script, ret_script, tree_of
 from RattleMemory.Memory use Memory
 from RattleMemory.Result use Result, done
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use Node, choose, op, ret, root, ◌⊕◌
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use Node, chose, op, ret, rot, ◌⊕◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -30,27 +30,27 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 abbrev pub top_of : Script Value → Node (Op ⊕ Call) Value Computation
 top_of (op_script o next) = op o λ answer. tree_of (next answer)
 top_of (ret_script value) = ret value
-top_of (choose_script arity next) = choose arity λ choice. tree_of (next choice)
-top_of script = root (tree_of script)
+top_of (chose_script arity next) = chose arity λ choice. tree_of (next choice)
+top_of script = rot (tree_of script)
 
-root_is_top : (script : Script Value) → root (tree_of script) ≡ top_of script
-root_is_top (op_script _ _) = root-node _
-root_is_top (ret_script _) = root-node _
-root_is_top (choose_script _ _) = root-node _
-root_is_top _ = refl
+rot_is_top : (script : Script Value) → rot (tree_of script) ≡ top_of script
+rot_is_top (op_script _ _) = rot-node _
+rot_is_top (ret_script _) = rot-node _
+rot_is_top (chose_script _ _) = rot-node _
+rot_is_top _ = refl
 
 abbrev pub at_script : ScriptThread → Thread
 at_script thread = at_node (top_of thread.0) (callers_of thread.1)
 
-abbrev pub is_idle : World → ℕ → Thread → Bool
+abbrev pub is_idle : World → ℕ → Thread → Bol
 is_idle world id thread = cond (is_asleep world id) (is_blocked world id) (has_ended id thread)
 
-abbrev pub every_thread : (ℕ → Thread → Bool) → List ScriptThread → Bool
+abbrev pub every_thread : (ℕ → Thread → Bol) → List ScriptThread → Bol
 every_thread _ [] = true
 every_thread test (first ∷ rest) =
     test 0 (at_script first) && every_thread (λ id. test (suc id)) rest
 
-of_every_thread : (test : ℕ → Thread → Bool) (threads : List ScriptThread)
+of_every_thread : (test : ℕ → Thread → Bol) (threads : List ScriptThread)
     → every_thread test threads ≡ true
     → (id : ℕ) (thread : Thread) → get_elem? (map thread_of threads) id ≡ some thread
     → test id thread ≡ true
@@ -58,7 +58,7 @@ of_every_thread _ [] _ _ thread found = absurd (none-ne-some thread found)
 of_every_thread test (first ∷ rest) holds zero thread found =
     ap (test 0) (
       sym (some-injective (thread_of first) thread found) ∙ λ i.
-      at_node (root_is_top first.0 i) (callers_of first.1))
+      at_node (rot_is_top first.0 i) (callers_of first.1))
     ∙ grind_qf only holds
 of_every_thread test (_ ∷ rest) holds (suc id) thread found =
     of_every_thread (λ n. test (suc n)) rest (grind_qf only holds) id thread found
@@ -88,13 +88,13 @@ mod _ (whole : Program) where
               by_cases (is_asleep world me) (λ _. afterwards (live threads world))
                 λ awake.
                   elim (advance whole (no_scripts whole) threads world me 0 thread.0 thread.1) [
-                    | some (next, proof) ↦
+                    | some (next, prof) ↦
                         let rest = one_turn me count next afterwards in
                         (rest.0,
                           λ _.
                             first_step
                               (schedules _ world me (thread_of thread)
-                                (thread_present threads me thread present) (awake tt) (proof tt))
+                                (thread_present threads me thread present) (awake tt) (prof tt))
                               (rest.1 tt))
                     | none ↦ afterwards (live threads world)
                   ]
@@ -106,7 +106,7 @@ mod _ (whole : Program) where
   take_turns [] from = (from, λ _. no_steps _)
   take_turns (turn ∷ rest) from = one_turn turn.0 turn.1 from λ point. take_turns rest point
 
-  abbrev pub all_idle : Point → Bool
+  abbrev pub all_idle : Point → Bol
   all_idle (live threads world) = every_thread (is_idle world) threads
   all_idle _ = false
 
@@ -115,12 +115,12 @@ mod _ (whole : Program) where
   deadlocked _ never = false≢true never
 
   mod _ (invocation : Invocation) (turns : Turns) where
-    abbrev pub deadlocks_from : Result Memory → Bool
+    abbrev pub deadlocks_from : Result Memory → Bol
     deadlocks_from (done memory) =
         all_idle (take_turns turns (first_state whole (no_scripts whole) invocation [] memory)).0
     deadlocks_from _ = false
 
-    abbrev pub deadlocks : Bool
+    abbrev pub deadlocks : Bol
     deadlocks = deadlocks_from (first_memory whole (no_scripts whole))
 
     from_memory : (first : Result Memory)
@@ -131,7 +131,7 @@ mod _ (whole : Program) where
         let beginning = first_state whole (no_scripts whole) invocation [] memory in
         let later = take_turns turns beginning in
         (state_at beginning, state_at later.0,
-          (placement whole (no_scripts whole), ap (start invocation) is_first ∙ rw root-node),
+          (placement whole (no_scripts whole), ap (start invocation) is_first ∙ rw rot-node),
           later.1 tt, deadlocked later.0 idle)
     from_memory _ _ never = absurd (false≢true never)
 

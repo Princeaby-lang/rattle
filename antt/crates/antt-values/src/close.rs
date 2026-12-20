@@ -71,16 +71,16 @@ fn merged(a: &[u32], b: &[u32], by: u32) -> Vec<u32> {
 const LIGHT: u8 = 24;
 
 impl<'h> Machine<'h> {
-    /// The free variables of `t`; of a rooted text all below its bound. `under`: but for the innermost.
+    /// The free variables of `t`; of a roted text all below its bound. `under`: but for the innermost.
     #[inline(always)]
-    pub fn free(&mut self, t: Tm, under: bool) -> Free<'h> {
+    pub fn free(&mut self, t: Tm, under: bol) -> Free<'h> {
         let (mask, by) = (self.terms.mask(t), u32::from(under));
         if mask < DEEP && self.terms.flags(t) & FUZZY == 0 {
             return Free(Bits(mask >> by), &[], 0, 0..0);
         }
         match self.terms.far(t) {
             Some(far) => Free(Bits((mask - DEEP) >> by), far, by, 0..0),
-            None if self.terms.rooted(t) => Free(Bits(0), &[], 0, 0..self.terms.loose(t) - by),
+            None if self.terms.roted(t) => Free(Bits(0), &[], 0, 0..self.terms.lose(t) - by),
             None => Free(Bits(0), self.listed(t, by), 0, 0..0),
         }
     }
@@ -97,9 +97,9 @@ impl<'h> Machine<'h> {
         for (c, more) in self.terms.kids(t) {
             let under = more + by;
             match self.terms.flags(c) & FUZZY {
-                _ if self.terms.loose(c) <= under => {}
+                _ if self.terms.lose(c) <= under => {}
                 0 => few.extend(self.free(c, false).filter_map(|x| x.checked_sub(under))),
-                _ if self.terms.rooted(c) && self.terms.written(c).2.is_some() => {
+                _ if self.terms.roted(c) && self.terms.written(c).2.is_some() => {
                     few.extend(self.written(c, false).filter_map(|x| x.checked_sub(under)))
                 }
                 _ => all = merged(&all, self.listed(c, 0), under),
@@ -141,8 +141,8 @@ impl<'h> Machine<'h> {
             if flags & term::SYM != 0 { SYM } else { 0 },
         );
         let own = own | self.lv_bit(Lenv::of(lv)) | if self.terms.hole(t) { META } else { 0 };
-        if flags & FUZZY != 0 && self.terms.rooted(t) {
-            return self.close_rooted(kind, env, t, lv, own);
+        if flags & FUZZY != 0 && self.terms.roted(t) {
+            return self.close_roted(kind, env, t, lv, own);
         }
         let free = self.free(t, under);
         for x in free.clone() {
@@ -156,8 +156,8 @@ impl<'h> Machine<'h> {
         self.end_object(new, kind, kind.tag(), t.0)
     }
 
-    /// The variables that a rooted text writes out.
-    pub(crate) fn written(&mut self, t: Tm, under: bool) -> Free<'h> {
+    /// The variables that a roted text writes out.
+    pub(crate) fn written(&mut self, t: Tm, under: bol) -> Free<'h> {
         let ((_, mask, far), by) = (self.terms.written(t), u32::from(under));
         match far {
             Some(far) => Free(Bits((mask & !DEEP) >> by), far, by, 0..0),
@@ -165,14 +165,14 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// A rooted text runs in a frame under which lies a list of its oldest variables; of these the frame has only
+    /// A roted text runs in a frame under which lies a list of its oldest variables; of these the frame has only
     /// those that the text writes out. The first `keep` of the `all` variables of such a frame, as a list.
-    pub(crate) fn root_of(&mut self, env: Env, all: u32, keep: u32) -> Val {
+    pub(crate) fn rot_of(&mut self, env: Env, all: u32, keep: u32) -> Val {
         if keep == 0 {
             return Val::NONE;
         }
-        let root = Val(self.slot((env.top - all as usize).wrapping_sub(1)).get());
-        let mut list = self.cut(root, keep);
+        let rot = Val(self.slot((env.top - all as usize).wrapping_sub(1)).get());
+        let mut list = self.cut(rot, keep);
         for level in self.count(list)..keep {
             let v = self.fetch(env, all - 1 - level);
             list = self.link(list, v, 0);
@@ -181,19 +181,19 @@ impl<'h> Machine<'h> {
         list
     }
 
-    /// How many variables are around a rooted text, and how many of the innermost no blank shares.
-    fn around(&self, t: Tm, under: bool) -> (u32, u32) {
+    /// How many variables are around a roted text, and how many of the innermost no blank shares.
+    fn around(&self, t: Tm, under: bol) -> (u32, u32) {
         let by = u32::from(under);
         let reach = self.terms.written(t).0;
-        (self.terms.loose(t) - by, reach.saturating_sub(by))
+        (self.terms.lose(t) - by, reach.saturating_sub(by))
     }
 
     /// [lenv, the list, the variables that are written out and not in it…]
     #[cold]
-    fn close_rooted(&mut self, kind: Kind, env: Env, t: Tm, lv: Val, own: u64) -> Val {
+    fn close_roted(&mut self, kind: Kind, env: Env, t: Tm, lv: Val, own: u64) -> Val {
         let under = kind == Kind::Line;
         let (all, inner) = self.around(t, under);
-        let list = self.root_of(env, all, all - inner);
+        let list = self.rot_of(env, all, all - inner);
         let (stack, free) = (
             self.stack(),
             self.written(t, under).take_while(|&x| x < inner),
@@ -209,17 +209,17 @@ impl<'h> Machine<'h> {
         )
     }
 
-    /// A frame for a rooted text over this list. `value` gives the innermost `inner` variables by place and index.
-    pub(crate) fn lay_rooted(
+    /// A frame for a roted text over this list. `value` gives the innermost `inner` variables by place and index.
+    pub(crate) fn lay_roted(
         &mut self,
         t: Tm,
-        under: bool,
+        under: bol,
         lv: Lenv,
         mut list: Val,
         inner: u32,
         value: impl Fn(&mut Self, usize, u32) -> Val,
     ) -> Env {
-        let all = self.terms.loose(t) - u32::from(under);
+        let all = self.terms.lose(t) - u32::from(under);
         self.push(list);
         let top = self.sp + all as usize;
         self.raise_sp(top);
@@ -235,14 +235,14 @@ impl<'h> Machine<'h> {
         Env { top, lv }
     }
 
-    /// `let` in a rooted text: the list takes the variable at once, so that a run of them costs no more than its length.
+    /// `let` in a roted text: the list takes the variable at once, so that a run of them costs no more than its length.
     #[cold]
-    pub(crate) fn let_rooted(&mut self, env: Env, t: Tm, body: Tm, x: Val, entry: usize) -> Env {
-        let all = self.terms.loose(t);
+    pub(crate) fn let_roted(&mut self, env: Env, t: Tm, body: Tm, x: Val, entry: usize) -> Env {
+        let all = self.terms.lose(t);
         let own = env.top == self.sp && env.top > entry + all as usize;
         let env = if own { env } else { self.raise(env, t) };
-        if self.terms.rooted(body) && self.terms.written(body).0 == 0 {
-            let list = self.root_of(env, all, all);
+        if self.terms.roted(body) && self.terms.written(body).0 == 0 {
+            let list = self.rot_of(env, all, all);
             let list = self.link(list, x, 0);
             self.slot(env.top - all as usize - 1).set(list.0);
         }
@@ -264,7 +264,7 @@ impl<'h> Machine<'h> {
             };
         }
         let mut far = self.terms.far(t);
-        if self.terms.rooted(t) {
+        if self.terms.roted(t) {
             let (all, inner) = self.around(t, under);
             if x >= inner {
                 return self.last(self.cut(parts.get(1), all - x), all - x);
@@ -279,10 +279,10 @@ impl<'h> Machine<'h> {
     }
 
     #[cold]
-    fn enter_rooted(&mut self, clo: Val, t: Tm, under: bool) -> Env {
+    fn enter_roted(&mut self, clo: Val, t: Tm, under: bol) -> Env {
         let parts = self.parts(clo);
         let (lv, inner) = (Lenv::of(parts.get(0)), self.around(t, under).1);
-        self.lay_rooted(t, under, lv, parts.get(1), inner, |_, k, _| {
+        self.lay_roted(t, under, lv, parts.get(1), inner, |_, k, _| {
             parts.get(2 + k)
         })
     }
@@ -292,11 +292,11 @@ impl<'h> Machine<'h> {
     pub fn lay(
         &mut self,
         t: Tm,
-        under: bool,
+        under: bol,
         lv: Lenv,
         value: impl Fn(&mut Self, usize, u32) -> Val,
     ) -> Env {
-        let top = self.sp + self.terms.loose(t).saturating_sub(under.into()) as usize;
+        let top = self.sp + self.terms.lose(t).saturating_sub(under.into()) as usize;
         self.raise_sp(top);
         for (k, x) in self.free(t, under).enumerate() {
             self.slot(top - 1 - x as usize).set(value(self, k, x).0);
@@ -310,8 +310,8 @@ impl<'h> Machine<'h> {
         let (header, parts) = (self.header(clo), self.words_of(clo));
         let (t, under) = (Tm(header.aux()), header.kind() == Kind::Line);
         assert!(header.kind().is_closure());
-        if self.terms.rooted(t) {
-            return (self.enter_rooted(clo, t, under), t);
+        if self.terms.roted(t) {
+            return (self.enter_roted(clo, t, under), t);
         }
         (
             self.lay(t, under, Lenv::of(parts.get(0)), |_, k, _| parts.get(k + 1)),
@@ -331,11 +331,11 @@ impl<'h> Machine<'h> {
 
     #[inline(never)]
     pub(crate) fn raise(&mut self, env: Env, t: Tm) -> Env {
-        if self.terms.rooted(t) {
+        if self.terms.roted(t) {
             let (all, inner) = self.around(t, false);
-            let list = self.root_of(env, all, all - inner);
+            let list = self.rot_of(env, all, all - inner);
             let from = |m: &mut Self, _, x| m.pass_on(env, x);
-            return self.lay_rooted(t, false, env.lv, list, inner, from);
+            return self.lay_roted(t, false, env.lv, list, inner, from);
         }
         self.lay(t, false, env.lv, |m, _, x| m.pass_on(env, x))
     }
@@ -423,7 +423,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The value of a term, or a cell for it where that would cost more than the cell. A dimension, a
-    /// cofibration or a proof is never a cell.
+    /// cofibration or a prof is never a cell.
     #[inline(always)]
     pub fn later(&mut self, env: Env, t: Tm) -> Val {
         match self.terms.var(t) {

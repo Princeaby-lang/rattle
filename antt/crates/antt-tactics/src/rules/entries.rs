@@ -17,7 +17,7 @@ use antt_tree::{Item, Place};
 use antt_values::data::any_node;
 use antt_values::{DefId, Map, Node, Set, Tm, Val};
 
-/// The share for a second look at the type of an entry that names a `where` function.
+/// The share for a second lok at the type of an entry that names a `where` function.
 const TO_WRITE_A_TYPE: u64 = 10_000;
 
 const A_FACT_ALONE: Taken = Taken::Fact {
@@ -31,13 +31,13 @@ struct Reading<'k> {
     /// none for `simp`
     kept: Option<&'k mut Vec<Unopened>>,
     /// the names met: each head with its mark, its entry, and its number among the givens
-    names: Map<Item, Vec<(Head, bool, usize, Option<usize>)>>,
+    names: Map<Item, Vec<(Head, bol, usize, Option<usize>)>>,
     /// the first entry of each term and mark
-    terms: Map<(Tm, bool), usize>,
+    terms: Map<(Tm, bol), usize>,
     at: Place,
 }
 
-/// A lemma with its type looked at.
+/// A lemma with its type loked at.
 struct Seen {
     lemma: Lemma,
     f: Function,
@@ -46,7 +46,7 @@ struct Seen {
 }
 
 impl Seen {
-    fn of(tc: &mut Tc, lemma: Lemma, f: Function, reads_iff: bool) -> Seen {
+    fn of(tc: &mut Tc, lemma: Lemma, f: Function, reads_iff: bol) -> Seen {
         let laid = tc.open_some(f.ty, &[], usize::MAX);
         let end = End::of(tc, tc.cx, laid.1, reads_iff);
         Seen {
@@ -58,7 +58,7 @@ impl Seen {
     }
 
     /// Of a term. The type of a `where` function is handed over as it was elaborated, which may hide a pair of functions behind a redex.
-    fn of_a_term(tc: &mut Tc, f: Function, reads_iff: bool) -> Seen {
+    fn of_a_term(tc: &mut Tc, f: Function, reads_iff: bol) -> Seen {
         let it = Seen::of(tc, Lemma::Term(f.term), f, reads_iff);
         let local = |node: Node| matches!(node, Node::Def(d, _) if tc.locals.contains(&d));
         if !reads_iff
@@ -67,7 +67,7 @@ impl Seen {
         {
             return it;
         }
-        let anew = tc.a_look(TO_WRITE_A_TYPE, |tc| {
+        let anew = tc.a_lok(TO_WRITE_A_TYPE, |tc| {
             let ty = Written::default().of(tc, tc.cx, (it.f.ty, Val::NONE), How::Folded);
             let ty = tc.m.eval_in(tc.cx.env, ty);
             Seen::of(tc, it.lemma.clone(), Function { ty, ..it.f.clone() }, true)
@@ -75,11 +75,11 @@ impl Seen {
         anew.filter(|it| it.end == End::Iff).unwrap_or(it)
     }
 
-    fn is_a_function(&self) -> bool {
+    fn is_a_function(&self) -> bol {
         !self.laid.0.is_empty()
     }
 
-    fn has_a_level(&self) -> bool {
+    fn has_a_level(&self) -> bol {
         !self.f.levels.is_empty()
     }
 }
@@ -94,12 +94,12 @@ impl Reading<'_> {
         Some(self.out.givens.len() - 1)
     }
 
-    fn take(&mut self, it: &Seen, entry: usize, back: bool, taken: Taken) {
+    fn take(&mut self, it: &Seen, entry: usize, back: bol, taken: Taken) {
         let lemma = Unopened::new(it.lemma.clone(), &it.f, entry, back, taken);
         self.lemmas.push((lemma, it.laid.clone()));
     }
 
-    fn keep(&mut self, it: &Seen, entry: usize, back: bool) {
+    fn keep(&mut self, it: &Seen, entry: usize, back: bol) {
         if let Some(kept) = &mut self.kept {
             let lemma = it.lemma.clone();
             kept.push(Unopened::new(lemma, &it.f, entry, back, A_FACT_ALONE));
@@ -129,8 +129,8 @@ impl Reading<'_> {
         &mut self,
         tc: &mut Tc,
         it: &Seen,
-        (k, back): (usize, bool),
-        a_rule: bool,
+        (k, back): (usize, bol),
+        a_rule: bol,
         given: Option<usize>,
     ) -> Option<usize> {
         let given = given.or_else(|| self.given(tc, it, k));
@@ -146,7 +146,7 @@ impl Reading<'_> {
         given
     }
 
-    fn opens(&mut self, tc: &mut Tc, d: DefId, k: usize) -> bool {
+    fn opens(&mut self, tc: &mut Tc, d: DefId, k: usize) -> bol {
         match tc.to_open(d, tc.at) {
             Ok(holder) => {
                 self.out.opened.push(d);
@@ -330,7 +330,7 @@ pub fn read(
     tc: &mut Tc,
     items: &[&Entry],
     at: Place,
-    at_need: bool,
+    at_need: bol,
     kept: Option<&mut Vec<Unopened>>,
 ) -> Res<Entries> {
     let mut it = Reading {

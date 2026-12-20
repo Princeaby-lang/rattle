@@ -7,20 +7,20 @@ mod Link {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod Print
 mod Rules
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌≤◌
-from Rattle.exprc.crate.proofs.Lists use appended
+from Rattle.exprc.crate.profs.Lists use appended
 use Rattle.exprc.crate.needs {𝓁} as needs
-from Rattle.exprc.crate.proofs.Machine use Printed, file_prints
-from Rattle.exprc.crate.proofs.Machine.Rules use Ends, EndsWith, Finishes, Runs, chain, triple
+from Rattle.exprc.crate.profs.Machine use Printed, file_prints
+from Rattle.exprc.crate.profs.Machine.Rules use Ends, EndsWith, Finishes, Runs, chain, triple
 from Rattle.exprc.specs.Elf use Fits, Parses
 from Rattle.exprc.specs.Machine use
     Computes, Process, Registers, Setting, U64, is_negative, rax, value
 from Rattle.exprc.specs.Numbers use line
 from Rattle.exprc.specs.Process use Prints, Wrote
 from Rattle.exprc.types use elf-HEADERS
-from Rules use ends, exits, loops, skips, starts, stops
+from Rules use ends, exits, lops, skips, starts, stops
 from X86.State.Control use Flags
 from native.List use length, length-append
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], append-nil, append_assoc, ◌++◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -30,12 +30,12 @@ link-exit-returns-clause-runs it = exits _ it.args.status it.assemble.ensures.va
 pub link-if_negative-returns-clause-runs : needs.link-if_negative-returns-clause-runs-goal
 link-if_negative-returns-clause-runs ghosts it = rw (appended it.extend_from_slice.ensures.value) (
     triple ghosts.pre (it.assemble-code.result ++ it.args.body.now) ghosts.depth ghosts.post
-      λ p Goal rest now holds room k.
+      λ p Goal rest now holds rom k.
         skips it.args.r _ it.args.body.now
           (rw it.len.ensures.value at it.assemble-code.ensures.value) p Goal rest now
           (λ set.
             chain (λ s. ghosts.pre s × (is_negative (value s it.args.r) ≡ true)) it.args.body.now
-              ghosts.depth ghosts.post it.requires.taken p Goal rest now (holds, set) room k)
+              ghosts.depth ghosts.post it.requires.taken p Goal rest now (holds, set) rom k)
           λ clear. k now (it.requires.skipped now holds clear))
 
 pub link-repeat_until_zero-returns-clause-runs :
@@ -45,12 +45,12 @@ link-repeat_until_zero-returns-clause-runs ghosts it =
     let (jump, jumped, jumps) = it.encode-2.ensures.value in
     rw (jumped, tested)
       (triple (λ s. ghosts.invariant s s) (it.args.body ++ test ++ jump) ghosts.depth ghosts.post
-        λ p Goal rest start holds room k.
-          loops it.args.r it.args.body test jump (ghosts.invariant start) (ghosts.post start)
+        λ p Goal rest start holds rom k.
+          lops it.args.r it.args.body test jump (ghosts.invariant start) (ghosts.post start)
             ghosts.measure ghosts.need p Goal rest tests
             (rw (it.distance.is, it.len.ensures.value, tested) at jumps)
             (chain _ _ _ _ (it.requires.turn start))
-            (λ now kept. omega only (room, it.requires.room start now kept)) k
+            (λ now kept. omega only (rom, it.requires.rom start now kept)) k
             (suc (ghosts.measure start)) start omega holds)
 
 linked : (file code body : List ℕ)
@@ -90,7 +90,7 @@ link-link-returns it =
         ≡ length start + length body + length it.print.result + length it.exit.result =
       rw parts (simp length-append omega) in
     linked it.elf.result it.deref-3.result.now body
-      (λ value computes x top room.
+      (λ value computes x top rom.
         rw parts
           let Goal : Process → Type 0 = Ends x (Printed (line value)) in
             starts x Goal start (body ++ tail) it.assemble-code.ensures.value (rw parts at top)
@@ -100,12 +100,12 @@ link-link-returns it =
                     (rax after ≡ value)
                     × (after.stack ≡ before.stack)
                     × (after.trace ≡ before.trace))
-                  computes x Goal tail s tt (omega only (ap length empty, room, size))
+                  computes x Goal tail s tt (omega only (ap length empty, rom, size))
                   λ s₁ (got, kept, quiet).
                     chain (λ before. (before.stack ≡ []) × (before.trace ≡ [])) it.print.result 21
                       (λ before after. Wrote (line (rax before)) after.trace) it.print.ensures.runs
                       x Goal it.exit.result s₁ (kept ∙ empty, quiet ∙ silent)
-                      (omega only (ap length (kept ∙ empty), room))
+                      (omega only (ap length (kept ∙ empty), rom))
                       λ s₂ wrote.
                         subst (λ code. Finishes x Goal code s₂) (append-nil it.exit.result)
                           (stops x (Printed (line value)) _ 0 it.exit.ensures.runs s₂

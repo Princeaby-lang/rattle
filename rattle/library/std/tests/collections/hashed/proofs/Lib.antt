@@ -2,18 +2,18 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 from RattleGenerated.Prelude use ThisTarget
-mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+mod profs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ
 from Rattle.core.specs.Traits.Cmp use is_eq, nat_cmp
 from Rattle.core.specs.Lemmas.Traits.Hash use default_hasher
 use Rattle.hashed.crate.needs {𝓁} as needs
-from Rattle.std.specs.Collections.Hashed use is_some, lookup, referent, value_of
+from Rattle.std.specs.Collections.Hashed use is_some, lokup, referent, value_of
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.Option use none, some
 from std.Path use ap, ◌∙◌, ◌≡◌
 
-abbrev eq : ℕ → ℕ → Bool
+abbrev eq : ℕ → ℕ → Bol
 eq x y = is_eq (nat_cmp x y)
 
 pub in_a_map-returns : needs.in_a_map-returns-goal
@@ -24,9 +24,9 @@ in_a_map-returns it =
     let second = (it.insert-2.ensures.value default_hasher).1 in
     let third = (it.remove.ensures.value default_hasher).1 in
     let map = it.borrow-remove.new in
-    let gone : lookup map (eq one) ≡ none = grind only (third.lookups one) in
-    let kept : lookup map (eq other) ≡ some 42 =
-      grind only (third.lookups other, second.lookups other, it.requires) in
+    let gone : lokup map (eq one) ≡ none = grind only (third.lokups one) in
+    let kept : lokup map (eq other) ≡ some 42 =
+      grind only (third.lokups other, second.lokups other, it.requires) in
     let has_one : it.contains_key-has_one.result ≡ false =
       it.contains_key-has_one.ensures.value default_hasher ∙ ap is_some gone in
     let got : referent it.get.result ≡ some 42 = it.get.ensures.value default_hasher ∙ kept in
@@ -52,7 +52,7 @@ pub after_anything-returns : needs.after_anything-returns-goal
 after_anything-returns it =
     let key = it.args.key in
     let added = (it.insert.ensures.value default_hasher).1 in
-    let is_there : lookup it.borrow-insert.new (eq key) ≡ some 1 = grind only (added.lookups key) in
+    let is_there : lokup it.borrow-insert.new (eq key) ≡ some 1 = grind only (added.lokups key) in
     it.contains_key.ensures.value default_hasher ∙ ap is_some is_there
 
 pub first_visit-returns : needs.first_visit-returns-goal
@@ -60,4 +60,4 @@ first_visit-returns it =
     let key = it.args.key in
     let entry = it.entry.ensures in
     (it.or_insert.ensures.value default_hasher key entry.is_for).if_absent
-      ((entry.same default_hasher).lookups key ∙ ap (value_of (eq key)) it.new-map.ensures.value.0)
+      ((entry.same default_hasher).lokups key ∙ ap (value_of (eq key)) it.new-map.ensures.value.0)

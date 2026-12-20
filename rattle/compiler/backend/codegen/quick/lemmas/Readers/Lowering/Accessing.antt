@@ -38,11 +38,11 @@ from Rattle.flat_stages.specs.Building use the_value_as
 from Rattle.o3_interface.specs.Lowered use MirState
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Value use uninit
 from RattleLists.Cases use by_test
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌≡◌
@@ -53,7 +53,7 @@ Place = Option ℕ × ℕ × Bytes
 abbrev pub Source : Type 0
 Source = ℕ × Bytes
 
-float_kind : (it : Run) (kind : Bool) (index : ℕ)
+float_kind : (it : Run) (kind : Bol) (index : ℕ)
     → is_as it.program it.placement kind index ≡ true
     → is_float_value it.program it.placement index ≡ true
     → kind ≡ true
@@ -70,14 +70,14 @@ mod _ (l : Lowerer) (b : Builder) where
 
   -- It has the bytes, and is a scalar of the form if they are all there.
   abbrev pub IsLoaded :
-      (kind : Bool) → Data.Form → (result size : ℕ) (it : Run) → MirState → Source → Facts
+      (kind : Bol) → Data.Form → (result size : ℕ) (it : Run) → MirState → Source → Facts
   IsLoaded kind form result size it now asked regs bytes =
       (own : Word) × (in_run (the_value_as kind result) it regs.state ≡ some own)
       × AreIn (this it) regs.hiding now size asked.1 own
       × (((i : ℕ) → i < size → ¬ (asked.1 i ≡ uninit))
           → IsScalar (this it) it.program it.placement now regs bytes form size asked.1 own)
 
-  loads : (from : Address) (width class c result : ℕ) (kind : Bool) (form : Data.Form)
+  loads : (from : Address) (width class c result : ℕ) (kind : Bol) (form : Data.Form)
       → let op = access from Kind.Load width class c in
         Appends l.b b op result
         → Makes l.b b kind result
@@ -117,7 +117,7 @@ mod _ (l : Lowerer) (b : Builder) where
       loads from width 16 0 result true Data.float appends makes
         (grind_qf only wide, grind_qf only wide, wide) (λ _ _ _. refl) λ _ _ _ _ _ _ _ _. tt
 
-  pub loads_word : (from : Address) (width result : ℕ) (is_signed : Bool)
+  pub loads_word : (from : Address) (width result : ℕ) (is_signed : Bol)
       → Appends l.b b
           (access from Kind.Load width (cond is_signed 8 width) (cond is_signed 1 0))
           result
@@ -138,7 +138,7 @@ mod _ (l : Lowerer) (b : Builder) where
         (λ _ _ raw. rw (is_word, is_short) (widened_ends width raw))
         λ _ _ _ _ _ _ _ _. (is_word, refl)
 
-  abbrev pub StoresBytes : Address → (kind : Bool) (width index : ℕ) → Lowerer → Type 1
+  abbrev pub StoresBytes : Address → (kind : Bol) (width index : ℕ) → Lowerer → Type 1
   StoresBytes to kind width index new = Runs l new NoVariable λ it known now.
       (asked : Place)
       → Goes l new it known now (behind it asked.0 asked.1 width)
@@ -148,7 +148,7 @@ mod _ (l : Lowerer) (b : Builder) where
             × SpellsAs l l.b kind index width it now asked.2 regs bytes)
           (IsUnder it now asked.0 asked.1 width asked.2)
 
-  pub stores : (to : Address) (kind : Bool) (width index : ℕ)
+  pub stores : (to : Address) (kind : Bol) (width index : ℕ)
       → Stores l.b b to width index
       → AreFine l.b × Refines l.b b × IsAddress l.b to
       → is_width width ≡ true × (kind ≡ true → is_wide width ≡ true)

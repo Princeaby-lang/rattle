@@ -14,9 +14,9 @@ from Rattle.o3_tracking.specs.Admitting use statement_is_closed
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Statement
 from RattleTables.Table use IsIn
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some as Some
@@ -52,7 +52,7 @@ abbrev mutual
   statement_heads (Mir.switch source arms) =
       Mir.switch source (Mir.otherwise Mir.skip) ∷ arms_heads arms
   statement_heads (Mir.block body) = body_heads body
-  statement_heads (Mir.loop body) = body_heads body
+  statement_heads (Mir.lop body) = body_heads body
   statement_heads other = own_head other
 
   pub arms_heads : Arms → Heads
@@ -79,44 +79,44 @@ pub record CanHide (layouts : Layouts) (ty : Mir.Ty) : Type 0 where
 abbrev pub NamesBelow : (count : ℕ) → Statement → Type 0
 NamesBelow count head = statement_is_closed (leb count) head ≡ true
 
-abbrev pub AllowsHiding : Layouts → (unread : List Bool) → Statement → Type 0
+abbrev pub AllowsHiding : Layouts → (unread : List Bol) → Statement → Type 0
 AllowsHiding layouts unread (Mir.with_storage pointer ty _) =
     get_or unread pointer false ≡ true → CanHide layouts ty
 AllowsHiding _ unread head =
     NamesBelow (length unread) head
     → statement_is_closed (λ local. get_or unread local false) head ≡ true
 
-pub record AreHideable (layouts : Layouts) (unread : List Bool) (heads : Heads) : Type 0 where
+pub record AreHideable (layouts : Layouts) (unread : List Bol) (heads : Heads) : Type 0 where
   pub each : (head : Statement) → IsIn head heads → AllowsHiding layouts unread head
 
 -- ## The search
 
-pub record MarksMore (old new : List Bool) : Type 0 where
+pub record MarksMore (old new : List Bol) : Type 0 where
   pub size : length new ≡ length old
   pub stays : (local : ℕ) → get_or old local false ≡ true → get_or new local false ≡ true
 
 abbrev pub Test : Type 0
-Test = (is_left_out : ℕ → Bool) → Bool
+Test = (is_left_out : ℕ → Bol) → Bol
 
 -- The test passes if no marked local is left out.
-abbrev pub PassesOnce : (named : List Bool) → Test → Type 0
+abbrev pub PassesOnce : (named : List Bol) → Test → Type 0
 PassesOnce named test =
-    (is_left_out : ℕ → Bool)
+    (is_left_out : ℕ → Bol)
     → ((local : ℕ) → get_or named local false ≡ true → is_left_out local ≡ false)
     → test is_left_out ≡ true
 
-pub record MarksNamed (old new : List Bool) (test : Test) : Type 0 where
+pub record MarksNamed (old new : List Bol) (test : Test) : Type 0 where
   pub more : MarksMore old new
   pub passes : PassesOnce new test
 
 -- A storage doesn't read its pointer, and the pass declines a witness's constant unread.
-abbrev pub reads_closed : (is_left_out : ℕ → Bool) → Statement → Bool
+abbrev pub reads_closed : (is_left_out : ℕ → Bol) → Statement → Bol
 reads_closed _ (Mir.with_storage _ _ _) = true
 reads_closed _ (Mir.read_constant _ _ _ _) = true
 reads_closed is_left_out other = statement_is_closed is_left_out other
 
 -- The pass declines a statement that names a local which the function lacks.
-pub record MarksKnown (old new : List Bool) (statement : Statement) : Type 0 where
+pub record MarksKnown (old new : List Bol) (statement : Statement) : Type 0 where
   pub more : MarksMore old new
   pub passes :
       NamesBelow (length old) statement
@@ -124,10 +124,10 @@ pub record MarksKnown (old new : List Bool) (statement : Statement) : Type 0 whe
 
 -- The locals that some statement names, and those whose storage can't be hidden.
 pub record Marked : Type 0 where
-  pub named : List Bool
-  pub shown : List Bool
+  pub named : List Bol
+  pub shown : List Bol
 
-abbrev pub marked : (named shown : List Bool) → Marked
+abbrev pub marked : (named shown : List Bol) → Marked
 marked named shown = record { named = named; shown = shown }
 
 abbrev pub IsMarked : Layouts → Marked → Statement → Type 0
@@ -143,5 +143,5 @@ pub record Marks (layouts : Layouts) (heads : Heads) (old new : Marked) : Type 0
   pub marks : (head : Statement) → IsIn head heads → IsMarked layouts new head
 
 -- The first locals have their answer, and none that is marked is unread.
-pub record AreAnswered (flags unread : List Bool) : Type 0 where
+pub record AreAnswered (flags unread : List Bol) : Type 0 where
   pub each : (local : ℕ) → get_or unread local false ≡ true → get_or flags local false ≡ false

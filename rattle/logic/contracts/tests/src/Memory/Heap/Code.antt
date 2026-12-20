@@ -16,14 +16,14 @@ from RattleContractsTests.Queue.Mir.Ids use
 from RattleContractsTests.Together.JoinCode use sleeping_join_id
 from RattleLanguage.Syntax use
     Body, Constant, Function, Impl, Local, Operand, Statement, Static, Ty, TypeDefinition, addr,
-    address_of, aggregate_constant, arm, binary, bool, call, constant, construct, copy,
+    address_of, aggregate_constant, arm, binary, bol, call, constant, construct, copy,
     default_repr, extract, field_of, function, generic, gt, impl_term, int, intrinsic, known, load,
     named, named_term, next_constant, no_constants, non_null, operand, otherwise, raw_pointer,
     return, scalar_constant, skip, static_pointer, store, switch, thread_local_pointer, type_term,
     u32, u64, u8, unit, unmap_pages, usize, with_storage, ◌⨾◌
 from RattleLanguageTests.Layouts use struct
 from RattleMachineTests.Build use at, fn, generic_fn, over, word, ◌≔◌
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 
 abbrev pub exchange_id : ℕ
@@ -93,7 +93,7 @@ exchange =
         ⨾ skip
 
 abbrev pub allocate : Function
-allocate = fn [ usize ] raw_pointer [ bool, raw_pointer, usize ] λ size large piece address.
+allocate = fn [ usize ] raw_pointer [ bol, raw_pointer, usize ] λ size large piece address.
     large ≔ binary gt usize (copy size) (word 64)
     ⨾ Statement.cond (copy large)
         (call piece (function mmap_id []) [ copy size ] ⨾ return (copy piece) ⨾ skip) skip
@@ -104,7 +104,7 @@ allocate = fn [ usize ] raw_pointer [ bool, raw_pointer, usize ] λ size large p
     ⨾ skip
 
 abbrev pub free : Function
-free = fn [ raw_pointer, usize ] unit [ bool, unit ] λ piece size large nothing.
+free = fn [ raw_pointer, usize ] unit [ bol, unit ] λ piece size large nothing.
     large ≔ binary gt usize (copy size) (word 64)
     ⨾ Statement.cond (copy large) (nothing ≔ intrinsic unmap_pages [ copy piece, copy size ] ⨾ skip)
         (call piece (function exchange_id []) [ copy piece ] ⨾ skip)

@@ -36,7 +36,7 @@ from RattleBehavior.Budget use bytes_for
 from RattleIntegers.Integer use negsuc, pos
 from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
 from RattleMemory.Memory use ThreadId
@@ -49,7 +49,7 @@ from RattleThreads.Runs use stays, then_steps
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌#◌, ◌==◌
-from X86.Proofs.Unfold use all
+from X86.Profs.Unfold use all
 from X86.State.Regs use r10, r8, r9, rax, rdi, rdx, rsi
 use X86.Std.BitVec
 use X86.Std.List
@@ -58,7 +58,7 @@ from X86User.Abi.Errno use EAGAIN, EINVAL, ENOMEM
 from X86User.Abi.Flags use flagIf, has, hasFlags
 from X86User.Abi.Limits use taskSize
 from X86User.Abi.Sysno use Sysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.External.Marshal use argNat
 from X86User.Linux.Interface use AllocVerdict, KernelChoice, KernelChoice-allows
 from X86User.Linux.Mm.Allocator use AllocResult, Allocator, allocateIn, failRefused
@@ -68,7 +68,7 @@ from X86User.Linux.Mm.Mmap use
 use X86User.Linux.Mm.PageRange
 from X86User.Linux.Mm.PageRange use anywhere, everywhere, nowhere, pagesFor
 from X86User.Linux.Mm.Pages use
-    State-isHigh, State-roomFor, isProtection, mappingOf, readWrite, setPageState, tooLarge
+    State-isHigh, State-romFor, isProtection, mappingOf, readWrite, setPageState, toLarge
 from X86User.Linux.Mm.Placement use AllocRequest-outcome
 from X86User.Linux.Monad use
     M, demand, fail, failAmong, failIf, forM, isErrno, modifyMm, negErrno, syscallArgs, when
@@ -79,10 +79,10 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get, getModifyState, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, pure, ◌>>◌
-from X86User.Proofs.Basics use and_false, ofNat_toNat
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from X86User.Profs.Basics use and_false, ofNat_toNat
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -92,7 +92,7 @@ abbrev pub IsError : (code : ℕ) → Type 0
 IsError code = (less_one : ℕ) × (from_bits i64 (toNat (negErrno code)) ≡ negsuc less_one)
 
 is_map_error : (code : ℕ) → (12 ≡ code) ⊎ ((1 ≡ code) ⊎ ((11 ≡ code) ⊎ (13 ≡ code))) → IsError code
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_map_error _ (inl same) = subst IsError same (11, refl)
 is_map_error _ (inr (inl same)) = subst IsError same (0, refl)
 is_map_error _ (inr (inr (inl same))) = subst IsError same (10, refl)
@@ -260,7 +260,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (size
 
   mod _ (part : PageRange) (is_count : part.count ≡ pagesFor size)
       (in_bounds : 0 < part.first × part.first + part.count < 2 ^ 35) where
-    abbrev in_part : (address : ℕ) → Bool
+    abbrev in_part : (address : ℕ) → Bol
     in_part = in_range (whole_pages (range (part.first * 4096) size))
 
     ends_low : end_of (whole_pages (range (part.first * 4096) size)) + 4096 ≤ 2 ^ 47
@@ -287,7 +287,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (size
             (sees.scene.layout.held page (ap is_some (sees.knows.reserved page inside))).1
           ∙ (changes_state (now.reserved.frame_of page)).1
 
-      mod _ (within : ℕ → Bool)
+      mod _ (within : ℕ → Bol)
           (is_part : (address : ℕ)
             → within address ≡ PageRange.contains part (address / 4096)) where
         is_new : (address : ℕ)
@@ -484,15 +484,15 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (size
           λ _ _ it. it)
 
   -- Nothing shows this refusal, so the middle machine takes its step as the thread returns.
-  is_too_large : {Returns : Unit {0} → Stay setup → Type 0}
+  is_to_large : {Returns : Unit {0} → Stay setup → Type 0}
       → 2 ^ 47 - 8192 < size
       → Wp slot Returns
           (λ code. Gives (negErrno code))
           (failAmong ENOMEM mapDenied)
           (at_phase entered none)
-  unfolding failAmong choose KernelChoice-allows
-  is_too_large is_large = wp_bind _ _ (
-      wp_request (KernelReq.choose (KernelChoice.errno ENOMEM mapDenied)) λ code listed.
+  unfolding failAmong chose KernelChoice-allows
+  is_to_large is_large = wp_bind _ _ (
+      wp_request (KernelReq.chose (KernelChoice.errno ENOMEM mapDenied)) λ code listed.
         let (less_one, same) = listed_is_error code (grind_qf only listed) in
         wp_fail code (refl,
           inr (refl,
@@ -509,23 +509,23 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (size
                 }),
               (λ i. in_kernel registers (maps size) (answered (sym same i)), refl)))))
 
-abbrev by_size : Allocator → SyscallArgs → (size : U64) (is_high : Bool) → M U64
+abbrev by_size : Allocator → SyscallArgs → (size : U64) (is_high : Bol) → M U64
 by_size allocator cause size is_high = do
   when (size == 0 # 64) (failAmong EINVAL mapDenied)
-  when (not is_high && tooLarge size) (failAmong ENOMEM mapDenied)
+  when (not is_high && toLarge size) (failAmong ENOMEM mapDenied)
   mapWithin allocator cause (some (if is_high then everywhere else anywhere))
       (PageRange.of (0 # 64) size) readWrite λ _. ENOMEM
 
 is_not_high :
     (kernel : State) (size : U64) → State-isHigh kernel (PageRange.of (0 # 64) size) ≡ false
 unfolding all State-isHigh PageRange.of
-is_not_high kernel _ = and_false kernel.boot.la57
+is_not_high kernel _ = and_false kernel.bot.la57
 
 private_zeros : {allocator : Allocator} (cause : SyscallArgs) (size file : U64)
     → mmap allocator cause (0 # 64) size (3 # 64) (0x22 # 64) file (0 # 64)
       ≡ KernelProg.bind (KernelProg.bind get λ (_ : State). by_size allocator cause size false) pure
 unfolding all mmap mapAnonymous isZeros badMapFlags flagIf forM lockIfAsked when failIf demand
-    KernelProg.bind has hasFlags isProtection isErrno readWrite State-roomFor get getModifyState
+    KernelProg.bind has hasFlags isProtection isErrno readWrite State-romFor get getModifyState
     request
 private_zeros {allocator} cause size _ = λ i.
     KernelProg.bind
@@ -557,12 +557,12 @@ maps_zeros setup slot id registers cause size file is_positive is_plain =
                   λ _. wp_bind _ _ (
                     wp_when _ _
                       (λ is_large.
-                        is_too_large setup slot id registers (toNat size) is_positive
-                          unfold tooLarge taskSize in grind_qf only is_large)
+                        is_to_large setup slot id registers (toNat size) is_positive
+                          unfold toLarge taskSize in grind_qf only is_large)
                       λ is_small.
                         maps_within setup slot id registers (toNat size) is_positive cause
                           (PageRange.of (0 # 64) size) (unfold PageRange.of in refl) is_plain
-                          unfold tooLarge taskSize in grind_qf only is_small)))
+                          unfold toLarge taskSize in grind_qf only is_small)))
               (λ _ _ it. wp_pure it) λ _ _ it. it)))
 
 pub is_word : (word : U64) (n : ℕ) → toNat word ≡ n → word ≡ n # 64
@@ -574,7 +574,7 @@ ignores_stack : (allocator : Allocator) (cause : SyscallArgs) (size file flags :
     → mmap allocator cause (0 # 64) size (3 # 64) flags file (0 # 64)
       ≡ mmap allocator cause (0 # 64) size (3 # 64) (0x22 # 64) file (0 # 64)
 unfolding all mmap mapAnonymous isZeros badMapFlags flagIf forM lockIfAsked when failIf demand
-    KernelProg.bind has hasFlags isProtection isErrno readWrite State-roomFor get getModifyState
+    KernelProg.bind has hasFlags isProtection isErrno readWrite State-romFor get getModifyState
     request
 ignores_stack allocator cause size file flags fit =
     let call = λ (it : U64). mmap allocator cause (0 # 64) size (3 # 64) it file (0 # 64) in
@@ -595,7 +595,7 @@ pub provides_mmap : (setup : Setup) → Provides setup Sysno.mmap
 unfolding doSyscall syscallArgs
 provides_mmap setup slot id registers context service is_context is_number is_service _ =
     let value = register registers in
-    let number : value rax ≡ 9 = is_number ∙ unfold x86_user-specs-Proofs-Unfold-all in refl in
+    let number : value rax ≡ 9 = is_number ∙ unfold x86_user-specs-Profs-Unfold-all in refl in
     let (fit, same) =
       only_if_found
         (eqb (value rdi) 0

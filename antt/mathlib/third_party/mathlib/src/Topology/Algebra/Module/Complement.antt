@@ -46,7 +46,7 @@
 --
 -- ## Implementation details
 --
--- In the definition of `Submodule.IsTopCompl`, we choose to ask for the continuity of the
+-- In the definition of `Submodule.IsTopCompl`, we chose to ask for the continuity of the
 -- projection on the left submdule along the right one, because it is a simpler map to work with
 -- than the map `M ≃ p × q`.
 --
@@ -209,7 +209,7 @@ mod Subtype where
   pub from mathlib.Core.Prelude.Subtype use coded, property
   pub from mathlib.Topology.Defs.Induced.Subtype use topological_space
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Prelude.Basic use IsCompl
   pub from mathlib.Algebra.Group.Idempotent use IsIdempotentElem
@@ -223,7 +223,7 @@ pub mod Submodule where
   pub record IsTopCompl {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
       ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ (p q : Submodule R M)
       : Type κ where
-    pub is_compl' : Root.IsCompl p q
+    pub is_compl' : Rot.IsCompl p q
     pub continuous_projection' : Continuous ⟦ projection p q is_compl' ⟧
 
   abbrev pub IsTopComplᵖ {ℓ κ} :
@@ -240,10 +240,10 @@ pub mod Submodule where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsTopCompl p q)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
-          (is_compl : Root.IsCompl p q)
+          (is_compl : Rot.IsCompl p q)
           (continuous_projection : Continuous ⟦ projection p q is_compl ⟧)
           → IsTopCompl p q
       mk is_compl continuous_projection = record {
@@ -251,7 +251,7 @@ pub mod Submodule where
         continuous_projection' = continuous_projection;
       }
 
-      pub is_compl : (h : IsTopCompl p q) → Root.IsCompl p q
+      pub is_compl : (h : IsTopCompl p q) → Rot.IsCompl p q
       is_compl h = h.is_compl'
 
     pub Continuous-projection {ℓ κ} :
@@ -276,7 +276,7 @@ pub mod Submodule where
   pub mod IsCompl where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {p q : Submodule R M}
-        (h : Root.IsCompl p q) where
+        (h : Rot.IsCompl p q) where
       pub IsTopCompl-iff : IsTopCompl p q ↔ Continuous ⟦ projection p q h ⟧
       IsTopCompl-iff = (λ t. t.continuous_projection', IsTopCompl.mk h)
 
@@ -293,7 +293,7 @@ pub mod ContinuousLinearMap where
     pub is_top_compl {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {f : M →L⟨ R ⟩ M}
-        (hf : Root.IsIdempotentElem f)
+        (hf : Rot.IsIdempotentElem f)
         → Submodule.IsTopCompl (LinearMap.range f.to_linear_map) (LinearMap.ker f.to_linear_map)
     unfolding DFunLike.coe
     is_top_compl {f} hf =
@@ -534,7 +534,7 @@ pub mod ContinuousLinearMap where
   pub mod IsIdempotentElem where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄ {f : M →L⟨ R ⟩ M} where
-      pub eq-projection_l : (hf : Root.IsIdempotentElem f)
+      pub eq-projection_l : (hf : Rot.IsIdempotentElem f)
           → f ≡ Submodule.projection_l
               (LinearMap.range f.to_linear_map)
               (LinearMap.ker f.to_linear_map)
@@ -544,7 +544,7 @@ pub mod ContinuousLinearMap where
       eq-projection_l hf = coe_inj.0 (LinearMap.IsIdempotentElem.eq-projection (to_linear_map hf))
 
       pub iff_eq-projection_l-range-ker :
-          Root.IsIdempotentElem f
+          Rot.IsIdempotentElem f
           ↔ ∃
               λ (h : El (
                   Submodule.IsTopComplᵖ
@@ -556,7 +556,7 @@ pub mod ContinuousLinearMap where
                   (dec h)
       iff_eq-projection_l-range-ker = (λ h. ∣ (enc (is_top_compl h), eq-projection_l h) ∣₁,
           λ e. obtain e λ hf p.
-            subst Root.IsIdempotentElem (sym p) (Submodule.IsIdempotentElem-projection_l (dec hf)))
+            subst Rot.IsIdempotentElem (sym p) (Submodule.IsIdempotentElem-projection_l (dec hf)))
 
 pub mod Submodule where
   pub mod ClosedComplemented where
@@ -628,21 +628,21 @@ pub mod Submodule where
       iff_exists_IsTopCompl = (exists_IsTopCompl, λ H. obtain H λ q. IsTopCompl.closed_complemented)
 
       pub exists_IsClosed-IsCompl : ⦃t1Mp : T1Space (↥ p)⦄ (h : ClosedComplemented p)
-          → ∃ λ (q : Submodule R M). IsClosed ⟦ q ⟧ × Root.IsCompl p q
+          → ∃ λ (q : Submodule R M). IsClosed ⟦ q ⟧ × Rot.IsCompl p q
       exists_IsClosed-IsCompl h =
           obtain (exists_IsTopCompl h)
             λ q hq. ∣ (q, (IsTopCompl.is_closed' hq, IsTopCompl.is_compl hq)) ∣₁
 
       -- An arbitrary choice of topological complement of a topologically complemented submodule.
       unfoldable pub complement : (h : ClosedComplemented p) → Submodule R M
-      complement h = Classical.choose (enc (exists_IsTopCompl h))
+      complement h = Classical.chose (enc (exists_IsTopCompl h))
 
       pub IsTopCompl-complement : (h : ClosedComplemented p) → IsTopCompl p (complement h)
       unfolding complement
-      IsTopCompl-complement h = dec (Classical.choose_spec (in_exists
+      IsTopCompl-complement h = dec (Classical.chose_spec (in_exists
             (∥∥₁_map (exists_IsTopCompl h) λ (x, hx). (x, enc hx))))
 
-      pub IsCompl-complement : (h : ClosedComplemented p) → Root.IsCompl p (complement h)
+      pub IsCompl-complement : (h : ClosedComplemented p) → Rot.IsCompl p (complement h)
       IsCompl-complement h = search (IsTopCompl-complement, IsTopCompl.is_compl)
 
     pub IsClosed-complement {ℓ κ} :
@@ -720,7 +720,7 @@ pub mod Submodule where
     pub IsTopCompl-iff_Continuous_symm_prod_equiv_of_is_compl {ℓ κ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Root.IsCompl p q)
+        ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Rot.IsCompl p q)
         → IsTopCompl p q ↔ Continuous ⟦ LinearEquiv.symm (prod_equiv_of_is_compl p q h) ⟧
     unfolding ContinuousLinearMap.prod DFunLike.coe Function.prod LinearMap.fst LinearMap.prod
         projection_onto_l projection projection_onto subtype
@@ -740,7 +740,7 @@ pub mod Submodule where
   pub Continuous-prod_equiv_of_is_compl {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
       ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-      ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Root.IsCompl p q)
+      ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Rot.IsCompl p q)
       → Continuous ⟦ prod_equiv_of_is_compl p q h ⟧
   unfolding DFunLike.coe LinearEquiv.of_bijective LinearEquiv.of_injective
       LinearEquiv.of_left_inverse LinearEquiv.of_top LinearEquiv.trans LinearMap.cod_restrict
@@ -752,7 +752,7 @@ pub mod Submodule where
   pub mod IsCompl where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : Ring R⦄ {M : Type κ} ⦃cM : Coded M⦄
         ⦃tM : TopologicalSpace M⦄ ⦃gM : AddCommGroup M⦄ ⦃modRM : Module R M⦄
-        ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Root.IsCompl p q) where
+        ⦃tagM : IsTopologicalAddGroup M⦄ {p q : Submodule R M} (h : Rot.IsCompl p q) where
       -- Two complementary submodules are topological complements if and only if the linear
       -- equivalence `Submodule.prod_equiv_of_is_compl` is a homeomorphism.
       pub IsTopCompl-iff_IsHomeomorph-prod_equiv_of_is_compl :
@@ -883,7 +883,7 @@ pub mod Submodule where
 
       pub quotient_equiv_of_is_top_compl_apply_mk : (x : M)
           → ⟦ quotient_equiv_of_is_top_compl p q h ⟧ (Quotient.mk x)
-            ≡ ⟦ projection_onto q p (Root.IsCompl.symm (IsTopCompl.is_compl h)) ⟧ x
+            ≡ ⟦ projection_onto q p (Rot.IsCompl.symm (IsTopCompl.is_compl h)) ⟧ x
       unfolding DFunLike.coe quotient_equiv_of_is_top_compl
       quotient_equiv_of_is_top_compl_apply_mk x =
           quotient_equiv_of_is_compl_apply_mk (IsTopCompl.is_compl h) x

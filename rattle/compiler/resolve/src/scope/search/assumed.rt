@@ -27,7 +27,7 @@ use types::{Head, Lifetime, Ty};
 #[derive(Drop)]
 pub(crate) struct About {
     pub(super) ty: Ty,
-    /// The facts to choose from. The supertraits of each chosen fact join them.
+    /// The facts to chose from. The supertraits of each chosen fact join them.
     facts: SmallVec<Fact>,
     next_fact: usize,
     pub(super) chosen: SmallVec<Fact>,
@@ -36,7 +36,7 @@ pub(crate) struct About {
     part_count: u32,
     repeats: Repeats,
     /// Whether the type's inner bounds are still to join the facts.
-    awaits_inner_bounds: bool,
+    awaits_inner_bounds: bol,
 }
 
 impl About {
@@ -59,7 +59,7 @@ impl About {
 impl<'a> Scope<'a> {
     ghost { from Rattle.resolve.specs.Steps.Search use IsAbout, IsFound, IsNext, IsTask };
 
-    /// Looks among the facts in scope about the bound's subject.
+    /// Loks among the facts in scope about the bound's subject.
     pub(super) fn find_assumed(
         &self,
         types: &mut Inference,
@@ -74,7 +74,7 @@ impl<'a> Scope<'a> {
         let known = self.facts_where(types, self.is_on_returned(types, wanted.bound.ty));
         let about = About::new(known.as_slice(), subject);
         if !matches!(types.head(subject), Head::Part(_)) {
-            return self.choose_assumed(types, wanted, about);
+            return self.chose_assumed(types, wanted, about);
         }
 
         let witness = types.child(subject, 0);
@@ -103,7 +103,7 @@ impl<'a> Scope<'a> {
     {
         self.push_declared_bounds(types, bounds?, &mut about)?;
         about.awaits_inner_bounds = true;
-        self.choose_assumed(types, wanted, about)
+        self.chose_assumed(types, wanted, about)
     }
 
     pub(super) fn after_supertrait(
@@ -121,10 +121,10 @@ impl<'a> Scope<'a> {
         ensures has { IfOk result (IsNext (items_of self.now) types.new.table) }
     {
         about.facts.push(supertrait);
-        self.choose_assumed(types, wanted, about)
+        self.chose_assumed(types, wanted, about)
     }
 
-    fn choose_assumed(
+    fn chose_assumed(
         &self,
         types: &mut Inference,
         wanted: Wanted,
@@ -310,7 +310,7 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    /// Chooses the facts about the type. It stops at a supertrait that needs a task.
+    /// Choses the facts about the type. It stops at a supertrait that needs a task.
     pub(super) fn gather(
         &self,
         types: &mut Inference,
@@ -327,7 +327,7 @@ impl<'a> Scope<'a> {
               × IsFact (items_of self.now) types.new.table it.1))
         }
     {
-        loop {
+        lop {
             if let Some(supertrait) = self.push_supertraits(types, about, name) {
                 return Ok(Some(supertrait));
             }

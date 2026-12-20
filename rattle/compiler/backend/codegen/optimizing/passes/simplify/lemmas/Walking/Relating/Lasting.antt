@@ -51,15 +51,15 @@ from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- a step that adds rows
-pub Lasted-self : (w : Walk) (good : Entry → Type 0) → Lasted w w good
-Lasted-self w good = record {
+pub Lasted-self : (w : Walk) (god : Entry → Type 0) → Lasted w w god
+Lasted-self w god = record {
   fixed = Fixed-self w;
   out = refl;
   values = refl;
@@ -69,11 +69,11 @@ Lasted-self w good = record {
   added = λ i a b. absurd omega;
 }
 
-pub Lasted-Noted : (w w' : Walk) (key : Key) (value : Operand) (good : Entry → Type 0)
+pub Lasted-Noted : (w w' : Walk) (key : Key) (value : Operand) (god : Entry → Type 0)
     → Noted w w' key value
-    → ((e : Entry) → e.key ≡ key → e.value ≡ value → good e)
-    → Lasted w w' good
-Lasted-Noted w w' key value good n sound = record {
+    → ((e : Entry) → e.key ≡ key → e.value ≡ value → god e)
+    → Lasted w w' god
+Lasted-Noted w w' key value god n sound = record {
   fixed = n.0;
   out = n.1;
   values = n.2;
@@ -105,11 +105,11 @@ Lasted-then w w₁ w₂ g₁ g₂ g p q up₁ up₂ = record {
 }
 
 pub Moved-Lasted :
-    (keep : ℕ → Type 0) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (ys : List Line) (good : Entry → Type 0)
+    (keep : ℕ → Type 0) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (ys : List Line) (god : Entry → Type 0)
     → Moved keep sc w w₁ ys
-    → Lasted w₁ w₂ good
+    → Lasted w₁ w₂ god
     → Moved keep sc w w₂ ys
-Moved-Lasted keep sc w w₁ w₂ ys good M L =
+Moved-Lasted keep sc w w₁ w₂ ys god M L =
     let fx = L.fixed in
     let ev = L.values in
     let eo = L.out in
@@ -137,8 +137,8 @@ Moved-Lasted keep sc w w₁ w₂ ys good M L =
       homes = λ x t. rw ev (M.homes x t);
     }
 
-pub Lasted-Framed : (w w' : Walk) (good : Entry → Type 0) → Lasted w w' good → Framed w w'
-Lasted-Framed w w' good L = record {
+pub Lasted-Framed : (w w' : Walk) (god : Entry → Type 0) → Lasted w w' god → Framed w w'
+Lasted-Framed w w' god L = record {
   source = L.fixed.source;
   analyses = L.fixed.analyses;
   stage = L.fixed.stage;
@@ -148,14 +148,14 @@ Lasted-Framed w w' good L = record {
   whole = λ h. rw (← L.out) h;
 }
 
--- a row that copies a row of the table as it stood at w₀
+-- a row that copies a row of the table as it stod at w₀
 pub copies_kept :
-    (w₀ w : Walk) (good : Entry → Type 0) (before : ℕ) (wd : Width) (at : Addr) (i : ℕ) (e : Entry)
-    → Lasted w₀ w good
+    (w₀ w : Walk) (god : Entry → Type 0) (before : ℕ) (wd : Width) (at : Addr) (i : ℕ) (e : Entry)
+    → Lasted w₀ w god
     → i < (table_of w₀).nentries
     → CopiesRow w before wd at i e
     → CopiesSome w₀ before wd at e
-copies_kept w₀ w good before wd at i e L low c = (i, low,
+copies_kept w₀ w god before wd at i e L low c = (i, low,
     rw (L.kept i low, dom_same w₀ w L.fixed, L.fixed.block, L.fixed.version, L.values) at c)
 
 -- ---- the facts of a run of rows
@@ -178,7 +178,7 @@ rows_at P t i (suc k) j a l u = elim (dec_eq j i) [
 
 -- rows that say what they say, added to what is told
 pub Told-rows :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t t' : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t t' : Table) (d : Dom) (b : Label)
     → Told fs sc out v t d b
     → t.nentries ≤ t'.nentries
     → ((i : ℕ) → i < t.nentries → row t' i ≡ row t i)
@@ -218,9 +218,9 @@ Told-rows fs sc out v t t' d b h more kept new = record {
 
 -- what is told after the rows of the new version
 pub told_Lasted :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (good : Entry → Type 0) (old n : ℕ) (y : Inst)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (god : Entry → Type 0) (old n : ℕ) (y : Inst)
     → ToldAt fs sc w
-    → Lasted w w' good
+    → Lasted w w' god
     → ((i : ℕ)
         → (table_of w).nentries ≤ i
         → i < (table_of w').nentries
@@ -232,7 +232,7 @@ pub told_Lasted :
             ((table_of w').nentries - (table_of w).nentries)
           ++ fs)
         sc w'
-told_Lasted fs sc w w' good old n y h L rows =
+told_Lasted fs sc w w' god old n y h L rows =
     let t' = table_of w' in
     let n₀ = (table_of w).nentries in
     let k = t'.nentries - n₀ in
@@ -267,7 +267,7 @@ pub fit_low : (w₁ : Width) (k : Fact_known)
     → Meets (known 0 (mask_of (width w₁)) 0) x
 fit_low w₁ k f x m = between omega (omega (fitted (width w₁) k f m, two-pow-pos (bits (width w₁))))
 
-pub Speaks-loaded : (sc : ℕ → Bool) (n : ℕ) (o : Operand) (w₁ : Width) (a : Addr)
+pub Speaks-loaded : (sc : ℕ → Bol) (n : ℕ) (o : Operand) (w₁ : Width) (a : Addr)
     → Has sc o
     → AddrHas sc a
     → Speaks sc (loaded n o w₁ a)
@@ -318,14 +318,14 @@ Reaches-stay v w a x b one other base R S order area ρ p q f₁ f₂ =
     ]
 
 -- a register that is not outside the scope is in it
-in_scope : (sc : ℕ → Bool) (r : ℕ) → (¬ Passes (sc r) → ⊥) → Passes (sc r)
+in_scope : (sc : ℕ → Bol) (r : ℕ) → (¬ Passes (sc r) → ⊥) → Passes (sc r)
 in_scope sc r h = by (sc r) h
   where
-    by : (b : Bool) → (¬ Passes b → ⊥) → Passes b
+    by : (b : Bol) → (¬ Passes b → ⊥) → Passes b
     by true k = tt
     by false k = absurd (k λ t. t)
 
-index_meets : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (i : Index)
+index_meets : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (i : Index)
     → Knows fs sc out v
     → ((r : ℕ) → ¬ Passes (sc r) → NotIn r (index i))
     → (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) → Under fs area ρ ρ' ε m
@@ -336,7 +336,7 @@ index_meets fs sc out v (Index.Scaled r k) knows h area ρ ρ' ε m under =
 
 -- a row of the old version, of a range that the store did not touch
 pub Lasts-copied :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (t : Table) (d : Dom) (b : Label)
     (old n : ℕ) (wd : Width) (a : Addr) (r : Operand) (j : ℕ) (e : Entry)
     → Told fs sc out v t d b
     → AddrHas sc a
@@ -380,7 +380,7 @@ Lasts-copied fs sc out v t d b old n wd a r j e told has_a low c =
 
 -- the row of the word that was stored
 pub Lasts-word :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (old n : ℕ) (wd : Width) (a : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (old n : ℕ) (wd : Width) (a : Addr)
     (r o : Operand) (k : Known) (c : Class) (e : Entry)
     → Knows fs sc out v
     → AddrHas sc a
@@ -409,7 +409,7 @@ Lasts-word fs sc out v old n wd a r o k c e knows has_a has_o is fits key val sa
 
 -- the row of the word round a store inside it
 pub Lasts-own :
-    (fs : List Fact) (sc : ℕ → Bool) (old n : ℕ) (wd : Width) (a start : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (old n : ℕ) (wd : Width) (a start : Addr)
     (r value before : Operand) (by : ℕ) (e : Entry)
     → by + bytes (width wd) ≤ 8
     → e.key ≡ Key.Load Width.W64 start Class.Float n
@@ -429,7 +429,7 @@ pub Lasts-own :
                   (truncate w64 (operand ρ' before))
                   (truncate (width wd) (operand ρ' r))))
     → Lasts fs sc old n (Inst.Store wd a r) e
-Lasts-own fs sc old n wd a start r value before by e room key val has_v has_s small row = record {
+Lasts-own fs sc old n wd a start r value before by e rom key val has_v has_s small row = record {
   read = Width.W64;
   addr = start;
   class = Class.Float;
@@ -442,7 +442,7 @@ Lasts-own fs sc old n wd a start r value before by e room key val has_v has_s sm
       let L = row area ρ ρ' ε m under in
       let s = address area ρ' start in
       let St : Stored m (bytes (width wd)) (s + by) (operand ρ' r) m' = rw L.2 at W.1 in
-      let after = load_spliced m m' wd by s (operand ρ' r) _ under.0.1.0 room St L.1 in
+      let after = load_spliced m m' wd by s (operand ρ' r) _ under.0.1.0 rom St L.1 in
       let whole : truncate w64 (operand ρ' value) ≡ operand ρ' value =
         mod-eq_of_lt (small area ρ ρ' ε m (under.0, under.1.1)) in
       (L.0, rw (named_here ε n m', val, whole, L.3) after);
@@ -450,7 +450,7 @@ Lasts-own fs sc old n wd a start r value before by e room key val has_v has_s sm
 
 -- the row of the word beside it, which the store left alone
 pub Lasts-beside :
-    (fs : List Fact) (sc : ℕ → Bool) (old n : ℕ) (wd : Width) (a at : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (old n : ℕ) (wd : Width) (a at : Addr)
     (r value before : Operand) (e : Entry)
     → e.key ≡ Key.Load Width.W64 at Class.Float n
     → e.value ≡ value

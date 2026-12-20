@@ -49,9 +49,9 @@ from RattleLemmas.Results use IfOk
 from RattleMachine.Thread use Computation
 from RattleTables.Requests use Request
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ◌≡◌
@@ -97,17 +97,17 @@ Names it scope taken from to name callee =
 abbrev pub AreTerms : (count : ℕ) → List GenericArg → Type 0
 AreTerms count arguments = (term : ℕ) → IsIn (GenericArg.Known term) arguments → term < count
 
-abbrev pub is_ok : Result ℤ Error → Bool
+abbrev pub is_ok : Result ℤ Error → Bol
 is_ok (Ok _) = true
 is_ok _ = false
 
 mod _ (old new : Reader) where
-  abbrev pub LooksUp : (result : ℕ) (Deed : Run → Scope → Type 1) → Type 1
-  LooksUp result Deed = IsWord new.l result × Runs old new Deed
+  abbrev pub LoksUp : (result : ℕ) (Deed : Run → Scope → Type 1) → Type 1
+  LoksUp result Deed = IsWord new.l result × Runs old new Deed
 
   abbrev pub ReadsSlot : Request → (result : ℕ) → Type 1
   ReadsSlot request result = Reads old new (
-      LooksUp result λ it scope.
+      LoksUp result λ it scope.
         FindsSlot (inside it scope) (taken_by old.l) (here old.l) (here new.l) request result)
 
   abbrev pub ReadsOwnWord : (slot : Result ℤ Error) (result : ℕ) → Type 1
@@ -117,7 +117,7 @@ mod _ (old new : Reader) where
 
   abbrev pub ReadsSite : Mir.FunctionId → List Mir.GenericArg → (result : ℕ) → Type 1
   ReadsSite id arguments result = Reads old new (
-      LooksUp result λ it scope.
+      LoksUp result λ it scope.
         FindsSite (inside it scope) (taken_by old.l) (here old.l) (here new.l) id arguments result)
 
   -- A function that isn't generic has a descriptor in the executable, if the program points to it.
@@ -133,7 +133,7 @@ mod _ (old new : Reader) where
   ReadsDescriptor name result = Reads old new (
       old.l.b.is_reached ≡ true
       → ((pointer : Mir.Operand) → ¬ (name ≡ Mir.indirect_c pointer))
-        × LooksUp result λ it scope.
+        × LoksUp result λ it scope.
           HasConstant it name
           → FindsDescriptor (inside it scope) (taken_by old.l) (here old.l) (here new.l) name
               result)
@@ -142,41 +142,41 @@ mod _ (old new : Reader) where
       Mir.GenericArg → (index : ℕ) → List Mir.GenericArg → (result : ℕ) → Type 1
   ReadsMethod witness index more result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (trait : Mir.TraitId)
         → FindsDescriptor (inside it scope) (taken_by old.l) (here old.l) (here new.l)
             (Mir.method witness trait index more) result)
 
   abbrev pub ReadsPointerIn : Mir.Operand → (result : ℕ) → Type 1
   ReadsPointerIn source result = Reads old new (
-      LooksUp result λ it scope.
+      LoksUp result λ it scope.
         ReadsPointer (inside it scope) (taken_by old.l) (here old.l) (here new.l) source result)
 
   abbrev pub ReadsPart : Mir.Operand → (index result : ℕ) → Type 1
   ReadsPart source index result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         FindsTable (inside it scope) (taken_by old.l) (here old.l) (here new.l)
           (Mir.table_part source index) result)
 
   abbrev pub ReadsMeasure : Mir.GenericArg → Measurement → (result : ℕ) → Type 1
   ReadsMeasure source which result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         MeasuresFrom (inside it scope) (taken_by old.l) (here old.l) (here new.l) source which
           result)
 
   abbrev pub ReadsWitness : Mir.Operand → (result : ℕ) → Type 1
   ReadsWitness source result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         FindsWitness (inside it scope) (taken_by old.l) (here old.l) (here new.l)
           (Mir.from_table source) result)
 
   abbrev pub ReadsSameness : (left right : Mir.Operand) (result : ℕ) → Type 1
   ReadsSameness left right result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp result λ it scope.
+      → LoksUp result λ it scope.
         (known : Known) (now : MirState)
         → Evaluates (inside it scope) (taken_by old.l) (here old.l) (here new.l)
             (Mir.is_same (Mir.from_table left) (Mir.from_table right)) result known now)
@@ -184,7 +184,7 @@ mod _ (old new : Reader) where
   abbrev pub ReadsCallee : Mir.FunctionRef → (result : Written-Callee) → Type 1
   ReadsCallee name result = Reads old new (
       old.l.b.is_reached ≡ true
-      → LooksUp (pointer_of result) λ it scope.
+      → LoksUp (pointer_of result) λ it scope.
         (local : Mir.Local) (sources : List Mir.Operand)
         → AreUsed (reader_of it) [ Mir.call local name sources ]
         → Names it scope (taken_by old.l) (here old.l) (here new.l) name result)
@@ -209,7 +209,7 @@ mod _ (old new : Reader) where
             result = passing_from way;
           })
 
-  pub record ChoosesWays (callee : Written-Callee) (ty : Data-Type) (way : Passing) : Type 1 where
+  pub record ChosesWays (callee : Written-Callee) (ty : Data-Type) (way : Passing) : Type 1 where
     pub keeps :
         new ≡ record old { l.arguments = new.l.arguments; l.is_supported = new.l.is_supported }
     pub was_supported : new.l.is_supported ≡ true → old.l.is_supported ≡ true

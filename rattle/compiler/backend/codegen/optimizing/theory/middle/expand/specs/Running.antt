@@ -15,21 +15,21 @@ from Rattle.mid.types use DivOp, Func, Inst, Reg-Type as Reg
 from Rattle.simplify_theory.specs.Swept use Needed
 from Rattle.simplify_theory.specs.Uses use end_inputs, line_inputs
 from RattleLemmas.Tests use Passes as T
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- the source's registers: those below its count
-abbrev pub old_below : ℕ → ℕ → Bool
+abbrev pub old_below : ℕ → ℕ → Bol
 old_below n r = ltb r n
 
-abbrev pub Olds : (ℕ → Bool) → ℕ → Type 0
+abbrev pub Olds : (ℕ → Bol) → ℕ → Type 0
 Olds old n = (r : ℕ) → T (old r) → r < n
 
-mod _ (old : ℕ → Bool) (G : Graph) where
+mod _ (old : ℕ → Bol) (G : Graph) where
   -- the target's code from c runs to c', doing what the line of the source does
   abbrev pub Does : Graph → Line → Code → Code → Type 0
   Does G' (plain i) c c' = Becomes old G G' i c c'
@@ -102,7 +102,7 @@ Unsigned DivOp.SignedRem = ⊥
 abbrev pub Waited : Written → Written → Type 0
 Waited w w' = (x : ℕ) → Waits w x → Waits w' x
 
--- From o the pass went on to o', with h in hand. If no table ran out of room, the tables grew, and
+-- From o the pass went on to o', with h in hand. If no table ran out of rom, the tables grew, and
 -- what was written goes on to something that P says of.
 abbrev pub Goes : Func → Func → Option ℕ → (Written → Written → Type 0) → Type 0
 Goes o o' h P =
@@ -135,7 +135,7 @@ Armed o o' l i next = ArmedLines o o' l [ plain i ] next
 abbrev pub Expands : Func → Func → ℕ → ℕ → Line → Type 0
 Expands o o' h h' x = Goes o o' (some h) λ w w'.
     (w'.here ≡ some h')
-    × ((old : ℕ → Bool) (G : Graph)
+    × ((old : ℕ → Bol) (G : Graph)
         → Olds old o.nregs
         → Needed old (line_inputs x)
         → Passed old G x w w')
@@ -144,7 +144,7 @@ Expands o o' h h' x = Goes o o' (some h) λ w w'.
 abbrev pub Leaves : Func → Func → ℕ → End → Type 0
 Leaves o o' h e = Goes o o' (some h) λ w w'.
     (w'.here ≡ none)
-    × ((old : ℕ → Bool) (G : Graph)
+    × ((old : ℕ → Bol) (G : Graph)
         → Olds old o.nregs
         → Needed old (end_inputs e)
         → Closed old G e w w')
@@ -171,7 +171,7 @@ abbrev pub OthersWait : ℕ → Written → Written → Type 0
 OthersWait l w w' = (x : ℕ) → (x ≡ l → ⊥) → Waits w x → Waits w' x
 
 -- the source f, where the two sides agree on the registers of which old holds
-mod _ (f : Func) (old : ℕ → Bool) where
+mod _ (f : Func) (old : ℕ → Bol) where
   -- the block h ended where the end e of a block of f goes
   abbrev pub LeavesBy : Func → Func → ℕ → End → Type 0
   LeavesBy o o' h e =
@@ -225,7 +225,7 @@ mod _ (f : Func) (old : ℕ → Bool) where
 
 -- the same, where old is the source's registers
 mod _ (f : Func) where
-  abbrev pub old : ℕ → Bool
+  abbrev pub old : ℕ → Bol
   old = old_below f.nregs
 
   abbrev pub LeavesIn : Func → Func → ℕ → End → Type 0

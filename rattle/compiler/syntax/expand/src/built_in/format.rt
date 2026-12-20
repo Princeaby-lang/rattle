@@ -57,7 +57,7 @@ pub(super) fn write(
     literal: Value<'_>,
     values: &[Value<'_>],
     mark: u32,
-    is_in_rs: bool,
+    is_in_rs: bol,
     traces: &mut Traces,
 ) -> Result<TokenBuf, Error> {
     let mut text = text_of(literal).ok_or(Error::FormatIsNoLiteral)?;
@@ -77,7 +77,7 @@ pub(super) fn write(
         is_in_place: false,
         out: TokenBuf::new(),
     };
-    // A proof names the steps of its function, so those stay as they are.
+    // A prof names the steps of its function, so those stay as they are.
     writer.is_in_place = is_in_rs
         && mode != Mode::Silent
         && writer.may_be_in_place(&template.holes);
@@ -116,8 +116,8 @@ struct Given {
     expression: TokenBuf,
     trace: Trace,
     /// A name or a literal, so that borrowing it runs nothing.
-    is_inert: bool,
-    is_used: bool,
+    is_inert: bol,
+    is_used: bol,
 }
 
 impl Given {
@@ -144,7 +144,7 @@ impl Given {
     }
 }
 
-fn is_name_or_literal(value: Value<'_>) -> bool {
+fn is_name_or_literal(value: Value<'_>) -> bol {
     value.is_one_token()
         && matches!(
             value.first.kind,
@@ -161,7 +161,7 @@ fn is_name_or_literal(value: Value<'_>) -> bool {
 
 impl Given {
     /// The holes before it would be held meanwhile. A macro may write the word.
-    fn may_await(&self) -> bool {
+    fn may_await(&self) -> bol {
         let text = self.expression.input().as_str();
         text.contains("await") || text.contains('!')
     }
@@ -191,8 +191,8 @@ struct Writer<'a> {
     given: Vec<Given>,
     /// How many of those the call wrote. The others are captured, and have no position.
     written: usize,
-    repeats_name: bool,
-    is_in_place: bool,
+    repeats_name: bol,
+    is_in_place: bol,
     out: TokenBuf,
 }
 
@@ -204,7 +204,7 @@ impl Writer<'_> {
     /// The holes have to take the arguments in order, each once, and captured names last, since a constant's
     /// temporary may have a drop. One that runs code has to run before anything is shown or read. All are
     /// borrowed at once, which forms that show one hole at a time wouldn't check.
-    fn may_be_in_place(&self, holes: &[(Hole, String)]) -> bool {
+    fn may_be_in_place(&self, holes: &[(Hole, String)]) -> bol {
         let module = self.built_in.module();
         let only_borrows = module == "pieces" || module == "eager";
         if module != "pieces" && holes.len() > 1 {
@@ -343,7 +343,7 @@ impl Writer<'_> {
             return Ok(());
         }
 
-        // A constant needs a temporary, which in the arm would end too early. Its uses share one.
+        // A constant needs a temporary, which in the arm would end to early. Its uses share one.
         let position = self.given.len();
         self.given.push(Given {
             name: String::from(name),

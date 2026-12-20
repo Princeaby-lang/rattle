@@ -82,14 +82,14 @@ pub enum Op {
     /// Any other leaf, which is number `c` of the `others`. Its list is followed by its terms.
     Other,
 
-    /// It has room for a `c`.
+    /// It has rom for a `c`.
     Storage,
     EndStorage,
     Block,
-    /// Like `EndLoop` and `Exit`, it has its opener's position in `c`.
+    /// Like `EndLop` and `Exit`, it has its opener's position in `c`.
     EndBlock,
-    Loop,
-    EndLoop,
+    Lop,
+    EndLop,
     /// It tests `a`. Its `b` arms have their keys in `arms`, from `c` on.
     Switch,
     /// Like `EndSwitch`, it has the switch's position in `c`.
@@ -158,9 +158,9 @@ pub fn instruction(op: Op, ty: TermId, a: u32, b: u32, c: u32) -> Instruction
         Op::Store => READS_A | READS_B | ACCESS,
         Op::Set | Op::Return => READS_A,
         Op::Call | Op::Other => READS_LIST,
-        Op::Storage | Op::Block | Op::Loop => OPENS,
+        Op::Storage | Op::Block | Op::Lop => OPENS,
         Op::Switch => OPENS | READS_A,
-        Op::EndStorage | Op::EndBlock | Op::EndLoop | Op::EndSwitch => CLOSES,
+        Op::EndStorage | Op::EndBlock | Op::EndLop | Op::EndSwitch => CLOSES,
         Op::Case => OPENS | CLOSES,
         Op::Exit | Op::Abort(_) | Op::Unreachable => 0,
     };
@@ -185,7 +185,7 @@ pub fn marker(op: Op, c: u32) -> Instruction
 impl Instruction {
     #[inline(always)]
     #[total]
-    pub fn has(self, flags: u8) -> bool
+    pub fn has(self, flags: u8) -> bol
         ensures { result ≡ has_flag self flags }
     {
         self.flags & flags != 0
@@ -194,7 +194,7 @@ impl Instruction {
     /// It is a step of a place.
     #[inline(always)]
     #[total]
-    pub fn is_address(self) -> bool
+    pub fn is_address(self) -> bol
         ensures { result ≡ names_place self }
     {
         matches!(self.op, Op::Field | Op::Element | Op::Further)
@@ -227,13 +227,13 @@ pub struct Code {
     pub result: TermId,
     /// About how many statements it is.
     pub size: u32,
-    pub has_loop: bool,
+    pub has_lop: bol,
     /// Whether it has a `Return` that isn't its last step.
-    pub returns_early: bool,
+    pub returns_early: bol,
     /// Whether it may wait on a futex.
-    pub sleeps: bool,
+    pub sleeps: bol,
     /// Whether it may ask for pages, a thread or a late table. No function does both.
-    pub asks: bool,
+    pub asks: bol,
 }
 
 pub const NO_CODE: Code = Code {
@@ -244,7 +244,7 @@ pub const NO_CODE: Code = Code {
     parameter_count: 0,
     result: 0,
     size: 0,
-    has_loop: false,
+    has_lop: false,
     returns_early: false,
     sleeps: false,
     asks: false,
@@ -278,7 +278,7 @@ pub struct Store<'a> {
     pub others: Vec<Other<'a>>,
 }
 
-/// How many instructions there is room for at first.
+/// How many instructions there is rom for at first.
 const ROOM: usize = 4096;
 
 /// Where the arms of a `Cond` are.

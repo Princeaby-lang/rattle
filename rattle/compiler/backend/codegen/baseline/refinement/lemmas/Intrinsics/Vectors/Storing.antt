@@ -28,7 +28,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Bytes use run_load_pair, run_store_bytes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use AtLane
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loading use run_lane_pointer
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use
     DoesLane, run_each_lane, run_start_lanes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use Seen, lanes_seen
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shapes use
@@ -39,32 +39,32 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Words use
 from Rattle.x64_refinement.specs.Lemmas.Invariant use
     Kept, Ready, Scope, bounds, in_range_of, kept, local_place
 from Rattle.x64_refinement.specs.Lemmas.Operands use
-    can_read_private, can_write_private, place_has_room
+    can_read_private, can_write_private, place_has_rom
 from Rattle.x64_refinement.specs.Lemmas.Places.Accesses use after_store
 from Rattle.x64_refinement.specs.Lemmas.Places.Laws use nans_are_unused
-from Rattle.x64_refinement.specs.Lemmas.Places.Loads use choosing_nans
+from Rattle.x64_refinement.specs.Lemmas.Places.Loads use chosing_nans
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use run_load_known
 from Rattle.x64_refinement.specs.Lemmas.Transfers use run_write
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Context use Action, gives, performs
-from RattleDenotation.Denotation use choose_nans, run_action, run_actions
+from RattleDenotation.Denotation use chose_nans, run_action, run_actions
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use on_memory
 from RattleDenotation.Vectors use for_lanes, is_active, lane_pointer
 from RattleFunction.Agreement use Encodes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use store
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Local, Mask, Operand, Ty, copy
 from RattleLanguage.Value use Pointer, Value, Values, from_values, has_nan, unit
 from RattleMachine.Thread use Computation
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -72,7 +72,7 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
     (locals : Locals) (lends : this.lends ≡ true) (are_own : AreOwn this locals)
     (is_running : IsInside this aim.frames) {source : Local} (seen : Seen this locals source)
-    (destination : Ty) (is_scattered : Bool) (mask : Mask) (pointer : Operand)
+    (destination : Ty) (is_scattered : Bol) (mask : Mask) (pointer : Operand)
     (done : Computation) where
   abbrev pub storing : (nans lane : ℕ) → Option Action
   storing nans lane =
@@ -154,8 +154,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         depth : ℕ
         depth = lane_depth scope seen.type
 
-        has_room : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth)
-        has_room = omega only (word_order buffer)
+        has_rom : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth)
+        has_rom = omega only (word_order buffer)
 
         inner : Scope this
         inner = guarded scope depth h.shared s.bytes
@@ -168,7 +168,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           lends = lends;
           are_own = are_own;
           has_lane = rw (← counts.has_lane) (
-              guarded_word depth has_room ready (lanes_depth scope.depth)
+              guarded_word depth has_rom ready (lanes_depth scope.depth)
                 (omega only (word_order buffer)));
           is_inside = (is_inside, (size_bounds seen.type).2);
           is_running = is_running;
@@ -179,7 +179,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             → At aim (later unit) after to t
         goes_on after t still =
             let order = word_order buffer in
-            let kept_it = has_guarded depth has_room ready still in
+            let kept_it = has_guarded depth has_rom ready still in
             let same_word : (own : ℕ)
                 → (scope.depth + 8 ≤ own) × (own ≤ depth)
                 → word_at_depth this own t.bytes ≡ word_at_depth this own s.bytes =
@@ -200,7 +200,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                       (still_encodes kept_it.advances _ _ (so_far.stands i inside));
               })
 
-        by_mask : (active : Bool) (address : Pointer) (bytes : Bytes)
+        by_mask : (active : Bol) (address : Pointer) (bytes : Bytes)
             → is_active (the_context this) locals destination nans mask count lane ≡ some active
             → lane_pointer
                 (the_context this)
@@ -220,7 +220,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   >>= later)
                 h from s
         by_mask false _ _ is_it _ _ = giving later unit (
-            run_if_active at to here (guards depth has_room ready) destination nans mask _ _ false
+            run_if_active at to here (guards depth has_rom ready) destination nans mask _ _ false
               code is_it
               λ t still _ _ is_empty rejoins.
                 at_address is_empty (rejoins _ h t (goes_on h t still)))
@@ -229,7 +229,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             let place = lane_place buffer lane in
             let target = wrap address.address in
             let has_size = seen.type.has_size in
-            run_if_active at to here (guards depth has_room ready) destination nans mask _ _ true
+            run_if_active at to here (guards depth has_rom ready) destination nans mask _ _ true
               code is_it
               λ t still _ end way rejoins.
                 run_lane_pointer at _ seen.type here still destination nans true is_scattered
@@ -237,7 +237,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   λ u now is_at is_public. assuming λ well_formed _.
                     run_in_buffer at _ buffer lane false way.rest.first
                       (rw (← so_far.is_found) (
-                        guarded_word depth has_room ready (buffer_word this.plan scope.depth)
+                        guarded_word depth has_rom ready (buffer_word this.plan scope.depth)
                           (omega only order) locals h u scope.bottom now well_formed))
                       (here.has_lane locals h u scope.bottom now well_formed) is_inside
                       λ aimed facts.
@@ -247,14 +247,14 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                               (buffer.is_below, order, later_is_higher lane count size is_inside))
                           (can_read_private this h place _ λ a low high.
                             buffer_is_private buffer
-                              (has_guarded depth has_room ready now).ready.frame well_formed a
+                              (has_guarded depth has_rom ready now).ready.frame well_formed a
                               (lane_is_inside buffer lane a is_inside
                                 (low, omega only (high, has_size))))
                           λ loaded near same. assuming λ formed _.
                             let keeps = near.keeps ∙ facts.keeps in
                             let is_ready =
                               subst⁻¹ (Ready inner scope.bottom locals h.shared) keeps now in
-                            let kept_it = has_guarded depth has_room ready now in
+                            let kept_it = has_guarded depth has_rom ready now in
                             after_store h loaded is_ready.frame formed address is_public size
                               seen.type.layout.align later bytes
                               λ memory touched done_it.
@@ -315,14 +315,14 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
 
   pub run_stores : (from to : ℕ) (h : Heap) (s : Core) (running : (nans : ℕ) → Computation)
       → Stores this.plan scope.depth is_scattered mask pointer (copy source) at from to
-      → scope.rooms ≡ none
+      → scope.roms ≡ none
       → ((nans : ℕ)
           → running nans ≡ (run_actions (for_lanes seen.type.count (storing nans)) >>= λ _. done))
       → Ready scope scope.bottom locals h.shared (kept s)
       → ((after : Heap) (t : Core)
           → Ready scope scope.bottom locals after.shared (kept t)
           → At aim done after to t)
-      → At aim (choose_nans (some seen.whole) >>= running) h from s
+      → At aim (chose_nans (some seen.whole) >>= running) h from s
   run_stores _ to h s running given are_free runs ready finishes =
       let code = given.code in
       let it = seen.type in
@@ -339,8 +339,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             let aimed = set_register Rdi buffer.address u in
             let is_target : effective (above Rdi 0) aimed ≡ buffer.address =
               omega only (buffer.is_below, order) in
-            let has_room =
-              (place_has_room now.frame source seen.whole
+            let has_rom =
+              (place_has_rom now.frame source seen.whole
                 (now.frame.has_values source seen.whole seen.is_read).can_hold
                 (vector_is_housed this scope.places source it.is_vector)).0 in
             let is_positive : 1 ≤ total = omega only (size_bounds it,
@@ -362,7 +362,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                       (λ inside. absurd (
                         buffer_is_apart buffer now.frame source buffer.address
                           (omega only is_positive)
-                          (in_range_of place _ (grind_qf only (inside, has_room, has_size)))))
+                          (in_range_of place _ (grind_qf only (inside, has_rom, has_size)))))
                       λ outside. grind_qf only (outside, has_size)))
                 λ copied wrote holds _.
                   let is_elsewhere = λ (own : ℕ) (inside : (scope.depth + 8 ≤ own) × (own ≤ word)).
@@ -393,7 +393,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   let encodes =
                     subst (λ (own : Layout). own.encode holds.nans seen.whole ≡ some holds.bytes)
                       is_layout holds.encodes in
-                  choosing_nans (some seen.whole) holds.nans running λ nans same_nans.
+                  chosing_nans (some seen.whole) holds.nans running λ nans same_nans.
                     let either : (whole_layout it.is_laid_out).encode nans seen.whole
                         ≡ (whole_layout it.is_laid_out).encode holds.nans seen.whole =
                       let unused =

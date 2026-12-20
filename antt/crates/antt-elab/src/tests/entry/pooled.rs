@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Record packs of several units pooled and handed to another unit, where a unit is one entry of many
+//! Record packs of several units poled and handed to another unit, where a unit is one entry of many
 //! modules (`Entry::next_module`). In most tests the units' sets of modules differ. In every test but
-//! the last a run from the pool ends as a run from nothing does. The last shows a known gap.
+//! the last a run from the pol ends as a run from nothing does. The last shows a known gap.
 
 use super::*;
 
@@ -38,14 +38,14 @@ type Unit = (
     &'static [(&'static str, &'static str)],
 );
 
-/// Modules `Nat`, `Bool`, `K` and a tail of its own.
+/// Modules `Nat`, `Bol`, `K` and a tail of its own.
 fn unit_with_k() -> Unit {
     let text =
         format!("{FILE_N}\n{FILE_B}\n{FILE_K}\nabbrev tail-a : ℕ\ntail-a = add (suc zero) zero\n");
     (
         "Nat",
         text,
-        &[("𝔹", "Bool"), ("same", "K"), ("tail-a", "TailA")],
+        &[("𝔹", "Bol"), ("same", "K"), ("tail-a", "TailA")],
     )
 }
 
@@ -55,12 +55,12 @@ fn unit_with_l() -> Unit {
     ("Nat", text, &[("double", "L"), ("tail-b", "TailB")])
 }
 
-/// Modules `Nat`, `Bool`, `L`, `K` and `Tail`: those of both units above but their tails, each pair in
+/// Modules `Nat`, `Bol`, `L`, `K` and `Tail`: those of both units above but their tails, each pair in
 /// the order that the unit which has both gives it.
 fn unit_with_both() -> Unit {
     let text = format!("{FILE_N}\n{FILE_B}\n{FILE_L}\n{FILE_K}\n{TAIL}");
     let at = &[
-        ("𝔹", "Bool"),
+        ("𝔹", "Bol"),
         ("double", "L"),
         ("same", "K"),
         ("tail-k", "Tail"),
@@ -99,14 +99,14 @@ fn run((first, text, at): &Unit, earlier: &[&[u8]]) -> Finished {
 }
 
 /// The packs of the `units`' runs from nothing, in that order.
-fn pool(units: &[&Unit]) -> Vec<Vec<u8>> {
+fn pol(units: &[&Unit]) -> Vec<Vec<u8>> {
     units.iter().flat_map(|u| packs(&run(u, &[]))).collect()
 }
 
-/// What `unit`'s run from `pool` installed. Asserts that the run ends as a run from nothing does: the
+/// What `unit`'s run from `pol` installed. Asserts that the run ends as a run from nothing does: the
 /// same reports, kernel items, exports and packs, with no record dropped.
-fn installed_soundly(unit: &Unit, pool: &[Vec<u8>]) -> Vec<String> {
-    let (warm, scratch) = (run(unit, &slices(pool)), run(unit, &[]));
+fn installed_soundly(unit: &Unit, pol: &[Vec<u8>]) -> Vec<String> {
+    let (warm, scratch) = (run(unit, &slices(pol)), run(unit, &[]));
     assert_eq!(report_lines(&warm), report_lines(&scratch));
     assert_eq!(kernel_items(&warm), kernel_items(&scratch));
     assert_eq!(exported(&warm), exported(&scratch));
@@ -118,7 +118,7 @@ fn installed_soundly(unit: &Unit, pool: &[Vec<u8>]) -> Vec<String> {
 /// A unit installs from its own packs all that an edit has left as it was.
 #[test]
 fn a_unit_installs_from_its_own_packs_what_an_edit_left_alone() {
-    let own = pool(&[&unit_with_both()]);
+    let own = pol(&[&unit_with_both()]);
     let but = |gone: &[&str]| -> Vec<&str> {
         let all = "ℕ add 𝔹 not double two same same-tt tail-k tail-l".split(' ');
         all.filter(|name| !gone.contains(name)).collect()
@@ -140,11 +140,11 @@ fn a_unit_installs_from_its_own_packs_what_an_edit_left_alone() {
     let shorter = edited(unit_with_both(), two, "");
     assert_eq!(installed_soundly(&shorter, &own), but(&["two"]));
     assert_eq!(
-        installed_soundly(&unit_with_both(), &pool(&[&shorter])),
+        installed_soundly(&unit_with_both(), &pol(&[&shorter])),
         but(&["two"])
     );
     // other units' packs come first: the same bytes come twice
-    let library_first = [pool(&[&unit_with_k(), &unit_with_l()]), own].concat();
+    let library_first = [pol(&[&unit_with_k(), &unit_with_l()]), own].concat();
     assert_eq!(
         installed_soundly(&unit_with_both(), &library_first),
         but(&[])
@@ -154,23 +154,23 @@ fn a_unit_installs_from_its_own_packs_what_an_edit_left_alone() {
 /// A unit that joins the modules of two others installs each module from the unit that had it, in
 /// whichever order the two units' packs are handed over, and elaborates only its own tail.
 #[test]
-fn a_unit_installs_each_module_from_the_pooled_unit_that_had_it() {
+fn a_unit_installs_each_module_from_the_poled_unit_that_had_it() {
     let (k, l, both) = (unit_with_k(), unit_with_l(), unit_with_both());
     let all = ["ℕ", "add", "𝔹", "not", "double", "two", "same", "same-tt"];
-    assert_eq!(installed_soundly(&both, &pool(&[&k, &l])), all);
-    assert_eq!(installed_soundly(&both, &pool(&[&l, &k])), all);
+    assert_eq!(installed_soundly(&both, &pol(&[&k, &l])), all);
+    assert_eq!(installed_soundly(&both, &pol(&[&l, &k])), all);
     // (from one unit's packs alone: that unit's modules)
     assert_eq!(
-        installed_soundly(&both, &pool(&[&k])),
+        installed_soundly(&both, &pol(&[&k])),
         ["ℕ", "add", "𝔹", "not", "same", "same-tt"]
     );
     assert_eq!(
-        installed_soundly(&both, &pool(&[&l])),
+        installed_soundly(&both, &pol(&[&l])),
         ["ℕ", "add", "double", "two"]
     );
 }
 
-/// `K` was recorded after `Nat` and `Bool`, and compared no two of their definitions.
+/// `K` was recorded after `Nat` and `Bol`, and compared no two of their definitions.
 #[test]
 fn two_modules_that_change_places_cost_nothing_that_did_not_compare_them() {
     let text = format!("{FILE_B}\n{FILE_N}\n{FILE_L}\n{FILE_K}\n{TAIL}");
@@ -180,16 +180,16 @@ fn two_modules_that_change_places_cost_nothing_that_did_not_compare_them() {
         ("same", "K"),
         ("tail-k", "Tail"),
     ];
-    let bool_first: Unit = ("Bool", text, at);
+    let bol_first: Unit = ("Bol", text, at);
     let (k, l) = (unit_with_k(), unit_with_l());
     let kept = ["𝔹", "not", "ℕ", "add", "double", "two", "same", "same-tt"];
-    assert_eq!(installed_soundly(&bool_first, &pool(&[&k, &l])), kept);
-    assert_eq!(installed_soundly(&bool_first, &pool(&[&l, &k])), kept);
+    assert_eq!(installed_soundly(&bol_first, &pol(&[&k, &l])), kept);
+    assert_eq!(installed_soundly(&bol_first, &pol(&[&l, &k])), kept);
 }
 
 /// An edit in an earlier module costs the edited group and, in a later module, what unfolds it. What
 /// reads only its type, and the modules that do not read it, are installed. `add`'s readers came from
-/// one pooled unit, `not`'s from the other.
+/// one poled unit, `not`'s from the other.
 #[test]
 fn an_edit_in_an_earlier_module_costs_what_unfolds_it_in_a_later_one() {
     let (k, l) = (unit_with_k(), unit_with_l());
@@ -200,13 +200,13 @@ fn an_edit_in_an_earlier_module_costs_what_unfolds_it_in_a_later_one() {
         "not tt = ff\nnot ff = tt",
         "not tt = tt\nnot ff = ff",
     );
-    for pooled in [pool(&[&k, &l]), pool(&[&l, &k])] {
+    for poled in [pol(&[&k, &l]), pol(&[&l, &k])] {
         assert_eq!(
-            installed_soundly(&add_edited, &pooled),
+            installed_soundly(&add_edited, &poled),
             ["ℕ", "𝔹", "not", "double", "same", "same-tt"]
         );
         assert_eq!(
-            installed_soundly(&not_edited, &pooled),
+            installed_soundly(&not_edited, &poled),
             ["ℕ", "add", "𝔹", "double", "two", "same"]
         );
     }
@@ -216,18 +216,18 @@ fn an_edit_in_an_earlier_module_costs_what_unfolds_it_in_a_later_one() {
 /// has, whichever unit's packs come first, and a reader recorded over the other text is not
 /// installed.
 #[test]
-fn of_two_pooled_packs_of_one_module_each_text_finds_its_own_records() {
+fn of_two_poled_packs_of_one_module_each_text_finds_its_own_records() {
     let (k, l_edited) = (unit_with_k(), with_add_edited(unit_with_l()));
     let (plain, edited) = (unit_with_both(), with_add_edited(unit_with_both()));
-    for pooled in [pool(&[&k, &l_edited]), pool(&[&l_edited, &k])] {
+    for poled in [pol(&[&k, &l_edited]), pol(&[&l_edited, &k])] {
         // `add` as edited, and `two` over it, are `l_edited`'s
         assert_eq!(
-            installed_soundly(&edited, &pooled),
+            installed_soundly(&edited, &poled),
             ["ℕ", "add", "𝔹", "not", "double", "two", "same", "same-tt"]
         );
         // `add` as it was is `k`'s, and no unit recorded `two` over it
         assert_eq!(
-            installed_soundly(&plain, &pooled),
+            installed_soundly(&plain, &poled),
             ["ℕ", "add", "𝔹", "not", "double", "same", "same-tt"]
         );
     }
@@ -235,17 +235,17 @@ fn of_two_pooled_packs_of_one_module_each_text_finds_its_own_records() {
 
 /// Where two of the packs handed over hold a record under one key, only the first is kept and asked.
 /// If it does not fit, the group is elaborated again, though the second would have fitted: the order
-/// of the pool can cost reuse, and decides nothing else.
+/// of the pol can cost reuse, and decides nothing else.
 #[test]
-fn of_two_pooled_records_under_one_key_only_the_first_is_asked() {
+fn of_two_poled_records_under_one_key_only_the_first_is_asked() {
     // two units recorded `two` over two bodies of `add`: one key, other reads
     let (l, l_edited) = (unit_with_l(), with_add_edited(unit_with_l()));
     assert_eq!(
-        installed_soundly(&l, &pool(&[&l, &l_edited])),
+        installed_soundly(&l, &pol(&[&l, &l_edited])),
         ["ℕ", "add", "double", "two", "tail-b"]
     );
     assert_eq!(
-        installed_soundly(&l, &pool(&[&l_edited, &l])),
+        installed_soundly(&l, &pol(&[&l_edited, &l])),
         ["ℕ", "add", "double", "tail-b"]
     );
 }
@@ -258,23 +258,23 @@ const B: &str = "abbrev b : ℕ → ℕ\nb n = n\n\n";
 const PICK: &str = "abbrev pick : {m : ℕ} → Id ℕ (a m) (b zero) → ℕ\npick p = zero\n\n";
 const USES: &str = "abbrev uses : ℕ\nuses = pick refl\n";
 
-/// Each pooled record is held to the order that it read in its OWN unit. Both units have module
+/// Each poled record is held to the order that it read in its OWN unit. Both units have module
 /// `Uses`, after `A` and `B` in opposite orders. `pick` stands in both packs, so the first unit's is
 /// asked; `uses` stands in the second unit's alone.
 #[test]
-fn a_pooled_record_is_held_to_the_order_of_its_own_units_modules() {
+fn a_poled_record_is_held_to_the_order_of_its_own_units_modules() {
     let a_first: &'static [_] = &[("a", "A"), ("b", "B"), ("pick", "Uses")];
     let b_first: &'static [_] = &[("b", "B"), ("a", "A"), ("pick", "Uses")];
     let x: Unit = ("N", format!("{N}{A}{B}{PICK}"), a_first);
     let y: Unit = ("N", format!("{N}{B}{A}{PICK}{USES}"), b_first);
-    let pooled = pool(&[&x, &y]);
+    let poled = pol(&[&x, &y]);
     let in_xs_order: Unit = ("N", format!("{N}{A}{B}{PICK}{USES}"), a_first);
     assert_eq!(
-        installed_soundly(&in_xs_order, &pooled),
+        installed_soundly(&in_xs_order, &poled),
         ["ℕ", "a", "b", "pick"]
     );
     assert_eq!(
-        installed_soundly(&y, &pooled),
+        installed_soundly(&y, &poled),
         ["ℕ", "b", "a", "pick", "uses"]
     );
 }
@@ -288,7 +288,7 @@ fn a_swap_inside_an_earlier_module_is_seen_by_a_later_modules_records() {
     let first = unit(format!("{N}{A}{B}{PICK}{USES}"));
     let swapped = unit(format!("{N}{B}{A}{PICK}{USES}"));
     assert_eq!(
-        installed_soundly(&swapped, &pool(&[&first])),
+        installed_soundly(&swapped, &pol(&[&first])),
         ["ℕ", "b", "a", "pick"]
     );
     // (the example is one: the order shows in the steps)

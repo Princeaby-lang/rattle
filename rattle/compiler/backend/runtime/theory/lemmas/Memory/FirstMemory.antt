@@ -35,18 +35,18 @@ from Rattle.runtime_theory.specs.Lemmas.Memory.Statics use
 from Rattle.runtime_theory.specs.Lemmas.Start use Entry, Space, filled_in
 from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use digits-word_bytes
-from RattleBehavior.Proofs.Arrays use byte_value, own_come_first, same_value
-from RattleBehavior.Proofs.Statics use holding
+from RattleBehavior.Profs.Arrays use byte_value, own_come_first, same_value
+from RattleBehavior.Profs.Statics use holding
 from RattleDenotation.Context use Context
 from RattleDenotation.Program use Program
 from RattleFunction.Agreement use Agree, Encodes, block_is, has_byte, is_real
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes, Range, digits, end_of, in_range, overlap
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use int_layout, pointer_layout
 from RattleLanguage.Options use all, bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Constant, Static, StaticId, Ty, scalar_constant, static_constant, u8
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use BlockId, Byte, Provenance, Value, fits, no_provenance, ptr, uninit
@@ -57,9 +57,9 @@ from RattleMachine.Statics use
     Placement, add_static, add_statics, initial_memory, position_of, value_of_constant
 from RattleMemory.Memory use Block, Memory, holds_static, is_clear_of, pointer_into, static
 from RattleMemory.Result use Result, done, undefined, ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length, length-append, length-map
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
@@ -72,7 +72,7 @@ when_sound : {A : Type 0} {Holds : A → Type 0} {result : Result A}
 when_sound faults never = absurd (never refl)
 when_sound (gives holds) _ = (_, refl, holds)
 
-with_test : (P : Block → Type 0) (test : Block → Bool) (memory : Memory)
+with_test : (P : Block → Type 0) (test : Block → Bol) (memory : Memory)
     → Each P memory
     → all test memory ≡ true
     → Each (λ it. P it × (test it ≡ true)) memory
@@ -80,7 +80,7 @@ with_test _ _ [] _ _ = tt
 with_test P test (_ ∷ rest) each passes =
     ((each.0, grind_qf only passes), with_test P test rest each.1 (grind_qf only passes))
 
-abbrev is_other : Block → Bool
+abbrev is_other : Block → Bol
 is_other block = not (holds_static input_bounds_id block)
 
 abbrev Filling : Type 0
@@ -312,7 +312,7 @@ mod _ (mapped : Mapped) where
             array_agrees it Describes memory ram program placement words (placement.of_nans it.id)
               bytes found stand holds
 
-        in_digits : (test : Bool) (n word i : ℕ) (provenance : Provenance) (own : Bytes)
+        in_digits : (test : Bol) (n word i : ℕ) (provenance : Provenance) (own : Bytes)
             → only_if test (digits n provenance) ≡ some own
             → Encodes Describes memory (Byte.byte (word_bytes n i) provenance) (word_bytes word i)
             → Encodes Describes memory (own i) (word_bytes word i)

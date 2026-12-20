@@ -9,35 +9,35 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
 from RattleDenotation.Context use Context, concrete, gives, has_type, type_layout, usize_value
 from RattleDenotation.Expressions use Locals, evaluate, read, read_as, scalar_value
 from RattleIntegers.Integer use pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Operators use binary_value, exact
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.EveryLayout use of_every_layout
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-lt
+from RattleLanguage.Profs.EveryLayout use of_every_layout
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, from_bits-to_bits, to_bits-lt
 from RattleLanguage.Syntax use
     IntTy, Local, Operand, Rvalue, TermIndex, Ty, add, addr, address_of, align_of, binary,
     const_value, construct, copy, deref, extract, further, generic, int, intrinsic, mul, size_of,
     strict, u32, u8, usize, variant_of, with_addr
-from RattleLanguage.Types use Concrete, Declarations, a_const, lookup, scalar
+from RattleLanguage.Types use Concrete, Declarations, a_const, lokup, scalar
 from RattleLanguage.Value use
     Value, Values, aggregate, eqb_IntTy, fits, from_values, int, to_bits, unit
-from RattleMirOptimizer.Proofs.Locals.Numbers use
+from RattleMirOptimizer.Profs.Locals.Numbers use
     address_result, and_true, counted, gives_injective, int_constant, int_of_type, is_of, number_in,
     tag_constant, word_constant, word_of
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost
-from RattleMirOptimizer.Proofs.Locals.Simplify use
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost
+from RattleMirOptimizer.Profs.Locals.Simplify use
     built_of_gives, byte_size, from_values-to_values, traverse_finds
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives, GivesAtMost, Reads
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
-from RattleMirOptimizer.Proofs.Renaming use or_overflow, with_two
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives, GivesAtMost, Reads
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Renaming use or_overflow, with_two
 from RattleMirOptimizer.Propagate use FoldsTo, HasSize
-from native.Bool use eqb-eq-true_iff
+from native.Bol use eqb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -82,7 +82,7 @@ given : {context : Context} {locals : Locals} {e : Rvalue} {found : Option Value
     → GivesAtMost context locals e found
 given same = record { keeps = λ _ found. sym same ∙ found }
 
--- ## Looking into a value
+-- ## Loking into a value
 
 mod _ (context : Context) (locals : Locals) (a : Operand) where
   pub field_is_known : (ty : Concrete) (variant index : ℕ) (values : Values)
@@ -160,7 +160,7 @@ takes_fitting declarations = of_every_layout declarations TakesFitting (record {
           ap (λ it. fits it n) (eq_of_eqb_IntTy ty own same) ∙ is_small;
     }
     | Ty.unit ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
-    | Ty.bool ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
+    | Ty.bol ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
     | Ty.float _ ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
     | Ty.maybe_nan _ ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
     | Ty.raw_pointer ↦ record { each = λ _ _ bytes never. absurd (none-ne-some bytes never) }
@@ -205,7 +205,7 @@ mod _ (context : Context) where
 
   mod _ (locals : Locals) where
     pub argument_is_measured : (index : TermIndex) (n : ℕ)
-        → lookup context.environment index ≡ some (a_const n)
+        → lokup context.environment index ≡ some (a_const n)
         → Gives context locals (const_value index) (usize_value context n)
     argument_is_measured _ _ found = record { is_given = rw found }
 
@@ -256,7 +256,7 @@ before_integer : (left : Value) (ty : IntTy) (n : ℤ) (result : Value)
     → (m : ℤ) × (left ≡ int ty m) × (Value.int ty (m *ℤ n) ≡ result)
 before_integer (int own m) ty n result found = by_test _ refl found
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb_IntTy own ty ≡ test
         → cond test (exact own (m *ℤ n)) none ≡ some result
         → (it : ℤ) × (Value.int own m ≡ int ty it) × (Value.int ty (it *ℤ n) ≡ result)
@@ -272,7 +272,7 @@ after_integer : (ty : IntTy) (m : ℤ) (right result : Value)
     → (n : ℤ) × (right ≡ int ty n) × (fits ty (m +ℤ n) ≡ true) × (Value.int ty (m +ℤ n) ≡ result)
 after_integer ty m (int own n) result found = by_test _ refl found
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb_IntTy ty own ≡ test
         → cond test (exact ty (m +ℤ n)) none ≡ some result
         → (it : ℤ) × (Value.int own n ≡ int ty it)
@@ -285,7 +285,7 @@ after_integer ty m (int own n) result found = by_test _ refl found
 after_integer _ _ _ result never = absurd (none-ne-some result never)
 
 mod _ (context : Context) (locals : Locals) where
-  operands_of : (is_sum : Bool) (ty : Ty) (a b : Operand) (result : Value)
+  operands_of : (is_sum : Bol) (ty : Ty) (a b : Operand) (result : Value)
       → Gives context locals (binary (cond is_sum (add strict) (mul strict)) ty a b) result
       → (left : Value) × (right : Value) × (read context locals a ≡ some left)
         × (read context locals b ≡ some right)
@@ -299,7 +299,7 @@ mod _ (context : Context) (locals : Locals) where
       (left, right, has_own ∙ ap some (only_if_found (has_type context own ty) own checked).1,
         has_right, has_made ∙ ap some (gives_injective made result (plainly is_sum made is_given)))
     where
-      plainly : (which : Bool) (made : Value)
+      plainly : (which : Bol) (made : Value)
           → RattleDenotation.Expressions.gives_in
               (RattleLanguage.Operators.binary_mode (cond which (add strict) (mul strict)))
               made

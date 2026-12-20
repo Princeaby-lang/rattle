@@ -67,7 +67,7 @@ def locateLinear (r : Regs) (la : Bits 64) (size : Nat) (acc : Access) (refused 
   when (!Segmentation.canonicalRange r a size || Segmentation.lassViolation r acc a size) refused
   lift (Physical.locate a size acc)
 
-def checksAlignment (r : Regs) : Bool := r.cr0.am && r.systemFlags.ac && r.inUserMode
+def checksAlignment (r : Regs) : Bol := r.cr0.am && r.systemFlags.ac && r.inUserMode
 
 /-- User code may ask for misaligned accesses to fault; for vectors the check is optional.
 SDM 3A 7.15, vector 17. -/
@@ -123,7 +123,7 @@ def transfer (atomicity : Atomicity) (kind : StoreKind) (order : MoveOrder)
 
 /-- Make the moves and run `guard`, one after another if `inOrder`. Otherwise every check comes
 first, so that a fault stores nothing, except under `partialStoreOnFault`. -/
-def storeFrame (inOrder : Bool) (moves : List (Sem (DataMove n))) (guard : Sem Unit) :
+def storeFrame (inOrder : Bol) (moves : List (Sem (DataMove n))) (guard : Sem Unit) :
     Sem Unit := do
   let made := moves.map fun m => do transfer .ordinary .plain .inOrder [← m]
   if inOrder then Sem.forM id (made ++ [guard])

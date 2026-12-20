@@ -19,7 +19,7 @@ from Rattle.flat.specs.Open use AddsSymbol, Builds, IsStart, Pushes, count, is_p
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, data-Lowerer as Lowerer
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at, op_found
-from Rattle.flat_ir.specs.Program use Program, gives_value, is_jump_to, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Program, gives_value, is_jump_to, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_rules.specs.Reading.Known use Run
@@ -28,9 +28,9 @@ from Rattle.flat_stages.specs.Building use Begins
 from Rattle.object.types use symbol-Symbol as Symbol
 from RattleLanguage.Options use all
 from RattleLists.Elements use at_end, front_or_back, is_below, passes_at, still_at
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -151,7 +151,7 @@ new_is_plain b ops position plain later =
         | inr (index, _, back) ↦ cc only (is_not, passes_at _ ops index plain back)
       ]
   where
-    unless_false : (test : Bool) → ¬ (test ≡ false) → test ≡ true
+    unless_false : (test : Bol) → ¬ (test ≡ false) → test ≡ true
     unless_false test never = grind_qf only never
 
 pub are_at : (whole : Program) (front ops : List Op)
@@ -183,7 +183,7 @@ are_at-append whole position (_ ∷ rest) back (first, others) =
     let same : position + suc (length rest) ≡ suc position + length rest = omega only in
     ((first, early), rw same late)
 
-pub last_side : (b : Builder) (front : List Op) (last : Op) (index : ℕ) (is_float : Bool)
+pub last_side : (b : Builder) (front : List Op) (last : Op) (index : ℕ) (is_float : Bol)
     → b.ops ≡ front ++ [ last ]
     → index ≡ length front
     → (gives_value last.kind ≡ true) × (eqb last.class 16 ≡ is_float)
@@ -277,7 +277,7 @@ writes_pushed {old} ops symbols pushed (plain, may) idles does = rw pushed.is (r
         let pushing = refines_ops old.b old.b ops (refines_itself old.b fine) (plain, may fine) in
         refines_then pushing (
           refines_alike _ _ (builds_symbols (with_ops old.b ops) symbols).follows
-            (refl, pushing.are_fine.rooms) pushing.are_fine);
+            (refl, pushing.are_fine.roms) pushing.are_fine);
     idles = λ idle.
         idles_in_place (builds_symbols (with_ops old.b ops) symbols).follows (sym (append-nil _))
           (idles idle);
@@ -287,7 +287,7 @@ writes_pushed {old} ops symbols pushed (plain, may) idles does = rw pushed.is (r
     objects = omega only;
     numbers = (refl, refl);
     result = (refl, refl);
-    rooms = λ _ _ found. found;
+    roms = λ _ _ found. found;
     inner = inl refl;
   };
   appends = record {
@@ -295,9 +295,9 @@ writes_pushed {old} ops symbols pushed (plain, may) idles does = rw pushed.is (r
     sets = λ variable position later is_set.
         let op = op_at (program_of (with_ops old.b ops)) position in
         absurd (never_sets variable op (new_is_plain old.b ops position plain later) is_set);
-    loops_close = λ label start later starts.
+    lops_close = λ label start later starts.
         let op = op_at (program_of (with_ops old.b ops)) start in
-        absurd (never_loops label op (new_is_plain old.b ops start plain later) starts);
+        absurd (never_lops label op (new_is_plain old.b ops start plain later) starts);
   };
   aims = λ label from later is_jump.
       let op = op_at (program_of (with_ops old.b ops)) from in
@@ -323,6 +323,6 @@ writes_pushed {old} ops symbols pushed (plain, may) idles does = rw pushed.is (r
     never_jumps _ record { kind = Kind.Branch; .. } never _ = cc only never
     never_jumps _ _ _ never = cc only never
 
-    never_loops : (label : ℕ) (op : Op) → is_plain op.kind ≡ true → ¬ (is_loop label op ≡ true)
-    never_loops _ record { kind = Kind.Loop; .. } never _ = cc only never
-    never_loops _ _ _ never = cc only never
+    never_lops : (label : ℕ) (op : Op) → is_plain op.kind ≡ true → ¬ (is_lop label op ≡ true)
+    never_lops _ record { kind = Kind.Lop; .. } never _ = cc only never
+    never_lops _ _ _ never = cc only never

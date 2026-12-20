@@ -30,16 +30,16 @@ use RattleLanguage.Value
 from RattleLists.Elements use at_end, front_or_end, is_below
 from RattleLists.Ends use length_next
 from RattleLists.Members use in_front, in_front_or_last, last_is_in
-from RattleMirOptimizer.Proofs.Bodies use append-skip
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Listing, Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use AreAmong, Closes, Frame, Ready, Target, at
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -56,7 +56,7 @@ none_joined : (after : Option Held) (last : State)
 none_joined after last is = by_test last.is_reachable refl
   where
     by_test :
-        (test : Bool) → last.is_reachable ≡ test → (after ≡ none) × (last.is_reachable ≡ false)
+        (test : Bol) → last.is_reachable ≡ test → (after ≡ none) × (last.is_reachable ≡ false)
     by_test false over = (rw over at is, over)
     by_test true alive = absurd (none-ne-some _ (sym (rw alive at is)))
 
@@ -227,7 +227,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (fork : Fork scene) where
           → (own ≡ last.held) × (own ≡ other)
       same_or_unknown own is some_held = by_test _ refl
         where
-          by_test : (test : Bool)
+          by_test : (test : Bol)
               → eqb other.storage last.held.storage
                   && eqb other.value last.held.value
                   && eqb other.variant last.held.variant
@@ -328,7 +328,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (fork : Fork scene) where
   landing_after done after between last inside {Inside} so_far way lasts falls =
       by_reach last.is_reachable refl after so_far
     where
-      by_reach : (test : Bool)
+      by_reach : (test : Bol)
           → last.is_reachable ≡ test
           → (held : Option Held) (earlier : IsSwitching scene fork done held between)
           → Landing (length between.out) done held between last earlier.lands inside Inside
@@ -379,7 +379,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (fork : Fork scene) where
     earlier = like_front fork.start.out switch_row position (omega only);
     has_row = at_end fork.start.out switch_row;
     marked = omega only;
-    floor = refl;
+    flor = refl;
   }
 
   -- The arm's `Case` follows `between`, and its body ends at `last`.
@@ -390,14 +390,14 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (fork : Fork scene) where
         IsSwitching scene fork done after between
         → (RowsLast between.out last.out × Lasts fork.start last)
           × AreLike (λ target. target) between.out last.out 0 (length between.out)
-          × (last.floor ≡ between.floor)
+          × (last.flor ≡ between.flor)
           × (row last.out (length between.out) ≡ marker Op.case (length fork.start.out))
         → Foresees scene last
         → IsUnderWay arm_scene last inside Inside
         → (last.is_reachable ≡ true
             → AreAmong fork.after inside × Implies (Falls arm_scene last inside Inside) fork.Joins)
         → IsSwitching scene fork (suc done) (Moves.joined after last) last
-  arm_ends done after between last inside Inside so_far ((lasts, whole), like, floor, is_case)
+  arm_ends done after between last inside Inside so_far ((lasts, whole), like, flor, is_case)
         foresees way falls =
       let case = length between.out in
       let after_case = open_in_order way.opened in
@@ -445,5 +445,5 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (fork : Fork scene) where
             found
             ∙ ap some (elim is_row [ inl same ↦ same | inr (never, _) ↦ absurd (cc only never) ]);
         marked = way.marked;
-        floor = floor ∙ so_far.floor;
+        flor = flor ∙ so_far.flor;
       }

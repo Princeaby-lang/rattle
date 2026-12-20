@@ -4,8 +4,8 @@
 //! The search: a comparison that answers less, equal or greater by its tests, and blocks whose ways
 //! only pick values until they meet.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
-ghost { from Rattle.simplify.specs.TheConstants use walk-deciding-lookup-region-ROOM as ROOM };
+ghost { from Rattle.simplify.specs.Kept use God };
+ghost { from Rattle.simplify.specs.TheConstants use walk-deciding-lokup-region-ROOM as ROOM };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost { from Rattle.simplify.specs.Walk.Pending use WaysIn, most, work };
 
@@ -25,7 +25,7 @@ const MAX_EDGES: u32 = 3;
 
 /// Whether both tests read the same operands: two floats, or two words of which both tests ask
 /// order, or one asks equality and the other order.
-fn are_paired(test: Test, again: Test) -> bool {
+fn are_paired(test: Test, again: Test) -> bol {
     match (test, again) {
         (
             Test::Int { cond, w, lhs, rhs },
@@ -49,8 +49,8 @@ fn are_paired(test: Test, again: Test) -> bool {
 }
 
 /// Whether `second` only compares the operands of `test` again.
-fn compares_again(f: &Func, a: &Analyses, test: Test, second: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (second.id < f.now.nblocks) }
+fn compares_again(f: &Func, a: &Analyses, test: Test, second: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (second.id < f.now.nblocks) }
 {
     let block = &f.blocks[second.id as usize];
     let Term::Branch { test: again, .. } = block.term else {
@@ -59,8 +59,8 @@ fn compares_again(f: &Func, a: &Analyses, test: Test, second: Label) -> bool
     a.graph.npreds(second) == 1 && are_paired(test, again) && only_moves(f, block.insts)
 }
 
-pub fn compares(f: &Func, a: &Analyses, b: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
+pub fn compares(f: &Func, a: &Analyses, b: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
 {
     let Term::Branch { test, yes, no } = f.blocks[b.id as usize].term else {
         return false;
@@ -70,7 +70,7 @@ pub fn compares(f: &Func, a: &Analyses, b: Label) -> bool
 
 /// Where the first way from `b` meets another way from it, or comes to `outer`. Else `b`.
 pub fn first_meeting(f: &Func, a: &Analyses, b: Label, outer: Label) -> Label
-    requires { Good f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
     ensures { result.id < f.now.nblocks }
 {
     let mut at = b;
@@ -80,7 +80,7 @@ pub fn first_meeting(f: &Func, a: &Analyses, b: Label, outer: Label) -> Label
             return b;
         }
         at = edge(f, term, 0);
-        if a.loops.is_head[at.id as usize] {
+        if a.lops.is_head[at.id as usize] {
             return b;
         }
         if at.id == outer.id || (a.graph.npreds(at) > 1 && a.dom.idom[at.id as usize].id == b.id) {
@@ -101,11 +101,11 @@ struct Ways {
 /// The first block adds at most `MAX_EDGES` ways, and so does each level below it.
 const ROOM: usize = MAX_EDGES as usize * (MAX_DEPTH as usize + 1);
 
-/// Adds the ways from each arm of `from.at`. False if the arms are too few or too many, or if one
+/// Adds the ways from each arm of `from.at`. False if the arms are to few or to many, or if one
 /// has another way in.
-fn add_arms(f: &Func, a: &Analyses, pending: &mut FixedStack<Ways, ROOM>, from: Ways) -> bool
+fn add_arms(f: &Func, a: &Analyses, pending: &mut FixedStack<Ways, ROOM>, from: Ways) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed a.now f.now
         × (from.at.id < f.now.nblocks)
         × WaysIn f.now pending.old
@@ -130,8 +130,8 @@ fn add_arms(f: &Func, a: &Analyses, pending: &mut FixedStack<Ways, ROOM>, from: 
 }
 
 /// Whether each way from the end of `b` comes to `merge` through blocks that only move.
-fn arms_pick(f: &Func, a: &Analyses, b: Label, merge: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
+fn arms_pick(f: &Func, a: &Analyses, b: Label, merge: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
 {
     let mut pending = FixedStack::new();
     let all = Ways {
@@ -172,7 +172,7 @@ fn arms_pick(f: &Func, a: &Analyses, b: Label, merge: Label) -> bool
 
 /// Where the ways from the end of `b` meet, if they only pick values. Else `b`.
 pub fn meeting(f: &Func, a: &Analyses, b: Label) -> Label
-    requires { Good f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × Analyzed a.now f.now × (b.id < f.now.nblocks) }
     ensures { result.id < f.now.nblocks }
 {
     let merge = first_meeting(f, a, b, b);

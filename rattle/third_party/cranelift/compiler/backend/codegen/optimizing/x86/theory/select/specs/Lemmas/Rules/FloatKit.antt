@@ -37,7 +37,7 @@ from Rattle.x64.types use
 from Rattle.x64_select_theory.specs.At use Choice
 from Rattle.x64_select_theory.specs.Lemmas.At use vreg, vxmm
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use alu_answer, cut-lt, low-lt
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use Answers, Says, apart, same, when
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use Answers, Says, apart, same, when
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Stores use bind-some
 from Rattle.x64_theory.specs.Lemmas.Alu use alu_val_cut
 from Rattle.x64_theory.specs.Lemmas.Floats use compare_flags_is, of_int_is, to_format_is
@@ -49,16 +49,16 @@ from RattleLanguage.Options use only_if
 from RattleLemmas.Floats use convert, from_int, negated, other_format
 from RattleLemmas.Instructions use mem, perform, read
 from RattleLemmas.Processor use set_flags, set_gpr, set_vec, store
-from RattleLemmas.Proofs.Bits.Masks use bit_xor_parts
-from RattleLemmas.Proofs.Memory use load_bytes-lt, update_same
+from RattleLemmas.Profs.Bits.Masks use bit_xor_parts
+from RattleLemmas.Profs.Memory use load_bytes-lt, update_same
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, bytes, of_bool, w32, w8, width_of
+from RattleLemmas.Widths use bits, bytes, of_bol, w32, w8, width_of
 from RattleLemmas.Words use low_part, replace_low
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
 from native.Bits use bit_xor-lt-two-pow, bit_xor-zero, bit_xor_self, two-pow-pos
 from native.Decide use dec_lt
 from native.Nat use div-add-mod', div-eq_of_lt, mod-eq_of_lt, mod-lt, mul-suc, one-le-pow
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use none-ne-some, some
@@ -234,7 +234,7 @@ neg_bits f a x e h =
     rw (mod-eq_of_lt small, block) ((omega) ∙ low_is)
 
 -- a line of Mid that reads a float that fits is stuck where it does not
-pub fits_guard : {X : Type 0} (b : Bool) (x y : X) → only_if b x ≡ some y → Passes b
+pub fits_guard : {X : Type 0} (b : Bol) (x y : X) → only_if b x ≡ some y → Passes b
 fits_guard true x y e = tt
 fits_guard false x y e = absurd (none-ne-some _ e)
 
@@ -349,31 +349,31 @@ says_of FloatCond.Ne = apart
 says_of FloatCond.Lt = when Cond.A
 says_of FloatCond.Le = when Cond.Ae
 
-pub not-not : (b : Bool) → not (not b) ≡ b
+pub not-not : (b : Bol) → not (not b) ≡ b
 not-not true = refl
 not-not false = refl
 
-pub and-true : (b : Bool) → (b && true) ≡ b
+pub and-true : (b : Bol) → (b && true) ≡ b
 and-true true = refl
 and-true false = refl
 
-pub or-false : (b : Bool) → (b || false) ≡ b
+pub or-false : (b : Bol) → (b || false) ≡ b
 or-false true = refl
 or-false false = refl
 
 -- what the flags come to, by whether a NaN stands
 pub answer_eq :
-    (u : Bool) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → ((u || eq x y) && not u) ≡ eq y x
+    (u : Bol) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → ((u || eq x y) && not u) ≡ eq y x
 answer_eq true x y e = sym (nan_eq y x (nan_swap (is_nan x) (is_nan y) e))
 answer_eq false x y e = and-true _ ∙ eq_comm x y
 
 pub answer_ne :
-    (u : Bool) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → (not (u || eq x y) || u) ≡ ne y x
+    (u : Bol) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → (not (u || eq x y) || u) ≡ ne y x
 unfolding ne
 answer_ne true x y e = rw (nan_eq y x (nan_swap (is_nan x) (is_nan y) e))
 answer_ne false x y e = rw (or-false (not (eq x y)), eq_comm x y)
 
-pub answer_lt : (u : Bool) (x y : IFloat)
+pub answer_lt : (u : Bol) (x y : IFloat)
     → (is_nan x || is_nan y) ≡ u
     → not ((u || lt x y) || (u || eq x y)) ≡ lt y x
 answer_lt true x y e = sym (nan-lt y x (nan_swap (is_nan x) (is_nan y) e))
@@ -381,7 +381,7 @@ answer_lt false x y e =
     rw (total x y (or_left_false (is_nan x) (is_nan y) e) (or_right_false (is_nan x) (is_nan y) e))
       (not-not (lt y x))
 
-pub answer_le : (u : Bool) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → not (u || lt x y) ≡ le y x
+pub answer_le : (u : Bol) (x y : IFloat) → (is_nan x || is_nan y) ≡ u → not (u || lt x y) ≡ le y x
 unfolding le
 answer_le true x y e =
     rw
@@ -416,11 +416,11 @@ says_alone FloatCond.Eq = when Cond.Np
 says_alone FloatCond.Ne = when Cond.P
 says_alone c = says_of c
 
-not_below : (a b : Bool) → (a || b) ≡ not a → true ≡ b
+not_below : (a b : Bol) → (a || b) ≡ not a → true ≡ b
 not_below true b e = absurd (true≢false e)
 not_below false b e = sym e
 
-answer_alone : (u : Bool) (x : IFloat) → (is_nan x || is_nan x) ≡ u → not u ≡ eq x x
+answer_alone : (u : Bol) (x : IFloat) → (is_nan x || is_nan x) ≡ u → not u ≡ eq x x
 answer_alone true x e = sym (nan_eq x x e)
 answer_alone false x e =
     let number = or_left_false (is_nan x) (is_nan x) e in
@@ -479,31 +479,31 @@ pub low_of_other : (f : Float) (a : ℕ)
 low_of_other Float.F32 a = omega
 low_of_other Float.F64 a = omega
 
-pub put_byte : (v : Bool) (n : ℕ) → n ≡ 0 → put_of w8 n (of_bool v) ≡ of_bool v
+pub put_byte : (v : Bol) (n : ℕ) → n ≡ 0 → put_of w8 n (of_bol v) ≡ of_bol v
 put_byte true n e = rw e
 put_byte false n e = rw e
 
 -- what the lines of 32 bits on two flags' words give
-pub and_word : (x y : Bool) → alu_answer AluOp.And w32 (of_bool x) (of_bool y) ≡ of_bool (x && y)
+pub and_word : (x y : Bol) → alu_answer AluOp.And w32 (of_bol x) (of_bol y) ≡ of_bol (x && y)
 and_word true true = alu_val_cut AluOp.And false w32 _ _
 and_word true false = alu_val_cut AluOp.And false w32 _ _
 and_word false true = alu_val_cut AluOp.And false w32 _ _
 and_word false false = alu_val_cut AluOp.And false w32 _ _
 
-pub or_word : (x y : Bool) → alu_answer AluOp.Or w32 (of_bool x) (of_bool y) ≡ of_bool (x || y)
+pub or_word : (x y : Bol) → alu_answer AluOp.Or w32 (of_bol x) (of_bol y) ≡ of_bol (x || y)
 or_word true true = alu_val_cut AluOp.Or false w32 _ _
 or_word true false = alu_val_cut AluOp.Or false w32 _ _
 or_word false true = alu_val_cut AluOp.Or false w32 _ _
 or_word false false = alu_val_cut AluOp.Or false w32 _ _
 
 -- the two forms of a choice on ZF and PF
-pub swap_cond : (p q : Bool) (y n : ℕ) → cond (not p || q) n y ≡ cond (p && not q) y n
+pub swap_cond : (p q : Bol) (y n : ℕ) → cond (not p || q) n y ≡ cond (p && not q) y n
 swap_cond true true y n = refl
 swap_cond true false y n = refl
 swap_cond false true y n = refl
 swap_cond false false y n = refl
 
-pub both_cond : (p q : Bool) (s v : ℕ) → cond q s (cond (not p) s v) ≡ cond (not p || q) s v
+pub both_cond : (p q : Bol) (s v : ℕ) → cond q s (cond (not p) s v) ≡ cond (not p || q) s v
 both_cond true true s v = refl
 both_cond true false s v = refl
 both_cond false true s v = refl

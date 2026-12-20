@@ -26,7 +26,7 @@ from Rattle.x64_refinement.specs.Convention use
 from Rattle.x64_refinement.specs.Linking use signature_in
 from RattleDenotation.Context use concrete
 from RattleDenotation.Denotation use Flow, aborting, finish_with, or_fault, reserving
-from RattleDenotation.Expressions use callee_too_deep, read, read_callee
+from RattleDenotation.Expressions use callee_to_deep, read, read_callee
 from RattleDenotation.Operations use call, for_tables
 from RattleDenotation.Tables use if_late
 from RattleFunction.Agreement use IsWellFormed
@@ -41,7 +41,7 @@ from RattleMachine.Thread use Computation
 from RattleTables.Table use descriptor
 from RattleTrees.Tree use trigger, ◌>>=◌
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inr, ◌⊎◌
 from std.Option use none, some
@@ -53,22 +53,22 @@ result_bytes in_two_words _ words _ = word_bytes (get_or words 0 0 + 2 ^ 64 * ge
 result_bytes (in_many_words _) _ words _ = many_bytes words
 result_bytes _ _ words _ = word_bytes (get_or words 0 0)
 
-abbrev pub above : (floor : ℕ) → Scope
-above floor = record { depth = floor; given = []; owned = λ _. none; loans = [] }
+abbrev pub above : (flor : ℕ) → Scope
+above flor = record { depth = flor; given = []; owned = λ _. none; loans = [] }
 
--- It holds from here on, while the statement leaves what it has taken above `floor`.
-pub record Stays (it : Reader) (known : Known) (floor : ℕ) (taken : Taken)
+-- It holds from here on, while the statement leaves what it has taken above `flor`.
+pub record Stays (it : Reader) (known : Known) (flor : ℕ) (taken : Taken)
     (Fact : MirState → Facts it) (now : MirState) (regs : it.Regs) (bytes : Bytes) : Type 0 where
   pub then : (scope : Scope) (later : MirState) (new_regs : it.Regs) (new any_bytes : Bytes)
-      → (scope.depth ≤ floor) × (taken.depth ≤ it.limit)
+      → (scope.depth ≤ flor) × (taken.depth ≤ it.limit)
       → it.IsSettled scope known later
       → IsWellFormed (setting it.call) later.memory any_bytes
-      → Leaves it (above floor) taken now regs bytes later new_regs new
+      → Leaves it (above flor) taken now regs bytes later new_regs new
       → Shows it known later new_regs new
       → Fact later new_regs new
 
 -- A call of this kind gets to the callee, by this way in.
-pub data Reaches (it : Activation) (now : MirState) (action : Action) (has_pointer : Bool)
+pub data Reaches (it : Activation) (now : MirState) (action : Action) (has_pointer : Bol)
     (pointer : ℕ) (callee : Values.Callee) (way : ℕ) : Type 0 where
   by_symbol :
       (action ≡ to_symbol (Symbol.Function callee.id)) × (way ≡ 0)
@@ -141,7 +141,7 @@ mod _ (it : Reader) (scope : Scope) (target : Local) (fewer : Loans) where
         Shows it (waiting known fewer target) later own last
         × (line.Got regs results own × (last ≡ new))
 
-    mod _ (known : Known) (now : MirState) (lent : ℕ → Bool) where
+    mod _ (known : Known) (now : MirState) (lent : ℕ → Bol) where
       -- What is left to show once the callee is back.
       abbrev pub Resumes :
           Points it.call.mid → it.Regs → Bytes → (next : List ℕ → Junk → it.call.mid.S) → Type 1
@@ -247,7 +247,7 @@ mod _ (it : Reader) (scope : Scope) (target : Local) (fewer : Loans) where
 abbrev pub naming :
     Reader → Known → FunctionRef → (next : Values.Callee → Computation) → Computation
 naming it known name next = reserving (is_some (if_late name)) for_tables (
-    cond (callee_too_deep it.context known.locals name) (aborting type_overflow)
+    cond (callee_to_deep it.context known.locals name) (aborting type_overflow)
       (or_fault (read_callee it.context known.locals name))
     >>= next)
 

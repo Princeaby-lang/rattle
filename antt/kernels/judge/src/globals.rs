@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The table of items, which all doors share. An item's id here is its place in the table; `outer` is the wire's.
+//! The table of items, which all dors share. An item's id here is its place in the table; `outer` is the wire's.
 
 use crate::hash::Map;
 use crate::raw::Apart;
@@ -61,12 +61,12 @@ pub struct Def {
 pub struct Gift {
     /// 0, 1 for never, or the term
     pub body: AtomicU32,
-    /// `Globals::epoch` as it stood when that was given
+    /// `Globals::epoch` as it stod when that was given
     pub at: AtomicU32,
     /// the items that the term mentions
     pub mentions: OnceLock<Mentions>,
     /// it is of kind 5, and its type was checked
-    pub checked: bool,
+    pub checked: bol,
     /// of a type `A` or `[φ] → … → A`: A was found to be a type where nothing is assumed, under these limits, at this cost and
     /// with these reads
     pub stated: Option<([u64; 2], (u64, u64), crate::reads::Noted)>,
@@ -146,7 +146,7 @@ pub struct Mentions(Box<[u32]>);
 impl Mentions {
     const WHOLE: u32 = 1 << 31;
 
-    pub fn new(own: &[u32], all: &[u32], whole: bool) -> Mentions {
+    pub fn new(own: &[u32], all: &[u32], whole: bol) -> Mentions {
         let more = all.iter().filter(|it| own.binary_search(it).is_err());
         let count = (whole || own.len() + all.len() > 0).then_some(own.len() as u32);
         let count = count.map(|n| n | (u32::from(whole) * Self::WHOLE));
@@ -159,7 +159,7 @@ impl Mentions {
         })
     }
 
-    pub fn whole(&self) -> bool {
+    pub fn whole(&self) -> bol {
         self.0.first().is_some_and(|&n| n >= Self::WHOLE)
     }
 
@@ -264,10 +264,10 @@ pub struct Globals {
     /// moves at each gift and binding
     pub epoch: AtomicU32,
     /// the words of all machines' heaps
-    pub rooms: AtomicUsize,
+    pub roms: AtomicUsize,
     /// moves at each binding
     pub bindings: AtomicU32,
-    /// held while a gift is looked at for a circle and given; the levels that gifts have lowered (reads.rs)
+    /// held while a gift is loked at for a circle and given; the levels that gifts have lowered (reads.rs)
     pub gifts: Mutex<Map<u32, u32>>,
     /// bit k: the operation number k has its definition
     pub operations: AtomicU32,
@@ -275,7 +275,7 @@ pub struct Globals {
 }
 
 impl Globals {
-    /// With room for so many words of terms.
+    /// With rom for so many words of terms.
     pub fn new(words: usize) -> Globals {
         Globals {
             terms: Terms::new(words),
@@ -285,7 +285,7 @@ impl Globals {
             next_symbol: Apart::default(),
             bound: Default::default(),
             epoch: AtomicU32::new(0),
-            rooms: AtomicUsize::new(0),
+            roms: AtomicUsize::new(0),
             bindings: AtomicU32::new(1),
             gifts: Mutex::default(),
             operations: AtomicU32::new(0),
@@ -319,7 +319,7 @@ impl Globals {
     }
 
     /// From now on the item stands, unless another has its id on the wire.
-    pub fn stand(&self, id: ItemId) -> bool {
+    pub fn stand(&self, id: ItemId) -> bol {
         fn open<T: Default>(part: &Part<T>, at: u32) -> &T {
             &part.get_or_init(|| (0..2048).map(|_| T::default()).collect())[at as usize % 2048]
         }
@@ -372,7 +372,7 @@ impl Globals {
     }
 
     /// Ids for the constructors of `data`, which have these numbers of fields (and dimensions or none); the first is returned.
-    pub fn new_cons(&self, data: DataId, fields: &[(u32, bool)]) -> ConId {
+    pub fn new_cons(&self, data: DataId, fields: &[(u32, bol)]) -> ConId {
         let first = self.cons.ids(fields.len(), MAX_CONS);
         for (at, &(fields, _)) in (0..).zip(fields) {
             self.cons.put(first + at, ConRef { data, at, fields });

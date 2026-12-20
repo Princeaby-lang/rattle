@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Jumps, labels, loops and code that no run reaches.
+-- Jumps, labels, lops and code that no run reaches.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Equations use
-    branch_step, end_loop_step, jump_step, label_step, loop_step, nothing_step
+    branch_step, end_lop_step, jump_step, label_step, lop_step, nothing_step
 from Rattle.flat_ir.specs.Lemmas.Positions use
-    is_inside, label_fields, listed_at, loop_fields, target_is_bound
+    is_inside, label_fields, listed_at, lop_fields, target_is_bound
 from Rattle.flat_ir.specs.Meaning use State, goes, move, only, onward, step, test
 from Rattle.flat_ir.specs.Program use is_jump_to, kind_at, op_at, target
 from Rattle.flat_ir.types use Kind
@@ -21,7 +21,7 @@ from Rattle.flat_rules.specs.Lemmas.Reading.Operations use still_quiet
 from Rattle.flat_rules.specs.Lemmas.Reading.Showing use frame_stays, is_early
 from Rattle.flat_rules.specs.Lemmas.Sound use still_sound
 from Rattle.flat_rules.specs.Lemmas.Stepping use Makes, move_makes
-from Rattle.flat_rules.specs.Lemmas.Steps use arrived, by_going, in_loop, moves, runs, steps_then
+from Rattle.flat_rules.specs.Lemmas.Steps use arrived, by_going, in_lop, moves, runs, steps_then
 from Rattle.flat_rules.specs.Reading.Data use Datum, IsEarlier, Regs
 from Rattle.flat_rules.specs.Reading.Known use
     Code, Exits, HasLocals, IsHere, IsSettled, Run, computed, reader_of, size_of, this
@@ -36,14 +36,14 @@ from Rattle.o3_tracking.specs.Reading.Statements use At
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Loans
 from Rattle.o3_tracking.specs.Tracks use Tracks
 from Rattle.wide_run.specs.Run use Bytes
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -80,11 +80,11 @@ mod _ (it : Run) where
     pub values : (index : ℕ) → index < bound → new.values index ≡ old.values index
     pub rest : (new.variables ≡ old.variables) × (new.hidden ≡ old.hidden) × (new.base ≡ old.base)
 
-  -- All of them stay, unless a loop starts here.
+  -- All of them stay, unless a lop starts here.
   abbrev pub Passes : (position : ℕ) (old new : State) → Type 0
   Passes position old new =
       (bound : ℕ)
-      → (kind_at it.program position ≡ Kind.Loop → bound ≤ position)
+      → (kind_at it.program position ≡ Kind.Lop → bound ≤ position)
       → IsCut bound old new
 
   same_values : (position : ℕ) (old new : State)
@@ -99,22 +99,22 @@ mod _ (it : Run) where
   }
 
   enters : (old now : State)
-      → kind_at it.program now.position ≡ Kind.Loop
+      → kind_at it.program now.position ≡ Kind.Lop
       → (now.values ≡ old.values)
         × (now.variables ≡ old.variables)
         × (now.hidden ≡ old.hidden)
         × (now.base ≡ old.base)
-      → Passes now.position old (in_loop it.program it.placement now)
-  enters _ now loop (values, variables, hidden, base) _ within = record {
+      → Passes now.position old (in_lop it.program it.placement now)
+  enters _ now lop (values, variables, hidden, base) _ within = record {
     values = λ index below.
-        let early : ltb index now.position ≡ true = grind_qf only (below, within loop) in
+        let early : ltb index now.position ≡ true = grind_qf only (below, within lop) in
         rw (early, values);
     rest = (variables, hidden, base);
   }
 
   abbrev pub IsMarker : Kind → Type 0
   IsMarker kind =
-      (kind ≡ Kind.Nothing) ⊎ (kind ≡ Kind.Label) ⊎ (kind ≡ Kind.EndLoop) ⊎ (kind ≡ Kind.Loop)
+      (kind ≡ Kind.Nothing) ⊎ (kind ≡ Kind.Label) ⊎ (kind ≡ Kind.EndLop) ⊎ (kind ≡ Kind.Lop)
 
   mod _ {held : Held} {Next : State → Bytes → Type 0} {position : ℕ} {now : State} {bytes : Bytes}
       (here : IsHere it position now) where
@@ -149,16 +149,16 @@ mod _ (it : Run) where
               over _ (rw kind) (label_step it.program it.placement now _ op kind) (refl, refl)
                 (refl, refl, refl) (same_values position now _ (refl, refl, refl, refl))
           | inr (inr (inl kind)) ↦
-              over _ (rw kind) (end_loop_step it.program it.placement now _ op kind) (refl, refl)
+              over _ (rw kind) (end_lop_step it.program it.placement now _ op kind) (refl, refl)
                 (refl, refl, refl) (same_values position now _ (refl, refl, refl, refl))
           | inr (inr (inr kind)) ↦
-              over _ (rw kind) (loop_step it.program it.placement now _ op kind) (refl, refl)
+              over _ (rw kind) (lop_step it.program it.placement now _ op kind) (refl, refl)
                 (refl, refl, refl)
                 (rw (← here.position)
                   (enters now now (rw here.position kind) (refl, refl, refl, refl)))
         ]
 
-    -- The jump, and then the label or loop that it lands on.
+    -- The jump, and then the label or lop that it lands on.
     taking : (at : ℕ)
         → let op = op_at it.program position in
           let landed = record (onward it.program it.placement now) { position = at } in
@@ -223,9 +223,9 @@ mod _ (it : Run) where
               (label_step it.program it.placement landed _ marker kind) (refl, refl)
               (refl, refl, refl) (same_values at now _ (refl, refl, refl, refl)))
           λ back.
-            let kind = (loop_fields op.c marker (rw back at binds)).0 in
+            let kind = (lop_fields op.c marker (rw back at binds)).0 in
             onto _ (λ never. cc only (never, kind))
-              (loop_step it.program it.placement landed _ marker kind) (refl, refl)
+              (lop_step it.program it.placement landed _ marker kind) (refl, refl)
               (refl, refl, refl) (enters now landed kind (refl, refl, refl, refl))
 
     pub steps_by_jump : (at : ℕ)
@@ -238,7 +238,7 @@ mod _ (it : Run) where
         taking at (rw kind (grind_qf only), λ never. cc only (never, kind)) lands
           (jump_step it.program it.placement now _ op kind ∙ rw (here.position, lands))
 
-    pub steps_by_branch : (at : ℕ) (holds : Bool)
+    pub steps_by_branch : (at : ℕ) (holds : Bol)
         → kind_at it.program position ≡ Kind.Branch
         → target it.program position (op_at it.program position).c ≡ some at
         → test it.program it.placement now (op_at it.program position) ≡ some holds
@@ -321,7 +321,7 @@ mod _ (it : Run) where
   IsStill old bytes new after = (after ≡ bytes) × (new.state.variables ≡ old.state.variables)
 
   mod _ {made : Made} {known : Known} {now : MirState} (at : ℕ)
-      (is_inner : kind_at it.program at ≡ Kind.Loop → made.position ≤ at) where
+      (is_inner : kind_at it.program at ≡ Kind.Lop → made.position ≤ at) where
     pub travels_over :
         at < length it.program.ops
         → IsMarker (kind_at it.program at)
@@ -342,7 +342,7 @@ mod _ (it : Run) where
           (in_state it regs later, (_, refl, refl, there),
             changes_by_cut made regs later bytes here cut, (refl, cut.rest.0))
 
-    pub travels_by_branch : (from : ℕ) (holds : Bool)
+    pub travels_by_branch : (from : ℕ) (holds : Bol)
         → kind_at it.program from ≡ Kind.Branch
         → target it.program from (op_at it.program from).c ≡ some at
         → Travels it made
@@ -388,10 +388,10 @@ mod _ (it : Run) where
         (record {
           are_known = λ _ _ found. found;
           variables = λ _ _ _ at _ _ i. cut.rest.0 i at;
-          rooms = λ local _ pointer (_, is_home).
+          roms = λ local _ pointer (_, is_home).
               (λ own.
                   frame_stays it regs.state later pointer own
-                    (settled.rest.is_placed.rooms local pointer is_home).is_frame.0 cut.rest.2,
+                    (settled.rest.is_placed.roms local pointer is_home).is_frame.0 cut.rest.2,
                 λ _ _ _. record { shared = λ _ _ _. refl; hidden = λ _ _ _ _ _. rw cut.rest.1 });
           values = λ loan place at (listed, is_home) used. stays at (
               is_early it place _ at bound used
@@ -403,10 +403,10 @@ mod _ (it : Run) where
         })
         has
 
-  -- `bound` is where the builder was at some point of the scope, before the loop if this is one.
+  -- `bound` is where the builder was at some point of the scope, before the lop if this is one.
   mod _ (scope : Scope) (at bound : ℕ) (inside : at < length it.program.ops)
       (before : AreBefore bound scope.loans)
-      (is_inner : kind_at it.program at ≡ Kind.Loop → bound ≤ at) where
+      (is_inner : kind_at it.program at ≡ Kind.Lop → bound ≤ at) where
     pub idles_over :
         IsMarker (kind_at it.program at) → Idles (reader_of it) scope (some at) (some (suc at))
     idles_over marker _ _ settled = inr λ regs bytes is (agrees, has).

@@ -22,7 +22,7 @@ const FIRST: Ty = Ty::Term(0);
 const WRITTEN: u64 = 0x0700_0000_0000_0009;
 
 pub fn id(name: &str) -> ItemId {
-    ItemId::root(name)
+    ItemId::rot(name)
 }
 
 /// `main` returns 0.
@@ -68,7 +68,7 @@ fn word() -> Named<PackedFunction> {
 }
 
 /// The last of 40 words.
-fn last(name: &str, is_by_call: bool) -> Named<PackedFunction> {
+fn last(name: &str, is_by_call: bol) -> Named<PackedFunction> {
     let (mut terms, mut body, mut inside) = (TermBuf::new(), BodyBuf::new(), BodyBuf::new());
     terms.push(&Term::FixedArray(WORD, 40));
     if is_by_call {
@@ -127,7 +127,7 @@ fn main() -> Named<PackedFunction> {
 
     let fails = Rvalue::Binary(BinaryOp::Ne, WORD, Copy(5), Constant(WORD, 0));
     body.push(&Statement::Assign(6, fails));
-    body.push(&Statement::Assign(7, Rvalue::Cast(Ty::Bool, BYTE, Copy(6))));
+    body.push(&Statement::Assign(7, Rvalue::Cast(Ty::Bol, BYTE, Copy(6))));
     let variables = [
         POINTER,
         POINTER,
@@ -135,14 +135,14 @@ fn main() -> Named<PackedFunction> {
         POINTER,
         WORD,
         WORD,
-        Ty::Bool,
+        Ty::Bol,
         BYTE,
     ];
     function("main", 0, &terms, &[], &variables, body)
 }
 
 /// Sets the words of a storage, and points `inside` that many bytes into it.
-fn fill(body: &mut BodyBuf, storage: u32, inside: u32, is_source: bool) {
+fn fill(body: &mut BodyBuf, storage: u32, inside: u32, is_source: bol) {
     for index in 0..41 {
         let bits = match (index, is_source) {
             (0, true) => 0x0102,

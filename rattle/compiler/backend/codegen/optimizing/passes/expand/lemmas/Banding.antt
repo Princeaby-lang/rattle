@@ -5,18 +5,18 @@
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.expand.specs.Bands use Banded, Inside, Outside, SortedBelow, leads, leads_by
 from Rattle.expand.types use switch-spans-Band as Band
-from Rattle.expand_theory.specs.Choosing use Inserted, case_at, cases_of
+from Rattle.expand_theory.specs.Chosing use Inserted, case_at, cases_of
 from Rattle.expand_theory.specs.Lemmas.Switches.Cases use run
 from Rattle.expand_theory.specs.Lemmas.Switches.Sorting use Sorting, cases_last, pair, target-append
 from Rattle.ids.types use Case, Run
 from Rattle.lower_build.specs.Emits use Whole
 from Rattle.mid.specs.Meaning use target
 from Rattle.mid.types use Func
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, false_unless_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, false_unless_Passes
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use length
-from std.Bool use false, true, true≢false
+from std.Bol use false, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option
@@ -34,10 +34,10 @@ leads_on : (f : Func) (cases : Run) (k : ℕ) (d : Option ℕ) (x : ℕ)
     → cases.first + k < length f.cases
     → leads_by f cases (k + 1) d x
       ≡ leads_by f cases k (target [ pair (case_at f (cases.first + k)) ] d x) x
-leads_on f cases k d x room =
+leads_on f cases k d x rom =
     let e : k + 1 ≡ suc k = omega in
     ap (λ (n : ℕ). leads_by f cases n d x) e
-    ∙ ap (λ l. target l d x) (cases_last f cases.first k room)
+    ∙ ap (λ l. target l d x) (cases_last f cases.first k rom)
     ∙ target-append (cases_of f (run cases.first k)) [ pair (case_at f (cases.first + k)) ] d x
 
 pub Banded-start :
@@ -51,7 +51,7 @@ pub Banded-insert : (f : Func) (cases : Run) (k first : ℕ) (b : Band) (o o₁ 
     → Banded f cases k first b o o₁
     → Inserted first (case_at f (cases.first + k)) o₁ o₂
     → Banded f cases (k + 1) first b o o₂
-Banded-insert f cases k first b o o₁ o₂ room inside banded inserted whole₂ =
+Banded-insert f cases k first b o o₁ o₂ rom inside banded inserted whole₂ =
     let c = case_at f (cases.first + k) in
     let (whole₁, (same₂, rows₂), more₂) = inserted whole₂ in
     let (whole, (same₁, rows₁), more₁) = banded whole₁ in
@@ -64,7 +64,7 @@ Banded-insert f cases k first b o o₁ o₂ room inside banded inserted whole₂
             (λ within.
                 to₂ d x
                 ∙ (to₁ (target [ pair c ] d x) x).0 within
-                ∙ ap (λ y. leads o first y x) (sym (leads_on f cases k d x room)),
+                ∙ ap (λ y. leads o first y x) (sym (leads_on f cases k d x rom)),
               λ without.
                 to₂ d x
                 ∙ ap (λ y. leads o₁ first y x) (passes_by c d x (apart b c.key x inside without))
@@ -75,7 +75,7 @@ pub Banded-pass : (f : Func) (cases : Run) (k first : ℕ) (b : Band) (o o₁ : 
     → Outside b (case_at f (cases.first + k)).key
     → Banded f cases k first b o o₁
     → Banded f cases (k + 1) first b o o₁
-Banded-pass f cases k first b o o₁ room outside banded whole₁ =
+Banded-pass f cases k first b o o₁ rom outside banded whole₁ =
     let c = case_at f (cases.first + k) in
     let (whole, same, more) = banded whole₁ in
     (whole, same,
@@ -88,7 +88,7 @@ Banded-pass f cases k first b o o₁ room outside banded whole₁ =
                 (to₁ d x).0 within
                 ∙ ap (λ y. leads o first y x)
                     (sym (
-                      leads_on f cases k d x room
+                      leads_on f cases k d x rom
                       ∙ ap (λ y. leads_by f cases k y x) (passes_by c d x other))),
               (to₁ d x).1)))
 

@@ -14,14 +14,14 @@ use crate::{Location, Signature, SubtermsMut, Term, facade};
 use base::{ItemPath, Name};
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{Job, concat, run_all};
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeSet;
 
 /// A set of public definitions, in any order. Only data types, or functions by cases, may cite each other in a cycle. It
 /// imports whichever modules its terms cite.
 #[derive(Drop)]
 pub struct Module {
-    has_level: bool,
+    has_level: bol,
     instance: Option<(ItemPath, Name)>,
     opened: Vec<ItemPath>,
     used: Vec<ItemPath>,
@@ -36,7 +36,7 @@ pub struct Definition {
     pub name: Name,
     pub ty: Term,
     pub body: Term,
-    pub is_opaque: bool,
+    pub is_opaque: bol,
     pub location: Option<Location>,
     pub signature: Signature,
 }
@@ -141,7 +141,7 @@ impl Module {
         self.has_level = true;
     }
 
-    /// Gives each definition that takes the level an instance of this type too, unless its signature
+    /// Gives each definition that takes the level an instance of this type to, unless its signature
     /// leaves that out. antt passes it on, in built terms and in snippets.
     pub fn take_instance<level l>(&mut self, module: ItemPath, item: &str)
         logic l
@@ -171,8 +171,8 @@ impl Module {
         self.used.push(module);
     }
 
-    /// Exports another module's item too, so that an interface with this module also has that item.
-    /// It can't define that name too. If it has a level, it passes the item on at that level.
+    /// Exports another module's item to, so that an interface with this module also has that item.
+    /// It can't define that name to. If it has a level, it passes the item on at that level.
     pub fn pass_on<level l>(&mut self, module: &ItemPath, item: &Name)
         logic l
         ensures { (definitions_of {l}) self.new ≡ (definitions_of {l}) self.old }
@@ -252,13 +252,13 @@ impl Module {
         words_of(raw, locations, imports)
     }
 
-    /// The same words, which the pool helps to compute.
+    /// The same words, which the pol helps to compute.
     #[partial]
-    pub fn fingerprint_on(&self, imports: &[Import], pool: &Pool) -> Vec<u64>
+    pub fn fingerprint_on(&self, imports: &[Import], pol: &Pol) -> Vec<u64>
         panics_only_if { AnttMayPanic }
     {
         let (mut locations, mut raw) = (Locations::new(0), without_definitions(self));
-        let sent = Sent::new(&raw, self.definitions(), pool);
+        let sent = Sent::new(&raw, self.definitions(), pol);
         sent.add_to(&mut raw, &mut locations);
         words_of(raw, locations, imports)
     }
@@ -271,7 +271,7 @@ impl Module {
         from: &ItemPath,
         to: &ItemPath,
         moved: &BTreeSet<Name>,
-        pool: &Pool,
+        pol: &Pol,
     ) {
         let (mut jobs, mut definitions) = (Vec::new(), Vec::new());
         for definition in self.take_definitions() {
@@ -291,7 +291,7 @@ impl Module {
             to,
             moved,
         });
-        self.definitions = concat(run_all(pool, jobs));
+        self.definitions = concat(run_all(pol, jobs));
     }
 
     pub fn add<level l>(&mut self, definition: Definition)
@@ -315,7 +315,7 @@ impl Module {
         &self.instance
     }
 
-    pub(crate) fn has_level(&self) -> bool {
+    pub(crate) fn has_level(&self) -> bol {
         self.has_level
     }
 

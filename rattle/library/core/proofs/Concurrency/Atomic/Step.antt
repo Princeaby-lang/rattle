@@ -4,9 +4,9 @@
 -- One step on a shared word, in either ordering.
 mod Step {𝓁} where
 from Prim.Native.Nat use ℕ
-from Rattle.core.crate.proofs.Concurrency.Atomic.Opening {𝓁} use
+from Rattle.core.crate.profs.Concurrency.Atomic.Opening {𝓁} use
     never_empty, word_closes, word_opens, word_rest
-from Rattle.core.crate.proofs.Concurrency.Atomic.Operations {𝓁} use
+from Rattle.core.crate.profs.Concurrency.Atomic.Operations {𝓁} use
     Performs, all_readable, ordering_for
 from Rattle.core.specs.Threads.Atomic use
     Content, IsOperation, Operation, answer, answer_type, is_read, word_size
@@ -49,15 +49,15 @@ from RattleSep.Statements.Symbolic use
 from RattleSep.Triple {𝓁} use after_shift
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assuming, at_join, at_mono, at_split, comm, emp_objective, first, forget,
     from_view, itself, mono, same, second, to_view, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepRule {𝓁} use no_shift, shift_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, entailed, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepRule {𝓁} use no_shift, shift_beside
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, entailed, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world
 from RattleTriples.Memory {𝓁} use fenced, word_at
 from RattleTriples.Rule {𝓁} use Claim
 from RattleTriples.Triple {𝓁} use Triple
@@ -65,7 +65,7 @@ from RattleTypes.Rules.Inclusion {𝓁} use extend
 from RattleTypes.Rules.Words {𝓁} use step_world
 from RattleTypes.Setting {𝓁} use atomic_invariant
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   abbrev pub Stepped : {o : AtomicOp} {V : View} {messages : List Message}
       → History {𝓁}
       → Pointer
-      → (ordered : Bool) (P : Assertion) (Q : Content → Assertion) (born U : View)
+      → (ordered : Bol) (P : Assertion) (Q : Content → Assertion) (born U : View)
       → AtomicStep o word_size V messages
       → Type (𝓁 + 1)
   Stepped {V} {messages} J p ordered P Q born U s =
@@ -85,7 +85,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
               λ (z : (old : Content) × HoldsContent p old s.position.found.bytes). Q z.0 at s.view)
 
   -- How an operation keeps J, and turns P into Q of the value that it found.
-  pub record Keeps (J : History {𝓁}) (p : Pointer) (action : Operation) (ordered : Bool) (P : Assertion)
+  pub record Keeps (J : History {𝓁}) (p : Pointer) (action : Operation) (ordered : Bol) (P : Assertion)
       (Q : Content → Assertion) : Type (𝓁 + 1) where
     pub numbers : (born : View) (messages : List Message)
         → mean (J born messages) ⊢ truth (AllContents p messages)
@@ -117,7 +117,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     meanwhile F = word_rest word_size kind.type p born (J born) τ F is_within
 
     closing :
-        (ordered : Bool) (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
+        (ordered : Bol) (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
         (s : AtomicStep o word_size V x.messages)
         → (ordered ≡ true → NoneIn (how.published x.messages) s.position.passed)
         → let F = cond ordered (fenced (published_by s)) emp in
@@ -132,7 +132,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         let with_it = mono itself (to_view V objective) ⨾ at_join P F V in
         entailed (
           mono itself (
-            for_each_beside _ _ λ facts. choosing _ facts (
+            for_each_beside _ _ λ facts. chosing _ facts (
               assoc _ _ _
               ⨾ mono itself (
                   assoc _ _ _
@@ -152,10 +152,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
                           ⨾ at_join _ _ _
                           ⨾ at_mono _ (
                               mono itself
-                                (choosing _ (z.0, s.position.found.bytes, z.1, refl) itself)))))
+                                (chosing _ (z.0, s.position.found.bytes, z.1, refl) itself)))))
 
     open_is_published :
-        {ordered : Bool} (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
+        {ordered : Bol} (how : Keeps J p action ordered P Q) (V : View) (x : OpenWord)
         → meanwhile P V x ∗ fenced no_accesses ⊢ fenced (how.published x.messages)
     open_is_published how V x =
         mono (for_each λ _. second _ ⨾ second _ ⨾ second _ ⨾ first _)
@@ -164,7 +164,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ at_mono _ (how.is_published born x.messages)
         ⨾ from_view _ (fenced_objective _)
 
-    open_has_numbers : {ordered : Bool}
+    open_has_numbers : {ordered : Bol}
         → Keeps J p action ordered P Q
         → (V : View) (x : OpenWord) → meanwhile P V x ⊢ truth (HoldNumbers word_size x.messages)
     open_has_numbers how _ x = for_each λ _.
@@ -176,7 +176,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
         ⨾ at_exists _ _ _
         ⨾ for_each λ numbers. forget ⨾ give (all_readable is_kind p x.messages numbers)
 
-    word_rule : {c : Claim} (ordered : Bool)
+    word_rule : {c : Claim} (ordered : Bol)
         → Keeps J p action ordered P Q
         → Triple c at_first
             (requesting (Request.atomic (ordering_for ordered) o p word_size))
@@ -211,14 +211,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
                   ▸ closing true how V x s (λ _. respects.0) (fenced_objective _);
             })))
 
-  answer_typed : {old : Content} (b : Bool)
+  answer_typed : {old : Content} (b : Bol)
       → HasType kind.type (kind.value old)
       → HasType (cond b kind.type unit_type) (cond b (kind.value old) unit)
   answer_typed true typed = typed
   answer_typed false _ = unit_typed
 
   -- How a precondition gives a shared word and a way to keep its invariant.
-  pub record Justifies (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bool)
+  pub record Justifies (κ : Lifetime) (p : Pointer) (action : Operation) (ordered : Bol)
       (pre : Assertion) (Q : Content → Assertion) : Type (𝓁 + 2) where
     pub J : History {𝓁}
     pub P : Assertion
@@ -230,7 +230,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   pub stepping :
       {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {r : Rvalue}
       {found : List Typed} {values : List Value} {κ : Lifetime} {p : Pointer} {action : Operation}
-      {ordered : Bool} {pre : Assertion} {Q : Content → Assertion} (is_kind : IsKind kind)
+      {ordered : Bol} {pre : Assertion} {Q : Content → Assertion} (is_kind : IsKind kind)
       (τ : Token) (t : Thread)
       → Justifies κ p action ordered pre Q
       → τ.lifetime ⊑ κ

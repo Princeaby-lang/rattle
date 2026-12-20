@@ -11,7 +11,7 @@ trait Part {
 }
 
 impl PartialEq for &dyn Part {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.size() == other.size()
     }
 }

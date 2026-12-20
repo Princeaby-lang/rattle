@@ -4,19 +4,19 @@
 -- A quotient, and whether it is exact.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Floats.Closest use closest_above, closest_below, closest_tie
+from Rattle.core.crate.profs.Numbers.Floats.Closest use closest_above, closest_below, closest_tie
 from Rattle.core.specs.Numbers.FloatPlaces use halved
 from Rattle.core.specs.Numbers.Limbs use IsQuotient
 from RattleIeee.Arithmetic use closest
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use
     div-add-mod', div-eq_of_lt-le, eq-zero-or-pos, le_of_mul-le-mul_right, lt_of_mul-lt-mul_right,
     mod-lt, mul-le-mul_right, mul-lt-mul_of_pos_right, mul-pos
-from std.Bool use Bool, ◌&&◌
+from std.Bol use Bol, ◌&&◌
 from std.Logic use inl, inr
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-pub quotient_of : (n d q r : ℕ) (is_exact : Bool)
+pub quotient_of : (n d q r : ℕ) (is_exact : Bol)
     → r < d
     → q * d + r ≡ n
     → is_exact ≡ eqb r 0
@@ -26,7 +26,7 @@ quotient_of n d q r is_exact small all flag =
     let rest : n % d ≡ r = omega only (all, rw is at (div-add-mod' n d)) in
     record { value = sym is; rest = rw rest flag }
 
-pub parts : {n d q : ℕ} {is_exact : Bool} → IsQuotient n d q is_exact → q * d + n % d ≡ n
+pub parts : {n d q : ℕ} {is_exact : Bol} → IsQuotient n d q is_exact → q * d + n % d ≡ n
 parts {n} {d} it = rw it.value (div-add-mod' n d)
 
 times_is_zero : (a k : ℕ) → 0 < k → eqb (a * k) 0 ≡ eqb a 0
@@ -35,7 +35,7 @@ times_is_zero a k K = elim (eq-zero-or-pos a) [
   | inr some ↦ grind_qf only (some, mul-pos some K)
 ]
 
-pub divided_twice : {n a b q k : ℕ} {first second : Bool}
+pub divided_twice : {n a b q k : ℕ} {first second : Bol}
     → 0 < a
     → 0 < b
     → IsQuotient n a q first
@@ -47,7 +47,7 @@ divided_twice {n} {a} {b} {q} {k} {first} {second} A B one other =
       (omega only (parts one, ap (λ x. x * a) (parts other)))
       (grind_qf only (one.rest, other.rest, times_is_zero (q % b) a A))
 
-pub same_fraction : {n d q : ℕ} {is_exact : Bool} (m u : ℕ)
+pub same_fraction : {n d q : ℕ} {is_exact : Bol} (m u : ℕ)
     → 0 < d
     → 0 < u
     → n * u ≡ m * d
@@ -62,7 +62,7 @@ same_fraction {n} {d} {q} {is_exact} m u D U cross it =
       (lt_of_mul-lt-mul_right d (omega only (rests, mul-lt-mul_of_pos_right (mod-lt n D) U))) whole
       (it.rest ∙ sym (times_is_zero (n % d) u U) ∙ ap (λ x. eqb x 0) (sym rests) ∙ times_is_zero (m - q * u) d D)
 
-pub halved_is : {halves : ℕ} {is_exact : Bool} (n u : ℕ)
+pub halved_is : {halves : ℕ} {is_exact : Bol} (n u : ℕ)
     → 0 < u
     → IsQuotient (2 * n) u halves is_exact
     → halved halves is_exact ≡ closest n u

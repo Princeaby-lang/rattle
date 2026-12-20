@@ -14,8 +14,8 @@ def _crate(edition, features = [], deps = [], build_deps = None, **script):
 # What Cargo resolves for the crates in antt.BUILD.bazel. A crate with build_deps has a build script.
 _THIRD_PARTY = {
     "autocfg": _crate("2015"),
-    "cc": _crate("2021", deps = ["find-msvc-tools", "shlex"]),
-    "find-msvc-tools": _crate("2021"),
+    "cc": _crate("2021", deps = ["find-msvc-tols", "shlex"]),
+    "find-msvc-tols": _crate("2021"),
     "itoa": _crate("2021"),
     "libc": _crate("2021", ["std"], build_deps = []),
     # The script compiles C. These are the values that Cargo's release profile gives it.
@@ -46,9 +46,9 @@ def _build_file(name, version):
     text = _LOADS
     if crate.build_deps != None:
         below = ["//third_party/" + it for it in crate.build_deps]
-        text += _call("cargo_build_script", "data", name = "build_script", crate_root = "build.rs", pkg_name = name, deps = below, **(shared | crate.script))
+        text += _call("cargo_build_script", "data", name = "build_script", crate_rot = "build.rs", pkg_name = name, deps = below, **(shared | crate.script))
         deps.append(":build_script")
-    return text + _call("rust_library", "compile_data", name = name, crate_root = "src/lib.rs", visibility = ["//:__subpackages__"], deps = deps, **shared)
+    return text + _call("rust_library", "compile_data", name = name, crate_rot = "src/lib.rs", visibility = ["//:__subpackages__"], deps = deps, **shared)
 
 def _locked(lock):
     """Returns the fields of each package in a Cargo.lock that have one line, by the package's name."""
@@ -80,7 +80,7 @@ def _antt_src_impl(rctx):
             if part.basename != "BUILD.bazel" and place not in folders:
                 rctx.symlink(part, place)
 
-    # This workspace's name depends on which module is the root.
+    # This workspace's name depends on which module is the rot.
     rctx.template("BUILD.bazel", Label("//bazel:antt.BUILD.bazel"), {"%{rust.bzl}": str(Label("//bazel:rust.bzl"))}, executable = False)
 
     locked = _locked(rctx.read(antt.get_child("Cargo.lock")))

@@ -5,7 +5,7 @@
 
 use crate::instances::{Own, Scheme};
 use crate::link::rules::with_rules;
-use crate::link::{at_picked, described_statics, marker_proof, ranked_proofs};
+use crate::link::{at_picked, described_statics, marker_prof, ranked_profs};
 use crate::select::Selected;
 use antt::{Module, Signature, Term};
 use base::{ItemId, ItemPath};
@@ -32,16 +32,16 @@ pub fn define(
             plan.opaque_type_of(id),
             Scheme::new(plan, id, function.name()),
         );
-        let proofs = ranked_proofs(plan, it, usize::from(own.is_some()));
+        let profs = ranked_profs(plan, it, usize::from(own.is_some()));
         generated.set_signature(plan.signature_of(id));
-        for (index, mut proof) in proofs.into_iter().enumerate() {
+        for (index, mut prof) in profs.into_iter().enumerate() {
             if let Some(own) = &own {
-                proof = at_picked(plan, own, proof);
+                prof = at_picked(plan, own, prof);
             }
             let name = format!("{}-ranked-{index}", function.name());
             let ty = plan.for_any(&plan.opaque_below(id), linking("RankedFunction"));
-            generated.define(&name, ty, proof, None);
-            scheme.add_proof(&name);
+            generated.define(&name, ty, prof, None);
+            scheme.add_prof(&name);
         }
         scheme.ask(function.asked());
         all.insert(id, scheme);
@@ -110,7 +110,7 @@ fn define_meaning(plan: &Plan<'_>, ty: ItemRef<'_>, generated: &mut Module, sche
         markers.push(marker.id());
     }
     for marker in markers {
-        copies.extend(marker_proof(plan, marker, 0));
+        copies.extend(marker_prof(plan, marker, 0));
     }
 
     uses.extend(plan.rule_uses(id, &[]));

@@ -22,11 +22,11 @@ pub(super) fn toward_macros<'d, 's>(names: &Names, all: &[&'d Import<'s>]) -> Ve
     for &import in all {
         let (old, new) = (import.last_name(), import.bound_name());
         if may_name_crate(import) {
-            pending.push(ItemId::root(new));
+            pending.push(ItemId::rot(new));
         } else if old != new {
-            let mut others = renames.remove(&ItemId::root(old)).unwrap_or(Vec::new());
-            others.push(ItemId::root(new));
-            renames.insert(ItemId::root(old), others);
+            let mut others = renames.remove(&ItemId::rot(old)).unwrap_or(Vec::new());
+            others.push(ItemId::rot(new));
+            renames.insert(ItemId::rot(old), others);
         }
     }
 
@@ -38,26 +38,26 @@ pub(super) fn toward_macros<'d, 's>(names: &Names, all: &[&'d Import<'s>]) -> Ve
 
     let mut kept = Vec::new();
     for &import in all {
-        if import.name.is_none() || wanted.contains(&ItemId::root(import.bound_name())) {
+        if import.name.is_none() || wanted.contains(&ItemId::rot(import.bound_name())) {
             kept.push(import);
         }
     }
     kept
 }
 
-/// Only an import with a name looks at these, and only at those that it writes.
+/// Only an import with a name loks at these, and only at those that it writes.
 fn names_on_the_way(names: &Names, imports: &[&Import<'_>]) -> Vec<ItemId> {
-    let mut found = vec![ItemId::root("self"), ItemId::root("super")];
+    let mut found = vec![ItemId::rot("self"), ItemId::rot("super")];
     let mut written = HashSet::new();
     for import in imports {
         if import.name.is_some() {
-            written.insert(ItemId::root(import.last_name()));
-            written.insert(ItemId::root(import.bound_name()));
+            written.insert(ItemId::rot(import.last_name()));
+            written.insert(ItemId::rot(import.bound_name()));
         }
     }
     if !written.is_empty() {
         for binding in names.modules_and_macros(0) {
-            let name = ItemId::root(binding.name.as_str());
+            let name = ItemId::rot(binding.name.as_str());
             if written.contains(&name) {
                 found.push(name);
             }
@@ -66,7 +66,7 @@ fn names_on_the_way(names: &Names, imports: &[&Import<'_>]) -> Vec<ItemId> {
     found
 }
 
-fn may_name_crate(import: &Import<'_>) -> bool {
+fn may_name_crate(import: &Import<'_>) -> bol {
     match import.path() {
         [_] => true,
         [first, _] => first.as_str() == ALL_CRATES,
@@ -83,12 +83,12 @@ pub(super) struct BlockImport {
     name: Option<Name>,
     path: MacroPath,
     /// A `{self}` can't be one.
-    may_be_macro: bool,
+    may_be_macro: bol,
 }
 
 impl BlockImport {
     /// The least goes first: that of an inner block, and then a name before a glob.
-    pub(super) fn precedence(&self) -> (u32, bool) {
+    pub(super) fn precedence(&self) -> (u32, bol) {
         (self.block.len(), self.name.is_none())
     }
 

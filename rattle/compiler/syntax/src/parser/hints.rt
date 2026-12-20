@@ -7,11 +7,11 @@ ghost { from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES };
 ghost {
   from Rattle.syntax.specs.Hints use
     after_bracket, after_hint, after_hints, at_call, at_delimiter, at_hint_name, at_hinted_call,
-    at_lint, at_mark, at_prefix, at_real_name, at_stray, at_tool
+    at_lint, at_mark, at_prefix, at_real_name, at_stray, at_tol
 };
 ghost { from Rattle.syntax.specs.Internal.State use Parses, passes };
 ghost { from Rattle.syntax.specs.Internal.Steps use hints, skip_hints };
-ghost { from Rattle.syntax.specs.Lookahead use at_word, second_is };
+ghost { from Rattle.syntax.specs.Lokahead use at_word, second_is };
 ghost { from RattleLemmas.Tests use if◌then◌else◌ };
 
 use crate::lexer::Lexer;
@@ -30,7 +30,7 @@ pub(super) fn hints(parser: &mut Parser<'_>)
 }
 
 #[cold]
-pub(super) fn skip_hints(parser: &mut Parser<'_>, is_closure: bool)
+pub(super) fn skip_hints(parser: &mut Parser<'_>, is_closure: bol)
     ensures { Parses (skip_hints is_closure) parser.old parser.new }
 {
     let end = after_hints(&parser.tokens, is_closure);
@@ -38,13 +38,13 @@ pub(super) fn skip_hints(parser: &mut Parser<'_>, is_closure: bool)
     parser.tokens.advance(len);
 }
 
-pub(super) fn at_hinted_call(parser: &Parser<'_>) -> bool
+pub(super) fn at_hinted_call(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_hinted_call parser.now }
 {
     at_call(&after_hints(&parser.tokens, false))
 }
 
-fn after_hints<'src>(tokens: &Lexer<'src>, is_closure: bool) -> Lexer<'src>
+fn after_hints<'src>(tokens: &Lexer<'src>, is_closure: bol) -> Lexer<'src>
     ensures rest { result.rest ≡ after_hints MAX_FILE_BYTES is_closure tokens.now.rest }
     ensures input { result.input ≡ tokens.now.input }
 {
@@ -59,7 +59,7 @@ fn after_hints<'src>(tokens: &Lexer<'src>, is_closure: bool) -> Lexer<'src>
     end
 }
 
-fn skip_hint(tokens: &mut Lexer<'_>, is_closure: bool) -> bool
+fn skip_hint(tokens: &mut Lexer<'_>, is_closure: bol) -> bol
     ensures rest {
         after_hint is_closure tokens.old.rest ≡ (if result then Some tokens.new.rest else None)
     }
@@ -80,7 +80,7 @@ fn skip_hint(tokens: &mut Lexer<'_>, is_closure: bool) -> bool
     at_hint_name(tokens, is_closure) && skip_bracket(tokens)
 }
 
-fn skip_bracket(tokens: &mut Lexer<'_>) -> bool
+fn skip_bracket(tokens: &mut Lexer<'_>) -> bol
     ensures rest {
         after_bracket MAX_FILE_BYTES tokens.old.rest
         ≡ (if result then Some tokens.new.rest else None)
@@ -100,17 +100,17 @@ fn skip_bracket(tokens: &mut Lexer<'_>) -> bool
     false
 }
 
-fn at_hint_name(tokens: &Lexer<'_>, is_closure: bool) -> bool
+fn at_hint_name(tokens: &Lexer<'_>, is_closure: bol) -> bol
     ensures { result ≡ at_hint_name is_closure tokens.now.rest }
 {
-    at_tool(tokens)
+    at_tol(tokens)
         || !is_second(tokens, ColonColon)
             && (at_lint(tokens)
                 || is_word(tokens, "doc")
                 || (is_closure && (is_word(tokens, "cold") || is_word(tokens, "inline"))))
 }
 
-fn at_lint(tokens: &Lexer<'_>) -> bool
+fn at_lint(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_lint tokens.now.rest }
 {
     is_word(tokens, "allow")
@@ -120,20 +120,20 @@ fn at_lint(tokens: &Lexer<'_>) -> bool
         || is_word(tokens, "warn")
 }
 
-pub(super) fn at_tool(tokens: &Lexer<'_>) -> bool
-    ensures { result ≡ at_tool tokens.now.rest }
+pub(super) fn at_tol(tokens: &Lexer<'_>) -> bol
+    ensures { result ≡ at_tol tokens.now.rest }
 {
     (is_word(tokens, "clippy") || is_word(tokens, "diagnostic") || is_word(tokens, "rattlefmt"))
         && is_second(tokens, ColonColon)
 }
 
-fn at_stray(tokens: &Lexer<'_>) -> bool
+fn at_stray(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_stray tokens.now.rest }
 {
     at_delimiter(tokens) || at_prefix(tokens) || at_real_name(tokens) || at_mark(tokens)
 }
 
-fn at_delimiter(tokens: &Lexer<'_>) -> bool
+fn at_delimiter(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_delimiter tokens.now.rest }
 {
     is_at(tokens, End)
@@ -145,7 +145,7 @@ fn at_delimiter(tokens: &Lexer<'_>) -> bool
         || is_at(tokens, Pound)
 }
 
-fn at_prefix(tokens: &Lexer<'_>) -> bool
+fn at_prefix(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_prefix tokens.now.rest }
 {
     is_second(tokens, Quoted)
@@ -155,13 +155,13 @@ fn at_prefix(tokens: &Lexer<'_>) -> bool
             || is_at(tokens, OpenExpression))
 }
 
-fn at_real_name(tokens: &Lexer<'_>) -> bool
+fn at_real_name(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_real_name tokens.now.rest }
 {
     is_word(tokens, "derive") || is_word(tokens, "global_allocator") || is_word(tokens, "test")
 }
 
-fn at_mark(tokens: &Lexer<'_>) -> bool
+fn at_mark(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_mark tokens.now.rest }
 {
     is_word(tokens, "never_panics")
@@ -170,7 +170,7 @@ fn at_mark(tokens: &Lexer<'_>) -> bool
         || is_word(tokens, "unconfined")
 }
 
-fn at_call(tokens: &Lexer<'_>) -> bool
+fn at_call(tokens: &Lexer<'_>) -> bol
     ensures { result ≡ at_call tokens.now.rest }
 {
     is_at(tokens, Identifier)
@@ -179,13 +179,13 @@ fn at_call(tokens: &Lexer<'_>) -> bool
 }
 
 #[inline(always)]
-fn is_word(tokens: &Lexer<'_>, word: &str) -> bool
+fn is_word(tokens: &Lexer<'_>, word: &str) -> bol
     ensures { result ≡ at_word word.now tokens.now.rest }
 {
     tokens.token_text() == word.as_bytes()
 }
 
-fn is_second(tokens: &Lexer<'_>, kind: TokenKind) -> bool
+fn is_second(tokens: &Lexer<'_>, kind: TokenKind) -> bol
     ensures { result ≡ second_is kind tokens.now.rest }
 {
     tokens.second() == kind

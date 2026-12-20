@@ -48,7 +48,7 @@ impl Sketch {
         self.builder.push(Site::at(Span::new(0, 0)), statement);
     }
 
-    fn passes(mut self, may_await: bool) -> bool {
+    fn passes(mut self, may_await: bol) -> bol {
         self.builder.end_scope(&self.variables);
         let generics = Generics::new(Vec::new(), Vec::new(), Vec::new(), Vec::new(), 0);
         let types = std::mem::replace(&mut self.types, Interner::new(0));
@@ -62,7 +62,7 @@ impl Sketch {
 }
 
 /// It uses a field of a field of a variable with this home.
-fn with_inner_field(home: Home, writes: bool) -> bool {
+fn with_inner_field(home: Home, writes: bol) -> bol {
     let mut it = Sketch::new();
     let word = it.word;
     let inner = it.types.intern(Head::Tuple, &[], &[word]);
@@ -117,10 +117,10 @@ fn a_type_of_inference_is_refused() {
 }
 
 /// It makes a bundle for a `dyn First + Second`, and calls `Second` through this part.
-fn with_bundle(is_swapped: bool, part: u32) -> bool {
+fn with_bundle(is_swapped: bol, part: u32) -> bol {
     let mut it = Sketch::new();
     let word = it.word;
-    let (first, second) = (ItemId::root("First"), ItemId::root("Second"));
+    let (first, second) = (ItemId::rot("First"), ItemId::rot("Second"));
     let bounds = [
         it.types.intern(
             Head::Bound {
@@ -153,7 +153,7 @@ fn with_bundle(is_swapped: bool, part: u32) -> bool {
     ];
     let object = it.types.intern(Head::Dyn, &[Lifetime::Inferred], &bounds);
     let bundle = it.types.intern(Head::DynTable, &[], &parts);
-    let named = Head::Named(ItemId::root("Wide"));
+    let named = Head::Named(ItemId::rot("Wide"));
     let table = it.types.intern(named, &[], &[word, object]);
     let pointer = it.types.intern(named, &[], &[object]);
     let ((x, _), (receiver, _)) = (
@@ -182,9 +182,9 @@ fn a_bundle_has_the_order_of_the_bounds() {
 }
 
 /// It makes a bundle for a `dyn Of<u8> + Of<u16>`.
-fn with_one_trait_twice(is_swapped: bool) -> bool {
+fn with_one_trait_twice(is_swapped: bol) -> bol {
     let mut it = Sketch::new();
-    let (word, trait_id) = (it.word, ItemId::root("Of"));
+    let (word, trait_id) = (it.word, ItemId::rot("Of"));
     let narrow = it
         .types
         .intern(Head::Scalar(Scalar::Int(IntTy::U8)), &[], &[]);
@@ -213,7 +213,7 @@ fn with_one_trait_twice(is_swapped: bool) -> bool {
     ];
     let object = it.types.intern(Head::Dyn, &[Lifetime::Inferred], &bounds);
     let bundle = it.types.intern(Head::DynTable, &[], &parts);
-    let named = Head::Named(ItemId::root("Table"));
+    let named = Head::Named(ItemId::rot("Table"));
     let table = it.types.intern(named, &[], &[word, object]);
     let (x, _) = it.declare(table, Home::InLocal);
     let markers = it.builder.types(&[]);

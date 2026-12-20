@@ -39,7 +39,7 @@ pub enum Finding in IndexEquationNotSolved {
         /// what was asked, and the no: on what it depends, and what that stands after
         not_before: Box<NotBefore>,
         /// the equation stands at a record type with a field, where a variable is solved whole
-        at_a_record_type: bool,
+        at_a_record_type: bol,
     },
     /// The two sides of an index equation are one variable, or one component of one: the equation says nothing, and antt does not delete it, which would be axiom K (the matches specification,
     /// 7.10). (Where no step at all takes the equation, the same is told under `match-no-step-solves-the-equation`, by its field `near`: it is known only in the second run there.)
@@ -106,7 +106,7 @@ pub enum Finding in IndexEquationNotSolved {
         /// what could be moved: the indexed argument first
         movable: Vec<Entry>,
         /// the equation stands at a record type with a field, where a variable is solved whole
-        at_a_record_type: bool,
+        at_a_record_type: bol,
     },
     /// The type at which an index equation (in a constructor's case: between an index of the constructor's declared type and that index of the type that is matched on) stands depends on the variable
     /// that the equation would solve, or on what stands after it (the matches specification, 7.6).
@@ -618,7 +618,7 @@ impl Worded for Finding {
                         to.words(": neither side is an argument of this match or a field of the constructor. A computation that is stuck is not solved, nor is what is bound outside the match (a module's parameter, an enclosing function's argument)");
                     }
                 }
-                // A forgotten `unfolding` line is the common cause, and a match on the index wants the line too: it leads the advice. Any other clause is a hint.
+                // A forgotten `unfolding` line is the common cause, and a match on the index wants the line to: it leads the advice. Any other clause is a hint.
                 let (mut shut, mut hints) = (Vec::new(), Vec::new());
                 for clause in &reason.0 {
                     match clause {

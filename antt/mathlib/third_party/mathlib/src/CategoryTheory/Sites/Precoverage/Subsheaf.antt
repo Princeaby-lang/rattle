@@ -86,7 +86,7 @@ mod Set where
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold
 
-mod Root where
+mod Rot where
   pub from mathlib.Logic.Small.Defs use Small
   pub from mathlib.Prelude.Base use mere
 
@@ -136,7 +136,7 @@ pub mod Precoverage where
           {K : Precoverage 𝒞} {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝} {𝒮 : (Z : C) → Set (F.obj (Z ᵒᵖ₀)).carrier}
           {Z : C} {a : (F.obj (Z ᵒᵖ₀)).carrier}
           → Mere (SubsheafClosure K {F = F} 𝒮 Z a)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       mod _ {μ} (K : Precoverage 𝒞) {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝}
           (𝒮 : (Z : C) → Set (F.obj (Z ᵒᵖ₀)).carrier) where
@@ -501,7 +501,7 @@ pub mod Precoverage where
                         diteᶜ
                           (Presieve.FamilyOfElements.Compatibleᵖ {R = R}
                             λ x x₄ hr. Option.get (x'' x x₄ hr).0 (hall ⬝ x ⬝ x₄ ⬝ hr))
-                          (λ hy. some (Exists.choose
+                          (λ hy. some (Exists.chose
                               (eval-f-ExistsUnique-amalgamation x R hR h x'' hall hy)))
                           λ _. none)
                       λ _. none)
@@ -527,7 +527,7 @@ pub mod Precoverage where
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {K : Precoverage 𝒞}
         {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝}
         (hF : (X : C) (R : Presieve 𝒞 X) → R ∈ K.coverings X → Presieve.IsSheafFor F R)
-        (𝒮 : (Z : C) → Set (F.obj (Z ᵒᵖ₀)).carrier) (h : (Z : C) → Root.Small {μ, ℓ ⊔ κ} (↥ (𝒮 Z)))
+        (𝒮 : (Z : C) → Set (F.obj (Z ᵒᵖ₀)).carrier) (h : (Z : C) → Rot.Small {μ, ℓ ⊔ κ} (↥ (𝒮 Z)))
         → FunctorToTypes.Small {ℓ, κ, μ, ℓ ⊔ κ} (Subfunctor.to_functor (subsheafify K {F = F} 𝒮))
     unfolding SmallConstruction.Witness.eval subsheafify Set ◌∈ᵖ◌
     subsheafify_of_Small {C} ⦃𝒞⦄ {K} {F} hF 𝒮 h = record { out = in_all λ X. enc (main X.unop) }
@@ -562,8 +562,8 @@ pub mod Precoverage where
             {T : Type μ} ⦃cT : Coded T⦄ (p : T → Ω)
             (s : El (∃ᵖ λ (a : T). p a ∧ᵖ ∀ᵖ λ (b : T). p b →ᵖ b ≡ᵖ a)) (x : T)
             → El (p x)
-            → Exists.choose s ≡ x
-        uq {T} p s x hx = sym (out_eq (Exists.choose_spec s ⬝₁ ⬝ x ⬝ hx))
+            → Exists.chose s ≡ x
+        uq {T} p s x hx = sym (out_eq (Exists.chose_spec s ⬝₁ ⬝ x ⬝ hx))
 
         bs : (Z : C) (a : (F.obj (Z ᵒᵖ₀)).carrier) → a ∈ 𝒮 Z → El (Q Z a)
         bs Z a ha =
@@ -592,11 +592,11 @@ pub mod Precoverage where
         am Z R hR y hy hQ x hx =
             let instance cz = (F.obj (Z ᵒᵖ₀)).coded in
             let w =
-              λ (W : C) (r : W ⟶⟨ 𝒞 ⟩ Z) (hr : El (R W r)). Classical.choose (hQ ⬝ W ⬝ r ⬝ hr) in
+              λ (W : C) (r : W ⟶⟨ 𝒞 ⟩ Z) (hr : El (R W r)). Classical.chose (hQ ⬝ W ⬝ r ⬝ hr) in
             let s : (W : C) (r : W ⟶⟨ 𝒞 ⟩ Z) (hr : El (R W r)) → ev W (w W r hr) ≡ some (y W r hr) =
               λ W r hr.
                 let instance cw = (F.obj (W ᵒᵖ₀)).coded in
-                out_eq (Classical.choose_spec (hQ ⬝ W ⬝ r ⬝ hr)) in
+                out_eq (Classical.chose_spec (hQ ⬝ W ⬝ r ⬝ hr)) in
             in_ex (SmallConstruction.Witness.amalgamate hR w) (
               in_eq (
                 dt _ _ _ (some x) (in_all₃ λ W r hr. in_eq (ap Option.is_some (s W r hr))) λ H.
@@ -615,15 +615,15 @@ pub mod Precoverage where
         ex Z x = SubsheafClosure.unfold K {F = F} 𝒮 Z x.0 x.1 Q bs rs am
 
         wt : (Z : C) → ↥ (subsheafify K {F = F} 𝒮).obj (Z ᵒᵖ₀) → SmallConstruction.Witness K ι Z
-        wt Z x = Classical.choose (ex Z x)
+        wt Z x = Classical.chose (ex Z x)
 
         sp : (Z : C) (x : ↥ (subsheafify K {F = F} 𝒮).obj (Z ᵒᵖ₀)) → ev Z (wt Z x) ≡ some x.0
-        sp Z x = let instance c = (F.obj (Z ᵒᵖ₀)).coded in out_eq (Classical.choose_spec (ex Z x))
+        sp Z x = let instance c = (F.obj (Z ᵒᵖ₀)).coded in out_eq (Classical.chose_spec (ex Z x))
 
-        main : (Z : C) → Root.Small {μ, ℓ ⊔ κ} (↥ (subsheafify K {F = F} 𝒮).obj (Z ᵒᵖ₀))
+        main : (Z : C) → Rot.Small {μ, ℓ ⊔ κ} (↥ (subsheafify K {F = F} 𝒮).obj (Z ᵒᵖ₀))
         main Z =
             let instance c = (F.obj (Z ᵒᵖ₀)).coded in
-            Root.Small.of_Injective {f = wt Z} (
+            Rot.Small.of_Injective {f = wt Z} (
               Injective.fold λ a b e. Subtype.ext (
                 Injective.unfold (Option.some-Injective _) _ _
                   (sym (sp Z a) ∙ ap (ev Z) e ∙ sp Z b)))

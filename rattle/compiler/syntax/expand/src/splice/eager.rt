@@ -23,7 +23,7 @@ struct Joining {
     text: String,
     pending: Vec<TokenBuf>,
     /// Only there can a literal be anything but a string.
-    is_in_concat: bool,
+    is_in_concat: bol,
 }
 
 impl Expander {
@@ -97,7 +97,7 @@ impl Expander {
         let cause = self
             .traces
             .find_token(trace)
-            .ok_or(Error::TooLarge)?
+            .ok_or(Error::ToLarge)?
             .in_item;
         let question = question_of(built_in, arguments, cause)?;
 
@@ -123,7 +123,7 @@ impl Expander {
         if is_call(out.input()) {
             let first = std::mem::replace(&mut out, TokenBuf::new());
             let text = self.join(scope, vec![first], false)?;
-            self.last_mark = self.last_mark.checked_add(1).ok_or(Error::TooLarge)?;
+            self.last_mark = self.last_mark.checked_add(1).ok_or(Error::ToLarge)?;
             push_one(&format!("{text:?}"), Origin::Mark(self.last_mark), &mut out)?;
         }
         tokens.copy(end, tokens.len(), &mut out);
@@ -134,7 +134,7 @@ impl Expander {
         &mut self,
         scope: &mut S,
         pending: Vec<TokenBuf>,
-        is_in_concat: bool,
+        is_in_concat: bol,
     ) -> Result<String, Error> {
         let mut joining = Joining {
             text: String::new(),
@@ -209,7 +209,7 @@ impl Joining {
     }
 }
 
-fn is_question(built_in: &str) -> bool {
+fn is_question(built_in: &str) -> bol {
     matches!(
         built_in,
         "column" | "file" | "include_str" | "line" | "module_path"
@@ -234,7 +234,7 @@ fn question_of(built_in: &str, arguments: Input<'_>, cause: Span) -> Result<Ques
     })
 }
 
-pub(crate) fn text_of(spelling: &str, is_in_concat: bool) -> Option<String> {
+pub(crate) fn text_of(spelling: &str, is_in_concat: bol) -> Option<String> {
     let block = format!("{{ {spelling} }}");
     let body = syntax::parse_body_input(Input::source(&block), &mut Scratch::new()).ok()?;
     let StatementKind::Expr { value, .. } = body.block().statements().get(0)?.kind() else {
@@ -246,13 +246,13 @@ pub(crate) fn text_of(spelling: &str, is_in_concat: bool) -> Option<String> {
     shown(token.value().ok()?, is_in_concat)
 }
 
-fn shown(literal: Literal<'_>, is_in_concat: bool) -> Option<String> {
+fn shown(literal: Literal<'_>, is_in_concat: bol) -> Option<String> {
     match literal {
         Literal::String(escaped) => unescaped(escaped),
         Literal::RawString(text) => unescaped(&text.replace("\\", "\\\\")),
         _ if !is_in_concat => None,
         Literal::Char(escaped) => unescaped(escaped).filter(|it| it.chars().count() == 1),
-        Literal::Bool(value) => Some(format!("{value}")),
+        Literal::Bol(value) => Some(format!("{value}")),
         Literal::Integer { value, suffix } if is_suffix(suffix) => Some(format!("{value}")),
         Literal::Float { digits, suffix } if matches!(suffix, "" | "f32" | "f64") => Some(
             digits.replace("_", ""),
@@ -262,7 +262,7 @@ fn shown(literal: Literal<'_>, is_in_concat: bool) -> Option<String> {
 }
 
 /// An integer with a float's suffix would keep its leading zeros.
-fn is_suffix(suffix: &str) -> bool {
+fn is_suffix(suffix: &str) -> bol {
     match suffix.strip_prefix("i").or(suffix.strip_prefix("u")) {
         Some(width) => matches!(width, "8" | "16" | "32" | "64" | "128" | "size"),
         None => suffix.is_empty(),
@@ -274,11 +274,11 @@ fn unescaped(escaped: &str) -> Option<String> {
 }
 
 /// A fragment's brackets are spelled as spaces.
-fn starts_with_string(arguments: Input<'_>) -> bool {
+fn starts_with_string(arguments: Input<'_>) -> bol {
     arguments.as_str().trim_start().starts_with("\"")
 }
 
-fn is_call(part: Input<'_>) -> bool {
+fn is_call(part: Input<'_>) -> bol {
     matches!(&syntax::parse_piece(Nonterminal::Expression, part), Ok(piece) if whole_call(piece).is_some())
 }
 

@@ -38,7 +38,7 @@ def delayAfterSti : Sem Unit := do
     else pure false
   when (!passed) (modifyRegs fun s => { s with interruptShadow := .sti })
 
-def setInterruptFlag (on : Bool) : Sem Unit := do
+def setInterruptFlag (on : Bol) : Sem Unit := do
   let r ← regs
   if r.ioPrivileged then do
     setSystemFlags fun f => { f with ie := on }
@@ -59,7 +59,7 @@ def FlagInstr.run : FlagInstr → Sem Unit
   | .sahf => do
     let loaded := Flags.ofBits (Bits.zext 64 (← readReg (.high .ah)))
     setFlags fun f => { loaded with of := f.of, df := f.df }
-  | .salc => do writeGpr .b8 .rax (-Bits.ofBool 8 (← regs).flags.cf)
+  | .salc => do writeGpr .b8 .rax (-Bits.ofBol 8 (← regs).flags.cf)
   | .pushf size => do
     checkFlagAccess size.size
     pushValue (Bits.zext size.bits (← regs).pushfImage)

@@ -25,7 +25,7 @@ from RattleLemmas.Memory use can_read
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use swap_bytes, truncate
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -44,7 +44,7 @@ Standing out b = Live out b.word × (b.nth < 8)
 -- neither has a bit of the other, and both fit the size
 abbrev pub ApartIn : Func → Values → Size → Operand → Operand → Type 0
 ApartIn out v s a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -54,7 +54,7 @@ ApartIn out v s a b =
 -- what is known of the word says that this byte is 0
 abbrev pub IsZero : Values → Operand → ℕ → Type 0
 IsZero v o nth =
-    (out : Func) (fs : List Fact) (sc : ℕ → Bool)
+    (out : Func) (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc o
     → Always fs λ ρ. byte (operand ρ o) nth ≡ 0
@@ -66,10 +66,10 @@ StandsFor v e first k =
     ⊎ ((first.nth + k < 8) × IsZero v e.word e.nth × IsZero v first.word (first.nth + k))
 
 -- where the premise holds, b is at hand and holds what f gives
-abbrev pub HeldBy : Func → Values → ((ℕ → Bool) → Type 0) → (Regs → ℕ) → Byte → Type 0
+abbrev pub HeldBy : Func → Values → ((ℕ → Bol) → Type 0) → (Regs → ℕ) → Byte → Type 0
 HeldBy out v Q f b =
     Standing out b
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q sc
         → Has sc b.word × Always fs λ ρ. f ρ ≡ byte_of ρ b)
@@ -80,7 +80,7 @@ Copies out v b b' = HeldBy out v (λ sc. Has sc b.word) (λ ρ. byte_of ρ b) b'
 -- the lowest bytes of the two words are one byte
 abbrev pub SameLowByte : Func → Values → Operand → Operand → Type 0
 SameLowByte out v a b =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc a
     → Has sc b
@@ -131,7 +131,7 @@ SourceOf out v j k (Option.some e) = HeldBy out v (λ sc. Has sc j.a × Has sc j
 abbrev pub InWord : Func → Values → Join → Byte → ℕ → Type 0
 InWord out v j first n =
     (first.nth + n ≤ 8)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc j.a × Has sc j.b
         → Has sc first.word
@@ -145,12 +145,12 @@ FromWord out v j (Option.some first) = Standing out first × InWord out v j firs
 -- the byte at p may be read, holds x, and a load of it stays below the top of the word
 pub record Cell (m : Mem) (p x : ℕ) : Type 0 where
   pub holds : m.at p ≡ x
-  pub room : p + 1 < W
+  pub rom : p + 1 < W
   pub reads : Passes (can_read (perm_of m p))
 
 abbrev pub LoadedAt : Walk → Join → Addr → ℕ → Type 0
 LoadedAt w j start k =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → ToldAt fs sc w
     → Has sc j.a × Has sc j.b
     → AddrHas sc start
@@ -181,7 +181,7 @@ Arranged j o ρ = arranged j.order j.width (operand ρ o)
 -- the or of the two fits the width
 abbrev pub Fitted : Func → Values → Join → Type 0
 Fitted out v j =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc j.a × Has sc j.b
     → Always fs λ ρ. or_of j.a j.b ρ < 256 ^ len_of j

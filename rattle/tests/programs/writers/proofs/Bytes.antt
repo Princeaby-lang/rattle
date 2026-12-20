@@ -4,7 +4,7 @@
 from Prim.Native.Nat use ℕ, ◌≤◌
 from Rattle.std.specs.Lemmas.Io use append_assoc
 from Rattle.std.specs.Lemmas.Io use take-drop
-from Rattle.writers.specs.Bytes use IsStartOf, Taken, Took
+from Rattle.writers.specs.Bytes use IsStartOf, Taken, Tok
 from RattleGenerated.Prelude use Err, Ok, Result
 from native.List use drop, get_elem?, length, take
 from std.List use List, [], ◌++◌, ◌∷◌
@@ -12,20 +12,20 @@ from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (start taken : List ℕ) where
-  pub took_more : {now next : List ℕ} (more : List ℕ)
+  pub tok_more : {now next : List ℕ} (more : List ℕ)
       → now ≡ start ++ taken
       → next ≡ now ++ more
       → next ≡ start ++ (taken ++ more)
-  took_more more earlier later = later ∙ ap (◌++ more) earlier ∙ append_assoc start taken more
+  tok_more more earlier later = later ∙ ap (◌++ more) earlier ∙ append_assoc start taken more
 
-pub took_next : {E : Type 0} (start now next : Taken) (taken more : List ℕ) (outcome : Result (Unit {0}) E)
+pub tok_next : {E : Type 0} (start now next : Taken) (taken more : List ℕ) (outcome : Result (Unit {0}) E)
     → now.bytes ≡ start.bytes ++ taken
-    → Took now more next outcome
-    → Took start (taken ++ more) next outcome
-took_next start _ _ taken more (Ok _) earlier later = took_more start.bytes taken more earlier later
-took_next start _ _ taken _ (Err _) earlier (part, (rest, is_start), later, failed) =
+    → Tok now more next outcome
+    → Tok start (taken ++ more) next outcome
+tok_next start _ _ taken more (Ok _) earlier later = tok_more start.bytes taken more earlier later
+tok_next start _ _ taken _ (Err _) earlier (part, (rest, is_start), later, failed) =
     (taken ++ part, (rest, append_assoc taken part rest ∙ ap (taken ++◌) is_start),
-      took_more start.bytes taken part earlier later, failed)
+      tok_more start.bytes taken part earlier later, failed)
 
 pub split_again : (taken left : List ℕ) (count : ℕ)
     → (taken ++ take count left) ++ drop count left ≡ taken ++ left

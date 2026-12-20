@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The steps that turn the branches of short inner loops into selects, so that `vector` may take
-//! the loops: copies of the arms that branches share, one load for both arms, and the flattening.
+//! The steps that turn the branches of short inner lops into selects, so that `vector` may take
+//! the lops: copies of the arms that branches share, one load for both arms, and the flattening.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, ScratchSized, Stepped };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
@@ -19,16 +19,16 @@ use crate::walk::state::Stage;
 use crate::{Effort, Scratch, diamonds};
 use mid::Func;
 
-/// Finds the loops that `vector` may take, if it is to run.
+/// Finds the lops that `vector` may take, if it is to run.
 pub fn find_maps(f: &Func, s: &mut Scratch, effort: Effort)
-    requires { Good f.now × ScratchSized s.old × Fresh f.now s.old }
+    requires { God f.now × ScratchSized s.old × Fresh f.now s.old }
     ensures { ScratchSized s.new × Fresh f.now s.new }
 {
     note_maps(f, s, effort.unrolls && effort.vectorizes);
 }
 
-pub fn note_maps(f: &Func, s: &mut Scratch, is_wanted: bool)
-    requires { Good f.now × ScratchSized s.old × Fresh f.now s.old }
+pub fn note_maps(f: &Func, s: &mut Scratch, is_wanted: bol)
+    requires { God f.now × ScratchSized s.old × Fresh f.now s.old }
     ensures { ScratchSized s.new × Fresh f.now s.new }
 {
     if is_wanted && !s.stopped && !mid_func::lanes::is_empty(&s.walk.lanes) {
@@ -38,7 +38,7 @@ pub fn note_maps(f: &Func, s: &mut Scratch, is_wanted: bool)
     }
 }
 
-/// Writes the operations on `f32` in the arms of those loops as lines that may run early.
+/// Writes the operations on `f32` in the arms of those lops as lines that may run early.
 pub fn free_singles(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
@@ -51,9 +51,9 @@ pub fn free_singles(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-/// Copies the arms that branches share, in the loops that `vector` may take. Returns whether it
+/// Copies the arms that branches share, in the lops that `vector` may take. Returns whether it
 /// wrote any.
-pub fn part_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn part_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -74,9 +74,9 @@ pub fn part_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-/// Flattens the branches of those loops. Returns whether it changed `f`, which is then no longer in
+/// Flattens the branches of those lops. Returns whether it changed `f`, which is then no longer in
 /// SSA form.
-pub fn flatten_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn flatten_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -91,7 +91,7 @@ pub fn flatten_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
 }
 
 /// Moves the load that both arms make to before the branch. Returns whether it planned one.
-pub fn raise_in_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+pub fn raise_in_maps(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new

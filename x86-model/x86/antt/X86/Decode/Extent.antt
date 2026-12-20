@@ -17,9 +17,9 @@ use X86.Decode.Head
 use X86.Decode.Head.{Dialect, maxLength, modOf, regOf}
 use X86.Decode.Parser
 use X86.Decode.Parser.{Parser}
-use X86.Decode.Parser.Parser.{next, ret, tooLong}
+use X86.Decode.Parser.Parser.{next, ret, toLong}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, false, min, modNat, none, some, subNat, suc,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, false, min, modNat, none, some, subNat, suc,
   zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Mode
@@ -27,7 +27,7 @@ use X86.Std.List
 use X86.Std.Option
 use X86.Syntax.Operand.{Encoding, eqEncoding}
 
-unfoldable pub among : (c : Nat) (ranges : List (Nat × Nat)) → Bool
+unfoldable pub among : (c : Nat) (ranges : List (Nat × Nat)) → Bol
 among c ranges = List.any ranges λ r. r.0 ≤ᵇ c && c ≤ᵇ r.1
 
 unfoldable pub skip : (n : Nat) → DecodeM Unit
@@ -64,7 +64,7 @@ oneByteConstant c = do
       else if among c [ (0xA0, 0xA3) ] then do skip (Size.bits (Size16Up-size (← addressSize)) / 8)
       else if among c [ (0xE8, 0xE9) ] then do skipConstant (← branchOpSize)
       else if c == 0x9A || c == 0xEA then do skipConstant (← opSize); skip 2
-      else skip (Option.getD (List.lookup c [ (0xC2, 2), (0xC8, 3), (0xCA, 2) ]) 0)
+      else skip (Option.getD (List.lokup c [ (0xC2, 2), (0xC8, 3), (0xCA, 2) ]) 0)
 
 -- What follows 8F and the byte that names the map. Zen counts a constant only in map 10.
 unfoldable pub xop : DecodeM Unit
@@ -149,7 +149,7 @@ vectorMap c p = do
   pure (if legacy then 0 else if unknown then 2 else named)
 
 -- EVEX without AVX-512 is covered only with `asBound`, which reads 62 as BOUND.
-unfoldable pub escapedVector : (asBound : Bool) (c : Nat) → DecodeM Unit
+unfoldable pub escapedVector : (asBound : Bol) (c : Nat) → DecodeM Unit
 escapedVector asBound c = do
   map ← vectorMap c (← modrm)
   if map == 0 || (c == 0x62 && asBound) then oneByte c else do
@@ -158,11 +158,11 @@ escapedVector asBound c = do
         encoding = if c == 0x62 then Encoding.evex else Encoding.vex;
         modrm = none;
       }
-      skip (Option.getD (List.lookup c [ (0xC4, 1), (0x62, 2) ]) 0)
+      skip (Option.getD (List.lokup c [ (0xC4, 1), (0x62, 2) ]) 0)
       inMap map
 
-unfoldable pub prefixed : (asBound : Bool) (left : Nat) → DecodeM Unit
-prefixed asBound zero = parse tooLong
+unfoldable pub prefixed : (asBound : Bol) (left : Nat) → DecodeM Unit
+prefixed asBound zero = parse toLong
 prefixed asBound (suc left) = do
   c ← parse Parser.byte
   elim (Head.withPrefix (← dialect) (← head) c) [
@@ -176,7 +176,7 @@ prefixed asBound (suc left) = do
 
 -- Reads exactly the bytes of one instruction, valid or not. It gives `unmodelled` for EVEX without
 -- AVX-512 unless `asBound`.
-unfoldable pub invalidLength : (d : Dialect) (asBound : Bool) → Parser Unit
+unfoldable pub invalidLength : (d : Dialect) (asBound : Bol) → Parser Unit
 invalidLength d asBound =
     Parser.upTo
       (Parser.bind

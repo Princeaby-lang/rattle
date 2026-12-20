@@ -144,7 +144,7 @@ mod WellFoundedLt where
       conditionally_complete_linear_order_bot
   pub from mathlib.Order.WellFounded.WellFoundedLt use to_order_bot
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- ### Club sets
@@ -167,7 +167,7 @@ pub mod IsClub where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {s : Set α} → Mere (IsClub s)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : {s : Set α} (dir_sup_closed : DirSupClosed s) (is_cofinal : IsCofinal s) → IsClub s
     mk dir_sup_closed is_cofinal = record {
@@ -256,10 +256,10 @@ pub mod IsClub where
             ∥∥₁_map (IsCofinal.unfold (is_cofinal (hs x.0 x.1)) b) λ (y, hy). (y, in_and hy.0 hy.1)
 
         F : (x : ↥ s) (b : α) → α
-        F x b = Classical.choose {p = λ y. y ∈ᵖ x.0 ∧ᵖ b ≤ᵖ y} (in_exists (cof' x b))
+        F x b = Classical.chose {p = λ y. y ∈ᵖ x.0 ∧ᵖ b ≤ᵖ y} (in_exists (cof' x b))
 
         hF : (x : ↥ s) (b : α) → El (F x b ∈ᵖ x.0 ∧ᵖ b ≤ᵖ F x b)
-        hF x b = Classical.choose_spec {p = λ y. y ∈ᵖ x.0 ∧ᵖ b ≤ᵖ y} (in_exists (cof' x b))
+        hF x b = Classical.chose_spec {p = λ y. y ∈ᵖ x.0 ∧ᵖ b ≤ᵖ y} (in_exists (cof' x b))
 
         g : (step : α → α) (a : α) → ℕ → α
         g step a zero = a
@@ -421,11 +421,11 @@ pub mod IsClub where
                               (Set.mem-image f (Set.Iio b) (f y)).1
                                 (∣ (y, (Set.mem-Iio.1 hy, refl)) ∣₁)))
                             (lt_of_lt_of_le hb' hbc)) ∣₁ in
-                  let g : α → α = λ b. Classical.choose (in_exists (hg b)) in
+                  let g : α → α = λ b. Classical.chose (in_exists (hg b)) in
                   let G : ℕ → α = λ n. (g ^⟨ n ⟩) a in
                   let hgm : StrictMono G = StrictMono.of_lt-add-one λ n _.
                     subst (λ w. G n < w) (sym (Function.iterate-succ_apply' g n a))
-                      (Classical.choose_spec (in_exists (hg (G n))) ⬝₁) in
+                      (Classical.chose_spec (in_exists (hg (G n))) ⬝₁) in
                   let hg' = IsLub.ci_sup (
                     BddAbove.of_not-IsCofinal λ hc. not-lt_of_ge (Order.cof-le hc) (
                       lt_of_lt_of_le' h
@@ -447,7 +447,7 @@ pub mod IsClub where
                                       | suc k ↦ λ q.
                                           subst (λ w. El (w ∈ᵖ f b))
                                             (sym (Function.iterate-succ_apply' g k a))
-                                            (Classical.choose_spec (in_exists (hg (G k))) ⬝₀
+                                            (Classical.chose_spec (in_exists (hg (G k))) ⬝₀
                                               ⬝ b
                                               ⬝ lt_of_lt_of_le (rw (← hn) at hbc) (
                                                   (StrictMono.le_iff_le hgm).1
@@ -622,11 +622,11 @@ pub mod IsStationary where
               λ (t, c). (t, in_and (enc c.0) c.1)
 
         F : (n : ¬ ∃ λ (x : Set α). x ∈ s × IsStationary x) → ↥ s → Set α
-        F n i = Classical.choose (in_exists (C n i))
+        F n i = Classical.chose (in_exists (C n i))
 
         G : (n : ¬ ∃ λ (x : Set α). x ∈ s × IsStationary x) (i : ↥ s)
             → IsClub (F n i) × Disjoint i.0 (F n i)
-        G n i = dec (Classical.choose_spec (in_exists (C n i)))
+        G n i = dec (Classical.chose_spec (in_exists (C n i)))
 
     pub i_union_iff_of_cof-le-one {κ} :
         {ι : Type κ} ⦃cι : Coded ι⦄ {f : ι → Set α} (hα : Order.cof α ≤ 𝟙)
@@ -661,9 +661,9 @@ pub mod IsStationary where
               λ x hx.
                 ∥∥₁_map (not-IsStationary_iff.0 λ st. n (∣ (x, (hx, st)) ∣₁))
                   λ p. (p.0, in_and (enc p.1.0) p.1.1) in
-            let c : ↥ s → Set α = λ y. Classical.choose (in_exists (h' y.0 (dec y.1))) in
+            let c : ↥ s → Set α = λ y. Classical.chose (in_exists (h' y.0 (dec y.1))) in
             let sp : (y : ↥ s) → El (IsClubᵖ (c y) ∧ᵖ Disjointᵖ y.0 (c y)) =
-              λ y. Classical.choose_spec (in_exists (h' y.0 (dec y.1))) in
+              λ y. Classical.chose_spec (in_exists (h' y.0 (dec y.1))) in
             not-IsStationary_iff.1
               (∣ (⋂ c, (IsClub.i_inter hα (simp Cardinal.lift-eq-id hsα) λ y. dec (sp y ⬝₀),
                 Set.Disjoint.s_union_left.1
@@ -728,9 +728,9 @@ unfolding IsStationaryᵖ Set ◌∈ᵖ◌
 exists_IsStationary-preimage-singleton {α} {s} {f} hα hs hf = suppose_not λ h.
     let h_club =
       simp (not_existsᵖ, not_forallᵖ, not_impᵖ, Set.not-Nonempty_iff_eq-emptyᵖ) at (enc h) in
-    let C : α → Set α = λ a. Classical.choose let x = h_club in x ⬝ a in
+    let C : α → Set α = λ a. Classical.chose let x = h_club in x ⬝ a in
     let hg : (a : α) → IsClub (C a) × s ∩ f ⁻¹' ｛ a ｝ˢ ∩ C a ≡ ∅ =
-      λ a. let c = Classical.choose_spec let x = h_club in x ⬝ a in (dec (c ⬝₀), dec (c ⬝₁)) in
+      λ a. let c = Classical.chose_spec let x = h_club in x ⬝ a in (dec (c ⬝₀), dec (c ⬝₁)) in
     let D : Set α = set_of λ (a : α). ∀ᵖ λ (b : α). b <ᵖ a →ᵖ a ∈ᵖ C b in
     obtain (Set.Nonempty.unfold (IsStationary.unfold hs D (IsClub.diag hα λ b. (hg b).0))) λ a h'.
       let (h1, h2) = (Set.mem-inter_iff a s D).0 h' in

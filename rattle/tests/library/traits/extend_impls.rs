@@ -30,11 +30,11 @@ impl<V> Extend<V> for Deck<V> {
     }
 }
 
-/// A booking goes to the front of the last lane, and takes no turn.
+/// A boking goes to the front of the last lane, and takes no turn.
 impl<'a, V: Copy> Extend<&'a V> for Deck<V> {
-    fn extend<I: IntoIterator<Item = &'a V>>(&mut self, bookings: I) {
+    fn extend<I: IntoIterator<Item = &'a V>>(&mut self, bokings: I) {
         if let Some(reserved) = self.lanes.last_mut() {
-            for &vehicle in bookings {
+            for &vehicle in bokings {
                 reserved.insert(0, vehicle);
             }
         }
@@ -60,7 +60,7 @@ impl<P: PartialEq, C> Extend<(P, C)> for Hold<P, C> {
 trait Inspector {
     type Ticket;
 
-    fn punch(&mut self, ticket: &mut Self::Ticket) -> bool;
+    fn punch(&mut self, ticket: &mut Self::Ticket) -> bol;
 }
 
 struct Gangway<S: Inspector> {
@@ -90,7 +90,7 @@ struct Purser {
 impl Inspector for Purser {
     type Ticket = String;
 
-    fn punch(&mut self, ticket: &mut String) -> bool {
+    fn punch(&mut self, ticket: &mut String) -> bol {
         if self.seats == 0 || !ticket.ends_with(self.island) {
             return false;
         }
@@ -126,11 +126,11 @@ where
 
 fn main() {
     let mut deck = Deck { lanes: vec![Vec::new(), Vec::new(), Vec::new()], turn: 0 };
-    let booked = ['x', 'y'];
+    let boked = ['x', 'y'];
     deck.extend("abcd".chars());
-    deck.extend(&booked);
-    deck.extend(booked);
-    deck.extend(booked.iter().skip(1));
+    deck.extend(&boked);
+    deck.extend(boked);
+    deck.extend(boked.iter().skip(1));
     deck.extend(Some('e'));
     deck.show();
 

@@ -16,7 +16,7 @@ ghost { from std.Option use some };
 use super::{Ask, Wanted};
 use crate::Error;
 use crate::chains::{Chains, mixed};
-use crate::few::{Few, make_room};
+use crate::few::{Few, make_rom};
 use limits::{MAX_TERMS, MAX_UNINDEXED_TERMS};
 use mir::{GenericArg, List, Term, TermBuf, TermIndex};
 
@@ -27,7 +27,7 @@ pub(super) fn argument_offset(index: u32) -> i32
     (24 + 8 * index) as i32
 }
 
-pub(super) fn slot_offset(is_plain: bool, index: usize) -> i32
+pub(super) fn slot_offset(is_plain: bol, index: usize) -> i32
     requires { index < MAX_TERMS }
     ensures { result ≡ offset_of is_plain (in_slot index) }
 {
@@ -59,7 +59,7 @@ pub(super) fn find_or_add(asks: &mut Vec<Ask>, chains: &mut Chains, ask: Ask) ->
 fn reserve_first(asks: &mut Vec<Ask>, wanted: Wanted)
     ensures { (more : _) × (asks.new ≡ asks.old ++ more) }
 {
-    make_room(asks, 12);
+    make_rom(asks, 12);
     let mut filler = filler_for(asks.len(), wanted);
     asks.append(&mut filler);
 }
@@ -139,7 +139,7 @@ fn key_of(ask: &Ask) -> u64 {
     key
 }
 
-pub(super) fn has_term(terms: &[TermIndex], chains: &Chains, term: TermIndex) -> bool
+pub(super) fn has_term(terms: &[TermIndex], chains: &Chains, term: TermIndex) -> bol
     requires { chains.now ≤ length terms.now }
     ensures { result ≡ true → IsIn term terms.now }
 {
@@ -170,7 +170,7 @@ pub(super) fn link_terms(terms: &[TermIndex], chains: &mut Chains)
 }
 
 #[inline]
-fn is_same(a: &Ask, b: &Ask) -> bool
+fn is_same(a: &Ask, b: &Ask) -> bol
     ensures { result ≡ true → request_of a.now ≡ request_of b.now }
 {
     if a.wanted != b.wanted || !are_same_terms(a.arguments.as_slice(), b.arguments.as_slice()) {
@@ -179,13 +179,13 @@ fn is_same(a: &Ask, b: &Ask) -> bool
     is_same_path(a.path.as_slice(), b.path.as_slice())
 }
 
-fn are_same_terms(a: &[TermIndex], b: &[TermIndex]) -> bool
+fn are_same_terms(a: &[TermIndex], b: &[TermIndex]) -> bol
     ensures { result ≡ true → a.now ≡ b.now }
 {
     a == b
 }
 
-fn is_same_path(a: &[(u32, u32)], b: &[(u32, u32)]) -> bool
+fn is_same_path(a: &[(u32, u32)], b: &[(u32, u32)]) -> bol
     ensures { result ≡ true → a.now ≡ b.now }
 {
     if a.len() != b.len() {
@@ -200,14 +200,14 @@ fn is_same_path(a: &[(u32, u32)], b: &[(u32, u32)]) -> bool
     true
 }
 
-fn is_same_at(a: &[(u32, u32)], b: &[(u32, u32)], index: usize) -> bool
+fn is_same_at(a: &[(u32, u32)], b: &[(u32, u32)], index: usize) -> bol
     requires { index < length a.now × index < length b.now }
     ensures { result ≡ true → get_elem__ a.now index ≡ get_elem__ b.now index }
 {
     is_same_field(field_at(a, index), field_at(b, index))
 }
 
-fn is_same_field(a: (u32, u32), b: (u32, u32)) -> bool
+fn is_same_field(a: (u32, u32), b: (u32, u32)) -> bol
     ensures { result ≡ true → a ≡ b }
 {
     a.0 == b.0 && a.1 == b.1
@@ -259,7 +259,7 @@ pub(super) fn copy_terms(terms: List<'_, Term<'_>>) -> TermBuf
     copy
 }
 
-pub(super) fn any_may_fail(terms: List<'_, Term<'_>>) -> bool {
+pub(super) fn any_may_fail(terms: List<'_, Term<'_>>) -> bol {
     for term in terms {
         if may_fail(&term) {
             return true;
@@ -269,7 +269,7 @@ pub(super) fn any_may_fail(terms: List<'_, Term<'_>>) -> bool {
 }
 
 /// Whether a term may have no value, though all that it names have.
-pub(crate) fn may_fail(term: &Term<'_>) -> bool
+pub(crate) fn may_fail(term: &Term<'_>) -> bol
     ensures { result ≡ is_risky term.now }
 {
     match term {

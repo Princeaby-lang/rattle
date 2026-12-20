@@ -36,7 +36,7 @@ const MAX_SLOTS: u32 = NONE - 1;
 #[derive(Clone, Copy)]
 pub(crate) struct Summary {
     hash: u64,
-    is_open: bool,
+    is_open: bol,
     depth: u16,
 }
 
@@ -211,7 +211,7 @@ fn summarize(terms: &Terms<'_>, kind: Kind, payload: u32, start: u32) -> Summary
 
 #[inline]
 #[never_panics]
-fn is_pending(terms: &Terms<'_>, term: TermId, kind: Kind, payload: u32, start: u32) -> bool
+fn is_pending(terms: &Terms<'_>, term: TermId, kind: Kind, payload: u32, start: u32) -> bol
     requires { (start ≤ length terms.now.pending) × (term < length terms.now.nodes) }
     ensures {
         (declarations : Declarations)
@@ -229,7 +229,7 @@ fn is_pending(terms: &Terms<'_>, term: TermId, kind: Kind, payload: u32, start: 
 
 #[inline]
 #[never_panics]
-fn are_listed(arguments: &Table<TermId>, span: Span, pending: &Table<TermId>, start: u32) -> bool
+fn are_listed(arguments: &Table<TermId>, span: Span, pending: &Table<TermId>, start: u32) -> bol
     requires { (start ≤ length pending.now) × IsSpan span arguments.now }
     ensures {
         IsTrue result
@@ -329,7 +329,7 @@ fn new_node(kind: Kind, payload: u32, arguments: Span, summary: Summary) -> Node
 
 /// Whether it has a value, or names a callee, if its arguments are closed.
 #[never_panics]
-fn is_well_formed(terms: &Terms<'_>, kind: Kind, payload: u32, start: u32) -> bool
+fn is_well_formed(terms: &Terms<'_>, kind: Kind, payload: u32, start: u32) -> bol
     requires pending { start ≤ length terms.now.pending }
     requires terms { AreTermsFrom terms.now start }
     ensures sound {
@@ -351,7 +351,7 @@ fn is_well_formed(terms: &Terms<'_>, kind: Kind, payload: u32, start: u32) -> bo
 }
 
 #[never_panics]
-fn are_halves(terms: &Terms<'_>, low: u32, start: u32) -> bool
+fn are_halves(terms: &Terms<'_>, low: u32, start: u32) -> bol
     requires pending { start ≤ length terms.now.pending }
     requires terms { AreTermsFrom terms.now start }
     ensures sound { IsTrue result → AreHalves terms.now (drop start terms.now.pending) }
@@ -370,7 +370,7 @@ fn are_halves(terms: &Terms<'_>, low: u32, start: u32) -> bool
 }
 
 #[never_panics]
-fn are_counted(terms: &Terms<'_>, start: u32) -> bool
+fn are_counted(terms: &Terms<'_>, start: u32) -> bol
     requires pending { start ≤ length terms.now.pending }
     requires terms { AreTermsFrom terms.now start }
     ensures sound { IsTrue result → AreCounted terms.now (drop start terms.now.pending) }
@@ -390,7 +390,7 @@ fn are_counted(terms: &Terms<'_>, start: u32) -> bool
 }
 
 #[never_panics]
-fn are_values(terms: &Terms<'_>, start: u32) -> bool
+fn are_values(terms: &Terms<'_>, start: u32) -> bol
     requires pending { start ≤ length terms.now.pending }
     requires terms { AreTermsFrom terms.now start }
     ensures sound { IsTrue result → AreValueKinds terms.now (drop start terms.now.pending) }
@@ -427,7 +427,7 @@ pub(crate) fn first_nodes() -> Table<Node>
     nodes
 }
 
-/// Nothing looks for the first term, a scalar, so it takes no slot.
+/// Nothing loks for the first term, a scalar, so it takes no slot.
 #[cold]
 #[never_panics]
 pub(crate) fn slots_for(nodes: &Table<Node>, len: u32) -> Slots

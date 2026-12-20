@@ -15,10 +15,10 @@ from RattleLanguage.Syntax use AbortKind, FunctionId
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use
     Byte, Pointer, Provenance, Value, aggregate, any_bytes, byte, no_provenance, ptr, to_block, unit
-from RattleTrees.Node use choose, fault, op, ω, ◌⊕◌
+from RattleTrees.Node use chose, fault, op, ω, ◌⊕◌
 from RattleTrees.Tree use Tree, iterate, node, pure, ◌>>=◌
 from native.List use get_or
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -29,13 +29,13 @@ pub data Script : Type 0 where
   returns : Value → Script
   faults : Script
   aborts : AbortKind → Script
-  chooses : (ℕ → Script) → Script
+  choses : (ℕ → Script) → Script
   loads : (argument address size : ℕ) → ((ℕ → Option ℕ) → Script) → Script
   stores : (argument address size : ℕ) (numbers : ℕ → ℕ) → Script → Script
   -- It goes on with the first number that passes, if there is one.
-  counts : (passes : ℕ → Bool) → (ℕ → Script) → Script
+  counts : (passes : ℕ → Bol) → (ℕ → Script) → Script
 
-abbrev pub is_plain : Value → Bool
+abbrev pub is_plain : Value → Bol
 is_plain (ptr it) = elim it.provenance [ no_provenance ↦ true | _ ↦ false ]
 is_plain (any_bytes _ _) = false
 is_plain (aggregate _ _ _) = false
@@ -52,7 +52,7 @@ abbrev pub number_in : Byte → Option ℕ
 number_in (byte n _) = some n
 number_in _ = none
 
-abbrev pub counting : (ℕ → Bool) → ℕ → Tree (Op ⊕ Call) (ℕ ⊎ ℕ)
+abbrev pub counting : (ℕ → Bol) → ℕ → Tree (Op ⊕ Call) (ℕ ⊎ ℕ)
 counting passes n = pure (cond (passes n) (inr n) (inl (suc n)))
 
 abbrev pub pointer_at : Provenance → (address : ℕ) → Pointer
@@ -62,7 +62,7 @@ abbrev pub run : ((argument : ℕ) → Provenance) → Script → Tree (Op ⊕ C
 run _ (returns value) = cond (is_plain value) (pure value) (node fault)
 run _ faults = node fault
 run _ (aborts kind) = aborting kind
-run from (chooses next) = node (choose ω λ n. run from (next n))
+run from (choses next) = node (chose ω λ n. run from (next n))
 run from (loads k address size next) = node (
     op (inl (on_memory (load (pointer_at (from k) address) size 1)))
       λ found. run from (next λ i. number_in (found i)))

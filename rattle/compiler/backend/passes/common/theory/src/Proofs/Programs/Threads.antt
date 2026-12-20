@@ -8,34 +8,34 @@ from RattleDenotation.Operations use
     Builtin, BuiltinAnswer, Invocation, abort, call, end_of_scope, for_frame, for_scope, for_tables,
     on_memory, on_world, plain, reserve
 from RattleInstances.Program use Program, enter, or_instance, own_tree
-from RattleInstances.Thread use ThreadStep, calls, chooses, reserves
+from RattleInstances.Thread use ThreadStep, calls, choses, reserves
 from RattleLanguage.Bytes use Bytes, range
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, allocate_stack, free_stack, load, store
 from RattleLanguage.Syntax use AbortKind, FunctionId
 from RattleLanguage.Value use BlockId, Byte, Pointer, Value, to_block
 from RattleMachine.Thread use Caller, Thread, at_node
 from RattleMemory.Memory use pointer_into
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use memory_reply, reply
-from RattleMirOptimizer.Proofs.Declaring use ProgramSetting, for_calls
-from RattleMirOptimizer.Proofs.Discipline.Trees use
-    Neat, NeatRoot, depth_after, effect_of, permits, pops, sleeps
-from RattleMirOptimizer.Proofs.Hiding.Confined use Confined, StaysIn
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use memory_reply, reply
+from RattleMirOptimizer.Profs.Declaring use ProgramSetting, for_calls
+from RattleMirOptimizer.Profs.Discipline.Trees use
+    Neat, NeatRot, depth_after, effect_of, permits, pops, sleeps
+from RattleMirOptimizer.Profs.Hiding.Confined use Confined, StaysIn
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Agrees, Carries, Grows, Held, Hides, IsWithin, Keeps, Known, KnowsMemoryOp, KnowsOperation,
     KnowsReply, KnowsValue, Private, Recalls, Relation, SameKnown, Secrets, both_write,
     ends_storage, fresh, holding, knowing, read_private, source_writes, stored_after
-from RattleMirOptimizer.Proofs.Programs.Aborting use is_reserving
-from RattleMirOptimizer.Proofs.Programs.Leading use Balanced, Moody, Rests, running_in
-from RattleMirOptimizer.Proofs.Refinement use then
-from RattleMirOptimizer.Proofs.Refinement.Expected use Begins, Expecting
-from RattleMirOptimizer.Proofs.Refinement.Relation use
-    Code, IsDoomed, Root, WillAbort, callee_of, faults_later, faults_now, is_optional, meets
-from RattleTrees.Node use Arity, Choice, choose, fault, op, ret, ω
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff, ltb
-from std.Bool use Bool, cond, false, false≢true, true
+from RattleMirOptimizer.Profs.Programs.Aborting use is_reserving
+from RattleMirOptimizer.Profs.Programs.Leading use Balanced, Mody, Rests, running_in
+from RattleMirOptimizer.Profs.Refinement use then
+from RattleMirOptimizer.Profs.Refinement.Expected use Begins, Expecting
+from RattleMirOptimizer.Profs.Refinement.Relation use
+    Code, IsDomed, Rot, WillAbort, callee_of, faults_later, faults_now, is_optional, meets
+from RattleTrees.Node use Arity, Choice, chose, fault, op, ret, ω
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use eqb, eqb-eq-true_iff, ltb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -117,7 +117,7 @@ beside_block {below} {all} id contents part absent = record {
   where
     by_test : (other : BlockId) (held : Held)
         → below.own other ≡ some held
-        → (b : Bool) → eqb other id ≡ b
+        → (b : Bol) → eqb other id ≡ b
         → cond b (some contents) (all.own other) ≡ some held
     by_test other held p true q =
         absurd (absent held (ap below.own (sym ((eqb-eq-true_iff other id).0 q)) ∙ p))
@@ -129,7 +129,7 @@ pub still_apart : (a b : Private) (id : BlockId) (contents : Held)
     → Apart (holding id contents a) b
 still_apart a b id contents apart absent other x y = by_test (eqb other id) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb other id ≡ test
         → cond test (some contents) (a other) ≡ some x
         → b other ≡ some y
@@ -142,23 +142,23 @@ still_apart a b id contents apart absent other x y = by_test (eqb other id) refl
 -- A thread gets to `P` or faults, and meanwhile changes nothing that the target can see. With
 -- `false`, it is sure to fault.
 pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread → Type 1)
-    : (may_arrive : Bool) → Secrets → Thread → Type 1 where
+    : (may_arrive : Bol) → Secrets → Thread → Type 1 where
   arrived :
       (all : Secrets) (thread : Thread) → P all thread → Leads begins program P true all thread
-  faulting : {may_arrive : Bool} {all : Secrets} (callers : List Caller)
+  faulting : {may_arrive : Bol} {all : Secrets} (callers : List Caller)
       → Leads begins program P may_arrive all (at_node fault callers)
-  silently : {may_arrive : Bool} {all : Secrets} {before after : Thread}
+  silently : {may_arrive : Bol} {all : Secrets} {before after : Thread}
       → ThreadStep program before after
       → Leads begins program P may_arrive all after
       → Leads begins program P may_arrive all before
-  learning : {may_arrive : Bool} {all : Secrets} {thread : Thread}
+  learning : {may_arrive : Bol} {all : Secrets} {thread : Thread}
       → ((more : Known)
           → Grows all more
           → Carries all.known.stored more
           → Leads begins program P may_arrive (knowing all more) thread)
       → Leads begins program P may_arrive all thread
   reading :
-      {may_arrive : Bool} {all : Secrets} (o : MemoryOp) (next : MemoryAnswer o → Code Value)
+      {may_arrive : Bol} {all : Secrets} (o : MemoryOp) (next : MemoryAnswer o → Code Value)
       (callers : List Caller)
       → is_optional (on_memory o) ≡ true
       → KnowsMemoryOp all.known o
@@ -170,7 +170,7 @@ pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread →
           → Leads begins program P may_arrive (knowing all more) (running_in (next answer) callers))
       → Leads begins program P may_arrive all (at_node (op (inl (on_memory o)) next) callers)
   loading :
-      {may_arrive : Bool} {all : Secrets} (id : BlockId) (contents : Held) (address size align : ℕ)
+      {may_arrive : Bol} {all : Secrets} (id : BlockId) (contents : Held) (address size align : ℕ)
       (next : Bytes → Code Value) (callers : List Caller)
       → all.own id ≡ some contents
       → (Expecting begins program.declarations program.statics
@@ -181,7 +181,7 @@ pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread →
       → Leads begins program P may_arrive all
           (at_node (op (inl (on_memory (load (pointer_into id address) size align))) next) callers)
   storing :
-      {may_arrive : Bool} {all : Secrets} (id : BlockId) (contents : Held) (address size align : ℕ)
+      {may_arrive : Bol} {all : Secrets} (id : BlockId) (contents : Held) (address size align : ℕ)
       (bytes : Bytes) (next : Unit {0} → Code Value) (callers : List Caller)
       → all.own id ≡ some contents
       → Leads begins program P may_arrive
@@ -192,7 +192,7 @@ pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread →
             (op (inl (on_memory (store (pointer_into id address) size align bytes))) next)
             callers)
   reloading :
-      {may_arrive : Bool} {all : Secrets} (pointer : Pointer) (size align : ℕ) (contents : ℕ → Byte)
+      {may_arrive : Bol} {all : Secrets} (pointer : Pointer) (size align : ℕ) (contents : ℕ → Byte)
       (next : Bytes → Code Value) (callers : List Caller)
       → Recalls all.known.stored pointer size contents
       → (Expecting begins program.declarations program.statics
@@ -203,13 +203,13 @@ pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread →
       → Leads begins program P may_arrive all
           (at_node (op (inl (on_memory (load pointer size align))) next) callers)
   storing_nothing :
-      {may_arrive : Bool} {all : Secrets} (pointer : Pointer) (align : ℕ) (bytes : Bytes)
+      {may_arrive : Bol} {all : Secrets} (pointer : Pointer) (align : ℕ) (bytes : Bytes)
       (next : Unit {0} → Code Value) (callers : List Caller)
       → Leads begins program P may_arrive all (running_in (next tt) callers)
       → Leads begins program P may_arrive all
           (at_node (op (inl (on_memory (store pointer 0 align bytes))) next) callers)
   freeing :
-      {may_arrive : Bool} {all : Secrets} (pointer : Pointer) (size : ℕ)
+      {may_arrive : Bol} {all : Secrets} (pointer : Pointer) (size : ℕ)
       (next : Unit {0} → Code Value) (callers : List Caller)
       → Leads begins program P false all (running_in (next tt) callers)
       → Leads begins program P may_arrive all
@@ -217,7 +217,7 @@ pub data Leads (begins : Begins) (program : Program) (P : Secrets → Thread →
 
 mod _ {begins : Begins} {program : Program} {P : Secrets → Thread → Type 1} where
   pub never_arrives :
-      {Q : Secrets → Thread → Type 1} {may_arrive : Bool} {all : Secrets} {thread : Thread}
+      {Q : Secrets → Thread → Type 1} {may_arrive : Bol} {all : Secrets} {thread : Thread}
       → Leads begins program Q may_arrive all thread
       → ((all : Secrets) (thread : Thread) → Q all thread → ⊥)
       → Leads begins program P false all thread
@@ -240,12 +240,12 @@ mod _ {begins : Begins} {program : Program} {P : Secrets → Thread → Type 1} 
   never_arrives (freeing pointer size own callers later) never =
       freeing pointer size own callers (never_arrives later never)
 
-  pub to_its_fault : {n : Root Value} {all : Secrets}
-      → IsDoomed n
+  pub to_its_fault : {n : Rot Value} {all : Secrets}
+      → IsDomed n
       → (callers : List Caller) → Leads begins program P true all (at_node n callers)
   to_its_fault faults_now callers = faulting callers
-  to_its_fault (faults_later room next later) callers =
-      silently (reserves room next callers) (to_its_fault later callers)
+  to_its_fault (faults_later rom next later) callers =
+      silently (reserves rom next callers) (to_its_fault later callers)
 
   pub optionally :
       {all : Secrets} (o : Builtin) (next : BuiltinAnswer o → Code Value) (callers : List Caller)
@@ -283,49 +283,49 @@ calls_its_own {begins} program {P} {all} (call callee values result) next caller
     by_instance [] = later
     by_instance (_ ∷ _) =
         subst (λ n. Leads begins program P true all (at_node n (next ∷ callers)))
-          (sym (root-node _)) (silently (chooses ω _ (next ∷ callers) 0) later)
+          (sym (rot-node _)) (silently (choses ω _ (next ∷ callers) 0) later)
 
 -- ## Two threads
 
-pub record Following (setting : ProgramSetting) (secrets : Secrets) (n m : Root Value)
+pub record Following (setting : ProgramSetting) (secrets : Secrets) (n m : Rot Value)
     : Type 1 where
   pub R : Relation (Code Value) (Code Value)
   pub closed : (later : Secrets) (t s : Code Value)
       → R later t s
-      → Keeps (for_calls setting) SameKnown R later (root t) (root s)
+      → Keeps (for_calls setting) SameKnown R later (rot t) (rot s)
   pub now : Keeps (for_calls setting) SameKnown R secrets n m
 
 pub following : {setting : ProgramSetting} {secrets : Secrets} {t s : Code Value}
     → Hides (for_calls setting) SameKnown secrets t s
-    → Following setting secrets (root t) (root s)
+    → Following setting secrets (rot t) (rot s)
 following it = record { R = it.Related; closed = it.keeps; now = it.keeps _ _ _ it.start }
 
 -- What is left of a function names only known blocks.
-pub record Inside (known : Known) (n : Root Value) : Type 1 where
+pub record Inside (known : Known) (n : Rot Value) : Type 1 where
   pub Holds : Known → Code Value → Type 0
   pub now : StaysIn KnowsValue Holds known n
   pub stays :
-      (more : Known) (t : Code Value) → Holds more t → StaysIn KnowsValue Holds more (root t)
+      (more : Known) (t : Code Value) → Holds more t → StaysIn KnowsValue Holds more (rot t)
 
 pub inside :
-    {known : Known} {code : Code Value} → Confined KnowsValue known code → Inside known (root code)
+    {known : Known} {code : Code Value} → Confined KnowsValue known code → Inside known (rot code)
 inside it = record { Holds = it.Holds; now = it.stays _ _ it.start; stays = it.stays }
 
-pub inside_child : {known more : Known} {n : Root Value} {code : Code Value} (it : Inside known n)
+pub inside_child : {known more : Known} {n : Rot Value} {code : Code Value} (it : Inside known n)
     → it.Holds more code
-    → Inside more (root code)
+    → Inside more (rot code)
 inside_child it h = record { Holds = it.Holds; now = it.stays _ _ h; stays = it.stays }
 
 abbrev Returns : Known → Code Value → Type 0
 Returns known t = (value : Value) × (t ≡ pure value) × KnowsValue known value
 
 returns_known :
-    (more : Known) (t : Code Value) → Returns more t → StaysIn KnowsValue Returns more (root t)
+    (more : Known) (t : Code Value) → Returns more t → StaysIn KnowsValue Returns more (rot t)
 returns_known more _ (value, is, known) =
-    subst (StaysIn KnowsValue Returns more) (sym (ap root is ∙ root-node (ret value))) known
+    subst (StaysIn KnowsValue Returns more) (sym (ap rot is ∙ rot-node (ret value))) known
 
 pub inside_pure :
-    (known : Known) (value : Value) → KnowsValue known value → Inside known (root (pure value))
+    (known : Known) (value : Value) → KnowsValue known value → Inside known (rot (pure value))
 inside_pure known value p = record {
   Holds = Returns;
   now = returns_known known (pure value) (value, refl, p);
@@ -353,46 +353,46 @@ inside_last known _ value p q = record {
 
 -- How the two callers go on. They are the same if the target's function wasn't touched.
 abbrev pub Resumes :
-    ProgramSetting → (Excused : Type 0) → Secrets → (next own k : Caller) (is_plain : Bool) → Type 1
+    ProgramSetting → (Excused : Type 0) → Secrets → (next own k : Caller) (is_plain : Bol) → Type 1
 Resumes setting Excused now next own k is_plain =
     ((more : Known) (value : Value)
       → Grows now more
       → KnowsValue more value
-      → Following setting (knowing now more) (root (next value)) (then (root (own value)) k)
-        × Moody Excused (root (next value)))
+      → Following setting (knowing now more) (rot (next value)) (then (rot (own value)) k)
+        × Mody Excused (rot (next value)))
     ⊎ ((next ≡ own)
         × (is_plain ≡ true)
         × ((more : Known) (value : Value)
             → IsWithin now.known more
             → KnowsValue more value
-            → Inside more (root (own value))))
+            → Inside more (rot (own value))))
 
 -- The two threads' callers, where the source may have more. Their secrets are among `below`.
 pub data Stacked (setting : ProgramSetting) (Excused : Type 0)
-    : (below : Secrets) (is_plain : Bool) (depth : ℕ) (tc sc : List Caller) (k : Caller)
+    : (below : Secrets) (is_plain : Bol) (depth : ℕ) (tc sc : List Caller) (k : Caller)
       → Type 1 where
   at_bottom : {below : Secrets} → Stacked setting Excused below true 0 [] [] pure
-  in_storage : {below : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+  in_storage : {below : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
       → Stacked setting Excused below is_plain depth tc sc k
       → Stacked setting Excused below is_plain (suc depth) tc sc k
   in_inlined :
-      {below : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+      {below : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
       (own : Caller)
-      → ((value : Value) → Balanced depth (root (own value)))
+      → ((value : Value) → Balanced depth (rot (own value)))
       → Stacked setting Excused below is_plain depth tc sc k
       → Stacked setting Excused below false 0 tc (own ∷ sc) λ value. own value >>= k
   in_shared :
-      {below lower : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+      {below lower : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
       (next own : Caller) (now : Secrets)
       → Resumes setting Excused now next own k is_plain
       → Part now below × Part lower below × Apart now.own lower.own
-      → ((value : Value) → Balanced depth (root (own value)))
+      → ((value : Value) → Balanced depth (rot (own value)))
       → Stacked setting Excused lower is_plain depth tc sc k
       → Stacked setting Excused below true 0 (next ∷ tc) (own ∷ sc) pure
 
 pub data At (setting : ProgramSetting) (Excused : Type 0) (below : Secrets) (tc : List Caller)
-    (m : Root Value) : Thread → Type 1 where
-  at_source : {is_plain : Bool} {depth : ℕ} {sc : List Caller} {k : Caller} (own : Root Value)
+    (m : Rot Value) : Thread → Type 1 where
+  at_source : {is_plain : Bol} {depth : ℕ} {sc : List Caller} {k : Caller} (own : Rot Value)
       → then own k ≡ m
       → Balanced depth own
       → Stacked setting Excused below is_plain depth tc sc k
@@ -412,18 +412,18 @@ pub data IsEntering : Thread → Type 0 where
   at_its_frame : (next : Unit {0} → Code Value) (callers : List Caller)
       → IsEntering (at_node (op (inl (reserve for_frame)) next) callers)
   at_its_pick : (arity : Arity) (next : Choice arity → Code Value) (callers : List Caller)
-      → IsEntering (at_node (choose arity next) callers)
+      → IsEntering (at_node (chose arity next) callers)
 
 pub data Tracks (setting : ProgramSetting) (Excused : Type 0) (all : Secrets)
     : (t s : Thread) → Type 1 where
-  tracking : {now below : Secrets} {n m : Root Value} {tc : List Caller} {s : Thread}
+  tracking : {now below : Secrets} {n m : Rot Value} {tc : List Caller} {s : Thread}
       → Following setting now n m
-      → Moody Excused n
+      → Mody Excused n
       → Share now below all
       → At setting Excused below tc m s
       → Tracks setting Excused all (at_node n tc) s
   exactly :
-      {known : Known} {below : Secrets} {depth : ℕ} {n : Root Value} {tc sc : List Caller}
+      {known : Known} {below : Secrets} {depth : ℕ} {n : Rot Value} {tc sc : List Caller}
       {k : Caller}
       → Inside known n
       → IsWithin known all.known × Part below all
@@ -435,9 +435,9 @@ pub data Tracks (setting : ProgramSetting) (Excused : Type 0) (all : Secrets)
       → IsEntering s
       → ((choice : Choice arity) → is_reserving (running_in (next choice) tc) ≡ true)
       → ((choice : Choice arity) → Tracks setting Excused all (running_in (next choice) tc) s)
-      → Tracks setting Excused all (at_node (choose arity next) tc) s
+      → Tracks setting Excused all (at_node (chose arity next) tc) s
   target_builds : {next later own : Unit {0} → Code Value} {tc sc : List Caller}
-      → root (next tt) ≡ op (inl (reserve for_tables)) later
+      → rot (next tt) ≡ op (inl (reserve for_tables)) later
       → Tracks setting Excused all (running_in (later tt) tc) (running_in (own tt) sc)
       → Tracks setting Excused all
           (at_node (op (inl (reserve for_frame)) next) tc)
@@ -446,9 +446,9 @@ pub data Tracks (setting : ProgramSetting) (Excused : Type 0) (all : Secrets)
       {arity : Arity} {next : Choice arity → Code Value} {sc : List Caller} {t : Thread}
       (choice : Choice arity)
       → Tracks setting Excused all t (running_in (next choice) sc)
-      → Tracks setting Excused all t (at_node (choose arity next) sc)
-  source_is_doomed : {n : Root Value} {sc : List Caller} {t : Thread}
-      → IsDoomed n
+      → Tracks setting Excused all t (at_node (chose arity next) sc)
+  source_is_domed : {n : Rot Value} {sc : List Caller} {t : Thread}
+      → IsDomed n
       → Tracks setting Excused all t (at_node n sc)
 
 abbrev pub EndsStorage : Builtin → Type 0
@@ -506,11 +506,11 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) (all : Se
           → (answer : BuiltinAnswer o)
           → Rests Excused (running_in (next answer) tc) (running_in (own answer) sc))
 
-  abbrev pub BothChoose :
+  abbrev pub BothChose :
       (arity : Arity) (next : Choice arity → Code Value) (tc : List Caller) (s : Thread) → Type 1
-  BothChoose arity next tc s =
+  BothChose arity next tc s =
       (more : Arity) × (own : Choice more → Code Value) × (sc : List Caller) × (at_node
-          (choose more own) sc
+          (chose more own) sc
         ≡ s)
       × ((choice : Choice arity)
           → (pick : Choice more) × Tracks setting Excused all (running_in (next choice) tc)
@@ -529,7 +529,7 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) (all : Se
       (kind : AbortKind) × (own : ⊥ → Code Value) × (sc : List Caller) × (at_node
           (op (inl (abort kind)) own) sc
         ≡ s)
-      × ((choice : Choice arity) → WillAbort kind (root (next choice)))
+      × ((choice : Choice arity) → WillAbort kind (rot (next choice)))
       × Unit {1}
 
   abbrev pub WaitsForPick :
@@ -543,7 +543,7 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) (all : Se
   abbrev pub WaitsForTables :
       (next : Unit {0} → Code Value) (tc : List Caller) (s : Thread) → Type 1
   WaitsForTables next tc s =
-      (later : Unit {0} → Code Value) × (root (next tt) ≡ op (inl (reserve for_tables)) later)
+      (later : Unit {0} → Code Value) × (rot (next tt) ≡ op (inl (reserve for_tables)) later)
       × BothPerform (reserve for_frame) later tc s
 
   -- Both threads are about to take the same step.
@@ -557,8 +557,8 @@ mod _ (setting : ProgramSetting) (Excused : Type 0) (target : Program) (all : Se
           → Tracks setting Excused (knowing all more) (running_in (next value) tc)
               (running_in (own value) sc))
   Aligned (at_node fault _) _ = ⊥ × Unit {1}
-  Aligned (at_node (choose arity next) tc) s =
-      BothChoose arity next tc s
+  Aligned (at_node (chose arity next) tc) s =
+      BothChose arity next tc s
       ⊎ (RepeatsForCall arity next tc s
           ⊎ (WaitsToAbort arity next s ⊎ WaitsForPick arity next tc s))
   Aligned (at_node (op (inl (reserve for_frame)) next) tc) s =
@@ -588,8 +588,8 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} where
       → Carries few.known.stored all.known
       → Tracks setting Excused few t s
       → Tracks setting Excused all t s
-  tracks_more part kept (tracking it moody (a, b, apart, carried) here) =
-      tracking it moody
+  tracks_more part kept (tracking it mody (a, b, apart, carried) here) =
+      tracking it mody
         (part_of_part a part, part_of_part b part, apart, λ x p. kept x (carried x p)) here
   tracks_more part _ (exactly it (a, b) neat stack) =
       exactly it (λ id p. part.known id (a id p), part_of_part b part) neat stack
@@ -597,20 +597,20 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} where
       target_picks waits frames λ choice. tracks_more part kept (each choice)
   tracks_more part kept (target_builds is it) = target_builds is (tracks_more part kept it)
   tracks_more part kept (source_picks choice it) = source_picks choice (tracks_more part kept it)
-  tracks_more _ _ (source_is_doomed it) = source_is_doomed it
+  tracks_more _ _ (source_is_domed it) = source_is_domed it
 
   -- A thread that has no callers is tracked by itself.
-  pub tracks_itself : (all : Secrets) (n : Root Value)
+  pub tracks_itself : (all : Secrets) (n : Rot Value)
       → Inside all.known n
       → Neat true 0 false 0 false (node n)
       → Tracks setting Excused all (at_node n []) (at_node n [])
   tracks_itself all n it neat =
       exactly it (λ _ p. p, part_itself all) (false,
-          subst (NeatRoot true 0 false) (root-node n)
-            (RattleMirOptimizer.Proofs.Discipline.Trees.neat_root neat))
+          subst (NeatRot true 0 false) (rot-node n)
+            (RattleMirOptimizer.Profs.Discipline.Trees.neat_rot neat))
         at_bottom
 
-  popped : {below : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+  popped : {below : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
       → Stacked setting Excused below is_plain depth tc sc k
       → ltb 0 depth ≡ true
       → Stacked setting Excused below is_plain (depth_after pops depth) tc sc k
@@ -618,8 +618,8 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} where
   popped _ never = absurd (false≢true never)
 
   pub stacked_after :
-      {below : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
-      (o : Builtin) (mode later : Bool)
+      {below : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+      (o : Builtin) (mode later : Bol)
       → Stacked setting Excused below is_plain depth tc sc k
       → permits true (effect_of (inl o)) depth mode later ≡ true
       → Stacked setting Excused below is_plain (depth_after (effect_of (inl o)) depth) tc sc k
@@ -631,12 +631,12 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} where
 
   -- Both threads return to a caller that they share.
   pub both_return_to :
-      {all lower : Secrets} {is_plain : Bool} {depth : ℕ} {tc sc : List Caller} {k : Caller}
+      {all lower : Secrets} {is_plain : Bol} {depth : ℕ} {tc sc : List Caller} {k : Caller}
       (next own : Caller) (now : Secrets) (value : Value)
       → Resumes setting Excused now next own k is_plain
       → Parts now lower all
       → KnowsValue all.known value
-      → Balanced depth (root (own value))
+      → Balanced depth (rot (own value))
       → Stacked setting Excused lower is_plain depth tc sc k
       → (more : Known) → Grows all more
       → Tracks setting Excused
@@ -649,7 +649,7 @@ mod _ {setting : ProgramSetting} {Excused : Type 0} where
           (value_within all.known more grows.keeps value known) in
       tracking it.0 it.1
         (both_knowing more a, part_of_part b (part_knowing all more grows), apart, λ _ p. p)
-        (at_source (root (own value)) refl neat stack)
+        (at_source (rot (own value)) refl neat stack)
   both_return_to {all} {lower} {depth} {tc} {sc} {k} _ own _ value (inr (same, is, confined))
         (a, b, _) known neat stack more grows =
       subst

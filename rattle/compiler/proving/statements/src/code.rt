@@ -15,7 +15,7 @@ mod inherited;
 mod pointers;
 
 use crate::callable::method_arguments;
-use crate::names::{Library, Named, list, logic, quote_bool, quote_id, quote_index};
+use crate::names::{Library, Named, list, logic, quote_bol, quote_id, quote_index};
 use crate::scope::implicit::{at_levels, dyn_drop_bound};
 use crate::scope::related::related_in_dyn;
 use crate::scope::{Arguments, Form, Level, Region, Shape, Sort, Value};
@@ -41,7 +41,7 @@ struct Dyn<'a> {
     /// Which of `Send` and `Sync` it lists.
     listed: Term,
     calling: Term,
-    has_drop: bool,
+    has_drop: bol,
     /// All but `drop`. It ends with an error if a bound can't be stated.
     methods: Vec<Draft<'a>>,
 }
@@ -172,7 +172,7 @@ impl<'a> Terms<'a> {
         }
         draft(
             self.slot_beside(ty, Sort::DynIsTotal)
-                .unwrap_or(quote_bool(false)),
+                .unwrap_or(quote_bol(false)),
         )
     }
 
@@ -185,7 +185,7 @@ impl<'a> Terms<'a> {
 
     /// The members of one of a `dyn`'s bounds, unless it has the defaults. A `dyn` that lists
     /// `Unconditional` always does, whatever is chosen for another with the same bound.
-    pub fn chosen_members(&self, bound: &Value<'a>, is_unconditional: bool) -> Option<Term> {
+    pub fn chosen_members(&self, bound: &Value<'a>, is_unconditional: bol) -> Option<Term> {
         if is_unconditional {
             return None;
         }
@@ -210,7 +210,7 @@ impl<'a> Terms<'a> {
     pub fn dyn_clause(
         &mut self,
         bound: &Value<'a>,
-        is_unconditional: bool,
+        is_unconditional: bol,
         clause: Term,
     ) -> Result<Term, Error> {
         let members = match self.chosen_members(bound, is_unconditional) {
@@ -284,8 +284,8 @@ impl<'a> Terms<'a> {
         let calling = logic("partial_calls").apply(self.only_lifetime(ty)?);
         Ok(Dyn {
             listed: logic("listing")
-                .apply(quote_bool(is_send))
-                .apply(quote_bool(is_sync)),
+                .apply(quote_bol(is_send))
+                .apply(quote_bol(is_sync)),
             calling,
             has_drop,
             methods,
@@ -295,7 +295,7 @@ impl<'a> Terms<'a> {
     fn add_methods(
         &self,
         bound: &Value<'a>,
-        is_unconditional: bool,
+        is_unconditional: bol,
         part: u32,
         methods: &mut Vec<Draft<'a>>,
     ) -> Result<(), Error> {
@@ -393,7 +393,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a lifetime that it binds is in anything but a generic associated type.
-    fn uses_binder(&self, bound: &Bound<'a>) -> bool {
+    fn uses_binder(&self, bound: &Bound<'a>) -> bol {
         let mut is_used = bound
             .arguments
             .regions
@@ -487,11 +487,11 @@ pub(crate) fn open_types_of(bound: &Value<'_>) -> Vec<u32> {
     }
 }
 
-fn is_left_open(fixed: &Value<'_>) -> bool {
+fn is_left_open(fixed: &Value<'_>) -> bol {
     fixed.as_bound().is_some()
 }
 
-fn is_generic_binding(fixed: &Value<'_>) -> bool {
+fn is_generic_binding(fixed: &Value<'_>) -> bol {
     matches!(fixed.shape(), Shape::Built(Head::Binding(_)))
 }
 
@@ -528,7 +528,7 @@ fn define_prototypes<'a>(
     stated: &mut Stated,
     terms: &mut Terms<'a>,
     method: FunctionRef<'a>,
-    has_defaults: bool,
+    has_defaults: bol,
 ) -> Result<(), Error> {
     let name = method.item().name();
     let own = |part: &str| Library::Contracts.cite(written.item.path(), part);
@@ -597,7 +597,7 @@ fn define_prototypes<'a>(
 fn with_unseen_values(source: usize) -> Term {
     logic("opened_source")
         .apply(Term::project(Term::Local(source), "name"))
-        .apply(quote_bool(false))
+        .apply(quote_bol(false))
         .apply(logic("no_model"))
 }
 

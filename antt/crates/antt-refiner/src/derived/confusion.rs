@@ -44,7 +44,7 @@ impl Gen<'_, '_, '_> {
             .iter()
             .position(|f| f.depended_on)
             .expect("a dependent place");
-        let upto = |wanted: fn(&Of) -> bool| (0..=d).filter(|&k| wanted(&all[k])).collect();
+        let upto = |wanted: fn(&Of) -> bol| (0..=d).filter(|&k| wanted(&all[k])).collect();
         [
             upto(|f| f.named),
             (first..all.len()).collect(),

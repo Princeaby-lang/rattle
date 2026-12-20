@@ -36,7 +36,7 @@ from X86User.Linux.State use State
 from X86User.Machine.Entry use readsBreakpointGate
 from X86User.Machine.Kernel use Kernel
 from X86User.Machine.UserMachine use Thread, Threads-get, UserMachine, space
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌≢◌
 from std.Option use Option
@@ -81,12 +81,12 @@ mod _ {address : Bits 64} {access : PageAccess} where
 
 mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)}
     {K : Kernel interface State} {real : UserMachine interface State} {frame_of : ℕ → ℕ}
-    {is_spare : ℕ → Bool} {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ}
+    {is_spare : ℕ → Bol} {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ}
     {id : ThreadId} (tied : IsTied machine abi host K real frame_of is_spare seat now slot id)
     {address : Bits 64} {access : PageAccess} (is_user : Access-isUser access ≡ true)
     (is_data : access.kind ≢ AccessKind.execute) where
   has_that_right :
-      {saved : Regs} {delayed has_retired : Bool} {rest : Prog Regs} (task : Task (x86 machine abi))
+      {saved : Regs} {delayed has_retired : Bol} {rest : Prog Regs} (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → Needs address access rest
       → InUserMode machine abi host frame_of now.mapped
@@ -124,7 +124,7 @@ stage_has_rights {setup} {real} (live now retired is_real _ tied safe _) =
         let own = user_is_tied tied safe slot id knows.seat in
         rw (sees_itself real.threads real.mem tied.scene slot) (
           ap is_some (
-            own.has_pages.looks_up access.kind _ (
+            own.has_pages.loks_up access.kind _ (
               has_that_right own is_user is_data _ refl needs
                 (in_user_now tied safe slot id task knows mode))))
 stage_has_rights (over _ ended) = λ slot _ _ _ _ _ is_running _ _ _.

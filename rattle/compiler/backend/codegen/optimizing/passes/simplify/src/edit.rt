@@ -17,10 +17,10 @@ ghost { from Rattle.simplify.specs.Fitting use Fitting };
 ghost { from Rattle.simplify.specs.Checks.Forming use OutIs, WrittenIs };
 ghost {
   from Rattle.simplify.specs.Kept use
-    Copied, Good, Took_blocks, Took_cases, Took_classes, Took_insts, Took_operands, Took_results
+    Copied, God, Tok_blocks, Tok_cases, Tok_classes, Tok_insts, Tok_operands, Tok_results
 };
 ghost { from Rattle.simplify.specs.Moved use Follows };
-ghost { from Rattle.simplify.specs.Pooling use Adds };
+ghost { from Rattle.simplify.specs.Poling use Adds };
 ghost {
   from Rattle.simplify.specs.Renaming use
     Began, EndCopied, EndRenamed, EndsIn, Labeled, Pushed_operands, Pushed_results, ReadsRenamed,
@@ -35,7 +35,7 @@ use mid_func::build;
 
 /// Empties `out`, then copies the registers, the parameters and the area of `f` to it.
 pub fn begin(f: &Func, out: &mut Func)
-    requires { Good f.now × Sized out.old }
+    requires { God f.now × Sized out.old }
     ensures { Began f.now out.new }
 {
     build::clear(out);
@@ -66,7 +66,7 @@ pub fn name_blocks(f: &Func, out: &mut Func)
 
 /// Makes `out` a copy of `f`, without its `Nop`s.
 pub fn copy(f: &Func, out: &mut Func)
-    requires { Good f.now × Sized out.old }
+    requires { God f.now × Sized out.old }
     ensures {
         Sized out.new × EndsIn out.new × (out.new.nblocks ≡ f.now.nblocks) × Fitting f.now out.new
     }
@@ -87,7 +87,7 @@ pub fn replace_with(f: &mut Func, spare: &Func)
     requires { Sized spare.now × Sized f.old }
     ensures { Copied spare.now f.new }
 {
-    hooks::mid(spare);
+    hoks::mid(spare);
     replace_blocks(spare, f);
     replace_insts(spare, f);
     replace_operands(spare, f);
@@ -103,7 +103,7 @@ fn replace_blocks(f: &Func, out: &mut Func)
     requires {
         (f.now.nblocks ≤ BLOCKS) × (length f.now.blocks ≡ BLOCKS) × (length out.old.blocks ≡ BLOCKS)
     }
-    ensures { Took_blocks f.now out.old out.new }
+    ensures { Tok_blocks f.now out.old out.new }
 {
     for k in 0..f.nblocks {
         out.blocks[k] = f.blocks[k];
@@ -115,7 +115,7 @@ fn replace_insts(f: &Func, out: &mut Func)
     requires {
         (f.now.ninsts ≤ INSTS) × (length f.now.insts ≡ INSTS) × (length out.old.insts ≡ INSTS)
     }
-    ensures { Took_insts f.now out.old out.new }
+    ensures { Tok_insts f.now out.old out.new }
 {
     for k in 0..f.ninsts {
         out.insts[k] = f.insts[k];
@@ -129,7 +129,7 @@ fn replace_operands(f: &Func, out: &mut Func)
         × (length f.now.operands ≡ LISTS)
         × (length out.old.operands ≡ LISTS)
     }
-    ensures { Took_operands f.now out.old out.new }
+    ensures { Tok_operands f.now out.old out.new }
 {
     for k in 0..f.noperands {
         out.operands[k] = f.operands[k];
@@ -141,7 +141,7 @@ fn replace_results(f: &Func, out: &mut Func)
     requires {
         (f.now.nresults ≤ LISTS) × (length f.now.results ≡ LISTS) × (length out.old.results ≡ LISTS)
     }
-    ensures { Took_results f.now out.old out.new }
+    ensures { Tok_results f.now out.old out.new }
 {
     for k in 0..f.nresults {
         out.results[k] = f.results[k];
@@ -153,7 +153,7 @@ fn replace_cases(f: &Func, out: &mut Func)
     requires {
         (f.now.ncases ≤ LISTS) × (length f.now.cases ≡ LISTS) × (length out.old.cases ≡ LISTS)
     }
-    ensures { Took_cases f.now out.old out.new }
+    ensures { Tok_cases f.now out.old out.new }
 {
     for k in 0..f.ncases {
         out.cases[k] = f.cases[k];
@@ -165,7 +165,7 @@ fn replace_classes(f: &Func, out: &mut Func)
     requires {
         (f.now.nregs ≤ REGS) × (length f.now.classes ≡ REGS) × (length out.old.classes ≡ REGS)
     }
-    ensures { Took_classes f.now out.old out.new }
+    ensures { Tok_classes f.now out.old out.new }
 {
     for k in 0..f.nregs {
         out.classes[k] = f.classes[k];
@@ -193,7 +193,7 @@ pub fn copy_row(f: &Func, out: &mut Func, inst: Inst)
 
 /// Pushes these instructions of `f`, except `Nop`s.
 pub fn copy_insts(f: &Func, out: &mut Func, insts: Run)
-    requires { Good f.now × Within_ insts f.now.ninsts × Sized out.old }
+    requires { God f.now × Within_ insts f.now.ninsts × Sized out.old }
     ensures {
         Sized out.new
         × RowsStay out.old out.new

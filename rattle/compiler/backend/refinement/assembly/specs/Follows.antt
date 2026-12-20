@@ -19,14 +19,14 @@ from X86.Init use if◌then◌else◌
 from X86.State.Regs use Gpr-ofNumber
 from X86User.Machine.UserConfig use Supports
 from native.List use get_or, length
-from std.Bool use Bool, beq, cond, not, true, ◌&&◌
+from std.Bol use Bol, beq, cond, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- ## States
 
-abbrev pub IfKnown : Option Bool → Bool → Type 0
+abbrev pub IfKnown : Option Bol → Bol → Type 0
 IfKnown none _ = Unit
 IfKnown (some ours) real = real ≡ ours
 
@@ -80,7 +80,7 @@ pub record IsAt (start : ℕ) (code rest : List Instruction) (pc : ℕ) : Type 0
 
 -- ## Steps
 
-pub record Within (rights : Rights) (readable writable : ℕ → Bool) : Type 0 where
+pub record Within (rights : Rights) (readable writable : ℕ → Bol) : Type 0 where
   pub reads : (address : ℕ) → rights.Reads address → (readable address ≡ true) × address < 2 ^ 63
   pub writes : (address : ℕ) → rights.Writes address → (writable address ≡ true) × address < 2 ^ 63
 
@@ -90,20 +90,20 @@ mod _ (host : Host) (image : Image) (start : ℕ) (code : List Instruction) wher
 
   -- The next instruction keeps to its rights, and leaves the processor before `rest`.
   abbrev pub Leads :
-      (readable writable : ℕ → Bool) → Cpu Real → List Instruction → Registers → Memory → Type 0
+      (readable writable : ℕ → Bol) → Cpu Real → List Instruction → Registers → Memory → Type 0
   Leads readable writable cpu rest s m =
       MayRun host image (plain readable writable) cpu
       × ((after : Cpu Real)
           → Step host image (plain readable writable) cpu after
           → Before rest s after.registers × (after.bytes ≡ m))
 
-  pub record Follows (readable writable : ℕ → Bool) (cpu : Cpu Real) (rest : List Instruction)
+  pub record Follows (readable writable : ℕ → Bol) (cpu : Cpu Real) (rest : List Instruction)
       (s : Registers) : Type 1 where
     pub passes : (n : ℕ) → Before (label n ∷ rest) s cpu.registers → Before rest s cpu.registers
     pub jumps : (n : ℕ)
         → Before (jump n ∷ rest) s cpu.registers
         → Leads readable writable cpu (after_label n code) s cpu.bytes
-    pub branches : (c : Condition) (n : ℕ) (is_taken : Bool)
+    pub branches : (c : Condition) (n : ℕ) (is_taken : Bol)
         → Before (jump_if c n ∷ rest) s cpu.registers
         → test c s.flags ≡ some is_taken
         → Leads readable writable cpu (cond is_taken (after_label n code) rest) s cpu.bytes

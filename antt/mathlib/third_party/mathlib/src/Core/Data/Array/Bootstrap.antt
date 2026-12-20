@@ -3,7 +3,7 @@
 -- Authors: Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
--- ## Bootstrapping theorems about arrays
+-- ## Botstrapping theorems about arrays
 --
 -- This file contains some theorems about `Array` and `List` needed for
 -- `mathlib.Core.Data.List.Impl`.
@@ -18,7 +18,7 @@ from mathlib.Core.Data.Array.Basic use Array-has_append
 from mathlib.Core.Data.List.Basic use List-has_append
 from mathlib.Core.GetElem use ◌⟬◌⟭ᵃ'◌
 from mathlib.Core.Prelude use
-    Array, Array-coded, Bool-decidable_eq, Monad, Nat-dec_le, Nat-dec_lt, dite, pure⟨◌⟩, ◌>>=⟨◌⟩◌
+    Array, Array-coded, Bol-decidable_eq, Monad, Nat-dec_le, Nat-dec_lt, dite, pure⟨◌⟩, ◌>>=⟨◌⟩◌
 use mathlib.Core.Prelude.Fin
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
@@ -27,11 +27,11 @@ from mathlib.Prelude.Base use
 from std.List use [], ◌∷◌
 pub mod Array where
   pub from mathlib.Core.Data.Array.Basic.Array use
-      ext', foldl, foldl_m, foldl_m-loop-cases_zero_succ, foldl_m-loop-f, foldl_m-loop-lt-size,
+      ext', foldl, foldl_m, foldl_m-lop-cases_zero_succ, foldl_m-lop-f, foldl_m-lop-lt-size,
       foldr, foldr_m
   pub from mathlib.Core.Prelude.Array use push, size
   unfoldable pub from mathlib.Core.Data.Array.Basic.Array use
-      append, foldl_between, foldl_m-loop, foldl_m_between, foldr_between, foldr_m-fold,
+      append, foldl_between, foldl_m-lop, foldl_m_between, foldr_between, foldr_m-fold,
       foldr_m_between, to_list_append
 mod List where
   pub from mathlib.Core.Data.List.Basic.List use
@@ -59,42 +59,42 @@ mod WellFounded where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix
 
 pub mod Array where
-  abbrev pub foldl_m-loop-cases_zero_succ-splitter {ℓ} :
+  abbrev pub foldl_m-lop-cases_zero_succ-splitter {ℓ} :
       (motive : ℕ → Type ℓ) (i : ℕ) (h₁ : Unit {0} → motive 0) (h₂ : (i' : ℕ) → motive (suc i'))
       → motive i
-  foldl_m-loop-cases_zero_succ-splitter motive i h₁ h₂ = elim i as motive [
+  foldl_m-lop-cases_zero_succ-splitter motive i h₁ h₂ = elim i as motive [
     | zero ↦ h₁ tt
     | suc n ↦ h₂ n
   ]
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    foldl_m-loop-eq_def {κ μ} :
+    foldl_m-lop-eq_def {κ μ} :
         {β : Type κ} ⦃cβ : Coded β⦄ {m : U {κ} → Type μ} ⦃cm : (a : U {κ}) → Coded (m a)⦄
         ⦃monadm : Monad {κ, μ} m⦄ (f : β → α → m ⟨ β ⟩) (as' : Array α) (stop : ℕ)
         (h : stop ≤ size as') (i j : ℕ) (b : β)
-        → foldl_m-loop {m = m} f as' stop h i j b
+        → foldl_m-lop {m = m} f as' stop h i j b
           ≡ dite
               (j <ᵖ stop)
               (λ hlt. elim i as (λ _. m ⟨ β ⟩) [
                 | zero ↦ pure⟨ monadm.to_pure ⟩ b
                 | suc i' ↦
                     f b (as' ⟬ j ⟭ᵃ' Nat.lt_of_lt_of_le hlt h)
-                    >>=⟨ monadm.to_bind ⟩ foldl_m-loop {m = m} f as' stop h i' (j + 1)
+                    >>=⟨ monadm.to_bind ⟩ foldl_m-lop {m = m} f as' stop h i' (j + 1)
               ])
               λ _. pure⟨ monadm.to_pure ⟩ b
-    unfolding foldl_m-loop
-    foldl_m-loop-eq_def {β} {m} ⦃monadm⦄ f as' stop h i j b =
+    unfolding foldl_m-lop
+    foldl_m-lop-eq_def {β} {m} ⦃monadm⦄ f as' stop h i j b =
         let h'' : j < stop → j < size as' = λ x. Nat.lt_of_lt_of_le x h in
         dec (
-          rw (Nat.brec_on-eq i (foldl_m-loop-f f as' stop h)) (
+          rw (Nat.brec_on-eq i (foldl_m-lop-f f as' stop h)) (
             by_em (j < stop)
               (λ h₃.
                 let h₄ = Nat.lt_of_lt_of_le h₃ h in
                 let h₅ = Nat.lt_of_lt_of_le h₃ h in
                 simp (dite-eq_left h₃) (
-                  foldl_m-loop-cases_zero_succ-splitter
+                  foldl_m-lop-cases_zero_succ-splitter
                     (λ i.
-                      foldl_m-loop-cases_zero_succ
+                      foldl_m-lop-cases_zero_succ
                         (λ i.
                           (Nat.rec {motive = λ _. U} ⟨ PUnit ⟩
                             (λ _ n_ih.
@@ -104,12 +104,12 @@ pub mod Array where
                           → m ⟨ β ⟩)
                         i (λ _ _. pure⟨ monadm.to_pure ⟩ b)
                         (λ _ x. ◌>>=⟨◌⟩◌ (f b (as' ⟬ j ⟭ᵃ' h₅)) monadm.to_bind (x.0 (j + 1)))
-                        (Nat.brec_on-go i (foldl_m-loop-f {m = m} f as' stop h)).1
-                      ≐ foldl_m-loop-cases_zero_succ (λ _. m ⟨ β ⟩) i
+                        (Nat.brec_on-go i (foldl_m-lop-f {m = m} f as' stop h)).1
+                      ≐ foldl_m-lop-cases_zero_succ (λ _. m ⟨ β ⟩) i
                           (λ _. pure⟨ monadm.to_pure ⟩ b)
                           λ i'.
                             ◌>>=⟨◌⟩◌ (f b (as' ⟬ j ⟭ᵃ' h₄)) monadm.to_bind
-                              (foldl_m-loop {m = m} f as' stop h i' (j + 1)))
+                              (foldl_m-lop {m = m} f as' stop h i' (j + 1)))
                     i (λ _. in_refl) λ _. in_refl))
               λ h₃. rw (dite-eq_right h₃, dite-eq_right h₃) in_refl))
 
@@ -120,7 +120,7 @@ pub mod Array where
             PSigma λ (_ : β.carrier → α → (m β).carrier).
               PSigma λ (i : ℕ). PSigma λ (j : ℕ). PSigma λ (_ : size xs ≤ i + j). β.carrier)
         → let instance cx = x.1.0.coded in
-          foldl_m-loop ⦃cm = λ a. (x.0 a).coded⦄ ⦃monadm = x.1.1.0⦄ x.1.1.1.0 xs
+          foldl_m-lop ⦃cm = λ a. (x.0 a).coded⦄ ⦃monadm = x.1.1.0⦄ x.1.1.1.0 xs
             (size xs)
             (Nat.le_refl (size xs))
             x.1.1.1.1.0 x.1.1.1.1.1.0 x.1.1.1.1.1.1.1
@@ -131,7 +131,7 @@ pub mod Array where
         WellFounded.Nat.fix
           {motive = λ x.
             let instance cx = x.1.0.coded in
-            foldl_m-loop ⦃cm = λ a. (x.0 a).coded⦄ ⦃monadm = x.1.1.0⦄ x.1.1.1.0 xs (size xs)
+            foldl_m-lop ⦃cm = λ a. (x.0 a).coded⦄ ⦃monadm = x.1.1.0⦄ x.1.1.1.0 xs (size xs)
               (Nat.le_refl (size xs)) x.1.1.1.1.0 x.1.1.1.1.1.0 x.1.1.1.1.1.1.1
             ≡ List.foldl_m ⦃monadm = x.1.1.0⦄ x.1.1.1.0 x.1.1.1.1.1.1.1
                 (List.drop x.1.1.1.1.1.0 xs.to_list)}
@@ -142,20 +142,20 @@ pub mod Array where
             let instance cβ = β'.coded in
             let instance cm = (m β').coded in
             let (i, (f', (l, (j', (H', b))))) = i in
-            rw (foldl_m-loop-eq_def ⦃cm = λ a. (m a).coded⦄ ⦃monadm = i⦄) (
+            rw (foldl_m-lop-eq_def ⦃cm = λ a. (m a).coded⦄ ⦃monadm = i⦄) (
               by_em (j' < size xs)
                 (λ h.
                   rw (dite-eq_left h)
-                    let h₂ = foldl_m-loop-lt-size xs (size xs) (Nat.le_refl (size xs)) j' h in
-                      foldl_m-loop-cases_zero_succ-splitter
+                    let h₂ = foldl_m-lop-lt-size xs (size xs) (Nat.le_refl (size xs)) j' h in
+                      foldl_m-lop-cases_zero_succ-splitter
                         (λ i₄.
                           l ≡ i₄
-                          → foldl_m-loop-cases_zero_succ (λ _. (m β').carrier) l
+                          → foldl_m-lop-cases_zero_succ (λ _. (m β').carrier) l
                               (λ _. pure⟨ i.to_pure ⟩ b)
                               (λ i'.
                                 f' b (xs ⟬ j' ⟭ᵃ' h₂)
                                 >>=⟨ i.to_bind ⟩
-                                  foldl_m-loop ⦃cm = λ a. (m a).coded⦄ ⦃monadm = i⦄ f' xs (size xs)
+                                  foldl_m-lop ⦃cm = λ a. (m a).coded⦄ ⦃monadm = i⦄ f' xs (size xs)
                                     (Nat.le_refl (size xs)) i' (j' + 1))
                             ≡ List.foldl_m ⦃monadm = i⦄ f' b (List.drop j' xs.to_list))
                         l
@@ -185,7 +185,7 @@ pub mod Array where
   mod _ {ℓ κ μ} {m : U {ℓ} → Type κ} ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ {β : Type ℓ} ⦃cβ : Coded β⦄
       {α : Type μ} ⦃cα : Coded α⦄ ⦃monadm : Monad m⦄ {f : β → α → m ⟨ β ⟩} where
     foldl_m-to_list-aux : {xs : Array α} {i j : ℕ} (H : size xs ≤ i + j) {b : β}
-        → foldl_m-loop {m = m} f xs (size xs) (Nat.le_refl (size xs)) i j b
+        → foldl_m-lop {m = m} f xs (size xs) (Nat.le_refl (size xs)) i j b
           ≡ List.foldl_m {m = m} f b (List.drop j xs.to_list)
     foldl_m-to_list-aux {i} {j} H {b} =
         foldl_m-to_list-aux-unary (λ a. ⟨ m a ⟩, (⟨ β ⟩, (monadm, (f, (i, (j, (H, b)))))))

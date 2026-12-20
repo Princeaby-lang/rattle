@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Context use gives
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use FunctionId, ImplId, TypeId
 from RattleLanguage.Types use Concrete, from_args, instance_of, to_args, witness_of
 from RattleLanguage.Value use Callee
@@ -15,17 +15,17 @@ from RattleTableRuntime.Keys use IsCodeOf, const_in, head_for, unit_in, with_arg
 from RattleTableRuntime.Language use apply, fetch, intern
 from RattleTableRuntime.Meaning use
     Caller, HasWord, Memory, Postcondition, in_cache, in_caller, in_scratch, with_scratch
-from RattleTableRuntime.Proofs.Adopt use GivesKey, HasOuter
-from RattleTableRuntime.Proofs.Intern use intern_spec
-from RattleTableRuntime.Proofs.Rules use Returns, enter
-from RattleTableRuntime.Proofs.Steps.Decoding use HasOperand, HasSources, as_numbers, same_inside
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Adopt use GivesKey, HasOuter
+from RattleTableRuntime.Profs.Intern use intern_spec
+from RattleTableRuntime.Profs.Rules use Returns, enter
+from RattleTableRuntime.Profs.Steps.Decoding use HasOperand, HasSources, as_numbers, same_inside
+from RattleTableRuntime.Profs.Steps.Frames use
     HasFrame, Keeps, fetch_spec, keeps_all, keeps_less, loads, plain_type_table, still_framed,
     unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     CodeAt, ImplAt, TypeAt, before_map, byte_at, code_header, counts_of, from_args-to_args,
     impl_units, leads_to, recipe_at, recipe_fits, type_header_at, unit_fits
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use function_frame, scratch_words
@@ -33,7 +33,7 @@ from RattleTables.Encoding use
     HasCode, HasEntries, HasUnit, Leads, is_plain_function, number_entries, past
 from RattleTables.Executable use IsCodeFor, IsNested, number_at
 from RattleTables.Format use plain_kind
-from RattleTables.Proofs.Lists use
+from RattleTables.Profs.Lists use
     element_at, in_back, in_front, is_inside, traverse_at, traverse_length, with_none_after,
     with_nothing_after
 from RattleTables.Recipe use Recipe
@@ -45,9 +45,9 @@ from RattleTables.Table use
     Item, Table, descriptor, fields_of, function_item, globals, impl_item, or_zero, scope_item,
     scope_table, type_item, uncallable, value_table, vtable, word_at
 from RattleTables.View use Extends, View
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_elem?-eq-none, length, length-append, length-map
-from std.Bool use cond, ◌&&◌
+from std.Bol use cond, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -238,7 +238,7 @@ mod _ (caller : Caller) where
       → const_in table ≡ none
       → HasKey memory (arguments_of table)
       → GivesKey caller memory table count
-  gives_key {memory} table _ may_run_out no_const key room index tables has_room _ is_cache grows
+  gives_key {memory} table _ may_run_out no_const key rom index tables has_rom _ is_cache grows
         Then goes_on =
       let later = with_tables memory tables in
       let from_run : (frame at i : ℕ) (run : List Table)
@@ -248,7 +248,7 @@ mod _ (caller : Caller) where
           → (frame ≡ 0 → (n : ℕ) × HasWord caller later (word_at at i) n × Then n later)
             × (¬ (frame ≡ 0)
                 → (n : ℕ) × HasUnit caller.executable (past at i) n
-                  × Calls caller (room - 1) fetch [ frame, n ] later Then) =
+                  × Calls caller (rom - 1) fetch [ frame, n ] later Then) =
         λ frame at i run it inside same.
           let own = element_at run i inside in
           let is_own : get_elem? (arguments_of table) index ≡ some own.0 =
@@ -265,11 +265,11 @@ mod _ (caller : Caller) where
                   λ wrong. absurd (wrong word.0))
             | inr listed ↦ (λ wrong. absurd (omega only (wrong, listed.framed.fits.0)),
                 λ _. (listed.operand.0, listed.operand.1,
-                  fetch_spec caller later (omega only has_room) may_run_out is_cache
+                  fetch_spec caller later (omega only has_rom) may_run_out is_cache
                     (still_framed caller.executable listed.framed grows (keeps_all refl)) _
                     listed.source (a_table own.0) listed.operand.2 listed.gives Then ends))
           ] in
-      enter caller (omega only has_room) (refl,
+      enter caller (omega only has_rom) (refl,
         λ _ _ _. (length key.first, loads caller later 22 _ omega key.counts.0,
           (λ in_first. (_, loads caller later 20 _ omega refl, (_,
             loads caller later 21 _ omega refl,
@@ -300,9 +300,9 @@ mod _ (caller : Caller) where
   Makes memory table result after =
       (after.tables.view.table_at result ≡ some table) × (after.scratch_word ≡ memory.scratch_word)
 
-  mod _ (room : ℕ) (memory : Memory) (recipe code kind count : ℕ) (Then : Postcondition) where
+  mod _ (rom : ℕ) (memory : Memory) (recipe code kind count : ℕ) (Then : Postcondition) where
     abbrev Interns : (own : ℕ) → Type 0
-    Interns own = Calls caller (room - 1) intern [ recipe, count, own ] memory Then
+    Interns own = Calls caller (rom - 1) intern [ recipe, count, own ] memory Then
 
     abbrev ForFunction : Type 0
     ForFunction =
@@ -318,7 +318,7 @@ mod _ (caller : Caller) where
     InCache = (2 ≤ kind → Interns 0) × (kind < 2 → ForFunction)
 
     checks_count : {tables : List Table}
-        → 0 < room
+        → 0 < rom
         → caller.MayRunOut
         → HasKey memory tables
         → HasUnit caller.executable (past recipe 0) kind
@@ -330,11 +330,11 @@ mod _ (caller : Caller) where
                       × (past recipe position < 2 ^ 64 × Then (past recipe position) memory))
                   × (¬ (count ≡ 0) → InCache))
               × (¬ (kind ≡ 3) → InCache))
-        → Calls caller room apply [ recipe, code ] memory Then
-    checks_count {tables} has_room may_run_out key has_kind has_count goes_on =
+        → Calls caller rom apply [ recipe, code ] memory Then
+    checks_count {tables} has_rom may_run_out key has_kind has_count goes_on =
         let sum : length tables ≡ length key.first + length key.second =
           ap length (sym key.is_both) ∙ length-append key.first key.second in
-        enter caller has_room (refl,
+        enter caller has_rom (refl,
           λ _ _ _ _. (count, has_count, (length key.first,
             loads caller memory 22 _ omega key.counts.0, (length key.second,
             loads caller memory 25 _ omega key.counts.1,
@@ -344,7 +344,7 @@ mod _ (caller : Caller) where
                 λ is_impl. goes_on (inr (omega only (sum, differs, fewer), is_impl)))),
             λ same. goes_on (inl (sum ∙ same)))))))))
 
-  mod _ {room : ℕ} (memory : Memory) (has_room : 7 ≤ room) (may_run_out : caller.MayRunOut)
+  mod _ {rom : ℕ} (memory : Memory) (has_rom : 7 ≤ rom) (may_run_out : caller.MayRunOut)
       (is_cache : IsCache caller.is_linked memory.tables) (recipe : ℕ) where
     interns : (item : Item) (table : Table) (count code : ℕ) ⦃has_outer : HasOuter table⦄
         → caller.executable.recipe_address item ≡ some recipe
@@ -354,13 +354,13 @@ mod _ (caller : Caller) where
         → IsCodeOf caller.executable table code
         → const_in table ≡ none
         → HasKey memory (arguments_of table)
-        → Returns caller (room - 1) intern [ recipe, count, code ] memory (Makes memory table)
+        → Returns caller (rom - 1) intern [ recipe, count, code ] memory (Makes memory table)
     interns item table count code ⦃has_outer⦄ has_recipe has_count has_head is_nested is_code
           no_const key =
         subst
-          (λ n. Returns caller (room - 1) intern [ recipe, n, code ] memory (Makes memory table))
+          (λ n. Returns caller (rom - 1) intern [ recipe, n, code ] memory (Makes memory table))
           ((counts_of caller.is_linked item recipe has_recipe).0 ∙ ap or_zero has_count)
-          (intern_spec caller table recipe code ⦃has_outer = has_outer⦄ (omega only has_room)
+          (intern_spec caller table recipe code ⦃has_outer = has_outer⦄ (omega only has_rom)
             may_run_out is_cache has_head is_nested is_code
             (gives_key table _ may_run_out no_const key))
 
@@ -382,7 +382,7 @@ mod _ (caller : Caller) where
     pub applies_type : (id : TypeId) (values : List Concrete)
         → caller.executable.recipe_address (type_item id) ≡ some recipe
         → HasKey memory (map value_table values)
-        → Returns caller room apply
+        → Returns caller rom apply
             [ recipe, 0 ]
             memory
             (Makes memory (value_table (instance_of id (to_args values))))
@@ -390,7 +390,7 @@ mod _ (caller : Caller) where
         let at : TypeAt caller.is_linked id recipe =
           recipe_at caller.is_linked (type_item id) recipe has_recipe in
         let header = type_header_at caller.is_linked at in
-        checks_count room memory recipe 0 3 _ Then (omega only has_room) may_run_out key header.0
+        checks_count rom memory recipe 0 3 _ Then (omega only has_rom) may_run_out key header.0
           header.1
           λ enough.
             let as_many : length values ≡ at.definition.generics.parameter_count =
@@ -423,7 +423,7 @@ mod _ (caller : Caller) where
     pub applies_impl : (id : ImplId) (values : List Concrete)
         → caller.executable.recipe_address (impl_item id) ≡ some recipe
         → HasKey memory (map value_table values)
-        → Returns caller room apply
+        → Returns caller rom apply
             [ recipe, 0 ]
             memory
             (Makes memory (value_table (witness_of id (to_args values))))
@@ -432,7 +432,7 @@ mod _ (caller : Caller) where
           recipe_at caller.is_linked (impl_item id) recipe has_recipe in
         let header = impl_units caller.is_linked at in
         let given = length (from_args (to_args values)) in
-        checks_count room memory recipe 0 4 _ Then (omega only has_room) may_run_out key header.kind
+        checks_count rom memory recipe 0 4 _ Then (omega only has_rom) may_run_out key header.kind
           header.arguments
           λ enough.
             let few : given ≤ at.impl.generics.parameter_count =
@@ -462,7 +462,7 @@ mod _ (caller : Caller) where
         → IsNested caller.executable (scope_table id witness enclosing)
         → 0 < length (arguments_of (scope_table id witness enclosing))
         → HasKey memory (arguments_of (scope_table id witness enclosing))
-        → Returns caller room apply
+        → Returns caller rom apply
             [ recipe, 0 ]
             memory
             (Makes memory (scope_table id witness enclosing))
@@ -470,7 +470,7 @@ mod _ (caller : Caller) where
         let at : CodeAt caller.is_linked (scope_item id) recipe =
           recipe_at caller.is_linked (scope_item id) recipe has_recipe in
         let header = code_header caller.is_linked at in
-        checks_count room memory recipe 0 2 _ Then (omega only has_room) may_run_out key header.0
+        checks_count rom memory recipe 0 2 _ Then (omega only has_rom) may_run_out key header.0
           header.1
           λ enough. (λ wrong. absurd (omega only wrong),
             λ _.
@@ -512,7 +512,7 @@ mod _ (caller : Caller) where
         → HasKey memory (map value_table values)
         → (¬ (code ≡ 0)
             → IsCodeFor caller.executable (record { id = id; generic_args = values }) code)
-        → Returns caller room apply
+        → Returns caller rom apply
             [ recipe, code ]
             memory
             (Makes memory (descriptor (record { id = id; generic_args = values })))
@@ -529,7 +529,7 @@ mod _ (caller : Caller) where
           cond (eqb kind plain_kind)
             (bind (caller.executable.descriptor_address own) λ it. some (it - 8))
             (caller.executable.code_address own) in
-        checks_count room memory recipe code kind _ Then (omega only has_room) may_run_out key
+        checks_count rom memory recipe code kind _ Then (omega only has_rom) may_run_out key
           header.0 header.1
           λ enough.
             let as_many : length values ≡ at.argument_count =
@@ -540,7 +540,7 @@ mod _ (caller : Caller) where
                 → ((other : FunctionId)
                     → thunk ≡ some other
                     → function_item id ≡ function_item other)
-                → ForFunction room memory recipe code kind at.argument_count Then =
+                → ForFunction rom memory recipe code kind at.argument_count Then =
               λ _. elim [
                 | none ↦ λ has _. (past recipe 3, no_distance (past recipe 3) has.code, (fits,
                     (λ _. may_run_out, λ wrong. absurd (wrong refl))))
@@ -576,7 +576,7 @@ mod _ (caller : Caller) where
                           λ is_generic.
                             let makes : (n : ℕ)
                                 → IsCodeFor caller.executable callee n
-                                → Calls caller (room - 1) intern [ recipe, at.argument_count, n ]
+                                → Calls caller (rom - 1) intern [ recipe, at.argument_count, n ]
                                     memory Then =
                               λ n right.
                                 interns (function_item id) (descriptor callee) _ n has_recipe

@@ -10,7 +10,7 @@ SDM 1 21.3, ISE CPUID, APM 3 Appendix E. -/
 @[expose] public section
 namespace X86
 
-def CpuModel.namesVendor (c : CpuModel) : Bool :=
+def CpuModel.namesVendor (c : CpuModel) : Bol :=
   c.vendorLeaf.ebx == c.vendor.signature &&
     c.vendorLeaf.ecx ++ c.vendorLeaf.edx == c.vendor.signatureEnd
 
@@ -83,20 +83,20 @@ def Feature.unknown : List Feature :=
    span 0x80000021 0 .edx [] 0, span 0x80000025 0 .edx [] 0].flatten
 
 /-- No later leaf, or subleaf of leaf 7 or 24H, is reported: it could announce instructions. -/
-def CpuModel.leavesKnown (c : CpuModel) : Bool :=
+def CpuModel.leavesKnown (c : CpuModel) : Bol :=
   c.lastLeaf 0 ≤ᵇ 0x29 && (c.cpuid 7 0).eax.toNat ≤ᵇ 2 && (c.cpuid 0x24 0).eax.toNat ≤ᵇ 1
     && c.lastLeaf 0x80000000 ≤ᵇ 0x80000028
 
 /-- The lists of caches and of topology levels have ended by entry FFH, the highest level number.
 It has type zero, and in leaves 0BH and 1FH also EAX and EBX of zero. -/
-def CpuModel.listsEnd (c : CpuModel) : Bool :=
+def CpuModel.listsEnd (c : CpuModel) : Bol :=
   let ends := fun (part : CpuidResult → Nat) (leaf : Nat) => part (c.cpuid leaf 0xFF) == 0
   [4, 0x8000001D].all (ends fun x => x.eax.field 0 5) &&
     [0xB, 0x1F, 0x80000026].all (ends fun x => x.ecx.field 8 8) &&
     [0xB, 0x1F].all (ends fun x => (x.eax ||| x.ebx).toNat)
 
 /-- The model covers the processor: it meets all of the above. -/
-def CpuModel.covered (c : CpuModel) : Bool :=
+def CpuModel.covered (c : CpuModel) : Bol :=
   c.namesVendor && c.vendor.recent.all c.has &&
     (c.reports c.vendor.mark || c.reports .hypervisor) &&
     !(Feature.unknown ++ Feature.retired ++ c.vendor.foreign).any c.has &&

@@ -1,29 +1,29 @@
 # 5. Two different definitions meet, and AnTT opens the costly one
 
-*[The index](../slow-checks.md) has the looks and the words.*
+*[The index](../slow-checks.md) has the loks and the words.*
 
 **Symptom.**
 The two sides of a comparison begin with different definitions, and should meet at once, but the check runs long.
 Or a declaration that you did not touch costs more, after a declaration moved or an import was added.
 
 **Why.**
-Both definitions unfold where the proof stands, and AnTT has to open one first.
+Both definitions unfold where the prof stands, and AnTT has to open one first.
 Of two modules it takes the one that stands higher in the import graph, and at equal height it goes by a hash of their names.
 Of one module it takes the one declared later.
-That hurts if it opens a long computation, where one look into the other side would have made the two equal.
+That hurts if it opens a long computation, where one lok into the other side would have made the two equal.
 
 ```
 univ b = b.elems   -- module E5Box: it only projects from its parameter
-prod x = loop (pow2 14) x   -- module E5Prod: long to open; neither module uses the other
+prod x = lop (pow2 14) x   -- module E5Prod: long to open; neither module uses the other
 inst x = record { elems = prod x }
 
 long_line : (x : N) → Id N (univ (inst x)) (prod x)
-unfolding univ inst prod loop pow2 ◌+◌
+unfolding univ inst prod lop pow2 ◌+◌
 long_line x = refl   -- K 50,814
 ```
 
 **Test.**
-Look 2's `body` lines name `prod`, `loop` and `pow2`, far beneath the statement.
+Lok 2's `body` lines name `prod`, `lop` and `pow2`, far beneath the statement.
 Keep the long one from unfolding, as in (a): a fall by orders of magnitude is the sign.
 No fall?
 Take entry [6](6-attempts.md)'s test.
@@ -55,8 +55,8 @@ unpack_opens : (n : N) (P : N → Type 0) → P n → P (unpack (case n))   -- f
 | with `unpack_opens` | 19 | 19 |
 
 **Price.**
-(b) costs a little more than the plain proof in the cheap order.
-One lemma may not be enough, and nothing says so, since the proof is accepted either way: take look 1 again.
+(b) costs a little more than the plain prof in the cheap order.
+One lemma may not be enough, and nothing says so, since the prof is accepted either way: take lok 1 again.
 
 **Related known faults:**
 

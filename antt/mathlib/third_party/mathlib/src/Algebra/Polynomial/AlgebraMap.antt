@@ -280,7 +280,7 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use
       coeff-map, coeff-zero-eq-eval-zero, eval₂-hom, eval₂_at_zero, map-id, map-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      C-comp, IsRoot, X-comp, add-comp, comp-X, comp_assoc, eval-map, eval-mul-C_of_Commute,
+      C-comp, IsRot, X-comp, add-comp, comp-X, comp_assoc, eval-map, eval-mul-C_of_Commute,
       eval-mul-X, eval-one, eval-sub, eval₂-C, eval₂-X, eval₂-X-pow, eval₂-eq-sum, eval₂-monomial,
       eval₂_at_apply, map-C, map-monomial, mul-comp, neg-comp, sub-comp, zero-comp
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
@@ -290,7 +290,7 @@ pub mod Polynomial where
       C, X, monomial, sum, to_finsupp_iso
   unfoldable pub from mathlib.Algebra.Polynomial.Coeff.Polynomial use lcoeff
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRootᵖ, comp, eval, eval_ring_hom, eval₂, eval₂_add_monoid_hom, eval₂_ring_hom,
+      IsRotᵖ, comp, eval, eval_ring_hom, eval₂, eval₂_add_monoid_hom, eval₂_ring_hom,
       eval₂_ring_hom', map, map_ring_hom
 
 mod RingHom where
@@ -1212,13 +1212,13 @@ pub mod Polynomial where
         ∙ eval₂-eq-sum-range' (algebra_map R S) hn x
         ∙ Finset.sum_congr refl λ i _. sym (Algebra.smul_def _ _)
 
-  pub mod IsRoot where
+  pub mod IsRot where
     mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃sR : CommSemiring R⦄
         ⦃sS : Semiring S⦄ where
       pub of_eval₂-map-eq-zero : {p : R [X]} {f : R →+* S} (hf : Injective ⟦ f ⟧) {r : R}
           → eval₂ f (⟦ f ⟧ r) p ≡ 𝟘
-          → IsRoot p r
-      unfolding IsRootᵖ
+          → IsRot p r
+      unfolding IsRotᵖ
       of_eval₂-map-eq-zero {p} {f} hf {r} h =
           in_eq
             (Injective.unfold hf (eval r p) 𝟘 (rw (← eval₂-hom f r, h) (sym (RingHom.map-zero f))))
@@ -1226,7 +1226,7 @@ pub mod Polynomial where
       pub of_aeval-algebra_map-eq-zero :
           ⦃algRS : Algebra R S⦄ ⦃fsmRS : FaithfulSMul R S⦄ {p : R [X]} {r : R}
           (hr : aeval· (⟦ algebra_map R S ⟧ r) p ≡ 𝟘)
-          → IsRoot p r
+          → IsRot p r
       of_aeval-algebra_map-eq-zero hr =
           of_eval₂-map-eq-zero (FaithfulSMul.algebra_map-Injective R S) (rw aeval_def at hr)
 
@@ -1350,12 +1350,12 @@ pub mod Polynomial where
             (dvd-add_left (Finset.dvd-sum λ j hj. dvd_terms j (Finset.ne_of_mem-erase hj))).0 h)
           λ hi. rw (not_mem-support_iff.0 hi, zero-mul) (dvd-zero p)
 
-    pub dvd-term_of_IsRoot_of_dvd_terms :
-        {r p : S} {f : S [X]} (i : ℕ) (hr : IsRoot f r)
+    pub dvd-term_of_IsRot_of_dvd_terms :
+        {r p : S} {f : S [X]} (i : ℕ) (hr : IsRot f r)
         (h : (j : ℕ) → j ≢ i → p ∣ ⟦ coeff f ⟧ j * r ^ j)
         → p ∣ ⟦ coeff f ⟧ i * r ^ i
-    unfolding IsRootᵖ
-    dvd-term_of_IsRoot_of_dvd_terms {p} i hr h =
+    unfolding IsRotᵖ
+    dvd-term_of_IsRot_of_dvd_terms {p} i hr h =
         dvd-term_of_dvd-eval_of_dvd_terms i (rw (out_eq hr) (dvd-zero p)) h
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
@@ -1363,7 +1363,7 @@ pub mod Polynomial where
     -- noncommutative, but nevertheless any polynomial of the form `p * (𝐗 - 𝐂 r)` is sent to zero
     -- when evaluated at `r`.
     --
-    -- This is the key step in our proof of the Cayley-Hamilton theorem.
+    -- This is the key step in our prof of the Cayley-Hamilton theorem.
     pub eval-mul-X-sub-C : ⦃rR : Ring R⦄ {p : R [X]} (r : R) → eval r (p * (𝐗 - 𝐂 r)) ≡ 𝟘
     eval-mul-X-sub-C {p} r =
         rw (mul-sub p 𝐗 (𝐂 r), eval-sub, eval-mul-X, eval-mul-C_of_Commute (Commute.refl r),

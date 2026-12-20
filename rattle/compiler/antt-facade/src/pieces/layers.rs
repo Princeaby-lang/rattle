@@ -33,7 +33,7 @@ pub(crate) fn layers_of(module: &str) -> String {
 }
 
 /// Whether only the libraries that are told so may name it.
-pub(crate) fn is_set_apart(library: &str) -> bool {
+pub(crate) fn is_set_apart(library: &str) -> bol {
     library.ends_with(LAYERS)
 }
 

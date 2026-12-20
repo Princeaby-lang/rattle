@@ -22,7 +22,7 @@ use types::{Head, Ty};
 impl<'a> Walk<'a> {
     /// Whether matching a linear value against these leaves nothing linear behind, and so uses it
     /// up.
-    pub(crate) fn uses_up(&mut self, patterns: &[Pattern], place: Place) -> bool
+    pub(crate) fn uses_up(&mut self, patterns: &[Pattern], place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × All (HasPattern self.old) patterns.now }
         ensures { Keeps self.old self.new }
@@ -63,7 +63,7 @@ impl<'a> Walk<'a> {
     /// has taken it apart. A future's check counts on such drops, so they stay there.
     /// An arm after those for every variant has nothing to unpack, and is still to be checked.
     /// A temporary is a variable with no name, unless it stands for a box's value, which may be used again.
-    pub(crate) fn leave_nothing(&mut self, patterns: &[Pattern], place: Place) -> bool
+    pub(crate) fn leave_nothing(&mut self, patterns: &[Pattern], place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × All (HasPattern self.old) patterns.now }
         ensures { Keeps self.old self.new }
@@ -104,7 +104,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether it borrows no field, lists every one, and moves each linear one.
-    pub(crate) fn can_use_up(&mut self, pattern: Pattern, place: Place) -> bool
+    pub(crate) fn can_use_up(&mut self, pattern: Pattern, place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -120,7 +120,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a `let` takes apart a value that owns more than its fields, even if it moves none.
-    pub(crate) fn defuses(&mut self, pattern: Pattern, place: Place) -> bool
+    pub(crate) fn defuses(&mut self, pattern: Pattern, place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -139,7 +139,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a destructor has still to see this value.
-    pub(crate) fn must_stay_whole(&self, place: Place) -> bool
+    pub(crate) fn must_stay_whole(&self, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {
@@ -147,7 +147,7 @@ impl<'a> Walk<'a> {
     }
 
     /// An `impl Owns` alone must not make a pattern that moves nothing drop the fields.
-    fn would_drop_early(&mut self, pattern: Pattern, ty: Ty, variant: u32) -> bool
+    fn would_drop_early(&mut self, pattern: Pattern, ty: Ty, variant: u32) -> bol
         requires known { IsReady self.old × HasPattern self.old pattern × HasTy self.old ty }
         ensures { Keeps self.old self.new }
     {
@@ -164,7 +164,7 @@ impl<'a> Walk<'a> {
     }
 
     /// A linear enum is used up only inside a value that is taken apart, where nothing else could reach it.
-    pub(super) fn is_field_used_up(&mut self, pattern: Pattern, field: Place) -> bool
+    pub(super) fn is_field_used_up(&mut self, pattern: Pattern, field: Place) -> bol
         requires field { Has self.old field }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -180,7 +180,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether there is a pattern, and it moves or takes apart each linear part of its value.
-    fn consumes_if_any(&mut self, pattern: Option<Pattern>, may_take_apart: bool) -> bool
+    fn consumes_if_any(&mut self, pattern: Option<Pattern>, may_take_apart: bol) -> bol
         requires known { IsReady self.old × IfSome pattern (HasPattern self.old) }
         ensures { Keeps self.old self.new }
     {
@@ -193,7 +193,7 @@ impl<'a> Walk<'a> {
         may_take_apart && !self.has_borrowing_binding(whole) && self.takes_apart(whole)
     }
 
-    pub(crate) fn takes_apart(&mut self, pattern: Pattern) -> bool
+    pub(crate) fn takes_apart(&mut self, pattern: Pattern) -> bol
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
     {
@@ -210,7 +210,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether this part isn't linear, or names each of its fields.
-    fn leaves_nothing_whole(&mut self, part: Pattern) -> bool
+    fn leaves_nothing_whole(&mut self, part: Pattern) -> bol
         requires known { IsReady self.old × HasPattern self.old part }
         ensures { Keeps self.old self.new }
     {
@@ -232,7 +232,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Only such elements make a pattern move out of an array.
-    fn are_linear_structs(&mut self, elements: Run) -> bool
+    fn are_linear_structs(&mut self, elements: Run) -> bol
         requires { IsReady self.old × HasRun self.old.tree.now Column.subpatterns elements }
         ensures { Keeps self.old self.new }
     {
@@ -244,7 +244,7 @@ impl<'a> Walk<'a> {
         true
     }
 
-    pub(crate) fn is_linear_struct(&mut self, pattern: Pattern) -> bool
+    pub(crate) fn is_linear_struct(&mut self, pattern: Pattern) -> bol
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
     {
@@ -309,7 +309,7 @@ impl<'a> Walk<'a> {
         hidden
     }
 
-    fn has_part_to_drop(&mut self, pattern: Pattern) -> bool
+    fn has_part_to_drop(&mut self, pattern: Pattern) -> bol
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
     {
@@ -372,7 +372,7 @@ impl<'a> Walk<'a> {
         None
     }
 
-    fn is_plain_binding(&self, pattern: Pattern) -> bool
+    fn is_plain_binding(&self, pattern: Pattern) -> bol
         requires known { HasPattern self.now pattern }
     {
         matches!(
@@ -409,7 +409,7 @@ impl<'a> Walk<'a> {
         matched
     }
 
-    fn names_every_field(&mut self, place: Place, variant: u32, fields: Run) -> bool
+    fn names_every_field(&mut self, place: Place, variant: u32, fields: Run) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old × HasRun self.old.tree.now Column.subpatterns fields }
         ensures { Keeps self.old self.new }
@@ -419,7 +419,7 @@ impl<'a> Walk<'a> {
             && self.cx.fields(ty, variant).len() == self.tree.subpatterns(fields).len()
     }
 
-    fn leaves_linear_field(&mut self, place: Place, variant: u32, fields: Option<Run>) -> bool
+    fn leaves_linear_field(&mut self, place: Place, variant: u32, fields: Option<Run>) -> bol
         requires place { Has self.old place }
         requires known {
             IsReady self.old × IfSome fields (HasRun self.old.tree.now Column.subpatterns)
@@ -457,7 +457,7 @@ impl<'a> Walk<'a> {
         self.open.draft.close(span);
     }
 
-    pub(crate) fn has_linear_field(&mut self, ty: Ty) -> bool
+    pub(crate) fn has_linear_field(&mut self, ty: Ty) -> bol
         requires known { IsReady self.old × HasTy self.old ty }
         ensures { Keeps self.old self.new }
     {

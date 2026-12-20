@@ -9,11 +9,11 @@ public import X86.State.Apic
 @[expose] public section
 namespace X86
 
-def Countdown.hasDeadline : Countdown → Bool
+def Countdown.hasDeadline : Countdown → Bol
   | .counting _ _ _ => false
   | .deadline time => time != 0#64
 
-def Countdown.expires (now : Nat) : Countdown → Bool
+def Countdown.expires (now : Nat) : Countdown → Bol
   | .counting _ _ current => current == 1#32
   | .deadline time => time != 0#64 && time.toNat ≤ᵇ now
 
@@ -26,7 +26,7 @@ def Countdown.step (c : Countdown) (now : Nat) : Countdown :=
   | .deadline _ => if c.expires now then .deadline 0#64 else c
 
 /-- The timer will not interrupt. -/
-def Timer.silent (t : Timer) : Bool :=
+def Timer.silent (t : Timer) : Bol :=
   match t.countdown with
   | .counting _ _ current => t.masked || current == 0#32
   | .deadline time => t.masked || time == 0#64
@@ -76,11 +76,11 @@ def receive (a : Apic) : ApicSignal → Apic
   | .init => { a with initPending := true, sipiVector := none }
   | .sipi page => { a with sipiVector := some page }
   | .timer => a.admitTimer
-  | .doorbell => { a with doorbell := true }
+  | .dorbell => { a with dorbell := true }
 
 /-- After `priorityRaced` a spurious interrupt may come, unless the highest request waits for one in
 service. -/
-def raced (a : Apic) : Bool := a.priorityRaced && (a.deliverable.isSome || a.irr == 0#256)
+def raced (a : Apic) : Bol := a.priorityRaced && (a.deliverable.isSome || a.irr == 0#256)
 
 /-- A pending NMI or startup signal stays. SDM 3A 13.4.7.3 and 13.12.5. -/
 def afterInit (a : Apic) : Apic :=

@@ -41,7 +41,7 @@ def endDelay : Sem Unit := do
 def LoadableSeg.moveFrom (dst : LoadableSeg) (src : Sem Selector) : Sem Unit := do
   let delayed := dst.seg == .ss && (← startRegs).interruptShadow != .none
   let doubtful := delayed && (← quirk .stackLoadEndsDelay)
-  let ends ← anyBoolIf doubtful
+  let ends ← anyBolIf doubtful
   if ends then endDelay else do
     let r ← regs
     when (doubtful && r.systemFlags.tf && r.trapDue && !r.in8086Mode)
@@ -108,7 +108,7 @@ def pushSelector (size : Size) (s : Selector) : Sem Unit := do
   pushValue (Bits.zext width.bits s.toBits)
 
 /-- Tables and gates take two entries, and the second must have type zero. -/
-def wellFormedPair (s : Selector) : Sem Bool := do
+def wellFormedPair (s : Selector) : Sem Bol := do
   pure ((← findDescriptor s 1).any fun upper => upper.type == 0#5)
 
 /-- The descriptor, if this privilege level may see it. -/
@@ -119,8 +119,8 @@ def visibleDescriptor (s : Selector) : Sem (Option Descriptor) := do
 
 /-- Set ZF to whether the descriptor is visible and `accepted`; if so, `report` on it. If
 `paired`, it may have a second entry. -/
-def queryDescriptor (src : RegMem .b16) (paired : Bool)
-    (accepted : Selector → Descriptor → Sem Bool) (report : Descriptor → Sem Unit) : Sem Unit := do
+def queryDescriptor (src : RegMem .b16) (paired : Bol)
+    (accepted : Selector → Descriptor → Sem Bol) (report : Descriptor → Sem Unit) : Sem Unit := do
   udIn8086Mode
   let s := Selector.ofBits (← src.read)
   readingAhead (if paired && (← regs).efer.lma then [void (findDescriptor s 1)] else []) do
@@ -131,7 +131,7 @@ def queryDescriptor (src : RegMem .b16) (paired : Bool)
       setFlag .zf ok
       when ok (report d)
 
-def verifySegment (src : RegMem .b16) (allows : Segment → Bool) : Sem Unit :=
+def verifySegment (src : RegMem .b16) (allows : Segment → Bol) : Sem Unit :=
   queryDescriptor src false (fun s d => pure (!d.isSystem && allows (d.segment s))) fun _ => pure ()
 
 /-- On AMD the memory form may run in an 8086 mode, against APM 3 VERW. -/
@@ -144,20 +144,20 @@ def execVerw : RegMem .b16 → Sem Unit
       let s := Selector.ofBits (← readMem .b16 a)
       if free then do
         maybe (void (findDescriptor s 0))
-        setFlag .zf (← anyBool)
+        setFlag .zf (← anyBol)
       else do
         setFlag .zf ((← visibleDescriptor s).any fun d => !d.isSystem && (d.segment s).writable)
     else verifySegment (.mem a) Segment.writable
 
 /-- Only 64-bit code checks the type of a table's second entry. APM 3 LSL. -/
-def hasLimit (s : Selector) (d : Descriptor) : Sem Bool := do
+def hasLimit (s : Selector) (d : Descriptor) : Sem Bol := do
   let r ← regs
   if d.isTable r && r.in64BitMode then wellFormedPair s
   else if ← showsIf .larLslSecondEntryInLimit (d.isTable r && r.efer.lma) then do
     pure (← findDescriptor s 1).isSome
   else pure (d.isTable r || !d.isSystem)
 
-def hasRights (s : Selector) (d : Descriptor) : Sem Bool := do
+def hasRights (s : Selector) (d : Descriptor) : Sem Bol := do
   let r ← regs
   let gate := d.hasType r Descriptor.callGate || d.isTaskGate r
   if ← showsIf .larSkipsSecondEntry (r.efer.lma && (gate || d.isTable r)) then pure true

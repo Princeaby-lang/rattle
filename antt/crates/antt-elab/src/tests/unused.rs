@@ -286,8 +286,8 @@ fn what_the_reading_ahead_passes_over_hides_no_path_and_no_use() {
     ] {
         assert_eq!(unused(&files, &format!("{head}{rest}")), expected, "{rest}");
     }
-    let rooted = "from lib.M use N\n\npub f : N → N\nf «package» = package.oth.O.k\n";
-    assert!(unused(&files, rooted).is_empty());
+    let roted = "from lib.M use N\n\npub f : N → N\nf «package» = package.oth.O.k\n";
+    assert!(unused(&files, roted).is_empty());
     let as_a_part = "from lib.M use N, z, ◌+◌ as ◌Id◌, ◌+◌ as plus\n\npub t : N → N → N\nt = lib.M.◌+◌\n\npub p : (Id) N z z → N\np q = z\n\npub b : N\nb = z Id z\n";
     assert_eq!(unused(&files, as_a_part), ["◌+◌ as plus"]);
     let in_a_block = "from lib.M use N, z\n\nabbrev v : record { oth : record { O : record { k : N } } }\nv = record { oth = record { O = record { k = z } } }\n\nmod _ (x : N) where\n  open v use oth\n  pub c : N\n  c = oth.O.k\n\npub d : N\nd = oth.O.k\n";
@@ -413,8 +413,8 @@ fn a_line_that_nothing_uses_raises_no_module() {
 /// was elaborated. `Uses` is edited, and elaborated again over the files of the others. Its own file comes out as in a check from nothing.
 #[test]
 fn a_line_that_nothing_uses_raises_no_module_that_is_taken_from_its_file() {
-    let root = std::env::temp_dir().join(format!("antt-unused-at-load-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
+    let rot = std::env::temp_dir().join(format!("antt-unused-at-load-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&rot);
     let names = ["N", "Low", "Mid", "F", "Q", "Uses"];
     let run = |cache: &str, more: &str| {
         let texts = [
@@ -428,7 +428,7 @@ fn a_line_that_nothing_uses_raises_no_module_that_is_taken_from_its_file() {
         let map: Map<String, String> = (names.iter().zip(texts))
             .map(|(n, s)| (n.to_string(), s))
             .collect();
-        let dir = root.join(cache);
+        let dir = rot.join(cache);
         let checked = antt_terms::with_large_stack({
             let dir = dir.clone();
             move |stack| {
@@ -458,5 +458,5 @@ fn a_line_that_nothing_uses_raises_no_module_that_is_taken_from_its_file() {
         warm == run("fresh", more).1,
         "over the cache and from nothing"
     );
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&rot);
 }

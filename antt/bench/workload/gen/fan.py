@@ -8,7 +8,7 @@ N independent one-line lemmas — the WIDTH knob: N definitions with no dependen
 each reading only the body of 'add' — and one definition 'all' whose check unfolds every one
 of them — the FAN-IN knob: one task whose read trace contains all N bodies, the worst case for
 a verifying-trace cache (editing any lemma re-checks 'all') and the longest single task for a
-worker pool.
+worker pol.
 
     python3 gen/fan.py N > gen/FanN.core.antt
 

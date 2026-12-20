@@ -173,7 +173,7 @@ mod TopologicalSpace where
   pub from mathlib.Topology.Bases.TopologicalSpace use exists_Countable-Dense
   pub from mathlib.Topology.Defs.Basic.TopologicalSpace use IsOpenᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use dist_triangle
   unfoldable pub from mathlib.Prelude.Topology use dist
   pub from mathlib.Prelude.Basic use Sigma
@@ -197,13 +197,13 @@ pub mod Metric where
       → X ⊎ Y
       → ℝ
   glue_dist {Z} Φ Ψ ε a b = elim a [
-    | Root.Sum.inl x ↦ elim b [
-      | Root.Sum.inl y ↦ dist x y
-      | Root.Sum.inr y ↦ ⨅ (λ (p : Z). dist x (Φ p) + dist y (Ψ p)) + ε
+    | Rot.Sum.inl x ↦ elim b [
+      | Rot.Sum.inl y ↦ dist x y
+      | Rot.Sum.inr y ↦ ⨅ (λ (p : Z). dist x (Φ p) + dist y (Ψ p)) + ε
     ]
-    | Root.Sum.inr x ↦ elim b [
-      | Root.Sum.inl y ↦ ⨅ (λ (p : Z). dist y (Φ p) + dist x (Ψ p)) + ε
-      | Root.Sum.inr y ↦ dist x y
+    | Rot.Sum.inr x ↦ elim b [
+      | Rot.Sum.inl y ↦ ⨅ (λ (p : Z). dist y (Φ p) + dist x (Ψ p)) + ε
+      | Rot.Sum.inr y ↦ dist x y
     ]
   ]
 
@@ -215,7 +215,7 @@ pub mod Metric where
     glue_dist_self Φ Ψ ε (mathlib.Base.Std.Types.Sum.inr a) = dist_self a
 
     pub glue_dist-glued-points : ⦃neZ : Nonempty Z⦄ (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ) (p : Z)
-        → glue_dist Φ Ψ ε (Root.Sum.inl (Φ p)) (Root.Sum.inr (Ψ p)) ≡ ε
+        → glue_dist Φ Ψ ε (Rot.Sum.inl (Φ p)) (Rot.Sum.inr (Ψ p)) ≡ ε
     unfolding BddBelowᵖ glue_dist Set Set.Nonemptyᵖ lower_bounds ◌∈ᵖ◌
     glue_dist-glued-points Φ Ψ ε p =
         simp
@@ -247,7 +247,7 @@ pub mod Metric where
         dist_comm a b
 
     pub glue_dist-swap : (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ) (x y : X ⊎ Y)
-        → glue_dist Ψ Φ ε (Root.Sum.swap x) (Root.Sum.swap y) ≡ glue_dist Φ Ψ ε x y
+        → glue_dist Ψ Φ ε (Rot.Sum.swap x) (Rot.Sum.swap y) ≡ glue_dist Φ Ψ ε x y
     unfolding glue_dist mathlib.Core.Data.Sum.Basic.Sum.swap
     glue_dist-swap Φ Ψ ε (mathlib.Base.Std.Types.Sum.inl _) (mathlib.Base.Std.Types.Sum.inl _) =
         refl
@@ -259,22 +259,22 @@ pub mod Metric where
         refl
 
     pub le-glue_dist-inl-inr : (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ) (x : X) (y : Y)
-        → ε ≤ glue_dist Φ Ψ ε (Root.Sum.inl x) (Root.Sum.inr y)
+        → ε ≤ glue_dist Φ Ψ ε (Rot.Sum.inl x) (Rot.Sum.inr y)
     unfolding glue_dist
     le-glue_dist-inl-inr Φ Ψ ε x y =
         le-add_of_nonneg_left
           (Real.i_inf_nonneg λ p. add_nonneg (dist_nonneg {x = x}) (dist_nonneg {x = y}))
 
     pub le-glue_dist-inr-inl : (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ) (x : Y) (y : X)
-        → ε ≤ glue_dist Φ Ψ ε (Root.Sum.inr x) (Root.Sum.inl y)
+        → ε ≤ glue_dist Φ Ψ ε (Rot.Sum.inr x) (Rot.Sum.inl y)
     le-glue_dist-inr-inl Φ Ψ ε x y =
-        rw (glue_dist_comm Φ Ψ ε (Root.Sum.inr x)) (le-glue_dist-inl-inr Φ Ψ ε y x)
+        rw (glue_dist_comm Φ Ψ ε (Rot.Sum.inr x)) (le-glue_dist-inl-inr Φ Ψ ε y x)
 
     glue_dist_triangle-inl-inr-inr :
         ⦃neZ : Nonempty Z⦄ (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ) (x : X) (y z : Y)
-        → glue_dist Φ Ψ ε (Root.Sum.inl x) (Root.Sum.inr z)
-          ≤ glue_dist Φ Ψ ε (Root.Sum.inl x) (Root.Sum.inr y)
-            + glue_dist Φ Ψ ε (Root.Sum.inr y) (Root.Sum.inr z)
+        → glue_dist Φ Ψ ε (Rot.Sum.inl x) (Rot.Sum.inr z)
+          ≤ glue_dist Φ Ψ ε (Rot.Sum.inl x) (Rot.Sum.inr y)
+            + glue_dist Φ Ψ ε (Rot.Sum.inr y) (Rot.Sum.inr z)
     unfolding BddBelowᵖ glue_dist Set.Nonemptyᵖ Set.Unwrapᵖ lower_bounds ◌∈ᵖ◌
     glue_dist_triangle-inl-inr-inr Φ Ψ ε x y z =
         let h : ⨅ (λ (p : Z). dist x (Φ p) + dist z (Ψ p))
@@ -291,9 +291,9 @@ pub mod Metric where
     glue_dist_triangle-inl-inr-inl :
         ⦃neZ : Nonempty Z⦄ (Φ : Z → X) (Ψ : Z → Y) (ε : ℝ)
         (H : (p q : Z) → ∣ dist (Φ p) (Φ q) - dist (Ψ p) (Ψ q) ∣ ≤ # 2 * ε) (x : X) (y : Y) (z : X)
-        → glue_dist Φ Ψ ε (Root.Sum.inl x) (Root.Sum.inl z)
-          ≤ glue_dist Φ Ψ ε (Root.Sum.inl x) (Root.Sum.inr y)
-            + glue_dist Φ Ψ ε (Root.Sum.inr y) (Root.Sum.inl z)
+        → glue_dist Φ Ψ ε (Rot.Sum.inl x) (Rot.Sum.inl z)
+          ≤ glue_dist Φ Ψ ε (Rot.Sum.inl x) (Rot.Sum.inr y)
+            + glue_dist Φ Ψ ε (Rot.Sum.inr y) (Rot.Sum.inl z)
     unfolding glue_dist
     glue_dist_triangle-inl-inr-inl Φ Ψ ε H x y z =
         rw (add-add-add_comm {G = ℝ} _, add_assoc {G = ℝ} _)
@@ -337,20 +337,20 @@ pub mod Metric where
     glue_dist_triangle Φ Ψ ε H (mathlib.Base.Std.Types.Sum.inr x) (mathlib.Base.Std.Types.Sum.inl y)
           (mathlib.Base.Std.Types.Sum.inl z) =
         let s = glue_dist-swap Φ Ψ ε in
-        rw (← s (mathlib.Base.Std.Types.Sum.inr x) (Root.Sum.inl z),
-            ← s (Root.Sum.inr x) (Root.Sum.inl y), ← s (Root.Sum.inl y) (Root.Sum.inl z))
+        rw (← s (mathlib.Base.Std.Types.Sum.inr x) (Rot.Sum.inl z),
+            ← s (Rot.Sum.inr x) (Rot.Sum.inl y), ← s (Rot.Sum.inl y) (Rot.Sum.inl z))
           (glue_dist_triangle-inl-inr-inr Ψ Φ ε x y z)
-    glue_dist_triangle Φ Ψ ε H (Root.Sum.inr x) (Root.Sum.inl y) (Root.Sum.inr z) =
+    glue_dist_triangle Φ Ψ ε H (Rot.Sum.inr x) (Rot.Sum.inl y) (Rot.Sum.inr z) =
         let s = glue_dist-swap Φ Ψ ε in
-        rw (← s (Root.Sum.inr x) (Root.Sum.inr z), ← s (Root.Sum.inr x) (Root.Sum.inl y),
-            ← s (Root.Sum.inl y) (Root.Sum.inr z))
+        rw (← s (Rot.Sum.inr x) (Rot.Sum.inr z), ← s (Rot.Sum.inr x) (Rot.Sum.inl y),
+            ← s (Rot.Sum.inl y) (Rot.Sum.inr z))
           (glue_dist_triangle-inl-inr-inl Ψ Φ ε (λ p q. rw abs-sub_comm (H p q)) x y z)
-    glue_dist_triangle Φ Ψ ε H (Root.Sum.inr x) (Root.Sum.inr y) (Root.Sum.inl z) =
+    glue_dist_triangle Φ Ψ ε H (Rot.Sum.inr x) (Rot.Sum.inr y) (Rot.Sum.inl z) =
         let c = glue_dist_comm Φ Ψ ε in
-        rw (c (Root.Sum.inr x) (Root.Sum.inl z), c (Root.Sum.inr x) (Root.Sum.inr y),
-            c (Root.Sum.inr y) (Root.Sum.inl z), add_comm)
+        rw (c (Rot.Sum.inr x) (Rot.Sum.inl z), c (Rot.Sum.inr x) (Rot.Sum.inr y),
+            c (Rot.Sum.inr y) (Rot.Sum.inl z), add_comm)
           (glue_dist_triangle-inl-inr-inr Φ Ψ ε z y x)
-    glue_dist_triangle Φ Ψ ε H (Root.Sum.inr x) (Root.Sum.inr y) (Root.Sum.inr z) =
+    glue_dist_triangle Φ Ψ ε H (Rot.Sum.inr x) (Rot.Sum.inr y) (Rot.Sum.inr z) =
         unfold glue_dist in dist_triangle x y z
 
     pub eq_of_glue_dist-eq-zero :
@@ -381,32 +381,32 @@ pub mod Metric where
           (λ (left, right). obtain left λ δX (δX0, hX). obtain right λ δY (δY0, hY).
               ∣ (min (min δX δY) ε, (lt-min (lt-min δX0 δY0) hε,
                 elim [
-                  | Root.Sum.inl a ↦ elim [
-                    | Root.Sum.inl b ↦ λ h. hX a b (
+                  | Rot.Sum.inl a ↦ elim [
+                    | Rot.Sum.inl b ↦ λ h. hX a b (
                         (let a'' : El (
-                              glue_dist Φ Ψ ε (Root.Sum.inl a) (Root.Sum.inl b) <ᵖ δX
-                              ∧ᵖ glue_dist Φ Ψ ε (Root.Sum.inl a) (Root.Sum.inl b) <ᵖ δY) =
+                              glue_dist Φ Ψ ε (Rot.Sum.inl a) (Rot.Sum.inl b) <ᵖ δX
+                              ∧ᵖ glue_dist Φ Ψ ε (Rot.Sum.inl a) (Rot.Sum.inl b) <ᵖ δY) =
                             by_order (in_linear δX) h (reify points) tt in
                           a'') ⬝₀)
-                    | Root.Sum.inr b ↦ λ h. absurd (
+                    | Rot.Sum.inr b ↦ λ h. absurd (
                         not-lt_of_ge (le-glue_dist-inl-inr Φ Ψ ε a b)
                           (by_order (in_linear ε) h (reify points) tt))
                   ]
-                  | Root.Sum.inr a ↦ elim [
-                    | Root.Sum.inl b ↦ λ h. absurd (
+                  | Rot.Sum.inr a ↦ elim [
+                    | Rot.Sum.inl b ↦ λ h. absurd (
                         not-lt_of_ge (le-glue_dist-inr-inl Φ Ψ ε a b)
                           (by_order (in_linear ε) h (reify points) tt))
-                    | Root.Sum.inr b ↦ λ h. hY a b (
+                    | Rot.Sum.inr b ↦ λ h. hY a b (
                         (let a'' : El (
-                              glue_dist Φ Ψ ε (Root.Sum.inr a) (Root.Sum.inr b) <ᵖ δX
-                              ∧ᵖ glue_dist Φ Ψ ε (Root.Sum.inr a) (Root.Sum.inr b) <ᵖ δY) =
+                              glue_dist Φ Ψ ε (Rot.Sum.inr a) (Rot.Sum.inr b) <ᵖ δX
+                              ∧ᵖ glue_dist Φ Ψ ε (Rot.Sum.inr a) (Rot.Sum.inr b) <ᵖ δY) =
                             by_order (in_linear δX) h (reify points) tt in
                           a'') ⬝₁)
                   ]
                 ])) ∣₁,
             λ a. obtain a λ ε (ε0, H).
-              (∣ (ε, (ε0, λ x x'. H (Root.Sum.inl x) (Root.Sum.inl x'))) ∣₁,
-                ∣ (ε, (ε0, λ x x'. H (Root.Sum.inr x) (Root.Sum.inr x'))) ∣₁))
+              (∣ (ε, (ε0, λ x x'. H (Rot.Sum.inl x) (Rot.Sum.inl x'))) ∣₁,
+                ∣ (ε, (ε0, λ x x'. H (Rot.Sum.inr x) (Rot.Sum.inr x'))) ∣₁))
 
   -- Given two maps `Φ` and `Ψ` into metric spaces `X` and `Y` such that the distances between `Φ p`
   -- and `Φ q`, and between `Ψ p` and `Ψ q`, coincide up to `# 2 * ε` where `ε > 𝟘`, one can almost
@@ -432,7 +432,7 @@ pub mod Metric where
               NnReal.mk (glue_dist Φ Ψ ε x y) (
                 dist_nonneg' (glue_dist Φ Ψ ε) (λ x. glue_dist_self Φ Ψ ε x)
                   (λ x y. glue_dist_comm Φ Ψ ε x y) λ x y z. glue_dist_triangle Φ Ψ ε H x y z)));
-      to_uniform_space = Root.Sum.uniform_space;
+      to_uniform_space = Rot.Sum.uniform_space;
       uniformity_dist' =
           unfold dist in
           in_eq (
@@ -460,26 +460,26 @@ pub mod Metric where
       -- Distance on a disjoint union. There are many (noncanonical) ways to put a distance
       -- compatible with each factor. If the two spaces are bounded, one can say for instance that
       -- each point in the first is at distance diam X + diam Y + 1 of each point in the second.
-      -- Instead, we choose a construction that works for unbounded spaces, but requires basepoints,
+      -- Instead, we chose a construction that works for unbounded spaces, but requires basepoints,
       -- chosen arbitrarily. We embed isometrically each factor, set the basepoints at distance 1,
       -- arbitrarily, and say that the distance from `a` to `b` is the sum of the distances of `a`
       -- and `b` to their respective basepoints, plus the distance 1 between the basepoints. Since
       -- there is an arbitrary choice in this construction, it is not an instance.
       unfoldable pub dist : X ⊎ Y → X ⊎ Y → ℝ
       dist a b = elim a [
-        | Root.Sum.inl a ↦ elim b [
-          | Root.Sum.inl a' ↦ Root.dist a a'
-          | Root.Sum.inr b ↦
-              Root.dist a (Nonempty.some (Nonempty.intro a))
+        | Rot.Sum.inl a ↦ elim b [
+          | Rot.Sum.inl a' ↦ Rot.dist a a'
+          | Rot.Sum.inr b ↦
+              Rot.dist a (Nonempty.some (Nonempty.intro a))
               + 𝟙
-              + Root.dist (Nonempty.some (Nonempty.intro b)) b
+              + Rot.dist (Nonempty.some (Nonempty.intro b)) b
         ]
-        | Root.Sum.inr b' ↦ elim b [
-          | Root.Sum.inl a' ↦
-              Root.dist b' (Nonempty.some (Nonempty.intro b'))
+        | Rot.Sum.inr b' ↦ elim b [
+          | Rot.Sum.inl a' ↦
+              Rot.dist b' (Nonempty.some (Nonempty.intro b'))
               + 𝟙
-              + Root.dist (Nonempty.some (Nonempty.intro a')) a'
-          | Root.Sum.inr b ↦ Root.dist b' b
+              + Rot.dist (Nonempty.some (Nonempty.intro a')) a'
+          | Rot.Sum.inr b ↦ Rot.dist b' b
         ]
       ]
 
@@ -526,13 +526,13 @@ pub mod Metric where
       dist_comm (mathlib.Base.Std.Types.Sum.inr val) (mathlib.Base.Std.Types.Sum.inr val') =
           simp (mathlib.Prelude.Topology.dist_comm val' val)
 
-      pub one-le-dist-inl-inr : {x : X} {y : Y} → 𝟙 ≤ dist (Root.Sum.inl-at x) (Root.Sum.inr y)
+      pub one-le-dist-inl-inr : {x : X} {y : Y} → 𝟙 ≤ dist (Rot.Sum.inl-at x) (Rot.Sum.inr y)
       unfolding dist
       one-le-dist-inl-inr =
           le_trans (le-add_of_nonneg_left (dist_nonneg {α = X}))
             (le-add_of_nonneg_right (dist_nonneg {α = Y}))
 
-      pub one-le-dist-inr-inl : {x : X} {y : Y} → 𝟙 ≤ dist (Root.Sum.inr-at y) (Root.Sum.inl x)
+      pub one-le-dist-inr-inl : {x : X} {y : Y} → 𝟙 ≤ dist (Rot.Sum.inr-at y) (Rot.Sum.inl x)
       one-le-dist-inr-inl = rw dist_comm one-le-dist-inl-inr
 
       pub mem-uniformity : (s : Set ((X ⊎ Y) × (X ⊎ Y)))
@@ -566,10 +566,10 @@ pub mod Metric where
               in_and
                 (mem-uniformity-dist.1 (
                   ∣ (ε, (ε0,
-                    λ x x'. H (Root.Sum.inl (（ x ， x' ）).0) (Root.Sum.inl (（ x ， x' ）).1))) ∣₁))
+                    λ x x'. H (Rot.Sum.inl (（ x ， x' ）).0) (Rot.Sum.inl (（ x ， x' ）).1))) ∣₁))
                 (mem-uniformity-dist.1 (
                   ∣ (ε, (ε0,
-                    λ x x'. H (Root.Sum.inr (（ x ， x' ）).0) (Root.Sum.inr (（ x ， x' ）).1))) ∣₁)))
+                    λ x x'. H (Rot.Sum.inr (（ x ， x' ）).0) (Rot.Sum.inr (（ x ， x' ）).1))) ∣₁)))
 
   mod _ {ℓ κ} {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y⦄ ⦃metX : MetricSpace X⦄
       ⦃metY : MetricSpace Y⦄ where
@@ -595,13 +595,13 @@ pub mod Metric where
 
         go : (x x' x'' : X ⊎ Y)
             → Metric.Sum.dist x x'' ≤ Metric.Sum.dist x x' + Metric.Sum.dist x' x''
-        go (Root.Sum.inl p) (Root.Sum.inl q) (Root.Sum.inl r) =
+        go (Rot.Sum.inl p) (Rot.Sum.inl q) (Rot.Sum.inl r) =
             unfold Metric.Sum.dist in dist_triangle p q r
-        go (Root.Sum.inl p) (Root.Sum.inl q) (Root.Sum.inr r) = m p r _ _ _
-        go (Root.Sum.inl p) (Root.Sum.inr q) z = m p q _ _ _
-        go (Root.Sum.inr p) (Root.Sum.inl q) z = m q p _ _ _
-        go (Root.Sum.inr p) (Root.Sum.inr q) (Root.Sum.inl r) = m r p _ _ _
-        go (Root.Sum.inr p) (Root.Sum.inr q) (Root.Sum.inr r) =
+        go (Rot.Sum.inl p) (Rot.Sum.inl q) (Rot.Sum.inr r) = m p r _ _ _
+        go (Rot.Sum.inl p) (Rot.Sum.inr q) z = m p q _ _ _
+        go (Rot.Sum.inr p) (Rot.Sum.inl q) z = m q p _ _ _
+        go (Rot.Sum.inr p) (Rot.Sum.inr q) (Rot.Sum.inl r) = m r p _ _ _
+        go (Rot.Sum.inr p) (Rot.Sum.inr q) (Rot.Sum.inr r) =
             unfold Metric.Sum.dist in dist_triangle p q r
 
     pub metric_space_sum-eq_of_dist-eq-zero : (p q : X ⊎ Y) → Metric.Sum.dist p q ≡ 𝟘 → p ≐ q
@@ -635,7 +635,7 @@ pub mod Metric where
               Metric.Sum.dist_comm metric_space_sum-dist-triangle);
         edist_dist' =
             unfold NnReal.mk NnReal.to_real dist in λ x y. in_eq (EnnReal.coe-NnReal-eq _);
-        to_uniform_space = Root.Sum.uniform_space;
+        to_uniform_space = Rot.Sum.uniform_space;
         uniformity_dist' =
             unfold dist in
             in_eq (uniformity-dist_of_mem-uniformity 𝟘 Metric.Sum.dist Metric.Sum.mem-uniformity);
@@ -648,12 +648,12 @@ pub mod Metric where
     }
 
     -- The left injection of a space in a disjoint union is an isometry
-    pub Isometry-inl : Isometry (Root.Sum.inl-at {α = X} {β = Y})
+    pub Isometry-inl : Isometry (Rot.Sum.inl-at {α = X} {β = Y})
     unfolding Metric.Sum.dist dist
     Isometry-inl = Isometry.of_dist-eq λ x y. refl
 
     -- The right injection of a space in a disjoint union is an isometry
-    pub Isometry-inr : Isometry (Root.Sum.inr-at {α = X} {β = Y})
+    pub Isometry-inr : Isometry (Rot.Sum.inr-at {α = X} {β = Y})
     unfolding Metric.Sum.dist dist
     Isometry-inr = Isometry.of_dist-eq λ x y. refl
 
@@ -661,107 +661,107 @@ pub mod Metric where
     pub dist-eq {ℓ κ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ {Y : Type κ} ⦃cY : Coded Y⦄ ⦃metX : MetricSpace X⦄
         ⦃metY : MetricSpace Y⦄ {x y : X ⊎ Y}
-        → Root.dist x y ≡ dist x y
-    unfolding Root.dist
+        → Rot.dist x y ≡ dist x y
+    unfolding Rot.dist
     dist-eq = refl
 
   pub mod Sigma where
     mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {E : ι → Type κ} ⦃cE : (a : ι) → Coded (E a)⦄
         ⦃metE : (i : ι) → MetricSpace (E i)⦄ where
       -- Distance on a disjoint union. There are many (noncanonical) ways to put a distance
-      -- compatible with each factor. We choose a construction that works for unbounded spaces, but
+      -- compatible with each factor. We chose a construction that works for unbounded spaces, but
       -- requires basepoints, chosen arbitrarily. We embed isometrically each factor, set the
       -- basepoints at distance 1, arbitrarily, and say that the distance from `a` to `b` is the sum
       -- of the distances of `a` and `b` to their respective basepoints, plus the distance 1 between
       -- the basepoints. Since there is an arbitrary choice in this construction, it is not an
       -- instance.
-      unfoldable pub dist : Root.Sigma E → Root.Sigma E → ℝ
+      unfoldable pub dist : Rot.Sigma E → Rot.Sigma E → ℝ
       dist a b =
-          diteᶜ (a.fst ≡ᵖ b.fst) (λ h. Root.dist a.snd (cast (rw (out_eq h) in_refl) b.snd))
+          diteᶜ (a.fst ≡ᵖ b.fst) (λ h. Rot.dist a.snd (cast (rw (out_eq h) in_refl) b.snd))
             λ _.
-              Root.dist a.snd (Nonempty.some (Nonempty.intro a.snd))
+              Rot.dist a.snd (Nonempty.some (Nonempty.intro a.snd))
               + 𝟙
-              + Root.dist (Nonempty.some (Nonempty.intro b.snd)) b.snd
+              + Rot.dist (Nonempty.some (Nonempty.intro b.snd)) b.snd
 
       -- A `Dist` structure on the disjoint union `Sigma λ i. E i`. We embed isometrically each
       -- factor, set the basepoints at distance 1, arbitrarily, and say that the distance from `a`
       -- to `b` is the sum of the distances of `a` and `b` to their respective basepoints, plus the
       -- distance 1 between the basepoints. Since there is an arbitrary choice in this construction,
       -- it is not an instance.
-      abbrev pub has_dist : Dist (Root.Sigma E)
+      abbrev pub has_dist : Dist (Rot.Sigma E)
       has_dist = record { dist = dist }
 
       pub dist_same : (i : ι) (x y : E i)
-          → Root.dist ⦃i = has_dist⦄ (Root.Sigma.mk {β = E} i x) (Root.Sigma.mk i y) ≡ Root.dist x y
-      unfolding dist Root.dist
+          → Rot.dist ⦃i = has_dist⦄ (Rot.Sigma.mk {β = E} i x) (Rot.Sigma.mk i y) ≡ Rot.dist x y
+      unfolding dist Rot.dist
       dist_same i x y =
           dite-eq_left_of_eq-true {dc = classical} (eq_self i)
           ∙ ap (mathlib.Prelude.Topology.dist x)
               (Eq.rec_refl U U-coded ⟨ E i ⟩ (λ z _. z.carrier) y in_refl)
 
       pub dist-ne : {i j : ι} (h : i ≢ j) (x : E i) (y : E j)
-          → Root.dist ⦃i = has_dist⦄ (Root.Sigma.mk {β = E} i x) (Root.Sigma.mk j y)
-            ≡ Root.dist x (Nonempty.some (Nonempty.intro x))
+          → Rot.dist ⦃i = has_dist⦄ (Rot.Sigma.mk {β = E} i x) (Rot.Sigma.mk j y)
+            ≡ Rot.dist x (Nonempty.some (Nonempty.intro x))
               + 𝟙
-              + Root.dist (Nonempty.some (Nonempty.intro y)) y
-      unfolding dist Root.dist
+              + Rot.dist (Nonempty.some (Nonempty.intro y)) y
+      unfolding dist Rot.dist
       dist-ne h x y = dite-eq_right {h = Classical.prop_decidable _} λ e. h (out_eq e)
 
       pub one-le-dist_of_ne : {i j : ι} (h : i ≢ j) (x : E i) (y : E j)
-          → 𝟙 ≤ Root.dist ⦃i = has_dist⦄ (Root.Sigma.mk {β = E} i x) (Root.Sigma.mk j y)
+          → 𝟙 ≤ Rot.dist ⦃i = has_dist⦄ (Rot.Sigma.mk {β = E} i x) (Rot.Sigma.mk j y)
       one-le-dist_of_ne {i} {j} h x y = rw (dist-ne h x y) (
           le_trans (le-add_of_nonneg_left (dist_nonneg {α = E i}))
             (le-add_of_nonneg_right (dist_nonneg {α = E j})))
 
       pub fst-eq_of_dist-lt-one :
-          (x y : Root.Sigma E) (h : Root.dist ⦃i = has_dist⦄ x y < 𝟙) → x.fst ≡ y.fst
+          (x y : Rot.Sigma E) (h : Rot.dist ⦃i = has_dist⦄ x y < 𝟙) → x.fst ≡ y.fst
       fst-eq_of_dist-lt-one x y h =
           suppose_not λ n. absurd (not-le_of_gt h (one-le-dist_of_ne n x.snd y.snd))
 
-      pub dist_triangle : (x y z : Root.Sigma E)
-          → let instance j = has_dist in Root.dist x z ≤ Root.dist x y + Root.dist y z
+      pub dist_triangle : (x y z : Rot.Sigma E)
+          → let instance j = has_dist in Rot.dist x z ≤ Rot.dist x y + Rot.dist y z
       dist_triangle x y z = T x.fst y.fst z.fst x.snd y.snd z.snd
         where
           T : (i j k : ι) (a : E i) (b : E j) (c : E k)
               → let instance d = has_dist in
-                Root.dist (Root.Sigma.mk {β = E} i a) (Root.Sigma.mk k c)
-                ≤ Root.dist (Root.Sigma.mk {β = E} i a) (Root.Sigma.mk j b)
-                  + Root.dist (Root.Sigma.mk {β = E} j b) (Root.Sigma.mk k c)
+                Rot.dist (Rot.Sigma.mk {β = E} i a) (Rot.Sigma.mk k c)
+                ≤ Rot.dist (Rot.Sigma.mk {β = E} i a) (Rot.Sigma.mk j b)
+                  + Rot.dist (Rot.Sigma.mk {β = E} j b) (Rot.Sigma.mk k c)
           T i j k a =
               let S = dist_same in
               or_elim (eq-or-ne i k)
                 (λ h. rw (← h) (
                   or_elim (eq-or-ne i j)
-                    (λ e. rw (← e) λ b c. rw (S i a c, S i a b, S i b c) (Root.dist_triangle a b c))
+                    (λ e. rw (← e) λ b c. rw (S i a c, S i a b, S i b c) (Rot.dist_triangle a b c))
                     λ p b c.
-                      let t : Root.dist a c
-                          ≤ Root.dist a (Nonempty.some (Nonempty.intro a))
-                            + Root.dist (Nonempty.some (Nonempty.intro c)) c =
-                        Root.dist_triangle {α = E i} _ _ _ in
+                      let t : Rot.dist a c
+                          ≤ Rot.dist a (Nonempty.some (Nonempty.intro a))
+                            + Rot.dist (Nonempty.some (Nonempty.intro c)) c =
+                        Rot.dist_triangle {α = E i} _ _ _ in
                       linarith
                         (over_field ℝ
                           ⨾ t
                           ⨾ S i a c
                           ⨾ dist-ne p a b
                           ⨾ dist-ne (Ne.symm p) b c
-                          ⨾ Root.dist_triangle b (Nonempty.some (Nonempty.intro b)) b
+                          ⨾ Rot.dist_triangle b (Nonempty.some (Nonempty.intro b)) b
                           ⨾ dist_nonneg {x = b} {y = b})
                         (reify terms) found tt))
                 λ q.
                   or_elim (eq-or-ne i j)
                     (λ e. rw (← e) λ b c.
-                      let t : Root.dist a (Nonempty.some (Nonempty.intro a))
-                          ≤ Root.dist a b + Root.dist b (Nonempty.some (Nonempty.intro b)) =
-                        Root.dist_triangle {α = E i} _ _ _ in
+                      let t : Rot.dist a (Nonempty.some (Nonempty.intro a))
+                          ≤ Rot.dist a b + Rot.dist b (Nonempty.some (Nonempty.intro b)) =
+                        Rot.dist_triangle {α = E i} _ _ _ in
                       linarith (over_field ℝ ⨾ t ⨾ dist-ne q a c ⨾ S i a b ⨾ dist-ne q b c)
                         (reify terms) found tt)
                     λ p b.
                       let F = dist-ne p a b in
                       or_elim (eq-or-ne j k)
                         (λ e. rw (← e) λ c.
-                          let t : Root.dist (Nonempty.some (Nonempty.intro c)) c
-                              ≤ Root.dist (Nonempty.some (Nonempty.intro b)) b + Root.dist b c =
-                            Root.dist_triangle {α = E j} _ _ _ in
+                          let t : Rot.dist (Nonempty.some (Nonempty.intro c)) c
+                              ≤ Rot.dist (Nonempty.some (Nonempty.intro b)) b + Rot.dist b c =
+                            Rot.dist_triangle {α = E j} _ _ _ in
                           linarith (over_field ℝ ⨾ t ⨾ dist-ne p a c ⨾ F ⨾ S j b c) (reify terms)
                             found tt)
                         λ r c.
@@ -770,18 +770,18 @@ pub mod Metric where
                               ⨾ dist-ne q a c
                               ⨾ F
                               ⨾ dist-ne r b c
-                              ⨾ Root.dist_triangle b (Nonempty.some (Nonempty.intro b)) b
+                              ⨾ Rot.dist_triangle b (Nonempty.some (Nonempty.intro b)) b
                               ⨾ dist_nonneg {x = b} {y = b})
                             (reify terms) found tt
 
     mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {E : ι → Type κ} ⦃cE : (a : ι) → Coded (E a)⦄
         ⦃metE : (i : ι) → MetricSpace (E i)⦄ where
-      pub IsOpen-iff : (s : Set (Root.Sigma E))
-          → IsOpen⟬ Root.Sigma.topological_space ⟭ s ↔ (
-              (x : Root.Sigma E)
+      pub IsOpen-iff : (s : Set (Rot.Sigma E))
+          → IsOpen⟬ Rot.Sigma.topological_space ⟭ s ↔ (
+              (x : Rot.Sigma E)
               → x ∈ s
               → ∃ λ (ε : ℝ).
-                ε > 𝟘 × ((y : Root.Sigma E) → Root.dist ⦃i = has_dist⦄ x y < ε → y ∈ s))
+                ε > 𝟘 × ((y : Rot.Sigma E) → Rot.dist ⦃i = has_dist⦄ x y < ε → y ∈ s))
       unfolding Set ◌∈ᵖ◌ ◌≤ᵖ◌
       IsOpen-iff s =
           let instance d = has_dist ⦃metE = metE⦄ in
@@ -810,8 +810,8 @@ pub mod Metric where
                 Set.Subset.fold
                   λ y k. q (mathlib.Core.Core.Sigma.mk i y) (rw dist_same (mem-ball'.0 k)))) ∣₁)
 
-      pub metric_space-eq_of_dist-eq-zero : (x y : Root.Sigma E) → dist x y ≡ 𝟘 → x ≐ y
-      unfolding dist Root.dist
+      pub metric_space-eq_of_dist-eq-zero : (x y : Rot.Sigma E) → dist x y ≡ 𝟘 → x ≐ y
+      unfolding dist Rot.dist
       metric_space-eq_of_dist-eq-zero x y hd =
           or_elim (eq-or-ne x.fst y.fst)
             (λ e.
@@ -834,7 +834,7 @@ pub mod Metric where
                 dist-eq-zero.0 (rw (dite-eq_left_of_eq-true (eq_self x.fst)) at h)
                 ∙ Eq.rec_refl U U-coded ⟨ E x.fst ⟩ (λ x _. x.carrier) c _))
 
-      pub metric_space-dist_comm : (x y : Root.Sigma E) → dist x y ≐ dist y x
+      pub metric_space-dist_comm : (x y : Rot.Sigma E) → dist x y ≐ dist y x
       unfolding dist
       metric_space-dist_comm x y = in_eq (
           or_elim (eq-or-ne x.fst y.fst)
@@ -856,22 +856,22 @@ pub mod Metric where
                   dist_comm x.snd, dist_comm _ y.snd)
                 (by_ring (reify terms) tt))
 
-      pub metric_space-dist_self : (x : Root.Sigma E) → dist x x ≐ 𝟘
+      pub metric_space-dist_self : (x : Rot.Sigma E) → dist x x ≐ 𝟘
       metric_space-dist_self p = in_eq (same ∙ dist_self p.snd)
         where
-          same : dist p p ≡ Root.dist p.snd p.snd
-          same = unfold Root.dist in dist_same p.fst p.snd p.snd
+          same : dist p p ≡ Rot.dist p.snd p.snd
+          same = unfold Rot.dist in dist_same p.fst p.snd p.snd
 
-      pub metric_space-dist-triangle : (x y z : Root.Sigma E) → dist x z ≤ dist x y + dist y z
-      unfolding Root.dist
+      pub metric_space-dist-triangle : (x y z : Rot.Sigma E) → dist x z ≤ dist x y + dist y z
+      unfolding Rot.dist
       metric_space-dist-triangle = dist_triangle
 
-      pub metric_space-IsOpen-iff : (s : Set (Root.Sigma E))
-          → IsOpen⟬ Root.Sigma.topological_space ⟭ s ↔ (
-              (x : Root.Sigma E)
+      pub metric_space-IsOpen-iff : (s : Set (Rot.Sigma E))
+          → IsOpen⟬ Rot.Sigma.topological_space ⟭ s ↔ (
+              (x : Rot.Sigma E)
               → x ∈ s
-              → ∃ λ (ε : ℝ). ε > 𝟘 × ((y : Root.Sigma E) → dist x y < ε → y ∈ s))
-      unfolding Root.dist
+              → ∃ λ (ε : ℝ). ε > 𝟘 × ((y : Rot.Sigma E) → dist x y < ε → y ∈ s))
+      unfolding Rot.dist
       metric_space-IsOpen-iff = IsOpen-iff
 
       -- A metric space structure on the disjoint union `Sigma λ i. E i`. We embed isometrically
@@ -879,31 +879,31 @@ pub mod Metric where
       -- `a` to `b` is the sum of the distances of `a` and `b` to their respective basepoints, plus
       -- the distance 1 between the basepoints. Since there is an arbitrary choice in this
       -- construction, it is not an instance.
-      abbrev pub metric_space : MetricSpace (Root.Sigma E)
+      abbrev pub metric_space : MetricSpace (Rot.Sigma E)
       metric_space =
-          let instance imetE = Root.Sigma.topological_space {X = E} in
+          let instance imetE = Rot.Sigma.topological_space {X = E} in
           MetricSpace.of_dist_topology dist metric_space-dist_self metric_space-dist_comm
             metric_space-dist-triangle (λ s. dec_iff (enc_iff (metric_space-IsOpen-iff s)))
             metric_space-eq_of_dist-eq-zero
 
       -- The injection of a space in a disjoint union is an isometry
       pub Isometry-mk :
-          (i : ι) → let instance j = metric_space in Isometry (Root.Sigma.mk {β = E} i)
+          (i : ι) → let instance j = metric_space in Isometry (Rot.Sigma.mk {β = E} i)
       Isometry-mk i = search (dist_same, Isometry.of_dist-eq)
 
     -- A disjoint union of complete metric spaces is complete.
     pub complete_space {ℓ κ} :
         {ι : Type ℓ} ⦃cι : Coded ι⦄ {E : ι → Type κ} ⦃cE : (a : ι) → Coded (E a)⦄
         ⦃metE : (i : ι) → MetricSpace (E i)⦄ ⦃cplE : (i : ι) → CompleteSpace (E i)⦄
-        → let instance j = metric_space {E = E} in CompleteSpace (Root.Sigma E)
+        → let instance j = metric_space {E = E} in CompleteSpace (Rot.Sigma E)
     unfolding Set Set.singleton Set.univ ◌∈ᵖ◌
     complete_space {ι} {E} ⦃metE⦄ =
         let instance imE = metric_space ⦃metE = metE⦄ in
-        let hc : (i : ι) → IsComplete ((λ (a : Root.Sigma E). a.fst) ⁻¹' ｛ i ｝ˢ) = λ i.
+        let hc : (i : ι) → IsComplete ((λ (a : Rot.Sigma E). a.fst) ⁻¹' ｛ i ｝ˢ) = λ i.
           simp (← Set.range-sigma_mk)
             (IsUniformInducing.IsComplete-range (Isometry.is_uniform_inducing (Isometry-mk i))) in
         CompleteSpace.of_IsComplete-univ (
-          rw (← Set.preimage-i_union {α = Root.Sigma E} {β = ι} {ι = ι}, Set.i_union_of_singleton ι)
+          rw (← Set.preimage-i_union {α = Rot.Sigma E} {β = ι} {ι = ι}, Set.i_union_of_singleton ι)
             at
             (IsComplete.i_union_separated hc (dist-mem-uniformity (zero-lt-one ⦃h = NeZero.one⦄))
               λ i _ x hx y hy hxy. sym (dec hx) ∙ fst-eq_of_dist-lt-one x y (dec hxy) ∙ dec hy))
@@ -1140,7 +1140,7 @@ pub mod Metric where
   -- Predistance on the disjoint union `Sigma λ n. X n`.
   unfoldable pub inductive_limit_dist {ℓ} :
       {X : ℕ → Type ℓ} ⦃cX : (a : ℕ) → Coded (X a)⦄ ⦃metX : (n : ℕ) → MetricSpace (X n)⦄
-      (f : (n : ℕ) → X n → X (n + 1)) (x y : Root.Sigma X)
+      (f : (n : ℕ) → X n → X (n + 1)) (x y : Rot.Sigma X)
       → ℝ
   inductive_limit_dist f x y =
       dist (Nat.le_rec_on (le-max_left x.fst y.fst) f x.snd)
@@ -1151,7 +1151,7 @@ pub mod Metric where
     -- The predistance on the disjoint union `Sigma λ n. X n` can be computed in any `X k` for large
     -- enough `k`.
     pub inductive_limit_dist-eq-dist :
-        (I : (n : ℕ) → Isometry (f n)) (x y : Root.Sigma X) (m : ℕ) (hx : x.fst ≤ m)
+        (I : (n : ℕ) → Isometry (f n)) (x y : Rot.Sigma X) (m : ℕ) (hx : x.fst ≤ m)
         (hy : y.fst ≤ m)
         → inductive_limit_dist f x y ≡ dist (Nat.le_rec_on hx f x.snd) (Nat.le_rec_on hy f y.snd)
     unfolding inductive_limit_dist
@@ -1183,14 +1183,14 @@ pub mod Metric where
                   (go k h' _ _))
               λ e. base (suc k) e a c
 
-    pub inductive_premetric-dist_self : (x : Root.Sigma X) → inductive_limit_dist f x x ≐ 𝟘
+    pub inductive_premetric-dist_self : (x : Rot.Sigma X) → inductive_limit_dist f x x ≐ 𝟘
     unfolding inductive_limit_dist
     inductive_premetric-dist_self _ = in_eq (grind only (dist_self, El-prop))
 
   mod _ {ℓ} {X : ℕ → Type ℓ} ⦃cX : (a : ℕ) → Coded (X a)⦄ ⦃metX : (n : ℕ) → MetricSpace (X n)⦄
       {f : (n : ℕ) → X n → X (n + 1)} (I : (n : ℕ) → Isometry (f n)) where
     pub inductive_premetric-dist_comm :
-        (x y : Root.Sigma X) → inductive_limit_dist f x y ≐ inductive_limit_dist f y x
+        (x y : Rot.Sigma X) → inductive_limit_dist f x y ≐ inductive_limit_dist f y x
     inductive_premetric-dist_comm x y =
         let hx : x.fst ≤ max x.fst y.fst = le-max_left x.fst y.fst in
         let hy : y.fst ≤ max x.fst y.fst = le-max_right x.fst y.fst in
@@ -1198,7 +1198,7 @@ pub mod Metric where
             inductive_limit_dist-eq-dist I _ _ _ hy hx)
           (in_eq (dist_comm (Nat.le_rec_on hx f x.snd) (Nat.le_rec_on hy f y.snd)))
 
-    pub inductive_premetric-dist-triangle : (x y z : Root.Sigma X)
+    pub inductive_premetric-dist-triangle : (x y z : Rot.Sigma X)
         → inductive_limit_dist f x z ≤ inductive_limit_dist f x y + inductive_limit_dist f y z
     inductive_premetric-dist-triangle x y z =
         let m = max (max x.fst y.fst) z.fst in
@@ -1209,7 +1209,7 @@ pub mod Metric where
         rw (E x z m hx hz, E x y m hx hy, E y z m hy hz) (dist_triangle {α = X m} _ _ _)
 
     -- Premetric space structure on `Sigma λ n. X n`.
-    abbrev pub inductive_premetric : PseudoMetricSpace (Root.Sigma X)
+    abbrev pub inductive_premetric : PseudoMetricSpace (Rot.Sigma X)
     inductive_premetric =
         PseudoMetricSpace.of_defaults ⦃distα = record { dist = inductive_limit_dist f }⦄
           inductive_premetric-dist_self inductive_premetric-dist_comm
@@ -1217,7 +1217,7 @@ pub mod Metric where
 
     -- The type giving the inductive limit in a metric space context.
     unfoldable pub InductiveLimit : Type ℓ
-    InductiveLimit = let instance iI = inductive_premetric in SeparationQuotient (Root.Sigma X)
+    InductiveLimit = let instance iI = inductive_premetric in SeparationQuotient (Rot.Sigma X)
 
   pub mod InductiveLimit where
     mod _ {ℓ} {X : ℕ → Type ℓ} ⦃cX : (a : ℕ) → Coded (X a)⦄ {metX : (n : ℕ) → MetricSpace (X n)}
@@ -1231,7 +1231,7 @@ pub mod Metric where
 
       unfoldable abbrev pub wrap :
           (x : SeparationQuotient
-            (Root.Sigma X)
+            (Rot.Sigma X)
             ⦃tX = (inductive_premetric ⦃metX = metX⦄ I).to_topological_space⦄)
           → InductiveLimit ⦃metX = metX⦄ I
       unfolding InductiveLimit
@@ -1241,7 +1241,7 @@ pub mod Metric where
         {α : ℕ → Type ℓ} ⦃cα : (x : ℕ) → Coded (α x)⦄ ⦃metα : (n : ℕ) → MetricSpace (α n)⦄
         {a : (n : ℕ) → α n → α (n + 1)} {h : (n : ℕ) → Isometry (a n)}
         (x : let instance ih = inductive_premetric h in
-          Filter (SeparationQuotient (Root.Sigma α) × SeparationQuotient (Root.Sigma α)))
+          Filter (SeparationQuotient (Rot.Sigma α) × SeparationQuotient (Rot.Sigma α)))
         → Filter (InductiveLimit h × InductiveLimit h)
     unfolding InductiveLimit
     metric_space-cast_uniformity x = x
@@ -1252,7 +1252,7 @@ pub mod Metric where
           {I : (n : ℕ) → let instance i = metX n in let instance j = metX (n + 1) in Isometry (f n)}
           (x : InductiveLimit ⦃metX = metX⦄ I)
           → SeparationQuotient
-              (Root.Sigma X)
+              (Rot.Sigma X)
               ⦃tX = (inductive_premetric ⦃metX = metX⦄ I).to_topological_space⦄
       unfolding InductiveLimit
       unwrap x = x
@@ -1264,9 +1264,9 @@ pub mod Metric where
             (s : Set (Set (InductiveLimit I)))
             → ((t : Set (InductiveLimit I))
                 → t ∈ s
-                → TopologicalSpace-IsOpen {X = SeparationQuotient (Root.Sigma X)}
+                → TopologicalSpace-IsOpen {X = SeparationQuotient (Rot.Sigma X)}
                     (⇑ λ a. ⇓ t (wrap a)))
-            → TopologicalSpace-IsOpen {X = SeparationQuotient (Root.Sigma X)}
+            → TopologicalSpace-IsOpen {X = SeparationQuotient (Rot.Sigma X)}
                 (⇑ λ a. ⇓ (⋃₀ s) (wrap a))
       metric_space-IsOpen-s_union {I} =
           unfold InductiveLimit Set in
@@ -1276,20 +1276,20 @@ pub mod Metric where
         {f : (n : ℕ) → X n → X (n + 1)} {I : (n : ℕ) → Isometry (f n)} where
       instance abbrev pub wrap-cast : Wrap (InductiveLimit I)
       wrap-cast = record {
-        Inner = let instance iI = inductive_premetric I in SeparationQuotient (Root.Sigma X);
+        Inner = let instance iI = inductive_premetric I in SeparationQuotient (Rot.Sigma X);
         fn = wrap;
       }
 
       instance abbrev pub unwrap-cast : Unwrap (InductiveLimit I)
       unwrap-cast = record {
-        Inner = let instance iI = inductive_premetric I in SeparationQuotient (Root.Sigma X);
+        Inner = let instance iI = inductive_premetric I in SeparationQuotient (Rot.Sigma X);
         fn = unwrap;
       }
 
     unfoldable abbrev pub metric_space-cast {ℓ} :
         {α : ℕ → Type ℓ} ⦃cα : (x : ℕ) → Coded (α x)⦄ ⦃metα : (n : ℕ) → MetricSpace (α n)⦄
         {a : (n : ℕ) → α n → α (n + 1)} {h : (n : ℕ) → Isometry (a n)}
-        (x : let instance ih = inductive_premetric h in Filter (SeparationQuotient (Root.Sigma α)))
+        (x : let instance ih = inductive_premetric h in Filter (SeparationQuotient (Rot.Sigma α)))
         → Filter (InductiveLimit h)
     unfolding InductiveLimit
     metric_space-cast x = x
@@ -1300,7 +1300,7 @@ pub mod Metric where
         → MetricSpace (InductiveLimit I)
     metric_space {X} {I} =
         let premetric = inductive_premetric I in
-        let Q = SeparationQuotient (Root.Sigma X) ⦃tX = premetric.to_topological_space⦄ in
+        let Q = SeparationQuotient (Rot.Sigma X) ⦃tX = premetric.to_topological_space⦄ in
         let m = SeparationQuotient.metric_space ⦃metα = premetric⦄ in
         let pm = m.to_pseudo_metric_space in
         let unif = pm.to_uniform_space in
@@ -1350,7 +1350,7 @@ pub mod Metric where
       {f : (n : ℕ) → X n → X (n + 1)} (I : (n : ℕ) → Isometry (f n)) (n : ℕ) (x : X n)
       → InductiveLimit I
   unfolding InductiveLimit
-  to_inductive_limit I n x = Quotient.mk'' (Root.Sigma.mk n x)
+  to_inductive_limit I n x = Quotient.mk'' (Rot.Sigma.mk n x)
 
   pub mod InductiveLimit where
     instance abbrev pub inhabited {ℓ} :
@@ -1407,8 +1407,8 @@ pub mod Metric where
       → SeparableSpace (InductiveLimit I)
   separable_space_inductive_limit_of_SeparableSpace {X} I =
       let e = λ (n : ℕ). enc (TopologicalSpace.exists_Countable-Dense (X n)) in
-      let h = λ (n : ℕ). out_and (Classical.choose_spec (e n)) in
-      let s = λ (i : ℕ). to_inductive_limit I i '' Classical.choose (e i) in
+      let h = λ (n : ℕ). out_and (Classical.chose_spec (e n)) in
+      let s = λ (i : ℕ). to_inductive_limit I i '' Classical.chose (e i) in
       SeparableSpace.intro (
         ∣ (⋃ s, (Set.Countable.i_union λ n. Set.Countable.image (h n).0 _,
           Dense.of_closure (

@@ -7,11 +7,11 @@
 Drops needless brackets, writes much-used constructors without their type, gives each module one
 list of names and runs `antt fmt`. A file whose kernel terms would change is left as it was, and so
 is one with a block comment. Only the named files are checked again, so name a module's children with it.
-TODO: remove this tool when antt tidies by itself.
+TODO: remove this tol when antt tidies by itself.
 
 Usage: tidy.py --self-test
-       tidy.py [--root DIR] [--order NAMES] [--last NAME] [--values MODULE] FILE.antt...
-  --root    the folder that holds the projects being tidied (default: the current one)
+       tidy.py [--rot DIR] [--order NAMES] [--last NAME] [--values MODULE] FILE.antt...
+  --rot    the folder that holds the projects being tidied (default: the current one)
   --order   libraries, then folders, in the order their imports should come
   --last    a folder whose imports come after the others
   --values  a module whose definitions of its own type are treated as constructors
@@ -25,19 +25,19 @@ import re
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tol
 try:
     from ..antt_lines import turned
 except ImportError:  # run by its path
     from antt_lines import turned
 
 options = argparse.ArgumentParser(usage=__doc__)
-options.add_argument("--root", type=Path, default=Path())
+options.add_argument("--rot", type=Path, default=Path())
 options.add_argument("--order", default="")
 options.add_argument("--last")
 options.add_argument("--values", default="")
@@ -47,7 +47,7 @@ OPTIONS = options.parse_args()
 PROJECTS = (
     {
         f.parent: json.loads(f.read_text())
-        for f in OPTIONS.root.resolve().rglob("antt-project.json")
+        for f in OPTIONS.rot.resolve().rglob("antt-project.json")
     }
     if OPTIONS.files
     else {}
@@ -152,7 +152,7 @@ def ends(code, start, end):
     depth = indent(code, start)
     outer = re.findall(rf"^ {{0,{depth - 1}}}\S.*", code[:start], re.M) if depth else []
     in_block = not outer or re.search(r"\b(do|where) *$", outer[-1])
-    below = indent(code, end + 1 + after.start(1)) < depth + bool(in_block)
+    below = indent(code, end + 1 + after.start(1)) < depth + bol(in_block)
     starts = re.fullmatch(r"(?!then$|else$|in$)\w.*|[|\]]|", after[1])
     return "," not in inner and (
         after[0].startswith(")") or "\n" in after[0] and below and starts
@@ -319,7 +319,7 @@ def tidied(text, overload, below=()):
             if needed(path, i, blank(body))
             or any(i in re.findall(NAME + "+", code) for code in below)
         ]
-        lines += [(path, written(path, items))] * bool(items)
+        lines += [(path, written(path, items))] * bol(items)
     lines.sort(key=lambda line: place(line[0]))
     return text[: start.start()] + "".join(line for _, line in lines) + body
 
@@ -335,8 +335,8 @@ def reports(files):
     for folder in LIBRARIES.values():
         if sum(f.is_relative_to(folder) for f in files) > 1:
             antt("check", folder)  # fills the cache
-    with ThreadPoolExecutor(8) as pool:
-        return list(pool.map(lambda f: json.loads(antt("report", f).stdout), files))
+    with ThreadPolExecutor(8) as pol:
+        return list(pol.map(lambda f: json.loads(antt("report", f).stdout), files))
 
 
 def kernels(files):
@@ -454,7 +454,7 @@ def self_test():
     wrong = [(a, got) for a, b, got in results if turned(got) != turned(b)]
     for before, after in wrong:
         print(f"Unexpected result for:\n{before}It became:\n{after}")
-    sys.exit(bool(wrong))
+    sys.exit(bol(wrong))
 
 
 if __name__ == "__main__":

@@ -30,12 +30,12 @@ from Rattle.flat_rules.specs.Lemmas.Operands use
     word_at
 from Rattle.flat_rules.specs.Lemmas.Pointing use more_still, same_word
 from Rattle.flat_stages.specs.Building use HasValue, IsMore, Reading, Yields, result_of
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLemmas.Widths use of_bool
-from native.Bool use all_below_of_forall, eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLemmas.Widths use of_bol
+from native.Bol use all_below_of_forall, eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -143,7 +143,7 @@ mod _ (it : Scene) (now : State) where
         grind_qf only fits in
       rw (kind, test, has.0, has.1)
 
-  mod _ (index start width : ℕ) (is_signed : Bool) where
+  mod _ (index start width : ℕ) (is_signed : Bol) where
     record IsCut (found : Word) : Type 0 where
       whole : Word
       has_whole : word_at it now index ≡ some whole
@@ -195,9 +195,9 @@ moved_bytes start other _ word more fits each i inside =
         moved_byte other i more (omega only (fits, inside)))
       (each i inside)
 
--- ## Looking through an `Extend` or an `Insert`
+-- ## Loking through an `Extend` or an `Insert`
 
-mod _ (part : Program) (word start width : ℕ) (has : HasValue part word) (is_signed : Bool) where
+mod _ (part : Program) (word start width : ℕ) (has : HasValue part word) (is_signed : Bol) where
   abbrev op : Op
   op = op_at part word
 
@@ -309,7 +309,7 @@ mod _ (part : Program) (word start width : ℕ) (has : HasValue part word) (is_s
 
 -- ## Taking the part out
 
-mod _ (part : Program) (start width : ℕ) (is_signed : Bool) where
+mod _ (part : Program) (start width : ℕ) (is_signed : Bol) where
   pub extracts_any : Serves part (the_word 0) (extracted 0 start width is_signed)
   extracts_any = serves part _ _ λ it now less _ is_wanted.
       let cuts = was_extracted it now 0 start width is_signed less is_wanted in
@@ -364,7 +364,7 @@ is_its_bits part word _ (has, kind, same) other = serves part _ _ λ it now less
       rw is_word (constant_value it here word has kind (omega only other)),
       rw (← some-injective _ _ is_wanted, same) (same_word _))
 
-pub moves_down : {old new : Program} (word start count moved width : ℕ) (is_signed : Bool)
+pub moves_down : {old new : Program} (word start count moved width : ℕ) (is_signed : Bol)
     → (start < 8 → count ≡ 8 * start)
     → Yields old new (the_word moved) (the_shift 8 5 word 0 count)
     → Yields old new (extracted moved 0 width is_signed) (extracted word start width is_signed)
@@ -398,7 +398,7 @@ unmoved _ word few i early =
     let same : i + 0 ≡ i = omega only in
     covers_same (moved_byte 0 i word (omega only (few, early)) ∙ ap word same)
 
-mod _ (part : Program) (word width : ℕ) (is_signed : Bool) where
+mod _ (part : Program) (word width : ℕ) (is_signed : Bol) where
   as_it_is :
       ((it : Scene) (now : State) (whole : Word)
         → At it part now
@@ -423,7 +423,7 @@ mod _ (part : Program) (word width : ℕ) (is_signed : Bool) where
 
   is_short :
       HasValue part word
-      → (op_at part word).class + of_bool is_signed ≤ width
+      → (op_at part word).class + of_bol is_signed ≤ width
       → Serves part (the_word word) (extracted word 0 width is_signed)
   is_short has short = as_it_is λ it _ whole here is_word fits.
       let (few, ends) = has_its_class it here word has whole is_word in
@@ -433,7 +433,7 @@ mod _ (part : Program) (word width : ℕ) (is_signed : Bool) where
   is_extended :
       let op = op_at part word in
       HasValue part word
-      → (op.kind ≡ Kind.Extend) × (op.width ≡ width) × (op.x ≡ of_bool is_signed)
+      → (op.kind ≡ Kind.Extend) × (op.width ≡ width) × (op.x ≡ of_bol is_signed)
       → Serves part (the_word word) (extracted word 0 width is_signed)
   is_extended has (kind, same_width, same_sign) = as_it_is λ it now whole here is_word fits.
       let op = op_at part word in
@@ -448,7 +448,7 @@ mod _ (part : Program) (word width : ℕ) (is_signed : Bool) where
           covers_on (unmoved width whole fits.1 i early)
             (rw is_found (in_widened width i is_signed extends.source early)))
 
-pub is_wide_already : (part : Program) (word width : ℕ) (is_signed : Bool)
+pub is_wide_already : (part : Program) (word width : ℕ) (is_signed : Bol)
     → HasValue part word
     → IsWideAlready (op_at part word) width is_signed
     → Serves part (the_word word) (extracted word 0 width is_signed)
@@ -459,19 +459,19 @@ is_wide_already part word width is_signed has (inr (inl same)) =
 is_wide_already part word width is_signed _ (inr (inr other)) =
     has_nothing_above part word width is_signed other
 
-has_room : (width : ℕ) (is_signed : Bool) (word : Word)
+has_rom : (width : ℕ) (is_signed : Bol) (word : Word)
     → width ≤ 8
     → let class = cond is_signed 8 width in
       let made = widened_from width is_signed word in
       (leb class 8 && (ends_at class made || is_blank 8 made)) ≡ true
-has_room _ true _ _ = refl
-has_room width false word few =
+has_rom _ true _ _ = refl
+has_rom width false word few =
     let fits : leb width 8 ≡ true = grind_qf only few in rw fits (widened_ends width word)
 
-pub pushes_extend : {old new : Program} {op : Op} {made : ℕ} (word width : ℕ) (is_signed : Bool)
+pub pushes_extend : {old new : Program} {op : Op} {made : ℕ} (word width : ℕ) (is_signed : Bol)
     → Pushes old new op made
     → HasValue old 0
-    → op ≡ record (ideal Kind.Extend width (of_bool is_signed) word 0 0) {
+    → op ≡ record (ideal Kind.Extend width (of_bol is_signed) word 0 0) {
       class = cond is_signed 8 width;
     }
     → (width ≤ 8 → is_width width ≡ true)
@@ -481,14 +481,14 @@ pushes_extend {op = op} word width is_signed pushes starts same whole =
       let cuts = was_extracted it now word 0 width is_signed less is_wanted in
       let few : width ≤ 8 = omega only cuts.fits in
       let is_it : is_width width ≡ true = whole few in
-      let signed : eqb (of_bool is_signed) 1 ≡ is_signed = grind_qf only in
+      let signed : eqb (of_bol is_signed) 1 ≡ is_signed = grind_qf only in
       (record {
         found = widened_from width is_signed cuts.whole;
         is_found =
             is_extend it now op cuts.whole (rw same) (rw same (is_it, grind_qf only))
               (rw same cuts.has_whole)
             ∙ rw (same, signed);
-        has_class = rw same (has_room width is_signed cuts.whole few);
+        has_class = rw same (has_rom width is_signed cuts.whole few);
         is_more = rw cuts.is_found (
             cut_as_widened width is_signed _ cuts.whole cuts.fits.0 (unmoved width cuts.whole few));
       },
@@ -535,11 +535,11 @@ mod _ (part : Program) (value width : ℕ) (has : HasValue part value) where
 
 -- ## Putting a part in
 
-abbrev pub the_insert : (word start width part : ℕ) (is_top : Bool) → Reading
+abbrev pub the_insert : (word start width part : ℕ) (is_top : Bol) → Reading
 the_insert word start width part is_top =
     result_of (ideal Kind.Insert width start word part (cond is_top 1 0))
 
-mod _ (word start width piece : ℕ) (is_top : Bool) where
+mod _ (word start width piece : ℕ) (is_top : Bol) where
   abbrev Top : Type 0
   Top = IsTop word start width is_top
 
@@ -614,7 +614,7 @@ mod _ (word start width piece : ℕ) (is_top : Bool) where
                 (covers_same (ap whole (omega only inside))))
             (nothing_above inserts top whole)))
 
-  pub inserts_constant : (part : Program) (x y kept made : ℕ) (drops : Bool)
+  pub inserts_constant : (part : Program) (x y kept made : ℕ) (drops : Bol)
       → IsConstant part word x × IsConstant part piece y
       → (start + width ≤ 8 → start < 8 → made ≡ put_in x kept y start width)
       → (drops ≡ true → Top) × AreAround start width drops kept
@@ -649,21 +649,21 @@ mod _ (word start width piece : ℕ) (is_top : Bool) where
                     covers_on (above_is_old inserts i) (
                       stays i inside (grind_qf only (keeps fits i inside, kept, late)) (inr late))))
 
-  pub pushes_insert : {old new : Program} {op : Op} {made : ℕ} (drops : Bool)
+  pub pushes_insert : {old new : Program} {op : Op} {made : ℕ} (drops : Bol)
       → Pushes old new op made
       → HasValue old 0
-      → op ≡ ideal Kind.Insert width start word piece (of_bool drops)
+      → op ≡ ideal Kind.Insert width start word piece (of_bol drops)
       → (drops ≡ true → Top)
       → Yields old new (the_word made) wanted
   pushes_insert {op = op} drops pushes starts same if_top =
       yields_word _ pushes starts (rw same) λ it now less _ is_wanted.
         let inserts = inserting it now less is_wanted in
-        let now_above = cond (eqb (of_bool drops) 0) inserts.whole unknown in
+        let now_above = cond (eqb (of_bol drops) 0) inserts.whole unknown in
         let found = inserted inserts.whole start width inserts.part now_above in
         (record {
           found = found;
           is_found = rw same (
-              is_insert it now (ideal Kind.Insert width start word piece (of_bool drops))
+              is_insert it now (ideal Kind.Insert width start word piece (of_bol drops))
                 inserts.whole inserts.part refl inserts.fits (inserts.has_whole, inserts.has_part));
           has_class = rw same;
           is_more =

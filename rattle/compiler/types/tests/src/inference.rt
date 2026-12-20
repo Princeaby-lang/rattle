@@ -6,7 +6,7 @@ use types::{
     Access, Goal, Head, Inference, IntTy, Interner, Items, Lifetime, Scalar, Topic, Ty, UnknownKind,
 };
 
-const BOOL: Head = Head::Scalar(Scalar::Bool);
+const BOOL: Head = Head::Scalar(Scalar::Bol);
 
 fn pair(inference: &mut Inference, first: Ty, second: Ty) -> Ty {
     inference.make(Head::Tuple, &[], &[first, second])
@@ -19,8 +19,8 @@ fn unknowns_are_found_through_each_other() {
         inference.fresh(UnknownKind::Any),
         inference.fresh(UnknownKind::Any),
     );
-    let boolean = inference.leaf(BOOL);
-    let (left, right) = (pair(&mut inference, x, y), pair(&mut inference, y, boolean));
+    let bolean = inference.leaf(BOOL);
+    let (left, right) = (pair(&mut inference, x, y), pair(&mut inference, y, bolean));
 
     assert!(inference.unify(left, right));
     assert_eq!(inference.head(x), BOOL);
@@ -51,9 +51,9 @@ fn a_deep_type_needs_no_deep_stack() {
     }
 
     let (table, mut inference) = (written.finish(), Inference::new());
-    let (x, boolean) = (inference.fresh(UnknownKind::Any), inference.leaf(BOOL));
+    let (x, bolean) = (inference.fresh(UnknownKind::Any), inference.leaf(BOOL));
     let left = inference.instantiate(&table, deep, &[x], &mut Vec::new());
-    let right = inference.instantiate(&table, deep, &[boolean], &mut Vec::new());
+    let right = inference.instantiate(&table, deep, &[bolean], &mut Vec::new());
 
     assert!(inference.has_unknown(left));
     assert!(!inference.unify(x, left));
@@ -70,10 +70,10 @@ fn an_integer_stays_one_after_a_mismatch_and_defaults_to_i32() {
         inference.fresh(UnknownKind::Integer),
         inference.fresh(UnknownKind::Float),
     );
-    let boolean = inference.leaf(BOOL);
+    let bolean = inference.leaf(BOOL);
 
     assert!(inference.unify(any, integer));
-    assert!(!inference.unify(any, boolean));
+    assert!(!inference.unify(any, bolean));
     assert!(!inference.unify(any, float));
     assert_eq!(inference.unknown_kind(any), Some(UnknownKind::Integer));
 
@@ -84,10 +84,10 @@ fn an_integer_stays_one_after_a_mismatch_and_defaults_to_i32() {
 #[test]
 fn an_error_is_equal_to_anything() {
     let mut inference = Inference::new();
-    let (error, boolean) = (inference.leaf(Head::Error), inference.leaf(BOOL));
+    let (error, bolean) = (inference.leaf(Head::Error), inference.leaf(BOOL));
     let integer = inference.fresh(UnknownKind::Integer);
 
-    assert!(inference.unify(error, boolean));
+    assert!(inference.unify(error, bolean));
     assert!(inference.unify(integer, error));
 }
 
@@ -122,20 +122,20 @@ fn rewinding_forgets_a_cached_scalar() {
     inference.rewind(checkpoint);
 
     inference.leaf(Head::Never);
-    let boolean = inference.leaf(BOOL);
-    assert_eq!(inference.head(boolean), BOOL);
+    let bolean = inference.leaf(BOOL);
+    assert_eq!(inference.head(bolean), BOOL);
 }
 
 #[test]
-fn a_type_that_keeps_doubling_is_too_large() {
+fn a_type_that_keeps_doubling_is_to_large() {
     let mut inference = Inference::new();
     let mut ty = inference.leaf(BOOL);
-    assert!(!inference.is_too_large(ty, Items::new().limits()));
+    assert!(!inference.is_to_large(ty, Items::new().limits()));
 
     for _ in 0..64 {
         ty = pair(&mut inference, ty, ty);
     }
-    assert!(inference.is_too_large(ty, Items::new().limits()));
+    assert!(inference.is_to_large(ty, Items::new().limits()));
 }
 
 #[test]

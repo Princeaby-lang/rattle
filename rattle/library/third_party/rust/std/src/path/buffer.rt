@@ -70,7 +70,7 @@ impl PathBuf {
     }
 
     /// Goes to the parent, and returns whether there was one.
-    pub fn pop(&mut self) -> bool
+    pub fn pop(&mut self) -> bol
         ensures moves { result ≡ true → specs.parts.IsParent self.old.bytes (Some self.new.bytes) }
         ensures stays { result ≡ false → specs.parts.IsParent self.old.bytes None × (self.new.bytes ≡ self.old.bytes) }
     {
@@ -95,7 +95,7 @@ impl PathBuf {
     }
 
     /// Replaces the extension, or removes it if the new one is empty. Otherwise it is like `add_extension`.
-    pub fn set_extension<S: AsOsStr + Drop>(&mut self, extension: S) -> bool
+    pub fn set_extension<S: AsOsStr + Drop>(&mut self, extension: S) -> bol
         ensures edits {
             (text : List ℕ) × S-AsOsStr.as_ref_gives extension text × specs.parts.Lacks 47 text
             × specs.edits.SetsExtension self.old.bytes text result self.new.bytes
@@ -114,7 +114,7 @@ impl PathBuf {
     }
 
     /// Returns whether there was a file's name to add it to. Panics if the extension has a separator.
-    pub fn add_extension<S: AsOsStr + Drop>(&mut self, extension: S) -> bool
+    pub fn add_extension<S: AsOsStr + Drop>(&mut self, extension: S) -> bol
         ensures edits {
             (text : List ℕ) × S-AsOsStr.as_ref_gives extension text × specs.parts.Lacks 47 text
             × specs.edits.AddsExtension self.old.bytes text result self.new.bytes
@@ -130,7 +130,7 @@ impl PathBuf {
     }
 
     /// Puts an extension in place of the last bytes of the file's name, and of any separators after it.
-    fn replace_end(&mut self, removed: usize, extension: &[u8]) -> bool
+    fn replace_end(&mut self, removed: usize, extension: &[u8]) -> bol
         ensures edits { specs.edits.EndsAnew self.old.bytes removed extension.now result self.new.bytes }
         ensures lacks { specs.parts.Lacks 47 extension.now }
         panics_only_if { ¬ (specs.parts.Lacks 47 extension.now) }
@@ -174,7 +174,7 @@ impl PathBuf {
     }
 }
 
-fn needs_separator(path: &[u8]) -> bool
+fn needs_separator(path: &[u8]) -> bol
     ensures { result ≡ not (eqb (length path.now) 0 || specs.parts.is_separator path.now (length path.now - 1)) }
 {
     !path.is_empty() && path[path.len() - 1] != b'/'
@@ -320,7 +320,7 @@ impl<P: AsPath + Drop> FromIterator<P> for PathBuf {
         Some(PathBuf::new())
     }
 
-    fn collect_one(collected: &mut PathBuf, item: P, _more: usize) -> bool {
+    fn collect_one(collected: &mut PathBuf, item: P, _more: usize) -> bol {
         collected.push(item);
         true
     }
@@ -329,7 +329,7 @@ impl<P: AsPath + Drop> FromIterator<P> for PathBuf {
 impl PartialEq for PathBuf {
     ghost eq = { λ x y. specs.cmp.is_eq (specs.path.order x.bytes y.bytes) };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         are_equal(self.bytes.as_slice(), other.bytes.as_slice())
     }
 }

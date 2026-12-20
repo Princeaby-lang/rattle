@@ -19,8 +19,8 @@ use borrowck::Solution;
 use elaborate::TypedBody;
 use goals::Plan;
 use known::Listing;
-use pool::Pool;
-use proof_terms::{Contract, Contracts, Proof, Unread};
+use pol::Pol;
+use prof_terms::{Contract, Contracts, Prof, Unread};
 use statements::Inferred;
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,8 +45,8 @@ struct Owner<'a> {
     index: usize,
     solved: &'a SolvedItem<'a>,
     levels: &'a BodyLevels,
-    /// Whether a proof is near it.
-    is_wanted: bool,
+    /// Whether a prof is near it.
+    is_wanted: bol,
 }
 
 /// The position of the first owner that has each method.
@@ -71,18 +71,18 @@ struct Task<'a> {
     solved: &'a SolvedItem<'a>,
     levels: &'a BodyLevels,
     owner: Option<Owner<'a>>,
-    is_attempted: bool,
+    is_attempted: bol,
 }
 
 /// What came of each, unless it depends on another item's closures.
 type Done<'a> = (Option<Vec<Found>>, Option<Attempted<'a>>);
 
 /// By the method.
-type Proofs = BTreeMap<ItemId, (Proof, bool)>;
+type Profs = BTreeMap<ItemId, (Prof, bol)>;
 
-/// Adds their definitions to `closures`. One is `⊤` if its body is unsupported, or no proof is near it.
+/// Adds their definitions to `closures`. One is `⊤` if its body is unsupported, or no prof is near it.
 ///
-/// It also attempts the first round of proofs, so that a closure's is made once and no thread waits.
+/// It also attempts the first round of profs, so that a closure's is made once and no thread waits.
 ///
 /// `declared` is what `Invariants.antt` exports, and `mentioned` is what is `pub` in or below it.
 #[never_panics]
@@ -97,11 +97,11 @@ pub fn read_all<'a>(
     declared: &'a [String],
     mentioned: &'a [String],
     closures: &mut Module,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Read<'a>, Vec<Error>> {
     let owners = owners_among(plan, headers, solved, leveled, &ids_of(in_scope));
     let (positions, are_distinct) = positions_of(plan, headers, &owners);
-    let early = if are_distinct { round_size(pool) } else { 0 };
+    let early = if are_distinct { round_size(pol) } else { 0 };
     let reader = Reader {
         source: &*source,
         plan: &*plan,
@@ -111,7 +111,7 @@ pub fn read_all<'a>(
         wanted: &*wanted,
     };
     let tasks = tasks_for(solved, leveled, &owners, early);
-    reader.read_each(&tasks, &positions, closures, pool)
+    reader.read_each(&tasks, &positions, closures, pol)
 }
 
 /// The contracts, and what is attempted of the first items.
@@ -144,7 +144,7 @@ fn tasks_for<'a>(
 }
 
 impl<'a> Reader<'a, '_> {
-    /// A closure sees the contracts that come before its own. The pool reads each item as if it were the
+    /// A closure sees the contracts that come before its own. The pol reads each item as if it were the
     /// first, and one that turns out to use an earlier item's closure is read again in its turn.
     #[never_panics]
     fn read_each(
@@ -152,9 +152,9 @@ impl<'a> Reader<'a, '_> {
         tasks: &[Task<'a>],
         positions: &Positions,
         closures: &mut Module,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Read<'a>, Vec<Error>> {
-        let alone = self.read_each_alone(tasks, positions, pool);
+        let alone = self.read_each_alone(tasks, positions, pol);
         let (mut contracts, mut gate) = (Contracts::new(), Gate::new(self.plan.closed()));
         let mut early = Vec::new();
         for (task, done) in tasks.iter().zip(alone) {
@@ -170,7 +170,7 @@ impl<'a> Reader<'a, '_> {
                     self.add(owner, &it, &mut contracts);
                     it
                 }
-                None => self.read_item(&mut gate, owner, &mut contracts, None, &mut Proofs::new()),
+                None => self.read_item(&mut gate, owner, &mut contracts, None, &mut Profs::new()),
             };
             self.define_all(owner, found, closures)?;
         }
@@ -182,14 +182,14 @@ impl<'a> Reader<'a, '_> {
         &self,
         tasks: &[Task<'a>],
         positions: &Positions,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Vec<Option<Done<'a>>> {
         let (gates, mut solved) = (Gates::new(self.plan.closed()), Vec::new());
         for it in tasks {
             solved.push(it.solved);
         }
-        let shares = heaviest_first(&solved, pool);
-        let done = pool.map(&shares, |it| self.do_some(tasks, it, positions, &gates));
+        let shares = heaviest_first(&solved, pol);
+        let done = pol.map(&shares, |it| self.do_some(tasks, it, positions, &gates));
         in_order(done, tasks.len())
     }
 
@@ -213,9 +213,9 @@ impl<'a> Reader<'a, '_> {
 
     #[never_panics]
     fn do_alone(&self, gate: &mut Gate<'a>, task: Task<'a>, owners: &Positions) -> Done<'a> {
-        let (mut contracts, mut proofs, is_asked) = (
+        let (mut contracts, mut profs, is_asked) = (
             Contracts::new(),
-            Proofs::new(),
+            Profs::new(),
             Cell::new(false),
         );
         let own = task.owner.map(|it| it.position);
@@ -228,7 +228,7 @@ impl<'a> Reader<'a, '_> {
         let mut found = Vec::new();
         if let Some(owner) = task.owner {
             let before = Some(unread(owner.position));
-            found = self.read_item(gate, owner, &mut contracts, before, &mut proofs);
+            found = self.read_item(gate, owner, &mut contracts, before, &mut profs);
         }
         if is_asked.get() {
             return (None, None);
@@ -247,7 +247,7 @@ impl<'a> Reader<'a, '_> {
         let closures = Closures {
             contracts: &contracts,
             unread: Some(unread(usize::MAX)),
-            proofs,
+            profs,
         };
         let attempted = generator.attempt_item(gate, task.solved, task.levels, closures);
         (Some(found), (!is_asked.get()).then_some(attempted))
@@ -261,15 +261,15 @@ impl<'a> Reader<'a, '_> {
         owner: Owner<'a>,
         contracts: &mut Contracts,
         unread: Option<Unread<'_>>,
-        proofs: &mut Proofs,
+        profs: &mut Profs,
     ) -> Vec<Found> {
         let mut all = Vec::new();
         for method in methods_of(self.plan, self.headers, owner.solved) {
             let mut found = None;
             if owner.is_wanted {
-                if let Some(mut proof) = read(*self, owner, method, &*contracts, unread, gate) {
-                    found = proof.0.inferred.take();
-                    proofs.insert(method.header.id(), proof);
+                if let Some(mut prof) = read(*self, owner, method, &*contracts, unread, gate) {
+                    found = prof.0.inferred.take();
+                    profs.insert(method.header.id(), prof);
                 }
             }
             let (known, terms) = found.unwrap_or((Contract::new(), Vec::new()));
@@ -311,7 +311,7 @@ fn read<'a, 't: 'a>(
     contracts: &'a Contracts,
     unread: Option<Unread<'a>>,
     gate: &mut Gate<'t>,
-) -> Option<(Proof, bool)> {
+) -> Option<(Prof, bol)> {
     let (id, item, body, solution) = (
         method.header.id(),
         owner.solved.item,
@@ -378,7 +378,7 @@ fn positions_of<'a>(
     plan: &'a Plan<'a>,
     headers: &Headers,
     owners: &[Owner<'a>],
-) -> (Positions, bool) {
+) -> (Positions, bol) {
     let (mut positions, mut are_distinct) = (BTreeMap::new(), true);
     for owner in owners.iter().rev() {
         for method in methods_of(plan, headers, owner.solved) {
@@ -484,6 +484,6 @@ fn ids_of(selected: &Selected<'_, '_>) -> BTreeSet<ItemId> {
 }
 
 #[never_panics]
-fn has_any(solved: &SolvedItem<'_>, ids: &BTreeSet<ItemId>) -> bool {
+fn has_any(solved: &SolvedItem<'_>, ids: &BTreeSet<ItemId>) -> bol {
     solved.item.bodies().iter().any(|it| ids.contains(&it.0))
 }

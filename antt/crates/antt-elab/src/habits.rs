@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What somebody who comes to antt from another proof assistant or programming language is apt to write, and antt's way of saying it.
+//! What somebody who comes to antt from another prof assistant or programming language is apt to write, and antt's way of saying it.
 //! (One spelling, `arith`, is antt's own: its hint is the line that brings it.)
 //!
 //! A refusal that stands at such a spelling goes on with the hint: a name that is not in scope (`scope/plain_names.rs`, `not_in_scope_at`), a syntax
@@ -43,7 +43,7 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
     (
         &[
             "by",
-            "Proof",
+            "Prof",
             "Qed",
             "exact",
             "intro",
@@ -52,11 +52,11 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
             "refine",
             "reflexivity",
         ],
-        "there is no proof script: a proof is a term, and `rw`, `simp` and `search` are terms too",
+        "there is no prof script: a prof is a term, and `rw`, `simp` and `search` are terms to",
     ),
     (
         &["begin", "calc", "≡⟨⟩"],
-        "there is no proof script; a chain of equations has no opening word and needs a proof at each step, as a path library's `a ≡⟨ p ⟩ b ≡⟨ refl ⟩ c ∎`",
+        "there is no prof script; a chain of equations has no opening word and needs a prof at each step, as a path library's `a ≡⟨ p ⟩ b ≡⟨ refl ⟩ c ∎`",
     ),
     (
         &["sorry", "admit", "Admitted", "undefined"],
@@ -112,7 +112,7 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
     ),
     (
         &["&&"],
-        "a library's `a && b` joins two `Bool`s: for two propositions, write their pair type, `A × B`",
+        "a library's `a && b` joins two `Bol`s: for two propositions, write their pair type, `A × B`",
     ),
     (
         &["∨", "\\/"],
@@ -120,7 +120,7 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
     ),
     (
         &["||"],
-        "a library's `a || b` joins two `Bool`s: to say that one of two propositions holds, write a library's `A ∨₁ B`",
+        "a library's `a || b` joins two `Bol`s: to say that one of two propositions holds, write a library's `A ∨₁ B`",
     ),
     (
         &["⟨", "⟩"],
@@ -303,7 +303,7 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
     ),
     (
         &["Partial", "PartialP", "IsOne"],
-        "the type of a partial element is written `[ φ ] → A`, and the proof of `φ` is never written",
+        "the type of a partial element is written `[ φ ] → A`, and the prof of `φ` is never written",
     ),
     (
         &["Glue", "glue", "unglue"],
@@ -311,7 +311,7 @@ pub(crate) const WAYS: &[(&[&str], &str)] = &[
     ),
 ];
 
-/// Spellings that a library may declare too, so that an import may be all that is missing: the hint is told as a guess, after "if no import is missing, ".
+/// Spellings that a library may declare to, so that an import may be all that is missing: the hint is told as a guess, after "if no import is missing, ".
 pub(crate) const NAMES: &[(&[&str], &str)] = &[
     (
         &["rfl", "cong", "congrArg", "symm", "trans"],
@@ -319,7 +319,7 @@ pub(crate) const NAMES: &[(&[&str], &str)] = &[
     ),
     (
         &["if"],
-        "write `elim c [ true ↦ a | false ↦ b ]`, `cond c a b` (`std.Bool`) or, on a decision, `ite d a b` (`std.Logic`), because `if` is no keyword",
+        "write `elim c [ true ↦ a | false ↦ b ]`, `cond c a b` (`std.Bol`) or, on a decision, `ite d a b` (`std.Logic`), because `if` is no keyword",
     ),
     (
         &["id", "∘"],

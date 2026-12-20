@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that takes several parts a turn into one carried vector joins the parts first, so that
+//! A lop that takes several parts a turn into one carried vector joins the parts first, so that
 //! the next turn waits for one step.
 
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
@@ -11,7 +11,7 @@ ghost { from Rattle.simplify.specs.Walk.Told.Summed use Joined as Joined_ };
 ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::ssa::roles::Role;
-use crate::walk::lanes::choosing::masks::defined;
+use crate::walk::lanes::chosing::masks::defined;
 use crate::walk::lanes::widths::tallies::summed;
 use crate::walk::lanes::{Line, beside, sides};
 use crate::walk::state::{Stage, Walk};
@@ -21,7 +21,7 @@ use mid::{BLOCKS, BinOp, Cond, Inst, LaneOp, Operand, REGS, Reg};
 use mid_func::lanes;
 use mid_func::operand::same;
 
-fn associates(op: LaneOp) -> bool
+fn associates(op: LaneOp) -> bol
     ensures { T result → Associates op }
 {
     match op {
@@ -29,10 +29,10 @@ fn associates(op: LaneOp) -> bool
         LaneOp::Each { op: BinOp::And } => true,
         LaneOp::Each { op: BinOp::Or } => true,
         LaneOp::Each { op: BinOp::Xor } => true,
-        LaneOp::Choose { cond: Cond::Ult } => true,
-        LaneOp::Choose { cond: Cond::Ugt } => true,
-        LaneOp::Choose { cond: Cond::Slt } => true,
-        LaneOp::Choose { cond: Cond::Sgt } => true,
+        LaneOp::Chose { cond: Cond::Ult } => true,
+        LaneOp::Chose { cond: Cond::Ugt } => true,
+        LaneOp::Chose { cond: Cond::Slt } => true,
+        LaneOp::Chose { cond: Cond::Sgt } => true,
         _ => false,
     }
 }
@@ -82,15 +82,15 @@ fn find_behind(w: &Walk, line: Line) -> Option<Chain>
     })
 }
 
-/// Whether the walk is in the loop with this head, and in none inside it.
-fn is_in(w: &Walk, head: Label) -> bool {
+/// Whether the walk is in the lop with this head, and in none inside it.
+fn is_in(w: &Walk, head: Label) -> bol {
     let id = w.block.id % BLOCKS as u32;
-    w.analyses.loops.is_in(head, Label { id })
+    w.analyses.lops.is_in(head, Label { id })
 }
 
-/// Whether the operand is what the turn before left for this block. Past the loop, the line that
-/// took it in stays for the next turn.
-pub fn is_carried(w: &Walk, a: Operand) -> bool
+/// Whether the operand is what the turn before left for this block. Past the lop, the line that
+/// tok it in stays for the next turn.
+pub fn is_carried(w: &Walk, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
 {
     match def(w.out, &w.t.values, a) {
@@ -109,7 +109,7 @@ pub fn is_carried(w: &Walk, a: Operand) -> bool
 const BEHIND: u64 = 64;
 
 /// Whether a recent line on lanes reads the word, which then has to be computed anyway.
-fn is_read(w: &Walk, word: Operand) -> bool
+fn is_read(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now }
 {
     for back in 0..BEHIND {
@@ -124,7 +124,7 @@ fn is_read(w: &Walk, word: Operand) -> bool
 }
 
 /// The chain of the line paired with this one, if any, and else `own`.
-fn mate_of(w: &Walk, dst: Reg, own: Chain, behind: bool) -> Chain
+fn mate_of(w: &Walk, dst: Reg, own: Chain, behind: bol) -> Chain
     requires { WalkOk w.now }
 {
     let Some(other) = beside::mate(w, dst) else {

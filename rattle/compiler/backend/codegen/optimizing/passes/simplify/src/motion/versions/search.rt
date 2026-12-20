@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the words that a loop's second version holds, and the writes that it has to test.
+//! Choses the words that a lop's second version holds, and the writes that it has to test.
 
 mod bases;
 pub mod blocks;
@@ -10,7 +10,7 @@ mod steady;
 pub mod tests;
 pub mod words;
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.TheConstants use
     motion-versions-search-blocks-MAX_BLOCKS as MAX_BLOCKS,
@@ -20,7 +20,7 @@ ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
 ghost { from Rattle.simplify.specs.Checks.Versions use Chosen as Chosen_, Few, Listed };
 ghost { from RattleLemmas.Tests use Passes as T };
 
-use crate::unroll::peel::Loop;
+use crate::unroll::peel::Lop;
 use blocks::{Blocks, MAX_BLOCKS, has};
 use count::Count;
 use mid::Func;
@@ -32,15 +32,15 @@ pub struct Version {
     pub blocks: Blocks,
     pub words: Words,
     pub tests: Tests,
-    /// What the loop tests before it takes the copy.
+    /// What the lop tests before it takes the copy.
     pub count: Count,
     /// The words that may be read as control enters each block.
     pub readable: [u32; MAX_BLOCKS],
     /// Those that the turn has stored and nothing has written since, and the same at its end.
     pub held: [u32; MAX_BLOCKS],
     pub renewed: u32,
-    /// The words stay in the registers that the first turn loads, and that turn makes the tests too.
-    pub in_place: bool,
+    /// The words stay in the registers that the first turn loads, and that turn makes the tests to.
+    pub in_place: bol,
     /// The blocks whose way round has not read each word, so that it makes another first turn.
     pub short: u32,
 }
@@ -58,7 +58,7 @@ fn fill(
     known: &mut [u32; MAX_BLOCKS],
 ) -> u32
     requires {
-        Good f.now × Listed f.now blocks.now × Few words.now × (blocks.now.start < blocks.now.len)
+        God f.now × Listed f.now blocks.now × Few words.now × (blocks.now.start < blocks.now.len)
     }
 {
     *known = [u32::MAX; MAX_BLOCKS];
@@ -81,7 +81,7 @@ fn fill(
     round
 }
 
-/// The fewest words for which a loop that calls gets a version.
+/// The fewest words for which a lop that calls gets a version.
 const PAST_CALLS: usize = 2;
 
 /// The most tests of writes that move, in a version that holds bases.
@@ -119,9 +119,9 @@ impl Version {
     }
 
     /// With no word to hold, the copy gains by what only the way aside changes.
-    fn pays(&self, f: &Func) -> bool
+    fn pays(&self, f: &Func) -> bol
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.now.blocks
             × Few self.now.words
             × (self.now.tests.len ≤ MAX_TESTS)
@@ -135,17 +135,17 @@ impl Version {
     }
 
     /// Keeps the words that may stay in place, if the address of one rests on another.
-    fn find_chains(&mut self, f: &Func) -> bool
-        requires { Good f.now × Listed f.now self.old.blocks }
+    fn find_chains(&mut self, f: &Func) -> bol
+        requires { God f.now × Listed f.now self.old.blocks }
         ensures { (self.new.blocks ≡ self.old.blocks) × Few self.new.words }
     {
         self.words.find(f, &self.blocks, u32::MAX);
         let spoiled = self.words.spoiled(f, &self.blocks);
         let set = !spoiled & !self.words.stored();
-        let rooted = self.words.rooted(f, &self.blocks, set);
-        self.words.keep(rooted);
+        let roted = self.words.roted(f, &self.blocks, set);
+        self.words.keep(roted);
         let len = self.words.len;
-        if self.words.first_roots(f, &self.blocks) == len {
+        if self.words.first_rots(f, &self.blocks) == len {
             return false;
         }
         self.words.group();
@@ -153,9 +153,9 @@ impl Version {
     }
 
     /// Whether each way round loads each word into the same register.
-    fn are_owned(&mut self, f: &Func) -> bool
+    fn are_owned(&mut self, f: &Func) -> bol
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.old.blocks
             × Few self.old.words
             × (self.old.blocks.start < self.old.blocks.len)
@@ -175,7 +175,7 @@ impl Version {
 
     fn find_words(&mut self, f: &Func)
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.old.blocks
             × (self.old.blocks.start < self.old.blocks.len)
         }
@@ -200,7 +200,7 @@ impl Version {
     /// Keeps the words that lead to others, and that each way round loads.
     fn keep_bases(&mut self, f: &Func)
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.old.blocks
             × (self.old.blocks.start < self.old.blocks.len)
         }
@@ -219,8 +219,8 @@ impl Version {
             &mut self.readable,
         );
         let set = bases & read & !spoiled & !self.words.stored();
-        let rooted = self.words.rooted(f, &self.blocks, set);
-        self.words.keep(rooted);
+        let roted = self.words.roted(f, &self.blocks, set);
+        self.words.keep(roted);
         let len = self.words.len;
         self.words.group();
         if self.words.len < len || !bases::has_counted(f, &self.blocks, &self.words) {
@@ -228,8 +228,8 @@ impl Version {
         }
     }
 
-    /// Whether the loop is to have a version that holds the bases of its addresses.
-    pub fn find_bases(&mut self, turns: &Loop) -> bool
+    /// Whether the lop is to have a version that holds the bases of its addresses.
+    pub fn find_bases(&mut self, turns: &Lop) -> bol
         requires { Turns turns.now }
         ensures { T result → Chosen_ turns.now.f.now self.new }
     {
@@ -257,7 +257,7 @@ impl Version {
             Known::Owned,
             &mut self.readable,
         );
-        // Such tests leave only a loop that the later steps count.
+        // Such tests leave only a lop that the later steps count.
         let is_plain = self.blocks.is_one_way()
             && steady::suits_lanes(f, &self.blocks, &self.words);
         let most = if is_plain { MAX_MOVING } else { 0 };
@@ -271,7 +271,7 @@ impl Version {
     /// Leaves to the tails the arms that come round without some of the words.
     fn drop_short_arms(&mut self, f: &Func)
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.old.blocks
             × Few self.old.words
             × (self.old.blocks.start < self.old.blocks.len)
@@ -309,9 +309,9 @@ impl Version {
         self.blocks.leave_out(short);
     }
 
-    /// Whether the loop only reads, but for a call where a look-up misses, and is to have a version
+    /// Whether the lop only reads, but for a call where a lok-up misses, and is to have a version
     /// that holds what the hits load again on each turn.
-    pub fn find_past_calls(&mut self, turns: &Loop) -> bool
+    pub fn find_past_calls(&mut self, turns: &Lop) -> bol
         requires { Turns turns.now }
         ensures { T result → Chosen_ turns.now.f.now self.new }
     {
@@ -342,8 +342,8 @@ impl Version {
             Known::Owned,
             &mut self.readable,
         );
-        let rooted = self.words.rooted(f, &self.blocks, read & !spoiled);
-        self.words.keep(rooted);
+        let roted = self.words.roted(f, &self.blocks, read & !spoiled);
+        self.words.keep(roted);
         let len = self.words.len;
         self.words.group();
         if self.words.len < len || len < PAST_CALLS {
@@ -369,7 +369,7 @@ impl Version {
 
     fn read_after(&self, f: &Func, k: usize) -> u32
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.now.blocks
             × Few self.now.words
             × (k < self.now.blocks.len)
@@ -381,7 +381,7 @@ impl Version {
 
     /// What the way round that reads the most has read.
     fn most_read(&self, f: &Func) -> u32
-        requires { Good f.now × Listed f.now self.now.blocks × Few self.now.words }
+        requires { God f.now × Listed f.now self.now.blocks × Few self.now.words }
     {
         let mut most: u32 = 0;
         for k in 0..self.blocks.len {
@@ -394,7 +394,7 @@ impl Version {
     }
 
     fn short_ways(&self, f: &Func) -> u32
-        requires { Good f.now × Listed f.now self.now.blocks × Few self.now.words }
+        requires { God f.now × Listed f.now self.now.blocks × Few self.now.words }
     {
         let mut short = 0;
         if self.in_place || self.blocks.start != 0 {
@@ -408,10 +408,10 @@ impl Version {
         short
     }
 
-    /// Whether more lines leave a loop that lanes can't take than its tests add.
-    fn gains(&self, f: &Func) -> bool
+    /// Whether more lines leave a lop that lanes can't take than its tests add.
+    fn gains(&self, f: &Func) -> bol
         requires {
-            Good f.now
+            God f.now
             × Listed f.now self.now.blocks
             × Few self.now.words
             × (self.now.tests.len ≤ MAX_TESTS)
@@ -422,8 +422,8 @@ impl Version {
             && steady::gains(f, &self.blocks, &self.words, &self.tests)
     }
 
-    /// Whether the loop is to have a second version.
-    pub fn find(&mut self, turns: &Loop) -> bool
+    /// Whether the lop is to have a second version.
+    pub fn find(&mut self, turns: &Lop) -> bol
         requires { Turns turns.now }
         ensures { T result → Chosen_ turns.now.f.now self.new }
     {
@@ -440,7 +440,7 @@ impl Version {
             return false;
         };
         self.count = count;
-        // A short run leaves for the loop's head.
+        // A short run leaves for the lop's head.
         if count.is_loaded || !is_one_way {
             self.blocks.start = 0;
         }
@@ -467,8 +467,8 @@ impl Version {
         } else {
             self.most_read(f)
         };
-        let rooted = self.words.rooted(f, &self.blocks, most & !spoiled);
-        self.words.keep(rooted);
+        let roted = self.words.roted(f, &self.blocks, most & !spoiled);
+        self.words.keep(roted);
         self.words.group();
         if self.words.len >= MANY_WORDS {
             self.count.least /= 4;
@@ -500,7 +500,7 @@ impl Version {
         if !self.pays(f) {
             return false;
         }
-        // A test that fails before the copy leaves for the loop's head.
+        // A test that fails before the copy leaves for the lop's head.
         if self.blocks.start != 0 && self.tests.has_fixed() {
             return false;
         }

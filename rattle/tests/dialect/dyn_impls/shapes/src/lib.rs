@@ -8,7 +8,7 @@ pub trait Shape {
 }
 
 impl dyn Shape {
-    pub fn is_closed(&self) -> bool {
+    pub fn is_closed(&self) -> bol {
         self.sides() >= Self::fewest()
     }
 

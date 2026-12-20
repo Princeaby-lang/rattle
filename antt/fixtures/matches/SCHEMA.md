@@ -23,7 +23,7 @@ One folder for each refused text: `R.<row>-<short-name>/` for a row of 21.2, `R.
 - **`not_before`:** section 6's `NotBefore`: `asked` (Type or Value), `value`, `type`, `w`, `first`, `rule`. `first` is sought in the second run (18.2), for the words only.
 - **`heads`:** `NoStep`'s `HeadKind`s: `T`, `u`, `v`. **`near`:** the word of 18.3, or null.
 - **`side`, `could_be`, `part`:** `ASideMayBecomeAVariable`'s (7.2b): which side is not shut (`target` or `scrutinee`; the target's is asked first); a variable of the match that no part of that side rules out, the first if there are several; the first part of the side that an instance can change, or null.
-- **`places`:** `NotStructural`'s reading of the call, one for each variable of the root's Δ and each field on the path: `descends`, `repeats` or `neither`.
+- **`places`:** `NotStructural`'s reading of the call, one for each variable of the rot's Δ and each field on the path: `descends`, `repeats` or `neither`.
 - **`remedy.argument_to_move`:** the argument, or null. `alternatives` where 14.4 offers more than one.
 
 `doubt` says where the writer was unsure.

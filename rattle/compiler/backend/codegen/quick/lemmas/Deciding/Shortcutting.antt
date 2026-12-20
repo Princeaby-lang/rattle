@@ -12,7 +12,7 @@ from Rattle.flat.specs.Lemmas.Existing.Linking use no_links
 from Rattle.flat.specs.Lemmas.Passes.Shortcutting.Available use are_available
 from Rattle.flat.specs.Lemmas.Passes.Shortcutting.Running use refines
 from Rattle.flat.specs.Lemmas.Passes.Shortcutting.Shape use
-    aims, change, gone, is_shaped, jumps_there, kept, mentions_less, same_label, same_loop,
+    aims, change, gone, is_shaped, jumps_there, kept, mentions_less, same_label, same_lop,
     same_operand, still_lands, was_jump
 from Rattle.flat.specs.Lemmas.Tables.Numbering use found_beside, found_set
 from Rattle.flat.specs.Passes.Shortcutting use Shortcuts
@@ -26,11 +26,11 @@ from Rattle.flat_ir.specs.Program use is_jump_to, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_on
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb
 from native.List use get_elem?, get_or-set-ne, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -54,12 +54,12 @@ pub label_exists :
 label_exists b at (((_, counted, _, _), _), _, kind) =
     counted.0.labels_exist _ at (inr (grind_qf only kind))
 
--- A loop's entry has its position.
+-- A lop's entry has its position.
 pub goes_ahead : (b : Builder) (at : ℕ) (target : Target) (place : ℕ)
     → HasJump b at
     → get_elem? b.targets (op_at (program_of b) at).c ≡ some target
     → (target.first < at → place ≡ target.first)
-    → ¬ (kind_at (program_of b) place ≡ Kind.Loop)
+    → ¬ (kind_at (program_of b) place ≡ Kind.Lop)
     → GoesAhead b at
 goes_ahead b at target place (((shaped, counted, _, _), _), _, kind) found is_first other =
     let label = (op_at (program_of b) at).c in
@@ -68,9 +68,9 @@ goes_ahead b at target place (((shaped, counted, _, _), _), _, kind) found is_fi
     elim (lands_on (program_of b) at label to lands) [
       | inl ahead ↦ (to, (kind, ahead.1))
       | inr behind ↦
-          let (_, own, listed, first) = counted.0.loops_are_known label to behind.1 in
-          let (end, loop) = shaped.loops_end label to behind.1 in
-          let inside = shaped.jumps_stay_inside label to end at loop is_jump in
+          let (_, own, listed, first) = counted.0.lops_are_known label to behind.1 in
+          let (end, lop) = shaped.lops_end label to behind.1 in
+          let inside = shaped.jumps_stay_inside label to end at lop is_jump in
           let same : target.first ≡ to = cc only (found, listed, first) in
           let here : place ≡ to = omega only (is_first, same, inside) in
           absurd (other (rw here (grind_qf only behind.1)))
@@ -92,13 +92,13 @@ notes old label before target whole (place, is_it) listed fits =
             reads_are_numbered = numbered.reads_are_numbered;
             numbers_fit = numbered.numbers_fit;
             numbers_differ = numbered.numbers_differ;
-            loops_are_known = λ other start is_loop.
+            lops_are_known = λ other start is_lop.
                 let apart : ¬ (other ≡ label) = λ same.
                   let here =
-                    shaped.binds_once other place start (inl (rw same is_it)) (inr is_loop) in
-                  grind_qf only (rw here at is_it, is_loop) in
+                    shaped.binds_once other place start (inl (rw same is_it)) (inr is_lop) in
+                  grind_qf only (rw here at is_it, is_lop) in
                 rw (found_beside old.targets label other target apart)
-                  (numbered.loops_are_known other start is_loop);
+                  (numbered.lops_are_known other start is_lop);
             labels_exist = rw size numbered.labels_exist;
           },
             variables, rw size labels),
@@ -107,7 +107,7 @@ notes old label before target whole (place, is_it) listed fits =
             operands = rw size indexed.operands;
             known = indexed.known;
             logged = indexed.logged;
-            rooms = indexed.rooms;
+            roms = indexed.roms;
             reads_are_few = indexed.reads_are_few;
             jumps_are_few = λ other it found.
                 by_test (eqb label other)
@@ -152,7 +152,7 @@ mod _ (old new : Builder) (rest : new ≡ record old { ops = new.ops })
               ];
           known = rw size indexed.known;
           logged = rw size indexed.logged;
-          rooms = indexed.rooms;
+          roms = indexed.roms;
           reads_are_few = rw size indexed.reads_are_few;
           jumps_are_few = rw size indexed.jumps_are_few;
           is_short = rw size indexed.is_short;
@@ -175,9 +175,9 @@ mod _ (old new : Builder) (rest : new ≡ record old { ops = new.ops })
               reads_are_numbered = is_numbered new still_indexed;
               numbers_fit = rw rest numbered.numbers_fit;
               numbers_differ = rw rest numbered.numbers_differ;
-              loops_are_known = λ label position is_it. rw rest (
-                  numbered.loops_are_known label position
-                    (sym (same_loop shaped it label position) ∙ is_it));
+              lops_are_known = λ label position is_it. rw rest (
+                  numbered.lops_are_known label position
+                    (sym (same_lop shaped it label position) ∙ is_it));
               labels_exist = λ label position names. rw rest (elim names [
                 | inl is_it ↦
                     numbered.labels_exist label position
@@ -194,7 +194,7 @@ mod _ (old new : Builder) (rest : new ≡ record old { ops = new.ops })
           are_available shaped it available),
         it.same_size.0)
 
-pub puts : (old : Builder) (at from : ℕ) (instead : Op) (drops : Bool)
+pub puts : (old : Builder) (at from : ℕ) (instead : Op) (drops : Bol)
     → IsWhole old
     → (at < length old.ops) × (from < length old.ops)
     → MayPut old at from instead drops

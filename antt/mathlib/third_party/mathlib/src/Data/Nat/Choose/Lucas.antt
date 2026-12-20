@@ -5,15 +5,15 @@
 --
 -- # Lucas's theorem
 --
--- This file contains a proof of [Lucas's theorem](https://en.wikipedia.org/wiki/Lucas's_theorem)
--- about binomial coefficients, which says that for primes `p`, `n` choose `k` is congruent to
--- product of n_i choose k_i modulo `p`, where n_i and k_i are the base-`p` digits of `n` and `k`,
+-- This file contains a prof of [Lucas's theorem](https://en.wikipedia.org/wiki/Lucas's_theorem)
+-- about binomial coefficients, which says that for primes `p`, `n` chose `k` is congruent to
+-- product of n_i chose k_i modulo `p`, where n_i and k_i are the base-`p` digits of `n` and `k`,
 -- respectively.
 --
 -- ## Main statements
 --
--- * `Choose.lucas_theorem`: the binomial coefficient `Nat.choose n k` is congruent to the product
---   of the binomial coefficients n_i choose k_i modulo `p`, where n_i and k_i are the base-`p`
+-- * `Chose.lucas_theorem`: the binomial coefficient `Nat.chose n k` is congruent to the product
+--   of the binomial coefficients n_i chose k_i modulo `p`, where n_i and k_i are the base-`p`
 --   digits of `n` and `k`, respectively.
 
 from mathlib.Algebra.Arithmetic.NatZero use has_zero_of_of_nat
@@ -28,7 +28,7 @@ from mathlib.Algebra.Order.AddGroupWithTop use
     LinearOrderedAddCommMonoidWithTop-to_is_ordered_add_monoid
 use mathlib.Algebra.Order.IsBotOne.NeZero
 from mathlib.Base.Codes use V⁰-coded, ℕ_coded
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded, ◌≢◌
@@ -49,7 +49,7 @@ from mathlib.Data.ENat.Monoid use
 from mathlib.Data.Finset.Prod use ◌×ˢᶠ◌
 from mathlib.Data.Int.ModEq use Int-ModEq-is_equiv, ◌≡zmod⟨◌⟩◌
 from mathlib.Data.Int.Order.Basic use Int-preorder
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 from mathlib.Data.Nat.ModEq use ◌≡mod⟨◌⟩◌
 from mathlib.Data.Nat.Prime.Defs use Nat-Prime-one_lt'
 from mathlib.Data.ZMod.Basic use ZMod-char_p
@@ -136,7 +136,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Sigma.Finset use sum-product'
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use prod-nat_cast, sum-mul-sum
   pub from mathlib.Algebra.GcdMonoid.Finset.Finset use dvd-gcd_iff, gcd, gcd-ne-zero_iff
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-Unique
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-Unique
   pub from mathlib.Data.Finset.Defs.Finset use set_like-sort
   pub from mathlib.Data.Finset.Insert.Finset use eq-singleton_iff_unique_mem
   pub from mathlib.Data.Finset.Prod.Finset use mem-product
@@ -165,7 +165,7 @@ mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one, cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-lt
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose-eq-zero_of_lt, choose-one_right
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose-eq-zero_of_lt, chose-one_right
   pub from mathlib.Data.Nat.Factorization.Basic.Nat use prod-prime_factors-coe-pow-factorization
   pub from mathlib.Data.Nat.Factorization.Defs.Nat use factorization, multiplicity-eq-factorization
   pub from mathlib.Data.Nat.Prime.Defs.Nat use
@@ -173,14 +173,14 @@ mod Nat where
   pub from mathlib.Data.Nat.PrimeFin.Nat use mem-prime_factors, prime_factors
   pub from mathlib.RingTheory.Multiplicity.Nat use FiniteMultiplicity-iff
   unfoldable pub from mathlib.Base.Nat.Nat use pow
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 
   pub mod ModEq where
     pub from mathlib.Data.Nat.ModEq.Nat.ModEq use «unfold», zero_iff_dvd
 
   pub mod Prime where
     pub from mathlib.Data.Nat.Multiplicity.Nat.Prime use
-        dvd-choose-pow, emultiplicity-choose-Prime-pow
+        dvd-chose-pow, emultiplicity-chose-Prime-pow
     pub from mathlib.Data.Nat.Prime.Basic.Nat.Prime use dvd_of_dvd-pow
     pub from mathlib.Data.Nat.Prime.Defs.Nat.Prime use
         dvd-Prime_iff_eq, iff, ne-one, ne-zero, one-lt, pos
@@ -195,16 +195,16 @@ mod ZMod where
   pub from mathlib.Data.ZMod.Basic.ZMod use int_cast-eq-int_cast_iff
   pub from mathlib.Data.ZMod.Defs.ZMod use comm_ring
 
-pub mod Choose where
+pub mod Chose where
   mod _ {n k p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
-    -- For primes `p`, `Nat.choose n k` is congruent to
-    -- `Nat.choose (n % p) (k % p) * Nat.choose (n / p) (k / p)` modulo `p`. Also see
-    -- `Choose.choose-ModEq-choose-mod-mul-choose-div_nat` for the version with congruence of
+    -- For primes `p`, `Nat.chose n k` is congruent to
+    -- `Nat.chose (n % p) (k % p) * Nat.chose (n / p) (k / p)` modulo `p`. Also see
+    -- `Chose.chose-ModEq-chose-mod-mul-chose-div_nat` for the version with congruence of
     -- natural numbers.
-    pub choose-ModEq-choose-mod-mul-choose-div :
-        ↑ℤ (Nat.choose n k)
-        ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.choose (n % p) (k % p)) * ↑ℤ (Nat.choose (n / p) (k / p))
-    choose-ModEq-choose-mod-mul-choose-div =
+    pub chose-ModEq-chose-mod-mul-chose-div :
+        ↑ℤ (Nat.chose n k)
+        ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.chose (n % p) (k % p)) * ↑ℤ (Nat.chose (n / p) (k / p))
+    chose-ModEq-chose-mod-mul-chose-div =
         (ZMod.int_cast-eq-int_cast_iff _ _ p).0
           (simp (Int.cast-mul {α = ZMod p}, Int.cast-nat_cast {R = ZMod p}) main)
       where
@@ -215,27 +215,27 @@ pub mod Choose where
         gt h = not-le.0 λ hle. h (Nat.lt-succ_iff.1 hle)
 
         expand : (x : ZMod p [X]) (a : ℕ)
-            → (x + 𝟙) ^ a ≡ ∑∈ (Finset.range (a + 1)) λ i. x ^ i * ℕ↑ (Nat.choose a i)
+            → (x + 𝟙) ^ a ≡ ∑∈ (Finset.range (a + 1)) λ i. x ^ i * ℕ↑ (Nat.chose a i)
         expand x a = rw (add-pow x 𝟙 a) (simp (one-pow {M = ZMod p [X]}, mul-one {M = ZMod p [X]}))
 
         term : (i j : ℕ)
             → Path
                 (ZMod p [X])
-                (𝐗 ^ i * ℕ↑ (Nat.choose (n % p) i) * ((𝐗 ^ p) ^ j * ℕ↑ (Nat.choose (n / p) j)))
-                (𝐗 ^ (i + p * j) * ℕ↑ (Nat.choose (n % p) i * Nat.choose (n / p) j))
+                (𝐗 ^ i * ℕ↑ (Nat.chose (n % p) i) * ((𝐗 ^ p) ^ j * ℕ↑ (Nat.chose (n / p) j)))
+                (𝐗 ^ (i + p * j) * ℕ↑ (Nat.chose (n % p) i * Nat.chose (n / p) j))
         term i j =
             rw (pow-add {M = ZMod p [X]} 𝐗 i (p * j), pow-mul {M = ZMod p [X]} 𝐗 p j,
-                Nat.cast-mul {α = ZMod p [X]} (Nat.choose (n % p) i) (Nat.choose (n / p) j))
+                Nat.cast-mul {α = ZMod p [X]} (Nat.chose (n % p) i) (Nat.chose (n / p) j))
               (mul-mul-mul_comm _ _ _ _)
 
         prod : Path (ZMod p [X]) ((𝐗 + 𝟙) ^ (n % p) * (𝐗 ^ p + 𝟙) ^ (n / p)) (
             ∑∈
               (Finset.range (n % p + 1) ×ˢᶠ Finset.range (n / p + 1))
-              λ x. 𝐗 ^ (x.0 + p * x.1) * ℕ↑ (Nat.choose (n % p) x.0 * Nat.choose (n / p) x.1))
+              λ x. 𝐗 ^ (x.0 + p * x.1) * ℕ↑ (Nat.chose (n % p) x.0 * Nat.chose (n / p) x.1))
         prod =
             rw (expand 𝐗 (n % p), expand (𝐗 ^ p) (n / p), Finset.sum-mul-sum,
                 Finset.sum-product' _ _
-                  λ i j. 𝐗 ^ (i + p * j) * ℕ↑ (Nat.choose (n % p) i * Nat.choose (n / p) j))
+                  λ i j. 𝐗 ^ (i + p * j) * ℕ↑ (Nat.chose (n % p) i * Nat.chose (n / p) j))
               (Finset.sum_congr refl λ i _. Finset.sum_congr refl λ j _. term i j)
 
         lt0 : (x : ℕ × ℕ) → x ∈ Finset.range (n % p + 1) ×ˢᶠ Finset.range (n / p + 1) → x.0 < p
@@ -267,10 +267,10 @@ pub mod Choose where
             → Path
                 (ZMod p)
                 (⟦ Polynomial.coeff {R = ZMod p}
-                    (𝐗 ^ (x.0 + p * x.1) * ℕ↑ (Nat.choose (n % p) x.0 * Nat.choose (n / p) x.1)) ⟧
+                    (𝐗 ^ (x.0 + p * x.1) * ℕ↑ (Nat.chose (n % p) x.0 * Nat.chose (n / p) x.1)) ⟧
                   k)
                 (if (k % p, k / p) ≡ᵖ x
-                  then ℕ↑ (Nat.choose (n % p) x.0 * Nat.choose (n / p) x.1)
+                  then ℕ↑ (Nat.chose (n % p) x.0 * Nat.chose (n / p) x.1)
                   else 𝟘)
         step x hx =
             rw (Polynomial.coeff-mul-nat_cast, Polynomial.coeff-X-pow, ite-mul {α = ZMod p},
@@ -282,7 +282,7 @@ pub mod Choose where
               ◌∈◌ {α = ℕ × ℕ}
                 (k % p, k / p)
                 (Finset.range (n % p + 1) ×ˢᶠ Finset.range (n / p + 1)))
-            → Nat.choose (n % p) (k % p) * Nat.choose (n / p) (k / p) ≡ 0
+            → Nat.chose (n % p) (k % p) * Nat.chose (n / p) (k / p) ≡ 0
         zeroprod h =
             by_em (k % p < n % p + 1)
               (λ h1.
@@ -290,14 +290,14 @@ pub mod Choose where
                   (λ h2.
                     absurd' (Finset.mem-product.1 (Finset.mem-range.1 h1, Finset.mem-range.1 h2))
                       (enc h))
-                  λ h2. rw (Nat.choose-eq-zero_of_lt (gt h2)) (omega nat_arith))
-              λ h1. rw (Nat.choose-eq-zero_of_lt (gt h1)) (omega nat_arith)
+                  λ h2. rw (Nat.chose-eq-zero_of_lt (gt h2)) (omega nat_arith))
+              λ h1. rw (Nat.chose-eq-zero_of_lt (gt h1)) (omega nat_arith)
 
         main :
             Path
               (ZMod p)
-              (ℕ↑ (Nat.choose n k))
-              (ℕ↑ (Nat.choose (n % p) (k % p)) * ℕ↑ (Nat.choose (n / p) (k / p)))
+              (ℕ↑ (Nat.chose n k))
+              (ℕ↑ (Nat.chose (n % p) (k % p)) * ℕ↑ (Nat.chose (n / p) (k / p)))
         main =
             rw (← Polynomial.coeff-X-add-one-pow (ZMod p) n k,
                 add-pow-eq-mul-pow-add-pow-div-char {R = ZMod p [X]} 𝐗 𝟙 p n,
@@ -309,137 +309,137 @@ pub mod Choose where
                 (λ h. rw (ite-eq_left h, Nat.cast-mul))
                 λ h. rw (ite-eq_right h, ← Nat.cast-mul, zeroprod h, Nat.cast-zero))
 
-    -- For primes `p`, `Nat.choose n k` is congruent to
-    -- `Nat.choose (n % p) (k % p) * Nat.choose (n / p) (k / p)` modulo `p`. Also see
-    -- `choose-ModEq-choose-mod-mul-choose-div` for the version with congruence of integers.
-    pub choose-ModEq-choose-mod-mul-choose-div_nat :
-        Nat.choose n k ≡mod⟨ p ⟩ Nat.choose (n % p) (k % p) * Nat.choose (n / p) (k / p)
-    choose-ModEq-choose-mod-mul-choose-div_nat = Int.nat_cast-ModEq_iff.0 (
-        rw (Nat.cast-mul (Nat.choose (n % p) (k % p)) (Nat.choose (n / p) (k / p)))
-          choose-ModEq-choose-mod-mul-choose-div)
+    -- For primes `p`, `Nat.chose n k` is congruent to
+    -- `Nat.chose (n % p) (k % p) * Nat.chose (n / p) (k / p)` modulo `p`. Also see
+    -- `chose-ModEq-chose-mod-mul-chose-div` for the version with congruence of integers.
+    pub chose-ModEq-chose-mod-mul-chose-div_nat :
+        Nat.chose n k ≡mod⟨ p ⟩ Nat.chose (n % p) (k % p) * Nat.chose (n / p) (k / p)
+    chose-ModEq-chose-mod-mul-chose-div_nat = Int.nat_cast-ModEq_iff.0 (
+        rw (Nat.cast-mul (Nat.chose (n % p) (k % p)) (Nat.chose (n / p) (k / p)))
+          chose-ModEq-chose-mod-mul-chose-div)
 
-  -- For primes `p`, `choose n k` is congruent to the product of
-  -- `Nat.choose (n / p ^ i % p) (k / p ^ i % p)` over i < a, multiplied by
-  -- `Nat.choose (n / p ^ a) (k / p ^ a)`, modulo `p`.
-  pub choose-ModEq-choose-mul-prod-range-choose : {n k p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ (a : ℕ)
-      → ↑ℤ (Nat.choose n k)
+  -- For primes `p`, `chose n k` is congruent to the product of
+  -- `Nat.chose (n / p ^ i % p) (k / p ^ i % p)` over i < a, multiplied by
+  -- `Nat.chose (n / p ^ a) (k / p ^ a)`, modulo `p`.
+  pub chose-ModEq-chose-mul-prod-range-chose : {n k p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ (a : ℕ)
+      → ↑ℤ (Nat.chose n k)
         ≡zmod⟨ ↑ℤ p ⟩
-          ↑ℤ (Nat.choose (n / p ^ a) (k / p ^ a))
-          * ↑ℤ (∏∈ (Finset.range a) λ i. Nat.choose (n / p ^ i % p) (k / p ^ i % p))
+          ↑ℤ (Nat.chose (n / p ^ a) (k / p ^ a))
+          * ↑ℤ (∏∈ (Finset.range a) λ i. Nat.chose (n / p ^ i % p) (k / p ^ i % p))
   unfolding Nat.pow
-  choose-ModEq-choose-mul-prod-range-choose {n} {k} {p} zero =
+  chose-ModEq-chose-mul-prod-range-chose {n} {k} {p} zero =
       rw (Finset.prod-range-zero, Nat.cast-one {R = ℤ},
-          mul-one (ℕ↑ {R = ℤ} (Nat.choose (n / ◌^◌ {β = ℕ} p 0) (k / ◌^◌ {β = ℕ} p 0))),
+          mul-one (ℕ↑ {R = ℤ} (Nat.chose (n / ◌^◌ {β = ℕ} p 0) (k / ◌^◌ {β = ℕ} p 0))),
           Nat.div-one n, Nat.div-one k)
         (Int.ModEq.refl _)
-  choose-ModEq-choose-mul-prod-range-choose {n} {k} {p} (suc a) =
-      Int.ModEq.trans (choose-ModEq-choose-mul-prod-range-choose a) (
+  chose-ModEq-chose-mul-prod-range-chose {n} {k} {p} (suc a) =
+      Int.ModEq.trans (chose-ModEq-chose-mul-prod-range-chose a) (
         subst
           (λ x.
-            ℕ↑ {R = ℤ} (Nat.choose (n / p ^ a) (k / p ^ a)) * ℕ↑ (∏∈ (Finset.range a) f)
+            ℕ↑ {R = ℤ} (Nat.chose (n / p ^ a) (k / p ^ a)) * ℕ↑ (∏∈ (Finset.range a) f)
             ≡zmod⟨ ℕ↑ p ⟩ x)
           e (Int.ModEq.mul h (Int.ModEq.refl _)))
     where
       f : ℕ → ℕ
-      f i = Nat.choose (n / p ^ i % p) (k / p ^ i % p)
+      f i = Nat.chose (n / p ^ i % p) (k / p ^ i % p)
 
       e :
-          ℕ↑ {R = ℤ} (Nat.choose (n / p ^ suc a) (k / p ^ suc a))
+          ℕ↑ {R = ℤ} (Nat.chose (n / p ^ suc a) (k / p ^ suc a))
             * ℕ↑ (f a)
             * ℕ↑ (∏∈ (Finset.range a) f)
-          ≡ ℕ↑ (Nat.choose (n / p ^ suc a) (k / p ^ suc a)) * ℕ↑ (∏∈ (Finset.range (a + 1)) f)
+          ≡ ℕ↑ (Nat.chose (n / p ^ suc a) (k / p ^ suc a)) * ℕ↑ (∏∈ (Finset.range (a + 1)) f)
       e =
           mul_assoc _ _ _
-          ∙ ap (ℕ↑ {R = ℤ} (Nat.choose (n / p ^ suc a) (k / p ^ suc a)) *◌)
+          ∙ ap (ℕ↑ {R = ℤ} (Nat.chose (n / p ^ suc a) (k / p ^ suc a)) *◌)
               (sym (ap (ℕ↑ {R = ℤ}) (Finset.prod-range-succ f a) ∙ Nat.cast-mul _ _ ∙ mul_comm _ _))
 
       h :
-          ℕ↑ (Nat.choose (n / p ^ a) (k / p ^ a))
-          ≡zmod⟨ ℕ↑ p ⟩ ℕ↑ (Nat.choose (n / p ^ suc a) (k / p ^ suc a)) * ℕ↑ (f a)
+          ℕ↑ (Nat.chose (n / p ^ a) (k / p ^ a))
+          ≡zmod⟨ ℕ↑ p ⟩ ℕ↑ (Nat.chose (n / p ^ suc a) (k / p ^ suc a)) * ℕ↑ (f a)
       h =
           rw (pow-succ p a, ← Nat.div-div-eq-div-mul, ← Nat.div-div-eq-div-mul,
-              mul_comm (ℕ↑ {R = ℤ} (Nat.choose (n / p ^ a / p) (k / p ^ a / p))))
-            (choose-ModEq-choose-mod-mul-choose-div {n = n / p ^ a} {k = k / p ^ a})
+              mul_comm (ℕ↑ {R = ℤ} (Nat.chose (n / p ^ a / p) (k / p ^ a / p))))
+            (chose-ModEq-chose-mod-mul-chose-div {n = n / p ^ a} {k = k / p ^ a})
 
   mod _ {n k p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ {a : ℕ} (ha₁ : n < p ^ a) (ha₂ : k < p ^ a) where
-    -- **Lucas's Theorem**: For primes `p`, `choose n k` is congruent to the product of
-    -- `Nat.choose (n / p ^ i % p) (k / p ^ i % p)` over `i` modulo `p`.
-    pub choose-ModEq-prod-range-choose :
-        ↑ℤ (Nat.choose n k)
-        ≡zmod⟨ ↑ℤ p ⟩ ∏∈ (Finset.range a) λ i. ↑ℤ (Nat.choose (n / p ^ i % p) (k / p ^ i % p))
-    unfolding Nat.choose
-    choose-ModEq-prod-range-choose =
-        Int.ModEq.trans (choose-ModEq-choose-mul-prod-range-choose {k = k} a) (
+    -- **Lucas's Theorem**: For primes `p`, `chose n k` is congruent to the product of
+    -- `Nat.chose (n / p ^ i % p) (k / p ^ i % p)` over `i` modulo `p`.
+    pub chose-ModEq-prod-range-chose :
+        ↑ℤ (Nat.chose n k)
+        ≡zmod⟨ ↑ℤ p ⟩ ∏∈ (Finset.range a) λ i. ↑ℤ (Nat.chose (n / p ^ i % p) (k / p ^ i % p))
+    unfolding Nat.chose
+    chose-ModEq-prod-range-chose =
+        Int.ModEq.trans (chose-ModEq-chose-mul-prod-range-chose {k = k} a) (
           rw (Nat.div-eq_of_lt ha₁, Nat.div-eq_of_lt ha₂, Nat.cast-one {R = ℤ}, one-mul {M = ℤ},
               Nat.cast-prod {R = ℤ} {ι = ℕ})
             (Int.ModEq.refl _))
 
-    -- **Lucas's Theorem**: For primes `p`, `choose n k` is congruent to the product of
-    -- `Nat.choose (n / p ^ i % p) (k / p ^ i % p)` over `i` modulo `p`.
-    pub choose-ModEq-prod-range-choose_nat :
-        Nat.choose n k ≡mod⟨ p ⟩ ∏∈ (Finset.range a) λ i. Nat.choose (n / p ^ i % p) (k / p ^ i % p)
-    choose-ModEq-prod-range-choose_nat =
-        Int.nat_cast-ModEq_iff.0 (rw Finset.prod-nat_cast choose-ModEq-prod-range-choose)
+    -- **Lucas's Theorem**: For primes `p`, `chose n k` is congruent to the product of
+    -- `Nat.chose (n / p ^ i % p) (k / p ^ i % p)` over `i` modulo `p`.
+    pub chose-ModEq-prod-range-chose_nat :
+        Nat.chose n k ≡mod⟨ p ⟩ ∏∈ (Finset.range a) λ i. Nat.chose (n / p ^ i % p) (k / p ^ i % p)
+    chose-ModEq-prod-range-chose_nat =
+        Int.nat_cast-ModEq_iff.0 (rw Finset.prod-nat_cast chose-ModEq-prod-range-chose)
 
     pub lucas_theorem :
-        ↑ℤ (Nat.choose n k)
-        ≡zmod⟨ ↑ℤ p ⟩ ∏∈ (Finset.range a) λ i. ↑ℤ (Nat.choose (n / p ^ i % p) (k / p ^ i % p))
-    lucas_theorem = choose-ModEq-prod-range-choose
+        ↑ℤ (Nat.chose n k)
+        ≡zmod⟨ ↑ℤ p ⟩ ∏∈ (Finset.range a) λ i. ↑ℤ (Nat.chose (n / p ^ i % p) (k / p ^ i % p))
+    lucas_theorem = chose-ModEq-prod-range-chose
 
     pub lucas_theorem_nat :
-        Nat.choose n k ≡mod⟨ p ⟩ ∏∈ (Finset.range a) λ i. Nat.choose (n / p ^ i % p) (k / p ^ i % p)
-    lucas_theorem_nat = choose-ModEq-prod-range-choose_nat
+        Nat.chose n k ≡mod⟨ p ⟩ ∏∈ (Finset.range a) λ i. Nat.chose (n / p ^ i % p) (k / p ^ i % p)
+    lucas_theorem_nat = chose-ModEq-prod-range-chose_nat
 
   mod _ {a b p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
-    -- For primes `p`, `Nat.choose (p * a) (p * b)` is congruent to `Nat.choose a b` modulo `p`.
-    -- Also see `Choose.choose-mul-mul-ModEq-choose_nat` for the version with congruence of natural
+    -- For primes `p`, `Nat.chose (p * a) (p * b)` is congruent to `Nat.chose a b` modulo `p`.
+    -- Also see `Chose.chose-mul-mul-ModEq-chose_nat` for the version with congruence of natural
     -- numbers.
-    pub choose-mul-mul-ModEq-choose :
-        ↑ℤ (Nat.choose (p * a) (p * b)) ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.choose a b)
-    unfolding Nat.choose
-    choose-mul-mul-ModEq-choose =
-        Int.ModEq.trans (choose-ModEq-choose-mod-mul-choose-div {k = p * b}) (
+    pub chose-mul-mul-ModEq-chose :
+        ↑ℤ (Nat.chose (p * a) (p * b)) ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.chose a b)
+    unfolding Nat.chose
+    chose-mul-mul-ModEq-chose =
+        Int.ModEq.trans (chose-ModEq-chose-mod-mul-chose-div {k = p * b}) (
           rw (Nat.mul-mod_right p a, Nat.mul-mod_right p b, Nat.mul-div_right a (NeZero.pos p),
               Nat.mul-div_right b (NeZero.pos p), Nat.cast-one, one-mul)
             (Int.ModEq.refl _))
 
-    -- For primes `p`, `Nat.choose (p * a) (p * b)` is congruent to `Nat.choose a b` modulo `p`.
-    -- Also see `choose-mul-mul-ModEq-choose` for the version with congruence of integers.
-    pub choose-mul-mul-ModEq-choose_nat : Nat.choose (p * a) (p * b) ≡mod⟨ p ⟩ Nat.choose a b
-    choose-mul-mul-ModEq-choose_nat = Int.nat_cast-ModEq_iff.0 choose-mul-mul-ModEq-choose
+    -- For primes `p`, `Nat.chose (p * a) (p * b)` is congruent to `Nat.chose a b` modulo `p`.
+    -- Also see `chose-mul-mul-ModEq-chose` for the version with congruence of integers.
+    pub chose-mul-mul-ModEq-chose_nat : Nat.chose (p * a) (p * b) ≡mod⟨ p ⟩ Nat.chose a b
+    chose-mul-mul-ModEq-chose_nat = Int.nat_cast-ModEq_iff.0 chose-mul-mul-ModEq-chose
 
-  -- For primes `p`, `Nat.choose (p ^ k * a) (p ^ k * b)` is congruent to `Nat.choose a b` modulo
-  -- `p`. Also see `Choose.choose-pow-mul-pow-mul-ModEq-choose_nat` for the version with congruence
+  -- For primes `p`, `Nat.chose (p ^ k * a) (p ^ k * b)` is congruent to `Nat.chose a b` modulo
+  -- `p`. Also see `Chose.chose-pow-mul-pow-mul-ModEq-chose_nat` for the version with congruence
   -- of natural numbers.
-  pub choose-pow-mul-pow-mul-ModEq-choose : {k a b p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
-      → ↑ℤ (Nat.choose (p ^ k * a) (p ^ k * b)) ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.choose a b)
+  pub chose-pow-mul-pow-mul-ModEq-chose : {k a b p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
+      → ↑ℤ (Nat.chose (p ^ k * a) (p ^ k * b)) ≡zmod⟨ ↑ℤ p ⟩ ↑ℤ (Nat.chose a b)
   unfolding Nat.pow
-  choose-pow-mul-pow-mul-ModEq-choose {k = zero} {a} {b} {p} = rw (e a, e b) (Int.ModEq.refl _)
+  chose-pow-mul-pow-mul-ModEq-chose {k = zero} {a} {b} {p} = rw (e a, e b) (Int.ModEq.refl _)
     where
       e : (x : ℕ) → 1 * x ≡ x
       e x = omega nat_arith
-  choose-pow-mul-pow-mul-ModEq-choose {k = suc k} {a} {b} {p} =
+  chose-pow-mul-pow-mul-ModEq-chose {k = suc k} {a} {b} {p} =
       rw (Nat.pow-succ', mul_assoc p (p ^ k) a, mul_assoc p (p ^ k) b)
-        (Int.ModEq.trans choose-mul-mul-ModEq-choose choose-pow-mul-pow-mul-ModEq-choose)
+        (Int.ModEq.trans chose-mul-mul-ModEq-chose chose-pow-mul-pow-mul-ModEq-chose)
 
-  -- For primes `p`, `Nat.choose (p ^ k * a) (p ^ k * b)` is congruent to `Nat.choose a b` modulo
-  -- `p`. Also see `choose-pow-mul-pow-mul-ModEq-choose` for the version with congruence of
+  -- For primes `p`, `Nat.chose (p ^ k * a) (p ^ k * b)` is congruent to `Nat.chose a b` modulo
+  -- `p`. Also see `chose-pow-mul-pow-mul-ModEq-chose` for the version with congruence of
   -- integers.
-  pub choose-pow-mul-pow-mul-ModEq-choose_nat : {k a b p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
-      → Nat.choose (p ^ k * a) (p ^ k * b) ≡mod⟨ p ⟩ Nat.choose a b
-  choose-pow-mul-pow-mul-ModEq-choose_nat =
-      Int.nat_cast-ModEq_iff.0 choose-pow-mul-pow-mul-ModEq-choose
+  pub chose-pow-mul-pow-mul-ModEq-chose_nat : {k a b p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄
+      → Nat.chose (p ^ k * a) (p ^ k * b) ≡mod⟨ p ⟩ Nat.chose a b
+  chose-pow-mul-pow-mul-ModEq-chose_nat =
+      Int.nat_cast-ModEq_iff.0 chose-pow-mul-pow-mul-ModEq-chose
 
   mod _ {n p : ℕ} ⦃hp : Fact (Nat.Primeᵖ p)⦄ (hn : 0 < n) where
     -- For primes `p` and positive integer `n`, assume that for all `i ∈ Finset.Icc 1 (n - 1)`,
-    -- `Nat.choose n i` congruent to `0` modulo `p`, then `n ≡ p ^ multiplicity p n`. Also see
-    -- `Choose.eq-pow-multiplicity_of_choose-ModEq-zero_nat` for the version with congruence of
+    -- `Nat.chose n i` congruent to `0` modulo `p`, then `n ≡ p ^ multiplicity p n`. Also see
+    -- `Chose.eq-pow-multiplicity_of_chose-ModEq-zero_nat` for the version with congruence of
     -- natural numbers.
-    pub eq-pow-multiplicity_of_choose-ModEq-zero :
-        (h : (i : ℕ) → i ∈ Finset.Icc 1 (n - 1) → ↑ℤ (Nat.choose n i) ≡zmod⟨ ↑ℤ p ⟩ 𝟘)
+    pub eq-pow-multiplicity_of_chose-ModEq-zero :
+        (h : (i : ℕ) → i ∈ Finset.Icc 1 (n - 1) → ↑ℤ (Nat.chose n i) ≡zmod⟨ ↑ℤ p ⟩ 𝟘)
         → n ≡ p ^ multiplicity p n
     unfolding ◌∣ᵖ◌
-    eq-pow-multiplicity_of_choose-ModEq-zero h = suppose_not λ h'.
+    eq-pow-multiplicity_of_chose-ModEq-zero h = suppose_not λ h'.
         obtain (out_ex (pow-multiplicity-dvd p n)) λ m hm.
           let e : n ≡ p ^ multiplicity p n * m = out_eq hm in
           let q0 : p ^ multiplicity p n ≢ 0 =
@@ -447,16 +447,16 @@ pub mod Choose where
           let hle = Nat.le_of_dvd hn (pow-multiplicity-dvd p n) in
           let hq : 1 ≤ p ^ multiplicity p n × p ^ multiplicity p n ≤ n - 1 =
             (omega only (nat_arith, q0), omega only (nat_arith, hle, h')) in
-          let c : ℕ↑ (Nat.choose (p ^ multiplicity p n * m) (p ^ multiplicity p n * 𝟙))
+          let c : ℕ↑ (Nat.chose (p ^ multiplicity p n * m) (p ^ multiplicity p n * 𝟙))
               ≡zmod⟨ ℕ↑ p ⟩ # 0 =
             rw (← e, mul-one (p ^ multiplicity p n)) (h _ (Finset.mem-Icc.1 hq)) in
           let d : p ∣ m = Nat.dvd_iff_mod-eq-zero.1 (
             Nat.ModEq.unfold {n = p} {m = m} {b = 0} (
               Int.nat_cast-ModEq_iff.0 (
-                rw (Nat.choose-one_right m) at (
+                rw (Nat.chose-one_right m) at (
                   Int.ModEq.trans
                     (Int.ModEq.symm (
-                      choose-pow-mul-pow-mul-ModEq-choose {k = multiplicity p n} {a = m} {b = 𝟙}
+                      chose-pow-mul-pow-mul-ModEq-chose {k = multiplicity p n} {a = m} {b = 𝟙}
                         {p = p}))
                     c)))) in
           omega only (nat_arith,
@@ -467,40 +467,40 @@ pub mod Choose where
                 (Nat.mul-dvd-mul_left (p ^ multiplicity p n) d)))
 
     -- For primes `p` and positive integer `n`, assume that for all `i ∈ Finset.Icc 1 (n - 1)`,
-    -- `Nat.choose n i` congruent to `0` modulo `p`, then `n ≡ p ^ multiplicity p n`. Also see
-    -- `eq-pow-multiplicity_of_choose-ModEq-zero` for the version with congruence of integers.
-    pub eq-pow-multiplicity_of_choose-ModEq-zero_nat :
-        (h : (i : ℕ) → i ∈ Finset.Icc 1 (n - 1) → Nat.choose n i ≡mod⟨ p ⟩ 0)
+    -- `Nat.chose n i` congruent to `0` modulo `p`, then `n ≡ p ^ multiplicity p n`. Also see
+    -- `eq-pow-multiplicity_of_chose-ModEq-zero` for the version with congruence of integers.
+    pub eq-pow-multiplicity_of_chose-ModEq-zero_nat :
+        (h : (i : ℕ) → i ∈ Finset.Icc 1 (n - 1) → Nat.chose n i ≡mod⟨ p ⟩ 0)
         → n ≡ p ^ multiplicity p n
-    eq-pow-multiplicity_of_choose-ModEq-zero_nat h =
-        eq-pow-multiplicity_of_choose-ModEq-zero λ i hi. Int.nat_cast-ModEq_iff.1 (h i hi)
+    eq-pow-multiplicity_of_chose-ModEq-zero_nat h =
+        eq-pow-multiplicity_of_chose-ModEq-zero λ i hi. Int.nat_cast-ModEq_iff.1 (h i hi)
 
   mod _ {n : ℕ} (h : IsPrimePow n) where
     -- For a prime power `n`, the minimal prime factor divides the greatest common divisor of
-    -- `Nat.choose n 1`, …, `Nat.choose n (n - 1)`.
-    pub min_fac-dvd-gcd-choose_of_IsPrimePow :
-        Nat.min_fac n ∣ Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n)
-    min_fac-dvd-gcd-choose_of_IsPrimePow =
+    -- `Nat.chose n 1`, …, `Nat.chose n (n - 1)`.
+    pub min_fac-dvd-gcd-chose_of_IsPrimePow :
+        Nat.min_fac n ∣ Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n)
+    min_fac-dvd-gcd-chose_of_IsPrimePow =
         obtain ((IsPrimePow.Nat_iff_bounded_log-min_fac n).0 h) λ k (hk, (kp, hn1)).
           Finset.dvd-gcd_iff.1 λ i hi.
             let hi' = Finset.mem-Icc.0 hi in
-            subst (λ m. Nat.min_fac n ∣ Nat.choose m i) (sym hn1)
-              (Nat.Prime.dvd-choose-pow (Nat.min_fac-Prime_iff.1 (IsPrimePow.ne-one h))
+            subst (λ m. Nat.min_fac n ∣ Nat.chose m i) (sym hn1)
+              (Nat.Prime.dvd-chose-pow (Nat.min_fac-Prime_iff.1 (IsPrimePow.ne-one h))
                 (λ e. omega nat_arith) λ e. omega nat_arith)
 
-    pub min_fac-sq-ndvd-gcd-choose_of_IsPrimePow :
-        ¬ Nat.min_fac n ^ₙ 2 ∣ Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n)
-    min_fac-sq-ndvd-gcd-choose_of_IsPrimePow =
+    pub min_fac-sq-ndvd-gcd-chose_of_IsPrimePow :
+        ¬ Nat.min_fac n ^ₙ 2 ∣ Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n)
+    min_fac-sq-ndvd-gcd-chose_of_IsPrimePow =
         obtain ((IsPrimePow.Nat_iff_bounded_log-min_fac _).0 h) λ k (_, (kp, hn)).
           let ip = Nat.min_fac-Prime_iff.1 (IsPrimePow.ne-one h) in
           let p0 = Nat.min_fac-pos n in
           λ d.
             emultiplicity-lt_iff_not-dvd.0
               (subst⁻¹
-                (λ x. emultiplicity (Nat.min_fac n) (Nat.choose x (Nat.min_fac n ^ (k - 1))) < ℕ↑ 2)
+                (λ x. emultiplicity (Nat.min_fac n) (Nat.chose x (Nat.min_fac n ^ (k - 1))) < ℕ↑ 2)
                 hn
                 (rw
-                  (Nat.Prime.emultiplicity-choose-Prime-pow ip
+                  (Nat.Prime.emultiplicity-chose-Prime-pow ip
                       (Nat.pow-le-pow_right p0 (Nat.sub-le k 1))
                       (pow-ne-zero (k - 1) (Nat.Prime.ne-zero ip)),
                     multiplicity-pow_self_of_Prime (Nat.Prime.iff.0 ip) (k - 1))
@@ -511,58 +511,58 @@ pub mod Choose where
                     subst⁻¹ (Nat.min_fac n ^ (k - 1) <◌) hn
                       (Nat.pow-lt-pow_of_lt (Nat.Prime.one-lt ip) (Nat.sub-one-lt_of_lt kp))))))
 
-    pub prime_factors-gcd-choose_of_IsPrimePow :
-        Nat.prime_factors (Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n)) ≡ ｛ Nat.min_fac n ｝ᶠ
-    prime_factors-gcd-choose_of_IsPrimePow =
+    pub prime_factors-gcd-chose_of_IsPrimePow :
+        Nat.prime_factors (Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n)) ≡ ｛ Nat.min_fac n ｝ᶠ
+    prime_factors-gcd-chose_of_IsPrimePow =
         let q = Nat.min_fac-Prime_iff.1 (IsPrimePow.ne-one h) in
         Finset.eq-singleton_iff_unique_mem.1
-          (Nat.Prime.mem-prime_factors q min_fac-dvd-gcd-choose_of_IsPrimePow (
+          (Nat.Prime.mem-prime_factors q min_fac-dvd-gcd-chose_of_IsPrimePow (
               Finset.gcd-ne-zero_iff.1 (
                 ∣ (1,
                   via {Q = 1 ≤ n - 1 × n ≢ 0} (omega only (nat_arith, IsPrimePow.two-le h)) (
                     simp
-                      (Finset.mem-Iccᵖ, Std.le_reflᵖ (ℕ# 1), true-and, Nat.choose-one_right))) ∣₁)),
+                      (Finset.mem-Iccᵖ, Std.le_reflᵖ (ℕ# 1), true-and, Nat.chose-one_right))) ∣₁)),
             λ p hp.
               let (a, (b, _)) = Nat.mem-prime_factors.0 hp in
               sym (
                 (Nat.Prime.dvd-Prime_iff_eq q a).0 (
                   Nat.Prime.dvd_of_dvd-pow {n = multiplicity p n} q (
                     rw
-                      (← eq-pow-multiplicity_of_choose-ModEq-zero_nat ⦃hp = Fact.mk a⦄
+                      (← eq-pow-multiplicity_of_chose-ModEq-zero_nat ⦃hp = Fact.mk a⦄
                         (IsPrimePow.pos h)
                         λ i hi. Nat.ModEq.zero_iff_dvd.1 (Finset.dvd-gcd_iff.0 b i hi))
                       (Nat.min_fac-dvd n)))))
 
-    -- For a prime power `n`, the greatest common divisor of choose n 1, ⋯, choose n (n - 1)
+    -- For a prime power `n`, the greatest common divisor of chose n 1, ⋯, chose n (n - 1)
     -- is actually the minimal prime factor of `n`.
-    pub gcd-choose-eq-min_fac_of_IsPrimePow :
-        Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n) ≡ Nat.min_fac n
-    gcd-choose-eq-min_fac_of_IsPrimePow =
+    pub gcd-chose-eq-min_fac_of_IsPrimePow :
+        Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n) ≡ Nat.min_fac n
+    gcd-chose-eq-min_fac_of_IsPrimePow =
         let instance i = Finset.set_like-sort {α = ℕ} in
-        let g = Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n) in
+        let g = Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n) in
         let m = Nat.min_fac n in
         let t = IsPrimePow.two-le h in
         let z : g ≢ 0 = Finset.gcd-ne-zero_iff.1 (
           ∣ (1,
             via {Q = 1 ≤ n - 1 × n ≢ 𝟘} (omega only (nat_arith, t), omega only (nat_arith, t))
-              (simp (Finset.mem-Iccᵖ, Std.le_reflᵖ, true-and, Nat.choose-one_right))) ∣₁) in
-        rw (Nat.prod-prime_factors-coe-pow-factorization z, prime_factors-gcd-choose_of_IsPrimePow)
+              (simp (Finset.mem-Iccᵖ, Std.le_reflᵖ, true-and, Nat.chose-one_right))) ∣₁) in
+        rw (Nat.prod-prime_factors-coe-pow-factorization z, prime_factors-gcd-chose_of_IsPrimePow)
           (simp (Finset.univ-Unique,
             Finset.prod-singleton (λ (p : ↥ ｛ m ｝ᶠ). p.0 ^ ⟦ Nat.factorization g ⟧ p.0)
               (default ⦃i = Unique.inhabited⦄),
             ← Nat.multiplicity-eq-factorization (Nat.min_fac-Prime_iff.1 (IsPrimePow.ne-one h)),
-            multiplicity-eq_of_dvd_of_not-dvd (rw (pow-one m) min_fac-dvd-gcd-choose_of_IsPrimePow)
-              min_fac-sq-ndvd-gcd-choose_of_IsPrimePow,
+            multiplicity-eq_of_dvd_of_not-dvd (rw (pow-one m) min_fac-dvd-gcd-chose_of_IsPrimePow)
+              min_fac-sq-ndvd-gcd-chose_of_IsPrimePow,
             pow-one m))
 
   -- For a natural number `n` greater than `1`, assume that `n` is not a prime power, then
-  -- the greatest common divisor of  choose n 1, ⋯, choose n (n - 1) is `1`.
-  pub gcd-choose-eq-one_of_not-IsPrimePow : {n : ℕ} (hn : 1 < n) (hpn : ¬ IsPrimePow n)
-      → Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.choose n) ≡ 1
-  gcd-choose-eq-one_of_not-IsPrimePow {n} hn hpn = suppose_not λ ne.
+  -- the greatest common divisor of  chose n 1, ⋯, chose n (n - 1) is `1`.
+  pub gcd-chose-eq-one_of_not-IsPrimePow : {n : ℕ} (hn : 1 < n) (hpn : ¬ IsPrimePow n)
+      → Finset.gcd (Finset.Icc 1 (n - 1)) (Nat.chose n) ≡ 1
+  gcd-chose-eq-one_of_not-IsPrimePow {n} hn hpn = suppose_not λ ne.
       obtain (Nat.exists_Prime-and-dvd ne) λ q (hq, hd).
         let e =
-          eq-pow-multiplicity_of_choose-ModEq-zero_nat ⦃hp = Fact.mk hq⦄ (Nat.zero-lt_of_lt hn)
+          eq-pow-multiplicity_of_chose-ModEq-zero_nat ⦃hp = Fact.mk hq⦄ (Nat.zero-lt_of_lt hn)
             λ i hi. Nat.ModEq.zero_iff_dvd.1 (Finset.dvd-gcd_iff.0 hd i hi) in
         let pos : 0 < multiplicity q n =
           suppose_not

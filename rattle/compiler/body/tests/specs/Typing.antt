@@ -25,25 +25,25 @@ from RattleLanguage.Options use
     all, any, bind, find, is_some, only_if, repeat as copies, traverse, without, ◌>>=◌
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, TraitId, TypeId
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
-abbrev holds : {A : Type 0} → Option A → (A → Bool) → Bool
+abbrev holds : {A : Type 0} → Option A → (A → Bol) → Bol
 holds (some a) test = test a
 holds none _ = false
 
-abbrev agree : Option Shape → Option Shape → Bool
+abbrev agree : Option Shape → Option Shape → Bol
 agree a b = holds a λ x. holds b (same_shape x)
 
-abbrev all_pairs : {A B : Type 0} → (A → B → Bool) → List A → List B → Bool
+abbrev all_pairs : {A B : Type 0} → (A → B → Bol) → List A → List B → Bol
 all_pairs test [] [] = true
 all_pairs test (a ∷ others) (b ∷ rest) = test a b && all_pairs test others rest
 all_pairs _ _ _ = false
 
-abbrev is_comparison : BinaryOp → Bool
+abbrev is_comparison : BinaryOp → Bol
 is_comparison = elim [
   | Mir.eq ↦ true
   | Mir.ne ↦ true
@@ -54,13 +54,13 @@ is_comparison = elim [
   | _ ↦ false
 ]
 
-abbrev is_scalar : Shape → Bool
+abbrev is_scalar : Shape → Bol
 is_scalar ty = elim (head_of ty) [ of_scalar _ ↦ true | _ ↦ false ]
 
-abbrev is_pointer : Shape → Bool
+abbrev is_pointer : Shape → Bol
 is_pointer ty = elim (head_of ty) [ of_pointer _ ↦ true | _ ↦ false ]
 
-abbrev is_one_of : List TypeId → Shape → Bool
+abbrev is_one_of : List TypeId → Shape → Bol
 is_one_of ids ty = elim (head_of ty) [ of_named id ↦ any (eqb id) ids | _ ↦ false ]
 
 abbrev scalar_shape : Mir.Ty → Option Shape
@@ -78,7 +78,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
 
   -- Witnesses. A built-in one isn't checked, nor is one that is part of another.
 
-  abbrev shows : (witness : Shape) → TraitId → (arguments : List Shape) → Bool
+  abbrev shows : (witness : Shape) → TraitId → (arguments : List Shape) → Bol
   shows witness trait arguments = elim (head_of witness) [
     | of_part _ ↦ true
     | of_marker ↦ true
@@ -88,7 +88,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
             it.arguments arguments
   ]
 
-  abbrev meets_bounds : Table → List Shape → Bool
+  abbrev meets_bounds : Table → List Shape → Bol
   meets_bounds table arguments =
       all_pairs
         (λ parameter argument. elim parameter [
@@ -107,7 +107,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
       bind (traverse own_shape given.terms)
         λ later. only_if (meets_bounds table (earlier ++ later)) (earlier ++ later)
 
-  abbrev implements : Witness → (markers : List Witness) (ty object : Shape) → Bool
+  abbrev implements : Witness → (markers : List Witness) (ty object : Shape) → Bol
   implements witness markers ty object =
       let tables : List Witness = elim (term_at f.table witness) [
         | some (dyn_table _ _ several) ↦ several
@@ -121,7 +121,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
         ])
         (tables ++ markers) (parts_of object)
 
-  abbrev is_valid_term : Term → Bool
+  abbrev is_valid_term : Term → Bol
   is_valid_term (impl id given) = holds (items.impls id) λ it. is_some (instance it.table [] given)
   is_valid_term (impl_marker id given) =
       holds (items.impls id) λ it. is_some (instance it.table [] given)
@@ -142,19 +142,19 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
     traverse (λ (entry : Field). shape_of items f.table definition.table (parts_of ty) entry.ty)
         it.fields
 
-  abbrev is_packed_place : Place → Bool
+  abbrev is_packed_place : Place → Bol
   is_packed_place place = holds (bind (place_shape place) definition_of) is_dropped_whole
 
-  abbrev has_field : Place → (variant index : ℕ) → Ty → Bool
+  abbrev has_field : Place → (variant index : ℕ) → Ty → Bol
   has_field base variant index ty = holds (place_shape base) λ whole.
       agree (bind (fields_of whole variant) λ fields. get_elem? fields index) (own_shape ty)
 
-  abbrev has_part : Place → (Head → Bool) → Ty → Bool
+  abbrev has_part : Place → (Head → Bol) → Ty → Bol
   has_part base is_right ty =
       holds (place_shape base)
         λ whole. is_right (head_of whole) && agree (get_elem? (parts_of whole) 0) (own_shape ty)
 
-  abbrev is_slice : Place → Bool
+  abbrev is_slice : Place → Bol
   is_slice place = holds (place_shape place) (is_one_of [ lang.ref_slice, lang.mut_slice ])
 
   -- A callee's type, as that of a pointer to it.
@@ -195,7 +195,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
         λ declared. through_dyn (parts_of declared)
   callee_shape (indirect x) _ = place_shape (variable x)
 
-  abbrev is_place : Place → Bool
+  abbrev is_place : Place → Bol
   is_place (variable _) = true
   is_place (deref base ty) =
       is_place base
@@ -223,7 +223,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
       ++ cond (is_one_of [ lang.ref_dyn, lang.mut_dyn ] ty) [ lang.mut_dyn ] []
       ++ without (λ id. not (is_one_of [ id ] ty)) [ lang.ref_slice, lang.ref_dyn ]
 
-  abbrev gives : Rvalue → Shape → Bool
+  abbrev gives : Rvalue → Shape → Bol
   gives (operand a) ty = agree (operand_shape a) (some ty)
   gives (read place) ty = agree (checked_place place) (some ty)
   gives (take place) ty = agree (checked_place place) (some ty)
@@ -239,7 +239,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
       is_some (scalar_operand b) && agree (scalar_operand a) (some ty)
   gives (binary op a b) ty =
       agree (scalar_operand a) (operand_shape b)
-      && agree (cond (is_comparison op) (scalar_shape Mir.bool) (operand_shape a)) (some ty)
+      && agree (cond (is_comparison op) (scalar_shape Mir.bol) (operand_shape a)) (some ty)
   gives (cast a) ty =
       holds (operand_shape a)
         λ from. is_scalar from && is_scalar ty || is_pointer from && is_pointer ty
@@ -265,11 +265,11 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
         λ from. holds (get_elem? (parts_of ty) 1) (implements witness markers from)
   gives (to_pointer callee) ty = agree (callee_shape callee []) (some ty)
 
-  abbrev drops : Place → Witness → Bool
+  abbrev drops : Place → Witness → Bol
   drops place witness =
       holds (checked_place place) λ ty. holds (own_shape witness) λ it. shows it lang.drop [ ty ]
 
-  abbrev may_poll : (destination future polled : Variable) → Witness → Bool
+  abbrev may_poll : (destination future polled : Variable) → Witness → Bol
   may_poll destination future polled witness =
       holds (callee_shape (method witness lang.future 0 (record { lifetimes = []; terms = [] })) [])
         λ poll.
@@ -278,7 +278,7 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
           && agree (bind (operand_shape (copy polled)) λ it. get_elem? (parts_of it) 0)
               (operand_shape (copy destination))
 
-  abbrev is_step : Statement → Bool
+  abbrev is_step : Statement → Bol
   is_step (assign x value) = holds (operand_shape (copy x)) (gives value)
   is_step (call x callee operands) = holds (traverse operand_shape operands) λ given.
       holds (operand_shape (copy x))
@@ -290,19 +290,19 @@ mod _ (items : Items) (lang : LangItems) (f : Function) where
       agree (checked_place place) (operand_shape value) && drops place witness
   is_step (drop place witness) = drops place witness
   is_step (return value) = agree (operand_shape value) (own_shape f.result)
-  is_step (branch condition _ _) = agree (operand_shape condition) (scalar_shape Mir.bool)
+  is_step (branch condition _ _) = agree (operand_shape condition) (scalar_shape Mir.bol)
   is_step (switch place _) = is_place place
   is_step (await x future polled witness _ _ _) = may_poll x future polled witness
   is_step _ = true
 
-  abbrev pub is_typed : Body → Bool
+  abbrev pub is_typed : Body → Bol
   is_typed body = all is_valid_term f.table.terms && all is_step (statements body)
 
-abbrev pub is_valid : Items → LangItems → Function → (is_coroutine : Bool) → Bool
+abbrev pub is_valid : Items → LangItems → Function → (is_coroutine : Bol) → Bol
 is_valid items lang f is_coroutine =
     is_well_formed lang f is_coroutine && is_typed items lang f f.body
 
-abbrev pub is_valid_coroutine : Items → LangItems → Coroutine → Bool
+abbrev pub is_valid_coroutine : Items → LangItems → Coroutine → Bol
 is_valid_coroutine items lang c =
     is_well_formed_coroutine lang c
     && all (is_typed items lang c.function) [ c.function.body, c.on_cancel ]

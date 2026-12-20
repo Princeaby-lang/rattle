@@ -17,44 +17,44 @@ from RattleIntegers.Integer use eqb_ℤ, ℤ
 from RattleLanguage.Bytes use Bytes, number_bytes, read_number
 from RattleLanguage.Operators use binary_value, is_shift
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Bytes use read_written_number
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Bytes use read_written_number
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, Body, IntTy, Local, Operand, Ordering, Rvalue, Statement, Ty, assign, can_fetch, copy,
     deref, intrinsic, skip, ◌⨾◌
 from RattleLanguage.Value use
-    Pointer, Value, bool, byte, eqb_IntTy, fits, from_bits, int, no_provenance, ptr, to_bits,
+    Pointer, Value, bol, byte, eqb_IntTy, fits, from_bits, int, no_provenance, ptr, to_bits,
     uninit, width
 from RattleMachine.World use written
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleOneThread.Plain use
     AlignsIntegers, IsNew, MakesPlain, around, is_integer, plain_compare_exchange, plain_fetch,
     plain_swap
-from RattleOneThread.Proofs.Following use
+from RattleOneThread.Profs.Following use
     Follows, Meanwhile, Pending, atomically, commits, only_reads, reads_first, waits
-from RattleOneThread.Proofs.Locals use Extends, Flows, read_fits, set_new
-from RattleOneThread.Proofs.Numbers use fetches, same_test, whole_bytes
-from RattleOneThread.Proofs.Staying use Fits, IfFound
-from RattleOneThread.Proofs.Trees use follows_at, follows_fault, pending_at
-from RattleOneThread.Proofs.Updates use
+from RattleOneThread.Profs.Locals use Extends, Flows, read_fits, set_new
+from RattleOneThread.Profs.Numbers use fetches, same_test, whole_bytes
+from RattleOneThread.Profs.Staying use Fits, IfFound
+from RattleOneThread.Profs.Trees use follows_at, follows_fault, pending_at
+from RattleOneThread.Profs.Updates use
     Ending, Goes, Near, Scene, after_load, are_bytes, assigns, atomic_as, by_loading, finishing,
     integer_of, is_typed, last, layout, loaded_as, near_loaded, reads_on, running, site, stores,
     target, types, with_loaded
 from RattleTrees.Node use fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use
-    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, root-bind, root-node,
+from RattleTrees.Profs.Tree use
+    again, bind_assoc, fault-bind, iterate_unfold, node-bind, pure-bind, rot-bind, rot-node,
     trigger-bind
-from RattleTrees.Tree use node, pure, root, trigger, ◌>>=◌
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb
+from RattleTrees.Tree use node, pure, rot, trigger, ◌>>=◌
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-either_way : {P : Type 1} (test : Bool) → (test ≡ true → P) → (test ≡ false → P) → P
+either_way : {P : Type 1} (test : Bol) → (test ≡ true → P) → (test ≡ false → P) → P
 either_way true on_true _ = on_true refl
 either_way false _ on_false = on_false refl
 
@@ -96,7 +96,7 @@ mod _ (scene : Scene) where
   abbrev size : ℕ
   size = (layout scene).size
 
-  abbrev is_small : Bool
+  abbrev is_small : Bol
   is_small = leb size (target scene).max_atomic_size
 
   does_nothing : (change : Body) (rvalue : Rvalue)
@@ -104,18 +104,18 @@ mod _ (scene : Scene) where
       → evaluate scene.context scene.old rvalue ≡ none
       → Goes scene (piece change) (source_of rvalue)
   does_nothing _ rvalue faults nothing = follows_fault _ _ (
-      ap root (
+      ap rot (
         ap (λ it. run_rvalue (target scene) rvalue it >>= finishing scene) nothing
         ∙ ap (λ it. it >>= finishing scene) faults
         ∙ fault-bind _)
-      ∙ root-node _)
+      ∙ rot-node _)
 
   no_number : (bytes : Bytes)
       → read_number (target scene).endianness size bytes ≡ none
-      → root (giving_old bytes) ≡ fault
+      → rot (giving_old bytes) ≡ fault
   no_number bytes found =
       let nothing : (layout scene).decode bytes ≡ none = rw found in
-      ap root (ap (λ it. or_fault it >>= finishing scene) nothing ∙ fault-bind _) ∙ root-node _
+      ap rot (ap (λ it. or_fault it >>= finishing scene) nothing ∙ fault-bind _) ∙ rot-node _
 
   gives_number : (bytes : Bytes) (n : ℕ)
       → read_number (target scene).endianness size bytes ≡ some n
@@ -143,7 +143,7 @@ mod _ (scene : Scene) where
       (source : Operand) → Given source ⊎ (bind (reading source) ((layout scene).encode 0) ≡ none)
   given_or_not source = by_value _ refl
     where
-      by_test : (own : IntTy) (n : ℤ) (test : Bool)
+      by_test : (own : IntTy) (n : ℤ) (test : Bol)
           → reading source ≡ some (int own n)
           → eqb_IntTy own scene.it && fits scene.it n ≡ test
           → Given source ⊎ (bind (reading source) ((layout scene).encode 0) ≡ none)
@@ -186,15 +186,15 @@ mod _ (scene : Scene) where
               ≡ performing (swap new) (layout scene).decode =
             rw (points, it.is_read, atomic_as scene, small, has) in
           by_loading scene pointer points change _ order (swap new) giving_old
-            (ap root (ap (λ a. run_action a >>= finishing scene) action ∙ node-bind _ _)
-              ∙ root-node _)
+            (ap rot (ap (λ a. run_action a >>= finishing scene) action ∙ node-bind _ _)
+              ∙ rot-node _)
             refl no_number
             λ R bytes n ending found below.
               let locals = with_loaded scene pointer points change n in
               let near = near_loaded scene pointer points change n in
               waits (
                 pending_at
-                  (ap root (loaded_as scene pointer points change bytes n found below)
+                  (ap rot (loaded_as scene pointer points change bytes n found below)
                     ∙ stores scene pointer points locals given it.number scene.it new (last scene)
                         near (reads_on scene locals given _ near it.is_read) has)
                   refl
@@ -205,7 +205,7 @@ mod _ (scene : Scene) where
 
     -- ## Compare and exchange
 
-    mod _ (test : Local) (is_test : IsNew (length scene.base) (types scene) test Ty.bool)
+    mod _ (test : Local) (is_test : IsNew (length scene.base) (types scene) test Ty.bol)
         (apart : ¬ (scene.loaded ≡ test)) (expected given : Operand) (wanted : Given expected)
         (it : Given given) (small : is_small ≡ true) where
       abbrev writing : Body
@@ -217,21 +217,21 @@ mod _ (scene : Scene) where
           ⨾ Statement.cond (copy test) writing skip
           ⨾ skip
 
-      abbrev tested : ℕ → Bool → Locals
-      tested n holds = update (with_loaded scene pointer points comparing n) test (bool holds)
+      abbrev tested : ℕ → Bol → Locals
+      tested n holds = update (with_loaded scene pointer points comparing n) test (bol holds)
 
-      near_tested : (n : ℕ) (holds : Bool) → Near scene (tested n holds)
+      near_tested : (n : ℕ) (holds : Bol) → Near scene (tested n holds)
       near_tested n _ =
           set_new test _ is_test.0 refl refl (near_loaded scene pointer points comparing n)
 
-      still_loaded : (n : ℕ) (holds : Bool)
+      still_loaded : (n : ℕ) (holds : Bol)
           → tested n holds scene.loaded ≡ some (int scene.it (from_bits scene.it n))
       still_loaded n holds =
           set_elsewhere (with_loaded scene pointer points comparing n) test scene.loaded
-            (bool holds) apart
+            (bol holds) apart
           ∙ set_here scene.new scene.loaded _
 
-      branches : (bytes : Bytes) (n : ℕ) (holds : Bool)
+      branches : (bytes : Bytes) (n : ℕ) (holds : Bol)
           → read_number (target scene).endianness size bytes ≡ some n
           → n < 2 ^ width scene.it
           → eqb_ℤ (from_bits scene.it n) wanted.number ≡ holds
@@ -246,20 +246,20 @@ mod _ (scene : Scene) where
           let other = reads_on scene locals expected _ near wanted.is_read in
           let rvalue = Mir.binary Mir.eq scene.ty (copy scene.loaded) expected in
           let computes : evaluate scene.context locals rvalue
-              ≡ some (RattleTrees.Node.ret (bool holds)) =
+              ≡ some (RattleTrees.Node.ret (bol holds)) =
             rw (here, typed, other, eqb_IntTy_refl scene.it, same) in
-          let choose = λ (b : Bool).
+          let chose = λ (b : Bol).
             cond b (running scene writing (tested n holds)) (running scene skip (tested n holds)) in
           loaded_as scene pointer points comparing bytes n found below
-          ∙ assigns scene locals test Ty.bool rvalue (bool holds)
+          ∙ assigns scene locals test Ty.bol rvalue (bol holds)
               (Statement.cond (copy test) writing skip ⨾ last scene) refl (ap run_action computes)
               is_test.1 refl
           ∙ ap (λ first. first >>= and_then (running scene (last scene)))
-              (ap (λ v. or_fault (bind v RattleDenotation.Context.as_bool) >>= choose)
-                  (set_here locals test (bool holds))
-                ∙ pure-bind holds choose
+              (ap (λ v. or_fault (bind v RattleDenotation.Context.as_bol) >>= chose)
+                  (set_here locals test (bol holds))
+                ∙ pure-bind holds chose
                 ∙ elim holds
-                    as (λ b. choose b ≡ running scene (cond b writing skip) (tested n holds)) [
+                    as (λ b. chose b ≡ running scene (cond b writing skip) (tested n holds)) [
                       | true ↦ refl
                       | false ↦ refl
                     ])
@@ -284,12 +284,12 @@ mod _ (scene : Scene) where
               encodes wanted.number wanted.fitting, reads_back, has) in
           let next = and_then (running scene (last scene)) in
           by_loading scene pointer points comparing _ order o giving_old
-            (ap root (ap (λ a. run_action a >>= finishing scene) action ∙ node-bind _ _)
-              ∙ root-node _)
+            (ap rot (ap (λ a. run_action a >>= finishing scene) action ∙ node-bind _ _)
+              ∙ rot-node _)
             refl no_number
             λ R bytes n ending found below.
               let same = same_test scene.it n wanted.number below wanted.fitting in
-              let ends = λ (holds : Bool).
+              let ends = λ (holds : Bol).
                 subst (R _) (sym (gives_number bytes n found))
                   (ending (tested n holds) _ (near_tested n holds) (still_loaded n holds)) in
               (elim (eqb n bits)
@@ -301,10 +301,10 @@ mod _ (scene : Scene) where
                               let locals = tested n true in
                               waits (
                                 pending_at
-                                  (ap root (branches bytes n true found below (sym same ∙ equal))
-                                    ∙ root-bind _ next
+                                  (ap rot (branches bytes n true found below (sym same ∙ equal))
+                                    ∙ rot-bind _ next
                                     ∙ ap
-                                        (RattleTrees.Node.graft (λ a. root (next a))
+                                        (RattleTrees.Node.graft (λ a. rot (next a))
                                           λ t. t >>= next)
                                         (stores scene pointer points locals given it.number scene.it
                                           new skip (near_tested n true)
@@ -359,7 +359,7 @@ mod _ (scene : Scene) where
                 R
                 (site scene pointer)
                 bytes
-                (root (after_load scene pointer points computing bytes))
+                (rot (after_load scene pointer points computing bytes))
                 (atomically (site scene pointer) order o s)
         commits_as o s writes goes_on =
             let a = from_bits scene.it n in
@@ -383,7 +383,7 @@ mod _ (scene : Scene) where
             let locals = update first fresh value in
             let nearer = set_new fresh value is_fresh.0 refl refl near in
             pending_at
-              (ap root (
+              (ap rot (
                   loaded_as scene pointer points computing bytes n found below
                   ∙ assigns scene first fresh scene.ty rvalue value
                       (Mir.store (deref scene.pointer scene.ty) (copy fresh) ⨾ last scene) refl
@@ -403,7 +403,7 @@ mod _ (scene : Scene) where
           → Goes scene (piece computing) source
       at_once source is =
           by_loading scene pointer points computing source order (AtomicOp.update change) giving_old
-            (ap root is ∙ root-node _) refl no_number
+            (ap rot is ∙ rot-node _) refl no_number
             λ R bytes n ending found below.
               waits (commits_as R bytes n ending found below _ giving_old refl refl)
 
@@ -422,14 +422,14 @@ mod _ (scene : Scene) where
           → Goes scene (piece computing) source
       by_trying source is =
           by_loading scene pointer points computing source order atomic_load after_guess
-            (ap root is ∙ root-node _) refl
+            (ap rot is ∙ rot-node _) refl
             (λ bytes found.
               let faults : try bytes ≡ node fault = rw found (fault-bind _) in
-              ap root (
+              ap rot (
                 ap (λ t. t >>= giving_old)
                   (iterate_unfold try bytes ∙ ap (λ t. t >>= again try) faults ∙ fault-bind _)
                 ∙ fault-bind _)
-              ∙ root-node _)
+              ∙ rot-node _)
             λ R bytes n ending found below.
               let o = update_if n change in
               let check = λ (now : Bytes).
@@ -443,11 +443,11 @@ mod _ (scene : Scene) where
               let succeeds : check bytes ≡ pure (inr bytes) = rw found (pure-bind n _ ∙ rw same) in
               reads_first refl (
                 pending_at refl
-                  (ap root (
+                  (ap rot (
                       ap (λ t. t >>= giving_old)
                         (iterate_unfold try bytes ∙ ap (λ t. t >>= again try) tries ∙ node-bind _ _)
                       ∙ node-bind _ _)
-                    ∙ root-node _)
+                    ∙ rot-node _)
                   (commits_as R bytes n ending found below o s (rw (found, same)) (
                     ap (λ t. t >>= giving_old)
                       (ap (λ t. t >>= again try) succeeds ∙ pure-bind (inr bytes) (again try))
@@ -466,7 +466,7 @@ mod _ (scene : Scene) where
           let once =
             trigger (inl (on_world (atomic order (AtomicOp.update change) pointer size))) in
           let tries = by_tries (target scene) order change pointer size in
-          let whole = λ (b : Bool). (cond b once tries >>= result) >>= finishing scene in
+          let whole = λ (b : Bol). (cond b once tries >>= result) >>= finishing scene in
           either_way ((target scene).has_fetch operator size)
             (λ has.
               at_once _ (
@@ -538,7 +538,7 @@ mod _ (scene : Scene) where
             λ large. stop (grind_qf only (points, atomic_as scene, large))
 
   exchange_follows : (order : Ordering) (test : Local) (expected given : Operand)
-      → IsNew (length scene.base) (types scene) test Ty.bool
+      → IsNew (length scene.base) (types scene) test Ty.bol
       → ¬ (scene.loaded ≡ test)
       → Goes scene
           (piece (
@@ -618,7 +618,7 @@ mod _ (scene : Scene) where
       no_float Mir.copy_sign _ _ _ = refl
       no_float _ _ _ _ = refl
 
-      by_test : (own : IntTy) (n : ℤ) (test : Bool)
+      by_test : (own : IntTy) (n : ℤ) (test : Bol)
           → reading source ≡ some (int own n)
           → fits own n ≡ true
           → eqb_IntTy scene.it own ≡ test
@@ -734,6 +734,6 @@ follows_update context base more new old _ _ aligns it extends = by_rule it
         exchange_follows (scene_for result loaded ty pointer integer is_new) order test expected
           given is_test
           λ same.
-            let both : some ty ≡ some Ty.bool =
+            let both : some ty ≡ some Ty.bol =
               sym is_new.1 ∙ ap (get_elem? (base ++ more)) same ∙ is_test.1 in
-            false≢true (sym (ap is_integer (some-injective ty Ty.bool both)) ∙ integer)
+            false≢true (sym (ap is_integer (some-injective ty Ty.bol both)) ∙ integer)

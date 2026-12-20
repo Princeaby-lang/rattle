@@ -23,7 +23,7 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Building use
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Fetching use
     AtLane, Grows, no_lanes_yet, run_fetch, with_fewer
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Kinds use IsInt, int_result_type
-from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Looping use
+from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Loping use
     Counts, depth_order, run_each_lane, run_start_lanes
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Reading use Seen, lanes_seen
 from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Totals use
@@ -43,23 +43,23 @@ from RattleDenotation.Context use Context, concrete, has_type, type_layout
 from RattleDenotation.Denotation use Flow, finish_with, normally, run_action
 from RattleDenotation.Expressions use Locals, gives_in, read, update
 from RattleDenotation.Vectors use fold_from
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Operators use binary_mode, binary_value
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Local, Mode, Operand, Ty, any_nan, copy, local_types, u64
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Provenance, Value, fits, int
 from RattleLists.Elements use at_below
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Lists use value_in
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -75,7 +75,7 @@ total_type operator ty n (first ∷ rest) total keeps found =
     let (next, same) = int_result_type operator ty n first more keeps applies in
     total_type operator ty next rest total keeps (rw (← same) at later)
 
-has_same_type : (context : Context) (ty : Ty) (signed : Bool) (old new : ℤ)
+has_same_type : (context : Context) (ty : Ty) (signed : Bol) (old new : ℤ)
     → has_type context (int (long signed) old) ty ≡ true
     → fits (long signed) new ≡ true
     → has_type context (int (long signed) new) ty ≡ true
@@ -94,14 +94,14 @@ has_same_type context ty signed old new is_typed does_fit =
     ] in
     by_sign signed is_long does_fit
   where
-    by_sign : (it : Bool)
+    by_sign : (it : Bol)
         → concrete context ty ≡ some (scalar (Ty.int (long it)))
         → fits (long it) new ≡ true
         → has_type context (int (long it) new) ty ≡ true
     by_sign true is_long is_inside = rw (is_long, is_inside)
     by_sign false is_long is_inside = rw (is_long, is_inside)
 
-pair_fits : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bool) (n : ℤ)
+pair_fits : (Public : Provenance → Type 0) (low high : ℕ) (signed : Bol) (n : ℤ)
     → InPair Public low high (int (long signed) n)
     → fits (long signed) n ≡ true
 pair_fits _ _ _ true _ in_pair = in_pair.0
@@ -135,7 +135,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
     (ready : Ready scope scope.bottom locals h.shared (kept s)) (goes_on : GoesOn aim scope to rest)
     (operator : BinaryOp) (start : Operand)
     (code : FoldPairs this.plan scope.depth target operator start (copy source) at from to) where
-  mod _ (signed : Bool) (last : ℤ) (can_hold : CanHold this target (int (long signed) last))
+  mod _ (signed : Bol) (last : ℤ) (can_hold : CanHold this target (int (long signed) last))
       (now_own : AreOwn this (update locals target (int (long signed) last))) where
     abbrev with_total : ℤ → Locals
     with_total n = update locals target (int (long signed) n)
@@ -200,7 +200,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
         let depth = lanes_depth scope.depth in
         let order = depth_order scope.depth in
         run_start_lanes at _ ready source it steps.first λ t still counts has_depth.
-          let has_room : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
+          let has_rom : (scope.depth ≤ depth) × (depth ≤ this.plan.greatest_depth) =
             omega only (order, has_depth) in
           let same_counts =
             λ (lane : ℕ) (base : Core) (others : Locals)
@@ -209,25 +209,25 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                 (inner : Ready (guarded scope depth h.shared base.bytes) scope.bottom more h.shared
                   after)
                 (old : Counts this scope.depth it.count lane base.bytes).
-              let kept_it = has_guarded depth has_room before inner in
+              let kept_it = has_guarded depth has_rom before inner in
               let same_word : (own : ℕ)
                   → (scope.depth + 8 ≤ own) × (own ≤ depth)
                   → word_at_depth this own after.bytes ≡ word_at_depth this own base.bytes =
                 λ own inside. load_cong 8 _ _ _ _ λ i early. ap (◌% 256) (
                   kept_it.keeps _
-                    (omega only (inside, early, has_room, scope.places.is_ordered))) in
+                    (omega only (inside, early, has_rom, scope.places.is_ordered))) in
               let new : Counts this scope.depth it.count lane after.bytes = record {
                 has_count = same_word _ (omega only order) ∙ old.has_count;
                 has_lane = same_word _ (omega only order) ∙ old.has_lane;
               } in
               new in
-          let entered = guards depth has_room still in
+          let entered = guards depth has_rom still in
           run_load_long at _ entered Rax Rdx start _ first steps.rest.first (refl, refl) is_first
             λ _ facts.
               run_store_long at _ entered target _ steps.rest.rest.first (holds_any first facts.0)
                 (long_in_pair (PublicIn this h.shared) _ _ signed first facts.0 (refl, refl))
                 λ _ stored.
-                  let began = (has_guarded depth has_room still stored).ready in
+                  let began = (has_guarded depth has_rom still stored).ready in
                   run_each_lane at aim scope (without locals target) it.count HasTotal has_depth
                     (size_bounds it).2
                     (λ _ _ _ _ new wrote old. record {
@@ -238,7 +238,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           let slot = frame_base this - depth in
                           by_test (leb slot a && ltb a (slot + 8))
                             (λ inside. inr (inr
-                                (grind_qf only (inside, order, has_room, scope.places.is_ordered))))
+                                (grind_qf only (inside, order, has_rom, scope.places.is_ordered))))
                             λ outside. inl (wrote.keeps a (grind_qf only outside));
                       folds = old.folds;
                     })
@@ -272,12 +272,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                           are_own = stay_own n;
                           has_lane =
                               rw (← counted.has_lane)
-                                (guarded_word depth has_room base depth (omega only order));
+                                (guarded_word depth has_rom base depth (omega only order));
                           is_inside = (is_inside, (size_bounds it).2);
                           is_running = is_running;
                         } in
                       rw (so_far.same_tree, so_far.same_heap)
-                        (run_fetch at _ here (no_lanes_yet here) (guards depth has_room base)
+                        (run_fetch at _ here (no_lanes_yet here) (guards depth has_rom base)
                           (copy source) value turn.first
                           (reads_lane (still_seen n) lane value is_there)
                           λ lent v _ has now is_fetched.
@@ -303,7 +303,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                                             has.grows local it
                                               (rw differs (rw differs at is_set))) in
                                     let inner = with_fewer grows written in
-                                    let outer = (has_guarded depth has_room base inner).ready in
+                                    let outer = (has_guarded depth has_rom base inner).ready in
                                     next tree h _ (with_fewer (has_more sum) outer)
                                       (same_counts lane u _ base _ _ inner counted)
                                       (record {

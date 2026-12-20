@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The loops that are left for `expand`, and those that make a mask.
+//! The lops that are left for `expand`, and those that make a mask.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Blocks };
 
 use crate::unroll::counted::{MEMBERS, Tables};
@@ -13,9 +13,9 @@ use machine::{Size, Width};
 use mid::{BLOCKS, BinOp, Func, INSTS, Inst, Operand};
 use mid_func::operand::{is_imm, same_start};
 
-/// Whether a store's word is loaded in the loop, or is a byte or a number that every turn stores.
-fn is_moved(f: &Func, t: &Tables, blocks: Run, w: Width, src: Operand) -> bool
-    requires { Good f.now × Blocks f.now t.now blocks }
+/// Whether a store's word is loaded in the lop, or is a byte or a number that every turn stores.
+fn is_moved(f: &Func, t: &Tables, blocks: Run, w: Width, src: Operand) -> bol
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let Operand::Reg { reg } = src else {
         return true;
@@ -26,10 +26,10 @@ fn is_moved(f: &Func, t: &Tables, blocks: Run, w: Width, src: Operand) -> bool
     w == Width::W8
 }
 
-/// Whether the loop is one block that stores each word that it loads, and else only counts.
-/// `vector` has usually put one copy before such a loop, so it seldom runs long.
-pub fn only_copies(f: &Func, t: &Tables, blocks: Run) -> bool
-    requires { Good f.now × Blocks f.now t.now blocks }
+/// Whether the lop is one block that stores each word that it loads, and else only counts.
+/// `vector` has usually put one copy before such a lop, so it seldom runs long.
+pub fn only_copies(f: &Func, t: &Tables, blocks: Run) -> bol
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let insts = f.blocks[t.members[blocks.first as usize].id as usize].insts;
     let mut stores = 0;
@@ -55,9 +55,9 @@ pub fn only_copies(f: &Func, t: &Tables, blocks: Run) -> bool
     blocks.len == 1 && stores > 0 && stores == loads
 }
 
-/// Whether the loop is one block that only copies or fills, which `expand` does in large pieces.
-pub fn copies_or_fills(f: &Func, t: &Tables, blocks: Run) -> bool
-    requires { Good f.now × Blocks f.now t.now blocks }
+/// Whether the lop is one block that only copies or fills, which `expand` does in large pieces.
+pub fn copies_or_fills(f: &Func, t: &Tables, blocks: Run) -> bol
+    requires { God f.now × Blocks f.now t.now blocks }
 {
     let insts = f.blocks[t.members[blocks.first as usize].id as usize].insts;
     let mut loaded = None;
@@ -96,8 +96,8 @@ pub fn copies_or_fills(f: &Func, t: &Tables, blocks: Run) -> bool
     blocks.len == 1 && stores == 1 && loads <= 1 && steps == 1
 }
 
-/// Whether the loop loads bytes, shifts and joins words, and stores nothing.
-pub fn gathers_bits(f: &Func, t: &Tables, blocks: Run) -> bool {
+/// Whether the lop loads bytes, shifts and joins words, and stores nothing.
+pub fn gathers_bits(f: &Func, t: &Tables, blocks: Run) -> bol {
     let (mut loads, mut shifts, mut joins) = (false, false, false);
     for k in 0..blocks.len {
         let block = t.members[blocks.first.wrapping_add(k) as usize % MEMBERS];

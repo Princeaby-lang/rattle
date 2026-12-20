@@ -16,18 +16,18 @@ from Rattle.mir.types use item-Declaration as Kinds
 from Rattle.pruned.specs.Pruned use AreDistinct, ids_in
 from Rattle.pruning.specs.Walk use
     Entry, a_declaration, a_function, all_entries, declaration_entries, entries_in,
-    function_entries, ids_of, in_entry, in_statics, roots
+    function_entries, ids_of, in_entry, in_statics, rots
 from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use all_code, with_id
 from RattleLanguage.Limits use CompilationConfig
 use RattleLanguage.Syntax as Mir
-from RattleMirOptimizer.Proofs.Lists use gathered_from, gathers
+from RattleMirOptimizer.Profs.Lists use gathered_from, gathers
 from RattlePruning.Names use in_function, in_impl, in_static, in_thread_local, in_type_definition
 from RattlePruning.Reaching use
     Reaches, from_function, from_impl, from_static, from_thread_local, from_type, is_main
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
-from std.Bool use Bool, false, true
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -109,7 +109,7 @@ mod _ {X : Type 0} (pick : Entry → Option X) where
   was_picked [] _ x never = absurd (none-ne-some x never)
   was_picked (it ∷ rest) id x found = by_pick _ _ refl refl found (was_picked rest id x)
     where
-      by_pick : (own : Option X) (test : Bool)
+      by_pick : (own : Option X) (test : Bol)
           → pick it.1 ≡ own
           → eqb it.0 id ≡ test
           → with_id (with_entry it.0 own (picked rest)) id ≡ some x
@@ -270,9 +270,9 @@ mod _ (limits : CompilationConfig) (crates : List Crate) (main : ℕ) where
   abbrev program : Program
   program = program_of limits (map code_of crates)
 
-  pub roots_are_reached : (id : ℕ) → IsIn id (roots crates main) → Reached id
-  roots_are_reached _ (inl same) = subst Reached (sym same) is_main
-  roots_are_reached id (inr named) =
+  pub rots_are_reached : (id : ℕ) → IsIn id (rots crates main) → Reached id
+  rots_are_reached _ (inl same) = subst Reached (sym same) is_main
+  rots_are_reached id (inr named) =
       let (item, listed, own) =
         gathered_from in_static id program.statics (subst (IsIn id) (static_names crates) named) in
       from_static item listed own
@@ -334,18 +334,18 @@ mod _ (limits : CompilationConfig) (crates : List Crate) (main : ℕ) where
       ap in_thread_local (sym (some-injective _ it same))
   thread_local_names _ it never = absurd (none-ne-some it never)
 
-  -- What holds of the roots, and of the names in each entry that it holds of, holds of all that is
+  -- What holds of the rots, and of the names in each entry that it holds of, holds of all that is
   -- reached. `Named` is what each of those reasons gives.
   mod _ (Holds Named : ℕ → Type 0) (gives : (id : ℕ) → Named id → Holds id)
-      (of_roots : (id : ℕ) → IsIn id (roots crates main) → Named id)
+      (of_rots : (id : ℕ) → IsIn id (rots crates main) → Named id)
       (of_names : (entry : ℕ × Entry) (id : ℕ)
         → IsIn entry (all_entries crates)
         → Holds entry.0
         → IsIn id (in_entry entry.1)
         → Named id) where
     pub of_reached : {id : ℕ} → Reached id → Named id
-    of_reached is_main = of_roots main (inl refl)
-    of_reached {id} (from_static item listed named) = of_roots id (
+    of_reached is_main = of_rots main (inl refl)
+    of_reached {id} (from_static item listed named) = of_rots id (
         inr (
           subst (IsIn id) (sym (static_names crates))
             (gathers in_static id program.statics item listed named)))

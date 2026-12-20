@@ -26,18 +26,18 @@ from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
-from RattleLinuxDescriptors.Proofs.Steps use
+from RattleLinuxDescriptors.Profs.Steps use
     acted_on_by_others, bit, close_gives_none, if_close, is_close, only_fills, only_returns,
     times_in, unless_close
 from RattleLinuxDescriptors.Table use
     Descriptors, argument, fills_two, given, given_if, given_otherwise, is_close_of, may_remove,
     numbers_in, returns_one
-from RattleX86Words.Proofs.Words use word_arithmetic as words
+from RattleX86Words.Profs.Words use word_arithmetic as words
 use X86.Base.Bits
 from X86.Base.Bits use Byte, toNat
 from X86.Base.Prelude use compareNat
 from X86.Init use eqNat, if◌then◌else◌, ◌==◌
-from X86.Proofs.Basics use by_cases, by_option
+from X86.Profs.Basics use by_cases, by_option
 from X86.Std.BitVec use toNat_lt
 use X86.Std.List
 use X86.Std.Option
@@ -53,9 +53,9 @@ from X86User.Linux.Monad use isErrno, u64At
 from X86User.Linux.State use FdInfo, FdTable, FdWork, NewFds, ProcessState, State, eqFdState
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use admitIf
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -94,35 +94,35 @@ same_numbers (a ∷ b ∷ c ∷ d ∷ rest) =
         i
 same_numbers _ = refl
 
-abbrev pub rooms_in : List Marshalled → List OutBuffer
-rooms_in = List.filterMap λ (it : Marshalled). it.out
+abbrev pub roms_in : List Marshalled → List OutBuffer
+roms_in = List.filterMap λ (it : Marshalled). it.out
 
-no_earlier_room : (args : List Marshalled) (index : ℕ)
-    → List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true
-    → (List.length (rooms_in (List.take index args)) ≡ 0)
-      × (List.isEmpty (rooms_in args)
+no_earlier_rom : (args : List Marshalled) (index : ℕ)
+    → List.isEmpty (roms_in (List.eraseIdx args index)) ≡ true
+    → (List.length (roms_in (List.take index args)) ≡ 0)
+      × (List.isEmpty (roms_in args)
           ≡ not (Option.isSome (Option.bind (List.get? args index) λ (it : Marshalled). it.out)))
-no_earlier_room [] zero _ = (refl, refl)
-no_earlier_room [] (suc _) _ = (refl, refl)
-no_earlier_room (record { out = none; .. } ∷ _) zero is_empty = (refl, is_empty)
-no_earlier_room (record { out = some _; .. } ∷ _) zero _ = (refl, refl)
-no_earlier_room (record { out = none; .. } ∷ rest) (suc index) is_empty =
-    no_earlier_room rest index is_empty
-no_earlier_room (record { out = some _; .. } ∷ _) (suc _) never = absurd (false≢true never)
+no_earlier_rom [] zero _ = (refl, refl)
+no_earlier_rom [] (suc _) _ = (refl, refl)
+no_earlier_rom (record { out = none; .. } ∷ _) zero is_empty = (refl, is_empty)
+no_earlier_rom (record { out = some _; .. } ∷ _) zero _ = (refl, refl)
+no_earlier_rom (record { out = none; .. } ∷ rest) (suc index) is_empty =
+    no_earlier_rom rest index is_empty
+no_earlier_rom (record { out = some _; .. } ∷ _) (suc _) never = absurd (false≢true never)
 
-pub in_only_room :
-    (allowed : U64 → Bool) (args : List Marshalled) (index : ℕ) (reply : SyscallReply)
-    → List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true
+pub in_only_rom :
+    (allowed : U64 → Bol) (args : List Marshalled) (index : ℕ) (reply : SyscallReply)
+    → List.isEmpty (roms_in (List.eraseIdx args index)) ≡ true
     → wellFormedReply allowed args reply ≡ true
     → numbers_in (get_or (map numbers reply.outputs) 0 []) ≡ fdsIn (writtenFor args reply index)
 unfolding wellFormedReply writtenFor
-in_only_room _ args index reply is_only fits =
-    let (is_first, has_room) = no_earlier_room args index is_only in
-    rw is_first (of_first _ (rooms_in args) reply.outputs has_room (grind_qf only fits))
+in_only_rom _ args index reply is_only fits =
+    let (is_first, has_rom) = no_earlier_rom args index is_only in
+    rw is_first (of_first _ (roms_in args) reply.outputs has_rom (grind_qf only fits))
   where
-    of_first : (is_there : Bool) (rooms : List OutBuffer) (outputs : List (List Byte))
-        → List.isEmpty rooms ≡ not is_there
-        → List.length rooms ≡ List.length outputs
+    of_first : (is_there : Bol) (roms : List OutBuffer) (outputs : List (List Byte))
+        → List.isEmpty roms ≡ not is_there
+        → List.length roms ≡ List.length outputs
         → numbers_in (get_or (map numbers outputs) 0 [])
           ≡ fdsIn (if is_there then List.getD outputs 0 [] else [])
     of_first true _ [] _ _ = sym (same_numbers [])
@@ -131,58 +131,58 @@ in_only_room _ args index reply is_only fits =
     of_first false [] (_ ∷ _) _ same = absurd (omega only same)
     of_first false (_ ∷ _) (_ ∷ _) never _ = absurd (false≢true never)
 
-abbrev pub room_at : List Marshalled → (index : ℕ) → Option OutBuffer
-room_at args index = Option.bind (List.get? args index) λ (it : Marshalled). it.out
+abbrev pub rom_at : List Marshalled → (index : ℕ) → Option OutBuffer
+rom_at args index = Option.bind (List.get? args index) λ (it : Marshalled). it.out
 
 -- A call that succeeds writes just so many bytes there.
 abbrev pub IsWhole : (size : ℕ) → Option OutBuffer → Type 0
 IsWhole _ none = Unit
-IsWhole size (some room) =
+IsWhole size (some rom) =
     (result : U64) (bytes : List Byte)
     → isErrno result ≡ false
-    → OutBuffer-fits room result bytes ≡ true
+    → OutBuffer-fits rom result bytes ≡ true
     → List.length bytes ≡ size
 
-has_no_room : (rooms : List OutBuffer) → List.isEmpty rooms ≡ true → rooms ≡ []
-has_no_room [] _ = refl
-has_no_room (_ ∷ _) never = absurd (false≢true never)
+has_no_rom : (roms : List OutBuffer) → List.isEmpty roms ≡ true → roms ≡ []
+has_no_rom [] _ = refl
+has_no_rom (_ ∷ _) never = absurd (false≢true never)
 
-only_room : (args : List Marshalled) (index : ℕ)
-    → List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true
-    → rooms_in args ≡ List.ofOption (room_at args index)
-only_room [] zero _ = refl
-only_room [] (suc _) _ = refl
-only_room (record { out = none; .. } ∷ rest) zero is_empty = has_no_room (rooms_in rest) is_empty
-only_room (record { out = some room; .. } ∷ rest) zero is_empty =
-    ap (room ∷◌) (has_no_room (rooms_in rest) is_empty)
-only_room (record { out = none; .. } ∷ rest) (suc index) is_empty = only_room rest index is_empty
-only_room (record { out = some _; .. } ∷ _) (suc _) never = absurd (false≢true never)
+only_rom : (args : List Marshalled) (index : ℕ)
+    → List.isEmpty (roms_in (List.eraseIdx args index)) ≡ true
+    → roms_in args ≡ List.ofOption (rom_at args index)
+only_rom [] zero _ = refl
+only_rom [] (suc _) _ = refl
+only_rom (record { out = none; .. } ∷ rest) zero is_empty = has_no_rom (roms_in rest) is_empty
+only_rom (record { out = some rom; .. } ∷ rest) zero is_empty =
+    ap (rom ∷◌) (has_no_rom (roms_in rest) is_empty)
+only_rom (record { out = none; .. } ∷ rest) (suc index) is_empty = only_rom rest index is_empty
+only_rom (record { out = some _; .. } ∷ _) (suc _) never = absurd (false≢true never)
 
-abbrev all_fit : (result : U64) → List OutBuffer → List (List Byte) → Bool
-all_fit result rooms outputs =
-    List.length rooms == List.length outputs
-    && List.all (List.zip rooms outputs) λ it. OutBuffer-fits it.0 result it.1
+abbrev all_fit : (result : U64) → List OutBuffer → List (List Byte) → Bol
+all_fit result roms outputs =
+    List.length roms == List.length outputs
+    && List.all (List.zip roms outputs) λ it. OutBuffer-fits it.0 result it.1
 
 pub whole_or_none :
-    (allowed : U64 → Bool) (args : List Marshalled) (index size : ℕ) (reply : SyscallReply)
-    → List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true
-    → IsWhole size (room_at args index)
+    (allowed : U64 → Bol) (args : List Marshalled) (index size : ℕ) (reply : SyscallReply)
+    → List.isEmpty (roms_in (List.eraseIdx args index)) ≡ true
+    → IsWhole size (rom_at args index)
     → wellFormedReply allowed args reply ≡ true
     → isErrno reply.result ≡ false
     → List.length (writtenFor args reply index) == size ≡ false
     → writtenFor args reply index ≡ []
 unfolding wellFormedReply writtenFor
 whole_or_none _ args index size reply is_only is_whole fits passed =
-    let do_fit : all_fit reply.result (rooms_in args) reply.outputs ≡ true = grind_qf only fits in
-    rw (no_earlier_room args index is_only).0 (
-      of_first (room_at args index) reply.outputs is_whole (
-        ap (λ rooms. all_fit reply.result rooms reply.outputs) (sym (only_room args index is_only))
+    let do_fit : all_fit reply.result (roms_in args) reply.outputs ≡ true = grind_qf only fits in
+    rw (no_earlier_rom args index is_only).0 (
+      of_first (rom_at args index) reply.outputs is_whole (
+        ap (λ roms. all_fit reply.result roms reply.outputs) (sym (only_rom args index is_only))
         ∙ do_fit))
   where
-    of_first : (room : Option OutBuffer) (outputs : List (List Byte))
-        → IsWhole size room
-        → all_fit reply.result (List.ofOption room) outputs ≡ true
-        → let written : List Byte = if Option.isSome room then List.getD outputs 0 [] else [] in
+    of_first : (rom : Option OutBuffer) (outputs : List (List Byte))
+        → IsWhole size rom
+        → all_fit reply.result (List.ofOption rom) outputs ≡ true
+        → let written : List Byte = if Option.isSome rom then List.getD outputs 0 [] else [] in
           List.length written == size ≡ false → written ≡ []
     of_first none _ _ _ _ = refl
     of_first (some _) [] _ _ _ = refl
@@ -209,7 +209,7 @@ unfolding receivedFds
 failure_receives_none _ args index reply failed =
     rw failed (of_bytes _ (writtenFor args reply index) _)
   where
-    of_bytes : (is_apart : Bool) (bytes : List Byte) (size : ℕ)
+    of_bytes : (is_apart : Bol) (bytes : List Byte) (size : ℕ)
         → let control = List.take size bytes in
           Option.getD
             (if is_apart && (List.isEmpty bytes || false)
@@ -468,7 +468,7 @@ mod _ (slot : ℕ) where
               before_replacing callers slot rest waits old works own (rw (← same) does_remove) does
                 (before_finishing callers slot rest new it))
 
-    pub ends_closing : (own count : ℕ) (done : Bool)
+    pub ends_closing : (own count : ℕ) (done : Bol)
         → count ≡ 1
         → is_close_of call.request own ≡ true
         → Ends slot [ FdWork.closes own count ] call old (
@@ -559,7 +559,7 @@ mod _ (slot lowest : ℕ) (file : ℕ × ℕ → FdInfo) where
             ∙ gave)
     where
       was_allowed :
-          (test : Bool) (it : Option State) → (if test then none else it) ≡ some new → it ≡ some new
+          (test : Bol) (it : Option State) → (if test then none else it) ≡ some new → it ≡ some new
       was_allowed true _ wrong = absurd (none-ne-some new wrong)
       was_allowed false _ it = it
 
@@ -626,14 +626,14 @@ mod _ (inherited : Descriptors) (slot : ℕ) (others : Duties) where
 
 -- The model's row and our table agree about the call.
 abbrev pub Suits :
-    SystemRequest → (words : List U64) (allowed : U64 → Bool) → List Marshalled → FdUse → Type 0
+    SystemRequest → (words : List U64) (allowed : U64 → Bol) → List Marshalled → FdUse → Type 0
 Suits asked _ _ _ (FdUse.returns _ _ _) = returns_one asked ≡ true
 Suits asked _ _ args (FdUse.fills index count _ _) =
     (returns_one asked ≡ false)
-    × (List.isEmpty (rooms_in (List.eraseIdx args index)) ≡ true)
+    × (List.isEmpty (roms_in (List.eraseIdx args index)) ≡ true)
     × ((reply : SyscallReply)
         → shown_by reply asked ≡ numbers_in (get_or (map numbers reply.outputs) 0 []))
-    × IsWhole (4 * count) (room_at args index)
+    × IsWhole (4 * count) (rom_at args index)
 Suits asked words allowed _ (FdUse.replaces index _) =
     ((result : U64)
       → allowed result ≡ true
@@ -650,13 +650,13 @@ Suits _ _ _ _ FdUse.setsLimit = ⊥
 Suits asked _ _ _ _ =
     (returns_one asked ≡ false) × ((reply : SyscallReply) → shown_by reply asked ≡ [])
 
-pub was_admitted : (test : Bool) (old new : State)
+pub was_admitted : (test : Bol) (old new : State)
     → (if test then some old else none) ≡ some new
     → (test ≡ true) × (old ≡ new)
 was_admitted true old new same = (refl, some-injective old new same)
 was_admitted false _ new never = absurd (none-ne-some new never)
 
-pub is_allowed : (allowed : U64 → Bool) (args : List Marshalled) (reply : SyscallReply)
+pub is_allowed : (allowed : U64 → Bol) (args : List Marshalled) (reply : SyscallReply)
     → wellFormedReply allowed args reply ≡ true
     → allowed reply.result ≡ true
 unfolding wellFormedReply

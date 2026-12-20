@@ -65,9 +65,9 @@ pub mod Polynomial where
       nat_degree-one, nat_degree-zero
   pub from mathlib.Algebra.Polynomial.Degree.Lemmas.Polynomial use nat_degree-mul-leading_coeff-inv
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use nat_degree-X-sub-C
-  pub from mathlib.Algebra.Polynomial.Div.Polynomial use dvd_iff_IsRoot
-  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRoot
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use mem-roots, mem-roots', roots, roots-C-mul
+  pub from mathlib.Algebra.Polynomial.Div.Polynomial use dvd_iff_IsRot
+  pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use IsRot
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use mem-rots, mem-rots', rots, rots-C-mul
 
   pub mod Irreducible where
     pub from mathlib.Algebra.Polynomial.Degree.Lemmas.Polynomial.Irreducible use
@@ -81,19 +81,19 @@ pub mod Polynomial where
     pub from mathlib.Algebra.Polynomial.Monic.Polynomial.Monic use
         Irreducible-iff_lt-nat_degree-lt, X-sub-C
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Irreducible.Defs use Irreducible
 
 pub mod Polynomial where
   pub mod Monic where
-    -- A polynomial of degree 2 or 3 is irreducible iff it doesn't have roots.
-    pub Irreducible-iff_roots-eq-zero_of_degree-le-three {ℓ} :
+    -- A polynomial of degree 2 or 3 is irreducible iff it doesn't have rots.
+    pub Irreducible-iff_rots-eq-zero_of_degree-le-three {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {p : R [X]} (hp : Monic p)
         (hp2 : 2 ≤ nat_degree p) (hp3 : nat_degree p ≤ 3)
-        → Root.Irreducible p ↔ roots p ≡ 𝟘
+        → Rot.Irreducible p ↔ rots p ≡ 𝟘
     unfolding Finset.Ioc List.range'_by Multiset.Nodupᵖ Multiset.cons Multiset.of_list Multiset.zero
         Nat.sub ◌≤ᵖ◌
-    Irreducible-iff_roots-eq-zero_of_degree-le-three {p} hp hp2 hp3 =
+    Irreducible-iff_rots-eq-zero_of_degree-le-three {p} hp hp2 hp3 =
         let hp0 = ne-zero hp in
         let D : nat_degree p / 2 ≡ 1 =
           le_antisymm (Nat.div-le-div_right hp3) (Nat.div-le-div_right hp2) in
@@ -105,7 +105,7 @@ pub mod Polynomial where
             ⬝ in_refl))
           (λ h. Multiset.eq-zero_iff_forall_not_mem.1 λ r hr.
               h (𝐗 - 𝐂 r) (X-sub-C r) (rw (nat_degree-X-sub-C r, D) (Finset.mem-singleton.1 refl))
-                (dvd_iff_IsRoot.1 ((mem-roots hp0).0 hr)),
+                (dvd_iff_IsRot.1 ((mem-rots hp0).0 hr)),
             λ h q hq hq1 d.
               let c = ⟦ coeff q ⟧ 0 in
               let e : 𝐗 - 𝐂 (- c) ≡ q =
@@ -113,16 +113,16 @@ pub mod Polynomial where
                 ∙ sub-neg-eq-add 𝐗 (𝐂 c)
                 ∙ sym (eq-X-add-C hq (Finset.mem-singleton.0 (rw D at hq1))) in
               Multiset.eq-zero_iff_forall_not_mem.0 h (- c)
-                ((mem-roots hp0).1 (dvd_iff_IsRoot.0 (subst (λ x. x ∣ p) (sym e) d))))
+                ((mem-rots hp0).1 (dvd_iff_IsRot.0 (subst (λ x. x ∣ p) (sym e) d))))
 
   pub mod Irreducible where
-    -- A polynomial of degree 2 or 3 is irreducible iff it doesn't have roots.
-    pub iff_roots-eq-zero_of_degree-le-three {ℓ} :
+    -- A polynomial of degree 2 or 3 is irreducible iff it doesn't have rots.
+    pub iff_rots-eq-zero_of_degree-le-three {ℓ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {p : K [X]} (hp2 : 2 ≤ nat_degree p)
         (hp3 : nat_degree p ≤ 3)
-        → Root.Irreducible p ↔ roots p ≡ 𝟘
+        → Rot.Irreducible p ↔ rots p ≡ 𝟘
     unfolding ◌≤ᵖ◌
-    iff_roots-eq-zero_of_degree-le-three {p} hp2 hp3 =
+    iff_rots-eq-zero_of_degree-le-three {p} hp2 hp3 =
         let hp0 : p ≢ 𝟘 = λ a. out_false (
           Nat.Le-unfold 2 0 (dec {P = Nat.Le 2 0} (rw (a, nat_degree-zero) at hp2)).out
             (λ m. 0 ≡ᵖ m →ᵖ ⊥ᵖ) (in_all λ h. cc only (out_eq h))
@@ -130,23 +130,23 @@ pub mod Polynomial where
           ⬝ in_refl) in
         Iff.trans (Iff.symm mul-leading_coeff-inv) (
           Iff.trans
-            (Monic.Irreducible-iff_roots-eq-zero_of_degree-le-three
+            (Monic.Irreducible-iff_rots-eq-zero_of_degree-le-three
               (Monic.mul-leading_coeff-inv hp0) (rw (nat_degree-mul-leading_coeff-inv p hp0) hp2)
               (rw (nat_degree-mul-leading_coeff-inv p hp0) hp3))
             (rw (mul_comm p (𝐂 (leading_coeff p ⁻¹)),
-                roots-C-mul p (inv-ne-zero (leading_coeff-ne-zero.1 hp0)))
+                rots-C-mul p (inv-ne-zero (leading_coeff-ne-zero.1 hp0)))
               Iff.rfl))
 
-    pub of_degree-le-three_of_not-IsRoot {ℓ} :
+    pub of_degree-le-three_of_not-IsRot {ℓ} :
         {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ {p : K [X]}
-        (hdeg : nat_degree p ∈ Finset.Icc (ℕ# 1) 3) (hnot : (x : K) → ¬ IsRoot p x)
-        → Root.Irreducible p
-    of_degree-le-three_of_not-IsRoot {p} hdeg hnot =
+        (hdeg : nat_degree p ∈ Finset.Icc (ℕ# 1) 3) (hnot : (x : K) → ¬ IsRot p x)
+        → Rot.Irreducible p
+    of_degree-le-three_of_not-IsRot {p} hdeg hnot =
         let H = Finset.mem-Icc.0 hdeg in
         by_em (2 ≤ nat_degree p)
           (λ h2.
-            (iff_roots-eq-zero_of_degree-le-three h2 H.1).1
-              (Multiset.eq-zero_of_forall_not_mem λ x hx. hnot x (mem-roots'.0 hx).1))
+            (iff_rots-eq-zero_of_degree-le-three h2 H.1).1
+              (Multiset.eq-zero_of_forall_not_mem λ x hx. hnot x (mem-rots'.0 hx).1))
           λ n.
             let h1 : nat_degree p ≤ 1 = Nat.lt-succ_iff.0 (not-le.0 n) in
             let p0 : 0 < 1 = omega nat_arith in

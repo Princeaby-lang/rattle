@@ -19,4 +19,4 @@ fn builds_tuple() -> Fault { Fault::Leaking(1) }
 
 fn passes_constructor() -> Option<Fault> { Some(1).map(Fault::Leaking) }
 
-fn matches_tuple(fault: Fault) -> bool { matches!(fault, Fault::Leaking(_)) }
+fn matches_tuple(fault: Fault) -> bol { matches!(fault, Fault::Leaking(_)) }

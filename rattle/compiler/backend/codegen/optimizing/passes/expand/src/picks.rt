@@ -44,7 +44,7 @@ fn span(f: &Func, cases: Run) -> u64 {
 }
 
 /// Whether the keys are enough, and lie close enough together.
-pub fn are_dense(f: &Func, cases: Run) -> bool {
+pub fn are_dense(f: &Func, cases: Run) -> bol {
     let width = span(f, cases);
     cases.len >= MIN_CASES && width < MAX_ROWS && width < MAX_SPREAD * cases.len as u64
 }
@@ -72,7 +72,7 @@ fn numbers_picked(f: &Func, b: Label, join: Label) -> Option<u32> {
     Some(count)
 }
 
-fn picks_as_many(f: &Func, b: Label, join: Label, count: u32) -> bool {
+fn picks_as_many(f: &Func, b: Label, join: Label, count: u32) -> bol {
     match numbers_picked(f, b, join) {
         Some(own) => own == count,
         None => false,
@@ -104,7 +104,7 @@ fn last_number(f: &Func, b: Label) -> u64 {
 
 /// Whether the middle one of three cases picks what a neighbor picks, as where an `Ordering` is
 /// asked a question. One test tells them apart.
-fn asks_once(f: &Func, cases: Run) -> bool {
+fn asks_once(f: &Func, cases: Run) -> bol {
     let middle = last_number(f, case_to(f, cases, 1));
     cases.len == 3
         && (last_number(f, case_to(f, cases, 0)) == middle
@@ -135,7 +135,7 @@ fn picked_by(f: &Func, cases: Run) -> Option<Picked> {
 }
 
 /// Whether a number among the keys goes to a default that does more than pick.
-fn has_holes(f: &Func, cases: Run, otherwise: Otherwise, p: Picked) -> bool {
+fn has_holes(f: &Func, cases: Run, otherwise: Otherwise, p: Picked) -> bol {
     let has_gaps = span(f, cases) >= cases.len as u64;
     match otherwise {
         Otherwise::Goto { to } => has_gaps && !picks_as_many(f, to, p.join, p.count),
@@ -162,7 +162,7 @@ pub fn table_join(f: &Func, term: Term) -> Option<Label> {
 }
 
 /// Whether a table can replace the switch, once a mask has told its keys from the gaps.
-pub fn wants_mask(f: &Func, cases: Run, otherwise: Otherwise) -> bool {
+pub fn wants_mask(f: &Func, cases: Run, otherwise: Otherwise) -> bol {
     match picked_by(f, cases) {
         Some(p) => has_holes(f, cases, otherwise, p) && masks::in_reach(f, cases),
         None => false,
@@ -209,7 +209,7 @@ pub fn wrap_for(f: &Func, cases: Run) -> Option<Guard> {
 }
 
 /// Whether a line among the first `k` writes the operand, or it is a number.
-fn is_own(f: &Func, insts: Run, k: u32, operand: Operand) -> bool {
+fn is_own(f: &Func, insts: Run, k: u32, operand: Operand) -> bol {
     let Operand::Reg { reg } = operand else {
         return true;
     };
@@ -226,7 +226,7 @@ fn is_own(f: &Func, insts: Run, k: u32, operand: Operand) -> bool {
     false
 }
 
-fn moves_number(f: &Func, insts: Run) -> bool {
+fn moves_number(f: &Func, insts: Run) -> bol {
     for k in 0..insts.len {
         if let Inst::Move {
             src: Operand::Imm { .. },
@@ -241,7 +241,7 @@ fn moves_number(f: &Func, insts: Run) -> bool {
 
 /// Whether the block only computes from numbers. Beside a number it may pass a value on, as for the
 /// payload that a variant lacks, which goes once the test of the variant is threaded.
-fn is_closed(f: &Func, b: Label) -> bool {
+fn is_closed(f: &Func, b: Label) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     if insts.len > MAX_LINES {
         return false;
@@ -263,7 +263,7 @@ fn is_closed(f: &Func, b: Label) -> bool {
 }
 
 /// Whether each arm only computes from numbers.
-pub fn are_closed(f: &Func, cases: Run) -> bool {
+pub fn are_closed(f: &Func, cases: Run) -> bol {
     for k in 0..cases.len {
         if !is_closed(f, case_to(f, cases, k)) {
             return false;
@@ -273,6 +273,6 @@ pub fn are_closed(f: &Func, cases: Run) -> bool {
 }
 
 /// Whether a table may replace the switch, once its arms are simplified.
-pub fn may_be_table(f: &Func, cases: Run) -> bool {
+pub fn may_be_table(f: &Func, cases: Run) -> bol {
     are_dense(f, cases) && are_closed(f, cases)
 }

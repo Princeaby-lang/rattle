@@ -5,7 +5,7 @@
 use crate::prelude::*;
 
 #[inline(always)]
-pub fn is_numeral(v: T) -> bool {
+pub fn is_numeral(v: T) -> bol {
     tag(v) == NAT || tag(v) == BIG
 }
 
@@ -175,7 +175,7 @@ pub fn with_word(m: &mut M, op: u8, x: T, y: u64) -> T {
     arith(m, op, x, y)
 }
 
-pub fn is_below(m: &mut M, x: T, y: u64) -> bool {
+pub fn is_below(m: &mut M, x: T, y: u64) -> bol {
     let o = with_word(m, OP_COMPARE, x, y);
     assert!(tag(o) == NAT);
     aux(o) == 0

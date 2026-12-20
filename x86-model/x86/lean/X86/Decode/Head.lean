@@ -19,13 +19,13 @@ structure Dialect where
   cpu : CpuModel
   mode : Mode
   /-- CR4 and XCR0 enable APX. APX 3.1.4.2.1. -/
-  apxEnabled : Bool
+  apxEnabled : Bol
   /-- 64-bit code obeys every segment prefix. -/
-  allSegments : Bool
+  allSegments : Bol
 
-def Dialect.is64Bit (d : Dialect) : Bool := d.mode.is64Bit
+def Dialect.is64Bit (d : Dialect) : Bol := d.mode.is64Bit
 
-def Dialect.apx (d : Dialect) : Bool := d.apxEnabled && d.is64Bit && d.cpu.has .apx
+def Dialect.apx (d : Dialect) : Bol := d.apxEnabled && d.is64Bit && d.cpu.has .apx
 
 /-- A prefix that selects among the instructions of an opcode. -/
 inductive MandatoryPrefix | np | p66 | pF3 | pF2
@@ -34,23 +34,23 @@ inductive MandatoryPrefix | np | p66 | pF3 | pF2
 def MandatoryPrefix.ofBits (x : Bits 2) : MandatoryPrefix := [np, p66, pF3].getD x.toNat pF2
 
 structure Head where
-  (lock prefix66 prefix67 prefix3E : Bool)
+  (lock prefix66 prefix67 prefix3E : Bol)
   rep : Rep
   seg : Option Seg
   encoding : Encoding
   /-- REX, or a prefix of APX that stands in for it. -/
-  rex : Bool
-  (rex2 w : Bool)
+  rex : Bol
+  (rex2 w : Bol)
   /-- Parts of register numbers, each already in its place. -/
   (r x b x4 vvvv v4 : Nat)
   /-- The prefix that VEX or EVEX stands in for. -/
   pp : MandatoryPrefix
   ll : Bits 2
   aaa : Bits 3
-  z : Bool
+  z : Bol
   /-- Broadcast from memory, or rounding control on registers. -/
-  evexB : Bool
-  nd : Bool
+  evexB : Bol
+  nd : Bol
   /-- Maps 1 to 3 are the escapes 0F, 0F 38 and 0F 3A. -/
   map : Nat
   opcode : Byte
@@ -91,7 +91,7 @@ def Head.withPrefix (d : Dialect) (h : Head) (c : Byte) : Option Head :=
   let legacySeg := fun (s : Seg) =>
     if d.is64Bit && !d.allSegments then plain else { plain with seg := some s }
   if d.is64Bit && c.field 4 4 == 4 then some (h.withRex c)
-  else List.lookup c
+  else List.lokup c
     [(0xF0#8, { plain with lock := true }),
      (0xF2#8, { plain with rep := .repne }), (0xF3#8, { plain with rep := .rep }),
      (0x66#8, { plain with prefix66 := true }), (0x67#8, { plain with prefix67 := true }),
@@ -100,7 +100,7 @@ def Head.withPrefix (d : Dialect) (h : Head) (c : Byte) : Option Head :=
      (0x36#8, legacySeg .ss), (0x3E#8, { legacySeg .ds with prefix3E := true })]
 
 /-- After REX2 the byte 0F and six rows of 16 opcodes are reserved, except for JMPABS. -/
-def Head.allowsRex2 (h : Head) : Bool :=
+def Head.allowsRex2 (h : Head) : Bol :=
   let reservedRows := [0x4, 0x7, 0xA, 0xE, 0x0F3, 0x0F8]
   h.opcodeKey == 0xA1 || (h.opcode != 0x0F#8 && !reservedRows.contains (h.opcodeKey / 16))
 
@@ -195,7 +195,7 @@ def Head.opcodeFrom (d : Dialect) (h : Head) (c : Byte) : Parser Head :=
 def maxLength : Nat := 15
 
 def Head.parse (d : Dialect) : (left : Nat) → Head → Parser Head
-  | .zero, _ => .tooLong
+  | .zero, _ => .toLong
   | .succ left, h => do
     let c ← byte
     match h.withPrefix d c with

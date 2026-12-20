@@ -12,20 +12,20 @@ from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
     Action, CanAct, IsLocked, Permits, after_action, assigned, locks, patched, seen_by, written_by
 from RattleThreads.Build use Build, Region, kept_at, slot_at, slot_value
-from RattleThreads.Proofs.Foresight use Retags, Tags, keeps_tags
-from RattleThreads.Proofs.Landing.Laws use calm_sees_flat, lands_acted
-from RattleThreads.Proofs.Landing.Ledger use IsCalm
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Actions use action_keeps_bytes, buffered_after, patched_cases
-from RattleThreads.Proofs.Sharing.Aside use Aside, IsKept, same_value
-from RattleThreads.Proofs.Sharing.Blocks use block_at
-from RattleThreads.Proofs.Sharing.Invariant use Core, Global, ledger_of
-from RattleThreads.Proofs.Sharing.Space use
+from RattleThreads.Profs.Foresight use Retags, Tags, keeps_tags
+from RattleThreads.Profs.Landing.Laws use calm_sees_flat, lands_acted
+from RattleThreads.Profs.Landing.Ledger use IsCalm
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Actions use action_keeps_bytes, buffered_after, patched_cases
+from RattleThreads.Profs.Sharing.Aside use Aside, IsKept, same_value
+from RattleThreads.Profs.Sharing.Blocks use block_at
+from RattleThreads.Profs.Sharing.Invariant use Core, Global, ledger_of
+from RattleThreads.Profs.Sharing.Space use
     byte_is_not_aside, is_aside, is_unseen, slots, spare_of, stack_owner
-from RattleThreads.Proofs.Sharing.Sync use assigned_cases, assigned_elsewhere, assigned_here
-from RattleThreads.Proofs.SharingLaws use cache_of
+from RattleThreads.Profs.Sharing.Sync use assigned_cases, assigned_elsewhere, assigned_here
+from RattleThreads.Profs.SharingLaws use cache_of
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -43,7 +43,7 @@ mod _ {processor : Processor} (build : Build processor) where
       → ThreadId
       → Action
       → Tags
-      → (spares : ThreadId → Option Reserve) (givers : ℕ → Option ThreadId) (kept : ℕ → Bool)
+      → (spares : ThreadId → Option Reserve) (givers : ℕ → Option ThreadId) (kept : ℕ → Bol)
       → Global processor
   put g id action tags spares givers kept = record g {
     real = after_action g.real id action;
@@ -112,7 +112,7 @@ mod _ {processor : Processor} (build : Build processor) where
 
       pub core_put :
           (tags : Tags) (spares : ThreadId → Option Reserve) (givers : ℕ → Option ThreadId)
-          (kept : ℕ → Bool) (stamp : ℕ)
+          (kept : ℕ → Bol) (stamp : ℕ)
           → CanAct g.real id action
           → Retags g.tags id stamp
               (length (g.real.buffers id))
@@ -211,7 +211,7 @@ mod _ {processor : Processor} (build : Build processor) where
           inl (in_slot index address below (it.2 address is_written), it.0)
 
       -- The slot now names this thread's region, or none.
-      pub core_locked : (giver : Option ThreadId) (is_full : Bool)
+      pub core_locked : (giver : Option ThreadId) (is_full : Bol)
           → let after =
               put g id action g.tags g.chart.spares
                 (assigned g.chart.kept index giver)

@@ -7,26 +7,26 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use
     AreBetween, IsOperand, Program, has_right_sides, has_true_class, is_silent, is_valid, key_of,
     kind_at, nothing, object_size, op_at, third
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
-pub record IsRoom (object : ℕ) (room : Room) : Type 0 where
-  pub is_inner : (room.outer < object) ⊎ (2 ^ 32 - 3 ≤ room.outer)
-  pub has_alignment : 0 < room.align
-  pub divides : 64 % room.align ≡ 0
-  pub is_small : room.size ≤ 2 ^ 25
-  pub lasting : room.outer ≡ 2 ^ 32 - 2 → (room.align ≤ 8) × (room.size % 8 ≡ 0)
+pub record IsRom (object : ℕ) (rom : Rom) : Type 0 where
+  pub is_inner : (rom.outer < object) ⊎ (2 ^ 32 - 3 ≤ rom.outer)
+  pub has_alignment : 0 < rom.align
+  pub divides : 64 % rom.align ≡ 0
+  pub is_small : rom.size ≤ 2 ^ 25
+  pub lasting : rom.outer ≡ 2 ^ 32 - 2 → (rom.align ≤ 8) × (rom.size % 8 ≡ 0)
 
-abbrev pub AreRooms : Program → Type 0
-AreRooms program =
-    (object : ℕ) (room : Room)
+abbrev pub AreRoms : Program → Type 0
+AreRoms program =
+    (object : ℕ) (rom : Rom)
     → object < length program.objects
-    → get_elem? program.objects object ≡ some room
-    → IsRoom object room
+    → get_elem? program.objects object ≡ some rom
+    → IsRom object rom
 
 abbrev pub StartsWithAny : Program → Type 0
 StartsWithAny program =
@@ -54,8 +54,8 @@ pub record HasOperands (program : Program) (position : ℕ) (op : Op) : Type 0 w
 
 -- The places that the call or return under way has words for, or more.
 pub record Keys : Type 0 where
-  pub is_begun : Bool
-  pub has : (key : ℕ) → Bool
+  pub is_begun : Bol
+  pub has : (key : ℕ) → Bol
 
 pub data IsSent (op : Op) (old new : Keys) : Type 0 where
   one_more :
@@ -71,10 +71,10 @@ pub data IsSent (op : Op) (old new : Keys) : Type 0 where
 
 -- ## Jumps
 
-abbrev pub has_label : Kind → Bool
+abbrev pub has_label : Kind → Bol
 has_label Kind.Label = true
-has_label Kind.Loop = true
-has_label Kind.EndLoop = true
+has_label Kind.Lop = true
+has_label Kind.EndLop = true
 has_label Kind.Jump = true
 has_label Kind.Branch = true
 has_label _ = false
@@ -94,7 +94,7 @@ mod _ (program : Program) where
       × AreBetween program Kind.Outgoing position to
       × ((kind_at program to ≡ Kind.Call) ⊎ (kind_at program to ≡ Kind.Return))
 
-  pub record HasWordsBelow (position : ℕ) (may_receive : Bool) (sending : Keys) : Type 0 where
+  pub record HasWordsBelow (position : ℕ) (may_receive : Bol) (sending : Keys) : Type 0 where
     pub came_first : (earlier : ℕ)
         → earlier < position
         → kind_at program earlier ≡ Kind.Incoming

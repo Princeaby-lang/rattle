@@ -8,7 +8,7 @@ from Rattle.assembler.specs.Assembler use Is, Placement
 from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core, bit, compared, is_known, test_words
 from Rattle.x64_refinement.specs.Instructions use Below, Cmov, Less, Rax, Rcx, Rdx, Reg, Rsi
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Internal.Number.Integer use IntegerUnary, less
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use
     Divide, DivideWithoutOverflow, IntegerOperator
@@ -33,29 +33,29 @@ from Rattle.x64_refinement.specs.Lemmas.Values use
     IsWordSized, Represents, cond_found, scalar_of, scalar_of_int
 from RattleIntegers.Integer use
     eqb_ℤ, ltb_ℤ, magnitude, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 use RattleLanguage.Operators as Mir
 from RattleLanguage.Operators use
     binary_value, bitwise, comparison, int_binary, int_result, is_shift, ordering, unary_value
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, UnaryOp, abs, add, bit_nand, copy_sign, div, i8, max, min, mul, rem,
     rotate_left, rotate_right, shl, shr, strict, sub, three_way, u64
 from RattleLanguage.Value use
-    Provenance, Value, bool, eqb_IntTy, fits, float, from_bits, int, is_signed, maybe_nan, ptr,
+    Provenance, Value, bol, eqb_IntTy, fits, float, from_bits, int, is_signed, maybe_nan, ptr,
     to_bits, width
 from RattleMachine.Thread use Computation
 from native.Bits use bit_and-le_left
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Nat use div-le_self, div-lt_self, mul-le-mul
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## Exact results take two words
 
-mod _ (signed : Bool) (a b : ℤ) (a_fits : FitsWord signed a) (b_fits : FitsWord signed b) where
+mod _ (signed : Bol) (a b : ℤ) (a_fits : FitsWord signed a) (b_fits : FitsWord signed b) where
   sum_ends : EndsAt true 1 (a +ℤ b)
   sum_ends = ends_in_two _ (grind only (integers, a_fits, b_fits))
 
@@ -63,7 +63,7 @@ mod _ (signed : Bool) (a b : ℤ) (a_fits : FitsWord signed a) (b_fits : FitsWor
   difference_ends = ends_in_two _ (grind only (integers, a_fits, b_fits))
 
 product_ends :
-    (signed : Bool) (a b : ℤ) → FitsWord signed a → FitsWord signed b → EndsAt signed 1 (a *ℤ b)
+    (signed : Bol) (a b : ℤ) → FitsWord signed a → FitsWord signed b → EndsAt signed 1 (a *ℤ b)
 product_ends true a b a_fits b_fits =
     ends_in_two _
       (omega only (product_is_small a b (2 ^ 63) (2 ^ 63) (small a a_fits) (small b b_fits)))
@@ -96,7 +96,7 @@ by_sign (negsuc n) does_fit =
 -- ## Division
 
 -- Dividing by `divisor` can't overflow, and multiplying by `factor` makes up for it.
-record Splits (signed : Bool) (a b divisor factor : ℤ) : Type 0 where
+record Splits (signed : Bol) (a b divisor factor : ℤ) : Type 0 where
   can_divide : CanDivide signed (to_word a) (to_word divisor)
   divisor_fits : FitsWord signed divisor
   quotient_fits : FitsWord signed (a /ℤ divisor)
@@ -107,11 +107,11 @@ record Splits (signed : Bool) (a b divisor factor : ℤ) : Type 0 where
 times_one : (a : ℤ) → a *ℤ pos 1 ≡ a
 times_one _ = eq_of_parts _ _ (omega only integers)
 
-fits_one : (signed : Bool) → FitsWord signed (pos 1)
+fits_one : (signed : Bol) → FitsWord signed (pos 1)
 fits_one true = refl
 fits_one false = refl
 
-quotient_fits : (signed : Bool) (a b : ℤ)
+quotient_fits : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → eqb_ℤ b (negsuc 0) ≡ false
@@ -123,7 +123,7 @@ quotient_fits _ (negsuc m) (negsuc zero) _ _ never = absurd (cc only never)
 quotient_fits _ (negsuc m) (negsuc (suc n)) p _ _ =
     grind_qf only (p, div-lt_self {n = suc m} {k = suc (suc n)} omega omega)
 
-plain_split : (signed : Bool) (a b : ℤ)
+plain_split : (signed : Bol) (a b : ℤ)
     → FitsWord signed a
     → FitsWord signed b
     → eqb_ℤ b (pos 0) ≡ false
@@ -160,7 +160,7 @@ negating_split a a_fits =
     same_magnitude (pos _) = refl
     same_magnitude (negsuc _) = refl
 
-signed_split : (a b : ℤ) (is_minus_one : Bool)
+signed_split : (a b : ℤ) (is_minus_one : Bol)
     → FitsWord true a
     → FitsWord true b
     → eqb_ℤ b (pos 0) ≡ false
@@ -181,7 +181,7 @@ quotient_is_defined : (mode : Mode) (ty : IntTy) (a b : ℤ) (result : Value)
     → (eqb_ℤ b (pos 0) ≡ false) × (int_result mode ty (a /ℤ b) ≡ some result)
 quotient_is_defined mode ty a b result = by_test (eqb_ℤ b (pos 0)) (int_result mode ty (a /ℤ b))
   where
-    by_test : (is_zero : Bool) (found : Option Value)
+    by_test : (is_zero : Bol) (found : Option Value)
         → cond is_zero none found ≡ some result
         → (is_zero ≡ false) × (found ≡ some result)
     by_test true _ never = absurd (cc only never)
@@ -189,7 +189,7 @@ quotient_is_defined mode ty a b result = by_test (eqb_ℤ b (pos 0)) (int_result
 
 -- ## Choices
 
-chosen : (Public : Provenance → Type 0) (ty : IntTy) (a b : ℤ) (is_second : Bool)
+chosen : (Public : Provenance → Type 0) (ty : IntTy) (a b : ℤ) (is_second : Bol)
     → IsWordSized ty
     → (fits ty a ≡ true) × (fits ty b ≡ true)
     → Represents Public (cond is_second (to_word b) (to_word a)) (int ty (cond is_second b a))
@@ -212,7 +212,7 @@ later _ _ _ keeps rest u still_keeps = rest u (still_keeps ∙ keeps)
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_divide : (signed : Bool) (a divisor : ℤ)
+  run_divide : (signed : Bol) (a divisor : ℤ)
       → Divide signed (Reg Rcx) at from to
       → (s.register Rax ≡ to_word a) × (s.register Rcx ≡ to_word divisor)
       → FitsWord signed a × FitsWord signed divisor
@@ -242,20 +242,20 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                   remainder-to_word false a divisor do_fit.0 do_fit.1))
               refl))
 
-  run_choose : (signed : Bool) (x y : ℕ)
+  run_chose : (signed : Bol) (x y : ℕ)
       → Is (Cmov (less signed) Rax Rcx) at from to
       → s.flags ≡ compared x y
       → WithWord aim tree h to s
           (cond (test_words (less signed) x y) (s.register Rcx) (s.register Rax))
       → At aim tree h from s
-  run_choose true _ _ code has_flags rest =
+  run_chose true _ _ code has_flags rest =
       go code (ap (is_known Less) has_flags) tt refl (rest _ refl (rw has_flags))
-  run_choose false _ _ code has_flags rest =
+  run_chose false _ _ code has_flags rest =
       go code (ap (is_known Below) has_flags) tt refl (rest _ refl (rw has_flags))
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_safe_divide : (signed : Bool) (a b : ℤ)
+  run_safe_divide : (signed : Bol) (a b : ℤ)
       → DivideWithoutOverflow signed at from to
       → (s.register Rax ≡ to_word a) × (s.register Rcx ≡ to_word b)
       → FitsWord signed a × FitsWord signed b
@@ -376,7 +376,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
     run_int_binary (min strict) code b_fits gives =
         let same : int ty (cond (ltb_ℤ b a) b a) ≡ result = cc only gives in
         go code.first tt tt refl (
-          run_choose at to (is_signed ty) _ _ code.rest refl (
+          run_chose at to (is_signed ty) _ _ code.rest refl (
             as_word s _ result
               (rw (is_a, is_b, ← same,
                   less-to_word (is_signed ty) b a (fits_word ty b is_sized b_fits)
@@ -386,7 +386,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
     run_int_binary (max strict) code b_fits gives =
         let same : int ty (cond (ltb_ℤ a b) b a) ≡ result = cc only gives in
         go code.first tt tt refl (
-          run_choose at to (is_signed ty) _ _ code.rest refl (
+          run_chose at to (is_signed ty) _ _ code.rest refl (
             as_word s _ result
               (rw (is_a, is_b, ← same,
                   less-to_word (is_signed ty) a b (fits_word ty a is_sized a_fits)
@@ -428,7 +428,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         run_move_bits at to ty a b is_sized operator result code a_fits (is_a, is_b) gives rest
 
     -- Only a shift's operands may differ in type.
-    run_ints : (operator : BinaryOp) (other : IntTy) (alike : Bool)
+    run_ints : (operator : BinaryOp) (other : IntTy) (alike : Bol)
         → IntegerOperator operator (an_int ty) at from to
         → fits other b ≡ true
         → eqb_IntTy ty other ≡ alike
@@ -448,7 +448,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         run_move_bits at to ty a b is_sized rotate_right result code a_fits (is_a, is_b) gives rest
     run_ints _ _ false _ _ _ applies = absurd (cc only applies)
 
-not_both : (a b : Bool) → bit_xor (bit_and (bit a) (bit b)) 1 ≡ bit (not (a && b))
+not_both : (a b : Bol) → bit_xor (bit_and (bit a) (bit b)) 1 ≡ bit (not (a && b))
 not_both true true = refl
 not_both false true = refl
 not_both true false = refl
@@ -456,26 +456,26 @@ not_both false false = refl
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Computation) (h : Heap)
     (from to : ℕ) (s : Core) (result : Value) (rest : WithValue aim tree h to s result) where
-  run_bools : (operator : BinaryOp) (a b : Bool)
-      → IntegerOperator operator a_bool at from to
+  run_bols : (operator : BinaryOp) (a b : Bol)
+      → IntegerOperator operator a_bol at from to
       → (s.register Rax ≡ bit a) × (s.register Rcx ≡ bit b)
-      → binary_value operator (bool a) (bool b) ≡ some result
+      → binary_value operator (bol a) (bol b) ≡ some result
       → At aim tree h from s
-  run_bools bit_nand a b code are_words gives =
-      let same : bool (not (a && b)) ≡ result = cc only gives in
+  run_bols bit_nand a b code are_words gives =
+      let same : bol (not (a && b)) ≡ result = cc only gives in
       go code.first tt tt refl (
         go code.rest tt tt refl
           (rest _ refl (rw (are_words.0, are_words.1, ← same) (not_both a b))))
-  run_bools BinaryOp.bit_and _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.bit_or _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.bit_xor _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.eq _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.ne _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.lt _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.le _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.gt _ _ code _ _ = absurd code.first
-  run_bools BinaryOp.ge _ _ code _ _ = absurd code.first
-  run_bools _ _ _ _ _ gives = absurd (cc only gives)
+  run_bols BinaryOp.bit_and _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.bit_or _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.bit_xor _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.eq _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.ne _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.lt _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.le _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.gt _ _ code _ _ = absurd code.first
+  run_bols BinaryOp.ge _ _ code _ _ = absurd code.first
+  run_bols _ _ _ _ _ gives = absurd (cc only gives)
 
   run_addresses : (operator : BinaryOp) (x y : ℕ)
       → IntegerOperator operator (an_int u64) at from to
@@ -509,8 +509,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         (subst⁻¹ (λ it. IntegerUnary operator it at from to) (scalar_of_int ty a kind is_kind).1
           code)
         applies
-  run_unary_on (bool _) UnaryOp.not _ _ code _ = absurd code
-  run_unary_on (bool _) _ _ _ _ applies = absurd (cc only applies)
+  run_unary_on (bol _) UnaryOp.not _ _ code _ = absurd code
+  run_unary_on (bol _) _ _ _ _ applies = absurd (cc only applies)
   run_unary_on (ptr _) UnaryOp.not _ _ code _ = absurd code
   run_unary_on (ptr _) _ _ _ _ applies = absurd (cc only applies)
   run_unary_on (float format _) _ _ is_kind _ _ =
@@ -532,9 +532,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         (subst⁻¹ (λ it. IntegerOperator operator it at from to) (scalar_of_int ty a kind is_kind).1
           code)
         is_b.0 refl applies
-  run_binary_on (bool a) (bool b) operator is_a is_b is_kind code applies =
-      let same : kind ≡ a_bool = cc only is_kind in
-      run_bools at aim tree h from to s result rest operator a b
+  run_binary_on (bol a) (bol b) operator is_a is_b is_kind code applies =
+      let same : kind ≡ a_bol = cc only is_kind in
+      run_bols at aim tree h from to s result rest operator a b
         (subst (λ it. IntegerOperator operator it at from to) same code) (is_a, is_b) applies
   run_binary_on (ptr a) (ptr b) operator is_a is_b is_kind code applies =
       let same : kind ≡ an_int u64 = cc only is_kind in

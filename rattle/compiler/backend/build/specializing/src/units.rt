@@ -12,7 +12,7 @@ use base::{ItemId, Name};
 use codegen::{BuildError, Named, Unit};
 use lanes::context::{self, Context};
 use mir::{Declaration, Generics, PackedDeclaration, PackedFunction, Term};
-use pool::Pool;
+use pol::Pol;
 use specializer::Library;
 use std::collections::HashSet;
 use x64_backend::generic_callees;
@@ -122,7 +122,7 @@ fn add_item(
 }
 
 /// All that compiling these units lays out.
-pub(crate) fn context_for(units: &[Unit], library: &Library<'_, '_>, pool: &Pool) -> Context {
+pub(crate) fn context_for(units: &[Unit], library: &Library<'_, '_>, pol: &Pol) -> Context {
     let (mut named, mut callees) = (Vec::new(), Vec::new());
     'units: for unit in units {
         add_needs(unit, &mut named, &mut callees);
@@ -134,7 +134,7 @@ pub(crate) fn context_for(units: &[Unit], library: &Library<'_, '_>, pool: &Pool
     'declared: for it in &copies {
         declarations.push(it);
     }
-    let mut context = context::new(&declarations, library.limits(), pool);
+    let mut context = context::new(&declarations, library.limits(), pol);
     'headers: for callee in &callees {
         context::add_header(&mut context, callee.0, callee.1, callee.2);
     }

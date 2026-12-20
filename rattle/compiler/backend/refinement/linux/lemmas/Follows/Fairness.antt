@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.linux.specs.Executable use IsNeverKilled, Process, linux_with, outside, was_killed
-from Rattle.linux.specs.Lemmas.Follows.Doomed use IsDoomed, IsEnding, signal_is_doomed, stays_doomed
+from Rattle.linux.specs.Lemmas.Follows.Domed use IsDomed, IsEnding, signal_is_domed, stays_domed
 from Rattle.linux.specs.Lemmas.Follows.Frame use by_number, real_of, sees_itself
 from Rattle.linux.specs.Lemmas.Follows.Modeled use is_blocked, some_seat, when_blocked
 from Rattle.linux.specs.Lemmas.Follows.Relation use IsThread, RealThread
@@ -13,7 +13,7 @@ from Rattle.linux.specs.Lemmas.Follows.Scene use
     IsScene, Scene, Setup, host_of, linux_of, processor_of
 from Rattle.linux.specs.Lemmas.Follows.Stages use
     Drains, Link, RealMachine, Stage, Summary, closed, commits_itself, committer, is_absent, live,
-    not_doomed, over, signaled, summary_of
+    not_domed, over, signaled, summary_of
 from Rattle.linux.specs.Observe use LinuxEvent
 from RattleBehavior.Behavior use HangingCalls
 from RattleLanguage.Options use any, is_some
@@ -25,7 +25,7 @@ from RattleThreads.Runs use FairRun, is_advance_of, is_landing_of, may_stay
 from X86.Isa use x86Isa
 from X86.Machine.Fair use Memory-ordered
 from X86.Machine.Memory use Agent, Memory
-from X86.Proofs.Basics use by_cases, by_option
+from X86.Profs.Basics use by_cases, by_option
 from X86.State.Regs use UserRegs
 use X86.Std.List
 from X86User.Linux.Interface use interface
@@ -45,12 +45,12 @@ from X86User.Machine.Step use
 from X86User.Machine.UserConfig use UserConfig
 from X86User.Machine.UserMachine use
     Pins, Thread, Threads-get, Threads-set, UserMachine, seenBy, setThread
-from X86User.Proofs.Lent use Step-threads
-from X86User.Proofs.Threads use
+from X86User.Profs.Lent use Step-threads
+from X86User.Profs.Threads use
     CanStart-free, Threads-get_nil, Threads-get_set_ne, Threads-get_set_same, Threads-lt_length
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, false≢true, true, true≢false, ◌||◌
+from std.Bol use Bol, false, false≢true, true, true≢false, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -81,79 +81,79 @@ mod _ {config : UserConfig} {linux : Kernel interface State} {real : UserMachine
         (not_free real.threads slot j is_there (CanStart-free can))
   answer_keeps _ = refl
 
-  others_stay_doomed :
+  others_stay_domed :
       {pins : Pins} {rest : M UserRegs} {event : Option LinuxEvent}
       {after : UserMachine interface State}
       → KernelStep config linux real mover pins rest event after
       → slot ≢ mover
-      → IsDoomed (Threads-get real.threads slot)
-      → IsDoomed (Threads-get after.threads slot)
+      → IsDomed (Threads-get real.threads slot)
+      → IsDomed (Threads-get after.threads slot)
   unfolding setThread
-  others_stay_doomed (KernelStep.endAll _) _ _ = subst IsDoomed (sym (Threads-get_nil slot)) tt
-  others_stay_doomed (KernelStep.answer {t} given) differ doomed =
-      subst IsDoomed (sym (Threads-get_set_ne t.threads mover slot _ differ ∙ answer_keeps given))
-        doomed
-  others_stay_doomed _ differ doomed =
-      subst IsDoomed (sym (Threads-get_set_ne real.threads mover slot _ differ)) doomed
+  others_stay_domed (KernelStep.endAll _) _ _ = subst IsDomed (sym (Threads-get_nil slot)) tt
+  others_stay_domed (KernelStep.answer {t} given) differ domed =
+      subst IsDomed (sym (Threads-get_set_ne t.threads mover slot _ differ ∙ answer_keeps given))
+        domed
+  others_stay_domed _ differ domed =
+      subst IsDomed (sym (Threads-get_set_ne real.threads mover slot _ differ)) domed
 
 contest_keeps : (bytes : List ℕ) (thread : RealThread)
-    → IsDoomed thread
-    → IsDoomed (Thread-contest bytes thread)
+    → IsDomed thread
+    → IsDomed (Thread-contest bytes thread)
 unfolding Thread-contest
-contest_keeps _ (Thread.inKernel _ _) doomed = doomed
-contest_keeps _ _ doomed = doomed
+contest_keeps _ (Thread.inKernel _ _) domed = domed
+contest_keeps _ _ domed = domed
 
-signal_dooms :
+signal_doms :
     (allocator : Allocator) {config : UserConfig} {real : UserMachine interface State} {mover : ℕ}
     {old new : RealThread} {label : StepLabel interface} {after : Memory ℕ}
     → UserStep x86Isa config (linux_with allocator) real mover old label new after
     → (slot : ℕ) → signaled label.0 ≡ some slot
-    → (mover ≡ slot) × IsDoomed new
-signal_dooms allocator {mover} (UserStep.signal {u} _) slot same =
-    (some-injective mover slot same, signal_is_doomed allocator mover u)
-signal_dooms _ _ slot never = absurd (none-ne-some slot never)
+    → (mover ≡ slot) × IsDomed new
+signal_doms allocator {mover} (UserStep.signal {u} _) slot same =
+    (some-injective mover slot same, signal_is_domed allocator mover u)
+signal_doms _ _ slot never = absurd (none-ne-some slot never)
 
 mod _ (allocator : Allocator) {config : UserConfig} {real : UserMachine interface State}
     (slot : ℕ) where
-  becomes_doomed : {label : StepLabel interface} {after : UserMachine interface State}
+  becomes_domed : {label : StepLabel interface} {after : UserMachine interface State}
       → Step x86Isa config (linux_with allocator) real label after
       → signaled label.0 ≡ some slot
-      → IsDoomed (Threads-get after.threads slot)
+      → IsDomed (Threads-get after.threads slot)
   unfolding setThread
-  becomes_doomed (Step.user {i} {new} _ step) same =
-      let (is_mover, doomed) = signal_dooms allocator step slot same in
-      subst IsDoomed
+  becomes_domed (Step.user {i} {new} _ step) same =
+      let (is_mover, domed) = signal_doms allocator step slot same in
+      subst IsDomed
         (sym (Threads-get_set_same real.threads i new)
           ∙ ap (Threads-get (Threads-set real.threads i new)) is_mover)
-        doomed
-  becomes_doomed _ never = absurd (none-ne-some slot never)
+        domed
+  becomes_domed _ never = absurd (none-ne-some slot never)
 
-  remains_doomed : {label : StepLabel interface} {after : UserMachine interface State}
+  remains_domed : {label : StepLabel interface} {after : UserMachine interface State}
       → Step x86Isa config (linux_with allocator) real label after
       → (is_absent (Threads-get real.threads slot) ≡ false)
         × IsEnding (seenBy (linux_with allocator) real slot).kernel
-      → IsDoomed (Threads-get real.threads slot)
-      → IsDoomed (Threads-get after.threads slot) × (committer label.0 ≢ some slot)
+      → IsDomed (Threads-get real.threads slot)
+      → IsDomed (Threads-get after.threads slot) × (committer label.0 ≢ some slot)
   unfolding setThread seenBy
-  remains_doomed (Step.user {i} {new} is_here step) _ doomed =
+  remains_domed (Step.user {i} {new} is_here step) _ domed =
       let differ : slot ≢ i = λ same.
-        not_doomed step (subst IsDoomed (ap (Threads-get real.threads) same ∙ is_here) doomed) in
-      (subst IsDoomed (sym (Threads-get_set_ne real.threads i slot new differ)) doomed,
+        not_domed step (subst IsDomed (ap (Threads-get real.threads) same ∙ is_here) domed) in
+      (subst IsDomed (sym (Threads-get_set_ne real.threads i slot new differ)) domed,
         λ same. differ (sym (commits_itself step slot same)))
-  remains_doomed {after} (Step.kernel {i} is_here step _) (is_there, ending) doomed =
+  remains_domed {after} (Step.kernel {i} is_here step _) (is_there, ending) domed =
       (by_number slot i
           (λ same.
-            subst (λ it. IsDoomed (Threads-get after.threads it)) (sym same)
-              (stays_doomed step
+            subst (λ it. IsDomed (Threads-get after.threads it)) (sym same)
+              (stays_domed step
                 (subst (λ it. IsEnding (seenBy (linux_with allocator) real it).kernel) same ending)
-                (subst IsDoomed (ap (Threads-get real.threads) same ∙ is_here) doomed)))
+                (subst IsDomed (ap (Threads-get real.threads) same ∙ is_here) domed)))
           λ differ.
-            others_stay_doomed {real = seenBy (linux_with allocator) real i} slot is_there step
-              differ doomed,
+            others_stay_domed {real = seenBy (linux_with allocator) real i} slot is_there step
+              differ domed,
         none-ne-some slot)
-  remains_doomed step _ doomed =
+  remains_domed step _ domed =
       let (bytes, same) = Step-threads step slot in
-      (subst IsDoomed (sym same) (contest_keeps bytes (Threads-get real.threads slot) doomed),
+      (subst IsDomed (sym same) (contest_keeps bytes (Threads-get real.threads slot) domed),
         none-ne-some slot)
 
 machine_part :
@@ -382,21 +382,21 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
     never_blocked slot time order blocked = unless_seated slot time λ id seated.
         true≢false (sym (still_ending time order) ∙ (if_blocked time slot id seated blocked).0)
 
-    doomed_leaves : (slot first : ℕ)
+    domed_leaves : (slot first : ℕ)
         → start ≤ first
-        → IsDoomed (Threads-get (state first).threads slot)
+        → IsDomed (Threads-get (state first).threads slot)
         → Eventually first λ time. (at time).seats slot ≡ none
-    doomed_leaves slot first order doomed =
+    domed_leaves slot first order domed =
         let one_more =
           λ (time : ℕ) (after : first ≤ time) (id : ThreadId)
               (seated : (at time).seats slot ≡ some id).
-            remains_doomed setup.allocator slot (machine_part may_hang (step time)).1
+            remains_domed setup.allocator slot (machine_part may_hang (step time)).1
               (seated_while_ending (stage time) slot id seated (still_ending time omega)) in
         let always =
           from_then_on
             (λ time.
-              ((at time).seats slot ≡ none) ⊎ IsDoomed (Threads-get (state time).threads slot))
-            first (inr doomed)
+              ((at time).seats slot ≡ none) ⊎ IsDomed (Threads-get (state time).threads slot))
+            first (inr domed)
             λ time after so_far.
               by_option ((at time).seats slot)
                 (λ free. inl (still_free slot time omega free (suc time) omega))
@@ -422,8 +422,8 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
         let (later, after, turn) = fair.delivers slot first in
         elim turn [
           | inl signals ↦
-              let (last, then_on, free) = doomed_leaves slot (suc later) omega (
-                becomes_doomed setup.allocator slot (machine_part may_hang (step later)).1
+              let (last, then_on, free) = domed_leaves slot (suc later) omega (
+                becomes_domed setup.allocator slot (machine_part may_hang (step later)).1
                   (ap signaled signals)) in
               (last, omega, free)
           | inr (inl quiet) ↦ (later, after,
@@ -472,7 +472,7 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
         → HasTurn
     turn_at time order why = (time, order, one_of _ _ _ why)
       where
-        one_of : (a b c : Bool) → (a ≡ true) ⊎ (b ≡ true) ⊎ (c ≡ true) → a || b || c ≡ true
+        one_of : (a b c : Bol) → (a ≡ true) ⊎ (b ≡ true) ⊎ (c ≡ true) → a || b || c ≡ true
         one_of _ _ _ it = grind_qf only it
 
     turn_or_seat : (time : ℕ) → start ≤ time → HasTurn ⊎ SeatOf (stage time) id
@@ -490,12 +490,12 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
 
     mod _ (slot : ℕ) where
       -- If `is_fresh`, the task hasn't yet retired the instruction that the thread is on.
-      abbrev Waiting : (is_fresh : Bool) (time : ℕ) → Type 0
+      abbrev Waiting : (is_fresh : Bol) (time : ℕ) → Type 0
       Waiting is_fresh time =
           HasTurn
           ⊎ (((at time).seats slot ≡ some id) × (is_fresh ≡ true → (at time).retired slot ≡ false))
 
-      then_waiting : (is_fresh : Bool) (time : ℕ)
+      then_waiting : (is_fresh : Bol) (time : ℕ)
           → start ≤ time
           → (at time).seats slot ≡ some id
           → (is_fresh ≡ true → (at (suc time)).retired slot ≡ false)
@@ -509,7 +509,7 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
                 fresh)
       ]
 
-      keeps_waiting : (is_fresh : Bool) (time : ℕ)
+      keeps_waiting : (is_fresh : Bol) (time : ℕ)
           → start ≤ time
           → Waiting is_fresh time
           → Waiting is_fresh (suc time)
@@ -522,7 +522,7 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
             | inr fresh ↦ then_waiting true time order it.0 λ _. fresh
           ]
 
-      next_commit : (is_fresh : Bool) (first : ℕ)
+      next_commit : (is_fresh : Bol) (first : ℕ)
           → start ≤ first
           → Waiting is_fresh first
           → HasTurn ⊎ ((is_fresh ≢ true) × Eventually start (Waiting true))
@@ -580,7 +580,7 @@ mod _ {setup : Setup} (may_hang : HangingCalls) (state : ℕ → Process) (label
         → Lands
     lands_at time order why = (time, order, one_of _ _ _ why)
       where
-        one_of : (a b : Bool) (queue : List Store)
+        one_of : (a b : Bol) (queue : List Store)
             → (a ≡ true) ⊎ (b ≡ true) ⊎ (queue ≡ [])
             → a || b || eqb (length queue) 0 ≡ true
         one_of _ _ _ it = grind_qf only it

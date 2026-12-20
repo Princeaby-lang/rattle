@@ -13,7 +13,7 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Lifetime use Among, Lifetime, meet, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Name {𝓁} use Name
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -27,11 +27,11 @@ from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Control {𝓁} use Position
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, comm, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     Plain, begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_or_dead
 from RattleTypes.Rules.Held {𝓁} use extend_and_hold, restore_token
@@ -49,26 +49,26 @@ from RattleTyping.Loans {𝓁} use
     Atoms, IsSpare, Key, Live, Loans, a_break, a_move, any_of, behind, below, current_spare,
     has_key, is_live_key, marks, spare_of, stale_spare
 from RattleTyping.Memory {𝓁} use in_memory
-from RattleTyping.Proofs.Holder {𝓁} use holding_as
-from RattleTyping.Proofs.Loans {𝓁} use computed, each_of, not_both, one_of
-from RattleTyping.Proofs.Reserves {𝓁} use spare_in, spare_out
+from RattleTyping.Profs.Holder {𝓁} use holding_as
+from RattleTyping.Profs.Loans {𝓁} use computed, each_of, not_both, one_of
+from RattleTyping.Profs.Reserves {𝓁} use spare_in, spare_out
 from RattleTyping.Rules.Marks {𝓁} use guarded
 from RattleTyping.Rules.Places {𝓁} use included_meets
 from RattleTyping.Skeleton {𝓁} use Skeleton, by_referent, holder_of
 from RattleTyping.Values {𝓁} use Later
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub same_keys : List Key → List Key → Bool
+abbrev pub same_keys : List Key → List Key → Bol
 same_keys [] [] = true
 same_keys (a ∷ these) (b ∷ those) = eqb a b && same_keys these those
 same_keys _ _ = false
 
-abbrev pub has_guard : List Key → (guards : List (List Key)) → Bool
+abbrev pub has_guard : List Key → (guards : List (List Key)) → Bol
 has_guard _ [] = false
 has_guard keys (it ∷ rest) = same_keys keys it || has_guard keys rest
 
@@ -77,17 +77,17 @@ without_guard _ [] = []
 without_guard keys (it ∷ rest) = cond (same_keys keys it) rest (it ∷ without_guard keys rest)
 
 -- In any order.
-abbrev pub same_guards : (these those : List (List Key)) → Bool
+abbrev pub same_guards : (these those : List (List Key)) → Bol
 same_guards [] [] = true
 same_guards [] (_ ∷ _) = false
 same_guards (keys ∷ rest) those =
     has_guard keys those && same_guards rest (without_guard keys those)
 
-abbrev pub are_live : List Key → List Live → Bool
+abbrev pub are_live : List Key → List Live → Bol
 are_live [] _ = true
 are_live (key ∷ rest) live = is_live_key key live && are_live rest live
 
-abbrev pub may_guard : (most : ℕ) → List Key → List Live → (guards : List (List Key)) → Bool
+abbrev pub may_guard : (most : ℕ) → List Key → List Live → (guards : List (List Key)) → Bol
 may_guard most keys live guards = are_live keys live && ltb (tally guards).total most
 
 each_live : (keys : List Key) (live : List Live)
@@ -117,8 +117,8 @@ in_either_order a b t = λ i. record {
   of_key = λ key. swapped (has_key a key) (has_key b key) (t.of_key key) i;
 }
   where
-    swapped : (x y : Bool) (n : ℕ)
-        → let more = λ (c : Bool) (k : ℕ). cond c (suc k) k in more x (more y n) ≡ more y (more x n)
+    swapped : (x y : Bol) (n : ℕ)
+        → let more = λ (c : Bol) (k : ℕ). cond c (suc k) k in more x (more y n) ≡ more y (more x n)
     swapped true true n = refl
     swapped true false n = refl
     swapped false _ n = refl
@@ -166,7 +166,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     update [ "included", "spare" ] [ "guard" ] (on_borrows _ (extend_and_hold reasons κ β σ lasts))
     t ← obtain "guard" itself
     finish [ "guard" ] (
-        choosing _
+        chosing _
           (record { spare = σ; is_spare = is_spare; token = t.0; steps = t.1; reaches = t.2 })
           itself)
 
@@ -222,13 +222,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             let total = (tally Γ.guards).total
             let both = each_of (are_live keys Γ.live) (ltb total Γ.most_guards) may
             have [ "place" ] [ "place", "foreseen" ] itself
-            update [ "tools", "place" ] [ "place" ] (
+            update [ "tols", "place" ] [ "place" ] (
                 enter_reference (mut_borrows κ T r) H outlives E spot.token scope L v
                   (⊑_trans spot.extends lasts) (λ i. (e i).3, λ i. (e i).4))
             z ← obtain "place" itself
             have [ "place" ] [ "place", "same" ] itself
             o ← obtain "place" itself
-            have [ "place" ] [ "tools", "way out", "_", "place" ] itself
+            have [ "place" ] [ "tols", "way out", "_", "place" ] itself
             have [ "way out" ] [ "lasts", "way out" ]
                 (way_out_lasts (mut_borrows κ T r) H spot.token z.0 o)
             have [ "included" ] [ "included", "copy" ] (included_twice _ _)
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 extend_spare E keys (meet route.behind κ) (meet spot.bound o.lifetime)
                   (spare_of Γ.most_guards keys Γ.live Γ.token)
                   (current_spare (each_live keys Γ.live both.0) refl) reaches)
-            update [ "tools", "way out", "guard", "place" ] [ "tools", "place" ] (
+            update [ "tols", "way out", "guard", "place" ] [ "tols", "place" ] (
                 leave_reference (mut_borrows κ T r) H outlives E spot.token scope K z.0 z.1 o
                   λ unguarded. absurd (not_both unguarded refl))
             have [ "place", "same" ] [ "place" ] (
@@ -274,27 +274,27 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
             let H = holder_of referent
             let K = guarded none L
             have [ "place" ] [ "place", "foreseen" ] itself
-            update [ "tools", "place" ] [ "place" ] (
+            update [ "tols", "place" ] [ "place" ] (
                 enter_reference (mut_borrows κ T r) H outlives E spot.token scope L v
                   (⊑_trans spot.extends lasts) (λ i. (e i).3, λ i. (e i).4))
             z ← obtain "place" itself
             have [ "place" ] [ "place", "same" ] itself
             o ← obtain "place" itself
-            have [ "place" ] [ "tools", "way out", "guard", "place" ] itself
+            have [ "place" ] [ "tols", "way out", "guard", "place" ] itself
             t ←
                 obtain "guard"
                   (along (λ x. mean (fguard E (meet spot.bound o.lifetime) x)) is_guard)
             update [ "guard" ] [ "spare" ]
                 (entailed (comm _ _) ▸ on_borrows _ (restore_token t.steps t.token t.spare))
             is ←
-                learn [ "spare", "tools" ]
+                learn [ "spare", "tols" ]
                   (mono itself (second _) ⨾ is_current E keys t.spare t.is_spare)
             have [ "spare", "reserves" ] [ "reserves" ] (
                 mono (along alive is)
                   (along (reserves Γ.most_guards Γ.live Γ.token) (to_the_front keys Γ.guards found))
                 ⨾ spare_in Γ.most_guards keys Γ.live Γ.token (tally (without_guard keys Γ.guards)))
             have [] [ "guard" ] itself
-            update [ "tools", "way out", "guard", "place" ] [ "tools", "place" ] (
+            update [ "tols", "way out", "guard", "place" ] [ "tols", "place" ] (
                 leave_reference (mut_borrows κ T r) H outlives E spot.token scope K z.0 z.1 o
                   λ _. computed intact)
             have [ "place", "same" ] [ "place" ] (

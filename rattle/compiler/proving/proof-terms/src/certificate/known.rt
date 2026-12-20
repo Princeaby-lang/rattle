@@ -26,7 +26,7 @@ pub(crate) struct Part<'a> {
     pub(crate) witness: Expr<'a>,
     /// How a goal cites it.
     pub(crate) term: Expr<'a>,
-    /// Only a join's or a loop's parts have it.
+    /// Only a join's or a lop's parts have it.
     pub(crate) stands_for: Option<Varying<'a>>,
     /// Goals see it as the only field of a record, under this name.
     under: Option<Binder<'a>>,
@@ -107,7 +107,7 @@ impl<'a> Parts<'a> {
         entry
     }
 
-    fn add(&mut self, entry: Entry<'a>, part: Part<'a>, is_absurd: bool) -> Expr<'a> {
+    fn add(&mut self, entry: Entry<'a>, part: Part<'a>, is_absurd: bol) -> Expr<'a> {
         let (term, mut parts) = (
             part.term,
             self.by_entry.remove(&entry.number).unwrap_or_default(),
@@ -145,7 +145,7 @@ impl<'a> Parts<'a> {
         self.of_types.insert(fact.number());
     }
 
-    pub(crate) fn is_of_a_type(&self, fact: Expr<'a>) -> bool {
+    pub(crate) fn is_of_a_type(&self, fact: Expr<'a>) -> bol {
         self.of_types.contains(&fact.number())
     }
 
@@ -158,11 +158,11 @@ impl<'a> Parts<'a> {
         self.absurd.first_on(path)
     }
 
-    fn has_name(&self, name: Word<'a>, path: &Path) -> bool {
+    fn has_name(&self, name: Word<'a>, path: &Path) -> bol {
         matches!(self.by_name.get(&name.number()), Some(it) if it.last_on(path).is_some())
     }
 
-    /// The count of the path's last entry that asked for this name. Each smaller one is taken too.
+    /// The count of the path's last entry that asked for this name. Each smaller one is taken to.
     fn last_repeat(&self, wanted: Word<'a>, path: &Path) -> Option<u32> {
         self.repeats.get(&wanted.number())?.last_on(path)
     }
@@ -322,8 +322,8 @@ pub(crate) struct AskedGoal<'a> {
     pub(crate) advice: String,
     /// Its answer, unless the author writes one.
     pub(crate) by_default: Option<Expr<'a>>,
-    /// It is an invariant that a join or a loop's head can't leave broken.
-    pub(crate) is_early: bool,
+    /// It is an invariant that a join or a lop's head can't leave broken.
+    pub(crate) is_early: bol,
 }
 
 impl<'a> State<'a> {
@@ -335,7 +335,7 @@ impl<'a> State<'a> {
         self.this_poll = None;
     }
 
-    pub(crate) fn knows(&self, wanted: &Record<'a>) -> bool {
+    pub(crate) fn knows(&self, wanted: &Record<'a>) -> bol {
         let mut next = self.record.clone();
         while let Some(record) = next.take() {
             if record.number <= wanted.number {
@@ -376,7 +376,7 @@ impl<'a> State<'a> {
 }
 
 /// A declared record may take these, and antt refuses a field that is named like a parameter.
-pub(crate) fn is_parameter(name: &str) -> bool {
+pub(crate) fn is_parameter(name: &str) -> bol {
     name == "generics" || name == "ghosts"
 }
 
@@ -397,7 +397,7 @@ impl<'a> Builder<'a> {
         entry
     }
 
-    fn is_taken(&self, name: &str) -> bool {
+    fn is_taken(&self, name: &str) -> bol {
         let word = self.exprs.word(name);
         name == "before" || is_parameter(name) || self.asked.parts.has_name(word, &self.state.path)
     }
@@ -476,15 +476,15 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// `proof` shows the claim of the decoded models.
+    /// `prof` shows the claim of the decoded models.
     pub(crate) fn add_fact(
         &mut self,
         entry: Entry<'a>,
         name: &str,
         claim: Typed<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
-        self.add_part(entry, name, claim.term, claim.forward(self.exprs, proof))
+        self.add_part(entry, name, claim.term, claim.forward(self.exprs, prof))
     }
 
     /// What a call ensures. Goals cite each clause by its name, even if it is the only one and has none.
@@ -493,13 +493,13 @@ impl<'a> Builder<'a> {
         entry: Entry<'a>,
         clause_names: &[base::Name],
         claim: Typed<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         if !clause_names.is_empty() {
-            return self.add_fact(entry, "ensures", claim, proof);
+            return self.add_fact(entry, "ensures", claim, prof);
         }
         let x = self.exprs;
-        let witness = x.convert(claim.term, claim.forward(x, proof), false);
+        let witness = x.convert(claim.term, claim.forward(x, prof), false);
         let mut part = self.new_part(entry, "ensures", claim.term, witness);
         part.under = Some(x.common(FIRST_ENSURES));
         part.term = x.field(part.term, FIRST_ENSURES);
@@ -568,7 +568,7 @@ impl<'a> Builder<'a> {
     /// A value of a record on this path, from the facts.
     pub(crate) fn witness(&self, record: &Record<'a>) -> Expr<'a> {
         let (mut later, mut first) = (Vec::new(), record);
-        let mut value = loop {
+        let mut value = lop {
             if let Some(value) = self.at_hand(first) {
                 break value;
             }
@@ -605,8 +605,8 @@ impl<'a> Builder<'a> {
         self.asked.parts.named.insert(binder.number, witness);
         let value = x.call("as_typed", &[record.ty, witness]);
         let bound = x.add(Node::Let(binder, value, x.at(rest)));
-        x.fill(self.state.rest.proof, bound);
-        self.state.rest.proof = rest;
+        x.fill(self.state.rest.prof, bound);
+        self.state.rest.prof = rest;
         let all = &mut self.state.since_cut.bound;
         all.push((record.number, x.bound(binder)));
     }
@@ -659,7 +659,7 @@ impl<'a> Builder<'a> {
         unique
     }
 
-    fn has_goal(&self, name: &str) -> bool {
+    fn has_goal(&self, name: &str) -> bol {
         let word = self.exprs.word(name);
         self.asked.goals.iter().any(|goal| goal.binder.name == word)
             || self.requires_of_caller(name)
@@ -691,17 +691,17 @@ impl<'a> Builder<'a> {
     /// The same, but about the decoded models.
     pub(crate) fn ask(&mut self, name: &str, claim: Typed<'a>) -> Expr<'a> {
         match self.require_of_caller(name, claim.term) {
-            Some(proof) => claim.backward(self.exprs, proof),
+            Some(prof) => claim.backward(self.exprs, prof),
             None => self.ask_here(name, claim),
         }
     }
 
     /// Likewise, but a closure never leaves it to its caller.
     pub(crate) fn ask_here(&mut self, name: &str, claim: Typed<'a>) -> Expr<'a> {
-        let answer = if let Some(proof) = self.plain_proof(claim.term) {
-            self.exprs.convert(claim.term, proof, true)
-        } else if let Some(proof) = self.same_guarantee(claim.term) {
-            proof
+        let answer = if let Some(prof) = self.plain_prof(claim.term) {
+            self.exprs.convert(claim.term, prof, true)
+        } else if let Some(prof) = self.same_guarantee(claim.term) {
+            prof
         } else {
             self.answer(name, claim.term)
         };

@@ -19,7 +19,7 @@ use mathlib.Algebra.Order.ZeroLeOne.ZeroLeOneClass
 from mathlib.Base.Notation use ◌≢◌
 from mathlib.Base.Solve use atomₛ, by_denial, nat_ops
 use mathlib.Basic.Nontrivial.Defs.Nontrivial
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 use mathlib.Core.Data.Function.Injective
 use mathlib.Core.Data.Function.LeftInverse
 from mathlib.Core.Data.Option.Basic use Option-functor
@@ -57,7 +57,7 @@ from mathlib.Prelude.Algebra use
     mul-lt-mul_of_pos_left, mul-lt-mul_of_pos_right, mul-one, mul-two, mul-zero, mul_comm, neg-zero,
     two-mul, zero-lt-one, zero-mul, ℕ↑, ℤ↑, #◌, -#◌, ↑ℤ◌
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, Dvd, El, Le, Lt, Neg, One, Ordering, Zero, ap, dec, dec_iff, enc, enc_iff,
+    Add, Bol, Coded, Dvd, El, Le, Lt, Neg, One, Ordering, Zero, ap, dec, dec_iff, enc, enc_iff,
     eqv, false, fun_ext⁻, in_eq, in_ex, in_not, in_refl, law, no_confusion_of_nat, obtain, or_inl,
     out_eq, out_ex, out_false, propext, recode, refl, some, subst, suc, sym, true, zero, Ω, ℕ, ℕ#,
     ℤ, 𝟘, 𝟙, -◌, ◌*◌, ◌+◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∙◌, ◌∣ᵖ◌, ◌∣◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌
@@ -412,7 +412,7 @@ pub mod Num where
   unfolding of_nat'
   of_nat'-zero = Nat.binary_rec-zero 𝟘 λ b _. cond b bit1 bit0
 
-  pub of_nat'-bit : (b : Bool) (n : ℕ) → of_nat' (Nat.bit b n) ≡ cond b bit1 bit0 (of_nat' n)
+  pub of_nat'-bit : (b : Bol) (n : ℕ) → of_nat' (Nat.bit b n) ≡ cond b bit1 bit0 (of_nat' n)
   unfolding Nat.binary_rec-eq-cast bit0 of_nat'
   of_nat'-bit b n = Nat.binary_rec-eq {motive = λ _. Num} b n (or_inl refl)
 
@@ -894,7 +894,7 @@ pub mod PosNum where
   pub cast_to_Num : (n : PosNum) → cast_pos_num n ≡ Num.pos n
   cast_to_Num n = rw (← cast_to_nat n, ← of_to_nat n) refl
 
-  pub bit_to_nat : (b : Bool) (n : PosNum) → cast_pos_num (bit b n) ≡ Nat.bit b (cast_pos_num n)
+  pub bit_to_nat : (b : Bol) (n : PosNum) → cast_pos_num (bit b n) ≡ Nat.bit b (cast_pos_num n)
   unfolding Nat.bit bit cast_pos_num
   bit_to_nat false n = rw (cast-bit0 n, Nat.bit-false_apply, two-mul) refl
   bit_to_nat true n = rw (cast-bit1 n, Nat.bit-true_apply, two-mul) refl
@@ -962,7 +962,7 @@ pub from PosNum use
     linear_order as PosNum-linear_order
 
 pub mod Num where
-  pub bit_to_nat : (b : Bool) (n : Num) → cast_num (bit b n) ≡ Nat.bit b (cast_num n)
+  pub bit_to_nat : (b : Bol) (n : Num) → cast_num (bit b n) ≡ Nat.bit b (cast_num n)
   unfolding Nat.bit bit bit0 bit1 cast_num cast_pos_num
   bit_to_nat false Num.zero = refl
   bit_to_nat true Num.zero = refl
@@ -1156,46 +1156,46 @@ pub mod Num where
         λ f. in_not λ l. f (sym (cmp-swap n m) ∙ ap Ordering.swap (lt_iff_cmp.0 l)))
 
   pub cast_num-eq-bitwise :
-      {f : Num → Num → Num} {g : Bool → Bool → Bool} (p : PosNum → PosNum → Num)
+      {f : Num → Num → Num} {g : Bol → Bol → Bol} (p : PosNum → PosNum → Num)
       (gff : g false false ≡ false) (f00 : f 𝟘 𝟘 ≡ 𝟘)
       (f0n : (n : PosNum) → f 𝟘 (Num.pos n) ≡ cond (g false true) (Num.pos n) 𝟘)
       (fn0 : (n : PosNum) → f (Num.pos n) 𝟘 ≡ cond (g true false) (Num.pos n) 𝟘)
       (fnn : (m n : PosNum) → f (Num.pos m) (Num.pos n) ≡ p m n)
       (p11 : p 𝟙 𝟙 ≡ cond (g true true) 𝟙 𝟘)
-      (p1b : (b : Bool) (n : PosNum)
+      (p1b : (b : Bol) (n : PosNum)
         → p 𝟙 (PosNum.bit b n) ≡ bit (g true b) (cond (g false true) (Num.pos n) 𝟘))
-      (pb1 : (a : Bool) (m : PosNum)
+      (pb1 : (a : Bol) (m : PosNum)
         → p (PosNum.bit a m) 𝟙 ≡ bit (g a true) (cond (g true false) (Num.pos m) 𝟘))
-      (pbb : (a b : Bool) (m n : PosNum)
+      (pbb : (a b : Bol) (m n : PosNum)
         → p (PosNum.bit a m) (PosNum.bit b n) ≡ bit (g a b) (p m n))
       (m n : Num)
       → cast_num (f m n) ≡ Nat.bitwise g (cast_num m) (cast_num n)
   unfolding Nat.bit PosNum.bit cast_num cast_pos_num
   cast_num-eq-bitwise {f} {g} p gff f00 f0n fn0 fnn p11 p1b pb1 pbb m n = go m n
     where
-      z : (b : Bool) (k : PosNum)
+      z : (b : Bol) (k : PosNum)
           → cast_num {α = ℕ} (cond b (Num.pos k) 𝟘) ≡ ite (b ≡ᵖ true) (cast_pos_num k) 0
-      z true k = Bool.cond-eq-ite true (cast_pos_num k) 0
-      z false k = Bool.cond-eq-ite false (cast_pos_num k) 0
+      z true k = Bol.cond-eq-ite true (cast_pos_num k) 0
+      z false k = Bol.cond-eq-ite false (cast_pos_num k) 0
 
-      c1 : (b : Bool) → cast_num (cond b 𝟙 𝟘) ≡ Nat.bit b 0
+      c1 : (b : Bol) → cast_num (cond b 𝟙 𝟘) ≡ Nat.bit b 0
       c1 true = refl
       c1 false = refl
 
-      ob : (c : Bool) (b : PosNum)
+      ob : (c : Bol) (b : PosNum)
           → cast_num {α = ℕ} (p 𝟙 (PosNum.bit c b))
             ≡ Nat.bitwise g (Nat.bit true 0) (cast_pos_num (PosNum.bit c b))
       ob c b =
           rw (p1b c b, bit_to_nat, PosNum.bit_to_nat, Nat.bitwise-bit gff, Nat.bitwise-zero_left, z)
 
-      bo : (c : Bool) (a : PosNum)
+      bo : (c : Bol) (a : PosNum)
           → cast_num {α = ℕ} (p (PosNum.bit c a) 𝟙)
             ≡ Nat.bitwise g (cast_pos_num (PosNum.bit c a)) (Nat.bit true 0)
       bo c a =
           rw
             (pb1 c a, bit_to_nat, PosNum.bit_to_nat, Nat.bitwise-bit gff, Nat.bitwise-zero_right, z)
 
-      bb : (c d : Bool) (a b : PosNum)
+      bb : (c d : Bol) (a b : PosNum)
           → cast_num {α = ℕ} (p a b) ≡ Nat.bitwise g (cast_pos_num a) (cast_pos_num b)
           → cast_num {α = ℕ} (p (PosNum.bit c a) (PosNum.bit d b))
             ≡ Nat.bitwise g (cast_pos_num (PosNum.bit c a)) (cast_pos_num (PosNum.bit d b))

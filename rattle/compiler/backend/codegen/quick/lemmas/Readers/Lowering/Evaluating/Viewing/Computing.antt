@@ -7,11 +7,11 @@ from Prim.Native.Nat use min, ℕ, ◌-◌, ◌<◌, ◌^◌
 from Rattle.flat.specs.Internal.Operating.Intrinsics use AreGiven
 use Rattle.flat.specs.Internal.Operating.Slow
 from Rattle.flat.specs.Internal.Operating.Slow use
-    Cooks, Fuses, Inputs, IsRecipe, IsTask, Sees, casts, chooses, computes, copies, counts, folds,
+    Coks, Fuses, Inputs, IsRecipe, IsTask, Sees, casts, choses, computes, copies, counts, folds,
     follows, fuses, gets, is_true, is_whole, on_one, on_two, reinterprets, rounds, saturates,
     selects, sets, shuffles, swizzles, takes_signs, tests, truncates
 from Rattle.flat.specs.Internal.Scalars use IsTypeOf
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Cooking use
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Coking use
     IsTypedOrFlag, Raw, bad_or_all, folds_alike, folds_plainly, fused_or_none, gives_alike,
     gives_number, raw_or_none, spoils, typed_or_not
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Evaluating.Viewing.Stating use
@@ -39,13 +39,13 @@ from RattleDenotation.Expressions use Locals, gives_in, read
 from RattleDenotation.Vectors use Vector, as_all_ones, as_vector, build, fold_from, in_lane
 from RattleLanguage.Operators use binary_mode
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Value use to_bits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use works_on_lanes
 from RattleLanguage.Value use Value, width
 from native.Bits use two-pow-pos
 from native.List use length
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -88,7 +88,7 @@ mod _ (context : Context) (locals : Locals) where
             → LackOne context locals (inputs_of 0 (Mir.each_lane rvalue)))
   in_recipe (on_two _ _ a b) = (refl, of_two a b)
   in_recipe (copies a) = (refl, of_one a)
-  in_recipe (chooses _ a) = (refl, of_one a)
+  in_recipe (choses _ a) = (refl, of_one a)
   in_recipe (on_one _ _ a) = (refl, of_one a)
   in_recipe (casts _ _ a) = (refl, of_one a)
   in_recipe (rounds _ _ _ a) = (refl, of_one a)
@@ -101,7 +101,7 @@ is_operator : {rvalue : Mir.Rvalue} {recipe : Recipe} {sources : List Mir.Operan
     → works_on_lanes rvalue ≡ true
 is_operator (on_two _ _ _ _) = refl
 is_operator (copies _) = refl
-is_operator (chooses _ _) = refl
+is_operator (choses _ _) = refl
 is_operator (on_one _ _ _) = refl
 is_operator (casts _ _ _) = refl
 is_operator (rounds _ _ _ _) = refl
@@ -109,10 +109,10 @@ is_operator (truncates _ _ _) = refl
 is_operator (saturates _ _ _) = refl
 is_operator (reinterprets _ _ _) = refl
 
--- Only a `bool` fills a lane, and only one of integers.
+-- Only a `bol` fills a lane, and only one of integers.
 fills_or_faults : (lane : Mir.Ty) (mode : Mir.Mode) (value : Value)
     → (bind (gives_in mode value) (as_all_ones lane) ≡ none)
-      ⊎ ((holds : Bool) × (value ≡ Value.bool holds)
+      ⊎ ((holds : Bol) × (value ≡ Value.bol holds)
           × (own : Mir.IntTy) × (lane ≡ Mir.Ty.int own)
           × CanGive
               (IsNumberOf (cond holds (2 ^ width own - 1) 0))
@@ -120,7 +120,7 @@ fills_or_faults : (lane : Mir.Ty) (mode : Mir.Mode) (value : Value)
 fills_or_faults (Mir.Ty.int _) Mir.any_nan (Value.maybe_nan _ (some _)) = inl refl
 fills_or_faults (Mir.Ty.int _) Mir.any_nan (Value.maybe_nan _ none) = inl refl
 fills_or_faults (Mir.Ty.int _) Mir.any_nan _ = inl refl
-fills_or_faults (Mir.Ty.int own) _ (Value.bool holds) = inr (holds, refl, own, refl,
+fills_or_faults (Mir.Ty.int own) _ (Value.bol holds) = inr (holds, refl, own, refl,
     sym (to_bits-from_bits own _ (grind_qf only (two-pow-pos (width own)))))
 fills_or_faults (Mir.Ty.int _) _ _ = inl refl
 fills_or_faults lane mode value =
@@ -131,28 +131,28 @@ fills_or_faults lane mode value =
 
 mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (sides : Sides) where
   pub faults_lacking :
-      {operation : Mir.VectorOp} {task : Task} {sources : List Mir.Operand} (Good : Value → Type 0)
+      {operation : Mir.VectorOp} {task : Task} {sources : List Mir.Operand} (God : Value → Type 0)
       → IsTask operation task sources
       → (is_whole task ≡ true → Target it locals destination ty sides)
       → traverse (read it.context locals) sources ≡ none
-      → CanOperate it.context locals Good destination operation
-  faults_lacking {sources = sources} Good is_task target missing =
+      → CanOperate it.context locals God destination operation
+  faults_lacking {sources = sources} God is_task target missing =
       by_task is_task target (lacks_one it.context locals sources missing)
     where
       in_lanes : (operation : Mir.VectorOp)
           → Target it locals destination ty sides
           → reads_lanes operation ≡ true
           → LackOne it.context locals (inputs_of 0 operation)
-          → CanOperate it.context locals Good destination operation
+          → CanOperate it.context locals God destination operation
       in_lanes operation own =
-          lacks_lanes it.context locals Good 0 destination own.lane sides.made.count own.is_vector
+          lacks_lanes it.context locals God 0 destination own.lane sides.made.count own.is_vector
             own.has_lanes operation
 
       by_task : {operation : Mir.VectorOp} {task : Task} {all : List Mir.Operand}
           → IsTask operation task all
           → (is_whole task ≡ true → Target it locals destination ty sides)
           → LackOne it.context locals all
-          → CanOperate it.context locals Good destination operation
+          → CanOperate it.context locals God destination operation
       by_task (computes rvalue _ _ is) own lack =
           let (reads, lacks) = in_recipe it.context locals is in
           in_lanes (Mir.each_lane rvalue) (own refl) reads (lacks lack)
@@ -173,13 +173,13 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
           in_lanes (Mir.swizzle (option_of block) a b) (own refl) refl
             (of_two it.context locals a b lack)
       by_task (folds operator a b) _ lack =
-          lacks_whole it.context locals Good 0 destination (Mir.fold (binary_op_of operator) a b)
+          lacks_whole it.context locals God 0 destination (Mir.fold (binary_op_of operator) a b)
             refl (of_two it.context locals a b lack)
       by_task (gets a b) _ lack =
-          lacks_whole it.context locals Good 0 destination (Mir.get_lane a b) refl
+          lacks_whole it.context locals God 0 destination (Mir.get_lane a b) refl
             (of_two it.context locals a b lack)
       by_task (takes_signs a) _ lack =
-          lacks_whole it.context locals Good 0 destination (Mir.to_bitmask a) refl
+          lacks_whole it.context locals God 0 destination (Mir.to_bitmask a) refl
             (of_one it.context locals a lack)
 
   mod _ (l new : Lowerer) (result : Datum) (given : AreGiven it l) (sources : List Mir.Operand)
@@ -191,16 +191,16 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
     count = sides.made.count
 
     mod _ (target : Target it locals destination ty sides) where
-      -- Each lane is bad, or is cooked and can have any number that will do.
+      -- Each lane is bad, or is coked and can have any number that will do.
       plans_lanes :
           (operation : Mir.VectorOp) (each : Each)
           (action : (lane_type : Mir.Ty) (total index : ℕ) → Option Action)
-          (IsCooked : ℕ → Value → Type 0) (IsRight : Value → ℕ → Type 0)
+          (IsCoked : ℕ → Value → Type 0) (IsRight : Value → ℕ → Type 0)
           → ((Holds : Value → Type 0)
               → CanFollow Holds (build it.context locals destination 0 action)
               → CanOperate it.context locals Holds destination operation)
           → ((lanes : ℕ → Value) (index : ℕ)
-              → IsCooked index (lanes index)
+              → IsCoked index (lanes index)
               → Slow.FairHere l new (Task.Builds each) ty sides result (with_lanes lanes) index)
           → ((lanes : ℕ → Value) (index n : ℕ)
               → Slow.RightHere l new (Task.Builds each) ty sides result (with_lanes lanes) index n
@@ -211,30 +211,30 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
               → CanGive
                   (λ value. ¬ (IsTypeOf sides.made.lane value))
                   (action target.lane count index)
-                ⊎ ((value : Value) × (IsCooked index value
+                ⊎ ((value : Value) × (IsCoked index value
                       × ((n : ℕ)
                           → IsRight value n
                           → CanGive (IsNumberOf n) (action target.lane count index)))))
           → Plans it locals destination ty sides l new result given operation (Task.Builds each)
-      plans_lanes _ each action IsCooked IsRight operates fair right any outcome =
+      plans_lanes _ each action IsCoked IsRight operates fair right any outcome =
           let Misfits = λ (index : ℕ).
             CanGive (λ value. ¬ (IsTypeOf sides.made.lane value))
               (action target.lane count index) in
-          let IsGood = λ (index : ℕ) (value : Value).
-            IsCooked index value
+          let IsGod = λ (index : ℕ) (value : Value).
+            IsCoked index value
             × ((n : ℕ)
                 → IsRight value n
                 → CanGive (IsNumberOf n) (action target.lane count index)) in
-          elim (bad_or_all count Misfits IsGood outcome) [
+          elim (bad_or_all count Misfits IsGod outcome) [
             | inl (bad, inside, misfits) ↦ inl (
                 operates (λ value. ¬ (IsTyped it locals destination ty sides value))
                   (spoils it.context locals destination target.lane count bad
                     (IsTypeOf sides.made.lane) action target.is_vector target.lanes_typed inside
                     misfits any))
-            | inr (lanes, good) ↦ inr (record {
+            | inr (lanes, god) ↦ inr (record {
               inputs = with_lanes lanes;
               are_of = viewed.are_of lanes;
-              are_fair = λ index inside. fair lanes index (good index inside).0;
+              are_fair = λ index inside. fair lanes index (god index inside).0;
               follows = λ bits are_right.
                   operates (HasBits it locals destination ty sides (Task.Builds each) bits) (
                     follows_less (build it.context locals destination 0 action)
@@ -242,15 +242,15 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
                       (builds it.context locals count destination target.lane target.is_vector
                         IsNumberOf bits 0 action
                         λ index inside.
-                          (good index inside).1 (bits index)
+                          (god index inside).1 (bits index)
                             (right lanes index (bits index) (are_right index inside))));
             })
           ]
 
       -- A lane that MIR gives a value either misfits, or can have any number of that value.
-      plans_values : (rvalue : Mir.Rvalue) (each : Each) (IsCooked : ℕ → Value → Type 0)
+      plans_values : (rvalue : Mir.Rvalue) (each : Each) (IsCoked : ℕ → Value → Type 0)
           → ((lanes : ℕ → Value) (index : ℕ)
-              → IsCooked index (lanes index)
+              → IsCoked index (lanes index)
               → Slow.FairHere l new (Task.Builds each) ty sides result (with_lanes lanes) index)
           → ((lanes : ℕ → Value) (index n : ℕ)
               → Slow.RightHere l new (Task.Builds each) ty sides result (with_lanes lanes) index n
@@ -259,13 +259,13 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
               → let action = in_lane it.context locals destination 0 rvalue count index in
                 (action ≡ none)
                 ⊎ ((mode : Mir.Mode) × (value : Value) × (action ≡ gives_in mode value)
-                    × (index < count → IsTypeOf sides.made.lane value → IsCooked index value)))
+                    × (index < count → IsTypeOf sides.made.lane value → IsCoked index value)))
           → Plans it locals destination ty sides l new result given
               (Mir.each_lane rvalue)
               (Task.Builds each)
-      plans_values rvalue each IsCooked fair right raw_at =
+      plans_values rvalue each IsCoked fair right raw_at =
           plans_lanes (Mir.each_lane rvalue) each
-            (λ _. in_lane it.context locals destination 0 rvalue) IsCooked
+            (λ _. in_lane it.context locals destination 0 rvalue) IsCoked
             (λ value n. IsNumberOf n value) (λ _ follows. (0, follows)) fair right
             (λ index _. elim (raw_at index) [
               | inl faults ↦ rw faults tt
@@ -275,8 +275,8 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
             ])
             λ index inside. elim (raw_at index) [
               | inl faults ↦ inl (rw faults tt)
-              | inr (mode, value, is_given, cooked) ↦ elim (typed_or_not sides.made.lane value) [
-                | inl typed ↦ inr (value, (cooked inside typed,
+              | inr (mode, value, is_given, coked) ↦ elim (typed_or_not sides.made.lane value) [
+                | inl typed ↦ inr (value, (coked inside typed,
                     λ n is. rw is_given (
                       gives_less (gives_in mode value) (λ _ number. number.0)
                         (gives_number mode value n is))))
@@ -293,11 +293,11 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
       abbrev lane_action : (index : ℕ) → Option Action
       lane_action = in_lane it.context locals destination 0 rvalue count
 
-      abbrev IsCooked : (index : ℕ) → Value → Type 0
-      IsCooked index value =
+      abbrev IsCoked : (index : ℕ) → Value → Type 0
+      IsCoked index value =
           Sees (Slow.first l.arguments sides) viewed.x index
           × Sees (Slow.second l.arguments sides) viewed.y index
-          × Cooks recipe sides.made.lane (viewed.x.values index) (viewed.y.values index) value
+          × Coks recipe sides.made.lane (viewed.x.values index) (viewed.y.values index) value
 
       raw_at : (index : ℕ)
           → (lane_action index ≡ none)
@@ -306,12 +306,12 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
           rw (is_operator is_recipe)
             (raw_or_none it.context (lane_view locals count index) is_recipe)
 
-      is_cooked : (index : ℕ)
+      is_coked : (index : ℕ)
           → index < count
           → (raw : Raw it.context (lane_view locals count index) recipe sources (lane_action index))
           → IsTypedOrFlag sides.made.lane raw.value
-          → IsCooked index raw.value
-      is_cooked index inside raw typed =
+          → IsCoked index raw.value
+      is_coked index inside raw typed =
           let here : min 0 (length sources - 1) ≡ 0 = omega only in
           let (is_x, sees_x) =
             lends it locals raw.a _ viewed.x (viewed.first raw.a (rw here raw.are_sources.0)) count
@@ -319,19 +319,19 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
           let (is_y, sees_y) =
             lends it locals raw.b _ viewed.y (viewed.second raw.b raw.are_sources.1) count index
               raw.y inside raw.are_read.1 in
-          (sees_x, sees_y, rw (← is_x, ← is_y) (raw.cooks sides.made.lane typed))
+          (sees_x, sees_y, rw (← is_x, ← is_y) (raw.coks sides.made.lane typed))
 
       pub plans_computing :
           Plans it locals destination ty sides l new result given
             (Mir.each_lane rvalue)
             (Task.Builds (Each.Computes recipe))
       plans_computing =
-          plans_values target rvalue (Each.Computes recipe) IsCooked (λ _ _ cooked. cooked)
+          plans_values target rvalue (Each.Computes recipe) IsCoked (λ _ _ coked. coked)
             (λ _ _ _ is. is)
             λ index. elim (raw_at index) [
               | inl faults ↦ inl faults
               | inr raw ↦ inr (raw.mode, raw.value, raw.is_given,
-                  λ inside typed. is_cooked index inside raw (inl typed))
+                  λ inside typed. is_coked index inside raw (inl typed))
             ]
 
       pub plans_testing :
@@ -342,9 +342,9 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
           plans_lanes target (Mir.all_ones_if rvalue) (Each.Tests recipe)
             (λ lane total index.
               bind (in_lane it.context locals destination 0 rvalue total index) (as_all_ones lane))
-            IsCooked
+            IsCoked
             (λ value n. n ≡ cond (is_true value) (256 ^ sides.made.lane.size - 1) 0)
-            (λ _ follows. (0, follows)) (λ _ _ cooked. cooked) (λ _ _ _ is. is)
+            (λ _ follows. (0, follows)) (λ _ _ coked. coked) (λ _ _ _ is. is)
             (λ index _. elim (raw_at index) [
               | inl faults ↦ rw faults tt
               | inr raw ↦ rw raw.is_given (elim (fills_or_faults target.lane raw.mode raw.value) [
@@ -359,7 +359,7 @@ mod _ (it : Run) (locals : Locals) (destination : Mir.Ty) (ty : Written-Type) (s
               | inr raw ↦ elim (fills_or_faults target.lane raw.mode raw.value) [
                 | inl faults ↦ inl (rw (raw.is_given, faults) tt)
                 | inr (holds, is_flag, own, is_int, gives) ↦ inr (raw.value,
-                    (is_cooked index inside raw (inr (holds, is_flag)),
+                    (is_coked index inside raw (inr (holds, is_flag)),
                     λ n is.
                       let same : n ≡ cond holds (2 ^ width own - 1) 0 =
                         rw (is_flag, target.sized own is_int) at is in

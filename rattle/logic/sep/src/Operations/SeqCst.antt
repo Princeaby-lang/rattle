@@ -16,7 +16,7 @@ from RattleLanguage.Syntax use seq_cst
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer
 from RattleMachine.History use Message, View, join, view_if
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMachine.World use
     World, after_seq_cst, atomic_answer, before_seq_cst, latest_writes, needs_a_number, perform,
     perform_atomic, reads
@@ -31,13 +31,13 @@ from RattleSep.State.Messages {𝓁} use AtomicStep, HoldNumbers, messages_after
 from RattleSep.State.Steps {𝓁} use despite_update, heap_step, step_defined
 from RattleSep.State.Wait {𝓁} use heap_catches_up, heap_nothing_fenced, heap_publishes, was_fenced
 from RattleSep.State.Word {𝓁} use heap_atomic, heap_passed, word_after
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, assoc, at_later, at_mono, at_objective, at_split, first, from_view, itself, mono, under,
     ⊆_left, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use seen_at
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use at_exists, choosing, for_all, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use seen_at
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use at_exists, chosing, for_all, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, fenced, word_at
 from RattleTriples.Milestones {𝓁} use visible
 from RattleTriples.Rule {𝓁} use Claim, Logic, Reply, everything, shift
@@ -45,7 +45,7 @@ from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Sleep {𝓁} use sleep_state
 from RattleTriples.State.Trace {𝓁} use trace_state
 from RattleTriples.Triple {𝓁} use Triple
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -67,14 +67,14 @@ none_in_less less (m ∷ rest) h =
     let one = less.each m.access in
     let others = none_in_less less rest in grind only (h, one, others)
 
-view_if_less : {U V : View} (a b : Bool) → a ≡ b → U ⊆ V → view_if a U ⊆ view_if b V
+view_if_less : {U V : View} (a b : Bol) → a ≡ b → U ⊆ V → view_if a U ⊆ view_if b V
 view_if_less a b e less = record { each = λ k h. let one = less.each k in grind only (e, h, one) }
 
 mod _ {A : Type 0} (ending : Bytes × World → A) where
-  abbrev if_placed : Bool → Result (Bytes × World) → Result A
+  abbrev if_placed : Bol → Result (Bytes × World) → Result A
   if_placed placed r = and_with (assume placed) λ _. and_with r λ result. done (ending result)
 
-  still_defined : (placed : Bool) (r : Result (Bytes × World))
+  still_defined : (placed : Bol) (r : Result (Bytes × World))
       → ¬ (r ≡ undefined)
       → ¬ (if_placed placed r ≡ undefined)
   still_defined false _ h e = cc only e
@@ -82,7 +82,7 @@ mod _ {A : Type 0} (ending : Bytes × World → A) where
   still_defined true impossible h e = cc only e
   still_defined true (done _) h e = cc only e
 
-  ended : (placed : Bool) (r : Result (Bytes × World)) (a : A)
+  ended : (placed : Bol) (r : Result (Bytes × World)) (a : A)
       → if_placed placed r ≡ done a
       → (result : Bytes × World) × (r ≡ done result) × (ending result ≡ a) × (placed ≡ true)
   ended false _ a e = absurd cc
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                               (latest_writes w p size age))
                             r h))
               finish [ "state", "word", "rest" ] (
-                  choosing _ safe (
+                  chosing _ safe (
                     for_all
                       λ r. without_world (one_reply c w n x r.0 r.1 is_published since numbers))))
 
@@ -251,7 +251,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     update [ "world", "p" ] [ "word" ] opens
     x ← obtain "word" itself
     since ← obtain "word" itself
-    finish [ "word", "fenced" ] (choosing _ x (choosing _ since (assoc _ _ _)))
+    finish [ "word", "fenced" ] (chosing _ x (chosing _ since (assoc _ _ _)))
 
   -- For a first access, which has nothing to respect.
   pub nothing_fenced : emp ⊢ shift (fenced no_accesses)

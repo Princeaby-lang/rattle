@@ -8,7 +8,7 @@ from RattleDenotation.Operations use AtomicOp, atomic, wait
 from RattleFunction.Processor use Setting, atomic
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Options use any, is_some
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Ordering
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Value use BlockId, Pointer
@@ -21,30 +21,30 @@ from RattleMemory.Result use done, undefined
 from RattleThreads.Buffers use
     Action, Buffered, CanAct, IsWithin, Patch, Store, after_action, assigned, loads, locks,
     no_patch, patched, seen_by, stores, written_by
-from RattleThreads.Proofs.Foresight use IsFirstDue, Retags, Tag, Tags
-from RattleThreads.Proofs.Landing.Atomic use does_atomic, does_wait
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Foresight use IsFirstDue, Retags, Tag, Tags
+from RattleThreads.Profs.Landing.Atomic use does_atomic, does_wait
+from RattleThreads.Profs.Landing.Facts use
     collide_commutes, covers_parts, either_true, found_after, found_in_longer, is_false, learned,
     never_both, not_both, one_true, recorded, remembered, share_a_byte, true_or_false
-from RattleThreads.Proofs.Landing.Ghost use MatchesAtomic, MatchesWait
-pub from RattleThreads.Proofs.Landing.Ghost use Lands
-from RattleThreads.Proofs.Landing.Invariant use final_is_unique, final_of_same
-from RattleThreads.Proofs.Landing.Ledger use
+from RattleThreads.Profs.Landing.Ghost use MatchesAtomic, MatchesWait
+pub from RattleThreads.Profs.Landing.Ghost use Lands
+from RattleThreads.Profs.Landing.Invariant use final_is_unique, final_of_same
+from RattleThreads.Profs.Landing.Ledger use
     Appends, HoldsNothing, HoldsWrite, IsCalm, IsPlaced, Ledger, Misses, Reshapes, covers
-from RattleThreads.Proofs.Landing.Performing use MayKnow, plainly_recorded
-from RattleThreads.Proofs.Landing.Plain use
-    length_after_store, locked_plainly, loose_leaked, oldest_landed, one_more_tag, same_tags,
+from RattleThreads.Profs.Landing.Performing use MayKnow, plainly_recorded
+from RattleThreads.Profs.Landing.Plain use
+    length_after_store, locked_plainly, lose_leaked, oldest_landed, one_more_tag, same_tags,
     stored_plainly
-from RattleThreads.Proofs.Landing.Queue use
+from RattleThreads.Profs.Landing.Queue use
     QueuePuts, buffered_puts, drained_puts_nothing, puts_is_buffered, queue_is_orderly,
     seen_is_final
-from RattleThreads.Proofs.Landing.Reading use lands_accessed
-from RattleThreads.Proofs.Landing.Stores use coherent_poked
-from RattleThreads.Proofs.Landing.Views use coherent_learned, coherent_reshaped, write_is_alone
+from RattleThreads.Profs.Landing.Reading use lands_accessed
+from RattleThreads.Profs.Landing.Stores use coherent_poked
+from RattleThreads.Profs.Landing.Views use coherent_learned, coherent_reshaped, write_is_alone
 from RattleThreads.Runs use is_buffered
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -84,7 +84,7 @@ lands_at_start real ledger drained is_empty is_flat one_place none_held =
           one_place = one_place;
           flat = λ address. inr (λ _ _ puts. puts.1.1, sym (is_flat address));
           guarded = λ _ _ _ _ _ puts. absurd puts.1;
-          loose_alone = λ _ _ _ _ _ _ _ puts. absurd puts.1;
+          lose_alone = λ _ _ _ _ _ _ _ puts. absurd puts.1;
           held = λ id it held. absurd (none_held id it held);
           held_apart = λ id _ it _ held. absurd (none_held id it held);
           held_calm = λ id _ it _ _ _ held. absurd (none_held id it held);
@@ -110,7 +110,7 @@ missed_write_races id new before after block address went is_plain covering
           new.is_atomic (same_location old.location new.location) collides is_write is_plain))
       unseen
   where
-    clashes : (a b c d e f : Bool)
+    clashes : (a b c d e f : Bol)
         → a ≡ true
         → b ≡ true
         → e ≡ false
@@ -256,7 +256,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
         (λ other it. ledger.Held other it ⊎ ((other ≡ id) × (it ≡ new)))
         λ _ _. elim [ inl old ↦ inl old | inr same ↦ inr (same.0, same.1, is_plain) ]
     where
-      clears : (a b c d : Bool) → c ≡ false → b && a ≡ a && (b || false) && not (c && true && d)
+      clears : (a b c d : Bol) → c ≡ false → b && a ≡ a && (b || false) && not (c && true && d)
       clears a b c d it = grind_qf only it
 
   -- A plain load, store or locked update, or a locked update of bytes outside MIR.
@@ -292,7 +292,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
             (record ledger { flat = patched new ledger.flat }))
         (same_tags retags refl) (locked_plainly holds id new may (can.is_drained tt))
 
-  pub lands_zeroed : (area : ℕ → Bool)
+  pub lands_zeroed : (area : ℕ → Bol)
       → ((address : ℕ)
           → area address ≡ true
           → ((id : ThreadId) → ¬ (is_buffered real id address ≡ true))
@@ -311,8 +311,8 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
         coherent_poked _ holds.coherent (λ address. cond (area address) 0 (real.ram address))
           (λ address. cond (area address) 0 (ledger.flat address))
           λ address.
-            let ram = λ (b : Bool). cond b 0 (real.ram address) in
-            let flat = λ (b : Bool). cond b 0 (ledger.flat address) in
+            let ram = λ (b : Bol). cond b 0 (real.ram address) in
+            let flat = λ (b : Bol). cond b 0 (ledger.flat address) in
             elim (true_or_false (area address)) [
               | inr outside ↦ inl (ap ram outside, ap flat outside)
               | inl within ↦ inr (ap ram within ∙ sym (ap flat within),
@@ -335,7 +335,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
   lands_landed = oldest_landed holds
 
   pub lands_leaked :
-      (id : ThreadId) (older : List Store) (patch : Patch) (newer : List Store) (stays : Bool)
+      (id : ThreadId) (older : List Store) (patch : Patch) (newer : List Store) (stays : Bol)
       → real.buffers id ≡ older ++ record { patch = patch; is_unordered = true } ∷ newer
       → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) older))
       → Lands
@@ -345,7 +345,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
                 older ++ record { patch = cond stays patch no_patch; is_unordered = true } ∷ newer);
           })
           tags ledger
-  lands_leaked = loose_leaked holds
+  lands_leaked = lose_leaked holds
 
   mod _ (id : ThreadId) (let_go : HoldsNothing ledger id) where
     -- All that a thread with nothing buffered knows has landed, so others may learn it.
@@ -474,7 +474,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
       same_world : record world { history = ledger.history } ≡ world
       same_world = ap (λ (history : History). record world { history = history }) (sym same_history)
 
-      pub lands_waited : (expected : ℕ) (has_timeout : Bool) (current : Bytes)
+      pub lands_waited : (expected : ℕ) (has_timeout : Bol) (current : Bytes)
           → IsPlaced ledger pointer 4 block
           → pointer.address + 4096 < 2 ^ 47
           → load_bytes world.memory pointer 4 4 ≡ done current
@@ -492,7 +492,7 @@ mod _ (real : Buffered) (tags : Tags) (ledger : Ledger) (holds : Lands real tags
               is_low is_loaded)
 
       pub lands_atomically :
-          (setting : Setting) (order : Ordering) (o : AtomicOp) (size : ℕ) (is_locked : Bool)
+          (setting : Setting) (order : Ordering) (o : AtomicOp) (size : ℕ) (is_locked : Bol)
           (current : Bytes)
           → IsPlaced ledger pointer size block
           → load_bytes world.memory pointer size size ≡ done current

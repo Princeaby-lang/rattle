@@ -20,7 +20,7 @@ use limits::MAX_UNINDEXED_TERMS;
 use mir::{Function, List, TermIndex, Ty};
 use recipes::Slots;
 
-/// Asks for the types of the open locals and of the result, which a thunk reads too.
+/// Asks for the types of the open locals and of the result, which a thunk reads to.
 pub fn request_locals(
     function: &Function<'_>,
     layouts: &Layouts<'_>,
@@ -52,7 +52,7 @@ fn request(ty: Ty, layouts: &Layouts<'_>, slots: &mut Slots) -> Result<(), Refus
 }
 
 /// Whether the runtime starts the function just when MIR can. The slots may be another backend's.
-pub fn suit(function: &Function<'_>, layouts: &Layouts<'_>, slots: &Slots) -> bool
+pub fn suit(function: &Function<'_>, layouts: &Layouts<'_>, slots: &Slots) -> bol
     ensures { result ≡ true → Suit function.now layouts.now slots.now }
 {
     let is_plain = function.generics.parameter_count == 0;
@@ -67,7 +67,7 @@ pub fn suit(function: &Function<'_>, layouts: &Layouts<'_>, slots: &Slots) -> bo
     has_order & has_values & returned & parameters & variables & only_locals
 }
 
-fn are_required(mut types: List<'_, Ty>, layouts: &Layouts<'_>, slots: &Slots) -> bool
+fn are_required(mut types: List<'_, Ty>, layouts: &Layouts<'_>, slots: &Slots) -> bol
     ensures {
         result ≡ true
         → Each (IsRequiredIfOpen (shapes_of layouts.now) slots.now) (map ty_of types)
@@ -81,7 +81,7 @@ fn are_required(mut types: List<'_, Ty>, layouts: &Layouts<'_>, slots: &Slots) -
     true
 }
 
-fn is_required(ty: Ty, layouts: &Layouts<'_>, slots: &Slots) -> bool
+fn is_required(ty: Ty, layouts: &Layouts<'_>, slots: &Slots) -> bol
     ensures { result ≡ true → IsRequiredIfOpen (shapes_of layouts.now) slots.now (ty_of ty) }
 {
     match ty {
@@ -90,7 +90,7 @@ fn is_required(ty: Ty, layouts: &Layouts<'_>, slots: &Slots) -> bool
     }
 }
 
-fn are_locals(function: &Function<'_>, terms: &[TermIndex]) -> bool
+fn are_locals(function: &Function<'_>, terms: &[TermIndex]) -> bol
     ensures { result ≡ true → Each (IsLocalType function.now) terms.now }
 {
     if terms.len() <= MAX_UNINDEXED_TERMS {
@@ -126,7 +126,7 @@ fn list_term(index: &mut ItemIndex, ty: Ty)
     }
 }
 
-fn are_listed(function: &Function<'_>, locals: &ItemIndex, mut terms: List<'_, TermIndex>) -> bool
+fn are_listed(function: &Function<'_>, locals: &ItemIndex, mut terms: List<'_, TermIndex>) -> bol
     requires { (term : ℕ) → is_listed locals.now term ≡ true → IsLocalType function.now term }
     ensures { result ≡ true → Each (IsLocalType function.now) terms }
 {
@@ -139,7 +139,7 @@ fn are_listed(function: &Function<'_>, locals: &ItemIndex, mut terms: List<'_, T
     true
 }
 
-fn are_found(function: &Function<'_>, mut terms: List<'_, TermIndex>) -> bool
+fn are_found(function: &Function<'_>, mut terms: List<'_, TermIndex>) -> bol
     ensures { result ≡ true → Each (IsLocalType function.now) terms }
 {
     while let Some(term) = terms.next() {
@@ -150,7 +150,7 @@ fn are_found(function: &Function<'_>, mut terms: List<'_, TermIndex>) -> bool
     true
 }
 
-fn is_local(function: &Function<'_>, term: TermIndex) -> bool
+fn is_local(function: &Function<'_>, term: TermIndex) -> bol
     ensures { result ≡ true → IsLocalType function.now term }
 {
     is_term(function.result, term)
@@ -158,7 +158,7 @@ fn is_local(function: &Function<'_>, term: TermIndex) -> bool
         || has_term(function.variables.clone(), term)
 }
 
-fn has_term(mut types: List<'_, Ty>, term: TermIndex) -> bool
+fn has_term(mut types: List<'_, Ty>, term: TermIndex) -> bol
     ensures { result ≡ has_generic term (map ty_of types) }
 {
     while let Some(ty) = types.next() {
@@ -169,7 +169,7 @@ fn has_term(mut types: List<'_, Ty>, term: TermIndex) -> bool
     false
 }
 
-fn is_term(ty: Ty, term: TermIndex) -> bool
+fn is_term(ty: Ty, term: TermIndex) -> bol
     ensures { result ≡ is_generic term (ty_of ty) }
 {
     match ty {

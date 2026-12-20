@@ -13,8 +13,8 @@ from std.List use List, ◌++◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
-room : (place half size : ℕ) → place < half → place * size + size ≤ half * size
-room place half size below =
+rom : (place half size : ℕ) → place < half → place * size + size ≤ half * size
+rom place half size below =
     let more : (place + 1) * size ≤ half * size = mul-le-mul_right size (omega only below) in
     let sum = add-mul place 1 size in
     omega only (more, sum)
@@ -23,7 +23,7 @@ mod _ {A : Type 0} where
   in_front : (size half place : ℕ) (items : List A)
       → place < half → chunk size place (take (half * size) items) ≡ chunk size place items
   in_front size half place items below =
-      let fits = room place half size below in
+      let fits = rom place half size below in
       ap (take size) (drop-take (place * size) (half * size) items)
       ∙ take-take size (half * size - place * size) (drop (place * size) items)
       ∙ ap (λ n. take n (drop (place * size) items)) (min-eq_left (omega only fits))
@@ -68,7 +68,7 @@ mod _ {A : Type 0} where
                 (sym (whole size old short) ∙ ap (λ n. chunk size n old) (sym none))
                 (sym (whole size new (omega only (short, same))) ∙ ap (λ n. chunk size n new) (sym none))
                 done
-          | inr some ↦ let far = room 0 place size some in absurd (omega only (far, short, inside))
+          | inr some ↦ let far = rom 0 place size some in absurd (omega only (far, short, inside))
         ]
 
     pub front_ready : (first end size half : ℕ) (items : List A)
@@ -79,7 +79,7 @@ mod _ {A : Type 0} where
         let long = length-take_of_le (half * size) items (omega only (under, least)) in
         let count : first + half - first ≡ half = omega in
         let has_size : 0 < size = grind only (least, most) in
-        let last = room (half - 1) half size (omega only more) in
+        let last = rom (half - 1) half size (omega only more) in
         let counted : HasChunks half size (take (half * size) items) =
             (omega only (long, last, has_size), omega only long) in
         (omega only more, subst (λ n. HasChunks n size (take (half * size) items)) (sym count) counted,
@@ -118,7 +118,7 @@ mod _ {A : Type 0} where
         let side : place < half ⊎ (place ≡ half + (place - half)) = omega in
         elim side [
           | inl below ↦
-              let far = room place half size below in
+              let far = rom place half size below in
               let taken = length-take_of_le (half * size) old fits in
               let is_front : front ≡ take (half * size) (front ++ rest) =
                   sym (take_left front rest) ∙ ap (λ n. take n (front ++ rest)) long in

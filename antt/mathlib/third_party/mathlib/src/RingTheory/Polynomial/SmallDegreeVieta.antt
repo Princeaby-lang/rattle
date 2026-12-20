@@ -79,11 +79,11 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Support.Polynomial use as_sum-range-C-mul-X-pow'
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       map, map-C, map-X, map-add, map-mul, map-pow
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      aroots, card-roots', roots, roots-C, roots-X-sub-C, roots-mul
-  pub from mathlib.RingTheory.Polynomial.Vieta.Polynomial use coeff-eq-esymm-roots_of_card
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      arots, card-rots', rots, rots-C, rots-X-sub-C, rots-mul
+  pub from mathlib.RingTheory.Polynomial.Vieta.Polynomial use coeff-eq-esymm-rots_of_card
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use leading_coeff
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-mul, map-add
 
 pub mod Polynomial where
@@ -92,7 +92,7 @@ pub mod Polynomial where
       → p ≡ 𝐂 (⟦ coeff p ⟧ 2) * 𝐗 ^ₙ 2 + 𝐂 (⟦ coeff p ⟧ 1) * 𝐗 + 𝐂 (⟦ coeff p ⟧ 0)
   eq_quadratic_of_degree-le-two {p} hp =
       let r : Finset.range 1 ≡ ｛ 0 ｝ᶠ =
-        unfold Finset.range List.range List.range-loop Multiset.cons Multiset.range Multiset.zero in
+        unfold Finset.range List.range List.range-lop Multiset.cons Multiset.range Multiset.zero in
         refl in
       as_sum-range-C-mul-X-pow' p
         (Nat.lt_of_le_of_lt (nat_degree-le_iff_degree-le.1 hp) (Nat.lt-add-one 2))
@@ -108,18 +108,18 @@ pub mod Polynomial where
       quad x a b c = rw (pow-zero x, mul-one a, pow-one x) (comm3 _ _ _)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {a b c x1 x2 : R}
-      (hroots : roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝) where
+      (hrots : rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝) where
     -- **Vieta's formula** for quadratics.
-    pub eq-neg-mul-add_of_roots_quadratic_eq-pair : b ≡ - a * (x1 + x2)
+    pub eq-neg-mul-add_of_rots_quadratic_eq-pair : b ≡ - a * (x1 + x2)
     unfolding Nat.sub leading_coeff
-    eq-neg-mul-add_of_roots_quadratic_eq-pair =
+    eq-neg-mul-add_of_rots_quadratic_eq-pair =
         let hd : nat_degree (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ 2 =
           le_antisymm (nat_degree_quadratic_le {R = R})
-            (rw (hroots, Multiset.card-pair) at (card-roots' (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))) in
-        let hc : Multiset.card (roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))
+            (rw (hrots, Multiset.card-pair) at (card-rots' (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))) in
+        let hc : Multiset.card (rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))
             ≡ nat_degree (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) =
-          ap Multiset.card hroots ∙ Multiset.card-pair x1 x2 ∙ sym hd in
-        let e = coeff-eq-esymm-roots_of_card hc (rw hd (omega nat_arith)) in
+          ap Multiset.card hrots ∙ Multiset.card-pair x1 x2 ∙ sym hd in
+        let e = coeff-eq-esymm-rots_of_card hc (rw hd (omega nat_arith)) in
         let c1 : ⟦ coeff (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ⟧ 1 ≡ b =
           coeff-add (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗) (𝐂 c) 1
           ∙ ap₂ ◌+◌
@@ -152,9 +152,9 @@ pub mod Polynomial where
             (λ n.
               ⟦ coeff (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ⟧ n
               * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ n 1)
-              * Multiset.esymm (roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)) (◌-◌ n 1))
+              * Multiset.esymm (rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)) (◌-◌ n 1))
             hd
-        ∙ ap₂ (λ u m. u * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 1) * Multiset.esymm m (◌-◌ 2 1)) c2 hroots
+        ∙ ap₂ (λ u m. u * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 1) * Multiset.esymm m (◌-◌ 2 1)) c2 hrots
         ∙ ap (λ z. a * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 1) * z) (Multiset.esymm-pair-one x1 x2)
         ∙ by_ring (reify terms) tt
       where
@@ -167,16 +167,16 @@ pub mod Polynomial where
         n12 h = let q : suc zero ≡ suc (suc zero) = dec h in subst P q tt
 
     -- **Vieta's formula** for quadratics.
-    pub eq-mul-mul_of_roots_quadratic_eq-pair : c ≡ a * x1 * x2
+    pub eq-mul-mul_of_rots_quadratic_eq-pair : c ≡ a * x1 * x2
     unfolding Nat.sub leading_coeff
-    eq-mul-mul_of_roots_quadratic_eq-pair =
+    eq-mul-mul_of_rots_quadratic_eq-pair =
         let hd : nat_degree (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ 2 =
           le_antisymm (nat_degree_quadratic_le {R = R})
-            (rw (hroots, Multiset.card-pair) at (card-roots' (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))) in
-        let hc : Multiset.card (roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))
+            (rw (hrots, Multiset.card-pair) at (card-rots' (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))) in
+        let hc : Multiset.card (rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c))
             ≡ nat_degree (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) =
-          ap Multiset.card hroots ∙ Multiset.card-pair x1 x2 ∙ sym hd in
-        let e = coeff-eq-esymm-roots_of_card hc (rw hd (omega nat_arith)) in
+          ap Multiset.card hrots ∙ Multiset.card-pair x1 x2 ∙ sym hd in
+        let e = coeff-eq-esymm-rots_of_card hc (rw hd (omega nat_arith)) in
         let c0 : ⟦ coeff (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ⟧ 0 ≡ c =
           coeff-add (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗) (𝐂 c) 0
           ∙ ap₂ ◌+◌
@@ -209,9 +209,9 @@ pub mod Polynomial where
             (λ n.
               ⟦ coeff (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ⟧ n
               * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ n 0)
-              * Multiset.esymm (roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)) (◌-◌ n 0))
+              * Multiset.esymm (rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)) (◌-◌ n 0))
             hd
-        ∙ ap₂ (λ u m. u * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 0) * Multiset.esymm m (◌-◌ 2 0)) c2 hroots
+        ∙ ap₂ (λ u m. u * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 0) * Multiset.esymm m (◌-◌ 2 0)) c2 hrots
         ∙ ap (λ z. a * ◌^◌ {β = ℕ} (- 𝟙) (◌-◌ 2 0) * z) (Multiset.esymm-pair-two x1 x2)
         ∙ by_ring (reify terms) tt
       where
@@ -224,37 +224,37 @@ pub mod Polynomial where
 
   mod _ {ℓ κ} {T : Type ℓ} ⦃cT : Coded T⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rT : CommRing T⦄
       ⦃rS : CommRing S⦄ ⦃domS : IsDomain S⦄ ⦃algTS : Algebra T S⦄ {a b c : T} {x1 x2 : S}
-      (haroots : aroots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝) where
-    -- **Vieta's formula** for quadratics (`Polynomial.aroots` version).
-    pub eq-neg-mul-add_of_aroots_quadratic_eq-pair :
+      (harots : arots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝) where
+    -- **Vieta's formula** for quadratics (`Polynomial.arots` version).
+    pub eq-neg-mul-add_of_arots_quadratic_eq-pair :
         ⟦ algebra_map T S ⟧ b ≡ - ⟦ algebra_map T S ⟧ a * (x1 + x2)
-    eq-neg-mul-add_of_aroots_quadratic_eq-pair =
+    eq-neg-mul-add_of_arots_quadratic_eq-pair =
         let e : map (algebra_map T S) (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)
             ≡ 𝐂 (⟦ algebra_map T S ⟧ a) * 𝐗 ^ₙ 2
               + 𝐂 (⟦ algebra_map T S ⟧ b) * 𝐗
               + 𝐂 (⟦ algebra_map T S ⟧ c) =
           simp (map-add, map-mul, map-C, map-pow, map-X) refl in
-        eq-neg-mul-add_of_roots_quadratic_eq-pair (rw e at haroots)
+        eq-neg-mul-add_of_rots_quadratic_eq-pair (rw e at harots)
 
-    -- **Vieta's formula** for quadratics (`Polynomial.aroots` version).
-    pub eq-mul-mul_of_aroots_quadratic_eq-pair :
+    -- **Vieta's formula** for quadratics (`Polynomial.arots` version).
+    pub eq-mul-mul_of_arots_quadratic_eq-pair :
         ⟦ algebra_map T S ⟧ c ≡ ⟦ algebra_map T S ⟧ a * x1 * x2
-    eq-mul-mul_of_aroots_quadratic_eq-pair =
+    eq-mul-mul_of_arots_quadratic_eq-pair =
         let e : map (algebra_map T S) (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)
             ≡ 𝐂 (⟦ algebra_map T S ⟧ a) * 𝐗 ^ₙ 2
               + 𝐂 (⟦ algebra_map T S ⟧ b) * 𝐗
               + 𝐂 (⟦ algebra_map T S ⟧ c) =
           simp (map-add, map-mul, map-C, map-pow, map-X) refl in
-        eq-mul-mul_of_roots_quadratic_eq-pair (rw e at haroots)
+        eq-mul-mul_of_rots_quadratic_eq-pair (rw e at harots)
 
   -- **Vieta's formula** for quadratics as an iff.
-  pub roots_quadratic_eq-pair_iff_of_ne-zero {ℓ} :
+  pub rots_quadratic_eq-pair_iff_of_ne-zero {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {a b c x1 x2 : R}
       (ha : a ≢ 𝟘)
-      → roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
+      → rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
         ↔ b ≡ - a * (x1 + x2) × c ≡ a * x1 * x2
-  roots_quadratic_eq-pair_iff_of_ne-zero {a} {b} {c} {x1} {x2} ha =
-      (λ h. (eq-neg-mul-add_of_roots_quadratic_eq-pair h, eq-mul-mul_of_roots_quadratic_eq-pair h),
+  rots_quadratic_eq-pair_iff_of_ne-zero {a} {b} {c} {x1} {x2} ha =
+      (λ h. (eq-neg-mul-add_of_rots_quadratic_eq-pair h, eq-mul-mul_of_rots_quadratic_eq-pair h),
         back)
     where
       ring_id : {S : Type ℓ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ (A X1 X2 Y : S)
@@ -263,56 +263,56 @@ pub mod Polynomial where
 
       back :
           b ≡ - a * (x1 + x2) × c ≡ a * x1 * x2
-          → roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
+          → rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
       back h =
           let poly : 𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c ≡ 𝐂 a * (𝐗 - 𝐂 x1) * (𝐗 - 𝐂 x2) =
-            simp (h.0, h.1, Root.map-mul C, map-neg C, Root.map-add C)
+            simp (h.0, h.1, Rot.map-mul C, map-neg C, Rot.map-add C)
               (ring_id (𝐂 a) (𝐂 x1) (𝐂 x2) 𝐗) in
           let h1 : 𝐂 a * (𝐗 - 𝐂 x1) ≢ 𝟘 =
             mul-ne-zero (λ e. ha (C-eq-zero.0 e)) (X-sub-C-ne-zero x1) in
           let h2 : 𝐂 a * (𝐗 - 𝐂 x1) * (𝐗 - 𝐂 x2) ≢ 𝟘 = mul-ne-zero h1 (X-sub-C-ne-zero x2) in
-          rw (poly, roots-mul h2, roots-mul h1, roots-C, Multiset.zero-add, roots-X-sub-C x1,
-            roots-X-sub-C x2, Multiset.singleton-add, Multiset.insert-eq-cons)
+          rw (poly, rots-mul h2, rots-mul h1, rots-C, Multiset.zero-add, rots-X-sub-C x1,
+            rots-X-sub-C x2, Multiset.singleton-add, Multiset.insert-eq-cons)
 
-  -- **Vieta's formula** for quadratics as an iff (`Polynomial.aroots` version).
-  pub aroots_quadratic_eq-pair_iff_of_ne-zero {ℓ κ} :
+  -- **Vieta's formula** for quadratics as an iff (`Polynomial.arots` version).
+  pub arots_quadratic_eq-pair_iff_of_ne-zero {ℓ κ} :
       {T : Type ℓ} ⦃cT : Coded T⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rT : CommRing T⦄ ⦃rS : CommRing S⦄
       ⦃domS : IsDomain S⦄ ⦃algTS : Algebra T S⦄ {a b c : T} {x1 x2 : S}
       (ha : ⟦ algebra_map T S ⟧ a ≢ 𝟘)
-      → aroots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝
+      → arots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝
         ↔ ⟦ algebra_map T S ⟧ b ≡ - ⟦ algebra_map T S ⟧ a * (x1 + x2)
           × ⟦ algebra_map T S ⟧ c ≡ ⟦ algebra_map T S ⟧ a * x1 * x2
-  aroots_quadratic_eq-pair_iff_of_ne-zero {T} {S} {a} {b} {c} ha =
+  arots_quadratic_eq-pair_iff_of_ne-zero {T} {S} {a} {b} {c} ha =
       let e : map (algebra_map T S) (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)
           ≡ 𝐂 (⟦ algebra_map T S ⟧ a) * 𝐗 ^ₙ 2
             + 𝐂 (⟦ algebra_map T S ⟧ b) * 𝐗
             + 𝐂 (⟦ algebra_map T S ⟧ c) =
         simp (map-add, map-mul, map-C, map-pow, map-X) refl in
-      rw e (roots_quadratic_eq-pair_iff_of_ne-zero ha)
+      rw e (rots_quadratic_eq-pair_iff_of_ne-zero ha)
 
   -- **Vieta's formula** for quadratics as an iff (`Field` version).
-  pub roots_quadratic_eq-pair_iff_of_ne-zero' {ℓ} :
+  pub rots_quadratic_eq-pair_iff_of_ne-zero' {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃fR : Field R⦄ {a b c x1 x2 : R} (ha : a ≢ 𝟘)
-      → roots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
+      → rots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) ≡ insert x1 ｛ x2 ｝
         ↔ x1 + x2 ≡ - b / a × x1 * x2 ≡ c / a
-  roots_quadratic_eq-pair_iff_of_ne-zero' {R} ha =
-      Iff.trans (roots_quadratic_eq-pair_iff_of_ne-zero ha)
+  rots_quadratic_eq-pair_iff_of_ne-zero' {R} ha =
+      Iff.trans (rots_quadratic_eq-pair_iff_of_ne-zero ha)
         (λ (hb, hc). (field_simp (in_field' R ⨾ ha ⨾ hb) (reify terms) found tt,
             field_simp (in_field' R ⨾ ha ⨾ hc) (reify terms) found tt),
           λ (h1, h2). (field_simp (in_field' R ⨾ ha ⨾ h1) (reify terms) found tt,
             field_simp (in_field' R ⨾ ha ⨾ h2) (reify terms) found tt))
 
-  -- **Vieta's formula** for quadratics as an iff (`Polynomial.aroots`, `Field` version).
-  pub aroots_quadratic_eq-pair_iff_of_ne-zero' {ℓ κ} :
+  -- **Vieta's formula** for quadratics as an iff (`Polynomial.arots`, `Field` version).
+  pub arots_quadratic_eq-pair_iff_of_ne-zero' {ℓ κ} :
       {T : Type ℓ} ⦃cT : Coded T⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃rT : CommRing T⦄ ⦃fS : Field S⦄
       ⦃algTS : Algebra T S⦄ {a b c : T} {x1 x2 : S} (ha : ⟦ algebra_map T S ⟧ a ≢ 𝟘)
-      → aroots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝
+      → arots (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c) S ≡ insert x1 ｛ x2 ｝
         ↔ x1 + x2 ≡ - ⟦ algebra_map T S ⟧ b / ⟦ algebra_map T S ⟧ a
           × x1 * x2 ≡ ⟦ algebra_map T S ⟧ c / ⟦ algebra_map T S ⟧ a
-  aroots_quadratic_eq-pair_iff_of_ne-zero' {T} {S} {a} {b} {c} ha =
+  arots_quadratic_eq-pair_iff_of_ne-zero' {T} {S} {a} {b} {c} ha =
       let e : map (algebra_map T S) (𝐂 a * 𝐗 ^ₙ 2 + 𝐂 b * 𝐗 + 𝐂 c)
           ≡ 𝐂 (⟦ algebra_map T S ⟧ a) * 𝐗 ^ₙ 2
             + 𝐂 (⟦ algebra_map T S ⟧ b) * 𝐗
             + 𝐂 (⟦ algebra_map T S ⟧ c) =
         simp (map-add, map-mul, map-C, map-pow, map-X) refl in
-      rw e (roots_quadratic_eq-pair_iff_of_ne-zero' ha)
+      rw e (rots_quadratic_eq-pair_iff_of_ne-zero' ha)

@@ -8,7 +8,7 @@ use crate::{Fields, Module, Subterms, Term};
 use base::{ItemPath, Name};
 use limits::DEFINITIONS_PER_TASK;
 use parallel::{concat, cuts};
-use pool::Pool;
+use pol::Pol;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A name, with its library's position. A word of a text has none, since it may be any library's.
@@ -35,8 +35,8 @@ impl Mentions {
     /// They are of another library.
     #[partial]
     #[never_panics]
-    pub fn add_definitions(&mut self, definitions: &[Definition], pool: &Pool) {
-        for mentioned in self.in_each(definitions, pool) {
+    pub fn add_definitions(&mut self, definitions: &[Definition], pol: &Pol) {
+        for mentioned in self.in_each(definitions, pol) {
             self.found.extend(mentioned);
         }
     }
@@ -48,7 +48,7 @@ impl Mentions {
     /// The definitions of one of the libraries count only once they are mentioned.
     #[partial]
     #[never_panics]
-    pub(crate) fn add_module(&mut self, library: &ItemPath, module: &Module, pool: &Pool) {
+    pub(crate) fn add_module(&mut self, library: &ItemPath, module: &Module, pol: &Pol) {
         let mut named = BTreeSet::new();
         for (path, name) in module.passed_on().iter().chain(module.unfolded()) {
             self.cite(path, name, &mut named);
@@ -59,9 +59,9 @@ impl Mentions {
         self.found.extend(named);
 
         let Some(position) = self.position_of(library) else {
-            return self.add_definitions(module.definitions(), pool);
+            return self.add_definitions(module.definitions(), pol);
         };
-        let all = self.in_each(module.definitions(), pool);
+        let all = self.in_each(module.definitions(), pol);
         for (definition, mentioned) in module.definitions().iter().zip(all) {
             let own = (definition.name.clone(), Some(position));
             for constructor in constructors_of(&definition.body) {
@@ -116,8 +116,8 @@ impl Mentions {
 
     #[partial]
     #[never_panics]
-    fn in_each(&self, definitions: &[Definition], pool: &Pool) -> Vec<BTreeSet<Mention>> {
-        concat(pool.map(
+    fn in_each(&self, definitions: &[Definition], pol: &Pol) -> Vec<BTreeSet<Mention>> {
+        concat(pol.map(
             &cuts(definitions.len(), DEFINITIONS_PER_TASK),
             |cut|
                 requires { cut.now.end ≤ length definitions.now }

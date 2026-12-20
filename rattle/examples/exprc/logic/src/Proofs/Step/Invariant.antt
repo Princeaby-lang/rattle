@@ -5,37 +5,37 @@
 
 from RattleX86Thread.Kernel use IsSteady, kernel_wp
 from RattleX86Thread.Plan use Attempts, Plan, Sight
-from RattleX86Thread.Proofs.Calls use IsSettled-steady
-from RattleX86Thread.Proofs.Memory use allowed_is_modeled
-from RattleX86Thread.Proofs.Step.Alone use is_the_thread, no_race, undisturbed
+from RattleX86Thread.Profs.Calls use IsSettled-steady
+from RattleX86Thread.Profs.Memory use allowed_is_modeled
+from RattleX86Thread.Profs.Step.Alone use is_the_thread, no_race, undisturbed
 from RattleX86Thread.Setup use IsStill, Outside, Process, Setup, Trace, linux
 from RattleX86Thread.Thread use IsAlone, view
 from X86.Base.Address use Contents
-from X86.Init use Bool, Nat, [], eqNat, false, inl, none, refl, true, ◌≡◌
+from X86.Init use Bol, Nat, [], eqNat, false, inl, none, refl, true, ◌≡◌
 from X86.Machine.Prog use Exit, Prog
 from X86User.Linux.Interface use interface
 from X86User.Linux.State use State
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelExit, KernelProg, KernelReq, KernelReq-ranges
 from X86User.Machine.Modelled use Closed-Modelled, Thread-Modelled
-from X86User.Machine.Pins use Thread-contested, UserMachine-disturbed, underLoose
+from X86User.Machine.Pins use Thread-contested, UserMachine-disturbed, underLose
 from X86User.Machine.Properties use Closed-blocked
 use X86User.Machine.UserMachine
 from X86User.Machine.UserMachine use Thread, Thread-isAbsent, Threads-get
-from X86User.Proofs.Basics use by_eq
-from X86User.Proofs.Fair use answerExists
-from X86User.Proofs.Reach use Kernel-accessible_reach, Kernel-all_intact_reach
-from std.Bool use false≢true
+from X86User.Profs.Basics use by_eq
+from X86User.Profs.Fair use answerExists
+from X86User.Profs.Reach use Kernel-accessible_reach, Kernel-all_intact_reach
+from std.Bol use false≢true
 from std.Path use ap, sym, ◌∙◌
 
 mod _ (setup : Setup) (world : Outside) (plan : Plan) where
-  abbrev pub Expected : (is_committed : Bool) → Sight
+  abbrev pub Expected : (is_committed : Bol) → Sight
   Expected false = plan.Before
   Expected true = plan.After
 
   -- Once the instruction has committed, only its system call is left.
   abbrev pub Owes :
-      (is_committed : Bool) → State → Contents → Trace → Thread interface State → Type 0
+      (is_committed : Bol) → State → Contents → Trace → Thread interface State → Type 0
   Owes _ _ _ _ Thread.absent = ⊥
   Owes committed state memory trace (Thread.ready user) =
       (committed ≡ false) × (state ≡ setup.kernel) × plan.Before user memory trace
@@ -50,7 +50,7 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
           (λ back last later. (last ≡ setup.kernel) × Expected committed back memory later) rest
           pins.held state trace
 
-  pub record Holds (is_committed : Bool) (process : Process) : Type 0 where
+  pub record Holds (is_committed : Bol) (process : Process) : Type 0 where
     pub is_alone : IsAlone setup process
     pub owes :
         Owes is_committed process.kernel
@@ -58,7 +58,7 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
           process.trace
           (Threads-get process.threads 0)
 
-  mod _ {committed : Bool} {state : State} {memory : Contents} {trace : Trace} where
+  mod _ {committed : Bol} {state : State} {memory : Contents} {trace : Trace} where
     is_current : (thread : Thread interface State)
         → Owes committed state memory trace thread
         → linux.viewOf 0 state ≡ state
@@ -69,8 +69,8 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
     uncontested : (thread : Thread interface State)
         → Owes committed state memory trace thread
         → Thread-contested thread ≡ []
-    unfolding Thread-contested underLoose
-    uncontested (Thread.inKernel pins _) owes = ap (underLoose pins) owes.0
+    unfolding Thread-contested underLose
+    uncontested (Thread.inKernel pins _) owes = ap (underLose pins) owes.0
     uncontested _ _ = refl
 
     thread_is_modeled : (thread : Thread interface State)
@@ -90,9 +90,9 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
           | Thread.inKernel _ (KernelProg.ret _) ↦ λ owes. intact _ owes.1.0
           | Thread.inKernel _ (KernelProg.exit (KernelExit.thread _)) ↦ λ owes. intact _ owes.1.0
           | Thread.inKernel _ (KernelProg.exit _) ↦ λ owes. owes.2
-          | Thread.inKernel _ (KernelProg.ask (KernelReq.choose choice) _) ↦
+          | Thread.inKernel _ (KernelProg.ask (KernelReq.chose choice) _) ↦
               λ owes. (answerExists choice, intact _ owes.1.0)
-          | Thread.inKernel _ (KernelProg.ask (KernelReq.pinLoose buffer) _) ↦
+          | Thread.inKernel _ (KernelProg.ask (KernelReq.pinLose buffer) _) ↦
               λ owes. rw (Kernel-accessible_reach linux state buffer owes.2.0) (intact _ owes.1.0)
           | Thread.inKernel _ (KernelProg.ask (KernelReq.pinRead _) _) ↦ λ owes. absurd owes.2
           | Thread.inKernel _ (KernelProg.ask (KernelReq.pin _) _) ↦ λ owes. absurd owes.2
@@ -104,7 +104,7 @@ mod _ (setup : Setup) (world : Outside) (plan : Plan) where
           | _ ↦ λ _. tt
         ]
 
-mod _ {setup : Setup} {world : Outside} {plan : Plan} {committed : Bool} {process : Process}
+mod _ {setup : Setup} {world : Outside} {plan : Plan} {committed : Bol} {process : Process}
     (holds : Holds setup world plan committed process) where
   pub Holds-seenBy : UserMachine.seenBy linux process.machine 0 ≡ process.machine
   unfolding UserMachine.seenBy

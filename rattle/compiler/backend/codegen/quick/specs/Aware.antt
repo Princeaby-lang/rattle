@@ -8,12 +8,12 @@ from Rattle.flat.specs.View use IsNumbered, program_of
 from Rattle.flat.types use
     builder-Builder as Builder, builder-Change as Change, builder-Knowledge as Knowledge,
     builder-Target as Target
-from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, is_loop, kind_at, op_at
+from Rattle.flat_ir.specs.Program use IsShaped, Program, is_jump_to, is_lop, kind_at, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use IsDead, IsTracked, Lasts
 from Rattle.flat_stages.specs.Building use Begins
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -59,9 +59,9 @@ pub record IsEnd (b : Builder) (whole : Program) : Type 0 where
 
 mod _ (b : Builder) (whole : Program) where
   -- A variable held this value at each jump between two positions.
-  pub record Held (is_checked : Bool) (variable known since from until : ℕ) : Type 0 where
+  pub record Held (is_checked : Bol) (variable known since from until : ℕ) : Type 0 where
     pub at_jumps :
-        b.latest_loop < since
+        b.latest_lop < since
         → (position label : ℕ) → (from ≤ position) × (position < until)
         → is_jump_to label (op_at whole position) ≡ true
         → IsTracked whole is_checked variable known position
@@ -80,13 +80,13 @@ mod _ (b : Builder) (whole : Program) where
         × (position < it.position)
         × (it.position ≤ changed)
 
-  pub record IsKnowledge (is_checked : Bool) (variable : ℕ) (it : Knowledge) : Type 0 where
-    pub holds : b.latest_loop < it.since → IsTracked whole is_checked variable it.value (count b)
+  pub record IsKnowledge (is_checked : Bol) (variable : ℕ) (it : Knowledge) : Type 0 where
+    pub holds : b.latest_lop < it.since → IsTracked whole is_checked variable it.value (count b)
     pub held : Held is_checked variable it.value it.since it.changed (count b)
     pub is_logged : IsLogged variable it.changed
     pub is_past : it.changed < count b
 
-  pub record IsChange (is_checked : Bool) (it : Change) : Type 0 where
+  pub record IsChange (is_checked : Bol) (it : Change) : Type 0 where
     pub held : Held is_checked it.variable it.value it.since it.from (it.until + 1)
     pub is_logged : IsLogged it.variable it.changed
     pub is_past : (it.changed ≤ it.position) × (it.position < count b)
@@ -106,11 +106,11 @@ mod _ (b : Builder) (whole : Program) where
         → (0 < it.jumps) × (it.jumps ≡ 1 → (other : ℕ) → IsJumpAt label other → other ≡ from)
     pub how :
         IsTarget label it
-        ⊎ ((start : ℕ) × (start < count b) × (is_loop label (op_at whole start) ≡ true))
+        ⊎ ((start : ℕ) × (start < count b) × (is_lop label (op_at whole start) ≡ true))
 
-  pub record IsAware (is_checked : Bool) : Type 0 where
+  pub record IsAware (is_checked : Bol) : Type 0 where
     pub has_any : 0 < count b
-    pub loop_is_past : b.latest_loop < count b
+    pub lop_is_past : b.latest_lop < count b
     pub knows : (variable : ℕ) (it : Knowledge)
         → get_elem? b.variables variable ≡ some it
         → IsKnowledge is_checked variable it
@@ -130,7 +130,7 @@ mod _ (b : Builder) (whole : Program) where
               × (kind_at whole (count b - 1) ≡ Kind.Nothing))
 
   -- Unchecked, it needs no promise that a `Set` is a variable's last.
-  pub record IsOpenAs (is_checked : Bool) : Type 0 where
+  pub record IsOpenAs (is_checked : Bol) : Type 0 where
     pub is_numbered : IsNumbered b
     pub is_aware : IsAware is_checked
 

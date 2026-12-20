@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The test at a loop's head, and its copies.
+-- The test at a lop's head, and its copies.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Emitting use Extends, IsGiven, IsShort, SameTables, setup_of
@@ -10,7 +10,7 @@ from Rattle.flat.specs.Types.EmitEmitter use Emitter
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.specs.Written use is_used
 from Rattle.flat.types use emit-turns-Head as Head, encode-Encoder as Encoder
-from Rattle.flat_ir.specs.Program use Program, is_loop, op_at
+from Rattle.flat_ir.specs.Program use Program, is_lop, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Internal.Selected use
     Does, EndsWith, IsChosen, IsCopied, IsMarked, Tests, condition_of, is_simple, is_straight, mark,
@@ -19,11 +19,11 @@ from Rattle.flat_machine.specs.Internal.Shows use Setup, settled
 from Rattle.flat_machine.specs.Lines use Line, branch, here
 from RattleLanguage.Options use all
 from RattleTables.Table use IsIn
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
-abbrev pub IsKept : Emitter → (position : ℕ) → Kind → Bool → Type 0
+abbrev pub IsKept : Emitter → (position : ℕ) → Kind → Bol → Type 0
 IsKept e position kind is =
     let op = op_at (swept e.b.now e.s.now) position in
     (is ≡ true → (op.kind ≡ kind) × (op ≡ op_at (program_of e.b.now) position))
@@ -69,7 +69,7 @@ mod _ (it : Setup) where
       pub is_simple : is_simple it (op_at it.program position).kind ≡ true
       pub does : Does it position false settled lines settled
 
-  -- The lines so far do the steps from the loop's start up to `position`.
+  -- The lines so far do the steps from the lop's start up to `position`.
   pub record Copied (from start position : ℕ) (old new : Encoder) : Type 1 where
     pub lines : List Line
     pub extends : Extends old new lines
@@ -78,13 +78,13 @@ mod _ (it : Setup) where
         → IsCopied it from (start + 17 - position) position settled rest
         → IsCopied it from 17 start settled (lines ++ rest)
 
--- The jump at `from` goes to this loop, which starts with a test.
+-- The jump at `from` goes to this lop, which starts with a test.
 pub record IsHead (e : Emitter) (from : ℕ) (jump : Op) (head : Head) : Type 0 where
   pub order : (head.start < head.test) × (head.test < from) × (head.test ≤ head.start + 17)
   pub is_bound : is_used e.out.old jump.c ≡ true
   pub holds : (given : IsGiven e)
       → let it = setup_of given in
-        (is_loop jump.c (op_at it.program head.start) ≡ true)
+        (is_lop jump.c (op_at it.program head.start) ≡ true)
         × MayRepeat it.program head.start head.test
         × IsMarked it head.test
         × (head.label ≡ mark it head.test)

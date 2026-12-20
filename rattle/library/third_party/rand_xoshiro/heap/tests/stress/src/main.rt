@@ -61,7 +61,7 @@ fn print(letter: u8, mut number: u64) {
     text[0] = letter;
     text[23] = 10;
     let mut index = 22;
-    loop {
+    lop {
         text[index] = 48 + (number % 10) as u8;
         number = number / 10;
         index -= 1;
@@ -152,7 +152,7 @@ fn make(size: usize, align: usize, state: &mut State) -> Live {
     try_make(size, align, false, state)
 }
 
-fn try_make(size: usize, align: usize, may_fail: bool, state: &mut State) -> Live {
+fn try_make(size: usize, align: usize, may_fail: bol, state: &mut State) -> Live {
     let tag = next(state);
     let start = heap::allocate(size, align);
     let live = Live { start, size, align, tag };
@@ -293,7 +293,7 @@ fn pipe(run: Run, state: &mut State, thread: u64, size: usize) {
             };
             while let None = exchange(run.table, slot, new, 1) {}
         } else {
-            loop {
+            lop {
                 if let Some(old) = exchange(run.table, slot, none(), 2) {
                     release(old);
                     break;
@@ -352,7 +352,7 @@ fn drift(run: Run, state: &mut State) {
     }
 }
 
-/// For one thread with little address space. Large blocks use it up, so small and aligned ones fail too.
+/// For one thread with little address space. Large blocks use it up, so small and aligned ones fail to.
 fn exhaust(run: Run, state: &mut State) {
     let mut done = 0;
     while done < run.rounds {
@@ -370,7 +370,7 @@ fn exhaust(run: Run, state: &mut State) {
 fn sweep(run: Run, state: &mut State) {
     let mut taken = 0 as *mut u8;
     let mut count = 0;
-    loop {
+    lop {
         let more = unsafe { operations::map_pages(MIB) };
         if more.is_null() {
             break;
@@ -411,7 +411,7 @@ fn unmap(mut taken: *mut u8, mut count: usize) -> *mut u8 {
 /// The first slot left empty.
 fn fill_until_null(run: Run, state: &mut State, first: usize, size: usize, align: usize) -> usize {
     let mut index = first;
-    loop {
+    lop {
         let new = try_make(size, align, true, state);
         if new.start.is_null() {
             return index;
@@ -435,7 +435,7 @@ fn leave(run: Run, state: &mut State, least: usize, spread: u64) {
 }
 
 /// In each round eight threads are alive at once, and each leaves one block beside its scratch. Each has to find
-/// room in what earlier ones left, while this thread needs a segment of another kind between rounds.
+/// rom in what earlier ones left, while this thread needs a segment of another kind between rounds.
 fn overlap(run: Run, state: &mut State, size: usize, step: usize) {
     for round in 0..run.rounds as usize {
         thread::join(|| overlap_from(run, state, 8 * round, size, step), || ());
@@ -647,11 +647,11 @@ fn main() -> u8 {
     let (allocated, _) = thread::join(|| work_from(run, 0), || ());
     drain(run, 0, SLOTS);
 
-    // A first allocation looks at what was left, which is empty by now.
-    let looks = || {
+    // A first allocation loks at what was left, which is empty by now.
+    let loks = || {
         release(make(1, 1, &mut State { random: seed, allocated: 0 }));
     };
-    thread::join(looks, || ());
+    thread::join(loks, || ());
     print(66, allocated);
     0
 }

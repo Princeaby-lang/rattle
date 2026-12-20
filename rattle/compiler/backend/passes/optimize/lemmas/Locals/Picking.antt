@@ -24,19 +24,19 @@ from Rattle.mir_optimizer.specs.Traversal.Writing use numbered_arms
 from Rattle.mir_optimizer.specs.Types.Picking.PassesPickChoice use Choice
 from Rattle.mir_optimizer.specs.Types.Picking.PassesPickCut use Cut
 from RattleDenotation.Context use Context
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, assign, constant, copy, deref, element_of, field_of, further, load,
     unaligned, usize
 from RattleMirOptimizer.Operands use
     PlaceBy, arm_for, in_assign, in_deref, in_element, in_field, in_further, in_load, in_unaligned,
     written_switch
-from RattleMirOptimizer.Proofs.Lists use found_below
+from RattleMirOptimizer.Profs.Lists use found_below
 from RattleMirOptimizer.Propagate use
     Picks, Replaced, at_element, of_definition, of_pick, past_field
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length, length-map
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -106,11 +106,11 @@ all_below P f (suc count) each =
 abbrev key_for : (bits last : ℕ) → ℕ
 key_for bits last = cond (ltb bits last) bits last
 
--- Arms that end in the default's own code are as good as the default.
+-- Arms that end in the default's own code are as god as the default.
 numbered_then : (first bits : ℕ) (arms : List Body) (extra last : Body)
     → arm_for (numbered_arms first (arms ++ [ extra ]) last) bits
       ≡ cond
-          (native.Bool.eqb bits (first + length arms))
+          (native.Bol.eqb bits (first + length arms))
           (arm_for (numbered_arms first arms extra) bits)
           (arm_for (numbered_arms first arms last) bits)
 numbered_then first bits [] extra last = grind_qf
@@ -180,7 +180,7 @@ mod _ (target : Local) (place : Written) (it : Choice)
               knows_nothing))
         written_switch
     where
-      either : (f : ℕ → Body) (bits : ℕ) (test : Bool)
+      either : (f : ℕ → Body) (bits : ℕ) (test : Bol)
           → cond test (f bits) (f it.last) ≡ f (cond test bits it.last)
       either _ _ true = refl
       either _ _ false = refl
@@ -188,7 +188,7 @@ mod _ (target : Local) (place : Written) (it : Choice)
       chosen : (bits : ℕ) → (bits ≡ key_for bits it.last) ⊎ (suc it.last ≤ bits)
       chosen bits = by_test (ltb it.last bits) refl
         where
-          by_test : (test : Bool)
+          by_test : (test : Bol)
               → ltb it.last bits ≡ test
               → (bits ≡ key_for bits it.last) ⊎ (suc it.last ≤ bits)
           by_test true h = inr (grind_qf only h)

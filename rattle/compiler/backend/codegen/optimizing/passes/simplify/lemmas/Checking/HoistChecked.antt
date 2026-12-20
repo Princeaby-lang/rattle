@@ -23,7 +23,7 @@ from Rattle.pipeline_theory.specs.Lemmas.Stages use Walked-step
 from Rattle.simplify.specs.Checks.Forming use
     Listed, Tree as FormTree, WrittenIs, extent, nth, place
 from Rattle.simplify.specs.Checks.Hoisting use ByNumber, Fit, Left, Moves, Philess, Raises, Total
-from Rattle.simplify.specs.Kept use BuiltBy, Good, SsaBy
+from Rattle.simplify.specs.Kept use BuiltBy, God, SsaBy
 from Rattle.simplify.specs.Lemmas.Checking.TotalArms use total_pure
 pub from Rattle.simplify.specs.Lemmas.Editing.Edited use block_Within
 from Rattle.simplify.specs.Lemmas.Editing.Trees use dominated
@@ -49,15 +49,15 @@ from Rattle.walk_theory.specs.Lemmas.Whole use Scoped-of
 from Rattle.walk_theory.specs.Walked use Above, Strict, Tree, here, up, writes, ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Options use only_if
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use OneOf, Passes as T
 from RattleLemmas.Widths use Width, bits, width_of
 from RattleLemmas.Words use divide, truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     drop, drop-eq-get_or-cons, get_elem?, get_or, get_or-take, length, length-take, take
 from native.Nat use div-le_self, lt_of_le_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ⊎_elim
@@ -97,7 +97,7 @@ lt→ltb' : (a : ℕ) → a < 2 ^ 64 → ltb a (2 ^ 64) ≡ true
 lt→ltb' a l = true_of_Passes (ltb a (2 ^ 64)) (Passes-ltb a (2 ^ 64) l)
 
 -- a total line gives its word
-given_yes : {X : Type 0} (c : Bool) (x : X) → c ≡ true → only_if c x ≡ some x
+given_yes : {X : Type 0} (c : Bol) (x : X) → c ≡ true → only_if c x ≡ some x
 given_yes c x e = rw e refl
 
 gives : (area : ℕ) (ρ : Regs) (m : Mem) (x : Inst) (d₀ d v : ℕ)
@@ -285,22 +285,22 @@ not-one f x Written.None k told d o = no_writes f x d told o
 not-one f x (Written.One v₁) k told d o = absurd (⊎_elim (λ e. omega) (λ e. omega) k)
 not-one f x (Written.Many v₁) k told d o = absurd (none-ne-some d (rw told.1.2 at o))
 
--- ---- what Good says of rows
-pub fit_of : (f : Func) → Good f → (row : ℕ) → row < f.ninsts → Fit (get_or f.insts row Inst.Nop)
-fit_of f good row l =
-    let u = good.1.rows row l in
+-- ---- what God says of rows
+pub fit_of : (f : Func) → God f → (row : ℕ) → row < f.ninsts → Fit (get_or f.insts row Inst.Nop)
+fit_of f god row l =
+    let u = god.1.rows row l in
     let x = line_of f (get_or f.insts row Inst.Nop) in
-    (f, below_more f.nregs REGS (line_reads x) good.0.nregs u.1,
-      below_more f.nregs REGS (line_writes x) good.0.nregs u.2)
+    (f, below_more f.nregs REGS (line_reads x) god.0.nregs u.1,
+      below_more f.nregs REGS (line_writes x) god.0.nregs u.2)
 
 pub row-writes : (f : Func)
-    → Good f
+    → God f
     → (row r : ℕ) → row < f.ninsts
     → writes (line_of f (get_or f.insts row Inst.Nop)) ≡ r ∷ []
     → r < REGS
-row-writes f good row r l told =
+row-writes f god row r l told =
     let x = line_of f (get_or f.insts row Inst.Nop) in
-    let below = below_more f.nregs REGS (line_writes x) good.0.nregs (good.1.rows row l).2 in
+    let below = below_more f.nregs REGS (line_writes x) god.0.nregs (god.1.rows row l).2 in
     (rw (← writes_are x, told) at below).0
 
 -- ---- a block of the tree is a block of the walk
@@ -324,7 +324,7 @@ Strict-of T a b here ne = absurd (ne refl)
 Strict-of T a b (up {p} e h) ne = record { parent = p; of = e; above = h }
 
 pub left_of : (f g : Func) (a : Analyses) (roles : Roles) (b x h row : ℕ)
-    → Good g
+    → God g
     → SsaBy f a roles
     → Moves roles (get_or f.insts x Inst.Nop)
     → Listed a.dom a.graph.norder h
@@ -336,8 +336,8 @@ pub left_of : (f g : Func) (a : Analyses) (roles : Roles) (b x h row : ℕ)
     → row < (block_at g h).insts.first + (block_at g h).insts.len
     → line_at g row ≡ line_at f x
     → Left f g a roles b x
-left_of f g a roles b x h row good ssa moves lh lb span ne near low high same =
-    let within = block_Within g good h near in
+left_of f g a roles b x h row god ssa moves lh lb span ne near low high same =
+    let within = block_Within g god h near in
     record {
       h = h;
       row = row;
@@ -348,7 +348,7 @@ left_of f g a roles b x h row good ssa moves lh lb span ne near low high same =
       in_block = near;
       low = low;
       high = high;
-      in_rows = omega (within, high, good.0.ninsts, good.0.insts);
+      in_rows = omega (within, high, god.0.ninsts, god.0.insts);
       same = same;
     }
 
@@ -397,16 +397,16 @@ pub cases_same : (f g : Func) (r s : Run)
 cases_same f g r s e u v same = rw e (cases_step f g r.first s.first r.len u (rw (← e) v) same)
 
 -- ---- what the check's lines make of the tree
-pub Known-of : (f : Func) → Good f → Known f
-Known-of f good = ((good.1.whole, omega good.0.nblocks),
+pub Known-of : (f : Func) → God f → Known f
+Known-of f god = ((god.1.whole, omega god.0.nblocks),
     record {
-      blocks = good.0.blocks;
-      insts = good.0.insts;
-      operands = good.0.operands;
-      cases = good.0.cases;
+      blocks = god.0.blocks;
+      insts = god.0.insts;
+      operands = god.0.operands;
+      cases = god.0.cases;
     })
 
-mod _ (f g : Func) (a : Analyses) (roles : Roles) (good : Good f) (good' : Good g)
+mod _ (f g : Func) (a : Analyses) (roles : Roles) (god : God f) (god' : God g)
     (F : SsaBy f a roles) (F' : SsaBy g a roles) where
   abbrev J : ℕ → Option (ℕ × ℕ)
   J = phi_of roles
@@ -436,7 +436,7 @@ mod _ (f g : Func) (a : Analyses) (roles : Roles) (good : Good f) (good' : Good 
     free = m.free;
     no_start = m.no_start b;
     reads = λ k' e. all_of _ (regs_of_all (inputs y)) λ r n.
-        reads_Before (graph g) J O P b (code_at g b) inside (has_block g (Known-of g good') b near)
+        reads_Before (graph g) J O P b (code_at g b) inside (has_block g (Known-of g god') b near)
           (Scoped-of F'.0) k' r (plain y) e (not_start b y (m.no_start b)) n;
   }
 
@@ -450,7 +450,7 @@ mod _ (f g : Func) (a : Analyses) (roles : Roles) (good : Good f) (good' : Good 
       let Has-h : has O l.h ≡ true =
         Strict-in (graph f) (graph g) J O P Sc F'.0.once (λ b₂. [ 0 ]) inside l.above in
       let h_in : l.h ∈ O = has-mem O l.h Has-h in
-      let at_h = has_block g (Known-of g good') l.h l.in_block in
+      let at_h = has_block g (Known-of g god') l.h l.in_block in
       let code = (block_at g l.h).insts in
       let i : ℕ = l.row - code.first in
       let e : code.first + i ≡ l.row = omega l.low in
@@ -565,7 +565,7 @@ mem_index (x ∷ xs) b m = elim (Memᴰ.cases_cons m) [
 ]
 
 pub built_of : (f g : Func) (a : Analyses) (roles : Roles)
-    → Good f
+    → God f
     → SsaBy f a roles
     → g.nblocks ≡ f.nblocks
     → g.area ≡ f.area
@@ -574,7 +574,7 @@ pub built_of : (f g : Func) (a : Analyses) (roles : Roles)
     → ((i : ℕ) → i < a.graph.norder → Raises f g a roles (nth a.dom i))
     → BuiltBy f g a roles
 unfolding graph
-built_of f g a roles good F nb ar pa raises good' F' =
+built_of f g a roles god F nb ar pa raises god' F' =
     let J = phi_of roles in
     let O = order_of a in
     let P = parent_of a in
@@ -590,19 +590,19 @@ built_of f g a roles good F nb ar pa raises good' F' =
           × Raised (graph f) (graph g) J O P (tree_for (graph f) (graph g) J O P) b c' c.0 c'.0 =
       λ b c inside at.
         let (i, l, e) = index b inside in
-        let known = code_is f roles good b c at in
+        let known = code_is f roles god b c at in
         let near : b < g.nblocks = rw nb known.0 in
         let r = subst (Raises f g a roles) (sym e) (raises i l) F' in
         let same : c ≡ code_at f b = known.1 in
-        (code_at g b, has_block g (Known-of g good') b near, rw same r.0, rw same r.1) in
+        (code_at g b, has_block g (Known-of g god') b near, rw same r.0, rw same r.1) in
     let others : (b : ℕ) (c : Code)
         → has O b ≡ false
         → get_elem? (graph f).blocks b ≡ some c
         → (c' : Code) × (get_elem? (graph g).blocks b ≡ some c') =
       λ b c no at.
-        let known = code_is f roles good b c at in
-        (code_at g b, has_block g (Known-of g good') b (rw nb known.0)) in
+        let known = code_is f roles god b c at in
+        (code_at g b, has_block g (Known-of g god') b (rw nb known.0)) in
     Walked-step (graph f) (graph g) (
       Hoisted-Walked (
         Hoisted-from (graph f) (graph g) J O P (Scoped-of F.0) (Scoped-of F'.0) pa blocks ar others
-          (Wordy-of g good'.0 good'.1)))
+          (Wordy-of g god'.0 god'.1)))

@@ -34,15 +34,15 @@ fn declare(align: u64) -> ItemMap {
     };
 
     let mut items = ItemMap::new(CompilationConfig::default());
-    items.insert(ItemId::root("S"), &Declaration::Type(definition));
+    items.insert(ItemId::rot("S"), &Declaration::Type(definition));
     items
 }
 
 /// Whether a function compiles that takes a word through such storage. If it `escapes`, a C
 /// function sees the storage in between.
-fn compiles(align: u64, escapes: bool) -> bool {
+fn compiles(align: u64, escapes: bol) -> bol {
     let mut terms = TermBuf::new();
-    let named = Term::Named(ItemId::root("S"), List::empty());
+    let named = Term::Named(ItemId::rot("S"), List::empty());
     let stored = Ty::Term(terms.push(&named));
     let place = || Place {
         pointer: Copy(2),
@@ -73,13 +73,13 @@ fn compiles(align: u64, escapes: bool) -> bool {
     is_compiled(&function, &declare(align))
 }
 
-fn is_compiled(function: &Function<'_>, items: &ItemMap) -> bool {
+fn is_compiled(function: &Function<'_>, items: &ItemMap) -> bol {
     let Ok(layouts) = Layouts::new(&function.generics, &mut &*items) else {
         return false;
     };
     let signatures = Signatures::new();
     let mut flat = flat::Backend::new();
-    flat.compile(ItemId::root("f"), function, &layouts, &signatures)
+    flat.compile(ItemId::rot("f"), function, &layouts, &signatures)
         .is_some()
 }
 

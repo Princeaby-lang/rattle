@@ -8,8 +8,8 @@ from Rattle.parts.types use Operands, Parts, Prefix, Trailer
 from Rattle.x64.types use
     Rm, ShiftOp, vector-FloatLaneOp as FloatLaneOp, vector-LaneOp as LaneOp,
     vector-PackedOp as PackedOp, vector-Whole as Whole
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 
 abbrev pub between : Prefix → ℕ → ℕ → Vreg → Trailer → Parts
 between p o r x t = record {
@@ -106,7 +106,7 @@ rounded s b Float.F64 d q = over Prefix.P66 (s + 1) d q (Trailer.One b)
 abbrev pub rounding : ℕ → FloatUn → Float → Vreg → Rm → Parts
 rounding s FloatUn.Sqrt f d q = missing
 rounding s FloatUn.Trunc f d q = rounded s 11 f d q
-rounding s FloatUn.Floor f d q = rounded s 9 f d q
+rounding s FloatUn.Flor f d q = rounded s 9 f d q
 rounding s FloatUn.Ceil f d q = rounded s 10 f d q
 rounding s FloatUn.Round f d q = missing
 rounding s FloatUn.RoundEven f d q = rounded s 8 f d q
@@ -121,7 +121,7 @@ floats FloatLaneOp.Sub f d q = by_opcode FloatLaneOp.Sub f d q
 floats FloatLaneOp.Div f d q = by_opcode FloatLaneOp.Div f d q
 floats (FloatLaneOp.Of FloatUn.Sqrt) f d q = by_opcode (FloatLaneOp.Of FloatUn.Sqrt) f d q
 floats (FloatLaneOp.Of FloatUn.Trunc) f d q = rounding 0x3a08 FloatUn.Trunc f d q
-floats (FloatLaneOp.Of FloatUn.Floor) f d q = rounding 0x3a08 FloatUn.Floor f d q
+floats (FloatLaneOp.Of FloatUn.Flor) f d q = rounding 0x3a08 FloatUn.Flor f d q
 floats (FloatLaneOp.Of FloatUn.Ceil) f d q = rounding 0x3a08 FloatUn.Ceil f d q
 floats (FloatLaneOp.Of FloatUn.Round) f d q = rounding 0x3a08 FloatUn.Round f d q
 floats (FloatLaneOp.Of FloatUn.RoundEven) f d q = rounding 0x3a08 FloatUn.RoundEven f d q
@@ -193,13 +193,13 @@ shift_all_opcode ShiftOp.Shl w = by_width w 0 0x0ff1 0x0ff2 0x0ff3
 shift_all_opcode ShiftOp.Shr w = by_width w 0 0x0fd1 0x0fd2 0x0fd3
 shift_all_opcode ShiftOp.Sar w = by_width w 0 0x0fe1 0x0fe2 0
 
-abbrev pub is_quad : Width → Bool
+abbrev pub is_quad : Width → Bol
 is_quad Width.W8 = false
 is_quad Width.W16 = false
 is_quad Width.W32 = false
 is_quad Width.W64 = true
 
-abbrev pub with_rex_w : Bool → Parts → Parts
+abbrev pub with_rex_w : Bol → Parts → Parts
 with_rex_w b p = record {
   prefix = p.prefix;
   force_rex = p.force_rex;
@@ -225,13 +225,13 @@ whole (Whole.ShiftBy o w) d q =
 whole (Whole.ShiftAll o w) d q = over Prefix.P66 (shift_all_opcode o w) d q Trailer.None
 whole (Whole.Spread w) d q = over Prefix.P66 (spread_opcode w) d q Trailer.None
 
-abbrev pub shifts_at : Bool → Width → Bool
+abbrev pub shifts_at : Bol → Width → Bol
 shifts_at quad Width.W8 = false
 shifts_at quad Width.W16 = true
 shifts_at quad Width.W32 = true
 shifts_at quad Width.W64 = quad
 
-abbrev pub has_shift : ShiftOp → Width → Bool
+abbrev pub has_shift : ShiftOp → Width → Bol
 has_shift ShiftOp.Rol w = false
 has_shift ShiftOp.Shl w = shifts_at true w
 has_shift ShiftOp.Shr w = shifts_at true w

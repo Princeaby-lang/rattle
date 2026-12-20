@@ -10,24 +10,24 @@ from Rattle.machine.types use Width
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp
 from RattleLemmas.Lanes use saturate_signed
-from RattleLemmas.Proofs.Bits.Masks use bit_and-lt-two-pow
-from RattleLemmas.Proofs.Tests use Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb
-from RattleLemmas.Proofs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
+from RattleLemmas.Profs.Bits.Masks use bit_and-lt-two-pow
+from RattleLemmas.Profs.Tests use Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb
+from RattleLemmas.Profs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
 from RattleLemmas.Widths use Width as W, bits, of_ℤ, sign_place, to_ℤ
 from RattleLemmas.Words use sign_bit, sign_extend, truncate, twice, wrapping_add, wrapping_sub
 from native.Bits use bit_and-div-two-pow, bit_xor-div-two-pow, bit_xor-lt-two-pow, two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
 from native.Nat use add-div_right, add-mod_right, div-eq_of_lt, mod-eq_of_lt
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
--- the room between a lane and the lane of twice its width
-pub room : (u : Width) → 2 ^ bits (width u) * 2 ≤ 2 ^ sign_place (twice (width u))
-room Width.W8 = omega
-room Width.W16 = omega
-room Width.W32 = omega
-room Width.W64 = omega
+-- the rom between a lane and the lane of twice its width
+pub rom : (u : Width) → 2 ^ bits (width u) * 2 ≤ 2 ^ sign_place (twice (width u))
+rom Width.W8 = omega
+rom Width.W16 = omega
+rom Width.W32 = omega
+rom Width.W64 = omega
 
 -- the low bits of a wide number just under 0
 pub wrapped_under : (u : Width) (n : ℕ)
@@ -61,7 +61,7 @@ extended_high w v x l h =
 pub near_in : (u : Width) (t : ℕ) → t < 2 ^ sign_place (width u) → saturate_signed (width u) t ≡ t
 near_in u t l =
     let w = width u in
-    let more = room u in
+    let more = rom u in
     let double = two-pow-bits w in
     rw (to_ℤ-pos (twice w) t omega,
         is_true (ltb t (2 ^ sign_place w)) (Passes-ltb t (2 ^ sign_place w) l))
@@ -84,7 +84,7 @@ pub near_under : (u : Width) (n : ℕ)
       ≡ 2 ^ bits (twice (width u)) - suc n
 near_under u n l =
     let w = width u in
-    let more = room u in
+    let more = rom u in
     let double = two-pow-bits w in
     rw (to_ℤ-negsuc (twice w) n omega,
         is_true (ltb n (2 ^ sign_place w)) (Passes-ltb n (2 ^ sign_place w) l))
@@ -103,13 +103,13 @@ near_below u n l h =
       refl
 
 -- whether two signs differ
-abbrev pub differ : Bool → Bool → Bool
+abbrev pub differ : Bol → Bol → Bol
 differ true true = false
 differ true false = true
 differ false true = true
 differ false false = false
 
-abbrev flag : Bool → ℕ
+abbrev flag : Bol → ℕ
 flag t = cond t 1 0
 
 top_digit : (h p : ℕ) → p < 2 ^ h * 2 → p / 2 ^ h ≡ flag (leb (2 ^ h) p)
@@ -129,19 +129,19 @@ top_digit h p small =
 no_flag : (n : ℕ) → n ≡ 1 → n ≡ 0 → ⊥
 no_flag n p q = omega
 
-flag_same : (a b : Bool) → flag a ≡ flag b → a ≡ b
+flag_same : (a b : Bol) → flag a ≡ flag b → a ≡ b
 flag_same true true e = refl
 flag_same true false e = absurd (no_flag (flag true) refl e)
 flag_same false true e = absurd (no_flag (flag true) refl (sym e))
 flag_same false false e = refl
 
-digits_and : (a b : Bool) → bit_and (flag a) (flag b) ≡ flag (a && b)
+digits_and : (a b : Bol) → bit_and (flag a) (flag b) ≡ flag (a && b)
 digits_and true true = refl
 digits_and true false = refl
 digits_and false true = refl
 digits_and false false = refl
 
-digits_xor : (a b : Bool) → bit_xor (flag a) (flag b) ≡ flag (differ a b)
+digits_xor : (a b : Bol) → bit_xor (flag a) (flag b) ≡ flag (differ a b)
 digits_xor true true = refl
 digits_xor true false = refl
 digits_xor false true = refl
@@ -223,7 +223,7 @@ add_positive u x y lx ly =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     let some_top = two-pow-pos (sign_place w) in
     let fits : x + y < 2 ^ bits w = omega in
     let fits_wide : x + y < 2 ^ bits v = omega in
@@ -252,7 +252,7 @@ add_apart_value u x y lx ly hy =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     let e = 2 ^ bits v - suc (2 ^ bits w - suc y) in
     elim (dec_lt (x + y) (2 ^ bits w)) [
       | yes l ↦
@@ -275,7 +275,7 @@ add_apart_value u x y lx ly hy =
     ]
 
 -- its sign is not both signs
-apart_flag : (a b c : Bool) → differ a b ≡ true → (differ a c && differ b c) ≡ false
+apart_flag : (a b c : Bol) → differ a b ≡ true → (differ a c && differ b c) ≡ false
 apart_flag true true c e = let z : false ≡ true = e in absurd (false≢true z)
 apart_flag true false true e = refl
 apart_flag true false false e = refl
@@ -300,7 +300,7 @@ add_negative u x y lx ly hx hy =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     let some_top = two-pow-pos (sign_place w) in
     let t = x + y - 2 ^ bits w in
     let fits : t < 2 ^ bits w = omega in
@@ -401,7 +401,7 @@ difference_alike u x y hx hy far near =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     elim (dec_lt x y) [
       | yes l ↦
           let n = y - x - 1 in
@@ -434,7 +434,7 @@ subtract_negative u x y lx ly hy =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     let some_top = two-pow-pos (sign_place w) in
     let t = x + 2 ^ bits w - y in
     let fits : t < 2 ^ bits w = omega in
@@ -471,7 +471,7 @@ subtract_positive u x y lx hx ly =
     let v = twice w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     let some_top = two-pow-pos (sign_place w) in
     let n = (2 ^ bits w - suc x) + y in
     let whole : (2 ^ bits v - suc (2 ^ bits w - suc x)) + 2 ^ bits v - y
@@ -511,7 +511,7 @@ subtract_lane u x y hx hy =
     let H = 2 ^ sign_place w in
     let double = two-pow-bits w in
     let wide = two-pow-bits v in
-    let more = room u in
+    let more = rom u in
     elim (dec_lt x H) [
       | yes lx ↦ elim (dec_lt y H) [
         | yes ly ↦

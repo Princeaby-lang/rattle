@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Reading straight into a vector's spare room.
+//! Reading straight into a vector's spare rom.
 
 use crate::intrinsics;
 use crate::vec::Vec;
 
-/// Returns Linux's answer. The caller reserves the room, and with none this aborts.
+/// Returns Linux's answer. The caller reserves the rom, and with none this aborts.
 #[partial]
 #[unconfined]
 pub(crate) fn read(bytes: &mut Vec<u8>, file: u32) -> isize
@@ -20,14 +20,14 @@ pub(crate) fn read(bytes: &mut Vec<u8>, file: u32) -> isize
     let place = bytes as *mut Vec<u8>;
     unsafe {
         let (buffer, len, capacity) = intrinsics::load::<Vec<u8>>(place).into_parts();
-        let room = capacity - len;
-        if room < 1 {
+        let rom = capacity - len;
+        if rom < 1 {
             intrinsics::heap_overflow();
         }
 
         let first: *const u8 = intrinsics::retype(buffer);
         let start = intrinsics::with_addr(first, intrinsics::addr(first) + len);
-        let answer = intrinsics::read(file, start, room);
+        let answer = intrinsics::read(file, start, rom);
         if answer < 0 {
             intrinsics::store(place, Vec::from_parts(buffer, len, capacity));
             return answer;

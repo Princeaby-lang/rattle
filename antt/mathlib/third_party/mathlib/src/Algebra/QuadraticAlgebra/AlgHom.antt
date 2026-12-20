@@ -106,7 +106,7 @@ use std.Logic.Iff
 mod Fin where
   pub from mathlib.Algebra.Arithmetic.Fin use elim0
   unfoldable pub from mathlib.Algebra.Arithmetic.FinLemmas use cases, induction, induction-go
-  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-loop
+  unfoldable pub from mathlib.Core.Data.Fin.Fold.Fin use foldr, foldr-lop
   unfoldable pub from mathlib.Data.Fin.Tuple.Basic.Fin use cons
 mod Finsupp where
   unfoldable pub from mathlib.Data.Finsupp.Defs.Finsupp use equiv_fun_on_finite
@@ -153,7 +153,7 @@ pub mod QuadraticAlgebra where
   unfoldable pub from mathlib.Algebra.QuadraticAlgebra.Defs.QuadraticAlgebra use
       C, basis, equiv_prod, linear_equiv_tuple
 
-mod Root where
+mod Rot where
   pub mod QuadraticAlgebra where
     pub from mathlib.Algebra.QuadraticAlgebra.Basic use QuadraticAlgebra-omega as omega
 
@@ -161,13 +161,13 @@ pub mod QuadraticAlgebra where
   smul-omega-sub-eq {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {a b a' b' : R}
       (f : QuadraticAlgebra R a b →ₐ⟨ R ⟩ QuadraticAlgebra R a' b')
-      → (⟦ trace {a = a'} {b = b'} ⟧ (⟦ f ⟧ Root.QuadraticAlgebra.omega) - b)
-          • ⟦ f ⟧ Root.QuadraticAlgebra.omega
+      → (⟦ trace {a = a'} {b = b'} ⟧ (⟦ f ⟧ Rot.QuadraticAlgebra.omega) - b)
+          • ⟦ f ⟧ Rot.QuadraticAlgebra.omega
         ≡ ⟦ algebra_map R (QuadraticAlgebra R a' b') ⟧
-            (⟦ norm {a = a'} {b = b'} ⟧ (⟦ f ⟧ Root.QuadraticAlgebra.omega))
+            (⟦ norm {a = a'} {b = b'} ⟧ (⟦ f ⟧ Rot.QuadraticAlgebra.omega))
           + a • 𝟙
   smul-omega-sub-eq {R} {a} {b} {a'} {b'} f =
-      let w : QuadraticAlgebra R a' b' = ⟦ f ⟧ Root.QuadraticAlgebra.omega in
+      let w : QuadraticAlgebra R a' b' = ⟦ f ⟧ Rot.QuadraticAlgebra.omega in
       let t : R = ⟦ trace {a = a'} {b = b'} ⟧ w in
       let N : QuadraticAlgebra R a' b' =
         ⟦ algebra_map R (QuadraticAlgebra R a' b') ⟧ (⟦ norm {a = a'} {b = b'} ⟧ w) in
@@ -178,11 +178,11 @@ pub mod QuadraticAlgebra where
           f in
       let K : t • w - N ≡ a • 𝟙 + b • w =
         sym (sq-eq-trace-smul-sub-norm w)
-        ∙ sym (map-pow f Root.QuadraticAlgebra.omega 2)
+        ∙ sym (map-pow f Rot.QuadraticAlgebra.omega 2)
         ∙ ap (λ z. ⟦ f ⟧ z) omega-pow-two-eq-add
-        ∙ map-add f (a • 𝟙) (b • Root.QuadraticAlgebra.omega)
+        ∙ map-add f (a • 𝟙) (b • Rot.QuadraticAlgebra.omega)
         ∙ ap₂ (λ x y. x + y) (S a 𝟙 ∙ ap (λ z. a • z) (map-one f))
-            (S b Root.QuadraticAlgebra.omega) in
+            (S b Rot.QuadraticAlgebra.omega) in
       rw (sub-smul t b w, ← sub-neg-eq-add N (a • 𝟙))
         (sub-eq-sub_iff_sub-eq-sub.1 (
           K
@@ -199,10 +199,10 @@ pub mod QuadraticAlgebra where
       pub to_matrix-AlgHom :
           ⟦ LinearMap.to_matrix (basis a b) (basis a' b') ⟧ (AlgHom.to_linear_map f)
           ≡ Matrix.of·
-              !⟨ !⟨ 𝟙 ， (⟦ f ⟧ Root.QuadraticAlgebra.omega).re ⟩ ， !⟨ 𝟘 ， (⟦ f ⟧
-                Root.QuadraticAlgebra.omega).im ⟩ ⟩
+              !⟨ !⟨ 𝟙 ， (⟦ f ⟧ Rot.QuadraticAlgebra.omega).re ⟩ ， !⟨ 𝟘 ， (⟦ f ⟧
+                Rot.QuadraticAlgebra.omega).im ⟩ ⟩
       unfolding AlgHom.to_linear_map Basis.of_equiv_fun DFunLike.coe Equiv.refl Equiv.trans
-          Fin.cases Fin.cons Fin.foldr Fin.foldr-loop Fin.induction Fin.induction-go
+          Fin.cases Fin.cons Fin.foldr Fin.foldr-lop Fin.induction Fin.induction-go
           Finsupp.equiv_fun_on_finite Finsupp.linear_equiv_fun_on_finite LinearEquiv.trans
           List.of_fn Matrix.of Matrix.vec_cons Multiset.Memᵖ Multiset.of_list
           Nat.Subtype.denumerable Nat.pow Nat.pred Nat.shift_right Nat.sub basis equiv_prod
@@ -229,7 +229,7 @@ pub mod QuadraticAlgebra where
       -- `𝟙, ω`, is `(f ω).im`.
       pub det-to_matrix-AlgHom :
           Matrix.det (⟦ LinearMap.to_matrix (basis a b) (basis a' b') ⟧ (AlgHom.to_linear_map f))
-          ≡ (⟦ f ⟧ Root.QuadraticAlgebra.omega).im
+          ≡ (⟦ f ⟧ Rot.QuadraticAlgebra.omega).im
       unfolding DFunLike.coe Equiv.refl Fin.cases Fin.cons Fin.induction Fin.induction-go Matrix
           Matrix.of Matrix.vec_cons
       det-to_matrix-AlgHom = rw (to_matrix-AlgHom, Matrix.det-Fin-two, mul-zero {M₀ = R},
@@ -248,7 +248,7 @@ pub mod QuadraticAlgebra where
       -- is regular, which is the determinant of `f` in the bases `𝟙, ω`, see
       -- `det-to_matrix-AlgHom`.
       pub IsRegular-im-omega_iff_Injective :
-          IsRegular (⟦ f ⟧ Root.QuadraticAlgebra.omega).im ↔ Injective ⟦ f ⟧
+          IsRegular (⟦ f ⟧ Rot.QuadraticAlgebra.omega).im ↔ Injective ⟦ f ⟧
       IsRegular-im-omega_iff_Injective = rw (← det-to_matrix-AlgHom) (
           Iff.trans IsRegular.iff_mem-non_zero_divisors (
             Iff.trans (Iff.symm Matrix.Nonsingular.iff_det-mem-non_zero_divisors) (
@@ -265,7 +265,7 @@ pub mod QuadraticAlgebra where
       -- An algebra homomorphism `f` between quadratic algebras is bijective exactly when `(f ω).im`
       -- is a unit, the injective case being `IsRegular-im-omega_iff_Injective`.
       pub IsUnit-im-omega_iff_Bijective :
-          IsUnit (⟦ f ⟧ Root.QuadraticAlgebra.omega).im ↔ Bijective ⟦ f ⟧
+          IsUnit (⟦ f ⟧ Rot.QuadraticAlgebra.omega).im ↔ Bijective ⟦ f ⟧
       unfolding Nat.Subtype.denumerable Nat.pow Nat.pred Nat.shift_right Nat.sub
       IsUnit-im-omega_iff_Bijective =
           let this : Surjective ⟦ f ⟧
@@ -297,14 +297,14 @@ pub mod QuadraticAlgebra where
     -- Any `R`-algebra isomorphism between quadratic algebras sends `ω` to an element
     -- whose imaginary part is a unit.
     pub IsUnit-im-omega_of_AlgEquiv : (e : QuadraticAlgebra R a b ≃ₐ⟨ R ⟩ QuadraticAlgebra R a' b')
-        → IsUnit (⟦ e ⟧ Root.QuadraticAlgebra.omega).im
+        → IsUnit (⟦ e ⟧ Rot.QuadraticAlgebra.omega).im
     unfolding AlgEquiv.to_alg_hom DFunLike.coe
     IsUnit-im-omega_of_AlgEquiv e =
         (IsUnit-im-omega_iff_Bijective (AlgEquiv.to_alg_hom e)).1 (AlgEquiv.bijective e)
 
     mod _ (f : QuadraticAlgebra R a b →ₐ⟨ R ⟩ QuadraticAlgebra R a' b') (hf : Injective ⟦ f ⟧) where
       -- An injective algebra homomorphism sends `ω` to an element of trace `b`.
-      pub trace-AlgHom-omega : ⟦ trace {a = a'} {b = b'} ⟧ (⟦ f ⟧ Root.QuadraticAlgebra.omega) ≡ b
+      pub trace-AlgHom-omega : ⟦ trace {a = a'} {b = b'} ⟧ (⟦ f ⟧ Rot.QuadraticAlgebra.omega) ≡ b
       unfolding DFunLike.coe C
       trace-AlgHom-omega = sub-eq-zero.0 (
           (IsRightRegular.mul_right_eq-zero_iff (IsRegular.right
@@ -312,9 +312,9 @@ pub mod QuadraticAlgebra where
             (ap (λ w. w.im) (smul-omega-sub-eq f) ∙ ap (◌+◌ 𝟘) (mul-zero a) ∙ add-zero 𝟘))
 
       -- An injective algebra homomorphism sends `ω` to an element of norm `- a`.
-      pub norm-AlgHom-omega : ⟦ norm {a = a'} {b = b'} ⟧ (⟦ f ⟧ Root.QuadraticAlgebra.omega) ≡ - a
+      pub norm-AlgHom-omega : ⟦ norm {a = a'} {b = b'} ⟧ (⟦ f ⟧ Rot.QuadraticAlgebra.omega) ≡ - a
       norm-AlgHom-omega =
-          let w : QuadraticAlgebra R a' b' = ⟦ f ⟧ Root.QuadraticAlgebra.omega in
+          let w : QuadraticAlgebra R a' b' = ⟦ f ⟧ Rot.QuadraticAlgebra.omega in
           let e : 𝟘 ≡ ⟦ algebra_map R (QuadraticAlgebra R a' b') ⟧ (⟦ norm {a = a'} {b = b'} ⟧ w)
                 + a • 𝟙 =
             sym (zero-smul R w)
@@ -334,7 +334,7 @@ pub mod QuadraticAlgebra where
           let Q' = QuadraticAlgebra R a' b' in
           let T = trace {a = a} {b = b} in
           let T' = trace {a = a'} {b = b'} in
-          let ω = Root.QuadraticAlgebra.omega {a = a} {b = b} in
+          let ω = Rot.QuadraticAlgebra.omega {a = a} {b = b} in
           rw (← re-smul-add-im-smul x, map-add {N = Q'} f (x.re • 𝟙) (x.im • ω),
             map-smul {X = Q} {Y = Q'}
               ⦃mahF = SemilinearMapClass-to_mul_action_semi_hom_class {σ = RingHom.id R}⦄ f x.re 𝟙,

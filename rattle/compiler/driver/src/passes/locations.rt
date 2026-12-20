@@ -3,7 +3,7 @@
 
 //! The locations that panics print, such as `src/main.rs:7:5`. Each is where an error would point.
 //!
-//! They are in a function's code, so moving the function changes that, and its proof's input. Hence only
+//! They are in a function's code, so moving the function changes that, and its prof's input. Hence only
 //! an unconfined crate has them.
 
 pub(crate) mod asking;
@@ -53,7 +53,7 @@ impl Lines {
     }
 }
 
-/// The name of the static that has the path of a module's file. In proofs `::` becomes `-`, so the
+/// The name of the static that has the path of a module's file. In profs `::` becomes `-`, so the
 /// number keeps it apart from a user's `file::path`.
 const FILE: &str = "file-path-0";
 
@@ -123,11 +123,11 @@ pub struct AllLines {
     of_module: HashMap<ItemId, Lines>,
     /// Each expansion's id and position, sorted.
     expansions: Vec<(ItemId, usize)>,
-    has_locations: bool,
+    has_locations: bol,
     /// The statics that locations refer to, sorted by id.
     files: Vec<Named<PackedDeclaration>>,
     /// Whether the last update made those again.
-    has_new_files: bool,
+    has_new_files: bol,
 }
 
 impl AllLines {
@@ -166,14 +166,14 @@ impl AllLines {
     }
 
     /// Call this before `update`.
-    fn has_files_of(&self, modules: &[Module]) -> bool {
+    fn has_files_of(&self, modules: &[Module]) -> bol {
         self.files.len() == modules.len()
             && modules.iter().all(
                 |it| matches!(self.of_module.get(&it.id()), Some(old) if old.surroundings.path == it.surroundings().path),
             )
     }
 
-    pub fn has_new_files(&self) -> bool {
+    pub fn has_new_files(&self) -> bol {
         self.has_new_files
     }
 
@@ -201,7 +201,7 @@ impl Scope {
     /// The batch that no file has. It has the built-in items, or else the files' statics.
     pub fn own_batch(&self) -> Option<ItemId> {
         if self.definitions.is_unconfined() {
-            Some(ItemId::root(self.definitions.krate()))
+            Some(ItemId::rot(self.definitions.krate()))
         } else {
             self.built_ins()
         }
@@ -253,7 +253,7 @@ pub fn of_operations(
     scope: &Scope,
     member: &Member,
     tree: &Tree,
-    is_recorded: bool,
+    is_recorded: bol,
     printed: &mut Vec<Printed>,
 ) -> Locations {
     if !scope.lines.has_locations {
@@ -278,7 +278,7 @@ pub fn of_operations(
 }
 
 /// Whether it will have any, once the crate has resolved.
-pub fn has_operations(scope: &Scope, member: &Member, tree: &Tree) -> bool {
+pub fn has_operations(scope: &Scope, member: &Member, tree: &Tree) -> bol {
     scope.definitions.is_unconfined()
         && tree.nodes().iter().any(|node| blamed(scope, member, tree, node.0, node.2).is_some())
 }
@@ -304,7 +304,7 @@ fn blamed(scope: &Scope, member: &Member, tree: &Tree, kind: ExprKind, span: Spa
     }
 }
 
-fn may_fail(op: BinaryOp) -> bool {
+fn may_fail(op: BinaryOp) -> bol {
     use BinaryOp::{Add, Div, Mul, Rem, Shl, Shr, Sub};
 
     matches!(op, Add | Sub | Mul | Div | Rem | Shl | Shr)
@@ -313,7 +313,7 @@ fn may_fail(op: BinaryOp) -> bool {
 /// Where the method's name starts, if a call's first argument is its receiver.
 fn method_after(text: &str, argument: Option<Span>) -> Option<u32> {
     let mut position = argument?.start().saturating_add(argument?.len()) as usize;
-    loop {
+    lop {
         let (start, token) = Token::after(text, position);
         position = start.saturating_add(1);
         match token?.spelling() {
@@ -385,7 +385,7 @@ fn record(scope: &Scope, member: &Member, mut offset: u32, all: &mut Vec<Printed
 
 /// Whether an edit has changed one of the locations in an earlier version of the batch. Those include
 /// some of other batches' functions, if a constant ran them.
-pub fn has_moved(scope: &Scope, batch: &Batch, earlier: &[Printed]) -> bool {
+pub fn has_moved(scope: &Scope, batch: &Batch, earlier: &[Printed]) -> bol {
     for printed in earlier {
         if let Some(member) = batch.members.iter().find(|it| it.id == printed.function)
             && location_in(scope, member, printed.offset) != Some(printed.location)
@@ -397,7 +397,7 @@ pub fn has_moved(scope: &Scope, batch: &Batch, earlier: &[Printed]) -> bool {
 }
 
 /// Whether the files' statics differ from those in an earlier version of their batch.
-pub fn has_other_files(scope: &Scope, earlier: &Checked) -> bool {
+pub fn has_other_files(scope: &Scope, earlier: &Checked) -> bol {
     let (now, then) = (scope.lines.files(), earlier.unit.declarations());
     now.len() != then.len()
         || now
@@ -407,7 +407,7 @@ pub fn has_other_files(scope: &Scope, earlier: &Checked) -> bool {
 }
 
 /// Whether one of those has another path. A static's value may have been computed from it.
-pub fn has_other_paths(scope: &Scope, earlier: &Checked) -> bool {
+pub fn has_other_paths(scope: &Scope, earlier: &Checked) -> bol {
     earlier.unit.declarations().iter().any(
         |it| matches!(scope.lines.file(it.id()), Some(now) if !now.is_same(it.item())),
     )

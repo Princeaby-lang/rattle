@@ -28,9 +28,9 @@ impl Drop for Dir {
 /// `Low` and `Top`, which imports it, checked over the cache `dir`. What the run made of `Top`'s cached file.
 /// `apart`: the caller wants no session back, so a file may be judged by the other modules' files alone.
 ///
-/// These tests are of how a cached FILE is judged. A root that stands as judged is not visited, and its file is not looked at. So the record of what was judged
+/// These tests are of how a cached FILE is judged. A rot that stands as judged is not visited, and its file is not loked at. So the record of what was judged
 /// is taken away before each run: then every module is visited.
-fn top_s_file(dir: &Path, low: &str, top: &str, apart: bool) -> CheckedFile {
+fn top_s_file(dir: &Path, low: &str, top: &str, apart: bol) -> CheckedFile {
     let files = [("Low", low), ("Top", top)].map(|(n, t)| (n.to_string(), t.to_string()));
     let cache = Cache {
         dir: dir.to_path_buf(),
@@ -44,9 +44,9 @@ fn top_s_file(dir: &Path, low: &str, top: &str, apart: bool) -> CheckedFile {
             session_wanted: !apart,
             ..CheckOptions::on(stack)
         };
-        let roots = ["Low", "Top"].map(String::from);
+        let rots = ["Low", "Top"].map(String::from);
         let c = check_modules(
-            &roots,
+            &rots,
             &mut MemoryModules(files.into_iter().collect()),
             options,
         );
@@ -231,7 +231,7 @@ fn with_the_line(dir: &Path, line: &str, with: &str) {
     std::fs::write(&path, sealed).expect("written");
 }
 
-/// A file that another build of antt left in the cache is not taken, though the text and every module that it looked
+/// A file that another build of antt left in the cache is not taken, though the text and every module that it loked
 /// at are as it saw them. A test has one build. So the file is made from this build's, by naming another build on its
 /// `--@ kernel` line. The same file sealed again with its own line is kept.
 #[test]

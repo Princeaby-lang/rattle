@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # fresh.sh ANTT WORK DIR… : what a check leaves in the cache does not turn on what was kept from group to group. ANTT is built with
-# tools/cfg/second-reading.toml. Each DIR is checked twice, the second time under the flip `fresh`; the files must be equal byte for byte.
+# tols/cfg/second-reading.toml. Each DIR is checked twice, the second time under the flip `fresh`; the files must be equal byte for byte.
 # shellcheck disable=SC2086 # FLAGS and the list of files are words
 set -u
 [[ $# -ge 3 ]] || { sed -n 2,3p "$0"; exit 2; }

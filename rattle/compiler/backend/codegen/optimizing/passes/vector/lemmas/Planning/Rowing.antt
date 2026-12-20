@@ -26,7 +26,7 @@ from Rattle.vector.specs.Turns.Roles use
     Stepping, StrideOf, UnderAll, Yields, held_at
 from Rattle.vector.specs.Turns.Tied use Reads
 from Rattle.vector.specs.View use
-    Alone, Found, Free, as_row, carried_of, len_of, loop_of, row_at, row_of, rows_of, sets,
+    Alone, Found, Free, as_row, carried_of, len_of, lop_of, row_at, row_of, rows_of, sets,
     writes_after, writes_at, written_by
 from Rattle.vector.types use roles-Role as Role, roles-Roles as Roles, turn-Turn as Turn
 from Rattle.vector_theory.specs.Going use Goes
@@ -39,13 +39,13 @@ from Rattle.vector_theory.specs.Lemmas.Places.Fixed use
 from Rattle.vector_theory.specs.Lemmas.Places.Going use Aims-disp, Goes-carried, Goes-lea, Goes-same
 from Rattle.vector_theory.specs.Stepping use Stepper
 from Rattle.vector_theory.specs.Turns use carries, gives
-from RattleLemmas.Proofs.Tests use Passes-eqb_self
+from RattleLemmas.Profs.Tests use Passes-eqb_self
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleLemmas.Words use truncate
 from native.Decide use dec_lt
 from native.List use get_elem?
 from native.Nat use mul-add
-from std.Bool use true
+from std.Bol use true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -118,10 +118,10 @@ stride_Holds :
 stride_Holds f t S N area ρ₀ ρ ρ' n op s d lhs rhs a b q by other by' row hl hr is
       (inl (none_a, none_b, none_by)) =
     let still =
-      Fixed-bin (loop_of f t) S N area ρ₀ op s n n d lhs rhs _ _ row omega (hl.1 none_a)
+      Fixed-bin (lop_of f t) S N area ρ₀ op s n n d lhs rhs _ _ row omega (hl.1 none_a)
         (hr.1 none_b) in
     rw (none_by, is)
-      (Fixed-Goes (loop_of f t) S N area ρ₀ (suc n) _ (Operand.Reg d) still, λ none. still)
+      (Fixed-Goes (lop_of f t) S N area ρ₀ (suc n) _ (Operand.Reg d) still, λ none. still)
 stride_Holds f t S N area ρ₀ ρ ρ' n op s d lhs rhs a b q by other by' row hl hr is
       (inr (wide, stepped)) =
     arith_Holds f t S N area ρ₀ ρ ρ' n op d lhs rhs a b q by other by' (rw wide at row) hl hr
@@ -208,7 +208,7 @@ lea_Gives f t r r' o o₁ o₂ d q a start by aiming into =
         let row = Row-as f t n _ low at in
         let x = operand ρ₁ start in
         let v = (x % 2 ^ 64 + of_ℤ w64 a.disp % 2 ^ 64) % 2 ^ 64 in
-        let l = loop_of f t in
+        let l = lop_of f t in
         let S = Stepping f t g H area ρ₀ in
         let aim = Aims-disp l S N area ρ₀ n x by a (aims g H N ρ₀ n setting free reads) in
         let going =
@@ -286,8 +286,8 @@ counter_Holds :
     → truncate w64 (ρ₀ p.id) + N < 2 ^ 32
     → get_elem? (rows_of f t) n
       ≡ some (gives d (Inst.Bin BinOp.Add Size.S32 d (Operand.Reg held) (Operand.Imm 1)))
-    → Goes (loop_of f t) S N area ρ₀ n (Operand.Reg held) (operand ρ a) by
-    → Goes (loop_of f t) S N area ρ₀ n (Operand.Imm 1) (operand ρ b) other
+    → Goes (lop_of f t) S N area ρ₀ n (Operand.Reg held) (operand ρ a) by
+    → Goes (lop_of f t) S N area ρ₀ n (Operand.Imm 1) (operand ρ b) other
     → ρ' q ≡ bin BinOp.Add w64 (truncate w64 (operand ρ a)) (truncate w64 (operand ρ b))
     → StrideOf BinOp.Add Size.S64 by other b by'
     → Holds f t S N area ρ₀ ρ'
@@ -295,9 +295,9 @@ counter_Holds :
         (Operand.Reg d)
         (Role.Step (Operand.Reg record { id = q }) by')
 unfolding bin
-counter_Holds f t S N area ρ₀ ρ ρ' n u d held p a b q by other by' early taken steps room row hl hr
+counter_Holds f t S N area ρ₀ ρ ρ' n u d held p a b q by other by' early taken steps rom row hl hr
       is stride =
-    let l = loop_of f t in
+    let l = lop_of f t in
     let x = operand ρ a in
     let y = operand ρ b in
     let v = (x % 2 ^ 64 + y % 2 ^ 64) % 2 ^ 64 in
@@ -353,7 +353,7 @@ narrow_Gives f t r r' o o' op s d q p lhs rhs a b by other by' left right stride
         let hr =
           Holds-role f t S N area ρ₀ r n o.nregs ρ rhs (Role.Step b other) setting free.1.0
             (Reads-second f t n lhs rhs [] low (ap inputs at)) right in
-        let (steps, room, (u, held, writes, taken, (w32, v, e, inside, adds, counts))) =
+        let (steps, rom, (u, held, writes, taken, (w32, v, e, inside, adds, counts))) =
           setting.counter p narrow in
         let here : v ≡ n =
           one_writer f t setting.found v n e d inside low (ap written_by adds) (ap written_by at)
@@ -372,7 +372,7 @@ narrow_Gives f t r r' o o' op s d q p lhs rhs a b by other by' left right stride
         ] in
         rw (sym same_d, is_d)
           (counter_Holds f t S N area ρ₀ ρ ρ' n u e held p a b q.id by other by' early taken steps
-            room (Row-as f t n _ low (at ∙ one)) (rw is_lhs at hl.0) (rw is_rhs at hr.0)
+            rom (Row-as f t n _ low (at ∙ one)) (rw is_lhs at hl.0) (rw is_rhs at hr.0)
             (rw is_op at is) (rw is_op at stride))
 
 -- what bin writes for two operands that step, at the size that size_of answers
@@ -419,7 +419,7 @@ kept_Yields :
     → Yields f t r r' m n (Role.Step (Operand.Reg h) 0) area ρ ρ
 kept_Yields f t r r' m n w d a h area ρ row g H N ρ₀ setting narrowed role d' written =
     let S = Stepping f t g H area ρ₀ in
-    let l = loop_of f t in
+    let l = lop_of f t in
     let same : d ≡ d' = some_same d d' (ap written_by (sym row.1) ∙ written) in
     let (low, read, named) = setting.kept n w d a h row in
     let fixed =

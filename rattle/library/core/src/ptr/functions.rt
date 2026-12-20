@@ -6,7 +6,7 @@
 use crate::cmp::Ordering;
 use crate::hash::{Hash, Hasher};
 use crate::intrinsics;
-use crate::lang::rust::{LooseEq, LooseHash, LooseOrd, LoosePartialEq, LoosePartialOrd};
+use crate::lang::rust::{LoseEq, LoseHash, LoseOrd, LosePartialEq, LosePartialOrd};
 use crate::ptr::NonNull;
 
 /// A function pointer that isn't `extern`, whatever its parameters and the lifetimes that it binds. A function's
@@ -26,25 +26,25 @@ fn as_non_null<F: FnPtr>(pointer: F) -> NonNull<u8> {
 }
 
 #[inline]
-pub fn fn_addr_eq<F: FnPtr, G: FnPtr>(one: F, other: G) -> bool {
+pub fn fn_addr_eq<F: FnPtr, G: FnPtr>(one: F, other: G) -> bol {
     fn_addr(one) == fn_addr(other)
 }
 
 // A contract doesn't see an address, so only the dialect's comparisons can go by it.
 
 #[lang = "partial_eq_for_fn_ptr"]
-impl<F: FnPtr + Copy> LoosePartialEq for F {
+impl<F: FnPtr + Copy> LosePartialEq for F {
     #[inline]
-    fn eq(&self, other: &F) -> bool {
+    fn eq(&self, other: &F) -> bol {
         fn_addr_eq(*self, *other)
     }
 }
 
 #[lang = "eq_for_fn_ptr"]
-impl<F: FnPtr + Copy> LooseEq for F {}
+impl<F: FnPtr + Copy> LoseEq for F {}
 
 #[lang = "partial_ord_for_fn_ptr"]
-impl<F: FnPtr + Copy> LoosePartialOrd for F {
+impl<F: FnPtr + Copy> LosePartialOrd for F {
     #[inline]
     fn partial_cmp(&self, other: &F) -> Option<Ordering> {
         Some(order(*self, *other))
@@ -52,7 +52,7 @@ impl<F: FnPtr + Copy> LoosePartialOrd for F {
 }
 
 #[lang = "ord_for_fn_ptr"]
-impl<F: FnPtr + Copy> LooseOrd for F {
+impl<F: FnPtr + Copy> LoseOrd for F {
     #[inline]
     fn cmp(&self, other: &F) -> Ordering {
         order(*self, *other)
@@ -60,7 +60,7 @@ impl<F: FnPtr + Copy> LooseOrd for F {
 }
 
 #[lang = "hash_for_fn_ptr"]
-impl<F: FnPtr + Copy> LooseHash for F {
+impl<F: FnPtr + Copy> LoseHash for F {
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
         Hash::hash(&fn_addr(*self), state)

@@ -4,8 +4,8 @@
 -- An address tells which living page has it, as `Label.antt` tells a static's number.
 mod Names {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌
-from Rattle.heap.crate.proofs.Laws.Basics {𝓁} use bytes_overlap
-from Rattle.heap.crate.proofs.Laws.Shares {𝓁} use same_page
+from Rattle.heap.crate.profs.Laws.Basics {𝓁} use bytes_overlap
+from Rattle.heap.crate.profs.Laws.Shares {𝓁} use same_page
 from Rattle.heap.specs.Basics use token
 from Rattle.heap.specs.Layout use Page, PageType, field, page_at, page_model
 from Rattle.heap.specs.Pages use name_of, named
@@ -20,31 +20,31 @@ from RattleOwnership.Formula {𝓁} use Formula, fatom, fboth, feither, flender
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use Model, nil
-from RattleOwnership.Place {𝓁} use room
+from RattleOwnership.Place {𝓁} use rom
 from RattleOwnership.Setting {𝓁} use
     Setting, fractured_loan, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.World {𝓁} use borrow_world, fraction_slot, ◌⇛◌
 from RattleOwnership.Tokens use Token
 from RattleOwnership.Values use
-    bool_type, field_pointer, fields_for, layout_for, layout_if_any, offset_in, type_size
+    bol_type, field_pointer, fields_for, layout_for, layout_if_any, offset_in, type_size
 from RattleSep.Derived {𝓁} use acquire
 from RattleSep.Ghost {𝓁} use slots_close, slots_trade
-from RattleSep.Places.Laws {𝓁} use room_raw
+from RattleSep.Places.Laws {𝓁} use rom_raw
 from RattleSep.Script {𝓁} use learn₁, refute, resuming, using_layer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.Updates {𝓁} use ◌▸◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Updates {𝓁} use ◌▸◌
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use fracture, lend
 from RattleTypes.Rules.Inclusion {𝓁} use extend
 from RattleTypes.Rules.Loans {𝓁} use loan_open
 from RattleTypes.World {𝓁} use on_borrows
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, ◌≡◌
 
@@ -54,7 +54,7 @@ model_in _ = nil
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub naming : (P : Page)
-      → room bool_type (field P 18) ⇛ mean (named P) ∗ mean (flender 0 [ P.life ] (name_of P))
+      → rom bol_type (field P 18) ⇛ mean (named P) ∗ mean (flender 0 [ P.life ] (name_of P))
   naming P = by do
     begin [ "field" ]
     update [ "field" ] [ "loan", "lender" ]
@@ -62,7 +62,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "loan" ] [ "name" ] (fracture emp [ P.life ] (λ _. name_of P) whole)
     finish [ "name", "lender" ] itself
 
-  a_byte : type_size bool_type ≡ 1
+  a_byte : type_size bol_type ≡ 1
   unfolding layout_for layout_if_any
   a_byte = refl
 
@@ -101,7 +101,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               count ← obtain "slots" itself
               let rest = λ (i : ℕ) (x : Lifetime × (Share → Formula) × View).
                   cond {A = Assertion} (eqb i y.0) emp (fraction_slot i x)
-              let by_test = λ (i : ℕ) (x : Lifetime × (Share → Formula) × View) (b : Bool).
+              let by_test = λ (i : ℕ) (x : Lifetime × (Share → Formula) × View) (b : Bol).
                   cond {A = Assertion} b emp (fraction_slot i x)
               have [ "slots", "a" ] [ "slots", "_", "a" ] (
                   slots_trade fraction_slot rest count S.fractions y.0 _
@@ -119,7 +119,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               update [ "a", "σ" ] [ "_", "a" ] (RattleTypes.Stored.Loans.loan_open σ _ in_α)
               update [ "b", "τ" ] [ "_", "b" ] (RattleTypes.Stored.Loans.loan_open τ _ in_β)
               refute [ "a", "b" ] (
-                  mono (first _ ⨾ room_raw _ _) (first _ ⨾ room_raw _ _)
+                  mono (first _ ⨾ rom_raw _ _) (first _ ⨾ rom_raw _ _)
                   ⨾ bytes_overlap _ _ _ _ (field P 18).address omega (omega a_byte)
                       (omega same_field) (omega (a_byte, same_field)))
           ])

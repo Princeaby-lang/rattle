@@ -13,20 +13,20 @@ namespace X86
 open Insn Sem Virt
 
 /-- Where the first part holds, so must all the rest. -/
-abbrev EntryRules := List (Bool × List Bool)
+abbrev EntryRules := List (Bol × List Bol)
 
-def EntryRules.results (rules : EntryRules) : List Bool :=
+def EntryRules.results (rules : EntryRules) : List Bol :=
   rules.flatMap fun x => x.2.map (!x.1 || ·)
 
-def EntryRules.hold (rules : EntryRules) : Bool := rules.results.all id
+def EntryRules.hold (rules : EntryRules) : Bol := rules.results.all id
 
-def EntryRules.noWorseThan (now before : EntryRules) : Bool :=
+def EntryRules.noWorseThan (now before : EntryRules) : Bol :=
   now.length == before.length && (now.results.zip before.results).all fun x => x.1 || !x.2
 
 /-- A check, and the number that reports its failure. -/
 structure EntryCheck where
   number : Nat
-  passes : Sem Bool
+  passes : Sem Bol
 
 namespace EntryCheck
 
@@ -67,7 +67,7 @@ def VmcsRegister.admit (c : CpuModel) (v : Bits 64) : VmcsRegister → Sem Unit
   | fred reg => gpIf (!reg.valid c v)
   | platform index => do
     let rule ← orStuck (← PlatformMsr.described (Bits.ofNat 32 index))
-    let bits := ((← loadableBits c).lookup index).getD (0#64, ~~~rule.reserved)
+    let bits := ((← loadableBits c).lokup index).getD (0#64, ~~~rule.reserved)
     (MsrRule.control (rule.writable ||| bits.1) bits.2).admit v
     when (index == IntelMsr.bndcfgs && !c.canonical v) do
       gpIf !(← showsIf .boundsBaseUnchecked (c.canonical (v.sshiftRight 1)))
@@ -75,22 +75,22 @@ def VmcsRegister.admit (c : CpuModel) (v : Bits 64) : VmcsRegister → Sem Unit
 namespace Vmcs
 variable (v : Vmcs) (c : CpuModel)
 
-def agrees (fields : List Nat) (w : Vmcs) : Bool := fields.all fun f => v.get f == w.get f
+def agrees (fields : List Nat) (w : Vmcs) : Bol := fields.all fun f => v.get f == w.get f
 
 /-- What was loaded or saved before is accepted again, unless IA32_MISC_ENABLE now forbids it. -/
-def loadable (left : Option Vmcs) (rows : List (VmxControl × VmcsRegister.Places)) : Sem Bool :=
-  let known := fun f => left.any fun w => v.agrees [f] w && ((w.select rows).lookup f).isSome
+def loadable (left : Option Vmcs) (rows : List (VmxControl × VmcsRegister.Places)) : Sem Bol :=
+  let known := fun f => left.any fun w => v.agrees [f] w && ((w.select rows).lokup f).isSome
   onFault (do
     Sem.forM (fun x => if known x.1 then x.2.checkSwitch (v.get x.1) else x.2.admit c (v.get x.1))
       (v.select rows)
     pure true) fun _ => pure false
 
-def fits (bits field : Nat) : Bool := v.get field >>> bits == 0#64
+def fits (bits field : Nat) : Bol := v.get field >>> bits == 0#64
 
-def canonical (field : Nat) : Bool := c.canonical (v.get field)
+def canonical (field : Nat) : Bol := c.canonical (v.get field)
 
 /-- NW and CD are not loaded. Bits 61 and 62 of CR3 turn on address masking (LAM). -/
-def controlRegsValid (checked : Bits 64) (cr0 cr3 cr4 : Nat) : Bool :=
+def controlRegsValid (checked : Bits 64) (cr0 cr3 cr4 : Nat) : Bol :=
   c.vmx.cr0.admits (checked &&& ~~~bitsAt [29, 30]) (v.get cr0) &&
     c.vmx.cr4.admits everyBit (v.get cr4) &&
     (!(Cr4.ofBits (v.get cr4)).cet || (Cr0.ofBits (v.get cr0)).wp) &&
@@ -98,7 +98,7 @@ def controlRegsValid (checked : Bits 64) (cr0 cr3 cr4 : Nat) : Bool :=
 
 /-- Every control that is allowed to differ from its default and does so is in `known`.
 SDM 3D A.2. -/
-def usesOnly (known : List VmxControl) : Bool :=
+def usesOnly (known : List VmxControl) : Bol :=
   c.vmx.controls.all fun x =>
     let usual := ((Default1Field.all.find? (·.field == x.1)).map (·.default1)).getD 0#64
     let named := bitsAt ((known.filter (·.field == x.1)).map (·.bit))

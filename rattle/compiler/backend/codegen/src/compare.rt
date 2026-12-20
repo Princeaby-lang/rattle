@@ -125,8 +125,8 @@ pub(crate) fn covered<'a>(
     main: ItemId,
     origins: &'a [Origin],
     thunkless: &[ItemId],
-    roots: &[ItemId],
-    has_all_code: bool,
+    rots: &[ItemId],
+    has_all_code: bol,
 ) -> Result<Sides<'a>, BuildError>
     ensures placed { IfOk result IsPlaced }
     ensures covers {
@@ -136,7 +136,7 @@ pub(crate) fn covered<'a>(
     }
     ensures code { IfOk result λ sides. sides.has_all_code ≡ has_all_code }
 {
-    let mut needed = roots.to_vec();
+    let mut needed = rots.to_vec();
     'crates: for unit in crates {
         'functions: for named in unit.functions() {
             crate::scopes::add_ids(&named.item().get(), &mut needed);
@@ -155,7 +155,7 @@ fn arranged<'a>(
     origins: &'a [Origin],
     thunkless: &[ItemId],
     needed: Vec<ItemId>,
-    has_all_code: bool,
+    has_all_code: bol,
 ) -> Result<Sides<'a>, BuildError>
     ensures { IfOk result (IsArranged origins.now crates.now main thunkless.now has_all_code) }
 {
@@ -194,7 +194,7 @@ pub(crate) struct Sides<'a> {
     /// The ids of the crates' functions.
     pub(crate) functions: HashSet<u64>,
     /// If not, the caller's own theorem has the code of some more functions.
-    pub(crate) has_all_code: bool,
+    pub(crate) has_all_code: bol,
 
     pub(crate) origins: &'a [Origin],
     /// The positions of the origins that have some of the program's items.
@@ -476,7 +476,7 @@ fn left_out(crates: &[Unit], id: ItemId) -> BuildError {
 }
 
 #[never_panics]
-fn led_to_by(id: ItemId, is_kept: bool, declaration: Declaration<'_>) -> Vec<ItemId>
+fn led_to_by(id: ItemId, is_kept: bol, declaration: Declaration<'_>) -> Vec<ItemId>
     ensures { result ≡ led_to_by id is_kept declaration }
 {
     let mut ids = Vec::new();
@@ -527,7 +527,7 @@ fn origin_at(origins: &[Origin], position: usize) -> &Origin
 }
 
 #[never_panics]
-fn is_fit_if_main(main: ItemId, named: &Named<PackedFunction>) -> bool
+fn is_fit_if_main(main: ItemId, named: &Named<PackedFunction>) -> bol
     ensures { result ≡ true → named.now.id ≡ main → ReturnsStatus named.now.item }
 {
     if named.id().to_bits() != main.to_bits() {
@@ -553,7 +553,7 @@ fn check_same_function(
 }
 
 #[never_panics]
-pub(crate) fn is_same_function(a: &Named<PackedFunction>, b: &Named<PackedFunction>) -> bool
+pub(crate) fn is_same_function(a: &Named<PackedFunction>, b: &Named<PackedFunction>) -> bol
     ensures { result ≡ true → (a.now.id ≡ b.now.id) × (a.now.item ≡ b.now.item) }
 {
     a.id().to_bits() == b.id().to_bits() && a.item().is_same(b.item())
@@ -576,7 +576,7 @@ fn check_same_declaration(
 }
 
 #[never_panics]
-fn is_same_declaration(a: &Named<PackedDeclaration>, b: &Named<PackedDeclaration>) -> bool
+fn is_same_declaration(a: &Named<PackedDeclaration>, b: &Named<PackedDeclaration>) -> bol
     ensures { result ≡ true → (a.now.id ≡ b.now.id) × (a.now.item ≡ b.now.item) }
 {
     a.id().to_bits() == b.id().to_bits() && a.item().is_same(b.item())
@@ -595,7 +595,7 @@ fn conventions_of(origins: &[Origin]) -> HashMap<u64, &Convention> {
     conventions
 }
 
-/// Where to look for each item.
+/// Where to lok for each item.
 #[derive(Drop)]
 struct Places<'a> {
     declarations: HashMap<u64, &'a Named<PackedDeclaration>>,
@@ -670,12 +670,12 @@ fn add_items(unit: &Unit, position: usize, out: &mut HashMap<u64, usize>)
 }
 
 #[never_panics]
-fn has_any(unit: &Unit, ids: &HashMap<u64, usize>) -> bool {
+fn has_any(unit: &Unit, ids: &HashMap<u64, usize>) -> bol {
     has_one_of(unit.functions(), ids) || has_one_of(unit.declarations(), ids)
 }
 
 #[never_panics]
-fn has_one_of<T>(items: &[Named<T>], ids: &HashMap<u64, usize>) -> bool {
+fn has_one_of<T>(items: &[Named<T>], ids: &HashMap<u64, usize>) -> bol {
     for item in items {
         if ids.contains_key(&item.id().to_bits()) {
             return true;

@@ -11,9 +11,9 @@ use crate::records::ReadKind;
 /// What the session did about a record for a declaration's group.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RecordUse {
-    /// Nothing was looked up. What [`super::DeclReport::new`] writes.
+    /// Nothing was loked up. What [`super::DeclReport::new`] writes.
     NotAsked,
-    /// No record stands under the group's key; the group was elaborated. (So too, run after run, for
+    /// No record stands under the group's key; the group was elaborated. (So to, run after run, for
     /// a group that never gets a record: most that are not admitted whole, one cut short close to a limit
     /// ([`crate::incr::GroupRecord::felt_the_limit`]), or one that antt cannot record.)
     /// `given`: how many records of earlier runs the session was given for the module; the same
@@ -120,14 +120,14 @@ impl RecordUse {
                         "a module named `{name}` (definitions named `{name}.…`) has appeared or disappeared since this was recorded; this declaration displays a bound variable named `{name}`, which is renamed (`{name}'`) while such a module exists, so its report would now read differently"
                     ),
                     ReadKind::Standing => format!(
-                        "{} no longer stand in the order in which they stood when this was recorded, or one of them is gone: they changed places in their module, or an import added or removed beneath one of their modules (or a library's dependencies in the project file) changed which module stands higher in the import graph; of two definitions that it compares antt unfolds first the one whose module stands higher, and of two of one module the later, so this declaration could now be elaborated differently",
+                        "{} no longer stand in the order in which they stod when this was recorded, or one of them is gone: they changed places in their module, or an import added or removed beneath one of their modules (or a library's dependencies in the project file) changed which module stands higher in the import graph; of two definitions that it compares antt unfolds first the one whose module stands higher, and of two of one module the later, so this declaration could now be elaborated differently",
                         (name.split(' ').map(|d| format!("`{}`", shown(d)))).collect::<Vec<_>>().join(" and ")
                     ),
                     ReadKind::Entails => format!(
                         "the `unfolding` line of {}, or of something that it unfolds, changed, or the definition is gone",
                         (antt_text::names::names_for_a_symbol(name).iter().map(|d| format!("`{}`", shown(d)))).collect::<Vec<_>>().join(" and ")
                     ),
-                    ReadKind::Instances => "the instances in scope are not those that were in scope when this was recorded, and this declaration looks one up".to_string(),
+                    ReadKind::Instances => "the instances in scope are not those that were in scope when this was recorded, and this declaration loks one up".to_string(),
                     ReadKind::HeaderBrings => match OfTheHeader::asked_by(name) {
                         (OfTheHeader::AChild, _) => "whether the module has a child named `Prim` has changed since this was recorded; this declaration's report writes an item of the prelude, which stands behind `package.` while that child exists".to_string(),
                         (OfTheHeader::AsAName, _) => "whether a `use` line of the file brings an item under the word `Prim`, or a declaration above declares that name, has changed since this was recorded; this declaration's report may write a name of the prelude's whole, `Prim.…`, which stands behind `package.` where that word is hidden so, so the report could now write it otherwise".to_string(),

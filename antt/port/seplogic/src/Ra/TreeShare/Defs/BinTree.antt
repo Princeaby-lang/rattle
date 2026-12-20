@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- seplogic.Ra.TreeShare's `BinTree`: the names of that namespace, written `BinTree.cons`, `BinTree.cons-zero`.
-from std.Bool use Bool, cond, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, true≢false, ◌&&◌, ◌||◌
 from std.HLevel use Unit-prop, ¬_prop
 from std.Nat use
     add-sub_cancel, add_comm, dec_lt, le-add_right, lt_irrefl, lt_of_lt_of_le, suc, suc-le-suc,
@@ -11,31 +11,31 @@ from std.Path use Path, ap, ap₂, fun_ext, refl, subst, sym, ◌∙◌, ◌≡�
 
 -- ════════════════════════════════ Raw carrier and the eval denotation ════════════════════════════════
 pub data BinTree : Type 0 where
-  leaf : Bool → BinTree
+  leaf : Bol → BinTree
   node : BinTree → BinTree → BinTree
 
-abbrev pub cons : Bool → (ℕ → Bool) → ℕ → Bool
+abbrev pub cons : Bol → (ℕ → Bol) → ℕ → Bol
 cons b p zero = b
 cons b p (suc n) = p n
 
-pub cons-zero : (b : Bool) (p : ℕ → Bool) → cons b p zero ≡ b
+pub cons-zero : (b : Bol) (p : ℕ → Bol) → cons b p zero ≡ b
 cons-zero b p = refl
 
-pub cons-succ : (b : Bool) (p : ℕ → Bool) (n : ℕ) → cons b p (suc n) ≡ p n
+pub cons-succ : (b : Bol) (p : ℕ → Bol) (n : ℕ) → cons b p (suc n) ≡ p n
 cons-succ b p n = refl
 
 -- (the port's) the tail of a path
-abbrev tail : (ℕ → Bool) → ℕ → Bool
+abbrev tail : (ℕ → Bol) → ℕ → Bol
 tail p n = p (suc n)
 
-abbrev pub eval : BinTree → (ℕ → Bool) → Bool
+abbrev pub eval : BinTree → (ℕ → Bol) → Bol
 eval (leaf b) p = b
 eval (node l r) p = cond (p zero) (eval r (tail p)) (eval l (tail p))
 
-pub eval-leaf : (b : Bool) (p : ℕ → Bool) → eval (leaf b) p ≡ b
+pub eval-leaf : (b : Bol) (p : ℕ → Bol) → eval (leaf b) p ≡ b
 eval-leaf b p = refl
 
-pub eval-node-cons : (l r : BinTree) (b : Bool) (p : ℕ → Bool)
+pub eval-node-cons : (l r : BinTree) (b : Bol) (p : ℕ → Bol)
     → eval (node l r) (cons b p) ≡ cond b (eval r p) (eval l p)
 eval-node-cons l r b p = refl
 
@@ -55,51 +55,51 @@ abbrev pub compl : BinTree → BinTree
 compl (leaf b) = leaf (not b)
 compl (node l r) = node (compl l) (compl r)
 
-abbrev cond-&& : (c x y x' y' : Bool) → cond c (x && x') (y && y') ≡ (cond c x y && cond c x' y')
+abbrev cond-&& : (c x y x' y' : Bol) → cond c (x && x') (y && y') ≡ (cond c x y && cond c x' y')
 cond-&& true x y x' y' = refl
 cond-&& false x y x' y' = refl
 
-abbrev cond-|| : (c x y x' y' : Bool) → cond c (x || x') (y || y') ≡ (cond c x y || cond c x' y')
+abbrev cond-|| : (c x y x' y' : Bol) → cond c (x || x') (y || y') ≡ (cond c x y || cond c x' y')
 cond-|| true x y x' y' = refl
 cond-|| false x y x' y' = refl
 
-abbrev cond-not : (c x y : Bool) → cond c (not x) (not y) ≡ not (cond c x y)
+abbrev cond-not : (c x y : Bol) → cond c (not x) (not y) ≡ not (cond c x y)
 cond-not true x y = refl
 cond-not false x y = refl
 
-abbrev cond_same {ℓ} : {A : Type ℓ} (c : Bool) (x : A) → cond c x x ≡ x
+abbrev cond_same {ℓ} : {A : Type ℓ} (c : Bol) (x : A) → cond c x x ≡ x
 cond_same true x = refl
 cond_same false x = refl
 
-abbrev pub eval-inf : (s t : BinTree) (p : ℕ → Bool) → eval (inf s t) p ≡ (eval s p && eval t p)
+abbrev pub eval-inf : (s t : BinTree) (p : ℕ → Bol) → eval (inf s t) p ≡ (eval s p && eval t p)
 eval-inf (leaf a) (leaf b) p = refl
 eval-inf (leaf a) (node l r) p =
     ap₂ (cond (p zero)) (eval-inf (leaf a) r (tail p)) (eval-inf (leaf a) l (tail p))
     ∙ cond-&& (p zero) a a (eval r (tail p)) (eval l (tail p))
-    ∙ ap (λ (x : Bool). x && eval (node l r) p) (cond_same (p zero) a)
+    ∙ ap (λ (x : Bol). x && eval (node l r) p) (cond_same (p zero) a)
 eval-inf (node l r) (leaf b) p =
     ap₂ (cond (p zero)) (eval-inf r (leaf b) (tail p)) (eval-inf l (leaf b) (tail p))
     ∙ cond-&& (p zero) (eval r (tail p)) (eval l (tail p)) b b
-    ∙ ap (λ (x : Bool). eval (node l r) p && x) (cond_same (p zero) b)
+    ∙ ap (λ (x : Bol). eval (node l r) p && x) (cond_same (p zero) b)
 eval-inf (node l₁ r₁) (node l₂ r₂) p =
     ap₂ (cond (p zero)) (eval-inf r₁ r₂ (tail p)) (eval-inf l₁ l₂ (tail p))
     ∙ cond-&& (p zero) (eval r₁ (tail p)) (eval l₁ (tail p)) (eval r₂ (tail p)) (eval l₂ (tail p))
 
-abbrev pub eval-sup : (s t : BinTree) (p : ℕ → Bool) → eval (sup s t) p ≡ (eval s p || eval t p)
+abbrev pub eval-sup : (s t : BinTree) (p : ℕ → Bol) → eval (sup s t) p ≡ (eval s p || eval t p)
 eval-sup (leaf a) (leaf b) p = refl
 eval-sup (leaf a) (node l r) p =
     ap₂ (cond (p zero)) (eval-sup (leaf a) r (tail p)) (eval-sup (leaf a) l (tail p))
     ∙ cond-|| (p zero) a a (eval r (tail p)) (eval l (tail p))
-    ∙ ap (λ (x : Bool). x || eval (node l r) p) (cond_same (p zero) a)
+    ∙ ap (λ (x : Bol). x || eval (node l r) p) (cond_same (p zero) a)
 eval-sup (node l r) (leaf b) p =
     ap₂ (cond (p zero)) (eval-sup r (leaf b) (tail p)) (eval-sup l (leaf b) (tail p))
     ∙ cond-|| (p zero) (eval r (tail p)) (eval l (tail p)) b b
-    ∙ ap (λ (x : Bool). eval (node l r) p || x) (cond_same (p zero) b)
+    ∙ ap (λ (x : Bol). eval (node l r) p || x) (cond_same (p zero) b)
 eval-sup (node l₁ r₁) (node l₂ r₂) p =
     ap₂ (cond (p zero)) (eval-sup r₁ r₂ (tail p)) (eval-sup l₁ l₂ (tail p))
     ∙ cond-|| (p zero) (eval r₁ (tail p)) (eval l₁ (tail p)) (eval r₂ (tail p)) (eval l₂ (tail p))
 
-abbrev pub eval-compl : (t : BinTree) (p : ℕ → Bool) → eval (compl t) p ≡ not (eval t p)
+abbrev pub eval-compl : (t : BinTree) (p : ℕ → Bol) → eval (compl t) p ≡ not (eval t p)
 eval-compl (leaf b) p = refl
 eval-compl (node l r) p =
     ap₂ (cond (p zero)) (eval-compl r (tail p)) (eval-compl l (tail p))
@@ -109,7 +109,7 @@ eval-compl (node l r) p =
 abbrev pub Reduced : BinTree → Type 0
 Reduced (leaf b) = Unit
 Reduced (node l r) =
-    Reduced l × Reduced r × (¬ ((b : Bool) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b))))
+    Reduced l × Reduced r × (¬ ((b : Bol) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b))))
 
 -- (the port's) BinTree's constructors are injective and disjoint — by a code, there being no pattern matching on paths
 abbrev code : BinTree → BinTree → Type 0
@@ -125,7 +125,7 @@ code_refl (node l r) = (refl, refl)
 abbrev encode : (s t : BinTree) → Path BinTree s t → code s t
 encode s t e = subst (code s) e (code_refl s)
 
-abbrev pub leaf-injective : {a b : Bool} → Path BinTree (leaf a) (leaf b) → a ≡ b
+abbrev pub leaf-injective : {a b : Bol} → Path BinTree (leaf a) (leaf b) → a ≡ b
 leaf-injective {a} {b} e = encode (leaf a) (leaf b) e
 
 abbrev pub node-injective : {l₁ r₁ l₂ r₂ : BinTree}
@@ -133,10 +133,10 @@ abbrev pub node-injective : {l₁ r₁ l₂ r₂ : BinTree}
     → (Path BinTree l₁ l₂) × (Path BinTree r₁ r₂)
 node-injective {l₁} {r₁} {l₂} {r₂} e = encode (node l₁ r₁) (node l₂ r₂) e
 
-abbrev pub leaf-ne-node : {a : Bool} {l r : BinTree} → ¬ Path BinTree (leaf a) (node l r)
+abbrev pub leaf-ne-node : {a : Bol} {l r : BinTree} → ¬ Path BinTree (leaf a) (node l r)
 leaf-ne-node {a} {l} {r} e = encode (leaf a) (node l r) e
 
-abbrev pub node-ne-leaf : {a : Bool} {l r : BinTree} → ¬ Path BinTree (node l r) (leaf a)
+abbrev pub node-ne-leaf : {a : Bol} {l r : BinTree} → ¬ Path BinTree (node l r) (leaf a)
 node-ne-leaf {a} {l} {r} e = encode (node l r) (leaf a) e
 
 -- (the port's) Reduced t is a proposition
@@ -151,7 +151,7 @@ dec_reduced (node l r) = go (dec_reduced l) (dec_reduced r) (decPair l r)
   where
     -- is the node a pair of equal leaves?
     decPair :
-        (l r : BinTree) → Dec ((b : Bool) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b)))
+        (l r : BinTree) → Dec ((b : Bol) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b)))
     decPair (leaf true) (leaf true) = yes (true, refl, refl)
     decPair (leaf false) (leaf false) = yes (false, refl, refl)
     decPair (leaf true) (leaf false) =
@@ -164,7 +164,7 @@ dec_reduced (node l r) = go (dec_reduced l) (dec_reduced r) (decPair l r)
     go :
         Dec (Reduced l)
         → Dec (Reduced r)
-        → Dec ((b : Bool) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b)))
+        → Dec ((b : Bol) × (Path BinTree l (leaf b)) × (Path BinTree r (leaf b)))
         → Dec (Reduced (node l r))
     go (no nl) dr dp = no λ t. nl t.0
     go (yes hl) (no nr) dp = no λ t. nr t.1
@@ -179,7 +179,7 @@ mk (leaf false) (leaf true) = node (leaf false) (leaf true)
 mk (leaf a) (node l r) = node (leaf a) (node l r)
 mk (node l r) t = node (node l r) t
 
-abbrev pub eval-mk : (l r : BinTree) (p : ℕ → Bool) → eval (mk l r) p ≡ eval (node l r) p
+abbrev pub eval-mk : (l r : BinTree) (p : ℕ → Bol) → eval (mk l r) p ≡ eval (node l r) p
 eval-mk (leaf true) (leaf true) p = sym (cond_same (p zero) true)
 eval-mk (leaf false) (leaf false) p = sym (cond_same (p zero) false)
 eval-mk (leaf true) (leaf false) p = refl
@@ -205,7 +205,7 @@ abbrev pub reduce-Reduced : (t : BinTree) → Reduced (reduce t)
 reduce-Reduced (leaf b) = tt
 reduce-Reduced (node l r) = mk-Reduced (reduce l) (reduce r) (reduce-Reduced l) (reduce-Reduced r)
 
-abbrev pub eval-reduce : (t : BinTree) (p : ℕ → Bool) → eval (reduce t) p ≡ eval t p
+abbrev pub eval-reduce : (t : BinTree) (p : ℕ → Bol) → eval (reduce t) p ≡ eval t p
 eval-reduce (leaf b) p = refl
 eval-reduce (node l r) p =
     eval-mk (reduce l) (reduce r) p
@@ -213,7 +213,7 @@ eval-reduce (node l r) p =
 
 abbrev pub eval-const_is_leaf : (t : BinTree)
     → Reduced t
-    → {b : Bool} → ((p : ℕ → Bool) → eval t p ≡ b)
+    → {b : Bol} → ((p : ℕ → Bol) → eval t p ≡ b)
     → Path BinTree t (leaf b)
 eval-const_is_leaf (leaf c) ht {b} h = ap leaf (h λ (n : ℕ). false)
 eval-const_is_leaf (node l r) ht {b} h = absurd (
@@ -223,7 +223,7 @@ eval-const_is_leaf (node l r) ht {b} h = absurd (
 abbrev pub eval-injective : (s t : BinTree)
     → Reduced s
     → Reduced t
-    → ((p : ℕ → Bool) → eval s p ≡ eval t p)
+    → ((p : ℕ → Bol) → eval s p ≡ eval t p)
     → Path BinTree s t
 eval-injective (leaf a) t hs ht h = sym (eval-const_is_leaf t ht λ p. sym (h p))
 eval-injective (node l r) (leaf b) hs ht h = eval-const_is_leaf (node l r) hs h
@@ -237,19 +237,19 @@ rel (leaf false) s = leaf false
 rel (leaf true) s = s
 rel (node l r) s = node (rel l s) (rel r s)
 
-abbrev pub leaf_depth : BinTree → (ℕ → Bool) → ℕ
+abbrev pub leaf_depth : BinTree → (ℕ → Bol) → ℕ
 leaf_depth (leaf b) p = zero
 leaf_depth (node l r) p = suc (cond (p zero) (leaf_depth r (tail p)) (leaf_depth l (tail p)))
 
-pub leaf_depth-leaf : (b : Bool) (p : ℕ → Bool) → leaf_depth (leaf b) p ≡ zero
+pub leaf_depth-leaf : (b : Bol) (p : ℕ → Bol) → leaf_depth (leaf b) p ≡ zero
 leaf_depth-leaf b p = refl
 
-abbrev cond_graft : (c x y : Bool) (f : ℕ → Bool) (dR dL : ℕ)
+abbrev cond_graft : (c x y : Bol) (f : ℕ → Bol) (dR dL : ℕ)
     → cond c (x && f dR) (y && f dL) ≡ (cond c x y && f (cond c dR dL))
 cond_graft true x y f dR dL = refl
 cond_graft false x y f dR dL = refl
 
-abbrev pub eval-rel : (t s : BinTree) (p : ℕ → Bool)
+abbrev pub eval-rel : (t s : BinTree) (p : ℕ → Bol)
     → eval (rel t s) p ≡ (eval t p && eval s λ (n : ℕ). p (n + leaf_depth t p))
 eval-rel (leaf false) s p = refl
 eval-rel (leaf true) s p = refl
@@ -259,7 +259,7 @@ eval-rel (node l r) s p =
         (λ (d : ℕ). eval s λ (n : ℕ). p (suc (n + d))) (leaf_depth r (tail p))
         (leaf_depth l (tail p))
 
-abbrev pub leaf_depth-eval_congr : (t : BinTree) {p q : ℕ → Bool}
+abbrev pub leaf_depth-eval_congr : (t : BinTree) {p q : ℕ → Bol}
     → ((i : ℕ) → i < leaf_depth t p → q i ≡ p i)
     → (leaf_depth t q ≡ leaf_depth t p) × (eval t q ≡ eval t p)
 leaf_depth-eval_congr (leaf b) h = (refl, refl)
@@ -276,7 +276,7 @@ leaf_depth-eval_congr (node l r) {p} {q} h =
         ((i : ℕ) → i < leaf_depth t (tail p) → tail q i ≡ tail p i)
         → (leaf_depth t (tail q) ≡ leaf_depth t (tail p)) × (eval t (tail q) ≡ eval t (tail p))
 
-    step : (c : Bool)
+    step : (c : Bol)
         → p zero ≡ c
         → IhType r
         → IhType l
@@ -284,63 +284,63 @@ leaf_depth-eval_congr (node l r) {p} {q} h =
           × (eval (node l r) q ≡ eval (node l r) p)
     step true ep ihR ihL =
         (ap suc (
-            ap (λ (c : Bool). cond c (leaf_depth r (tail q)) (leaf_depth l (tail q))) (h0 ∙ ep)
+            ap (λ (c : Bol). cond c (leaf_depth r (tail q)) (leaf_depth l (tail q))) (h0 ∙ ep)
             ∙ ih.0
-            ∙ sym (ap (λ (c : Bool). cond c (leaf_depth r (tail p)) (leaf_depth l (tail p))) ep)),
-          ap (λ (c : Bool). cond c (eval r (tail q)) (eval l (tail q))) (h0 ∙ ep)
+            ∙ sym (ap (λ (c : Bol). cond c (leaf_depth r (tail p)) (leaf_depth l (tail p))) ep)),
+          ap (λ (c : Bol). cond c (eval r (tail q)) (eval l (tail q))) (h0 ∙ ep)
             ∙ ih.1
-            ∙ sym (ap (λ (c : Bool). cond c (eval r (tail p)) (eval l (tail p))) ep))
+            ∙ sym (ap (λ (c : Bol). cond c (eval r (tail p)) (eval l (tail p))) ep))
       where
         -- under p 0 = true the node's depth is suc (r's), so h restricts to r's prefix of the tails
         depth : leaf_depth (node l r) p ≡ suc (leaf_depth r (tail p))
-        depth = ap (λ (c : Bool). suc (cond c (leaf_depth r (tail p)) (leaf_depth l (tail p)))) ep
+        depth = ap (λ (c : Bol). suc (cond c (leaf_depth r (tail p)) (leaf_depth l (tail p)))) ep
 
         ih : (leaf_depth r (tail q) ≡ leaf_depth r (tail p)) × (eval r (tail q) ≡ eval r (tail p))
         ih = ihR λ i hi. h (suc i) (subst (λ (d : ℕ). suc i < d) (sym depth) (suc-le-suc hi))
     step false ep ihR ihL =
         (ap suc (
-            ap (λ (c : Bool). cond c (leaf_depth r (tail q)) (leaf_depth l (tail q))) (h0 ∙ ep)
+            ap (λ (c : Bol). cond c (leaf_depth r (tail q)) (leaf_depth l (tail q))) (h0 ∙ ep)
             ∙ ih.0
-            ∙ sym (ap (λ (c : Bool). cond c (leaf_depth r (tail p)) (leaf_depth l (tail p))) ep)),
-          ap (λ (c : Bool). cond c (eval r (tail q)) (eval l (tail q))) (h0 ∙ ep)
+            ∙ sym (ap (λ (c : Bol). cond c (leaf_depth r (tail p)) (leaf_depth l (tail p))) ep)),
+          ap (λ (c : Bol). cond c (eval r (tail q)) (eval l (tail q))) (h0 ∙ ep)
             ∙ ih.1
-            ∙ sym (ap (λ (c : Bool). cond c (eval r (tail p)) (eval l (tail p))) ep))
+            ∙ sym (ap (λ (c : Bol). cond c (eval r (tail p)) (eval l (tail p))) ep))
       where
         depth : leaf_depth (node l r) p ≡ suc (leaf_depth l (tail p))
-        depth = ap (λ (c : Bool). suc (cond c (leaf_depth r (tail p)) (leaf_depth l (tail p)))) ep
+        depth = ap (λ (c : Bol). suc (cond c (leaf_depth r (tail p)) (leaf_depth l (tail p)))) ep
 
         ih : (leaf_depth l (tail q) ≡ leaf_depth l (tail p)) × (eval l (tail q) ≡ eval l (tail p))
         ih = ihL λ i hi. h (suc i) (subst (λ (d : ℕ). suc i < d) (sym depth) (suc-le-suc hi))
 
-abbrev pub leaf_depth_congr : (t : BinTree) {p q : ℕ → Bool}
+abbrev pub leaf_depth_congr : (t : BinTree) {p q : ℕ → Bol}
     → ((i : ℕ) → i < leaf_depth t p → q i ≡ p i)
     → leaf_depth t q ≡ leaf_depth t p
 leaf_depth_congr t h = (leaf_depth-eval_congr t h).0
 
-abbrev pub eval_congr : (t : BinTree) {p q : ℕ → Bool}
+abbrev pub eval_congr : (t : BinTree) {p q : ℕ → Bol}
     → ((i : ℕ) → i < leaf_depth t p → q i ≡ p i)
     → eval t q ≡ eval t p
 eval_congr t h = (leaf_depth-eval_congr t h).1
 
-abbrev pick : {P : Type 0} → Dec P → Bool → Bool → Bool
+abbrev pick : {P : Type 0} → Dec P → Bol → Bol → Bol
 pick (yes _) x y = x
 pick (no _) x y = y
 
-abbrev splice : ℕ → (ℕ → Bool) → (ℕ → Bool) → ℕ → Bool
+abbrev splice : ℕ → (ℕ → Bol) → (ℕ → Bol) → ℕ → Bol
 splice d p q i = pick (dec_lt i d) (p i) (q (i - d))
 
-abbrev pick_yes : {P : Type 0} (dp : Dec P) → P → (x y : Bool) → pick dp x y ≡ x
+abbrev pick_yes : {P : Type 0} (dp : Dec P) → P → (x y : Bol) → pick dp x y ≡ x
 pick_yes (yes _) h x y = refl
 pick_yes (no nh) h x y = absurd (nh h)
 
-abbrev pick_no : {P : Type 0} (dp : Dec P) → ¬ P → (x y : Bool) → pick dp x y ≡ y
+abbrev pick_no : {P : Type 0} (dp : Dec P) → ¬ P → (x y : Bol) → pick dp x y ≡ y
 pick_no (yes h) nh x y = absurd (nh h)
 pick_no (no _) nh x y = refl
 
-abbrev splice_below : (d : ℕ) (p q : ℕ → Bool) (i : ℕ) → i < d → splice d p q i ≡ p i
+abbrev splice_below : (d : ℕ) (p q : ℕ → Bol) (i : ℕ) → i < d → splice d p q i ≡ p i
 splice_below d p q i hi = pick_yes (dec_lt i d) hi (p i) (q (i - d))
 
-abbrev splice_past : (d : ℕ) (p q : ℕ → Bool) (n : ℕ) → splice d p q (n + d) ≡ q n
+abbrev splice_past : (d : ℕ) (p q : ℕ → Bol) (n : ℕ) → splice d p q (n + d) ≡ q n
 splice_past d p q n =
     pick_no (dec_lt (n + d) d) notlt (p (n + d)) (q (n + d - d)) ∙ ap q (add-sub_cancel n d)
   where
@@ -349,24 +349,24 @@ splice_past d p q n =
         lt_irrefl (n + d)
           (lt_of_lt_of_le h (subst (λ (x : ℕ). d ≤ x) (add_comm d n) (le-add_right d n)))
 
-abbrev pub exists_eval-rel : (t s : BinTree) (p q : ℕ → Bool)
+abbrev pub exists_eval-rel : (t s : BinTree) (p q : ℕ → Bol)
     → eval t p ≡ true
     → eval s q ≡ true
-    → ∥ ((r : ℕ → Bool) × (eval (rel t s) r ≡ true)) ∥₁
+    → ∥ ((r : ℕ → Bol) × (eval (rel t s) r ≡ true)) ∥₁
 exists_eval-rel t s p q hp hq =
     ∣ (r, eval-rel t s r ∙ ap₂ ◌&&◌ (eval_congr t hr ∙ hp) (ap (eval s) rest ∙ hq)) ∣₁
   where
     d : ℕ
     d = leaf_depth t p
 
-    r : ℕ → Bool
+    r : ℕ → Bol
     r = splice d p q
 
     hr : (i : ℕ) → i < d → r i ≡ p i
     hr = splice_below d p q
 
     -- past t's leaf (whose depth along r is d, by leafDepth_congr) r continues as q
-    rest : Path (ℕ → Bool) (λ (n : ℕ). r (n + leaf_depth t r)) q
+    rest : Path (ℕ → Bol) (λ (n : ℕ). r (n + leaf_depth t r)) q
     rest =
-        ap {B = ℕ → Bool} (λ (e : ℕ) (n : ℕ). r (n + e)) (leaf_depth_congr t hr)
+        ap {B = ℕ → Bol} (λ (e : ℕ) (n : ℕ). r (n + e)) (leaf_depth_congr t hr)
         ∙ fun_ext (splice_past d p q)

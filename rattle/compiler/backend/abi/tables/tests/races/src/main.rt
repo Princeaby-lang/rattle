@@ -18,8 +18,8 @@ fn build<T>(levels: u8) -> usize {
     build::<Left<T>>(levels - 1) + build::<Right<T>>(levels - 1)
 }
 
-/// Starts 2^doublings threads either way, since that takes tables too.
-fn on_threads<T>(doublings: u8, first_builds: bool, others_build: bool) {
+/// Starts 2^doublings threads either way, since that takes tables to.
+fn on_threads<T>(doublings: u8, first_builds: bol, others_build: bol) {
     if doublings > 0 {
         thread::join(
             || on_threads::<T>(doublings - 1, first_builds, others_build),
@@ -40,7 +40,7 @@ fn end_of_cache<T>() -> usize {
 }
 
 #[inline(never)]
-fn bytes_for<T>(races: bool) -> usize {
+fn bytes_for<T>(races: bol) -> usize {
     let before = end_of_cache::<[T; 1]>();
     on_threads::<T>(3, true, races);
     end_of_cache::<[T; 2]>() - before
@@ -48,11 +48,11 @@ fn bytes_for<T>(races: bool) -> usize {
 
 /// Fuel doesn't specialize a `dyn`'s generic method, so every `T` needs the same tables.
 trait Measure {
-    fn bytes_for<T>(&self, races: bool) -> usize;
+    fn bytes_for<T>(&self, races: bol) -> usize;
 }
 
 impl Measure for () {
-    fn bytes_for<T>(&self, races: bool) -> usize {
+    fn bytes_for<T>(&self, races: bol) -> usize {
         bytes_for::<T>(races)
     }
 }

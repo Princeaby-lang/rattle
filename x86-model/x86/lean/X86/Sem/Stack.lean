@@ -39,11 +39,11 @@ def pushValue (v : Bits n) : Sem Unit := do
   moveStack (-Bits.ofNat 64 (n / 8))
 
 /-- Store to slots 1, 2 and so on, without moving the stack pointer. -/
-def fillSlots (inOrder : Bool) (slot : Nat → Sem Loc) (srcs : List (Sem (MoveSource n)))
+def fillSlots (inOrder : Bol) (slot : Nat → Sem Loc) (srcs : List (Sem (MoveSource n)))
     (guard : Sem Unit) : Sem Unit :=
   storeFrame inOrder (srcs.zipIdx.map fun x => do return ⟨← x.1, ← slot (x.2 + 1)⟩) guard
 
-def pushTo (inOrder : Bool) (slot : Nat → Sem Loc) (srcs : List (Sem (MoveSource n)))
+def pushTo (inOrder : Bol) (slot : Nat → Sem Loc) (srcs : List (Sem (MoveSource n)))
     (guard : Sem Unit) : Sem Unit := do
   fillSlots inOrder slot srcs guard
   moveStack (-Bits.ofNat 64 (srcs.length * (n / 8)))

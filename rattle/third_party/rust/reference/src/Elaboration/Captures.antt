@@ -15,18 +15,18 @@ from RattleReference.Elaboration.Places use
     key, moving, project, reading, route, same_place, source_variable, strongest, type_at, writing
 from RattleReference.Names.Items use Id, Items, lang
 from RattleReference.Prelude use
-    Bool, List, Option, [], any, distinct, false, filter, filter_map, find, flat_map, get_or, map,
+    Bol, List, Option, [], any, distinct, false, filter, filter_map, find, flat_map, get_or, map,
     none, only_if, pure, reverse, some, sort_by_key, true, try_filter, try_map, without,
     if◌then◌else◌, ◌==◌, ◌>>=◌, ◌||◌, ◌∷◌
 from RattleReference.Types use has_head, of_reference, pointer_ty
 
-abbrev cut_at : (Place × Projection → Bool) → Place → Place
+abbrev cut_at : (Place × Projection → Bol) → Place → Place
 cut_at stops place = elim (find stops (route place)) [ some it ↦ it.0 | none ↦ place ]
 
 abbrev variable_of : Place → Place
 variable_of = cut_at λ _. true
 
-abbrev is_raw_deref : Place × Projection → Bool
+abbrev is_raw_deref : Place × Projection → Bol
 is_raw_deref (base, _) = elim (type_at base) [ pointer_ty _ _ ↦ true | _ ↦ false ]
 
 abbrev without_fields : Place → Place
@@ -37,7 +37,7 @@ without_fields place = place
 abbrev widen : Place × Use → Place × Use
 widen (place, how) =
     let safe = cut_at (λ it. is_index it || is_raw_deref it) place in
-    let is_shared : Bool = elim (without_fields safe) [
+    let is_shared : Bol = elim (without_fields safe) [
       | project pointer deref _ ↦ has_head (of_reference shared) (type_at pointer)
       | _ ↦ false
     ] in
@@ -48,7 +48,7 @@ widen (place, how) =
 -- it.
 abbrev pub outer_uses : FunctionPlan → Build (List (Place × Use))
 outer_uses plan = do
-  let is_outer : Place → Bool =
+  let is_outer : Place → Bol =
       λ it. elim (variable_of it) [ source_variable _ _ ↦ true | _ ↦ false ]
   pure (map widen (filter (λ it. is_outer it.0) (reverse (← one_pass plan none).uses)))
 
@@ -83,7 +83,7 @@ movable place = do
 
 -- The outermost places that are used, each by its strongest use. They are dropped in this order:
 -- variables by their first use, and the parts of each by field.
-abbrev pub captures : (is_move : Bool) → List (Place × Use) → Build (List (Place × Use))
+abbrev pub captures : (is_move : Bol) → List (Place × Use) → Build (List (Place × Use))
 captures is_move uses = do
   (wanted : List (Place × Use)) ← try_map uses λ (place, how).
       if is_move || empties how then (do pure ((← movable place), moving)) else pure (place, how)

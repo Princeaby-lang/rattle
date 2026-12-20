@@ -33,7 +33,7 @@ fn passed_on(node: Pin<&mut Node>) -> u8 {
 
 fn main() {
     let mut future = pin!(first(std::future::pending(), async { 2 }));
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     let mut poll = || future.as_mut().poll(&mut context);
     println!("{:?} {}", poll(), passed_on(pin!(Node(3, PhantomPinned))));
 }

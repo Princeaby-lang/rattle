@@ -10,7 +10,7 @@ from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use
     BinOp, Cond, DivOp, Func, Inst, Operand, Reg-Type as Reg, Test-Type as Test
 from Rattle.simplify.specs.Lemmas.Walking.Arms.Cheaper use differ-true, join_told
-from Rattle.simplify.specs.Lemmas.Walking.Arms.Overflow use Bool-same, scoped
+from Rattle.simplify.specs.Lemmas.Walking.Arms.Overflow use Bol-same, scoped
 from Rattle.simplify.specs.Lemmas.Walking.Division.Rows use row-over
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Reading use Resolved-tells, def_Live
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Picking.Flags use Respelled-same
@@ -20,7 +20,7 @@ from Rattle.simplify.specs.Lemmas.Walking.Tests.Proposing use Emits-then
 from Rattle.simplify.specs.Walk.Conditions use KeptTest, LiveTest
 from Rattle.simplify.specs.Walk.Conditions.Cheaper use Made
 from Rattle.simplify.specs.Walk.Conditions.Multiples use AsksRest, Undoes, under_quotient
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Table use Finds, fact_of
 from Rattle.simplify.specs.Walk.Told use
     Both, Live, Speaks, Valued, WalkOk, dom_of, out_of, table_of, values_of, word_of
@@ -42,19 +42,19 @@ from Rattle.walk_rules.specs.Words use at, low
 from Rattle.walk_theory.specs.Facts use Holds
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split
-from RattleLemmas.Proofs.Tests use Passes-leb, eq_of_Passes-eqb, le_of_Passes-leb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-leb, eq_of_Passes-eqb, le_of_Passes-leb, true_of_Passes
 from RattleLemmas.Tests use Passes, differ
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use length
 from native.Nat use
     add-mul, add-mul-mod_self_right, div-add-mod', div-le_self, div-lt_iff_lt-mul, div-one,
     le-div_iff_mul-le, mod-eq_of_lt, mod-lt, mod-one, mul-div_cancel, mul-le-mul_left,
     mul-le-mul_right, mul-mod_left, mul-one, mul_assoc, mul_comm, pow-add
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Option use Option
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -120,7 +120,7 @@ mod _ (n k r odd undo x : ℕ) (whole : k * r ≡ n) (some_k : 0 < k) (some_odd 
 
   pub tells_multiple : eqb (x % (odd * k)) 0 ≡ leb z ((n - 1) / (odd * k))
   tells_multiple =
-      Bool-same _ _
+      Bol-same _ _
         (λ e.
           true_of_Passes _ (Passes-leb _ _ (multiple_is_small (eq_of_Passes-eqb _ _ (rw e tt)))))
         λ e. rw (small_is_multiple (le_of_Passes-leb _ _ (rw e tt))) refl
@@ -170,7 +170,7 @@ unfolding compare
 word_test Size.S32 a b p q = rw (mod-eq_of_lt p, mod-eq_of_lt q) refl
 word_test Size.S64 a b p q = rw (mod-eq_of_lt p, mod-eq_of_lt q) refl
 
-either_way : (is_not e : Bool) (u : Width) (a b : ℕ)
+either_way : (is_not e : Bol) (u : Width) (a b : ℕ)
     → e ≡ tests Cond.Ule u a b
     → differ is_not e ≡ tests (cond is_not Cond.Ugt Cond.Ule) u a b
 either_way true e u a b same = differ-true _ ∙ ap not same ∙ sym (tests-negated Cond.Ule u a b)
@@ -311,7 +311,7 @@ made_in_order out v x l a p op s n d def res same fs sc k hx area ρ ρ' ε m un
     let e = (Resolved-tells fs sc out v l p k J.0 res).1 area ρ ρ' ε m under in
     J.2 area ρ ρ' ε m under ∙ rw (e, same) refl
 
-rest_has : (sc : ℕ → Bool) (out : Func) (v : Values) (x b : Operand) (s : Size) (d g : Reg)
+rest_has : (sc : ℕ → Bol) (out : Func) (v : Values) (x b : Operand) (s : Size) (d g : Reg)
     → DefIs (Inst.Div DivOp.Rem s d (Operand.Reg g) b) out v x
     → Speaks sc (fact_of (Key.Divided DivOp.Rem s (Operand.Reg g) b) x)
     → Passes (sc g.id)
@@ -319,7 +319,7 @@ rest_has sc out v (Operand.Reg e) b s d g def says = scoped _ λ none. (says g.i
 rest_has sc out v (Operand.Imm n) b s d g def says =
     absurd (subst (λ (i : Inst). Passes (ltb 0 (length (inputs i)))) def tt)
 
-zero_test : (is_not : Bool) (u : Width) (x : ℕ)
+zero_test : (is_not : Bol) (u : Width) (x : ℕ)
     → x < 2 ^ bits (width u)
     → tests (cond is_not Cond.Ne Cond.Eq) u x 0 ≡ differ is_not (eqb x 0)
 unfolding compare

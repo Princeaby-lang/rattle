@@ -10,7 +10,7 @@
 //! variable or a level. A *bundle* is a record of operations, such as an instance of a class. The *first reading* does not go under binders,
 //! and the *second* does. A *late* fit is one that a tactic accepts only when plainer ones have failed.
 //! A *frame* is an argument, projection, elimination or path application on a head. The *stages* of a value are the calls through which
-//! it unfolds, and its [`Way`] lists them. Two parts fit *unread* if they are let through with no look inside. A *report* is a flag that
+//! it unfolds, and its [`Way`] lists them. Two parts fit *unread* if they are let through with no lok inside. A *report* is a flag that
 //! a match raises for its caller.
 
 mod bundles;
@@ -61,16 +61,16 @@ pub struct Vars<'x> {
     pub levels: &'x [u32],
     /// Compares two texts of one lemma (a part with itself, or one side with the other) as they are written: calls stay folded, binders are
     /// entered at once, bundles and η at records play no part, and a variable that has a note fits again only if both are the same variable.
-    pub sides: bool,
+    pub sides: bol,
     /// A constructor pattern meets a literal by the literal's outermost constructor. If unset, it fits unread and raises [`Binds::numeral`].
-    pub peels: bool,
+    pub peels: bol,
     /// Set by `search` when it fits a rule to a goal. It admits [`State::guesses`] and raises [`State::met_a_call`].
-    pub may_guess: bool,
+    pub may_guess: bol,
 }
 
 impl<'x> Vars<'x> {
     /// With `sides` and `may_guess` unset.
-    pub fn new(terms: &'x [Var], levels: &'x [u32], peels: bool) -> Self {
+    pub fn new(terms: &'x [Var], levels: &'x [u32], peels: bol) -> Self {
         Vars {
             terms,
             levels,
@@ -97,41 +97,41 @@ pub struct Binds {
     /// each join in the pattern that names a parameter which is sought, with the level that it met; a no takes none back, but those
     /// met in a search for bundles are dropped
     pub joins: Vec<(Level, Level)>,
-    /// Reported: two λs, two function types or two record types were let through without a look inside.
-    pub unread: bool,
+    /// Reported: two λs, two function types or two record types were let through without a lok inside.
+    pub unread: bol,
     /// Reported: a literal was let through against a constructor pattern (`peels` unset).
-    pub numeral: bool,
+    pub numeral: bol,
     /// Given, for a second reading: the caller has already put the earlier notes into the pattern, but not into the types in [`Vars::terms`].
-    pub noted_in: bool,
+    pub noted_in: bol,
     /// Given: pattern and place are types that are read only for the notes which they yield, so a variable under an application, an
     /// eliminator or a dimension fits anything, notes nothing and raises no report.
-    pub in_a_type: bool,
+    pub in_a_type: bol,
     /// Kept here by `rw`; the matcher neither reads nor sets this and the next three.
     pub waiting: Vec<Key>,
-    pub doubtful: bool,
-    pub misread: bool,
-    pub idle: bool,
+    pub doubtful: bol,
+    pub misread: bol,
+    pub idle: bol,
     /// Given by `hlevel`: calls are never paired by name, only what they compute to counts, and a variable under an application,
     /// an eliminator or a dimension takes the front of any stuck value whose last frames fit.
-    pub by_normal_forms: bool,
+    pub by_normal_forms: bol,
     /// Given: a call of a `where` function in the pattern is not paired by name but unfolded. Reported: such a call was met.
-    pub opens_wheres: (bool, bool),
+    pub opens_wheres: (bol, bol),
     /// Given: a variable under an eliminator may take the front of a stuck value. Callers also read it as "this fit is late".
-    pub late: bool,
+    pub late: bol,
     /// Reported: the fit rests on reading a stuck value as the record of its fields.
-    pub shown_by_eta: bool,
+    pub shown_by_eta: bol,
     /// Given: no such reading.
-    pub without_eta: bool,
+    pub without_eta: bol,
     /// Reported, for use after a no: an eliminated variable was met at a place where a late fit has a chance.
-    pub may_fit_late: bool,
+    pub may_fit_late: bol,
     /// Given: a variable that is applied may be settled by another occurrence and then put in. Reported: an applied variable was met in a first reading.
-    pub applied: (bool, bool),
+    pub applied: (bol, bol),
     /// Given: once `Tc::steps` is past this, the answer is no, and [`State::cut_short`] is raised.
     pub give_up_at: Option<u64>,
     /// where it has failed at a variable that may be settled elsewhere
     missed: bundles::Misses,
     /// it has failed at an eliminated variable, whatever its chance
-    eliminated: bool,
+    eliminated: bol,
     /// the patterns that have fitted once their bundles were put in, with what they came to
     put_in: Vec<(Val, Val)>,
 }
@@ -143,7 +143,7 @@ impl Binds {
     }
 
     /// After a no: the match failed at a variable under a projection, so a bundle may have unfolded at the place.
-    pub fn missed_a_projection(&self) -> bool {
+    pub fn missed_a_projection(&self) -> bol {
         self.missed.projected
     }
 }
@@ -151,7 +151,7 @@ impl Binds {
 /// Means that are on a clock: each is available for 1,000,000 steps from its first use in an attempt ([`crate::Tc::is_still_paid`]).
 #[derive(Clone, Copy)]
 pub enum Costly {
-    /// a second try for the sake of a look-up, and the types in sight that may tell a bundle
+    /// a second try for the sake of a lok-up, and the types in sight that may tell a bundle
     AtInstances,
     /// records against stuck values
     ByEta,
@@ -162,7 +162,7 @@ pub enum Costly {
 /// What lasts for one call of a tactic.
 #[derive(Default)]
 pub struct State {
-    /// Asked when two eliminators' cases look alike but were written by two definitions; such a late fit waits for this.
+    /// Asked when two eliminators' cases lok alike but were written by two definitions; such a late fit waits for this.
     pub last_try: HeldBack,
     /// `search`'s own; the matcher does not touch it.
     pub instances: HeldBack,
@@ -170,15 +170,15 @@ pub struct State {
     /// place. If it is on, two λs also bind at domains that fit as pattern and place.
     pub guesses: HeldBack,
     /// Raised under `may_guess` when a λ of the pattern is held against a call of a definition.
-    pub met_a_call: bool,
-    /// Asked when a missed projection lies inside a record value, and when a look-up finds what is no record value.
+    pub met_a_call: bol,
+    /// Asked when a missed projection lies inside a record value, and when a lok-up finds what is no record value.
     pub other_roads: HeldBack,
     /// Some bound has left work undone, so a failure is not final. Many files raise it.
-    pub cut_short: Cell<bool>,
-    /// kept by `Tc::look_up`
+    pub cut_short: Cell<bol>,
+    /// kept by `Tc::lok_up`
     pub refused: Set<Tm>,
     /// kept by `Tc::to_spare_work`
-    pub spared_less: Cell<bool>,
+    pub spared_less: Cell<bol>,
     /// kept by `simp` and the walk
     pub lacked: u32,
     heads: heads::Kept,
@@ -191,19 +191,19 @@ pub struct State {
 /// A means that is off at first. A match that could have used it says so, and the tactic may come back with it on.
 #[derive(Default)]
 pub struct HeldBack {
-    pub on: bool,
-    pub wanted: Cell<bool>,
+    pub on: bol,
+    pub wanted: Cell<bol>,
 }
 
 impl HeldBack {
     /// Not yet wanted.
-    pub fn new(on: bool) -> Self {
+    pub fn new(on: bol) -> Self {
         let wanted = Cell::new(false);
         HeldBack { on, wanted }
     }
 
     /// Marks it as wanted, and tells whether it is on.
-    pub fn asked(&self) -> bool {
+    pub fn asked(&self) -> bol {
         self.wanted.set(true);
         self.on
     }
@@ -211,20 +211,20 @@ impl HeldBack {
 
 /// The fuller matches: with η at records, and with what these fields allow.
 #[derive(Clone, Copy, Default)]
-pub struct LooksUp<'r> {
-    /// the variables in `⦃ ⦄`: one that the place does not show may be found by `Tc::look_up`
+pub struct LoksUp<'r> {
+    /// the variables in `⦃ ⦄`: one that the place does not show may be found by `Tc::lok_up`
     pub in_brackets: &'r [Key],
     /// Asked, outside types, when a call fits by its arguments and these note a constructor with fields. If it is on and the place
     /// computes within 100,000 steps, that fit is set aside for a late match from the pattern's next stage. `None`: not asked.
     pub fired: Option<&'r HeldBack>,
     /// Gates the late try of `instance` and `candidate`. `None`: nothing gates it.
     pub late: Option<&'r HeldBack>,
-    /// `Some` in a round of `simp`; `Some(true)`: this place gets no look-up yet.
-    pub round: Option<bool>,
+    /// `Some` in a round of `simp`; `Some(true)`: this place gets no lok-up yet.
+    pub round: Option<bol>,
 }
 
 /// The result of a second reading: new notes for terms, new notes for levels, and whether some pair of binders did not fit inside.
-pub type Noted = (Vec<(Key, Val)>, Vec<(u32, Level)>, bool);
+pub type Noted = (Vec<(Key, Val)>, Vec<(u32, Level)>, bol);
 
 /// One elimination in a spine.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -279,7 +279,7 @@ pub enum Last {
     /// of a pattern, stuck on a blank that is none of its variables
     Blank(BlankId),
     /// stuck on a constant; true if it is sealed
-    Rigid(DefId, bool),
+    Rigid(DefId, bol),
     /// stuck on a form of the cube
     Unstable,
     Con(ConId),

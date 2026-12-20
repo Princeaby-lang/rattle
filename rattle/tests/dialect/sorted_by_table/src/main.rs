@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A sort whose closure may panic, or is passed on, needs no proof by hand.
+//! A sort whose closure may panic, or is passed on, needs no prof by hand.
 
 use std::cmp::Ordering;
 

@@ -66,7 +66,7 @@ mod Nonempty where
   pub from mathlib.Base.Primitives.Nonempty use intro
   pub from mathlib.Basic.Nonempty.Nonempty use some
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Limits.IsLimit use IsLimit, IsColimit
 
   pub mod IsColimit where
@@ -214,7 +214,7 @@ pub mod BinaryFan where
           → m ≫ fst s ≡ f
           → m ≫ snd s ≡ g
           → m ≐ lift T f g)
-        → Root.IsLimit s
+        → Rot.IsLimit s
     mk s lift hl₁ hl₂ uniq = record {
       lift = λ t. lift t.pt (fst t) (snd t);
       fac' = λ t j.
@@ -243,7 +243,7 @@ pub mod BinaryCofan where
           → inl s ≫ m ≡ f
           → inr s ≫ m ≡ g
           → m ≐ lift T f g)
-        → Root.IsColimit s
+        → Rot.IsColimit s
     mk s lift hl₁ hl₂ uniq = record {
       desc = λ t. lift t.pt (inl t) (inr t);
       fac' = λ t j.
@@ -264,10 +264,10 @@ pub mod BinaryFan where
   pub mod IsLimit where
     pub hom_ext {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {W X Y : C} {s : BinaryFan 𝒞 X Y}
-        (h : Root.IsLimit s) {f g : W ⟶⟨ 𝒞 ⟩ s.pt} (h₁ : f ≫ fst s ≡ g ≫ fst s)
+        (h : Rot.IsLimit s) {f g : W ⟶⟨ 𝒞 ⟩ s.pt} (h₁ : f ≫ fst s ≡ g ≫ fst s)
         (h₂ : f ≫ snd s ≡ g ≫ snd s)
         → f ≡ g
-    hom_ext {s} h {f} {g} h₁ h₂ = Root.IsLimit.hom_ext h λ j. go j.as'
+    hom_ext {s} h {f} {g} h₁ h₂ = Rot.IsLimit.hom_ext h λ j. go j.as'
       where
         go : (p : WalkingPair)
             → f ≫ (⇓ s.π).app (record { as' = p }) ≡ g ≫ (⇓ s.π).app (record { as' = p })
@@ -278,10 +278,10 @@ pub mod BinaryCofan where
   pub mod IsColimit where
     pub hom_ext {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {W X Y : C} {s : BinaryCofan 𝒞 X Y}
-        (h : Root.IsColimit s) {f g : s.pt ⟶⟨ 𝒞 ⟩ W} (h₁ : inl s ≫ f ≡ inl s ≫ g)
+        (h : Rot.IsColimit s) {f g : s.pt ⟶⟨ 𝒞 ⟩ W} (h₁ : inl s ≫ f ≡ inl s ≫ g)
         (h₂ : inr s ≫ f ≡ inr s ≫ g)
         → f ≡ g
-    hom_ext {s} h {f} {g} h₁ h₂ = Root.IsColimit.hom_ext h λ j. go j.as'
+    hom_ext {s} h {f} {g} h₁ h₂ = Rot.IsColimit.hom_ext h λ j. go j.as'
       where
         go : (p : WalkingPair)
             → (⇓ s.ι).app (record { as' = p }) ≫ f ≡ (⇓ s.ι).app (record { as' = p }) ≫ g
@@ -529,7 +529,7 @@ pub mod BinaryFan where
         → m ≫ fst ≡ BinaryFan.fst s
         → m ≫ snd ≡ BinaryFan.snd s
         → m ≐ lift s)
-      → Root.IsLimit (mk fst snd)
+      → Rot.IsLimit (mk fst snd)
   is_limit_mk {fst} {snd} lift fac_left fac_right uniq = record {
     lift = lift;
     fac' = λ s j.
@@ -556,7 +556,7 @@ pub mod BinaryCofan where
         → fst ≫ m ≡ inl s
         → snd ≫ m ≡ inr s
         → m ≐ lift s)
-      → Root.IsColimit (mk fst snd)
+      → Rot.IsColimit (mk fst snd)
   is_colimit_mk {fst} {snd} lift fac_left fac_right uniq = record {
     desc = lift;
     fac' = λ s j.
@@ -578,7 +578,7 @@ pub mod BinaryFan where
     -- `l ≫ snd s ≡ g`.
     unfoldable pub lift {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y W : C} {s : BinaryFan 𝒞 X Y}
-        (h : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
+        (h : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
         → W ⟶⟨ 𝒞 ⟩ s.pt
     lift h f g = h.lift (BinaryFan.mk f g)
 
@@ -589,7 +589,7 @@ pub mod BinaryCofan where
     -- `inr s ≫ l ≡ g`.
     unfoldable pub desc {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y W : C} {s : BinaryCofan 𝒞 X Y}
-        (h : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W)
+        (h : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W)
         → s.pt ⟶⟨ 𝒞 ⟩ W
     desc h f g = h.desc (BinaryCofan.mk f g)
 
@@ -597,19 +597,19 @@ pub mod BinaryFan where
   pub mod IsLimit where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y W : C}
         {s : BinaryFan 𝒞 X Y} where
-      pub lift-fst : (h : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) → lift h f g ≫ fst s ≡ f
+      pub lift-fst : (h : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) → lift h f g ≫ fst s ≡ f
       unfolding lift
       lift-fst h f g =
           mathlib.CategoryTheory.Limits.IsLimit.IsLimit.fac h (BinaryFan.mk f g)
             (record { as' = WalkingPair.left })
 
       pub lift-fst_assoc :
-          (h₁ : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) {Z : C} (h₂ : X ⟶⟨ 𝒞 ⟩ Z)
+          (h₁ : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) {Z : C} (h₂ : X ⟶⟨ 𝒞 ⟩ Z)
           → lift h₁ f g ≫ fst s ≫ h₂ ≡ f ≫ h₂
       lift-fst_assoc h₁ f g h₂ =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (lift-fst h₁ f g) h₂
 
-      pub lift-snd : (h : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) → lift h f g ≫ snd s ≡ g
+      pub lift-snd : (h : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y) → lift h f g ≫ snd s ≡ g
       unfolding lift
       lift-snd h f g =
           mathlib.CategoryTheory.Limits.IsLimit.IsLimit.fac h (BinaryFan.mk f g)
@@ -620,27 +620,27 @@ pub mod BinaryCofan where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y W : C}
         {s : BinaryCofan 𝒞 X Y} where
       pub inl-desc :
-          (h : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) → inl s ≫ desc h f g ≡ f
+          (h : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) → inl s ≫ desc h f g ≡ f
       unfolding desc
       inl-desc h f g =
           mathlib.CategoryTheory.Limits.IsLimit.IsColimit.fac h (BinaryCofan.mk f g)
             (record { as' = WalkingPair.left })
 
       pub inl-desc_assoc :
-          (h₁ : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) {Z : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z)
+          (h₁ : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) {Z : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z)
           → inl s ≫ desc h₁ f g ≫ h₂ ≡ f ≫ h₂
       inl-desc_assoc h₁ f g h₂ =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (inl-desc h₁ f g) h₂
 
       pub inr-desc :
-          (h : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) → inr s ≫ desc h f g ≡ g
+          (h : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) → inr s ≫ desc h f g ≡ g
       unfolding desc
       inr-desc h f g =
           mathlib.CategoryTheory.Limits.IsLimit.IsColimit.fac h (BinaryCofan.mk f g)
             (record { as' = WalkingPair.right })
 
       pub inr-desc_assoc :
-          (h₁ : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) {Z : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z)
+          (h₁ : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) {Z : C} (h₂ : W ⟶⟨ 𝒞 ⟩ Z)
           → inr s ≫ desc h₁ f g ≫ h₂ ≡ g ≫ h₂
       inr-desc_assoc h₁ f g h₂ =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (inr-desc h₁ f g) h₂
@@ -649,39 +649,39 @@ pub mod BinaryFan where
   pub mod IsLimit where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
       pub lift-snd_assoc :
-          {X Y W : C} {s : BinaryFan 𝒞 X Y} (h₁ : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
+          {X Y W : C} {s : BinaryFan 𝒞 X Y} (h₁ : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
           {Z : C} (h₂ : Y ⟶⟨ 𝒞 ⟩ Z)
           → lift h₁ f g ≫ snd s ≫ h₂ ≡ g ≫ h₂
       lift-snd_assoc h₁ f g h₂ =
           sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' (lift-snd h₁ f g) h₂
 
-      mod _ {W X Y : C} {s : BinaryFan 𝒞 X Y} (h : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X)
+      mod _ {W X Y : C} {s : BinaryFan 𝒞 X Y} (h : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X)
           (g : W ⟶⟨ 𝒞 ⟩ Y) where
         pub lift'-fst-snd :
             h.lift (BinaryFan.mk f g) ≫ fst s ≐ f × h.lift (BinaryFan.mk f g) ≫ snd s ≐ g
         lift'-fst-snd =
-            (in_eq (Root.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.left)),
-              in_eq (Root.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.right)))
+            (in_eq (Rot.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.left)),
+              in_eq (Rot.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.right)))
 
         -- If `s` is a limit binary fan over `X` and `Y`, then every pair of morphisms `f : W ⟶ X`
         -- and `g : W ⟶ Y` induces a morphism `l : W ⟶ s.pt` satisfying `l ≫ fst s ≡ f` and
         -- `l ≫ snd s ≡ g`.
         unfoldable pub lift' : Subtype λ (l : W ⟶⟨ 𝒞 ⟩ s.pt). l ≫ fst s ≡ᵖ f ∧ᵖ l ≫ snd s ≡ᵖ g
         lift' = (h.lift (BinaryFan.mk f g),
-            in_and (in_eq (Root.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.left)))
-              (in_eq (Root.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.right))))
+            in_and (in_eq (Rot.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.left)))
+              (in_eq (Rot.IsLimit.fac h (BinaryFan.mk f g) (Discrete.mk WalkingPair.right))))
 
 pub mod BinaryCofan where
   pub mod IsColimit where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {W X Y : C}
-        {s : BinaryCofan 𝒞 X Y} (h : Root.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) where
+        {s : BinaryCofan 𝒞 X Y} (h : Rot.IsColimit s) (f : X ⟶⟨ 𝒞 ⟩ W) (g : Y ⟶⟨ 𝒞 ⟩ W) where
       -- If `s` is a colimit binary cofan over `X` and `Y`, then every pair of morphisms `f : X ⟶ W`
       -- and `g : Y ⟶ W` induces a morphism `l : s.pt ⟶ W` satisfying `inl s ≫ l ≡ f` and
       -- `inr s ≫ l ≡ g`.
       unfoldable pub desc' : Subtype λ (l : s.pt ⟶⟨ 𝒞 ⟩ W). inl s ≫ l ≡ᵖ f ∧ᵖ inr s ≫ l ≡ᵖ g
       desc' = (h.desc (BinaryCofan.mk f g),
-          in_and (in_eq (Root.IsColimit.fac h (BinaryCofan.mk f g) (Discrete.mk WalkingPair.left)))
-            (in_eq (Root.IsColimit.fac h (BinaryCofan.mk f g) (Discrete.mk WalkingPair.right))))
+          in_and (in_eq (Rot.IsColimit.fac h (BinaryCofan.mk f g) (Discrete.mk WalkingPair.left)))
+            (in_eq (Rot.IsColimit.fac h (BinaryCofan.mk f g) (Discrete.mk WalkingPair.right))))
 
       pub desc'-coe : desc'.0 ≡ h.desc (BinaryCofan.mk f g)
       unfolding desc'
@@ -691,7 +691,7 @@ pub mod BinaryFan where
   pub mod IsLimit where
     pub lift'-coe {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {W X Y : C} {s : BinaryFan 𝒞 X Y}
-        (h : Root.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
+        (h : Rot.IsLimit s) (f : W ⟶⟨ 𝒞 ⟩ X) (g : W ⟶⟨ 𝒞 ⟩ Y)
         → (lift' h f g).0 ≡ h.lift (BinaryFan.mk f g)
     unfolding lift'
     lift'-coe h f g = refl
@@ -699,39 +699,39 @@ pub mod BinaryFan where
   -- Binary products are symmetric.
   unfoldable pub is_limit_flip {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} {c : BinaryFan 𝒞 X Y}
-      (hc : Root.IsLimit c)
-      → Root.IsLimit (mk (snd c) (fst c))
+      (hc : Rot.IsLimit c)
+      → Rot.IsLimit (mk (snd c) (fst c))
   unfolding BinaryFan.IsLimit.lift
   is_limit_flip {c} hc =
       is_limit_mk {fst = snd c} {snd = fst c} (λ s. BinaryFan.IsLimit.lift hc (snd s) (fst s))
-        (λ x. in_eq (Root.IsLimit.fac hc (mk (snd x) (fst x)) (Discrete.mk WalkingPair.right)))
-        (λ x. in_eq (Root.IsLimit.fac hc (mk (snd x) (fst x)) (Discrete.mk WalkingPair.left)))
+        (λ x. in_eq (Rot.IsLimit.fac hc (mk (snd x) (fst x)) (Discrete.mk WalkingPair.right)))
+        (λ x. in_eq (Rot.IsLimit.fac hc (mk (snd x) (fst x)) (Discrete.mk WalkingPair.left)))
         λ s _ e₁ e₂. in_eq (
           BinaryFan.IsLimit.hom_ext hc
-            (e₂ ∙ sym (Root.IsLimit.fac hc (mk (snd s) (fst s)) (Discrete.mk WalkingPair.left)))
-            (e₁ ∙ sym (Root.IsLimit.fac hc (mk (snd s) (fst s)) (Discrete.mk WalkingPair.right))))
+            (e₂ ∙ sym (Rot.IsLimit.fac hc (mk (snd s) (fst s)) (Discrete.mk WalkingPair.left)))
+            (e₁ ∙ sym (Rot.IsLimit.fac hc (mk (snd s) (fst s)) (Discrete.mk WalkingPair.right))))
 
 pub mod BinaryCofan where
   -- Binary coproducts are symmetric.
   unfoldable pub is_colimit_flip {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} {c : BinaryCofan 𝒞 X Y}
-      (hc : Root.IsColimit c)
-      → Root.IsColimit (mk (inr c) (inl c))
+      (hc : Rot.IsColimit c)
+      → Rot.IsColimit (mk (inr c) (inl c))
   unfolding BinaryCofan.IsColimit.desc
   is_colimit_flip {c} hc =
       is_colimit_mk {fst = inr c} {snd = inl c} (λ s. BinaryCofan.IsColimit.desc hc (inr s) (inl s))
-        (λ x. in_eq (Root.IsColimit.fac hc (mk (inr x) (inl x)) (Discrete.mk WalkingPair.right)))
-        (λ x. in_eq (Root.IsColimit.fac hc (mk (inr x) (inl x)) (Discrete.mk WalkingPair.left)))
+        (λ x. in_eq (Rot.IsColimit.fac hc (mk (inr x) (inl x)) (Discrete.mk WalkingPair.right)))
+        (λ x. in_eq (Rot.IsColimit.fac hc (mk (inr x) (inl x)) (Discrete.mk WalkingPair.left)))
         λ s _ e₁ e₂. in_eq (
           BinaryCofan.IsColimit.hom_ext hc
-            (e₂ ∙ sym (Root.IsColimit.fac hc (mk (inr s) (inl s)) (Discrete.mk WalkingPair.left)))
-            (e₁ ∙ sym (Root.IsColimit.fac hc (mk (inr s) (inl s)) (Discrete.mk WalkingPair.right))))
+            (e₂ ∙ sym (Rot.IsColimit.fac hc (mk (inr s) (inl s)) (Discrete.mk WalkingPair.left)))
+            (e₁ ∙ sym (Rot.IsColimit.fac hc (mk (inr s) (inl s)) (Discrete.mk WalkingPair.right))))
 
   pub mod IsColimit where
     pub iff_IsIso-inl {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (h : IsInitial 𝒞 Y)
         (c : BinaryCofan 𝒞 X Y)
-        → Nonempty (Root.IsColimit c) ↔ IsIso (inl c)
+        → Nonempty (Rot.IsColimit c) ↔ IsIso (inl c)
     iff_IsIso-inl ⦃𝒞⦄ {X} h c =
         (λ n.
             let H = Nonempty.some n in
@@ -756,7 +756,7 @@ pub mod BinaryFan where
     pub iff_IsIso-fst {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (h : IsTerminal 𝒞 Y)
         (c : BinaryFan 𝒞 X Y)
-        → Nonempty (Root.IsLimit c) ↔ IsIso (fst c)
+        → Nonempty (Rot.IsLimit c) ↔ IsIso (fst c)
     iff_IsIso-fst ⦃𝒞⦄ {X} h c =
         (λ n.
             let H = Nonempty.some n in
@@ -784,11 +784,11 @@ pub mod BinaryCofan where
     pub iff_IsIso-inr {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (h : IsInitial 𝒞 X)
         (c : BinaryCofan 𝒞 X Y)
-        → Nonempty (Root.IsColimit c) ↔ IsIso (inr c)
+        → Nonempty (Rot.IsColimit c) ↔ IsIso (inr c)
     iff_IsIso-inr h c =
         Iff.trans (λ n. Nonempty.intro (is_colimit_flip (Nonempty.some n)),
             λ n. Nonempty.intro (
-              Root.IsColimit.of_iso_colimit (is_colimit_flip (Nonempty.some n))
+              Rot.IsColimit.of_iso_colimit (is_colimit_flip (Nonempty.some n))
                 (Iso.symm (iso_binary_cofan_mk c))))
           (iff_IsIso-inl h (BinaryCofan.mk (inr c) (inl c)))
 
@@ -797,19 +797,19 @@ pub mod BinaryFan where
     pub iff_IsIso-snd {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} (h : IsTerminal 𝒞 X)
         (c : BinaryFan 𝒞 X Y)
-        → Nonempty (Root.IsLimit c) ↔ IsIso (snd c)
+        → Nonempty (Rot.IsLimit c) ↔ IsIso (snd c)
     iff_IsIso-snd h c =
         Iff.trans (λ h. Nonempty.intro (is_limit_flip (Nonempty.some h)),
             λ h. Nonempty.intro (
-              Root.IsLimit.of_iso_limit (is_limit_flip (Nonempty.some h))
+              Rot.IsLimit.of_iso_limit (is_limit_flip (Nonempty.some h))
                 (Iso.symm (iso_binary_fan_mk c))))
           (iff_IsIso-fst h (BinaryFan.mk (snd c) (fst c)))
 
   -- If `X' ≅ X`, then `X ⨯⟨ 𝒞 ⟩ Y` also is the product of `X'` and `Y`.
   unfoldable pub is_limit_comp_left_iso {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y X' : C} (c : BinaryFan 𝒞 X Y)
-      (f : X ⟶⟨ 𝒞 ⟩ X') ⦃isof : IsIso f⦄ (h : Root.IsLimit c)
-      → Root.IsLimit (mk (fst c ≫ f) (snd c))
+      (f : X ⟶⟨ 𝒞 ⟩ X') ⦃isof : IsIso f⦄ (h : Rot.IsLimit c)
+      → Rot.IsLimit (mk (fst c ≫ f) (snd c))
   is_limit_comp_left_iso c f h =
       is_limit_mk (λ s. BinaryFan.IsLimit.lift h (fst s ≫ CategoryTheory.inv f) (snd s))
         (λ _. in_eq (
@@ -825,8 +825,8 @@ pub mod BinaryCofan where
   -- If `X' ≅ X`, then `X ⨿⟨ 𝒞 ⟩ Y` also is the coproduct of `X'` and `Y`.
   unfoldable pub is_colimit_comp_left_iso {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y X' : C} (c : BinaryCofan 𝒞 X Y)
-      (f : X' ⟶⟨ 𝒞 ⟩ X) ⦃isof : IsIso f⦄ (h : Root.IsColimit c)
-      → Root.IsColimit (mk (f ≫ inl c) (inr c))
+      (f : X' ⟶⟨ 𝒞 ⟩ X) ⦃isof : IsIso f⦄ (h : Rot.IsColimit c)
+      → Rot.IsColimit (mk (f ≫ inl c) (inr c))
   is_colimit_comp_left_iso c f h =
       is_colimit_mk (λ s. BinaryCofan.IsColimit.desc h (CategoryTheory.inv f ≫ inl s) (inr s))
         (λ a. in_eq (
@@ -843,8 +843,8 @@ pub mod BinaryFan where
   -- If `Y' ≅ Y`, then `X ⨯⟨ 𝒞 ⟩ Y` also is the product of `X` and `Y'`.
   unfoldable pub is_limit_comp_right_iso {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y Y' : C} (c : BinaryFan 𝒞 X Y)
-      (f : Y ⟶⟨ 𝒞 ⟩ Y') ⦃isof : IsIso f⦄ (h : Root.IsLimit c)
-      → Root.IsLimit (mk (fst c) (snd c ≫ f))
+      (f : Y ⟶⟨ 𝒞 ⟩ Y') ⦃isof : IsIso f⦄ (h : Rot.IsLimit c)
+      → Rot.IsLimit (mk (fst c) (snd c ≫ f))
   is_limit_comp_right_iso c f h =
       is_limit_flip (is_limit_comp_left_iso (mk (snd c) (fst c)) f (is_limit_flip h))
 
@@ -852,8 +852,8 @@ pub mod BinaryCofan where
   -- If `Y' ≅ Y`, then `X ⨿⟨ 𝒞 ⟩ Y` also is the coproduct of `X` and `Y'`.
   unfoldable pub is_colimit_comp_right_iso {ℓ κ} :
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y Y' : C} (c : BinaryCofan 𝒞 X Y)
-      (f : Y' ⟶⟨ 𝒞 ⟩ Y) ⦃isof : IsIso f⦄ (h : Root.IsColimit c)
-      → Root.IsColimit (mk (inl c) (f ≫ inr c))
+      (f : Y' ⟶⟨ 𝒞 ⟩ Y) ⦃isof : IsIso f⦄ (h : Rot.IsColimit c)
+      → Rot.IsColimit (mk (inl c) (f ≫ inr c))
   is_colimit_comp_right_iso c f h =
       is_colimit_flip (is_colimit_comp_left_iso (mk (inr c) (inl c)) f (is_colimit_flip h))
 
@@ -907,12 +907,12 @@ pub mod BinaryFan where
       {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) {D : Type μ} ⦃cD : Coded D⦄
       (𝒟 : Category {μ, ν} D) {F : 𝒞 ⥤ 𝒟} {X Y : C} {s : BinaryFan 𝒞 X Y}
       → let instance i𝒟 = 𝒟 in
-        Root.IsLimit (Functor.map_cone ⦃𝒞 = 𝒞⦄ F s) ≃ Root.IsLimit (map ⦃𝒞 = 𝒞⦄ F {X = X} {Y = Y} s)
+        Rot.IsLimit (Functor.map_cone ⦃𝒞 = 𝒞⦄ F s) ≃ Rot.IsLimit (map ⦃𝒞 = 𝒞⦄ F {X = X} {Y = Y} s)
   unfolding CategoryStruct-comp
   is_limit_map_cone_equiv 𝒞 {D} 𝒟 {F} {X} {Y} {s} =
       let instance i𝒞 = 𝒞 in
       let instance i𝒟 = 𝒟 in
-      Root.IsLimit.equiv_of_nat_iso_of_iso (diagram-Iso-pair (Limits.pair 𝒞 X Y ⋙ F))
+      Rot.IsLimit.equiv_of_nat_iso_of_iso (diagram-Iso-pair (Limits.pair 𝒞 X Y ⋙ F))
         (Functor.map_cone F s) (map F s)
         (ext (Iso.refl 𝒟 _)
           (in_eq (
@@ -929,13 +929,13 @@ pub mod BinaryCofan where
       {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C) {D : Type μ} ⦃cD : Coded D⦄
       (𝒟 : Category {μ, ν} D) {F : 𝒞 ⥤ 𝒟} {X Y : C} {s : BinaryCofan 𝒞 X Y}
       → let instance i𝒟 = 𝒟 in
-        Root.IsColimit (Functor.map_cocone ⦃𝒞 = 𝒞⦄ F s)
-        ≃ Root.IsColimit (map ⦃𝒞 = 𝒞⦄ F {X = X} {Y = Y} s)
+        Rot.IsColimit (Functor.map_cocone ⦃𝒞 = 𝒞⦄ F s)
+        ≃ Rot.IsColimit (map ⦃𝒞 = 𝒞⦄ F {X = X} {Y = Y} s)
   unfolding CategoryStruct-comp diagram-Iso-pair map_pair_iso
   is_colimit_map_cocone_equiv 𝒞 {D} 𝒟 {F} {X} {Y} =
       let instance i𝒞 = 𝒞 in
       let instance i𝒟 = 𝒟 in
-      Root.IsColimit.equiv_of_nat_iso_of_iso (diagram-Iso-pair (Limits.pair 𝒞 X Y ⋙ F)) _ _ (
+      Rot.IsColimit.equiv_of_nat_iso_of_iso (diagram-Iso-pair (Limits.pair 𝒞 X Y ⋙ F)) _ _ (
         ext (Iso.refl 𝒟 _) (in_eq (simp (Category.id-comp {obj = D}, Category.comp-id {obj = D})))
           (in_eq (simp (Category.id-comp {obj = D}, Category.comp-id {obj = D}))))
 
@@ -1002,25 +1002,25 @@ pub mod BinaryFan where
     -- If a `BinaryFan` is a limit, then its opposite is a colimit.
     unfoldable pub op {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C} {c : BinaryFan 𝒞 X Y}
-        (hc : Root.IsLimit c)
+        (hc : Rot.IsLimit c)
         → IsColimit (BinaryFan.op c)
     op {c} hc =
         BinaryCofan.is_colimit_mk (λ s. hc.lift (BinaryCofan.unop s) ᵒᵖ₁)
           (λ x. in_eq (
             Injective.unfold Quiver.Hom-unop_inj (fst c ᵒᵖ₁ ≫ hc.lift (BinaryCofan.unop x) ᵒᵖ₁)
-              (BinaryCofan.inl x) (simp (unop-comp, Root.IsLimit.fac _ (BinaryCofan.unop x)))))
+              (BinaryCofan.inl x) (simp (unop-comp, Rot.IsLimit.fac _ (BinaryCofan.unop x)))))
           (λ x. in_eq (
             Injective.unfold Quiver.Hom-unop_inj (snd c ᵒᵖ₁ ≫ hc.lift (BinaryCofan.unop x) ᵒᵖ₁)
-              (BinaryCofan.inr x) (simp (unop-comp, Root.IsLimit.fac _ (BinaryCofan.unop x)))))
+              (BinaryCofan.inr x) (simp (unop-comp, Rot.IsLimit.fac _ (BinaryCofan.unop x)))))
           λ s m h₁ h₂. in_eq (
             Injective.unfold Quiver.Hom-unop_inj m (hc.lift (BinaryCofan.unop s) ᵒᵖ₁) (
-              hom_ext hc (simp (Root.IsLimit.fac _ (BinaryCofan.unop s), ← h₁, unop-comp))
-                (simp (Root.IsLimit.fac _ (BinaryCofan.unop s), ← h₂, unop-comp))))
+              hom_ext hc (simp (Rot.IsLimit.fac _ (BinaryCofan.unop s), ← h₁, unop-comp))
+                (simp (Rot.IsLimit.fac _ (BinaryCofan.unop s), ← h₂, unop-comp))))
 
 pub mod BinaryCofan where
   pub mod IsColimit where
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C}
-        {c : BinaryCofan 𝒞 X Y} (hc : Root.IsColimit c) where
+        {c : BinaryCofan 𝒞 X Y} (hc : Rot.IsColimit c) where
       op-desc-inl-unop : (x : BinaryFan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀))
           → ((hc.desc (BinaryFan.unop {X = X} {Y = Y} x)) ᵒᵖ₁ ≫ (inl {X = X} {Y = Y} c) ᵒᵖ₁) ᵘⁿᵒᵖ₁
             ≐ (BinaryFan.fst {X = X ᵒᵖ₀} {Y = Y ᵒᵖ₀} x) ᵘⁿᵒᵖ₁
@@ -1053,8 +1053,8 @@ pub mod BinaryCofan where
           let u = BinaryFan.unop s in
           in_eq (
             Injective.unfold Quiver.Hom-unop_inj m (hc.desc u ᵒᵖ₁) (
-              hom_ext hc (simp (Root.IsColimit.fac _ u, ← h₁, unop-comp))
-                (simp (Root.IsColimit.fac _ u, ← h₂, unop-comp))))
+              hom_ext hc (simp (Rot.IsColimit.fac _ u, ← h₁, unop-comp))
+                (simp (Rot.IsColimit.fac _ u, ← h₂, unop-comp))))
 
       -- If a `BinaryCofan` is a colimit, then its opposite is a limit.
       unfoldable pub op : IsLimit (BinaryCofan.op c)
@@ -1068,7 +1068,7 @@ pub mod BinaryFan where
     -- is a colimit.
     unfoldable pub unop {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C}
-        {c : BinaryFan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀)} (hc : Root.IsLimit c)
+        {c : BinaryFan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀)} (hc : Rot.IsLimit c)
         → IsColimit (BinaryFan.unop c)
     unfolding CategoryStruct-comp
     unop ⦃𝒞⦄ {X} {Y} {c} hc =
@@ -1080,11 +1080,11 @@ pub mod BinaryFan where
       where
         fl : (s : BinaryCofan 𝒞 X Y)
             → hc.lift (BinaryCofan.op s) ≫ fst {Y = Y ᵒᵖ₀} c ≡ BinaryCofan.inl s ᵒᵖ₁
-        fl s = Root.IsLimit.fac hc (BinaryCofan.op s) (Discrete.mk WalkingPair.left)
+        fl s = Rot.IsLimit.fac hc (BinaryCofan.op s) (Discrete.mk WalkingPair.left)
 
         fr : (s : BinaryCofan 𝒞 X Y)
             → hc.lift (BinaryCofan.op s) ≫ snd {Y = Y ᵒᵖ₀} c ≡ BinaryCofan.inr s ᵒᵖ₁
-        fr s = Root.IsLimit.fac hc (BinaryCofan.op s) (Discrete.mk WalkingPair.right)
+        fr s = Rot.IsLimit.fac hc (BinaryCofan.op s) (Discrete.mk WalkingPair.right)
 
 pub mod BinaryCofan where
   pub mod IsColimit where
@@ -1092,23 +1092,23 @@ pub mod BinaryCofan where
     -- `BinaryCofan.unop` is a limit.
     unfoldable pub unop {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {X Y : C}
-        {c : BinaryCofan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀)} (hc : Root.IsColimit c)
+        {c : BinaryCofan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀)} (hc : Rot.IsColimit c)
         → IsLimit (BinaryCofan.unop c)
     unfolding CategoryStruct-comp
     unop ⦃𝒞⦄ {X} {Y} hc =
         BinaryFan.is_limit_mk (λ s. hc.desc (op s) ᵘⁿᵒᵖ₁)
           (λ s.
-            in_eq (ap (λ f. f ᵘⁿᵒᵖ₁) (Root.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.left))))
+            in_eq (ap (λ f. f ᵘⁿᵒᵖ₁) (Rot.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.left))))
           (λ s.
             in_eq
-              (ap (λ f. f ᵘⁿᵒᵖ₁) (Root.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.right))))
+              (ap (λ f. f ᵘⁿᵒᵖ₁) (Rot.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.right))))
           λ s m h₁ h₂. in_eq (
             ap (λ f. f ᵘⁿᵒᵖ₁)
               (hom_ext hc {f = m ᵒᵖ₁}
                 (ap (λ f. f ᵒᵖ₁) h₁
-                  ∙ sym (Root.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.left)))
+                  ∙ sym (Rot.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.left)))
                 (ap (λ f. f ᵒᵖ₁) h₂
-                  ∙ sym (Root.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.right)))))
+                  ∙ sym (Rot.IsColimit.fac hc (op s) (Discrete.mk WalkingPair.right)))))
       where
         op : BinaryFan 𝒞 X Y → BinaryCofan (𝒞 ᵒᵖᶜ) (X ᵒᵖ₀) (Y ᵒᵖ₀)
         op s = BinaryFan.op s
@@ -1162,13 +1162,13 @@ pub mod BinaryFan where
     -- construct an isomorphism between the cone points. Relative to some fixed choice of limits
     -- cones for every pair, these isomorphisms constitute a braiding.
     unfoldable pub braiding :
-        {s : BinaryFan 𝒞 X Y} {t : BinaryFan 𝒞 Y X} (P : Root.IsLimit s) (Q : Root.IsLimit t)
+        {s : BinaryFan 𝒞 X Y} {t : BinaryFan 𝒞 Y X} (P : Rot.IsLimit s) (Q : Rot.IsLimit t)
         → s.pt ≅⟨ 𝒞 ⟩ t.pt
     braiding P Q =
-        Root.IsLimit.cone_point_unique_up_to_iso P (Up.BinaryFan.IsLimit.binary_fan_swap Q)
+        Rot.IsLimit.cone_point_unique_up_to_iso P (Up.BinaryFan.IsLimit.binary_fan_swap Q)
 
-    mod _ {s : BinaryFan 𝒞 X Y} (P : Root.IsLimit s) {t : BinaryFan 𝒞 Y X}
-        (Q : Root.IsLimit t) where
+    mod _ {s : BinaryFan 𝒞 X Y} (P : Rot.IsLimit s) {t : BinaryFan 𝒞 Y X}
+        (Q : Rot.IsLimit t) where
       pub braiding-hom-fst : (braiding P Q).hom ≫ fst t ≡ snd s
       unfolding braiding
       braiding-hom-fst =
@@ -1209,7 +1209,7 @@ pub mod BinaryFan where
           {Z : C} (h : Y ⟶⟨ 𝒞 ⟩ Z) → (braiding P Q).inv ≫ snd s ≫ h ≡ fst t ≫ h
       braiding-inv-snd_assoc h = sym (Category.assoc _ _ _) ∙ Reassoc.eq-whisker' braiding-inv-snd h
 
-    mod _ {Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (Q : Root.IsLimit sYZ)
+    mod _ {Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (Q : Rot.IsLimit sYZ)
         (s : BinaryFan 𝒞 sXY.pt Z) where
       -- Given binary fans `sXY` over `X Y`, and `sYZ` over `Y Z`, and `s` over `sXY.pt Z`, if `sYZ`
       -- is a limit cone we can construct a binary fan over `X sYZ.pt`.
@@ -1224,7 +1224,7 @@ pub mod BinaryFan where
       pub assoc_snd : snd assoc ≡ Q.lift (mk (fst s ≫ snd sXY) (snd s))
       assoc_snd = refl
 
-    mod _ {Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (P : Root.IsLimit sXY)
+    mod _ {Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (P : Rot.IsLimit sXY)
         (s : BinaryFan 𝒞 X sYZ.pt) where
       -- Given binary fans `sXY` over `X Y`, and `sYZ` over `Y Z`, and `s` over `X sYZ.pt`, if `sXY`
       -- is a limit cone we can construct a binary fan over `sXY.pt Z`.
@@ -1305,12 +1305,12 @@ pub mod BinaryFan where
     -- Given two pairs of limit cones corresponding to the parenthesizations of X ⨯ Y ⨯ Z, we obtain
     -- an isomorphism between the cone points.
     abbrev pub associator :
-        {X Y Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (P : Root.IsLimit sXY)
-        (Q : Root.IsLimit sYZ) {s : BinaryFan 𝒞 sXY.pt Z} (R : Root.IsLimit s)
-        {t : BinaryFan 𝒞 X sYZ.pt} (S : Root.IsLimit t)
+        {X Y Z : C} {sXY : BinaryFan 𝒞 X Y} {sYZ : BinaryFan 𝒞 Y Z} (P : Rot.IsLimit sXY)
+        (Q : Rot.IsLimit sYZ) {s : BinaryFan 𝒞 sXY.pt Z} (R : Rot.IsLimit s)
+        {t : BinaryFan 𝒞 X sYZ.pt} (S : Rot.IsLimit t)
         → s.pt ≅⟨ 𝒞 ⟩ t.pt
     associator P Q R S =
-        Root.IsLimit.cone_point_unique_up_to_iso (Up.BinaryFan.IsLimit.assoc P Q R) S
+        Rot.IsLimit.cone_point_unique_up_to_iso (Up.BinaryFan.IsLimit.assoc P Q R) S
 
     -- Given a fixed family of limit data for every pair `X Y`, we obtain an associator.
     abbrev pub associator_of_limit_cone :
@@ -1329,9 +1329,9 @@ pub mod BinaryFan where
           ≐ PEmpty.elim x.as' ≫ Functor.empty 𝒞 $₁ f
     left_unitor-naturality x = absurd (elim x.as' [ ])
 
-    mod _ {X : C} {s : Cone (Functor.empty {ℓ, κ, 0} 𝒞)} (P : Root.IsLimit s) where
+    mod _ {X : C} {s : Cone (Functor.empty {ℓ, κ, 0} 𝒞)} (P : Rot.IsLimit s) where
       -- Construct a left unitor from specified limit cones.
-      unfoldable pub left_unitor : {t : BinaryFan 𝒞 s.pt X} (Q : Root.IsLimit t) → t.pt ≅⟨ 𝒞 ⟩ X
+      unfoldable pub left_unitor : {t : BinaryFan 𝒞 s.pt X} (Q : Rot.IsLimit t) → t.pt ≅⟨ 𝒞 ⟩ X
       left_unitor {t} Q = record {
         hom = snd t;
         inv = Q.lift (
@@ -1345,12 +1345,12 @@ pub mod BinaryFan where
               }))
               (𝟙⟨ 𝒞 ⟩ X));
         hom_inv_id' = in_eq (
-            BinaryFan.IsLimit.hom_ext Q (Root.IsLimit.hom_ext P λ j. absurd (elim j.as' [ ]))
-              (simp (Category.assoc, Root.IsLimit.fac Q, Category.comp-id, Category.id-comp)));
-        inv_hom_id' = in_eq (simp (Root.IsLimit.fac Q));
+            BinaryFan.IsLimit.hom_ext Q (Rot.IsLimit.hom_ext P λ j. absurd (elim j.as' [ ]))
+              (simp (Category.assoc, Rot.IsLimit.fac Q, Category.comp-id, Category.id-comp)));
+        inv_hom_id' = in_eq (simp (Rot.IsLimit.fac Q));
       }
 
-      pub left_unitor-inv : {t : BinaryFan 𝒞 s.pt X} (Q : Root.IsLimit t)
+      pub left_unitor-inv : {t : BinaryFan 𝒞 s.pt X} (Q : Rot.IsLimit t)
           → (left_unitor Q).inv
             ≡ Q.lift (
                 mk
@@ -1365,27 +1365,27 @@ pub mod BinaryFan where
       left_unitor-inv Q = refl
 
       pub left_unitor-hom :
-          {t : BinaryFan 𝒞 s.pt X} (Q : Root.IsLimit t) → (left_unitor Q).hom ≡ snd t
+          {t : BinaryFan 𝒞 s.pt X} (Q : Rot.IsLimit t) → (left_unitor Q).hom ≡ snd t
       unfolding left_unitor
       left_unitor-hom Q = refl
 
       -- Construct a right unitor from specified limit cones.
-      unfoldable pub right_unitor : {t : BinaryFan 𝒞 X s.pt} (Q : Root.IsLimit t) → t.pt ≅⟨ 𝒞 ⟩ X
+      unfoldable pub right_unitor : {t : BinaryFan 𝒞 X s.pt} (Q : Rot.IsLimit t) → t.pt ≅⟨ 𝒞 ⟩ X
       right_unitor {t} Q = record {
         hom = fst t;
         inv = Q.lift c;
         hom_inv_id' = in_eq (
-            Root.IsLimit.hom_ext Q λ j.
+            Rot.IsLimit.hom_ext Q λ j.
               elim j.as'
                 as (λ x.
                   (fst t ≫ Q.lift c) ≫ (⇓ t.π).app (Discrete.mk x)
                   ≡ 𝟙⟨ 𝒞 ⟩ t.pt ≫ (⇓ t.π).app (Discrete.mk x)) [
                     | WalkingPair.left ↦
                         simp
-                          (Category.assoc, Root.IsLimit.fac _ c, Category.comp-id, Category.id-comp)
-                    | WalkingPair.right ↦ Root.IsLimit.hom_ext P λ j. elim j.as' [ ]
+                          (Category.assoc, Rot.IsLimit.fac _ c, Category.comp-id, Category.id-comp)
+                    | WalkingPair.right ↦ Rot.IsLimit.hom_ext P λ j. elim j.as' [ ]
                   ]);
-        inv_hom_id' = in_eq (simp (Root.IsLimit.fac _ c));
+        inv_hom_id' = in_eq (simp (Rot.IsLimit.fac _ c));
       }
         where
           c : BinaryFan 𝒞 X s.pt
@@ -1399,11 +1399,11 @@ pub mod BinaryFan where
               }))
 
       pub right_unitor-hom :
-          {t : BinaryFan 𝒞 X s.pt} (Q : Root.IsLimit t) → (right_unitor Q).hom ≡ fst t
+          {t : BinaryFan 𝒞 X s.pt} (Q : Rot.IsLimit t) → (right_unitor Q).hom ≡ fst t
       unfolding right_unitor
       right_unitor-hom Q = refl
 
-      pub right_unitor-inv : {t : BinaryFan 𝒞 X s.pt} (Q : Root.IsLimit t)
+      pub right_unitor-inv : {t : BinaryFan 𝒞 X s.pt} (Q : Rot.IsLimit t)
           → (right_unitor Q).inv
             ≡ Q.lift (
                 mk (𝟙⟨ 𝒞 ⟩ X) (

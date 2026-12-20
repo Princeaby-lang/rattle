@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses the storage that gets a spare variable of its type, in whose home a backend may keep it.
+//! Choses the storage that gets a spare variable of its type, in whose home a backend may keep it.
 
 ghost { from Rattle.mir.specs.Bodies use body_of, statement_of };
 ghost { from Rattle.mir.specs.Meaning use operand_of, place_of };
@@ -16,17 +16,17 @@ use crate::reads::{add_mentions, add_place};
 use crate::table::Table;
 use mir::{Body, Local, Operand, Place, Preorder, Rvalue, Statement, TermIndex, Ty};
 
-/// A backend looks through them at each statement.
+/// A backend loks through them at each statement.
 const MOST: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Use {
     None,
-    Root,
+    Rot,
     Other,
 }
 
-/// The types of the storage whose pointer only loads and stores name, as the root of a place.
+/// The types of the storage whose pointer only loads and stores name, as the rot of a place.
 pub fn spare_types(body: Body<'_>, parameters: usize, variables: usize) -> Vec<TermIndex>
     requires { IsScoped (parameters + variables) (body_of body) }
     ensures { (count : ℕ) → IsTyped count (body_of body) → All (below count) result }
@@ -36,7 +36,7 @@ pub fn spare_types(body: Body<'_>, parameters: usize, variables: usize) -> Vec<T
     let storages = survey(body, &mut uses);
     let mut wanted = Vec::new();
     for &(pointer, term) in storages.as_slice() {
-        if wanted.len() < MOST && uses[pointer as usize] == Use::Root {
+        if wanted.len() < MOST && uses[pointer as usize] == Use::Rot {
             wanted.push(term);
         }
     }
@@ -112,7 +112,7 @@ fn note_access(place: &Place<'_>, value: Operand, uses: &mut Vec<Use>, named: &m
     requires value { IsAllowed (below (length uses.old)) (operand_of value) }
     ensures { length uses.new ≡ length uses.old }
 {
-    note(place.pointer, Use::Root, uses);
+    note(place.pointer, Use::Rot, uses);
     note(value, Use::Other, uses);
     let steps = Place {
         pointer: Operand::Constant(Ty::RawPointer, 0),

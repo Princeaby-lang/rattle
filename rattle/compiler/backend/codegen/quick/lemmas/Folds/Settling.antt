@@ -25,14 +25,14 @@ from Rattle.flat_rules.specs.Lemmas.Words use number_in-pointing
 from Rattle.flat_stages.specs.Building use HasValue
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLemmas.Widths use Width, of_bool, w64
-from std.Bool use Bool
+from RattleLanguage.Profs.Options use bind_found
+from RattleLemmas.Widths use Width, of_bol, w64
+from std.Bol use Bol
 from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-is_the_answer : (condition most number n : ℕ) (width : Width) (only holds : Bool)
+is_the_answer : (condition most number n : ℕ) (width : Width) (only holds : Bol)
     → IsOnlyAnswer condition most number only
     → n ≤ most
     → words_test condition width n number ≡ some holds
@@ -55,13 +55,13 @@ is_the_answer _ _ _ _ _ _ _ (inr (inr (inr (inr (inl (is, bound, told)))))) smal
 is_the_answer _ _ _ _ _ _ _ (inr (inr (inr (inr (inr (is, bound, told)))))) small found =
     grind_qf only (bound, told, small, some-injective _ _ (rw is at found))
 
-pub settles : (part : Program) (test given : Op) (bits number : ℕ) (only : Bool)
+pub settles : (part : Program) (test given : Op) (bits number : ℕ) (only : Bol)
     → let bytes = min (op_at part test.a).class test.width in
       test.kind ≡ Kind.Compare
       → HasValue part test.a × IsConstant part test.b bits
       → (test.width ≤ 8 → number ≡ bits % 256 ^ test.width)
       → IsOnlyAnswer test.x (256 ^ min bytes 8 - 1) number only
-      → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bool only)
+      → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bol only)
       → Serves part (answer given) (answer test)
 settles part test given bits number only kind (has, constant) is_number is_only (fixed, is_it) =
     serves part _ _ λ it now less here is_wanted.
@@ -91,7 +91,7 @@ is_the_difference : (base end start left right number : ℕ)
 unfolding bin
 is_the_difference _ _ _ _ _ _ sums is_number = omega only (sums, is_number)
 
-tests_whole_words : (condition width left right number bits : ℕ) (holds : Bool)
+tests_whole_words : (condition width left right number bits : ℕ) (holds : Bol)
     → (width ≡ 8) × (bits < 2 ^ 64)
     → (left ≡ number) × (right ≡ bits % 256 ^ width)
     → words_test condition (width_of width) left right ≡ some holds
@@ -144,12 +144,12 @@ mod _ {it : Scene} {b : Builder} {now : State} (here : At it (program_of b) now)
         ∙ is_the_difference base is.end is.start left right number (end, rw one at start)
             is.is_number
 
-pub measures : (b : Builder) (test given : Op) (bits number : ℕ) (folded : Bool)
+pub measures : (b : Builder) (test given : Op) (bits number : ℕ) (folded : Bol)
     → (test.kind ≡ Kind.Compare) × (test.width ≡ 8) × (bits < 2 ^ 64)
     → HasValue (program_of b) test.a × IsConstant (program_of b) test.b bits
     → IsDistance b test.a number
-    → ((holds : Bool) → words_test test.x w64 number bits ≡ some holds → folded ≡ holds)
-    → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bool folded)
+    → ((holds : Bol) → words_test test.x w64 number bits ≡ some holds → folded ≡ holds)
+    → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bol folded)
     → Serves (program_of b) (answer given) (answer test)
 measures b test given bits number _ (kind, wide, small) (has, constant) is folds (fixed, is_it) =
     serves (program_of b) _ _ λ it now less here is_wanted.

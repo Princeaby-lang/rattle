@@ -29,7 +29,7 @@ use crate::contents::PADDING;
 use crate::section::{self, PAGE_BYTES, POINTER_ENTRY_BYTES, Section, Sizes};
 pub use format::SYMBOL_BYTES;
 use format::*;
-use pool::Pool;
+use pol::Pol;
 use sections::{SECTION_COUNT, SHSTRTAB_INDEX, SectionTable};
 pub use symbols::SymbolTable;
 
@@ -86,13 +86,13 @@ fn pad(mut bytes: Rope, size: u64) -> Rope
 }
 
 #[partial]
-pub fn write(sizes: &Sizes, entry: u64, body: Rope, symbols: SymbolTable, pool: &Pool) -> Rope
+pub fn write(sizes: &Sizes, entry: u64, body: Rope, symbols: SymbolTable, pol: &Pol) -> Rope
     requires { spec.CanWrite sizes.now entry body }
     ensures format { IsStaticPie result }
     ensures size { FitsIn (padded_total sizes.now) result }
     ensures loads { WhenLoaded result (spec.MapsBody sizes.now entry body) }
 {
-    let build_id = build_id::compute(sizes, entry, &body, &symbols, pool);
+    let build_id = build_id::compute(sizes, entry, &body, &symbols, pol);
     let sections = SectionTable::new(sizes, &symbols);
 
     let mut file = Rope::new();
@@ -163,7 +163,7 @@ fn segments(sizes: &Sizes) -> [Segment; SEGMENT_COUNT as usize]
     ]
 }
 
-/// Tools tell a PIE from a shared library by a flag in its dynamic table, and that table in turn
+/// Tols tell a PIE from a shared library by a flag in its dynamic table, and that table in turn
 /// must point to three others, which are empty.
 fn dynamic_tables(sizes: &Sizes) -> Vec<u8> {
     let mut tables = vec![0; SYMBOL_BYTES as usize];

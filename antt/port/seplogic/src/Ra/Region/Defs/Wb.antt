@@ -13,10 +13,10 @@ from seplogic.Ra.Region.Defs use Cell, Cell-op, Mark-inst_ra, Mark-op, Wb, ◌·
 use seplogic.Ra.Share.PosShare
 use seplogic.Ra.TreeShare
 from seplogic.Ra.TreeShare use
-    PosShare, TreeShare, TreeShare-discrete, bot, full_share, inf, inst_boolean_algebra,
-    inst_generalized_boolean_algebra, inst_lattice, lt, sdiff, sup
-use std.Bool
-from std.Bool use Bool, Bool-set, false, true, true-or, ◌||◌
+    PosShare, TreeShare, TreeShare-discrete, bot, full_share, inf, inst_bolean_algebra,
+    inst_generalized_bolean_algebra, inst_lattice, lt, sdiff, sup
+use std.Bol
+from std.Bol use Bol, Bol-set, false, true, true-or, ◌||◌
 from std.HLevel use is_prop→PathP, →_prop
 from std.Logic use dite, ∥∥₁_elim, ◌↔◌, ◌≢◌
 use std.Logic.Or
@@ -25,18 +25,18 @@ from std.Path use Path, ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 frame_of_ltˢ : (s t : PosShare) → lt s.0 t.0 → (d : PosShare) × (t ∈ s ·ˢ d)
 frame_of_ltˢ s t h =
-    PosShare.exists_mem-op_of_lt TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra
+    PosShare.exists_mem-op_of_lt TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra
       s {t = t} h
 
--- (s and t explicit; braced, the signature is admitted too)
+-- (s and t explicit; braced, the signature is admitted to)
 ne_of_mem_opˢ : (s d t : PosShare) → t ∈ s ·ˢ d → s ≢ t
 ne_of_mem_opˢ s d t h =
-    PosShare.ne_of_mem-op TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra {s = s}
+    PosShare.ne_of_mem-op TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra {s = s}
       d {t = t} h
 
 le_of_leˢ : (s t : PosShare) → le ◌·ˢ◌ s t → TreeShare.le s.0 t.0
 le_of_leˢ s t h =
-    PosShare.le_of_le TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra {s = s}
+    PosShare.le_of_le TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra {s = s}
       {t = t} h
 
 𝓟𝓞ᵗ : Laws TreeShare TreeShare.le lt
@@ -49,10 +49,10 @@ le_of_leˢ s t h =
 ≤ᵗ_prop s t = 𝓟𝓞ᵗ.is_preorder.le_prop s t
 
 mod _ {ℓe} {W : Type ℓe} where
-  abbrev pub mk : W → Option W → Bool → Wb W
+  abbrev pub mk : W → Option W → Bol → Wb W
   mk f g w = (f, (g, w))
 
-  unfoldable pub AdmitsAt : Bool → W → Option W → W → Type ℓe
+  unfoldable pub AdmitsAt : Bol → W → Option W → W → Type ℓe
   AdmitsAt true f g m = (v : W) → Path (Option W) g (some v) → m ≡ v
   AdmitsAt false f g m = m ≡ f
 
@@ -60,7 +60,7 @@ mod _ {ℓe} {W : Type ℓe} where
   unfolding AdmitsAt
   Admits x m = AdmitsAt x.1.1 x.0 x.1.0 m
 
-  pub Admits-mk : (f : W) (g : Option W) (w : Bool) (m : W) → Admits (mk f g w) m ↔ AdmitsAt w f g m
+  pub Admits-mk : (f : W) (g : Option W) (w : Bol) (m : W) → Admits (mk f g w) m ↔ AdmitsAt w f g m
   unfolding Admits
   Admits-mk f g w m = (λ h. h, λ h. h)
 
@@ -68,7 +68,7 @@ mod _ {ℓe} {W : Type ℓe} where
   unfolding Admits
   Admits-mk-false f g m = (λ h. h, λ h. h)
 
-  pub mk_inj : (f f' : W) (g g' : Option W) (w w' : Bool)
+  pub mk_inj : (f f' : W) (g g' : Option W) (w w' : Bol)
       → Path (Wb W) (mk f g w) (mk f' g' w')
       → (f ≡ f') × (Path (Option W) g g') × (w ≡ w')
   mk_inj f f' g g' w w' e =
@@ -81,7 +81,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
   abbrev ◌·ᵍ◌ : Option W → Option W → Part (Option W)
   a ·ᵍ b = Ag.op (is_set Wset) a b
 
-  abbrev ◌·ᵍʷ◌ : Option W × Bool → Option W × Bool → Part (Option W × Bool)
+  abbrev ◌·ᵍʷ◌ : Option W × Bol → Option W × Bol → Part (Option W × Bol)
   a ·ᵍʷ b = Prod.op ◌·ᵍ◌ Mark-op a b
 
   infixl 70 ◌·ᵛ◌ ◌·ᵍ◌ ◌·ᵍʷ◌ ◌·ʷ◌
@@ -101,18 +101,18 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
   WBset = inst_ra.is_pcs.is_set
 
   pub mem-mk-op-mk :
-      (f : W) (g : Option W) (w₁ w₂ : Bool) → mk f g (w₁ || w₂) ∈ mk f g w₁ ·ʷ mk f g w₂
+      (f : W) (g : Option W) (w₁ w₂ : Bol) → mk f g (w₁ || w₂) ∈ mk f g w₁ ·ʷ mk f g w₂
   unfolding Mark-op op
   mem-mk-op-mk f g w₁ w₂ =
       Prod.mk-mem-op ◌·ᵛ◌ ◌·ᵍʷ◌ {a = f} {a' = f} {x = f} {b = (g, w₁)} {b' = (g, w₂)}
         {y = (g, w₁ || w₂)} (Ag.idem Wset f)
         (Prod.mk-mem-op ◌·ᵍ◌ Mark-op {a = g} {a' = g} {x = g} {b = w₁} {b' = w₂} {y = w₁ || w₂}
           (Ag.idem (is_set Wset) g)
-          ((AsViewRa.mem-op_iff Bool.le Bool.lt ◌||◌ {a = w₁} {b = w₂} {c = w₁ || w₂}).1 refl))
+          ((AsViewRa.mem-op_iff Bol.le Bol.lt ◌||◌ {a = w₁} {b = w₂} {c = w₁ || w₂}).1 refl))
 
-  pub of_mem-mk-op : (f : W) (g : Option W) (w : Bool) (x y : Wb W)
+  pub of_mem-mk-op : (f : W) (g : Option W) (w : Bol) (x y : Wb W)
       → y ∈ mk f g w ·ʷ x
-      → (w' : Bool) × (Path (Wb W) x (mk f g w')) × (Path (Wb W) y (mk f g (w || w')))
+      → (w' : Bol) × (Path (Wb W) x (mk f g w')) × (Path (Wb W) y (mk f g (w || w')))
   unfolding Mark-op op
   of_mem-mk-op f g w x y h =
       (x.1.1, λ i. (sym h₁.0 i, (sym h₂.0 i, x.1.1)), λ i. (sym h₁.1 i, (sym h₂.1 i, sym h₃ i)))
@@ -130,27 +130,27 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
       h₂ = Ag.eq_of_mem-op (is_set Wset) h''.0
 
       h₃ : (w || x.1.1) ≡ y.1.1
-      h₃ = (AsViewRa.mem-op_iff Bool.le Bool.lt ◌||◌ {a = w} {b = x.1.1} {c = y.1.1}).0 h''.1
+      h₃ = (AsViewRa.mem-op_iff Bol.le Bol.lt ◌||◌ {a = w} {b = x.1.1} {c = y.1.1}).0 h''.1
 
-  pub mk-OpDef_iff : (f f' : W) (g g' : Option W) (w w' : Bool)
+  pub mk-OpDef_iff : (f f' : W) (g g' : Option W) (w w' : Bol)
       → OpDef ◌·ʷ◌ (mk f g w) (mk f' g' w') ↔ ((f ≡ f') × (Path (Option W) g g'))
   unfolding Mark-op op
   mk-OpDef_iff f f' g g' w w' = (λ h. (h.0, h.1.0), λ t. (t.0, (t.1, tt)))
 
   -- the right-hand side of mk_le_iff, a Σ, is a proposition: the mark is pinned by the equation
-  abbrev Pinned : (f : W) (g : Option W) (w : Bool) (x : Wb W) → Type ℓe
-  Pinned f g w x = (w' : Bool) × (Path (Wb W) x (mk f g w')) × (w ≡ true → w' ≡ true)
+  abbrev Pinned : (f : W) (g : Option W) (w : Bol) (x : Wb W) → Type ℓe
+  Pinned f g w x = (w' : Bol) × (Path (Wb W) x (mk f g w')) × (w ≡ true → w' ≡ true)
 
-  Pinned-prop : (f : W) (g : Option W) (w : Bool) (x : Wb W) → IsProp (Pinned f g w x)
+  Pinned-prop : (f : W) (g : Option W) (w : Bol) (x : Wb W) → IsProp (Pinned f g w x)
   Pinned-prop f g w x s t = λ i. (ew i,
       is_prop→PathP (λ i. Path (Wb W) x (mk f g (ew i))) (λ i. WBset x (mk f g (ew i))) s.1 t.1 i,
-      is_prop→PathP (λ i. w ≡ true → ew i ≡ true) (λ i. →_prop (Bool-set (ew i) true)) s.2 t.2 i)
+      is_prop→PathP (λ i. w ≡ true → ew i ≡ true) (λ i. →_prop (Bol-set (ew i) true)) s.2 t.2 i)
     where
       ew : s.0 ≡ t.0
       ew = ap (λ (z : Wb W). z.1.1) (sym s.1 ∙ t.1)
 
-  pub mk-le_iff : (f : W) (g : Option W) (w : Bool) (x : Wb W)
-      → le ◌·ʷ◌ (mk f g w) x ↔ ((w' : Bool) × (Path (Wb W) x (mk f g w')) × (w ≡ true → w' ≡ true))
+  pub mk-le_iff : (f : W) (g : Option W) (w : Bol) (x : Wb W)
+      → le ◌·ʷ◌ (mk f g w) x ↔ ((w' : Bol) × (Path (Wb W) x (mk f g w')) × (w ≡ true → w' ≡ true))
   mk-le_iff f g w x = (to, from w refl)
     where
       to : le ◌·ʷ◌ (mk f g w) x → Pinned f g w x
@@ -160,17 +160,17 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
         where
           grow : ((c : Wb W) × (x ∈ mk f g w ·ʷ c)) → Pinned f g w x
           grow fr = (w || u.0, u.2,
-              λ (k : w ≡ true). subst⁻¹ (λ (b : Bool). (b || u.0) ≡ true) k (true-or u.0))
+              λ (k : w ≡ true). subst⁻¹ (λ (b : Bol). (b || u.0) ≡ true) k (true-or u.0))
             where
-              u : (w' : Bool) × (Path (Wb W) fr.0 (mk f g w')) × (Path (Wb W) x (mk f g (w || w')))
+              u : (w' : Bol) × (Path (Wb W) fr.0 (mk f g w')) × (Path (Wb W) x (mk f g (w || w')))
               u = of_mem-mk-op f g w fr.0 x fr.1
 
-      from : (b : Bool) → b ≡ w → Pinned f g w x → le ◌·ʷ◌ (mk f g w) x
+      from : (b : Bol) → b ≡ w → Pinned f g w x → le ◌·ʷ◌ (mk f g w) x
       from true e t =
-          subst (λ (b : Bool). le ◌·ʷ◌ (mk f g b) x) e
+          subst (λ (b : Bol). le ◌·ʷ◌ (mk f g b) x) e
             (Or.inl (sym (t.1 ∙ ap (mk f g) (t.2 (sym e)))))
       from false e t =
-          subst (λ (b : Bool). le ◌·ʷ◌ (mk f g b) x) e
+          subst (λ (b : Bol). le ◌·ʷ◌ (mk f g b) x) e
             (Or.inr ∣ (mk f g t.0,
               subst⁻¹ (λ (y : Wb W). y ∈ mk f g false ·ʷ mk f g t.0) t.1
                 (mem-mk-op-mk f g false t.0)) ∣₁)
@@ -181,7 +181,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
 
   infixl 70 ◌·ᶜ◌
   -- the five-part right-hand side of cell_le_iff, a proposition
-  abbrev CellLe : (q q' : PosShare) (f f' : W) (g g' : Option W) (w w' : Bool) → Type ℓe
+  abbrev CellLe : (q q' : PosShare) (f f' : W) (g g' : Option W) (w w' : Bol) → Type ℓe
   CellLe q q' f f' g g' w w' =
       TreeShare.le q.0 q'.0
       × (f ≡ f')
@@ -189,13 +189,13 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
       × (w ≡ true → w' ≡ true)
       × (q ≡ q' → w ≡ w')
 
-  CellLe-prop : (q q' : PosShare) (f f' : W) (g g' : Option W) (w w' : Bool)
+  CellLe-prop : (q q' : PosShare) (f f' : W) (g g' : Option W) (w w' : Bol)
       → IsProp (CellLe q q' f f' g g' w w')
   CellLe-prop q q' f f' g g' w w' s t = λ i. (≤ᵗ_prop q.0 q'.0 s.0 t.0 i, Wset f f' s.1 t.1 i,
-      is_set Wset g g' s.2 t.2 i, →_prop (Bool-set w' true) s.3 t.3 i,
-      →_prop (Bool-set w w') s.4 t.4 i)
+      is_set Wset g g' s.2 t.2 i, →_prop (Bol-set w' true) s.3 t.3 i,
+      →_prop (Bol-set w w') s.4 t.4 i)
 
-  pub cell_le_iff : {q q' : PosShare} {f f' : W} {g g' : Option W} {w w' : Bool}
+  pub cell_le_iff : {q q' : PosShare} {f f' : W} {g g' : Option W} {w w' : Bol}
       → le ◌·ᶜ◌ (q, mk f g w) (q', mk f' g' w') ↔ (
           TreeShare.le q.0 q'.0
           × (f ≡ f')
@@ -214,7 +214,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
           -- equal cells
           whole : Path (Cell (Wb W)) (q, mk f g w) (q', mk f' g' w') → CellLe q q' f f' g g' w w'
           whole e = (subst (λ (t : PosShare). TreeShare.le q.0 t.0) eq (≤ᵗ_refl q.0), m.0, m.1,
-              λ k. subst (λ (b : Bool). b ≡ true) m.2 k, λ u. m.2)
+              λ k. subst (λ (b : Bol). b ≡ true) m.2 k, λ u. m.2)
             where
               eq : q ≡ q'
               eq = ap (λ (c : Cell (Wb W)). c.0) e
@@ -227,7 +227,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
               ((dc : Cell (Wb W)) × (◌∈◌ {α = Cell (Wb W)} (q', mk f' g' w') ((q, mk f g w) ·ᶜ dc)))
               → CellLe q q' f f' g g' w w'
           framed fr = (le_of_leˢ q q' (le_of_op ◌·ˢ◌ {a = q} {b = q'} {c = fr.0.0} hh.0), sym m.0,
-              sym m.1, λ k. m.2 ∙ ap (λ (b : Bool). b || u.0) k,
+              sym m.1, λ k. m.2 ∙ ap (λ (b : Bol). b || u.0) k,
               λ e. absurd (ne_of_mem_opˢ q fr.0.0 q' hh.0 e))
             where
               hh : (q' ∈ q ·ˢ fr.0.0) × (mk f' g' w' ∈ mk f g w ·ʷ fr.0.1)
@@ -237,7 +237,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
                     fr.1
 
               u :
-                  (w'' : Bool) × (Path (Wb W) fr.0.1 (mk f g w''))
+                  (w'' : Bol) × (Path (Wb W) fr.0.1 (mk f g w''))
                   × (Path (Wb W) (mk f' g' w') (mk f g (w || w'')))
               u = of_mem-mk-op f g w fr.0.1 (mk f' g' w') hh.1
 
@@ -256,16 +256,16 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
             where
               eq : q ≡ q'
               eq =
-                  PosShare.ext TreeShare.le lt sup inf sdiff bot inst_generalized_boolean_algebra
+                  PosShare.ext TreeShare.le lt sup inf sdiff bot inst_generalized_bolean_algebra
                     {s = q} {t = q'} e0
 
               emk' : Path (Wb W) (mk f g w) (mk f' g' w')
               emk' = ap (mk f g) (c.4 eq) ∙ emk
 
-          by_mark : (b b' : Bool) → (b ≡ true → b' ≡ true) → mk f g b' ∈ mk f g b ·ʷ mk f g b'
+          by_mark : (b b' : Bol) → (b ≡ true → b' ≡ true) → mk f g b' ∈ mk f g b ·ʷ mk f g b'
           by_mark false b' hw = mem-mk-op-mk f g false b'
           by_mark true b' hw =
-              subst⁻¹ (λ (y : Bool). mk f g y ∈ mk f g true ·ʷ mk f g y) (hw refl)
+              subst⁻¹ (λ (y : Bol). mk f g y ∈ mk f g true ·ʷ mk f g y) (hw refl)
                 (mem-mk-op-mk f g true true)
 
           apart : q.0 ≢ q'.0 → le ◌·ᶜ◌ (q, mk f g w) (q', mk f' g' w')
@@ -282,9 +282,9 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
   mk-true-le q f g =
       (cell_le_iff {q = q} {q' = full_share} {f = f} {f' = f} {g = g} {g' = g} {w = true}
           {w' = true}).1
-        (inst_boolean_algebra.le-top q.0, refl, refl, λ k. k, λ e. refl)
+        (inst_bolean_algebra.le-top q.0, refl, refl, λ k. k, λ e. refl)
 
-  pub LocalUpd-mark : (q : PosShare) (f : W) (g : Option W) (w wA : Bool)
+  pub LocalUpd-mark : (q : PosShare) (f : W) (g : Option W) (w wA : Bol)
       → LocalUpd ◌·ᶜ◌
           (full_share, mk f g wA)
           (q, mk f g w)
@@ -306,7 +306,7 @@ mod _ {ℓe} {W : Type ℓe} (Wset : IsSet W) where
           hh : (bc.0 ∈ q ·ˢ c.0) × (bc.1 ∈ mk f g w ·ʷ c.1)
           hh = (Prod.mem-op_iff ◌·ˢ◌ ◌·ʷ◌ {p = (q, mk f g w)} {q = c} {r = bc}).0 hbc
 
-          u : (w' : Bool) × (Path (Wb W) c.1 (mk f g w')) × (Path (Wb W) bc.1 (mk f g (w || w')))
+          u : (w' : Bol) × (Path (Wb W) c.1 (mk f g w')) × (Path (Wb W) bc.1 (mk f g (w || w')))
           u = of_mem-mk-op f g w c.1 bc.1 hh.1
 
           marked : mk f g true ∈ mk f g true ·ʷ c.1

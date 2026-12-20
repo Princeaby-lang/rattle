@@ -7,7 +7,7 @@ use crate::back::own_mir::OwnMir;
 use base::{ItemId, ItemIndex};
 use layout::{Item, Items};
 use limits::{CompilationConfig, HEADERS_PER_TASK, MAX_PARALLEL_ROUNDS};
-use pool::Pool;
+use pol::Pol;
 
 #[derive(Drop)]
 pub struct Finished {
@@ -39,7 +39,7 @@ impl Finished {
 }
 
 /// Also gives those that are left, since they contain themselves, nest deeply or need an impl.
-pub fn lay_out(own: &OwnMir<'_>, mut pending: Vec<ItemId>, pool: &Pool) -> (Finished, Vec<ItemId>) {
+pub fn lay_out(own: &OwnMir<'_>, mut pending: Vec<ItemId>, pol: &Pol) -> (Finished, Vec<ItemId>) {
     let mut finished = Finished {
         items: Vec::with_capacity(pending.len()),
         positions: ItemIndex::new(),
@@ -49,7 +49,7 @@ pub fn lay_out(own: &OwnMir<'_>, mut pending: Vec<ItemId>, pool: &Pool) -> (Fini
 
     for _round in 0..MAX_PARALLEL_ROUNDS {
         let count = pending.len();
-        let tried = round(own, &finished, &pending, pool);
+        let tried = round(own, &finished, &pending, pol);
         pending.clear();
         for (done, waiting) in tried {
             finished.add(done);
@@ -64,8 +64,8 @@ pub fn lay_out(own: &OwnMir<'_>, mut pending: Vec<ItemId>, pool: &Pool) -> (Fini
 
 type Tried = (Vec<(ItemId, Box<Item>)>, Vec<ItemId>);
 
-fn round(own: &OwnMir<'_>, finished: &Finished, pending: &[ItemId], pool: &Pool) -> Vec<Tried> {
-    pool.map(&parallel::tasks(pool, pending, HEADERS_PER_TASK), |task| {
+fn round(own: &OwnMir<'_>, finished: &Finished, pending: &[ItemId], pol: &Pol) -> Vec<Tried> {
+    pol.map(&parallel::tasks(pol, pending, HEADERS_PER_TASK), |task| {
         try_all(own, finished, task)
     })
 }

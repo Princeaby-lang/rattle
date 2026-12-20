@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop of `relocate`: what is filled in or listed for the lines so far.
+-- The lop of `relocate`: what is filled in or listed for the lines so far.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.image_theory.specs.Lemmas.Spots use found_below
@@ -11,7 +11,7 @@ from Rattle.o3_bytes.specs.Lemmas.Offsets use line_is_written, offsets_grow, wai
 from Rattle.o3_bytes.specs.Lemmas.Relocating use overwrite_inside, overwrite_outside
 from Rattle.o3_bytes.specs.Lemmas.Waiting use has_register
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, byte_of, field_of, pool, pool_byte, referent_of, symbol
+    Line, Referent, byte_of, field_of, pol, pol_byte, referent_of, symbol
 from Rattle.o3_bytes.specs.Relocated use Relocated, Waits, reference
 from Rattle.o3_emit.specs.Internal use IsEncoded, line_of
 from Rattle.o3_emit.types use line-Line as Source-Line
@@ -49,17 +49,17 @@ mod _ (lines : List Line) (ends : List ℕ) where
     pub refers : referent_of line ≡ some referent
     pub ends_there : get_or ends index 0 ≡ end
 
-  -- `target` is what the code takes for the pool's address.
+  -- `target` is what the code takes for the pol's address.
   pub record Filled (count constants target : ℕ) (before after : List ℕ)
       (relocations : List (Relocation Symbol)) : Type 0 where
     pub same_length : length after ≡ length before
-    pub has_pool : (end : ℕ) → WaitsBelow count pool end → 0 < constants
-    pub reaches_pool : (end i : ℕ)
-        → WaitsBelow count pool end
+    pub has_pol : (end : ℕ) → WaitsBelow count pol end → 0 < constants
+    pub reaches_pol : (end i : ℕ)
+        → WaitsBelow count pol end
         → i < 4
         → get_or after (end - 4 + i) 0 ≡ byte_of (distance end target) i
     pub keeps_others : (i : ℕ)
-        → ((end : ℕ) → WaitsBelow count pool end → (i + 4 < end) ⊎ (end ≤ i))
+        → ((end : ℕ) → WaitsBelow count pol end → (i + 4 < end) ⊎ (end ≤ i))
         → get_or after i 0 ≡ get_or before i 0
     pub lists_each : (it : Symbol) (end : ℕ) (waits : WaitsBelow count (symbol it) end)
         → (i : ℕ) × (get_elem? relocations i ≡ some (reference waits.line it end))
@@ -130,8 +130,8 @@ mod _ {lines : List Line} {ends : List ℕ} {count : ℕ} where
           → Filled lines ends (suc count) constants target before after relocations
       passes is_plain = record {
         same_length = filled.same_length;
-        has_pool = λ end it. filled.has_pool end (waited_before (λ same. cc) it);
-        reaches_pool = λ end i it. filled.reaches_pool end i (waited_before (λ same. cc) it);
+        has_pol = λ end it. filled.has_pol end (waited_before (λ same. cc) it);
+        reaches_pol = λ end i it. filled.reaches_pol end i (waited_before (λ same. cc) it);
         keeps_others = λ i apart. filled.keeps_others i λ end it. apart end (still_waits it);
         lists_each = λ own end it. filled.lists_each own end (waited_before (λ same. cc) it);
         lists_only = λ i it listed.
@@ -146,8 +146,8 @@ mod _ {lines : List Line} {ends : List ℕ} {count : ℕ} where
               (relocations ++ [ reference line own (get_or ends count 0) ])
       lists own refers = record {
         same_length = filled.same_length;
-        has_pool = λ end it. filled.has_pool end (waited_before (λ same. cc) it);
-        reaches_pool = λ end i it. filled.reaches_pool end i (waited_before (λ same. cc) it);
+        has_pol = λ end it. filled.has_pol end (waited_before (λ same. cc) it);
+        reaches_pol = λ end i it. filled.reaches_pol end i (waited_before (λ same. cc) it);
         keeps_others = λ i apart. filled.keeps_others i λ end it. apart end (still_waits it);
         lists_each = λ other end it. elim (before_or_now it) [
           | inl earlier ↦
@@ -165,11 +165,11 @@ mod _ {lines : List Line} {ends : List ℕ} {count : ℕ} where
       }
 
       pub fills :
-          referent_of line ≡ some pool
+          referent_of line ≡ some pol
           → 0 < constants
           → (4 ≤ get_or ends count 0) × (get_or ends count 0 ≤ length before)
           → ((end : ℕ)
-              → WaitsBelow lines ends count pool end
+              → WaitsBelow lines ends count pol end
               → (4 ≤ end) × (end + 4 ≤ get_or ends count 0))
           → Filled lines ends
               (suc count)
@@ -182,12 +182,12 @@ mod _ {lines : List Line} {ends : List ℕ} {count : ℕ} where
           let fits : offset + 4 ≤ length after = omega only (inside, filled.same_length) in
           record {
             same_length = length-overwrite offset word after fits ∙ filled.same_length;
-            has_pool = λ _ _. has_constants;
-            reaches_pool = λ end i it small. elim (before_or_now it) [
+            has_pol = λ _ _. has_constants;
+            reaches_pol = λ end i it small. elim (before_or_now it) [
               | inl earlier ↦
                   overwrite_outside offset word after fits (end - 4 + i)
                     (inl (omega only (small, is_last end (below_other it earlier))))
-                  ∙ filled.reaches_pool end i (below_other it earlier) small
+                  ∙ filled.reaches_pol end i (below_other it earlier) small
               | inr now ↦ rw (← now.1) (overwrite_inside offset word after fits i small)
             ];
             keeps_others = λ i apart.
@@ -233,12 +233,12 @@ mod _ {source : List Source-Line} {encoded ends : List ℕ} (it : IsEncoded sour
 
     -- They lie after those of each earlier line.
     pub is_after : (end : ℕ)
-        → WaitsBelow lines ends count pool end
+        → WaitsBelow lines ends count pol end
         → (4 ≤ end) × (end + 4 ≤ get_or ends count 0)
     is_after end earlier = omega only (is_long, earlier.ends_there,
         it.has_ends.1 earlier.index (omega only (earlier.is_below, is_index)),
         it.is_assembled.inside earlier.index,
-        waiting_is_long lines it.has_items it.is_assembled earlier.index earlier.line pool
+        waiting_is_long lines it.has_items it.is_assembled earlier.index earlier.line pol
           earlier.is_line earlier.refers,
         offsets_grow lines it.has_items it.is_assembled (suc earlier.index) count earlier.is_below
           (omega only (is_index, length-map source line_of)))
@@ -264,9 +264,9 @@ mod _ {source : List Source-Line} {encoded ends : List ℕ} (it : IsEncoded sour
       omega only (own.ends_there, it.has_ends.1 own.index own.is_below))
 
   pub are_inside :
-      {count constants target : ℕ} {pooled bytes : List ℕ} {relocations : List (Relocation Symbol)}
-      → Filled lines ends count constants target pooled bytes relocations
-      → length encoded ≤ length pooled
+      {count constants target : ℕ} {poled bytes : List ℕ} {relocations : List (Relocation Symbol)}
+      → Filled lines ends count constants target poled bytes relocations
+      → length encoded ≤ length poled
       → AreInside relocations (length bytes)
   are_inside {relocations = relocations} filled is_longer i default is_index =
       let (_, own, same) =
@@ -274,20 +274,20 @@ mod _ {source : List Source-Line} {encoded ends : List ℕ} (it : IsEncoded sour
       omega only (is_inside own.index own.line own.is_line own.refers, own.ends_there, is_longer,
         filled.same_length, ap (λ r. r.offset + width r.field) same)
 
-  -- `pooled` is the code with the pool after it, from `start` on.
+  -- `poled` is the code with the pol after it, from `start` on.
   pub is_relocated :
-      (constants pooled bytes : List ℕ) (start : ℕ) (relocations : List (Relocation Symbol))
+      (constants poled bytes : List ℕ) (start : ℕ) (relocations : List (Relocation Symbol))
       → length encoded ≤ start
       → start < 2 ^ 31
       → (0 < length constants → 16 ≤ start)
-      → length pooled ≡ start + 8 * length constants
-      → ((i : ℕ) → i < length encoded → get_or pooled i 0 ≡ get_or encoded i 0)
-      → ((i : ℕ) → i < 8 * length constants → get_or pooled (start + i) 0 ≡ pool_byte constants i)
-      → Filled lines ends (length source) (length constants) (start - 16) pooled bytes relocations
+      → length poled ≡ start + 8 * length constants
+      → ((i : ℕ) → i < length encoded → get_or poled i 0 ≡ get_or encoded i 0)
+      → ((i : ℕ) → i < 8 * length constants → get_or poled (start + i) 0 ≡ pol_byte constants i)
+      → Filled lines ends (length source) (length constants) (start - 16) poled bytes relocations
       → ((i : ℕ) → get_or bytes i 0 < 256)
       → Relocated lines constants (record { bytes = bytes; relocations = relocations })
-  is_relocated constants pooled bytes start relocations follows is_small has_header is_last keeps
-        has_pool filled are_bytes =
+  is_relocated constants poled bytes start relocations follows is_small has_header is_last keeps
+        has_pol filled are_bytes =
       record {
         draft = it.draft;
         piece = it.piece;
@@ -295,21 +295,21 @@ mod _ {source : List Source-Line} {encoded ends : List ℕ} (it : IsEncoded sour
         is_assembled = it.is_assembled;
         has_labels = it.has_labels;
         can_run = it.can_run;
-        pool_start = start;
-        pool_follows = omega only (it.is_whole, follows);
+        pol_start = start;
+        pol_follows = omega only (it.is_whole, follows);
         has_header = elim (dec_lt 0 (length constants)) [
           | yes any ↦ inl (has_header any)
           | no empty ↦ inr (is_empty constants (omega only empty),
-              λ end own. empty (filled.has_pool end (waits_below own)))
+              λ end own. empty (filled.has_pol end (waits_below own)))
         ];
-        pool_fits = omega only (is_last, filled.same_length);
+        pol_fits = omega only (is_last, filled.same_length);
         is_small = is_small;
-        has_pool = λ i inside.
+        has_pol = λ i inside.
             filled.keeps_others (start + i) (λ end own.
               let is_code = is_inside own.index own.line own.is_line own.refers in
               inr (omega only (is_code, own.ends_there, follows)))
-            ∙ has_pool i inside;
-        reaches_pool = λ end i own. filled.reaches_pool end i (waits_below own);
+            ∙ has_pol i inside;
+        reaches_pol = λ end i own. filled.reaches_pol end i (waits_below own);
         has_draft = λ i inside apart.
             let is_code : i < length encoded = omega only (inside, it.is_whole) in
             filled.keeps_others i (λ end own. apart end (waits own))

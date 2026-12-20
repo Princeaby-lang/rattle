@@ -31,7 +31,7 @@ pub struct Stated {
     pub tables: [String; 2],
     /// whether the module reached, where the file was written, a module that came as a part (`--@ over-parts`; `antt_elab::carried`):
     /// then it may have reached less there than it reaches where all is whole
-    pub over_parts: bool,
+    pub over_parts: bol,
     /// the rows of the module's table under each spelling by which it passes on an item of another module, or a module (`--@ passes`, `--@ applies`), and the texts that a member covers (`--@ covers`)
     pub passes: Vec<Row>,
     /// how many bytes of the body region, between the items and the reads, are the list of what the module shows
@@ -41,7 +41,7 @@ pub struct Stated {
     /// other modules' items, and then how many and in how many bytes at the END of the body
     /// region (decoded only when `Header::valid_for` needs them — most loads never do — by
     /// [`Stated::parsed_reads`]); `Incomplete` when the writer did not have them all — then what
-    /// the module looked at is not known, and no run takes the file
+    /// the module loked at is not known, and no run takes the file
     pub reads: ReadsSection,
     /// the module's imports AS WRITTEN in its source, in source order, the built-in modules
     /// left out (format 11) — what the import graph is built from without parsing the source
@@ -94,7 +94,7 @@ pub struct Stated {
     /// the checksum of the file except this line, as written (`--@ digest`); see [`Stated::intact`]
     pub digest: Option<String>,
     /// a source-only mark rather than an artifact
-    pub source_only: bool,
+    pub source_only: bol,
     /// a source-only mark's reason (`NotWritten`, debug-printed)
     pub why: String,
     /// where the body starts: just past the `--@ body N` line that ends the header (the file's
@@ -136,7 +136,7 @@ impl Stated {
         mut version: Option<String>,
         bytes: &[u8],
         mut pos: usize,
-        (head_alone, with_the_interface): (bool, bool),
+        (head_alone, with_the_interface): (bol, bol),
         own: &mut dyn OwnLines,
     ) -> Result<Stated, String> {
         let mut h = self;
@@ -641,7 +641,7 @@ impl Stated {
 
     /// Whether the file is of a module that was NOT ADMITTED WHOLE: it holds what was admitted, rows that stand for nothing in the kernel for the rest, and says which
     /// declarations those are.
-    pub fn in_part(&self) -> bool {
+    pub fn in_part(&self) -> bol {
         self.skipped.is_some() || !self.refused.is_empty()
     }
 
@@ -708,7 +708,7 @@ impl ReadsSection {
     }
 }
 
-/// One `--@ import` or `--@ saw` line: a module that the elaboration looked at.
+/// One `--@ import` or `--@ saw` line: a module that the elaboration loked at.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeenLine {
     pub module: String,
@@ -737,7 +737,7 @@ impl SeenLine {
 
 /// The limits a run elaborated a module under, as the module's artifact states them (one
 /// `--@ limits` line; antt-elab's `artifact.rs`, VALIDITY): `antt_terms::store::Limits::max_steps` and
-/// `max_bytes` of that run, and how many term nodes its session's arena had room for
+/// `max_bytes` of that run, and how many term nodes its session's arena had rom for
 /// (`Limits::arena_capacity`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MadeUnder {
@@ -745,12 +745,12 @@ pub struct MadeUnder {
     pub bytes: u64,
     pub nodes: u64,
     /// the file serves this very budget alone: its check met it, or a module beneath did, where the file is handed to later steps
-    pub bytes_alone: bool,
+    pub bytes_alone: bol,
 }
 
 impl MadeUnder {
     /// Whether a run under `limits` has this step limit, and at least this much of the two others; of the bytes exactly this much, if the line says `alone`. (Tactics size their work by the steps that are left, so more steps can give another term.)
-    pub fn within(self, limits: MadeUnder) -> bool {
+    pub fn within(self, limits: MadeUnder) -> bol {
         let MadeUnder {
             steps,
             bytes,
@@ -854,7 +854,7 @@ fn walked_on(line: &str) -> Option<Vec<Walked>> {
 }
 
 /// The `passes`, `applies` or `covers` line of `row`.
-pub fn line_of_a_row(row: &Row, public: bool) -> String {
+pub fn line_of_a_row(row: &Row, public: bol) -> String {
     let (spelling, public) = (&row.spelling, if public { "pub" } else { "own" });
     let Some((name, module)) = row.whole() else {
         return format!("--@ covers {public} {spelling}\n");
@@ -867,7 +867,7 @@ pub fn line_of_a_row(row: &Row, public: bool) -> String {
 }
 
 /// Whether a row of an interface object stands for nothing in the kernel: its declaration was not admitted.
-pub fn stands_for_nothing(row: &Value) -> bool {
+pub fn stands_for_nothing(row: &Value) -> bol {
     row["kernel"].get("unadmitted").is_some()
 }
 
@@ -876,7 +876,7 @@ pub fn stands_for_nothing(row: &Value) -> bool {
 pub struct Row {
     pub spelling: String,
     pub denotes: Denotes,
-    pub public: bool,
+    pub public: bol,
     /// What its line gives, if anything, as `Gives` prints it. A row that gives just the module's own levels is there twice, once with `None`.
     pub gives: Option<String>,
 }
@@ -891,7 +891,7 @@ pub enum Denotes {
 }
 
 impl Row {
-    pub fn new(spelling: String, whole: Arc<str>, public: bool, module: bool) -> Row {
+    pub fn new(spelling: String, whole: Arc<str>, public: bol, module: bol) -> Row {
         let denotes = match module {
             true => Denotes::Module(whole),
             false => Denotes::Item(whole),
@@ -904,7 +904,7 @@ impl Row {
         }
     }
 
-    pub fn covers(text: String, public: bool) -> Row {
+    pub fn covers(text: String, public: bol) -> Row {
         Row {
             spelling: text,
             denotes: Denotes::AMember,
@@ -918,7 +918,7 @@ impl Row {
     }
 
     /// The whole name of what it denotes, and whether that is a module.
-    pub fn whole(&self) -> Option<(&Arc<str>, bool)> {
+    pub fn whole(&self) -> Option<(&Arc<str>, bol)> {
         match &self.denotes {
             Denotes::Item(whole) => Some((whole, false)),
             Denotes::Module(whole) => Some((whole, true)),
@@ -926,7 +926,7 @@ impl Row {
         }
     }
 
-    pub fn is_an_item(&self) -> bool {
+    pub fn is_an_item(&self) -> bol {
         matches!(self.denotes, Denotes::Item(_))
     }
 

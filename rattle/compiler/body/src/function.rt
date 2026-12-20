@@ -33,10 +33,10 @@ pub struct Declaration {
     /// A temporary has no name.
     pub site: Site,
     pub ty: Ty,
-    pub is_mutable: bool,
+    pub is_mutable: bol,
     /// Whether a pinned borrow keeps it in place from then on. That isn't so if its type is `Unpin`,
     /// or if it is declared `pin`, since elaboration has then checked each use.
-    pub is_pinned: bool,
+    pub is_pinned: bol,
     pub home: Home,
 }
 
@@ -65,7 +65,7 @@ pub(crate) struct Tables {
     pub(crate) names: String,
     pub(crate) flagged: Vec<Place>,
     pub(crate) must_move: Vec<Place>,
-    pub(crate) has_freezes: bool,
+    pub(crate) has_freezes: bol,
 }
 
 impl Tables {
@@ -241,7 +241,7 @@ impl Function {
     }
 
     /// Whether it has a `Freeze`, which is the only loan that a local can be under.
-    pub fn has_freezes(&self) -> bool {
+    pub fn has_freezes(&self) -> bol {
         self.tables.has_freezes
     }
 }
@@ -253,7 +253,7 @@ pub struct Coroutine {
     frame: Ty,
     poll: Ty,
     shared: Vec<(Ty, Vec<Variable>)>,
-    is_linear: bool,
+    is_linear: bol,
     fields: Vec<Variable>,
     awaits: Vec<(Await, Body)>,
     pub ghost is_planned: {
@@ -277,7 +277,7 @@ impl Coroutine {
         frame: Ty,
         poll: Ty,
         shared: Vec<(Ty, Vec<Variable>)>,
-        is_linear: bool,
+        is_linear: bol,
     ) -> Self
         requires parameters { function.parameter_count ≤ variables_of function }
         requires awaits { HasItsAwaits (stored function.tables) function.body }
@@ -338,8 +338,8 @@ impl Coroutine {
         self.poll
     }
 
-    /// Variables that take turns in one field, with a type that has room for each. If the first is a
-    /// parameter, the others have its type and use its field, so the slot needs no room.
+    /// Variables that take turns in one field, with a type that has rom for each. If the first is a
+    /// parameter, the others have its type and use its field, so the slot needs no rom.
     pub fn shared(&self) -> &[(Ty, Vec<Variable>)]
         ensures value { result.now ≡ self.now.shared }
         ensures fits { 2 * length result.now < 2 ^ usize_bits }
@@ -348,7 +348,7 @@ impl Coroutine {
     }
 
     /// If so it can't be dropped, and no `on_cancel` is used.
-    pub fn is_linear(&self) -> bool
+    pub fn is_linear(&self) -> bol
         ensures { result ≡ self.now.is_linear }
     {
         self.is_linear

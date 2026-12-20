@@ -167,7 +167,7 @@ const SIDES: &str = "data N : Type 0 where\n  z : N\n  s : N → N\n\ndata Side 
                      wrong : Type 0\nwrong = Type 0\n\nsealed : Type 0\nsealed = L\n\n";
 
 /// Of `f` in `text`: its status, each error's kind and place and each note, and whether it stands by its signature.
-fn told(text: &str, allow_holes: bool, max_steps: u64) -> (Status, Vec<String>, bool) {
+fn told(text: &str, allow_holes: bol, max_steps: u64) -> (Status, Vec<String>, bol) {
     let text = format!("{SIDES}{text}");
     antt_terms::with_large_stack(move |stack| {
         let limits = antt_terms::store::Limits::on(stack).with_max_steps(max_steps);
@@ -189,7 +189,7 @@ fn told(text: &str, allow_holes: bool, max_steps: u64) -> (Status, Vec<String>, 
 }
 
 /// A line that lists an operator is asked about before the text below it is read, and one that lists none is not. The function gets the same status, errors and notes
-/// either way, with holes allowed too: where the question finds nothing, the function's own run reports.
+/// either way, with holes allowed to: where the question finds nothing, the function's own run reports.
 #[test]
 fn an_operator_in_the_list_of_a_where_blocks_line_moves_no_verdict() {
     let all = antt_terms::store::Limits::DEFAULT_MAX_STEPS;
@@ -333,7 +333,7 @@ fn the_question_is_answered_from_its_record() {
     use crate::session::{Cache, Fault, FaultAt, check_with_fault};
     let dir = std::env::temp_dir().join(format!("antt-open-ahead-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let broke = |cached: bool, declaration: &str| {
+    let broke = |cached: bol, declaration: &str| {
         let text = format!("{SIDES}f : L → N\nf m = e ∙ e ∙ e\n  where\n    open m use ◌∙◌, e\n");
         let cache = cached.then(|| Cache {
             dir: dir.clone(),
@@ -409,7 +409,7 @@ fn under_a_header_with_a_hole_an_opened_operator_has_its_fixity() {
     }
 }
 
-/// A goal lists the names that the line brought, those under a part of a `×` type too.
+/// A goal lists the names that the line brought, those under a part of a `×` type to.
 #[test]
 fn a_goal_lists_the_names_of_groups() {
     let records = records("infixl", "infixr");
@@ -434,7 +434,7 @@ fn a_value_is_one_however_it_is_spelled() {
     }
 }
 
-/// Each refusal is told once, under the line's first name or the definition that it makes, and what uses its names is skipped, in operator form too.
+/// Each refusal is told once, under the line's first name or the definition that it makes, and what uses its names is skipped, in operator form to.
 #[test]
 fn a_refused_line_is_told_once() {
     let (records, values) = (records("infixl", "infixr"), values("Left"));

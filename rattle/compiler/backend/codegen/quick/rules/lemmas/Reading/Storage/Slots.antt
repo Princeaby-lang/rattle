@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use max, ℕ, ◌+◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use Encloses
-from Rattle.flat_ir.types use Room
+from Rattle.flat_ir.types use Rom
 from Rattle.flat_rules.specs.Holding use Hiding
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use has_after_values
 from Rattle.flat_rules.specs.Lemmas.Shadow use hidden_after_freeing, hidden_is_high, object_is_word
@@ -15,7 +15,7 @@ from Rattle.flat_rules.specs.Reading.Known use
     base, reader_of, start_of, this
 from Rattle.flat_rules.specs.Reading.Moving use Facts
 from Rattle.o3_interface.specs.Lowered use MirState, Points, held_at
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use knowing_more
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use knowing_more
 from Rattle.o3_rules.specs.Lemmas.Open.Lending use each_is_hidden
 use Rattle.o3_rules.specs.Lemmas.Reading.Following
 from Rattle.o3_rules.specs.Lemmas.Reading.Scopes use left_slot
@@ -29,8 +29,8 @@ from Rattle.o3_tracking.specs.Shared.Loans use AreHidden, Loan, Loans, Source, b
 from Rattle.wide_run.specs.Run use Bytes
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
 from RattleFunction.Frames use Frame
-from RattleFunction.Proofs.Blocks use by_test
-from RattleFunction.Proofs.Frame use Grows
+from RattleFunction.Profs.Blocks use by_test
+from RattleFunction.Profs.Frame use Grows
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Options use any
 from RattleLanguage.Syntax use Local
@@ -38,10 +38,10 @@ from RattleLanguage.Value use BlockId
 from RattleLemmas.Memory use can_read
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Block, Memory
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -52,21 +52,21 @@ mod _ (it : Run) where
 
   mod _ {memory : Memory} {any_bytes : Bytes}
       (valid : IsWellFormed (setting it.call) memory any_bytes) where
-    pub enclosed_is_apart : (outer inner : ℕ) (room other : Room)
-        → get_elem? it.program.objects outer ≡ some room
+    pub enclosed_is_apart : (outer inner : ℕ) (rom other : Rom)
+        → get_elem? it.program.objects outer ≡ some rom
         → get_elem? it.program.objects inner ≡ some other
         → Encloses it.program.objects outer inner
-        → (start_of it outer + max 1 room.size ≤ start_of it inner)
+        → (start_of it outer + max 1 rom.size ≤ start_of it inner)
           ⊎ (start_of it inner + max 1 other.size ≤ start_of it outer)
-    enclosed_is_apart outer inner room other found exists encloses =
+    enclosed_is_apart outer inner rom other found exists encloses =
         let apart = λ (same : it.placement.is_hidden outer ≡ it.placement.is_hidden inner).
-          it.is_running.is_placement.apart outer inner room other found exists same
+          it.is_running.is_placement.apart outer inner rom other found exists same
             (inl encloses) in
         let high = hidden_is_high it.placement (base it) in
         by_test (it.placement.is_hidden outer)
           (λ hidden.
             by_test (it.placement.is_hidden inner)
-              (λ too. grind_qf only (apart (hidden ∙ sym too), hidden, too))
+              (λ to. grind_qf only (apart (hidden ∙ sym to), hidden, to))
               λ shown. inr (
                 omega only (high outer hidden,
                   (object_is_word it.is_running inner other exists valid).2 shown)))
@@ -74,8 +74,8 @@ mod _ (it : Run) where
             by_test (it.placement.is_hidden inner)
               (λ hidden. inl (
                 omega only (high inner hidden,
-                  (object_is_word it.is_running outer room found valid).2 shown)))
-              λ too. grind_qf only (apart (shown ∙ sym too), shown, too)
+                  (object_is_word it.is_running outer rom found valid).2 shown)))
+              λ to. grind_qf only (apart (shown ∙ sym to), shown, to)
 
     pub same_object : (objects : List ℕ) (first second : ℕ) (part other : Range)
         → AreNested it objects
@@ -84,17 +84,17 @@ mod _ (it : Run) where
         → StartsIn it part.start first × StartsIn it other.start second
         → part.start ≡ other.start
         → first ≡ second
-    same_object _ first second _ _ nested listed ((room, found, low, _), (other, exists, too, _))
+    same_object _ first second _ _ nested listed ((rom, found, low, _), (other, exists, to, _))
           (starts, begins) same =
-        let near = starts.1 room found in
+        let near = starts.1 rom found in
         let close = begins.1 other exists in
         elim (nested first second listed.0 listed.1) [
           | inl equal ↦ equal
           | inr (inl encloses) ↦ absurd (
-              omega only (enclosed_is_apart first second room other found exists encloses, low, too,
+              omega only (enclosed_is_apart first second rom other found exists encloses, low, to,
                 near, close, same))
           | inr (inr encloses) ↦ absurd (
-              omega only (enclosed_is_apart second first other room exists found encloses, low, too,
+              omega only (enclosed_is_apart second first other rom exists found encloses, low, to,
                 near, close, same))
         ]
 

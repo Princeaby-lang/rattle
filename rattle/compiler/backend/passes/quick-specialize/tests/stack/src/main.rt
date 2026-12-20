@@ -5,22 +5,22 @@
 //! to fit, with fuel and without.
 
 use limits::CompilationConfig;
-use pool::Pool;
+use pol::Pol;
 use specializer::{DEFAULT_FUEL, Policy};
 use specializer_programs::{Program, deep};
 
 fn main() {
-    let pool = Pool::new(2);
+    let pol = Pol::new(2);
     for program in &deep() {
         for (name, fuel) in [("usual", DEFAULT_FUEL), ("shared", 0)] {
             let file = format!("{}-{}", program.name, name);
-            println!("{}: {}", file, save(&file, program, fuel, &pool));
+            println!("{}: {}", file, save(&file, program, fuel, &pol));
         }
     }
 }
 
 /// With no second try.
-fn save(file: &str, program: &Program, fuel: u32, pool: &Pool) -> bool {
+fn save(file: &str, program: &Program, fuel: u32, pol: &Pol) -> bol {
     let (units, hints, config) = (&program.units, &program.hints, codegen::runtime_config());
     let Some(folder) = std::env::args().nth(1) else {
         return false;
@@ -33,7 +33,7 @@ fn save(file: &str, program: &Program, fuel: u32, pool: &Pool) -> bool {
         Policy::with_exposed(fuel),
         CompilationConfig::default(),
         config,
-        pool,
+        pol,
     ) {
         Ok(built) => std::fs::write(&format!("{}/{}", folder, file), &built.bytes.to_vec()).is_ok(),
         Err(error) => {

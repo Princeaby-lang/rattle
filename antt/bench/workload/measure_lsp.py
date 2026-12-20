@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Measure the language server analyzing many documents in one session — the one long-lived,
-many-file process, where a pool of threads made once serves every analysis (docs/parallelism.md,
-stage two). Opens every .core.antt file under the given roots as a
+many-file process, where a pol of threads made once serves every analysis (docs/parallelism.md,
+stage two). Opens every .core.antt file under the given rots as a
 document, one after another, waiting for each one's diagnostics before opening the next (what an
-editor session re-checking files looks like from the server's side), and reports the total and
-per-document times. Compare runs under different CPU affinities: the server sizes its pool from
+editor session re-checking files loks like from the server's side), and reports the total and
+per-document times. Compare runs under different CPU affinities: the server sizes its pol from
 the parallelism available to the process, so `taskset -c 0` gives the single-threaded server.
 
-    python3 bench/workload/measure_lsp.py BIN [--runs 5] [ROOT …]    (default roots: fixtures, bench)
+    python3 bench/workload/measure_lsp.py BIN [--runs 5] [ROOT …]    (default rots: fixtures, bench)
 """
 
 import argparse
@@ -105,12 +105,12 @@ def session(bin_: str, files: list[Path]) -> tuple[float, list[float]]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("bin")
-    ap.add_argument("roots", nargs="*", default=["fixtures", "bench"])
+    ap.add_argument("rots", nargs="*", default=["fixtures", "bench"])
     ap.add_argument("--runs", type=int, default=5)
     a = ap.parse_args()
     files = sorted(
         f.resolve()
-        for r in a.roots
+        for r in a.rots
         for f in (ROOT / r).rglob("*.core.antt")
         if f.is_file()
     )

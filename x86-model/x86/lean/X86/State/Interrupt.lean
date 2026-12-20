@@ -23,12 +23,12 @@ inductive ErrorIndex
 structure ErrorCode where
   index : ErrorIndex
   /-- Raised while delivering anything but a `software` interrupt. -/
-  external : Bool
+  external : Bol
 
 def ErrorCode.zero : ErrorCode := ⟨.none, false⟩
 
 def ErrorCode.toBits (c : ErrorCode) : Bits 64 :=
-  Bits.ofBool 64 c.external |||
+  Bits.ofBol 64 c.external |||
     match c.index with
     | .none => 0#64
     | .segment s => Bits.zext 64 { s with rpl := 0#2 }.toBits
@@ -49,7 +49,7 @@ inductive DebugCause
   | singleStep | memory | registerAccess | taskSwitch | int1
   | code (hits : Bits 4)
 
-def DebugCause.isTrap : DebugCause → Bool
+def DebugCause.isTrap : DebugCause → Bol
   | .singleStep | .memory | .taskSwitch => true
   | _ => false
 
@@ -77,7 +77,7 @@ inductive Exception
   | generalProtection (code : ErrorCode)
   | pageFault (address : Bits 64) (access : Access) (cause : PageFaultCause)
   | x87Error
-  | alignmentCheck (external : Bool)
+  | alignmentCheck (external : Bol)
   | simdError
   /-- A refusal by the host's page tables that the guest handles. SDM 3C 28.5.8. -/
   | virtualization
@@ -101,7 +101,7 @@ def Exception.vector : Exception → Bits 8
   | .virtualization => 20#8
   | .controlProtection _ => 21#8
 
-def Exception.withExternal (external : Bool) : Exception → Exception
+def Exception.withExternal (external : Bol) : Exception → Exception
   | .invalidTss c => .invalidTss { c with external := external }
   | .segmentNotPresent c => .segmentNotPresent { c with external := external }
   | .stackFault c => .stackFault { c with external := external }
@@ -123,7 +123,7 @@ def Exception.protectionIndex : Exception → Option ErrorIndex
   | .generalProtection c => some c.index
   | _ => none
 
-def Exception.isNestedPageFault : Exception → Bool
+def Exception.isNestedPageFault : Exception → Bol
   | .pageFault _ _ (.nested _) => true
   | _ => false
 
@@ -183,12 +183,12 @@ def Interrupt.vector : Interrupt → Bits 8
   | .injected x => x.vector
   | .nmi _ => 2#8
 
-def Interrupt.isSoftware : Interrupt → Bool
+def Interrupt.isSoftware : Interrupt → Bol
   | .software _ _ => true
   | .injected x => x.kind == .software
   | _ => false
 
-def Interrupt.isNmi : Interrupt → Bool
+def Interrupt.isNmi : Interrupt → Bol
   | .nmi _ => true
   | _ => false
 
@@ -197,7 +197,7 @@ def Interrupt.exceptionClass : Interrupt → ExceptionClass
   | .injected x => x.exceptionClass
   | .software _ _ | .external _ | .nmi _ => .benign
 
-def Regs.notifiedBy (r : Regs) : Interrupt → Bool
+def Regs.notifiedBy (r : Regs) : Interrupt → Bol
   | .external vector => r.cr4.uintr && r.efer.lma && vector == r.uintr.uinv
   | _ => false
 

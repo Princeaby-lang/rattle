@@ -71,11 +71,11 @@ def hybrid(sa, sr, own=None):
         if t != "equal"
     ]
     und = [
-        bool(
+        bol(
             ((HB[k] if k < len(HB) else set()) | (HA[i] if i < len(HA) else set()))
             & FORMAL
         )
-        and (own is None or bool(set(A[i:j] + B[k:l]) & own))
+        and (own is None or bol(set(A[i:j] + B[k:l]) & own))
         for i, j, k, l in ops
     ]
     tag = "same" if not ops else "all" if all(und) else "mixed" if any(und) else "none"
@@ -104,17 +104,17 @@ def balanced(s):
 
 
 def main():
-    root, label = sys.argv[1:3]
+    rot, label = sys.argv[1:3]
     for s in sys.argv[3:] or SETS:
-        res, bad = load(root, s, label)
+        res, bad = load(rot, s, label)
         by = collections.defaultdict(list)
         for g, ks in groups(res).items():
             if row(g, ks, res)[0] == "TWO":
                 by[g.split("/")[0]].append((g, ks))
         c = collections.Counter()
         for f, gl in sorted(by.items()):
-            src = os.path.join(root, s, f)
-            dst = os.path.join(root, "%s.conv.%s" % (s, label), f)
+            src = os.path.join(rot, s, f)
+            dst = os.path.join(rot, "%s.conv.%s" % (s, label), f)
             text = open(os.path.join(src, "Lib.antt"), encoding="utf8").read()
             lines, defs = read_defs(text)
             known = known_names(text)

@@ -8,8 +8,8 @@ from RattleLanguage.Layout use Layout, arrange, extent_of, is_supported, layout_
 from RattleLanguage.Layout.Rules use arrangement_of, round_up
 from RattleLanguage.Layout.Shapes use Shape, decode_fields, index_of_tag, read_variant, tags_differ
 from RattleLanguage.Options use all, bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use fits-from_bits
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use fits-from_bits
 from RattleLanguage.Syntax use IntTy, TypeDefinition
 from RattleLanguage.Target use Target, int_align
 from RattleLanguage.Types use Concrete, Declarations, GenericArgs, instance_of
@@ -17,9 +17,9 @@ from RattleLanguage.Value use Value, Values, aggregate, from_bits, int, width
 from RattleOwnership.Values use
     HasLayout, HasType, HasVariants, int_type, layout_for, layout_if_any, shape_for, type_size
 from RattleSep.Places.Typing use Stored, int_typed, structure_of
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -39,7 +39,7 @@ abbrev pub AreBareTags : Target → TypeDefinition → IntTy → (tags : List �
 AreBareTags target definition ty tags =
     let it = arrangement_of target definition.repr (no_fields tags) in
     let size = width ty / 8 in
-    ◌≡◌ {A = Range × List (Option ℕ) × Option ℕ × ℕ × Bool}
+    ◌≡◌ {A = Range × List (Option ℕ) × Option ℕ × ℕ × Bol}
       (it.tag, it.tags, it.untagged, it.extent.size, all (λ tag. ltb tag (2 ^ width ty)) tags)
       (range 0 size, map some tags, none, round_up size (max (int_align target size) 1), true)
 
@@ -47,7 +47,7 @@ abbrev IsFound : (tags : List ℕ) (tag first k : ℕ) → Type 0
 IsFound tags tag first k =
     (i : ℕ) × (k ≡ first + i)
     × (tag_at tags i ≡ tag)
-    × ((P : ℕ → Bool) → all P tags ≡ true → P tag ≡ true)
+    × ((P : ℕ → Bol) → all P tags ≡ true → P tag ≡ true)
 
 found_from : (tags : List ℕ) (tag first k : ℕ)
     → index_of_tag tag first (map some tags) none ≡ some k
@@ -59,7 +59,7 @@ found_from (own ∷ rest) tag first k found =
     by_test :
         (index_of_tag tag (first + 1) (map some rest) none ≡ some k
           → IsFound rest tag (first + 1) k)
-        → (is_it : Bool) → eqb own tag ≡ is_it
+        → (is_it : Bol) → eqb own tag ≡ is_it
         → cond is_it (some first) (index_of_tag tag (first + 1) (map some rest) none) ≡ some k
         → IsFound (own ∷ rest) tag first k
     by_test _ true test here =

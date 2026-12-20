@@ -13,9 +13,9 @@ from RattleLanguage.Options use any, bind, without
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use FunctionId, ImplId, TraitId, TypeId
 from RattleLanguage.Types use compare_numbers
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop as all_but, get_or, length, take
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, some
 
@@ -36,7 +36,7 @@ pub record LangItems : Type 0 where
   pub intrinsics : FunctionId → Option Intrinsic
   pub free_dyn : FunctionId  -- takes a `BoxDyn`'s two words
 
-abbrev pub is_marker_parameter : Parameter → Bool
+abbrev pub is_marker_parameter : Parameter → Bol
 is_marker_parameter (marker_parameter _) = true
 is_marker_parameter _ = false
 
@@ -58,7 +58,7 @@ intern term made =
     (position, cond (ltb position (length made)) made (made ++ [ term ]))
 
 mod _ (lang : LangItems) (table : Table) where
-  abbrev pub is_marker : Ty → Bool
+  abbrev pub is_marker : Ty → Bol
   is_marker ty =
       any is_marker_parameter (take 1 (all_but ty table.parameters)) || elim (term_at table ty) [
         | some (impl_marker _ _) ↦ true
@@ -67,7 +67,7 @@ mod _ (lang : LangItems) (table : Table) where
         | _ ↦ false
       ]
 
-  abbrev pub is_slice : Ty → Bool
+  abbrev pub is_slice : Ty → Bol
   is_slice ty = elim (term_at table ty) [
     | some (named id _) ↦ eqb id lang.ref_slice || eqb id lang.mut_slice
     | _ ↦ false

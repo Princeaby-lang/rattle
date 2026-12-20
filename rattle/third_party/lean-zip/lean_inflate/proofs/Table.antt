@@ -13,7 +13,7 @@ from Rattle.lemmas.specs.Counts use below_rises, place-below
 from Rattle.lemmas.specs.HeaderLaws use All-get_or
 from Rattle.lemmas.specs.Ops use and_low, ops, read
 use Rattle.lean_inflate.crate.needs {𝓁} as needs
-from Rattle.lean_inflate.crate.proofs.Lemmas.Table use doubled, linked, put_long, put_short, skipped
+from Rattle.lean_inflate.crate.profs.Lemmas.Table use doubled, linked, put_long, put_short, skipped
 from Rattle.lean_inflate.specs.Entries use empty, entry_at, sub_at
 
 pub table-impl-Numbers-entry-returns-clause-totals :
@@ -43,7 +43,7 @@ table-impl-Table-fill-in_bounds-code-words k = (long k).inside
 pub table-impl-Table-fill-in_bounds-subs : needs.table-impl-Table-fill-in_bounds-subs-goal
 table-impl-Table-fill-in_bounds-subs k =
     let few = (k.link-count.ensures.keeps _ _ _ _ k.symbols.invariant.0).few k.word.result in
-    omega (rw (read_at k.borrow-link.new (k.word.result % 2048) _ empty k.element-root.is).1 at few,
+    omega (rw (read_at k.borrow-link.new (k.word.result % 2048) _ empty k.element-rot.is).1 at few,
       (long k.at-in_bounds-code-words).inside)
 
 pub table-impl-Table-fill-fill_slots-requires : needs.table-impl-Table-fill-fill_slots-requires-goal
@@ -57,20 +57,20 @@ table-impl-Table-fill-symbols-preserved k =
     let old = k.link-count.ensures.keeps _ _ _ _ k.symbols.invariant.0 in
     let word =
       (read k.args.self.old.code.words k.symbols.k _ k.element-code-words.is).1 ∙ sym k.word.is in
-    let root = (read_at k.borrow-link.new (k.word.result % 2048) _ empty k.element-root.is).1 in
+    let rot = (read_at k.borrow-link.new (k.word.result % 2048) _ empty k.element-rot.is).1 in
     (rw k.k.is (elim k.if-sub-ge512.branch [
       | inl b ↦
           let sub =
-            read_at k.borrow-link-2.new (k.element-root.value.symbol - 512) _ []
+            read_at k.borrow-link-2.new (k.element-rot.value.symbol - 512) _ []
               b.element-subs.is in
-          rw (b.subs-is, ← root)
+          rw (b.subs-is, ← rot)
             (put_long k.requires (long k.at-in_bounds-code-words) _ word _
               (omega (b.entry-entry.ensures.code, read)) b.entry-entry.ensures.totals omega old
-              (rw root (b.if-sub-ge512.is, sub.0))
-              (rw (root, sub.1) (grind (ops, b.fill_slots.ensures.value))))
+              (rw rot (b.if-sub-ge512.is, sub.0))
+              (rw (rot, sub.1) (grind (ops, b.fill_slots.ensures.value))))
       | inr b ↦ rw b.subs-is (
           skipped k.requires (long k.at-in_bounds-code-words) _ word omega old
-            k.link-count.ensures.taken (rw root b.if-sub-ge512.is))
+            k.link-count.ensures.taken (rw rot b.if-sub-ge512.is))
     ]),
       omega (long k.at-in_bounds-code-words).inside, omega)
 
@@ -80,7 +80,7 @@ table-impl-Table-fill-returns-clause-filled k =
     let ls = lengths_of k.args.self.old.code in
     let last = k.levels.invariant.0 in
     let bits : k.levels.bits ≡ 16 = omega in
-    rw (k.end-self, k.end-root, k.end-subs)
+    rw (k.end-self, k.end-rot, k.end-subs)
       (record {
         code = k.requires.code;
         k = k.levels.k;
@@ -94,17 +94,17 @@ table-impl-Table-fill-returns-clause-filled k =
         };
       })
 
-pub table-impl-Table-look-returns-clause-some : needs.table-impl-Table-look-returns-clause-some-goal
-table-impl-Table-look-returns-clause-some k =
-    sym (read_at k.args.self.now.root (k.args.bits.word % 2048) _ empty k.element-self-root.is).1
+pub table-impl-Table-lok-returns-clause-some : needs.table-impl-Table-lok-returns-clause-some-goal
+table-impl-Table-lok-returns-clause-some k =
+    sym (read_at k.args.self.now.rot (k.args.bits.word % 2048) _ empty k.element-self-rot.is).1
 
-pub table-impl-Table-look-returns-clause-next : needs.table-impl-Table-look-returns-clause-next-goal
-table-impl-Table-look-returns-clause-next k input r =
-    sym (read_at k.args.self.now.root (k.args.bits.word % 2048) _ empty k.element-self-root.is).1
-    ∙ ap (entry_at k.args.self.now.root) (peek r 11 omega)
+pub table-impl-Table-lok-returns-clause-next : needs.table-impl-Table-lok-returns-clause-next-goal
+table-impl-Table-lok-returns-clause-next k input r =
+    sym (read_at k.args.self.now.rot (k.args.bits.word % 2048) _ empty k.element-self-rot.is).1
+    ∙ ap (entry_at k.args.self.now.rot) (peek r 11 omega)
 
 pub table-impl-Table-follow-returns : needs.table-impl-Table-follow-returns-goal
-table-impl-Table-follow-returns k input extras first filled r root =
+table-impl-Table-follow-returns k input extras first filled r rot =
     let x = next input k.args.bits in
     let at : k.args.bits.word / 2048 % 16 ≡ x / 2048 % 16 = omega (peek r 15 omega) in
     let is : sub_at k.args.self.now.subs k.args.entry.symbol x ≡ k.element-self-subs-2.value =
@@ -112,71 +112,71 @@ table-impl-Table-follow-returns k input extras first filled r root =
           (read_at k.args.self.now.subs (k.args.entry.symbol - 512) _ [] k.element-self-subs.is).1)
         (read_at k.element-self-subs.value (k.args.bits.word / 2048 % 16) _ empty
           k.element-self-subs-2.is).1 in
-    elim ((rw (← root, is) at (filled.linked.long x)) k.if-symbol-lt512.is) [
+    elim ((rw (← rot, is) at (filled.linked.long x)) k.if-symbol-lt512.is) [
       | inl it ↦ inl (it.0, λ v n a. omega (it.1 v n a, filled.all v n x a))
       | inr it ↦ inr it
     ]
 
 pub table-impl-Table-follow-returns-then-symbol-lt512 :
     needs.table-impl-Table-follow-returns-then-symbol-lt512-goal
-table-impl-Table-follow-returns-then-symbol-lt512 k input extras first filled r root =
+table-impl-Table-follow-returns-then-symbol-lt512 k input extras first filled r rot =
     let x = next input k.args.bits in
-    elim ((rw (← root) at (filled.linked.short x)) k.if-symbol-lt512.is) [
+    elim ((rw (← rot) at (filled.linked.short x)) k.if-symbol-lt512.is) [
       | inl it ↦ inl (it.0, λ v n a. omega (it.1 v n a, filled.all v n x a))
       | inr it ↦ inr it
     ]
 
-pub table-fill_root-levels-init : needs.table-fill_root-levels-init-goal
-table-fill_root-levels-init k =
+pub table-fill_rot-levels-init : needs.table-fill_rot-levels-init-goal
+table-fill_rot-levels-init k =
     let ls = lengths_of k.args.code.now in
     (λ x.
         let at : x % 2 ^ 0 ≡ 0 = omega in
-        inl (rw at (get_or-set_same k.args.root.old 0 empty empty omega),
+        inl (rw at (get_or-set_same k.args.rot.old 0 empty empty omega),
           λ v n a. omega (below_rises ls 1 (get_or ls v 0) (omega (a.long, a.some)),
             k.requires.first 1 omega omega, read)),
       omega, omega read)
 
-short : (k : needs.table-fill_root-at-in_bounds-code-sorted)
+short : (k : needs.table-fill_rot-at-in_bounds-code-sorted)
     → Listed k.args.code.now k.bits.result k.symbols.k
 short k = k.requires.listed _ _ omega omega omega (omega read)
 
-pub table-fill_root-in_bounds-code-sorted : needs.table-fill_root-in_bounds-code-sorted-goal
-table-fill_root-in_bounds-code-sorted k = (short k).inside
+pub table-fill_rot-in_bounds-code-sorted : needs.table-fill_rot-in_bounds-code-sorted-goal
+table-fill_rot-in_bounds-code-sorted k = (short k).inside
 
-pub table-fill_root-in_bounds-root : needs.table-fill_root-in_bounds-root-goal
-table-fill_root-in_bounds-root k =
+pub table-fill_rot-in_bounds-rot : needs.table-fill_rot-in_bounds-rot-goal
+table-fill_rot-in_bounds-rot k =
     grind (ops, (short k.at-in_bounds-code-sorted).fits, pow_mono {i = k.bits.result} {j = 11})
 
-pub table-fill_root-symbols-preserved : needs.table-fill_root-symbols-preserved-goal
-table-fill_root-symbols-preserved k =
+pub table-fill_rot-symbols-preserved : needs.table-fill_rot-symbols-preserved-goal
+table-fill_rot-symbols-preserved k =
     (rw k.k.is (
         put_short k.requires (short k.at-in_bounds-code-sorted) _
           (read k.args.code.now.words k.symbols.k _ k.element-code-words.is).1 _
-          (omega (k.entry-root.ensures.code, read)) k.entry-root.ensures.totals _
-          (read_at k.symbols.root k.element-code-words.value _ empty k.element-root-2.is).0
+          (omega (k.entry-rot.ensures.code, read)) k.entry-rot.ensures.totals _
+          (read_at k.symbols.rot k.element-code-words.value _ empty k.element-rot-2.is).0
           k.symbols.invariant.0),
       omega)
 
 pub table-widen-returns : needs.table-widen-returns-goal
 table-widen-returns k x =
     let size : k.size.result ≡ 2 ^ k.args.bits = grind ops in
-    grind_qf (doubled k.args.root.old k.split_at_mut.result.1.old k.args.bits x empty (grind ops))
+    grind_qf (doubled k.args.rot.old k.split_at_mut.result.1.old k.args.bits x empty (grind ops))
 
 pub table-link-returns-then-symbol-ne511-clause-taken :
     needs.table-link-returns-then-symbol-ne511-clause-taken-goal
 table-link-returns-then-symbol-ne511-clause-taken k =
-    rw (k.end-root, (read_at k.args.root.old k.args.at _ empty k.element-root.is).1)
+    rw (k.end-rot, (read_at k.args.rot.old k.args.at _ empty k.element-rot.is).1)
       k.if-symbol-ne511.is
 
 pub table-link-returns-clause-taken : needs.table-link-returns-clause-taken-goal
 table-link-returns-clause-taken k =
-    rw (k.end-root, get_or-set_same k.args.root.old k.args.at _ empty omega) omega
+    rw (k.end-rot, get_or-set_same k.args.rot.old k.args.at _ empty omega) omega
 
 pub table-link-returns-clause-keeps : needs.table-link-returns-clause-keeps-goal
 table-link-returns-clause-keeps k ls extras first i old =
-    rw (k.end-root, k.end-subs)
+    rw (k.end-rot, k.end-subs)
       (linked _ (omega, omega,
-          rw (read_at k.args.root.old k.args.at _ empty k.element-root.is).1 k.if-symbol-ne511.is)
+          rw (read_at k.args.rot.old k.args.at _ empty k.element-rot.is).1 k.if-symbol-ne511.is)
         old)
 
 pub table-fill_slots-slots-preserved : needs.table-fill_slots-slots-preserved-goal

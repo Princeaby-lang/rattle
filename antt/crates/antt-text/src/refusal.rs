@@ -12,12 +12,12 @@ use antt_terms::{Error, ErrorKind};
 
 /// What `refused` says. `over` is the `Showing` of whatever refused: `Globals::showing` after one of a session's
 /// admitting calls, `Worker::last_check` after a worker's check. At most
-/// [`SHOWN_BYTES`] of each term are printed, and a term that nests too deep for the stack reads
+/// [`SHOWN_BYTES`] of each term are printed, and a term that nests to deep for the stack reads
 /// [`crate::session::TOO_DEEP`]: the refusal stands whether or not it can be shown. Call it while the refusal's handles
-/// are good (`antt_terms::error::Shown::term`).
+/// are god (`antt_terms::error::Shown::term`).
 ///
 /// # Panics
-/// On a handle that is no longer good. If `refused` is another session's. If the calling thread is not the one that
+/// On a handle that is no longer god. If `refused` is another session's. If the calling thread is not the one that
 /// checked.
 #[cold]
 #[inline(never)]

@@ -12,23 +12,23 @@ from Rattle.specializer_rules.specs.Building use can_be_read, has_list, is_targe
 from Rattle.specializer_rules.specs.Source use closes
 from RattleSpecializer.Code use Instruction, Listing, Op, Other, Store, blank, reads_a, reads_b
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 pub record State : Type 0 where
-  pub used : (position : ℕ) → Bool
-  pub read : (variable : ℕ) → Bool
+  pub used : (position : ℕ) → Bol
+  pub read : (variable : ℕ) → Bol
   pub leads : (position : ℕ) → Option ℕ
   pub dropped_in : (variable : ℕ) → Option ℕ
-  pub outer : (switch : ℕ) → Bool  -- `is_needed` at the end of this switch
+  pub outer : (switch : ℕ) → Bol  -- `is_needed` at the end of this switch
   pub next : Option ℕ
-  pub is_needed : Bool
-  pub loop : Option ℕ
-  pub loop_end : ℕ
-  pub is_stale : Bool
-  pub lacks_store : Bool
+  pub is_needed : Bol
+  pub lop : Option ℕ
+  pub lop_end : ℕ
+  pub is_stale : Bol
+  pub lacks_store : Bol
 
 mod _ (store : Store) (listing : Listing) where
   abbrev pub row : (position : ℕ) → Instruction
@@ -50,7 +50,7 @@ mod _ (store : Store) (listing : Listing) where
   abbrev pub EndsArms : (position : ℕ) → Type 0
   EndsArms position = (op position ≡ Op.unreachable) × (op (suc position) ≡ Op.end_switch)
 
-  -- A block or a loop that begins by `low` and ends at `high` or later.
+  -- A block or a lop that begins by `low` and ends at `high` or later.
   pub record Spans (low high target : ℕ) : Type 0 where
     pub kind : is_target (op target) ≡ true
     pub begun : target ≤ low
@@ -119,7 +119,7 @@ mod _ (store : Store) (listing : Listing) where
       Holds here Op.call = Stays here
       Holds here Op.return = Stays here
       Holds here (Op.abort _) = Stays here
-      Holds here Op.loop = Stays here
+      Holds here Op.lop = Stays here
       Holds here Op.unreachable = Stays here
       Holds here Op.storage = nexts here ≡ none
       Holds here Op.exit =
@@ -140,7 +140,7 @@ mod _ (store : Store) (listing : Listing) where
           (target : ℕ) × (nexts here ≡ some target)
           × (it.leads (c here) ≡ some target)
           × ((target ≡ c here) ⊎ (nexts (suc here) ≡ some target))
-      Holds here Op.end_loop = (nexts here ≡ some (c here)) × (it.leads (c here) ≡ some (c here))
+      Holds here Op.end_lop = (nexts here ≡ some (c here)) × (it.leads (c here) ≡ some (c here))
       Holds here Op.case = IsNoneOr (nexts here) (it.leads (c here))
       Holds here Op.end_switch =
           IsNoneOr (nexts here) (it.leads (c here)) × (it.leads (c here) ≡ nexts (suc here))
@@ -171,19 +171,19 @@ mod _ (store : Store) (listing : Listing) where
     IsUnread variable from =
         (here : ℕ) → from ≤ here → op here ≡ Op.get → it.used here ≡ true → ¬ (c here ≡ variable)
 
-    abbrev pub IsInLoop : (here : ℕ) → Type 0
-    IsInLoop here = (start : ℕ) × (it.loop ≡ some start) × here ≤ it.loop_end
+    abbrev pub IsInLop : (here : ℕ) → Type 0
+    IsInLop here = (start : ℕ) × (it.lop ≡ some start) × here ≤ it.lop_end
 
     -- A `Set` that is dropped.
     pub record IsDead (position here : ℕ) : Type 0 where
       pub later : IsUnread (c here) here
       pub around :
-          (IsInLoop here
+          (IsInLop here
             × ((it.is_stale ≡ true)
-                ⊎ ((it.read (c here) ≡ false) × (it.dropped_in (c here) ≡ it.loop))))
-          ⊎ (¬ (IsInLoop here)
+                ⊎ ((it.read (c here) ≡ false) × (it.dropped_in (c here) ≡ it.lop))))
+          ⊎ (¬ (IsInLop here)
               × ((start end : ℕ)
-                  → IsOpen Op.loop here start end
+                  → IsOpen Op.lop here start end
                   → position ≤ start × IsUnread (c here) start))
 
     abbrev pub IsUnstored : (position storage : ℕ) → Type 0
@@ -194,10 +194,10 @@ mod _ (store : Store) (listing : Listing) where
             ⊎ ((it.leads storage ≡ none) × (position ≤ storage → it.used storage ≡ false)))
 
     abbrev pub IsOutermost : (position : ℕ) → Option ℕ → Type 0
-    IsOutermost position none = (start end : ℕ) → ¬ (IsOpen Op.loop position start end)
+    IsOutermost position none = (start end : ℕ) → ¬ (IsOpen Op.lop position start end)
     IsOutermost position (some first) =
-        IsOpen Op.loop position first it.loop_end
-        × ((start end : ℕ) → IsOpen Op.loop position start end → first ≤ start)
+        IsOpen Op.lop position first it.lop_end
+        × ((start end : ℕ) → IsOpen Op.lop position start end → first ≤ start)
 
     -- Everything from `position` on has been seen.
     pub record Marking (parameter_count position : ℕ) : Type 0 where
@@ -207,13 +207,13 @@ mod _ (store : Store) (listing : Listing) where
       pub last : nexts (length listing) ≡ none
       pub settled :
           (here : ℕ) → position ≤ here → here < length listing → Holds nexts here (op here)
-      -- Going through a loop again starts with any `next`.
+      -- Going through a lop again starts with any `next`.
       pub current :
           ((it.next ≡ nexts position)
             × ((target : ℕ)
                 → it.next ≡ some target
                 → target < position × Spans target position target))
-          ⊎ ((end : ℕ) × (position ≡ suc end) × (op end ≡ Op.end_loop) × (it.is_needed ≡ true))
+          ⊎ ((end : ℕ) × (position ≡ suc end) × (op end ≡ Op.end_lop) × (it.is_needed ≡ true))
       pub aims : (start end target : ℕ)
           → position ≤ end
           → IsEnd listing start end
@@ -229,7 +229,7 @@ mod _ (store : Store) (listing : Listing) where
           → IsOpen Op.switch position start end
           → IsClean position start
           → Cleared nexts position start end
-      pub loops : IsOutermost position it.loop
+      pub lops : IsOutermost position it.lop
       pub sets : (here : ℕ)
           → position ≤ here
           → op here ≡ Op.set
@@ -237,9 +237,9 @@ mod _ (store : Store) (listing : Listing) where
           → IsDead position here
 
   -- What the listing has to be like.
-  pub record IsMarkable (floor parameter_count : ℕ) : Type 0 where
+  pub record IsMarkable (flor parameter_count : ℕ) : Type 0 where
     pub nested : IsNested listing
-    pub orderly : IsOrderly store listing floor
+    pub orderly : IsOrderly store listing flor
     pub parameters : (here : ℕ) → here < parameter_count → op here ≡ Op.parameter
 
 abbrev pub Sets : {A : Type 0} (old new : ℕ → A) (index : ℕ) → A → Type 0
@@ -247,7 +247,7 @@ Sets old new index value =
     (new index ≡ value) × ((other : ℕ) → ¬ (other ≡ index) → new other ≡ old other)
 
 -- More of what is before `here` is used.
-pub record Needs (listing : Listing) (here : ℕ) (old new : ℕ → Bool) : Type 0 where
+pub record Needs (listing : Listing) (here : ℕ) (old new : ℕ → Bol) : Type 0 where
   pub more : (position : ℕ) → old position ≡ true → new position ≡ true
   pub fresh : (position : ℕ)
       → new position ≡ true
@@ -255,16 +255,16 @@ pub record Needs (listing : Listing) (here : ℕ) (old new : ℕ → Bool) : Typ
         ⊎ (position < here
             × (can_be_read (op_at listing position) || is_target (op_at listing position) ≡ true))
 
-abbrev pub is_fault : Op → Bool
+abbrev pub is_fault : Op → Bol
 is_fault Op.unreachable = true
 is_fault _ = false
 
-abbrev pub ends_switch : Op → Bool
+abbrev pub ends_switch : Op → Bol
 ends_switch Op.end_switch = true
 ends_switch _ = false
 
 -- A fault at the end of a switch goes with it.
-abbrev pub uses : Listing → (used : ℕ → Bool) (position : ℕ) → Bool
+abbrev pub uses : Listing → (used : ℕ → Bol) (position : ℕ) → Bol
 uses listing used position =
     used position
     && not (
@@ -312,8 +312,8 @@ pub record IsChosen (store : Store) (listing : Listing) (parameter_count : ℕ) 
   pub liveness : Liveness store listing plan
 
 -- The instruction is marked, and so are its operands.
-pub record Marked (store : Store) (listing : Listing) (here : ℕ) (old new : ℕ → Bool) : Type 0 where
-  pub middle : ℕ → Bool
+pub record Marked (store : Store) (listing : Listing) (here : ℕ) (old new : ℕ → Bol) : Type 0 where
+  pub middle : ℕ → Bol
   pub set : Sets old middle here true
   pub needs : Needs listing here middle new
   pub reads : (it : State) → Reads store listing (record it { used = new }) here

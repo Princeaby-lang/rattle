@@ -27,13 +27,13 @@ from RattleLemmas.Integers use leb_by_signs
 from RattleLemmas.Widths use bits, of_ℤ, sign_place
 from native.Bits use two-pow-le-two-pow, two-pow-pos
 from native.Nat use le-div_iff_mul-le
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Comparing
 
-abbrev pub power : (sign : Bool) (exponent : ℕ) → Float
+abbrev pub power : (sign : Bol) (exponent : ℕ) → Float
 power sign exponent = fin sign 1 (pos exponent)
 
 abbrev pub plus_zero : Float
@@ -56,7 +56,7 @@ negated_parts : (k : ℕ) → (positive_part (neg_ℤ (pos k)) ≡ 0) × (negati
 negated_parts zero = (refl, refl)
 negated_parts (suc _) = (refl, refl)
 
-abbrev pub Decides : Bool → (yes no : Type 0) → Type 0
+abbrev pub Decides : Bol → (yes no : Type 0) → Type 0
 Decides test Yes No = (test ≡ true → Yes) × (test ≡ false → No)
 
 pub record Compares (x : Float) (exponent : ℕ) : Type 0 where
@@ -157,14 +157,14 @@ at_most_63 : (s : Size) → 2 ^ sign_place (size s) ≤ 2 ^ 63
 at_most_63 Size.S32 = omega
 at_most_63 Size.S64 = omega
 
-abbrev signed_part : (h : ℕ) (sign : Bool) (q : ℕ) → Z-ℤ
+abbrev signed_part : (h : ℕ) (sign : Bol) (q : ℕ) → Z-ℤ
 signed_part h sign q = cond sign (Z-neg_ℤ (Z-pos (min q (2 ^ h)))) (Z-pos (min q (2 ^ h - 1)))
 
 abbrev IsWithin : Size → ℤ → Type 0
 IsWithin s n =
     (negative_part n ≤ 2 ^ sign_place (size s)) × (positive_part n < 2 ^ sign_place (size s))
 
-abbrev IsConverted : Size → (sign : Bool) (q : ℕ) → ℤ → Type 0
+abbrev IsConverted : Size → (sign : Bol) (q : ℕ) → ℤ → Type 0
 IsConverted s sign q n =
     let w = size s in
     (leb_by_signs (Z-pos (2 ^ sign_place w)) (signed_part (suc (sign_place w)) sign q) ≡ false)
@@ -191,7 +191,7 @@ negative_is_converted s q is_small =
     negated Size.S32 (suc k) at_most = (refl, omega)
     negated Size.S64 (suc k) at_most = (refl, omega)
 
-is_converted : (s : Size) (sign : Bool) (q : ℕ) (n : ℤ)
+is_converted : (s : Size) (sign : Bol) (q : ℕ) (n : ℤ)
     → cond sign (neg_ℤ (pos (min q (2 ^ 65)))) (pos (min q (2 ^ 65 - 1))) ≡ n
     → IsWithin s n
     → IsConverted s sign q n
@@ -257,7 +257,7 @@ part_of_truncated x k same is_small =
     let (is_number, is) = by_parts (is_nan x) (to_signed 65 x) same in
     record { is_number = is_number; is = is }
   where
-    by_parts : (b : Bool) (n : ℤ)
+    by_parts : (b : Bol) (n : ℤ)
         → cond (not b && fits i64 n) (to_bits i64 n) (2 ^ 63) ≡ k
         → (b ≡ false) × (n ≡ pos k)
     by_parts b (pos j) found = grind_qf only (found, is_small)

@@ -127,7 +127,7 @@ impl Admit for Names {
         globals: &mut GlobalTable,
         mut so_far: &Scoped,
     ) -> Option<FieldsOpened> {
-        loop {
+        lop {
             match &so_far.kind {
                 ScopedKind::Function { clauses, .. } => {
                     so_far = (clauses.iter().flat_map(|c| &c.where_).last()).expect("the line")
@@ -315,7 +315,7 @@ impl Function {
     }
 
     /// No pattern of it is a constructor or a tuple: its clauses cover whatever its types are.
-    pub fn only_variables(&self) -> bool {
+    pub fn only_variables(&self) -> bol {
         self.clauses.iter().all(|c| match &c.lhs {
             ClauseLhs::Patterns { pats, .. } => !pats.iter().any(refutable),
             ClauseLhs::Alias => true,
@@ -441,7 +441,7 @@ impl Reader {
             );
             exports.expect("a text that did not stop has exports")
         };
-        // (the kernel's own builtins are the prelude's exports too, with no text in it, and so are the tactics)
+        // (the kernel's own builtins are the prelude's exports to, with no text in it, and so are the tactics)
         let mut prim = (*built_in(&mut r, session::PRIM_MODULE_NAME, session::PRIM_SRC)).clone();
         let builtins = ["Fiber", "IsContr", "Equiv"].map(|spelling| (spelling, GlobalKind::Def));
         let tactics = session::prim_tactics().map(|(name, t)| {
@@ -481,7 +481,7 @@ impl Reader {
                 // (what `Arith` has as core text is read here from its source, which stands in for the module's header)
                 let text = match child.name.ends_with(".Arith") {
                     true => [
-                        include_str!("../../../../tools/arith/src/Lib.antt"),
+                        include_str!("../../../../tols/arith/src/Lib.antt"),
                         child.source.split_once("\n\n").expect("a header").1,
                     ]
                     .join("\n"),
@@ -608,7 +608,7 @@ impl Reader {
         // A path that no `use` line names is refused until its module is loaded. So the text is scoped again with the modules that its refusals name, until a pass names no new one.
         // (Rows of earlier passes stay in `prog.table`. Only `fields_by_their_names` still sees them.)
         let mut mentioned: Vec<String> = Vec::new();
-        let (names, stopped, exports) = loop {
+        let (names, stopped, exports) = lop {
             let mut names = Names {
                 file,
                 groups: Vec::new(),
@@ -824,7 +824,7 @@ impl Reader {
             let (ast, declared) = (&home.ast, &home.text.declared);
             let sort = declared[&d.name];
             // the global at the head of an application, if its head is one
-            let head_of = |mut t: TmRef| loop {
+            let head_of = |mut t: TmRef| lop {
                 match ast.get(t) {
                     Tm::App(f, _) => t = *f,
                     Tm::Head(Head::Global(g, _))

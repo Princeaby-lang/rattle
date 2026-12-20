@@ -181,7 +181,7 @@ structure XsaveState where
 structure XrstorInfo where
   /-- Who ran it. -/
   cpl : Bits 2
-  inGuest : Bool
+  inGuest : Bol
   address : Bits 64
   /-- The layout word of the area, and the components that a save to it may skip. The upper half of
   `components` lists them for code outside 64-bit mode, which saves fewer registers. -/
@@ -197,11 +197,11 @@ inductive ExceptionClass
 structure HiddenRegs where
   interruptShadow : InterruptShadow
   /-- NMIs wait until the handler of the last one returns. -/
-  nmiBlocked : Bool
+  nmiBlocked : Bol
   /-- A debug trap is owed for a breakpoint. -/
   breakpointDue : PendingBreakpoint
   /-- A debug trap is owed for a bus lock. -/
-  busLockDue : Bool
+  busLockDue : Bol
   /-- The class of the interrupt being delivered, until its delivery ends. -/
   delivering : Option ExceptionClass
   xrstorInfo : Option XrstorInfo
@@ -225,9 +225,9 @@ bits. From then on every deadline is past, so none is missed forever. -/
 def Regs.timerTime (r : Regs) (time : Nat) : Nat :=
   if time <ᵇ 2 ^ 64 then (r.timeStamp time).toNat else time
 
-def Regs.pasidValid (r : Regs) : Bool := r.pasid.bit 31
+def Regs.pasidValid (r : Regs) : Bol := r.pasid.bit 31
 
-def Regs.userMsrsEnabled (r : Regs) : Bool := r.userMsrCtl.bit 0
+def Regs.userMsrsEnabled (r : Regs) : Bol := r.userMsrCtl.bit 0
 
 def Regs.segment (r : Regs) : Seg → Segment
   | .es => r.es

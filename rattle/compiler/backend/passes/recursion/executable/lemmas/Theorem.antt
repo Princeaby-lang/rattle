@@ -18,7 +18,7 @@ from Rattle.linux.specs.Settings use config_at
 from Rattle.recurred.specs.Lemmas.Closed use stays_closed
 from Rattle.recurred.specs.Recurred use AreRecurred, KeepsBuild
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Locals use HasNoMoreLocals
+from RattleBehavior.Profs.Locals use HasNoMoreLocals
 from RattleDenotation.Program use Program
 from RattleGuarantees.Crates use CrateCode
 from RattleGuarantees.Guarantee use main_call
@@ -26,10 +26,10 @@ from RattleLanguage.Limits use CompilationConfig
 from RattleLanguage.Syntax use Function, Ty, u8
 from RattleLinux.SystemCalls use linux_calls
 from RattleMirOptimizer.Inlined use Functions, with_functions
-from RattleMirOptimizer.Proofs.BlockIds.Linux use linux_ignores_ids
-from RattleMirOptimizer.Proofs.Needs use NeedsNoMore
-from RattleMirOptimizer.Proofs.Programs.Theorem use source_of
-from RattleRecursion.Proofs.Theorem use recurring_composes, recurring_needs_no_more
+from RattleMirOptimizer.Profs.BlockIds.Linux use linux_ignores_ids
+from RattleMirOptimizer.Profs.Needs use NeedsNoMore
+from RattleMirOptimizer.Profs.Programs.Theorem use source_of
+from RattleRecursion.Profs.Theorem use recurring_composes, recurring_needs_no_more
 from RattleRecursion.Recurred use Explains, IsRecurred
 from X86User.Abi.Elf use File
 from std.List use List, []
@@ -37,7 +37,7 @@ from std.Logic use inl, inr
 from std.Option use some, some-injective
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub is_executable_too : (old new : Program) (main : ℕ) (config : RuntimeConfig) (file : File)
+pub is_executable_to : (old new : Program) (main : ℕ) (config : RuntimeConfig) (file : File)
     → ((sizes : RuntimeConfig)
         → Explains (source_of old (main_call main) sizes) (source_of new (main_call main) sizes))
     → ((sizes : RuntimeConfig)
@@ -45,7 +45,7 @@ pub is_executable_too : (old new : Program) (main : ℕ) (config : RuntimeConfig
     → HasNoMoreLocals new.declarations old.declarations
     → IsExecutableOf (source_of new (main_call main) config) file
     → IsExecutableOf (source_of old (main_call main) config) file
-is_executable_too _ _ _ config _ explains needs fewer built = record {
+is_executable_to _ _ _ config _ explains needs fewer built = record {
   loads = built.loads;
   no_writable_code = built.no_writable_code;
   locals_size = built.locals_size;
@@ -70,7 +70,7 @@ had_signature it main has f found = elim (it.each main) [
   | inl same ↦ has f (same ∙ found)
   | inr (old, new, was, is, turned) ↦
       subst HasSignature (some-injective old f (sym was ∙ found))
-        (subst HasSignature (sym turned.is_loop) (has new is))
+        (subst HasSignature (sym turned.is_lop) (has new is))
 ]
 
 pub keeps_build : KeepsBuild
@@ -90,17 +90,17 @@ keeps_build limits config old new main bytes it built = record {
         let given =
           subst (λ (p : Program). IsCompiledFrom config p main (file_of bytes)) it.same_rest
             (built.is_compiled
-              (subst IsClosed (sym it.same_rest) (stays_closed it.loops closed))) in
+              (subst IsClosed (sym it.same_rest) (stays_closed it.lops closed))) in
         record {
           is_for_linux = (refl, refl);
-          has_signature = had_signature it.loops main given.has_signature;
+          has_signature = had_signature it.lops main given.has_signature;
           is_executable =
-              is_executable_too source (with_functions source functions) main config (file_of bytes)
+              is_executable_to source (with_functions source functions) main config (file_of bytes)
                 (λ sizes.
-                  recurring_composes sizes source functions (main_call main) it.loops (λ _. refl)
+                  recurring_composes sizes source functions (main_call main) it.lops (λ _. refl)
                     linux_ignores_ids)
                 (λ sizes.
-                  recurring_needs_no_more sizes source functions (main_call main) it.loops
+                  recurring_needs_no_more sizes source functions (main_call main) it.lops
                     (λ _. refl) linux_ignores_ids)
                 (λ _ needed. needed) given.is_executable;
         }

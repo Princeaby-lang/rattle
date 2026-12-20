@@ -12,16 +12,16 @@ namespace X86
 open Insn Sem
 namespace Virt
 
-def isDoorbell (index : Bits 32) : Sem Bool := do
-  pure (index.toNat == AmdMsr.doorbell && (← cpu).has .avic)
+def isDorbell (index : Bits 32) : Sem Bol := do
+  pure (index.toNat == AmdMsr.dorbell && (← cpu).has .avic)
 
 /-- The manual defines 8 bits, but tables name processors by 12, which x2AVIC needs. -/
-def ringDoorbell (v : Bits 64) : Sem Unit := do
+def ringDorbell (v : Bits 64) : Sem Unit := do
   gpIf (v >>> 32 != 0#64)
   mayGpIf (v >>> 8 != 0#64 && !(← cpu).has .x2avic)
   stuckUnless (v >>> 12 == 0#64)
   unlessShown .apicWriteKeepsBuffer (fence .drain)
-  Icr.post .doorbell (.one (v.slice 0 32))
+  Icr.post .dorbell (.one (v.slice 0 32))
 
 /-- The records exist where VMRUN can swap them. -/
 def readBranchMsr (index : Bits 32) (k : Nat) : Sem (Bits 64) := do
@@ -29,17 +29,17 @@ def readBranchMsr (index : Bits 32) (k : Nat) : Sem (Bits 64) := do
   mayGpIf (!(← cpu).reports .lbrVirt)
   readBranch k
 
-/-- The doorbell and the branch records. -/
+/-- The dorbell and the branch records. -/
 def svmMsrs : SystemAccess :=
   { SystemAccess.direct with
     readMsr := fun index => do
-      gpIf (← isDoorbell index)
+      gpIf (← isDorbell index)
       if index == DebugMsr.debugCtlIndex && (← recordsSurely) then do
         pure (← regs).debug.debugCtl.toBits
       else ((branchNumber index).map (readBranchMsr index)).getD (SystemAccess.direct.readMsr index)
     writeMsr := fun index v => do
       when (branchNumber index).isSome (modifyRegs Regs.forgetBranches)
-      if ← isDoorbell index then ringDoorbell v else SystemAccess.direct.writeMsr index v }
+      if ← isDorbell index then ringDorbell v else SystemAccess.direct.writeMsr index v }
 
 /-- The ratio 1, with 32 bits of fraction. APM 2 15.30.5. -/
 def unscaled : Bits 64 := 1#64 <<< 32

@@ -28,10 +28,10 @@ from native.Bits use
     bit_xor-two-pow-sub-one, digit_laws, eq_of_test_bit-eq_of_lt, test_bit,
     test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt, test_bit_def,
     two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb, of_all_below
+from native.Bol use eqb, leb, ltb, of_all_below
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ap, ap₂, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -113,7 +113,7 @@ abbrev partner : (bits low_groups place : ℕ) → ℕ
 partner bits low_groups place = cond (test_bit low_groups place) (bits + place) (place - bits)
 
 -- Each place is in a low group, or just above one.
-abbrev alternates : (bits low_groups place : ℕ) → Bool
+abbrev alternates : (bits low_groups place : ℕ) → Bol
 alternates bits low_groups place =
     let follows = leb bits place && test_bit low_groups (place - bits) in
     ltb place 64 && cond (test_bit low_groups place) (not follows) follows
@@ -137,7 +137,7 @@ abbrev swap_thrice : (a b c first second third x : ℕ) → ℕ
 swap_thrice a b c first second third x =
     swap_groups c third (swap_groups b second (swap_groups a first x))
 
-abbrev brings : (a b c first second third source place : ℕ) → Bool
+abbrev brings : (a b c first second third source place : ℕ) → Bol
 brings a b c first second third source place =
     let before = partner c third place in
     let earlier = partner b second before in
@@ -207,7 +207,7 @@ reverses_bits x =
         ∙ ap (test_bit x) (omega only is_inside)
         ∙ sym (reversed_bit reverse_bits 64 x place is_inside)
 
-abbrev pub funneled : (to_the_left : Bool) (count high low amount : ℕ) → ℕ
+abbrev pub funneled : (to_the_left : Bol) (count high low amount : ℕ) → ℕ
 funneled to_the_left count high low amount =
     (high * 2 ^ count + low % 2 ^ count) / 2 ^ cond to_the_left (count - amount) amount % 2 ^ count
 
@@ -337,7 +337,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         λ t to_t in_t.
           at_address code.rest.rest.rest (rest t to_t (in_t ∙ swaps_bytes (s.register r)))
 
-  pub run_funnel : (to_the_left : Bool) (ty : IntTy)
+  pub run_funnel : (to_the_left : Bol) (ty : IntTy)
       → Funnel to_the_left (an_int ty) at from to
       → IsWordSized ty
       → s.register Rcx % 64 < width ty

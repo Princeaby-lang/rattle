@@ -5,7 +5,7 @@
 
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_common", "rust_library", "rust_library_group", "rust_static_library")
-load(":proofs.bzl", "crate_name")
+load(":profs.bzl", "crate_name")
 load(":rust.bzl", "RUSTC_FLAGS")
 
 ForeignInfo = provider(
@@ -44,7 +44,7 @@ def compile_shims(name, source, cc_deps, rust_deps):
     )
     rust_library_group(name = name, deps = [name + "_crate"], tags = ["manual"])
 
-def _image_root_impl(ctx):
+def _image_rot_impl(ctx):
     shims = ctx.attr.crate[ForeignInfo].shims
 
     # The imports have `main`. Naming them here puts them before the archives that they refer to.
@@ -53,12 +53,12 @@ def _image_root_impl(ctx):
     # Only the crates that are named are linked.
     lines += ["extern crate %s;" % it.crate_info.name for it in shims.to_list()]
 
-    root = ctx.actions.declare_file(ctx.label.name + ".rs")
-    ctx.actions.write(root, "\n".join(lines) + "\n")
-    return [DefaultInfo(files = depset([root])), rust_common.crate_group_info(dep_variant_infos = shims)]
+    rot = ctx.actions.declare_file(ctx.label.name + ".rs")
+    ctx.actions.write(rot, "\n".join(lines) + "\n")
+    return [DefaultInfo(files = depset([rot])), rust_common.crate_group_info(dep_variant_infos = shims)]
 
-_image_root = rule(
-    implementation = _image_root_impl,
+_image_rot = rule(
+    implementation = _image_rot_impl,
     attrs = {
         "crate": attr.label(providers = [ForeignInfo]),
         "imports": attr.label(allow_single_file = True),
@@ -67,23 +67,23 @@ _image_root = rule(
 
 def link_image(name, crate, imports):
     """Runs the system's linker on a program's imports and its foreign code."""
-    _image_root(name = name + "_root", crate = crate, imports = imports, tags = ["manual"])
-    workspace = native.package_relative_label(imports).workspace_root
+    _image_rot(name = name + "_rot", crate = crate, imports = imports, tags = ["manual"])
+    workspace = native.package_relative_label(imports).workspace_rot
     rust_binary(
         name = name,
-        srcs = [name + "_root"],
+        srcs = [name + "_rot"],
         compile_data = [imports],
         rustc_flags = ["-Lnative=$(BINDIR)/%s/%s" % (workspace, native.package_name())],
-        deps = [name + "_root"],
+        deps = [name + "_rot"],
         **_GENERATED
     )
 
 def image_library(name, crate, imports, **kwargs):
     """Makes a C library of a crate's imports and its foreign code, for an image that other rules link."""
-    _image_root(name = name + "_root", crate = crate, tags = ["manual"])
-    rust_static_library(name = name + "_foreign_code", srcs = [name + "_root"], deps = [name + "_root"], **_GENERATED)
+    _image_rot(name = name + "_rot", crate = crate, tags = ["manual"])
+    rust_static_library(name = name + "_foreign_code", srcs = [name + "_rot"], deps = [name + "_rot"], **_GENERATED)
 
-    # The toolchain lists this library after libc, which has some functions only in an archive.
+    # The tolchain lists this library after libc, which has some functions only in an archive.
     cc_library(name = name + "_libc", linkopts = ["-lc"], tags = ["manual"])
     cc_library(
         name = name,

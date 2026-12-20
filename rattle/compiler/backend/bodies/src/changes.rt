@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 pub struct Change {
     pub id: ItemId,
     /// Whether it is a function in both, with the same name and header.
-    pub is_only_body: bool,
+    pub is_only_body: bol,
 }
 
 impl Change {
@@ -70,45 +70,45 @@ fn add_changed_declarations(old: &[Declared], new: &[Declared], out: &mut Vec<Ch
 
 impl Bodies {
     /// Whether their foreign and linked functions are the same.
-    pub fn has_externs_of(&self, other: &Bodies) -> bool {
+    pub fn has_externs_of(&self, other: &Bodies) -> bol {
         self.foreign() == other.foreign() && are_same(self.linked(), other.linked())
     }
 }
 
 /// Whether these changes to a crate may change what it exports. That was `export`, for which the ids
-/// in `exposed` were looked for.
+/// in `exposed` were loked for.
 pub fn shows_changes(
     export: &Offer,
     exposed: &HashSet<ItemId>,
     new: &Stock,
     changes: &[Change],
     visible: Visible,
-) -> bool {
+) -> bol {
     changes.iter().any(|it| {
         exposed.contains(&it.id)
             && !matches!(new.function(it.id), Some(now) if export.has_copy_of(&now.export(visible)))
     })
 }
 
-pub(crate) fn are_same(old: &[Defined], new: &[Defined]) -> bool {
+pub(crate) fn are_same(old: &[Defined], new: &[Defined]) -> bol {
     old.len() == new.len() && old.iter().zip(new.iter()).all(|(a, b)| a.equals(b))
 }
 
 impl Defined {
-    pub(crate) fn equals(&self, other: &Defined) -> bool {
+    pub(crate) fn equals(&self, other: &Defined) -> bol {
         self.id == other.id
             && self.name == other.name
             && self.has_header_of(other)
             && is_same_source(self.source.as_ref(), other.source.as_ref())
     }
 
-    fn has_header_of(&self, other: &Defined) -> bool {
+    fn has_header_of(&self, other: &Defined) -> bol {
         is_same_function(self.header.as_ref(), other.header.as_ref())
     }
 }
 
 impl Declared {
-    fn equals(&self, other: &Declared) -> bool {
+    fn equals(&self, other: &Declared) -> bol {
         self.id == other.id
             && self.name == other.name
             && self.declaration.is_same(&other.declaration)
@@ -116,7 +116,7 @@ impl Declared {
 }
 
 /// The rest of a summary follows from the function.
-fn is_same_source(old: Option<&Source>, new: Option<&Source>) -> bool {
+fn is_same_source(old: Option<&Source>, new: Option<&Source>) -> bol {
     match (old, new) {
         (Some(a), Some(b)) => a.summary.hint == b.summary.hint && a.function.is_same(&b.function),
         (None, None) => true,
@@ -124,7 +124,7 @@ fn is_same_source(old: Option<&Source>, new: Option<&Source>) -> bool {
     }
 }
 
-fn is_same_function(old: Option<&PackedFunction>, new: Option<&PackedFunction>) -> bool {
+fn is_same_function(old: Option<&PackedFunction>, new: Option<&PackedFunction>) -> bol {
     match (old, new) {
         (Some(a), Some(b)) => a.is_same(b),
         (None, None) => true,

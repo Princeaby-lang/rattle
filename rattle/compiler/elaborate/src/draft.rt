@@ -67,7 +67,7 @@ pub(crate) struct Declared {
 struct Scope {
     variables: Vec<Declared>,
     cleanups: Vec<Cleanup>,
-    has_await: bool,
+    has_await: bol,
 }
 
 impl Scope {
@@ -83,7 +83,7 @@ impl Scope {
     }
 }
 
-/// What exits a block or a loop by name.
+/// What exits a block or a lop by name.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Target {
     Break(u32),
@@ -97,7 +97,7 @@ enum Kind {
     Scope,
     Choice,
     Block,
-    Loop,
+    Lop,
     Cancel,
 }
 
@@ -113,7 +113,7 @@ struct Frame {
     /// Where the value of a `break` goes.
     destination: Option<Place>,
     /// Whether an earlier arm or an exit reaches its end.
-    is_left: bool,
+    is_left: bol,
 }
 
 /// No exit leads to a scope, or to an opening's block.
@@ -132,25 +132,25 @@ const OUTERMOST_FRAME: Frame = Frame {
 #[derive(Clone, Copy)]
 struct EmptiedBox {
     boxed: Place,
-    /// An array or a struct that a pattern has used up is listed too, but only so that its parts are
+    /// An array or a struct that a pattern has used up is listed to, but only so that its parts are
     /// dropped when it would have been.
-    is_box: bool,
+    is_box: bol,
     /// The variable that the box is in.
-    root: Place,
+    rot: Place,
     content: Place,
     /// The move has surely run until this statement, or its present arm, ends.
     within: Depth,
-    /// How many loops were open.
-    loops: usize,
+    /// How many lops were open.
+    lops: usize,
     /// Whether `content` still stands for the box's value.
-    is_current: bool,
+    is_current: bol,
 }
 
 /// What makes an emptied or opened box stand for itself again.
 #[derive(Clone, Copy)]
 pub(crate) enum Ending {
     Statement(Depth),
-    /// With the variable that it is in. Any other use of that closes an opened one too.
+    /// With the variable that it is in. Any other use of that closes an opened one to.
     Assigned(Place),
 }
 
@@ -204,7 +204,7 @@ pub(crate) struct Draft {
     emptied: Vec<EmptiedBox>,
     opened: Vec<opened::OpenedBox>,
     tails: Tails,
-    is_reachable: bool,
+    is_reachable: bol,
     ghost invariant: {
         IsNesting nesting ops (vec_len frames)
           × ((0 < vec_len frames)
@@ -364,7 +364,7 @@ impl Draft {
         &self.scope(scope).variables
     }
 
-    pub fn has_await(&self, scope: ScopeId) -> bool
+    pub fn has_await(&self, scope: ScopeId) -> bol
         requires { scope < self.now.scopes }
     {
         self.scope(scope).has_await
@@ -377,12 +377,12 @@ impl Draft {
         self.frames[0].scope
     }
 
-    pub fn is_reachable(&self) -> bool {
+    pub fn is_reachable(&self) -> bol {
         self.is_reachable
     }
 
     /// Whether anything has exited this block.
-    pub fn is_left(&self, block: Depth) -> bool
+    pub fn is_left(&self, block: Depth) -> bol
         requires { block < self.now.depth }
     {
         self.frames[block].is_left
@@ -473,7 +473,7 @@ impl Draft {
     }
 
     /// In place of a note. It says whether that was there.
-    pub fn replace(&mut self, position: usize, op: Op) -> bool
+    pub fn replace(&mut self, position: usize, op: Op) -> bol
         requires op { HasOp self.old op × IsPlain op }
         requires position { position < self.old.ops }
         ensures keeps { Keeps self.old self.new }
@@ -485,7 +485,7 @@ impl Draft {
     }
 
     /// Whether a statement from this position on assigns a pointer on the way to the place.
-    pub fn changes_a_pointer_to(&self, place: Place, position: usize) -> bool
+    pub fn changes_a_pointer_to(&self, place: Place, position: usize) -> bol
         requires place { Has self.now place }
         requires position { position < self.now.ops }
     {
@@ -500,7 +500,7 @@ impl Draft {
     }
 
     /// Whether a statement from this position on assigns the place, or one that it is within.
-    fn assigns(&self, place: Place, position: usize) -> bool
+    fn assigns(&self, place: Place, position: usize) -> bol
         requires place { Has self.now place }
         requires position { position < self.now.ops }
     {
@@ -516,7 +516,7 @@ impl Draft {
         false
     }
 
-    pub fn awaits_since(&self, position: usize) -> bool
+    pub fn awaits_since(&self, position: usize) -> bol
         requires { position < self.now.ops }
     {
         for (op, _, _) in &self.ops[position..] {
@@ -675,7 +675,7 @@ impl Draft {
 
         self.forget_emptied(Ending::Statement(innermost));
         self.is_reachable = match frame.kind {
-            Kind::Loop => false,
+            Kind::Lop => false,
             Kind::Cancel => is_entered,
             _ => self.is_reachable || frame.is_left,
         };
@@ -693,7 +693,7 @@ impl Draft {
         self.nesting.close(&mut self.ops, (op, span, Name::None));
     }
 
-    /// Jumps to the end of a block or the top of a loop. This runs no cleanup.
+    /// Jumps to the end of a block or the top of a lop. This runs no cleanup.
     pub fn exit(&mut self, span: Span, target: Depth)
         requires { target < self.old.depth }
         ensures keeps { Keeps self.old self.new }
@@ -701,7 +701,7 @@ impl Draft {
     {
         let targets = self.frames[target + 1..]
             .iter()
-            .filter(|frame| matches!(frame.kind, Kind::Block | Kind::Loop))
+            .filter(|frame| matches!(frame.kind, Kind::Block | Kind::Lop))
             .count();
         self.leave(target);
         self.push(span, Op::Exit(Level(to_u32(target)), to_u32(targets)));
@@ -744,7 +744,7 @@ fn kind_of(op: &Op) -> Kind {
     match *op {
         Op::Scope(_) => Kind::Scope,
         Op::Block => Kind::Block,
-        Op::Loop => Kind::Loop,
+        Op::Lop => Kind::Lop,
         Op::Await { .. } => Kind::Cancel,
         _ => Kind::Choice,
     }

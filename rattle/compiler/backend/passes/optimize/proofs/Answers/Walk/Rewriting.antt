@@ -12,18 +12,18 @@ from Rattle.mir.contracts {𝓁} use body-BodyBuf-read-Hidden, buffers-ArmBuf-re
 from Rattle.mir.specs.Bodies use body_of, statement_of
 from Rattle.mir.specs.Meaning use operand_of, ty_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use in_arms
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use tame_arms
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Writing use is_whole, next_text, takes_arm
 from Rattle.mir_optimizer.specs.Lemmas.OnJobs.RewriteSteps use
-    did_alone, did_arms, did_block, did_body, did_branch, did_empty_body, did_loop, did_no_arms,
+    did_alone, did_arms, did_block, did_body, did_branch, did_empty_body, did_lop, did_no_arms,
     did_storage, of_storage, of_test, ready_for_part, still_ready
 from Rattle.mir_optimizer.specs.Steps.Rewriting use Did, of_statement
 from Rattle.mir_optimizer.specs.Traversal.Walking use Everywhere, rewrite_leaf
 from Rattle.mir_optimizer.specs.Traversal.Writing use arm_bodies, text, texts
 from Rattle.mir_optimizer.types use walk-tasks-Task as Task
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use skip
 from native.List use length, length-append
 from std.List use [], append-nil, append_assoc, ◌∷◌
@@ -102,7 +102,7 @@ pub walk-rewriting-leaves-returns-then-holds_bodies :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
     → goal.walk-rewriting-leaves-returns-then-holds_bodies-goal
 walk-rewriting-leaves-returns-then-holds_bodies generics known =
-    let (ready, finishes) = known.loop-body.invariant in
+    let (ready, finishes) = known.lop-body.invariant in
     let next = rw known.in-Some.is at known.next.ensures.value.lower in
     let first = statement_of known.in-Some.field-0 in
     let rest = body_of known.borrow-next.new in
@@ -141,13 +141,13 @@ walk-rewriting-leaves-returns-then-holds_bodies generics known =
                   reading = generics.R-Rewriter.reading;
                   typing = generics.R-Rewriter.typing;
                 })
-                known.args.nesting.targets first rest known.loop-body.out now.1 new.1 did others)))
+                known.args.nesting.targets first rest known.lop-body.out now.1 new.1 did others)))
 
-pub walk-rewriting-leaves-loop-body-preserved :
+pub walk-rewriting-leaves-lop-body-preserved :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
-    → goal.walk-rewriting-leaves-loop-body-preserved-goal
-walk-rewriting-leaves-loop-body-preserved generics known =
-    let (ready, finishes) = known.loop-body.invariant in
+    → goal.walk-rewriting-leaves-lop-body-preserved-goal
+walk-rewriting-leaves-lop-body-preserved generics known =
+    let (ready, finishes) = known.lop-body.invariant in
     let next = rw known.in-Some.is at known.next.ensures.value.lower in
     let first = statement_of known.in-Some.field-0 in
     let rest = body_of known.borrow-next.new in
@@ -162,8 +162,8 @@ walk-rewriting-leaves-loop-body-preserved generics known =
           reading = generics.R-Rewriter.reading;
           typing = generics.R-Rewriter.typing;
         })
-        known.loop-body.rewriter known.borrow-leaf-in-Some.new
-        (of_statement known.args.nesting.targets first known.loop-body.out known.borrow-leaf.new) =
+        known.lop-body.rewriter known.borrow-leaf-in-Some.new
+        (of_statement known.args.nesting.targets first known.lop-body.out known.borrow-leaf.new) =
       record {
         learns = λ w h.
             let (h, leaf) = it.learns w h in
@@ -173,7 +173,7 @@ walk-rewriting-leaves-loop-body-preserved generics known =
                 leaf.2));
         items = it.items;
         steady = it.steady;
-        room = it.room;
+        rom = it.rom;
         tame = it.tame;
         reads = it.reads;
         typed = λ from to h. let (h, typed) = it.typed from to h in (h, λ all. typed all.0);
@@ -209,7 +209,7 @@ walk-rewriting-leaves-loop-body-preserved generics known =
               reading = generics.R-Rewriter.reading;
               typing = generics.R-Rewriter.typing;
             })
-            known.args.nesting.targets first rest known.loop-body.out known.borrow-leaf.new new.1
+            known.args.nesting.targets first rest known.lop-body.out known.borrow-leaf.new new.1
             did others)))
 
 pub walk-rewriting-leaves-returns :
@@ -218,10 +218,10 @@ pub walk-rewriting-leaves-returns :
 walk-rewriting-leaves-returns generics known =
     let (ready, finishes) =
       (simp (known.end-out, known.end-rewriter) at
-        (bridge.beside known.args.out.new known.loop-body.invariant)).0 in
+        (bridge.beside known.args.out.new known.lop-body.invariant)).0 in
     bridge.but known.args.out.new (
       simp (known.end-out, known.end-rewriter)
-        (finishes (known.loop-body.rewriter, known.loop-body.out) tt
+        (finishes (known.lop-body.rewriter, known.lop-body.out) tt
             (rw (rw known.in-None.is at known.next.ensures.value.lower).0 (
               did_empty_body
                 (record {
@@ -232,7 +232,7 @@ walk-rewriting-leaves-returns generics known =
                   reading = generics.R-Rewriter.reading;
                   typing = generics.R-Rewriter.typing;
                 })
-                known.args.nesting.targets _ known.loop-body.out ready.sound)),
+                known.args.nesting.targets _ known.lop-body.out ready.sound)),
           refl))
 
 pub walk-rewriting-next_arm-returns :
@@ -342,7 +342,7 @@ walk-rewriting-open-returns-then-targets-ge4294967295 generics known =
                 learns = λ w h. absurd (it.learns w h).1;
                 items = it.items;
                 steady = it.steady;
-                room = λ count h. ((it.room count h).0, λ same. same);
+                rom = λ count h. ((it.rom count h).0, λ same. same);
                 tame = λ more h. ((it.tame more h).0, λ same. same);
                 reads = it.reads;
                 typed = λ from to h. ((it.typed from to h).0, λ _ same. same);
@@ -384,10 +384,10 @@ walk-rewriting-open-returns generics known = elim known.match-statement.branch [
                     now.1 out way.open-outer.result
                     (way.open-outer.ensures.inner, way.open-outer.ensures.outer) did closes)))
   | inr (inl way) ↦
-      let ready = rw way.in-Loop.is at known.requires.1 in
-      let inner = body_of way.in-Loop.field-0 in
+      let ready = rw way.in-Lop.is at known.requires.1 in
+      let inner = body_of way.in-Lop.field-0 in
       rw (ended_at known.args.rewriter way.end-rewriter, way.value-is)
-        (rw (way.in-Loop.is, way.clone-in-Loop.ensures.value, way.in_target-in-Loop.ensures.value)
+        (rw (way.in-Lop.is, way.clone-in-Lop.ensures.value, way.in_target-in-Lop.ensures.value)
           λ _ _ after.
             (ready_for_part
                 (record {
@@ -401,7 +401,7 @@ walk-rewriting-open-returns generics known = elim known.match-statement.branch [
                 (λ P. Everywhere P inner) ready (λ _ all. all.1) ready.tame,
               λ now did out closes.
                 after (now.0, out)
-                  (did_loop
+                  (did_lop
                     (record {
                       rewriting = generics.R-Rewriter.rewriting;
                       table = generics.R-Rewriter.table;
@@ -411,8 +411,8 @@ walk-rewriting-open-returns generics known = elim known.match-statement.branch [
                       typing = generics.R-Rewriter.typing;
                     })
                     known.args.rest.nesting.targets inner known.args.out.old known.args.out.new
-                    now.1 out way.open-outer-in-Loop.result
-                    (way.open-outer-in-Loop.ensures.inner, way.open-outer-in-Loop.ensures.outer) did
+                    now.1 out way.open-outer-in-Lop.result
+                    (way.open-outer-in-Lop.ensures.inner, way.open-outer-in-Lop.ensures.outer) did
                     closes)))
   | inr (inr (inl way)) ↦
       let ready = rw way.in-WithStorage.is at known.requires.1 in
@@ -435,7 +435,7 @@ walk-rewriting-open-returns generics known = elim known.match-statement.branch [
           learns = way.storage-kept.ensures.learns;
           items = way.storage-kept.ensures.items;
           steady = way.storage-kept.ensures.steady;
-          room = way.storage-kept.ensures.room;
+          rom = way.storage-kept.ensures.rom;
           tame = way.storage-kept.ensures.tame;
           reads = way.storage-kept.ensures.reads;
           typed = way.storage-kept.ensures.typed;
@@ -505,7 +505,7 @@ walk-rewriting-open_branch-next_arm-requires generics known =
         learns = known.test-2.ensures.learns;
         items = known.test-2.ensures.items;
         steady = known.test-2.ensures.steady;
-        room = known.test-2.ensures.room;
+        rom = known.test-2.ensures.rom;
         tame = known.test-2.ensures.tame;
         reads = known.test-2.ensures.reads;
         typed = known.test-2.ensures.typed;
@@ -556,7 +556,7 @@ walk-rewriting-open_branch-returns generics known =
         learns = known.test-2.ensures.learns;
         items = known.test-2.ensures.items;
         steady = known.test-2.ensures.steady;
-        room = known.test-2.ensures.room;
+        rom = known.test-2.ensures.rom;
         tame = known.test-2.ensures.tame;
         reads = known.test-2.ensures.reads;
         typed = known.test-2.ensures.typed;

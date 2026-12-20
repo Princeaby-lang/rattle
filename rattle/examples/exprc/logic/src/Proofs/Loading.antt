@@ -8,13 +8,13 @@ from Kernel use inherits, keeps_filter, starts_settled
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLemmas.Memory use Permission, can_fetch, can_read, can_write
 from RattleX86Execution.Environment use permits, to_physical
-from RattleX86Thread.Proofs.Memory use IsPrivate-initial
+from RattleX86Thread.Profs.Memory use IsPrivate-initial
 from RattleX86Thread.Setup use IsInherited, Outside, Process, Setup
 from RattleX86Thread.Thread use IsPlain, IsReady
 use X86.Base.Bits
 use X86.Base.Table
 from X86.Init use Option, inl, inr, none, refl, some, true, ◌∈◌, ◌≡◌
-use X86.Proofs.Unfold
+use X86.Profs.Unfold
 from X86.State.Regs use UserRegs
 from X86.State.Translation use AccessKind
 use X86User.Abi.Elf
@@ -26,7 +26,7 @@ from X86User.Linux.Execve.Loaded use
 use X86User.Linux.Host
 from X86User.Linux.Host use Host
 use X86User.Linux.State
-from X86User.Linux.State use Boot, PageMap-space, PageState, UserPage, UserPage-promised
+from X86User.Linux.State use Bot, PageMap-space, PageState, UserPage, UserPage-promised
 use X86User.Machine.AddressSpace
 from X86User.Machine.AddressSpace use Mapping-allows
 from X86User.Machine.UserConfig use UserConfig
@@ -79,8 +79,8 @@ page_allows _ _ _ permitted = permitted
 frame_in : ProcessImage → (page : ℕ) → ℕ
 frame_in image page = elim (Table.get image.pages page) [ none ↦ 0 | some it ↦ it.frame ]
 
-mod _ {image : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
-    (valid : ProcessImage-Valid image boot file launch) (unmoved : image.program.base ≡ 0)
+mod _ {image : ProcessImage} {bot : Bot} {file : File} {launch : Launch}
+    (valid : ProcessImage-Valid image bot file launch) (unmoved : image.program.base ≡ 0)
     (permissions : ℕ → Permission) (segment_of : ℕ → Segment)
     (covers : Covers image.program.elf permissions segment_of) where
   page_at : (address : ℕ)
@@ -99,9 +99,9 @@ mod _ {image : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
 
   is_mapped : (kind : AccessKind) (address : ℕ)
       → permits kind (permissions address) ≡ true
-      → AddressSpace.lookup (PageMap-space image.pages) kind address
+      → AddressSpace.lokup (PageMap-space image.pages) kind address
         ≡ some (to_physical (frame_in image) address)
-  unfolding AddressSpace.lookup to_physical
+  unfolding AddressSpace.lokup to_physical
   is_mapped kind address permitted =
       let used = reads_if_permits kind _ permitted in
       rw (Table.get_ofFn, (page_at address used).0,
@@ -109,7 +109,7 @@ mod _ {image : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
         unfold UserPage-promised in refl
 
   no_aliases :
-      WellFormed (ProcessImage-machine image boot launch)
+      WellFormed (ProcessImage-machine image bot launch)
       → (one other : ℕ) → can_read (permissions one) ≡ true
       → can_read (permissions other) ≡ true
       → to_physical (frame_in image) one ≡ to_physical (frame_in image) other
@@ -122,11 +122,11 @@ mod _ {image : ProcessImage} {boot : Boot} {file : File} {launch : Launch}
           | inr shared ↦ absurd (cc (rw Table.get_const at shared))
         ]
 
-  abbrev first_setup : UserConfig → WellFormed (ProcessImage-machine image boot launch) → Setup
+  abbrev first_setup : UserConfig → WellFormed (ProcessImage-machine image bot launch) → Setup
   first_setup config well_formed = record {
     config = config;
-    kernel = ProcessImage-state image boot launch;
-    is_settled = starts_settled image boot launch;
+    kernel = ProcessImage-state image bot launch;
+    is_settled = starts_settled image bot launch;
     permissions = permissions;
     frame_of = frame_in image;
     in_user_space = λ address used. (covers address used).0;
@@ -171,7 +171,7 @@ pub starts_ready :
       × (user.rip ≡ Bits.ofNat 64 elf.entry)
 unfolding ProcessImage-machine Image-entry Threads-get
 starts_ready {host} {launch} elf permissions segment_of start parsed static fixed covered =
-    let boot = Host.boot host in
+    let bot = Host.bot host in
     let (image, valid, is_image, well_formed) = start.machine in
     let same : image.program.elf ≡ elf = cc (valid.parsed.1, parsed) in
     let unmoved = valid.placed.1 (rw same fixed) in
@@ -197,5 +197,5 @@ starts_ready {host} {launch} elf permissions segment_of start parsed static fixe
               λ address used.
                 ap Bits.toNat (page_at valid unmoved permissions segment_of covers address used).1;
       },
-      refl, refl, keeps_filter image boot launch, inherits image boot launch,
+      refl, refl, keeps_filter image bot launch, inherits image bot launch,
       rw (valid.regs.rip, alone, unmoved, same, zero-add))

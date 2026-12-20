@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- The rules as the proofs in `Terms` use them: an entry of the encoder is read off the goal.
+-- The rules as the profs in `Terms` use them: an entry of the encoder is read off the goal.
 use X86.Decode.DecodeM.{DecodeM, pure}
 use X86.Decode.Head.{MandatoryPrefix}
 use X86.Decode.Line.{Encodings, Line, Variant, When}
@@ -8,15 +8,15 @@ use X86.Encode.Encoder.{forms}
 use X86.Encode.Form.{Form, map4, onlyIf, op, vectorIf}
 use X86.Encode.Operands.{Operands, blank, join}
 use X86.Init.{DecidableEq, List, Nat, [], refl, true, ◌++◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌}
-use X86.Proofs.Basics.{eq_of_beq}
-use X86.Proofs.Encode.Complete.{Done, Done-entry, Every, Every-cons, Picks, Row, covers, entry}
-use X86.Proofs.Encode.Reads.{Puts, Puts-pure, Twin}
-use X86.Proofs.Encode.Slots.{Slots, lows}
-use X86.Proofs.Encode.Sound.{
-  Good, Good-append, Good-entry, Good-onlyIf, Good-twin, calm, fill, map4Rows, opRows, portable,
+use X86.Profs.Basics.{eq_of_beq}
+use X86.Profs.Encode.Complete.{Done, Done-entry, Every, Every-cons, Picks, Row, covers, entry}
+use X86.Profs.Encode.Reads.{Puts, Puts-pure, Twin}
+use X86.Profs.Encode.Slots.{Slots, lows}
+use X86.Profs.Encode.Sound.{
+  God, God-append, God-entry, God-onlyIf, God-twin, calm, fill, map4Rows, opRows, portable,
   relaxes, select, vectorRows,
 }
-use X86.Proofs.Encode.Yields.{Seen}
+use X86.Profs.Encode.Yields.{Seen}
 use X86.Std.List
 use X86.Syntax.Instr.{Instr}
 use std.Path.{ap}
@@ -56,13 +56,13 @@ module _ {E : Slots} {fs : List Form} {rows : List Row} {o : Operands} (e : Entr
       → Done w E fs o
   done p k = rw e.eq (Done-entry _ p k)
 
-  pub good : {i : Instr} {read : DecodeM Instr}
+  pub god : {i : Instr} {read : DecodeM Instr}
       → Puts E read i o
       → Selected E rows read
       → List.all rows (calm E) ≡ true
       → List.all rows (λ r. portable E r.1 i) ≡ true
-      → Good i fs
-  good h s k p = rw e.eq (Good-entry h (record { eq = s }) k p)
+      → God i fs
+  god h s k p = rw e.eq (God-entry h (record { eq = s }) k p)
 
   pub twin : {i : Instr} {read : DecodeM Instr}
       → Puts E read i o
@@ -70,30 +70,30 @@ module _ {E : Slots} {fs : List Form} {rows : List Row} {o : Operands} (e : Entr
       → Twin E read o
       → List.all rows (λ r. calm E r || relaxes E r) ≡ true
       → List.all rows (λ r. portable E r.1 i) ≡ true
-      → Good i fs
-  twin h s t k p = rw e.eq (Good-twin h (record { eq = s }) t k p)
+      → God i fs
+  twin h s t k p = rw e.eq (God-twin h (record { eq = s }) t k p)
 
 pub when : {α : Type 0} ⦃d : DecidableEq α⦄ {i : Instr} {fs : List Form} (a b : α)
-    → (a ≡ b → Good i fs)
-    → Good i (onlyIf (a == b) fs)
-when a b h = Good-onlyIf λ e. h (eq_of_beq a b e)
+    → (a ≡ b → God i fs)
+    → God i (onlyIf (a == b) fs)
+when a b h = God-onlyIf λ e. h (eq_of_beq a b e)
 
 infixr 5 ◌⸬◌
 pub ◌⸬◌ : {P : Line → Type 0} {l : Line} {ls : List Line} → P l → Every P ls → Every P (l ∷ ls)
 ◌⸬◌ x y = Every-cons x y
 
 infixl 5 ◌⧺◌
-pub ◌⧺◌ : {i : Instr} {fs gs : List Form} → Good i fs → Good i gs → Good i (fs ++ gs)
-◌⧺◌ = Good-append
+pub ◌⧺◌ : {i : Instr} {fs gs : List Form} → God i fs → God i gs → God i (fs ++ gs)
+◌⧺◌ = God-append
 
 pub cases : {α G : Type 0} (a : α) → ((b : α) → a ≡ b → G) → G
 cases a h = h a refl
 
-pub of : {i : Instr} (fs : List Form) → Good i fs → Good i fs
+pub of : {i : Instr} (fs : List Form) → God i fs → God i fs
 of _ h = h
 
 abbrev pub Decodes : Instr → Type 0
-Decodes i = Good i (forms i)
+Decodes i = God i (forms i)
 
 pub end : {α : Type 0} {a : α} → Puts [] (pure a) a blank
 end = Puts-pure refl

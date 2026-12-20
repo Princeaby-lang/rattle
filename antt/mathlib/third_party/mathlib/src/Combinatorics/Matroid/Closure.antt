@@ -54,7 +54,7 @@
 --
 -- Choice (2) has the reverse property: we would have `X ⊆ Matroid.closure M X` for all `X`, but the
 -- condition `Matroid.closure M X ⊆ M.E` requires `X ⊆ M.E` to hold. It has a couple of other
--- advantages too: it is actually the closure function of a matroid on `α` with ground set
+-- advantages to: it is actually the closure function of a matroid on `α` with ground set
 -- `Set.univ` (specifically, the direct sum of `M` and a free matroid on `M.E ᶜ`), and because of
 -- this, it is an example of a `ClosureOperator` on `α`, which in turn gives access to nice existing
 -- API for both `ClosureOperator` and `GaloisInsertion`. This also relates to flats; `F ⊆ M.E`
@@ -90,14 +90,14 @@ from mathlib.Order.LatticeIntervals use Set-Iic-order_top
 use mathlib.Order.Minimal.Minimal
 use mathlib.Order.Monotone.Defs.Monotone
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, Mere, Nonempty, ap, by_em, by_prf, dec, enc, eq-false, eq-true, eqv,
+    Bol, Coded, El, Enc, Mere, Nonempty, ap, by_em, by_prf, dec, enc, eq-false, eq-true, eqv,
     false, fun_ext, iff_by, in_and, in_eq, in_left, in_not, in_right, insert, le_of_le_of_eq, logic,
     mere, obtain, or_elim, or_inl, or_inr, out_and, out_eq, out_not, out_or, recode, refl, subst,
     subst⁻¹, suppose_not, sym, true, via, Π_encodes, Ω, →_encodes, ↔-false, ↔_encodes, ∀ᵖ, ∃, ∃ᵖ, ∅,
     ∨_congr, ⊤ᵖ, ↥◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∖◌, ◌∙◌, ◌∧ᵖ◌, ◌∨ᵖ◌, ◌∨₁◌, ◌∩◌, ◌∪◌, ◌≐◌, ◌≡◌, ◌≤ᵖ◌, ◌⬝₀,
     ◌⬝₁, ◌⬝◌, ⟦◌⟧, ⟪◌⟫
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Bool-inhabited, ChainCompletePartialOrder-to_partial_order,
+    Bol-decidable_eq, Bol-inhabited, ChainCompletePartialOrder-to_partial_order,
     CompleteSemilatticeInf-to_inf_set, CompleteSemilatticeInf-to_partial_order,
     CompleteSemilatticeSup-to_sup_set, ConditionallyCompletePartialOrderSup-to_partial_order, InjOn,
     Minimal, Monotone, Monotoneᵖ, PLift-coded, Set, True-inhabited, and_congr_right_iff,
@@ -118,14 +118,14 @@ pub mod Matroid where
       IsBase-exchange_IsBase_of_Indep, IsBase-indep, IsBase-subset-ground, IsBasis, IsBasis',
       IsBasisᵖ, empty-Indep, exists_IsBasis, exists_IsBasis', ext_Indep, ext_iff_Indep
   pub from mathlib.Combinatorics.Matroid.Constructions.Matroid use
-      empty_on-ground, free_on, free_on-Indep, free_on-ground, loopy_on-ground
+      empty_on-ground, free_on, free_on-Indep, free_on-ground, lopy_on-ground
   pub from mathlib.Combinatorics.Matroid.Dual.Matroid use Coindep, dual-ground, dual_inj
   pub from mathlib.Combinatorics.Matroid.Map.Matroid use
       Indep-map, comap-Indep_iff, comap-IsBasis'_iff, map-image-Indep_iff
   pub from mathlib.Combinatorics.Matroid.Minor.Restrict.Matroid use
       IsBase-restrict_iff', restrict-Indep_iff, restrict-ground-eq
   unfoldable pub from mathlib.Combinatorics.Matroid.Constructions.Matroid use
-      empty_on, loopy_on, unique_base_on
+      empty_on, lopy_on, unique_base_on
   unfoldable pub from mathlib.Combinatorics.Matroid.IndepAxioms.Matroid use of_exists_matroid
   unfoldable pub from mathlib.Combinatorics.Matroid.Map.Matroid use comap, map
 
@@ -187,7 +187,7 @@ mod Set where
       subset-i_inter_iff, subset-i_inter₂_iff, subset-i_union
   pub from mathlib.Data.Set.Operations.Set use
       mem-image, mem-of_pred, mem-preimage, mem-range, mem-sdiff, mem-univᵖ
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       insert-sdiff-singleton_comm, insert-sdiff_of_mem, insert-sdiff_self_of_mem,
       inter-sdiff_distrib_left, mem-sdiff-singleton, sdiff-compl, sdiff-empty, sdiff-eq-compl-inter,
       sdiff-eq-empty, sdiff-sdiff_cancel_left, sdiff-singleton-eq_self, sdiff-singleton-ssubset,
@@ -218,7 +218,7 @@ mod Subtype where
   pub from mathlib.Core.Data.Subtype.Basic.Subtype use forallᵖ
   pub from mathlib.Core.Prelude.Subtype use property
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod Matroid where
@@ -236,7 +236,7 @@ pub mod Matroid where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsFlat M F)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           (subset_of_is_basis_of_is_basis : (I X : Set α) → IsBasis M I F → IsBasis M I X → X ⊆ F)
@@ -562,7 +562,7 @@ pub mod Matroid where
           (ap (λ f. closure M (⋃ f)) (fun_ext hc)
             ∙ closure-i_union-closure-eq-closure-i_union M λ b. cond b X Y)
       where
-        hc : (b : Bool) → cond b (closure M X) (closure M Y) ≡ closure M (cond b X Y)
+        hc : (b : Bol) → cond b (closure M X) (closure M Y) ≡ closure M (cond b X Y)
         hc false = refl
         hc true = refl
 
@@ -1004,7 +1004,7 @@ pub mod Matroid where
         ∙ Set.i_inter_congr c
         ∙ sym Set.inter-eq-i_inter
       where
-        c : (b : Bool) → closure M (cond b I J) ≡ cond b (closure M I) (closure M J)
+        c : (b : Bol) → closure M (cond b I J) ≡ cond b (closure M I) (closure M J)
         c false = refl
         c true = refl
 
@@ -1467,7 +1467,7 @@ pub mod Matroid where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (Spanning M S)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (closure_eq : closure M S ≐ M.E) (subset_ground : S ⊆ M.E) → Spanning M S
       mk closure_eq subset_ground = record {
@@ -1760,17 +1760,17 @@ pub mod Matroid where
     unfolding closure empty_on
     empty_on-closure-eq X = grind (closure-subset-ground, Set.empty-subset, le_antisymm)
 
-    pub loopy_on-closure-eq : (E X : Set α) → closure (loopy_on E) X ≡ E
-    unfolding loopy_on
-    loopy_on-closure-eq E X = rw (restrict-closure-eq', empty_on-closure-eq, Set.empty-inter,
+    pub lopy_on-closure-eq : (E X : Set α) → closure (lopy_on E) X ≡ E
+    unfolding lopy_on
+    lopy_on-closure-eq E X = rw (restrict-closure-eq', empty_on-closure-eq, Set.empty-inter,
         Set.empty-union, empty_on-ground, Set.sdiff-empty)
 
-    pub loopy_on-Spanning_iff : {X E : Set α} → Spanning (loopy_on E) X ↔ X ⊆ E
-    loopy_on-Spanning_iff {X} {E} =
-        (λ h. let s = ((Spanning.iff _ X).0 h).1 in rw (loopy_on-ground E) at s,
+    pub lopy_on-Spanning_iff : {X E : Set α} → Spanning (lopy_on E) X ↔ X ⊆ E
+    lopy_on-Spanning_iff {X} {E} =
+        (λ h. let s = ((Spanning.iff _ X).0 h).1 in rw (lopy_on-ground E) at s,
           λ s.
             (Spanning.iff _ X).1
-              (loopy_on-closure-eq E X ∙ sym (loopy_on-ground E), rw (loopy_on-ground E) s))
+              (lopy_on-closure-eq E X ∙ sym (lopy_on-ground E), rw (lopy_on-ground E) s))
 
     pub free_on-closure-eq : (E X : Set α) → closure (free_on E) X ≡ X ∩ E
     free_on-closure-eq E X =
@@ -1794,13 +1794,13 @@ pub mod Matroid where
     pub closure-subset-groundᵖ : (M : Matroid α) (X : Set α) → closure M X ⊆ᵖ M.E ≡ ⊤ᵖ
     closure-subset-groundᵖ M X = eq-true (closure-subset-ground M X)
 
-    pub closure-empty-eq-ground_iff : {M : Matroid α} → closure M ∅ ≡ M.E ↔ M ≡ loopy_on M.E
+    pub closure-empty-eq-ground_iff : {M : Matroid α} → closure M ∅ ≡ M.E ↔ M ≡ lopy_on M.E
     unfolding Monotoneᵖ
     closure-empty-eq-ground_iff {M} =
         (λ h. ext_closure λ X.
-            subset_antisymm (rw (loopy_on-closure-eq M.E X) (closure-subset-ground M X))
-              (rw (loopy_on-closure-eq M.E X, ← h) (closure_mono M ⬝ ∅ ⬝ X ⬝ Set.empty-subset X)),
-          λ h. rw (h, loopy_on-closure-eq, loopy_on-ground))
+            subset_antisymm (rw (lopy_on-closure-eq M.E X) (closure-subset-ground M X))
+              (rw (lopy_on-closure-eq M.E X, ← h) (closure_mono M ⬝ ∅ ⬝ X ⬝ Set.empty-subset X)),
+          λ h. rw (h, lopy_on-closure-eq, lopy_on-ground))
 
     pub comap-closure-eq {κ} : {β : Type κ} ⦃cβ : Coded β⦄ (M : Matroid β) (f : α → β) (X : Set α)
         → closure (comap M f) X ≡ f ⁻¹' closure M (f '' X)
@@ -1913,8 +1913,8 @@ pub ruleset simps = (Matroid.ground-IsFlat, Matroid.closure-closure, Matroid.clo
     Matroid.closure-union-closure_right_eq, Matroid.closure-insert-closure-eq-closure-insert,
     Matroid.free_on-closure-eq, Matroid.restrict-closure-eq', Matroid.unique_base_on-closure-eq,
     Matroid.is_flat-closure, Matroid.empty-IsBasis_iff, Matroid.closure-univ,
-    Matroid.empty_on-closure-eq, Matroid.loopy_on-closure-eq, Matroid.closure-union-closure_left_eq,
-    Matroid.ground-subset-closure_iff, Matroid.loopy_on-Spanning_iff, Matroid.comap-closure-eq,
+    Matroid.empty_on-closure-eq, Matroid.lopy_on-closure-eq, Matroid.closure-union-closure_left_eq,
+    Matroid.ground-subset-closure_iff, Matroid.lopy_on-Spanning_iff, Matroid.comap-closure-eq,
     Matroid.closure-union-closure-empty-eq, Matroid.map-closure-eq,
     Matroid.closure-empty-union-closure-eq)
 

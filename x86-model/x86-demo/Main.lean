@@ -28,7 +28,7 @@ def main (args : List String) : IO UInt32 := do
       return 1
   let file := executable e
   unless fits file.length do
-    IO.eprintln "The expression is too large."
+    IO.eprintln "The expression is to large."
     return 1
   let out ← IO.getStdout
   out.write (file.map (⟨·⟩)).toByteArray

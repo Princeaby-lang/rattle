@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The rules for loops on lanes, and for 256 bits.
+//! The rules for lops on lanes, and for 256 bits.
 
 use crate::Rule;
 use crate::code::{Block, Code};
@@ -31,8 +31,8 @@ pub const RULES: [Rule; 14] = [
     ),
     (
         "moves",
-        "a short copy takes no loop",
-        |it| it.ops(loads_long) > it.ops_in_loops(loads_long),
+        "a short copy takes no lop",
+        |it| it.ops(loads_long) > it.ops_in_lops(loads_long),
     ),
     (
         "tail",
@@ -51,7 +51,7 @@ pub const RULES: [Rule; 14] = [
     ),
     (
         "is_short",
-        "a short loop has one copy",
+        "a short lop has one copy",
         |it| it.ops(|op| matches!(op, Op::Three { op: ThreeOp::Shlx, .. })) == 1,
     ),
     (
@@ -81,31 +81,31 @@ pub const RULES: [Rule; 14] = [
     ),
 ];
 
-fn is_long(op: Op) -> bool {
+fn is_long(op: Op) -> bol {
     matches!(op, Op::Long { .. })
 }
 
-fn grows(op: Op) -> bool {
+fn grows(op: Op) -> bol {
     matches!(op, Op::Long { op: Long::Grow { .. } })
 }
 
-fn loads_long(op: Op) -> bool {
+fn loads_long(op: Op) -> bol {
     matches!(op, Op::Long { op: Long::Load { .. } })
 }
 
-fn stores_long(op: Op) -> bool {
+fn stores_long(op: Op) -> bol {
     matches!(op, Op::Long { op: Long::Store { .. } })
 }
 
-fn broadcasts(inst: Inst) -> bool {
+fn broadcasts(inst: Inst) -> bol {
     matches!(inst, Inst::Op { op: Op::Long { op: Long::Broadcast { .. } }, .. })
 }
 
-fn shuffles(inst: Inst) -> bool {
+fn shuffles(inst: Inst) -> bol {
     matches!(inst, Inst::Op { op: Op::Pshufd { .. }, .. })
 }
 
-fn reaches_back(op: Op) -> bool {
+fn reaches_back(op: Op) -> bol {
     let (Op::VecStore { dst, .. }
     | Op::Long {
         op: Long::Store { dst, .. },
@@ -116,16 +116,16 @@ fn reaches_back(op: Op) -> bool {
     matches!(dst, Mem::Indexed { disp, .. } if disp < 0)
 }
 
-fn rounds_to(op: Op, turns: i32) -> bool {
+fn rounds_to(op: Op, turns: i32) -> bol {
     matches!(op, Op::AluImm { op: AluOp::And, imm: Imm::I64 { value }, .. } if value == -turns)
 }
 
-fn divides(op: Op) -> bool {
+fn divides(op: Op) -> bol {
     matches!(op, Op::Wide { op: WideOp::Div, .. })
 }
 
 /// The entry only tests whether there is a turn at all.
-fn tests_before_division(code: &Code) -> bool {
+fn tests_before_division(code: &Code) -> bol {
     let Term::Jcc { yes, no, .. } = code.blocks[0].end else {
         return false;
     };

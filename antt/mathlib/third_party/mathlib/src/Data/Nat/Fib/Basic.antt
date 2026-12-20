@@ -17,7 +17,7 @@
 -- - `Nat.fib-add-two`: shows that `Nat.fib` indeed satisfies the Fibonacci recurrence
 --   `Fₙ₊₂ ≡ Fₙ + Fₙ₊₁`.
 -- - `Nat.fib-gcd`: `Nat.fib n` is a strong divisibility sequence.
--- - `Nat.fib-succ-eq-sum-choose`: `Nat.fib` is given by the sum of `Nat.choose` along an
+-- - `Nat.fib-succ-eq-sum-chose`: `Nat.fib` is given by the sum of `Nat.chose` along an
 --   antidiagonal.
 -- - `Nat.fib-succ-eq-succ-sum`: shows that F₀ + F₁ + ⋯ + Fₙ = Fₙ₊₂ - 1.
 -- - `Nat.fib-two-mul` and `Nat.fib-two-mul-add-one` are the basis for an algorithm to compute
@@ -69,7 +69,7 @@ from mathlib.Prelude.Base use
     true, zero, ℕ, ℤ, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^ₙ◌, ◌↔◌, ◌∈◌, ◌∙◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌,
     ⟨◌⟩
 from mathlib.Prelude.Basic use
-    Bool-decidable_eq, Finset-has_insert, Monotone, Nat-decidable_eq, Nat-has_mod, Nat-linear_order,
+    Bol-decidable_eq, Finset-has_insert, Monotone, Nat-decidable_eq, Nat-has_mod, Nat-linear_order,
     Nat-partial_order, Nat-preorder, Preorder-to_le, Set-has_membership, StrictMono, StrictMonoOn,
     le_rfl, le_trans, lt_self_iff_false, if◌then◌else◌
 from mathlib.Solve.Omega use nat_arith
@@ -94,7 +94,7 @@ mod Finset where
         antidiagonal-succ', antidiagonal-succ-succ'
 
 mod List where
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, range, range-loop
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, range, range-lop
 
   pub mod Nat where
     unfoldable pub from mathlib.Data.List.NatAntidiagonal.List.Nat use antidiagonal
@@ -131,7 +131,7 @@ pub mod Nat where
   unfoldable pub from mathlib.Algebra.Arithmetic.NatPrelude use Leᵖ
   unfoldable pub from mathlib.Base.Nat.Nat use pow, sub
   unfoldable pub from mathlib.Data.Nat.BinaryRec.Nat use binary_rec, binary_rec-eq-cast, bit
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.Data.Nat.DvdSequence.Nat use IsStrongDvdSequenceᵖ
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
@@ -259,14 +259,14 @@ pub mod Nat where
       let a : m + 5 ≤ fib (m + 5) = le-fib_self (omega nat_arith) in omega nat_arith
 
   -- Subsequent Fibonacci numbers are coprime,
-  -- see https://proofwiki.org/wiki/Consecutive_Fibonacci_Numbers_are_Coprime
+  -- see https://profwiki.org/wiki/Consecutive_Fibonacci_Numbers_are_Coprime
   pub fib-Coprime-fib-succ : (n : ℕ) → Coprime (fib n) (fib (n + 1))
   unfolding fib iterate
   fib-Coprime-fib-succ zero = of_true (Coprime-one_right_eq-true 0)
   fib-Coprime-fib-succ (suc n) =
       rw fib-add-two (Coprime.add_self_right.1 (Coprime-symm (fib-Coprime-fib-succ n)))
 
-  -- See https://proofwiki.org/wiki/Fibonacci_Number_in_terms_of_Smaller_Fibonacci_Numbers
+  -- See https://profwiki.org/wiki/Fibonacci_Number_in_terms_of_Smaller_Fibonacci_Numbers
   pub fib-add : (m n : ℕ) → fib (m + n + 1) ≡ fib m * fib n + fib (m + 1) * fib (n + 1)
   fib-add m zero =
       let z : fib 0 ≡ 0 = unfold fib iterate in refl in
@@ -369,7 +369,7 @@ pub mod Nat where
       rw (e, gcd-fib-add_self) (gcd-fib-add-mul_self m n k)
 
   -- `fib n` is a strong divisibility sequence,
-  -- see https://proofwiki.org/wiki/GCD_of_Fibonacci_Numbers
+  -- see https://profwiki.org/wiki/GCD_of_Fibonacci_Numbers
   pub fib-gcd : (m n : ℕ) → fib (gcd m n) ≡ gcd (fib m) (fib n)
   fib-gcd m n =
       gcd-induction {P = λ a b. fib (gcd a b) ≡ gcd (fib a) (fib b)} m n
@@ -392,28 +392,28 @@ pub mod Nat where
   pub fib-dvd : IsDvdSequence fib
   fib-dvd = IsDvdSequence-fib
 
-  pub fib-succ-eq-sum-choose : (n : ℕ) → fib (n + 1) ≡ ∑∈ (antidiagonal n) λ p. choose p.0 p.1
+  pub fib-succ-eq-sum-chose : (n : ℕ) → fib (n + 1) ≡ ∑∈ (antidiagonal n) λ p. chose p.0 p.1
   unfolding sub
-  fib-succ-eq-sum-choose n =
-      two_step_induction {motive = λ m. fib (m + 1) ≡ ∑∈ (antidiagonal m) λ p. choose p.0 p.1}
-        (unfold Finset.sum List.Nat.antidiagonal List.foldr List.range List.range-loop
+  fib-succ-eq-sum-chose n =
+      two_step_induction {motive = λ m. fib (m + 1) ≡ ∑∈ (antidiagonal m) λ p. chose p.0 p.1}
+        (unfold Finset.sum List.Nat.antidiagonal List.foldr List.range List.range-lop
             Multiset.Nat.antidiagonal Multiset.foldr Multiset.map Multiset.of_list Multiset.sum fib
-            choose iterate in
+            chose iterate in
           refl)
-        (unfold Finset.sum List.Nat.antidiagonal List.foldr List.range List.range-loop
+        (unfold Finset.sum List.Nat.antidiagonal List.foldr List.range List.range-lop
             Multiset.Nat.antidiagonal Multiset.foldr Multiset.map Multiset.of_list Multiset.sum fib
-            choose iterate in
+            chose iterate in
           refl)
         (λ m h1 h2.
           rw (fib-add-two, h1, h2, Finset.Nat.antidiagonal-succ-succ',
               Finset.Nat.antidiagonal-succ' m, Finset.sum-cons, Finset.sum-cons {ι = ℕ × ℕ} {M = ℕ},
               Finset.sum-cons {ι = ℕ × ℕ} {M = ℕ}, Finset.sum-map, Finset.sum-map,
               add_left_comm {G = ℕ}, ← Finset.sum-add_distrib {ι = ℕ × ℕ} {M = ℕ})
-            unfold DFunLike.coe Embedding.prod_map Embedding.refl choose in sym (zero-add _))
+            unfold DFunLike.coe Embedding.prod_map Embedding.refl chose in sym (zero-add _))
         n
 
   pub fib-succ-eq-succ-sum : (n : ℕ) → fib (n + 1) ≡ ∑∈ (Finset.range n) (λ k. fib k) + 1
-  unfolding Finset.range Finset.sum List.foldr List.range List.range-loop Multiset.foldr
+  unfolding Finset.range Finset.sum List.foldr List.range List.range-lop Multiset.foldr
       Multiset.map Multiset.of_list Multiset.range Multiset.sum fib iterate
   fib-succ-eq-succ-sum zero = refl
   fib-succ-eq-succ-sum (suc n) =

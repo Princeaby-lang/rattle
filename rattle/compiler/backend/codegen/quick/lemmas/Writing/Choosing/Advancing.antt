@@ -22,16 +22,16 @@ from Rattle.wide_run.specs.Run use Act, Junk, Mem, go
 from Rattle.x64.specs.State use Core
 from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes_alike
+from RattleLemmas.Profs.Memory use load_bytes_alike
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-by_test : (test : Bool) → (test ≡ true) ⊎ (test ≡ false)
+by_test : (test : Bol) → (test ≡ true) ⊎ (test ≡ false)
 by_test true = inl refl
 by_test false = inr refl
 
@@ -39,7 +39,7 @@ mod _ (it : Setup) where
   pub record Advances (before after : Waiting) (core new : Core) (now later : State) : Type 0 where
     pub falls :
         (goes_on (op_at it.program now.position) ≡ true)
-        × ¬ ((op_at it.program now.position).kind ≡ Kind.Loop)
+        × ¬ ((op_at it.program now.position).kind ≡ Kind.Lop)
     pub position : later.position ≡ suc now.position
     pub fits : IsWellFormed new
     pub does_not_give_up : later.gives_up ≡ false
@@ -166,22 +166,22 @@ mod _ (it : Setup) where
       × ¬ (register ≡ 15)
       × (is_kept register && not (is_among it.layout.saved register) ≡ false)
 
-  -- The item's slot has room for so many bytes.
-  abbrev pub HasRoom : Item → (size : ℕ) → Type 0
-  HasRoom item size =
+  -- The item's slot has rom for so many bytes.
+  abbrev pub HasRom : Item → (size : ℕ) → Type 0
+  HasRom item size =
       Occurs it.program it.homes item
       × ((size ≡ 8) ⊎ (size ≡ 16) × (is_float it.program item ≡ true))
 
-  pub room_is_low : (item : Item) (size offset : ℕ)
-      → HasRoom item size
+  pub rom_is_low : (item : Item) (size offset : ℕ)
+      → HasRom item size
       → it.homes.slot (it.homes.life item) ≡ some offset
       → (offset + size ≤ it.layout.first)
         × (offset % 8 ≡ 0)
         × ((size ≡ 8) ⊎ (size ≡ 16) × ((other : ℕ) → ¬ (it.homes.slot other ≡ some (offset + 8))))
-  room_is_low _ _ offset (_, inl narrow) found =
+  rom_is_low _ _ offset (_, inl narrow) found =
       let (_, low, aligned) = it.is_allocated.are_homes.slots _ offset found in
       (rw narrow low, aligned, inl narrow)
-  room_is_low item _ offset (occurs, inr (wide, float)) found =
+  rom_is_low item _ offset (occurs, inr (wide, float)) found =
       let (low, alone) = it.is_allocated.are_homes.wide_slots item offset occurs float found in
       (rw wide low, (it.is_allocated.are_homes.slots _ offset found).2, inr (wide, alone))
 
@@ -202,16 +202,16 @@ mod _ (it : Setup) where
         homes.writes_are_apart position offset written item writes wanted
           (homes.slots_are_sources _ offset also) (homes.slots_are_sources _ offset found))
 
-  pub rooms_are_apart : (item other : Item) (size more offset theirs : ℕ)
+  pub roms_are_apart : (item other : Item) (size more offset theirs : ℕ)
       → IsWrittenBeside other item
-      → HasRoom item size × HasRoom other more
+      → HasRom item size × HasRom other more
       → it.homes.slot (it.homes.life item) ≡ some offset
       → it.homes.slot (it.homes.life other) ≡ some theirs
       → ¬ (it.homes.life item ≡ it.homes.life other)
       → (offset + size ≤ theirs) ⊎ (theirs + more ≤ offset)
-  rooms_are_apart item other size more offset theirs beside (room, their_room) found also differ =
-      let (_, aligned, own) = room_is_low item size offset room found in
-      let (_, aligned_too, their_own) = room_is_low other more theirs their_room also in
+  roms_are_apart item other size more offset theirs beside (rom, their_rom) found also differ =
+      let (_, aligned, own) = rom_is_low item size offset rom found in
+      let (_, aligned_to, their_own) = rom_is_low other more theirs their_rom also in
       let apart : ¬ (offset ≡ theirs) =
         λ same. differ (slots_differ item other offset beside found (rw same also)) in
       let first : (size ≡ 8) ⊎ (size ≡ 16) × ¬ (theirs ≡ offset + 8) = elim own [
@@ -222,7 +222,7 @@ mod _ (it : Setup) where
         | inl narrow ↦ inl narrow
         | inr (wide, alone) ↦ inr (wide, λ same. alone _ (rw same at found))
       ] in
-      grind_qf only (aligned, aligned_too, apart, first, second)
+      grind_qf only (aligned, aligned_to, apart, first, second)
 
   -- The home has the high half of the word.
   abbrev pub HasAbove : (home : ℕ × ℕ) → Core → Word → Type 0
@@ -231,7 +231,7 @@ mod _ (it : Setup) where
       × (¬ (home.1 ≡ 0xffffffff) → SpellsAbove (load_bytes core.mem 16 (core.gpr 4 + home.1)) word)
 
   mod _ {size : ℕ} {home : ℕ × ℕ} {word : ℕ} {changed : List ℕ} {core new : Core} (written : Item)
-      (is_home : IsHomeOf it written home) (room : HasRoom written size)
+      (is_home : IsHomeOf it written home) (rom : HasRom written size)
       (puts : Puts size home word changed core new) (same_rsp : new.gpr 4 ≡ core.gpr 4) where
     pub put_is_at_home : {waiting : Waiting} (wanted : Word)
         → (waiting.arrivals ≡ []) × (waiting.call ≡ none)
@@ -265,7 +265,7 @@ mod _ (it : Setup) where
 
     slot_is_kept : (item : Item) (count offset : ℕ)
         → IsWrittenBeside written item
-        → HasRoom item count
+        → HasRom item count
         → ¬ (it.homes.life item ≡ it.homes.life written)
         → it.homes.slot (it.homes.life item) ≡ some offset
         → load_bytes new.mem count (new.gpr 4 + offset)
@@ -273,7 +273,7 @@ mod _ (it : Setup) where
     slot_is_kept item count offset beside own differ found =
         let has = is_home.1 in
         let apart = λ (there : ¬ (home.1 ≡ 0xffffffff)).
-          rooms_are_apart item written count size offset home.1 beside (own, room) found
+          roms_are_apart item written count size offset home.1 beside (own, rom) found
             (grind_qf only (has, there)) differ in
         rw same_rsp (
           load_bytes_alike new.mem core.mem count _ _ λ k small.
@@ -348,7 +348,7 @@ mod _ (it : Setup) where
         | inl kept ↦ inl (refl, inl kept)
         | inr (there, from, to) ↦
             let has = is_home.1 in
-            let low = (room_is_low written size home.1 room (grind_qf only (has, there))).0 in
+            let low = (rom_is_low written size home.1 rom (grind_qf only (has, there))).0 in
             inl (refl, inr (omega only (from, to, low)))
       ];
     }
@@ -404,7 +404,7 @@ holds_pointer it index shows spelled =
       (λ _. rw (← same.0) spelled, λ never. absurd (never same.1))
 
 pub has_pointer :
-    (it : Setup) (op : Op) (is_held : Bool) (base : Places-Place) {core : Core} {now : State}
+    (it : Setup) (op : Op) (is_held : Bol) (base : Places-Place) {core : Core} {now : State}
     → Shows it (holding_if is_held op.a) core now
     → Has it.program it.placement now core op.a base
     → IsPointer it.program op is_held base it.placement now core

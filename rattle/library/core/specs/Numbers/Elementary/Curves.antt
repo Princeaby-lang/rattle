@@ -20,7 +20,7 @@ from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use rat
 from reals.Rational.Rat use ℚ
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 
 pub data Curve : Type 0 where
   of_exp of_exp_m1 of_tanh of_sin of_cos of_tan : Curve
@@ -29,7 +29,7 @@ abbrev pub bend : Curve → ℕ
 bend of_exp_m1 = 0x7920000000000000
 bend _ = 0x7c60000000000000
 
-abbrev pub end : Curve → (is_negative : Bool) → ℕ
+abbrev pub end : Curve → (is_negative : Bol) → ℕ
 end of_exp _ = 0x810e980000000000
 end of_exp_m1 false = 0x810e980000000000
 end of_exp_m1 true = 0x8088000000000000
@@ -37,18 +37,18 @@ end of_tanh _ = 0x8068000000000000
 end of_cos _ = 0x801243f6a8885a31
 end _ _ = 0x7ff243f6a8885a31
 
-abbrev pub ceiling : Curve → (is_negative : Bool) → ℕ
+abbrev pub ceiling : Curve → (is_negative : Bol) → ℕ
 ceiling of_exp false = 0xffe0000000000000
 ceiling of_exp_m1 false = 0xffe0000000000000
 ceiling of_tan _ = 0x87a0000000000000
 ceiling _ _ = 0x7fe0000000000000
 
-abbrev pub falls : Curve → (is_negative : Bool) → Bool
+abbrev pub falls : Curve → (is_negative : Bol) → Bol
 falls of_exp s = s
 falls of_cos s = not s
 falls _ _ = false
 
-abbrev pub fraction : Curve → (is_negative : Bool) → Series × Series
+abbrev pub fraction : Curve → (is_negative : Bol) → Series × Series
 fraction of_exp false = (Exp, One)
 fraction of_exp true = (One, Exp)
 fraction of_exp_m1 false = (ExpM1, One)
@@ -59,36 +59,36 @@ fraction of_cos false = (Cos, One)
 fraction of_cos true = (NegCos, One)
 fraction of_tan _ = (Sin, Cos)
 
-abbrev pub is_exp : Curve → (is_negative : Bool) (value : ℕ) → Bool
+abbrev pub is_exp : Curve → (is_negative : Bol) (value : ℕ) → Bol
 is_exp of_exp _ _ = true
 is_exp of_exp_m1 s value = leb 0x7920000000000000 value && (ltb value 0x7fe0000000000000 || not s)
 is_exp _ _ _ = false
 
-abbrev pub beside_one : (is_below : Bool) (digits twos : ℕ) → ℕ × ℕ
+abbrev pub beside_one : (is_below : Bol) (digits twos : ℕ) → ℕ × ℕ
 beside_one is_below n k =
     let least = min k 1075 in
     let one = 1 * 2 ^ (1075 - least) % 2 ^ 128 in
     let size = n * 2 ^ (k - least) % 2 ^ 128 in
     (cond is_below (one - size) (min (one + size) (2 ^ 128 - 1)), least)
 
-abbrev pub exponential : Curve → (is_negative : Bool) (value : ℕ) → ℕ × ℕ
+abbrev pub exponential : Curve → (is_negative : Bol) (value : ℕ) → ℕ × ℕ
 exponential of_exp_m1 s value =
     cond (ltb value 0x8d60000000000000) (beside_one s (digits value) (twos value))
       (digits value, twos value)
 exponential _ _ value = (digits value, twos value)
 
-abbrev pub turned : Curve → (is_negative is_greater : Bool) → Bool
+abbrev pub turned : Curve → (is_negative is_greater : Bol) → Bol
 turned curve s it = cond (s && not (falls curve s)) (not it) it
 
-abbrev pub IsOn : Curve → (is_negative : Bool) (t : ℕ) → Type 0
+abbrev pub IsOn : Curve → (is_negative : Bol) (t : ℕ) → Type 0
 IsOn curve s t = (0x7920000000000000 ≤ t) × (t < end curve s)
 
 -- It is above 0 where the curve is above the value.
-abbrev pub gap : Curve → (is_negative : Bool) (t value : ℕ) → ℝ
+abbrev pub gap : Curve → (is_negative : Bol) (t value : ℕ) → ℝ
 gap curve s t value =
     excess t ((fraction curve s).0, 0x7fe0000000000000) ((fraction curve s).1, value)
 
-abbrev pub outcome : Curve → (is_inverse : Bool) → Float → It.Outcome
+abbrev pub outcome : Curve → (is_inverse : Bol) → Float → It.Outcome
 outcome of_exp false = It.exp
 outcome of_exp true = It.ln
 outcome of_exp_m1 false = It.exp_m1
@@ -108,13 +108,13 @@ IsHyperbolic of_exp_m1 = Unit
 IsHyperbolic of_tanh = Unit
 IsHyperbolic _ = ⊥
 
-abbrev pub IsThroughZero : Curve → (is_inverse : Bool) → Type 0
+abbrev pub IsThroughZero : Curve → (is_inverse : Bol) → Type 0
 IsThroughZero of_exp _ = ⊥
 IsThroughZero of_cos _ = ⊥
 IsThroughZero _ true = Unit
 IsThroughZero curve false = IsHyperbolic curve
 
-abbrev pub value : Curve → (is_inverse : Bool) → ℚ → ℝ
+abbrev pub value : Curve → (is_inverse : Bol) → ℚ → ℝ
 value of_exp false q = exp (rat q)
 value of_exp true q = ln q
 value of_exp_m1 false q = exp_m1 (rat q)
@@ -129,7 +129,7 @@ value of_tan false q = tan q
 value of_tan true q = atan (rat q)
 
 -- A logarithm's sign is that of its value. Any other is that of the argument.
-unfoldable pub IsAsked : Curve → (is_inverse is_negative : Bool) (argument : ℕ) → Type 0
+unfoldable pub IsAsked : Curve → (is_inverse is_negative : Bol) (argument : ℕ) → Type 0
 IsAsked curve false s argument = IsHyperbolic curve × IsOn curve s argument
 IsAsked of_exp true true argument = (2 ≤ argument) × (argument ≤ 0x7fdffffffffffffe)
 IsAsked of_exp true false argument =
@@ -138,7 +138,7 @@ IsAsked of_cos true _ argument = (0 < argument) × (argument < 0x7fe000000000000
 IsAsked curve true s argument = (bend curve ≤ argument) × (argument < ceiling curve s)
 
 -- The size of the function's value.
-unfoldable pub answer : Curve → (is_inverse is_negative : Bool) (argument : ℕ) → ℝ
+unfoldable pub answer : Curve → (is_inverse is_negative : Bol) (argument : ℕ) → ℝ
 answer of_exp false s argument = exp (rat (signed s (place argument)))
 answer of_exp true s argument = It.signed s (ln (place argument))
 answer of_cos true s argument = acos (rat (signed s (place argument)))

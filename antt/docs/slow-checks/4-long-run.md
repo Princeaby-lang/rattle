@@ -1,6 +1,6 @@
-# 4. One closed computation is too long or too big for one evaluation
+# 4. One closed computation is to long or to big for one evaluation
 
-*[The index](../slow-checks.md) has the looks and the words.*
+*[The index](../slow-checks.md) has the loks and the words.*
 
 **Symptom.**
 One `refl` stops at the step limit or at the memory limit.
@@ -30,7 +30,7 @@ The run is one task, and a task frees no value before it ends.
 | in a clause that matches | 283 | 65,930 |
 
 **Cure.**
-Raise the limit, if the machine has the room.
+Raise the limit, if the machine has the rom.
 Or cut the run into segments between states that are written down, prove each by `refl`, and join them by a law that is proved once, over variables.
 
 ```
@@ -60,7 +60,7 @@ whole = trans (split (q + q) (q + q) s0) (trans (cong (run (q + q)) half0) half1
 A cut buys tasks that fit the limits, not fewer steps: the file's K is 2,098,037.
 To find the states costs one more run.
 
-**A state too large to print.**
+**A state to large to print.**
 `antt nf --shared FILE NAME` prints closed first-order data as the text of a module that keeps the value's sharing (`primer-goals.md` §3 says what it refuses).
 Save the text as a module of the project, and use its `NAME` as the written state; a `refl` shows that it is the value.
 `E4Shared`, a tree of 2⁴⁰ leaves: `antt nf` prints only a beginning; `--shared` says on stderr "printed as 10 definition(s); as a graph the value has 41 node(s)", and the `refl` takes K 101.

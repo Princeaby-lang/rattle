@@ -13,7 +13,7 @@ from RattleDenotation.Program use Program
 from RattleMachine.Fairness use mover
 from RattleMachine.Machine use
     Starts, State, Step, Steps, first_step, halted, is_asleep, no_steps, pauses, running, schedules
-from RattleMachine.Proofs.Fairness use as_run
+from RattleMachine.Profs.Fairness use as_run
 from RattleMachine.Thread use Caller, Thread, at_node
 from RattleMachine.World use World
 from RattleMachineTests.Deadlock use Point, Turns, at_script, state_at
@@ -24,9 +24,9 @@ from RattleMemory.Memory use ThreadId
 from RattleSep.Conclusion use CallReturns, may_hang, thread_in
 from RattleTrees.Tree use op
 from RattleTriples.Outside use Outside
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, true, ◌&&◌
+from std.Bol use Bol, cond, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -37,7 +37,7 @@ depth_of (some (at_node _ callers)) = length callers
 depth_of none = 0
 
 mod _ (program : Program) (outside : Outside) (caller : ThreadId) where
-  abbrev pub is_below : (depth : ℕ) → State → Bool
+  abbrev pub is_below : (depth : ℕ) → State → Bol
   is_below depth state = ltb depth (depth_of (thread_in state caller))
 
   abbrev pub StaysBelow : (depth : ℕ) → State → Type 0
@@ -46,7 +46,7 @@ mod _ (program : Program) (outside : Outside) (caller : ThreadId) where
         → is_below depth ((as_run it.run).state k) ≡ true)
 
   abbrev pub Checked : (depth : ℕ) → Point program → Type 0
-  Checked depth point = (ok : Bool) × (ok ≡ true → StaysBelow depth (state_at program point))
+  Checked depth point = (ok : Bol) × (ok ≡ true → StaysBelow depth (state_at program point))
 
   mod _ (depth : ℕ) where
     pub at_rest : (point : Point program)
@@ -84,7 +84,7 @@ mod _ (program : Program) (outside : Outside) (caller : ThreadId) where
                   λ awake.
                     by_cases (may_hang outside (at_script it)) (λ _. here tt)
                       λ _. elim (advance program (no_scripts program) threads w me 0 it.0 it.1) [
-                        | some (next, proof) ↦
+                        | some (next, prof) ↦
                             let below = is_below depth (state_at program (live threads w)) in
                             let rest = until_at_rest me fuel afterwards next in
                             (below && rest.0,
@@ -92,7 +92,7 @@ mod _ (program : Program) (outside : Outside) (caller : ThreadId) where
                                 let parts = both_true below rest.0 ok in
                                 below_before _ w _
                                   (schedules _ w me (thread_of it)
-                                    (thread_present threads me it present) (awake tt) (proof tt))
+                                    (thread_present threads me it present) (awake tt) (prof tt))
                                   parts.0 (rest.1 parts.1))
                         | none ↦ here tt
                       ]
@@ -158,14 +158,14 @@ mod _ (program : Program) (outside : Outside) (caller : ThreadId) where
           | some it ↦ λ present.
               by_cases (is_asleep w caller) (λ _. nothing)
                 λ awake. elim (advance program (no_scripts program) threads w caller 0 it.0 it.1) [
-                  | some (next, proof) ↦
+                  | some (next, prof) ↦
                       let rest = all_at_rest (depth_of (some (thread_of it))) turns next in
                       by_cases rest.0
                         (λ ok. (next_call (at_script it),
                           λ i is.
                             calling i _ w (thread_of it) _
                               (schedules _ w caller (thread_of it)
-                                (thread_present threads caller it present) (awake tt) (proof tt))
+                                (thread_present threads caller it present) (awake tt) (prof tt))
                               refl (ap next_call (sym (at_top it)) ∙ is) (rest.1 (ok tt))))
                         λ _. nothing
                   | none ↦ nothing

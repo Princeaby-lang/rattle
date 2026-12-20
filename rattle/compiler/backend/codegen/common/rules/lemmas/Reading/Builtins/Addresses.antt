@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Intrinsics on addresses, and hints. This follows the one-pass back end's proofs of them.
+-- Intrinsics on addresses, and hints. This follows the one-pass back end's profs of them.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.assembler.specs.Machine
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_interface.specs.Names use barrier, is_jump, thread_offset
 from Rattle.o3_rules.specs.Lemmas.Machine.Accesses use assuming, by_exposing
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Acting use is_for_x86
 from Rattle.o3_rules.specs.Lemmas.Reading.Builtins.Operating use
     AreInputs, IsExactlyIn, IsIn, IsInput, Operates, at_operation, faults, finds_at_once,
@@ -36,21 +36,21 @@ from RattleDenotation.Denotation use or_fault, run_action
 from RattleDenotation.Intrinsics use in_one_block, intrinsic_action, moved_by
 from RattleDenotation.Operations use on_memory
 from RattleFunction.Operations use finds_exposed, resumed
-from RattleFunction.Proofs.Moves use public_is_shared
+from RattleFunction.Profs.Moves use public_is_shared
 from RattleIntegers.Integer use difference, negsuc, pos, ℤ
 from RattleLanguage.MemoryOp use expose, find_exposed
 from RattleLanguage.Operators use wrap
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use Intrinsic, i64, u64
 from RattleLanguage.Target use Target, signed_word, unsigned_word, x86_64
 from RattleLanguage.Value use Pointer, Provenance, Value, eqb_IntTy, has_nan, int, ptr, unit
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.View use Extends
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, false≢true, true, ◌||◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -123,7 +123,7 @@ pub represents_difference : (Public : Provenance → Type 0) (a b : ℕ)
 represents_difference _ a b are_words = (fits-wrap i64 (difference a b),
     by_order (leb b a) refl ∙ sym (to_bits-wrap i64 (difference a b)), tt)
   where
-    by_order : (is_ahead : Bool)
+    by_order : (is_ahead : Bol)
         → leb b a ≡ is_ahead
         → subtracted a b ≡ to_word (cond is_ahead (pos (a - b)) (negsuc (b - suc a)))
     by_order true holds =
@@ -282,19 +282,19 @@ mod _ (it : Reader) (taken : Taken) (known : Known) (now : MirState) where
               resumes.resume false (λ _. false) tt results now new (λ _. refl) calling.is_running
                 passed (inl hidden, inl hidden) reply tt λ _ _. tt
 
-  pub spin_loop_operates : (number : ℕ) (from to : it.Code) (nothing : it.Word)
+  pub spin_lop_operates : (number : ℕ) (from to : it.Code) (nothing : it.Word)
       → ((regs : it.Regs) → it.operand regs nothing < 2 ^ 64)
       → (values : List Value) (words : List it.Word)
       → ((callee_at it number).action ≡ barrier) ⊎ ((callee_at it number).action ≡ thread_offset)
       → IsCall it taken from to number (λ _. Unit) (λ _ _. Unit) (λ _ _ _. Unit)
-      → Does from to Intrinsic.spin_loop values words nothing
-  spin_loop_operates number from to _ is_word [] _ kind is_call = record {
+      → Does from to Intrinsic.spin_lop values words nothing
+  spin_lop_operates number from to _ is_word [] _ kind is_call = record {
     finds = λ next hidden.
         finds_less (finds_by_waiting number from to _ kind is_call hidden) (λ _ _ _ _. tt)
           λ _ later _ _.
             (unit, pure-bind unit next, refl, λ regs _ _ _. (unit_is_in it later _, is_word regs));
   }
-  spin_loop_operates _ _ _ _ _ _ _ _ _ = faults
+  spin_lop_operates _ _ _ _ _ _ _ _ _ = faults
 
   -- Either call lets the thread synchronize.
   pub with_exposed_operates :

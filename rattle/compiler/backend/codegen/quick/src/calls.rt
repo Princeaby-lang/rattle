@@ -3,7 +3,7 @@
 
 //! Calls and returns, by the convention of `compiler/backend/codegen/baseline`.
 
-pub mod lookups;
+pub mod lokups;
 mod renewing;
 mod wide;
 
@@ -70,7 +70,7 @@ const NO_SLOTS: Slots = Slots {
 
 impl Slots {
     #[inline]
-    fn next(&mut self, kind: Kind, is_float: bool) -> Op
+    fn next(&mut self, kind: Kind, is_float: bol) -> Op
         requires { handed_out self.old < 2 ^ 32 }
         ensures meaning { IsNext self.old self.new kind is_float result }
         ensures counts { handed_out self.new ≤ handed_out self.old + 1 }
@@ -131,7 +131,7 @@ pub fn returning(ty: Type) -> Passing
 /// Whether a generic function's signature has a way to pass this type.
 #[inline(always)]
 #[total]
-pub fn suits(way: Passing, ty: Type) -> bool
+pub fn suits(way: Passing, ty: Type) -> bol
     ensures meaning { IsTrue result → (way ≡ Passing.Address) ⊎ (way ≡ passing_of ty) }
     ensures exists { IsTrue result → IsType ty → CanPass way ty }
 {
@@ -140,7 +140,7 @@ pub fn suits(way: Passing, ty: Type) -> bool
 
 #[inline(always)]
 #[total]
-pub fn suits_result(way: Passing, ty: Type) -> bool
+pub fn suits_result(way: Passing, ty: Type) -> bol
     ensures meaning { IsTrue result → (way ≡ Passing.Address) ⊎ (way ≡ returning_of ty) }
     ensures exists { IsTrue result → IsType ty → CanGo way ty }
 {
@@ -187,7 +187,7 @@ pub fn by_size(ty: Type) -> Passing
 
 /// Where the caller wants the result, or `ANY` if it isn't memory.
 #[inline(always)]
-pub fn result_room(l: &Lowerer) -> Value
+pub fn result_rom(l: &Lowerer) -> Value
     ensures meaning {
         (result ≡ 0)
         ⊎ ((result ≡ l.now.result_address)
@@ -367,7 +367,7 @@ fn receive_result<level l>(
     ty: Type,
     way: Passing,
     answer: Value,
-    room: Value,
+    rom: Value,
     doubles: Doubles,
 ) -> Datum
 where
@@ -378,12 +378,12 @@ where
         × IsType ty
         × CanGo way ty
         × HasCome l.old way answer
-        × ValueExists l.old.b room
+        × ValueExists l.old.b rom
     }
-    ensures meaning { ReceivesResult l.old l.new ty way answer room result }
+    ensures meaning { ReceivesResult l.old l.new ty way answer rom result }
     ensures in_place { way ≡ Passing.Address → ty.form ≡ Form.Memory → result.at ≡ answer }
-    ensures in_room {
-        ¬ (way ≡ Passing.Address) → ty.form ≡ Form.Memory → ¬ (room ≡ 0) → result.at ≡ room
+    ensures in_rom {
+        ¬ (way ≡ Passing.Address) → ty.form ≡ Form.Memory → ¬ (rom ≡ 0) → result.at ≡ rom
     }
     ensures exists { StaysListed l.old l.new × DatumExists l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
@@ -393,7 +393,7 @@ where
     }
     let in_words = ty.in_words();
     let words = in_words.at(list_words(l, in_words, way, answer));
-    wide::settle(l, ty, words, room)
+    wide::settle(l, ty, words, rom)
 }
 
 pub fn return_value<level l>(l: &mut Lowerer, value: Datum)
@@ -483,13 +483,13 @@ where
     });
 }
 
-/// Takes the `arguments`. No pointer of the program's may reach one that is in memory, or `room`.
+/// Takes the `arguments`. No pointer of the program's may reach one that is in memory, or `rom`.
 pub fn call<level l>(
     l: &mut Lowerer,
     callee: Callee,
     ty: Type,
     way: Passing,
-    room: Value,
+    rom: Value,
     doubles: Doubles,
 ) -> Datum
 where
@@ -501,21 +501,21 @@ where
         × CalleeExists l.old callee
         × IsType ty
         × CanGo way ty
-        × ValueExists l.old.b room
+        × ValueExists l.old.b rom
     }
-    ensures writes { WritesCall l.old l.new callee ty way room result }
-    ensures in_room { ty.form ≡ Form.Memory → ¬ (room ≡ 0) → result.at ≡ room }
+    ensures writes { WritesCall l.old l.new callee ty way rom result }
+    ensures in_rom { ty.form ≡ Form.Memory → ¬ (rom ≡ 0) → result.at ≡ rom }
     ensures exists { SpendsExisting l.old l.new × DatumExists l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
     let scope = pass_all(l, matches!(callee, Callee::Descriptor(_)));
-    let place = result_place(l, scope, ty, way, room);
+    let place = result_place(l, scope, ty, way, rom);
     let answer = send(l, callee, way, place);
-    receive_result(l, ty, way, answer, room, doubles)
+    receive_result(l, ty, way, answer, rom, doubles)
 }
 
 /// Gives the scope of the last object that it makes.
-fn pass_all<level l>(l: &mut Lowerer, by_descriptor: bool) -> u32
+fn pass_all<level l>(l: &mut Lowerer, by_descriptor: bol) -> u32
 where
     l >= 1,
     logic l
@@ -573,7 +573,7 @@ where
 
 #[inline(always)]
 #[total]
-fn takes_as_is(slot: Op, way: Passing) -> bool
+fn takes_as_is(slot: Op, way: Passing) -> bol
     ensures { result ≡ takes_as_is slot way }
 {
     slot.class == FLOAT || way == Passing::Address
@@ -649,26 +649,26 @@ fn result_place<level l>(
     mut scope: u32,
     ty: Type,
     way: Passing,
-    room: Value,
+    rom: Value,
 ) -> Value
 where
     l >= 1,
     logic l
-    requires exist { IsBacked l.old × ScopeExists l.old.b scope × ValueExists l.old.b room }
+    requires exist { IsBacked l.old × ScopeExists l.old.b scope × ValueExists l.old.b rom }
     requires sized { IsType ty }
-    ensures finds { FindsPlace l.old l.new scope ty way room result }
-    ensures in_room { ty.form ≡ Form.Memory → ¬ (room ≡ 0) → result ≡ room }
+    ensures finds { FindsPlace l.old l.new scope ty way rom result }
+    ensures in_rom { ty.form ≡ Form.Memory → ¬ (rom ≡ 0) → result ≡ rom }
     ensures exists { StaysListedWith l.old l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
     if way != Passing::Address {
-        room
+        rom
     } else if ty.form != Form::Memory {
         temporary(l, &mut scope, ty.size)
-    } else if room == ANY {
-        l.room(ty.size)
+    } else if rom == ANY {
+        l.rom(ty.size)
     } else {
-        room
+        rom
     }
 }
 

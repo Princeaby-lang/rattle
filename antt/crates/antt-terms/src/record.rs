@@ -58,7 +58,7 @@ pub struct RecordDecl {
     pub trace: crate::trace::Trace,
     /// Every other item the declaration's terms mention (set at installation, like `trace`).
     pub mentions: Vec<crate::globals::ItemRef>,
-    /// Whether this session's kernel checked it, or took it on trust (`crate::trust`): set when
+    /// Whether this session's kernel checked it, or tok it on trust (`crate::trust`): set when
     /// the declaration is admitted (`Checked` from derivation until then).
     pub admission: crate::trust::Admission,
     /// [`crate::Globals::set_home`]
@@ -147,27 +147,27 @@ pub(crate) fn stated_ok<'v, T: Typing>(
             )));
         }
         let here = |e| within(&format!("field `{}`", ts.name_str(f)), e);
-        let too_large = |l, most| {
+        let to_large = |l, most| {
             format!(
                 "record `{}`: field `{}` lives in `Type {l}`, which does not fit in the record's `Type {most}`",
                 sig.name,
                 ts.name_str(f)
             )
         };
-        cx = w.bind_stated(&cx, (f, a), &here, Some((sig.level, &too_large)))?;
+        cx = w.bind_stated(&cx, (f, a), &here, Some((sig.level, &to_large)))?;
     }
     Ok(())
 }
 
 /// The terms that a declaration states: its parameter types, field types and formation type — what
 /// its mentions are read from.
-pub(crate) fn decl_roots(ts: &Terms, d: &RecordDecl) -> Vec<TmId> {
-    let mut roots: Vec<TmId> = (0..d.params.len())
+pub(crate) fn decl_rots(ts: &Terms, d: &RecordDecl) -> Vec<TmId> {
+    let mut rots: Vec<TmId> = (0..d.params.len())
         .map(|k| ts.field(d.params, k).1)
         .collect();
-    roots.extend((0..d.fields.len()).map(|k| ts.field(d.fields, k).1));
-    roots.push(d.formation_ty);
-    roots
+    rots.extend((0..d.fields.len()).map(|k| ts.field(d.fields, k).1));
+    rots.push(d.formation_ty);
+    rots
 }
 
 /// The derived declaration (terms only; nothing evaluated), its block closed.
@@ -176,13 +176,13 @@ pub(crate) fn derive(ts: &Terms, id: RecordId, sig: &RecordSig) -> RecordDecl {
     let fields: Vec<(Name, TmId)> = sig.fields.iter().map(|(f, a)| (ts.name(f), *a)).collect();
     let lvl = ts.level(sig.level.clone());
     let formation_ty = crate::data::pis(ts, &params, ts.add(Tm::Type(lvl)));
-    // the roots are the parameter types, the field types and the formation type
-    let mut roots: Vec<TmId> = params.iter().map(|p| p.1).collect();
-    roots.extend(fields.iter().map(|f| f.1));
-    roots.push(formation_ty);
+    // the rots are the parameter types, the field types and the formation type
+    let mut rots: Vec<TmId> = params.iter().map(|p| p.1).collect();
+    rots.extend(fields.iter().map(|f| f.1));
+    rots.push(formation_ty);
     let mut places = Box::from_iter(fields.iter().map(|it| it.0).zip(0..));
     places.sort();
-    let block = ts.close_block(&roots);
+    let block = ts.close_block(&rots);
     RecordDecl {
         id,
         name: sig.name.as_str().into(),

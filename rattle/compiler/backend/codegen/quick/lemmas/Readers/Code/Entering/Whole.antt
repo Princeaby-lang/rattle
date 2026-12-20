@@ -33,9 +33,9 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Fetching use covers_making
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     both_last, each_lasts, goes_keeping, goes_less, goes_next, number_lasts, only_memory
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use of_scalar, still_held, words_or_memory
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use room_has, room_lasts, room_object
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Housing use
-    AreHoused, is_placed, is_within, names_room, owned_by
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use rom_has, rom_lasts, rom_object
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Housing use
+    AreHoused, is_placed, is_within, names_rom, owned_by
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use
     ends_before, extends_then, opens_after, start_is_shorter
 from Rattle.flat.specs.Lemmas.Readers.Mir.Types use size_of_form
@@ -98,9 +98,9 @@ from RattleLists.Elements use at_below, is_below, mapped_from
 from RattleMachine.Thread use Computation
 from RattleSpecializer.Meaning use Frame, Ready, at, variable
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem?-eq-get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -173,7 +173,7 @@ mod _ {source : Source} {cleared received started done : State}
   abbrev expected : List (Datum × Passing)
   expected = steps.receives.expected
 
-  abbrev copies : Bool
+  abbrev copies : Bol
   copies = copies_for received.r.l.result steps.receives.until
 
   ends_started : IsEndOf started.r.l whole
@@ -405,7 +405,7 @@ mod _ {source : Source} {cleared received started done : State}
                     ((result_is_word value found).2, steps.declares.runs.writes.extends.ops))
                 (is_within ends_started.is_end steps.declares.are_declared housed outermost
                   (omega only, refl, refl)
-                  (scope, still_lasting steps.declares.runs.writes.extends steps.receives.rooms.1)
+                  (scope, still_lasting steps.declares.runs.writes.extends steps.receives.roms.1)
                   λ _ never. absurd (cc only never));
           owns_nothing = λ _. refl;
           are_open = λ _ how below. absurd (elim how [
@@ -486,11 +486,11 @@ mod _ {source : Source} {cleared received started done : State}
       has_no_owner object early = elim (none_or_some (run.owner object)) [
         | inl free ↦ free
         | inr (local, owns) ↦
-            let (number, own, found, _, form, room) =
+            let (number, own, found, _, form, rom) =
               owned_by ends_started.is_end steps.declares.are_declared housed object local owns in
             absurd (
               omega only
-                (early, (steps.declares.each number own found).1 form, names_room own room))
+                (early, (steps.declares.each number own found).1 form, names_rom own rom))
       ]
 
       is_lent : (loan : Loan) → IsIn loan loans → IsLent run known start loan
@@ -509,17 +509,17 @@ mod _ {source : Source} {cleared received started done : State}
             rw (objects, it.owner.0, size_is index own.ty form, it.has_type)
               (by_test (is_copied copies own.ty.form)
                 (λ copied.
-                  let (object, below, room) = it.if_copied copied in
+                  let (object, below, rom) = it.if_copied copied in
                   let alone : first_owner until own.ty.form it.objects ≡ Owner.Itself it.objects =
                     rw in_memory (grind_qf only (rw in_memory at copied)) in
-                  rw (copied, alone, room_object run ends_received.is_end room)
+                  rw (copied, alone, rom_object run ends_received.is_end rom)
                     (inr (object,
                       record {
                         is_early = below;
-                        how = inl (room_lasts run ends_received.is_end room);
+                        how = inl (rom_lasts run ends_received.is_end rom);
                       },
                       has_no_owner object (omega only (below, it.owner.1)),
-                      room_has run ends_received.is_end room
+                      rom_has run ends_received.is_end rom
                         (range (start_of run object) (padded own.ty.size))
                         (omega only, omega only))))
                 λ stays.
@@ -705,9 +705,9 @@ mod _ {source : Source} {cleared received started done : State}
                 omega only steps.has_nothing.1);
             scope = inl steps.receives.is_fit.2;
             inner = λ begins.
-                (λ object room found.
-                    begins object room (steps.receives.builds.follows.objects object room found),
-                  inl (steps.receives.rooms.1 ∙ sym steps.is_bare.2));
+                (λ object rom found.
+                    begins object rom (steps.receives.builds.follows.objects object rom found),
+                  inl (steps.receives.roms.1 ∙ sym steps.is_bare.2));
           } in
           moves_when_ready entry λ ready.
             moves_less entry (covers_itself entry _ _) (λ _ _ _ (_, came, wait). (came, wait))
@@ -753,7 +753,7 @@ mod _ {source : Source} {cleared received started done : State}
               (image, subst (λ all. IsImage all value image) same_declarations is_image) in
         let shaped = ends.is_end.is_shaped in
         let placed : IsPlaced entry = record {
-          rooms = λ _ _ never. absurd (cc only never);
+          roms = λ _ _ never. absurd (cc only never);
           owned = λ _ _ never. absurd (cc only never);
           variables_differ = λ _ _ _ never. absurd never;
           words_differ = λ _ _ _ _ never. absurd (cc only never);
@@ -762,9 +762,9 @@ mod _ {source : Source} {cleared received started done : State}
         let within : IsWithin entry (made_of cleared.r.l) outermost = record {
           depth = omega only;
           storages = λ _ never. absurd never;
-          roots = (inl steps.is_bare.1, λ _. inl steps.is_bare.2);
+          rots = (inl steps.is_bare.1, λ _. inl steps.is_bare.2);
           variables = λ _ _ never. absurd never;
-          rooms = λ _ _ never. absurd (cc only never);
+          roms = λ _ _ never. absurd (cc only never);
           loans = λ _ _ never. absurd never;
           pins = λ _ never. absurd (cc only never);
         } in

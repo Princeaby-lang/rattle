@@ -1,7 +1,7 @@
 # The optimizer's passes
 
 These passes go from Mid to Low with its registers allocated, and are proved under a refinement that covers endless runs.
-Every code generator takes x86-64's instructions, their bytes and the proof that the x86 model performs them from `compiler/backend/x86`.
+Every code generator takes x86-64's instructions, their bytes and the prof that the x86 model performs them from `compiler/backend/x86`.
 `../NOTICE` names the outside work that they follow.
 
 ## Big ideas
@@ -27,9 +27,9 @@ Every code generator takes x86-64's instructions, their bytes and the proof that
 
 | Crate | What it does |
 |---|---|
-| `simplify` | Optimizes Mid, in [stages](simplify/README.md). It calls `loops` and `vector`, and checks itself by `check_rename` and `check_reshape` |
-| `loops` | Drops loops that do nothing and surely end |
-| [`vector`](vector/README.md) | Loop vectorization, and keeping a loop's memory cells in registers |
+| `simplify` | Optimizes Mid, in [stages](simplify/README.md). It calls `lops` and `vector`, and checks itself by `check_rename` and `check_reshape` |
+| `lops` | Drops lops that do nothing and surely end |
+| [`vector`](vector/README.md) | Lop vectorization, and keeping a lop's memory cells in registers |
 | `check_rename`, `check_reshape` | Check a function against its source after registers, or blocks, changed |
 | `columns` | Turns a switch that only picks numbers into loads from a table. `simplify` then runs again |
 | `expand` | Lowers switches, copies and divisions to what selection takes. It also spells missing operations on lanes before `simplify`, which calls parts of it |
@@ -43,20 +43,20 @@ Every code generator takes x86-64's instructions, their bytes and the proof that
 | Here | Usually |
 |---|---|
 | line, row | An instruction, and its place in a function's table. In `alloc`, a row is any table's |
-| turn, head, way | An iteration, a loop's header, and a path or a direction |
+| turn, head, way | An iteration, a lop's header, and a path or a direction |
 | total line | One that can't get stuck, so it may run early or be dropped |
 | walk | One pass of global value numbering |
 | part, thread, flatten | Duplicate a block, thread a jump, if-convert |
-| version | A copy of a loop behind tests at run time |
+| version | A copy of a lop behind tests at run time |
 | wide, lanes, mates | Vectorized, a vector's elements, and two words in one vector register |
 
 ## Choices
 
-- A loop that does nothing goes only if a check shows that it ends (`loops/src/counted.rt`).
-- A shared tail can't leave a loop of empty jumps behind (`../theory/back/alloc/specs/Merged.antt`).
-- A float of 32 bits crosses a call with anything above it. Lowering cuts what arrives, and `simplify/src/cleanup/loose.rt` drops the cuts that nothing needs.
+- A lop that does nothing goes only if a check shows that it ends (`lops/src/counted.rt`).
+- A shared tail can't leave a lop of empty jumps behind (`../theory/back/alloc/specs/Merged.antt`).
+- A float of 32 bits crosses a call with anything above it. Lowering cuts what arrives, and `simplify/src/cleanup/lose.rt` drops the cuts that nothing needs.
 - `Address` names a symbol by its number, so no step of `simplify` reads statics or adds to that number.
-- No function calls itself. A search of fixed depth is a loop, over `compiler/base/shallow` where it branches.
+- No function calls itself. A search of fixed depth is a lop, over `compiler/base/shallow` where it branches.
 - The theorems here are about one function, and nothing here links a program.
 - The tables are large, and lie in zeroed pages that are touched only as they are used (`../worker/src/zeroed.rt`).
   So no step may clear a whole table, or keep one on the stack.

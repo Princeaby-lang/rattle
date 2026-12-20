@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, 
 use Rattle.flat_ir.specs.Meaning
 from Rattle.flat_ir.specs.Meaning use State, number, pending, stack_words
 from Rattle.flat_ir.specs.Program use
-    IsShaped, Placement, Program, gives_value, is_among, is_loop, op_at, parameter_keys,
+    IsShaped, Placement, Program, gives_value, is_among, is_lop, op_at, parameter_keys,
     result_keys, symbol_at
 from Rattle.flat_ir.specs.Words use Word, digit, is_marked, unknown
 from Rattle.flat_machine.specs.Allocated use Homes, IsAllocated, Layout, is_kept
@@ -18,9 +18,9 @@ from Rattle.x64.specs.State use Core
 from RattleLemmas.Memory use can_read, can_write, load_bytes
 from RattleLemmas.Processor use IsWellFormed
 from RattleTables.Table use IsIn
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -149,7 +149,7 @@ mod _ (it : Setup) where
       pub are_later : (index : ℕ)
           → now.position ≤ index
           → (now.values index ≡ none)
-            ⊎ (label : ℕ) × (is_loop label (op_at it.program now.position) ≡ true)
+            ⊎ (label : ℕ) × (is_lop label (op_at it.program now.position) ≡ true)
       pub are_unset : (index : ℕ)
           → it.is_allocated.are_homes.is_liveness.is_unset now.position index ≡ true
           → now.variables index ≡ unknown
@@ -178,7 +178,7 @@ mod _ (it : Setup) where
       pub has_product : HasProduct waiting.factors core now
 
   -- The frame's bytes that aren't the area's.
-  abbrev pub is_spill : (rsp address : ℕ) → Bool
+  abbrev pub is_spill : (rsp address : ℕ) → Bol
   is_spill rsp address =
       leb rsp address
       && ltb address (rsp + depth + 8 + 8 * it.program.stack_parameters)

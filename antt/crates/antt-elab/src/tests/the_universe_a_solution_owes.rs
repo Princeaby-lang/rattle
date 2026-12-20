@@ -175,9 +175,9 @@ Type-0 = Type 0
     }
 }
 
-/// Each former says its universe. In each text but `a-head-past-a-proof` the first argument solves `{B}` with a blank open, so that `{B}` owes its
+/// Each former says its universe. In each text but `a-head-past-a-prof` the first argument solves `{B}` with a blank open, so that `{B}` owes its
 /// universe; the second fills the blank, and the former named stands at the solution's head or inside it. A wrong level is refused, here or by
-/// the kernel's check of the declaration. In that one text the head's type has a proof binder, past which its end is a split: there the formers
+/// the kernel's check of the declaration. In that one text the head's type has a prof binder, past which its end is a split: there the formers
 /// say nothing. The texts after it have a projection at the solution's head, but for the last two, where a variable's type stands behind a definition.
 #[test]
 fn each_former_says_its_universe() {
@@ -252,8 +252,8 @@ a-level-with-a-constant = two (dd _) (dd ℕ)
 Ds : (i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → ℕ → [ i = 0 ↦ Type 0 | i = 1 ↦ Type 0 ]
 Ds i n = [ i = 0 ↦ ℕ | i = 1 ↦ ℕ ]
 
-a-head-past-a-proof : (i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → (g : (n : ℕ) → Ds i n) → ℕ
-a-head-past-a-proof i g = seen (g zero)
+a-head-past-a-prof : (i : 𝕀) → [ (i = 0) ∨ (i = 1) ] → (g : (n : ℕ) → Ds i n) → ℕ
+a-head-past-a-prof i g = seen (g zero)
 
 record Str {{ℓ}} (A : Type ℓ) : Type (ℓ + 1) where
   el : A
@@ -310,7 +310,7 @@ a-universe-behind-a-definition Z K g = two (g _) (g zero)
             "under-a-let",
             "two-level-arguments",
             "a-level-with-a-constant",
-            "a-head-past-a-proof",
+            "a-head-past-a-prof",
             "a-field-of-a-declared-record",
             "a-field-that-is-a-family",
             "a-component-of-a-product",
@@ -332,7 +332,7 @@ a-universe-behind-a-definition Z K g = two (g _) (g zero)
 
 /// What the formers say is held to what the metavariable's type wants: a solution in `Type 1` is refused at
 /// `{B : Type 0}`, and decides the level at `{B : Type ℓ}`. (A wrong level there would be refused by the kernel's check of the declaration.)
-/// So too under a face: an equation, one on a dimension that is bound after the hypotheses, and one clause of two. The last two texts stand under faces
+/// So to under a face: an equation, one on a dimension that is bound after the hypotheses, and one clause of two. The last two texts stand under faces
 /// that cannot hold. Such a body is not elaborated at all, so no universe is asked about, and the texts check only that it stays admitted.
 #[test]
 fn a_solution_in_another_universe_is_refused_and_an_open_level_is_decided() {

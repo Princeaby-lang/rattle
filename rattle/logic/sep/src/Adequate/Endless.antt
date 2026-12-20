@@ -9,13 +9,13 @@ from RattleDenotation.Program use Program
 use RattleMachine.Fairness
 from RattleMachine.Machine use is_asleep, running
 use RattleMachine.Machine as Real
-from RattleMachine.Proofs.Fairness use EndlessRun as RealRun, as_run
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Fairness use EndlessRun as RealRun, as_run
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMachine.Thread use Caller, Thread as RealThread
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
 from RattleSep.Adequate.Machine use
-    CanMove, EndlessRun, GoesQuiet, IsFair, Root, Thread, as_real, at_node, awake, dozing, is_idle,
+    CanMove, EndlessRun, GoesQuiet, IsFair, Rot, Thread, as_real, at_node, awake, dozing, is_idle,
     is_over, live, only_sleeps
 from RattleSep.Adequate.Mirror {𝓁} use
     Copy, Hop, IsLike, blocked_alike, copy_step, dozer_sleeps, found_awake, is_up, one_surer,
@@ -25,13 +25,13 @@ from RattleTrees.Tree use op, ret
 from RattleTriples.Outside use Outside
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-not_excused : (outside : Outside) (lingers : Bool) (t : ThreadId) (n : Root) (callers : List Caller)
+not_excused : (outside : Outside) (lingers : Bol) (t : ThreadId) (n : Rot) (callers : List Caller)
     → is_idle outside (at_node n callers) ≡ false
     → is_over lingers t (at_node n callers) ≡ false
     → let thread = RealThread.at_node n callers in
@@ -53,7 +53,7 @@ is_runnable_by :
     → Fairness.is_runnable excused (running threads w) t ≡ true
 is_runnable_by _ _ _ _ _ found free = rw found (ap not free)
 
-mod _ {threads : List RealThread} {w : World} (outside : Outside) (lingers : Bool)
+mod _ {threads : List RealThread} {w : World} (outside : Outside) (lingers : Bol)
     (t : ThreadId) where
   really_can_move : (c : Copy threads w 0)
       → CanMove outside lingers c.inner w t
@@ -75,7 +75,7 @@ mod _ {threads : List RealThread} {w : World} (outside : Outside) (lingers : Boo
 
 mod _ (program : Program) (outside : Outside) where
   as_moved :
-      {before after : Real.State} (step : Real.Step program before after) (sleeps : Bool)
+      {before after : Real.State} (step : Real.Step program before after) (sleeps : Bol)
       (who t : ThreadId) (thread : RealThread)
       → Fairness.mover step ≡ some (t, thread)
       → IsLike program outside step sleeps who
@@ -108,7 +108,7 @@ mod _ (program : Program) (outside : Outside) where
         let next = copy_step program outside (run.step k) c in (suc k, next.0, next.1)
     onward (k, suc t, c) = (k, t, (one_surer program outside t c).0)
 
-    abbrev pub back_at : Position → Bool
+    abbrev pub back_at : Position → Bol
     back_at (k, zero, _) = Claimed.sets_back outside (run.step k)
     back_at (_, suc _, _) = false
 
@@ -135,15 +135,15 @@ mod _ (program : Program) (outside : Outside) where
     next_time (_, zero, _) = inl (refl, refl)
     next_time (_, suc _, _) = inr (refl, refl)
 
-    moves_too : (t : ThreadId) (p : Position)
+    moves_to : (t : ThreadId) (p : Position)
         → p.1 ≡ 0
         → Claimed.Moves (as_run run) t p.0
         → ((hop_at p).who ≡ t) × (only_sleeps (hop_at p).step ≡ false)
-    moves_too t (k, zero, c) _ moves =
+    moves_to t (k, zero, c) _ moves =
         as_moved (run.step k) _ _ t moves.0 moves.1 (copy_step program outside (run.step k) c).2.1
-    moves_too t (_, suc _, _) e _ = absurd omega
+    moves_to t (_, suc _, _) e _ = absurd omega
 
-    has_turn : (lingers : Bool) (t : ThreadId) (p : Position)
+    has_turn : (lingers : Bol) (t : ThreadId) (p : Position)
         → p.1 ≡ 0
         → Fairness.HasTurn (Claimed.is_excused outside lingers) (as_run run) t p.0
         → CanMove outside lingers p.2.inner (run.world p.0) t
@@ -227,7 +227,7 @@ mod _ (program : Program) (outside : Outside) where
             counted quiet (position n)
             ∙ ap (λ b. cond b (suc left) left) (sym (hop_at (position n)).backs))
 
-      pub copy_is_fair : (lingers : Bool)
+      pub copy_is_fair : (lingers : Bol)
           → Fairness.IsFair (Claimed.is_excused outside lingers) (as_run run)
           → ((n : ℕ)
               → ¬ (
@@ -241,7 +241,7 @@ mod _ (program : Program) (outside : Outside) where
             let (j, early, turn) = fair.to_threads t k in
             let (m, late, time, sure) = arrives j in
             (m, omega,
-              λ can. moves_too t (position m) sure (
+              λ can. moves_to t (position m) sure (
                 has_turn lingers t (position m) sure
                   (subst (Fairness.HasTurn (Claimed.is_excused outside lingers) (as_run run) t) time
                     turn)
@@ -290,7 +290,7 @@ mod _ (program : Program) (outside : Outside) where
           (m,
             about_to_move t thread (position m) sure
               (subst (λ j. Fairness.mover (run.step j) ≡ some (t, thread)) time moves),
-            moves_too t (position m) sure
+            moves_to t (position m) sure
               (thread, subst (λ j. Fairness.mover (run.step j) ≡ some (t, thread)) time moves),
             λ n x late found.
               let passed = time_passes (suc m) n omega in

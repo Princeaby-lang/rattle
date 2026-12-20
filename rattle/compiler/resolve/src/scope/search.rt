@@ -35,9 +35,9 @@ use walk::Postorder;
 pub(crate) struct Wanted {
     pub(super) bound: TraitBound,
     /// Whether its subject is no newer than the subject that needs it, as a part of that is.
-    is_within: bool,
+    is_within: bol,
     /// Whether another bound needs it, and so uses only its witness and its levels.
-    is_needed: bool,
+    is_needed: bol,
 }
 
 impl Wanted {
@@ -64,7 +64,7 @@ impl Wanted {
     }
 
     /// Whether anything reads the associated types of the impl that meets it.
-    pub(super) fn uses_bindings(&self, types: &Inference) -> bool
+    pub(super) fn uses_bindings(&self, types: &Inference) -> bol
         requires { Has types.now.table self.now.bound.ty }
     {
         let bound = self.bound.ty;
@@ -198,7 +198,7 @@ impl Copies {
         requires { Has types.now.table bound }
     {
         let mut walk = Postorder::new(bound);
-        loop {
+        lop {
             match walk.step() {
                 walk::Step::Enter(part) => match self.known(part) {
                     Some(copy) => walk.finish(copy),
@@ -217,7 +217,7 @@ impl Copies {
         self.of_parts.get(&part.index()).copied()
     }
 
-    fn add(&mut self, types: &Inference, ty: Ty, children: &[Ty], is_part: bool) -> Ty
+    fn add(&mut self, types: &Inference, ty: Ty, children: &[Ty], is_part: bol) -> Ty
         requires { Has types.now.table ty }
     {
         let (head, lifetimes, levels) = (types.head(ty), types.lifetimes(ty), types.levels(ty));
@@ -245,7 +245,7 @@ impl OpenGoals {
     }
 
     /// Also says whether the bound was open already.
-    fn enter(&mut self, types: &Inference, bound: Ty) -> bool
+    fn enter(&mut self, types: &Inference, bound: Ty) -> bol
         requires { Has types.now.table bound }
     {
         let copies = self.copies.get_or_insert_with(|| Box::new(Copies::new()));
@@ -297,9 +297,9 @@ impl<'a> Scope<'a> {
     {
         // A search that grows or takes exponential time keeps making types, so this ends it.
         let most = self.items().limits().max_goal_types();
-        let is_too_long = types.spent() > first_type.saturating_add(u64::from(most));
+        let is_to_long = types.spent() > first_type.saturating_add(u64::from(most));
         match *task {
-            Task::Any(_) | Task::Part(..) | Task::Bounds(_) | Task::Reduce(_) if is_too_long =>
+            Task::Any(_) | Task::Part(..) | Task::Bounds(_) | Task::Reduce(_) if is_to_long =>
                 Step::Done(Err(give_up(types))),
             Task::Any(wanted) => Step::Call(self.reducing(wanted.bound), Frame::Reduced(wanted)),
             Task::Reduce(wanted) => self.reduce(types, wanted),
@@ -430,13 +430,13 @@ impl<'a> Scope<'a> {
         self.find_assumed(types, wanted)
     }
 
-    fn tries_impl_first(&self, types: &Inference, wanted: Wanted) -> bool
+    fn tries_impl_first(&self, types: &Inference, wanted: Wanted) -> bol
         requires ready { IsReady self.now types.now }
         requires bound { IsBound (items_of self.now) types.now.table wanted.bound }
     {
         !is_generic(types, wanted.bound.ty)
             && !self.is_on_returned(types, wanted.bound.ty)
-            && !self.definitions.only_chooses_code(wanted.trait_id())
+            && !self.definitions.only_choses_code(wanted.trait_id())
     }
 
     fn after_impl(
@@ -511,7 +511,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Inside a blanket impl, its supertraits come from its bounds.
-    fn is_own_blanket(&self, types: &Inference, whole: Fact) -> bool
+    fn is_own_blanket(&self, types: &Inference, whole: Fact) -> bol
         requires ready { IsReady self.now types.now }
         requires whole { IsFact (items_of self.now) types.now.table whole }
     {
@@ -546,7 +546,7 @@ impl<'a> Scope<'a> {
     fn chosen_impl(
         &self,
         types: &Inference,
-        is_supertrait: bool,
+        is_supertrait: bol,
         bound: Ty,
     ) -> Result<Option<&'a Item>, Error>
         requires ready { IsReady self.now types.now }

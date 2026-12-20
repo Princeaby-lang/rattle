@@ -11,10 +11,10 @@ ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Meaning use operand };
 ghost { from Rattle.mid.specs.Shape use Below, Shaped, Within as InTable, operand_regs };
 ghost { from Rattle.mid.types use DivOp, Inst, Operand, Test-Type as Test, UnOp };
-ghost { from Rattle.mid_func.specs.Filled use Room };
+ghost { from Rattle.mid_func.specs.Filled use Rom };
 ghost {
   from Rattle.vector.specs.Chains use
-    FitIn, GapBelow, IfOpen, MoveOf, Moving, Passing, Roomy, SidesOf, StrideBelow, SumBelow, Undoes,
+    FitIn, GapBelow, IfOpen, MoveOf, Moving, Passing, Romy, SidesOf, StrideBelow, SumBelow, Undoes,
     below, holding, pace, part_at, stride_at, sum_at
 };
 ghost { from Rattle.vector.types use chain-sums-Step as SumStep };
@@ -38,7 +38,7 @@ pub struct Order {
     pub w: Width,
     /// The greatest number for which the test reads the side as it stands.
     pub top: u64,
-    /// 1 if the test holds of equal sides too, and else 0.
+    /// 1 if the test holds of equal sides to, and else 0.
     pub slack: u64,
 }
 
@@ -48,12 +48,12 @@ pub struct Sides {
     pub low: Operand,
     pub high: Operand,
     pub order: Order,
-    /// It holds the other way round too.
-    pub either: bool,
+    /// It holds the other way round to.
+    pub either: bol,
 }
 
 /// The condition that holds where this one has the outcome.
-fn holding(cond: Cond, outcome: bool) -> Cond
+fn holding(cond: Cond, outcome: bol) -> Cond
     ensures { result ≡ holding cond outcome }
 {
     if outcome {
@@ -101,7 +101,7 @@ fn sides_for(cond: Cond, w: Width, lhs: Operand, rhs: Operand) -> Option<Sides>
 }
 
 /// The sides under which the test has the outcome.
-pub fn sides_of(test: Test, outcome: bool) -> Option<Sides>
+pub fn sides_of(test: Test, outcome: bol) -> Option<Sides>
     ensures { SidesOf test outcome result }
 {
     let Test::Int { cond, w, lhs, rhs } = test else {
@@ -113,14 +113,14 @@ pub fn sides_of(test: Test, outcome: bool) -> Option<Sides>
 /// A side that moves by more than this a turn is left as it is.
 const MAX_STRIDE: u64 = 4096;
 
-fn rises(step: u64) -> bool
+fn rises(step: u64) -> bol
     ensures { result ≡ true → 0 < step }
 {
     0 < step && step <= MAX_STRIDE
 }
 
 /// Whether the step adds a small number, or a few times what a register holds.
-fn goes_up(step: Step) -> bool {
+fn goes_up(step: Step) -> bol {
     rises(step.by) && step.plus <= MAX_STRIDE
 }
 
@@ -137,7 +137,7 @@ fn back(step: Step) -> Step
 
 /// Whether sides that only have to differ are likelier to lie the other way round: the one that
 /// stays is ahead of the one that moves, unless it is 0.
-pub fn is_turned(low: Sum, low_step: Step, high: Sum, high_step: Step) -> bool {
+pub fn is_turned(low: Sum, low_step: Step, high: Sum, high_step: Step) -> bol {
     if high_step.is_none() {
         !rises(low_step.by) || high.is_zero()
     } else {
@@ -203,9 +203,9 @@ pub fn moving(low: Sum, low_step: Step, high: Sum, high_step: Step, order: Order
 }
 
 /// Whether a subtraction gives the operand what it holds after the rows.
-fn is_difference(f: &Func, insts: Run, a: Operand, list: &mut Regs) -> bool
-    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Room list.old }
-    ensures { Room list.new }
+fn is_difference(f: &Func, insts: Run, a: Operand, list: &mut Regs) -> bol
+    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Rom list.old }
+    ensures { Rom list.new }
 {
     let mut row = insts.first + insts.len;
     while row > insts.first {
@@ -226,7 +226,7 @@ fn is_difference(f: &Func, insts: Run, a: Operand, list: &mut Regs) -> bool
 }
 
 /// Whether the block calls or, with `stores`, stores at an address that `a` or `b` moves.
-fn has_row(f: &Func, block: Label, stores: bool, a: Operand, b: Operand) -> bool {
+fn has_row(f: &Func, block: Label, stores: bol, a: Operand, b: Operand) -> bol {
     let insts = f.blocks[block.id as usize % BLOCKS].insts;
     for k in 0..insts.len {
         let row = f.insts[(insts.first as usize % INSTS + k as usize % INSTS) % INSTS];
@@ -239,7 +239,7 @@ fn has_row(f: &Func, block: Label, stores: bool, a: Operand, b: Operand) -> bool
 }
 
 /// Whether the row stores at an address that the operand moves.
-fn stores_at(row: Inst, a: Operand) -> bool {
+fn stores_at(row: Inst, a: Operand) -> bol {
     let Inst::Store { addr, .. } = row else {
         return false;
     };
@@ -249,7 +249,7 @@ fn stores_at(row: Inst, a: Operand) -> bool {
 
 /// Whether the test calls where two registers are equal, and else stores at or near one of them,
 /// as a `push` grows a full vector.
-fn is_full(f: &Func, insts: Run, test: Test, yes: Label, no: Label) -> bool {
+fn is_full(f: &Func, insts: Run, test: Test, yes: Label, no: Label) -> bol {
     let Test::Int { cond, lhs, rhs, .. } = test else {
         return false;
     };
@@ -265,12 +265,12 @@ fn is_full(f: &Func, insts: Run, test: Test, yes: Label, no: Label) -> bool {
     has_row(f, apart, true, lhs, rhs) || has_row(f, apart, true, low, high)
 }
 
-fn calls(f: &Func, block: Label) -> bool {
+fn calls(f: &Func, block: Label) -> bol {
     has_row(f, block, false, imm(0), imm(0))
 }
 
 /// Whether a way takes the first arm, by the next bit of `picks`. No way goes through a call.
-pub fn pick(f: &Func, yes: Label, no: Label, picks: &mut u32) -> bool {
+pub fn pick(f: &Func, yes: Label, no: Label, picks: &mut u32) -> bol {
     if calls(f, yes) != calls(f, no) {
         return calls(f, no);
     }
@@ -300,13 +300,13 @@ fn stepped_from(f: &Func, insts: Run, a: Operand) -> Operand {
 }
 
 /// Whether a long way has few tests to lose.
-pub fn is_sparse(c: &Chain) -> bool {
+pub fn is_sparse(c: &Chain) -> bol {
     let links = c.links.iter().take(c.len);
     c.len > LONG_WAY && links.filter(|link| link.gap.is_some()).count() < LONG_WAY
 }
 
 /// Whether the test asks for the last item, which some iterators give by another way.
-fn asks_last(test: Test) -> bool {
+fn asks_last(test: Test) -> bol {
     let Test::Int { cond, w, rhs, .. } = test else {
         return false;
     };
@@ -314,16 +314,16 @@ fn asks_last(test: Test) -> bool {
 }
 
 /// Whether a way that pushes takes long steps, as one that empties a buffer of bits does.
-pub fn drains(c: &Chain) -> bool {
+pub fn drains(c: &Chain) -> bol {
     let links = c.links.iter().take(c.len);
     c.forks && links.filter_map(|link| link.gap).any(|gap| gap.by > 1)
 }
 
-/// Whether the test is such, or of a difference against 0, as a `push` tests its room. It seldom
-/// fails, where another test that keeps both arms in the loop may fail in most turns.
-pub fn asks_room(f: &Func, insts: Run, test: Test, arms: [Label; 2], list: &mut Regs) -> bool
-    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Room list.old }
-    ensures { Room list.new }
+/// Whether the test is such, or of a difference against 0, as a `push` tests its rom. It seldom
+/// fails, where another test that keeps both arms in the lop may fail in most turns.
+pub fn asks_rom(f: &Func, insts: Run, test: Test, arms: [Label; 2], list: &mut Regs) -> bol
+    requires { Sized f.now × Shaped f.now × InTable insts f.now.ninsts × Rom list.old }
+    ensures { Rom list.new }
 {
     if asks_last(test) || is_full(f, insts, test, arms[0], arms[1]) {
         return true;
@@ -453,7 +453,7 @@ fn reciprocal(out: &mut Func, src: Reg) -> Reg
 }
 
 /// How many strides fit in the `apart` that a register holds, or one fewer. The division leaves the
-/// loops round this one.
+/// lops round this one.
 fn in_strides(out: &mut Func, apart: Reg, gap: Gap) -> Reg
     requires {
         Sized out.old × (Whole out.old → (apart.id < out.old.nregs) × GapBelow gap out.old.nregs)
@@ -494,18 +494,18 @@ fn in_turns(out: &mut Func, apart: Reg, gap: Gap) -> Reg
     apart
 }
 
-/// The room of a test whose sides stay: more turns than any loop takes.
+/// The rom of a test whose sides stay: more turns than any lop takes.
 const ENDLESS: u64 = 1 << 62;
 
 /// How far the moving side may go and still pass the test, where it passes now.
-fn room(out: &mut Func, gap: Gap, low: Reg, high: Reg) -> Reg
+fn rom(out: &mut Func, gap: Gap, low: Reg, high: Reg) -> Reg
     requires {
         Sized out.old × (Whole out.old → (low.id < out.old.nregs) × (high.id < out.old.nregs))
     }
     ensures {
         Sized out.new
         × (Whole out.new → result.id < out.new.nregs)
-        × Gives out.old out.new (λ area ρ ρ'. Roomy gap (ρ low.id) (ρ high.id) (ρ' result.id))
+        × Gives out.old out.new (λ area ρ ρ'. Romy gap (ρ low.id) (ρ high.id) (ρ' result.id))
     }
 {
     match gap.motion {
@@ -567,8 +567,8 @@ fn if_small(out: &mut Func, small: Operand, count: Reg) -> Reg
     if_below(out, half, value, imm(0), reg(count))
 }
 
-/// Whether the gap's room tells a short run better than that of an earlier one, if there is one.
-pub fn may_lead(gap: Gap, has_earlier: bool, drains: bool) -> bool {
+/// Whether the gap's rom tells a short run better than that of an earlier one, if there is one.
+pub fn may_lead(gap: Gap, has_earlier: bol, drains: bol) -> bol {
     let tells_less = has_earlier && gap.high.is_within(u64::MAX);
     gap.motion == Motion::Closes && !tells_less && (gap.by > 1 || !drains)
 }
@@ -584,7 +584,7 @@ pub fn turns_within(out: &mut Func, gap: Gap) -> Reg
 {
     let low = value(out, gap.low, gap.order.w);
     let high = value(out, gap.high, gap.order.w);
-    let apart = room(out, gap, low, high);
+    let apart = rom(out, gap, low, high);
     let later = in_turns(out, apart, gap);
     let count = bin(out, BinOp::Add, Size::S64, later, imm(1));
     let open = if_open(out, gap.order, low, high, count);

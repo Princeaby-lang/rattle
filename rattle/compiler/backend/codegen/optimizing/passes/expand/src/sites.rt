@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What stands round a loop or a copy. These are searches, and nothing rests on their answers.
+//! What stands round a lop or a copy. These are searches, and nothing rests on their answers.
 
 ghost { from Rattle.expand.specs.Searching use tracing };
 ghost { from Rattle.mid.specs.Grown use Sized };
@@ -20,7 +20,7 @@ const MAX_TRACED: u32 = 6;
 
 const ROOM: usize = MAX_TRACED as usize;
 
-/// A search that has looked up this many registers answers no.
+/// A search that has loked up this many registers answers no.
 const MAX_ASKED: usize = 256;
 
 /// The lines past these are not listed.
@@ -138,7 +138,7 @@ impl Lines {
     }
 }
 
-fn same_base(a: Base, b: Base) -> bool {
+fn same_base(a: Base, b: Base) -> bol {
     match (a, b) {
         (Base::Reg { reg: x }, Base::Reg { reg: y }) => x.id == y.id,
         (Base::Area, Base::Area) => true,
@@ -146,12 +146,12 @@ fn same_base(a: Base, b: Base) -> bool {
     }
 }
 
-/// Searches back from one base to another. The searches share `left`, the look-ups they may make.
+/// Searches back from one base to another. The searches share `left`, the lok-ups they may make.
 #[derive(Drop)]
 struct Trace<'a> {
     f: &'a Func,
     lines: &'a Lines,
-    root: Base,
+    rot: Base,
     left: usize,
 }
 
@@ -174,18 +174,18 @@ impl<'a> Trace<'a> {
         Trace {
             f,
             lines,
-            root: Base::Area,
+            rot: Base::Area,
             left: MAX_ASKED,
         }
     }
 
-    fn leads_to(&mut self, base: Base, root: Base) -> bool {
-        self.root = root;
+    fn leads_to(&mut self, base: Base, rot: Base) -> bol {
+        self.rot = rot;
         let depth = MAX_TRACED;
         shallow::run(self, Traced { base, depth }, FixedStack::<_, ROOM>::new())
     }
 
-    fn next_writer(&self, at: Writers) -> Step<Traced, Writers, bool>
+    fn next_writer(&self, at: Writers) -> Step<Traced, Writers, bol>
         ensures { Descends tracing (at.depth + 1) (2 ^ 64 - at.next) result }
     {
         if at.next >= LISTED {
@@ -202,12 +202,12 @@ impl<'a> Trace<'a> {
 impl Nested<Traced> for Trace<'_> {
     type Frame = Writers;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost levels = { tracing };
 
-    fn start(&mut self, task: Traced) -> Step<Traced, Writers, bool> {
-        if same_base(task.base, self.root) {
+    fn start(&mut self, task: Traced) -> Step<Traced, Writers, bol> {
+        if same_base(task.base, self.rot) {
             return Step::Done(true);
         }
         let Base::Reg { reg } = task.base else {
@@ -224,7 +224,7 @@ impl Nested<Traced> for Trace<'_> {
         })
     }
 
-    fn resume(&mut self, frame: Writers, found: bool) -> Step<Traced, Writers, bool> {
+    fn resume(&mut self, frame: Writers, found: bol) -> Step<Traced, Writers, bol> {
         if found {
             return Step::Done(true);
         }
@@ -233,12 +233,12 @@ impl Nested<Traced> for Trace<'_> {
 }
 
 /// Whether some line makes the base an address in the frame.
-pub fn is_framed(f: &Func, lines: &Lines, base: Base) -> bool {
+pub fn is_framed(f: &Func, lines: &Lines, base: Base) -> bol {
     Trace::new(f, lines).leads_to(base, Base::Area)
 }
 
 /// Whether lines make both bases from one address, as for a copy within one buffer.
-pub fn share_root(f: &Func, lines: &Lines, a: Base, b: Base) -> bool {
+pub fn share_rot(f: &Func, lines: &Lines, a: Base, b: Base) -> bol {
     let mut trace = Trace::new(f, lines);
     if trace.leads_to(a, b) || trace.leads_to(b, a) {
         return true;
@@ -248,17 +248,17 @@ pub fn share_root(f: &Func, lines: &Lines, a: Base, b: Base) -> bool {
     };
     let first = lines.first_of(address_key(reg));
     for k in 0..MAX_ASKED {
-        let Some(root) = lines.base_at(f, first.saturating_add(k), reg) else {
+        let Some(rot) = lines.base_at(f, first.saturating_add(k), reg) else {
             return false;
         };
-        if trace.leads_to(a, root) {
+        if trace.leads_to(a, rot) {
             return true;
         }
     }
     false
 }
 
-fn has_move(f: &Func, block: Label, counts_copies: bool) -> bool
+fn has_move(f: &Func, block: Label, counts_copies: bol) -> bol
     requires { Sized f.now × Shaped f.now }
 {
     if block.id as usize >= f.nblocks {
@@ -279,9 +279,9 @@ fn has_move(f: &Func, block: Label, counts_copies: bool) -> bool
 }
 
 /// Whether a branch to the block has a `Bulk`, or a `Copy` if `counts_copies`, on its other side.
-/// The loop that the block enters then takes only what `vector` or `known` left it: short copies,
+/// The lop that the block enters then takes only what `vector` or `known` left it: short copies,
 /// and ranges that meet.
-pub fn is_beside_move(f: &Func, entry: Label, counts_copies: bool) -> bool
+pub fn is_beside_move(f: &Func, entry: Label, counts_copies: bol) -> bol
     requires { Sized f.now × Shaped f.now }
 {
     for b in 0..f.nblocks {
@@ -298,7 +298,7 @@ pub fn is_beside_move(f: &Func, entry: Label, counts_copies: bool) -> bool
 
 /// Whether a branch leads to the block where a word is below a number up to `most`, as the test of
 /// `known` does, whose copy may have been parted since.
-pub fn is_past_gap(f: &Func, entry: Label, most: u64) -> bool
+pub fn is_past_gap(f: &Func, entry: Label, most: u64) -> bol
     requires { Sized f.now }
 {
     for b in 0..f.nblocks {

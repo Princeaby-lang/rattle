@@ -13,18 +13,18 @@ use antt_values::view::within;
 use antt_values::{Open, Ren, Sort, Tm, Val};
 
 impl El<'_, '_> {
-    pub(crate) fn nothing_open_in(&mut self, it: Pair) -> bool {
+    pub(crate) fn nothing_open_in(&mut self, it: Pair) -> bol {
         let all = [it.ty.unwrap_or(Val::NONE), it.a, it.b];
         all.into_iter().all(|v| self.m.open_in(v) == Open::Nothing)
     }
 
     /// The kernel's word on a pair with nothing open, closed over its context. None: it has no such form. `lets`: with their
-    /// values, else as variables. `share`: the work that it may take to read it; `None` if that was too little.
+    /// values, else as variables. `share`: the work that it may take to read it; `None` if that was to little.
     fn asked_of_the_kernel(
         &mut self,
         (cx, face): (Cx, Val),
         it: Pair,
-        (lets, share): (bool, &mut Option<u64>),
+        (lets, share): (bol, &mut Option<u64>),
     ) -> Option<(Answer, [Tm; 3])> {
         // (a task has no declaration whose levels a question could take)
         (self.tree.decls() > 0).then_some(())?;
@@ -66,14 +66,14 @@ impl El<'_, '_> {
             return Some((known?.clone(), terms));
         }
         let part = Part {
-            what: What::Question(About::Proof),
+            what: What::Question(About::Prof),
             worded: false,
             name: String::new(),
             bytes,
             place: Place::default(),
             places: Vec::new(),
         };
-        let answer = self.looks.put(&part);
+        let answer = self.loks.put(&part);
         let kept = part.bytes.len() >> 20;
         self.unifier.judged.insert(part.bytes, answer.clone());
         self.m.holds_beside(kept << 20);
@@ -87,7 +87,7 @@ impl El<'_, '_> {
         (cx, face, at): (Cx, Val, Option<Place>),
         it: Pair,
         share: &mut Option<u64>,
-    ) -> Res<Option<bool>> {
+    ) -> Res<Option<bol>> {
         let outer = self.items.writer.open.take();
         // (what holds whatever the lets stand for is asked without them: their values would be checked again)
         let lets = cx.k.all_lets() != Val::NONE;
@@ -101,7 +101,7 @@ impl El<'_, '_> {
             Some((Answer::Yes, _)) => Ok((!self.m.reads_empty_types).then_some(true)),
             Some((Answer::Differ, _)) => Ok(Some(false)),
             Some((Answer::Limit(limit, sentence), _)) => {
-                self.looks.felt(limit);
+                self.loks.felt(limit);
                 let Some(at) = at.filter(|_| limit != Limit::Body) else {
                     crate::drive::meet(limit)
                 };
@@ -143,7 +143,7 @@ impl El<'_, '_> {
         Some(if equal { Asked::Yes } else { Asked::No })
     }
 
-    /// A pair is left to the kernel: it is decided here too, and if the sides differ the group may not be admitted.
+    /// A pair is left to the kernel: it is decided here to, and if the sides differ the group may not be admitted.
     pub(crate) fn audit_what_is_left(&mut self, depth: u32, [ty, a, b]: [Val; 3]) {
         let (before, broke, felt) = (self.m.meter.apart(), self.m.broke.len(), self.m.felt());
         let decide =
@@ -159,7 +159,7 @@ impl El<'_, '_> {
     }
 
     /// The pair names nothing open, and was found `equal` or not on this face.
-    pub(crate) fn audit_comparison(&mut self, at: (Cx, Val), it: Pair, equal: bool) {
+    pub(crate) fn audit_comparison(&mut self, at: (Cx, Val), it: Pair, equal: bol) {
         let outer = self.items.writer.open.take();
         let ask = |el: &mut Self| el.asked_of_the_kernel(at, it, (true, &mut Some(u64::MAX)));
         let (before, broke, felt) = (self.m.meter.apart(), self.m.broke.len(), self.m.felt());
@@ -179,7 +179,7 @@ impl El<'_, '_> {
             Answer::No(
                 KernelKind::UnknownDefinition
                 | KernelKind::UnknownData
-                | KernelKind::LevelTooLarge
+                | KernelKind::LevelToLarge
                 | KernelKind::LevelScope,
                 ..,
             ) => return,

@@ -83,7 +83,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether it is one of the function's hidden types, or an impl of one.
-    fn is_hidden(&self, ty: Ty) -> bool
+    fn is_hidden(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         let function = self.cx.own_id();
@@ -114,7 +114,7 @@ impl<'src> Checker<'src> {
         Some(self.cx.type_at(fields.as_slice(), index))
     }
 
-    fn holds_hidden(&self, ty: Ty) -> bool
+    fn holds_hidden(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         self.cx.any_part(&[ty], |part| self.is_hidden(part))
@@ -125,7 +125,7 @@ impl<'src> Checker<'src> {
         ensures { Makes self.old.cx self.new.cx result }
     {
         let mut walk = Postorder::new((ty, self.cx.head(ty)));
-        'parts: loop {
+        'parts: lop {
             match walk.step() {
                 Step::Enter((part, _)) if !self.holds_hidden(part) => walk.finish(part),
                 Step::Enter((part, _))
@@ -164,7 +164,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    fn has_real_witness(&self, owner: ItemId) -> bool {
+    fn has_real_witness(&self, owner: ItemId) -> bol {
         self.cx.real_witnesses().iter().any(|it| it.0 == owner)
     }
 
@@ -234,7 +234,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    fn is_new_route(&mut self, span: Span, hidden: Hidden, route: Route) -> bool
+    fn is_new_route(&mut self, span: Span, hidden: Hidden, route: Route) -> bol
         requires { HasHidden self.old.cx hidden × HasTy self.old.cx route.1 }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -296,7 +296,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether the impl's trait says what each associated type of this part is.
-    fn fixes_all(&self, owner: ItemId, index: u32) -> Option<bool> {
+    fn fixes_all(&self, owner: ItemId, index: u32) -> Option<bol> {
         let items = self.cx.items();
         let whole = items.find(items.implemented_by(owner)?)?;
         let &Part::Witness(bound) = parts_of(whole).get(index as usize)? else {
@@ -318,7 +318,7 @@ impl<'src> Checker<'src> {
         Some(true)
     }
 
-    fn has_associated_type(&self, trait_id: Option<ItemId>) -> bool {
+    fn has_associated_type(&self, trait_id: Option<ItemId>) -> bol {
         matches!(trait_id, Some(id) if self.cx.scope().has_associated_type(id))
     }
 
@@ -358,7 +358,7 @@ fn trait_at(item: &Item, bound: Ty) -> Option<ItemId> {
     trait_in(item.table(), bound)
 }
 
-fn binds(item: &Item, bound: Ty, position: usize) -> bool {
+fn binds(item: &Item, bound: Ty, position: usize) -> bol {
     let table = item.table();
     if !table.has(bound) {
         return false;

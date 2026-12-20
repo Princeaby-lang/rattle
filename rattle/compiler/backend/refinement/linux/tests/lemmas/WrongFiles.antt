@@ -13,10 +13,10 @@ from Rattle.linux_tests.specs.Lemmas.Run use
 from Rattle.x86_processor.specs.Subset use is_ordinary_family, is_plain_avx512
 from RattleBehavior.Behavior use Snapshot, Source, Status, exited, running
 from RattleBehavior.Budget use RuntimeConfig
-from RattleBehavior.Proofs.Behavior use IsUnfinished
-from RattleBehavior.Proofs.Locals use none_need_nothing
+from RattleBehavior.Profs.Behavior use IsUnfinished
+from RattleBehavior.Profs.Locals use none_need_nothing
 from RattleBehaviorTests.OneCall use
-    HarmlessCall, may_not_skip_call, may_not_spin, never_hangs, one_call, one_call_is_safe, roomy
+    HarmlessCall, may_not_skip_call, may_not_spin, never_hangs, one_call, one_call_is_safe, romy
 from X86.Base.Bits use toNat
 from X86.Base.Lts use Reachable
 from X86.Decode.Decoder use decode
@@ -36,9 +36,9 @@ use X86User.Machine.Properties
 from X86User.Machine.Properties use Closed-blocked, Run-Fair
 from X86User.Machine.Step use Activity
 from X86User.Machine.UserMachine use Thread, Threads-get, seenBy
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use all_below, of_all_below
-from std.Bool use Bool, false, false≢true, not, true, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use all_below, of_all_below
+from std.Bol use Bol, false, false≢true, not, true, ◌||◌
 from std.HLevel use ⊥_prop
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ∥∥₁_elim
@@ -71,12 +71,12 @@ abbrev EndsSilently : Status → Machine → Type 0
 EndsSilently status first = (snapshot (in_world (after_steps first 20))).status ≡ status
 
 does_exit : Loads skips_the_call (EndsSilently (exited 0))
-unfolding x86_user-specs-Proofs-Unfold-all advance
+unfolding x86_user-specs-Profs-Unfold-all advance
 does_exit = when_loaded (loaded skips_the_call) (EndsSilently (exited 0)) refl
 
 -- ## An instruction outside the subset
 
-abbrev is_left_out : Option Instr → Bool
+abbrev is_left_out : Option Instr → Bol
 is_left_out (some it) = not (is_ordinary_family it || is_plain_avx512 it)
 is_left_out none = false
 
@@ -98,10 +98,10 @@ abbrev StartsOutside : Machine → Type 0
 StartsOutside first = IsOutside first (Threads-get first.threads main_thread)
 
 does_nest : Loads nests_a_frame StartsOutside
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 does_nest = when_loaded (loaded nests_a_frame) StartsOutside (refl, refl)
 
-leaves_subset : {uses_avx512 : Bool} (first : Machine) (thread : Thread interface State)
+leaves_subset : {uses_avx512 : Bol} (first : Machine) (thread : Thread interface State)
     → Threads-get first.threads main_thread ≡ thread
     → IsOutside first thread
     → ¬ (KeepsToSubset uses_avx512 host first)
@@ -117,7 +117,7 @@ leaves_subset _ _ _ never _ = never
 
 -- ## A fair run that spins
 
-abbrev is_running : Machine → Bool
+abbrev is_running : Machine → Bol
 is_running machine = elim (snapshot (in_world machine)).status [ running ↦ true | _ ↦ false ]
 
 abbrev Drains : (slot : ℕ) → Machine → Type 0
@@ -136,7 +136,7 @@ record Repeats (first : Machine) : Type 0 where
   runs : all_below 7 (λ time. is_running (after_steps first time)) ≡ true
 
 does_repeat : Loads spins Repeats
-unfolding x86_user-specs-Proofs-Unfold-all advance Memory-ordered
+unfolding x86_user-specs-Profs-Unfold-all advance Memory-ordered
 does_repeat = when_loaded (loaded spins) Repeats (record {
   is_back = refl;
   has_no_copies = refl;
@@ -214,7 +214,7 @@ mod _ (first : Machine) (it : Repeats first) where
       ∙ of_all_below 7 (λ time. is_running (after_steps first time)) it.runs (time % 7) omega
 
 running_is_unfinished : (status : Status)
-    → elim status as (λ _. Bool) [ running ↦ true | _ ↦ false ] ≡ true
+    → elim status as (λ _. Bol) [ running ↦ true | _ ↦ false ] ≡ true
     → IsUnfinished status
 running_is_unfinished running _ = tt
 running_is_unfinished _ never = absurd (false≢true never)
@@ -225,12 +225,12 @@ is_left_alone _ = grind_qf
 -- ## The theorem rejects them
 
 pub launch_is_valid : Launch-valid launch ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 launch_is_valid = refl
 
--- With a page for the thread locals, these become `roomy`.
+-- With a page for the thread locals, these become `romy`.
 abbrev pub compiled_sizes : RuntimeConfig
-compiled_sizes = record roomy { thread_overhead = 4096 }
+compiled_sizes = record romy { thread_overhead = 4096 }
 
 mod _ (any_call : HarmlessCall) where
   abbrev pub call : HarmlessCall
@@ -264,15 +264,15 @@ mod _ (any_call : HarmlessCall) where
       → RunsAs (one_call call) host never_hangs (in_world first) linux
       → Properties.Reachable x86Isa host linux (outside never_hangs) (in_world first) now
       → GoesOnFrom (one_call call) never_hangs (snapshot now)
-  through now proof reached =
+  through now prof reached =
       on_a_fair_run (one_call call) (one_call_is_safe call) never_hangs _
-        (proof.is_explained now reached)
+        (prof.is_explained now reached)
 
   skipping_the_call_is_wrong : ¬ (IsExecutableOf compiled skips_the_call)
   skipping_the_call_is_wrong claim =
       let (first, found, ends) = does_exit in
-      let proof = runs_as skips_the_call first found claim in
-      ∥∥₁_elim (through _ proof (is_reached first 20)) ⊥_prop λ (behavior, why, same).
+      let prof = runs_as skips_the_call first found claim in
+      ∥∥₁_elim (through _ prof (is_reached first 20)) ⊥_prop λ (behavior, why, same).
         may_not_skip_call call behavior ∣ why ∣₁ 0 0 (ap (λ (it : Snapshot). it.status) same ∙ ends)
           (ap (λ (it : Snapshot). it.trace) same)
 

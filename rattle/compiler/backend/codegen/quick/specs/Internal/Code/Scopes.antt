@@ -16,7 +16,7 @@ from Rattle.flat.specs.Internal.Code.Sized use
 from Rattle.flat.specs.Internal.Existing use IsIndexed, LabelExists, StaysIndexed
 use Rattle.flat.specs.Internal.Flow as Flows
 from Rattle.flat.specs.Internal.Holding use DatumExists
-from Rattle.flat.specs.Open use BindsHere, EndsLoop, Jumps
+from Rattle.flat.specs.Open use BindsHere, EndsLop, Jumps
 from Rattle.flat.specs.Types.FromCodeReader use Reader
 from Rattle.flat.types use
     builder-Builder as Builder, from_code-control-Arms as Arms, from_code-control-Scope as Scope,
@@ -27,9 +27,9 @@ from Rattle.specializer_passes.specs.Nested use HasBodies, op_at
 from Rattle.specializer_rules.specs.Source use closes
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use at
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use false, not, true, ◌&&◌
+from std.Bol use false, not, true, ◌&&◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -68,7 +68,7 @@ pub record CanBegin (now : State) (position : ℕ) : Type 0 where
   pub made : HasLanded now.r now.s × CanRunAt now.r now.s position
 
 -- The first of these arms of the switch at `start` begins at `case`.
-pub record CanChoose (now : State) (start case : ℕ) (arms : Arms) : Type 0 where
+pub record CanChose (now : State) (start case : ℕ) (arms : Arms) : Type 0 where
   pub exist :
       HoldsExisting now.r × DatumExists now.r.l arms.tested × LabelExists now.r.l.b arms.done
   pub between : IsBetween now.r
@@ -154,7 +154,7 @@ mod _ (old : State) (end : ℕ) (last : State) (next : ℕ) where
     pub back : Builder
     pub new : Builder
     pub ends : EndsAs (record old.r { l.b = new })
-    pub meaning : Jumps old.r.l.b back top × EndsLoop back new top
+    pub meaning : Jumps old.r.l.b back top × EndsLop back new top
     pub exists : StaysIndexed old.r.l.b back × StaysIndexed back new
     pub flows : Flows.JumpsTo old.r.l.b back top × Flows.Leaves back new top
 
@@ -164,17 +164,17 @@ pub record RunsAndLands (old : State) (from start done : ℕ) (last : State) (ne
   pub body : HasReadBody old inner from start end
   pub lands : Lands inner end last next start done
 
-pub record ChoosesAndLands (old : State) (start case : ℕ) (arms : Arms) (last : State) (next : ℕ)
+pub record ChosesAndLands (old : State) (start case : ℕ) (arms : Arms) (last : State) (next : ℕ)
     : Type 1 where
   pub inner : State
   pub end : ℕ
-  pub chooses : HasReadArms old inner start case arms end
+  pub choses : HasReadArms old inner start case arms end
   pub lands : Lands inner end last next start arms.done
 
 -- The statement at `start` can go on after a body that ends at `end`.
 abbrev pub Resumes : Scope → (start : ℕ) → State → (end : ℕ) → Type 0
 Resumes (Scope.Storage _) _ _ end = end ≤ 2 ^ 31
-Resumes (Scope.Loop top) _ now end =
+Resumes (Scope.Lop top) _ now end =
     IsIndexed now.r.l.b × LabelExists now.r.l.b top × (end ≤ 2 ^ 31)
 Resumes (Scope.OnTrue done other) start now end =
     CanLand now.r start done
@@ -184,19 +184,19 @@ Resumes (Scope.OnTrue done other) start now end =
 Resumes (Scope.Arm next rest) start now end =
     CanLand now.r start rest.done
     × LabelExists now.r.l.b next
-    × ((exit : Exit now.r start rest.done next) → CanChoose (past now exit) start end rest)
+    × ((exit : Exit now.r start rest.done next) → CanChose (past now exit) start end rest)
 Resumes (Scope.Last done) start now end = CanLand now.r start done × (end ≤ 2 ^ 31)
 
 -- What the statement does from `end` to its own end.
 abbrev pub Finishes : Scope → (start : ℕ) → State → (end : ℕ) (last : State) (next : ℕ) → Type 1
 Finishes (Scope.Storage outer) _ now end last next =
     Fact (EndsAs now end last next (record now.r { l.b.scope = outer }))
-Finishes (Scope.Loop top) _ now end last next = Fact (Repeats now end last next top)
+Finishes (Scope.Lop top) _ now end last next = Fact (Repeats now end last next top)
 Finishes (Scope.OnTrue done other) start now end last next =
     (exit : Exit now.r start done other) × RunsAndLands (past now exit) (end + 1) start done last
       next
 Finishes (Scope.Arm label rest) start now end last next =
-    (exit : Exit now.r start rest.done label) × ChoosesAndLands (past now exit) start end rest last
+    (exit : Exit now.r start rest.done label) × ChosesAndLands (past now exit) start end rest last
       next
 Finishes (Scope.Last done) start now end last next = Fact (Lands now end last next start done)
 

@@ -47,15 +47,15 @@ struct Showing<'p> {
 }
 
 impl El<'_, '_> {
-    /// `root` under the binders, in the call's context with those bound.
+    /// `rot` under the binders, in the call's context with those bound.
     fn beneath_its_binders(
         &mut self,
         s: &Showing,
-        root: u32,
+        rot: u32,
         binders: &[(String, u32)],
     ) -> (crate::Cx, Tm) {
         let (first, star) = (s.handed.open.len() as u32, self.mk(Node::Star));
-        let t = (binders.iter()).fold(s.terms[&root], |t, _| {
+        let t = (binders.iter()).fold(s.terms[&rot], |t, _| {
             self.m.out().lam(Name(0), Binder::Term, t)
         });
         let tele =
@@ -126,10 +126,10 @@ impl El<'_, '_> {
     }
 
     pub(super) fn as_told(&mut self, met: &Met, handed: &Handed, parts: &mut Parts) {
-        let mut roots = Vec::new();
+        let mut rots = Vec::new();
         let mut note = |it: &mut Datum| {
-            if let Datum::Term(root, binders) | Datum::Written(root, binders) = it {
-                roots.extend([*root].into_iter().chain(binders.iter().map(|it| it.1)));
+            if let Datum::Term(rot, binders) | Datum::Written(rot, binders) = it {
+                rots.extend([*rot].into_iter().chain(binders.iter().map(|it| it.1)));
             }
         };
         for (_, it) in &mut parts.fields {
@@ -143,8 +143,8 @@ impl El<'_, '_> {
             });
         }
         let nodes = std::mem::take(&mut parts.nodes);
-        let terms = self.m.terms_from(&nodes, &roots).unwrap_or_default();
-        let (terms, blanks) = (roots.into_iter().zip(terms).collect(), Vec::new());
+        let terms = self.m.terms_from(&nodes, &rots).unwrap_or_default();
+        let (terms, blanks) = (rots.into_iter().zip(terms).collect(), Vec::new());
         let mut s = Showing {
             met,
             handed,
@@ -182,10 +182,10 @@ impl El<'_, '_> {
             }
         }
         let shown = |el: &mut Self, it: &mut Datum| match it {
-            Datum::Term(root, binders) | Datum::Written(root, binders) => {
-                let (t, binders) = (*root, std::mem::take(binders));
+            Datum::Term(rot, binders) | Datum::Written(rot, binders) => {
+                let (t, binders) = (*rot, std::mem::take(binders));
                 let find = |el: &mut Self| el.beneath_its_binders(&s, t, &binders);
-                *root = el.show_found(met.cx, find).0;
+                *rot = el.show_found(met.cx, find).0;
             }
             Datum::Level(k) => match handed.levels.get(*k as usize) {
                 Some(p) => *k = p - antt_values::FIRST_BLANK,

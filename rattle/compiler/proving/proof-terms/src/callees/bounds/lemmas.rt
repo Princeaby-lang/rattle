@@ -4,7 +4,7 @@
 //! That an impl keeps a default guarantee or an allowance, proved once for each call.
 //!
 //! Each method of an impl rests on that impl's bounds. An impl that is reached again gets a lemma, or
-//! else a proof would grow exponentially with the depth of a type.
+//! else a prof would grow exponentially with the depth of a type.
 
 use crate::builder::Builder;
 use crate::callees::bounds::allowances::{by_allowance_or, for_other_operations};
@@ -27,13 +27,13 @@ struct Begun<'a> {
     below: Below,
 }
 
-/// What a proof has come to so far.
+/// What a prof has come to so far.
 #[derive(Clone, Copy)]
 struct Below {
     method_count: u32,
-    needs_own_bound: bool,
+    needs_own_bound: bol,
     /// What an opened `dyn` promises can't be stated apart from the call.
-    needs_promise: bool,
+    needs_promise: bol,
 }
 
 const NOTHING: Below = Below {
@@ -45,10 +45,10 @@ const NOTHING: Below = Below {
 #[derive(Drop)]
 struct Ended<'a> {
     begun: Begun<'a>,
-    proof: Expr<'a>,
-    /// What each use has in place of the proof.
+    prof: Expr<'a>,
+    /// What each use has in place of the prof.
     cited: Hole,
-    is_reused: bool,
+    is_reused: bol,
 }
 
 #[derive(Drop)]
@@ -72,12 +72,12 @@ impl Guarantee {
         }
     }
 
-    /// Binds the variables that a proof starts from.
-    fn from_premises<'a>(self, x: &'a Exprs, proof: Expr<'a>) -> Expr<'a> {
+    /// Binds the variables that a prof starts from.
+    fn from_premises<'a>(self, x: &'a Exprs, prof: Expr<'a>) -> Expr<'a> {
         match self {
-            Guarantee::Ends => x.function(&["total"], proof),
-            Guarantee::NeverPanics => x.function(&["cause"], proof),
-            Guarantee::KeepsAllowance => for_other_operations(x, proof),
+            Guarantee::Ends => x.function(&["total"], prof),
+            Guarantee::NeverPanics => x.function(&["cause"], prof),
+            Guarantee::KeepsAllowance => for_other_operations(x, prof),
         }
     }
 }
@@ -131,15 +131,15 @@ impl<'a> Lemmas<'a> {
         }
     }
 
-    /// Takes the proof about the latest witness, and gives what cites it.
-    pub(super) fn end(&mut self, x: &'a Exprs, proof: Expr<'a>) -> Expr<'a> {
+    /// Takes the prof about the latest witness, and gives what cites it.
+    pub(super) fn end(&mut self, x: &'a Exprs, prof: Expr<'a>) -> Expr<'a> {
         let Some(begun) = self.begun.pop() else {
-            return proof;
+            return prof;
         };
         let (below, cited) = (begun.below, x.hole());
         self.ended.push(Ended {
             begun,
-            proof,
+            prof,
             cited,
             is_reused: false,
         });
@@ -158,7 +158,7 @@ pub(super) fn any_call<'a>(x: &'a Exprs) -> Expr<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// What cites the proof about this witness, if there is one already.
+    /// What cites the prof about this witness, if there is one already.
     pub(super) fn cite_lemma(
         &self,
         lemmas: &mut Lemmas<'a>,
@@ -180,7 +180,7 @@ impl<'a> Builder<'a> {
         Some(self.exprs.at(cited))
     }
 
-    /// Puts the lemmas around the proof that cites them. A proof with one use or one method stays in place.
+    /// Puts the lemmas around the prof that cites them. A prof with one use or one method stays in place.
     pub(super) fn with_lemmas(&mut self, lemmas: &Lemmas<'a>, mut whole: Expr<'a>) -> Expr<'a> {
         let (x, guarantee) = (self.exprs, lemmas.guarantee);
         for it in lemmas.ended.iter().rev() {
@@ -190,12 +190,12 @@ impl<'a> Builder<'a> {
                 && let Some(claim) = self.lemma_claim(guarantee, &it.begun)
             {
                 let binder = x.fresh("kept");
-                let proof = x.lambda(call_binder(x), guarantee.from_premises(x, it.proof));
-                let lemma = x.call("as_typed", &[claim, proof]);
+                let prof = x.lambda(call_binder(x), guarantee.from_premises(x, it.prof));
+                let lemma = x.call("as_typed", &[claim, prof]);
                 x.fill(it.cited, used(x, guarantee, &it.begun, binder));
                 whole = x.add(Node::Let(binder, lemma, whole));
             } else {
-                x.fill(it.cited, it.proof);
+                x.fill(it.cited, it.prof);
             }
         }
         x.add(Node::Given(call_binder(x), lemmas.call, whole))

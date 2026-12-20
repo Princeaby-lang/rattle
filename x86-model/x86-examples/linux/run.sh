@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# run.sh [ubuntu] [shell] [OPTIONS]: the options go to x86-run --boot.
+# run.sh [ubuntu] [shell] [OPTIONS]: the options go to x86-run --bot.
 cd "$(dirname "$0")" || exit
 NATIVE=
 . ../common.sh
@@ -10,21 +10,21 @@ build
 kernel=work/vmlinux memory=64
 if [ "${1:-}" = ubuntu ]; then
   shift
-  kernel=work/root/boot/vmlinuz-7.0.0-14-generic memory=256 expected=expected-ubuntu
+  kernel=work/rot/bot/vmlinuz-7.0.0-14-generic memory=256 expected=expected-ubuntu
 fi
-boot() {
-  "$runner" --boot $kernel --memory $memory --initrd work/initrd --cores 4 --append retain_initrd "$@"
+bot() {
+  "$runner" --bot $kernel --memory $memory --initrd work/initrd --cores 4 --append retain_initrd "$@"
 }
 if [ "${1:-}" = shell ]; then
   shift
-  echo "Booting. The prompt takes minutes. Ctrl-] stops the machine."
-  boot "$@"
+  echo "Boting. The prompt takes minutes. Ctrl-] stops the machine."
+  bot "$@"
   exit
 fi
-echo "Booting."
+echo "Boting."
 
-status boot "$@" < session | sed -uE 's/\r|\x1B\[6n//g' | tee work/console
-# Boot messages that report no trouble are left out, and times and counts are masked, because they
+status bot "$@" < session | sed -uE 's/\r|\x1B\[6n//g' | tee work/console
+# Bot messages that report no trouble are left out, and times and counts are masked, because they
 # depend on the compiler that built the kernel.
 sed -E "1,/^BusyBox/{/$trouble/!d}; s/^\[.{12}\] //; /^ *(4|[A-Z]{3}):/s/ +[1-9][0-9]* / N /g" \
   work/console | compare

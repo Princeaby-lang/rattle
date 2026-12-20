@@ -41,9 +41,9 @@ record Holds : Type 1 where
   big : Big
 "#;
 
-/// What is said of `it : goal`, proved by `proof`: nothing if it is admitted.
-fn told_after(before: &str, goal: &str, proof: &str) -> (String, u64) {
-    let src = format!("{PRE}\n{before}\nit : {goal}\nit {proof}\n");
+/// What is said of `it : goal`, proved by `prof`: nothing if it is admitted.
+fn told_after(before: &str, goal: &str, prof: &str) -> (String, u64) {
+    let src = format!("{PRE}\n{before}\nit : {goal}\nit {prof}\n");
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
@@ -67,7 +67,7 @@ record Around : Type 1 where
 record Further : Type 1 where
   around : Around
 ";
-    for (goal, proof) in [
+    for (goal, prof) in [
         ("Around → (b : Big) × P zero", "c = assumption"),
         ("Around → P (suc zero)", "= assumption"),
         ("Further → P (suc zero) × ℕ", "c = assumption"),
@@ -77,7 +77,7 @@ record Further : Type 1 where
             "c = (assumption, λ _. c.m)",
         ),
     ] {
-        assert_eq!(told_after(before, goal, proof).0, "", "{goal}");
+        assert_eq!(told_after(before, goal, prof).0, "", "{goal}");
     }
     let (said, _) = told_after(
         before,
@@ -86,9 +86,9 @@ record Further : Type 1 where
     );
     assert_eq!(said, "");
     for call in ["assumption", "search (first (assumption) zero)"] {
-        let proof = format!("c = (first_of ({call}, search zero), λ _. c.around.m)");
+        let prof = format!("c = (first_of ({call}, search zero), λ _. c.around.m)");
         let goal = "(c : Further) → (n : ℕ) × Path ℕ n c.around.m";
-        assert_eq!(told_after(before, goal, &proof).0, "", "{call}");
+        assert_eq!(told_after(before, goal, &prof).0, "", "{call}");
     }
     let twice: String = (0..30)
         .map(|j| {
@@ -140,7 +140,7 @@ fn a_goal_is_not_read_back_where_nothing_is_open() {
     }
 }
 
-/// Cost guard: the proof of a pair is not read back at each pair around it.
+/// Cost guard: the prof of a pair is not read back at each pair around it.
 #[test]
 fn nested_pairs_cost_in_proportion() {
     let many = "abbrev Many : ℕ → Type 0\nMany zero = P zero\nMany (suc k) = P zero × Many k\n";
@@ -171,8 +171,8 @@ fn every_part_that_is_left_is_named() {
     let long = format!("Path ℕ ({long}) (suc ({long}))");
     let goal = format!("{long} → P (suc zero) × {long}");
     let all = format!("axiom all : {goal}\n");
-    let proof = "h = first_of (assumption, assumption (all h))";
-    let (said, steps) = told_after(&all, &goal, proof);
+    let prof = "h = first_of (assumption, assumption (all h))";
+    let (said, steps) = told_after(&all, &goal, prof);
     assert!(said.is_empty() && steps < 10_000, "{said} {steps}");
     let (said, _) = told_after("", &goal, "h = assumption");
     assert!(said.contains("has the type `P 1`"), "{said}");
@@ -219,7 +219,7 @@ fn a_part_that_is_left_is_told_as_data() {
 
 #[test]
 fn the_fragment() {
-    for (goal, proof) in [
+    for (goal, prof) in [
         (
             "Unit {0} × Path ℕ (twice (suc zero)) (suc (suc zero))",
             "= assumption",
@@ -250,14 +250,14 @@ fn the_fragment() {
             "n p = first_of (assumption p_one, search)",
         ),
     ] {
-        let (said, _) = told_after("", goal, proof);
+        let (said, _) = told_after("", goal, prof);
         assert_eq!(said, "", "{goal}");
     }
 }
 
 #[test]
 fn a_refusal_names_the_part() {
-    for (goal, proof, told) in [
+    for (goal, prof, told) in [
         (
             "(n : ℕ) → P n → P (suc n)",
             "n p = assumption p_up",
@@ -280,7 +280,7 @@ fn a_refusal_names_the_part() {
             "has the type `(x : ℕ) × P x`",
         ),
     ] {
-        let (said, _) = told_after("", goal, proof);
+        let (said, _) = told_after("", goal, prof);
         assert!(said.contains(told), "{said}");
     }
 }

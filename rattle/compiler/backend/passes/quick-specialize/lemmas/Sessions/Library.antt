@@ -17,13 +17,13 @@ from Rattle.specializer.specs.Valid.Shelf use IsValidShelf, of_Shelf
 from Rattle.specializer.types use library-Library as Library, library-Shelf as Shelf
 from RattleLanguage.Types use Declarations
 from RattleLemmas.Options use IsNone, IsSome, or_else
-from RattleLemmas.Proofs.Lists.Parts use drop_next
-from RattleLemmas.Proofs.Tests use or_of_left, or_of_right
+from RattleLemmas.Profs.Lists.Parts use drop_next
+from RattleLemmas.Profs.Tests use or_of_left, or_of_right
 from RattleLists.Members use in_front_or_last, in_parts
 from RattleOwnership.References use RefValue as Bor
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -40,17 +40,17 @@ with_key P old new key value updates earlier holds id it found =
     by_test (eqb key id) refl (sym (updates id) ∙ found)
   where
     by_test :
-        (test : Bool) → eqb key id ≡ test → cond test (Some value) (old id) ≡ Some it → P id it
+        (test : Bol) → eqb key id ≡ test → cond test (Some value) (old id) ≡ Some it → P id it
     by_test true is_same now =
         let same : key ≡ id = grind_qf in let kept : value ≡ it = cc now in rw (same, kept) at holds
     by_test false _ now = earlier id it now
 
-pub is_item_for : (id : ℕ) (item : Item) → (item.id ≡ id) × IsNone item.root → IsItemFor id item
-is_item_for id item (has_id, no_root) = record {
+pub is_item_for : (id : ℕ) (item : Item) → (item.id ≡ id) × IsNone item.rot → IsItemFor id item
+is_item_for id item (has_id, no_rot) = record {
   has_id = has_id;
   is_plain = λ _ declares. record {
     declares = rw has_id declares;
-    root = λ _ found. absurd (cc (no_root, found));
+    rot = λ _ found. absurd (cc (no_rot, found));
   };
 }
 
@@ -90,18 +90,18 @@ first_from shelves index id shelf (inside, found) is =
 mod _ {P : ℕ → Type 0} where
   pub all_of_both :
       (front back : List ℕ) → AllAre P front → AllAre P back → AllAre P (front ++ back)
-  all_of_both front back sooner later = record {
+  all_of_both front back soner later = record {
     each = λ id listed. elim (in_parts front back id listed) [
-      | inl early ↦ sooner.each id early
+      | inl early ↦ soner.each id early
       | inr late ↦ later.each id late
     ];
   }
 
   pub all_with :
       (front : List ℕ) (last : ℕ) → AllAre P front → P last → AllAre P (front ++ [ last ])
-  all_with front last sooner holds = record {
+  all_with front last soner holds = record {
     each = λ id listed. elim (in_front_or_last front last id listed) [
-      | inl early ↦ sooner.each id early
+      | inl early ↦ soner.each id early
       | inr same ↦ subst P (sym same) holds
     ];
   }
@@ -119,11 +119,11 @@ mod _ {A : Type 0} (old new : ℕ → Option A) (key : ℕ) (value : A)
   pub has_old_key : (id : ℕ) → IsSome (old id) → IsSome (new id)
   has_old_key id had = rw (updates id) (by_test (eqb key id))
     where
-      by_test : (test : Bool) → IsSome (cond test (Some value) (old id))
+      by_test : (test : Bol) → IsSome (cond test (Some value) (old id))
       by_test true = refl
       by_test false = had
 
 pub either_still :
-    (a b c d : Bool) → (a ≡ true → c ≡ true) × (b ≡ true → d ≡ true) → a || b ≡ true → c || d ≡ true
+    (a b c d : Bol) → (a ≡ true → c ≡ true) × (b ≡ true → d ≡ true) → a || b ≡ true → c || d ≡ true
 either_still true _ c d keeps _ = or_of_left c d (keeps.0 refl)
 either_still false _ c d keeps second = or_of_right c d (keeps.1 second)

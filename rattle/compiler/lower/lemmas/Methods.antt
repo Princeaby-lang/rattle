@@ -24,12 +24,12 @@ from Rattle.types.types use
     table-Ty as Ty
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Lists.Maps use get_elem?-map
-from RattleLemmas.Proofs.Quantifiers use All-Contains
+from RattleLemmas.Profs.Lists.Maps use get_elem?-map
+from RattleLemmas.Profs.Quantifiers use All-Contains
 from RattleLemmas.Quantifiers use All, Contains
 from RattleLists.Cases use not_none, same_some
 from native.List use get_elem?, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, map as option_map, none as None, some as Some
@@ -47,7 +47,7 @@ mapped : {A B : Type 0} (f : A → B) (first : Option A) (b : B)
 mapped f (Some a) b is = (a, refl, same_some {a = f a} {b = b} is)
 mapped _ None b never = absurd (not_none {a = b} never)
 
-chosen : {A B : Type 0} (test : Bool) (a found : A) (b : B) (other : A × B)
+chosen : {A B : Type 0} (test : Bol) (a found : A) (b : B) (other : A × B)
     → cond test (Some a) None ≡ Some found
     → cond test (a, b) other ≡ (found, b)
 chosen true a found _ _ is = rw (same_some {a = a} {b = found} is)
@@ -58,17 +58,17 @@ given _ (Some _) p holds = holds p
 given _ None _ _ = tt
 
 pub found_in_order :
-    {A B : Type 0} (look : A → Option B) (keys : List A) (found : List B) (index : ℕ)
-    → all_found (map look keys) ≡ Some found
-    → get_elem? found index ≡ bind (get_elem? keys index) look
+    {A B : Type 0} (lok : A → Option B) (keys : List A) (found : List B) (index : ℕ)
+    → all_found (map lok keys) ≡ Some found
+    → get_elem? found index ≡ bind (get_elem? keys index) lok
 found_in_order _ [] found _ is = rw (← same_some {a = []} {b = found} is)
-found_in_order look (first ∷ rest) found index is =
-    let (head, is_head, later) = bound (look first) _ found is in
-    let (tail, is_tail, whole) = mapped _ (all_found (map look rest)) found later in
+found_in_order lok (first ∷ rest) found index is =
+    let (head, is_head, later) = bound (lok first) _ found is in
+    let (tail, is_tail, whole) = mapped _ (all_found (map lok rest)) found later in
     rw (← whole)
-      (elim index as (λ at. get_elem? (head ∷ tail) at ≡ bind (get_elem? (first ∷ rest) at) look) [
+      (elim index as (λ at. get_elem? (head ∷ tail) at ≡ bind (get_elem? (first ∷ rest) at) lok) [
         | zero ↦ sym is_head
-        | suc earlier ↦ found_in_order look rest tail earlier is_tail
+        | suc earlier ↦ found_in_order lok rest tail earlier is_tail
       ])
 
 mod _ (known : Known) (global world : World) (item : Header) (it : Impl) (header : Ty) (spare : ℕ)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search by one table in passes over a stretch: hash every place, look each up, find the next place with a
+//! The search by one table in passes over a stretch: hash every place, lok each up, find the next place with a
 //! candidate from each, and follow those. The first and the third are in AVX-512.
 
 use crate::one_table::{Table, hash};
@@ -155,7 +155,7 @@ asm fn next_pass(distances: &[u32; STRETCH], next: &mut [u32; STRETCH])
 #[inline(always)]
 fn next_from(next: &[u32; STRETCH], i: usize) -> (usize, usize)
     requires { (i < types.STRETCH) × (distances : List ℕ) × (next.now ≡ specs.next_pass distances) }
-    ensures soon { (i ≤ result.0) × (result.0 ≤ i + 16) × (result.0 ≤ types.STRETCH) }
+    ensures son { (i ≤ result.0) × (result.0 ≤ i + 16) × (result.0 ≤ types.STRETCH) }
     ensures leads { (result.1 ≤ result.0 + types.REACH) × (result.0 ≡ i → i < result.1) }
 {
     ((next[i] / 0x1_0000) as usize, (next[i] % 0x1_0000) as usize)
@@ -180,7 +180,7 @@ impl Passes {
     }
 
     #[inline(always)]
-    fn look_up_eight(&mut self, from: usize, table: &mut Table)
+    fn lok_up_eight(&mut self, from: usize, table: &mut Table)
         requires { from + 8 ≤ types.STRETCH }
         ensures { self.new.next ≡ self.old.next }
     {
@@ -192,20 +192,20 @@ impl Passes {
     }
 
     #[inline(never)]
-    fn look_up(&mut self, mut from: usize, table: &mut Table) {
+    fn lok_up(&mut self, mut from: usize, table: &mut Table) {
         let mut table = table.reborrow();
         'places: while from <= STRETCH - 8 {
-            self.look_up_eight(from, &mut table);
+            self.lok_up_eight(from, &mut table);
             from += 8;
         }
     }
 
-    /// Hashes and looks up the stretch at `start`.
+    /// Hashes and loks up the stretch at `start`.
     pub(crate) fn begin(&mut self, data: &[u8], start: usize, table: &mut Table)
         requires { start + 2 * types.STRETCH ≤ length data.now }
     {
         hash_pass(data, start, table.key, &mut self.hashes);
-        self.look_up(0, table);
+        self.lok_up(0, table);
     }
 
     /// Finds tokens from `at` to the end of the stretch at `start` or beyond, and returns where they end. If
@@ -216,7 +216,7 @@ impl Passes {
         data: &[u8],
         start: usize,
         at: usize,
-        goes_on: bool,
+        goes_on: bol,
         table: &mut Table,
         blocks: &mut Blocks,
     ) -> usize
@@ -256,11 +256,11 @@ impl Passes {
                 }
             }
             if ahead <= STRETCH - 8 {
-                self.look_up_eight(ahead, &mut held);
+                self.lok_up_eight(ahead, &mut held);
                 ahead += 8;
             }
         }
-        self.look_up(ahead, table);
+        self.lok_up(ahead, table);
         blocks.see_all(&self.literals[..count]);
         start + i
     }

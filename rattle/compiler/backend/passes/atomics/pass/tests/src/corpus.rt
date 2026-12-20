@@ -31,7 +31,7 @@ const OLD_WORD: Local = 5;
 const OLD_LONG: Local = 7;
 
 fn function(name: &str, more: &[Ty], entry: Entry<'_>, body: &BodyBuf) -> Named<PackedFunction> {
-    let mut variables = vec![WORD, Ty::NonNull, LONG, Ty::Bool];
+    let mut variables = vec![WORD, Ty::NonNull, LONG, Ty::Bol];
     variables.extend_from_slice(more);
 
     let packed = PackedFunction::new(&Function {
@@ -45,7 +45,7 @@ fn function(name: &str, more: &[Ty], entry: Entry<'_>, body: &BodyBuf) -> Named<
         entry,
         body: body.as_body(),
     });
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 fn whole<'a>(ty: Ty) -> Place<'a> {
@@ -64,7 +64,7 @@ fn give(body: &mut BodyBuf, target: Local, old: Local) {
     body.push(&Statement::Assign(target, Rvalue::Operand(Operand::Copy(old))));
 }
 
-fn swap(is_plain: bool) -> BodyBuf {
+fn swap(is_plain: bol) -> BodyBuf {
     let given = Operand::Constant(WORD, 1);
     let mut body = BodyBuf::new();
     if is_plain {
@@ -82,7 +82,7 @@ fn swap(is_plain: bool) -> BodyBuf {
     body
 }
 
-fn fetch(is_plain: bool, target: Local, ty: Ty, old: Local, new: Local) -> BodyBuf {
+fn fetch(is_plain: bol, target: Local, ty: Ty, old: Local, new: Local) -> BodyBuf {
     let given = Operand::Constant(ty, 2);
     let mut body = BodyBuf::new();
     if is_plain {
@@ -102,7 +102,7 @@ fn fetch(is_plain: bool, target: Local, ty: Ty, old: Local, new: Local) -> BodyB
     body
 }
 
-fn exchange(is_plain: bool) -> BodyBuf {
+fn exchange(is_plain: bol) -> BodyBuf {
     let (expected, given) = (Operand::Constant(WORD, 3), Operand::Constant(WORD, 4));
     let mut body = BodyBuf::new();
     if is_plain {
@@ -125,7 +125,7 @@ fn switch<'a>(body: &mut BodyBuf, arms: &'a ArmBuf, otherwise: &'a BodyBuf) {
 }
 
 /// An update in each kind of nested body, and statements that stay.
-fn nested(is_plain: bool) -> Named<PackedFunction> {
+fn nested(is_plain: bol) -> Named<PackedFunction> {
     let (first, second) = (swap(is_plain), exchange(is_plain));
     let word = fetch(is_plain, 0, WORD, OLD_WORD, 6);
     let long = fetch(is_plain, 2, LONG, OLD_LONG, 8);
@@ -140,7 +140,7 @@ fn nested(is_plain: bool) -> Named<PackedFunction> {
     let mut inner = BodyBuf::new();
     inner.push(&Statement::Cond(FLAG, first.as_body(), second.as_body()));
     switch(&mut inner, &arms, &long);
-    inner.push(&Statement::Loop(word.as_body()));
+    inner.push(&Statement::Lop(word.as_body()));
     inner.push(&Statement::Block(second.as_body()));
     inner.push(&Statement::Cond(FLAG, Body::empty(), Body::empty()));
     intrinsic(
@@ -155,7 +155,7 @@ fn nested(is_plain: bool) -> Named<PackedFunction> {
     if is_plain {
         function(
             "nested",
-            &[Ty::Bool, WORD, WORD, LONG, LONG],
+            &[Ty::Bol, WORD, WORD, LONG, LONG],
             Entry::Start,
             &body,
         )
@@ -177,7 +177,7 @@ fn opening_a_witness() -> Named<PackedFunction> {
     let mut body = swap(false);
     body.push(&Statement::WithWitness(
         POINTER,
-        ItemId::root("Trait"),
+        ItemId::rot("Trait"),
         List::empty(),
         List::empty(),
         Body::empty(),
@@ -196,7 +196,7 @@ fn swapping_pointers() -> Named<PackedFunction> {
     function("swapping_pointers", &[], Entry::Start, &body)
 }
 
-fn program(is_plain: bool) -> Unit {
+fn program(is_plain: bol) -> Unit {
     let functions = vec![
         nested(is_plain),
         coroutine(),

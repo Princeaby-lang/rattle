@@ -22,18 +22,18 @@ pub enum Red { Reducible, InstanceReducible, ImplicitReducible, Semireducible, I
 
 pub struct Ind {
     pub params: usize, pub indices: usize, pub all: Vec<Name>, pub ctors: Vec<Name>,
-    pub nested: usize, pub recursive: bool, pub reflexive: bool,
+    pub nested: usize, pub recursive: bol, pub reflexive: bol,
     /// Declared by 'structure' or 'class': the fields' names, in the constructor's order.
     pub fields: Option<Vec<Name>>,
 }
 impl Ind {
     /// One constructor, no index, not recursive: Lean has η for it.
-    pub fn structure_like(&self) -> bool { self.ctors.len() == 1 && self.indices == 0 && !self.recursive }
+    pub fn structure_like(&self) -> bol { self.ctors.len() == 1 && self.indices == 0 && !self.recursive }
 }
 pub struct Rule { pub ctor: Name, pub fields: usize, pub rhs: Raw }
 pub struct Rec {
     pub all: Vec<Name>, pub params: usize, pub indices: usize, pub motives: usize, pub minors: usize,
-    pub k: bool, pub rules: Vec<Rule>,
+    pub k: bol, pub rules: Vec<Rule>,
     /// The type of the major premise.
     pub ind: Name,
 }
@@ -47,15 +47,15 @@ pub enum Kind {
 }
 /// A projection function of a structure.
 #[derive(Clone, Copy)]
-pub struct ProjFn { pub ctor: Name, pub params: usize, pub index: usize, pub class: bool }
+pub struct ProjFn { pub ctor: Name, pub params: usize, pub index: usize, pub class: bol }
 pub struct Decl {
     pub name: Name, pub module: u32, pub levels: Vec<Name>, pub ty: Raw, pub kind: Kind,
-    pub red: Red, pub instance: bool, pub class: bool, pub matcher: bool, pub aux_rec: bool, pub no_confusion: bool,
+    pub red: Red, pub instance: bol, pub class: bol, pub matcher: bol, pub aux_rec: bol, pub no_confusion: bol,
     pub proj: Option<ProjFn>,
     /// First and last line of the command, if Lean records one.
     pub range: Option<(u32, u32)>,
     /// For a structural recursion: the argument. wf: by well-founded recursion.
-    pub structural: Option<u32>, pub wf: bool,
+    pub structural: Option<u32>, pub wf: bol,
 }
 /// c x₁ … xₙ = r, where one argument may be a constructor at variables; the variables are bound in the order in which they stand.
 #[derive(Clone, Copy)]
@@ -75,10 +75,10 @@ pub struct Env {
     /// The terms of the joined dumps, numbered after cells.
     more: Vec<Cell>,
     /// twin.rs: what reaches the operations on ℕ; a definition's twin and the theorem between them; the way back from both.
-    pub reach: Vec<bool>,
+    pub reach: Vec<bol>,
     pub twin: Map<Name, (Name, Name)>,
     pub twinned: Map<Name, Name>,
-    aliases: Vec<bool>,
+    aliases: Vec<bol>,
     /// The functions of FIELDS, each with its class and its place there.
     pub direct: Map<Name, (Name, ProjFn)>,
     /// Base's own operations on ℤ, by where antt takes Lean's step (CI in kernel.rs): a file of overrides declares TrSoft.always.X, atConstructor.X or atNumerals.X.
@@ -86,7 +86,7 @@ pub struct Env {
     pub clean: Map<Name, u8>,
     pub shut_rec: Option<Name>,
     /// With TR_SEAL: the definitions that no need opens, and the casts among them.
-    pub sealed: Vec<bool>,
+    pub sealed: Vec<bol>,
     /// Sealed for a client alone.
     pub late: Set<Name>,
     pub casts: Set<Name>,
@@ -98,7 +98,7 @@ pub struct Env {
     /// Open definitions that read an instance at another type, field by field.
     pub vias: Set<Name>,
     /// Written definitions that stay open by need, since only a cast of a whole type could keep them shut.
-    pub loose: Set<Name>,
+    pub lose: Set<Name>,
     /// A client's definitions that unfold everywhere (a file .open in TR_SEAL, which TR_OWN_OUT writes).
     pub own_open: Set<Name>,
     /// The laws (TrLaw.X in a file of overrides) of constants that base defines in its own way: Lean's step is a hard step along the law.
@@ -110,16 +110,16 @@ pub struct Env {
     /// A constructor that is a definition now: its law of η.
     pub views: Map<Name, Name>,
     /// The type and the value as they were before TR_SEAL.
-    pub before: Map<(Name, bool), Raw>,
+    pub before: Map<(Name, bol), Raw>,
 }
-#[inline] pub fn sealed(c: Name) -> bool { env().sealed.get(c as usize).copied().unwrap_or(false) && !crate::base::all(c).iter().any(|r| r.part == "main" && r.open == "abbrev" && !env().heads.contains(&c)) }
+#[inline] pub fn sealed(c: Name) -> bol { env().sealed.get(c as usize).copied().unwrap_or(false) && !crate::base::all(c).iter().any(|r| r.part == "main" && r.open == "abbrev" && !env().heads.contains(&c)) }
 /// Projection functions that are definitions like any other.
 const HEADS: &str = "Membership.mem LE.le LT.lt Dvd.dvd HasSubset.Subset HasSSubset.SSubset DFunLike.coe SetLike.coe HasQuotient.Quotient Quiver.Hom CategoryTheory.CategoryStruct.comp CategoryTheory.CategoryStruct.id";
 /// Shut like HEADS, but a definition that Lean marks reducible reads their fields directly (Cx::read_direct).
 const FIELDS: &str = "Norm.norm NNNorm.nnnorm ENorm.enorm Dist.dist NNDist.nndist EDist.edist Inner.inner";
-/// The one instance that gets a twin, in a client: for proofs by decide over all of its elements.
+/// The one instance that gets a twin, in a client: for profs by decide over all of its elements.
 pub const TWINNED_INSTANCE: &str = "ZMod.commRing";
-pub const LIBRARIES: &str = "Mathlib Init Std Lean Batteries Aesop Qq Plausible ProofWidgets ImportGraph LeanSearchClient";
+pub const LIBRARIES: &str = "Mathlib Init Std Lean Batteries Aesop Qq Plausible ProfWidgets ImportGraph LeanSearchClient";
 /// Where data that holds types stays open by need: modules, then names.
 const LOOSE: &str = "Mathlib.CategoryTheory Mathlib.AlgebraicGeometry Mathlib.Algebra.Category Mathlib.Algebra.Homology Mathlib.Topology.Sheaves Mathlib.Topology.Category Mathlib.Geometry.RingedSpace Mathlib.RepresentationTheory Mathlib.AlgebraicTopology Mathlib.Condensed Mathlib.Combinatorics.Quiver Mathlib.Order.Category Mathlib.RingTheory.Extension Mathlib.Algebra.Module.Presentation Mathlib.Tactic Init.Grind Init.Omega Init.Data.Int.Linear Init.Data.Nat.Linear Init.Data.Nat.Internal Init.Data.RArray Lean Std";
 const LOOSE_NAMES: &str = "Algebra.Extension Algebra.Generators Algebra.Presentation Algebra.PreSubmersive Algebra.Submersive ProfiniteGrp finGaloisGroup FiniteGaloisIntermediateField exteriorPower.presentation AbstractCompletion RelSeries OrderedFinpartition Composition Nat.beq Nat.ble Nat.mod TrBase. TrOv. _private.";
@@ -165,7 +165,7 @@ pub fn named(s: &str) -> Name { find(s).unwrap_or_else(|| crate::fail!("missing"
 pub fn show(c: Name) -> &'static str { &env().names[c as usize] }
 
 // The dump (../translate/lean/dump.c) is cells of two u32. The header has four u64: a magic number and the cells where the declarations, their order
-// and the names start. A Raw is the first cell of a term's own segment: (root, number of cells), then its nodes and levels, each after
+// and the names start. A Raw is the first cell of a term's own segment: (rot, number of cells), then its nodes and levels, each after
 // its parts, which it names by their cell in the segment. A node's first word has its tag in the top four bits.
 pub type Cell = [u32; 2];
 const APP: u32 = 0; const VAR: u32 = 1; const CONST: u32 = 2; const SORT: u32 = 3; const LAM: u32 = 4; const PI: u32 = 5; const LET: u32 = 6;
@@ -358,7 +358,7 @@ impl Env {
         reach.resize(self.names.len(), false);
         self.reach = reach;
     }
-    /// Joins the constructors that fill defaults (TR_MADE: the dump of lean/TrDefaults.lean) of the structures at hand, each with its proofs last in the latest module that it needs.
+    /// Joins the constructors that fill defaults (TR_MADE: the dump of lean/TrDefaults.lean) of the structures at hand, each with its profs last in the latest module that it needs.
     fn adopt(&mut self, mut f: Env) {
         let owner = |s: &str| s.split_once(".ofDefaults").or(s.split_once(".along")).or(s.rsplit_once(".gcongr")).map(|x| x.0.to_string());
         let part = |s: &str| format!("{}{}", owner(s).unwrap_or_default(), s.contains(".along"));
@@ -382,7 +382,7 @@ impl Env {
     }
     /// Joins a dump of further modules (TR_EXT): what is new comes last in its module.
     fn extend(&mut self, f: Env) {
-        let had: Vec<bool> = self.decls.iter().map(|d| d.is_some()).collect();
+        let had: Vec<bol> = self.decls.iter().map(|d| d.is_some()).collect();
         let complex = self.ids.get("Complex.instInv").is_some_and(|&c| self.decls[c as usize].as_ref().is_some_and(|d| self.modules[d.module as usize].decls.contains(&c)));
         self.join(std::slice::from_ref(&f));
         for n in ["Int.add", "Int.mul", "Int.neg", "Int.sub", "Int.pow"] { if let Some(d) = self.ids.get(n).and_then(|&c| self.decls[c as usize].as_mut()) { d.red = Red::Semireducible } }
@@ -418,7 +418,7 @@ impl Env {
         for c in 0..self.decls.len() { if !listed[c] && !had.get(c).is_some_and(|&h| h) { self.decls[c] = None } }
     }
     /// The written type ends in a Sort: Some(true) if that is not Prop.
-    pub fn former(&self, e: Raw) -> Option<bool> {
+    pub fn former(&self, e: Raw) -> Option<bol> {
         let s = self.segment(e);
         let mut i = s[0][0] as usize;
         while split(s[i]).0 == PI { i = s[i][1] as usize }
@@ -433,7 +433,7 @@ impl Env {
         while split(s[i]).0 == APP { i = split(s[i]).1 as usize }
         (split(s[i]).0 == CONST).then(|| split(s[i]).1)
     }
-    /// Types of the loose modules and names that are shut all the same, since they have instances of their own: those of base/SYNONYMS.txt,
+    /// Types of the lose modules and names that are shut all the same, since they have instances of their own: those of base/SYNONYMS.txt,
     /// or, with TR_LIST=synonyms, each that has one, which is printed.
     fn synonyms(&self) -> Set<Name> {
         if std::env::var("TR_LIST").as_deref() != Ok("synonyms") { return include_str!("../base/SYNONYMS.txt").lines().filter_map(|s| self.ids.get(s).copied()).collect() }
@@ -449,7 +449,7 @@ impl Env {
                 i = split(s[i]).1 as usize
             }
         }
-        r.retain(|&c| self.decls[c as usize].as_ref().is_some_and(|d| matches!(d.kind, Kind::Def(..)) && !marked(d) && d.range.is_some() && self.former(d.ty) == Some(true) && !self.loose.contains(&c) && !self.clean.contains_key(&c)
+        r.retain(|&c| self.decls[c as usize].as_ref().is_some_and(|d| matches!(d.kind, Kind::Def(..)) && !marked(d) && d.range.is_some() && self.former(d.ty) == Some(true) && !self.lose.contains(&c) && !self.clean.contains_key(&c)
             && self.modules[d.module as usize].name.starts_with("Mathlib") && !self.modules[d.module as usize].name.starts_with("Mathlib.Tactic")
             && (LOOSE_NAMES.split(' ').any(|p| self.names[c as usize].starts_with(p)) || LOOSE.split(' ').any(|p| self.modules[d.module as usize].name.starts_with(p)))));
         for &c in &r { println!("synonym {}", self.names[c as usize]) }
@@ -506,11 +506,11 @@ impl Env {
         let blank = |name, module, levels, ty, v| Decl { name, module, levels, ty, kind: Kind::Def(v, Hint::Regular(100_000)), red: Red::Semireducible, instance: false, class: false,
             matcher: false, aux_rec: false, no_confusion: false, proj: None, range: None, structural: None, wf: false };
         let open = |name, module, levels, ty, v| Decl { kind: Kind::Def(v, Hint::Abbrev), red: Red::Reducible, ..blank(name, module, levels, ty, v) };
-        let mut loose = include_str!("../base/LOOSE.txt").to_string();
+        let mut lose = include_str!("../base/LOOSE.txt").to_string();
         for f in files {
             let b = std::fs::read(f).unwrap_or_else(|e| panic!("{f}: {e}"));
             if f.ends_with(".open") { self.own_open.extend(std::str::from_utf8(&b).unwrap().lines().filter_map(|s| self.ids.get(s).copied())) }
-            if f.ends_with(".loose") || f.ends_with(".open") { loose += std::str::from_utf8(&b).unwrap(); continue }
+            if f.ends_with(".lose") || f.ends_with(".open") { lose += std::str::from_utf8(&b).unwrap(); continue }
             let n = u64::from_le_bytes(b[..8].try_into().unwrap()) as usize;
             let map: Vec<Name> = std::str::from_utf8(&b[8..8 + n]).unwrap().split('\n').map(|s| self.intern(s)).collect();
             let w: Vec<u32> = b[8 + n..].chunks(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
@@ -551,12 +551,12 @@ impl Env {
             for k in 0..40_000 { let c = self.intern(&format!("TrSeal.open_{k}")); self.decls[c as usize] = Some(open(c, 0, vec![], any, any)); }
             for k in 1..40 { self.intern(&format!("u_{k}")); }
         }
-        self.loose = loose.lines().filter_map(|s| self.ids.get(s).copied()).collect();
+        self.lose = lose.lines().filter_map(|s| self.ids.get(s).copied()).collect();
         let synonyms = self.synonyms();
         self.sealed = self.decls.iter().map(|d| d.as_ref().is_some_and(|d| {
             if self.casts.contains(&d.name) || self.shut_rec == Some(d.name) || synonyms.contains(&d.name) || shut(d.name) { return true }
             if self.clean.contains_key(&d.name) { return false }
-            if self.loose.contains(&d.name) { return false }
+            if self.lose.contains(&d.name) { return false }
             let (s, m) = (&self.names[d.name as usize], &self.modules[d.module as usize].name);
             matches!(d.kind, Kind::Def(..)) && !marked(d) && d.range.is_some() && !s.rsplit('.').next().unwrap().starts_with('_')
                 && !LOOSE_NAMES.split(' ').any(|p| s.starts_with(p)) && (self.heads.contains(&d.name) || !LOOSE.split(' ').any(|p| m.starts_with(p)) || m.starts_with("Mathlib") && !m.starts_with("Mathlib.Tactic") && self.former(d.ty) == Some(false))
@@ -602,7 +602,7 @@ impl Env {
     }
     fn join(&mut self, files: &[Env]) {
         let mut maps: Vec<Vec<Name>> = files.iter().map(|f| f.names.iter().map(|s| self.intern(s)).collect()).collect();
-        let mut known: Vec<bool> = self.decls.iter().map(|d| d.is_some()).collect();
+        let mut known: Vec<bol> = self.decls.iter().map(|d| d.is_some()).collect();
         for (f, map) in files.iter().zip(&maps) { for d in f.decls.iter().flatten() { known[map[d.name as usize] as usize] = true } }
         let mut private: Map<&str, Vec<Name>> = Map::default();
         for (c, s) in self.names.iter().enumerate() {
@@ -822,13 +822,13 @@ impl Env {
     }
     /// Drops what nothing else uses among the private and auxiliary declarations of the modules ms, and the auxiliary ones of what changed.
     fn sweep(&mut self, ms: &[u32], changed: &Set<Name>) {
-        let (first, mut loose) = (*ms.iter().min().unwrap() as usize, vec![false; self.names.len()]);
+        let (first, mut lose) = (*ms.iter().min().unwrap() as usize, vec![false; self.names.len()]);
         for &c in self.modules[first..].iter().flat_map(|x| &x.decls) {
             let (d, s) = (self.decls[c as usize].as_ref().unwrap(), &self.names[c as usize]);
-            loose[c as usize] = if ms.contains(&d.module) { s.starts_with("_private.") || !changed.contains(&c) && (s.contains("._@.") || s.ends_with(".noConfusion") || d.range.is_none() || d.aux_rec || d.no_confusion || d.matcher) }
+            lose[c as usize] = if ms.contains(&d.module) { s.starts_with("_private.") || !changed.contains(&c) && (s.contains("._@.") || s.ends_with(".noConfusion") || d.range.is_none() || d.aux_rec || d.no_confusion || d.matcher) }
                 else { !changed.contains(&c) && d.range.is_none() && s.rsplit_once('.').is_some_and(|p| [p.0, p.0.split_once(".0.").map_or("", |q| q.1)].iter().any(|x| self.ids.get(*x).is_some_and(|k| changed.contains(k)))) };
         }
-        let mut todo: Vec<Name> = self.modules[first..].iter().flat_map(|x| &x.decls).copied().filter(|&c| !loose[c as usize]).collect();
+        let mut todo: Vec<Name> = self.modules[first..].iter().flat_map(|x| &x.decls).copied().filter(|&c| !lose[c as usize]).collect();
         let listed: Set<Name> = ms.iter().flat_map(|&m| &self.modules[m as usize].decls).copied().collect();
         let strays: Vec<Name> = self.decls.iter().flatten().filter(|d| ms.contains(&d.module) && !listed.contains(&d.name) && !changed.contains(&d.name) && (d.no_confusion || self.names[d.name as usize].ends_with(".noConfusion"))).map(|d| d.name).collect();
         for c in strays { self.decls[c as usize] = None }
@@ -836,14 +836,14 @@ impl Env {
             let d = self.decls[c as usize].as_ref().unwrap();
             let value = if let Kind::Thm(v) | Kind::Def(v, _) | Kind::Opaque(v) = d.kind { Some(v) } else { None };
             for e in [Some(d.ty), value].into_iter().flatten() {
-                if self.names_any(e, |k| loose[k as usize]) { for u in self.constants(e) { if std::mem::take(&mut loose[u as usize]) { todo.push(u) } } }
+                if self.names_any(e, |k| lose[k as usize]) { for u in self.constants(e) { if std::mem::take(&mut lose[u as usize]) { todo.push(u) } } }
             }
         }
-        for m in &mut self.modules[first..] { m.decls.retain(|&c| !loose[c as usize]) }
-        for (c, _) in loose.iter().enumerate().filter(|p| *p.1) { self.decls[c] = None }
+        for m in &mut self.modules[first..] { m.decls.retain(|&c| !lose[c as usize]) }
+        for (c, _) in lose.iter().enumerate().filter(|p| *p.1) { self.decls[c] = None }
     }
     /// Joins the constants of base/notation whose terms the dump can read; placed: it stands behind the last constant that it names.
-    pub fn join_notes(&mut self, path: &str, want: &[(&str, bool)]) {
+    pub fn join_notes(&mut self, path: &str, want: &[(&str, bol)]) {
         let f = Env::read(path);
         let map: Vec<Name> = f.names.iter().map(|s| self.intern(s)).collect();
         let listed: Set<Name> = self.modules.iter().flat_map(|m| &m.decls).copied().collect();
@@ -928,7 +928,7 @@ impl Env {
             env.modules.push(Module { name, imports: r.list(), decls: vec![] });
         }
         env.decls.resize_with(count, || None);
-        loop {
+        lop {
             let name = r.w();
             if name == 0 { break }
             let (module, levels, ty, f) = (r.w(), r.list(), r.w(), r.w());
@@ -971,7 +971,7 @@ impl Env {
     /// About the number of nodes of a raw term. O(1).
     pub fn size(&self, e: Raw) -> usize { self.segment(e).len() }
     /// Whether a raw term names a constant that passes the test.
-    pub fn names_any(&self, e: Raw, test: impl Fn(Name) -> bool) -> bool {
+    pub fn names_any(&self, e: Raw, test: impl Fn(Name) -> bol) -> bol {
         let (s, mut i) = (self.segment(e), 1);
         while i < s.len() {
             let (tag, a) = split(s[i]);
@@ -1013,8 +1013,8 @@ impl Env {
         go(s, i, &mut r, &mut 300, order);
         r
     }
-    /// A hash of a raw term that names of bound variables and levels don't move. of: what stands for a constant, or None for a theorem: a proof counts as one mark.
-    /// mute: for each constant, a bit for each argument that counts as one mark too.
+    /// A hash of a raw term that names of bound variables and levels don't move. of: what stands for a constant, or None for a theorem: a prof counts as one mark.
+    /// mute: for each constant, a bit for each argument that counts as one mark to.
     pub fn mark(&self, e: Raw, levels: &[Name], mute: &[u64], of: &mut dyn FnMut(Name) -> Option<u64>) -> u64 {
         const PROOF: u64 = 1;
         let mix = |xs: &[u64]| xs.iter().fold(0xcbf29ce484222325u64, |h, &x| ((h ^ x).wrapping_mul(0x9e3779b97f4a7c15)).rotate_left(29)) | 2;
@@ -1041,7 +1041,7 @@ impl Env {
         }
         h[s[0][0] as usize]
     }
-    pub fn has_let(&self, e: Raw) -> bool {
+    pub fn has_let(&self, e: Raw) -> bol {
         let (s, mut i) = (self.segment(e), 1);
         while i < s.len() { let (tag, a) = split(s[i]); if tag == LET { return true } i += width(tag, a) }
         false
@@ -1077,7 +1077,7 @@ pub fn named_in(s: &[Cell]) -> Vec<Name> {
     r
 }
 /// Lean or a deriving handler made it for programs, printing or tactics: the library has it only where something names it.
-pub fn incidental(c: Name) -> bool {
+pub fn incidental(c: Name) -> bol {
     let (s, d) = (show(c), decl(c));
     if matches!(d.kind, Kind::Ind(_) | Kind::Ctor { .. } | Kind::Rec(_)) { return false }
     let last = s.split("._@.").next().unwrap().rsplit('.').next().unwrap();
@@ -1087,7 +1087,7 @@ pub fn incidental(c: Name) -> bool {
         || d.instance && env().constants(d.ty).iter().any(|&k| matches!(show(k), "Repr" | "ToString" | "Hashable" | "Lean.ToExpr" | "Lean.ToJson" | "Lean.FromJson" | "Std.ToFormat" | "Lean.ToMessageData" | "SizeOf" | "Lean.Quote" | "ReprAtom" | "Plausible.SampleableExt" | "Plausible.Shrinkable" | "Plausible.Arbitrary" | "Plausible.Testable"))
 }
 /// Another name of a theorem, for dot notation or deprecated: in the library a use of it is a use of that theorem.
-#[inline] pub fn alias(c: Name) -> bool { env().aliases.get(c as usize).copied().unwrap_or(false) }
+#[inline] pub fn alias(c: Name) -> bol { env().aliases.get(c as usize).copied().unwrap_or(false) }
 impl Env {
     /// The theorem that c passes its arguments to.
     pub fn target(&self, c: Name) -> Option<Name> {
@@ -1113,7 +1113,7 @@ impl Env {
     }
 }
 /// It stands in a module for tactics or programs, or is deprecated and unused (base/UNUSED.txt): the library has it only where something names it.
-pub fn support(c: Name) -> bool {
+pub fn support(c: Name) -> bol {
     if alias(c) { return true }
     static UNUSED: std::sync::LazyLock<Set<Name>> = std::sync::LazyLock::new(|| include_str!("../base/UNUSED.txt").lines().filter_map(find).collect());
     if UNUSED.contains(&c) || show(c).contains(".Simps.") || show(c).contains(".simps.") { return true }
@@ -1126,15 +1126,15 @@ pub fn support(c: Name) -> bool {
         let k = if split(s[i]).0 == CONST { show(split(s[i]).1) } else { "" };
         if k.starts_with("Lean.") && !k.ends_with(".LawfulOfScientific") && !k.ends_with(".PowIdentity") || k.starts_with("Mathlib.Tactic.") || k.starts_with("Mathlib.Meta.") || matches!(k, "Trans" | "Coe" | "CoeTC" | "CoeHTCT" | "CoeOut" | "CoeOTC" | "CoeHead" | "CoeTail" | "CoeDep" | "CoeT" | "CoeFun" | "CoeSort" | "CanLift") { return true }
     }
-    const PLAIN: &str = "Init.Prelude Init.Core Init.SimpLemmas Init.PropLemmas Init.Classical Init.ByCases Init.WF Init.Ext Init.Data.Nat Init.Data.Int Init.Data.List Init.Data.Fin Init.Data.Option Init.Data.Function Init.Data.Ord Init.Data.Order Init.Data.Prod Init.Data.Sum Init.Data.Bool Init.Data.Subtype Init.Data.Rat Init.Data.Zero Init.Data.NeZero Init.Data.Cast Init.Data.ULift Init.Data.PLift Init.Data.BEq Batteries.Logic Batteries.Data.List Batteries.Data.Nat Batteries.Data.Fin Batteries.Data.Int Batteries.Data.Rat Batteries.Classes";
-    const NOT: &str = "Linear Internal Simproc Control ControlImpl Impl ToString Repr Monadic ToArray ToArrayImpl UInt SInt BitVec String Array Vector Package Cooper OfNat";
+    const PLAIN: &str = "Init.Prelude Init.Core Init.SimpLemmas Init.PropLemmas Init.Classical Init.ByCases Init.WF Init.Ext Init.Data.Nat Init.Data.Int Init.Data.List Init.Data.Fin Init.Data.Option Init.Data.Function Init.Data.Ord Init.Data.Order Init.Data.Prod Init.Data.Sum Init.Data.Bol Init.Data.Subtype Init.Data.Rat Init.Data.Zero Init.Data.NeZero Init.Data.Cast Init.Data.ULift Init.Data.PLift Init.Data.BEq Batteries.Logic Batteries.Data.List Batteries.Data.Nat Batteries.Data.Fin Batteries.Data.Int Batteries.Data.Rat Batteries.Classes";
+    const NOT: &str = "Linear Internal Simproc Control ControlImpl Impl ToString Repr Monadic ToArray ToArrayImpl UInt SInt BitVec String Array Vector Package Coper OfNat";
     let m = &env().modules[decl(c).module as usize].name;
     let under = |p: &str| m.strip_prefix(p).is_some_and(|r| r.is_empty() || r.starts_with('.'));
-    if "Mathlib.Tactic Mathlib.Util Mathlib.Lean Mathlib.Testing Lean Std Aesop Qq Plausible ProofWidgets ImportGraph LeanSearchClient".split(' ').any(under) { return true }
+    if "Mathlib.Tactic Mathlib.Util Mathlib.Lean Mathlib.Testing Lean Std Aesop Qq Plausible ProfWidgets ImportGraph LeanSearchClient".split(' ').any(under) { return true }
     (under("Init") || under("Batteries")) && (!PLAIN.split(' ').any(under) || NOT.split(' ').any(|p| m.split('.').any(|x| x == p)))
 }
 /// It abbreviates a class, perhaps behind arrows.
-pub fn class_alias(c: Name) -> bool {
+pub fn class_alias(c: Name) -> bol {
     let Kind::Def(v, _) = decl(c).kind else { return false };
     let s = env().segment(v);
     let mut i = s[0][0] as usize;
@@ -1144,15 +1144,15 @@ pub fn class_alias(c: Name) -> bool {
 }
 static SHUT: OnceLock<Set<Name>> = OnceLock::new();
 /// Shut whatever Lean's marks say.
-pub fn shut(c: Name) -> bool { SHUT.get().is_some_and(|s| s.contains(&c)) }
-pub fn marked(d: &Decl) -> bool {
+pub fn shut(c: Name) -> bol { SHUT.get().is_some_and(|s| s.contains(&c)) }
+pub fn marked(d: &Decl) -> bol {
     matches!(d.kind, Kind::Def(..)) && !shut(d.name) && (matches!(d.red, Red::Reducible | Red::InstanceReducible | Red::ImplicitReducible) || matches!(d.kind, Kind::Def(_, Hint::Abbrev))
         || d.instance || d.matcher || d.aux_rec || d.no_confusion || d.proj.is_some())
 }
 impl Cx {
     /// A closed term as cells. prefix names its first binders. rename: level parameters become u_1, u_2, … in the order of levels, which grows.
-    pub fn export(&self, e: E, prefix: &[(Name, Bi)], levels: &mut Vec<Name>, rename: bool) -> Vec<Cell> {
-        struct X<'a> { c: &'a Cx, o: Vec<Cell>, es: Map<E, u32>, ls: Map<L, u32>, lists: Map<Ls, u32>, levels: &'a mut Vec<Name>, rename: bool }
+    pub fn export(&self, e: E, prefix: &[(Name, Bi)], levels: &mut Vec<Name>, rename: bol) -> Vec<Cell> {
+        struct X<'a> { c: &'a Cx, o: Vec<Cell>, es: Map<E, u32>, ls: Map<L, u32>, lists: Map<Ls, u32>, levels: &'a mut Vec<Name>, rename: bol }
         impl X<'_> {
             fn put(&mut self, tag: u32, a: u32, rest: &[u32]) -> u32 {
                 let mut w = vec![tag << 28 | a];

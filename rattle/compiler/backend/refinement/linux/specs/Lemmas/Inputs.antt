@@ -13,12 +13,12 @@ use X86.Std.BitVec
 from X86.Std.List use any, contains
 from X86User.Abi.Elf use File
 from X86User.Linux.Execve.Loaded use
-    Launch, Launch-argRoom, Launch-argsFit, Launch-strings, Launch-valid, loadable
+    Launch, Launch-argRom, Launch-argsFit, Launch-strings, Launch-valid, loadable
 from X86User.Linux.Execve.Stack use cStrings
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use ltb
 from native.List use length, length-append
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Path use refl, ◌≡◌
 
@@ -59,18 +59,18 @@ same_size (first ∷ texts) rest = after (same_size texts rest) first
     after later [] = omega only later
     after later (_ ∷ text) = omega only (after later text)
 
-most_room : (launch : Launch) → Launch-argRoom launch ≤ 6 * 2 ^ 20
-unfolding x86_user-specs-Proofs-Unfold-all
-most_room _ = grind_qf
+most_rom : (launch : Launch) → Launch-argRom launch ≤ 6 * 2 ^ 20
+unfolding x86_user-specs-Profs-Unfold-all
+most_rom _ = grind_qf
 
 pub inputs_fit : (file : File) (launch : Launch)
     → loadable file launch ≡ true
     → length (input_bytes (inputs_of launch)) ≤ 6 * 2 ^ 20
 unfolding loadable Launch-valid Launch-argsFit Launch-strings
 inputs_fit _ launch loads =
-    let fits : Launch-strings launch ≤ Launch-argRoom launch = grind_qf only loads in
+    let fits : Launch-strings launch ≤ Launch-argRom launch = grind_qf only loads in
     omega only (rw (std.List.append_assoc launch.args launch.env [ launch.path ]) at fits,
-      most_room launch, same_size launch.args (launch.env ++ [ launch.path ]),
+      most_rom launch, same_size launch.args (launch.env ++ [ launch.path ]),
       same_size launch.env [ launch.path ],
       length-append (terminated (map (map toNat) launch.args))
         (terminated (map (map toNat) launch.env)))

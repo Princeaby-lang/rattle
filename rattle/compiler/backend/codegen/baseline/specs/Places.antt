@@ -24,9 +24,9 @@ use Rattle.x64_refinement.specs.Internal.Place
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use Operand, Term
 from RattleTables.Requests use FieldPath
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -50,11 +50,11 @@ abbrev pub last_path : FieldPath → List Projection → FieldPath
 last_path path [] = path
 last_path path (first ∷ rest) = last_path (next_path path first) rest
 
-abbrev pub or_field : Bool → Projection → Bool
+abbrev pub or_field : Bol → Projection → Bol
 or_field _ (Projection.Field _ _) = true
 or_field earlier _ = earlier
 
-abbrev pub any_field : (earlier : Bool) → List Projection → Bool
+abbrev pub any_field : (earlier : Bol) → List Projection → Bol
 any_field earlier [] = earlier
 any_field earlier (first ∷ rest) = any_field (or_field earlier first) rest
 
@@ -74,10 +74,10 @@ abbrev pub run_from : Run → Place.Run
 run_from run = record { first = run.first; lowest = run.lowest; count = run.count }
 
 -- Whether the code lays out the type that these projections start from.
-abbrev pub lays_out_root : (lays_out : Bool) → List Projection → Bool
-lays_out_root lays_out [] = lays_out
-lays_out_root lays_out (Projection.Unaligned ∷ rest) = lays_out_root lays_out rest
-lays_out_root _ _ = true
+abbrev pub lays_out_rot : (lays_out : Bol) → List Projection → Bol
+lays_out_rot lays_out [] = lays_out
+lays_out_rot lays_out (Projection.Unaligned ∷ rest) = lays_out_rot lays_out rest
+lays_out_rot _ _ = true
 
 -- `CopyFrom`, with any number of moves that is enough.
 pub record CopyRest (to from : Address) (size done : ℕ) (at : Placement) (start stop : ℕ)
@@ -149,7 +149,7 @@ mod _ (plan : Plan) where
 
   abbrev pub Locate : (base : Register) (pointer : Operand) (term : ℕ)
       → List Projection
-      → (lays_out : Bool) → Fragment
+      → (lays_out : Bol) → Fragment
   Locate base pointer term projections lays_out =
       When lays_out (CheckLayout plan term)
       ▹ (LoadScalar plan base pointer ▹ Walk base term [] projections)

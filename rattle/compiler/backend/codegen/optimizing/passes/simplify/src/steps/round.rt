@@ -7,7 +7,7 @@ ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.mid_flow.specs.Nest use Nest };
 ghost { from Rattle.simplify.specs.Bounds.Copying use OnlyListed };
-ghost { from Rattle.simplify.specs.Kept use Good, Kept as Kept_ };
+ghost { from Rattle.simplify.specs.Kept use God, Kept as Kept_ };
 ghost {
   from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, ScratchSized, Stays, Stepped
 };
@@ -35,8 +35,8 @@ const PATIENCE_LIMIT: u32 = 3;
 const MAX_SPARING_ROUNDS: u32 = 2;
 
 /// Returns whether it changed `f`. The check of SSA form waits for a diamond that is to go.
-fn flatten_found(f: &mut Func, s: &mut Scratch, wanted: Wanted) -> bool
-    requires { Good f.old × Analyzed s.old.analyses f.old }
+fn flatten_found(f: &mut Func, s: &mut Scratch, wanted: Wanted) -> bol
+    requires { God f.old × Analyzed s.old.analyses f.old }
     ensures { Kept_ f.old f.new × (result ≡ false → f.new ≡ f.old) × Stays s.old s.new }
 {
     s.recurrences.fill(f, &s.analyses, &s.roles);
@@ -55,7 +55,7 @@ fn flatten_found(f: &mut Func, s: &mut Scratch, wanted: Wanted) -> bool
     diamonds::flatten_all(
         f,
         &s.analyses.graph,
-        &s.analyses.loops,
+        &s.analyses.lops,
         &s.roles,
         &s.recurrences,
         wanted,
@@ -64,7 +64,7 @@ fn flatten_found(f: &mut Func, s: &mut Scratch, wanted: Wanted) -> bool
 }
 
 /// Returns whether another round may find more. `rounds` is how many rounds have gone.
-pub fn thread_or_flatten(f: &mut Func, spare: &mut Func, s: &mut Scratch, rounds: u32) -> bool
+pub fn thread_or_flatten(f: &mut Func, spare: &mut Func, s: &mut Scratch, rounds: u32) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -97,19 +97,19 @@ pub fn thread_or_flatten(f: &mut Func, spare: &mut Func, s: &mut Scratch, rounds
 }
 
 /// Returns whether it changed `f`, which is then no longer in SSA form.
-fn flatten_short(f: &mut Func, spare: &Func, s: &mut Scratch, wanted: Wanted) -> bool
+fn flatten_short(f: &mut Func, spare: &Func, s: &mut Scratch, wanted: Wanted) -> bol
     requires { Ready_ f.old spare.now s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.now s.new × (result ≡ false → Analyzed s.new.analyses f.new)
     }
 {
-    if !s.analyses.has_loop() || s.stopped {
+    if !s.analyses.has_lop() || s.stopped {
         return false;
     }
     flatten_found(f, s, wanted)
 }
 
-/// In a function with a loop, flattens the short counts that the rounds left.
+/// In a function with a lop, flattens the short counts that the rounds left.
 pub fn flatten_left(
     f: &mut Func,
     spare: &mut Func,
@@ -129,9 +129,9 @@ pub fn flatten_left(
     tidy_and_walk(f, spare, s, eq)
 }
 
-/// Copies the arms that the two branches of a `max` share, where they wait for nothing that a loop
+/// Copies the arms that the two branches of a `max` share, where they wait for nothing that a lop
 /// carries. Returns whether it wrote any.
-fn part_folds(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn part_folds(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -185,7 +185,7 @@ fn join_folds(
 /// A `max` has one branch inside another.
 const MAX_UNROLLED_ROUNDS: u32 = 2;
 
-/// Flattens the choices that waited for a loop which is now unrolled whole, but not beside
+/// Flattens the choices that waited for a lop which is now unrolled whole, but not beside
 /// operations on lanes, where a float may be a word of a vector.
 pub fn flatten_unrolled(
     f: &mut Func,
@@ -217,7 +217,7 @@ pub fn flatten_unrolled(
 /// Spares what a table or a clamp needs of the copies that threading proposed. Returns how many
 /// there were before the clamps'.
 fn spare_bounds(f: &Func, s: &mut Scratch, rounds: u32) -> usize
-    requires { Good f.now × Analyzed s.old.analyses f.now }
+    requires { God f.now × Analyzed s.old.analyses f.now }
     ensures { Stays s.old s.new }
 {
     picks::keep(f, &s.analyses, &mut s.walk.threading, &mut s.threaded);
@@ -241,7 +241,7 @@ fn take_up_spared(s: &mut Scratch, proposed: usize)
     }
 }
 
-/// The rounds that are due once two loops are joined or arms are parted.
+/// The rounds that are due once two lops are joined or arms are parted.
 const ROUNDS_AFTER_JOIN: u32 = 3;
 
 /// A flattened branch may be the arm of another, which the next round can flatten.
@@ -254,12 +254,12 @@ fn prepare_round(
     s: &mut Scratch,
     rounds: u32,
     wanted: Wanted,
-    has_flattened: bool,
-) -> bool
+    has_flattened: bol,
+) -> bol
     requires {
         Ready_ f.old spare.old s.old
         × Linked s.old.analyses.graph
-        × Nest s.old.analyses.loops s.old.analyses.graph
+        × Nest s.old.analyses.lops s.old.analyses.graph
     }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -290,7 +290,7 @@ fn propose_copies(
     ends: &mut Threaded,
     wanted: Wanted,
 )
-    requires { Good f.now × Linked a.now.graph × Nest a.now.loops a.now.graph }
+    requires { God f.now × Linked a.now.graph × Nest a.now.lops a.now.graph }
     ensures { OnlyListed copies.old copies.new }
 {
     nests::join(f, a, roles, copies, ends);
@@ -300,7 +300,7 @@ fn propose_copies(
 }
 
 /// Moves a load that both arms of a branch make above the branch. Returns whether it planned any.
-fn raise_loads(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn raise_loads(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Linked s.old.analyses.graph }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -320,8 +320,8 @@ fn raise_loads(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
     true
 }
 
-fn plan_forks(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now × ScratchSized s.old × Linked s.old.analyses.graph }
+fn plan_forks(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now × ScratchSized s.old × Linked s.old.analyses.graph }
     ensures { Stays s.old s.new }
 {
     s.plans.clear(f.nblocks);

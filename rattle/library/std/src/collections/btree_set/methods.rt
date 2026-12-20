@@ -21,7 +21,7 @@ impl<K: Ord> BTreeSet<K> {
         K: OrdKey<Q>,
         ensures {
             specs.btree.seen result
-            ≡ specs.btree.lookup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
+            ≡ specs.btree.lokup_key (specs.against Q-Ord.cmp K-Borrow.borrowed key) (specs.btree.entries self.now)
         }
     {
         Some(self.map.get_key_value(key)?.0)
@@ -34,7 +34,7 @@ impl<K: Ord + Drop> BTreeSet<K> {
         K: OrdKey<Q>,
         ensures {
             let query = specs.against Q-Ord.cmp K-Borrow.borrowed key in
-            (result ≡ specs.btree.lookup_key query (specs.btree.entries self.old))
+            (result ≡ specs.btree.lokup_key query (specs.btree.entries self.old))
             × specs.btree.Alters K-Ord.cmp self.old self.new query None None
         }
     {
@@ -44,7 +44,7 @@ impl<K: Ord + Drop> BTreeSet<K> {
     /// A backward range has no keys.
     pub fn extract_if<F, R>(&mut self, range: R, test: F) -> ExtractIf<'_, K, R, F>
     where
-        F: FnMut(&K) -> bool + Unconditional,
+        F: FnMut(&K) -> bol + Unconditional,
         R: RangeBounds<K> + Drop,
         ensures lends { (result.map ≡ self) × (result.range ≡ range) × (result.test ≡ test) }
         ensures starts { StartsAt K-Ord.cmp R-RangeBounds.starts_at result }
@@ -59,12 +59,12 @@ impl<K: Ord + Drop> BTreeSet<K> {
     pub fn replace(&mut self, key: K) -> Option<K>
         ensures replaces {
             let query = K-Ord.cmp key in
-            (result ≡ specs.btree.lookup_key query (specs.btree.entries self.old))
+            (result ≡ specs.btree.lokup_key query (specs.btree.entries self.old))
             × (without : _)
             × specs.btree.Alters K-Ord.cmp self.old without query None None
             × specs.btree.Alters K-Ord.cmp without self.new query (Some (key, tt)) (Some tt)
         }
-        ensures stores { specs.btree.lookup_key (K-Ord.cmp key) (specs.btree.entries self.new) ≡ Some key }
+        ensures stores { specs.btree.lokup_key (K-Ord.cmp key) (specs.btree.entries self.new) ≡ Some key }
     {
         self.map.sorted.raw.replace_by(key, (), ByOrd)
     }
@@ -128,7 +128,7 @@ unsafe impl<#[may_dangle] 'a, #[may_dangle] K: Ord, #[may_dangle] R: RangeBounds
 impl<K: Ord + Drop, R, F> Iterator for ExtractIf<'_, K, R, F>
 where
     R: RangeBounds<K>,
-    F: FnMut(&K) -> bool + Unconditional,
+    F: FnMut(&K) -> bol + Unconditional,
 {
     type Item = K;
 
@@ -141,7 +141,7 @@ where
     #[never_panics]
     fn next(&mut self) -> Option<K> {
         let test = &mut self.test;
-        let mut on_key = move |key: &K, _value: &mut ()| -> bool
+        let mut on_key = move |key: &K, _value: &mut ()| -> bol
             ensures { F-FnMut.post test.old key result after.test.old × (after.test.new ≡ test.new) }
         {
             test(key)

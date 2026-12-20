@@ -20,7 +20,7 @@ pub fn gcd() -> PackedFunction {
         .is_zero(2, 1)
         .branch(2, Code::new().set(5, Copy(0)), again)
         .give(Copy(5));
-    function(0, &[LONG, LONG], LONG, &[Ty::Bool, LONG, LONG, LONG], &body)
+    function(0, &[LONG, LONG], LONG, &[Ty::Bol, LONG, LONG, LONG], &body)
 }
 
 /// `rotate(n - 1, b, c, a)`
@@ -34,7 +34,7 @@ pub fn rotate() -> PackedFunction {
         0,
         &[LONG, LONG, LONG, LONG],
         LONG,
-        &[Ty::Bool, LONG, LONG],
+        &[Ty::Bol, LONG, LONG],
         &body,
     )
 }
@@ -46,7 +46,7 @@ fn joining(operator: BinaryOp) -> PackedFunction {
         .recur(3, &[], &[Copy(2)])
         .binary(4, operator, Copy(0), Copy(3))
         .give(Copy(4));
-    function(0, &[LONG], LONG, &[Ty::Bool, LONG, LONG, LONG], &body)
+    function(0, &[LONG], LONG, &[Ty::Bol, LONG, LONG, LONG], &body)
 }
 
 /// `n * factorial(n - 1)`
@@ -69,7 +69,7 @@ pub fn fibonacci() -> PackedFunction {
         .recur(4, &[], &[Copy(2)])
         .binary(5, BinaryOp::Add(Mode::Strict), Copy(3), Copy(4))
         .give(Copy(5));
-    function(0, &[LONG], LONG, &[Ty::Bool, LONG, LONG, LONG, LONG], &body)
+    function(0, &[LONG], LONG, &[Ty::Bol, LONG, LONG, LONG, LONG], &body)
 }
 
 /// It returns `()`, and not what the call gave.
@@ -80,7 +80,7 @@ pub fn count_down() -> PackedFunction {
         .less_one(2, 0)
         .recur(3, &[], &[Copy(2)])
         .give(Constant(Ty::Unit, 0));
-    function(0, &[LONG], Ty::Unit, &[Ty::Bool, LONG, Ty::Unit], &body)
+    function(0, &[LONG], Ty::Unit, &[Ty::Bol, LONG, Ty::Unit], &body)
 }
 
 /// `n == 0 || either(n - 1)`
@@ -97,15 +97,15 @@ pub fn either() -> PackedFunction {
         .branch(3, Code::new(), Code::new().exit(1));
     let holds = Code::new()
         .block(both)
-        .set(4, Constant(Ty::Bool, 1))
+        .set(4, Constant(Ty::Bol, 1))
         .exit(1);
-    let value = Code::new().block(holds).set(4, Constant(Ty::Bool, 0));
+    let value = Code::new().block(holds).set(4, Constant(Ty::Bol, 0));
     let body = Code::new().block(value).give(Copy(4));
     function(
         0,
         &[LONG],
-        Ty::Bool,
-        &[Ty::Bool, LONG, Ty::Bool, Ty::Bool],
+        Ty::Bol,
+        &[Ty::Bol, LONG, Ty::Bol, Ty::Bol],
         &body,
     )
 }
@@ -119,8 +119,8 @@ fn store_through(pointer: u32, ty: Ty, value: u32) -> Code {
     Code::new().then(&Statement::Store(place, Copy(value)))
 }
 
-/// The call is in a loop of the function's own, after a storage has ended.
-pub fn from_a_loop() -> PackedFunction {
+/// The call is in a lop of the function's own, after a storage has ended.
+pub fn from_a_lop() -> PackedFunction {
     let stores = store_through(2, LONG, 0);
     let round = Code::new()
         .base_case(1, Constant(LONG, 9))
@@ -128,12 +128,12 @@ pub fn from_a_loop() -> PackedFunction {
         .less_one(3, 0)
         .recur(4, &[], &[Copy(3)])
         .give(Copy(4));
-    let body = Code::new().then(&Statement::Loop(round.out.as_body()));
+    let body = Code::new().then(&Statement::Lop(round.out.as_body()));
     function(
         0,
         &[LONG],
         LONG,
-        &[Ty::Bool, Ty::NonNull, LONG, LONG],
+        &[Ty::Bol, Ty::NonNull, LONG, LONG],
         &body,
     )
 }
@@ -153,7 +153,7 @@ pub fn shared() -> PackedFunction {
         .base_case(2, Constant(Ty::Unit, 0))
         .then(&Statement::Assign(4, Rvalue::Load(place)))
         .block(body);
-    let variables = [Ty::Bool, LONG, Ty::Term(0), Ty::Unit];
+    let variables = [Ty::Bol, LONG, Ty::Term(0), Ty::Unit];
     function(1, &[LONG, Ty::NonNull], Ty::Unit, &variables, &whole)
 }
 
@@ -167,7 +167,7 @@ pub fn dynamic() -> PackedFunction {
         .recur(6, &[], &[Copy(5), Copy(1), Copy(2)])
         .binary(7, BinaryOp::Add(Mode::Wrapping), Copy(4), Copy(6))
         .give(Copy(7));
-    let variables = [Ty::Bool, LONG, LONG, LONG, LONG];
+    let variables = [Ty::Bol, LONG, LONG, LONG, LONG];
     function(
         0,
         &[LONG, Ty::NonNull, Ty::NonNull],
@@ -209,7 +209,7 @@ pub fn length() -> PackedFunction {
         .recur(3, &[], &[Copy(2)])
         .then(&Statement::Assign(4, sum))
         .give(Copy(4));
-    let variables = [Ty::Bool, LONG, Ty::Usize, Ty::Usize];
+    let variables = [Ty::Bol, LONG, Ty::Usize, Ty::Usize];
     function(0, &[LONG], Ty::Usize, &variables, &body)
 }
 

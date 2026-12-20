@@ -14,7 +14,7 @@ ghost { from Rattle.simplify.specs.Walk.Told.Units use SameIf };
 ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::walk::lanes::Line;
-use crate::walk::lanes::choosing::masks::{AND, defined, is_word};
+use crate::walk::lanes::chosing::masks::{AND, defined, is_word};
 use crate::walk::state::Walk;
 use machine::Width;
 use mid::{BinOp, Cond, LaneOp, Operand, VectorOp};
@@ -86,7 +86,7 @@ fn beside(line: Line, a: Operand) -> Option<Operand>
     }
 }
 
-fn is_complement(w: &Walk, x: Operand, a: Operand) -> bool
+fn is_complement(w: &Walk, x: Operand, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) x }
     ensures { T result → Complement w.now x a }
 {
@@ -103,7 +103,7 @@ fn sum(w: &Walk, width: Width, a: Operand, added: Operand) -> Option<Line>
         SameIf w.now (record { op = LaneOp.Each BinOp.Add; w = width; lhs = a; rhs = added }) result
     }
 {
-    let least = made_at(w, LaneOp::Choose { cond: Cond::Ult }, width, added)?;
+    let least = made_at(w, LaneOp::Chose { cond: Cond::Ult }, width, added)?;
     if is_complement(w, least.rhs, a) {
         return if_has(w, VectorOp::AddClamped, width, a, least.lhs);
     }
@@ -123,7 +123,7 @@ fn difference(w: &Walk, line: Line) -> Option<Line>
     }
     ensures { SameIf w.now line result }
 {
-    let most = made_at(w, LaneOp::Choose { cond: Cond::Ugt }, line.w, line.lhs)?;
+    let most = made_at(w, LaneOp::Chose { cond: Cond::Ugt }, line.w, line.lhs)?;
     let a = beside(most, line.rhs)?;
     if_has(w, VectorOp::SubClamped, line.w, a, line.rhs)
 }
@@ -134,7 +134,7 @@ fn magnitude(w: &Walk, line: Line) -> Option<Line>
         WalkOk w.now
         × Live (out_of w.now) line.lhs
         × Live (out_of w.now) line.rhs
-        × (line.op ≡ LaneOp.Choose Cond.Sgt)
+        × (line.op ≡ LaneOp.Chose Cond.Sgt)
     }
     ensures { SameIf w.now line result }
 {
@@ -174,7 +174,7 @@ fn blend_of(w: &Walk, line: Line) -> Option<Blend>
 }
 
 /// Whether the word is the end of the signed range on the side of each lane of `a`.
-fn is_end(w: &Walk, width: Width, end: Operand, a: Operand) -> bool
+fn is_end(w: &Walk, width: Width, end: Operand, a: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) end }
     ensures { T result → IsEnd w.now width end a }
 {
@@ -191,7 +191,7 @@ fn is_end(w: &Walk, width: Width, end: Operand, a: Operand) -> bool
         && is_word(w, ends.rest, !least)
 }
 
-fn is_xor_of(w: &Walk, x: Operand, a: Operand, b: Operand) -> bool
+fn is_xor_of(w: &Walk, x: Operand, a: Operand, b: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) x }
     ensures { T result → XorOf w.now x a b }
 {
@@ -241,7 +241,7 @@ pub fn clamped(w: &Walk, line: Line) -> Option<Line>
         LaneOp::Each { op: BinOp::Add } => sum(w, line.w, line.lhs, line.rhs),
         LaneOp::Each { op: BinOp::Sub } => difference(w, line),
         LaneOp::Each { op: BinOp::Or } => signed(w, line),
-        LaneOp::Choose { cond: Cond::Sgt } => magnitude(w, line),
+        LaneOp::Chose { cond: Cond::Sgt } => magnitude(w, line),
         _ => None,
     }
 }

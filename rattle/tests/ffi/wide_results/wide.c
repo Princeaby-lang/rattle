@@ -19,7 +19,7 @@
     return it;                                                                                  \
   }                                                                                             \
                                                                                                 \
-  _Bool call_##size(Make##size *make) {                                                         \
+  _Bol call_##size(Make##size *make) {                                                         \
     struct { Bytes##size it; volatile uint8_t after; } place = {.after = 99};                   \
     place.it = make(3, 0, 0, 0, 0, 1, 5);                                                       \
     Bytes##size wanted = make_##size(3, 0, 0, 0, 0, 1, 5);                                      \
@@ -27,10 +27,10 @@
   }                                                                                             \
                                                                                                 \
   static void *run_##size(void *make) { return (void *)(uintptr_t)call_##size(make); }          \
-  _Bool call_on_new_thread_##size(Make##size *make) { return on_new_thread(run_##size, make); }
+  _Bol call_on_new_thread_##size(Make##size *make) { return on_new_thread(run_##size, make); }
 
 // A call on a thread that C started borrows a stack, and gives it back on the way out.
-static _Bool on_new_thread(void *run(void *), void *argument) {
+static _Bol on_new_thread(void *run(void *), void *argument) {
   pthread_t thread;
   void *result;
   if (pthread_create(&thread, 0, run, argument) || pthread_join(thread, &result)) abort();

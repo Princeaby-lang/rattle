@@ -14,15 +14,15 @@ from Rattle.flat.specs.Types.SweepSweeper use Sweeper
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_sweeping.specs.Steps use View, reaching
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Bits use bit_value, count_trailing_zeros
-from RattleLemmas.Proofs.Bits.Counting use count_trailing_zeros_least
-from RattleLemmas.Proofs.Bits.Sets use HasBit-lt, HasBit_without_least
+from RattleLemmas.Profs.Bits.Counting use count_trailing_zeros_least
+from RattleLemmas.Profs.Bits.Sets use HasBit-lt, HasBit_without_least
 from RattleLemmas.Widths use w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 -- The lowest bit that is left of a word is a variable.
@@ -44,8 +44,8 @@ lowest_exists {it} {word = word} found left fits some_left within =
       found.has number place.0 ∙ rw (place.1, within lowest is_set) refl in
     (narrow, live, found.narrow number live)
 
-pub sweep-lives-stretch-loop-index-init : goal.sweep-lives-stretch-loop-index-init-goal
-sweep-lives-stretch-loop-index-init known = record {
+pub sweep-lives-stretch-lop-index-init : goal.sweep-lives-stretch-lop-index-init-goal
+sweep-lives-stretch-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = (refl, refl, grind (among_none, same_done));
@@ -53,15 +53,15 @@ sweep-lives-stretch-loop-index-init known = record {
 
 pub sweep-lives-stretch-start_at-requires : goal.sweep-lives-stretch-start_at-requires-goal
 sweep-lives-stretch-start_at-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let same_0 =
-      let behind : (known.loop-index.index + 1) % (2 ^ 32) - 1 ≡ known.loop-index.index =
+      let behind : (known.lop-index.index + 1) % (2 ^ 32) - 1 ≡ known.lop-index.index =
         grind_qf in
       behind in
     let same_1 = bridge.trailing known.trailing_zeros.ensures.value in
-    let left = known.loop-left.left in
-    let fits = known.ranges-loop-left.left in
+    let left = known.lop-left.left in
+    let fits = known.ranges-lop-left.left in
     let found =
       rw
         ((simp (same_0, same_1, known.number.is, known.left.is) at
@@ -71,28 +71,28 @@ sweep-lives-stretch-start_at-requires known =
         ((simp (same_0, same_1, known.number.is, known.left.is) at
           (bridge.beside known.number.result known.marked_word-word.ensures.value)).0) in
     let (narrow, live, exists) =
-      lowest_exists found left fits (grind_qf only known.loop-left-test.is) (
+      lowest_exists found left fits (grind_qf only known.lop-left-test.is) (
         (simp (same_0, same_1, known.number.is, known.left.is) at
-          (bridge.beside known.number.result known.loop-left.invariant.2)).0) in
+          (bridge.beside known.number.result known.lop-left.invariant.2)).0) in
     bridge.but known.number.result (
       simp (same_0, same_1, known.number.is, known.left.is)
         (omega only (exists, known.requires.rows.0,
             ap (λ (it : Sizes). it.assigned)
               ((simp (same_0, same_1, known.number.is, known.left.is) at
-                (bridge.beside known.number.result known.loop-left.invariant.0)).0)),
+                (bridge.beside known.number.result known.lop-left.invariant.0)).0)),
           refl))
 
 pub sweep-lives-stretch-reach-requires : goal.sweep-lives-stretch-reach-requires-goal
 sweep-lives-stretch-reach-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let same_0 =
-      let behind : (known.loop-index.index + 1) % (2 ^ 32) - 1 ≡ known.loop-index.index =
+      let behind : (known.lop-index.index + 1) % (2 ^ 32) - 1 ≡ known.lop-index.index =
         grind_qf in
       behind in
     let same_1 = bridge.trailing known.trailing_zeros.ensures.value in
-    let left = known.loop-left.left in
-    let fits = known.ranges-loop-left.left in
+    let left = known.lop-left.left in
+    let fits = known.ranges-lop-left.left in
     let found =
       rw
         ((simp (same_0, same_1, known.number.is, known.left.is) at
@@ -102,9 +102,9 @@ sweep-lives-stretch-reach-requires known =
         ((simp (same_0, same_1, known.number.is, known.left.is) at
           (bridge.beside known.number.result known.marked_word-word.ensures.value)).0) in
     let (narrow, live, exists) =
-      lowest_exists found left fits (grind_qf only known.loop-left-test.is) (
+      lowest_exists found left fits (grind_qf only known.lop-left-test.is) (
         (simp (same_0, same_1, known.number.is, known.left.is) at
-          (bridge.beside known.number.result known.loop-left.invariant.2)).0) in
+          (bridge.beside known.number.result known.lop-left.invariant.2)).0) in
     bridge.but known.number.result (
       simp (same_0, same_1, known.number.is, known.left.is)
         (omega only (exists, known.requires.rows.0, known.requires.lives.0,
@@ -112,20 +112,20 @@ sweep-lives-stretch-reach-requires known =
               (((simp (same_0, same_1, known.number.is, known.left.is) at
                   (bridge.beside known.number.result known.start_at.ensures.sizes)).0)
                 ∙ ((simp (same_0, same_1, known.number.is, known.left.is) at
-                    (bridge.beside known.number.result known.loop-left.invariant.0)).0))),
+                    (bridge.beside known.number.result known.lop-left.invariant.0)).0))),
           refl))
 
-pub sweep-lives-stretch-loop-left-preserved : goal.sweep-lives-stretch-loop-left-preserved-goal
-sweep-lives-stretch-loop-left-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+pub sweep-lives-stretch-lop-left-preserved : goal.sweep-lives-stretch-lop-left-preserved-goal
+sweep-lives-stretch-lop-left-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let same_0 =
-      let behind : (known.loop-index.index + 1) % (2 ^ 32) - 1 ≡ known.loop-index.index =
+      let behind : (known.lop-index.index + 1) % (2 ^ 32) - 1 ≡ known.lop-index.index =
         grind_qf in
       behind in
     let same_1 = bridge.trailing known.trailing_zeros.ensures.value in
-    let left = known.loop-left.left in
-    let fits = known.ranges-loop-left.left in
+    let left = known.lop-left.left in
+    let fits = known.ranges-lop-left.left in
     let found =
       rw
         ((simp (same_0, same_1, known.number.is, known.left.is) at
@@ -135,16 +135,16 @@ sweep-lives-stretch-loop-left-preserved known =
         ((simp (same_0, same_1, known.number.is, known.left.is) at
           (bridge.beside known.number.result known.marked_word-word.ensures.value)).0) in
     let (narrow, live, exists) =
-      lowest_exists found left fits (grind_qf only known.loop-left-test.is) (
+      lowest_exists found left fits (grind_qf only known.lop-left-test.is) (
         (simp (same_0, same_1, known.number.is, known.left.is) at
-          (bridge.beside known.number.result known.loop-left.invariant.2)).0) in
+          (bridge.beside known.number.result known.lop-left.invariant.2)).0) in
     let (sizes, same, within, so_far) =
       (simp (same_0, same_1, known.number.is, known.left.is) at
-        (bridge.beside known.number.result known.loop-left.invariant)).0 in
+        (bridge.beside known.number.result known.lop-left.invariant)).0 in
     let word = known.marked_word-word.result.0 in
     let lowest = count_trailing_zeros (the-bits w64) left in
     let (is_set, least) =
-      count_trailing_zeros_least (the-bits w64) left fits (grind_qf only known.loop-left-test.is) in
+      count_trailing_zeros_least (the-bits w64) left fits (grind_qf only known.lop-left-test.is) in
     let without = HasBit_without_least left lowest is_set least in
     bridge.but known.number.result (
       simp (same_0, same_1, known.number.is, known.left.is)
@@ -187,21 +187,21 @@ sweep-lives-stretch-loop-left-preserved known =
                       λ apart. grind_qf only (apart, without (own % 64), narrow)),
           refl))
 
-pub sweep-lives-stretch-loop-index-preserved : goal.sweep-lives-stretch-loop-index-preserved-goal
-sweep-lives-stretch-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub sweep-lives-stretch-lop-index-preserved : goal.sweep-lives-stretch-lop-index-preserved-goal
+sweep-lives-stretch-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 =
-            let behind : (known.loop-index.index + 1) % (2 ^ 32) - 1 ≡ known.loop-index.index =
+            let behind : (known.lop-index.index + 1) % (2 ^ 32) - 1 ≡ known.lop-index.index =
               grind_qf in
             behind in
           let (sizes, live, _, so_far) =
-            (simp same_0 at (bridge.beside (same_0 0) known.loop-left.invariant)).0 in
-          let none : known.loop-left.left ≡ 0 = grind_qf only known.loop-left-test.is in
+            (simp same_0 at (bridge.beside (same_0 0) known.lop-left.invariant)).0 in
+          let none : known.lop-left.left ≡ 0 = grind_qf only known.lop-left-test.is in
           let found =
             rw ((simp same_0 at (bridge.beside (same_0 0) index-holds)).0).1 at (
               (simp same_0 at (bridge.beside (same_0 0) known.marked_word-word.ensures.value)).0) in
@@ -212,7 +212,7 @@ sweep-lives-stretch-loop-index-preserved known =
                       λ number.
                         rw (none, no_bit number,
                             among_next (number / 64) (sets_of known.args.s.old.live).marked
-                              known.loop-index.index,
+                              known.lop-index.index,
                             found.is)
                           (grind_qf only)),
               refl));
@@ -221,14 +221,14 @@ sweep-lives-stretch-loop-index-preserved known =
 pub sweep-lives-stretch-returns-clause-stretches :
     goal.sweep-lives-stretch-returns-clause-stretches-goal
 sweep-lives-stretch-returns-clause-stretches known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     let old = sets_of known.args.s.old.live in
     let (count, lists) =
       (simp known.end-s at (bridge.beside known.args.s.new known.marked.ensures.value)).0 in
-    let all : known.loop-index.index ≡ length old.marked =
-      omega only (known.loop-index-test.is, count, index-stays) in
+    let all : known.lop-index.index ≡ length old.marked =
+      omega only (known.lop-index-test.is, count, index-stays) in
     bridge.but known.args.s.new (
       simp known.end-s
         (((simp known.end-s at (bridge.beside known.args.s.new index-holds)).0).2

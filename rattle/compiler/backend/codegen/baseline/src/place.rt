@@ -103,7 +103,7 @@ impl<'a> Codegen<'a> {
         &mut self,
         base: Register,
         place: Place<'_>,
-        lays_out: bool,
+        lays_out: bol,
     ) -> Result<Address, Refusal>
         ensures emits {
             OnOk result (
@@ -117,7 +117,7 @@ impl<'a> Codegen<'a> {
         }
         ensures near { IfOk result λ it. IsNear it }
     {
-        let Ok(shape) = self.root(place.ty) else {
+        let Ok(shape) = self.rot(place.ty) else {
             let (address, _, _path) = self.locate(base, place, lays_out)?;
             return Ok(address);
         };
@@ -125,12 +125,12 @@ impl<'a> Codegen<'a> {
         Ok(self.follow_to_address(base, at(base, 0), Known::Shape(shape), place.projections)?)
     }
 
-    /// Also gives its type. That of an open place is its root's, and the path from there.
+    /// Also gives its type. That of an open place is its rot's, and the path from there.
     fn locate(
         &mut self,
         base: Register,
         place: Place<'_>,
-        lays_out: bool,
+        lays_out: bol,
     ) -> Result<(Address, Known, Path), Refusal>
         ensures emits {
             OnOk result (
@@ -151,7 +151,7 @@ impl<'a> Codegen<'a> {
             ty,
             projections,
         } = place;
-        match self.root(ty) {
+        match self.rot(ty) {
             Ok(shape) => {
                 self.load_scalar(base, pointer)?;
                 let (address, last) = self.follow(
@@ -177,7 +177,7 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    fn root(&self, ty: Ty) -> Result<ShapeId, TermIndex>
+    fn rot(&self, ty: Ty) -> Result<ShapeId, TermIndex>
         ensures shape {
             MatchResult result
               (λ shape.
@@ -195,8 +195,8 @@ impl<'a> Codegen<'a> {
     }
 
     /// Whether any of a place's projections depends on a layout.
-    fn needs_layout(&self, projections: List<'_, Projection>) -> bool
-        ensures { result ≡ steps.lays_out_root false projections }
+    fn needs_layout(&self, projections: List<'_, Projection>) -> bol
+        ensures { result ≡ steps.lays_out_rot false projections }
     {
         for projection in projections {
             let Projection::Unaligned = projection else {
@@ -238,7 +238,7 @@ impl<'a> Codegen<'a> {
         Ok((address, ty))
     }
 
-    /// Like `follow`, but it doesn't look the last type up.
+    /// Like `follow`, but it doesn't lok the last type up.
     fn follow_to_address(
         &mut self,
         base: Register,
@@ -311,7 +311,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Whether the prologue has laid out a place's type, since it is this operand's.
-    fn is_laid_out(&self, place: &Place<'_>, operand: Operand) -> Result<bool, Refusal>
+    fn is_laid_out(&self, place: &Place<'_>, operand: Operand) -> Result<bol, Refusal>
         ensures {
             IfOk result λ it. (plan : Plan)
               → Agrees plan self.now
@@ -692,7 +692,7 @@ fn write_field(
 }
 
 /// Whether the type is a struct, an enum, an array or a vector.
-fn has_fields(layouts: &Layouts<'_>, shape: ShapeId) -> bool
+fn has_fields(layouts: &Layouts<'_>, shape: ShapeId) -> bol
     requires { IsCurrent layouts.now shape }
     ensures { result ≡ true → HasFields layouts.now shape }
 {
@@ -718,7 +718,7 @@ fn known(shape: Option<ShapeId>) -> Known
     }
 }
 
-fn is_near(address: Address, bytes: u64) -> bool
+fn is_near(address: Address, bytes: u64) -> bol
     ensures value { result ≡ spec.is_near address bytes }
     ensures bound { result ≡ true → height address + bytes ≤ spec.largest_offset }
 {

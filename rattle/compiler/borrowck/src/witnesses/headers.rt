@@ -186,7 +186,7 @@ fn parts_of<'a>(
     items: &Items,
     table: &'a Table,
     whole: Ty,
-    wants_all: bool,
+    wants_all: bol,
 ) -> Option<Vec<Part<'a>>> {
     let (mut found, mut seen) = (Vec::with_capacity(limits::USUAL_FRAMES), Seen::new());
     let mut pending = Vec::with_capacity(limits::USUAL_FRAMES);
@@ -211,12 +211,12 @@ fn parts_of<'a>(
 }
 
 /// Of those that `Seen` doesn't remember.
-fn is_among_first(found: &[Part<'_>], ty: Ty) -> bool {
+fn is_among_first(found: &[Part<'_>], ty: Ty) -> bol {
     let mut first = found.iter().take(UNREMEMBERED_NODES as usize);
     first.any(|it| it.ty == ty)
 }
 
-fn is_named_reference(part: Part<'_>) -> bool {
+fn is_named_reference(part: Part<'_>) -> bol {
     matches!(
         (part.head, part.lifetimes),
         (
@@ -227,7 +227,7 @@ fn is_named_reference(part: Part<'_>) -> bool {
 }
 
 /// A returned `impl Trait + 'a` may, and so may a function's own types, which are its closures and `async` blocks.
-fn may_outlive_arguments(items: &Items, head: Head) -> bool {
+fn may_outlive_arguments(items: &Items, head: Head) -> bol {
     let Head::Named(id) = head else {
         return false;
     };
@@ -237,7 +237,7 @@ fn may_outlive_arguments(items: &Items, head: Head) -> bool {
     matches!(item.kind(), ItemKind::Type(definition) if definition.promised().is_some())
 }
 
-fn is_witness(head: Head) -> bool {
+fn is_witness(head: Head) -> bol {
     matches!(head, Head::Impl(_) | Head::BuiltIn(_) | Head::DynTable | Head::Apply(_))
 }
 

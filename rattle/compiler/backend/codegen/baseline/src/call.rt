@@ -77,7 +77,7 @@ impl<'a> Codegen<'a> {
         }
 
         self.make_call(local, callee, arguments)?;
-        self.free_room(count);
+        self.free_rom(count);
         Ok(())
     }
 
@@ -195,22 +195,22 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    pub fn make_room(&mut self, count: usize)
+    pub fn make_rom(&mut self, count: usize)
         requires { 16 * count ≤ MAX_OFFSET }
-        ensures { Adds self.old self.new (spec.MakeRoom count) }
+        ensures { Adds self.old self.new (spec.MakeRom count) }
     {
         if count > ALWAYS_IN_REGISTERS {
-            self.emit(Lea(Rsp, at(Rsp, at_depth(stack_room(count)).offset)));
+            self.emit(Lea(Rsp, at(Rsp, at_depth(stack_rom(count)).offset)));
             self.check_stack();
         }
     }
 
-    pub fn free_room(&mut self, count: usize)
+    pub fn free_rom(&mut self, count: usize)
         requires { 16 * count ≤ MAX_OFFSET }
-        ensures { Adds self.old self.new (spec.FreeRoom count) }
+        ensures { Adds self.old self.new (spec.FreeRom count) }
     {
         if count > ALWAYS_IN_REGISTERS {
-            self.emit(Lea(Rsp, at(Rsp, stack_room(count) as i32)));
+            self.emit(Lea(Rsp, at(Rsp, stack_rom(count) as i32)));
         }
     }
 
@@ -230,7 +230,7 @@ impl<'a> Codegen<'a> {
                   (map operand_of arguments)))
         }
     {
-        self.make_room(count_of(&arguments));
+        self.make_rom(count_of(&arguments));
         self.pass_each_declared(signature.parameters(), arguments)?;
         self.point_at_result(signature.result(), local)?;
         Ok(())
@@ -287,7 +287,7 @@ impl<'a> Codegen<'a> {
                 × (passing_from it ≡ returning_of (type_repr plan local))
         }
     {
-        self.make_room(count_of(&arguments));
+        self.make_rom(count_of(&arguments));
 
         self.expect_own_type(local)?;
         let passing = self.pass_each_closed(local, arguments)?;
@@ -468,7 +468,7 @@ impl<'a> Codegen<'a> {
                 (λ plan. spec.PassWords plan self.old.depth local (map operand_of arguments)))
         }
     {
-        self.make_room(count_of(&arguments));
+        self.make_rom(count_of(&arguments));
         self.pass_each_word(arguments)?;
         self.point_at_result(Passing::of_result(self.local_home(local)?.repr), local)?;
         Ok(())
@@ -655,9 +655,9 @@ pub fn count_of(arguments: &List<'_, Operand>) -> usize
 }
 
 /// Enough stack for any call with this many arguments.
-fn stack_room(count: usize) -> u32
+fn stack_rom(count: usize) -> u32
     requires { 16 * count ≤ MAX_OFFSET }
-    ensures value { result ≡ spec.stack_room count }
+    ensures value { result ≡ spec.stack_rom count }
     ensures fits { result ≤ MAX_OFFSET }
 {
     16 * count.saturating_sub(ALWAYS_IN_REGISTERS) as u32

@@ -11,7 +11,7 @@ from RattleDenotation.Operations use Invocation, call
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Constant, Static, StaticId, Ty, scalar_constant, u8
 from RattleLanguage.Types use Concrete, Declarations, Environment
 from RattleLanguage.Value use uninit
@@ -25,29 +25,29 @@ from RattleMachine.Thread use new_thread
 from RattleMemory.Memory use Block, Memory
 from RattleMemory.Result use Result, done, impossible, undefined, ◌>>=◌
 from RattleMirOptimizer.Inlined use plain_callee
-from RattleMirOptimizer.Proofs.Lists use found_below, in_either
+from RattleMirOptimizer.Profs.Lists use found_below, in_either
 from RattlePruning.Names use in_constant, in_constants
-from RattlePruning.Proofs.Alike use
+from RattlePruning.Profs.Alike use
     AlikeStates, AlikeThreads, both_running, next_thread, no_callers, no_threads
-from RattlePruning.Proofs.Code.Trees use alike_pure, roots_op
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Trees use alike_pure, rots_op
+from RattlePruning.Profs.Live use
     Attic, Every, LiveBytes, LiveCall, LiveLayout, LiveMemory, LiveNames, LiveValue, Scene, Shown,
     Visible, hidden, is_main, new_context, no_attic, old, old_context, restored, target, with_attic
-from RattlePruning.Proofs.Machine.FirstMemory use
+from RattlePruning.Profs.Machine.FirstMemory use
     Begins, Finished, Marks, adds_each, begins_then, hole_start, is_taken, spots
-from RattlePruning.Proofs.Machine.Statics use
+from RattlePruning.Profs.Machine.Statics use
     LiveStatic, Moved, adds_same, first_values_agree, holding, own_is_live, same_after,
     static_layouts_agree
-from RattlePruning.Proofs.Machine.Zeros use encodes_zeros
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Machine.Zeros use encodes_zeros
+from RattlePruning.Profs.Options use
     bind_holds, every_at, every_cons, every_head, every_tail, found_holds, if_found, no_element
 from RattlePruning.Pruned use static_terms
-from RattlePruning.Vacated use Vacates, all_pointed_to, empties, keeps, none_left, opens, room_for
+from RattlePruning.Vacated use Vacates, all_pointed_to, empties, keeps, none_left, opens, rom_for
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use pure
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-none, get_or, length
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -57,7 +57,7 @@ pub alike_new_threads : (scene : Scene) (invocation : Invocation)
     → LiveCall scene invocation
     → AlikeThreads scene (new_thread invocation) (new_thread invocation)
 alike_new_threads _ invocation live =
-    (roots_op (inr invocation) pure pure live alike_pure, no_callers)
+    (rots_op (inr invocation) pure pure live alike_pure, no_callers)
 
 no_names : (constant : ℕ → Constant)
     → ((n : ℕ) → in_constant (constant n) ≡ [])
@@ -87,7 +87,7 @@ position_found id (first ∷ rest) position found = by_test (position_found id r
         ((later : ℕ)
           → position_of id rest ≡ some later
           → (it : Static) × (get_elem? rest later ≡ some it) × (it.id ≡ id))
-        → (test : Bool) → eqb first.id id ≡ test
+        → (test : Bol) → eqb first.id id ≡ test
         → cond test (some 0) (bind (position_of id rest) λ later. some (later + 1)) ≡ some position
         → (it : Static) × (get_elem? (first ∷ rest) position ≡ some it) × (it.id ≡ id)
     by_test _ true is here = (first, rw (sym (some-injective 0 position here)), grind_qf only is)
@@ -98,7 +98,7 @@ position_found id (first ∷ rest) position found = by_test (position_found id r
         (it, rw after at, same)
 
 pub same_positions :
-    {declarations : Declarations} {shown : StaticId → Bool} {has_hole : Bool}
+    {declarations : Declarations} {shown : StaticId → Bol} {has_hole : Bol}
     {olds news : List Static}
     → Vacates declarations shown has_hole olds news
     → (id : StaticId) → position_of id news ≡ position_of id olds
@@ -160,28 +160,28 @@ mod _ (scene : Scene) where
   at_the_end none own = sym (append-nil own)
 
   mod _ (more : List Static) (shown : Every Given more) where
-    need_none : (list : List Static) → Every Given list → room_for (old scene) scene.shown list ≡ 0
+    need_none : (list : List Static) → Every Given list → rom_for (old scene) scene.shown list ≡ 0
     need_none [] _ = refl
     need_none (_ ∷ rest) all = rw ((every_head all).0, need_none rest (every_tail all))
 
-    same_room : (own : List Static)
-        → room_for (old scene) scene.shown (own ++ more) ≡ room_for (old scene) scene.shown own
-    same_room [] = need_none more shown
-    same_room (_ ∷ rest) = rw (same_room rest)
+    same_rom : (own : List Static)
+        → rom_for (old scene) scene.shown (own ++ more) ≡ rom_for (old scene) scene.shown own
+    same_rom [] = need_none more shown
+    same_rom (_ ∷ rest) = rw (same_rom rest)
 
-    stay : {has_hole : Bool} (list : List Static)
+    stay : {has_hole : Bol} (list : List Static)
         → Every Given list
         → Vacates (old scene) scene.shown has_hole list list
     stay [] _ = none_left
     stay (first ∷ rest) all = keeps first (every_head all).0 (stay rest (every_tail all))
 
-    vacates_more : {has_hole : Bool} {olds news : List Static}
+    vacates_more : {has_hole : Bol} {olds news : List Static}
         → Vacates (old scene) scene.shown has_hole olds news
         → Vacates (old scene) scene.shown has_hole (olds ++ more) (news ++ more)
     vacates_more none_left = stay more shown
     vacates_more (keeps it is rest) = keeps it is (vacates_more rest)
-    vacates_more (opens {old = olds} it room may enough small rest) =
-        opens it room may (rw (same_room olds) enough) small (vacates_more rest)
+    vacates_more (opens {old = olds} it rom may enough small rest) =
+        opens it rom may (rw (same_rom olds) enough) small (vacates_more rest)
     vacates_more (empties it may rest) = empties it may (vacates_more rest)
 
     marks_all : (placement : Placement (old scene).target)
@@ -195,7 +195,7 @@ mod _ (scene : Scene) where
                 (found_holds Given there (every_at more j shown)).0)
         ])
 
-  new_are_live : {has_hole : Bool} {olds news : List Static}
+  new_are_live : {has_hole : Bol} {olds news : List Static}
       → Vacates (old scene) scene.shown has_hole olds news
       → ((it : Static) → IsIn it olds → Shown scene it.id → LiveStatic scene it)
       → Every (LiveStatic scene) news
@@ -221,7 +221,7 @@ mod _ (scene : Scene) where
   restores first (a ∷ new) (b ∷ was) lengths same stored =
       let here : first + 0 ≡ first = omega in
       let next : (i : ℕ) → first + 1 + i ≡ first + suc i = λ _. omega in
-      let own : (is : Bool) → hidden scene first ≡ is → cond is (scene.attic.was first) a ≡ b =
+      let own : (is : Bol) → hidden scene first ≡ is → cond is (scene.attic.was first) a ≡ b =
         elim [
           | true ↦ λ is. rw here at (stored 0 b (rw here is) refl)
           | false ↦ λ is. sym (some-injective b a (same 0 (rw here is)))
@@ -372,7 +372,7 @@ mod _ (scene : Scene) where
         where
           by_static : (found : Option Static)
               → get_elem? scene.source.statics id ≡ found
-              → elim found as (λ _. Bool) [ some own ↦ not (scene.shown own.id) | none ↦ false ]
+              → elim found as (λ _. Bol) [ some own ↦ not (scene.shown own.id) | none ↦ false ]
                 ≡ true
               → id < length olds
           by_static none _ never = absurd (false≢true never)
@@ -474,9 +474,9 @@ mod _ (base : Scene) (result : Concrete) (config : RuntimeConfig) where
                   (is_live scene config.inputs placement it _ is_now is_was, λ _. no_element));
         })
 
-  pub starts_too : (state : State)
+  pub starts_to : (state : State)
       → Starts (as_loaded config (target base)) main state
       → Started state ⊎ Starts (as_loaded config base.source) main (halted faulted [])
-  starts_too state (placement, starts) =
+  starts_to state (placement, starts) =
       by_memory state placement _ _ refl refl
         (begins (scene state placement) config.inputs placement) starts

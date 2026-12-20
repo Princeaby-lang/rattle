@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a closed case teaches: its proof is a function of what the cases that it names have given, and serves wherever the same
+//! What a closed case teaches: its prof is a function of what the cases that it names have given, and serves wherever the same
 //! is known.
 
 use super::Search;
 use super::cases::{Gives, Step};
-use super::proof::{Of, P, Pf, Under};
+use super::prof::{Of, P, Pf, Under};
 use super::says::{Says, St};
 use super::search::Goal;
 use super::splits::Split;
@@ -27,14 +27,14 @@ struct Lesson {
     within: Under,
     from: Rc<[Step]>,
     by: P,
-    /// two of `from` that were not known when last looked at
+    /// two of `from` that were not known when last loked at
     open: [usize; 2],
 }
 
 #[derive(Default)]
 pub struct Lessons {
     all: Vec<Lesson>,
-    /// what they last said, and how things stood then
+    /// what they last said, and how things stod then
     said: Option<([usize; 5], Vec<Step>)>,
 }
 
@@ -47,14 +47,14 @@ pub enum Known {
 
 /// What the lessons say of the case at hand.
 pub enum Taught {
-    Proof(P),
+    Prof(P),
     /// cases that would be closed at once
     Shut(Vec<Step>),
 }
 
 impl Search<'_, '_, '_> {
-    /// Any proof of the goal serves, however it is found.
-    pub fn learns(&mut self, goal: Goal) -> bool {
+    /// Any prof of the goal serves, however it is found.
+    pub fn learns(&mut self, goal: Goal) -> bol {
         self.how.means.learns
             || match self.says(goal.is) {
                 Says::Empty | Says::Le(..) => true,
@@ -64,28 +64,28 @@ impl Search<'_, '_, '_> {
             }
     }
 
-    /// Notes the lesson of `p`, which closes the case at hand. Gives the proof to use in its place.
+    /// Notes the lesson of `p`, which closes the case at hand. Gives the prof to use in its place.
     pub fn teaches(&mut self, goal: Goal, p: P) -> P {
         let last = self.way.path.last().expect("a case").place;
-        let absurd = matches!(self.proofs.row(p).is, Pf::Absurd(..));
-        if !self.proofs.names(p, last) || !(absurd || self.learns(goal)) {
+        let absurd = matches!(self.profs.row(p).is, Pf::Absurd(..));
+        if !self.profs.names(p, last) || !(absurd || self.learns(goal)) {
             return p;
         }
         let empty = self.says(goal.is) == Says::Empty;
-        let (body, end) = match self.proofs.row(p).is {
+        let (body, end) = match self.profs.row(p).is {
             Pf::Absurd(no, empty, _) => (no, Err(empty)),
             _ if empty => (p, Err(self.ty(goal.is))),
             _ => (p, Ok(goal.is)),
         };
-        if let Pf::App(f, _) = self.proofs.row(body).is
+        if let Pf::App(f, _) = self.profs.row(body).is
             && self.lessons.all.iter().rev().take(1).any(|it| it.by == f)
         {
             return p;
         }
-        let needs = Vec::from_iter(self.proofs.places(self.proofs.row(body).needs));
+        let needs = Vec::from_iter(self.profs.places(self.profs.row(body).needs));
         self.toil(needs.len() as u64);
         let of_the_goal = self.needs_of(self.ty(goal.is));
-        let of_the_goal = self.proofs.places(of_the_goal).next();
+        let of_the_goal = self.profs.places(of_the_goal).next();
         let (mut from, mut within) = (Vec::<Step>::new(), Under(0));
         for &place in &needs {
             let at = self.way.path.binary_search_by_key(&place, |it| it.place);
@@ -124,8 +124,8 @@ impl Search<'_, '_, '_> {
     }
 
     /// What the case gives is stated over the variables of that place.
-    fn is_stated_over(&self, it: &Step, place: Under) -> bool {
-        let names = |x| self.proofs.has(self.proofs.var(x).needs, place);
+    fn is_stated_over(&self, it: &Step, place: Under) -> bol {
+        let names = |x| self.profs.has(self.profs.var(x).needs, place);
         it.vars.iter().any(|&x| names(x))
     }
 
@@ -214,7 +214,7 @@ impl Search<'_, '_, '_> {
         }
     }
 
-    /// Each lesson is looked at through two steps that were open, so that most cost little.
+    /// Each lesson is loked at through two steps that were open, so that most cost little.
     pub fn taught(&mut self, goal: Goal) -> Taught {
         let here = self.way.places.last().map_or(0, |it| it.0 as usize);
         let (joined, known) = (self.equal.joined.len(), self.facts.all.len());
@@ -280,7 +280,7 @@ impl Search<'_, '_, '_> {
         from.iter().for_each(|it| self.given(it, &mut args));
         let of = Of::Type(end.map_or_else(|empty| empty, |it| self.ty(it)));
         let it = self.app(by, &args, of);
-        Taught::Proof(end.map_or_else(|empty| self.absurd((it, empty), self.ty(goal.is)), |_| it))
+        Taught::Prof(end.map_or_else(|empty| self.absurd((it, empty), self.ty(goal.is)), |_| it))
     }
 
     /// Among the shut cases, a split of which at most one case is left.

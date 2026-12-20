@@ -13,7 +13,7 @@ from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use
     NoInvariant, get_contract, guard_of, guarding, lock_callee, mutex_of
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Pointer, ptr, unit
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use Mut, Ref, field_names
 from RattleOwnership.Formula {𝓁} use Formula, Row, falive, fatom, fown, fshared, ftrue, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven, fsome
@@ -117,7 +117,7 @@ leveled_lock level I T κ fold = record {
       λ g y v. fown (LeveledGuard κ level (y.0, y.1, g.1) I T) (guarding y.2) v ⋆ fown I y.2 unit;
 }
 
--- The same for a proof by hand, where the guard keeps half of the caller's own token.
+-- The same for a prof by hand, where the guard keeps half of the caller's own token.
 abbrev pub leveled_lock_spec : (level : Rank) (I T : Name) → Lifetime → Fold → Row
 leveled_lock_spec level I T κ fold = record {
   Ghost =
@@ -154,7 +154,7 @@ unlock_owing level ticket I T κ fold = record {
     during = λ _. κ;
     Suits = λ g t. SameDebts t.owes (debt_of level ticket ∷ g.2);
     pre = λ g. fplace (LeveledGuard κ level ticket I T) (guarding g.1) g.0 ⋆ fown I g.1 unit;
-    post = λ g _. fatom (has_room (guard_of (concrete_of T)) g.0);
+    post = λ g _. fatom (has_rom (guard_of (concrete_of T)) g.0);
   };
   Outcome = Unit {0};
   owes = λ g _ _. g.2;
@@ -168,7 +168,7 @@ leveled_drop level ticket T κ fold =
       (record { needs = λ _. any_caller fold; ends = λ _. [] }) [ debt_of level ticket ]
       (falive (halved ticket.2))
 
--- Unlocking for a proof by hand, where the guard is the latest.
+-- Unlocking for a prof by hand, where the guard is the latest.
 abbrev pub leveled_unlock_spec : (level : Rank) → Ticket → (I T : Name) → Lifetime → Fold → Row
 leveled_unlock_spec level ticket I T κ fold = record {
   Ghost = Lift {0, 𝓁} (Pointer × Model × Thread × ticket.2.lifetime ⊑ κ);
@@ -179,7 +179,7 @@ leveled_unlock_spec level ticket I T κ fold = record {
       frunning (halved ticket.2) (holding_lock level ticket z.2)
         (fplace (LeveledGuard κ level ticket I T) (guarding z.1) z.0 ⋆ fown I z.1 unit));
   post = λ record { lower = z } _.
-      frunning ticket.2 z.2 (fatom (has_room (guard_of (concrete_of T)) z.0));
+      frunning ticket.2 z.2 (fatom (has_rom (guard_of (concrete_of T)) z.0));
 }
 
 -- Each holds for every fold that allows its effects, so total code may call it.

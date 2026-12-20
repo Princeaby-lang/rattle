@@ -7,8 +7,8 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌^◌
 from Rattle.std.specs.System.Net use colon, dot, hex_value, is_between, percent
 from RattleOwnership.References use RefValue
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -80,11 +80,11 @@ take_ipv4 text = elim (take_octet text) [
       ]
     ]
 
-abbrev pub segment_from : (room segment : ℕ) (rest : List ℕ) → ℕ × List ℕ
+abbrev pub segment_from : (rom segment : ℕ) (rest : List ℕ) → ℕ × List ℕ
 segment_from zero segment rest = (segment, rest)
-segment_from (suc room) segment rest = elim (take_hex_digit rest) [
+segment_from (suc rom) segment rest = elim (take_hex_digit rest) [
       none ↦ (segment, rest)
-    | some digit ↦ segment_from room (segment * 16 + digit.0) digit.1
+    | some digit ↦ segment_from rom (segment * 16 + digit.0) digit.1
     ]
 
 unfoldable pub take_segment : List ℕ → Taken
@@ -93,32 +93,32 @@ take_segment text =
 
 pub record Segments : Type 0 where
   pub bits : ℕ
-  pub room : ℕ
-  pub is_dotted : Bool
+  pub rom : ℕ
+  pub is_dotted : Bol
   pub rest : List ℕ
 
-abbrev pub plain : (bits room : ℕ) (rest : List ℕ) → Segments
-plain bits room rest = record { bits = bits; room = room; is_dotted = false; rest = rest }
+abbrev pub plain : (bits rom : ℕ) (rest : List ℕ) → Segments
+plain bits rom rest = record { bits = bits; rom = rom; is_dotted = false; rest = rest }
 
-abbrev pub dotted : (room bits : ℕ) (next rest : List ℕ) → Segments
-dotted room bits next rest = cond (leb 2 room) (
+abbrev pub dotted : (rom bits : ℕ) (next rest : List ℕ) → Segments
+dotted rom bits next rest = cond (leb 2 rom) (
       elim (take_ipv4 next) [
-        none ↦ plain bits room rest
+        none ↦ plain bits rom rest
       | some last ↦
-          record { bits = bits * 2 ^ 32 + last.0; room = room - 2; is_dotted = true; rest = last.1 }
+          record { bits = bits * 2 ^ 32 + last.0; rom = rom - 2; is_dotted = true; rest = last.1 }
       ])
-    (plain bits room rest)
+    (plain bits rom rest)
 
 -- A segment may start at `next`. If none does, `rest` is left.
-abbrev pub segments_from : (room bits : ℕ) (next rest : List ℕ) → Segments
+abbrev pub segments_from : (rom bits : ℕ) (next rest : List ℕ) → Segments
 segments_from zero bits _ rest = plain bits 0 rest
-segments_from (suc room) bits next rest = elim (take_segment next) [
-      none ↦ plain bits (suc room) rest
+segments_from (suc rom) bits next rest = elim (take_segment next) [
+      none ↦ plain bits (suc rom) rest
     | some segment ↦ elim (after dot segment.1) [
-        some _ ↦ dotted (suc room) bits next rest
+        some _ ↦ dotted (suc rom) bits next rest
       | none ↦ elim (after colon segment.1) [
-          none ↦ plain (bits * 2 ^ 16 + segment.0) room segment.1
-        | some later ↦ segments_from room (bits * 2 ^ 16 + segment.0) later segment.1
+          none ↦ plain (bits * 2 ^ 16 + segment.0) rom segment.1
+        | some later ↦ segments_from rom (bits * 2 ^ 16 + segment.0) later segment.1
         ]
       ]
     ]
@@ -132,13 +132,13 @@ after_gap text = elim (after colon text) [ none ↦ none | some rest ↦ after c
 unfoldable pub take_ipv6 : List ℕ → Taken
 take_ipv6 text =
     let head = take_segments text 8 in
-    cond (eqb head.room 0) (some (head.bits, head.rest)) (
+    cond (eqb head.rom 0) (some (head.bits, head.rest)) (
       cond head.is_dotted none (
         elim (after_gap head.rest) [
           none ↦ none
         | some back ↦
-            let tail = take_segments back (head.room - 1) in
-            some (head.bits * 2 ^ (16 * head.room) + tail.bits, tail.rest)
+            let tail = take_segments back (head.rom - 1) in
+            some (head.bits * 2 ^ (16 * head.rom) + tail.bits, tail.rest)
         ]))
 
 unfoldable pub take_scope : List ℕ → Taken

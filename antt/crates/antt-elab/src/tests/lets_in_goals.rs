@@ -129,7 +129,7 @@ fn where_a_definition_is_not_named() {
     );
 }
 
-/// Something computes in the first `let`, so each is written out in the computed form, until that takes too many steps.
+/// Something computes in the first `let`, so each is written out in the computed form, until that takes to many steps.
 #[test]
 fn a_let_in_which_something_computes_is_written_out_in_the_computed_form() {
     let computed = |n| here(&doubling("len (cons zero s)", n)).computed;
@@ -149,7 +149,7 @@ fn the_forms_of_a_goal_under_lets() {
             "f : L → ℕ\nf s = let m : ℕ = len (cons 0 s) in let c : ℕ = k (len s) 1 in let p : k m c ≡ c = ?here in zero".to_string(),
             "k m c ≡ c  (computed: k (suc (len s)) c ≡ c)  (`len s` computes no further: `len` matches on `s`)",
         ),
-        // where a proof begins, the name gives way
+        // where a prof begins, the name gives way
         (
             of_n("let T : Type 0 = P n × P a in let p : T = ?here in zero"),
             "T  (computed: P n × P a)",
@@ -257,7 +257,7 @@ fn a_goal_computes_no_let_that_waits() {
 }
 
 #[test]
-fn lines_fields_and_faces_name_lets_too() {
+fn lines_fields_and_faces_name_lets_to() {
     let goal = here(
         "f : ℕ → ℕ\nf n = let a : ℕ = k n n in let g : (c : R a) → k a c.a ≡ n = λ c i. ?here in zero",
     );
@@ -276,7 +276,7 @@ fn a_line_is_computed_through_a_let() {
     );
     let text = goal_text(&goal);
     assert!(text.contains("h : P m  (computed: P 2)"), "{text}");
-    // (too wide for a line when written out, so it is opened as such a line is)
+    // (to wide for a line when written out, so it is opened as such a line is)
     let wide = "k (len s) (".repeat(20) + "0" + &")".repeat(20);
     let goal = here(&format!(
         "abbrev Both : ℕ → Type 0\nBoth n = record {{ one : P n; two : P (suc n) }}\n\n\

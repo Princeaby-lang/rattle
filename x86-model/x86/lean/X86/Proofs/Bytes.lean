@@ -3,7 +3,7 @@
 module
 
 public import X86.Machine.Memory
-public import X86.Proofs.Basics
+public import X86.Profs.Basics
 
 /-! What a byte of memory holds after a sequence of writes. -/
 
@@ -11,7 +11,7 @@ public import X86.Proofs.Basics
 namespace X86
 variable {π : Type} {p : Profile}
 
-theorem Policy.admits_pick (x : Policy) (wish : Bool) : x.admits (x.pick wish) = true := by
+theorem Policy.admits_pick (x : Policy) (wish : Bol) : x.admits (x.pick wish) = true := by
   cases x <;> cases wish <;> rfl
 
 theorem written_cons (a b x) (bytes : Bytes) :
@@ -117,7 +117,7 @@ theorem Memory.stale_nil {m : Memory π} {i a}
   | nil => rfl
   | cons c _ =>
     have ⟨held, differs⟩ := List.mem_filter.1 (show c ∈ m.stale i a from e ▸ .head _)
-    simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at differs
+    simp only [Bol.and_eq_true, beq_iff_eq, bne_iff_ne] at differs
     exact absurd (h c held differs.1) differs.2
 
 theorem Memory.settled {m : Memory π} {i} {loc : Loc}
@@ -213,7 +213,7 @@ theorem overlap_eq_false {l m : Loc} : overlap l m = false ↔ ∀ a ∈ l, a �
 
 theorem BufferEntry.passes_apart {e o : BufferEntry} (h : e.passes p o = true) :
     ∀ a ∈ e.bytes.loc, a ∉ o.bytes.loc := by
-  simp only [passes, Bool.and_eq_true, Bool.not_eq_true'] at h
+  simp only [passes, Bol.and_eq_true, Bol.not_eq_true'] at h
   exact overlap_eq_false.1 h.2
 
 theorem foldl_passes {older : List BufferEntry} {e : BufferEntry}
@@ -257,8 +257,8 @@ theorem Memory.canUpdate_free {m : Memory π} {i loc who} (h : m.canRmw p i loc 
   cases who with
   | lock => simp [canRmw, busy] at h
   | implicit =>
-    simp only [canRmw, avoids, busy, Bool.false_or, Bool.and_eq_true, Bool.not_eq_true',
-      List.any_eq_false, Bool.not_eq_true] at h
+    simp only [canRmw, avoids, busy, Bol.false_or, Bol.and_eq_true, Bol.not_eq_true',
+      List.any_eq_false, Bol.not_eq_true] at h
     exact overlap_eq_false.1 (h.2 _ (List.mem_map_of_mem he)) a ha
 
 theorem newBytes_loc (changes : List ByteUpdate) : (newBytes changes).loc =

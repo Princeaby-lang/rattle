@@ -3,7 +3,7 @@
 
 -- A copy row for row is the same function.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-from Rattle.bits_theory.specs.Lemmas.Loops use either
+from Rattle.bits_theory.specs.Lemmas.Lops use either
 from Rattle.ids.specs.Rows use rows
 from Rattle.ids.types use Case, Run
 from Rattle.mid.specs.Edges use case_at, cases_up_to, edge_at, edge_count, no_case
@@ -14,8 +14,8 @@ from Rattle.mid.types use Block-Type as Block, Func, Inst, Operand, Otherwise, T
 from Rattle.mid_flow.specs.Same use SameEdges
 from Rattle.mid_func.specs.Fits use at_row, get_or-rows, rows_short, some_at, term_rows
 from Rattle.pipeline_theory.specs.Keeps use Keeps
-from Rattle.simplify.specs.Kept use Copied, Good, Kept
-from RattleLemmas.Proofs.Tests use ltb_of_lt, not-ltb_of_le
+from Rattle.simplify.specs.Kept use Copied, God, Kept
+from RattleLemmas.Profs.Tests use ltb_of_lt, not-ltb_of_le
 from native.List use drop, get_or, get_or-take, length, length-take, set, take
 from std.List use List, [], map, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -57,7 +57,7 @@ mod _ {A : Type 0} where
   map_on p q [] d h = refl
   map_on p q (x ∷ l) d h = rw (h 0 omega, map_on p q l d λ i b. h (suc i) omega)
 
-mod _ (f g : Func) (good : Good f) (same : Copied f g) where
+mod _ (f g : Func) (god : God f) (same : Copied f g) where
   pub line_same : (x : Inst) → InstRuns f x → line_of g x ≡ line_of f x
   line_same Inst.Nop runs = refl
   line_same (Inst.Move d a) runs = refl
@@ -159,8 +159,8 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
 
   within : (b : ℕ) → b < f.nblocks → Within (block_row f b).insts f.ninsts
   within b h =
-      (good.1.block_runs b (block_row f b) h
-        (at_row f.blocks b no_block (omega (good.0.blocks, good.0.nblocks)))).0
+      (god.1.block_runs b (block_row f b) h
+        (at_row f.blocks b no_block (omega (god.0.blocks, god.0.nblocks)))).0
 
   abbrev seen : Func → Block → Code
   seen k b = (map (line_of k) (rows k.insts b.insts), end_of k b.term)
@@ -173,9 +173,9 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
         let inside : i < run.len = omega (rows_short f.insts run) in
         rw (get_or-rows f.insts run i Inst.Nop inside) (
           line_same (get_or f.insts (run.first + i) Inst.Nop)
-            (good.1.rows (run.first + i) omega).0) in
+            (god.1.rows (run.first + i) omega).0) in
       rw (same_rows f.insts g.insts f.ninsts run same.insts fits, lines,
-        End-same (block_row f b).term (term_rows f good.0 good.1 b h))
+        End-same (block_row f b).term (term_rows f god.0 god.1 b h))
 
   graph_same : graph g ≡ graph f
   unfolding graph
@@ -185,7 +185,7 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
         let inside : b < n = omega (length-take n f.blocks) in
         rw (get_or-take n f.blocks b no_block inside) (code_same b inside) in
       rw (same.full, same.nblocks, same.blocks, blocks, same.params,
-        same_rows f.results g.results f.nresults f.params same.results good.1.param_run.1,
+        same_rows f.results g.results f.nresults f.params same.results god.1.param_run.1,
         same.area)
 
   cases_same : (n : ℕ) → n ≤ f.nblocks → cases_up_to g n ≡ cases_up_to f n
@@ -194,7 +194,7 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
 
   shaped : Shaped g
   shaped =
-      let old = good.1 in
+      let old = god.1 in
       let count = same.nblocks in
       record {
         whole = same.full ∙ old.whole;
@@ -209,11 +209,11 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
             let fits : Within (block_row f b).insts g.ninsts =
               omega (within b inside, same.ninsts) in
             rw (← (some_at g.blocks b k no_block e).1, block_same b inside)
-              (fits, term_runs (block_row f b).term (term_rows f good.0 old b inside));
+              (fits, term_runs (block_row f b).term (term_rows f god.0 old b inside));
         go = λ b k h m.
             let inside : b < f.nblocks = omega in
             let below = rw (block_same b inside) at m in
-            let edge = edge_same (block_row f b).term k (term_rows f good.0 old b inside) below in
+            let edge = edge_same (block_row f b).term k (term_rows f god.0 old b inside) below in
             let was = old.go b k inside below in
             rw (block_same b inside) (omega (was.0, edge), omega (was.1, edge));
         switches =
@@ -254,20 +254,20 @@ mod _ (f g : Func) (good : Good f) (same : Copied f g) where
       λ b low.
         let t = (block_row f b).term in
         (rw (block_same b low) refl,
-          λ k less. rw (block_same b low) (edge_same t k (term_rows f good.0 good.1 b low) less)))
+          λ k less. rw (block_same b low) (edge_same t k (term_rows f god.0 god.1 b low) less)))
 
-  pub Copy-is : Good g × (graph g ≡ graph f)
+  pub Copy-is : God g × (graph g ≡ graph f)
   Copy-is = ((same.sized, shaped), graph_same)
 
-pub Kept-same : (f : Func) → Good f → Kept f f
-Kept-same f good = record { good = good; keeps = λ prog n l. l }
+pub Kept-same : (f : Func) → God f → Kept f f
+Kept-same f god = record { god = god; keeps = λ prog n l. l }
 
 pub Kept-then : {f g h : Func} → Kept f g → Kept g h → Kept f h
-Kept-then p q = record { good = q.good; keeps = λ prog n l. q.keeps prog n (p.keeps prog n l) }
+Kept-then p q = record { god = q.god; keeps = λ prog n l. q.keeps prog n (p.keeps prog n l) }
 
 -- f takes the place of a spare function that does what it did
 pub adopted :
-    (f spare g : Func) → Good spare → Copied spare g → Keeps (graph f) (graph spare) → Kept f g
-adopted f spare g good same keeps =
-    let is = Copy-is spare g good same in
-    record { good = is.0; keeps = subst (Keeps (graph f)) (sym is.1) keeps }
+    (f spare g : Func) → God spare → Copied spare g → Keeps (graph f) (graph spare) → Kept f g
+adopted f spare g god same keeps =
+    let is = Copy-is spare g god same in
+    record { god = is.0; keeps = subst (Keeps (graph f)) (sym is.1) keeps }

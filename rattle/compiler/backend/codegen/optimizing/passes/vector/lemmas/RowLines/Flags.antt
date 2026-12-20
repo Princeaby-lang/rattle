@@ -24,18 +24,18 @@ from RattleLemmas.Words use truncate
 from native.Bits use
     bit_and_self, bit_or-add-bit_and, bit_or-zero, bit_xor-zero, bit_xor_self, zero-bit_or,
     zero-bit_xor
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-and_ones : (w : W) (p q : Bool) → cond p (ones_if w q) 0 ≡ ones_if w (p && q)
+and_ones : (w : W) (p q : Bol) → cond p (ones_if w q) 0 ≡ ones_if w (p && q)
 and_ones w true q = refl
 and_ones w false q = refl
 
 or_self : (a : ℕ) → bit_or a a ≡ a
 or_self a = omega (bit_or-add-bit_and a a, bit_and_self a)
 
-or_ones : (w : W) (p q : Bool)
+or_ones : (w : W) (p q : Bol)
     → truncate w (bin BinOp.Or w (truncate w (ones_if w p)) (truncate w (ones_if w q)))
       ≡ truncate w (ones_if w (p || q))
 unfolding bin
@@ -48,8 +48,8 @@ or_ones w false false =
     ap (truncate w) (ap₂ bit_or (cut_ones w false) (cut_ones w false) ∙ zero-bit_or _)
 
 mod _ (k k' : ℕ) (count : k' ≡ k) (φ : Floats) (ρ ρ' : Regs) (w : Width) (d a b : Row)
-    (is_d : d.w ≡ w) (is_a : a.w ≡ w) (is_b : b.w ≡ w) (p q : ℕ → Bool) where
-  abbrev ones : (ℕ → Bool) → ℕ → ℕ
+    (is_d : d.w ≡ w) (is_a : a.w ≡ w) (is_b : b.w ≡ w) (p q : ℕ → Bol) where
+  abbrev ones : (ℕ → Bol) → ℕ → ℕ
   ones t j = ones_if (width w) (t j)
 
   pub both_and :
@@ -85,27 +85,27 @@ mod _ (k k' : ℕ) (count : k' ≡ k) (φ : Floats) (ρ ρ' : Regs) (w : Width) 
       Carries-so k ρ' d w _ _ is_d (λ j l. or_ones (width w) (p j) (q j))
         (each_at k k' count φ ρ ρ' w d a b is_d is_a is_b (ones p) (ones q) BinOp.Or h x y)
 
-same_both : (p q : Bool) → (q && p) ≡ (p && q)
+same_both : (p q : Bol) → (q && p) ≡ (p && q)
 same_both true true = refl
 same_both true false = refl
 same_both false true = refl
 same_both false false = refl
 
-neither : (p q : Bool) → (not p || not q) ≡ not (p && q)
+neither : (p q : Bol) → (not p || not q) ≡ not (p && q)
 neither true true = refl
 neither true false = refl
 neither false true = refl
 neither false false = refl
 
-mod _ (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (s t : ℕ → Bool)
+mod _ (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (s t : ℕ → Bol)
     (is_d : d.w ≡ x.lanes.w) (is_y : y.lanes.w ≡ x.lanes.w) where
   abbrev w : Width
   w = x.lanes.w
 
-  abbrev of_d : (ℕ → Bool) → ℕ → ℕ
+  abbrev of_d : (ℕ → Bol) → ℕ → ℕ
   of_d u j = ones_if (width d.w) (u j)
 
-  lanes_d : (u : ℕ → Bool)
+  lanes_d : (u : ℕ → Bol)
       → Carries k ρ' (group_of d) (λ j. ones_if (width w) (u j))
       → Carries k ρ' (group_of d) (of_d u)
   lanes_d u =
@@ -162,7 +162,7 @@ mod _ (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (s t : ℕ 
       lanes_d (λ j. s j && t j)
         (Carries-so k ρ' d w _ _ is_d
           (λ j l.
-            ap (λ (z : Bool). truncate (width w) (ones_if (width w) z)) (same_both (s j) (t j)))
+            ap (λ (z : Bol). truncate (width w) (ones_if (width w) z)) (same_both (s j) (t j)))
           (both_without k k refl φ ρ ρ' w d y.lanes x.lanes is_d is_y refl t s got (right_not hy cy)
             (left hx cx)))
 
@@ -192,47 +192,47 @@ mod _ (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (s t : ℕ 
   mask_or hx hy got cx cy =
       lanes_d (λ j. not (s j && t j))
         (Carries-so k ρ' d w _ _ is_d
-          (λ j l. ap (λ (z : Bool). truncate (width w) (ones_if (width w) z)) (neither (s j) (t j)))
+          (λ j l. ap (λ (z : Bol). truncate (width w) (ones_if (width w) z)) (neither (s j) (t j)))
           (either k k refl φ ρ ρ' w d x.lanes y.lanes is_d refl is_y (λ j. not (s j))
             (λ j. not (t j)) got (left_not hx cx) (right_not hy cy)))
 
-turn_flag : (h p : Bool) → cond h p (not p) ≡ cond (not h) (not p) (not (not p))
+turn_flag : (h p : Bol) → cond h p (not p) ≡ cond (not h) (not p) (not (not p))
 turn_flag true true = refl
 turn_flag true false = refl
 turn_flag false true = refl
 turn_flag false false = refl
 
-pub flip_masks : (k : ℕ) (ρ : Regs) (m : Mask) (s : ℕ → Bool)
+pub flip_masks : (k : ℕ) (ρ : Regs) (m : Mask) (s : ℕ → Bol)
     → Masks k ρ m s
     → Masks k ρ (flip_of m) λ j. not (s j)
 flip_masks k ρ m s c =
     Carries-same k ρ (group_of m.lanes) _ _
       (λ j l.
-        ap (λ (z : Bool). truncate (width m.lanes.w) (ones_if (width m.lanes.w) z))
+        ap (λ (z : Bol). truncate (width m.lanes.w) (ones_if (width m.lanes.w) z))
           (turn_flag m.holds (s j)))
       c
 
-not_both : (p q : Bool) → not (not p && not q) ≡ (p || q)
+not_both : (p q : Bol) → not (not p && not q) ≡ (p || q)
 not_both true true = refl
 not_both true false = refl
 not_both false true = refl
 not_both false false = refl
 
 -- the mask of where neither test holds, read the other way
-pub flip_or : (k : ℕ) (ρ : Regs) (m : Mask) (s t : ℕ → Bool)
+pub flip_or : (k : ℕ) (ρ : Regs) (m : Mask) (s t : ℕ → Bol)
     → Masks k ρ m (λ j. not (s j) && not (t j))
     → Masks k ρ (flip_of m) λ j. cond false (s j && t j) (s j || t j)
 flip_or k ρ m s t c =
     Carries-same k ρ (group_of m.lanes) _ _
       (λ j l.
         ap
-          (λ (z : Bool).
+          (λ (z : Bol).
             truncate (width m.lanes.w) (ones_if (width m.lanes.w) (cond (not m.holds) z (not z))))
           (not_both (s j) (t j)))
       (flip_masks k ρ m (λ j. not (s j) && not (t j)) c)
 
 -- two flags of a row
-pub and_bits : (c : Size) (p q : Bool)
+pub and_bits : (c : Size) (p q : Bol)
     → bin BinOp.And (size c) (truncate (size c) (cond p 1 0)) (truncate (size c) (cond q 1 0))
       ≡ cond (p && q) 1 0
 unfolding bin
@@ -245,7 +245,7 @@ and_bits Size.S64 true false = refl
 and_bits Size.S64 false true = refl
 and_bits Size.S64 false false = refl
 
-pub or_bits : (c : Size) (p q : Bool)
+pub or_bits : (c : Size) (p q : Bol)
     → bin BinOp.Or (size c) (truncate (size c) (cond p 1 0)) (truncate (size c) (cond q 1 0))
       ≡ cond (p || q) 1 0
 unfolding bin
@@ -259,7 +259,7 @@ or_bits Size.S64 false true = refl
 or_bits Size.S64 false false = refl
 
 -- what the row of a join gives, from its flags
-pub joined_bits : (op : BinOp) (c : Size) (a : Bool) (s t : ℕ → Bool) (x y : ℕ → ℕ) (n j : ℕ)
+pub joined_bits : (op : BinOp) (c : Size) (a : Bol) (s t : ℕ → Bol) (x y : ℕ → ℕ) (n j : ℕ)
     → Joins op
     → ((op ≡ BinOp.And → a ≡ true) × (op ≡ BinOp.Or → a ≡ false))
     → (j < n → x j ≡ cond (s j) 1 0)
@@ -274,7 +274,7 @@ joined_bits op c a s t x y n j kind rules vx vy l =
         | inr is ↦ rw (is, rules.1 is) (or_bits c (s j) (t j))
       ])
 
-xor_ones : (w : W) (p q : Bool)
+xor_ones : (w : W) (p q : Bol)
     → truncate w (bin BinOp.Xor w (truncate w (ones_if w p)) (truncate w (ones_if w q)))
       ≡ truncate w (ones_if w (unlike p q))
 unfolding bin
@@ -285,7 +285,7 @@ xor_ones w false true =
     ap (truncate w) (ap₂ bit_xor (cut_ones w false) (cut_ones w true) ∙ zero-bit_xor _)
 xor_ones w false false = ap (truncate w) (bit_xor_self (truncate w (ones_if w false)))
 
-turned_apart : (a b p q : Bool)
+turned_apart : (a b p q : Bol)
     → unlike (cond a p (not p)) (cond b q (not q))
       ≡ cond (cond a b (not b)) (unlike p q) (not (unlike p q))
 turned_apart true true p q = refl
@@ -302,7 +302,7 @@ turned_apart false false true false = refl
 turned_apart false false false true = refl
 turned_apart false false false false = refl
 
-pub mask_xor : (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (h : Bool) (s t : ℕ → Bool)
+pub mask_xor : (k : ℕ) (φ : Floats) (ρ ρ' : Regs) (d : Row) (x y : Mask) (h : Bol) (s t : ℕ → Bol)
     → d.w ≡ x.lanes.w
     → y.lanes.w ≡ x.lanes.w
     → h ≡ cond x.holds y.holds (not y.holds)
@@ -321,7 +321,7 @@ mask_xor k φ ρ ρ' d x y h s t is_d is_y is_h got cx cy =
       (Carries-so k ρ' d w _ _ is_d
         (λ j l.
           xor_ones (width w) (p j) (q j)
-          ∙ ap (λ (z : Bool). truncate (width w) (ones_if (width w) z)) (turn j))
+          ∙ ap (λ (z : Bol). truncate (width w) (ones_if (width w) z)) (turn j))
         (each_at k k refl φ ρ ρ' w d x.lanes y.lanes is_d refl is_y (λ j. ones_if (width w) (p j))
           (λ j. ones_if (width w) (q j)) BinOp.Xor got cx
           (subst (λ (v : Width). Carries k ρ (group_of y.lanes) λ j. ones_if (width v) (q j)) is_y

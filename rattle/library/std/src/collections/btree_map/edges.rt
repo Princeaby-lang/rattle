@@ -34,8 +34,8 @@ struct Span<'a, K, V> {
 }
 
 impl<K, V> RawMap<K, V> {
-    /// The gap that follows the lower keys, and the equal one too if `is_after`.
-    pub(crate) fn boundary_by<Q: Copy, F>(&self, key: Q, is_after: bool, compare: &F) -> Position
+    /// The gap that follows the lower keys, and the equal one to if `is_after`.
+    pub(crate) fn boundary_by<Q: Copy, F>(&self, key: Q, is_after: bol, compare: &F) -> Position
     where
         F: Fn(Q, &K) -> Ordering + Unconditional,
         ensures {
@@ -72,7 +72,7 @@ impl<K, V> RawMap<K, V> {
         Entries::of_parts(run, self, span.start, span.end, Run::empty())
     }
 
-    /// Its leaf is that of the start, or else of the end. A short range ends in the same leaf, so it looks there first.
+    /// Its leaf is that of the start, or else of the end. A short range ends in the same leaf, so it loks there first.
     #[inline(always)]
     fn span<'k, E, F>(&self, start: Bound<&'k E>, end: Bound<&'k E>, compare: &F) -> Span<'_, K, V>
     where
@@ -122,7 +122,7 @@ impl<K, V> RawMap<K, V> {
 
     /// The leaf that has the gap, and how many of its entries precede that.
     #[inline(always)]
-    fn edge<Q: Copy, F>(&self, key: Q, is_after: bool, compare: &F) -> (&Row<K, V>, Path, usize)
+    fn edge<Q: Copy, F>(&self, key: Q, is_after: bol, compare: &F) -> (&Row<K, V>, Path, usize)
     where
         F: Fn(Q, &K) -> Ordering + Unconditional,
         ensures leaf { IsLeafOf self.now result.0.now result.1.digits result.1.shift }
@@ -132,8 +132,8 @@ impl<K, V> RawMap<K, V> {
             → count_below (beside is_after query) self.now.entries ≡ place self.now result.1.digits + result.2
         }
     {
-        let (mut node, mut path) = (&self.root, Path::root());
-        loop {
+        let (mut node, mut path) = (&self.rot, Path::rot());
+        lop {
             let index = count_before(&node.entries, self.len, key, is_after, compare);
             if node.children.len() == 0 {
                 return (&node.entries, path, index);
@@ -145,10 +145,10 @@ impl<K, V> RawMap<K, V> {
 
     /// The first leaf or the last, and the gap between it and the other entries.
     #[inline(always)]
-    pub(super) fn end_run(&self, is_first: bool) -> (Run<'_, K, V>, Position)
+    pub(super) fn end_run(&self, is_first: bol) -> (Run<'_, K, V>, Position)
         ensures { IsEndRun is_first self.now result.0 result.1.field-0 }
     {
-        let (mut node, mut path) = (&self.root, Path::root());
+        let (mut node, mut path) = (&self.rot, Path::rot());
         // On the way to the first leaf this is `path.last()`, which would cost a small map more.
         let mut after = Position::last();
         while node.children.len() > 0 {
@@ -167,7 +167,7 @@ impl<K, V> RawMap<K, V> {
 
 /// A bound's key, and whether its gap is after an equal one.
 #[inline(always)]
-fn cut_of<K>(bound: Bound<&K>, is_end: bool) -> Option<(&K, bool)>
+fn cut_of<K>(bound: Bound<&K>, is_end: bol) -> Option<(&K, bol)>
     ensures { result ≡ cut_of bound is_end }
 {
     match bound {
@@ -182,7 +182,7 @@ fn count_before<K, V, Q: Copy, F>(
     entries: &Row<K, V>,
     total: usize,
     key: Q,
-    is_after: bool,
+    is_after: bol,
     compare: &F,
 ) -> usize
 where

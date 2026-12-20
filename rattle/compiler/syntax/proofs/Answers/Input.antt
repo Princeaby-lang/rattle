@@ -8,7 +8,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Rattle.core.specs.Traits.Cmp use list_eq
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.syntax.crate.needs {𝓁} as goal
 from Rattle.syntax.specs.Input use close_piece, drop_bytes
 from Rattle.syntax.specs.Internal.Cursor use input_of
@@ -26,10 +26,10 @@ from Rattle.syntax.specs.Lemmas.Nodes use length-++
 from Rattle.syntax.specs.Lemmas.Pieces use close_pieces-end, close_pieces-prepend, size-drop
 from Rattle.syntax.specs.Lemmas.Tokens use edge_is_boundary, first_token_facts
 from Rattle.syntax.types use input-Entry as Entry
-from RattleLemmas.Proofs.Rules use common_steps
-from native.Bool use eqb
+from RattleLemmas.Profs.Rules use common_steps
+from native.Bol use eqb
 from native.List use drop, drop-take, length, length-drop
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -37,14 +37,14 @@ pub input-close_piece-returns-clause-outcome : goal.input-close_piece-returns-cl
 unfolding close_piece
 input-close_piece-returns-clause-outcome known = grind_qf
 
-pub input-impl-Input-2-has_local_origin-loop-entry-preserved :
-    goal.input-impl-Input-2-has_local_origin-loop-entry-preserved-goal
-input-impl-Input-2-has_local_origin-loop-entry-preserved known =
-    let entry-loop = known.loop-entry.invariant in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
+pub input-impl-Input-2-has_local_origin-lop-entry-preserved :
+    goal.input-impl-Input-2-has_local_origin-lop-entry-preserved-goal
+input-impl-Input-2-has_local_origin-lop-entry-preserved known =
+    let entry-lop = known.lop-entry.invariant in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step entry-loop entry-steps grind_qf
+    lops.counted_step entry-lop entry-steps grind_qf
 
 same_length : (xs ys : List ℕ) → list_eq eqb xs ys ≡ true → length xs ≡ length ys
 same_length [] [] _ = refl
@@ -61,16 +61,16 @@ input-impl-Input-2-is_same-front-2-requires known =
       same_length ours theirs (
         grind_qf only
           (bridge.same_texts ours theirs, known.eq.ensures.value, known.if-not-eq.is)) in
-    omega only (same, known.len.ensures.value, known.loop-position-test.is)
+    omega only (same, known.len.ensures.value, known.lop-position-test.is)
 
-pub input-impl-Input-2-last_mark-loop-entry-preserved :
-    goal.input-impl-Input-2-last_mark-loop-entry-preserved-goal
-input-impl-Input-2-last_mark-loop-entry-preserved known =
-    let entry-loop = known.loop-entry.invariant in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0.now
+pub input-impl-Input-2-last_mark-lop-entry-preserved :
+    goal.input-impl-Input-2-last_mark-lop-entry-preserved-goal
+input-impl-Input-2-last_mark-lop-entry-preserved known =
+    let entry-lop = known.lop-entry.invariant in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step entry-loop entry-steps grind_qf
+    lops.counted_step entry-lop entry-steps grind_qf
 
 pub input-impl-Input-a-as_str-returns : goal.input-impl-Input-a-as_str-returns-goal
 input-impl-Input-a-as_str-returns known =
@@ -132,17 +132,17 @@ input-impl-Input-a-source-new-requires known =
 pub input-impl-Input-a-source-returns : goal.input-impl-Input-a-source-returns-goal
 input-impl-Input-a-source-returns known = grind_qf (source_is_laid [] 0 known.args.text.now refl)
 
-pub input-impl-Input-add_entries-loop-position-init :
-    goal.input-impl-Input-add_entries-loop-position-init-goal
-input-impl-Input-add_entries-loop-position-init known =
+pub input-impl-Input-add_entries-lop-position-init :
+    goal.input-impl-Input-add_entries-lop-position-init-goal
+input-impl-Input-add_entries-lop-position-init known =
     (rw known.reserve.ensures.keeps (
         added_nothing known.args.entries.old known.args.before.now (input_of known.args.self)
           known.args.self.text.now known.requires),
       text_starts_char _ known.as_bytes.ensures.is_utf8)
 
-pub input-impl-Input-add_entries-loop-position-preserved :
-    goal.input-impl-Input-add_entries-loop-position-preserved-goal
-input-impl-Input-add_entries-loop-position-preserved known =
+pub input-impl-Input-add_entries-lop-position-preserved :
+    goal.input-impl-Input-add_entries-lop-position-preserved-goal
+input-impl-Input-add_entries-lop-position-preserved known =
     let front = known.front-front.result in
     let entry : Entry = record {
       token = front.token;
@@ -152,11 +152,11 @@ input-impl-Input-add_entries-loop-position-preserved known =
       simp (known.len.ensures.value, known.len-2.ensures.value)
         (grind_qf (
             added_one known.args.entries.old known.args.before.now (input_of known.args.self)
-              known.args.self.text.now known.loop-position.position known.loop-position.entries
-              entry front.end known.loop-position.invariant.0
+              known.args.self.text.now known.lop-position.position known.lop-position.entries
+              entry front.end known.lop-position.invariant.0
               (laid_facts known.args.self.all.now known.args.self.offset known.args.self.text.now
                 known.ranges.self-invariant.is_sound).1
-              known.front-front.ensures.piece refl omega known.loop-position.invariant.1),
+              known.front-front.ensures.piece refl omega known.lop-position.invariant.1),
           refl))
 
 pub input-impl-Input-add_entries-returns-clause-buffer :
@@ -169,9 +169,9 @@ input-impl-Input-add_entries-returns-clause-pieces known = bridge.but known.len.
     simp (known.len.ensures.value, known.end-entries)
       (grind_qf (
           added_all known.args.entries.old known.args.before.now (input_of known.args.self)
-            known.args.self.text.now known.loop-position.position known.loop-position.entries
+            known.args.self.text.now known.lop-position.position known.lop-position.entries
             ((simp (known.len.ensures.value, known.end-entries) at
-              (bridge.beside known.len.result known.loop-position.invariant.0)).0)
+              (bridge.beside known.len.result known.lop-position.invariant.0)).0)
             (size-lay known.args.self.all.now known.args.self.offset known.args.self.text.now)
             grind_qf),
         refl))
@@ -179,7 +179,7 @@ input-impl-Input-add_entries-returns-clause-pieces known = bridge.but known.len.
 pub input-impl-Input-closed_len-returns-in-Ok-clause-len :
     goal.input-impl-Input-closed_len-returns-in-Ok-clause-len-goal
 input-impl-Input-closed_len-returns-in-Ok-clause-len known =
-    let at = known.loop-position in
+    let at = known.lop-position in
     let front = known.front-front.result in
     let all = known.args.self.text.now in
     grind_qf (drop-take at.position front.end all, length-between all at.position front.end,
@@ -187,10 +187,10 @@ input-impl-Input-closed_len-returns-in-Ok-clause-len known =
         (seen front.token) (text_between all at.position front.end)
         (drop_bytes front.end (input_of known.args.self)))
 
-pub input-impl-Input-closed_len-loop-position-preserved :
-    goal.input-impl-Input-closed_len-loop-position-preserved-goal
-input-impl-Input-closed_len-loop-position-preserved known =
-    let at = known.loop-position in
+pub input-impl-Input-closed_len-lop-position-preserved :
+    goal.input-impl-Input-closed_len-lop-position-preserved-goal
+input-impl-Input-closed_len-lop-position-preserved known =
+    let at = known.lop-position in
     let front = known.front-front.result in
     let all = known.args.self.text.now in
     grind_qf (drop-take at.position front.end all, length-between all at.position front.end,
@@ -202,10 +202,10 @@ pub input-impl-Input-closed_len-returns-clause-len :
     goal.input-impl-Input-closed_len-returns-clause-len-goal
 input-impl-Input-closed_len-returns-clause-len known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (size-drop known.loop-position.position (input_of known.args.self),
-          close_pieces-end known.args.only_braces known.loop-position.depth
-            (known.loop-position.position - known.args.start)
-            (drop_bytes known.loop-position.position (input_of known.args.self))),
+      (grind_qf (size-drop known.lop-position.position (input_of known.args.self),
+          close_pieces-end known.args.only_braces known.lop-position.depth
+            (known.lop-position.position - known.args.start)
+            (drop_bytes known.lop-position.position (input_of known.args.self))),
         refl))
 
 pub input-impl-Input-entry-returns : goal.input-impl-Input-entry-returns-goal
@@ -269,9 +269,9 @@ pub input-impl-Input-next_from-returns-in-Some-clause-follows :
     goal.input-impl-Input-next_from-returns-in-Some-clause-follows-goal
 input-impl-Input-next_from-returns-in-Some-clause-follows known = bridge.but known.len-len.result (
     simp known.len-len.ensures.value
-      (follows_earlier known.args.first known.loop-position.position omega
+      (follows_earlier known.args.first known.lop-position.position omega
           ((simp known.len-len.ensures.value at
-            (bridge.beside known.len-len.result known.loop-position.invariant.2)).0)
+            (bridge.beside known.len-len.result known.lop-position.invariant.2)).0)
           (at_a_token (input_of known.args.self.now) known.args.self.now.text.now
             (size-lay known.args.self.now.all.now known.args.self.now.offset
               known.args.self.now.text.now)
@@ -290,9 +290,9 @@ input-impl-Input-next_from-returns-in-Some-2-clause-edges known = bridge.but kno
     simp known.len-len.ensures.value
       (grind (sealed_edge known.args.self.now.text.now known.front-front.result.end), refl))
 
-pub input-impl-Input-next_from-loop-position-preserved :
-    goal.input-impl-Input-next_from-loop-position-preserved-goal
-input-impl-Input-next_from-loop-position-preserved known = bridge.but known.len-len.result (
+pub input-impl-Input-next_from-lop-position-preserved :
+    goal.input-impl-Input-next_from-lop-position-preserved-goal
+input-impl-Input-next_from-lop-position-preserved known = bridge.but known.len-len.result (
     simp known.len-len.ensures.value
       (grind (sealed_edge known.args.self.now.text.now known.front-front.result.end), refl))
 

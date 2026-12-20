@@ -20,7 +20,7 @@ from RattleTyping.Scalars {𝓁} use
     Conversion, Partial, Sort, ValueOf, arithmetic, cast_code, comparison, converted, decode_scalar,
     floats, integers, naturals, on_one, provided, shifted, simply, sort_of, truncating
 from native.List use get_or, length, replicate
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], foldl, map, zip_with, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -96,7 +96,7 @@ from_to operands result f = record {
 
 -- ---- Which operators leave a goal about each lane
 
-abbrev pub binary_can_fail : BinaryOp → Sort → Bool
+abbrev pub binary_can_fail : BinaryOp → Sort → Bol
 binary_can_fail _ (floats ty) = not ty.is_maybe_nan
 binary_can_fail (Mir.add strict) _ = true
 binary_can_fail (Mir.sub strict) _ = true
@@ -107,13 +107,13 @@ binary_can_fail (Mir.shl strict) _ = true
 binary_can_fail (Mir.shr strict) _ = true
 binary_can_fail _ _ = false
 
-abbrev pub unary_can_fail : UnaryOp → Sort → Bool
+abbrev pub unary_can_fail : UnaryOp → Sort → Bol
 unary_can_fail Mir.neg (integers _) = true
 unary_can_fail (Mir.sqrt _) (floats ty) = not ty.is_maybe_nan
 unary_can_fail (Mir.to_whole _ _) (floats ty) = not ty.is_maybe_nan
 unary_can_fail _ _ = false
 
-abbrev pub cast_can_fail : Conversion → (from : Sort) → Bool
+abbrev pub cast_can_fail : Conversion → (from : Sort) → Bol
 cast_can_fail truncating (floats _) = true
 cast_can_fail truncating _ = false
 cast_can_fail _ _ = true
@@ -151,26 +151,26 @@ abbrev pub fused_lanes : Format → (a b c : List Float) → List Float
 fused_lanes format a b c =
     zip_with (λ (f : Float → Float) z. f z) (zip_with (Arithmetic.mul_add format) a b) c
 
-abbrev pub signs_of : List ℤ → List Bool
+abbrev pub signs_of : List ℤ → List Bol
 signs_of = map λ x. ltb_ℤ x (pos 0)
 
 mod _ (count : ℕ) where
-  abbrev pub InEachLane : (can_fail : Bool) → ((lane : ℕ) → Type 0) → Type 0
+  abbrev pub InEachLane : (can_fail : Bol) → ((lane : ℕ) → Type 0) → Type 0
   InEachLane can_fail Defined = cond can_fail ((i : ℕ) → i < count → Defined i) (Unit {0})
 
   abbrev pub mapping :
-      (s to : Sort) (can_fail : Bool) → (ValueOf s → Partial (ValueOf to)) → LaneMeaning
+      (s to : Sort) (can_fail : Bol) → (ValueOf s → Partial (ValueOf to)) → LaneMeaning
   mapping s to can_fail f = from_to [ in_vector s ] (in_vector to) λ a.
       provided (InEachLane can_fail λ i. (f (lane_at s a.0 i)).Defined)
         (map (λ x. (f x).result) a.0)
 
   abbrev pub zipping :
-      (s to : Sort) (can_fail : Bool) → (ValueOf s → ValueOf s → Partial (ValueOf to)) → LaneMeaning
+      (s to : Sort) (can_fail : Bol) → (ValueOf s → ValueOf s → Partial (ValueOf to)) → LaneMeaning
   zipping s to can_fail f = from_to [ in_vector s, in_vector s ] (in_vector to) λ a.
       provided (InEachLane can_fail λ i. (f (lane_at s a.0 i) (lane_at s a.1.0 i)).Defined)
         (zip_with (λ x y. (f x y).result) a.0 a.1.0)
 
-  abbrev pub as_mask : Partial Bool → Partial ℤ
+  abbrev pub as_mask : Partial Bol → Partial ℤ
   as_mask it = provided it.Defined (cond it.result (negsuc 0) (pos 0))
 
   abbrev pub lane_meaning : Target → LaneOp → LaneMeaning

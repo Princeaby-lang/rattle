@@ -38,11 +38,11 @@ from Rattle.specializer_rules.specs.Building use has_list, is_lasting, is_target
 from Rattle.specializer_rules.specs.Decoded use
     AreRead, Finds, IsAt, IsFound, IsStep, NamesReached, Point, ReadsOperand
 from Rattle.specializer_rules.specs.Decoding use
-    Fact, IsTypeTerm, are_read, place_reads as place_reads_of, root_of
+    Fact, IsTypeTerm, are_read, place_reads as place_reads_of, rot_of
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use
-    at_next, finds_nothing, finds_then, folded_step, found_root, names_then, spelled_step,
+    at_next, finds_nothing, finds_then, folded_step, found_rot, names_then, spelled_step,
     still_found, term_has_layout
-from Rattle.specializer_rules.specs.Lemmas.Decoding.Rvalues use addressed, addressed_root
+from Rattle.specializer_rules.specs.Lemmas.Decoding.Rvalues use addressed, addressed_rot
 from Rattle.specializer_rules.specs.Lemmas.Scoping use place_reads
 from Rattle.specializer_rules.specs.Scoping use IsStraight
 from RattleDenotation.Context use Context
@@ -53,13 +53,13 @@ from RattleLists.Elements use at_below
 use RattleSpecializer.Code as Theory
 from RattleTables.Table use IsIn
 from native.List use length, length-map
-from std.Bool use Bool, false, false≢true, not, true
+from std.Bol use Bol, false, false≢true, not, true
 from std.List use List, [], map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub gives_up : (d : Decoder) (is_supported : Bool)
+pub gives_up : (d : Decoder) (is_supported : Bol)
     → (is_supported ≡ true → d.is_supported ≡ true)
     → Notes d (record d { is_supported = is_supported })
 gives_up d _ was = record {
@@ -130,7 +130,7 @@ flagged step ty (is, flags) =
     by_op _ never = absurd (false≢true never)
 
 same_step :
-    (facts : List Fact) (row : Theory.Instruction) (ty : ℕ) (folds : Bool) (base place : Mir.Place)
+    (facts : List Fact) (row : Theory.Instruction) (ty : ℕ) (folds : Bol) (base place : Mir.Place)
     → IsStep facts row base place
     → IsStep facts (record row { ty = ty; folds = folds }) base place
 same_step _ _ _ _ _ (Mir.field_of _ _ _) it = it
@@ -186,7 +186,7 @@ mod _ (b : Builder) (d : Decoder) (step : Instruction) where
             | inr never ↦ absurd (false≢true (sym never ∙ setup.serves.is_supported))
           ])
 
-  pub named : (terms : Terms) (ty : ℕ) (is_supported : Bool)
+  pub named : (terms : Terms) (ty : ℕ) (is_supported : Bol)
       → (d.is_closed ≡ true) × (d.is_supported ≡ true)
       → Steps b.terms terms (λ declarations. IsReached declarations b.terms terms step ty)
         × (terms.own ≡ b.terms.own)
@@ -248,7 +248,7 @@ mod _ (b : Builder) (d : Decoder) (step : Instruction) where
               ]));
   }
 
-  mod _ (folds : Bool) (ty : ℕ) (terms : Terms) (later : Decoder) (row : Instruction) where
+  mod _ (folds : Bol) (ty : ℕ) (terms : Terms) (later : Decoder) (row : Instruction) where
     abbrev middle : Builder
     middle = record b { terms = terms }
 
@@ -334,7 +334,7 @@ mod _ (b : Builder) (d : Decoder) (step : Instruction) where
               (found, steps).
             let world = setup.sees.is_world in
             let serves = setup.serves.is_source in
-            let (reaches, named_too) =
+            let (reaches, named_to) =
               (first here.under_way.marked).1 inside
                 (elim found.is_laid [ inl laid ↦ inl laid | inr (is_open, _) ↦ inr is_open ]) in
             let spelled =
@@ -353,7 +353,7 @@ mod _ (b : Builder) (d : Decoder) (step : Instruction) where
                   keeps = one.keeps;
                   goes_on = one.goes_on;
                   at_hand = one.at_hand;
-                  found = (rw (size, field λ it. it.ty) at one.found, named_too);
+                  found = (rw (size, field λ it. it.ty) at one.found, named_to);
                 }),
               λ plain target rest within (runs, are_read).
                 let (entry, has) = at_below (state_of b).variables target within in
@@ -372,7 +372,7 @@ Prepares projection step scene source _ old new =
 
 pub step_taken :
     {b middle new : Builder} {x y z : Decoder} (projection : Projection) (step : Instruction)
-    (folds : Bool) (to : ℕ × ℕ)
+    (folds : Bol) (to : ℕ × ℕ)
     → Step
         (IsPointed b x true (step.a, step.c))
         (CanStep middle y step)
@@ -423,7 +423,7 @@ step_taken {b} {middle} projection step _ _ first second alive =
                 (runs, are_read)))
 
 mod _ (b : Builder) (d : Decoder) (address ty : ℕ) where
-  pub field_prepared : (is_supported : Bool) (variant index key : ℕ)
+  pub field_prepared : (is_supported : Bol) (variant index key : ℕ)
       → (is_supported ≡ true
           → (d.is_supported ≡ true) × (key / 2 ^ 16 ≡ variant) × (key % 2 ^ 16 ≡ index))
       → let later = record d { is_supported = is_supported } in
@@ -511,7 +511,7 @@ mod _ (b : Builder) (d : Decoder) (address ty : ℕ) where
             found = is_step one.facts one.found;
           }
 
-  pub given_up : (folds : Bool) (P : Claim)
+  pub given_up : (folds : Bol) (P : Claim)
       → let later = record d { is_supported = false } in
         Step (IsPointed b d true (address, ty)) (IsPointed b later folds (2 ^ 31, ty)) b b d later P
   given_up _ P =
@@ -532,7 +532,7 @@ mod _ (b : Builder) (d : Decoder) (address ty : ℕ) where
 
 pub place_starts :
     {b new : Builder} {x y z : Decoder} (pointer : Mir.Operand) (ty : Ty) (value term : ℕ)
-    (folds : Bool)
+    (folds : Bol)
     → Step Unit
         (IsRead b new y value)
         b new x y
@@ -579,7 +579,7 @@ place_starts {b} {new} pointer ty value term _ read typed (is_own, alive) =
               goes_on = one.goes_on;
               at_hand = one.at_hand;
               found =
-                  (found_root scene world source own pointer (ty_of ty) value term _ _ is_term
+                  (found_rot scene world source own pointer (ty_of ty) value term _ _ is_term
                       one.at_hand one.found,
                     λ _.
                       own_type_inside ty term setup.orderly (is_own setup.serves.is_supported).1);
@@ -591,7 +591,7 @@ place_starts {b} {new} pointer ty value term _ read typed (is_own, alive) =
                 length-map b.variables variable_of, length-map new.variables variable_of)) in
             let there = at_next scene world source own one (alive ∙ here.is_reachable) in
             names_then scene world source own one (
-              addressed_root scene world source own _ rest target _
+              addressed_rot scene world source own _ rest target _
                 (setup.sees.foresees.expects.variables target later is) pointer (ty_of ty) value
                 there runs (one.found, laid)))
 
@@ -604,16 +604,16 @@ base_is_read context m base (Projection.Further a) =
     rest_is_read context m (operand_of a) (place_reads_of base)
 base_is_read _ _ _ _ = λ p. p
 
-same_root :
-    (base : Mir.Place) (projection : Projection) → root_of (stepped base projection) ≡ root_of base
-same_root _ (Projection.Field _ _) = refl
-same_root _ (Projection.Element _) = refl
-same_root _ (Projection.Further _) = refl
-same_root _ Projection.Unaligned = refl
+same_rot :
+    (base : Mir.Place) (projection : Projection) → rot_of (stepped base projection) ≡ rot_of base
+same_rot _ (Projection.Field _ _) = refl
+same_rot _ (Projection.Element _) = refl
+same_rot _ (Projection.Further _) = refl
+same_rot _ Projection.Unaligned = refl
 
 pub place_grows :
     {b middle new : Builder} {x y z : Decoder} (base : Mir.Place) (projection : Projection)
-    (from to : ℕ × ℕ) (folds : Bool)
+    (from to : ℕ × ℕ) (folds : Bol)
     → Step Unit
         (IsPointed middle y true from)
         b middle x y
@@ -641,7 +641,7 @@ place_grows {b} {middle} base projection _ _ _ so_far step alive =
               (are_read : AreRead scene source point (place_reads_of (stepped base projection))).
             (first here.under_way.marked).0.1 refl point here
               λ m p. base_is_read source.context m base projection (are_read m p) in
-        (λ mark. rw (same_root base projection) ((first mark).0.0 mark),
+        (λ mark. rw (same_rot base projection) ((first mark).0.0 mark),
           λ does point here are_read.
             let one = found point here are_read in
             let two =

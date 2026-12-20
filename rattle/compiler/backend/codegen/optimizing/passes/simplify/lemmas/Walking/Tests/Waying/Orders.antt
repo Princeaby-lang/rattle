@@ -11,21 +11,21 @@ from Rattle.simplify.specs.Lemmas.Branching.Ordering use adds, cut_word
 from Rattle.simplify.specs.Rules.Ways use Suits
 from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated, eq_not_below, eq_not_less, tests
 from RattleLemmas.Widths use Width as W, bits
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- a condition by the three orders
-abbrev pub less_of : Cond → Bool
+abbrev pub less_of : Cond → Bol
 less_of c = tests c Width.W8 0 1
 
-abbrev pub equal_of : Cond → Bool
+abbrev pub equal_of : Cond → Bol
 equal_of c = tests c Width.W8 0 0
 
-abbrev pub greater_of : Cond → Bool
+abbrev pub greater_of : Cond → Bol
 greater_of c = tests c Width.W8 1 0
 
-abbrev pub Row : Cond → Bool → Bool → Bool → Type 0
+abbrev pub Row : Cond → Bol → Bol → Bol → Type 0
 Row c l e g = (less_of c ≡ l) × (equal_of c ≡ e) × (greater_of c ≡ g)
 
 abbrev pub Table : Type 0
@@ -48,61 +48,61 @@ table = ((refl, refl, refl), (refl, refl, refl), (refl, refl, refl), (refl, refl
     (refl, refl, refl), (refl, refl, refl))
 
 pub Row-as :
-    (c : Cond) (l e g l' e' g' : Bool) → Row c l e g → l' ≡ l → e' ≡ e → g' ≡ g → Row c l' e' g'
+    (c : Cond) (l e g l' e' g' : Bol) → Row c l e g → l' ≡ l → e' ≡ e → g' ≡ g → Row c l' e' g'
 Row-as c l e g l' e' g' r p q s = (r.0 ∙ sym p, r.1 ∙ sym q, r.2 ∙ sym s)
 
 -- what holds by the order of the words: L says less, and else E says equal
-abbrev pub by : Bool → Bool → Bool → Bool → Bool → Bool
+abbrev pub by : Bol → Bol → Bol → Bol → Bol → Bol
 by L E l e g = cond L l (cond E e g)
 
-abbrev below : Bool → Cond
+abbrev below : Bol → Cond
 below s = cond s Cond.Slt Cond.Ult
 
-pub by_less : (L E : Bool) → L ≡ by L E true false false
+pub by_less : (L E : Bol) → L ≡ by L E true false false
 by_less true E = refl
 by_less false true = refl
 by_less false false = refl
 
-by_not_less : (L E : Bool) → not L ≡ by L E false true true
+by_not_less : (L E : Bol) → not L ≡ by L E false true true
 by_not_less true E = refl
 by_not_less false true = refl
 by_not_less false false = refl
 
-pub by_most : (L E : Bool) → (L || E) ≡ by L E true true false
+pub by_most : (L E : Bol) → (L || E) ≡ by L E true true false
 by_most true E = refl
 by_most false true = refl
 by_most false false = refl
 
-by_not_most : (L E : Bool) → not (L || E) ≡ by L E false false true
+by_not_most : (L E : Bol) → not (L || E) ≡ by L E false false true
 by_not_most true E = refl
 by_not_most false true = refl
 by_not_most false false = refl
 
-pub by_equal : (L E : Bool) → (E ≡ true → L ≡ false) → E ≡ by L E false true false
+pub by_equal : (L E : Bol) → (E ≡ true → L ≡ false) → E ≡ by L E false true false
 by_equal true true h = absurd (true≢false (h refl))
 by_equal true false h = refl
 by_equal false true h = refl
 by_equal false false h = refl
 
-pub by_apart : (L E : Bool) → (E ≡ true → L ≡ false) → not E ≡ by L E true false true
+pub by_apart : (L E : Bol) → (E ≡ true → L ≡ false) → not E ≡ by L E true false true
 by_apart true true h = absurd (true≢false (h refl))
 by_apart true false h = refl
 by_apart false true h = refl
 by_apart false false h = refl
 
-by_both : (L E l e g l' e' g' : Bool)
+by_both : (L E l e g l' e' g' : Bol)
     → (by L E l e g && by L E l' e' g') ≡ by L E (l && l') (e && e') (g && g')
 by_both true E l e g l' e' g' = refl
 by_both false true l e g l' e' g' = refl
 by_both false false l e g l' e' g' = refl
 
-pub by_all : (L E x : Bool) → by L E x x x ≡ x
+pub by_all : (L E x : Bol) → by L E x x x ≡ x
 by_all true E x = refl
 by_all false true x = refl
 by_all false false x = refl
 
 not-below :
-    (s : Bool) (w : W) (a b : ℕ) → compare Cond.Eq w a b ≡ true → compare (below s) w a b ≡ false
+    (s : Bol) (w : W) (a b : ℕ) → compare Cond.Eq w a b ≡ true → compare (below s) w a b ≡ false
 not-below true w a b e = eq_not_less w a b e
 not-below false w a b e = eq_not_below w a b e
 
@@ -110,13 +110,13 @@ pub eq_is : (w : W) (a b : ℕ) → eqb a b ≡ compare Cond.Eq w a b
 unfolding compare
 eq_is w a b = refl
 
-as_row : (c : Cond) (L E x l e g : Bool)
+as_row : (c : Cond) (L E x l e g : Bol)
     → Row c l e g
     → x ≡ by L E l e g
     → x ≡ by L E (less_of c) (equal_of c) (greater_of c)
 as_row c L E x l e g r h = rw (r.0, r.1, r.2) h
 
-pub ordered : (c : Cond) (s : Bool) (w : W) (a b : ℕ)
+pub ordered : (c : Cond) (s : Bol) (w : W) (a b : ℕ)
     → a < 2 ^ bits w
     → b < 2 ^ bits w
     → Suits s c
@@ -150,10 +150,10 @@ ordered Cond.Sgt s w a b p q h = rw h (
 ordered Cond.Sge s w a b p q h =
     rw h (as_row Cond.Sge _ _ _ _ _ _ table.9 (compare-negated Cond.Slt w a b ∙ by_not_less _ _))
 
-abbrev pub by_order : Bool → Width → ℕ → ℕ → Bool → Bool → Bool → Bool
+abbrev pub by_order : Bol → Width → ℕ → ℕ → Bol → Bol → Bol → Bol
 by_order s w x y l e g = by (tests (below s) w x y) (tests Cond.Eq w x y) l e g
 
-pub both_ordered : (a b : Cond) (s l e g : Bool) (w : Width) (x y : ℕ)
+pub both_ordered : (a b : Cond) (s l e g : Bol) (w : Width) (x y : ℕ)
     → Suits s a
     → Suits s b
     → l ≡ (less_of a && less_of b)

@@ -44,9 +44,9 @@ pub struct DefRow {
     pub op: u8,
     flags: u8,
     /// `takes`, `light` and the flags of the body's form are there
-    pub shaped: bool,
+    pub shaped: bol,
     /// it was declared with its body
-    lasts: bool,
+    lasts: bol,
     /// the body of which an earlier task found them from its text alone, and what it found
     earlier: (Tm, [u8; 3]),
 }
@@ -66,20 +66,20 @@ const OPENED: u8 = 64;
 const ANSWERED: u8 = 128;
 
 impl DefRow {
-    pub fn remembered(self) -> bool {
+    pub fn remembered(self) -> bol {
         self.light == 0 && self.flags & THIN == 0
     }
 
     /// It is not remembered, and takes one case of several.
-    pub fn chooses(self) -> bool {
+    pub fn choses(self) -> bol {
         self.flags & THIN != 0 || self.flags & CHOOSES != 0 && self.light != 0
     }
 
-    pub fn alias(self) -> bool {
+    pub fn alias(self) -> bol {
         self.flags & ALIAS != 0 && self.op == 0
     }
 
-    pub fn sealed(self) -> bool {
+    pub fn sealed(self) -> bol {
         self.flags & SEALED != 0
     }
 
@@ -118,8 +118,8 @@ struct Under {
     hypotheses: u32,
     strict: u32,
     /// the text is about to run, so that a body which it enters first may be opened now
-    sure: bool,
-    /// the closure in whose text this stands, if its values are to be looked at, and how many variables are bound since
+    sure: bol,
+    /// the closure in whose text this stands, if its values are to be loked at, and how many variables are bound since
     within: (Val, u32),
 }
 
@@ -136,11 +136,11 @@ pub struct Shapes {
     opened: (Vec<(u32, u64)>, Map<u32, u32>),
     fuel: u32,
     /// the method that recurs gives its hypothesis what a function of the cases makes
-    applies: bool,
+    applies: bol,
     /// the search passed over a body that has not been opened
-    unread: bool,
+    unread: bol,
     /// the shape that is being found turns on a data declaration
-    of_data: bool,
+    of_data: bol,
 }
 
 /// Made in place, not on the stack.
@@ -177,7 +177,7 @@ impl Shapes {
 }
 
 /// A text whose value is a closure over it: to evaluate it twice loses no work.
-pub fn is_closure(terms: &Terms, t: Tm) -> bool {
+pub fn is_closure(terms: &Terms, t: Tm) -> bol {
     match terms.node(t) {
         Node::Lam(..) => true,
         Node::App(e, args) => {
@@ -190,7 +190,7 @@ pub fn is_closure(terms: &Terms, t: Tm) -> bool {
 /// What a body binds before it computes, λs by number and `let`s of closures by text, and what is under them.
 fn spine(terms: &Terms, mut t: Tm) -> (Vec<Result<u32, Tm>>, Tm) {
     let (mut binders, mut takes) = (Vec::new(), 0);
-    loop {
+    lop {
         match terms.node(t) {
             Node::Lam(_, body) if takes < u8::MAX.into() => {
                 binders.push(Ok(takes));
@@ -205,8 +205,8 @@ fn spine(terms: &Terms, mut t: Tm) -> (Vec<Result<u32, Tm>>, Tm) {
     }
 }
 
-/// Of `c` or `c *`: the reference, and whether the proof is there.
-pub fn referent(terms: &Terms, t: Tm) -> Option<(Tm, bool)> {
+/// Of `c` or `c *`: the reference, and whether the prof is there.
+pub fn referent(terms: &Terms, t: Tm) -> Option<(Tm, bol)> {
     let (f, star) = match terms.app(t) {
         Some((f, &[a])) if matches!(terms.node(a), Node::Star) => (f, true),
         _ => (t, false),
@@ -232,13 +232,13 @@ impl<'h> Machine<'h> {
 
     /// Whether a reference unfolds where these symbols hold. One that came with no body is taken to.
     #[inline(always)]
-    pub(crate) fn unfolds_here(&mut self, row: DefRow, held: Held) -> bool {
+    pub(crate) fn unfolds_here(&mut self, row: DefRow, held: Held) -> bol {
         let open = row.face == Held::NONE || row.open == held || self.opens(row, held);
         open && (row.body != Tm(0) || row.flags & LATE != 0)
     }
 
     /// To ask this of what is not sealed is to read whether it has a body.
-    pub fn unfolds(&mut self, d: DefId, held: Held) -> bool {
+    pub fn unfolds(&mut self, d: DefId, held: Held) -> bol {
         let row = self.def_row(d);
         match self.def(d).body {
             Body::Axiom => self.open_body(row, held).is_some(),
@@ -250,7 +250,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    fn opens(&mut self, row: DefRow, held: Held) -> bool {
+    fn opens(&mut self, row: DefRow, held: Held) -> bol {
         let open = held != Held::NONE && self.includes(held, row.face);
         if open {
             self.shape_mut(row).open = held;
@@ -423,12 +423,12 @@ impl<'h> Machine<'h> {
                     .all(picks)
             });
         let alias = referent(self.terms, body).is_some();
-        let chooses = self
+        let choses = self
             .terms
             .app(inner)
             .is_some_and(|(f, _)| self.terms.cases(f).is_some());
         let flags =
-            (u8::from(alias) * ALIAS) | (u8::from(thin) * THIN) | (u8::from(chooses) * CHOOSES);
+            (u8::from(alias) * ALIAS) | (u8::from(thin) * THIN) | (u8::from(choses) * CHOOSES);
         let (takes, light) = (
             binders.iter().flatten().count() as u8,
             self.light(body).unwrap_or(0),
@@ -613,7 +613,7 @@ impl<'h> Machine<'h> {
         })
     }
 
-    /// The same of a function's body. An argument that is only handed back is left to the caller's loop.
+    /// The same of a function's body. An argument that is only handed back is left to the caller's lop.
     #[inline(always)]
     pub fn forced_by_body(&mut self, t: Tm, held: Held) -> u32 {
         if self.terms.var(t).is_some() {
@@ -656,13 +656,13 @@ impl<'h> Machine<'h> {
         if by_text != APPLIES {
             return by_text;
         }
-        if self.loops.get([cases.0]) == 0 {
+        if self.lops.get([cases.0]) == 0 {
             self.meter.tick(FUEL.into());
             self.shapes.fuel = FUEL;
             let found = find(self, cases).unwrap_or(0);
-            self.loops.put([cases.0], (found | APPLIES).into());
+            self.lops.put([cases.0], (found | APPLIES).into());
         }
-        self.loops.get([cases.0]) as u32 & !APPLIES
+        self.lops.get([cases.0]) as u32 & !APPLIES
     }
 
     /// Bit k, if this function, which is about to run at so many arguments, forces argument k first.
@@ -704,7 +704,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Does every method force this further argument first, if its hypotheses do?
-    fn in_every_case(&mut self, cases: Tm, held: Held, strict: u32, within: Val) -> bool {
+    fn in_every_case(&mut self, cases: Tm, held: Held, strict: u32, within: Val) -> bol {
         let (e, shared) = self.terms.app(cases).expect("cases");
         let Node::Elim(d, ..) = self.terms.node(e) else {
             unreachable!()
@@ -750,7 +750,7 @@ impl<'h> Machine<'h> {
             sure,
             within: (cases, bound),
         } = under;
-        if self.shapes.fuel == 0 || self.terms.loose(t) == 0 {
+        if self.shapes.fuel == 0 || self.terms.lose(t) == 0 {
             return 0;
         }
         self.shapes.fuel -= 1;
@@ -834,7 +834,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Some constructor is there, and no method's λs take more than the fields and `further` arguments.
-    fn every_method_ends(&mut self, cases: Tm, further: usize) -> bool {
+    fn every_method_ends(&mut self, cases: Tm, further: usize) -> bol {
         let Node::App(e, shared) = self.terms.node(cases) else {
             unreachable!()
         };
@@ -881,7 +881,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Field k is recursive.
-    pub(crate) fn recurs_at(&self, row: ConRow, k: usize) -> bool {
+    pub(crate) fn recurs_at(&self, row: ConRow, k: usize) -> bol {
         self.g.data(row.data).info().cons[row.at as usize].recs[k].is_some()
     }
 

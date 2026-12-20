@@ -37,7 +37,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatValues use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Results use WithWord
 from Rattle.x64_refinement.specs.Lemmas.Thunks.Launching use has_left
 from RattleFloats.Support.Scale use round_same
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleIeee.Arithmetic
 from RattleIeee.Bits use hid, of_bits, to_bits
 from RattleIeee.Float use
@@ -46,9 +46,9 @@ from RattleIeee.Float use
 from RattleIeee.Round use round
 from RattleMachine.Thread use Computation
 from native.Bits use bit_or_comm, two-pow-pos
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use mod-eq_of_lt, mul-pos
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- ## The result
@@ -56,14 +56,14 @@ from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 -- For patterns without signs. The result takes the sign of the left operand.
 record IsRemainder (format : Format) (a b word : ℕ) : Type 0 where
   is_unsigned : word < sign_pattern format
-  is : (s t : Bool)
+  is : (s t : Bol)
       → canonicalize (with_sign s (of_bits format word))
         ≡ canonicalize (
             Arithmetic.rem format (with_sign s (of_bits format a)) (with_sign t (of_bits format b)))
   is_quiet : is_nan (of_bits format word) ≡ true → word ≡ nan_pattern format
 
 is_invalid : (format : Format) (a b : ℕ)
-    → ((s t : Bool)
+    → ((s t : Bol)
         → Arithmetic.rem format (with_sign s (of_bits format a)) (with_sign t (of_bits format b))
           ≡ canonical_nan)
     → IsRemainder format a b (nan_pattern format)
@@ -78,14 +78,14 @@ is_invalid binary64 _ _ gives_nan = record {
   is_quiet = λ _. refl;
 }
 
-mod _ (format : Format) (s t : Bool) where
-  of_special : (b sign is_quiet : Bool) (payload : ℕ) (y : Float)
+mod _ (format : Format) (s t : Bol) where
+  of_special : (b sign is_quiet : Bol) (payload : ℕ) (y : Float)
       → Arithmetic.rem format (with_sign s (cond b (inf sign) (nan sign is_quiet payload))) y
         ≡ canonical_nan
   of_special true _ _ _ _ = refl
   of_special false _ _ _ _ = refl
 
-  by_nan : (x : Float) (b sign is_quiet : Bool) (payload : ℕ)
+  by_nan : (x : Float) (b sign is_quiet : Bol) (payload : ℕ)
       → b ≡ false
       → Arithmetic.rem format x (with_sign t (cond b (inf sign) (nan sign is_quiet payload)))
         ≡ canonical_nan
@@ -93,7 +93,7 @@ mod _ (format : Format) (s t : Bool) where
   by_nan _ true _ _ _ is_false = absurd (cc only is_false)
   by_nan _ false _ _ _ _ = refl
 
-by_zero : (format : Format) (x : Float) (t : Bool)
+by_zero : (format : Format) (x : Float) (t : Bol)
     → Arithmetic.rem format x (with_sign t (of_bits format 0)) ≡ canonical_nan
 by_zero binary32 (inf _) _ = refl
 by_zero binary64 (inf _) _ = refl
@@ -109,7 +109,7 @@ is_infinity : (format : Format) → of_bits format (infinity_pattern format) ≡
 is_infinity binary32 = refl
 is_infinity binary64 = refl
 
-by_infinity : (format : Format) (c n : ℕ) (s t : Bool) (x : Float)
+by_infinity : (format : Format) (c n : ℕ) (s t : Bol) (x : Float)
     → Measures c x n
     → with_sign s x ≡ Arithmetic.rem format (with_sign s x) (inf t)
 by_infinity _ _ _ _ _ (fin _ _ _) _ = refl
@@ -123,7 +123,7 @@ has_digits : (n k product : ℕ) → n * k ≡ product → 0 < product → (eqb 
 has_digits zero _ _ same is_positive = absurd (omega only (same, is_positive))
 has_digits (suc _) _ _ _ _ = grind_qf
 
-exact_remainder : (f : Format) (c a b : ℕ) (s t : Bool) (x y : Float)
+exact_remainder : (f : Format) (c a b : ℕ) (s t : Bol) (x y : Float)
     → 0 < c
     → 0 < b
     → Measures c x a
@@ -186,7 +186,7 @@ mod _ (f : Format) (a b : ℕ) (is_finite : a < infinity f) where
             λ never. absurd (is_measured _ _ _ (pattern_measures f word has.is_finite) never);
       }
 
--- ## The loops
+-- ## The lops
 
 -- What the division leaves alone. `r8` is the sign, and `rcx` the divisor.
 abbrev untouched : Core → Kept × ℕ × ℕ
@@ -547,7 +547,7 @@ is_itself : (x : Float) → is_nan x ≡ false → canonicalize x ≡ x
 is_itself (nan _ _ _) never = absurd (cc only never)
 is_itself _ _ = refl
 
-stays_nan : (s : Bool) (x : Float)
+stays_nan : (s : Bol) (x : Float)
     → (is_nan (canonicalize x) ≡ is_nan x) × (is_nan (with_sign s x) ≡ is_nan x)
 stays_nan _ (nan _ _ _) = (refl, refl)
 stays_nan _ (inf _) = (refl, refl)
@@ -563,7 +563,7 @@ remainder_fits format (fin _ _ _) (fin _ n _) _ is_number =
       λ other. rw other (round_fits _ _ _ format)
 remainder_fits _ _ _ _ never = absurd (cc only never)
 
-signed_nan : (format : Format) (sign : Bool)
+signed_nan : (format : Format) (sign : Bol)
     → IsResult format (bit_or (nan_pattern format) (bit sign * sign_pattern format)) canonical_nan
 signed_nan binary32 true = record { is_small = omega only; is = refl }
 signed_nan binary32 false = record { is_small = omega only; is = refl }
@@ -762,7 +762,7 @@ run_remainder at to format code has_x has_y rest = record {
         λ t keeps has. (rest _ (left_is_left format _ _ has_x) t keeps has).from;
 }
 
-pub rem-seen : (format : Format) (a b : Bool) (x y : Float)
+pub rem-seen : (format : Format) (a b : Bol) (x y : Float)
     → Arithmetic.rem format (seen a x) (seen b y) ≡ Arithmetic.rem format x y
 rem-seen format = by_seen (Arithmetic.rem format) forgets
   where

@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Wp
+public import X86Demo.ProfInfra.Wp
 
 /-! The weakest precondition of part of an instruction, in terms of its working registers. -/
 
@@ -15,12 +15,12 @@ variable {α : Type}
 structure WpEnv where
   config : UserConfig
   space : AddressSpace
-  footprint : Footprint
+  fotprint : Fotprint
   onFault : Exception → InstrState → Prop
   env : Env
 
 def WpEnv.Wp (s : WpEnv) (t : Prog α) (x : InstrState) (Q : α → InstrState → Prop) : Prop :=
-  User.Wp s.config s.space s.footprint Q s.onFault t x
+  User.Wp s.config s.space s.fotprint Q s.onFault t x
 
 def WpEnv.Runs (s : WpEnv) (m : Sem α) (r : Regs) (x : InstrState)
     (Q : α → Regs → InstrState → Prop) : Prop :=
@@ -28,7 +28,7 @@ def WpEnv.Runs (s : WpEnv) (m : Sem α) (r : Regs) (x : InstrState)
 
 /-- A mapped address may still fault. `onFault` accepts that, with `delayed` set. -/
 def WpEnv.Restarts (s : WpEnv) (x : InstrState) : Prop :=
-  ∀ la acc cause, (s.space.lookup acc.kind la.toNat).isSome →
+  ∀ la acc cause, (s.space.lokup acc.kind la.toNat).isSome →
     s.onFault (.pageFault la acc cause) { x with delayed := true }
 
 /-- 64-bit code with null data segments, FS in the lower half, no single-step or alignment traps,

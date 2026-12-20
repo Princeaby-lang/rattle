@@ -20,19 +20,19 @@ from Rattle.x64_refinement.specs.Lemmas.Invariant use
 from Rattle.x64_refinement.specs.Lemmas.Values use own_layout
 from RattleDenotation.Context use concrete, has_type, type_layout
 from RattleFunction.Agreement use is_own
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use binary32, binary64
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of, scalar_layout
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Local, TermIndex, Ty, generic, i128, i64, isize, non_null, raw_pointer, u128, u64, usize
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, lookup, scalar
+from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type, lokup, scalar
 from RattleLanguage.Value use Value
-from native.Bool use leb
-from std.Bool use cond, true
+from native.Bol use leb
+from std.Bol use cond, true
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -49,7 +49,7 @@ IsOfRepr declarations _ (scalar_repr kind) ty =
     × (0 < type_size declarations ty)
 IsOfRepr declarations _ (fixed_repr size _) ty =
     (type_size declarations ty ≡ size) × (word_passing ty ≡ by_address)
-IsOfRepr _ environment (open_repr term) ty = lookup environment term ≡ some ty
+IsOfRepr _ environment (open_repr term) ty = lokup environment term ≡ some ty
 IsOfRepr _ _ no_repr _ = Unit
 
 abbrev on_x86 : Declarations → Declarations
@@ -60,7 +60,7 @@ mod _ (declarations : Declarations) (environment : Environment) where
       → is_some (scalar_layout x86_64 own) ≡ true
       → IsOfRepr (on_x86 declarations) environment (repr_of_scalar own) (scalar own)
   scalar_is_of_repr Ty.unit _ = (refl, refl, refl)
-  scalar_is_of_repr Ty.bool _ = (omega only, refl, refl, omega only)
+  scalar_is_of_repr Ty.bol _ = (omega only, refl, refl, omega only)
   scalar_is_of_repr raw_pointer _ = (omega only, refl, refl, omega only)
   scalar_is_of_repr non_null _ = (omega only, refl, refl, omega only)
   scalar_is_of_repr (Ty.int u128) _ = tt
@@ -87,7 +87,7 @@ mod _ (declarations : Declarations) (environment : Environment) where
   plain_is_of_repr usize own is_own = found_is_of_repr (Ty.int u64) refl own is_own
   plain_is_of_repr isize own is_own = found_is_of_repr (Ty.int i64) refl own is_own
   plain_is_of_repr Ty.unit own is_own = found_is_of_repr Ty.unit refl own is_own
-  plain_is_of_repr Ty.bool own is_own = found_is_of_repr Ty.bool refl own is_own
+  plain_is_of_repr Ty.bol own is_own = found_is_of_repr Ty.bol refl own is_own
   plain_is_of_repr raw_pointer own is_own = found_is_of_repr raw_pointer refl own is_own
   plain_is_of_repr non_null own is_own = found_is_of_repr non_null refl own is_own
   plain_is_of_repr (Ty.int ty) own is_own = found_is_of_repr (Ty.int ty) refl own is_own
@@ -166,7 +166,7 @@ mod _ {linked : Linked} (this : Activation linked) where
   of_known _ _ _ is_plain = (is_plain, tt)
 
   of_compound : (term : TermIndex) (id : ShapeId) (ty : Concrete)
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → this.Describes id ty
       → ((own : Ty) → ¬ (this.plan.shapes.kind id ≡ scalar_kind own))
       → let repr =
@@ -194,7 +194,7 @@ mod _ {linked : Linked} (this : Activation linked) where
               grind_qf only (same_size, is_large)))
 
   of_shape : (term : TermIndex) (ty : Concrete)
-      → lookup this.environment term ≡ some ty
+      → lokup this.environment term ≡ some ty
       → (shape : Option ShapeId) → this.plan.shapes.shape (generic term) ≡ shape
       → TypeHasRepr (repr_of_shape this.plan.shapes term shape) ty
         × IsLarge (repr_of_shape this.plan.shapes term shape) ty
@@ -361,7 +361,7 @@ mod _ {linked : Linked} (this : Activation linked) where
             typed (rw same at own) ∙ sym (ap passing_of same)
       ]
 
--- A local's place has room for any value of its type, and an open one's has room for a word.
+-- A local's place has rom for any value of its type, and an open one's has rom for a word.
 pub place_fits :
     {linked : Linked} {this : Activation linked} (scope : Scope this) (local : Local)
     (ty : Concrete)
@@ -384,7 +384,7 @@ pub open_place :
     {linked : Linked} {this : Activation linked} (scope : Scope this) (local : Local)
     (term : TermIndex) (ty : Concrete)
     → local_repr this.plan local ≡ open_repr term
-    → lookup this.environment term ≡ some ty
+    → lokup this.environment term ≡ some ty
     → 8 ≤ (local_place scope local).size
 unfolding local_place buffer_size
 open_place scope local term ty is_repr is_term = rw (is_repr, is_term) (omega only)

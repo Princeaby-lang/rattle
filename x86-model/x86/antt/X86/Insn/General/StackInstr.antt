@@ -29,7 +29,7 @@ use X86.Sem.Physical.MoveSource.{memory, value}
 use X86.Sem.Registers.{gpr, setGpr}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, modifyRegs, par, parAllUnder, persist, pure, regs, scratch, shows, void, when,
+  Sem, anyBol, modifyRegs, par, parAllUnder, persist, pure, regs, scratch, shows, void, when,
   withRegs, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.Stack.{moveStack, popValue, pushValue, pushWords, stackBits, stackOffset, stackWord}
@@ -50,8 +50,8 @@ unfoldable pub movedStack : (carry : Choice) (delta : Bits 64) → Sem (Bits 64)
 movedStack carry delta = do
   old ← gpr rsp
   let wrapped = Bits.splice old 0 (Bits.zext 16 (old + delta))
-  let loose = stackBits (← regs) == 16 && wrapped != old + delta
-  carries ← if loose then shows carry else pure true
+  let lose = stackBits (← regs) == 16 && wrapped != old + delta
+  carries ← if lose then shows carry else pure true
   pure (if carries then old + delta else wrapped)
 
 -- A memory operand is addressed with RSP already incremented.
@@ -83,7 +83,7 @@ savedGprs = [ rax, rcx, rdx, rbx, rsp, rbp, rsi, rdi ]
 -- stack pointer is ignored. It cannot fault under `popaSkipsSlot`, and need not on a 16-bit stack.
 unfoldable pub popSlot : (size : Size) (word : Sem (Bits 64)) → Gpr → Sem (Regs → Regs)
 popSlot size word rsp = do
-  skips ← if stackBits (← regs) == 16 then anyBool else shows popaSkipsSlot
+  skips ← if stackBits (← regs) == 16 then anyBol else shows popaSkipsSlot
   when (! skips) (void word)
   pure id
 popSlot size word g = scratch do

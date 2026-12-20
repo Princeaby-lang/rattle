@@ -94,7 +94,7 @@ fn what_the_congruence_does_not_prove() {
     ] {
         assert_eq!(
             verdict(text),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{text}"
         );
     }
@@ -104,14 +104,14 @@ fn what_the_congruence_does_not_prove() {
 /// path, or past a path that fails on the way, is not to pay for it.
 #[test]
 fn that_search_is_the_very_last_and_is_made_only_at_need() {
-    let more = "data Bool : Type 0 where\n  true : Bool\n  false : Bool\n\ndata ⊥ : Type 0 where\n\nrecord ⊤ : Type 0 where\n\n\
-                abbrev T : Bool → Type 0\nT true = ⊤\nT false = ⊥\n\ninfixl 6 ◌&&◌\n◌&&◌ : Bool → Bool → Bool\ntrue && b = b\nfalse && b = false\n\n\
-                axiom and-l : (a b : Bool) → T (a && b) → T a\naxiom f : Bool → ℕ\naxiom g : Bool → ℕ\naxiom tp : (a : Bool) → T a → f a ≡ g a\n\n\
+    let more = "data Bol : Type 0 where\n  true : Bol\n  false : Bol\n\ndata ⊥ : Type 0 where\n\nrecord ⊤ : Type 0 where\n\n\
+                abbrev T : Bol → Type 0\nT true = ⊤\nT false = ⊥\n\ninfixl 6 ◌&&◌\n◌&&◌ : Bol → Bol → Bol\ntrue && b = b\nfalse && b = false\n\n\
+                axiom and-l : (a b : Bol) → T (a && b) → T a\naxiom f : Bol → ℕ\naxiom g : Bol → ℕ\naxiom tp : (a : Bol) → T a → f a ≡ g a\n\n\
                 axiom Le : ℕ → ℕ → Type 0\naxiom le-trans : (a b c : ℕ) → Le a b → Le b c → Le a c\naxiom Small : ℕ → Type 0\n\
                 axiom u : ℕ → ℕ\naxiom v : ℕ → ℕ\naxiom scaled : (i n : ℕ) → Le i n → Small n → Both (u i) zero ≡ Both (v i) zero\n\n";
     for text in [
-        // (proved by the search that runs lemmas forward; by the one that looks to every premise; by the first of all)
-        "it : (a b c : Bool) → T (a && b && c) → f a ≡ g a\nit a b c t = search (and-l, tp)",
+        // (proved by the search that runs lemmas forward; by the one that loks to every premise; by the first of all)
+        "it : (a b c : Bol) → T (a && b && c) → f a ≡ g a\nit a b c t = search (and-l, tp)",
         "it : (i n m : ℕ) → Le i n → Le n m → Small m → Both (u i) zero ≡ Both (v i) zero\nit i n m p q r = search (scaled, le-trans)",
         "it : (s : ℕ) → back s ≡ s\nit s = search back-is",
         "it : (s : ℕ) → Cold (back s) ≡ Cold s\nit s = search back-is",

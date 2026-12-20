@@ -56,7 +56,7 @@ pub fn of_rent(held: u64) -> Option<String> {
     let gib = held as f64 / (1u64 << 30) as f64;
     (gib > 0.5).then(|| {
         format!(
-            ": it held {gib:.1} GiB, and past 512 MiB new values count as steps, so a higher step limit also gives more room"
+            ": it held {gib:.1} GiB, and past 512 MiB new values count as steps, so a higher step limit also gives more rom"
         )
     })
 }
@@ -99,7 +99,7 @@ impl std::fmt::Display for InWords<'_, ResourceLimitExceeded> {
                 self.0.limit >> 20
             ),
             Resource::Rows if self.0.limit == FOR_ALL_TASKS => f.write_str(
-                "a data type that this uses is too large: working out the types of its \
+                "a data type that this uses is to large: working out the types of its \
                  constructors and eliminators passes a fixed limit, which no option raises. \
                  Declare fewer fields or constructors in one type",
             ),
@@ -157,7 +157,7 @@ impl std::fmt::Display for InWords<'_, ResourceLimitExceeded> {
             // capacity's fields apart, so it is sent to the field as well)
             Resource::TermArena(ArenaFull::Table { table, entries }) => write!(
                 f,
-                "the session's term arena is full: its {} has no room for more in the {} \
+                "the session's term arena is full: its {} has no rom for more in the {} \
                  entries reserved for it, so what was being elaborated or checked is refused \
                  — re-run with the `antt` command's `--arena-nodes N` set well above \
                  this session's N, {}: the command sizes every table of the arena from N (N \
@@ -173,7 +173,7 @@ impl std::fmt::Display for InWords<'_, ResourceLimitExceeded> {
                 "the process could not allocate more memory (one of the checker's tables had \
                  grown to {} MiB when its growth was refused): the process's address-space or \
                  memory limit is reached — raise that limit (ulimit -v, the container's memory \
-                 cap); if none is set, the computation is too large for this machine",
+                 cap); if none is set, the computation is to large for this machine",
                 match self.0.bytes >> 20 {
                     0 => String::from("under 1"),
                     mib => mib.to_string(),
@@ -222,7 +222,7 @@ impl std::fmt::Display for InWords<'_, ResourceLimitExceeded> {
                         f,
                         ": it had taken only {} steps, and one operation alone was charged more \
                          than the {} left. A higher limit helps only if it covers that charge; some \
-                         charges pass every limit (antt's docs/slow-checks.md, \"One charge too large\")",
+                         charges pass every limit (antt's docs/slow-checks.md, \"One charge to large\")",
                         self.0.steps, left
                     )?;
                 }
@@ -251,7 +251,7 @@ pub(crate) fn plain(table: ArenaTable) -> &'static str {
     }
 }
 
-/// What a session admitted other than by its own kernel's check, by door.
+/// What a session admitted other than by its own kernel's check, by dor.
 impl std::fmt::Display for InWords<'_, TrustReport> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let list = |v: &[Arc<str>]| {
@@ -321,7 +321,7 @@ impl std::fmt::Display for InWords<'_, NativeSelectError> {
             }
             NativeSelectError::MissingRequirement { name, requires } => write!(
                 f,
-                "--allow-native-ext: {name:?} requires {requires:?}; name it too ({requires},{name})"
+                "--allow-native-ext: {name:?} requires {requires:?}; name it to ({requires},{name})"
             ),
         }
     }

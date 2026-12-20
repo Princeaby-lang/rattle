@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Cost guard: a case split does not wait on a native operation's call on literals.
-//! `f` recurses on a count, which is a literal, and stops as soon as its number, halved at each turn, has run
+//! `f` recurses on a count, which is a literal, and stops as son as its number, halved at each turn, has run
 //! out: after as many turns as the number has binary digits. `id1` is the older definition, so conversion unfolds `f 16384 3` on the
 //! right first, and the two sides meet as two copies of one half-finished computation. The inner split once waited
 //! on the folded call `3 / 2`, and two such splits were compared by their cases, under fresh variables. There the number is unknown
@@ -55,7 +55,7 @@ fn two_copies_of_a_recursion_on_a_count_cost_by_the_turns_that_it_takes() {
             assert_eq!(d.status, Status::Admitted, "{d:?}");
             assert!(
                 d.steps.kernel <= 2 * when_set,
-                "`{name}` took {} kernel steps, over twice the {when_set} measured when this bound was set: a case split probably waits again on a native operation's \
+                "`{name}` tok {} kernel steps, over twice the {when_set} measured when this bound was set: a case split probably waits again on a native operation's \
                  call on literals, and conversion compares two such splits by their cases",
                 d.steps.kernel
             );
@@ -161,7 +161,7 @@ f{k} (suc n) x = elim (c{k} n) as (λ _. ℕ) [ zero ↦ zero | suc m ↦ let y 
     assert!(steps < 700_000, "{steps} kernel steps");
 }
 
-/// A look-up's premise holds a numeral of eight million bits, and is sought among 2,000 successors (s4 §4.11a, K5). To peel the numeral at each meets the step limit.
+/// A lok-up's premise holds a numeral of eight million bits, and is sought among 2,000 successors (s4 §4.11a, K5). To peel the numeral at each meets the step limit.
 #[test]
 fn a_wide_numeral_is_sought_among_successors_at_no_price() {
     for field in ["m", "18446744073709551616"] {
@@ -196,7 +196,7 @@ t m = want _
     }
 }
 
-/// What stands under `suc` in a look-up's premise is not run when it is held against a numeral of the goal (s4 §4.11a, K5).
+/// What stands under `suc` in a lok-up's premise is not run when it is held against a numeral of the goal (s4 §4.11a, K5).
 #[test]
 fn a_field_that_meets_a_numeral_is_not_run() {
     let steps = cost_of_t(

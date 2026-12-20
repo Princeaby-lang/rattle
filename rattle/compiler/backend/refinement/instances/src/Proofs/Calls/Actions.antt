@@ -15,7 +15,7 @@ from RattleDenotation.Intrinsics use as_word, intrinsic_action, moved_by
 from RattleDenotation.Operations use abort
 from RattleDenotation.Vectors use Plan, as_all_ones, build, for_lanes, in_lane, plan_for, stores
 from RattleInstances.Calls use rvalue_calls_only
-from RattleInstances.Proofs.Calls.Trees use may_perform
+from RattleInstances.Profs.Calls.Trees use may_perform
 from RattleIntegers.Integer use pos, ◌*ℤ◌
 from RattleLanguage.Layout use Layout, layout_of, shape_of
 from RattleLanguage.Options use bind
@@ -26,7 +26,7 @@ from RattleLanguage.Types use Concrete, array_of, scalar, simd_of, variants_of
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleTrees.Node use op
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -35,7 +35,7 @@ pub data IfSome {A : Type 0} (P : A → Type 0) : Option A → Type 0 where
   is_none : IfSome P none
   holds : {a : A} → P a → IfSome P (some a)
 
-only_when : {A : Type 0} (P : A → Type 0) (test : Bool) (it : Option A)
+only_when : {A : Type 0} (P : A → Type 0) (test : Bol) (it : Option A)
     → (test ≡ true → IfSome P it)
     → IfSome P (cond test it none)
 only_when _ true _ if_so = if_so refl
@@ -47,8 +47,8 @@ pub bound : {A B : Type 0} (P : B → Type 0) (first : Option A) (next : A → O
 bound _ (some a) _ each = each a
 bound _ none _ _ = is_none
 
-mod _ (may_call : (name : String) → Bool) where
-  abbrev pub is_allowed : Action → Bool
+mod _ (may_call : (name : String) → Bol) where
+  abbrev pub is_allowed : Action → Bol
   is_allowed (op o _) = may_perform may_call o
   is_allowed _ = true
 
@@ -71,7 +71,7 @@ mod _ (may_call : (name : String) → Bool) where
       → IsAllowed (bind first next)
   then = bound λ action. is_allowed action ≡ true
 
-  abbrev passes : Option Action → Bool
+  abbrev passes : Option Action → Bol
   passes (some action) = is_allowed action
   passes none = true
 
@@ -85,7 +85,7 @@ mod _ (may_call : (name : String) → Bool) where
   nothing : IsAllowed none
   nothing = is_none
 
-  either : (test : Bool) (if_so if_not : Option Action)
+  either : (test : Bol) (if_so if_not : Option Action)
       → IsAllowed if_so
       → IsAllowed if_not
       → IsAllowed (cond test if_so if_not)
@@ -131,7 +131,7 @@ mod _ (may_call : (name : String) → Bool) where
   one_lane action result allowed =
       holds {a = record { lanes = [ action ]; result = result }} (allowed, tt)
 
-  abbrev has_no_lanes : Option Plan → Bool
+  abbrev has_no_lanes : Option Plan → Bol
   has_no_lanes (some record { lanes = _ ∷ _; result = _ }) = false
   has_no_lanes _ = true
 
@@ -249,7 +249,7 @@ mod _ (may_call : (name : String) → Bool) where
         (it : Rvalue) (count lane : ℕ) → IsAllowed (in_lane context locals ty nans it count lane)
     of_lane it _ _ = only_when _ _ _ λ works. of_rvalue context _ it (on_lanes it works)
 
-    of_stores : (is_scattered : Bool) (mask : Mir.Mask) (pointer source : Operand)
+    of_stores : (is_scattered : Bol) (mask : Mir.Mask) (pointer source : Operand)
         → PlansAllowed (stores context locals ty nans is_scattered mask pointer source)
     of_stores _ _ _ _ = search (then_plan, by_lanes, then, either, at_once, refl) depth 10
 
@@ -269,7 +269,7 @@ mod _ (may_call : (name : String) → Bool) where
         search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.swizzle _ _ _) =
         search (of_build, then, either, at_once, nothing, refl) depth 10
-    of_plan (VectorOp.to_bools _) = search (of_build, then, either, at_once, nothing, refl) depth 10
+    of_plan (VectorOp.to_bols _) = search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.masked_load _ _ _) =
         search (of_build, then, either, at_once, nothing, refl) depth 10
     of_plan (VectorOp.gather _ _ _) =

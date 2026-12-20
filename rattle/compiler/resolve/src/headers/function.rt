@@ -36,7 +36,7 @@ use syntax::Function;
 use types::proved::Inference;
 use types::{
     Definition, DropUse, Generics, Head, Implementation, IntTy, Interner, Item, ItemKind, Items,
-    LangItem, Lifetime, Origin, Owner, ProofView, Receiver, Scalar, Signature, Ty, Variance,
+    LangItem, Lifetime, Origin, Owner, ProfView, Receiver, Scalar, Signature, Ty, Variance,
 };
 
 /// The name of an `async fn`'s future, inside the function.
@@ -191,7 +191,7 @@ fn check_modifiers<'a>(
     entry: &Declared<'a>,
     written: Function<'a>,
     owner: Owner,
-) -> Outcome<bool>
+) -> Outcome<bol>
     requires { IfSome entry.now.home.owner (HasItem definitions.now.items) }
 {
     let span = written.name().span();
@@ -278,15 +278,15 @@ fn finish_function<'a>(
     )
 }
 
-pub(super) fn is_main(definitions: &Definitions, entry: &Declared<'_>) -> bool {
-    entry.path.id() == definitions.names().root().child("main") && entry.path.last() == "main"
+pub(super) fn is_main(definitions: &Definitions, entry: &Declared<'_>) -> bol {
+    entry.path.id() == definitions.names().rot().child("main") && entry.path.last() == "main"
 }
 
-fn is_test_with_result(entry: &Declared<'_>, written: Function<'_>) -> bool {
+fn is_test_with_result(entry: &Declared<'_>, written: Function<'_>) -> bol {
     written.result().is_some() && attributes::find(entry.item.attributes(), "test").is_some()
 }
 
-fn gives_status(definitions: &Definitions, entry: &Declared<'_>, written: Function<'_>) -> bool {
+fn gives_status(definitions: &Definitions, entry: &Declared<'_>, written: Function<'_>) -> bol {
     is_main(definitions, entry) || is_test_with_result(entry, written)
 }
 
@@ -353,7 +353,7 @@ pub(super) fn declaration<'a>(items: &'a Items, entry: &Declared<'_>) -> Option<
 }
 
 /// Nothing would give one to an entry point, or to a method that is called through a table.
-fn may_bind_further_levels(scope: &Scope<'_>, entry: &Declared<'_>, written: Function<'_>) -> bool {
+fn may_bind_further_levels(scope: &Scope<'_>, entry: &Declared<'_>, written: Function<'_>) -> bol {
     !scope.is_in_table
         && !is_main(scope.definitions(), entry)
         && entry.foreign.is_none()
@@ -491,7 +491,7 @@ fn refused_type(written: Function<'_>, refusal: foreign::Refusal) -> Option<Span
 }
 
 /// An impl's method has exactly the bounds of its trait's, which may have other settings.
-fn may_add_bounds(scope: &Scope<'_>, entry: &Declared<'_>) -> bool
+fn may_add_bounds(scope: &Scope<'_>, entry: &Declared<'_>) -> bol
     requires { IfSome entry.now.home.owner (HasItem (items_of scope.now)) }
 {
     match declaration(scope.items(), entry) {
@@ -500,21 +500,21 @@ fn may_add_bounds(scope: &Scope<'_>, entry: &Declared<'_>) -> bool
     }
 }
 
-pub(crate) fn returns_impl_trait(function: Function<'_>) -> bool {
+pub(crate) fn returns_impl_trait(function: Function<'_>) -> bol {
     function
         .result()
         .is_some_and(|it| !impl_types_in(it).is_empty())
 }
 
 /// `drop(&mut self)` owns its value where it lies, and lends it to the body.
-fn is_in_drop(items: &Items, owner: Option<ItemId>) -> bool
+fn is_in_drop(items: &Items, owner: Option<ItemId>) -> bol
     requires { IfSome owner (HasItem items.now) }
 {
     let drop = items.lang(LangItem::Drop);
     drop.is_some() && trait_behind(items, owner) == drop
 }
 
-fn drops_foreign_value(items: &Items, owner: Option<ItemId>) -> bool
+fn drops_foreign_value(items: &Items, owner: Option<ItemId>) -> bol
     requires { IfSome owner (HasItem items.now) }
 {
     is_in_drop(items, owner)
@@ -558,9 +558,9 @@ fn implementation(
     entry: &Declared<'_>,
     written: Function<'_>,
     owner: Owner,
-    is_library: bool,
-    is_core: bool,
-    is_drop: bool,
+    is_library: bol,
+    is_core: bol,
+    is_drop: bol,
 ) -> Outcome<Implementation> {
     let built_in = match (
         string(entry.item.attributes(), "intrinsic")?,
@@ -589,7 +589,7 @@ fn implementation(
 
 /// A call to an intrinsic is expanded in place, so nothing would check a clause or a mark on it.
 /// `#[lang]` only names it.
-fn is_bare(entry: &Declared<'_>, written: Function<'_>, owner: Owner) -> bool {
+fn is_bare(entry: &Declared<'_>, written: Function<'_>, owner: Owner) -> bol {
     let allowed = if attributes::find(entry.item.attributes(), "lang").is_some() {
         2
     } else {
@@ -615,7 +615,7 @@ pub(super) fn opaque_type(
     let count = scope.generic_count();
     let definition = Definition::new(
         origin,
-        ProofView::Custom,
+        ProfView::Custom,
         false,
         matches!(origin, Origin::Coroutine(_)),
         None,
@@ -662,7 +662,7 @@ fn future<'a>(
     Ok(ty)
 }
 
-fn binds_only_a_level(written: syntax::Function<'_>) -> bool {
+fn binds_only_a_level(written: syntax::Function<'_>) -> bol {
     for index in 0..written.generics().len() {
         if !matches!(
             written.generics().element(index).kind(),

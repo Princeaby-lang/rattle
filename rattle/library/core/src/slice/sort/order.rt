@@ -5,7 +5,7 @@
 
 use crate::cell::Seen;
 use crate::cmp::Ordering;
-use crate::lang::rust::LooseOrd;
+use crate::lang::rust::LoseOrd;
 use crate::marker::PhantomData;
 
 pub trait Order<level l, T> logic l {
@@ -14,7 +14,7 @@ pub trait Order<level l, T> logic l {
     /// The items that it can be asked about.
     ghost serving: { specs.sorting.Serving {l} Self T } = { specs.sorting.any_items };
 
-    fn is_less(&mut self, left: &T, right: &T) -> bool
+    fn is_less(&mut self, left: &T, right: &T) -> bol
         requires { specs.sorting.Serves serving self.old [ left.now, right.now ] }
         ensures { specs.sorting.Under goes_by self λ cmp. specs.sorting.Answers cmp left.now right.now result }
         ensures stays { specs.sorting.Stays serving self };
@@ -27,20 +27,20 @@ impl<level l, T: Ord> Order<l, T> for ByOrd {
     ghost goes_by = { λ _ cmp. Lift {0, l} ((x y : T) → T-Ord.cmp x y ≡ cmp x y) };
 
     #[inline]
-    fn is_less(&mut self, left: &T, right: &T) -> bool {
+    fn is_less(&mut self, left: &T, right: &T) -> bol {
         left < right
     }
 }
 
 /// By an order that has no laws, so a sort promises only a permutation.
 #[derive(Drop)]
-pub struct ByLooseOrd;
+pub struct ByLoseOrd;
 
-impl<level l, T: LooseOrd> Order<l, T> for ByLooseOrd {
+impl<level l, T: LoseOrd> Order<l, T> for ByLoseOrd {
     ghost goes_by = { λ _ _. Lift {0, l} ⊥ };
 
     #[inline]
-    fn is_less(&mut self, left: &T, right: &T) -> bool {
+    fn is_less(&mut self, left: &T, right: &T) -> bol {
         T::lt(left, right)
     }
 }
@@ -64,7 +64,7 @@ impl<'a, T, F: FnMut(&T, &T) -> Ordering> Order<T> for By<'a, T, F> {
     };
 
     #[inline]
-    fn is_less(&mut self, left: &T, right: &T) -> bool {
+    fn is_less(&mut self, left: &T, right: &T) -> bol {
         (self.0)(left, right).is_lt()
     }
 }
@@ -89,7 +89,7 @@ impl<'a, T, K: Ord + Drop, F: FnMut(&T) -> K> Order<T> for ByKey<'a, T, F, K> {
     };
 
     #[inline]
-    fn is_less(&mut self, left: &T, right: &T) -> bool {
+    fn is_less(&mut self, left: &T, right: &T) -> bol {
         let (left, right) = ((self.0)(left), (self.0)(right));
         K::lt(&left, &right)
     }

@@ -55,7 +55,7 @@ def argBlock (a : Nat) (args env : List (List Byte)) (auxv : Auxv) : List Byte :
 /-- "x86_64" -/
 def platformName : List Byte := [0x78#8, 0x38#8, 0x36#8, 0x5F#8, 0x36#8, 0x34#8]
 
-/-- What the kernel chooses. -/
+/-- What the kernel choses. -/
 structure Layout where
   random : Bits 128
   /-- The address of the random bytes, which the platform name follows. -/

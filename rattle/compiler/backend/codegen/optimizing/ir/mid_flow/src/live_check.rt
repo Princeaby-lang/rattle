@@ -8,7 +8,7 @@ ghost { from Rattle.mid.specs.Shape use Shaped };
 ghost { from Rattle.mid.types use Func };
 ghost {
   from Rattle.mid_flow.specs.Checked use
-    Cold, EntryHolds, ExitHolds, Indexed, LiveReady, Numbers, Reached, Readable, RegsIn, Rooms,
+    Cold, EntryHolds, ExitHolds, Indexed, LiveReady, Numbers, Reached, Readable, RegsIn, Roms,
     TablesSized, Written, is_last
 };
 ghost { from Rattle.mid_flow.specs.Closed use Closed };
@@ -34,7 +34,7 @@ pub enum LastWrite {
 }
 
 impl LastWrite {
-    pub fn is_in(self, b: Label) -> bool
+    pub fn is_in(self, b: Label) -> bol
         ensures { result ≡ is_last self b.id }
     {
         match self {
@@ -56,13 +56,13 @@ pub struct Tables {
 /// 1. its successors are reached,
 /// 2. what is live at a successor's entry is live at its exit,
 /// 3. what it reads before writing, or passes through from its exit, is live at its entry.
-pub fn holds(l: &Live, g: &Graph, f: &Func, t: &mut Tables) -> bool
+pub fn holds(l: &Live, g: &Graph, f: &Func, t: &mut Tables) -> bol
     requires { Sized f.now × Shaped f.now × TablesSized t.old × LiveSized l.now }
     ensures {
         TablesSized t.new × (T result → Closed l.now g.now f.now × LiveReady l.now g.now f.now)
     }
 {
-    if !g.reached[0] || !are_numbered(l, f) || !have_room(l, g, f) {
+    if !g.reached[0] || !are_numbered(l, f) || !have_rom(l, g, f) {
         return false;
     }
     for r in 0..f.nregs {
@@ -78,7 +78,7 @@ pub fn holds(l: &Live, g: &Graph, f: &Func, t: &mut Tables) -> bool
 }
 
 /// Each register that crosses has a number of its own, for which the sets have a bit.
-fn are_numbered(l: &Live, f: &Func) -> bool
+fn are_numbered(l: &Live, f: &Func) -> bol
     requires { Sized f.now }
     ensures { T result → Numbers l.now f.now }
 {
@@ -96,9 +96,9 @@ fn are_numbered(l: &Live, f: &Func) -> bool
     true
 }
 
-fn have_room(l: &Live, g: &Graph, f: &Func) -> bool
+fn have_rom(l: &Live, g: &Graph, f: &Func) -> bol
     requires { Sized f.now × Numbers l.now f.now }
-    ensures { T result → Rooms l.now g.now f.now }
+    ensures { T result → Roms l.now g.now f.now }
 {
     for b in 0..f.nblocks {
         if g.reached[b] && !l.coarse && (g.rank[b] as usize + 1) * l.stride > WORDS {
@@ -108,12 +108,12 @@ fn have_room(l: &Live, g: &Graph, f: &Func) -> bool
     true
 }
 
-fn exit_holds(l: &Live, g: &Graph, f: &Func, block: Label) -> bool
+fn exit_holds(l: &Live, g: &Graph, f: &Func, block: Label) -> bol
     requires {
         Sized f.now
         × Shaped f.now
         × LiveSized l.now
-        × Rooms l.now g.now f.now
+        × Roms l.now g.now f.now
         × Reached l.now g.now f.now block.id
     }
     ensures { T result → ExitHolds l.now g.now f.now block.id }
@@ -130,13 +130,13 @@ fn exit_holds(l: &Live, g: &Graph, f: &Func, block: Label) -> bool
     true
 }
 
-fn entry_holds(l: &Live, g: &Graph, f: &Func, block: Label, t: &mut Tables) -> bool
+fn entry_holds(l: &Live, g: &Graph, f: &Func, block: Label, t: &mut Tables) -> bol
     requires {
         Sized f.now
         × Shaped f.now
         × LiveSized l.now
         × Numbers l.now f.now
-        × Rooms l.now g.now f.now
+        × Roms l.now g.now f.now
         × Reached l.now g.now f.now block.id
         × TablesSized t.old
         × Cold t.old.last_write f.now block.id
@@ -168,7 +168,7 @@ fn entry_holds(l: &Live, g: &Graph, f: &Func, block: Label, t: &mut Tables) -> b
 }
 
 /// Whether each of `t.regs` was written earlier in the block or is live at its entry.
-fn are_readable(l: &Live, g: &Graph, block: Label, t: &Tables) -> bool
+fn are_readable(l: &Live, g: &Graph, block: Label, t: &Tables) -> bol
     requires {
         LiveSized l.now × RowIn l.now g.now block.id × TablesSized t.now × Indexed l.now t.now.regs
     }

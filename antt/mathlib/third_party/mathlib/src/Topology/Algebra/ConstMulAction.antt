@@ -267,7 +267,7 @@ pub mod Units where
   unfoldable pub from mathlib.Algebra.Group.Units.Defs.Units use copy
   unfoldable pub from mathlib.Algebra.GroupWithZero.Units.Basic.Units use mk0
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- Class `ContinuousConstSMul Γ T` says that the scalar multiplication `◌•◌ : Γ → T → T`
@@ -1487,7 +1487,7 @@ pub mod ProperlyDiscontinuousSMul where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (ProperlyDiscontinuousSMul Γ T)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (finite_disjoint_inter_image : (K L : Set T)
@@ -1532,7 +1532,7 @@ pub mod ProperlyDiscontinuousVAdd where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (ProperlyDiscontinuousVAdd Γ T)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (finite_disjoint_inter_image : (K L : Set T)
@@ -1635,8 +1635,8 @@ pub mod ProperlyDiscontinuousVAdd where
           (dec (
             Set.Finite.subset (Finite-disjoint_inter-image hV.0 hV.0) {t = s}
               (Set.Subset.fold λ γ h. h ⬝₀)))
-          (λ γ e n. in_and e (enc n)) (λ γ. (Classical.choose (c γ)).0)
-          (λ γ. (Classical.choose (c γ)).1) λ γ. dec (Classical.choose_spec (c γ))
+          (λ γ e n. in_and e (enc n)) (λ γ. (Classical.chose (c γ)).0)
+          (λ γ. (Classical.chose (c γ)).1) λ γ. dec (Classical.chose_spec (c γ))
       where
         main : (V : Set T) (s : Set Γ)
             → V ∈ 𝓝 x
@@ -1713,13 +1713,13 @@ pub mod ProperlyDiscontinuousSMul where
             λ u' v' h. ∣ ((u', v'), in_and h.0 (in_and h.1.0 h.1.1)) ∣₁
 
       uu : (V : Set T) → ↥ (S V) → Set T
-      uu V γ = (Classical.choose (in_exists (ex V γ))).0
+      uu V γ = (Classical.chose (in_exists (ex V γ))).0
 
       vv : (V : Set T) → ↥ (S V) → Set T
-      vv V γ = (Classical.choose (in_exists (ex V γ))).1
+      vv V γ = (Classical.chose (in_exists (ex V γ))).1
 
-      sp : (V : Set T) (γ : ↥ (S V)) → El (P V γ (Classical.choose (in_exists (ex V γ))))
-      sp V γ = Classical.choose_spec (in_exists (ex V γ))
+      sp : (V : Set T) (γ : ↥ (S V)) → El (P V γ (Classical.chose (in_exists (ex V γ))))
+      sp V γ = Classical.chose_spec (in_exists (ex V γ))
 
       W : (V : Set T) → ↥ (S V) → Set T
       W V γ = Set.preimage (γ.0 •◌) (uu V γ) ∩ vv V γ
@@ -1901,8 +1901,8 @@ mod _ {ℓ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ where
 
           sepf : ∃ λ (uv : Γ → Set T × Set T).
               (γ : Γ) → ((uv γ).0 ∈ 𝓝 (γ • x₀)) × ((uv γ).1 ∈ 𝓝 y₀) × Disjoint (uv γ).0 (uv γ).1
-          sepf = ∣ (λ γ. Classical.choose (in_exists (sep γ)),
-              λ γ. let s = Classical.choose_spec (in_exists (sep γ)) in (s ⬝₀, s ⬝₁ ⬝₀, s ⬝₁ ⬝₁)) ∣₁
+          sepf = ∣ (λ γ. Classical.chose (in_exists (sep γ)),
+              λ γ. let s = Classical.chose_spec (in_exists (sep γ)) in (s ⬝₀, s ⬝₁ ⬝₀, s ⬝₁ ⬝₁)) ∣₁
 
   -- The quotient by a discontinuous group action of a locally compact T₂
   -- space is T₂.
@@ -1931,8 +1931,8 @@ mod _ {ℓ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ where
                   ∙ out_eq hb))
                 λ u v h. in_ex (u, v) (enc h) in
           let B : Set Γ = set_of λ γ. Set.Nonemptyᵖ ((γ +ᵥ◌) '' K ∩ L) in
-          let W : ↥ B → Set T = λ g. (g.0 +ᵥ◌) ⁻¹' (Classical.choose (c g.0)).0 in
-          let Z : ↥ B → Set T = λ g. (Classical.choose (c g.0)).1 in
+          let W : ↥ B → Set T = λ g. (g.0 +ᵥ◌) ⁻¹' (Classical.chose (c g.0)).0 in
+          let Z : ↥ B → Set T = λ g. (Classical.chose (c g.0)).1 in
           let fi : Finite (↥ B) =
             dec
               unfold Set.Finiteᵖ in
@@ -1944,19 +1944,19 @@ mod _ {ℓ} {Γ : Type ℓ} ⦃cΓ : Coded Γ⦄ where
                   Filter.inter-mem {f = 𝓝 x₀} {t = ⋂ W} hK.1 (
                     (Filter.i_inter-mem ⦃finβ = fi⦄ {f = 𝓝 x₀} {s = W}).1 λ g. dec (
                       Continuous.continuous_at {f = g.0 +ᵥ◌} {x = x₀} (continuous-const-vadd g.0)
-                      ⬝ (Classical.choose (c g.0)).0
-                      ⬝ (Classical.choose_spec (c g.0) ⬝₀))))))
+                      ⬝ (Classical.chose (c g.0)).0
+                      ⬝ (Classical.chose_spec (c g.0) ⬝₀))))))
               (in_ex (q '' (L ∩ ⋂ Z)) (
                 in_and
                   (rw (out_eq hb) at (
                     IsOpenMap.image-mem-nhds {f = q} IsOpenMap.quotient-mk'-add (
                       Filter.inter-mem {f = 𝓝 y₀} {t = ⋂ Z} hL.1 (
                         (Filter.i_inter-mem ⦃finβ = fi⦄ {f = 𝓝 y₀} {s = Z}).1
-                          λ g. Classical.choose_spec (c g.0) ⬝₁ ⬝₀))))
+                          λ g. Classical.chose_spec (c g.0) ⬝₁ ⬝₀))))
                   (AddAction.Disjoint-image-image_iff.1 λ x hx γ h.
                     by_em (γ ∈ B)
                       (λ H. out_false (
-                        Set.Subset.unfold (Disjoint.le-bot (Classical.choose_spec (c γ) ⬝₁ ⬝₁))
+                        Set.Subset.unfold (Disjoint.le-bot (Classical.chose_spec (c γ) ⬝₁ ⬝₁))
                           (γ +ᵥ x)
                           (in_and ((Set.mem-i_inter {x = x} {s = W}).0 (hx ⬝₁) (γ, H))
                             ((Set.mem-i_inter {x = γ +ᵥ x} {s = Z}).0 (h ⬝₁) (γ, H)))))
@@ -1993,7 +1993,7 @@ pub mod ContinuousConstVAdd where
 
 mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {G₀ : Type κ} ⦃cG₀ : Coded G₀⦄ ⦃gG₀ : GroupWithZero G₀⦄
     ⦃actG₀α : MulAction G₀ α⦄ ⦃tα : TopologicalSpace α⦄ ⦃ccsmG₀α : ContinuousConstSMul G₀ α⦄ where
-  -- Scalar multiplication by a nonzero scalar preserves neighborhoods.
+  -- Scalar multiplication by a nonzero scalar preserves neighborhods.
   pub smul-mem-nhds-smul_iff₀ :
       {c : G₀} {s : Set α} {x : α} (hc : c ≢ 𝟘) → c • s ∈ 𝓝 (c • x) ↔ s ∈ 𝓝 x
   unfolding Units.mk0

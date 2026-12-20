@@ -2,7 +2,7 @@
 
 For whoever builds or uses it; kept level with the code (`../overview.md` lists what exists).
 Nothing here changes what the kernel accepts or what is definitionally equal: all that the elaborator makes reaches the kernel as finished terms and is checked there (`docs/kernel/lowering-contract.md`, `wire.md`), but for what a run takes on trust, which `docs/what-accepted-says.md` lists.
-Papers are cited by section: "SS" is Slattery–Sterling, *Bidirectional elaborators à la carte*; "CA" Cockx–Abel, *Elaborating dependent (co)pattern matching*; "GMM" Goguen–McBride–McKinna, *Eliminating dependent pattern matching*; "EZ" Kovács's elaboration-zoo; "DN" Danielsson–Norell, *Parsing mixfix operators*.
+Papers are cited by section: "SS" is Slattery–Sterling, *Bidirectional elaborators à la carte*; "CA" Cockx–Abel, *Elaborating dependent (co)pattern matching*; "GMM" Goguen–McBride–McKinna, *Eliminating dependent pattern matching*; "EZ" Kovács's elaboration-zo; "DN" Danielsson–Norell, *Parsing mixfix operators*.
 
 **Contents**, one file a chapter:
 - [`s1-pipeline.md`](s1-pipeline.md): §1, crates, phases, the prelude, determinism; [`crates.md`](crates.md): the crates one by one
@@ -29,11 +29,11 @@ Section numbers (§2.4, `matches/` §7) are stable, and are what comments in the
 6. **Wait, never retry**: a rule that lacks a type waits before it works, and no check is tried again (§4.5, §5.3; R4.1.13 lists the texts that are read twice).
 7. **Nothing is evaluated before its check has held**, and all text that is read reaches the kernel (§5.3; §4.16 has what is not read).
 
-The rules are cooltt-style check and synthesize rules in direct style; commutativity (SS §1.2.5, Lemma 3.19) is the solver's criterion of correctness, and the guarantee of well-typed output is the kernel's check.
-The surface language is `docs/surface-syntax.md`'s, and what editors are owed `docs/tooling.md`'s.
+The rules are coltt-style check and synthesize rules in direct style; commutativity (SS §1.2.5, Lemma 3.19) is the solver's criterion of correctness, and the guarantee of well-typed output is the kernel's check.
+The surface language is `docs/surface-syntax.md`'s, and what editors are owed `docs/toling.md`'s.
 
 **Stability under substitution.**
 An elaborated term is stable under substitution, also where a tactic wrote it: that is the kernel's law.
 A text that is elaborated again at an instance is promised its verdict and its term for the core forms and for matches (`matches/` §1, Law 2, with the exceptions stated there).
-An implicit argument, a blank or an instance argument may be refused at an instance, and is never another term, as long as the candidates of a look-up stay what they were (a split on an instance changes them).
-A tactic may refuse at an instance, or find another proof.
+An implicit argument, a blank or an instance argument may be refused at an instance, and is never another term, as long as the candidates of a lok-up stay what they were (a split on an instance changes them).
+A tactic may refuse at an instance, or find another prof.

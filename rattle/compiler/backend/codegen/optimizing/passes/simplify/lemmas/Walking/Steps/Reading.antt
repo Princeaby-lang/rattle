@@ -10,7 +10,7 @@ from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg, Test-Type as Tes
 from Rattle.simplify.specs.Walk.Known use Ordered, k_of
 from Rattle.simplify.specs.Walk.Reading use Unextended
 from Rattle.simplify.specs.Walk.Table use Tells
-from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, Shown, looked
+from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, Shown, loked
 from Rattle.simplify.specs.Walk.Values use
     DefIs, InTable, KnownIs, Resolved, RowIs, ValuesOk, known_at, writer_at
 from Rattle.simplify.types use
@@ -22,9 +22,9 @@ from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use exactly
 from Rattle.walk_theory.specs.Facts use Fact, Holds, Known as Fact_known, Meets, Names, is, within
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -32,7 +32,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- what is read of an operand
 pub Known-Tells :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand) (k : Known)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand) (k : Known)
     → Knows fs sc out v
     → Has sc o
     → KnownIs k v o
@@ -56,7 +56,7 @@ Known-Ordered v (Operand.Imm n) k ok in_table e = subst Ordered (sym e) omega
 exact_word : (k : Fact_known) (x : ℕ) → k.lo ≡ k.hi → Meets k x → x ≡ k.lo
 exact_word k x same meets = let low = meets.0 in let high = meets.1 in omega
 
-pub Resolved-tells : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o r : Operand)
+pub Resolved-tells : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o r : Operand)
     → Knows fs sc out v
     → Has sc o
     → Resolved r v o
@@ -69,20 +69,20 @@ Resolved-tells fs sc out v (Operand.Reg d) r h has e = elim e [
         exact_word (k_of (known_at v d.id)) (ρ' d.id) p.1 (h.known d.id has area ρ ρ' ε m under))
 ]
 
--- the writer of a register that a rule looks through
-pub def_Shown : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (d : Reg) (i : Inst)
+-- the writer of a register that a rule loks through
+pub def_Shown : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (d : Reg) (i : Inst)
     → Knows fs sc out v
     → Has sc (Operand.Reg d)
     → DefIs i out v (Operand.Reg d)
-    → Passes (looked i)
+    → Passes (loked i)
     → Shown fs sc d.id i
 def_Shown fs sc out v d i h has e l = on (writer_at v d.id) refl e
   where
     on : (x : Link) → writer_at v d.id ≡ x → RowIs i out x → Shown fs sc d.id i
-    on Link.End w q = absurd (subst (λ (j : Inst). Passes (looked j)) q l)
+    on Link.End w q = absurd (subst (λ (j : Inst). Passes (loked j)) q l)
     on (Link.Row row) w q =
         subst (λ (j : Inst). Shown fs sc d.id j) (sym q)
-          ((h.defs d.id row has w).shown (subst (λ (j : Inst). Passes (looked j)) q l))
+          ((h.defs d.id row has w).shown (subst (λ (j : Inst). Passes (loked j)) q l))
 
 -- what an is fact says of an instruction that cannot fail
 pub is_Makes : (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem) (x d : ℕ) (i : Inst) (f : Regs → ℕ)
@@ -122,7 +122,7 @@ Unextended-self out v w o ok = record {
 }
 
 zext_not_nop : (w : Width) (d a : Reg) → ¬ (Inst.Zext w d a ≡ Inst.Nop)
-zext_not_nop w d a e = subst (λ (j : Inst). Passes (looked j)) e tt
+zext_not_nop w d a e = subst (λ (j : Inst). Passes (loked j)) e tt
 
 pub Unextended-zext : (out : Func) (v : Values) (w from : Width) (dst src : Reg) (o : Operand)
     → Readable out v
@@ -145,7 +145,7 @@ Unextended-zext out v w from dst src (Operand.Reg d) ok live order e = record {
 }
 
 -- the word of a Set
-pub Makes-set : (t : Test) (d : Reg) → Makes (Inst.Set t d) d.id λ ρ. of_bool (test ρ t)
+pub Makes-set : (t : Test) (d : Reg) → Makes (Inst.Set t d) d.id λ ρ. of_bol (test ρ t)
 unfolding effect
 Makes-set t d area ρ m = refl
 

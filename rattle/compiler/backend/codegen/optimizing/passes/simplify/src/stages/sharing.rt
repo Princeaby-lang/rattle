@@ -13,7 +13,7 @@ use crate::Scratch;
 use crate::sink::merged;
 use crate::sink::packs::late::Late;
 use crate::sink::packs::{handing, late};
-use crate::stages::holding::hold_loops;
+use crate::stages::holding::hold_lops;
 use crate::steps::keep::{Stopped, keep_if_merged, keep_if_packed};
 use crate::steps::moving::hoist_invariants;
 use crate::steps::numbering::number_with_ranges;
@@ -68,7 +68,7 @@ fn bring_together(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 }
 
 /// Returns whether lines on words were added. The function is then no longer in SSA form.
-fn add_words(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn add_words(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -95,7 +95,7 @@ fn clear_up(f: &mut Func, spare: &mut Func, s: &mut Scratch, stage: Stage)
 }
 
 /// Returns whether numbers share words, and the function is in SSA form again.
-fn merge_numbers(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bool
+fn merge_numbers(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bol
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state }
     ensures {
         Stepped f.old f.new spare.new s.new
@@ -140,7 +140,7 @@ fn share_pairs(
     Ok(())
 }
 
-fn add_lows(f: &mut Func, spare: &mut Func, s: &mut Scratch, from: usize) -> bool
+fn add_lows(f: &mut Func, spare: &mut Func, s: &mut Scratch, from: usize) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -155,7 +155,7 @@ fn add_lows(f: &mut Func, spare: &mut Func, s: &mut Scratch, from: usize) -> boo
 
 const MOST_LOW_SEARCHES: u32 = 32;
 
-fn add_all_lows(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bool
+fn add_all_lows(f: &mut Func, spare: &mut Func, s: &mut Scratch) -> bol
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
@@ -215,7 +215,7 @@ pub fn share_early(
     uncut_sums(f, spare, s, eq)
 }
 
-/// Cells that were too many for general registers may fit as words.
+/// Cells that were to many for general registers may fit as words.
 fn hold_words(f: &mut Func, spare: &mut Func, back: &mut Saved, s: &mut Scratch, eq: &mut Equations)
     requires {
         Ready_ f.old spare.old s.old
@@ -236,20 +236,20 @@ fn hold_words(f: &mut Func, spare: &mut Func, back: &mut Saved, s: &mut Scratch,
     if !merged::stores_are_in_lanes(f) {
         return;
     }
-    hold_loops(f, spare, back, s, eq, true);
+    hold_lops(f, spare, back, s, eq, true);
     clear_up(f, spare, s, Stage::Last);
 }
 
 /// Where no numbers come to share a word, the function has the lines and roles that it had.
-/// Returns whether some were left for want of room.
+/// Returns whether some were left for want of rom.
 fn share_once(
     f: &mut Func,
     spare: &mut Func,
     back: &mut Saved,
     s: &mut Scratch,
     eq: &mut Equations,
-    vectorizes: bool,
-) -> bool
+    vectorizes: bol,
+) -> bol
     requires {
         Ready_ f.old spare.old s.old
         × StateOk eq.old.state
@@ -287,7 +287,7 @@ pub fn share_words(
     back: &mut Saved,
     s: &mut Scratch,
     eq: &mut Equations,
-    vectorizes: bool,
+    vectorizes: bol,
 )
     requires {
         Ready_ f.old spare.old s.old

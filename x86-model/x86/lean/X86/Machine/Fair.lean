@@ -12,18 +12,18 @@ variable {n : Nat}
 
 /-! ## Which processors owe a step -/
 
-def ProcessorEvent.executes : ProcessorEvent → Bool
+def ProcessorEvent.executes : ProcessorEvent → Bol
   | .speculative _ | .evict | .receive _ => false
   | .tau | .memory _ | .platform _ _ | .commit _ _ | .raise _ | .interrupt _ | .early _ =>
     true
 
-def Status.runnable : Status → Bool
+def Status.runnable : Status → Bol
   | .running _ (.exit (.stuck _)) | .stopped _ => false
   | .running _ _ | .ready => true
 
 /-- Between two computations, or with no promise of getting there: stuck, or faulting while it
 delivers a fault. -/
-def Status.atRest : Status → Bool
+def Status.atRest : Status → Bol
   | .ready | .stopped _ | .running _ (.exit (.stuck _))
   | .running (.exception _) (.exit (.raise _)) => true
   | .running _ _ => false
@@ -35,11 +35,11 @@ def Memory.ordered {π : Type} (m : Memory π) (a : Agent π) : List BufferEntry
 /-! ## Which interrupt is owed -/
 
 /-- Fairness may demand that the event is taken. -/
-def Processor.promises (c : Processor) : Accepted → Bool
+def Processor.promises (c : Processor) : Accepted → Bol
   | .deliver (.external vector) => c.apic.promises vector
   | .diverted .interrupt => c.regs.interruptShadow == .none && c.maskedPending
   | .diverted .nmi => c.regs.interruptShadow == .none
-  | .diverted .doorbell =>
+  | .diverted .dorbell =>
     c.regs.virt.inSvmGuest || (c.regs.interruptShadow == .none && c.maskedPending)
   | .diverted .preemption => !c.regs.waitsDeeply
   | _ => true
@@ -61,7 +61,7 @@ def Accepted.rank : Accepted → Nat
   | .diverted .interrupt => 7
   | .diverted .virtualNmi => 8
   | .diverted .owed => 9
-  | .diverted .doorbell => 10
+  | .diverted .dorbell => 10
   | .user | .diverted .user => 11
 
 /-- `e` can be taken now, and nothing more urgent can. -/
@@ -69,11 +69,11 @@ def Processor.MostUrgent (c : Processor) (e : Accepted) : Prop :=
   c.CanAccept e ∧ ∀ other, c.CanAccept other → e.rank ≤ other.rank
 
 /-- Some interrupt is most urgent, and all that are so are of this kind. -/
-def Processor.MostUrgentIs (c : Processor) (kind : Accepted → Bool) : Prop :=
+def Processor.MostUrgentIs (c : Processor) (kind : Accepted → Bol) : Prop :=
   (∃ e, c.MostUrgent e) ∧ ∀ e, c.MostUrgent e → kind e
 
 /-- Processor `i`, in state `c`, takes an interrupt of this kind in its turn. -/
-def Processor.Takes (c : Processor) (i : Fin n) (kind : Accepted → Bool) (l : Label n) : Prop :=
+def Processor.Takes (c : Processor) (i : Fin n) (kind : Accepted → Bol) (l : Label n) : Prop :=
   ∃ e, kind e ∧ c.CanAccept e ∧ l = .processor i (.interrupt e)
 
 /-! ## Fair runs -/
@@ -81,7 +81,7 @@ def Processor.Takes (c : Processor) (i : Fin n) (kind : Accepted → Bool) (l : 
 /-- `P` holds again and again. -/
 def Often (P : Nat → Prop) : Prop := ∀ t, ∃ u, t ≤ u ∧ P u
 
-/-- Processors that can run do run; `ordered` stores, messages, shootdowns, clocks and timers
+/-- Processors that can run do run; `ordered` stores, messages, shotdowns, clocks and timers
 advance; promised wake-ups and interrupts arrive. Stated for the machine states and labels of a
 run, which may be a run of a larger system. -/
 structure Fair (state : Nat → X86Machine n) (label : Nat → Label n) : Prop where
@@ -92,7 +92,7 @@ structure Fair (state : Nat → X86Machine n) (label : Nat → Label n) : Prop w
   drains : ∀ a, Often fun u => (state (u + 1)).mem.ordered a = ((state u).mem.ordered a).drop 1
   receives : ∀ i m, Often fun u =>
     ¬ (i, m) ∈ (state u).platform.inFlight ∨ label u = .processor i (.receive m)
-  shootdowns : ∀ x, Often fun u => ¬ x ∈ (state u).platform.shootdowns ∨ label u = .shootdown x
+  shotdowns : ∀ x, Often fun u => ¬ x ∈ (state u).platform.shotdowns ∨ label u = .shotdown x
   ticks : ∀ i, Often fun u => label u = .tick i
   timers : ∀ i which, Often fun u => label u = .timer i which
   wakesOnStore : ∀ t i, MonitorTriggered state label i t →

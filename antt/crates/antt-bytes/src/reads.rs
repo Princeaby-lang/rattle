@@ -41,10 +41,10 @@ pub enum ReadKind {
     /// (`antt_terms::globals::Def::unfold_rank`), and of two of one rank the one admitted later. (The ranks of one
     /// module's definitions differ in their low 64 bits alone, which rise in the order of admission. The definitions of all the modules
     /// begun in one entry have one rank.) `name`: the definitions
-    /// whose ranks it looked at, with a space between, least first: by rank, and within one rank in the order of
+    /// whose ranks it loked at, with a space between, least first: by rank, and within one rank in the order of
     /// admission. The read holds while they still stand in that order. The hash says nothing
     /// ([`NAME_TAKEN`]). A record has one. A cached file has one for each group and each other module of which the group
-    /// looked at two or more definitions. (In the list of what a module SHOWS, `antt_elab::artifact::shows`, an entry
+    /// loked at two or more definitions. (In the list of what a module SHOWS, `antt_elab::artifact::shows`, an entry
     /// of this kind has one definition's name, and for a hash its place among the module's definitions.)
     Standing,
     /// the display asked how the file's header lets something be written (`antt_text::show::Home::ways`):
@@ -65,15 +65,15 @@ pub enum ReadKind {
     /// something asked a view of another module's TABLE for a spelling: the scope check, of what the text writes (an item of a `use`
     /// line, a step of a dotted name), or the display, of the own name of an item that a report prints. `name`: the view and the
     /// spelling (`antt_elab::artifact::named_read`); the module is the read's owner. The hash covers all that the view says of the
-    /// spelling (`antt_elab::artifact::Spelled`), and is [`NAME_FREE`] where it says nothing: what was looked for and not found is
+    /// spelling (`antt_elab::artifact::Spelled`), and is [`NAME_FREE`] where it says nothing: what was loked for and not found is
     /// asked again when the table has grown. Only a module's cached file holds such reads (format 32). A declaration group's record
-    /// needs none: its key covers what its names resolved to, and a file is scope-checked afresh before its records are looked at.
+    /// needs none: its key covers what its names resolved to, and a file is scope-checked afresh before its records are loked at.
     Named,
     /// A kernel item of the module mentions `name`, an item of another module. The hash is of the axioms that this item is or rests on
     /// (`antt_elab::session::hash_of_axioms`), and is [`NAME_FREE`] where there is none. It holds the file's list of what the module rests on.
     /// Only a module's cached file holds such reads (format 52): a declaration group's record keeps no such list.
     RestsOn,
-    /// A look-up went through the definitions marked `instance` that are in scope. The hash is of their names, in their order. `name`: the number of the `module _` block in whose parameters it was made, or empty. Only a
+    /// A lok-up went through the definitions marked `instance` that are in scope. The hash is of their names, in their order. `name`: the number of the `module _` block in whose parameters it was made, or empty. Only a
     /// declaration group's record holds such a read: for a module's cached file the list follows from its own text and what it asked of the tables ([`ReadKind::Named`]). Since format 19.
     Instances,
     /// The display asked whether the project lets a path begin with `name`, a variable's: by a dependency or a mount. The hash says whether it does ([`NAME_TAKEN`], [`NAME_FREE`]). Only a
@@ -309,7 +309,7 @@ impl<'b> ReadsIn<'b> {
         self.reads.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.reads.is_empty()
     }
 
@@ -350,7 +350,7 @@ impl<'b> ReadsIn<'b> {
     /// [`ReadsIn::owned`], of those that are `wanted`, which is handed what [`ReadsIn::with_owners_places`] gives.
     pub fn owned_if(
         &self,
-        mut wanted: impl FnMut(ReadRef<'b>, Option<usize>) -> bool,
+        mut wanted: impl FnMut(ReadRef<'b>, Option<usize>) -> bol,
     ) -> Vec<OwnedRead> {
         let mut copies: Vec<Option<Arc<str>>> = vec![None; self.names.len()];
         let mut copy =
@@ -370,7 +370,7 @@ impl<'b> ReadsIn<'b> {
 }
 
 /// The name of a [`ReadKind::Named`] read: the view (`all` rows, or the `pub` ones) and the spelling. (A spelling holds no blank.)
-pub fn named_read(whole: bool, spelling: &str) -> String {
+pub fn named_read(whole: bol, spelling: &str) -> String {
     format!("{} {spelling}", if whole { "all" } else { "pub" })
 }
 

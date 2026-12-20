@@ -8,7 +8,7 @@ from Rattle.core.specs.Threads.Atomic use
     Content, IsOperation, Operation, Wrote, adds, answer, exchanges, loads, matches, stores, swaps,
     word_size
 from Rattle.core.specs.Threads.AtomicWord use
-    AllContents, HoldsContent, IsKind, Kind, is_boolean, is_integer, is_pointer, is_unsigned,
+    AllContents, HoldsContent, IsKind, Kind, is_bolean, is_integer, is_pointer, is_unsigned,
     signed, unsigned
 from Rattle.core.specs.Lemmas.Threads.AtomicTypes {𝓁} use IsPrimitive, bits_of
 from RattleDenotation.Operations use AtomicAnswer, AtomicOp, Request, on_world
@@ -18,7 +18,7 @@ from RattleLanguage.Layout use Layout
 from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.Operators use wrap
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl
+from RattleLanguage.Profs.Value use eqb_IntTy_refl
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Intrinsic, Operand, Ordering, Rvalue, Ty, acquire_release, intrinsic, seq_cst,
     wrapping
@@ -29,19 +29,19 @@ from RattleMachine.History use Message
 from RattleMachine.World use atomic_answer
 from RattleOwnership.Values use HasType, Represents, int_type, layout_for
 from RattleSep.Places.Typing use layout_is, stored_are_bytes, stored_decodes
-from RattleSep.Proofs.Operators use fits-wrap
+from RattleSep.Profs.Operators use fits-wrap
 from RattleSep.State.Messages {𝓁} use HoldNumbers
 from RattleSep.Statements.Effects {𝓁} use
     Does, added_bytes, adds_atomically, exchanges as exchanges_atomically, fetch_op,
     reads_atomically, stores_atomically, swaps as swaps_atomically
 from RattleSep.Statements.Symbolic use Frame
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub ordering_for : (is_seq_cst : Bool) → Ordering
+abbrev pub ordering_for : (is_seq_cst : Bol) → Ordering
 ordering_for b = cond b seq_cst acquire_release
 
 unsigned_sum : (t : IntTy) (a b : ℕ)
@@ -55,7 +55,7 @@ IsAnInteger (Concrete.scalar (Ty.int _)) = Unit {0}
 IsAnInteger _ = ⊥
 
 mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
-  pub record Performs (F : Frame) (r : Rvalue) (values : List Value) (ordered : Bool) (p : Pointer)
+  pub record Performs (F : Frame) (r : Rvalue) (values : List Value) (ordered : Bol) (p : Pointer)
       (action : Operation) : Type 0 where
     pub o : AtomicOp
     pub result : AtomicAnswer o → Option Value
@@ -87,12 +87,12 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
 
   wrote_if : {p : Pointer} {n : Content} {new : Bytes}
       → HoldsContent p n new
-      → (b : Bool) → Wrote p (cond b (some n) none) (only_if b new)
+      → (b : Bol) → Wrote p (cond b (some n) none) (only_if b new)
   wrote_if it true = it
   wrote_if _ false = tt
 
   mod _ {F : Frame} {sources : List Operand} {p : Pointer} {ty : Ty} {layout : Layout}
-      (is : IsPrimitive ty kind.type layout) (ordered : Bool) where
+      (is : IsPrimitive ty kind.type layout) (ordered : Bol) where
     abbrev doing : (Ordering → Ty → Intrinsic) → Rvalue
     doing name = intrinsic (name (ordering_for ordered) ty) sources
 
@@ -161,7 +161,7 @@ mod _ ⦃D : Declarations⦄ ⦃kind : Kind⦄ where
         }
 
 mod _ ⦃D : Declarations⦄ {F : Frame} {sources : List Operand} {p : Pointer} {ty : Ty}
-    (ordered : Bool) where
+    (ordered : Bol) where
   abbrev Adds : (kind : Kind) → kind.Content → Type 0
   Adds kind n =
       Performs ⦃kind = kind⦄ F
@@ -231,5 +231,5 @@ mod _ ⦃D : Declarations⦄ {F : Frame} {sources : List Operand} {p : Pointer} 
   adds_content (is_unsigned t sign) is _ =
       adds_integer t (unsigned t) pos (λ a b. unsigned_sum t a b sign) is
   adds_content (is_integer t) is _ = adds_integer t (signed t) (λ n. n) (λ _ _. refl) is
-  adds_content is_boolean _ e = absurd (subst IsAnInteger e tt)
+  adds_content is_bolean _ e = absurd (subst IsAnInteger e tt)
   adds_content is_pointer _ e = absurd (subst IsAnInteger e tt)

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! An iterator over an array stays in memory if its loop is long and can't be written out.
+//! An iterator over an array stays in memory if its lop is long and can't be written out.
 
 
 use base::{ItemId, Name};
@@ -15,18 +15,18 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const MAIN: u64 = 1;
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     for steps in [1, 60] {
         let crates = vec![Bodies::new(vec![summing(steps)], Vec::new(), Vec::new())];
         let library = Library::new(&crates, CompilationConfig::default());
         let main = ItemId::from_bits(MAIN);
-        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
         report(steps, &optimized);
     }
 }
@@ -76,7 +76,7 @@ fn summing(steps: u32) -> Defined {
         turn.push(&Statement::Assign(sum, value));
     }
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
 
     let mut inner = BodyBuf::new();
     inner.push(&Statement::Store(at(pointer, &first), Copy(argument)));
@@ -104,7 +104,7 @@ fn summing(steps: u32) -> Defined {
             Ty::Usize,
             Ty::Usize,
             Ty::Usize,
-            Ty::Bool,
+            Ty::Bol,
         ]),
         entry: Entry::Start,
         body: body.as_body(),

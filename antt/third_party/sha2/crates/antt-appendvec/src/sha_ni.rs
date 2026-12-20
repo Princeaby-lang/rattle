@@ -8,12 +8,12 @@
 //!
 //! This module is in this crate because it needs one `unsafe` block, the call in [`compress`], and antt-text, which
 //! calls it, forbids `unsafe`. It has nothing to do with the vectors beside it. Only x86-64 is served: ARM has such
-//! instructions too, and gets the portable code until somebody can test them.
+//! instructions to, and gets the portable code until somebody can test them.
 
 /// Update `state`, the hash value H0 to H7 of FIPS 180-4, with each of `blocks` in turn. `false`: this CPU has no
 /// instructions for it, and `state` is as it was.
 #[cfg(target_arch = "x86_64")]
-pub fn compress(state: &mut [u32; 8], blocks: &[[u8; 64]]) -> bool {
+pub fn compress(state: &mut [u32; 8], blocks: &[[u8; 64]]) -> bol {
     use std::arch::is_x86_feature_detected as has;
     if !(has!("sha") && has!("sse2") && has!("ssse3") && has!("sse4.1")) {
         return false;
@@ -26,7 +26,7 @@ pub fn compress(state: &mut [u32; 8], blocks: &[[u8; 64]]) -> bool {
 
 /// [`compress`] where there is no code for the CPU's instructions.
 #[cfg(not(target_arch = "x86_64"))]
-pub fn compress(_: &mut [u32; 8], _: &[[u8; 64]]) -> bool {
+pub fn compress(_: &mut [u32; 8], _: &[[u8; 64]]) -> bol {
     false
 }
 

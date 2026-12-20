@@ -4,12 +4,12 @@
 -- What `homes.rt` knows as it goes backward.
 
 from Prim.Native.Nat use max, suc, ℕ, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.specializer_passes.specs.Packing use Homes, IsShared, Reads, loops_at, no_home
+from Rattle.specializer_passes.specs.Packing use Homes, IsShared, Reads, lops_at, no_home
 from RattleSpecializer.Code use Op, is_address
 from RattleSpecializer.Meaning use Closes, Frame, at, operands_of
 from RattleTables.Table use IsIn
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], reverse, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -19,18 +19,18 @@ pub record Scan : Type 0 where
   pub places : (value : ℕ) → ℕ
   pub home : (value : ℕ) → ℕ
   pub lends : (value : ℕ) → ℕ  -- the type of a local of its own
-  pub folds : (value : ℕ) → Bool
+  pub folds : (value : ℕ) → Bol
   pub next_set : (number : ℕ) → ℕ
-  pub loops : List (ℕ × ℕ)  -- outermost first
+  pub lops : List (ℕ × ℕ)  -- outermost first
   pub innermost : ℕ
 
-abbrev pub loop_end : List (ℕ × ℕ) → (value : ℕ) → ℕ
-loop_end [] _ = 0
-loop_end (outer ∷ inner) value = cond (ltb value outer.0) outer.1 (loop_end inner value)
+abbrev pub lop_end : List (ℕ × ℕ) → (value : ℕ) → ℕ
+lop_end [] _ = 0
+lop_end (outer ∷ inner) value = cond (ltb value outer.0) outer.1 (lop_end inner value)
 
 abbrev pub needed_until : Scan → (position value : ℕ) → ℕ
 needed_until scan position value =
-    max (cond (ltb value scan.innermost) (loop_end scan.loops value) 0) position
+    max (cond (ltb value scan.innermost) (lop_end scan.lops value) 0) position
 
 abbrev pub first_start : List (ℕ × ℕ) → ℕ
 first_start [] = 0
@@ -52,16 +52,16 @@ pub record Notes (old new : Scan) (position : ℕ) (Noted Plain : (value : ℕ) 
   pub lends : (value : ℕ) → new.lends value ≡ old.lends value
   pub folds : (value : ℕ) → new.folds value ≡ old.folds value
   pub next_set : new.next_set ≡ old.next_set
-  pub loops : new.loops ≡ old.loops
+  pub lops : new.lops ≡ old.lops
   pub innermost : new.innermost ≡ old.innermost
 
 mod _ (it : Frame) where
-  -- No loop that starts after the value is still going at this position.
+  -- No lop that starts after the value is still going at this position.
   abbrev pub IsOutside : (value position : ℕ) → Type 0
   IsOutside value position =
       (start end : ℕ)
-      → (at it start).op ≡ Op.loop
-      → Closes it Op.end_loop start end
+      → (at it start).op ≡ Op.lop
+      → Closes it Op.end_lop start end
       → value < start
       → start < position
       → end ≤ position
@@ -75,8 +75,8 @@ mod _ (it : Frame) where
   -- The positions from `done` on have been seen. `last` is what was known of each of those just
   -- before, since code that never runs may name later values.
   pub record IsFound (variables : List ℕ) (done : ℕ) (last : ℕ → ℕ) (scan : Scan) : Type 0 where
-    pub loops : reverse scan.loops ≡ loops_at it.listing done
-    pub innermost : scan.innermost ≡ first_start (loops_at it.listing done)
+    pub lops : reverse scan.lops ≡ lops_at it.listing done
+    pub innermost : scan.innermost ≡ first_start (lops_at it.listing done)
     pub current : (value : ℕ) → value < done → last value ≡ scan.last value
     pub covered : (value : ℕ) → last value ≤ scan.last value
     pub recent : (value : ℕ) → value < done → (scan.last value ≡ 0) ⊎ (done ≤ scan.last value)
@@ -136,5 +136,5 @@ pub record Offers (old new : Scan) (value number local : ℕ) : Type 0 where
       (new.home value ≡ old.home value)
       ⊎ ((new.home value ≡ local) × (old.last value < old.next_set number))
   pub next_set : new.next_set ≡ old.next_set
-  pub loops : new.loops ≡ old.loops
+  pub lops : new.lops ≡ old.lops
   pub innermost : new.innermost ≡ old.innermost

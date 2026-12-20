@@ -35,14 +35,14 @@ from RattleFunction.Processor use Cpu, Image, Rights, plain
 from RattleLemmas.Instructions use perform
 from RattleLemmas.Memory use allowed, can_write, store_bytes, update
 from RattleLemmas.Processor use IsWellFormed, at, set_gpr, set_mem
-from RattleLemmas.Proofs.Memory use store_bytes-lt, update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
-from RattleLemmas.Proofs.Tests use ltb_of_lt
+from RattleLemmas.Profs.Memory use store_bytes-lt, update_other, update_same
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Tests use ltb_of_lt
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use of_ℤ, to_ℤ, w32, w64
 from native.List use get_or, length
 from native.Nat use mul-one
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use fun_ext, refl, subst, ◌∙◌, ◌≡◌
@@ -177,7 +177,7 @@ mod _ {host : Host} (image : Image) (linked : Linked) (version : IsVersion3 host
       → Comes host image rights (IsShown host image after) cpu
 
   leads_by :
-      {here : ℕ} {readable writable : ℕ → Bool} {after : State} (effect : Core → Option State)
+      {here : ℕ} {readable writable : ℕ → Bol} {after : State} (effect : Core → Option State)
       (core : Core)
       → From host image here effect
       → IsWellFormed core
@@ -188,7 +188,7 @@ mod _ {host : Host} (image : Image) (linked : Linked) (version : IsVersion3 host
 
   goes_further : {here : ℕ} (first whole : Core → Option State)
       → From host image here first
-      → ((readable writable : ℕ → Bool) (core : Core) (after : State)
+      → ((readable writable : ℕ → Bol) (core : Core) (after : State)
           → let given = under host image (plain readable writable) core in
             IsWellFormed core
             → whole given ≡ some after
@@ -373,7 +373,7 @@ mod _ {host : Host} (image : Image) (linked : Linked) (version : IsVersion3 host
             (branching true target condition next) from
             λ readable writable core after fits ran.
               let given = under host image (plain readable writable) core in
-              let by : (answer : Option Bool)
+              let by : (answer : Option Bol)
                   → holds condition core.flags ≡ answer
                   → (middle : State) × (branching false (place + 4 + gap) condition next given
                       ≡ some middle)

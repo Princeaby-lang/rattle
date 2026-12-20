@@ -6,8 +6,8 @@
 //! never goes there. So does a line whose operands the block reads later anyway.
 
 ghost { from Rattle.mid.specs.TheConstants use REGS };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Checks.Sinking use AreRegisters };
 
 use super::Tables;
@@ -60,13 +60,13 @@ struct Operands {
     /// Those that it reads last, and one of them.
     dying: u32,
     last: usize,
-    is_old: bool,
+    is_old: bol,
     kept: u32,
-    may_be_held: bool,
+    may_be_held: bol,
 }
 
-pub fn is_long(f: &Func, b: usize) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+pub fn is_long(f: &Func, b: usize) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     f.blocks[b].insts.len >= LONG
 }
@@ -81,8 +81,8 @@ impl Tables {
     }
 
     fn note_row(&mut self, f: &Func, row: u32, list: &mut Regs)
-        requires { Good f.now × Room_ list.old × (row < f.now.ninsts) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (row < f.now.ninsts) }
+        ensures { Rom_ list.new }
     {
         read_by_row(f, row as usize, list);
         'reads: for j in 0..list.len {
@@ -96,8 +96,8 @@ impl Tables {
     }
 
     fn note_rows(&mut self, f: &Func, b: usize, list: &mut Regs)
-        requires { Good f.now × Room_ list.old × (b < f.now.nblocks) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (b < f.now.nblocks) }
+        ensures { Rom_ list.new }
     {
         let insts = f.blocks[b].insts;
         read_by_end(f, b, list);
@@ -144,7 +144,7 @@ impl Tables {
     }
 
     /// Whether the word that the row makes lies idle among many, or goes to a line whose word does.
-    fn is_early(&self, row: u32, dst: usize, live: u32) -> bool
+    fn is_early(&self, row: u32, dst: usize, live: u32) -> bol
         requires { dst < REGS }
     {
         let note = self.notes[dst];
@@ -153,7 +153,7 @@ impl Tables {
     }
 
     /// The same among fewer, and for a wait of any length.
-    fn has_gap(&self, row: u32, dst: usize, live: u32) -> bool
+    fn has_gap(&self, row: u32, dst: usize, live: u32) -> bol
         requires { dst < REGS }
     {
         let note = self.notes[dst];
@@ -161,8 +161,8 @@ impl Tables {
         (!is_next && live >= FEW) || note.follower.is_some()
     }
 
-    fn may_wait_inside(&self, f: &Func, row: u32, dst: usize) -> bool
-        requires { Good f.now × (row < f.now.ninsts) × (dst < REGS) }
+    fn may_wait_inside(&self, f: &Func, row: u32, dst: usize) -> bol
+        requires { God f.now × (row < f.now.ninsts) × (dst < REGS) }
     {
         let inst = &f.insts[row as usize];
         self.writers[dst] == 1
@@ -175,7 +175,7 @@ impl Tables {
 
     /// Marks the row and those that follow it.
     fn wait_inside(&mut self, f: &Func, row: u32)
-        requires { Good f.now }
+        requires { God f.now }
     {
         let mut at = row as usize;
         for counter in 0..MAX_CHAIN {
@@ -194,8 +194,8 @@ impl Tables {
 
     /// Returns how many words are live above the row.
     fn mark_crowded_row(&mut self, f: &Func, row: u32, below: u32, list: &mut Regs) -> u32
-        requires { Good f.now × Room_ list.old × (row < f.now.ninsts) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (row < f.now.ninsts) }
+        ensures { Rom_ list.new }
     {
         let (mut live, mut is_early, mut gains) = (below, false, false);
         if let Some(dst) = written(f, row as usize)
@@ -231,8 +231,8 @@ impl Tables {
 
     /// From the last row up. It counts only the words that the block reads.
     pub(super) fn mark_crowded(&mut self, f: &Func, b: usize, list: &mut Regs)
-        requires { Good f.now × Room_ list.old × (b < f.now.nblocks) }
-        ensures { Room_ list.new }
+        requires { God f.now × Rom_ list.old × (b < f.now.nblocks) }
+        ensures { Rom_ list.new }
     {
         self.note_rows(f, b, list);
         let insts = f.blocks[b].insts;

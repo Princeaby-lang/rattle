@@ -13,7 +13,7 @@ from RattleDenotation.Operations use system_call
 from RattleDenotation.Platform use Buffer, Event, Exchange
 from RattleLanguage.Bytes use Bytes, byte_number, from_offset, range, read_digits, read_number
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Bytes use Agree, same_number
+from RattleLanguage.Profs.Bytes use Agree, same_number
 from RattleLanguage.Target use
     Endianness, Target, big_endian, bits32, bits64, little_endian, word_bytes
 from RattleLanguage.Types use Declarations
@@ -28,20 +28,20 @@ from RattleSep.Operations.SystemCalls {𝓁} use
     outgoing, request_made, setback_bound, setback_bound_after, as_any_other, by_any_call
 from RattleSep.Places.Agreement use same_origin
 from RattleSep.State.Accessing {𝓁} use trimmed, trimmed_at
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, applied, assoc, assoc', comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>◌
 from RattleSpecs.SystemCalls use
     AreApart, HasAddress, IsHeader, IsList, Message, address_of, field_of, fields_read,
-    fields_written, header_at, header_operands, list_at, message_footprint, pointer_in,
+    fields_written, header_at, header_operands, list_at, message_fotprint, pointer_in,
     takes_header, word_in
 from RattleTriples.Fold use Allows
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Claim, Logic
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_or, length
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], drop, map, ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -258,7 +258,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         (includes_by _ _ emp (alone ⨾ alone) (first _ ⨾ first _))
 
 -- What both calls need of the header and its list.
-pub record IsMessage (target : Target) (fills : Bool) (start : Pointer) (it : Message)
+pub record IsMessage (target : Target) (fills : Bol) (start : Pointer) (it : Message)
     (header list : Bytes) : Type 0 where
   pub is_header : IsHeader target it header
   pub is_list : IsList target it.buffers list
@@ -268,15 +268,15 @@ pub record IsMessage (target : Target) (fills : Bool) (start : Pointer) (it : Me
       → AreApart (list_at target it.list (length it.buffers)) it.buffers
         × AreApart (header_at target start) it.buffers
 
-mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : String} {test : (ℕ → ℕ) → Bool}
+mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : String} {test : (ℕ → ℕ) → Bol}
     (descriptor : ℕ) (start : Pointer) (flags : ℕ) (it : Message) (header list : Bytes)
     (passes : test (λ index. get_or [ descriptor, length it.buffers, flags ] index 0) ≡ true) where
-  abbrev pub called_with_header : {fills : Bool}
+  abbrev pub called_with_header : {fills : Bol}
       → CanCall name (takes_header fills test)
       → IsMessage D.target fills start it header list
       → Callable name
           (header_operands descriptor start flags)
-          (message_footprint D.target fills descriptor start flags it)
+          (message_fotprint D.target fills descriptor start flags it)
   called_with_header can has =
       let outer = header_at D.target start in
       let inner = list_at D.target it.list (length it.buffers) in
@@ -289,7 +289,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
         listed = can.listed;
         kind = can.kind;
         list = (some (outer, header), some (inner, list));
-        has_footprint = (loads.0, (listing.0,
+        has_fotprint = (loads.0, (listing.0,
             listing.1 (trimmed inner.size list)
               (same_list D.target it.buffers (trimmed inner.size list) list
                 (trimmed_at inner.size list) has.is_list)
@@ -298,7 +298,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
 
   -- For `by_call`, with any shares of the header and the list.
   pub holds_message :
-      {fills : Bool} (can : CanCall name (takes_header fills test))
+      {fills : Bol} (can : CanCall name (takes_header fills test))
       (has : IsMessage D.target fills start it header list) (q r : Share) (T : Assertion)
       → HoldsList
           ((list_held q (header_at D.target start) header
@@ -316,7 +316,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
   pub by_receiving :
       ⦃L : Logic⦄ (can : CanCall name (takes_header true test))
       (has : IsMessage D.target true start it header list) (q : Share) (old : ℕ → Bytes)
-      (room : Bytes) (c : Claim)
+      (rom : Bytes) (c : Claim)
       ⦃allowed : Allows c.fold (system_call name (header_operands descriptor start flags))⦄
       {T U : Assertion} {T' : Exchange → Assertion}
       → let call = called_with_header can has in
@@ -329,7 +329,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
             (request_made call sent)
             ((list_held whole (header_at D.target start) header
                 ∗ incoming it.buffers old
-                ∗ incoming (address_of it) λ _. room)
+                ∗ incoming (address_of it) λ _. rom)
               ∗ (Items ∗ T)
               ∗ setback_bound bound)
             (Items ∗ U)
@@ -340,54 +340,54 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ {name : Strin
                   let done = call_made call sent z.0 code in
                   (refilled start header (7 * word_bytes D.target)
                     ∗ filled_in it.buffers old z.0
-                    ∗ filled_in (address_of it) (λ _. room) (received_after it.buffers z.0))
+                    ∗ filled_in (address_of it) (λ _. rom) (received_after it.buffers z.0))
                   ∗ (Items ∗ T' done)
                   ∗ setback_bound_after bound (M.outside.sets_back done)
-  by_receiving can has q old room c ⦃allowed⦄ {T} may bound =
+  by_receiving can has q old rom c ⦃allowed⦄ {T} may bound =
       let call = called_with_header can has in
       let sent = size_sent D.target header in
       let size = 7 * word_bytes D.target in
       let fields = fields_written D.target it in
       let fit = fields_fit D.target it it.address in
       let own = map (field_of start) fields in
-      let rooms = λ (_ : ℕ). room in
-      let others = followed_by (address_of it) rooms (old_fields header fields) in
+      let roms = λ (_ : ℕ). rom in
+      let others = followed_by (address_of it) roms (old_fields header fields) in
       let Header = list_held whole (header_at D.target start) header in
       let Items = list_held q (list_at D.target it.list (length it.buffers)) list in
       let Size = outgoing (map (field_of start) (fields_read D.target it)) sent in
-      let Rooms = incoming it.buffers old ∗ incoming (address_of it) rooms in
-      let Unsent = (Size -∗ Header) ∗ Rooms in
-      let out : Header ∗ Rooms ⊢ Size ∗ Unsent =
+      let Roms = incoming it.buffers old ∗ incoming (address_of it) roms in
+      let Unsent = (Size -∗ Header) ∗ Roms in
+      let out : Header ∗ Roms ⊢ Size ∗ Unsent =
         mono (includes_size D.target start it header it.address) itself ⨾ assoc _ _ _ in
-      let back : Size ∗ Unsent ⊢ Header ∗ Rooms =
+      let back : Size ∗ Unsent ⊢ Header ∗ Roms =
         assoc' _ _ _ ⨾ mono (comm _ _ ⨾ applied _) itself in
       answered_then
         (by_any_call call sent (followed_by it.buffers old others) c
           (as_any_other c.fold _ can.kind allowed) {T = Items ∗ T} Unsent
           (gaps start header 0 size fields) ((whole,
               includes_within _ (Size ∗ Unsent) Header (includes_second _ _)
-                (includes_by _ Header Rooms back out)),
+                (includes_by _ Header Roms back out)),
             (q, includes_within _ (Items ∗ T) Items (includes_first _ _) (includes_first Items T)))
           (back
             ⨾ by do
               from [ "header", "buffers", "address" ]
               have [ "header" ] [ "fields", "gaps" ] (lend_fields start header size fields fit)
               have [ "address", "fields" ] [ "others" ]
-                  (fill_both (address_of it) own rooms (old_fields header fields))
+                  (fill_both (address_of it) own roms (old_fields header fields))
               exact [ "gaps", "buffers", "others" ]
                   (mono itself (fill_both it.buffers (address_of it ++ own) old others)))
           (with_list call sent c.thread Items may) bound
           (size_is_spelled D.target start it header it.address has.is_header.address)
           (can.accepts _ tt))
         (mono out itself)
-        λ _. for_each λ z. choosing _ z (
+        λ _. for_each λ z. chosing _ z (
           mono
             (by do
               from [ "gaps", "filled" ]
               have [ "filled" ] [ "buffers", "others" ]
                   (both_filled it.buffers (address_of it ++ own) old others z.0)
               have [ "others" ] [ "address", "fields" ] (
-                  both_filled (address_of it) own rooms (old_fields header fields)
+                  both_filled (address_of it) own roms (old_fields header fields)
                     (received_after it.buffers z.0))
               have [ "fields", "gaps" ] [ "header" ] (
                   take_fields start header size fields fit

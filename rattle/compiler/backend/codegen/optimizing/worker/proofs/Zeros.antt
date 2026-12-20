@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A type that is made of integers, `bool`s, arrays, structs and enums owns the value that zeros stand
+-- A type that is made of integers, `bol`s, arrays, structs and enums owns the value that zeros stand
 -- for. `is_plain` tests that by computation, and `zeroed` says what the model is.
 from RattleGenerated.Prelude use ThisTarget
 mod Zeros {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌/◌, ◌<◌
-from Rattle.o3_worker.crate.proofs.Tags use
+from Rattle.o3_worker.crate.profs.Tags use
     IfSome, IsBelow, after, case_count, either, has_its_fields, if_kept, is_inhabited, layouts_of,
     reads_zero, shape_for, zero_is_a_variant, zeros
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌⊢◌
-from RattleGenerated.Proofs.FirstValues {𝓁} use has_its_model
+from RattleGenerated.Profs.FirstValues {𝓁} use has_its_model
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Layout use
     Layout, arrange, composite_layout, extent_of, if_small, layout_within, shape_by
@@ -36,19 +36,19 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Slice {𝓁} use HasLength, array_id, array_length, array_type, element_names
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleSep.Places.Typing use same_type_equal
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
 from RattleStatements.Linking.Finding {𝓁} use IfFound
 from RattleTypes.Rules.Ownership {𝓁} use pack, pack_elastic
-from native.Bool use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff, ltb, ltb-eq-true_iff
 from native.List use get_elem?, get_or, length, replicate
-from std.Bool use Bool, and-eq-true_iff, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, and-eq-true_iff, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use Lift
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-both : (a b : Bool) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
+both : (a b : Bol) → (a && b) ≡ true → (a ≡ true) × (b ≡ true)
 both a b = (and-eq-true_iff a b).0
 
 never {κ} : {P : Type κ} → false ≡ true → P
@@ -61,12 +61,12 @@ Beside _ nothing [] = Unit {𝓁 + 1}
 Beside P (args T names) (first ∷ rest) = P T first × Beside P names rest
 Beside _ _ _ = Lift {0, 𝓁 + 1} ⊥
 
-abbrev pub beside : {A : Type 0} → (Name → A → Bool) → Name → List A → Bool
+abbrev pub beside : {A : Type 0} → (Name → A → Bol) → Name → List A → Bol
 beside _ nothing [] = true
 beside test (args T names) (first ∷ rest) = test T first && beside test names rest
 beside _ _ _ = false
 
-each_passes : {A : Type 0} (test : Name → A → Bool) (P : Name → A → Type (𝓁 + 1))
+each_passes : {A : Type 0} (test : Name → A → Bol) (P : Name → A → Type (𝓁 + 1))
     → ((T : Name) (a : A) → test T a ≡ true → P T a)
     → (names : Name) (all : List A) → beside test names all ≡ true
     → Beside P names all
@@ -90,48 +90,48 @@ traversed _ _ _ _ _ _ clash = absurd clash.lower
 
 -- ---- The test
 
-abbrev pub is_zero : ℤ → Bool
+abbrev pub is_zero : ℤ → Bol
 is_zero (pos zero) = true
 is_zero _ = false
 
-abbrev pub has_zero : Concrete → Bool
+abbrev pub has_zero : Concrete → Bol
 has_zero (scalar (Ty.int _)) = true
-has_zero (scalar Ty.bool) = true
+has_zero (scalar Ty.bol) = true
 has_zero _ = false
 
 -- What the test knows of the program.
-pub record Lookups : Type (𝓁 + 1) where
+pub record Lokups : Type (𝓁 + 1) where
   -- A struct's or an enum's `repr`, if it allows any value.
   pub repr : Concrete → Option Repr
   pub variants : Concrete → Option (List (List Concrete))
   -- Its fields' names, if it owns just those.
   pub inside : (id : ℕ) (arguments : Name) → Option Name
 
-mod _ (known : Lookups) (inner : Name → Concrete → Bool) where
-  abbrev pub are_plain : (names : Name) → Option Repr → Option (List (List Concrete)) → Bool
+mod _ (known : Lokups) (inner : Name → Concrete → Bol) where
+  abbrev pub are_plain : (names : Name) → Option Repr → Option (List (List Concrete)) → Bol
   are_plain names (some repr) (some (first ∷ rest)) =
       is_zero (get_or repr.discriminants 0 (pos 0)) && beside (beside inner) names (first ∷ rest)
   are_plain _ _ _ = false
 
-  abbrev pub is_plain_data : (arguments : Name) → Concrete → Bool
+  abbrev pub is_plain_data : (arguments : Name) → Concrete → Bol
   is_plain_data a c =
       same_type (datum_witness (arg_0 a)) c && are_plain (arg_1 a) (known.repr c) (known.variants c)
 
-  abbrev pub is_plain_array : (arguments : Name) → Concrete → Bool
+  abbrev pub is_plain_array : (arguments : Name) → Concrete → Bol
   is_plain_array a c =
       let element = concrete_of (arg_1 a) in
       same_type (array_of element (array_length a)) c && inner (arg_1 a) element
 
-  abbrev pub is_plain_inside : Option Name → Concrete → Bool
+  abbrev pub is_plain_inside : Option Name → Concrete → Bol
   is_plain_inside (some T) c = inner T c
   is_plain_inside none _ = false
 
-  abbrev pub is_plain_item : (id : ℕ) (arguments : Name) → Concrete → Bool
+  abbrev pub is_plain_item : (id : ℕ) (arguments : Name) → Concrete → Bol
   is_plain_item id a c = cond (eqb id 0) (not (is_for_char a) && has_zero c) (
       cond (eqb id 3) (is_plain_data a c)
         (cond (eqb id array_id) (is_plain_array a c) (is_plain_inside (known.inside id a) c)))
 
-abbrev pub is_plain : Lookups → (depth : ℕ) → Name → Concrete → Bool
+abbrev pub is_plain : Lokups → (depth : ℕ) → Name → Concrete → Bol
 is_plain known (suc depth) (item _ id a) c =
     is_plain_item known (λ T d. is_plain known depth T d) id a c
 is_plain known (suc depth) (elastic _ id a) c =
@@ -143,7 +143,7 @@ is_plain _ _ _ _ = false
 unfoldable pub copies : (count : ℕ) → (Model → Model) → Model → Model
 copies count element m = listed (replicate count (element m))
 
-abbrev pub is_none : ℕ → Bool
+abbrev pub is_none : ℕ → Bol
 is_none zero = true
 is_none (suc _) = false
 
@@ -170,7 +170,7 @@ mod _ (inner : Name → Model → Model) where
   zero_inside (some T) = inner T
   zero_inside none = λ m. m
 
-  abbrev pub zero_item : Lookups → (id : ℕ) (arguments : Name) → Model → Model
+  abbrev pub zero_item : Lokups → (id : ℕ) (arguments : Name) → Model → Model
   zero_item known id a =
       cond {A = Model → Model} (eqb id 0) (λ _. nil)
         (cond (eqb id 3) (zero_data a)
@@ -178,7 +178,7 @@ mod _ (inner : Name → Model → Model) where
 
 -- It makes every number 0, and gives each array its length. It keeps the variants, since which one
 -- zeros stand for depends on the target.
-abbrev pub zeroed : Lookups → (depth : ℕ) → Name → Model → Model
+abbrev pub zeroed : Lokups → (depth : ℕ) → Name → Model → Model
 zeroed known (suc depth) (item _ id a) = zero_item (λ T. zeroed known depth T) known id a
 zeroed known (suc depth) (elastic _ id a) = zero_item (λ T. zeroed known depth T) known id a
 zeroed _ _ _ = λ m. m
@@ -254,8 +254,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub defines : Defines id definition
     pub follows : (m : Model) (v : Value) → own T m v ⊢ defining ((definition a).owned m v)
 
-  -- The lookups tell the truth.
-  pub record AreTrue (known : Lookups) : Type (𝓁 + 1) where
+  -- The lokups tell the truth.
+  pub record AreTrue (known : Lokups) : Type (𝓁 + 1) where
     pub repr : (c : Concrete) → IfSome (HasRepr c) (known.repr c)
     pub variants : (c : Concrete)
         → IfSome (λ found. variants_of S.declarations c ≡ some found) (known.variants c)
@@ -282,7 +282,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
       → not (is_for_char a) ≡ true
       → emp ⊢ by_definition (scalar_type a) (scalar_model v) v
   any_scalar a v e =
-      let unless : (b other : Bool) → not b ≡ true → cond b other true ≡ true = elim [
+      let unless : (b other : Bol) → not b ≡ true → cond b other true ≡ true = elim [
         | true ↦ λ _ clash. never clash
         | false ↦ λ _ _. refl
       ] in
@@ -305,16 +305,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
       is_fixed = zero_int ty;
     }
   ]
-  scalar_allows a (scalar Ty.bool) e _ = elim [
+  scalar_allows a (scalar Ty.bol) e _ = elim [
     | zero ↦ tt
     | suc _ ↦ record {
       inhabited = refl;
-      value = Value.bool false;
+      value = Value.bol false;
       decodes = λ i.
           bind (reads_zero S.declarations.target.endianness 1 i)
-            λ n. only_if (ltb n 2) (Value.bool (eqb n 1));
+            λ n. only_if (ltb n 2) (Value.bol (eqb n 1));
       model = number 0;
-      owned = any_scalar a (Value.bool false) e;
+      owned = any_scalar a (Value.bol false) e;
       is_fixed = refl;
     }
   ]
@@ -457,7 +457,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
         let parts = args (datum (a_witness (array_for a))) (args names nothing) in
         let is_first : 0 < 1 = omega in
         let is_long = subst (HasLength count) it.is_trimmed (has_length (arg_1 a) count it.model) in
-        let either : (b : Bool) → (b || layout.inhabited) ≡ true = elim [
+        let either : (b : Bol) → (b || layout.inhabited) ≡ true = elim [
           | true ↦ refl
           | false ↦ reads.inhabited
         ] in
@@ -471,7 +471,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
           owned =
               variant_owned parts 0 fields it is_first
               ⨾ pack_elastic model value B.structs (array_for a) parts
-              ⨾ choosing _ (model, (is_long, refl)) itself;
+              ⨾ chosing _ (model, (is_long, refl)) itself;
           is_fixed =
               subst (λ m. zero_array z a m ≡ m) (sym all.1)
                 (same_copies count (z (arg_1 a)) reads.model reads.is_fixed);
@@ -678,7 +678,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
     allows : AllowsZeros (by_definition (definition a), fixing) c
 
   by_id :
-      (id wanted : ℕ) (a : Name) (c : Concrete) {one other : Model → Model} (first second : Bool)
+      (id wanted : ℕ) (a : Name) (c : Concrete) {one other : Model → Model} (first second : Bol)
       → (first ≡ true → Defined wanted a c one)
       → (second ≡ true → Defined id a c other)
       → cond (eqb id wanted) first second ≡ true
@@ -694,8 +694,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
             ]
         refl
 
-  mod _ ⦃B : HasBuiltins⦄ (known : Lookups) (are_true : AreTrue known) where
-    mod _ (inner : Name → Concrete → Bool)
+  mod _ ⦃B : HasBuiltins⦄ (known : Lokups) (are_true : AreTrue known) where
+    mod _ (inner : Name → Concrete → Bol)
         (is_sound : (T : Name) (c : Concrete) → inner T c ≡ true → Allows T c) (a : Name)
         (c : Concrete) where
       of_scalar : (not (is_for_char a) && has_zero c) ≡ true → Defined 0 a c λ _. nil
@@ -767,7 +767,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (z : Name → Model → Model) where
               (is_plain_inside known inner (known.inside id a) c) of_array
               (of_inside id (known.inside id a) (are_true.inside id a))))
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (known : Lookups)
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (known : Lokups)
     (are_true : AreTrue known) where
   pub allows_zeros : (depth : ℕ) (T : Name) (c : Concrete)
       → is_plain known depth T c ≡ true

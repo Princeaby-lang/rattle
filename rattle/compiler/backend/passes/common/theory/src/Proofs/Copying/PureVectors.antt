@@ -5,27 +5,27 @@
 
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDenotation.Context use Action, Context, concrete
-from RattleDenotation.Denotation use choose_nans, or_fault, run_actions
+from RattleDenotation.Denotation use chose_nans, or_fault, run_actions
 from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use
     Plan, as_all_ones, becomes_bytes, build, for_lanes, in_lane, loads, plan_for, shuffled
 from RattleLanguage.Options use all, bind
 from RattleLanguage.Syntax use
     Mask, Operand, Ty, VectorOp, all_ones_if, each_lane, gather, lane_indices, masked_load,
-    masked_store, scatter, select, set_lane, shuffle, shuffle_by, swizzle, to_bools, works_on_lanes
+    masked_store, scatter, select, set_lane, shuffle, shuffle_by, swizzle, to_bols, works_on_lanes
 from RattleLanguage.Types use scalar, simd_of
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Copying use is_pure_vector
-from RattleMirOptimizer.Proofs.Copying.Guarded use source_is, target_is
-from RattleMirOptimizer.Proofs.Copying.Pure use Quiet, is_quiet, pure_is_quiet, quiet_if, skip_quiet
-from RattleMirOptimizer.Proofs.Locals.Numbers use and_true
-from RattleMirOptimizer.Proofs.Refinement use drop_choice, refines_bind, refines_fault, refines_pure
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Refines, Setting
-from RattleMirOptimizer.Proofs.Vectors use run_vector
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, pure-bind
+from RattleMirOptimizer.Profs.Copying.Guarded use source_is, target_is
+from RattleMirOptimizer.Profs.Copying.Pure use Quiet, is_quiet, pure_is_quiet, quiet_if, skip_quiet
+from RattleMirOptimizer.Profs.Locals.Numbers use and_true
+from RattleMirOptimizer.Profs.Refinement use drop_choice, refines_bind, refines_fault, refines_pure
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Refines, Setting
+from RattleMirOptimizer.Profs.Vectors use run_vector
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -36,7 +36,7 @@ pub run_vector-then :
     → run_vector context locals destination operation finish
       ≡ (run_vector context locals destination operation pure >>= finish)
 run_vector-then context locals destination operation finish =
-    let chosen = choose_nans (bind (becomes_bytes operation) (read context locals)) in
+    let chosen = chose_nans (bind (becomes_bytes operation) (read context locals)) in
     let planned = λ (nans : ℕ).
       or_fault (bind destination λ ty. plan_for context locals ty nans operation) in
     let giving = λ (plan : Plan). run_actions plan.lanes >>= λ lanes. pure (plan.result lanes) in
@@ -50,7 +50,7 @@ run_vector-then context locals destination operation finish =
           j)
         i)
 
-abbrev has_quiet_lanes : Option Plan → Bool
+abbrev has_quiet_lanes : Option Plan → Bol
 has_quiet_lanes none = true
 has_quiet_lanes (some plan) = all is_quiet plan.lanes
 
@@ -88,7 +88,7 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
       → QuietPlan (shuffled context locals destination nans first second index_for)
   shuffles _ _ _ = built _ λ _ _ _. grind_qf
 
-  loading : (is_scattered : Bool) (mask : Mask) (pointer fallback : Operand)
+  loading : (is_scattered : Bol) (mask : Mask) (pointer fallback : Operand)
       → QuietPlan (loads context locals destination nans is_scattered mask pointer fallback)
   loading _ _ _ _ = built _ λ _ _ _. grind_qf
 
@@ -105,7 +105,7 @@ mod _ (context : Context) (locals : Locals) (destination : Ty) (nans : ℕ) wher
   plan_is_quiet (shuffle first second _) _ = shuffles first second _
   plan_is_quiet (shuffle_by first second _) _ = shuffles first second _
   plan_is_quiet (swizzle _ _ _) _ = built _ λ _ _ _. grind_qf
-  plan_is_quiet (to_bools _) _ = built _ λ _ _ _. grind_qf
+  plan_is_quiet (to_bols _) _ = built _ λ _ _ _. grind_qf
   plan_is_quiet (masked_load mask pointer fallback) _ = loading false mask pointer fallback
   plan_is_quiet (gather mask pointers fallback) _ = loading true mask pointers fallback
   plan_is_quiet (masked_store _ _ _) never = absurd (false≢true never)
@@ -140,7 +140,7 @@ mod _ (setting : Setting) where
       source_is (pure-bind plan _)
         (skips_both _ _ (skips_lanes plan.lanes h.out) λ it. refines_pure tt (plan.result it) tt)
 
-  skips_choice : (test : Bool) → Skips (cond test (node (choose ω pure)) (pure 0))
+  skips_choice : (test : Bol) → Skips (cond test (node (chose ω pure)) (pure 0))
   skips_choice true = drop_choice ω _ 0 (refines_pure tt 0 tt)
   skips_choice false = refines_pure tt 0 tt
 

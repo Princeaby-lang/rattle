@@ -39,7 +39,7 @@ use X86.Decode.Parser.{Parser}
 use X86.Decode.Parser.Parser.{reserved, ret}
 use X86.Decode.Unmodelled.{Head-mayBeOmitted, unlessOmitted}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqList, eqNat, false, modNat, none, some, true, !◌,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqList, eqNat, false, modNat, none, some, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌++◌, ◌+◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Std.List
@@ -70,7 +70,7 @@ candidates h ls =
       (λ l. List.map (λ v. (v, l.read)) (List.filter (λ x. x.encoding == h.encoding) l.variants))
       (List.filter (λ l. l.first / 256 == escape) ls)
 
-unfoldable pub allHold : List When → DecodeM Bool
+unfoldable pub allHold : List When → DecodeM Bol
 allHold [] = pure true
 allHold (c ∷ rest) = do elim (← When-holds c) [ true ↦ allHold rest | false ↦ pure false ]
 
@@ -170,7 +170,7 @@ onSomeIntel = do
   pure (cache (CacheInstr.clwb (← mem)))
 
 -- VEX.L is set on a scalar floating-point instruction of map 0F, other than an estimate.
-unfoldable pub Head-isLongScalar : (h : Head) → Bool
+unfoldable pub Head-isLongScalar : (h : Head) → Bol
 Head-isLongScalar h =
     let scalar =
       if MandatoryPrefix-rep h.pp == Rep.none
@@ -189,7 +189,7 @@ decodeLenient = do
   pure i
 
 unfoldable pub Head-setFields : (h : Head) → List PrefixField
-Head-setFields h = List.filterMap (λ (x : PrefixField × Bool). if x.1 then some x.0 else none) [
+Head-setFields h = List.filterMap (λ (x : PrefixField × Bol). if x.1 then some x.0 else none) [
   (lock, h.lock),
   (x4, h.x4 != 0 && ! h.rex2),
   (vvvv, h.vvvv != 0),
@@ -201,7 +201,7 @@ Head-setFields h = List.filterMap (λ (x : PrefixField × Bool). if x.1 then som
 ]
 
 -- UD1 and UD0 act as UD2 with an operand.
-unfoldable pub Head-isUdWithOperand : (h : Head) → Bool
+unfoldable pub Head-isUdWithOperand : (h : Head) → Bol
 Head-isUdWithOperand h =
     h.encoding == Encoding.legacy && List.contains [ 0x0FB9, 0x0FFF ] (Head.opcodeKey h)
 

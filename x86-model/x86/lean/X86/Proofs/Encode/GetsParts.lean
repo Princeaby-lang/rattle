@@ -5,7 +5,7 @@ module
 public import X86.Encode.GeneralField
 public import X86.Encode.SimdField
 public import X86.Encode.SystemField
-public import X86.Proofs.Encode.Yields
+public import X86.Profs.Encode.Yields
 
 /-! Single fields that can be written. -/
 
@@ -13,7 +13,7 @@ public import X86.Proofs.Encode.Yields
 namespace X86.Encode
 open Insn Decode
 variable {sz : Size} {w : Seen} {T U : Slots}
-variable {o : Operands} {n : Nat} {r : RegField} {l : Bool} {s : Size16Up}
+variable {o : Operands} {n : Nat} {r : RegField} {l : Bol} {s : Size16Up}
 
 def byteSlots : Slots := [.size, .w, .low, .low2]
 def opcodeSlots : Slots := [.rm, .low, .low8]
@@ -203,14 +203,14 @@ theorem narrowed {bits} {v : Bits n} (e : (v.zext bits).zext n = v) :
 theorem inRm (k : RmOk w false w.d.mode.codeSize (.reg r) 0) : Gives w inRmSlots (inRm r) 0 :=
   ⟨⟨rfl, rfl, rfl⟩, { Ok.blank (n := 0) rfl with seg := nofun, rm := ⟨0, Nat.le_refl _, the k⟩ }⟩
 
-theorem looseRm (k : RmOk w true w.d.mode.codeSize (.reg r) 0) :
-    Gives w (.loose :: inRmSlots) (Encode.inRm r) 0 :=
+theorem loseRm (k : RmOk w true w.d.mode.codeSize (.reg r) 0) :
+    Gives w (.lose :: inRmSlots) (Encode.inRm r) 0 :=
   ⟨⟨rfl, rfl, rfl⟩, { Ok.blank (n := 0) rfl with seg := nofun, rm := ⟨0, Nat.le_refl _, the k⟩ }⟩
 
-theorem anyRegister : Gives w (.loose :: inRmSlots) anyRegister 0 :=
-  looseRm (.small (Nat.succ_pos 7) nofun)
+theorem anyRegister : Gives w (.lose :: inRmSlots) anyRegister 0 :=
+  loseRm (.small (Nat.succ_pos 7) nofun)
 
-theorem anyMemory : Gives w (.loose :: memSlots) anyMemory 0 :=
+theorem anyMemory : Gives w (.lose :: memSlots) anyMemory 0 :=
   ⟨⟨rfl, rfl, rfl⟩, { Ok.blank (n := 0) rfl with
     seg := nofun, rm := ⟨0, Nat.le_refl _, the .anyMemory⟩, broadcast := nofun }⟩
 
@@ -224,7 +224,7 @@ theorem inOpcode (f : r.fits w.d w.h) (e : r.number = w.h.opcode.field 0 3 + w.h
       seg := nofun, rm := ⟨0, Nat.le_refl _, the (.opcode f (e ▸ joined _ _ t))⟩ }⟩
 
 /-- An operand in memory. -/
-def addressed (s : Size16Up) (seg : Seg) (x : RmField) (b : Bool) : Operands :=
+def addressed (s : Size16Up) (seg : Seg) (x : RmField) (b : Bol) : Operands :=
   { Encode.addressSize s with seg := some seg, rm := some x, broadcast := b }
 
 theorem address {x b} (e : s = addressSizeOf w.d w.h.prefix67) (k : RmOk w false s x n)

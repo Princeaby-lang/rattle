@@ -25,25 +25,25 @@ from Rattle.runtime_theory.specs.Lemmas.Vectored use bind_found
 from Rattle.runtime_theory.specs.Linux use Means, to_use_list
 from Rattle.x64_refinement.specs.Interface use Interface, abi_for
 from RattleCallTable.Linux.External.Signature use Param
-from RattleDenotation.Platform use Footprint
+from RattleDenotation.Platform use Fotprint
 from RattleFunction.Processor use Cpu, Routine
 from RattleIntegers.Integer use pos, ℤ
 from RattleLanguage.Bytes use Bytes, Range, range
 from RattleLanguage.Syntax use i64, u64
 from RattleLanguage.Value use Pointer, Value, fits, from_bits, int, ptr
 from RattleLemmas.Digits use of_digits
-from RattleLinux.Proofs use by_list
+from RattleLinux.Profs use by_list
 from RattleLinux.SystemCalls use report
-from RattleLinux.Translation use Kind, add_operands, add_or_skip, kind_of, no_load, room_size, wide
+from RattleLinux.Translation use Kind, add_operands, add_or_skip, kind_of, no_load, rom_size, wide
 from RattleLinux.Vectored use with_flags
 from RattleMemory.Memory use Memory
 from RattleThreads.Build use Build, Region
 from RattleThreads.Kernel use Transfer, bytes_in, finds_transfer, in_ranges
 from RattleThreads.Stubs use
     AllShared, DoesCall, HasBuilt, Knowledge, ReturnsValue, scratch_of, transfer_of, with_built
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -78,7 +78,7 @@ asking start = set_register Rax 328 (
           set_register Rdx 1
             (set_register Rsi (start.register Rsp - 16) (set_register Rdi 2 start))))))
 
-mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame scratch start) where
+mod _ (site : Site) {scratch : ℕ → Bol} {start : Core} (frame : HasFrame scratch start) where
   abbrev AfterReport : (result : ℕ) → Goal
   AfterReport result pc s =
       SameOn scratch (with_report_list start) s.bytes
@@ -107,7 +107,7 @@ mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame sc
               refl).from
             code)
 
-list_is_scratch : {scratch : ℕ → Bool} {start : Core}
+list_is_scratch : {scratch : ℕ → Bol} {start : Core}
     → HasFrame scratch start
     → (address : ℕ) → in_ranges [ report_list start ] address ≡ true
     → scratch address ≡ true
@@ -157,31 +157,31 @@ has_list start bytes bounds same =
         λ address above below. same address (grind_qf only (above, below, bounds.0)) in
     (text ∙ omega only bounds, (λ i. word_from bytes (is_next i)) ∙ size ∙ omega only bounds)
 
-abbrev text_footprint : Pointer → (size : ℕ) → Footprint
-text_footprint text size = record {
+abbrev text_fotprint : Pointer → (size : ℕ) → Fotprint
+text_fotprint text size = record {
   arguments = [ size ];
   sent = [ record { start = text; size = size * 1 } ];
   filled = [];
 }
 
 abbrev text_kind : Kind
-text_kind = kind_of room_size (Param.inCounted 1)
+text_kind = kind_of rom_size (Param.inCounted 1)
 
-abbrev no_footprint : Footprint
-no_footprint = record { arguments = []; sent = []; filled = [] }
+abbrev no_fotprint : Fotprint
+no_fotprint = record { arguments = []; sent = []; filled = [] }
 
-has_size : (first : Value) (rest : List Value) (before after : Footprint)
+has_size : (first : Value) (rest : List Value) (before after : Fotprint)
     → add_operands (first ∷ rest) 2 [ wide ] rest before ≡ some after
     → (size : ℕ) × (rest ≡ [ int u64 (pos size) ])
 has_size _ [ int u64 (pos size) ] _ _ _ = (size, refl)
 has_size _ _ _ _ never = absurd (grind_qf only never)
 
-mod _ (start : Core) (memory : Memory) (word : ℕ → ℕ) (header list : Bytes) (footprint : Footprint)
+mod _ (start : Core) (memory : Memory) (word : ℕ → ℕ) (header list : Bytes) (fotprint : Fotprint)
     (are_passed : (word 0 ≡ start.register Rdi) × (word 1 ≡ start.register Rsi))
     (bounds : 16 ≤ start.register Rsp
       × start.register Rdi < 2 ^ 64
       × start.register Rsi < 2 ^ 64) where
-  abbrev FindsReport : Footprint → Type 0
+  abbrev FindsReport : Fotprint → Type 0
   FindsReport it =
       (AllShared memory it.sent × AllShared memory it.filled)
       × ((bytes : ℕ → ℕ)
@@ -192,19 +192,19 @@ mod _ (start : Core) (memory : Memory) (word : ℕ → ℕ) (header list : Bytes
   abbrev IsReportNamed : List Value → Type 0
   IsReportNamed operands =
       AreHeld operands memory word
-      → report.footprint header list operands ≡ some footprint
-      → FindsReport footprint
+      → report.fotprint header list operands ≡ some fotprint
+      → FindsReport fotprint
 
-  text_is_named : (text : Pointer) (size : ℕ) (test : Bool)
+  text_is_named : (text : Pointer) (size : ℕ) (test : Bol)
       → ltb 0 (size * 1) || eqb text.address 1 ≡ test
       → IsReportNamed [ ptr text, int u64 (pos size) ]
-  text_is_named _ _ false fails _ found = absurd (none-ne-some footprint (rw fails at found))
+  text_is_named _ _ false fails _ found = absurd (none-ne-some fotprint (rw fails at found))
   text_is_named text size true passes holds found =
       let (is_text, is_shared) = holds 0 (ptr text) omega refl in
       let is_size = holds 1 (int u64 (pos size)) omega refl in
       let times_one : size * 1 ≡ size = omega only in
       let may_list : ltb 0 size || leb text.address 1 ≡ true = grind_qf only passes in
-      subst FindsReport (some-injective (text_footprint text size) footprint (rw passes at found))
+      subst FindsReport (some-injective (text_fotprint text size) fotprint (rw passes at found))
         ((one_more_shared memory _ [] is_shared λ _ _ never. cc only never,
             λ _ _ never. cc only never),
           λ bytes same.
@@ -216,14 +216,14 @@ mod _ (start : Core) (memory : Memory) (word : ℕ → ℕ) (header list : Bytes
   report_is_named (ptr text ∷ rest) holds found =
       let (whole, is_whole, _) =
         bind_found
-          (add_operands (ptr text ∷ rest) 2 [ text_kind, wide ] (ptr text ∷ rest) no_footprint) _
+          (add_operands (ptr text ∷ rest) 2 [ text_kind, wide ] (ptr text ∷ rest) no_fotprint) _
           found in
       let (before, _, later) =
-        bind_found (add_or_skip (ptr text ∷ rest) text_kind (ptr text) no_footprint) _ is_whole in
+        bind_found (add_or_skip (ptr text ∷ rest) text_kind (ptr text) no_fotprint) _ is_whole in
       let (size, is_last) = has_size (ptr text) rest before whole later in
       subst⁻¹ (λ it. IsReportNamed (ptr text ∷ it)) is_last (text_is_named text size _ refl) holds
         found
-  report_is_named _ _ never = absurd (none-ne-some footprint never)
+  report_is_named _ _ never = absurd (none-ne-some fotprint never)
 
 -- ## The routine
 
@@ -257,9 +257,9 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
       let runs = rw is_there at ((runs_report site frame).from code.meets) in
       (λ _ never. cc only never,
         λ header _ _. (λ _ never. cc only never,
-          λ listed footprint _ found.
+          λ listed fotprint _ found.
             let (shared, has_transfer) =
-              report_is_named first known.memory held header listed footprint are_passed
+              report_is_named first known.memory held header listed fotprint are_passed
                 (frame.is_low.0, is_word Rdi, is_word Rsi) operands holds found in
             inr (refl, shared.0, shared.1, none, λ _ never. cc only never, [ report_list first ],
               with_report_list first,

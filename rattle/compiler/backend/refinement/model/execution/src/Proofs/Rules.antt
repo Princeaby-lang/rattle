@@ -3,17 +3,17 @@
 
 -- A rule for each of the model's basic actions. `Wp-f` is the rule for its `f`.
 --
--- A rule's last premise is what is left to prove, so a proof reads in the order that the
+-- A rule's last premise is what is left to prove, so a prof reads in the order that the
 -- instruction runs.
 
 from Prim.Native.Nat use ℕ
 from RattleX86Execution.Environment use
     CanEnter, CanFault, CanFaultAfterStores, Environment, ForAnyFlags, IsPaging, Post, Wp,
     context_of, with_AtFault
-from RattleX86Execution.Proofs.Trees use
+from RattleX86Execution.Profs.Trees use
     TreeWp-anyUpTo, TreeWp-attempt, TreeWp-bind, TreeWp-raise, TreeWp-request, TreeWp-ret,
     TreeWp_weaken, TreeWp_weaken_both
-from RattleX86Execution.Proofs.Yields use Yields-when_false
+from RattleX86Execution.Profs.Yields use Yields-when_false
 from RattleX86Execution.Trees use Allows, IsAnswer, TreeWp, memory_after
 from RattleX86Execution.User use Yields, with_flags, with_gpr
 from X86.Base.Address use Contents
@@ -24,7 +24,7 @@ from X86.Config.Choice use Choice
 from X86.Config.Config use CpuModel
 from X86.Config.Quirk use Quirk, liftedBy
 from X86.Init use
-    Bool, List, Option, [], false, inl, inr, none, refl, some, true, if◌then◌else◌, ◌∷◌, ◌≡◌, ◌⊎◌
+    Bol, List, Option, [], false, inl, inr, none, refl, some, true, if◌then◌else◌, ◌∷◌, ◌≡◌, ◌⊎◌
 use X86.Insn.ExecUnit
 from X86.Insn.ExecUnit use ExecUnit
 from X86.Machine.Memory use Fence
@@ -39,7 +39,7 @@ from X86.State.Control use Flag, Flags, Flags-set
 from X86.State.Interrupt use Exception
 from X86.State.Regs use Gpr, Regs
 
-pub CanFault_of_stores : {env : Environment} {is_written : ℕ → Bool} {memory : Contents}
+pub CanFault_of_stores : {env : Environment} {is_written : ℕ → Bol} {memory : Contents}
     → CanFaultAfterStores env is_written memory
     → CanFault env memory
 CanFault_of_stores {memory} after_any = after_any.out memory (record { out = λ _ _ _. refl })
@@ -78,7 +78,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} where
     unfolding ◌>>=◌
     Wp-bind holds = record { out = TreeWp-bind (TreeWp_weaken holds.out λ _ _ rest. rest.out) }
 
-    pub Wp-if : (test : Bool) {yes no : Sem A}
+    pub Wp-if : (test : Bol) {yes no : Sem A}
         → (test ≡ true → Wp env yes regs memory Then)
         → (test ≡ false → Wp env no regs memory Then)
         → Wp env (if test then yes else no) regs memory Then
@@ -135,27 +135,27 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} where
   unfolding Sem.ask
   Wp-ask request allowed rest = Wp-lift (TreeWp-request request allowed rest)
 
-  mod _ {Then : Post Bool} where
-    pub Wp-anyBool :
-        ((answer : Bool) → Then answer regs memory) → Wp env Sem.anyBool regs memory Then
-    unfolding Sem.anyBool Prog.anyBool
-    Wp-anyBool rest = Wp-lift (TreeWp-bind (TreeWp-anyUpTo 1 λ _ _. TreeWp-ret (rest _)))
+  mod _ {Then : Post Bol} where
+    pub Wp-anyBol :
+        ((answer : Bol) → Then answer regs memory) → Wp env Sem.anyBol regs memory Then
+    unfolding Sem.anyBol Prog.anyBol
+    Wp-anyBol rest = Wp-lift (TreeWp-bind (TreeWp-anyUpTo 1 λ _ _. TreeWp-ret (rest _)))
 
     pub Wp-shows : (choice : Choice)
-        → ((answer : Bool) → Then answer regs memory)
+        → ((answer : Bol) → Then answer regs memory)
         → Wp env (Sem.shows choice) regs memory Then
     unfolding Sem.shows Sem.ask Prog.shows
     Wp-shows choice rest = Wp-ask (Req.choice choice) tt λ answer _. rest answer
 
-  mod _ {Then : Post Bool} where
-    pub Wp-usually : (choice : Choice) (usual : Bool)
-        → ((answer : Bool) → Then answer regs memory)
+  mod _ {Then : Post Bol} where
+    pub Wp-usually : (choice : Choice) (usual : Bol)
+        → ((answer : Bol) → Then answer regs memory)
         → Wp env (Sem.usually choice usual) regs memory Then
     unfolding Sem.usually
     Wp-usually choice _ rest = Wp-bind (Wp-shows choice λ _. Wp-pure _ (rest _))
 
     pub Wp-quirk : (quirk : Quirk)
-        → ((answer : Bool) → Then answer regs memory)
+        → ((answer : Bol) → Then answer regs memory)
         → Wp env (Sem.quirk quirk) regs memory Then
     unfolding Sem.quirk
     Wp-quirk quirk rest = by_lifting (liftedBy quirk) refl
@@ -175,20 +175,20 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} {Then : Post Unit} w
   unfolding Sem.void
   Wp-void holds = Wp-bind (Wp_weaken holds λ _ _ _. Wp-pure tt)
 
-  pub Wp-when : (test : Bool) {action : Sem Unit}
+  pub Wp-when : (test : Bol) {action : Sem Unit}
       → (test ≡ true → Wp env action regs memory Then)
       → (test ≡ false → Then tt regs memory)
       → Wp env (Sem.when test action) regs memory Then
   unfolding Sem.when
   Wp-when test runs skips = Wp-if test runs λ fails. Wp-pure tt (skips fails)
 
-  pub Wp-when_false : {test : Bool} (action : Sem Unit)
+  pub Wp-when_false : {test : Bol} (action : Sem Unit)
       → test ≡ false
       → Then tt regs memory
       → Wp env (Sem.when test action) regs memory Then
   Wp-when_false action fails = Wp-Yields (Yields-when_false fails action)
 
-  pub Wp-raiseIf : {test : Bool} (fault : Exception)
+  pub Wp-raiseIf : {test : Bol} (fault : Exception)
       → test ≡ false
       → Then tt regs memory
       → Wp env (Sem.raiseIf test fault) regs memory Then
@@ -199,11 +199,11 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} {Then : Post Unit} w
       (skips : Then tt regs memory) where
     unfolding Sem.maybe Sem.whenShown Sem.unlessShown
 
-    pub Wp-when_either : (test : Bool) → Wp env (Sem.when test action) regs memory Then
+    pub Wp-when_either : (test : Bol) → Wp env (Sem.when test action) regs memory Then
     Wp-when_either test = Wp-when test (λ _. runs) λ _. skips
 
     pub Wp-maybe : Wp env (Sem.maybe action) regs memory Then
-    Wp-maybe = Wp-bind (Wp-anyBool Wp-when_either)
+    Wp-maybe = Wp-bind (Wp-anyBol Wp-when_either)
 
     pub Wp-whenShown : (choice : Choice) → Wp env (Sem.whenShown choice action) regs memory Then
     Wp-whenShown choice = Wp-bind (Wp-shows choice Wp-when_either)
@@ -244,7 +244,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} {Then : Post Unit} w
   unfolding Registers.setFlags
   Wp-setFlags change = Wp-modifyRegs λ it. with_flags it (change it.flags)
 
-  pub Wp-setFlag : (flag : Flag) (value : Bool)
+  pub Wp-setFlag : (flag : Flag) (value : Bol)
       → Then tt (with_flags regs (Flags-set regs.flags value flag)) memory
       → Wp env (Registers.setFlag flag value) regs memory Then
   unfolding Registers.setFlag
@@ -276,7 +276,7 @@ mod _ {env : Environment} {memory : Contents} {Then : Post Unit} where
       Wp-shows _ (elim [
         | true ↦
             Wp-forM_of_Clobbers flags rest
-              λ flag _ _ _ any. Wp-bind (Wp-anyBool λ value. Wp-setFlag flag value (any value))
+              λ flag _ _ _ any. Wp-bind (Wp-anyBol λ value. Wp-setFlag flag value (any value))
         | false ↦ Wp-bind (Wp-startRegs (Wp-bind (Wp-cpu
               (Wp-forM_of_Clobbers flags rest λ flag _ _ _ any. Wp-setFlag flag _ (any _)))))
       ]))

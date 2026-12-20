@@ -19,7 +19,7 @@ use walk::{Preorder, Seen};
 /// Those of the body's witnesses that are known to hold at any lifetimes.
 #[derive(Drop)]
 pub struct Holding {
-    marks: Vec<bool>,
+    marks: Vec<bol>,
     unconditional: Answers,
     untied: Answers,
 }
@@ -27,16 +27,16 @@ pub struct Holding {
 /// By witness, what a test gave.
 #[derive(Drop)]
 struct Answers {
-    found: Vec<Option<bool>>,
+    found: Vec<Option<bol>>,
 }
 
 impl Answers {
     #[inline]
-    fn get(&self, witness: Ty) -> Option<bool> {
+    fn get(&self, witness: Ty) -> Option<bol> {
         *self.found.get(witness.index() as usize)?
     }
 
-    fn keep(&mut self, witness: Ty, answer: bool) -> bool {
+    fn keep(&mut self, witness: Ty, answer: bol) -> bol {
         let index = witness.index() as usize;
         if self.found.len() <= index {
             self.found.resize(index + 1, None);
@@ -63,7 +63,7 @@ impl Holding {
 
     /// Gives the mark that it had.
     #[inline]
-    fn mark(&mut self, witness: Ty, holds: bool) -> bool {
+    fn mark(&mut self, witness: Ty, holds: bol) -> bol {
         let index = witness.index() as usize;
         if self.marks.len() <= index {
             self.marks.resize(index + 1, false);
@@ -79,7 +79,7 @@ pub fn is_unconditional(
     scope: &Scope<'_>,
     trait_id: ItemId,
     witness: Ty,
-) -> bool
+) -> bol
     requires known { IsTrait (reach scope.now) trait_id }
     requires has { Has scope.now.table.now witness }
 {
@@ -99,7 +99,7 @@ pub fn ties_nothing(
     scope: &Scope<'_>,
     regions: Regions,
     witness: Ty,
-) -> bool
+) -> bol
     requires { Has scope.now.table.now witness }
     ensures { relations.new.tables ≡ relations.old.tables }
 {
@@ -109,7 +109,7 @@ pub fn ties_nothing(
 }
 
 /// Whether reading it gives only new origins and those of type parameters, and asks nothing of them.
-fn is_untied(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bool
+fn is_untied(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bol
     requires { Has scope.now.table.now witness }
 {
     if let Some(answer) = found.untied.get(witness) {
@@ -119,7 +119,7 @@ fn is_untied(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bool
     found.untied.keep(witness, answer)
 }
 
-fn has_tie(scope: &Scope<'_>, witness: Ty) -> bool
+fn has_tie(scope: &Scope<'_>, witness: Ty) -> bol
     requires { Has scope.now.table.now witness }
 {
     let (mut walk, mut seen) = (Preorder::new(witness), Seen::new());
@@ -141,7 +141,7 @@ fn has_tie(scope: &Scope<'_>, witness: Ty) -> bool
     false
 }
 
-fn always_holds(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bool
+fn always_holds(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bol
     requires { Has scope.now.table.now witness }
 {
     let (mut walk, mut met) = (Preorder::new(witness), SmallVec::new());
@@ -161,7 +161,7 @@ fn always_holds(found: &mut Holding, scope: &Scope<'_>, witness: Ty) -> bool
 }
 
 /// Whether it always holds if the witnesses among its terms do, which are added to the walk.
-fn holds_by_terms(scope: &Scope<'_>, witness: Ty, walk: &mut Preorder<Ty>) -> bool
+fn holds_by_terms(scope: &Scope<'_>, witness: Ty, walk: &mut Preorder<Ty>) -> bol
     requires witness { Has scope.now.table.now witness }
     requires walk { All (Has scope.now.table.now) walk.old }
     ensures { All (Has scope.now.table.now) walk.new }
@@ -206,19 +206,19 @@ fn subject(table: &Table, bound: Ty) -> Option<Ty>
     }
 }
 
-fn is_on_parameter(table: &Table, bound: Ty) -> bool
+fn is_on_parameter(table: &Table, bound: Ty) -> bol
     requires { Has table.now bound }
 {
     matches!(subject(table, bound), Some(ty) if matches!(table.head_at(ty), Head::Parameter(_)))
 }
 
-fn is_binder(head: Head) -> bool {
+fn is_binder(head: Head) -> bol {
     matches!(head, Head::Function { .. } | Head::Dyn)
 }
 
 /// Whether an impl is for every instance of one type, and relates its lifetimes to nothing else. It
 /// can then use them only through a value of that type, which is well formed.
-pub fn is_self_contained(items: &Items, item: &Item) -> bool
+pub fn is_self_contained(items: &Items, item: &Item) -> bol
     requires { HasItsTypes item.now }
 {
     for parameter in item.generics().parameters() {
@@ -230,7 +230,7 @@ pub fn is_self_contained(items: &Items, item: &Item) -> bool
     has_general_header(item) && !gives_family(items, item)
 }
 
-fn gives_family(items: &Items, item: &Item) -> bool {
+fn gives_family(items: &Items, item: &Item) -> bol {
     if let Some(id) = trait_of(item)
         && let Some(declared) = items.find(id)
         && let ItemKind::Trait(it) = declared.kind()
@@ -240,7 +240,7 @@ fn gives_family(items: &Items, item: &Item) -> bool {
     true
 }
 
-fn has_general_header(item: &Item) -> bool
+fn has_general_header(item: &Item) -> bol
     requires { HasItsTypes item.now }
 {
     if let ItemKind::Impl(it) = item.kind()
@@ -253,7 +253,7 @@ fn has_general_header(item: &Item) -> bool
 }
 
 /// Whether a type names each of its lifetimes and parameters once, and nothing that relates them.
-fn is_general(table: &Table, ty: Ty) -> bool
+fn is_general(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     let (mut lifetimes, mut parameters) = (SmallVec::new(), SmallVec::new());
@@ -277,13 +277,13 @@ fn is_general(table: &Table, ty: Ty) -> bool
     true
 }
 
-fn is_new(seen: &mut SmallVec<u32>, index: u32) -> bool {
+fn is_new(seen: &mut SmallVec<u32>, index: u32) -> bol {
     let is_new = !seen.as_slice().contains(&index);
     seen.push(index);
     is_new
 }
 
-pub fn are_inferred(lifetimes: &[Lifetime]) -> bool {
+pub fn are_inferred(lifetimes: &[Lifetime]) -> bol {
     lifetimes
         .iter()
         .all(|lifetime| matches!(*lifetime, Lifetime::Inferred))

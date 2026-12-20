@@ -52,14 +52,14 @@ from RattleLemmas.Tests use differ
 from RattleLemmas.Widths use bits
 from RattleLemmas.Words use truncate
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ---- what the search finds
-Within-reads : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (w : Width) (o : Operand)
+Within-reads : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (w : Width) (o : Operand)
     → Knows fs sc out v
     → Has sc o
     → Within w v o
@@ -99,7 +99,7 @@ Says-test out v a op k s c w x known bit simple is asks fit =
               cut_small w _
                 (Within-reads fs sc out v w x.rhs kn sides.1.0 fit.1 area ρ ρ' ε m under) in
             bit_is _ small
-            ∙ ap (λ (z : Bool). cond z 1 0)
+            ∙ ap (λ (z : Bol). cond z 1 0)
                 (read ∙ unflipped _ ∙ ap₂ (compare (asked op) (width w)) l r ∙ any_width op w _ _)))
 
 pub Paired-halves : (w : Walk) (op : BinOp) (a b : Operand) (x y : Sides) (p : Pair)
@@ -209,7 +209,7 @@ Valued-paired w w' dest op s a b r p paired h =
         (q.0,
           λ area ρ ρ' ε m under v e. ap some (sym (q.1 s area ρ ρ' ε m (under.0, under.1.1))) ∙ e)
 
-pub word_small : {area : ℕ} (sc : ℕ → Bool) (τ : Regs) (m : Mem) (o : Operand)
+pub word_small : {area : ℕ} (sc : ℕ → Bol) (τ : Regs) (m : Mem) (o : Operand)
     → Sound area τ m
     → Has sc o
     → operand τ o < 2 ^ 64
@@ -296,7 +296,7 @@ Valued-differences w w₁ w₂ w₃ w₄ dest op s a b first second either r x y
         λ fs sc told pre ρ τ agrees n.
           ap (λ (u : ℕ). wide_of op Size.S64 (at Size.S64 BinOp.Or u n) 0)
             (Agrees-Has sc ρ τ first pre.0 agrees) in
-    let P = λ (fs : List Fact) (sc : ℕ → Bool). Both x.lhs x.rhs fs sc × Both y.lhs y.rhs fs sc in
+    let P = λ (fs : List Fact) (sc : ℕ → Bol). Both x.lhs x.rhs fs sc × Both y.lhs y.rhs fs sc in
     let whole =
       Valued-use w w₁ w₄ dest P (Both x.lhs x.rhs) (Three first y.lhs y.rhs) (xor x.lhs x.rhs)
         (λ n ρ. wide_of op Size.S64 (at Size.S64 BinOp.Or n (xor y.lhs y.rhs ρ)) 0) first r one
@@ -477,7 +477,7 @@ Valued-left w w' dest c (Operand.Reg x) b lhs rhs r d bitwise e h =
 -- ---- flags joined, at any size
 flags_alike : (op : BinOp)
     → Bitwise op
-    → (s t : Size) (p q : Bool)
+    → (s t : Size) (p q : Bol)
     → at s op (cond p 1 0) (cond q 1 0) ≡ at t op (cond p 1 0) (cond q 1 0)
 flags_alike BinOp.And h s t p q = and_flags s p q ∙ sym (and_flags t p q)
 flags_alike BinOp.Or h s t p q = or_flags s p q ∙ sym (or_flags t p q)
@@ -501,7 +501,7 @@ at_flags op h s t x y i j =
     ∙ flags_alike op h s t _ _
     ∙ sym (ap₂ (at t op) (bit_is x i) (bit_is y j))
 
-flag_small : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand)
+flag_small : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand)
     → Knows fs sc out v
     → Has sc o
     → IsFlag v o

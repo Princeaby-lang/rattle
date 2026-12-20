@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `ownership/src/Alive.antt`.
+-- What profs need about `ownership/src/Alive.antt`.
 mod Alive {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use
@@ -17,8 +17,8 @@ from RattleOwnership.Alive {𝓁} use
     Lifetimes, alive, atom_alive, atom_dead_for, atoms_alive, dead, dead_cells, each_behind,
     is_seen, knows, left_behind, live_cells, marked, marks_made, seen_part, unused_atoms
 from RattleOwnership.Lifetime use Among, Lifetime, ◌⊑◌
-from RattleOwnership.Proofs.Lifetime use ⊑_static
-from RattleOwnership.Proofs.Marks {𝓁} use is_shorter
+from RattleOwnership.Profs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Marks {𝓁} use is_shorter
 from RattleOwnership.Stored.Marks {𝓁} use
     Marks, no_marks, numbers_of, one_mark, two_marks, view_for, view_if
 from RattleOwnership.Tokens use Portion, Token, before, entire, halved
@@ -28,20 +28,20 @@ from RattleSep.Ghost {𝓁} use fresh_name, named_agree, named_change, named_joi
 from RattleSep.Obtaining use learn
 from RattleSep.Quantifiers use for_all_facts
 from RattleSep.Script {𝓁} use both_twice, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_later, at_mono,
     at_objective, at_seen, at_split, both_objective, by_views, comm, drop_emp, emp_objective, first,
     forget, from_view, itself, join_⊆, mono, rotate, second, to_view, under, update_beside, ⊆_left,
     ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use seen_at, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use named_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_all, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use by, entailed, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesAlive {𝓁} use marked_objective
+from RattleSpecs.Profs.SepDerived {𝓁} use seen_at, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use named_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_all, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use by, entailed, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.TypesAlive {𝓁} use marked_objective
 from RattleTypes.Marks {𝓁} use view_for_longer, view_for_more, view_if_⊆, ⊆_view_if
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -52,7 +52,7 @@ seen_more l zero h = h
 seen_more l (suc k) h = l.each k h
 
 same_choice :
-    (f q : Share) (a b : Bool) → (a ≡ true → b ≡ true) → cond a f q ≡ cond b (cond a f q) q
+    (f q : Share) (a b : Bol) → (a ≡ true → b ≡ true) → cond a f q ≡ cond b (cond a f q) q
 same_choice f q a true h = refl
 same_choice f q false false h = refl
 same_choice f q true false h = let clash = h refl in absurd cc
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
   made_objective (two_marks m n) = both_objective (made_objective m) (made_objective n)
 
   seen_halves :
-      (f : Share) (b : Bool) → Splits (seen_part b f) (seen_part b (half f)) (seen_part b (half f))
+      (f : Share) (b : Bol) → Splits (seen_part b f) (seen_part b (half f)) (seen_part b (half f))
   seen_halves f true = in_halves
   seen_halves f false = to_first
 
@@ -85,7 +85,7 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
         (for_each λ f.
           let g : Portion = λ k. half (f k) in
           named_split _ _ _ _ _ (λ _ k. seen_halves (f k) (is_seen V k))
-          ⨾ mono (choosing _ g itself) (choosing _ g itself))
+          ⨾ mono (chosing _ g itself) (chosing _ g itself))
         (behind_twice κ V)
 
   made_twice : (m : Marks) → marks_made m ⊢ marks_made m ∗ marks_made m
@@ -110,8 +110,8 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
       along (λ (r : Portion). named L.atoms a λ _ k. some (r k, true))
         (fun_ext λ k. same_choice (f k) (q k) (is_seen V k) (is_seen W k) (seen_more l k))
 
-  halves : (f q : Share) (b : Bool)
-      → Splits {X = Bool}
+  halves : (f q : Share) (b : Bol)
+      → Splits {X = Bol}
           (some (cond b f q, true))
           (some (cond b (half f) (half q), true))
           (some (cond b (half f) (half q), true))
@@ -129,18 +129,18 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
         (named_split _ _ _ part part λ _ k. halves (z.1 k) (q k) (is_seen (numbers_of z.0) k))
     have [ "seen" ] [ "seen", "copy" ] (knows_twice [] z.0)
     exact [ "a", "seen", "b", "copy" ]
-        (assoc' _ _ _ ⨾ mono (choosing _ (z.0, f) itself) (choosing _ (z.0, f) itself))
+        (assoc' _ _ _ ⨾ mono (chosing _ (z.0, f) itself) (chosing _ (z.0, f) itself))
 
-  abbrev unseen_part : Bool → Share → Piece Bool
+  abbrev unseen_part : Bol → Share → Piece Bol
   unseen_part b q = cond b none (some (q, true))
 
-  by_sight : (f q : Share) (b : Bool)
-      → Splits {X = Bool} (some (cond b f q, true)) (unseen_part b q) (seen_part b f)
+  by_sight : (f q : Share) (b : Bol)
+      → Splits {X = Bol} (some (cond b f q, true)) (unseen_part b q) (seen_part b f)
   by_sight f q true = to_second
   by_sight f q false = to_first
 
-  topped_up : (f q : Share) (b : Bool)
-      → Splits {X = Bool}
+  topped_up : (f q : Share) (b : Bol)
+      → Splits {X = Bol}
           (some (cond b f q, true))
           (some (cond b f (half q), true))
           (unseen_part b (half q))
@@ -168,7 +168,7 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
     have [ "a", "b" ] [ "cells" ]
         (named_join _ _ (live_cells V f q) _ _ λ _ k. topped_up (f k) (q k) (is_seen V k))
     exact [ "cells", "seen a", "seen b" ]
-        (choosing _ (two_marks x.0 y.0, f) (mono itself (knows_both [] x.0 y.0)))
+        (chosing _ (two_marks x.0 y.0, f) (mono itself (knows_both [] x.0 y.0)))
 
   atom_not_both : (κ : Lifetime) (a : ℕ) (q : Portion) → atom_dead_for κ a ∗ atom_alive a q ⊢ never
   unfolding atom_alive atom_dead_for
@@ -193,24 +193,24 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
     have [ "cells" ] [ "a", "b" ] (named_split _ _ _ part part λ _ _. in_halves)
     have [ "seen" ] [ "seen", "copy" ] (knows_twice κ z.0)
     exact [ "a", "seen", "b", "copy" ]
-        (assoc' _ _ _ ⨾ mono (choosing _ (z.0, f) itself) (choosing _ (z.0, f) itself))
+        (assoc' _ _ _ ⨾ mono (chosing _ (z.0, f) itself) (chosing _ (z.0, f) itself))
 
   unseen_cells : (a : ℕ) (q : Portion) → named L.atoms a (λ _ k. some (q k, true)) ⊢ atom_alive a q
   unfolding atom_alive
   unseen_cells a q =
       let e : ◌≡◌ {A = Portion} q (λ k. cond (is_seen no_accesses k) (q k) (q k)) =
         fun_ext (elim [ zero ↦ refl | suc k ↦ refl ]) in
-      choosing _ (no_marks, q)
+      chosing _ (no_marks, q)
         (alone
           ⨾ mono (along (λ (r : Portion). named L.atoms a λ _ k. some (r k, true)) e)
               (alone ⨾ mono itself seen_nothing))
 
   pub atom_begins : Update unused_atoms emp (exists λ a. atom_alive a entire)
   unfolding variable
-  atom_begins = fresh_name _ _ true ▸ entailed (for_each λ a. choosing _ a (unseen_cells a entire))
+  atom_begins = fresh_name _ _ true ▸ entailed (for_each λ a. chosing _ a (unseen_cells a entire))
 
-  ending : (f : Share) (b : Bool)
-      → Changes {X = Bool} (some (cond b f whole, true)) (some (cond b f whole, b))
+  ending : (f : Share) (b : Bol)
+      → Changes {X = Bol} (some (cond b f whole, true)) (some (cond b f whole, b))
   ending f true = stays
   ending f false = becomes
 
@@ -221,21 +221,21 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
       let f : Portion = λ k. cond (is_seen Z k) (z.1 k) whole in
       mono (named_change _ _ _ (dead_cells Z f) λ _ k. ending (z.1 k) (is_seen Z k)) itself
       ⨾ update_beside _ _
-      ⨾ under (choosing _ (z.0, f) itself)
+      ⨾ under (chosing _ (z.0, f) itself)
 
-  piece_of : (f : Share) (b : Bool)
-      → Splits {X = Bool} (some (f, true)) (some (cond b (half f) f, true)) (seen_part b (half f))
+  piece_of : (f : Share) (b : Bol)
+      → Splits {X = Bol} (some (f, true)) (some (cond b (half f) f, true)) (seen_part b (half f))
   piece_of f true = in_halves
   piece_of f false = to_first
 
-  either_seen : (f q : Share) (a b : Bool)
+  either_seen : (f q : Share) (a b : Bol)
       → cond b (half (cond a f q)) (cond a f q)
         ≡ cond (a || b) (cond b (half (cond a f q)) (cond a f q)) q
   either_seen f q true b = refl
   either_seen f q false true = refl
   either_seen f q false false = refl
 
-  -- The token is usable again once the other atoms have the marks too.
+  -- The token is usable again once the other atoms have the marks to.
   leave_behind : (a : ℕ) (q : Portion) (m : Marks)
       → atom_alive a q ⊢ left_behind a (numbers_of m) ∗ (knows [] m -∗ atom_alive a q)
   unfolding atom_alive
@@ -254,9 +254,9 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
           (fun_ext {f = rest} {g = λ k. cond (is_seen W k) (rest k) (q k)}
             (elim [ zero ↦ refl | suc k ↦ either_seen (z.1 (suc k)) (q (suc k)) (Z k) (V k) ])))
     exact [ "left", "cells", "seen" ] (
-        mono (choosing _ (λ k. half (f k)) itself) (
+        mono (chosing _ (λ k. half (f k)) itself) (
           assuming _ _ _
-            (assoc _ _ _ ⨾ choosing _ (two_marks z.0 m, rest) (mono itself (knows_both [] z.0 m)))))
+            (assoc _ _ _ ⨾ chosing _ (two_marks z.0 m, rest) (mono itself (knows_both [] z.0 m)))))
 
   was_seen : (κ : Lifetime) (a : ℕ) (U : View) (m : Marks)
       → left_behind a (numbers_of m) ∗ atom_dead_for κ a at U ⊢ truth (view_for κ m ⊆ U)
@@ -312,14 +312,14 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
       → Among a κ
       → atoms_alive κ q ⊢ exists λ r. atom_alive a r ∗ (atom_alive a r -∗ atoms_alive κ q)
   one_atom a [] q h = absurd h
-  one_atom a (b ∷ κ) q (inl e) = choosing _ (q 0) (
+  one_atom a (b ∷ κ) q (inl e) = chosing _ (q 0) (
       mono itself (assuming _ _ _ (comm _ _))
       ⨾ along (λ c. atom_alive c (q 0) ∗ (atom_alive c (q 0) -∗ atoms_alive (b ∷ κ) q)) (sym e))
   one_atom a (b ∷ κ) q (inr h) = by do
     from [ "b", "rest" ]
     r ← obtain "rest" (one_atom a κ (λ i. q (suc i)) h)
     exact [ "b", "rest" ] (
-        choosing _ r
+        chosing _ r
           (rotate _ _ _ ⨾ mono itself (assuming _ _ _ (assoc _ _ _ ⨾ mono itself (applied _)))))
 
   pub alive_or_dead : {κ : Lifetime} (τ : Token) → τ.lifetime ⊑ κ → dead κ ∗ alive τ ⊢ never
@@ -344,22 +344,22 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
   dead_for_shorter : {α β : Lifetime} (a : ℕ) → α ⊑ β → atom_dead_for β a ⊢ atom_dead_for α a
   unfolding atom_dead_for
   dead_for_shorter a h =
-      for_each λ z. choosing _ z (mono itself (mono itself (seen_less (view_for_longer h z.0))))
+      for_each λ z. chosing _ z (mono itself (mono itself (seen_less (view_for_longer h z.0))))
 
   pub dead_shorter : {α β : Lifetime} → α ⊑ β → dead β ⊢ dead α
   unfolding dead
   dead_shorter h =
-      for_each λ a. for_each λ among. dead_for_shorter a h ⨾ choosing _ a (give (h.atoms a among))
+      for_each λ a. for_each λ among. dead_for_shorter a h ⨾ chosing _ a (give (h.atoms a among))
 
   pub dead_by_atom : (a : ℕ) (κ : Lifetime) → atom_dead a ⊢ dead (a ∷ κ)
   unfolding dead
-  dead_by_atom a κ = dead_for_shorter a ⊑_static ⨾ choosing _ a (give (inl refl))
+  dead_by_atom a κ = dead_for_shorter a ⊑_static ⨾ chosing _ a (give (inl refl))
 
   pub dead_twice : (κ : Lifetime) → dead κ ⊢ dead κ ∗ dead κ
   unfolding dead
   dead_twice κ = for_each λ a.
       for_each
-        λ among. atom_dead_twice _ _ ⨾ mono (choosing _ a (give among)) (choosing _ a (give among))
+        λ among. atom_dead_twice _ _ ⨾ mono (chosing _ a (give among)) (chosing _ a (give among))
 
   pub marked_by : {P : Assertion} (κ : Lifetime) (V : View)
       → Objective P
@@ -463,11 +463,11 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
     have [ "cells", "knows" ] [ "dead" ]
         (mono (to_view V (named_objective _ _ _)) itself ⨾ at_join _ _ _)
     exact [ "dead", "marked", "copy" ] (
-        choosing _ V
-          (mono (at_mono _ (choosing _ a (choosing _ among (choosing _ z itself)))) itself))
+        chosing _ V
+          (mono (at_mono _ (chosing _ a (chosing _ among (chosing _ z itself)))) itself))
 
   seen_by_either :
-      (f g q : Share) (a b : Bool) → cond b g (cond a f q) ≡ cond (a || b) (cond b g (cond a f q)) q
+      (f g q : Share) (a b : Bol) → cond b g (cond a f q) ≡ cond (a || b) (cond b g (cond a f q)) q
   seen_by_either f g q true b = refl
   seen_by_either f g q false true = refl
   seen_by_either f g q false false = refl
@@ -479,7 +479,7 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
   atom_anywhere a q = for_each λ z.
       let Z = numbers_of z.0 in
       let r : Portion = λ k. cond (is_seen Z k) (z.1 k) (q k) in
-      choosing _ r (
+      chosing _ r (
         mono (to_view _ (named_objective _ _ _) ⨾ at_mono _ (unseen_cells a r)) (
           assuming _ _ _ (
             by do
@@ -495,14 +495,14 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
                       | suc k ↦ seen_by_either (z.1 (suc k)) (y.1 (suc k)) (q (suc k)) (Z k) (Y k)
                     ])))
               exact [ "cells", "seen", "more" ]
-                  (choosing _ (two_marks z.0 y.0, f) (mono itself (knows_both [] z.0 y.0))))))
+                  (chosing _ (two_marks z.0 y.0, f) (mono itself (knows_both [] z.0 y.0))))))
 
   -- Part of a token depends on no view, so it can stand in for the token of any other thread.
   atoms_anywhere : (κ : Lifetime) (q : ℕ → Portion)
       → atoms_alive κ q
         ⊢ exists λ r. atoms_alive κ r at no_accesses ∗ (atoms_alive κ r -∗ atoms_alive κ q)
   atoms_anywhere [] q =
-      choosing _ q (alone ⨾ mono (to_view _ emp_objective) (assuming _ _ _ forget))
+      chosing _ q (alone ⨾ mono (to_view _ emp_objective) (assuming _ _ _ forget))
   atoms_anywhere (a ∷ κ) q = by do
     from [ "a", "rest" ]
     r ← obtain "a" (atom_anywhere a (q 0))
@@ -511,7 +511,7 @@ mod _ ⦃R : Resources⦄ ⦃L : Lifetimes⦄ where
     have [ "rest" ] [ "rest", "back rest" ] itself
     have [ "a", "rest" ] [ "all" ] (at_join _ _ _)
     exact [ "all", "back a", "back rest" ] (
-        choosing _ (before r rs) (
+        chosing _ (before r rs) (
           mono itself (
             assuming _ _ _ (
               assoc _ _ _

@@ -7,46 +7,46 @@ pub mod Writing
 from Prim.Native.Nat use suc, ◌+◌, ◌-◌, ◌<◌
 use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Internal.Writing.Emitting use setup_of
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Heads use
-    looks_back, looks_no_further, more_labels, no_labels
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Heads use
+    loks_back, loks_no_further, more_labels, no_labels
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use
     is_found, loud_is_kept, swept_at, swept_count
 from Rattle.flat.specs.Swept use swept
 from Rattle.flat_ir.specs.Program use is_silent, op_at
 from Rattle.flat_machine.specs.Internal.Selected use labels_below
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
 from native.Numerals use add-one
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub emit-turns-first_mark-loop-position-init : goal.emit-turns-first_mark-loop-position-init-goal
-emit-turns-first_mark-loop-position-init known = record {
+pub emit-turns-first_mark-lop-position-init : goal.emit-turns-first_mark-lop-position-init-goal
+emit-turns-first_mark-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = λ given. sym (no_labels (setup_of given));
 }
 
-pub emit-turns-first_mark-loop-position-preserved :
-    goal.emit-turns-first_mark-loop-position-preserved-goal
-emit-turns-first_mark-loop-position-preserved known =
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub emit-turns-first_mark-lop-position-preserved :
+    goal.emit-turns-first_mark-lop-position-preserved-goal
+emit-turns-first_mark-lop-position-preserved known =
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ given.
-          let position = known.loop-position.position in
+          let position = known.lop-position.position in
           rw (add-one position, more_labels (setup_of given) position)
             (grind_qf only (known.max-first.ensures.value, known.past_label.ensures.value,
-              known.loop-position.invariant.holds given));
+              known.lop-position.invariant.holds given));
     })
 
 pub emit-turns-first_mark-returns : goal.emit-turns-first_mark-returns-goal
 emit-turns-first_mark-returns known = λ given.
     let e = known.args.e.now in
-    inl (grind_qf only known.if-latest_loop-eq0.is,
-      known.loop-position.invariant.holds given
+    inl (grind_qf only known.if-latest_lop-eq0.is,
+      known.lop-position.invariant.holds given
         ∙ ap (labels_below (setup_of given)) (
-            omega only (known.loop-position.invariant.stays, known.loop-position-test.is,
+            omega only (known.lop-position.invariant.stays, known.lop-position-test.is,
               known.requires.1.count, swept_count e.b.now e.s.now)))
 
 pub emit-turns-first_other-overflow_add-start : goal.emit-turns-first_other-overflow_add-start-goal
@@ -56,17 +56,17 @@ emit-turns-first_other-overflow_add-start known =
     omega only (early, can.is_inside, can.is_sized.count, can.given.is_shaped.is_small.0,
       swept_count e.b.now e.s.now)
 
-pub emit-turns-first_other-loop-test-preserved :
-    goal.emit-turns-first_other-loop-test-preserved-goal
-emit-turns-first_other-loop-test-preserved known =
-    loops.ranged_at (known.loop-test.test + 1) grind_qf (record {
+pub emit-turns-first_other-lop-test-preserved :
+    goal.emit-turns-first_other-lop-test-preserved-goal
+emit-turns-first_other-lop-test-preserved known =
+    lops.ranged_at (known.lop-test.test + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ position (after, before).
-          let test = known.loop-test.test in
+          let test = known.lop-test.test in
           let cases : (position < test) ⊎ (position ≡ test) = omega only before in
           elim cases [
-            | inl earlier ↦ known.loop-test.invariant.holds position (after, earlier)
+            | inl earlier ↦ known.lop-test.invariant.holds position (after, earlier)
             | inr same ↦
                 rw same (grind_qf only (known.may_repeat.ensures.value, known.if-not-may_repeat.is))
           ];
@@ -76,41 +76,41 @@ pub emit-turns-has_head-returns-then-not-may_repeat :
     goal.emit-turns-has_head-returns-then-not-may_repeat-goal
 emit-turns-has_head-returns-then-not-may_repeat known = λ given.
     let test = known.args.test in
-    let back = known.loop-back.back in
+    let back = known.lop-back.back in
     let near : (back < test) × (back < 16) =
-      omega only (known.loop-back-test.is, known.min.ensures.value) in
+      omega only (known.lop-back-test.is, known.min.ensures.value) in
     let reach : 16 - back ≡ suc (15 - back) = omega only near in
     let place : test - back ≡ suc (test - 1 - back) = omega only near in
-    let looks = looks_back (setup_of given) (15 - back) (test - 1 - back) in
-    grind_qf only (rw (reach, place, looks) at (known.loop-back.invariant.holds given),
+    let loks = loks_back (setup_of given) (15 - back) (test - 1 - back) in
+    grind_qf only (rw (reach, place, loks) at (known.lop-back.invariant.holds given),
       known.may_repeat.ensures.value, known.position.is, known.if-not-may_repeat.is,
       known.is_kept.ensures.value)
 
-pub emit-turns-has_head-loop-back-preserved : goal.emit-turns-has_head-loop-back-preserved-goal
-emit-turns-has_head-loop-back-preserved known =
-    loops.ranged_at (known.loop-back.back + 1) grind_qf (record {
+pub emit-turns-has_head-lop-back-preserved : goal.emit-turns-has_head-lop-back-preserved-goal
+emit-turns-has_head-lop-back-preserved known =
+    lops.ranged_at (known.lop-back.back + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ given.
           let test = known.args.test in
-          let back = known.loop-back.back in
+          let back = known.lop-back.back in
           let near : (back < test) × (back < 16) =
-            omega only (known.loop-back-test.is, known.min.ensures.value) in
+            omega only (known.lop-back-test.is, known.min.ensures.value) in
           let reach : 16 - back ≡ suc (15 - back) = omega only near in
           let place : test - back ≡ suc (test - 1 - back) = omega only near in
           let fewer : 16 - (back + 1) ≡ 15 - back = omega only in
           let earlier : test - (back + 1) ≡ test - 1 - back = omega only in
-          let looks = looks_back (setup_of given) (15 - back) (test - 1 - back) in
+          let loks = loks_back (setup_of given) (15 - back) (test - 1 - back) in
           rw (fewer, earlier)
-            (grind_qf only (rw (reach, place, looks) at (known.loop-back.invariant.holds given),
+            (grind_qf only (rw (reach, place, loks) at (known.lop-back.invariant.holds given),
               known.may_repeat.ensures.value, known.position.is, known.if-not-may_repeat.is));
     })
 
 pub emit-turns-has_head-returns : goal.emit-turns-has_head-returns-goal
 emit-turns-has_head-returns known = λ given. sym (
-    known.loop-back.invariant.holds given
-    ∙ looks_no_further (setup_of given) _ _
-        (omega only (known.loop-back-test.is, known.min.ensures.value)))
+    known.lop-back.invariant.holds given
+    ∙ loks_no_further (setup_of given) _ _
+        (omega only (known.lop-back-test.is, known.min.ensures.value)))
 
 pub emit-turns-head_of-returns : goal.emit-turns-head_of-returns-goal
 emit-turns-head_of-returns known =

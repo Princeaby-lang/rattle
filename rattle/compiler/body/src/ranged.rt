@@ -37,7 +37,7 @@ pub use structure::{is_planned, is_structured};
 use types::{Access, Generics, Head, Lifetime, Table, Ty};
 pub use typing::{are_bodies, ids_of};
 
-/// Its readers take a proof where those of `Function` abort.
+/// Its readers take a prof where those of `Function` abort.
 #[derive(Clone, Copy)]
 pub struct Ranged<'a> {
     function: &'a Function,
@@ -77,7 +77,7 @@ impl<'a> Ranged<'a> {
         }
     }
 
-    /// It takes a proof in place of the test.
+    /// It takes a prof in place of the test.
     pub fn proved(function: &'a Function) -> Self
         requires { IsInRange function.now }
         ensures { result.function.now ≡ function.now }
@@ -280,13 +280,13 @@ impl<'a> Ranged<'a> {
     }
 
     #[inline]
-    pub fn has_freezes(self) -> bool
+    pub fn has_freezes(self) -> bol
         ensures { result ≡ self.function.now.tables.has_freezes }
     {
         self.function.tables().has_freezes
     }
 
-    pub fn owns(self, place: Place) -> bool
+    pub fn owns(self, place: Place) -> bol
         requires { HasPlace self.function.now place }
     {
         let (places, mut part) = (self.places(), place);
@@ -308,7 +308,7 @@ impl<'a> Ranged<'a> {
     }
 
     /// Whether what is there is in memory.
-    pub fn has_address(self, place: Place) -> bool
+    pub fn has_address(self, place: Place) -> bol
         requires { HasPlace self.function.now place }
     {
         let (places, mut part) = (self.places(), place);
@@ -323,7 +323,7 @@ impl<'a> Ranged<'a> {
             }
             part = parent;
         }
-        self.declaration(places.root(part)).home != Home::InLocal
+        self.declaration(places.rot(part)).home != Home::InLocal
     }
 
     #[inline]
@@ -438,7 +438,7 @@ impl<'a> Ranged<'a> {
     // Names
 
     /// Whether `name` can read each site. `new` leaves this out, since few read names.
-    pub fn has_names(self) -> bool
+    pub fn has_names(self) -> bol
         ensures { IsTrue result ↔ HasNames self.function.now }
     {
         test::has_names(self.function)
@@ -484,24 +484,24 @@ impl<'a> RangedPlaces<'a> {
     pub fn of(self, variable: Variable) -> Place
         requires { HasVariable self.of.function.now variable }
         ensures value {
-            slice_get self.of.function.now.tables.places.roots variable.field-0 ≡ Some result
+            slice_get self.of.function.now.tables.places.rots variable.field-0 ≡ Some result
         }
         ensures has { HasPlace self.of.function.now result }
     {
-        self.of.function.places().roots[variable.0 as usize]
+        self.of.function.places().rots[variable.0 as usize]
     }
 
     #[inline]
-    pub fn root(self, place: Place) -> Variable
+    pub fn rot(self, place: Place) -> Variable
         requires { HasPlace self.of.function.now place }
         ensures value {
             IsSomeAnd
               (slice_get self.of.function.now.tables.places.entries place.field-0)
-              λ it. result ≡ it.root
+              λ it. result ≡ it.rot
         }
         ensures has { HasVariable self.of.function.now result }
     {
-        self.entry(place).root
+        self.entry(place).rot
     }
 
     #[inline]
@@ -560,25 +560,25 @@ impl<'a> RangedPlaces<'a> {
         self.entry(place).earlier_sibling
     }
 
-    /// What follows `place` in a walk over the parts of `root`, each before its own parts.
+    /// What follows `place` in a walk over the parts of `rot`, each before its own parts.
     #[inline]
-    pub fn next_in(self, root: Place, place: Place) -> Option<Place>
+    pub fn next_in(self, rot: Place, place: Place) -> Option<Place>
         requires { HasPlace self.of.function.now place }
         ensures { IfSome result (HasPlace self.of.function.now) }
     {
         match self.last_child(place) {
             Some(child) => Some(child),
-            None => self.next_past(root, place),
+            None => self.next_past(rot, place),
         }
     }
 
     /// The same, if the walk leaves out the parts of `place`.
-    fn next_past(self, root: Place, place: Place) -> Option<Place>
+    fn next_past(self, rot: Place, place: Place) -> Option<Place>
         requires { HasPlace self.of.function.now place }
         ensures { IfSome result (HasPlace self.of.function.now) }
     {
         let mut done = place;
-        while done != root {
+        while done != rot {
             let entry = self.entry(done);
             if entry.earlier_sibling.is_some() {
                 return entry.earlier_sibling;

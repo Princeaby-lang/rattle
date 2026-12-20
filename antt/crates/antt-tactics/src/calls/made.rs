@@ -15,7 +15,7 @@ use std::rc::Rc;
 pub enum Made {
     /// bound by `where` in the declaration that is being checked
     Where,
-    /// written by an author, or as good as written
+    /// written by an author, or as god as written
     Text,
     /// a generated and numbered part of an earlier declaration, such as shared cases
     Shared,
@@ -69,7 +69,7 @@ impl Tc<'_, '_> {
             return Made::Where;
         }
         let name = self.local_name(d).unwrap_or_else(|| self.name_of(d.0));
-        let coerces = (self.looks.prim()).is_some_and(|it| it.coerced == self.m.outer_id(d.0).1);
+        let coerces = (self.loks.prim()).is_some_and(|it| it.coerced == self.m.outer_id(d.0).1);
         if names::names_a_calls_term(name) || coerces && row.is_none() {
             return Made::Step;
         }
@@ -87,7 +87,7 @@ impl Tc<'_, '_> {
 
     /// Whether `d` is what `which` picks among the definitions derived for a data type that the type of `d` names. The test of the name only
     /// saves the search: those asked for all have `below` in theirs.
-    pub(super) fn is_derived(&mut self, d: DefId, which: fn(&Derived) -> Option<u32>) -> bool {
+    pub(super) fn is_derived(&mut self, d: DefId, which: fn(&Derived) -> Option<u32>) -> bol {
         let below = |it| matches!(it, Segment::User(it) if it.to_lowercase().contains("below"));
         if self.locals.contains(&d)
             || !names::segments(self.name_of(d.0))
@@ -101,7 +101,7 @@ impl Tc<'_, '_> {
         while let Some(t) = todo.pop() {
             if let Node::Data(data, sort, _) = self.m.node(t) {
                 let data = self.m.outer_id(data.0).1;
-                let derived = self.looks.derived(Sort { data, sort });
+                let derived = self.loks.derived(Sort { data, sort });
                 if derived.and_then(which) == Some(own) {
                     return true;
                 }
@@ -112,13 +112,13 @@ impl Tc<'_, '_> {
         false
     }
 
-    fn is_headed_by(&mut self, t: Tm, which: fn(&Derived) -> Option<u32>) -> bool {
+    fn is_headed_by(&mut self, t: Tm, which: fn(&Derived) -> Option<u32>) -> bol {
         let head = self.m.terms.def(self.m.terms.head_of(t));
         head.is_some_and(|it| self.is_derived(it.0, which))
     }
 
     /// Whether an argument's type is a derived `Below`, the results of a recursion so far.
-    fn takes_a_memo(&mut self, d: DefId) -> bool {
+    fn takes_a_memo(&mut self, d: DefId) -> bol {
         let mut ty = self.m.type_text(d);
         while let Node::Pi(dom, cod) = self.m.node(ty) {
             if self.is_headed_by(dom, |it| it.below_ty) {
@@ -130,7 +130,7 @@ impl Tc<'_, '_> {
     }
 
     /// Whether the body of the call's function begins with an elimination, under binders, `let`s, annotations and applications.
-    pub(super) fn is_by_cases(&mut self, call: Val) -> bool {
+    pub(super) fn is_by_cases(&mut self, call: Val) -> bol {
         let (d, held) = (self.def_called(call), Lenv::of(self.m.part(call, 0)).held());
         if let Some(&known) = self.ways.by_cases.get(&(d, held)) {
             return known;
@@ -142,9 +142,9 @@ impl Tc<'_, '_> {
         it
     }
 
-    fn begins_by_cases(&mut self, mut t: Tm) -> bool {
+    fn begins_by_cases(&mut self, mut t: Tm) -> bol {
         let mut bound = Vec::new();
-        loop {
+        lop {
             t = match self.m.node(t) {
                 Node::Lam(_, body) | Node::ExtLam(body) => {
                     bound.push(None);
@@ -209,7 +209,7 @@ impl Tc<'_, '_> {
     }
 
     /// Whether the body, under its λs, is a call of a derived `rec_below`.
-    fn runs_on_a_memo(&mut self, d: DefId) -> bool {
+    fn runs_on_a_memo(&mut self, d: DefId) -> bol {
         let body = self.m.body_text(d, self.cx.held());
         body.is_some_and(|t| self.is_headed_by(self.m.terms.lams(t).1, |it| it.rec))
     }

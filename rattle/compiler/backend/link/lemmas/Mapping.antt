@@ -31,10 +31,10 @@ from X86User.Linux.Execve.Loaded use
     EntryRegs, Launch, Launch-InterpreterFor, ProcessImage, ProcessImage-MappedAs,
     ProcessImage-Valid, ProcessImage-machine, ProcessImage-state, State-pageIn, WellFormed
 use X86User.Linux.Mm.PageRange
-from X86User.Linux.State use Boot, spaces
+from X86User.Linux.State use Bot, spaces
 from native.List use get_or-eq_default, length
 from native.Nat use add-zero, mod-eq_of_lt
-from std.Bool use false, true, ◌&&◌
+from std.Bol use false, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌≡◌
@@ -47,16 +47,16 @@ no_interpreter launch elf none _ _ = refl
 no_interpreter launch elf (some image) named static = absurd (cc (rw static at named.0))
 
 mapped_in_user_space :
-    (boot : Boot) (launch : Launch) (process : ProcessImage) (file : Elf.File) (address : ℕ)
-    → ProcessImage-Valid process boot file launch
+    (bot : Bot) (launch : Launch) (process : ProcessImage) (file : Elf.File) (address : ℕ)
+    → ProcessImage-Valid process bot file launch
     → ProcessImage-MappedAs process address true false
     → address + 4096 < 2 ^ 47
 mapped_in_user_space _ _ _ _ address valid (_, page) =
     omega only (valid.low (address / 4096) (rw page))
 
 mapped_above_null :
-    (boot : Boot) (launch : Launch) (process : ProcessImage) (address : ℕ) (s : Elf.Segment)
-    → WellFormed (ProcessImage-machine process boot launch)
+    (bot : Bot) (launch : Launch) (process : ProcessImage) (address : ℕ) (s : Elf.Segment)
+    → WellFormed (ProcessImage-machine process bot launch)
     → ProcessImage-MappedAs process address s.writable s.executable
     → 4096 ≤ address
 unfolding ProcessImage-machine ProcessImage-state State-pageIn spaces PageRange.valid
@@ -202,9 +202,9 @@ mod _ {bytes body : List ℕ} {sizes : Sizes} {entry : ℕ} (sections : Sections
       covers.in_file, covers.has_zeros, can_write.size, File-get-at has_body i,
       get_or-eq_default body 0 {n = i})
 
-  mod _ (is_bytes : All (λ byte. byte < 256) body) {boot : Boot} {launch : Launch}
+  mod _ (is_bytes : All (λ byte. byte < 256) body) {bot : Bot} {launch : Launch}
       {process : ProcessImage}
-      (valid : ProcessImage-Valid process boot (file_of bytes) launch) where
+      (valid : ProcessImage-Valid process bot (file_of bytes) launch) where
     is_ours : process.program.elf ≡ ours
     is_ours = cc only (parses, valid.parsed.1)
 
@@ -258,7 +258,7 @@ mod _ {bytes body : List ℕ} {sizes : Sizes} {entry : ℕ} (sections : Sections
 
     -- The headers are mapped at the base, and page zero never is.
     is_above_null :
-        WellFormed (ProcessImage-machine process boot launch) → 4096 ≤ process.program.base
+        WellFormed (ProcessImage-machine process bot launch) → 4096 ≤ process.program.base
     unfolding segment_for flag_bits
     is_above_null well_formed =
         let s = (segment_for sizes Pointers).0 in
@@ -266,7 +266,7 @@ mod _ {bytes body : List ℕ} {sizes : Sizes} {entry : ℕ} (sections : Sections
           valid.segments s 0 (rw is_ours (segment_for sizes Pointers).1.is_listed)
             (contains_own s 0 omega omega) in
         omega only (
-          mapped_above_null boot launch process (process.program.base + 0) s well_formed
+          mapped_above_null bot launch process (process.program.base + 0) s well_formed
             (frame, page))
 
     starts_at_zero : Elf.start process.program.elf ≡ 0
@@ -298,14 +298,14 @@ mod _ {bytes body : List ℕ} {sizes : Sizes} {entry : ℕ} (sections : Sections
   pub headers_map_body :
       All (λ byte. byte < 256) body → WhenLoaded bytes (MapsBody sizes entry body)
   unfolding segment_for
-  headers_map_body is_bytes boot launch process valid well_formed =
+  headers_map_body is_bytes bot launch process valid well_formed =
       let last = locals_end sizes - 4097 in
       let has_last = is_mapped is_bytes valid (maps_byte is_bytes valid Data last omega omega) in
       record {
         base = process.program.base;
         is_aligned = (valid.placed.0, is_aligned is_bytes valid);
         in_user_space = omega only (
-            mapped_in_user_space boot launch process _ (process.program.base + (4096 + last)) valid
+            mapped_in_user_space bot launch process _ (process.program.base + (4096 + last)) valid
               has_last);
         is_above_null = is_above_null is_bytes valid well_formed;
         has_part = maps_part is_bytes valid;

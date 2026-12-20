@@ -56,7 +56,7 @@ pub struct State {
     /// what a call, a form or a constant became at a leaf
     became: Map<(u32, TmId), Vec<(Cx, Tm, Val)>>,
     /// the calls in types that were made beside what may differ
-    choose: Set<TmId>,
+    chose: Set<TmId>,
     /// what a tactic has made of such a call, without the texts that are checked in place
     made_of: Map<TmId, Vec<(Cx, Tm)>>,
     /// those texts
@@ -64,7 +64,7 @@ pub struct State {
     /// the forms whose subjects and motives have been read again, with their first terms
     met: Set<(TmId, Tm)>,
     /// whether the type of a group served its later names, if it did not at first
-    groups: Map<(u32, TmId), Vec<(Cx, bool)>>,
+    groups: Map<(u32, TmId), Vec<(Cx, bol)>>,
     /// `where` functions as their clauses were checked: context, term, type
     lifted: Map<(u32, DeclId), Vec<(Cx, [Tm; 2])>>,
     /// what `became`, `made_of`, `groups` and `lifted` have been given, in order
@@ -84,7 +84,7 @@ impl State {
         self.made
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.first.is_empty()
     }
 
@@ -180,18 +180,18 @@ impl El<'_, '_> {
     /// closed goal alone (s4 §4.13).
     pub fn calls_in_types_agree(&mut self) -> Res {
         let (tree, state) = (self.tree, &mut self.matches.again);
-        let mut work = state.choose.sorted();
+        let mut work = state.chose.sorted();
         while let Some(e) = work.pop() {
             for &rest in state.rests.get(&e).into_iter().flatten() {
                 tree.walk(rest, |t| {
                     let call = matches!(tree[t], Written::Call(_));
-                    work.extend((call && state.choose.insert(t)).then_some(t));
+                    work.extend((call && state.chose.insert(t)).then_some(t));
                     !call
                 });
             }
         }
         let (chosen, mut whole) = (
-            std::mem::take(&mut state.choose),
+            std::mem::take(&mut state.chose),
             Map::<_, Vec<_>>::default(),
         );
         for (&(_, e), all) in state
@@ -296,12 +296,12 @@ impl El<'_, '_> {
     }
 
     /// All of a constructor's signature counts.
-    pub fn is_in_a_type(&self, cx: Cx) -> bool {
+    pub fn is_in_a_type(&self, cx: Cx) -> bol {
         let kind = self.tree[self.ambient(cx).decl].kind;
         self.now.in_a_type || matches!(kind, DeclKind::Data { .. })
     }
 
-    pub fn note_a_choice(&mut self, cx: Cx, e: TmId, goal: Val, chooses: bool) {
+    pub fn note_a_choice(&mut self, cx: Cx, e: TmId, goal: Val, choses: bol) {
         let tree = self.tree;
         let form = |t| matches!(tree[t], Written::Sibling(_) | Written::Elim { .. });
         let in_a_body = !self.ambient(cx).declared_type || self.ambient(cx).in_where;
@@ -309,19 +309,19 @@ impl El<'_, '_> {
         let recurs = self.has_calls(cx) && self.recursion_around(cx).iter().all(live);
         let apart = self.ambient(cx).split || recurs;
         let held = |el: &mut Self| {
-            chooses && apart && el.ends_in_data(cx, goal)
+            choses && apart && el.ends_in_data(cx, goal)
                 || el.is_beside_a_form(cx)
                 || in_a_body && el.group_holds(UNFOLD)
                 || el.find_text(e, form).is_some()
                 || !el.nothing_open() && el.sees_what_is_open(cx, goal)
         };
         if self.is_in_a_type(cx) && !self.in_an_entry(cx) && held(self) {
-            self.matches.again.choose.insert(e);
+            self.matches.again.chose.insert(e);
         }
     }
 
     /// It ends in a universe or in plain data.
-    fn ends_in_data(&mut self, cx: Cx, goal: Val) -> bool {
+    fn ends_in_data(&mut self, cx: Cx, goal: Val) -> bol {
         let (mut k, mut goal) = (cx.k, self.m.former(goal));
         while goal.tag() == Tag::Pi {
             let (dom, x);
@@ -333,7 +333,7 @@ impl El<'_, '_> {
         goal.as_universe().is_some() || crate::is_plainly_data(self.m, k, goal)
     }
 
-    fn sees_what_is_open(&mut self, cx: Cx, goal: Val) -> bool {
+    fn sees_what_is_open(&mut self, cx: Cx, goal: Val) -> bol {
         let entry = |l| [self.m.type_at(cx.k, l), self.m.value_at(cx.k, l)];
         let all = Vec::from_iter((0..cx.depth()).flat_map(entry).chain([goal]));
         all.into_iter().any(|v| self.m.open_in(v) != Open::Nothing)
@@ -433,7 +433,7 @@ impl El<'_, '_> {
         cx: Cx,
         was: Cx,
         level: &dyn Fn(&mut Self, u32) -> Option<u32>,
-    ) -> bool {
+    ) -> bol {
         let all = Vec::from_iter(self.assumed(cx).zip(self.assumed(was)));
         all.into_iter().all(|(now, first)| {
             let mut face = Val::TOP;
@@ -457,7 +457,7 @@ impl El<'_, '_> {
     }
 
     /// Whether the type of a group's first names serves the later ones: in a second reading as in the first.
-    pub fn serves_the_group(&mut self, cx: Cx, e: TmId, closed: bool) -> bool {
+    pub fn serves_the_group(&mut self, cx: Cx, e: TmId, closed: bol) -> bol {
         let here = self.ambient(cx);
         if !here.second {
             let all = &mut self.matches.again.groups;
@@ -550,7 +550,7 @@ impl El<'_, '_> {
         Some((Out { tm, val }, self.eval(cx, ty)))
     }
 
-    pub fn serve_again(&mut self, cx: Cx, e: TmId, tm: Tm, ty: Val, checked: bool) -> Res<Out> {
+    pub fn serve_again(&mut self, cx: Cx, e: TmId, tm: Tm, ty: Val, checked: bol) -> Res<Out> {
         self.m.meter.probe();
         if let Some((_, true, _)) = self.statement_around(cx) {
             return Ok(Out::term(tm));
@@ -586,9 +586,9 @@ impl El<'_, '_> {
     }
 
     /// Whether `served` carries the call as it is written, applied to the variables of the λs for the arguments that it leaves out.
-    fn is_written_so(&mut self, mut served: Tm, call: Tm) -> bool {
+    fn is_written_so(&mut self, mut served: Tm, call: Tm) -> bol {
         let mut short = 0;
-        let mut written = loop {
+        let mut written = lop {
             served = match self.m.node(served) {
                 Node::The(_, inner) => inner,
                 Node::Lam(_, inner) | Node::ExtLam(inner) => (inner, short += 1).0,
@@ -619,7 +619,7 @@ impl El<'_, '_> {
     }
 
     /// Nothing waits: what a comparison has said of the term holds whatever fills the blanks that are left.
-    pub fn is_settled(&mut self, zonked: Tm, since: Mark) -> bool {
+    pub fn is_settled(&mut self, zonked: Tm, since: Mark) -> bol {
         let mut open = Vec::new();
         self.all_open(zonked, &mut open);
         let waits = |on: &On| matches!(*on, On::Blank(b) if self.role(b) != Role::Free);
@@ -627,7 +627,7 @@ impl El<'_, '_> {
     }
 
     /// Whether `first` is `again` but at the open levels of `again` and at its blanks that stand for no check.
-    fn fills(&mut self, first: Tm, again: Tm, seen: &mut Set<(Tm, Tm)>) -> bool {
+    fn fills(&mut self, first: Tm, again: Tm, seen: &mut Set<(Tm, Tm)>) -> bol {
         let terms = self.m.terms;
         if first == again || !terms.hole(again) || !seen.insert((first, again)) {
             return first == again || terms.hole(again);
@@ -655,7 +655,7 @@ impl El<'_, '_> {
     }
 
     /// Takes out the first readings that were made in these contexts, but for those whose body still waits.
-    pub fn first_readings(&mut self, these: &dyn Fn(&Self, Cx) -> bool) -> Vec<First> {
+    pub fn first_readings(&mut self, these: &dyn Fn(&Self, Cx) -> bol) -> Vec<First> {
         let state = &self.matches.again;
         let read = |it: &First| match it.text {
             Text::Body(_) => state.read_in[it.leaf as usize - 1].1.map(|it| it.0),
@@ -758,7 +758,7 @@ impl El<'_, '_> {
                 Ok(Compared::Waits)
             });
             let whole = self.drop_trial(trial).is_nothing();
-            let mut plain = self.m.terms.loose(body) == 0 && !self.m.terms.hole(body);
+            let mut plain = self.m.terms.lose(body) == 0 && !self.m.terms.hole(body);
             tree.walk(text, |t| {
                 plain &= matches!(
                     tree[t],

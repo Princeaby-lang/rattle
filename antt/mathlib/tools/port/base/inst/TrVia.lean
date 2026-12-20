@@ -129,7 +129,7 @@ run_meta do
     forallTelescope cj.type fun ys r => do
       let r' ← Meta.transform r (pre := fun e => do
         if e.isAppOfArity ``TangentSpace 12 then return .done e.getAppArgs[2]!
-        if e.isApp && e.getAppFn.isConst && !e.hasLooseBVars && (← isClass? (← inferType e)).isSome && (← inferType e).getAppArgs.any (·.isAppOf ``TangentSpace) then
+        if e.isApp && e.getAppFn.isConst && !e.hasLoseBVars && (← isClass? (← inferType e)).isSome && (← inferType e).getAppArgs.any (·.isAppOf ``TangentSpace) then
           let t ← Meta.transform (← inferType e) (pre := fun e => return if e.isAppOfArity ``TangentSpace 12 then .done e.getAppArgs[2]! else .continue)
           if let some v ← (try synthInstance? t catch _ => pure none) then return .done v
         return .continue)

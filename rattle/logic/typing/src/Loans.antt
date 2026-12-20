@@ -8,8 +8,8 @@ from RattleLanguage.Options use is_some
 from RattleOwnership.Lifetime use Among, Lifetime, ◌⊑◌
 from RattleOwnership.Tokens use Token, entire, with_atom
 from RattleTyping.Context.Pieces {𝓁} use piece_of
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -25,18 +25,18 @@ forever = 0
 -- What a join can't forget.
 pub record Exact : Type 0 where
   -- The negation of a drop flag.
-  pub is_empty : Bool
+  pub is_empty : Bol
   -- The `&mut` here holds a piece of the caller's token and of these keys' atoms.
   pub guard : Option (List Key)
 
 pub record Marks : Type 0 where
   pub writers : List Key
   pub readers : List Key
-  pub may_be_moved : Bool
-  pub may_be_broken : Bool
+  pub may_be_moved : Bol
+  pub may_be_broken : Bol
   pub exact : Exact
 
--- A shared loan marks every part below it too.
+-- A shared loan marks every part below it to.
 pub data Loans : Type 0 where
   only : (readers : List Key) → Loans
   node : Marks → (left right behind : Loans) → Loans
@@ -121,24 +121,24 @@ marks_at (side ∷ path) L = marks_at path (below side L)
 pub data Trouble : Type 0 where
   a_writer a_reader a_move a_break a_guard : Trouble
 
-abbrev pub has : Trouble → Marks → Bool
+abbrev pub has : Trouble → Marks → Bol
 has a_writer m = elim m.writers [ [] ↦ false | _ ∷ _ ↦ true ]
 has a_reader m = elim m.readers [ [] ↦ false | _ ∷ _ ↦ true ]
 has a_move m = m.may_be_moved || m.exact.is_empty
 has a_break m = m.may_be_broken
 has a_guard m = is_some m.exact.guard
 
--- Unless it is `deep`, it doesn't look behind a `&mut`.
-abbrev pub anywhere : (deep : Bool) → Trouble → Loans → Bool
+-- Unless it is `deep`, it doesn't lok behind a `&mut`.
+abbrev pub anywhere : (deep : Bol) → Trouble → Loans → Bol
 anywhere deep t (only readers) = has t (marks (only readers))
 anywhere deep t (node m a b c) =
     has t m || (anywhere deep t a || (anywhere deep t b || (deep && anywhere deep t c)))
 
-abbrev pub any_of : (deep : Bool) → List Trouble → Loans → Bool
+abbrev pub any_of : (deep : Bol) → List Trouble → Loans → Bol
 any_of deep [] L = false
 any_of deep (t ∷ rest) L = anywhere deep t L || any_of deep rest L
 
-abbrev pub Sees : (deep : Bool) → List Side → Type 0
+abbrev pub Sees : (deep : Bol) → List Side → Type 0
 Sees deep [] = Unit {0}
 Sees deep (behind ∷ path) = (deep ≡ true) × Sees deep path
 Sees deep (_ ∷ path) = Sees deep path
@@ -151,7 +151,7 @@ Lacks (t ∷ rest) m = (has t m ≡ false) × Lacks rest m
 abbrev pub IsPresent : Loans → Type 0
 IsPresent L = (has a_writer (marks L) ≡ false) × (has a_move (marks L) ≡ false)
 
-pub record Without (deep : Bool) (troubles : List Trouble) (L : Loans) : Type 0 where
+pub record Without (deep : Bol) (troubles : List Trouble) (L : Loans) : Type 0 where
   pub at_path : (path : List Side) → Sees deep path → Lacks troubles (marks_at path L)
 
 abbrev pub IsFree : Loans → Type 0
@@ -187,7 +187,7 @@ abbrev pub without_ended : Atoms → Atoms
 without_ended E = record E { ended = [] }
 
 -- Nothing is missing or broken behind any reference.
-abbrev pub is_whole_behind : Loans → Bool
+abbrev pub is_whole_behind : Loans → Bol
 is_whole_behind (only _) = true
 is_whole_behind (node _ a b c) =
     not (any_of true [ a_move, a_break ] c)
@@ -202,11 +202,11 @@ pub record MayTidy (L : Loans) : Type 0 where
   pub is_whole : IsWholeBehind L
 
 -- A `pin` field that was dropped in place is both broken and guarded.
-abbrev pub may_lack_value : Marks → Bool
+abbrev pub may_lack_value : Marks → Bol
 may_lack_value m = has a_writer m || (has a_move m || (has a_break m && has a_guard m))
 
 -- Every part has its value now. An invariant may be broken, if each `&mut` above it is guarded.
-abbrev pub is_settled : Loans → Bool
+abbrev pub is_settled : Loans → Bol
 is_settled (only _) = true
 is_settled (node m a b c) =
     (not (may_lack_value m) && (has a_guard m || not (any_of true [ a_move, a_break ] c)))
@@ -226,11 +226,11 @@ pub data IsAmong (E : Atoms) (keys : List Key) (α : Lifetime) : Type 0 where
 
 -- ---- Joins
 
-abbrev pub has_key : List Key → Key → Bool
+abbrev pub has_key : List Key → Key → Bol
 has_key [] _ = false
 has_key (k ∷ rest) key = eqb key k || has_key rest key
 
-abbrev pub is_live_key : Key → List Live → Bool
+abbrev pub is_live_key : Key → List Live → Bol
 is_live_key key [] = false
 is_live_key key (entry ∷ rest) = eqb key entry.0 || is_live_key key rest
 
@@ -263,23 +263,23 @@ pub record MarksFit (E : Atoms) (m : Marks) (F : Atoms) (n : Marks) : Type 0 whe
 pub record Fits (E : Atoms) (L : Loans) (F : Atoms) (K : Loans) : Type 0 where
   pub at_path : (path : List Side) → MarksFit E (marks_at path L) F (marks_at path K)
 
-abbrev pub keys_fit : List Key → List Key → Bool
+abbrev pub keys_fit : List Key → List Key → Bol
 keys_fit [] _ = true
 keys_fit (key ∷ rest) others = has_key others key && keys_fit rest others
 
-abbrev pub marks_fit : Marks → Marks → Bool
+abbrev pub marks_fit : Marks → Marks → Bol
 marks_fit m n =
     (keys_fit m.writers n.writers && keys_fit m.readers n.readers)
     && (cond m.may_be_moved (has a_move n) true && cond m.may_be_broken n.may_be_broken true)
 
-abbrev pub has_only : (readers : List Key) → Loans → Bool
+abbrev pub has_only : (readers : List Key) → Loans → Bol
 has_only others (only readers) = keys_fit readers others
 has_only others (node m a b c) =
     ((marks_fit m (marks (only others)) && not (m.exact.is_empty || is_some m.exact.guard))
       && has_only others a)
     && (has_only others b && has_only others c)
 
-abbrev pub loans_fit : Loans → Loans → Bool
+abbrev pub loans_fit : Loans → Loans → Bol
 loans_fit L (node n a b c) =
     (marks_fit (marks L) n && loans_fit (below left L) a)
     && (loans_fit (below right L) b && loans_fit (below behind L) c)

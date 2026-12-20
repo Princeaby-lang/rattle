@@ -32,17 +32,17 @@ from Rattle.x64_layout_theory.specs.Laid use Each, InRegister, Laid, Passes, Sen
 from Rattle.x64_layout_theory.specs.Lemmas.Agreeing use cell_ends, span_big
 from Rattle.x64_layout_theory.specs.Lemmas.Building use get_or_of
 from Rattle.x64_layout_theory.specs.Lemmas.Finishing use get_or_at
-from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Places use NoRsp, RoomRm, RoomXm
+from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Places use NoRsp, RomRm, RomXm
 from Rattle.x64_layout_theory.specs.Lemmas.Reaching.Sparing use
-    OpRoom, Spared, SparedAlu, SparedLong
-from Rattle.x64_layout_theory.specs.Running use Finished, Room, homes, items_of
+    OpRom, Spared, SparedAlu, SparedLong
+from Rattle.x64_layout_theory.specs.Running use Finished, Rom, homes, items_of
 from Rattle.x64_machine.specs.Named use
     alu_written, long_writes, op_reads, op_writes, rm_read, rm_written, wide_reads, xm_read
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes as T
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌≡◌
@@ -187,74 +187,74 @@ mod _ (f : Func) (inc : ℕ) (fr : Frame) (regs : 32 ≤ f.nregs) (xmms : 32 ≤
   abbrev Has : Loc → Type 0
   Has = LocHas f inc
 
-  Reg-room : (r : Reg) → r.n < f.nregs → RoomRm F (Rm.Reg r)
-  Reg-room r h = omega
+  Reg-rom : (r : Reg) → r.n < f.nregs → RomRm F (Rm.Reg r)
+  Reg-rom r h = omega
 
-  xmm_room : (x : Vreg) → x.n < f.nxmms → RoomXm F (Xm.Xmm x)
-  xmm_room x h = omega
+  xmm_rom : (x : Vreg) → x.n < f.nxmms → RomXm F (Xm.Xmm x)
+  xmm_rom x h = omega
 
-  rm_room : (p : Rm) → Each Has (rm_read p) → RoomRm F p
-  rm_room (Rm.Reg r) h = Reg-room r h.0
-  rm_room (Rm.Mem q) h = tt
+  rm_rom : (p : Rm) → Each Has (rm_read p) → RomRm F p
+  rm_rom (Rm.Reg r) h = Reg-rom r h.0
+  rm_rom (Rm.Mem q) h = tt
 
-  xm_room : (p : Xm) → Each Has (xm_read p) → RoomXm F p
-  xm_room (Xm.Xmm x) h = xmm_room x h.0
-  xm_room (Xm.Mem q) h = tt
+  xm_rom : (p : Xm) → Each Has (xm_read p) → RomXm F p
+  xm_rom (Xm.Xmm x) h = xmm_rom x h.0
+  xm_rom (Xm.Mem q) h = tt
 
-  wide_room : (op : WideOp) (p : Rm) → Each Has (wide_reads op p) → RoomRm F p
-  wide_room WideOp.Mul p h = rm_room p h.1
-  wide_room WideOp.Imul p h = rm_room p h.1
-  wide_room WideOp.Div p h = rm_room p h.1.1
-  wide_room WideOp.Idiv p h = rm_room p h.1.1
+  wide_rom : (op : WideOp) (p : Rm) → Each Has (wide_reads op p) → RomRm F p
+  wide_rom WideOp.Mul p h = rm_rom p h.1
+  wide_rom WideOp.Imul p h = rm_rom p h.1
+  wide_rom WideOp.Div p h = rm_rom p h.1.1
+  wide_rom WideOp.Idiv p h = rm_rom p h.1.1
 
-  pub op_room : (o : Op) → Each Has (op_reads o) → Each Has (op_writes o) → OpRoom F o
-  op_room (Op.Mov s d p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Const d v) r w = ((Reg-room d w.0, tt), tt)
-  op_room (Op.Store a q x) r w = (tt, tt)
-  op_room (Op.StoreImm q i) r w = (tt, tt)
-  op_room (Op.Movzx n d p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Movsx n t d p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Movsxd d p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Lea s d q) r w = (tt, tt)
-  op_room (Op.Prefetch q) r w = (tt, tt)
-  op_room (Op.Alu op a d p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.AluTo op a p x) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.AluImm op p i) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Test a p x) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.Unary op a p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Shift op s p n) r w = ((rm_room p r, tt), tt)
-  op_room (Op.ShiftCl op s p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.Imul s d p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.ImulImm s d p z) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Wide op s p) r w = ((wide_room op p r, tt), tt)
-  op_room (Op.Cdq s) r w = (tt, tt)
-  op_room (Op.Set k p) r w = (tt, tt)
-  op_room (Op.Cmov k s d p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.FloatLoad t d q) r w = (tt, tt)
-  op_room (Op.FloatStore t q x) r w = (tt, tt)
-  op_room (Op.Movaps d x) r w = (tt, tt)
-  op_room (Op.VecLoad d q) r w = (tt, tt)
-  op_room (Op.VecStore q x) r w = (tt, tt)
-  op_room (Op.ToXmm s d x) r w = (tt, tt)
-  op_room (Op.FromXmm s d x) r w = (tt, tt)
-  op_room (Op.FloatArith op t d x p) r w = (tt, (xm_room p r.1, tt))
-  op_room (Op.Fma t d x p) r w = (tt, (xm_room p r.1.1, tt))
-  op_room (Op.MixLanes t d x p) r w = (tt, tt)
-  op_room (Op.Ucomis t a p) r w = (tt, (xm_room p r.1, tt))
-  op_room (Op.IntToFloat t s d x p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.FloatToInt t s d p) r w = (tt, (xm_room p r, tt))
-  op_room (Op.FloatToFloat t d x p) r w = (tt, (xm_room p r.1, tt))
-  op_room (Op.Vector by d x p) r w = (tt, tt)
-  op_room (Op.ShiftLanes op l d x count) r w = (tt, tt)
-  op_room (Op.Pshufd d x order) r w = (tt, tt)
-  op_room (Op.Signs l d x) r w = (tt, tt)
-  op_room (Op.Long l) r w = (tt, tt)
-  op_room (Op.Bits op s d p) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Three op s d p b) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.Rorx s d p n) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Mulx s h l p) r w = ((rm_room p r.1, tt), tt)
-  op_room (Op.TestImm p i) r w = ((rm_room p r, tt), tt)
-  op_room (Op.Bit op s d x) r w = (tt, tt)
+  pub op_rom : (o : Op) → Each Has (op_reads o) → Each Has (op_writes o) → OpRom F o
+  op_rom (Op.Mov s d p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Const d v) r w = ((Reg-rom d w.0, tt), tt)
+  op_rom (Op.Store a q x) r w = (tt, tt)
+  op_rom (Op.StoreImm q i) r w = (tt, tt)
+  op_rom (Op.Movzx n d p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Movsx n t d p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Movsxd d p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Lea s d q) r w = (tt, tt)
+  op_rom (Op.Prefetch q) r w = (tt, tt)
+  op_rom (Op.Alu op a d p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.AluTo op a p x) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.AluImm op p i) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Test a p x) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.Unary op a p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Shift op s p n) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.ShiftCl op s p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.Imul s d p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.ImulImm s d p z) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Wide op s p) r w = ((wide_rom op p r, tt), tt)
+  op_rom (Op.Cdq s) r w = (tt, tt)
+  op_rom (Op.Set k p) r w = (tt, tt)
+  op_rom (Op.Cmov k s d p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.FloatLoad t d q) r w = (tt, tt)
+  op_rom (Op.FloatStore t q x) r w = (tt, tt)
+  op_rom (Op.Movaps d x) r w = (tt, tt)
+  op_rom (Op.VecLoad d q) r w = (tt, tt)
+  op_rom (Op.VecStore q x) r w = (tt, tt)
+  op_rom (Op.ToXmm s d x) r w = (tt, tt)
+  op_rom (Op.FromXmm s d x) r w = (tt, tt)
+  op_rom (Op.FloatArith op t d x p) r w = (tt, (xm_rom p r.1, tt))
+  op_rom (Op.Fma t d x p) r w = (tt, (xm_rom p r.1.1, tt))
+  op_rom (Op.MixLanes t d x p) r w = (tt, tt)
+  op_rom (Op.Ucomis t a p) r w = (tt, (xm_rom p r.1, tt))
+  op_rom (Op.IntToFloat t s d x p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.FloatToInt t s d p) r w = (tt, (xm_rom p r, tt))
+  op_rom (Op.FloatToFloat t d x p) r w = (tt, (xm_rom p r.1, tt))
+  op_rom (Op.Vector by d x p) r w = (tt, tt)
+  op_rom (Op.ShiftLanes op l d x count) r w = (tt, tt)
+  op_rom (Op.Pshufd d x order) r w = (tt, tt)
+  op_rom (Op.Signs l d x) r w = (tt, tt)
+  op_rom (Op.Long l) r w = (tt, tt)
+  op_rom (Op.Bits op s d p) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Three op s d p b) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.Rorx s d p n) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Mulx s h l p) r w = ((rm_rom p r.1, tt), tt)
+  op_rom (Op.TestImm p i) r w = ((rm_rom p r, tt), tt)
+  op_rom (Op.Bit op s d x) r w = (tt, tt)
 
 no_ft : false ≡ true → ⊥
 no_ft e = subst T (sym e) tt
@@ -373,19 +373,19 @@ mod _ (f : Func) (s : Signatures) (fr : Frame) (fits : Fits f s)
   under : fr.top + 8 + 8 * inc + 64 < 2 ^ 31
   under = fit.1
 
-  rm_fits : (p : Rm) → RoomRm G p → RmFits fr.cells p
+  rm_fits : (p : Rm) → RomRm G p → RmFits fr.cells p
   rm_fits (Rm.Reg r) h =
       λ hi. let small : r.n < 32 + (f.nregs - 32) = h in omega (in_top, under, fits.regs)
   rm_fits (Rm.Mem q) h = tt
 
-  xm_fits : (p : Xm) → RoomXm G p → XmFits fr.vectors fr.span p
+  xm_fits : (p : Xm) → RomXm G p → XmFits fr.vectors fr.span p
   xm_fits (Xm.Xmm x) h = λ hi.
       let small : x.n < 32 + (f.nxmms - 32) = h in
       let ends = cell_ends fit.0 (x.n - 32) (f.nxmms - 32) omega in
       let big = span_big fit.0 in omega (in_cells, in_top, under, fits.xmms)
   xm_fits (Xm.Mem q) h = tt
 
-  op_fits : (o : Op) → OpRoom G o → OpFits fr.cells fr.vectors fr.span o
+  op_fits : (o : Op) → OpRom G o → OpFits fr.cells fr.vectors fr.span o
   op_fits o h = (Each-map rm_fits (rms_of o) h.0, Each-map xm_fits (xms_of o) h.1)
 
   Loc-in : (d : Loc) → LocHas f inc d → LocIn G d
@@ -449,8 +449,8 @@ mod _ (f : Func) (s : Signatures) (fr : Frame) (fits : Fits f s)
   line_ok (Inst.Havoc d) h a lg = tt
   line_ok (Inst.Address d at) h a lg = h.spared.0
   line_ok (Inst.Op o) h a lg =
-      let room = op_room f inc fr fits.regs fits.xmms o h.reads h.writes in
-      (room, op_fits o room, op-Spared G o h.spared lg)
+      let rom = op_rom f inc fr fits.regs fits.xmms o h.reads h.writes in
+      (rom, op_fits o rom, op-Spared G o h.spared lg)
   line_ok (Inst.Move d x) h a lg =
       let r = h.0 in
       (Loc-in d r.writes.0, Loc-in x r.reads.0, Loc-fits d r.writes.0, Loc-fits x r.reads.0,
@@ -465,7 +465,7 @@ mod _ (f : Func) (s : Signatures) (fr : Frame) (fits : Fits f s)
   inst_fits Inst.Nop h = tt
   inst_fits (Inst.Havoc d) h = tt
   inst_fits (Inst.Address d at) h = tt
-  inst_fits (Inst.Op o) h = op_fits o (op_room f inc fr fits.regs fits.xmms o h.reads h.writes)
+  inst_fits (Inst.Op o) h = op_fits o (op_rom f inc fr fits.regs fits.xmms o h.reads h.writes)
   inst_fits (Inst.Move d x) h =
       let to = Loc-fits d h.0.writes.0 in
       let from = Loc-fits x h.0.reads.0 in
@@ -514,23 +514,23 @@ mod _ (f : Func) (s : Signatures) (fr : Frame) (fits : Fits f s)
 
   -- What the checks and the code's own clauses come to.
   pub Laid-of : (c : Code)
-      → Room c
+      → Rom c
       → Wrote s f fr c
       → Finished c c
       → (T (ltb 16 fr.span) → CodedItems (items_of c))
       → Fine c × Laid (places_at s) (graph f) (items_of c) c.frame
   unfolding places_at graph_at
-  Laid-of c room w h wide =
+  Laid-of c rom w h wide =
       let own = fits.own in
       let params = rows s.ats (row_at s f.id.id).params in
       let results = rows s.ats (row_at s f.id.id).results in
       let served =
         w.serves (places_at s) G ready (map where_of params) (spare_rax params fits.own_free) h in
       (record {
-        items = room.0;
-        rows = omega (room.1, room.0);
-        labels = room.2;
-        named = λ k lt. w.named h.room k _ lt (get_or_of c.items k _ (omega (room.1, room.0)));
+        items = rom.0;
+        rows = omega (rom.1, rom.0);
+        labels = rom.2;
+        named = λ k lt. w.named h.rom k _ lt (get_or_of c.items k _ (omega (rom.1, rom.0)));
       },
         record {
           layout = G;

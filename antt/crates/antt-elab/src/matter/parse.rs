@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `Parse`: the text is not in antt's grammar. Of this kind too, as they were before they were findings: a syntax that is imported from a module with no plug-in, and three bugs of a plug-in's that
+//! `Parse`: the text is not in antt's grammar. Of this kind to, as they were before they were findings: a syntax that is imported from a module with no plug-in, and three bugs of a plug-in's that
 //! the reader and the formatter meet where they ask it about a use of its syntax.
 
 use super::{EndingToken, ImportedSyntax, NamedItem, NotYet, Quoted, Worded, Wording};
@@ -26,7 +26,7 @@ pub enum Finding in Parse {
     BraceOfASyntaxIsAnotherToken = "brace-of-a-syntax-is-another-token" {
         syntax: Box<ImportedSyntax>,
         /// it is `{-`, a comment's opener; else `{!`, a hole's
-        comment: bool,
+        comment: bol,
     },
     /// A brace stands in the list of a `from` line.
     BraceOnAFromLine = "brace-on-a-from-line",
@@ -39,7 +39,7 @@ pub enum Finding in Parse {
     /// A stretch of antt text inside a plug-in's syntax goes on to the end of the file with a bracket open. The error's place is the innermost.
     BracketOfAnttTextNeverClosed = "bracket-of-antt-text-never-closed" { opener: Quoted, until: EndingToken },
     /// On the line where a declaration or a statement begins, a token stands that cannot go on with it.
-    CannotContinue = "cannot-continue" { found: Token, in_a_do_block: bool },
+    CannotContinue = "cannot-continue" { found: Token, in_a_do_block: bol },
     /// In a stretch of antt text inside a plug-in's syntax, a closer stands with no bracket open.
     CloserOfNothingInAnttText = "closer-of-nothing-in-antt-text" { closer: Token, until: EndingToken },
     /// `[ x, ]` stands where `[ x ]` is a cofibration. The error's place is the comma.
@@ -83,8 +83,8 @@ pub enum Finding in Parse {
     },
     /// A brace group stands after a field's name.
     FieldDeclaresLevelParameters = "field-declares-level-parameters",
-    /// The file is too large for antt's places, which count bytes in 31 bits.
-    FileTooLarge = "file-too-large",
+    /// The file is to large for antt's places, which count bytes in 31 bits.
+    FileToLarge = "file-to-large",
     /// A character that no text of antt's may hold.
     ForbiddenCharacter = "forbidden-character" { why: Box<NotYet> },
     /// A closer stands where the innermost open group wants another. The error's place is that closer.
@@ -120,7 +120,7 @@ pub enum Finding in Parse {
     LineReadAsAContinuation = "line-read-as-a-continuation" {
         /// what cannot go on with it
         found: Token,
-        in_a_do_block: bool,
+        in_a_do_block: bol,
     },
     /// A pair of braces in the list of an `open` is empty.
     ListOfAnOpenIsEmpty = "list-of-an-open-is-empty",
@@ -188,7 +188,7 @@ pub enum Finding in Parse {
     NeitherSignatureNorDefinition = "neither-signature-nor-definition" {
         /// the declaration's first token
         begins: Quoted,
-        /// where the look for a `=` ended
+        /// where the lok for a `=` ended
         before: Token,
     },
     /// The file's header imports a syntax from a module for which no plug-in is registered, so that nobody can say where a use of it ends, or lay one out. The error's place is the module's
@@ -204,8 +204,8 @@ pub enum Finding in Parse {
     NotInAnEscapedName = "not-in-an-escaped-name" { character: Quoted },
     /// A run of characters is taken for a numeral and is not well formed.
     NumeralIllFormed = "numeral-ill-formed" { why: Box<NotYet> },
-    /// A numeral is too large for what it is read as. The error's place is the numeral.
-    NumeralTooLargeFor = "numeral-too-large-for" { numeral: Token, read_as: NumeralReadAs },
+    /// A numeral is to large for what it is read as. The error's place is the numeral.
+    NumeralToLargeFor = "numeral-to-large-for" { numeral: Token, read_as: NumeralReadAs },
     /// A numeral, a dot and a numeral, set tight. The error's place is the dot.
     NumeralWithAFraction = "numeral-with-a-fraction",
     /// An `open` line of a record's body does not stand directly under the field that it names. The error's place is that name.
@@ -278,7 +278,7 @@ pub enum Finding in Parse {
     /// In a `do` block a `;` has no statement on one side.
     SemicolonWithNoStatement = "semicolon-with-no-statement" {
         /// on which side: after it, or before it
-        after: bool,
+        after: bol,
     },
     /// What stands before a signature's colon is no plain name.
     SignatureOfNoPlainName = "signature-of-no-plain-name" { found: Token },
@@ -319,7 +319,7 @@ pub enum Finding in Parse {
 shaped! {
 /// How the delimiters of an imported syntax were counted to find where a use ends.
 pub enum DelimitersCounted {
-    /// each wherever it stands, in a string or a comment of either language too
+    /// each wherever it stands, in a string or a comment of either language to
     WhereverTheyStand,
     /// each but those in a comment of antt's and in a quoted text of antt's
     OutsideCommentsAndQuotedTexts,
@@ -612,7 +612,7 @@ pub enum Note {
         at: crate::message::Place,
         name: Quoted,
     },
-    /// a name near the error looks like a square bracket set tight against what it holds
+    /// a name near the error loks like a square bracket set tight against what it holds
     ReadAsOneName { name: Quoted },
     /// the same, as the layout pass says it, which does not say that `[` and `]` are characters of names
     ReadAsOneNameInShort { name: Quoted },
@@ -871,7 +871,7 @@ impl Worded for Finding {
             Finding::FieldDeclaresLevelParameters => {
                 to.words("a field declares no level parameters of its own: it takes the record's (`record R {ℓ} … where`), so its line is `f : T`");
             }
-            Finding::FileTooLarge => {
+            Finding::FileToLarge => {
                 to.words("this file is 2 GiB or larger");
             }
             Finding::ForbiddenCharacter { why } => {
@@ -1096,10 +1096,10 @@ impl Worded for Finding {
             Finding::NumeralIllFormed { why } => {
                 to.not_yet(why);
             }
-            Finding::NumeralTooLargeFor { numeral, read_as } => {
+            Finding::NumeralToLargeFor { numeral, read_as } => {
                 to.words("the ")
                     .clause(numeral)
-                    .words(" is too large for ")
+                    .words(" is to large for ")
                     .clause(read_as);
             }
             Finding::NumeralWithAFraction => {
@@ -1147,7 +1147,7 @@ impl Worded for Finding {
             }
             Finding::OwnSegmentEscaped { text } => {
                 to.words("`").quoted(text).words(
-                    "` is no name, escaped or not: antt keeps the word for itself; choose another",
+                    "` is no name, escaped or not: antt keeps the word for itself; chose another",
                 );
             }
             Finding::PackageAfterUsePackage => {
@@ -1289,7 +1289,7 @@ impl Worded for Finding {
             }
             Finding::ReservedWordAsABinder { word } => {
                 is_a_reserved_word(to, *word);
-                to.words(" and cannot name a binder; choose another name");
+                to.words(" and cannot name a binder; chose another name");
                 or_escaped(to, *word);
             }
             Finding::ReservedWordDeclared { word } => {
@@ -1418,7 +1418,7 @@ fn word_of(syntax: &ImportedSyntax) -> &str {
 }
 
 /// What a block's items are called.
-fn item_of(to: &mut Wording, in_a_do_block: bool) -> &mut Wording {
+fn item_of(to: &mut Wording, in_a_do_block: bol) -> &mut Wording {
     to.words(match in_a_do_block {
         true => "statement",
         false => "declaration",
@@ -1426,12 +1426,12 @@ fn item_of(to: &mut Wording, in_a_do_block: bool) -> &mut Wording {
 }
 
 /// The hint on a token that cannot go on with a block's item, if there is one for it.
-fn why_it_cannot_go_on(to: &mut Wording, found: &Token, in_a_do_block: bool) {
+fn why_it_cannot_go_on(to: &mut Wording, found: &Token, in_a_do_block: bol) {
     to.words(match (found, in_a_do_block) {
         // (not in a `do` block: a `let` around the block may be waiting for this `in`)
         (Token::Word { word: Rw::In }, false) => "; this `in` belongs to no `let` and no `unfold`",
         (Token::Word { word: Rw::Where }, true) => "; a clause's `where` begins a line, at or left of the column of the block's statements",
-        (_, true) => "; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` too): if it was meant to end here, parenthesize it",
+        (_, true) => "; a `do` block ends at a line left of its statements, or at the closer, a `,` or a `|` of the bracket around it (in `record { … }` at a `;` to): if it was meant to end here, parenthesize it",
         (_, false) => "",
     });
 }

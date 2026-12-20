@@ -40,7 +40,7 @@ use mid_func::operand::{imm, reg, same, same_pair};
 use support::word;
 
 /// Whether a side of the test is loaded from an address that names `x`.
-pub fn waits_for(out: &Func, v: &Values, test: Test, x: Operand) -> bool {
+pub fn waits_for(out: &Func, v: &Values, test: Test, x: Operand) -> bol {
     match test {
         Test::Int { lhs, rhs, .. } => is_loaded_at(out, v, lhs, x) || is_loaded_at(out, v, rhs, x),
         Test::Float { .. } => false,
@@ -48,7 +48,7 @@ pub fn waits_for(out: &Func, v: &Values, test: Test, x: Operand) -> bool {
 }
 
 /// Whether `a` is `b + 1`.
-fn is_next(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
+fn is_next(out: &Func, v: &Values, a: Operand, b: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a }
     ensures { T result → Follows out.now v.now a b }
 {
@@ -58,7 +58,7 @@ fn is_next(out: &Func, v: &Values, a: Operand, b: Operand) -> bool
 
 /// Whether the select adds the test's outcome to `b`, so that a sum can replace it. Where the test
 /// reads a load at `b`, the select stays, since it leaves the shorter chain from turn to turn.
-pub fn counts(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> bool
+pub fn counts(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a }
     ensures { T result → Follows out.now v.now a b }
 {
@@ -69,7 +69,7 @@ pub fn counts(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> boo
 }
 
 /// Whether the operand is known to be 0 or 1.
-pub fn is_bit(v: &Values, a: Operand) -> bool
+pub fn is_bit(v: &Values, a: Operand) -> bol
     requires { InTable a }
     ensures { T result → IsBit v.now a }
 {
@@ -118,7 +118,7 @@ pub fn joins(out: &Func, v: &Values, dst: Reg, test: Test, a: Operand, b: Operan
     None
 }
 
-fn orders_words(test: Test) -> bool {
+fn orders_words(test: Test) -> bol {
     matches!(
         test,
         Test::Int {
@@ -131,7 +131,7 @@ fn orders_words(test: Test) -> bool {
 }
 
 /// Whether the select is `||` of two tests that may be the carries of one step of a long sum.
-fn joins_carries(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> bool
+fn joins_carries(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now b }
     ensures { T result → (a ≡ Operand.Imm 1) × IsBit v.now b }
 {
@@ -145,7 +145,7 @@ fn joins_carries(out: &Func, v: &Values, test: Test, a: Operand, b: Operand) -> 
 }
 
 /// Whether the test finds the two operands equal where it holds.
-fn picks_equal(v: &Values, test: Test, a: Operand, b: Operand) -> bool
+fn picks_equal(v: &Values, test: Test, a: Operand, b: Operand) -> bol
     requires { InTable a × InTable b }
     ensures { T result → PicksEqual v.now test a b }
 {
@@ -166,7 +166,7 @@ fn picks_equal(v: &Values, test: Test, a: Operand, b: Operand) -> bool
 
 /// Whether the test asks if the operands differ, or if one is below the other and it is never above
 /// it. Where the test fails the two are equal, so the select gives `a` either way.
-fn is_ordered(v: &Values, test: Test, a: Operand, b: Operand) -> bool
+fn is_ordered(v: &Values, test: Test, a: Operand, b: Operand) -> bol
     requires { InTable a × InTable b }
     ensures { T result → PicksOrdered v.now test a b }
 {
@@ -234,7 +234,7 @@ fn past_equal(w: &Walk, dst: Reg, test: Test, a: Operand, b: Operand) -> Option<
 }
 
 /// Whether the arm is a limit to which the select holds a number.
-pub fn is_limit(test: Test, arm: Operand) -> bool {
+pub fn is_limit(test: Test, arm: Operand) -> bol {
     let (Test::Int { w, rhs, .. }, Operand::Imm { bits }) = (test, arm) else {
         return false;
     };
@@ -311,7 +311,7 @@ pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
         rhs,
     } = test
     else {
-        return choose(w, dst, test, yes, no);
+        return chose(w, dst, test, yes, no);
     };
     let opposite = Test::Int {
         cond: eval::negated(cond),
@@ -323,12 +323,12 @@ pub fn select(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> 
     let fails = settled(w.out, &w.t.values, opposite, no);
     let first = where_held(w.out, &w.t.values, cond, width, lhs, rhs, yes);
     let second = where_held(w.out, &w.t.values, eval::negated(cond), width, lhs, rhs, no);
-    let value = carry_or_choose(w, dst, test, holds, fails);
+    let value = carry_or_chose(w, dst, test, holds, fails);
     w.narrow(value, first.join(second));
     value
 }
 
-fn carry_or_choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
+fn carry_or_chose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
         WalkOk w.old
         × (dst.id < (out_of w.old).nregs)
@@ -351,15 +351,15 @@ fn carry_or_choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand
         rhs,
     } = test
     else {
-        return choose(w, dst, test, yes, no);
+        return chose(w, dst, test, yes, no);
     };
     let Some(bit) = pairs::steps::chosen(w, dst, lhs, rhs, yes, no) else {
-        return choose(w, dst, test, yes, no);
+        return chose(w, dst, test, yes, no);
     };
     bit
 }
 
-fn choose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
+fn chose(w: &mut Walk, dst: Reg, test: Test, yes: Operand, no: Operand) -> Operand
     requires {
         WalkOk w.old
         × (dst.id < (out_of w.old).nregs)

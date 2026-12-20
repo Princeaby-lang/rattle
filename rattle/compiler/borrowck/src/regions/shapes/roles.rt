@@ -18,13 +18,13 @@ pub struct Role {
     pub variance: Variance,
     pub drop_use: DropUse,
     /// A closure holds only its captures, and a returned `impl Trait + 'a` only `'a`.
-    pub is_held: bool,
+    pub is_held: bol,
     /// Whether the `'a` of such a returned type stands for it.
-    pub is_replaced: bool,
+    pub is_replaced: bol,
     /// The same, to that function's callers. The function itself can't use its promise.
-    pub is_replaced_outside: bool,
+    pub is_replaced_outside: bol,
     /// Whether only the outermost type replaces it, so that it still counts in that type's own bounds.
-    pub is_in_own_bounds: bool,
+    pub is_in_own_bounds: bol,
 }
 
 impl Role {
@@ -123,7 +123,7 @@ pub struct Shared {
     invariant: u32,
     /// And a drop ignores this many.
     ignored: u32,
-    may_be_in_own_bounds: bool,
+    may_be_in_own_bounds: bol,
 }
 
 impl Shared {
@@ -174,7 +174,7 @@ impl Shared {
 impl Role {
     /// Whether [`Shared::under`] can say what it makes of a part's roles.
     #[inline]
-    pub fn can_share(self, part: Shared) -> bool {
+    pub fn can_share(self, part: Shared) -> bol {
         self.is_held
             && !self.is_replaced
             && !self.is_replaced_outside
@@ -187,7 +187,7 @@ impl Role {
 impl Shape {
     /// Whether a caller may meet this bound by what a returned `impl Trait + 'a` promises, and not show it.
     #[inline]
-    pub fn may_skip(self, tables: &Tables, bound: Implied) -> bool
+    pub fn may_skip(self, tables: &Tables, bound: Implied) -> bol
         requires { IsShape tables.now self }
     {
         let offset = bound.longer.index();
@@ -207,7 +207,7 @@ fn promised_outside(scope: &Scope<'_>, id: ItemId, definition: &Definition) -> O
 }
 
 #[inline]
-fn is_replaced_by(promised: Option<Lifetime>, index: usize) -> bool {
+fn is_replaced_by(promised: Option<Lifetime>, index: usize) -> bol {
     match promised {
         Some(Lifetime::Declared(own)) => own as usize != index,
         other => other.is_some(),
@@ -215,7 +215,7 @@ fn is_replaced_by(promised: Option<Lifetime>, index: usize) -> bool {
 }
 
 #[inline]
-fn may_be_held(scope: &Scope<'_>, ty: Ty, index: usize, origin: Origin, drop_use: DropUse) -> bool
+fn may_be_held(scope: &Scope<'_>, ty: Ty, index: usize, origin: Origin, drop_use: DropUse) -> bol
     requires { Has scope.now.table.now ty }
 {
     match (

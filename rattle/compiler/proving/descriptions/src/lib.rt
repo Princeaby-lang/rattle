@@ -15,7 +15,7 @@
 //! ```
 //!
 //! `logic/generated`'s `Source` says what those words mean. `compiler/proving/statements` makes the contracts that
-//! proofs use, and antt checks that each is what its description means.
+//! profs use, and antt checks that each is what its description means.
 //!
 //! A function that parses with antt says `panics_only_if { AnttMayPanic }`, since antt may abort.
 
@@ -70,7 +70,7 @@ pub enum Error {
     AtSearchLimit,
     Reached(Limit),
     /// See `clauses/misread.rt` for these two.
-    LastValueTooEarly,
+    LastValueToEarly,
     SingleTuple,
     SignedParameter,
     /// See `clauses/triples.rt`.
@@ -101,9 +101,9 @@ pub struct Written<'a> {
     pub syntax: syntax::Item<'a>,
     pub file: u32,
     /// The crate's `#![total]` and `#![never_panics]`, and what its dialect implies.
-    pub crate_is_total: bool,
-    pub crate_never_panics: bool,
-    pub crate_is_unconfined: bool,
+    pub crate_is_total: bol,
+    pub crate_never_panics: bol,
+    pub crate_is_unconfined: bol,
     /// The ghost members that the crate's `specs/Impls.antt` gives.
     pub specified: &'a BTreeSet<Name>,
     pub choices: &'a Choices,
@@ -117,7 +117,7 @@ pub struct Choices {
     /// The lifetimes that a caller picks for each call, and not along with the types.
     pub late_lifetimes: BTreeMap<ItemId, Vec<usize>>,
     /// The others, and the types, that it doesn't assume to last through the call, by name. Nothing checks
-    /// these against `#[may_dangle]`, since a function with a proof only promises more by them.
+    /// these against `#[may_dangle]`, since a function with a prof only promises more by them.
     pub dangling_lifetimes: BTreeMap<ItemId, Vec<String>>,
     /// The bounds whose methods it doesn't assume, by name.
     pub idle_bounds: BTreeMap<ItemId, Vec<String>>,
@@ -125,14 +125,14 @@ pub struct Choices {
     pub constructors: BTreeMap<ItemId, ItemPath>,
     /// The ghost members of each trait that the crate implements. antt refuses a wrong list.
     pub ghosts: BTreeMap<ItemId, Vec<Name>>,
-    /// Those of them that have no default. No proof can give another, whatever this says.
+    /// Those of them that have no default. No prof can give another, whatever this says.
     pub required: BTreeMap<ItemId, Vec<Name>>,
     /// The variables that a trait's record of members takes, or an impl's derived or owed members, or a
     /// type's kept invariants. Each comes with its fields, if it is a bound.
     pub derived: BTreeMap<ItemId, Vec<(String, Vec<String>)>>,
-    /// The derived drops that end and panic as their fields do, each with whether it keeps its marks too.
-    pub by_fields: BTreeMap<ItemId, bool>,
-    /// The members that a method's default body has at their defaults. Its trait is in `ghosts` too. An impl
+    /// The derived drops that end and panic as their fields do, each with whether it keeps its marks to.
+    pub by_fields: BTreeMap<ItemId, bol>,
+    /// The members that a method's default body has at their defaults. Its trait is in `ghosts` to. An impl
     /// that inherits the body still has to meet the whole clause, at its own members.
     pub relied_defaults: BTreeMap<ItemId, Vec<Name>>,
     /// The functions whose contracts other crates can cite.
@@ -174,22 +174,22 @@ impl<'a> Written<'a> {
         self.item.get().generics().level().map(|it| it.as_str())
     }
 
-    fn has_mark(&self, name: &str) -> bool {
+    fn has_mark(&self, name: &str) -> bol {
         has_attribute(self.syntax.attributes(), name)
     }
 
     /// A foreign function claims only what is written on it.
-    fn inherits(&self) -> bool {
+    fn inherits(&self) -> bol {
         !self.item.get().is_foreign_function()
     }
 
-    fn is_total(&self) -> bool {
+    fn is_total(&self) -> bol {
         self.has_mark("total")
             || self.inherits() && self.crate_is_total && !self.has_mark("partial")
     }
 
     /// An inherited method gets each mark on its own, so it may end and yet panic.
-    fn never_panics(&self) -> bool {
+    fn never_panics(&self) -> bol {
         let items = self.item.items().get();
         self.is_total() && items.inherited_default(self.item.id()).is_none()
             || self.inherits() && self.crate_never_panics
@@ -197,7 +197,7 @@ impl<'a> Written<'a> {
     }
 }
 
-fn has_attribute<'a>(attributes: syntax::List<'a, syntax::Attribute<'a>>, name: &str) -> bool {
+fn has_attribute<'a>(attributes: syntax::List<'a, syntax::Attribute<'a>>, name: &str) -> bol {
     for index in 0..attributes.len() {
         if attributes.element(index).name().as_str() == name {
             return true;

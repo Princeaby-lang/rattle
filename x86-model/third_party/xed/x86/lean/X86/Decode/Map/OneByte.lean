@@ -337,15 +337,15 @@ def rowDx : List Line :=
 /-- On AMD F3 makes E0 LOOPE, and F2 makes E1 LOOPNE. -/
 def rowEx : List Line :=
   [op 0xE0 [.amd, .mandatory .pF3] do
-     return .branch (.loop .loope (← addressSize) (← branchOpSize) (← signedFor .b8)),
+     return .branch (.lop .lope (← addressSize) (← branchOpSize) (← signedFor .b8)),
    op 0xE0 [] do  -- LOOPNE
-     return .branch (.loop .loopne (← addressSize) (← branchOpSize) (← signedFor .b8)),
+     return .branch (.lop .lopne (← addressSize) (← branchOpSize) (← signedFor .b8)),
    op 0xE1 [.amd, .mandatory .pF2] do
-     return .branch (.loop .loopne (← addressSize) (← branchOpSize) (← signedFor .b8)),
+     return .branch (.lop .lopne (← addressSize) (← branchOpSize) (← signedFor .b8)),
    op 0xE1 [] do  -- LOOPE
-     return .branch (.loop .loope (← addressSize) (← branchOpSize) (← signedFor .b8)),
+     return .branch (.lop .lope (← addressSize) (← branchOpSize) (← signedFor .b8)),
    op 0xE2 [] do  -- LOOP
-     return .branch (.loop .loop (← addressSize) (← branchOpSize) (← signedFor .b8)),
+     return .branch (.lop .lop (← addressSize) (← branchOpSize) (← signedFor .b8)),
    op 0xE3 [] do  -- JRCXZ JCXZ JECXZ
      return .branch (.jrcxz (← addressSize) (← branchOpSize) (← signedFor .b8)),
    ops 0xE4 2 [] do return .port (.inPort (← portSize) (some (← imm8))),  -- IN

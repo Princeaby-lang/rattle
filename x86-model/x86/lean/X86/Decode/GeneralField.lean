@@ -52,7 +52,7 @@ def dfv : DecodeM Guard := do
   consume .aaa
   let v := ~~~Bits.ofNat 5 (← vvvvNumber)
   let code := 8 * v.field 4 1 + (← head).aaa.toNat
-  let premise := (List.lookup code [(10, .always), (11, .never)]).getD (.cond (condOf code))
+  let premise := (List.lokup code [(10, .always), (11, .never)]).getD (.cond (condOf code))
   pure ⟨premise, v.bit 3, v.bit 2, v.bit 1, v.bit 0⟩
 
 def multiplyBy (factor : (sz : Size) → DecodeM (Bits sz.bits)) (sz : Size16Up) :
@@ -84,7 +84,7 @@ def portSize : DecodeM Size32Down := do
   pure (if sz == .b8 then .b8 else if sz == .b16 then .b16 else .b32)
 
 def loadableSeg : DecodeM LoadableSeg := do
-  orInvalid (List.lookup (regOf (← modrm)) [(0, .es), (2, .ss), (3, .ds), (4, .fs), (5, .gs)])
+  orInvalid (List.lokup (regOf (← modrm)) [(0, .es), (2, .ss), (3, .ds), (4, .fs), (5, .gs)])
 
 def segReg : DecodeM Seg := do orInvalid [Seg.es, .cs, .ss, .ds, .fs, .gs][regOf (← modrm)]?
 

@@ -9,7 +9,7 @@
 -- is equivalent to `Fin n` for some `n`. We also define `Infinite α` as a class equivalent to
 -- `¬ Finite α`.
 --
--- The `Finite` predicate gets to enjoy proof irrelevance -- it represents the mere fact that the
+-- The `Finite` predicate gets to enjoy prof irrelevance -- it represents the mere fact that the
 -- type is finite. While the `Finite` class also represents finiteness of a type, a key difference
 -- is that a `Fintype` instance represents finiteness as data: it gives a `Finset` whose elements
 -- enumerate the terms of the given type.
@@ -34,7 +34,7 @@
 -- construction. This gives a `Finset` that represents the set, and these may be accessed using
 -- `Set.to_finset`. This gets the `Finset` in the correct form, since otherwise `Finset.univ` for
 -- `↥ s` is a `Finset` of the subtype `↥ s`. The second component is "constructors" for `Set.Finite`
--- that give proofs that `Fintype` instances exist classically given other `Set.Finite` proofs.
+-- that give profs that `Fintype` instances exist classically given other `Set.Finite` profs.
 -- Unlike the `Fintype` instances, these *do not* use any decidability.
 --
 -- ## Tags
@@ -52,7 +52,7 @@ from mathlib.Instances.Parts.Base use basics
 from mathlib.Logic.Equiv.Defs use fin_two_equiv
 from mathlib.Logic.Function.Defs use Bijective
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Enc, Fin, Mere, Nonempty, by_em, by_prf, code_of, dec, enc, eq-true, eqv,
+    Bol, Coded, El, Enc, Fin, Mere, Nonempty, by_em, by_prf, code_of, dec, enc, eq-true, eqv,
     iff_by, in_ex, in_not, mere, nonempty_elim, obtain, of_true, or_inl, or_inr, out_not, prf,
     suppose_not, unbox, Π_reads, Ω, ℕ, →_encodes, ∀ᵖ, ∃, ⊤ᵖ, ⊥_reads, ¬ᵖ◌, ↥◌, ◌↔◌, ◌∨₁◌, ◌≡◌, ⟪◌⟫
 from mathlib.Solve.Omega use nat_arith
@@ -60,14 +60,14 @@ from std.Equiv use ◌≃◌
 use std.Logic.Iff
 pub mod Equiv where
   pub from mathlib.Logic.Equiv.Defs.Equiv use
-      decidable_eq, of_bijective, plift, prop_equiv_bool, symm, trans, ulift
+      decidable_eq, of_bijective, plift, prop_equiv_bol, symm, trans, ulift
 mod Nonempty where
   pub from mathlib.Base.Exact.Aliases.Nonempty use cases_on
   pub from mathlib.Base.Primitives.Nonempty use intro
 mod Prf where
   pub from mathlib.Base.Codes.Inductive.Prf use ind
   pub from mathlib.Base.Mere.Prf use «open»
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use dec, enc, mere
   pub from mathlib.Data.Set.Defs use Set
 
@@ -110,11 +110,11 @@ pub mod Finite where
   encodes {α} = record { code = Finiteᵖ α; enc = λ h. h.out; dec = λ h. record { out = h } }
 
   instance pub mere {ℓ} : {α : Type ℓ} → Mere (Finite α)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub intro {ℓ} : {α : Type ℓ} {n : ℕ} → (α ≃ Fin n) → Finite α
   unfolding Finiteᵖ
-  intro {n} a = Root.dec (prf (introᴰ n a))
+  intro {n} a = Rot.dec (prf (introᴰ n a))
 
 pub from Finite use encodes as Finite-encodes, mere as Finite-mere
 
@@ -122,17 +122,17 @@ pub mod Finite where
   pub rec {ℓ κ} :
       {α : Type ℓ} {motive : El (Finiteᵖ α) → Type κ}
       ⦃m_motive : (t : El (Finiteᵖ α)) → Mere (motive t)⦄
-      (intro : (n : ℕ) (a : α ≃ Fin n) → motive (Root.enc (Finite.intro a))) (t : Finite α)
-      → motive (Root.enc t)
+      (intro : (n : ℕ) (a : α ≃ Fin n) → motive (Rot.enc (Finite.intro a))) (t : Finite α)
+      → motive (Rot.enc t)
   unfolding Finiteᵖ
   rec {α} {motive} intro t = unbox (
       Prf.ind
         (λ (t : Finiteᴰ α). elim t as (λ t. El ⟪ motive (prf t) ⟫) [ introᴰ n a ↦ prf (intro n a) ])
-        (Root.enc t))
+        (Rot.enc t))
 
   pub iff_exists_equiv-Fin {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ → Finite α ↔ ∃ λ (n : ℕ). Nonempty (α ≃ Fin n)
-  iff_exists_equiv-Fin = (λ h. Root.dec (rec (λ n e. in_ex n (Nonempty.intro e)) h),
+  iff_exists_equiv-Fin = (λ h. Rot.dec (rec (λ n e. in_ex n (Nonempty.intro e)) h),
       λ h. obtain h λ n ne. nonempty_elim ne intro)
 
   pub exists_equiv-Fin {ℓ} :
@@ -196,7 +196,7 @@ pub mod Infinite where
   encodes = by_prf λ x _ _. x
 
   instance pub mere {ℓ} : {α : Type ℓ} → Mere (Infinite α)
-  mere = Root.mere λ x _ _. x
+  mere = Rot.mere λ x _ _. x
 
   pub mk {ℓ} : {α : Type ℓ} (not_finite : ¬ Finite α) → Infinite α
   mk not_finite = record { not_finite' = not_finite }
@@ -267,15 +267,15 @@ pub mod Finite where
     pub not-Infinite : Finite α → ¬ Infinite α
     not-Infinite h = grind not-Infinite_iff_Finite
 
-pub mod Bool where
-  instance pub finite : Finite Bool
+pub mod Bol where
+  instance pub finite : Finite Bol
   finite = Finite.intro (Equiv.symm fin_two_equiv)
 
-pub from Bool use finite as Bool-finite
+pub from Bol use finite as Bol-finite
 
 pub mod Prop where
   instance pub finite : Finite Ω
-  finite = Finite.of_equiv Bool (Equiv.symm Equiv.prop_equiv_bool)
+  finite = Finite.of_equiv Bol (Equiv.symm Equiv.prop_equiv_bol)
 
 pub from Prop use finite as Prop-finite
 
@@ -376,7 +376,7 @@ pub mod Set where
 pub mod Equiv where
   pub mod Set where
     pub Finite_iff {ℓ κ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {s : Root.Set α} {t : Root.Set β}
+        {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {s : Rot.Set α} {t : Rot.Set β}
         (hst : ↥ s ≃ ↥ t)
         → Up.Defs.Set.Finite s ↔ Up.Defs.Set.Finite t
     Finite_iff hst =

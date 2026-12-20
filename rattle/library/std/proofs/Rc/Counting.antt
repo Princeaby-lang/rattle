@@ -32,7 +32,7 @@ from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
 from RattleOwnership.Meaning {𝓁} use mean, place
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, Subtype
-from RattleOwnership.Place {𝓁} use points, room
+from RattleOwnership.Place {𝓁} use points, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Meaning {𝓁} use is_below
@@ -47,13 +47,13 @@ from RattleSep.Script {𝓁} use both_twice, resuming, ◌▸◌
 from RattleSep.Statements.Scalars use typed_usize, usize_difference, usize_result, usize_type
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Ambient {𝓁} use HasGlobals
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, along, applied, assoc, assoc', choosing₁, first, for_each₁, forget, itself,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, alone, along, applied, assoc, assoc', chosing₁, first, for_each₁, forget, itself,
     mono, same, second, under, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use fthread
 from RattleTypes.Alive {𝓁} use alive_or_dead, atom_ends, atom_join, atom_split, dead_by_atom
@@ -66,7 +66,7 @@ from RattleTypes.Rules.Loans {𝓁} use make_loan, new_atom
 from RattleTypes.Rules.Ownership {𝓁} use
     below_lengthen, below_refl, below_twice, place_below, share, shared_subtype, shared_twice
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl, sym, ◌≡◌
@@ -147,7 +147,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
       {U : Name} (s : Sharing) → Subtype U T → mean (fhandle c U m p s) ⊢ mean (fhandle c T m p s)
   handle_subtype s is_subtype =
       mono
-        (for_each₁ λ z. choosing₁ _ z (
+        (for_each₁ λ z. chosing₁ _ z (
           mono
             (nothing_ends
               ⨾ below_lengthen [] z.0 T (sub_trans _ _ _ is_subtype (sub_shortened [] T)))
@@ -188,12 +188,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
     have [ "one owner", "lender", "permit", "theirs" ] [ "with owners" ]
         (mono itself (assoc' _ _ _) ⨾ same (mean (fwith_owners c T m p s 1)))
     have [ "owners", "observers", "with owners", "one observer", "rest" ] [ "counts" ]
-        (choosing _ (1, 1) itself ⨾ on_left _ ⨾ same (mean (fcounts c T m p s)))
+        (chosing _ (1, 1) itself ⨾ on_left _ ⨾ same (mean (fcounts c T m p s)))
     update [ "counts" ] [ "cell" ] (thread_cell_new G S.home 0 (fcounts c T m p s))
     have [ "cell", "value" ] [ "handle" ] (
-        mono (choosing₁ _ (T, tt) (add_emp ⨾ mono (below_refl T) itself)) itself
+        mono (chosing₁ _ (T, tt) (add_emp ⨾ mono (below_refl T) itself)) itself
         ⨾ same (mean (fhandle c T m p s)))
-    finish [ "handle", "piece" ] (choosing _ s itself)
+    finish [ "handle", "piece" ] (chosing _ s itself)
 
   abbrev pub either_form : Assertion
   either_form = mean (funique c T m p) or mean (fone_owner c T m p)
@@ -246,8 +246,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
       have [ "counts" ] [ "owners", "observers", "balance" ] itself
       have [ "balance", "below", "taken", "cells", "back" ] [ "held" ] itself
       finish [ "evidence", "owners", "observers", "held", "handle" ] (
-          choosing _ n
-            (mono itself (mono itself (mono itself (mono (choosing₁ _ z itself) itself))))))
+          chosing _ n
+            (mono itself (mono itself (mono itself (mono (chosing₁ _ z itself) itself))))))
     finish [ "counts", "evidence" ] (is_there ⨾ anything)
 
   pub open_as_owner : ⦃G : HasGlobals⦄
@@ -263,11 +263,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
       open_with (mean (fobserving s))
         (mono (second _ ⨾ first _) itself ⨾ no_piece s.block_atom s.observers)
 
-  has_ended : (is_owner : Bool) → mean (fgone s) ⊢ dead [ its_atom is_owner s ]
+  has_ended : (is_owner : Bol) → mean (fgone s) ⊢ dead [ its_atom is_owner s ]
   has_ended true = first _
   has_ended false = second _ ⨾ first _
 
-  has_owners : (is_owner : Bool) (σ : Token)
+  has_owners : (is_owner : Bol) (σ : Token)
       → σ.lifetime ⊑ [ its_atom is_owner s ]
       → (a b : ℕ) → held a b ∗ alive σ ⊢ truth (cond is_owner 1 0 ≤ a)
   unfolding held
@@ -278,7 +278,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
       ⨾ alive_or_dead σ lasts
       ⨾ anything
 
-  pub open_in_view : ⦃G : HasGlobals⦄ {κ : Lifetime} (is_owner : Bool) (τ : Token)
+  pub open_in_view : ⦃G : HasGlobals⦄ {κ : Lifetime} (is_owner : Bol) (τ : Token)
       → τ.lifetime ⊑ κ
       → mean (fhandle c T m p s) ∗ included κ [ its_atom is_owner s ] ∗ alive τ ∗ mean (fthread t)
         ⇛ exists λ (n : (a : ℕ) × ℕ × cond is_owner 1 0 ≤ a). alive τ ∗ both_counts n.0 n.1
@@ -294,7 +294,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
     have [ "all" ] [ "alive", "owners", "observers", "held" ] itself
     enough ← learn [ "held", "alive" ] (has_owners is_owner σ.0 σ.1 n.0 n.1)
     update [ "back", "alive" ] [ "alive" ] (on_borrows emp (resuming _))
-    finish [ "alive", "owners", "observers", "held" ] (choosing _ (n.0, n.1, enough) itself)
+    finish [ "alive", "owners", "observers", "held" ] (chosing _ (n.0, n.1, enough) itself)
 
   put_back : (U : Name) → mean (fcounts c U m p s) ∗ taken U ⇛ mean (fthread t)
   put_back U = by do
@@ -310,7 +310,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
     z ← obtain₁ "held" itself
     have [ "held" ] [ "balance", "_", "taken" ] itself
     have [ "owners", "observers", "balance" ] [ "counts" ]
-        (choosing _ (a, b) itself ⨾ on_left _ ⨾ same (mean (fcounts c z.0 m p s)))
+        (chosing _ (a, b) itself ⨾ on_left _ ⨾ same (mean (fcounts c z.0 m p s)))
     update [ "counts", "taken" ] [ "thread" ] (put_back z.0)
     finish [ "handle", "thread" ] itself
 
@@ -328,7 +328,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
     have [ "balance", "given" ] [ "balance", "got" ] (each z.0)
     have [ "balance", "others" ] [ "held" ] itself
     exact [ "held", "handle", "got" ]
-        (assoc' _ _ _ ⨾ mono (mono (choosing₁ _ z itself) itself) itself)
+        (assoc' _ _ _ ⨾ mono (mono (chosing₁ _ z itself) itself) itself)
 
   pub adds_owner : (a b : ℕ) → 1 ≤ a → held a b ⊢ held (a + 1) b ∗ mean (fowning s)
   adds_owner zero _ impossible = absurd omega
@@ -413,7 +413,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
         (mono itself (on_left _) ⨾ same (mean (fwith_owners c z.0 m p s 0)))
     have [ "with owners", "others" ] [ "balance" ] itself
     have [ "balance", "below", "taken" ] [ "held" ] itself
-    have [ "held", "handle" ] [ "held" ] (mono (choosing₁ _ z itself) itself ⨾ same (held 0 b))
+    have [ "held", "handle" ] [ "held" ] (mono (chosing₁ _ z itself) itself ⨾ same (held 0 b))
     finish [ "held", "value", "permit" ] itself
 
   two_permits : mean (fpermit s) ∗ mean (fvacated c p s) ⊢ never
@@ -449,7 +449,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
             have [ "with owners", "vacated" ] [ "with owners", "piece" ] (vacates U n.0)
             exact [ "with owners", "others", "piece" ] (assoc' _ _ _))
     update [ "owners", "observers", "held" ] [ "handle", "thread" ] (close_counts n.0 n.1)
-    finish [ "handle", "piece", "thread" ] (assoc' _ _ _ ⨾ mono (choosing _ (m, s) itself) itself)
+    finish [ "handle", "piece", "thread" ] (assoc' _ _ _ ⨾ mono (chosing _ (m, s) itself) itself)
 
   -- ---- The last pointer
 
@@ -483,7 +483,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
 
   pub takes_block : (a b : ℕ)
       → b ≤ 1
-      → held a b ∗ mean (fobserving s) ⇛ room c (value_in c p) ∗ mean (frest c p) ∗ mean (fthread t)
+      → held a b ∗ mean (fobserving s) ⇛ rom c (value_in c p) ∗ mean (frest c p) ∗ mean (fthread t)
   unfolding held
   takes_block (suc _) b few = entailed (
       by do
@@ -498,9 +498,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (c : Concrete) (T : Name) (m : Model
     have [ "balance" ] [ "with owners", "counted", "rest" ] itself
     have [ "with owners" ] [ "dead", "kept" ] itself
     cases "kept" itself (finish [ "counted", "piece", "kept" ] (not_alone b few ⨾ anything))
-    have [ "kept" ] [ "room", "permit" ] itself
+    have [ "kept" ] [ "rom", "permit" ] itself
     update [ "counted", "piece", "dead", "permit", "taken" ] [ "thread" ] (ends z.0 b few)
-    finish [ "room", "rest", "thread" ] itself
+    finish [ "rom", "rest", "thread" ] itself
 
   pub takes_all :
       held 1 1 ∗ mean (fowning s) ⇛ place T m (value_in c p) ∗ mean (frest c p) ∗ mean (fthread t)

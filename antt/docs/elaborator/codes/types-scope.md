@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/scope.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -54,7 +54,7 @@ Two constructors that cannot be brought in under one name.
 | Field | Type | What it is |
 |---|---|---|
 | `was` | `NamedItem` | the one that an earlier line brought, spelled behind a name under which the file can write its module |
-| `is` | `NamedItem` | the one that this line brings, spelled so too |
+| `is` | `NamedItem` | the one that this line brings, spelled so to |
 | `under` | `NamedItem` | the name that they would share |
 | `why` | `WhyTheyClash` |  |
 
@@ -101,11 +101,11 @@ What a name that is not in scope may have been meant to be.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `did-you-mean` | `DidYouMean` | the one name at hand that is strictly nearest (`crate::nearest`), or a path into a module, `Foo.a` for `Foo-a` or `Foo_a` `add`: the line that would bring it, or its module, if a module has it which a line names. `marks`: the two differ only in a hole for a `_`. | `name: NamedItem`; `add: Option<crate::message::Import>`; `marks: Option<WhichHasTheHole>` |
-| `from-a-goal` | `FromAGoal` | it looks like a variable as a goal shows it, with a suffix | `bound: NamedItem`; `function: NamedItem`; `remedy: HowToBind` |
-| `hidden` | `Hidden` | it looks so, and two variables are named `bound`; `nearer`: where the nearest is bound | `bound: NamedItem`; `nearer: Place` |
+| `did-you-mean` | `DidYouMean` | the one name at hand that is strictly nearest (`crate::nearest`), or a path into a module, `Fo.a` for `Fo-a` or `Fo_a` `add`: the line that would bring it, or its module, if a module has it which a line names. `marks`: the two differ only in a hole for a `_`. | `name: NamedItem`; `add: Option<crate::message::Import>`; `marks: Option<WhichHasTheHole>` |
+| `from-a-goal` | `FromAGoal` | it loks like a variable as a goal shows it, with a suffix | `bound: NamedItem`; `function: NamedItem`; `remedy: HowToBind` |
+| `hidden` | `Hidden` | it loks so, and two variables are named `bound`; `nearer`: where the nearest is bound | `bound: NamedItem`; `nearer: Place` |
 | `named-so-elsewhere` | `NamedSoElsewhere` | it is a name or keyword of another language: antt's way of it is told (`crate::habits::way_of_a_name`) | none |
-| `passed-over` | `PassedOver` | it looks so, but is another variable than the argument `bound` | `bound: NamedItem`; `function: NamedItem`; `written: NamedItem` |
+| `passed-over` | `PassedOver` | it loks so, but is another variable than the argument `bound` | `bound: NamedItem`; `function: NamedItem`; `written: NamedItem` |
 
 ## `HidesALibrary`
 
@@ -129,7 +129,7 @@ What antt knows besides of a name that a module does not offer.
 | `begin-alike` | `BeginAlike` | where none is spelled nearly like it: some of the names that the module offers which begin as the one written does, the most alike first | `names: Vec<NamedItem>` |
 | `being-declared` | `BeingDeclared` | the module is a named block that is still open, and the name is being declared | none |
 | `built-in` | `BuiltIn` | a `use` line asks for a name of the prelude, or for a symbol of the syntax, as `×` by `◌×◌` | `word: NamedItem` |
-| `did-you-mean` | `DidYouMean` | the name that the module offers which is spelled most like the one written, or a path into a module below it, `Foo.a` for `Foo-a` or `Foo_a` | `name: NamedItem` |
+| `did-you-mean` | `DidYouMean` | the name that the module offers which is spelled most like the one written, or a path into a module below it, `Fo.a` for `Fo-a` or `Fo_a` | `name: NamedItem` |
 | `further-down-in-the-block` | `FurtherDownInTheBlock` | the module is a named block that is still open, and declares the name below | `line: u64` |
 | `kept-by-a-block` | `KeptByABlock` | the module is a named block, which has a row of that spelling with no `pub` | none |
 | `no-mod-line` | `NoModLine` | the path goes on behind `name`, which may be a file that no `mod` line of `module` declares | `module: NamedModule`; `name: NamedItem` |
@@ -164,29 +164,29 @@ A name of a named block that the place does not stand in.
 | `block` | `NamedItem` | the block's path from the place |
 | `begins_at` | `Option<NamedItem>` | the block of the file at which that path begins; none: it is another file's |
 | `part_at` | `Option<u64>` | the line at which that block was last opened again |
-| `goes_on` | `bool` | it is opened again below, and cannot be applied till then |
+| `goes_on` | `bol` | it is opened again below, and cannot be applied till then |
 | `name` | `NamedItem` |  |
-| `by_a_part` | `bool` | the text has a part of that name |
+| `by_a_part` | `bol` | the text has a part of that name |
 | `add` | `Option<crate::message::Import>` | the line that brings it; none if it, or a block on the way, lacks `pub` |
-| `takes_parameters` | `bool` | at the place it takes parameters of the block |
+| `takes_parameters` | `bol` | at the place it takes parameters of the block |
 
 ## `Leaf`
 
-How far antt had read one leaf of a `use` line when it found something: what the line says, and where the walk down the leaf's path stood.
+How far antt had read one leaf of a `use` line when it found something: what the line says, and where the walk down the leaf's path stod.
 
 | Field | Type | What it is |
 |---|---|---|
 | `taken_from` | `NamedModule` | The module that the line takes the leaf from: the part of the path that the loader found as a module. It was had, so it has a whole name. Spelled as the line names it, without the `package.` that a text may have in front. |
 | `path` | `NamedItem` | what the line writes behind that, which may go on through rows: `Nat.add` in `from lib use Nat.add`. It has no whole name: see `name`. |
 | `renamed` | `Option<NamedItem>` | `as …` |
-| `public` | `bool` | the line is marked `pub` |
-| `unfoldable` | `bool` | the line is marked `unfoldable` |
-| `syntax` | `bool` | the leaf is marked `syntax` |
+| `public` | `bol` | the line is marked `pub` |
+| `unfoldable` | `bol` | the line is marked `unfoldable` |
+| `syntax` | `bol` | the leaf is marked `syntax` |
 | `to_bring` | `Option<ToBring>` | what the leaf is to bring, where its form says so: that of `use a.b` brings a module; one in a list, and an item of a line that came with a host's term, an item. `None`: whatever the table has under the name |
 | `came` | `Came` |  |
 | `module_at` | `crate::span::Span` | Where the line names its module. Of a line that a host gave: the place that the host gave for the module's name, or else for the line, by which the host knows which of its lines it is. |
-| `stood_in` | `NamedModule` | The module whose table the walk had come to: `taken_from`, or one that it reached from there through rows that denote modules. It has a whole name, and is spelled by it, with any escape that it needs. |
-| `name` | `NamedItem` | The name at which the walk stood: the step of `path` that this table was asked for. Or, once the path has gone on behind an item of the table to a member of it that was found (`s` in `use L.A.N.s`), that member. Where one row that denotes an item answers to it, it is that item, with its whole name and its module. BUT FOR ONE CASE, in which both are `None`: the line came with a host's term, and the item is declared in a module that is not among the lines that the host's entry was opened with. There the scope checker is not told which module a file is. So it is with every item that a finding at such a line holds. |
+| `stod_in` | `NamedModule` | The module whose table the walk had come to: `taken_from`, or one that it reached from there through rows that denote modules. It has a whole name, and is spelled by it, with any escape that it needs. |
+| `name` | `NamedItem` | The name at which the walk stod: the step of `path` that this table was asked for. Or, once the path has gone on behind an item of the table to a member of it that was found (`s` in `use L.A.N.s`), that member. Where one row that denotes an item answers to it, it is that item, with its whole name and its module. BUT FOR ONE CASE, in which both are `None`: the line came with a host's term, and the item is declared in a module that is not among the lines that the host's entry was opened with. There the scope checker is not told which module a file is. So it is with every item that a finding at such a line holds. |
 
 ## `MadeARow`
 
@@ -327,7 +327,7 @@ What else has the spelling of a name that the file is declaring, and is not mean
 | `a-module` | `AModule` | a module that the file names | `name: NamedItem` |
 | `another-of-the-file` | `AnotherOfTheFile` | another item of the file | `name: NamedItem` |
 | `brought` | `Brought` | an item that a `use` line or the prelude brings `write`: how to mean it: each qualified spelling under which the file can write it. | `name: NamedItem`; `write: Vec<NamedItem>` |
-| `brought-with-its-module-so-named` | `BroughtWithItsModuleSoNamed` | an item that a `use` line brings, whose module is brought in under that spelling too | `name: NamedItem` |
+| `brought-with-its-module-so-named` | `BroughtWithItsModuleSoNamed` | an item that a `use` line brings, whose module is brought in under that spelling to | `name: NamedItem` |
 | `brought-without-its-module` | `BroughtWithoutItsModule` | an item that a `use` line brings, whose module has no name here | `name: NamedItem` |
 
 ## `Note`
@@ -405,11 +405,11 @@ The kinds of thing that have members.
 
 ## `OwnerOfMembers`
 
-What an item is behind which a member was looked for.
+What an item is behind which a member was loked for.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
-| `data-type` | `DataType` | a data type, whose members are its constructors and what is derived for it `like_a_derived_name`: the member is spelled like something that is derived, so the sentence tells the derived names too. | `constructors: Vec<NamedItem>`; `like_a_derived_name: bool` |
+| `data-type` | `DataType` | a data type, whose members are its constructors and what is derived for it `like_a_derived_name`: the member is spelled like something that is derived, so the sentence tells the derived names to. | `constructors: Vec<NamedItem>`; `like_a_derived_name: bol` |
 | `definition` | `Definition` | a definition with no members | none |
 | `record` | `Record` | a record, whose members are its fields | none |
 | `something-else` | `SomethingElse` | anything else | none |
@@ -421,7 +421,7 @@ How an item of a module is written where the first name of the module's whole pa
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `add-a-line` | `AddALine` | once this line is added, which brings the module in as `X`: that stands for a name that is free there | `add: Box<crate::message::Import>` |
-| `by-the-name-of-the-module` | `ByTheNameOfTheModule` | by a name under which a line has brought the module in, and which is not hidden too | `name: NamedItem` |
+| `by-the-name-of-the-module` | `ByTheNameOfTheModule` | by a name under which a line has brought the module in, and which is not hidden to | `name: NamedItem` |
 
 ## `PrimHint`
 
@@ -454,7 +454,7 @@ A `pub` definition whose body other modules can come to see.
 |---|---|---|
 | `name` | `NamedItem` | by its spelling alone: it is being declared, so it is no item yet |
 | `marks` | `MarksThatShow` |  |
-| `in_a_block` | `bool` | it stands in a `mutual` block, which carries the marks and the `unfolding` line |
+| `in_a_block` | `bol` | it stands in a `mutual` block, which carries the marks and the `unfolding` line |
 
 ## `ShownItem`
 
@@ -463,7 +463,7 @@ An item that a refusal of the rule on what other modules may see lists, with the
 | Field | Type | What it is |
 |---|---|---|
 | `item` | `NamedItem` | the item. (A private type of the `mutual` block that is being declared is held by its spelling alone: it is no item yet.) |
-| `through` | `Option<NamedItem>` | the definition in whose body `item` stands, where the refused text does not name `item` itself: other modules can unfold that definition, so they see its body too. (Another function of the refused definition's own `mutual` block is none.) |
+| `through` | `Option<NamedItem>` | the definition in whose body `item` stands, where the refused text does not name `item` itself: other modules can unfold that definition, so they see its body to. (Another function of the refused definition's own `mutual` block is none.) |
 
 ## `ThroughTheModule`
 
@@ -520,7 +520,7 @@ Why nothing binds a name, as far as antt can tell. Each is a fact about what is 
 | `colon-set-tight` | `ColonSetTight` | it, or a name after it in a bracket that it begins, has a colon against it and is no name in scope: `(w x: A)`, `(x:A)`; or a binder in scope is it with a colon: `λ x: A. x` | `written: NamedItem` |
 | `declared-further-down` | `DeclaredFurtherDown` | the file declares it below | `line: u64` |
 | `glued-punctuation` | `GluedPunctuation` | it is a placeholder with punctuation glued to it `written`: what was read as one name, as the text has it. `part`: the punctuation. | `written: NamedItem`; `part: NamedItem` |
-| `in-a-where-block` | `InAWhereBlock` | it is the function whose `where` block is being read, or another function of that one's `mutual` block, or a name part of such a function `name_part`: the name is a name part of `function`. `in_a_pattern`: it stands in a pattern, where nothing is called: the advice on how to pass the call is left out. | `function: NamedItem`; `whose: WhoseWhere`; `name_part: Option<NamePart>`; `in_a_pattern: bool` |
+| `in-a-where-block` | `InAWhereBlock` | it is the function whose `where` block is being read, or another function of that one's `mutual` block, or a name part of such a function `name_part`: the name is a name part of `function`. `in_a_pattern`: it stands in a pattern, where nothing is called: the advice on how to pass the call is left out. | `function: NamedItem`; `whose: WhoseWhere`; `name_part: Option<NamePart>`; `in_a_pattern: bol` |
 | `in-its-own` | `InItsOwn` | it is what is being declared, or a name part of that, and stands in a part of the declaration that comes before the name is in scope `name_part`: the name is a name part of `owner`. | `owner: NamedItem`; `part: OwnPart`; `name_part: Option<NamePart>` |
 | `in-its-own-fields` | `InItsOwnFields` | it is the record whose fields are being read | `record: NamedItem` |
 | `mark-of-a-private-item` | `MarkOfAPrivateItem` | it is the first word of antt's mark for another module's private item, pasted back | none |
@@ -529,13 +529,13 @@ Why nothing binds a name, as far as antt can tell. Each is a fact about what is 
 | `no-option-of-this-tactic` | `NoOptionOfThisTactic` | it stands before a numeral in a call of `tactic`, and is the word of another tactic's option `options`: the words of the options that `tactic` has. | `tactic: NamedItem`; `options: Vec<NamedItem>` |
 | `nothing-more-is-known` | `NothingMoreIsKnown` | nothing more is known | none |
 | `opened-further-down` | `OpenedFurtherDown` | an `open` line further down, in a block that holds this use, brings it | `line: u64` |
-| `read-as-one-name` | `ReadAsOneName` | it can be cut at parts of operators in scope so that each piece between is a numeral or a name in scope, and each end is that or empty; not at a dash between two declared names `part`: the first of the parts. `several`: it is cut at more than one part. `write`: the words, with spaces between them. | `part: NamedItem`; `several: bool`; `write: NamedItem` |
+| `read-as-one-name` | `ReadAsOneName` | it can be cut at parts of operators in scope so that each piece between is a numeral or a name in scope, and each end is that or empty; not at a dash between two declared names `part`: the first of the parts. `several`: it is cut at more than one part. `write`: the words, with spaces between them. | `part: NamedItem`; `several: bol`; `write: NamedItem` |
 | `refused-by-the-host` | `RefusedByTheHost` | the front end that handed the term over binds it and refuses its use `reason`: the number that the front end gave with it. | `reason: u64` |
 | `set-apart-from-its-operator` | `SetApartFromItsOperator` | with the sign before it, it spells a part of an operator in scope: `≡ ⟨` `write`: that part. | `write: NamedItem` |
-| `taken-by-the-block-further-down` | `TakenByTheBlockFurtherDown` | a named block around declares it below, and something further out has the name too | `line: u64` |
+| `taken-by-the-block-further-down` | `TakenByTheBlockFurtherDown` | a named block around declares it below, and something further out has the name to | `line: u64` |
 | `the-axiom-module-has-it` | `TheAxiomModuleHasIt` | the built-in axiom module has it, and is not open | `add: crate::message::Import` |
 | `the-core-texts-abstraction` | `TheCoreTextsAbstraction` | it begins with `⟨`, as an abstraction over dimensions does in antt's core text format `next`: another dimension's name, for the example. | `dimension: NamedItem`; `next: NamedItem` |
-| `underscores-for-holes` | `UnderscoresForHoles` | it looks like an operator's name or a section with `_` for each hole, or like a part of such a name in scope | `meant: NamedItem` |
+| `underscores-for-holes` | `UnderscoresForHoles` | it loks like an operator's name or a section with `_` for each hole, or like a part of such a name in scope | `meant: NamedItem` |
 | `unfolded-in-its-own-declaration` | `UnfoldedInItsOwnDeclaration` | it stands after `unfold`, and is being declared there | none |
 | `written-so-elsewhere` | `WrittenSoElsewhere` | it is a spelling from another language, or `arith`: antt's way of it is told (`crate::habits::way`) `written`: as the text has it; of a byte string, `b"a"`. | `written: NamedItem` |
 
@@ -586,8 +586,8 @@ What is told of a dotted name `path.item` where `path` may be meant for the whol
 |---|---|---|---|
 | `a-module-bars-it` | `AModuleBarsIt` | the loader found the path in the text, and could not fetch a module on the way, or this file may not name it | `bars: Box<crate::message::NotHad>` |
 | `of-no-module` | `OfNoModule` | no module is found by it | `path: NamedItem` |
-| `of-the-module-at-hand` | `OfTheModuleAtHand` | `path` is the path of the module at hand, in a term that a front end hands over: such a term names only the modules that its import lines name `hidden`: another thing of that name hides the item where the term stands: a variable, a `where`-bound function, a name that an `open` line brings. | `item: NamedItem`; `hidden: bool` |
-| `wants-a-line` | `WantsALine` | in a text that a front end hands over: a line has to name the module `add`: the line. Where `last_name_is_taken`, it brings the module in as `X`, which stands for a name that is free there. `last_name`: the last name of `path`, under which the line would bring the module in. `last_name_is_taken`: that name means something else where the term stands. `first_name_is_the_last`: the first name of `path` is also its last, as in `a.a`: once the line brings that name in, the path as it stands no longer reads. | `path: NamedItem`; `item: NamedItem`; `add: Box<crate::message::Import>`; `last_name: NamedItem`; `last_name_is_taken: bool`; `first_name_is_the_last: bool` |
+| `of-the-module-at-hand` | `OfTheModuleAtHand` | `path` is the path of the module at hand, in a term that a front end hands over: such a term names only the modules that its import lines name `hidden`: another thing of that name hides the item where the term stands: a variable, a `where`-bound function, a name that an `open` line brings. | `item: NamedItem`; `hidden: bol` |
+| `wants-a-line` | `WantsALine` | in a text that a front end hands over: a line has to name the module `add`: the line. Where `last_name_is_taken`, it brings the module in as `X`, which stands for a name that is free there. `last_name`: the last name of `path`, under which the line would bring the module in. `last_name_is_taken`: that name means something else where the term stands. `first_name_is_the_last`: the first name of `path` is also its last, as in `a.a`: once the line brings that name in, the path as it stands no longer reads. | `path: NamedItem`; `item: NamedItem`; `add: Box<crate::message::Import>`; `last_name: NamedItem`; `last_name_is_taken: bol`; `first_name_is_the_last: bol` |
 
 ## `WhoseWhere`
 

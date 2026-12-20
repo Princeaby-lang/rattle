@@ -69,7 +69,7 @@ fn named_or(written: &[Lifetime], others: &[Lifetime]) -> Vec<Lifetime> {
     all
 }
 
-fn names_any(types: &Inference, arguments: &[Ty], self_ty: Option<(ItemId, Ty)>) -> bool
+fn names_any(types: &Inference, arguments: &[Ty], self_ty: Option<(ItemId, Ty)>) -> bol
     requires arguments { HasAll types.now.table arguments.now }
     requires self_ty { IfSome self_ty (λ it. Has types.now.table it.1) }
 {
@@ -128,11 +128,11 @@ pub(crate) fn written_method(
     Some(types.make_with_levels(Head::Tuple, &all, levels, terms.terms.as_slice()))
 }
 
-fn is_writable(parameter: Option<&Parameter>) -> bool {
+fn is_writable(parameter: Option<&Parameter>) -> bol {
     matches!(parameter, Some(it) if !it.is_impl_trait() && !matches!(it, Parameter::Witness(_)))
 }
 
-fn any_names_level(types: &Inference, list: &[Ty]) -> bool
+fn any_names_level(types: &Inference, list: &[Ty]) -> bol
     requires { HasAll types.now.table list.now }
 {
     for &ty in list {
@@ -149,7 +149,7 @@ pub(crate) fn fits_named_lifetimes(
     types: &Inference,
     id: ItemId,
     ty: Ty,
-) -> bool
+) -> bol
     requires has { Has types.now.table ty }
     requires is_impl { IsImpl items.now id }
 {
@@ -176,7 +176,7 @@ fn capture_named(
     types: &Inference,
     ty: Ty,
     captured: &mut Captured,
-) -> bool
+) -> bol
     requires has { Has types.now.table ty }
     requires own { Has table.now pattern }
     ensures { captured.new.terms ≡ captured.old.terms }
@@ -223,7 +223,7 @@ fn captured_by_self(
     (captured, named)
 }
 
-fn capture_one(declared: Lifetime, written: Lifetime, captured: &mut Captured) -> bool
+fn capture_one(declared: Lifetime, written: Lifetime, captured: &mut Captured) -> bol
     ensures { captured.new.terms ≡ captured.old.terms }
 {
     if !is_named_lifetime(written) {
@@ -247,7 +247,7 @@ pub(crate) struct Captured {
     terms: SmallVec<(u32, Ty)>,
     /// Whether a parameter would have to name a lifetime that the type itself binds, as the `T` of
     /// `fn(T)` would for `fn(&u8)`, or stand for one type at two lifetimes.
-    misfits: bool,
+    misfits: bol,
 }
 
 impl Captured {
@@ -317,7 +317,7 @@ impl Captured {
         found
     }
 
-    fn was_given(&self, lifetime: u32) -> bool {
+    fn was_given(&self, lifetime: u32) -> bol {
         self.lifetimes.as_slice().iter().any(|it| it.0 == lifetime)
     }
 
@@ -345,7 +345,7 @@ impl Captured {
     }
 
     /// Whether the term has the lifetimes of any that the parameter has already.
-    fn allows(&self, types: &Inference, index: usize, term: Ty) -> bool
+    fn allows(&self, types: &Inference, index: usize, term: Ty) -> bol
         requires { HasSeconds types.now.table self.now.terms × Has types.now.table term }
     {
         match self.term(index) {
@@ -355,11 +355,11 @@ impl Captured {
         }
     }
 
-    fn lacks(&self, index: usize) -> bool {
+    fn lacks(&self, index: usize) -> bol {
         self.term(index).is_none()
     }
 
-    pub(super) fn is_complete(&self, item: &Item) -> bool {
+    pub(super) fn is_complete(&self, item: &Item) -> bol {
         for index in 0..item.generics().parameters().len() {
             if self.lacks(index) {
                 return false;
@@ -405,7 +405,7 @@ impl Captured {
         undecided
     }
 
-    fn decides_lifetimes(&self, table: &Table, bound: Ty) -> bool
+    fn decides_lifetimes(&self, table: &Table, bound: Ty) -> bol
         requires { Has table.now bound }
     {
         let mut walk = Preorder::new(bound);
@@ -421,14 +421,14 @@ impl Captured {
         true
     }
 
-    fn lacks_any(&self, lifetimes: &[Lifetime]) -> bool {
+    fn lacks_any(&self, lifetimes: &[Lifetime]) -> bol {
         lifetimes.iter().any(|it| match *it {
             Lifetime::Declared(index) => self.lifetime(index as usize).is_none(),
             _ => false,
         })
     }
 
-    fn has_arguments_of(&self, table: &Table, bound: Ty) -> bool
+    fn has_arguments_of(&self, table: &Table, bound: Ty) -> bol
         requires { Has table.now bound }
     {
         for &argument in table.children_at(bound) {
@@ -441,7 +441,7 @@ impl Captured {
         true
     }
 
-    fn decides(&self, table: &Table, ty: Ty) -> bool
+    fn decides(&self, table: &Table, ty: Ty) -> bol
         requires { Has table.now ty }
     {
         let mut walk = Preorder::new(ty);
@@ -500,7 +500,7 @@ fn settle_free_lifetimes(item: &Item, captured: &mut Captured)
     }
 }
 
-fn is_in_a_binding(item: &Item, lifetime: Lifetime) -> bool {
+fn is_in_a_binding(item: &Item, lifetime: Lifetime) -> bol {
     let table = item.own_table();
     for index in 0..table.len() {
         let ty = Ty::from_index(index);
@@ -511,7 +511,7 @@ fn is_in_a_binding(item: &Item, lifetime: Lifetime) -> bool {
     false
 }
 
-fn mentions(table: &Table, ty: Ty, lifetime: Lifetime) -> bool
+fn mentions(table: &Table, ty: Ty, lifetime: Lifetime) -> bol
     requires { Has table.now ty }
 {
     table.any_part(ty, |part| table.lifetimes_at(part).contains(&lifetime))
@@ -684,7 +684,7 @@ pub(super) fn capture_levels(
     }
 }
 
-fn has_stray<T: Copy>(all: &[(u32, T)], count: usize) -> bool {
+fn has_stray<T: Copy>(all: &[(u32, T)], count: usize) -> bol {
     for &(index, _) in all {
         if index as usize >= count {
             return true;

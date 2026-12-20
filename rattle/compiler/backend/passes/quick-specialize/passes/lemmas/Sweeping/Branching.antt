@@ -22,7 +22,7 @@ from Rattle.specializer_rules.specs.Following use Follows
 from Rattle.specializer_rules.specs.Lemmas.Control use
     by_new_cond, by_new_switch, by_old_cond, by_old_switch, by_unreachable, by_weakening
 from Rattle.specializer_rules.specs.Source use closes
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use Flow, normally
 from RattleDenotation.Expressions use Locals, read
@@ -30,16 +30,16 @@ from RattleLanguage.Options use bind, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Arms, Body, Operand, Statement, skip, ◌⨾◌
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Hiding.Relation use Relation, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Hiding.Relation use Relation, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleMirOptimizer.Sleeping use arms_keep_to, body_keeps_to
 from RattleSpecializer.Code use Op, Span, reads_a, slice
 from RattleSpecializer.Meaning use
     CanRun, Closes, IsOperand, Ready, Says, Spells, SpellsArms, Target, at, ends, last_arm,
     next_arm, switches, tests
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -127,7 +127,7 @@ mod _ (s : Sweep) (around : List Target) (before after : Ready) (start end : ℕ
     pub is_empty : s.plan.is_used start ≡ false → body ≡ skip
     pub through :
         s.plan.is_used start ≡ false → here ≡ suc start → Closes s.old Op.case start to → Through
-    pub keeps_to : (may : Bool) → body_keeps_to may old ≡ true → body_keeps_to may body ≡ true
+    pub keeps_to : (may : Bol) → body_keeps_to may old ≡ true → body_keeps_to may body ≡ true
 
   case_stays : (here : ℕ)
       → Closes s.old Op.case start here
@@ -232,7 +232,7 @@ mod _ (s : Sweep) (around : List Target) (before after : Ready) (start end : ℕ
         → Runs (Waits s start l) skip (arm_for old bits) (Idle s around (suc end) target l)
     pub is_empty : s.plan.is_used start ≡ false → (bits : ℕ) → arm_for arms bits ≡ skip
     pub through : s.plan.is_used start ≡ false → here ≡ suc start → 1 < count → Through
-    pub keeps_to : (may : Bool) → arms_keep_to may old ≡ true → arms_keep_to may arms ≡ true
+    pub keeps_to : (may : Bol) → arms_keep_to may old ≡ true → arms_keep_to may arms ≡ true
 
   case_again : (here : ℕ)
       → Closes s.old Op.case start here
@@ -333,7 +333,7 @@ mod _ (s : Sweep) (around : List Target) (before after : Ready) (start end : ℕ
                 first
                 (image s needed))
         → Runs (InStep s start) (first ⨾ skip) (old ⨾ skip) (Ends s around (suc end))
-        → ((may : Bool)
+        → ((may : Bol)
             → body_keeps_to may (old ⨾ skip) ≡ true
             → body_keeps_to may (first ⨾ skip) ≡ true)
         → Done old
@@ -386,7 +386,7 @@ mod _ (s : Sweep) (around : List Target) (before after : Ready) (start end : ℕ
         → Arm middle end on_false
         → Done (Statement.cond a on_true on_false)
     swept_cond middle {on_true} {on_false} kind cases first second =
-        let either : (holds : Bool)
+        let either : (holds : Bol)
             → Runs (InStep s start) (cond holds first.body second.body)
                 (cond holds on_true on_false) (Ends s around (suc end)) =
           elim [ true ↦ first.follows | false ↦ second.follows ] in
@@ -411,14 +411,14 @@ mod _ (s : Sweep) (around : List Target) (before after : Ready) (start end : ℕ
                   (second.spells used wider covers) (end_again used))
               (λ setting. by_old_cond setting _ _ _ _ a λ holds.
                 by_new_cond setting _ _ _ _ (renamed s a) holds
-                  (λ now l m h. ap (λ it. bind it as_bool) (same_test used now l m h.0) ∙ h.1)
+                  (λ now l m h. ap (λ it. bind it as_bol) (same_test used now l m h.0) ∙ h.1)
                   (by_weakening setting _ _ _ _ (λ _ _ _ h. h.0) (λ _ _ _ h. h)
                     (either holds setting)))
               λ may p.
                 grind_qf only
                   (first.keeps_to may (grind_qf only p), second.keeps_to may (grind_qf only p)))
           λ unused.
-            let empty : (holds : Bool) → cond holds first.body second.body ≡ skip = elim [
+            let empty : (holds : Bol) → cond holds first.body second.body ≡ skip = elim [
               | true ↦ first.is_empty unused
               | false ↦ second.is_empty unused
             ] in

@@ -38,12 +38,12 @@ impl<'a> Builder<'a> {
         number
     }
 
-    /// Gives its number. The proof may use `handed`.
+    /// Gives its number. The prof may use `handed`.
     pub(crate) fn add_generated_hand(
         &mut self,
         info: Expr<'a>,
         clauses: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         let (x, number) = (self.exprs, count(self.resources.hands.infos.len()));
         let hand = Hand {
@@ -52,7 +52,7 @@ impl<'a> Builder<'a> {
             inputs: Vec::new(),
             outputs: Vec::new(),
             rest_model: self.models_of(&[]),
-            proof: Some(x.function(&["handed"], proof)),
+            prof: Some(x.function(&["handed"], prof)),
         };
         let hands = &mut self.resources.hands;
         hands.infos.push(info);
@@ -77,7 +77,7 @@ impl<'a> Builder<'a> {
                 model: value.model,
                 parameter,
                 term: value.typed.term,
-                proof: self.exprs.call("same_model", &[value.model]),
+                prof: self.exprs.call("same_model", &[value.model]),
             });
         }
     }
@@ -90,7 +90,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn as_parameter(&self, model: Expr<'a>) -> Option<(Expr<'a>, Expr<'a>)> {
         for it in &self.state.passed {
             if it.model == model {
-                return Some((self.parameter_model(*it), it.proof));
+                return Some((self.parameter_model(*it), it.prof));
             }
         }
         None
@@ -104,7 +104,7 @@ impl<'a> Builder<'a> {
                 let model = x.apply(x.the("models"), &[self.local(binding.variable)]);
                 passed.push(AsPassed {
                     model,
-                    proof: crate::certificate::cuts::tie(
+                    prof: crate::certificate::cuts::tie(
                         x,
                         x.library("Model"),
                         model,
@@ -125,7 +125,7 @@ impl<'a> Builder<'a> {
             .filter(|it| target.as_passed(it.variable).is_some())
         {
             ties.push(match self.state.as_passed(binding.variable) {
-                Some(it) => it.proof,
+                Some(it) => it.prof,
                 None => self
                     .lost("a parameter that one of the paths to here has changed")
                     .term,
@@ -145,7 +145,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// For a loop's head.
+    /// For a lop's head.
     pub(crate) fn rest_binding(&self, rest: Hole) -> Expr<'a> {
         self.exprs.call("whole_ghost", &[self.rest_variable(), self.exprs.at(rest)])
     }
@@ -178,7 +178,7 @@ impl<'a> Builder<'a> {
             outputs: inputs.clone(),
             inputs,
             rest_model,
-            proof: None,
+            prof: None,
         };
         let same = self.hand_over(&hand, x.library("hand_exchange"), Some(on_return), false);
         let is = |position: usize| x.along(listed_at(x, x.on(same), count(position)));

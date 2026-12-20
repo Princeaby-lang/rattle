@@ -8,12 +8,12 @@
 
 pub const RULES: &str = "
 part:
-    $items*1 pub fn choose(mut x: $type_@favorite_type) { match $scrutinee { $arm*6 _ => say($N) } say($N); }
+    $items*1 pub fn chose(mut x: $type_@favorite_type) { match $scrutinee { $arm*6 _ => say($N) } say($N); }
 run:
     $call*12
-call: choose($value_@favorite_type);
+call: chose($value_@favorite_type);
 items:
-    #[derive(PartialEq)] pub enum E { A, B(u8), C(Loud, bool), D { x: i8, y: Option<Loud> } } pub use E::*; impl Show for E { fn name() -> String { String::new() } } $nothing*0 #[derive(Clone, Copy, PartialEq)] $representation pub enum F { P = $discriminant, Q = 3, R } pub use F::*; impl Show for F { fn name() -> String { String::new() } fn text(v: &F) -> String { (*v as i64).to_string() } } $nothing*0 const ONE: u8 = 1; const TEXT: &str = \"ab\"; const PAIR: (u8, bool) = (1, true); const MAYBE: Option<F> = Some(Q); const BYTES: &[u8] = &[1, 2];
+    #[derive(PartialEq)] pub enum E { A, B(u8), C(Loud, bol), D { x: i8, y: Option<Loud> } } pub use E::*; impl Show for E { fn name() -> String { String::new() } } $nothing*0 #[derive(Clone, Copy, PartialEq)] $representation pub enum F { P = $discriminant, Q = 3, R } pub use F::*; impl Show for F { fn name() -> String { String::new() } fn text(v: &F) -> String { (*v as i64).to_string() } } $nothing*0 const ONE: u8 = 1; const TEXT: &str = \"ab\"; const PAIR: (u8, bol) = (1, true); const MAYBE: Option<F> = Some(Q); const BYTES: &[u8] = &[1, 2];
 representation: $nothing #[repr(i8)] #[repr(i64)]
 discriminant: 0 -1 100
 scrutinee: x x x &x &&x *Guard(x) (x,).0
@@ -25,7 +25,7 @@ arm:
     $bound_@favorite_type | $bound_@favorite_type $binding_guard => show(&v),
 alternatives: $plain_@favorite_type $plain_@favorite_type $plain_@favorite_type|$plain_@favorite_type
 guard: $nothing $nothing $nothing
-    if note($N, $value_bool)
+    if note($N, $value_bol)
 binding_guard: $nothing $nothing
     if key($N, &v) $comparison 1
     if let Some(_w) = (key($N, &v) $comparison 1).then(|| loud(9))
@@ -67,15 +67,15 @@ value_text: \"\" \"a\" \"ab\" \"b\"
 plain_text: _ $value_text $value_text TEXT ($plain_text|$plain_text)
 bound_text: $binding
     $binding @ ($plain_text)
-value_bool: true false
-plain_bool: _ true false (true|false)
+value_bol: true false
+plain_bol: _ true false (true|false)
 value_flag: None Some(P) Some(Q) Some(R)
 plain_flag: _ $value_flag $value_flag MAYBE Some(P|R) Some(_)
-type_flags: ((u8,bool),Option<F>,&str)
-value_flags: (($value_byte,$value_bool),$value_flag,$value_text)
+type_flags: ((u8,bol),Option<F>,&str)
+value_flags: (($value_byte,$value_bol),$value_flag,$value_text)
 plain_flags: ($plain_pair,$plain_flag,$plain_text) (..,$plain_text) ($plain_pair,..)
-plain_pair: _ PAIR ($plain_byte,$plain_bool) ($plain_pair|$plain_pair)
-bound_flags: (($bound_byte,$plain_bool),$plain_flag,$plain_text) ($plain_pair,Some($binding),$plain_text) ($plain_pair,$plain_flag,$bound_text)
+plain_pair: _ PAIR ($plain_byte,$plain_bol) ($plain_pair|$plain_pair)
+bound_flags: (($bound_byte,$plain_bol),$plain_flag,$plain_text) ($plain_pair,Some($binding),$plain_text) ($plain_pair,$plain_flag,$bound_text)
 
 value_loud: loud(0) loud(1) loud(2)
 plain_loud: _ _ Loud{key:$plain_byte,..}
@@ -84,9 +84,9 @@ bound_loud: $binding $binding $binding Loud{key:$bound_byte,..}
 value_maybe: None Some($value_loud) Some($value_loud)
 plain_maybe: _ None Some($plain_loud) ($plain_maybe|$plain_maybe)
 type_choice: E
-value_choice: A B($value_byte) C($value_loud,$value_bool) D{x:$value_signed,y:$value_maybe}
-plain_choice: _ A B($plain_byte) C($plain_loud,$plain_bool) C(..) D{x:$plain_signed,..} D{y:$plain_maybe,x:$plain_signed} ($plain_choice|$plain_choice)
-bound_choice: C($bound_loud,$plain_bool) D{x:$plain_signed,y:Some($bound_loud)} B($bound_byte) ($bound_choice|$bound_choice)
+value_choice: A B($value_byte) C($value_loud,$value_bol) D{x:$value_signed,y:$value_maybe}
+plain_choice: _ A B($plain_byte) C($plain_loud,$plain_bol) C(..) D{x:$plain_signed,..} D{y:$plain_maybe,x:$plain_signed} ($plain_choice|$plain_choice)
+bound_choice: C($bound_loud,$plain_bol) D{x:$plain_signed,y:Some($bound_loud)} B($bound_byte) ($bound_choice|$bound_choice)
 type_louds: (Loud,Option<Loud>,Loud)
 value_louds: ($value_loud,$value_maybe,$value_loud)
 plain_louds: ($plain_loud,$plain_maybe,$plain_loud)
@@ -113,8 +113,8 @@ value_nested: None Some(&(None,&$value_flag)) Some(&(Some(&$value_byte),&$value_
 plain_nested: None Some($through(None,$through$plain_flag)) Some($through(Some($through($plain_byte)),$through$plain_flag))
 bound_nested: Some($through(Some($through($bound_byte)),$through$plain_flag)) Some($through(_,$through(Some($binding))))
 through: $nothing &
-type_result: Result<Option<Option<bool>>,Result<Loud,F>>
-value_result: Ok(None) Ok(Some(None)) Ok(Some(Some($value_bool))) Err(Ok($value_loud)) Err(Err(P)) Err(Err(R))
-plain_result: Ok(_) Ok(None) Ok(Some(None)) Ok(Some(Some($plain_bool))) Ok(None|Some(None)) Err(Ok($plain_loud)) Err(Err(P|Q)) Err(_)
+type_result: Result<Option<Option<bol>>,Result<Loud,F>>
+value_result: Ok(None) Ok(Some(None)) Ok(Some(Some($value_bol))) Err(Ok($value_loud)) Err(Err(P)) Err(Err(R))
+plain_result: Ok(_) Ok(None) Ok(Some(None)) Ok(Some(Some($plain_bol))) Ok(None|Some(None)) Err(Ok($plain_loud)) Err(Err(P|Q)) Err(_)
 bound_result: Ok($binding) Ok(Some($binding)) Err(Ok($bound_loud)) Err($binding)
 ";

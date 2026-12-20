@@ -20,11 +20,11 @@ from RattleOwnership.Setting {𝓁} use
 from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleSep.Ghost {𝓁} use reset
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, assoc, assoc', comm, drop_emp, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use only_part
 from RattleTypes.Builtin.Owned {𝓁} use interchange
@@ -57,19 +57,19 @@ pub record Scope : Type 0 where
   -- It has this age, so that the borrows around it can wait for it.
   pub age : ℕ
   -- Its ghost name is greater than this, so that their names can follow it.
-  pub floor : ℕ
+  pub flor : ℕ
 
 -- A note can say f.
-pub record IsNote (floor : ℕ) (f : Later) : Type 0 where
+pub record IsNote (flor : ℕ) (f : Later) : Type 0 where
   pub names : List ℕ
   pub combine : List Model → Model
   pub is : (π : Ends) → f π ≡ combine (map π names)
-  pub reads : ReadsAfter floor f
+  pub reads : ReadsAfter flor f
 
 -- When the scope ends, v can be told.
 abbrev pub fforeseen : Scope → Later → Formula
 fforeseen scope v =
-    fsome ((f : Later) × IsNote scope.floor f)
+    fsome ((f : Later) × IsNote scope.flor f)
       λ z. fends_as v z.0 ⋆ flender scope.age scope.bound (fvalued (λ _. ftrue) v)
 
 -- One half of γ, whose value is v.
@@ -86,10 +86,10 @@ cut_after_is : (a b : List ℕ) (G : List Model → List Model → Model) (π : 
 cut_after_is [] b G π = refl
 cut_after_is (γ ∷ a) b G π = cut_after_is a b (λ ys. G (π γ ∷ ys)) π
 
-note_of_both : {floor : ℕ} {f g : Later} (F : Model → Model → Model)
-    → IsNote floor f
-    → IsNote floor g
-    → IsNote floor λ π. F (f π) (g π)
+note_of_both : {flor : ℕ} {f g : Later} (F : Model → Model → Model)
+    → IsNote flor f
+    → IsNote flor g
+    → IsNote flor λ π. F (f π) (g π)
 note_of_both F a b =
     let G = λ (xs ys : List Model). F (a.combine xs) (b.combine ys) in
     record {
@@ -128,18 +128,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   ends_as_pair F v v' w w' = observed_from_both _ _ λ π p q i. F (p i) (q i)
 
   pub valued_at : (P : Model → Formula) (m : Model) → mean (P m) ⊢ valued P λ _. m
-  valued_at P m = choosing _ m (ends_as_itself λ _. m)
+  valued_at P m = chosing _ m (ends_as_itself λ _. m)
 
   pub with_its_model : {P : Assertion} (m : Model) → P ⊢ P ∗ has_model λ _. m
   with_its_model m = alone ⨾ mono itself (valued_at (λ _. ftrue) m)
 
   pub model_under : (F : Model → Model) (v : Later) → has_model v ⊢ has_model λ π. F (v π)
-  model_under F v = for_each λ m. choosing _ (F m) (mono itself (ends_as_under F v λ _. m))
+  model_under F v = for_each λ m. chosing _ (F m) (mono itself (ends_as_under F v λ _. m))
 
   pub valued_as : (P : Model → Formula) (v w : Later) → valued P w ∗ ends_as v w ⊢ valued P v
   valued_as P v w =
       for_each_beside _ _
-        λ m. choosing _ m (assoc _ _ _ ⨾ mono itself (comm _ _ ⨾ ends_as_trans v w λ _. m))
+        λ m. chosing _ m (assoc _ _ _ ⨾ mono itself (comm _ _ ⨾ ends_as_trans v w λ _. m))
 
   -- ---- Values that can be told
 
@@ -157,7 +157,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       entailed (valued_at (λ _. ftrue) m ⨾ already scope.age scope.bound _)
       ▸ promise _ _ (ftold λ _. m)
       ▸ entailed (
-          choosing _
+          chosing _
             (λ _. m, record { names = []; combine = λ _. m; is = λ _. refl; reads = λ _ _ _. refl })
             (ends_as_itself (λ _. m) ⨾ comm _ _))
 
@@ -177,7 +177,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   valued_tells P v = for_each λ m.
       mono itself (observed_twice _)
       ⨾ assoc' _ _ _
-      ⨾ mono (choosing _ m itself) (choosing _ m add_emp)
+      ⨾ mono (chosing _ m itself) (chosing _ m add_emp)
 
   pub foreseen_twice :
       (scope : Scope) (v : Later) → foreseen scope v ⇛ foreseen scope v ∗ foreseen scope v
@@ -187,19 +187,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "all" ] [ "e", "f", "a" ] (mono (observed_twice _) itself ⨾ assoc _ _ _)
     update [ "a" ] [ "a", "b" ] (promise_also _ _ (ftold v) (ftold v) (valued_tells (λ _. ftrue) v))
     have [ "e", "a" ] [ "a" ] itself
-    finish [ "a", "f", "b" ] (mono (choosing _ z itself) (choosing _ z itself))
+    finish [ "a", "f", "b" ] (mono (chosing _ z itself) (chosing _ z itself))
 
   -- What a loan ends with is known when it comes back.
   -- The lender's value is a function of the last one.
   pub foreseen_loan :
       {α : Lifetime} (scope : Scope) (P : Model → Formula) (f : Model → Model) (ε : ℕ)
       → α ⊑ scope.bound
-      → scope.floor < ε
+      → scope.flor < ε
       → let back = lender scope.age α (fvalued P λ π. f (π ε)) in
         back ⇛ back ∗ foreseen scope λ π. f (π ε)
   foreseen_loan {α} scope P f ε shorter later =
       let v : Later = λ π. f (π ε) in
-      let is_note : IsNote scope.floor v = record {
+      let is_note : IsNote scope.flor v = record {
         names = [ ε ];
         combine = λ parts. f (only_part parts);
         is = λ _. refl;
@@ -212,7 +212,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         have [ "told" ] [ "told" ] (lender_waits _ _ _ ⨾ eventually_longer _ _ shorter)
         update [ "told" ] [ "told" ] (promise _ _ (ftold v))
         finish [ "back", "told" ]
-            (mono itself (choosing _ (v, is_note) (ends_as_itself v ⨾ comm _ _)))
+            (mono itself (chosing _ (v, is_note) (ends_as_itself v ⨾ comm _ _)))
 
   pub foreseen_both : (scope : Scope) (F : Model → Model → Model) (v w : Later)
       → foreseen scope v ∗ foreseen scope w ⇛ foreseen scope λ π. F (v π) (w π)
@@ -227,7 +227,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ eventually_both _ _ (mean (ftold v)) (mean (ftold w))
         ⨾ eventually_mono scope.age scope.bound both_told)
     update [ "told" ] [ "told" ] (promise _ _ (ftold λ π. F (v π) (w π)))
-    finish [ "same", "told" ] (choosing _ (λ π. F (x.0 π) (y.0 π), note_of_both F x.1 y.1) itself)
+    finish [ "same", "told" ] (chosing _ (λ π. F (x.0 π) (y.0 π), note_of_both F x.1 y.1) itself)
     where
       both_told : mean (ftold v) ∗ mean (ftold w) ⊢ mean (ftold λ π. F (v π) (w π))
       both_told = by do
@@ -235,7 +235,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         m ← obtain "a" itself
         n ← obtain "b" itself
         exact [ "a", "b" ] (
-            choosing _ (F m n)
+            chosing _ (F m n)
               (mono drop_emp drop_emp ⨾ ends_as_pair F v (λ _. m) w (λ _. n) ⨾ add_emp))
 
   pub foreseen_as :
@@ -250,12 +250,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         mono (lender_waits _ _ (ftold w)) itself
         ⨾ eventually_then _ _ _ _ (second _ ⨾ valued_as (λ _. ftrue) v w))
     update [ "told" ] [ "told" ] (promise _ _ (ftold v))
-    finish [ "note", "told" ] (choosing _ z itself)
+    finish [ "note", "told" ] (chosing _ z itself)
 
   pub foreseen_outside : (inner outer : Scope) (v : Later)
       → inner.bound ⊑ outer.bound
       → outer.age ≤ inner.age
-      → outer.floor ≤ inner.floor
+      → outer.flor ≤ inner.flor
       → foreseen inner v ⇛ foreseen outer v
   foreseen_outside inner outer v shorter older higher = by do
     begin [ "all" ]
@@ -264,13 +264,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "told" ] [ "told" ]
         (lender_waits _ _ _ ⨾ eventually_longer _ _ shorter ⨾ eventually_younger _ _ _ _ older)
     update [ "told" ] [ "told" ] (promise outer.age _ (ftold v))
-    let is_note : IsNote outer.floor z.0 = record {
+    let is_note : IsNote outer.flor z.0 = record {
       names = z.1.names;
       combine = z.1.combine;
       is = z.1.is;
       reads = λ π ρ h. z.1.reads π ρ λ δ l. h δ omega;
     }
-    finish [ "same", "told" ] (choosing _ (z.0, is_note) itself)
+    finish [ "same", "told" ] (chosing _ (z.0, is_note) itself)
 
   -- ---- Names that follow such a value
 
@@ -290,22 +290,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "a", "e" ] [ "a" ] itself
     have [ "b", "f" ] [ "b" ] itself
     finish [ "a", "b", "all" ] (
-        mono (choosing _ (z.1.names, z.1.combine) itself)
-          (mono (choosing _ (z.1.names, z.1.combine) itself) (choosing _ z itself)))
+        mono (chosing _ (z.1.names, z.1.combine) itself)
+          (mono (chosing _ (z.1.names, z.1.combine) itself) (chosing _ z itself)))
 
   pub tracking_note : (γ : ℕ) (v : Later) → mean (ftracking γ v) ⊢ exists (note γ)
-  tracking_note γ v = for_each λ z. choosing _ (follows_names z.0 z.1) (first _)
+  tracking_note γ v = for_each λ z. chosing _ (follows_names z.0 z.1) (first _)
 
   pub tracking_model :
       (γ : ℕ) (v : Later) (m : Model) → mean (ftracking γ v) ∗ ends_as v (λ _. m) ⊢ tracks γ m
   unfolding tracks
-  tracking_model γ v m = for_each_beside _ _ λ z. choosing _ (follows_names z.0 z.1) (
+  tracking_model γ v m = for_each_beside _ _ λ z. chosing _ (follows_names z.0 z.1) (
       assoc _ _ _
       ⨾ mono itself
           (observed_from_both (λ π. v π ≡ z.1 (map π z.0)) (λ π. v π ≡ m) λ π p q. sym q ∙ p))
 
   pub tracking_ends : (scope : Scope) (γ : ℕ) (v : Later)
-      → γ ≤ scope.floor
+      → γ ≤ scope.flor
       → mean (ftracking γ v) ∗ foreseen scope v ⊢ ends_as (λ π. π γ) v
   tracking_ends scope γ v earlier = by do
     from [ "note", "same" ]

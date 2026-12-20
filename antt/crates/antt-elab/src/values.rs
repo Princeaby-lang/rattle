@@ -25,7 +25,7 @@ pub(crate) mod heads;
 pub(crate) mod lets;
 mod marks;
 mod metas;
-pub(crate) mod proofs;
+pub(crate) mod profs;
 pub(crate) mod read;
 pub(crate) mod refused;
 pub(crate) mod share;
@@ -161,7 +161,7 @@ impl Source for Items<'_> {
         }
     }
 
-    fn has_holes(&self, def: u32) -> bool {
+    fn has_holes(&self, def: u32) -> bol {
         (self.3).is_some_and(|it| it.stands_by_its_signature(DefId(def)).is_some())
     }
 
@@ -177,14 +177,14 @@ impl Source for Items<'_> {
     reason = "the machine notes what it reads of the items that they name"
 )]
 pub(crate) fn taken(g: &Globals, m: &mut Machine<'_>, terms: &[TmId]) -> Vec<Tm> {
-    let (nodes, roots) = antt_text::door::nodes_of(g.showing(), terms);
-    m.terms_from(&nodes, &roots).expect("terms")
+    let (nodes, rots) = antt_text::dor::nodes_of(g.showing(), terms);
+    m.terms_from(&nodes, &rots).expect("terms")
 }
 
 /// What a task has read, of items that the session shows; whether an item or a body was among it that the session does not show;
 /// the limits that were caught in it; and an item that it has taken in by itself.
 type SoFar = (
-    std::cell::RefCell<(Trace, bool)>,
+    std::cell::RefCell<(Trace, bol)>,
     std::cell::RefCell<Vec<Resource>>,
     std::cell::Cell<Option<ItemRef>>,
 );
@@ -204,7 +204,7 @@ pub(crate) fn note_a_read(
     g: &Globals,
     own: &[ItemRef],
     (what, id): (u8, u32),
-    to: &mut (Trace, bool),
+    to: &mut (Trace, bol),
 ) {
     use ReadKind::{Answer, Body, Interface, Rank};
     let (it, kind) = (
@@ -339,7 +339,7 @@ pub(crate) fn to_be_shown<R>(
 fn run<R>(
     seen: Seen<'_>,
     limits: Limits,
-    shown: bool,
+    shown: bol,
     work: impl for<'h> FnOnce(&mut Machine<'h>, &SoFar) -> R,
 ) -> Ended<R> {
     #[expect(
@@ -396,7 +396,7 @@ fn run_on<R>(
             .max_steps
             .saturating_mul(if marked.is_some() { 16 } else { 1 }),
         bytes: limits.max_bytes,
-        floor: limits.stack.floor(),
+        flor: limits.stack.flor(),
     };
     let ended = {
         let items = Items(g, Default::default(), marked, seen);

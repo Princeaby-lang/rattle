@@ -105,7 +105,7 @@ fn items(text: &str) -> Vec<String> {
 }
 
 /// [`BLOCK`], left at the cuts that `at` holds for.
-fn cut(at: impl Fn(usize) -> bool) -> String {
+fn cut(at: impl Fn(usize) -> bol) -> String {
     let (mut above, mut text) = (String::new(), String::new());
     for (k, part) in BLOCK.split("-- cut\n").enumerate() {
         let between = format!("\nbetween{k} : N\nbetween{k} = z\n\n");
@@ -135,8 +135,8 @@ from lib.File.X N z (λ x _. x) use last, all
 p : Id (X.D N z (λ x _. x)) last (X.Y.h N z (λ x _. x) z (s z))
 p = refl
 ";
-    let room = super::axioms::Room::new("blocks-parts");
-    for cache in [None, Some(&*room.0), Some(&*room.0)] {
+    let rom = super::axioms::Rom::new("blocks-parts");
+    for cache in [None, Some(&*rom.0), Some(&*rom.0)] {
         assert!(run(text, &cut(|_| true), cache).accepted());
     }
 }

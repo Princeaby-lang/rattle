@@ -1,6 +1,6 @@
 // Modified by Anthropic, 2026-12-14
 
-//! Adapters that leave out the items that a function chooses.
+//! Adapters that leave out the items that a function choses.
 
 use crate::intrinsics::wrapping_add;
 use crate::marker::Model;
@@ -17,8 +17,8 @@ impl<I, P> Model for Filter<I, P> {
     ghost Filter = { λ iter predicate. record { source = iter; function = predicate } };
 }
 
-impl<T: Drop, I: Iterator<Item = T>, P: FnMut(&T) -> bool + Unconditional> Filter<I, P> {
-    /// One loop, which doesn't branch on the answers. It hides `Iterator`'s, which can't say when it ends.
+impl<T: Drop, I: Iterator<Item = T>, P: FnMut(&T) -> bol + Unconditional> Filter<I, P> {
+    /// One lop, which doesn't branch on the answers. It hides `Iterator`'s, which can't say when it ends.
     #[partial]
     #[never_panics]
     pub fn count(mut self) -> usize
@@ -58,7 +58,7 @@ impl<T: Drop, I: Iterator<Item = T>, P: FnMut(&T) -> bool + Unconditional> Filte
             × ((x : _) → T-Drop.drop-total_if this-call x)
         }
     {
-        loop {
+        lop {
             let item = self.next()?;
             if index == 0 {
                 return Some(item);
@@ -72,7 +72,7 @@ impl<T, I, P> Iterator for Filter<I, P>
 where
     T: Drop,
     I: Iterator<Item = T>,
-    P: FnMut(&T) -> bool + Unconditional,
+    P: FnMut(&T) -> bol + Unconditional,
 {
     type Item = T;
 
@@ -122,7 +122,7 @@ impl<T, I, P> DoubleEndedIterator for Filter<I, P>
 where
     T: Drop,
     I: Iterator<Item = T> + DoubleEndedIterator,
-    P: FnMut(&T) -> bool + Unconditional,
+    P: FnMut(&T) -> bol + Unconditional,
 {
     ghost next_back_gives = {
         specs.iter.Seeks I-DoubleEndedIterator.next_back_gives (specs.iter.AtRef P-FnMut.post) true
@@ -131,7 +131,7 @@ where
     #[partial]
     #[inline]
     fn next_back(&mut self) -> Option<T> {
-        loop {
+        lop {
             let item = self.iter.next_back()?;
             if (self.predicate)(&item) {
                 return Some(item);
@@ -194,7 +194,7 @@ where
     #[partial]
     #[inline]
     fn next_back(&mut self) -> Option<B> {
-        loop {
+        lop {
             let item = self.iter.next_back()?;
             if let Some(found) = (self.function)(item) {
                 return Some(found);
@@ -207,7 +207,7 @@ where
 pub struct TakeWhile<I, P> {
     pub(super) iter: I,
     pub(super) predicate: P,
-    pub(super) is_done: bool,
+    pub(super) is_done: bol,
 }
 
 impl<I, P> Model for TakeWhile<I, P> {
@@ -219,7 +219,7 @@ impl<T, I, P> Iterator for TakeWhile<I, P>
 where
     T: Drop,
     I: Iterator<Item = T>,
-    P: FnMut(&T) -> bool + Unconditional,
+    P: FnMut(&T) -> bol + Unconditional,
 {
     type Item = T;
 
@@ -274,7 +274,7 @@ where
 pub struct SkipWhile<I, P> {
     pub(super) iter: I,
     pub(super) predicate: P,
-    pub(super) is_done: bool,
+    pub(super) is_done: bol,
 }
 
 impl<I, P> Model for SkipWhile<I, P> {
@@ -286,7 +286,7 @@ impl<T, I, P> Iterator for SkipWhile<I, P>
 where
     T: Drop,
     I: Iterator<Item = T>,
-    P: FnMut(&T) -> bool + Unconditional,
+    P: FnMut(&T) -> bol + Unconditional,
 {
     type Item = T;
 

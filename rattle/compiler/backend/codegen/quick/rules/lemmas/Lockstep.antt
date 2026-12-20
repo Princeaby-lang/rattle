@@ -20,13 +20,13 @@ from Rattle.wide_run.specs.Lemmas.Trailing use
 from Rattle.wide_run.specs.Run use
     AreBytes, AreWords, Bytes, Junk, Mem, go, load, perm_of, refill, store, ◌⊑◌
 from Rattle.x64_refinement.specs.Lemmas.Places.Digits use word_bytes-shift
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Memory use allowed, can_write, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     load_bytes-lt, store_bytes-lt, store_bytes_inside, store_bytes_outside
 from RattleLists.Cases use below_or_beyond
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -95,7 +95,7 @@ mod _ (old new : Program) (placement : Placement)
       (move old placement source m.space.symbol ≡ halts)
       ⊎ ((m ≡ n) × AreBytes m.at × Both source target m)
 
-  abbrev Keeps : (moved : Bool) → State → State → Mem → Type 0
+  abbrev Keeps : (moved : Bol) → State → State → Mem → Type 0
   Keeps moved source target m =
       Trails (meaning old placement) (meaning new placement) Alike moved source m target m
 
@@ -104,15 +104,15 @@ mod _ (old new : Program) (placement : Placement)
       → act program placement now m ≡ perform it m
   acts _ _ m is_move = ap (λ it. perform it m) is_move
 
-  after_sliding : (source : State) (m : Mem) {ready : State} {moved : Bool} {target : State}
+  after_sliding : (source : State) (m : Mem) {ready : State} {moved : Bol} {target : State}
       → Slides new placement m.space.symbol target ready
-      → ((moved : Bool) → Keeps moved source ready m)
+      → ((moved : Bol) → Keeps moved source ready m)
       → Keeps moved source target m
   after_sliding _ _ stays rest = rest _
   after_sliding source m {target = target} (steps is_move more) rest =
       target_steps _ m (acts new target m is_move) λ _. after_sliding source m more rest
 
-  mod _ {moved : Bool} (source target : State) (m : Mem) (are_bytes : AreBytes m.at) where
+  mod _ {moved : Bol} (source target : State) (m : Mem) (are_bytes : AreBytes m.at) where
     both_step : (next later : State) (after : Mem)
         → act old placement source m ≡ go (λ _. next) after
         → act new placement target m ≡ go (λ _. later) after
@@ -190,7 +190,7 @@ mod _ (old new : Program) (placement : Placement)
       (follows : (symbol : ℕ → ℕ) (rank : ℕ) (source target : State)
         → Related symbol rank source target
         → Follows old new placement symbol (Related symbol) rank source target) where
-    keeps : (bound rank : ℕ) (moved : Bool) (source target : State) (m : Mem)
+    keeps : (bound rank : ℕ) (moved : Bol) (source target : State) (m : Mem)
         → rank < bound
         → AreBytes m.at
         → Related m.space.symbol rank source target

@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A value on loan goes to a variable's room, which may be where it is.
+-- A value on loan goes to a variable's rom, which may be where it is.
 
 from Prim.Native.Nat use max, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use op_at
-from Rattle.flat_ir.types use Room
-from Rattle.flat_rules.specs.Lemmas.Reading.Building use own_is_not_in_room
+from Rattle.flat_ir.types use Rom
+from Rattle.flat_rules.specs.Lemmas.Reading.Building use own_is_not_in_rom
 from Rattle.flat_rules.specs.Lemmas.Reading.Finding use finish_by_moving
 from Rattle.flat_rules.specs.Lemmas.Reading.Giving use same_update
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use lent_from
@@ -44,9 +44,9 @@ from RattleLists.Cases use by_test
 from RattleTables.Table use IsIn
 from RattleTrees.Node use ◌⊕◌
 from RattleTrees.Tree use Tree
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -59,7 +59,7 @@ same_or_apart first second size near =
     by_test (eqb first second || leb (first + size) second || leb (second + size) first)
       (λ is. grind_qf only is) λ other. absurd (near (grind_qf only other) (grind_qf only other))
 
-has_shared : (first second size : ℕ) (is_whole : Bool)
+has_shared : (first second size : ℕ) (is_whole : Bol)
     → (first < second + size) × (second < first + size)
     → in_range (range first (cond is_whole (padded size) size)) (max first second) ≡ true
 has_shared _ _ _ true near = grind_qf only near
@@ -75,21 +75,21 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
   abbrev size : ℕ
   size = size_of it loan.local
 
-  -- A value that another variable's room has is padded, as that room is.
-  pub all_of_room_or_apart : (variable own : ℕ) (room : Room)
+  -- A value that another variable's rom has is padded, as that rom is.
+  pub all_of_rom_or_apart : (variable own : ℕ) (rom : Rom)
       → it.home variable ≡ stored (memory own)
-      → (get_elem? it.program.objects (op_at it.program own).c ≡ some room)
-        × (room.size ≡ padded size)
+      → (get_elem? it.program.objects (op_at it.program own).c ≡ some rom)
+        × (rom.size ≡ padded size)
       → ((lender : Local) → loan.source ≡ buffer lender → loan.is_whole ≡ true)
       → let start = start_of it (op_at it.program own).c in
         (address ≡ start) ⊎ (address + size ≤ start) ⊎ (start + size ≤ address)
-  all_of_room_or_apart variable own room is_home (exists, sized) is_padded =
+  all_of_rom_or_apart variable own rom is_home (exists, sized) is_padded =
       let object = (op_at it.program own).c in
       let start = start_of it object in
       same_or_apart address start size λ near differs.
         let shared = max address start in
-        let lasts = (settled.rest.is_placed.rooms variable own is_home).lasts in
-        let has : Has it object shared = (room, exists, omega only, omega only (near, sized)) in
+        let lasts = (settled.rest.is_placed.roms variable own is_home).lasts in
+        let has : Has it object shared = (rom, exists, omega only, omega only (near, sized)) in
         let has_bytes : 0 < size = omega only near in
         let by : (source : Source)
             → loan.source ≡ source
@@ -103,7 +103,7 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
                   (has_shared address start size loan.is_whole near) has
             | caller ↦ λ same _.
                 let place : address + (shared - address) ≡ shared = omega only in
-                own_is_not_in_room it valid settled loan shared variable own same is_home
+                own_is_not_in_rom it valid settled loan shared variable own same is_home
                   (rw place at (
                     lent_from it known now loan pointer (shared - address) settled is_lent
                       (omega only near)))
@@ -114,8 +114,8 @@ mod _ (it : Run) {scope : Scope} {known : Known} {now : MirState} {any_bytes : B
                   (λ test.
                     let equal : other ≡ object = grind_qf only test in
                     let (found, is_found, above, below) = rw equal at padded_inside in
-                    let is_room = some-injective found room (sym is_found ∙ exists) in
-                    differs (omega only (above, rw is_room at below, sized)))
+                    let is_rom = some-injective found rom (sym is_found ∙ exists) in
+                    differs (omega only (above, rw is_rom at below, sized)))
                   λ test.
                     share_nothing it valid object other shared
                       (inr (inl (lasts, grind_qf only test))) has
@@ -149,7 +149,7 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState} (ready : IsReady
         (has_byte_of it _ own _ lies (is_in_range it address size i inside)) object is_new has
   under_is_old (buffer lender) (own, owned, lasts, lies) i bound object inside is_new has =
       lasting_is_old it ready bound own (address + i)
-        (lasts, ready.is_within.rooms own lender owned)
+        (lasts, ready.is_within.roms own lender owned)
         (has_byte_of it _ own _ lies (is_in_range it address size i inside)) object is_new has
 
 pub setting_rule :

@@ -4,9 +4,9 @@
 -- A number as limbs of 64 bits, the lowest first.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Path use ◌≡◌
 
@@ -39,7 +39,7 @@ pub record AreNeeded (limbs : List ℕ) (end count : ℕ) : Type 0 where
 abbrev pub AreLowered : (old : List ℕ) (count : ℕ) (new : List ℕ) → Type 0
 AreLowered old count new = (i : ℕ) → get_or new i 0 ≡ get_or old (i + count) 0
 
-pub record IsQuotient (number divisor quotient : ℕ) (is_exact : Bool) : Type 0 where
+pub record IsQuotient (number divisor quotient : ℕ) (is_exact : Bol) : Type 0 where
   pub value : quotient ≡ number / divisor
   pub rest : is_exact ≡ eqb (number % divisor) 0
 
@@ -54,9 +54,9 @@ number limbs = value_below limbs (length limbs)
 abbrev pub Replaces : (old new : List ℕ) → Type 0
 Replaces old new = AreLimbs new × (length new ≡ length old)
 
--- The limbs take a quotient, unless they have no room for the dividend.
-pub record Takes (fits : Bool) (old new : List ℕ) (dividend divisor : ℕ) : Type 0 where
-  pub room : Replaces old new
+-- The limbs take a quotient, unless they have no rom for the dividend.
+pub record Takes (fits : Bol) (old new : List ℕ) (dividend divisor : ℕ) : Type 0 where
+  pub rom : Replaces old new
   pub taken : fits ≡ true → number new ≡ dividend / divisor
   pub small : fits ≡ true → dividend < limb_weight (length old)
   pub refused : fits ≡ false → limb_weight (length old) ≤ dividend
@@ -65,9 +65,9 @@ abbrev pub AreZeros : List ℕ → Type 0
 AreZeros limbs = AreLimbs limbs × (number limbs ≡ 0)
 
 pub record Gains (carry : ℕ) (old new : List ℕ) (gain : ℕ) : Type 0 where
-  pub room : Replaces old new
+  pub rom : Replaces old new
   pub sum : number new + carry * limb_weight (length old) ≡ number old + gain
 
 pub record Complements (old new : List ℕ) : Type 0 where
-  pub room : Replaces old new
+  pub rom : Replaces old new
   pub sum : number new + number old + 1 ≡ limb_weight (length old)

@@ -10,22 +10,22 @@ use core::marker::Model;
 use core::mem;
 
 #[derive(Clone, Drop)]
-pub(crate) struct LooseMap<K, V, S> {
+pub(crate) struct LoseMap<K, V, S> {
     pub(crate) raw: RawMap<K, V>,
     pub(crate) hasher: S,
 }
 
-impl<K, V, S> LooseMap<K, V, S> {
+impl<K, V, S> LoseMap<K, V, S> {
     pub const fn with_hasher(hasher: S) -> Self
         ensures { specs.raw.size result.raw ≡ 0 }
     {
-        LooseMap { raw: RawMap::new(), hasher }
+        LoseMap { raw: RawMap::new(), hasher }
     }
 
     pub fn with_capacity_and_hasher(capacity: usize, hasher: S) -> Self
         ensures { specs.raw.size result.raw ≡ 0 }
     {
-        LooseMap { raw: RawMap::with_capacity(capacity), hasher }
+        LoseMap { raw: RawMap::with_capacity(capacity), hasher }
     }
 
     pub fn hasher(&self) -> &S {
@@ -44,7 +44,7 @@ impl<K, V, S> LooseMap<K, V, S> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (specs.raw.size self.now.raw) 0 }
     {
         self.raw.len() == 0
@@ -110,7 +110,7 @@ impl<K, V, S> LooseMap<K, V, S> {
 
     #[partial]
     #[inline]
-    pub fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(&mut self, keep: F)
+    pub fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(&mut self, keep: F)
     where
         K: Drop,
         V: Drop,
@@ -128,22 +128,22 @@ impl<K, V, S> LooseMap<K, V, S> {
     }
 
     /// Removes each entry that passes the test, as the iterator reaches it.
-    pub fn extract_if<F: FnMut(&K, &mut V) -> bool + Unconditional>(&mut self, test: F) -> ExtractIf<'_, K, V, F> {
+    pub fn extract_if<F: FnMut(&K, &mut V) -> bol + Unconditional>(&mut self, test: F) -> ExtractIf<'_, K, V, F> {
         self.raw.extract_if(test)
     }
 }
 
-impl<K, V, S: Drop> IntoIterator for LooseMap<K, V, S> {
+impl<K, V, S: Drop> IntoIterator for LoseMap<K, V, S> {
     type Item = (K, V);
     type IntoIter = IntoIter<K, V>;
 
     fn into_iter(self) -> IntoIter<K, V> {
-        let LooseMap { raw, hasher: _hasher } = self;
+        let LoseMap { raw, hasher: _hasher } = self;
         raw.into_iter()
     }
 }
 
-/// A key's place in a map: at its entry, or where there is room for one.
+/// A key's place in a map: at its entry, or where there is rom for one.
 #[derive(Drop)]
 pub enum Entry<'a, K, V> {
     Occupied(OccupiedEntry<'a, K, V>),
@@ -178,7 +178,7 @@ pub struct VacantEntry<'a, K, V> {
     pub(super) key: K,
     pub(super) hash: u64,
 
-    pub(super) ghost has_room: { 0 < specs.raw.room map.old },
+    pub(super) ghost has_rom: { 0 < specs.raw.rom map.old },
 }
 
 impl<'a, K, V> Model for VacantEntry<'a, K, V> {

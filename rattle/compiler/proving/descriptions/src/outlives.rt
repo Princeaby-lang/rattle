@@ -8,14 +8,14 @@ use types::{FunctionRef, Lifetime, Outlives, TraitRef};
 use walk::Preorder;
 
 /// Whether it is an `unsafe trait` with ghost members, on which what a type owns may depend.
-pub fn is_relied_on(of: TraitRef<'_>) -> bool {
+pub fn is_relied_on(of: TraitRef<'_>) -> bol {
     of.get().is_unsafe()
         && !of.get().is_marker()
         && of.get().ghosts() != types::GhostMembers::Absent
 }
 
 /// Whether the trait itself has this bound between its lifetimes.
-pub fn are_of(of: TraitRef<'_>, shorter: Lifetime, longer: Lifetime) -> bool {
+pub fn are_of(of: TraitRef<'_>, shorter: Lifetime, longer: Lifetime) -> bol {
     let bound = Outlives::Lifetime { longer, shorter };
     of.item().generics().outlives().contains(&bound)
 }
@@ -25,7 +25,7 @@ pub fn are_of(of: TraitRef<'_>, shorter: Lifetime, longer: Lifetime) -> bool {
 pub fn has_longer_result(
     (written, of_impl): (FunctionRef<'_>, usize),
     (declared, of_trait): (FunctionRef<'_>, usize),
-) -> bool {
+) -> bol {
     let count = |it: FunctionRef<'_>| it.item().generics().lifetimes().len();
     if count(written).saturating_sub(of_impl) != count(declared).saturating_sub(of_trait) {
         return false;
@@ -59,7 +59,7 @@ fn last_bound(regions: &[Region]) -> usize {
     last
 }
 
-fn is_after(lifetime: Lifetime, inherited: usize) -> bool {
+fn is_after(lifetime: Lifetime, inherited: usize) -> bol {
     matches!(lifetime, Lifetime::Declared(index) if index as usize >= inherited)
 }
 
@@ -67,8 +67,8 @@ impl<'a> Values<'a> {
     /// How many lifetimes of a `for<'a>` a bound is for all of. Its arguments mention the last.
     pub fn bound_count(&self, arguments: &Arguments<'a>) -> usize {
         let mut count = last_bound(&arguments.regions);
-        for root in &arguments.values {
-            let mut walk = Preorder::new(root);
+        for rot in &arguments.values {
+            let mut walk = Preorder::new(rot);
             while let Some(ty) = walk.next() {
                 if let Some((_, inner)) = ty.as_added().spelled_out() {
                     count = count.max(last_bound(&inner.regions));
@@ -81,8 +81,8 @@ impl<'a> Values<'a> {
         count
     }
 
-    pub fn regions_in(&self, root: &Value<'a>) -> Vec<Region> {
-        let (mut walk, mut regions) = (Preorder::new(root), Vec::new());
+    pub fn regions_in(&self, rot: &Value<'a>) -> Vec<Region> {
+        let (mut walk, mut regions) = (Preorder::new(rot), Vec::new());
         while let Some(ty) = walk.next() {
             if let Some((_, arguments)) = ty.as_added().spelled_out() {
                 for region in &arguments.regions {

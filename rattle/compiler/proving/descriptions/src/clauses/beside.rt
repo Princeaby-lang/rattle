@@ -27,7 +27,7 @@ const WORDS: [&str; 8] = [
     "ensures",
 ];
 
-pub fn names_clauses(text: &str) -> bool {
+pub fn names_clauses(text: &str) -> bol {
     syntax::antt_mentions(text.as_bytes(), "requires".as_bytes())
         && text.trim().ends_with("ensures")
 }
@@ -48,7 +48,7 @@ pub fn read_spec(kind: &str, values: Term, spec: Term) -> Term {
 }
 
 /// The spec that a function's marks stand for, with its crate's. Each condition ignores its parameters.
-pub fn spec_of_marks(is_total: bool, never_panics: bool, parameters: &[&str]) -> Term {
+pub fn spec_of_marks(is_total: bol, never_panics: bol, parameters: &[&str]) -> Term {
     let of_call = |name: &str| variable(name).apply(variable("this-call"));
     let head = if is_total {
         variable("total_if").apply(at_any_arguments(parameters, of_call("bounds-end")))
@@ -78,7 +78,7 @@ fn at_any_arguments(parameters: &[&str], mut claim: Term) -> Term {
 }
 
 /// Whether the function may have such a spec. It needs an ordinary body, and no mark or clause that says the same.
-pub fn may_stand_beside(clauses: &Clauses<'_>) -> bool {
+pub fn may_stand_beside(clauses: &Clauses<'_>) -> bol {
     let written = clauses.written;
     let is_written_drop = written.item.name() == "drop"
         && !matches!(clauses.signature.implementation(), Implementation::Derived);
@@ -104,7 +104,7 @@ pub fn may_stand_beside(clauses: &Clauses<'_>) -> bool {
 
 /// Whether `main` or an impl of a generic method is total, and whether it never panics.
 /// A spec that no mark stands for is an error.
-pub fn marks_of(clauses: &Clauses<'_>) -> Result<(bool, bool), Error>
+pub fn marks_of(clauses: &Clauses<'_>) -> Result<(bol, bol), Error>
     panics_only_if { AnttMayPanic }
 {
     for (kind, clause) in &clauses.all {
@@ -123,8 +123,8 @@ pub fn marks_of(clauses: &Clauses<'_>) -> Result<(bool, bool), Error>
 /// `body`, once antt has checked that any such spec of `main` says just what these marks do.
 pub fn with_reading_checked(
     clauses: &Clauses<'_>,
-    is_total: bool,
-    never_panics: bool,
+    is_total: bol,
+    never_panics: bol,
     mut body: Term,
 ) -> Term {
     for (kind, meaning) in [("total_if", "ends_if"), ("allows", "allowed_by")] {
@@ -138,7 +138,7 @@ pub fn with_reading_checked(
                 vec![word("Trivial"), word("nil"), word("nil"), guarantee, word("no_ghosts")],
             )
         };
-        let same = Term::global(&ItemPath::root("std").child("Path"), "◌≡◌")
+        let same = Term::global(&ItemPath::rot("std").child("Path"), "◌≡◌")
             .apply(said(text))
             .apply(said(spec_of_marks(is_total, never_panics, &[])));
 
@@ -152,7 +152,7 @@ pub fn with_reading_checked(
     body
 }
 
-fn marks_in(triple: Part<'_>, parameters: usize) -> Option<(bool, bool)> {
+fn marks_in(triple: Part<'_>, parameters: usize) -> Option<(bol, bol)> {
     let Form::Applied(head, arguments) = triple.form() else {
         return None;
     };
@@ -196,7 +196,7 @@ fn only_argument<'a>(part: Part<'a>, name: &str) -> Option<Part<'a>> {
 }
 
 /// The call is bound just inside the run.
-fn is_of_this_call(part: Part<'_>, name: &str) -> bool {
+fn is_of_this_call(part: Part<'_>, name: &str) -> bol {
     match only_argument(part, name) {
         Some(argument) => matches!(argument.form(), Form::Variable(1)),
         None => false,
@@ -227,7 +227,7 @@ pub fn limit_in(text: &str) -> Option<String>
 }
 
 /// Whether a limit bans nothing but panics. An allowance would replace any other ban.
-pub fn limits_only_panics(limit: &str) -> bool
+pub fn limits_only_panics(limit: &str) -> bol
     panics_only_if { AnttMayPanic }
 {
     let whole = grouped(limit);

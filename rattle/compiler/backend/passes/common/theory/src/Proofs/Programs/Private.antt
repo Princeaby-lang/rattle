@@ -12,7 +12,7 @@ from RattleInstances.Program use Program
 from RattleLanguage.Bytes use Bytes, Range, range
 from RattleLanguage.MemoryOp use MemoryAnswer, MemoryOp, free_stack, load, store
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Target use Target
 from RattleLanguage.Value use BlockId, Byte, Pointer
 from RattleMachine.History use Access, History, Location, collide, record_access, sees_conflicts
@@ -21,36 +21,36 @@ from RattleMachine.Thread use Thread, at_node
 from RattleMachine.World use World, perform_plain
 from RattleMemory.Memory use Memory, MemoryChoice, block_id, load_bytes, pointer_into, store_bytes
 from RattleMemory.Result use Result, done, impossible, require, undefined, ◌>>=◌, ◌>>◌
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use memory_reply
-from RattleMirOptimizer.Proofs.Hiding.Known use operation_within, reply_within
-from RattleMirOptimizer.Proofs.Hiding.Later use Later, optional_is_known, with_memory, with_own
-from RattleMirOptimizer.Proofs.Hiding.Memories use
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use memory_reply
+from RattleMirOptimizer.Profs.Hiding.Known use operation_within, reply_within
+from RattleMirOptimizer.Profs.Hiding.Later use Later, optional_is_known, with_memory, with_own
+from RattleMirOptimizer.Profs.Hiding.Memories use
     Holds, KeepsPrivate, SameButPrivate, private_load, private_store, same_self
-use RattleMirOptimizer.Proofs.Hiding.Relation as Hiding
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+use RattleMirOptimizer.Profs.Hiding.Relation as Hiding
+from RattleMirOptimizer.Profs.Hiding.Relation use
     IsWithin, Known, Secrets, Stored, read_private, recalling
-from RattleMirOptimizer.Proofs.Hiding.Stored use Misses, loads_stored
-from RattleMirOptimizer.Proofs.Hiding.Tidy use Tidy, tidy_plain
-from RattleMirOptimizer.Proofs.Hiding.Worlds use hidden_request
-from RattleMirOptimizer.Proofs.Programs.Histories use
+from RattleMirOptimizer.Profs.Hiding.Stored use Misses, loads_stored
+from RattleMirOptimizer.Profs.Hiding.Tidy use Tidy, tidy_plain
+from RattleMirOptimizer.Profs.Hiding.Worlds use hidden_request
+from RattleMirOptimizer.Profs.Programs.Histories use
     Agree, Mirrors, both_done, one_longer, skipping, source_undefined, source_writes,
-    target_impossible, with_floor
-from RattleMirOptimizer.Proofs.Programs.Leading use running_in
-from RattleMirOptimizer.Proofs.Programs.Quiet use
+    target_impossible, with_flor
+from RattleMirOptimizer.Profs.Programs.Leading use running_in
+from RattleMirOptimizer.Profs.Programs.Quiet use
     AddsReads, Gives, Grows, NeverFaults, OnlyReads, Quiet, element_of_set, expected_now,
     free_wakes_nobody, gives_bind, more_reads, never_faults, no_reads, optional_reads, other_entry,
     possible, quietly, safe_after, set_unchanged, still, unless_undefined
-from RattleMirOptimizer.Proofs.Programs.Threads use
+from RattleMirOptimizer.Profs.Programs.Threads use
     Leads, arrived, faulting, freeing, learning, loading, reading, reloading, silently, storing,
     storing_nothing, with_block
-from RattleMirOptimizer.Proofs.Programs.Unseen use IsRecalled, Spares, own_step, request_spares
-from RattleMirOptimizer.Proofs.Programs.Worlds use with_history
-from RattleMirOptimizer.Proofs.Refinement.Expected use Begins, Expecting
-from RattleMirOptimizer.Proofs.Refinement.Relation use is_optional
+from RattleMirOptimizer.Profs.Programs.Unseen use IsRecalled, Spares, own_step, request_spares
+from RattleMirOptimizer.Profs.Programs.Worlds use with_history
+from RattleMirOptimizer.Profs.Refinement.Expected use Begins, Expecting
+from RattleMirOptimizer.Profs.Refinement.Relation use is_optional
 from RattleTrees.Node use fault, op
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, length, set, set-set
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -119,7 +119,7 @@ one_write me place k empty =
     agreed : {P : History → History → Type 0} {a b : History} → Mirrors P (done a) (done b) → P a b
     agreed (both_done _ _ holds) = holds
 
-    by_races : (sees : Bool) (k' : History)
+    by_races : (sees : Bol) (k' : History)
         → length k.accesses ≤ length k'.accesses
         → ((e : ℕ → ℕ) (h : History)
             → Agree e 0 h k
@@ -129,7 +129,7 @@ one_write me place k empty =
     by_races true k' longer mirrors = record {
       longer = longer;
       keeps = λ e h agree. (skipping (length k.accesses) e, λ i. grind_qf only longer,
-          with_floor (agreed (mirrors e h agree)) 0 (omega only longer));
+          with_flor (agreed (mirrors e h agree)) 0 (omega only longer));
     }
 
 mod _ (target : Target) (me : ℕ) (w : World) (id address size align : ℕ) where
@@ -185,7 +185,7 @@ mod _ (target : Target) (me : ℕ) (w : World) (pointer : Pointer) (align : ℕ)
           (perform_plain target me (store pointer 0 align bytes) tt w)
   stores_nothing _ = by_block (eqb (pointer.address % align) 0) (block_id pointer)
     where
-      by_block : (aligned : Bool) (block : Option ℕ)
+      by_block : (aligned : Bol) (block : Option ℕ)
           → Gives
               (λ (it : Unit {0} × World). OnlyReads w it.1)
               do
@@ -342,7 +342,7 @@ mod _ {begins : Begins} (program : Program) (config : RuntimeConfig) (P : Secret
             (λ id part _. misses id part) guards.recalled,
           request_spares chip me w (plain o) choice result performed)
 
-  pub catches_up : {may_arrive : Bool} {all : Secrets} {thread : Thread}
+  pub catches_up : {may_arrive : Bol} {all : Secrets} {thread : Thread}
       → Leads begins program P may_arrive all thread
       → (known : Known) (target : Memory) (threads : List Thread) (w : World) (u : Usage)
       → Guards me known target all w

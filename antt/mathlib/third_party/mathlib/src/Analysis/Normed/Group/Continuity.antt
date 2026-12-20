@@ -166,7 +166,7 @@ pub mod Tendsto where
   pub from mathlib.Topology.Instances.EnnReal.Lemmas.Tendsto use iff_edist-Tendsto_0
   pub from mathlib.Topology.MetricSpace.Pseudo.Constructions.Tendsto use dist
   pub from mathlib.Topology.MetricSpace.Pseudo.Defs.Tendsto use iff_dist-Tendsto-zero
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.NhdsWithin.Tendsto use nhds_within_iff
   pub from mathlib.Topology.UniformSpace.Cauchy.Tendsto use cauchy_seq
 
@@ -174,7 +174,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Prelude.Topology use dist
   unfoldable pub from mathlib.Analysis.Normed.Group.Defs use norm
 
@@ -337,7 +337,7 @@ pub mod Tendsto where
         ⦃gE : SeminormedGroup E⦄ (x : E) → Tendsto (λ a. ‖ a ⁻¹ * x ‖) (𝓝 x) (𝓝 𝟘)
     norm-inv-mul_self x =
         subst (λ g. Tendsto g (𝓝 x) (𝓝 𝟘)) (fun_ext λ a. dist-eq-norm-inv-mul a x)
-          (subst (λ y. Tendsto (λ a. Root.dist a x) (𝓝 x) (𝓝 y)) (dist_self x) (dist id const-nhds))
+          (subst (λ y. Tendsto (λ a. Rot.dist a x) (𝓝 x) (𝓝 y)) (dist_self x) (dist id const-nhds))
 
     pub norm-neg-add_self :
         ⦃gE : SeminormedAddGroup E⦄ (x : E) → Tendsto (λ a. ‖ - a + x ‖) (𝓝 x) (𝓝 𝟘)
@@ -357,13 +357,13 @@ pub mod Tendsto where
         nhds_within_iff.1
           (norm-neg-add_self x, Eventually.of_forall λ a. Set.mem-Ici.1 (norm_nonneg ((- a) + x)))
 
-    -- See `norm-one` for a version with pointed neighborhoods.
+    -- See `norm-one` for a version with pointed neighborhods.
     pub norm-one : ⦃gE : SeminormedGroup E⦄ → Tendsto (λ (a : E). ‖ a ‖) (𝓝 𝟙) (𝓝 𝟘)
     norm-one =
         subst (λ g. Tendsto g (𝓝 𝟙) (𝓝 𝟘))
-          (fun_ext λ a. ap Root.norm (mul-one (a ⁻¹)) ∙ norm-inv' a) (norm-inv-mul_self 𝟙)
+          (fun_ext λ a. ap Rot.norm (mul-one (a ⁻¹)) ∙ norm-inv' a) (norm-inv-mul_self 𝟙)
 
-    -- See `norm-zero` for a version with pointed neighborhoods.
+    -- See `norm-zero` for a version with pointed neighborhods.
     pub norm-zero : ⦃gE : SeminormedAddGroup E⦄ → Tendsto (λ (a : E). ‖ a ‖) (𝓝 𝟘) (𝓝 𝟘)
     norm-zero = simp (add-zero {M = E}, norm-neg) at (norm-neg-add_self 𝟘)
 
@@ -928,34 +928,34 @@ pub mod Tendsto where
     pub norm-sub_self :
         ⦃gE : SeminormedAddCommGroup E⦄ (x : E) → Tendsto (λ a. ‖ a - x ‖) (𝓝 x) (𝓝 𝟘)
     norm-sub_self x =
-        let h : Tendsto (λ a. Root.dist a x) (𝓝 x) (𝓝 (Root.dist x x)) = dist id const-nhds in
+        let h : Tendsto (λ a. Rot.dist a x) (𝓝 x) (𝓝 (Rot.dist x x)) = dist id const-nhds in
         rw (dist_self x, fun_ext λ a. dist-eq-norm-sub a x) at h
 
     pub norm-div_self : ⦃gE : SeminormedCommGroup E⦄ (x : E) → Tendsto (λ a. ‖ a / x ‖) (𝓝 x) (𝓝 𝟘)
     norm-div_self x =
-        let h : Tendsto (λ a. Root.dist a x) (𝓝 x) (𝓝 (Root.dist x x)) = dist id const-nhds in
+        let h : Tendsto (λ a. Rot.dist a x) (𝓝 x) (𝓝 (Rot.dist x x)) = dist id const-nhds in
         rw (dist_self x, fun_ext λ a. dist-eq-norm-div a x) at h
 
     pub norm-sub_self_nhds_ge :
         ⦃gE : SeminormedAddCommGroup E⦄ (x : E) → Tendsto (λ a. ‖ a - x ‖) (𝓝 x) (𝓝≥ 𝟘)
     norm-sub_self_nhds_ge x = nhds_within_iff.1 (norm-sub_self x,
-        Eventually.mono (Root.Eventually.true _) λ a _. enc (Set.mem-Ici.1 (norm_nonneg (a - x))))
+        Eventually.mono (Rot.Eventually.true _) λ a _. enc (Set.mem-Ici.1 (norm_nonneg (a - x))))
 
     pub norm-div_self_nhds_ge :
         ⦃gE : SeminormedCommGroup E⦄ (x : E) → Tendsto (λ a. ‖ a / x ‖) (𝓝 x) (𝓝≥ 𝟘)
     norm-div_self_nhds_ge x = nhds_within_iff.1 (norm-div_self x,
-        Eventually.mono (Root.Eventually.true _) λ a _. enc (Set.mem-Ici.1 (norm_nonneg' (a / x))))
+        Eventually.mono (Rot.Eventually.true _) λ a _. enc (Set.mem-Ici.1 (norm_nonneg' (a / x))))
 
-    -- See `norm-one` for a version with full neighborhoods.
-    pub norm-nhds_ne-one : ⦃gE : NormedGroup E⦄ → Tendsto (Root.norm {E = E}) (𝓝≠ 𝟙) (𝓝> 𝟘)
+    -- See `norm-one` for a version with full neighborhods.
+    pub norm-nhds_ne-one : ⦃gE : NormedGroup E⦄ → Tendsto (Rot.norm {E = E}) (𝓝≠ 𝟙) (𝓝> 𝟘)
     unfolding nhds_within
     norm-nhds_ne-one = inf norm-one (
         principal-principal.1 λ x hx.
           Set.mem-Ioi.1
             (norm-pos_iff'.1 λ e. (Set.mem-compl_iff _ x).0 hx (Set.mem-singleton_iff.1 e)))
 
-    -- See `norm-zero` for a version with full neighborhoods.
-    pub norm-nhds_ne-zero : ⦃gE : NormedAddGroup E⦄ → Tendsto (Root.norm {E = E}) (𝓝≠ 𝟘) (𝓝> 𝟘)
+    -- See `norm-zero` for a version with full neighborhods.
+    pub norm-nhds_ne-zero : ⦃gE : NormedAddGroup E⦄ → Tendsto (Rot.norm {E = E}) (𝓝≠ 𝟘) (𝓝> 𝟘)
     unfolding nhds_within
     norm-nhds_ne-zero = inf norm-zero (
         principal-principal.1 λ x hx.
@@ -989,8 +989,8 @@ mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F�
   controlled_prod_of_mem-closure-range {j} {b} hb b_pos =
       obtain (controlled_prod_of_mem-closure {s = MonoidHom.range j} hb b_pos)
         λ v' (s, (h, (z, p))).
-          let c = λ (n : ℕ). Classical.choose (h n) in
-          let g : (n : ℕ) → ⟦ j ⟧ (c n) ≡ v' n = λ n. dec (Classical.choose_spec (h n)) in
+          let c = λ (n : ℕ). Classical.chose (h n) in
+          let g : (n : ℕ) → ⟦ j ⟧ (c n) ≡ v' n = λ n. dec (Classical.chose_spec (h n)) in
           ∣ (c,
             (coe 1 0
               (i.
@@ -1009,8 +1009,8 @@ mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F�
   controlled_sum_of_mem-closure-range {j} {b} hb b_pos =
       obtain (controlled_sum_of_mem-closure {s = AddMonoidHom.range j} hb b_pos)
         λ v' (s, (h, (z, p))).
-          let c = λ (n : ℕ). Classical.choose (h n) in
-          let g : (n : ℕ) → ⟦ j ⟧ (c n) ≡ v' n = λ n. dec (Classical.choose_spec (h n)) in
+          let c = λ (n : ℕ). Classical.chose (h n) in
+          let g : (n : ℕ) → ⟦ j ⟧ (c n) ≡ v' n = λ n. dec (Classical.chose_spec (h n)) in
           ∣ (c,
             (coe 1 0
               (i.
@@ -1020,7 +1020,7 @@ mod _ {ℓ κ} {E : Type ℓ} ⦃cE : Coded E⦄ {F : Type κ} ⦃cF : Coded F�
             (rw (g 0) z, λ n. rw (g n) (p n)))) ∣₁
 
 mod _ {ℓ} (E : Type ℓ) ⦃cE : Coded E⦄ where
-  -- In a normed group, the pullback under the norm of `𝓝> 𝟘` is the punctured neighborhood
+  -- In a normed group, the pullback under the norm of `𝓝> 𝟘` is the punctured neighborhod
   -- of `𝟙`.
   pub comap-norm-nhds_gt-zero' : ⦃gE : NormedGroup E⦄ → Filter.comap (norm {E = E}) (𝓝> 𝟘) ≡ 𝓝≠ 𝟙
   unfolding nhds_within
@@ -1028,7 +1028,7 @@ mod _ {ℓ} (E : Type ℓ) ⦃cE : Coded E⦄ where
       Filter.comap-principal, Set.mem-Ioiᵖ, norm-pos_iff'ᵖ, Set.mem-singleton_iffᵖ)
 
   -- In a normed additive group, the pullback under the norm of `𝓝> 𝟘` is the punctured
-  -- neighborhood of `𝟘`.
+  -- neighborhod of `𝟘`.
   pub comap-norm-nhds_gt-zero : ⦃gE : NormedAddGroup E⦄ → Filter.comap (norm {E = E}) (𝓝> 𝟘) ≡ 𝓝≠ 𝟘
   unfolding nhds_within
   comap-norm-nhds_gt-zero = simp (Filter.comap-inf, the comap-norm-nhds-zero,

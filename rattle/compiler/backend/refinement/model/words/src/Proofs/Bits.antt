@@ -6,11 +6,11 @@
 
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLemmas.Tests use differ
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Words use
     toNat-allOnes, toNat-and, toNat-append, toNat-lt_of_le, toNat-not, toNat-or, toNat-shl,
     toNat-shr, toNat-xor, toNat-zext
 from X86.Base.Bits use
-    Bits, allOnes, bit, lane, msb, ofBool, ofNat, setBit, slice, splice, sshiftRight, toNat, zext
+    Bits, allOnes, bit, lane, msb, ofBol, ofNat, setBit, slice, splice, sshiftRight, toNat, zext
 from X86.Init use ~~~◌, ◌&&&◌, ◌<<<◌, ◌>>>◌, ◌^^^◌, ◌|||◌
 use X86.Std.BitVec
 from X86.Std.BitVec use append, ext, toNat_lt, toNat_ofNat
@@ -18,9 +18,9 @@ from native.Bits use
     bit_and_assoc, bit_not_of_lt, bit_or-add-bit_and, digit_laws, eq_of_test_bit-eq,
     mul-two-pow-bit_or, one-test_bit, test_bit, test_bit-bit_not, test_bit_def,
     test_bit_of_lt-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use div-eq_of_lt, div-eq_of_lt-le, div-one, mod-le
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Bits and the value
@@ -62,10 +62,10 @@ bit-zero n i = simp by_value grind_qf
 pub bit-allOnes : (n i : ℕ) → bit (allOnes n) i ≡ ltb i n
 bit-allOnes n i = simp by_value
 
-pub bit-ofBool :
-    (n : ℕ) (flag : Bool) (i : ℕ) → bit (ofBool n flag) i ≡ (ltb i n && (eqb i 0 && flag))
-unfolding ofBool
-bit-ofBool n flag i = grind_qf (bit-zero n i, bit-ofNat n 1 i, one-test_bit i)
+pub bit-ofBol :
+    (n : ℕ) (flag : Bol) (i : ℕ) → bit (ofBol n flag) i ≡ (ltb i n && (eqb i 0 && flag))
+unfolding ofBol
+bit-ofBol n flag i = grind_qf (bit-zero n i, bit-ofNat n 1 i, one-test_bit i)
 
 mod _ {n : ℕ} where
   pub bit-and : (x y : Bits n) (i : ℕ) → bit (x &&& y) i ≡ (bit x i && bit y i)
@@ -93,7 +93,7 @@ mod _ {n : ℕ} where
   bit-zext m x i = simp by_value
 
   pub bit-cond :
-      (test : Bool) (x y : Bits n) (i : ℕ) → bit (cond test x y) i ≡ cond test (bit x i) (bit y i)
+      (test : Bol) (x y : Bits n) (i : ℕ) → bit (cond test x y) i ≡ cond test (bit x i) (bit y i)
   bit-cond test x y i = grind_qf
 
   pub bit-append : {m : ℕ} (high : Bits n) (low : Bits m) (i : ℕ)
@@ -121,11 +121,11 @@ mod _ {n : ℕ} where
       simp (bit-xor, bit-shl, bit-zext, bit-slice)
         (grind_qf (bit_beyond x i, bit_beyond part (i - start)))
 
-  pub bit-setBit : (x : Bits n) (place : ℕ) (flag : Bool) (i : ℕ)
+  pub bit-setBit : (x : Bits n) (place : ℕ) (flag : Bol) (i : ℕ)
       → bit (setBit x place flag) i ≡ (ltb i n && cond (eqb i place) flag (bit x i))
   unfolding setBit
   bit-setBit x place flag i =
-      grind_qf (bit-splice x place (ofBool 1 flag) i, bit-ofBool 1 flag (i - place))
+      grind_qf (bit-splice x place (ofBol 1 flag) i, bit-ofBol 1 flag (i - place))
 
   pub sshiftRight_by_sign : (x : Bits n) (count : ℕ)
       → sshiftRight x count ≡ cond (msb x) (~~~ (~~~ x >>> count)) (x >>> count)
@@ -138,7 +138,7 @@ mod _ {n : ℕ} where
   bit-sshiftRight x count i =
       simp (sshiftRight_by_sign, bit-cond, bit-not, bit-shr) (grind_qf (bit_beyond x (count + i)))
 
-pub ruleset bitwise_rules = (bit-zero, bit-allOnes, bit-ofBool, bit-and, bit-or, bit-xor, bit-not,
+pub ruleset bitwise_rules = (bit-zero, bit-allOnes, bit-ofBol, bit-and, bit-or, bit-xor, bit-not,
     bit-shl, bit-shr, bit-zext, bit-cond, bit-append, bit-slice, bit-lane, bit-splice, bit-setBit,
     bit-sshiftRight)
 
@@ -192,7 +192,7 @@ mod _ {n : ℕ} (x : Bits n) where
   toNat-splice_low {m} part inside =
       omega (rw (div-one (toNat x)) at (toNat-splice 0 part omega), mod-le (toNat x) (2 ^ m))
 
-  pub toNat-setBit : (place : ℕ) (flag : Bool)
+  pub toNat-setBit : (place : ℕ) (flag : Bol)
       → place < n
       → toNat (setBit x place flag) + toNat x / 2 ^ place % 2 * 2 ^ place
         ≡ toNat x + cond flag (2 ^ place) 0

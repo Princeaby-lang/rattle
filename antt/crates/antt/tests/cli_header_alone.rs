@@ -3,13 +3,13 @@
 
 //! What a module's HEADER and its `open` lines learn of other modules is held by the module's checked file (docs/packaging.md §4.3a).
 //! The incremental oracle makes every edit of its kinds in one fixture library. These are cases that were
-//! made up one by one, most of them for a thing that such a line ALONE looks at, or that a report prints and no text writes: a name that no
+//! made up one by one, most of them for a thing that such a line ALONE loks at, or that a report prints and no text writes: a name that no
 //! declaration uses, a record's field, a fixity, a row that denotes a module, a qualifier spelled as a library is named.
 //!
 //! How a case is run, and what must be the same: `common/edited.rs`.
 //!
 //! Eighteen of the cases failed when they were written. In twelve the cache said yes to a text that a check from
-//! scratch refuses; in one of those it accepted a theorem whose statement, as the text read after the edit, its proof did not prove.
+//! scratch refuses; in one of those it accepted a theorem whose statement, as the text read after the edit, its prof did not prove.
 //! In the other six nothing is refused, and a kept file's bytes had gone stale (in four of them, the words of a note).
 //!
 //! A case named "a witness for K: …" is there to fail if reads of kind K (`antt_elab::incr::ReadKind`) stopped being written down while
@@ -93,7 +93,7 @@ const Z2: &str = "\npub data U : Type 0 where\n  z : U\n";
 /// What the noted module's header brings of [`LAWS`]: neither `N` nor `z`.
 const LAWS_USED: &str = "T, naught, ◌≡◌, Law";
 
-/// `h` is admitted with a note, "`rw` took the first instance … `g a t.M.z`", whose spellings of the variable `a` and the constructor `z` go by
+/// `h` is admitted with a note, "`rw` tok the first instance … `g a t.M.z`", whose spellings of the variable `a` and the constructor `z` go by
 /// what surrounds `h`. The note is kept in the module's checked file.
 const NOTED: &str = "\nabbrev pub h : (g : T → T → T) (e : Law g) (P : T → T → Type 0) (a b : T)\n    → P a (g b naught) → P (g a naught) (g b naught)\nh g e P a b x = rw e x\n";
 
@@ -116,7 +116,7 @@ const SHORT: &str = "pub data Tag : Type 0 where\n  tag : Tag\n\npub data Wrap (
                      abbrev pub Al : Type 0\nAl = Tag\n\nabbrev pub W : Type 0\nW = Wrap Al\n\n\
                      abbrev pub mk : {A : Type 0} → Wrap A\nmk = w\n";
 
-/// Names neither `Al` nor `Tag`. The note on `k` prints the proof, `mk` at `Al`: by its name, or, if `Al` is private, as what it stands for.
+/// Names neither `Al` nor `Tag`. The note on `k` prints the prof, `mk` at `Al`: by its name, or, if `Al` is private, as what it stands for.
 const SH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = search (mk)\n";
 
 /// Two operators that are constructors, with their fixities; a type that holds a tree of them, written prefix, so that it says the same
@@ -148,7 +148,7 @@ const FINDS: &str = "\nabbrev pub k : W\nk = search (mk)\n";
 const OUT_OF_REACH: &str = "pub data Tag : Type 0 where\n  tag : Tag\n\npub data Wrap (A : Type 0) : Type 0 where\n  w : Wrap A\n\n\
                             abbrev pub W : Type 0\nW = Wrap Tag\n\nabbrev pub mk : {A : Type 0} → Wrap A\nmk = w\n";
 
-/// Names no `Tag`. The note on `k` prints the proof, `mk` at `Tag`.
+/// Names no `Tag`. The note on `k` prints the prof, `mk` at `Tag`.
 const SH_THROUGH: &str = "from t.M use W, mk\n\nabbrev pub k : W\nk = search (mk)\n";
 
 /// [`NAT`] and two definitions: a child of the module `F`.
@@ -170,7 +170,7 @@ const OVER_A_TYPE: &str =
 const TYPES: &str = "pub data U : Type 0 where\n  u : U\n\npub data V : Type 0 where\n  v : V\n";
 const AT_U: &str = "\npub k : t.T.U → t.M.S (t.T.U → t.T.U)\nk x = s (λ y. x)\n";
 
-/// Two records, and a module that passes each on under the name that it gives a module too: `A` for `M`, `B` for `Em`.
+/// Two records, and a module that passes each on under the name that it gives a module to: `A` for `M`, `B` for `Em`.
 const BESIDE: &str = "pub record A : Type 1 where\n  pub f : Type 0\n\npub record B : Type 1 where\n  pub f : Type 0\n";
 const PAIRS: &str = "pub use t.M as A\npub use t.Em as B\npub from t.Ty use A\npub from t.Ty use B\n\nabbrev pub y : Type 1\ny = Type 0\n";
 const PRINTS_NOTHING: &str = "use t.F\n\nabbrev pub k : Type 1\nk = F.y\n";
@@ -181,7 +181,7 @@ const LEAVES_A_BLANK: &str =
     "from t.M use R, In, mk\n\npub k : (a : R) → (R → In a) → R\nk a h = mk _ h\n";
 
 /// Likewise, but the first run meets its share of steps under `ff`'s deep cases, and its words show `any`.
-const DEEP_CASES: &str = "pub data U : Type 0 where\n  uz : U\n  us : U → U\npub data Bool : Type 0 where\n  true false : Bool\npub data List : Type 0 where\n  nil : List\n  cons : U → List → List\npub data R : Type 0 where\n  any : R\n  one : R\npub data W : Type 0 where\n  w : R → W\npub data Tag (a : U) : Type 0 where\n  tag : Tag a\npub data Two (a : W) (b : Bool) : Type 0 where\n  two : Two a b\nabbrev pub d : W\nd = w any\nabbrev pub length : List → U\nlength nil = uz\nlength (cons x xs) = us (length xs)\nabbrev pub not : Bool → Bool\nnot true = false\nnot false = true\nabbrev pub even : U → Bool\neven uz = true\neven (us n) = not (even n)\nabbrev pub dbl : U → U\ndbl uz = uz\ndbl (us n) = us (us (dbl n))\nabbrev pub big : U\nbig = dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (us uz)))))))))))))))))\npub same : (l : List) → Tag (length l) → U\nsame l t = uz\nabbrev pub ff : List → Bool\nff nil = true\nff (cons x nil) = even big\nff (cons x (cons y l)) = false\npub tagf : {r : R} → (l : List) → Two (w r) (ff l) → U\ntagf l k = uz\n";
+const DEEP_CASES: &str = "pub data U : Type 0 where\n  uz : U\n  us : U → U\npub data Bol : Type 0 where\n  true false : Bol\npub data List : Type 0 where\n  nil : List\n  cons : U → List → List\npub data R : Type 0 where\n  any : R\n  one : R\npub data W : Type 0 where\n  w : R → W\npub data Tag (a : U) : Type 0 where\n  tag : Tag a\npub data Two (a : W) (b : Bol) : Type 0 where\n  two : Two a b\nabbrev pub d : W\nd = w any\nabbrev pub length : List → U\nlength nil = uz\nlength (cons x xs) = us (length xs)\nabbrev pub not : Bol → Bol\nnot true = false\nnot false = true\nabbrev pub even : U → Bol\neven uz = true\neven (us n) = not (even n)\nabbrev pub dbl : U → U\ndbl uz = uz\ndbl (us n) = us (us (dbl n))\nabbrev pub big : U\nbig = dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (us uz)))))))))))))))))\npub same : (l : List) → Tag (length l) → U\nsame l t = uz\nabbrev pub ff : List → Bol\nff nil = true\nff (cons x nil) = even big\nff (cons x (cons y l)) = false\npub tagf : {r : R} → (l : List) → Two (w r) (ff l) → U\ntagf l k = uz\n";
 const MEETS_A_SHARE: &str = "from t.M use U, List, Tag, Two, d, length, same, ff, tagf\n\npub k : (xs : List) → Tag (length xs) → Two d (ff xs) → U\nk xs tl tf =\n  let l0 : List = _ in\n  let u : U = same _ tl in\n  let uf : U = tagf l0 tf in\n  let e : Id List l0 xs = refl in\n  u\n";
 
 /// `F` passes on a module that is given a term. The note on `k` prints variables alone, one of them spelled like the qualifier.
@@ -842,7 +842,7 @@ const CASES: &[Case] = &[
         edit: ("K", &["pub lem :"], &["lem :"]),
         two_libraries: false,
     },
-    // (A header looks at a constructor's OWN type: two `use` items may share a spelling only if they are constructors of different types. A
+    // (A header loks at a constructor's OWN type: two `use` items may share a spelling only if they are constructors of different types. A
     // constructor's stable name has the first type of its declaration alone.)
     Case {
         name: "a constructor moves to the other type of its mutual block and two use items share a spelling",
@@ -918,7 +918,7 @@ const CASES: &[Case] = &[
         ),
         two_libraries: false,
     },
-    // (An `open` line looks at a field's `pub` mark, whether or not a declaration then uses the field.)
+    // (An `open` line loks at a field's `pub` mark, whether or not a declaration then uses the field.)
     Case {
         name: "an open line brings a field that nobody uses and it loses pub",
         files: &[
@@ -1229,7 +1229,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "a witness for Brought: an operator that a note prints, and that the header brings, comes to bind looser",
+        name: "a witness for Brought: an operator that a note prints, and that the header brings, comes to bind loser",
         files: &[
             ("M", &[TREE]),
             ("H", &["from t.M use E, x, ◌+◌, ◌*◌, W, mk\n", FINDS_A_TREE]),
@@ -1247,7 +1247,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "a witness for Brought: the file's own operator, which a note prints and its declaration does not write, comes to bind looser",
+        name: "a witness for Brought: the file's own operator, which a note prints and its declaration does not write, comes to bind loser",
         files: &[("H", &[TREE, FINDS_A_TREE])],
         edit: ("H", &["infixl 7 ◌*◌"], &["infixl 5 ◌*◌"]),
         two_libraries: false,
@@ -1476,7 +1476,7 @@ const CASES: &[Case] = &[
         two_libraries: false,
     },
     Case {
-        name: "a glob: the child gains a name that a second glob brings too",
+        name: "a glob: the child gains a name that a second glob brings to",
         files: &[
             (
                 "F",
@@ -1776,7 +1776,7 @@ fn read_again_after(tag: &str, edit: fn(&str) -> String) -> usize {
 
 /// A row that comes, goes or changes, and that no text names and no report prints, costs its module's readers nothing: the edited module
 /// alone is read again (the fixture's README, "Names: a `pub` definition ..."). The incremental oracle cannot see this:
-/// a module read again for nothing tells the truth too. The last edit is the control: a row that readers do bring in.
+/// a module read again for nothing tells the truth to. The last edit is the control: a row that readers do bring in.
 #[test]
 fn a_row_that_nobody_uses_has_its_own_module_alone_read_again() {
     type Edit = fn(&str) -> String;

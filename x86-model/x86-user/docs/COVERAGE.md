@@ -2,13 +2,13 @@
 
 The main cases: a program that meets none of them may still be left out. `loadable` and `Modelled` decide. See also U1–U13 in `CLAIM.md`. No C library's start-up is claimed to be `Defined`.
 
-An access is *promised* if `State.space` grants it, and *sure to fault* if `mustFault` holds. A *free* page is unmapped in the model. To *pass on* memory is to give it to a call. To *discard*, *wipe* or *guard* pages is `madvise`, as is *freeing* where listed with these, and to *protect* them is `mprotect`. *Unreached* stack is free pages to which the main stack may grow (`mayGrowTo`). Lines that ask for promised memory spare touching it, and copies by Linux where room is sure (The main stack). *Beside* means at the same time as.
+An access is *promised* if `State.space` grants it, and *sure to fault* if `mustFault` holds. A *free* page is unmapped in the model. To *pass on* memory is to give it to a call. To *discard*, *wipe* or *guard* pages is `madvise`, as is *freeing* where listed with these, and to *protect* them is `mprotect`. *Unreached* stack is free pages to which the main stack may grow (`mayGrowTo`). Lines that ask for promised memory spare touching it, and copies by Linux where rom is sure (The main stack). *Beside* means at the same time as.
 
 ## Files that are not `loadable`
 
 - 32-bit programs.
 - Files that do not fit in every layout (`fitsWith`): fixed ones past about 106 TiB, movable ones that pass about 5 TiB with their alignment and interpreter. Fixed files in page zero. Files whose first segment has no bytes of the file. An empty segment above the rest, in a fixed file or a program with an interpreter. Movable files, other than programs with an interpreter, whose first segment is not the lowest or, in a program with no alignment past a page, starts inside a page. An entry point past the last segment.
-- Files whose interpreter is itself on this list, or is fixed and may meet them, gaps included, or the stack (`sparedBy`). Fixed files that reach from the addresses of a movable interpreter to about 5 TiB, unless it starts at zero (`leavesRoom`).
+- Files whose interpreter is itself on this list, or is fixed and may meet them, gaps included, or the stack (`sparedBy`). Fixed files that reach from the addresses of a movable interpreter to about 5 TiB, unless it starts at zero (`leavesRom`).
 - A stack limit that, in whole pages, does not exceed what may lie above the first stack pointer (`Launch.aboveRsp`).
 
 The claim also needs `Host.Valid`: valid settings (such as a gap below the stack), a `UserConfig.Valid` setup (such as processors with the same `featureLeaves`), no AMD family 15h, a vDSO whose symbols name its entries (`Vdso.valid`), and RDTSC on if `Vdso.entries` has clocks.
@@ -41,7 +41,7 @@ Calls, commands and arguments that `Linux/` neither carries out nor fails, unles
 ### Arguments
 
 - A bad pointer, unless each page of the buffer is promised or sure to fault, and stays so meanwhile. Covered all the same: a probe by `rt_sigprocmask` with a bad `how`, a private futex wake, and what Futexes below exempts.
-  - If the bad buffer goes to the world, it must be a `Param.buffer` whose first byte faults, even for reading if it is `inout`. Only its first 2 GiB count. The path of `execve` must fault at once too.
+  - If the bad buffer goes to the world, it must be a `Param.buffer` whose first byte faults, even for reading if it is `inout`. Only its first 2 GiB count. The path of `execve` must fault at once to.
   - Even so, most bad pointers are not `Defined` for words that `clone` and `clone3` fill, `rseq`, `mincore`, locks that inherit priorities, what `futex_waitv` waits on, `mbind`, the vectors of `execve`, details for `pidfd_send_signal`, `PROCMAP_QUERY`, options of `mount`, filters, what pairs (`iovec`) name, received addresses, options and their lengths, signal masks for waits on descriptors, and headers or sizes that the model unpacks.
 - A read-only `inout` argument, such as the time limit of `recvmmsg`. Covered: that of `select`, `pselect6` or `ppoll`, if all of it is promised for reading and a store to each of its pages is sure to fault until the call returns (`withTimeLeft`).
 - A count, read as unsigned, that runs past promised memory. Covered: `select` over 1024, which is cut to the table of descriptors.
@@ -52,7 +52,7 @@ Calls, commands and arguments that `Linux/` neither carries out nor fails, unles
 ### Pinned buffers
 
 - Unmapping, moving, replacing or, unless it follows a file or is `alwaysReadOnly`, discarding memory that Linux has pinned, as for a call, or withdrawing the right it needs.
-- Writing it, but for the data of `write`, `send` and most of their kin, the list of `poll` and most of what a world call outside the vDSO only fills, if it could never be run (`pinData`). These need a world that describes `changed`. The time of a futex wait (but see Signals) or `sigtimedwait` and aligned pointers for `execve` that still name strings may change too. A locked instruction that changes nothing in an input is not a write.
+- Writing it, but for the data of `write`, `send` and most of their kin, the list of `poll` and most of what a world call outside the vDSO only fills, if it could never be run (`pinData`). These need a world that describes `changed`. The time of a futex wait (but see Signals) or `sigtimedwait` and aligned pointers for `execve` that still name strings may change to. A locked instruction that changes nothing in an input is not a write.
 - Running memory that a call may be filling, updating it by a locked instruction that may change a value (`lock or` of zero cannot), or passing it on. Covered: passing it on as data to send or, if it is filled under `pinData`, a list to poll, and two calls that both fill it under `pinData`.
 - Passing a call bytes, other than the word of a futex, that the world or another process can cut off or, unless they are such data, write meanwhile.
 
@@ -84,12 +84,12 @@ Removing guards counts as guarding, `set_mempolicy_home_node` as `mbind`.
 
 ### The main stack
 
-It starts at `MainStack.low`, 128 KiB below the lowest page of the arguments and up to `Settings.extraStack` pages more, or at the first stack pointer if that is lower (less if the limit is small). Touching unreached stack grows it, and passing it on may. Room to grow is sure (`mustGrowTo`) unless the page is past the limit counted from the top, as it may be after a call that may split the stack, below `lowestPage`, below a `maybeMapped` range, or within `Settings.guard` pages above one or above a mapping whose rights are not known. A mapping that lands or grows below it, as after a large `realloc` with no vDSO between, takes room away.
+It starts at `MainStack.low`, 128 KiB below the lowest page of the arguments and up to `Settings.extraStack` pages more, or at the first stack pointer if that is lower (less if the limit is small). Touching unreached stack grows it, and passing it on may. Rom to grow is sure (`mustGrowTo`) unless the page is past the limit counted from the top, as it may be after a call that may split the stack, below `lowestPage`, below a `maybeMapped` range, or within `Settings.guard` pages above one or above a mapping whose rights are not known. A mapping that lands or grows below it, as after a large `realloc` with no vDSO between, takes rom away.
 
 - Touching, passing on or remapping a hole in it.
-- Touching unreached stack once the lowest page was unmapped, replaced or not inherited, unless the next page left is one that the stack gained and kept, with no hole on the way (`liftStack`). No room is sure then.
+- Touching unreached stack once the lowest page was unmapped, replaced or not inherited, unless the next page left is one that the stack gained and kept, with no hole on the way (`liftStack`). No rom is sure then.
 - Using pages gained while the rights of the lowest page were in doubt, as when another thread protects it or maps over it, until they are protected.
-- Passing on unreached stack, other than to a probe by `rt_sigprocmask`, or placing a frame or the stack of the vDSO there, unless that is sure to fault, or the room stays sure, and the lowest page is not removed, while Linux holds it. A frame or buffer that Linux fails for lack of memory, or for another limit, ends the claim (L18).
+- Passing on unreached stack, other than to a probe by `rt_sigprocmask`, or placing a frame or the stack of the vDSO there, unless that is sure to fault, or the rom stays sure, and the lowest page is not removed, while Linux holds it. A frame or buffer that Linux fails for lack of memory, or for another limit, ends the claim (L18).
 - Giving it a different soft limit, other than from the only thread in its address space. Setting stack limits by the number of another thread or process.
 
 ### Mapped files
@@ -158,9 +158,9 @@ The list is not complete: where it is silent, `Linux/` decides. No choice left t
 - Numbers not closed since are in doubt, to be passed over or given, after `unshare` or control data that `receivedFds` does not read, and in a child forked beside `pipe`, `dup2` or `recvmsg`. So is a number whose `close_range` failed, or that came, went or was replaced during a close, fork or such a call.
 - Flags, offsets of `memfd_create`, `eventfd` counts and `epoll` lists are followed only with `lowestFds`, for files that the process made, until it forks, calls `execve`, sends them or hands them on, sends an `epoll` list or adds one to a list that is not followed, gets numbers unseen, calls `pidfd_getfd` or races on a number. Overlapping calls lose the value. Flags of a file opened by name are learnt from `fcntl`, and a count written among threads is unknown. An `epoll` entry goes with its file only if a lone thread calls `close` on a number that was never copied nor put on a list that is not followed, and not for files opened by name.
 - After `clone` of a process with `CLONE_FILES`, any number may come until `unshare` or `execve`. Among threads, that of `CLONE_PIDFD` may be any.
-- `fdLimit` is lost for good at `forgetFds`, or once a call tries to set it beside other threads or without `lowestFds`. It does not bound `dup2`.
+- `fdLimit` is lost for god at `forgetFds`, or once a call tries to set it beside other threads or without `lowestFds`. It does not bound `dup2`.
 - Kind and access are unknown for descriptors that are inherited, received or in doubt, and a call knows nothing of a number that another thread closes, replaces or marks meanwhile. Only the rows that say so test them. A file opened by name may give any error, also `EBADF` from `close`. Closed descriptors are up to the world where a row has no `descriptor`, as in `mmap`, `select` and batches of messages, and in `poll` beside other threads. So is what `execve` closes, beyond what a lone thread has marked, and its reply must name what is open once the other threads have ended.
-- Users and groups (`Linux/Attr`) are followed only with `Launch.keepsIds`, once a call or `Launch.auxv` has set or shown them. Of supplementary groups only the number counts. Capabilities, `umask`, process groups, sessions, settings of `prctl`, the working and root directories, keys and namespaces are up to the world.
+- Users and groups (`Linux/Attr`) are followed only with `Launch.keepsIds`, once a call or `Launch.auxv` has set or shown them. Of supplementary groups only the number counts. Capabilities, `umask`, process groups, sessions, settings of `prctl`, the working and rot directories, keys and namespaces are up to the world.
 - Whether a call that fails leaves alone an argument that it both reads and writes is up to the world, unless `External/Replies` says. `FS_IOC_GETVERSION` needs and may write 8 bytes, though most file systems write 4, and `capget` 24.
 - What `mincore` finds, the masks of `ARCH_GET_XCOMP_*` without XSAVE and, up to its limits, the count of `FUTEX_CMP_REQUEUE` may be anything.
 - `FUTEX_WAKE_OP` is not one step: it may wake at one word and miss an older waiter at the other. Waiters moved to another word may stand anywhere among those there. Under real-time policies the order of wakes is up to the world, which hears no private wait.
@@ -169,7 +169,7 @@ The list is not complete: where it is silent, `Linux/` decides. No choice left t
 - `sendmmsg` may stop after any message. A time limit may end any time later, as under an inherited timer slack.
 - Clocks are up to the world: even `CLOCK_MONOTONIC` may go back, and a wait may end before its time.
 - `epoll_wait` and `semop` may fail with EINTR though no handler ran. Calls whose row does not say how a signal ends them, other than reads and writes of pipes and event descriptors that the model saw made, may give EINTR or ask to start again at any time.
-- The numbers of POSIX timers are up to the world. Others can send what looks like the signal of a timer. The time that a timer has left is free.
+- The numbers of POSIX timers are up to the world. Others can send what loks like the signal of a timer. The time that a timer has left is free.
 - A barrier made by a process outside the model orders no thread in it.
 - A function of the vDSO overwrites up to `vdsoStack` bytes below the stack pointer. A handler that interrupts it cannot unwind the stack.
 
@@ -177,7 +177,7 @@ The list is not complete: where it is silent, `Linux/` decides. No choice left t
 
 - Linux may map more than the model's space has.
 - Under `Allocator.any` every call that asks it may be refused, even `clone` or an `munmap` that removes pages. A refused `mprotect` or `mseal` may have changed the first pages.
-- Unless it `takesHint`, a mapping may skip free room of up to twice its size plus 4 MiB, any below 4 GiB, or any with `MAP_32BIT` or past 47 bits. One that is asked for past 47 bits may also go below. A loaded file of 2 MiB may pass over 2 MiB. That holds even under `Launch.fixedLayout`. Without it the heap starts up to about 1 GiB above a fixed file.
+- Unless it `takesHint`, a mapping may skip free rom of up to twice its size plus 4 MiB, any below 4 GiB, or any with `MAP_32BIT` or past 47 bits. One that is asked for past 47 bits may also go below. A loaded file of 2 MiB may pass over 2 MiB. That holds even under `Launch.fixedLayout`. Without it the heap starts up to about 1 GiB above a fixed file.
 - Locked pages may be discarded, freed or guarded, and sealed ones given advice for `fork`. `RLIMIT_AS` need refuse nothing. Populating ignores rights.
 - Locking or populating does not keep a page given up by `MADV_FREE`.
 - A fixed `mmap` that asks the world and fails may have removed the old pages, if the reply allows that. So may a refused fixed `mremap` or `SHM_REMAP`.
@@ -186,11 +186,11 @@ The list is not complete: where it is silent, `Linux/` decides. No choice left t
 - `mprotect`, `mseal`, locking, `mincore`, `msync` and advice may succeed over a hole that is not `surelyFree`. Among threads, `mincore`, populating, `MADV_WILLNEED` and `MADV_COLLAPSE` may do so over any hole after the first page, and `MS_SYNC` may give any result.
 - A process that dies while it maps, discards or unmaps a file may leave that half done, with pages out of use, in a space that `vfork` shares.
 - A call may grow the stack to any page down to its lowest buffer, even if it never uses that. musl's `pthread_getattr_np` may stop early if the stack was split or locked.
-- At the start, the stack may hold anything but for what `Stack.LaidOut` places there. PKRU past key 0 is free. Of `Launch.auxv`, only bit 1 of `AT_HWCAP2` is tied to the host, `AT_MINSIGSTKSZ` leaves room for a frame, and any entry may be missing, but for those of `usualAuxv` after an `execve` in the model. An interpreter may miss a hint that has room (`atHint`).
+- At the start, the stack may hold anything but for what `Stack.LaidOut` places there. PKRU past key 0 is free. Of `Launch.auxv`, only bit 1 of `AT_HWCAP2` is tied to the host, `AT_MINSIGSTKSZ` leaves rom for a frame, and any entry may be missing, but for those of `usualAuxv` after an `execve` in the model. An interpreter may miss a hint that has rom (`atHint`).
 
 ### Signals
 
-- Any thread that does not block a signal sent to the process may take it, unless `pick` reserved it for the thread that it names. The world decides which thread a POSIX timer names. A pick lapses when it is dropped, when another timer or a real-time signal brings its number to the process again, or when any thread sets its mask, looks for signals or ends. A thread that clones, is woken or never looked may still take the signal.
+- Any thread that does not block a signal sent to the process may take it, unless `pick` reserved it for the thread that it names. The world decides which thread a POSIX timer names. A pick lapses when it is dropped, when another timer or a real-time signal brings its number to the process again, or when any thread sets its mask, loks for signals or ends. A thread that clones, is woken or never loked may still take the signal.
 - After a signal that was not picked, none need be until `dropWakes` finds calm or every thread has returned from a call. After `dropWakes`, a thread woken earlier or in a handler may still take the next signal, and a wait on a futex may return 0 unwoken.
 - Among the causes of `dropPick` are freezes, reads of a `signalfd`, background use of a terminal, network file systems, automounts and some files in `/proc` and `/sys`.
 - The queue may be full at any time, so a signal may lose its sender and details, or, if real-time and not from `kill`, be refused. The user number in a signal is free, but for `kill`, `tkill` and `tgkill` that name the caller's process or a live thread of it, with a known user.
@@ -211,16 +211,16 @@ The list is not complete: where it is silent, `Linux/` decides. No choice left t
 ### The world
 
 - It may give any error where neither the row nor its rules bar it, as security modules, file systems and drivers may, and one of `Launch.refusals` for any row that is not `infallible`. It may accept arguments that Linux refuses, but for a buffer that a call other than `ioctl` `needs`. `read` and `write` may succeed with a buffer that faults.
-- It decides which pending signals a read takes, unless the file is known to be no `signalfd`, what it reports of them if the kind is unknown, when one is reported ready, and what a process reads about its own addresses, as in `/proc/self/maps`, or at them by `process_vm_readv` or `/proc/self/mem`, and what it writes there by `process_vm_writev`. It can look at rights, but is not told when part of a file is unmapped. Yet holes fix most results of `msync`, so a world that owes one must offer them all.
+- It decides which pending signals a read takes, unless the file is known to be no `signalfd`, what it reports of them if the kind is unknown, when one is reported ready, and what a process reads about its own addresses, as in `/proc/self/maps`, or at them by `process_vm_readv` or `/proc/self/mem`, and what it writes there by `process_vm_writev`. It can lok at rights, but is not told when part of a file is unmapped. Yet holes fix most results of `msync`, so a world that owes one must offer them all.
 - It is not told the memory, registers or pending signals of a child or program outside the model. It cannot tell RDRAND from RDSEED. The processor that `rseq` reports is not tied to the thread's affinity, and only `Settings.maxCpu` keeps its number from reading as negative.
 - It is not told which pages are locked, which signal stopped a process, or that a stop is complete, as it may be before `threadExited` of a thread that ends meanwhile. Among threads, `mappingsWritable` may show twice in one call or after another thread or a child has stored through the mapping, and it or `forked` may name a mapping before `mapped` does.
-- The rules of `External/Replies` lapse if a buffer faults, needs more stack, overlaps another or lies in a shared mapping. What `stat` and directories say of a file is not checked, nor how far `sendfile` and `splice` move an offset. A read may write more than it counts. A call whose buffer starts in unreached stack may give EFAULT though the room is sure.
+- The rules of `External/Replies` lapse if a buffer faults, needs more stack, overlaps another or lies in a shared mapping. What `stat` and directories say of a file is not checked, nor how far `sendfile` and `splice` move an offset. A read may write more than it counts. A call whose buffer starts in unreached stack may give EFAULT though the rom is sure.
 - It sees bytes and bits of a buffer that Linux ignores, such as padding.
 - It hears of a new action for SIGCHLD a step late, so it cannot owe ECHILD or ESRCH for a child that another thread makes meanwhile.
 - It does not hear whether threads run or wait, so it cannot owe what processor time triggers.
-- After one store to the data of a call, `changed` may show without end, so a world that looks again at each one need never reply.
+- After one store to the data of a call, `changed` may show without end, so a world that loks again at each one need never reply.
 - It may hear late of any end (`endHeard`), so among threads a call may give way before `cut`. After `ending`, another end or `execve` may still win, and threads may still store.
-- A call may end early with no `cut` for a signal or stop that is already gone, as when another thread took the signal. A `close_range` that closes is never `cut`.
+- A call may end early with no `cut` for a signal or stop that is already gone, as when another thread tok the signal. A `close_range` that closes is never `cut`.
 - Where `abandon` does not show, other threads and the next program may see a thread end before the acts of its last call. Where `abandon` may show, the world must describe it and owe its reply.
 - A reply for a shared lock that inherits priorities may come before it hears of the end of a thread.
 - It is not told when `SEM_UNDO` acts, so such a semaphore does not serve as a lock. A thread may stop waiting in `semop` before the world hears that its process ends.

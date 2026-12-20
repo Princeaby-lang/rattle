@@ -39,7 +39,7 @@ Early-after x _ _ = x
 -- Make any number of a tree's requests, noting the loads, and resume with the rest.
 unfoldable pub Prog-advance :
     {α β : Type 0} (x : Early) → Prog β → (Early → Prog β → Prog α) → Prog α
-Prog-advance x (ask q k) resume = Prog.bind Prog.anyBool (elim [
+Prog-advance x (ask q k) resume = Prog.bind Prog.anyBol (elim [
   | false ↦ resume x (ask q k)
   | true ↦ ask q λ a. Prog-advance (Early-after x q a) (k a) resume
 ])
@@ -96,11 +96,11 @@ unfoldable pub allInTurn : {α : Type 0} (d : Choice) → List (Sem α) → Sem 
 allInTurn d [] = pure []
 allInTurn d (m ∷ rest) = do x ← inTurn d m (allInTurn d rest); pure (x.0 ∷ x.1)
 
--- The loads may come as in `loose`, but a fault is found as in `ordered`. Accessed flags that
--- `loose` set before its fault stay set.
-unfoldable pub faultsInOrder : {α : Type 0} (loose ordered : Sem α) → Sem α
-faultsInOrder loose ordered = do
-  if (← shows loadsReorder) then onFault loose (λ _. ordered) else ordered
+-- The loads may come as in `lose`, but a fault is found as in `ordered`. Accessed flags that
+-- `lose` set before its fault stay set.
+unfoldable pub faultsInOrder : {α : Type 0} (lose ordered : Sem α) → Sem α
+faultsInOrder lose ordered = do
+  if (← shows loadsReorder) then onFault lose (λ _. ordered) else ordered
 
 -- Under `d`, loads may be made before their turn. One that faults is made again in its turn.
 unfoldable pub loadAhead :

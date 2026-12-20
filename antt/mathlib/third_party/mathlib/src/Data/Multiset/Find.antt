@@ -26,16 +26,16 @@ from mathlib.Data.Set.Defs use Set, Set-has_le, Set-has_membership, set_of
 use mathlib.Data.Set.Subsingleton.ExistsUnique
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, Option, ap, by_em, dec_iff, enc_iff, eqv, false, fun_ext, fun_ext⁻,
+    Bol, Coded, El, List, Option, ap, by_em, dec_iff, enc_iff, eqv, false, fun_ext, fun_ext⁻,
     iff_by, in_all, in_all₃, in_and, in_eq, in_ex, in_refl, law, none, obtain, or_elim, or_inr,
     out_eq, out_ex, out_iff, out_not, propext, refl, some, subst, sym, true, Ω, ∀ᵖ, ∃ᵖ, 𝟘, ¬ᵖ◌, ◌+◌,
     ◌→ᵖ◌, ◌↔ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∧ᵖ◌, ◌≡ᵖ◌, ◌≡◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ｛◌｝
 from mathlib.SolverAdapter.Logic use prop, tauto
 from std.List use [], ◌∷◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Prelude.Bool use Reflectsᵖ
-  pub from mathlib.Data.Bool.Basic.Bool use decide_congr
+mod Bol where
+  pub from mathlib.Core.Prelude.Bol use Reflectsᵖ
+  pub from mathlib.Data.Bol.Basic.Bol use decide_congr
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use ndrec-coe
 mod List where
@@ -46,7 +46,7 @@ mod List where
   unfoldable pub from mathlib.Core.Data.List.Basic.List use find?
 pub mod Multiset where
   pub from mathlib.Data.Multiset.AddSub.Multiset use mem-add
-  pub from mathlib.Data.Multiset.Basic.Multiset use choose, choose-eq_iff
+  pub from mathlib.Data.Multiset.Basic.Multiset use chose, chose-eq_iff
   pub from mathlib.Data.Multiset.Defs.Multiset use coded, mem-coe, mem-coeᵖ
   pub from mathlib.Data.Multiset.ZeroCons.Multiset use
       induction_on, mem-cons, mem-cons_self, not_mem-zero, not_mem-zeroᵖ
@@ -70,7 +70,7 @@ pub mod Multiset where
     -- `find? p s h` finds the subsingleton element of `s` satisfying the condition `p`, if
     -- one exists.
     --
-    -- This is the multiset version of `List.find?`, and is like `Multiset.choose`, but
+    -- This is the multiset version of `List.find?`, and is like `Multiset.chose`, but
     -- `Option`-valued.
     unfoldable pub find? : ⦃dp : DecidablePred p⦄ (s : Multiset α)
         → Set.Subsingleton (set_of λ (x : α). x ∈ᵖ s ∧ᵖ p x)
@@ -166,9 +166,9 @@ pub mod Multiset where
         j :
             (l : List α)
             (h : Set.Subsingleton (set_of λ (x : α). x ∈ᵖ ◌::ₘ◌ ⦃cα = cα⦄ a (of_list l) ∧ᵖ p x))
-            (b : Bool) (r : El (Bool.Reflectsᵖ b (p a)))
+            (b : Bol) (r : El (Bol.Reflectsᵖ b (p a)))
             → elim b as (λ _. Option α) [ false ↦ List.find? (λ x. decide (p x)) l | true ↦ some a ]
-              ≡ (elim b as (λ z. El (Bool.Reflectsᵖ z (p a)) → Option α) [
+              ≡ (elim b as (λ z. El (Bol.Reflectsᵖ z (p a)) → Option α) [
                 | false ↦ λ n.
                     find? (of_list l) (find?-cons-Subsingleton-of_not a (of_list l) h (out_not n))
                 | true ↦ λ _. some a
@@ -305,7 +305,7 @@ pub mod Multiset where
         g (x ∷ l) h =
             elim (decide (p x))
                 as (λ b.
-                  El (Bool.Reflectsᵖ b (p x))
+                  El (Bol.Reflectsᵖ b (p x))
                   → elim b as (λ _. Option α) [
                     | false ↦ List.find? (λ y. decide (p y)) l
                     | true ↦ some x
@@ -402,17 +402,17 @@ pub mod Multiset where
           {motive = λ q.
             El (∀ᵖ λ a. ∀ᵖ λ b. (∀ᵖ λ x. x ∈ᵖ q →ᵖ (p₁ x ↔ᵖ p₂ x)) →ᵖ find? p₁ q a ≡ᵖ find? p₂ q b)}
           (λ l. in_all₃ λ a b e.
-            in_eq (List.find?_congr λ x hx. Bool.decide_congr (out_iff (e ⬝ x ⬝ mem-coe.1 hx))))
+            in_eq (List.find?_congr λ x hx. Bol.decide_congr (out_iff (e ⬝ x ⬝ mem-coe.1 hx))))
           s
         ⬝ hp₁
         ⬝ _
         ⬝ in_all₂ λ x hx. enc_iff (h x hx))
 
-    pub find?-eq-choose :
+    pub find?-eq-chose :
         (p : α → Ω) ⦃dp : DecidablePred p⦄ {s : Multiset α} (hp : ∃! λ (x : α). x ∈ᵖ s ∧ᵖ p x)
-        → find? p s (ExistsUnique.set_subsingleton hp) ≡ some (choose p s hp)
-    find?-eq-choose p {s} hp =
-        (find?-eq-some_iff (ExistsUnique.set_subsingleton hp)).1 ((choose-eq_iff p s hp).0 refl)
+        → find? p s (ExistsUnique.set_subsingleton hp) ≡ some (chose p s hp)
+    find?-eq-chose p {s} hp =
+        (find?-eq-some_iff (ExistsUnique.set_subsingleton hp)).1 ((chose-eq_iff p s hp).0 refl)
 
 -- ── rulesets
 pub ruleset simps = (Multiset.find?-zero, Multiset.find?-coe, Multiset.find?-cons,

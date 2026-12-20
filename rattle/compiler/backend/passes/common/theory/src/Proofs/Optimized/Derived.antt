@@ -20,28 +20,28 @@ from RattleMirOptimizer.Inlined use Functions, origin, plain_callee
 from RattleMirOptimizer.Optimized use
     Derived, Pass, Shared, after_copying, after_pass, as_shared, as_written, from_alike,
     from_constant, from_source, offering, or_else
-from RattleMirOptimizer.Proofs.BlockIds.Foreign use tame_ignores_ids
-from RattleMirOptimizer.Proofs.Constants use resolving_refines
-from RattleMirOptimizer.Proofs.Copying use
+from RattleMirOptimizer.Profs.BlockIds.Foreign use tame_ignores_ids
+from RattleMirOptimizer.Profs.Constants use resolving_refines
+from RattleMirOptimizer.Profs.Copying use
     CallsInstance, copy_refines, enters_own, no_arguments, setting_of
-from RattleMirOptimizer.Proofs.Copying.Calls use Enters, after_prologue, after_prologue-starts
-from RattleMirOptimizer.Proofs.Hiding.Calls use
+from RattleMirOptimizer.Profs.Copying.Calls use Enters, after_prologue, after_prologue-starts
+from RattleMirOptimizer.Profs.Hiding.Calls use
     ConfinedFrom, Replaces, both_frames, by_refining, confined_reserving, drop_tables, faulty,
     fewer_tables, in_turn, source_is, target_is
-from RattleMirOptimizer.Proofs.Hiding.Confined use
+from RattleMirOptimizer.Profs.Hiding.Confined use
     CallsAreConfined, KeepsArguments, arguments_of, calls_are_confined, foreign_is_confined,
     function_is_confined
-from RattleMirOptimizer.Proofs.Hiding.Relation use Known, KnowsCall, KnowsValues
-from RattleMirOptimizer.Proofs.Hiding.Transitivity use Composes
-from RattleMirOptimizer.Proofs.Optimized.Passes use pass_replaces, pass_starts
-from RattleMirOptimizer.Proofs.Refinement use refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Leeway, Setting, callee_of
-from RattleMirOptimizer.Proofs.Transitivity use StandsFor
+from RattleMirOptimizer.Profs.Hiding.Relation use Known, KnowsCall, KnowsValues
+from RattleMirOptimizer.Profs.Hiding.Transitivity use Composes
+from RattleMirOptimizer.Profs.Optimized.Passes use pass_replaces, pass_starts
+from RattleMirOptimizer.Profs.Refinement use refines_refl
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Leeway, Setting, callee_of
+from RattleMirOptimizer.Profs.Transitivity use StandsFor
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use node, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
@@ -157,7 +157,7 @@ pub record Shares (source : Program) (leeway : Leeway) (id : FunctionId) (new : 
     : Type 1 where
   pub old : Function
   pub is_old : source.functions id ≡ some old
-  pub built_too : builds_tables new ≡ true → builds_tables old ≡ true
+  pub built_to : builds_tables new ≡ true → builds_tables old ≡ true
   pub refines : (arguments : List Concrete) (values : List Value) (result : Concrete)
       → Replaces
           (setting_of source leeway)
@@ -182,7 +182,7 @@ pub shares_tables :
           for_tables
           (after_prologue source.declarations it.old arguments values result))
 shares_tables {new} it arguments values result =
-    fewer_tables (builds_tables new) (builds_tables it.old) it.built_too
+    fewer_tables (builds_tables new) (builds_tables it.old) it.built_to
       (it.refines arguments values result)
 
 pub unchanged_call : (source : Program) (instances : Instances) (leeway : Leeway)
@@ -444,7 +444,7 @@ mod _ (source : Program) (instances : Instances) (leeway : Leeway)
         → or_else offer (shared callee.id) ≡ some f
         → Starts source.declarations f callee.generic_args terms
         → (values : List Value) (result : Concrete)
-        → (needed : Bool) × (in_frame middle callee values result
+        → (needed : Bol) × (in_frame middle callee values result
             ≡ reserving needed for_tables
                 (after_prologue source.declarations f callee.generic_args values result))
     enters_offer callee f _ (some own) p q starts values result =
@@ -606,7 +606,7 @@ mod _ (source : Program) (instances : Instances) (leeway : Leeway)
     shared_shares (as_shared _ f is_old) = record {
       old = f;
       is_old = is_old;
-      built_too = λ p. p;
+      built_to = λ p. p;
       refines = λ arguments values result.
           itself values _ (function_is_confined source.declarations f arguments values result);
     }

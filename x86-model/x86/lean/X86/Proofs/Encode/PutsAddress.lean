@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsPrefix
+public import X86.Profs.Encode.PutsPrefix
 
 /-! Readers of addresses. -/
 
@@ -29,7 +29,7 @@ theorem Reads.address {A} (e : f.rm.isMemory) (found : c.found = some A)
   have k := fun u => k none u i
   simp only [Reads, addressParser, run_ite] at k ⊢
   split <;> simp_all [run_bind, run_change, run_pure, Ctx.stateWith, Ctx.bytes, byteIf, Pos.sawRm,
-    Pos.sawModrm, Pos.use, Pos.uses, Bool.and_comm, show (Phase.modrm == .address) = false from rfl]
+    Pos.sawModrm, Pos.use, Pos.uses, Bol.and_comm, show (Phase.modrm == .address) = false from rfl]
   all_goals rfl
 
 theorem Reads.mem {origin disp sib} (e : f.rm = .mem origin disp sib)
@@ -46,7 +46,7 @@ theorem Carries.memory {s g x} (k : Carries c T o) (m : memSlots.all T.contains)
     (e : o.addressSize = some s ∧ o.seg = some g ∧ o.rm = some x)
     (n : o.needs = (addressSize s).needs) : f.rm = x ∧ f.operands.addressSize = some s ∧
       c.size = s ∧ f.operands.seg = some g := by
-  simp only [List.all_cons, Bool.and_eq_true] at m
+  simp only [List.all_cons, Bol.and_eq_true] at m
   have a := (keep_same.1 (congrArg (·.addressSize) k.same) m.2.2.2.2.2.2.1).trans e.1
   exact ⟨by rw [Form.rm, (keep_same.1 (congrArg (·.rm) k.same) m.2.1).trans e.2.2]; rfl, a,
     by rw [Ctx.size, a]; exact address_read (n ▸ k.needs),
@@ -65,7 +65,7 @@ theorem vsib_high (c : Ctx f) {base} {n : Bits 5} {scale disp}
     n.toNat % 16 + c.h.v4 = n.toNat := by
   have := n.isLt
   have v := c.valid
-  simp only [Form.valid, Bool.and_eq_true] at v
+  simp only [Form.valid, Bol.and_eq_true] at v
   rcases k with k | k
   · simp only [Form.head, Form.vvvv, k, e, RmField.vectorIndex, Option.none_or, Option.getD_some,
       RegField.number, bit4, Bits.toNat]
@@ -81,7 +81,7 @@ theorem vsib_high (c : Ctx f) {base} {n : Bits 5} {scale disp}
 theorem whole_only (c : Ctx f) (e : f.rm.isMemory) (b : f.operands.broadcast = false) :
     c.h.evexB = false := by
   cases r : f.operands.rounding.isSome
-  · exact Bool.or_eq_false_iff.2 ⟨b, r⟩
+  · exact Bol.or_eq_false_iff.2 ⟨b, r⟩
   · cases e.symm.trans (register_only (rounds c r).1)
 
 namespace Puts
@@ -113,8 +113,8 @@ theorem tileAddress {a} : Puts (.long :: memSlots) Decode.tileAddress a (Encode.
   obtain ⟨g, base, stride, disp, s⟩ := a
   cases s <;> refine of (fun _ => .address) [] ⟨rfl, rfl, rfl⟩ rfl fun {f} c _ k => ?_
   · have v := c.valid
-    simp only [Form.valid, Bool.and_eq_true, List.all_eq_true] at v
-    have long := List.contains_iff_mem.1 (Bool.and_eq_true_iff.1 (k.long rfl)).1
+    simp only [Form.valid, Bol.and_eq_true, List.all_eq_true] at v
+    have long := List.contains_iff_mem.1 (Bol.and_eq_true_iff.1 (k.long rfl)).1
     cases (v.1.1.1.1.1.1.2 _ long).symm.trans (off k.first)
   all_goals
     obtain ⟨rm, size, -⟩ := k.memory rfl ⟨rfl, rfl, rfl⟩ rfl
@@ -133,7 +133,7 @@ theorem whole {g k : Address → α} {a} :
     Puts (.broadcast :: memSlots) (Field.memOrBroadcast g k) (g a) (Encode.mem a) := by
   obtain ⟨_, _, _, s⟩ := a
   cases s <;> exact of (fun _ => .address) [] ⟨rfl, rfl, rfl⟩ rfl fun c _ k =>
-    Reads.state.bind (.no (Bool.and_eq_false_iff.2 (.inl (whole_only c
+    Reads.state.bind (.no (Bol.and_eq_false_iff.2 (.inl (whole_only c
       (by rw [(k.memory rfl ⟨rfl, rfl, rfl⟩ rfl).1]; rfl) (congrArg (·.broadcast) k.same))))
       (k.mem rfl ⟨rfl, rfl, rfl⟩ rfl).map)
 
@@ -142,8 +142,8 @@ theorem lane {g k : Address → α} {a} :
   obtain ⟨_, _, _, s⟩ := a
   cases s <;> exact of (fun _ => .address) [.evexB] ⟨rfl, rfl, rfl⟩ rfl fun c _ k =>
     have b := congrArg (·.broadcast) k.same
-    Reads.state.bind (.yes (Bool.and_eq_true_iff.2
-      ⟨Bool.or_eq_true_iff.2 (.inl b), (broadcasts c b).2⟩)
+    Reads.state.bind (.yes (Bol.and_eq_true_iff.2
+      ⟨Bol.or_eq_true_iff.2 (.inl b), (broadcasts c b).2⟩)
       (Reads.consume.bind (k.mem rfl ⟨rfl, rfl, rfl⟩ rfl).map))
 
 end Puts

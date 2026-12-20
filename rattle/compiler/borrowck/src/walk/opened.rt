@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! A `dyn` that a call has opened. Its type, its witnesses and the lifetimes in its bounds are the
-//! body's last generics, which no caller chooses.
+//! body's last generics, which no caller choses.
 //!
 //! The walk takes them for the caller's. Afterward they become inferred: they get their loans from
 //! the `dyn`, and each variable whose type mentions the opened type holds them.
@@ -27,7 +27,7 @@ use types::{Generics, Head, Item, Items, LangItem, Parameter, Table, Ty};
 pub struct Chosen {
     pub lifetimes: usize,
     pub parameters: usize,
-    pub has_openings: bool,
+    pub has_openings: bol,
 }
 
 impl Chosen {
@@ -51,7 +51,7 @@ impl Chosen {
 pub struct Opening {
     start: u32,
     end: u32,
-    /// The origins in the `dyn`'s bounds. Those that are opened lifetimes belong to it too.
+    /// The origins in the `dyn`'s bounds. Those that are opened lifetimes belong to it to.
     in_bounds: Vec<u32>,
 }
 
@@ -93,7 +93,7 @@ impl Walk {
     }
 }
 
-fn opens(items: &Items, callee: Callee) -> bool {
+fn opens(items: &Items, callee: Callee) -> bol {
     let Callee::Function(id, _) = callee else {
         return false;
     };
@@ -189,7 +189,7 @@ fn infer(context: &Context<'_>, facts: &Facts, relations: &mut Relations, openin
     relations.tables.hold_everywhere(first_flow);
 }
 
-fn is_opened_lifetime(context: &Context<'_>, origin: u32) -> bool {
+fn is_opened_lifetime(context: &Context<'_>, origin: u32) -> bol {
     // The first origin is `'static`.
     origin as usize > context.chosen.lifetimes
         && origin as usize <= context.scope.generics.lifetimes().len()
@@ -250,7 +250,7 @@ fn holders_of(context: &Context<'_>, facts: &Facts, opening: &Opening) -> Vec<u3
 }
 
 /// For each entry. Its parts come before it.
-fn mentions(table: &Table, opening: &Opening) -> Vec<bool> {
+fn mentions(table: &Table, opening: &Opening) -> Vec<bol> {
     let mut marked = Vec::new();
     for index in 0..table.len() {
         let is_mentioned = has_parameter(table, opening, &marked, Ty::from_index(index));
@@ -259,7 +259,7 @@ fn mentions(table: &Table, opening: &Opening) -> Vec<bool> {
     marked
 }
 
-fn has_parameter(table: &Table, opening: &Opening, marked: &[bool], ty: Ty) -> bool {
+fn has_parameter(table: &Table, opening: &Opening, marked: &[bol], ty: Ty) -> bol {
     if !table.has(ty) {
         return false;
     }
@@ -271,7 +271,7 @@ fn has_parameter(table: &Table, opening: &Opening, marked: &[bool], ty: Ty) -> b
     matches!(table.head_at(ty), Head::Parameter(index) if opening.start <= index && index < opening.end)
 }
 
-fn is_marked(marked: &[bool], ty: Ty) -> bool {
+fn is_marked(marked: &[bol], ty: Ty) -> bol {
     matches!(marked.get(ty.index() as usize), Some(&true))
 }
 
@@ -327,7 +327,7 @@ fn hold(
     relations: &mut Relations,
     holders: &[u32],
     origin: OriginId,
-    is_covariant: bool,
+    is_covariant: bol,
 )
     requires locals { facts.now.locals ≤ relations.old.tables.locals }
     requires origin { HasOrigin relations.old.tables origin }
@@ -340,7 +340,7 @@ fn hold(
     }
 }
 
-fn hold_in(relations: &mut Relations, local: LocalId, origin: OriginId, is_covariant: bool)
+fn hold_in(relations: &mut Relations, local: LocalId, origin: OriginId, is_covariant: bol)
     requires local { local < relations.old.tables.locals }
     requires origin { HasOrigin relations.old.tables origin }
     ensures { Grows relations.old.tables relations.new.tables }

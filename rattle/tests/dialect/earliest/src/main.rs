@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A lawful order in a heap. `specs/Impls.antt` has that order, and `proofs/Impls.antt` its laws.
+//! A lawful order in a heap. `specs/Impls.antt` has that order, and `profs/Impls.antt` its laws.
 
 use std::cmp::Ordering;
 use std::lang::rust::native::{BinaryHeap, Eq, Ord, PartialEq, PartialOrd};
@@ -12,7 +12,7 @@ struct Job {
 }
 
 impl PartialEq for Job {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.due == other.due
     }
 }

@@ -160,7 +160,7 @@ fn a_covered_name_is_warned_of_and_refuses_nothing() {
             ),
         ],
     );
-    let of_app = "App.antt:2:16: warning: `R.f` means the member of `R`, not the name of the module `lib.R`, which is brought in as `R` too: for that, write `package.lib.R.f`, or bring the module in `as` another name";
+    let of_app = "App.antt:2:16: warning: `R.f` means the member of `R`, not the name of the module `lib.R`, which is brought in as `R` to: for that, write `package.lib.R.f`, or bring the module in `as` another name";
     for args in [
         &["check", "."][..],
         &["check", "."],

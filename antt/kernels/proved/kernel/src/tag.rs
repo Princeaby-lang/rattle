@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The kinds of node. Most are the formers of the proof's terms, with the same kids in the same order; the others are
-//! short for a term. The proof, which is not published, says what each denotes. "id, k" is the aux `id * PAIR + k`.
+//! The kinds of node. Most are the formers of the prof's terms, with the same kids in the same order; the others are
+//! short for a term. The prof, which is not published, says what each denotes. "id, k" is the aux `id * PAIR + k`.
 
 pub const NONE: u8 = 0;
 /// aux: de Bruijn index
@@ -126,7 +126,7 @@ pub const ELAM: u8 = 100;
 /// aux: how many dimensions follow; [A, φ, u], each under the variable
 pub const EXT: u8 = 127;
 
-/// Kinds of memo row. The proof says what each claims.
+/// Kinds of memo row. The prof says what each claims.
 pub const MEMO_WHNF: u8 = 0;
 pub const MEMO_OPEN: u8 = 1;
 pub const MEMO_SHAPED: u8 = 13;

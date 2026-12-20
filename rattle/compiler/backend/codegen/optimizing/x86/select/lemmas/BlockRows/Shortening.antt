@@ -45,7 +45,7 @@ pub Settled-next : (f : Func) (s : Scratch) (b : ℕ) (exit d : FlagReads)
         (reads_of (get_or s.needs b d))
         (reads_to (reads_of exit) (rows_from f b (first_of f b)))
     → Settled f (record { needs = s.needs; exits = set s.exits b exit }) (b + 1)
-Settled-next f s b exit d z room before exits covers j l =
+Settled-next f s b exit d z rom before exits covers j l =
     ⊎_elim
       (λ e.
         rw (e, get_or-set_here s.exits b exit all_read (omega z.1),
@@ -116,11 +116,11 @@ pub Walk-swap : (l₀ l : List LowInst) (row end : ℕ) (n : Reads) (op op' : Op
     → Replaces op op' (reads_to n (Span l₀ (row + 1) end))
     → Walk n unknown (Span l₀ (row + 1) end) (Span l (row + 1) end) unknown
     → Walk n unknown (Span l₀ row end) (Span (set l row (Inst.Op op')) row end) unknown
-Walk-swap l₀ l row end n op op' h room a e r w =
+Walk-swap l₀ l row end n op op' h rom a e r w =
     let l' = set l row (Inst.Op op') in
     let long : length l' ≡ length l = length-set l row (Inst.Op op') in
     let rest : Span l' (row + 1) end ≡ Span l (row + 1) end =
-      Span-ext l l' (row + 1) end Inst.Nop room omega long
+      Span-ext l l' (row + 1) end Inst.Nop rom omega long
         λ q x y. get_or-set_other l row q (Inst.Op op') Inst.Nop λ u. omega in
     rw (span_head l₀ row end Inst.Nop h a, span_head l' row end Inst.Nop h omega, e,
         get_or-set_here l row (Inst.Op op') Inst.Nop omega, rest)
@@ -159,11 +159,11 @@ Done-next f₀ f f' s b z order d l z' sh =
     let at : Shortened (with_insts f₀ f.insts) (with_insts f₀ f'.insts) b (need_at s.exits b) =
       subst (λ (h : Func). Shortened (with_insts f₀ f.insts) h b (need_at s.exits b)) e'
         (subst (λ (h : Func). Shortened h f' b (need_at s.exits b)) d.others sh) in
-    let room : (j : ℕ) → j < f₀.nblocks → end_of_rows f₀ j ≤ INSTS =
+    let rom : (j : ℕ) → j < f₀.nblocks → end_of_rows f₀ j ≤ INSTS =
       λ j u. omega (order.fits j u, z.ninsts) in
     let was : Span f.insts (first_of f₀ b) (end_of_rows f₀ b)
         ≡ Span f₀.insts (first_of f₀ b) (end_of_rows f₀ b) =
-      Span-ext f₀.insts f.insts _ _ Inst.Nop (omega (room b l, z.insts)) omega
+      Span-ext f₀.insts f.insts _ _ Inst.Nop (omega (rom b l, z.insts)) omega
         (d.sized.insts ∙ sym z.insts) λ r x y. d.fresh b r omega l x y in
     record {
       sized = z';
@@ -180,7 +180,7 @@ Done-next f₀ f f' s b z order d l z' sh =
               let below : j < b = omega in
               let stays : Span f'.insts (first_of f₀ j) (end_of_rows f₀ j)
                   ≡ Span f.insts (first_of f₀ j) (end_of_rows f₀ j) =
-                Span-ext f.insts f'.insts _ _ Inst.Nop (omega (room j omega, d.sized.insts)) omega
+                Span-ext f.insts f'.insts _ _ Inst.Nop (omega (rom j omega, d.sized.insts)) omega
                   (z'.insts ∙ sym d.sized.insts)
                   λ r x y. at.outside r (inl (omega (order.apart j b below l))) in
               rw stays (d.walked j below))

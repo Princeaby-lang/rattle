@@ -21,13 +21,13 @@ use codegen::{Named, Unit};
 use mir::{
     BodyBuf, Entry, Function, Generics, List, PackedDeclaration, PackedFunction, Statement, Ty,
 };
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 
 /// The selections that have come up, by `key`.
-pub(crate) type Selected = HashMap<u64, bool>;
+pub(crate) type Selected = HashMap<u64, bol>;
 
-/// Two selections may share a key. One then keeps the other's methods too.
+/// Two selections may share a key. One then keeps the other's methods to.
 pub(crate) fn key(trait_id: ItemId, index: u32) -> u64
     ensures { result ≡ key_of trait_id index }
 {
@@ -37,13 +37,13 @@ pub(crate) fn key(trait_id: ItemId, index: u32) -> u64
         .wrapping_add(index as u64)
 }
 
-pub(crate) fn selects(selected: &Selected, trait_id: ItemId, index: u32) -> bool
+pub(crate) fn selects(selected: &Selected, trait_id: ItemId, index: u32) -> bol
     ensures { result ≡ is_selected selected.now (a_method trait_id index) }
 {
     selected.contains_key(&key(trait_id, index))
 }
 
-pub(crate) fn is_used(waiting: &Waiting<'_>, id: ItemId) -> bool
+pub(crate) fn is_used(waiting: &Waiting<'_>, id: ItemId) -> bol
     ensures { result ≡ is_gone waiting.now id }
 {
     !waiting.contains_key(&id.to_bits())
@@ -53,14 +53,14 @@ pub(crate) fn is_used(waiting: &Waiting<'_>, id: ItemId) -> bool
 /// used only where used code selects its trait and index. `None` if every item is used.
 #[partial]
 #[never_panics]
-pub fn hollow(units: &[Unit], main: ItemId, others: &[ItemId], pool: &Pool) -> Option<Vec<Unit>>
+pub fn hollow(units: &[Unit], main: ItemId, others: &[ItemId], pol: &Pol) -> Option<Vec<Unit>>
     ensures { IfSome result (λ it. Hollows units.now main others.now it) }
 {
-    let (waiting, selected) = search::find_used(units, main, others, pool)?;
+    let (waiting, selected) = search::find_used(units, main, others, pol)?;
     if !is_used(&waiting, main) || !check::all_used(&waiting, others) {
         return None;
     }
-    if !check::units_follow(&waiting, &selected, units, pool) {
+    if !check::units_follow(&waiting, &selected, units, pol) {
         return None;
     }
 

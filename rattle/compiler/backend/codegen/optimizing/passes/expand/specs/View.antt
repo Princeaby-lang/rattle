@@ -6,12 +6,12 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand.types use
     bulk-Made as Made, bulk-Span as Span, copy-Ranges as Held, fills-Both as BothRow,
     fills-Fill as FillRow, fills-Gait as Pace, known-Known as Known, moves-Ends as EndsRow,
-    moves-Gait as Gait, moves-Move as MoveRow, turns-Again as Again, turns-Loop as Loop,
+    moves-Gait as Gait, moves-Move as MoveRow, turns-Again as Again, turns-Lop as Lop,
     turns-Source as Source, turns-Step as Step, turns-Stored as Stored
 use Rattle.expand_theory.specs.Lemmas.Bulk.Fills.Stated as Fills
 from Rattle.expand_theory.specs.Lemmas.Bulk.Leap use Once
 use Rattle.expand_theory.specs.Lemmas.Bulk.Wide
-from Rattle.expand_theory.specs.Lemmas.Bulk.Widening use IsLoop
+from Rattle.expand_theory.specs.Lemmas.Bulk.Widening use IsLop
 from Rattle.expand_theory.specs.Lemmas.Copies.Copy use Ranges, Sizes
 use Rattle.expand_theory.specs.Lemmas.Moves.Stated
 use Rattle.expand_theory.specs.Turning
@@ -45,8 +45,8 @@ source_of (Source.Loaded from d) = Turning.loaded from d
 source_of (Source.Byte v) = Turning.byte v
 source_of (Source.Reread from d) = Turning.again from d
 
-abbrev pub loop_of : Loop → Turning.Loop
-loop_of l = record {
+abbrev pub lop_of : Lop → Turning.Lop
+lop_of l = record {
   head = l.head.id;
   phi = l.phi;
   at = l.at;
@@ -122,17 +122,17 @@ abbrev pub Counts : Inst → Step → Type 0
 Counts i Step.None = Unit {0}
 Counts i (Step.Of d a) = i ≡ Inst.Bin BinOp.Add Size.S64 d (Operand.Reg a) (Operand.Imm 1)
 
-abbrev pub Loops : Func → Label → Option Loop → Type 0
-Loops f head Option.none = Unit {0}
-Loops f head (Option.some l) = (l.head ≡ head) × IsLoop f (loop_of l)
+abbrev pub Lops : Func → Label → Option Lop → Type 0
+Lops f head Option.none = Unit {0}
+Lops f head (Option.some l) = (l.head ≡ head) × IsLop f (lop_of l)
 
--- the block jumps to a loop that copies a known, short range
+-- the block jumps to a lop that copies a known, short range
 abbrev pub Enters : Func → ℕ → Option Known → Type 0
 Enters f b Option.none = Unit {0}
 Enters f b (Option.some k) =
     ((block_row f b).term ≡ Term.Jump k.found.head)
-    × IsLoop f (loop_of k.found)
-    × Once (loop_of k.found) k.from k.start k.len
+    × IsLop f (lop_of k.found)
+    × Once (lop_of k.found) k.from k.start k.len
 
 -- the pass gave up
 abbrev pub Refuses : Outcome → Type 0

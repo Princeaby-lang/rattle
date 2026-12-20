@@ -35,38 +35,38 @@ use X86.Encode.Operands.{
 use X86.Encode.Operands.Need.{either, fails, holds, mmx, noRounding, notMmx, tracked}
 use X86.Encode.Prefixes.{bit3, bit4, byte, byteIf, escapeValid, headBytes, headValid, noEvexFields}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqList, eqNat, eqOption,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqList, eqNat, eqOption,
   eqPair, false, inl, inr, modNat, mulNat, none, refl, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
   ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌<◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   all_mono, and_left, and_right, beq_false_of_ne, beq_self, by_cases, by_option, eq_of_beq,
   false_of_not, or_true,
 }
-use X86.Proofs.Encode.Address.{
+use X86.Profs.Encode.Address.{
   Holds, address_sound, monad, parts, run, run_bind, run_change, run_modrm, run_pure, stateOf,
   vsib_sound,
 }
-use X86.Proofs.Encode.Complete.{
+use X86.Profs.Encode.Complete.{
   Row, all_mem, all_of, amdChoice_cases, any_mem, byLine_eq, byLine_group7, chosen, digitOf, entry,
   firstFit_next, firstLength, found, group7, isPrefix, mem_append, mem_of_contains, of_map, rmOf,
   rmOf_eq, withModrm,
 }
-use X86.Proofs.Encode.Feed.{
+use X86.Profs.Encode.Feed.{
   Parser-feed, Parser-feed_bind, Parser-feed_orLenient, Parser-feed_ret, Parser-feed_unlessOmitted,
   Parser-patient, Parser-run_iff, Parser-run_upTo, bits, none_ne, of_bind, some_inj,
 }
-use X86.Proofs.Encode.Head.{Tidy, parse_headBytes, parse_les, startsOpcode}
-use X86.Proofs.Encode.Reads.{
+use X86.Profs.Encode.Head.{Tidy, parse_headBytes, parse_les, startsOpcode}
+use X86.Profs.Encode.Reads.{
   Carries, Ctx, Ctx-bytes, Ctx-h, Ctx-state, Ctx-stateWith, Finds, Phase, Pos, Pos-sawModrm,
   Pos-uses, Puts, Ready, Twin, eqPhase, form_base, granted, longOnly, modrm_any, plainSize, ready,
   relax, setBy,
 }
-use X86.Proofs.Encode.Select.{
+use X86.Profs.Encode.Select.{
   Facts, Shape, eqShape, excludes, leads, lengthOf, linesAt, never, possible, readsModrm, run_holds,
   surely, test, test_excludes, test_free, twoSizes,
 }
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Encode.Slots.{
   Need-legacy, Need-steady, Only, RmField-bare, Slot, Slots, align, all_append, all_has, eqSlot,
   fields, isStatic, keep, lows, marked, one, stable,
 }
@@ -80,7 +80,7 @@ use X86.Syntax.Instr.{Instr}
 use X86.Syntax.Operand.{Encoding, Length, Length-code, Rep, eqEncoding, eqLength, eqRep}
 use X86.Syntax.Operand.Length.{v128, v512}
 use X86.Syntax.System.{Confidential, SvmOp}
-use std.Bool.{and-false}
+use std.Bol.{and-false}
 use std.List.{append-nil, append_assoc}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
@@ -91,14 +91,14 @@ shapeOf E v =
     else Shape.bare
 
 -- LES, LDS and BOUND.
-unfoldable pub isFarLoad : (E : Slots) (key : Nat) (v : Variant) → Bool
+unfoldable pub isFarLoad : (E : Slots) (key : Nat) (v : Variant) → Bol
 isFarLoad E key v =
     List.contains [ 0xC4, 0xC5, 0x62 ] key
     && v.encoding == Encoding.legacy
     && List.contains v.conditions When.not64
     && List.contains E Slot.notReg
 
-unfoldable pub noLength : (E : Slots) (v : Variant) → Bool
+unfoldable pub noLength : (E : Slots) (v : Variant) → Bol
 noLength E v =
     ! List.contains E Slot.length && ! List.contains E Slot.static && firstLength v == v128
 
@@ -108,7 +108,7 @@ scalarOpcodes p =
     then [ 46, 47 ]
     else [ 16, 17, 42, 44, 45, 0x51, 0x58, 0x59, 0x5A, 0x5C, 0x5D, 0x5E, 0x5F, 0xC2 ]
 
-unfoldable pub opcodeOk : (E : Slots) (key : Nat) (v : Variant) → Bool
+unfoldable pub opcodeOk : (E : Slots) (key : Nat) (v : Variant) → Bol
 opcodeOk E key v =
     0x100 * List.getD [ 0, 15, 0xF38, 0xF3A ] (Form.mapOf key) (Form.mapOf key) + key % 0x100 == key
     && Form.mapOf key <ᵇ 8
@@ -126,7 +126,7 @@ opcodeOk E key v =
         || ! List.contains (scalarOpcodes (Form.prefixIn v.conditions)) (key % 0x100)
         || ! List.contains E Slot.length && firstLength v == v128)
 
-unfoldable pub suits : (E : Slots) (code low : Nat) (v : Variant) → Bool
+unfoldable pub suits : (E : Slots) (code low : Nat) (v : Variant) → Bol
 suits E code low v =
     (! List.contains E Slot.modrm || shapeOf E v != Shape.bare)
     && ! (List.contains E Slot.immFirst && List.contains E Slot.operand)
@@ -138,7 +138,7 @@ suits E code low v =
     && (! List.contains E Slot.vsib || ! List.contains E Slot.vvvv || v.encoding != Encoding.evex)
     && (! List.contains E Slot.long || longOnly v)
 
-unfoldable pub factIf : (b : Bool) (c : When) (value : Bool) → Facts
+unfoldable pub factIf : (b : Bol) (c : When) (value : Bol) → Facts
 factIf b c value = if b then [ (c, value) ] else []
 
 -- What holds whatever the prefixes.
@@ -186,7 +186,7 @@ pub record Selects (E : Slots) (extra : Nat → Facts) (read : DecodeM Instr) (r
 
 -- Some AMD processors ignore EVEX.b or prefixes of `0F 01`. That reading cannot end early if it
 -- is not tried, if ModRM is the last byte, or if no line fits.
-unfoldable pub calm : (E : Slots) (r : Row) → Bool
+unfoldable pub calm : (E : Slots) (r : Row) → Bol
 calm E r =
     (! List.contains E Slot.rounding || ! List.contains E Slot.imm || r.1.encoding != Encoding.evex)
     && (0xF01 <ᵇ r.0
@@ -203,20 +203,20 @@ calm E r =
                           never false
                             ((When.mandatory MandatoryPrefix.np, true) ∷ plainFacts E r.1)))))
 
-unfoldable pub aboutLength : When → Bool
+unfoldable pub aboutLength : When → Bol
 aboutLength (When.lengthIn _) = true
 aboutLength (When.hasUnless512 _) = true
 aboutLength _ = false
 
 -- Whatever the length, no other line fits.
-unfoldable pub alone : (r : Row) → Bool
+unfoldable pub alone : (r : Row) → Bol
 alone r = List.all (linesAt r.0 r.1.encoding) λ x.
     x.0.conditions == r.1.conditions
     || List.any x.0.conditions
         (never true (List.map (λ c. (c, true)) (List.filter (λ c. ! aboutLength c) r.1.conditions)))
 
 -- Such a processor reads the relaxed form, or finds no line.
-unfoldable pub relaxes : (E : Slots) (r : Row) → Bool
+unfoldable pub relaxes : (E : Slots) (r : Row) → Bol
 relaxes E r =
     if r.0 == 0xF01
     then ! List.contains E Slot.low
@@ -235,7 +235,7 @@ relaxes E r =
 
 -- Lists
 
-all_any : {α : Type 0} (p q : α → Bool) (xs : List α)
+all_any : {α : Type 0} (p q : α → Bol) (xs : List α)
     → List.all xs p ≡ true
     → List.any xs q ≡ true
     → (x : α) × (p x ≡ true) × (q x ≡ true)
@@ -262,7 +262,7 @@ On E s = List.contains E s ≡ true
 abbrev Off : Slots → Slot → Type 0
 Off E s = List.contains E s ≡ false
 
-eight : (a b c d e f g h : Bool)
+eight : (a b c d e f g h : Bol)
     → (a && b && c && d && e && f && g && h) ≡ true
     → (a ≡ true)
       × (b ≡ true)
@@ -498,7 +498,7 @@ modrm_digit : (f : Form) (rb : RmBytes)
 unfolding bits
 modrm_digit f rb = omega
 
-abbrev recordedIn : Dialect → Form → List Byte → Bool
+abbrev recordedIn : Dialect → Form → List Byte → Bol
 recordedIn d f ops =
     Option.all (◌== BitVec.append (Bits.zext 3 (Form.head d f).opcode) (List.headD ops (0 # 8)))
       f.operands.recorded
@@ -625,14 +625,14 @@ unfolding test lengthOf DecHead.mandatory
 test_modrm d h o m When.noRep = refl
 test_modrm d h o m _ = refl
 
-reads_more : (b : Bool) (x : When) → readsModrm b x ≡ false → readsModrm false x ≡ false
+reads_more : (b : Bol) (x : When) → readsModrm b x ≡ false → readsModrm false x ≡ false
 unfolding readsModrm
 reads_more b x = grind_qf
 
 abbrev Hold : Dialect → Head → Byte → Facts → Type 0
 Hold d h m facts = List.all facts (λ x. test d h m x.0 == x.1) ≡ true
 
-refuted : (d : Dialect) (h : Head) (m : Byte) (facts : Facts) (vex : Bool) (cs : List When)
+refuted : (d : Dialect) (h : Head) (m : Byte) (facts : Facts) (vex : Bol) (cs : List When)
     → Hold d h m facts
     → (vex ≡ false → h.rep ≡ Rep.none → DecHead.MandatoryPrefix-rep h.pp ≡ Rep.none)
     → List.any cs (never vex facts) ≡ true
@@ -657,7 +657,7 @@ same_cons x y (some ys) ([], e) = absurd cc
 same_cons x y (some ys) (z ∷ zs, e) = (cc, (zs, cc))
 
 module _ {f : Form} (c : Ctx f) (xs : List Byte) where
-  abbrev Moves : DecodeM Bool → Phase → Bool → Bool → Type 0
+  abbrev Moves : DecodeM Bol → Phase → Bol → Bol → Type 0
   Moves m ph a seen =
       (q : Phase) × (run m (Ctx-stateWith c TupleType-unscaled (pos ph xs))
           (Ctx-bytes c (pos ph xs))
@@ -702,7 +702,7 @@ module _ {f : Form} (c : Ctx f) (xs : List Byte) where
       × ((Ctx-state c q).unused ≡ [])
 
   module _ (P : Instr → Type 0) (v : Variant) (r : DecodeM Instr)
-      (rest : List (Variant × DecodeM Instr)) (ph : Phase) (a seen : Bool)
+      (rest : List (Variant × DecodeM Instr)) (ph : Phase) (a seen : Bol)
       (m : Moves (allHold v.conditions) ph a seen) where
     skipped :
         a ≡ false
@@ -723,7 +723,7 @@ module _ {f : Form} (c : Ctx f) (xs : List Byte) where
         u)
 
   firstFit_run :
-      (facts : Facts) (vex one : Bool) (shape : Shape) (read : DecodeM Instr) (P : Instr → Type 0)
+      (facts : Facts) (vex one : Bol) (shape : Shape) (read : DecodeM Instr) (P : Instr → Type 0)
       → Hold c.d (Ctx-h c) c.m facts
       → (vex ≡ false
           → (Ctx-h c).rep ≡ Rep.none
@@ -801,23 +801,23 @@ shaped E f m n s =
     by_option (rmOf f.variant) (λ e. grind_qf)
       λ x e. let (k, (a, b)) = rmOf_eq f.variant e in grind_qf
 
-all_factIf : (p : When × Bool → Bool) (b : Bool) (x : When) (value : Bool)
+all_factIf : (p : When × Bol → Bol) (b : Bol) (x : When) (value : Bol)
     → List.all (factIf b x value) p ≡ (! b || p (x, value))
 unfolding factIf
 all_factIf p b x value = grind_qf
 
-all_held : (p q : When → Bool) (cs : List When)
+all_held : (p q : When → Bol) (cs : List When)
     → List.all cs p ≡ true
-    → List.all {A = When × Bool}
+    → List.all {A = When × Bol}
         (List.map (λ x. (x, true)) (List.filter q cs))
         (λ x. q x.0 && p x.0 == x.1)
       ≡ true
 all_held p q [] e = refl
 all_held p q (x ∷ cs) e = grind_qf (all_held p q cs)
 
-all_true : (p : When → Bool) (cs : List When)
+all_true : (p : When → Bol) (cs : List When)
     → List.all cs p ≡ true
-    → List.all {A = When × Bool} (List.map (λ x. (x, true)) cs) (λ x. p x.0 == x.1) ≡ true
+    → List.all {A = When × Bol} (List.map (λ x. (x, true)) cs) (λ x. p x.0 == x.1) ≡ true
 all_true p [] e = refl
 all_true p (x ∷ cs) e = grind_qf (all_true p cs)
 
@@ -832,7 +832,7 @@ no_x4 : (h : Head)
 unfolding Head-setFields
 no_x4 h e = grind_qf
 
-all_spent : (h : Head) (p : PrefixField → Bool)
+all_spent : (h : Head) (p : PrefixField → Bol)
     → (h.lock ≡ true → p PrefixField.lock ≡ true)
       × (h.x4 ≢ 0 → p PrefixField.x4 ≡ true)
       × (h.vvvv ≢ 0 → p PrefixField.vvvv ≡ true)
@@ -910,7 +910,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (su : Suits 
       ≡ true
   unfolding plainFacts isPrefix
   plainFacts_hold =
-      let p = λ (x : When × Bool). ! isPrefix x.0 && test c.d (Ctx-h c) c.m x.0 == x.1 in
+      let p = λ (x : When × Bol). ! isPrefix x.0 && test c.d (Ctx-h c) c.m x.0 == x.1 in
       let su = plain_tests in
       simp (all_append, all_factIf p,
           all_held (test c.d (Ctx-h c) c.m) (λ x. ! isPrefix x) f.variant.conditions tested)
@@ -933,7 +933,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (su : Suits 
   facts_hold : Hold c.d (Ctx-h c) c.m (factsOf E f.variant)
   unfolding factsOf test
   facts_hold =
-      let p = λ (x : When × Bool). test c.d (Ctx-h c) c.m x.0 == x.1 in
+      let p = λ (x : When × Bol). test c.d (Ctx-h c) c.m x.0 == x.1 in
       let su = tested in
       simp (all_append, all_factIf p)
         (grind_qf (own_prefix, no_rep,
@@ -1070,7 +1070,7 @@ patient_amd s bs b k =
     by_cases (CpuModel-hasQuirk s.dialect.cpu Quirk.amdEncodings)
       (λ a.
         rw a
-          let pick = λ (x : Bool).
+          let pick = λ (x : Bol).
               Parser-patient ((if x then Decoder.withoutBroadcast else Decoder.withoutPrefix) s) bs
               ≡ true in
             by_cases s.head.evexB (λ e. subst pick (sym e) (b e))
@@ -1102,7 +1102,7 @@ module _ (s : DecodeState) (m : Byte) (e : s.head.modrm ≡ some m) where
       ∙ by_cases (test s.dialect s.head m x) (λ t. rw t (allHold_read cs))
           λ t. rw t (run_pure _ _ _)
 
-  firstFit_none : (p : Variant × DecodeM Instr → Bool)
+  firstFit_none : (p : Variant × DecodeM Instr → Bol)
       → ((x : Variant × DecodeM Instr)
           → p x ≡ true
           → List.all x.0.conditions (test s.dialect s.head m) ≡ false)
@@ -1115,7 +1115,7 @@ module _ (s : DecodeState) (m : Byte) (e : s.head.modrm ≡ some m) where
         (firstFit_none p h rest (and_right (p x) _ a))
 
 module _ (s : DecodeState) (m : Byte) (e : s.head.modrm ≡ some m) where
-  registers : (r : Bool)
+  registers : (r : Bol)
       → (Bits.field m 6 2 == 3) ≡ r
       → (cands : List (Variant × DecodeM Instr))
       → firstFit (List.map onRegister cands) s ≡ (if r then firstFit cands s else Parser.invalid)
@@ -1133,7 +1133,7 @@ module _ (s : DecodeState) (b : s.head.evexB ≡ false) where
   abbrev Fresh : List When → Type 0
   Fresh cs =
       (allHold cs (withModrm s none) ≡ Parser.next λ m. allHold cs (withModrm s (some m)))
-      ⊎ ((a : Bool) × ((o : Option Byte)
+      ⊎ ((a : Bol) × ((o : Option Byte)
             → allHold cs (withModrm s o) ≡ Parser.ret (a, withModrm s o)))
 
   holds_free : (x : When)
@@ -1168,7 +1168,7 @@ module _ (s : DecodeState) (b : s.head.evexB ≡ false) where
   allHold_fresh (When.memory ∷ _) = inl refl
   allHold_fresh (x ∷ cs) = passed x cs refl (allHold_fresh cs)
 
-  refused : (cs : List When) (a : Bool)
+  refused : (cs : List When) (a : Bol)
       → allHold (cs ++ [ When.register ]) (withModrm s (some (0 # 8)))
         ≡ Parser.ret (a, withModrm s (some (0 # 8)))
       → a ≡ false
@@ -1250,7 +1250,7 @@ patient_later s m r key b k =
           rw (key, beq_false_of_ne _ _ pre) in
         let same : onSomeAmd (withModrm s none) ≡ byLine t = rw amd (
           ap
-            (λ (x : Bool).
+            (λ (x : Bol).
               (if x then Decoder.withoutBroadcast else Decoder.withoutPrefix) (withModrm s none))
             b
           ∙ rw fits) in
@@ -1334,7 +1334,7 @@ afterHead_run d h o bs i t ud ls intel hi fit amd =
         decodeLenient_run (opening d h o) bs i t ls intel hi fit amd)
       (Parser-feed_ret _ _)
 
-startsOpcode_short : (a b : Bool) (e : Encoding) (m n : Nat)
+startsOpcode_short : (a b : Bol) (e : Encoding) (m n : Nat)
     → (a ≡ true → b ≡ true)
     → startsOpcode a e m n ≡ true
     → startsOpcode b e m n ≡ true
@@ -1531,7 +1531,7 @@ low_lt : (E : Slots) (n : Nat) → List.contains (lows E) n ≡ true → n < 16
 unfolding lows
 low_lt E n e = grind_qf
 
-abbrev Unfit : Slots → Variant → Variant × DecodeM Instr → Bool
+abbrev Unfit : Slots → Variant → Variant × DecodeM Instr → Bol
 Unfit E v x =
     List.any x.0.conditions
       (never false ((When.mandatory MandatoryPrefix.np, true) ∷ plainFacts E v))
@@ -1552,7 +1552,7 @@ calm_parts : (E : Slots) (code low : Nat) (v : Variant)
 unfolding calm
 calm_parts E code low v e = grind_qf
 
-patient_next : (j : Byte → Parser (Instr × DecodeState)) (b : Bool) (m : Byte)
+patient_next : (j : Byte → Parser (Instr × DecodeState)) (b : Bol) (m : Byte)
     → Parser-patient (Parser.next j) ((byteIf b m ++ []) ++ []) ≡ true
 unfolding Parser-patient Parser.accepting byteIf
 patient_next j true m = refl
@@ -1623,7 +1623,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (ok : KeyOk 
 abbrev relaxed : Form → Form
 relaxed f = record f { operands = relax f.operands }
 
-abbrev cleared : Head → Bool → Head
+abbrev cleared : Head → Bol → Head
 cleared h a = record h { prefix66 = a; evexB = false }
 
 forms : Unit {0}
@@ -1638,7 +1638,7 @@ no_prefix (When.mandatory _ ∷ cs) e = absurd cc
 no_prefix (When.noRep ∷ cs) e = absurd cc
 no_prefix (_ ∷ cs) e = no_prefix cs e
 
-all_both : {α : Type 0} (p q r : α → Bool) (xs : List α)
+all_both : {α : Type 0} (p q r : α → Bol) (xs : List α)
     → ((x : α) → p x ≡ true → q x ≡ true → r x ≡ true)
     → List.all xs p ≡ true
     → List.all xs q ≡ true
@@ -1646,7 +1646,7 @@ all_both : {α : Type 0} (p q r : α → Bool) (xs : List α)
 all_both p q r [] h a b = refl
 all_both p q r (x ∷ xs) h a b = grind_qf (h x, all_both p q r xs h)
 
-none_any : {α : Type 0} (p : α → Bool) (xs : List α)
+none_any : {α : Type 0} (p : α → Bol) (xs : List α)
     → List.any xs p ≡ false
     → List.all xs (λ x. ! p x) ≡ true
 none_any p [] e = refl
@@ -1663,14 +1663,14 @@ meets_relaxed d f When.noRep e = absurd cc
 meets_relaxed d f _ e = refl
 
 headValid_cleared :
-    (d : Dialect) (h : Head) (a : Bool) → headValid d h ≡ true → headValid d (cleared h a) ≡ true
+    (d : Dialect) (h : Head) (a : Bol) → headValid d h ≡ true → headValid d (cleared h a) ≡ true
 unfolding headValid escapeValid noEvexFields
 headValid_cleared d h a v =
     let same : DecHead.allowsRex2 (cleared h a) ≡ DecHead.allowsRex2 h =
       unfold DecHead.allowsRex2 DecHead.opcodeKey in refl in
     grind_qf
 
-grants_relaxed : (E : Slots) (d : Dialect) (f : Form) (a : Bool)
+grants_relaxed : (E : Slots) (d : Dialect) (f : Form) (a : Bol)
     → Form.head d (relaxed f) ≡ cleared (Form.head d f) a
     → (a ≡ (Form.head d f).prefix66) ⊎ ((a ≡ false) × Off E Slot.split)
     → (x : Need) → Need-steady E x ≡ true
@@ -1692,7 +1692,7 @@ setFields_evexB : (h : Head)
 unfolding Head-setFields
 setFields_evexB h = grind_qf
 
-seven : {a b c d e f g : Bool}
+seven : {a b c d e f g : Bol}
     → a ≡ true
     → b ≡ true
     → c ≡ true
@@ -1753,7 +1753,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (w : Ctx-Wri
     (read : DecodeM Instr) (t : Twin E read f.operands)
     (sel : Selected E (λ _. []) read (f.opcode, f.variant)) where
   -- The relaxed form has the same bytes after the opcode.
-  relaxed_run : (a : Bool)
+  relaxed_run : (a : Bol)
       → Form.head c.d (relaxed f) ≡ cleared (Ctx-h c) a
       → (a ≡ (Ctx-h c).prefix66) ⊎ ((a ≡ false) × Off E Slot.split)
       → List.all f.variant.conditions (Form.meets c.d (relaxed f)) ≡ true
@@ -1836,7 +1836,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (w : Ctx-Wri
     unrounded_meets hd len zero When.intel k e = e
     unrounded_meets hd len zero x k e = meets_relaxed c.d f x refl ∙ e
 
-    unmoved : (y : When × Bool)
+    unmoved : (y : When × Bol)
         → (! aboutLength y.0 && test c.d (Ctx-h c) c.m y.0 == y.1) ≡ true
         → (test c.d seen c.m y.0 == y.1) ≡ true
     unfolding aboutLength test DecHead.mandatory
@@ -1944,7 +1944,7 @@ module _ {E : Slots} {f : Form} (c : Ctx f) (l : Only E f.operands) (w : Ctx-Wri
       ]
 
 -- Only the listed instructions have forms that need Intel, NOTRACK or a missing feature.
-unfoldable pub portable : (E : Slots) (v : Variant) → Instr → Bool
+unfoldable pub portable : (E : Slots) (v : Variant) → Instr → Bol
 portable E v (Instr.svm SvmOp.skinit) = true
 portable E v (Instr.confidential Confidential.tdcall) = true
 portable E v (Instr.branch (Branch.jmpIndirect _ _ _)) = ! List.contains E Slot.fails
@@ -1959,53 +1959,53 @@ portable E v _ =
 abbrev pub Slotted : Instr → Form → Type 0
 Slotted i f = (E : Slots) × Only E f.operands × (portable E f.variant i ≡ true)
 
-pub record Good (i : Instr) (fs : List Form) : Type 0 where
+pub record God (i : Instr) (fs : List Form) : Type 0 where
   pub all : (f : Form)
       → f ∈ fs
       → (n : Nat) (d : Dialect) (bs : List Byte) → Form.bytes n d f ≡ some bs
       → Encodable.decodeBytes d bs ≡ some i
   pub slots : (f : Form) → f ∈ fs → Slotted i f
 
-pub Good-nil : {i : Instr} → Good i []
-Good-nil = record { all = λ _. elim [ ]; slots = λ _. elim [ ] }
+pub God-nil : {i : Instr} → God i []
+God-nil = record { all = λ _. elim [ ]; slots = λ _. elim [ ] }
 
-pub Good-append :
-    {i : Instr} {fs gs : List Form} (x : Good i fs) (y : Good i gs) → Good i (fs ++ gs)
-Good-append {fs} {gs} x y = record {
+pub God-append :
+    {i : Instr} {fs gs : List Form} (x : God i fs) (y : God i gs) → God i (fs ++ gs)
+God-append {fs} {gs} x y = record {
   all = λ f m. elim (mem_append fs gs m) [ inl a ↦ x.all f a | inr a ↦ y.all f a ];
   slots = λ f m. elim (mem_append fs gs m) [ inl a ↦ x.slots f a | inr a ↦ y.slots f a ];
 }
 
-pub Good-onlyIf :
-    {i : Instr} {fs : List Form} {b : Bool} (x : b ≡ true → Good i fs) → Good i (Form.onlyIf b fs)
+pub God-onlyIf :
+    {i : Instr} {fs : List Form} {b : Bol} (x : b ≡ true → God i fs) → God i (Form.onlyIf b fs)
 unfolding Form.onlyIf
-Good-onlyIf {b = false} _ = Good-nil
-Good-onlyIf {b = true} x = x refl
+God-onlyIf {b = false} _ = God-nil
+God-onlyIf {b = true} x = x refl
 
-pub Good-onlyIfAnd :
-    {i : Instr} (fs : List Form) (a b : Bool) (h : Good i (Form.onlyIf a (Form.onlyIf b fs)))
-    → Good i (Form.onlyIf (a && b) fs)
+pub God-onlyIfAnd :
+    {i : Instr} (fs : List Form) (a b : Bol) (h : God i (Form.onlyIf a (Form.onlyIf b fs)))
+    → God i (Form.onlyIf (a && b) fs)
 unfolding Form.onlyIf
-Good-onlyIfAnd _ false _ h = h
-Good-onlyIfAnd _ true _ h = h
+God-onlyIfAnd _ false _ h = h
+God-onlyIfAnd _ true _ h = h
 
-pub Good-onlyIfEq :
+pub God-onlyIfEq :
     {α : Type 0} ⦃inst : DecidableEq α⦄ (g : α → Instr) (forms : α → List Form) (a b : α)
-    (h : Good (g b) (forms b))
-    → Good (g a) (Form.onlyIf (a == b) (forms a))
-Good-onlyIfEq g forms a b h =
-    Good-onlyIf λ e. subst (λ x. Good (g x) (forms x)) (sym (eq_of_beq a b e)) h
+    (h : God (g b) (forms b))
+    → God (g a) (Form.onlyIf (a == b) (forms a))
+God-onlyIfEq g forms a b h =
+    God-onlyIf λ e. subst (λ x. God (g x) (forms x)) (sym (eq_of_beq a b e)) h
 
 abbrev formOf : Operands → Row → Form
 formOf o r = record { opcode = r.0; variant = r.1; operands = o }
 
-rows_good : {E : Slots} {i : Instr} {o : Operands} (rows : List Row)
+rows_god : {E : Slots} {i : Instr} {o : Operands} (rows : List Row)
     → Only E o
     → List.all rows (λ r. portable E r.1 i) ≡ true
     → ((r : Row) → r ∈ rows → Decodes i (formOf o r))
-    → Good i (entry rows o)
+    → God i (entry rows o)
 unfolding entry
-rows_good {E} {i} {o} rows l p h = record {
+rows_god {E} {i} {o} rows l p h = record {
   all = λ f m. let (r, k) = of_map (formOf o) rows m in subst (Decodes i) (sym k.1) (h r k.0);
   slots = λ f m.
       let (r, k) = of_map (formOf o) rows m in
@@ -2020,36 +2020,36 @@ Selects-row {E} {extra} {read} {r} s m low k = map_mem (select E extra r) _ k (
     map_mem (λ x. List.map (select E extra x) (lows E))
       (λ x. List.map (λ n. fill (x.1.tuple, read) (select E extra x n)) (lows E)) m s.eq)
 
-pub Good-extra :
+pub God-extra :
     {E : Slots} {i : Instr} {read : DecodeM Instr} {rows : List Row} {o : Operands}
     {extra : Nat → Facts} (h : Puts E read i o) (s : Selects E extra read rows)
     (k : List.all rows (calm E) ≡ true) (p : List.all rows (λ r. portable E r.1 i) ≡ true)
     (x : (r : Row)
       → r ∈ rows
-      → (c : Ctx (record { opcode = r.0; variant = r.1; operands = o })) (y : When × Bool)
+      → (c : Ctx (record { opcode = r.0; variant = r.1; operands = o })) (y : When × Bol)
       → y ∈ extra o.low
       → test c.d (Ctx-h c) c.m y.0 ≡ y.1)
-    → Good i (entry rows o)
-Good-extra {E} {rows} {o} {extra} h s k p x = rows_good rows h.only p λ r m.
+    → God i (entry rows o)
+God-extra {E} {rows} {o} {extra} h s k p x = rows_god rows h.only p λ r m.
     decodes (formOf o r) extra h (Selects-row s m)
       (λ c. all_of _ (extra o.low) λ y n. rw (x r m c y n) (beq_self y.1))
       λ c _ ok su. patient_calm c h.only ok su (all_mem (calm E) m k)
 
-pub Good-entry :
+pub God-entry :
     {E : Slots} {i : Instr} {read : DecodeM Instr} {rows : List Row} {o : Operands}
     (h : Puts E read i o) (s : Selects E (λ _. []) read rows) (k : List.all rows (calm E) ≡ true)
     (p : List.all rows (λ r. portable E r.1 i) ≡ true)
-    → Good i (entry rows o)
+    → God i (entry rows o)
 unfolding calm
-Good-entry h s k p = Good-extra h s k p λ _ _ _ _. elim [ ]
+God-entry h s k p = God-extra h s k p λ _ _ _ _. elim [ ]
 
-pub Good-twin :
+pub God-twin :
     {E : Slots} {i : Instr} {read : DecodeM Instr} {rows : List Row} {o : Operands}
     (h : Puts E read i o) (s : Selects E (λ _. []) read rows) (t : Twin E read o)
     (k : List.all rows (λ r. calm E r || relaxes E r) ≡ true)
     (p : List.all rows (λ r. portable E r.1 i) ≡ true)
-    → Good i (entry rows o)
-Good-twin {E} {read} {rows} {o} h s t k p = rows_good rows h.only p λ r m.
+    → God i (entry rows o)
+God-twin {E} {read} {rows} {o} h s t k p = rows_god rows h.only p λ r m.
     decodes (formOf o r) (λ _. []) h (Selects-row s m) (λ _. refl)
       λ c w ok su. by_cases (calm E r) (patient_calm c h.only ok su) λ n.
         patient_twin c h.only w read t (Selects-row s m) ok

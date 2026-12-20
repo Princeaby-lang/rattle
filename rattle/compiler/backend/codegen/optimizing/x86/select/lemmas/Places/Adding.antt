@@ -11,7 +11,7 @@ from Rattle.mid.specs.Meaning use Regs as Words
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Inst as MidInst, Operand, Reg-Type as Reg
 from Rattle.select_base.specs.Views use
-    Fine, OperandOk, OperandStood, ReadOk, RegOk, Stood, graph_of, noted_of, past_of, source
+    Fine, OperandOk, OperandStod, ReadOk, RegOk, Stod, graph_of, noted_of, past_of, source
 from Rattle.selected.specs.Built use choice_of
 from Rattle.selected.specs.Lemmas.Lines use Value
 from Rattle.selected.specs.Lemmas.Values use Wider, add_commutes, as_wide, bin_of, cut_sum, swapped
@@ -25,7 +25,7 @@ from Rattle.x64.types use Mem-Type as Address, Op-Type as Op
 from Rattle.x64_select.specs.At use Cx, Did, Ready, frame_of
 from Rattle.x64_select.specs.Lemmas.Places.Spelling use one_key
 from Rattle.x64_select.specs.Lemmas.Places.Sums use lea_selected, made_fact, short_cut
-from Rattle.x64_select.specs.Lemmas.Places.Updates use row_operands, row_reads, stood_ok
+from Rattle.x64_select.specs.Lemmas.Places.Updates use row_operands, row_reads, stod_ok
 from Rattle.x64_select.specs.Views use ForLines, TermOf, scaled_mem
 from Rattle.x64_select.types use ints-lea-Addend as SumTerm
 from Rattle.x64_select_theory.specs.At use Choice, Past
@@ -84,22 +84,22 @@ moved π G L κ past live sum src src' e h =
       (sym e) h
 
 -- what a line that made_of read gives and reads
-one_Stood : (c : Cx) (a : Reg) (at : ℕ) → Stood c a.id at → OperandStood c (Operand.Reg a) at
-one_Stood c a at h q t = rw (← one_key a.id q t) h
+one_Stod : (c : Cx) (a : Reg) (at : ℕ) → Stod c a.id at → OperandStod c (Operand.Reg a) at
+one_Stod c a at h q t = rw (← one_key a.id q t) h
 
 made_reads : (c : Cx) (r a : Reg) (y : Operand) (at : ℕ) (o : BinOp) (inner : Size)
     → Ready c
     → c.first ≤ at
     → at < c.at
     → get_elem? (source c).insts at ≡ some (MidInst.Bin o inner r (Operand.Reg a) y)
-    → Stood c a.id at
-    → OperandStood c y at
+    → Stod c a.id at
+    → OperandStod c y at
     → OperandOk c (Operand.Reg a) × OperandOk c y
 made_reads c r a y at o inner ready first before row sa sy =
     let ops = row_operands c at o inner r (Operand.Reg a) y ready before row in
     let rr = row_reads c at o inner r (Operand.Reg a) y row in
-    (stood_ok c (Operand.Reg a) at ready first before ops.0 rr.0 (one_Stood c a at sa),
-      stood_ok c y at ready first before ops.1 rr.1 sy)
+    (stod_ok c (Operand.Reg a) at ready first before ops.0 rr.0 (one_Stod c a at sa),
+      stod_ok c y at ready first before ops.1 rr.1 sy)
 
 pub Scaled-read : (c : Cx) (s : Size) (r i : Reg) (k : Scale)
     → Ready c
@@ -139,7 +139,7 @@ Scaled-made c s r i k ready h =
       λ area ρ m p.
         let v =
           made_fact c h.0 h.1 h.2 r (Operand.Reg h.3) h.4 ready h.5 h.6 h.7 h.8
-            (one_Stood c h.3 h.0 h.9) h.10 area ρ m p in
+            (one_Stod c h.3 h.0 h.9) h.10 area ρ m p in
         rw is.0 (rw (is.1, is.2.1) at v))
 
 Pair-made : (c : Cx) (s : Size) (r b i : Reg)
@@ -159,7 +159,7 @@ Pair-made c s r b i ready h =
       λ area ρ m p.
         let v =
           made_fact c h.0 h.1 h.2 r (Operand.Reg h.3) h.4 ready h.5 h.6 h.7 h.8
-            (one_Stood c h.3 h.0 h.9) h.10 area ρ m p in
+            (one_Stod c h.3 h.0 h.9) h.10 area ρ m p in
         rw is.0 (rw (is.1, is.2) at v))
 
 Offset-made : (c : Cx) (s : Size) (r b : Reg) (d : ℤ)
@@ -177,7 +177,7 @@ Offset-made c s r b d ready h =
       λ area ρ m p.
         let v =
           made_fact c h.0 h.1 h.2 r (Operand.Reg h.3) h.4 ready h.5 h.6 h.7 h.8
-            (one_Stood c h.3 h.0 h.9) h.10 area ρ m p in
+            (one_Stod c h.3 h.0 h.9) h.10 area ρ m p in
         rw is.0 (rw (is.1, is.3) at v))
 
 -- the sum at a scale, as lea::scaled spells it

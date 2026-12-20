@@ -6,7 +6,7 @@ use X86.Base.Address.{PAddr}
 use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Size.{Size32Up}
 use X86.Init.{
-  Bool, DecidableEq, List, Option, eqBits, none, ofDiscrete, some, true, ◌!=◌, ◌#◌, ◌==◌, ◌||◌,
+  Bol, DecidableEq, List, Option, eqBits, none, ofDiscrete, some, true, ◌!=◌, ◌#◌, ◌==◌, ◌||◌,
 }
 use X86.State.GuestSpace.{GuestUse}
 use X86.Std.BitVec
@@ -23,7 +23,7 @@ eqAccessKind = ofDiscrete hlevel
 pub data Privilege : Type 0 where
   user : Privilege
   -- With the AC flag set, CR4.SMAP does not keep its data accesses from user pages.
-  supervisor : (ac : Bool) → Privilege
+  supervisor : (ac : Bol) → Privilege
   -- A supervisor access the processor makes for itself, such as to a descriptor table.
   implicit : Privilege
 
@@ -40,36 +40,36 @@ instance abbrev pub eqAccess : DecidableEq Access
 eqAccess = ofDiscrete hlevel
 
 -- An ordinary write needs a dirty page. A shadow-stack page is dirty already.
-unfoldable pub Access-needsDirty : (a : Access) → Bool
+unfoldable pub Access-needsDirty : (a : Access) → Bol
 Access-needsDirty a = a.kind == write
 
-unfoldable pub Access-isFetch : (a : Access) → Bool
+unfoldable pub Access-isFetch : (a : Access) → Bol
 Access-isFetch a = a.kind == execute
 
-unfoldable pub Access-isShadow : (a : Access) → Bool
+unfoldable pub Access-isShadow : (a : Access) → Bol
 Access-isShadow a = a.kind == shadowRead || a.kind == shadowWrite
 
-unfoldable pub Access-stores : (a : Access) → Bool
+unfoldable pub Access-stores : (a : Access) → Bol
 Access-stores a = a.kind == write || a.kind == shadowWrite
 
-unfoldable pub Access-isUser : (a : Access) → Bool
+unfoldable pub Access-isUser : (a : Access) → Bol
 Access-isUser a = a.privilege == user
 
 -- An address to translate.
-pub data Lookup : Type 0 where
-  linear : (la : Bits 64) (acc : Access) → Lookup
-  physical : (a : PAddr) (kind : AccessKind) → Lookup
+pub data Lokup : Type 0 where
+  linear : (la : Bits 64) (acc : Access) → Lokup
+  physical : (a : PAddr) (kind : AccessKind) → Lokup
 
-unfoldable pub Lookup-linear? : Lookup → Option (Bits 64 × Access)
-Lookup-linear? (linear la acc) = some (la, acc)
-Lookup-linear? (physical _ _) = none
+unfoldable pub Lokup-linear? : Lokup → Option (Bits 64 × Access)
+Lokup-linear? (linear la acc) = some (la, acc)
+Lokup-linear? (physical _ _) = none
 
 -- ## Faults in the host's tables for a guest
 
 -- Why a guest-physical address is used.
 pub data GuestAccessKind : Type 0 where
   -- It is the translation of a linear address, whose page has these permissions in the guest.
-  page : (user writable executable : Bool) → GuestAccessKind
+  page : (user writable executable : Bol) → GuestAccessKind
   -- As `page`, in a large page and with no second table.
   largePage : GuestAccessKind
   -- It holds an entry of the guest's page tables.
@@ -109,14 +109,14 @@ pub record NestedFault : Type 0 where
   pub target : GuestAccess
   pub cause : NestedFaultCause
   -- What every entry read allows. `user` is Intel's right to execute user pages.
-  pub readable : Bool
-  pub writable : Bool
-  pub executable : Bool
-  pub user : Bool
+  pub readable : Bol
+  pub writable : Bol
+  pub executable : Bol
+  pub user : Bol
   -- The page is marked for the kernel's shadow stacks.
-  pub shadow : Bool
+  pub shadow : Bol
   -- Bit 63 of the last entry read, if any.
-  pub suppressVe : Option Bool
+  pub suppressVe : Option Bol
 
 instance abbrev pub eqNestedFault : DecidableEq NestedFault
 eqNestedFault = ofDiscrete (hlevel (BitVec.discreteBits, Nat.discreteNat))
@@ -146,7 +146,7 @@ pub data Asids : Type 0 where
 instance abbrev pub eqAsids : DecidableEq Asids
 eqAsids = ofDiscrete (hlevel BitVec.discreteBits)
 
-unfoldable pub Asids-has : (asid : Bits 32) → Asids → Bool
+unfoldable pub Asids-has : (asid : Bits 32) → Asids → Bol
 Asids-has asid all = true
 Asids-has asid allButZero = asid != 0 # 32
 Asids-has asid (only x) = x == asid
@@ -164,9 +164,9 @@ pub record TlbFlush : Type 0 where
   pub pages : Option (List (Bits 64))
   pub tables : Option (List (Bits 64))
   pub pcid : Option (Bits 12)
-  pub globals : Bool
+  pub globals : Bol
   -- Whether 4 MiB pages go.
-  pub widePages : Bool
+  pub widePages : Bol
   pub asids : Asids
   pub nested : NestedReach
 
@@ -184,7 +184,7 @@ pub data TlbOp : Type 0 where
   flush : (f : TlbFlush) → TlbOp
   dropAllButGlobal : TlbOp
   dropAll : TlbOp
-  -- Lookups that failed, or that used an entry not yet marked accessed.
+  -- Lokups that failed, or that used an entry not yet marked accessed.
   dropFailedWalks : TlbOp
   -- Copies of the top entries of PAE paging, which the operations above keep.
   dropPdptes : TlbOp
@@ -194,8 +194,8 @@ pub data TlbOp : Type 0 where
   newControls : TlbOp
   -- What a page fault drops when it is raised.
   faulted : (la : Bits 64) (acc : Access) → TlbOp
-  -- All that came from one EPT root, or from any.
-  invept : (root : Option PAddr) → TlbOp
+  -- All that came from one EPT rot, or from any.
+  invept : (rot : Option PAddr) → TlbOp
   -- A guest starts to run: `dropFailedWalks` and `dropPdptes`. Its other walks then follow the
   -- controls and the APIC page that it enters with.
   vmEntry : TlbOp

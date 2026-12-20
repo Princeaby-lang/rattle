@@ -72,7 +72,7 @@ from mathlib.Algebra.Order.IsBotOne use zero-le
 from mathlib.Algebra.Order.Monoid.Canonical.Defs use le_iff_exists_add
 use mathlib.Algebra.Order.SuccPred.Basic.Order
 from mathlib.Algebra.Polynomial.Basic use Polynomial-inhabited, 𝐗, ◌[X], 𝐂◌
-from mathlib.Algebra.Polynomial.Roots use Polynomial-root_set_fintype
+from mathlib.Algebra.Polynomial.Rots use Polynomial-rot_set_fintype
 from mathlib.Algebra.Quotient use HasQuotient-Quotient-coded
 from mathlib.Algebra.Ring.CharZero use HasUniqueDiv-of_is_cancel_mul_zero_char_zero
 from mathlib.Algebra.Ring.Defs use
@@ -279,8 +279,8 @@ pub mod Polynomial where
       derivative-eq-zero, derivative-map, derivative-mul, derivative-pow, derivative-sub,
       derivative-zero, derivative_of_nat_degree-zero, derivative·, nat_degree-derivative-lt
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
-      FiniteMultiplicity-X-sub-C, root_multiplicity, root_multiplicity-eq-multiplicity,
-      root_multiplicity-zero
+      FiniteMultiplicity-X-sub-C, rot_multiplicity, rot_multiplicity-eq-multiplicity,
+      rot_multiplicity-zero
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use eval₂-hom, map-Injective, map-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       eval, eval₂, eval₂-add, eval₂-eq-eval-map, eval₂-mul, eval₂-one, map, map-C, map-X, map-add,
@@ -290,10 +290,10 @@ pub mod Polynomial where
       expand-expand, expand-mul, expand-one, expand_inj, nat_degree-expand
   pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use
       IsCoprime-map, IsUnit-iff_degree-eq-zero, degree-pos_of_Irreducible, leading_coeff-map,
-      map-ne-zero, nat_degree-map, one-lt-root_multiplicity_iff_IsRoot-gcd
+      map-ne-zero, nat_degree-map, one-lt-rot_multiplicity_iff_IsRot-gcd
   pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use Pairwise-IsCoprime-X-sub-C
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      aroots, count-roots, mem-roots, root_set_def, roots
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      arots, count-rots, mem-rots, rot_set_def, rots
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
   pub from mathlib.RingTheory.Polynomial.Tower.Polynomial use aeval-algebra_map-eq-zero_iff
   unfoldable pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use
@@ -301,18 +301,18 @@ pub mod Polynomial where
   unfoldable pub from mathlib.Algebra.Polynomial.Basic.Polynomial use C, has_mul, sum
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval₂_ring_hom'
   unfoldable pub from mathlib.Algebra.Polynomial.Expand.Polynomial use expand
-  unfoldable pub from mathlib.Algebra.Polynomial.Roots.Polynomial use root_set
+  unfoldable pub from mathlib.Algebra.Polynomial.Rots.Polynomial use rot_set
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use one
 
   pub mod Splits where
     pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use
-        eq-X-sub-C_of_single-root, exists_eval-eq-zero, iff_exists_Multiset,
-        nat_degree-eq-card-roots, of_dvd
+        eq-X-sub-C_of_single-rot, exists_eval-eq-zero, iff_exists_Multiset,
+        nat_degree-eq-card-rots, of_dvd
 
 mod RingHom where
   pub from mathlib.Algebra.Algebra.Defs.RingHom use to_algebra
@@ -345,7 +345,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
   unfoldable pub from mathlib.Order.WithBot.WithTop use map₂
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Hom.Defs use map-mul, map-one
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
@@ -732,9 +732,9 @@ pub mod Polynomial where
                     ∙ ap (λ z. - (𝐂 b * f) + z) (mul_comm f (𝐂 b))
                     ∙ neg-add_cancel (𝐂 b * f))
               ∙ zero-add _
-              ∙ sym (Root.map-mul {F = R →+* R [X]} Polynomial.C e b)
+              ∙ sym (Rot.map-mul {F = R →+* R [X]} Polynomial.C e b)
               ∙ ap (λ z. 𝐂 z) he
-              ∙ Root.map-one Polynomial.C
+              ∙ Rot.map-one Polynomial.C
 
       -- If `R` is of characteristic `p`, `p ∣ n` and `b` is a unit,
       -- then `a * X ^ n + b * X + c` is separable.
@@ -745,29 +745,29 @@ pub mod Polynomial where
           C-mul-X-pow-add-C-mul-X-add-C a b c ((CharP.cast-eq-zero_iff R p n).1 hn) hb
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
-    pub root_multiplicity-le-one_of_Separable :
-        ⦃ntR : Nontrivial R⦄ {p : R [X]} (hsep : Separable p) (x : R) → root_multiplicity x p ≤ 1
-    root_multiplicity-le-one_of_Separable {p} hsep x =
-        by_em (p ≡ 𝟘) (λ hp. simp (hp, root_multiplicity-zero) zero-le)
+    pub rot_multiplicity-le-one_of_Separable :
+        ⦃ntR : Nontrivial R⦄ {p : R [X]} (hsep : Separable p) (x : R) → rot_multiplicity x p ≤ 1
+    rot_multiplicity-le-one_of_Separable {p} hsep x =
+        by_em (p ≡ 𝟘) (λ hp. simp (hp, rot_multiplicity-zero) zero-le)
           λ hp.
-            rw (root_multiplicity-eq-multiplicity ⦃dR = classical_eq⦄, ite-eq_right λ x. hp (dec x))
+            rw (rot_multiplicity-eq-multiplicity ⦃dR = classical_eq⦄, ite-eq_right λ x. hp (dec x))
               (simp (← Nat.cast-le {α = ℕ∞}) (
                 rw
                   (← FiniteMultiplicity.emultiplicity-eq-multiplicity
                     (FiniteMultiplicity-X-sub-C x hp))
                   (emultiplicity-le-one_of_Separable (not-IsUnit-X-sub-C x) hsep)))
 
-    pub count-roots-le-one :
+    pub count-rots-le-one :
         ⦃domR : IsDomain R⦄ ⦃dR : DecidableEq R⦄ {p : R [X]} (hsep : Separable p) (x : R)
-        → Multiset.count x (roots p) ≤ 1
-    count-roots-le-one {p} hsep x =
-        rw (count-roots p) (root_multiplicity-le-one_of_Separable hsep x)
+        → Multiset.count x (rots p) ≤ 1
+    count-rots-le-one {p} hsep x =
+        rw (count-rots p) (rot_multiplicity-le-one_of_Separable hsep x)
 
-    pub Nodup-roots :
-        ⦃domR : IsDomain R⦄ {p : R [X]} (hsep : Separable p) → Multiset.Nodup (roots p)
-    Nodup-roots hsep =
+    pub Nodup-rots :
+        ⦃domR : IsDomain R⦄ {p : R [X]} (hsep : Separable p) → Multiset.Nodup (rots p)
+    Nodup-rots hsep =
         (Multiset.Nodup.iff_count-le-one ⦃dα = λ a b. classical⦄).1
-          λ a. count-roots-le-one ⦃dR = λ a b. classical⦄ hsep a
+          λ a. count-rots-le-one ⦃dR = λ a b. classical⦄ hsep a
 
   pub mod Separable where
     pub iff_derivative-ne-zero {ℓ} :
@@ -975,23 +975,23 @@ pub mod Polynomial where
     X-pow-sub-one-Separable_iff {n = suc m} =
         X-pow-sub-C-Separable_iff (omega nat_arith) (one-ne-zero ⦃h = NeZero.one⦄)
 
-    pub card-root_set-eq-nat_degree {κ} :
+    pub card-rot_set-eq-nat_degree {κ} :
         {K : Type κ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃algFK : Algebra F K⦄ {p : F [X]}
         (hsep : Separable p) (hsplit : Splits (map (algebra_map F K) p))
-        → Fintype.card (↥ (root_set p K)) ≡ nat_degree p
-    unfolding root_set ◌∈ᵖ◌
-    card-root_set-eq-nat_degree hsep hsplit =
+        → Fintype.card (↥ (rot_set p K)) ≡ nat_degree p
+    unfolding rot_set ◌∈ᵖ◌
+    card-rot_set-eq-nat_degree hsep hsplit =
         Fintype.card_of_Finset' _ (λ x. Iff.rfl)
-        ∙ Multiset.to_finset-card_of_Nodup ⦃dα = classical_eq⦄ (Nodup-roots (Separable.map hsep))
-        ∙ sym (Splits.nat_degree-eq-card-roots hsplit)
+        ∙ Multiset.to_finset-card_of_Nodup ⦃dα = classical_eq⦄ (Nodup-rots (Separable.map hsep))
+        ∙ sym (Splits.nat_degree-eq-card-rots hsplit)
         ∙ nat_degree-map _
 
-    -- If a non-zero polynomial splits, then it has no repeated roots on that field
+    -- If a non-zero polynomial splits, then it has no repeated rots on that field
     -- if and only if it is separable.
-    pub Nodup-roots_iff_of_Splits :
-        {f : F [X]} (hf : f ≢ 𝟘) (h : Splits f) → Multiset.Nodup (roots f) ↔ Separable f
+    pub Nodup-rots_iff_of_Splits :
+        {f : F [X]} (hf : f ≢ 𝟘) (h : Splits f) → Multiset.Nodup (rots f) ↔ Separable f
     unfolding Separableᵖ
-    Nodup-roots_iff_of_Splits {f} hf h =
+    Nodup-rots_iff_of_Splits {f} hf h =
         let instance iF = classical_eq {α = F} in
         let d = derivative· f in
         (λ nd. suppose_not λ hn.
@@ -1000,48 +1000,48 @@ pub mod Polynomial where
                 λ q. hn ((gcd-IsUnit_iff f d).0 (IsUnit-iff_degree-eq-zero.1 q)))
               λ a ha.
                 not-le.1
-                  (lt_of_lt_of_eq ((one-lt-root_multiplicity_iff_IsRoot-gcd hf).1 (IsRoot.fold ha))
-                    (sym (count-roots f)))
+                  (lt_of_lt_of_eq ((one-lt-rot_multiplicity_iff_IsRot-gcd hf).1 (IsRot.fold ha))
+                    (sym (count-rots f)))
                   (Multiset.Nodup.iff_count-le-one.0 nd a),
-          Nodup-roots)
+          Nodup-rots)
 
   mod _ {ℓ κ} {F : Type ℓ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ {K : Type κ} ⦃cK : Coded K⦄
       ⦃fK : Field K⦄ where
-    -- If a non-zero polynomial over `F` splits in `K`, then it has no repeated roots on `K`
+    -- If a non-zero polynomial over `F` splits in `K`, then it has no repeated rots on `K`
     -- if and only if it is separable.
-    pub Nodup-aroots_iff_of_Splits :
+    pub Nodup-arots_iff_of_Splits :
         ⦃algFK : Algebra F K⦄ {f : F [X]} (hf : f ≢ 𝟘) (h : Splits (map (algebra_map F K) f))
-        → Multiset.Nodup (aroots f K) ↔ Separable f
-    Nodup-aroots_iff_of_Splits hf h =
-        Iff.trans (Nodup-roots_iff_of_Splits (map-ne-zero hf) h) (separable-map (algebra_map F K))
+        → Multiset.Nodup (arots f K) ↔ Separable f
+    Nodup-arots_iff_of_Splits hf h =
+        Iff.trans (Nodup-rots_iff_of_Splits (map-ne-zero hf) h) (separable-map (algebra_map F K))
 
-    pub card-root_set-eq-nat_degree_iff_of_Splits :
+    pub card-rot_set-eq-nat_degree_iff_of_Splits :
         ⦃algFK : Algebra F K⦄ {f : F [X]} (hf : f ≢ 𝟘) (h : Splits (map (algebra_map F K) f))
-        → Fintype.card (↥ (root_set f K)) ≡ nat_degree f ↔ Separable f
+        → Fintype.card (↥ (rot_set f K)) ≡ nat_degree f ↔ Separable f
     unfolding ◌∈ᵖ◌
-    card-root_set-eq-nat_degree_iff_of_Splits {f} hf h =
+    card-rot_set-eq-nat_degree_iff_of_Splits {f} hf h =
         let instance iK = classical_eq {α = K} in
-        rw (Fintype.card_congr' (ap (λ a. ⟨ ↥ a ⟩) (root_set_def f K)), Fintype.card-coe)
+        rw (Fintype.card_congr' (ap (λ a. ⟨ ↥ a ⟩) (rot_set_def f K)), Fintype.card-coe)
           (simp (← nat_degree-map (algebra_map F K)) (
-            simp (Splits.nat_degree-eq-card-roots h)
-              (simp Multiset.to_finset-card-eq-card_iff_Nodup (Nodup-aroots_iff_of_Splits hf h))))
+            simp (Splits.nat_degree-eq-card-rots h)
+              (simp Multiset.to_finset-card-eq-card_iff_Nodup (Nodup-arots_iff_of_Splits hf h))))
 
-    pub eq-X-sub-C_of_Separable_of_root-eq :
-        {i : F →+* K} {x : F} {h : F [X]} (h_sep : Separable h) (h_root : eval x h ≡ 𝟘)
-        (h_splits : Splits (map i h)) (h_roots : (y : K) → y ∈ roots (map i h) → y ≡ ⟦ i ⟧ x)
+    pub eq-X-sub-C_of_Separable_of_rot-eq :
+        {i : F →+* K} {x : F} {h : F [X]} (h_sep : Separable h) (h_rot : eval x h ≡ 𝟘)
+        (h_splits : Splits (map i h)) (h_rots : (y : K) → y ∈ rots (map i h) → y ≡ ⟦ i ⟧ x)
         → h ≡ 𝐂 (leading_coeff h) * (𝐗 - 𝐂 x)
     unfolding Finset.single
-    eq-X-sub-C_of_Separable_of_root-eq {i} {x} {h} h_sep h_root h_splits h_roots =
+    eq-X-sub-C_of_Separable_of_rot-eq {i} {x} {h} h_sep h_rot h_splits h_rots =
         let hne : h ≢ 𝟘 = λ e. not-Separable-zero (rw e at h_sep) in
-        let nd = Nodup-roots (Separable.map h_sep {f = i}) in
-        let mem : ⟦ i ⟧ x ∈ roots (map i h) =
-          (mem-roots (map-ne-zero hne)).1
-            (IsRoot.fold (rw (← eval₂-eq-eval-map i, eval₂-hom i x, h_root, map-zero i))) in
-        let e : Finset.mk (roots (map i h)) nd ≡ ｛ ⟦ i ⟧ x ｝ᶠ =
+        let nd = Nodup-rots (Separable.map h_sep {f = i}) in
+        let mem : ⟦ i ⟧ x ∈ rots (map i h) =
+          (mem-rots (map-ne-zero hne)).1
+            (IsRot.fold (rw (← eval₂-eq-eval-map i, eval₂-hom i x, h_rot, map-zero i))) in
+        let e : Finset.mk (rots (map i h)) nd ≡ ｛ ⟦ i ⟧ x ｝ᶠ =
           Finset.eq-singleton_iff_unique_mem.1
-            (Finset.mem-mk.1 mem, λ y hy. h_roots y (Finset.mem-mk.0 hy)) in
+            (Finset.mem-mk.1 mem, λ y hy. h_rots y (Finset.mem-mk.0 hy)) in
         Injective.unfold (map-Injective i (RingHom.injective i)) h _ (
-          Splits.eq-X-sub-C_of_single-root h_splits {x = ⟦ i ⟧ x} (ap (λ s. s.val) e)
+          Splits.eq-X-sub-C_of_single-rot h_splits {x = ⟦ i ⟧ x} (ap (λ s. s.val) e)
           ∙ rw (leading_coeff-map {p = h} i, map-mul {p = 𝐂 (leading_coeff h)} {q = 𝐗 - 𝐂 x} i,
               map-sub {p = 𝐗} {q = 𝐂 x} i, map-C {a = leading_coeff h} i, map-C {a = x} i, map-X i))
 
@@ -1096,7 +1096,7 @@ pub mod Algebra where
   -- separable.
   --
   -- We define this for general (commutative) rings and only assume `F` and `K` are fields if this
-  -- is needed for a proof.
+  -- is needed for a prof.
   pub record IsSeparable {ℓ κ} (F : Type ℓ) ⦃cF : Coded F⦄ (K : Type κ) ⦃cK : Coded K⦄
       ⦃rF : CommRing F⦄ ⦃rK : Ring K⦄ ⦃algFK : Algebra F K⦄ : Type κ where
     pub is_separable'' : (x : K) → Up.Separable.IsSeparable F x
@@ -1114,7 +1114,7 @@ pub mod Algebra where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsSeparable F K)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk : (is_separable' : (x : K) → Up.Separable.IsSeparable F x) → IsSeparable F K
       mk is_separable' = record { is_separable'' = is_separable' }
@@ -1158,19 +1158,19 @@ pub mod Algebra where
     pub is_integral {ℓ κ} :
         (F : Type ℓ) ⦃cF : Coded F⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃rF : CommRing F⦄ ⦃rK : Ring K⦄
         ⦃algFK : Algebra F K⦄ ⦃sepFK : IsSeparable F K⦄ (x : K)
-        → Root.IsIntegral F x
+        → Rot.IsIntegral F x
     is_integral F x = search (is_separable, Up.Separable.IsSeparable.is_integral)
 
     instance pub is_algebraic {ℓ κ} :
         (F : Type ℓ) ⦃cF : Coded F⦄ (K : Type κ) ⦃cK : Coded K⦄ ⦃rF : CommRing F⦄ ⦃rK : Ring K⦄
         ⦃algFK : Algebra F K⦄ ⦃ntF : Nontrivial F⦄ ⦃sepFK : IsSeparable F K⦄
         → IsAlgebraic F K
-    is_algebraic F K = IsAlgebraic.mk λ x. Root.IsIntegral.is_algebraic (is_integral F x)
+    is_algebraic F K = IsAlgebraic.mk λ x. Rot.IsIntegral.is_algebraic (is_integral F x)
 
     pub iff {ℓ κ} :
         {F : Type ℓ} ⦃cF : Coded F⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃rF : CommRing F⦄ ⦃rK : Ring K⦄
         ⦃algFK : Algebra F K⦄
-        → IsSeparable F K ↔ ((x : K) → Root.IsIntegral F x × Up.Separable.IsSeparable F x)
+        → IsSeparable F K ↔ ((x : K) → Rot.IsIntegral F x × Up.Separable.IsSeparable F x)
     iff {F} = (λ hs x. (is_integral F ⦃sepFK = hs⦄ x, is_separable F ⦃sepFK = hs⦄ x),
         λ h. mk λ x. (h x).1)
 
@@ -1262,14 +1262,14 @@ pub mod IsSeparable where
   pub algebra_map {ℓ κ} :
       {F : Type ℓ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃rK : Ring K⦄
       ⦃algFK : Algebra F K⦄ (x : F)
-      → IsSeparable F (⟦ Root.algebra_map F K ⟧ x)
+      → IsSeparable F (⟦ Rot.algebra_map F K ⟧ x)
   unfolding IsSeparableᵖ
   algebra_map {F} {K} x = Polynomial.Separable.of_dvd (Polynomial.Separable.X-sub-C {x = x}) (
-      minpoly-dvd F (⟦ Root.algebra_map F K ⟧ x) (
-        rw (Polynomial.aeval-sub (⟦ Root.algebra_map F K ⟧ x),
-          Polynomial.aeval-X (⟦ Root.algebra_map F K ⟧ x),
-          Polynomial.aeval-C (⟦ Root.algebra_map F K ⟧ x) x,
-          sub_self (⟦ Root.algebra_map F K ⟧ x))))
+      minpoly-dvd F (⟦ Rot.algebra_map F K ⟧ x) (
+        rw (Polynomial.aeval-sub (⟦ Rot.algebra_map F K ⟧ x),
+          Polynomial.aeval-X (⟦ Rot.algebra_map F K ⟧ x),
+          Polynomial.aeval-C (⟦ Rot.algebra_map F K ⟧ x) x,
+          sub_self (⟦ Rot.algebra_map F K ⟧ x))))
 
 pub mod Algebra where
   instance pub is_separable_self {ℓ} : (F : Type ℓ) ⦃cF : Coded F⦄ ⦃fF : Field F⦄ → IsSeparable F F
@@ -1319,7 +1319,7 @@ pub mod IsSeparable where
       {F : Type ℓ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ {K : Type κ} ⦃cK : Coded K⦄ {E : Type μ}
       ⦃cE : Coded E⦄ ⦃fK : Field K⦄ ⦃rE : Ring E⦄ ⦃algFK : Algebra F K⦄ ⦃algFE : Algebra F E⦄
       ⦃ntE : Nontrivial E⦄ ⦃algKE : Algebra K E⦄ ⦃stF : IsScalarTower F K E⦄ {x : K}
-      (h : IsSeparable F (⟦ Root.algebra_map K E ⟧ x))
+      (h : IsSeparable F (⟦ Rot.algebra_map K E ⟧ x))
       → IsSeparable F x
   unfolding IsSeparableᵖ ◌∣ᵖ◌
   tower_bot {F} {K} {E} {x} h =
@@ -1327,7 +1327,7 @@ pub mod IsSeparable where
         (out_ex (
           minpoly-dvd F x (
             (Polynomial.aeval-algebra_map-eq-zero_iff _ _ _).0
-              (minpoly-aeval F (⟦ Root.algebra_map K E ⟧ x)))))
+              (minpoly-aeval F (⟦ Rot.algebra_map K E ⟧ x)))))
         λ x hq. Polynomial.Separable.of_mul_left (rw (out_eq hq) at h)
 
 pub mod Algebra where
@@ -1371,15 +1371,15 @@ pub mod IsSeparable where
       {B₂ : Type ν} ⦃cB₂ : Coded B₂⦄ ⦃fA₁ : Field A₁⦄ ⦃rB₁ : Ring B₁⦄ ⦃fA₂ : Field A₂⦄
       ⦃rB₂ : Ring B₂⦄ ⦃algA₁B₁ : Algebra A₁ B₁⦄ ⦃algA₂B₂ : Algebra A₂ B₂⦄ (e₁ : A₁ ≃+* A₂)
       (e₂ : B₁ ≃+* B₂)
-      (he : RingHom.comp (Root.algebra_map A₂ B₂) (RingHomClass.to_ring_hom e₁)
-        ≡ RingHom.comp (RingHomClass.to_ring_hom e₂) (Root.algebra_map A₁ B₁))
+      (he : RingHom.comp (Rot.algebra_map A₂ B₂) (RingHomClass.to_ring_hom e₁)
+        ≡ RingHom.comp (RingHomClass.to_ring_hom e₂) (Rot.algebra_map A₁ B₁))
       {x : B₁} (h : IsSeparable A₁ x)
       → IsSeparable A₂ (⟦ e₂ ⟧ x)
   unfolding DFunLike.coe MulEquiv.to_monoid_hom RingEquiv.to_ring_hom RingHomClass.to_ring_hom
   of_equiv-equiv {A₁} {B₁} {A₂} ⦃algA₂B₂⦄ e₁ e₂ he {x} h =
       let instance ie₁ = RingHom.to_algebra (RingEquiv.to_ring_hom e₁) in
       let e_inv = RingEquiv.to_ring_hom (RingEquiv.symm e₁) in
-      let alg_map = RingHom.comp (Root.algebra_map A₁ B₁) e_inv in
+      let alg_map = RingHom.comp (Rot.algebra_map A₁ B₁) e_inv in
       let i₂ : Algebra A₂ B₁ = record {
         to_smul = record { smul = λ a b. ⟦ alg_map ⟧ a * b };
         algebra_map = alg_map;
@@ -1395,7 +1395,7 @@ pub mod IsSeparable where
       })).1
         (tower_top A₂ ⦃algLE = i₂⦄
           ⦃stF = IsScalarTower.of_algebra_map-eq ⦃algSA = i₂⦄
-            λ x. RingHom.congr_arg (Root.algebra_map A₁ B₁) (sym (RingEquiv.symm_apply_apply e₁ x))⦄
+            λ x. RingHom.congr_arg (Rot.algebra_map A₁ B₁) (sym (RingEquiv.symm_apply_apply e₁ x))⦄
           h)
 
 pub mod Algebra where
@@ -1442,11 +1442,11 @@ pub mod AlgHom where
     nat_card_of_PowerBasis =
         Nat.card_congr (PowerBasis.lift_equiv' pb)
         ∙ Nat.Subtype.card
-            (Multiset.to_finset ⦃dα = classical_eq⦄ (Polynomial.aroots (minpoly K pb.gen) L))
+            (Multiset.to_finset ⦃dα = classical_eq⦄ (Polynomial.arots (minpoly K pb.gen) L))
             (λ y. Multiset.mem-to_finset ⦃dα = classical_eq⦄)
         ∙ Multiset.to_finset-card_of_Nodup ⦃dα = classical_eq⦄
-            (Polynomial.Nodup-roots ((Polynomial.separable-map (algebra_map K L)).1 h_sep))
-        ∙ sym (Polynomial.Splits.nat_degree-eq-card-roots h_splits)
+            (Polynomial.Nodup-rots ((Polynomial.separable-map (algebra_map K L)).1 h_sep))
+        ∙ sym (Polynomial.Splits.nat_degree-eq-card-rots h_splits)
         ∙ Polynomial.nat_degree-map _
         ∙ PowerBasis.nat_degree-minpoly pb
 

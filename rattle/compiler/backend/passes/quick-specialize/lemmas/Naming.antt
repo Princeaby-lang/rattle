@@ -17,7 +17,7 @@ from Rattle.specializer.specs.Internal.Results use
 from Rattle.specializer.specs.Internal.Tables use code_of
 from Rattle.specializer.specs.Internal.Terms.Meaning use closed, has_record, is_callee, is_wrapper
 use Rattle.specializer.specs.Internal.Terms.Steps as Terms
-from Rattle.specializer.specs.Internal.Terms.Steps use Grows, IsLookedUp, IsNode
+from Rattle.specializer.specs.Internal.Terms.Steps use Grows, IsLokedUp, IsNode
 from Rattle.specializer.specs.Internal.Terms.Table use
     IsTable, callee_of, function_of, graph_of, head_of, no_index, value_of, within
 from Rattle.specializer.specs.Internal.View use IsNamed
@@ -28,7 +28,7 @@ from Rattle.specializer.specs.Lemmas.Sessions.Records use
     IsRecordAt, callee_has_record, code_lasts, decoded_lasts, develops_itself, extends, fixed_lasts,
     is_name_in, is_owed, knows_more, named_record, owed_record, placed_lasts, reads_last,
     record_lasts, same_store, same_terms, same_waiting, still_stock, values_last, waiting_lasts
-from Rattle.specializer.specs.Lemmas.Terms.Growing use head_at, long_graph, looked_up
+from Rattle.specializer.specs.Lemmas.Terms.Growing use head_at, long_graph, loked_up
 from Rattle.specializer.specs.Lemmas.Terms.Kinds use function_means
 from Rattle.specializer.specs.Lemmas.Terms.Lists use
     at_below, at_other, at_set, before_itself, by_cases, in_at, in_back, in_front, in_parts,
@@ -50,7 +50,7 @@ from RattleSpecializer.Code use Extends, Name, Reading, Store, by_instance, by_i
 from RattleSpecializer.Meaning use IsVersionCode
 from RattleTables.Table use IsIn
 from native.List use drop, get_elem?, get_or, length, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -114,7 +114,7 @@ names_after old terms are_few grows term = elim (by_cases (get_elem? old.terms.n
   ]
 ]
   where
-    kept : (node : Node) (memo : ℕ) (test : Bool)
+    kept : (node : Node) (memo : ℕ) (test : Bol)
         → is_callee node.kind ≡ test
         → (has_record node.kind ≡ true → memo ≡ node.memo)
         → (cond test (get_elem? old.records memo) none >>= λ own. name_for old own node)
@@ -122,7 +122,7 @@ names_after old terms are_few grows term = elim (by_cases (get_elem? old.terms.n
     kept node _ true is keeps = rw (keeps (callee_has_record node.kind is))
     kept _ _ false _ _ = refl
 
-    added : (node : Node) (test : Bool)
+    added : (node : Node) (test : Bol)
         → is_callee node.kind ≡ test
         → get_elem? terms.nodes term ≡ some node
         → get_elem? old.terms.nodes term ≡ none
@@ -170,7 +170,7 @@ mod _ {old : Core} {program : Program} (held : Holds old program) (id : ℕ) (ow
       cases : (memo : ℕ) → (memo ≡ id) ⊎ ¬ (memo ≡ id)
       cases _ = grind_qf
 
-      by_kind : (node : Node) (test : Bool)
+      by_kind : (node : Node) (test : Bol)
           → (cond test (get_elem? after.records node.memo) none >>= λ it. name_for old it node)
             ≡ (cond test (get_elem? old.records node.memo) none >>= λ it. name_for old it node)
       by_kind _ false = refl
@@ -372,7 +372,7 @@ callee_kind terms term node {callee} table found calls =
     wrapper : (kind : Kind) → is_wrapper kind ≡ true → is_callee kind ≡ true
     wrapper _ is = grind_qf only is
 
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → is_wrapper node.kind ≡ test
         → cond
             (is_wrapper node.kind)
@@ -409,12 +409,12 @@ is_called {it} term node own held found listed calls =
     }
 
 pub has_callee_node : (terms : Terms) (term : ℕ) {node : Node} {callee : Callee}
-    → IsLookedUp terms term node
+    → IsLokedUp terms term node
     → callee_of terms term ≡ some callee
     → get_elem? terms.nodes term ≡ some node
-has_callee_node terms term looked calls = elim (by_cases (get_elem? (graph_of terms) term)) [
+has_callee_node terms term loked calls = elim (by_cases (get_elem? (graph_of terms) term)) [
   | inl missing ↦ absurd (cc only (rw missing at calls))
-  | inr (_, there) ↦ looked (omega only (is_below (graph_of terms) term there, long_graph terms))
+  | inr (_, there) ↦ loked (omega only (is_below (graph_of terms) term there, long_graph terms))
 ]
 
 pub is_not_bought : (it : Core) (term : ℕ) (node : Node) (name : Name)
@@ -427,7 +427,7 @@ pub is_not_bought : (it : Core) (term : ℕ) (node : Node) (name : Name)
 is_not_bought it _ node name found is_shared named =
     by_kind (is_callee node.kind) (get_elem? it.records node.memo) refl (rw found at named)
   where
-    by_copy : (own : Record) (test : Bool)
+    by_copy : (own : Record) (test : Bol)
         → own.is_copied ≡ test
         → (own.is_copied ≡ false) ⊎ (own.is_explored ≡ false)
         → or_itself (name_for it own node) ≡ some by_itself
@@ -435,7 +435,7 @@ is_not_bought it _ node name found is_shared named =
     by_copy _ true copied (inl never) = absurd (cc only (copied, never))
     by_copy _ true copied (inr unexplored) = rw (copied, unexplored)
 
-    by_kind : (test : Bool) (listed : Option Record)
+    by_kind : (test : Bol) (listed : Option Record)
         → get_elem? it.records node.memo ≡ listed
         → or_itself (cond test listed none >>= λ (own : Record). name_for it own node) ≡ some name
         → name ≡ by_itself
@@ -448,11 +448,11 @@ pub has_own_name :
     {declarations : Declarations} (terms : Terms) (term : ℕ) (function : Node) (other : ℕ)
     {callee : Callee}
     → IsTable declarations terms
-    → IsLookedUp terms term function
+    → IsLokedUp terms term function
     → function_of terms term ≡ some callee
     → IsOwnName terms callee (get_or terms.items function.payload other) function.arguments
-has_own_name terms term function other table looked means =
-    let found = looked (
+has_own_name terms term function other table loked means =
+    let found = loked (
       omega only
         (meant_inside closed (graph_of terms) term (callee_means _ means), long_graph terms)) in
     let (kind, bound, has_id) = function_means terms term function table found means in
@@ -508,11 +508,11 @@ function_is_term terms term means =
 pub function_has_item :
     {declarations : Declarations} (terms : Terms) (term : ℕ) (function : Node) {callee : Callee}
     → IsTable declarations terms
-    → IsLookedUp terms term function
+    → IsLokedUp terms term function
     → function_of terms term ≡ some callee
     → function.payload < length terms.items
-function_has_item terms term function table looked means =
-    let found = looked (function_is_term terms term means) in
+function_has_item terms term function table loked means =
+    let found = loked (function_is_term terms term means) in
     let (kind, _, _) = function_means terms term function table found means in
     (table.are_placed function (in_at terms.nodes term found)).has_item (rw kind)
 
@@ -544,7 +544,7 @@ instance_can_finish {it} id held (term, name, has_term, completed_name) =
     was_named (some _) same = same
     was_named none never = absurd (cc only never)
 
-    bought : {name : ℕ} (own : Record) (node : Node) (copied explored : Bool)
+    bought : {name : ℕ} (own : Record) (node : Node) (copied explored : Bol)
         → own.is_copied ≡ copied
         → own.is_explored ≡ explored
         → name_for it own node ≡ some (by_instance name)
@@ -580,7 +580,7 @@ plain_template _ terms _ id template held of (is_decoded, count) =
     (of.own, of.has_record,
       record {
         node = of.node;
-        has_node = looked_up terms of.own.instance of.has_node there;
+        has_node = loked_up terms of.own.instance of.has_node there;
         template = template;
         has_template = listed;
         is_decoded = is_decoded;
@@ -677,6 +677,6 @@ is_waiting {it} id own node held waits listed found =
 pub owes_nothing : (it : Core) (term : ℕ) → it.records ≡ [] → is_owed_in it term ≡ false
 owes_nothing it term is_empty = by_test (is_owed_in it term) refl
   where
-    by_test : (test : Bool) → is_owed_in it term ≡ test → test ≡ false
+    by_test : (test : Bol) → is_owed_in it term ≡ test → test ≡ false
     by_test false _ = refl
     by_test true owed = absurd (cc only (rw is_empty at (owed_record it term owed).1.is_listed))

@@ -54,7 +54,7 @@ pair = zero , lemma
 nested : DPair ℕ (λ _ → DPair ℕ (λ _ → {n : ℕ} → n ≡ n))
 nested = zero , (zero , lemma₂ zero)
 
--- and what such a statement is for: its proof, used at a number
+-- and what such a statement is for: its prof, used at a number
 at-one : suc zero ≡ suc zero
 at-one = DPair.snd pair {suc zero}
 
@@ -133,8 +133,8 @@ module M (X : Set) where
   inM : R
   inM = record { rf = lemX }
 
-outM : M.R Bool
-outM = record { rf = M.lemX Bool }
+outM : M.R Bol
+outM = record { rf = M.lemX Bol }
 
 usedTwo-it : usedTwo ≡ mk2 zero (suc zero)
 usedTwo-it = refl

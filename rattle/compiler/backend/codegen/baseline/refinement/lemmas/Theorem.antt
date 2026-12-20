@@ -25,15 +25,15 @@ from RattleDenotation.Program use no_foreign_code
 from RattleFunction.Function use ImplementsOwn, IsExit, Simulation
 from RattleFunction.Operations use HasFaulted, at_builtin, resumed
 from RattleFunction.Processor use Processor, Setting, program_in
-from RattleFunction.Proofs.Compose use reaches_then
+from RattleFunction.Profs.Compose use reaches_then
 from RattleFunction.Simulation use Reaches, State, arrives, by_step
 from RattleInstances.Thread use ThreadStep, reserves
 from RattleLanguage.Syntax use FunctionId
 from RattleMachine.Thread use at_node
 from RattleTrees.Node use Node, fault
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from RattleTrees.Tree use node
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.Logic use inl, inr
 from std.Option use none
 from std.Path use ap, refl, subst⁻¹, ◌∙◌, ◌≡◌
@@ -59,7 +59,7 @@ weaken _ _ implies it = record {
 
 mod _ {linked : Linked} (host : Host linked) (id : FunctionId) (plan : Plan) where
   pub record HasThunk : Type 1 where
-    pub instantiates : Bool
+    pub instantiates : Bol
     pub has_code :
         HasFragment linked
           (linked.address (Symbol.Thunk id))
@@ -111,12 +111,12 @@ absent_implements processor setting id is_absent has_no_foreign site start is_ca
           is_entry.has_entered
           ∙ ap (λ tree. resumed tree site.callers) is_fault
           ∙ ap (λ n. at_node n site.callers)
-              (root-node (Node.op (inl (reserve for_frame)) λ _. node fault));
+              (rot-node (Node.op (inl (reserve for_frame)) λ _. node fault));
       is_kept = λ _ is_waiting.
           by_step
             (subst⁻¹
               (λ thread. ThreadStep (program_in setting) thread (resumed (node fault) site.callers))
               is_waiting (reserves for_frame (λ _. node fault) site.callers))
             (Reaches.faults
-              (subst⁻¹ (λ n. HasFaulted (at_node n site.callers)) (root-node fault) tt));
+              (subst⁻¹ (λ n. HasFaulted (at_node n site.callers)) (rot-node fault) tt));
     }

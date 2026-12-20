@@ -4,9 +4,9 @@
 -- What `put_wide` computes is the tokens' bits.
 
 from Prim.Native.Nat use bit_xor
-from Rattle.blocks.crate.proofs.SinkLaws use
+from Rattle.blocks.crate.profs.SinkLaws use
     All-append, All-cons, all_bits-append, says_itself, says_joined
-from Rattle.blocks.crate.proofs.WideLaws use each_short, puts-few, puts-fit
+from Rattle.blocks.crate.profs.WideLaws use each_short, puts-few, puts-fit
 from Rattle.blocks.specs use
     All, Fits, HasCodes, IsToken, Item, Marks, Says, SpellsWide, all_bits, at, bits, copy, item,
     item_bits, length_symbol, lsb, one, token, two, word
@@ -18,7 +18,7 @@ from Rattle.blocks.specs.Wide use
 from Rattle.common.specs.Lemmas.Symbols use length_symbol-holds
 from Rattle.format.specs.Tables use distance_base, distance_extra, length_base, length_extra
 from Rattle.lemmas.specs.Base use
-    Bool, List, [], ap, append-nil, append_assoc, chunk, cond, digits_mod, drop, eq_of_all_below,
+    Bol, List, [], ap, append-nil, append_assoc, chunk, cond, digits_mod, drop, eq_of_all_below,
     false, get_or-drop, inl, inr, length, lengths, mod-lt, mod-mod-pow, pow-suc, pow_pos, refl, suc,
     sym, take, take_at, take_more, true, zero, ℕ, ◌%◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∙◌, ◌∷◌,
     ◌≡◌, ◌≤◌
@@ -204,18 +204,18 @@ mod _ (near far codes symbols : List ℕ) (spells : SpellsWide near far codes sy
     by_turns old (suc most) i buffer cursor now = either _ λ goes.
         let p = pair tokens codes symbols i in
         let out = puts (at cursor 1) (at cursor 2) p 8 in
-        let room : (i + 16 ≤ length tokens) × (at cursor 0 + 64 ≤ length buffer) = grind_qf in
+        let rom : (i + 16 ≤ length tokens) × (at cursor 0 + 64 ≤ length buffer) = grind_qf in
         let short : are_short tokens codes symbols i 8 ≡ true = grind_qf in
         let few = puts-few (at cursor 1) _ p 8 now.1.2 λ k h. (each_short _ _ _ i 8 short k h).2 in
         let fit = puts-fit _ _ p 8 (now.1.1, now.1.2) in
         let new = by_pairs i _ _ 8 (now.1.1, now.1.2) omega short in
-        by_turns old most _ _ _ (room.0, (omega lengths, fit.0, fit.1),
+        by_turns old most _ _ _ (rom.0, (omega lengths, fit.0, fit.1),
           rw (take-paste_part _ buffer (padded out.bytes) (omega lengths) _ (omega lengths),
             take_at out.bytes _ _ refl, bits-append, append_assoc, new.0, ← append_assoc, now.2,
             take-add i 16, all_bits-append, append_assoc),
           rw (take-add i 16) (All-append P _ _ now.3 new.1))
       where
-        either : (b : Bool) {next : ℕ × List ℕ × List ℕ}
+        either : (b : Bol) {next : ℕ × List ℕ × List ℕ}
             → (b ≡ true → Wrote near far tokens old next)
             → Wrote near far tokens old (cond b next (i, buffer, cursor))
         either true go = go refl

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Looking back within the block: which instruction defined a register, and whether its inputs are
+//! Loking back within the block: which instruction defined a register, and whether its inputs are
 //! unchanged at the current instruction.
 
 ghost { use Rattle.mid.specs.Graph as Mid };
@@ -9,12 +9,12 @@ ghost { use Rattle.mid.specs.Grown as MidGrown };
 ghost { from Rattle.mid.specs.Shape use Shaped, line_reads, line_writes };
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
 ghost { from Rattle.mid.types use Inst as MidInst };
-ghost { from Rattle.mid_func.specs.Filled use Room };
+ghost { from Rattle.mid_func.specs.Filled use Rom };
 ghost { from Rattle.select_base.specs.Steps use RowOk, list_ids };
 ghost {
   from Rattle.select_base.specs.Views use
-    AddrIn, AddrOk, AddrStood, Defined, Did, OnlyList, OperandIn, OperandStood, ReadOk,
-    Ready as Ready_, RegOk, RowsKeepMemory, Stood, TablesSized
+    AddrIn, AddrOk, AddrStod, Defined, Did, OnlyList, OperandIn, OperandStod, ReadOk,
+    Ready as Ready_, RegOk, RowsKeepMemory, Stod, TablesSized
 };
 ghost { from RattleLemmas.Tests use Passes as T, is_one_of as has_key };
 ghost { from native.List use get_or };
@@ -35,8 +35,8 @@ pub enum Found {
     Unseen,
 }
 
-pub fn listed(list: &Regs, r: Reg) -> bool
-    requires { Room list.now }
+pub fn listed(list: &Regs, r: Reg) -> bol
+    requires { Rom list.now }
     ensures { result ≡ has_key (list_ids list.now) r.id }
 {
     for k in 0..list.len {
@@ -47,7 +47,7 @@ pub fn listed(list: &Regs, r: Reg) -> bool
     false
 }
 
-fn writes(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bool
+fn writes(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bol
     requires {
         MidGrown.Sized f.now × TablesSized s.old × (row < INSTS) × Shaped f.now × RowOk f.now row
     }
@@ -63,7 +63,7 @@ fn writes(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bool
     listed(&s.list, r)
 }
 
-fn reads(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bool
+fn reads(f: &Func, s: &mut Tables, row: u32, r: Reg) -> bol
     requires {
         MidGrown.Sized f.now × TablesSized s.old × (row < INSTS) × Shaped f.now × RowOk f.now row
     }
@@ -140,9 +140,9 @@ pub fn sole_def_among<S: Chip>(cx: &mut CxOf<S>, r: Reg, point: u32, first: u32,
 }
 
 /// Whether `r` holds at the current instruction what it held before row `from`.
-pub fn unchanged_since<S: Chip>(cx: &mut CxOf<S>, r: Reg, from: u32) -> bool
+pub fn unchanged_since<S: Chip>(cx: &mut CxOf<S>, r: Reg, from: u32) -> bol
     requires ready_reg_from { Ready_ S-Chip.chip cx.old × RegOk cx.old r × (cx.old.first ≤ from) }
-    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → Stood cx.old r.id from) }
+    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → Stod cx.old r.id from) }
 {
     for row in from..cx.at {
         if writes(cx.f, cx.s, row, r) {
@@ -152,11 +152,11 @@ pub fn unchanged_since<S: Chip>(cx: &mut CxOf<S>, r: Reg, from: u32) -> bool
     true
 }
 
-pub fn operand_unchanged_since<S: Chip>(cx: &mut CxOf<S>, operand: Operand, from: u32) -> bool
+pub fn operand_unchanged_since<S: Chip>(cx: &mut CxOf<S>, operand: Operand, from: u32) -> bol
     requires ready_operand_from {
         Ready_ S-Chip.chip cx.old × OperandIn cx.old operand × (cx.old.first ≤ from)
     }
-    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → OperandStood cx.old operand from) }
+    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → OperandStod cx.old operand from) }
 {
     match operand {
         Operand::Reg { reg } => unchanged_since(cx, reg, from),
@@ -164,9 +164,9 @@ pub fn operand_unchanged_since<S: Chip>(cx: &mut CxOf<S>, operand: Operand, from
     }
 }
 
-pub fn addr_unchanged_since<S: Chip>(cx: &mut CxOf<S>, addr: Addr, from: u32) -> bool
+pub fn addr_unchanged_since<S: Chip>(cx: &mut CxOf<S>, addr: Addr, from: u32) -> bol
     requires ready_addr_from { Ready_ S-Chip.chip cx.old × AddrIn cx.old addr × (cx.old.first ≤ from) }
-    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → AddrStood cx.old addr from) }
+    ensures { Did S-Chip.chip cx.old cx.new [] × (T result → AddrStod cx.old addr from) }
 {
     if let Base::Reg { reg } = addr.base {
         if !unchanged_since(cx, reg, from) {
@@ -202,7 +202,7 @@ pub fn address_in<S: Chip>(cx: &mut CxOf<S>, r: Reg) -> Addr
 }
 
 /// Whether memory holds before row `to` what it held before row `from`.
-pub fn memory_unchanged_since(f: &Func, from: u32, to: u32) -> bool
+pub fn memory_unchanged_since(f: &Func, from: u32, to: u32) -> bol
     requires { MidGrown.Sized f.now × (to ≤ INSTS) }
     ensures { T result → RowsKeepMemory f.now from to }
 {

@@ -3,9 +3,9 @@
 -- Authors: Jujian Zhang
 -- Modified by Anthropic, 2026-12-13
 --
--- # Divisible Group and rootable group
+-- # Divisible Group and rotable group
 --
--- In this file, we define a divisible additive monoid and a rootable monoid with some basic
+-- In this file, we define a divisible additive monoid and a rotable monoid with some basic
 -- properties.
 --
 -- ## Main definition
@@ -14,10 +14,10 @@
 --   `α` and `y ∈ A`, there is an `x ∈ A` such that `n • x ≡ y`. In this file, we adopt a
 --   constructive approach, i.e. we ask for an explicit `div : A → α → A` function such that
 --   `div a 𝟘 ≡ 𝟘` and `n • div a n ≡ a` for all `n ≢ 𝟘` in `α`.
--- * `RootableBy A α`: A monoid `A` is said to be rootable by `α` iff for all nonzero n ∈ α and
+-- * `RotableBy A α`: A monoid `A` is said to be rotable by `α` iff for all nonzero n ∈ α and
 --   `y ∈ A`, there is an `x ∈ A` such that `x ^ n ≡ y`. In this file, we adopt a constructive
---   approach, i.e. we ask for an explicit `root : A → α → A` function such that `root a 𝟘 ≡ 𝟙` and
---   `root a n ^ n ≡ a` for all nonzero n ∈ α.
+--   approach, i.e. we ask for an explicit `rot : A → α → A` function such that `rot a 𝟘 ≡ 𝟙` and
+--   `rot a n ^ n ≡ a` for all nonzero n ∈ α.
 --
 -- ## Main results
 --
@@ -44,19 +44,19 @@
 --
 -- and their multiplicative counterparts:
 --
--- * `rootable_by_of_pow_left_surj` : the constructive definition of rootability is implied by the
+-- * `rotable_by_of_pow_left_surj` : the constructive definition of rotability is implied by the
 --   condition that `x ^ n ≡ y` has solutions for all `n ≢ 𝟘` and `a ∈ A`.
--- * `RootableBy.Surjective-pow` : the constructive definition of rootability implies the condition
+-- * `RotableBy.Surjective-pow` : the constructive definition of rotability implies the condition
 --   that `x ^ n ≡ y` has solutions for all `n ≢ 𝟘` and `a ∈ A`.
--- * `Prod.rootable_by` : any product of two rootable monoids is rootable.
--- * `Pi.rootable_by` : any product of rootable monoids is rootable.
--- * `Group.rootable_by_int_of_rootable_by_nat` : in groups, int rootability is implied by nat
---   rootability.
--- * `Group.rootable_by_nat_of_rootable_by_int` : in groups, nat rootability is implied by int
---   rootability.
--- * `QuotientGroup.rootable_by` : quotient group of rootable group is rootable.
--- * `Surjective.rootable_by` : if `A` is rootable and `A →* B` is surjective, then `B` is
---   rootable.
+-- * `Prod.rotable_by` : any product of two rotable monoids is rotable.
+-- * `Pi.rotable_by` : any product of rotable monoids is rotable.
+-- * `Group.rotable_by_int_of_rotable_by_nat` : in groups, int rotability is implied by nat
+--   rotability.
+-- * `Group.rotable_by_nat_of_rotable_by_int` : in groups, nat rotability is implied by int
+--   rotability.
+-- * `QuotientGroup.rotable_by` : quotient group of rotable group is rotable.
+-- * `Surjective.rotable_by` : if `A` is rotable and `A →* B` is surjective, then `B` is
+--   rotable.
 
 from mathlib.Algebra.Arithmetic.Int use
     decidable_eq as Int-decidable_eq, has_nat_cast as Int-has_nat_cast, ℤ↑, -⟨◌+1⟩, ↑ℤ◌
@@ -193,49 +193,49 @@ pub mod DivisibleBy where
     pub div_cancel : {n : α} (a : A) → n ≢ 𝟘 → n • DivisibleBy-div a n ≡ a
     div_cancel {n} a h = out_eq (enc i.div_cancel' ⬝ n ⬝ a ⬝ enc h)
 
--- A `Monoid A` is `α`-rootable iff `x ^ n ≡ a` has a solution for all `n ≢ 𝟘` in `α` and `a ∈ A`.
--- Here we adopt a constructive approach where we ask an explicit `root : A → α → A` function such
+-- A `Monoid A` is `α`-rotable iff `x ^ n ≡ a` has a solution for all `n ≢ 𝟘` in `α` and `a ∈ A`.
+-- Here we adopt a constructive approach where we ask an explicit `rot : A → α → A` function such
 -- that
--- * `root a 𝟘 ≡ 𝟙` for all `a ∈ A`
--- * `root a n ^ n ≡ a` for all nonzero n ∈ α and `a ∈ A`.
-pub record RootableBy {ℓ κ} (A : Type ℓ) (α : Type κ) ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄
+-- * `rot a 𝟘 ≡ 𝟙` for all `a ∈ A`
+-- * `rot a n ^ n ≡ a` for all nonzero n ∈ α and `a ∈ A`.
+pub record RotableBy {ℓ κ} (A : Type ℓ) (α : Type κ) ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄
     ⦃zeroα : Zero α⦄ : Type (ℓ ⊔ κ) where
-  -- The root function
-  pub root : A → α → A
-  pub root_zero' : (a : A) → root a 𝟘 ≐ 𝟙
-  pub root_cancel' : (n : α) (a : A) → n ≢ 𝟘 → root a n ^ n ≐ a
+  -- The rot function
+  pub rot : A → α → A
+  pub rot_zero' : (a : A) → rot a 𝟘 ≐ 𝟙
+  pub rot_cancel' : (n : α) (a : A) → n ≢ 𝟘 → rot a n ^ n ≐ a
 
-pub mod RootableBy where
+pub mod RotableBy where
   instance pub coded {ℓ κ} :
       {A : Type ℓ} ⦃cA : Coded A⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄
       ⦃zeroα : Zero α⦄
-      → Coded (RootableBy A α)
+      → Coded (RotableBy A α)
   coded = hlevel codes
 
-pub from RootableBy use coded as RootableBy-coded
+pub from RotableBy use coded as RotableBy-coded
 
-abbrev pub RootableBy-root {ℓ κ} :
+abbrev pub RotableBy-rot {ℓ κ} :
     {A : Type ℓ} {α : Type κ} ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄ ⦃zeroα : Zero α⦄
-    ⦃i : RootableBy A α⦄
+    ⦃i : RotableBy A α⦄
     → A
     → α
     → A
-RootableBy-root ⦃i⦄ a b = i.root a b
+RotableBy-rot ⦃i⦄ a b = i.rot a b
 
-pub mod RootableBy where
+pub mod RotableBy where
   mod _ {ℓ κ} {A : Type ℓ} ⦃cA : Coded A⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃mA : Monoid A⦄
-      ⦃powAα : Pow A α⦄ ⦃zeroα : Zero α⦄ ⦃i : RootableBy A α⦄ where
-    pub root-zero : (a : A) → RootableBy-root a (𝟘 {α = α}) ≡ 𝟙
-    root-zero = dec (enc i.root_zero')
+      ⦃powAα : Pow A α⦄ ⦃zeroα : Zero α⦄ ⦃i : RotableBy A α⦄ where
+    pub rot-zero : (a : A) → RotableBy-rot a (𝟘 {α = α}) ≡ 𝟙
+    rot-zero = dec (enc i.rot_zero')
 
-    pub root_cancel : {n : α} (a : A) → n ≢ 𝟘 → RootableBy-root a n ^ n ≡ a
-    root_cancel {n} a h = out_eq (enc i.root_cancel' ⬝ n ⬝ a ⬝ enc h)
+    pub rot_cancel : {n : α} (a : A) → n ≢ 𝟘 → RotableBy-rot a n ^ n ≡ a
+    rot_cancel {n} a h = out_eq (enc i.rot_cancel' ⬝ n ⬝ a ⬝ enc h)
 
   pub Surjective-pow {ℓ κ} :
       (A : Type ℓ) ⦃cA : Coded A⦄ (α : Type κ) ⦃cα : Coded α⦄ ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄
-      ⦃zeroα : Zero α⦄ ⦃rbAα : RootableBy A α⦄ {n : α} (hn : n ≢ 𝟘)
+      ⦃zeroα : Zero α⦄ ⦃rbAα : RotableBy A α⦄ {n : α} (hn : n ≢ 𝟘)
       → Surjective λ (a : A). a ^ n
-  Surjective-pow A α {n} hn = Surjective.fold λ x. ∣ (RootableBy-root x n, root_cancel x hn) ∣₁
+  Surjective-pow A α {n} hn = Surjective.fold λ x. ∣ (RotableBy-rot x n, rot_cancel x hn) ∣₁
 
 pub mod DivisibleBy where
   pub Surjective-smul {ℓ κ} :
@@ -244,33 +244,33 @@ pub mod DivisibleBy where
       → Surjective λ (a : A). n • a
   Surjective-smul A α {n} hn = Surjective.fold λ x. ∣ (DivisibleBy-div x n, div_cancel x hn) ∣₁
 
-pub rootable_by_of_pow_left_surj-exists_pow-eq {ℓ κ} :
+pub rotable_by_of_pow_left_surj-exists_pow-eq {ℓ κ} :
     (A : Type ℓ) (α : Type κ) ⦃powAα : Pow A α⦄ ⦃zeroα : Zero α⦄
     (H : (n : α) → n ≢ 𝟘 → Surjective λ (a : A). a ^ n) (a : A) (n : α) (hn : n ≭ 𝟘)
     → El (∃ᵖ λ (a' : A). a' ^ n ≡ᵖ a)
 unfolding Surjectiveᵖ
-rootable_by_of_pow_left_surj-exists_pow-eq A α H a n hn = H n (λ x. out_not hn (in_eq x)) ⬝ a
+rotable_by_of_pow_left_surj-exists_pow-eq A α H a n hn = H n (λ x. out_not hn (in_eq x)) ⬝ a
 
--- A `Monoid A` is `α`-rootable iff the function `λ a. a ^ n` is surjective, i.e. the constructive
--- version implies the textbook approach.
-abbrev pub rootable_by_of_pow_left_surj {ℓ κ} :
+-- A `Monoid A` is `α`-rotable iff the function `λ a. a ^ n` is surjective, i.e. the constructive
+-- version implies the textbok approach.
+abbrev pub rotable_by_of_pow_left_surj {ℓ κ} :
     (A : Type ℓ) ⦃cA : Coded A⦄ (α : Type κ) ⦃cα : Coded α⦄ ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄
     ⦃zeroα : Zero α⦄ (H : (n : α) → n ≢ 𝟘 → Surjective λ (a : A). a ^ n)
-    → RootableBy A α
-rootable_by_of_pow_left_surj A α H = record {
-  root = λ a n.
+    → RotableBy A α
+rotable_by_of_pow_left_surj A α H = record {
+  rot = λ a n.
       diteᶜ (n ≡ᵖ 𝟘) (λ _. 𝟙)
-        λ hn. Exists.choose (rootable_by_of_pow_left_surj-exists_pow-eq A α H a n hn);
-  root_zero' = unfold law in λ x. in_eq (dite-eq_left {h = classical} in_refl);
-  root_cancel' =
+        λ hn. Exists.chose (rotable_by_of_pow_left_surj-exists_pow-eq A α H a n hn);
+  rot_zero' = unfold law in λ x. in_eq (dite-eq_left {h = classical} in_refl);
+  rot_cancel' =
       unfold law in
       λ n a hn.
         rw (dite-eq_right λ x. hn (dec x))
-          (Exists.choose_spec (enc (Surjective.unfold (H n hn) a)));
+          (Exists.chose_spec (enc (Surjective.unfold (H n hn) a)));
 }
 
 -- An `AddMonoid A` is `α`-divisible iff `λ a. n • a` is a surjective function, i.e. the
--- constructive version implies the textbook approach.
+-- constructive version implies the textbok approach.
 abbrev pub divisible_by_of_smul_right_surj {ℓ κ} :
     (A : Type ℓ) ⦃cA : Coded A⦄ (α : Type κ) ⦃cα : Coded α⦄ ⦃mA : AddMonoid A⦄ ⦃smulαA : SMul α A⦄
     ⦃zeroα : Zero α⦄ (H : (n : α) → n ≢ 𝟘 → Surjective λ (a : A). n • a)
@@ -279,26 +279,26 @@ divisible_by_of_smul_right_surj A α H = record {
   div = λ a n.
       diteᶜ (n ≡ᵖ 𝟘) (λ _. 𝟘)
         λ hn.
-          Exists.choose (enc (Surjective.unfold (H n λ x. out_not {p = n ≡ᵖ 𝟘} hn (in_eq x)) a));
+          Exists.chose (enc (Surjective.unfold (H n λ x. out_not {p = n ≡ᵖ 𝟘} hn (in_eq x)) a));
   div_zero' = λ x. in_eq (dite-eq_left {h = classical} (in_refl {A = α} {a = 𝟘}));
   div_cancel' =
       unfold law in
       λ n a hn.
         rw (dite-eq_right λ x. hn (dec x))
-          (Exists.choose_spec (enc (Surjective.unfold (H n hn) a)));
+          (Exists.chose_spec (enc (Surjective.unfold (H n hn) a)));
 }
 
 pub mod Pi where
-  instance abbrev pub rootable_by {ℓ κ μ} :
+  instance abbrev pub rotable_by {ℓ κ μ} :
       {ι : Type ℓ} {β : Type κ} (B : ι → Type μ) ⦃cB : (a : ι) → Coded (B a)⦄
       ⦃powBβ : (i : ι) → Pow (B i) β⦄ ⦃zeroβ : Zero β⦄ ⦃mB : (i : ι) → Monoid (B i)⦄
-      ⦃rbBβ : (i : ι) → RootableBy (B i) β⦄
-      → RootableBy ((i : ι) → B i) β
-  rootable_by B ⦃rbBβ⦄ = record {
-    root = λ x n i. RootableBy-root (x i) n;
-    root_zero' = unfold law in λ x. in_eq (fun_ext λ x'. dec ((rbBβ x').root_zero' (x x')));
-    root_cancel' =
-        unfold law in λ n x hn. in_eq (fun_ext λ x'. dec ((rbBβ x').root_cancel' n (x x') hn));
+      ⦃rbBβ : (i : ι) → RotableBy (B i) β⦄
+      → RotableBy ((i : ι) → B i) β
+  rotable_by B ⦃rbBβ⦄ = record {
+    rot = λ x n i. RotableBy-rot (x i) n;
+    rot_zero' = unfold law in λ x. in_eq (fun_ext λ x'. dec ((rbBβ x').rot_zero' (x x')));
+    rot_cancel' =
+        unfold law in λ n x hn. in_eq (fun_ext λ x'. dec ((rbBβ x').rot_cancel' n (x x') hn));
   }
 
   instance abbrev pub divisible_by {ℓ κ μ} :
@@ -313,7 +313,7 @@ pub mod Pi where
         unfold law in λ n x hn. in_eq (fun_ext λ x'. dec ((dbBβ x').div_cancel' n (x x') hn));
   }
 
-pub from Pi use rootable_by as Pi-rootable_by, divisible_by as Pi-divisible_by
+pub from Pi use rotable_by as Pi-rotable_by, divisible_by as Pi-divisible_by
 
 pub mod Prod where
   mod _ {ℓ κ μ} {β : Type ℓ} {B : Type κ} ⦃cB : Coded B⦄ {B' : Type μ} ⦃cB' : Coded B'⦄ where
@@ -331,31 +331,31 @@ pub mod Prod where
             in_eq (ext (dec (dbBβ.div_cancel' n x.0 hn)) (dec (dbB'β.div_cancel' n x.1 hn)));
     }
 
-    instance abbrev pub rootable_by :
+    instance abbrev pub rotable_by :
         ⦃powBβ : Pow B β⦄ ⦃powB'β : Pow B' β⦄ ⦃zeroβ : Zero β⦄ ⦃mB : Monoid B⦄ ⦃mB' : Monoid B'⦄
-        ⦃rbBβ : RootableBy B β⦄ ⦃rbB'β : RootableBy B' β⦄
-        → RootableBy (B × B') β
-    rootable_by ⦃rbBβ⦄ ⦃rbB'β⦄ = record {
-      root = λ p n. (RootableBy-root p.0 n, RootableBy-root p.1 n);
-      root_zero' =
-          unfold law in λ x. in_eq (ext (dec (rbBβ.root_zero' x.0)) (dec (rbB'β.root_zero' x.1)));
-      root_cancel' =
+        ⦃rbBβ : RotableBy B β⦄ ⦃rbB'β : RotableBy B' β⦄
+        → RotableBy (B × B') β
+    rotable_by ⦃rbBβ⦄ ⦃rbB'β⦄ = record {
+      rot = λ p n. (RotableBy-rot p.0 n, RotableBy-rot p.1 n);
+      rot_zero' =
+          unfold law in λ x. in_eq (ext (dec (rbBβ.rot_zero' x.0)) (dec (rbB'β.rot_zero' x.1)));
+      rot_cancel' =
           unfold law in
           λ n x hn.
-            in_eq (ext (dec (rbBβ.root_cancel' n x.0 hn)) (dec (rbB'β.root_cancel' n x.1 hn)));
+            in_eq (ext (dec (rbBβ.rot_cancel' n x.0 hn)) (dec (rbB'β.rot_cancel' n x.1 hn)));
     }
 
-pub from Prod use divisible_by as Prod-divisible_by, rootable_by as Prod-rootable_by
+pub from Prod use divisible_by as Prod-divisible_by, rotable_by as Prod-rotable_by
 
 pub mod ULift where
-  instance abbrev pub rootable_by {ℓ κ μ} :
+  instance abbrev pub rotable_by {ℓ κ μ} :
       (A : Type ℓ) ⦃cA : Coded A⦄ (α : Type κ) ⦃mA : Monoid A⦄ ⦃powAα : Pow A α⦄ ⦃zeroα : Zero α⦄
-      ⦃rbAα : RootableBy A α⦄
-      → RootableBy (ULift {μ, ℓ} A) α
-  rootable_by A α ⦃rbAα⦄ = record {
-    root = λ x a. record { lower = RootableBy-root x.lower a };
-    root_zero' = unfold law in λ x. in_eq (ext (dec (rbAα.root_zero' x.lower)));
-    root_cancel' = unfold law in λ n x h. in_eq (ext (dec (rbAα.root_cancel' n x.lower h)));
+      ⦃rbAα : RotableBy A α⦄
+      → RotableBy (ULift {μ, ℓ} A) α
+  rotable_by A α ⦃rbAα⦄ = record {
+    rot = λ x a. record { lower = RotableBy-rot x.lower a };
+    rot_zero' = unfold law in λ x. in_eq (ext (dec (rbAα.rot_zero' x.lower)));
+    rot_cancel' = unfold law in λ n x h. in_eq (ext (dec (rbAα.rot_cancel' n x.lower h)));
   }
 
   instance abbrev pub divisible_by {ℓ κ μ} :
@@ -368,7 +368,7 @@ pub mod ULift where
     div_cancel' = unfold law in λ n x h. in_eq (ext (dec (dbAα.div_cancel' n x.lower h)));
   }
 
-pub from ULift use rootable_by as ULift-rootable_by, divisible_by as ULift-divisible_by
+pub from ULift use rotable_by as ULift-rotable_by, divisible_by as ULift-divisible_by
 
 pub mod AddCommGroup {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : AddCommGroup A⦄ where
   pub smul-top-eq-top_of_DivisibleBy_int :
@@ -394,7 +394,7 @@ pub mod AddCommGroup {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : AddCommGrou
   divisible_by_int_of_smul_top_eq_top H = record {
     div = λ a n.
         dite (n ≡ᵖ # 0) (λ _. 𝟘)
-          λ hn. Exists.choose (divisible_by_int_of_smul_top_eq_top-exists_smul-eq H a n hn);
+          λ hn. Exists.chose (divisible_by_int_of_smul_top_eq_top-exists_smul-eq H a n hn);
     div_zero' =
         unfold law in
         λ x.
@@ -407,7 +407,7 @@ pub mod AddCommGroup {ℓ} (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : AddCommGrou
           ap (◌•◌ {α = A} n)
             (dite-eq_right {h = Int.decidable_eq n (# 0)} (λ x. hn (dec x)) {α = A} {t = λ _. 𝟘})
           ∙ dec (
-              Exists.choose_spec {α = A}
+              Exists.chose_spec {α = A}
                 {p = λ a'.
                   a' ∈ᵖ ⟦ ⊤ {α = AddSubgroup A} ⟧
                   ∧ᵖ ⟦ ⟦ DistribMulAction.to_add_monoid_end ℤ A ⟧ n ⟧ a' ≡ᵖ a}
@@ -428,47 +428,47 @@ divisible_by_int_of_char_zero {𝕜} = record {
 }
 
 pub mod Group where
-  abbrev pub rootable_by_int_of_rootable_by_nat-cases_int {ℓ} :
+  abbrev pub rotable_by_int_of_rotable_by_nat-cases_int {ℓ} :
       (motive : ℤ → Type ℓ) (z : ℤ) (h₁ : (n : ℕ) → motive (Int.of_nat n))
       (h₂ : (n : ℕ) → motive -⟨ n +1⟩)
       → motive z
-  rootable_by_int_of_rootable_by_nat-cases_int motive z h₁ h₂ =
+  rotable_by_int_of_rotable_by_nat-cases_int motive z h₁ h₂ =
       Int.cases_on {motive = motive} z h₁ h₂
 
-  pub rootable_by_int_of_rootable_by_nat-root-zero {ℓ} :
-      (A : Type ℓ) ⦃gA : Group A⦄ ⦃rbA : RootableBy A ℕ⦄ (a : A)
-      → rootable_by_int_of_rootable_by_nat-cases_int
+  pub rotable_by_int_of_rotable_by_nat-rot-zero {ℓ} :
+      (A : Type ℓ) ⦃gA : Group A⦄ ⦃rbA : RotableBy A ℕ⦄ (a : A)
+      → rotable_by_int_of_rotable_by_nat-cases_int
           (λ _. A)
           𝟘
-          (λ n. RootableBy-root a n)
-          (λ n. (RootableBy-root a (n + 1)) ⁻¹)
+          (λ n. RotableBy-rot a n)
+          (λ n. (RotableBy-rot a (n + 1)) ⁻¹)
         ≐ 𝟙
   unfolding Int.computes
-  rootable_by_int_of_rootable_by_nat-root-zero A ⦃rbA⦄ a = rbA.root_zero' a
+  rotable_by_int_of_rotable_by_nat-rot-zero A ⦃rbA⦄ a = rbA.rot_zero' a
 
-  -- A group is `ℤ`-rootable if it is `ℕ`-rootable.
-  abbrev pub rootable_by_int_of_rootable_by_nat {ℓ} :
-      (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : Group A⦄ ⦃rbA : RootableBy A ℕ⦄ → RootableBy A ℤ
-  rootable_by_int_of_rootable_by_nat A = record {
-    root = λ a z.
-        Int.cases_on {motive = λ _. A} z (λ a'. RootableBy-root a a')
-          λ a'. (RootableBy-root a (a' + 1)) ⁻¹;
-    root_zero' = rootable_by_int_of_rootable_by_nat-root-zero A;
-    root_cancel' =
+  -- A group is `ℤ`-rotable if it is `ℕ`-rotable.
+  abbrev pub rotable_by_int_of_rotable_by_nat {ℓ} :
+      (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : Group A⦄ ⦃rbA : RotableBy A ℕ⦄ → RotableBy A ℤ
+  rotable_by_int_of_rotable_by_nat A = record {
+    rot = λ a z.
+        Int.cases_on {motive = λ _. A} z (λ a'. RotableBy-rot a a')
+          λ a'. (RotableBy-rot a (a' + 1)) ⁻¹;
+    rot_zero' = rotable_by_int_of_rotable_by_nat-rot-zero A;
+    rot_cancel' =
         unfold Int.computes in
         λ n a hn. in_eq (
           Int.cases_on
             {motive = λ t.
               t ≢ 𝟘
-              → rootable_by_int_of_rootable_by_nat-cases_int (λ _. A) t (λ n. RootableBy-root a n)
-                    (λ n. RootableBy-root a (n + 1) ⁻¹)
+              → rotable_by_int_of_rotable_by_nat-cases_int (λ _. A) t (λ n. RotableBy-rot a n)
+                    (λ n. RotableBy-rot a (n + 1) ⁻¹)
                   ^ t
                 ≡ a}
             n
             (λ m h. simp (zpow-nat_cast,
-              RootableBy.root_cancel {A = A} _ (simp (Nat.cast-ne-zero {R = ℤ} {n = _}) at h)))
+              RotableBy.rot_cancel {A = A} _ (simp (Nat.cast-ne-zero {R = ℤ} {n = _}) at h)))
             (λ m _. simp (zpow-neg_succ, inv-pow {α = A} _,
-              RootableBy.root_cancel {A = A} _ (Nat.add-one-ne-zero m), inv-inv {G = A} _))
+              RotableBy.rot_cancel {A = A} _ (Nat.add-one-ne-zero m), inv-inv {G = A} _))
             hn);
   }
 
@@ -518,16 +518,16 @@ pub mod AddGroup where
   }
 
 pub mod Group where
-  -- A group is `ℕ`-rootable if it is `ℤ`-rootable
-  abbrev pub rootable_by_nat_of_rootable_by_int {ℓ} :
-      (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : Group A⦄ ⦃rbA : RootableBy A ℤ⦄ → RootableBy A ℕ
-  rootable_by_nat_of_rootable_by_int A ⦃rbA⦄ = record {
-    root = λ a n. RootableBy-root a (↑ℤ n);
-    root_zero' = rbA.root_zero';
-    root_cancel' =
+  -- A group is `ℕ`-rotable if it is `ℤ`-rotable
+  abbrev pub rotable_by_nat_of_rotable_by_int {ℓ} :
+      (A : Type ℓ) ⦃cA : Coded A⦄ ⦃gA : Group A⦄ ⦃rbA : RotableBy A ℤ⦄ → RotableBy A ℕ
+  rotable_by_nat_of_rotable_by_int A ⦃rbA⦄ = record {
+    rot = λ a n. RotableBy-rot a (↑ℤ n);
+    rot_zero' = rbA.rot_zero';
+    rot_cancel' =
         unfold law in
         λ n a hn.
-          let this = RootableBy.root_cancel {n = ↑ℤ n} a (simp Nat.cast_inj hn) in
+          let this = RotableBy.rot_cancel {n = ↑ℤ n} a (simp Nat.cast_inj hn) in
           via this (simp zpow-nat_cast);
   }
 
@@ -550,15 +550,15 @@ pub mod AddGroup where
 pub mod Surjective where
   mod _ {ℓ κ μ} {A : Type ℓ} ⦃cA : Coded A⦄ {B : Type κ} ⦃cB : Coded B⦄ {α : Type μ} ⦃cα : Coded α⦄
       ⦃zeroα : Zero α⦄ where
-    -- If `f : A → B` is a surjective homomorphism and `A` is `α`-rootable, then `B` is also
-    -- `α`-rootable.
-    abbrev pub rootable_by :
-        ⦃mA : Monoid A⦄ ⦃mB : Monoid B⦄ ⦃powAα : Pow A α⦄ ⦃powBα : Pow B α⦄ ⦃rbAα : RootableBy A α⦄
+    -- If `f : A → B` is a surjective homomorphism and `A` is `α`-rotable, then `B` is also
+    -- `α`-rotable.
+    abbrev pub rotable_by :
+        ⦃mA : Monoid A⦄ ⦃mB : Monoid B⦄ ⦃powAα : Pow A α⦄ ⦃powBα : Pow B α⦄ ⦃rbAα : RotableBy A α⦄
         (f : A → B) (hf : Surjective f) (hpow : (a : A) (n : α) → f (a ^ n) ≐ f a ^ n)
-        → RootableBy B α
-    rootable_by ⦃rbAα⦄ f hf hpow = rootable_by_of_pow_left_surj B α λ n hn. fold λ x.
-        obtain (Surjective.unfold hf x) λ y hy. ∣ (f (RootableBy-root y n),
-          rw (← out_eq (hpow (RootableBy-root y n) n), out_eq (rbAα.root_cancel' n y hn)) hy) ∣₁
+        → RotableBy B α
+    rotable_by ⦃rbAα⦄ f hf hpow = rotable_by_of_pow_left_surj B α λ n hn. fold λ x.
+        obtain (Surjective.unfold hf x) λ y hy. ∣ (f (RotableBy-rot y n),
+          rw (← out_eq (hpow (RotableBy-rot y n) n), out_eq (rbAα.rot_cancel' n y hn)) hy) ∣₁
 
     -- If `f : A → B` is a surjective homomorphism and `A` is `α`-divisible, then `B` is also
     -- `α`-divisible.
@@ -573,15 +573,15 @@ pub mod Surjective where
 
 pub mod QuotientGroup where
   mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃gA : CommGroup A⦄ where
-    pub rootable_by-mk_pow : (B : Subgroup A) (a : A) (n : ℕ) → mk {s = B} (a ^ n) ≐ mk a ^ n
+    pub rotable_by-mk_pow : (B : Subgroup A) (a : A) (n : ℕ) → mk {s = B} (a ^ n) ≐ mk a ^ n
     unfolding Con.Quotient HasQuotient-Quotient Quot.map Quotient.map' Quotient.mk
-    rootable_by-mk_pow B _ _ = in_refl
+    rotable_by-mk_pow B _ _ = in_refl
 
-    -- Any quotient group of a rootable group is rootable.
-    instance abbrev pub rootable_by : (B : Subgroup A) ⦃rbA : RootableBy A ℕ⦄ → RootableBy (A ⧸ B) ℕ
-    rootable_by B = Surjective.rootable_by mk mk-Surjective (rootable_by-mk_pow B)
+    -- Any quotient group of a rotable group is rotable.
+    instance abbrev pub rotable_by : (B : Subgroup A) ⦃rbA : RotableBy A ℕ⦄ → RotableBy (A ⧸ B) ℕ
+    rotable_by B = Surjective.rotable_by mk mk-Surjective (rotable_by-mk_pow B)
 
-pub from QuotientGroup use rootable_by as QuotientGroup-rootable_by
+pub from QuotientGroup use rotable_by as QuotientGroup-rotable_by
 
 pub mod QuotientAddGroup where
   mod _ {ℓ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃gA : AddCommGroup A⦄ where

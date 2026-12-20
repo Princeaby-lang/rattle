@@ -34,14 +34,14 @@ from RattleLanguage.Syntax use FunctionId, Ty
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Callee, Value, to_function
-from RattleLinux.Proofs use Row, all_rows
+from RattleLinux.Profs use Row, all_rows
 from RattleLinux.Row use narrow_bits
 from RattleLinux.SystemCalls use linux_calls
 from RattleThreads.Build use Build, Region, setting_of, source_in
 from RattleThreads.Stubs use HasImage, IsPublicIn, Knowledge
 from X86.Std.List use ◌∈◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Option use some
 from std.Path use ◌≡◌
@@ -85,7 +85,7 @@ pub record HasRoutines (linked : Linked) (system_call_id : String → ℕ) (rese
       HasFragment linked (linked.address (Symbols.Runtime Runtime.Spawn)) (SpawnCode (pos reserve))
   pub wait : HasFragment linked (linked.address (Symbols.Runtime Runtime.Wait)) WaitCode
   pub wake : HasFragment linked (linked.address (Symbols.Runtime Runtime.Wake)) WakeCode
-  pub has_call : (name : String) → Bool
+  pub has_call : (name : String) → Bol
   pub calls : {row : Row}
       → row ∈ all_rows
       → has_call row.name ≡ true
@@ -124,7 +124,7 @@ mod _ (chip : Chip) (interface : Interface) (linked : Linked)
     pub has_symbol :
         symbol_in interface (Routine.function callee (scalar Ty.unit) (suc way)) ≡ some symbol
     pub has_code : load 8 (origin - 8) bytes ≡ linked.address symbol
-    pub has_room : 8 ≤ origin
+    pub has_rom : 8 ≤ origin
     pub is_readable :
         AllPass
           (λ address.
@@ -206,6 +206,6 @@ mod _ (chip : Chip) (interface : Interface) (linked : Linked)
         × (build.slots % 8 ≡ 0)
         × IsUserAddress (build.slots + 16)
 
-abbrev pub entry_of : (by_thunk : Bool) → FunctionId → Symbols
+abbrev pub entry_of : (by_thunk : Bol) → FunctionId → Symbols
 entry_of true main = Symbols.Thunk main
 entry_of false main = Symbols.Function main

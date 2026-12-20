@@ -9,23 +9,23 @@ from RattleIeee.Float use
     prec, up, with_sign
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleTriples.Tests use T
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use pow-suc
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Path use refl, ◌≡◌
 
-unfoldable pub is_finite : Float → Bool
+unfoldable pub is_finite : Float → Bol
 is_finite (fin _ _ _) = true
 is_finite (inf _) = false
 is_finite (nan _ _ _) = false
 
-unfoldable pub is_infinite : Float → Bool
+unfoldable pub is_infinite : Float → Bol
 is_infinite (fin _ _ _) = false
 is_infinite (inf _) = true
 is_infinite (nan _ _ _) = false
 
 -- Both zeros pass.
-unfoldable pub is_zero : Float → Bool
+unfoldable pub is_zero : Float → Bol
 is_zero (fin _ m _) = eqb m 0
 is_zero (inf _) = false
 is_zero (nan _ _ _) = false
@@ -42,7 +42,7 @@ NotZero x = T (not (is_zero x))
 
 -- Whether x is a value of the format, in its one spelling: a zero has the exponent 0, and any
 -- other significand is odd. A signaling NaN has a payload, or its bits would be an infinity's.
-unfoldable pub fits : Format → Float → Bool
+unfoldable pub fits : Format → Float → Bol
 fits f (nan _ quiet payload) = ltb payload (2 ^ (prec f - 2)) && (quiet || ltb 0 payload)
 fits _ (inf _) = true
 fits _ (fin _ zero e) = eqb (up e * down e) 1
@@ -57,7 +57,7 @@ abbrev pub Proper : Format → ℕ → ℤ → Type 0
 Proper f m e =
     (m % 2 ≡ 1) × (m < 2 ^ prec f) × (down e ≤ 2 ^ low f) × (m * up e < 2 ^ suc (emax f) * down e)
 
-mod _ (f : Format) (s : Bool) where
+mod _ (f : Format) (s : Bol) where
   pub fits→Proper : (m : ℕ) (e : ℤ) → T (fits f (fin s (suc m) e)) → Proper f (suc m) e
   unfolding fits
   fits→Proper _ _ passes = grind_qf
@@ -92,5 +92,5 @@ pub finite_not_infinite : (x : Float) → IsFinite x → T (not (is_infinite x))
 unfolding is_finite is_infinite
 finite_not_infinite _ finite = grind_qf
 
-pub is_sign_negative-with_sign : (s : Bool) (x : Float) → is_sign_negative (with_sign s x) ≡ s
+pub is_sign_negative-with_sign : (s : Bol) (x : Float) → is_sign_negative (with_sign s x) ≡ s
 is_sign_negative-with_sign _ _ = grind_qf

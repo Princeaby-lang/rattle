@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The place of a vector, or of a struct with no padding, is some numbers too.
+-- The place of a vector, or of a struct with no padding, is some numbers to.
 mod Structs {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌
 from RattleAssembly.Body use IsValid, Kind, Value, count_of, field, last_field, size_of
@@ -42,12 +42,12 @@ from RattleSep.Places.Typing use field_place, has_layout_if, layout_is, the_vari
 from RattleSep.Places.Vectors {𝓁} use as_array_place, as_array_size
 from RattleSep.Quantifiers use learned
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use OwnsJust
+from RattleStatements.Profs.DataType {𝓁} use OwnsJust
 from RattleSwapping.Bytes {𝓁} use front_alike, numbers_at, numbers_cut, rear_alike, spliced
 from RattleSwapping.Entries {𝓁} use as_equal, both_true
 from RattleSwapping.Layouts {𝓁} use IsTight, lie_tight, nothing_remains
@@ -59,15 +59,15 @@ from RattleTriples.Locations use offset_by
 from RattleTypes.Alive {𝓁} use alive_split
 from RattleTypes.Builtin.Owned {𝓁} use field_places, fields_place_of, place_fields, place_variant
 from RattleTypes.Builtin.Shared {𝓁} use
-    look_padded, read_close, read_open, ref_in, ref_out, variant_open
-from RattleTypes.Builtin.Simd {𝓁} use look_simd, simd_type
+    lok_padded, read_close, read_open, ref_in, ref_out, variant_open
+from RattleTypes.Builtin.Simd {𝓁} use lok_simd, simd_type
 from RattleTypes.Observing use observed_always
 from RattleTypes.Rules.Ownership {𝓁} use shared_twice
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTyping.Rules.Vectors.Arrays {𝓁} use place_as_array, place_as_vector, ref_as_array
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -160,7 +160,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       first _
       ⨾ along (place T own) lie
       ⨾ flat.gives own p
-      ⨾ for_each λ z. choosing _ (last_found kind z.0) itself
+      ⨾ for_each λ z. chosing _ (last_found kind z.0) itself
   fields_give (one_more kind rest T _ flat others) model address p last lie = by do
     from [ "head", "tail" ]
     let own = left_of (right_of model)
@@ -169,7 +169,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         obtain "tail"
           (fields_give others (right_of model) (λ i. address (suc i)) (past kind p) last lie.1)
     exact [ "head", "tail" ] (
-        choosing _ (both_found kind rest p.address x.0 z)
+        chosing _ (both_found kind rest p.address x.0 z)
           (all_numbers _ _ (extent_of-field kind rest) whole p x.0.memory z.memory ⨾ first _))
 
   abbrev Taken : Kind → (fields : Name) → Pointer → Memory → Type 0
@@ -189,7 +189,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   fields_take (the_last _ T flat) _ p _ lie are_places free m it valid lies =
       flat.takes p m it (subst (IsPlace (concrete_of T)) lie (are_places 0 _ refl)) valid lies
       ⨾ for_each λ x.
-        choosing _ (pair x.0 nil, refl, λ _. x.1)
+        chosing _ (pair x.0 nil, refl, λ _. x.1)
           (alone ⨾ mono (along (place T x.0) (sym lie)) free)
   fields_take (one_more kind rest T _ flat others) address p last lie are_places free m it valid
         lies =
@@ -210,7 +210,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let parts = fields_apart kind rest y is_valid p.address m there in
               λ i. (x.1 y.0 is_valid.0 parts.0 i, z.2 x.0 y.1 is_valid.1 parts.1 i)
         exact [ "head", "tail" ] (
-            choosing _ (pair x.0 z.0, ap (pair x.0) z.1, λ _. is_it)
+            chosing _ (pair x.0 z.0, ap (pair x.0) z.1, λ _. is_it)
               (mono (along (place T x.0) (sym lie.0)) itself))
 
   fields_lend : {kind : Kind} {names : Name}
@@ -225,7 +225,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       let own = left_of (right_of model) in
       entailed (mono (first _ ⨾ along (shared T κ own) lie) itself)
       ▸ flat.lends κ own τ p lasts
-      ▸ entailed (for_each λ z. choosing _ (last_found kind z.0) itself)
+      ▸ entailed (for_each λ z. chosing _ (last_found kind z.0) itself)
   fields_lend (one_more kind rest T _ flat others) κ model τ address p lasts lie = by do
     begin [ "all", "alive" ]
     let own = left_of (right_of model)
@@ -238,7 +238,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     x ← obtain "head" itself
     z ← obtain "tail" itself
     finish [ "head", "tail" ] (
-        choosing _ (both_found kind rest p.address x.0 z)
+        chosing _ (both_found kind rest p.address x.0 z)
           (both_loans _ _ (extent_of-field kind rest) τ p x.0.memory z.memory))
 
   -- ## Structs
@@ -275,7 +275,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             from [ "it" ]
             is_place ← learn [ "it" ] (is_a_place T model p)
             let opens : place T model p ⊢ place (DataOf c variants) model p =
-                for_each λ v. choosing _ v (mono itself (owns.opens model v ⨾ first _))
+                for_each λ v. chosing _ v (mono itself (owns.opens model v ⨾ first _))
             known ← learn [ "it" ] (opens ⨾ place_variant c variants model p)
             let is_first : variant_number model ≡ 0 = grind only known.0
             z ← obtain "it" (
@@ -288,16 +288,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     is_first
                 ⨾ fields_give flat model (address 0 p) p (remainder c whole p 0)
                     ((laid_out is_place.has_layout).1 p))
-            exact [ "it" ] (choosing _ (z, is_place) itself);
+            exact [ "it" ] (chosing _ (z, is_place) itself);
           takes = λ p m it is_place valid lies.
               fields_take flat (address 0 p) p (remainder c whole p 0)
                 ((laid_out is_place.has_layout).1 p)
                 (λ i _. field_place is_place (the_variant declared 0 refl) i)
                 (nothing_remains (tight is_place.has_layout) is_place) m it valid lies
               ⨾ for_each λ z.
-                choosing _ (pair nil z.0, z.2 nil)
+                chosing _ (pair nil z.0, z.2 nil)
                   (fields_place_of variants declared 0 refl z.0 z.1 p
-                    ⨾ for_each λ v. choosing _ v (
+                    ⨾ for_each λ v. chosing _ v (
                         mono itself (
                           alone
                           ⨾ mono itself (observed_always λ _. tt)
@@ -307,7 +307,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             update [ "both" ] [ "it", "alive" ] (
                 owns.opens_shared κ τ model p lasts
                 ▸ entailed (mono (first _) itself)
-                ▸ look_padded variants τ model p declared lasts)
+                ▸ lok_padded variants τ model p declared lasts)
             have [ "it" ] [ "padding", "tag", "fields" ] itself
             known ← obtain "padding" itself
             let k = variant_number model
@@ -323,7 +323,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             update [ "fields", "alive" ] [ "it" ] (
                 fields_lend flat κ model τ (address 0 p) p lasts
                   ((laid_out is_place.has_layout).1 p))
-            finish [ "it" ] (for_each λ z. choosing _ (z, is_place) itself);
+            finish [ "it" ] (for_each λ z. chosing _ (z, is_place) itself);
         }
 
   -- ## Vectors
@@ -342,15 +342,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             ⨾ for_each λ is_place.
               place_as_array lane A defines n model p is_place
               ⨾ flat.gives model p
-              ⨾ for_each λ z. choosing _ (z.0, is_place) itself;
+              ⨾ for_each λ z. chosing _ (z.0, is_place) itself;
         takes = λ p m it is_place valid lies.
             flat.takes p m it (as_array_place is_place) valid lies
-            ⨾ for_each λ z. choosing _ z (place_as_vector lane A defines n z.0 p is_place);
+            ⨾ for_each λ z. chosing _ z (place_as_vector lane A defines n z.0 p is_place);
         lends = λ κ model τ p lasts. by do
           begin [ "it", "alive" ]
           have [ "it" ] [ "it", "again" ] (shared_twice T κ model p)
           update [ "again", "alive" ] [ "again", "alive" ]
-              (look_simd defines c (Scalar lane) τ model p lasts)
+              (lok_simd defines c (Scalar lane) τ model p lasts)
           v ← obtain "again" itself
           update [ "again", "alive" ] [ "both" ] (read_open emp τ c p v.0 lasts)
           q ← obtain "both" itself
@@ -361,5 +361,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               ▸ ref_as_array τ lasts A defines n (Scalar lane) model (ptr p)
               ▸ entailed (mono (ref_out κ (Array (Scalar lane) n) model (ptr p)) itself)
               ▸ flat.lends κ model τ p lasts)
-          finish [ "it" ] (for_each λ z. choosing _ (z.0, is_place) itself);
+          finish [ "it" ] (for_each λ z. chosing _ (z.0, is_place) itself);
       }

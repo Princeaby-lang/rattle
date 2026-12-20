@@ -23,7 +23,7 @@ from Rattle.flat_rules.specs.Lemmas.Giving use found_at
 from Rattle.flat_stages.specs.Building use Extends, HasValue, falls_through, is_quiet
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-append
 from RattleLanguage.Options use all
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -81,14 +81,14 @@ builds {old} {new} follows values on = record {
   on = on;
 }
 
-pub adds : (old new : Builder) (op : Op) (Promise : (is_checked : Bool) → Program → Type 0)
+pub adds : (old new : Builder) (op : Op) (Promise : (is_checked : Bol) → Program → Type 0)
     → KeepsHeader old new
     → Pushes old new [ op ]
     → KeepsFloats old new
     → (Follows old new → AreValues old → AreValues new)
     → (Grows old new → AreFine old → MayFollow old op → AreSides new)
     → ¬ (op.kind ≡ Kind.Label) × (MayFollow old op → (whole : Program) → Promise false whole)
-    → ((is_checked : Bool) (whole : Program)
+    → ((is_checked : Bol) (whole : Program)
         → IsEnd new whole
         → IsOpenAs old whole is_checked
         → Promise is_checked whole
@@ -121,17 +121,17 @@ as_promised added holds = record {
         λ whole ends was _. added.builds.on whole ends was (holds whole);
 }
 
-pub builds_then : {first second third : Builder} {Early Late Soon Later : Program → Type 0}
-    → Builds first second Early Soon
+pub builds_then : {first second third : Builder} {Early Late Son Later : Program → Type 0}
+    → Builds first second Early Son
     → Builds second third Late Later
-    → Builds first third (λ whole. Early whole × Late whole) λ whole. Soon whole × Later whole
+    → Builds first third (λ whole. Early whole × Late whole) λ whole. Son whole × Later whole
 builds_then early late = record {
   follows = follows_then early.follows late.follows;
   values = λ values. late.values (early.values values);
   back = λ whole ends. early.back whole (late.back whole ends);
   on = λ whole ends was (one, other).
-      let (middle, soon) = early.on whole (late.back whole ends) was one in
-      let (last, later) = late.on whole ends middle other in (last, (soon, later));
+      let (middle, son) = early.on whole (late.back whole ends) was one in
+      let (last, later) = late.on whole ends middle other in (last, (son, later));
 }
 
 -- ## Operations that the tables don't record
@@ -177,11 +177,11 @@ mod _ (old new : Builder) (op : Op) (pushes : Pushes old new [ op ])
             rw (is_next old new op pushes)
               (after_end (rw (is_there old new op pushes whole ends plain.other_kind) stops)))
 
-pub ends_loop : (old new : Builder) (label : ℕ)
-    → Pushes old new [ marker Kind.EndLoop label ]
+pub ends_lop : (old new : Builder) (label : ℕ)
+    → Pushes old new [ marker Kind.EndLop label ]
     → new ≡ record old { ops = new.ops }
-    → Adds old new (marker Kind.EndLoop label) λ _. Unit
-ends_loop old new _ pushes keeps =
+    → Adds old new (marker Kind.EndLop label) λ _. Unit
+ends_lop old new _ pushes keeps =
     adds_in_passing old new _ pushes
       (record {
         no_landing = refl;
@@ -217,8 +217,8 @@ quiet_is_plain : (op : Op) → is_quiet op ≡ true → is_plain op.kind ≡ tru
 quiet_is_plain record { kind = Kind.Get; .. } never = never
 quiet_is_plain record { kind = Kind.Set; .. } never = never
 quiet_is_plain record { kind = Kind.Label; .. } never = never
-quiet_is_plain record { kind = Kind.Loop; .. } never = never
-quiet_is_plain record { kind = Kind.EndLoop; .. } never = never
+quiet_is_plain record { kind = Kind.Lop; .. } never = never
+quiet_is_plain record { kind = Kind.EndLop; .. } never = never
 quiet_is_plain record { kind = Kind.Jump; .. } never = never
 quiet_is_plain record { kind = Kind.Branch; .. } never = never
 quiet_is_plain _ _ = refl

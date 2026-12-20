@@ -13,18 +13,18 @@ from Rattle.flat.specs.Internal.Writing.Moving use
     Assigns, CanStore, IsStorable, Moves, Receives, Spills, StoresTo
 use Rattle.flat.specs.Internal.Writing.Vectors
 from Rattle.flat.specs.Lemmas.Writing.Allocating.Kept use found_is_found
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Arriving use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Arriving use
     IsPushed, are_still_due, can_arrive, is_arriving, takes_in
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Copying use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Copying use
     AssignsEither, CanAssign, CanAssignWhole, IsSlotOf, can_get, can_get_whole, can_set,
     can_set_whole, found_in, gets, sets
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Departing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Departing use
     is_storable, leaving, one_more_departs, sends_any, sends_later, sends_now, still_depart
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Reloading use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Reloading use
     IsReload, Reloads, catches_up, reload_is_ours, reloads_less, reloads_nothing, reloads_one
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Saving use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Saving use
     Saves, prepares, saves_less, saves_nothing, saves_one
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use
     chose_straight, did_alone, has_kind, home_is, is_same, operand_is_kept, swept_at, swept_count
 from Rattle.flat.specs.Lemmas.Writing.Lines.Assigning use can_spill
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use writes_less, writes_nothing, writes_then
@@ -44,12 +44,12 @@ from Rattle.flat_machine.specs.Internal.Selected use Does, is_straight, simply
 from Rattle.flat_machine.specs.Internal.Shows use Setup, incoming_place
 from Rattle.flat_machine.specs.Lines use Line
 from Rattle.flat_machine.specs.Live use returns_here, uses, value, variable
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, any
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem? as slice_get, get_or, length, take
-from std.Bool use cond, false, true, ◌&&◌
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some as Some
@@ -289,12 +289,12 @@ mod _ {old : Emitter} {given : IsGiven old} {position call : ℕ} {op : Op}
     is_pushed _ facts (inl (inr itself, same)) = inl (facts.2 itself, same)
     is_pushed _ _ (inr more) = inr more
 
-    took : (from : Place)
+    tok : (from : Place)
         → place_of from ≡ incoming_place it (key_of (op_at it.program position))
         → IsPushed (home_at position).0 from old.moves.old new.moves.old
         → Writes old.out.old new.out.old (Receives (home_at position).1 from)
         → Did old new it position call
-    took from is_place pushed spilled =
+    tok from is_place pushed spilled =
         let stays : returns_here (op_at it.program position) ≡ false = rw is_in refl in
         elim next.are_due [
           | inl (never, _) ↦ absurd (grind_qf only (never, kind, next.has_caught_up))
@@ -317,14 +317,14 @@ mod _ {old : Emitter} {given : IsGiven old} {position call : ℕ} {op : Op}
           }
         ]
 
-    pub took_in : (from : Place)
+    pub tok_in : (from : Place)
         → from ≡ arrival
         → Pushes from
         → (IsStorable 8 from → Writes old.out.old new.out.old (Receives (home_at position).1 from))
         → Did old new it position call
-    took_in from same pushed spills =
+    tok_in from same pushed spills =
         let facts = subst IsArrival (sym same) is_arrival in
-        took from (rw is_that facts.0) (is_pushed from facts pushed) (spills facts.1)
+        tok from (rw is_that facts.0) (is_pushed from facts pushed) (spills facts.1)
 
 -- ## Reloads
 
@@ -360,7 +360,7 @@ mod _ (call life : ℕ) where
         (λ is_it. let same : life ≡ first.0 = grind_qf only is_it in (first.1, inl (rw same refl)))
         λ other. let (start, is_in) = later (grind_qf only (other, found)) in (start, inr is_in)
 
-  -- The lives from `index` on start too late.
+  -- The lives from `index` on start to late.
   is_early : (reloaded : List (ℕ × ℕ)) (index : ℕ) (last : ℕ × ℕ)
       → AreAscending reloaded
       → (slice_get reloaded index ≡ Some last) × (call ≤ last.1)

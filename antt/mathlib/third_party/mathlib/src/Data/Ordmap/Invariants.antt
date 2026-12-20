@@ -18,7 +18,7 @@
 --   is a global parameter of the data structure (and this property must hold recursively at
 --   subtrees). This is why we say this is a "size balanced tree" data structure.
 -- * `Ordnode.Bounded lo hi t`: The members of the tree must be in strictly increasing order,
---   meaning that if `a` is in the left subtree and `b` is the root, then `a ≤ b` and
+--   meaning that if `a` is in the left subtree and `b` is the rot, then `a ≤ b` and
 --   `¬ (b ≤ a)`. We enforce this using `Ordnode.Bounded` which includes also a global
 --   upper and lower bound.
 --
@@ -34,7 +34,7 @@ from mathlib.Algebra.Group.Units.Basic use add-eq-zero
 from mathlib.Algebra.Order.Sub.Defs use tsub-le_iff_left
 use mathlib.Core.Core.Std
 use mathlib.Core.Prelude.And
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Option
 use mathlib.Data.Ordmap as Up
 from mathlib.Data.Ordmap.Ordnode use
@@ -59,7 +59,7 @@ from mathlib.Prelude.Basic use
     le_of_lt, le_trans, lt_of_le_of_lt, lt_of_lt_of_le, lt_trans, not-lt_of_ge, or_iff_not_imp_left,
     ⊤, ⊥ₒ, if◌then◌else◌, ↑⊤◌, ↑⊥◌, ◌ᵒᵈ
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 use std.Logic.Iff
 mod List where
@@ -106,7 +106,7 @@ pub mod WithBot where
 pub mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use some
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use dec
 
 -- ### delta and ratio
@@ -240,7 +240,7 @@ pub mod Ordnode where
     pub dec-reflects_node {ℓ} :
         {α : Type ℓ} (size : ℕ) (l : Ordnode α) (x : α) (r : Ordnode α)
         (this₁ : Decidable (Balancedᵖ l)) (this₂ : Decidable (Balancedᵖ r))
-        → Bool.Reflects
+        → Bol.Reflects
             (decide (BalancedSzᵖ (Ordnode.size l) (Ordnode.size r))
               && decide (Balancedᵖ l ∧ᵖ Balancedᵖ r) ⦃i = And.decidable ⦃dp = this₁⦄ ⦃dq = this₂⦄⦄)
             (Balancedᵖ (Ordnode.node size l x r))
@@ -249,7 +249,7 @@ pub mod Ordnode where
         And.decidable-reflects_decide {p = BalancedSzᵖ (Ordnode.size l) (Ordnode.size r)}
           ⦃dq = And.decidable ⦃dp = this₁⦄ ⦃dq = this₂⦄⦄
 
-    pub dec-reflects_nil {ℓ} : {α : Type ℓ} → Bool.Reflects true (Balancedᵖ {α = α} Ordnode.nil)
+    pub dec-reflects_nil {ℓ} : {α : Type ℓ} → Bol.Reflects true (Balancedᵖ {α = α} Ordnode.nil)
     unfolding Balancedᵖ
     dec-reflects_nil = in_true
 
@@ -273,7 +273,7 @@ pub mod Ordnode where
     pub symm : {l r : ℕ} → BalancedSz l r → BalancedSz r l
     unfolding BalancedSzᵖ
     symm {l} {r} h =
-        let u : l + r ≤ 1 ∨₁ l ≤ delta * r × r ≤ delta * l = Root.dec h in
+        let u : l + r ≤ 1 ∨₁ l ≤ delta * r × r ≤ delta * l = Rot.dec h in
         let v : r + l ≤ 1 ∨₁ r ≤ delta * l × l ≤ delta * r =
           or_elim u (λ a. or_inl (rw (add_comm r l) a)) λ b. or_inr (b.1, b.0) in
         enc v
@@ -282,7 +282,7 @@ pub mod Ordnode where
     unfolding BalancedSzᵖ
     zero {l} =
         (λ h.
-            let u : l + 0 ≤ 1 ∨₁ l ≤ delta * 0 × 0 ≤ delta * l = Root.dec h in
+            let u : l + 0 ≤ 1 ∨₁ l ≤ delta * 0 × 0 ≤ delta * l = Rot.dec h in
             or_elim u (λ a. rw (add-zero l) at a)
               λ b. le_trans (rw (mul-zero delta) at b.0) (Nat.zero-le 1),
           λ h.
@@ -291,7 +291,7 @@ pub mod Ordnode where
 
     pub «unfold» : {l r : ℕ} (h : BalancedSz l r) → l + r ≤ 1 ∨₁ l ≤ delta * r × r ≤ delta * l
     unfolding BalancedSzᵖ
-    «unfold» h = Root.dec h
+    «unfold» h = Rot.dec h
 
     mod _ {l r₁ r₂ : ℕ} (h₁ : r₁ ≤ r₂) where
       pub up : (h₂ : l + r₂ ≤ 1 ∨₁ r₂ ≤ delta * l) (H : BalancedSz l r₁) → BalancedSz l r₂
@@ -395,7 +395,7 @@ pub mod Ordnode where
 
   mod _ {ℓ} {α : Type ℓ} (l : Ordnode α) (x : α) (r : Ordnode α) where
     -- A left balance operation. This will rebalance a concatenation, assuming the original nodes
-    -- are not too far from balanced.
+    -- are not to far from balanced.
     unfoldable pub balance_l' : Ordnode α
     balance_l' =
         if size l + size r ≤ᵖ 1 then node' l x r
@@ -403,7 +403,7 @@ pub mod Ordnode where
         else node' l x r
 
     -- A right balance operation. This will rebalance a concatenation, assuming the original nodes
-    -- are not too far from balanced.
+    -- are not to far from balanced.
     unfoldable pub balance_r' : Ordnode α
     balance_r' =
         if size l + size r ≤ᵖ 1 then node' l x r
@@ -411,7 +411,7 @@ pub mod Ordnode where
         else node' l x r
 
     -- The full balance operation. This is the same as `Ordnode.balance`, but with less manual
-    -- inlining. It is somewhat easier to work with this version in proofs.
+    -- inlining. It is somewhat easier to work with this version in profs.
     unfoldable pub balance' : Ordnode α
     balance' =
         if size l + size r ≤ᵖ 1 then node' l x r
@@ -864,10 +864,10 @@ pub mod Ordnode where
     pub pos-size_of_mem :
         ⦃leα : Le α⦄ ⦃dα : DecidableLe α⦄ {x : α} {t : Ordnode α} (h : Sized t) (h_mem : x ∈ t)
         → 0 < size t
-    unfolding Bool.ctor_idx mem size ◌∈ᵖ◌
+    unfolding Bol.ctor_idx mem size ◌∈ᵖ◌
     pos-size_of_mem {t = Ordnode.node s l y r} h h_mem = Sized.pos h
     pos-size_of_mem {t = Ordnode.nil} h h_mem =
-        let e : false ≡ true = dec h_mem in absurd (out_false (no_confusion_of_nat Bool.ctor_idx e))
+        let e : false ≡ true = dec h_mem in absurd (out_false (no_confusion_of_nat Bol.ctor_idx e))
 
     pub find_max'-dual : (t : Ordnode α) (x : α) → find_max' x (dual t) ≡ find_min' t x
     find_max'-dual t x = rw (← find_min'-dual (dual t) x, dual-dual) refl

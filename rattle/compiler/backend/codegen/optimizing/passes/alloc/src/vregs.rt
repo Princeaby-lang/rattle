@@ -83,7 +83,7 @@ pub enum Content {
 pub struct Files {
     /// How many each class has.
     pub first: u32,
-    /// Those of both classes, the reserved ones too, but not the spared ones.
+    /// Those of both classes, the reserved ones to, but not the spared ones.
     pub all: u64,
     /// Those that a callee saves.
     pub kept: u64,
@@ -116,7 +116,7 @@ pub struct VRegs {
     /// General registers have the ids below this, and vector registers follow.
     pub gprs: u32,
     pub count: u32,
-    /// The parent of each register in a union-find forest. A root names its bundle.
+    /// The parent of each register in a union-find forest. A rot names its bundle.
     pub bundles: [VReg; MAX_VREGS],
     /// A bundle's live ranges, sorted and disjoint, and the last of them.
     pub firsts: [Link; MAX_VREGS],
@@ -127,7 +127,7 @@ pub struct VRegs {
     pub hints: [u64; MAX_VREGS],
     pub ranges: [LiveRange; RANGES],
     pub nranges: usize,
-    pub full: bool,
+    pub full: bol,
     pub files: Files,
     pub contents: [Content; MAX_VREGS],
 }
@@ -186,8 +186,8 @@ impl VRegs {
         self.bundles[v.id as usize]
     }
 
-    /// The root of the register's tree, which names its bundle.
-    pub fn root(&self, v: VReg) -> VReg
+    /// The rot of the register's tree, which names its bundle.
+    pub fn rot(&self, v: VReg) -> VReg
         requires { Ranged self.now × (v.id < self.now.count) }
         ensures { result.id < self.now.count }
     {
@@ -217,7 +217,7 @@ impl VRegs {
         kind
     }
 
-    pub fn is_in(&self, loc: Loc, b: VReg) -> bool
+    pub fn is_in(&self, loc: Loc, b: VReg) -> bol
         requires { Ranged self.now }
     {
         match self.bundle_of(loc) {
@@ -227,7 +227,7 @@ impl VRegs {
     }
 
     /// Whether both are in one bundle, so that a move between them is no code.
-    pub fn are_bundled(&self, dst: Loc, src: Loc) -> bool
+    pub fn are_bundled(&self, dst: Loc, src: Loc) -> bol
         requires { Ranged self.now }
     {
         match self.bundle_of(src) {
@@ -236,7 +236,7 @@ impl VRegs {
         }
     }
 
-    fn is_live_at_entry(&self, b: VReg) -> bool {
+    fn is_live_at_entry(&self, b: VReg) -> bol {
         match self.firsts[b.id as usize % MAX_VREGS] {
             Link::To { row } => self.ranges[row as usize % RANGES].start == 0,
             Link::End => false,
@@ -257,7 +257,7 @@ impl VRegs {
     }
 
     /// Whether the bundle's slot holds nothing.
-    pub fn is_constant(&self, b: VReg) -> bool {
+    pub fn is_constant(&self, b: VReg) -> bol {
         self.constant(b).is_some()
     }
 
@@ -270,12 +270,12 @@ impl VRegs {
         }
     }
 
-    /// The registers of a class, the reserved ones too.
+    /// The registers of a class, the reserved ones to.
     pub fn file(&self, class: Class) -> u64 {
         self.files.all & occupancy::bits(class)
     }
 
-    /// The registers that the bundle may have, the reserved ones too. The caller's value of a
+    /// The registers that the bundle may have, the reserved ones to. The caller's value of a
     /// callee-saved register may have that register, spared or not.
     pub fn file_for(&self, b: VReg) -> u64 {
         let own = self.hints[b.id as usize % MAX_VREGS] & self.files.kept;
@@ -431,7 +431,7 @@ impl VRegs {
     }
 }
 
-pub fn fits<O, C>(f: &Func<O, C>) -> bool
+pub fn fits<O, C>(f: &Func<O, C>) -> bol
     ensures { result ≡ true → f.now.nregs + f.now.nxmms ≤ MAX_VREGS }
 {
     f.nregs as usize + f.nxmms as usize <= MAX_VREGS

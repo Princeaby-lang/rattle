@@ -22,13 +22,13 @@ from Rattle.flat_sweeping.specs.Settling use IsSettling, Pass, settled
 from Rattle.flat_sweeping.specs.Steps use Fixed
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
-from RattleFunction.Proofs.Blocks use by_test
+use Rattle.goal_lemmas.specs.Lops as lops
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Options use MatchOption
-from RattleLemmas.Proofs.Rules use common_steps
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Rules use common_steps
+from native.Bol use eqb, ltb
 from native.List use get_or, length, length-append
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some as Some
@@ -40,14 +40,14 @@ sweep-rows-follow-returns-clause-follows known = elim known.if-not-goes_on.branc
   | inr way ↦ grind (usual, common_steps)
 ]
 
-same_depth : (fixed : Fixed) (op : Op) (differs : Bool) (it : Pass)
-    → ¬ (op.kind ≡ Kind.EndLoop)
+same_depth : (fixed : Fixed) (op : Op) (differs : Bol) (it : Pass)
+    → ¬ (op.kind ≡ Kind.EndLop)
     → (settled fixed op differs it).depth ≡ it.depth
-same_depth _ record { kind = Kind.EndLoop; .. } _ _ never = absurd (never refl)
+same_depth _ record { kind = Kind.EndLop; .. } _ _ never = absurd (never refl)
 same_depth _ _ _ _ _ = refl
 
-pub sweep-rows-pass-loop-later-init : goal.sweep-rows-pass-loop-later-init-goal
-sweep-rows-pass-loop-later-init known = record {
+pub sweep-rows-pass-lop-later-init : goal.sweep-rows-pass-lop-later-init-goal
+sweep-rows-pass-lop-later-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -63,26 +63,26 @@ sweep-rows-pass-loop-later-init known = record {
 
 pub sweep-rows-pass-visit-requires-clause-met : goal.sweep-rows-pass-visit-requires-clause-met-goal
 sweep-rows-pass-visit-requires-clause-met known =
-    let later-loop = known.loop-later.invariant in
-    let later-holds = later-loop.holds in
-    let later-starts = later-loop.starts in
+    let later-lop = known.lop-later.invariant in
+    let later-holds = later-lop.holds in
+    let later-starts = later-lop.starts in
     let b = known.args.b.now in
-    let later = known.loop-later.later in
+    let later = known.lop-later.later in
     let position = length b.ops - later in
     let place : (0 < position) × (position < length b.ops) =
-      grind (usual, later-starts, known.loop-later-test.is, known.position-2.ensures.value) in
+      grind (usual, later-starts, known.lop-later-test.is, known.position-2.ensures.value) in
     let is_at : known.position-2.result - later ≡ position =
       grind (usual, known.position-2.ensures.value) in
     rw (rw is_at at known.op-op.ensures.value) (
       is_met position place known.requires.ready
         (record { rest = refl; count = refl; sizes = later-holds.0; symbols = grind usual }))
 
-pub sweep-rows-pass-loop-later-preserved : goal.sweep-rows-pass-loop-later-preserved-goal
-sweep-rows-pass-loop-later-preserved known =
-    let later-loop = known.loop-later.invariant in
-    let later-holds = later-loop.holds in
-    let later-starts = later-loop.starts in
-    loops.ranged_at (known.loop-later.later + 1) grind_qf (record {
+pub sweep-rows-pass-lop-later-preserved : goal.sweep-rows-pass-lop-later-preserved-goal
+sweep-rows-pass-lop-later-preserved known =
+    let later-lop = known.lop-later.invariant in
+    let later-holds = later-lop.holds in
+    let later-starts = later-lop.starts in
+    lops.ranged_at (known.lop-later.later + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -91,17 +91,17 @@ sweep-rows-pass-loop-later-preserved known =
           let b = known.args.b.now in
           let ready = known.requires.ready in
           let count = length b.ops in
-          let later = known.loop-later.later in
+          let later = known.lop-later.later in
           let position = count - later in
           let before =
-            pass_of known.loop-later.s known.loop-later.has_changed known.loop-later.depth in
+            pass_of known.lop-later.s known.lop-later.has_changed known.lop-later.depth in
           let rows = (tables known.args.s.old).rows in
           bridge.but known.has_changed.result (
             simp known.has_changed.is ((known.visit.ensures.sizes ∙ sizes,
                 known.visit.ensures.rest
                   ∙ ap (λ (s : Sweeper). record s { live = known.borrow-visit.new.live }) rest,
                 let place : (0 < position) × (position < count) = grind (usual, later-starts,
-                    known.loop-later-test.is, known.position-2.ensures.value) in
+                    known.lop-later-test.is, known.position-2.ensures.value) in
                   let done : count + 1 - later ≡ suc position = omega only place in
                   let next : count + 1 - (later + 1) ≡ position = omega only place in
                   let is_at : known.position-2.result - later ≡ position =
@@ -116,7 +116,7 @@ sweep-rows-pass-loop-later-preserved known =
                     elim (known).if-eq.branch [
                       | inl v11 ↦
                           rw
-                            (same_kind _ Kind.EndLoop (
+                            (same_kind _ Kind.EndLop (
                               rw v11.if-eq.is at
                                 let said : known.eq.result ≡ (
                                         eqb (tag_of-Kind known.op-op.result.kind) 46) =
@@ -126,7 +126,7 @@ sweep-rows-pass-loop-later-preserved known =
                       | inr v11 ↦
                           rw
                             (same_depth (fixed_of b) known.op-op.result known.visit.result before (
-                              other_kind _ Kind.EndLoop (
+                              other_kind _ Kind.EndLop (
                                 rw v11.if-eq.is at
                                   let said : known.eq.result ≡ (
                                           eqb (tag_of-Kind known.op-op.result.kind) 46) =
@@ -136,7 +136,7 @@ sweep-rows-pass-loop-later-preserved known =
                     ] in
                   rw (next, depth)
                     (subst⁻¹ (IsSettling (program_of b) (fixed_of b) rows position)
-                      (visits known.loop-later.has_changed known.loop-later.depth
+                      (visits known.lop-later.has_changed known.lop-later.depth
                         ∙ ap (λ op. settled (fixed_of b) op known.visit.result before) is_op)
                       (stays_settling ready.is_given rows position known.visit.result before place.1
                         (rw is_op at same_row) was))),
@@ -147,10 +147,10 @@ pub sweep-rows-pass-returns-clause-settles : goal.sweep-rows-pass-returns-clause
 sweep-rows-pass-returns-clause-settles known = elim known.after-if-not-has_changed.branch [
   | inl way ↦ elim way.after-if-not-has_changed-2.branch [
     | inl way_2 ↦
-        let later-loop = known.loop-later.invariant in
-        let later-holds = later-loop.holds in
-        let later-starts = later-loop.starts in
-        let later-stays = later-loop.stays in
+        let later-lop = known.lop-later.invariant in
+        let later-holds = later-lop.holds in
+        let later-starts = later-lop.starts in
+        let later-stays = later-lop.stays in
         bridge.but known.args.s.new (
           simp (known.end-s, way.value-is)
             (λ _.
@@ -158,8 +158,8 @@ sweep-rows-pass-returns-clause-settles known = elim known.after-if-not-has_chang
                 let b = known.args.b.now in
                 let first = op_found (program_of b) 0 _ ready.is_given.is_shaped.starts_with_any in
                 let inside = is_inside (program_of b) 0 λ never. cc only (rw first at never) in
-                let last : length b.ops + 1 - known.loop-later.later ≡ 1 = omega only (inside,
-                  known.position.ensures.value, known.loop-later-test.is,
+                let last : length b.ops + 1 - known.lop-later.later ≡ 1 = omega only (inside,
+                  known.position.ensures.value, known.lop-later-test.is,
                   later-stays (omega only (inside, known.position.ensures.value))) in
                 is_settled ready.is_given _ _
                   (rw last at
@@ -169,10 +169,10 @@ sweep-rows-pass-returns-clause-settles known = elim known.after-if-not-has_chang
                   (inl way_2.if-not-has_changed.is),
               refl))
     | inr way_2 ↦
-        let later-loop = known.loop-later.invariant in
-        let later-holds = later-loop.holds in
-        let later-starts = later-loop.starts in
-        let later-stays = later-loop.stays in
+        let later-lop = known.lop-later.invariant in
+        let later-holds = later-lop.holds in
+        let later-starts = later-lop.starts in
+        let later-stays = later-lop.stays in
         bridge.but known.args.s.new (
           simp (known.end-s, way.value-is)
             (λ holds.
@@ -180,8 +180,8 @@ sweep-rows-pass-returns-clause-settles known = elim known.after-if-not-has_chang
                 let b = known.args.b.now in
                 let first = op_found (program_of b) 0 _ ready.is_given.is_shaped.starts_with_any in
                 let inside = is_inside (program_of b) 0 λ never. cc only (rw first at never) in
-                let last : length b.ops + 1 - known.loop-later.later ≡ 1 = omega only (inside,
-                  known.position.ensures.value, known.loop-later-test.is,
+                let last : length b.ops + 1 - known.lop-later.later ≡ 1 = omega only (inside,
+                  known.position.ensures.value, known.lop-later-test.is,
                   later-stays (omega only (inside, known.position.ensures.value))) in
                 is_settled ready.is_given _ _
                   (rw last at
@@ -192,12 +192,12 @@ sweep-rows-pass-returns-clause-settles known = elim known.after-if-not-has_chang
               refl))
   ]
   | inr way ↦
-      let later-loop = known.loop-later.invariant in
-      let later-holds = later-loop.holds in
-      let later-starts = later-loop.starts in let later-stays = later-loop.stays in grind_qf
+      let later-lop = known.lop-later.invariant in
+      let later-holds = later-lop.holds in
+      let later-starts = later-lop.starts in let later-stays = later-lop.stays in grind_qf
 ]
 
-or_false : (it : Bool) → (it || false) ≡ it
+or_false : (it : Bol) → (it || false) ≡ it
 or_false true = refl
 or_false false = refl
 
@@ -238,7 +238,7 @@ label_exists : {b : Builder} {s : Sweeper} {op : Op}
     → IsReady b s
     → (position : ℕ) → (0 < position) × (position < length b.ops)
     → op ≡ op_at (program_of b) position
-    → op.kind ≡ Kind.Loop
+    → op.kind ≡ Kind.Lop
     → op.c < length b.targets
 label_exists {s = s} ready position place is kind =
     let met =
@@ -274,9 +274,9 @@ popped _ new (Some last) _ same below index within =
 pub sweep-rows-widen-follow-requires-clause-row :
     goal.sweep-rows-widen-follow-requires-clause-row-goal
 sweep-rows-widen-follow-requires-clause-row known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let outer = known.loop-position.outer in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let outer = known.lop-position.outer in
     let last = known.len.result - 1 in
     let inside : last < length outer =
       grind_qf only
@@ -287,17 +287,17 @@ sweep-rows-widen-follow-requires-clause-row known =
 pub sweep-rows-widen-follow-then-size-le2097152-requires-clause-row :
     goal.sweep-rows-widen-follow-then-size-le2097152-requires-clause-row-goal
 sweep-rows-widen-follow-then-size-le2097152-requires-clause-row known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
     let b = known.args.b.now in
-    let place : (0 < known.loop-position.position) × (known.loop-position.position < length b.ops) =
-      omega only (position-starts, known.loop-position-test.is, known.position.ensures.value) in
+    let place : (0 < known.lop-position.position) × (known.lop-position.position < length b.ops) =
+      omega only (position-starts, known.lop-position-test.is, known.position.ensures.value) in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (omega only
             (label_exists known.requires.ready _ place known.op-op.ensures.value (
-                same_kind _ Kind.Loop (
+                same_kind _ Kind.Lop (
                   rw known.if-eq.is at
                     let said : known.eq.result ≡ (eqb (tag_of-Kind known.op-op.result.kind) 45) =
                         grind_qf only known.eq.ensures.value in
@@ -312,17 +312,17 @@ sweep-rows-widen-follow-then-size-le2097152-requires-clause-row known =
 
 pub sweep-rows-widen-save-requires-clause-row : goal.sweep-rows-widen-save-requires-clause-row-goal
 sweep-rows-widen-save-requires-clause-row known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
     let b = known.args.b.now in
-    let place : (0 < known.loop-position.position) × (known.loop-position.position < length b.ops) =
-      omega only (position-starts, known.loop-position-test.is, known.position.ensures.value) in
+    let place : (0 < known.lop-position.position) × (known.lop-position.position < length b.ops) =
+      omega only (position-starts, known.lop-position-test.is, known.position.ensures.value) in
     bridge.but known.len.result (
       simp known.len.ensures.value
         (omega only
             (label_exists known.requires.ready _ place known.op-op.ensures.value (
-                same_kind _ Kind.Loop (
+                same_kind _ Kind.Lop (
                   rw known.if-eq.is at
                     let said : known.eq.result ≡ (eqb (tag_of-Kind known.op-op.result.kind) 45) =
                         grind_qf only known.eq.ensures.value in
@@ -336,20 +336,20 @@ sweep-rows-widen-save-requires-clause-row known =
                     ).0)),
           refl))
 
-pub sweep-rows-widen-loop-position-preserved : goal.sweep-rows-widen-loop-position-preserved-goal
-sweep-rows-widen-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub sweep-rows-widen-lop-position-preserved : goal.sweep-rows-widen-lop-position-preserved-goal
+sweep-rows-widen-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let b = known.args.b.now in
-          let place : (0 < known.loop-position.position)
-              × (known.loop-position.position < length b.ops) =
+          let place : (0 < known.lop-position.position)
+              × (known.lop-position.position < length b.ops) =
             omega only
-              (position-starts, known.loop-position-test.is, known.position.ensures.value) in
+              (position-starts, known.lop-position-test.is, known.position.ensures.value) in
           let below = position-holds.2 in
           (grind, grind,
             elim (known).if-eq.branch [
@@ -358,7 +358,7 @@ sweep-rows-widen-loop-position-preserved known =
                     rw (v11.outer-is, v11.push.ensures.items)
                       (pushed _ _ _ below (
                         label_exists known.requires.ready _ place known.op-op.ensures.value (
-                          same_kind _ Kind.Loop (
+                          same_kind _ Kind.Lop (
                             rw v11.if-eq.is at
                               let said : known.eq.result ≡ (
                                       eqb (tag_of-Kind known.op-op.result.kind) 45) =
@@ -369,7 +369,7 @@ sweep-rows-widen-loop-position-preserved known =
                       rw (v11.outer-is, v11.push.ensures.items)
                         (pushed _ _ _ below (
                           label_exists known.requires.ready _ place known.op-op.ensures.value (
-                            same_kind _ Kind.Loop (
+                            same_kind _ Kind.Lop (
                               rw v11.if-eq.is at
                                 let said : known.eq.result ≡ (
                                         eqb (tag_of-Kind known.op-op.result.kind) 45) =
@@ -379,7 +379,7 @@ sweep-rows-widen-loop-position-preserved known =
                       rw (v11.outer-is, v11.push.ensures.items)
                         (pushed _ _ _ below (
                           label_exists known.requires.ready _ place known.op-op.ensures.value (
-                            same_kind _ Kind.Loop (
+                            same_kind _ Kind.Lop (
                               rw v11.if-eq.is at
                                 let said : known.eq.result ≡ (
                                         eqb (tag_of-Kind known.op-op.result.kind) 45) =

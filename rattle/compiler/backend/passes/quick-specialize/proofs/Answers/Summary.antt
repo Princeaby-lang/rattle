@@ -9,7 +9,7 @@ pub mod NoteList
 from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
 from Rattle.specializer.specs.Internal.Core use rest_of
 from Rattle.specializer.specs.Internal.Tables use instruction_of, op_of, tables_of
@@ -19,25 +19,25 @@ from Rattle.specializer.specs.Lemmas.Packing.Legible use got_row, has_variables,
 from Rattle.specializer.specs.Lemmas.Sessions.Keeping use after_terms, keeps_twice
 from Rattle.specializer.specs.Lemmas.Sessions.Lending use indexed
 from Rattle.specializer.specs.Lemmas.Summary use
-    called_among, can_still_note, can_still_show, chooses_again, chooses_new, has_no_leaf,
+    called_among, can_still_note, can_still_show, choses_again, choses_new, has_no_leaf,
     is_number, is_other, is_shown, names_both, names_no_more, notes_both, notes_constants,
     notes_none, notes_one, one_more, pushed, same_graph, spells_written
 from Rattle.specializer.specs.Lemmas.Terms.Lists use is_there
 from Rattle.specializer_passes.specs.Lemmas.Packing.Rows use call_has_callee
 from Rattle.specializer_passes.specs.Lemmas.Summing.Theorem use summarizes
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleLists.Elements use or_is
 from RattleSpecializer.Code use Instruction, blank
-from RattleSpecializer.Proofs.Spans use at_index
+from RattleSpecializer.Profs.Spans use at_index
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub summary-choose-returns-in-Some : goal.summary-choose-returns-in-Some-goal
-summary-choose-returns-in-Some known = bridge.but known.args.header.new (
+pub summary-chose-returns-in-Some : goal.summary-chose-returns-in-Some-goal
+summary-chose-returns-in-Some known = bridge.but known.args.header.new (
     simp (known.end-header, known.end-terms)
-      (chooses_again _ _ _ _ (
+      (choses_again _ _ _ _ (
           sym (
             rw
               ((simp (known.end-header, known.end-terms) at
@@ -46,15 +46,15 @@ summary-choose-returns-in-Some known = bridge.but known.args.header.new (
           ∙ known.in-Some.is),
         refl))
 
-pub summary-choose-write_type-ty-requires : goal.summary-choose-write_type-ty-requires-goal
-summary-choose-write_type-ty-requires known = search bounds
+pub summary-chose-write_type-ty-requires : goal.summary-chose-write_type-ty-requires-goal
+summary-chose-write_type-ty-requires known = search bounds
 
-pub summary-choose-returns : goal.summary-choose-returns-goal
-summary-choose-returns known =
+pub summary-chose-returns : goal.summary-chose-returns-goal
+summary-chose-returns known =
     let missing =
       sym (rw known.as_slice.ensures.value at known.chosen.ensures.value) ∙ known.in-None.is in
     rw known.push.ensures.value (
-      chooses_new _ _ _ missing (
+      choses_new _ _ _ missing (
         spells_written known.requires.1 known.write_type-ty.ensures.steps
           known.write_type-ty.ensures.writes))
 
@@ -114,8 +114,8 @@ summary-impl-Specializer-a-name_row-returns known = elim known.match-op.branch [
 pub summary-impl-Specializer-a-name_rows-name_row-requires-clause-callee :
     goal.summary-impl-Specializer-a-name_rows-name_row-requires-clause-callee-goal
 summary-impl-Specializer-a-name_rows-name_row-requires-clause-callee known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     let can = known.requires in
     let same = position-holds.same_store in
     let (ready, (keeps, _), _) = position-holds.at can.program can.is_ready in
@@ -129,8 +129,8 @@ summary-impl-Specializer-a-name_rows-name_row-requires-clause-callee known =
 pub summary-impl-Specializer-a-name_rows-returns-then-not-name_row :
     goal.summary-impl-Specializer-a-name_rows-returns-then-not-name_row-goal
 summary-impl-Specializer-a-name_rows-returns-then-not-name_row known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     bridge.but known.args.named.new (
       simp (known.end-named, known.end-self)
         (names_no_more _ known.if-not-name_row.is (
@@ -140,27 +140,27 @@ summary-impl-Specializer-a-name_rows-returns-then-not-name_row known =
               known.name_row.ensures.value),
           refl))
 
-pub summary-impl-Specializer-a-name_rows-loop-position-preserved :
-    goal.summary-impl-Specializer-a-name_rows-loop-position-preserved-goal
-summary-impl-Specializer-a-name_rows-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub summary-impl-Specializer-a-name_rows-lop-position-preserved :
+    goal.summary-impl-Specializer-a-name_rows-lop-position-preserved-goal
+summary-impl-Specializer-a-name_rows-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let it = position-holds in
           let row = rw it.same_store at known.row_at-row.ensures.is in
-          rw (one_more _ known.args.code.now.instructions.start known.loop-position.position, ← row)
+          rw (one_more _ known.args.code.now.instructions.start known.lop-position.position, ← row)
             (names_both it (rw known.if-not-name_row.is at known.name_row.ensures.value));
     })
 
 pub summary-impl-Specializer-a-name_rows-returns :
     goal.summary-impl-Specializer-a-name_rows-returns-goal
 summary-impl-Specializer-a-name_rows-returns known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let same : known.loop-position.position ≡ known.args.code.now.instructions.len = grind_qf in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let same : known.lop-position.position ≡ known.args.code.now.instructions.len = grind_qf in
     bridge.but known.args.named.new (
       simp (known.end-named, known.end-self)
         (rw same at (
@@ -364,8 +364,8 @@ summary-show_call-returns known =
     rw (known.push.ensures.value, known.empty.ensures.value, known.empty-2.ensures.value)
       (record { keeps = (pushed _ _).0; adds = (pushed _ _).1 })
 
-pub summary-shown-choose-result-requires : goal.summary-shown-choose-result-requires-goal
-summary-shown-choose-result-requires known =
+pub summary-shown-chose-result-requires : goal.summary-shown-chose-result-requires-goal
+summary-shown-chose-result-requires known =
     let cleared =
       can_still_show known.clear_output.ensures.steps (rw known.clear_output.ensures.only.is)
         known.requires in
@@ -377,8 +377,8 @@ summary-shown-parameter_types-parameters-requires known =
     let cleared =
       can_still_show known.clear_output.ensures.steps (rw known.clear_output.ensures.only.is)
         known.requires in
-    can_still_show known.choose-result.ensures.value.steps
-      (same_graph known.choose-result.ensures.value.writes) cleared
+    can_still_show known.chose-result.ensures.value.steps
+      (same_graph known.chose-result.ensures.value.writes) cleared
 
 pub summary-shown-note_list-requires : goal.summary-shown-note_list-requires-goal
 summary-shown-note_list-requires known =
@@ -386,8 +386,8 @@ summary-shown-note_list-requires known =
       can_still_show known.clear_output.ensures.steps (rw known.clear_output.ensures.only.is)
         known.requires in
     let chosen =
-      can_still_show known.choose-result.ensures.value.steps
-        (same_graph known.choose-result.ensures.value.writes) cleared in
+      can_still_show known.chose-result.ensures.value.steps
+        (same_graph known.chose-result.ensures.value.writes) cleared in
     let typed =
       can_still_show known.parameter_types-parameters.ensures.value.steps
         (same_graph known.parameter_types-parameters.ensures.value.writes) chosen in
@@ -399,8 +399,8 @@ summary-shown-note_rows-requires known =
       can_still_show known.clear_output.ensures.steps (rw known.clear_output.ensures.only.is)
         known.requires in
     let chosen =
-      can_still_show known.choose-result.ensures.value.steps
-        (same_graph known.choose-result.ensures.value.writes) cleared in
+      can_still_show known.chose-result.ensures.value.steps
+        (same_graph known.chose-result.ensures.value.writes) cleared in
     let typed =
       can_still_show known.parameter_types-parameters.ensures.value.steps
         (same_graph known.parameter_types-parameters.ensures.value.writes) chosen in
@@ -415,10 +415,10 @@ summary-shown-returns known = bridge.but known.args.terms.new (
             ((simp known.end-terms at
               (bridge.beside known.args.terms.new known.clear_output.ensures.steps)).0)
             (record {
-              early = known.borrow-choose.new;
+              early = known.borrow-chose.new;
               header = known.borrow-parameter_types.new;
               result =
-                  rw known.with_capacity-header.ensures.value at known.choose-result.ensures.value;
+                  rw known.with_capacity-header.ensures.value at known.chose-result.ensures.value;
               parameters =
                   rw (known.new.ensures.value, known.as_slice.ensures.value)
                     known.parameter_types-parameters.ensures.value;

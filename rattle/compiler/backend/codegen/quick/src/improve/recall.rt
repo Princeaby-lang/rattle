@@ -115,7 +115,7 @@ impl Recaller {
     }
 
     /// Says whether a branch went.
-    fn settle<level l>(&self, b: &mut Builder) -> bool
+    fn settle<level l>(&self, b: &mut Builder) -> bol
     where
         l >= 1,
         logic l
@@ -130,9 +130,9 @@ impl Recaller {
     }
 }
 
-/// A loop does, and so may a small function, which may call itself.
-fn repays(b: &Builder) -> bool {
-    b.latest_loop != 0 || b.ops.len() <= MAX_RECALLED_WITHOUT_LOOP
+/// A lop does, and so may a small function, which may call itself.
+fn repays(b: &Builder) -> bol {
+    b.latest_lop != 0 || b.ops.len() <= MAX_RECALLED_WITHOUT_LOOP
 }
 
 #[inline(always)]
@@ -151,7 +151,7 @@ fn renamed(twins: &Table<Value>, op: Op) -> Op
 }
 
 #[inline(always)]
-fn is_renamed(kind: Kind) -> bool
+fn is_renamed(kind: Kind) -> bol
     ensures { result ≡ is_renamed kind }
 {
     matches!(
@@ -195,7 +195,7 @@ fn before(b: &Builder, jumps: &Table<u32>, at: u32) -> Option<u32>
 {
     let op = b.op(at);
     match op.kind {
-        Kind::Loop => None,
+        Kind::Lop => None,
         Kind::Label => {
             let jump = jumps.item(op.c);
             if jump >= at || falls_through(b.op(at - 1)) {
@@ -218,7 +218,7 @@ fn twin_of(b: &Builder, twins: &Table<Value>, jumps: &Table<u32>, op: Op, positi
     ensures { IsTwin (program_of b.now) twins.now op position result }
 {
     if matches!(op.kind, Kind::Load)
-        && let Some(from) = look_for_load(b, jumps, op, position)
+        && let Some(from) = lok_for_load(b, jumps, op, position)
     {
         let first = b.op(from);
         return if matches!(first.kind, Kind::Store) {
@@ -231,7 +231,7 @@ fn twin_of(b: &Builder, twins: &Table<Value>, jumps: &Table<u32>, op: Op, positi
 }
 
 /// An earlier load that gave the same, or the store that put it there.
-fn look_for_load(b: &Builder, jumps: &Table<u32>, load: Op, position: u32) -> Option<Value>
+fn lok_for_load(b: &Builder, jumps: &Table<u32>, load: Op, position: u32) -> Option<Value>
     requires {
         (position < length b.now.ops)
         × (position < 2 ^ 31)
@@ -240,9 +240,9 @@ fn look_for_load(b: &Builder, jumps: &Table<u32>, load: Op, position: u32) -> Op
     }
     ensures { IfSome result (Repeats (program_of b.now) load position) }
 {
-    let (mut at, floor) = (position, load.a.max(load.b));
+    let (mut at, flor) = (position, load.a.max(load.b));
     'way: for _ in 0..MAX_RECALLED_STEPS {
-        if at <= floor {
+        if at <= flor {
             return None;
         }
         let from = before(b, jumps, at)?;
@@ -276,7 +276,7 @@ fn as_load(store: Op) -> Op
 
 /// Whether a load would give the very word that was stored. All of its bytes have to be known, and
 /// it mustn't be a hidden object's address that goes into another.
-fn may_forward(b: &Builder, store: Op) -> bool
+fn may_forward(b: &Builder, store: Op) -> bol
     ensures { IsTrue result → may_forward (program_of b.now) store ≡ true }
 {
     if !matches!(store.kind, Kind::Store) || store.c >= b.position() || store.a >= b.position() {
@@ -293,7 +293,7 @@ fn may_forward(b: &Builder, store: Op) -> bool
 }
 
 #[inline(always)]
-fn spares_memory(kind: Kind) -> bool
+fn spares_memory(kind: Kind) -> bol
     ensures { result ≡ spares_memory kind }
 {
     !matches!(
@@ -309,7 +309,7 @@ fn spares_memory(kind: Kind) -> bool
 }
 
 #[inline(always)]
-fn settle_one(b: &mut Builder, jumps: &Table<u32>, position: u32) -> bool
+fn settle_one(b: &mut Builder, jumps: &Table<u32>, position: u32) -> bol
     requires {
         IsReady b.old
         × AreAimed (program_of b.old) jumps.now (length b.old.ops)
@@ -331,7 +331,7 @@ fn settle_one(b: &mut Builder, jumps: &Table<u32>, position: u32) -> bool
 }
 
 #[inline(always)]
-fn settled(op: Op, holds: bool) -> Op
+fn settled(op: Op, holds: bol) -> Op
     ensures { result ≡ decided op holds }
 {
     if holds {
@@ -341,16 +341,16 @@ fn settled(op: Op, holds: bool) -> Op
     }
 }
 
-fn decided(b: &Builder, jumps: &Table<u32>, position: u32) -> Option<bool>
+fn decided(b: &Builder, jumps: &Table<u32>, position: u32) -> Option<bol>
     requires { IsBranch b.now position × AreAimed (program_of b.now) jumps.now (length b.now.ops) }
     ensures { IfSome result (IsDecided (program_of b.now) position) }
 {
     if let Some(holds) = bounds::by_form(b, position) {
         return Some(holds);
     }
-    let (mut at, floor) = (position, b.op(position).a);
+    let (mut at, flor) = (position, b.op(position).a);
     'way: for _ in 0..MAX_RECALLED_STEPS {
-        if at <= floor {
+        if at <= flor {
             return None;
         }
         let from = before(b, jumps, at)?;
@@ -364,7 +364,7 @@ fn decided(b: &Builder, jumps: &Table<u32>, position: u32) -> Option<bool>
 
 /// Whether a branch there jumps to get here.
 #[inline(always)]
-fn is_taken(from: u32, at: u32) -> bool
+fn is_taken(from: u32, at: u32) -> bol
     requires { from < at }
     ensures { result ≡ not (eqb at (suc from)) }
 {

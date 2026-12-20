@@ -49,13 +49,13 @@ fn check_with(tag: &str, flags: &[&str], more: &str) -> (Option<i32>, String) {
 fn it_is_refused_in_words_at_every_step_limit() {
     for (tag, flags) in [
         ("default", &[][..]),
-        ("more-room", &["--step-limit", "200000000"][..]),
+        ("more-rom", &["--step-limit", "200000000"][..]),
     ] {
         let (code, out) = check(tag, flags);
         assert_eq!(code, Some(1), "{tag}: {out}");
         assert!(
             out.contains("TacticRefused: in `runs-away`")
-                && out.contains("`search` broke off: the call's work took more than 10000000 steps, not counting the elaboration of the terms that you wrote inside the call.")
+                && out.contains("`search` broke off: the call's work tok more than 10000000 steps, not counting the elaboration of the terms that you wrote inside the call.")
                 && out.contains("It stopped while deciding whether the hypotheses and `search`'s list `q-suc` prove the goal.")
                 && out.contains("No `--step-limit` changes this count")
                 && out.contains("give the call less to do: list the lemma that is meant, state the step in between, or write the term"),
@@ -88,7 +88,7 @@ fn it_is_refused_in_words_at_every_step_limit() {
 fn a_call_of_search_caps_its_own_steps() {
     let more = "capped : Q (spin many)\ncapped = search q-suc steps 5000\n\n\
         abbrev some : ℕ\nsome = dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (dbl (suc zero))))))))))\n\n\
-        too-few : Q (spin some)\ntoo-few = search q-suc steps 100\n\n\
+        to-few : Q (spin some)\nto-few = search q-suc steps 100\n\n\
         enough : Q (spin some)\nenough = search q-suc steps 100000\n\n\
         the-next : Q (suc zero) × Q (spin some)\nthe-next = (search q-suc steps 100, search q-suc)\n\n\
         no-more : Q (spin many)\nno-more = search q-suc steps 20000000\n";
@@ -96,12 +96,12 @@ fn a_call_of_search_caps_its_own_steps() {
     assert_eq!(code, Some(1), "{out}");
     for said in [
         "in `capped`",
-        "took more than 5000 steps",
+        "tok more than 5000 steps",
         "The call's own `steps` sets this count",
-        "in `too-few`",
-        "took more than 100 steps",
+        "in `to-few`",
+        "tok more than 100 steps",
         "in `no-more`",
-        "took more than 20000000 steps",
+        "tok more than 20000000 steps",
         "5 rejected",
     ] {
         assert!(out.contains(said), "{said}: {out}");
@@ -149,7 +149,7 @@ fn assumption_at_a_limit_says_what_it_compared() {
 /// Where the run's own limit lies below the ceiling, it is the run's limit that is met, and antt could not tell.
 #[test]
 fn a_step_limit_below_the_ceiling_is_the_runs_own() {
-    let (code, out) = check("less-room", &["--step-limit", "1000000"]);
+    let (code, out) = check("less-rom", &["--step-limit", "1000000"]);
     assert_eq!(code, Some(3), "{out}");
     assert!(
         out.contains("ResourceLimit") && !out.contains("broke off"),

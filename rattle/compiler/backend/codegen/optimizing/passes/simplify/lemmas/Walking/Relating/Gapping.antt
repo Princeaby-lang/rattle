@@ -17,13 +17,13 @@ from Rattle.simplify.specs.Lemmas.Walking.Steps.Telling.Composing use Fixed-then
 from Rattle.simplify.specs.Lemmas.Walking.Tests.Conditioning use Says-map, Says-truth
 from Rattle.simplify.specs.Rules.Gaps use
     Above, AtLeast, Below, BelowBy, BelowFits, Big, Exact, FailsIf, GapFrom, Gapped, Hinted,
-    HoldsIf, Reached, Room, SaysOf, Small, StaysExact, Strict, SumOf, Summed, SumsHold, ToldBy,
+    HoldsIf, Reached, Rom, SaysOf, Small, StaysExact, Strict, SumOf, Summed, SumsHold, ToldBy,
     UpperOf, Wanted
 from Rattle.simplify.specs.Walk.Conditions use LiveTest
 from Rattle.simplify.specs.Walk.Known use k_of, other_of, truth_of
 from Rattle.simplify.specs.Walk.Table use Finds, KeysFit, Recorded, row
 from Rattle.simplify.specs.Walk.Told use
-    Fixed, Has, KeyFits, Knows, Live, Noted, Readable, Speaks, Told, WalkOk, looked, out_of,
+    Fixed, Has, KeyFits, Knows, Live, Noted, Readable, Speaks, Told, WalkOk, loked, out_of,
     roles_of, tables_of
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs, known_at
 from Rattle.simplify.types use
@@ -47,7 +47,7 @@ from RattleLemmas.Integers use leb_by_signs
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use of_ℤ, to_ℤ, w32, w64
 from RattleLemmas.Words use sign_extend, truncate
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
@@ -108,7 +108,7 @@ Sum-added out v r s i o z d l n bits ok live def is_bin op size lhs rhs fits by 
     }
 
 -- a sum that does not wrap, read
-Exact-read : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (r : ℕ) (s : Sum)
+Exact-read : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (r : ℕ) (s : Sum)
     → Knows fs sc out v
     → Passes (sc s.base.id)
     → Exact (known_at v s.base.id) s.by
@@ -122,7 +122,7 @@ Exact-read fs sc out v r s k has exact sum area ρ ρ' ε m under =
 
 -- the higher of two sums in order
 high_read :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (r : ℕ) (low s : Sum) (strict : ℤ)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (r : ℕ) (low s : Sum) (strict : ℤ)
     → Knows fs sc out v
     → Passes (sc s.base.id)
     → Exact (known_at v s.base.id) s.by ⊎ Reached low s
@@ -168,17 +168,17 @@ gap_from out v p q low high strict a b sa sb is_low is_high ea eb st fs sc k hp 
     let yb : ρ' q.id + down b.by ≡ ρ' high.id + up b.by = rw is_high at xb in omega
 
 -- a register that no fact outside the scope may name
-pub in_scope : (sc : ℕ → Bool) (r : ℕ) → (¬ Passes (sc r) → ¬ (r ≡ r)) → Passes (sc r)
+pub in_scope : (sc : ℕ → Bol) (r : ℕ) → (¬ Passes (sc r) → ¬ (r ≡ r)) → Passes (sc r)
 in_scope sc r h = on (sc r) refl
   where
-    on : (b : Bool) → sc r ≡ b → Passes (sc r)
+    on : (b : Bol) → sc r ≡ b → Passes (sc r)
     on true e = rw e tt
     on false e = absurd (h (λ t. rw e at t) refl)
 
 -- the registers of a row's test are in the scope
 row_has :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
-    (c : Cond) (w : Width) (a b : Reg) (x : Bool)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
+    (c : Cond) (w : Width) (a b : Reg) (x : Bol)
     → Told fs sc out v tb d at
     → KeysFit tb
     → Recorded d tb at (Test.Int c w (Operand.Reg a) (Operand.Reg b)) x
@@ -188,7 +188,7 @@ row_has fs sc out v tb d at c w a b x told outcomes found =
     let low = found.1 in
     let key = found.2 in
     let spoken = (told.spoken i low found.3).0 in
-    let said : (y : Bool)
+    let said : (y : Bol)
         → Speaks sc (tested (Test.Int c w (Operand.Reg a) (Operand.Reg b)) y)
         → Passes (sc a.id) × Passes (sc b.id) =
       λ y s. (in_scope sc a.id λ out. (s a.id out).0, in_scope sc b.id λ out. (s b.id out).1) in
@@ -201,7 +201,7 @@ row_has fs sc out v tb d at c w a b x told outcomes found =
     ]
 
 -- a register that fits a width, read
-pub Fits-read : (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (w : Width) (a : Reg)
+pub Fits-read : (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (w : Width) (a : Reg)
     → Knows fs sc out v
     → Passes (sc a.id)
     → Fits (width w) (k_of (known_at v a.id))
@@ -212,7 +212,7 @@ Fits-read fs sc out v w a k has fit area ρ ρ' ε m under =
 
 -- a recorded test of two registers that fit its width
 pub hint_holds :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
     (w : Width) (a b low high : Reg) (g : Option ℤ)
     → Told fs sc out v tb d at
     → KeysFit tb
@@ -231,7 +231,7 @@ hint_holds fs sc out v tb d at w a b low high g told outcomes decides found fa f
         (decides area ρ ρ' ε m under)
 
 pub hint_fails :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (tb : Table) (d : Dom) (at : Label)
     (w : Width) (a b low high : Reg) (g : Option ℤ)
     → Told fs sc out v tb d at
     → KeysFit tb
@@ -256,7 +256,7 @@ WantedOf a strict b = to_ℤ w64 (
       -ℤ to_ℤ w64 (of_ℤ w64 b.by)))
 
 -- a gap at least what two sums ask
-pub sums_by : (fs : List Fact) (sc : ℕ → Bool) (v : Values) (strict z : ℤ) (la ha : Sum)
+pub sums_by : (fs : List Fact) (sc : ℕ → Bol) (v : Values) (strict z : ℤ) (la ha : Sum)
     → Big la.by
     → Big ha.by
     → (up strict ≤ 2 ^ 38) × (down strict ≡ 0)
@@ -277,7 +277,7 @@ sums_by fs sc v strict z la ha bl bh st high low gap reach = record {
 }
 
 -- two sums of one register
-pub sums_same : (fs : List Fact) (sc : ℕ → Bool) (v : Values) (strict : ℤ) (la ha : Sum)
+pub sums_same : (fs : List Fact) (sc : ℕ → Bol) (v : Values) (strict : ℤ) (la ha : Sum)
     → Big la.by
     → Big ha.by
     → (up strict ≤ 2 ^ 38) × (down strict ≡ 0)
@@ -291,7 +291,7 @@ sums_same fs sc v strict la ha bl bh st high low same t =
       (le_parts (WantedOf la strict ha) (pos 0) t)
 
 -- a distance that a search found
-pub sums_far : (fs : List Fact) (sc : ℕ → Bool) (v : Values) (strict : ℤ) (la ha : Sum)
+pub sums_far : (fs : List Fact) (sc : ℕ → Bol) (v : Values) (strict : ℤ) (la ha : Sum)
     → Big la.by
     → Big ha.by
     → (up strict ≤ 2 ^ 38) × (down strict ≡ 0)
@@ -306,7 +306,7 @@ sums_far fs sc v strict la ha bl bh st high low far d =
 
 -- two sums with an order between them order the registers
 pub Below-of_sums :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (a b : Reg) (strict : ℤ)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (a b : Reg) (strict : ℤ)
     (la ha : Sum)
     → SumOf out v a la
     → SumOf out v b ha
@@ -324,18 +324,18 @@ Below-of_sums fs sc out v a b strict la ha sa sb k in_a in_b h area ρ ρ' ε m 
     let order = h.order area ρ ρ' ε m under in
     let eb =
       high_read fs sc out v b.id la ha strict k rb.0 h.exact rb.1 area ρ ρ' ε m under order in
-    let room : x + up la.by + up strict ≤ ρ' b.id + down la.by = omega in
+    let rom : x + up la.by + up strict ≤ ρ' b.id + down la.by = omega in
     let which : (down la.by ≡ 0)
         ⊎ ((down la.by ≤ x + up la.by) × (x + up la.by < 2 ^ 64 + down la.by)) =
       elim h.stays [
         | inl d ↦ inl d
         | inr e ↦ inr (e x word (k.known la.base.id ra.0 area ρ ρ' ε m under))
       ] in
-    rw (ra.1 area ρ ρ' ε m under) (sum_below x (ρ' b.id) (up strict) la.by top which room)
+    rw (ra.1 area ρ ρ' ε m under) (sum_below x (ρ' b.id) (up strict) la.by top which rom)
 
 -- the order of a sum above is the order of the sum below it
 pub sums_raised :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (strict : ℤ) (la ha top : Sum)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (strict : ℤ) (la ha top : Sum)
     → Above out v la top
     → Knows fs sc out v
     → Passes (sc la.base.id)
@@ -429,7 +429,7 @@ def_moved i out v o o' h e = subst (DefIs i out v) e h
 
 sub-not_nop : (d end from : Reg)
     → ¬ (Inst.Bin BinOp.Sub Size.S64 d (Operand.Reg end) (Operand.Reg from) ≡ Inst.Nop)
-sub-not_nop d end from e = subst (λ (j : Inst). Passes (looked j)) e tt
+sub-not_nop d end from e = subst (λ (j : Inst). Passes (loked j)) e tt
 
 -- the registers of a subtraction
 pub rest_Live : (out : Func) (v : Values) (l : Operand) (d end from : Reg)
@@ -441,7 +441,7 @@ rest_Live out v l d end from ok live def =
     let inputs = def_Live out v _ l ok live def in (inputs.1.0, inputs.0)
 
 rest_read :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (l : Operand) (d end from : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (l : Operand) (d end from : Reg)
     → Knows fs sc out v
     → Has sc l
     → DefIs (Inst.Bin BinOp.Sub Size.S64 d (Operand.Reg end) (Operand.Reg from)) out v l
@@ -460,7 +460,7 @@ rest_read fs sc out v (Operand.Reg r) d end from k has def =
 -- a test of a difference that a gap settles
 pub asks_rest :
     (out : Func) (t : Tables) (dm : Dom) (at₀ : Label) (c : Cond) (l : Operand) (d end from : Reg)
-    (n : ℕ) (strict : ℤ) (x : Bool)
+    (n : ℕ) (strict : ℤ) (x : Bol)
     → DefIs (Inst.Bin BinOp.Sub Size.S64 d (Operand.Reg end) (Operand.Reg from)) out t.values l
     → ((p q : ℕ)
         → p + up strict ≤ q
@@ -514,7 +514,7 @@ asks_tie out t dm at₀ l d end from r def tie fs sc told has =
       (tie fs sc told (rd.0, (rd.1, tt)))
 
 pub asks_if_Holds :
-    (out : Func) (t : Tables) (dm : Dom) (at₀ : Label) (test : Test) (known : Bool) (r : Truth)
+    (out : Func) (t : Tables) (dm : Dom) (at₀ : Label) (test : Test) (known : Bol) (r : Truth)
     → HoldsIf known r
     → (Passes known → SaysOf out t dm at₀ test Truth.Holds)
     → SaysOf out t dm at₀ test r
@@ -522,7 +522,7 @@ asks_if_Holds out t dm at₀ test true r e h = rw e (h tt)
 asks_if_Holds out t dm at₀ test false r e h = rw e λ fs sc told has. tt
 
 pub asks_if_fails :
-    (out : Func) (t : Tables) (dm : Dom) (at₀ : Label) (test : Test) (known : Bool) (r : Truth)
+    (out : Func) (t : Tables) (dm : Dom) (at₀ : Label) (test : Test) (known : Bol) (r : Truth)
     → FailsIf known r
     → (Passes known → SaysOf out t dm at₀ test Truth.Fails)
     → SaysOf out t dm at₀ test r
@@ -531,7 +531,7 @@ asks_if_fails out t dm at₀ test false r e h = rw e λ fs sc told has. tt
 
 -- a difference in the table, and what is known of it
 pub difference_Below :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (t : Tables) (dm : Dom) (at₀ : Label)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (t : Tables) (dm : Dom) (at₀ : Label)
     (low high : Reg) (wanted : ℤ) (o : Operand) (k : Known)
     → ToldBy fs sc out t dm at₀
     → Finds dm t.table
@@ -566,7 +566,7 @@ difference_Below fs sc out t dm at₀ low high wanted (Operand.Reg d) k told f k
 
 -- a difference that does not wrap is at most what it is taken from
 pub minuend_Below :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (low high d from taken : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (low high d from taken : Reg)
     (wanted : ℤ)
     → Knows fs sc out v
     → Passes (sc low.id)
@@ -589,12 +589,12 @@ minuend_Below fs sc out v low high d from taken wanted k in_l in_h def first sec
     omega
 
 -- what is asked at the next depth
-pub Wanted-Room : (la ha : Sum) (strict : ℤ) (d : ℕ)
+pub Wanted-Rom : (la ha : Sum) (strict : ℤ) (d : ℕ)
     → Big la.by
     → Big ha.by
-    → Room strict d
+    → Rom strict d
     → Wanted (WantedOf la strict ha) d
-Wanted-Room la ha strict d bl bh st =
+Wanted-Rom la ha strict d bl bh st =
     let r₀ = st.0 in
     let r₁ = st.1 in
     let b₀ = bl.0 in
@@ -643,7 +643,7 @@ Big-all a b c sa sb sc₀ da db dc =
 
 -- the sum above, with the number of the sum below it
 pub raised_both :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (r : Reg) (most : Sum) (lo : ℤ)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (r : Reg) (most : Sum) (lo : ℤ)
     (top : Sum)
     → UpperOf out v r most
     → Knows fs sc out v
@@ -659,7 +659,7 @@ raised_both fs sc out v r most lo top upper k has base by dm area ρ ρ' ε m un
     let h = (upper.reads fs sc k has).1 area ρ ρ' ε m under omega omega in omega
 
 pub raised_all :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (r : Reg) (most under₀ : Sum)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (r : Reg) (most under₀ : Sum)
     (lo : ℤ) (top : Sum)
     → UpperOf out v r most
     → SumOf out v most.base under₀
@@ -748,5 +748,5 @@ upper_added_r out v r d x y s k ok live def base by dn small known = record {
           let y₀ : ρ' s.base.id ≡ ρ' y.id = ap (λ (b : Reg). ρ' b.id) base in omega);
 }
 
-pub Room-word : (z : ℤ) (d : ℕ) → Room z d → to_ℤ w64 (of_ℤ w64 z) ≡ z
-Room-word z d r = let r₀ = r.0 in let r₁ = r.1 in small_word z omega omega
+pub Rom-word : (z : ℤ) (d : ℕ) → Rom z d → to_ℤ w64 (of_ℤ w64 z) ≡ z
+Rom-word z d r = let r₀ = r.0 in let r₁ = r.1 in small_word z omega omega

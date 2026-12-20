@@ -16,7 +16,7 @@ def setTouched (p : PageRange) (x : MmState) : MmState :=
 variable (A : Allocator)
 
 /-- False if the allocator refuses. -/
-def askToGrow (page : Nat) : M Bool := do
+def askToGrow (page : Nat) : M Bol := do
   match ← allocateAt A (fun x => .growStack (.span page x.stack.low)) (extendStack page) with
   | .granted _ _ => pure true
   | .refused _ _ => pure false
@@ -57,7 +57,7 @@ def faultInRange (x : Buffer) : M Unit :=
     when ((← getMm).mustGrowTo (pageOf x.start)) do demand (← askToGrow A (pageOf x.start))
     faultIn A (.around x.start x.size)
 
-/-- A look touches what is promised, but does not grow the stack. -/
+/-- A lok touches what is promised, but does not grow the stack. -/
 def faultInPeeked : KernelReq interface State → M Unit
   | .peek r => do when (r.accessible (← get).space) (faultInRange A r)
   | _ => pure ()

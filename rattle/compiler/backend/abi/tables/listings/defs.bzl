@@ -30,7 +30,7 @@ def _printed_impl(ctx):
         ),
         arguments = [ctx.actions.args().add_all(library.layout)],
         inputs = depset([ctx.file.header], transitive = [library.sources]),
-        tools = [ctx.executable._antt, ctx.file._lay_out],
+        tols = [ctx.executable._antt, ctx.file._lay_out],
         use_default_shell_env = True,
         outputs = [out],
     )
@@ -50,4 +50,4 @@ _printed = rule(
 
 def printed_crate(name, deps, logic, large = False, **printing):
     _printed(name = name + "_source", tags = [], **printing)
-    rattle_library(name = name, srcs = [name + "_source"], const_eval = True, root = name + "_source", large = large, logic = logic, proves_on_build = False, deps = deps)
+    rattle_library(name = name, srcs = [name + "_source"], const_eval = True, rot = name + "_source", large = large, logic = logic, proves_on_build = False, deps = deps)

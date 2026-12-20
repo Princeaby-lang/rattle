@@ -39,14 +39,14 @@ use RattleThreads.Machine as Middle
 from RattleThreads.Machine use
     Phase, Task, answered, by_kernel, code_bytes, entered, in_kernel, other_step, with_task, working
 from RattleThreads.Runs use is_buffered, service_of, stays, then_steps
-from RattleX86Words.Proofs.Bits use and_assoc, bit-and, bit-zero, same_bits
-from RattleX86Words.Proofs.Lanes use ofBytes-eq-ofNat
+from RattleX86Words.Profs.Bits use and_assoc, bit-and, bit-zero, same_bits
+from RattleX86Words.Profs.Lanes use ofBytes-eq-ofNat
 use X86.Base.Bits
 from X86.Base.Bits use Bits, Byte, ofNat, toNat
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use beq_self, by_cases, by_option, get_set_other, get_set_same
-from X86.Proofs.Unfold use all
+from X86.Profs.Basics use beq_self, by_cases, by_option, get_set_other, get_set_same
+from X86.Profs.Unfold use all
 from X86.State.Regs use r10, rdi, rdx, rsi
 from X86.State.Translation use AccessKind
 use X86.Std.BitVec
@@ -57,7 +57,7 @@ from X86User.Abi.Signal use SA_IMMUTABLE, SIGPIPE, SIG_DFL, SIG_IGN, SI_USER, Si
 use X86User.Abi.Sysno
 from X86User.Abi.Sysno use Sysno
 from X86User.Linux.Children use forgetChildren, forgetIfDeclined, onChildren
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use Notice, SigInfo
 from X86User.Linux.Mm.Pages use MmState-bufferMustFault
 from X86User.Linux.Mm.UserCopy use copyFromUser, failIfFaults, splitByPage
@@ -79,18 +79,18 @@ from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get, getModifyState, request
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq, ask, ret
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     all_of_mem, and_false, any_append, filter_none, mem_append, mem_filter, ofNat_toNat, of_find?
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb, ltb
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_transfer : {processor : Processor} → Task processor → Bool
+abbrev pub is_transfer : {processor : Processor} → Task processor → Bol
 is_transfer (in_kernel _ (transfers _) _) = true
 is_transfer _ = false
 
@@ -129,7 +129,7 @@ mod _ (target : U64) (detail : Bits 256) where
   }
 
   pipe_facts : (timerOf pipe_signal ≡ none) × (isQueueable pipe_signal ≡ false)
-  unfolding x86_user-specs-Proofs-Unfold-all
+  unfolding x86_user-specs-Profs-Unfold-all
   pipe_facts = (refl, refl)
 
   mod _ (kernel : State) (ignores : IgnoresPipe kernel.current) where
@@ -141,7 +141,7 @@ mod _ (target : U64) (detail : Bits 256) where
     unfolding State-isFatal
     is_not_fatal = grind_qf only (ap (λ (it : Disposition). it == Disposition.kill) is_ignored)
 
-    only_queues : (at_once : Bool)
+    only_queues : (at_once : Bol)
         → postSignal pipe_signal at_once kernel ≡ (
             if State-keepsSignal kernel pipe_signal
             then record kernel { pending = kernel.pending ++ [ pipe_signal ] }
@@ -159,19 +159,19 @@ mod _ (target : U64) (detail : Bits 256) where
         → group.blocks_pipe ≡ true
     unfolding State-keepsSignal
     kept_if_blocked group kept =
-        let is_moot : State-effectiveDisposition kernel SIGPIPE != Disposition.ignore ≡ false =
+        let is_mot : State-effectiveDisposition kernel SIGPIPE != Disposition.ignore ≡ false =
           unfold State-effectiveDisposition in
           by_cases kernel.unkillable (λ on. simp (on, is_ignored)) λ off. simp (off, is_ignored) in
         let named = List.find? (λ (it : KernelTask). it.tid == target) kernel.tasks in
         by_option named (λ nobody. absurd (grind_qf only (kept, ap Option.isSome nobody)))
-          λ it found. grind_qf only (kept, is_moot,
+          λ it found. grind_qf only (kept, is_mot,
             ap (Option.all λ (own : KernelTask). sigismember own.blocked SIGPIPE) found,
             (group.masks it (of_find? _ kernel.tasks found).0).1.0)
 
   posts : {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
       → Sees slot stay.local now
       → is_transfer stay.local.task ≡ true
-      → (is_dropped at_once : Bool)
+      → (is_dropped at_once : Bol)
       → Becomes slot stay now
           (if is_dropped then now.kernel else postSignal pipe_signal at_once now.kernel)
           now.events stay.local
@@ -183,7 +183,7 @@ mod _ (target : U64) (detail : Bits 256) where
           ((sees.sound stay.local.id).is_set_up wants (rw (own_task sees awake) is_service)) in
       let old = sees.scene.group in
       let group = record now.kernel.current { pending = now.kernel.pending ++ [ pipe_signal ] } in
-      let same : (wanted : Signo → Bool) (number : ℕ)
+      let same : (wanted : Signo → Bol) (number : ℕ)
           → has_trap wanted group.pending number ≡ has_trap wanted now.kernel.pending number =
         λ wanted number.
           grind_qf only
@@ -205,7 +205,7 @@ mod _ (target : U64) (detail : Bits 256) where
         (sym (only_queues now.kernel ignores at_once))
         (by_cases (State-keepsSignal now.kernel pipe_signal)
           (λ on. simp on (
-            changes_group stay sees group stay.local.mood
+            changes_group stay sees group stay.local.mod
               (record {
                 is_usual = old.is_usual;
                 are_default = old.are_default;
@@ -234,8 +234,8 @@ mod _ (target : U64) (detail : Bits 256) where
               (kept slot)
               (seating_group sees.scene.seating group refl (λ it. it) (λ _ _ _ _ _ it. it)
                 sees.scene.seating.has_cause)
-              (feels_kept sees.scene.group (kept (suc slot)) slot omega stay.local.mood (λ _ it. it)
-                sees.knows.mood)))
+              (feels_kept sees.scene.group (kept (suc slot)) slot omega stay.local.mod (λ _ it. it)
+                sees.knows.mod)))
           λ off. simp off (unchanged sees))
 
 pub wp_raise_pipe :
@@ -245,7 +245,7 @@ pub wp_raise_pipe :
     → is_transfer stay.local.task ≡ true
     → Returns tt stay
     → Wp slot Returns Fails (raiseOnSelf slot none signal) stay
-unfolding raiseOnSelf selfSigInfo postInternal pick killDuringDump void chance choose get
+unfolding raiseOnSelf selfSigInfo postInternal pick killDuringDump void chance chose get
     getModifyState request KernelProg.bind
 wp_raise_pipe {slot} {stay} _ is_pipe in_transfer holds =
     wp_same (raiseOnSelf slot none SIGPIPE) (ap (raiseOnSelf slot none) (sym is_pipe)) (record {
@@ -262,7 +262,7 @@ wp_raise_pipe {slot} {stay} _ is_pipe in_transfer holds =
 
 mod _ {world : Subscription} (kernel : State) (old : IsGroup world kernel.current)
     (action : Sigaction) where
-  abbrev is_kept : SigInfo → Bool
+  abbrev is_kept : SigInfo → Bol
   is_kept it = not (List.contains [ SIGPIPE ] it.signo)
 
   abbrev ignoring : ProcessState
@@ -293,14 +293,14 @@ mod _ {world : Subscription} (kernel : State) (old : IsGroup world kernel.curren
     | inr never ↦ elim never [ ]
   ]
 
-  same_traps : (wanted : Signo → Bool) (number : ℕ)
+  same_traps : (wanted : Signo → Bol) (number : ℕ)
       → has_trap wanted ignoring.pending number ≡ has_trap wanted kernel.pending number
   same_traps wanted number =
       filter_keeps_any (is_trap_among wanted number) is_kept (λ _ trap. grind_qf only trap)
         kernel.pending
 
   same_handler :
-      (is_panic : Bool) → trap_handler is_panic ignoring ≡ trap_handler is_panic kernel.current
+      (is_panic : Bol) → trap_handler is_panic ignoring ≡ trap_handler is_panic kernel.current
   same_handler is_panic =
       ap (λ (it : Sigaction). it.handler)
         (get_set_other kernel.actions SIGPIPE (trap_signo is_panic) action (grind_qf only tt))
@@ -367,7 +367,7 @@ never_frozen : (flags : U64) → has (flags &&& knownFlags) SA_IMMUTABLE ≡ fal
 unfolding has
 never_frozen flags =
     let apart : knownFlags &&& SA_IMMUTABLE ≡ 0 # 64 =
-      unfold x86_user-specs-Proofs-Unfold-all in refl in
+      unfold x86_user-specs-Profs-Unfold-all in refl in
     let nothing : flags &&& 0 # 64 ≡ 0 # 64 =
       same_bits _ _ λ i _. rw (bit-and, bit-zero) (and_false _) in
     rw (and_assoc, apart, nothing, beq_self)
@@ -450,7 +450,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (plac
   abbrev the_service : Service
   the_service = sets_up (range (toNat place) 32)
 
-  abbrev setting_up : Phase → (is_drained : Bool) → Stay setup
+  abbrev setting_up : Phase → (is_drained : Bol) → Stay setup
   setting_up phase is_drained = record (entering setup id (in_kernel registers the_service phase)) {
     local.is_drained = is_drained;
     pins = [ settings ];
@@ -531,9 +531,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (plac
                   | inl it ↦ inl (same ∙ it)
                   | inr it ↦ inr (it.0, same ∙ it.1)
                 ];
-                mood =
-                    feels_kept sees.scene.group (kept slot) other differ theirs.mood (λ _ it. it)
-                      knows.mood;
+                mod =
+                    feels_kept sees.scene.group (kept slot) other differ theirs.mod (λ _ it. it)
+                      knows.mod;
                 reserved = knows.reserved;
                 drained = knows.drained;
                 seen = knows.seen;
@@ -542,9 +542,9 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (plac
         knows = record {
           seat = sees.knows.seat;
           task = inl (assigned_own now.process.tasks id task);
-          mood =
+          mod =
               feels_kept sees.scene.group (kept (suc slot)) slot omega calm (λ _ it. it)
-                sees.knows.mood;
+                sees.knows.mod;
           reserved = tt;
           drained = sees.knows.drained;
           seen = sees.knows.seen;
@@ -585,7 +585,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (plac
                   knows = record {
                     seat = sees.knows.seat;
                     task = inl (assigned_own now.process.tasks id last.task);
-                    mood = sees.knows.mood;
+                    mod = sees.knows.mod;
                     reserved = tt;
                     drained = sees.knows.drained;
                     seen = sees.knows.seen;
@@ -616,7 +616,7 @@ is_word : (word : U64) (n : ℕ) → toNat word ≡ n → word ≡ n # 64
 is_word word _ same = sym (ofNat_toNat word) ∙ ap (ofNat 64) same
 
 call_facts : (Sysno.number Sysno.rt_sigaction ≡ 13) × (Bits.field (13 # 64) 0 32 ≡ SIGPIPE)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 call_facts = (refl, refl)
 
 pub provides_sigaction : (setup : Setup) → Provides setup Sysno.rt_sigaction

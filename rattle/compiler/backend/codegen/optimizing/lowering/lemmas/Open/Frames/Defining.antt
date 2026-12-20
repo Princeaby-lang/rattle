@@ -41,7 +41,7 @@ from RattleIntegers.Integer use negsuc
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.Option use some, some as Some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -98,14 +98,14 @@ mod _ (pass : Lowering) (shared : Shared) {out : Builder} {start : Addr} (pointe
       → (loan.local ≡ local) × IsIn (loan_of loan) (loans_in pass)
       → Meets loan need
       → Sources pass (with_out pass out) shared shared (Operand.Copy local) need start loan
-  sources_loan local _ loan is_register loose (same, listed) meets = record {
+  sources_loan local _ loan is_register lose (same, listed) meets = record {
     is_local = λ other is_other. same ∙ (cc only is_other);
     meets = meets;
     finds = record {
       steps =
           steps_so _ (steps_by_acting shared pass (finds_address pointer start early computes))
             λ _ _ _ _ _ (has, _) found is_open.
-              let (own, is_home) = has.other_homes local loose (is_open local refl) in
+              let (own, is_home) = has.other_homes local lose (is_open local refl) in
               (rw same refl,
                 source_by_loan (loans_in pass) local own (rw same is_home) listed
                   (rw (← is_register) found));
@@ -159,12 +159,12 @@ pub points_to_value :
     → Lends (loans_in pass) (loans_in other) loan
     → is_fixed shared loan.local ≡ false
     → Defining pass (record pass { out = out; loans = other.loans }) shared shared loan place
-points_to_value pass other shared {out} loan place moves lends loose =
+points_to_value pass other shared {out} loan place moves lends lose =
     steps_so _
       (steps_then (steps_by_acting shared pass (points_at _ place moves))
         (steps_with_loans (with_out pass out) other shared))
       λ _ _ _ _ _ (has, _) (_, points, (same, _), _) is_open.
-        let (own, is_home) = has.other_homes loan.local loose is_open in
+        let (own, is_home) = has.other_homes loan.local lose is_open in
         rw (← same) (defines_by_pointing loan.local own is_home lends (points _ own is_home))
 
 pub copies_in :

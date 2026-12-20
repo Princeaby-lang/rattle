@@ -20,11 +20,11 @@ from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Lemmas.Values use low_part_of_bytes, word_bytes-load
 from RattleLemmas.Memory use Permission, allowed, load_bytes
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use allowed_at, allowed_of_each, load_bytes-lt
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Memory use allowed_at, allowed_of_each, load_bytes-lt
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleTables.Table use IsIn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -42,12 +42,12 @@ IsFloatPlace index _ = index ≡ 0
 mod _ (program : Program)
     (any_is_zero : op_at program 0 ≡ record nothing { kind = Kind.Constant; class = 0 })
     (index : ℕ) where
-  abbrev pub is_on : (is_float : Bool) → Bool
+  abbrev pub is_on : (is_float : Bol) → Bol
   is_on is_float =
       let is_one = eqb (op_at program index).class 16 in
       eqb index 0 || cond is_float is_one (not is_one)
 
-  side_is_class : (is_float : Bool) (own : ℕ)
+  side_is_class : (is_float : Bol) (own : ℕ)
       → Suits program index (Place.Register own)
       → is_on is_float ≡ true
       → may_hold is_float own ≡ true
@@ -74,7 +74,7 @@ pub suited_is_apart : (program : Program) (index : ℕ) (place : Place)
 suited_is_apart program index (Place.Register own) suits =
     by_side (eqb (op_at program index).class 16) suits.1
   where
-    by_side : (is_float : Bool) → may_hold is_float own ≡ true → (own < 32) × ¬ IsIn own scratch
+    by_side : (is_float : Bol) → may_hold is_float own ≡ true → (own < 32) × ¬ IsIn own scratch
     by_side true holds = grind_qf only holds
     by_side false holds = grind_qf only holds
 suited_is_apart _ _ (Place.Constant _) _ = tt
@@ -168,7 +168,7 @@ operand_fits _ _ _ never = absurd never
 
 -- ## Fewer bytes
 
-pub allows_fewer : (can : Permission → Bool) (rights : ℕ → Permission) (more fewer at : ℕ)
+pub allows_fewer : (can : Permission → Bol) (rights : ℕ → Permission) (more fewer at : ℕ)
     → fewer ≤ more
     → allowed can rights more at ≡ true
     → allowed can rights fewer at ≡ true

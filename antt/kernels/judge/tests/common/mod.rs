@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Core text, read as far as the tests need it, and sent through the door.
+//! Core text, read as far as the tests need it, and sent through the dor.
 
 use antt_judge::Kernel;
 use num_bigint::BigUint;
 use std::collections::HashMap;
 
 /// A node: its tag, what stands before the children, whether they are counted, and the children.
-struct T(u8, Vec<Op>, bool, Vec<T>);
+struct T(u8, Vec<Op>, bol, Vec<T>);
 
 enum Op {
     Number(u64),
@@ -54,7 +54,7 @@ const ENDS: &[&str] = &[
 ];
 
 impl<'a> Reader<'a> {
-    fn eat(&mut self, word: &str) -> bool {
+    fn eat(&mut self, word: &str) -> bol {
         self.words.pop_if(|w| *w == word).is_some()
     }
 
@@ -427,9 +427,9 @@ impl<'a> Reader<'a> {
     }
 
     /// What stands before each arrow, and what is last. What `binds` stays in scope.
-    fn arrows(&mut self, binds: impl Fn(&T) -> bool) -> (Vec<(&'a str, T)>, T) {
+    fn arrows(&mut self, binds: impl Fn(&T) -> bol) -> (Vec<(&'a str, T)>, T) {
         let mut all = Vec::new();
-        loop {
+        lop {
             let some = self.binders().unwrap_or(vec![("_", vec![])]);
             for (x, ty) in some {
                 let t = if ty.is_empty() {
@@ -484,7 +484,7 @@ fn level(out: &mut Vec<u8>, n: u64, param: Option<u64>) {
     }
 }
 
-/// A part's nodes, and how many names and levels the door has been told. Each is told anew.
+/// A part's nodes, and how many names and levels the dor has been told. Each is told anew.
 #[derive(Default)]
 struct Writer {
     nodes: Vec<u8>,
@@ -564,7 +564,7 @@ pub fn answers(file: &str, steps: u64, bytes: u64) -> Vec<(String, u8)> {
     let items = file.split("\n\n").filter(|item| !item.starts_with("--"));
     let items = items.filter(|item| !item.trim().is_empty());
     let items = Vec::from_iter(items.map(|item| words(&(item.trim().to_string() + "\n"))));
-    let (mut r, mut w, mut door) = (
+    let (mut r, mut w, mut dor) = (
         Reader::default(),
         Writer::default(),
         Kernel::open().connect(),
@@ -574,7 +574,7 @@ pub fn answers(file: &str, steps: u64, bytes: u64) -> Vec<(String, u8)> {
         [steps, bytes].into_iter().for_each(|n| put(&mut frame, n));
         frame.extend(part);
         assert!(
-            door.exchange(&frame, 0, &mut answer),
+            dor.exchange(&frame, 0, &mut answer),
             "{}",
             String::from_utf8_lossy(&answer)
         );

@@ -23,7 +23,7 @@ from Rattle.mir_optimizer.specs.Traversal.Walking use
     Everywhere, InEachArm, Rewrites, RewritesArms, RewritesStatement, Same, Within, maps_abort,
     maps_assign, maps_bulk, maps_call, maps_exit, maps_label, maps_return, maps_store,
     maps_unreachable, maps_vector, rewrite_arm, rewrite_block, rewrite_cond, rewrite_leaf,
-    rewrite_loop, rewrite_next, rewrite_nothing, rewrite_otherwise, rewrite_storage, rewrite_switch
+    rewrite_lop, rewrite_next, rewrite_nothing, rewrite_otherwise, rewrite_storage, rewrite_switch
 from Rattle.mir_optimizer.specs.Traversal.Writing use numbered_arms
 from Rattle.mir_optimizer.specs.Types.Splitting.PassesSplitPlan use Plan
 from RattleDenotation.Context use Context
@@ -35,7 +35,7 @@ from RattleMirOptimizer.Operands use
 from RattleMirOptimizer.Split use
     Part, ReadsFirst, Scatters, Split, SplitLeaf, Splitting, Whole, Wholes, into_part, into_whole,
     no_label, none_gathered, not_split, same_abort, same_exit, same_unreachable, split_block,
-    split_both, split_cond, split_loop, split_skip, split_storage, split_switch, to_store,
+    split_both, split_cond, split_lop, split_skip, split_storage, split_switch, to_store,
     whole_constant, whole_return, whole_store
 from native.List use drop, get_elem?, get_elem? as slice_get, length, length-map
 from std.List use List, [], map, ◌++◌, ◌∷◌
@@ -172,7 +172,7 @@ mod _ (s : Splitting) where
         → Split s (old ⨾ skip) new
     split_statement (rewrite_leaf _ leaf) can _ = leaf can
     split_statement (rewrite_block inner) _ h = split_block (split_of_rewrites inner h)
-    split_statement (rewrite_loop inner) _ h = split_loop (split_of_rewrites inner h)
+    split_statement (rewrite_lop inner) _ h = split_lop (split_of_rewrites inner h)
     split_statement (rewrite_storage {x} {ty} {old = body} {new = written} kept inner) _ h =
         subst (Split s (with_storage x ty body ⨾ skip)) (sym (kept.1 written))
           (split_storage x ty kept.0 (split_of_rewrites inner h))

@@ -7,7 +7,7 @@
 --
 -- The main defs are `Polynomial.div_by_monic` and `Polynomial.mod_by_monic`.
 -- The compatibility between these is given by `Polynomial.mod_by_monic-add-div`.
--- We also define `Polynomial.root_multiplicity`.
+-- We also define `Polynomial.rot_multiplicity`.
 
 from mathlib.Algebra.Arithmetic.NatCast use has_nat_cast as Nat-has_nat_cast, ℕ↑
 from mathlib.Algebra.BigOperators.Group.Finset.Defs use ∑∈, ∑◌
@@ -113,7 +113,7 @@ use mathlib.Data.Set.Subsingleton.Set
 from mathlib.Instances.Parts.Ring use
     basics, cancel_orders, decidables, fields, lattices, linear_ordered_monoids, naturals,
     ordered_rings, polynomials, ring_homs, with_ends
-from mathlib.Order.BooleanAlgebra.Defs use BooleanAlgebra-to_bot, Prop-boolean_algebra
+from mathlib.Order.BoleanAlgebra.Defs use BoleanAlgebra-to_bot, Prop-bolean_algebra
 from mathlib.Order.BoundedOrder.Basic use Pi-has_bot, bot-le, bot-lt_iff_ne-bot, not-lt-bot
 from mathlib.Order.Defs.Lattice use SemilatticeInf-to_partial_order
 from mathlib.Order.Defs.LinearOrder use
@@ -203,7 +203,7 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Domain.Polynomial use
       nat_degree-le_of_dvd, nat_degree-mul
   pub from mathlib.Algebra.Polynomial.Degree.Lemmas.Polynomial use
-      Subsingleton-IsRoot_of_nat_degree-eq-one, nat_degree-mul-C
+      Subsingleton-IsRot_of_nat_degree-eq-one, nat_degree-mul-C
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use
       coeff-eq-zero_of_degree-lt, coeff-eq-zero_of_nat_degree-lt, degree-X-sub-C,
       degree-add-eq_right_of_degree-lt, degree-lt-wf, degree-mul, degree-mul',
@@ -221,7 +221,7 @@ pub mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use
       coeff-zero-eq-eval-zero, map-Injective
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      C-comp, IsRoot, X-comp, comp, eval-C, eval-X, eval-add, eval-comp, eval-mul, eval-sub,
+      C-comp, IsRot, X-comp, comp, eval-C, eval-X, eval-add, eval-comp, eval-mul, eval-sub,
       eval-zero, eval₂, eval₂-mul, eval₂-sub, map, map-add, map-mul, map-zero, mul-comp, pow-comp,
       sub-comp, zero-comp
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
@@ -233,10 +233,10 @@ pub mod Polynomial where
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use Monicᵖ, degree
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.TrailingDegree.Polynomial use trailing_coeff
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
-      IsRootᵖ, eval, eval_ring_hom, eval₂_add_monoid_hom, eval₂_ring_hom
+      IsRotᵖ, eval, eval_ring_hom, eval₂_add_monoid_hom, eval₂_ring_hom
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use def, eq-zero, fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use def, eq-zero, fold
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use
@@ -1075,25 +1075,25 @@ pub mod Polynomial where
           (rw (degree-X-sub-C ⦃ntR = nt⦄ a) (of_decide-eq-true refl)) (Monic.X-sub-C a) h0
 
     -- The largest power of `X - C a` which divides `p`.
-    unfoldable pub root_multiplicity : R → (p : R [X]) → ℕ
-    root_multiplicity a p =
+    unfoldable pub rot_multiplicity : R → (p : R [X]) → ℕ
+    rot_multiplicity a p =
         dite (p ≡ᵖ 𝟘) ⦃h = decidable_eq R ⦃dR = classical_eq⦄ p 𝟘⦄ (λ _. 0)
           λ h0. Nat.find ⦃dp = classical_pred⦄ (FiniteMultiplicity-X-sub-C {p = p} a (dec h0))
 
-    pub root_multiplicity-eq-nat_find_of_ne-zero :
+    pub rot_multiplicity-eq-nat_find_of_ne-zero :
         {p : R [X]} (p0 : p ≢ 𝟘) {a : R}
         ⦃dap : DecidablePred λ (n : ℕ). ¬ᵖ (𝐗 - 𝐂 a) ^ (n + 1) ∣ᵖ p⦄
-        → root_multiplicity a p ≡ Nat.find (FiniteMultiplicity-X-sub-C a p0)
-    unfolding root_multiplicity
-    root_multiplicity-eq-nat_find_of_ne-zero p0 = rw (dite-eq_right λ e. p0 (out_eq e)) (
+        → rot_multiplicity a p ≡ Nat.find (FiniteMultiplicity-X-sub-C a p0)
+    unfolding rot_multiplicity
+    rot_multiplicity-eq-nat_find_of_ne-zero p0 = rw (dite-eq_right λ e. p0 (out_eq e)) (
         ap (λ d. Nat.find ⦃dp = d⦄ _)
           (fun_ext λ n. out_eq ((Decidable.subsingleton _).all_eq' _ _)))
 
-    pub root_multiplicity-eq-multiplicity : ⦃dR : DecidableEq R⦄ (p : R [X]) (a : R)
-        → root_multiplicity a p ≡ (if p ≡ᵖ 𝟘 then 0 else multiplicity (𝐗 - 𝐂 a) p)
-    unfolding ENat.to_nat root_multiplicity WithTop WithTop.rec_top_coe WithTop.untop_d
+    pub rot_multiplicity-eq-multiplicity : ⦃dR : DecidableEq R⦄ (p : R [X]) (a : R)
+        → rot_multiplicity a p ≡ (if p ≡ᵖ 𝟘 then 0 else multiplicity (𝐗 - 𝐂 a) p)
+    unfolding ENat.to_nat rot_multiplicity WithTop WithTop.rec_top_coe WithTop.untop_d
         emultiplicity multiplicity
-    root_multiplicity-eq-multiplicity p a =
+    rot_multiplicity-eq-multiplicity p a =
         by_em (El (p ≡ᵖ 𝟘))
           (λ h.
             dite-eq_left h {t = λ _. 0}
@@ -1120,61 +1120,61 @@ pub mod Polynomial where
                 {α = mathlib.Data.ENat.Defs.ℕ∞})
               (G _ _ _)
 
-    pub root_multiplicity-zero : {x : R} → root_multiplicity x 𝟘 ≡ 0
+    pub rot_multiplicity-zero : {x : R} → rot_multiplicity x 𝟘 ≡ 0
     unfolding AddMonoidAlgebra.coeff_equiv DFunLike.coe Finset.empty Injective.decidable_eq
         List.is_perm List.pmap Multiset.attach Multiset.decidable_forall_multiset Multiset.of_list
-        Multiset.pmap Multiset.zero root_multiplicity to_finsupp_iso
-    root_multiplicity-zero = refl
+        Multiset.pmap Multiset.zero rot_multiplicity to_finsupp_iso
+    rot_multiplicity-zero = refl
 
-    pub root_multiplicity-C : (r a : R) → root_multiplicity a (𝐂 r) ≡ 0
-    root_multiplicity-C r a =
-        by_em (𝐂 r ≡ 𝟘) (λ h. rw (h, root_multiplicity-zero))
+    pub rot_multiplicity-C : (r a : R) → rot_multiplicity a (𝐂 r) ≡ 0
+    rot_multiplicity-C r a =
+        by_em (𝐂 r ≡ 𝟘) (λ h. rw (h, rot_multiplicity-zero))
           λ n.
             let nt = Nontrivial-of_Polynomial-ne n in
             let hlt : nat_degree (𝐂 r) < nat_degree (𝐗 - 𝐂 a) =
               rw (nat_degree-C, nat_degree-sub-C, nat_degree-X ⦃ntR = nt⦄) (Nat.lt-succ_self 0) in
-            rw (root_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ (𝐂 r) a,
+            rw (rot_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ (𝐂 r) a,
                 ite-eq_right λ e. n (out_eq e),
                 multiplicity-eq-zero_of_not-dvd
                   (Monic.not-dvd_of_nat_degree-lt (Monic.X-sub-C a) n hlt))
               refl
 
-    pub pow-root_multiplicity-dvd : (p : R [X]) (a : R) → (𝐗 - 𝐂 a) ^ root_multiplicity a p ∣ p
-    pow-root_multiplicity-dvd p a =
+    pub pow-rot_multiplicity-dvd : (p : R [X]) (a : R) → (𝐗 - 𝐂 a) ^ rot_multiplicity a p ∣ p
+    pow-rot_multiplicity-dvd p a =
         by_em (p ≡ 𝟘)
           (λ h.
-            subst (λ q. (𝐗 - 𝐂 a) ^ root_multiplicity a q ∣ q) (sym h)
-              (subst (λ k. (𝐗 - 𝐂 a) ^ k ∣ 𝟘) (sym root_multiplicity-zero)
+            subst (λ q. (𝐗 - 𝐂 a) ^ rot_multiplicity a q ∣ q) (sym h)
+              (subst (λ k. (𝐗 - 𝐂 a) ^ k ∣ 𝟘) (sym rot_multiplicity-zero)
                 (subst (λ y. y ∣ 𝟘) (sym (pow-zero (𝐗 - 𝐂 a))) (one-dvd _))))
           λ n.
-            rw (root_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ p a,
+            rw (rot_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ p a,
                 ite-eq_right λ e. n (out_eq e))
               (pow-multiplicity-dvd _ _)
 
-    pub pow-mul-div_by_monic-root_multiplicity-eq : (p : R [X]) (a : R)
-        → (𝐗 - 𝐂 a) ^ root_multiplicity a p * (p /ₘ (𝐗 - 𝐂 a) ^ root_multiplicity a p) ≡ p
-    pow-mul-div_by_monic-root_multiplicity-eq p a =
-        let hm = Monic.pow (Monic.X-sub-C a) (root_multiplicity a p) in
-        let h0 : p %ₘ ((𝐗 - 𝐂 a) ^ root_multiplicity a p) ≡ 𝟘 =
-          (mod_by_monic-eq-zero_iff_dvd hm).1 (pow-root_multiplicity-dvd p a) in
+    pub pow-mul-div_by_monic-rot_multiplicity-eq : (p : R [X]) (a : R)
+        → (𝐗 - 𝐂 a) ^ rot_multiplicity a p * (p /ₘ (𝐗 - 𝐂 a) ^ rot_multiplicity a p) ≡ p
+    pow-mul-div_by_monic-rot_multiplicity-eq p a =
+        let hm = Monic.pow (Monic.X-sub-C a) (rot_multiplicity a p) in
+        let h0 : p %ₘ ((𝐗 - 𝐂 a) ^ rot_multiplicity a p) ≡ 𝟘 =
+          (mod_by_monic-eq-zero_iff_dvd hm).1 (pow-rot_multiplicity-dvd p a) in
         sym (zero-add _)
-        ∙ ap (λ z. z + (𝐗 - 𝐂 a) ^ root_multiplicity a p * (p /ₘ (𝐗 - 𝐂 a) ^ root_multiplicity a p))
+        ∙ ap (λ z. z + (𝐗 - 𝐂 a) ^ rot_multiplicity a p * (p /ₘ (𝐗 - 𝐂 a) ^ rot_multiplicity a p))
             (sym h0)
         ∙ mod_by_monic-add-div p _
 
-    pub exists_eq-pow-root_multiplicity-mul-and-not-dvd : (p : R [X]) (hp : p ≢ 𝟘) (a : R)
-        → ∃ λ (q : R [X]). p ≡ (𝐗 - 𝐂 a) ^ root_multiplicity a p * q × ¬ 𝐗 - 𝐂 a ∣ q
-    exists_eq-pow-root_multiplicity-mul-and-not-dvd p hp a =
-        rw (root_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ p a,
+    pub exists_eq-pow-rot_multiplicity-mul-and-not-dvd : (p : R [X]) (hp : p ≢ 𝟘) (a : R)
+        → ∃ λ (q : R [X]). p ≡ (𝐗 - 𝐂 a) ^ rot_multiplicity a p * q × ¬ 𝐗 - 𝐂 a ∣ q
+    exists_eq-pow-rot_multiplicity-mul-and-not-dvd p hp a =
+        rw (rot_multiplicity-eq-multiplicity ⦃dR = Classical.dec_eq R⦄ p a,
             ite-eq_right λ e. hp (out_eq e))
           (FiniteMultiplicity.exists_eq-pow-mul-and-not-dvd (FiniteMultiplicity-X-sub-C a hp))
 
-    -- The multiplicity of `a` as root of a nonzero polynomial `p` is at least `n` iff
+    -- The multiplicity of `a` as rot of a nonzero polynomial `p` is at least `n` iff
     -- `(X - a) ^ n` divides `p`.
-    pub le-root_multiplicity_iff :
-        {p : R [X]} (p0 : p ≢ 𝟘) {a : R} {n : ℕ} → n ≤ root_multiplicity a p ↔ (𝐗 - 𝐂 a) ^ n ∣ p
-    unfolding root_multiplicity ◌<ᵖ◌ ◌≤ᵖ◌
-    le-root_multiplicity_iff {p} p0 {a} {n} =
+    pub le-rot_multiplicity_iff :
+        {p : R [X]} (p0 : p ≢ 𝟘) {a : R} {n : ℕ} → n ≤ rot_multiplicity a p ↔ (𝐗 - 𝐂 a) ^ n ∣ p
+    unfolding rot_multiplicity ◌<ᵖ◌ ◌≤ᵖ◌
+    le-rot_multiplicity_iff {p} p0 {a} {n} =
         rw (dite-eq_right (λ e. p0 (out_eq e)) {α = ℕ}) (λ h. go n ((L n).0 h),
           λ h. (L n).1 λ m hm e. out_not e (Dvd.dvd-trans (pow-dvd-pow _ hm) h))
       where
@@ -1192,32 +1192,32 @@ pub mod Polynomial where
             by_em (El ((𝐗 - 𝐂 a) ^ (k + 1) ∣ᵖ p)) (λ x. x)
               λ nx. absurd (f k (Nat.lt-succ_self k) (in_not nx))
 
-    pub root_multiplicity-le_iff : {p : R [X]} (p0 : p ≢ 𝟘) (a : R) (n : ℕ)
-        → root_multiplicity a p ≤ n ↔ ¬ (𝐗 - 𝐂 a) ^ (n + 1) ∣ p
-    root_multiplicity-le_iff p0 a n =
+    pub rot_multiplicity-le_iff : {p : R [X]} (p0 : p ≢ 𝟘) (a : R) (n : ℕ)
+        → rot_multiplicity a p ≤ n ↔ ¬ (𝐗 - 𝐂 a) ^ (n + 1) ∣ p
+    rot_multiplicity-le_iff p0 a n =
         Iff.trans (Iff.symm (Iff.trans not-le Nat.lt-add-one_iff))
-          (Iff.not (le-root_multiplicity_iff p0))
+          (Iff.not (le-rot_multiplicity_iff p0))
 
     -- The multiplicity of `p + q` is at least the minimum of the multiplicities.
-    pub root_multiplicity-add : {p q : R [X]} (a : R) (hzero : p + q ≢ 𝟘)
-        → min (root_multiplicity a p) (root_multiplicity a q) ≤ root_multiplicity a (p + q)
-    root_multiplicity-add {p} {q} a hzero =
-        (le-root_multiplicity_iff hzero).1
-          (min-pow-dvd-add (pow-root_multiplicity-dvd p a) (pow-root_multiplicity-dvd q a))
+    pub rot_multiplicity-add : {p q : R [X]} (a : R) (hzero : p + q ≢ 𝟘)
+        → min (rot_multiplicity a p) (rot_multiplicity a q) ≤ rot_multiplicity a (p + q)
+    rot_multiplicity-add {p} {q} a hzero =
+        (le-rot_multiplicity_iff hzero).1
+          (min-pow-dvd-add (pow-rot_multiplicity-dvd p a) (pow-rot_multiplicity-dvd q a))
 
-    pub pow-root_multiplicity-not-dvd :
-        {p : R [X]} (p0 : p ≢ 𝟘) (a : R) → ¬ (𝐗 - 𝐂 a) ^ (root_multiplicity a p + 1) ∣ p
-    pow-root_multiplicity-not-dvd p0 a = simp (← root_multiplicity-le_iff p0) (le_refl _)
+    pub pow-rot_multiplicity-not-dvd :
+        {p : R [X]} (p0 : p ≢ 𝟘) (a : R) → ¬ (𝐗 - 𝐂 a) ^ (rot_multiplicity a p + 1) ∣ p
+    pow-rot_multiplicity-not-dvd p0 a = simp (← rot_multiplicity-le_iff p0) (le_refl _)
 
-    -- See `Polynomial.root_multiplicity-eq-nat_trailing_degree` for the general case.
-    pub root_multiplicity-eq-nat_trailing_degree' :
-        {p : R [X]} → root_multiplicity 𝟘 p ≡ nat_trailing_degree p
+    -- See `Polynomial.rot_multiplicity-eq-nat_trailing_degree` for the general case.
+    pub rot_multiplicity-eq-nat_trailing_degree' :
+        {p : R [X]} → rot_multiplicity 𝟘 p ≡ nat_trailing_degree p
     unfolding trailing_coeff
-    root_multiplicity-eq-nat_trailing_degree' {p} =
-        by_em (p ≡ 𝟘) (λ h. rw (h, root_multiplicity-zero) (sym nat_trailing_degree-zero))
+    rot_multiplicity-eq-nat_trailing_degree' {p} =
+        by_em (p ≡ 𝟘) (λ h. rw (h, rot_multiplicity-zero) (sym nat_trailing_degree-zero))
           λ n.
             le_antisymm
-              ((root_multiplicity-le_iff n 𝟘 (nat_trailing_degree p)).1 λ hx.
+              ((rot_multiplicity-le_iff n 𝟘 (nat_trailing_degree p)).1 λ hx.
                 trailing_coeff_nonzero_iff_nonzero.1 n (
                   X-pow-dvd_iff.0
                     (rw
@@ -1226,7 +1226,7 @@ pub mod Polynomial where
                         sub-zero (X {R = R}))
                       at hx)
                     (nat_trailing_degree p) (Nat.lt-add-one _)))
-              ((le-root_multiplicity_iff n).1 (
+              ((le-rot_multiplicity_iff n).1 (
                 rw
                   (mathlib.Algebra.Group.Hom.Defs.map-zero {M = R} {N = R [X]} {F = R →+* (R [X])}
                       C,
@@ -1266,9 +1266,9 @@ pub mod Polynomial where
                   ∙ ap (λ c. 𝐂 c)
                       (sym (eval-C {x = a}) ∙ ap (eval a) (sym (eq-C_of_degree-le-zero d0)) ∙ h))
 
-      pub mul-div_by_monic-eq_iff_IsRoot :
-          {a : R} {p : R [X]} → (𝐗 - 𝐂 a) * (p /ₘ (𝐗 - 𝐂 a)) ≡ p ↔ IsRoot p a
-      mul-div_by_monic-eq_iff_IsRoot {a} {p} =
+      pub mul-div_by_monic-eq_iff_IsRot :
+          {a : R} {p : R [X]} → (𝐗 - 𝐂 a) * (p /ₘ (𝐗 - 𝐂 a)) ≡ p ↔ IsRot p a
+      mul-div_by_monic-eq_iff_IsRot {a} {p} =
           Iff.trans
             (λ h.
                 let e : eval a ((𝐗 - 𝐂 a) * (p /ₘ (𝐗 - 𝐂 a))) ≡ 𝟘 =
@@ -1280,89 +1280,89 @@ pub mod Polynomial where
               λ h.
                 let e1 : p %ₘ (𝐗 - 𝐂 a) ≡ 𝟘 = rw (mod_by_monic-X-sub-C-eq-C-eval p a, h, C_0) in
                 let e2 = mod_by_monic-add-div p (𝐗 - 𝐂 a) in sym (zero-add _) ∙ rw e1 at e2)
-            (Iff.symm IsRoot.def)
+            (Iff.symm IsRot.def)
 
-      pub dvd_iff_IsRoot : {a : R} {p : R [X]} → 𝐗 - 𝐂 a ∣ p ↔ IsRoot p a
-      dvd_iff_IsRoot {a} {p} =
-          (λ h. IsRoot.def.1 (C_inj.0 (
+      pub dvd_iff_IsRot : {a : R} {p : R [X]} → 𝐗 - 𝐂 a ∣ p ↔ IsRot p a
+      dvd_iff_IsRot {a} {p} =
+          (λ h. IsRot.def.1 (C_inj.0 (
                 sym (mod_by_monic-X-sub-C-eq-C-eval p a)
                 ∙ (mod_by_monic-eq-zero_iff_dvd (Monic.X-sub-C a)).1 h
                 ∙ sym C_0)),
-            λ h. dvd_of_mul_right_eq (p /ₘ (𝐗 - 𝐂 a)) (mul-div_by_monic-eq_iff_IsRoot.1 h))
+            λ h. dvd_of_mul_right_eq (p /ₘ (𝐗 - 𝐂 a)) (mul-div_by_monic-eq_iff_IsRot.1 h))
 
       pub X-sub-C-dvd-sub-C-eval : {a : R} {p : R [X]} → 𝐗 - 𝐂 a ∣ p - 𝐂 (eval a p)
-      unfolding IsRootᵖ
-      X-sub-C-dvd-sub-C-eval {p} = dvd_iff_IsRoot.1 (in_eq (rw (eval-sub p, eval-C, sub_self)))
+      unfolding IsRotᵖ
+      X-sub-C-dvd-sub-C-eval {p} = dvd_iff_IsRot.1 (in_eq (rw (eval-sub p, eval-C, sub_self)))
 
       pub mod_by_monic-X : (p : R [X]) → p %ₘ 𝐗 ≡ 𝐂 (eval 𝟘 p)
       mod_by_monic-X p = rw (C_0, sub-zero {G = R [X]} 𝐗) at (mod_by_monic-X-sub-C-eq-C-eval p 𝟘)
 
-    pub eval₂-mod_by_monic-eq_self_of_root {κ} :
+    pub eval₂-mod_by_monic-eq_self_of_rot {κ} :
         {S : Type κ} ⦃cS : Coded S⦄ ⦃rR : CommRing R⦄ ⦃rS : CommRing S⦄ {f : R →+* S} {p q : R [X]}
         {x : S} (hx : eval₂ f x q ≡ 𝟘)
         → eval₂ f x (p %ₘ q) ≡ eval₂ f x p
-    eval₂-mod_by_monic-eq_self_of_root {f} {p} {q} {x} hx = rw (mod_by_monic-eq-sub-mul-div p q,
+    eval₂-mod_by_monic-eq_self_of_rot {f} {p} {q} {x} hx = rw (mod_by_monic-eq-sub-mul-div p q,
         eval₂-sub f, eval₂-mul f x, hx, zero-mul (eval₂ f x (p /ₘ q)), sub-zero (eval₂ f x p))
 
     pub sub-dvd-eval-sub : ⦃rR : CommRing R⦄ (a b : R) (p : R [X]) → a - b ∣ eval a p - eval b p
     unfolding DFunLike.coe eval eval_ring_hom eval₂_add_monoid_hom eval₂_ring_hom
     sub-dvd-eval-sub a b p =
         let this : 𝐗 - 𝐂 b ∣ p - 𝐂 (eval b p) =
-          simp (dvd_iff_IsRoot, IsRoot.def, eval-sub, eval-C, sub_self {G = R} _) in
+          simp (dvd_iff_IsRot, IsRot.def, eval-sub, eval-C, sub_self {G = R} _) in
         simp (eval-sub, eval-X, eval-C) at (map-dvd {N = R} (eval_ring_hom a) this)
 
-  pub mod IsRoot where
+  pub mod IsRot where
     pub dvd-coeff-zero {ℓ} :
-        {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {p : R [X]} {x : R} (h : IsRoot p x)
+        {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {p : R [X]} {x : R} (h : IsRot p x)
         → x ∣ ⟦ coeff p ⟧ 0
     dvd-coeff-zero {p} {x} h =
         rw (coeff-zero-eq-eval-zero p)
           (neg-dvd.0 (rw (zero-sub x, eq-zero h, sub-zero _) at (sub-dvd-eval-sub 𝟘 x p)))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
-    pub root_multiplicity-eq-zero_iff :
-        {p : R [X]} {x : R} → root_multiplicity x p ≡ 0 ↔ (IsRoot p x → p ≡ 𝟘)
-    root_multiplicity-eq-zero_iff {p} {x} =
+    pub rot_multiplicity-eq-zero_iff :
+        {p : R [X]} {x : R} → rot_multiplicity x p ≡ 0 ↔ (IsRot p x → p ≡ 𝟘)
+    rot_multiplicity-eq-zero_iff {p} {x} =
         let instance iR = classical_eq {α = R} in
-        by_em (p ≡ 𝟘) (λ hp. simp (hp, root_multiplicity-zero, IsRoot.def, eval-zero, logic) tt)
+        by_em (p ≡ 𝟘) (λ hp. simp (hp, rot_multiplicity-zero, IsRot.def, eval-zero, logic) tt)
           λ hp.
-            simp (root_multiplicity-eq-multiplicity, ite-eq_left_iff,
-                multiplicity-eq-zero (FiniteMultiplicity-X-sub-C x hp), dvd_iff_IsRoot, IsRoot.def,
+            simp (rot_multiplicity-eq-multiplicity, ite-eq_left_iff,
+                multiplicity-eq-zero (FiniteMultiplicity-X-sub-C x hp), dvd_iff_IsRot, IsRot.def,
                 not_imp_not, decode)
               Iff.rfl
 
-    pub root_multiplicity-eq-zero :
-        {p : R [X]} {x : R} (h : ¬ IsRoot p x) → root_multiplicity x p ≡ 0
-    root_multiplicity-eq-zero h = grind root_multiplicity-eq-zero_iff
+    pub rot_multiplicity-eq-zero :
+        {p : R [X]} {x : R} (h : ¬ IsRot p x) → rot_multiplicity x p ≡ 0
+    rot_multiplicity-eq-zero h = grind rot_multiplicity-eq-zero_iff
 
-    pub root_multiplicity-pos' :
-        {p : R [X]} {x : R} → 0 < root_multiplicity x p ↔ p ≢ 𝟘 × IsRoot p x
-    root_multiplicity-pos' {p} {x} =
+    pub rot_multiplicity-pos' :
+        {p : R [X]} {x : R} → 0 < rot_multiplicity x p ↔ p ≢ 𝟘 × IsRot p x
+    rot_multiplicity-pos' {p} {x} =
         (λ h.
-            let ne : root_multiplicity x p ≢ 0 = pos_iff_ne-zero.0 h in
-            (λ hp. ne (root_multiplicity-eq-zero_iff.1 λ _. hp),
-              suppose_not λ nr. ne (root_multiplicity-eq-zero_iff.1 λ r. absurd (nr r))),
-          λ (hp, r). pos_iff_ne-zero.1 λ e. hp (root_multiplicity-eq-zero_iff.0 e r))
+            let ne : rot_multiplicity x p ≢ 0 = pos_iff_ne-zero.0 h in
+            (λ hp. ne (rot_multiplicity-eq-zero_iff.1 λ _. hp),
+              suppose_not λ nr. ne (rot_multiplicity-eq-zero_iff.1 λ r. absurd (nr r))),
+          λ (hp, r). pos_iff_ne-zero.1 λ e. hp (rot_multiplicity-eq-zero_iff.0 e r))
 
-    pub root_multiplicity-pos :
-        {p : R [X]} (hp : p ≢ 𝟘) {x : R} → 0 < root_multiplicity x p ↔ IsRoot p x
-    root_multiplicity-pos hp = grind (and_iff_right, root_multiplicity-pos')
+    pub rot_multiplicity-pos :
+        {p : R [X]} (hp : p ≢ 𝟘) {x : R} → 0 < rot_multiplicity x p ↔ IsRot p x
+    rot_multiplicity-pos hp = grind (and_iff_right, rot_multiplicity-pos')
 
-    pub eval-div_by_monic-pow-root_multiplicity-ne-zero :
-        {p : R [X]} (a : R) (hp : p ≢ 𝟘) → eval a (p /ₘ (𝐗 - 𝐂 a) ^ root_multiplicity a p) ≢ 𝟘
+    pub eval-div_by_monic-pow-rot_multiplicity-ne-zero :
+        {p : R [X]} (a : R) (hp : p ≢ 𝟘) → eval a (p /ₘ (𝐗 - 𝐂 a) ^ rot_multiplicity a p) ≢ 𝟘
     unfolding ◌∣ᵖ◌
-    eval-div_by_monic-pow-root_multiplicity-ne-zero {p} a hp e =
-        obtain (dec (dvd_iff_IsRoot.1 (IsRoot.fold e))) λ q hq.
-          let hm : multiplicity (𝐗 - 𝐂 a) p ≡ root_multiplicity a p = sym (
-            root_multiplicity-eq-multiplicity ⦃dR = classical_eq⦄ p a
+    eval-div_by_monic-pow-rot_multiplicity-ne-zero {p} a hp e =
+        obtain (dec (dvd_iff_IsRot.1 (IsRot.fold e))) λ q hq.
+          let hm : multiplicity (𝐗 - 𝐂 a) p ≡ rot_multiplicity a p = sym (
+            rot_multiplicity-eq-multiplicity ⦃dR = classical_eq⦄ p a
             ∙ ite-eq_right (λ e'. hp (out_eq e')) {t = 0}) in
           FiniteMultiplicity.not-pow-dvd_of_multiplicity-lt (FiniteMultiplicity-X-sub-C a hp)
             (rw hm (Nat.lt-succ_self _))
             (dvd_of_mul_right_eq q (
-              ap (λ x. x * q) (pow-succ (𝐗 - 𝐂 a) (root_multiplicity a p))
-              ∙ mul_assoc ((𝐗 - 𝐂 a) ^ root_multiplicity a p) (𝐗 - 𝐂 a) q
-              ∙ ap (λ x. (𝐗 - 𝐂 a) ^ root_multiplicity a p * x) (sym hq)
-              ∙ pow-mul-div_by_monic-root_multiplicity-eq p a))
+              ap (λ x. x * q) (pow-succ (𝐗 - 𝐂 a) (rot_multiplicity a p))
+              ∙ mul_assoc ((𝐗 - 𝐂 a) ^ rot_multiplicity a p) (𝐗 - 𝐂 a) q
+              ∙ ap (λ x. (𝐗 - 𝐂 a) ^ rot_multiplicity a p * x) (sym hq)
+              ∙ pow-mul-div_by_monic-rot_multiplicity-eq p a))
 
     -- See `self_mul-mod_by_monic` for the other multiplication order. This version, unlike
     -- that one, requires commutativity.
@@ -1455,14 +1455,14 @@ pub mod Polynomial where
               (dvd-mul_right q (r /ₘ q))
 
     pub eval-div_by_monic-eq-trailing_coeff-comp : {p : R [X]} {t : R}
-        → eval t (p /ₘ (𝐗 - 𝐂 t) ^ root_multiplicity t p) ≡ trailing_coeff (comp p (𝐗 + 𝐂 t))
+        → eval t (p /ₘ (𝐗 - 𝐂 t) ^ rot_multiplicity t p) ≡ trailing_coeff (comp p (𝐗 + 𝐂 t))
     unfolding trailing_coeff
     eval-div_by_monic-eq-trailing_coeff-comp {p} {t} =
         or_elim (eq-or-ne p 𝟘)
           (λ h0. rw (h0, zero-div_by_monic, eval-zero, zero-comp, trailing_coeff-zero))
           λ hp.
-            H _ _ (pow-mul-div_by_monic-root_multiplicity-eq p t)
-              (eval-div_by_monic-pow-root_multiplicity-ne-zero t hp)
+            H _ _ (pow-mul-div_by_monic-rot_multiplicity-eq p t)
+              (eval-div_by_monic-pow-rot_multiplicity-ne-zero t hp)
       where
         H : (m : ℕ) (g : R [X]) (e : (𝐗 - 𝐂 t) ^ m * g ≡ p) (ne : eval t g ≢ 𝟘)
             → eval t g ≡ trailing_coeff (comp p (𝐗 + 𝐂 t))
@@ -1482,19 +1482,19 @@ pub mod Polynomial where
             ∙ reverse-leading_coeff (𝐗 ^ m * comp g (𝐗 + 𝐂 t))
             ∙ ap trailing_coeff (sym e2)
 
-    pub le-root_multiplicity-mul : {p q : R [X]} (x : R) (hpq : p * q ≢ 𝟘)
-        → root_multiplicity x p + root_multiplicity x q ≤ root_multiplicity x (p * q)
-    le-root_multiplicity-mul {p} {q} x hpq = (le-root_multiplicity_iff hpq).1 (
+    pub le-rot_multiplicity-mul : {p q : R [X]} (x : R) (hpq : p * q ≢ 𝟘)
+        → rot_multiplicity x p + rot_multiplicity x q ≤ rot_multiplicity x (p * q)
+    le-rot_multiplicity-mul {p} {q} x hpq = (le-rot_multiplicity_iff hpq).1 (
         rw (pow-add (𝐗 - 𝐂 x))
-          (mul-dvd-mul (pow-root_multiplicity-dvd p x) (pow-root_multiplicity-dvd q x)))
+          (mul-dvd-mul (pow-rot_multiplicity-dvd p x) (pow-rot_multiplicity-dvd q x)))
 
-    pub root_multiplicity-le-root_multiplicity_of_dvd :
+    pub rot_multiplicity-le-rot_multiplicity_of_dvd :
         {p q : R [X]} (hq : q ≢ 𝟘) (hpq : p ∣ q) (x : R)
-        → root_multiplicity x p ≤ root_multiplicity x q
-    root_multiplicity-le-root_multiplicity_of_dvd hq hpq x =
+        → rot_multiplicity x p ≤ rot_multiplicity x q
+    rot_multiplicity-le-rot_multiplicity_of_dvd hq hpq x =
         obtain (exists_eq-mul_right_of_dvd hpq) λ c hc.
-          Nat.le_of_add_right_le {k = root_multiplicity x c}
-            (rw hc (le-root_multiplicity-mul x (rw hc at hq)))
+          Nat.le_of_add_right_le {k = rot_multiplicity x c}
+            (rw hc (le-rot_multiplicity-mul x (rw hc at hq)))
 
     -- Division by a monic polynomial doesn't change the leading coefficient.
     pub leading_coeff-div_by_monic_of_Monic :
@@ -1518,12 +1518,12 @@ pub mod Polynomial where
             rw (degree-mul' (hne n), degree-add-div_by_monic hmonic hdegree)
               (lt_of_lt_of_le (degree-mod_by_monic-lt ⦃ntR = n⦄ p hmonic) hdegree)
 
-    pub degree-eq-one_of_Irreducible_of_root :
-        ⦃domR : IsDomain R⦄ {p : R [X]} (hi : Irreducible p) {x : R} (hx : IsRoot p x)
+    pub degree-eq-one_of_Irreducible_of_rot :
+        ⦃domR : IsDomain R⦄ {p : R [X]} (hi : Irreducible p) {x : R} (hx : IsRot p x)
         → degree p ≡ 𝟙
     unfolding WithBot.some ◌∣ᵖ◌
-    degree-eq-one_of_Irreducible_of_root {p} hi {x} hx =
-        obtain (out_ex (dvd_iff_IsRoot.1 hx)) λ g hg'.
+    degree-eq-one_of_Irreducible_of_rot {p} hi {x} hx =
+        obtain (out_ex (dvd_iff_IsRot.1 hx)) λ g hg'.
           let hg : p ≡ (𝐗 - 𝐂 x) * g = out_eq hg' in
           or_elim (Irreducible.IsUnit-or-IsUnit hi hg)
             (λ h.
@@ -1534,23 +1534,23 @@ pub mod Polynomial where
 pub mod Irreducible where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ {p : R [X]}
       (hi : Irreducible p) where
-    pub not-IsRoot_of_nat_degree-ne-one :
-        (hdeg : Polynomial.nat_degree p ≢ 1) {x : R} → ¬ Polynomial.IsRoot p x
-    not-IsRoot_of_nat_degree-ne-one hdeg hr = hdeg (Polynomial.nat_degree-eq_of_degree-eq-some
-          (Polynomial.degree-eq-one_of_Irreducible_of_root hi hr))
+    pub not-IsRot_of_nat_degree-ne-one :
+        (hdeg : Polynomial.nat_degree p ≢ 1) {x : R} → ¬ Polynomial.IsRot p x
+    not-IsRot_of_nat_degree-ne-one hdeg hr = hdeg (Polynomial.nat_degree-eq_of_degree-eq-some
+          (Polynomial.degree-eq-one_of_Irreducible_of_rot hi hr))
 
-    pub IsRoot-eq-bot_of_nat_degree-ne-one :
-        (hdeg : Polynomial.nat_degree p ≢ 1) → Polynomial.IsRootᵖ p ≡ ⊥ₒ
-    IsRoot-eq-bot_of_nat_degree-ne-one hdeg = fun_ext λ x.
-        propext (λ h. absurd (not-IsRoot_of_nat_degree-ne-one hdeg h), λ h. absurd (out_false h))
+    pub IsRot-eq-bot_of_nat_degree-ne-one :
+        (hdeg : Polynomial.nat_degree p ≢ 1) → Polynomial.IsRotᵖ p ≡ ⊥ₒ
+    IsRot-eq-bot_of_nat_degree-ne-one hdeg = fun_ext λ x.
+        propext (λ h. absurd (not-IsRot_of_nat_degree-ne-one hdeg h), λ h. absurd (out_false h))
 
-    pub Subsingleton-IsRoot : Set.Subsingleton (set_of λ (x : R). Polynomial.IsRootᵖ p x)
+    pub Subsingleton-IsRot : Set.Subsingleton (set_of λ (x : R). Polynomial.IsRotᵖ p x)
     unfolding Set ◌∈ᵖ◌
-    Subsingleton-IsRoot = Set.Subsingleton.fold λ y hy.
+    Subsingleton-IsRot = Set.Subsingleton.fold λ y hy.
         Set.Subsingleton.unfold
-          (Polynomial.Subsingleton-IsRoot_of_nat_degree-eq-one (
+          (Polynomial.Subsingleton-IsRot_of_nat_degree-eq-one (
             Polynomial.nat_degree-eq_of_degree-eq-some
-              (Polynomial.degree-eq-one_of_Irreducible_of_root hi hy)))
+              (Polynomial.degree-eq-one_of_Irreducible_of_rot hi hy)))
           y hy
 
 pub mod Polynomial where
@@ -1640,9 +1640,9 @@ pub mod Polynomial where
 
 -- ── rulesets
 pub ruleset simps = (Polynomial.div_by_monic-zero, Polynomial.mod_by_monic-X-sub-C-eq-C-eval,
-    Polynomial.root_multiplicity-zero, Polynomial.root_multiplicity-eq-zero_iff,
+    Polynomial.rot_multiplicity-zero, Polynomial.rot_multiplicity-eq-zero_iff,
     Polynomial.mul_self_mod_by_monic, Polynomial.zero-div_by_monic,
     Polynomial.dvd-mod_by_monic_iff_dvd, Polynomial.self_mul-mod_by_monic,
-    Polynomial.zero-mod_by_monic, Polynomial.root_multiplicity-pos', Polynomial.root_multiplicity-C,
+    Polynomial.zero-mod_by_monic, Polynomial.rot_multiplicity-pos', Polynomial.rot_multiplicity-C,
     Polynomial.mod_by_monic-one, Polynomial.mod_by_monic_self, Polynomial.mod_by_monic-zero,
     Polynomial.div_by_monic-one)

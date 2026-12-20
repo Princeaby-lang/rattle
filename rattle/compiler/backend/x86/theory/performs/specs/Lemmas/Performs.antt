@@ -10,15 +10,15 @@ from Rattle.x64.specs.Instr use instr
 from Rattle.x64.specs.Needs use state
 from Rattle.x64.specs.State use isa
 from Rattle.x64.types use Inst
-from RattleX86Execution.Proofs.Representation use Executes_restartably
+from RattleX86Execution.Profs.Representation use Executes_restartably
 from RattleX86Execution.Representation use Executes, ExecutesRestartably, View
-from X86.Init use Bool, Option, false, none, true, ◌≡◌
+from X86.Init use Bol, Option, false, none, true, ◌≡◌
 use X86.State.Control as X
 from X86.State.Control use Flag
-from std.Bool use cond
+from std.Bol use cond
 from std.Path use refl
 
-abbrev pub dull : (Flag → Bool) → Flags → Flags
+abbrev pub dull : (Flag → Bol) → Flags → Flags
 dull p f = record {
   cf = cond (p Flag.cf) none f.cf;
   pf = cond (p Flag.pf) none f.pf;
@@ -27,11 +27,11 @@ dull p f = record {
   of = cond (p Flag.of) none f.of;
 }
 
-twice : (b : Bool) (x : Option Bool) → cond b none (cond b none x) ≡ cond b none x
+twice : (b : Bol) (x : Option Bol) → cond b none (cond b none x) ≡ cond b none x
 twice true x = refl
 twice false x = refl
 
-pub dull_twice : (p : Flag → Bool) (f : Flags) → dull p (dull p f) ≡ dull p f
+pub dull_twice : (p : Flag → Bol) (f : Flags) → dull p (dull p f) ≡ dull p f
 dull_twice p f = λ i. record {
   cf = twice (p Flag.cf) f.cf i;
   pf = twice (p Flag.pf) f.pf i;
@@ -40,11 +40,11 @@ dull_twice p f = λ i. record {
   of = twice (p Flag.of) f.of i;
 }
 
-less : (b v : Bool) (x : Option Bool) → Is v x → Is v (cond b none x)
+less : (b v : Bol) (x : Option Bol) → Is v x → Is v (cond b none x)
 less true v x h = tt
 less false v x h = h
 
-pub Known-dull : (p : Flag → Bool) {g : X.Flags} {f : Flags} → Known g f → Known g (dull p f)
+pub Known-dull : (p : Flag → Bol) {g : X.Flags} {f : Flags} → Known g f → Known g (dull p f)
 Known-dull p {f} h = record {
   cf = less (p Flag.cf) _ f.cf h.cf;
   pf = less (p Flag.pf) _ f.pf h.pf;

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A list of words in a room.
+-- A list of words in a rom.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Aggregates use AreThere, Constructs, Fields, Lists, filling
@@ -27,14 +27,14 @@ from Rattle.flat_rules.specs.Reading.Moving use Allowed, IsNew
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.x64_refinement.specs.Convention use word_bytes
 use RattleLanguage.Bytes as Mir
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Value use byte, no_provenance, uninit
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, is_below
-from RattleTables.Proofs.Lists use is_in_at
-from native.Bool use ltb
+from RattleTables.Profs.Lists use is_in_at
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use some
@@ -109,22 +109,22 @@ abbrev in_memory : (size : ℕ) → Data-Type
 in_memory size = record { form = Form.Memory; size = size }
 
 pub lists_words :
-    (old made new : Lowerer) (fields : Fields) (words : List ℕ) (size : ℕ) (room result : Datum)
+    (old made new : Lowerer) (fields : Fields) (words : List ℕ) (size : ℕ) (rom result : Datum)
     → IsType (in_memory size) × (8 * length words ≤ size)
-    → Declares old made (in_memory size) room
+    → Declares old made (in_memory size) rom
     → (made.fields ≡ [] → AreEntries words (length words) fields)
-    → Constructs (record made { fields = fields }) new (in_memory size) room.at result
-    → ListsWords old new words room.at
-lists_words old made new fields words size room result (is_type, fits) declares adds constructs =
+    → Constructs (record made { fields = fields }) new (in_memory size) rom.at result
+    → ListsWords old new words rom.at
+lists_words old made new fields words size rom result (is_type, fits) declares adds constructs =
     let ready = record made { fields = fields } in
     let ty = in_memory size in
     let object = length old.b.objects in
     record {
       was_supported = λ is. declares.was_supported (constructs.was_supported is);
       claim = λ is fit (are_words, no_fields).
-          let (lists, _, _, rooms, _, _) =
+          let (lists, _, _, roms, _, _) =
             declares.claim (constructs.was_supported is) fit is_type in
-          let added = rooms refl in
+          let added = roms refl in
           let entries = adds (lists.fields ∙ no_fields) in
           let first =
             runs_listing {old = old} {new = made} ready refl
@@ -136,18 +136,18 @@ lists_words old made new fields words size room result (is_type, fits) declares 
               (still_word first.writes.extends fit.1 (are_words own (is_in_at words index found)),
                 refl) in
           let (reach, fills) =
-            constructs.claim is ready_fit (is_type, are_there, added.is_room.has) in
-          let kept = fills.writes.builds.follows.objects object _ added.is_room.room in
+            constructs.claim is ready_fit (is_type, are_there, added.is_rom.has) in
+          let kept = fills.writes.builds.follows.objects object _ added.is_rom.rom in
           record {
             lists = record {
               fields = fills.lists.0 ∙ rw no_fields refl;
               arguments = fills.lists.1 ∙ lists.arguments;
               outgoing = fills.lists.2 ∙ lists.outgoing;
             };
-            is_word = still_word fills.writes.extends ready_fit.1 added.is_room.has;
+            is_word = still_word fills.writes.extends ready_fit.1 added.is_rom.has;
             size = size;
             fits = fits;
-            room = kept;
+            rom = kept;
             runs =
                 runs_on first (record { writes = fills.writes; same_reach = reach })
                   λ it known now ends makes filling_in number.
@@ -157,12 +157,12 @@ lists_words old made new fields words size room result (is_type, fits) declares 
                     let found = ends.is_end.objects object _ kept in
                     let at_ready = ends_before fills.writes it.program ends in
                     let frame =
-                      has_op room.at _ at_ready.is_end added.is_room.op λ never. cc only never in
-                    let is_later : ¬ (room.at ≡ 0) =
+                      has_op rom.at _ at_ready.is_end added.is_rom.op λ never. cc only never in
+                    let is_later : ¬ (rom.at ≡ 0) =
                       λ zero. cc only (rw zero at frame, it.is_shaped.starts_with_any) in
-                    let small : room.at < 2 ^ 31 =
-                      omega only (is_below it.program.ops room.at frame, it.is_shaped.is_small.0) in
-                    let (in_room, no_more) : (result.at ≡ room.at)
+                    let small : rom.at < 2 ^ 31 =
+                      omega only (is_below it.program.ops rom.at frame, it.is_shaped.is_small.0) in
+                    let (in_rom, no_more) : (result.at ≡ rom.at)
                         × (new.b.objects ≡ made.b.objects) =
                       elim (fills.place refl) [
                         | inl (never, _) ↦ absurd (is_later never)
@@ -171,7 +171,7 @@ lists_words old made new fields words size room result (is_type, fits) declares 
                     let is_new : IsNew it (made_of old) (object + 1) object =
                       ((omega only, omega only), inl (_, found, refl)) in
                     let covers : Covers it (made_of old)
-                        (filling ready new ty room.at it mark target) (making (object + 1)) =
+                        (filling ready new ty rom.at it mark target) (making (object + 1)) =
                       record {
                         variables = λ _ never. absurd never;
                         hidden = λ other _ (_, (marked, _)). inr (
@@ -221,8 +221,8 @@ lists_words old made new fields words size room result (is_type, fits) declares 
                           let (_, (own, has, reads, marks), under) =
                             rw
                               (kept_in_memory new result form
-                                  λ never. omega only (never, in_room, small),
-                                fills.has_type, in_room)
+                                  λ never. omega only (never, in_rom, small),
+                                fills.has_type, in_rom)
                               at holds in
                           (own, has, reads,
                             λ plain. elim under [

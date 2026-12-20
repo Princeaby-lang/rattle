@@ -9,7 +9,7 @@ from Prim.Native.Nat use suc, ℕ, ◌-◌
 from Rattle.linux.specs.Executable use Subscription
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsGroup, Mood, aims_at, calm, dying, has_signal, has_trap, is_from_trap, is_trap_among,
+    Feels, IsGroup, Mod, aims_at, calm, dying, has_signal, has_trap, is_from_trap, is_trap_among,
     is_trap_for, known_in, listing, may_hold, other_than, stays_default, threatens, trap_handler,
     trap_is_fatal, trap_signo, trapped, unaware
 from Rattle.linux.specs.Lemmas.Follows.Rules use
@@ -22,7 +22,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use
     none_or_some, none_passes, updated, updated_lets_through, updated_other, updated_own
 from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use task_is, trap_is_for
 from Rattle.linux.specs.Lemmas.Follows.Signals.Return use
-    loop_dies, restoring_dies, wp_deliver, wp_unless_ending
+    lop_dies, restoring_dies, wp_deliver, wp_unless_ending
 from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use
     KeepsIdentity, KeepsOthers, changes_group, feels_as, seating_group, updated_is_group,
     updated_is_listed
@@ -32,14 +32,14 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Taking use
 from Rattle.linux.specs.Lemmas.Services use trap_status
 from Rattle.linux.specs.Observe use status_of
 from RattleLanguage.Options use is_some
-from RattleX86Words.Proofs.Bits use bit-and, bit-not
+from RattleX86Words.Profs.Bits use bit-and, bit-not
 use X86.Base.Bits
 from X86.Base.Bits use Bits, Byte, toNat
 from X86.Base.Prelude use compareNat
 use X86.Base.Table
 from X86.Base.Table use Table
 from X86.Init use eqBits, eqNat, eqOption, eqPair, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use
+from X86.Profs.Basics use
     and_left, and_right, beq_self, by_cases, by_option, get_set_other, get_set_same
 from X86.State.Regs use UserRegs
 use X86.Std.List
@@ -50,7 +50,7 @@ from X86User.Abi.Signal use
 from X86User.Linux.Interface use ExitStatus, ExitStatus-nextProgram, SigInfo, eqSigInfo
 from X86User.Linux.Monad use M, void
 from X86User.Linux.Return use
-    State-deliverable, deliverLoop, dequeueForDelivery, lookUpAction, spendHandler
+    State-deliverable, deliverLop, dequeueForDelivery, lokUpAction, spendHandler
 from X86User.Linux.Signal.Fault use signalFault
 from X86User.Linux.Signal.Pending use
     Disposition, KernelTask-setBlocked, State-disposition, State-effectiveDisposition,
@@ -59,23 +59,23 @@ from X86User.Linux.Signal.Pending use
     sigismember, sigset, stopSignals, timerOf
 from X86User.Linux.State use KernelTask, ProcessState, Sigaction, State, updateTask
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use any_append, any_of_mem, of_find?
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from X86User.Profs.Basics use any_append, any_of_mem, of_find?
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev trap_code : (is_panic : Bool) → Bits 32
+abbrev trap_code : (is_panic : Bol) → Bits 32
 trap_code true = ILL_ILLOPN
 trap_code false = SI_KERNEL
 
 -- Its place in a set of signals.
-abbrev trap_bit : (is_panic : Bool) → ℕ
+abbrev trap_bit : (is_panic : Bol) → ℕ
 trap_bit is_panic = trap_signo is_panic - 1
 
-abbrev trap_signal : (is_panic : Bool) (number : U64) (detail : Bits 256) → SigInfo
+abbrev trap_signal : (is_panic : Bol) (number : U64) (detail : Bits 256) → SigInfo
 trap_signal is_panic number detail = record {
   target = number;
   processDirected = false;
@@ -85,24 +85,24 @@ trap_signal is_panic number detail = record {
   queued = none;
 }
 
-signal_facts : (is_panic : Bool) (number : U64) (detail : Bits 256)
+signal_facts : (is_panic : Bol) (number : U64) (detail : Bits 256)
     → (is_from_trap (trap_signal is_panic number detail) ≡ true)
       × (timerOf (trap_signal is_panic number detail) ≡ none)
       × (isQueueable (trap_signal is_panic number detail) ≡ false)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 signal_facts true _ _ = (refl, refl, refl)
 signal_facts false _ _ = (refl, refl, refl)
 
-masks_facts : (is_panic : Bool)
+masks_facts : (is_panic : Bol)
     → (Bits.bit (~~~ sigset [ trap_signo is_panic ]) (trap_bit is_panic) ≡ false)
       × (sigismember (0 # 64) (trap_signo is_panic) ≡ false)
       × (toNat SIG_DFL ≡ 0)
       × (toNat SIG_IGN ≡ 1)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 masks_facts true = (refl, refl, refl, refl)
 masks_facts false = (refl, refl, refl, refl)
 
-is_unblocked : (is_panic : Bool) (blocked : U64)
+is_unblocked : (is_panic : Bol) (blocked : U64)
     → sigismember (blockable (blocked &&& ~~~ sigset [ trap_signo is_panic ])) (trap_signo is_panic)
       ≡ false
 unfolding sigismember blockable
@@ -111,14 +111,14 @@ is_unblocked is_panic blocked = grind_qf only ((masks_facts is_panic).0,
     bit-and (blocked &&& ~~~ sigset [ trap_signo is_panic ]) (~~~ sigset [ SIGKILL, SIGSTOP ])
       (trap_bit is_panic))
 
-pipe_bits : (is_panic : Bool)
+pipe_bits : (is_panic : Bol)
     → (Bits.bit (~~~ sigset [ trap_signo is_panic ]) 12 ≡ true)
       × (Bits.bit (~~~ sigset [ SIGKILL, SIGSTOP ]) 12 ≡ true)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 pipe_bits true = (refl, refl)
 pipe_bits false = (refl, refl)
 
-keeps_pipe_bit : (is_panic : Bool) (blocked : U64)
+keeps_pipe_bit : (is_panic : Bol) (blocked : U64)
     → sigismember (blockable (blocked &&& ~~~ sigset [ trap_signo is_panic ])) SIGPIPE
       ≡ sigismember blocked SIGPIPE
 unfolding sigismember blockable
@@ -126,21 +126,21 @@ keeps_pipe_bit is_panic blocked = grind_qf only ((pipe_bits is_panic).0, (pipe_b
     bit-and blocked (~~~ sigset [ trap_signo is_panic ]) 12,
     bit-and (blocked &&& ~~~ sigset [ trap_signo is_panic ]) (~~~ sigset [ SIGKILL, SIGSTOP ]) 12)
 
-in_complement : (is_panic : Bool) (blocked : U64)
+in_complement : (is_panic : Bol) (blocked : U64)
     → sigismember blocked (trap_signo is_panic) ≡ false
     → sigismember (~~~ blocked) (trap_signo is_panic) ≡ true
 unfolding sigismember
 in_complement true blocked off = bit-not blocked (trap_bit true) ∙ ap not off
 in_complement false blocked off = bit-not blocked (trap_bit false) ∙ ap not off
 
-default_kills : (is_panic : Bool) (kernel : State)
+default_kills : (is_panic : Bol) (kernel : State)
     → trap_handler is_panic kernel.current == SIG_DFL ≡ true
     → State-disposition kernel (trap_signo is_panic) ≡ Disposition.kill
 unfolding State-disposition stopSignals
 default_kills is_panic _ usual =
     grind_qf only (usual, (masks_facts is_panic).2, (masks_facts is_panic).3)
 
-fatal_kills : (is_panic : Bool) (kernel : State)
+fatal_kills : (is_panic : Bol) (kernel : State)
     → trap_is_fatal is_panic kernel.current ≡ true
     → State-effectiveDisposition kernel (trap_signo is_panic) ≡ Disposition.kill
 unfolding State-effectiveDisposition
@@ -151,12 +151,12 @@ fatal_kills is_panic kernel fatal =
 -- ## Raising the signal
 
 abbrev with_trap :
-    (is_panic : Bool) → ProcessState → (number : U64) (detail : Bits 256) → ProcessState
+    (is_panic : Bol) → ProcessState → (number : U64) (detail : Bits 256) → ProcessState
 with_trap is_panic group number detail = record group {
   pending = group.pending ++ [ trap_signal is_panic number detail ];
 }
 
-record IsPrepared (world : Subscription) (is_panic : Bool) (slot : ℕ) (number : U64)
+record IsPrepared (world : Subscription) (is_panic : Bol) (slot : ℕ) (number : U64)
     (group : ProcessState) : Type 0 where
   is_group : IsGroup world group
   entry : KernelTask
@@ -170,7 +170,7 @@ any_never : {A : Type 0} (items : List A) → List.any items (λ _. false) ≡ f
 any_never [] = refl
 any_never (_ ∷ rest) = any_never rest
 
-mod _ {world : Subscription} (is_panic : Bool) (slot : ℕ) (number : U64) (detail : Bits 256)
+mod _ {world : Subscription} (is_panic : Bol) (slot : ℕ) (number : U64) (detail : Bits 256)
     (kernel : State) (it : IsPrepared world is_panic slot number kernel.current) where
   trap_is_kept : State-keepsSignal kernel (trap_signal is_panic number detail) ≡ true
   unfolding State-keepsSignal sameQueue
@@ -201,7 +201,7 @@ mod _ {world : Subscription} (is_panic : Bool) (slot : ℕ) (number : U64) (deta
   trap_is_queued = simp ((signal_facts is_panic number detail).1,
       (signal_facts is_panic number detail).2, trap_is_kept, any_never kernel.pending)
 
-mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
+mod _ (is_panic : Bol) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : Scene setup}
     (sees : Sees slot stay.local now) (detail : Bits 256) where
   queues_trap : (number : U64) (group : ProcessState)
       → IsPrepared now.world is_panic slot number group
@@ -210,14 +210,14 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
       → Becomes slot stay now
           (queueSignal (trap_signal is_panic number detail) (record now.kernel { current = group }))
           now.events
-          (record stay.local { mood = trapped is_panic })
+          (record stay.local { mod = trapped is_panic })
   unfolding Feels
   queues_trap number group it kept seating =
       let new = with_trap is_panic group number detail in
       let old = it.is_group in
       let signal = trap_signal is_panic number detail in
       let is_trap = (signal_facts is_panic number detail).0 in
-      let appended : (wanted : Signo → Bool) (other : ℕ)
+      let appended : (wanted : Signo → Bol) (other : ℕ)
           → has_trap wanted new.pending other ≡ (
               has_trap wanted group.pending other || (is_trap_among wanted other signal || false)) =
         λ wanted other. any_append group.pending [ signal ] (is_trap_among wanted other) in
@@ -226,7 +226,7 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
           (λ _ _ passes. and_right _ _ passes) group.pending old.only_known it.none_due in
       subst
         (λ kernel.
-          Becomes slot stay now kernel now.events (record stay.local { mood = trapped is_panic }))
+          Becomes slot stay now kernel now.events (record stay.local { mod = trapped is_panic }))
         (sym
           (trap_is_queued is_panic slot number detail (record now.kernel { current = group }) it))
         (changes_group stay sees new (trapped is_panic)
@@ -286,10 +286,10 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
     abbrev Traps : State → Type 0
     Traps kernel =
         Becomes slot stay now (queueSignal (trap_signal is_panic own.tid detail) kernel) now.events
-          (record stay.local { mood = trapped is_panic })
+          (record stay.local { mod = trapped is_panic })
 
     abbrev with_actions : (actions : Table Signo Sigaction)
-        → ((either : Bool)
+        → ((either : Bol)
             → let handler = (Table.get actions (trap_signo either)).handler in
               handler == SIG_DFL || handler == SIG_IGN ≡ true)
         → has (Table.get actions SIGPIPE).flags SA_IMMUTABLE ≡ false
@@ -376,7 +376,7 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
           ap (λ (it : Sigaction). it.handler == SIG_DFL)
             (get_set_same now.kernel.actions (trap_signo is_panic) action)
           ∙ beq_self SIG_DFL in
-        let one_changes : (either : Bool)
+        let one_changes : (either : Bol)
             → (trap_handler either group == SIG_DFL ≡ true)
               ⊎ (trap_handler either group ≡ trap_handler either now.kernel.current) =
           λ either.
@@ -389,7 +389,7 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
                     (get_set_other now.kernel.actions (trap_signo is_panic) (trap_signo either)
                       action (grind_qf only differ)))
             ] in
-        let no_handler : (either : Bool)
+        let no_handler : (either : Bol)
             → trap_handler either group == SIG_DFL || trap_handler either group == SIG_IGN ≡ true =
           λ either. grind_qf only (one_changes either, sees.scene.group.has_no_handler either) in
         let soft : has (Table.get actions SIGPIPE).flags SA_IMMUTABLE ≡ false =
@@ -452,11 +452,11 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
         λ other. grind_qf only (other, sees.scene.group.has_no_handler is_panic)
 
   raises_trap :
-      stay.local.mood ≡ calm
+      stay.local.mod ≡ calm
       → Becomes slot stay now
           (forceSignal slot (trap_signo is_panic) (trap_code is_panic) detail now.kernel)
           now.events
-          (record stay.local { mood = trapped is_panic })
+          (record stay.local { mod = trapped is_panic })
   unfolding forceSignal forceInfo Feels
   raises_trap is_calm =
       let h = feels_as sees.knows calm is_calm in
@@ -474,7 +474,7 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} (stay : Stay setup) {now : 
 -- ## Taking it
 
 mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup world kernel.current)
-    (own : KernelTask) (found : listing kernel.tasks slot ≡ some own) (is_panic : Bool)
+    (own : KernelTask) (found : listing kernel.tasks slot ≡ some own) (is_panic : Bol)
     (fatal : trap_is_fatal is_panic kernel.current ≡ true)
     (no_other : has_trap (other_than is_panic) kernel.pending (toNat own.tid) ≡ false)
     (due : has_signal kernel.pending (toNat own.tid) ≡ true)
@@ -517,23 +517,23 @@ mod _ {world : Subscription} (kernel : State) (slot : ℕ) (group : IsGroup worl
             ap (State-effectiveDisposition kernel) facts.0 ∙ fatal_kills is_panic kernel fatal,
             kept)
 
-ends_as_asked : (is_panic : Bool)
+ends_as_asked : (is_panic : Bol)
     → trap_status is_panic ≡ status_of (some (ExitStatus.killed (trap_signo is_panic))) false
 ends_as_asked true = refl
 ends_as_asked false = refl
 
-mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} {Returns : UserRegs → Stay setup → Type 0}
+mod _ (is_panic : Bol) {setup : Setup} {slot : ℕ} {Returns : UserRegs → Stay setup → Type 0}
     {Fails : ℕ → Stay setup → Type 0} (trap : List (ℕ × List Byte))
     (after : (Option Sigaction → UserRegs) → M UserRegs) (regs : Option Sigaction → UserRegs) where
   wp_takes_trap : (stay : Stay setup) (left : ℕ)
-      → stay.local.mood ≡ trapped is_panic
+      → stay.local.mod ≡ trapped is_panic
       → sleeps_on stay.local.task ≡ none
       → ends_with stay.local.task ≡ some (trap_status is_panic)
       → Wp slot Returns Fails
-          (deliverLoop slot trap true after (λ _. regs none) left)
-          (record stay { local.mood = dying })
-      → Wp slot Returns Fails (deliverLoop slot trap true after regs (suc left)) stay
-  unfolding deliverLoop void Feels checkTimer lookUpAction
+          (deliverLop slot trap true after (λ _. regs none) left)
+          (record stay { local.mod = dying })
+      → Wp slot Returns Fails (deliverLop slot trap true after regs (suc left)) stay
+  unfolding deliverLop void Feels checkTimer lokUpAction
   wp_takes_trap stay _ is_trapped awake asks again = wp_bind _ _ (
       wp_bind _ _ (
         wp_unless_ending awake λ _ _ _. wp_pure (
@@ -545,16 +545,16 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} {Returns : UserRegs → Sta
               let set = State-deliverable kernel slot true in
               let next = State-nextSignal kernel slot set in
               let new = (dequeueSignal slot set kernel).current in
-              let takes : (mood : Mood)
-                  → Feels now.world slot mood new
+              let takes : (mod : Mod)
+                  → Feels now.world slot mod new
                   → Becomes slot stay now (dequeueForDelivery slot true kernel) now.events
-                      (record stay.local { mood = mood }) =
-                λ mood feels.
+                      (record stay.local { mod = mod }) =
+                λ mod feels.
                   subst
-                    (λ it. Becomes slot stay now it now.events (record stay.local { mood = mood }))
+                    (λ it. Becomes slot stay now it now.events (record stay.local { mod = mod }))
                     (sym (only_dequeues kernel slot group h.0 h.1 is_panic h.4 h.5 h.2 h.3))
                     unfold dequeueSignal in
-                      changes_group stay sees new mood (taking_is_group kernel slot group h.0 h.1)
+                      changes_group stay sees new mod (taking_is_group kernel slot group h.0 h.1)
                         (taking_keeps kernel slot group h.0 h.1)
                         (seating_group sees.scene.seating new refl (λ alive. alive)
                           (λ _ _ _ _ _ listed. listed) sees.scene.seating.has_cause)
@@ -597,9 +597,9 @@ mod _ (is_panic : Bool) {setup : Setup} {slot : ℕ} {Returns : UserRegs → Sta
 
 pub wp_trap :
     {setup : Setup} {slot : ℕ} {Returns : UserRegs → Stay setup → Type 0}
-    {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup} (is_panic : Bool) (context : UserRegs)
+    {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup} (is_panic : Bol) (context : UserRegs)
     (vector : Byte) (address : U64)
-    → stay.local.mood ≡ calm
+    → stay.local.mod ≡ calm
     → sleeps_on stay.local.task ≡ none
     → ends_with stay.local.task ≡ some (trap_status is_panic)
     → Wp slot Returns Fails
@@ -609,5 +609,5 @@ unfolding signalFault
 wp_trap {stay} is_panic _ _ _ is_calm awake asks = wp_bind _ _ (
     wp_modify _ λ _ sees. (_, raises_trap is_panic stay sees _ is_calm,
       wp_deliver _ _ λ left.
-        wp_takes_trap is_panic _ _ _ (record stay { local.mood = trapped is_panic }) (suc left) refl
-          awake asks (loop_dies awake refl _ _ _ left)))
+        wp_takes_trap is_panic _ _ _ (record stay { local.mod = trapped is_panic }) (suc left) refl
+          awake asks (lop_dies awake refl _ _ _ left)))

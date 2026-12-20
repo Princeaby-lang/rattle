@@ -9,18 +9,18 @@ from RattleFunction.Agreement use
     Agree, Encodes, IsPublic, MayBecome, block_is, has_byte, is_own, is_private, is_real,
     is_visible, own_part
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test, unknown_block
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test, unknown_block
 from RattleLanguage.Bytes use Range, in_range, overlap
 from RattleLanguage.Options use any, bind, only_if, repeat
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Value use
     BlockId, Byte, Provenance, byte, no_provenance, to_block, to_c_function, to_function, to_table,
     uninit
 from RattleMemory.Memory use Block, Memory
-from RattleMemory.Proofs.Memory use is_clear
-from native.Bool use eqb
+from RattleMemory.Profs.Memory use is_clear
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -51,7 +51,7 @@ pub block_past :
     (memory : Memory) (id : BlockId) → length memory ≤ id → block_at memory id ≡ unknown_block
 block_past memory id past = grind_qf only (past, block_cases memory id)
 
-pub block_is_at : (test : Block → Bool) (memory : Memory) (id : BlockId)
+pub block_is_at : (test : Block → Bol) (memory : Memory) (id : BlockId)
     → test unknown_block ≡ false
     → block_is test memory id ≡ test (block_at memory id)
 block_is_at test memory id fails = elim (block_cases memory id) [
@@ -169,7 +169,7 @@ shape_has {old} same address i =
 
 -- ## Holes
 
-abbrev pub in_holes : List Range → (address : ℕ) → Bool
+abbrev pub in_holes : List Range → (address : ℕ) → Bol
 in_holes holes address = any (λ hole. in_range hole address) holes
 
 pub clear_of_holes : (holes : List Range) (part : Range) (address : ℕ)
@@ -187,7 +187,7 @@ misses_holes [] _ _ = refl
 misses_holes (hole ∷ rest) part each = grind_qf only (each (max part.start hole.start),
     misses_holes rest part λ address inside. grind_qf only (each address inside))
 
-abbrev pub is_unbroken : (holes : List Range) → Bool
+abbrev pub is_unbroken : (holes : List Range) → Bol
 is_unbroken [] = true
 is_unbroken (_ ∷ _) = false
 
@@ -378,7 +378,7 @@ mod _ (setting : Setting) where
         holes = λ i. (path i).holes;
       }
 
-      by_parts : (first second : Bool)
+      by_parts : (first second : Bol)
           → cond first (record new { contents = λ _. uninit; exposed = false }) new
             ≡ cond second (record old { contents = λ _. uninit; exposed = false }) old
           → SameShape old new

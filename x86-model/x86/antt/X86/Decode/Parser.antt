@@ -4,14 +4,14 @@
 use X86.Base.Bits
 use X86.Base.Bits.{Bits, Byte}
 use X86.Config.Choice.{Choice}
-use X86.Init.{Bool, List, Nat, Option, [], divNat, none, some, suc, zero, if◌then◌else◌, ◌/◌, ◌∷◌}
+use X86.Init.{Bol, List, Nat, Option, [], divNat, none, some, suc, zero, if◌then◌else◌, ◌/◌, ◌∷◌}
 
 pub data Parser (α : Type 0) : Type 0 where
   ret : (a : α) → Parser α
   -- Not an instruction: the processor raises #UD.
   invalid : Parser α
-  -- Too many bytes: the processor raises #GP.
-  tooLong : Parser α
+  -- To many bytes: the processor raises #GP.
+  toLong : Parser α
   unmodelled : Parser α
   -- Only processors that show `d` go on; others raise #UD.
   mayReject : (d : Choice) (rest : Parser α) → Parser α
@@ -22,7 +22,7 @@ pub data Parser (α : Type 0) : Type 0 where
 unfoldable pub bind : {α β : Type 0} → Parser α → (α → Parser β) → Parser β
 bind (ret a) f = f a
 bind invalid _ = invalid
-bind tooLong _ = tooLong
+bind toLong _ = toLong
 bind unmodelled _ = unmodelled
 bind (mayReject d rest) f = mayReject d (bind rest f)
 bind (reserved d rest) f = reserved d (bind rest f)
@@ -50,12 +50,12 @@ unsigned bits = do pure (Bits.ofBytes 64 (← bytes (bits / 8)))
 unfoldable pub signed : (bits : Nat) → Parser (Bits 64)
 signed bits = do pure (Bits.sext 64 (Bits.ofBytes bits (← bytes (bits / 8))))
 
-unfoldable pub require : (ok : Bool) → Parser Unit
+unfoldable pub require : (ok : Bol) → Parser Unit
 require ok = if ok then pure tt else invalid
 
 -- Stop the parser when it asks for more than `left` bytes.
 unfoldable pub upTo : {α : Type 0} → Parser α → (left : Nat) → Parser α
-upTo (next _) zero = tooLong
+upTo (next _) zero = toLong
 upTo (next k) (suc left) = next λ b. upTo (k b) left
 upTo (mayReject d rest) left = mayReject d (upTo rest left)
 upTo (reserved d rest) left = reserved d (upTo rest left)

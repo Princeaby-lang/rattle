@@ -54,7 +54,7 @@ and `crates/antt/tests/theory_index.rs` holds the tables and the headers to each
   - an equation of elements, as `Path T lhs rhs`, with one of the two sides (or a third term equal to both) as
     the body. (`E1AtTwoSorts` has a record of two paths.)
   - a row's EXTENT, as `Sub T [faces ↦ …]` with `in_s` of the constant as the body (`…LandsInItsExtent`).
-    `HU2CoeAtAComposite` and its reject state their equation so too, `Sub T [⊤ ↦ lhs]` with the right side as the
+    `HU2CoeAtAComposite` and its reject state their equation so to, `Sub T [⊤ ↦ lhs]` with the right side as the
     body, so that the display's letters can stand as `let`s.
   - an equation of FORMS or of levels, as `J → J'` with the identity as the body. Several at once are handed
     to a continuation (`C8…`, `J8EqualityOfForms…`). `L1…` states an equation of elements so, as `P u → P v`.
@@ -68,7 +68,7 @@ kernel agree with it, so the gate is green at every commit and a fixture, once i
 regresses.
 
 The gate is `crates/antt/tests/fixture_gate.rs` (`cargo test -p antt --test fixture_gate`,
-and part of `./devloop.sh`): it walks this directory in sorted order, loads every fixture into a
+and part of `./devlop.sh`): it walks this directory in sorted order, loads every fixture into a
 fresh session on the kernel's large stack, and reports every failure at the end. It refuses to
 pass vacuously: an accept fixture that admits no definition fails, and so does an empty tree. To try one
 file by hand: `cargo run -p antt -- check fixtures/reject/core/Russell.core.antt`.
@@ -80,14 +80,14 @@ within 20 million of its steps for a declaration.
 
 `surface/accept/<area>/<Name>.antt` and `surface/reject/<area>/<Name>.antt` are programs in
 the surface language (`docs/surface-syntax.md`, elaborated per `docs/elaborator/`), checked
-through the elaborator and the kernel's front door by the second test in the same gate
+through the elaborator and the kernel's front dor by the second test in the same gate
 (`surface_fixture_gate`). Each is a module of the library `accept` or `reject`, so a `mod` line names it:
 `accept/Lib.antt` lists the areas and `accept/<area>.antt` the area's fixtures (`report/Lib.antt` lists `report`'s
 fixtures itself), and a new fixture is a file and a line there. Those files of `mod` lines are no fixtures and have no
 `-- expect:` header. In a new fixture mark a definition `abbrev` unless the fixture is about what unfolds, so
 that it tests what it names and not what is abstract, and `pub` only what another module names.
 An older fixture may say that a match "goes by index equations" where the match now states none;
-a unit test of `antt-elab` still checks each such fixture by the equations too, and holds a reject
+a unit test of `antt-elab` still checks each such fixture by the equations to, and holds a reject
 fixture's line `-- by the equations: <text>`, the words of that refusal, as the gate holds `-- message:`.
 Same header convention, read per declaration: `-- expect: accept`
 means every declaration must be admitted; `-- expect: reject [Kind] <name>` names the one
@@ -101,7 +101,7 @@ holes is allowed: that is how a dependent's rejection is provoked). Optional `--
 lines right after line 1 each pin one line the rendered errors of that declaration must contain
 (for error texts the specification fixes, such as a missing case's clause skeleton). A fixture in which several declarations are
 refused names the others on lines `-- also: [Kind] <name>`, one each: every one of them must end rejected with that kind, one that is
-only skipped because it rests on a refused one too (`[DependsOnUnadmitted]`). So a file of pairs of spellings pins that both of a pair
+only skipped because it rests on a refused one to (`[DependsOnUnadmitted]`). So a file of pairs of spellings pins that both of a pair
 get one verdict. A line `-- code: <code> <name>` pins the code of the first error of a declaration that line 1 or an `-- also:` line
 names (`docs/elaborator/messages-as-data.md`): the compiler of matches has several codes under one kind (`match-no-step-solves-the-equation` and
 `match-equation-solves-a-variable-by-what-stands-after-it` under `IndexEquationNotSolved`). Write the `-- message:` and `-- flags:` lines before these two kinds:
@@ -144,16 +144,16 @@ fixtures/native/accept/Arithmetic.antt`.
 their goals (context entries, the assumed cofibration, the boundary a filler must extend), a
 probe's outcome, an unreachable hole: each has a `-- report: <what it pins>` first line and the
 argued comments, and is checked only through the golden `<Name>.report.json` beside it, which is
-`antt report fixtures/surface/report/<Name>.antt` run from the workspace root with the wall-clock counters
+`antt report fixtures/surface/report/<Name>.antt` run from the workspace rot with the wall-clock counters
 and step counts zeroed (`crates/antt/tests/report.rs` `report_goldens`; the verdict surface gate
 does not walk this tree, since a file with holes is neither an accept nor a reject fixture). A few
-accept/reject fixtures carry such a golden too (an obligation's `decided_by`, a skipped
+accept/reject fixtures carry such a golden to (an obligation's `decided_by`, a skipped
 dependent, an error's `related`, the notes on an accepted declaration, which no header line can pin). A golden is expected output like any fixture: renewing one
 (`ANTT_BLESS_REPORT_GOLDENS=1 cargo test -p antt --test antt_report`) means reading the new report
 against the program's comments before committing it, never pinning whatever was printed.
 
 `surface/libraries/<lib>/` are LIBRARY fixtures (docs/packaging.md §2.2): a tree with a
-hand-written project file `antt-project.json` at its root and modules under `src/`, importing
+hand-written project file `antt-project.json` at its rot and modules under `src/`, importing
 each other (`from basic.Data.Nat use ℕ, suc as s`; module name = the library's name and the path below `src/`; each file is named by a
 `mod` line of its parent, from `src/Lib.antt` down, so a new fixture there is a file and a line; a file
 that holds `mod` lines alone is no fixture: it has no `-- expect:` header and must be accepted; an accept fixture that holds `use` and `mod` lines alone admits nothing, and need not). Every

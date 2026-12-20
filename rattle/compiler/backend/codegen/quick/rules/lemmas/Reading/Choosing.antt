@@ -24,23 +24,23 @@ from Rattle.o3_tracking.specs.Reading.Statements use
     At, ContinuesWith, DoesStatement, Passes, run_reserved
 from Rattle.o3_tracking.specs.Shared.Loans use Loans
 from Rattle.wide_run.specs.Run use Bytes
-from RattleDenotation.Context use as_bits, as_bool, has_type
+from RattleDenotation.Context use as_bits, as_bol, has_type
 from RattleDenotation.Denotation use Flow, returning, run_arms, run_body
 from RattleDenotation.Expressions use read
 from RattleDenotation.Operations use Call, Op
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTrees.Node use fault, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind
+from RattleTrees.Profs.Tree use fault-bind
 from RattleTrees.Tree use Tree, node, ◌>>=◌
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -106,9 +106,9 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
 
     pub cond_by_moving :
         (condition : Mir.Operand) (on_true on_false : Mir.Body) {from first second to : Code it}
-        → ((known : Known) (now : MirState) (flag : Bool)
+        → ((known : Known) (now : MirState) (flag : Bol)
             → IsSettled it scope known now
-            → bind (read it.context known.locals condition) as_bool ≡ some flag
+            → bind (read it.context known.locals condition) as_bol ≡ some flag
             → Leads bound from (cond flag first second) known now)
         → Passes
             (reader_of it)
@@ -128,10 +128,10 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
     cond_by_moving condition on_true on_false {from} {first} {second} tests is_true is_false =
         record {
           runs = λ points rest known now settled continues.
-              let arm : Bool → Tree (Op ⊕ Call) Flow = λ b.
+              let arm : Bol → Tree (Op ⊕ Call) Flow = λ b.
                 cond b (run_body it.context (types (reader_of it)) on_true known.locals)
                   (run_body it.context (types (reader_of it)) on_false known.locals) in
-              let takes : (b : Bool)
+              let takes : (b : Bol)
                   → Leads bound from (cond b first second) known now
                   → At (reader_of it) points (arm b >>= rest) now from
                       (Shows (reader_of it) known now) =
@@ -141,7 +141,7 @@ mod _ (it : Run) {made : Made} {scope : Scope} (within : IsWithin it made scope)
                   | false ↦
                       λ leads. passes_later points rest known now settled continues leads is_false
                 ] in
-              unless_faults (bind (read it.context known.locals condition) as_bool) arm rest
+              unless_faults (bind (read it.context known.locals condition) as_bol) arm rest
                 λ b found. takes b (tests known now b settled found);
         }
 

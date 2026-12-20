@@ -12,14 +12,14 @@ from Rattle.body.specs.Lowering use lower_function
 from Rattle.body.specs.Syntax use
     Coroutine, Function, Home, Operand, Place, Statement, Variable, await, binary, block, borrow,
     branch, call, constant, construct, copy, deref, drop, exit, field, function, in_frame, in_local,
-    loop, move, on_stack, payload, read, return, switch, variable, write
+    lop, move, on_stack, payload, read, return, switch, variable, write
 from Rattle.body.specs.Types use
     Items, Term, Ty, impl, inferred, named, pinned, reference, scalar, shared, type_parameter,
     witness_parameter
 from Rattle.body_tests.specs.Build use
     arms, enum, given, impl_of, meets, signature, steps, struct, table_of, with, ◌⇐◌
 from Rattle.body_tests.specs.Runs.Harness use
-    Ends, Loud, a, argument, b, bool, c, consume, d, first, items, lang, log, logged, loud,
+    Ends, Loud, a, argument, b, bol, c, consume, d, first, items, lang, log, logged, loud,
     loud_drops, mir_impl, mir_type, procedure, program, put, second, table, typed, u8, unit
 from Rattle.body_tests.specs.Typing use is_valid_coroutine
 from RattleLanguage.Options use repeat
@@ -27,7 +27,7 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleMachine.Machine use Outcome, aborted, faulted
 from RattleMachineTests.Build use over
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use refl, ◌≡◌
@@ -77,9 +77,9 @@ poll_pause =
     let answer = λ (which : ℕ) (fields : List Operand).
       with [ first Poll ] [ first Poll ⇐ construct which fields, return (move (first Poll)) ] in
     record (typed more pinned_pause Poll [ (in_local, lent) ] []
-      [ with [ second u8, first bool ] [ second u8 ⇐ read digit,
-            first bool ⇐ binary Mir.eq (copy (second u8)) (constant u8 0),
-            branch (copy (first bool)) (steps [ answer 1 [ constant u8 7 ] ]) (steps []),
+      [ with [ second u8, first bol ] [ second u8 ⇐ read digit,
+            first bol ⇐ binary Mir.eq (copy (second u8)) (constant u8 0),
+            branch (copy (first bol)) (steps [ answer 1 [ constant u8 7 ] ]) (steps []),
             log (read digit), write digit (constant u8 0), answer 0 [] ] ]) { parameter_count = 2 }
 
 abbrev poll_once : Statement
@@ -93,7 +93,7 @@ poll_once =
 
 abbrev caller : (polls : ℕ) → Function
 caller polls =
-    procedure more bool [ Frame, u8 ] [ a ]
+    procedure more bol [ Frame, u8 ] [ a ]
       [ with [ 1, 2 ] (
           with [ first Loud, first Frame ] [ first Loud ⇐ loud 1,
                 call (first Frame) (function 9 (given [] [])) [ move (first Loud) ],
@@ -114,7 +114,7 @@ After polls it outcome = elim (lower_coroutine lang it) as (λ _. Type 0) [
             [ some made.create, some made.poll, made.drop, lower_function lang poll_pause,
               lower_function lang (procedure more pinned_pause [] [] []) ]
             (caller polls))
-          [ Value.bool true ] outcome
+          [ Value.bol true ] outcome
 ]
 
 abbrev dropping : List Place → List Statement
@@ -175,22 +175,22 @@ reuses_its_parameter = ((refl, refl), (refl, refl), (refl, refl))
 polled_when_finished : After 4 straight (aborted Mir.user_abort)
 polled_when_finished = (refl, refl)
 
--- `drop(a); let mut b = true; loop { let c = Loud(3); Pause(4).await; if b { b = false; continue } break } 6`
-abbrev looping : Coroutine
-looping = coroutine [ (in_local, unit), (in_local, bool), (in_frame, Loud) ] [ c ] (
-    with [ 2 ] [ consume (variable argument), write b (constant bool 1),
+-- `drop(a); let mut b = true; lop { let c = Loud(3); Pause(4).await; if b { b = false; continue } break } 6`
+abbrev loping : Coroutine
+loping = coroutine [ (in_local, unit), (in_local, bol), (in_frame, Loud) ] [ c ] (
+    with [ 2 ] [ consume (variable argument), write b (constant bol 1),
         block (
           steps
-            [ loop (
+            [ lop (
                 steps
                   [ with [ 3 ] [ put c Loud (loud 3), pause 1 4 [ 2, 3 ] [ c ] [],
                         branch (copy 2)
-                          (steps [ write b (constant bool 0), drop c loud_drops, exit 0 ])
+                          (steps [ write b (constant bol 0), drop c loud_drops, exit 0 ])
                           (steps []),
                         drop c loud_drops, exit 1 ] ]) ]),
         return (constant u8 6) ])
 
-each_exit_drops_once : After 3 looping (logged 14_34_36)
+each_exit_drops_once : After 3 loping (logged 14_34_36)
 each_exit_drops_once = (refl, refl)
 
 -- `drop(a); let b = Pause(4).await; let c = &b; Pause(5).await; *c`

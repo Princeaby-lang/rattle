@@ -28,7 +28,7 @@ const LONGEST_TEXT: usize = 1 << 20;
 /// A name that is missing, and what stands before its dot.
 type Missed = (String, Option<String>);
 
-/// What `message` misses. For a name in a term, `None` if the message says more, offers a name that is in scope or has the same letters, or the name looks like a variable's.
+/// What `message` misses. For a name in a term, `None` if the message says more, offers a name that is in scope or has the same letters, or the name loks like a variable's.
 fn missed(message: &Message) -> Option<Missed> {
     let Matter::Scope(found) = message.matter()? else {
         return None;
@@ -81,17 +81,17 @@ fn kept_back(message: &Message) -> Option<(Held, Option<String>)> {
 }
 
 /// Whether [`tell_where_names_are`] may have something to say of `refusal`.
-pub fn misses_a_name(refusal: &ElabError) -> bool {
+pub fn misses_a_name(refusal: &ElabError) -> bol {
     missed(&refusal.message).is_some() || kept_back(&refusal.message).is_some()
 }
 
 /// Whether `name` has several runs of small letters and digits, so that it may be meant in another case, or with other joints.
-fn has_words(name: &str) -> bool {
+fn has_words(name: &str) -> bol {
     let words = name.split(|c: char| !c.is_lowercase() && !c.is_ascii_digit());
     words.filter(|word| !word.is_empty()).nth(1).is_some()
 }
 
-/// `name`, and those of its parts by which an operator is looked for: the first, and each that has no letter.
+/// `name`, and those of its parts by which an operator is loked for: the first, and each that has no letter.
 fn keys(name: &str) -> impl Iterator<Item = &str> {
     let parts = atoms(name).enumerate();
     let parts = parts.filter(|(k, part)| *k == 0 || !part.contains(char::is_alphabetic));
@@ -215,7 +215,7 @@ fn tell_where_kept_names_are(
 type Exported = std::collections::BTreeMap<String, Vec<Held>>;
 
 /// Whether `src` may export a name of which `is` holds. It goes by the word behind a `pub` and its marks, and by all words below a `pub data`; in doubt it says yes.
-pub(crate) fn may_export(src: &str, is: impl Fn(&str) -> bool) -> bool {
+pub(crate) fn may_export(src: &str, is: impl Fn(&str) -> bol) -> bol {
     // (the column of the line of a `pub` that has no name yet, and that of a `pub data` whose constructors may follow)
     let (mut marked, mut data) = (None, None);
     let exports = |line: &str| {
@@ -309,7 +309,7 @@ struct Homes {
     /// what [`exported`] found
     named: Exported,
     /// what [`Homes::known`] found
-    items: Map<(Held, bool), Known>,
+    items: Map<(Held, bol), Known>,
 }
 
 impl Homes {
@@ -336,7 +336,7 @@ impl Homes {
         let own = |name: &str| {
             scope.covers(name) || bound.contains(name) || cst.has_a_field(|t| is(name, t))
         };
-        let mut told: Map<(Missed, bool), Option<Added>> = Map::default();
+        let mut told: Map<(Missed, bol), Option<Added>> = Map::default();
         let mut parts = TextSet::default();
         for refusal in refusals {
             let Some(missed) = missed(&refusal.message) else {
@@ -433,7 +433,7 @@ impl Homes {
     }
 
     /// The ways are by the item's module; and, with `all`, by one that passes the item on under its name, and by one that has a line which passes its module on by `mod` lines alone.
-    fn known(&mut self, item: &Held, all: bool) -> Known {
+    fn known(&mut self, item: &Held, all: bol) -> Known {
         let key = (item.clone(), all);
         if let Some(known) = self.items.get(&key) {
             return known.clone();

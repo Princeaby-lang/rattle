@@ -20,7 +20,7 @@ use X86.Config.Choice.Choice.{
 use X86.Config.Profile
 use X86.Config.Profile.{Profile}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], discrete, eqBits, eqNat, false, modNat, none,
+  Bol, DecidableEq, List, Nat, Option, [], discrete, eqBits, eqNat, false, modNat, none,
   ofDiscrete, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌++◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
   ◌≡◌,
 }
@@ -38,7 +38,7 @@ pub data Agent (π : Type 0) : Type 0 where
 instance abbrev pub eqAgent : {π : Type 0} ⦃eqπ : DecidableEq π⦄ → DecidableEq (Agent π)
 eqAgent {π} = ofDiscrete (hlevel (discrete π, Nat.discreteNat))
 
-unfoldable pub Agent-isProcessor : {π : Type 0} → Agent π → Bool
+unfoldable pub Agent-isProcessor : {π : Type 0} → Agent π → Bol
 Agent-isProcessor (processor _) = true
 Agent-isProcessor (device _) = false
 
@@ -89,7 +89,7 @@ pub data MemEvent : Type 0 where
   fetch : (loc : Loc) (val : Option (List Byte)) → MemEvent
   prefetch : (a : PAddr) → MemEvent
   -- The page walker reads an entry; `faults` if a data access faults on it.
-  walkRead : (faults : Bool) (bytes : Bytes) → MemEvent
+  walkRead : (faults : Bol) (bytes : Bytes) → MemEvent
   -- The page walker sets a flag in a table entry. Prefetched copies miss it. SDM 3A 5.8.
   walkUpdate : (changes : List ByteUpdate) → MemEvent
 
@@ -123,11 +123,11 @@ pub record Prefetched : Type 0 where
   -- The bytes below it in its aligned 8, read with it, nearest first.
   pub below : Bytes
   -- The agent holding the copy has since written this address.
-  pub rewritten : Bool
+  pub rewritten : Bol
   -- A write that fetching may miss has since changed this address.
-  pub missed : Bool
+  pub missed : Bol
   -- The agent's last write here, or one buffered when the copy was made, was non-temporal.
-  pub streamed : Bool
+  pub streamed : Bol
 
 pub record Memory (π : Type 0) : Type 0 where
   pub contents : Contents
@@ -150,20 +150,20 @@ unfoldable pub BufferEntry-bytes : BufferEntry → Bytes
 BufferEntry-bytes (write _ bytes) = bytes
 BufferEntry-bytes (fence _) = []
 
-unfoldable pub BufferEntry-isFence : (m : BufferedFence) → BufferEntry → Bool
+unfoldable pub BufferEntry-isFence : (m : BufferedFence) → BufferEntry → Bol
 BufferEntry-isFence m (write _ _) = false
 BufferEntry-isFence m (fence k) = k == m
 
-unfoldable pub BufferEntry-isWrite : (kind : StoreKind) → BufferEntry → Bool
+unfoldable pub BufferEntry-isWrite : (kind : StoreKind) → BufferEntry → Bol
 BufferEntry-isWrite kind (write k _) = k == kind
 BufferEntry-isWrite kind (fence _) = false
 
 -- Fetches are sure to see the entry. SDM 1 10.4.6.2, APM 2 7.5.2.
-unfoldable pub BufferEntry-snooped : (e : BufferEntry) → Bool
-BufferEntry-snooped e = ! BufferEntry-isWrite nonTemporal e
+unfoldable pub BufferEntry-snoped : (e : BufferEntry) → Bol
+BufferEntry-snoped e = ! BufferEntry-isWrite nonTemporal e
 
 -- Whether two kinds of entry may leave the buffer out of order.
-unfoldable pub BufferEntry-unordered : (p : Profile) → BufferEntry → BufferEntry → Bool
+unfoldable pub BufferEntry-unordered : (p : Profile) → BufferEntry → BufferEntry → Bol
 BufferEntry-unordered p (fence sfence) _ = false
 BufferEntry-unordered p _ (fence sfence) = false
 BufferEntry-unordered p (fence mfence) _ = false
@@ -176,13 +176,13 @@ BufferEntry-unordered p _ (write plain _) = false
 BufferEntry-unordered p (fence endString) _ = false
 BufferEntry-unordered p _ (fence endString) = false
 
-unfoldable pub BufferEntry-passes : (p : Profile) (young old : BufferEntry) → Bool
+unfoldable pub BufferEntry-passes : (p : Profile) (young old : BufferEntry) → Bol
 BufferEntry-passes p young old =
     BufferEntry-unordered p young old
     && ! overlap (Bytes-loc (BufferEntry-bytes young)) (Bytes-loc (BufferEntry-bytes old))
 
 -- The newest of `stores` that overlaps `loc`, if any, covers all of it.
-unfoldable pub forwardsWhole : (stores : List Bytes) (loc : Loc) → Bool
+unfoldable pub forwardsWhole : (stores : List Bytes) (loc : Loc) → Bol
 forwardsWhole stores loc =
     Option.all (λ newest. List.all loc (List.contains (Bytes-loc newest)))
       (List.find? (λ s. overlap loc (Bytes-loc s)) (List.reverse stores))
@@ -206,34 +206,34 @@ unfoldable pub enqueue :
     {π : Type 0} ⦃eqπ : DecidableEq π⦄ (m : Memory π) (i : Agent π) (e : BufferEntry) → Memory π
 enqueue m i e = setBuffer m i (Table.get m.buffer i ++ [ e ])
 
-unfoldable pub drained : {π : Type 0} (m : Memory π) (i : Agent π) → Bool
+unfoldable pub drained : {π : Type 0} (m : Memory π) (i : Agent π) → Bol
 drained m i = List.isEmpty (Table.get m.buffer i)
 
-unfoldable pub fenced : {π : Type 0} (m : Memory π) (i : Agent π) → Bool
+unfoldable pub fenced : {π : Type 0} (m : Memory π) (i : Agent π) → Bol
 fenced m i = List.any (Table.get m.buffer i) (BufferEntry-isFence mfence)
 
 -- No buffered store overlaps `loc`.
-unfoldable pub avoids : {π : Type 0} (m : Memory π) (i : Agent π) (loc : Loc) → Bool
+unfoldable pub avoids : {π : Type 0} (m : Memory π) (i : Agent π) (loc : Loc) → Bol
 avoids m i loc = ! List.any (pending m i) λ s. overlap loc (Bytes-loc s)
 
-unfoldable pub canLoad : {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → Bool
+unfoldable pub canLoad : {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → Bol
 canLoad p m i loc =
     ! fenced m i && (Profile.allows p partialForwarding || forwardsWhole (pending m i) loc)
 
 unfoldable pub canRmw :
-    {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → RmwKind → Bool
+    {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → RmwKind → Bol
 canRmw p m i loc lock = drained m i
 canRmw p m i loc implicit = drained m i || (Profile.allows p postingKeepsBuffer && avoids m i loc)
 
 unfoldable pub canWalkUpdate :
-    {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → Bool
+    {π : Type 0} (p : Profile) (m : Memory π) (i : Agent π) (loc : Loc) → Bol
 canWalkUpdate p m i loc =
     drained m i
     || (Profile.allows p markKeepsBuffer
         && (avoids m i loc || (Profile.allows p markPassesStore && ! fenced m i)))
 
 -- Reads of the page walker are outside the ordering rules. SDM 3A 11.2.3.1, APM 2 7.3.1.
-unfoldable pub skipChoice : (faults : Bool) → Choice
+unfoldable pub skipChoice : (faults : Bol) → Choice
 skipChoice faults = if faults then faultSkipsBuffer else walkSkipsBuffer
 
 -- ## Code fetched early
@@ -267,14 +267,14 @@ setPrefetched m i copies = record m { prefetched = Table.set m.prefetched i copi
 unfoldable pub codeView : {π : Type 0} (m : Memory π) (i : Agent π) → Contents
 codeView m i =
     let stores =
-      List.map BufferEntry-bytes (List.filter BufferEntry-snooped (Table.get m.buffer i)) in
+      List.map BufferEntry-bytes (List.filter BufferEntry-snoped (Table.get m.buffer i)) in
     Table.ofFn λ a. List.foldl (byteAfter a) (Table.get m.contents a) stores
 
 -- A non-temporal store to `loc` is still buffered.
-unfoldable pub unsettled : {π : Type 0} (m : Memory π) (i : Agent π) (loc : Loc) → Bool
+unfoldable pub unsettled : {π : Type 0} (m : Memory π) (i : Agent π) (loc : Loc) → Bol
 unsettled m i loc =
     List.any (Table.get m.buffer i)
-      λ e. ! BufferEntry-snooped e && overlap loc (Bytes-loc (BufferEntry-bytes e))
+      λ e. ! BufferEntry-snoped e && overlap loc (Bytes-loc (BufferEntry-bytes e))
 
 unfoldable pub addPrefetched :
     {π : Type 0} ⦃eqπ : DecidableEq π⦄ (m : Memory π) (i : Agent π) (a : PAddr) → Memory π
@@ -307,7 +307,7 @@ markMissed m bytes =
     Table.map m.prefetched λ copies. List.map (λ x. Prefetched-miss x changed) copies
 
 -- A write reaches memory. Unless it is `noticed`, the copies of the bytes it changes miss it.
-unfoldable pub land : {π : Type 0} (m : Memory π) (noticed : Bool) (bytes : Bytes) → Memory π
+unfoldable pub land : {π : Type 0} (m : Memory π) (noticed : Bol) (bytes : Bytes) → Memory π
 land m noticed bytes = record (overwrite m bytes) {
   prefetched = if noticed then m.prefetched else markMissed m bytes;
 }
@@ -400,11 +400,11 @@ module _ {π : Type 0} ⦃eqπ : DecidableEq π⦄ (p : Profile) (m : Memory π)
         → Serve (fetch loc none) m
     prefetch : (a : PAddr) → Serve (prefetch a) (addPrefetched m i a)
     -- ## Page walks
-    walkRead : {faults : Bool} (bytes : Bytes) (current : Contents-holds (view m i) bytes ≡ true)
+    walkRead : {faults : Bol} (bytes : Bytes) (current : Contents-holds (view m i) bytes ≡ true)
         → Serve (walkRead faults bytes) m
     -- SDM 3A 11.2.3.1, APM 2 7.3.1.
     walkReadPastBuffer :
-        {faults : Bool} (bytes : Bytes) (allowed : Profile.allows p (skipChoice faults) ≡ true)
+        {faults : Bol} (bytes : Bytes) (allowed : Profile.allows p (skipChoice faults) ≡ true)
         (current : Contents-holds m.contents bytes ≡ true)
         → Serve (walkRead faults bytes) m
     walkUpdate :

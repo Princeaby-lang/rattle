@@ -119,7 +119,7 @@ fn a_term_that_binds_what_a_part_of_it_mentions_is_shared_all_the_same() {
 }
 
 /// The fields of a record type stand side by side under the first field's variable `x`. A term of 17 nodes that mentions `x` stands twice in the
-/// second field, and is bound there. `h` of it is written in the second field with a placeholder, and stands in the third field too, at the
+/// second field, and is bound there. `h` of it is written in the second field with a placeholder, and stands in the third field to, at the
 /// same depth: there it is out of the `let`'s reach, and is rebuilt.
 #[test]
 fn a_term_that_holds_a_placeholder_is_not_served_out_of_reach_of_the_let() {
@@ -130,12 +130,12 @@ fn a_term_that_holds_a_placeholder_is_not_served_out_of_reach_of_the_let() {
     // (here the term is closed, and only its type mentions the binder `w`)
     let closed = s.replace('x', "zero");
     let by_the_type = format!("(((w : ℕ) → Two (h {closed}) (Pn w) {closed}) → One (h {closed}))");
-    // (here `h …` is served within reach, in `G (h …)`, which must then know that it holds the placeholder too)
+    // (here `h …` is served within reach, in `G (h …)`, which must then know that it holds the placeholder to)
     let handed_on = format!("((x : ℕ) × ((u : ℕ) → R3 (G (h {s})) (h {s}) {s}) × One (G (h {s})))");
     for part in [fields, by_the_type, handed_on] {
-        for proof in ["rw (zero-add y) e", "simp zero-add e"] {
+        for prof in ["rw (zero-add y) e", "simp zero-add e"] {
             steps_of_t(format!(
-                "{PRELUDE}{LOGIC}{decls}t : (y : ℕ) → Keep y {part} → Keep (zero + y) {part}\nt y e = {proof}\n"
+                "{PRELUDE}{LOGIC}{decls}t : (y : ℕ) → Keep y {part} → Keep (zero + y) {part}\nt y e = {prof}\n"
             ));
         }
     }
@@ -174,13 +174,13 @@ fn tree(depth: usize) -> String {
 }
 
 /// The tree does not change, but its type does: `T (F (zero + y))` becomes `T (F y)`. Written out, it checks at either. A `let` for a half of it
-/// would fix the old type, and the kernel would refuse a right proof. An introduction that is typed by its place is written out.
+/// would fix the old type, and the kernel would refuse a right prof. An introduction that is typed by its place is written out.
 #[test]
 fn an_introduction_whose_places_type_changes_is_written_out() {
-    for proof in ["rw (zero-add y) h", "simp zero-add h"] {
+    for prof in ["rw (zero-add y) h", "simp zero-add h"] {
         let big = tree(5);
         let src = format!(
-            "{PRELUDE}{TREES}t : (y : ℕ) → P (mk y {big}) → P (mk (zero + y) {big})\nt y h = {proof}\n"
+            "{PRELUDE}{TREES}t : (y : ℕ) → P (mk y {big}) → P (mk (zero + y) {big})\nt y h = {prof}\n"
         );
         steps_of_t(src);
     }
@@ -190,11 +190,11 @@ fn an_introduction_whose_places_type_changes_is_written_out() {
 /// is read back with its sharing kept. But the tree is an argument of `f`, so its place is not settled, and no part of it is shared.
 #[test]
 fn an_introduction_under_a_variable_whose_type_changes_is_written_out() {
-    for proof in ["rw (zero-add y) h", "simp zero-add h"] {
+    for prof in ["rw (zero-add y) h", "simp zero-add h"] {
         let big = tree(5);
         let src = format!(
             "{PRELUDE}{TREES}t : (y : ℕ) → ((f : T (F y) → R) → P (f {big})) → (f : T (F (zero + y)) → R) → P (f {big})\n\
-             t y h = {proof}\n"
+             t y h = {prof}\n"
         );
         steps_of_t(src);
     }
@@ -212,16 +212,16 @@ fn a_stuck_value_on_a_variable_that_a_lambda_binds_under_a_variable_whose_type_c
              P (f (λ u. let s : T (F {n}) = u zero zero zero zero zero zero zero zero zero in node s s))"
         )
     };
-    for proof in ["rw (zero-add y) h", "simp zero-add h"] {
+    for prof in ["rw (zero-add y) h", "simp zero-add h"] {
         let (from, to) = (side("y"), side("(zero + y)"));
         steps_of_t(format!(
-            "{PRELUDE}{TREES}t : (y : ℕ) → ({from}) → {to}\nt y h = {proof}\n"
+            "{PRELUDE}{TREES}t : (y : ℕ) → ({from}) → {to}\nt y h = {prof}\n"
         ));
     }
 }
 
 /// A list of one variable `n` times, beside a change. The kernel's read-back is linear in it, and so is this one: nothing is kept for the
-/// variable, which is too small to be named, and each tail of the list is met once.
+/// variable, which is to small to be named, and each tail of the list is met once.
 #[test]
 fn a_long_list_of_one_variable_costs_as_its_length() {
     let list = |n: usize| format!("{}nil{}", "(cons x ".repeat(n), ")".repeat(n));
@@ -241,7 +241,7 @@ fn a_long_list_of_one_variable_costs_as_its_length() {
 }
 
 /// `simp zero-add ?` is what an author writes first, to see what is left of a long body. The hole's placeholder is a metavariable whose type is
-/// the goal. A goal that was too large to write out for the report is not written out for the placeholder either.
+/// the goal. A goal that was to large to write out for the report is not written out for the placeholder either.
 #[test]
 fn a_hole_for_all_that_simp_leaves_costs_as_the_graph() {
     let steps = |n: usize| {
@@ -262,7 +262,7 @@ fn a_hole_for_all_that_simp_leaves_costs_as_the_graph() {
     );
 }
 
-/// And that goal is SHOWN. Its own type is too large to write out as a tree, and the context above it is not. So the type is read for the report
+/// And that goal is SHOWN. Its own type is to large to write out as a tree, and the context above it is not. So the type is read for the report
 /// as it is for the placeholder, with each part that stands at several places bound once by a `let`. The author is not told "this goal is not shown", and sees
 /// the goal and the hypotheses.
 #[test]
@@ -280,7 +280,7 @@ fn the_goal_that_simp_leaves_is_shown_with_its_sharing_kept() {
         assert_ne!(said, crate::elab::GOAL_NOT_SHOWN);
         // (the stated form is the reader's term)
         assert!(said.starts_with("let s : ℕ → Type 0 = "), "{said}");
-        // (the hypotheses are listed: this context has no written `let`, and until rule 3 each of them then counted as too large)
+        // (the hypotheses are listed: this context has no written `let`, and until rule 3 each of them then counted as to large)
         assert!((goal.context_text()).starts_with("Q : ℕ → Type 0\nx : ℕ\nh : wp q18 x Q  ("));
         // (what there is to prove first, and how the rest begins)
         let laid = goal.by_shape.as_ref().expect("laid out");
@@ -358,12 +358,12 @@ fn no_let_comes_between_the_layers_of_a_cube() {
     let g8 = "(g (g (g (g (g (g (g (g (l u)))))))))";
     let f = format!("(λ a u v. g2 {g8} {g8})");
     let part = format!("((i : 𝕀) → V i ℕ Cube ({f} , pr) [ ])");
-    for proof in ["rw (zero-add y) e", "simp zero-add e"] {
+    for prof in ["rw (zero-add y) e", "simp zero-add e"] {
         steps_of_t(format!(
             "{PRELUDE}g : ℕ → ℕ\ng n = n\n\ng2 : ℕ → ℕ → ℕ\ng2 a b = a\n\nKeep : ℕ → Type 0 → Type 0\nKeep a b = ℕ\n\n\
              abbrev Cube : Type 0\nCube = (u v : 𝕀) → ℕ [ ]\n\n\
              t : (y : ℕ) (l : (i : 𝕀) → ℕ [ ]) (pr : (b : Cube) → IsContr (Fiber ℕ Cube {f} b)) → Keep y {part} → Keep (zero + y) {part}\n\
-             t y l pr e = {proof}\n"
+             t y l pr e = {prof}\n"
         ));
     }
 }
@@ -411,12 +411,12 @@ fn a_call_is_bound_at_its_own_type_and_not_at_its_places() {
     let side = |n: &str| {
         format!("(z : U {n}) (f : Bx (D {n} z) → ℕ → R) → Q (f {big} zero) (f {big} (suc zero))")
     };
-    for proof in ["rw (zero-add y) h", "simp zero-add h"] {
+    for prof in ["rw (zero-add y) h", "simp zero-add h"] {
         steps_of_t(format!(
             "{PRELUDE}data U (n : ℕ) : Type 0 where\n  u : U n\n\nabbrev D : (n : ℕ) → U n → ℕ → Type 0\nD n w v = ℕ\n\n\
              data Bx (p : ℕ → Type 0) : Type 0 where\n  bx : Bx p\n\nmkb : ℕ → Bx (λ v. ℕ)\nmkb n = bx\n\ng : ℕ → ℕ\ng n = n\n\n\
              data R : Type 0 where\n  r : R\n\nQ : R → R → Type 0\nQ a b = ℕ\n\n\
-             t : (y : ℕ) → ({}) → {}\nt y h = {proof}\n",
+             t : (y : ℕ) → ({}) → {}\nt y h = {prof}\n",
             side("y"),
             side("(zero + y)")
         ));
@@ -503,7 +503,7 @@ fn a_type_former_at_a_terms_place_is_bound_at_the_universe() {
 
 /// The call's own type, `Pn (h a a)`, is as large as the call. Its place's type is `ℕ`, and is settled: it is bound at that.
 #[test]
-fn a_call_whose_own_type_is_too_large_is_bound_at_its_places_if_that_is_settled() {
+fn a_call_whose_own_type_is_to_large_is_bound_at_its_places_if_that_is_settled() {
     let src = |n: usize| {
         let part = chain(n, "ℕ", "c (h zero zero)", |x| format!("c (h {x} {x})"));
         format!(

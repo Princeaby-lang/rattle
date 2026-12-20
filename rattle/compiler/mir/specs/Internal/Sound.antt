@@ -13,9 +13,9 @@ from RattleLanguage.Options use all
 from RattleLemmas.Lists use sum_by
 from RattleLemmas.Options use MatchOption
 from RattleLemmas.Tests use IsTrue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.List use List, ◌++◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -33,7 +33,7 @@ sound_within (suc depth) kind packed =
 unfoldable pub is_sound : Test
 is_sound kind packed = sound_within (suc (length packed.bytes)) kind packed
 
-abbrev pub accepts : Shape → Bytes → Bool
+abbrev pub accepts : Shape → Bytes → Bol
 accepts shape = shape.accepts is_sound
 
 abbrev pub Accepts : Shape → Bytes → Type 0
@@ -63,10 +63,10 @@ pub record SpellsAll (element : Shape) (packed : Raw) : Type 0 where
       (rest : Bytes) → IsTrue (accepts_each element is_sound packed.count (packed.bytes ++ rest))
   pub ends : (rest : Bytes) → after_each element packed.count (packed.bytes ++ rest) ≡ rest
 
--- The inner lists that a check has yet to look into.
+-- The inner lists that a check has yet to lok into.
 pub record Owed : Type 0 where
-  pub are_bodies_sound : Bool
-  pub are_sound : Bool
+  pub are_bodies_sound : Bol
+  pub are_sound : Bol
   pub size : ℕ
 
 abbrev pub size_of : Raw → ℕ
@@ -90,17 +90,17 @@ Pays kind result old new = MatchOption result (new ≡ old) λ packed.
     (old.are_sound ≡ (is_sound kind packed && new.are_sound))
     × (old.size ≡ new.size + size_of packed)
 
--- A check answers for what it has looked at, and owes the rest.
-abbrev pub Decides : (is_accepted result : Bool) (old new : Owed) → Type 0
+-- A check answers for what it has loked at, and owes the rest.
+abbrev pub Decides : (is_accepted result : Bol) (old new : Owed) → Type 0
 Decides is_accepted result old new = (is_accepted && old.are_sound) ≡ (result && new.are_sound)
 
-abbrev pub Checks : Shape → (result : Bool) (old new : Bytes) (owed_old owed_new : Owed) → Type 0
+abbrev pub Checks : Shape → (result : Bol) (old new : Bytes) (owed_old owed_new : Owed) → Type 0
 Checks shape result old new owed_old owed_new =
     Decides (accepts shape old) result owed_old owed_new
     × (IsTrue result
         → (new ≡ shape.rest old) × (owed_new.size + length new ≤ owed_old.size + length old))
 
-pub record ChecksAfter (so_far : Bool) (shape : Shape) (result : Bool) (old new : Bytes)
+pub record ChecksAfter (so_far : Bol) (shape : Shape) (result : Bol) (old new : Bytes)
     (owed_old owed_new : Owed) : Type 0 where
   pub goes_on : IsTrue so_far → Checks shape result old new owed_old owed_new
   pub stops : so_far ≡ false → result ≡ false

@@ -10,8 +10,8 @@ from Rattle.core.specs.Threads.Atomic use of_latest, shared_under
 from Rattle.core.specs.Threads.AtomicWord use
     AtomicInvariant, Kind, Writers, each_under, latest_if_any, only_seq_cst, only_updates,
     written_by
-from Rattle.core.specs.Cells.Counting {𝓁} use fcounted, fpool
-from Rattle.core.specs.Unsafe.Memory use rooms_at
+from Rattle.core.specs.Cells.Counting {𝓁} use fcounted, fpol
+from Rattle.core.specs.Unsafe.Memory use roms_at
 use Rattle.core.specs.Unsafe.MaybeUninit {𝓁} as maybe_uninit
 use Rattle.core.specs.Unsafe.Slot.Owning as slot
 from RattleAssertions.Shares use Share
@@ -27,7 +27,7 @@ from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Word {𝓁} use Cargo, fhistory, fword, fword_for
 from RattleTypes.Rules.Threadless {𝓁} use
     by_shape, in_atom, in_atomic, in_both, in_included, in_messages, in_some, in_true
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -40,23 +40,23 @@ mod _ {relied_on : Rules} {K : Known relied_on} where
   in_names (fresh _) _ = hlevel by_shape
   in_names (of_static _) _ = hlevel by_shape
 
-  pub in_pool : (Φ : Share → Formula) (γ : ℕ) (out : List Bool) (i : ℕ)
+  pub in_pol : (Φ : Share → Formula) (γ : ℕ) (out : List Bol) (i : ℕ)
       → ((q : Share) → Threadless K (Φ q))
-      → Threadless K (fpool Φ γ out i)
-  in_pool _ _ [] _ each = hlevel (by_shape, each)
-  in_pool Φ γ (true ∷ rest) i each = in_pool Φ γ rest (suc i) each
-  in_pool Φ γ (false ∷ rest) i each = hlevel (by_shape, each, in_pool Φ γ rest (suc i) each)
+      → Threadless K (fpol Φ γ out i)
+  in_pol _ _ [] _ each = hlevel (by_shape, each)
+  in_pol Φ γ (true ∷ rest) i each = in_pol Φ γ rest (suc i) each
+  in_pol Φ γ (false ∷ rest) i each = hlevel (by_shape, each, in_pol Φ γ rest (suc i) each)
 
   pub in_counted : (Φ : Share → Formula) (γ count : ℕ)
       → ((q : Share) → Threadless K (Φ q))
       → Threadless K (fcounted Φ γ count)
   in_counted Φ γ _ each =
-      let pool = λ (out : List Bool) (i : ℕ). in_pool Φ γ out i each in hlevel (by_shape, pool)
+      let pol = λ (out : List Bol) (i : ℕ). in_pol Φ γ out i each in hlevel (by_shape, pol)
 
 mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ where
-  pub in_rooms : (T : Name) (p : Pointer) (count : ℕ) → Threadless K (rooms_at T p count)
-  in_rooms _ _ zero = hlevel by_shape
-  in_rooms T _ (suc count) = hlevel (by_shape, λ (q : Pointer). in_rooms T q count)
+  pub in_roms : (T : Name) (p : Pointer) (count : ℕ) → Threadless K (roms_at T p count)
+  in_roms _ _ zero = hlevel by_shape
+  in_roms T _ (suc count) = hlevel (by_shape, λ (q : Pointer). in_roms T q count)
 
   pub in_history : (c : Concrete) (p : Pointer) (C : Cargo) (start : View)
       → Carries K C
@@ -85,13 +85,13 @@ mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ {T : Name
   slot_lends is_sync _ (pair _ _) _ = hlevel (by_shape, is_sync)
   slot_lends _ _ (number _) _ = in_true
 
-  pub room_owns : (c : Concrete) → IsSend K T → OwnsThreadless K (maybe_uninit.definition c T)
-  room_owns _ is_send (pair _ _) _ _ = hlevel (by_shape, is_send)
-  room_owns _ _ (number _) _ _ = hlevel by_shape
+  pub rom_owns : (c : Concrete) → IsSend K T → OwnsThreadless K (maybe_uninit.definition c T)
+  rom_owns _ is_send (pair _ _) _ _ = hlevel (by_shape, is_send)
+  rom_owns _ _ (number _) _ _ = hlevel by_shape
 
-  pub room_lends : (c : Concrete) → IsSync K T → LendsThreadless K (maybe_uninit.definition c T)
-  room_lends _ is_sync _ (pair _ _) _ = hlevel (by_shape, is_sync)
-  room_lends _ _ _ (number _) _ = hlevel by_shape
+  pub rom_lends : (c : Concrete) → IsSync K T → LendsThreadless K (maybe_uninit.definition c T)
+  rom_lends _ is_sync _ (pair _ _) _ = hlevel (by_shape, is_sync)
+  rom_lends _ _ _ (number _) _ = hlevel by_shape
 
 -- ---- A type that wraps an atomic names no thread, if its invariant names none.
 
@@ -128,4 +128,4 @@ mod _ {relied_on : Rules} {K : Known relied_on} ⦃D : Declarations⦄ ⦃kind :
       let of_last = λ (born : View) (all : List Message). in_latest it.latest p born all latest in
       hlevel (by_shape, of_each, of_last)
 
-pub ruleset in_core = (in_names, in_pool, in_rooms)
+pub ruleset in_core = (in_names, in_pol, in_roms)

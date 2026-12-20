@@ -16,7 +16,7 @@ impl NativeExtension for List {
     fn name(&self) -> &'static str {
         "list"
     }
-    fn comes_with_antt(&self) -> bool {
+    fn comes_with_antt(&self) -> bol {
         true
     }
     fn requires(&self) -> &'static [&'static str] {

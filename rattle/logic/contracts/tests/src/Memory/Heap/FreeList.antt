@@ -16,18 +16,18 @@ from RattleOwnership.Formula.Binders use fsome, ftruth
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil
 from RattleOwnership.Name {𝓁} use Name, item, nothing
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Meaning {𝓁} use no_type
 from RattleOwnership.Values use
     HasLayout, IsPlace, layout_for, layout_if_any, pointer_of, raw_pointer_type, type_align,
     type_size
-from RattleSep.Places.Laws {𝓁} use points_room, raw_join, raw_room, raw_split, room_raw
+from RattleSep.Places.Laws {𝓁} use points_rom, raw_join, raw_rom, raw_split, rom_raw
 from RattleSep.Places.Typing use raw_pointer_typed
 from RattleSep.Statements.Scalars use space_at_least
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
 from RattleTriples.Locations use offset_by
 from std.Path use ◌≡◌
 
@@ -57,7 +57,7 @@ mod _ ⦃D : Declarations⦄ where
 
   pub link_layout : HasLayout raw_pointer_type
   link_layout =
-      let room = space_at_least D.target in
+      let rom = space_at_least D.target in
       (raw_pointer_typed (record { address = 0; provenance = no_provenance }) omega).has_layout
 
   pub link_fits : link_size ≤ 64
@@ -100,13 +100,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   mend_block p size n fits =
       let e : size + (n - size) ≡ n = omega in (raw_join _) size (n - size) ⨾ along (raw_bytes p) e
 
-  pub room_for_link :
-      (p : Pointer) → IsBlock p 64 → raw_bytes p 64 ⊢ room raw_pointer_type p ∗ mean (fafter_link p)
-  room_for_link p block =
+  pub rom_for_link :
+      (p : Pointer) → IsBlock p 64 → raw_bytes p 64 ⊢ rom raw_pointer_type p ∗ mean (fafter_link p)
+  rom_for_link p block =
       cut_block p link_size 64 link_fits
-      ⨾ mono (raw_room (block_place 64 link_layout link_is_modest link_fits block)) itself
+      ⨾ mono (raw_rom (block_place 64 link_layout link_is_modest link_fits block)) itself
 
   pub unlinked : (p : Pointer) (next : Value)
       → points raw_pointer_type whole p next ∗ mean (fafter_link p) ⊢ raw_bytes p 64
   unlinked p next =
-      mono (points_room _ _ _ ⨾ room_raw _ _) itself ⨾ mend_block p link_size 64 link_fits
+      mono (points_rom _ _ _ ⨾ rom_raw _ _) itself ⨾ mend_block p link_size 64 link_fits

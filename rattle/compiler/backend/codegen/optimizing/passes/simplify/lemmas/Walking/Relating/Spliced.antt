@@ -13,7 +13,7 @@ from Rattle.walk_theory.specs.Lemmas.Octets use
     byte_next, bytes_same, load_byte, or_byte_l, or_byte_r, power_256, power_le
 from Rattle.wide_run.specs.Run use AreBytes, Mem, load, refill
 from RattleLemmas.Memory use load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     load_bytes-lt, store_bytes-lt, store_bytes_inside, store_bytes_outside
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use truncate
@@ -139,17 +139,17 @@ raised_low c by j l =
 raised_past : (c by t n : ℕ) → c < 256 ^ n → n ≤ t → byte (c * 256 ^ by) (by + t) ≡ 0
 raised_past c by t n small order = byte_above c by t ∙ byte_past c n t small order
 
--- the part fits the room above its place
+-- the part fits the rom above its place
 pub raised_fits : (by c : ℕ) (wd : Width)
     → by + bytes (width wd) ≤ 8
     → c < 256 ^ bytes (width wd)
     → c * 2 ^ (8 * by) < 2 ^ 64
 raised_fits by c wd r b =
     let n = bytes (width wd) in
-    let room : 256 ^ by * (c + 1) ≤ 256 ^ by * 256 ^ n = mul-le-mul_left (256 ^ by) omega in
+    let rom : 256 ^ by * (c + 1) ≤ 256 ^ by * 256 ^ n = mul-le-mul_left (256 ^ by) omega in
     let up : c * 256 ^ by < 256 ^ (n + by) =
       rw (pow-add 256 n by)
-        (omega (Power-pos by, room, mul_comm c (256 ^ by), mul_comm (256 ^ n) (256 ^ by))) in
+        (omega (Power-pos by, rom, mul_comm c (256 ^ by), mul_comm (256 ^ n) (256 ^ by))) in
     rw (raised_is c by) (omega (up, power_le (n + by) 8 omega))
 
 -- the word after the store: each byte is the part's or the word's
@@ -201,7 +201,7 @@ pub load_spliced : (m m' : Mem) (wd : Width) (by s v x : ℕ)
     → Stored m (bytes (width wd)) (s + by) v m'
     → load m 8 s ≡ some x
     → load m' 8 s ≡ some (spliced by wd x (truncate (width wd) v))
-load_spliced m m' wd by s v x ok room st e =
+load_spliced m m' wd by s v x ok rom st e =
     let n = bytes (width wd) in
     let r = loaded_bytes m 8 s x e in
     let c = truncate (width wd) v in
@@ -214,7 +214,7 @@ load_spliced m m' wd by s v x ok room st e =
       λ j l. rw (← r.1) (load_byte m.at ok 8 s j l) in
     let per : (j : ℕ) → j < 8 → byte (load_bytes β 8 s) j ≡ byte (spliced by wd x c) j = λ j l.
       let here = load_byte β fine 8 s j l in
-      let S = spliced_byte by j x c wd room l small in
+      let S = spliced_byte by j x c wd rom l small in
       let outside = λ (side : (j < by) ⊎ (by + n ≤ j)).
         let far : (s + j < s + by) ⊎ (s + by + n ≤ s + j) = elim side [
           | inl a ↦ inl omega
@@ -242,4 +242,4 @@ load_spliced m m' wd by s v x ok room st e =
     rw st.made (
       load_of (refill m β m.world) 8 s r.0
       ∙ ap some
-          (bytes_same 8 _ _ (load_bytes-lt β fine 8 s) (spliced_lt by x c wd room xs small) per))
+          (bytes_same 8 _ _ (load_bytes-lt β fine 8 s) (spliced_lt by x c wd rom xs small) per))

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The two threads look the same to the scheduler, the ledger and an observer.
+-- The two threads lok the same to the scheduler, the ledger and an observer.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌≤◌
 from RattleBehavior.Behavior use HangingCalls, MayAsk, Shows, Status
@@ -17,15 +17,15 @@ from RattleMachine.Machine use
     Deadlocked, State, ending, has_returned, is_asleep, is_blocked, running, runs_out, trace_of
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMachine.World use World
-from RattleOneThread.Proofs.Alone use Alike
-from RattleOneThread.Proofs.Following use is_shared
-from RattleOneThread.Proofs.States use
-    Like, NeverFaults, Similar, both_halted, both_running, chooses_too, like, loads_for,
-    next_caller, no_callers, returns_too, stores_for, together
-from RattleTrees.Node use choose, fault, op, ret, ◌⊕◌
-from native.Bool use eqb
+from RattleOneThread.Profs.Alone use Alike
+from RattleOneThread.Profs.Following use is_shared
+from RattleOneThread.Profs.States use
+    Like, NeverFaults, Similar, both_halted, both_running, choses_to, like, loads_for,
+    next_caller, no_callers, returns_to, stores_for, together
+from RattleTrees.Node use chose, fault, op, ret, ◌⊕◌
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none-ne-some, some, some-injective
@@ -105,21 +105,21 @@ mod _ (source : Program) where
         asked = λ _. elim [ mapped_bytes ↦ refl | _ ↦ refl ];
       }
   counts _ (at_node (op _ _) _) _ (inr never) = elim never [ ]
-  counts _ (at_node (choose _ _) _) _ (chooses_too _ _ _ _) = record {
+  counts _ (at_node (chose _ _) _) _ (choses_to _ _ _ _) = record {
     ends = refl;
     exhausts = refl;
     returned = refl;
     hangs = λ _. refl;
     asked = λ _. elim [ mapped_bytes ↦ refl | _ ↦ refl ];
   }
-  counts _ (at_node (ret _) _) _ (returns_too _ no_callers) = record {
+  counts _ (at_node (ret _) _) _ (returns_to _ no_callers) = record {
     ends = refl;
     exhausts = refl;
     returned = refl;
     hangs = λ _. refl;
     asked = λ _. elim [ mapped_bytes ↦ refl | _ ↦ refl ];
   }
-  counts _ (at_node (ret _) _) _ (returns_too _ (next_caller _ _)) = record {
+  counts _ (at_node (ret _) _) _ (returns_to _ (next_caller _ _)) = record {
     ends = refl;
     exhausts = refl;
     returned = refl;
@@ -155,12 +155,12 @@ mod _ (source : Program) where
   same_runnable _ (suc _) (both_running _ _ _ _ _ _ _) _ = refl
   same_runnable _ _ (both_halted _ _) _ = refl
 
-  deadlocked_too : (t s : Thread) (new old : World)
+  deadlocked_to : (t s : Thread) (new old : World)
       → Counts t s
       → Alike new old
       → Deadlocked (running [ t ] new)
       → Deadlocked (running [ s ] old)
-  deadlocked_too t s new old it alike stuck = λ id thread found.
+  deadlocked_to t s new old it alike stuck = λ id thread found.
       let (is_first, same) = the_thread s thread id found in
       let here : cond (is_asleep old 0) (is_blocked old 0) (has_returned s && false) ≡ true =
         sym (λ i.
@@ -174,36 +174,36 @@ mod _ (source : Program) where
           ≡ true)
         here
 
-  pub shows_too : {a b : State} {status : Status} {trace : List Event}
+  pub shows_to : {a b : State} {status : Status} {trace : List Event}
       → Shows a status trace
       → Similar source a b
       → NeverFaults source b
       → Shows b status trace
-  shows_too Shows.is_running (both_running _ s _ old _ alike _) _ =
+  shows_to Shows.is_running (both_running _ s _ old _ alike _) _ =
       subst (λ it. Shows (running [ s ] old) Status.running (calls_in it)) (sym alike.trace)
         Shows.is_running
-  shows_too (Shows.is_deadlocked stuck) (both_running t s new old paired alike _) safe =
+  shows_to (Shows.is_deadlocked stuck) (both_running t s new old paired alike _) safe =
       subst (λ it. Shows (running [ s ] old) Status.deadlocked (calls_in it)) (sym alike.trace)
         (Shows.is_deadlocked {state = running [ s ] old} (
-          deadlocked_too t s new old (counts old t s (like source old alike.old_alone paired safe))
+          deadlocked_to t s new old (counts old t s (like source old alike.old_alone paired safe))
             alike stuck))
-  shows_too shown (both_halted _ _) _ = shown
+  shows_to shown (both_halted _ _) _ = shown
 
   mod _ (config : RuntimeConfig) where
-    pub asks_too : {a b : State} (earlier other asked : Resource → ℕ)
+    pub asks_to : {a b : State} (earlier other asked : Resource → ℕ)
         → Similar source a b
         → NeverFaults source b
         → ((resource : Resource) → earlier resource ≡ other resource)
         → MayAsk config a earlier asked
         → MayAsk config b other asked
-    asks_too _ _ asked (both_running t s new old paired alike _) safe same may = λ resource.
+    asks_to _ _ asked (both_running t s new old paired alike _) safe same may = λ resource.
         let it = counts old t s (like source old alike.old_alone paired safe) in
         subst (λ n. asked resource ≤ n)
           (λ i.
             same resource i
             + (cond (same_asleep new old alike i) 0 (it.asked config resource i) + 0))
           (may resource)
-    asks_too _ _ _ (both_halted _ _) _ _ _ = tt
+    asks_to _ _ _ (both_halted _ _) _ _ _ = tt
 
     pub both_use : (t s : Thread) (new old : Usage)
         → Counts t s

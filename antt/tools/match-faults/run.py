@@ -27,7 +27,7 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tool
+sys.dont_write_bytecode = True  # nothing is written into the tree that holds this tol
 try:
     from . import faults
 except ImportError:  # run by its path
@@ -51,7 +51,7 @@ class CouldNotRun(Exception):
     pass
 
 
-# ---------------------------------------------------------------- what the tool holds: faults, texts, the table
+# ---------------------------------------------------------------- what the tol holds: faults, texts, the table
 
 
 def fault_names():
@@ -114,7 +114,7 @@ def read_table(path):
 
 
 def whole(texts, control, rows, wrong):
-    """What is amiss with the tool's own files, as a list of sentences."""
+    """What is amiss with the tol's own files, as a list of sentences."""
     amiss = list(wrong)
     known = set(fault_names())
     for t in texts.values():
@@ -170,7 +170,7 @@ def build(tree, work, target, jobs):
     os.makedirs(copy)
     for name in ("Cargo.toml", "Cargo.lock"):
         shutil.copy(os.path.join(tree, name), copy)
-    for name in ("crates", "kernels", "tools"):  # the workspace's members
+    for name in ("crates", "kernels", "tols"):  # the workspace's members
         shutil.copytree(os.path.join(tree, name), os.path.join(copy, name))
     for path, text in planted(copy).items():
         open(os.path.join(copy, path), "w", encoding="utf-8").write(text)
@@ -264,9 +264,9 @@ def one_run(program, work, prelude, text, on, column, variables):
 def run_all(program, work, texts, jobs):
     prelude = open(os.path.join(TEXTS, "PRELUDE"), encoding="utf-8").read()
     found = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    with concurrent.futures.ThreadPolExecutor(max_workers=jobs) as pol:
         waiting = {
-            (on, short, column): pool.submit(
+            (on, short, column): pol.submit(
                 one_run, program, work, prelude, texts[short], on, column, variables
             )
             for on, short in rows_wanted(texts)

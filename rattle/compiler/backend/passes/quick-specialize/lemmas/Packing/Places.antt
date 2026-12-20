@@ -31,8 +31,8 @@ use RattleSpecializer.Code as Theory
 from RattleSpecializer.Code use Op, is_address
 use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use Frame, at
-from native.Bool use ltb
-from std.Bool use false, false≢true, true, true≢false
+from native.Bol use ltb
+from std.Bol use false, false≢true, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none as None, none-ne-some, some as Some
@@ -40,11 +40,11 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub WritesBase :
     (old new : List Projection) → Instruction → Operand × Ty → (here : ℕ) → Packing → Type 0
-WritesBase old new row root here it =
-    (is_some (concrete (new_context it) (ty_of root.1)) ≡ true)
+WritesBase old new row rot here it =
+    (is_some (concrete (new_context it) (ty_of rot.1)) ≡ true)
     × (old ≡ []
         → New.PointsTo it here row.a row.c
-            (project (Mir.deref (operand_of root.0) (ty_of root.1)) new))
+            (project (Mir.deref (operand_of rot.0) (ty_of rot.1)) new))
 
 pub project_more : (place : Mir.Place) (steps : List Projection) (step : Projection)
     → project place (steps ++ [ step ]) ≡ project (project place steps) [ step ]
@@ -192,16 +192,16 @@ mod _ {store : Store} {code : Code} {values : List Usage} {terms later : Terms}
               New.by_pointer (λ small. lasts.folds row.a ∙ kept small)
                 (is_operand job way final lasts here early given) is))
 
-  pub base_is_folded : (old new : List Projection) (root : Operand × Ty) (before : Instruction)
+  pub base_is_folded : (old new : List Projection) (rot : Operand × Ty) (before : Instruction)
       → TellsFolded values row.a true
       → IsStoredAt store code row.a before
       → GoesOnTerms store code values terms later
           (λ it. HasPlace it before)
-          (WritesPlace old new before root)
+          (WritesPlace old new before rot)
       → GoesOnTerms store code values terms later
           (λ it. HasBase it row)
-          (WritesBase old new row root)
-  base_is_folded _ new root before (small, inside, folds) stored inner graph locals here now =
+          (WritesBase old new row rot)
+  base_is_folded _ new rot before (small, inside, folds) stored inner graph locals here now =
       let there =
         λ (job : Job store code) (way : IsUnderWay job (state terms graph values locals) now).
           row_at job.is_frame row.a (omega (inside, way.count)) stored in
@@ -218,42 +218,42 @@ mod _ {store : Store} {code : Code} {values : List Usage} {terms later : Terms}
               subst
                 (λ i.
                   New.Steps (packing_at job final) here i
-                    (project (Mir.deref (operand_of root.0) (ty_of root.1)) new))
+                    (project (Mir.deref (operand_of rot.0) (ty_of rot.1)) new))
                 (sym is) (rw address at (found none_yet))))
 
-  pub place_is_base : (old new : List Projection) (root : Operand × Ty)
+  pub place_is_base : (old new : List Projection) (rot : Operand × Ty)
       → IsStepFor store values row (op_of row.op) None
       → GoesOnTerms store code values terms later
           (λ it. HasBase it row)
-          (WritesBase old new row root)
+          (WritesBase old new row rot)
       → GoesOnTerms store code values terms later
           (λ it. HasPlace it row)
-          (WritesPlace old new row root)
+          (WritesPlace old new row rot)
   place_is_base _ _ _ none_here base graph locals here now =
       so (base graph locals here now) (λ _ _ (early, has). (early, has.0))
         λ _ _ _ _ _ (has, found). (has, rw (no_step store values row _ none_here) found)
 
   pub place_is_step :
-      {last : Terms} (old new : List Projection) (root : Operand × Ty) (step : Projection)
+      {last : Terms} (old new : List Projection) (rot : Operand × Ty) (step : Projection)
       → IsStepFor store values row (op_of row.op) (Some step)
       → GoesOnTerms store code values terms later
           (λ it. HasBase it row)
-          (WritesBase old new row root)
+          (WritesBase old new row rot)
       → (last ≡ later)
         ⊎ ((ty : Ty) × WritesAs later last row.ty
               (λ d. IsWrittenType d (graph_of last) last.output row.ty (ty_of ty))
             × Writes later last)
       → GoesOnTerms store code values terms last
           (λ it. HasPlace it row)
-          (WritesPlace old (new ++ [ step ]) row root)
-  place_is_step {last} old new root step is_step base mention graph locals here now =
+          (WritesPlace old (new ++ [ step ]) row rot)
+  place_is_step {last} old new rot step is_step base mention graph locals here now =
       let first : Goes store code now now (state terms graph values locals)
           (state later graph values locals) (λ it. (here ≤ now.housed) × HasPlace it row)
-          (WritesBase old new row root here) =
+          (WritesBase old new row rot here) =
         so (base graph locals here now) (λ _ _ (early, has). (early, has.0)) λ _ _ _ _ _ r. r in
       let both : Goes store code now now (state terms graph values locals)
           (state last graph values locals) (λ it. (here ≤ now.housed) × HasPlace it row)
-          (WritesBase old new row root here) =
+          (WritesBase old new row rot here) =
         elim mention [
           | inl same ↦ rw same first
           | inr (_, writes_as, writes) ↦

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- MIR chooses between a callee and its instance after the call, so the code at the entry decides.
+-- MIR choses between a callee and its instance after the call, so the code at the entry decides.
 
 from Prim.Native.Nat use suc, ℕ
 from RattleDenotation.Operations use call
@@ -10,15 +10,15 @@ from RattleFunction.Function use
     BothMoved, CallSite, CallsThen, IsEntry, IsExit, IsOwnEntry, Simulation, routine_of
 from RattleFunction.Operations use resumed
 from RattleFunction.Processor use Processor, Setting, program_in
-from RattleFunction.Proofs.Compose use reaches_then
+from RattleFunction.Profs.Compose use reaches_then
 from RattleFunction.Simulation use IsCall, IsReturn, Reaches, State, after_step, arrives, by_step
 from RattleInstances.Program use IsAmong, as_callee, instead_of, or_instance, own_tree, picked
-from RattleInstances.Thread use ThreadStep, chooses
+from RattleInstances.Thread use ThreadStep, choses
 from RattleLanguage.Syntax use FunctionId
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation, Thread, at_node
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use rot-node
 from native.List use drop, get_elem?
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -129,21 +129,21 @@ mod _ (processor : Processor) (setting : Setting) (site : CallSite) where
         first =
             after_step processor setting start (resumed (tree_of callee) site.callers) start.memory
 
-        is_choosing : start.thread ≡ at_node (choose ω tree) site.callers
-        is_choosing =
+        is_chosing : start.thread ≡ at_node (chose ω tree) site.callers
+        is_chosing =
             entered_with (id ∷ more) declared
-            ∙ ap (λ n. at_node n site.callers) (root-node (choose ω tree))
+            ∙ ap (λ n. at_node n site.callers) (rot-node (chose ω tree))
 
         takes : ThreadStep (program_in setting) start.thread first.thread
         takes =
             coe 0 1
               (i.
-                ThreadStep (program_in setting) (sym is_choosing i)
+                ThreadStep (program_in setting) (sym is_chosing i)
                   (resumed (tree_of (is_picked i)) site.callers))
-              (chooses ω tree site.callers choice)
+              (choses ω tree site.callers choice)
 
         same_frames : first.frames ≡ start.frames
-        same_frames = ap (λ thread. frames_after thread start.frames) is_choosing
+        same_frames = ap (λ thread. frames_after thread start.frames) is_chosing
 
         enters : IsOwnEntry processor setting (chosen site callee way) first
         enters = record {

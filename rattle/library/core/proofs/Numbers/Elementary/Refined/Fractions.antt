@@ -6,19 +6,19 @@
 use Prim.Native.Nat as N
 from Prim.Native.Nat use
     ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌/◌, ◌<◌ as ◌<ℕ◌, ◌^◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Powers use order
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Parts use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Powers use order
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Parts use
     by, cancel, part-add, part-is, part-pos, part-range, part_anti, reciprocal, two^-add,
     whole_product, whole_same, whole_sum
-from Rattle.core.crate.proofs.Numbers.Floats.Limbs use value_fits, weight_in_bits
+from Rattle.core.crate.profs.Numbers.Floats.Limbs use value_fits, weight_in_bits
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use
     Adds, Divides, Halves, Lacks, Multiplies, Scales, SurelyExceeds, fraction, part, ratio, unit
 from Rattle.core.specs.Numbers.Limbs use
     AreLimbs, Complements, Gains, Replaces, Takes, limb_weight, number, value_below
-from RattleFloats.Proofs.Real use rat-mul
+from RattleFloats.Profs.Real use rat-mul
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, ◌&◌, ◌✕◌
 from native.Bits use two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
 from native.Nat use div-add-mod, mod-lt, mul-le-mul_left, mul-le-mul_right, pow-le-pow_right
 from reals.Dedekind use ℝ
@@ -26,7 +26,7 @@ from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use In, neg, rat, whole, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌≤±◌, ◌≤◌
 from reals.Field.Size use whole_mono, whole_nonneg
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -114,7 +114,7 @@ mod _ {n : ℕ} {limbs : List ℕ} (own : AreFraction n limbs) where
   held = fraction-is n limbs (omega only (weight-is, value_fits limbs (length limbs) own.0))
 
   kept : {new : List ℕ} → Replaces limbs new → AreFraction n new
-  kept room = (room.0, room.1 ∙ own.1)
+  kept rom = (rom.0, rom.1 ∙ own.1)
 
 scaled : (n a b : ℕ) → a ≤ℕ b → whole a * unit n ≤ whole b * unit n
 scaled n a b h =
@@ -159,7 +159,7 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
         | inl h ↦
             let is : number new ≡ number old +ℕ more =
               omega only (it.sum, mul-le-mul_right (limb_weight (length old)) h) in
-            lin (sum & held (kept own it.room) & by (unit n) (whole_same is)) (reify atom)
+            lin (sum & held (kept own it.rom) & by (unit n) (whole_same is)) (reify atom)
               unfold follows in tt
         | inr h ↦
             let large : 2 ^ (64 *ℕ n) ≤ℕ number old +ℕ more =
@@ -172,7 +172,7 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
   lacks {new} it =
       lin
         (held own
-          & held (kept own it.room)
+          & held (kept own it.rom)
           & by (unit n) (whole_same (it.sum ∙ weight-is own))
           & scaled_sum n (number new +ℕ number old) 1
           & scaled_sum n (number new) (number old)
@@ -185,10 +185,10 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
       lin
         (quotient _ d _ positive (it.taken refl) ✕ (part-range (64 *ℕ n)).0
           & by (rat (1 // d)) (held own)
-          & held (kept own it.room))
+          & held (kept own it.rom))
         (reify atom) unfold follows in tt
 
-  pub scales : {new : List ℕ} {factor : ℕ} (fits : Bool)
+  pub scales : {new : List ℕ} {factor : ℕ} (fits : Bol)
       → Takes fits old new (number old *ℕ factor) 1
       → Scales n old factor new fits
   scales {new} {factor} true it =
@@ -197,7 +197,7 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
         (by (unit n) (whole_same is)
           & by (unit n) (whole_product (number old) factor)
           & by (whole factor) (held own)
-          & held (kept own it.room))
+          & held (kept own it.rom))
         (reify atom) unfold follows in tt
   scales {factor = factor} false it =
       lin
@@ -226,10 +226,10 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
             & by (fraction n other) (held own)
             & by (whole (number old) * unit n) (held theirs))
           (reify atom) unfold follows in tt in
-      let floor : In (whole both * unit n - 𝟙) (whole both * unit n) (whole (number result)) =
+      let flor : In (whole both * unit n - 𝟙) (whole both * unit n) (whole (number result)) =
         unfold part in quotient both w _ (two-pow-pos _) is in
       record {
-        cut = lin (floor ✕ sign & product & held new) (reify atom) unfold follows in tt;
+        cut = lin (flor ✕ sign & product & held new) (reify atom) unfold follows in tt;
         large = λ left right.
             let q = 2 ^ (64 *ℕ n -ℕ 2) in
             let quarter : whole q * unit n - rat (1 // 4) ≤± 𝟘 =
@@ -264,7 +264,7 @@ mod _ {n : ℕ} {old : List ℕ} (own : AreFraction n old) where
   pub exceeds_limit : {left limit : List ℕ} {carry lost : ℕ}
       → AreFraction n left
       → Gains carry old limit (1 *ℕ 2 ^ lost)
-      → (result : Bool) → result ≡ (eqb carry 0 && ltb (number limit) (number left))
+      → (result : Bol) → result ≡ (eqb carry 0 && ltb (number limit) (number left))
       → SurelyExceeds n left old lost result
   exceeds_limit {left} {limit} {carry} {lost} theirs it true e =
       let known : (carry ≤ℕ 0) × (number limit <ℕ number left) = grind only e in

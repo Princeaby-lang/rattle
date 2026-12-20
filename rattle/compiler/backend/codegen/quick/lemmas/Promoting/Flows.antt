@@ -12,15 +12,15 @@ from Rattle.flat.specs.Internal.Shape use has_label
 from Rattle.flat.specs.Lemmas.Fine.Flow.Adding use bound_is_inside, reopens
 from Rattle.flat.specs.Open use unaimed
 from Rattle.flat.types use builder-Builder as Builder
-from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields, lop_fields
 from Rattle.flat_ir.specs.Program use Binds, Program, kind_at, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Rebuilt use may_be_dropped
 from RattleLists.Cases use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
-from std.Bool use cond, false, true, ◌||◌
+from std.Bol use cond, false, true, ◌||◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -62,7 +62,7 @@ mod _ (b : Builder) (flow : Flow) (has : HasFlow b flow) where
           })
         λ _ _ _ is_open. is_open
 
-  pub is_shut : (it : Running) → IsIn it flow.loops → ¬ (flow.is_open it.label ≡ true)
+  pub is_shut : (it : Running) → IsIn it flow.lops → ¬ (flow.is_open it.label ≡ true)
   unfolding Flows
   is_shut it listed is_open =
       (has.are_open it.label is_open).is_free it.start (inr (has.are_running it listed).0)
@@ -99,18 +99,18 @@ mod _ (b : Builder) (flow : Flow) (has : HasFlow b flow) where
           (grind_qf only (has.are_open label is_open).is_past, λ quiet. rw quiet.1 refl))
 
   pub has_begun :
-      (it : Running) → IsIn it flow.loops → (it.start < length b.ops) × IsAimed b it.label
+      (it : Running) → IsIn it flow.lops → (it.start < length b.ops) × IsAimed b it.label
   unfolding Flows
   has_begun it listed =
       ((bound_is_inside has it.label it.start (inr (has.are_running it listed).0)).0,
         λ never. omega only (never, has.are_aimed it listed))
 
   pub is_finished :
-      flow.loops ≡ []
+      flow.lops ≡ []
       → ((label from : ℕ) → flow.is_open label ≡ true → ¬ IsJumpIn b label from)
       → HasFlow b finished
   unfolding Flows
-  is_finished no_loops landed = rw (← ap (λ loops. record finished { loops = loops }) no_loops) (
+  is_finished no_lops landed = rw (← ap (λ lops. record finished { lops = lops }) no_lops) (
       reopens has finished.is_open finished.since finished.is_unused
         (λ _ never. absurd (cc only never))
         λ label from jump is_open. absurd (landed label from is_open jump))
@@ -133,11 +133,11 @@ pub binders_exist : (old : Program) (counts : Totals)
     → (label at : ℕ) → Binds old at label
     → label < counts.labels
 binders_exist old counts each label at bound =
-    let (kind, same) : ((kind_at old at ≡ Kind.Label) ⊎ (kind_at old at ≡ Kind.Loop))
+    let (kind, same) : ((kind_at old at ≡ Kind.Label) ⊎ (kind_at old at ≡ Kind.Lop))
         × ((op_at old at).c ≡ label) =
       elim bound [
         | inl it ↦ let (is_so, own) = label_fields label (op_at old at) it in (inl is_so, own)
-        | inr it ↦ let (is_so, own) = loop_fields label (op_at old at) it in (inr is_so, own)
+        | inr it ↦ let (is_so, own) = lop_fields label (op_at old at) it in (inr is_so, own)
       ] in
     let inside = is_inside old at λ none. grind_qf only (none, kind) in
     let names = (each at _ (get_elem?-eq-get_or old.ops nothing inside)).2 in

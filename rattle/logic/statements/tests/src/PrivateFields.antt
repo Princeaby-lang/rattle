@@ -54,21 +54,21 @@ from RattleSep.Obtaining use learn
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleStatements.DataType {𝓁} use layout_use
-from RattleStatements.Goal {𝓁} use own_floor, Goal, at_height
+from RattleStatements.Goal {𝓁} use own_flor, Goal, at_height
 from RattleStatements.Linking.Closing {0, 0, 𝓁} use code_of
 from RattleStatements.Linking.Crates {𝓁} use crate_is_proved
 from RattleStatements.Linking.Executable {0, 0, 𝓁} use executable_of
 from RattleStatements.Linking.Staged {𝓁} use StagedCrate
 from RattleStatements.Program {𝓁} use all_code
-from RattleStatements.Proofs.Calls {𝓁} use called, declared_at, goal_contract, known_by
-from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
-from RattleStatements.Proofs.Floors {𝓁} use may_enter_at, covers_height
-from RattleStatements.Proofs.Goals {𝓁} use by_goal
+from RattleStatements.Profs.Calls {𝓁} use called, declared_at, goal_contract, known_by
+from RattleStatements.Profs.DataType {𝓁} use owns_its_fields
+from RattleStatements.Profs.Flors {𝓁} use may_enter_at, covers_height
+from RattleStatements.Profs.Goals {𝓁} use by_goal
 from RattleStatements.Use {𝓁} use calls_function
 from RattleStatementsTests.Hosts {𝓁} use
     ProgramIsCorrect, empty_launch, known_test_host, only_functions, ranked, test_host
@@ -76,8 +76,8 @@ from RattleStatementsTests.InStages {𝓁} use linked_correctly, staged
 from RattleTriples.Measure use no_calls
 from RattleTypes.Builtin.Owned {𝓁} use data_pack, data_unpack, own_fields, scalar_in
 from RattleTypes.Observing use observed_always, observed_mono, observed_possible
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use none
@@ -146,32 +146,32 @@ main-mir = generic_fn with_a_tally [] (Ty.int u8) [ generic 0, Ty.int u8 ] λ ta
     ⨟ return (copy result)
     ⨟ skip
 
-main-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (read : Reader ℕ)
+main-prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (read : Reader ℕ)
     → Goal (exported read) main-mir (main_function the_main 0) none
-main-proof read G B g uses _ _ =
+main-prof read G B g uses _ _ =
     implementing main-mir [] (goal_contract (main_function the_main 0) none B g) nothing_known refl
       refl
       λ a τ t lasts offers. do
-        let floor = at_height B B.witnesses.during B.witnesses.level 0
+        let flor = at_height B B.witnesses.during B.witnesses.level 0
         let may = covers_height B B.witnesses.during 1
         tally ←
-            invoking τ t (declared_at B.wanted (called G (new-contract read) tt floor uses.0 tt tt))
-              a ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [ "pre" ] "tally" refl lasts
+            invoking τ t (declared_at B.wanted (called G (new-contract read) tt flor uses.0 tt tt))
+              a ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [ "pre" ] "tally" refl lasts
               (may.offers t offers) may.fold
               (mono itself (observed_mono λ _ h. (tt, h.1, λ _ no. absurd no.lower, tt)))
         m ← obtain "tally" itself
         is_one ← learn [ "tally" ] (second _ ⨾ observed_possible _)
         _ ←
             invoking τ t
-              (declared_at B.wanted (called G (count-contract read) tt floor (uses.1).0 tt tt))
+              (declared_at B.wanted (called G (count-contract read) tt flor (uses.1).0 tt tt))
               (record a.0 { models = pair m nil; values = next_value tally no_values }, tt)
-              ⦃calm = may_enter_at B.wanted (own_floor B) _ t offers⦄ [ "tally" ] "post" refl lasts
+              ⦃calm = may_enter_at B.wanted (own_flor B) _ t offers⦄ [ "tally" ] "post" refl lasts
               (may.offers t offers) may.fold
               (mono alone (observed_mono λ _ _. (tt, λ _. tt, λ _ no. absurd no.lower, tt)))
         returning refl
         leaving [ "post" ] refl (
             for_each λ r.
-              choosing _ r
+              chosing _ r
                 (mono itself (observed_mono λ _ e. record { lower = e.lower ∙ is_one.1.lower })))
 
 abbrev client : Contents
@@ -184,19 +184,19 @@ client_is_proved read =
       (only_functions 1
         [ ranked 0 (
             by_goal (exported read) main-mir (main_function the_main 0) none
-              λ R S. main-proof ⦃R = R⦄ ⦃S = S⦄ read) ])
+              λ R S. main-prof ⦃R = R⦄ ⦃S = S⦄ read) ])
       refl
 
 -- ---- The library, before and after
 
-abbrev with_spare {ℓ} : {X : Type ℓ} (has_spare : Bool) (spare count : X) → List X
+abbrev with_spare {ℓ} : {X : Type ℓ} (has_spare : Bol) (spare count : X) → List X
 with_spare true spare count = [ spare, count ]
 with_spare false _ count = [ count ]
 
-abbrev tally_variants : Bool → Variants
+abbrev tally_variants : Bol → Variants
 tally_variants has_spare _ _ _ = [ with_spare has_spare (Scalar (Ty.int u8)) (Scalar (Ty.int u8)) ]
 
-mod _ (has_spare : Bool) where
+mod _ (has_spare : Bol) where
   abbrev tally_type : DataType
   tally_type = record {
     head = tally_head;
@@ -243,7 +243,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   and_a_byte G n others =
       add_emp ⨾ mono (scalar_in ⦃B = G.runtime.builtins⦄ (Ty.int u8) (a_byte n)) others
 
-  mod _ (G : Basics) (callees : ℕ) (has_spare : Bool)
+  mod _ (G : Basics) (callees : ℕ) (has_spare : Bol)
       (uses : UsesHold G callees (tally_uses has_spare)) (m : Model) (v : Value) where
     abbrev fields : Name
     fields = fields_in (tally_type has_spare) S.declarations (arguments_of Tally)
@@ -272,16 +272,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ mono itself (observed_always λ _. tt)
         ⨾ (owns_its_fields (tally_type has_spare) (uses.1).0 (arguments_of Tally)).closes m v
 
-  new-proof : (has_spare : Bool)
+  new-prof : (has_spare : Bol)
       → Goal (tally_uses has_spare) (new-mir has_spare) (new-contract (read_tally has_spare)) none
-  new-proof true G B g uses _ _ =
+  new-prof true G B g uses _ _ =
       implementing (new-mir true) [] (goal_contract (new-contract (read_tally true)) none B g)
         (known_by G B.callees (tally_uses true) uses) refl refl
         λ _ _ _ _ _. do
           assigning refl
           returning refl
           leaving [] refl (
-              choosing _ (pair (number 0) (listed [ number 0, number 1 ])) (
+              chosing _ (pair (number 0) (listed [ number 0, number 1 ])) (
                 add_emp
                 ⨾ mono
                     (and_a_byte G 0 (and_a_byte G 1 itself)
@@ -295,14 +295,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                             value_is = refl;
                           }))
                     (observed_always λ _. record { lower = refl })))
-  new-proof false G B g uses _ _ =
+  new-prof false G B g uses _ _ =
       implementing (new-mir false) [] (goal_contract (new-contract (read_tally false)) none B g)
         (known_by G B.callees (tally_uses false) uses) refl refl
         λ _ _ _ _ _. do
           assigning refl
           returning refl
           leaving [] refl (
-              choosing _ (pair (number 0) (listed [ number 1 ])) (
+              chosing _ (pair (number 0) (listed [ number 1 ])) (
                 add_emp
                 ⨾ mono
                     (and_a_byte G 1 itself
@@ -316,13 +316,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           }))
                     (observed_always λ _. record { lower = refl })))
 
-  count-proof : (has_spare : Bool)
+  count-prof : (has_spare : Bol)
       → Goal
           (tally_uses has_spare)
           (count-mir has_spare)
           (count-contract (read_tally has_spare))
           none
-  count-proof true G B g uses _ _ =
+  count-prof true G B g uses _ _ =
       implementing (count-mir true) [] (goal_contract (count-contract (read_tally true)) none B g)
         (known_by G B.callees (tally_uses true) uses) refl refl
         λ a _ _ _ _. do
@@ -333,9 +333,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           leaving [ "pre" ] refl (
               second _
               ⨾ first _
-              ⨾ choosing _ (count_in true (left_of a.0.models))
+              ⨾ chosing _ (count_in true (left_of a.0.models))
                   (alone ⨾ mono itself (observed_always λ _. record { lower = refl })))
-  count-proof false G B g uses _ _ =
+  count-prof false G B g uses _ _ =
       implementing (count-mir false) [] (goal_contract (count-contract (read_tally false)) none B g)
         (known_by G B.callees (tally_uses false) uses) refl refl
         λ a _ _ _ _. do
@@ -345,10 +345,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [ "pre" ] refl (
               first _
-              ⨾ choosing _ (count_in false (left_of a.0.models))
+              ⨾ chosing _ (count_in false (left_of a.0.models))
                   (alone ⨾ mono itself (observed_always λ _. record { lower = refl })))
 
-mod _ (has_spare : Bool) where
+mod _ (has_spare : Bol) where
   abbrev library : Contents
   library = record no_contents {
     types = [ (tally_head.id, (tally_type has_spare).mir) ];
@@ -364,10 +364,10 @@ mod _ (has_spare : Bool) where
         (only_functions 1
           [ ranked 0 (
               by_goal uses (new-mir has_spare) (new-contract read) none
-                λ R S. new-proof ⦃R = R⦄ ⦃S = S⦄ has_spare),
+                λ R S. new-prof ⦃R = R⦄ ⦃S = S⦄ has_spare),
             ranked 0 (
               by_goal uses (count-mir has_spare) (count-contract read) none
-                λ R S. count-proof ⦃R = R⦄ ⦃S = S⦄ has_spare) ])
+                λ R S. count-prof ⦃R = R⦄ ⦃S = S⦄ has_spare) ])
         refl
 
   abbrev both_crates : List StagedCrate
@@ -379,7 +379,7 @@ mod _ (has_spare : Bool) where
       executable_of (test_host chip) (is_valid chip) (all_code [ code_of client, code_of library ])
         the_main empty_launch no_calls
 
-counts_one : (has_spare : Bool)
+counts_one : (has_spare : Bol)
     → ProgramIsCorrect (test_host little64) [ code_of client, code_of (library has_spare) ] the_main
 counts_one true =
     linked_correctly _ (known_test_host little64) _ (both_crates true) _ 0 (refl, (refl, tt)) refl

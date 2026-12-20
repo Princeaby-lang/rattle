@@ -24,6 +24,6 @@ is_near $plain $fast
 claimed=$("$1" save stairs 16 9 | "$2" | brightness)
 is_near $plain $claimed
 
-# Only a scene of this size reaches the kernel in assembly, and it is too large for the plain renderer.
+# Only a scene of this size reaches the kernel in assembly, and it is to large for the plain renderer.
 large=$("$1" fast desk 16 9 | brightness)
 is_near 78 $large

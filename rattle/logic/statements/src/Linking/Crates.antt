@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `descriptions/src/Linking/Crates.antt`.
+-- What profs need about `descriptions/src/Linking/Crates.antt`.
 
 mod Crates {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
@@ -43,8 +43,8 @@ from RattleStatements.Linking.Laws {𝓁} use
 from RattleStatements.Linking.SyncStatics {𝓁} use SyncTest, is_sync_with, statics_sync
 from RattleStatements.Use {𝓁} use MeetsOffer, ProvedFunction
 from RattleTriples.Memory {𝓁} use ReportsAreFree, SharesAreFree
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -58,8 +58,8 @@ with_rank rank index {mir} proved = record {
   offer = proved.offer;
   uses = proved.uses;
   body = own_body mir;
-  proof = λ ⦃R⦄ ⦃S⦄ G callees hold bodies found reach generic_args it.
-      let met = proved.proof G callees hold.0 in
+  prof = λ ⦃R⦄ ⦃S⦄ G callees hold bodies found reach generic_args it.
+      let met = proved.prof G callees hold.0 in
       let this = elim reach as (λ r. MeetsOffer G mir (proved.offer r) (own_rank r callees)) [
         | partial_only ↦ met.0
         | lower_rank ↦ met.1
@@ -74,21 +74,21 @@ with_rank rank index {mir} proved = record {
 pub record ProvedWeakening : Type (𝓁 + 3) where
   pub id : ℕ
   pub weakening : Declarations → Weakening
-  pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → HasRuntime → IsSound (weakening S.declarations)
+  pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → HasRuntime → IsSound (weakening S.declarations)
 
 pub record ProvedStatic : Type (𝓁 + 3) where
   pub item : AnyStatic
   pub uses : List Use
-  pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ)
+  pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ)
       → UsesHold G callees uses
       → CanStart item
 
 rules_earned : (all : List ProvedRule) → Every RuleIsEarned (map rule_of all)
 rules_earned [] = tt
-rules_earned (one ∷ rest) = (one.proof, rules_earned rest)
+rules_earned (one ∷ rest) = (one.prof, rules_earned rest)
 
 -- Each list is in the order of the crate's contents.
-pub record CrateProofs : Type (𝓁 + 3) where
+pub record CrateProfs : Type (𝓁 + 3) where
   pub functions : List RankedFunction
   -- Further specs of those functions, written by hand.
   pub more_specs : List RankedFunction
@@ -125,13 +125,13 @@ weakening_of one = (one.id, one.weakening)
 abbrev pub static_of : ProvedStatic → AnyStatic
 static_of one = one.item
 
-abbrev pub as_proved : Contents → CrateProofs → Contents
-as_proved c proofs = record c {
-  functions = bodies_of proofs.functions;
-  copies = map copy_of proofs.copies;
-  statics = map static_of proofs.statics;
-  weakenings = map weakening_of proofs.weakenings;
-  rules = map rule_of proofs.rules;
+abbrev pub as_proved : Contents → CrateProfs → Contents
+as_proved c profs = record c {
+  functions = bodies_of profs.functions;
+  copies = map copy_of profs.copies;
+  statics = map static_of profs.statics;
+  weakenings = map weakening_of profs.weakenings;
+  rules = map rule_of profs.rules;
 }
 
 abbrev pub bodies_in : List RankedFunction → Index (ℕ × Function)
@@ -140,7 +140,7 @@ bodies_in functions = keyed (λ (it : ℕ × Function). it.0) (bodies_of functio
 abbrev pub same_body : Index (ℕ × Function) → ℕ × Function → Option (ℕ × Function)
 same_body bodies other = find bodies other.0
 
-abbrev pub reaches : Reach → (caller callee : ℕ) → Bool
+abbrev pub reaches : Reach → (caller callee : ℕ) → Bol
 reaches partial_only _ _ = true
 reaches lower_rank caller callee = ltb callee caller
 reaches same_rank caller callee = leb callee caller
@@ -182,12 +182,12 @@ found_with_body {κ} : (P : Use → Type κ)
 found_with_body _ step (some one) it = step one it
 found_with_body _ _ none _ = tt
 
-mod _ (c : Contents) (imports exports : List Use) (proofs : CrateProofs) where
+mod _ (c : Contents) (imports exports : List Use) (profs : CrateProfs) where
   abbrev pub offered_uses : Index Use
-  offered_uses = keyed key_of (imports ++ uses_in (as_proved c proofs))
+  offered_uses = keyed key_of (imports ++ uses_in (as_proved c profs))
 
   abbrev pub all_specs : List RankedFunction
-  all_specs = proofs.functions ++ proofs.more_specs
+  all_specs = profs.functions ++ profs.more_specs
 
   abbrev pub in_scope : (caller : ℕ) → Finder
   in_scope = in_either offered_uses (keyed offer_key all_specs)
@@ -204,30 +204,30 @@ mod _ (c : Contents) (imports exports : List Use) (proofs : CrateProofs) where
   mod _ (callers : List RankedFunction) (exported : List Use) where
     abbrev pub answers_for : (besides_laws defaults : ℕ → Finder) → Answers
     answers_for besides_laws defaults =
-        let finder = λ (caller : ℕ). with_laws proofs.laws (besides_laws caller) in
+        let finder = λ (caller : ℕ). with_laws profs.laws (besides_laws caller) in
         (map (λ (one : RankedFunction). map (finder one.rank) one.uses) callers,
-          map (λ (one : ProvedCopy). map (finder 0) one.uses) proofs.copies,
-          map (λ (one : ProvedStatic). map (finder 0) one.uses) proofs.statics,
-          map (finder proofs.height) exported,
-          map (λ one. map (finder 0) (uses_of_rule one)) (map rule_of proofs.rules),
-          law_answers (besides_laws 0) proofs.laws,
+          map (λ (one : ProvedCopy). map (finder 0) one.uses) profs.copies,
+          map (λ (one : ProvedStatic). map (finder 0) one.uses) profs.statics,
+          map (finder profs.height) exported,
+          map (λ one. map (finder 0) (uses_of_rule one)) (map rule_of profs.rules),
+          law_answers (besides_laws 0) profs.laws,
           map
             (λ (one : RankedFunction).
-              map (with_laws proofs.laws (defaults one.rank)) (inherited_from one.body))
+              map (with_laws profs.laws (defaults one.rank)) (inherited_from one.body))
             all_specs)
 
     abbrev pub ChecksFor : Type (𝓁 + 3)
     ChecksFor =
-        let more = bodies_of proofs.more_specs in
+        let more = bodies_of profs.more_specs in
         let finder = in_scope in
         ◌≡◌ {A = Contents × Answers × List (Option (ℕ × Function)) × List SyncTest}
-          (as_proved c proofs, answers_for finder to_inherit,
-            map (same_body (bodies_in proofs.functions)) more,
-            map (is_sync_with (finder 0)) (map static_of proofs.statics))
+          (as_proved c profs, answers_for finder to_inherit,
+            map (same_body (bodies_in profs.functions)) more,
+            map (is_sync_with (finder 0)) (map static_of profs.statics))
           (c, answers_for (λ _. some) λ _. some, map some more,
-            map {B = SyncTest} (λ _ _ _. true) (map static_of proofs.statics))
+            map {B = SyncTest} (λ _ _ _. true) (map static_of profs.statics))
 
-  -- The proofs are of these contents, every use and export is found, and each static is `Sync`.
+  -- The profs are of these contents, every use and export is found, and each static is `Sync`.
   -- `refl` proves it.
   abbrev pub CrateChecks : Type (𝓁 + 3)
   CrateChecks = ChecksFor all_specs exports
@@ -327,7 +327,7 @@ mod _ {κ} (base : ℕ) (Offered : (id : ℕ) → Offer → (rank : ℕ) → Typ
     found_reached none _ _ _ _ _ = tt
     found_reached (some one) listed reach caller callees high =
         let it = offered reach one.id one.index (one.offer reach) in
-        let Claim = λ (t : Bool).
+        let Claim = λ (t : Bol).
           (t ≡ true → Holds callees it) → IfFound (Holds callees) (cond t (some it) none) in
         (elim (reaches reach caller one.rank) as (λ t. Claim t) [
           | true ↦ λ holds. holds refl
@@ -462,7 +462,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (runtime : HasRuntime) (markers : Ma
             (items_at S.declarations (map copy_of all))
     copies_sound [] _ = tt
     copies_sound (one ∷ rest) each =
-        (one.proof runtime markers base (sound 0 one.uses each.0 base omega),
+        (one.prof runtime markers base (sound 0 one.uses each.0 base omega),
           copies_sound rest each.1)
 
     statics_start :
@@ -471,7 +471,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (runtime : HasRuntime) (markers : Ma
         → Every CanStart (map static_of all)
     statics_start _ [] _ = tt
     statics_start laws (one ∷ rest) each =
-        (one.proof (basics laws) base
+        (one.prof (basics laws) base
             (as_uses laws base one.uses (sound 0 one.uses each.0 base omega)),
           statics_start laws rest each.1)
 
@@ -484,7 +484,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (runtime : HasRuntime) (markers : Ma
 
       one_met : (one : RankedFunction) → AreFound one.rank one.uses → MetGiven one one.body
       one_met one found has_body reach callees high =
-          one.proof (basics laws) callees
+          one.prof (basics laws) callees
             (as_uses laws callees one.uses (sound one.rank one.uses found callees high), readable)
             bodies (has_body callees high) reach
 
@@ -544,7 +544,7 @@ weakenings_sound : ⦃R : Resources⦄ ⦃S : Setting⦄
         (λ (one : ℕ × Weakening). IsSound one.1)
         (items_at S.declarations (map weakening_of all))
 weakenings_sound _ [] = tt
-weakenings_sound runtime (one ∷ rest) = (one.proof runtime, weakenings_sound runtime rest)
+weakenings_sound runtime (one ∷ rest) = (one.prof runtime, weakenings_sound runtime rest)
 
 no_function_is_asked : (it : Listing) (functions : Index RankedFunction) (caller : ℕ) (wanted : Use)
     → IfFound (IsInListing it) (in_functions functions caller wanted)
@@ -565,31 +565,31 @@ no_function_is_asked it functions caller (with_body one) =
       (no_function_is_asked it functions caller one)
 no_function_is_asked _ _ _ _ = tt
 
-pub crate_is_proved : (c : Contents) (imports exports : List Use) (proofs : CrateProofs)
-    → CrateChecks c imports exports proofs
+pub crate_is_proved : (c : Contents) (imports exports : List Use) (profs : CrateProfs)
+    → CrateChecks c imports exports profs
     → CrateIsProved c imports exports
-crate_is_proved c imports exports proofs checks =
-    let own = as_proved c proofs in
-    let functions = proofs.functions ++ proofs.more_specs in
-    let besides_laws = in_scope c imports exports proofs in
-    let finder = λ (caller : ℕ). with_laws proofs.laws (besides_laws caller) in
-    let of_bodies = to_inherit c imports exports proofs in
-    let defaults = λ (caller : ℕ). with_laws proofs.laws (of_bodies caller) in
-    let answers : answers_for c imports exports proofs functions exports besides_laws of_bodies
-        ≡ answers_for c imports exports proofs functions exports (λ _. some) (λ _. some) =
+crate_is_proved c imports exports profs checks =
+    let own = as_proved c profs in
+    let functions = profs.functions ++ profs.more_specs in
+    let besides_laws = in_scope c imports exports profs in
+    let finder = λ (caller : ℕ). with_laws profs.laws (besides_laws caller) in
+    let of_bodies = to_inherit c imports exports profs in
+    let defaults = λ (caller : ℕ). with_laws profs.laws (of_bodies caller) in
+    let answers : answers_for c imports exports profs functions exports besides_laws of_bodies
+        ≡ answers_for c imports exports profs functions exports (λ _. some) (λ _. some) =
       λ i. (checks i).1 in
     subst (λ it. CrateIsProved it imports exports) {x = own} {y = c} (λ i. (checks i).0)
       (record {
-        height = proofs.height;
+        height = profs.height;
         specs = λ D markers base. specs_in D markers base functions;
-        rules = rules_earned proofs.rules;
+        rules = rules_earned profs.rules;
         rules_apply = λ it lists imported.
             let P = IsInListing it in
             let offers = imports ++ uses_in own in
             let hold =
               every_joined P imports (uses_in own) imported (contents_listed it own lists) in
             let found = λ (caller : ℕ).
-              were_found_with P proofs.laws (every_law P (λ _ _. tt) proofs.laws)
+              were_found_with P profs.laws (every_law P (λ _ _. tt) profs.laws)
                 (besides_laws caller)
                 λ wanted.
                   found_first P (among_uses (keyed key_of offers) wanted)
@@ -599,7 +599,7 @@ crate_is_proved c imports exports proofs checks =
             (rules_found it {finder = finder 0} (found 0) own.rules (
                 each_equal (λ one. map (finder 0) (uses_of_rule one))
                   (λ one. map some (uses_of_rule one)) own.rules λ i. (answers i).4),
-              found proofs.height exports λ i. (answers i).3);
+              found profs.height exports λ i. (answers i).3);
         statics_are_sync = λ rule_at lists imported.
             let it = with_rules rule_at in
             let P = IsInListing it in
@@ -615,7 +615,7 @@ crate_is_proved c imports exports proofs checks =
               own.statics
               (each_equal (is_sync_with (besides_laws 0)) (λ _ _ _. true) own.statics
                 λ i. (checks i).3);
-        weakenings = λ ⦃R⦄ ⦃S⦄ runtime. weakenings_sound runtime proofs.weakenings;
+        weakenings = λ ⦃R⦄ ⦃S⦄ runtime. weakenings_sound runtime profs.weakenings;
         holds = λ ⦃R⦄ ⦃S⦄ runtime markers base inside imported declared.
             let listed = each_listed runtime markers base functions declared in
             let sound : (caller : ℕ) (uses : List Use)
@@ -636,36 +636,36 @@ crate_is_proved c imports exports proofs checks =
                       wanted) in
                 let laws =
                   laws_hold runtime markers callees (besides_laws 0) (is_sound 0 (omega only high))
-                    proofs.laws λ i. (answers i).5 in
-                were_found_with P proofs.laws laws (besides_laws caller) (is_sound caller high) uses
+                    profs.laws λ i. (answers i).5 in
+                were_found_with P profs.laws laws (besides_laws caller) (is_sound caller high) uses
                   e in
-            (sound proofs.height exports λ i. (answers i).3,
+            (sound profs.height exports λ i. (answers i).3,
               record {
-                copies = copies_sound runtime markers base finder sound proofs.copies (
+                copies = copies_sound runtime markers base finder sound profs.copies (
                     each_equal (λ (one : ProvedCopy). map (finder 0) one.uses)
-                      (λ one. map some one.uses) proofs.copies λ i. (answers i).1);
+                      (λ one. map some one.uses) profs.copies λ i. (answers i).1);
                 statics = λ laws.
                     statics_start runtime markers base finder sound
-                      (laws, inside.shares, inside.reports) proofs.statics
+                      (laws, inside.shares, inside.reports) profs.statics
                       (each_equal (λ (one : ProvedStatic). map (finder 0) one.uses)
-                        (λ one. map some one.uses) proofs.statics λ i. (answers i).2);
+                        (λ one. map some one.uses) profs.statics λ i. (answers i).2);
                 functions = λ laws bodies among below.
                     let basics : MarkersHold markers × SharesAreFree × ReportsAreFree =
                       (laws.0, inside.shares, inside.reports) in
                     let found =
                       each_equal (λ (one : RankedFunction). map (finder one.rank) one.uses)
                         (λ one. map some one.uses) functions λ i. (answers i).0 in
-                    let more = bodies_of proofs.more_specs in
+                    let more = bodies_of profs.more_specs in
                     let all_among =
-                      all_bodies bodies proofs.functions proofs.more_specs
-                        (more_bodies bodies proofs.functions among more (
-                          each_equal (same_body (bodies_in proofs.functions)) some more
+                      all_bodies bodies profs.functions profs.more_specs
+                        (more_bodies bodies profs.functions among more (
+                          each_equal (same_body (bodies_in profs.functions)) some more
                             λ i. (checks i).2))
                         among in
                     specs_met bodies markers base functions (
                       all_met runtime markers base finder sound basics laws.1 bodies defaults
                         (found_are_met bodies markers base (MeetIfAsked bodies markers)
-                          (met_if_asked bodies markers) proofs.laws own imports
+                          (met_if_asked bodies markers) profs.laws own imports
                           (with_own_bodies functions) below
                           (own_met runtime markers base finder sound basics laws.1 bodies functions
                             found all_among))
@@ -677,11 +677,11 @@ crate_is_proved c imports exports proofs checks =
                         all_among);
               });
         covers = λ ⦃R⦄ ⦃S⦄ bodies markers base met imported.
-            found_are_met bodies markers base (MeetUse bodies markers) (λ _ _ it. it) proofs.laws
+            found_are_met bodies markers base (MeetUse bodies markers) (λ _ _ it. it) profs.laws
               own imports functions imported (each_met bodies markers base functions met)
-              proofs.height exports λ i. (answers i).3;
+              profs.height exports λ i. (answers i).3;
         covers_asked = λ ⦃R⦄ ⦃S⦄ bodies markers base met imported.
             found_are_met bodies markers base (MeetIfAsked bodies markers)
-              (met_if_asked bodies markers) proofs.laws own imports functions imported
-              (each_met bodies markers base functions met) proofs.height exports λ i. (answers i).3;
+              (met_if_asked bodies markers) profs.laws own imports functions imported
+              (each_met bodies markers base functions met) profs.height exports λ i. (answers i).3;
       })

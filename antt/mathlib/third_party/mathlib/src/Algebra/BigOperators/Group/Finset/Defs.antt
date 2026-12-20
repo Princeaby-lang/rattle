@@ -136,7 +136,7 @@ mod List where
   pub from mathlib.Core.Data.List.Lemmas.List use map-id-fun, map-id-fun', mem-cons, not-mem-nil
   pub from mathlib.Core.Data.List.Perm.List use is_setoid
   pub from mathlib.Core.Prelude.List use map
-  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, prod, range, range-loop, sum
+  unfoldable pub from mathlib.Core.Data.List.Basic.List use foldr, prod, range, range-lop, sum
   unfoldable pub from mathlib.Data.Finset.Dedup.List use to_finset
 
 mod MulOpposite where
@@ -179,7 +179,7 @@ mod Subtype where
 pub mod Units where
   unfoldable pub from mathlib.Algebra.Group.Units.Hom.Units use coe_hom
 
-mod Root where
+mod Rot where
   pub from mathlib.Order.Disjoint use Disjoint
 
   pub mod Disjoint where
@@ -713,7 +713,7 @@ pub mod Finset where
     prod-range-zero f = simp (prod-empty, range-zero)
 
     pub sum-range-zero : ⦃mM : AddCommMonoid M⦄ (f : ℕ → M) → ∑∈ (range 0) f ≡ 𝟘
-    unfolding sum range List.foldr List.range List.range-loop Multiset.foldr Multiset.map
+    unfolding sum range List.foldr List.range List.range-lop Multiset.foldr Multiset.map
         Multiset.range Multiset.sum
     sum-range-zero f = refl
 
@@ -1014,7 +1014,7 @@ pub mod Multiset where
 
   pub mod Disjoint where
     pub List-sum_left {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ {a : Multiset α} {l : List (Multiset α)}
-        → Root.Disjoint (List.sum l) a ↔ ((b : Multiset α) → b ∈ l → Root.Disjoint b a)
+        → Rot.Disjoint (List.sum l) a ↔ ((b : Multiset α) → b ∈ l → Rot.Disjoint b a)
     unfolding List.foldr List.sum
     List-sum_left {a} {l = []} = (λ _ b m. absurd (List.not-mem-nil m), λ _. zero-Disjoint a)
     List-sum_left {l = b ∷ bs} =
@@ -1027,11 +1027,11 @@ pub mod Multiset where
 
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {a : Multiset α} where
       pub List-sum_right : {l : List (Multiset α)}
-          → Root.Disjoint a (List.sum l) ↔ ((b : Multiset α) → b ∈ l → Root.Disjoint a b)
-      List-sum_right = simp (Root.Disjoint.comm {a = a}) List-sum_left
+          → Rot.Disjoint a (List.sum l) ↔ ((b : Multiset α) → b ∈ l → Rot.Disjoint a b)
+      List-sum_right = simp (Rot.Disjoint.comm {a = a}) List-sum_left
 
       pub sum_left : {i : Multiset (Multiset α)}
-          → Root.Disjoint (sum i) a ↔ ((b : Multiset α) → b ∈ i → Root.Disjoint b a)
+          → Rot.Disjoint (sum i) a ↔ ((b : Multiset α) → b ∈ i → Rot.Disjoint b a)
       unfolding Memᵖ of_list ◌∈ᵖ◌
       sum_left {i} =
           let r = out_iff (
@@ -1041,12 +1041,12 @@ pub mod Multiset where
           (λ h. dec (r.0 h), λ h. r.1 (enc h))
 
       pub sum_right : {i : Multiset (Multiset α)}
-          → Root.Disjoint a (sum i) ↔ ((b : Multiset α) → b ∈ i → Root.Disjoint a b)
-      sum_right = simp (Root.Disjoint.comm {a = a}) sum_left
+          → Rot.Disjoint a (sum i) ↔ ((b : Multiset α) → b ∈ i → Rot.Disjoint a b)
+      sum_right = simp (Rot.Disjoint.comm {a = a}) sum_left
 
     mod _ {ℓ κ} {ι : Type ℓ} ⦃cι : Coded ι⦄ {α : Type κ} ⦃cα : Coded α⦄ {i : Finset ι}
         {f : ι → Multiset α} {a : Multiset α} where
-      pub finset_sum_left : Root.Disjoint (∑∈ i f) a ↔ ((b : ι) → b ∈ i → Root.Disjoint (f b) a)
+      pub finset_sum_left : Rot.Disjoint (∑∈ i f) a ↔ ((b : ι) → b ∈ i → Rot.Disjoint (f b) a)
       unfolding Finset.sum
       finset_sum_left =
           Iff.trans sum_left
@@ -1054,8 +1054,8 @@ pub mod Multiset where
               λ h c m.
                 obtain (mem-map.0 m) λ b hb. rw (← hb.1) (h b (subst El Finset.mem-val hb.0)))
 
-      pub finset_sum_right : Root.Disjoint a (∑∈ i f) ↔ ((b : ι) → b ∈ i → Root.Disjoint a (f b))
-      finset_sum_right = simp (Root.Disjoint.comm {a = a}) finset_sum_left
+      pub finset_sum_right : Rot.Disjoint a (∑∈ i f) ↔ ((b : ι) → b ∈ i → Rot.Disjoint a (f b))
+      finset_sum_right = simp (Rot.Disjoint.comm {a = a}) finset_sum_left
 
   pub count-sum' {ℓ κ} :
       {ι : Type ℓ} ⦃cι : Coded ι⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {s : Finset ι}

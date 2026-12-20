@@ -10,30 +10,30 @@ use antt_values::{Binder, Cx, Labels, Machine, Name, Node, Tm, Val};
 /// A type that has changed. Its terms lie in `cx`, whose variables have the types from before the round.
 pub struct Step {
     pub cx: Cx,
-    pub stood: Val,
+    pub stod: Val,
     pub left: Tm,
     pub by: By,
     /// it is made of pairs alone, each of which has been held to its type
-    pub typed: bool,
+    pub typed: bol,
 }
 
 /// A step, by its place among the steps of the round; `None`: nothing has changed.
 pub type Part = Option<usize>;
 
 pub enum By {
-    /// An instance: a `pair` of functions whose first leads to what is left (from it, if `turned`), or the proof of a fact.
+    /// An instance: a `pair` of functions whose first leads to what is left (from it, if `turned`), or the prof of a fact.
     /// `beneath`: the steps that a congruence takes in.
     Lemma {
-        proof: Tm,
-        pair: bool,
-        turned: bool,
+        prof: Tm,
+        pair: bol,
+        turned: bol,
         fired: Box<Fired>,
         beneath: Vec<usize>,
     },
     /// domain and codomain
     Arrow(Name, Part, Part),
-    /// for each field its step; and whether each is bound over the later ones, at the type that stood
-    Fields(Labels, Vec<Part>, bool),
+    /// for each field its step; and whether each is bound over the later ones, at the type that stod
+    Fields(Labels, Vec<Part>, bol),
     Tail(Tail),
 }
 
@@ -69,15 +69,15 @@ pub fn fired(steps: Vec<Step>, k: usize) -> Vec<Fired> {
 }
 
 /// The function to what step `k` leaves, if `forward`, else from it, as a term of the step's context.
-pub fn function(tc: &mut Tc, steps: &[Step], k: usize, forward: bool) -> Tm {
+pub fn function(tc: &mut Tc, steps: &[Step], k: usize, forward: bol) -> Tm {
     if let By::Lemma {
-        proof,
+        prof,
         pair: true,
         turned,
         ..
     } = steps[k].by
     {
-        return half(tc, proof, forward == turned);
+        return half(tc, prof, forward == turned);
     }
     let (x, fixed) = (tc.m.out().var(0), steps[k].cx.depth);
     let mut carry = Carry {
@@ -90,15 +90,15 @@ pub fn function(tc: &mut Tc, steps: &[Step], k: usize, forward: bool) -> Tm {
     tc.m.out().lam(x, Binder::Term, body)
 }
 
-/// A proof of `stood ↔ left`, or, `turned`, of `left ↔ stood`.
-pub fn pair(tc: &mut Tc, steps: &[Step], k: usize, turned: bool) -> Tm {
+/// A prof of `stod ↔ left`, or, `turned`, of `left ↔ stod`.
+pub fn pair(tc: &mut Tc, steps: &[Step], k: usize, turned: bol) -> Tm {
     match steps[k].by {
         By::Lemma {
-            proof,
+            prof,
             pair: true,
             turned: its,
             ..
-        } if its == turned => proof,
+        } if its == turned => prof,
         _ => {
             let both = [!turned, turned].map(|forward| function(tc, steps, k, forward));
             tuple(tc, &both)
@@ -106,7 +106,7 @@ pub fn pair(tc: &mut Tc, steps: &[Step], k: usize, turned: bool) -> Tm {
     }
 }
 
-fn half(tc: &mut Tc, pair: Tm, second: bool) -> Tm {
+fn half(tc: &mut Tc, pair: Tm, second: bol) -> Tm {
     let label = tc.m.out().position(second.into());
     tc.mk(Node::Proj(pair, label))
 }
@@ -157,11 +157,11 @@ impl Carry<'_> {
     /// `it` stands for the next variable, whose type `part` may have changed.
     fn binds(&mut self, tc: &Tc, it: At, part: Part) {
         let untold = part.filter(|_| !tc.m.infers(it.0)).map(|k| &self.steps[k]);
-        (self.bound).push(Bound(it, untold.map(|part| (part.cx, part.stood))));
+        (self.bound).push(Bound(it, untold.map(|part| (part.cx, part.stod))));
     }
 
     /// What `x` is carried to.
-    fn over(&mut self, tc: &mut Tc, part: Part, forward: bool, (x, depth): At) -> Tm {
+    fn over(&mut self, tc: &mut Tc, part: Part, forward: bol, (x, depth): At) -> Tm {
         tc.m.deeper();
         let Some(step) = part.map(|k| &self.steps[k]) else {
             return x;
@@ -170,18 +170,18 @@ impl Carry<'_> {
         let it = match step.by {
             By::Lemma { pair: false, .. } if forward => tuple(tc, &[]),
             By::Lemma {
-                proof,
+                prof,
                 pair,
                 turned,
                 ..
             } => {
                 let bound = (self.fixed, &self.bound[..]);
-                let proof = moved(tc.m, bound, (proof, step.cx.depth), depth);
-                let proof = proof.expect("each variable is bound");
+                let prof = moved(tc.m, bound, (prof, step.cx.depth), depth);
+                let prof = prof.expect("each variable is bound");
                 if !pair {
-                    return proof;
+                    return prof;
                 }
-                let f = half(tc, proof, forward == turned);
+                let f = half(tc, prof, forward == turned);
                 tc.app(f, &[x])
             }
             By::Arrow(name, dom, cod) => {
@@ -215,7 +215,7 @@ impl Carry<'_> {
         it
     }
 
-    fn over_a_tail(&mut self, tc: &mut Tc, tail: Tail, forward: bool, (x, depth): At) -> Tm {
+    fn over_a_tail(&mut self, tc: &mut Tc, tail: Tail, forward: bol, (x, depth): At) -> Tm {
         let Tail { from, of, into, .. } = tail;
         let mut all = fields(tc, x, 0..from);
         (all.iter()).for_each(|&field| self.binds(tc, (field, depth), None));

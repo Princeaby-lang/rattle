@@ -14,7 +14,7 @@ pub enum Finding in DependsOnUnadmitted {
         constructor: NamedItem,
         data_type: NamedItem,
         /// several data types declare a constructor of this name, and this one was not admitted
-        one_of_several: bool,
+        one_of_several: bol,
     },
     /// A derived definition of a data type that was not admitted is named.
     DerivedDefinitionsOfWhatWasNotAdmitted = "derived-definitions-of-what-was-not-admitted" { sort: NamedItem },

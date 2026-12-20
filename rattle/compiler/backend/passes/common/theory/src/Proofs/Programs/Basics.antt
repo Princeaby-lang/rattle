@@ -11,11 +11,11 @@ from RattleMachine.Machine use is_asleep
 from RattleMachine.Thread use Thread
 from RattleMachine.World use World
 from RattleMemory.Result use Result, done, undefined
-from RattleMirOptimizer.Proofs.Discipline.Trees use effect_of, permits, sleeps
-from RattleMirOptimizer.Proofs.Programs.Histories use
+from RattleMirOptimizer.Profs.Discipline.Trees use effect_of, permits, sleeps
+from RattleMirOptimizer.Profs.Programs.Histories use
     Mirrors, both_done, source_undefined, target_impossible
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -24,7 +24,7 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 pub same_or_not : (a b : ℕ) → (a ≡ b) ⊎ ¬ (a ≡ b)
 same_or_not a b = by_test _ refl
   where
-    by_test : (test : Bool) → eqb a b ≡ test → (a ≡ b) ⊎ ¬ (a ≡ b)
+    by_test : (test : Bol) → eqb a b ≡ test → (a ≡ b) ⊎ ¬ (a ≡ b)
     by_test true p = inl ((eqb-eq-true_iff a b).0 p)
     by_test false p = inr ((eqb-eq-false_iff a b).0 p)
 
@@ -37,7 +37,7 @@ Anyone _ _ = Unit
 abbrev pub IsAsleep : World → ℕ → Type 0
 IsAsleep w id = is_asleep w id ≡ true
 
-abbrev pub is_by : Option (ℕ × Thread) → (id : ℕ) → Bool
+abbrev pub is_by : Option (ℕ × Thread) → (id : ℕ) → Bol
 is_by (some it) id = eqb it.0 id
 is_by none _ = false
 
@@ -58,7 +58,7 @@ mod _ {A B : Type 0} {P : A → B → Type 0} where
   source_done {a} (both_done own b holds) same _ =
       let equal : own ≡ a = grind_qf only same in (b, refl, subst (λ it. P it b) equal holds)
 
-abbrev pub is_wait : Request → Bool
+abbrev pub is_wait : Request → Bol
 is_wait (wait _ _ _) = true
 is_wait _ = false
 
@@ -73,7 +73,7 @@ pub does_wait :
 does_wait (wait _ _ _) _ = refl
 does_wait _ never = absurd (false≢true never)
 
-pub if_awake : (asleep blocked a b : Bool)
+pub if_awake : (asleep blocked a b : Bol)
     → (asleep ≡ false → a ≡ b)
     → cond asleep blocked a ≡ cond asleep blocked b
 if_awake true _ _ _ _ = refl
@@ -86,10 +86,10 @@ the_mover none _ never = absurd (false≢true never)
 the_mover (some (me, thread)) id same =
     (thread, λ i. some ((eqb-eq-true_iff me id).0 same i, thread))
 
-pub moves_too : (new old : Option (ℕ × Thread)) (id : ℕ) (t : Thread)
+pub moves_to : (new old : Option (ℕ × Thread)) (id : ℕ) (t : Thread)
     → new ≡ some (id, t)
     → is_by new ≡ is_by old
     → (s : Thread) × (old ≡ some (id, s))
-moves_too _ old id _ moved same =
+moves_to _ old id _ moved same =
     the_mover old id
       ((λ i. sym same i id) ∙ (λ i. is_by (moved i) id) ∙ (eqb-eq-true_iff id id).1 refl)

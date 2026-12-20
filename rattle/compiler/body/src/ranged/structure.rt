@@ -39,7 +39,7 @@ pub use plans::is_planned;
 use types::{Head, In, LangItem, Table, Ty, View, fits_families};
 
 /// `may_await` is for the function of a coroutine.
-pub fn is_structured(view: View<'_>, of: Ranged<'_>, may_await: bool) -> bool
+pub fn is_structured(view: View<'_>, of: Ranged<'_>, may_await: bol) -> bol
     ensures {
         IsTrue result
         ↔ IsStructured (seen view) (lang_of view) (read of) may_await
@@ -50,7 +50,7 @@ pub fn is_structured(view: View<'_>, of: Ranged<'_>, may_await: bool) -> bool
 
 /// If `types` is true, it also tests the types of the places and statements, as it comes to them,
 /// and the exits and scopes.
-pub(super) fn passes(view: View<'_>, of: Ranged<'_>, may_await: bool, types: bool) -> bool
+pub(super) fn passes(view: View<'_>, of: Ranged<'_>, may_await: bol, types: bol) -> bol
     ensures {
         IsTrue result
         ↔ Passes (seen view) (lang_of view) (read of) types may_await
@@ -77,7 +77,7 @@ struct Test<'a> {
 }
 
 impl<'a> Test<'a> {
-    fn passes(self, may_await: bool, types: bool) -> bool
+    fn passes(self, may_await: bol, types: bol) -> bol
         requires {
             All
               (PlacePasses (seen self.view) (lang_of self.view) (read self.of) types)
@@ -120,7 +120,7 @@ impl<'a> Test<'a> {
     // Types
 
     #[inline]
-    fn is_erased(self, ty: Ty) -> bool
+    fn is_erased(self, ty: Ty) -> bol
         requires { HasType (read self.of) ty }
         ensures {
             IsTrue result
@@ -130,7 +130,7 @@ impl<'a> Test<'a> {
         self.scope().has_term(ty)
     }
 
-    fn shows_lang(self, item: LangItem, methods: usize, witness: Ty) -> bool
+    fn shows_lang(self, item: LangItem, methods: usize, witness: Ty) -> bol
         requires { HasType (read self.of) witness }
         ensures {
             IsTrue result
@@ -150,7 +150,7 @@ impl<'a> Test<'a> {
             }
     }
 
-    fn has_drop_impls(self) -> bool
+    fn has_drop_impls(self) -> bol
         ensures {
             IsTrue result
             ↔ HasDrops (seen self.view) (lang_of self.view) (read self.of)
@@ -173,7 +173,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline]
-    fn is_readable(self, place: Place) -> bool
+    fn is_readable(self, place: Place) -> bol
         requires { HasPlace (read self.of) place }
         ensures {
             IsTrue result
@@ -184,7 +184,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline]
-    fn is_writable(self, place: Place) -> bool
+    fn is_writable(self, place: Place) -> bol
         requires { HasPlace (read self.of) place }
         ensures {
             IsTrue result
@@ -196,7 +196,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline]
-    fn is_stored(self, place: Place) -> bool
+    fn is_stored(self, place: Place) -> bol
         requires { HasPlace (read self.of) place }
         ensures {
             IsTrue result
@@ -207,7 +207,7 @@ impl<'a> Test<'a> {
         mark.is_readable && mark.has_address
     }
 
-    fn are_flags(self, flagged: &[Place]) -> bool
+    fn are_flags(self, flagged: &[Place]) -> bol
         requires { All (HasPlace (read self.of)) flagged.now }
         ensures {
             IsTrue result
@@ -233,7 +233,7 @@ impl<'a> Test<'a> {
     // Statements
 
     #[inline]
-    fn is_operand(self, operand: Operand) -> bool
+    fn is_operand(self, operand: Operand) -> bol
         requires { OperandIn (read self.of) operand }
         ensures {
             IsTrue result
@@ -255,7 +255,7 @@ impl<'a> Test<'a> {
     }
 
     #[cold]
-    fn is_of_place(self, ty: Ty) -> bool
+    fn is_of_place(self, ty: Ty) -> bol
         ensures {
             result ≡ is_of_place
               (seen self.view)
@@ -272,7 +272,7 @@ impl<'a> Test<'a> {
         false
     }
 
-    fn are_operands(self, operands: &[Operand]) -> bool
+    fn are_operands(self, operands: &[Operand]) -> bol
         requires { All (OperandIn (read self.of)) operands.now }
         ensures {
             IsTrue result
@@ -290,7 +290,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline]
-    fn is_callee(self, callee: Callee) -> bool
+    fn is_callee(self, callee: Callee) -> bol
         requires { CalleeIn (read self.of) callee }
         ensures {
             IsTrue result
@@ -303,7 +303,7 @@ impl<'a> Test<'a> {
         }
     }
 
-    fn are_callees(self, callees: &[Callee]) -> bool
+    fn are_callees(self, callees: &[Callee]) -> bol
         requires { All (CalleeIn (read self.of)) callees.now }
         ensures {
             IsTrue result
@@ -321,7 +321,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline(always)]
-    fn is_rvalue(self, value: Rvalue) -> bool
+    fn is_rvalue(self, value: Rvalue) -> bol
         requires { RvalueIn (read self.of) value }
         ensures {
             IsTrue result
@@ -342,7 +342,7 @@ impl<'a> Test<'a> {
         }
     }
 
-    fn can_switch_on(self, place: Place) -> bool
+    fn can_switch_on(self, place: Place) -> bol
         requires { HasPlace (read self.of) place }
         ensures {
             IsTrue result
@@ -360,7 +360,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline(always)]
-    fn is_statement(self, may_await: bool, statement: &Statement) -> bool
+    fn is_statement(self, may_await: bol, statement: &Statement) -> bol
         requires { StatementIn (read self.of) statement.now }
         ensures {
             IsTrue result
@@ -394,7 +394,7 @@ impl<'a> Test<'a> {
     }
 
     #[inline(always)]
-    fn node_passes(self, may_await: bool, types: bool, node: &Node) -> bool
+    fn node_passes(self, may_await: bol, types: bol, node: &Node) -> bol
         requires { StatementIn (read self.of) node.now.statement }
         ensures {
             IsTrue result
@@ -412,7 +412,7 @@ impl<'a> Test<'a> {
             && is_laid_out(self.view, self.of, &node.statement)
     }
 
-    fn statements_pass(self, may_await: bool, types: bool) -> bool
+    fn statements_pass(self, may_await: bol, types: bol) -> bol
         ensures {
             let it = read self.of in
             IsTrue result
@@ -432,7 +432,7 @@ impl<'a> Test<'a> {
         scopes::is_nested(self.of, Some(lowering))
     }
 
-    fn nodes_pass(self, may_await: bool, types: bool) -> bool
+    fn nodes_pass(self, may_await: bol, types: bol) -> bol
         ensures {
             IsTrue result
             ↔ All
@@ -457,14 +457,14 @@ impl<'a> Test<'a> {
 #[derive(Clone, Copy)]
 pub(super) struct Lowering<'a> {
     test: Test<'a>,
-    may_await: bool,
+    may_await: bol,
 }
 
 impl Lowering<'_> {
     ghost { from Rattle.body.specs.Internal.Covering use CanLower };
 
     #[inline(always)]
-    pub(super) fn fits(self, node: &Node) -> bool
+    pub(super) fn fits(self, node: &Node) -> bol
         requires { StatementIn (read self.test.of) node.now.statement }
         ensures { IsTrue result ↔ CanLower self node.now }
     {
@@ -472,7 +472,7 @@ impl Lowering<'_> {
     }
 }
 
-fn names_built_in(table: &Table, trait_id: ItemId) -> bool
+fn names_built_in(table: &Table, trait_id: ItemId) -> bol
     ensures { IsTrue result ↔ NamesBuiltIn table.now trait_id }
 {
     for index in 0..table.len() {
@@ -483,7 +483,7 @@ fn names_built_in(table: &Table, trait_id: ItemId) -> bool
     false
 }
 
-fn have_homes(declarations: &[Declaration], may_await: bool) -> bool
+fn have_homes(declarations: &[Declaration], may_await: bol) -> bol
     ensures {
         IsTrue result ↔ All (λ its. its.home ≡ Home.InFrame → IsTrue may_await) declarations.now
     }

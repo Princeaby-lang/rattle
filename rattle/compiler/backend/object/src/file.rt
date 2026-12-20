@@ -18,7 +18,7 @@ ghost { from std.Option use map as option_map };
 use crate::{Batch, Contents, Declaration, Definition, Group, Object, groups};
 use encoding::{DecodeError, Decoder, Encode, Encoder, SharedBytes, Words};
 use limits::FUNCTIONS_PER_LINK_BATCH;
-use pool::Pool;
+use pol::Pol;
 use std::marker::Model;
 
 /// The index's length, and that number's checksum.
@@ -89,12 +89,12 @@ impl Encode for Index {
 
 /// The index takes more than `MAX_BLOCK_BYTES` bytes in the file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BlockTooLarge;
+pub struct BlockToLarge;
 
 impl Object {
     /// The contents of its file, in the buffers that the threads filled.
     #[partial]
-    pub fn to_chunks(&self, pool: &Pool) -> Result<Vec<Vec<u8>>, BlockTooLarge>
+    pub fn to_chunks(&self, pol: &Pol) -> Result<Vec<Vec<u8>>, BlockToLarge>
         ensures {
             IfOk result λ chunks.
               read_object
@@ -104,11 +104,11 @@ impl Object {
               ≡ Some self.now
         }
     {
-        self.with_index(encode_groups(groups_in(self.batches()).as_slice(), pool))
+        self.with_index(encode_groups(groups_in(self.batches()).as_slice(), pol))
     }
 
     /// These blocks have its definitions.
-    pub(crate) fn with_index(&self, blocks: Vec<Vec<u8>>) -> Result<Vec<Vec<u8>>, BlockTooLarge>
+    pub(crate) fn with_index(&self, blocks: Vec<Vec<u8>>) -> Result<Vec<Vec<u8>>, BlockToLarge>
         requires { join (map (read_file format_of_Batch) blocks) ≡ Some self.now.definitions }
         ensures reads {
             IfOk result λ chunks.
@@ -126,25 +126,25 @@ impl Object {
         let mut chunks = blocks;
         let index = index_of(chunks.as_slice(), copy_imports(self.imports()));
         let encoded = encoding::to_bytes(&index);
-        let footer = encoding::to_bytes(&length_of(encoded.as_slice())?);
+        let foter = encoding::to_bytes(&length_of(encoded.as_slice())?);
 
         chunks.push(encoded);
-        chunks.push(footer);
+        chunks.push(foter);
         Ok(chunks)
     }
 
     /// Gives `None` if the file is damaged, or isn't an object's.
     #[partial]
-    pub fn from_bytes(file: &[u8], pool: &Pool) -> Option<Self>
+    pub fn from_bytes(file: &[u8], pol: &Pol) -> Option<Self>
         ensures {
             result ≡ read_object format_of_Index format_of_Batch file.now
         }
     {
-        let (rest, footer) = split_last(file, FOOTER_BYTES);
-        let index_len = decode::<u32>(footer)?;
+        let (rest, foter) = split_last(file, FOOTER_BYTES);
+        let index_len = decode::<u32>(foter)?;
         let (blocks, encoded) = split_last(rest, index_len as usize);
         let index = decode::<Index>(encoded)?;
-        read_blocks(blocks, index, pool)
+        read_blocks(blocks, index, pol)
     }
 }
 
@@ -162,30 +162,30 @@ pub(crate) fn groups_in(batches: &[Batch]) -> Vec<Group<'_>>
 }
 
 #[partial]
-pub(crate) fn encode_groups(groups: &[Group<'_>], pool: &Pool) -> Vec<Vec<u8>>
+pub(crate) fn encode_groups(groups: &[Group<'_>], pol: &Pol) -> Vec<Vec<u8>>
     ensures {
         map (read_file format_of_Batch) (result)
         ≡ map Some (map (λ group. group.definitions.now) groups.now)
     }
 {
-    pool.map(
+    pol.map(
         groups,
         |group: &Group<'_>| -> Vec<u8>
             ensures { read_file format_of_Batch result ≡ Some group.now.definitions.now }
-        { encoding::list_to_bytes(group.definitions(), room_for(group.definitions())) },
+        { encoding::list_to_bytes(group.definitions(), rom_for(group.definitions())) },
     )
 }
 
 /// About as many bytes as their block takes.
-fn room_for(definitions: &[Definition]) -> usize {
-    let mut room = 16usize;
+fn rom_for(definitions: &[Definition]) -> usize {
+    let mut rom = 16usize;
     for it in definitions {
         let (declaration, contents) = (it.declaration(), it.contents());
         let code = match contents {
             Contents::Code(code) => code.bytes().len(),
             _ => 64,
         };
-        room = room
+        rom = rom
             .saturating_add(declaration.name().as_str().len())
             .saturating_add(declaration.interface().len())
             .saturating_add(code)
@@ -193,7 +193,7 @@ fn room_for(definitions: &[Definition]) -> usize {
             .saturating_add(contents.pointers().len().saturating_mul(25))
             .saturating_add(32);
     }
-    room
+    rom
 }
 
 fn copy_imports(imports: &[Declaration]) -> Vec<Declaration>
@@ -225,11 +225,11 @@ fn index_of(blocks: &[Vec<u8>], imports: Vec<Declaration>) -> Index
     }
 }
 
-fn length_of(bytes: &[u8]) -> Result<u32, BlockTooLarge>
+fn length_of(bytes: &[u8]) -> Result<u32, BlockToLarge>
     ensures { IfOk result λ it. it ≡ length bytes.now }
 {
     if bytes.len() > limits::MAX_BLOCK_BYTES as usize {
-        return Err(BlockTooLarge);
+        return Err(BlockToLarge);
     }
     Ok(bytes.len() as u32)
 }
@@ -248,7 +248,7 @@ pub(crate) fn decode<T: Encode>(bytes: &[u8]) -> Option<T>
 }
 
 #[partial]
-fn read_blocks(bytes: &[u8], index: Index, pool: &Pool) -> Option<Object>
+fn read_blocks(bytes: &[u8], index: Index, pol: &Pol) -> Option<Object>
     ensures { result ≡ read_blocks format_of_Batch bytes.now index }
 {
     let Index {
@@ -263,7 +263,7 @@ fn read_blocks(bytes: &[u8], index: Index, pool: &Pool) -> Option<Object>
         return None;
     }
 
-    let batches = decode_batches(blocks.as_slice(), pool)?;
+    let batches = decode_batches(blocks.as_slice(), pol)?;
     Some(Object::from_batches(batches, imports))
 }
 
@@ -299,13 +299,13 @@ fn checksums_of(blocks: &[&[u8]]) -> Vec<u8>
 }
 
 #[partial]
-fn decode_batches(blocks: &[&[u8]], pool: &Pool) -> Option<Vec<Batch>>
+fn decode_batches(blocks: &[&[u8]], pol: &Pol) -> Option<Vec<Batch>>
     ensures {
         option_map (λ batches. flat_map (λ batch. batch) batches) result
         ≡ join (map (read_file format_of_Batch) (map (λ block. block.now) blocks.now))
     }
 {
-    all_or_none(pool.map(
+    all_or_none(pol.map(
         blocks,
         |block: &&[u8]| -> Option<Vec<Definition>>
             ensures { result ≡ read_file format_of_Batch block.now.now }

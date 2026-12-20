@@ -24,13 +24,13 @@ from Rattle.vector_theory.specs.Lemmas.Across use fresh_lines, up_to
 from Rattle.vector_theory.specs.Lemmas.Carrying.Rows use Precise
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use high_word, lanewise3, low_word
-from RattleLemmas.Proofs.Lanes.Halves use Halves-lanewise3
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Lanes.Halves use Halves-lanewise3
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use w32, w64
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.List use []
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -62,7 +62,7 @@ spelled_high x y = omega
 -- what a line makes of three pairs of words
 pub block_half : (φ : Floats) (f : Float) (w : Width)
     → Precise f w
-    → (hi : Bool) (x x' y y' z z' : ℕ)
+    → (hi : Bol) (x x' y y' z z' : ℕ)
     → half_word hi (block φ (op_of f) (spelled x x') (spelled y y') (spelled z z'))
       ≡ lanewise3 8
           (width w)
@@ -96,21 +96,21 @@ block_half φ f w Precise.doubles false x x' y y' z z' =
 pub high_up : (n q : ℕ) → low_of q + 1 < n → high_of n q ≡ low_of q + 1
 high_up n q l = go (ltb (low_of q + 1) n) refl
   where
-    go : (b : Bool) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) ≡ low_of q + 1
+    go : (b : Bol) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) ≡ low_of q + 1
     go true e = refl
     go false e = absurd (subst Passes e (Passes-ltb _ _ l))
 
 pub high_same : (n q : ℕ) → n ≤ low_of q + 1 → high_of n q ≡ low_of q
 high_same n q l = go (ltb (low_of q + 1) n) refl
   where
-    go : (b : Bool) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) ≡ low_of q
+    go : (b : Bol) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) ≡ low_of q
     go true e = absurd (omega (lt_of_Passes-ltb _ _ (subst Passes (sym e) tt)))
     go false e = refl
 
 pub picked : (n q : ℕ) → q < n → cond (eqb (q % 2) 1) (high_of n q) (low_of q) ≡ q
 picked n q l = by_rem (q % 2) omega refl
   where
-    up : (b : Bool) → ltb (low_of q + 1) n ≡ b → q % 2 ≡ 1 → cond b (low_of q + 1) (low_of q) ≡ q
+    up : (b : Bol) → ltb (low_of q + 1) n ≡ b → q % 2 ≡ 1 → cond b (low_of q + 1) (low_of q) ≡ q
     up true e odd = omega
     up false e odd = absurd (subst Passes e (Passes-ltb _ _ omega))
 
@@ -122,7 +122,7 @@ picked n q l = by_rem (q % 2) omega refl
 pub pair_in : (n q : ℕ) → q < n → (low_of q < n) × (high_of n q < n)
 pair_in n q l = (omega, in_high (ltb (low_of q + 1) n) refl)
   where
-    in_high : (b : Bool) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) < n
+    in_high : (b : Bol) → ltb (low_of q + 1) n ≡ b → cond b (low_of q + 1) (low_of q) < n
     in_high true e = lt_of_Passes-ltb _ _ (subst Passes (sym e) tt)
     in_high false e = omega
 
@@ -137,7 +137,7 @@ picked_reg : (n : ℕ) (ρ : Regs) (g : Row) (i : ℕ)
 picked_reg n ρ g i l =
     lift_cond (eqb (i % 2) 1) ∙ ap (λ (x : ℕ). ρ (word_of (group_of g) x)) (picked n i l)
   where
-    lift_cond : (b : Bool)
+    lift_cond : (b : Bol)
         → cond b (ρ (reg_at g (high_of n i)).id) (ρ (reg_at g (low_of i)).id)
           ≡ ρ (word_of (group_of g) (cond b (high_of n i) (low_of i)))
     lift_cond true = refl

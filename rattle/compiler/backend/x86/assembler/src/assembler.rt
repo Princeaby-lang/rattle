@@ -33,7 +33,7 @@ impl Model for Label {
 }
 
 /// The right to bind a label. It can't be copied, and binding uses it up. A label is only a number,
-/// so another assembler that has that number open can bind it too, which does no harm.
+/// so another assembler that has that number open can bind it to, which does no harm.
 #[derive(Drop)]
 pub struct Unbound {
     label: Label,
@@ -59,7 +59,7 @@ impl Unbound {
 
 /// There are more than `MAX_OFFSET` bytes of code.
 #[derive(Clone, Copy, Debug)]
-pub struct TooLarge {}
+pub struct ToLarge {}
 
 #[derive(Drop)]
 pub struct Assembler {
@@ -201,7 +201,7 @@ impl Assembler {
     }
 
     /// Copies the code out and fills in its jumps.
-    pub fn finish<level l>(&self) -> Result<Code, TooLarge>
+    pub fn finish<level l>(&self) -> Result<Code, ToLarge>
     where
         l >= 1,
         logic l
@@ -215,7 +215,7 @@ impl Assembler {
         ensures fits { IsOk result ↔ (length self.now.code.bytes ≤ MAX_OFFSET) }
     {
         if !is_short(self.bytes.len()) {
-            return Err(TooLarge {});
+            return Err(ToLarge {});
         }
         Ok(self.finish_short())
     }
@@ -257,7 +257,7 @@ impl Assembler {
 
     /// Finishes this code with `rest` after it, so that a prologue can be written after its body.
     /// Each has its own labels.
-    pub fn finish_before<level l>(&mut self, rest: &Assembler) -> Result<Code, TooLarge>
+    pub fn finish_before<level l>(&mut self, rest: &Assembler) -> Result<Code, ToLarge>
     where
         l >= 1,
         logic l
@@ -355,7 +355,7 @@ fn bound_offset(labels: &[Option<u32>], label: Label) -> u32
 }
 
 /// Longer code can't be finished, so nothing is noted past this.
-fn is_short(len: usize) -> bool
+fn is_short(len: usize) -> bol
     ensures short { result ≡ true → len < 2 ^ 31 }
     ensures long { result ≡ false → 2 ^ 31 ≤ len }
 {

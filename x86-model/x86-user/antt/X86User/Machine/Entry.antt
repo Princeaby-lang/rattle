@@ -5,7 +5,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Init.{
-  Bool, [], addNat, divNat, eqBits, eqNat, false, mulNat, subNat, true, !◌, ~~~◌, ◌#◌, ◌&&&◌, ◌&&◌,
+  Bol, [], addNat, divNat, eqBits, eqNat, false, mulNat, subNat, true, !◌, ~~~◌, ◌#◌, ◌&&&◌, ◌&&◌,
   ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌,
 }
 use X86.State.Control.{Flags-ofBits, SystemFlags-ofBits}
@@ -19,22 +19,22 @@ use X86.State.Translation.{Access, Privilege, eqPrivilege}
 use X86.Std.List
 use X86User.Machine.UserConfig.{idtBase, isGdtBase}
 
-unfoldable pub inBreakpointGate : (la : Bits 64) → Bool
+unfoldable pub inBreakpointGate : (la : Bits 64) → Bol
 inBreakpointGate la = Bits.toNat la / 16 == idtBase / 16 + 3
 
 -- INT3 and INT 3 read gate 3. In a space that does not grant it, they arrive as a page fault.
-unfoldable pub readsBreakpointGate : (la : Bits 64) (acc : Access) → Bool
+unfoldable pub readsBreakpointGate : (la : Bits 64) (acc : Access) → Bol
 readsBreakpointGate la acc = acc.privilege == Privilege.implicit && inBreakpointGate la
 
-unfoldable pub atUserCodeEntry : (la : Bits 64) → Bool
+unfoldable pub atUserCodeEntry : (la : Bits 64) → Bol
 atUserCodeEntry la = isGdtBase (Bits.toNat la - 8 * 6)
 
 -- IRET to 64-bit user code reads descriptor 6, and arrives in the same way.
-unfoldable pub readsUserCodeEntry : (la : Bits 64) (acc : Access) → Bool
+unfoldable pub readsUserCodeEntry : (la : Bits 64) (acc : Access) → Bol
 readsUserCodeEntry la acc = acc.privilege == Privilege.implicit && atUserCodeEntry la
 
 -- The data segments are unusable, with zero selectors, which entering the kernel keeps.
-unfoldable pub nullDataSegments : (u : UserRegs) → Bool
+unfoldable pub nullDataSegments : (u : UserRegs) → Bol
 nullDataSegments u =
     List.all [ u.ds, u.es, u.fs, u.gs ]
       λ s. Selector-toBits s.selector == 0 # 16 && ! (Segment.readable s || Segment.isCode s)

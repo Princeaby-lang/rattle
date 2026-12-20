@@ -6,7 +6,7 @@
 
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-source bootstrap/steps.sh
+source botstrap/steps.sh
 bin=$(realpath "${BIN:-bazel-bin}")
 
 ls -d "$bin"/bazel/checked_linux_logic "$bin"/compiler/*logic 2> /dev/null

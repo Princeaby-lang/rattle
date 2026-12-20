@@ -12,7 +12,7 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Items in the order they were added. Block `k` has room for `2^k` of them and is made when the
+/// Items in the order they were added. Block `k` has rom for `2^k` of them and is made when the
 /// first of them comes, as the table of blocks is: most lists stay empty.
 ///
 /// Two threads that add at once each get a place of their own, but an item then counts before it

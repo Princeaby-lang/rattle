@@ -5,14 +5,14 @@
 -- spec say just what its triples do.
 mod Triples {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Resources, emp
-from RattleContracts.Proofs.Spec {𝓁, 𝓁} use offered_out
+from RattleContracts.Profs.Spec {𝓁, 𝓁} use offered_out
 from RattleDenotation.Operations use Builtin
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Over, Written, on_models
 from RattleDescriptions.Calls use Ambient, Wanted, ambient_for, needs_for
 from RattleDescriptions.Io.Owning {𝓁} use owning, says_with
 pub from RattleDescriptions.Linking.Goals {𝓁} use Besides
 from RattleDescriptions.Mode {𝓁} use
-    IfSettling, SettlesInDebt, needs_to_change, settling_floor, when_partial
+    IfSettling, SettlesInDebt, needs_to_change, settling_flor, when_partial
 from RattleDescriptions.Spec {𝓁} use
     AllowedAtEntry, Assumes, AtEntry, Conjuncts, HasChange, HasTriple, Limit, Post, PostAt, Pre,
     PreAt, SourceRun, WrittenChange, a_partial_triple, a_total_triple, and_over, as_change, both_of,
@@ -28,17 +28,17 @@ from RattleSep.Obtaining use learn
 from RattleSpecs.Accounts use Account, Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use Offers
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, comm, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
-from RattleSpecs.Proofs.SepTripleStarting use from_each
-from RattleSpecs.Proofs.Spec {𝓁, 𝓁} use offered_in
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, comm, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepTripleStarting use from_each
+from RattleSpecs.Profs.Spec {𝓁, 𝓁} use offered_in
 from RattleSpecs.Tables use AreCovered
-from RattleStatements.Proofs.Spec {𝓁} use
+from RattleStatements.Profs.Spec {𝓁} use
     HasRule, RuleAssumes, as_fact, follows_from_rules, is_both, is_constant, rules_follow
 from RattleTypes.Observing use observed_mono, observed_possible, observed_twice
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Path use refl, sym, ◌≡◌
@@ -56,16 +56,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev pub its_thread : Thread
     its_thread = run.call.thread
 
-    abbrev pub MayAsk : Wanted → (settles : Bool) → Type 0
-    MayAsk wanted settles = Offers (needs_to_change settles wanted run.floor) its_thread
+    abbrev pub MayAsk : Wanted → (settles : Bol) → Type 0
+    MayAsk wanted settles = Offers (needs_to_change settles wanted run.flor) its_thread
 
     assumes_more :
-        (wanted : Wanted) (settles : Bool) (P Q : Ends → Type 𝓁) (post : PostAt parameters result)
+        (wanted : Wanted) (settles : Bol) (P Q : Ends → Type 𝓁) (post : PostAt parameters result)
         → HasChange run wanted settles P post
         → (MayAsk wanted settles → SettlesInDebt settles its_thread.owes → (π : Ends) → Q π → P π)
         → HasChange run wanted settles Q post
     assumes_more wanted settles P Q _ it follows =
-        let needs = needs_to_change settles wanted run.floor in
+        let needs = needs_to_change settles wanted run.flor in
         strengthen
           (mono itself (
             offered_out needs its_thread _
@@ -76,14 +76,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           it
 
     pub never_entered :
-        (wanted : Wanted) (settles : Bool) (P : Ends → Type 𝓁) (post : PostAt parameters result)
+        (wanted : Wanted) (settles : Bol) (P : Ends → Type 𝓁) (post : PostAt parameters result)
         → (MayAsk wanted settles → SettlesInDebt settles its_thread.owes → (π : Ends) → ¬ (P π))
         → HasChange run wanted settles P post
     never_entered wanted settles P _ never =
         strengthen
           (comm _ _
             ⨾ first _
-            ⨾ offered_out (needs_to_change settles wanted run.floor) its_thread _
+            ⨾ offered_out (needs_to_change settles wanted run.flor) its_thread _
             ⨾ for_each λ offers. for_each λ owes.
               observed_possible P ⨾ for_each λ found. give (never offers owes found.0 found.1))
           (from_each {X = ⊥} {Φ = λ _. emp} λ bad. absurd bad)
@@ -111,21 +111,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → HasTriple run wanted P post
         → HasChange run wanted false P (unchanged parameters result post)
     triple_as_change wanted P post it =
-        let needs = needs_for wanted run.floor in
+        let needs = needs_for wanted run.flor in
         strengthen
           (mono itself (
             offered_out needs its_thread _
             ⨾ for_each λ offers. for_each λ _. offered_in needs its_thread _ offers))
           (weaken it λ v. for_each λ m.
-            choosing _ (m, first_account run)
+            chosing _ (m, first_account run)
               (mono itself (
-                observed_mono {P = Says (ambient_for wanted.is_total run.floor) post m}
-                  {Q = SaysUnchanged (ambient_for wanted.is_total run.floor) post m
+                observed_mono {P = Says (ambient_for wanted.is_total run.flor) post m}
+                  {Q = SaysUnchanged (ambient_for wanted.is_total run.flor) post m
                     (first_account run)}
                   λ π h.
                     as_fact
                       (sym (
-                        is_unchanged (ambient_for wanted.is_total run.floor) post m
+                        is_unchanged (ambient_for wanted.is_total run.flor) post m
                           (first_account run) π))
                       (h, refl))))
 
@@ -133,30 +133,30 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → HasChange run wanted false P (unchanged parameters result post)
         → HasTriple run wanted P post
     change_as_triple wanted P post it =
-        let needs = needs_for wanted run.floor in
+        let needs = needs_for wanted run.flor in
         strengthen
           (mono itself (
             offered_out needs its_thread _
             ⨾ for_each λ offers. give tt ⨾ offered_in needs its_thread _ offers))
           (weaken it λ v. for_each λ z. by do
-            let Said = SaysUnchanged (ambient_for wanted.is_total run.floor) post z.0 z.1
+            let Said = SaysUnchanged (ambient_for wanted.is_total run.flor) post z.0 z.1
             from [ "exit", "said" ]
             have [ "said" ] [ "said", "copy" ] (observed_twice Said)
             found ← learn [ "copy" ] (observed_possible Said)
             let same =
-                (as_fact (is_unchanged (ambient_for wanted.is_total run.floor) post z.0 z.1 found.0)
+                (as_fact (is_unchanged (ambient_for wanted.is_total run.flor) post z.0 z.1 found.0)
                   found.1).1
             exact [ "exit", "said" ] (
-                choosing _ z.0 (
+                chosing _ z.0 (
                   mono (along (λ it. run.call.exit it v z.0) (sym same)) (
                     observed_mono {P = Said}
-                      {Q = Says (ambient_for wanted.is_total run.floor) post z.0}
+                      {Q = Says (ambient_for wanted.is_total run.flor) post z.0}
                       λ π h.
                         (as_fact
-                          (is_unchanged (ambient_for wanted.is_total run.floor) post z.0 z.1 π)
+                          (is_unchanged (ambient_for wanted.is_total run.flor) post z.0 z.1 π)
                           h).0))))
 
-    abbrev pub wanting : (is_total : Bool) (may : Builtin → Bool) → Wanted
+    abbrev pub wanting : (is_total : Bol) (may : Builtin → Bol) → Wanted
     wanting is_total may = record { is_total = is_total; may = may }
 
     abbrev At : Ambient → PreAt parameters → Ends → Type 𝓁
@@ -210,7 +210,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (has.0 may)
       total_is_a_triple has true may ranked =
           triple_as_change (wanting true may)
-            (Assumes run (ambient_for true run.floor) allows pre may) post (has.1 (ranked refl) may)
+            (Assumes run (ambient_for true run.flor) allows pre may) post (has.1 (ranked refl) may)
 
       pub triple_is_total : total_triple allows (λ _. pre) run same_post → total allows pre run post
       unfolding partial total total_triple
@@ -220,15 +220,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               change_as_triple (wanting false may) (Given when_partial may) post
                 (has false may λ e. absurd (cc only e)),
             λ ranked may.
-              change_as_triple (wanting true may) (Given (ambient_for true run.floor) may) post
+              change_as_triple (wanting true may) (Given (ambient_for true run.flor) may) post
                 (has true may λ _. ranked))
 
     -- ---- The rules that are read off
 
     abbrev pub ChangeAssumes :
-        WrittenChange parameters result → Wanted → (settles : Bool) → Ends → Type 𝓁
+        WrittenChange parameters result → Wanted → (settles : Bol) → Ends → Type 𝓁
     ChangeAssumes it wanted settles π =
-        let a = ambient_for wanted.is_total (settling_floor settles run.floor) in
+        let a = ambient_for wanted.is_total (settling_flor settles run.flor) in
         IfSettling settles (it.serves_in_debt ≡ true)
         × At a it.requires π
         × (wanted.is_total ≡ true → At a it.total_if π)
@@ -237,24 +237,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     abbrev pub HasChangeRule : WrittenChange parameters result → Type (𝓁 + 2)
     HasChangeRule it =
-        (is_total : Bool) (may : Builtin → Bool) (settles : Bool)
+        (is_total : Bol) (may : Builtin → Bol) (settles : Bol)
         → (is_total ≡ true → run.has_total_bounds ≡ true)
         → let wanted = wanting is_total may in
           HasChange run wanted settles (ChangeAssumes it wanted settles) it.ensures
 
     mod _ (it : WrittenChange parameters result) where
-      abbrev Given : (is_total : Bool) → PreAt parameters → (may : Builtin → Bool) → Ends → Type 𝓁
+      abbrev Given : (is_total : Bol) → PreAt parameters → (may : Builtin → Bol) → Ends → Type 𝓁
       Given is_total pre =
-          Assumes run (ambient_for is_total run.floor) it.allows (pre (first_account run))
+          Assumes run (ambient_for is_total run.flor) it.allows (pre (first_account run))
 
-      abbrev partial_pre : (serves_in_debt : Bool) → PreAt parameters
+      abbrev partial_pre : (serves_in_debt : Bol) → PreAt parameters
       partial_pre b = cond b it.requires (while_owing_nothing parameters it.requires)
 
       abbrev total_pre : PreAt parameters
       total_pre before this =
           and_over parameters (it.requires before this) (it.total_if before this)
 
-      from_partial_pre : (b settles : Bool) (π : Ends)
+      from_partial_pre : (b settles : Bol) (π : Ends)
           → SettlesInDebt settles its_thread.owes
           → At when_partial (partial_pre b) π
           → IfSettling settles (b ≡ true) × At when_partial it.requires π
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       from_partial_pre false true π owes h = absurd (owes (as_fact (is_free it.requires π) h).1)
       from_partial_pre false false π _ h = (tt, (as_fact (is_free it.requires π) h).0)
 
-      to_partial_pre : (b settles : Bool) (may : Builtin → Bool) (π : Ends)
+      to_partial_pre : (b settles : Bol) (may : Builtin → Bol) (π : Ends)
           → MayAsk (wanting false may) settles
           → IfSettling settles (b ≡ true)
           → At when_partial it.requires π
@@ -293,7 +293,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assumes_more (wanting is_total may) false (ChangeAssumes it (wanting is_total may) false)
             (Given is_total pre may) it.ensures (has is_total may false ranked)
             λ _ _ π h.
-              let both = enough (ambient_for is_total run.floor) π h.0 in
+              let both = enough (ambient_for is_total run.flor) π h.0 in
               (tt, both.0, λ _. both.1, h.1, h.2)
 
       pub triples_from_rule : HasChangeRule it → both_triples it run
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       rule_from_partial :
           partial_triple it.allows (partial_pre it.serves_in_debt) run it.ensures
           → (run.has_total_bounds ≡ true
-              → (may : Builtin → Bool)
+              → (may : Builtin → Bol)
               → HasChange run
                   (wanting true may)
                   false
@@ -407,7 +407,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         follows_from_rules run A plain (λ x. rule_of_change (rule_at A plain x) (has x)) besides
 
     pub owning_nothing_more : (it : WrittenChange parameters result)
-        → ((is_total : Bool) (may : Builtin → Bool) (settles : Bool)
+        → ((is_total : Bol) (may : Builtin → Bol) (settles : Bol)
             → (is_total ≡ true → run.has_total_bounds ≡ true)
             → let wanted = wanting is_total may in
               HasChange
@@ -418,7 +418,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → HasChangeRule it
     owning_nothing_more _ has is_total may settles weaker = strengthen (mono alone itself) (
         weaken (has is_total may settles weaker)
-          λ _. for_each λ z. choosing _ z (mono (first _) itself))
+          λ _. for_each λ z. chosing _ z (mono (first _) itself))
 
   pub follows_with :
       {parameters : List SourceType} {result : SourceType} (run : SourceRun parameters result)

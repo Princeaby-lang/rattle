@@ -20,26 +20,26 @@ pub from Rattle.o3_tracking.specs.Reading.Builtins.Tables use
 from Rattle.o3_tracking.specs.Reading.Laws use Obeys
 from Rattle.o3_tracking.specs.Reading.Reader use IsMore, Reader, Taken
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use info_is_set
-from RattleDenotation.Expressions use part_too_deep, read_generic
-from RattleFunction.Proofs.Blocks use by_test
+from RattleDenotation.Expressions use part_to_deep, read_generic
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use GenericArg, TermIndex, known, table_part
-from RattleLanguage.Types use Concrete, Declarations, lookup, witness_of
+from RattleLanguage.Types use Concrete, Declarations, lokup, witness_of
 from RattleMachine.Thread use Computation
 from RattleTables.Format use info_at, size_at
 from RattleTables.Metadata use HasLayout, digit_of
 from RattleTables.Prepared use IsLaidOut, IsPart
-from RattleTables.Proofs.Growing use still_laid_out
-use RattleTables.Proofs.Lists as TableLists
+from RattleTables.Profs.Growing use still_laid_out
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Requests use field_request
 from RattleTables.Table use slot_at
 from RattleTables.View use View
 from native.Bits use two-pow-le-two-pow
-from native.Bool use eqb, ltb
-from std.Bool use false, not, true
+from native.Bol use eqb, ltb
+from std.Bol use false, not, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -56,7 +56,7 @@ stays_laid_out it _ _ _ _ _ grown before = record {
 
 -- What a type's slot says, once it is known whether the type has a layout.
 mod _ (it : Reader) (term : TermIndex) (ty : Concrete)
-    (has_value : lookup it.context.environment term ≡ some ty) (table : ℕ) (view : View)
+    (has_value : lokup it.context.environment term ≡ some ty) (table : ℕ) (view : View)
     (answers : IsAnswer it (field_request term []) table view) where
   pub type_is_laid_out :
       is_some (layout_of (declared it) ty) ≡ true → IsLaidOut (executable it) view table ty
@@ -84,7 +84,7 @@ part_is_laid_out _ _ _ _ exists knows = knows.1 exists
 has_layout_for :
     {it : Reader} {tree : Computation} {locals : Known} {argument : GenericArg} (ty : Concrete)
     → AsksFor it (λ _. ⊥) tree locals argument
-    → (part_too_deep it.context locals.locals argument ≡ false)
+    → (part_to_deep it.context locals.locals argument ≡ false)
       × (read_generic it.context locals.locals argument ≡ some ty)
     → is_some (layout_of (declared it) ty) ≡ true
 has_layout_for {it} ty asks found = elim (TableLists.inspect (layout_of (declared it) ty)) [
@@ -101,7 +101,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {table : it.Word} where
   required_is_laid_out term required code = record {
     finds = λ locals now tree asks.
         let (value, has_value) =
-          TableLists.value_in (lookup it.context.environment term) (asks.mir.is_found refl) in
+          TableLists.value_in (lokup it.context.environment term) (asks.mir.is_found refl) in
         finds_weaker _
           (λ _ _ _ (_, ready). record {
             is_shallow = refl;
@@ -118,7 +118,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {table : it.Word} where
   trusts_type term code = record {
     finds = λ locals now tree asks.
         let (value, has_value) =
-          TableLists.value_in (lookup it.context.environment term) (asks.mir.is_found refl) in
+          TableLists.value_in (lokup it.context.environment term) (asks.mir.is_found refl) in
         finds_weaker _
           (λ address view _ answers. record {
             is_shallow = refl;
@@ -162,7 +162,7 @@ mod _ {it : Reader} {taken : Taken} {from to : it.Code} {table : it.Word} where
   lays_out {second} {third} {found} {loaded} term grows early finding loading testing = record {
     finds = λ locals now tree asks.
         let (ty, has_value) =
-          TableLists.value_in (lookup it.context.environment term) (asks.mir.is_found refl) in
+          TableLists.value_in (lokup it.context.environment term) (asks.mir.is_found refl) in
         let stops = not (is_some (layout_of (declared it) ty)) in
         let stays = stays_answer it (field_request term []) in
         let Tested : Claim = λ n _. eqb n 0 ≡ stops in

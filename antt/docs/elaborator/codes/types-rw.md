@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/elab/forms/rw.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -25,7 +25,7 @@ A motive that the kernel refuses.
 | `variable` | `Option<NamedItem>` | the name by which the motive's variable is shown; none where the motive is shown whole |
 | `shown` | `ShownTerm` | the motive's body, beneath `variable`; or the whole motive, as a λ |
 | `occurrences` | `usize` | how many occurrences the variable stands in place of |
-| `gave_up` | `bool` | the search for those of them that can be rewritten ran out of steps |
+| `gave_up` | `bol` | the search for those of them that can be rewritten ran out of steps |
 | `where_they_stand` | `NotYet` |  |
 | `left_unsearched` | `Option<NotYet>` | what is said of the positions that the search left unsearched or untested, if there are any |
 | `under` | `Vec<ShownTerm>` | What is assumed where the call stands, as in `NoOccurrence::under`. |
@@ -40,16 +40,16 @@ An argument that an equation of the list leaves open, by its place among those.
 | `among` | `u32` | how many the equation leaves open |
 | `named` | `Option<Box<NamedItem>>` | its binder's name, where known |
 
-## `LooksLikeAnInstance`
+## `LoksLikeAnInstance`
 
-A part of what is rewritten that looks like an instance of an equation's side, and is not known to be one.
+A part of what is rewritten that loks like an instance of an equation's side, and is not known to be one.
 
 | Field | Type | What it is |
 |---|---|---|
 | `tactic` | `NamedItem` | `rw` or `rw⁻¹`, by the name that `Prim` exports it under |
 | `rewrites` | `Rewritten` |  |
 | `whole` | `ShownTerm` | what is rewritten |
-| `side` | `ShownTerm` | the side that is looked for, with `?n …` for each argument that the equation leaves open |
+| `side` | `ShownTerm` | the side that is loked for, with `?n …` for each argument that the equation leaves open |
 | `stands_there` | `ShownTerm` | what stands in that part for `argument` |
 | `argument` | `LeftOpen` |  |
 
@@ -61,18 +61,18 @@ A search for an endpoint of a path that found no occurrence, and what was found 
 |---|---|---|
 | `tactic` | `NamedItem` | `rw` or `rw⁻¹`, by the name that `Prim` exports it under |
 | `rewrites` | `Rewritten` |  |
-| `side` | `Endpoint` | which endpoint of the path was looked for |
-| `endpoint` | `ShownTerm` | The endpoint that was looked for. It and `whole` are printed by one assignment of names, and with every implicit argument written if that is what tells them apart. |
+| `side` | `Endpoint` | which endpoint of the path was loked for |
+| `endpoint` | `ShownTerm` | The endpoint that was loked for. It and `whole` are printed by one assignment of names, and with every implicit argument written if that is what tells them apart. |
 | `whole` | `ShownTerm` | what is rewritten |
-| `the_whole_shows_the_endpoint` | `bool` | `whole`, as it is printed, shows `endpoint` all the same: the sentence says how that can be |
+| `the_whole_shows_the_endpoint` | `bol` | `whole`, as it is printed, shows `endpoint` all the same: the sentence says how that can be |
 | `under` | `Vec<ShownTerm>` | What is assumed where the call stands: the face of each branch of a system or of an extension type that it stands in. |
-| `looked_inside` | `Vec<NamedItem>` | the definitions that the search looked inside, first opened first: the first five at most |
-| `looked_inside_in_all` | `u32` | how many it looked inside in all |
+| `loked_inside` | `Vec<NamedItem>` | the definitions that the search loked inside, first opened first: the first five at most |
+| `loked_inside_in_all` | `u32` | how many it loked inside in all |
 | `left_as_they_stand` | `u32` | how many positions the search did not go into, since it does not search a shape such as a `box` |
 | `not_tested` | `u32` | how many positions were searched inside and not tested themselves, since the search could not derive their type |
 | `said_of_those` | `Option<NotYet>` | The sentence's clause on the positions that `left_as_they_stand` and `not_tested` count, not yet data; `None` if both are 0. |
-| `stands_inside_a_call_of` | `Option<ShutCall>` | A definition whose call the search left shut, and inside which the endpoint does stand. Looked for after the refusal was made, among the first four such definitions, for a list of one equation. `None` does not say that there is none: a limit may have cut that search short. |
-| `the_other_endpoint_occurs` | `Option<Turned>` | The path's other endpoint does occur. Looked for after the refusal was made. `None` does not say that it does not: a limit may have cut that search short. |
+| `stands_inside_a_call_of` | `Option<ShutCall>` | A definition whose call the search left shut, and inside which the endpoint does stand. Loked for after the refusal was made, among the first four such definitions, for a list of one equation. `None` does not say that there is none: a limit may have cut that search short. |
+| `the_other_endpoint_occurs` | `Option<Turned>` | The path's other endpoint does occur. Loked for after the refusal was made. `None` does not say that it does not: a limit may have cut that search short. |
 
 ## `NoPath`
 
@@ -96,8 +96,8 @@ An argument that an equation leaves open, and that nothing settles.
 | `rewrites` | `Rewritten` |  |
 | `argument` | `LeftOpen` |  |
 | `of_type` | `Option<ShownTerm>` | The argument's type. A long one may be shown computed. `None`: it is not known, and the sentence has nothing between its backticks. |
-| `sought` | `SoughtAsASideCondition` | whether a proof of it was looked for, as a side condition |
-| `a_listed_term_could_fill_it` | `bool` | Whether a term of its type, added to the list, could fill it, so that the sentence offers that too. Not where the argument is itself a type, since every type of its universe would fit, nor where its type is not known. |
+| `sought` | `SoughtAsASideCondition` | whether a prof of it was loked for, as a side condition |
+| `a_listed_term_could_fill_it` | `bol` | Whether a term of its type, added to the list, could fill it, so that the sentence offers that to. Not where the argument is itself a type, since every type of its universe would fit, nor where its type is not known. |
 
 ## `OfThePath`
 
@@ -119,7 +119,7 @@ A definition whose calls a search has left as calls.
 
 ## `SoughtAsASideCondition`
 
-Whether a proof of an argument was looked for among the hypotheses and the list, as `simp` looks for a side condition.
+Whether a prof of an argument was loked for among the hypotheses and the list, as `simp` loks for a side condition.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|

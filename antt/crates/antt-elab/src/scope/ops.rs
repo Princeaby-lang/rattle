@@ -22,12 +22,12 @@ pub(super) struct Qualified {
 }
 
 impl Qualified {
-    pub(super) fn has_part(&self, text: &str) -> bool {
+    pub(super) fn has_part(&self, text: &str) -> bol {
         (self.pattern.iter()).any(|it| matches!(it, fixity::PatElem::Part(part) if part == text))
     }
 
     /// Whether it begins with a hole, and its first part.
-    pub(super) fn first(&self) -> (bool, &str) {
+    pub(super) fn first(&self) -> (bol, &str) {
         match &self.pattern[..] {
             [fixity::PatElem::Part(part), ..] => (false, part),
             [_, fixity::PatElem::Part(part), ..] => (true, part),
@@ -54,7 +54,7 @@ impl<'a, 't> Scoper<'a, 't> {
         &mut self,
         (name, text, span): (Dotted<'_>, &str, Span),
         (table, first): (&ModuleExports, &str),
-    ) -> SResult<bool> {
+    ) -> SResult<bol> {
         if first.contains('.') || self.asked.has_a_row(table, first) {
             return Ok(false);
         }
@@ -94,7 +94,7 @@ impl<'a, 't> Scoper<'a, 't> {
             pattern[at] = fixity::PatElem::Part(text.to_string());
             self.qualified.0.push(Qualified {
                 name: format!("{module}{}", row.spelling),
-                path: (!name.rooted).then(|| format!("{before}{}", row.spelling)),
+                path: (!name.roted).then(|| format!("{before}{}", row.spelling)),
                 pattern,
                 info: OpInfo {
                     head,
@@ -118,7 +118,7 @@ impl<'a, 't> Scoper<'a, 't> {
             frames: &self.frames,
             opened: &self.opened,
             qualified: &self.qualified.0[self.qualified.1..],
-            globals: self.globals.looks().for_words_and_the_editor(),
+            globals: self.globals.loks().for_words_and_the_editor(),
             toks: self.toks,
             file: self.file,
             last: Default::default(),
@@ -194,7 +194,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 _ => None,
             })
             .collect();
-        let names_too = self.parts_that_are_names_too(&items);
+        let names_to = self.parts_that_are_names_to(&items);
         let behind = std::mem::take(&mut self.behind_a_block);
         // the resolver writes the group's arena while it reads the scope: the view of the scope is
         // written out here field by field ([`Self::ops_at`] would borrow all of `self`), so that the
@@ -207,7 +207,7 @@ impl<'a, 't> Scoper<'a, 't> {
             frames: &self.frames,
             opened: &self.opened,
             qualified: &self.qualified.0[self.qualified.1..],
-            globals: self.globals.looks().for_words_and_the_editor(),
+            globals: self.globals.loks().for_words_and_the_editor(),
             toks: self.toks,
             file: self.file,
             last: Default::default(),
@@ -250,14 +250,14 @@ impl<'a, 't> Scoper<'a, 't> {
             let in_scope = op.0 < QUALIFIED;
             if let Some((at, (part, usable))) = parts
                 .iter()
-                .find_map(|at| Some((at, names_too.get(&at.start)?)))
+                .find_map(|at| Some((at, names_to.get(&at.start)?)))
                 && in_scope
                 && ops.reads_without(*op, &|k| {
-                    (parts.get(k)).is_some_and(|at| names_too.contains_key(&at.start))
+                    (parts.get(k)).is_some_and(|at| names_to.contains_key(&at.start))
                 })
             {
                 return self.finds_cold(*at, |_| {
-                    crate::matter::scope::Finding::NamePartIsANameToo {
+                    crate::matter::scope::Finding::NamePartIsANameTo {
                         name: Self::name_spelling(part),
                         operator: Self::name_spelling(ops.index.name(*op)),
                         the_name_is_refused_here: !usable,
@@ -268,7 +268,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 let (name, at) = (ops.index.name(*op), parts.first().copied().unwrap_or(span));
                 self.refuse_hidden(name, name, at)?;
                 // (a nearer module has the name)
-                if self.frames.means(name).is_none() && self.lookup_pending(name).is_none() {
+                if self.frames.means(name).is_none() && self.lokup_pending(name).is_none() {
                     return self.err(at, self.is_not_in_scope(name));
                 }
             }
@@ -294,19 +294,19 @@ impl<'a, 't> Scoper<'a, 't> {
     /// The name parts among `items` that could also be read as names (spec §2.4, R1), by where each begins, each with whether the name can be used here. A name that
     /// [`Self::refuse_hidden`] refuses counts; else what the prelude brings unasked does not. In a pattern only a member of the group, a constructor or a `pattern abbrev`
     /// counts, and a word right after a leading variable is a part, since a variable takes no arguments.
-    fn parts_that_are_names_too(&self, items: &[SeqItem]) -> crate::hash::Map<u32, (String, bool)> {
+    fn parts_that_are_names_to(&self, items: &[SeqItem]) -> crate::hash::Map<u32, (String, bol)> {
         let begins_with_a_variable = matches!(
             items.first(),
             Some(SeqItem::Operand(t)) if matches!(ast!(self).get(*t), Tm::PatVar(_) | Tm::PatAnon(_))
         );
-        let a_name_too = |part: &str| {
+        let a_name_to = |part: &str| {
             let (local, refused) = (
-                self.lookup_local(part).is_some(),
+                self.lokup_local(part).is_some(),
                 self.is_refused_beside_an_operator(part),
             );
             let asked = |at| (self.header().imports).is_asked_for(part, refused || at > HEADER);
             let declared = self.frames.means(part).filter(|it| asked(it.at));
-            let counts = self.lookup_pending(part).is_some()
+            let counts = self.lokup_pending(part).is_some()
                 || match self.pattern_mode {
                     true => declared.is_some_and(|it| self.may_head_a_pattern(&it.it)),
                     false => declared.is_some() || local || refused,
@@ -316,7 +316,7 @@ impl<'a, 't> Scoper<'a, 't> {
         (items.iter().skip(2 * usize::from(begins_with_a_variable)))
             .filter_map(|item| match item {
                 SeqItem::Part { text, span } => {
-                    a_name_too(text).map(|usable| (span.start, (text.clone(), usable)))
+                    a_name_to(text).map(|usable| (span.start, (text.clone(), usable)))
                 }
                 _ => None,
             })
@@ -362,7 +362,7 @@ impl<'a, 't> Scoper<'a, 't> {
         };
         // (not where two modules bring the spelling: the escaped name would be refused as ambiguous)
         let named = for_an_operand.or(before_it).and_then(|part| {
-            (self.lookup_frames(part))
+            (self.lokup_frames(part))
                 .filter(|v| !matches!(v, Visible::Ambiguous(_)))
                 .filter(|v| !self.pattern_mode || self.may_head_a_pattern(v))
                 .map(|v| self.name_that_a_part_hides(part, &v))
@@ -404,14 +404,14 @@ impl<'a, 't> Scoper<'a, 't> {
     /// local, a pending member of the group, a block, or imports that denote one global or constructors
     /// (not an ambiguous set)? [`Scoper::check_all_ops`] works out the same for every spelling at once;
     /// change the two, and [`OpIndex`], together.
-    pub(super) fn binds_operator(&self, name: &str) -> bool {
+    pub(super) fn binds_operator(&self, name: &str) -> bol {
         let binds = |(_, f): (_, &Frame<'_>)| {
             let brought = f.lines.imports.denotes(name);
             f.names.contains_key(name)
                 || brought.is_some_and(|v| !matches!(v, Visible::Ambiguous(_)))
         };
-        self.lookup_local(name).is_some()
-            || self.lookup_pending(name).is_some()
+        self.lokup_local(name).is_some()
+            || self.lokup_pending(name).is_some()
             || self.frames.outward().any(binds)
     }
 
@@ -420,7 +420,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// the innermost local, and, if the part maps changed for it, with them. When [`OPS_CHECK_SHARE`]
     /// times the items counted since the previous walk reaches both what that walk was charged and a
     /// count of what this walk visits (imported spellings, the names of the text's own block, locals,
-    /// pending members, index entries), [`Scoper::check_all_ops`] runs too. Not listed here is what
+    /// pending members, index entries), [`Scoper::check_all_ops`] runs to. Not listed here is what
     /// each check can miss.
     pub(super) fn check_ops(&mut self, items: usize) {
         for (id, relisted) in self.ops.take_changed() {
@@ -428,7 +428,7 @@ impl<'a, 't> Scoper<'a, 't> {
             assert!(
                 self.ops.is_bound_at(id, self.locals.len() as u32) == self.binds_operator(name)
                     && self.ops.innermost_local(id)
-                        == self.lookup_local(name).map(|(k, _)| k as u32)
+                        == self.lokup_local(name).map(|(k, _)| k as u32)
                     && (!relisted || self.ops.is_listed_as_bound(id)),
                 "antt's list of operators in scope disagrees with the names in scope about `{name}`{}, after `{name}` was bound or went out of scope",
                 self.in_module()

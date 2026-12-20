@@ -134,7 +134,7 @@ pub fn declare_impl(program: &mut Program, name: &str, generics: Generics<'_>, f
         });
     }
 
-    let count = u32::try_from(generics.terms.len()).expect("too many terms");
+    let count = u32::try_from(generics.terms.len()).expect("to many terms");
     let parts = [
         generics
             .parameter_count
@@ -377,14 +377,14 @@ fn measuring_twice(levels: u32) -> Vec<Outcome> {
 
 #[test]
 #[unconfined]
-fn an_associated_type_may_have_too_many_parts() {
+fn an_associated_type_may_have_to_many_parts() {
     assert!(measuring_twice(8) == vec![Outcome::Returned(0)]);
     assert!(measuring_twice(50) == vec![Outcome::Aborted(AbortKind::TableOverflow)]);
 }
 
 /// Opens the table of `Pair<u64>` as this trait, and copies a value of the type that it hides. Then
 /// it may open the table again, and read that variable.
-fn opening(name: &str, is_reopened: bool) -> Program {
+fn opening(name: &str, is_reopened: bol) -> Program {
     let mut f = start();
     let table = f.bind(Ty::NonNull, Rvalue::TablePointer(PAIR_SHAPE));
     let (page, size) = (f.map_pages(16), f.variable(U64));
@@ -414,8 +414,8 @@ fn a_dyn_is_opened_for_one_scope() {
 fn compare_ids(other: GenericArg, any_trait: &str) -> Program {
     let mut f = start();
     let table = f.bind(Ty::NonNull, Rvalue::TablePointer(PAIR_SHAPE));
-    let is_same = f.bind(Ty::Bool, Rvalue::IsSame(FromTable(table), other));
-    let number = f.bind(U64, Rvalue::Cast(Ty::Bool, U64, is_same));
+    let is_same = f.bind(Ty::Bol, Rvalue::IsSame(FromTable(table), other));
+    let number = f.bind(U64, Rvalue::Cast(Ty::Bol, U64, is_same));
     f.returns(number);
 
     let mut program = linked(f);
@@ -493,7 +493,7 @@ fn a_term_with_no_value_aborts() {
 
 /// What is printed before the abort, if the type with no layout is a local's or a later storage's.
 #[unconfined]
-fn printed_first(is_local: bool) -> Vec<u8> {
+fn printed_first(is_local: bol) -> Vec<u8> {
     let mut f = Code::new("main", U64);
     let endless = f.ty(named("Endless", &[]));
     let buffer = f.map_pages(1);
@@ -544,7 +544,7 @@ fn declare_static(
     name: &str,
     ty: Ty,
     initial: Constant<'_>,
-    writable: bool,
+    writable: bol,
 ) {
     let terms = [
         Term::Type(U64),
@@ -566,7 +566,7 @@ fn declare_static(
 /// static SIDE: u64 = 5;
 /// fn main() -> u64 { SIDE += 1; SHAPE.area() }
 /// ```
-fn bump_side(is_writable: bool) -> Program {
+fn bump_side(is_writable: bol) -> Program {
     let mut f = start();
     let side = f.bind(Ty::NonNull, Rvalue::StaticPointer(id("SIDE")));
     let old = f.load(side, U64);
@@ -611,7 +611,7 @@ fn statics() {
 
 #[test]
 #[unconfined]
-fn a_static_may_be_too_large() {
+fn a_static_may_be_to_large() {
     let terms = [Term::FixedArray(U8, 1 << 31)];
     let item = Static {
         id: id("HUGE"),
@@ -622,7 +622,7 @@ fn a_static_may_be_too_large() {
     };
     let mut program = linked(start());
     declare(&mut program, "HUGE", Declaration::Static(item));
-    ends(&program, &[Outcome::NoRoomForStatic(id("HUGE"))]);
+    ends(&program, &[Outcome::NoRomForStatic(id("HUGE"))]);
 }
 
 fn with_zeros(element: Ty, count: u64) -> Program {
@@ -648,20 +648,20 @@ fn with_zeros(element: Ty, count: u64) -> Program {
 
 #[test]
 #[unconfined]
-fn a_static_may_repeat_too_often() {
+fn a_static_may_repeat_to_often() {
     gives(&with_zeros(U8, 1000), 1);
     gives(&with_zeros(Ty::Unit, 1 << 40), 1);
-    ends(&with_zeros(U8, 1 << 29), &[Outcome::NoRoomForArray]);
+    ends(&with_zeros(U8, 1 << 29), &[Outcome::NoRomForArray]);
 }
 
 #[test]
 #[unconfined]
 fn a_table_has_one_address_within_a_static() {
-    let mut f = Code::new("main", Ty::Bool);
+    let mut f = Code::new("main", Ty::Bol);
     let first = f.bind(Ty::NonNull, Rvalue::StaticPointer(id("TABLES")));
     let second = f.map_address(first, ADD, 8);
     let (a, b) = (f.load(first, U64), f.load(second, U64));
-    let is_same = f.bind(Ty::Bool, Rvalue::Binary(BinaryOp::Eq, U64, a, b));
+    let is_same = f.bind(Ty::Bol, Rvalue::Binary(BinaryOp::Eq, U64, a, b));
     f.returns(is_same);
 
     let mut fields = ConstantBuf::new();

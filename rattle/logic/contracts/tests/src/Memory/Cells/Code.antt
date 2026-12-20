@@ -3,11 +3,11 @@
 
 -- The MIR of `Cell`, `RefCell` and `Rc`. Each function's generic parameter 0 is T.
 from Prim.Native.Nat use ℕ
-from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_room_if
+from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_rom_if
 from RattleContractsTests.Queue.Mir.Ids use allocate_id, drop_trait, free_id
 from RattleLanguage.Syntax use
     Body, Function, Generics, Place, Statement, Term, Ty, abort, add, addr, address_of, align_of,
-    arm, binary, bool, call, constant, construct, copy, eq, extract, field_of, function, generic,
+    arm, binary, bol, call, constant, construct, copy, eq, extract, field_of, function, generic,
     intrinsic, known, load, lt, method, named_term, non_null, otherwise, raw_pointer, return,
     size_of, skip, store, strict, sub, switch, unit, user_abort, usize, ◌⨾◌
 from RattleMachineTests.Build use at, generic_fn, over, word, ◌≔◌
@@ -23,7 +23,7 @@ panic = abort user_abort ⨾ skip
 abbrev field : (pointer term i : ℕ) → Place
 field pointer term = field_of (at pointer (generic term)) 0
 
--- Adds one to a count, unless it is too large.
+-- Adds one to a count, unless it is to large.
 abbrev count_up : (count test : ℕ) → Place → Body → Body
 count_up count test place rest =
     test ≔ binary lt usize (copy count) (word 1000000)
@@ -49,7 +49,7 @@ cell_replace =
 
 abbrev pub cell_swap : Function
 cell_swap =
-    generic_fn of_cell [ non_null, non_null ] unit [ usize, usize, bool, generic 0, generic 0 ]
+    generic_fn of_cell [ non_null, non_null ] unit [ usize, usize, bol, generic 0, generic 0 ]
       λ a b here there test x y.
         here ≔ intrinsic addr [ copy a ]
         ⨾ there ≔ intrinsic addr [ copy b ]
@@ -73,7 +73,7 @@ refcell_new =
 
 abbrev pub refcell_borrow : Function
 refcell_borrow =
-    generic_fn of_refcell [ non_null ] (generic 2) [ usize, bool, generic 2 ]
+    generic_fn of_refcell [ non_null ] (generic 2) [ usize, bol, generic 2 ]
       λ cell flag test guard.
         flag ≔ load (field cell 1 0)
         ⨾ switch (copy flag) (arm [ 0 ] panic (otherwise skip))
@@ -129,11 +129,11 @@ rc_terms = [ named_term 913 [ 0 ], named_term 914 [ 0 ] ]
 abbrev pub rc_new : Function
 rc_new =
     generic_fn (over 1 rc_terms) [ generic 0 ] (generic 2)
-      [ usize, raw_pointer, generic 1, generic 2, Ty.bool ]
+      [ usize, raw_pointer, generic 1, generic 2, Ty.bol ]
       λ value size place both rc test.
         size ≔ align_of (generic 1)
         ⨾ test ≔ is_overaligned size
-        ⨾ no_room_if test
+        ⨾ no_rom_if test
         ⨾ size ≔ size_of (generic 1)
         ⨾ call place (function allocate_id []) [ copy size ]
         ⨾ both ≔ construct (generic 1) 0 [ word 1, copy value ]
@@ -144,7 +144,7 @@ rc_new =
 
 abbrev pub rc_clone : Function
 rc_clone =
-    generic_fn (over 1 rc_terms) [ non_null ] (generic 2) [ generic 2, non_null, usize, bool ]
+    generic_fn (over 1 rc_terms) [ non_null ] (generic 2) [ generic 2, non_null, usize, bol ]
       λ this rc both count test.
         rc ≔ load (at this (generic 2))
         ⨾ both ≔ extract (copy rc) 0 0

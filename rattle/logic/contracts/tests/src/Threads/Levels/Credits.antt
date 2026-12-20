@@ -16,9 +16,9 @@ from RattleSep.Statements.Control {𝓁} use Activation, Position, executing, ex
 from RattleSep.Statements.Symbolic use Assigned
 from RattleSep.Statements.Waiting {𝓁} use with_a_credit
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, assoc', itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Proof
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, assoc', itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Prof
 from std.List use ◌∷◌
 from std.Path use ◌≡◌
 
@@ -43,14 +43,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (low high count : ℕ) → low ≤ high → mean (fcredits low count) ⊢ mean (fcredits high count)
   higher_bound low high zero h = itself
   higher_bound low high (suc count) h =
-      mono (for_each λ z. let less = z.1 in (choosing _) (z.0, omega) itself)
+      mono (for_each λ z. let less = z.1 in (chosing _) (z.0, omega) itself)
         (higher_bound low high count h)
 
   -- The bound is known once they have been drawn.
   pub with_credits :
       {X : Activation} {Γ : Hypotheses} {g : Assigned × Position} (count : ℕ) (out : String)
-      → ((bound : ℕ) → Proof (executing X) ((out, mean (fcredits bound count)) ∷ Γ) g)
-      → Proof (executing X) Γ g
+      → ((bound : ℕ) → Prof (executing X) ((out, mean (fcredits bound count)) ∷ Γ) g)
+      → Prof (executing X) Γ g
   with_credits {X} {g} zero out next = record {
     it = (execution_laws X).weaken _ _ g add_emp (next 0).it;
   }
@@ -60,7 +60,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (execution_laws X).weaken _ _ g
               (assoc' _ _ _
                 ⨾ mono
-                    (mono (choosing _ (i, omega) itself)
+                    (mono (chosing _ (i, omega) itself)
                       (higher_bound bound (suc (i + bound)) count omega))
                     itself)
               (next (suc (i + bound))).it;

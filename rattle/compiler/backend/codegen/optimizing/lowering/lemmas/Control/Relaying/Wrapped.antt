@@ -42,7 +42,7 @@ from Rattle.o3_tracking.specs.Shared.Loans use AreHidden, AreOfOthers
 from Rattle.o3_tracking.specs.Statements use DoesBody, ground_at
 from Rattle.to_mid.specs.Internal.Aggregates use ConstructsIn, FindsValues, StandIn, tag_parts
 from Rattle.to_mid.specs.Internal.Builtins.Acting use taken_by
-from Rattle.to_mid.specs.Internal.Builtins.Loops use FillsMemory
+from Rattle.to_mid.specs.Internal.Builtins.Lops use FillsMemory
 from Rattle.to_mid.specs.Internal.Code use Instructions, Writes
 from Rattle.to_mid.specs.Internal.Moves use
     Advanced, Advances, AreDisjoint, Assigns, CanAssign, CanCopy, CanWrite, Moves, Part, Stores,
@@ -74,7 +74,7 @@ from Rattle.to_mid.specs.Lemmas.Moving.Values use kept_address
 from Rattle.to_mid.specs.Lemmas.Statements.Aggregates use all_at, mapped_at, operand_at
 from Rattle.to_mid.specs.Lemmas.Statements.Constructing use are_right, has_offsets, stands_at
 from Rattle.to_mid.specs.Lemmas.Statements.Locating use
-    Pauses, allowed_at, finds_root, is_found, never_aborts, pauses
+    Pauses, allowed_at, finds_rot, is_found, never_aborts, pauses
 from Rattle.to_mid.specs.Lemmas.Statements.Repeating use elements_fit
 from Rattle.to_mid.specs.Lemmas.Values.Denoting use writable_reads
 from Rattle.to_mid.specs.Lemmas.Values.Later use
@@ -89,18 +89,18 @@ from Rattle.x64_refinement.specs.Lemmas.Layouts use shape-ty_of
 from Rattle.x64_refinement.specs.Lemmas.Values use value_size
 from RattleDenotation.Expressions use evaluate, read
 from RattleFunction.Agreement use IsWellFormed, is_private
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes as Images
 from RattleLanguage.Bytes use in_range, range
-from RattleLanguage.Proofs.Information use BytesBelow
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Information use BytesBelow
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleLemmas.Memory use can_write
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, get_or, length, length-map
 from native.Nat use zero-mul
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none, some, some as Some, some-injective
@@ -135,10 +135,10 @@ has_its_shape it pass local _ same (written, is_type, has_id) own exists =
     ∙ ap to_maybe has_id
 
 mod _ (start middle between new : Lowering) (ready : IsReady start) (inner outer : ℕ)
-    (inner_ty outer_ty : Mir.Ty) (first_variant variant : ℕ) (place : Place) (root : ShapeId)
-    (has_root : (answers_of start.layouts.now).shape place.ty ≡ Some root)
+    (inner_ty outer_ty : Mir.Ty) (first_variant variant : ℕ) (place : Place) (rot : ShapeId)
+    (has_rot : (answers_of start.layouts.now).shape place.ty ≡ Some rot)
     (located advanced : Builder) (address at : Addr) (shape : prelude-Option ShapeId)
-    (locates : HasLocated start.out located start.layouts.now root place address shape)
+    (locates : HasLocated start.out located start.layouts.now rot place address shape)
     (around : ShapeId) (offset : ℕ)
     (has_offset : HasShape start (Operand.Copy outer) around
       × (offset_of start.layouts.now around variant 0 ≡ some offset))
@@ -172,7 +172,7 @@ mod _ (start middle between new : Lowering) (ready : IsReady start) (inner outer
   last_parts = closes.parts ++ tag_parts closes.shape closes.width (tag_at closes.shape variant)
 
   found : Advances start.out located
-  found = (computing_advances (always _ (locates has_root).1)).0
+  found = (computing_advances (always _ (locates has_rot).1)).0
 
   stepped : Advances located advanced
   stepped = (computing_advances (always_in _ advances.0.1)).0
@@ -185,7 +185,7 @@ mod _ (start middle between new : Lowering) (ready : IsReady start) (inner outer
       × (is_earlier_address (count middle.out) at ≡ true)
   are_early =
       (still_earlier (count located) (count middle.out) address
-          (advances_then stepped valued).registers (locates has_root).0.1,
+          (advances_then stepped valued).registers (locates has_rot).0.1,
         still_earlier (count advanced) (count middle.out) at valued.registers advances.2)
 
   fills : Fills middle.out between.out at part.size parts
@@ -281,7 +281,7 @@ mod _ (start middle between new : Lowering) (ready : IsReady start) (inner outer
       let onward = advances_then valued moves.advances in
       let listed : length sources ≡ length values = length-map fields operand_of ∙ sym finds.1 in
       let wrapping = wrapped inner outer_ty variant in
-      relays_by start new outer wrapping place address whole.size ready same root has_root located
+      relays_by start new outer wrapping place address whole.size ready same rot has_rot located
         shape locates may_write middle.out (λ _ _. whole.size) Computed Needs Gives
         (λ it. MayWrap it start inner outer rvalue (place_of place))
         (λ it.
@@ -466,7 +466,7 @@ mod _ (start middle between new : Lowering) (ready : IsReady start) (inner outer
                                     let is_address : to ≡ address = cc only is_to in
                                     let is_inside : from ≡ at = cc only is_from in
                                     rw (is_address, is_inside)
-                                      (outside_area address offset (locates has_root).0.0
+                                      (outside_area address offset (locates has_rot).0.0
                                         ∙ sym (outside_area at 0 advances.1))))) in
                 (omega only, (can_fill world regs at part.size parts can_write right,
                     λ _ within. grind_qf only (within, is_at, inside),
@@ -485,7 +485,7 @@ mod _ (old : Lowering) (inner outer : ℕ) (rvalue : Mir.Rvalue) (ty : Mir.Ty) (
   abbrev body : Mir.Body
   body = then_wrapped inner rvalue outer ty variant place
 
-  pub wraps_after_pause : (new : Lowering) (paused : Builder) (is_needed : Bool)
+  pub wraps_after_pause : (new : Lowering) (paused : Builder) (is_needed : Bol)
       → IsReady old
       → Writes old.out paused (Instructions (pausing is_needed))
       → let start = record old { out = paused } in

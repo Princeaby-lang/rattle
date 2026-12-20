@@ -13,11 +13,11 @@ data Conn : Set where
   and : Conn
   nor : Conn
 
-evalC : Conn → Bool → Bool → Bool
+evalC : Conn → Bol → Bol → Bol
 evalC and a b = PartOp._and_ a b
 evalC nor a b = false
 
-r : Bool
+r : Bol
 r = evalC and true true
 
 r-it : r ≡ true

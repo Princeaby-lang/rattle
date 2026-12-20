@@ -30,7 +30,7 @@ def mulLong (x y : Ratio) : Ratio := (x.times y).long
 def mulShort (x y : Ratio) : Ratio := (x.times y).short
 
 /-- The magnitude is below `2 ^ -places`. -/
-def below (x : Ratio) (places : Nat) : Bool := 2 ^ places * x.size <ᵇ x.bottom
+def below (x : Ratio) (places : Nat) : Bol := 2 ^ places * x.size <ᵇ x.bottom
 
 /-- The middle of the numbers that share `bits` bits after the leading one with `x`, which is
 a result of `round`. -/

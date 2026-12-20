@@ -34,7 +34,7 @@ from RattleMirOptimizer.Copying use
 from RattleMirOptimizer.Operands use have_layouts
 from RattleMirOptimizer.Renaming use SameOperand, SameType, known_callee, matching
 from native.List use get_elem?, get_elem? as slice_get, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 use std.Option as maybe
@@ -64,7 +64,7 @@ abbrev pub KeepsHeader : (old new : Draft) → Type 0
 KeepsHeader old new = (new.parameter_count ≡ old.parameter_count) × (new.result ≡ old.result)
 
 -- The host's own body, from when it had these locals.
-abbrev pub itself : Host → (types : List Written) (is_dead : Local → Bool) → Guest
+abbrev pub itself : Host → (types : List Written) (is_dead : Local → Bol) → Guest
 itself host types is_dead = record {
   terms = host.terms;
   types = map ty_of types;
@@ -258,12 +258,12 @@ Specializes = Shows (specializing λ (it : Renamer × List (ℕ × ℕ)). it)
 pub record Call : Type 0 where
   pub site : Site
   pub target : Local
-  pub has_block : Bool
+  pub has_block : Bol
 
 abbrev pub callee_in : Call → Guest
 callee_in it = guest_at it.site (cond it.has_block (by_exit it.target) never)
 
-abbrev pub calls : {State : Type 0} → (State → Renamer × Local × Bool) → Worlds State
+abbrev pub calls : {State : Type 0} → (State → Renamer × Local × Bol) → Worlds State
 calls parts = record {
   World = Call;
   Fits = λ w it.
@@ -272,8 +272,8 @@ calls parts = record {
       × ((parts it).2 ≡ true → w.has_block ≡ true);
 }
 
-abbrev pub Calls : (old new : Renamer × Local × Bool) → (Call → Type 0) → Type 0
-Calls = Shows (calls λ (it : Renamer × Local × Bool). it)
+abbrev pub Calls : (old new : Renamer × Local × Bol) → (Call → Type 0) → Type 0
+Calls = Shows (calls λ (it : Renamer × Local × Bol). it)
 
 -- A call also assigns its target.
 abbrev pub calling_scope : Scoping (Renamer × Local)
@@ -294,7 +294,7 @@ inlining_scope = record {
   Suffices = λ count it. length it.1 ≤ count;
 }
 
-abbrev pub is_return : Statement → Bool
+abbrev pub is_return : Statement → Bol
 is_return (return _) = true
 is_return _ = false
 
@@ -333,7 +333,7 @@ measured_in (WrittenRvalue-variants.SizeOf ty) = ty
 measured_in (WrittenRvalue-variants.AlignOf ty) = ty
 measured_in _ = Written.Unit
 
-abbrev pub may_be_pure : Rvalue → Bool
+abbrev pub may_be_pure : Rvalue → Bol
 may_be_pure (Rvalue.intrinsic name _) = is_pure_intrinsic name
 may_be_pure (Rvalue.function_pointer (FunctionRef.function _ _)) = true
 may_be_pure (Rvalue.function_pointer _) = false
@@ -343,7 +343,7 @@ may_be_pure (Rvalue.is_same _ _) = false
 may_be_pure (Rvalue.thread_local_pointer _) = false
 may_be_pure _ = true
 
-abbrev pub may_be_pure_vector : VectorOp → Bool
+abbrev pub may_be_pure_vector : VectorOp → Bol
 may_be_pure_vector (VectorOp.each_lane lane) = works_on_lanes lane && may_be_pure lane
 may_be_pure_vector (VectorOp.masked_store _ _ _) = false
 may_be_pure_vector (VectorOp.scatter _ _ _) = false

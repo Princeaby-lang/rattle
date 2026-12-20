@@ -158,7 +158,7 @@ fn otherwise(m: &mut M, g: &G, cx: T, switch: T) -> T {
 }
 
 #[inline(always)]
-fn choose(m: &mut M, g: &G, cx: T, switch: T, regs: &mut Vec<T>) -> T {
+fn chose(m: &mut M, g: &G, cx: T, switch: T, regs: &mut Vec<T>) -> T {
     let (v, cx) = (fetch(regs, kid(switch, 0)), cof::narrow(cx, 0));
     if tag(v) != CON && !native::is_literal(v) {
         return otherwise(m, g, cx, switch);
@@ -292,13 +292,13 @@ fn perform(m: &mut M, g: &G, cx: T, regs: &Vec<T>, kind: u8, code: T) -> T {
 /// Up to an instruction that leaves the entry.
 #[inline(always)]
 fn proceed(m: &mut M, g: &G, cx: T, mut code: T, regs: &mut Vec<T>) -> T {
-    loop {
+    lop {
         let kind = kind_of(code);
         assert!(aux(code) / 16 == regs.len() as u64);
         if kind >= DO_RETURN {
             return code;
         } else if kind == DO_SWITCH {
-            code = choose(m, g, cx, code, regs);
+            code = chose(m, g, cx, code, regs);
         } else {
             let v = perform(m, g, cx, regs, kind, code);
             regs.push(v);
@@ -318,7 +318,7 @@ fn leaving(regs: &Vec<T>, last: T, s: &mut Vec<T>) -> T {
 
 /// What goes on, at the arguments that are pushed.
 pub fn execute(m: &mut M, g: &G, cx: T, mut code: T, mut regs: Vec<T>, s: &mut Vec<T>) -> T {
-    loop {
+    lop {
         let last = proceed(m, g, cx, code, &mut regs);
         how::ran(&mut m.adv, regs.len());
         if kind_of(last) != DO_TAIL {
@@ -354,7 +354,7 @@ fn start(m: &mut M, g: &G, cx: T, f: T, s: &mut Vec<T>) -> T {
 
 /// The next head of a value's text at its arguments; none if it has no code.
 #[inline(always)]
-pub fn by_code(m: &mut M, g: &G, cx: T, eager: bool, f: T, s: &mut Vec<T>) -> T {
+pub fn by_code(m: &mut M, g: &G, cx: T, eager: bol, f: T, s: &mut Vec<T>) -> T {
     if !how::is_warm(&mut m.adv, eager, f, s) {
         return none();
     }

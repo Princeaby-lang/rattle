@@ -34,15 +34,15 @@ from RattleDenotation.Expressions use Locals
 from RattleDenotation.Program use Program
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Frames use Frame
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Float use binary32
 from RattleLanguage.Layout use Layout, layout_of, scalar_layout
 from RattleLanguage.Options use is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     FunctionId, Local, TermIndex, Ty, generic, i128, local_types, u128, u8
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Types use Concrete, Declarations, lookup, scalar
+from RattleLanguage.Types use Concrete, Declarations, lokup, scalar
 from RattleLanguage.Value use Callee, to_function
 from RattleLists.Elements use at_below
 from RattleMachine.Thread use Computation
@@ -50,16 +50,16 @@ from RattleTables.Executable use code_for
 from RattleTables.Format use scalar_flag
 from RattleTables.Metadata use HasLayout, digit_of, has_flag, is_scalar_type
 use RattleTables.Prepared
-from RattleTables.Proofs.Growing use still_has_layout
-use RattleTables.Proofs.Lists as TableLists
+from RattleTables.Profs.Growing use still_has_layout
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Reads use AreTables
 from RattleTables.Requests use Home, Request, in_argument, in_slot, term_request
 from RattleTables.Table use IsIn, Table
 use RattleTables.View
 from native.Bits use two-pow-le-two-pow
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -141,7 +141,7 @@ passed_by_size (Ty.float binary32) = refl
 passed_by_size (Ty.maybe_nan binary32) = refl
 passed_by_size _ = refl
 
--- A 128-bit integer is a scalar too, so the code has to look at the size.
+-- A 128-bit integer is a scalar to, so the code has to lok at the size.
 pub takes_a_word : (declarations : Declarations)
     → declarations.target ≡ x86_64
     → (ty : Concrete) (layout : Layout) → layout_of declarations ty ≡ some layout
@@ -275,7 +275,7 @@ open_is_generic shapes (generic own) term is_open = by_shape (shapes.shape (gene
         → Ty.generic own ≡ generic term
     by_shape none same = cc only same
     by_shape (some shape) same =
-        let sized : (fits : Bool)
+        let sized : (fits : Bol)
             → cond fits (fixed_repr (shapes.size shape) shape) (open_repr own) ≡ open_repr term
             → Ty.generic own ≡ generic term =
           elim [ true ↦ λ equal. cc only equal | false ↦ λ equal. cc only equal ] in
@@ -318,7 +318,7 @@ pub open_type : {linked : Linked} (this : Activation linked) (local : Local) (te
     → can_start (the_context this) this.plan.f ≡ true
     → HasOpenType this.plan local term
     → (get_elem? (local_types this.plan.f) local ≡ some (generic term))
-      × ((ty : Concrete) × (lookup this.environment term ≡ some ty))
+      × ((ty : Concrete) × (lokup this.environment term ≡ some ty))
 open_type this local term has_started (exists, is_open) =
     let is_generic = open_is_generic this.plan.shapes (local_ty this.plan local) term is_open in
     let is_listed : get_elem? (local_types this.plan.f) local ≡ some (generic term) =
@@ -327,7 +327,7 @@ open_type this local term has_started (exists, is_open) =
     let (layout, has_layout) = TableLists.value_in (type_layout (the_context this) (generic term)) (
       TableLists.holds_at (λ ty. is_some (type_layout (the_context this) ty))
         (local_types this.plan.f) (grind_qf only has_started) local is_listed) in
-    let (ty, has_value, _) = bind_found (lookup this.environment term) _ has_layout in
+    let (ty, has_value, _) = bind_found (lokup this.environment term) _ has_layout in
     (is_listed, (ty, has_value))
 
 pub open_local_type :
@@ -336,7 +336,7 @@ pub open_local_type :
     → SparesAreClosed this.plan
     → local_repr this.plan local ≡ open_repr term
     → (get_elem? (local_types this.plan.f) local ≡ some (generic term))
-      × ((ty : Concrete) × (lookup this.environment term ≡ some ty))
+      × ((ty : Concrete) × (lokup this.environment term ≡ some ty))
 open_local_type this local term has_started are_closed is_open =
     open_type this local term has_started (has_open_type this.plan local term are_closed is_open)
 
@@ -409,7 +409,7 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {tree : Comp
   }
 
   -- A descriptor has its function's thunk, or an instance's. Only one in the cache can be of a generic function.
-  pub choosing_code : (origin : ℕ) (callee : Callee)
+  pub chosing_code : (origin : ℕ) (callee : Callee)
       → IsResolved this h.shared origin callee
       → ((choice : ℕ) (id : FunctionId)
           → code_for this.host.linking.executable callee choice ≡ some id
@@ -418,14 +418,14 @@ mod _ {linked : Linked} {this : Activation linked} {aim : Aim this} {tree : Comp
           → this.host.linking.has_thunk id ≡ true
           → At aim tree h pc s)
       → At aim tree h pc s
-  choosing_code _ callee (inl is_descriptor) rest = seeing_cache λ cache.
+  chosing_code _ callee (inl is_descriptor) rest = seeing_cache λ cache.
       let (code, it, is_filled) =
         (cache.are_tables.tables _ (Table.descriptor callee) is_descriptor).2.code in
       let known = this.host.has_table_runtime.data_agree in
       rest it.choice it.id it.is_chosen
         (inl (is_filled ∙ ap some (known.only_thunks it.id code it.is_at))) (λ _. is_descriptor)
         (known.listed_have_thunks it.id code it.is_at)
-  choosing_code _ callee (inr is_constant) rest = record {
+  chosing_code _ callee (inr is_constant) rest = record {
     from = assume_valid λ valid.
         let (is_plain, _, _, _) =
           this.host.has_table_runtime.has_constant (world_at this aim.frames tree h) s.bytes _
@@ -532,7 +532,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
   mod _ (own : HasOwnTable this h s) (r : Register) (term : TermIndex) where
     pub run_own_table : (ty : Concrete)
         → LoadTable this.plan r term at from to
-        → lookup this.environment term ≡ some ty
+        → lokup this.environment term ≡ some ty
         → ((table : ℕ) → IsTable h.shared table ty → At aim tree h to (set_register r table s))
         → At aim tree h from s
     run_own_table ty code has_value rest =
@@ -542,7 +542,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
     pub run_required_table : (ty : Concrete)
         → LoadTable this.plan r term at from to
         → IsIn term this.plan.needs.required ⊎ IsOpenLocal this.plan term
-        → lookup this.environment term ≡ some ty
+        → lokup this.environment term ≡ some ty
         → ((table : ℕ)
             → IsLaidOut this h.shared table ty
             → At aim tree h to (set_register r table s))
@@ -558,7 +558,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         → LoadTable this.plan r term at from to
         → HasOpenType this.plan local term
         → ((ty : Concrete) (table : ℕ)
-            → lookup this.environment term ≡ some ty
+            → lokup this.environment term ≡ some ty
             → IsLaidOut this h.shared table ty
             → At aim tree h to (set_register r table s))
         → At aim tree h from s
@@ -571,7 +571,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         → LoadTable this.plan r term at from to
         → local_repr this.plan local ≡ open_repr term
         → ((ty : Concrete) (table : ℕ)
-            → lookup this.environment term ≡ some ty
+            → lokup this.environment term ≡ some ty
             → IsLaidOut this h.shared table ty
             → At aim tree h to (set_register r table s))
         → At aim tree h from s
@@ -583,7 +583,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       (ready : Ready scope rsp locals h.shared (kept s)) (r : Register) (term : TermIndex) where
     pub run_load_table : (ty : Concrete)
         → LoadTable this.plan r term at from to
-        → lookup this.environment term ≡ some ty
+        → lokup this.environment term ≡ some ty
         → ((table : ℕ) → IsTable h.shared table ty → At aim tree h to (set_register r table s))
         → At aim tree h from s
     run_load_table ty code has_value rest = assuming λ well_formed _.
@@ -593,7 +593,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         → LoadTable this.plan r term at from to
         → HasOpenType this.plan local term
         → ((ty : Concrete) (table : ℕ)
-            → lookup this.environment term ≡ some ty
+            → lokup this.environment term ≡ some ty
             → IsLaidOut this h.shared table ty
             → At aim tree h to (set_register r table s))
         → At aim tree h from s
@@ -604,7 +604,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         → LoadTable this.plan r term at from to
         → local_repr this.plan local ≡ open_repr term
         → ((ty : Concrete) (table : ℕ)
-            → lookup this.environment term ≡ some ty
+            → lokup this.environment term ≡ some ty
             → IsLaidOut this h.shared table ty
             → At aim tree h to (set_register r table s))
         → At aim tree h from s

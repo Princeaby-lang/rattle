@@ -84,8 +84,8 @@ fn an_import_that_met_a_limit_is_said_to_have_met_it() {
         said.contains("verdict step-limit: nothing here was found wrong"),
         "{said}"
     );
-    // (PREMISE: with room the same texts are accepted)
-    let (code, said) = check("room", &[("A", NAT), ("B", uses)], &["src/B.antt"]);
+    // (PREMISE: with rom the same texts are accepted)
+    let (code, said) = check("rom", &[("A", NAT), ("B", uses)], &["src/B.antt"]);
     assert_eq!(code, Some(0), "{said}");
 }
 
@@ -154,8 +154,8 @@ fn an_import_that_only_waits_on_one_at_a_limit_is_said_to_wait() {
         !said.contains("has errors") && !said.contains("have errors"),
         "{said}"
     );
-    // (PREMISE: with room the same texts are accepted)
-    let (code, said) = check("waits-room", &modules, &["src/Top.antt"]);
+    // (PREMISE: with rom the same texts are accepted)
+    let (code, said) = check("waits-rom", &modules, &["src/Top.antt"]);
     assert_eq!(code, Some(0), "{said}");
 }
 
@@ -214,7 +214,7 @@ fn entry(doc: &serde_json::Value, name: &str) -> String {
 
 /// A module that only waits has one verdict, whoever asks: as the file that `antt report` is asked about, in its entry in the report of a file above it, and in its entry in the project's
 /// report. So where it waits on a limit; on an error; and on a limit while it also reaches a module with an error
-/// that it does not use: the class is read over all that is below, as a file's is. The modules that it waits on, with nothing wrong below them, have one verdict too.
+/// that it does not use: the class is read over all that is below, as a file's is. The modules that it waits on, with nothing wrong below them, have one verdict to.
 #[test]
 fn a_module_that_only_waits_has_one_verdict_whoever_asks() {
     let wrong = "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev pub fine : ℕ\nfine = zero\n\nabbrev pub wrong : ℕ\nwrong = ℕ\n";
@@ -289,7 +289,7 @@ fn an_entry_that_has_a_verdict_of_its_own_does_not_cover_what_is_below() {
             "pub data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\nabbrev pub fine : ℕ\nfine = zero\n\nabbrev pub wrong : ℕ\nwrong = ℕ\n",
         ),
         ("Hv", &*heavy_over_an_error),
-        // (one that waits on `Hv`, so that `Hv` is looked at from above: it keeps its own verdict all the same)
+        // (one that waits on `Hv`, so that `Hv` is loked at from above: it keeps its own verdict all the same)
         (
             "W",
             "from l.Hv use T, big\n\nabbrev pub uses : T\nuses = big\n",
@@ -317,7 +317,7 @@ fn an_entry_that_has_a_verdict_of_its_own_does_not_cover_what_is_below() {
 #[test]
 fn a_projects_tally_counts_a_module_at_a_limit_apart() {
     let limit = &["--memory-limit", "1MiB", "-j", "1", "."][..];
-    // (the library's root, `src/Lib.antt`, is a module too)
+    // (the library's rot, `src/Lib.antt`, is a module to)
     let waiting =
         "of these 2 with no error of their own, only declarations skipped because of other modules";
     let (code, said) = check("tally", &WAITING_ON_A_LIMIT, limit);
@@ -358,7 +358,7 @@ fn a_projects_tally_counts_a_module_at_a_limit_apart() {
     assert_eq!(modules.iter().filter(|m| !accepted(m)).count(), 3 + 1);
 }
 
-/// A module that a limit STOPS is counted at a limit too, and among those that stopped; and one that stands in a dependency which is itself checked is counted once, as its library's own.
+/// A module that a limit STOPS is counted at a limit to, and among those that stopped; and one that stands in a dependency which is itself checked is counted once, as its library's own.
 #[test]
 fn a_module_that_a_limit_stops_is_counted_once_and_at_a_limit() {
     let dir = std::env::temp_dir().join(format!(

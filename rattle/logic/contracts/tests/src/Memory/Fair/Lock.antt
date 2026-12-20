@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The queue lock's contracts and proofs. They are total and cost no credit, so a thread may take the
+-- The queue lock's contracts and profs. They are total and cost no credit, so a thread may take the
 -- lock any number of times.
 mod Lock {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌
@@ -37,7 +37,7 @@ from RattleLanguage.Syntax use u32
 from RattleLanguage.Target use address_space
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee, Pointer, Value, ptr
-from RattleOwnership.Atom {𝓁} use has_obligations, has_room
+from RattleOwnership.Atom {𝓁} use has_obligations, has_rom
 from RattleOwnership.Formula {𝓁} use Formula, Row, falive, fatom, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Meaning {𝓁} use mean
@@ -53,7 +53,7 @@ from RattleSep.Operations.Blocking {𝓁} use wake_all_rule
 from RattleSep.Operations.Ledger {𝓁} use withdraw_promise
 from RattleSep.Places.Typing use int_typed, raw_pointer_typed, unit_typed
 from RattleSep.Script {𝓁} use both_twice
-from RattleSep.State.Book {𝓁} use same_promise
+from RattleSep.State.Bok {𝓁} use same_promise
 from RattleSep.State.Sleep {𝓁} use below_precedes
 from RattleSep.Statements.Accesses {𝓁} use storing
 from RattleSep.Statements.Effects {𝓁} use by_intrinsic, performing, wide_atomic
@@ -68,11 +68,11 @@ from RattleSep.Statements.Symbolic use directly
 from RattleSep.Statements.Waiting {𝓁} use moving_on, staying, waiting_for
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, assoc, assuming, comm, first, itself, mono, rotate, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleTriples.Fold use Fold
 from RattleTriples.Locations use offset_by
@@ -85,8 +85,8 @@ from RattleTypes.Alive {𝓁} use alive_join
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Invariants {𝓁} use atomic_twice
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -130,14 +130,14 @@ mod _ ⦃D : Declarations⦄ where
       abbrev pub enqueue_row : Row
       enqueue_row =
           on_pointers queueing me [ l.tail, p ]
-            (fqueue_lock l guarded ⋆ fatom (has_room (int_type u32) p) ⋆ fowes me O)
+            (fqueue_lock l guarded ⋆ fatom (has_rom (int_type u32) p) ⋆ fowes me O)
             (fsome (ℕ × Node) λ z. fholding z.0 z.1)
 
       abbrev pub dequeue_row : (link : ℕ) → Node → Row
       dequeue_row link n =
-          let spare = fatom (has_room (int_type u32) (offset_by p 4)) in
+          let spare = fatom (has_rom (int_type u32) (offset_by p 4)) in
           on_pointers queueing me [ l.tail, p ] (fqueue_lock l guarded ⋆ spare ⋆ fholding link n)
-            (fowes me O ⋆ fatom (has_room (int_type u32) p) ⋆ spare)
+            (fowes me O ⋆ fatom (has_rom (int_type u32) p) ⋆ spare)
 
   pub data QueueDeclares : Callee → Row → Type (𝓁 + 1) where
     await_declared : (me : ℕ) (O : List Obligation) (s : Signal) (g : SignalNames) (P : Formula)
@@ -173,7 +173,7 @@ exchanged : (a b : ℕ) (u : Value)
     → (a ≡ b) × ((pointer_of u).address ≡ 0)
 exchanged a b u = by_test (eqb a b) refl
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → eqb a b ≡ test
         → only_if test (ptr null) ≡ some u
         → (a ≡ b) × ((pointer_of u).address ≡ 0)
@@ -193,7 +193,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
       → ¬ (Tells news (awaited_in s phase))
       → obligations me O ∗ Q ⊢ excused me (awaited_in s phase, 0) news (obligations me O ∗ Q)
   own_excuse s news none Q in_order unheard =
-      choosing _
+      chosing _
         (record {
           milestone = is_kept (debt_of s);
           source = its_own refl;
@@ -203,7 +203,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
         })
         (mono itself (assuming _ _ _ (comm _ _)) ⨾ add_emp)
   own_excuse s news (some access) Q _ unheard =
-      choosing _
+      chosing _
         (record {
           milestone = is_visible (suc access);
           source = its_own refl;
@@ -225,19 +225,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
           rewriting 0 refl (ap (λ values. argument values 0) (sym passed))
           have [ "pre" ] [ "debts", "signal", "alive", "taker", "stage" ] itself
           let waits : Invariant = record {
-            Ghost = Phase × Bool;
+            Ghost = Phase × Bol;
             locals = λ _. [];
             holds = λ z. obligations me O ∗ mean (fstage s g z.1) ∗ in_phase s g P z.0;
             size = λ z. phases_left z.0;
           }
           round ←
               waiting_for waits (λ z. (awaited_in s z.0, 0)) (none, false) [ "debts", "stage" ]
-                "loop" refl (mono itself alone)
+                "lop" refl (mono itself alone)
           let phase = round.0.0
-          have [ "loop" ] [ "debts", "loop" ] itself
+          have [ "lop" ] [ "debts", "lop" ] itself
           have [ "signal" ] [ "signal", "copy" ] copying
           bytes ←
-              performing [ "news", "copy", "alive", "taker", "loop" ] "found" refl
+              performing [ "news", "copy", "alive", "taker", "lop" ] "found" refl
                 (loads_atomically atomic_u32 refl) (reading_rule s g P round.1 phase round.0.1)
           have [ "found" ] [ "found", "alive" ] itself
           cases "found" itself do
@@ -324,7 +324,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
               not_null ← comparing refl λ _. do
                 have [ "joined" ] [ "debts", "guarded" ] itself
                 returning refl
-                finishing [ "debts", "held", "guarded" ] (choosing _ z itself)
+                finishing [ "debts", "held", "guarded" ] (chosing _ z itself)
               absurd (not_null (ap pos is_null))
             y ← obtain "joined" itself
             let s = released l q y.1
@@ -356,7 +356,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
                   (declares this (signal_declared me (mine ∷ O) (answer_to s y.2) w.1 answer)) tt
                   ⦃calm = tt⦄ refl (tt, first_below) (give refl))
             returning refl
-            finishing [ "debts", "held", "guarded" ] (choosing _ z itself)
+            finishing [ "debts", "held", "guarded" ] (chosing _ z itself)
 
     dequeue_meets :
         (link : ℕ) (n : Node) → Implements Mir.dequeue [] (dequeue_row me O l guarded p link n)
@@ -401,14 +401,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
               have [ "left" ] [ "addresses", "_", "theirs", "_", "stage" ] itself
               have [ "setter" ] [ "_", "alive", "setter" ] itself
               have [ "alive", "theirs" ] [ "alive" ] (alive_join (all_of n.names.atom))
-              update [ "alive", "addresses", "owner" ] [ "room", "flag" ]
+              update [ "alive", "addresses", "owner" ] [ "rom", "flag" ]
                   (signal_ended s n.names grant)
               messages ← obtain "flag" itself
               have [ "flag", "setter", "stage" ] [ "promise" ] (never_used s n.names grant messages)
               update [ "debts", "promise" ] [ "debts" ]
                   (ghost _ (on_ledger (withdraw_promise me (debt_of s) O)))
               returning refl
-              finishing [ "debts", "room", "spare" ] itself
+              finishing [ "debts", "rom", "spare" ] itself
             not_last ← obtain "left" itself
             deciding false refl (grind only not_last)
             have [ "left" ] [ "mail", "guarded" ] itself
@@ -440,9 +440,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomi
             have [ "answered" ] [ "debts", "alive", "reply alive" ] itself
             update [ "reply alive", "reply addresses", "reply owner" ] [ "spare", "_" ]
                 (signal_ended reply names answer)
-            update [ "alive", "addresses", "owner" ] [ "room", "_" ] (signal_ended s n.names grant)
+            update [ "alive", "addresses", "owner" ] [ "rom", "_" ] (signal_ended s n.names grant)
             returning refl
-            finishing [ "debts", "room", "spare" ] itself
+            finishing [ "debts", "rom", "spare" ] itself
 
 pub queue_proved :
     ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃A : HasAtomics⦄ ⦃W : HasAtomicPointers⦄

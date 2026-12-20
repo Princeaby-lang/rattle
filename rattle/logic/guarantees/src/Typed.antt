@@ -14,7 +14,7 @@ from RattleLanguage.Types use Declarations
 from RattleTypeCheck.Headers use Headers, Kind, Signature, Trait
 from RattleTypeCheck.Items use function_ok, impl_ok, static_ok, thread_local_ok, trait_ok, type_ok
 from native.List use drop, get_or
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -99,7 +99,7 @@ mod _ (target : Target) (limits : CompilationConfig) (seen : Index ItemHeader) w
     ];
   }
 
-  abbrev pub passes_checker : CrateCode → List (ℕ × Trait) → Bool
+  abbrev pub passes_checker : CrateCode → List (ℕ × Trait) → Bol
   passes_checker code traits =
       let D = declarations_seen in
       let H = headers_seen seen in
@@ -130,7 +130,7 @@ abbrev pub gathered : {target : Target} {limits : CompilationConfig} {crates : L
 gathered _ no_crates = []
 gathered pick (next_crate code headers _ rest) = pick code headers ++ gathered pick rest
 
-abbrev pub are_distinct : (ids : List ℕ) (earlier : Index (Unit {0})) → Bool
+abbrev pub are_distinct : (ids : List ℕ) (earlier : Index (Unit {0})) → Bol
 are_distinct [] _ = true
 are_distinct (id ∷ rest) earlier = elim (find earlier id) [
   | some _ ↦ false
@@ -138,7 +138,7 @@ are_distinct (id ∷ rest) earlier = elim (find earlier id) [
 ]
 
 -- A header has all of a type, an impl or a trait, but two of these could differ under one header.
-abbrev pub has_distinct_ids : CrateCode → Bool
+abbrev pub has_distinct_ids : CrateCode → Bol
 has_distinct_ids code =
     are_distinct (map (λ (one : ℕ × Function). one.0) code.functions) no_entries
     && are_distinct (map (λ (one : Static). one.id) code.statics) no_entries
@@ -157,7 +157,7 @@ HeadersAgree {crates} exports each =
     let used = gathered (λ _ it. it.imported) each ++ defined in
     let index = header_index defined in
     let found = map (λ one. find index (header_key one)) used in
-    ◌≡◌ {A = List (Option ItemHeader) × Bool} (found, has_distinct_ids (all_code crates))
+    ◌≡◌ {A = List (Option ItemHeader) × Bol} (found, has_distinct_ids (all_code crates))
       (map some used, true)
 
 pub record ProgramIsTyped (target : Target) (limits : CompilationConfig) (exports : List StaticId)

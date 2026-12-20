@@ -27,14 +27,14 @@ def inService : Sem (Bits 4) := do pure (priorityClass ((← g.apic.vectors isr)
 def priority (vTpr : Nat) (busy : Bits 4) : Sem (Bits 8) := do
   pure (processorPriority (← g.readTpr vTpr) busy)
 
-def outranks (level v : Bits 8) : Bool := Bits.ult (priorityClass level) (priorityClass v)
+def outranks (level v : Bits 8) : Bol := Bits.ult (priorityClass level) (priorityClass v)
 
 /-- The highest request, and whether it is held back. A disabled controller may offer none. -/
-def look : Sem (Option (Bits 8) × Bool) := do
+def lok : Sem (Option (Bits 8) × Bol) := do
   let off ← showsIf .avicFree (!(← g.apic.read svr).bit 8)
   pure ((← g.apic.vectors irr).highest, off)
 
-def offerAbove (level : Bits 8) (seen : Option (Bits 8) × Bool) : Sem (Option (Bits 8)) := do
+def offerAbove (level : Bits 8) (seen : Option (Bits 8) × Bol) : Sem (Option (Bits 8)) := do
   let found := seen.1.filter fun v => !seen.2 && outranks level v
   persist (change fun x => { x with seen := seen.1, offered := found })
   pure found
@@ -51,13 +51,13 @@ def remember (level : Bits 8) (busy : Bits 4) : Sem Unit :=
 def setPriority (level : Bits 8) (busy : Bits 4) : Sem Unit := do
   if level == g.level then maybe (g.writePpr level) else g.writePpr level
   remember level busy
-  void (offerAbove level (← g.look))
+  void (offerAbove level (← g.lok))
 
 def refreshPpr (vTpr : Nat) : Sem Unit := do
   let busy ← g.inService
   g.setPriority (← g.priority vTpr busy) busy
 
-/-- A write to TPR or EOI usually does not look at IRR again, and withdraws no offer. -/
+/-- A write to TPR or EOI usually does not lok at IRR again, and withdraws no offer. -/
 def reprioritise (vTpr : Nat) (task : Bits 8) (busy : Bits 4) : Sem Unit := do
   if ← shows .avicFree then g.refreshPpr vTpr else do
     let level := processorPriority task busy
@@ -66,24 +66,24 @@ def reprioritise (vTpr : Nat) (task : Bits 8) (busy : Bits 4) : Sem Unit := do
     when (g.seen.any (outranks level)) (persist (change fun x => { x with offered := g.seen }))
 
 /-- The case is stuck under `oddAvic`. -/
-def asMeasured (odd : Bool) : Sem Unit := do stuckIf (← showsIf .oddAvic odd)
+def asMeasured (odd : Bol) : Sem Unit := do stuckIf (← showsIf .oddAvic odd)
 
-/-- Usually an entry computes and writes PPR, and other looks use the one remembered. -/
-def newLevel (entering : Bool) (busy : Bits 4) : Sem (Option (Bits 8)) := do
+/-- Usually an entry computes and writes PPR, and other loks use the one remembered. -/
+def newLevel (entering : Bol) (busy : Bits 4) : Sem (Option (Bits 8)) := do
   let level ← g.priority g.vmcb.vTpr busy
   when (← usually .avicFree entering) (g.writePpr level)
   if !entering && !(← shows .avicFree) then pure none else do
     pure (some (← anyOf level [(← g.apic.read ppr).slice 0 8]))
 
-def poll (entering : Bool) : Sem (Option (Bits 8)) := do
+def poll (entering : Bol) : Sem (Option (Bits 8)) := do
   let busy ← g.inService
-  let (level, seen) ← par (g.newLevel entering busy) g.look
+  let (level, seen) ← par (g.newLevel entering busy) g.lok
   Sem.forM (remember · busy) level.toList
   offerAbove (level.getD g.level) seen
 
-/-- Signals that arrive from here on ask for another look. -/
-def answerDoorbell (entering : Bool) : Sem Unit := do
-  writeApic fun a => { a with doorbell := false }
+/-- Signals that arrive from here on ask for another lok. -/
+def answerDorbell (entering : Bol) : Sem Unit := do
+  writeApic fun a => { a with dorbell := false }
   void (g.poll entering)
 
 /-- Put an interrupt in service, usually the one found earlier. -/
@@ -112,7 +112,7 @@ def trap (code : Nat) (info1 : Bits 64) (info2 : Option (Bits 64)) : Sem Unit :=
   commit
   vmExit (.svm ⟨code, some info1, info2, ← avicNextRip, []⟩)
 
-def accessInfo (register : Nat) (writes : Bool) : Bits 64 :=
+def accessInfo (register : Nat) (writes : Bol) : Bits 64 :=
   (Bits.ofNat 64 register).setBit 32 writes
 
 def writeTpr (vTpr : Nat) : Sem Unit := do
@@ -141,7 +141,7 @@ def IpiFailure.id : IpiFailure → Bits 32
   | .backingPage => 3#32
   | .vector => 4#32
 
-def IpiFailure.hasIndex : IpiFailure → Bool
+def IpiFailure.hasIndex : IpiFailure → Bol
   | .type | .vector => false
   | _ => true
 
@@ -159,7 +159,7 @@ it is skipped if invalid. -/
 structure IpiTarget where
   index : Nat
   id : Option Nat
-  optional : Bool
+  optional : Bol
 
 def logicalTarget (index : Nat) : Sem IpiTarget := do
   let entry ← loadPhysical 32 ((g.page logicalTable).toNat + 4 * index)
@@ -185,8 +185,8 @@ def directed (command : Bits 64) : Sem (List IpiTarget) := do
     asMeasured (format != 15 && format != 0)
     Sem.mapM g.logicalTarget (if flat then members 8 else (members 4).map (4 * x.field 4 4 + ·))
 
-def isValid (entry : Bits 64) : Bool := entry.bit 63
-def isRunning (entry : Bits 64) : Bool := entry.bit 62
+def isValid (entry : Bits 64) : Bol := entry.bit 63
+def isRunning (entry : Bits 64) : Bol := entry.bit 62
 def entryPage (entry : Bits 64) : VirtualApic := entry.field 12 40 * pageBytes
 
 /-- APM 2 15.29.5.2. -/
@@ -196,7 +196,7 @@ def physicalEntry (x : IpiTarget) : Sem (Bits 64) :=
   | none => pure 0#64
 
 /-- The sender is known by its ID register. xAVIC reserves entry FFH. -/
-def everyone (sender : Bool) : Sem (List IpiTarget) := do
+def everyone (sender : Bol) : Sem (List IpiTarget) := do
   let all := (List.range (g.vmcb.lastApic + 1)).map fun k => IpiTarget.mk k (some k) true
   let entries ← Sem.mapM g.physicalEntry all
   let own := (← g.apic.read apicId).toNat / if g.vmcb.xAvic then 2 ^ 24 else 1
@@ -232,11 +232,11 @@ def sendTo (command : Bits 64) (x : IpiTarget) : Sem (List Nat) := do
   let first ← g.targetEntry command x
   Sem.forM (fun y => g.request (entryPage y) (Icr.vector command)) first.toList
   let entry ← g.physicalEntry x
-  let counts ← if isValid entry == first.isSome then pure first.isSome else anyBool
+  let counts ← if isValid entry == first.isSome then pure first.isSome else anyBol
   if !counts then pure []
   else if !isRunning entry then pure [x.index] else do
     let host ← anyOf entry (first.filter (· != entry)).toList
-    Icr.post .doorbell (.one (Bits.zext 32 (host.slice 0 12)))
+    Icr.post .dorbell (.one (Bits.zext 32 (host.slice 0 12)))
     pure []
 
 /-- Usually the steps of APM 2 15.29.6.1 come in order. Those for different targets may
@@ -249,7 +249,7 @@ def send (command : Bits 64) : Sem Unit := do
   asMeasured (!Bits.subsetOf command ApicMsr.icrBits)
   if Icr.shorthand command == .self then do
     g.request g.apic (Icr.vector command)
-    if ← shows .avicFree then do Icr.post .doorbell (.one (← cpu).apicId)
+    if ← shows .avicFree then do Icr.post .dorbell (.one (← cpu).apicId)
     else void (g.poll false)
   else do
     let all ← lift (Prog.shuffle .avicFree (← g.targets command))

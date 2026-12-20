@@ -19,14 +19,14 @@ use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Config.ChipResult.{ChipResult}
 use X86.Config.ChipResult.ChipResult.{
-  cos, exp2m1, log2, log2p1, looseFunctions, pairedCos, pairedSin, remainderStep, sin, tan,
+  cos, exp2m1, log2, log2p1, loseFunctions, pairedCos, pairedSin, remainderStep, sin, tan,
 }
 use X86.Config.Choice.Choice.{
   identityUnderflows, outsideDomainFree, partialQuotientFree, stoppedCompareSilent,
 }
-use X86.Config.Quirk.Quirk.{fixedPartialRemainder, identityNeverUnderflows, scaledLogarithmLoose}
+use X86.Config.Quirk.Quirk.{fixedPartialRemainder, identityNeverUnderflows, scaledLogarithmLose}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, eqBits, eqBool, eqNat, false, max, modNat, mulNat, none,
+  Bol, List, Nat, Option, [], addNat, eqBits, eqBol, eqNat, false, max, modNat, mulNat, none,
   some, subNat, suc, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌||◌,
   ◌∷◌,
 }
@@ -38,7 +38,7 @@ use X86.Insn.X87.Stack.{
 }
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, cpu, maybe, pure, quirk, shows, showsIf, startRegs, undefinedResult,
+  Sem, anyBits, anyBol, cpu, maybe, pure, quirk, shows, showsIf, startRegs, undefinedResult,
   unlessShownIf, usuallyIf, whenShown, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Mxcsr.{FloatException, FloatException-all, RoundMode, eqFloatException, eqRoundMode}
@@ -74,7 +74,7 @@ X87Op-run op dst src = do
   c ← chosenPrecision
   computeInto dst c (λ a b. pure (X87Op-exact c.mode a b op)) src
 
-unfoldable pub changeSign : (f : Bool → Bool) → Sem Unit
+unfoldable pub changeSign : (f : Bol → Bol) → Sem Unit
 changeSign f = do
   writeSt st0 (
       Option.getD (Option.map (λ x. Bits.setBit x Extended.signBit (f (Bits.msb x))) (← readSt st0))
@@ -90,7 +90,7 @@ roundToWhole v = do
 
 -- Combine the top two registers. A `neutral` second operand leaves a number as it is.
 unfoldable pub adjustTop :
-    (neutral : X87Value → Bool) (op : FloatValue → FloatValue → Sem ExactResult) → Sem Unit
+    (neutral : X87Value → Bol) (op : FloatValue → FloatValue → Sem ExactResult) → Sem Unit
 adjustTop neutral op = do
   y ← valueSt st1
   c ← fullPrecision
@@ -137,7 +137,7 @@ FpremOp-remainder op _ _ = pure invalid
 
 -- ## Comparison
 
-unfoldable pub CompareKind-rejects : (kind : CompareKind) → X87Value → Bool
+unfoldable pub CompareKind-rejects : (kind : CompareKind) → X87Value → Bol
 CompareKind-rejects kind (number _ _) = false
 CompareKind-rejects kind (nan x) = CompareKind-invalidOn kind (nan (! Bits.bit x Extended.quietBit))
 CompareKind-rejects kind unsupported = true
@@ -155,7 +155,7 @@ CompareKind-order kind x y = do
 -- A stopped comparison still reports its outcome, except under `stoppedCompareSilent`.
 unfoldable pub compareTop :
     (kind : CompareKind) (src : Sem X87Value) (pops : Sem Unit)
-    (report : (equal unordered less : Bool) → Sem Unit)
+    (report : (equal unordered less : Bol) → Sem Unit)
     → Sem Unit
 compareTop kind src pops report = do
   order ←
@@ -166,7 +166,7 @@ compareTop kind src pops report = do
       report (unordered || order == FloatOrder.equal) unordered
         (unordered || order == FloatOrder.less))
 
-unfoldable pub setCodes : (c3 c2 c0 : Bool) → Sem Unit
+unfoldable pub setCodes : (c3 c2 c0 : Bol) → Sem Unit
 setCodes c3 c2 c0 = setX87Status λ s. record s { c3 = c3; c2 = c2; c0 = c0 }
 
 -- C3, C2 and C0 as a number.
@@ -186,7 +186,7 @@ execFxam = do
 
 -- ## Transcendental functions
 
-unfoldable pub ChipResult-isScaled : (factor : FloatValue) → ChipResult → Bool
+unfoldable pub ChipResult-isScaled : (factor : FloatValue) → ChipResult → Bol
 ChipResult-isScaled factor log2 = factor != finite false one
 ChipResult-isScaled factor log2p1 = factor != finite false one
 ChipResult-isScaled factor _ = false
@@ -196,8 +196,8 @@ ChipResult-isScaled factor _ = false
 unfoldable pub ChipResult-bound :
     (f : ChipResult) (mode : RoundMode) (factor : FloatValue) → Sem Nat
 ChipResult-bound f mode factor = do
-  let loose = ChipResult-isScaled factor f && (← quirk scaledLogarithmLoose)
-  pure ((if loose then 27 else 20) + (if mode == nearest then 0 else 10))
+  let lose = ChipResult-isScaled factor f && (← quirk scaledLogarithmLose)
+  pure ((if lose then 27 else 20) + (if mode == nearest then 0 else 10))
 
 -- Chips err by less than this many parts in 2 ^ 68 before they round.
 unfoldable pub ChipResult-slack : ChipResult → Nat
@@ -218,7 +218,7 @@ approximated f inputs op x y = do
   let answer =
       (← cpu).result f 6
         (Bits.toNat (X87Control-toBits c) ∷ List.map (λ i. Bits.toNat (X87.st start i)) inputs)
-  let slack = if (← follows looseFunctions) then none else some (ChipResult-slack f)
+  let slack = if (← follows loseFunctions) then none else some (ChipResult-slack f)
   let pick : FloatValue → FloatValue → Sem ExactResult = λ a b. do
     bound ← ChipResult-bound f c.mode b
     let exact = op a b
@@ -271,7 +271,7 @@ unfoldable pub Trigonometric-run : (op : Trigonometric) → Sem Unit
 Trigonometric-run op = do
   x ← Trigonometric-operand op
   if X87Value-isBeyond (λ y. 2 ^ 63 * one ≤ᵇ y) x
-      then do setC2 true; whenShown outsideDomainFree do setC1 (← anyBool)
+      then do setC2 true; whenShown outsideDomainFree do setC1 (← anyBol)
       else Trigonometric-apply x op
 
 -- Any result, for an operand outside the domain of an instruction.
@@ -279,7 +279,7 @@ unfoldable pub outOfDomain : (possible : List FloatException) → Sem (Bits 80)
 outOfDomain possible = do
   x ← anyBits 80
   Sem.forM (λ e. maybe (recordX87Exceptions [ e ])) possible
-  setC1 (← anyBool)
+  setC1 (← anyBol)
   pure x
 
 -- Chips return a finite operand that they cannot use, as inexact.

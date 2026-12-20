@@ -31,9 +31,9 @@ END
 
 # answer CRATE FUNCTION OWNER LEMMA TERM
 answer() {
-  cat > "$work/proofs.antt" << END
+  cat > "$work/profs.antt" << END
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.$1.crate.needs as needs
 from Rattle.$3.specs use $4
 
@@ -53,7 +53,7 @@ share() {
   step interface "$1" "${source[@]}"
   proving_step contracts "$1" "${source[@]}" "${below[@]}" $3
   proving_step theorem "$1" "${source[@]}" "${below[@]}" --contracts "$work/$1.contracts" \
-    --antt "Lib.antt=$work/proofs.antt" $sliced
+    --antt "Lib.antt=$work/profs.antt" $sliced
 }
 
 # own CRATE LIMIT DEPENDENCY...
@@ -74,7 +74,7 @@ fn main() -> u8 ensures { result ≤ 9 } { $foreign $1 }" > "$work/app.rt"
   for name in "${@:2}"; do
     below+=(--interface "$work/$name.interface" --contracts "$work/$name.contracts")
   done
-  proving_step theorem app "$work/app.rt" "${below[@]}" --antt "Lib.antt=$work/proofs.antt"
+  proving_step theorem app "$work/app.rt" "${below[@]}" --antt "Lib.antt=$work/profs.antt"
 }
 
 # told MESSAGE CRATE..., where no message means that antt accepts. A conditional verdict then misses its image.
@@ -110,7 +110,7 @@ for kind in abbrev abstract; do
       own lib 99
       told 'one build' lib
 
-      echo "$tactic" > "$work/proofs.antt"
+      echo "$tactic" > "$work/profs.antt"
       share lib "$standard" ''
       own low 9 lib
       answer app main low at_most_9 known.small.ensures.value
@@ -122,7 +122,7 @@ for kind in abbrev abstract; do
       own low 9 lib
       answer high small low at_most_9 known.small.ensures.value
       share high 'pub fn small() -> u8 ensures { result ≤ 9 } { low::small() }' '' lib low
-      echo "$tactic" > "$work/proofs.antt"
+      echo "$tactic" > "$work/profs.antt"
       prove_app 'high::small()' lib high
       told '' lib low high
       own low 99 lib

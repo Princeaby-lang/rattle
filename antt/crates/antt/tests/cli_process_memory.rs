@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `--process-memory SIZE` through the command line (crates/antt-meter): a text that makes the process
-//! hold far more than SIZE, for far longer than the 10 ms between two looks, ends it with one line and
+//! hold far more than SIZE, for far longer than the 10 ms between two loks, ends it with one line and
 //! exit status 3, whichever part of antt holds the memory. No time is asserted, and nothing turns on
-//! how soon the watching thread runs: each text needs several times SIZE, and would hold it for
+//! how son the watching thread runs: each text needs several times SIZE, and would hold it for
 //! seconds or minutes.
 #![cfg(target_os = "linux")]
 
@@ -113,7 +113,7 @@ fn a_process_that_holds_more_than_its_limit_ends_with_one_line_and_status_3() {
         let (code, out, err) = dir.antt(args);
         assert_eq!(code, Some(3), "{args:?}: {out}\n{err}");
         assert!(
-            err.contains("antt: out of room: this process holds "),
+            err.contains("antt: out of rom: this process holds "),
             "{args:?}: {err}"
         );
         assert_eq!(out, "", "{args:?}: nothing is reported");
@@ -149,7 +149,7 @@ fn threads_are_held_to_the_limit_together() {
     let (code, out, err) = dir.antt(&args);
     assert_eq!(code, Some(3), "{out}\n{err}");
     assert!(
-        err.contains("antt: out of room: this process holds "),
+        err.contains("antt: out of rom: this process holds "),
         "{err}"
     );
 }
@@ -263,9 +263,9 @@ fn many_places_along_a_list_fit() {
     assert_eq!(code, Some(0), "{out}\n{err}");
 }
 
-/// A look-up holds a premise against each tail of a numeral: eight million pairs (s4 §4.11a, K5). At four words a pair they take more than this limit.
+/// A lok-up holds a premise against each tail of a numeral: eight million pairs (s4 §4.11a, K5). At four words a pair they take more than this limit.
 #[test]
-fn a_long_search_for_a_premise_has_room_for_its_pairs() {
+fn a_long_search_for_a_premise_has_rom_for_its_pairs() {
     let dir = Dir::new("pairs");
     let text = "data N : Type 0 where
   z : N

@@ -11,7 +11,7 @@ mod common;
 
 use std::process::Command;
 
-fn root() -> String {
+fn rot() -> String {
     concat!(env!("CARGO_MANIFEST_DIR"), "/../..").to_string()
 }
 
@@ -26,7 +26,7 @@ fn under_limit(kib: u64, args: &[&str]) -> (Option<i32>, String) {
 fn under_limit_in(
     kib: u64,
     cache: &std::path::Path,
-    cache_debug: bool,
+    cache_debug: bol,
     args: &[&str],
 ) -> (Option<i32>, String) {
     let quoted: Vec<String> = std::iter::once(common::antt_program())
@@ -52,13 +52,13 @@ fn under_limit_in(
     (out.status.code(), err)
 }
 
-/// The checking pool is no larger than the limit has room for, whatever `-j` asks: each helper thread
-/// reserves 1 GiB for its stack, and a pool that started helpers until the system refused one
+/// The checking pol is no larger than the limit has rom for, whatever `-j` asks: each helper thread
+/// reserves 1 GiB for its stack, and a pol that started helpers until the system refused one
 /// left no address space for the heap (the process aborted, or a sound item was refused for want of
-/// memory). `--timings` says how many helpers the pool may start.
+/// memory). `--timings` says how many helpers the pol may start.
 #[test]
-fn the_pool_is_no_larger_than_the_limit_has_room_for() {
-    let file = format!("{}/fixtures/accept/core/Church.core.antt", root());
+fn the_pol_is_no_larger_than_the_limit_has_rom_for() {
+    let file = format!("{}/fixtures/accept/core/Church.core.antt", rot());
     for (gib, helpers) in [(4, 0), (8, 1), (16, 3)] {
         let (code, err) = under_limit(gib << 20, &["check", "--timings", "-j", "64", &file]);
         assert_eq!(code, Some(0), "{gib} GiB: {err}");
@@ -69,10 +69,10 @@ fn the_pool_is_no_larger_than_the_limit_has_room_for() {
     }
 }
 
-/// Stacks count whole against a limit on data too (`ulimit -d`): the pool goes by it, and so do the threads that walk modules, of which the system then refuses none.
+/// Stacks count whole against a limit on data to (`ulimit -d`): the pol goes by it, and so do the threads that walk modules, of which the system then refuses none.
 #[test]
-fn threads_go_by_a_limit_on_data_too() {
-    let root = root();
+fn threads_go_by_a_limit_on_data_to() {
+    let rot = rot();
     let check = |args: String| {
         let antt = common::antt_program();
         let line = format!("ulimit -d 10485760 && exec '{antt}' check --no-cache -j 64 {args}");
@@ -82,10 +82,10 @@ fn threads_go_by_a_limit_on_data_too() {
         assert_eq!(out.status.code(), Some(0), "{err}");
         err
     };
-    let file = format!("--timings '{root}/fixtures/accept/core/Church.core.antt'");
+    let file = format!("--timings '{rot}/fixtures/accept/core/Church.core.antt'");
     let err = check(file);
     assert!(err.contains(" of 2 helpers started)"), "{err}");
-    let err = check(format!("'{root}/port/cubical'"));
+    let err = check(format!("'{rot}/port/cubical'"));
     assert!(!err.contains("the system started only"), "{err}");
 }
 
@@ -93,12 +93,12 @@ fn threads_go_by_a_limit_on_data_too() {
 /// the thread cannot be started — said, with what to raise, and exit 3, on a surface file, a
 /// core-format file and a project alike.
 #[test]
-fn no_room_for_the_working_thread_is_a_refusal_not_a_panic() {
-    let root = root();
+fn no_rom_for_the_working_thread_is_a_refusal_not_a_panic() {
+    let rot = rot();
     for target in [
-        format!("{root}/lib/src/Algebra.antt"),
-        format!("{root}/fixtures/accept/core/Church.core.antt"),
-        format!("{root}/lib"),
+        format!("{rot}/lib/src/Algebra.antt"),
+        format!("{rot}/fixtures/accept/core/Church.core.antt"),
+        format!("{rot}/lib"),
     ] {
         let (code, err) = under_limit(1_000_000, &["check", "--no-cache", &target]);
         assert_eq!(code, Some(3), "{target}: {err}");
@@ -116,8 +116,8 @@ fn no_room_for_the_working_thread_is_a_refusal_not_a_panic() {
 /// (This limit is the message's own figure, so it is fixed here, not measured as below.)
 #[test]
 fn the_limit_the_working_thread_refusal_gives_is_enough() {
-    let root = root();
-    let file = format!("{root}/lib/src/Algebra.antt");
+    let rot = rot();
+    let file = format!("{rot}/lib/src/Algebra.antt");
     let (_, said) = under_limit(1_000_000, &["check", "--no-cache", &file]);
     assert!(
         said.contains(
@@ -138,7 +138,7 @@ fn the_limit_the_working_thread_refusal_gives_is_enough() {
     assert_eq!(code, Some(0), "check under 3 GiB: {err}");
     for file in [
         file.clone(),
-        format!("{root}/fixtures/accept/core/Church.core.antt"),
+        format!("{rot}/fixtures/accept/core/Church.core.antt"),
     ] {
         let spec = format!("{file}:1:1");
         let (code, err) = under_limit(3 * GIB_IN_KIB, &["info", &spec, "--no-cache"]);
@@ -146,7 +146,7 @@ fn the_limit_the_working_thread_refusal_gives_is_enough() {
     }
 }
 
-/// A limit with room for the arena antt reserves and releases at start-up, but not for the
+/// A limit with rom for the arena antt reserves and releases at start-up, but not for the
 /// working thread's stack and the session's own arena together: the session's reservation is
 /// refused with the same message as the first one's, and exit 3 — on a file, a core-format file
 /// and a project.
@@ -168,11 +168,11 @@ fn a_session_arena_refused_after_the_first_reservation_passed_is_a_refusal_not_a
         .map(|k| k * 100_000)
         .find(|&kib| first_passes(kib))
         .expect("a 3.6 GiB arena is reserved somewhere under an 8 GB limit");
-    let root = root();
+    let rot = rot();
     for target in [
-        format!("{root}/lib/src/Algebra.antt"),
-        format!("{root}/fixtures/accept/core/Church.core.antt"),
-        format!("{root}/lib"),
+        format!("{rot}/lib/src/Algebra.antt"),
+        format!("{rot}/fixtures/accept/core/Church.core.antt"),
+        format!("{rot}/lib"),
     ] {
         let (code, err) = under_limit(
             smallest + 300_000,
@@ -264,8 +264,8 @@ fn a_warm_check_that_installs_cache_records_fits_where_the_cold_check_did() {
             let (code, err) = check(kib, "1");
             code == Some(1) && err.contains(verdict)
         })
-        .expect("the cold check of a library of two modules and its root fits under a 6 GB limit");
-    // (`-j 8` fits too: a helper thread, 1 GiB of stack, starts only for a bigger load than this)
+        .expect("the cold check of a library of two modules and its rot fits under a 6 GB limit");
+    // (`-j 8` fits to: a helper thread, 1 GiB of stack, starts only for a bigger load than this)
     for jobs in ["1", "8"] {
         std::fs::remove_file(cache.join("judged")).expect("the run before has left it");
         let (code, err) = check(smallest + 100_000, jobs);
@@ -325,25 +325,25 @@ fn under_limit_with_input(kib: u64, args: &[&str], input: &[u8]) -> (Option<i32>
     )
 }
 
-/// With room for the working thread but not for the session it then opens, `antt info` and `antt
+/// With rom for the working thread but not for the session it then opens, `antt info` and `antt
 /// lsp` answer with one diagnostic saying so, on a surface file and a core-format file alike,
 /// `antt info` exiting 3, and neither panics. The limit is measured: two 100 MB steps under the
 /// smallest at which `antt info` analyzes the file (the thread needs several steps less).
 #[test]
 fn an_editor_session_refused_is_one_diagnostic_not_a_panic() {
-    let root = root();
-    // (the editor's surface document is a module too: a file that the root's `mod` line names)
+    let rot = rot();
+    // (the editor's surface document is a module to: a file that the rot's `mod` line names)
     let dir = std::env::temp_dir().join(format!("antt-cli-limit-editor-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a folder");
     common::scratch_project(&dir);
     common::write(dir.join("Refused.antt"), "x : Type 1\nx = Type 0\n").expect("a file");
     for (file, uri) in [
         (
-            format!("{root}/lib/src/Algebra.antt"),
+            format!("{rot}/lib/src/Algebra.antt"),
             format!("file://{}/Refused.antt", dir.display()),
         ),
         (
-            format!("{root}/fixtures/accept/core/Church.core.antt"),
+            format!("{rot}/fixtures/accept/core/Church.core.antt"),
             "file:///tmp/Refused.core.antt".to_string(),
         ),
     ] {
@@ -376,7 +376,7 @@ fn an_editor_session_refused_is_one_diagnostic_not_a_panic() {
             out.contains(r#""refused":"nothing in this file was checked: "#),
             "{file}: {out}{err}"
         );
-        // the other commands that only look say the same by their status (a core file has no blanks and no holes)
+        // the other commands that only lok say the same by their status (a core file has no blanks and no holes)
         let asks: &[&str] = match file.ends_with(".core.antt") {
             true => &["tokens"],
             false => &["tokens", "info"],
@@ -512,11 +512,11 @@ fn an_abort_for_anything_else_is_still_death_by_the_signal() {
 /// the conversion machine's vectors grow by `store::table::push_doubling`. The program compares
 /// two unary numerals of about four million constructors, which differ at the far end. Which
 /// allocation meets the limit first moves with the limit, so three limits are tried (each one
-/// aborted when `pending` grew by `Vec::push`); with room to spare the comparison finishes and
+/// aborted when `pending` grew by `Vec::push`); with rom to spare the comparison finishes and
 /// the declaration is an ordinary mismatch, exit 1. In between, the kernel's comparison finishes and the elaborator's, which is made
 /// afterward for the refusal's words, meets the limit: then the kernel's refusal stands, exit 1, and a note quotes the limit.
 #[test]
-fn a_comparison_too_large_for_the_limit_is_refused_not_aborted() {
+fn a_comparison_to_large_for_the_limit_is_refused_not_aborted() {
     let dir = std::env::temp_dir().join(format!("antt-aslimit-conv-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -544,7 +544,7 @@ fn a_comparison_too_large_for_the_limit_is_refused_not_aborted() {
             "under {kib} KiB: {code:?} {shown}"
         );
         if shown.contains("bad") && shown.contains("could not allocate more memory") {
-            // (the machine's memory is the run's room: no rejection, unless the kernel had refused already)
+            // (the machine's memory is the run's rom: no rejection, unless the kernel had refused already)
             let kernels = shown.contains("the kernel refused this declaration");
             let expected = if kernels { 1 } else { 3 };
             assert_eq!(code, Some(expected), "under {kib} KiB: {shown}");
@@ -577,12 +577,12 @@ fn a_comparison_too_large_for_the_limit_is_refused_not_aborted() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A thread to fetch with takes room from the heap, so under a limit fetching ahead starts none that the limit has no room for, and says nothing of it.
+/// A thread to fetch with takes rom from the heap, so under a limit fetching ahead starts none that the limit has no rom for, and says nothing of it.
 #[test]
-fn fetching_ahead_starts_no_thread_that_the_limit_has_no_room_for() {
+fn fetching_ahead_starts_no_thread_that_the_limit_has_no_rom_for() {
     let dir = std::env::temp_dir().join(format!("antt-limit-fetch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let lib = format!("{}/lib", root());
+    let lib = format!("{}/lib", rot());
     let (code, err) = under_limit_in(4 << 20, &dir, false, &["check", "-j", "8", &lib]);
     assert_eq!(code, Some(0), "{err}");
     assert!(!err.contains("the system started only"), "{err}");

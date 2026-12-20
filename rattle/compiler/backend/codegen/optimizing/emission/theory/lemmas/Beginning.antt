@@ -7,7 +7,7 @@ pub mod Viewing
 from Prim.Native.Nat use ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌^◌
 from Rattle.o3_emission.specs.Internal.Setup use
     Setup, at_rest, base, body_rsp, frame, layout, resting, tight
-from Rattle.o3_emission.specs.Internal.Tracks use Opening, Room, Tracks, passed
+from Rattle.o3_emission.specs.Internal.Tracks use Opening, Rom, Tracks, passed
 from Rattle.o3_emission.specs.Lemmas.Beginning.Viewing use agrees_with_view
 from Rattle.o3_emission.specs.Lemmas.Geometry use
     area_is_below, by_lowering, opened_is_below, top_is
@@ -27,19 +27,19 @@ from Rattle.x64_layout_theory.specs.Lemmas.Agreeing use
     Agrees-Like, Like, keep_update, receive_all_lem, word_of
 from Rattle.x64_layout_theory.specs.Lemmas.Junk use got, got-gpr, junk, view
 from RattleLemmas.Memory use load_bytes
-from RattleLemmas.Proofs.Memory use load_bytes_alike
+from RattleLemmas.Profs.Memory use load_bytes_alike
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub is_placed : (it : Setup) → Room it → IsPlaced (frame it)
-is_placed it room = record {
+pub is_placed : (it : Setup) → Rom it → IsPlaced (frame it)
+is_placed it rom = record {
   is_aligned = λ has_area.
-      omega only (it.laid.aligned has_area, it.laid.outgoing, room.has_top, room.is_aligned);
-  is_inside = (omega only room.is_deep,
-      omega only (area_is_below it room, opened_is_below it room, top_is it));
+      omega only (it.laid.aligned has_area, it.laid.outgoing, rom.has_top, rom.is_aligned);
+  is_inside = (omega only rom.is_deep,
+      omega only (area_is_below it rom, opened_is_below it rom, top_is it));
 }
 
-mod _ (it : Setup) (core : Core) (room : Room it) (opening : Opening it (body_rsp it) core) where
+mod _ (it : Setup) (core : Core) (rom : Rom it) (opening : Opening it (body_rsp it) core) where
   -- Only a frame that isn't lowered has incoming words.
   word_is_passed : (place : Where)
       → Travels (layout it).incoming place
@@ -47,7 +47,7 @@ mod _ (it : Setup) (core : Core) (room : Room it) (opening : Opening it (body_rs
   word_is_passed (gpr _) _ = refl
   word_is_passed (vec _) _ = refl
   word_is_passed (stack index) incoming = ap (load_bytes core.mem 8) (elim (by_lowering it) [
-    | inl (_, same) ↦ omega only (same, opening.has_rsp, room.has_top)
+    | inl (_, same) ↦ omega only (same, opening.has_rsp, rom.has_top)
     | inr lowered ↦ absurd (omega only (incoming, it.laid.lone lowered))
   ])
 
@@ -84,13 +84,13 @@ mod _ (it : Setup) (core : Core) (room : Room it) (opening : Opening it (body_rs
   unfolding initial
   agrees =
       let viewing =
-        agrees_with_view it room core opening.fits core.mem opening.has_rsp λ _ _. refl in
+        agrees_with_view it rom core opening.fits core.mem opening.has_rsp λ _ _. refl in
       rw (sym opening.has_words ∙ map_each _ _ _ _ word_is_passed it.laid.params)
         (receive_all_lem _ _ (Agrees-Like viewing rsp_is_viewed) it.laid.params)
 
   tracks : Tracks it first_registers first_registers.gpr core.mem core
   tracks = record {
-    room = room;
+    rom = rom;
     agrees = agrees;
     has_rsp = opening.has_rsp;
     reserved = saved_are_reserved it core opening.saved;
@@ -98,13 +98,13 @@ mod _ (it : Setup) (core : Core) (room : Room it) (opening : Opening it (body_rs
         sym (saved_alike core.gpr first_registers.gpr λ number real _. agrees.gprs number real)
         ∙ opening.saved;
     has_return_address = load_bytes_alike _ _ 8 _ _ λ _ _. opening.keeps_bytes _ (inr omega);
-    has_saved_rsp = opening.has_saved_rsp (omega only room.has_top);
+    has_saved_rsp = opening.has_saved_rsp (omega only rom.has_top);
   }
 
 pub begins : (it : Setup) (core : Core)
-    → Room it
+    → Rom it
     → Opening it (body_rsp it) core
     → (junk : Junk) × let registers =
           initial it.places it.function (base it) (entry_words (frame it)) junk in
         Tracks it registers registers.gpr core.mem core
-begins it core room opening = (junk (view (layout it) core), tracks it core room opening)
+begins it core rom opening = (junk (view (layout it) core), tracks it core rom opening)

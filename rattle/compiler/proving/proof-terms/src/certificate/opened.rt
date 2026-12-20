@@ -21,7 +21,7 @@ enum Reach {
     Every,
     /// A cut takes one for each around it.
     Types,
-    /// Anything else takes their promises too.
+    /// Anything else takes their promises to.
     Promises,
 }
 
@@ -66,14 +66,14 @@ impl<'a> Builder<'a> {
         (ty, body)
     }
 
-    /// The author's proof of a goal in this scope, which holds for any hidden types.
-    pub(crate) fn hand_proof(&self, name: &str) -> Expr<'a> {
+    /// The author's prof of a goal in this scope, which holds for any hidden types.
+    pub(crate) fn hand_prof(&self, name: &str) -> Expr<'a> {
         let (x, mut arguments) = (self.exprs, Vec::new());
         for site in &self.openings.around() {
             arguments.push(x.the(&opened_variable(site.hidden.parameter)));
             arguments.push(x.the(&promises_variable(site)));
         }
-        x.apply(x.the(&format!("{name}-proof")), &arguments)
+        x.apply(x.the(&format!("{name}-prof")), &arguments)
     }
 
     /// With their types.
@@ -273,7 +273,7 @@ impl<'a> Builder<'a> {
         Ok(x.value(&[
             ("calls", x.list(&calls)),
             ("plain", plain),
-            ("proofs", self.starred_proofs()),
+            ("profs", self.starred_profs()),
             ("openings", openings),
         ]))
     }
@@ -317,7 +317,7 @@ impl<'a> Builder<'a> {
         for it in &self.openings.all {
             if it.site.outer == here {
                 let lemma = self.cite_inner(&format!("opens-{}", it.site.number));
-                let given = x.apply(x.apply(lemma, &[x.the("needs")]), &self.hand_proofs_given());
+                let given = x.apply(x.apply(lemma, &[x.the("needs")]), &self.hand_profs_given());
                 each.push(x.apply(given, &[x.the("laws")]));
             }
         }
@@ -370,18 +370,18 @@ impl<'a> Builder<'a> {
             rule,
             &[scene, opening, self.own_givens(), object, cuts, body],
         );
-        let proof = x.apply(x.apply(rule, &how), &[is_dyn, each]);
+        let prof = x.apply(x.apply(rule, &how), &[is_dyn, each]);
         let claim = x.pi(
             x.common("laws"),
             x.call("Laws", &[scene]),
             x.call("OpeningIsSound", &[x.the("laws"), cuts, opening, body]),
         );
-        let (claim, proof) = self.over_hand_proofs(claim, proof, false);
+        let (claim, prof) = self.over_hand_profs(claim, prof, false);
         self.declare_inner(
             &format!("opens-{number}"),
             Role::Lemma,
             x.pi(x.common("needs"), self.needs_type(), claim),
-            x.function(&["needs"], proof),
+            x.function(&["needs"], prof),
         );
         Ok(())
     }
@@ -603,11 +603,11 @@ impl<'a> Builder<'a> {
             x.the(&promises_variable(site)),
         );
         let witness = |number: u32| x.apply(x.field(hidden, "witnesses"), &[x.number(number)]);
-        let part = |index: u32, value: Expr<'a>, proof: Expr<'a>| {
+        let part = |index: u32, value: Expr<'a>, prof: Expr<'a>| {
             (
                 plus(first, index),
                 value,
-                x.call("has_the_part", &[witness(0), x.number(index), value, proof]),
+                x.call("has_the_part", &[witness(0), x.number(index), value, prof]),
             )
         };
 

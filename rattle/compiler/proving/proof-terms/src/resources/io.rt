@@ -57,21 +57,21 @@ impl<'a> IoTables<'a> {
 }
 
 impl<'a> Builder<'a> {
-    /// If a function also has a plain contract, then only its second proof does.
-    pub(crate) fn does_io(&self) -> bool {
+    /// If a function also has a plain contract, then only its second prof does.
+    pub(crate) fn does_io(&self) -> bol {
         self.own.summary().has_io && (!self.own.summary().is_plain || self.planned.is_second())
     }
 
-    /// Its goals, its MIR and its size go by its own name, even in a second proof.
+    /// Its goals, its MIR and its size go by its own name, even in a second prof.
     pub(crate) fn own_planned(&self) -> &'a goals::Planned {
         self.plan.function(self.own.id()).unwrap_or(self.planned)
     }
 
-    pub(crate) fn calls_with_io(&self, callee: Callable<'a>) -> bool {
+    pub(crate) fn calls_with_io(&self, callee: Callable<'a>) -> bol {
         self.does_io() && callee.summary().has_io
     }
 
-    /// Only a contract about IO has a log to lend, so not even a proof by hand can do without one.
+    /// Only a contract about IO has a log to lend, so not even a prof by hand can do without one.
     pub(crate) fn check_has_log(&self, callee: Callable<'a>) -> Result<(), Unsupported> {
         if self.does_io() || !callee.summary().has_io || callee.summary().is_plain {
             return Ok(());
@@ -95,19 +95,19 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    pub(crate) fn is_main(&self) -> bool {
+    pub(crate) fn is_main(&self) -> bol {
         statements::is_main(self.own.item().get())
     }
 
     /// Whether the subject's generics are a pair, of the function's own and what the program allows.
-    pub(crate) fn has_io_generics(&self) -> bool {
+    pub(crate) fn has_io_generics(&self) -> bol {
         self.does_io() && !self.is_main()
     }
 
-    /// Which of the callee's contracts this proof uses.
+    /// Which of the callee's contracts this prof uses.
     pub(crate) fn offered_index(&self, callee: Callable<'a>) -> Expr<'a> {
         if self.calls_with_io(callee) && callee.summary().is_plain {
-            let linking = base::ItemPath::root("RattleGlue").child("Linking");
+            let linking = base::ItemPath::rot("RattleGlue").child("Linking");
             self.exprs.global(&linking, "second_contract")
         } else {
             self.exprs.number(0)
@@ -391,7 +391,7 @@ impl<'a> Builder<'a> {
         entry: Entry<'a>,
         called: &Called<'a>,
         claim: Typed<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) {
         let x = self.exprs;
         let (plain, alone) = (
@@ -400,7 +400,7 @@ impl<'a> Builder<'a> {
         );
         let (name, both) = (
             x.common(FIRST_ENSURES),
-            x.convert(claim.term, claim.forward(x, proof), false),
+            x.convert(claim.term, claim.forward(x, prof), false),
         );
         let plain = x.record(Braces::Telescope, &[(name, plain)]);
         let ty = x.record(
@@ -423,9 +423,9 @@ impl<'a> Builder<'a> {
         self.exprs.pair(self.ask(name, claim), self.exprs.unit())
     }
 
-    // Cuts, joins and loops
+    // Cuts, joins and lops
 
-    /// Adds the types of a cut's ties. Their proofs are `known.1.tie-N`.
+    /// Adds the types of a cut's ties. Their profs are `known.1.tie-N`.
     pub(crate) fn restate_io(&mut self, ties: &mut Vec<Expr<'a>>) {
         let (x, Some(io)) = (self.exprs, self.state.io) else {
             return;
@@ -481,7 +481,7 @@ impl<'a> Builder<'a> {
         });
     }
 
-    pub(crate) fn differ_in_io(&self, ends: &[State<'a>]) -> bool {
+    pub(crate) fn differ_in_io(&self, ends: &[State<'a>]) -> bol {
         let mut differs = false;
         for end in ends {
             differs |= events_on(end) != events_on(&self.state);
@@ -489,7 +489,7 @@ impl<'a> Builder<'a> {
         differs
     }
 
-    pub(crate) fn calls_any_with_io(&self, body: Body<'a>) -> bool {
+    pub(crate) fn calls_any_with_io(&self, body: Body<'a>) -> bol {
         for point in body.points() {
             if let Statement::Call(_, callee, _) = self.function.statement(point)
                 && let Callee::Function(declared, _) = self.function.callee(callee)
@@ -511,7 +511,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// For a loop's head.
+    /// For a lop's head.
     pub(crate) fn trace_binding(&self) -> Expr<'a> {
         self.exprs.call(
             "whole_ghost",
@@ -579,7 +579,7 @@ impl<'a> Builder<'a> {
         );
         Described {
             list,
-            proof: x.nested(&described, x.unit()),
+            prof: x.nested(&described, x.unit()),
         }
     }
 
@@ -596,7 +596,7 @@ impl<'a> Builder<'a> {
         );
         let fields = vec![
             ("with_io", with_io.list),
-            ("io_described", with_io.proof),
+            ("io_described", with_io.prof),
             ("trace_variable", self.trace_variable()),
             ("trace_type", x.at(self.resources.io_tables.trace_type)),
         ];

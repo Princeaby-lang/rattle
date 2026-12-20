@@ -23,7 +23,7 @@ from RattleReference.Names.Macros use macro_named
 from RattleReference.Names.Outlines use
     Segment, fields_of, heading, levels_of, lone, parameters_of, unqualified, written_variants
 from RattleReference.Prelude use
-    Action, Bool, List, Option, Result, String, Text, [], after_prefix, any, expect, false, filter,
+    Action, Bol, List, Option, Result, String, Text, [], after_prefix, any, expect, false, filter,
     find, flat_map, get, is_empty, is_some, last_or, length, lift, list_of, map, modify, no_fuel,
     none, not, numbered, pure, same_list, same_text, skip, some, spells, suc, take, text, true,
     try_flat_map, try_map, undecided, unwrap_or, when, zero, ℕ, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
@@ -44,7 +44,7 @@ pub record Import : Type 0 where
 pub data Pending : Type 0 where
   an_import : Import → Pending
   a_call : (parent : Item) (macro : Ast Sort.path) → Call → Pending
-  an_allocator : (root : Item) → Pending  -- the default one, if the crate needs it
+  an_allocator : (rot : Item) → Pending  -- the default one, if the crate needs it
 
 abbrev import_into : (here : Item) (path : List Text) → ImportKind → Import
 import_into here path kind = record {
@@ -68,7 +68,7 @@ imports_of here (Ast.import_name name alias) prefix =
 imports_of here Ast.import_all prefix = [ import_into here prefix glob_import ]
 imports_of _ _ _ = []
 
--- Without braces, a struct or a variant is a value too.
+-- Without braces, a struct or a variant is a value to.
 abbrev with_constructor : Ast Sort.fields → (as_value : Visibility) → NameBinding → List NameBinding
 with_constructor (Ast.named_fields _) _ type = [ type ]
 with_constructor _ as_value type =
@@ -102,15 +102,15 @@ abbrev bind_in : (scope : Id) → List NameBinding → Action Items Unit
 bind_in id more = modify λ items.
     let scope = item items id in put items (record scope { bindings = scope.bindings ++ more })
 
-abbrev is_built_in_derive : Text → Bool
+abbrev is_built_in_derive : Text → Bol
 is_built_in_derive name =
     any (λ it. spells it name)
       [ "Clone", "Copy", "Default", "Drop", "Eq", "Hash", "Ord", "PartialEq", "PartialOrd" ]
 
--- The reference doesn't use the loose comparisons, so it leaves out their derives.
-abbrev is_loose_derive : Ast Sort.path → Bool
-is_loose_derive path =
-    any (λ (it : Segment). is_some (after_prefix "Loose" it.name)) (unqualified path)
+-- The reference doesn't use the lose comparisons, so it leaves out their derives.
+abbrev is_lose_derive : Ast Sort.path → Bol
+is_lose_derive path =
+    any (λ (it : Segment). is_some (after_prefix "Lose" it.name)) (unqualified path)
 
 abbrev pub derive_macros : Ast Sort.attribute → List (Ast Sort.path)
 derive_macros (Ast.attribute_named _ name _ arguments) =
@@ -118,7 +118,7 @@ derive_macros (Ast.attribute_named _ name _ arguments) =
       (elim [
         | Ast.named path ↦
             if spells "derive" name
-              && not (is_built_in_derive (unwrap_or (lone path) []) || is_loose_derive path)
+              && not (is_built_in_derive (unwrap_or (lone path) []) || is_lose_derive path)
             then [ path ]
             else []
         | _ ↦ []
@@ -126,7 +126,7 @@ derive_macros (Ast.attribute_named _ name _ arguments) =
       (list_of arguments)
 derive_macros _ = []
 
-abbrev is_redefined : Items → Item → Bool
+abbrev is_redefined : Items → Item → Bol
 is_redefined items here = elim here.syntax [
   | Ast.macro_rules _ _ ↦ any (is_named macros here.name) (item items here.parent).bindings
   | _ ↦ false
@@ -177,7 +177,7 @@ Inside = List Written × Option ℕ
 abbrev without_sources : Ast (Sort.many Sort.item) → Result Inside
 without_sources members = pure (map (λ it. (it, [])) (list_of members), none)
 
--- Each module's path from the root, and its items.
+-- Each module's path from the rot, and its items.
 abbrev pub Files : Type 0
 Files = List (List Text × Result Inside)
 
@@ -296,5 +296,5 @@ mod _ (files : Files) where
     pending ← try_flat_map contents (declare (unwrap_or file 0) around)
     pure (if here.id == here.crate then an_allocator around ∷ pending else pending)
 
-  abbrev pub declare_crate : (root : Item) → Action Items (List Pending)
-  declare_crate root = modify (λ old. push old root) >> declare_file root
+  abbrev pub declare_crate : (rot : Item) → Action Items (List Pending)
+  declare_crate rot = modify (λ old. push old rot) >> declare_file rot

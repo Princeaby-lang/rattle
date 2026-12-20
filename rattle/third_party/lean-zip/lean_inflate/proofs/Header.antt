@@ -27,12 +27,12 @@ from Rattle.lemmas.specs.Readers use held
 from Rattle.lemmas.specs.Steps use lengths_after, lengths_done
 from Rattle.lemmas.specs.Words use pick_no, pick_yes
 from Rattle.lean_inflate.crate.needs {𝓁} use
-    header-runs-returns-clause-lists-goal, header-first_lengths-loop-i-init-goal,
-    header-first_lengths-returns-then-count-lt3-goal, header-first_lengths-loop-i-preserved-goal,
-    header-first_lengths-returns-goal, header-read_lengths-loop-filled-init-goal,
+    header-runs-returns-clause-lists-goal, header-first_lengths-lop-i-init-goal,
+    header-first_lengths-returns-then-count-lt3-goal, header-first_lengths-lop-i-preserved-goal,
+    header-first_lengths-returns-goal, header-read_lengths-lop-filled-init-goal,
     header-read_lengths-returns-then-symbol-gt18-goal,
-    header-read_lengths-returns-then-run-total-goal, header-read_lengths-loop-filled-preserved-goal,
-    header-read_lengths-loop-filled-smaller-goal,
+    header-read_lengths-returns-then-run-total-goal, header-read_lengths-lop-filled-preserved-goal,
+    header-read_lengths-lop-filled-smaller-goal,
     header-read_lengths-number-requires-clause-known-goal,
     header-read_lengths-number-requires-clause-totals-goal, header-read_lengths-returns-goal,
     header-header-returns-then-count-lt14-clause-read-goal,
@@ -47,31 +47,31 @@ from Rattle.lean_inflate.crate.needs {𝓁} use
     header-read_lengths-at-follow-entry-requires as AtStep, header-header-at-cast-bits as AtTriples,
     header-header-at-set-requires-clause-few as AtCode,
     header-header-at-read_lengths-bits-requires-clause-reads as AtLengths
-from Rattle.lean_inflate.crate.proofs.Lemmas.Header use
+from Rattle.lean_inflate.crate.profs.Lemmas.Header use
     Run, a_run, counts_read, length-run_bases, no_run, peeked, run_stored
-from Rattle.lean_inflate.crate.proofs.Lemmas.Table use is_symbol
+from Rattle.lean_inflate.crate.profs.Lemmas.Table use is_symbol
 from Rattle.lean_inflate.specs.Entries use Is, number
 
 pub header-runs-returns-clause-lists : header-runs-returns-clause-lists-goal
 unfolding run_bases run_extras
 header-runs-returns-clause-lists k = (refl, refl)
 
-pub header-first_lengths-loop-i-init : header-first_lengths-loop-i-init-goal
-header-first_lengths-loop-i-init k = ([], refl, omega, k.requires.reads, sym length_code-nil,
+pub header-first_lengths-lop-i-init : header-first_lengths-lop-i-init-goal
+header-first_lengths-lop-i-init k = ([], refl, omega, k.requires.reads, sym length_code-nil,
     All-replicate 15 19 0 omega,
     λ K.
       ap (λ n. with_triples n (unread k.args.input.now k.args.bits) K) {y = k.args.count - 0} omega)
 
 pub header-first_lengths-returns-then-count-lt3 : header-first_lengths-returns-then-count-lt3-goal
 header-first_lengths-returns-then-count-lt3 k = λ K.
-    k.loop-i.invariant.6 K
-    ∙ triples_short K _ _ _ omega (omega (length-ahead k.args.input.now (position k.loop-i.bits)))
+    k.lop-i.invariant.6 K
+    ∙ triples_short K _ _ _ omega (omega (length-ahead k.args.input.now (position k.lop-i.bits)))
 
-pub header-first_lengths-loop-i-preserved : header-first_lengths-loop-i-preserved-goal
+pub header-first_lengths-lop-i-preserved : header-first_lengths-lop-i-preserved-goal
 unfolding length_code_order
-header-first_lengths-loop-i-preserved k =
+header-first_lengths-lop-i-preserved k =
     let input = k.args.input.now in
-    let was = k.loop-i.invariant in
+    let was = k.lop-i.invariant in
     let t = k.fill-bits.result.word % 2 ^ 3 in
     let skipped = k.skip-bits.ensures.reads input 64 k.fill-bits.ensures.reads in
     rw (and_mask k.fill-bits.result.word 3) (was.0 ++ [ t ], omega (length_push was.0 t), omega,
@@ -79,40 +79,40 @@ header-first_lengths-loop-i-preserved k =
       sym (
         length_code-snoc was.0 t omega
         ∙ ap₂ (λ ls i. set ls i t) (sym was.4)
-            (rw was.1 (read length_code_order k.loop-i.i _ k.element-value.is).1)),
+            (rw was.1 (read length_code_order k.lop-i.i _ k.element-value.is).1)),
       All-set 15 _ _ t was.5 omega,
       λ K.
         was.6 K
         ∙ ap (triples_after K was.0 _) (
             ap (ahead input) (sym k.fill-bits.ensures.stays)
             ∙ peeked k.fill-bits.ensures.reads.buffered 3 omega omega)
-        ∙ triples_next K was.0 (k.args.count - k.loop-i.i) t _ omega omega
+        ∙ triples_next K was.0 (k.args.count - k.lop-i.i) t _ omega omega
         ∙ ap₂ (λ n at. triples_after K (was.0 ++ [ t ]) n (ahead input at)) omega (sym skipped.1))
 
 pub header-first_lengths-returns : header-first_lengths-returns-goal
 header-first_lengths-returns k =
-    let was = k.loop-i.invariant in
-    let none_left : k.args.count - k.loop-i.i ≡ 0 = omega in
+    let was = k.lop-i.invariant in
+    let none_left : k.args.count - k.lop-i.i ≡ 0 = omega in
     (was.0, was.3, was.4, was.5, λ K. was.6 K ∙ rw none_left (triples_done K was.0 _))
 
-pub header-read_lengths-loop-filled-init : header-read_lengths-loop-filled-init-goal
-header-read_lengths-loop-filled-init k =
+pub header-read_lengths-lop-filled-init : header-read_lengths-lop-filled-init-goal
+header-read_lengths-lop-filled-init k =
     (k.requires.reads, omega, refl, omega, λ i _. omega (All-get_or 0 _ k.requires.zeros i), refl)
 
 so_far : (k : AtStep)
     → let on = lengths_after (words (lengths_of k.args.table.now.code)) k.args.total in
       on [] (unread k.args.input.now k.args.bits)
       ≡ on
-          (take k.loop-filled.filled k.loop-filled.lengths)
+          (take k.lop-filled.filled k.lop-filled.lengths)
           (unread k.args.input.now k.fill-bits.result)
-so_far k = rw k.fill-bits.ensures.stays k.loop-filled.invariant.5
+so_far k = rw k.fill-bits.ensures.stays k.lop-filled.invariant.5
 
 pub header-read_lengths-returns-then-symbol-gt18 : header-read_lengths-returns-then-symbol-gt18-goal
 header-read_lengths-returns-then-symbol-gt18 k =
     let r = k.fill-bits.ensures.reads in
     let found =
       k.follow-entry.ensures.value _ _ _ k.requires.table (fewer r 15 omega)
-        (k.look.ensures.next _ (fewer r 11 omega)) in
+        (k.lok.ensures.next _ (fewer r 11 omega)) in
     so_far k.at-follow-entry-requires
     ∙ no_run k.requires.table.code _ _ _ _ (omega lengths)
         (elim found [ inl it ↦ it.1 | inr it ↦ absurd (omega it.0.has) ])
@@ -127,7 +127,7 @@ symbol k =
     let r = k.fill-bits.ensures.reads in
     is_symbol k.args.table.now
       (k.follow-entry.ensures.value _ _ _ k.requires.table (fewer r 15 omega)
-        (k.look.ensures.next _ (fewer r 11 omega)))
+        (k.lok.ensures.next _ (fewer r 11 omega)))
       omega
 
 pub header-read_lengths-number-requires-clause-known :
@@ -149,7 +149,7 @@ the_run : (k : AtRun) (run : ℕ)
           k.args.input.now
           (position k.fill-bits.result)
           k.args.total
-          (take k.loop-filled.filled k.loop-filled.lengths)
+          (take k.lop-filled.filled k.lop-filled.lengths)
           e.symbol e.total run
 the_run k run is =
     let same : k.follow-entry.result.symbol - 0 ≡ k.follow-entry.result.symbol = omega in
@@ -163,18 +163,18 @@ header-read_lengths-returns-then-run-total k =
     so_far k.at-follow-entry-requires
     ∙ grind only (lengths, the_run k.at-number-requires-clause-known _ k.number.ensures.value,
         k.after-if-taken-count-2.branch, k.fill-bits.ensures.full, k.fill-bits.ensures.reads,
-        k.loop-filled-test.is, k.requires.few, k.ranges-loop-filled)
+        k.lop-filled-test.is, k.requires.few, k.ranges-lop-filled)
 
-pub header-read_lengths-loop-filled-preserved : header-read_lengths-loop-filled-preserved-goal
+pub header-read_lengths-lop-filled-preserved : header-read_lengths-lop-filled-preserved-goal
 unfolding run_value
-header-read_lengths-loop-filled-preserved k =
-    let was = k.loop-filled.invariant in
-    let done = take k.loop-filled.filled k.loop-filled.lengths in
+header-read_lengths-lop-filled-preserved k =
+    let was = k.lop-filled.invariant in
+    let done = take k.lop-filled.filled k.lop-filled.lengths in
     let v = k.if-symbol-lt16.value in
     let run = the_run k.at-number-requires-clause-known _ k.number.ensures.value in
     let value : run_value k.follow-entry.result.symbol done ≡ v =
       grind_qf only (k.if-symbol-lt16.branch, was.2) in
-    let long : length done ≡ k.loop-filled.filled = omega lengths in
+    let long : length done ≡ k.lop-filled.filled = omega lengths in
     let small : (v ≤ 15) × (17 ≤ k.follow-entry.result.symbol → v ≡ 0) =
       grind_qf only (k.if-symbol-lt16.branch, was.3) in
     let skipped = k.skip-bits.ensures.reads k.args.input.now 64 k.fill-bits.ensures.reads in
@@ -192,19 +192,19 @@ header-read_lengths-loop-filled-preserved k =
               ∙ pick_yes _ _ _
                   (yes_leb {a = length (done ++ replicate k.number.result v)} (omega lengths))))
 
-pub header-read_lengths-loop-filled-smaller : header-read_lengths-loop-filled-smaller-goal
-header-read_lengths-loop-filled-smaller k =
+pub header-read_lengths-lop-filled-smaller : header-read_lengths-lop-filled-smaller-goal
+header-read_lengths-lop-filled-smaller k =
     omega (the_run k.at-number-requires-clause-known _ k.number.ensures.value).size
 
 pub header-read_lengths-returns : header-read_lengths-returns-goal
 header-read_lengths-returns k =
-    let was = k.loop-filled.invariant in
+    let was = k.lop-filled.invariant in
     let cs = words (lengths_of k.args.table.now.code) in
     let total = k.args.total in
-    let full : k.loop-filled.filled ≡ total = omega in
+    let full : k.lop-filled.filled ≡ total = omega in
     let is =
       rw full at was.5
-      ∙ lengths_done cs total (take total k.loop-filled.lengths) _ (omega lengths) in
+      ∙ lengths_done cs total (take total k.lop-filled.lengths) _ (omega lengths) in
     rw k.end-lengths
       (was.0, (held (lengths_alike _ (total + 1) cs total [] _ omega omega omega) _ is).0 tt, is)
 

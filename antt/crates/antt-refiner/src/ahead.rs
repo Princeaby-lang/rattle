@@ -27,7 +27,7 @@ fn later(work: &mut Vec<Part>, it: Part) -> Needs {
     Needs::No
 }
 
-fn needs(it: bool) -> Needs {
+fn needs(it: bol) -> Needs {
     if it { Needs::Yes } else { Needs::No }
 }
 
@@ -45,7 +45,7 @@ impl El<'_, '_> {
             Text::Var(_) | Text::Proj(..) | Text::ProjN(..) | Text::Blank => return Needs::No,
             Text::Where(_) | Text::Sibling(_) | Text::Derived { .. } => return Needs::No,
             Text::Con(cons) if self.is_plain_con(cons) => return Needs::No,
-            Text::Global(..) | Text::FromOutside(_) if !self.will_look_ahead(e) => {
+            Text::Global(..) | Text::FromOutside(_) if !self.will_lok_ahead(e) => {
                 return Needs::No;
             }
             Text::Global(..) | Text::FromOutside(_) if lacks => return Needs::Early,
@@ -132,13 +132,13 @@ impl El<'_, '_> {
                         None => needs(self.ends_open(depth, ty)),
                     }
                 }
-                _ if self.will_look_ahead(e) || self.holds_a_call(e) => Needs::Early,
+                _ if self.will_lok_ahead(e) || self.holds_a_call(e) => Needs::Early,
                 _ => Needs::No,
             },
         }
     }
 
-    fn ends_open(&mut self, mut depth: u32, mut ty: Val) -> bool {
+    fn ends_open(&mut self, mut depth: u32, mut ty: Val) -> bol {
         while let View::Pi(..) = self.m.view(ty) {
             let dom = self.m.pi_dom(ty);
             let x = self.m.fresh_variable(depth, dom).1;
@@ -215,7 +215,7 @@ impl El<'_, '_> {
     }
 
     /// Whether a tactic is called in the text.
-    pub fn holds_a_call(&mut self, e: TmId) -> bool {
+    pub fn holds_a_call(&mut self, e: TmId) -> bol {
         let tree = self.tree;
         if tree.calls() == 0 {
             return false;
@@ -231,17 +231,17 @@ impl El<'_, '_> {
     }
 
     /// Whether the application meets its expected type before its arguments, by the text and the declared type of its head.
-    fn will_look_ahead(&mut self, e: TmId) -> bool {
+    fn will_lok_ahead(&mut self, e: TmId) -> bol {
         self.calls.ahead.resize(self.tree.tms(), None);
         if let Some(known) = self.calls.ahead[e.ix()] {
             return known;
         }
         self.m.meter.probe();
-        let found = self.looks_ahead_as_declared(e);
+        let found = self.loks_ahead_as_declared(e);
         *self.calls.ahead[e.ix()].insert(found)
     }
 
-    fn looks_ahead_as_declared(&mut self, e: TmId) -> bool {
+    fn loks_ahead_as_declared(&mut self, e: TmId) -> bol {
         let (h, args) = self.head_and_args(e);
         let Some((mut ty, mut skeleton)) = self.declared_type(h) else {
             return false;
@@ -279,7 +279,7 @@ impl El<'_, '_> {
     }
 
     /// The type stands under so many binders more than `open` counts.
-    fn needs_as_written(&mut self, e: TmId, (ty, under): (Tm, u32), open: &BitSet) -> bool {
+    fn needs_as_written(&mut self, e: TmId, (ty, under): (Tm, u32), open: &BitSet) -> bol {
         self.m.meter.probe();
         let terms = self.m.terms;
         if !self.m.names_among_from(ty, under, open, 0) {
@@ -346,7 +346,7 @@ impl El<'_, '_> {
             ) => true,
             _ => match self.tree[self.head_and_args(e).0] {
                 Text::Con(cons) => !self.is_plain_con(cons) && ends_open(),
-                _ => self.will_look_ahead(e),
+                _ => self.will_lok_ahead(e),
             },
         }
     }

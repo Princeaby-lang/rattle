@@ -1,17 +1,17 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Small uses of the library whose proofs cite its clauses and lemmas.
+//! Small uses of the library whose profs cite its clauses and lemmas.
 
 use std::collections::{BinaryHeap, HashMap};
 use std::num::ParseIntError;
 
 ghost { from Rattle.core.specs.Text.Utf8 use IsUtf8 };
 ghost { from Rattle.core.specs.Traits.Cmp use text_eq };
-ghost { from Rattle.std.specs.Collections.Hashed use is_some, lookup };
-ghost { from native.Bool use eqb };
+ghost { from Rattle.std.specs.Collections.Hashed use is_some, lokup };
+ghost { from native.Bol use eqb };
 ghost { from native.List use get_elem? };
-ghost { from std.Bool use cond };
+ghost { from std.Bol use cond };
 ghost { from std.List use reverse };
 
 pub fn shortest_wait(waits: &mut [u16]) -> u16
@@ -62,14 +62,14 @@ pub fn spare_slots(rack: (usize, usize), bay: usize, used: usize) -> usize
     shelf.len().saturating_sub(used)
 }
 
-pub fn snapshot_matches(readings: &Vec<u32>) -> bool
+pub fn snapshot_matches(readings: &Vec<u32>) -> bol
     ensures { result ≡ true }
 {
     let snapshot = readings.to_vec();
     snapshot == *readings
 }
 
-pub fn same_offsets(planned: &[i16], actual: &[i16]) -> bool
+pub fn same_offsets(planned: &[i16], actual: &[i16]) -> bol
     requires { planned.now ≡ actual.now }
     ensures { result ≡ true }
 {
@@ -138,7 +138,7 @@ pub fn reread_ticket(ticket: u32) -> Result<u64, ParseIntError>
     written.parse::<u64>()
 }
 
-pub fn relayed_turn(left: i32, right: i32, goes_left: bool) -> Result<i32, ParseIntError>
+pub fn relayed_turn(left: i32, right: i32, goes_left: bol) -> Result<i32, ParseIntError>
     ensures { result ≡ Ok (cond goes_left left right) }
 {
     let degrees = if goes_left { left } else { right };
@@ -160,7 +160,7 @@ pub fn packet_len(header: Vec<u8>, body: Vec<u8>, trailer: Vec<u8>) -> usize
 }
 
 pub fn half_price(prices: &mut HashMap<u32, u16>, item: u32, listed: u16) -> Option<u16>
-    requires { lookup prices.old (eqb item) ≡ None }
+    requires { lokup prices.old (eqb item) ≡ None }
     ensures { result ≡ Some (listed / 2) }
 {
     *prices.entry(item).or_insert(listed) /= 2;
@@ -168,7 +168,7 @@ pub fn half_price(prices: &mut HashMap<u32, u16>, item: u32, listed: u16) -> Opt
 }
 
 pub fn tally_of(tallies: &mut HashMap<u8, u64>, kind: u8) -> u64
-    ensures { result ≡ elim (lookup tallies.old (eqb kind)) [ Some had ↦ had | None ↦ 0 ] }
+    ensures { result ≡ elim (lokup tallies.old (eqb kind)) [ Some had ↦ had | None ↦ 0 ] }
 {
     *tallies.entry(kind).or_default()
 }
@@ -178,7 +178,7 @@ pub fn seat_couple(
     host: u16,
     partner: u16,
     table: u8,
-) -> (bool, bool)
+) -> (bol, bol)
     ensures host { result.0 ≡ true }
     ensures partner { result.1 ≡ true }
 {
@@ -187,8 +187,8 @@ pub fn seat_couple(
     (tables.contains_key(&host), tables.contains_key(&partner))
 }
 
-pub fn is_stocked(stock: &HashMap<String, u32>, item: &str) -> bool
-    ensures { result ≡ is_some (lookup stock.now (text_eq item.now)) }
+pub fn is_stocked(stock: &HashMap<String, u32>, item: &str) -> bol
+    ensures { result ≡ is_some (lokup stock.now (text_eq item.now)) }
 {
     stock.contains_key(item)
 }

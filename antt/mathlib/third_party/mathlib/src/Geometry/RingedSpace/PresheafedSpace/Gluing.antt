@@ -133,8 +133,8 @@ from mathlib.Prelude.Base use
 from mathlib.Prelude.Basic use
     Bijective, ChainCompletePartialOrder-of_complete_lattice,
     ChainCompletePartialOrder-to_partial_order,
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, Finite-of_fintype, Injective, Opposite-coded,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, Finite-of_fintype, Injective, Opposite-coded,
     Opposite-small, PartialOrder-to_preorder, Set, ◌''◌, ◌ᵒᵖ, ◌ᵒᵖ₀, ◌⁻¹'◌, ◌∘◌, ◌⊆◌
 from mathlib.Prelude.Category use
     Category, Category-opposite, Category-to_category_struct, CategoryStruct-comp,
@@ -266,7 +266,7 @@ mod WalkingMultispan where
     pub from mathlib.CategoryTheory.Limits.Shapes.Multiequalizer.WalkingMultispan.Hom use
         fst-at, snd-at
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.GlueData use GlueData
 
   pub mod GlueData where
@@ -297,14 +297,14 @@ pub mod PresheafedSpace where
   -- that the `U i`'s are open subspaces of the glued space.
   pub record GlueData {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C)
       : Type (ℓ ⊔ (κ + 1)) where
-    pub to_glue_data : Root.GlueData (PresheafedSpaceᶜ {ℓ, κ, κ} 𝒞)
+    pub to_glue_data : Rot.GlueData (PresheafedSpaceᶜ {ℓ, κ, κ} 𝒞)
     pub open to_glue_data use *
     pub f_open : (i j : to_glue_data.J.carrier) → IsOpenImmersion ⦃𝒞 = 𝒞⦄ (to_glue_data.f i j)
 
   pub mod GlueData where
     instance pub coded {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C} → Coded (GlueData 𝒞)
-    coded = hlevel (codes, PresheafedSpace.coded, Root.GlueData.coded)
+    coded = hlevel (codes, PresheafedSpace.coded, Rot.GlueData.coded)
 
   from GlueData use coded as GlueData-coded
 
@@ -325,20 +325,20 @@ pub mod PresheafedSpace where
       -- PresheafedSpaces.
       abbrev pub to_top_glue_data : TopCat.GlueData {κ}
       to_top_glue_data =
-          let x : Root.GlueData ⌜ TopCat ⌝ =
-            Root.GlueData.map_glue_data D.to_glue_data (forget 𝒞)
+          let x : Rot.GlueData ⌜ TopCat ⌝ =
+            Rot.GlueData.map_glue_data D.to_glue_data (forget 𝒞)
               ⦃plDF = to_top_glue_data-preserves_limit⦄ in
           record { to_glue_data = x; f_open' = λ i j. IsOpenImmersion.base_open ⦃i = D.f_open i j⦄ }
 
       pub ι-IsOpenEmbedding-has_multicoequalizer :
-          ⦃limC : HasLimits 𝒞⦄ → HasMulticoequalizer (Root.GlueData.diagram D.to_glue_data)
+          ⦃limC : HasLimits 𝒞⦄ → HasMulticoequalizer (Rot.GlueData.diagram D.to_glue_data)
       ι-IsOpenEmbedding-has_multicoequalizer = recode (has_colimit_of_has_colimits_of_shape (
-          MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)))
+          MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)))
 
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ where
       pub ι-IsOpenEmbedding : (D : GlueData 𝒞) ⦃limC : HasLimits 𝒞⦄ (i : D.J.carrier)
           → let instance j = ι-IsOpenEmbedding-has_multicoequalizer D in
-            IsOpenEmbedding ⟦ (⇓ (Root.GlueData.ι D.to_glue_data i)).base ⟧
+            IsOpenEmbedding ⟦ (⇓ (Rot.GlueData.ι D.to_glue_data i)).base ⟧
       unfolding DFunLike.coe TopCat.homeo_of_iso
       ι-IsOpenEmbedding D i =
           let instance cD = D.J.coded in
@@ -359,11 +359,11 @@ pub mod PresheafedSpace where
             λ a b c.
               IsOpenImmersion.forget_preserves_limits_of_right (D.f a c)
                 ⦃hf = GlueData-f_open D a c⦄ (D.f a b) in
-          let glued = Root.GlueData.glued_iso D.to_glue_data (forget 𝒞) in
-          rw (← Root.GlueData.ι-glued_iso-inv D.to_glue_data (forget 𝒞) i,
+          let glued = Rot.GlueData.glued_iso D.to_glue_data (forget 𝒞) in
+          rw (← Rot.GlueData.ι-glued_iso-inv D.to_glue_data (forget 𝒞) i,
               TopCat.coe-comp
-                (Root.GlueData.ι (Root.GlueData.map_glue_data D.to_glue_data (forget 𝒞))
-                  ⦃mulD = Root.GlueData.HasColimit-map_glue_data-diagram D.to_glue_data (forget 𝒞)⦄
+                (Rot.GlueData.ι (Rot.GlueData.map_glue_data D.to_glue_data (forget 𝒞))
+                  ⦃mulD = Rot.GlueData.HasColimit-map_glue_data-diagram D.to_glue_data (forget 𝒞)⦄
                   i)
                 glued.inv)
             (IsOpenEmbedding.comp
@@ -386,7 +386,7 @@ pub mod PresheafedSpace where
         let hpb : HasPullback (D.f i j) (D.f i k) = pullback-base-has_pullback {D = D} i j k in
         let instance ik = GlueData-f_open D i k in
         let instance ik' =
-          Root.GlueData.has_pullback_map_f D.to_glue_data (forget 𝒞)
+          Rot.GlueData.has_pullback_map_f D.to_glue_data (forget 𝒞)
             ⦃plDF = λ i j k.
               let instance h = GlueData-f_open D i k in
               IsOpenImmersion.forget_preserves_limits_of_right (D.f i k) (D.f i j)⦄
@@ -608,7 +608,7 @@ pub mod PresheafedSpace where
               ≡ (IsOpenImmersion.opens_functor (pullback-fst (D.f k i) (D.f k j))).obj
                   ((Opens.map (⇓ (D.t' k i j)).base).obj U)
           E' =
-              let instance it = Root.GlueData.t'_is_iso D.to_glue_data k i j in
+              let instance it = Rot.GlueData.t'_is_iso D.to_glue_data k i j in
               Opens.ext
                 unfold DFunLike.coe OrderHom.of_class SetLike.coe TopCat.Hom.frame_hom in
                   setlem (⇓ (D.t k i)).base (⇓ (D.t i k)).base
@@ -620,10 +620,10 @@ pub mod PresheafedSpace where
                         ⦃pulfg = GlueData-f_has_pullback D.to_glue_data k i j⦄)).base
                     (⇓ (D.t' k i j)).base (⇓ (CategoryTheory.inv (D.t' k i j))).base
                     (sym (comp-base (D.t i k) (D.t k i))
-                      ∙ bq (Root.GlueData.t-inv D.to_glue_data i k)
+                      ∙ bq (Rot.GlueData.t-inv D.to_glue_data i k)
                       ∙ id-base _)
                     (sym (comp-base (D.t k i) (D.t i k))
-                      ∙ bq (Root.GlueData.t-inv D.to_glue_data k i)
+                      ∙ bq (Rot.GlueData.t-inv D.to_glue_data k i)
                       ∙ id-base _)
                     (sym (comp-base (CategoryTheory.inv (D.t' k i j)) (D.t' k i j))
                       ∙ bq (IsIso.inv-hom-id (D.t' k i j))
@@ -635,7 +635,7 @@ pub mod PresheafedSpace where
                         comp-base (D.t' k i j) (
                           pullback-snd (D.f i j) (D.f i k)
                             ⦃pulfg = GlueData-f_has_pullback D.to_glue_data i j k⦄))
-                      ∙ bq (Root.GlueData.t_fac D.to_glue_data k i j)
+                      ∙ bq (Rot.GlueData.t_fac D.to_glue_data k i j)
                       ∙ comp-base
                           (pullback-fst (D.f k i) (D.f k j)
                             ⦃pulfg = GlueData-f_has_pullback D.to_glue_data k i j⦄)
@@ -820,7 +820,7 @@ pub mod PresheafedSpace where
                   (D.f i k)⦄
                 ⦃h1 = IsOpenImmersion.pullback_fst_of_right (D.f k j) ⦃hf = GlueData-f_open D k j⦄
                   (D.f k i)⦄
-                (D.t k i) (D.t' k i j) (Root.GlueData.t_fac D.to_glue_data k i j) U E'
+                (D.t k i) (D.t' k i j) (Rot.GlueData.t_fac D.to_glue_data k i j) U E'
                 (eq_to_hom CategoryStruct.opposite eq)
 
     -- The red and the blue arrows in ![this diagram](https://i.imgur.com/q6X1GJ9.png) commute.
@@ -848,7 +848,7 @@ pub mod PresheafedSpace where
             ≫ inv_app₂
             ≫ (D.V (k, i)).presheaf
               $₁ eq_to_hom opens_op (
-                  in_eq (sym (out_eq (Exists.choose (
+                  in_eq (sym (out_eq (Exists.chose (
                     ∃ᵖ_intro
                       ((Functor.op (Opens.map (⇓ (D.t k i)).base)).obj image_op ≐ V_fst)
                       (λ eq.
@@ -869,13 +869,13 @@ pub mod PresheafedSpace where
         let instance ij = GlueData-f_open D i j in
         let instance ik'' = IsOpenImmersion.pullback_snd_of_left (D.f i j) (D.f i k) in
         let s = snd-inv_app-t-app' D i j k U in
-        let c = Exists.choose (enc s) in
+        let c = Exists.chose (enc s) in
         let P = (D.V (k, i)).presheaf in
         let a1 = IsOpenImmersion.inv_app (pullback-snd (D.f i j) (D.f i k)) U in
         let b1 =
           (⇓ (⇓ (D.t k i)).c).app
             ((IsOpenImmersion.opens_functor (pullback-snd (D.f i j) (D.f i k))).obj U ᵒᵖ₀) in
-        let e = out_eq (Exists.choose_spec (enc s)) in
+        let e = out_eq (Exists.chose_spec (enc s)) in
         let m =
           sym (Functor.map-comp P _ _)
           ∙ ap (P $₁◌) (
@@ -923,7 +923,7 @@ pub mod PresheafedSpace where
               ≫ IsOpenImmersion.inv_app f₂ V₁
               ≫ (D.V (k, i)).presheaf
                 $₁ eq_to_hom s (
-                    in_eq (sym (out_eq (Exists.choose (
+                    in_eq (sym (out_eq (Exists.chose (
                       ∃ᵖ_intro E
                         (λ e. L e ≡ᵖ R)
                         (λ e. L e ≡ R)
@@ -943,7 +943,7 @@ pub mod PresheafedSpace where
 
       mod _ ⦃limC : HasLimits 𝒞⦄ (i j : D.J.carrier) (U : Opens (↥₁ (D.U i).carrier)) where
         pub ι-image-preimage-eq :
-            (Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+            (Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
               ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)
             ≡ (IsOpenImmersion.opens_functor (D.f j i) ⦃H = GlueData-f_open D j i⦄).obj
                 ((Opens.map (⇓ (D.t j i)).base).obj ((Opens.map (⇓ (D.f i j)).base).obj U))
@@ -958,10 +958,10 @@ pub mod PresheafedSpace where
                 let instance cD = D.J.coded in
                 let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                 let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                ⟦ (Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+                ⟦ (Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                   ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U) ⟧
-                ≡ ⟦ (⇓ (Root.GlueData.ι D.to_glue_data j)).base ⟧
-                  ⁻¹' (⟦ (⇓ (Root.GlueData.ι D.to_glue_data i)).base ⟧ '' ⟦ U ⟧)
+                ≡ ⟦ (⇓ (Rot.GlueData.ι D.to_glue_data j)).base ⟧
+                  ⁻¹' (⟦ (⇓ (Rot.GlueData.ι D.to_glue_data i)).base ⟧ '' ⟦ U ⟧)
             h₁ = unfold DFunLike.coe OrderHom.of_class SetLike.coe TopCat.Hom.frame_hom in refl
 
             pl : (a b c : D.J.carrier) → PreservesLimit (cospan (D.f a b) (D.f a c)) (forget 𝒞)
@@ -973,54 +973,54 @@ pub mod PresheafedSpace where
                 → let instance cD = D.J.coded in
                   let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                   let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                  (⇓ (Root.GlueData.ι D.to_glue_data k)).base
-                  ≡ Root.GlueData.ι (to_top_glue_data D).to_glue_data k
-                    ≫ (Root.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv
-            hι k = sym (Root.GlueData.ι-glued_iso-inv D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ k)
+                  (⇓ (Rot.GlueData.ι D.to_glue_data k)).base
+                  ≡ Rot.GlueData.ι (to_top_glue_data D).to_glue_data k
+                    ≫ (Rot.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv
+            hι k = sym (Rot.GlueData.ι-glued_iso-inv D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ k)
 
             inj :
                 let instance cD = D.J.coded in
                 let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                 let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                Injective ⟦ (Root.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv ⟧
+                Injective ⟦ (Rot.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv ⟧
             inj = (TopCat.Mono-iff_Injective _).0 (
                 IsIso.mono_of_iso _
                   ⦃isof = Iso.is_iso_inv
-                    (Root.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄)⦄)
+                    (Rot.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄)⦄)
 
             h₂ :
                 let instance cD = D.J.coded in
                 let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                 let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                ⟦ (⇓ (Root.GlueData.ι D.to_glue_data j)).base ⟧
-                  ⁻¹' (⟦ (⇓ (Root.GlueData.ι D.to_glue_data i)).base ⟧ '' ⟦ U ⟧)
-                ≡ ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧
-                  ⁻¹' (⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧ '' ⟦ U ⟧)
+                ⟦ (⇓ (Rot.GlueData.ι D.to_glue_data j)).base ⟧
+                  ⁻¹' (⟦ (⇓ (Rot.GlueData.ι D.to_glue_data i)).base ⟧ '' ⟦ U ⟧)
+                ≡ ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧
+                  ⁻¹' (⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧ '' ⟦ U ⟧)
             h₂ =
                 ap₂ (λ f g. Set.preimage f (Set.image g ⟦ U ⟧))
                   (ap (λ h. ⟦ h ⟧) (hι j) ∙ TopCat.coe-comp _ _)
                   (ap (λ h. ⟦ h ⟧) (hι i) ∙ TopCat.coe-comp _ _)
                 ∙ ap
                     (Set.preimage (
-                      ⟦ (Root.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv ⟧
-                      ∘ ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧))
+                      ⟦ (Rot.GlueData.glued_iso D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄).inv ⟧
+                      ∘ ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧))
                     (Set.image-comp _ _ ⟦ U ⟧)
                 ∙ Set.preimage-comp
-                ∙ ap (Set.preimage ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧)
+                ∙ ap (Set.preimage ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧)
                     (Set.preimage-image-eq _ inj)
 
             bij : Bijective ⟦ (to_top_glue_data D).t j i ⟧
             bij =
                 ConcreteCategory.Bijective-of_IsIso ⦃flFC = _⦄ ⦃conCFC = TopCat.concrete_category⦄
                   ((to_top_glue_data D).t j i)
-                  ⦃isof = Root.GlueData.t_is_iso (to_top_glue_data D).to_glue_data j i⦄
+                  ⦃isof = Rot.GlueData.t_is_iso (to_top_glue_data D).to_glue_data j i⦄
 
             hid : (s : Set (↥₁ ((to_top_glue_data D).V (i, j))))
                 → ⟦ (to_top_glue_data D).t j i ⟧ ∘ ⟦ (to_top_glue_data D).t i j ⟧ '' s ≡ s
             hid s =
                 ap (λ h. Set.image h s)
                   (sym (TopCat.coe-comp ((to_top_glue_data D).t i j) ((to_top_glue_data D).t j i))
-                    ∙ ap (λ f. ⟦ f ⟧) (Root.GlueData.t-inv (to_top_glue_data D).to_glue_data i j)
+                    ∙ ap (λ f. ⟦ f ⟧) (Rot.GlueData.t-inv (to_top_glue_data D).to_glue_data i j)
                     ∙ TopCat.coe-id _)
                 ∙ Set.image-id' s
 
@@ -1050,8 +1050,8 @@ pub mod PresheafedSpace where
             (D.U i).presheaf.obj (U ᵒᵖ₀)
             ⟶⟨ 𝒞 ⟩
               (D.U j).presheaf.obj (
-                ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj (
-                  (IsOpenEmbedding.functor {f = (⇓ (Root.GlueData.ι D.to_glue_data i)).base}
+                ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj (
+                  (IsOpenEmbedding.functor {f = (⇓ (Rot.GlueData.ι D.to_glue_data i)).base}
                       (ι-IsOpenEmbedding D i)).obj
                     U)) ᵒᵖ₀)
         opens_image_preimage_map =
@@ -1088,11 +1088,11 @@ pub mod PresheafedSpace where
                     (Opens.map (⇓ (pullback-fst (D.f j i) (D.f j k) ≫ D.t j i ≫ D.f i j)).base).obj
                       U)) ᵒᵖ₀
                   ≐ (Functor.op (Opens.map (⇓ (D.f j k)).base)).obj (
-                      ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+                      ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                         ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀)).
                 opens_image_preimage_map D i j U
                   ≫ (⇓ (⇓ (D.f j k)).c).app (
-                      ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+                      ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                         ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀)
                 ≡ (⇓ (⇓ (pullback-fst (D.f j i) (D.f j k) ≫ D.t j i ≫ D.f i j)).c).app (U ᵒᵖ₀)
                   ≫ IsOpenImmersion.inv_app (pullback-snd (D.f j i) (D.f j k)) (
@@ -1167,7 +1167,7 @@ pub mod PresheafedSpace where
         → let instance ik = opens_image_preimage_map-app'-has_pullback {D = D} i j k in
           let instance l = opens_image_preimage_map-app'-is_open_immersion {D = D} i j k in
           let V₁ =
-            ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+            ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
               ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀ in
           let f₁ = ⇓ (pullback-fst (D.f j i) (D.f j k) ≫ D.t j i ≫ D.f i j) in
           let g = pullback-snd (D.f j i) (D.f j k) in
@@ -1180,7 +1180,7 @@ pub mod PresheafedSpace where
             (⇓ f₁.c).app (U ᵒᵖ₀)
             ≫ IsOpenImmersion.inv_app g W
             ≫ (D.V (j, k)).presheaf $₁ eq_to_hom CategoryStruct.opposite eq in
-          lhs ≡ rhs (Exists.choose (
+          lhs ≡ rhs (Exists.chose (
               ∃ᵖ_intro E
                 (λ eq. lhs ≡ᵖ rhs eq)
                 (λ eq. lhs ≡ rhs eq)
@@ -1194,13 +1194,13 @@ pub mod PresheafedSpace where
       pub opens_image_preimage_map-app_assoc :
           (i j k : D.J.carrier) (U : Opens (↥₁ (D.U i).carrier)) {X' : C}
           (f' : ((TopCat.Presheaf.pushforward 𝒞 (⇓ (D.f j k)).base).obj (D.V (j, k)).presheaf).obj (
-              ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+              ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                 ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀)
             ⟶⟨ 𝒞 ⟩ X')
           → let instance ik = opens_image_preimage_map-app'-has_pullback {D = D} i j k in
             let instance l = opens_image_preimage_map-app'-is_open_immersion {D = D} i j k in
             let W =
-              ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+              ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                 ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀ in
             let s = ⇓ (pullback-fst (D.f j i) (D.f j k) ≫ D.t j i ≫ D.f i j) in
             let g = pullback-snd (D.f j i) (D.f j k) in
@@ -1216,7 +1216,7 @@ pub mod PresheafedSpace where
             a ≫ b ≫ f'
             ≡ c
               ≫ d
-              ≫ e (Exists.choose (
+              ≫ e (Exists.chose (
                   ∃ᵖ_intro E
                     (λ eq. a ≫ b ≡ᵖ c ≫ d ≫ e eq)
                     (λ eq. a ≫ b ≡ c ≫ d ≫ e eq)
@@ -1245,12 +1245,12 @@ pub mod PresheafedSpace where
           let instance cD = D.J.coded in
           let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
           let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-          componentwise_diagram (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)) (
+          componentwise_diagram (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)) (
             (IsOpenEmbedding.functor
                 {f = (⇓ (
-                  Root.GlueData.ι D.to_glue_data
+                  Rot.GlueData.ι D.to_glue_data
                     ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-                        (Root.GlueData.diagram D.to_glue_data)))⦄
+                        (Rot.GlueData.diagram D.to_glue_data)))⦄
                     i)).base}
                 (ι-IsOpenEmbedding D i)).obj
               U)
@@ -1264,19 +1264,19 @@ pub mod PresheafedSpace where
       diagram_over_open_π U j = limit-π (diagram_over_open U) ((WalkingMultispan.right j) ᵒᵖ₀)
 
       pub ι_inv_app_π_app-has_colimit :
-          HasColimit (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+          HasColimit (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
       ι_inv_app_π_app-has_colimit = has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-            (Root.GlueData.diagram D.to_glue_data))
+            (Rot.GlueData.diagram D.to_glue_data))
 
       pub ι_inv_app_π_app-map_functor-obj-eq :
           {i : D.J.carrier} (U : Opens (↥₁ (D.U i).carrier)) (j k : D.J.carrier)
           → (Functor.op (Opens.map (⇓ (D.f j k)).base)).obj (
-              ((Opens.map (⇓ (Root.GlueData.ι D.to_glue_data j)).base).obj
+              ((Opens.map (⇓ (Rot.GlueData.ι D.to_glue_data j)).base).obj
                 ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀)
             ≐ ((Opens.map
                   (⇓ (
                     colimit-ι
-                      (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+                      (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
                       (WalkingMultispan.left (j, k)))).base).obj
                 ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀
       unfolding DFunLike.coe OrderHom.of_class SetLike.coe TopCat.Hom.frame_hom
@@ -1378,15 +1378,15 @@ pub mod PresheafedSpace where
                 ≫ D.f i j
         tf j k =
             let G = GlueData-f_has_pullback D.to_glue_data in
-            ap (D.t' j k i ≫◌) (sym (Root.GlueData.t_fac_assoc D.to_glue_data k i j (D.f i k)))
-            ∙ Root.GlueData.t'-comp-eq-pullback_symmetry_assoc D.to_glue_data i j k
+            ap (D.t' j k i ≫◌) (sym (Rot.GlueData.t_fac_assoc D.to_glue_data k i j (D.f i k)))
+            ∙ Rot.GlueData.t'-comp-eq-pullback_symmetry_assoc D.to_glue_data i j k
                 (pullback-snd (D.f i j) (D.f i k) ⦃pulfg = G i j k⦄ ≫ D.f i k)
             ∙ ap ((pullback_symmetry (D.f j k) (D.f j i) ⦃pulfg = G j k i⦄).hom ≫◌) (
                 ap (D.t' j i k ≫◌) (
                   pullback_symmetry-hom-comp-snd_assoc (D.f i k) (D.f i j) ⦃pulfg = G i k j⦄
                     (D.f i k)
                   ∙ pullback-condition {f = D.f i k} ⦃pulfg = G i k j⦄)
-                ∙ Root.GlueData.t_fac_assoc D.to_glue_data j i k (D.f i j))
+                ∙ Rot.GlueData.t_fac_assoc D.to_glue_data j i k (D.f i j))
 
         pre : {A B Z : C} {a : A ⟶⟨ 𝒞 ⟩ B} {f g : B ⟶⟨ 𝒞 ⟩ Z} → f ≡ g → a ≫ f ≡ a ≫ g
         pre {a} e = ap (a ≫◌) e
@@ -1488,7 +1488,7 @@ pub mod PresheafedSpace where
                 ≐ ((Opens.map
                       (⇓ (
                         colimit-ι
-                          (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+                          (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
                           (WalkingMultispan.right i))).base).obj
                     ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀).
               ι_inv_app D U ≫ diagram_over_open_π D U i
@@ -1506,7 +1506,7 @@ pub mod PresheafedSpace where
                     (ι-IsOpenEmbedding D i))))))),
           let instance h = GlueData-f_open D i i in
             limit-lift-π {F = diagram_over_open D U} _ (WalkingMultispan.right i ᵒᵖ₀)
-            ∙ c (congr_app (Root.GlueData.t-id D.to_glue_data i) _)
+            ∙ c (congr_app (Rot.GlueData.t-id D.to_glue_data i) _)
             ∙ c (k (id-c-app (D.V (i, i)) _) ∙ sym (Functor.map-comp (D.V (i, i)).presheaf _ _))
             ∙ d (IsOpenImmersion.inv_naturality_assoc (D.f i i) _ _)
             ∙ IsOpenImmersion.app-inv-app'_assoc (D.f i i) U hU _
@@ -1542,9 +1542,9 @@ pub mod PresheafedSpace where
           ≐ ((Opens.map
                 (⇓ (
                   colimit-ι
-                    (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+                    (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
                     (WalkingMultispan.right i))).base).obj
-              ((IsOpenEmbedding.functor {f = (⇓ (Root.GlueData.ι D.to_glue_data i)).base}
+              ((IsOpenEmbedding.functor {f = (⇓ (Rot.GlueData.ι D.to_glue_data i)).base}
                   (ι-IsOpenEmbedding D i)).obj
                 U)) ᵒᵖ₀
       ι_inv_app_π_eq_map-map_functor-obj-eq = obtain (ι_inv_app-π D U) λ e _. e
@@ -1555,7 +1555,7 @@ pub mod PresheafedSpace where
             ((Opens.map
                 (⇓ (
                   colimit-ι
-                    (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+                    (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
                     (WalkingMultispan.right i))).base).obj
               ((IsOpenEmbedding.functor (ι-IsOpenEmbedding D i)).obj U)) ᵒᵖ₀)
           ⟶⟨ 𝒞 ⟩ (D.U i).presheaf.obj (U ᵒᵖ₀)
@@ -1577,9 +1577,9 @@ pub mod PresheafedSpace where
         comp-c-app-cast id id-c-app-cast
     π-ι_inv_app-π D i j U =
         let F = diagram_over_open D U in
-        let G = MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data) in
+        let G = MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data) in
         let W =
-          (IsOpenEmbedding.functor {f = (⇓ (Root.GlueData.ι D.to_glue_data i)).base}
+          (IsOpenEmbedding.functor {f = (⇓ (Rot.GlueData.ι D.to_glue_data i)).base}
               (ι-IsOpenEmbedding D i)).obj
             U in
         let s = (record { out = WalkingMultispan.Hom.snd-at (i, j) }) ᵒᵖ₁ in
@@ -1596,7 +1596,7 @@ pub mod PresheafedSpace where
                 ⦃monof = IsIso.mono_of_iso _
                   ⦃isof = NatIso.is_iso_app_of_is_iso (⇓ (D.t i j)).c
                     ⦃isoα = c_is_iso_of_iso (D.t i j)
-                      ⦃isof = Root.GlueData.t_is_iso D.to_glue_data i j⦄⦄
+                      ⦃isof = Rot.GlueData.t_is_iso D.to_glue_data i j⦄⦄
                     ((Opens.map (⇓ (D.f j i)).base).obj
                       ((Opens.map (⇓ (colimit-ι G (WalkingMultispan.right j))).base).obj W) ᵒᵖ₀)⦄⦄⦄
               _
@@ -1677,9 +1677,9 @@ pub mod PresheafedSpace where
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : GlueData 𝒞) ⦃limC : HasLimits 𝒞⦄
         (i : D.J.carrier)
         → let instance ilimC = ι-IsOpenEmbedding-has_multicoequalizer D in
-          IsOpenImmersion (Root.GlueData.ι D.to_glue_data i)
+          IsOpenImmersion (Rot.GlueData.ι D.to_glue_data i)
     ι_is_open_immersion D i =
-        let M = MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data) in
+        let M = MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data) in
         let h = ι-IsOpenEmbedding D i in
         record {
           base_open' = h;
@@ -1704,7 +1704,7 @@ pub mod PresheafedSpace where
       --  Uⱼ ⟶ X
       -- ```
       unfoldable pub v_pullback_cone_is_limit :
-          (i j : D.J.carrier) → IsLimit (Root.GlueData.v_pullback_cone D.to_glue_data i j)
+          (i j : D.J.carrier) → IsLimit (Rot.GlueData.v_pullback_cone D.to_glue_data i j)
       v_pullback_cone_is_limit i j =
           let instance cD = D.J.coded in
           let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
@@ -1718,13 +1718,13 @@ pub mod PresheafedSpace where
                 Set.range
                   ⟦ (⇓ (
                     PullbackCone.fst
-                      {f = Root.GlueData.ι D.to_glue_data
+                      {f = Rot.GlueData.ι D.to_glue_data
                         ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (
-                          MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)))⦄
+                          MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)))⦄
                         i}
-                      {g = Root.GlueData.ι D.to_glue_data
+                      {g = Rot.GlueData.ι D.to_glue_data
                         ⦃mulD = recode (has_colimit_of_has_colimits_of_shape (
-                          MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)))⦄
+                          MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)))⦄
                         j}
                       s)).base ⟧
                 ⊆ Set.range ⟦ (⇓ (D.f i j)).base ⟧ =
@@ -1736,8 +1736,8 @@ pub mod PresheafedSpace where
               let hb : let instance cD = D.J.coded in
                   let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                   let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                  (⇓ (PullbackCone.fst s)).base ≫ (⇓ (Root.GlueData.ι D.to_glue_data i)).base
-                  ≡ (⇓ (PullbackCone.snd s)).base ≫ (⇓ (Root.GlueData.ι D.to_glue_data j)).base =
+                  (⇓ (PullbackCone.fst s)).base ≫ (⇓ (Rot.GlueData.ι D.to_glue_data i)).base
+                  ≡ (⇓ (PullbackCone.snd s)).base ≫ (⇓ (Rot.GlueData.ι D.to_glue_data j)).base =
                 sym (comp-base _ _)
                 ∙ ap (λ f. (⇓ f).base) (PullbackCone.condition s)
                 ∙ comp-base _ _ in
@@ -1745,37 +1745,37 @@ pub mod PresheafedSpace where
                   let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                   let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
                   (⇓ (PullbackCone.fst s)).base
-                    ≫ Root.GlueData.ι (to_top_glue_data D).to_glue_data i
+                    ≫ Rot.GlueData.ι (to_top_glue_data D).to_glue_data i
                   ≡ (⇓ (PullbackCone.snd s)).base
-                    ≫ Root.GlueData.ι (to_top_glue_data D).to_glue_data j =
+                    ≫ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j =
                 ap ((⇓ (PullbackCone.fst s)).base ≫◌)
-                  (sym (Root.GlueData.ι-glued_iso-hom D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ i))
+                  (sym (Rot.GlueData.ι-glued_iso-hom D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ i))
                 ∙ sym (Category.assoc _ _ _)
                 ∙ Reassoc.eq-whisker' hb _
                 ∙ Category.assoc _ _ _
                 ∙ ap ((⇓ (PullbackCone.snd s)).base ≫◌)
-                    (Root.GlueData.ι-glued_iso-hom D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ j) in
+                    (Rot.GlueData.ι-glued_iso-hom D.to_glue_data (forget 𝒞) ⦃plDF = pl⦄ j) in
               let h2 : let instance cD = D.J.coded in
                   let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                   let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-                  ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧
+                  ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧
                     '' Set.range ⟦ (⇓ (PullbackCone.fst s)).base ⟧
-                  ⊆ Set.range ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧ =
+                  ⊆ Set.range ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧ =
                 rw (← Set.image-univ {f = ⟦ (⇓ (PullbackCone.fst s)).base ⟧},
                     ← Set.image-comp {α = ↥₁ s.pt.carrier} _ _ Set.univ,
                     ← TopCat.coe-comp (⇓ (PullbackCone.fst s)).base
-                      (Root.GlueData.ι (to_top_glue_data D).to_glue_data i),
+                      (Rot.GlueData.ι (to_top_glue_data D).to_glue_data i),
                     hc,
                     TopCat.coe-comp {X = s.pt.carrier} (⇓ (PullbackCone.snd s)).base
-                      (Root.GlueData.ι (to_top_glue_data D).to_glue_data j),
+                      (Rot.GlueData.ι (to_top_glue_data D).to_glue_data j),
                     Set.image-comp {α = ↥₁ s.pt.carrier} _ _ Set.univ)
                   (Set.image-subset-range _ _) in
               let hr : let instance cD = D.J.coded in
                   let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
                   let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
                   Set.range ⟦ (⇓ (PullbackCone.fst s)).base ⟧
-                  ⊆ ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧
-                    ⁻¹' Set.range ⟦ Root.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧ =
+                  ⊆ ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data i ⟧
+                    ⁻¹' Set.range ⟦ Rot.GlueData.ι (to_top_glue_data D).to_glue_data j ⟧ =
                 Set.image-subset_iff.0 h2 in
               subst (λ S. Set.range ⟦ (⇓ (PullbackCone.fst s)).base ⟧ ⊆ S)
                 (TopCat.GlueData.preimage-range (to_top_glue_data D) j i) hr in
@@ -1785,22 +1785,22 @@ pub mod PresheafedSpace where
               in_and (in_eq L) (
                 in_and
                   (in_eq (
-                    (cancel_Mono (Root.GlueData.ι D.to_glue_data j)
-                        ⦃monof = IsOpenImmersion.mono (Root.GlueData.ι D.to_glue_data j)⦄).0
+                    (cancel_Mono (Rot.GlueData.ι D.to_glue_data j)
+                        ⦃monof = IsOpenImmersion.mono (Rot.GlueData.ι D.to_glue_data j)⦄).0
                       (Category.assoc l _ _
                         ∙ ap (λ h. l ≫ h)
                             (sym (PullbackCone.condition
-                                (Root.GlueData.v_pullback_cone D.to_glue_data i j)))
+                                (Rot.GlueData.v_pullback_cone D.to_glue_data i j)))
                         ∙ sym (Category.assoc l _ _)
-                        ∙ ap (λ h. h ≫ Root.GlueData.ι D.to_glue_data i) L
+                        ∙ ap (λ h. h ≫ Rot.GlueData.ι D.to_glue_data i) L
                         ∙ PullbackCone.condition s)))
                   (in_all λ m. in_all λ e₁. in_all λ _.
                     in_eq
                       (IsOpenImmersion.lift_uniq (D.f i j) (PullbackCone.fst s) H m (out_eq e₁)))))
 
-      pub ι-JointlySurjective : (x : ↥₁ (Root.GlueData.glued D.to_glue_data).carrier)
+      pub ι-JointlySurjective : (x : ↥₁ (Rot.GlueData.glued D.to_glue_data).carrier)
           → ∃₂ λ (i : D.J.carrier) (y : ↥₁ (D.U i).carrier).
-            ⟦ (⇓ (Root.GlueData.ι D.to_glue_data i)).base ⟧ y ≡ x
+            ⟦ (⇓ (Rot.GlueData.ι D.to_glue_data i)).base ⟧ y ≡ x
       unfolding DFunLike.coe
       ι-JointlySurjective x =
           mathlib.CategoryTheory.GlueData.GlueData.ι-JointlySurjective D.to_glue_data
@@ -1835,22 +1835,22 @@ pub mod SheafedSpace where
   -- that the `U i`'s are open subspaces of the glued space.
   pub record GlueData {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C)
       : Type (ℓ ⊔ (κ + 1)) where
-    pub to_glue_data : Root.GlueData (SheafedSpaceᶜ {ℓ, κ, κ} 𝒞)
+    pub to_glue_data : Rot.GlueData (SheafedSpaceᶜ {ℓ, κ, κ} 𝒞)
     pub open to_glue_data use *
     pub f_open : (i j : to_glue_data.J.carrier) → IsOpenImmersion ⦃𝒞 = 𝒞⦄ (to_glue_data.f i j)
 
   pub mod GlueData where
     instance pub coded {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C} → Coded (GlueData 𝒞)
-    coded = hlevel (codes, SheafedSpace.coded, Root.GlueData.coded)
+    coded = hlevel (codes, SheafedSpace.coded, Rot.GlueData.coded)
 
     mod _ {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : GlueData 𝒞) where
       -- The glue data of presheafed spaces associated to a family of glue data of sheafed spaces.
       abbrev pub to_presheafed_space_glue_data : PresheafedSpace.GlueData 𝒞
       to_presheafed_space_glue_data =
           let instance cD = D.J.coded in
-          let x : Root.GlueData (PresheafedSpaceᶜ 𝒞) =
-            Root.GlueData.map_glue_data D.to_glue_data (forget_to_presheafed_space 𝒞)
+          let x : Rot.GlueData (PresheafedSpaceᶜ 𝒞) =
+            Rot.GlueData.map_glue_data D.to_glue_data (forget_to_presheafed_space 𝒞)
               ⦃plDF = λ i j k.
                 let instance ik : IsOpenImmersion (D.f i k) = D.f_open i k in
                 let instance ik' =
@@ -1860,29 +1860,29 @@ pub mod SheafedSpace where
           let instance cx = x.J.coded in record { to_glue_data = x; f_open = recode D.f_open }
 
       pub iso_presheafed_space-has_multicoequalizer : ⦃limC : HasLimits 𝒞⦄
-          → HasMulticoequalizer (Root.GlueData.diagram (to_presheafed_space_glue_data).to_glue_data)
+          → HasMulticoequalizer (Rot.GlueData.diagram (to_presheafed_space_glue_data).to_glue_data)
       iso_presheafed_space-has_multicoequalizer = recode (has_colimit_of_has_colimits_of_shape (
           MultispanIndex.multispan
-            (Root.GlueData.diagram (to_presheafed_space_glue_data).to_glue_data)))
+            (Rot.GlueData.diagram (to_presheafed_space_glue_data).to_glue_data)))
 
       pub iso_presheafed_space-has_multicoequalizer_diagram :
-          ⦃limC : HasLimits 𝒞⦄ → HasMulticoequalizer (Root.GlueData.diagram D.to_glue_data)
+          ⦃limC : HasLimits 𝒞⦄ → HasMulticoequalizer (Rot.GlueData.diagram D.to_glue_data)
       iso_presheafed_space-has_multicoequalizer_diagram = recode (
           has_colimit_of_has_colimits_of_shape (MultispanIndex.multispan
-            (Root.GlueData.diagram D.to_glue_data)))
+            (Rot.GlueData.diagram D.to_glue_data)))
 
       -- The gluing as sheafed spaces is isomorphic to the gluing as presheafed spaces.
       abbrev pub iso_presheafed_space : ⦃limC : HasLimits 𝒞⦄
-          → (Root.GlueData.glued D.to_glue_data
+          → (Rot.GlueData.glued D.to_glue_data
               ⦃mulD = iso_presheafed_space-has_multicoequalizer_diagram⦄).to_presheafed_space
             ≅⟨ PresheafedSpaceᶜ 𝒞 ⟩
-              Root.GlueData.glued to_presheafed_space_glue_data.to_glue_data
+              Rot.GlueData.glued to_presheafed_space_glue_data.to_glue_data
                 ⦃mulD = iso_presheafed_space-has_multicoequalizer⦄
       iso_presheafed_space =
           let instance cD = D.J.coded in
           let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
           let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-          Root.GlueData.glued_iso D.to_glue_data (forget_to_presheafed_space 𝒞)
+          Rot.GlueData.glued_iso D.to_glue_data (forget_to_presheafed_space 𝒞)
             ⦃mulD = iso_presheafed_space-has_multicoequalizer_diagram⦄
             ⦃plDF = λ i j k.
               let instance ik : IsOpenImmersion (D.f i k) = D.f_open i k in
@@ -1893,11 +1893,11 @@ pub mod SheafedSpace where
       pub ι-iso_presheafed_space-inv : ⦃limC : HasLimits 𝒞⦄ (i : D.J.carrier)
           → let instance ilimC = iso_presheafed_space-has_multicoequalizer_diagram in
             let instance ilimC' = iso_presheafed_space-has_multicoequalizer in
-            Root.GlueData.ι (to_presheafed_space_glue_data).to_glue_data i
+            Rot.GlueData.ι (to_presheafed_space_glue_data).to_glue_data i
               ≫ (iso_presheafed_space).inv
-            ≡ (⇓ (Root.GlueData.ι D.to_glue_data i)).hom
+            ≡ (⇓ (Rot.GlueData.ι D.to_glue_data i)).hom
       ι-iso_presheafed_space-inv i =
-          Root.GlueData.ι-glued_iso-inv D.to_glue_data (forget_to_presheafed_space 𝒞)
+          Rot.GlueData.ι-glued_iso-inv D.to_glue_data (forget_to_presheafed_space 𝒞)
             ⦃plDF = λ i j k.
               let instance ik : IsOpenImmersion (D.f i k) = D.f_open i k in
               preserves_limit_of_creates_limit_and_has_limit (cospan (D.f i j) (D.f i k))
@@ -1910,7 +1910,7 @@ pub mod SheafedSpace where
         ⦃limC : HasLimits 𝒞⦄ where
       pub ι_is_open_immersion : (i : D.J.carrier)
           → let instance j = iso_presheafed_space-has_multicoequalizer_diagram D in
-            IsOpenImmersion (Root.GlueData.ι D.to_glue_data i)
+            IsOpenImmersion (Rot.GlueData.ι D.to_glue_data i)
       ι_is_open_immersion i =
           let D' = to_presheafed_space_glue_data D in
           let glue = D'.to_glue_data in
@@ -1927,28 +1927,28 @@ pub mod SheafedSpace where
             rw (← ι-iso_presheafed_space-inv D i) (
               enc (
                 PresheafedSpace.IsOpenImmersion.comp
-                  (Root.GlueData.ι glue
+                  (Rot.GlueData.ι glue
                     ⦃mulD = recode (
                       has_colimit_of_has_colimits_of_shape
                         ⦃cosJC = PresheafedSpace.has_colimits_of_shape
                           ⦃cosJ = TopCat.top_cat_has_colimits_of_shape (WalkingMultispan P)
                             ⦃smallJ = sm⦄⦄⦄
-                        (MultispanIndex.multispan (Root.GlueData.diagram glue)))⦄
+                        (MultispanIndex.multispan (Rot.GlueData.diagram glue)))⦄
                     i)
                   ⦃H = PresheafedSpace.GlueData.ι_is_open_immersion D' i⦄
-                  {Z = (Root.GlueData.glued D.to_glue_data
+                  {Z = (Rot.GlueData.glued D.to_glue_data
                     ⦃mulD = recode (
                       has_colimit_of_has_colimits_of_shape
                         ⦃cosJC = has_colimits_of_shape (WalkingMultispan Q) ⦃smallJ = sq⦄⦄
                         (MultispanIndex.multispan
-                          (Root.GlueData.diagram D.to_glue_data)))⦄).to_presheafed_space}
+                          (Rot.GlueData.diagram D.to_glue_data)))⦄).to_presheafed_space}
                   e.inv
                   ⦃hg = PresheafedSpace.IsOpenImmersion.of_is_iso e.inv
                     ⦃isof = Iso.is_iso_inv e⦄⦄)))
 
-      pub ι-JointlySurjective : (x : ↥₁ (Root.GlueData.glued D.to_glue_data).carrier)
+      pub ι-JointlySurjective : (x : ↥₁ (Rot.GlueData.glued D.to_glue_data).carrier)
           → ∃₂ λ (i : D.J.carrier) (y : ↥₁ (D.U i).carrier).
-            ⟦ (⇓ (⇓ (Root.GlueData.ι D.to_glue_data i)).hom).base ⟧ y ≡ x
+            ⟦ (⇓ (⇓ (Rot.GlueData.ι D.to_glue_data i)).hom).base ⟧ y ≡ x
       unfolding DFunLike.coe
       ι-JointlySurjective x =
           let a = MultispanShape.prod D.J.carrier ⦃cι = D.J.coded⦄ in
@@ -1985,12 +1985,12 @@ pub mod SheafedSpace where
     unfoldable pub v_pullback_cone_is_limit {ℓ κ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (D : GlueData 𝒞) ⦃limC : HasLimits 𝒞⦄
         (i j : D.J.carrier)
-        → IsLimit (Root.GlueData.v_pullback_cone D.to_glue_data i j)
+        → IsLimit (Rot.GlueData.v_pullback_cone D.to_glue_data i j)
     v_pullback_cone_is_limit ⦃𝒞⦄ D i j =
         let instance cD = D.J.coded in
         let instance cD' = (MultispanShape.prod D.J.carrier).R.coded in
         let instance cD'' = (MultispanShape.prod D.J.carrier).L.coded in
-        Root.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data (forget_to_presheafed_space 𝒞)
+        Rot.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data (forget_to_presheafed_space 𝒞)
           ⦃mulD = iso_presheafed_space-has_multicoequalizer_diagram D⦄
           ⦃plDF = λ i j k.
             let instance ik : IsOpenImmersion (D.f i k) = D.f_open i k in
@@ -2000,8 +2000,8 @@ pub mod SheafedSpace where
               ⦃limitKF = IsOpenImmersion.has_limit_cospan_forget_of_right (D.f i k) (D.f i j)⦄⦄
           i j
           ⦃rlDi = CreatesLimit-to_reflects_limit
-            ⦃i = IsOpenImmersion.forget_creates_pullback_of_right (Root.GlueData.ι D.to_glue_data j)
-              (Root.GlueData.ι D.to_glue_data i) ⦃H = ι_is_open_immersion D j⦄⦄⦄
+            ⦃i = IsOpenImmersion.forget_creates_pullback_of_right (Rot.GlueData.ι D.to_glue_data j)
+              (Rot.GlueData.ι D.to_glue_data i) ⦃H = ι_is_open_immersion D j⦄⦄⦄
           (PresheafedSpace.GlueData.v_pullback_cone_is_limit (to_presheafed_space_glue_data D) i j)
 
   from GlueData use coded as GlueData-coded
@@ -2028,13 +2028,13 @@ pub mod LocallyRingedSpace where
   -- We can then glue the spaces `U i` together by identifying `V i j` with `V j i`, such
   -- that the `U i`'s are open subspaces of the glued space.
   pub record GlueData {ℓ} : Type (ℓ + 1) where
-    pub to_glue_data : Root.GlueData ⌜ LocallyRingedSpace {ℓ} ⌝
+    pub to_glue_data : Rot.GlueData ⌜ LocallyRingedSpace {ℓ} ⌝
     pub open to_glue_data use *
     pub f_open : (i j : to_glue_data.J.carrier) → IsOpenImmersion (to_glue_data.f i j)
 
   pub mod GlueData where
     instance pub coded {ℓ} : Coded (GlueData {ℓ})
-    coded = hlevel (codes, LocallyRingedSpace.coded, Root.GlueData.coded)
+    coded = hlevel (codes, LocallyRingedSpace.coded, Rot.GlueData.coded)
 
   from GlueData use coded as GlueData-coded
 
@@ -2047,8 +2047,8 @@ pub mod LocallyRingedSpace where
         (D : GlueData {ℓ}) → SheafedSpace.GlueData ⌜ CommRingCat {ℓ} ⌝
     to_sheafed_space_glue_data D =
         let instance cD = D.J.coded in
-        let x : Root.GlueData (SheafedSpaceᶜ ⌜ CommRingCat ⌝) =
-          Root.GlueData.map_glue_data D.to_glue_data forget_to_sheafed_space
+        let x : Rot.GlueData (SheafedSpaceᶜ ⌜ CommRingCat ⌝) =
+          Rot.GlueData.map_glue_data D.to_glue_data forget_to_sheafed_space
             ⦃plDF = λ i j k.
               let instance ik : IsOpenImmersion (D.f i k) = D.f_open i k in
               IsOpenImmersion.forget_preserves_pullback_of_right (D.f i k) (D.f i j)⦄ in
@@ -2056,40 +2056,40 @@ pub mod LocallyRingedSpace where
 
     -- The gluing as locally ringed spaces is isomorphic to the gluing as ringed spaces.
     abbrev pub iso_sheafed_space {ℓ} : (D : GlueData {ℓ})
-        → (Root.GlueData.glued D.to_glue_data).to_sheafed_space
-          ≅ Root.GlueData.glued (to_sheafed_space_glue_data D).to_glue_data
+        → (Rot.GlueData.glued D.to_glue_data).to_sheafed_space
+          ≅ Rot.GlueData.glued (to_sheafed_space_glue_data D).to_glue_data
     iso_sheafed_space D =
-        Root.GlueData.glued_iso D.to_glue_data forget_to_sheafed_space
+        Rot.GlueData.glued_iso D.to_glue_data forget_to_sheafed_space
           ⦃plDF = λ i j k.
             IsOpenImmersion.forget_preserves_pullback_of_right (D.f i k) (D.f i j)
               ⦃H = GlueData-f_open D i k⦄⦄
 
     pub ι-iso_sheafed_space-inv {ℓ} : (D : GlueData {ℓ}) (i : D.J.carrier)
-        → Root.GlueData.ι (to_sheafed_space_glue_data D).to_glue_data i ≫ (iso_sheafed_space D).inv
-          ≡ Hom.to_sh_hom (⇓ (Root.GlueData.ι D.to_glue_data i))
+        → Rot.GlueData.ι (to_sheafed_space_glue_data D).to_glue_data i ≫ (iso_sheafed_space D).inv
+          ≡ Hom.to_sh_hom (⇓ (Rot.GlueData.ι D.to_glue_data i))
     ι-iso_sheafed_space-inv D i =
-        Root.GlueData.ι-glued_iso-inv D.to_glue_data forget_to_sheafed_space ⦃plDF = _⦄ i
+        Rot.GlueData.ι-glued_iso-inv D.to_glue_data forget_to_sheafed_space ⦃plDF = _⦄ i
 
     mod _ {ℓ} (D : GlueData {ℓ}) (i : D.J.carrier) where
       pub ι-iso_sheafed_space-inv_assoc :
           {Z : SheafedSpace ⌜ CommRingCat ⌝}
-          (h : (Root.GlueData.glued D.to_glue_data).to_sheafed_space ⟶ Z)
-          → Root.GlueData.ι
-                (Root.GlueData.map_glue_data D.to_glue_data forget_to_sheafed_space
+          (h : (Rot.GlueData.glued D.to_glue_data).to_sheafed_space ⟶ Z)
+          → Rot.GlueData.ι
+                (Rot.GlueData.map_glue_data D.to_glue_data forget_to_sheafed_space
                   ⦃plDF = λ i j k.
                     let instance ik = D.f_open i k in
                     IsOpenImmersion.forget_preserves_pullback_of_right (D.f i k) (D.f i j)⦄)
                 i
               ≫ (iso_sheafed_space D).inv
               ≫ h
-            ≡ Hom.to_sh_hom (⇓ (Root.GlueData.ι D.to_glue_data i)) ≫ h
+            ≡ Hom.to_sh_hom (⇓ (Rot.GlueData.ι D.to_glue_data i)) ≫ h
       ι-iso_sheafed_space-inv_assoc h =
           sym (Category.assoc _ _ h) ∙ Reassoc.eq-whisker' (ι-iso_sheafed_space-inv D i) h
 
-      pub ι_is_open_immersion : IsOpenImmersion (Root.GlueData.ι D.to_glue_data i)
+      pub ι_is_open_immersion : IsOpenImmersion (Rot.GlueData.ι D.to_glue_data i)
       ι_is_open_immersion =
           let h : SheafedSpace.IsOpenImmersion (Hom.to_sh_hom (⇓
-                (Root.GlueData.ι D.to_glue_data i))) =
+                (Rot.GlueData.ι D.to_glue_data i))) =
             rw (← ι-iso_sheafed_space-inv D i) (
               mathlib.Geometry.RingedSpace.OpenImmersion.SheafedSpace.IsOpenImmersion.comp _ _
                 ⦃oif = SheafedSpace.GlueData.ι_is_open_immersion (to_sheafed_space_glue_data D) i⦄
@@ -2103,9 +2103,9 @@ pub mod LocallyRingedSpace where
           search (GlueData-f_open, IsOpenImmersion.forget_preserves_pullback_of_right)
 
     pub ι-JointlySurjective {ℓ} :
-        (D : GlueData {ℓ}) (x : ↥₁ (to_top_cat (Root.GlueData.glued D.to_glue_data)))
+        (D : GlueData {ℓ}) (x : ↥₁ (to_top_cat (Rot.GlueData.glued D.to_glue_data)))
         → ∃₂ λ (i : D.J.carrier) (y : ↥₁ (to_top_cat (D.U i))).
-          ⟦ (⇓ (Root.GlueData.ι D.to_glue_data i)).to_hom.base ⟧ y ≡ x
+          ⟦ (⇓ (Rot.GlueData.ι D.to_glue_data i)).to_hom.base ⟧ y ≡ x
     unfolding DFunLike.coe
     ι-JointlySurjective D x =
         let a = MultispanShape.prod D.J.carrier ⦃cι = D.J.coded⦄ in
@@ -2114,7 +2114,7 @@ pub mod LocallyRingedSpace where
             ⦃smallJ' = UnivLe-small a.R.carrier ⦃cα = a.R.coded⦄⦄ in
         let G = SheafedSpace.forget ⌜ CommRingCat ⌝ in
         let F = forget_to_sheafed_space ⋙ G in
-        Root.GlueData.ι-JointlySurjective D.to_glue_data (F ⋙ TopCat.forget)
+        Rot.GlueData.ι-JointlySurjective D.to_glue_data (F ⋙ TopCat.forget)
           ⦃pcDF = comp_preserves_colimit F TopCat.forget
             ⦃pcKF = comp_preserves_colimit forget_to_sheafed_space G
               ⦃pcKF' = PreservesColimitsOfShape-preserves_colimit
@@ -2135,12 +2135,12 @@ pub mod LocallyRingedSpace where
     --  Uⱼ ⟶ X
     -- ```
     unfoldable pub v_pullback_cone_is_limit {ℓ} : (D : GlueData {ℓ}) (i j : D.J.carrier)
-        → IsLimit (Root.GlueData.v_pullback_cone D.to_glue_data i j)
+        → IsLimit (Rot.GlueData.v_pullback_cone D.to_glue_data i j)
     v_pullback_cone_is_limit D i j =
-        Root.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data forget_to_sheafed_space
+        Rot.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data forget_to_sheafed_space
           ⦃plDF = preserves_limit_sheafed_space D⦄ i j
           ⦃rlDi = IsOpenImmersion.forget_reflects_pullback_of_right
-            (Root.GlueData.ι D.to_glue_data j) (Root.GlueData.ι D.to_glue_data i)
+            (Rot.GlueData.ι D.to_glue_data j) (Rot.GlueData.ι D.to_glue_data i)
             ⦃H = ι_is_open_immersion D j⦄⦄
           (SheafedSpace.GlueData.v_pullback_cone_is_limit (to_sheafed_space_glue_data D) i j)
 

@@ -13,7 +13,7 @@ use crate::context::{Context, erased_whole, is_bare};
 use crate::writer::witnesses::{
     clone_parts, copies_parts, holds_witness_by_parts, plainly_cloned, write_future, write_witness,
 };
-use crate::writer::{Parts, Root, Style, Top, Writing};
+use crate::writer::{Parts, Rot, Style, Top, Writing};
 use crate::{Error, Flaw};
 use base::{SmallVec, Span};
 use stack::Step;
@@ -49,7 +49,7 @@ impl Context<'_> {
 
     /// A closure can't be written until the whole function is drafted.
     #[inline(always)]
-    fn stands_for_itself(&self, found: Ty) -> bool
+    fn stands_for_itself(&self, found: Ty) -> bol
         requires known { HasTy self.now.types found }
     {
         let was_asked_about = self.memory.copies.get(found).is_some();
@@ -70,7 +70,7 @@ impl Context<'_> {
         found
     }
 
-    pub fn mentions_closure(&self, ty: Ty) -> bool
+    pub fn mentions_closure(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         let (mut walk, mut seen) = (Preorder::new(ty), Seen::new());
@@ -154,7 +154,7 @@ impl Context<'_> {
             .written()
     }
 
-    fn is_always_erased(&self, ty: Ty) -> bool
+    fn is_always_erased(&self, ty: Ty) -> bol
         requires known { HasTy self.now.types ty }
     {
         (self.types.resolve(ty) != ty && !self.types.is_under_binder(ty))
@@ -207,7 +207,7 @@ impl Context<'_> {
                     return self.write_plain(writing, self.types.unit());
                 };
                 let count = Question::StructLifetimes(Subject::of(&closure));
-                return Step::Call(count, Waiting::StructRoot(writing, closure));
+                return Step::Call(count, Waiting::StructRot(writing, closure));
             }
             Head::AsyncBlock(index) => return write_future(self, writing, index),
             Head::BuiltIn(trait_id) if self.is_drop(trait_id) => {
@@ -253,8 +253,8 @@ impl Context<'_> {
         }
     {
         if let Style::Numbered = outside.style {
-            let root = self.plain_root(ty);
-            return self.write_root(outside, root);
+            let rot = self.plain_rot(ty);
+            return self.write_rot(outside, rot);
         }
         let binders = self.binders_inside(self.types.head(ty), outside.binders);
         self.write_parts(Parts {
@@ -265,24 +265,24 @@ impl Context<'_> {
     }
 
     #[inline(never)]
-    pub fn write_root(&mut self, outside: Writing, mut root: Root) -> Next
-        requires known { HasTys self.old.types root.parts }
+    pub fn write_rot(&mut self, outside: Writing, mut rot: Rot) -> Next
+        requires known { HasTys self.old.types rot.parts }
         ensures typed {
             Extends self.old.types self.new.types × Leads self.new.types Kind.written result
         }
     {
-        let binders = self.binders_inside(root.head, outside.binders);
+        let binders = self.binders_inside(rot.head, outside.binders);
         if let Style::Numbered = outside.style {
             // Inference ignores lifetimes, so only a closure's mean anything. It has no item yet.
-            let is_closure = matches!(root.head, Head::Named(id) if self.types.find(id).is_none());
-            root.lifetimes = self
+            let is_closure = matches!(rot.head, Head::Named(id) if self.types.find(id).is_none());
+            rot.lifetimes = self
                 .memory
                 .writer
-                .numbered(root.lifetimes.as_slice(), binders, is_closure);
+                .numbered(rot.lifetimes.as_slice(), binders, is_closure);
         }
         self.write_parts(Parts {
             writing: Writing { binders, ..outside },
-            top: Top::Made(root),
+            top: Top::Made(rot),
             written: SmallVec::new(),
         })
     }
@@ -350,7 +350,7 @@ impl Context<'_> {
     {
         match &it.top {
             Top::Inferred(ty) => self.types.children(*ty).get(it.written.len()).copied(),
-            Top::Made(root) => root.parts.as_slice().get(it.written.len()).copied(),
+            Top::Made(rot) => rot.parts.as_slice().get(it.written.len()).copied(),
         }
     }
 
@@ -369,11 +369,11 @@ impl Context<'_> {
                 self.types.levels(*ty),
                 parts,
             ),
-            Top::Made(root) => writer.entry(
+            Top::Made(rot) => writer.entry(
                 style,
                 binders,
-                root.head,
-                root.lifetimes.as_slice(),
+                rot.head,
+                rot.lifetimes.as_slice(),
                 &[],
                 parts,
             ),
@@ -396,11 +396,11 @@ impl Context<'_> {
     }
 
     #[inline(always)]
-    fn plain_root(&self, ty: Ty) -> Root
+    fn plain_rot(&self, ty: Ty) -> Rot
         requires known { HasTy self.now.types ty }
         ensures typed { HasTys self.now.types result.parts }
     {
-        Root {
+        Rot {
             head: self.types.head(ty),
             lifetimes: SmallVec::from_slice(self.types.lifetimes(ty)),
             parts: self.children(ty),

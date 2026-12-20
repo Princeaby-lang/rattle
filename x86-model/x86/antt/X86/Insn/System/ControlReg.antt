@@ -23,10 +23,10 @@ use X86.Config.Feature.{
 use X86.Config.Quirk.{CpuModel-hasQuirk}
 use X86.Config.Quirk.Quirk.{
   amdApic, controlMoveClobbersFlags, fredDocumented, longModeChecksTask, pagingModeLocked,
-  pdptesOnDemand, unusedControlBitsLoose,
+  pdptesOnDemand, unusedControlBitsLose,
 }
 use X86.Init.{
-  Bool, List, Nat, [], eqBits, eqBool, eqNat, false, modNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌,
+  Bol, List, Nat, [], eqBits, eqBol, eqNat, false, modNat, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌,
   ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌+++◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.General.FlagChange
@@ -38,9 +38,9 @@ use X86.Machine.Request.Req.{changeTlb, readApic}
 use X86.Msr.Masks.{anyWithin}
 use X86.Sem.Access.{fence, serialize, translateLinear}
 use X86.Sem.Fault.{gp, gpIf, mayGpIf, stuckIf, stuckUnless}
-use X86.Sem.PageRoot.{
-  badPdptes, changeTlbAfter, checkShortRoot, dropPdptes, hostAddress, keepPdptes, pdptes,
-  usedRootBits,
+use X86.Sem.PageRot.{
+  badPdptes, changeTlbAfter, checkShortRot, dropPdptes, hostAddress, keepPdptes, pdptes,
+  usedRotBits,
 }
 use X86.Sem.Registers.{gpr, setGpr, setTpr, usuallyKeepUpperHalves, writeApic}
 use X86.Sem.Segmentation
@@ -122,7 +122,7 @@ shown cr = do pure (read (← regs) cr)
 
 unfoldable pub loadPdptes : (r : Paging) → Sem (List PageEntry)
 loadPdptes r = do
-  checkShortRoot r
+  checkShortRot r
   top ← pdptes r
   bad ← badPdptes r top
   gpIf (List.any bad PageEntry.present && ! (← quirk pdptesOnDemand))
@@ -130,7 +130,7 @@ loadPdptes r = do
   keepPdptes top
   pure top
 
--- Before a new root or paging mode takes effect.
+-- Before a new rot or paging mode takes effect.
 unfoldable pub checkPdptes : (r : Paging) → Sem Unit
 checkPdptes r = do when (Paging.usesPae r) (fence Fence.drain); void (loadPdptes r)
 
@@ -152,7 +152,7 @@ unfoldable pub requireIdentity : Sem Unit
 requireIdentity = do
   r ← regs
   let la = Segmentation.instructionStart r
-  let same : Sem Bool = do
+  let same : Sem Bol = do
     found ← translateLinear la AccessKind.execute
     pure (found == (← hostAddress (Bits.toNat la) AccessKind.execute))
   stuckUnless
@@ -199,7 +199,7 @@ disablePaging x = do
 unfoldable pub storedCr0 : (v : Bits 64) → Sem Cr0
 storedCr0 v = do
   let x = Cr0-ofBits v
-  let unused = if (← quirk unusedControlBitsLoose) then v &&& Cr0-unused else 0 # 64
+  let unused = if (← quirk unusedControlBitsLose) then v &&& Cr0-unused else 0 # 64
   if (← showsIf cr0DropsUnused (unused != 0 # 64))
       then do maybe gp; pure (record x { spare = (← anyWithin unused) })
       else pure (record x { spare = unused })
@@ -223,9 +223,9 @@ writeCr0 v = do
 -- Without context identifiers some low bits are unused.
 unfoldable pub keptLow : (x : Cr3) → Sem (Bits 12)
 keptLow x = do
-  let used = x.low &&& usedRootBits (Regs-paging (← regs))
+  let used = x.low &&& usedRotBits (Regs-paging (← regs))
   if (← showsIf cr3DropsUnused (x.low != used))
-      then do mayGpIf (← quirk unusedControlBitsLoose); pure used
+      then do mayGpIf (← quirk unusedControlBitsLose); pure used
       else pure x.low
 
 -- With context identifiers on, the top bit asks to keep cached translations.
@@ -238,9 +238,9 @@ writeCr3 v = do
   let x = Cr3-ofBits v
   let address =
       v &&& ~~~ Bits.ofFlags 64 [ (61, CpuModel-has c lam), (62, CpuModel-has c lam), (63, pcide) ]
-  let tooHigh = address >>> CpuModel-physBits c != 0 # 64
-  gpIf (address >>> 52 != 0 # 64 || (tooHigh && ! CpuModel-hasQuirk c unusedControlBitsLoose))
-  mayGpIf tooHigh
+  let toHigh = address >>> CpuModel-physBits c != 0 # 64
+  gpIf (address >>> 52 != 0 # 64 || (toHigh && ! CpuModel-hasQuirk c unusedControlBitsLose))
+  mayGpIf toHigh
   low ← if pcide then pure x.low else keptLow x
   let change : Regs → Regs = λ s. record s { cr3 = record x { low = low } }
   let reload =

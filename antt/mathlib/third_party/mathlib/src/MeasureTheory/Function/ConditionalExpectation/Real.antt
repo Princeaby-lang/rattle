@@ -198,7 +198,7 @@ mod StronglyMeasurable where
   pub from mathlib.MeasureTheory.Function.StronglyMeasurable.Basic.StronglyMeasurable use
       measurable, mono
 
-mod Root where
+mod Rot where
   pub from mathlib.MeasureTheory.Function.ConditionalExpectation.Basic use cond_exp
 
 mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ {m : MeasurableSpace α} where
@@ -521,14 +521,14 @@ pub mod MemLp where
       {E : Type κ} ⦃cE : Coded E⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
       ⦃cplE : CompleteSpace E⦄ {μ : Measure α} where
     pub ae-norm-cond_exp-le-ess_sup : {f : α → E} (hf : MemLp f ∞ μ)
-        → ∀ᵐ μ λ (x : α). ‖ Root.cond_exp m μ f x ‖ ≤ᵖ ess_sup (λ x. ‖ f x ‖) μ
+        → ∀ᵐ μ λ (x : α). ‖ Rot.cond_exp m μ f x ‖ ≤ᵖ ess_sup (λ x. ‖ f x ‖) μ
     unfolding Eventuallyᵖ Filter.IsBoundedᵖ Filter.map IsBoundedUnderᵖ Set ◌∈ᵖ◌
     ae-norm-cond_exp-le-ess_sup {f} hf =
         ae_bdd_norm-cond_exp_of_ae_bdd_norm {f = f}
           (ae-le-ess_sup (in_ex _ (enc (ae-le-lp_norm-exponent-top hf))))
 
     pub ess_sup-norm-cond_exp-le-ess_sup-norm : ⦃nzμ : NeZero μ⦄ {f : α → E} (hf : MemLp f ∞ μ)
-        → ess_sup (λ x. ‖ Root.cond_exp m μ f x ‖) μ ≤ ess_sup (λ x. ‖ f x ‖) μ
+        → ess_sup (λ x. ‖ Rot.cond_exp m μ f x ‖) μ ≤ ess_sup (λ x. ‖ f x ‖) μ
     unfolding EventuallyLeᵖ Eventuallyᵖ
     ess_sup-norm-cond_exp-le-ess_sup-norm {f} hf =
         ess_sup-le_of_ae-le _ (ae-norm-cond_exp-le-ess_sup hf) (
@@ -537,7 +537,7 @@ pub mod MemLp where
               (mathlib.MeasureTheory.Function.ConditionalExpectation.Basic.cond_exp m μ f x))
 
     pub lp_norm-cond_exp-le-lp_norm : {f : α → E} {p : ℝ≥0∞} (hp : 𝟙 ≤ p) (hf : MemLp f p μ)
-        → lp_norm (Root.cond_exp m μ f) p μ ≤ lp_norm f p μ
+        → lp_norm (Rot.cond_exp m μ f) p μ ≤ lp_norm f p μ
     lp_norm-cond_exp-le-lp_norm {f} {p} hp hf =
         by_em (μ ≡ 𝟘) (λ z. rw (z, lp_norm-measure-zero, lp_norm-measure-zero) le_rfl)
           λ z.
@@ -548,7 +548,7 @@ pub mod MemLp where
                   (λ _.
                     or_elim (eq-top-or-lt-top p)
                       (λ t.
-                        by_em (MemLp (Root.cond_exp m μ f) ∞ μ)
+                        by_em (MemLp (Rot.cond_exp m μ f) ∞ μ)
                           (λ c.
                             let g = rw t at hf in
                             rw (t, lp_norm-exponent-top-eq-ess_sup c,
@@ -563,10 +563,10 @@ pub mod MemLp where
                         let h1 : 𝟙 ≤ EnnReal.to_real p =
                           rw (← EnnReal.to_real-one)
                             ((EnnReal.to_real-le-to_real EnnReal.one-ne-top a).1 hp) in
-                        let n : 𝟘 ≤ (λ (x : α). ‖ Root.cond_exp m μ f x ‖ ^ EnnReal.to_real p) =
+                        let n : 𝟘 ≤ (λ (x : α). ‖ Rot.cond_exp m μ f x ‖ ^ EnnReal.to_real p) =
                           unfold ◌≤ᵖ◌ in
                           in_all λ (x : α).
-                            Real.rpow_nonneg (norm_nonneg (Root.cond_exp m μ f x))
+                            Real.rpow_nonneg (norm_nonneg (Rot.cond_exp m μ f x))
                               (EnnReal.to_real p) in
                         rw (lp_norm-eq-integral-norm-rpow-to_real b a s,
                             lp_norm-eq-integral-norm-rpow-to_real b a
@@ -579,7 +579,7 @@ pub mod MemLp where
               λ hm. rw (cond_exp_of_not-le hm, lp_norm-zero) lp_norm_nonneg
 
     pub cond_exp :
-        {f : α → E} {p : ℝ≥0∞} (hp : 𝟙 ≤ p) (hf : MemLp f p μ) → MemLp (Root.cond_exp m μ f) p μ
+        {f : α → E} {p : ℝ≥0∞} (hp : 𝟙 ≤ p) (hf : MemLp f p μ) → MemLp (Rot.cond_exp m μ f) p μ
     unfolding EventuallyLeᵖ Eventuallyᵖ Integrableᵖ Set ◌∈ᵖ◌
     cond_exp {f} {p} hp hf =
         let h0 = Ne.symm (ne_of_lt (lt_of_lt_of_le (zero-lt-one ⦃h = NeZero.char_zero_one⦄) hp)) in
@@ -626,7 +626,7 @@ pub mod Integrable where
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃m0 : MeasurableSpace α⦄ {ι : Type κ} ⦃cι : Coded ι⦄
       {μ : Measure α} ⦃fmμ : IsFiniteMeasure μ⦄ {g : α → ℝ} (hint : Integrable g μ)
       {ℱ : ι → MeasurableSpace α} (hℱ : (i : ι) → ℱ i ≤ m0)
-      → UniformIntegrable (λ (i : ι). Root.cond_exp (ℱ i) μ g) 𝟙 μ
+      → UniformIntegrable (λ (i : ι). Rot.cond_exp (ℱ i) μ g) 𝟙 μ
   unfolding MemLpᵖ
   UniformIntegrable-cond_exp {α} {ι} {μ} ⦃fmμ⦄ {g} hint {ℱ} hℱ =
       UniformIntegrable.of le_rfl EnnReal.one-ne-top
@@ -682,53 +682,53 @@ pub mod Integrable where
       ne_top C = ne_of_lt EnnReal.coe-lt-top
 
       set_eq' : (C : ℝ≥0) (n : ι)
-          → set_of (λ x. ↑ℝ≥0∞ C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖ₑ ^ EnnReal.to_real 𝟙)
-            ≡ set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊
+          → set_of (λ x. ↑ℝ≥0∞ C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖ₑ ^ EnnReal.to_real 𝟙)
+            ≡ set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊
       set_eq' C n = ap set_of (
           fun_ext λ x.
-            ap (λ t. ↑ℝ≥0∞ C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖ₑ ^ t) EnnReal.to_real-one
+            ap (λ t. ↑ℝ≥0∞ C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖ₑ ^ t) EnnReal.to_real-one
             ∙ ap (λ z. ↑ℝ≥0∞ C ≤ᵖ z)
-                (EnnReal.rpow-one ‖ Root.cond_exp (ℱ n) μ g x ‖ₑ
-                  ∙ enorm-eq-nnnorm (Root.cond_exp (ℱ n) μ g x))
+                (EnnReal.rpow-one ‖ Rot.cond_exp (ℱ n) μ g x ‖ₑ
+                  ∙ enorm-eq-nnnorm (Rot.cond_exp (ℱ n) μ g x))
             ∙ propext EnnReal.coe-le-coe)
 
       markov : (C : ℝ≥0) (n : ι)
-          → ↑ℝ≥0∞ C * ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊)
-            ≤ e_lp_norm (Root.cond_exp (ℱ n) μ g) 𝟙 μ
+          → ↑ℝ≥0∞ C * ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊)
+            ≤ e_lp_norm (Rot.cond_exp (ℱ n) μ g) 𝟙 μ
       markov C n =
-          subst (λ s. ↑ℝ≥0∞ C * ⟦ μ ⟧ s ≤ e_lp_norm (Root.cond_exp (ℱ n) μ g) 𝟙 μ) (set_eq' C n)
+          subst (λ s. ↑ℝ≥0∞ C * ⟦ μ ⟧ s ≤ e_lp_norm (Rot.cond_exp (ℱ n) μ g) 𝟙 μ) (set_eq' C n)
             (subst
               (λ z.
                 ↑ℝ≥0∞ C
                   * ⟦ μ ⟧
-                      (set_of λ x. ↑ℝ≥0∞ C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖ₑ ^ EnnReal.to_real 𝟙)
+                      (set_of λ x. ↑ℝ≥0∞ C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖ₑ ^ EnnReal.to_real 𝟙)
                 ≤ z)
-              (ap (λ t. e_lp_norm (Root.cond_exp (ℱ n) μ g) 𝟙 μ ^ t) EnnReal.to_real-one
-                ∙ EnnReal.rpow-one (e_lp_norm (Root.cond_exp (ℱ n) μ g) 𝟙 μ))
+              (ap (λ t. e_lp_norm (Rot.cond_exp (ℱ n) μ g) 𝟙 μ ^ t) EnnReal.to_real-one
+                ∙ EnnReal.rpow-one (e_lp_norm (Rot.cond_exp (ℱ n) μ g) 𝟙 μ))
               (mul-meas-ge-le-pow-e_lp_norm μ (one-ne-zero ⦃h = NeZero.char_zero_one⦄)
                 EnnReal.one-ne-top (↑ℝ≥0∞ C)))
 
       bound : (δ : ℝ≥0∞) (C : ℝ≥0)
           → 𝟘 < C
           → e_lp_norm g 𝟙 μ ≤ δ * ↑ℝ≥0∞ C
-          → (n : ι) → ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊) ≤ δ
+          → (n : ι) → ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊) ≤ δ
       bound δ C hC hl n =
           le_trans
             ((EnnReal.le-div_iff_mul-le (or_inl (ne0 C hC)) (or_inl (ne_top C))).1 (
-              subst (λ z. z ≤ e_lp_norm (Root.cond_exp (ℱ n) μ g) 𝟙 μ)
-                (mul_comm (↑ℝ≥0∞ C) (⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊)))
+              subst (λ z. z ≤ e_lp_norm (Rot.cond_exp (ℱ n) μ g) 𝟙 μ)
+                (mul_comm (↑ℝ≥0∞ C) (⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊)))
                 (markov C n)))
             ((EnnReal.div-le_iff_le-mul (or_inl (ne0 C hC)) (or_inl (ne_top C))).1
               (le_trans (e_lp_norm-cond_exp-le-e_lp_norm g le_rfl) hl))
 
-      hmeas : (C : ℝ≥0) (n : ι) → MeasurableSet (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊)
+      hmeas : (C : ℝ≥0) (n : ι) → MeasurableSet (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊)
       hmeas C n = MeasurableSet.le Measurable.const (
           Measurable.nnnorm {α = ℝ} (
             StronglyMeasurable.measurable
               (StronglyMeasurable.mono StronglyMeasurable.cond_exp (hℱ n))))
 
       hmeas_f : (C : ℝ≥0) (n : ι)
-          → MeasurableSet ⦃msα = ℱ n⦄ (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊)
+          → MeasurableSet ⦃msα = ℱ n⦄ (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊)
       hmeas_f C n = MeasurableSet.le ⦃mδ = ℱ n⦄ (Measurable.const ⦃mβ = ℱ n⦄) (
           Measurable.nnnorm {α = ℝ} ⦃msβ = ℱ n⦄
             (StronglyMeasurable.measurable ⦃msα = ℱ n⦄ StronglyMeasurable.cond_exp))
@@ -738,17 +738,17 @@ pub mod Integrable where
               → NullMeasurableSet s μ
               → ⟦ μ ⟧ s ≤ δ
               → e_lp_norm (Set.indicator s g) 𝟙 μ ≤ ε)
-          → (C : ℝ≥0) (n : ι) → ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊) ≤ δ
+          → (C : ℝ≥0) (n : ι) → ⟦ μ ⟧ (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊) ≤ δ
           → e_lp_norm
               (Set.indicator
-                (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊)
-                (Root.cond_exp (ℱ n) μ g))
+                (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊)
+                (Rot.cond_exp (ℱ n) μ g))
               𝟙 μ
             ≤ ε
       key ε δ h C n fmμ = ge_trans (h _ (MeasurableSet.null_measurable_set (hmeas C n)) fmμ) (
           subst
             (λ z.
-              z ≤ e_lp_norm (Set.indicator (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊) g) 𝟙 μ)
+              z ≤ e_lp_norm (Set.indicator (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊) g) 𝟙 μ)
             (e_lp_norm_congr_ae (cond_exp-indicator hint (hmeas_f C n)))
             (e_lp_norm-cond_exp-le-e_lp_norm
-              (Set.indicator (set_of λ x. C ≤ᵖ ‖ Root.cond_exp (ℱ n) μ g x ‖₊) g) le_rfl))
+              (Set.indicator (set_of λ x. C ≤ᵖ ‖ Rot.cond_exp (ℱ n) μ g x ‖₊) g) le_rfl))

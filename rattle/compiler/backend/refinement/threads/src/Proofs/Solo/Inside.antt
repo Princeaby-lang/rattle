@@ -20,19 +20,19 @@ from RattleMachine.Thread use Thread
 from RattleMemory.Memory use Memory, ThreadId
 from RattleThreads.Build use Build, Region, kept_at, setting_of, source_in
 from RattleThreads.Kernel use LentStack, Service, advises, in_lent, unmaps
-from RattleThreads.Proofs.Lending use MayLend, SameBeside, still_agrees
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Lending use MayLend, SameBeside, still_agrees
+from RattleThreads.Profs.Protocol use
     Reserve, Spare, discarded, for_advice, for_release, for_unreserve, left_over, may_advise,
     no_spare, used, with_registers
-from RattleThreads.Proofs.Solo.Plans use
+from RattleThreads.Profs.Solo.Plans use
     Given, Plan, Seed, Tail, after_code, assuming, known_in, seeded
-from RattleThreads.Proofs.Solo.Ranks use if_resumed
-from RattleThreads.Proofs.Solo.Slots use by_taking
-from RattleThreads.Proofs.Solo.Stretches use after_stretch, free_is_private, moved
+from RattleThreads.Profs.Solo.Ranks use if_resumed
+from RattleThreads.Profs.Solo.Slots use by_taking
+from RattleThreads.Profs.Solo.Stretches use after_stretch, free_is_private, moved
 from RattleThreads.Stubs use
-    Condition, IsPublicIn, Knowledge, MakesRoom, OnResult, Releases, Requests, RequestsOnly,
+    Condition, IsPublicIn, Knowledge, MakesRom, OnResult, Releases, Requests, RequestsOnly,
     ReturnsOn, RunsWithin, encoding_in, provenance_of, stack_below
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, []
 from std.Option use Option, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
@@ -43,7 +43,7 @@ mod Inside {processor : Processor} {build : Build processor} (given : Given buil
 abbrev pub top : ℕ
 top = processor.frame_top (setting_of build region) routine arguments start.cpu
 
-abbrev pub scratch : ℕ → Bool
+abbrev pub scratch : ℕ → Bol
 scratch = stack_below build region top
 
 -- All of `IsReturn` but the registers.
@@ -59,7 +59,7 @@ pub record InStub (memory : Memory) (bytes : ℕ → ℕ) (tables : processor.Ta
         start.memory start.cpu.bytes memory bytes
 
 pub in_stub_gets :
-    {Both : Spare → State processor → Type 0} {mir code : Bool} {spare : Spare}
+    {Both : Spare → State processor → Type 0} {mir code : Bol} {spare : Spare}
     (now : State processor) (Then : Condition build)
     → InStub now.memory now.cpu.bytes now.tables
     → RunsWithin build scratch (λ _. false) Then now.cpu
@@ -92,11 +92,11 @@ asking_at cpu m n = record start { cpu = cpu; steps = m; instructions = n }
 
 -- The stub gets to a request, before MIR has moved.
 pub until_request :
-    {mir code : Bool} {spare : Spare} (service : Service) (Then : Condition build)
+    {mir code : Bol} {spare : Spare} (service : Service) (Then : Condition build)
     (cpu : Cpu processor.Registers) (m n : ℕ)
     → InStub start.memory cpu.bytes start.tables
     → Requests build scratch service Then cpu
-    → ((last : Cpu processor.Registers) (k : ℕ) (has_moved : Bool)
+    → ((last : Cpu processor.Registers) (k : ℕ) (has_moved : Bol)
         → InStub start.memory last.bytes start.tables
         → IsWellFormed (setting_of build region) start.memory last.bytes
         → build.host.kernel.service_at last.registers ≡ some service
@@ -301,13 +301,13 @@ mod _ (thread : Thread) (Then : Condition build) (m : ℕ)
               unreserving (used (kept_at build address)) (after registers) (suc k) still in
         (plan, plan)
 
-pub making_room : (thread : Thread) (value : Value) (m : ℕ)
+pub making_rom : (thread : Thread) (value : Value) (m : ℕ)
     → ((later : Knowledge build) → IsPublicIn build later (provenance_of value))
     → CallerGoesOn thread value
     → (later : State processor) (n : ℕ) → InStub later.memory later.cpu.bytes later.tables
-    → MakesRoom build region (known_in build start) routine arguments start.cpu value later.cpu
+    → MakesRom build region (known_in build start) routine arguments start.cpu value later.cpu
     → Tail given id region no_spare (answered_at thread later m n)
-making_room thread value m is_known goes_on =
+making_rom thread value m is_known goes_on =
     releasing thread _ m
       (releasing thread _ m
         (λ later n still gets.

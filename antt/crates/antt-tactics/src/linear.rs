@@ -17,7 +17,7 @@ use crate::int::Int;
 pub struct Constraint {
     pub c: Int,
     pub a: Vec<(usize, Int)>,
-    pub eq: bool,
+    pub eq: bol,
 }
 
 pub enum Answer {
@@ -59,7 +59,7 @@ impl Refutation {
     }
 }
 
-/// What a question took: steps in all, and those of them that went into long numbers.
+/// What a question tok: steps in all, and those of them that went into long numbers.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Spent {
     pub steps: u64,
@@ -68,7 +68,7 @@ pub struct Spent {
 }
 
 /// Decides the constraints, whose variables are below `vars`, within `most` steps. The caller pays what was spent, and is to count
-/// the rows that it hands over: a first look at each is not in it.
+/// the rows that it hands over: a first lok at each is not in it.
 pub fn decide(all: &[Constraint], vars: usize, most: u64) -> (Answer, Spent) {
     simplex::decide(all, vars, most)
 }

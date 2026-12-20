@@ -7,12 +7,12 @@ mod Stored {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
 from RattleContractsTests.Memory.Addresses.StoredCode use stored_main, through_memory
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof, portable
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof, portable
 from RattleContractsTests.Support.Targets use ValidTarget, as_target
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
 from RattleContractsTests.Types.Traits.Library {𝓁} use simple
@@ -24,13 +24,13 @@ from RattleOwnership.Formula {𝓁} use Row, fown, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use pointer_model, scalar_model
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use int_type, type_size
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Places.Typing use is_non_null
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Known use nothing_known
@@ -38,10 +38,10 @@ from RattleSep.Statements.Steps {𝓁} use returning, rewriting, typing
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, mono
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use partial_fold
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in, scalar_out
 from RattleTypes.Builtin.Pointers {𝓁} use points_has_block, same_pointer
@@ -83,7 +83,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           slot ← reserving "slot" "block" refl
           storing "slot" refl itself
           loading _ _ "slot" refl itself
-          releasing "slot" "block" refl (mono (points_room _ _ _) itself)
+          releasing "slot" "block" refl (mono (points_rom _ _ _) itself)
           returning refl
           leaving [ "pre" ] refl itself
 
@@ -105,18 +105,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         rewriting 1 refl
             (sym p.1 ∙ ap ptr (same_pointer x p.0 in_block (ap scalar_model p.1 ∙ same_model)))
         loading _ _ "x" refl itself
-        releasing "x" "block" refl (mono (points_room _ _ _) itself)
+        releasing "x" "block" refl (mono (points_rom _ _ _) itself)
         returning refl
         leaving [] refl (give refl)
 
 abbrev stored : ValidTarget → Executable
 stored target = portable target [ library, app ] 0 (int_type u8) partial_fold IsSeven
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (target : ValidTarget)
     → InExecutable (stored target)
-    → ExecutableProof (stored target)
-proof target inside =
-    plain_proof inside refl (apart no_more λ R S _. library_proved ⦃R = R⦄ ⦃S = S⦄,
+    → ExecutableProf (stored target)
+prof target inside =
+    plain_prof inside refl (apart no_more λ R S _. library_proved ⦃R = R⦄ ⦃S = S⦄,
         (apart (inside.sees.0 & no_more)
           λ R S runtime uses. app_proved ⦃R = R⦄ ⦃S = S⦄ ⦃B = runtime.builtins⦄ uses,
         tt))
@@ -124,7 +124,7 @@ proof target inside =
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub reads_through_it : (target : ValidTarget) → IsAdequate (stored target)
-reads_through_it target = passes (stored target) (record { checks = refl; proof = proof target })
+reads_through_it target = passes (stored target) (record { checks = refl; prof = prof target })
 
 it_runs : HasARun λ chip. stored (as_target chip)
 it_runs = refl

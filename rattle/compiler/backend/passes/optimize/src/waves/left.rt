@@ -20,28 +20,28 @@ const MOST_PRODUCT: u64 = 4_000_000_000;
 pub struct Left {
     /// How many calls and pointers lead to each node. Those from outside count as one.
     pub callers: Vec<u32>,
-    /// The nodes that are reached, call in a loop what may be inlined, and aren't too dear.
-    pub callers_in_loops: Vec<NodeId>,
+    /// The nodes that are reached, call in a lop what may be inlined, and aren't to dear.
+    pub callers_in_lops: Vec<NodeId>,
 }
 
 #[derive(Drop)]
 struct Reached {
     callers: Vec<u32>,
     /// With their costs.
-    callers_in_loops: Vec<(NodeId, u32)>,
+    callers_in_lops: Vec<(NodeId, u32)>,
     cost: u64,
 }
 
 pub fn calls_left(jobs: &Jobs<'_, '_>, done: &[Done], finished: &[Option<&Finished>]) -> Left {
     let mut reached = Reached {
         callers: vec![0; jobs.jobs.len()],
-        callers_in_loops: Vec::new(),
+        callers_in_lops: Vec::new(),
         cost: 0,
     };
     let (mut waiting, mut work) = (HashMap::new(), Vec::new());
     'done: for it in done {
         waiting.insert(it.id.to_bits(), it);
-        if is_root(jobs, it.node) {
+        if is_rot(jobs, it.node) {
             reached.count(it.node);
             work.push(it.id.to_bits());
         }
@@ -56,7 +56,7 @@ pub fn calls_left(jobs: &Jobs<'_, '_>, done: &[Done], finished: &[Option<&Finish
 }
 
 /// A crate's functions may have callers in other crates.
-fn is_root(jobs: &Jobs<'_, '_>, id: NodeId) -> bool {
+fn is_rot(jobs: &Jobs<'_, '_>, id: NodeId) -> bol {
     if id >= jobs.plan.node_count() {
         return false;
     }
@@ -66,7 +66,7 @@ fn is_root(jobs: &Jobs<'_, '_>, id: NodeId) -> bool {
 }
 
 /// Its passes are slow.
-fn is_large(jobs: &Jobs<'_, '_>, id: NodeId) -> bool {
+fn is_large(jobs: &Jobs<'_, '_>, id: NodeId) -> bol {
     id < jobs.plan.node_count() && jobs.plan.is_large(id)
 }
 
@@ -74,20 +74,20 @@ impl Reached {
     fn into_left(self) -> Left {
         let Reached {
             callers,
-            callers_in_loops: all,
+            callers_in_lops: all,
             cost,
         } = self;
         let most = ORDINARY_COST.max(MOST_PRODUCT / cost.max(1));
-        let mut callers_in_loops = Vec::new();
+        let mut callers_in_lops = Vec::new();
         for (node, own) in all {
             if own as u64 <= most {
-                callers_in_loops.push(node);
+                callers_in_lops.push(node);
             }
         }
-        callers_in_loops.sort();
+        callers_in_lops.sort();
         Left {
             callers,
-            callers_in_loops,
+            callers_in_lops,
         }
     }
 
@@ -108,13 +108,13 @@ impl Reached {
         if is_large(jobs, caller.node) {
             return;
         }
-        'looped: for id in caller.looped.as_slice() {
+        'loped: for id in caller.loped.as_slice() {
             if let Some(node) = jobs.plan.find(ItemId::from_bits(*id))
                 && let Some(Some(callee)) = finished.get(node as usize)
                 && callee.summary.last_size.is_some()
                 && !callee.summary.hint.is_never()
             {
-                self.callers_in_loops.push((caller.node, cost));
+                self.callers_in_lops.push((caller.node, cost));
                 return;
             }
         }

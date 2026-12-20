@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas for the proofs of `slice.rt` and `io.rt`.
+-- Lemmas for the profs of `slice.rt` and `io.rt`.
 mod Slices {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌<◌
 from Rattle.core.specs.Sequences.Slice use AreParts, borrowed_values_at, tracked_values_at
@@ -42,11 +42,11 @@ from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.Statements.Scalars use as_raw, of_size, typed_raw, typed_usize, usize_type
 from RattleSep.Typing use HaveTypes, field_values
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, assoc', forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, assoc', forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use owns_its_fields
+from RattleStatements.Profs.DataType {𝓁} use owns_its_fields
 from RattleTypes.Builtin.Mutable {𝓁} use mut_in, mut_out, mut_shape
 from RattleTypes.Builtin.Owned {𝓁} use data_pack, own_fields
 from RattleTypes.Observing use observed_always
@@ -57,10 +57,10 @@ from RattleTypes.Slice.Elements {𝓁} use unlisted_listed
 from RattleTypes.Slice.References {𝓁} use mut_array_facts, mut_slice_out, ref_slice_out
 from RattleTyping.Givens {𝓁} use use_among
 from RattleTyping.Givens use find_use, key_of_use
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use
     drop, get_elem?, get_or, length, length-map, map-drop, map-set, map-take, set, take
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -139,7 +139,7 @@ mod _ ⦃D : Declarations⦄ where
           (λ j. slice_value c ((typed_raw (as_raw typed.0)).0 j) ((typed_usize (typed.1).0).0 j),
             (typed_usize (typed.1).0).1)
 
-  pub slice_parts : {c : Concrete} {hides : Bool} {v : Value}
+  pub slice_parts : {c : Concrete} {hides : Bol} {v : Value}
       → HasVariants c hides [ [ non_null_type, usize_type ] ]
       → HasType c v
       → (v ≡ slice_value c (ptr (pointer_of (slice_start v))) (a_usize (slice_length v)))
@@ -161,12 +161,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
     have [ "values" ] [ "mine", "borrow" ] itself
     update [ "borrow", "alive" ] [ "borrow", "alive" ] (
         borrow_iff emp τ (tracked_values_at T γ p count) (freferent (Array T count) γ p) lasts
-          (for_each λ z. choosing _ (listed z.0) (mono (places_array T z.0 is z.1) itself))
+          (for_each λ z. chosing _ (listed z.0) (mono (places_array T z.0 is z.1) itself))
           (for_each λ m. by do
             from [ "array", "name" ]
             facts ← learn [ "array" ] (array_facts T count m p)
             exact [ "array", "name" ] (
-                choosing _ (unlisted m, facts.0.1)
+                chosing _ (unlisted m, facts.0.1)
                   (mono (array_places T count m p) (along (tracks γ) (sym facts.0.0))))))
     have [ "mine", "borrow" ] [ "array" ] (mut_in κ (Array T count) (mut γ (listed models)) (ptr p))
     finish [ "array", "alive" ] itself
@@ -191,9 +191,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
             from [ "array", "name" ]
             facts ← learn [ "array" ] (array_facts U n m p)
             exact [ "array", "name" ] (
-                choosing _ (unlisted m, facts.0.1)
+                chosing _ (unlisted m, facts.0.1)
                   (mono (array_places U n m p) (along (tracks γ) (sym facts.0.0)))))
-          (for_each λ z. choosing _ (listed z.0) (mono (places_array U z.0 is z.1) itself)))
+          (for_each λ z. chosing _ (listed z.0) (mono (places_array U z.0 is z.1) itself)))
     finish [ "mine", "borrow", "alive" ] (assoc' _ _ _)
 
   pub open_slice : {κ : Lifetime} (c : Concrete) (τ : Token) (T : Name) (m : Model) (v : Value)
@@ -249,7 +249,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let variants = fields_in T S.declarations a in
         let m = variant k models in
         let v = aggregate c k (to_values given_values) in
-        ◌≡◌ {A = Bool × Value × Model}
+        ◌≡◌ {A = Bol × Value × Model}
           (ltb k (name_count variants),
             aggregate c k (spread (name_at variants k) (to_values given_values)),
             trimmed (name_at variants (variant_number m)) (right_of m))

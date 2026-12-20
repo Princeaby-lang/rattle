@@ -9,13 +9,13 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionRef, GenericArg, Local, Operand, Rvalue, Statement, TermIndex,
     TraitId, Ty, abort, arm, assign, block, bulk, call, copy, exit, from_table, function_pointer,
-    indirect, known, label, loop, method, otherwise, return, skip, store, switch, table_part,
+    indirect, known, label, lop, method, otherwise, return, skip, store, switch, table_part,
     table_pointer, unreachable, vector, with_storage, ◌⨾◌
-from RattleLanguage.Types use Concrete, lookup, part_of
+from RattleLanguage.Types use Concrete, lokup, part_of
 from RattleLanguage.Value use Callee
 from RattleMirOptimizer.Renaming use known_callee
 from native.List use length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -34,13 +34,13 @@ mod _ (holds : Pointees) where
       same_argument : (it : GenericArg) → DirectArgument it it
       known_table : (x : Local) (index : TermIndex) (witness : Concrete)
           → holds x ≡ some (a_table witness)
-          → lookup context.environment index ≡ some witness
+          → lokup context.environment index ≡ some witness
           → DirectArgument (from_table (copy x)) (known index)
       known_part : (x : Local) (position : ℕ) (index : TermIndex) (witness part : Concrete)
           → holds x ≡ some (a_table witness)
           → part_of context.declarations context.declarations.limits.max_type_depth witness position
             ≡ some part
-          → lookup context.environment index ≡ some part
+          → lokup context.environment index ≡ some part
           → DirectArgument (table_part (copy x) position) (known index)
 
     pub data DirectCallee : (old new : FunctionRef) → Type 0 where
@@ -65,10 +65,10 @@ mod _ (holds : Pointees) where
           → MayGet x (function_pointer name)
       its_table : (index : TermIndex) (witness : Concrete)
           → holds x ≡ some (a_table witness)
-          → lookup context.environment index ≡ some witness
+          → lokup context.environment index ≡ some witness
           → MayGet x (table_pointer index)
 
-  abbrev pub stays : Statement → Bool
+  abbrev pub stays : Statement → Bol
   stays (vector x _) = not (is_some (holds x))
   stays (bulk x _ _) = not (is_some (holds x))
   stays (store _ _) = true
@@ -113,9 +113,9 @@ mod _ (holds : Pointees) where
       in_block : {context : Context} {old new : Body}
           → Direct context old new
           → DirectStatement context (block old) (block new)
-      in_loop : {context : Context} {old new : Body}
+      in_lop : {context : Context} {old new : Body}
           → Direct context old new
-          → DirectStatement context (loop old) (loop new)
+          → DirectStatement context (lop old) (lop new)
 
     pub data DirectArms : Context → (old new : Arms) → Type 0 where
       in_arm : {context : Context} {old new : Body} {olds news : Arms} (keys : List ℕ)

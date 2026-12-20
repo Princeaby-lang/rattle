@@ -23,18 +23,18 @@ from RattleSep.Places.Aggregates use word_facts
 from RattleSep.Places.Alignments use alignment_bounds, divides_power
 from RattleSep.Places.Typing use aligned_enough
 from RattleSep.Statements.Known use Extends, Known, known_part, known_variants
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub passes : {A : Type 0} → (A → Bool) → Option A → Bool
+abbrev pub passes : {A : Type 0} → (A → Bol) → Option A → Bol
 passes test (some it) = test it
 passes _ none = false
 
 -- Nothing in the type asks for more than `most`. Scalars and tags never ask for more than 16.
-abbrev pub asks_at_most : Declarations → (most depth : ℕ) → Concrete → Bool
+abbrev pub asks_at_most : Declarations → (most depth : ℕ) → Concrete → Bol
 asks_at_most _ _ zero _ = false
 asks_at_most _ _ (suc _) (scalar _) = true
 asks_at_most D most (suc depth) (array_of element _) = asks_at_most D most depth element
@@ -66,15 +66,15 @@ whatever : {A B : Type 0} {Q : B → Type 0} (o : Option A) {f : A → Option B}
 whatever (some a) next = next a
 whatever none _ = tt
 
-either_way : {A : Type 0} (P : A → Type 0) (b : Bool) {x y : A} → P x → P y → P (cond b x y)
+either_way : {A : Type 0} (P : A → Type 0) (b : Bol) {x y : A} → P x → P y → P (cond b x y)
 either_way _ true holds _ = holds
 either_way _ false _ holds = holds
 
-if_kept : {A : Type 0} (P : A → Type 0) (b : Bool) (x : A) → P x → IfAny P (only_if b x)
+if_kept : {A : Type 0} (P : A → Type 0) (b : Bol) (x : A) → P x → IfAny P (only_if b x)
 if_kept _ true _ holds = holds
 if_kept _ false _ _ = tt
 
-by_traverse : {A B : Type 0} (Q : B → Type 0) (test : A → Bool) (f : A → Option B)
+by_traverse : {A B : Type 0} (Q : B → Type 0) (test : A → Bol) (f : A → Option B)
     → ((a : A) → test a ≡ true → IfAny Q (f a))
     → (list : List A) → all test list ≡ true
     → IfAny (Each Q) (traverse f list)
@@ -88,10 +88,10 @@ at_most_its_start :
 at_most_its_start _ _ [] = omega
 at_most_its_start f start (_ ∷ rest) = omega only (at_most_its_start f start rest)
 
-both_hold : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+both_hold : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_hold _ _ e = (grind only e, grind only e)
 
-if_known : {A : Type 0} (test : A → Bool) (known real : Option A)
+if_known : {A : Type 0} (test : A → Bol) (known real : Option A)
     → Extends known real
     → passes test known ≡ true
     → IfAny (λ it. test it ≡ true) real
@@ -99,7 +99,7 @@ if_known test (some it) _ extends e =
     subst (IfAny λ other. test other ≡ true) (sym (extends it refl)) e
 if_known _ none _ _ e = absurd (cc only e)
 
-or_plain : (P : Plan → Type 0) (other : Option Plan) {plain : Plan} {is_better : Plan → Bool}
+or_plain : (P : Plan → Type 0) (other : Option Plan) {plain : Plan} {is_better : Plan → Bol}
     → IfAny P other
     → P plain
     → P (elim other [ some it ↦ cond (is_better it) it plain | none ↦ plain ])
@@ -110,7 +110,7 @@ or_plain _ none _ otherwise = otherwise
 within_16 : (n : ℕ) → n ≤ 8 → n ≤ 16
 within_16 _ small = omega only small
 
-at_most_8 : (n room : ℕ) → n ≤ 8 → max n (min room 8) ≤ 16
+at_most_8 : (n rom : ℕ) → n ≤ 8 → max n (min rom 8) ≤ 16
 at_most_8 _ _ small = omega only small
 
 int_is_narrow : (ty : IntTy) → width ty / 8 ≤ 16
@@ -184,7 +184,7 @@ mod _ (target : Target) (most : ℕ) (is_wide : 16 ≤ most) where
 
   scalar_fits : target.pointer_align ≤ 8 → (ty : Ty) → IfAny Fits (scalar_layout target ty)
   scalar_fits _ Ty.unit = omega
-  scalar_fits _ Ty.bool = omega
+  scalar_fits _ Ty.bol = omega
   scalar_fits _ (Ty.int ty) = int_fits ty
   scalar_fits _ (Ty.float format) = int_fits (bits_type format)
   scalar_fits _ (Ty.maybe_nan format) = int_fits (bits_type format)
@@ -264,7 +264,7 @@ mod _ ⦃D : Declarations⦄ (K : Known) (valid : IsValidTarget D.target) (most 
   layout_fits (suc _) (suc _) _ e = absurd (cc only e)
 
 -- The address is a power of two from 16 up. Only the types' definitions are read, so this computes for any target.
-abbrev pub dangles_for : Declarations → (depth : ℕ) → Concrete → (address : ℕ) → Bool
+abbrev pub dangles_for : Declarations → (depth : ℕ) → Concrete → (address : ℕ) → Bol
 dangles_for D depth c address =
     leb 16 address
     && leb address (2 ^ 30)

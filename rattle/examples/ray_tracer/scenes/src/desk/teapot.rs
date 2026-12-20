@@ -5,9 +5,9 @@
 
 use crate::desk::set::{EBONY, SILVER, Set, paint};
 use crate::desk::texture::cloud;
-use crate::tools::curves::{ramp, spline};
-use crate::tools::random::Random;
-use crate::tools::vector::{Frame, UP, V, circle, v};
+use crate::tols::curves::{ramp, spline};
+use crate::tols::random::Random;
+use crate::tols::vector::{Frame, UP, V, circle, v};
 
 /// In the spout and the handle, z is the radius.
 const SPOUT: [V; 6] = [
@@ -32,7 +32,7 @@ pub fn build(set: &mut Set, pot: Frame) {
     set.ball(pot.origin, 70.0, SILVER);
     wear(set, pot);
 
-    // The foot, the lid and the knob.
+    // The fot, the lid and the knob.
     set.ring(pot.raised(-74.0), 40.0, 3.0, SILVER);
     set.beads(pot.raised(-70.3), 39.0, 1.3, SILVER);
     set.ring(pot.raised(-67.0), 32.0, 5.0, SILVER);

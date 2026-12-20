@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A typed body: what type checking hands to the borrow checker, the proof generator and lowering.
+-- A typed body: what type checking hands to the borrow checker, the prof generator and lowering.
 
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
@@ -9,7 +9,7 @@ from Rattle.body.specs.Types use Access, Arguments, Table, Ty, Variance, Witness
 from RattleLanguage.Options use bind
 from RattleLanguage.Syntax use BinaryOp, FunctionId, StaticId, TraitId, UnaryOp
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some
 
@@ -92,7 +92,7 @@ mutual
     -- Control flow is MIR's. A scope doesn't count towards an `exit`'s depth.
     branch : (condition : Operand) (on_true on_false : Body) → Statement
     switch : Place → Arms → Statement  -- on an enum's variant, or an integer in a local
-    block loop : Body → Statement
+    block lop : Body → Statement
     exit : (depth : ℕ) → Statement
     return : Operand → Statement
     abort unreachable : Statement
@@ -120,8 +120,8 @@ pub data Home : Type 0 where
 pub record Declaration : Type 0 where
   pub site : Site  -- a temporary's name is empty
   pub ty : Ty
-  pub is_mutable : Bool
-  pub is_pinned : Bool
+  pub is_mutable : Bol
+  pub is_pinned : Bol
   pub home : Home
 
 pub record Function : Type 0 where
@@ -139,11 +139,11 @@ pub record Coroutine : Type 0 where
   pub frame : Ty
   pub poll : Ty  -- `Poll<Output>`
   pub fields : List Variable  -- the parameters, and then all else that is kept and not shared
-  -- Variables that take turns in one field, with a type that has room for each. If the first is a
+  -- Variables that take turns in one field, with a type that has rom for each. If the first is a
   -- parameter, the others have its type or that of a field of it. They use its field, so the slot needs
-  -- no room.
+  -- no rom.
   pub shared : List (Ty × List Variable)
-  pub is_linear : Bool  -- if so it can't be dropped, and no `on_cancel` is used
+  pub is_linear : Bol  -- if so it can't be dropped, and no `on_cancel` is used
   pub on_cancel : Body  -- drops the parameters, if it is never polled
 
 abbrev pub type_of : Function → Place → Option Ty
@@ -153,12 +153,12 @@ type_of _ (field _ _ ty) = some ty
 type_of _ (payload _ _ _ ty) = some ty
 type_of _ (element _ _ ty) = some ty
 
-abbrev pub root_of : Place → Variable
-root_of (variable x) = x
-root_of (deref base _) = root_of base
-root_of (field base _ _) = root_of base
-root_of (payload base _ _ _) = root_of base
-root_of (element base _ _) = root_of base
+abbrev pub rot_of : Place → Variable
+rot_of (variable x) = x
+rot_of (deref base _) = rot_of base
+rot_of (field base _ _) = rot_of base
+rot_of (payload base _ _ _) = rot_of base
+rot_of (element base _ _) = rot_of base
 
 abbrev pub operand_type : Function → Operand → Option Ty
 operand_type f (copy x) = type_of f (variable x)
@@ -179,7 +179,7 @@ abbrev mutual
   inside (branch _ on_true on_false) = statements on_true ++ statements on_false
   inside (switch _ arms) = in_arms arms
   inside (block body) = statements body
-  inside (loop body) = statements body
+  inside (lop body) = statements body
   inside (await _ _ _ _ _ _ on_cancel) = statements on_cancel
   inside _ = []
 

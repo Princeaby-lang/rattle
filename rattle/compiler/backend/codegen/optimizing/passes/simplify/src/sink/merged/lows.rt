@@ -1,18 +1,18 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A number that a loop carries and cuts to a few bits in each turn gets a word beside it that is
+//! A number that a lop carries and cuts to a few bits in each turn gets a word beside it that is
 //! not cut. What reads the number cuts the word. `vector` takes such a word as a sum or a counter.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::edit;
 use crate::sink::merged::facts::{CROSSING, FACTS, LANES, Role};
 use crate::sink::merged::shares::{Lane, gives_small, lane_of};
 use crate::sink::merged::{
-    GROUPS, Group, NONE, Tables, dst_of, end_of, is_loop, line, list_end, list_reads, list_writes,
+    GROUPS, Group, NONE, Tables, dst_of, end_of, is_lop, line, list_end, list_reads, list_writes,
 };
 use ids::{Class, Label, Run};
 use machine::{Size, Width};
@@ -31,7 +31,7 @@ const MAX_WAYS: usize = CROSSING / 3;
 
 const ROUNDS: u32 = 8;
 
-/// The registers from a number's next value back to the one that the turn took it into.
+/// The registers from a number's next value back to the one that the turn tok it into.
 #[derive(Clone, Copy)]
 struct Way {
     links: [Reg; MAX_LINKS],
@@ -84,18 +84,18 @@ fn made_of(f: &Func, turn: Run, phi: Reg) -> [Reg; MAX_LINKS] {
     made
 }
 
-fn is_kept(f: &Func, turn: Run, a: Operand) -> bool {
+fn is_kept(f: &Func, turn: Run, a: Operand) -> bol {
     match a {
         Operand::Reg { reg: r } => writer(f, turn, r).is_none(),
         Operand::Imm { .. } => true,
     }
 }
 
-fn is_among(made: &[Reg; MAX_LINKS], a: Operand) -> bool {
+fn is_among(made: &[Reg; MAX_LINKS], a: Operand) -> bol {
     made.iter().any(|it| same(reg(*it), a))
 }
 
-/// The way round the loop of the number that `phi` carries, whose next value is `next`.
+/// The way round the lop of the number that `phi` carries, whose next value is `next`.
 fn way_of(f: &Func, turn: Run, phi: Reg, next: Reg) -> Option<Way> {
     let mut way = Way {
         links: [phi; MAX_LINKS],
@@ -141,7 +141,7 @@ fn way_of(f: &Func, turn: Run, phi: Reg, next: Reg) -> Option<Way> {
     None
 }
 
-fn is_tested(term: Term, way: &Way) -> bool {
+fn is_tested(term: Term, way: &Way) -> bol {
     let Term::Branch {
         test: Test::Int { lhs, rhs, .. },
         ..
@@ -153,13 +153,13 @@ fn is_tested(term: Term, way: &Way) -> bool {
     links.any(|it| same(reg(*it), lhs) || same(reg(*it), rhs))
 }
 
-/// Whether the number is cut below 32 bits, or counts in 32 bits beside the loop's own counter.
-fn gains(term: Term, way: &Way) -> bool {
+/// Whether the number is cut below 32 bits, or counts in 32 bits beside the lop's own counter.
+fn gains(term: Term, way: &Way) -> bol {
     let counts = way.works == 1 && way.steps == 1;
     way.works > 0 && (way.w != Width::W32 || counts) && !is_tested(term, way)
 }
 
-fn touches_memory(f: &Func, turn: Run) -> bool {
+fn touches_memory(f: &Func, turn: Run) -> bol {
     let mut lines = f
         .insts
         .iter()
@@ -170,7 +170,7 @@ fn touches_memory(f: &Func, turn: Run) -> bool {
 
 /// The way of the number to which the row hands its next value, if it gains.
 fn way_at(f: &Func, b: usize, row: u32) -> Option<Way>
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let block = f.blocks[b];
     let Inst::Move {
@@ -184,15 +184,15 @@ fn way_at(f: &Func, b: usize, row: u32) -> Option<Way>
     gains(block.term, &way).then_some(way)
 }
 
-fn is_turn(f: &Func, b: usize) -> bool
-    requires { Good f.now × (b < f.now.nblocks) }
+fn is_turn(f: &Func, b: usize) -> bol
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let turn = f.blocks[b].insts;
-    is_loop(f, b) && turn.len <= MAX_TURN && touches_memory(f, turn)
+    is_lop(f, b) && turn.len <= MAX_TURN && touches_memory(f, turn)
 }
 
-pub fn some_are_cut(f: &Func) -> bool
-    requires { Good f.now }
+pub fn some_are_cut(f: &Func) -> bol
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         if is_turn(f, b) {
@@ -208,7 +208,7 @@ pub fn some_are_cut(f: &Func) -> bool
 }
 
 impl Tables {
-    fn form_low(&mut self, f: &Func, r: Reg, w: Width) -> bool {
+    fn form_low(&mut self, f: &Func, r: Reg, w: Width) -> bol {
         let id = r.id as usize % REGS;
         if self.ngroups >= GROUPS
             || self.group[id] != NONE
@@ -225,9 +225,9 @@ impl Tables {
         true
     }
 
-    /// Returns how many numbers the loop cuts.
+    /// Returns how many numbers the lop cuts.
     fn seed_lows(&mut self, f: &Func, b: usize) -> usize
-        requires { Good f.now × (b < f.now.nblocks) }
+        requires { God f.now × (b < f.now.nblocks) }
     {
         let (turn, mut ways) = (f.blocks[b].insts, 0usize);
         for row in turn.first..end_of(turn) {
@@ -237,7 +237,7 @@ impl Tables {
                     let link = way.links[k % MAX_LINKS];
                     if self.form_low(f, link, way.w) {
                         let g = self.group_of(reg(link)) as usize % GROUPS;
-                        self.groups[g].is_in_loop = true;
+                        self.groups[g].is_in_lop = true;
                         self.groups[g].counts = way.works == way.steps;
                     }
                 }
@@ -252,8 +252,8 @@ impl Tables {
     }
 
     /// Moves hand words on, and take them from what they move.
-    fn grow_lows(&mut self, f: &Func) -> bool
-        requires { Good f.now }
+    fn grow_lows(&mut self, f: &Func) -> bol
+        requires { God f.now }
     {
         let mut any = false;
         for row in 0..f.ninsts {
@@ -283,14 +283,14 @@ impl Tables {
 
     /// The line that makes the word of the number that `inst` writes, and whether it does without
     /// that number.
-    fn low_line(&self, inst: Inst, group: &Group) -> (Inst, bool) {
+    fn low_line(&self, inst: Inst, group: &Group) -> (Inst, bol) {
         let (dst, w) = (group.word, group.w);
         match lane_of(inst, w) {
             Lane::Move(a) if is_imm(a) || self.width_of(a) == Some(w) => {
                 let src = self.low_word(a, w);
                 (Inst::Move { dst, src }, true)
             }
-            Lane::Both(LaneOp::Each { op }, a, b) if group.is_in_loop => {
+            Lane::Both(LaneOp::Each { op }, a, b) if group.is_in_lop => {
                 let s = if is_imm(b) || group.counts {
                     Size::S64
                 } else {
@@ -314,7 +314,7 @@ impl Tables {
     }
 
     /// Whether a word replaces what the line does.
-    fn is_replaced(&self, inst: Inst) -> bool {
+    fn is_replaced(&self, inst: Inst) -> bol {
         let Some(dst) = dst_of(&inst) else {
             return false;
         };
@@ -322,8 +322,8 @@ impl Tables {
         g != NONE && self.low_line(inst, &self.groups[g as usize % GROUPS]).1
     }
 
-    fn settle_lows(&mut self, f: &Func) -> bool
-        requires { Good f.now }
+    fn settle_lows(&mut self, f: &Func) -> bol
+        requires { God f.now }
     {
         let mut changed = false;
         for row in 0..f.ninsts {
@@ -343,8 +343,8 @@ impl Tables {
         changed
     }
 
-    fn are_exact(&self, list: &Regs) -> bool
-        requires { Room_ list.now }
+    fn are_exact(&self, list: &Regs) -> bol
+        requires { Rom_ list.now }
     {
         for k in 0..list.len {
             let g = self.group_of(reg(list.regs[k]));
@@ -355,8 +355,8 @@ impl Tables {
         true
     }
 
-    fn names_low(&self, list: &Regs) -> bool
-        requires { Room_ list.now }
+    fn names_low(&self, list: &Regs) -> bol
+        requires { Rom_ list.now }
     {
         let mut named = list.regs.iter().take(list.len);
         named.any(|it| self.group_of(reg(*it)) != NONE)
@@ -364,8 +364,8 @@ impl Tables {
 
     /// Whether each line that stays can have its numbers, and lines that the check knows write
     /// them.
-    fn can_take(&self, f: &Func) -> bool
-        requires { Good f.now }
+    fn can_take(&self, f: &Func) -> bol
+        requires { God f.now }
     {
         let mut list = Regs::new();
         for row in 0..f.ninsts {
@@ -392,8 +392,8 @@ impl Tables {
         true
     }
 
-    fn plan_lows(&mut self, f: &Func, from: usize) -> bool
-        requires { Good f.now }
+    fn plan_lows(&mut self, f: &Func, from: usize) -> bol
+        requires { God f.now }
     {
         self.survey(f);
         let mut ways = 0usize;
@@ -420,7 +420,7 @@ impl Tables {
     }
 
     fn take_lows(&mut self, out: &mut Func, list: &Regs)
-        requires { Sized out.old × Room_ list.now }
+        requires { Sized out.old × Rom_ list.now }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         for k in 0..list.len {
@@ -435,8 +435,8 @@ impl Tables {
     }
 
     fn write_low_row(&mut self, f: &Func, out: &mut Func, row: u32, list: &mut Regs)
-        requires { Good f.now × (row < f.now.ninsts) × Sized out.old × Room_ list.old }
-        ensures { Sized out.new × RowsGrew out.old out.new × Room_ list.new }
+        requires { God f.now × (row < f.now.ninsts) × Sized out.old × Rom_ list.old }
+        ensures { Sized out.new × RowsGrew out.old out.new × Rom_ list.new }
     {
         let inst = line(f, row);
         if !self.is_replaced(inst) {
@@ -454,7 +454,7 @@ impl Tables {
     }
 
     fn write_low_block(&mut self, f: &Func, out: &mut Func, b: Label)
-        requires { Good f.now × (b.id < f.now.nblocks) × Sized out.old }
+        requires { God f.now × (b.id < f.now.nblocks) × Sized out.old }
         ensures { Sized out.new }
     {
         let mut list = Regs::new();
@@ -470,10 +470,10 @@ impl Tables {
     }
 }
 
-/// Writes the result to `out`, and returns whether numbers got words. It looks at the loops from
-/// block `from` on, as far as there is room.
-pub fn uncut(f: &Func, out: &mut Func, t: &mut Tables, from: usize) -> bool
-    requires { Good f.now × Sized out.old }
+/// Writes the result to `out`, and returns whether numbers got words. It loks at the lops from
+/// block `from` on, as far as there is rom.
+pub fn uncut(f: &Func, out: &mut Func, t: &mut Tables, from: usize) -> bol
+    requires { God f.now × Sized out.old }
     ensures { Sized out.new }
 {
     if !t.plan_lows(f, from) || t.ngroups == 0 {

@@ -18,7 +18,7 @@ pub mod Blocks
 from Prim.Native.Nat use ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 use Rattle.syntax.crate.needs {𝓁} as goal
-from Rattle.syntax.crate.proofs.Tags {𝓁} use same_kinds
+from Rattle.syntax.crate.profs.Tags {𝓁} use same_kinds
 from Rattle.syntax.specs.AnttText use antt_len
 from Rattle.syntax.specs.Ast use Sort
 from Rattle.syntax.specs.Input use from_source, front, joined, take_bytes
@@ -32,14 +32,14 @@ from Rattle.syntax.specs.Internal.Steps use
 from Rattle.syntax.specs.Lemmas.Edges use braced_edge, byte_edge, ends_are_edges, front_word_edge
 from Rattle.syntax.specs.Lemmas.Entries use laid_facts
 from Rattle.syntax.specs.Lemmas.Grammar.Whole use
-    file_run_is_rooted, is_list_of, parses_body, parses_file, source_is_rooted, whole_body_is_rooted
+    file_run_is_roted, is_list_of, parses_body, parses_file, source_is_roted, whole_body_is_roted
 from Rattle.syntax.specs.Lemmas.Lists use empty_list
 from Rattle.syntax.specs.Lemmas.Nodes use last_tree-push, length-++, length-stack_of
 from Rattle.syntax.specs.Lemmas.Pieces use past_the_end, size-joined
 from Rattle.syntax.specs.Lemmas.Progress use empty_is_at_end
 from Rattle.syntax.specs.Lemmas.Spelling use byte_in_front, first_byte
 from Rattle.syntax.specs.Lemmas.Tokens use antt_len_facts
-from Rattle.syntax.specs.Lookahead use at_byte, at_word, same_kind, second_is
+from Rattle.syntax.specs.Lokahead use at_byte, at_word, same_kind, second_is
 from Rattle.syntax.types use End, form-Form as Form
 from std.List use [], ◌∷◌
 from std.Option use get_or
@@ -269,7 +269,7 @@ parser-parse_borrowed-new-requires known =
     let text = known.as_str-text.result.now in
     let read = known.read_file-nodes.result in
     is_list_of Sort.item (run_file text) (from_source text) read.0 read.1 known.of_file.result
-      known.read_file-nodes.ensures.value (file_run_is_rooted text) cc cc
+      known.read_file-nodes.ensures.value (file_run_is_roted text) cc cc
       known.of_file.ensures.nodes.1
 
 pub parser-parse_borrowed-returns : goal.parser-parse_borrowed-returns-goal
@@ -282,7 +282,7 @@ parser-parse_file-new-requires known =
     bridge.but known.len.result (
       simp known.len.ensures.value
         (is_list_of Sort.item (run_file text) (from_source text) read.0 read.1 known.of_file.result
-            known.read_file-nodes.ensures.value (file_run_is_rooted text) cc cc
+            known.read_file-nodes.ensures.value (file_run_is_roted text) cc cc
             known.of_file.ensures.nodes.1,
           refl))
 
@@ -296,17 +296,17 @@ parser-parse_source-new-requires known =
     let text = known.as_str.result.now in
     let read = known.read_file-nodes.result in
     is_list_of Sort.item (run_file text) (from_source text) read.0 read.1 known.of_file.result
-      known.read_file-nodes.ensures.value (file_run_is_rooted text) cc cc
+      known.read_file-nodes.ensures.value (file_run_is_roted text) cc cc
       known.of_file.ensures.nodes.1
 
 pub parser-parse_source-returns : goal.parser-parse_source-returns-goal
 parser-parse_source-returns known = grind_qf (parses_file known.args.source)
 
-pub parser-read_body-finish-nodes-requires-clause-root :
-    goal.parser-read_body-finish-nodes-requires-clause-root-goal
-parser-read_body-finish-nodes-requires-clause-root known = bridge.but known.len.result (
+pub parser-read_body-finish-nodes-requires-clause-rot :
+    goal.parser-read_body-finish-nodes-requires-clause-rot-goal
+parser-read_body-finish-nodes-requires-clause-rot known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (whole_body_is_rooted (input_of known.args.input)), refl))
+      (grind_qf (whole_body_is_roted (input_of known.args.input)), refl))
 
 pub parser-read_body-returns-then-not-is_empty :
     goal.parser-read_body-returns-then-not-is_empty-goal
@@ -317,7 +317,7 @@ parser-read_body-returns-then-not-is_empty known = bridge.but known.len.result (
 pub parser-read_body-new-requires : goal.parser-read_body-new-requires-goal
 parser-read_body-new-requires known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (whole_body_is_rooted (input_of known.args.input) known.new-parser.ensures.spelled)
+      (grind_qf (whole_body_is_roted (input_of known.args.input) known.new-parser.ensures.spelled)
           steps 10000000,
         refl))
 
@@ -326,16 +326,16 @@ parser-read_body-returns known = bridge.but known.len.result (
     simp known.len.ensures.value
       (grind_qf (parses_body (input_of known.args.input)) steps 10000000, refl))
 
-pub parser-read_file-finish-requires-clause-root :
-    goal.parser-read_file-finish-requires-clause-root-goal
-parser-read_file-finish-requires-clause-root known = bridge.but known.len.result (
+pub parser-read_file-finish-requires-clause-rot :
+    goal.parser-read_file-finish-requires-clause-rot-goal
+parser-read_file-finish-requires-clause-rot known = bridge.but known.len.result (
     simp known.len.ensures.value
-      (grind_qf (source_is_rooted known.args.text.now) steps 10000000, refl))
+      (grind_qf (source_is_roted known.args.text.now) steps 10000000, refl))
 
-pub parser-too_long-new-requires : goal.parser-too_long-new-requires-goal
-parser-too_long-new-requires known =
+pub parser-to_long-new-requires : goal.parser-to_long-new-requires-goal
+parser-to_long-new-requires known =
     let text = known.args.nothing.now in
     let read = known.read_file-nodes.result in
     is_list_of Sort.item (run_file text) (from_source text) read.0 read.1 known.of_file.result
-      known.read_file-nodes.ensures.value (file_run_is_rooted text) cc cc
+      known.read_file-nodes.ensures.value (file_run_is_roted text) cc cc
       known.of_file.ensures.nodes.1

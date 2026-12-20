@@ -3,10 +3,10 @@
 -- Authors: Anne Baanen, Devon Tuma
 -- Modified by Anthropic, 2026-12-13
 --
--- # Scaling the roots of a polynomial
+-- # Scaling the rots of a polynomial
 --
--- This file defines `Polynomial.scale_roots p s` for a polynomial `p` in one variable and a ring
--- element `s` to be the polynomial with root `r * s` for each root `r` of `p` and proves some basic
+-- This file defines `Polynomial.scale_rots p s` for a polynomial `p` in one variable and a ring
+-- element `s` to be the polynomial with rot `r * s` for each rot `r` of `p` and proves some basic
 -- results about it.
 
 from mathlib.Algebra.Algebra.Defs use
@@ -152,14 +152,14 @@ pub mod Polynomial where
       leading_coeff-X-sub-C, leading_coeff-pow', nat_degree-add-C,
       nat_degree-eq_of_nat_degree-add-eq-zero, nat_degree-mul', nat_degree-sub-C
   pub from mathlib.Algebra.Polynomial.Div.Polynomial use
-      dvd_iff_IsRoot, exists_eq-pow-root_multiplicity-mul-and-not-dvd, root_multiplicity,
-      root_multiplicity-eq-zero_iff, root_multiplicity-zero
+      dvd_iff_IsRot, exists_eq-pow-rot_multiplicity-mul-and-not-dvd, rot_multiplicity,
+      rot_multiplicity-eq-zero_iff, rot_multiplicity-zero
   pub from mathlib.Algebra.Polynomial.Eval.Coeff.Polynomial use coeff-map
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval₂, eval₂-eq-sum, map
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
       nat_degree-map_of_leading_coeff-ne-zero
-  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use root_multiplicity-mul-X-sub-C-pow
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use count-roots, roots
+  pub from mathlib.Algebra.Polynomial.RingDivision.Polynomial use rot_multiplicity-mul-X-sub-C-pow
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use count-rots, rots
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits, Splitsᵖ
   unfoldable pub from mathlib.Algebra.Polynomial.AlgebraMap.Polynomial use
       aeval, aeval_equiv, eval₂_alg_hom
@@ -168,8 +168,8 @@ pub mod Polynomial where
       Monicᵖ, degree, leading_coeff, nat_degree
   unfoldable pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use eval, eval₂_ring_hom'
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold, «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold, «unfold»
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use leading_coeff, ne-zero
@@ -190,100 +190,100 @@ mod Tactic where
 
 pub mod Polynomial where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
-    -- `scale_roots p s` is a polynomial with root `r * s` for each root `r` of `p`.
-    unfoldable pub scale_roots : (p : R [X]) (s : R) → R [X]
-    scale_roots p s = ∑∈ (support p) λ i. monomial· i (⟦ coeff p ⟧ i * s ^ (nat_degree p - i))
+    -- `scale_rots p s` is a polynomial with rot `r * s` for each rot `r` of `p`.
+    unfoldable pub scale_rots : (p : R [X]) (s : R) → R [X]
+    scale_rots p s = ∑∈ (support p) λ i. monomial· i (⟦ coeff p ⟧ i * s ^ (nat_degree p - i))
 
-    pub coeff-scale_roots : (p : R [X]) (s : R) (i : ℕ)
-        → ⟦ coeff (scale_roots p s) ⟧ i ≡ ⟦ coeff p ⟧ i * s ^ (nat_degree p - i)
-    unfolding scale_roots
-    coeff-scale_roots p s i =
+    pub coeff-scale_rots : (p : R [X]) (s : R) (i : ℕ)
+        → ⟦ coeff (scale_rots p s) ⟧ i ≡ ⟦ coeff p ⟧ i * s ^ (nat_degree p - i)
+    unfolding scale_rots
+    coeff-scale_rots p s i =
         simp (finset_sum-coeff, coeff-monomial)
           (rw (Finset.sum-ite-eq' (support p) i λ b. ⟦ coeff p ⟧ b * s ^ (nat_degree p - b)) (
             ite-eq_left_iff.1 λ n.
               let hc : ⟦ coeff p ⟧ i ≡ 𝟘 = suppose_not λ hne. n (mem-support_iff.1 hne) in
               rw (hc, zero-mul _) refl))
 
-    pub coeff-scale_roots-nat_degree :
-        (p : R [X]) (s : R) → ⟦ coeff (scale_roots p s) ⟧ (nat_degree p) ≡ leading_coeff p
+    pub coeff-scale_rots-nat_degree :
+        (p : R [X]) (s : R) → ⟦ coeff (scale_rots p s) ⟧ (nat_degree p) ≡ leading_coeff p
     unfolding DFunLike.coe leading_coeff
-    coeff-scale_roots-nat_degree p s =
-        rw (coeff-scale_roots p s _, tsub_self (nat_degree p), pow-zero s, mul-one _) refl
+    coeff-scale_rots-nat_degree p s =
+        rw (coeff-scale_rots p s _, tsub_self (nat_degree p), pow-zero s, mul-one _) refl
 
-    pub zero-scale_roots : (s : R) → scale_roots 𝟘 s ≡ 𝟘
+    pub zero-scale_rots : (s : R) → scale_rots 𝟘 s ≡ 𝟘
     unfolding AddMonoidAlgebra.coeff_equiv DFunLike.coe coeff
-    zero-scale_roots s = ext λ n.
+    zero-scale_rots s = ext λ n.
         let h0 : ⟦ coeff {R = R} 𝟘 ⟧ n ≡ 𝟘 = refl in
-        rw (coeff-scale_roots 𝟘 s n, h0, zero-mul _) refl
+        rw (coeff-scale_rots 𝟘 s n, h0, zero-mul _) refl
 
-    pub scale_roots-ne-zero : {p : R [X]} (hp : p ≢ 𝟘) (s : R) → scale_roots p s ≢ 𝟘
+    pub scale_rots-ne-zero : {p : R [X]} (hp : p ≢ 𝟘) (s : R) → scale_rots p s ≢ 𝟘
     unfolding AddMonoidAlgebra.coeff_equiv DFunLike.coe coeff
-    scale_roots-ne-zero {p} hp s h = hp (leading_coeff-eq-zero.0
-          (sym (coeff-scale_roots-nat_degree p s) ∙ ap (λ q. ⟦ coeff q ⟧ (nat_degree p)) h))
+    scale_rots-ne-zero {p} hp s h = hp (leading_coeff-eq-zero.0
+          (sym (coeff-scale_rots-nat_degree p s) ∙ ap (λ q. ⟦ coeff q ⟧ (nat_degree p)) h))
 
-    pub support-scale_roots-le : (p : R [X]) (s : R) → support (scale_roots p s) ⊆ support p
+    pub support-scale_rots-le : (p : R [X]) (s : R) → support (scale_rots p s) ⊆ support p
     unfolding ◌≤ᵖ◌
-    support-scale_roots-le p s = in_all₂ λ i hi. mem-support_iff.1 (left_ne-zero_of_mul
-          (rw (coeff-scale_roots p s i) at (mem-support_iff.0 hi)))
+    support-scale_rots-le p s = in_all₂ λ i hi. mem-support_iff.1 (left_ne-zero_of_mul
+          (rw (coeff-scale_rots p s i) at (mem-support_iff.0 hi)))
 
-    pub support-scale_roots-eq :
-        (p : R [X]) {s : R} (hs : s ∈ R ⁰) → support (scale_roots p s) ≡ support p
+    pub support-scale_rots-eq :
+        (p : R [X]) {s : R} (hs : s ∈ R ⁰) → support (scale_rots p s) ≡ support p
     unfolding ◌≤ᵖ◌
-    support-scale_roots-eq p {s} hs = le_antisymm (support-scale_roots-le p s) (
-        enc {P = (i : ℕ) → i ∈ support p → i ∈ support (scale_roots p s)} λ i hi.
+    support-scale_rots-eq p {s} hs = le_antisymm (support-scale_rots-le p s) (
+        enc {P = (i : ℕ) → i ∈ support p → i ∈ support (scale_rots p s)} λ i hi.
           mem-support_iff.1 λ h0. mem-support_iff.0 hi (
             (mem-non_zero_divisors_iff.0 (pow-mem hs (nat_degree p - i))).1 _
-              (rw coeff-scale_roots at h0)))
+              (rw coeff-scale_rots at h0)))
 
-    pub degree-scale_roots : (p : R [X]) {s : R} → degree (scale_roots p s) ≡ degree p
+    pub degree-scale_rots : (p : R [X]) {s : R} → degree (scale_rots p s) ≡ degree p
     unfolding Finset.max degree
-    degree-scale_roots p {s} =
-        by_em (p ≡ 𝟘) (λ hp. rw (hp, zero-scale_roots s) refl)
-          λ hp. le_antisymm (Finset.sup_mono (support-scale_roots-le p s)) (
+    degree-scale_rots p {s} =
+        by_em (p ≡ 𝟘) (λ hp. rw (hp, zero-scale_rots s) refl)
+          λ hp. le_antisymm (Finset.sup_mono (support-scale_rots-le p s)) (
             degree-le-degree
-              (rw (coeff-scale_roots-nat_degree p s) λ h. hp (leading_coeff-eq-zero.0 h)))
+              (rw (coeff-scale_rots-nat_degree p s) λ h. hp (leading_coeff-eq-zero.0 h)))
 
-    pub nat_degree-scale_roots : (p : R [X]) (s : R) → nat_degree (scale_roots p s) ≡ nat_degree p
+    pub nat_degree-scale_rots : (p : R [X]) (s : R) → nat_degree (scale_rots p s) ≡ nat_degree p
     unfolding nat_degree
-    nat_degree-scale_roots p s = ap (WithBot.unbot_d 0) (degree-scale_roots p)
+    nat_degree-scale_rots p s = ap (WithBot.unbot_d 0) (degree-scale_rots p)
 
-    pub leading_coeff-scale_roots :
-        (p : R [X]) (r : R) → leading_coeff (scale_roots p r) ≡ leading_coeff p
+    pub leading_coeff-scale_rots :
+        (p : R [X]) (r : R) → leading_coeff (scale_rots p r) ≡ leading_coeff p
     unfolding leading_coeff
-    leading_coeff-scale_roots p r =
-        rw (nat_degree-scale_roots p r) (coeff-scale_roots-nat_degree p r)
+    leading_coeff-scale_rots p r =
+        rw (nat_degree-scale_rots p r) (coeff-scale_rots-nat_degree p r)
 
   pub mod Monic where
-    pub scale_roots_iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {p : R [X]} (s : R)
-        → Monic (scale_roots p s) ↔ Monic p
+    pub scale_rots_iff {ℓ} : {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ {p : R [X]} (s : R)
+        → Monic (scale_rots p s) ↔ Monic p
     unfolding Monicᵖ
-    scale_roots_iff {p} s = (λ h. in_eq (sym (leading_coeff-scale_roots p s) ∙ out_eq h),
-        λ h. in_eq (leading_coeff-scale_roots p s ∙ out_eq h))
+    scale_rots_iff {p} s = (λ h. in_eq (sym (leading_coeff-scale_rots p s) ∙ out_eq h),
+        λ h. in_eq (leading_coeff-scale_rots p s ∙ out_eq h))
 
-  pub map-scale_roots {ℓ κ} :
+  pub map-scale_rots {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃sR : Semiring R⦄ ⦃sS : Semiring S⦄
       (p : R [X]) (x : R) (f : R →+* S) (h : ⟦ f ⟧ (leading_coeff p) ≢ 𝟘)
-      → map f (scale_roots p x) ≡ scale_roots (map f p) (⟦ f ⟧ x)
-  map-scale_roots p x f h = ext λ n. rw (coeff-map f n, coeff-scale_roots p x n,
-      coeff-scale_roots (map f p) (⟦ f ⟧ x) n, coeff-map f n,
+      → map f (scale_rots p x) ≡ scale_rots (map f p) (⟦ f ⟧ x)
+  map-scale_rots p x f h = ext λ n. rw (coeff-map f n, coeff-scale_rots p x n,
+      coeff-scale_rots (map f p) (⟦ f ⟧ x) n, coeff-map f n,
       nat_degree-map_of_leading_coeff-ne-zero f h, RingHom.map-mul f, RingHom.map-pow f)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : Semiring R⦄ where
-    pub scale_roots-C : (r c : R) → scale_roots (𝐂 c) r ≡ 𝐂 c
-    scale_roots-C r c = ext λ n.
-        coeff-scale_roots (𝐂 c) r n
+    pub scale_rots-C : (r c : R) → scale_rots (𝐂 c) r ≡ 𝐂 c
+    scale_rots-C r c = ext λ n.
+        coeff-scale_rots (𝐂 c) r n
         ∙ ap (λ k. ⟦ coeff (𝐂 c) ⟧ n * r ^ₙ (k - n)) (nat_degree-C c)
         ∙ ap (λ k. ⟦ coeff (𝐂 c) ⟧ n * r ^ₙ k) (zero-tsub n)
         ∙ ap (λ x. ⟦ coeff (𝐂 c) ⟧ n * x) (pow-zero r)
         ∙ mul-one (⟦ coeff (𝐂 c) ⟧ n)
 
-    pub scale_roots-one : (p : R [X]) → scale_roots p 𝟙 ≡ p
-    scale_roots-one p = search (coeff-scale_roots, ext, mul-one {M = R}, one-pow {M = R})
+    pub scale_rots-one : (p : R [X]) → scale_rots p 𝟙 ≡ p
+    scale_rots-one p = search (coeff-scale_rots, ext, mul-one {M = R}, one-pow {M = R})
 
-    pub scale_roots-zero : (p : R [X]) → scale_roots p 𝟘 ≡ leading_coeff p • 𝐗 ^ nat_degree p
+    pub scale_rots-zero : (p : R [X]) → scale_rots p 𝟘 ≡ leading_coeff p • 𝐗 ^ nat_degree p
     unfolding leading_coeff
-    scale_roots-zero p = ext λ n.
-        simp (coeff-scale_roots, zero-pow-eq {M₀ = R} _,
+    scale_rots-zero p = ext λ n.
+        simp (coeff-scale_rots, zero-pow-eq {M₀ = R} _,
             ite-cond_congr {α = R} {s = Nat.decidable_eq (nat_degree p - n) 0} {x = 𝟙} {y = 𝟘}
               (tsub-eq-zero_iff_leᵖ {a = nat_degree p} {b = n}),
             mul-ite {α = R} _ _, mul-one {M = R} _, mul-zero {M₀ = R} _,
@@ -302,19 +302,19 @@ pub mod Polynomial where
                   (λ h₂. rw (ite-eq_left (in_eq h₂)) (absurd (h₁ (ge_of_eq h₂))))
                   λ h₂. rw (ite-eq_right λ x. h₂ (dec x))))
 
-    pub one-scale_roots : (r : R) → scale_roots 𝟙 r ≡ 𝟙
-    one-scale_roots r =
-        ext λ n. rw (coeff-scale_roots 𝟙 r n, nat_degree-one, zero-tsub n, pow-zero r, mul-one)
+    pub one-scale_rots : (r : R) → scale_rots 𝟙 r ≡ 𝟙
+    one-scale_rots r =
+        ext λ n. rw (coeff-scale_rots 𝟙 r n, nat_degree-one, zero-tsub n, pow-zero r, mul-one)
 
-    pub X-add-C-scale_roots : (r s : R) → scale_roots (𝐗 + 𝐂 r) s ≡ 𝐗 + 𝐂 (r * s)
+    pub X-add-C-scale_rots : (r s : R) → scale_rots (𝐗 + 𝐂 r) s ≡ 𝐗 + 𝐂 (r * s)
     unfolding Nat.sub
-    X-add-C-scale_roots r s = out_eq (
+    X-add-C-scale_rots r s = out_eq (
         Nontriviality.Subsingleton-or-Nontrivial_elim
-          {p = El (scale_roots (𝐗 + 𝐂 r) s ≡ᵖ 𝐗 + 𝐂 (r * s))} {α = R}
+          {p = El (scale_rots (𝐗 + 𝐂 r) s ≡ᵖ 𝐗 + 𝐂 (r * s))} {α = R}
           (λ hS. in_eq (ext λ n. out_eq (hS.all_eq' _ _)))
           λ hN. in_eq (
             ext λ n.
-              rw (coeff-scale_roots (𝐗 + 𝐂 r) s n, nat_degree-add-C {p = 𝐗} {a = r},
+              rw (coeff-scale_rots (𝐗 + 𝐂 r) s n, nat_degree-add-C {p = 𝐗} {a = r},
                   nat_degree-X ⦃ntR = hN⦄)
                 (c n)))
       where
@@ -333,26 +333,26 @@ pub mod Polynomial where
                 (coeff-C-succ {r = r} {n = suc m} ∙ sym (coeff-C-succ {r = r * s} {n = suc m}))
             ∙ sym (coeff-add 𝐗 (𝐂 (r * s)) (suc (suc m)))
 
-  pub scale_roots-eval₂-mul_of_Commute {ℓ κ} :
+  pub scale_rots-eval₂-mul_of_Commute {ℓ κ} :
       {S : Type ℓ} ⦃cS : Coded S⦄ {A : Type κ} ⦃cA : Coded A⦄ ⦃sS : Semiring S⦄ ⦃sA : Semiring A⦄
       {p : S [X]} (f : S →+* A) (a : A) (s : S) (hsa : Commute (⟦ f ⟧ s) a)
       (hf : (s₁ s₂ : S) → Commute (⟦ f ⟧ s₁) (⟦ f ⟧ s₂))
-      → eval₂ f (⟦ f ⟧ s * a) (scale_roots p s) ≡ ⟦ f ⟧ s ^ nat_degree p * eval₂ f a p
+      → eval₂ f (⟦ f ⟧ s * a) (scale_rots p s) ≡ ⟦ f ⟧ s ^ nat_degree p * eval₂ f a p
   unfolding sum
-  scale_roots-eval₂-mul_of_Commute {A} {p} f a s hsa hf =
+  scale_rots-eval₂-mul_of_Commute {A} {p} f a s hsa hf =
       rw (eval₂-eq-sum, eval₂-eq-sum)
-        (simp (coeff-scale_roots p s) (
-          Finset.sum-subset (support-scale_roots-le p s) h0
+        (simp (coeff-scale_rots p s) (
+          Finset.sum-subset (support-scale_rots-le p s) h0
           ∙ Finset.sum_congr refl h1
           ∙ sym (Finset.mul-sum _ _ _)))
     where
       h0 : (i : ℕ)
           → i ∈ support p
-          → i ∉ support (scale_roots p s)
+          → i ∉ support (scale_rots p s)
           → ⟦ f ⟧ (⟦ coeff p ⟧ i * s ^ (nat_degree p - i)) * (⟦ f ⟧ s * a) ^ i ≡ 𝟘
       h0 i _ hi' =
           let e : ⟦ coeff p ⟧ i * s ^ (nat_degree p - i) ≡ 𝟘 =
-            suppose_not λ n. hi' (mem-support_iff.1 (rw (coeff-scale_roots p s i) n)) in
+            suppose_not λ n. hi' (mem-support_iff.1 (rw (coeff-scale_rots p s i) n)) in
           rw (e, map-zero f, zero-mul ((⟦ f ⟧ s * a) ^ i))
 
       h1 : (i : ℕ)
@@ -369,94 +369,94 @@ pub mod Polynomial where
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
     mod _ {κ} {S : Type κ} ⦃cS : Coded S⦄ ⦃sS : Semiring S⦄ ⦃sR : CommSemiring R⦄ {p : S [X]}
         (f : S →+* R) where
-      pub scale_roots-eval₂-mul : (r : R) (s : S)
-          → eval₂ f (⟦ f ⟧ s * r) (scale_roots p s) ≡ ⟦ f ⟧ s ^ nat_degree p * eval₂ f r p
+      pub scale_rots-eval₂-mul : (r : R) (s : S)
+          → eval₂ f (⟦ f ⟧ s * r) (scale_rots p s) ≡ ⟦ f ⟧ s ^ nat_degree p * eval₂ f r p
       unfolding Commuteᵖ SemiconjByᵖ
-      scale_roots-eval₂-mul r s =
-          scale_roots-eval₂-mul_of_Commute f r s (in_eq (mul_comm _ _)) λ a b. in_eq (mul_comm _ _)
+      scale_rots-eval₂-mul r s =
+          scale_rots-eval₂-mul_of_Commute f r s (in_eq (mul_comm _ _)) λ a b. in_eq (mul_comm _ _)
 
-      pub scale_roots-eval₂-eq-zero :
-          {r : R} {s : S} (hr : eval₂ f r p ≡ 𝟘) → eval₂ f (⟦ f ⟧ s * r) (scale_roots p s) ≡ 𝟘
-      scale_roots-eval₂-eq-zero hr =
-          grind (Up.ScaleRoots.Polynomial.scale_roots-eval₂-mul, mul-zero)
+      pub scale_rots-eval₂-eq-zero :
+          {r : R} {s : S} (hr : eval₂ f r p ≡ 𝟘) → eval₂ f (⟦ f ⟧ s * r) (scale_rots p s) ≡ 𝟘
+      scale_rots-eval₂-eq-zero hr =
+          grind (Up.ScaleRots.Polynomial.scale_rots-eval₂-mul, mul-zero)
 
-    pub scale_roots-eval-mul : ⦃sR : CommSemiring R⦄ (p : R [X]) (r s : R)
-        → eval (s * r) (scale_roots p s) ≡ s ^ nat_degree p * eval r p
+    pub scale_rots-eval-mul : ⦃sR : CommSemiring R⦄ (p : R [X]) (r s : R)
+        → eval (s * r) (scale_rots p s) ≡ s ^ nat_degree p * eval r p
     unfolding DFunLike.coe eval
-    scale_roots-eval-mul p r s = scale_roots-eval₂-mul (RingHom.id R) r s
+    scale_rots-eval-mul p r s = scale_rots-eval₂-mul (RingHom.id R) r s
 
-    pub scale_roots-aeval-smul {κ} :
+    pub scale_rots-aeval-smul {κ} :
         ⦃sR : CommSemiring R⦄ {S : Type κ} ⦃cS : Coded S⦄ ⦃sS : CommSemiring S⦄
         ⦃algSR : Algebra S R⦄ {p : S [X]} (r : R) (s : S)
-        → aeval· (s • r) (scale_roots p s) ≡ s ^ nat_degree p • aeval· r p
-    scale_roots-aeval-smul {S} {p} r s =
+        → aeval· (s • r) (scale_rots p s) ≡ s ^ nat_degree p • aeval· r p
+    scale_rots-aeval-smul {S} {p} r s =
         rw (Algebra.smul_def s r, Algebra.smul_def {R = S} {A = R} (s ^ nat_degree p),
             map-pow {G = S} {H = R} {F = S →+* R} (algebra_map S R) s (nat_degree p),
             aeval_def {R = S} {A = R}, aeval_def {R = S} {A = R})
-          (scale_roots-eval₂-mul (algebra_map S R) r s)
+          (scale_rots-eval₂-mul (algebra_map S R) r s)
 
-    pub scale_roots-aeval-eq-zero {κ} :
+    pub scale_rots-aeval-eq-zero {κ} :
         {A : Type κ} ⦃cA : Coded A⦄ ⦃sR : CommSemiring R⦄ ⦃sA : Semiring A⦄ ⦃algRA : Algebra R A⦄
         {p : R [X]} {a : A} {r : R} (ha : aeval· a p ≡ 𝟘)
-        → aeval· (⟦ algebra_map R A ⟧ r * a) (scale_roots p r) ≡ 𝟘
+        → aeval· (⟦ algebra_map R A ⟧ r * a) (scale_rots p r) ≡ 𝟘
     unfolding Commuteᵖ SemiconjByᵖ
-    scale_roots-aeval-eq-zero {A} {a} {r} ha = rw (aeval_def,
-        scale_roots-eval₂-mul_of_Commute (algebra_map R A) _ _ (in_eq (Algebra.commutes r a))
+    scale_rots-aeval-eq-zero {A} {a} {r} ha = rw (aeval_def,
+        scale_rots-eval₂-mul_of_Commute (algebra_map R A) _ _ (in_eq (Algebra.commutes r a))
           λ s₁ s₂.
             rw (← map-mul {N = A} (algebra_map R A) s₁ s₂, ← map-mul {M = R} {N = A} {F = R →+* A},
                 mul_comm s₁ s₂)
               in_refl,
         ← aeval_def, ha, mul-zero {M₀ = A} _)
 
-  pub scale_roots-eval₂-eq-zero_of_eval₂-div-eq-zero {ℓ κ} :
+  pub scale_rots-eval₂-eq-zero_of_eval₂-div-eq-zero {ℓ κ} :
       {S : Type ℓ} ⦃cS : Coded S⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃sS : Semiring S⦄ ⦃fK : Field K⦄
       {p : S [X]} {f : S →+* K} (hf : Injective ⟦ f ⟧) {r s : S}
       (hr : eval₂ f (⟦ f ⟧ r / ⟦ f ⟧ s) p ≡ 𝟘) (hs : s ∈ S ⁰)
-      → eval₂ f (⟦ f ⟧ r) (scale_roots p s) ≡ 𝟘
-  scale_roots-eval₂-eq-zero_of_eval₂-div-eq-zero {S} {K} {p} {f} hf {r} {s} hr hs = dec (
+      → eval₂ f (⟦ f ⟧ r) (scale_rots p s) ≡ 𝟘
+  scale_rots-eval₂-eq-zero_of_eval₂-div-eq-zero {S} {K} {p} {f} hf {r} {s} hr hs = dec (
       Nontriviality.Subsingleton-or-Nontrivial_elim
         (λ hS. enc (
-          sym (mul-one (eval₂ f (⟦ f ⟧ r) (scale_roots p s)))
-          ∙ ap (eval₂ f (⟦ f ⟧ r) (scale_roots p s) *◌) (
+          sym (mul-one (eval₂ f (⟦ f ⟧ r) (scale_rots p s)))
+          ∙ ap (eval₂ f (⟦ f ⟧ r) (scale_rots p s) *◌) (
               sym (map-one ⦃ohF = mathlib.Algebra.Group.Hom.Defs.MonoidHomClass-to_one_hom_class⦄ f)
               ∙ ap ⟦ f ⟧ (Subsingleton.eq-zero ⦃ssα = hS⦄ 𝟙)
               ∙ map-zero f)
-          ∙ Tactic.Ring.mul-zero (eval₂ f (⟦ f ⟧ r) (scale_roots p s))))
+          ∙ Tactic.Ring.mul-zero (eval₂ f (⟦ f ⟧ r) (scale_rots p s))))
         λ hN.
           enc
             let e : ⟦ f ⟧ s * (⟦ f ⟧ r / ⟦ f ⟧ s) ≡ ⟦ f ⟧ r = rw (← mul-div_assoc {G = K},
                 mul_comm (⟦ f ⟧ s),
                 mul-div_cancel_right₀ _
                   (map-ne-zero_of_mem-non_zero_divisors ⦃ntM₀ = hN⦄ f hf hs)) in
-              rw e at (scale_roots-eval₂-eq-zero f {s = s} hr))
+              rw e at (scale_rots-eval₂-eq-zero f {s = s} hr))
 
-  pub scale_roots-aeval-eq-zero_of_aeval-div-eq-zero {ℓ κ} :
+  pub scale_rots-aeval-eq-zero_of_aeval-div-eq-zero {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {K : Type κ} ⦃cK : Coded K⦄ ⦃sR : CommSemiring R⦄ ⦃fK : Field K⦄
       ⦃algRK : Algebra R K⦄ (inj : Injective ⟦ algebra_map R K ⟧) {p : R [X]} {r s : R}
       (hr : aeval· (⟦ algebra_map R K ⟧ r / ⟦ algebra_map R K ⟧ s) p ≡ 𝟘) (hs : s ∈ R ⁰)
-      → aeval· (⟦ algebra_map R K ⟧ r) (scale_roots p s) ≡ 𝟘
+      → aeval· (⟦ algebra_map R K ⟧ r) (scale_rots p s) ≡ 𝟘
   unfolding Algebra.of_id DFunLike.coe aeval aeval_equiv eval₂_alg_hom eval₂_ring_hom'
       RingHomClass.to_ring_hom
-  scale_roots-aeval-eq-zero_of_aeval-div-eq-zero inj hr hs =
-      scale_roots-eval₂-eq-zero_of_eval₂-div-eq-zero inj hr hs
+  scale_rots-aeval-eq-zero_of_aeval-div-eq-zero inj hr hs =
+      scale_rots-eval₂-eq-zero_of_eval₂-div-eq-zero inj hr hs
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p : R [X]) where
-    pub scale_roots-mul : (r s : R) → scale_roots p (r * s) ≡ scale_roots (scale_roots p r) s
-    scale_roots-mul r s = ext λ _.
-        simp (coeff-scale_roots, mul-pow {M = R} _, nat_degree-scale_roots, mul_assoc {G = R} _)
+    pub scale_rots-mul : (r s : R) → scale_rots p (r * s) ≡ scale_rots (scale_rots p r) s
+    scale_rots-mul r s = ext λ _.
+        simp (coeff-scale_rots, mul-pow {M = R} _, nat_degree-scale_rots, mul_assoc {G = R} _)
 
-    -- Multiplication and `scale_roots` commute up to a power of `r`. The factor disappears
+    -- Multiplication and `scale_rots` commute up to a power of `r`. The factor disappears
     -- if we assume that the product of the leading coeffs does not vanish. See
-    -- `Polynomial.mul-scale_roots'`.
-    pub mul-scale_roots : (q : R [X]) (r : R)
-        → r ^ (nat_degree p + nat_degree q - nat_degree (p * q)) • scale_roots (p * q) r
-          ≡ scale_roots p r * scale_roots q r
-    mul-scale_roots q r = ext λ n.
-        rw (coeff-smul, coeff-scale_roots (p * q), smul-eq-mul, coeff-mul (scale_roots p r))
+    -- `Polynomial.mul-scale_rots'`.
+    pub mul-scale_rots : (q : R [X]) (r : R)
+        → r ^ (nat_degree p + nat_degree q - nat_degree (p * q)) • scale_rots (p * q) r
+          ≡ scale_rots p r * scale_rots q r
+    mul-scale_rots q r = ext λ n.
+        rw (coeff-smul, coeff-scale_rots (p * q), smul-eq-mul, coeff-mul (scale_rots p r))
           (step1 n
             ∙ rw (coeff-mul p q n, Finset.sum-mul)
                 (Finset.sum_congr refl λ x hx.
-                  rw (coeff-scale_roots p, coeff-scale_roots q,
+                  rw (coeff-scale_rots p, coeff-scale_rots q,
                       ← HasAntidiagonal.mem-antidiagonal.0 hx)
                     (step2 x.0 x.1)))
       where
@@ -485,29 +485,29 @@ pub mod Polynomial where
                       (simp (zero-mul {M₀ = R}, mul-zero {M₀ = R})))
                   λ hb. rw (← tsub-add-tsub_comm ha hb, pow-add) (by_semiring (reify terms) tt)
 
-    pub mul-scale_roots' : (q : R [X]) (r : R) (h : leading_coeff p * leading_coeff q ≢ 𝟘)
-        → scale_roots (p * q) r ≡ scale_roots p r * scale_roots q r
-    mul-scale_roots' q r h =
-        let e : 𝟙 {α = R} • scale_roots (p * q) r ≡ _ = one-smul R _ in
-        rw (← mul-scale_roots q r, nat_degree-mul' h, tsub_self {α = ℕ} _, pow-zero r, e)
+    pub mul-scale_rots' : (q : R [X]) (r : R) (h : leading_coeff p * leading_coeff q ≢ 𝟘)
+        → scale_rots (p * q) r ≡ scale_rots p r * scale_rots q r
+    mul-scale_rots' q r h =
+        let e : 𝟙 {α = R} • scale_rots (p * q) r ≡ _ = one-smul R _ in
+        rw (← mul-scale_rots q r, nat_degree-mul' h, tsub_self {α = ℕ} _, pow-zero r, e)
 
-    pub mul-scale_roots_of_NoZeroDivisors : (q : R [X]) (r : R) ⦃nzdR : NoZeroDivisors R⦄
-        → scale_roots (p * q) r ≡ scale_roots p r * scale_roots q r
-    mul-scale_roots_of_NoZeroDivisors q r =
-        by_em (p ≡ 𝟘) (λ hp. rw (hp, zero-mul q, zero-scale_roots r, zero-mul))
+    pub mul-scale_rots_of_NoZeroDivisors : (q : R [X]) (r : R) ⦃nzdR : NoZeroDivisors R⦄
+        → scale_rots (p * q) r ≡ scale_rots p r * scale_rots q r
+    mul-scale_rots_of_NoZeroDivisors q r =
+        by_em (p ≡ 𝟘) (λ hp. rw (hp, zero-mul q, zero-scale_rots r, zero-mul))
           λ np.
-            by_em (q ≡ 𝟘) (λ hq. rw (hq, mul-zero p, zero-scale_roots r, mul-zero))
-              λ nq. mul-scale_roots' q r λ e.
+            by_em (q ≡ 𝟘) (λ hq. rw (hq, mul-zero p, zero-scale_rots r, mul-zero))
+              λ nq. mul-scale_rots' q r λ e.
                 or_elim (mul-eq-zero.0 e) (λ x. np (leading_coeff-eq-zero.0 x))
                   λ y. nq (leading_coeff-eq-zero.0 y)
 
-  pub pow-scale_roots' {ℓ} :
+  pub pow-scale_rots' {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p : R [X]) (r : R) (n : ℕ)
       (hp : leading_coeff p ^ n ≢ 𝟘)
-      → scale_roots (p ^ n) r ≡ scale_roots p r ^ n
-  pow-scale_roots' p r zero hp = rw (pow-zero p, pow-zero (scale_roots p r), one-scale_roots r)
-  pow-scale_roots' p r (suc n) hp = rw (pow-succ p n, mul-scale_roots' (p ^ n) p r h,
-      pow-scale_roots' p r n hn, pow-succ (scale_roots p r) n)
+      → scale_rots (p ^ n) r ≡ scale_rots p r ^ n
+  pow-scale_rots' p r zero hp = rw (pow-zero p, pow-zero (scale_rots p r), one-scale_rots r)
+  pow-scale_rots' p r (suc n) hp = rw (pow-succ p n, mul-scale_rots' (p ^ n) p r h,
+      pow-scale_rots' p r n hn, pow-succ (scale_rots p r) n)
     where
       hn : leading_coeff p ^ n ≢ 𝟘
       hn = λ e. hp (rw (pow-succ (leading_coeff p) n, e, zero-mul (leading_coeff p)))
@@ -516,22 +516,22 @@ pub mod Polynomial where
       h = λ e. hp (rw (pow-succ (leading_coeff p) n) (rw (leading_coeff-pow' hn) at e))
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ where
-    pub pow-scale_roots_of_IsReduced : ⦃redR : IsReduced R⦄ (p : R [X]) (r : R) (n : ℕ)
-        → scale_roots (p ^ n) r ≡ scale_roots p r ^ n
-    pow-scale_roots_of_IsReduced p r n =
+    pub pow-scale_rots_of_IsReduced : ⦃redR : IsReduced R⦄ (p : R [X]) (r : R) (n : ℕ)
+        → scale_rots (p ^ n) r ≡ scale_rots p r ^ n
+    pow-scale_rots_of_IsReduced p r n =
         by_em (p ≡ 𝟘)
-          (λ hp. rw (hp, zero-scale_roots r, zero-pow-eq n, apply_ite λ q. scale_roots q r,
-            one-scale_roots, zero-scale_roots))
+          (λ hp. rw (hp, zero-scale_rots r, zero-pow-eq n, apply_ite λ q. scale_rots q r,
+            one-scale_rots, zero-scale_rots))
           λ hp.
-            by_em (n ≡ 0) (λ hn. rw (hn, pow-zero p, pow-zero (scale_roots p r), one-scale_roots))
+            by_em (n ≡ 0) (λ hn. rw (hn, pow-zero p, pow-zero (scale_rots p r), one-scale_rots))
               λ hn.
-                pow-scale_roots' p r n λ h. hp (leading_coeff-eq-zero.0 ((pow-eq-zero_iff hn).0 h))
+                pow-scale_rots' p r n λ h. hp (leading_coeff-eq-zero.0 ((pow-eq-zero_iff hn).0 h))
 
-    pub add-scale_roots_of_nat_degree-eq : (p q : R [X]) (r : R) (h : nat_degree p ≡ nat_degree q)
-        → r ^ (nat_degree p - nat_degree (p + q)) • scale_roots (p + q) r
-          ≡ scale_roots p r + scale_roots q r
-    add-scale_roots_of_nat_degree-eq p q r h = ext λ n.
-        simp (coeff-smul {R = R} {S = R} _, coeff-scale_roots, coeff-add,
+    pub add-scale_rots_of_nat_degree-eq : (p q : R [X]) (r : R) (h : nat_degree p ≡ nat_degree q)
+        → r ^ (nat_degree p - nat_degree (p + q)) • scale_rots (p + q) r
+          ≡ scale_rots p r + scale_rots q r
+    add-scale_rots_of_nat_degree-eq p q r h = ext λ n.
+        simp (coeff-smul {R = R} {S = R} _, coeff-scale_rots, coeff-add,
             mul_comm (r ^ (nat_degree p - nat_degree (p + q)))
               ((⟦ coeff p ⟧ n + ⟦ coeff q ⟧ n) * r ^ (nat_degree (p + q) - n)),
             ← h, ← add-mul {R = R})
@@ -543,65 +543,65 @@ pub mod Polynomial where
                 tsub-add-tsub_cancel (nat_degree-add-le_of_degree-le {p = p} le_rfl (ge_of_eq h))
                   hn)))
 
-    pub scale_roots-dvd' :
-        (p q : R [X]) {r : R} (hr : IsUnit r) (hpq : p ∣ q) → scale_roots p r ∣ scale_roots q r
+    pub scale_rots-dvd' :
+        (p q : R [X]) {r : R} (hr : IsUnit r) (hpq : p ∣ q) → scale_rots p r ∣ scale_rots q r
     unfolding ◌∣ᵖ◌
-    scale_roots-dvd' p q {r} hr hpq = obtain (out_ex hpq) λ a h. rw (out_eq h) (
+    scale_rots-dvd' p q {r} hr hpq = obtain (out_ex hpq) λ a h. rw (out_eq h) (
         (IsUnit.dvd-mul_left (
             IsUnit.map (algebra_map R (R [X]))
               (IsUnit.pow (nat_degree p + nat_degree a - nat_degree (p * a)) hr))).0
-          (rw (← Algebra.smul_def {R = R} {A = R [X]} _, mul-scale_roots)
-            (dvd-mul_right _ (scale_roots a r))))
+          (rw (← Algebra.smul_def {R = R} {A = R [X]} _, mul-scale_rots)
+            (dvd-mul_right _ (scale_rots a r))))
 
-    pub scale_roots-dvd : (p q : R [X]) ⦃nzdR : NoZeroDivisors R⦄ {r : R} (hpq : p ∣ q)
-        → scale_roots p r ∣ scale_roots q r
-    scale_roots-dvd p q {r} hpq =
+    pub scale_rots-dvd : (p q : R [X]) ⦃nzdR : NoZeroDivisors R⦄ {r : R} (hpq : p ∣ q)
+        → scale_rots p r ∣ scale_rots q r
+    scale_rots-dvd p q {r} hpq =
         obtain (exists_eq-mul_right_of_dvd hpq)
-          λ a e. rw (e, mul-scale_roots_of_NoZeroDivisors p a r) (dvd-mul_right _ _)
+          λ a e. rw (e, mul-scale_rots_of_NoZeroDivisors p a r) (dvd-mul_right _ _)
 
 pub mod Dvd where
-  pub dvd-scale_roots {ℓ} :
+  pub dvd-scale_rots {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p q : R [X]) ⦃nzdR : NoZeroDivisors R⦄
       {r : R} (hpq : p ∣ q)
-      → Polynomial.scale_roots p r ∣ Polynomial.scale_roots q r
-  dvd-scale_roots p q hpq = search Polynomial.scale_roots-dvd
+      → Polynomial.scale_rots p r ∣ Polynomial.scale_rots q r
+  dvd-scale_rots p q hpq = search Polynomial.scale_rots-dvd
 
 pub mod Polynomial where
-  pub scale_roots-dvd_iff {ℓ} :
+  pub scale_rots-dvd_iff {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p q : R [X]) {r : R} (hr : IsUnit r)
-      → scale_roots p r ∣ scale_roots q r ↔ p ∣ q
-  scale_roots-dvd_iff p q hr =
+      → scale_rots p r ∣ scale_rots q r ↔ p ∣ q
+  scale_rots-dvd_iff p q hr =
       (λ h.
-          rw (← scale_roots-mul, ← scale_roots-mul, IsUnit.mul-val-inv hr, scale_roots-one,
-              scale_roots-one)
-            at (scale_roots-dvd' _ _ (Units.is_unit (IsUnit.unit hr ⁻¹)) h),
-        scale_roots-dvd' p q hr)
+          rw (← scale_rots-mul, ← scale_rots-mul, IsUnit.mul-val-inv hr, scale_rots-one,
+              scale_rots-one)
+            at (scale_rots-dvd' _ _ (Units.is_unit (IsUnit.unit hr ⁻¹)) h),
+        scale_rots-dvd' p q hr)
 
 pub mod IsUnit where
-  pub scale_roots-dvd_iff {ℓ} :
+  pub scale_rots-dvd_iff {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p q : R [X]) {r : R} (hr : IsUnit r)
-      → Polynomial.scale_roots p r ∣ Polynomial.scale_roots q r ↔ p ∣ q
-  scale_roots-dvd_iff p q hr = simp Polynomial.scale_roots-dvd_iff Iff.rfl
+      → Polynomial.scale_rots p r ∣ Polynomial.scale_rots q r ↔ p ∣ q
+  scale_rots-dvd_iff p q hr = simp Polynomial.scale_rots-dvd_iff Iff.rfl
 
 pub mod Polynomial where
-  pub IsCoprime-scale_roots {ℓ} :
+  pub IsCoprime-scale_rots {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p q : R [X]) (r : R) (hr : IsUnit r)
       (h : IsCoprime p q)
-      → IsCoprime (scale_roots p r) (scale_roots q r)
+      → IsCoprime (scale_rots p r) (scale_rots q r)
   unfolding Nat.sub nat_degree
-  IsCoprime-scale_roots {R} p q r hr h = obtain₂ (IsCoprime.unfold h) λ a b e.
+  IsCoprime-scale_rots {R} p q r hr h = obtain₂ (IsCoprime.unfold h) λ a b e.
       let n : ℕ = nat_degree (a * p) in
       IsCoprime.fold (
-        witness₂ (s ^ n • s ^ (nat_degree a + nat_degree p - n) • scale_roots a r)
-          (s ^ n • s ^ (nat_degree b + nat_degree q - nat_degree (b * q)) • scale_roots b r)
+        witness₂ (s ^ n • s ^ (nat_degree a + nat_degree p - n) • scale_rots a r)
+          (s ^ n • s ^ (nat_degree b + nat_degree q - nat_degree (b * q)) • scale_rots b r)
           (ap₂ (λ u v. u + v) (hl a p n) (hl b q n)
             ∙ sym (smul-add (s ^ n) _ _)
             ∙ ap (λ z. s ^ n • z)
                 (sym (
-                  add-scale_roots_of_nat_degree-eq (a * p) (b * q) r (
+                  add-scale_rots_of_nat_degree-eq (a * p) (b * q) r (
                     nat_degree-eq_of_nat_degree-add-eq-zero (a * p) (b * q)
                       (rw (e, nat_degree-one)))))
-            ∙ rw (e, nat_degree-one) (c n _ ∙ one-scale_roots r)))
+            ∙ rw (e, nat_degree-one) (c n _ ∙ one-scale_rots r)))
     where
       s : R
       s = (IsUnit.unit hr ⁻¹).val
@@ -614,42 +614,42 @@ pub mod Polynomial where
           ∙ one-smul R z
 
       hl : (x y : R [X]) (m : ℕ)
-          → (s ^ m • s ^ (nat_degree x + nat_degree y - nat_degree (x * y)) • scale_roots x r)
-              * scale_roots y r
-            ≡ s ^ m • scale_roots (x * y) r
+          → (s ^ m • s ^ (nat_degree x + nat_degree y - nat_degree (x * y)) • scale_rots x r)
+              * scale_rots y r
+            ≡ s ^ m • scale_rots (x * y) r
       hl x y m =
           let k : ℕ = nat_degree x + nat_degree y - nat_degree (x * y) in
-          smul-mul_assoc (s ^ m) (s ^ k • scale_roots x r) (scale_roots y r)
+          smul-mul_assoc (s ^ m) (s ^ k • scale_rots x r) (scale_rots y r)
           ∙ ap (λ z. s ^ m • z)
-              (smul-mul_assoc (s ^ k) (scale_roots x r) (scale_roots y r)
-                ∙ ap (λ z. s ^ k • z) (sym (mul-scale_roots x y r))
+              (smul-mul_assoc (s ^ k) (scale_rots x r) (scale_rots y r)
+                ∙ ap (λ z. s ^ k • z) (sym (mul-scale_rots x y r))
                 ∙ c k _)
 
 pub mod IsCoprime where
-  pub scale_roots {ℓ} :
+  pub scale_rots {ℓ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ (p q : R [X]) (r : R) (hr : IsUnit r)
       (h : IsCoprime p q)
-      → IsCoprime (Polynomial.scale_roots p r) (Polynomial.scale_roots q r)
-  scale_roots p q r hr h = search Polynomial.IsCoprime-scale_roots
+      → IsCoprime (Polynomial.scale_rots p r) (Polynomial.scale_rots q r)
+  scale_rots p q r hr h = search Polynomial.IsCoprime-scale_rots
 
 pub mod Polynomial where
   pub mod Splits where
-    pub scale_roots {ℓ} :
+    pub scale_rots {ℓ} :
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ {p : R [X]} (hp : Splits p) (r : R)
-        → Splits (Polynomial.scale_roots p r)
-    scale_roots {R} {p} hp r =
-        or_elim (eq-or-ne p 𝟘) (λ e. rw (e, zero-scale_roots r) Splits.zero)
+        → Splits (Polynomial.scale_rots p r)
+    scale_rots {R} {p} hp r =
+        or_elim (eq-or-ne p 𝟘) (λ e. rw (e, zero-scale_rots r) Splits.zero)
           λ hp0.
             or_elim (Subsingleton.or-Nontrivial R)
               (λ hs. absurd (hp0 (leading_coeff-eq-zero.0 (out_eq (hs.all_eq' _ 𝟘)))))
               λ hn. obtain (iff_exists_Multiset'.0 hp) λ m hm.
                 rw (hm,
-                    mul-scale_roots' (𝐂 (leading_coeff p))
+                    mul-scale_rots' (𝐂 (leading_coeff p))
                       (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) m)) r
                       (rw (leading_coeff-C (leading_coeff p), Monic.leading_coeff (mon m),
                           mul-one (leading_coeff p))
                         λ e. hp0 (leading_coeff-eq-zero.0 e)),
-                    scale_roots-C r (leading_coeff p))
+                    scale_rots-C r (leading_coeff p))
                   (mul (C _) (ind hn m))
       where
         mon : (s : Multiset R) → Monic (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s))
@@ -664,30 +664,30 @@ pub mod Polynomial where
             Nontrivial R
             → (s : Multiset R)
             → El (Splitsᵖ
-                (Polynomial.scale_roots (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r))
+                (Polynomial.scale_rots (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r))
         ind hn s =
             Multiset.induction_on
               {p = λ s.
-                Splits (Polynomial.scale_roots (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r)}
-              s (rw (Multiset.map-zero, Multiset.prod-zero, one-scale_roots r) one)
+                Splits (Polynomial.scale_rots (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r)}
+              s (rw (Multiset.map-zero, Multiset.prod-zero, one-scale_rots r) one)
               λ a s ih.
                 rw (Multiset.map-cons _ a s, Multiset.prod-cons,
-                    mul-scale_roots' (𝐗 + 𝐂 a) (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r (
+                    mul-scale_rots' (𝐗 + 𝐂 a) (Multiset.prod (Multiset.map (λ x. 𝐗 + 𝐂 x) s)) r (
                       rw (leading_coeff-X-add-C a, Monic.leading_coeff (mon s), one-mul {M = R} 𝟙)
                         (one_ne hn)),
-                    X-add-C-scale_roots a r)
+                    X-add-C-scale_rots a r)
                   (mul (X-add-C _) ih)
 
   mod _ {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ where
-    pub X-sub-C-scale_roots : ⦃rR : Ring R⦄ (r s : R) → scale_roots (𝐗 - 𝐂 r) s ≡ 𝐗 - 𝐂 (r * s)
+    pub X-sub-C-scale_rots : ⦃rR : Ring R⦄ (r s : R) → scale_rots (𝐗 - 𝐂 r) s ≡ 𝐗 - 𝐂 (r * s)
     unfolding Nat.sub
-    X-sub-C-scale_roots ⦃rR⦄ r s =
+    X-sub-C-scale_rots ⦃rR⦄ r s =
         or_elim (Subsingleton.or-Nontrivial R) (λ hs. ext λ n. out_eq (hs.all_eq' _ _))
           λ hn. ext (co hn)
       where
         co :
             Nontrivial R
-            → (n : ℕ) → ⟦ coeff (scale_roots (𝐗 - 𝐂 r) s) ⟧ n ≡ ⟦ coeff (𝐗 - 𝐂 (r * s)) ⟧ n
+            → (n : ℕ) → ⟦ coeff (scale_rots (𝐗 - 𝐂 r) s) ⟧ n ≡ ⟦ coeff (𝐗 - 𝐂 (r * s)) ⟧ n
         co hn zero =
             let a =
               coeff-sub 𝐗 (𝐂 r) 0
@@ -704,7 +704,7 @@ pub mod Polynomial where
                   coeff-X-zero coeff-C-zero
               ∙ zero-sub (r * s) in
             let d0 : nat_degree (𝐗 - 𝐂 r) - 0 ≡ 1 = nat_degree-sub-C ∙ nat_degree-X ⦃ntR = hn⦄ in
-            coeff-scale_roots (𝐗 - 𝐂 r) s 0
+            coeff-scale_rots (𝐗 - 𝐂 r) s 0
             ∙ ap₂ (λ (x : R) (m : ℕ). x * s ^ₙ m) a d0
             ∙ ap (◌*◌ _) (pow-one s)
             ∙ neg-mul r s
@@ -736,7 +736,7 @@ pub mod Polynomial where
               ∙ sub-zero 𝟙 in
             let d1 : nat_degree (𝐗 - 𝐂 r) - 1 ≡ 0 =
               ap (λ (m : ℕ). m - 1) (nat_degree-sub-C ∙ nat_degree-X ⦃ntR = hn⦄) in
-            coeff-scale_roots (𝐗 - 𝐂 r) s 1
+            coeff-scale_rots (𝐗 - 𝐂 r) s 1
             ∙ ap₂ (λ (x : R) (m : ℕ). x * s ^ₙ m) a d1
             ∙ ap (◌*◌ 𝟙) (pow-zero s)
             ∙ mul-one 𝟙
@@ -770,60 +770,60 @@ pub mod Polynomial where
                               ⦃gG = Ring.to_add_comm_group ⦃i = rR⦄⦄⦄⦄⦄⦄⦄)
                   c2 coeff-C-succ
               ∙ sub-zero 𝟘 in
-            coeff-scale_roots (𝐗 - 𝐂 r) s (suc (suc i))
+            coeff-scale_rots (𝐗 - 𝐂 r) s (suc (suc i))
             ∙ ap (λ (x : R). x * s ^ₙ (nat_degree (𝐗 - 𝐂 r) - suc (suc i))) a
             ∙ zero-mul _
             ∙ sym b
 
-    pub root_multiplicity-scale_roots :
+    pub rot_multiplicity-scale_rots :
         ⦃rR : CommRing R⦄ (p : R [X]) {r a : R} (hr : IsLeftRegular r)
-        → root_multiplicity (r * a) (scale_roots p r) ≡ root_multiplicity a p
-    root_multiplicity-scale_roots p {r} {a} hr =
+        → rot_multiplicity (r * a) (scale_rots p r) ≡ rot_multiplicity a p
+    rot_multiplicity-scale_rots p {r} {a} hr =
         or_elim (Subsingleton.or-Nontrivial R)
           (λ h.
             let instance ih = unique ⦃ssR = h⦄ in
-            rw (Subsingleton.elim p 𝟘, zero-scale_roots, root_multiplicity-zero,
-              root_multiplicity-zero))
+            rw (Subsingleton.elim p 𝟘, zero-scale_rots, rot_multiplicity-zero,
+              rot_multiplicity-zero))
           λ h.
             let instance ih = NeZero.one ⦃ntM₀ = h⦄ in
             or_elim (eq-or-ne p 𝟘)
-              (λ h. rw (h, zero-scale_roots, root_multiplicity-zero, root_multiplicity-zero))
-              λ hp. obtain (exists_eq-pow-root_multiplicity-mul-and-not-dvd p hp a) λ q (e, hq).
-                let n = root_multiplicity a p in
+              (λ h. rw (h, zero-scale_rots, rot_multiplicity-zero, rot_multiplicity-zero))
+              λ hp. obtain (exists_eq-pow-rot_multiplicity-mul-and-not-dvd p hp a) λ q (e, hq).
+                let n = rot_multiplicity a p in
                 let h₁ : leading_coeff (𝐗 - 𝐂 a) ^ n ≢ 𝟘 =
                   rw (leading_coeff-X-sub-C a, one-pow) one-ne-zero in
                 let hq0 : q ≢ 𝟘 = λ z. hq (rw z (dvd-zero _)) in
-                ap (λ z. root_multiplicity (r * a) (scale_roots z r)) e
+                ap (λ z. rot_multiplicity (r * a) (scale_rots z r)) e
                 ∙ rw
-                    (mul-scale_roots' ((𝐗 - 𝐂 a) ^ n) q r (
+                    (mul-scale_rots' ((𝐗 - 𝐂 a) ^ n) q r (
                         rw (leading_coeff-pow' h₁, leading_coeff-X-sub-C a, one-pow,
                             one-mul (leading_coeff q))
                           λ z. hq0 (leading_coeff-eq-zero.0 z)),
-                      pow-scale_roots' (𝐗 - 𝐂 a) r n h₁, X-sub-C-scale_roots a r, mul_comm r a,
-                      mul_comm ((𝐗 - 𝐂 (a * r)) ^ n) (scale_roots q r),
-                      root_multiplicity-mul-X-sub-C-pow (scale_roots-ne-zero hq0 r))
+                      pow-scale_rots' (𝐗 - 𝐂 a) r n h₁, X-sub-C-scale_rots a r, mul_comm r a,
+                      mul_comm ((𝐗 - 𝐂 (a * r)) ^ n) (scale_rots q r),
+                      rot_multiplicity-mul-X-sub-C-pow (scale_rots-ne-zero hq0 r))
                     (Nat.add-eq_right.1 (
-                      root_multiplicity-eq-zero_iff.1 λ z. absurd (hq (dvd_iff_IsRoot.1 (
-                        IsRoot.fold (
+                      rot_multiplicity-eq-zero_iff.1 λ z. absurd (hq (dvd_iff_IsRot.1 (
+                        IsRot.fold (
                           (IsLeftRegular.mul_left_eq-zero_iff
                               (IsLeftRegular.pow (nat_degree q) hr)).0
-                            (rw (mul_comm a r, scale_roots-eval-mul) at (IsRoot.unfold z))))))))
+                            (rw (mul_comm a r, scale_rots-eval-mul) at (IsRot.unfold z))))))))
 
-    pub roots-scale_roots :
+    pub rots-scale_rots :
         ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ (p : R [X]) {r : R} (hr : IsUnit r)
-        → roots (scale_roots p r) ≡ Multiset.map (r *◌) (roots p)
+        → rots (scale_rots p r) ≡ Multiset.map (r *◌) (rots p)
     unfolding Bijectiveᵖ
-    roots-scale_roots p {r} hr =
+    rots-scale_rots p {r} hr =
         let instance iR = classical_eq {α = R} in
         Multiset.ext' λ a.
           let this : Bijective λ (x : R). r * x = IsUnit.IsUnit-iff_mul_left-Bijective.0 hr in
           obtain (Surjective.unfold (this ⬝₁) a) λ _ h. rw (← h) (
-            simp (count-roots, root_multiplicity-scale_roots _ (IsUnit.is_regular hr).left',
+            simp (count-rots, rot_multiplicity-scale_rots _ (IsUnit.is_regular hr).left',
               Multiset.count-map-eq-count' _ _ (this ⬝₀)))
 
 -- ── rulesets
-pub ruleset simps = (Polynomial.coeff-scale_roots, Polynomial.zero-scale_roots,
-    Polynomial.degree-scale_roots, Polynomial.X-sub-C-scale_roots, Polynomial.scale_roots-C,
-    Polynomial.one-scale_roots, Polynomial.X-add-C-scale_roots, Polynomial.nat_degree-scale_roots,
-    Polynomial.scale_roots-mul, Polynomial.scale_roots-one, Polynomial.leading_coeff-scale_roots,
-    Polynomial.scale_roots-zero)
+pub ruleset simps = (Polynomial.coeff-scale_rots, Polynomial.zero-scale_rots,
+    Polynomial.degree-scale_rots, Polynomial.X-sub-C-scale_rots, Polynomial.scale_rots-C,
+    Polynomial.one-scale_rots, Polynomial.X-add-C-scale_rots, Polynomial.nat_degree-scale_rots,
+    Polynomial.scale_rots-mul, Polynomial.scale_rots-one, Polynomial.leading_coeff-scale_rots,
+    Polynomial.scale_rots-zero)

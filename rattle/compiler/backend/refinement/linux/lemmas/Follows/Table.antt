@@ -9,17 +9,17 @@ from Rattle.linux.specs.Lemmas.Atomic.Due use Callers, Due, closes, removes, ste
 from Rattle.linux.specs.Lemmas.Atomic.Picks use Reuses
 from Rattle.linux.specs.Lemmas.Follows.Waiters use is_waiting
 from RattleDenotation.Platform use Event, Exchange, SystemRequest
-from RattleLinuxDescriptors.Proofs.Steps use bit
+from RattleLinuxDescriptors.Profs.Steps use bit
 from RattleLinuxDescriptors.Table use Descriptors, IsRunFrom, stops
 from X86.Base.Prelude use compareNat, ◌<ᵇ◌, ◌≤ᵇ◌
 use X86.Base.Table
 from X86.Init use eqNat, ◌==◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 use X86.Std.List
 from X86User.Linux.State use
     FdCall, FdFiles, FdSlots, FdState, FdTable, FdTable-of, FdWork, ProcessState, eqFdState
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -32,7 +32,7 @@ table_in group = (group.fds, group.fdLimit)
 abbrev pub KeepsTable : (old new : ProcessState) → Type 0
 KeepsTable old new = table_in old ≡ table_in new
 
-abbrev pub weigh : {A : Type 0} (test : A → Bool) → List A → ℕ
+abbrev pub weigh : {A : Type 0} (test : A → Bol) → List A → ℕ
 weigh _ [] = 0
 weigh test (first ∷ rest) = bit (test first) + weigh test rest
 
@@ -40,7 +40,7 @@ abbrev pub how_many : List ℕ → ℕ
 how_many = weigh λ _. true
 
 abbrev pub IsAmong : (few many : List ℕ) → Type 0
-IsAmong few many = (test : ℕ → Bool) → weigh test few ≤ weigh test many
+IsAmong few many = (test : ℕ → Bol) → weigh test few ≤ weigh test many
 
 -- ## Calls under way
 
@@ -61,15 +61,15 @@ own_in slot (first ∷ rest) = cond (first.0 == slot) (first.1 ∷ own_in slot r
 abbrev pub work_of : (slot : ℕ) → FdTable → List FdWork
 work_of slot table = own_in slot (jobs_in table.calls)
 
-abbrev pub is_replacing : FdWork → Bool
+abbrev pub is_replacing : FdWork → Bol
 is_replacing (FdWork.replaces _) = true
 is_replacing _ = false
 
 mod _ (number : ℕ) where
-  abbrev pub is_live : FdTable → Bool
+  abbrev pub is_live : FdTable → Bol
   is_live table = Table.get table.slots number == FdState.live
 
-  abbrev pub is_closing : FdWork → Bool
+  abbrev pub is_closing : FdWork → Bol
   is_closing work = elim work [
     | FdWork.closes first count ↦ first ≤ᵇ number && number <ᵇ first + count
     | _ ↦ false
@@ -99,7 +99,7 @@ IsBacked table = (number : ℕ) → AreBacked number (closers_of number table) t
 abbrev pub live_in : FdTable → Descriptors
 live_in table number = is_live number table
 
-abbrev pub has_mark : FdWork → (overtaken depth : ℕ) → Bool
+abbrev pub has_mark : FdWork → (overtaken depth : ℕ) → Bol
 has_mark work overtaken depth =
     cond (eqb depth 0) (is_replacing work && 0 <ᵇ overtaken)
       (not (is_replacing work) && depth ≤ᵇ overtaken)
@@ -118,7 +118,7 @@ pub record Agrees (request : SystemRequest) (work : FdWork) : Type 0 where
       → 0 < steps_of call number
       → removes request number ≡ true
 
-abbrev pub IsAtWork : (waits : Bool) → SystemRequest → List FdWork → Type 0
+abbrev pub IsAtWork : (waits : Bol) → SystemRequest → List FdWork → Type 0
 IsAtWork _ _ [] = Unit
 IsAtWork waits request (work ∷ more) = (more ≡ []) × (waits ≡ true) × Agrees request work
 
@@ -146,14 +146,14 @@ pub data Duty : Type 0 where
   -- No thread has this. A call is first proved with it, as if there were no table.
   unchecked : Duty
 
-abbrev pub is_checked : Duty → Bool
+abbrev pub is_checked : Duty → Bol
 is_checked unchecked = false
 is_checked _ = true
 
 abbrev pub IsOwn : (listed own : List FdWork) → Type 0
 IsOwn listed own = (own ≡ []) ⊎ (own ≡ listed)
 
-abbrev pub Describes : Duty → (waits : Bool) (asked : SystemRequest) → List FdWork → Type 0
+abbrev pub Describes : Duty → (waits : Bol) (asked : SystemRequest) → List FdWork → Type 0
 Describes (doing request listed) waits asked own =
     (waits ≡ true → asked ≡ request) × IsOwn listed own
 Describes _ _ _ _ = Unit
@@ -300,7 +300,7 @@ mod _ (slot : ℕ) where
   duty_is_checked _ _ _ = refl
 
   says_less :
-      (duties : Duties) (duty : Duty) (waits : Bool) (asked : SystemRequest) (own : List FdWork)
+      (duties : Duties) (duty : Duty) (waits : Bol) (asked : SystemRequest) (own : List FdWork)
       → HasDuty duties duty
       → Describes (duties slot) waits asked own
       → Describes duty waits asked own

@@ -57,9 +57,9 @@ pub(super) struct Elements<'src> {
     ty: Ty,
     types: ElementTypes,
     /// Whether an array's closures have become pointers. Their type is then no expectation.
-    is_joined: bool,
+    is_joined: bol,
     /// Whether nothing else shares an array's type, so that a later element may weaken it.
-    is_open: bool,
+    is_open: bol,
     written: Arguments<'src>,
     next: usize,
     fields: Filling,
@@ -89,7 +89,7 @@ impl<'src> Checker<'src> {
         Some((item, definition.variants().get(index as usize)?))
     }
 
-    pub(super) fn has_form(&self, ty: Ty, variant: u32, form: Form) -> bool
+    pub(super) fn has_form(&self, ty: Ty, variant: u32, form: Form) -> bol
         requires { HasTy self.now.cx ty }
     {
         let Some((_, declared)) = self.variant(ty, variant) else {
@@ -100,11 +100,11 @@ impl<'src> Checker<'src> {
     }
 
     /// It is false if the variant is `#[non_exhaustive]`, and from another crate.
-    pub(super) fn is_complete(&self, variant: &Variant) -> bool {
+    pub(super) fn is_complete(&self, variant: &Variant) -> bol {
         self.cx.scope().can_see(variant.complete_in())
     }
 
-    pub(super) fn hides_fields(&self, variant: &Variant) -> bool {
+    pub(super) fn hides_fields(&self, variant: &Variant) -> bol {
         variant.has_hidden_fields() || !self.is_complete(variant)
     }
 
@@ -122,7 +122,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    pub(super) fn can_see_fields(&self, variant: &Variant) -> bool {
+    pub(super) fn can_see_fields(&self, variant: &Variant) -> bol {
         for field in variant.fields() {
             if !self.cx.scope().can_see(field.visibility()) {
                 return false;
@@ -132,7 +132,7 @@ impl<'src> Checker<'src> {
     }
 
     /// A program that named a `PinRef`'s field could pin any place.
-    fn can_name(&self, item: &Item, field: &Field) -> bool {
+    fn can_name(&self, item: &Item, field: &Field) -> bol {
         self.cx.scope().can_see(field.visibility())
             && (item.lang() != Some(LangItem::PinRef) || self.cx.is_in_library())
     }
@@ -203,7 +203,7 @@ impl<'src> Checker<'src> {
         let mut has_private = false;
 
         let mut derefs = Derefs::new();
-        loop {
+        lop {
             let ty = self.cx.ty(base);
             match self.head(ty) {
                 Head::Tuple => {
@@ -646,7 +646,7 @@ fn left_out<T>(variant: &Variant, written: &[(u32, T)]) -> Vec<u32> {
     missing
 }
 
-pub(super) fn mentions<T>(fields: &[(u32, T)], index: u32) -> bool {
+pub(super) fn mentions<T>(fields: &[(u32, T)], index: u32) -> bol {
     for field in fields {
         if field.0 == index {
             return true;

@@ -25,7 +25,7 @@ from RattleDenotation.Denotation use context_of
 from RattleDenotation.Expressions use Locals, update
 from RattleFunction.Agreement use has_byte, is_private, shadow
 from RattleFunction.Frames use Frame
-from RattleFunction.Proofs.Frame use Slots, no_slots
+from RattleFunction.Profs.Frame use Slots, no_slots
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use Range, end_of, in_range, overlap, range
 from RattleLanguage.Layout use Layout
@@ -37,9 +37,9 @@ from RattleMachine.Thread use at_node
 from RattleMemory.Memory use Block
 from RattleTables.Table use IsIn
 use RattleTrees.Node
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -54,7 +54,7 @@ size_in context found = elim (bind found (type_layout context)) [
   | none ↦ 0
 ]
 
-abbrev pub covers : Option ℕ → (size address : ℕ) → Bool
+abbrev pub covers : Option ℕ → (size address : ℕ) → Bol
 covers (some start) size address = in_range (range start size) address
 covers none _ _ = false
 
@@ -80,7 +80,7 @@ pub record Run : Type 1 where
   pub has_result : (register : ℕ) → plan.result ≡ some register → pin register ≡ result_address
   -- This has the wrapper's other half, if there is one.
   pub returns :
-      (points : Points (meaning graph)) (mir : Bool) (now : MirState) (bytes : Bytes)
+      (points : Points (meaning graph)) (mir : Bol) (now : MirState) (bytes : Bytes)
       (words : List ℕ) (result : Value)
       → now.thread ≡ at_node (Node.ret result) call.site.callers
       → now.frames ≡ call.start.frames
@@ -138,16 +138,16 @@ mod _ (it : Run) where
   size_of local = size_in it.context (get_elem? types local)
 
   -- A home in memory is padded, so that it can be lent to a callee.
-  abbrev pub room_of : Local → ℕ
-  room_of local = padded (size_of local)
+  abbrev pub rom_of : Local → ℕ
+  rom_of local = padded (size_of local)
 
-  abbrev pub is_home_of : Local → (address : ℕ) → Bool
-  is_home_of local = covers (address_of base it.pin (it.plan.home local)) (room_of local)
+  abbrev pub is_home_of : Local → (address : ℕ) → Bol
+  is_home_of local = covers (address_of base it.pin (it.plan.home local)) (rom_of local)
 
-  abbrev pub is_spot_of : Local → (address : ℕ) → Bool
-  is_spot_of local = covers (spot_of (it.plan.home local)) (room_of local)
+  abbrev pub is_spot_of : Local → (address : ℕ) → Bol
+  is_spot_of local = covers (spot_of (it.plan.home local)) (rom_of local)
 
-  abbrev pub is_read_at : Local → (address : ℕ) → Bool
+  abbrev pub is_read_at : Local → (address : ℕ) → Bol
   is_read_at local = covers (seen_at (it.plan.home local)) (size_of local)
 
   -- No local is kept in a spot or in the result's place.
@@ -169,11 +169,11 @@ mod _ (it : Run) where
       → is_home_of target address ≡ true
       → new address ≡ old address
 
-  abbrev pub result_room : Range
-  result_room = range it.result_address (padded (size_in it.context (some it.call.function.result)))
+  abbrev pub result_rom : Range
+  result_rom = range it.result_address (padded (size_in it.context (some it.call.function.result)))
 
   abbrev pub IsForResult : (address : ℕ) → Type 0
-  IsForResult address = (it.result_passing ≡ by_address) × (in_range result_room address ≡ true)
+  IsForResult address = (it.result_passing ≡ by_address) × (in_range result_rom address ≡ true)
 
   -- No local is kept in the result's place.
   abbrev pub LeavesResult : Type 0
@@ -210,9 +210,9 @@ mod _ (it : Run) where
         → address_of base it.pin (it.plan.home local) ≡ some start
         → ((0 < it.call.scene.area)
             × (base ≤ start)
-            × (start + room_of local ≤ base + it.call.scene.area))
-          ⊎ ((top it.call.frame ≤ start) × (start + room_of local ≤ (the_start it.call).top))
-          ⊎ IsInCallers start (room_of local)
+            × (start + rom_of local ≤ base + it.call.scene.area))
+          ⊎ ((top it.call.frame ≤ start) × (start + rom_of local ≤ (the_start it.call).top))
+          ⊎ IsInCallers start (rom_of local)
     pub shared_are_apart : (a b : Local) (address : ℕ)
         → is_shared (it.plan.home a) ≡ true
         → is_spot_of a address ≡ true
@@ -234,8 +234,8 @@ mod _ (it : Run) where
         → (top it.call.frame ≤ address) × (it.kept address ≡ none)
     pub result_is_inside :
         it.result_passing ≡ by_address
-        → ((the_start it.call).top ≤ result_room.start)
-          × (end_of result_room ≤ end_of (setting it.call).stack)
+        → ((the_start it.call).top ≤ result_rom.start)
+          × (end_of result_rom ≤ end_of (setting it.call).stack)
     pub kept_is_above : (address n : ℕ)
         → it.kept address ≡ some n
         → (top it.call.frame ≤ address) × (address < (the_start it.call).top)
@@ -285,7 +285,7 @@ mod _ (it : Run) where
     pub is_unset : known.locals spare ≡ none
     pub mirrors : is_some (scope.owned pointer) ≡ true → Mirrors known now pointer spare
 
-  abbrev pub LiesIn : MirState → (start size : ℕ) (is_whole : Bool) → Source → Type 0
+  abbrev pub LiesIn : MirState → (start size : ℕ) (is_whole : Bol) → Source → Type 0
   LiesIn now start size _ memory =
       (i : ℕ)
       → i < size
@@ -305,7 +305,7 @@ mod _ (it : Run) where
       (first : ℕ) × (lent_from base it.pin (it.plan.home lender) ≡ some first)
       × (it.plan.is_open lender ≡ true)
       × (first ≤ start)
-      × (start + cond is_whole (padded size) size ≤ first + room_of lender)
+      × (start + cond is_whole (padded size) size ≤ first + rom_of lender)
       × ((address : ℕ)
           → is_spot_of lender address ≡ true
           → is_private (setting it.call) now.memory address ≡ true)
@@ -325,11 +325,11 @@ mod _ (it : Run) where
     pub has_depth : scope.depth ≤ it.call.scene.area
     pub homes_are_taken : (local offset : ℕ)
         → it.plan.home local ≡ in_area offset
-        → offset + room_of local ≤ scope.depth
+        → offset + rom_of local ≤ scope.depth
     pub spots_are_taken : (local : Local) (start : ℕ)
         → spot_of (it.plan.home local) ≡ some start
-        → ((0 < it.call.scene.area) × (base ≤ start) × (start + room_of local ≤ base + scope.depth))
-          ⊎ IsInCallers start (room_of local)
+        → ((0 < it.call.scene.area) × (base ≤ start) × (start + rom_of local ≤ base + scope.depth))
+          ⊎ IsInCallers start (rom_of local)
     pub spots_are_hidden : (local : Local) (address : ℕ)
         → is_spot_of local address ≡ true
         → IsKept scope address ⊎ (is_seen (it.plan.home local) ≡ true)
@@ -427,7 +427,7 @@ without known target = record known {
 abbrev pub IsUnmirrored : Run → (pointer : Local) → Type 0
 IsUnmirrored it pointer = (spare : Local) → ¬ (it.plan.mirrors spare ≡ some pointer)
 
--- The inner scope has this storage too.
+-- The inner scope has this storage to.
 pub record Opens (it : Run) (outer inner : Scope) (pointer : Local) (ty : Ty) (part : Range)
     : Type 0 where
   pub was_free : outer.owned pointer ≡ none

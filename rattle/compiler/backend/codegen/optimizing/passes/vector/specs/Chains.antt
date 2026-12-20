@@ -14,7 +14,7 @@ from Rattle.mid.specs.Meaning use Regs, operand, test
 from Rattle.mid.specs.Shape use Below, InstRuns, line_reads, line_writes, operand_regs, test_regs
 from Rattle.mid.specs.TheConstants use BLOCKS
 from Rattle.mid.types use Cond, Func, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.simplify_theory.specs.Blocks use next
 from Rattle.vector.types use
     chain-Chain as Chain, chain-Gap as Gap, chain-Link as Link, chain-Motion as Motion,
@@ -28,9 +28,9 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, some
@@ -52,7 +52,7 @@ abbrev pub part_at : Regs → Part → ℕ
 part_at ρ p = operand ρ p.of * p.times
 
 -- the product, or the upper word of the product of the two words
-abbrev pub product : Bool → ℕ → ℕ → ℕ
+abbrev pub product : Bol → ℕ → ℕ → ℕ
 product high x y = cond high (x % 2 ^ 64 * (y % 2 ^ 64) / 2 ^ 64) (x * y)
 
 abbrev pub stride_at : Regs → Stride → ℕ
@@ -107,7 +107,7 @@ abbrev pub ScaledBy : Sum → ℕ → Option Sum → Type 0
 ScaledBy s times Option.none = Unit {0}
 ScaledBy s times (Option.some r) = Scaled s times r
 
-abbrev pub Produced : Reg → Operand → Operand → Bool → Linear → Type 0
+abbrev pub Produced : Reg → Operand → Operand → Bol → Linear → Type 0
 Produced d a b high l =
     (l.dst ≡ d)
     × ((ρ : Regs) → sum_at ρ l.sum ≡ product high (operand ρ a) (operand ρ b) % 2 ^ 64)
@@ -193,7 +193,7 @@ StepIs f ls s (Option.some by) = Steps ls s by × Lingers ls by.per × Over f by
 
 -- ---- tests
 -- the condition that holds where c has the outcome
-abbrev pub holding : Cond → Bool → Cond
+abbrev pub holding : Cond → Bol → Cond
 holding c o = cond o c (negated c)
 
 abbrev pub Ordered : Order → Type 0
@@ -206,7 +206,7 @@ Under o a b = (a < b + o.slack) × (b ≤ o.top)
 abbrev pub Apart : Sides → ℕ → ℕ → Type 0
 Apart s a b = Under s.order a b ⊎ ((s.either ≡ true) × (a ≢ b))
 
-abbrev pub SidesOf : Test → Bool → Option Sides → Type 0
+abbrev pub SidesOf : Test → Bol → Option Sides → Type 0
 SidesOf t o Option.none = Unit {0}
 SidesOf t o (Option.some s) =
     ((ρ : Regs)
@@ -251,7 +251,7 @@ Moving low a high b o (Option.some g) =
 
 -- ---- the chain
 abbrev pub ChainReady : Chain → Type 0
-ChainReady c = (length c.links ≡ 40) × (c.len ≤ 40) × Room c.list
+ChainReady c = (length c.links ≡ 40) × (c.len ≤ 40) × Rom c.list
 
 abbrev pub no_link : Link
 no_link = record { block = record { id = 0 }; gap = Option.none }
@@ -281,7 +281,7 @@ Same c c' =
     (c'.links ≡ c.links)
     × (c'.len ≡ c.len)
     × (c'.forks ≡ c.forks)
-    × Room c'.list
+    × Rom c'.list
     × (c'.last ≡ c.last)
 
 abbrev pub TracedTo : Func → Chain → ℕ → Sum → Option Sum → Type 0
@@ -347,7 +347,7 @@ Fitting f c k a (Option.some g) =
     × GapBelow g f.nregs
     × Closing (up_to f c c.len) g
 
--- From the sides a and b, the moving side has room for n less one step.
+-- From the sides a and b, the moving side has rom for n less one step.
 abbrev pub Lasts : Motion → Order → ℕ → ℕ → ℕ → ℕ → Type 0
 Lasts Motion.Closes o by n a b = a + n < b + o.slack + by
 Lasts Motion.Climbs o by n a b = b + n ≤ o.top + by
@@ -415,7 +415,7 @@ ArmsFit e = (t : Test) (y n : Label) → e ≡ Term.Branch t y n → (y.id < BLO
 
 -- only what picks the way and the scratch list changed
 abbrev pub SameLinks : Chain → Chain → Type 0
-SameLinks c c' = (c'.links ≡ c.links) × (c'.len ≡ c.len) × (c'.last ≡ c.last) × Room c'.list
+SameLinks c c' = (c'.links ≡ c.links) × (c'.len ≡ c.len) × (c'.last ≡ c.last) × Rom c'.list
 
 pub record Followed (f : Func) (c : Chain) (start : ℕ) : Type 0 where
   pub ready : Walkable f c
@@ -442,17 +442,17 @@ abbrev pub FitIn : ℕ → ℕ → ℕ → Type 0
 FitIn by apart turns = apart < 2 ^ 64 → (turns < 2 ^ 64) × (turns * by ≤ apart)
 
 -- how far the moving side may go and still pass
-abbrev pub room_of : Motion → Order → ℕ → ℕ → ℕ
-room_of Motion.Closes o a b = b + o.slack - 1 - a
-room_of Motion.Climbs o a b = o.top - b
-room_of Motion.Sinks o a b = a
-room_of Motion.Stays o a b = 2 ^ 62
+abbrev pub rom_of : Motion → Order → ℕ → ℕ → ℕ
+rom_of Motion.Closes o a b = b + o.slack - 1 - a
+rom_of Motion.Climbs o a b = o.top - b
+rom_of Motion.Sinks o a b = a
+rom_of Motion.Stays o a b = 2 ^ 62
 
-abbrev pub Roomy : Gap → ℕ → ℕ → ℕ → Type 0
-Roomy g a b r =
+abbrev pub Romy : Gap → ℕ → ℕ → ℕ → Type 0
+Romy g a b r =
     a < 2 ^ 64
     → (r < 2 ^ 64)
-      × (b < 2 ^ 64 → g.order.slack ≤ 1 → Under g.order a b → r ≡ room_of g.motion g.order a b)
+      × (b < 2 ^ 64 → g.order.slack ≤ 1 → Under g.order a b → r ≡ rom_of g.motion g.order a b)
 
 abbrev pub IfOpen : Order → ℕ → ℕ → ℕ → ℕ → Type 0
 IfOpen o a b count r =

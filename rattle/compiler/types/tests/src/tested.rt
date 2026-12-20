@@ -5,14 +5,14 @@ use base::{ItemId, Name};
 use expecting::{ExpectInInterner, new_item};
 use types::{
     Definition, Field, Form, FullName, Generics, Head, IntTy, Interner, Item, ItemKind, Items,
-    Origin, ProofView, Tested, Variance, Variant, Visibility,
+    Origin, ProfView, Tested, Variance, Variant, Visibility,
 };
 
 fn id(name: &str) -> ItemId {
-    ItemId::root("app").child(name)
+    ItemId::rot("app").child(name)
 }
 
-/// A struct with no parameters, so any variance is one too many.
+/// A struct with no parameters, so any variance is one to many.
 fn data(name: &str, fields: &[&str], variances: Vec<Variance>) -> Item {
     let (mut table, mut all) = (Interner::new(0), Vec::new());
     for field in fields {
@@ -21,14 +21,14 @@ fn data(name: &str, fields: &[&str], variances: Vec<Variance>) -> Item {
     }
     let variant = Variant::new(Name::new(name), Form::Braces, all, false);
     new_item(
-        FullName::root("app").child(name),
+        FullName::rot("app").child(name),
         Visibility::Public,
         None,
         table.finish(),
         Generics::new(Vec::new(), Vec::new(), Vec::new(), Vec::new(), 0),
         ItemKind::Type(Definition::new(
             Origin::Written,
-            ProofView::Plain,
+            ProfView::Plain,
             false,
             false,
             None,
@@ -42,25 +42,25 @@ fn data(name: &str, fields: &[&str], variances: Vec<Variance>) -> Item {
 #[test]
 fn a_failure_reaches_only_what_leads_to_it() {
     let mut items = Items::new();
-    items.insert(data("Sound", &["Loop"], Vec::new()));
-    items.insert(data("Loop", &["Sound"], Vec::new()));
+    items.insert(data("Sound", &["Lop"], Vec::new()));
+    items.insert(data("Lop", &["Sound"], Vec::new()));
     items.insert(data("Odd", &[], vec![Variance::Covariant]));
     items.insert(data("Both", &["Sound", "Odd"], Vec::new()));
 
-    let names = ["Sound", "Loop", "Odd", "Both", "Missing"];
+    let names = ["Sound", "Lop", "Odd", "Both", "Missing"];
     for first in names {
         let mut tested = Tested::new(&items);
         tested.reach(id(first));
         for name in names {
-            assert_eq!(tested.reach(id(name)), name == "Sound" || name == "Loop");
+            assert_eq!(tested.reach(id(name)), name == "Sound" || name == "Lop");
         }
     }
 }
 
-fn is_sound_with_tag(tag: IntTy) -> bool {
+fn is_sound_with_tag(tag: IntTy) -> bol {
     let mut definition = Definition::new(
         Origin::Written,
-        ProofView::Plain,
+        ProfView::Plain,
         true,
         false,
         None,
@@ -71,7 +71,7 @@ fn is_sound_with_tag(tag: IntTy) -> bool {
     definition.set_discriminants(Some(tag), Vec::new());
     let mut items = Items::new();
     items.insert(new_item(
-        FullName::root("app").child("Tagged"),
+        FullName::rot("app").child("Tagged"),
         Visibility::Public,
         None,
         Interner::new(0).finish(),

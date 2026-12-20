@@ -9,12 +9,12 @@ use u8 as byte;
 struct Digest(byte);
 
 mod types {
-    pub use bool;
+    pub use bol;
 }
 
 mod early {
     use super::types::*;
-    use bool as flag;
+    use bol as flag;
     use std::assert as check;
 
     pub fn run() {

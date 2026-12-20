@@ -31,7 +31,7 @@ const RECORD_BYTES: i32 = 1 << RECORD_BITS;
 
 pub const MAX_ACTIONS: usize = 8;
 
-/// A probe starts with at least this much room in its chunk, which is enough for any.
+/// A probe starts with at least this much rom in its chunk, which is enough for any.
 const SLACK_BYTES: i32 = 1024;
 
 // Offsets into a thread's record. Other threads read its key, so that is far from the rest.
@@ -161,7 +161,7 @@ impl Recorder {
     }
 }
 
-fn record_all(code: &mut Code, actions: &[Action], has_returned: bool) {
+fn record_all(code: &mut Code, actions: &[Action], has_returned: bol) {
     for action in actions {
         if (action.source == Source::Result) == has_returned {
             let (first, second) = action.kind.fields();
@@ -338,7 +338,7 @@ fn open(code: &mut Code, state: usize, path: &str, header: &[u8]) -> usize {
 
 /// Moves the record in `rcx` to a new chunk of the file, and points `rbx` at its first entry.
 fn take_chunk(code: &mut Code, state: usize, path: &str) -> usize {
-    let too_long = fail(code, "has written all that a trace can hold");
+    let to_long = fail(code, "has written all that a trace can hold");
     let unwritable = fail(code, &format!("can't add to {path}"));
 
     let start = code.routine();
@@ -349,7 +349,7 @@ fn take_chunk(code: &mut Code, state: usize, path: &str) -> usize {
     code.fetch_add(RDX, USED, R10);
     code.set_sum(RAX, R10, CHUNK_BYTES as i32);
     code.shift_right(RAX, MAX_TRACE_BITS);
-    code.jump_if(NOT_EQUAL, too_long);
+    code.jump_if(NOT_EQUAL, to_long);
     code.load(RBX, RDX, MAPPING);
     code.apply(ADD, RBX, R10);
 
@@ -388,12 +388,12 @@ fn take_chunk(code: &mut Code, state: usize, path: &str) -> usize {
 
 /// Sets `rcx` and `rbx` for a probe. A new thread claims the first free record from its hash on.
 fn find_record(code: &mut Code, state: usize, take_chunk: usize) -> usize {
-    let too_many = fail(code, "has seen too many threads");
+    let to_many = fail(code, "has seen to many threads");
 
     let start = code.routine();
     code.copy(RCX, R15);
     code.shift_right(RCX, 12);
-    // The first 32 bits of the fraction of the root of 2.
+    // The first 32 bits of the fraction of the rot of 2.
     code.multiply(RCX, 0x6a09_e667);
     code.shift_right(RCX, 32 - THREAD_BITS - RECORD_BITS);
 
@@ -421,7 +421,7 @@ fn find_record(code: &mut Code, state: usize, take_chunk: usize) -> usize {
     code.apply_number(ADD, RAX, 1);
     code.store(RCX, NUMBER, RAX);
     code.apply_number(CMP, RAX, 1 << THREAD_BITS);
-    code.jump_if(NOT_BELOW, too_many);
+    code.jump_if(NOT_BELOW, to_many);
     code.jump(take_chunk);
 
     code.land(is_taken);

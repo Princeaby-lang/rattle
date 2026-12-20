@@ -21,7 +21,7 @@ pub fn module_path(q: &QName) -> &str {
 }
 
 /// Is g named strictly under f's module path?
-pub fn named_under(g: &QName, f: &QName) -> bool {
+pub fn named_under(g: &QName, f: &QName) -> bol {
     let (gm, fm) = (module_path(g), module_path(f));
     gm.len() > fm.len() && gm.starts_with(fm) && gm[fm.len()..].starts_with('.')
 }
@@ -29,7 +29,7 @@ pub fn named_under(g: &QName, f: &QName) -> bool {
 /// Is h named where Agda names the contents of a where block of f: under f's module path by
 /// ANONYMOUS segments only ('M._.h' under 'M.f'; a named where module's contents, 'M.W.h', can be
 /// named from other files), or, a helper of a helper, beside f in an anonymous module?
-pub fn placed_in_where_of(h: &QName, f: &QName) -> bool {
+pub fn placed_in_where_of(h: &QName, f: &QName) -> bol {
     let (hm, fm) = (module_path(h), module_path(f));
     (named_under(h, f) && hm[fm.len()..].split('.').skip(1).all(|s| s == "_"))
         || (hm == fm && hm.ends_with("._"))
@@ -37,12 +37,12 @@ pub fn placed_in_where_of(h: &QName, f: &QName) -> bool {
 
 /// The variable for telescope/spine position t, seen at depth big_d (the telescope being the
 /// outermost binders).
-pub fn is_pos(t: &Term, pos: usize, big_d: usize) -> bool {
+pub fn is_pos(t: &Term, pos: usize, big_d: usize) -> bol {
     matches!(t, Term::Var(x, xs) if xs.is_empty() && big_d > pos && *x == big_d - 1 - pos)
 }
 
 /// args[..n] are exactly the telescope positions 0..n.
-pub fn is_prefix_call(args: &Args, n: usize, big_d: usize) -> bool {
+pub fn is_prefix_call(args: &Args, n: usize, big_d: usize) -> bol {
     args.len() >= n && (0..n).all(|t| is_pos(&args[t].value, t, big_d))
 }
 
@@ -55,11 +55,11 @@ pub fn clauses_of<'l>(lib: &'l Library, q: &QName) -> Option<&'l [Clause]> {
 
 /// g's type starts with the clause's telescope: names and types for a where-helper, names alone
 /// for a function spelled 'with-N'.
-pub fn type_prefix(lib: &Library, g: &QName, cl: &Clause) -> bool {
+pub fn type_prefix(lib: &Library, g: &QName, cl: &Clause) -> bol {
     let Some(e) = lib.entries.get(g) else {
         return false;
     };
-    let types_too = compares_types(g);
+    let types_to = compares_types(g);
     let mut ty = &*e.ty;
     for b in &cl.tel {
         let Term::Pi(a, x, body) = ty else {
@@ -67,7 +67,7 @@ pub fn type_prefix(lib: &Library, g: &QName, cl: &Clause) -> bool {
         };
         // Agda lifts a where-helper by abstracting the clause telescope verbatim — binder names
         // and types — so syntactic equality (de Bruijn, binder names included) is the test
-        if *x != b.name || (types_too && *a.value != *b.ty) {
+        if *x != b.name || (types_to && *a.value != *b.ty) {
             return false;
         }
         ty = body;
@@ -75,7 +75,7 @@ pub fn type_prefix(lib: &Library, g: &QName, cl: &Clause) -> bool {
     true
 }
 
-/// Are the leading binders' TYPES compared as written too? Not for a function spelled 'with-N'
+/// Are the leading binders' TYPES compared as written to? Not for a function spelled 'with-N'
 /// (Agda's name for the function it makes for a 'with'; a user's own function of that spelling
 /// is treated alike, src/withs.rs): Agda writes the types of the binders that come after the
 /// matched value NORMALIZED in a with-function's type (a one-clause name unfolded, a module
@@ -84,12 +84,12 @@ pub fn type_prefix(lib: &Library, g: &QName, cl: &Clause) -> bool {
 /// it decides whether another function's argument list is the converter's to change. For a
 /// where-helper the written types are what tells a lifted helper from a top-level function that
 /// merely fits, so there they stay.
-fn compares_types(g: &QName) -> bool {
+fn compares_types(g: &QName) -> bol {
     !crate::withs::is_with_function(g)
 }
 
 /// Every clause of g starts with variable patterns for the clause's telescope.
-pub fn clauses_prefix(lib: &Library, g: &QName, cl: &Clause) -> bool {
+pub fn clauses_prefix(lib: &Library, g: &QName, cl: &Clause) -> bol {
     let n = cl.tel.len();
     let Some(cs) = clauses_of(lib, g) else {
         return false;
@@ -127,7 +127,7 @@ pub fn plain_prefix(lib: &Library, g: &QName) -> usize {
 /// n leading Π binders named like Γ (and typed like Γ, as written, unless g is spelled with-N:
 /// compares_types), every clause starting with n variable patterns
 /// for its first n telescope entries, also named like Γ.
-pub fn prefix_shape(lib: &Library, g: &QName, cl: &Clause) -> bool {
+pub fn prefix_shape(lib: &Library, g: &QName, cl: &Clause) -> bol {
     type_prefix(lib, g, cl) && clauses_prefix(lib, g, cl)
 }
 

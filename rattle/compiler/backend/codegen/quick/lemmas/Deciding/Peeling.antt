@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The tables that stand for a loop's first turn.
+-- The tables that stand for a lop's first turn.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Existing use
@@ -10,13 +10,13 @@ from Rattle.flat.specs.Lemmas.Deciding.Inserting use earlier_item, is_numbered
 from Rattle.flat.specs.Lemmas.Existing.Indexing use may_add_again
 from Rattle.flat.specs.Lemmas.Existing.Linking use no_links
 from Rattle.flat.specs.Lemmas.Passes.Peeling.Available use are_available
-from Rattle.flat.specs.Lemmas.Passes.Peeling.Places use has_moved, loop_at, same_loop
+from Rattle.flat.specs.Lemmas.Passes.Peeling.Places use has_moved, lop_at, same_lop
 from Rattle.flat.specs.Lemmas.Passes.Peeling.Running use improves
 from Rattle.flat.specs.Lemmas.Passes.Peeling.Shape use by_origin, is_shaped
 from Rattle.flat.specs.Open use unaimed
 from Rattle.flat.specs.Passes.Peeling use IsInnermost, IsPrivate, Peels, is_aimed, shift
 from Rattle.flat.specs.Unrolling use
-    ArePeeled, HasMoved, HasMovedBelow, HasNamedLabels, HasRoom, HasWritten, IsWhole, Unrolls,
+    ArePeeled, HasMoved, HasMovedBelow, HasNamedLabels, HasRom, HasWritten, IsWhole, Unrolls,
     fresh_in, moved_target, no_turn, one_turn_more, peeled
 from Rattle.flat.specs.View use IsCounted, IsNumbered, program_of
 from Rattle.flat.types use builder-Builder as Builder, builder-Target as Target
@@ -27,13 +27,13 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use AreAvailable
 from Rattle.flat_stages.specs.Lemmas.Passes use one_after_another, refines_itself
 from Rattle.flat_stages.specs.Stages use Improves
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, get_or-set-ne, get_or-set_same,
     length, length-append, length-replicate, length-set, replicate, set
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -71,7 +71,7 @@ whole_without_links _ (shaped, (numbered, variables, labels), available) indexed
         reads_are_numbered = numbered.reads_are_numbered;
         numbers_fit = numbered.numbers_fit;
         numbers_differ = numbered.numbers_differ;
-        loops_are_known = numbered.loops_are_known;
+        lops_are_known = numbered.lops_are_known;
         labels_exist = numbered.labels_exist;
       },
         variables, labels),
@@ -115,7 +115,7 @@ mod _ (b : Builder) (names : List ℕ) (start position : ℕ) (late : start ≤ 
   op = op_at (program_of b) position
 
   pub names_no_more :
-      ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.Loop)
+      ¬ (op.kind ≡ Kind.Label) × ¬ (op.kind ≡ Kind.Lop)
       → HasNamedLabels b names start (position + 1)
   names_no_more kind = record {
     size = so_far.size;
@@ -128,7 +128,7 @@ mod _ (b : Builder) (names : List ℕ) (start position : ℕ) (late : start ≤ 
 
   pub names_one_more :
       IsShaped (program_of b)
-      → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Loop)
+      → (op.kind ≡ Kind.Label) ⊎ (op.kind ≡ Kind.Lop)
       → op.c < length names
       → HasNamedLabels b
           (set names op.c (length b.targets + (position - start)))
@@ -242,9 +242,9 @@ names_again _ _ _ _ _ _ _ Kind.DivideLong _ _ values _ _ = values
 names_again _ _ _ _ _ _ _ Kind.Carry _ _ values _ _ = values
 names_again _ _ _ _ _ _ _ Kind.Store _ _ values _ _ = values
 names_again _ _ _ _ _ _ _ Kind.Atomic _ _ values _ _ = values
-names_again _ _ _ _ _ _ _ Kind.Loop named more values _ kept =
+names_again _ _ _ _ _ _ _ Kind.Lop named more values _ kept =
     (values.0, values.1, omega only (named.2, more, kept refl refl))
-names_again _ _ _ _ _ _ _ Kind.EndLoop named more values _ kept =
+names_again _ _ _ _ _ _ _ Kind.EndLop named more values _ kept =
     (values.0, values.1, omega only (named.2, more, kept refl refl))
 names_again _ _ _ _ _ _ _ _ named _ values _ kept =
     (values.0, values.1, rw (kept refl refl) named.2)
@@ -257,7 +257,7 @@ same_reads _ _ _ _ _ Kind.Get kept = rw (kept refl refl)
 same_reads _ _ _ _ _ _ _ = refl
 
 mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target) (own start end : ℕ)
-    (whole : IsWhole old) (room : HasRoom old start end)
+    (whole : IsWhole old) (rom : HasRom old start end)
     (may : IsInnermost (program_of old) own start end
       × IsPrivate (program_of old) start end (length old.ops))
     (named : HasNamedLabels old names start end)
@@ -268,7 +268,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
   len = end - start + 1
 
   abbrev new : Builder
-  new = record old { ops = ops; targets = targets; latest_loop = length old.ops + len }
+  new = record old { ops = ops; targets = targets; latest_lop = length old.ops + len }
 
   shaped : IsShaped (program_of old)
   shaped = whole.0.0
@@ -277,13 +277,13 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
   numbered = whole.0.1.0
 
   grows : length ops ≡ length old.ops + len
-  grows = omega only (size, room.0)
+  grows = omega only (size, rom.0)
 
-  loop_exists :
+  lop_exists :
       (label position : ℕ) → Binds (program_of old) position label → label < length old.targets
-  loop_exists label position (inl is_it) = numbered.labels_exist label position (inl is_it)
-  loop_exists label position (inr is_it) =
-      let (_, it, found, _) = numbered.loops_are_known label position is_it in
+  lop_exists label position (inl is_it) = numbered.labels_exist label position (inl is_it)
+  lop_exists label position (inr is_it) =
+      let (_, it, found, _) = numbered.lops_are_known label position is_it in
       index_in_bounds old.targets label it found
 
   peeling : Peels (program_of old) (program_of new)
@@ -298,37 +298,37 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
     is_private = may.1;
     header = record { objects = refl; symbols = refl; stack_parameters = refl };
     floats = refl;
-    spans = omega only room.0;
-    size = (grows, omega only (grows, room.1));
+    spans = omega only rom.0;
+    size = (grows, omega only (grows, rom.1));
     labels_are_old = λ label position why. elim why [
-      | inl binds ↦ loop_exists label position binds
+      | inl binds ↦ lop_exists label position binds
       | inr is_jump ↦ numbered.labels_exist label position (inr is_jump)
     ];
-    labels_fit = omega only room.2;
+    labels_fit = omega only rom.2;
     inner = λ label position inside binds.
-        grind_qf only (named.inner label position inside binds, inside, room.2);
+        grind_qf only (named.inner label position inside binds, inside, rom.2);
     outer = λ label none. rw (named.outer label none);
     before = λ position early.
         let is : ltb position start ≡ true = grind_qf only early in
-        written position (omega only (early, grows, room.0)) ∙ rw is;
+        written position (omega only (early, grows, rom.0)) ∙ rw is;
     opening =
         let tests : (ltb start start ≡ false) × (eqb start start ≡ true) = grind_qf only in
-        written start (omega only (grows, room.0)) ∙ rw (tests.0, tests.1);
+        written start (omega only (grows, rom.0)) ∙ rw (tests.0, tests.1);
     copied = λ position inside.
         let tests : (ltb position start ≡ false)
             × (eqb position start ≡ false)
             × (ltb position end ≡ true) =
           grind_qf only inside in
-        written position (omega only (inside, grows, room.0)) ∙ rw (tests.0, tests.1, tests.2);
+        written position (omega only (inside, grows, rom.0)) ∙ rw (tests.0, tests.1, tests.2);
     closing =
-        let tests : (ltb end start ≡ false) × (eqb end start ≡ false) = grind_qf only room.0 in
+        let tests : (ltb end start ≡ false) × (eqb end start ≡ false) = grind_qf only rom.0 in
         let own : (ltb end end ≡ false) × (eqb end end ≡ true) = grind_qf only in
-        written end (omega only (grows, room.0)) ∙ rw (tests.0, tests.1, own.0, own.1);
+        written end (omega only (grows, rom.0)) ∙ rw (tests.0, tests.1, own.0, own.1);
     after = λ position late inside.
         let at = position + len in
         let tests : (ltb at start ≡ false) × (eqb at start ≡ false) =
-          grind_qf only (late, room.0) in
-        let more : (ltb at end ≡ false) × (eqb at end ≡ false) = grind_qf only (late, room.0) in
+          grind_qf only (late, rom.0) in
+        let more : (ltb at end ≡ false) × (eqb at end ≡ false) = grind_qf only (late, rom.0) in
         let back : at - len ≡ position = omega only in
         written at (omega only (inside, grows)) ∙ rw (tests.0, tests.1, more.0, more.1, back);
   }
@@ -370,7 +370,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
                   (listed_at (program_of old) copy.origin (grind_qf only inside)))
               λ beyond.
                 rw (get_or-eq_default old.ops nothing (grind_qf only beyond))
-                  (grind_qf only room.0) in
+                  (grind_qf only rom.0) in
           let later : eqb position 0 ≡ false = grind_qf only values.0 in
           rw (copy.is, later)
             (names_again (totals_of old) position (length targets) op _ _ copy.c op.kind was.0
@@ -387,7 +387,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
               (fits position (index_in_bounds ops position op found));
         known = λ variable known found. grind_qf only (was.known variable known found, grows);
         logged = λ index change found. omega only (was.logged index change found, grows);
-        rooms = was.rooms;
+        roms = was.roms;
         reads_are_few = omega only (was.reads_are_few, grows);
         jumps_are_few = λ label found is.
             by_test (ltb label (length old.targets))
@@ -399,7 +399,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
               λ beyond.
                 rw (target_at label found is, moved.1 label, beyond)
                   (omega only (was.has_any, grows));
-        is_short = omega only (grows, room.1);
+        is_short = omega only (grows, rom.1);
       },
         scope, rw whole.0.3 (no_links _))
 
@@ -411,16 +411,16 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
             reads_are_numbered = is_numbered new indexed;
             numbers_fit = numbered.numbers_fit;
             numbers_differ = numbered.numbers_differ;
-            loops_are_known = λ label position is_it.
-                let kind = (loop_at (program_of new) label position is_it).0 in
+            lops_are_known = λ label position is_it.
+                let kind = (lop_at (program_of new) label position is_it).0 in
                 let (origin, is_further) = has_moved shaped peeling position (inl kind) in
                 let same : position ≡ shift start len origin = is_further in
-                let was = sym (same_loop shaped peeling label origin) ∙ (rw is_further at is_it) in
-                let (_, before, found, first) = numbered.loops_are_known label origin was in
+                let was = sym (same_lop shaped peeling label origin) ∙ (rw is_further at is_it) in
+                let (_, before, found, first) = numbered.lops_are_known label origin was in
                 let exists = index_in_bounds old.targets label before found in
                 let inside =
                   is_inside (program_of old) origin
-                    λ never. cc only (never, (loop_at (program_of old) label origin was).0) in
+                    λ never. cc only (never, (lop_at (program_of old) label origin was).0) in
                 let is_before : get_or old.targets label unaimed ≡ before =
                   some-injective _ _
                     (sym (get_elem?-eq-get_or old.targets unaimed exists) ∙ found) in
@@ -434,7 +434,7 @@ mod _ (old : Builder) (names : List ℕ) (ops : List Op) (targets : List Target)
                   is_inside (program_of new) position λ never. grind_qf only (never, names) in
                 grind_qf only ((fits position inside).0.2, names);
           },
-            whole.0.1.1, omega only (moved.0, room.2)),
+            whole.0.1.1, omega only (moved.0, rom.2)),
           indexed, whole.0.3),
         are_available shaped peeling whole.1),
       omega only moved.0)

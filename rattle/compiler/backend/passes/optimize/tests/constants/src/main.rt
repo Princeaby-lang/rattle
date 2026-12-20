@@ -17,7 +17,7 @@ use mir::{
 };
 use mir_library::{Bodies, Declared, Defined, Hint, Library, Source};
 use mir_optimizer::{Budget, rewrite};
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
@@ -30,13 +30,13 @@ fn main() {
     report("forwarded", 2, Term::Type(BYTE));
     report("a const argument", 3, Term::Type(Ty::Usize));
     report("an array", 4, Term::FixedArray(BYTE, 2));
-    report("a byte read as a bool", 5, Term::Type(Ty::Bool));
+    report("a byte read as a bol", 5, Term::Type(Ty::Bol));
     report("a writable static", 6, Term::Type(BYTE));
     report("one that the impl lacks", 7, Term::Type(BYTE));
 }
 
 fn id(name: &str) -> ItemId {
-    ItemId::root("app").child(name)
+    ItemId::rot("app").child(name)
 }
 
 fn report(name: &str, index: u32, ty: Term<'_>) {
@@ -46,9 +46,9 @@ fn report(name: &str, index: u32, ty: Term<'_>) {
         Vec::new(),
     )];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (crate_id, lent, pool) = (ItemId::root("app"), library.lend(), Pool::new(1));
-    let optimized = optimize(crate_id, &crates[0], &library, Budget::large(), &pool);
-    let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pool);
+    let (crate_id, lent, pol) = (ItemId::rot("app"), library.lend(), Pol::new(1));
+    let optimized = optimize(crate_id, &crates[0], &library, Budget::large(), &pol);
+    let rewritten = rewrite(crate_id, &crates[0], lent, lent, Budget::large(), &pol);
 
     println!("{name}: {}, then {}", run(&crates[0]), run(&optimized));
     let caller = optimized.functions().first().expect("it has a caller");
@@ -168,7 +168,7 @@ fn declarations() -> Vec<Declared> {
     ]
 }
 
-fn holding(name: &str, terms: &TermBuf, ty: Ty, initial: Constant<'_>, writable: bool) -> Declared {
+fn holding(name: &str, terms: &TermBuf, ty: Ty, initial: Constant<'_>, writable: bol) -> Declared {
     let item = Static {
         id: id(name),
         terms: terms.as_list(),

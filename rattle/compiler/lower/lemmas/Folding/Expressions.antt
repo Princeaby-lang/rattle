@@ -20,20 +20,20 @@ from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, repeat, traverse
-from RattleLanguage.Proofs.Layout use layout_sound
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Layout use layout_sound
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Constant, Constants, IntTy, aggregate_constant, function_constant, next_constant, no_constants,
     scalar_constant, static_constant, table_constant, u8
 from RattleLanguage.Target use unsigned_word
-from RattleLanguage.Types use Concrete, a_const, array_of, as_const, lookup
+from RattleLanguage.Types use Concrete, a_const, array_of, as_const, lokup
 from RattleLanguage.Value use Pointer, Value, aggregate, fits, ptr, to_values, width
 from RattleLists.Cases use not_none, same_found, same_some
 from RattleLists.Traversals use traversed
 from RattleMemory.Memory use Memory, find_block, holds_static, load_bytes, pointer_into
-from native.Bool use eqb, ltb
-from std.Bool use false, true
+from native.Bol use eqb, ltb
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -112,13 +112,13 @@ mod _ (s : Stage) where
 
     pub a_table : (index : ℕ) → Yields (Mir.table_pointer index) (Stands s (table_constant index))
     a_table index = record {
-      acts = λ _ post. acts_on _ (lookup s.environment index) _ λ witness has.
+      acts = λ _ post. acts_on _ (lokup s.environment index) _ λ witness has.
           acting _ _ λ choice value is. post value (witness, choice.0, has, same_some is);
     }
 
     are_known : (indices : List ℕ)
         → traverse (read_known (context s) locals) (map Mir.known indices)
-          ≡ traverse (lookup s.environment) indices
+          ≡ traverse (lokup s.environment) indices
     are_known [] = refl
     are_known (_ ∷ rest) = rw (are_known rest)
 
@@ -179,8 +179,8 @@ mod _ (s : Stage) where
         → Yields (Mir.const_value index) λ value.
           has_type (context s) value Mir.usize ≡ true → Stands s (scalar_constant Mir.usize n) value
     a_number index n is_number = record {
-      acts = λ _ post. acts_on _ (bind (lookup s.environment index) as_const) _ λ m has.
-          let (it, found, is) = bind_found (lookup s.environment index) as_const has in
+      acts = λ _ post. acts_on _ (bind (lokup s.environment index) as_const) _ λ m has.
+          let (it, found, is) = bind_found (lokup s.environment index) as_const has in
           let same : m ≡ n = cc only (is_const it m is, s.numbers index n it is_number found) in
           acting _ _ (post _ (rw same (is_word n)));
     }

@@ -4,8 +4,8 @@ It compiles MIR to x86-64 in one pass, and keeps every value in the frame. A gen
 
 | Folder | What it has |
 |---|---|
-| `refinement/` | The ABI (`specs/Convention`), the code that each part of MIR gets (`specs/Internal`), and the proof that this code refines the MIR |
-| `src/`, `specs/`, `proofs/` | The generator, and the proof that it writes that code. Read `specs/Compiled` first |
+| `refinement/` | The ABI (`specs/Convention`), the code that each part of MIR gets (`specs/Internal`), and the prof that this code refines the MIR |
+| `src/`, `specs/`, `profs/` | The generator, and the prof that it writes that code. Read `specs/Compiled` first |
 | `tests/` | The size and shape of code, runs against the interpreter, and the programs that other backends' tests use |
 
 ## What is proved
@@ -16,7 +16,7 @@ No contract says when it may refuse. Only tests show that it compiles a valid fu
 
 ## What it refuses
 
-`compile` first guesses: that no `with_witness` needs room, that large values can be built in place, and that a switch can go by an enum's tag. A wrong guess gives `Unsupported`, and it tries again with fewer. The last try, at most the third, has none, so its refusal stands.
+`compile` first guesses: that no `with_witness` needs rom, that large values can be built in place, and that a switch can go by an enum's tag. A wrong guess gives `Unsupported`, and it tries again with fewer. The last try, at most the third, has none, so its refusal stands.
 
 | `Refusal` | When |
 |---|---|
@@ -28,9 +28,9 @@ No contract says when it may refuse. Only tests show that it compiles a valid fu
 | `MissingSignature` | The caller left out a function that `generic_callees` lists |
 | `Unproved` | With `proved_only`: a fold of lanes by a comparison, or work on lanes of a generic type |
 | `Unsupported` | The cases below |
-| `IllTyped` | MIR that is ill typed, even where it doesn't run, or typed only for some generic arguments, such as a sum of two `T`s. Not all such MIR is refused. A failed check of the generator's own slots gives it too |
+| `IllTyped` | MIR that is ill typed, even where it doesn't run, or typed only for some generic arguments, such as a sum of two `T`s. Not all such MIR is refused. A failed check of the generator's own slots gives it to |
 
-`LargeRecipe`, `TooManyMembers` and `BadRepr` come from the recipes that the crate above writes. [The tables' page](../../abi/tables/README.md#limits) has their limits.
+`LargeRecipe`, `ToManyMembers` and `BadRepr` come from the recipes that the crate above writes. [The tables' page](../../abi/tables/README.md#limits) has their limits.
 
 MIR gives these a meaning, and there is no code for them. We know of no program whose MIR has one.
 
@@ -47,5 +47,5 @@ These fault in MIR, so no proved program runs one.
 ## What its code does as it starts
 
 - A generic function lays out the types of all its variables. If one has no layout, it aborts, even if only a branch that isn't taken uses it. MIR says the same (`can_start`). A `size_of` aborts only where it runs. A `with_witness` does this for its own variables.
-- The frame has room for every branch, with the variables whose types are generic or over 16 MiB, so the stack may overflow there. Only storage that is generic, over 64 KiB (`MAX_FIXED_STORAGE_BYTES`) or aligned to more than 16 bytes waits until it is used.
-- It may run out of room for tables, as the tables' page lists.
+- The frame has rom for every branch, with the variables whose types are generic or over 16 MiB, so the stack may overflow there. Only storage that is generic, over 64 KiB (`MAX_FIXED_STORAGE_BYTES`) or aligned to more than 16 bytes waits until it is used.
+- It may run out of rom for tables, as the tables' page lists.

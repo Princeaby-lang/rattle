@@ -11,8 +11,8 @@ from Rattle.vector.specs.Groups use group_of, word_in
 from Rattle.vector.types use groups-Group as Row
 from Rattle.vector_theory.specs.Carries use Carries, word_of
 from Rattle.wide_run.specs.Run use Floats
-from native.Bool use eqb
-from std.Bool use Bool, cond, not
+from native.Bol use eqb
+from std.Bol use Bol, cond, not
 from std.Path use ◌≡◌
 
 pub data Small : Width → Type 0 where
@@ -46,7 +46,7 @@ abbrev pub pair_of : ℕ → ℕ → ℕ
 pair_of n q = n + q % 2 - 2 - q
 
 -- which lanes of 32 bits of its pair a word takes, where it is even or odd
-abbrev pub pick_by : Width → Bool → LaneOp
+abbrev pub pick_by : Width → Bol → LaneOp
 pick_by Width.W8 even = cond even (LaneOp.Pick 2 3) (LaneOp.Pick 0 1)
 pick_by Width.W16 even = cond even (LaneOp.Pick 2 3) (LaneOp.Pick 0 1)
 pick_by Width.W32 even = cond even (LaneOp.Pick 3 2) (LaneOp.Pick 1 0)
@@ -55,22 +55,22 @@ pick_by Width.W64 even = cond even (LaneOp.Pick 2 3) (LaneOp.Pick 0 1)
 abbrev pub pick_of : Width → ℕ → LaneOp
 pick_of w q = pick_by w (eqb (q % 2) 0)
 
--- which half of the table word q looks in
-abbrev pub high_of : Bool → ℕ → Bool
+-- which half of the table word q loks in
+abbrev pub high_of : Bol → ℕ → Bol
 high_of other q = cond other (not (eqb (q % 2) 0)) (eqb (q % 2) 0)
 
-abbrev pub table_of : Bool → ℕ → ℕ → ℕ
+abbrev pub table_of : Bol → ℕ → ℕ → ℕ
 table_of other n q = cond (high_of other q) (pair_of n q + 1) (pair_of n q)
 
--- the places that word q looks at
+-- the places that word q loks at
 abbrev pub place_of : ℕ → Operand → Operand → Operand
 place_of q below above = cond (eqb (q % 2) 0) below above
 
--- each of the first n words of d is its look-up
-abbrev pub LookedUp : ℕ → Operand → Operand → Bool → Row → Row → Floats → Regs → Regs → Type 0
-LookedUp n below above other d a φ ρ ρ' =
+-- each of the first n words of d is its lok-up
+abbrev pub LokedUp : ℕ → Operand → Operand → Bol → Row → Row → Floats → Regs → Regs → Type 0
+LokedUp n below above other d a φ ρ ρ' =
     (q : ℕ)
     → q < n
     → ρ' (word_of (group_of d) q)
-      ≡ result φ (LaneOp.Lookup (high_of other q)) Width.W8
+      ≡ result φ (LaneOp.Lokup (high_of other q)) Width.W8
           (operand ρ (word_in a (table_of other n q))) (operand ρ (place_of q below above))

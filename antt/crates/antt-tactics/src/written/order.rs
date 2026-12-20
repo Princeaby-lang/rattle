@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Terms compared: node by node, up to the names of binders, and by the order toward which `simp` permutes.
-//! Proofs are written for what that order leaves, so it goes by sizes, places and texts alone: no address, hash or order of loading enters it.
+//! Profs are written for what that order leaves, so it goes by sizes, places and texts alone: no address, hash or order of loading enters it.
 //! Terms are graphs and may be deep, so nothing here is recursive.
 
 use super::Written;
@@ -53,7 +53,7 @@ pub fn parts(tc: &mut Tc, t: Tm) -> Vec<(Tm, u32)> {
 
 /// Whether `a` and `b` are the same but for their children and the names that they bind: one tag, as many children, and the same constructor,
 /// labels, number of dimensions or operation. A blank, and a leaf that has none of these, has to be one node, but for equal literals.
-pub fn same_node(tc: &Tc, a: Tm, b: Tm) -> bool {
+pub fn same_node(tc: &Tc, a: Tm, b: Tm) -> bol {
     let terms = tc.m.terms;
     let ([x, y], kids) = ([a, b].map(|t| terms.node(t)), terms.children(a).len());
     a == b
@@ -74,7 +74,7 @@ pub fn same_node(tc: &Tc, a: Tm, b: Tm) -> bool {
 }
 
 /// Literals are compared by kind and value, since the store may hold one of them twice.
-pub fn same_literal(a: Node, b: Node) -> bool {
+pub fn same_literal(a: Node, b: Node) -> bol {
     match (a, b) {
         (Node::Nat(m), Node::Nat(n)) => m == n,
         (Node::Big(m), Node::Big(n)) => m == n,
@@ -87,14 +87,14 @@ pub fn same_literal(a: Node, b: Node) -> bool {
 impl Tc<'_, '_> {
     /// `t` without the names of its binders. Terms that are alike so become one node, unless they hold two nodes of one literal.
     pub fn unnamed(&mut self, t: Tm) -> Tm {
-        let root = (self.m.terms, t);
+        let rot = (self.m.terms, t);
         upward(
             self,
-            root,
+            rot,
             |tc, t| tc.normals.unnamed.get(&t).copied(),
             |tc, t, kids| {
                 let mut new = t;
-                // (a node without names is made anew too: one that was loaded is not found by its parts)
+                // (a node without names is made anew to: one that was loaded is not found by its parts)
                 if !kids.is_empty() {
                     tc.m.deeper();
                     new = tc.m.out().remake(t, kids);
@@ -148,11 +148,11 @@ fn sort_name(tc: &Tc, d: DataId, sort: u32) -> String {
     if sort == 0 {
         return first.into();
     }
-    let Some(row) = tc.looks.row_of(Kernel::Sort(ids::Sort { data, sort })) else {
+    let Some(row) = tc.loks.row_of(Kernel::Sort(ids::Sort { data, sort })) else {
         return format!("{first} {sort}");
     };
     let bare = |it: &str| it.rsplit('.').next().unwrap_or(it).len();
-    let own = &tc.looks.row(row).name;
+    let own = &tc.loks.row(row).name;
     let (module, own) = (
         &first[..first.len() - bare(first)],
         &own[own.len() - bare(own)..],
@@ -165,7 +165,7 @@ fn con_name(tc: &mut Tc, c: ConId) -> String {
     let (d, _, con, _) = tc.m.con_of(c);
     let sort = sort_name(tc, d, con.sort);
     match tc.item_of(c) {
-        Some(row) => turned(&format!("{sort} {}", tc.looks.row(row).name)),
+        Some(row) => turned(&format!("{sort} {}", tc.loks.row(row).name)),
         None => turned(&format!("{sort} {}", tc.m.con_ref(c).at)),
     }
 }
@@ -220,14 +220,14 @@ fn name(tc: &mut Tc, t: Tm) -> String {
 
 impl Written {
     /// Whether the terms differ in the names of binders at most: [`same_node`] holds all the way down.
-    pub fn alike(&mut self, tc: &mut Tc, a: Tm, b: Tm) -> bool {
+    pub fn alike(&mut self, tc: &mut Tc, a: Tm, b: Tm) -> bol {
         // (the pairs that have been entered, each with the number of its next child)
         let (terms, mut way, mut next) = (tc.m.terms, Vec::new(), Some((a, b)));
-        loop {
+        lop {
             if let Some(pair @ (a, b)) = next.filter(|it| it.0 != it.1) {
                 let known = self.alike.get(&pair).copied();
                 if !known.unwrap_or_else(|| same_node(tc, a, b)) {
-                    tc.m.holds_beside(way.len() * 2 * size_of::<(Tm, Tm, bool)>());
+                    tc.m.holds_beside(way.len() * 2 * size_of::<(Tm, Tm, bol)>());
                     way.iter()
                         .for_each(|it: &(_, usize)| _ = self.alike.insert(it.0, false));
                     return false;
@@ -243,7 +243,7 @@ impl Written {
             next = (terms.children(*a).get(*k).copied()).zip(terms.children(*b).get(*k).copied());
             *k += 1;
             if next.is_none() {
-                tc.m.holds_beside(2 * size_of::<(Tm, Tm, bool)>());
+                tc.m.holds_beside(2 * size_of::<(Tm, Tm, bol)>());
                 self.alike.insert((*a, *b), true);
                 way.pop();
             }
@@ -253,10 +253,10 @@ impl Written {
     /// The size of `t` as a tree: the sizes of its children, and 1 for the node itself. In place of that 1 an application counts its arguments,
     /// and an extension type its dimensions and 2. Sums saturate.
     pub fn size(&mut self, tc: &mut Tc, t: Tm) -> u64 {
-        let root = (tc.m.terms, t);
+        let rot = (tc.m.terms, t);
         upward(
             &mut (self, tc),
-            root,
+            rot,
             |it, t| it.0.sizes.get(&t).copied(),
             |it, t, kids| {
                 if !kids.is_empty() {

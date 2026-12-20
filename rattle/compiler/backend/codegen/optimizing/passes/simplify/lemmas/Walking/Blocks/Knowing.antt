@@ -15,21 +15,21 @@ from Rattle.simplify.types use
     link-Link as Link, values-known-Known as Known, walk-tables-values-Undo as Undo,
     walk-tables-values-Values as Values
 from Rattle.walk_theory.specs.Facts use Meets
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, length-set, set
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.Logic use inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-yes_true : (b : Bool) → Passes b → b ≡ true
+yes_true : (b : Bol) → Passes b → b ≡ true
 yes_true true t = refl
 yes_true false t = absurd t
 
-no_false : (b : Bool) → ¬ Passes b → b ≡ false
+no_false : (b : Bol) → ¬ Passes b → b ≡ false
 no_false true n = absurd (n tt)
 no_false false n = refl
 
@@ -80,7 +80,7 @@ pub Narrowed-meet : (v v' : Values) (d : Reg) (k m : Known)
     → ((x : ℕ) → Meets (k_of (known_at v d.id)) x → Meets (k_of k) x → Meets (k_of m) x)
     → Ordered (k_of m)
     → Narrowed v v' (Operand.Reg d) k
-Narrowed-meet v v' d k m ok inside room same log_is n_is Known-is meets good =
+Narrowed-meet v v' d k m ok inside rom same log_is n_is Known-is meets god =
     let new : Undo = record { reg = d; was = known_at v d.id } in
     let in_known : d.id < length v.known = omega ok.known in
     let in_log : v.nlog < length v.log = omega ok.log in
@@ -99,7 +99,7 @@ Narrowed-meet v v' d k m ok inside room same log_is n_is Known-is meets good =
         home = rw same.home ok.home;
         rows = λ r row e. ok.rows r row (rw same.writer at e);
         ordered = λ r l. elim (dec_eq r d.id) [
-          | yes q ↦ rw (q, here) good
+          | yes q ↦ rw (q, here) god
           | no q ↦ rw (other r q) (ok.ordered r l)
         ];
         logged = λ i l. elim (dec_eq i v.nlog) [
@@ -241,7 +241,7 @@ pub Wrote-by : (v v' : Values) (d : Reg) (row : ℕ) (k : Known) (b : Label)
     → v'.log ≡ v.log
     → v'.nlog ≡ v.nlog
     → Wrote v v' d row k b
-Wrote-by v v' d row k b ok inside small good writer_is Known-is home_is names depths log n =
+Wrote-by v v' d row k b ok inside small god writer_is Known-is home_is names depths log n =
     let in_known : d.id < length v.known = omega ok.known in
     let in_writer : d.id < length v.writer = omega ok.writer in
     let in_home : d.id < length v.home = omega ok.home in
@@ -252,7 +252,7 @@ Wrote-by v v' d row k b ok inside small good writer_is Known-is home_is names de
     record {
       ok = record {
         ordered = λ r l. elim (dec_eq r d.id) [
-          | yes q ↦ rw (q, here) good
+          | yes q ↦ rw (q, here) god
           | no q ↦ rw (other r q) (ok.ordered r l)
         ];
         logged = λ i l. rw log (ok.logged i (rw n at l));
@@ -443,5 +443,5 @@ pub Resolved-number : (r : Operand) (v : Values) (o : Operand) (d : Reg) (k : Kn
     → Resolved r v o
 Resolved-number r v o d k is known e exact word = rw is (inr (rw (sym known) (e, exact, word)))
 
-pub T_of : (b : Bool) → b ≡ true → Passes b
+pub T_of : (b : Bol) → b ≡ true → Passes b
 T_of b e = rw e tt

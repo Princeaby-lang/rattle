@@ -4,18 +4,18 @@
 -- How many digits of a place some quarter steps are worth.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Numbers.Floats.Fewest use scale_pos, unit_pos
-from Rattle.core.crate.proofs.Numbers.Floats.Tens use ten_to_pos
+from Rattle.core.crate.profs.Numbers.Floats.Fewest use scale_pos, unit_pos
+from Rattle.core.crate.profs.Numbers.Floats.Tens use ten_to_pos
 from Rattle.core.specs.Numbers.FloatDigits use scale, unit
 from Rattle.core.specs.Numbers.FloatSteps use IsNearPlace, IsPlaceOf, IsScaled
 from Rattle.core.specs.Numbers.Powers use IsRow, power_den, power_num, power_scale
-from RattleSep.Proofs.Ieee.Numbers use pow-add, pow_mono, pow_pos
-from native.Bool use eqb, leb, ltb
+from RattleSep.Profs.Ieee.Numbers use pow-add, pow_mono, pow_pos
+from native.Bol use eqb, leb, ltb
 from native.Nat use
     div-add-mod', div-eq_of_lt-le, div-lt_iff_lt-mul, le_of_mul-le-mul_right,
     lt_of_mul-lt-mul_right, mod-lt, mul-le-mul_left, mul-le-mul_right, mul-lt-mul_of_pos_right,
     mul-pos, mul_assoc
-from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Bol use Bol, cond, not, true, ◌&&◌
 from std.Logic use ⊎_elim
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -24,10 +24,10 @@ from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 abbrev pub estimate : ℕ → ℕ
 estimate twos = 633 - (twos * 78913 + 182094) / 2 ^ 18
 
-abbrev suits : ℕ → Bool
+abbrev suits : ℕ → Bol
 suits twos = leb unit (4 * scale twos (estimate twos)) && ltb (4 * scale twos (estimate twos)) (10 * unit)
 
-abbrev all_below : ℕ → Bool
+abbrev all_below : ℕ → Bol
 all_below zero = true
 all_below (suc n) = suits n && all_below n
 
@@ -58,7 +58,7 @@ estimate_is twos few =
 
 -- ---- The whole part
 
-pub is_scaled : (quarters twos place whole : ℕ) (is_whole : Bool)
+pub is_scaled : (quarters twos place whole : ℕ) (is_whole : Bol)
     → whole * unit ≤ quarters * scale twos place
     → quarters * scale twos place < whole * unit + unit
     → is_whole ≡ eqb (whole * unit) (quarters * scale twos place)
@@ -70,7 +70,7 @@ is_scaled quarters twos place whole is_whole from below flag =
     record { value = sym is; rest = grind_qf only (flag, parts) }
 
 -- The fraction is a / b, before both are multiplied by k.
-pub of_fraction : (quarters twos place a b k : ℕ) (is_whole : Bool)
+pub of_fraction : (quarters twos place a b k : ℕ) (is_whole : Bol)
     → 0 < b
     → 0 < k
     → quarters * scale twos place ≡ a * k
@@ -97,7 +97,7 @@ pub fits : (quarters twos place : ℕ)
 fits quarters twos place small near =
     omega only (near.below, unit_pos, mul-le-mul_right {m = quarters} {n = 2 ^ 56} (scale twos place) (omega only small))
 
-pub whole_fits : (quarters twos place whole : ℕ) (is_whole : Bool)
+pub whole_fits : (quarters twos place whole : ℕ) (is_whole : Bol)
     → quarters < 2 ^ 56
     → IsNearPlace twos place
     → IsScaled quarters twos place whole is_whole
@@ -174,13 +174,13 @@ estimated quarters twos place row down product whole small near r sum halves is 
       at_least = at_least;
       above = λ less.
         lt_of_mul-lt-mul_right (2 ^ down) (omega only (ends.0, mul-lt-mul_of_pos_right less unit_pos));
-      under = λ k room. lt_of_mul-lt-mul_right (2 ^ down) (omega only (ends.1, mul-le-mul_right unit room));
+      under = λ k rom. lt_of_mul-lt-mul_right (2 ^ down) (omega only (ends.1, mul-le-mul_right unit rom));
       fits = lt_of_mul-lt-mul_right unit (omega only (at_least, fits quarters twos place small near));
     }
 
 -- ---- The ends
 
-mod _ (quarters twos place whole edge : ℕ) (is_whole : Bool) (bit : edge ≤ 1)
+mod _ (quarters twos place whole edge : ℕ) (is_whole : Bol) (bit : edge ≤ 1)
     (it : IsScaled quarters twos place whole is_whole) where
   abbrev value : ℕ
   value = quarters * scale twos place

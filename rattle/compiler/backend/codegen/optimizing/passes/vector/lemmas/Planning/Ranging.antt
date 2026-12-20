@@ -12,9 +12,9 @@ from Rattle.vector.specs.Lemmas.Planning.Heading use heading_stride
 from Rattle.vector.specs.Lemmas.Source.Rows use true-false
 from Rattle.vector.specs.Sizes use Near, RangesSized, max_disp
 from Rattle.vector.specs.Turns.Ranged use
-    DispNear, Good, Opening, Opens, Places, RangeAim, Starts, heading, no_range
+    DispNear, God, Opening, Opens, Places, RangeAim, Starts, heading, no_range
 from Rattle.vector.specs.Turns.Roles use Aiming, Stepping
-from Rattle.vector.specs.View use loop_of, rows_of
+from Rattle.vector.specs.View use lop_of, rows_of
 from Rattle.vector.types use
     ranges-Range as Range, ranges-Ranges as Ranges, roles-Role as Role, roles-Roles as Roles,
     turn-Turn as Turn
@@ -27,13 +27,13 @@ from Rattle.vector_theory.specs.Stepping use Stepper
 from Rattle.vector_theory.specs.Turns use Unwritten
 from RattleIntegers.Integer use neg_ℤ, pos, ℤ
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Proofs.Integers use Passes-leb_of_parts, parts_of_Passes-leb
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Integers use Passes-leb_of_parts, parts_of_Passes-leb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from native.Decide use dec_lt
 from native.List use get_or, get_or-set_same, length, length-set, set
 from native.Nat use mod-mod
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option
@@ -48,7 +48,7 @@ Addr_index a = a.index
 -- The lines that give an address, where the range x takes the start and the stride.
 pub open_Gives :
     (f : Func) (t : Turn) (r : Roles) (o o' : Func) (a : Addr) (start : Reg) (by way : ℕ)
-    (rs rs' : Ranges) (k : ℕ) (x : Range) (b : Bool)
+    (rs rs' : Ranges) (k : ℕ) (x : Range) (b : Bol)
     → Gives o o' (Aiming f t r o.nregs a (Role.Step (Operand.Reg start) by))
     → (b ≡ true
         → (x ≡ get_or rs'.all k no_range)
@@ -62,7 +62,7 @@ open_Gives f t r o o' a start by way rs rs' k x b aiming facts =
         let (is, addr, from, stride) = facts yes in
         rw (sym is) (
           rw (addr, from)
-            (Aims-same (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n _ _ by _ (no_disp a)
+            (Aims-same (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n _ _ by _ (no_disp a)
               refl (heading_stride x by way w stride ∙ sym (mod-mod _ _))
               (aim g H N ρ₀ n setting free reads)))
 
@@ -144,14 +144,14 @@ pub open_done :
     → Unwritten (rows_of f t) start.id
     → (Whole o' → start.id < o'.nregs)
     → RangesSized rs' × Opens f t r o o' a way rs rs' true
-open_done f t r o o' a start by way rs rs' x aiming all of one sized room addr from stride short
+open_done f t r o o' a start by way rs rs' x aiming all of one sized rom addr from stride short
       disp from_is past_is unwritten under =
     let near = Near-of x a.disp disp.0 disp.1 short from_is past_is in
     let low : rs.len < length rs.all = omega sized.0 in
     let at : get_or rs'.all rs.len no_range ≡ x =
       ap (λ (l : List Range). get_or l rs.len no_range) all
       ∙ get_or-set_same rs.all rs.len x no_range low in
-    (sized_Range rs rs' rs.len x sized all of (omega (sized.0, sized.2)) room near,
+    (sized_Range rs rs' rs.len x sized all of (omega (sized.0, sized.2)) rom near,
       (open_Gives f t r o o' a start by way rs rs' rs.len x true aiming
         λ yes. (sym at, addr, from, stride),
       of,
@@ -178,8 +178,8 @@ pub aim_kept :
     → RangeAim f t S way N area ρ₀ ρ' u x
 aim_kept f t S way N area ρ₀ ρ ρ' m u x below under aim = rw (below x.start.id under) aim
 
-pub Good-more : (f : Func) (t : Turn) (m m' : ℕ) (x : Range) → m ≤ m' → Good f t m x → Good f t m' x
-Good-more f t m m' x more good = (good.0, good.1, omega good.2)
+pub God-more : (f : Func) (t : Turn) (m m' : ℕ) (x : Range) → m ≤ m' → God f t m x → God f t m' x
+God-more f t m m' x more god = (god.0, god.1, omega god.2)
 
 -- the address falls in an open range
 pub place_found :
@@ -188,9 +188,9 @@ pub place_found :
     → Places f t r o o a way rs rs (Option.some k)
 place_found f t r o a way rs k starts =
     (Gives-none o.nregs o o _ (lines_none o)
-        λ whole area ρ nth e w g H N ρ₀ n setting good free reads ranges j l.
+        λ whole area ρ nth e w g H N ρ₀ n setting god free reads ranges j l.
           let (u, early, aim) = ranges j l in (u, omega, aim),
-      refl, λ nth e. (rw (sym (Some-number e)) starts, omega, λ j l. refl, λ whole good. good))
+      refl, λ nth e. (rw (sym (Some-number e)) starts, omega, λ j l. refl, λ whole god. god))
 
 -- open said no
 pub place_None :
@@ -211,14 +211,14 @@ pub place_opened :
 place_opened f t r o o' a way rs rs' k opens is =
     let (one, same, addr, fresh) = opens.2 refl in
     (gives_so o.nregs o.nregs o o' _ _ opens.0 (λ whole. omega)
-        λ whole area ρ ρ' below opening nth e w g H N ρ₀ n setting good free reads ranges j l.
+        λ whole area ρ ρ' below opening nth e w g H N ρ₀ n setting god free reads ranges j l.
           elim (dec_lt j rs.len) [
             | yes early ↦
                 let (u, before, aim) = ranges j early in
                 (u, omega,
                   rw (same j early) (
                     aim_kept f t (Stepping f t g H area ρ₀) way N area ρ₀ ρ ρ' o.nregs u
-                      (get_or rs.all j no_range) below (good j early).2 aim))
+                      (get_or rs.all j no_range) below (god j early).2 aim))
             | no late ↦
                 let at : j ≡ rs.len = omega in
                 (n, omega, rw at (opening refl w g H N ρ₀ n setting free reads))
@@ -227,9 +227,9 @@ place_opened f t r o o' a way rs rs' k opens is =
       λ nth e.
         let at : rs.len ≡ nth = sym is ∙ Some-number e in
         (rw (sym at) (omega, ap Addr_base addr, ap Addr_index addr), omega, same,
-          λ whole good j l. elim (dec_lt j rs.len) [
+          λ whole god j l. elim (dec_lt j rs.len) [
             | yes early ↦ rw (same j early) (
-                Good-more f t o.nregs o'.nregs (get_or rs.all j no_range)
-                  (gives_Whole _ _ _ _ opens.0 whole).1 (good j early))
+                God-more f t o.nregs o'.nregs (get_or rs.all j no_range)
+                  (gives_Whole _ _ _ _ opens.0 whole).1 (god j early))
             | no late ↦ let here : j ≡ rs.len = omega in rw here (fresh whole)
           ]))

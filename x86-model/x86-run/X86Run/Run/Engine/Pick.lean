@@ -34,7 +34,7 @@ def ownSignals (i : Nat) (x : State) : State :=
   else { x with pending := x.pending.filter fun g => (recipient x g).any (·.thread == i) }
 
 /-- The state as the first process sees it, until it ends. -/
-def rootOf (x : State) : Option State := x.focus x.spaces (·.isRoot)
+def rotOf (x : State) : Option State := x.focus x.spaces (·.isRot)
 
 /-- The first of the last `count` free pages in a row below `stop`, within `left` tries. -/
 def highestFit (pages : Linux.PageMap) (count stop : Nat) : (left : Nat) → Option Nat
@@ -44,14 +44,14 @@ def highestFit (pages : Linux.PageMap) (count stop : Nat) : (left : Nat) → Opt
     | 0 => stop - count
     | skip => highestFit pages count (stop - skip) left
 
-/-- If searches go down, the highest room with 64 pages to spare replaces `place`, unless that is
+/-- If searches go down, the highest rom with 64 pages to spare replaces `place`, unless that is
 the hint, is fixed or must be low. -/
 def searchDown (x : State) (limit : Option Nat) (hint : PageRange) (place : Nat) : Option Nat :=
   if x.stack.mmapBase == 0 || place == hint.first || limit.all (· < x.stack.legacyBase) then place
   else (highestFit x.pages (hint.count + 64) x.stack.mmapBase (2 ^ 24)).map (· + 64)
 
 /-- A signal is about to kill the process. -/
-def fatalSignalPending (x : State) : Bool :=
+def fatalSignalPending (x : State) : Bol :=
   x.pending.any fun g =>
     x.disposition g.signo == .kill && (recipient x g).any (!sigismember ·.blocked g.signo)
 
@@ -66,15 +66,15 @@ def firstFit (pages : Linux.PageMap) (count page : Nat) : (left : Nat) → Optio
 /-- The first page that is used for mappings. -/
 def lowest (x : State) : Nat := x.stack.legacyBase
 
-def free (x : State) (hint : PageRange) : Bool :=
-  x.boot.lowestPage ≤ hint.first && x.allPages hint Option.isNone
-    && hint.disjoint (.span (x.stack.low - x.boot.guard) x.stack.low)
+def free (x : State) (hint : PageRange) : Bol :=
+  x.bot.lowestPage ≤ hint.first && x.allPages hint Option.isNone
+    && hint.disjoint (.span (x.stack.low - x.bot.guard) x.stack.low)
 
 /-- The largest mapping, 16 GiB. More would be slow. -/
 def maxMappingPages : Nat := 2 ^ 22
 
 /-- At a free hint, in the second GiB under a low `limit`, or else up to 16 pages into the first
-room with 64 to spare, for up to `maxMappingPages`. With no `limit` the place is fixed. -/
+rom with 64 to spare, for up to `maxMappingPages`. With no `limit` the place is fixed. -/
 def placeMapping (x : State) (unused : Nat) (limit : Option Nat) (hint : PageRange) :
     Option Nat :=
   if limit.isNone then unused
@@ -99,7 +99,7 @@ def pick (user : U64) (x : State) (time : Nat) (seed : UInt64) (c : KernelChoice
   | .uid => user.zext 32
   | .retries => unused
   | .growth lowest => [lowest]
-  | .faultCode la => .ofBool 64 ((x.space.lookup .read la.toNat).isSome || taskSize ≤ la.toNat)
+  | .faultCode la => .ofBol 64 ((x.space.lokup .read la.toNat).isSome || taskSize ≤ la.toNat)
   | .bits width => Bits.ofNat width (if 64 ≤ width then unused else 0)
   | .bytes size => .replicate size 0
 

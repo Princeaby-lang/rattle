@@ -45,7 +45,7 @@ pub(crate) struct Matching {
     pub(crate) span: Span,
     pub(crate) place: Place,
     pub(crate) destination: Destination,
-    pub(crate) is_used_up: bool,
+    pub(crate) is_used_up: bol,
     /// The block that a row exits when it is done, unless none needs to.
     pub(crate) end: Option<Depth>,
     /// Where a mismatch goes.
@@ -86,12 +86,12 @@ struct Narrowing {
     path: Route,
     /// The next one is last.
     waiting: Vec<Narrow>,
-    enters_elements: bool,
+    enters_elements: bol,
 }
 
 impl<'a> Walk<'a> {
     /// Unless it `enters_elements`, each pattern of an array or a slice is tried whole.
-    pub(crate) fn plan_for(&mut self, arms: &[Arm], enters_elements: bool) -> Option<Plan>
+    pub(crate) fn plan_for(&mut self, arms: &[Arm], enters_elements: bol) -> Option<Plan>
         requires known { IsReady self.old × All (HasArm self.old) arms.now }
         ensures { Keeps self.old self.new × IfSome result (HasPlan self.new) }
     {
@@ -107,7 +107,7 @@ impl<'a> Walk<'a> {
         }
         for it in arms {
             if let Some(guard) = it.guard()
-                && self.first_to_choose(it.pattern()).is_some()
+                && self.first_to_chose(it.pattern()).is_some()
             {
                 self.checked_choices(it.pattern(), guard);
             }
@@ -115,12 +115,12 @@ impl<'a> Walk<'a> {
         Some(plan)
     }
 
-    fn can_follow(&self, plan: &Plan, rows: &[Row], arms: &[Arm]) -> bool
+    fn can_follow(&self, plan: &Plan, rows: &[Row], arms: &[Arm]) -> bol
         requires known { IsReady self.now × All (HasArm self.now) arms.now }
         requires rows { bound rows.now row_patterns ≤ pattern_count self.now }
     {
         // The guard of an arm that is never chosen would be checked before the arms above it, and a shared
-        // arm's `let` would end too soon.
+        // arm's `let` would end to son.
         for &arm in arms {
             let ways = plan.ways_to(arm);
             if ways == 0 && arm.guard().is_some()
@@ -134,7 +134,7 @@ impl<'a> Walk<'a> {
         for position in 0..rows.len() {
             let leaf = &rows[position].leaf;
             for index in 0..leaf.others.len() {
-                if leaf.has_guard() && self.first_to_choose(leaf.others[index].0).is_some() {
+                if leaf.has_guard() && self.first_to_chose(leaf.others[index].0).is_some() {
                     return false;
                 }
             }
@@ -162,7 +162,7 @@ impl<'a> Walk<'a> {
             }
         }
 
-        if !plan.has_try() && shared.is_empty() && plan.chooses_all(arms) {
+        if !plan.has_try() && shared.is_empty() && plan.choses_all(arms) {
             return self.follow(todo, it, arms, plan);
         }
         let end = Some(self.open.draft.open(it.span, Name::None, Op::Block));
@@ -246,7 +246,7 @@ impl<'a> Walk<'a> {
         plan: Plan,
         pattern: Pattern,
         place: Place,
-        is_used_up: bool,
+        is_used_up: bol,
         mismatch: Mismatch,
     )
         requires plan { HasPlan self.old plan }
@@ -272,7 +272,7 @@ impl<'a> Walk<'a> {
             self.test_variant(todo, span, place, variant, mismatch);
         } else if !has_mismatch {
             // What follows a mismatch is checked even if there can't be one.
-            let always = Value::Constant(self.cx.types.boolean(), 1);
+            let always = Value::Constant(self.cx.types.bolean(), 1);
             self.go_on_if(todo, span, Name::None, always, mismatch.target);
         }
     }
@@ -283,7 +283,7 @@ impl<'a> Walk<'a> {
         plan: Plan,
         span: Span,
         place: Place,
-        is_used_up: bool,
+        is_used_up: bol,
         otherwise: Option<Depth>,
     )
         requires plan { HasPlan self.old plan }
@@ -304,7 +304,7 @@ impl<'a> Walk<'a> {
         then!(self, todo, after self.follow(todo, it, &[], plan), [Task::Close(span)]);
     }
 
-    fn binds_in_alternatives(&self, pattern: Pattern) -> bool
+    fn binds_in_alternatives(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Patterns::new(self.tree, pattern);
@@ -330,16 +330,16 @@ impl<'a> Walk<'a> {
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
     {
-        let (root, chooses_all) = (plan.root(), plan.chooses_all(arms));
+        let (rot, choses_all) = (plan.rot(), plan.choses_all(arms));
         let following = Arc::new(Following {
             plan,
             matching: it,
             arms,
         });
-        if chooses_all {
-            return self.write_decision(todo, &following, root);
+        if choses_all {
+            return self.write_decision(todo, &following, rot);
         }
-        todo.push(self, Task::Decision(following.clone(), root));
+        todo.push(self, Task::Decision(following.clone(), rot));
         self.write_unchosen(todo, it, arms, &following.plan);
     }
 
@@ -387,14 +387,14 @@ impl<'a> Walk<'a> {
             Decision::Impossible => {
                 // A plan doesn't know when a slice's first element is also its last, or which variant a
                 // constant is.
-                let needs_proof = it.plan.measures_slice() || it.plan.has_comparison();
-                self.abort_if(span, self.checks_at_run_time() && needs_proof);
+                let needs_prof = it.plan.measures_slice() || it.plan.has_comparison();
+                self.abort_if(span, self.checks_at_run_time() && needs_prof);
                 self.push(span, Op::Unreachable);
             }
         }
     }
 
-    /// It closes the switch too. A case with no key is the last.
+    /// It closes the switch to. A case with no key is the last.
     pub(crate) fn write_cases(&mut self, todo: &mut Tasks<'a>, it: &Arc<Following<'a>>, left: Cases)
         requires it { CanFollow self.old it.now }
         requires known { IsReady self.old × HasCases (plan_of it.now) left }
@@ -582,7 +582,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Adds a pattern's tests to a row, which becomes one for each choice of alternatives.
-    fn narrowed(&self, row: Row, pattern: Pattern, enters_elements: bool) -> Vec<Row>
+    fn narrowed(&self, row: Row, pattern: Pattern, enters_elements: bol) -> Vec<Row>
         requires known { IsReady self.now × HasPattern self.now pattern }
         requires row {
             (row_patterns row ≤ pattern_count self.now) × (row_exprs row ≤ expr_count self.now)
@@ -671,7 +671,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn are_few(&self, elements: Run) -> bool
+    fn are_few(&self, elements: Run) -> bol
         requires known { IsReady self.now × HasRun self.now.tree.now Column.subpatterns elements }
     {
         self.tree.subpatterns(elements).len() <= limits::MAX_DECIDED_ELEMENTS
@@ -713,7 +713,7 @@ impl<'a> Walk<'a> {
             &mut it.rows,
             &Test {
                 path,
-                values: Values::Bool,
+                values: Values::Bol,
                 key,
             },
         );
@@ -742,8 +742,8 @@ impl<'a> Walk<'a> {
                     Values::Variants(self.cx.variant_count(ty) as usize),
                     variant as u64,
                 ),
-                (PatternKind::Equal(it), Head::Scalar(Scalar::Bool)) => (
-                    Values::Bool,
+                (PatternKind::Equal(it), Head::Scalar(Scalar::Bol)) => (
+                    Values::Bol,
                     self.cx.bits_of(self.tree, it)?,
                 ),
                 (PatternKind::Equal(it), Head::Scalar(Scalar::Int(_) | Scalar::Char)) => (

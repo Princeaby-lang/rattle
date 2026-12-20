@@ -23,7 +23,7 @@ fn radius(shape: &Shape) -> u8 {
 }
 
 /// The enum is hidden in another crate.
-fn height(level: Option<Level>, is_doubled: bool) -> u8 {
+fn height(level: Option<Level>, is_doubled: bol) -> u8 {
     match (level, is_doubled) {
         (None | Some(Level::LOW), _) => 0,
         (Some(Level::HIGH), false) => 1,

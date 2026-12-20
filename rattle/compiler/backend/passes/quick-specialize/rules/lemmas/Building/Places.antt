@@ -17,26 +17,26 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Layout use layout_of, shape_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.EveryLayout use of_every_layout
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.EveryLayout use of_every_layout
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Operand, Place, Rvalue, Ty, abort, deref
 use RattleLanguage.Target
 from RattleLanguage.Target use word_bytes
 from RattleLanguage.Types use Concrete, Declarations, array_of, simd_of, variants_of
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, aggregate, next_value, no_values, ptr
-use RattleMirOptimizer.Proofs.Locals.Places
-from RattleMirOptimizer.Proofs.Locals.Places use arrived, place_arrives, stopped
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
+use RattleMirOptimizer.Profs.Locals.Places
+from RattleMirOptimizer.Profs.Locals.Places use arrived, place_arrives, stopped
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
 from RattleMirOptimizer.Propagate use type_of_place
 from RattleSpecializer.Code use Instruction, reached
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Frame, PointsTo, Steps, aligned_as, at
 use RattleTrees.Node
 from RattleTrees.Node use Node, ret
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -56,7 +56,7 @@ takes_addresses declarations =
         | Ty.non_null ↦ record { each = λ _ _ found. grind_qf only (only_if_found _ _ found).0 }
         | Ty.int _ ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
         | Ty.unit ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
-        | Ty.bool ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
+        | Ty.bol ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
         | Ty.float _ ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
         | Ty.maybe_nan _ ↦ record { each = λ _ bytes never. absurd (none-ne-some bytes never) }
         | _ ↦ tt
@@ -120,11 +120,11 @@ mod _ (context : Context) (l : Locals) where
       Faults place
       ⊎ ((pointer : Pointer) × (ty : Concrete) × Arrives context l place pointer ty × P ty)
 
-  pub faults_either : (kind : Bool) (place : Place) → Faults place → Faults (aligned_as kind place)
+  pub faults_either : (kind : Bol) (place : Place) → Faults place → Faults (aligned_as kind place)
   faults_either true _ faults = faults
   faults_either false _ faults = faults
 
-  pub arrives_either : (kind : Bool) (place : Place) (pointer : Pointer) (ty : Concrete)
+  pub arrives_either : (kind : Bol) (place : Place) (pointer : Pointer) (ty : Concrete)
       → (Arrives context l place pointer ty → Arrives context l (aligned_as kind place) pointer ty)
         × (Arrives context l (aligned_as kind place) pointer ty
             → Arrives context l place pointer ty)

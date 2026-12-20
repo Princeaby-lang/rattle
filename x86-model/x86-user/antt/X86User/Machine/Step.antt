@@ -14,7 +14,7 @@ use X86.Config.Choice.{Choice}
 use X86.Config.Profile
 use X86.Config.Profile.{Policy-admits}
 use X86.Init.{
-  Bool, Fin, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, mulNat, none, some,
+  Bol, Fin, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, mulNat, none, some,
   subNat, suc, true, !◌, if◌then◌else◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
   ◌≢◌, ◌≤◌,
 }
@@ -85,7 +85,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
   pub data UserAnswer (i : Nat) (r : Regs)
       : (q : Req) → Req-Ans q → Regs → Memory Nat → Type 0 where
     any : {bound v : Nat} (within : v ≤ bound) → UserAnswer i r (Req.any bound) v r s.mem
-    choice : {d : Choice} {b : Bool} (ok : Policy-admits (h.cfg.profile d) b ≡ true)
+    choice : {d : Choice} {b : Bol} (ok : Policy-admits (h.cfg.profile d) b ≡ true)
         → UserAnswer i r (Req.choice d) b r s.mem
     translate : {la : U64} {acc : Access}
         → UserAnswer i r
@@ -148,12 +148,12 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
             (running r false (isa (h.cfg.cpu j) r EntryPoint.instruction))
             s.mem
     answer :
-        {r r' : Regs} {d : Bool} {q : Req} {k : Req-Ans q → Prog Regs} {a : Req-Ans q}
+        {r r' : Regs} {d : Bol} {q : Req} {k : Req-Ans q → Prog Regs} {a : Req-Ans q}
         {m : Memory Nat} (answer : UserAnswer h K s i r q a r' m)
         → UserStep i (running r d (ask q k)) (progress i, none) (running r' d (k a)) m
     -- The world answers RDTSC and RDRAND.
     sample :
-        {r : Regs} {d : Bool} {x : SampleSource}
+        {r : Regs} {d : Bol} {x : SampleSource}
         {k : PlatformReq-Ans (SampleSource-req x) → Prog Regs}
         (a : PlatformReq-Ans (SampleSource-req x))
         → UserStep i
@@ -163,16 +163,16 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
             s.mem
     -- Any translation may fault, as when the kernel has paged the memory out.
     pageFault :
-        {r : Regs} {d : Bool} {la : U64} {acc : Access} {k : Translation → Prog Regs}
+        {r : Regs} {d : Bol} {la : U64} {acc : Access} {k : Translation → Prog Regs}
         (cause : PageFaultCause)
         → UserStep i
             (running r d (ask (Req.translate la acc) k))
             (delay i, none)
             (running r true (k (Translation.pageFault cause)))
             s.mem
-    commit : {saved r : Regs} {d : Bool} (user : Regs-inUserMode r ≡ true)
+    commit : {saved r : Regs} {d : Bol} (user : Regs-inUserMode r ≡ true)
         → UserStep i (running saved d (ret r)) (Activity.commit i, none) (ready r.user) s.mem
-    syscall : {saved r : Regs} {d : Bool} (entered : Regs-inUserMode r ≡ false)
+    syscall : {saved r : Regs} {d : Bol} (entered : Regs-inUserMode r ≡ false)
         → UserStep i
             (running saved d (ret r))
             (Activity.commit i, none)
@@ -202,7 +202,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
 -- ## In the kernel
 
 -- Plain stores, string stores and `endString` fences. The last piece is not a string store.
-unfoldable pub isCopy : (pieces : List BufferEntry) → Bool
+unfoldable pub isCopy : (pieces : List BufferEntry) → Bol
 isCopy pieces =
     List.all pieces (λ e.
       BufferEntry-isWrite plain e
@@ -210,7 +210,7 @@ isCopy pieces =
       || BufferEntry-isFence BufferedFence.endString e)
     && ! Option.any (λ x. BufferEntry-isWrite string x) (List.getLast? pieces)
 
-unfoldable pub dropPrefetched : (m : Memory Nat) (drops : (thread frame : Nat) → Bool) → Memory Nat
+unfoldable pub dropPrefetched : (m : Memory Nat) (drops : (thread frame : Nat) → Bol) → Memory Nat
 dropPrefetched m drops =
     let held = m.prefetched in
     record m {
@@ -225,7 +225,7 @@ dropPrefetched m drops =
 unfoldable pub fillFrames : (m : Memory Nat) (first count : Nat) (new : Contents) → Memory Nat
 fillFrames m first count new =
     let old = m.contents in
-    let filled : Nat → Bool = λ a. first ≤ᵇ a / pageBytes && a / pageBytes <ᵇ first + count in
+    let filled : Nat → Bol = λ a. first ≤ᵇ a / pageBytes && a / pageBytes <ᵇ first + count in
     record m {
       contents =
           Table.ofFn
@@ -257,11 +257,11 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
   -- The answer to a request of kernel code, with the event shown and the new state.
   pub data KernelAnswer (i : Nat)
       : (q : KernelReq I κ) → KernelReq-Ans q → Option (Event I) → UserMachine I κ → Type 0 where
-    choose : {x : I.Choice} {a : I.Answer x} (allowed : I.allows x a ≡ true)
-        → KernelAnswer i (KernelReq.choose x) a none s
+    chose : {x : I.Choice} {a : I.Answer x} (allowed : I.allows x a ≡ true)
+        → KernelAnswer i (KernelReq.chose x) a none s
     getModify : {f : κ → κ}
         → KernelAnswer i (KernelReq.getModify f) s.kernel none (record s { kernel = f s.kernel })
-    scanNonzero : {f : (Nat → Bool) → κ → κ}
+    scanNonzero : {f : (Nat → Bol) → κ → κ}
         → KernelAnswer i
             (KernelReq.scanNonzero f)
             tt none
@@ -272,13 +272,13 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
             (List.map (Table.get (UserMachine.memView s i)) (UserMachine.loc K s buffer))
             none s
     pin : {buffer : Buffer} → KernelAnswer i (KernelReq.pin buffer) tt none s
-    pinLoose : {buffer : Buffer} (junk : Bytes)
+    pinLose : {buffer : Buffer} (junk : Bytes)
         → KernelAnswer i
-            (KernelReq.pinLoose buffer)
+            (KernelReq.pinLose buffer)
             (UserMachine-input s i junk
-              [ record { buffer = buffer; loc = UserMachine.loc K s buffer; loose = true } ])
+              [ record { buffer = buffer; loc = UserMachine.loc K s buffer; lose = true } ])
             none s
-    unpin : {kept : Buffer → Bool} → KernelAnswer i (KernelReq.unpin kept) tt none s
+    unpin : {kept : Buffer → Bol} → KernelAnswer i (KernelReq.unpin kept) tt none s
     peek : {buffer : Buffer}
         → KernelAnswer i (KernelReq.peek buffer) (UserMachine-peek K s i buffer, s.kernel) none s
     load :
@@ -309,17 +309,17 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
     drainOther : {thread : Nat} (drained : UserMachine.drained s thread ≡ true)
         → KernelAnswer i (KernelReq.drainOther thread) tt none s
     flushCode :
-        {drops : κ → Nat → Nat → Bool} (drained : Memory.drained s.mem (Agent-thread i) ≡ true)
+        {drops : κ → Nat → Nat → Bol} (drained : Memory.drained s.mem (Agent-thread i) ≡ true)
         → KernelAnswer i
             (KernelReq.flushCode drops)
             tt none
             (record s { mem = dropPrefetched s.mem (drops s.kernel) })
-    wake : {ready : κ → Bool} (released : ready s.kernel ≡ true)
+    wake : {ready : κ → Bol} (released : ready s.kernel ≡ true)
         → KernelAnswer i (KernelReq.block ready) tt none s
     -- The first return to user code drops what was fetched early.
     spawn :
         {notice : Nat → I.Notice} {admit : Nat → κ → Option κ} {child : UserRegs}
-        {hold : Option (κ → Bool)} {j : Nat} {x : κ} (can : UserMachine.CanStart s admit j x)
+        {hold : Option (κ → Bol)} {j : Nat} {x : κ} (can : UserMachine.CanStart s admit j x)
         → KernelAnswer i
             (KernelReq.spawn notice admit child hold)
             true
@@ -330,7 +330,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
             })
     noSpawn :
         {notice : Nat → I.Notice} {admit : Nat → κ → Option κ} {child : UserRegs}
-        {hold : Option (κ → Bool)} (cannot : admit (List.length s.threads) s.kernel ≡ none)
+        {hold : Option (κ → Bol)} (cannot : admit (List.length s.threads) s.kernel ≡ none)
         → KernelAnswer i (KernelReq.spawn notice admit child hold) false none s
     -- The copy has anything in bytes that a call may be writing.
     fork :
@@ -369,7 +369,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
             (some (request i q))
             (record s { kernel = f s.kernel })
     receive :
-        {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bool} {a : I.Reply q}
+        {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bol} {a : I.Reply q}
         {x : κ} (admitted : admit a s.kernel ≡ some x)
         → KernelAnswer i
             (KernelReq.receive q admit ready)
@@ -377,7 +377,7 @@ module _ {I : Interface} {κ : Type 0} (h : UserConfig) (K : Kernel I κ) (s : U
             (some (reply i q a))
             (record s { kernel = x })
     noReply :
-        {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bool}
+        {q : I.Request} {admit : I.Reply q → κ → Option κ} {ready : κ → Bol}
         (released : ready s.kernel ≡ true)
         → KernelAnswer i (KernelReq.receive q admit ready) none none s
 
@@ -396,7 +396,7 @@ enqueueAll m i pieces =
 -- that `parts` may leave out contested bytes.
 unfoldable pub UserMachine-copyingTo :
     {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (loc : Loc) (whole parts : Bytes)
-    → Bool
+    → Bol
 UserMachine-copyingTo s i loc whole parts =
     let held = Thread-pinnedForWrite (Threads-get s.threads i) in
     List.all (Bytes-loc whole ++ Bytes-loc parts) λ a.
@@ -483,7 +483,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
               kernel = x;
               mem = Memory.land s.mem false (K.effectOf s.kernel a).writes;
             })
-    -- Thread `j` may write a byte under a loose pin of thread `i`.
+    -- Thread `j` may write a byte under a lose pin of thread `i`.
     contest :
         {i j : Nat} (a : PAddr) (other : i ≢ j)
         (race : List.any (Thread-pinned (Threads-get s.threads i)) (UserMachine-contests K s j a)
@@ -509,7 +509,7 @@ module _ {I : Interface} {κ : Type 0} (isa : Isa) (h : UserConfig) (K : Kernel 
     -- The processor of a thread fetches code early, and may run it after memory has changed.
     prefetch :
         (i la : Nat) {a : PAddr} (allowed : Profile.allows h.cfg.profile Choice.staleCode ≡ true)
-        (code : AddressSpace.lookup (UserMachine.space K (UserMachine.seenBy K s i)) execute la
+        (code : AddressSpace.lokup (UserMachine.space K (UserMachine.seenBy K s i)) execute la
           ≡ some a)
         → Step (background, none) (record s { mem = Memory.addPrefetched s.mem (Agent-thread i) a })
     -- A thread drops the code fetched early, as when it moves to another processor.

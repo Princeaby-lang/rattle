@@ -6,7 +6,7 @@
 
 ghost {
   from Rattle.mid_pairs.specs.Views use
-    Extended, Fresh, InputsOf, Paired, Room, addr_alike, as_operand, base_alike, index_alike,
+    Extended, Fresh, InputsOf, Paired, Rom, addr_alike, as_operand, base_alike, index_alike,
     output_is, same_shape, test_alike
 };
 ghost { from Rattle.simplify_theory.specs.Uses use inputs, of_addr, of_test, output };
@@ -30,7 +30,7 @@ const ZERO: Operand = Operand::Imm { bits: 0 };
 
 impl Inputs {
     fn put(&mut self, operand: Operand)
-        requires { Room self.old 1 }
+        requires { Rom self.old 1 }
         ensures { Extended self.old self.new (operand ∷ []) }
     {
         self.operands[self.len] = operand;
@@ -38,14 +38,14 @@ impl Inputs {
     }
 
     fn put_reg(&mut self, reg: Reg)
-        requires { Room self.old 1 }
+        requires { Rom self.old 1 }
         ensures { Extended self.old self.new (as_operand reg ∷ []) }
     {
         self.put(Operand::Reg { reg });
     }
 
     fn put_addr(&mut self, addr: Addr)
-        requires { Room self.old 2 }
+        requires { Rom self.old 2 }
         ensures { Extended self.old self.new (of_addr addr []) }
     {
         match addr.base {
@@ -59,7 +59,7 @@ impl Inputs {
     }
 
     fn put_test(&mut self, test: Test)
-        requires { Room self.old 2 }
+        requires { Rom self.old 2 }
         ensures { Extended self.old self.new (of_test test []) }
     {
         match test {
@@ -75,7 +75,7 @@ impl Inputs {
     }
 
     fn put_two(&mut self, first: Operand, second: Operand)
-        requires { Room self.old 2 }
+        requires { Rom self.old 2 }
         ensures { Extended self.old self.new (first ∷ second ∷ []) }
     {
         self.put(first);
@@ -84,7 +84,7 @@ impl Inputs {
 
     /// Appends the operands of the instruction.
     fn fill_inputs(&mut self, inst: &Inst)
-        requires { Room self.old 6 }
+        requires { Rom self.old 6 }
         ensures { Extended self.old self.new (inputs inst.now) }
     {
         match *inst {
@@ -193,7 +193,7 @@ pub fn output_of(inst: &Inst) -> Output
     }
 }
 
-fn same_base_shape(a: Base, b: Base) -> bool
+fn same_base_shape(a: Base, b: Base) -> bol
     ensures { base_alike result a b }
 {
     match a {
@@ -208,7 +208,7 @@ fn same_base_shape(a: Base, b: Base) -> bool
     }
 }
 
-fn same_index_shape(a: Index, b: Index) -> bool
+fn same_index_shape(a: Index, b: Index) -> bol
     ensures { index_alike result a b }
 {
     match a {
@@ -223,19 +223,19 @@ fn same_index_shape(a: Index, b: Index) -> bool
     }
 }
 
-pub fn same_lanes(a: LaneOp, b: LaneOp, w: Width, v: Width) -> bool
+pub fn same_lanes(a: LaneOp, b: LaneOp, w: Width, v: Width) -> bol
     ensures { result ≡ true → (a ≡ b) × (w ≡ v) }
 {
     lanes::same(a, b) && w == v
 }
 
-pub fn same_addr_shape(a: Addr, b: Addr) -> bool
+pub fn same_addr_shape(a: Addr, b: Addr) -> bol
     ensures { addr_alike result a b }
 {
     a.disp == b.disp && same_base_shape(a.base, b.base) && same_index_shape(a.index, b.index)
 }
 
-pub fn same_test_shape(a: Test, b: Test) -> bool
+pub fn same_test_shape(a: Test, b: Test) -> bol
     ensures { test_alike result a b }
 {
     match a {
@@ -258,7 +258,7 @@ pub fn same_test_shape(a: Test, b: Test) -> bool
     }
 }
 
-fn same_integer_shape(source: &Inst, target: &Inst) -> bool
+fn same_integer_shape(source: &Inst, target: &Inst) -> bol
     ensures { same_shape result source.now target.now }
 {
     match *source {
@@ -310,7 +310,7 @@ fn same_integer_shape(source: &Inst, target: &Inst) -> bool
     }
 }
 
-fn same_memory_shape(source: &Inst, target: &Inst) -> bool
+fn same_memory_shape(source: &Inst, target: &Inst) -> bol
     ensures { same_shape result source.now target.now }
 {
     match *source {
@@ -369,7 +369,7 @@ fn same_memory_shape(source: &Inst, target: &Inst) -> bool
     }
 }
 
-fn same_float_shape(source: &Inst, target: &Inst) -> bool
+fn same_float_shape(source: &Inst, target: &Inst) -> bol
     ensures { same_shape result source.now target.now }
 {
     match *source {
@@ -451,7 +451,7 @@ fn same_float_shape(source: &Inst, target: &Inst) -> bool
 
 /// Whether the two differ only in their registers and operands. False for a `Nop`, a move and a
 /// call, which the checks take apart themselves.
-fn same_shape(source: &Inst, target: &Inst) -> bool
+fn same_shape(source: &Inst, target: &Inst) -> bol
     ensures { same_shape result source.now target.now }
 {
     same_integer_shape(source, target)

@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The library's code and proofs.
-mod LibraryProof {𝓁} where
+-- The library's code and profs.
+mod LibraryProf {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use exists, truth
 from RattleContracts.Crate {𝓁} use Crate, Implements, MeetsSpecs, Sees, crate, declares
 from RattleContracts.Forms.Header {0, 𝓁} use MeetsSpec
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_by, leaving
 from RattleContracts.Witness {𝓁} use offers_enter, Covers
 from RattleContractsTests.Specs.Library {𝓁} use
@@ -26,31 +26,31 @@ from RattleMachineTests.Build use fn
 from RattleOwnership.Meaning {𝓁} use mean
 from RattleOwnership.Model use nil
 from RattleOwnership.Name {𝓁} use nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use the_program
 from RattleOwnership.Values use int_type
-from RattleSep.Proofs.Predicates use Gives, by_body, when_found, yielding
+from RattleSep.Profs.Predicates use Gives, by_body, when_found, yielding
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use aborting, branching, returning
 from RattleSep.Statements.Symbolic use by_pointer
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use contract_at, read_off
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, first, give₁, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use obtain₁, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, first, give₁, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use obtain₁, ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use Measure, above, no_calls
 from RattleTypes.Rules.Ownership {𝓁} use unpack
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- if !ok { panic!() } 7
 abbrev expect : Function
-expect = fn [ Ty.bool ] (Ty.int u8) [] λ ok.
+expect = fn [ Ty.bol ] (Ty.int u8) [] λ ok.
     seq
       (Statement.cond (copy ok) (seq (return (constant (Ty.int u8) 7)) skip)
         (seq (Statement.abort user_abort) skip))
@@ -77,7 +77,7 @@ library = crate library_exports [ (1, expect), (2, twice), (3, apply_step), (4, 
 pub one_deeper : (m : Measure) → Covers (surely (above m)) (surely m)
 one_deeper m = record { fold = may_call_below (surely m).fold; offers = λ _ h. h }
 
-walk : (program : Program) (ends : Bool) (a : Application)
+walk : (program : Program) (ends : Bol) (a : Application)
     → (ends ≡ true
         → Ends program a.f a.x × ((y : Value) → Reaches program a.f a.x y → Ends program a.f y))
     → Gives program
@@ -96,18 +96,18 @@ walk program ends a both_end =
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub result_is : (Value → Type 0) → Value → Assertion
-  result_is Good v = exists λ (result : Value). truth (v ≡ result) ∗ truth (Good result)
+  result_is God v = exists λ (result : Value). truth (v ≡ result) ∗ truth (God result)
 
-  pub result_in : (Good : Value → Type 0) (v : Value) → Good v → emp ⊢ result_is Good v
-  result_in Good v h = choosing _ v (add_emp ⨾ mono (give refl) (give h))
+  pub result_in : (God : Value → Type 0) (v : Value) → God v → emp ⊢ result_is God v
+  result_in God v h = chosing _ v (add_emp ⨾ mono (give refl) (give h))
 
-  pub result_out : (Good : Value → Type 0) (v : Value) → result_is Good v ⊢ truth (Good v)
-  result_out Good v =
+  pub result_out : (God : Value → Type 0) (v : Value) → result_is God v ⊢ truth (God v)
+  result_out God v =
       for_each
-        λ result. for_each_beside _ _ λ e. second _ ⨾ for_each λ h. give (subst Good (sym e) h)
+        λ result. for_each_beside _ _ λ e. second _ ⨾ for_each λ h. give (subst God (sym e) h)
 
   pub any_result : (v : Value) → emp ⊢ exists λ (result : Value). truth (v ≡ result) ∗ emp
-  any_result v = choosing _ v (add_emp ⨾ mono (give refl) itself)
+  any_result v = chosing _ v (add_emp ⨾ mono (give refl) itself)
 
   expect_meets : MeetsSpec expect [] expect_header
   expect_meets = by_conjuncts expect [] expect_header (λ _. if_it_returns, (λ _. when_ok, tt))

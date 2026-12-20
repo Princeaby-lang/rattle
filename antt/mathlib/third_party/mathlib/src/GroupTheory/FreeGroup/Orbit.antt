@@ -5,7 +5,7 @@
 --
 -- # Orbits of `FreeGroup.starts_with`
 --
--- For any `w : α × Bool`, `FreeGroup.starts_with w` is the set of all elements of `FreeGroup α`
+-- For any `w : α × Bol`, `FreeGroup.starts_with w` is the set of all elements of `FreeGroup α`
 -- that start with `w`.
 --
 -- The main theorem `FreeGroup.Orbit-duplicate` proves that applying `w ⁻¹` to the orbit of `x`
@@ -16,7 +16,7 @@ from mathlib.Base.Notation use ◌≢◌
 use mathlib.Core.Data.Function.Injective
 use mathlib.Core.Data.List.Lemmas.List
 from mathlib.Core.GetElem use List-get_elem?, ◌⟬◌⟭?
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Data.Prod.Basic.Prod
 use mathlib.Data.Set.Disjoint.Disjoint
 from mathlib.GroupTheory.FreeGroup.Basic use
@@ -28,7 +28,7 @@ from mathlib.Prelude.Algebra use
     DivInvMonoid-to_monoid, Group-to_div_inv_monoid, Monoid-to_semigroup, MulAction, Nat-has_lt,
     SemigroupAction-to_smul, inv-smul-smul, mul-smul
 from mathlib.Prelude.Base use
-    Bool, Coded, El, List, SMul, ap, dec, enc, eq-false, false, in_and, in_eq, in_ex, in_refl,
+    Bol, Coded, El, List, SMul, ap, dec, enc, eq-false, false, in_and, in_eq, in_ex, in_refl,
     logic, none, obtain, obtain₂, or_elim, out_eq, out_ex, out_false, propext, refl, some, subst,
     sym, true, ∃, ∃ᵖ, ∥∥₁_map, 𝟙, ↥◌, ◌*◌, ◌•◌, ◌⁻¹, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∧ᵖ◌, ◌∪◌, ◌≡ᵖ◌, ◌≡◌,
     ◌≢ᵖ◌, ◌⬝₀, ◌⬝₁
@@ -50,8 +50,8 @@ pub mod FreeGroup where
     pub from mathlib.GroupTheory.FreeGroup.Reduce.FreeGroup.IsReduced use reduce-eq, to_word
 
 mod Grind where
-  pub mod Bool where
-    pub from mathlib.Core.Grind.Lemmas.Grind.Bool use false_of_not-eq_self
+  pub mod Bol where
+    pub from mathlib.Core.Grind.Lemmas.Grind.Bol use false_of_not-eq_self
 
 mod Option where
   pub from mathlib.Core.Data.Option.Instances.Option use some_inj
@@ -73,12 +73,12 @@ mod Set where
 pub mod FreeGroup where
   -- All elements of the free Group that start with a certain letter.
   unfoldable pub starts_with {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (w : α × Bool) → Set (FreeGroup α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (w : α × Bol) → Set (FreeGroup α)
   starts_with w = set_of λ g. to_word g ⟬ 0 ⟭? ≡ᵖ some w
 
   -- The neutral element is not contained in one of the `starts_with` sets.
   pub starts_with-ne-one {ℓ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {w : α × Bool} (g : FreeGroup α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ {w : α × Bol} (g : FreeGroup α)
       (h : g ∈ starts_with w)
       → g ≢ 𝟙
   unfolding starts_with Set ◌∈ᵖ◌
@@ -87,7 +87,7 @@ pub mod FreeGroup where
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ where
     pub starts_with-Disjoint-iff_ne :
-        {w w' : α × Bool} → Disjoint (starts_with w) (starts_with w') ↔ w ≢ w'
+        {w w' : α × Bol} → Disjoint (starts_with w) (starts_with w') ↔ w ≢ w'
     unfolding starts_with mk reduce to_word
     starts_with-Disjoint-iff_ne {w} =
         (λ h e.
@@ -101,10 +101,10 @@ pub mod FreeGroup where
                         ∙ ev ((Set.mem-inter_iff x _ _).0 hx).1))),
                 λ hx. absurd ((Set.mem-empty_iff_false x).0 hx))))
       where
-        mem : (v : α × Bool) → mk [ v ] ∈ starts_with v
+        mem : (v : α × Bol) → mk [ v ] ∈ starts_with v
         mem v = subst El (sym Set.mem-of_pred-eq) in_refl
 
-        ev : {x : FreeGroup α} {v : α × Bool} → x ∈ starts_with v → to_word x ⟬ 0 ⟭? ≡ some v
+        ev : {x : FreeGroup α} {v : α × Bol} → x ∈ starts_with v → to_word x ⟬ 0 ⟭? ≡ some v
         ev p = out_eq (subst El Set.mem-of_pred-eq p)
 
     pub starts_with-Injective : Injective (starts_with {α = α})
@@ -117,20 +117,20 @@ pub mod FreeGroup where
         ap (λ o. elim o [ none ↦ a | some c ↦ c ]) (out_eq m3)
 
     pub starts_with-mk-mul :
-        {w : α × Bool} (g : FreeGroup α) (h : g ∉ starts_with （ w.0 ， Bool.not w.1 ）)
+        {w : α × Bol} (g : FreeGroup α) (h : g ∉ starts_with （ w.0 ， Bol.not w.1 ）)
         → mk [ w ] * g ∈ starts_with w
     unfolding starts_with mk reduce to_word
     starts_with-mk-mul {w} g h = subst El (sym Set.mem-of_pred-eq) m
       where
-        bn : (c : Bool) → Bool.not (Bool.not c) ≡ c
+        bn : (c : Bol) → Bol.not (Bol.not c) ≡ c
         bn true = refl
         bn false = refl
 
-        k : (M : List (α × Bool))
-            → ¬ (M ⟬ 0 ⟭? ≡ some （ w.0 ， Bool.not w.1 ）)
+        k : (M : List (α × Bol))
+            → ¬ (M ⟬ 0 ⟭? ≡ some （ w.0 ， Bol.not w.1 ）)
             → (elim M [
               | [] ↦ [ w ]
-              | hd ∷ tl ↦ if w.0 ≡ᵖ hd.0 ∧ᵖ w.1 ≡ᵖ Bool.not hd.1 then tl else w ∷ hd ∷ tl
+              | hd ∷ tl ↦ if w.0 ≡ᵖ hd.0 ∧ᵖ w.1 ≡ᵖ Bol.not hd.1 then tl else w ∷ hd ∷ tl
             ]) ⟬ 0 ⟭?
               ≡ some w
         k [] n = refl
@@ -141,20 +141,20 @@ pub mod FreeGroup where
                   (λ e. absurd (n (
                         ap some (
                           Prod.eq_iff_fst-eq-snd-eq.1
-                            (sym (out_eq (e ⬝₀)), sym (ap Bool.not (out_eq (e ⬝₁)) ∙ bn a.1))))),
+                            (sym (out_eq (e ⬝₀)), sym (ap Bol.not (out_eq (e ⬝₁)) ∙ bn a.1))))),
                     λ b. absurd (out_false b))))
               refl
 
-        go' : (L : List (α × Bool))
+        go' : (L : List (α × Bol))
             → reduce L ≡ L
-            → ¬ (L ⟬ 0 ⟭? ≡ some （ w.0 ， Bool.not w.1 ）)
+            → ¬ (L ⟬ 0 ⟭? ≡ some （ w.0 ， Bol.not w.1 ）)
             → reduce (w ∷ L) ⟬ 0 ⟭? ≡ some w
         go' L r n =
             subst
               (λ M.
                 (elim M [
                   | [] ↦ [ w ]
-                  | hd ∷ tl ↦ if w.0 ≡ᵖ hd.0 ∧ᵖ w.1 ≡ᵖ Bool.not hd.1 then tl else w ∷ hd ∷ tl
+                  | hd ∷ tl ↦ if w.0 ≡ᵖ hd.0 ∧ᵖ w.1 ≡ᵖ Bol.not hd.1 then tl else w ∷ hd ∷ tl
                 ]) ⟬ 0 ⟭?
                 ≡ some w)
               (sym r) (k L n)
@@ -169,51 +169,51 @@ pub mod FreeGroup where
 
   instance abbrev pub has_smul_elem_starts_with {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {X : Type κ} {dα : DecidableEq α}
-      ⦃actαX : MulAction (FreeGroup α) X⦄ {w : α × Bool}
+      ⦃actαX : MulAction (FreeGroup α) X⦄ {w : α × Bol}
       → SMul (↥ (starts_with ⦃dα = dα⦄ w)) X
   has_smul_elem_starts_with = record { smul = λ g x. g.0 • x }
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {X : Type κ} ⦃cX : Coded X⦄ ⦃dα : DecidableEq α⦄
       ⦃actαX : MulAction (FreeGroup α) X⦄ where
-    pub starts_with-smul_def : {w : α × Bool} {g : ↥ (starts_with w)} {x : X} → g • x ≡ g.0 • x
+    pub starts_with-smul_def : {w : α × Bol} {g : ↥ (starts_with w)} {x : X} → g • x ≡ g.0 • x
     starts_with-smul_def = refl
 
     -- Applying `w ⁻¹` to the orbit generated by all elements of a free group that start with `w`
     -- yields the orbit generated by all the words that start with every letter except `w ⁻¹` (and
     -- the original point).
-    pub Orbit-duplicate : (x : X) (w : α × Bool)
+    pub Orbit-duplicate : (x : X) (w : α × Bol)
         → set_of (λ x'.
           ∃ᵖ λ (y : X). y ∈ᵖ MulAction.orbit (↥ (starts_with w)) x ∧ᵖ (mk [ w ]) ⁻¹ • y ≡ᵖ x')
           ≡ ⋃∈
-              (set_of λ (z : α × Bool). z ≢ᵖ (w.0, Bool.not w.1))
-              (λ (v : α × Bool). MulAction.orbit (↥ (starts_with v)) x)
+              (set_of λ (z : α × Bol). z ≢ᵖ (w.0, Bol.not w.1))
+              (λ (v : α × Bol). MulAction.orbit (↥ (starts_with v)) x)
             ∪ ｛ x ｝ˢ
     unfolding starts_with MulAction.orbit Set.range
     Orbit-duplicate x w = Set.ext λ i. (fwd i, bwd i)
       where
         U : Set X
         U =
-            ⋃∈ (set_of λ (z : α × Bool). z ≢ᵖ (w.0, Bool.not w.1))
-              (λ (v : α × Bool). MulAction.orbit (↥ starts_with v) x)
+            ⋃∈ (set_of λ (z : α × Bol). z ≢ᵖ (w.0, Bol.not w.1))
+              (λ (v : α × Bol). MulAction.orbit (↥ starts_with v) x)
             ∪ ｛ x ｝ˢ
 
         hd : (g : FreeGroup α) (hg : g ∈ starts_with w) → to_word g ⟬ 0 ⟭? ≡ some w
         hd g hg = out_eq (rw Set.mem-of_pred-eq at hg)
 
-        tw : (L : List (α × Bool)) → to_word (mk L) ≡ reduce L
+        tw : (L : List (α × Bol)) → to_word (mk L) ≡ reduce L
         tw L = unfold FreeGroup mk to_word in refl
 
-        orb : (v : α × Bool) (m : ↥ starts_with v) → m.0 • x ∈ MulAction.orbit (↥ starts_with v) x
+        orb : (v : α × Bol) (m : ↥ starts_with v) → m.0 • x ∈ MulAction.orbit (↥ starts_with v) x
         orb v m = rw Set.mem-of_pred-eq (in_ex m (in_eq (starts_with-smul_def {g = m})))
 
-        orbe : (v : α × Bool) (j : X)
+        orbe : (v : α × Bol) (j : X)
             → j ∈ MulAction.orbit (↥ starts_with v) x
             → ∃ λ (m : ↥ starts_with v). m.0 • x ≡ j
         orbe v j h =
             ∥∥₁_map (out_ex (rw Set.mem-of_pred-eq at h))
               λ (m, hm). (m, sym (starts_with-smul_def {g = m}) ∙ out_eq hm)
 
-        key : (g : FreeGroup α) (hg : g ∈ starts_with w) (l : List (α × Bool)) (e : to_word g ≡ l)
+        key : (g : FreeGroup α) (hg : g ∈ starts_with w) (l : List (α × Bol)) (e : to_word g ≡ l)
             → mk [ w ] ⁻¹ • g • x ∈ U
         key g hg [] e =
             let q : none ≡ some w = rw e at (hd g hg) in absurd (Option.some-ne-none w (sym q))
@@ -228,11 +228,11 @@ pub mod FreeGroup where
             let q : some a ≡ some w = rw e at (hd g hg) in
             let ha : a ≡ w = Option.some_inj.0 q in
             let h1 = IsReduced.cons-cons.0 (rw e at (IsReduced.to_word {x = g})) in
-            let nb : b ≢ (w.0, Bool.not w.1) = λ q2. Grind.Bool.false_of_not-eq_self (
-              sym (ap (λ (p : α × Bool). p.1) q2)
-              ∙ sym (h1.0 (ap (λ (p : α × Bool). p.0) ha ∙ sym (ap (λ (p : α × Bool). p.0) q2)))
-              ∙ ap (λ (p : α × Bool). p.1) ha) in
-            let hb : b ∈ set_of (λ (z : α × Bool). z ≢ᵖ (w.0, Bool.not w.1)) =
+            let nb : b ≢ (w.0, Bol.not w.1) = λ q2. Grind.Bol.false_of_not-eq_self (
+              sym (ap (λ (p : α × Bol). p.1) q2)
+              ∙ sym (h1.0 (ap (λ (p : α × Bol). p.0) ha ∙ sym (ap (λ (p : α × Bol). p.0) q2)))
+              ∙ ap (λ (p : α × Bol). p.1) ha) in
+            let hb : b ∈ set_of (λ (z : α × Bol). z ≢ᵖ (w.0, Bol.not w.1)) =
               rw Set.mem-of_pred-eq (enc nb) in
             let m : ↥ starts_with b =
               (mk (b ∷ l), rw (Set.mem-of_pred-eq, tw (b ∷ l), IsReduced.reduce-eq h1.1) in_refl) in
@@ -276,7 +276,7 @@ pub mod FreeGroup where
         bwd i h =
             or_elim ((Set.mem-union i _ _).0 h)
               (λ h1. obtain₂ (Set.mem-i_union₂.0 h1) λ v hv hiv. obtain (orbe v i hiv) λ m hm.
-                let ne : v ≢ (w.0, Bool.not w.1) = dec (rw Set.mem-of_pred-eq at hv) in
+                let ne : v ≢ (w.0, Bol.not w.1) = dec (rw Set.mem-of_pred-eq at hv) in
                 lhs (mk [ w ] * m.0)
                   (starts_with-mk-mul {w = w} m.0
                     (Disjoint.not_mem_of_mem_left (starts_with-Disjoint-iff_ne.1 ne) m.1))

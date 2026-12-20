@@ -64,7 +64,7 @@ ke n (pn f) a = plus (ke n (f (suc zero)) a) (go (suc (suc zero)))
   go : ℕ → ℕ
   go i = ke n (f i) (suc a)
 
--- 'times k n' is stuck on k; whether what it is stuck in uses n the converter does not look into
+-- 'times k n' is stuck on k; whether what it is stuck in uses n the converter does not lok into
 te : (k n : ℕ) → {m : ℕ} → P (Q (times k n)) m → ℕ → ℕ
 te k n (pl v) a = plus (dbl v) (plus (dbl (dbl n)) a)
 te k n (pn f) a = plus (te k n (f (suc zero)) a) (go (suc (suc zero)))

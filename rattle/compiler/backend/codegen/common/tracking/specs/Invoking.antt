@@ -15,7 +15,7 @@ from Rattle.o3_tracking.specs.Arguments use ArePassedIn, IsPassedIn, places_for,
 from Rattle.o3_tracking.specs.Homes use IsImage, address_of, uses
 from Rattle.o3_tracking.specs.Known use
     IsClear, IsForResult, IsPlaced, IsSettled, IsUnshared, Known, Run, Scope, Shows, base,
-    is_home_of, result_room, room_of, size_of, this, with_loans, without
+    is_home_of, result_rom, rom_of, size_of, this, with_loans, without
 use Rattle.o3_tracking.specs.Reading.Invoking as Reading
 from Rattle.o3_tracking.specs.Reading.Invoking use AreReady
 pub from Rattle.o3_tracking.specs.Reading.Invoking use
@@ -42,9 +42,9 @@ use RattleLanguage.Value as Values
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -69,29 +69,29 @@ AreDifferent (first ∷ rest) = (any (eqb first) rest ≡ false) × AreDifferent
 
 abbrev pub Stays : (it : Run)
     → Known
-    → (floor : ℕ) → Taken
+    → (flor : ℕ) → Taken
     → (Fact : MirState → Facts) → MirState
     → Regs
     → Bytes
     → Type 0
 Stays it = Reading.Stays (reader_of it)
 
-mod _ (it : Run) (known : Known) (floor : ℕ) (taken : Taken) where
+mod _ (it : Run) (known : Known) (flor : ℕ) (taken : Taken) where
   abbrev pub IsHanded : Passing → Value → List Operand → MirState → Facts
   IsHanded passing value words =
-      Stays it known floor taken
+      Stays it known flor taken
         λ now regs bytes. IsPassedIn (this it) now bytes passing value (map (operand regs) words)
 
   abbrev pub AreHanded : List Passing → List Value → List Operand → MirState → Facts
   AreHanded passings values words =
-      Stays it known floor taken
+      Stays it known flor taken
         λ now regs bytes. ArePassedIn (this it) now bytes passings values (map (operand regs) words)
 
 abbrev pub Reaches :
     Run
     → MirState
     → Action
-    → (has_pointer : Bool) (pointer : ℕ) → Values.Callee
+    → (has_pointer : Bol) (pointer : ℕ) → Values.Callee
     → (way : ℕ) → Type 0
 Reaches it = Reading.Reaches (this it)
 
@@ -102,20 +102,20 @@ pub record HasArrived (it : Run) (target : Local) (results : List ℕ) (passing 
       → i < size_of it target
       → Stands (this it) now (image i) (result_bytes passing address (map regs results) bytes i)
 
--- The target's home, or a part of the area from `floor` up.
-abbrev pub IsRoomFor : Run → (floor : ℕ) → Local → (address : ℕ) → Type 0
-IsRoomFor it floor target address =
+-- The target's home, or a part of the area from `flor` up.
+abbrev pub IsRomFor : Run → (flor : ℕ) → Local → (address : ℕ) → Type 0
+IsRomFor it flor target address =
     (address_of (base it) it.pin (it.plan.home target) ≡ some address)
     ⊎ ((0 < it.call.scene.area)
-        × (base it + floor ≤ address)
-        × (address + room_of it target ≤ base it + it.call.scene.area))
+        × (base it + flor ≤ address)
+        × (address + rom_of it target ≤ base it + it.call.scene.area))
 
 -- Or the place for the caller's own result.
-abbrev pub IsLendable : Run → (floor : ℕ) → Local → (address : ℕ) → Type 0
-IsLendable it floor target address =
-    IsRoomFor it floor target address
+abbrev pub IsLendable : Run → (flor : ℕ) → Local → (address : ℕ) → Type 0
+IsLendable it flor target address =
+    IsRomFor it flor target address
     ⊎ ((it.result_passing ≡ by_address)
-        × (result_room it ≡ range address (room_of it target))
+        × (result_rom it ≡ range address (rom_of it target))
         × IsUnshared it)
 
 mod _ (it : Run) (target : Local) (line : Line) where
@@ -150,14 +150,14 @@ mod _ (it : Run) (target : Local) (line : Line) where
         ⊎ (size_of it target ≡ 0)
 
   -- No other local is kept there.
-  abbrev pub MayLend : (floor address : ℕ) → Type 0
-  MayLend floor address =
-      ((base it + floor ≤ address) × (address < base it + it.call.scene.area))
+  abbrev pub MayLend : (flor address : ℕ) → Type 0
+  MayLend flor address =
+      ((base it + flor ≤ address) × (address < base it + it.call.scene.area))
       ⊎ (is_home_of it target address ≡ true)
       ⊎ (IsForResult it address × IsUnshared it)
 
   -- The loans that outlast a call which is lent these bytes.
-  pub record Outlast (fewer : Loans) (known : Known) (lent : ℕ → Bool) : Type 0 where
+  pub record Outlast (fewer : Loans) (known : Known) (lent : ℕ → Bol) : Type 0 where
     pub are_among : AreAmong fewer known.loans
     pub are_hidden : AreHidden fewer
     pub are_apart : AreApartFrom fewer target
@@ -169,14 +169,14 @@ mod _ (it : Run) (target : Local) (line : Line) where
         → ¬ (loan.source ≡ caller)
 
   -- The code gets ready and calls.
-  pub record Calls (floor : ℕ) (before : Taken) (from back : Code) (known : Known) (now : MirState)
+  pub record Calls (flor : ℕ) (before : Taken) (from back : Code) (known : Known) (now : MirState)
       (Given : MirState → Facts) (routine : Routine) (arguments : List Value) : Type 1 where
     pub address : ℕ
     pub jumps : is_jump row.action ≡ true
     -- Nothing has a part of the area, and the callee gets no address in it.
     pub may_leave :
         gives_up row ≡ true
-        → (floor ≡ 0)
+        → (flor ≡ 0)
           × IsDirect (signature_in it.call.scene.host.linking (setting it.call) routine arguments)
     pub has_results :
         (length line.results ≡ length row.results)
@@ -184,7 +184,7 @@ mod _ (it : Run) (target : Local) (line : Line) where
         × AreDifferent line.results
     pub lends : (other : ℕ)
         → is_lent (this it) now (λ _. 0) routine arguments address other ≡ true
-        → MayLend floor other
+        → MayLend flor other
     pub Prepared : MirState → Facts
     pub prepares : (tree : Computation)
         → Finds it before from
@@ -196,7 +196,7 @@ mod _ (it : Run) (target : Local) (line : Line) where
             (λ _ _. Unit)
             λ _. Prepared
     pub is_ready : (scope : Scope) (later : MirState) (regs : Regs) (bytes any_bytes : Bytes)
-        → scope.depth ≤ floor
+        → scope.depth ≤ flor
         → IsSettled it scope known later
         → IsWellFormed (setting it.call) later.memory any_bytes
         → Sees (this it) later
@@ -205,10 +205,10 @@ mod _ (it : Run) (target : Local) (line : Line) where
         → IsReady routine arguments address later regs bytes
 
   -- Then it gives the result to the target.
-  pub record Invokes (floor : ℕ) (before after : Taken) (from back to : Code) (known : Known)
+  pub record Invokes (flor : ℕ) (before after : Taken) (from back to : Code) (known : Known)
       (now : MirState) (Given : MirState → Facts) (routine : Routine) (arguments : List Value)
       : Type 1 where
-    pub calls : Calls floor before from back known now Given routine arguments
+    pub calls : Calls flor before from back known now Given routine arguments
     pub names_result : NamesResult routine arguments calls.address
     pub lends_below : (other : ℕ)
         → IsPlaced it × IsUnshared it
@@ -225,7 +225,7 @@ mod _ (it : Run) (target : Local) (line : Line) where
             target value
 
 -- The code passes the arguments, and then calls. `Found` is what it knows of the callee.
-pub record Completes (it : Run) (target : Local) (floor : ℕ) (first : Taken) (from to : Code)
+pub record Completes (it : Run) (target : Local) (flor : ℕ) (first : Taken) (from to : Code)
     (known : Known) (now : MirState) (Found : MirState → Facts) (routine : Routine)
     (arguments : List Value) : Type 1 where
   pub line : Line
@@ -235,8 +235,8 @@ pub record Completes (it : Run) (target : Local) (floor : ℕ) (first : Taken) (
   pub back : Code
   pub Handed : MirState → Facts
   pub grows : IsMore it first before
-  pub fits : (floor ≤ after.depth) × (after.depth ≤ it.call.scene.area)
-  pub lasts : (scope : Scope) → scope.depth ≤ floor → Lasts it scope before Handed
+  pub fits : (flor ≤ after.depth) × (after.depth ≤ it.call.scene.area)
+  pub lasts : (scope : Scope) → scope.depth ≤ flor → Lasts it scope before Handed
   pub passes : (tree : Computation)
       → Finds it first from passed known now tree
           (Found now)
@@ -246,7 +246,7 @@ pub record Completes (it : Run) (target : Local) (floor : ℕ) (first : Taken) (
           λ _. Handed
   pub invokes : (later : MirState)
       → IsLater it known now known later
-      → Invokes it target line floor before after passed back to known later
+      → Invokes it target line flor before after passed back to known later
           (λ state regs bytes. Found state regs bytes × Handed state regs bytes)
           routine arguments
 

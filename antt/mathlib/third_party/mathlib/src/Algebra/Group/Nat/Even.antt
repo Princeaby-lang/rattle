@@ -1,6 +1,6 @@
--- Copyright (c) 2014 Floris van Doorn (c) 2016 Microsoft Corporation. All rights reserved.
+-- Copyright (c) 2014 Floris van Dorn (c) 2016 Microsoft Corporation. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn, Leonardo de Moura, Jeremy Avigad, Mario Carneiro
+-- Authors: Floris van Dorn, Leonardo de Moura, Jeremy Avigad, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 --
 -- # `IsSquare` and `Even` for natural numbers
@@ -46,7 +46,7 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Sqrt.Nat use exists_mul_self
   unfoldable pub from mathlib.Base.Nat.Nat use pow
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Even use Even
 
   pub mod Even where
@@ -56,7 +56,7 @@ mod Root where
 
 pub mod Nat where
   pub mod Even where
-    pub iff : {n : ℕ} → Root.Even n ↔ n % 2 ≡ 0
+    pub iff : {n : ℕ} → Rot.Even n ↔ n % 2 ≡ 0
     unfolding Evenᵖ
     iff {n} = (λ h. obtain (out_ex h) λ m hm. rw (out_eq hm, ← two-mul m, mul-mod_right 2 m),
         λ h. let e : n ≡ n / 2 + n / 2 = omega nat_arith in in_ex (n / 2) (in_eq e))
@@ -69,19 +69,19 @@ pub mod Nat where
   decidable_pred_is_square-IsSquare-iff m =
       simp (← exists_mul_self, decode, ∥∥₁_congr) (simp (eq_comm, ∥∥₁_congr) (iff_by refl))
 
-  -- `IsSquare` can be decided on `ℕ` by checking against the square root.
+  -- `IsSquare` can be decided on `ℕ` by checking against the square rot.
   instance abbrev pub decidable_pred_is_square : DecidablePred (IsSquareᵖ {α = ℕ})
   decidable_pred_is_square m =
       decidable_of_iff' (sqrt m * sqrt m ≡ᵖ m) (decidable_pred_is_square-IsSquare-iff m)
 
-  pub not-Even_iff : {n : ℕ} → ¬ Root.Even n ↔ n % 2 ≡ 1
+  pub not-Even_iff : {n : ℕ} → ¬ Rot.Even n ↔ n % 2 ≡ 1
   not-Even_iff {n} =
       dec_iff (by_cases_on (enc_iff (Nat.Even.iff {n = n})) (reify atomₛ) (omega only nat_arith))
 
   pub two-dvd-ne-zero : {n : ℕ} → ¬ 2 ∣ n ↔ n % 2 ≡ 1
   two-dvd-ne-zero = omega nat_arith
 
-  pub not-Even-one : ¬ Root.Even (ℕ# 1)
+  pub not-Even-one : ¬ Rot.Even (ℕ# 1)
   not-Even-one = grind (nat_arith, Nat.Even.iff, Grind.iff_eq, Grind.eq-false-eq, Grind.not-not,
       Classical.by_contradiction, no_confusion_of_nat)
 
@@ -89,7 +89,7 @@ pub mod Nat where
   not-Even-oneᵖ = eq-false not-Even-one
 
   pub mod Even where
-    pub add : {m n : ℕ} → Root.Even (m + n) ↔ (Root.Even m ↔ Root.Even n)
+    pub add : {m n : ℕ} → Rot.Even (m + n) ↔ (Rot.Even m ↔ Rot.Even n)
     add {m} {n} =
         (λ x. out_iff (
             (out_iff (
@@ -104,7 +104,7 @@ pub mod Nat where
                   (reify atomₛ) (omega only nat_arith))).1
               (enc_iff x))
 
-    pub add-one : {n : ℕ} → Root.Even (n + 1) ↔ ¬ Root.Even n
+    pub add-one : {n : ℕ} → Rot.Even (n + 1) ↔ ¬ Rot.Even n
     add-one {n} = dec_iff (
         by_cases_on (enc_iff (iff {n = n}) & enc_iff (iff {n = n + 1})) (reify atomₛ)
           (omega only nat_arith))
@@ -127,10 +127,10 @@ pub mod Nat where
       obtain (dec {P = ∥ ((c : ℕ) × 2 * n - 1 ≡ 2 * c) ∥₁} d) λ c e. omega nat_arith
 
   pub mod Even where
-    pub sub : {m n : ℕ} (h : n ≤ m) → Root.Even (m - n) ↔ (Root.Even m ↔ Root.Even n)
+    pub sub : {m n : ℕ} (h : n ≤ m) → Rot.Even (m - n) ↔ (Rot.Even m ↔ Rot.Even n)
     sub h = simp iff (grind nat_arith)
 
-    pub mul : {m n : ℕ} → Root.Even (m * n) ↔ Root.Even m ∨₁ Root.Even n
+    pub mul : {m n : ℕ} → Rot.Even (m * n) ↔ Rot.Even m ∨₁ Rot.Even n
     mul {m} {n} = Iff.trans iff (Iff.trans L (Iff.or (Iff.symm iff) (Iff.symm iff)))
       where
         L : m * n % 2 ≡ 0 ↔ (m % 2 ≡ 0 ∨₁ n % 2 ≡ 0)
@@ -149,7 +149,7 @@ pub mod Nat where
 
     -- If `m` and `n` are natural numbers, then the natural number `m ^ n` is even if and only if
     -- `m` is even and `n` is positive.
-    pub pow : {m n : ℕ} → Root.Even (m ^ n) ↔ Root.Even m × n ≢ 0
+    pub pow : {m n : ℕ} → Rot.Even (m ^ n) ↔ Rot.Even m × n ≢ 0
     unfolding Nat.pow
     pow {m} {n = zero} =
         (λ h. absurd (succ-ne_self 0 (iff.0 (rw (pow-zero m) at h))), λ p. absurd (p.1 refl))
@@ -161,29 +161,29 @@ pub mod Nat where
               λ b. (b, λ e. omega (nat_arith, e)),
           λ p. r.1 (or_inr p.0))
 
-    pub pow' : {m n : ℕ} (h : n ≢ 0) → Root.Even (m ^ n) ↔ Root.Even m
+    pub pow' : {m n : ℕ} (h : n ≢ 0) → Rot.Even (m ^ n) ↔ Rot.Even m
     pow' h = grind pow
 
-    pub mul-succ_self : (n : ℕ) → Root.Even (n * (n + 1))
+    pub mul-succ_self : (n : ℕ) → Rot.Even (n * (n + 1))
     mul-succ_self n =
         (mul {n = n + 1}).1
           (by_em (n % 2 ≡ 0) (λ a. or_inl (iff.1 a)) λ b. or_inr (iff.1 (omega nat_arith)))
 
-    pub mul-pred_self : (n : ℕ) → Root.Even (n * (n - 1))
+    pub mul-pred_self : (n : ℕ) → Rot.Even (n * (n - 1))
     mul-pred_self n = mul.1 (
         or_elim (mod-two-eq-zero-or-one n) (λ h. or_inl (iff.1 h))
           λ h. or_inr (iff.1 (omega nat_arith)))
 
-  pub two-mul-div-two_of_Even : {n : ℕ} → Root.Even n → 2 * (n / 2) ≡ n
+  pub two-mul-div-two_of_Even : {n : ℕ} → Rot.Even n → 2 * (n / 2) ≡ n
   two-mul-div-two_of_Even {n} h = let a : n % 2 ≡ 0 = Nat.Even.iff.0 h in omega nat_arith
 
-  pub div-two-mul-two_of_Even : {n : ℕ} → Root.Even n → n / 2 * 2 ≡ n
-  div-two-mul-two_of_Even h = grind (nat_arith, div-mul_cancel, Root.Even.iff_exists_two-nsmul)
+  pub div-two-mul-two_of_Even : {n : ℕ} → Rot.Even n → n / 2 * 2 ≡ n
+  div-two-mul-two_of_Even h = grind (nat_arith, div-mul_cancel, Rot.Even.iff_exists_two-nsmul)
 
-  pub one-lt_of_ne-zero_of_Even : {n : ℕ} (h0 : n ≢ 0) (hn : Root.Even n) → 1 < n
+  pub one-lt_of_ne-zero_of_Even : {n : ℕ} (h0 : n ≢ 0) (hn : Rot.Even n) → 1 < n
   one-lt_of_ne-zero_of_Even {n} h0 hn = let a : n % 2 ≡ 0 = Nat.Even.iff.0 hn in omega nat_arith
 
-  pub add-one-lt_of_Even : {m n : ℕ} (hn : Root.Even n) (hm : Root.Even m) (hnm : n < m) → n + 1 < m
+  pub add-one-lt_of_Even : {m n : ℕ} (hn : Rot.Even n) (hm : Rot.Even m) (hnm : n < m) → n + 1 < m
   add-one-lt_of_Even {m} {n} hn hm hnm =
       let a : n % 2 ≡ 0 = Nat.Even.iff.0 hn in
       let b : m % 2 ≡ 0 = Nat.Even.iff.0 hm in omega nat_arith

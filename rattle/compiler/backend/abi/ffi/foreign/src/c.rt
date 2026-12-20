@@ -16,14 +16,14 @@ struct Type<'a> {
     ty: Ty,
     /// For a field's type, the position in the search of the type that has the field.
     holder: Option<usize>,
-    is_optional: bool,
+    is_optional: bol,
 }
 
 /// What C can make of a type's outermost layer.
 #[derive(Clone, Copy)]
 enum Form<'a> {
     Scalar,
-    /// An `Option` of it is a pointer too.
+    /// An `Option` of it is a pointer to.
     NeverNull,
     Option,
     Slice,
@@ -56,7 +56,7 @@ pub(crate) fn check(items: &Items, item: &Item, function: Ty) -> Result<(), Refu
     }
 }
 
-fn can_cross<'a>(items: &'a Items, value: Type<'a>) -> bool {
+fn can_cross<'a>(items: &'a Items, value: Type<'a>) -> bol {
     match value.form(items) {
         Form::Scalar | Form::NeverNull => true,
         Form::Option => match value.child(0) {
@@ -69,7 +69,7 @@ fn can_cross<'a>(items: &'a Items, value: Type<'a>) -> bool {
 }
 
 /// Whether it names a generic parameter only behind pointers.
-fn has_one_layout<'a>(items: &'a Items, value: Type<'a>) -> bool {
+fn has_one_layout<'a>(items: &'a Items, value: Type<'a>) -> bol {
     let (mut pending, mut seen) = (vec![value], HashSet::new());
     while let Some(next) = pending.pop() {
         match next.form(items) {
@@ -88,7 +88,7 @@ pub(crate) fn knows_fields<'a>(
     items: &'a Items,
     item: &'a Item,
     function: Ty,
-) -> Result<bool, Limit> {
+) -> Result<bol, Limit> {
     let mut search = Search {
         items,
         found: Vec::new(),

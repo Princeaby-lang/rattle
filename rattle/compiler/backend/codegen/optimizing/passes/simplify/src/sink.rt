@@ -14,8 +14,8 @@ pub mod steps;
 
 ghost { from Rattle.bits_theory.specs.Sets use member };
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_ };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost { from Rattle.simplify.specs.TheConstants use sink-LINES as LINES };
 ghost { from RattleLemmas.Tests use Passes as T };
@@ -30,7 +30,7 @@ use crate::ssa::roles::Roles;
 use check_reshape::is_nop;
 use ids::{Label, Run};
 use mid::{BLOCKS, BinOp, Func, INSTS, Inst, REGS, Reg};
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::build;
 use mid_func::operand::same;
 use mid_func::regs::{Regs, edge, edges, reads, term_reads, writes_memory};
@@ -45,7 +45,7 @@ pub const LINES: usize = 64 * WORDS;
 /// How many blocks down a line may go.
 const MAX_DROP: u32 = 24;
 
-/// How far up a block's parents a question looks.
+/// How far up a block's parents a question loks.
 const MAX_CLIMB: u32 = 64;
 
 /// A set of the lines that move, by their numbers.
@@ -79,14 +79,14 @@ pub struct Tables {
     pub first: [Link; BLOCKS],
     pub next: [Link; LINES],
     pub paid: [Set; BLOCKS],
-    /// How many edges enter the block. The check follows those of blocks that are not reached too.
+    /// How many edges enter the block. The check follows those of blocks that are not reached to.
     pub entries: [u32; BLOCKS],
     /// The block writes no memory.
-    pub is_still: [bool; BLOCKS],
+    pub is_still: [bol; BLOCKS],
     pub regs: Regs,
 }
 
-pub fn has(set: &Set, k: usize) -> bool
+pub fn has(set: &Set, k: usize) -> bol
     requires { k < LINES }
     ensures { result ≡ member set.now k }
 {
@@ -108,17 +108,17 @@ pub fn remove(set: &mut Set, k: usize)
 }
 
 /// Whether each member of `part` is in `set`.
-pub fn includes(set: &Set, part: &Set) -> bool
+pub fn includes(set: &Set, part: &Set) -> bol
     ensures { T result → (y : ℕ) → T (member part.now y) → T (member set.now y) }
 {
     bitset::is_subset(part, set)
 }
 
-fn is_upper(op: BinOp) -> bool {
+fn is_upper(op: BinOp) -> bol {
     matches!(op, BinOp::MulHigh | BinOp::MulHighSigned)
 }
 
-fn are_halves(first: &Inst, second: &Inst) -> bool {
+fn are_halves(first: &Inst, second: &Inst) -> bol {
     let (
         Inst::Bin { op, lhs, rhs, .. },
         Inst::Bin {
@@ -140,8 +140,8 @@ fn are_halves(first: &Inst, second: &Inst) -> bool {
 
 /// Whether the row is one half of a product and stands beside the other, so that one instruction
 /// gives both.
-pub fn is_half(f: &Func, row: usize) -> bool
-    requires { Good f.now × (row < f.now.ninsts) }
+pub fn is_half(f: &Func, row: usize) -> bol
+    requires { God f.now × (row < f.now.ninsts) }
 {
     (row > 0 && are_halves(&f.insts[row - 1], &f.insts[row]))
         || (row + 1 < f.ninsts && are_halves(&f.insts[row], &f.insts[row + 1]))
@@ -149,8 +149,8 @@ pub fn is_half(f: &Func, row: usize) -> bool
 
 impl Tables {
     fn reset(&mut self, f: &Func)
-        requires { Good f.now }
-        ensures { Room_ self.new.regs × (self.new.plan.len ≡ 0) }
+        requires { God f.now }
+        ensures { Rom_ self.new.regs × (self.new.plan.len ≡ 0) }
     {
         self.plan.len = 0;
         self.regs = Regs::new();
@@ -170,7 +170,7 @@ impl Tables {
 
     /// The registers of `regs` are read in the block.
     fn note_reads(&mut self, a: &Analyses, at: Label)
-        requires { Room_ self.old.regs }
+        requires { Rom_ self.old.regs }
         ensures { (self.new.regs ≡ self.old.regs) × (self.new.plan ≡ self.old.plan) }
     {
         for k in 0..self.regs.len {
@@ -183,8 +183,8 @@ impl Tables {
     }
 
     /// Whether the line, which reads `regs`, is one that may move.
-    fn may_move(&self, roles: &Roles, inst: &Inst, dst: Reg) -> bool
-        requires { Room_ self.now.regs }
+    fn may_move(&self, roles: &Roles, inst: &Inst, dst: Reg) -> bol
+        requires { Rom_ self.now.regs }
     {
         for k in 0..self.regs.len {
             let reg = self.regs.regs[k];
@@ -199,8 +199,8 @@ impl Tables {
 
     /// The lowest block on the way from `from` to `goal` that spares another way the line. Each
     /// block is entered from the one above it alone, and a load passes none that writes memory.
-    fn lowest(&self, f: &Func, a: &Analyses, from: Label, goal: Label, loads: bool) -> Label
-        requires { Good f.now × Analyzed a.now f.now }
+    fn lowest(&self, f: &Func, a: &Analyses, from: Label, goal: Label, loads: bol) -> Label
+        requires { God f.now × Analyzed a.now f.now }
     {
         let mut lowest = from;
         let mut at = from;
@@ -246,15 +246,15 @@ impl Tables {
     }
 
     /// Where the row is to stand. `spoilt` says that a later row of its block writes memory.
-    fn place(&mut self, f: &Func, a: &Analyses, roles: &Roles, b: Label, row: u32, spoilt: bool)
+    fn place(&mut self, f: &Func, a: &Analyses, roles: &Roles, b: Label, row: u32, spoilt: bol)
         requires {
-            Good f.now
+            God f.now
             × Analyzed a.now f.now
-            × Room_ self.old.regs
+            × Rom_ self.old.regs
             × (row < f.now.ninsts)
             × (self.old.plan.len ≤ LINES)
         }
-        ensures { Room_ self.new.regs × (self.new.plan.len ≤ LINES) }
+        ensures { Rom_ self.new.regs × (self.new.plan.len ≤ LINES) }
     {
         let inst = &f.insts[row as usize];
         reads(f, inst, &mut self.regs);
@@ -280,13 +280,13 @@ impl Tables {
     /// From the last row up, so that each line's readers have their places before it.
     fn place_block(&mut self, f: &Func, a: &Analyses, roles: &Roles, b: Label)
         requires {
-            Good f.now
+            God f.now
             × Analyzed a.now f.now
-            × Room_ self.old.regs
+            × Rom_ self.old.regs
             × (b.id < f.now.nblocks)
             × (self.old.plan.len ≤ LINES)
         }
-        ensures { Room_ self.new.regs × (self.new.plan.len ≤ LINES) }
+        ensures { Rom_ self.new.regs × (self.new.plan.len ≤ LINES) }
     {
         let block = &f.blocks[b.id as usize];
         term_reads(f, &block.term, &mut self.regs);
@@ -313,7 +313,7 @@ impl Tables {
         }
     }
 
-    fn has_moved(&self, f: &Func, row: u32) -> bool {
+    fn has_moved(&self, f: &Func, row: u32) -> bol {
         match edit::written_by(&f.insts[row as usize % INSTS]) {
             Written::One { dst } => (self.plan.numbers[dst.id as usize % REGS] as usize) < LINES,
             Written::None | Written::Many { .. } => false,
@@ -321,7 +321,7 @@ impl Tables {
     }
 
     fn rebuild(&self, f: &Func, out: &mut Func, b: Label)
-        requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) }
+        requires { God f.now × Sized out.old × (b.id < f.now.nblocks) }
         ensures { Sized out.new }
     {
         build::start(out, b);
@@ -350,7 +350,7 @@ impl Tables {
 
 /// Copies the row as it stands. The checks need each `Nop` in its place.
 fn copy_row(f: &Func, out: &mut Func, row: u32)
-    requires { Good f.now × Sized out.old × (row < f.now.ninsts) }
+    requires { God f.now × Sized out.old × (row < f.now.ninsts) }
     ensures { Sized out.new × RowsGrew out.old out.new }
 {
     if is_nop(&f.insts[row as usize]) {
@@ -360,7 +360,7 @@ fn copy_row(f: &Func, out: &mut Func, row: u32)
     }
 }
 
-fn is_load(inst: &Inst) -> bool {
+fn is_load(inst: &Inst) -> bol {
     matches!(*inst, Inst::Load { .. })
 }
 
@@ -369,7 +369,7 @@ fn parent(a: &Analyses, b: Label) -> Label {
 }
 
 /// A block dominates itself.
-pub fn dominates(a: &Analyses, above: Label, below: Label) -> bool {
+pub fn dominates(a: &Analyses, above: Label, below: Label) -> bol {
     let first = a.dom.first[above.id as usize % BLOCKS];
     let at = a.dom.first[below.id as usize % BLOCKS];
     first <= at && at - first < a.dom.size[above.id as usize % BLOCKS]
@@ -386,10 +386,10 @@ fn above_both(a: &Analyses, one: Label, other: Label) -> Label {
     at
 }
 
-/// Whether the block goes somewhere else too. The way out of a loop runs once, so it does not
+/// Whether the block goes somewhere else to. The way out of a lop runs once, so it does not
 /// count.
-fn has_other_way(f: &Func, a: &Analyses, b: Label, below: Label) -> bool
-    requires { Good f.now × Analyzed a.now f.now }
+fn has_other_way(f: &Func, a: &Analyses, b: Label, below: Label) -> bol
+    requires { God f.now × Analyzed a.now f.now }
 {
     if b.id as usize >= f.nblocks {
         return false;
@@ -397,8 +397,8 @@ fn has_other_way(f: &Func, a: &Analyses, b: Label, below: Label) -> bool
     let term = &f.blocks[b.id as usize].term;
     for k in 0..edges(term) {
         let to = edge(f, term, k);
-        let stays = match a.loops.innermost(b) {
-            Within::Loop { head } => in_order(&a.graph, to) && a.loops.contains(&a.graph, head, to),
+        let stays = match a.lops.innermost(b) {
+            Within::Lop { head } => in_order(&a.graph, to) && a.lops.contains(&a.graph, head, to),
             Within::None => true,
         };
         if to.id != below.id && stays {
@@ -409,7 +409,7 @@ fn has_other_way(f: &Func, a: &Analyses, b: Label, below: Label) -> bool
 }
 
 fn count_entries(f: &Func, entries: &mut [u32; BLOCKS])
-    requires { Good f.now }
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         entries[b] = 0;
@@ -420,7 +420,7 @@ fn count_entries(f: &Func, entries: &mut [u32; BLOCKS])
 }
 
 fn count_edges(f: &Func, b: usize, entries: &mut [u32; BLOCKS])
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
 {
     let term = &f.blocks[b].term;
     for k in 0..edges(term) {
@@ -446,7 +446,7 @@ fn child_towards(a: &Analyses, above: Label, goal: Label) -> Option<Label> {
 /// Writes the result to `spare`, and returns how many lines moved. The search expects SSA form, and
 /// the check does not need it.
 pub fn sink(f: &Func, spare: &mut Func, a: &Analyses, roles: &Roles, t: &mut Tables) -> usize
-    requires { Good f.now × Sized spare.old × Analyzed a.now f.now }
+    requires { God f.now × Sized spare.old × Analyzed a.now f.now }
     ensures { Sized spare.new }
 {
     t.reset(f);

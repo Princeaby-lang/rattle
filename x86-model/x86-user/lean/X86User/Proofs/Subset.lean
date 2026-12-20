@@ -2,8 +2,8 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Subset
-public import X86User.Proofs.Lent
+public import X86.Profs.Subset
+public import X86User.Profs.Lent
 public import X86User.Theorems
 
 /-! `SubsetSuffices`. A `Defined` process with fewer instructions follows one with more. -/
@@ -45,8 +45,8 @@ theorem Mimics.follows {R} (m : Mimics small large h K W B) (alike : ∀ {s t}, 
   · let At k := { t // Reachable small h K W s t ∧ B t (r.state k) }
     have next k (t : At k) := m.step (r.step k) t.2.2 (safe _ t.2.1)
     let state : ∀ k, At k := Nat.rec ⟨s, .start, r.first.symm ▸ m.refl s⟩
-      fun k t => ⟨_, .step t.2.1 (next k t).choose_spec.1, (next k t).choose_spec.2⟩
-    exact ⟨⟨⟨fun k => (state k).1, r.label, fun k => (next k (state k)).choose_spec.1⟩, rfl⟩,
+      fun k t => ⟨_, .step t.2.1 (next k t).chose_spec.1, (next k t).chose_spec.2⟩
+    exact ⟨⟨⟨fun k => (state k).1, r.label, fun k => (next k (state k)).chose_spec.1⟩, rfl⟩,
       rfl, fun k => alike (state k).2.2, m.fair fun k => (state k).2.2⟩
 
 end
@@ -61,7 +61,7 @@ structure AllUnder (x y : Threads I κ) : Prop where
 
 def Below (t s : UserMachine I κ) : Prop := ∃ x, t = { s with threads := x } ∧ AllUnder x s.threads
 
-def busy : Thread I κ → Bool
+def busy : Thread I κ → Bol
   | .running .. => true
   | _ => false
 
@@ -93,7 +93,7 @@ theorem Under.same {t u v : Thread I κ} (b : Under t v) (e : v = u) (no : busy 
   · cases no
 
 /-- A modelled thread is not stuck, so its tree starts as the larger one does. -/
-def Starts (t : Thread I κ) (r : Regs) (d : Bool) : Prog Regs → Prop
+def Starts (t : Thread I κ) (r : Regs) (d : Bol) : Prog Regs → Prop
   | .ask q k => ∃ j, t = .running r d (.ask q j) ∧ ∀ a, (j a).Below (k a)
   | u => t = .running r d u
 
@@ -177,7 +177,7 @@ theorem kernelAnswer (b : AllUnder x s.threads) {i q a e}
       simp only [UserMachine.peek, lent b]
       rfl
     exact same ▸ ⟨_, .peek, x, rfl, b⟩
-  | pinLoose junk => exact input b ▸ ⟨_, .pinLoose junk, x, rfl, b⟩
+  | pinLose junk => exact input b ▸ ⟨_, .pinLose junk, x, rfl, b⟩
   | _ => exact ⟨_, by constructor <;> assumption, x, rfl, b⟩
 
 theorem Under.covered {t u : Thread I κ} {x i} (b : Under t u) (live : t.Modelled K x i) :

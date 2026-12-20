@@ -10,22 +10,22 @@ from Rattle.body.specs.Lemmas.Built use
 from Rattle.body.specs.Meaning use place_of, place_within, step_from
 from Rattle.body.specs.Moves use same_place
 from Rattle.body.specs.Storage use
-    Stored, all_from, has_at, has_its_flag, is_built, is_flagged, is_place, is_reached_by, is_root,
+    Stored, all_from, has_at, has_its_flag, is_built, is_flagged, is_place, is_reached_by, is_rot,
     same_step
 use Rattle.body.specs.Syntax
-from Rattle.body.specs.Syntax use root_of, variable
+from Rattle.body.specs.Syntax use rot_of, variable
 from Rattle.body.types use
     function-Declaration as Declaration, handle-Body as Body, handle-Variable as Variable,
     place-Entry as Entry, place-Place as Place, place-Step as Step
 from Rattle.types.types use table-Ty as Ty
 from RattleLanguage.Options use any
-from RattleLemmas.Proofs.Tests use eq_of_eqb, false_of_not, lt_of_ltb, not-eqb_of_ne
+from RattleLemmas.Profs.Tests use eq_of_eqb, false_of_not, lt_of_ltb, not-eqb_of_ne
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use below_or_beyond, both_true, same_some
 from RattleLists.Elements use at_take, is_below
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length, take
-from std.Bool use false, false≢true, ◌&&◌
+from std.Bol use false, false≢true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -55,10 +55,10 @@ same_variables : (x y a b : ℕ)
 same_variables x y a b onto back = grind_qf
 
 mod _ (number : Ty → ℕ) (it : Stored) where
-  root_of_step : (base : Syntax.Place) (step : Step) (ty : ℕ)
-      → root_of (step_from number it base step ty) ≡ root_of base
-  root_of_step _ Step.Deref _ = refl
-  root_of_step _ _ _ = refl
+  rot_of_step : (base : Syntax.Place) (step : Step) (ty : ℕ)
+      → rot_of (step_from number it base step ty) ≡ rot_of base
+  rot_of_step _ Step.Deref _ = refl
+  rot_of_step _ _ _ = refl
 
   base_is_not_indexed : (base : Syntax.Place) (step : Step) (ty : ℕ)
       → is_indexed (step_from number it base step ty) ≡ false
@@ -86,7 +86,7 @@ mod _ (number : Ty → ℕ) (it : Stored) where
       (found : get_elem? it.places place.field-0 ≡ Some entry) where
     variable_within : (fuel : ℕ)
         → entry.from ≡ None
-        → place_within number it (suc fuel) place ≡ variable entry.root.field-0
+        → place_within number it (suc fuel) place ≡ variable entry.rot.field-0
     variable_within _ from = rw (found, from)
 
     step_within : (fuel : ℕ) (parent : Place) (step : Step)
@@ -98,26 +98,26 @@ mod _ (number : Ty → ℕ) (it : Stored) where
 -- What `is_place` says of each kind of entry.
 mod _ (it : Stored) (places : IsTrue (all_from 0 (is_place it) it.places)) (place : ℕ)
     (entry : Entry) (found : get_elem? it.places place ≡ Some entry) where
-  root_tests :
+  rot_tests :
       entry.from ≡ None
-      → IsTrue (has_at it.roots entry.root.field-0 λ root. eqb root.field-0 place)
+      → IsTrue (has_at it.rots entry.rot.field-0 λ rot. eqb rot.field-0 place)
         × IsTrue (
-            has_at it.declarations entry.root.field-0
+            has_at it.declarations entry.rot.field-0
               λ declared. eqb declared.ty.index entry.ty.index)
-  root_tests from =
+  rot_tests from =
       both_true _ _ (rw from at (all_at (is_place it) it.places place entry places found))
 
   step_tests : (parent : Place) (step : Step)
       → entry.from ≡ Some (parent, step)
       → (parent.field-0 < place)
         × IsTrue
-            (has_at it.places parent.field-0 λ above. eqb above.root.field-0 entry.root.field-0)
+            (has_at it.places parent.field-0 λ above. eqb above.rot.field-0 entry.rot.field-0)
         × (any (is_reached_by parent step) (take place it.places) ≡ false)
   step_tests parent step from =
       let (first, is_new) =
         both_true _ _ (rw from at (all_at (is_place it) it.places place entry places found)) in
-      let (is_earlier, same_root) = both_true _ _ first in
-      (lt_of_ltb parent.field-0 place is_earlier, same_root, false_of_not _ is_new)
+      let (is_earlier, same_rot) = both_true _ _ first in
+      (lt_of_ltb parent.field-0 place is_earlier, same_rot, false_of_not _ is_new)
 
 entry_at : {A : Type 0} (entries : List A) (index : ℕ)
     → index < length entries
@@ -183,23 +183,23 @@ mod _ (it : Stored) (places : IsTrue (all_from 0 (is_place it) it.places)) where
           → get_elem? it.places place.field-0 ≡ Some entry
           → entry.from ≡ Some (parent, step)
           → get_elem? it.places parent.field-0 ≡ Some above
-          → above.root.field-0 ≡ entry.root.field-0
+          → above.rot.field-0 ≡ entry.rot.field-0
           → Holds parent above
           → Holds place entry)
       → (limit : ℕ) (place : Place) (entry : Entry) → place.field-0 < limit
       → get_elem? it.places place.field-0 ≡ Some entry
       → Holds place entry
   by_parent _ _ _ zero _ _ below _ = absurd omega
-  by_parent Holds at_root at_step (suc limit) place entry below found =
-      let earlier = by_parent Holds at_root at_step limit in
+  by_parent Holds at_rot at_step (suc limit) place entry below found =
+      let earlier = by_parent Holds at_rot at_step limit in
       elim (by_origin entry.from) [
-        | inl from ↦ at_root place entry found from
+        | inl from ↦ at_rot place entry found from
         | inr (parent, step, from) ↦
             let (is_earlier, has_parent, _) =
               step_tests it places place.field-0 entry found parent step from in
-            let (above, is_above, same_root) = has_at_found it.places parent.field-0 _ has_parent in
+            let (above, is_above, same_rot) = has_at_found it.places parent.field-0 _ has_parent in
             at_step place parent step entry above found from is_above
-              (eq_of_eqb above.root.field-0 entry.root.field-0 same_root)
+              (eq_of_eqb above.rot.field-0 entry.rot.field-0 same_rot)
               (earlier parent above omega is_above)
       ]
 
@@ -242,14 +242,14 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
   pub of_variable : (place : Place) (entry : Entry)
       → get_elem? it.places place.field-0 ≡ Some entry
       → entry.from ≡ None
-      → (place_of number it place ≡ variable entry.root.field-0)
-        × ((declared : Declaration) × (get_elem? it.declarations entry.root.field-0 ≡ Some declared)
+      → (place_of number it place ≡ variable entry.rot.field-0)
+        × ((declared : Declaration) × (get_elem? it.declarations entry.rot.field-0 ≡ Some declared)
             × (declared.ty ≡ entry.ty))
   unfolding place_of
   of_variable place entry found from =
       let (declared, is_declared, same) =
-        has_at_found it.declarations entry.root.field-0 _
-          (root_tests it places place.field-0 entry found from).1 in
+        has_at_found it.declarations entry.rot.field-0 _
+          (rot_tests it places place.field-0 entry found from).1 in
       (variable_within number it place entry found place.field-0 from, (declared, is_declared,
         same_entry declared.ty entry.ty (eq_of_eqb declared.ty.index entry.ty.index same)))
 
@@ -268,27 +268,27 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
               (fuel_is_enough it places number place.field-0 (suc parent.field-0) parent is_earlier
                 omega))
 
-  root_entry : (x : ℕ) (place : Place)
-      → get_elem? it.roots x ≡ Some place
+  rot_entry : (x : ℕ) (place : Place)
+      → get_elem? it.rots x ≡ Some place
       → (entry : Entry) × (get_elem? it.places place.field-0 ≡ Some entry)
-        × (entry.root.field-0 ≡ x)
+        × (entry.rot.field-0 ≡ x)
         × (entry.from ≡ None)
-  root_entry x place is_root_of =
+  rot_entry x place is_rot_of =
       let (entry, found, passes) =
         has_at_found it.places place.field-0 _
-          (all_at (is_root it) it.roots x place (built_parts it body built).roots is_root_of) in
+          (all_at (is_rot it) it.rots x place (built_parts it body built).rots is_rot_of) in
       let (same, has_no_parent) = both_true _ _ passes in
-      (entry, found, eq_of_eqb entry.root.field-0 x same,
+      (entry, found, eq_of_eqb entry.rot.field-0 x same,
         elim (by_origin entry.from) [
           | inl from ↦ from
           | inr (_, _, from) ↦ absurd (false≢true (rw from at has_no_parent))
         ])
 
-  pub of_root : (x : Variable) (place : Place)
-      → get_elem? it.roots x.field-0 ≡ Some place
+  pub of_rot : (x : Variable) (place : Place)
+      → get_elem? it.rots x.field-0 ≡ Some place
       → place_of number it place ≡ variable x.field-0
-  of_root x place is_root_of =
-      let (entry, found, same, from) = root_entry x.field-0 place is_root_of in
+  of_rot x place is_rot_of =
+      let (entry, found, same, from) = rot_entry x.field-0 place is_rot_of in
       (of_variable place entry found from).0 ∙ ap variable same
 
   pub variable_has_place : (x : ℕ) (declared : Declaration)
@@ -296,29 +296,29 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
       → (place : ℕ) × (entry : Entry) × (get_elem? it.places place ≡ Some entry)
         × (entry.ty ≡ declared.ty)
   variable_has_place x declared is_declared =
-      let count = eq_of_eqb _ _ (built_parts it body built).root_count in
-      let inside : x < length it.roots =
+      let count = eq_of_eqb _ _ (built_parts it body built).rot_count in
+      let inside : x < length it.rots =
         omega (count, is_below it.declarations x {a = declared} is_declared) in
-      let place = get_or it.roots x (record { field-0 = 0 }) in
+      let place = get_or it.rots x (record { field-0 = 0 }) in
       let (entry, found, same, from) =
-        root_entry x place (get_elem?-eq-get_or it.roots (record { field-0 = 0 }) {n = x} inside) in
+        rot_entry x place (get_elem?-eq-get_or it.rots (record { field-0 = 0 }) {n = x} inside) in
       let (other, also, has_its_type) = (of_variable place entry found from).1 in
       let is_same : other ≡ declared =
         same_some {a = other} {b = declared}
           (sym also ∙ ap (get_elem? it.declarations) same ∙ is_declared) in
       (place.field-0, entry, found, sym has_its_type ∙ ap (λ (its : Declaration). its.ty) is_same)
 
-  pub root_is_stored : (place : Place) (entry : Entry)
+  pub rot_is_stored : (place : Place) (entry : Entry)
       → get_elem? it.places place.field-0 ≡ Some entry
-      → root_of (place_of number it place) ≡ entry.root.field-0
-  root_is_stored place entry =
-      by_parent it places (λ at its. root_of (place_of number it at) ≡ its.root.field-0)
-        (λ at its found from. ap root_of (of_variable at its found from).0)
-        (λ at parent step its _ found from _ same_root above.
-          ap root_of (of_step at parent step its found from).1
-          ∙ root_of_step number it (place_of number it parent) step (number its.ty)
+      → rot_of (place_of number it place) ≡ entry.rot.field-0
+  rot_is_stored place entry =
+      by_parent it places (λ at its. rot_of (place_of number it at) ≡ its.rot.field-0)
+        (λ at its found from. ap rot_of (of_variable at its found from).0)
+        (λ at parent step its _ found from _ same_rot above.
+          ap rot_of (of_step at parent step its found from).1
+          ∙ rot_of_step number it (place_of number it parent) step (number its.ty)
           ∙ above
-          ∙ same_root)
+          ∙ same_rot)
         (suc place.field-0) place entry omega
 
   abbrev IsToldApart : Place → Type 0
@@ -328,39 +328,39 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
       → is_indexed (place_of number it b) ≡ false
       → same_place (place_of number it a) (place_of number it b) ≡ eqb a.field-0 b.field-0
 
-  root_differs : (a b : Place) (its other : Entry) (parent : Place) (step : Step)
+  rot_differs : (a b : Place) (its other : Entry) (parent : Place) (step : Step)
       → get_elem? it.places a.field-0 ≡ Some its
       → get_elem? it.places b.field-0 ≡ Some other
       → its.from ≡ None
       → other.from ≡ Some (parent, step)
       → a.field-0 ≡ b.field-0
       → ⊥
-  root_differs a b its other parent step found also from its_from same = cc
+  rot_differs a b its other parent step found also from its_from same = cc
 
-  root_is_told_apart : (b : Place) (other : Entry)
+  rot_is_told_apart : (b : Place) (other : Entry)
       → get_elem? it.places b.field-0 ≡ Some other
       → other.from ≡ None
       → IsToldApart b
-  root_is_told_apart b other also its_from a its found _ = elim (by_origin its.from) [
+  rot_is_told_apart b other also its_from a its found _ = elim (by_origin its.from) [
     | inl from ↦
         let (x, is_x, at_a) =
-          has_at_found it.roots its.root.field-0 _
-            (root_tests it places a.field-0 its found from).0 in
+          has_at_found it.rots its.rot.field-0 _
+            (rot_tests it places a.field-0 its found from).0 in
         let (y, is_y, at_b) =
-          has_at_found it.roots other.root.field-0 _
-            (root_tests it places b.field-0 other also its_from).0 in
+          has_at_found it.rots other.rot.field-0 _
+            (rot_tests it places b.field-0 other also its_from).0 in
         rw ((of_variable a its found from).0, (of_variable b other also its_from).0)
-          (same_variables its.root.field-0 other.root.field-0 a.field-0 b.field-0
+          (same_variables its.rot.field-0 other.rot.field-0 a.field-0 b.field-0
             (λ same. cc only (same, is_x, is_y, eq_of_eqb x.field-0 a.field-0 at_a,
               eq_of_eqb y.field-0 b.field-0 at_b))
             λ same. cc only (same, found, also))
     | inr (parent, step, from) ↦
         rw ((of_step a parent step its found from).1, (of_variable b other also its_from).0)
-          ((variable_is_no_step number it other.root.field-0 (place_of number it parent) step
+          ((variable_is_no_step number it other.rot.field-0 (place_of number it parent) step
               (number its.ty)).1
             ∙ sym (
                 not-eqb_of_ne a.field-0 b.field-0 λ same.
-                  root_differs b a other its parent step also found its_from from (sym same)))
+                  rot_differs b a other its parent step also found its_from from (sym same)))
   ]
 
   step_is_told_apart : (b q : Place) (t : Step) (other : Entry)
@@ -374,11 +374,11 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
       elim (by_origin its.from) [
         | inl from ↦
             rw ((of_variable a its found from).0, is_step)
-              ((variable_is_no_step number it its.root.field-0 (place_of number it q) t
+              ((variable_is_no_step number it its.rot.field-0 (place_of number it q) t
                   (number other.ty)).0
                 ∙ sym (
                     not-eqb_of_ne a.field-0 b.field-0
-                      (root_differs a b its other q t found also from its_from)))
+                      (rot_differs a b its other q t found also from its_from)))
         | inr (p, s, from) ↦
             let (parent, has_parent, _) =
               has_at_found it.places p.field-0 _
@@ -403,7 +403,7 @@ mod _ (number : Ty → ℕ) (it : Stored) (body : Body) (built : IsTrue (is_buil
   same_place_is_same_handle a b inside also_inside =
       let (its, found) = entry_at it.places a.field-0 inside in
       let (other, also) = entry_at it.places b.field-0 also_inside in
-      by_parent it places (λ at _. IsToldApart at) root_is_told_apart
+      by_parent it places (λ at _. IsToldApart at) rot_is_told_apart
         (λ at parent step entry _ is_there from _ _.
           step_is_told_apart at parent step entry is_there from)
         (suc b.field-0) b other omega also a its found

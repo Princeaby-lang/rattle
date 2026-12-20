@@ -15,11 +15,11 @@ open Sem
 variable {α : Type}
 
 /-- The list without some of the elements that are `optional`. -/
-def dropAny (optional : α → Bool) : List α → Sem (List α)
+def dropAny (optional : α → Bol) : List α → Sem (List α)
   | [] => pure []
   | x :: rest => do
     let kept ← dropAny optional rest
-    let keep ← if optional x then anyBool else pure true
+    let keep ← if optional x then anyBol else pure true
     pure (if keep then x :: kept else kept)
 
 /-- The check of the start may pass code that cannot be read. -/
@@ -103,7 +103,7 @@ def valueWrites (offset bytes : Nat) (v : Bits 512) : Sem (List AreaWrite) := do
   pure ((← valueParts bytes).map fun p =>
     ⟨offset + p.1, p.2, fun loc => storeAs .bytewise .plain loc (v >>> (8 * p.1))⟩)
 
-def XsaveField.writes (r : Regs) (paddingFree : Bool) (c : XsaveField) : Sem (List AreaWrite) :=
+def XsaveField.writes (r : Regs) (paddingFree : Bol) (c : XsaveField) : Sem (List AreaWrite) :=
   if paddingFree && c.used <ᵇ c.bytes then do
     valueWrites c.offset (← anyOf c.used [c.bytes]) ((c.get r).splice (8 * c.used) (← anyBits 48))
   else valueWrites c.offset c.bytes (c.get r)
@@ -165,7 +165,7 @@ def stopNotifications : Sem Unit :=
 /-- After a fault each field may hold its old or new value, or with `tiles` or `faultResetsFields`
 its initial one, but PKRU is kept. Notifications stay off; if on, their component changes only where
 a source was accepted. `probe` runs beside the loads, and its fault changes nothing. -/
-def restoreFields (tiles : Bool) (probe : Sem Unit) (sources : List (XsaveField × Sem RegUpdate)) :
+def restoreFields (tiles : Bol) (probe : Sem Unit) (sources : List (XsaveField × Sem RegUpdate)) :
     Sem Unit := do
   let results := (← par probe (parAll (sources.map fun s => attempt s.2))).2
   let updates := results.filterMap Sum.getRight?

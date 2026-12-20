@@ -9,7 +9,7 @@ from Rattle.specializer_passes.specs.Lemmas.Nesting use
     IsLeaf, acting, addressing, closer_is_inner, listing_is_nested
 from Rattle.specializer_passes.specs.Lemmas.Order use arms_begin, arms_end
 from Rattle.specializer_passes.specs.Needed use
-    HoldsOfNeeded, IsCaseOf, Leads, Needs, choosing, falls_through, flows, joining, leaving, onward,
+    HoldsOfNeeded, IsCaseOf, Leads, Needs, chosing, falls_through, flows, joining, leaving, onward,
     reads
 from Rattle.specializer_passes.specs.Nested use IsEnd, IsNested, c_at, is_final, op_at
 from Rattle.specializer_rules.specs.Building use can_be_read
@@ -25,9 +25,9 @@ from RattleSpecializer.Meaning use
     acts, allocates, also, at, encloses, ends, exits, faults, frame_of, goes_on, last_arm, leaves,
     next_arm, repeats, returns, skips, switches, tests
 from RattleTables.Table use IsIn
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, length
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -62,7 +62,7 @@ mod _ {store : Store} {listing : Listing} where
             rw same (own (rw same at (needed_can_be_read needs))))
           λ other. holds value (flows next leads (grind_qf only other) needs)
 
-    -- Also into a storage, a block or a loop, and past the end of all but a loop.
+    -- Also into a storage, a block or a lop, and past the end of all but a lop.
     pub holds_next : (next : ℕ)
         → (falls_through (op_at listing here) ≡ true) × (here < length listing)
         → next ≡ suc here
@@ -90,7 +90,7 @@ mod _ {store : Store} {listing : Listing} where
         → IsCaseOf listing here case
         → next ≡ suc case
         → HoldsOfNeeded store listing P next
-    holds_in_arm case next is own is_next = holds_unread next is refl (choosing case is own is_next)
+    holds_in_arm case next is own is_next = holds_unread next is refl (chosing case is own is_next)
 
     pub holds_past_arm : (start end : ℕ)
         → IsCaseOf listing start here
@@ -105,7 +105,7 @@ mod _ {store : Store} {listing : Listing} where
 
 -- ## What is needed is ready
 
-abbrev is_straight : Op → Bool
+abbrev is_straight : Op → Bol
 is_straight Op.exit = false
 is_straight Op.switch = false
 is_straight Op.case = false
@@ -143,7 +143,7 @@ mod _ (it : Frame) (nested : IsNested it.listing) where
       → (falls_through (op here) ≡ true) × (here < length it.listing) × (next ≡ suc here)
   only_onward _ (onward falls inside is_next) = (falls, inside, is_next)
   only_onward straight (leaving is _ _) = absurd (false≢true (rw is at straight))
-  only_onward straight (choosing _ is _ _) = absurd (false≢true (rw is at straight))
+  only_onward straight (chosing _ is _ _) = absurd (false≢true (rw is at straight))
   only_onward straight (joining is _) = absurd (false≢true (rw is at straight))
 
   leaf_goes_straight : (kind : Op) → IsLeaf it kind → is_straight kind ≡ true
@@ -194,7 +194,7 @@ mod _ (it : Frame) (nested : IsNested it.listing) where
       → Covers ready end
   at_end Op.end_storage (is, _) _ = entering (ap is_straight is) (reads_nothing _ _ is refl)
   at_end Op.end_block (is, _) _ = entering (ap is_straight is) (reads_nothing _ _ is refl)
-  at_end Op.end_loop (is, _) _ = entering (ap is_straight is) (reads_nothing _ _ is refl)
+  at_end Op.end_lop (is, _) _ = entering (ap is_straight is) (reads_nothing _ _ is refl)
   at_end Op.end_switch (is, _) _ = entering (ap is_straight is) (reads_nothing _ _ is refl)
   at_end Op.case _ never = absurd (false≢true never)
   at_end _ _ never = absurd (false≢true never)
@@ -214,7 +214,7 @@ mod _ (it : Frame) (nested : IsNested it.listing) where
       by_row (reads_nothing _ _ is refl) λ value next leads _ needs. elim leads [
         | onward falls _ _ ↦ absurd (false≢true (rw is at falls))
         | leaving other _ _ ↦ absurd (cc only (is, other))
-        | choosing _ other _ _ ↦ absurd (cc only (is, other))
+        | chosing _ other _ _ ↦ absurd (cc only (is, other))
         | joining _ found ↦
             later value (rw (one_end nested start next end (rw own at found) last) at needs)
       ]
@@ -236,7 +236,7 @@ mod _ (it : Frame) (nested : IsNested it.listing) where
     | onward falls _ _ ↦ absurd (false≢true (rw is at falls))
     | leaving other _ _ ↦ absurd (cc only (is, other))
     | joining other _ ↦ absurd (cc only (is, other))
-    | choosing case _ own is_next ↦
+    | chosing case _ own is_next ↦
         let late = (nested.starts case (ap closes own.0)).0 in
         let (found, closing, early) = nested.cases case own.0 in
         let same = one_end nested here found end (rw own.1 at closing) last in
@@ -305,7 +305,7 @@ mod _ (it : Frame) (nested : IsNested it.listing) where
     statement_covers (leaves (exits {depth} {there} is found fewer)) can covered _ =
         by_row can λ value next leads _ needs. elim leads [
           | onward falls _ _ ↦ absurd (false≢true (rw is at falls))
-          | choosing _ other _ _ ↦ absurd (cc only (is, other))
+          | chosing _ other _ _ ↦ absurd (cc only (is, other))
           | joining other _ ↦ absurd (cc only (is, other))
           | leaving _ target last ↦
               fewer value (covered depth _ next there found target last value needs)

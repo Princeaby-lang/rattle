@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- When a loop's first turn may be written out before it.
+-- When a lop's first turn may be written out before it.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Program use
-    Binds, IsLoop, Program, SameHeader, has_third, is_jump_to, kind_at, nothing, op_at, third
+    Binds, IsLop, Program, SameHeader, has_third, is_jump_to, kind_at, nothing, op_at, third
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
 
@@ -24,7 +24,7 @@ moved start len op = record op {
   c = cond (has_third op.kind) (shift start len op.c) op.c;
 }
 
-abbrev pub is_aimed : Kind → Bool
+abbrev pub is_aimed : Kind → Bol
 is_aimed Kind.Label = true
 is_aimed Kind.Jump = true
 is_aimed Kind.Branch = true
@@ -36,16 +36,16 @@ aimed fresh op = record op { c = cond (is_aimed op.kind) (fresh op.c) op.c }
 abbrev pub IsOutside : (start end index : ℕ) → Type 0
 IsOutside start end index = (index < start) ⊎ (end < index)
 
--- The loop has no loop inside, and no run falls out of it.
+-- The lop has no lop inside, and no run falls out of it.
 pub record IsInnermost (old : Program) (own start end : ℕ) : Type 0 where
-  pub loop : IsLoop old own start end
+  pub lop : IsLop old own start end
   pub is_innermost : (position : ℕ)
       → start < position
       → position < end
-      → ¬ (kind_at old position ≡ Kind.Loop) × ¬ (kind_at old position ≡ Kind.EndLoop)
+      → ¬ (kind_at old position ≡ Kind.Lop) × ¬ (kind_at old position ≡ Kind.EndLop)
   pub is_closed : falls_through (op_at old (end - 1)) ≡ false
 
--- Up to `count`, nothing after the loop reads what it computes.
+-- Up to `count`, nothing after the lop reads what it computes.
 abbrev pub IsPrivate : Program → (start end count : ℕ) → Type 0
 IsPrivate old start end count =
     (position : ℕ)
@@ -53,7 +53,7 @@ IsPrivate old start end count =
     → let op = op_at old position in
       IsOutside start end op.a × IsOutside start end op.b × IsOutside start end (third op)
 
--- The old body is the first turn, with labels of its own, and the loop has moved below it.
+-- The old body is the first turn, with labels of its own, and the lop has moved below it.
 pub record Peels (old new : Program) : Type 0 where
   pub own : ℕ
   pub start : ℕ

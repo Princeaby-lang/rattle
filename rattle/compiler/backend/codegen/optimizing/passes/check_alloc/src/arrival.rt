@@ -18,7 +18,7 @@ use wide_low::Loc;
 
 /// In this file alone, a `Val::Entry` among the values of `before` names a location after
 /// allocation.
-fn choose<M: Machine>(before: &mut Side, x: Loc, val: Val)
+fn chose<M: Machine>(before: &mut Side, x: Loc, val: Val)
     requires { SideFit before.old × LimitsFit before.old.limits }
     ensures { Chose M-Machine.target before.old before.new }
 {
@@ -27,7 +27,7 @@ fn choose<M: Machine>(before: &mut Side, x: Loc, val: Val)
     }
 }
 
-fn is_met(st: &State, e: Equation) -> bool
+fn is_met(st: &State, e: Equation) -> bol
     requires { SideFit st.now.before }
     ensures { result ≡ true → Met (side_of st.now.before) e }
 {
@@ -56,7 +56,7 @@ fn is_met(st: &State, e: Equation) -> bool
 }
 
 /// Whether the equations of block 0 can hold where the call starts. It has to have one run.
-pub fn holds<M: Machine>(st: &mut State, entries: &Entries) -> bool
+pub fn holds<M: Machine>(st: &mut State, entries: &Entries) -> bol
     requires { Ready_ st.old × EntriesOk entries.now 1 }
     ensures state_ok { StateFit st.new }
     ensures arrives { result ≡ true → Arrives M-Machine.target entries.now }
@@ -72,9 +72,9 @@ pub fn holds<M: Machine>(st: &mut State, entries: &Entries) -> bool
             Equation::Same {
                 before: x,
                 after: l,
-            } => choose::<M>(&mut st.before, x, Val::Entry { loc: l }),
+            } => chose::<M>(&mut st.before, x, Val::Entry { loc: l }),
             Equation::BeforeIs { before: x, value } => {
-                choose::<M>(&mut st.before, x, Val::Const { value })
+                chose::<M>(&mut st.before, x, Val::Const { value })
             }
             Equation::AfterIs { .. } => {}
         }

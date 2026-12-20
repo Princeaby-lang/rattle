@@ -30,7 +30,7 @@ from Rattle.mir_optimizer.specs.Traversal.Scoping use
     IsAllowed, IsScoped, NamesOnly, ReadsOnly, below
 from Rattle.mir_optimizer.specs.Traversal.Walking use
     IsLanewise, IsLeaf, Rewrites, RewritesArms, RewritesStatement, Within, rewrite_arm,
-    rewrite_block, rewrite_cond, rewrite_leaf, rewrite_loop, rewrite_next, rewrite_nothing,
+    rewrite_block, rewrite_cond, rewrite_leaf, rewrite_lop, rewrite_next, rewrite_nothing,
     rewrite_otherwise, rewrite_storage, rewrite_switch
 from Rattle.mir_optimizer.specs.Traversal.Writing use after_writing
 from Rattle.mir_optimizer.types use passes-sweep-usages-Fate as Fate
@@ -40,14 +40,14 @@ from RattleDenotation.Tables use late_method
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Rvalue, Statement, VectorOp, assign, block, call, copy,
-    function_pointer, label, loop, operand, skip, switch, vector, with_storage, with_witness, ◌⨾◌
+    function_pointer, label, lop, operand, skip, switch, vector, with_storage, with_witness, ◌⨾◌
 from RattleMirOptimizer.Copying use
-    Copies, CopiesArms, Guest, Host, are_empty, copy_arm, copy_block, copy_loop, copy_nothing,
+    Copies, CopiesArms, Guest, Host, are_empty, copy_arm, copy_block, copy_lop, copy_nothing,
     copy_otherwise, drop_assignment, drop_label, drop_vector, join_assignment, join_call,
     join_vector, names
 from RattleMirOptimizer.Promote.Reads use callee_operands
 from RattleMirOptimizer.Renaming use SameOperand
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -69,7 +69,7 @@ needed_is_live Fate.Dead never _ = absurd (cc only never)
 needed_is_live Fate.Live _ _ = refl
 needed_is_live (Fate.Joined other) _ apart = absurd (apart other refl)
 
-in_either_case : (P : Body → Type 0) (test : Bool) {yes no : Body}
+in_either_case : (P : Body → Type 0) (test : Bol) {yes no : Body}
     → (test ≡ true → P yes)
     → (test ≡ false → P no)
     → P (cond test yes no)
@@ -104,7 +104,7 @@ names_receiver _ _ _ _ h own = ((own, h.0.1), tt)
 nothing_within :
     (P : Statement → Type 0) (depth : ℕ) (it : Statement) → IsLeaf depth it → Within P it
 nothing_within _ _ (block _) never = absurd never
-nothing_within _ _ (loop _) never = absurd never
+nothing_within _ _ (lop _) never = absurd never
 nothing_within _ _ (with_storage _ _ _) never = absurd never
 nothing_within _ _ (with_witness _ _ _ _ _) never = absurd never
 nothing_within _ _ (Statement.cond _ _ _) never = absurd never
@@ -118,16 +118,16 @@ pub scoped_after_leaf : (size count depth : ℕ) (it : Statement) (old : Body) {
     → NamesOnly (below size) it
     → IsScoped count old
     → IsScoped count new
-scoped_after_leaf size count depth it old same room leaf named =
+scoped_after_leaf size count depth it old same rom leaf named =
     after_statement count it old same
-      (names_more {P = below size} {Q = below count} (λ _ own. omega only (own, room)) it named,
+      (names_more {P = below size} {Q = below count} (λ _ own. omega only (own, rom)) it named,
         nothing_within _ depth it leaf)
 
 mod _ (host : Host) (types : List Written) (fate : Local → Fate) where
   abbrev w : Count
   w = record { context = context_in host; types = types; fate = fate }
 
-  abbrev is_dead : Local → Bool
+  abbrev is_dead : Local → Bol
   is_dead x = is_unread (fate x)
 
   abbrev g : Guest
@@ -352,8 +352,8 @@ mod _ (host : Host) (types : List Written) (fate : Local → Fate) where
         subst (Becomes depth s) (sym written) (leaf_alone depth s leaf h)
     statement_copies (rewrite_block body) _ inside =
         λ _ _. copies_next host g (copy_block (body_copies body None inside))
-    statement_copies (rewrite_loop body) _ inside =
-        λ _ _. copies_next host g (copy_loop (body_copies body None inside))
+    statement_copies (rewrite_lop body) _ inside =
+        λ _ _. copies_next host g (copy_lop (body_copies body None inside))
     statement_copies (rewrite_storage {x} {ty} {before} {kept} same body) _ inside =
         copies_storage host g x ty before kept
           (same.0, ap std.Option.some (sym same.1), ap (concrete (context_in host)) (sym same.2))

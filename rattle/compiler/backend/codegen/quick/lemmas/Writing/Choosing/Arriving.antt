@@ -8,15 +8,15 @@ from Rattle.flat.specs.Internal.Writing.Effects use
     AreApart, CanBeMade, CanMove, CanRead, KeepsBut, Symbols, place_of, word_at
 from Rattle.flat.specs.Internal.Writing.Emitting use
     AreArrivals, IsHomeOf, none_came, one_came, placed, start_of, waiting_of
-from Rattle.flat.specs.Internal.Writing.Moving use Moves, Received, Receives, room_from, spent
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Advancing use
-    HasRoom, is_that_step, room_is_low, rooms_are_apart, shows_next
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Departing use is_placed
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Leaving use apart_with, was_placed
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Narrowing use low_is_narrow
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Operands use may_write_slot
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Quiet use AreWords, blank_is_at_home
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Values use home_is_apart
+from Rattle.flat.specs.Internal.Writing.Moving use Moves, Received, Receives, rom_from, spent
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Advancing use
+    HasRom, is_that_step, rom_is_low, roms_are_apart, shows_next
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Departing use is_placed
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Leaving use apart_with, was_placed
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Narrowing use low_is_narrow
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Operands use may_write_slot
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Quiet use AreWords, blank_is_at_home
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Values use home_is_apart
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use
     gpr_kept, keeps_less, register_fits, spent_is_scratch
 from Rattle.flat.specs.Lemmas.Writing.Lines.Shuffling use in_back, in_either, in_front
@@ -38,17 +38,17 @@ from Rattle.flat_machine.specs.Lines use Line
 from Rattle.flat_machine.specs.Live use Item, defines, is_float, value
 from Rattle.wide_run.specs.Run use Mem, go
 from Rattle.x64.specs.State use Core
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLemmas.Memory use can_read, load_bytes
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use allowed_of_each, load_bytes-lt, load_bytes_alike
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Memory use allowed_of_each, load_bytes-lt, load_bytes_alike
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use cond, false, not, true, ◌&&◌
+from std.Bol use cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -237,13 +237,13 @@ mod _ (it : Setup) where
             let valid = rw kind at (it.is_shaped.are_valid position (omega only just_after.0)) in
             grind_qf only (allowed, sides, valid, is_home.0, is_there, place)
 
-    has_room : HasRoom it (value position) (room_from from)
-    has_room = (occurs, by_place from is_place)
+    has_rom : HasRom it (value position) (rom_from from)
+    has_rom = (occurs, by_place from is_place)
       where
         by_place : (own : Place)
             → place_of own ≡ incoming_place it (key_of op)
-            → (room_from own ≡ 8)
-              ⊎ (room_from own ≡ 16) × (is_float it.program (value position) ≡ true)
+            → (rom_from own ≡ 8)
+              ⊎ (rom_from own ≡ 16) × (is_float it.program (value position) ≡ true)
         by_place (Place.Register _) place =
             let sides = rw kind at (it.is_shaped.sides_are_right position) in
             let valid = rw kind at (it.is_shaped.are_valid position (omega only just_after.0)) in
@@ -312,23 +312,23 @@ mod _ (it : Setup) where
       keeps : KeepsBut (spent from 0) core new
       keeps = received.keeps
 
-      loosely : KeepsBut [ 0 ] core new
-      loosely = keeps_less [ 0 ] keeps (spent_is_scratch from 0)
+      losely : KeepsBut [ 0 ] core new
+      losely = keeps_less [ 0 ] keeps (spent_is_scratch from 0)
 
       same_rsp : new.gpr 4 ≡ core.gpr 4
-      same_rsp = gpr_kept loosely 4 (omega only) (grind_qf only)
+      same_rsp = gpr_kept losely 4 (omega only) (grind_qf only)
 
       slot_is_low :
           (home.1 ≡ 0xffffffff)
-          ⊎ ¬ (home.1 ≡ 0xffffffff) × (home.1 + room_from from ≤ it.layout.first)
+          ⊎ ¬ (home.1 ≡ 0xffffffff) × (home.1 + rom_from from ≤ it.layout.first)
       slot_is_low =
           by_test (eqb home.1 0xffffffff) (λ missing. inl (grind_qf only missing))
             λ there.
               inr (grind_qf only there,
-                (room_is_low it _ _ home.1 has_room (rw there at is_home.1)).0)
+                (rom_is_low it _ _ home.1 has_rom (rw there at is_home.1)).0)
 
       slot_is_kept : (size offset : ℕ)
-          → (home.1 ≡ 0xffffffff) ⊎ (offset + size ≤ home.1) ⊎ (home.1 + room_from from ≤ offset)
+          → (home.1 ≡ 0xffffffff) ⊎ (offset + size ≤ home.1) ⊎ (home.1 + rom_from from ≤ offset)
           → load_bytes new.mem size (new.gpr 4 + offset)
             ≡ load_bytes core.mem size (core.gpr 4 + offset)
       slot_is_kept size offset apart = rw same_rsp (
@@ -392,13 +392,13 @@ mod _ (it : Setup) where
           let live = lasts.0 in
           let is_there : Occurs it.program it.homes item = (position, grind_qf only live) in
           let slot_stays =
-            λ (size offset : ℕ) (room : HasRoom it item size)
+            λ (size offset : ℕ) (rom : HasRom it item size)
                 (found : it.homes.slot (it.homes.life item) ≡ some offset).
               slot_is_kept size offset (
                 by_test (eqb home.1 0xffffffff) (λ missing. inl (grind_qf only missing))
                   λ there. inr (
-                    rooms_are_apart it item (value position) size _ offset home.1
-                      (position, grind_qf only kind, grind_qf only live) (room, has_room) found
+                    roms_are_apart it item (value position) size _ offset home.1
+                      (position, grind_qf only kind, grind_qf only live) (rom, has_rom) found
                       (rw there at is_home.1) spares.0)) in
           let still_alone =
             λ (register : ℕ) (found : it.homes.register (it.homes.life item) ≡ some register)
@@ -425,7 +425,7 @@ mod _ (it : Setup) where
                   inr (still_alone register found alone,
                     elim there [
                       | inl fills ↦
-                          inl (rw (loosely.registers register apart.0 (grind_qf only apart)) fills)
+                          inl (rw (losely.registers register apart.0 (grind_qf only apart)) fills)
                       | inr due ↦ inr due
                     ])
             ];
@@ -439,7 +439,7 @@ mod _ (it : Setup) where
                     let (alone, there) = wide.in_its_register register found in
                     let suits = rw float at (homes.registers item register is_there found).0 in
                     let kept =
-                      loosely.vectors register (grind_qf only suits) (grind_qf only suits) in
+                      losely.vectors register (grind_qf only suits) (grind_qf only suits) in
                     (still_alone register found alone,
                       elim there [ inl spells ↦ inl (rw kept spells) | inr due ↦ inr due ]);
               })
@@ -447,7 +447,7 @@ mod _ (it : Setup) where
             in_its_source = λ offset found due.
                 let apart : (home.1 ≡ 0xffffffff)
                     ⊎ (offset + 8 ≤ home.1)
-                    ⊎ (home.1 + room_from from ≤ offset) =
+                    ⊎ (home.1 + rom_from from ≤ offset) =
                   by_test (eqb home.1 0xffffffff) (λ missing. inl (grind_qf only missing))
                     λ there.
                       let own = homes.slots_are_sources _ home.1 (rw there at is_home.1) in
@@ -455,9 +455,9 @@ mod _ (it : Setup) where
                           homes.writes_are_apart position offset (value position) item
                             (grind_qf only kind) (grind_qf only live) (rw same own) found)) in
                       let even = (homes.sources _ _ found).2 in
-                      let sized : (room_from from ≡ 8)
-                          ⊎ (room_from from ≡ 16) × ¬ (offset ≡ home.1 + 8) =
-                        elim has_room.1 [
+                      let sized : (rom_from from ≡ 8)
+                          ⊎ (rom_from from ≡ 16) × ¬ (offset ≡ home.1 + 8) =
+                        elim has_rom.1 [
                           | inl narrow ↦ inl narrow
                           | inr (wide, float) ↦ inr (wide,
                               λ next.
@@ -520,7 +520,7 @@ mod _ (it : Setup) where
             fits = keeps.fits;
             does_not_give_up = shows.goes_on;
             frame = (refl, refl);
-            reserved = (same_rsp, gpr_kept loosely 14 (omega only) (grind_qf only));
+            reserved = (same_rsp, gpr_kept losely 14 (omega only) (grind_qf only));
             values = λ index. grind_qf only (is_here, kind);
             variables = λ _. inl refl;
             kept = λ item wanted lasts. other_stays item wanted (rw (← is_here) lasts);
@@ -551,7 +551,7 @@ mod _ (it : Setup) where
       received_keeps _ = record {
         rights = keeps.rights;
         registers =
-            λ register which. gpr_kept loosely register (grind_qf only which) (grind_qf only which);
+            λ register which. gpr_kept losely register (grind_qf only which) (grind_qf only which);
         bytes = λ address.
             let kept = received.bytes address in inl (refl, grind_qf only (kept, slot_is_low));
       }
@@ -570,7 +570,7 @@ mod _ (it : Setup) where
               (may_read_incoming shows from _ n sees came is_place,
                 λ is_slot.
                   may_write_slot it sees home.1
-                    (room_is_low it _ _ home.1 has_room (grind_qf only (is_home.1, is_slot))).0) in
+                    (rom_is_low it _ _ home.1 has_rom (grind_qf only (is_home.1, is_slot))).0) in
           (ran.new, ran.ran,
             is_that_step it (after now n) memory acts
               (shows_received more pushed n shows came ran.holds (is_here, quiet),

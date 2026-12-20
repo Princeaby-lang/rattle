@@ -13,8 +13,8 @@ from Rattle.parts.types use Trailer
 from Rattle.x64.types use BitsOp, Imm, Narrow, Op-Type as Op, Rm, ThreeOp, UnaryOp
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use of_ℤ, w32, w8
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌||◌
 
 pub any_Real : (o : ℕ) (w : Width) (r : ℕ) (q : Rm) (t : Trailer)
     → Real (any_width o w r q t).operands
@@ -52,7 +52,7 @@ pub alu_imm_Real : (d : ℕ) (q : Rm) (i : Imm) → Real (alu_imm d q i).operand
 alu_imm_Real d q (Imm.I8 n) h = h.1
 alu_imm_Real d q (Imm.I16 n) h = by (ltb n 0x80 || leb 0xff80 n) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Real
             (cond b
               (any_digit 0x82 Width.W16 d q (Trailer.One (n % 256)))
@@ -62,7 +62,7 @@ alu_imm_Real d q (Imm.I16 n) h = by (ltb n 0x80 || leb 0xff80 n) h
     by false e = e.1
 alu_imm_Real d q (Imm.I32 n) h = by (ltb n 0x80 || leb 0xffff_ff80 n) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Real
             (cond b
               (sized 0x83 Size.S32 d q (Trailer.One (n % 256)))
@@ -72,7 +72,7 @@ alu_imm_Real d q (Imm.I32 n) h = by (ltb n 0x80 || leb 0xffff_ff80 n) h
     by false e = e.1
 alu_imm_Real d q (Imm.I64 z) h = by (fits8 z) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Real
             (cond b
               (sized 0x83 Size.S64 d q (Trailer.One (of_ℤ w8 z)))
@@ -81,13 +81,13 @@ alu_imm_Real d q (Imm.I64 z) h = by (fits8 z) h
     by true e = e.1
     by false e = e.1
 
-pub extend-Real : (o : ℕ) (n : Narrow) (w : Bool) (d : Reg) (q : Rm)
+pub extend-Real : (o : ℕ) (n : Narrow) (w : Bol) (d : Reg) (q : Rm)
     → Real (extend o n w d q).operands
     → (d.n < 32) × RealRm q
 extend-Real o Narrow.N8 w d q h = (omega h.0, h.1)
 extend-Real o Narrow.N16 w d q h = (omega h.0, h.1)
 
-pub scalar-Real : (o : ℕ) (t : Float) (w : Bool) (r : ℕ) (q : Rm)
+pub scalar-Real : (o : ℕ) (t : Float) (w : Bol) (r : ℕ) (q : Rm)
     → Real (scalar o t w r q).operands
     → (r < 32) × RealRm q
 scalar-Real o Float.F32 w r q h = (omega h.0, h.1)
@@ -102,7 +102,7 @@ pub convert-Real :
 convert-Real Float.F32 r q h = (omega h.0, h.1)
 convert-Real Float.F64 r q h = (omega h.0, h.1)
 
-pub constant_Reg : (d : Reg) (v : ℕ) (a b : Bool) → Real (constant_by a b d v).operands → d.n < 32
+pub constant_Reg : (d : Reg) (v : ℕ) (a b : Bol) → Real (constant_by a b d v).operands → d.n < 32
 constant_Reg d v true b h = omega h
 constant_Reg d v false true h = omega h.1
 constant_Reg d v false false h = omega h
@@ -112,7 +112,7 @@ pub imul_real : (s : Size) (d : Reg) (p : Rm) (z : ℤ)
     → (d.n < 32) × RealRm p
 imul_real s d p z h = by (fits8 z) h
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → Real
             (cond b
               (sized 0x6b s d.n p (Trailer.One (of_ℤ w8 z)))

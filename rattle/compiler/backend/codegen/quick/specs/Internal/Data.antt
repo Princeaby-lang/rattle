@@ -16,7 +16,7 @@ from Rattle.flat.types use
     data-Form as Form, data-Lowerer as Lowerer, data-Type as Kept, fold-Address as Address
 from Rattle.flat_ir.specs.Meaning use number, word
 from Rattle.flat_ir.specs.Program use
-    Encloses, Program, is_loop, is_loop_end, lasting, op_at, shared
+    Encloses, Program, is_lop, is_lop_end, lasting, op_at, shared
 from Rattle.flat_ir.specs.Words use Word
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_rules.specs.Holding use Stands
@@ -36,9 +36,9 @@ from Rattle.x64_refinement.specs.Convention use padded
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Options use only_if
 from RattleLanguage.Value use byte, no_provenance, uninit
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -64,14 +64,14 @@ made_of l = record {
   objects = length l.b.objects;
   scope = l.b.scope;
   inner = l.inner;
-  rooms = l.b.objects;
+  roms = l.b.objects;
 }
 
--- It keeps the rooms that have been made since `inner` was set.
+-- It keeps the roms that have been made since `inner` was set.
 abbrev pub mark_for : Lowerer → Mark
 mark_for l =
     cond (ltb l.inner shared)
-      (record { objects = suc l.inner; inner = l.inner; rooms = []; shares = false })
+      (record { objects = suc l.inner; inner = l.inner; roms = []; shares = false })
       (lasting_among (length l.b.objects))
 
 abbrev pub code_of : Lowerer → Option ℕ
@@ -84,7 +84,7 @@ abbrev pub IsWord : Lowerer → (value : ℕ) → Type 0
 IsWord l = IsSide l.b false
 
 abbrev pub EachValue :
-    (Holds : (is_float : Bool) (value : ℕ) → Type 0) → Lowerer → Written-Datum → Datum → Type 0
+    (Holds : (is_float : Bol) (value : ℕ) → Type 0) → Lowerer → Written-Datum → Datum → Type 0
 EachValue Holds _ _ (scalar form at) = Holds (Data.is_float form) at
 EachValue Holds _ _ (vector at) = Holds true at
 EachValue Holds l it (words at) =
@@ -112,29 +112,29 @@ abbrev pub IsThere : Lowerer → Written-Datum → Type 0
 IsThere l it = HasValues l it (datum_of l it)
 
 -- The operation that gives this pointer makes an object.
-pub record IsRoomIn (outer : ℕ) (b : Builder) (pointer object size : ℕ) : Type 0 where
+pub record IsRomIn (outer : ℕ) (b : Builder) (pointer object size : ℕ) : Type 0 where
   pub has : IsSide b false pointer
   pub op : get_elem? b.ops pointer ≡ some (record (marker Kind.Frame object) { x = 1 })
-  pub room :
+  pub rom :
       get_elem? b.objects object ≡ some (record { size = padded size; align = 8; outer = outer })
 
-abbrev pub IsRoom : Builder → (pointer object size : ℕ) → Type 0
-IsRoom = IsRoomIn lasting
+abbrev pub IsRom : Builder → (pointer object size : ℕ) → Type 0
+IsRom = IsRomIn lasting
 
 abbrev pub IsAtOrAround : Builder → (object inner : ℕ) → Type 0
 IsAtOrAround b object inner = (object ≡ inner) ⊎ Encloses b.objects object inner
 
--- A room that `room` has made, and that is still open.
+-- A rom that `rom` has made, and that is still open.
 pub record IsMade (old new : Lowerer) (pointer object size : ℕ) : Type 0 where
-  pub is_room : IsRoomIn old.inner new.b pointer object size
+  pub is_rom : IsRomIn old.inner new.b pointer object size
   pub is_open :
       ((old.inner ≡ lasting) × (new.inner ≡ lasting))
       ⊎ (¬ (old.inner ≡ lasting) × IsAtOrAround new.b object new.inner)
 
--- Its room exists, or its variables do.
+-- Its rom exists, or its variables do.
 pub record IsVariable (l : Lowerer) (it : Written-Datum) : Type 0 where
   pub is_type : IsType it.ty
-  pub room : it.ty.form ≡ Form.Memory → (object : ℕ) × IsRoom l.b it.at object it.ty.size
+  pub rom : it.ty.form ≡ Form.Memory → (object : ℕ) × IsRom l.b it.at object it.ty.size
   pub variables :
       ¬ (it.ty.form ≡ Form.Memory)
       → (index : ℕ) → 8 * index < it.ty.size
@@ -150,7 +150,7 @@ pub record IsEndOf (l : Lowerer) (whole : Program) : Type 0 where
   pub few_words : length l.words + 1 < 2 ^ 32
   pub few_variables : length l.b.variables < 2 ^ 31
 
--- Its room, if it has one, is there for all later code.
+-- Its rom, if it has one, is there for all later code.
 abbrev pub IsLasting : Lowerer → Written-Datum → Type 0
 IsLasting l it = it.ty.form ≡ Form.Memory → Fine.IsLasting l.b it.at
 
@@ -166,7 +166,7 @@ pub record ExtendsFrom (old new : Lowerer) (fresh : ℕ) : Type 0 where
   pub objects : length old.b.objects ≤ length new.b.objects
   pub numbers : (new.b.scope ≡ old.b.scope) × (new.b.stack_parameters ≡ old.b.stack_parameters)
   pub result : (new.result ≡ old.result) × (new.result_address ≡ old.result_address)
-  pub rooms : IsStart old.b.objects new.b.objects
+  pub roms : IsStart old.b.objects new.b.objects
   pub inner :
       (new.inner ≡ old.inner)
       ⊎ (¬ (old.inner ≡ lasting) × Encloses new.b.objects old.inner new.inner)
@@ -174,17 +174,17 @@ pub record ExtendsFrom (old new : Lowerer) (fresh : ℕ) : Type 0 where
 abbrev pub Extends : (old new : Lowerer) → Type 0
 Extends old new = ExtendsFrom old new (length old.b.targets)
 
--- The new operations set only new variables and those named, and end the loops that they start.
+-- The new operations set only new variables and those named, and end the lops that they start.
 pub record Appends (old new : Builder) (MaySet : (variable : ℕ) → Type 0) : Type 0 where
   pub ops : IsStart old.ops new.ops
   pub sets : (variable position : ℕ)
       → count old ≤ position
       → is_set_of variable (op_at (program_of new) position) ≡ true
       → MaySet variable ⊎ (length old.variables ≤ variable)
-  pub loops_close : (label start : ℕ)
+  pub lops_close : (label start : ℕ)
       → count old ≤ start
-      → is_loop label (op_at (program_of new) start) ≡ true
-      → (end : ℕ) × (is_loop_end label (op_at (program_of new) end) ≡ true) × (start < end)
+      → is_lop label (op_at (program_of new) start) ≡ true
+      → (end : ℕ) × (is_lop_end label (op_at (program_of new) end) ≡ true) × (start < end)
 
 abbrev pub NoVariable : (variable : ℕ) → Type 0
 NoVariable _ = ⊥
@@ -476,12 +476,12 @@ mod _ (old new : Lowerer) where
               (Stores it now variable (start_of it (object_of it variable)) image))
 
   -- It adds an object, and nothing else.
-  pub record AddsRoom (outer size result : ℕ) : Type 1 where
+  pub record AddsRom (outer size result : ℕ) : Type 1 where
     pub keeps : new ≡ record old { b.ops = new.b.ops; b.objects = new.b.objects; inner = new.inner }
     pub inner : new.inner ≡ cond (eqb outer lasting) old.inner (length old.b.objects)
     pub is_next : (result ≡ count old.b) × (length new.b.objects ≡ length old.b.objects + 1)
     pub pushes : Pushes old.b new.b [ record (marker Kind.Frame (length old.b.objects)) { x = 1 } ]
-    pub is_room : IsRoomIn outer new.b result (length old.b.objects) size
+    pub is_rom : IsRomIn outer new.b result (length old.b.objects) size
     pub runs : Runs NoVariable λ it known now.
         let object = length old.b.objects in
         Goes it known now
@@ -490,7 +490,7 @@ mod _ (old new : Lowerer) where
           (IsFree it now result (mark_of_object it now object) (start_of it object) (padded size))
 
   abbrev pub Makes : (outer size result : ℕ) → Type 1
-  Makes outer size result = Lowers old new (size ≤ MAX_FIXED_VALUE_BYTES → AddsRoom outer size result)
+  Makes outer size result = Lowers old new (size ≤ MAX_FIXED_VALUE_BYTES → AddsRom outer size result)
 
   pub record AddsVariables (ty : Kept) (first : ℕ) : Type 0 where
     pub keeps : new ≡ record old { b.variables = new.b.variables }
@@ -503,7 +503,7 @@ mod _ (old new : Lowerer) where
       → KeepsLists
         × (result.ty ≡ ty)
         × IsVariable new result
-        × (ty.form ≡ Form.Memory → AddsRoom lasting ty.size result.at)
+        × (ty.form ≡ Form.Memory → AddsRom lasting ty.size result.at)
         × (¬ (ty.form ≡ Form.Memory) → AddsVariables ty result.at)
         × Runs NoVariable λ it known now.
           Goes it known now (making (length new.b.objects)) (λ _ _. Unit) λ _ _. Unit)

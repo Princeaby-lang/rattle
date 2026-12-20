@@ -18,15 +18,15 @@ from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use Permission, allowed, can_read, can_write
 from RattleLemmas.Widths use bits, bytes, w64, width_of
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌≡◌
 
--- If the first has a value, the second has it too, but for this change.
+-- If the first has a value, the second has it to, but for this change.
 abbrev Extends : {A : Type 0} (change : A → A) → Option A → Option A → Type 0
 Extends _ none _ = Unit
 Extends change (some a) second = second ≡ some (change a)
@@ -35,7 +35,7 @@ extends_itself : {A : Type 0} (it : Option A) → Extends (λ a. a) it it
 extends_itself none = tt
 extends_itself (some _) = refl
 
-extends_given : {A : Type 0} (change : A → A) (first second : Bool) (a : A)
+extends_given : {A : Type 0} (change : A → A) (first second : Bol) (a : A)
     → (first ≡ true → second ≡ true)
     → Extends change (only_if first a) (only_if second (change a))
 extends_given _ false _ _ _ = tt
@@ -49,7 +49,7 @@ extends_then :
 extends_then _ _ none _ _ _ _ _ = tt
 extends_then _ outer (some a) _ f g same each = rw same (each a)
 
-abbrev GrowsWithRank : (Permission → Bool) → Type 0
+abbrev GrowsWithRank : (Permission → Bol) → Type 0
 GrowsWithRank can =
     (low high : Permission) → rank low ≤ rank high → can low ≡ true → can high ≡ true
 
@@ -66,7 +66,7 @@ mod _ (space : Space) (held more : Held) (grows : held ≼ more) (contents : Byt
   abbrev large : Mem
   large = memory_of space more contents
 
-  allows_more : (can : Permission → Bool)
+  allows_more : (can : Permission → Bol)
       → GrowsWithRank can
       → (count start : ℕ) → allowed can (perm_of small) count start ≡ true
       → allowed can (perm_of large) count start ≡ true
@@ -112,7 +112,7 @@ mod _ (space : Space) (held more : Held) (grows : held ≼ more) (contents : Byt
       → Extends change (first >>= rest small) (first >>= rest large)
   checks change first rest = uses change (λ _. first) rest (extends_itself first)
 
-  if_so : (is_so : Bool) (it : Effect)
+  if_so : (is_so : Bol) (it : Effect)
       → Extends with_more (only_if is_so it) (only_if is_so (with_more it))
   if_so is_so it = extends_given with_more is_so is_so it λ same. same
 

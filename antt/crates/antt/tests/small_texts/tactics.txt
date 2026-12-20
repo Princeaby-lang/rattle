@@ -93,7 +93,7 @@ data B : Type 0 where
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 data V (A : Type 0) : ℕ → Type 0 where
   nil : V A zero
@@ -160,7 +160,7 @@ module _ (P : ℕ → Type 0) (Q : ℕ → ℕ → Type 0) (m k : ℕ) (f : ℕ 
   a11 A C x W e h = rw e h
   a12 : (T : S1 → Type 0) (z : S1) → base ≡ z → T z → T base
   a12 T z e h = rw e h
-  a13 : (T : S1 → Type 0) (i : 𝕀) (z : S1) → loop i ≡ z → T z → T (loop i)
+  a13 : (T : S1 → Type 0) (i : 𝕀) (z : S1) → lop i ≡ z → T z → T (lop i)
   a13 T i z e h = rw e h
   a14 : (i : 𝕀) (p : m ≡ k) → p i ≡ m → P m → P (p i)
   a14 i p e h = rw e h
@@ -260,9 +260,9 @@ hole n j k e = simp e ?
 === 04/antt-project.json
 {"name": "v", "src": "."}
 === 04/Lib.antt
-data Bool : Type 0 where
-  true : Bool
-  false : Bool
+data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 record Unit : Type 0 where
 
@@ -272,41 +272,41 @@ infix 4 ◌≡◌
 abbrev ◌≡◌ {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 ◌≡◌ {A = A} a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]
 
-abbrev T : Bool → Type 0
+abbrev T : Bol → Type 0
 T true = Unit
 T false = Empty
 
-abbrev not : Bool → Bool
+abbrev not : Bol → Bol
 not true = false
 not false = true
 
-abbrev nan : Bool → Bool
+abbrev nan : Bol → Bol
 nan x = not (not x)
 
-shut : Bool → Bool
+shut : Bol → Bol
 shut x = not x
 
-yes : (b : Bool) → T b → b ≡ true
+yes : (b : Bol) → T b → b ≡ true
 yes true _ = λ _. true
 yes false t = elim t [ ]
 
-plain : (x : Bool) → T (nan x) → Bool
+plain : (x : Bol) → T (nan x) → Bol
 plain x t = let e = yes _ t in x
 
-at_open : (x : Bool) (P : Bool → Type 0) → T (nan x) → P (nan x) → P true
+at_open : (x : Bol) (P : Bol → Type 0) → T (nan x) → P (nan x) → P true
 at_open x P t h = rw (yes _ t) at h
 
-at_shut : (x : Bool) (P : Bool → Type 0) → T (shut x) → P (shut x) → P true
+at_shut : (x : Bol) (P : Bol → Type 0) → T (shut x) → P (shut x) → P true
 at_shut x P t h = rw (yes _ t) at h
 
-at_var : (x : Bool) (P : Bool → Type 0) → T x → P x → P true
+at_var : (x : Bol) (P : Bol → Type 0) → T x → P x → P true
 at_var x P t h = rw (yes _ t) at h
 
-goal : (x : Bool) (P : Bool → Type 0) → T (nan x) → P true → P (nan x)
+goal : (x : Bol) (P : Bol → Type 0) → T (nan x) → P true → P (nan x)
 goal x P t h = rw (yes _ t) h
 
 -- rejected Unsupported implicit-binder-inside-a-type
-inner : (x : Bool) (P : Bool → Type 0) (k : {A : Type 0} → A → Bool) → T (nan x) → P (nan x) → Bool
+inner : (x : Bol) (P : Bol → Type 0) (k : {A : Type 0} → A → Bol) → T (nan x) → P (nan x) → Bol
 inner x P k t h = k (rw (yes _ t) at h)
 === 05/antt-project.json
 {"name": "u", "src": "."}
@@ -506,7 +506,7 @@ behind_a_let n m p q = let x : N = _ in let r : P x x = assumption in x
 behind_a_let' : (m : N) → P (plus z m) m
 behind_a_let' m = let x : N = _ in rw (lem z x)
 
--- rejected LevelTooLarge inferred-level-beyond-the-bound
+-- rejected LevelToLarge inferred-level-beyond-the-bound
 entry_left_out : (m : N) → P m m → P m m
 entry_left_out m h = first_of (assumption, rw (never (let u : N = forget (Type 16777215) in assumption only)))
 
@@ -787,7 +787,7 @@ face4 : (g : 𝕀 → N) (i j : 𝕀) → [ i = j ] → P (plus z (g i)) (g j)
 face4 g i j = rw (lem (g j))
 face5 : (g : 𝕀 → N) (φ : 𝔽) (p : [ φ ] → P (g 0) (g 1)) → [ φ ] → P (plus z (g 0)) (g 1)
 face5 g φ p = rw (lem _) p
--- rejected NoProofFound assumption-not-at-hand
+-- rejected NoProfFound assumption-not-at-hand
 face6 : (g : 𝕀 → N) (φ : 𝔽) (p : [ φ ] → P (g 0) (g 1)) → [ φ ] → P (g 0) (g 1)
 face6 g φ p = assumption
 tube : (m : N) (p : P (plus z m) m) → P m m
@@ -848,7 +848,7 @@ in5 c = simp only_here
   where
     only_here : P (pt-of ⦃c = c⦄) c.pt
     only_here = search pt-law
--- rejected NoProofFound search-no-proof
+-- rejected NoProfFound search-no-prof
 in6 : ⦃c : C B⦄ → B
 in6 = search only pt-of
 
@@ -903,7 +903,7 @@ ma2 z z = rw lem
 ma2 n m = rw (lem n)
 ma3 : (n : N) → P (plus z n) n
 ma3 n = elim n [ z ↦ rw lem | s k ↦ simp lem ]
--- rejected NoProofFound assumption-not-at-hand
+-- rejected NoProfFound assumption-not-at-hand
 ma4 : (n : N) (h : P n n) → N
 ma4 n h = elim n [ z ↦ assumption | s k ↦ assumption ]
 -- rejected RewriteNoOccurrence rw-no-part-is-an-instance
@@ -1179,7 +1179,7 @@ open_variable_inside p = rw (let instance y : C _ = other in kk {B = N} z) p
 never_decided : (g : (B : Type 0) → B) → Q (gg W N sv) → Q (hh W N sv)
 never_decided g p = let instance y : C _ = record { pt = g _ } in rw (kk {B = N} z) p
 
--- rejected NoProofFound assumption-not-at-hand
+-- rejected NoProfFound assumption-not-at-hand
 hidden : (i : N) → 𝕀 → N
 hidden i = λ i. let u : [ i = 0 ] → N = assumption in z
 
@@ -1195,7 +1195,7 @@ record Lt (n : N) : Type 0 where
   all : {m : N} → P m m
 late : {A C : Type 0} → (A → C) → A → C
 late g a = g a
--- rejected NoProofFound
+-- rejected NoProfFound
 projected : (n : N) (x : Lt n) → P x.v n
 projected n x = late (λ i. let e : P x.v n = search only i.lt in e) x
 projected_kept : (n : N) (x : Lt n) → P n n
@@ -1400,8 +1400,8 @@ what_follows_is_read : (n m : ℕ) → n ≡ m → n ≡ m
 what_follows_is_read n m q = first_of (search only (let e : n ≡ m = simp (g_eq, pos_suc) in let z : e ≡ q = λ _. e in e), assumption)
 
 -- rejected RewriteNoOccurrence simp-no-instance
-so_too_by_set : (n m : ℕ) → n ≡ m → n ≡ m
-so_too_by_set n m q = first_of (search only (let e : n ≡ m = simp S in let z : e ≡ q = λ _. e in e), assumption)
+so_to_by_set : (n m : ℕ) → n ≡ m → n ≡ m
+so_to_by_set n m q = first_of (search only (let e : n ≡ m = simp S in let z : e ≡ q = λ _. e in e), assumption)
 === 34/antt-project.json
 {"name": "x", "src": "."}
 === 34/Lib.antt
@@ -1430,5 +1430,5 @@ unfolding size
 size-pt = λ _. z
 
 -- rejected RewriteNoOccurrence simp-no-instance
-looked_up : (P : N → Type 0) → P z → P (size (λ x. s x))
-looked_up P h = simp size-pt h
+loked_up : (P : N → Type 0) → P z → P (size (λ x. s x))
+loked_up P h = simp size-pt h

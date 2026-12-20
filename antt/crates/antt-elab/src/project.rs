@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 mod file;
 
-/// The project file's name, looked for in the file's directory and each ancestor, and else in the working directory and each of its ancestors ([`Project::locate`]).
+/// The project file's name, loked for in the file's directory and each ancestor, and else in the working directory and each of its ancestors ([`Project::locate`]).
 pub const PROJECT_FILE: &str = "antt-project.json";
 
 /// The key under which the file names the native extensions that it enables.
@@ -33,7 +33,7 @@ pub struct Library {
 }
 
 /// Where a library's modules come from. Everything else about a library is the same for both: its name is the first segment
-/// of its modules' names, its root module is named as the library, its modules form a tree in which a child that is not `pub`
+/// of its modules' names, its rot module is named as the library, its modules form a tree in which a child that is not `pub`
 /// is open to its parent and the modules below that, and they name the modules of the libraries that it declares as
 /// dependencies.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,10 +41,10 @@ pub enum Source {
     /// From files: the module `A.B` is the file `A/B.antt` under `src`. So it is for every library that is read from a
     /// project file.
     Folder {
-        /// the `src/` root, absolute (or as absolute as the project file's own path)
+        /// the `src/` rot, absolute (or as absolute as the project file's own path)
         src: PathBuf,
     },
-    /// From code: the plug-in that the host registers for the root of the library's name says what each module's children
+    /// From code: the plug-in that the host registers for the rot of the library's name says what each module's children
     /// are, and supplies each module ([`crate::plugin::Plugin`], [`crate::plugin::WithPlugins`]). No key of the project
     /// file says this: it is for a library that a host adds to a [`Project`] as data.
     Plugin,
@@ -62,7 +62,7 @@ impl Library {
         }
     }
 
-    /// The `src/` root under which its modules' files lie. `None`: they are no files ([`Source::Plugin`]).
+    /// The `src/` rot under which its modules' files lie. `None`: they are no files ([`Source::Plugin`]).
     pub fn src(&self) -> Option<&Path> {
         match &self.source {
             Source::Folder { src } => Some(src),
@@ -110,9 +110,9 @@ pub struct ModuleRef {
     pub name: String,
 }
 
-/// The file of a library's root module, less `.antt`: `src/Lib.antt`.
-/// The root module is named as the library, and its `mod` lines declare the modules whose
-/// files stand beside it. Any other module may have its file in its folder under this name too.
+/// The file of a library's rot module, less `.antt`: `src/Lib.antt`.
+/// The rot module is named as the library, and its `mod` lines declare the modules whose
+/// files stand beside it. Any other module may have its file in its folder under this name to.
 pub const ROOT_FILE: &str = "Lib";
 
 /// The advice for a file that can be no module.
@@ -193,7 +193,7 @@ fn check_segment(name: &str, seg: &str) -> Result<(), String> {
 }
 
 /// Whether a reader cannot take `c` in by eye.
-fn hidden(c: char) -> bool {
+fn hidden(c: char) -> bol {
     c == '\n' || antt_text::lexer::is_forbidden(c)
 }
 
@@ -233,7 +233,7 @@ pub fn unreadable_name(name: &std::ffi::OsStr) -> Option<String> {
 }
 
 /// Says what stands at a path, as [`what_is_at`] does, or did earlier in the run.
-pub(crate) type Look<'a> = dyn FnMut(&Path) -> Option<std::fs::FileType> + 'a;
+pub(crate) type Lok<'a> = dyn FnMut(&Path) -> Option<std::fs::FileType> + 'a;
 
 /// What stands at `p`; a link there is not followed.
 pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
@@ -241,29 +241,29 @@ pub(crate) fn what_is_at(p: &Path) -> Option<std::fs::FileType> {
 }
 
 /// What a check goes by at a path: what stands there, of a folder only whether it is a link; and whether a link leads to a file.
-type Stood = (Option<std::fs::FileType>, bool);
+type Stod = (Option<std::fs::FileType>, bol);
 
-fn stood(path: &Path, it: Option<std::fs::FileType>) -> Stood {
+fn stod(path: &Path, it: Option<std::fs::FileType>) -> Stod {
     let a_link = it.is_some_and(|it| it.is_symlink());
     let counts = a_link || path.extension().is_some();
     (it.filter(|_| counts), a_link && path.is_file())
 }
 
-/// For an editor ([`Looked::noted`]): each path that was looked at for a module's file, with the module and what stood there. `None`: not the same at each look. Copies share it.
+/// For an editor ([`Loked::noted`]): each path that was loked at for a module's file, with the module and what stod there. `None`: not the same at each lok. Copies share it.
 #[derive(Clone, Default)]
 #[allow(clippy::type_complexity)]
-pub(crate) struct Looked(Option<Arc<Mutex<BTreeMap<PathBuf, (String, Option<Stood>)>>>>);
+pub(crate) struct Loked(Option<Arc<Mutex<BTreeMap<PathBuf, (String, Option<Stod>)>>>>);
 
-impl Looked {
-    pub(crate) fn noted() -> Looked {
-        Looked(Some(Default::default()))
+impl Loked {
+    pub(crate) fn noted() -> Loked {
+        Loked(Some(Default::default()))
     }
 
-    /// [`what_is_at`] `path`, looked at for `module`.
+    /// [`what_is_at`] `path`, loked at for `module`.
     pub(crate) fn at(&self, module: &str, path: &Path) -> Option<std::fs::FileType> {
         let it = what_is_at(path);
         if let Some(all) = &self.0 {
-            let now = Some(stood(path, it));
+            let now = Some(stod(path, it));
             let mut all = all.lock().unwrap_or_else(PoisonError::into_inner);
             let first = (all.entry(path.into())).or_insert_with(|| (module.into(), now));
             first.1.take_if(|it| Some(*it) != now);
@@ -272,14 +272,14 @@ impl Looked {
     }
 
     /// Whether anything stands at the place of the file of the module `name`. `None`: it has no such place.
-    pub(crate) fn a_file_of(&self, name: &str, project: &Project) -> Option<bool> {
-        let look = &mut |at: &Path| self.at(name, at);
-        let path = project.path_by(&project.module_named(name)?, look)?;
-        Some(look(&path).is_some())
+    pub(crate) fn a_file_of(&self, name: &str, project: &Project) -> Option<bol> {
+        let lok = &mut |at: &Path| self.at(name, at);
+        let path = project.path_by(&project.module_named(name)?, lok)?;
+        Some(lok(&path).is_some())
     }
 
     /// Notes what `other` has noted.
-    pub(crate) fn absorb(&self, other: &Looked) {
+    pub(crate) fn absorb(&self, other: &Loked) {
         if let (Some(all), Some(more)) = (&self.0, &other.0) {
             let more = (more.lock().unwrap_or_else(PoisonError::into_inner)).clone();
             let mut all = all.lock().unwrap_or_else(PoisonError::into_inner);
@@ -294,7 +294,7 @@ impl Looked {
     pub(crate) fn changed(&self) -> Vec<(PathBuf, String)> {
         let all = (self.0.iter()).map(|it| it.lock().unwrap_or_else(PoisonError::into_inner));
         let moved = |(path, (module, was)): (&PathBuf, &(String, _))| {
-            (*was != Some(stood(path, what_is_at(path)))).then(|| (path.clone(), module.clone()))
+            (*was != Some(stod(path, what_is_at(path)))).then(|| (path.clone(), module.clone()))
         };
         all.flat_map(|all| Vec::from_iter(all.iter().filter_map(moved)))
             .collect()
@@ -302,23 +302,23 @@ impl Looked {
 }
 
 /// `p` as the file system resolves it (symlinks followed) when it exists, else [`normalize`]d —
-/// the one notion of "the same root" this module compares by.
+/// the one notion of "the same rot" this module compares by.
 fn resolved(p: &Path) -> PathBuf {
     std::fs::canonicalize(p).unwrap_or_else(|_| normalize(p))
 }
 
-/// Whether `e` says that nothing lies at a path, and not that the system could not look.
-fn nothing_is_there(e: &std::io::Error) -> bool {
+/// Whether `e` says that nothing lies at a path, and not that the system could not lok.
+fn nothing_is_there(e: &std::io::Error) -> bol {
     use std::io::ErrorKind::{NotADirectory, NotFound};
     matches!(e.kind(), NotFound | NotADirectory)
 }
 
 /// Whether `e` says that a folder on the way may not be searched. Either nothing beneath it opens, or it lies above the working directory, where no author of a project has put it.
-fn is_closed(e: &std::io::Error) -> bool {
+fn is_closed(e: &std::io::Error) -> bol {
     e.kind() == std::io::ErrorKind::PermissionDenied
 }
 
-/// `Err` if the system cannot say where `place` is, as with a real path that is too long, unless nothing lies there or the way [`is_closed`]. It would be compared as it is written, and could pass for another.
+/// `Err` if the system cannot say where `place` is, as with a real path that is to long, unless nothing lies there or the way [`is_closed`]. It would be compared as it is written, and could pass for another.
 fn has_a_real_path(place: &Path) -> Result<(), String> {
     match std::fs::canonicalize(place) {
         Err(e) if !(nothing_is_there(&e) || is_closed(&e)) => {
@@ -328,28 +328,28 @@ fn has_a_real_path(place: &Path) -> Result<(), String> {
     }
 }
 
-/// The source roots of a project's libraries, in the libraries' order, and the folders asked about so far, each as the
+/// The source rots of a project's libraries, in the libraries' order, and the folders asked about so far, each as the
 /// file system resolved it when it was first wanted ([`Project::modules_of`]).
-struct Roots {
+struct Rots {
     /// (`None`: the library's modules are no files)
-    roots: Vec<Option<PathBuf>>,
-    /// for each root the first library that has it
+    rots: Vec<Option<PathBuf>>,
+    /// for each rot the first library that has it
     first_at: crate::hash::Map<PathBuf, usize>,
     folders: crate::hash::Map<PathBuf, PathBuf>,
 }
 
-impl Roots {
-    fn of(project: &Project) -> Roots {
-        let roots: Vec<Option<PathBuf>> =
+impl Rots {
+    fn of(project: &Project) -> Rots {
+        let rots: Vec<Option<PathBuf>> =
             (project.libraries.iter().map(|l| l.src().map(Self::real))).collect();
         let mut first_at = crate::hash::Map::default();
-        for (k, root) in roots.iter().enumerate() {
-            if let Some(root) = root {
-                first_at.entry(root.clone()).or_insert(k);
+        for (k, rot) in rots.iter().enumerate() {
+            if let Some(rot) = rot {
+                first_at.entry(rot.clone()).or_insert(k);
             }
         }
-        Roots {
-            roots,
+        Rots {
+            rots,
             first_at,
             folders: Default::default(),
         }
@@ -380,7 +380,7 @@ impl Roots {
         real
     }
 
-    /// The first library whose `src/` holds `path`, and `path` below that root ([`Project::module_of`] says how the
+    /// The first library whose `src/` holds `path`, and `path` below that rot ([`Project::module_of`] says how the
     /// two are resolved).
     fn holding(&mut self, path: &Path) -> Option<(usize, PathBuf)> {
         let path = match (path.parent(), path.file_name()) {
@@ -390,17 +390,17 @@ impl Roots {
             (_, Some(name)) => self.real_folder(Path::new(".")).join(name),
             _ => Self::real(path),
         };
-        // (a root holds `path` if it is `path` or a folder above it, so those are looked up; the empty root holds every path)
+        // (a rot holds `path` if it is `path` or a folder above it, so those are loked up; the empty rot holds every path)
         let above = path.ancestors().chain([Path::new("")]);
         let k = above
             .filter_map(|folder| self.first_at.get(folder).copied())
             .min()?;
-        let root = self.roots[k].as_ref().expect("found by its root");
-        Some((k, path.strip_prefix(root).ok()?.to_path_buf()))
+        let rot = self.rots[k].as_ref().expect("found by its rot");
+        Some((k, path.strip_prefix(rot).ok()?.to_path_buf()))
     }
 }
 
-/// `p` made absolute and lexically normalized (`.` dropped, `..` folded), for comparing roots.
+/// `p` made absolute and lexically normalized (`.` dropped, `..` folded), for comparing rots.
 fn normalize(p: &Path) -> PathBuf {
     use std::path::Component;
     let p = absolute(p);
@@ -418,7 +418,7 @@ fn normalize(p: &Path) -> PathBuf {
 }
 
 /// The nearest `antt-project.json` in `folder` or above it. Whatever bears the name is the project file: a folder or
-/// a dangling link of that name cannot be read, and is not passed over for a project file further up; nor is a place at which a look fails, unless the way [`is_closed`]. A folder that
+/// a dangling link of that name cannot be read, and is not passed over for a project file further up; nor is a place at which a lok fails, unless the way [`is_closed`]. A folder that
 /// the rest of the path leaves again by a `..` does not stand above it: `/work`, in `/work/../lone`.
 fn project_file_above(folder: &Path) -> Option<PathBuf> {
     let stays_below = |above: &&Path| {
@@ -454,7 +454,7 @@ fn absolute(path: &Path) -> PathBuf {
 }
 
 /// The project file to read for `path`, which is absolute so that the search passes the working directory's ancestors. `false`: it was found from the working directory, and may not include `path`.
-fn file_for(path: &Path) -> Option<(PathBuf, bool)> {
+fn file_for(path: &Path) -> Option<(PathBuf, bol)> {
     let written = match path.is_dir() {
         true => path,
         false => path.parent()?,
@@ -472,7 +472,7 @@ impl Project {
     /// them has a project file, as the file system resolves its folder, so that a file reached through a link that
     /// stands in no project has the project of the folder that it really lies in.
     ///
-    /// If no project file stands above `path` either way, the nearest one in the WORKING DIRECTORY or above it is taken, provided that the source root of one of its
+    /// If no project file stands above `path` either way, the nearest one in the WORKING DIRECTORY or above it is taken, provided that the source rot of one of its
     /// libraries holds `path` ([`Project::library_holding`]): a library's `src` may lie outside its project's folder, `"src": "../gen/l"`, and then nothing above its files says which
     /// project they belong to. One that holds `path` in no library is passed over: `path` is not its concern. One that cannot be read is an `Err`, as one above `path` is: antt
     /// cannot tell whose concern `path` is.
@@ -529,27 +529,27 @@ impl Project {
         })
     }
 
-    /// `self`, if its libraries' source roots lie apart and their dependencies form no cycle.
+    /// `self`, if its libraries' source rots lie apart and their dependencies form no cycle.
     fn held_together(self) -> Result<Project, String> {
         let project = self;
         let bad = |what: String| format!("{}: {what}", project.file.display());
-        // no library's source root may equal or contain another's: a file under both would be
-        // two modules of one session under two names (roots resolved on disk where they exist,
+        // no library's source rot may equal or contain another's: a file under both would be
+        // two modules of one session under two names (rots resolved on disk where they exist,
         // lexically otherwise)
         let of_files: Vec<(&Library, &Path)> =
             (project.libraries.iter().filter_map(|l| Some((l, l.src()?)))).collect();
-        let roots: Vec<PathBuf> = (of_files.iter().map(|(_, src)| resolved(src))).collect();
-        // (sorted as paths, by component, a root comes right before what lies under it, so neighbors show whether
+        let rots: Vec<PathBuf> = (of_files.iter().map(|(_, src)| resolved(src))).collect();
+        // (sorted as paths, by component, a rot comes right before what lies under it, so neighbors show whether
         // there is such a pair; the walk over all pairs only names the first in the file's order)
-        let mut in_order: Vec<&PathBuf> = roots.iter().collect();
+        let mut in_order: Vec<&PathBuf> = rots.iter().collect();
         in_order.sort_unstable();
         let nested = in_order.windows(2).any(|w| w[1].starts_with(w[0]));
-        let rooted = || of_files.iter().zip(&roots);
-        for (i, ((a, a_src), pa)) in rooted().enumerate().filter(|_| nested) {
-            for ((b, b_src), pb) in rooted().skip(i + 1) {
+        let roted = || of_files.iter().zip(&rots);
+        for (i, ((a, a_src), pa)) in roted().enumerate().filter(|_| nested) {
+            for ((b, b_src), pb) in roted().skip(i + 1) {
                 if pa.starts_with(pb) || pb.starts_with(pa) {
                     return Err(bad(format!(
-                        "libraries \"{}\" ({}) and \"{}\" ({}) have the same or nested source roots — every module must lie in exactly one library",
+                        "libraries \"{}\" ({}) and \"{}\" ({}) have the same or nested source rots — every module must lie in exactly one library",
                         a.name,
                         a_src.display(),
                         b.name,
@@ -573,13 +573,13 @@ impl Project {
     pub(crate) fn dependency_cycle(&self) -> Option<Vec<String>> {
         // 0 = unvisited, 1 = on the path, 2 = done
         let mut state = vec![0u8; self.libraries.len()];
-        for root in 0..self.libraries.len() {
-            if state[root] != 0 {
+        for rot in 0..self.libraries.len() {
+            if state[rot] != 0 {
                 continue;
             }
-            state[root] = 1;
-            // the path from `root`: each library, and which of its dependencies comes next
-            let mut path = vec![(root, 0)];
+            state[rot] = 1;
+            // the path from `rot`: each library, and which of its dependencies comes next
+            let mut path = vec![(rot, 0)];
             while let Some(&(k, next)) = path.last() {
                 let Some(&d) = self.libraries[k].deps.get(next) else {
                     state[k] = 2;
@@ -685,28 +685,28 @@ impl Project {
     }
 
     /// Which module the source file `path` is: the library whose `src/` contains it and its
-    /// dotted name there; `None` when it lies in no library of this project. The root, and the FOLDER
+    /// dotted name there; `None` when it lies in no library of this project. The rot, and the FOLDER
     /// `path` stands in, are resolved as the file system allows (so a path given through a link to a
     /// folder is named by the real folder); `path`'s own last name is kept. A module is named by the
-    /// place of its entry under the root, as an `import` finds it ([`Project::path_of`]), whether that
+    /// place of its entry under the rot, as an `import` finds it ([`Project::path_of`]), whether that
     /// entry is a file or a symbolic link to one.
     pub fn module_of(&self, path: &Path) -> Option<ModuleRef> {
         self.modules_of([path]).pop().flatten()
     }
 
-    /// [`Project::module_of`] for each of `paths`, in their order. The libraries' roots are resolved once for all of them,
+    /// [`Project::module_of`] for each of `paths`, in their order. The libraries' rots are resolved once for all of them,
     /// and a folder once for all the files in it.
     pub fn modules_of<'p>(
         &self,
         paths: impl IntoIterator<Item = &'p Path>,
     ) -> Vec<Option<ModuleRef>> {
-        let mut roots = Roots::of(self);
+        let mut rots = Rots::of(self);
         (paths.into_iter())
-            .map(|path| Self::named_below(roots.holding(path)?))
+            .map(|path| Self::named_below(rots.holding(path)?))
             .collect()
     }
 
-    /// The module whose file lies at `rel` below the root of the library `library`.
+    /// The module whose file lies at `rel` below the rot of the library `library`.
     fn named_below((library, rel): (usize, PathBuf)) -> Option<ModuleRef> {
         let stem = rel.to_str()?.strip_suffix(".antt")?;
         let separators = ['/', std::path::MAIN_SEPARATOR];
@@ -725,7 +725,7 @@ impl Project {
 
     /// The library whose `src/` holds `path`, whether or not its place there gives it a module name.
     pub fn library_holding(&self, path: &Path) -> Option<usize> {
-        (Roots::of(self).holding(path)).map(|(library, _)| library)
+        (Rots::of(self).holding(path)).map(|(library, _)| library)
     }
 
     /// Where module `m`'s source lives, below the library's `src/` (whether or not the file exists). `None`: the library's
@@ -737,8 +737,8 @@ impl Project {
         self.path_by(m, &mut what_is_at)
     }
 
-    /// [`Project::path_of`], by what `look` says.
-    pub(crate) fn path_by(&self, m: &ModuleRef, look: &mut Look<'_>) -> Option<PathBuf> {
+    /// [`Project::path_of`], by what `lok` says.
+    pub(crate) fn path_by(&self, m: &ModuleRef, lok: &mut Lok<'_>) -> Option<PathBuf> {
         let src = self.libraries[m.library].src()?;
         if m.name.is_empty() {
             return Some(src.join(format!("{ROOT_FILE}.antt")));
@@ -749,7 +749,7 @@ impl Project {
             );
         }
         let [beside, inside] = Self::places_below(src, &m.name);
-        Some(match look(&beside).is_none() && look(&inside).is_some() {
+        Some(match lok(&beside).is_none() && lok(&inside).is_some() {
             true => inside,
             false => beside,
         })
@@ -770,13 +770,13 @@ impl Project {
     }
 
     /// That both places have a file for `m`, if they do. (One behind a link to a folder is none.)
-    pub(crate) fn has_two_files(&self, m: &ModuleRef, look: &mut Look<'_>) -> Option<String> {
+    pub(crate) fn has_two_files(&self, m: &ModuleRef, lok: &mut Lok<'_>) -> Option<String> {
         let src = self.libraries[m.library]
             .src()
             .filter(|_| !m.name.is_empty())?;
         let [beside, inside] = Self::places_below(src, &m.name);
-        let both = look(&beside).is_some() && look(&inside).is_some();
-        (both && !look(inside.parent()?).is_some_and(|it| it.is_symlink())).then(|| {
+        let both = lok(&beside).is_some() && lok(&inside).is_some();
+        (both && !lok(inside.parent()?).is_some_and(|it| it.is_symlink())).then(|| {
             let (beside, inside) = (beside.display(), inside.display());
             format!(
                 "it has two files, {beside} and {inside}: remove one, or rename the second if it is a module of its own (none is called `{ROOT_FILE}`)"
@@ -785,7 +785,7 @@ impl Project {
     }
 
     /// Why module `m` cannot be read, where the reason is what stands on the way to its file or in its
-    /// place: a folder between the source root and the file is a symbolic link, or what stands at its
+    /// place: a folder between the source rot and the file is a symbolic link, or what stands at its
     /// path is no file (a link that leads to none, a FIFO, a socket, a device, a folder). `None`
     /// otherwise: the file is there, or reading it will say what is wrong ("not found", "permission
     /// denied").
@@ -794,9 +794,9 @@ impl Project {
     /// a folder, so what an import read through one would be part of no library's check; through a
     /// link that leads back up it would have any number of names. Reading a FIFO would wait for ever.
     /// A link to a regular file is a file.
-    pub(crate) fn no_module_file(&self, m: &ModuleRef, look: &mut Look<'_>) -> Option<String> {
+    pub(crate) fn no_module_file(&self, m: &ModuleRef, lok: &mut Lok<'_>) -> Option<String> {
         let src = self.libraries[m.library].src()?;
-        let file = self.path_by(m, look)?;
+        let file = self.path_by(m, lok)?;
         let [_, inside] = Self::places_below(src, &m.name);
         let mut folder = src.to_path_buf();
         let folders = match file == inside {
@@ -805,17 +805,17 @@ impl Project {
         };
         for seg in folders.split('.').filter(|s| !s.is_empty()) {
             folder.push(seg);
-            if look(&folder).is_some_and(|it| it.is_symlink()) {
+            if lok(&folder).is_some_and(|it| it.is_symlink()) {
                 return Some(format!(
-                    "its file would be reached through {}, a symbolic link: no folder of modules is a link (a module's file stands at its real place under the source root)",
+                    "its file would be reached through {}, a symbolic link: no folder of modules is a link (a module's file stands at its real place under the source rot)",
                     folder.display()
                 ));
             }
         }
-        if let Some(why) = self.has_two_files(m, look) {
+        if let Some(why) = self.has_two_files(m, lok) {
             return Some(why);
         }
-        match look(&file)? {
+        match lok(&file)? {
             it if it.is_file() || it.is_symlink() && file.is_file() => None,
             it if it.is_symlink() => Some(format!(
                 "{} is a symbolic link that leads to no file",
@@ -857,7 +857,7 @@ impl Project {
         let Some(lib) = declared_named(head) else {
             return Ok(None);
         };
-        // (the library's name alone is its root module's)
+        // (the library's name alone is its rot module's)
         if !rest.is_empty() {
             check_module_name(rest)?;
         }
@@ -915,7 +915,7 @@ impl Project {
         })
     }
 
-    /// The project file of `library`: the one over its source root, or else the one from which the project was read.
+    /// The project file of `library`: the one over its source rot, or else the one from which the project was read.
     fn file_of(&self, library: &Library) -> PathBuf {
         let over = (library.src()).and_then(|src| project_file_above(&resolved(src)));
         let other = over.filter(|file| resolved(file) != resolved(&self.file));
@@ -935,8 +935,8 @@ impl Project {
     }
 
     /// What the name `name` ([`Project::name_of`]) stands for, if it begins with a library's name: that library, and the
-    /// rest as the module's name in it. (A library's name alone is its root module's.) Whether there is such a module
-    /// is not looked at.
+    /// rest as the module's name in it. (A library's name alone is its rot module's.) Whether there is such a module
+    /// is not loked at.
     pub fn module_named(&self, name: &str) -> Option<ModuleRef> {
         Self::module_named_by(name, |head| self.library(head))
     }
@@ -1065,8 +1065,8 @@ pub(crate) struct Indexed {
     by_name: Option<crate::hash::TextMap<String, usize>>,
     /// by library, made when first asked, for one with many dependencies: those, sorted
     declared: std::sync::Mutex<crate::hash::Map<usize, std::sync::Arc<[usize]>>>,
-    /// once a file's module is asked for: the libraries' roots as the file system resolved them then
-    roots: std::sync::Mutex<Option<Roots>>,
+    /// once a file's module is asked for: the libraries' rots as the file system resolved them then
+    rots: std::sync::Mutex<Option<Rots>>,
     grouped_mounts: std::sync::OnceLock<GroupedMounts>,
 }
 
@@ -1079,7 +1079,7 @@ struct GroupedMounts {
 }
 
 impl Indexed {
-    pub(crate) fn names_differ(&self) -> bool {
+    pub(crate) fn names_differ(&self) -> bol {
         self.by_name.is_some()
     }
 }
@@ -1115,7 +1115,7 @@ impl Indexed {
             project,
             by_name: unlike.then_some(by_name),
             declared: Default::default(),
-            roots: Default::default(),
+            rots: Default::default(),
             grouped_mounts: Default::default(),
         }
     }
@@ -1154,16 +1154,16 @@ impl Indexed {
         }
     }
 
-    /// (The roots are resolved once for as long as this value is held, where [`Project::modules_of`] resolves them at each
+    /// (The rots are resolved once for as long as this value is held, where [`Project::modules_of`] resolves them at each
     /// call: a check of a whole project asks once for each library.)
     pub(crate) fn modules_of<'p>(
         &self,
         paths: impl IntoIterator<Item = &'p Path>,
     ) -> Vec<Option<ModuleRef>> {
-        let mut roots = held(&self.roots);
-        let roots = roots.get_or_insert_with(|| Roots::of(&self.project));
+        let mut rots = held(&self.rots);
+        let rots = rots.get_or_insert_with(|| Rots::of(&self.project));
         (paths.into_iter())
-            .map(|path| Project::named_below(roots.holding(path)?))
+            .map(|path| Project::named_below(rots.holding(path)?))
             .collect()
     }
 
@@ -1174,7 +1174,7 @@ impl Indexed {
         from: usize,
         head: &str,
     ) -> Option<usize> {
-        /// (a list as short as this is searched sooner than a sorted one is made)
+        /// (a list as short as this is searched soner than a sorted one is made)
         const FEW: usize = 16;
         let lib = *by_name.get(head)?;
         let deps = &self.project.libraries[from].deps;
@@ -1227,7 +1227,7 @@ impl Indexed {
 mod tests {
     use super::*;
 
-    /// A project of `libraries`, each by its name, source root and dependencies.
+    /// A project of `libraries`, each by its name, source rot and dependencies.
     fn of(libraries: &[(&str, &str, &[usize])]) -> Project {
         let each = |&(name, src, deps): &(&str, &str, &[usize])| {
             Library::of_files(name, src, deps.to_vec())
@@ -1260,7 +1260,7 @@ mod tests {
             .collect();
         libraries.push(library("top", (10..40).collect()));
         libraries.push(library("apart", vec![]));
-        // (an index twice, and the library itself, in a list that is too long to be searched as it is)
+        // (an index twice, and the library itself, in a list that is to long to be searched as it is)
         libraries.push(library("odd", (0..20).chain([5, 5, 42]).collect()));
         let project = |libraries: &[Library]| Project {
             file: PathBuf::from("/nowhere/antt-project.json"),
@@ -1310,15 +1310,15 @@ mod tests {
         }
     }
 
-    /// A file belongs to the FIRST library, in the libraries' order, whose root holds it: with one root inside another (in
-    /// either order), two libraries of one root, an empty root, a relative one, and a path that is a root. The oracle is a
-    /// search of the roots one by one; and the index says what the project says.
+    /// A file belongs to the FIRST library, in the libraries' order, whose rot holds it: with one rot inside another (in
+    /// either order), two libraries of one rot, an empty rot, a relative one, and a path that is a rot. The oracle is a
+    /// search of the rots one by one; and the index says what the project says.
     #[test]
-    fn a_file_is_of_the_first_library_whose_root_holds_it() {
-        let project = |roots: &[&str]| Project {
+    fn a_file_is_of_the_first_library_whose_rot_holds_it() {
+        let project = |rots: &[&str]| Project {
             file: PathBuf::from("/nowhere/antt-project.json"),
-            libraries: (roots.iter().enumerate())
-                .map(|(k, root)| Library::of_files(format!("l{k}"), *root, Vec::new()))
+            libraries: (rots.iter().enumerate())
+                .map(|(k, rot)| Library::of_files(format!("l{k}"), *rot, Vec::new()))
                 .collect(),
             native_extensions: Vec::new(),
             axioms: Vec::new(),
@@ -1337,7 +1337,7 @@ mod tests {
             "no-such-folder/in/X.antt",
         ]
         .map(Path::new);
-        for roots in [
+        for rots in [
             &["/nowhere/a", "/nowhere/a/b"][..],
             &["/nowhere/a/b", "/nowhere/a"],
             &["/nowhere/a/b/c", "/nowhere/a", "/nowhere/a/b", "/nowhere/a"],
@@ -1345,18 +1345,18 @@ mod tests {
             &["no-such-folder/in", "no-such-folder", "/nowhere/a/"],
             &["/nowhere/a/b.antt", "/nowhere/a"],
         ] {
-            let plain = project(roots);
-            // (none of these folders exists, so every root and folder is kept as it is written)
+            let plain = project(rots);
+            // (none of these folders exists, so every rot and folder is kept as it is written)
             let one_by_one = |path: &Path| {
-                let held = |(k, root): (usize, &&str)| {
-                    Some((k, path.strip_prefix(root).ok()?.to_path_buf()))
+                let held = |(k, rot): (usize, &&str)| {
+                    Some((k, path.strip_prefix(rot).ok()?.to_path_buf()))
                 };
-                Project::named_below(roots.iter().enumerate().find_map(held)?)
+                Project::named_below(rots.iter().enumerate().find_map(held)?)
             };
             let wanted: Vec<Option<ModuleRef>> =
                 paths.iter().map(|path| one_by_one(path)).collect();
-            assert_eq!(plain.modules_of(paths), wanted, "{roots:?}");
-            assert_eq!(Indexed::new(plain).modules_of(paths), wanted, "{roots:?}");
+            assert_eq!(plain.modules_of(paths), wanted, "{rots:?}");
+            assert_eq!(Indexed::new(plain).modules_of(paths), wanted, "{rots:?}");
         }
     }
 
@@ -1371,7 +1371,7 @@ mod tests {
             "a/src/D/Y.antt",
             "a/src/D/Z.antt",
             "b/src/X.antt",
-            "Loose.antt",
+            "Lose.antt",
         ] {
             std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
             std::fs::write(dir.join(file), "").unwrap();
@@ -1391,7 +1391,7 @@ mod tests {
             "a/src/D/Y.antt",
             "b/src/X.antt",
             "a/src/D/Z.antt",
-            "Loose.antt",
+            "Lose.antt",
             "link/Y.antt",
             "a/src/X.antt",
         ]
@@ -1481,7 +1481,7 @@ mod tests {
             "A\u{2800}B",
             "A\u{e000}",
             "A\u{378}",
-            "Foo(1)",
+            "Fo(1)",
             "A;B",
             "Prim",
             "Prim.X",
@@ -1501,7 +1501,7 @@ mod tests {
         };
         assert!(std::panic::catch_unwind(|| p.path_of(&outside)).is_err());
         // a file outside every library's src/ is no module
-        assert_eq!(p.module_of(&dir.join("Loose.antt")), None);
+        assert_eq!(p.module_of(&dir.join("Lose.antt")), None);
         // no project file above: fine, None
         let elsewhere = std::env::temp_dir().join(format!("antt-noproject-{}", std::process::id()));
         std::fs::create_dir_all(&elsewhere).unwrap();
@@ -1526,7 +1526,7 @@ mod tests {
 
     /// Libraries with declared dependencies (docs/packaging.md §2.2): an import whose first
     /// segment names a declared dependency is that library's module, with one name from
-    /// wherever it is reached; strict deps; a library's name alone is its root module's; roots and dependencies that do not hold together.
+    /// wherever it is reached; strict deps; a library's name alone is its rot module's; rots and dependencies that do not hold together.
     #[test]
     fn dependencies_between_libraries() {
         let (app, base, other) = (0, 1, 2);
@@ -1576,24 +1576,24 @@ mod tests {
         };
         assert_eq!(p.resolve(app, "app.Main"), Ok(Some(main)));
         assert_eq!(p.resolve(app, "Main"), Ok(None));
-        // a library's name alone is its root module's, whose file is `src/Lib.antt`
+        // a library's name alone is its rot module's, whose file is `src/Lib.antt`
         for (name, library) in [("app", app), ("base", base)] {
-            let root = ModuleRef {
+            let rot = ModuleRef {
                 library,
                 name: String::new(),
             };
-            assert_eq!(p.resolve(app, name), Ok(Some(root.clone())));
-            assert_eq!(p.name_of(&root), name);
+            assert_eq!(p.resolve(app, name), Ok(Some(rot.clone())));
+            assert_eq!(p.name_of(&rot), name);
             let src = p.libraries[library].src().expect("a library of files");
-            assert_eq!(p.path_of(&root), Some(src.join("Lib.antt")));
-            assert_eq!(p.usable_module(&root), Ok(()));
+            assert_eq!(p.path_of(&rot), Some(src.join("Lib.antt")));
+            assert_eq!(p.usable_module(&rot), Ok(()));
         }
         // the rest of the name is still a module name
         assert!(p.resolve(app, "base.Prim.X").is_err());
         assert!(p.resolve(app, "base.F.deriving").is_err());
         // a module whose first segment is the name of its own library is unusable, and so is one named like the
-        // root's file; one named like another library is fine, a dependency too: it covers that library where it
-        // is in scope, in the root's text
+        // rot's file; one named like another library is fine, a dependency to: it covers that library where it
+        // is in scope, in the rot's text
         for (lib, name, usable) in [
             (app, "Lib", false),
             (app, "Lib.Under", false),
@@ -1611,7 +1611,7 @@ mod tests {
             };
             assert_eq!(p.usable_module(&m).is_ok(), usable, "{name} in {lib}");
         }
-        // reachability is transitive: a dependency's dependency is a prefix in the session too
+        // reachability is transitive: a dependency's dependency is a prefix in the session to
         let q = of(&[("a", "s", &[1]), ("b", "t", &[2]), ("c", "u", &[])]);
         assert_eq!(q.reachable(0), vec![0, 1, 2]);
         // each library once, in the order in which the walk first meets it
@@ -1638,7 +1638,7 @@ mod tests {
         };
         // a module of `a` may be spelled like `c`, which `a` reaches and does not declare
         assert_eq!(q.usable_module(&m("c.K")), Ok(()));
-        // (and no path of `a` begins with `c`, the library or that module, but in the text of `a`'s root)
+        // (and no path of `a` begins with `c`, the library or that module, but in the text of `a`'s rot)
         assert_eq!(q.resolve(0, "c.K"), Ok(None));
         for (project, needle) in [
             (
@@ -1647,20 +1647,20 @@ mod tests {
             ),
             (
                 of(&[("a", "s", &[]), ("b", "s/sub", &[])]),
-                "nested source roots",
+                "nested source rots",
             ),
             (
                 of(&[("a", "s", &[]), ("b", "./s/", &[])]),
-                "nested source roots",
+                "nested source rots",
             ),
             (
                 of(&[("a", "s/x/..", &[]), ("b", "s", &[])]),
-                "nested source roots",
+                "nested source rots",
             ),
             // (as text `s.x` sorts between the two that are nested)
             (
                 of(&[("a", "s", &[]), ("c", "s.x", &[]), ("b", "s/sub", &[])]),
-                "libraries \"a\" (s) and \"b\" (s/sub) have the same or nested source roots",
+                "libraries \"a\" (s) and \"b\" (s/sub) have the same or nested source rots",
             ),
         ] {
             let e = project.held_together().unwrap_err();
@@ -1668,6 +1668,6 @@ mod tests {
         }
         // a common prefix is not nesting
         let apart = of(&[("a", "s", &[]), ("b", "s2", &[])]);
-        apart.held_together().expect("disjoint roots");
+        apart.held_together().expect("disjoint rots");
     }
 }

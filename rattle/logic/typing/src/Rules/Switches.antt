@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Reading a variant, and the cases of a switch. There is one proof for each of MIR's arms.
+-- Reading a variant, and the cases of a switch. There is one prof for each of MIR's arms.
 mod Switches {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Shares use whole
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use find, is_some
-from RattleLanguage.Proofs.Value use fits_iff
+from RattleLanguage.Profs.Value use fits_iff
 from RattleLanguage.Syntax use
     Arms, Body, Operand, Place, Rvalue, Ty, arm, assign, otherwise, switch, u32, variant_at
 from RattleLanguage.Types use Concrete
@@ -23,7 +23,7 @@ from RattleOwnership.Model use Model, listed, number, number_of, pair, unlisted
 from RattleOwnership.Name {𝓁} use Name, args, concrete_of
 from RattleOwnership.Observations.Observing use observed
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use scalar_model, variant_number
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -38,10 +38,10 @@ from RattleSep.Statements.Symbolic use
     Assigned, Frame, Outcome, assignment, chosen_arm, field_types, local_type, local_value,
     place_in, variant_of_value
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use data_facts, scalar_in, scalar_out
 from RattleTypes.Observing use observed_from_both, observed_twice
 from RattleTyping.Context {𝓁} use
@@ -59,10 +59,10 @@ from RattleTyping.Rules.Accesses {𝓁} use
 from RattleTyping.Rules.Variables {𝓁} use IsOnTop, knowing, pop
 from RattleTyping.Skeleton {𝓁} use Skeleton
 from RattleTyping.Values {𝓁} use Later, ends_as, ends_as_under, valued
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb, leb-eq-true_iff, ltb-eq-true_iff
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, leb, leb-eq-true_iff, ltb-eq-true_iff
 from native.Decide use ℕ_discrete
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -83,7 +83,7 @@ is_among : (n : ℕ) (keys : List ℕ)
     → cond {A = Type 0} (is_some (find (eqb n) keys)) (Among n keys) (¬ (Among n keys))
 is_among n [] = λ m. m
 is_among n (key ∷ rest) =
-    let Answer = λ (b : Bool) (all : List ℕ). cond {A = Type 0} b (Among n all) (¬ (Among n all)) in
+    let Answer = λ (b : Bol) (all : List ℕ). cond {A = Type 0} b (Among n all) (¬ (Among n all)) in
     elim (eqb n key)
         as (λ b.
           eqb n key ≡ b → Answer (is_some (cond b (some key) (find (eqb n) rest))) (key ∷ rest)) [
@@ -112,15 +112,15 @@ pub for_chosen_arm :
     → ((keys : List ℕ) (body : Body) → Among bits keys → Listed keys body → Goal body)
     → ((body : Body) → ¬ (Among bits (all_keys arms)) → Last body → Goal body)
     → Goal (chosen_arm bits arms)
-for_chosen_arm _ _ _ _ (otherwise body) proof _ unlisted = unlisted body (λ m. m) proof
-for_chosen_arm Listed Last Goal bits (arm keys body rest) proofs listed unlisted =
+for_chosen_arm _ _ _ _ (otherwise body) prof _ unlisted = unlisted body (λ m. m) prof
+for_chosen_arm Listed Last Goal bits (arm keys body rest) profs listed unlisted =
     elim (is_some (find (eqb bits) keys))
         as (λ b.
           cond {A = Type 0} b (Among bits keys) (¬ (Among bits keys))
           → Goal (cond b body (chosen_arm bits rest))) [
-            | true ↦ λ m. listed keys body m proofs.0
+            | true ↦ λ m. listed keys body m profs.0
             | false ↦ λ absent.
-                for_chosen_arm Listed Last Goal bits rest proofs.1 listed
+                for_chosen_arm Listed Last Goal bits rest profs.1 listed
                   λ last later. unlisted last (among_neither bits keys (all_keys rest) absent later)
           ]
       (is_among bits keys)
@@ -191,7 +191,7 @@ variant_found (args _ rest) (suc k) h = variant_found rest k omega
 variant_found _ k h = absurd omega
 
 -- A variant's number has to fit a `u32`.
-abbrev pub few_variants : Datatype → Bool
+abbrev pub few_variants : Datatype → Bol
 few_variants d = leb (name_count d.variants) (2 ^ 32)
 
 tag_fits : (k count : ℕ) → k < count → leb count (2 ^ 32) ≡ true → fits u32 (pos k) ≡ true
@@ -246,9 +246,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   ReadsTag F A x source d p =
       ◌≡◌
         {A = Option Concrete
-          × Option ((Concrete × Pointer) × Bool)
+          × Option ((Concrete × Pointer) × Bol)
           × Option (List (List Concrete))
-          × Bool}
+          × Bol}
         (local_type F x, place_in F A source, plain_variants F.known (concrete_of d.name),
           few_variants d)
         (some (int_type u32), some ((concrete_of d.name, p), true),
@@ -292,7 +292,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         let E = atoms_of Γ ended
         let scope = scope_at spot
         let c = concrete_of d.name
-        update [ "tools", "place" ] [ "tools", "place" ]
+        update [ "tols", "place" ] [ "tols", "place" ]
             (take_whole H E scope spot.token L v (⊑_trans spot.extends in_use) free)
         m ← obtain "place" itself
         let k = variant_number m
@@ -303,7 +303,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         matching _ _ "bytes" k (reads_variant X.frame A x source d p code k (some_variant is).0)
             (along (points c whole p) (sym is.value_is) ⨾ points_tag _ _ _ _ declared.has_variants)
         have [ "bytes", "value" ] [ "place" ] (
-            choosing _ r (mono (along (points c whole p) is.value_is) itself)
+            chosing _ r (mono (along (points c whole p) is.value_is) itself)
             ⨾ same (place d.name m p))
         update [ "place", "same" ] [ "place" ] (put_whole H E scope v m)
         have [ "copy", "facts", "operands" ] [ "facts", "operands" ]
@@ -318,7 +318,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         → Free L
         → all_alive Γ ⊑ ϝ
         → let types : List Concrete × Concrete = ([ concrete_of d.name ], int_type u32) in
-          ◌≡◌ {A = Option ((List Concrete × Concrete) × Outcome) × Bool}
+          ◌≡◌ {A = Option ((List Concrete × Concrete) × Outcome) × Bol}
             (assignment X.frame A x expression, few_variants d)
             (some (types, (types, variant_of_value r)), true)
           → ((tag : Value)
@@ -332,7 +332,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       it = λ ended spot. do
         let E = atoms_of Γ ended
         let scope = scope_at spot
-        update [ "tools", "place" ] [ "tools", "place" ]
+        update [ "tols", "place" ] [ "tols", "place" ]
             (take_whole H E scope spot.token L v (⊑_trans spot.extends in_use) free)
         m ← obtain "place" itself
         let k = variant_number m
@@ -364,7 +364,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
           (before_body body s) in
         ForEachArm Arm (Arm (not_listed (all_keys arms) 0 (name_count variants))) arms
         → Before X Γ A (switch (Operand.copy x) arms) s
-  by_cases {X} {Γ} {A} {s} {x} {arms} {tag} variants v top code is_some_variant proofs = record {
+  by_cases {X} {Γ} {A} {s} {x} {arms} {tag} variants v top code is_some_variant profs = record {
     it = λ ended. do
       typed ← typing x code
       let shown = typed_int typed
@@ -394,7 +394,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 (e ∙ sym is_model ∙ ap scalar_model shown.0 ∙ tag_bits (integer_of tag) shown.1)))
       switching code
       going_on
-          (for_chosen_arm Arm (Arm others) (λ body. Past X Δ A (before_body body s)) k arms proofs
+          (for_chosen_arm Arm (Arm others) (λ body. Past X Δ A (before_body body s)) k arms profs
             (λ keys body found. in_case keys body λ _. found)
             λ body absent.
               in_case others body λ h. is_other (all_keys arms) (name_count variants) k h absent)

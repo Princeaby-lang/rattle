@@ -14,8 +14,8 @@ from Rattle.mir.specs.Lemmas.Parsers use
 from Rattle.mir.specs.Lemmas.Spelling use Spells-counted_bytes
 from RattleLemmas.Digits use to_le_bytes
 from RattleLemmas.Lists use splice
-from RattleLemmas.Proofs.Lists.Parts use drop-take-add
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Lists.Parts use drop-take-add
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLemmas.Widths use w32
 from native.List use
     drop, drop-append_of_le, drop-drop, length, length-append, length-drop, length-take_of_le, take
@@ -92,21 +92,21 @@ bytes-impl-Writer-move_counted-returns-clause-shape known =
     Spells-counted_bytes known.args.bytes.old (Writes-counted_bytes known.args.bytes.old omega cc)
       (Writes-four_bytes _ omega refl) cc
 
-mod _ (room at : ℕ) (all part : List ℕ) (inside : room + at + 4 ≤ length all) where
-  same_size : length part ≡ 4 → length (splice (room + at) 4 all part) ≡ length all
+mod _ (rom at : ℕ) (all part : List ℕ) (inside : rom + at + 4 ≤ length all) where
+  same_size : length part ≡ 4 → length (splice (rom + at) 4 all part) ≡ length all
   same_size four =
-      simp (length-append, length-drop, length-take_of_le (room + at) all omega)
+      simp (length-append, length-drop, length-take_of_le (rom + at) all omega)
         (omega only (four, inside))
 
-  past_room :
-      drop room (splice (room + at) 4 all part)
-      ≡ take at (drop room all) ++ part ++ drop (at + 4) (drop room all)
-  past_room =
-      let regroups : room + at + 4 ≡ room + (at + 4) = omega only in
-      drop-append_of_le room (take (room + at) all) (part ++ drop 4 (drop (room + at) all))
-        (omega (length-take_of_le (room + at) all omega))
-      ∙ rw (append_assoc (take at (drop room all)) part, drop-take-add room at all,
-          drop-drop 4 (room + at) all, drop-drop (at + 4) room all, regroups)
+  past_rom :
+      drop rom (splice (rom + at) 4 all part)
+      ≡ take at (drop rom all) ++ part ++ drop (at + 4) (drop rom all)
+  past_rom =
+      let regroups : rom + at + 4 ≡ rom + (at + 4) = omega only in
+      drop-append_of_le rom (take (rom + at) all) (part ++ drop 4 (drop (rom + at) all))
+        (omega (length-take_of_le (rom + at) all omega))
+      ∙ rw (append_assoc (take at (drop rom all)) part, drop-take-add rom at all,
+          drop-drop 4 (rom + at) all, drop-drop (at + 4) rom all, regroups)
 
 take_less : (few more : ℕ) (all : List ℕ) → few ≤ more → take few (take more all) ≡ take few all
 take_less zero _ _ _ = refl
@@ -137,7 +137,7 @@ bytes-impl-Writer-patch_length-returns-clause-bytes known =
         append_assoc (take (it.start + at) it.bytes) part (drop (it.start + at + 4) it.bytes)) in
     known.end-self
     ∙ ap (drop it.start) puts
-    ∙ past_room it.start at it.bytes part inside
+    ∙ past_rom it.start at it.bytes part inside
     ∙ ap (λ all. take at all ++ part ++ drop (at + 4) all) (sym it.is)
 
 pub bytes-impl-Writer-prepend-returns : goal.bytes-impl-Writer-prepend-returns-goal

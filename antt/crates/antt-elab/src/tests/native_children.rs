@@ -302,7 +302,7 @@ fn a_cache_keeps_the_built_in_modules() {
     let dir = std::env::temp_dir().join(format!("antt-built-in-{}", std::process::id()));
     let file = dir.join(BuiltIn::FILE);
     // (with `planted`, a run that elaborates `flip` stops)
-    let run = |natives: NativeSet, keeps: bool, planted: bool| {
+    let run = |natives: NativeSet, keeps: bol, planted: bol| {
         let (dir, declaration) = (dir.clone(), if planted { "flip" } else { "" }.to_string());
         super::with_large_stack(move |stack| {
             let options = CheckOptions {

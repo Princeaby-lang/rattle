@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The statics that hold impls' constants. `logic/checker/src/Proofs/Constants/Holding.antt` has the rules.
+//! The statics that hold impls' constants. `logic/checker/src/Profs/Constants/Holding.antt` has the rules.
 
 use crate::uses::{of_type, tuple_arity};
 use crate::{Layout, Plan, duration_id, linking};
@@ -13,8 +13,8 @@ use statements::{Named, take_from};
 use types::{ItemKind, LangItem};
 
 pub fn of_holding(name: &str) -> Term {
-    let proofs = base::ItemPath::root("RattleChecker").child("Proofs");
-    Term::global(&proofs.child("Constants").child("Holding"), name)
+    let profs = base::ItemPath::rot("RattleChecker").child("Profs");
+    Term::global(&profs.child("Constants").child("Holding"), name)
 }
 
 /// What waits for the readings of its parts. The numbers say how many those are.
@@ -90,7 +90,7 @@ impl<'a> Plan<'a> {
         }
     }
 
-    /// The model of a string or a `Duration`, with the proof of its invariant.
+    /// The model of a string or a `Duration`, with the prof of its invariant.
     fn valid_model<'v>(&'v self, within: ItemId, constant: &Constant<'v>) -> Option<(Term, Named)> {
         let Constant::Aggregate(ty, _, fields) = constant else {
             return None;
@@ -127,7 +127,7 @@ impl<'a> Plan<'a> {
             _ => return None,
         };
         let rule = of_holding("slice_reading")
-            .apply(too_many())
+            .apply(to_many())
             .apply(self.declared(target)?.mir())
             .apply(uses_slices());
         Some(Part::Each(by_refl(rule, 2), count))
@@ -180,8 +180,8 @@ fn below_a_second(mut fields: Constants<'_>) -> Option<Term> {
     let (_seconds, Constant::Scalar(_, nanos)) = (fields.next()?, fields.next()?) else {
         return None;
     };
-    let proofs = base::ItemPath::root("RattleTyping").child("Proofs");
-    let rule = Term::global(&proofs.child("Citations"), "literal_below");
+    let profs = base::ItemPath::rot("RattleTyping").child("Profs");
+    let rule = Term::global(&profs.child("Citations"), "literal_below");
     Some(
         rule.apply(quote_wide(nanos))
             .apply(quote_wide(1_000_000_000))
@@ -207,7 +207,7 @@ fn add_elements<'v>(
 
 fn array_rule(count: u64) -> Term {
     let rule = of_holding("array_reading")
-        .apply(too_many())
+        .apply(to_many())
         .apply(Term::Number(count))
         .apply(uses_slices());
     by_refl(rule, 1)
@@ -261,7 +261,7 @@ fn uses_slices() -> Term {
 }
 
 /// One more than the most leaves that a model writes out.
-fn too_many() -> Term {
+fn to_many() -> Term {
     Term::Number((limits::MAX_PROVED_ELEMENTS as u64).saturating_add(1))
 }
 

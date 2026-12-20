@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/State/Sleep.antt`.
+-- What profs need about `triples/src/State/Sleep.antt`.
 mod Sleep {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, upd, ◌-∗◌, ◌∗◌, ◌⊢◌
@@ -20,33 +20,33 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger {𝓁} use
     ledger_initial, may_sleep_on, obligations_objective, one_account
 from RattleSep.Operations.Ledger.Settling {𝓁} use keep_promise, report
-from RattleSep.Proofs.Waking use NoMore, has_risen, rising_adds_none
-pub from RattleSep.Proofs.Waking use true_or_false
+from RattleSep.Profs.Waking use NoMore, has_risen, rising_adds_none
+pub from RattleSep.Profs.Waking use true_or_false
 from RattleSep.Script {𝓁} use refute, without_world, ◌▸◌
 from RattleSep.State.Halves {𝓁} use
     all_names, by_replaced, halves_initial, replaced, replaced_elsewhere, replaced_here
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, both_objective, comm, first, itself,
     mono, rotate, same, second, ⊆_refl, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective
-from RattleSpecs.Proofs.SepGhost {𝓁} use each_objective, variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective
+from RattleSpecs.Profs.SepGhost {𝓁} use each_objective, variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, Sleep, obligations
 from RattleTriples.Milestones {𝓁} use gone
 from RattleTriples.Obligations use Futex, IsBelow, Obligation, Precedes, PrecedesAll
 from RattleTriples.State.Blocks {𝓁} use halves_from
-from RattleTriples.State.Book use Lists
+from RattleTriples.State.Bok use Lists
 from RattleTriples.State.Counting use is_thread, one_if, times_listed
 from RattleTriples.State.Ledger {𝓁} use ledger, reported, will_wake
 from RattleTriples.State.Roll {𝓁} use roll
 from RattleTriples.State.Sleep {𝓁} use
-    Berth, Lying, Roster, bed, beds, beds_below, owed_at, relied, room, sleep_state, ticket, ward
-from native.Bool use eqb
+    Berth, Lying, Roster, bed, beds, beds_below, owed_at, relied, rom, sleep_state, ticket, ward
+from native.Bol use eqb
 from native.Decide use dec_le, ℕ_discrete
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -68,7 +68,7 @@ abbrev futex_of : Option Berth → Option Futex
 futex_of (some z) = some z.0.futex
 futex_of none = none
 
-when_owed : (is_owed : Bool) (g f : Futex)
+when_owed : (is_owed : Bol) (g f : Futex)
     → ◌≡◌ {A = Option Futex} (cond is_owed (some g) none) (some f)
     → (is_owed ≡ true) × (g ≡ f)
 when_owed true g f e = (refl, some-injective _ _ e)
@@ -78,32 +78,32 @@ owed_there : (x : Option Berth) (f : Futex) → owed_at x ≡ some f → futex_o
 owed_there (some z) f e = ap some (when_owed z.1 z.0.futex f e).1
 owed_there none f e = e
 
-one_at_most : (b : Bool) → one_if b ≤ 1
+one_at_most : (b : Bol) → one_if b ≤ 1
 one_at_most true = omega
 one_at_most false = omega
 
-counts : (b : Bool) → 0 < one_if b → b ≡ true
+counts : (b : Bol) → 0 < one_if b → b ≡ true
 counts true _ = refl
 counts false h = absurd omega
 
-pub has_room : (x : Option Berth) (address : ℕ)
-    → 0 < room x address
-    → (z : Berth) × (x ≡ some z) × (z.0.futex.address ≡ address) × room x address ≤ 1
-has_room (some z) address h =
+pub has_rom : (x : Option Berth) (address : ℕ)
+    → 0 < rom x address
+    → (z : Berth) × (x ≡ some z) × (z.0.futex.address ≡ address) × rom x address ≤ 1
+has_rom (some z) address h =
     let e = counts (eqb z.0.futex.address address) h in
     (z, refl, grind only e, one_at_most (eqb z.0.futex.address address))
-has_room none address h = absurd omega
+has_rom none address h = absurd omega
 
 nowhere_else : (listed : ℕ → ℕ) (x : Option Berth) (f : Futex)
     → futex_of x ≡ some f
-    → ((a : ℕ) → listed a ≤ room x a)
+    → ((a : ℕ) → listed a ≤ rom x a)
     → listed f.address ≡ 0
     → (a : ℕ) → listed a ≤ 0
 nowhere_else listed x f e fits gone a = elim (dec_le (listed a) 0) [
   | yes h ↦ h
   | no h ↦
       let here = fits a in
-      let z = has_room x a omega in
+      let z = has_rom x a omega in
       let is : a ≡ f.address =
         sym z.2 ∙ λ i. (some-injective z.0.0.futex f (sym (ap futex_of z.1) ∙ e) i).address in
       let empty = ap listed is ∙ gone in omega
@@ -151,12 +151,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   accounted_for t AllowsIdling =
       exists (obligations t)
       or exists
-          λ (z : (s : Sleep) × (is_owed : Bool) × ((is_owed ≡ true)
+          λ (z : (s : Sleep) × (is_owed : Bol) × ((is_owed ≡ true)
                 ⊎ (AllowsIdling × (s.owes ≡ [])))).
             ticket t z.0 z.1
 
   pub ticket_objective :
-      (t : ThreadId) (s : Sleep) (is_owed : Bool) → Objective (ticket t s is_owed)
+      (t : ThreadId) (s : Sleep) (is_owed : Bol) → Objective (ticket t s is_owed)
   unfolding ticket
   ticket_objective t s is_owed = variable_objective _ _ _ _
 
@@ -202,20 +202,20 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         have [ "debts", "promises", "theirs", "retired", "roll" ] [ "ledger" ]
             (ledger_initial r.known)
         have [ "sleeps" ] [ "beds" ]
-            (all_names M.sleeps none ⨾ choosing _ (0, λ _ _. refl) add_emp ⨾ same (beds r.lying))
+            (all_names M.sleeps none ⨾ chosing _ (0, λ _ _. refl) add_emp ⨾ same (beds r.lying))
         finish [ "beds", "mine", "ledger", "threads" ]
-            (assoc' _ _ _ ⨾ mono (choosing _ r itself) itself))
+            (assoc' _ _ _ ⨾ mono (chosing _ r itself) itself))
 
   -- ---- Beds
 
   more_beds : (lying : Lying) (n : ℕ)
       → ((t : ThreadId) → n ≤ t → none ≡ lying t)
       → (k : ℕ) → beds_below n lying ⊢ exists λ m. given (n + k ≡ m) (beds_below m lying)
-  more_beds lying n idle zero = choosing _ n (give omega)
+  more_beds lying n idle zero = chosing _ n (give omega)
   more_beds lying n idle (suc k) =
       more_beds lying n idle k
-      ⨾ for_each λ m. for_each λ e. choosing _ (suc m) (
-          choosing _ omega (
+      ⨾ for_each λ m. for_each λ e. chosing _ (suc m) (
+          chosing _ omega (
             mono itself (next_name _ _ _ ⨾ mono (on_left _ ⨾ along (bed m) (idle m omega)) itself)
             ⨾ rotate _ _ _
             ⨾ assoc' _ _ _))
@@ -234,7 +234,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
         exact [ "bed", "unused", "rest" ] (
             mono itself (
               assuming _ _ _ (
-                choosing _ (m, idle)
+                chosing _ (m, idle)
                   (assoc _ _ _
                     ⨾ mono itself
                         (mono itself (along (bed t) (sym (replaced_here lying t x))) ⨾ applied _)
@@ -242,11 +242,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   get_out : (t : ThreadId) (x : Option Berth) → bed t x ⊢ bed t none
   get_out t none = itself
-  get_out t (some z) = for_each λ _. choosing _ z itself ⨾ on_right _
+  get_out t (some z) = for_each λ _. chosing _ z itself ⨾ on_right _
 
   fewer_beds : (new old : Lying) → Fewer new old → beds old ⊢ beds new
   fewer_beds new old fewer = for_each λ z.
-      choosing _
+      chosing _
         (z.0, λ t l. elim (fewer t) [ inl kept ↦ z.1 t l ∙ kept | inr left_bed ↦ left_bed ])
         (mono
           (each_mono z.0 (λ t. bed t (old t)) (λ t. bed t (new t))
@@ -274,7 +274,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   unfolding sleep_state
   fewer_sleepers old new before after fewer grows = entailed (
       for_each λ r.
-        choosing _
+        chosing _
           (record {
             lying = r.lying;
             known = r.known;
@@ -304,7 +304,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
 
   pub fall_asleep :
       (sleepers : List Sleeper) (woken : ℕ → View) (me : ThreadId) (s : Sleep)
-      (is_owed has_timeout : Bool) (P : Assertion)
+      (is_owed has_timeout : Bol) (P : Assertion)
       → (is_owed ≡ true → PrecedesAll s.futex s.owes)
       → (is_owed ≡ true → P ⊢ may_sleep_on s.futex (woken s.futex.address))
       → Update ledger (sleep_state sleepers woken ∗ obligations me s.owes ∗ P) (
@@ -332,10 +332,10 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       known = r.known;
       less = r.less;
       complete =
-          by_replaced (λ t x. (a : ℕ) → times_listed all t a ≤ room x a) r.lying me (some mine)
+          by_replaced (λ t x. (a : ℕ) → times_listed all t a ≤ rom x a) r.lying me (some mine)
             (λ a.
               let old : times_listed sleepers me a ≤ 0 =
-                subst (λ x. times_listed sleepers me a ≤ room x a) (sym was_up) (r.complete me a) in
+                subst (λ x. times_listed sleepers me a ≤ rom x a) (sym was_up) (r.complete me a) in
               let is : one_if (eqb me me && eqb f.address a) ≡ one_if (eqb f.address a) =
                 ap (λ b. one_if (b && eqb f.address a)) (is_same me) in
               omega only (old, is))
@@ -362,11 +362,11 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               → owed_at x ≡ some g
               → (relied r.lying t ≡ some g) ⊎ (owed_at (some mine) ≡ some g))
             r.lying me (some mine) (λ _ e. inr e) λ _ _ _ e. inl e))
-    have [ "beds", "reported" ] [ "state" ] (choosing _ later itself ⨾ same (sleep_state all woken))
+    have [ "beds", "reported" ] [ "state" ] (chosing _ later itself ⨾ same (sleep_state all woken))
     finish [ "state", "ticket", "reason" ] itself
 
   pub get_up :
-      (sleepers : List Sleeper) (woken : ℕ → View) (me : ThreadId) (s : Sleep) (is_owed : Bool)
+      (sleepers : List Sleeper) (woken : ℕ → View) (me : ThreadId) (s : Sleep) (is_owed : Bol)
       → Update ledger
           (sleep_state sleepers woken ∗ ticket me s is_owed)
           (sleep_state (without (is_thread me) sleepers) woken ∗ obligations me s.owes)
@@ -381,7 +381,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       known = r.known;
       less = r.less;
       complete =
-          by_replaced (λ t x. (a : ℕ) → times_listed others t a ≤ room x a) r.lying me none
+          by_replaced (λ t x. (a : ℕ) → times_listed others t a ≤ rom x a) r.lying me none
             (λ a. let e = has_risen me sleepers a in omega only e)
             λ t _ a.
               let x = r.complete t a in
@@ -400,7 +400,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     have [ "others", "bed" ] [ "beds" ] (mono itself (rejoin _ _ _ _ ⨾ on_left _) ⨾ applied _)
     update [ "reported" ] [ "reported" ] (report_fewer lying r.lying r.known (one_fewer r.lying me))
     have [ "beds", "reported" ] [ "state" ]
-        (choosing _ later itself ⨾ same (sleep_state others woken))
+        (chosing _ later itself ⨾ same (sleep_state others woken))
     finish [ "state", "kept" ] itself
 
   -- ---- Waking
@@ -426,7 +426,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       known = woken;
       less = λ _. ⊆_refl;
       complete = λ t a.
-          let Fits = λ (x : Option Berth). times_listed sleepers t a ≤ room x a in
+          let Fits = λ (x : Option Berth). times_listed sleepers t a ≤ rom x a in
           elim (except o.futex (r.lying t)).1 [
             | inl kept ↦ subst Fits kept.0 (r.complete t a)
             | inr left_bed ↦ subst Fits left_bed.0 (
@@ -447,7 +447,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
                 cc only clash
           ]))
     have [ "beds", "reported" ] [ "state" ]
-        (choosing _ later itself ⨾ same (sleep_state sleepers woken))
+        (chosing _ later itself ⨾ same (sleep_state sleepers woken))
     finish [ "state", "mine" ] itself
 
   -- Nobody is asleep at the address any more.

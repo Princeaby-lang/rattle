@@ -18,7 +18,7 @@ from Rattle.simplify.types use
     walk-lanes-sides-Sides as Sides, walk-state-Dest as Dest, walk-state-Walk as Walk
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Widths use bits, bytes
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
@@ -63,31 +63,31 @@ source_byte u k j = j / bytes (width u) * bytes (width u) + (j + 8 - k) % bytes 
 abbrev pub Sources : Width → ℕ → ℕ → Type 0
 Sources u k r = (r < 2 ^ 64) × ((j : ℕ) → j < 8 → lane Width.W8 r j ≡ source_byte u k j)
 
-abbrev pub look_line : Bool → Operand → Operand → Line
-look_line high table at = record { op = LaneOp.Lookup high; w = Width.W8; lhs = table; rhs = at }
+abbrev pub lok_line : Bol → Operand → Operand → Line
+lok_line high table at = record { op = LaneOp.Lokup high; w = Width.W8; lhs = table; rhs = at }
 
 abbrev pub either_line : Operand → Operand → Line
 either_line a b = record { op = LaneOp.Each BinOp.Or; w = Width.W64; lhs = a; rhs = b }
 
--- the two words of a table read at a word of places, with the low word's look-up first
+-- the two words of a table read at a word of places, with the low word's lok-up first
 abbrev pub low_first : Floats → ℕ → ℕ → ℕ → ℕ
 low_first φ low high at =
-    result φ (LaneOp.Each BinOp.Or) Width.W64 (result φ (LaneOp.Lookup false) Width.W8 low at)
-      (result φ (LaneOp.Lookup true) Width.W8 high at)
+    result φ (LaneOp.Each BinOp.Or) Width.W64 (result φ (LaneOp.Lokup false) Width.W8 low at)
+      (result φ (LaneOp.Lokup true) Width.W8 high at)
 
--- the same with the high word's look-up first
+-- the same with the high word's lok-up first
 abbrev pub high_first : Floats → ℕ → ℕ → ℕ → ℕ
 high_first φ low high at =
-    result φ (LaneOp.Each BinOp.Or) Width.W64 (result φ (LaneOp.Lookup true) Width.W8 high at)
-      (result φ (LaneOp.Lookup false) Width.W8 low at)
+    result φ (LaneOp.Each BinOp.Or) Width.W64 (result φ (LaneOp.Lokup true) Width.W8 high at)
+      (result φ (LaneOp.Lokup false) Width.W8 low at)
 
 -- 8 in each byte: a place in the table's high word
 abbrev pub in_high : ℕ
 in_high = 0x0808080808080808
 
--- what rotates::looked_up leaves
-abbrev pub LookedUp : Walk → Walk → Operand → Operand → Operand → Operand → Sides → Type 0
-LookedUp w w' low high below above r =
+-- what rotates::loked_up leaves
+abbrev pub LokedUp : Walk → Walk → Operand → Operand → Operand → Operand → Sides → Type 0
+LokedUp w w' low high below above r =
     Stands w w' (Reads [ low, high, below, above ]) (both_of r) λ τ m.
       (operand τ r.own
         ≡ low_first m.space.floats (operand τ low) (operand τ high) (operand τ below))
@@ -105,7 +105,7 @@ BytesMoved w w' low high from r = Stands w w' (Reads [ low, high ]) (both_of r) 
 abbrev pub Places : ℕ → Type 0
 Places x = (j : ℕ) → j < 8 → lane Width.W8 x j < 8
 
--- the two look-ups read at one word of places, which lie in the table's low word or in its high
+-- the two lok-ups read at one word of places, which lie in the table's low word or in its high
 abbrev pub MovedBy : Walk → Line → Line → Option Moved → Type 0
 MovedBy w low high Option.none = Unit {0}
 MovedBy w low high (Option.some r) =

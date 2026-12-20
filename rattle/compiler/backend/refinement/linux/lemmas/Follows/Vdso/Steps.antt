@@ -8,7 +8,7 @@ from Rattle.linux.specs.Executable use are_clear, may_dump
 from Rattle.linux.specs.Lemmas.Follows.Calls use Never
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, Stay, Wp
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Feels, IsCornered, IsSole, Mood, calm, cornered, warned
+    Feels, IsCornered, IsSole, Mod, calm, cornered, warned
 from Rattle.linux.specs.Lemmas.Follows.Rules use
     memory_unchanged, wp_bind, wp_chance, wp_get, wp_get_modify, wp_modify, wp_pure, wp_request,
     wp_when
@@ -17,7 +17,7 @@ from Rattle.linux.specs.Lemmas.Follows.Signals.Held use same_masks_hold
 from Rattle.linux.specs.Lemmas.Follows.Signals.Lists use updated, updated_own
 from Rattle.linux.specs.Lemmas.Follows.Signals.Quiet use quiet_signals, task_is
 from Rattle.linux.specs.Lemmas.Follows.Signals.Return use other_register
-from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mood, learns, updates_entry
+from Rattle.linux.specs.Lemmas.Follows.Signals.Steps use knows_mod, learns, updates_entry
 from Rattle.linux.specs.Lemmas.Follows.Table use same_table
 from Rattle.linux.specs.Lemmas.Follows.Vdso.Asking use has_its_kinds
 from RattleLanguage.Options use is_some
@@ -28,7 +28,7 @@ from X86.Base.Prelude use compareNat
 use X86.Base.Table
 from X86.Base.Table use Table
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌!=◌
-from X86.Proofs.Basics use get_set_other
+from X86.Profs.Basics use get_set_other
 from X86.State.Control use Flags
 from X86.State.Regs use
     Gpr, UserRegs, eqGpr, r10, r11, r12, r13, r14, r15, r8, r9, rax, rbp, rbx, rcx, rdi, rdx, rsi,
@@ -39,7 +39,7 @@ from X86.Std.BitVec use toNat_lt
 use X86.Std.List
 use X86.Std.Option
 from X86User.Abi.Sysno use Sysno, eqSysno
-from X86User.Linux.Choose use choose
+from X86User.Linux.Chose use chose
 from X86User.Linux.Interface use Chance, KernelChoice, KernelChoice-Ans, KernelChoice-allows
 from X86User.Linux.Monad use M, anyBits, boundedChance, mapM, when
 from X86User.Linux.Signal.Frame use sigcontextGprs
@@ -54,25 +54,25 @@ from X86User.Machine.KernelOps use get
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelProg, KernelReq, pure
 from X86User.Machine.UserConfig use idtBase, isGdtBase
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay : Stay setup} where
-  pub wp_choose : (choice : KernelChoice) {Returns : KernelChoice-Ans choice → Stay setup → Type 0}
+  pub wp_chose : (choice : KernelChoice) {Returns : KernelChoice-Ans choice → Stay setup → Type 0}
       → ((it : KernelChoice-Ans choice) → KernelChoice-allows choice it ≡ true → Returns it stay)
-      → Wp slot Returns Fails (choose choice) stay
-  unfolding choose
-  wp_choose choice next = wp_request (KernelReq.choose choice) next
+      → Wp slot Returns Fails (chose choice) stay
+  unfolding chose
+  wp_chose choice next = wp_request (KernelReq.chose choice) next
 
   pub wp_any_bits : (width : ℕ) {Returns : Bits width → Stay setup → Type 0}
       → ((it : Bits width) → Returns it stay)
       → Wp slot Returns Fails (anyBits width) stay
   unfolding anyBits
-  wp_any_bits width next = wp_choose (KernelChoice.bits width) λ it _. next it
+  wp_any_bits width next = wp_chose (KernelChoice.bits width) λ it _. next it
 
   pub wp_any_words : (items : List ℕ) {Returns : List U64 → Stay setup → Type 0}
       → ((it : List U64) → Returns it stay)
@@ -113,7 +113,7 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
 
   pub skips :
       {A : Type 0} {Returns : A → Stay setup → Type 0} {body : M (Unit {0})} {rest : Unit {0} → M A}
-      (test : Bool)
+      (test : Bol)
       → test ≡ false
       → Wp slot Returns Fails (rest tt) stay
       → Wp slot Returns Fails (KernelProg.bind (when test body) rest) stay
@@ -124,45 +124,45 @@ mod _ {setup : Setup} {slot : ℕ} {Fails : ℕ → Stay setup → Type 0} {stay
 -- ## Signals
 
 mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
-  abbrev pub feeling : Mood → Stay setup
-  feeling mood = record stay { local.mood = mood }
+  abbrev pub feeling : Mod → Stay setup
+  feeling mod = record stay { local.mod = mod }
 
   notices : {now : Scene setup}
       → Sees slot (feeling calm).local now
-      → (is_due : Bool) → State-signalPending now.kernel slot ≡ is_due
+      → (is_due : Bol) → State-signalPending now.kernel slot ≡ is_due
       → Feels now.world slot (cond is_due warned calm) now.kernel.current
   unfolding Feels
-  notices sees false _ = sees.knows.mood
+  notices sees false _ = sees.knows.mod
   notices {now} sees true due =
-      let it = sees.knows.mood in
+      let it = sees.knows.mod in
       (it.0, it.1, it.2, it.3, (it.4.0,
         subst (IsCornered now.world now.kernel.current) (task_is now.kernel slot it.0 it.1)
           (quiet_signals sees refl due)))
 
-  pub looks_for_signal : {Returns : State → Stay setup → Type 0}
+  pub loks_for_signal : {Returns : State → Stay setup → Type 0}
       → ((now : Scene setup)
           → Sees slot (feeling calm).local now
           → Returns now.kernel (feeling (cond (State-signalPending now.kernel slot) warned calm)))
       → Wp slot Returns Never get (feeling calm)
   unfolding get
-  looks_for_signal next =
+  loks_for_signal next =
       wp_get_modify (λ it. it)
         λ now sees.
           let is_due = State-signalPending now.kernel slot in
           (_, learns (feeling calm) sees (cond is_due warned calm) (notices sees is_due refl),
             next now sees)
 
-  pub by_mood :
-      {Returns : UserRegs → Stay setup → Type 0} {stops goes_on : M UserRegs} (is_stopped : Bool)
+  pub by_mod :
+      {Returns : UserRegs → Stay setup → Type 0} {stops goes_on : M UserRegs} (is_stopped : Bol)
       → Wp slot Returns Never stops (feeling cornered)
       → Wp slot Returns Never goes_on (feeling calm)
       → Wp slot Returns Never
           (if is_stopped then stops else goes_on)
           (feeling (cond is_stopped cornered calm))
-  by_mood true it _ = it
-  by_mood false _ it = it
+  by_mod true it _ = it
+  by_mod false _ it = it
 
-  counts_retry : {now : Scene setup} (retries : KernelTask → List (Sysno × ℕ)) (comes is_due : Bool)
+  counts_retry : {now : Scene setup} (retries : KernelTask → List (Sysno × ℕ)) (comes is_due : Bol)
       → Sees slot (feeling (cond is_due warned calm)).local now
       → Becomes slot
           (feeling (cond is_due warned calm))
@@ -175,7 +175,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
       let f : KernelTask → KernelTask = λ it. record it { retries = retries it } in
       let group = record now.kernel.current { tasks = updated slot f now.kernel.tasks } in
       let is_listed = updated_own slot f (λ _. refl) now.kernel.tasks in
-      let still : (due : Bool)
+      let still : (due : Bol)
           → Feels now.world slot (cond due warned calm) now.kernel.current
           → Feels now.world slot (cond due warned calm) group =
         elim [
@@ -185,7 +185,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
       let is_sole : may_dump now.world ≡ true → IsSole slot group = λ dumps.
         sees.scene.group.is_single (grind_qf only dumps) slot
           (sees.scene.seating.are_threads slot ∙ ap is_some sees.knows.seat) in
-      let weaker : (a b : Bool)
+      let weaker : (a b : Bol)
           → Feels now.world slot (cond b warned calm) group
           → Feels now.world slot (cond (a && b) cornered calm) group =
         elim [
@@ -202,14 +202,14 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
       let change =
         updates_entry slot f (λ _. (refl, refl, λ it. it, refl)) (feeling (cond is_due warned calm))
           sees (same_masks_hold slot f sees.scene.group λ _ _. refl) (λ _ _ it. it)
-          (still is_due sees.knows.mood) in
+          (still is_due sees.knows.mod) in
       record {
         process = change.process;
         reserved = change.reserved;
         moves = change.moves;
         knows =
-            knows_mood change.knows (cond (comes && is_due) cornered calm) group
-              (weaker comes is_due change.knows.mood);
+            knows_mod change.knows (cond (comes && is_due) cornered calm) group
+              (weaker comes is_due change.knows.mod);
         same_count = change.same_count;
         table = change.table;
         opens = change.opens;
@@ -217,19 +217,19 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
         guards = change.guards;
       }
 
-  -- The model looks for a signal before it decides whether that comes inside the call.
-  pub may_be_stopped : {Returns : Bool → Stay setup → Type 0} (is_due : Bool)
-      → ((comes : Bool) → Returns comes (feeling (cond (comes && is_due) cornered calm)))
+  -- The model loks for a signal before it decides whether that comes inside the call.
+  pub may_be_stopped : {Returns : Bol → Stay setup → Type 0} (is_due : Bol)
+      → ((comes : Bol) → Returns comes (feeling (cond (comes && is_due) cornered calm)))
       → Wp slot Returns Never
           (boundedChance slot Sysno.clock_gettime Chance.insideVdso)
           (feeling (cond is_due warned calm))
   unfolding boundedChance
   may_be_stopped is_due next = wp_bind _ _ (
       wp_get λ now _. wp_bind _ _ (
-        wp_choose KernelChoice.retries λ most _. wp_bind _ _ (
+        wp_chose KernelChoice.retries λ most _. wp_bind _ _ (
           wp_chance _ λ happens.
             let left =
-              Option.getD (List.lookup Sysno.clock_gettime (State.task now.kernel slot).retries)
+              Option.getD (List.lokup Sysno.clock_gettime (State.task now.kernel slot).retries)
                 most in
             let comes = happens && left != 0 in
             wp_bind _ _ (
@@ -254,7 +254,7 @@ mod _ {setup : Setup} {slot : ℕ} (stay : Stay setup) where
         λ _ _ it. record {
           seat = it.seat;
           task = it.task;
-          mood = it.mood;
+          mod = it.mod;
           reserved = it.reserved;
           drained = it.drained;
           seen = it.seen;
@@ -308,7 +308,7 @@ pub keeps_pointer : (caller inside : UserRegs) (used : List Byte)
 unfolding keepCalleeSaved calleeSaved
 keeps_pointer caller inside _ = either _
   where
-    either : (test : Bool)
+    either : (test : Bol)
         → Table.get
             (if test then inside else record inside {
               gpr =
@@ -333,12 +333,12 @@ lost_registers = [ rcx, rdx, rsi, rdi, r8, r9, r10, r11 ] ++ apxGprs
 pub is_not_lost : (name : Gpr)
     → List.contains [ rax, rsp, rbx, rbp, r12, r13, r14, r15 ] name ≡ true
     → List.contains lost_registers name ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 is_not_lost rax _ = refl
 is_not_lost _ is_kept = sym (ap not (sym is_kept))
 
 pub pointer_is_not_lost : List.contains (List.dropLast sigcontextGprs ++ apxGprs) rsp ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 pointer_is_not_lost = refl
 
 pub is_not_shared : (page : Option UserPage)

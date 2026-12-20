@@ -14,7 +14,7 @@ use crate::message::Message;
 use crate::scope::{name_part, operator_as_kept, operator_named};
 
 /// What a function of the climb gives. A REFUSAL IS SHARED. [`Resolver::expr`] keeps each read's result in its memo, so a refusal at the far end of a chain is kept once for each level that it comes
-/// up through; and a finding can be large: it can list every operator in scope that has some part. Copied at each level it cost the chain's length times that list, in room and in time
+/// up through; and a finding can be large: it can list every operator in scope that has some part. Copied at each level it cost the chain's length times that list, in rom and in time
 /// (`tests::fixity::long_operator_chains_are_linear`, the shape `refused`). It also keeps a result small, in frames that are paid once for each level.
 pub(super) type FResult<T> = Result<T, Rc<FixityError>>;
 
@@ -53,7 +53,7 @@ impl FixityError {
     /// A part was tried as the first of operators for which no fixity is in scope, or more than one.
     #[cold]
     #[inline(never)]
-    pub(crate) fn wants_a_fixity(&self) -> bool {
+    pub(crate) fn wants_a_fixity(&self) -> bol {
         matches!(self.message.matter(), Some(Matter::Scope(found)) if matches!(
             **found,
             Finding::NoFixityInScope { .. }
@@ -91,7 +91,7 @@ impl<O: Operators> Resolver<'_, O> {
     /// The next item, at `span`, is a name part that stands where an operand is to begin. `awaited`: it ends the hole that is being parsed.
     #[cold]
     #[inline(never)]
-    pub(super) fn no_operand_before<T>(&self, span: Span, awaited: bool) -> FResult<T> {
+    pub(super) fn no_operand_before<T>(&self, span: Span, awaited: bol) -> FResult<T> {
         let part = self.peek_part().unwrap_or("");
         let finding = Finding::OperandMissingBeforeAPart {
             part: name_part(part),
@@ -119,13 +119,13 @@ impl<O: Operators> Resolver<'_, O> {
     /// the sequence's end) and return the error to unwind with.
     #[cold]
     #[inline(never)]
-    pub(super) fn too_deep<T>(&mut self) -> FResult<T> {
+    pub(super) fn to_deep<T>(&mut self) -> FResult<T> {
         let span = self
             .peek()
             .map(|i| i.span(self.ast))
             .unwrap_or(self.seq_span);
         let stack_mib = (self.stack.bytes() >> 20) as u64;
-        let finding = crate::matter::resource_limit::Finding::OperatorsNestTooDeep { stack_mib };
+        let finding = crate::matter::resource_limit::Finding::OperatorsNestToDeep { stack_mib };
         let e = FixityError {
             span,
             message: Message::of(finding),
@@ -295,16 +295,16 @@ impl<O: Operators> Resolver<'_, O> {
         Some((part, other?))
     }
 
-    /// The operator at `span`, of fixity `fixity`, cannot take what stands on its left, whose loosest operator has the level `on_the_left`.
+    /// The operator at `span`, of fixity `fixity`, cannot take what stands on its left, whose losest operator has the level `on_the_left`.
     #[cold]
     #[inline(never)]
-    pub(super) fn left_binds_looser<T>(
+    pub(super) fn left_binds_loser<T>(
         &self,
         span: Span,
         on_the_left: u32,
         fixity: Fixity,
     ) -> FResult<T> {
-        let finding = Finding::LeftBindsLooser {
+        let finding = Finding::LeftBindsLoser {
             level_on_the_left: on_the_left,
             fixity: declared(fixity),
         };
@@ -369,7 +369,7 @@ impl<O: Operators> Resolver<'_, O> {
     /// The argument place of the operators `wanting` (each with `at` on that hole) is empty. `stray`: the next item is a part that begins no operand and wants one before it.
     #[cold]
     #[inline(never)]
-    pub(super) fn empty_place<T>(&self, wanting: &[Cand], stray: bool) -> FResult<T> {
+    pub(super) fn empty_place<T>(&self, wanting: &[Cand], stray: bol) -> FResult<T> {
         let mut ended_by: Vec<NamePart> = Vec::new();
         for c in wanting {
             if let Some(PatElem::Part(s)) = c.pat.get(c.at + 1)
@@ -430,14 +430,14 @@ impl<O: Operators> Resolver<'_, O> {
     /// The prefix operator `op`, of level `level`, begins an operand at `span` that takes no operator below the level `min`.
     #[cold]
     #[inline(never)]
-    pub(super) fn looser_prefix_as_an_operand<T>(
+    pub(super) fn loser_prefix_as_an_operand<T>(
         &self,
         span: Span,
         op: OpId,
         level: u32,
         min: i64,
     ) -> FResult<T> {
-        let finding = Finding::LooserPrefixAsAnOperand {
+        let finding = Finding::LoserPrefixAsAnOperand {
             operator: self.operator(op),
             level,
             least_level: least(min),
@@ -458,17 +458,17 @@ impl<O: Operators> Resolver<'_, O> {
         shared(FixityError::of(span, finding))
     }
 
-    /// [`Self::looser_prefix_as_an_operand`] of a section of `op`.
+    /// [`Self::loser_prefix_as_an_operand`] of a section of `op`.
     #[cold]
     #[inline(never)]
-    pub(super) fn looser_section_as_an_operand<T>(
+    pub(super) fn loser_section_as_an_operand<T>(
         &self,
         span: Span,
         op: OpId,
         level: u32,
         min: i64,
     ) -> FResult<T> {
-        let finding = Finding::LooserSectionAsAnOperand {
+        let finding = Finding::LoserSectionAsAnOperand {
             operator: self.operator(op),
             level,
             least_level: least(min),

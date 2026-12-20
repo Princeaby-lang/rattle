@@ -6,7 +6,7 @@
 -- Authors: Leonardo de Moura, Jeremy Avigad, Minchao Wu, Mario Carneiro
 -- Modified by Anthropic, 2026-12-13
 import Mathlib.Data.Finset.Defs
-/-! Proofs that need no code of the type of elements, so that multisets and finite sets take none. The axiom isn't assumed: NAMES.tsv maps it to a lemma of the library's Base. -/
+/-! Profs that need no code of the type of elements, so that multisets and finite sets take none. The axiom isn't assumed: NAMES.tsv maps it to a lemma of the library's Base. -/
 set_option autoImplicit false
 set_option linter.auxLemma false
 universe u v
@@ -67,7 +67,7 @@ theorem TrOv.List.Perm.map : type_of% @List.Perm.map.{u, v} := fun {_ _} f _ _ p
   List.Perm.rec (motive := fun l₁ l₂ _ => List.Perm (l₁.map f) (l₂.map f)) .nil (fun x _ _ _ ih => ih.cons (f x))
     (fun x y l => .swap (f x) (f y) (l.map f)) (fun _ _ ih₁ ih₂ => ih₁.trans ih₂) p
 
-theorem TrOv.Finset.«instSetLike._proof_1» : type_of% @Finset.instSetLike._proof_1.{u} := fun {α} s₁ s₂ h =>
+theorem TrOv.Finset.«instSetLike._prof_1» : type_of% @Finset.instSetLike._prof_1.{u} := fun {α} s₁ s₂ h =>
   Quot.ind (β := fun m₁ : Multiset α => ∀ (m₂ : Multiset α) d₁ d₂, (∀ a, a ∈ m₁ ↔ a ∈ m₂) → Finset.mk m₁ d₁ = Finset.mk m₂ d₂)
     (fun l₁ m₂ => Quot.ind
       (β := fun m₂ : Multiset α => ∀ d₁ d₂, (∀ a, a ∈ (l₁ : Multiset α) ↔ a ∈ m₂) → Finset.mk l₁ d₁ = Finset.mk m₂ d₂)

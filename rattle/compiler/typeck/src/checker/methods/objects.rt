@@ -51,7 +51,7 @@ impl<'src> Checker<'src> {
     }
 
     #[inline(never)]
-    fn passes_on(&mut self, trait_id: ItemId, pick: Pick<'src>) -> bool
+    fn passes_on(&mut self, trait_id: ItemId, pick: Pick<'src>) -> bol
         requires { HasPick self.old.cx pick }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -151,7 +151,7 @@ impl<'src> Checker<'src> {
     }
 
     /// If a method's `Self` can be this `dyn`, withdraws the goal that it implements the trait.
-    fn hand_to_dyn(&mut self, trait_id: ItemId, object: Ty, types: &[Ty], inherited: usize) -> bool
+    fn hand_to_dyn(&mut self, trait_id: ItemId, object: Ty, types: &[Ty], inherited: usize) -> bol
         requires { HasTy self.old.cx object × HasTys self.old.cx types.now }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -177,7 +177,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether a call's signature or its trait's arguments hold a witness that the `dyn` hides.
-    fn shows_hidden_witness(&self, method: &Item, types: &[Ty], signature: Ty) -> bool
+    fn shows_hidden_witness(&self, method: &Item, types: &[Ty], signature: Ty) -> bol
         requires { HasTys self.now.cx types.now × HasTy self.now.cx signature }
     {
         let Some(of_trait) = types.get(..inherited_count(method)) else {
@@ -253,7 +253,7 @@ fn table_call(cx: &Context, method: Method) -> Option<(ItemId, Access)>
 }
 
 /// Whether a method names `Self` anywhere but in its receiver. Two `dyn`s may hide different types.
-fn has_other_self(cx: &Context, method: Method) -> bool
+fn has_other_self(cx: &Context, method: Method) -> bol
     requires { HasItem cx.now method.item.now × Has method.item.now.table method.signature.now.ty }
 {
     let Method { item, signature } = method;
@@ -274,7 +274,7 @@ fn has_other_self(cx: &Context, method: Method) -> bool
 }
 
 /// Whether an argument after the receiver, or a bound on one, names any of the trait's parameters.
-pub(super) fn names_self_after(cx: &Context, method: Method) -> bool
+pub(super) fn names_self_after(cx: &Context, method: Method) -> bol
     requires { HasMethod cx.now method }
 {
     let Method { item, signature } = method;
@@ -295,7 +295,7 @@ pub(super) fn names_self_after(cx: &Context, method: Method) -> bool
     false
 }
 
-fn names_inherited(item: &Item, declared: Ty) -> bool
+fn names_inherited(item: &Item, declared: Ty) -> bol
     requires { Has item.now.table declared }
 {
     for index in 0..item.generics().inherited() {
@@ -324,7 +324,7 @@ pub(super) fn typed_bindings(cx: &Context, ty: Ty) -> usize
 
 /// Whether a family's argument has a trait's parameter or an associated type. The borrow checker
 /// couldn't tell which of a `dyn`'s bindings that is.
-fn has_indirect_argument(method: &Item, inherited: usize) -> bool {
+fn has_indirect_argument(method: &Item, inherited: usize) -> bol {
     let table = method.table();
     for index in 0..table.len() {
         if let (Head::Apply(_), [_, own @ ..]) = (
@@ -339,7 +339,7 @@ fn has_indirect_argument(method: &Item, inherited: usize) -> bool {
     false
 }
 
-fn any_is_indirect(table: &types::Table, types: &[Ty], inherited: usize) -> bool
+fn any_is_indirect(table: &types::Table, types: &[Ty], inherited: usize) -> bol
     requires { All (Has table.now) types.now }
 {
     let mut parts = Preorder::over(types);
@@ -353,7 +353,7 @@ fn any_is_indirect(table: &types::Table, types: &[Ty], inherited: usize) -> bool
     false
 }
 
-fn names_self(item: &Item, declared: Ty) -> bool
+fn names_self(item: &Item, declared: Ty) -> bol
     requires { Has item.now.table declared }
 {
     item.table().contains_at(declared, Head::Parameter(0))

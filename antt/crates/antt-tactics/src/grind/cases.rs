@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The cases of a split: what each binds and knows, and the proof that is made of theirs.
+//! The cases of a split: what each binds and knows, and the prof that is made of theirs.
 
 use super::facts::From;
 use super::plain::no_value;
-use super::proof::{Case, Cases, Of, P, Pf, Under, V};
+use super::prof::{Case, Cases, Of, P, Pf, Under, V};
 use super::says::St;
 use super::search::Goal;
 use super::splits::{Next, Split};
@@ -64,7 +64,7 @@ pub enum Gives {
     Itself,
 }
 
-/// How to prove part number k, and the whole from the proofs of the parts.
+/// How to prove part number k, and the whole from the profs of the parts.
 pub type Parts<'x, S> = (
     &'x dyn Fn(&mut S, usize) -> Try<P>,
     &'x dyn Fn(&mut S, Vec<P>) -> P,
@@ -88,16 +88,16 @@ impl Search<'_, '_, '_> {
     }
 
     /// `branches`: more than one case may stay open, so the split counts.
-    pub fn split_so(&mut self, it: Split, goal: Goal, branches: bool) -> Try<P> {
+    pub fn split_so(&mut self, it: Split, goal: Goal, branches: bol) -> Try<P> {
         self.probe();
         if branches {
             self.used.splits += 1;
-            let too_deep = self.is_too_deep();
+            let to_deep = self.is_to_deep();
             let few = (1..self.used.splits).contains(&self.way.last_split.0)
                 || self.tries == 0 && self.steps() > self.round.1 && !self.gets_on();
-            if too_deep || few || self.used.splits > self.most(SPLITS) {
+            if to_deep || few || self.used.splits > self.most(SPLITS) {
                 self.met.wants.wide |= self.tries == 0 && self.may_fit_wider();
-                return Err(Stop::Count(Count::Splits { too_deep }));
+                return Err(Stop::Count(Count::Splits { to_deep }));
             }
         }
         let (cases, made) = (
@@ -111,7 +111,7 @@ impl Search<'_, '_, '_> {
                 let (k, [done, part]) = (s.way.path.last().expect("a case").k, *s.way.done.get());
                 s.way.wide.0 |= part == WHOLE && cases >= WIDE;
                 // (a sum whose other sides closed with no split has not branched; but a lemma may feed itself by such sums)
-                let given = |by| !matches!(s.proofs.row(by).is, Pf::App(..));
+                let given = |by| !matches!(s.profs.row(by).is, Pf::App(..));
                 let last = k > 0 && k as u64 + 1 == cases;
                 let last = last && matches!(it, Split::Sum(_, by) if given(by));
                 let alone = u64::from(last && s.used.splits == made);
@@ -126,21 +126,21 @@ impl Search<'_, '_, '_> {
 
     /// At the pace since it was last asked, the cases that are left take no more than eight times as long; or, under a first split of
     /// many cases, no more than half the steps that are left. Then the round is given as much again as it has taken.
-    fn gets_on(&mut self) -> bool {
-        let (done, took) = (self.way.done.get()[0], self.steps() - self.round.0);
+    fn gets_on(&mut self) -> bol {
+        let (done, tok) = (self.way.done.get()[0], self.steps() - self.round.0);
         let since = done.saturating_sub(std::mem::replace(&mut self.round.2, done));
-        let times = (self.until.saturating_sub(self.steps()) / took.max(1)).max(8);
+        let times = (self.until.saturating_sub(self.steps()) / tok.max(1)).max(8);
         let on = since >= (WHOLE - done) / if self.way.wide.0 { times } else { 8 };
-        self.round.1 += u64::from(on) * took;
+        self.round.1 += u64::from(on) * tok;
         on
     }
 
-    pub fn is_too_deep(&mut self) -> bool {
-        let too_deep = !self.ground && self.way.depth.0 - self.way.alone.0 >= self.tc.more(DEPTH);
-        if too_deep {
-            self.cut(Count::Splits { too_deep });
+    pub fn is_to_deep(&mut self) -> bol {
+        let to_deep = !self.ground && self.way.depth.0 - self.way.alone.0 >= self.tc.more(DEPTH);
+        if to_deep {
+            self.cut(Count::Splits { to_deep });
         }
-        too_deep
+        to_deep
     }
 
     /// A case that is proved without what the split gave proves the goal alone.
@@ -148,7 +148,7 @@ impl Search<'_, '_, '_> {
     pub fn in_each_case(
         &mut self,
         it: Split,
-        (goal, searches): (St, bool),
+        (goal, searches): (St, bol),
         close: Closes<Self>,
     ) -> Try<P> {
         self.probe();
@@ -159,7 +159,7 @@ impl Search<'_, '_, '_> {
                 let step = s.enter(it, &shape, k, place)?;
                 Ok((step, close(s)?))
             })?;
-            if !self.proofs.names(p, step.place) {
+            if !self.profs.names(p, step.place) {
                 return Ok(p);
             }
             each.push((step, p));
@@ -186,7 +186,7 @@ impl Search<'_, '_, '_> {
         };
         let any = |s: &mut Self| {
             let (cx, ty, kit) = (s.cx, s.ty(whole), &s.kit);
-            s.how.means.unread && s.tc.a_look(A_LOOK, |tc| no_value(tc, kit, cx, ty)) == Some(true)
+            s.how.means.unread && s.tc.a_lok(A_LOOK, |tc| no_value(tc, kit, cx, ty)) == Some(true)
         };
         let shares = (self.learns(goal) || any(self)) && !self.witnesses.unopened.0;
         while done.len() < parts {
@@ -232,7 +232,7 @@ impl Search<'_, '_, '_> {
             Split::Family(says, by) => (by, self.former(says), None, None),
             Split::Sum(says, by) => {
                 let ty = self.former(says);
-                let term = match self.proofs.row(by).is {
+                let term = match self.profs.row(by).is {
                     Pf::Val(v, _) => Some(self.read(v, ty)).filter(|&n| self.is_seen(n)),
                     _ => None,
                 };
@@ -343,13 +343,13 @@ impl Search<'_, '_, '_> {
         };
         self.way.path.push(step.clone());
         for &x in &step.vars[..facts] {
-            let (says, by) = (self.stated(self.proofs.var(x).ty), self.variable(x));
+            let (says, by) = (self.stated(self.profs.var(x).ty), self.variable(x));
             self.know(says, by, From::Case)?;
         }
         Ok(step)
     }
 
-    /// The proof of `goal`, from one in each case.
+    /// The prof of `goal`, from one in each case.
     pub fn by_each_case(&mut self, shape: &Shape, goal: Val, each: Vec<(Step, P)>) -> P {
         let Shape::Data { on, ty, term, .. } = *shape else {
             let both =
@@ -385,7 +385,7 @@ impl Search<'_, '_, '_> {
         self.by(K::LeCases, &[a, b, ty, l, r], Of::Type(goal))
     }
 
-    /// A function of a proof of the statement; `work` gives its body.
+    /// A function of a prof of the statement; `work` gives its body.
     pub fn assuming(&mut self, says: St, work: &mut dyn FnMut(&mut Self, P) -> P) -> P {
         self.under(|s, place| {
             let (h, _) = s.bind(place, Name(0), s.ty(says));
@@ -415,7 +415,7 @@ impl Search<'_, '_, '_> {
         self.le_cases(a, b, goal, [first, more])
     }
 
-    /// By `which`, at these numbers and proofs: `a < b → a ≡ b → ⊥`; the same from `b < a`; `a < b → b < a → ⊥`.
+    /// By `which`, at these numbers and profs: `a < b → a ≡ b → ⊥`; the same from `b < a`; `a < b → b < a → ⊥`.
     pub fn a_denial(&mut self, which: usize, both: [P; 2], from: &[P], of: Of) -> P {
         let (term, first) = self.of_splits.denials[which].unwrap_or_else(|| {
             let mut exs = Exs::default();

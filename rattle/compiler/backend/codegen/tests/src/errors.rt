@@ -12,7 +12,7 @@ use mir::{
     List, Operand, PackedDeclaration, PackedFunction, Place, Repr, Rvalue, Statement, Static, Term,
     TermBuf, ThreadLocal, Ty, TypeDefinition,
 };
-use pool::Pool;
+use pol::Pol;
 use std::sync::Arc;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
@@ -38,10 +38,10 @@ fn function_with(name: &str, returns: Ty, term: Term<'_>, body: &BodyBuf) -> Nam
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
-fn good(name: &str) -> Named<PackedFunction> {
+fn god(name: &str) -> Named<PackedFunction> {
     function(name, BYTE, Term::FixedArray(BYTE, 4))
 }
 
@@ -76,7 +76,7 @@ fn type_with<'a>(
         },
         hides_niche: false,
     }));
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 /// What a crate sees of the others when it is compiled.
@@ -92,7 +92,7 @@ impl Dependency {
         for declaration in own.declarations() {
             all.push(declaration);
         }
-        Dependency(Declarations::new(&all, CompilationConfig::default(), &Pool::new(1)))
+        Dependency(Declarations::new(&all, CompilationConfig::default(), &Pol::new(1)))
     }
 }
 
@@ -115,13 +115,13 @@ impl Neighbors for Dependency {
 
 /// Compiles `app` against `seen`, links it with `library`, and compares that with `proved`.
 fn build(app: Unit, seen: Unit, library: Unit, proved: Unit) -> Result<(), BuildError> {
-    let main = ItemId::root("main");
+    let main = ItemId::rot("main");
     let mut pieces = Vec::new();
     pieces.push(compile_piece(&app, &Dependency::new(&app, &seen))?);
     pieces.push(compile_piece(&library, &Dependency::new(&library, &seen))?);
 
     let limits = CompilationConfig::default();
-    let linked = link_pieces(pieces, main, limits, runtime_config(), &Pool::new(1))?;
+    let linked = link_pieces(pieces, main, limits, runtime_config(), &Pol::new(1))?;
     let crates = vec![proved];
     executable_for(&crates, main, limits, &linked)?;
     Ok(())
@@ -154,8 +154,8 @@ fn error(
 }
 
 #[test]
-fn a_good_program_builds() {
-    assert!(error(vec![good("main"), good("f")], vec![empty_enum("E")]).is_none());
+fn a_god_program_builds() {
+    assert!(error(vec![god("main"), god("f")], vec![empty_enum("E")]).is_none());
 }
 
 const MANY: u32 = 17_000_000;
@@ -175,13 +175,13 @@ fn with_header(parameters: &[Ty], entry: Entry<'_>) -> Named<PackedFunction> {
         entry,
         body: body.as_body(),
     });
-    Named::new(ItemId::root("f"), Name::new("f"), packed)
+    Named::new(ItemId::rot("f"), Name::new("f"), packed)
 }
 
 #[test]
 fn a_function_may_have_many_parameters() {
     let f = with_header(&vec![BYTE; MANY as usize], Entry::Start);
-    assert!(error(vec![good("main"), f], Vec::new()).is_none());
+    assert!(error(vec![god("main"), f], Vec::new()).is_none());
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn a_coroutine_may_have_many_labels() {
         projections: List::empty(),
     };
     let f = with_header(&[Ty::NonNull, ty], Entry::Resume(tag, 1, MANY));
-    assert!(error(vec![good("main"), f], Vec::new()).is_none());
+    assert!(error(vec![god("main"), f], Vec::new()).is_none());
 }
 
 #[test]
@@ -202,8 +202,8 @@ fn a_program_may_have_a_thread_local() {
         terms: List::new(&[]),
         ty: BYTE,
     }));
-    let local = Named::new(ItemId::root("L"), Name::new("L"), packed);
-    assert!(error(vec![good("main")], vec![local]).is_none());
+    let local = Named::new(ItemId::rot("L"), Name::new("L"), packed);
+    assert!(error(vec![god("main")], vec![local]).is_none());
 }
 
 #[test]
@@ -214,10 +214,10 @@ fn a_thread_local_must_fit() {
         terms: terms.as_list(),
         ty,
     }));
-    let local = Named::new(ItemId::root("L"), Name::new("L"), packed);
+    let local = Named::new(ItemId::rot("L"), Name::new("L"), packed);
     assert!(matches!(
-        error(vec![good("main")], vec![local]),
-        Some(BuildError::TypeTooLarge(_))
+        error(vec![god("main")], vec![local]),
+        Some(BuildError::TypeToLarge(_))
     ));
 }
 
@@ -228,19 +228,19 @@ fn static_struct<'a>(
     fields: &'a ConstantBuf,
 ) -> Named<PackedDeclaration> {
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
-        id: ItemId::root(name),
+        id: ItemId::rot(name),
         terms: terms.as_list(),
         ty,
         initial: Constant::Aggregate(ty, 0, fields.as_constants()),
         writable: false,
     }));
-    Named::new(ItemId::root(name), Name::new(name), packed)
+    Named::new(ItemId::rot(name), Name::new(name), packed)
 }
 
 #[test]
 fn an_alignment_may_take_more_than_32_bits() {
     let (mut terms, mut fields) = (TermBuf::new(), ConstantBuf::new());
-    let ty = Ty::Term(terms.push(&Term::Named(ItemId::root("W"), List::new(&[]))));
+    let ty = Ty::Term(terms.push(&Term::Named(ItemId::rot("W"), List::new(&[]))));
     fields.push(&Constant::Scalar(BYTE, 7));
     let local = PackedDeclaration::new(&Declaration::ThreadLocal(ThreadLocal {
         terms: terms.as_list(),
@@ -248,23 +248,23 @@ fn an_alignment_may_take_more_than_32_bits() {
     }));
 
     let wide = aligned_wrapper("W", BYTE, 1 << 33);
-    let local = Named::new(ItemId::root("L"), Name::new("L"), local);
+    let local = Named::new(ItemId::rot("L"), Name::new("L"), local);
     let shared = static_struct("S", ty, &terms, &fields);
-    assert!(error(vec![good("main")], vec![wide, local, shared]).is_none());
+    assert!(error(vec![god("main")], vec![wide, local, shared]).is_none());
 }
 
 #[test]
 fn a_static_must_be_listed_under_its_own_id() {
     let packed = PackedDeclaration::new(&Declaration::Static(Static {
-        id: ItemId::root("S"),
+        id: ItemId::rot("S"),
         terms: List::new(&[]),
         ty: BYTE,
         initial: Constant::Scalar(BYTE, 7),
         writable: false,
     }));
-    let listed = Named::new(ItemId::root("T"), Name::new("T"), packed);
+    let listed = Named::new(ItemId::rot("T"), Name::new("T"), packed);
     assert!(matches!(
-        error(vec![good("main")], vec![listed]),
+        error(vec![god("main")], vec![listed]),
         Some(BuildError::OtherId(_))
     ));
 }
@@ -273,7 +273,7 @@ fn a_static_must_be_listed_under_its_own_id() {
 fn main_must_exist_and_return_a_byte() {
     let wide = function("main", Ty::Int(IntTy::U32), Term::FixedArray(BYTE, 4));
     assert!(matches!(
-        error(vec![good("f")], Vec::new()),
+        error(vec![god("f")], Vec::new()),
         Some(BuildError::NoMain)
     ));
     assert!(matches!(
@@ -290,14 +290,14 @@ fn link_with_sizes(stack: u64, tables: u64, thread_locals: u64) -> Result<Linked
         terms: terms.as_list(),
         ty,
     }));
-    let local = Named::new(ItemId::root("local"), Name::new("local"), packed);
+    let local = Named::new(ItemId::rot("local"), Name::new("local"), packed);
 
-    let app = Unit::new(vec![good("main")], vec![local]);
+    let app = Unit::new(vec![god("main")], vec![local]);
     let piece = compile_piece(&app, &Dependency::new(&app, &nothing())).expect("it compiles");
-    let (main, limits) = (ItemId::root("main"), CompilationConfig::default());
+    let (main, limits) = (ItemId::rot("main"), CompilationConfig::default());
     let config = runtime_config().with_stack_size(stack);
     let config = config.with_table_space(tables);
-    link_pieces(vec![piece], main, limits, config, &Pool::new(1))
+    link_pieces(vec![piece], main, limits, config, &Pol::new(1))
 }
 
 #[test]
@@ -327,9 +327,9 @@ fn with_a_table_in_a_static() -> Unit {
         entry: Entry::Start,
         body: body.as_body(),
     });
-    let generic = Named::new(ItemId::root("generic"), Name::new("generic"), generic);
+    let generic = Named::new(ItemId::rot("generic"), Name::new("generic"), generic);
 
-    let (id, mut terms) = (ItemId::root("POINTER"), TermBuf::new());
+    let (id, mut terms) = (ItemId::rot("POINTER"), TermBuf::new());
     let arguments = [terms.push(&Term::Type(BYTE))];
     let pointer = PackedDeclaration::new(&Declaration::Static(Static {
         id,
@@ -339,7 +339,7 @@ fn with_a_table_in_a_static() -> Unit {
         initial: Constant::Function(generic.id(), List::new(&arguments)),
     }));
     Unit::new(
-        vec![good("main"), generic],
+        vec![god("main"), generic],
         vec![Named::new(id, Name::new("POINTER"), pointer)],
     )
 }
@@ -349,7 +349,7 @@ fn every_static_with_a_table_must_be_in_the_program() {
     let app = with_a_table_in_a_static;
     assert!(build(app(), nothing(), nothing(), app()).is_ok());
 
-    let outcome = build(app(), nothing(), nothing(), code(good("main")));
+    let outcome = build(app(), nothing(), nothing(), code(god("main")));
     assert!(matches!(outcome, Err(BuildError::UnprovedLocal)));
 }
 
@@ -357,18 +357,18 @@ fn every_static_with_a_table_must_be_in_the_program() {
 #[unconfined]
 fn every_thread_local_must_be_in_the_program() -> Result<(), BuildError> {
     let linked = link_with_sizes(4096, 0, 8)?;
-    let (main, limits) = (ItemId::root("main"), CompilationConfig::default());
+    let (main, limits) = (ItemId::rot("main"), CompilationConfig::default());
 
-    let outcome = executable_for(&[code(good("main"))], main, limits, &linked);
+    let outcome = executable_for(&[code(god("main"))], main, limits, &linked);
     assert!(matches!(outcome, Err(BuildError::UnprovedLocal)));
     Ok(())
 }
 
 #[test]
 fn no_two_items_share_an_id() {
-    let types = error(vec![good("main")], vec![empty_enum("E"), empty_enum("E")]);
-    let mixed = error(vec![good("main")], vec![empty_enum("main")]);
-    let functions = error(vec![good("main"), good("main")], Vec::new());
+    let types = error(vec![god("main")], vec![empty_enum("E"), empty_enum("E")]);
+    let mixed = error(vec![god("main")], vec![empty_enum("main")]);
+    let functions = error(vec![god("main"), god("main")], Vec::new());
 
     assert!(matches!(types, Some(BuildError::Link(_))));
     assert!(matches!(mixed, Some(BuildError::Link(_))));
@@ -377,7 +377,7 @@ fn no_two_items_share_an_id() {
 
 #[test]
 fn a_type_must_exist_and_fit() {
-    let unknown = function("main", BYTE, Term::Named(ItemId::root("E"), List::new(&[])));
+    let unknown = function("main", BYTE, Term::Named(ItemId::rot("E"), List::new(&[])));
     let huge = function("main", BYTE, Term::FixedArray(BYTE, u64::MAX));
     assert!(matches!(
         error(vec![unknown], Vec::new()),
@@ -385,37 +385,37 @@ fn a_type_must_exist_and_fit() {
     ));
     assert!(matches!(
         error(vec![huge], Vec::new()),
-        Some(BuildError::TypeTooLarge(_))
+        Some(BuildError::TypeToLarge(_))
     ));
 }
 
 #[test]
 fn the_code_must_be_of_the_proved_mir() {
     let other = function("main", BYTE, Term::FixedArray(BYTE, 5));
-    let outcome = build(code(other), nothing(), nothing(), code(good("main")));
+    let outcome = build(code(other), nothing(), nothing(), code(god("main")));
     assert!(matches!(outcome, Err(BuildError::OtherMir(_))));
 }
 
 #[test]
 fn code_may_be_left_over_but_not_left_out() {
-    let both = Unit::new(vec![good("main"), good("f")], Vec::new());
+    let both = Unit::new(vec![god("main"), god("f")], Vec::new());
     assert!(
         build(
-            code(good("main")),
+            code(god("main")),
             nothing(),
-            code(good("f")),
-            code(good("main"))
+            code(god("f")),
+            code(god("main"))
         )
         .is_ok()
     );
     assert!(matches!(
-        build(code(good("main")), nothing(), nothing(), both),
+        build(code(god("main")), nothing(), nothing(), both),
         Err(BuildError::NotCompiled(_))
     ));
 }
 
 fn built_against(field: Ty) -> Result<(), BuildError> {
-    let main = function("main", BYTE, Term::Named(ItemId::root("S"), List::new(&[])));
+    let main = function("main", BYTE, Term::Named(ItemId::rot("S"), List::new(&[])));
     let proved = Unit::new(vec![main.clone()], vec![wrapper("S", BYTE)]);
     build(
         code(main),
@@ -434,7 +434,7 @@ fn a_stale_layout_is_refused_though_the_mir_is_the_same() {
     ));
 }
 
-/// The one-pass backend's proof doesn't cover a fold by a comparison.
+/// The one-pass backend's prof doesn't cover a fold by a comparison.
 fn unproved(name: &str) -> Named<PackedFunction> {
     let mut body = BodyBuf::new();
     let fold = mir::VectorOp::Fold(
@@ -455,8 +455,8 @@ fn link_optimized(unit: Unit) -> Result<Linked, BuildError> {
 
     let limits = CompilationConfig::default();
     let config = runtime_config();
-    let main = ItemId::root("main");
-    link_pieces(vec![piece], main, limits, config, &Pool::new(1))
+    let main = ItemId::rot("main");
+    link_pieces(vec![piece], main, limits, config, &Pol::new(1))
 }
 
 #[test]
@@ -469,11 +469,11 @@ fn a_plain_piece_has_code_for_every_function() {
 #[test]
 #[unconfined]
 fn an_optimized_piece_may_lack_code_that_the_program_does_not_have() -> Result<(), BuildError> {
-    let (main, limits) = (ItemId::root("main"), CompilationConfig::default());
-    let both = vec![good("main"), unproved("f")];
+    let (main, limits) = (ItemId::rot("main"), CompilationConfig::default());
+    let both = vec![god("main"), unproved("f")];
     let linked = link_optimized(Unit::new(both.clone(), Vec::new()))?;
 
-    let without = vec![code(good("main"))];
+    let without = vec![code(god("main"))];
     let with = vec![Unit::new(both, Vec::new())];
     assert!(executable_for(&without, main, limits, &linked).is_ok());
     assert!(matches!(
@@ -489,7 +489,7 @@ fn an_optimized_piece_may_not_have_ill_typed_code() {
     body.push(&Statement::Return(Operand::Copy(1)));
     let ill_typed = function_with("f", BYTE, Term::Type(Ty::NonNull), &body);
 
-    let outcome = link_optimized(Unit::new(vec![good("main"), ill_typed], Vec::new()));
+    let outcome = link_optimized(Unit::new(vec![god("main"), ill_typed], Vec::new()));
     assert!(matches!(
         outcome,
         Err(BuildError::Refused(_, Refusal::IllTyped))
@@ -514,8 +514,8 @@ fn generic_struct(id: ItemId, terms: &TermBuf, fields: &[Ty]) -> Named<PackedDec
 /// It holds `inner<Left<T>>` and `inner<Right<T>>`, and so twice as many types as `inner`.
 fn doubled(id: ItemId, inner: ItemId) -> Named<PackedDeclaration> {
     let mut terms = TermBuf::new();
-    terms.push(&Term::Named(ItemId::root("Left"), List::new(&[0])));
-    terms.push(&Term::Named(ItemId::root("Right"), List::new(&[0])));
+    terms.push(&Term::Named(ItemId::rot("Left"), List::new(&[0])));
+    terms.push(&Term::Named(ItemId::rot("Right"), List::new(&[0])));
     terms.push(&Term::Named(inner, List::new(&[1])));
     terms.push(&Term::Named(inner, List::new(&[2])));
     generic_struct(id, &terms, &[Ty::Term(3), Ty::Term(4)])
@@ -541,17 +541,17 @@ fn only_names(generic: ItemId) -> Named<PackedFunction> {
         entry: Entry::Start,
         body: body.as_body(),
     });
-    Named::new(ItemId::root("names"), Name::new("names"), packed)
+    Named::new(ItemId::rot("names"), Name::new("names"), packed)
 }
 
 #[test]
-fn compiles_the_neighbors_of_a_type_that_holds_too_many() {
+fn compiles_the_neighbors_of_a_type_that_holds_to_many() {
     let mut declarations = Vec::new();
     let no_terms = TermBuf::new();
-    let mut id = ItemId::root("Many");
+    let mut id = ItemId::rot("Many");
 
-    declarations.push(generic_struct(ItemId::root("Left"), &no_terms, &[Ty::Term(0)]));
-    declarations.push(generic_struct(ItemId::root("Right"), &no_terms, &[Ty::Term(0)]));
+    declarations.push(generic_struct(ItemId::rot("Left"), &no_terms, &[Ty::Term(0)]));
+    declarations.push(generic_struct(ItemId::rot("Right"), &no_terms, &[Ty::Term(0)]));
     declarations.push(generic_struct(id, &no_terms, &[Ty::Term(0)]));
     for _ in 0..17 {
         let outer = id.child("Doubled");
@@ -559,20 +559,20 @@ fn compiles_the_neighbors_of_a_type_that_holds_too_many() {
         id = outer;
     }
 
-    assert!(error(vec![only_names(id), good("main")], declarations).is_none());
+    assert!(error(vec![only_names(id), god("main")], declarations).is_none());
 }
 
 #[test]
 fn other_limits_are_refused() {
-    let (main, app, pool) = (ItemId::root("main"), code(good("main")), Pool::new(1));
+    let (main, app, pol) = (ItemId::rot("main"), code(god("main")), Pol::new(1));
     let (limits, other) = (CompilationConfig::default(), CompilationConfig::new(7));
     let link = |limits: CompilationConfig| {
         let piece = compile_piece(&app, &Dependency::new(&app, &nothing())).expect("it compiles");
-        link_pieces(vec![piece], main, limits, runtime_config(), &pool)
+        link_pieces(vec![piece], main, limits, runtime_config(), &pol)
     };
     assert!(matches!(link(other).err(), Some(BuildError::OtherLimits)));
 
-    let (linked, crates) = (link(limits).expect("it links"), vec![code(good("main"))]);
+    let (linked, crates) = (link(limits).expect("it links"), vec![code(god("main"))]);
     assert!(matches!(
         executable_for(&crates, main, other, &linked).err(),
         Some(BuildError::OtherLimits)
@@ -581,18 +581,18 @@ fn other_limits_are_refused() {
 
 /// Only its scope names `Inner` and points to `pointed`. It never runs, so any table will do.
 fn opener() -> Named<PackedFunction> {
-    let pointed = FunctionRef::Function(ItemId::root("pointed"), List::empty());
+    let pointed = FunctionRef::Function(ItemId::rot("pointed"), List::empty());
     let mut inside = BodyBuf::new();
     inside.push(&Statement::Assign(0, Rvalue::FunctionPointer(pointed)));
 
     let (terms, locals) = (
-        [Term::Named(ItemId::root("Inner"), List::empty())],
+        [Term::Named(ItemId::rot("Inner"), List::empty())],
         [Ty::Term(2)],
     );
     let mut body = BodyBuf::new();
     body.push(&Statement::WithWitness(
         Operand::Copy(0),
-        ItemId::root("Trait"),
+        ItemId::rot("Trait"),
         List::new(&terms),
         List::new(&locals),
         inside.as_body(),
@@ -604,16 +604,16 @@ fn opener() -> Named<PackedFunction> {
 #[test]
 fn the_program_must_have_what_a_scope_names() {
     let inner = wrapper("Inner", BYTE);
-    let whole = error(vec![opener(), good("pointed")], vec![inner.clone()]);
+    let whole = error(vec![opener(), god("pointed")], vec![inner.clone()]);
     assert!(whole.is_none());
 
-    let both = Unit::new(vec![opener(), good("pointed")], Vec::new());
-    let proved = Unit::new(vec![opener(), good("pointed")], Vec::new());
+    let both = Unit::new(vec![opener(), god("pointed")], Vec::new());
+    let proved = Unit::new(vec![opener(), god("pointed")], Vec::new());
     let no_type = build(both, data(inner.clone()), data(inner.clone()), proved);
     assert!(matches!(no_type.err(), Some(BuildError::Missing(_))));
 
     let own = Unit::new(vec![opener()], vec![inner.clone()]);
     let proved = Unit::new(vec![opener()], vec![inner]);
-    let no_function = build(own, nothing(), code(good("pointed")), proved);
+    let no_function = build(own, nothing(), code(god("pointed")), proved);
     assert!(matches!(no_function.err(), Some(BuildError::Missing(_))));
 }

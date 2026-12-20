@@ -30,7 +30,7 @@ from Rattle.x64_refinement.specs.Lemmas.Places.Laws use int_field_fits
 from Rattle.x64_refinement.specs.Lemmas.Places.Projections use base_of
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Slots use
     HasPair, HasSlots, Place, deeper_bound, load_stored, pair_at, pair_loads, pair_writes, part_of,
-    room_of, run_load, run_load_pair, run_on_slot, run_store, run_store_pair, spills_of, with_pair
+    rom_of, run_load, run_load_pair, run_on_slot, run_store, run_store_pair, spills_of, with_pair
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Long.Temporaries use IsWidened, start_of
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Pairs use Spills, run_sign_of, still_ready
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Results use run_set_bit
@@ -47,7 +47,7 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, aggregate, fits, int, to_values
 from RattleMachine.Thread use Computation
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -114,8 +114,8 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       HoldsIn this h.shared value (word_bytes number)
       × (value_size (the_declarations this) value ≡ size)
 
-  mod _ (from to : ℕ) (s : Core) (index : ℕ) (value : Value) {source : Address} {p room : ℕ}
-      (place : Place this h Rbp (frame_base this) source p room)
+  mod _ (from to : ℕ) (s : Core) (index : ℕ) (value : Value) {source : Address} {p rom : ℕ}
+      (place : Place this h Rbp (frame_base this) source p rom)
       (is_value : get_elem? values index ≡ some value) (ready : IsBuilding s)
       (so_far : HasFields index s.bytes)
       (rest : (t : Core)
@@ -125,7 +125,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         → At aim tree h to t) where
     run_fill_word : (w : Width) (number : ℕ)
         → FillField this.plan target index source w 1 at from to
-        → (8 ≤ room) × AreTemporaries p 8
+        → (8 ≤ rom) × AreTemporaries p 8
         → load 8 p s.bytes ≡ number
         → Spells number (byte_count w) value
         → At aim tree h from s
@@ -161,7 +161,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
 
     run_fill_pair : (low high : ℕ)
         → FillField this.plan target index source Bits64 2 at from to
-        → (16 ≤ room) × AreTemporaries p 16
+        → (16 ≤ rom) × AreTemporaries p 16
         → HasPair p low high s.bytes
         → (low < 2 ^ 64) × (high < 2 ^ 64)
         → Spells (low + 2 ^ 64 * high) 16 value
@@ -250,19 +250,19 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
       → At aim tree h from s
   run_fill_from_pair _ to s low high code ready is_first is_second rest =
       assuming λ well_formed words.
-        let room = room_of ready well_formed scope.depth (omega only) in
+        let rom = rom_of ready well_formed scope.depth (omega only) in
         let down = deeper scope.depth 16 8 in
         let p = frame_base this - down in
         let depths : (scope.depth + 16 ≤ down) × (down ≤ this.plan.greatest_depth) =
           (deeper_bound scope.depth 16, code.first.fact) in
-        let place = room.place down 16 depths in
+        let place = rom.place down 16 depths in
         let t = record s { bytes = with_pair p (s.register Rax) (s.register Rdx) s.bytes } in
         let has = pair_loads p _ _ s.bytes (words.register Rax, words.register Rdx) in
         let still =
           still_ready {written = []} {s = s} {t = t} well_formed (omega only)
             (spills_of this scope.depth
               (record { keeps = refl; others = λ _ _. refl; writes = pair_writes p _ _ s.bytes })
-              (omega only (depths, room.is_inside)))
+              (omega only (depths, rom.is_inside)))
             ready in
         at_address code.first.code (
           run_store_pair place ready.has_rbp (omega only) code.rest.first (
@@ -274,19 +274,19 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                 (λ u now fields keeps.
                   run_fill_word _ to u 1 second (part_of place 8 (p + 8) 8 (omega only)) refl now
                     fields (λ last built all _. rest last built all) high _ code.rest.rest.rest
-                    (omega only (depths, room.is_inside))
-                    (kept_word t.bytes u.bytes (p + 8) keeps (omega only (depths, room.is_inside))
+                    (omega only (depths, rom.is_inside))
+                    (kept_word t.bytes u.bytes (p + 8) keeps (omega only (depths, rom.is_inside))
                       ∙ has.second)
                     is_second)
-                low _ code.rest.rest.first (omega only (depths, room.is_inside)) has.first
+                low _ code.rest.rest.first (omega only (depths, rom.is_inside)) has.first
                 is_first))
 
-  abbrev pub SpellsSecond : ℤ → (tests signed : Bool) → Type 0
+  abbrev pub SpellsSecond : ℤ → (tests signed : Bol) → Type 0
   SpellsSecond n true signed = Spells (bit (not (is_in_two_words signed n))) 1 second
   SpellsSecond n false _ = Spells (word n 2 + 2 ^ 64 * word n 3) 16 second
 
   mod _ (n : ℤ) (depth : ℕ) (is_deep : scope.depth ≤ depth) where
-    run_test_long : (from to : ℕ) (s : Core) (signed : Bool)
+    run_test_long : (from to : ℕ) (s : Core) (signed : Bol)
         → WrapLongAndTest (four_words depth) signed at from to
         → IsBuilding s
         → IsWidened this depth n s.bytes
@@ -296,9 +296,9 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
             → At aim tree h to t)
         → At aim tree h from s
     run_test_long _ _ _ signed code ready is_widened rest = assuming λ well_formed _.
-        let room = room_of ready well_formed depth is_deep in
+        let rom = rom_of ready well_formed depth is_deep in
         let start = start_of this depth in
-        let place = room.place (widened depth) 32 (deeper_bound depth 32, is_widened.has_room) in
+        let place = rom.place (widened depth) 32 (deeper_bound depth 32, is_widened.has_rom) in
         let has : HasSlots start 4 (word n) _ = record { each = is_widened.each } in
         let mixes = code.rest.rest.rest in
         run_load_pair place ready.has_rbp (omega only) _ _ code.first refl
@@ -310,7 +310,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                 mixes.rest.first (omega only) (has.each 3 (omega only)) tt
                 (go mixes.rest.rest tt tt refl (rest _ refl refl)))))
 
-    run_fill_second : (from to later : ℕ) (s : Core) (tests signed : Bool)
+    run_fill_second : (from to later : ℕ) (s : Core) (tests signed : Bol)
         → FillSecond this.plan tests later target (four_words depth) signed at from to
         → scope.depth ≤ later
         → IsBuilding s
@@ -321,15 +321,15 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         → At aim tree h from s
     run_fill_second from to _ s false _ code _ ready fields is_widened spells rest =
         assuming λ well_formed _.
-          let room = room_of ready well_formed depth is_deep in
+          let rom = rom_of ready well_formed depth is_deep in
           let start = start_of this depth in
           let depths : (depth + 32 ≤ widened depth) × (widened depth ≤ this.plan.greatest_depth) =
-            (deeper_bound depth 32, is_widened.has_room) in
+            (deeper_bound depth 32, is_widened.has_rom) in
           let has : HasSlots start 4 (word n) s.bytes = record { each = is_widened.each } in
           run_fill_pair from to s 1 second
-            (part_of (room.place (widened depth) 32 depths) 16 (start + 16) 16 (omega only)) refl
+            (part_of (rom.place (widened depth) 32 depths) 16 (start + 16) 16 (omega only)) refl
             ready fields (λ last built all _. rest last built all) _ _ code
-            (omega only (depths, room.is_inside, is_deep)) (pair_at has 2 _ (omega only))
+            (omega only (depths, rom.is_inside, is_deep)) (pair_at has 2 _ (omega only))
             (word-lt (2 ^ 64) (omega only) n 2, word-lt (2 ^ 64) (omega only) n 3) spells
     run_fill_second from to later s true signed code is_later ready fields is_widened spells rest =
         run_test_long from _ s signed code.first ready is_widened λ t keeps has_flags.
@@ -338,12 +338,12 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
               let same = still_keeps ∙ keeps in
               let now =
                 subst⁻¹ (Ready scope scope.bottom (without locals target) h.shared) same ready in
-              let room = room_of now well_formed later is_later in
+              let rom = rom_of now well_formed later is_later in
               let down = deeper later 8 8 in
               let p = frame_base this - down in
               let depths : (later + 8 ≤ down) × (down ≤ this.plan.greatest_depth) =
                 (deeper_bound later 8, code.rest.rest.first.fact) in
-              let place = room.place down 8 depths in
+              let place = rom.place down 8 depths in
               let v = set_bytes 8 p (u.register Rax) u in
               let spills : Spills this scope.depth [] u v =
                 spills_of this scope.depth
@@ -352,7 +352,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                     others = λ _ _. refl;
                     writes = stored_writes 8 p (u.register Rax) u.bytes;
                   })
-                  (omega only (depths, room.is_inside, is_later)) in
+                  (omega only (depths, rom.is_inside, is_later)) in
               run_store place now.has_rbp code.rest.rest.first.code (omega only) (
                 run_fill_word _ to v 1 second place refl
                   (still_ready well_formed (omega only) spills now)
@@ -360,13 +360,13 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
                     ty 0 values can_hold 1 u v.bytes (found_is_housed code.rest.rest.rest.first) now
                     (subst⁻¹ (λ (k : Kept). HasFields 1 k.bytes) same fields) spills.bytes)
                   (λ last built all _. rest last built all) Bits8 _ code.rest.rest.rest
-                  (omega only (depths, room.is_inside, is_later))
+                  (omega only (depths, rom.is_inside, is_later))
                   (load_stored p _ u.bytes (words.register Rax)
                     ∙ has_bit
                     ∙ ap (λ flags. bit (test NotEqual flags)) has_flags)
                   spells)
 
-    pub run_fill_from_four : (from to later : ℕ) (s : Core) (tests signed : Bool)
+    pub run_fill_from_four : (from to later : ℕ) (s : Core) (tests signed : Bol)
         → (FillField this.plan target 0 (four_words depth) Bits64 2
               ▹ FillSecond this.plan tests later target (four_words depth) signed)
             at from to
@@ -380,26 +380,26 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
     run_fill_from_four from to later s tests signed code is_later ready is_widened is_first
           is_second rest =
         assuming λ well_formed _.
-          let room = room_of ready well_formed depth is_deep in
+          let rom = rom_of ready well_formed depth is_deep in
           let start = start_of this depth in
           let depths : (depth + 32 ≤ widened depth) × (widened depth ≤ this.plan.greatest_depth) =
-            (deeper_bound depth 32, is_widened.has_room) in
+            (deeper_bound depth 32, is_widened.has_rom) in
           let has : HasSlots start 4 (word n) s.bytes = record { each = is_widened.each } in
           let (building, no_fields) =
             Constructs.starts_building at aim tree h scope locals is_running target ty 0 values
               can_hold s ready well_formed in
-          run_fill_pair from _ s 0 first (room.place (widened depth) 32 depths) refl building
+          run_fill_pair from _ s 0 first (rom.place (widened depth) 32 depths) refl building
             no_fields
             (λ t now fields keeps.
               run_fill_second _ to later t tests signed code.rest is_later now fields
                 (record {
-                  has_room = is_widened.has_room;
+                  has_rom = is_widened.has_rom;
                   each = λ i is_inside.
                       kept_word s.bytes t.bytes _ keeps
-                        (omega only (depths, room.is_inside, is_deep, is_inside))
+                        (omega only (depths, rom.is_inside, is_deep, is_inside))
                       ∙ is_widened.each i is_inside;
                 })
                 is_second rest)
-            _ _ code.first (omega only (depths, room.is_inside, is_deep))
+            _ _ code.first (omega only (depths, rom.is_inside, is_deep))
             (pair_at has 0 _ (omega only))
             (word-lt (2 ^ 64) (omega only) n 0, word-lt (2 ^ 64) (omega only) n 1) is_first

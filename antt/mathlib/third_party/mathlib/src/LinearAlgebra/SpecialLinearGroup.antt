@@ -56,7 +56,7 @@ use mathlib.Basic.FunLike.Embedding.EmbeddingLike
 use mathlib.Basic.SetLike.Basic.SetLike
 use mathlib.Basic.Unique.Unique
 use mathlib.Core.Classical.Exists
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Data.Set.Operations.Set
 from mathlib.GroupTheory.GroupAction.Hom use map-smul
 use mathlib.GroupTheory.Submonoid.Center.Submonoid
@@ -65,9 +65,9 @@ from mathlib.LinearAlgebra.Basis.Defs use Basis
 use mathlib.LinearAlgebra.Basis.Defs.Basis
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
 from mathlib.LinearAlgebra.FreeModule.Basic use
-    Module-Free-ChooseBasisIndex-coded, Module-Free-ChooseBasisIndex-decidable_eq,
+    Module-Free-ChoseBasisIndex-coded, Module-Free-ChoseBasisIndex-decidable_eq,
     Module-Free-faithful_smul
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.FreeModule.StrongRankCondition use comm_ring_strong_rank_condition
 from mathlib.LinearAlgebra.Matrix.Defs use
     Matrix, Matrix-add_comm_monoid, Matrix-coded, Matrix-has_module
@@ -115,7 +115,7 @@ from mathlib.Prelude.Algebra use
     one-smul, one-zpow, pow-one, pow-zero, smul_comm_class_self, ◌ˣ, ◌→*◌, ◌→ₗ⟨◌⟩◌, ◌≃*◌, ◌≃ₗ⟨◌⟩◌,
     ◌≪≫ₗ◌, ◌⊗⟨◌⟩◌
 from mathlib.Prelude.Base use
-    Bool, Coded, Div, El, El-coded, El-encodes, El-mere, El-prop, Inv, Mul, One, Pow, SameCode-refl,
+    Bol, Coded, Div, El, El-coded, El-encodes, El-mere, El-prop, Inv, Mul, One, Pow, SameCode-refl,
     Subtype, ap, ap_left, ap₂, by_em, dec, dec_iff, enc, eq_comm, false, fun_ext⁻, in_all, in_and,
     in_eq, in_ex, in_exists, in_refl, max, obtain, or_elim, out_eq, out_ex, out_not, out_or, recode,
     refl, subst, subst⁻¹, suc, sym, true, unbox, zero, ×_encodes, ×_mere, Π_coded, Π_encodes,
@@ -129,8 +129,8 @@ from mathlib.Prelude.Basic use
     Subsingleton, Subsingleton-encodes, Subsingleton-mere, Subsingletonᵖ, Subtype-coded,
     Subtype-subsingleton, Unique-subsingleton, and_congr, classical, dite-eq_left, dite-eq_right,
     max-eq_left, not-Subsingleton_iff_Nontrivial, ⊥ₒ, ⟮◌∶◌，◌⟯, ⟮◌，◌⟯
-from mathlib.RingTheory.RootsOfUnity.Basic use
-    mem-roots_of_unity, mem-roots_of_unity', roots_of_unity
+from mathlib.RingTheory.RotsOfUnity.Basic use
+    mem-rots_of_unity, mem-rots_of_unity', rots_of_unity
 use mathlib.SetTheory.Cardinal.NatCard.Finite
 from mathlib.SolverAdapter.Logic use by_tauto, prop
 use mathlib.Tactic.Nontriviality.Core.Nontriviality
@@ -200,7 +200,7 @@ mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, faithful_smul
+        ChoseBasisIndex, chose_basis, faithful_smul
 
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use ne-zero_of_lt, succ-le_of_lt
@@ -216,7 +216,7 @@ mod Or where
 
 pub mod Sl where
   pub from mathlib.LinearAlgebra.Matrix.SpecialLinearGroup.Sl use
-      center_equiv_roots_of_unity, eq-scalar-center-equiv-roots_of_unity, mem-center_iff,
+      center_equiv_rots_of_unity, eq-scalar-center-equiv-rots_of_unity, mem-center_iff,
       subsingleton_of_subsingleton, to_lin'_to_LinearMap
   unfoldable pub from mathlib.LinearAlgebra.Matrix.SpecialLinearGroup.Sl use to_lin'
 
@@ -705,14 +705,14 @@ pub mod SpecialLinearGroup where
             Subgroup.eq-bot_of_Subsingleton _
               ⦃ssGH = (Equiv.Subsingleton-congr
                   (Subgroup.center_congr (Sl.to_lin_equiv
-                      (Module.Free.choose_basis R V))).to_equiv).0
+                      (Module.Free.chose_basis R V))).to_equiv).0
                 (Subtype.subsingleton
                   ⦃ssα = Sl.subsingleton_of_subsingleton
                     ⦃ssn = Finite.card-le-one_iff_Subsingleton.0 (
                       rw (Nat.card-eq-Fintype-card,
                           ← Module.finrank-eq-card-Basis
                             ⦃srcR = comm_ring_strong_rank_condition R ⦃ntR = a⦄⦄
-                            (Module.Free.choose_basis R V))
+                            (Module.Free.chose_basis R V))
                         h)⦄⦄
                   _)⦄))
 
@@ -729,8 +729,8 @@ pub mod SpecialLinearGroup where
               λ _. Subgroup.mem-center_iff.1 λ x. Subsingleton.elim _ _))
           λ nR.
             let instance j = nR in
-            let b = Module.Free.choose_basis R V in
-            let I = Module.Free.ChooseBasisIndex R V in
+            let b = Module.Free.chose_basis R V in
+            let I = Module.Free.ChoseBasisIndex R V in
             let e = MulEquiv.symm (Sl.to_lin_equiv b) in
             let f = LinearMap.to_matrix b b in
             Iff.trans
@@ -757,7 +757,7 @@ pub mod SpecialLinearGroup where
         ⦃finRV : Module.Finite R V⦄ {g : SpecialLinearGroup R V}
         (hg : g ∈ Subgroup.center (SpecialLinearGroup R V)) (x : V)
         → ⟦ g.0.to_linear_map ⟧ x
-          ≡ Exists.choose (
+          ≡ Exists.chose (
               ∃ᵖ_intro R
                 (λ r. r ^ finrank R V ≡ᵖ 𝟙 ∧ᵖ g.0.to_linear_map ≡ᵖ r • LinearMap.id)
                 (λ r. r ^ finrank R V ≡ 𝟙 × g.0.to_linear_map ≡ r • LinearMap.id)
@@ -767,26 +767,26 @@ pub mod SpecialLinearGroup where
     unfolding DFunLike.coe
     mem-center_iff_spec {g} hg x =
         (LinearMap.ext_iff {f = g.0.to_linear_map}
-            {g = Exists.choose (enc (mem-center_iff.0 hg)) • LinearMap.id}).0
-          (dec (Exists.choose_spec (enc (mem-center_iff.0 hg)) ⬝₁)) x
+            {g = Exists.chose (enc (mem-center_iff.0 hg)) • LinearMap.id}).0
+          (dec (Exists.chose_spec (enc (mem-center_iff.0 hg)) ⬝₁)) x
 
-    pub center_equiv_roots_of_unity_inv_fun-IsUnit-det :
-        (r : ↥ (roots_of_unity (max (finrank R V) 1) R))
+    pub center_equiv_rots_of_unity_inv_fun-IsUnit-det :
+        (r : ↥ (rots_of_unity (max (finrank R V) 1) R))
         → IsUnit (LinearMap.det· (r.0.val • LinearMap.id {R = R} {M = V}))
-    center_equiv_roots_of_unity_inv_fun-IsUnit-det r = grind only (LinearMap.det-smul,
+    center_equiv_rots_of_unity_inv_fun-IsUnit-det r = grind only (LinearMap.det-smul,
         LinearMap.det-id, mul-one {M = R} _, IsUnit.pow (finrank R V) (Units.is_unit r.0), El-prop)
 
-  pub center_equiv_roots_of_unity_inv_fun-det-eq-one {ℓ κ} :
+  pub center_equiv_rots_of_unity_inv_fun-det-eq-one {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
-      ⦃finRV : Module.Finite R V⦄ (r : ↥ (roots_of_unity (max (finrank R V) 1) R))
+      ⦃finRV : Module.Finite R V⦄ (r : ↥ (rots_of_unity (max (finrank R V) 1) R))
       → ⟦ LinearEquiv.det {R = R} {M = V} ⟧
-          (LinearMap.equiv_of_is_unit_det (center_equiv_roots_of_unity_inv_fun-IsUnit-det r))
+          (LinearMap.equiv_of_is_unit_det (center_equiv_rots_of_unity_inv_fun-IsUnit-det r))
         ≐ 𝟙
   unfolding DFunLike.coe LinearEquiv.det LinearMap.GeneralLinearGroup.general_linear_equiv
       LinearMap.GeneralLinearGroup.of_linear_equiv MonoidHom.mk' MulEquiv.symm
       MulEquiv.to_monoid_hom Units.map
-  center_equiv_roots_of_unity_inv_fun-det-eq-one {R} {V} r =
+  center_equiv_rots_of_unity_inv_fun-det-eq-one {R} {V} r =
       let k : LinearMap.det· (r.0.val • LinearMap.id) ≡ 𝟙 =
         LinearMap.det-smul r.0.val LinearMap.id
         ∙ ap (r.0.val ^ finrank R V *◌) LinearMap.det-id
@@ -794,27 +794,27 @@ pub mod SpecialLinearGroup where
         ∙ pw in
       in_eq (Units.val_inj.0 (
         ap (λ m. LinearMap.det· m)
-          (LinearMap.coe-equiv_of_is_unit_det (center_equiv_roots_of_unity_inv_fun-IsUnit-det r))
+          (LinearMap.coe-equiv_of_is_unit_det (center_equiv_rots_of_unity_inv_fun-IsUnit-det r))
         ∙ k))
     where
       pw : r.0.val ^ finrank R V ≡ 𝟙
       pw =
-          let hr = (mem-roots_of_unity' (max (finrank R V) 1) r.0).0 r.1 in
+          let hr = (mem-rots_of_unity' (max (finrank R V) 1) r.0).0 r.1 in
           by_em (finrank R V ≡ 0) (λ h. rw (h, pow-zero) refl)
             λ h. rw (max-eq_left (Nat.one-le_iff_ne-zero.1 h)) at hr
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ where
-    -- The inverse map for the equivalence `SpecialLinearGroup.center-Equiv-roots_of_unity`.
-    unfoldable pub center_equiv_roots_of_unity_inv_fun :
-        (r : ↥ (roots_of_unity (max (finrank R V) 1) R))
+    -- The inverse map for the equivalence `SpecialLinearGroup.center-Equiv-rots_of_unity`.
+    unfoldable pub center_equiv_rots_of_unity_inv_fun :
+        (r : ↥ (rots_of_unity (max (finrank R V) 1) R))
         → ↥ (Subgroup.center (SpecialLinearGroup R V))
-    center_equiv_roots_of_unity_inv_fun r =
-        ((LinearMap.equiv_of_is_unit_det (center_equiv_roots_of_unity_inv_fun-IsUnit-det r),
-            center_equiv_roots_of_unity_inv_fun-det-eq-one r),
+    center_equiv_rots_of_unity_inv_fun r =
+        ((LinearMap.equiv_of_is_unit_det (center_equiv_rots_of_unity_inv_fun-IsUnit-det r),
+            center_equiv_rots_of_unity_inv_fun-det-eq-one r),
           mem-center_iff.1 (
-            ∣ (r.0.val, (go (finrank R V) r.0.val ((mem-roots_of_unity' _ _).0 r.1),
+            ∣ (r.0.val, (go (finrank R V) r.0.val ((mem-rots_of_unity' _ _).0 r.1),
               LinearMap.coe-equiv_of_is_unit_det _)) ∣₁))
       where
         go : (n : ℕ) (x : R) → x ^ₙ max n 1 ≡ 𝟙 → x ^ₙ n ≡ 𝟙
@@ -823,60 +823,60 @@ pub mod SpecialLinearGroup where
             let e : max (suc n) 1 ≡ suc n = max-eq_left (Nat.succ-le-succ (Nat.zero-le n)) in
             rw e at h
 
-    pub center-Equiv-roots_of_unity-exists_smul-id :
+    pub center-Equiv-rots_of_unity-exists_smul-id :
         (g : ↥ (Subgroup.center (SpecialLinearGroup R V)))
         → El (∃ᵖ λ (r : R). r ^ finrank R V ≡ᵖ 𝟙 ∧ᵖ g.0.0.to_linear_map ≡ᵖ r • LinearMap.id)
-    center-Equiv-roots_of_unity-exists_smul-id g = enc (mem-center_iff.0 g.1)
+    center-Equiv-rots_of_unity-exists_smul-id g = enc (mem-center_iff.0 g.1)
 
-    pub center-Equiv-roots_of_unity-unit-mem-roots_of_unity-max :
+    pub center-Equiv-rots_of_unity-unit-mem-rots_of_unity-max :
         (g : ↥ (Subgroup.center (SpecialLinearGroup R V))) (hV : 1 ≤ finrank R V)
-        (hr : Exists.choose (center-Equiv-roots_of_unity-exists_smul-id g) ^ finrank R V ≐ 𝟙)
-        (this : IsUnit (Exists.choose (center-Equiv-roots_of_unity-exists_smul-id g)))
-        → IsUnit.unit this ∈ roots_of_unity (max (finrank R V) 1) R
+        (hr : Exists.chose (center-Equiv-rots_of_unity-exists_smul-id g) ^ finrank R V ≐ 𝟙)
+        (this : IsUnit (Exists.chose (center-Equiv-rots_of_unity-exists_smul-id g)))
+        → IsUnit.unit this ∈ rots_of_unity (max (finrank R V) 1) R
     unfolding IsUnit.unit Units.copy
-    center-Equiv-roots_of_unity-unit-mem-roots_of_unity-max g hV hr this =
-        (mem-roots_of_unity _ _).1 (
+    center-Equiv-rots_of_unity-unit-mem-rots_of_unity-max g hV hr this =
+        (mem-rots_of_unity _ _).1 (
           dec (
             Eq.mpr⁰ (sym Units.val_injᵖ) (
               in_eq (
-                subst⁻¹ (λ x. Exists.choose (enc (mem-center_iff.0 g.1)) ^ x ≡ 𝟙)
+                subst⁻¹ (λ x. Exists.chose (enc (mem-center_iff.0 g.1)) ^ x ≡ 𝟙)
                   (Nat.max-eq_left hV) (dec hr)))))
 
-    pub center-Equiv-roots_of_unity-choose-IsUnit :
+    pub center-Equiv-rots_of_unity-chose-IsUnit :
         (g : ↥ (Subgroup.center (SpecialLinearGroup R V))) ⦃hR : El (Nontrivialᵖ R)⦄
         ⦃hV : El (Nontrivialᵖ V)⦄
-        → IsUnit (Exists.choose (center-Equiv-roots_of_unity-exists_smul-id g))
+        → IsUnit (Exists.chose (center-Equiv-rots_of_unity-exists_smul-id g))
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-    center-Equiv-roots_of_unity-choose-IsUnit g ⦃hR⦄ ⦃hV⦄ =
+    center-Equiv-rots_of_unity-chose-IsUnit g ⦃hR⦄ ⦃hV⦄ =
         let instance ihR = dec {P = Nontrivial R} hR in
         Eq.mpr⁰
           (sym (
             IsUnit.pow_iffᵖ {n = max (finrank R V) 1}
-              {a = Exists.choose (enc (mem-center_iff.0 g.1))}
+              {a = Exists.chose (enc (mem-center_iff.0 g.1))}
               (rw (Nat.max-eq_left (simp (← Module.finrank-pos_iff_of_Freeᵖ R) at hV))
                 (Nat.ne-zero_of_lt (simp (← Module.finrank-pos_iff_of_Freeᵖ R) at hV)))))
-          let e : Exists.choose (enc (mem-center_iff.0 g.1)) ^ max (finrank R V) 1 ≡ _ = dec (
+          let e : Exists.chose (enc (mem-center_iff.0 g.1)) ^ max (finrank R V) 1 ≡ _ = dec (
               Eq.mp⁰
                 (ap_left ◌≡ᵖ◌ (
                   ap (◌^◌ _)
                     (sym (Nat.max-eq_left (simp (← Module.finrank-pos_iff_of_Freeᵖ R) at hV)))))
-                (Exists.choose_spec (enc (mem-center_iff.0 g.1)) ⬝₀)) in
+                (Exists.chose_spec (enc (mem-center_iff.0 g.1)) ⬝₀)) in
             rw e IsUnit.one
 
-    pub center-Equiv-roots_of_unity-unit-mem-roots_of_unity :
+    pub center-Equiv-rots_of_unity-unit-mem-rots_of_unity :
         (g : ↥ (Subgroup.center (SpecialLinearGroup R V))) ⦃hR : El (Nontrivialᵖ R)⦄
         ⦃hV : El (Nontrivialᵖ V)⦄
-        → IsUnit.unit (center-Equiv-roots_of_unity-choose-IsUnit g)
-          ∈ roots_of_unity (max (finrank R V) 1) R
-    center-Equiv-roots_of_unity-unit-mem-roots_of_unity g ⦃hR⦄ ⦃hV⦄ =
+        → IsUnit.unit (center-Equiv-rots_of_unity-chose-IsUnit g)
+          ∈ rots_of_unity (max (finrank R V) 1) R
+    center-Equiv-rots_of_unity-unit-mem-rots_of_unity g ⦃hR⦄ ⦃hV⦄ =
         let instance nt = unbox hR in
-        (mem-roots_of_unity _ _).1 (
+        (mem-rots_of_unity _ _).1 (
           Units.val-eq-one.0 (
             rw (Units.val-pow-eq-pow-val {α = R}, IsUnit.unit_spec,
                 Nat.max-eq_left (Nat.succ-le_of_lt
                     ((Module.finrank-pos_iff_of_Free R V).1 (unbox hV))))
               (out_eq (
-                Exists.choose_spec
+                Exists.chose_spec
                   (in_exists (
                     ∥∥₁_map ((mem-center_iff).0 (Subtype.prop g))
                       λ (r, hr). (r, in_and (in_eq hr.0) (in_eq hr.1)))) ⬝₀))))
@@ -884,8 +884,8 @@ pub mod SpecialLinearGroup where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ where
-    pub center-Equiv-roots_of_unity-left_inv :
-        LeftInverse center_equiv_roots_of_unity_inv_fun
+    pub center-Equiv-rots_of_unity-left_inv :
+        LeftInverse center_equiv_rots_of_unity_inv_fun
           λ (g : ↥ (Subgroup.center (SpecialLinearGroup R V))).
             Or.by_cases ⦃dp = classical⦄
               (enc (Subsingleton.or-Nontrivial R))
@@ -895,9 +895,9 @@ pub mod SpecialLinearGroup where
                   (enc (Subsingleton.or-Nontrivial V))
                   (λ _. 𝟙)
                   λ hV.
-                    (IsUnit.unit (center-Equiv-roots_of_unity-choose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄),
-                      center-Equiv-roots_of_unity-unit-mem-roots_of_unity g ⦃hR = hR⦄ ⦃hV = hV⦄)
-    center-Equiv-roots_of_unity-left_inv = in_all λ g. in_eq (
+                    (IsUnit.unit (center-Equiv-rots_of_unity-chose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄),
+                      center-Equiv-rots_of_unity-unit-mem-rots_of_unity g ⦃hR = hR⦄ ⦃hV = hV⦄)
+    center-Equiv-rots_of_unity-left_inv = in_all λ g. in_eq (
         key g _ (
           obc g ⦃dp = _⦄ _
             (λ a.
@@ -911,34 +911,34 @@ pub mod SpecialLinearGroup where
                 λ hV.
                   rw
                     (IsUnit.unit_spec
-                      (center-Equiv-roots_of_unity-choose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄))
+                      (center-Equiv-rots_of_unity-chose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄))
                     (out_eq
-                      (Exists.choose_spec (center-Equiv-roots_of_unity-exists_smul-id g) ⬝₁))))
+                      (Exists.chose_spec (center-Equiv-rots_of_unity-exists_smul-id g) ⬝₁))))
       where
         key :
             (g : ↥ Subgroup.center (SpecialLinearGroup R V))
-            (r : ↥ roots_of_unity (max (finrank R V) 1) R)
+            (r : ↥ rots_of_unity (max (finrank R V) 1) R)
             → g.0.0.to_linear_map ≡ r.0.val • LinearMap.id
-            → center_equiv_roots_of_unity_inv_fun r ≡ g
+            → center_equiv_rots_of_unity_inv_fun r ≡ g
         key g r e =
-            unfold center_equiv_roots_of_unity_inv_fun in
+            unfold center_equiv_rots_of_unity_inv_fun in
             Subtype.ext (Subtype.ext (
               Injective.unfold LinearEquiv.to_linear_map-Injective _ _
                 (LinearMap.coe-equiv_of_is_unit_det _ ∙ sym e)))
 
         obc :
             (g : ↥ Subgroup.center (SpecialLinearGroup R V)) {p q : Ω} ⦃dp : Decidable p⦄
-            (h : El (p ∨ᵖ q)) {h₁ : El p → ↥ roots_of_unity (max (finrank R V) 1) R}
-            {h₂ : El q → ↥ roots_of_unity (max (finrank R V) 1) R}
+            (h : El (p ∨ᵖ q)) {h₁ : El p → ↥ rots_of_unity (max (finrank R V) 1) R}
+            {h₂ : El q → ↥ rots_of_unity (max (finrank R V) 1) R}
             → ((a : El p) → g.0.0.to_linear_map ≡ (h₁ a).0.val • LinearMap.id)
             → ((b : El q) → g.0.0.to_linear_map ≡ (h₂ b).0.val • LinearMap.id)
             → g.0.0.to_linear_map ≡ (Or.by_cases h h₁ h₂).0.val • LinearMap.id
         obc g {p} {q} ⦃dp⦄ h {h₁} {h₂} k₁ k₂ =
             unfold Or.by_cases in dd dp.decide dp.reflects_decide'
           where
-            dd : (b : Bool) (r : Bool.Reflects b p)
+            dd : (b : Bol) (r : Bol.Reflects b p)
                 → g.0.0.to_linear_map ≡ ((elim b
-                        as (λ x. Bool.Reflects x p → ↥ roots_of_unity (max (finrank R V) 1) R) [
+                        as (λ x. Bol.Reflects x p → ↥ rots_of_unity (max (finrank R V) 1) R) [
                           | false ↦ λ hp. h₂ (Or.resolve_left (out_or h) (out_not hp))
                           | true ↦ h₁
                         ])
@@ -947,8 +947,8 @@ pub mod SpecialLinearGroup where
             dd true r = k₁ r
             dd false r = k₂ _
 
-    pub center-Equiv-roots_of_unity-right_inv :
-        RightInverse center_equiv_roots_of_unity_inv_fun
+    pub center-Equiv-rots_of_unity-right_inv :
+        RightInverse center_equiv_rots_of_unity_inv_fun
           λ (g : ↥ (Subgroup.center (SpecialLinearGroup R V))).
             Or.by_cases ⦃dp = classical⦄
               (enc (Subsingleton.or-Nontrivial R))
@@ -958,9 +958,9 @@ pub mod SpecialLinearGroup where
                   (enc (Subsingleton.or-Nontrivial V))
                   (λ _. 𝟙)
                   λ hV.
-                    (IsUnit.unit (center-Equiv-roots_of_unity-choose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄),
-                      center-Equiv-roots_of_unity-unit-mem-roots_of_unity g ⦃hR = hR⦄ ⦃hV = hV⦄)
-    center-Equiv-roots_of_unity-right_inv = in_all λ r. in_eq (
+                    (IsUnit.unit (center-Equiv-rots_of_unity-chose-IsUnit g ⦃hR = hR⦄ ⦃hV = hV⦄),
+                      center-Equiv-rots_of_unity-unit-mem-rots_of_unity g ⦃hR = hR⦄ ⦃hV = hV⦄)
+    center-Equiv-rots_of_unity-right_inv = in_all λ r. in_eq (
         aux r _ _ _ (λ a. ss _ r (dec a))
           (λ hR.
             aux r _ _ _ (λ a. c2 r (dec hR) (dec a))
@@ -968,60 +968,60 @@ pub mod SpecialLinearGroup where
           _ _)
       where
         aux :
-            (x : ↥ roots_of_unity (max (finrank R V) 1) R) {p q : Ω} (h : El (p ∨ᵖ q))
-            (h₁ : El p → ↥ roots_of_unity (max (finrank R V) 1) R)
-            (h₂ : El q → ↥ roots_of_unity (max (finrank R V) 1) R)
+            (x : ↥ rots_of_unity (max (finrank R V) 1) R) {p q : Ω} (h : El (p ∨ᵖ q))
+            (h₁ : El p → ↥ rots_of_unity (max (finrank R V) 1) R)
+            (h₂ : El q → ↥ rots_of_unity (max (finrank R V) 1) R)
             → ((a : El p) → h₁ a ≡ x)
             → ((b : El q) → h₂ b ≡ x)
-            → (b : Bool) (rf : Bool.Reflects b p)
+            → (b : Bol) (rf : Bol.Reflects b p)
             → Or.by_cases ⦃dp = record { decide = b; reflects_decide' = rf }⦄ h h₁ h₂ ≡ x
         aux x h h₁ h₂ ha hb false rf = unfold Or.by_cases in hb _
         aux x h h₁ h₂ ha hb true rf = unfold Or.by_cases in ha _
 
-        ss : (y x : ↥ roots_of_unity (max (finrank R V) 1) R) → Subsingleton R → y ≡ x
+        ss : (y x : ↥ rots_of_unity (max (finrank R V) 1) R) → Subsingleton R → y ≡ x
         ss y x s = Subtype.ext (Units.ext
               (Subsingleton.eq-one ⦃ssα = s⦄ y.0.val ∙ sym (Subsingleton.eq-one ⦃ssα = s⦄ x.0.val)))
 
-        c2 : (r : ↥ roots_of_unity (max (finrank R V) 1) R) → Nontrivial R → Subsingleton V → 𝟙 ≡ r
+        c2 : (r : ↥ rots_of_unity (max (finrank R V) 1) R) → Nontrivial R → Subsingleton V → 𝟙 ≡ r
         c2 r nR sV =
             let instance nt = nR in
-            let h1 : r.0.val ^ₙ max (finrank R V) 1 ≡ 𝟙 = (mem-roots_of_unity' _ _).0 r.1 in
+            let h1 : r.0.val ^ₙ max (finrank R V) 1 ≡ 𝟙 = (mem-rots_of_unity' _ _).0 r.1 in
             Subtype.ext (Units.ext (sym (
               sym (pow-one r.0.val)
               ∙ subst (λ k. r.0.val ^ₙ k ≡ 𝟙) (Nat.max-eq_right (Nat.zero-le 1))
                   (subst (λ k. r.0.val ^ₙ max k 1 ≡ 𝟙)
                     ((Module.finrank-eq-zero_iff_of_Free R V).1 sV) h1))))
 
-        c3 : (r : ↥ roots_of_unity (max (finrank R V) 1) R)
+        c3 : (r : ↥ rots_of_unity (max (finrank R V) 1) R)
             → Nontrivial V
-            → Exists.choose (center-Equiv-roots_of_unity-exists_smul-id
-                (center_equiv_roots_of_unity_inv_fun r))
+            → Exists.chose (center-Equiv-rots_of_unity-exists_smul-id
+                (center_equiv_rots_of_unity_inv_fun r))
               ≡ r.0.val
         c3 r nV =
             let instance nv = nV in
             let sa : (c : R) (x : V) → ⟦ c • LinearMap.id ⦃modRM = modRV⦄ ⟧ x ≡ c • x =
               λ c x. LinearMap.smul_apply c LinearMap.id x ∙ ap (c •◌) (LinearMap.id_apply x) in
-            let E2 : (center_equiv_roots_of_unity_inv_fun r).0.0.to_linear_map
+            let E2 : (center_equiv_rots_of_unity_inv_fun r).0.0.to_linear_map
                 ≡ r.0.val • LinearMap.id =
-              unfold center_equiv_roots_of_unity_inv_fun in LinearMap.coe-equiv_of_is_unit_det _ in
+              unfold center_equiv_rots_of_unity_inv_fun in LinearMap.coe-equiv_of_is_unit_det _ in
             eq_of_smul-eq-smul λ x.
               sym (sa _ x)
               ∙ ap (λ f. ⟦ f ⟧ x)
                   (sym (out_eq (
-                        Exists.choose_spec
-                          (center-Equiv-roots_of_unity-exists_smul-id
-                            (center_equiv_roots_of_unity_inv_fun r)) ⬝₁))
+                        Exists.chose_spec
+                          (center-Equiv-rots_of_unity-exists_smul-id
+                            (center_equiv_rots_of_unity_inv_fun r)) ⬝₁))
                     ∙ E2)
               ∙ sa _ x
 
-  -- The isomorphism between the roots of unity and the center of the special linear group.
-  unfoldable pub center-Equiv-roots_of_unity {ℓ κ} :
+  -- The isomorphism between the rots of unity and the center of the special linear group.
+  unfoldable pub center-Equiv-rots_of_unity {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄
-      → ↥ (Subgroup.center (SpecialLinearGroup R V)) ≃* ↥ (roots_of_unity (max (finrank R V) 1) R)
+      → ↥ (Subgroup.center (SpecialLinearGroup R V)) ≃* ↥ (rots_of_unity (max (finrank R V) 1) R)
   unfolding ◌<ᵖ◌ ◌≤ᵖ◌ Units-computes
-  center-Equiv-roots_of_unity {R} {V} = record {
+  center-Equiv-rots_of_unity {R} {V} = record {
     to_equiv =
         Equiv.mk
           (λ g.
@@ -1033,26 +1033,26 @@ pub mod SpecialLinearGroup where
                       (Module.finrank-pos_iff_of_Free R V
                           ⦃srcR = comm_ring_strong_rank_condition R ⦃ntR = dec hR⦄⦄).1
                         (dec hV) in
-                    let hr : Exists.choose (center-Equiv-roots_of_unity-exists_smul-id g)
+                    let hr : Exists.chose (center-Equiv-rots_of_unity-exists_smul-id g)
                           ^ finrank R V
                         ≐ 𝟙 =
-                      Exists.choose_spec (enc (mem-center_iff.0 g.1)) ⬝₀ in
-                    let r = Exists.choose (enc (mem-center_iff.0 g.1)) in
-                    let this : IsUnit (Exists.choose
-                          (center-Equiv-roots_of_unity-exists_smul-id g)) =
+                      Exists.chose_spec (enc (mem-center_iff.0 g.1)) ⬝₀ in
+                    let r = Exists.chose (enc (mem-center_iff.0 g.1)) in
+                    let this : IsUnit (Exists.chose
+                          (center-Equiv-rots_of_unity-exists_smul-id g)) =
                       let h = mem-center_iff.0 g.1 in
                       Eq.mpr⁰
                         (sym (
-                          IsUnit.pow_iffᵖ {n = max (finrank R V) 1} {a = Exists.choose (enc h)}
+                          IsUnit.pow_iffᵖ {n = max (finrank R V) 1} {a = Exists.chose (enc h)}
                             (rw (Nat.max-eq_left hV') (Nat.ne-zero_of_lt hV'))))
-                        let e : Exists.choose (enc h) ^ max (finrank R V) 1 ≡ _ =
-                            subst⁻¹ (λ (x : ℕ). Exists.choose (enc h) ^ x ≡ 𝟙) (Nat.max-eq_left hV')
+                        let e : Exists.chose (enc h) ^ max (finrank R V) 1 ≡ _ =
+                            subst⁻¹ (λ (x : ℕ). Exists.chose (enc h) ^ x ≡ 𝟙) (Nat.max-eq_left hV')
                               (dec hr) in
                           rw e IsUnit.one in
                     (IsUnit.unit this,
-                      center-Equiv-roots_of_unity-unit-mem-roots_of_unity-max g hV' hr this))
-          center_equiv_roots_of_unity_inv_fun center-Equiv-roots_of_unity-left_inv
-          center-Equiv-roots_of_unity-right_inv;
+                      center-Equiv-rots_of_unity-unit-mem-rots_of_unity-max g hV' hr this))
+          center_equiv_rots_of_unity_inv_fun center-Equiv-rots_of_unity-left_inv
+          center-Equiv-rots_of_unity-right_inv;
     map_mul'' =
         unfold DFunLike.coe LinearEquiv.trans Or.by_cases in
         λ g h.
@@ -1089,20 +1089,20 @@ pub mod SpecialLinearGroup where
                         (dite-eq_right {h = classical} nR ∙ dite-eq_right {h = classical} nV)));
   }
 
-  pub center-Equiv-roots_of_unity_apply {ℓ κ} :
+  pub center-Equiv-rots_of_unity_apply {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ (g : ↥ (Subgroup.center (SpecialLinearGroup R V)))
-      → g.0.0.to_linear_map ≡ ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g • LinearMap.id
-  center-Equiv-roots_of_unity_apply {R} {V} g = LinearMap.ext λ x.
+      → g.0.0.to_linear_map ≡ ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g • LinearMap.id
+  center-Equiv-rots_of_unity_apply {R} {V} g = LinearMap.ext λ x.
       by_em (Subsingleton V) (λ hV. out_eq (hV.all_eq' _ _))
         λ nV.
           let nR : ¬ Subsingleton R = λ hR. nV (Module.subsingleton R V ⦃ssR = hR⦄) in
-          let c = ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g in
+          let c = ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g in
           let f : V →ₗ⟨ R ⟩ V = LinearMap.id in
-          let e : c.0.val ≡ Exists.choose (center-Equiv-roots_of_unity-exists_smul-id g) =
-            unfold DFunLike.coe Or.by_cases center-Equiv-roots_of_unity in
-            ap {A = ↥ (roots_of_unity (max (finrank R V) 1) R)} (λ z. z.0.val)
+          let e : c.0.val ≡ Exists.chose (center-Equiv-rots_of_unity-exists_smul-id g) =
+            unfold DFunLike.coe Or.by_cases center-Equiv-rots_of_unity in
+            ap {A = ↥ (rots_of_unity (max (finrank R V) 1) R)} (λ z. z.0.val)
               (dite-eq_right {c = Subsingletonᵖ R} {h = classical} (λ h. nR (dec h))
                 ∙ dite-eq_right {c = Subsingletonᵖ V} {h = classical} λ h. nV (dec h))
             ∙ IsUnit.unit_spec _ in
@@ -1113,79 +1113,79 @@ pub mod SpecialLinearGroup where
             ∙ ap (λ y. c.0.val • y) (LinearMap.id_apply x) in
           mem-center_iff_spec {g = g.0} (dec g.1) x ∙ ap (λ r. r • x) (sym e) ∙ sym h1
 
-  pub center-Equiv-roots_of_unity_apply_apply {ℓ κ} :
+  pub center-Equiv-rots_of_unity_apply_apply {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ (g : ↥ (Subgroup.center (SpecialLinearGroup R V))) (x : V)
-      → ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g • x ≡ ⟦ g.0.0 ⟧ x
+      → ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g • x ≡ ⟦ g.0.0 ⟧ x
   unfolding DFunLike.coe
-  center-Equiv-roots_of_unity_apply_apply g x =
-      rw (← LinearEquiv.coe-to_linear_map g.0.0, center-Equiv-roots_of_unity_apply g)
+  center-Equiv-rots_of_unity_apply_apply g x =
+      rw (← LinearEquiv.coe-to_linear_map g.0.0, center-Equiv-rots_of_unity_apply g)
 
-pub roots_of_unity-eq-one {ℓ} :
-    {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {n : ℕ} {r : ↥ (roots_of_unity n R)} (hn : n ≡ 1)
+pub rots_of_unity-eq-one {ℓ} :
+    {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {n : ℕ} {r : ↥ (rots_of_unity n R)} (hn : n ≡ 1)
     → r.0 ≡ 𝟙
-roots_of_unity-eq-one {R} {n} {r} hn =
-    let h : r.0 ∈ roots_of_unity n R = r.1 in
-    simp (hn, mem-roots_of_unity, pow-one {M = R ˣ} _) at h
+rots_of_unity-eq-one {R} {n} {r} hn =
+    let h : r.0 ∈ rots_of_unity n R = r.1 in
+    simp (hn, mem-rots_of_unity, pow-one {M = R ˣ} _) at h
 
 pub mod SpecialLinearGroup where
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {V : Type κ} ⦃cV : Coded V⦄ ⦃rR : CommRing R⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ where
-    pub center-Equiv-roots_of_unity_apply_of_finrank-le-one :
+    pub center-Equiv-rots_of_unity_apply_of_finrank-le-one :
         (d1 : finrank R V ≤ 1) (g : ↥ (Subgroup.center (SpecialLinearGroup R V)))
-        → ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g ≡ 𝟙
-    center-Equiv-roots_of_unity_apply_of_finrank-le-one d1 g = Subtype.coe_inj.0 (
-        roots_of_unity-eq-one {r = ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g}
+        → ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g ≡ 𝟙
+    center-Equiv-rots_of_unity_apply_of_finrank-le-one d1 g = Subtype.coe_inj.0 (
+        rots_of_unity-eq-one {r = ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g}
           (Nat.max-eq_right d1)
-        ∙ sym (OneMemClass.coe-one (roots_of_unity (max (finrank R V) 1) R)))
+        ∙ sym (OneMemClass.coe-one (rots_of_unity (max (finrank R V) 1) R)))
 
-    pub center-Equiv-roots_of_unity_symm_apply : (r : ↥ (roots_of_unity (max (finrank R V) 1) R))
-        → (⟦ MulEquiv.symm (center-Equiv-roots_of_unity {R = R} {V = V}) ⟧ r).0.0.to_linear_map
+    pub center-Equiv-rots_of_unity_symm_apply : (r : ↥ (rots_of_unity (max (finrank R V) 1) R))
+        → (⟦ MulEquiv.symm (center-Equiv-rots_of_unity {R = R} {V = V}) ⟧ r).0.0.to_linear_map
           ≡ r • LinearMap.id
-    unfolding DFunLike.coe MulEquiv.symm center-Equiv-roots_of_unity
-        center_equiv_roots_of_unity_inv_fun
-    center-Equiv-roots_of_unity_symm_apply r = LinearMap.coe-equiv_of_is_unit_det _
+    unfolding DFunLike.coe MulEquiv.symm center-Equiv-rots_of_unity
+        center_equiv_rots_of_unity_inv_fun
+    center-Equiv-rots_of_unity_symm_apply r = LinearMap.coe-equiv_of_is_unit_det _
 
-  pub center_congr-to_lin-equiv_trans_center-Equiv-roots_of_unity-eq {ℓ κ μ} :
+  pub center_congr-to_lin-equiv_trans_center-Equiv-rots_of_unity-eq {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {V : Type κ} ⦃cV : Coded V⦄
       ⦃gV : AddCommGroup V⦄ ⦃modRV : Module R V⦄ ⦃freeRV : Module.Free R V⦄
       ⦃finRV : Module.Finite R V⦄ {ι : Type μ} ⦃cι : Coded ι⦄ ⦃ftι : Fintype ι⦄ ⦃dι : DecidableEq ι⦄
       (b : Basis ι R V) (g : ↥ (Subgroup.center (Sl ι R)))
-      → (⟦ MulEquiv.trans (Subgroup.center_congr (Sl.to_lin_equiv b)) center-Equiv-roots_of_unity ⟧
+      → (⟦ MulEquiv.trans (Subgroup.center_congr (Sl.to_lin_equiv b)) center-Equiv-rots_of_unity ⟧
           g).0
-        ≡ (⟦ Sl.center_equiv_roots_of_unity {n = ι} {R = R} ⟧ g).0
+        ≡ (⟦ Sl.center_equiv_rots_of_unity {n = ι} {R = R} ⟧ g).0
   unfolding Nat.greater
-  center_congr-to_lin-equiv_trans_center-Equiv-roots_of_unity-eq {R} {V} {ι} b g =
+  center_congr-to_lin-equiv_trans_center-Equiv-rots_of_unity-eq {R} {V} {ι} b g =
       by_em (Subsingleton R) (λ hR. Units.val_inj.0 (out_eq (hR.all_eq' _ _)))
         λ nR.
           let instance nt : Nontrivial R = not-Subsingleton_iff_Nontrivial.0 nR in
           by_em (Subsingleton V)
             (λ hV.
               let hr : finrank R V ≡ 0 = (Module.finrank-eq-zero_iff_of_Free R V).1 hV in
-              roots_of_unity-eq-one
+              rots_of_unity-eq-one
                 {r = ⟦ MulEquiv.trans (Subgroup.center_congr (Sl.to_lin_equiv b))
-                    (center-Equiv-roots_of_unity) ⟧
+                    (center-Equiv-rots_of_unity) ⟧
                   g}
                 (ap (λ n. max n 1) hr)
               ∙ sym (
-                  roots_of_unity-eq-one {r = ⟦ Sl.center_equiv_roots_of_unity {n = ι} {R = R} ⟧ g}
+                  rots_of_unity-eq-one {r = ⟦ Sl.center_equiv_rots_of_unity {n = ι} {R = R} ⟧ g}
                     (ap (λ n. max n 1) (sym (Module.finrank-eq-card-Basis b) ∙ hr))))
             λ nV.
               let instance ntV : Nontrivial V = not-Subsingleton_iff_Nontrivial.0 nV in
               let g' : ↥ (Subgroup.center (SpecialLinearGroup R V)) =
                 ⟦ Subgroup.center_congr (Sl.to_lin_equiv b) ⟧ g in
-              let s : R = (⟦ Sl.center_equiv_roots_of_unity {n = ι} {R = R} ⟧ g).0.val in
+              let s : R = (⟦ Sl.center_equiv_rots_of_unity {n = ι} {R = R} ⟧ g).0.val in
               let A : g'.0.0.to_linear_map ≡ s • LinearMap.id =
                 ap (λ h. h.0.to_linear_map)
                   (Subgroup.center_congr_apply_coe (Sl.to_lin_equiv b) (g.0,
                     unfold SetLike.coe Subgroup.center Submonoid.center Subsemigroup.center ◌∈ᵖ◌ in
                       g.1))
                 ∙ Sl.to_lin_equiv-to_linear_map-eq b g.0
-                ∙ ap (DFunLike.coe (Matrix.to_lin b b)) (Sl.eq-scalar-center-equiv-roots_of_unity g)
+                ∙ ap (DFunLike.coe (Matrix.to_lin b b)) (Sl.eq-scalar-center-equiv-rots_of_unity g)
                 ∙ Matrix.to_lin-scalar b s in
-              let c = ⟦ center-Equiv-roots_of_unity {R = R} {V = V} ⟧ g' in
+              let c = ⟦ center-Equiv-rots_of_unity {R = R} {V = V} ⟧ g' in
               let f : V →ₗ⟨ R ⟩ V = LinearMap.id in
               Units.val_inj.0 (
                 eq_of_smul-eq-smul λ x.
@@ -1198,9 +1198,9 @@ pub mod SpecialLinearGroup where
                     LinearMap.smul_apply s f x ∙ ap (λ y. s • y) (LinearMap.id_apply x) in
                   ap (λ u. u.0.val • x)
                     (MulEquiv.trans_apply (Subgroup.center_congr (Sl.to_lin_equiv b))
-                      (center-Equiv-roots_of_unity {R = R}) g)
+                      (center-Equiv-rots_of_unity {R = R}) g)
                   ∙ (sym h1
-                      ∙ ap (λ k. ⟦ k ⟧ x) (sym (center-Equiv-roots_of_unity_apply g') ∙ A)
+                      ∙ ap (λ k. ⟦ k ⟧ x) (sym (center-Equiv-rots_of_unity_apply g') ∙ A)
                       ∙ h2))
 
 -- ── rulesets

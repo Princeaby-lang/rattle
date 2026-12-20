@@ -45,19 +45,19 @@ edit() {
 # What a `main` brings stands for the default allocator.
 cat > alloc.rt <<'END'
 unsafe extern "Rattle" {
-    pub safe fn room() -> u8;
-    pub safe fn hook() -> u8;
+    pub safe fn rom() -> u8;
+    pub safe fn hok() -> u8;
 }
 #[inline(never)]
-pub fn both() -> u8 { room() + hook() }
+pub fn both() -> u8 { rom() + hok() }
 #[macro_export]
 macro_rules! default_allocator {
-    () => { mod __default_allocator { #[unsafe(defines(alloc::room))] fn room() -> u8 { 1 } } };
+    () => { mod __default_allocator { #[unsafe(defines(alloc::rom))] fn rom() -> u8 { 1 } } };
 }
 END
 echo 'pub fn get() -> u8 { alloc::both() } // more' > low.rs
 cat > app.rt <<'END'
-#[unsafe(defines(alloc::hook))]
+#[unsafe(defines(alloc::hok))]
 fn first() -> u8 { 2 }
 fn second() -> u8 { 4 }
 fn main(it: u8) -> u8 { low::get() }
@@ -75,12 +75,12 @@ edit app.rt 'fn main' 'fn start' none
 edit app.rt 'fn start' 'fn main' 3
 
 # A second function comes to define the same, and then takes over.
-edit app.rt 'fn second' '#[unsafe(defines(alloc::hook))] fn second' none
-edit app.rt $'#[unsafe(defines(alloc::hook))]\nfn first' 'fn first' 5
+edit app.rt 'fn second' '#[unsafe(defines(alloc::hok))] fn second' none
+edit app.rt $'#[unsafe(defines(alloc::hok))]\nfn first' 'fn first' 5
 
 # It comes to define what the `main` brings.
-edit app.rt 'alloc::hook' 'alloc::room' none
-edit app.rt 'alloc::room' 'alloc::hook' 5
+edit app.rt 'alloc::hok' 'alloc::rom' none
+edit app.rt 'alloc::rom' 'alloc::hok' 5
 
 # A dependency gets a `main`, and so a second allocator.
 edit low.rs '// more' 'fn main() {}' none

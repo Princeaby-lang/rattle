@@ -15,7 +15,7 @@ pub const WORD: Ty = Ty::Int(IntTy::U64);
 /// `struct Wrap<T>(T)`.
 pub const WRAP: u64 = 20;
 
-/// The shared programs number their own items below 20, and leave the same room after each.
+/// The shared programs number their own items below 20, and leave the same rom after each.
 pub const ROOM_BITS: u32 = 10;
 
 pub fn item(number: u64) -> ItemId {
@@ -129,8 +129,8 @@ impl Writer {
         self.push(Statement::WithStorage(pointer, ty, body.as_body()));
     }
 
-    /// Opens a loop that runs at least once, with a counter that starts at 0.
-    pub fn open_loop(&mut self) -> Local {
+    /// Opens a lop that runs at least once, with a counter that starts at 0.
+    pub fn open_lop(&mut self) -> Local {
         let counter = self.local(Shape::Scalar(WORD));
         self.set(counter, Rvalue::Operand(Constant(WORD, 0)));
         self.open();
@@ -138,17 +138,17 @@ impl Writer {
         counter
     }
 
-    pub fn close_loop(&mut self, counter: Local, step: Operand, end: Operand) {
+    pub fn close_lop(&mut self, counter: Local, step: Operand, end: Operand) {
         let add = BinaryOp::Add(Mode::Wrapping);
         self.set(counter, Rvalue::Binary(add, WORD, Copy(counter), step));
         let test = Rvalue::Binary(BinaryOp::Ge, WORD, Copy(counter), end);
-        let is_done = self.compute(Shape::Scalar(Ty::Bool), test);
+        let is_done = self.compute(Shape::Scalar(Ty::Bol), test);
         self.open();
         self.push(Statement::Exit(1));
         self.close_if(is_done);
 
         let turn = self.close();
-        self.push(Statement::Loop(turn.as_body()));
+        self.push(Statement::Lop(turn.as_body()));
         let block = self.close();
         self.push(Statement::Block(block.as_body()));
     }

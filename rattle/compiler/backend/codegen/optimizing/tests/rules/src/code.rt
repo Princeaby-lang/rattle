@@ -11,9 +11,9 @@ use x64_asm::Item;
 pub struct Block {
     pub lines: Vec<Inst<Op>>,
     pub end: Term<Cond>,
-    pub is_in_loop: bool,
+    pub is_in_lop: bol,
     /// By allocation's guess.
-    pub is_rare: bool,
+    pub is_rare: bol,
 }
 
 #[derive(Drop)]
@@ -27,16 +27,16 @@ pub struct Code {
 }
 
 impl Block {
-    pub fn ops(&self, is_wanted: fn(Op) -> bool) -> usize {
+    pub fn ops(&self, is_wanted: fn(Op) -> bol) -> usize {
         let is_one = |line: &&Inst<Op>| matches!(**line, Inst::Op { op } if is_wanted(op));
         self.lines.iter().filter(is_one).count()
     }
 
-    pub fn calls(&self) -> bool {
+    pub fn calls(&self) -> bol {
         self.lines.iter().any(|it| matches!(it, Inst::Call { .. }))
     }
 
-    pub fn branches(&self) -> bool {
+    pub fn branches(&self) -> bol {
         matches!(self.end, Term::Jcc { .. } | Term::JccEither { .. })
     }
 }
@@ -51,7 +51,7 @@ impl Code {
             blocks.push(Block {
                 lines,
                 end: block.term,
-                is_in_loop: block.depth >= 2,
+                is_in_lop: block.depth >= 2,
                 is_rare: block.depth % 2 == 0,
             });
         }
@@ -63,31 +63,31 @@ impl Code {
         }
     }
 
-    pub fn ops(&self, is_wanted: fn(Op) -> bool) -> usize {
+    pub fn ops(&self, is_wanted: fn(Op) -> bol) -> usize {
         self.blocks.iter().map(|it| it.ops(is_wanted)).sum()
     }
 
-    pub fn ops_in_loops(&self, is_wanted: fn(Op) -> bool) -> usize {
-        let inside = self.blocks.iter().filter(|it| it.is_in_loop);
+    pub fn ops_in_lops(&self, is_wanted: fn(Op) -> bol) -> usize {
+        let inside = self.blocks.iter().filter(|it| it.is_in_lop);
         inside.map(|it| it.ops(is_wanted)).sum()
     }
 
-    pub fn blocks_that(&self, hold: fn(&Block) -> bool) -> usize {
+    pub fn blocks_that(&self, hold: fn(&Block) -> bol) -> usize {
         self.blocks.iter().filter(|it| hold(it)).count()
     }
 
-    pub fn moves_in_loops(&self) -> usize {
-        let inside = self.blocks.iter().filter(|it| it.is_in_loop);
+    pub fn moves_in_lops(&self) -> usize {
+        let inside = self.blocks.iter().filter(|it| it.is_in_lop);
         let lines = inside.flat_map(|it| &it.lines);
         lines.filter(|it| matches!(it, Inst::Move { .. })).count()
     }
 
-    pub fn instructions(&self, is_wanted: fn(x64::Inst) -> bool) -> usize {
+    pub fn instructions(&self, is_wanted: fn(x64::Inst) -> bol) -> usize {
         let is_one = |item: &&Item| matches!(**item, Item::Inst { inst } if is_wanted(inst));
         self.assembled.iter().filter(is_one).count()
     }
 
-    pub fn assembled_ops(&self, is_wanted: fn(Op) -> bool) -> usize {
+    pub fn assembled_ops(&self, is_wanted: fn(Op) -> bol) -> usize {
         let is_one = |item: &&Item| match **item {
             Item::Inst {
                 inst: x64::Inst::Op { op, .. },
@@ -98,7 +98,7 @@ impl Code {
     }
 
     /// How often an instruction of the first kind stands just before one of the second.
-    pub fn pairs(&self, first: fn(x64::Inst) -> bool, second: fn(x64::Inst) -> bool) -> usize {
+    pub fn pairs(&self, first: fn(x64::Inst) -> bol, second: fn(x64::Inst) -> bol) -> usize {
         let is_one = |two: &&[Item]| match **two {
             [Item::Inst { inst: a }, Item::Inst { inst: b }] => first(a) && second(b),
             _ => false,
@@ -109,14 +109,14 @@ impl Code {
     /// For a rule that fails.
     pub fn outline(&self) -> String {
         format!(
-            "{} bytes, a frame of {}, {} blocks, {} branches, {} operations, {} of them and {} moves in loops",
+            "{} bytes, a frame of {}, {} blocks, {} branches, {} operations, {} of them and {} moves in lops",
             self.size,
             self.frame,
             self.blocks.len(),
             self.blocks_that(Block::branches),
             self.ops(|_| true),
-            self.ops_in_loops(|_| true),
-            self.moves_in_loops(),
+            self.ops_in_lops(|_| true),
+            self.moves_in_lops(),
         )
     }
 }

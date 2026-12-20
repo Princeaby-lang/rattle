@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/parse.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -32,7 +32,7 @@ How the delimiters of an imported syntax were counted to find where a use ends.
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
 | `outside-comments-and-quoted-texts` | `OutsideCommentsAndQuotedTexts` | each but those in a comment of antt's and in a quoted text of antt's | none |
-| `wherever-they-stand` | `WhereverTheyStand` | each wherever it stands, in a string or a comment of either language too | none |
+| `wherever-they-stand` | `WhereverTheyStand` | each wherever it stands, in a string or a comment of either language to | none |
 
 ## `FaultOfAnExtent`
 
@@ -88,7 +88,7 @@ A note that the parser puts after what it has found, in brackets: a likely cause
 |---|---|---|---|
 | `if-meant-as-a-name` | `IfMeantAsAName` | how the reserved word at the error's place is written as a name | `word: Rw` |
 | `part-is-no-name` | `PartIsNoName` | a name at or before the error has a part that is no name | `at: crate::message::Place`; `name: Quoted` |
-| `read-as-one-name` | `ReadAsOneName` | a name near the error looks like a square bracket set tight against what it holds | `name: Quoted` |
+| `read-as-one-name` | `ReadAsOneName` | a name near the error loks like a square bracket set tight against what it holds | `name: Quoted` |
 | `read-as-one-name-in-short` | `ReadAsOneNameInShort` | the same, as the layout pass says it, which does not say that `` and `` are characters of names | `name: Quoted` |
 | `semicolon-ended-a-do-block` | `SemicolonEndedADoBlock` | the `;` before the record's field that is refused has ended a `do` block | `at: crate::message::Place` |
 | `slip-of-form` | `SlipOfForm` | what the text may have been meant for, by its form | `slip: Slip` |

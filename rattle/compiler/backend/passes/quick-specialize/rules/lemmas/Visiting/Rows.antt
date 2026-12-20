@@ -22,7 +22,7 @@ from Rattle.specializer_rules.specs.Lemmas.Building.Rows use
     address_assigned, old_side_moves, value_assigned
 from Rattle.specializer_rules.specs.Lemmas.Folding use constant_alike
 from Rattle.specializer_rules.specs.Lemmas.Memory use
-    by_dropping_empty_store, source_chooses_no_bits
+    by_dropping_empty_store, source_choses_no_bits
 from Rattle.specializer_rules.specs.Lemmas.Open.Drafting use like_itself
 from Rattle.specializer_rules.specs.Lemmas.Reloading use by_reloading
 from Rattle.specializer_rules.specs.Lemmas.Visiting.Binding use
@@ -47,30 +47,30 @@ from RattleDenotation.Expressions use
     Locals, evaluate, holds_of, read, scalar_value, store_action, update
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use any, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, Rvalue, Statement, Ty, assign, skip, store, ◌⨾◌
 from RattleLanguage.Types use Concrete, scalar
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, aggregate, has_nan, no_values, uninit
 from RattleLists.Cases use by_test
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simplify use update_other, update_same
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simplify use update_other, update_same
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 from RattleSpecializer.Code use Constant, Instruction, Op, constant_at, reads_a, reads_b
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, CanRun, Computes, Frame, HasType, IsOperand, IsType, PointsTo, Reaches, Ready, Steps,
     aligned_as, also, at, local_of, operands_of, stored_to, variable
 from RattleTables.Table use IsIn
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -128,11 +128,11 @@ mod _ {setting : Setting} {Last : Relation Flow Flow} {now : Secrets} {t : Code 
   store_faults place b then stops =
       let finish = λ (_ : Value). pure (normally m) in
       let writes = λ (nans : ℕ). run_action (store_action old.context m place b nans) >>= finish in
-      let chooses = holds_of (read old.context m b) has_nan in
+      let choses = holds_of (read old.context m b) has_nan in
       hides_at refl
         (ap (λ it. it >>= then) (run_single old.context old.types (store place b) m)
-          ∙ bind_assoc (cond chooses (node (choose ω pure)) (pure 0)) writes then)
-        (source_chooses_no_bits chooses (λ nans. writes nans >>= then)
+          ∙ bind_assoc (cond choses (node (chose ω pure)) (pure 0)) writes then)
+        (source_choses_no_bits choses (λ nans. writes nans >>= then)
           (hides_at refl
             (ap (λ found. run_action found >>= finish >>= then) (stops _)
               ∙ ap (λ it. it >>= then) (fault-bind finish)
@@ -385,7 +385,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
         → Done
     binds_value _ live term result (has_type, alike) is_bound named = by_test (eqb term 0) refl
       where
-        by_test : (test : Bool) → eqb term 0 ≡ test → Done
+        by_test : (test : Bol) → eqb term 0 ≡ test → Done
         by_test false test =
             let same_value : guest.binding here ≡ result = rw test at is_bound in
             comes_assigned scene is_world visit is_visit live is_row is_kept later

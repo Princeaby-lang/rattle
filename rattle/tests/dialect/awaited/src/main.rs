@@ -34,8 +34,8 @@ async fn any<F: IntoFuture>(value: F) -> F::Output {
 
 fn run<F: Future>(future: F) -> F::Output {
     let mut pinned = Box::pin(future);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(output) = pinned.as_mut().poll(&mut context) {
             return output;
         }

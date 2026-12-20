@@ -37,9 +37,9 @@ from RattleLemmas.Integers use ltb_by_signs
 from RattleLemmas.Lists use flat_map
 from RattleLemmas.Options use IsSomeAnd, is_none
 from RattleLemmas.Quantifiers use All, AllPairs
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌, ◌⊎◌
 from std.Option use Option, map as option_map, none, none as None, some, some as Some
@@ -104,7 +104,7 @@ header_with known item signature spare =
       body = Mir.skip;
     }
 
--- That a body has these types too, under its own numbering, isn't stated.
+-- That a body has these types to, under its own numbering, isn't stated.
 -- As for a body, spare terms would renumber those that MIR lacks, so it names none of them.
 abbrev pub GivesHeader : Known → Header → Option Function → Type 0
 GivesHeader known item result = elim (signature_of item) [
@@ -143,7 +143,7 @@ tag_of IntTy.I64 = Mir.i64
 tag_of IntTy.I128 = Mir.i128
 tag_of IntTy.Isize = Mir.i64
 
-abbrev pub is_cell : Option LangItem → Bool
+abbrev pub is_cell : Option LangItem → Bol
 is_cell (Some LangItem.UnsafeCell) = true
 is_cell _ = false
 
@@ -152,7 +152,7 @@ abbrev pub as_word : ℤ → ℤ
 as_word value = cond (ltb_by_signs value (pos (2 ^ 63))) value (value -ℤ pos (2 ^ 64))
 
 mod _ (table : Table) (it : Definition) where
-  abbrev pub has_default_tags : Bool
+  abbrev pub has_default_tags : Bol
   has_default_tags = eqb (length it.discriminants) 0 && is_none it.tag
 
   abbrev pub Fits : ℤ → Type 0
@@ -185,10 +185,10 @@ mod _ (table : Table) (it : Definition) where
         ⊎ ((earlier : ℕ) × (earlier < variant) × (discriminant_at table it earlier ≡ Some value))
   LacksDiscriminants _ = ⊥
 
-abbrev pub has_pin : List Field → Bool
+abbrev pub has_pin : List Field → Bol
 has_pin = any λ (field : Field). field.is_pinned
 
-abbrev pub has_pins : List Variant → Bool
+abbrev pub has_pins : List Variant → Bol
 has_pins = any λ (variant : Variant). has_pin variant.fields
 
 -- A pinned field promises nothing of its bytes, so an enum that has one gets a tag of its own.
@@ -222,7 +222,7 @@ type_with known item it discriminants spare =
     }
 
 -- A coroutine's frame comes with its body, and an opaque type is the type that it hides.
-abbrev pub is_declared : Origin → Bool
+abbrev pub is_declared : Origin → Bol
 is_declared (Origin.Coroutine _) = false
 is_declared (Origin.Opaque _) = false
 is_declared _ = true
@@ -270,7 +270,7 @@ mod _ (known : Known) (item : Header) where
   RefusesUpcast it error =
       RefusesHeader known item error
       ⊎ (((error ≡ Error.InvalidUpcast) × (upcast_with it [] ≡ None))
-          ⊎ ((error ≡ Error.TooManyParts) × LacksBundle known item.table it.ty))
+          ⊎ ((error ≡ Error.ToManyParts) × LacksBundle known item.table it.ty))
 
   -- Neither the link nor an upcast asks for code.
   abbrev pub IsOnlyNamed : Signature → Type 0

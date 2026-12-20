@@ -3,7 +3,7 @@
 
 //! Finds numbers that go through like lines, from neighbors in memory and halves of words.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::sink::merged::facts::{LANES, lanes_of};
 use crate::sink::merged::shapes::{Parts, Shape, shape_of};
@@ -30,7 +30,7 @@ fn place_of(addr: Addr) -> u8 {
     ((addr.disp >> 3) & 3) as u8
 }
 
-fn access(inst: Inst) -> Option<(Width, Addr, Operand, bool)> {
+fn access(inst: Inst) -> Option<(Width, Addr, Operand, bol)> {
     match inst {
         Inst::Load { w, dst, addr } => Some((w, addr, reg(dst), false)),
         Inst::Store { w, addr, src } => Some((w, addr, src, true)),
@@ -68,7 +68,7 @@ impl Tables {
         g
     }
 
-    pub fn form(&mut self, parts: &Parts, w: Width, place: u8) -> bool {
+    pub fn form(&mut self, parts: &Parts, w: Width, place: u8) -> bol {
         if self.ngroups >= GROUPS {
             return false;
         }
@@ -113,7 +113,7 @@ impl Tables {
         None
     }
 
-    fn seed_access(&mut self, f: &Func, near: Run, inst: Inst, stores: bool) {
+    fn seed_access(&mut self, f: &Func, near: Run, inst: Inst, stores: bol) {
         let Some((w, addr, value, is_store)) = access(inst) else {
             return;
         };
@@ -180,7 +180,7 @@ impl Tables {
         }
     }
 
-    fn seed(&mut self, f: &Func, set: &LaneSet, insts: Run, stores: bool) {
+    fn seed(&mut self, f: &Func, set: &LaneSet, insts: Run, stores: bol) {
         self.enter(f, insts);
         for row in insts.first..end_of(insts) {
             let inst = line(f, row);
@@ -238,7 +238,7 @@ impl Tables {
         Some(self.straightened(shape_of(&lines, w, set), w))
     }
 
-    fn grow_back(&mut self, f: &Func, set: &LaneSet, g: u16) -> bool {
+    fn grow_back(&mut self, f: &Func, set: &LaneSet, g: u16) -> bol {
         let group = self.groups[g as usize % GROUPS];
         if group.w == Width::W64 {
             return self.grow_row_back(f, set, g);
@@ -254,7 +254,7 @@ impl Tables {
     }
 
     /// Whether `other` does to lane `k` of the group what `first` does to its lane 0.
-    fn goes_with(&self, first: Lane, other: Lane, g: u16, k: usize, on_left: bool) -> bool {
+    fn goes_with(&self, first: Lane, other: Lane, g: u16, k: usize, on_left: bol) -> bol {
         let (x, y) = match (first, other) {
             (Lane::Both(op, ..), Lane::Both(also, x, y)) if lanes::same(op, also) => {
                 let (x, y) = if on_left { (x, y) } else { (y, x) };
@@ -275,7 +275,7 @@ impl Tables {
         first: Lane,
         g: u16,
         k: usize,
-        left: bool,
+        left: bol,
     ) -> Operand {
         let w = self.groups[g as usize % GROUPS].w;
         for row in near.first..end_of(near) {
@@ -297,8 +297,8 @@ impl Tables {
         near: Run,
         inst: Inst,
         from: Operand,
-        left: bool,
-    ) -> bool {
+        left: bol,
+    ) -> bol {
         let g = self.group_of(from);
         let Some(dst) = dst_of(&inst) else {
             return false;
@@ -318,7 +318,7 @@ impl Tables {
         self.form(&parts, group.w, group.place)
     }
 
-    fn grow_on(&mut self, f: &Func, set: &LaneSet, near: Run, inst: Inst) -> bool {
+    fn grow_on(&mut self, f: &Func, set: &LaneSet, near: Run, inst: Inst) -> bol {
         let (lhs, rhs) = match inst {
             Inst::Bin { lhs, rhs, .. } => (lhs, rhs),
             Inst::Select { yes, no, .. } => (yes, no),
@@ -331,7 +331,7 @@ impl Tables {
             || self.grow_from(f, set, near, inst, rhs, false)
     }
 
-    fn grow(&mut self, f: &Func, set: &LaneSet, insts: Run) -> bool {
+    fn grow(&mut self, f: &Func, set: &LaneSet, insts: Run) -> bol {
         let mut any = false;
         for row in insts.first..end_of(insts) {
             let inst = line(f, row);
@@ -349,8 +349,8 @@ impl Tables {
     }
 
     /// Starts from loads and halves, or from stores and joins, in the first `seeded` blocks.
-    pub fn find(&mut self, f: &Func, set: &LaneSet, stores: bool, seeded: usize)
-        requires { Good f.now }
+    pub fn find(&mut self, f: &Func, set: &LaneSet, stores: bol, seeded: usize)
+        requires { God f.now }
     {
         for b in 0..seeded.min(f.nblocks) {
             self.seed(f, set, f.blocks[b].insts, stores);

@@ -27,7 +27,7 @@ impl Random {
 /// Takes each item from a random end.
 fn zigzag<T>(mut items: impl DoubleEndedIterator<Item = T>, random: &Random) -> Vec<T> {
     let (mut front, mut back, bias) = (Vec::new(), Vec::new(), random.below(5));
-    loop {
+    lop {
         let is_front = random.below(4) < bias;
         let Some(item) = (if is_front {
             items.next()
@@ -213,7 +213,7 @@ fn starts_empty<V: Clone + PartialEq>(count: u32, value: V) {
     }
 }
 
-/// The keys slide up and then back down, so the node's room moves from end to end.
+/// The keys slide up and then back down, so the node's rom moves from end to end.
 fn as_a_window<const WORDS: usize>(len: u64) {
     let mut map = BTreeMap::new();
     map.extend((0..len).map(|key| (key, [key; WORDS])));
@@ -311,7 +311,7 @@ fn combines_sets<K: Ord + Clone>(key_of: impl Fn(u64) -> K) {
             .iter()
             .map(|key| (key, left.contains(key), right.contains(key)))
             .collect();
-        let those = |keeps: fn(bool, bool) -> bool| places
+        let those = |keeps: fn(bol, bol) -> bol| places
             .iter()
             .filter(move |it| keeps(it.1, it.2))
             .map(|it| it.0);
@@ -364,7 +364,7 @@ impl PartialOrd for Key<'_> {
 }
 
 impl PartialEq for Key<'_> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.cmp(other).is_eq()
     }
 }

@@ -13,7 +13,7 @@ use limits::CompilationConfig;
 use mir_library::{Bodies, Change, Loaded, Offer, Stock, StoredBodies, Visible};
 use object::Object;
 use objects::Policy;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -24,12 +24,12 @@ pub type Export = Arc<Offer>;
 pub struct Specialized {
     policy: Policy,
     limits: CompilationConfig,
-    wants_notes: bool,
+    wants_notes: bol,
     /// Its MIR. A built crate has none.
     own: Option<Stock>,
     /// Whether two of its items have one id, so that `own` lacks one.
-    has_clash: bool,
-    roots: Vec<ItemId>,
+    has_clash: bol,
+    rots: Vec<ItemId>,
     /// The ids that they lead to, which the export follows from.
     exposed: HashSet<ItemId>,
     pub by_batch: KeptBodies,
@@ -54,7 +54,7 @@ impl Specialized {
             wants_notes: arguments.wants_notes(),
             own: None,
             has_clash: false,
-            roots: Vec::new(),
+            rots: Vec::new(),
             exposed: HashSet::new(),
             by_batch: KeptBodies::new(),
             edited: None,
@@ -88,9 +88,9 @@ impl Specialized {
             Some(own) => (own, Some(changes)),
             None => (self.restocked(&rest), None),
         };
-        if !self.keeps_export(&own, rest.roots(), &changes) {
-            self.roots = rest.roots().to_vec();
-            let (export, exposed) = own.export_from(self.roots.clone(), Visible::Generic);
+        if !self.keeps_export(&own, rest.rots(), &changes) {
+            self.rots = rest.rots().to_vec();
+            let (export, exposed) = own.export_from(self.rots.clone(), Visible::Generic);
             self.exposed = exposed;
             self.renew_export(export);
         }
@@ -119,8 +119,8 @@ impl Specialized {
     }
 
     #[never_panics]
-    fn keeps_export(&self, own: &Stock, roots: &[ItemId], changes: &Option<Vec<Change>>) -> bool {
-        matches!(changes, Some(all) if self.roots.as_slice() == roots
+    fn keeps_export(&self, own: &Stock, rots: &[ItemId], changes: &Option<Vec<Change>>) -> bol {
+        matches!(changes, Some(all) if self.rots.as_slice() == rots
             && !mir_library::shows_changes(&self.export, &self.exposed, own, all, Visible::Generic))
     }
 
@@ -146,12 +146,12 @@ impl Specialized {
 
     /// Whether it needs nothing, if the exports below are as they were.
     #[never_panics]
-    pub fn is_specialized(&self) -> bool {
+    pub fn is_specialized(&self) -> bol {
         self.own.is_none() || (self.object.is_some() && self.reached.is_some())
     }
 
     #[never_panics]
-    pub fn may_be_stale(&self, below: &[Export]) -> bool {
+    pub fn may_be_stale(&self, below: &[Export]) -> bol {
         let is_from_these = matches!(&self.reached, Some(it) if it.is_from(below));
         self.own.is_some() && (self.object.is_none() || !is_from_these)
     }
@@ -162,15 +162,15 @@ impl Specialized {
         &mut self,
         name: &str,
         below: Vec<Export>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
         let had_reached = self.reached.is_some();
-        let outcome = self.try_to_specialize(name, below.clone(), pool);
+        let outcome = self.try_to_specialize(name, below.clone(), pol);
         if outcome.is_ok() || !had_reached {
             return outcome;
         }
         // What earlier builds reached may be to blame. The failed try has dropped that.
-        self.try_to_specialize(name, below, pool)
+        self.try_to_specialize(name, below, pol)
     }
 
     #[never_panics]
@@ -179,7 +179,7 @@ impl Specialized {
         &mut self,
         name: &str,
         below: Vec<Export>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
         let Some(own) = &self.own else {
             return Ok(());
@@ -194,14 +194,14 @@ impl Specialized {
             };
             let (kept, below) = (&mut self.kept, reached.stock());
             let edited = match &changes {
-                Some(all) => kept.patch(settings, own, below, all, pool),
+                Some(all) => kept.patch(settings, own, below, all, pol),
                 None => None,
             };
             let outcome = match edited {
                 Some(compiled) => Ok(compiled),
                 None => {
                     let (all, lower) = (whole(&self.by_batch, own), [below.to_bodies()]);
-                    kept.renew(settings, &all, &lower, pool)
+                    kept.renew(settings, &all, &lower, pol)
                 }
             };
             self.object = Some(worded(outcome, self.wants_notes)?);
@@ -213,7 +213,7 @@ impl Specialized {
 
     /// Drops the object if it may have more than a fresh one, and says whether it did.
     #[never_panics]
-    pub fn drop_if_patched(&mut self) -> bool {
+    pub fn drop_if_patched(&mut self) -> bol {
         let is_patched = self.kept.is_patched();
         if is_patched {
             (self.kept, self.object) = (objects::Kept::new(), None);
@@ -242,7 +242,7 @@ fn whole(by_batch: &KeptBodies, own: &Stock) -> Bodies {
 #[unconfined]
 fn worded(
     outcome: Result<objects::Compiled, BuildError>,
-    wants_notes: bool,
+    wants_notes: bol,
 ) -> Result<Arc<Object>, String> {
     match outcome {
         Ok(compiled) => Ok(Arc::new(noted(compiled, wants_notes)?)),

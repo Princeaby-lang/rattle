@@ -4,12 +4,12 @@
 -- The vector's MIR. Its elements lie side by side in one block, which doubles when it is full.
 mod Code {𝓁} where
 from Prim.Native.Nat use ℕ
-from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_room_if
+from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_rom_if
 from RattleContractsTests.Queue.Mir.Ids use allocate_id, clone_trait, drop_trait, free_id
 from RattleContractsTests.Types.Vec.Interface {𝓁} use vec_type
 from RattleLanguage.Syntax use
-    Function, Generics, Local, Statement, add, align_of, binary, bool, call, cast, constant,
-    construct, copy, eq, extract, function, generic, gt, intrinsic, isize, known, load, loop, lt,
+    Function, Generics, Local, Statement, add, align_of, binary, bol, call, cast, constant,
+    construct, copy, eq, extract, function, generic, gt, intrinsic, isize, known, load, lop, lt,
     method, mul, named_term, non_null, offset, operand, raw_pointer, return, size_of, skip, store,
     strict, sub, unit, usize, ◌⨾◌
 from RattleMachineTests.Build use at, generic_fn, over, word, ◌≔◌
@@ -22,8 +22,8 @@ element_id = 1406
 abbrev pub allocate_array_id : ℕ
 allocate_array_id = 1407
 
-abbrev pub make_room_id : ℕ
-make_room_id = 1408
+abbrev pub make_rom_id : ℕ
+make_rom_id = 1408
 
 abbrev pub to_vec_id : ℕ
 to_vec_id = 1409
@@ -53,10 +53,10 @@ advance p = call p (function element_id [ known 0 ]) [ copy p, word 1 ]
 
 abbrev pub allocate_array_code : Function
 allocate_array_code =
-    generic_fn (over 1 []) [ usize ] non_null [ usize, bool, raw_pointer ] λ count bytes test block.
+    generic_fn (over 1 []) [ usize ] non_null [ usize, bol, raw_pointer ] λ count bytes test block.
       bytes ≔ align_of (generic 0)
       ⨾ test ≔ is_overaligned bytes
-      ⨾ no_room_if test
+      ⨾ no_rom_if test
       ⨾ bytes ≔ size_of (generic 0)
       ⨾ bytes ≔ binary (mul strict) usize (copy count) (copy bytes)
       ⨾ call block (function allocate_id []) [ copy bytes ]
@@ -74,17 +74,17 @@ vec_new_code = generic_fn over_element [] (generic 1) [ non_null, generic 1 ] λ
 abbrev pub growth_limit : ℕ
 growth_limit = 0x20000000
 
---     fn make_room(self) -> Vec<T> {
+--     fn make_rom(self) -> Vec<T> {
 --         if self.len < self.capacity { return self }
 --         let new = allocate_array::<T>(2 * self.len + 1);
 --         for each element { move it to new }
 --         free(self.buffer);
 --         Vec { buffer: new, capacity: 2 * self.len + 1, len: self.len }
 --     }
-abbrev pub make_room_code : Function
-make_room_code =
+abbrev pub make_rom_code : Function
+make_rom_code =
     generic_fn over_element [ generic 1 ] (generic 1)
-      [ non_null, usize, usize, bool, usize, non_null, non_null, non_null, usize, generic 0, unit ]
+      [ non_null, usize, usize, bol, usize, non_null, non_null, non_null, usize, generic 0, unit ]
       λ vec old capacity len test bytes new source target left moved nothing.
         old ≔ extract (copy vec) 0 0
         ⨾ capacity ≔ extract (copy vec) 0 1
@@ -92,20 +92,20 @@ make_room_code =
         ⨾ test ≔ binary lt usize (copy len) (copy capacity)
         ⨾ Statement.cond (copy test) (return (copy vec) ⨾ skip) skip
         ⨾ test ≔ binary gt usize (copy len) (word growth_limit)
-        ⨾ no_room_if test
+        ⨾ no_rom_if test
         ⨾ bytes ≔ size_of (generic 0)
         ⨾ test ≔ binary gt usize (copy bytes) (word growth_limit)
-        ⨾ no_room_if test
+        ⨾ no_rom_if test
         ⨾ bytes ≔ binary (mul strict) usize (copy len) (copy bytes)
         ⨾ test ≔ binary gt usize (copy bytes) (word growth_limit)
-        ⨾ no_room_if test
+        ⨾ no_rom_if test
         ⨾ capacity ≔ binary (add strict) usize (copy len) (copy len)
         ⨾ capacity ≔ binary (add strict) usize (copy capacity) (word 1)
         ⨾ call new (function allocate_array_id [ known 0 ]) [ copy capacity ]
         ⨾ source ≔ operand (copy old)
         ⨾ target ≔ operand (copy new)
         ⨾ left ≔ operand (copy len)
-        ⨾ loop (
+        ⨾ lop (
             test ≔ binary eq usize (copy left) (word 0)
             ⨾ Statement.cond (copy test)
                 (call nothing (function free_id []) [ copy old, copy bytes ]
@@ -127,7 +127,7 @@ vec_push_code =
       [ generic 1, non_null, usize, usize, non_null ]
       λ self value vec buffer capacity len slot.
         vec ≔ load (at self (generic 1))
-        ⨾ call vec (function make_room_id [ known 0 ]) [ copy vec ]
+        ⨾ call vec (function make_rom_id [ known 0 ]) [ copy vec ]
         ⨾ buffer ≔ extract (copy vec) 0 0
         ⨾ capacity ≔ extract (copy vec) 0 1
         ⨾ len ≔ extract (copy vec) 0 2
@@ -154,10 +154,10 @@ vec_at_code =
         ⨾ skip
 
 -- One body for `clone`.
-abbrev pub clone_by_loop : Function
-clone_by_loop =
+abbrev pub clone_by_lop : Function
+clone_by_lop =
     generic_fn over_bound [ non_null ] (generic 2)
-      [ generic 2, non_null, usize, non_null, non_null, usize, bool, generic 0 ]
+      [ generic 2, non_null, usize, non_null, non_null, usize, bol, generic 0 ]
       λ self vec source len new target left test element.
         vec ≔ load (at self (generic 2))
         ⨾ source ≔ extract (copy vec) 0 0
@@ -165,7 +165,7 @@ clone_by_loop =
         ⨾ call new (function allocate_array_id [ known 0 ]) [ copy len ]
         ⨾ target ≔ operand (copy new)
         ⨾ left ≔ operand (copy len)
-        ⨾ loop (
+        ⨾ lop (
             test ≔ binary eq usize (copy left) (word 0)
             ⨾ Statement.cond (copy test)
                 (vec ≔ construct (generic 2) 0 [ copy new, copy len, copy len ]
@@ -180,7 +180,7 @@ clone_by_loop =
             ⨾ skip)
         ⨾ skip
 
--- Another, after that loop has moved to the private function `to_vec`. Its calls go one deeper.
+-- Another, after that lop has moved to the private function `to_vec`. Its calls go one deeper.
 abbrev pub clone_by_helper : Function
 clone_by_helper = generic_fn over_bound [ non_null ] (generic 2) [ generic 2 ] λ self vec.
     call vec (function to_vec_id [ known 0, known 1 ]) [ copy self ] ⨾ return (copy vec) ⨾ skip
@@ -188,7 +188,7 @@ clone_by_helper = generic_fn over_bound [ non_null ] (generic 2) [ generic 2 ] �
 abbrev pub vec_drop_code : Function
 vec_drop_code =
     generic_fn over_bound [ non_null ] unit
-      [ generic 2, non_null, usize, usize, non_null, usize, bool, unit ]
+      [ generic 2, non_null, usize, usize, non_null, usize, bol, unit ]
       λ self vec buffer capacity bytes source left test nothing.
         vec ≔ load (at self (generic 2))
         ⨾ buffer ≔ extract (copy vec) 0 0
@@ -197,7 +197,7 @@ vec_drop_code =
         ⨾ bytes ≔ binary (mul strict) usize (copy capacity) (copy bytes)
         ⨾ source ≔ operand (copy buffer)
         ⨾ left ≔ extract (copy vec) 0 2
-        ⨾ loop (
+        ⨾ lop (
             test ≔ binary eq usize (copy left) (word 0)
             ⨾ Statement.cond (copy test)
                 (call nothing (function free_id []) [ copy buffer, copy bytes ]

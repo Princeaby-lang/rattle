@@ -25,14 +25,14 @@ from Rattle.simplify.types use
 from Rattle.simplify_theory.specs.Uses use All
 from Rattle.walk_theory.specs.Defined use Before, block_lines, has
 from Rattle.walk_theory.specs.Facts use Fact
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Running use Log
 from RattleLemmas.Tests use Passes
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use
     drop, ext_get_or, get_or, get_or-append, length, length-append, length-drop, length-map,
     length-take
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -88,14 +88,14 @@ line_eq f g o r (Inst.FloatToFloat a b c) = refl
 line_eq f g o r (Inst.Havoc a) = refl
 line_eq f g o r (Inst.Call c a s) = rw (o, r) refl
 
-pub widen_in : (sc : ℕ → Bool) (ys : List Line) → Inside sc (widen sc ys)
-widen_in sc ys x t = elim (Bool-cases (sc x)) [ inl e ↦ rw e tt | inr e ↦ absurd (rw e at t) ]
+pub widen_in : (sc : ℕ → Bol) (ys : List Line) → Inside sc (widen sc ys)
+widen_in sc ys x t = elim (Bol-cases (sc x)) [ inl e ↦ rw e tt | inr e ↦ absurd (rw e at t) ]
 
 pub widen_more :
-    (sc ever : ℕ → Bool) (ys : List Line) → Inside sc ever → Inside (widen sc ys) (widen ever ys)
-widen_more sc ever ys i x t = elim (Bool-cases (sc x)) [
+    (sc ever : ℕ → Bol) (ys : List Line) → Inside sc ever → Inside (widen sc ys) (widen ever ys)
+widen_more sc ever ys i x t = elim (Bol-cases (sc x)) [
   | inl e ↦ widen_in ever ys x (i x (rw e tt))
-  | inr e ↦ elim (Bool-cases (ever x)) [ inl q ↦ rw q tt | inr q ↦ rw q (rw e at t) ]
+  | inr e ↦ elim (Bol-cases (ever x)) [ inl q ↦ rw q tt | inr q ↦ rw q (rw e at t) ]
 ]
 
 line_at_lem : (h : Func) (l : List Inst) (j : ℕ)
@@ -352,7 +352,7 @@ open_lines_Grew f f' b ys X ap₀ low big₁ big₀ =
 
 -- what a step asks of the block that it stands in
 pub record Stepping (S : Setting) (i k k' : ℕ) (live keep : ℕ → Type 0) (w w' : Walker) (L : Log)
-    (E : ℕ → Ended) (ever sc : ℕ → Bool) (ys : List Line) : Type 0 where
+    (E : ℕ → Ended) (ever sc : ℕ → Bol) (ys : List Line) : Type 0 where
   pub keep-before : (a r : ℕ)
       → live a
       → Before
@@ -396,7 +396,7 @@ pub record Stepping (S : Setting) (i k k' : ℕ) (live keep : ℕ → Type 0) (w
   pub sized : length (out_of w').insts ≡ length (out_of w).insts
 
 mod _ (S : Setting) (i k k' : ℕ) (live marked keep : ℕ → Type 0) (w w' : Walker) (L : Log)
-    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever sc : ℕ → Bool) (ys : List Line)
+    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever sc : ℕ → Bol) (ys : List Line)
     (T₀ : Tied S i k live marked w L E h ever) (M : Moved keep sc w w' ys)
     (P : Stepping S i k k' live keep w w' L E ever sc ys) where
   abbrev St : Moved keep sc w w' ys
@@ -415,7 +415,7 @@ mod _ (S : Setting) (i k k' : ℕ) (live marked keep : ℕ → Type 0) (w w' : W
 
   -- a register that the tables knew before, outside the step's scope and lines, has not moved
   in_ever-or : (x : ℕ) → Passes (ever x) → Passes (sc x) ⊎ ¬ Passes (widen sc ys x)
-  in_ever-or x t = elim (Bool-cases (sc x)) [
+  in_ever-or x t = elim (Bol-cases (sc x)) [
     | inl e ↦ inl (rw e tt)
     | inr e ↦ inr λ u. P.outside x (rw e at u) t
   ]
@@ -480,7 +480,7 @@ mod _ (S : Setting) (i k k' : ℕ) (live marked keep : ℕ → Type 0) (w w' : W
             rw same_row (omega (T₀.runs b j l t (rw same_row at m), Gr.ninsts));
         history = H.1;
         logged = λ j l. widen_more sc ever ys P.in_ever _ (P.logged j l);
-        ever_below = λ x t. elim (Bool-cases (ever x)) [
+        ever_below = λ x t. elim (Bol-cases (ever x)) [
           | inl e ↦ omega (T₀.ever_below x (rw e tt), St.regs)
           | inr e ↦ P.low x (rw e at t)
         ];
@@ -505,22 +505,22 @@ mod _ (S : Setting) (i k k' : ℕ) (live marked keep : ℕ → Type 0) (w w' : W
             rw (St.names x (P.keep_join x a e) (omega (l, T₀.works.regs))) (T₀.join_names x a l e);
         inputs_in = λ r n q v c e.
             Has-more ever (widen ever ys) ever_more v (T₀.inputs_in r n q v c (rw fx.phis at e));
-        homes_in = λ x t. elim (Bool-cases (ever x)) [
+        homes_in = λ x t. elim (Bol-cases (ever x)) [
           | inl e ↦ rw (home_same x (rw e tt)) (T₀.homes_in x (rw e tt))
           | inr e ↦ rw (M.homes x (rw e at t)) P.here_in
         ];
-        books = rw (fx.phis, fx.edges) T₀.books;
+        boks = rw (fx.phis, fx.edges) T₀.boks;
         fresh = λ x l n.
             let not_old : ¬ Passes (ever x) = λ t. n (ever_more x t) in
             let not_new : ¬ Passes (widen sc ys x) = λ t. n (widen_more sc ever ys P.in_ever x t) in
             let c = M.clean x not_new in rw (c.0, c.1, c.2) (T₀.fresh x l not_old);
         unborn = P.unborn;
-        value_role = λ x t. elim (Bool-cases (ever x)) [
+        value_role = λ x t. elim (Bol-cases (ever x)) [
           | inl e ↦ St.roles x (T₀.ever_below x (rw e tt)) ∙ T₀.value_role x (rw e tt)
           | inr e ↦ P.role x (rw e at t)
         ];
         written = P.written;
-        home_says = λ x t u. elim (Bool-cases (ever x)) [
+        home_says = λ x t u. elim (Bol-cases (ever x)) [
           | inl e ↦
               rw (home_same x (rw e tt))
                 (T₀.home_says x (rw e tt) (rw (home_same x (rw e tt)) at u))

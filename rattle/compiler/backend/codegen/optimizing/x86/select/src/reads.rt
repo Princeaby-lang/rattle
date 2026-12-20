@@ -23,10 +23,10 @@ use x64::{AluOp, Cond, Op, ThreeOp, UnaryOp};
 /// CF, ZF, SF, and the rest, which are OF and PF.
 #[derive(Clone, Copy)]
 pub struct Reads {
-    pub carry: bool,
-    pub zero: bool,
-    pub sign: bool,
-    pub rest: bool,
+    pub carry: bol,
+    pub zero: bol,
+    pub sign: bol,
+    pub rest: bol,
 }
 
 pub const NOTHING: Reads = Reads {
@@ -44,13 +44,13 @@ pub const ALL: Reads = Reads {
 };
 
 impl Reads {
-    pub fn is_nothing(self) -> bool
+    pub fn is_nothing(self) -> bol
         ensures { T result → reads_of self ≡ nothing }
     {
         !(self.carry | self.zero | self.sign | self.rest)
     }
 
-    pub fn is_within_carry(self) -> bool
+    pub fn is_within_carry(self) -> bol
         ensures { T result → CarryAlone (reads_of self) }
     {
         !(self.zero | self.sign | self.rest)
@@ -67,7 +67,7 @@ impl Reads {
         }
     }
 
-    pub fn covers(self, b: Reads) -> bool
+    pub fn covers(self, b: Reads) -> bol
         ensures { T result → Covers (reads_of self) (reads_of b) }
     {
         (self.carry | !b.carry)
@@ -106,7 +106,7 @@ fn read_by(cond: Cond) -> Reads
     }
 }
 
-pub fn writes_flags<level l>(op: Op) -> bool
+pub fn writes_flags<level l>(op: Op) -> bol
     logic l
     ensures { (T (not result) → KeepsFlags op) × FlagsRead {l} op result }
 {
@@ -161,7 +161,7 @@ pub fn writes_flags<level l>(op: Op) -> bool
     }
 }
 
-fn carry_if(carry: bool) -> Reads
+fn carry_if(carry: bol) -> Reads
     ensures { reads_of result ≡ these carry false false false }
 {
     Reads {

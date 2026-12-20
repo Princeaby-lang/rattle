@@ -22,10 +22,10 @@ from RattleLanguage.Types use Concrete, maybe_uninit_of
 from RattleLemmas.Quantifiers use All
 from RattlePlans.Code use CanStart
 from RattlePlans.Plan use
-    HasTag, NeedsBytes, PartId, PartIsRight, Plan, RootIsRight, Under, Use, begins, clears,
+    HasTag, NeedsBytes, PartId, PartIsRight, Plan, RotIsRight, Under, Use, begins, clears,
     element_within, field, field_within, further_on, loads, moved_at, reads_variant, stores, use_in
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List as Items, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, Option as Maybe, none, none as None, some, some as Some
@@ -61,8 +61,8 @@ or_else _ (Some a) = a
 abbrev pub part_in : Table → PartId → Node
 part_in plan id = or_else no_node (get_elem? plan.parts id)
 
-abbrev pub root_in : Table → Local → Option ℕ
-root_in plan pointer = or_else None (get_elem? plan.roots pointer)
+abbrev pub rot_in : Table → Local → Option ℕ
+rot_in plan pointer = or_else None (get_elem? plan.rots pointer)
 
 abbrev pub span_in : Table → (position : ℕ) → Span
 span_in plan position = or_else no_span (get_elem? plan.variants position)
@@ -72,9 +72,9 @@ fields_in plan id variant = span_in plan ((part_in plan id).variants.start + var
 
 abbrev pub plan_of : Table → Plan
 plan_of plan = record {
-  locals = length plan.roots;
+  locals = length plan.rots;
   size = length plan.parts;
-  root = λ pointer. as_maybe (λ id. id) (root_in plan pointer);
+  rot = λ pointer. as_maybe (λ id. id) (rot_in plan pointer);
   type = λ id. ty_of (part_in plan id).ty;
   cover = λ id. as_maybe ty_of (part_in plan id).cover;
   has_variants = λ id. (part_in plan id).is_enum;
@@ -98,11 +98,11 @@ Has plan id = id < length plan.parts
 
 -- The function had this local before the pass.
 abbrev pub HasLocal : Table → Local → Type 0
-HasLocal plan = below (length plan.roots)
+HasLocal plan = below (length plan.rots)
 
 -- The number of each part's local fits its type.
 abbrev pub AreNumbered : Table → (count : ℕ) → Type 0
-AreNumbered plan count = (id : PartId) → id < count → length plan.roots + id < 2 ^ 32
+AreNumbered plan count = (id : PartId) → id < count → length plan.rots + id < 2 ^ 32
 
 abbrev pub HasVariant : Table → PartId → (variant : ℕ) → Type 0
 HasVariant plan id variant = Has plan id × (variant < (plan_of plan).variants id)
@@ -204,7 +204,7 @@ HasLayout c ty = is_some (type_layout c (ty_of ty)) ≡ true
 
 pub record IsRight (plan : Table) (c : Context) : Type 0 where
   pub parts : Below (length plan.parts) (PartIsRight (plan_of plan) c)
-  pub roots : Below (length plan.roots) (RootIsRight (plan_of plan))
+  pub rots : Below (length plan.rots) (RotIsRight (plan_of plan))
   pub blanks :
       Below
         (length plan.parts)
@@ -214,15 +214,15 @@ abbrev pub IsSplit : Table → Context → Type 0
 IsSplit plan c = IsRight plan c × Below (length plan.parts) (CanStart (plan_of plan) c)
 
 -- Fresh storage holds no value of a part that is marked.
-abbrev pub AreSolid : Table → Context → Items Bool → Type 0
+abbrev pub AreSolid : Table → Context → Items Bol → Type 0
 AreSolid plan c marks =
-    (id : PartId) (mark : Bool)
+    (id : PartId) (mark : Bol)
     → get_elem? marks id ≡ Some mark
     → mark ≡ true
     → NeedsBytes c (ty_of (part_in plan id).ty)
 
 -- The view counts on the part's having been stored.
-abbrev pub is_relied_on : View → Bool
+abbrev pub is_relied_on : View → Bol
 is_relied_on it = it.is_viewed || it.needs_bytes
 
 abbrev pub ViewsNeedBytes : Table → Context → Type 0

@@ -8,7 +8,7 @@ from Rattle.check_reshape.specs.Paths use code_at
 from Rattle.mid.specs.Graph use Graph, Line, call, graph, line_of, plain
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from Rattle.simplify.specs.Flattening use Flat, Flattening, no_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnds use Fs₁, own₁, stands_b
 from Rattle.simplify.specs.Lemmas.Flattening.FlatPlace use code₀
 from Rattle.simplify.specs.Lemmas.Flattening.FlatRows use Tailing, map_fwd
@@ -21,7 +21,7 @@ from Rattle.walk_theory.specs.Formed use LineAt, Names, Starts, WrittenAt, line,
 from Rattle.walk_theory.specs.Lemmas.Raised use at_right
 from Rattle.walk_theory.specs.Walked use Above, ◌∈◌
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr
@@ -58,7 +58,7 @@ move_src (plain (Inst.Call v₁ v₂ v₃)) = Operand.Imm 0
 move_src (plain (Inst.Havoc v₁)) = Operand.Imm 0
 move_src (call g args results) = Operand.Imm 0
 
-abbrev is_reg : Operand → Bool
+abbrev is_reg : Operand → Bol
 is_reg (Operand.Reg r) = true
 is_reg (Operand.Imm n) = false
 
@@ -82,9 +82,9 @@ not_start G roles b d (Operand.Reg s) free st =
       (sym free ∙ subst (λ (z : ℕ). phi_of roles z ≡ some (b, d₂.id)) (sym (same_s ∙ is_r)) has)
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
     (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks)
-    (pre tail : List Inst) (e_own : own₁ f₀ f a roles i H good A S b F inside near b ≡ pre ++ tail)
+    (pre tail : List Inst) (e_own : own₁ f₀ f a roles i H god A S b F inside near b ≡ pre ++ tail)
     (Tl : Tailing roles tail) where
   abbrev Js : ℕ → Option (ℕ × ℕ)
   Js = phi_of roles
@@ -106,7 +106,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       elim (Above-view ab) [
         | inl e ↦
             let less : q < kk =
-              stands_b f₀ f a roles i H good A S b pre tail e_own Tl r q free
+              stands_b f₀ f a roles i H god A S b pre tail e_own Tl r q free
                 (subst (λ (z : ℕ). WrittenAt (graph f₀) Js (order_of a) r z (some q)) e W) in
             (free, (a₁, some q, W,
               inr (e, λ n u. subst (λ (z : ℕ). z < kk) (some-injective q n u) less)))
@@ -122,7 +122,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → Before (graph f₀) Js (order_of a) (parent_of a) b kk r
   own_read j r x o line_x ns m nm =
       let (free, v) =
-        (Fs₁ f₀ f a roles i H good A S b F inside near).reads b j r x o inside line_x ns m nm in
+        (Fs₁ f₀ f a roles i H god A S b F inside near).reads b j r x o inside line_x ns m nm in
       let (a₀, w₀, W, ab, lt) = v in stands_at r a₀ w₀ W ab free
 
   -- so does what its end reads
@@ -132,8 +132,8 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → Before (graph f₀) Js (order_of a) (parent_of a) b kk r
   End-read r o m nm =
       let (free, v) =
-        (Fs₁ f₀ f a roles i H good A S b F inside near).end_reads b r (code_at f₀ b) o inside
-          (code₀ f₀ f a roles i H good A b near) m nm in
+        (Fs₁ f₀ f a roles i H god A S b F inside near).end_reads b r (code_at f₀ b) o inside
+          (code₀ f₀ f a roles i H god A b near) m nm in
       let (a₀, w₀, W, ab) = v in stands_at r a₀ w₀ W ab free
 
   -- a move of the tail that reads no phi register: what it reads stands before the end
@@ -147,13 +147,13 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       x = plain (Inst.Move p.0 p.1)
 
       row :
-          get_elem? (own₁ f₀ f a roles i H good A S b F inside near b) (length pre + j)
+          get_elem? (own₁ f₀ f a roles i H god A S b F inside near b) (length pre + j)
           ≡ some (Inst.Move p.0 p.1)
       row = rw e_own (at_right pre tail j ∙ at)
 
       line_x : LineAt (graph f₀) b (length pre + j) x
-      line_x = (code_at f₀ b, code₀ f₀ f a roles i H good A b near,
-          map_fwd (line_of f₀) (own₁ f₀ f a roles i H good A S b F inside near b) (length pre + j)
+      line_x = (code_at f₀ b, code₀ f₀ f a roles i H god A b near,
+          map_fwd (line_of f₀) (own₁ f₀ f a roles i H god A S b F inside near b) (length pre + j)
             (Inst.Move p.0 p.1) row)
 
       by : (o : Operand)

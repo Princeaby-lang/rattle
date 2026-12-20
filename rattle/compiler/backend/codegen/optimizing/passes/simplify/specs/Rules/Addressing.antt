@@ -10,7 +10,7 @@ from Rattle.mid.types use Addr, Base, BinOp, Func, Index, Inst, Operand, Reg-Typ
 from Rattle.mid_flow.specs.Flow use Linked
 from Rattle.mid_flow.specs.Nest use Nest
 from Rattle.mid_flow.specs.Tree use InOrder
-from Rattle.mid_flow.types use graph-Graph as Graph, loops-Loops as Loops
+from Rattle.mid_flow.types use graph-Graph as Graph, lops-Lops as Lops
 from Rattle.simplify.specs.Walk.Known use k_of
 from Rattle.simplify.specs.Walk.Told use
     Has, Held, Knows, Live, Open, Stepped, ToldAt, Valued, WalkOk, inst_word, no_reg, out_of, widen
@@ -26,16 +26,16 @@ from Rattle.walk_theory.specs.Leaves use After, Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use of_ℤ, w64
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
 -- the registers that an address reads
-abbrev pub AddrHas : (ℕ → Bool) → Addr → Type 0
+abbrev pub AddrHas : (ℕ → Bol) → Addr → Type 0
 AddrHas sc a = All (Has sc) (inputs (Inst.Lea no_reg a))
 
 -- what a rule for an address asks
-abbrev pub AddrPremise : Addr → List Fact → (ℕ → Bool) → Type 0
+abbrev pub AddrPremise : Addr → List Fact → (ℕ → Bol) → Type 0
 AddrPremise a fs sc = AddrHas sc a
 
 abbrev pub AddrLive : Func → Addr → Type 0
@@ -53,7 +53,7 @@ Close fs a b =
     → Near (sum_of area ρ' a) (sum_of area ρ' b)
 
 -- ---- how a register was computed
-abbrev pub has_index : Index → Bool
+abbrev pub has_index : Index → Bol
 has_index Index.None = false
 has_index (Index.Scaled r k) = true
 
@@ -93,7 +93,7 @@ SumOf area ρ r (Sum.Address a) = Near (ρ r.id) (sum_of area ρ a)
 SumOf area ρ r Sum.Opaque = Unit {0}
 
 -- the registers that the sum names, and the numbers in it
-abbrev pub SumHas : (ℕ → Bool) → Sum → Type 0
+abbrev pub SumHas : (ℕ → Bol) → Sum → Type 0
 SumHas sc (Sum.Number n) = n < W
 SumHas sc (Sum.Offset a by) = Has sc (Operand.Reg a)
 SumHas sc (Sum.Pair a b) = Has sc (Operand.Reg a) × Has sc (Operand.Reg b)
@@ -105,7 +105,7 @@ SumHas sc Sum.Opaque = Unit {0}
 abbrev pub SumRead : Func → Values → Reg → Sum → Type 0
 SumRead out v r s =
     SumLive out s
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc (Operand.Reg r)
         → SumHas sc s
@@ -115,7 +115,7 @@ SumRead out v r s =
 
 abbrev pub Eighth : Func → Values → Reg → Reg → Type 0
 Eighth out v whole part =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc (Operand.Reg whole)
     → Has sc (Operand.Reg part)
@@ -133,7 +133,7 @@ OffsetBy b i d by (Step.To a) =
 abbrev pub Turned : Addr → Addr → Type 0
 Turned a b =
     ((area : ℕ) (ρ : Regs) → Near (sum_of area ρ a) (sum_of area ρ b))
-    × ((sc : ℕ → Bool) → AddrHas sc a → AddrHas sc b)
+    × ((sc : ℕ → Bol) → AddrHas sc a → AddrHas sc b)
     × ((f : Func) → AddrLive f a → AddrLive f b)
 
 abbrev pub Swapped : Addr → Step → Type 0
@@ -145,13 +145,13 @@ abbrev pub StepRead : Func → Values → Addr → Step → Type 0
 StepRead out v a Step.Done = Unit {0}
 StepRead out v a (Step.To b) =
     AddrLive out b
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → AddrHas sc a
         → AddrHas sc b × Close fs a b)
 
 -- lines that leave a new spelling of the address, under the facts and what they add
-pub record Folds (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (a b : Addr) : Type 0 where
+pub record Folds (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (a b : Addr) : Type 0 where
   pub gave : Held fs sc w w'
   pub has : AddrHas (widen sc gave.lines) b
   pub same : (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -169,7 +169,7 @@ pub record Folded (w w' : Walk) (a b : Addr) : Type 0 where
   pub indexes : AddrLive (out_of w') b
   pub folds :
       (out_of w').full ≡ false
-      → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+      → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
       → AddrHas sc a
       → Folds fs sc w w' a b
 
@@ -177,7 +177,7 @@ pub record Folded (w w' : Walk) (a b : Addr) : Type 0 where
 pub record Computed (w w' : Walk) (dest : Dest) (at : Addr) (r : Operand) : Type 0 where
   pub valued : Valued w w' dest (AddrPremise at) (inst_word (Inst.Lea no_reg at)) r
   pub says :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (op : Open sc (out_of w) dest) (pre : AddrPremise at fs sc) (area : ℕ) (ρ ρ' : Regs)
       (ε : Names) (m : Mem)
       → Under ((valued.gave whole fs sc told op pre).facts ++ fs) area ρ ρ' ε m
@@ -192,7 +192,7 @@ abbrev pub StepWalk : Walk → Walk → Addr → Step → Type 0
 StepWalk w w' a st = Folded w w' a (step_of st a)
 
 -- what is_invariant may ask
-abbrev pub Flowing : Loops → Graph → Label → Type 0
+abbrev pub Flowing : Lops → Graph → Label → Type 0
 Flowing l g at = Linked g × Nest l g × (at.id < BLOCKS)
 
 abbrev pub Homed : Graph → Values → Reg → Type 0
@@ -202,6 +202,6 @@ abbrev pub BaseHomed : Graph → Values → Base → Type 0
 BaseHomed g v (Base.Reg r) = Homed g v r
 BaseHomed g v Base.Area = Unit {0}
 
-pub record Asked (l : Loops) (g : Graph) (out : Func) (v : Values) (at : Label) : Type 0 where
+pub record Asked (l : Lops) (g : Graph) (out : Func) (v : Values) (at : Label) : Type 0 where
   pub flowing : Flowing l g at
   pub homes : (r : Reg) → r.id < out.nregs → Homed g v r

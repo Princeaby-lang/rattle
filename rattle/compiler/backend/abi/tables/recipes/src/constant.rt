@@ -3,7 +3,7 @@
 
 //! The table of a type that has no parameters, which is a constant in the executable.
 //!
-//! The tag words are worked out from the type's shape and then checked against it. So their proof
+//! The tag words are worked out from the type's shape and then checked against it. So their prof
 //! needs nothing of the layout rules.
 
 ghost { from Rattle.layout.specs.Errors use to_maybe };
@@ -209,7 +209,7 @@ fn info_word(
     Ok(info)
 }
 
-fn flags_of(is_inhabited: bool, tags: Tags) -> u64
+fn flags_of(is_inhabited: bol, tags: Tags) -> u64
     ensures value { result ≡ flags_with is_inhabited tags }
     ensures small { result < 256 }
 {
@@ -217,7 +217,7 @@ fn flags_of(is_inhabited: bool, tags: Tags) -> u64
     low + 8 * bit(tags.is_explicit) + 16 * bit(tags.is_signed)
 }
 
-fn bit(is_set: bool) -> u64
+fn bit(is_set: bol) -> u64
     ensures value { result ≡ cond is_set 1 0 }
     ensures small { result ≤ 1 }
 {
@@ -266,7 +266,7 @@ fn add_offsets(all: &mut Vec<u64>, shape: &Shape, variant: usize, count: usize) 
     ensures { OnOk result (AddsOffsets shape.now variant count all.old all.new) }
 {
     if variant > 0xFFFF {
-        return Err(Error::TooManyMembers);
+        return Err(Error::ToManyMembers);
     }
 
     let mut own = offsets_of(shape, variant as u32);
@@ -310,9 +310,9 @@ fn field_offset(shape: &Shape, variant: u32, index: u64) -> u64
 #[derive(Clone, Copy)]
 pub(crate) struct Tags {
     size: u64,
-    is_enum: bool,
-    is_explicit: bool,
-    is_signed: bool,
+    is_enum: bol,
+    is_explicit: bol,
+    is_signed: bol,
     first: u64,
     packed: u64,
 }
@@ -341,13 +341,13 @@ fn tags_for(definition: &TypeDefinition<'_>, shape: &Shape) -> Result<Tags, Erro
     consecutive_tags(shape, size, has_tag_words(definition))
 }
 
-fn is_explicit(shape: &Shape, words: &Vec<u64>) -> bool
+fn is_explicit(shape: &Shape, words: &Vec<u64>) -> bol
     ensures { result ≡ true → IsInFront shape.now }
 {
     is_in_front(shape) && !are_indexes(words, shape.variant_count() as usize)
 }
 
-fn is_in_front(shape: &Shape) -> bool
+fn is_in_front(shape: &Shape) -> bol
     ensures { result ≡ true → IsInFront shape.now }
 {
     match shape.untagged() {
@@ -377,13 +377,13 @@ fn explicit_tags(shape: &Shape, size: u64, words: &Vec<u64>, given: u64) -> Resu
     })
 }
 
-fn suits(given: u64, size: u64) -> bool
+fn suits(given: u64, size: u64) -> bol
     ensures { result ≡ true → 0 < given → given ≡ size }
 {
     given == 0 || given == size
 }
 
-fn any_negative(shape: &Shape, words: &Vec<u64>) -> bool {
+fn any_negative(shape: &Shape, words: &Vec<u64>) -> bol {
     for variant in 0..shape.variant_count() {
         let is_negative = word_at(words, variant as usize) > i64::MAX as u64;
         if is_negative && shape.tag_of_variant(variant).is_some() {
@@ -397,8 +397,8 @@ fn check_explicit(
     shape: &Shape,
     size: u64,
     words: &Vec<u64>,
-    extends: bool,
-    is_signed: bool,
+    extends: bol,
+    is_signed: bol,
 ) -> Result<(), Error>
     requires { IsWidth size }
     ensures {
@@ -422,7 +422,7 @@ fn check_explicit(
 }
 
 /// Whether the tag is the word's low bytes, and gives the word back if it has to.
-fn is_cut(tag: Option<u64>, size: u64, word: u64, extends: bool, is_signed: bool) -> bool
+fn is_cut(tag: Option<u64>, size: u64, word: u64, extends: bol, is_signed: bol) -> bol
     requires { IsWidth size }
     ensures { result ≡ true → IsCut size word extends is_signed (to_maybe tag) }
 {
@@ -433,7 +433,7 @@ fn is_cut(tag: Option<u64>, size: u64, word: u64, extends: bool, is_signed: bool
     gives_back(number, size, word, extends, is_signed)
 }
 
-fn gives_back(tag: u64, size: u64, word: u64, extends: bool, is_signed: bool) -> bool
+fn gives_back(tag: u64, size: u64, word: u64, extends: bol, is_signed: bol) -> bol
     requires { IsWidth size }
     ensures { result ≡ true → extends ≡ true → extended is_signed size tag ≡ word }
 {
@@ -448,7 +448,7 @@ fn tag_count(size: u64) -> u128
     low_bytes(u64::MAX, size) as u128 + 1
 }
 
-fn extend(tag: u64, count: u128, is_signed: bool) -> u128
+fn extend(tag: u64, count: u128, is_signed: bol) -> u128
     requires { count ≤ 2 ^ 64 }
     ensures { result ≡ cond (is_signed && leb (count / 2) tag) (tag + 2 ^ 64 - count) tag }
 {
@@ -459,13 +459,13 @@ fn extend(tag: u64, count: u128, is_signed: bool) -> u128
     }
 }
 
-fn consecutive_tags(shape: &Shape, size: u64, is_enum: bool) -> Result<Tags, Error>
+fn consecutive_tags(shape: &Shape, size: u64, is_enum: bol) -> Result<Tags, Error>
     requires { IsWidth size }
     ensures { IfOk result (AreConsecutive shape.now size) }
 {
     let run = run_of(shape);
     let Some(packed) = pack(run.lowest, run.count, run.other, 0) else {
-        return Err(Error::TooManyMembers);
+        return Err(Error::ToManyMembers);
     };
 
     if !has_ends(shape, run) || !has_kind(run, size, is_enum) {
@@ -524,7 +524,7 @@ fn run_with(run: Run, variant: u64, tag: Option<u64>) -> Run
     }
 }
 
-fn has_ends(shape: &Shape, run: Run) -> bool
+fn has_ends(shape: &Shape, run: Run) -> bol
     ensures { result ≡ true → HasEnds shape.now run }
 {
     if run.lowest as u128 + run.count as u128 > shape.variant_count() as u128 {
@@ -537,7 +537,7 @@ fn has_ends(shape: &Shape, run: Run) -> bool
 }
 
 /// A struct has no tag words, so its only variant has to need none.
-fn has_kind(run: Run, size: u64, is_enum: bool) -> bool
+fn has_kind(run: Run, size: u64, is_enum: bol) -> bol
     ensures kind { result ≡ true → is_enum ≡ false → size + run.count + run.other ≡ 0 }
     ensures fits { run.first < 2 ^ 64 }
 {
@@ -556,7 +556,7 @@ fn check_run(shape: &Shape, size: u64, run: Run) -> Result<(), Error>
     Ok(())
 }
 
-fn is_in_run(shape: &Shape, size: u64, run: Run, variant: u32) -> bool
+fn is_in_run(shape: &Shape, size: u64, run: Run, variant: u32) -> bol
     requires { IsWidth size }
     ensures { result ≡ true → IsInRun shape.now size run variant (tag_of shape.now variant) }
 {
@@ -566,7 +566,7 @@ fn is_in_run(shape: &Shape, size: u64, run: Run, variant: u32) -> bool
     }
 }
 
-fn has_tag(size: u64, run: Run, variant: u64, tag: u64) -> bool
+fn has_tag(size: u64, run: Run, variant: u64, tag: u64) -> bol
     requires { IsWidth size }
     ensures { result ≡ true → HasOwnTag size run variant tag }
 {
@@ -584,7 +584,7 @@ fn sum(a: u64, b: u64) -> u64
     ((a as u128 + b as u128) % 0x1_0000_0000_0000_0000) as u64
 }
 
-fn needs_no_tag(shape: &Shape, run: Run, variant: u64) -> bool
+fn needs_no_tag(shape: &Shape, run: Run, variant: u64) -> bol
     ensures { result ≡ true → in_run run variant ≡ true → to_maybe shape.now.untagged ≡ none }
 {
     match shape.untagged() {
@@ -593,7 +593,7 @@ fn needs_no_tag(shape: &Shape, run: Run, variant: u64) -> bool
     }
 }
 
-fn is_tagged(run: Run, variant: u64) -> bool
+fn is_tagged(run: Run, variant: u64) -> bol
     ensures { result ≡ in_run run variant }
 {
     run.lowest <= variant

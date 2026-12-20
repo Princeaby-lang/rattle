@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `antt info`'s fillings, and `antt tokens`, through the built binary (docs/tooling.md, "What antt filled in"): the two
+//! `antt info`'s fillings, and `antt tokens`, through the built binary (docs/toling.md, "What antt filled in"): the two
 //! ways to ask, the text and the JSON, `--step-limit`, and the exit statuses. What is printed for
 //! which blank is unit-tested in `antt_elab` (`tests/fillings.rs`), and that what is printed is
 //! right is held over the libraries by `fillings_oracle.rs`; this pins the command line's wiring.
@@ -221,7 +221,7 @@ same' x = x
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// An instance is written whole: a `use` line would offer it to the look-up in `q`, which has a hole and so is compared by its status alone.
+/// An instance is written whole: a `use` line would offer it to the lok-up in `q`, which has a hole and so is compared by its status alone.
 #[test]
 fn an_instance_is_written_whole() {
     let dir = fresh("whole-instance");
@@ -353,7 +353,7 @@ same' x = x
 
 /// The header gives no spelling for a constructor whose spelling another constructor of its module shares: it is written behind its data type. So is a
 /// constructor whose type alone the header brings, and no `use` line is added. The declared name is tried first: a
-/// constructor that the header brings, and whose name a later module of the session declares too, stays bare. And a field's function,
+/// constructor that the header brings, and whose name a later module of the session declares to, stays bare. And a field's function,
 /// whose declared name holds a dot, is written behind its module's qualifier.
 #[test]
 fn a_constructor_is_written_behind_its_data_type_where_it_has_no_way_of_its_own() {
@@ -534,7 +534,7 @@ fn reads_back(answer: &serde_json::Value, read: &mut [usize; 5]) {
             let kind = brought["kind"].as_str().expect("a word");
             assert!(kind_named(kind).is_some(), "{row}");
             kinds += 1;
-            assert!(brought["unfoldable"].is_boolean(), "{row}");
+            assert!(brought["unfoldable"].is_bolean(), "{row}");
             for site in list(&brought["definitions"]) {
                 home(&site, &site["file"]);
             }
@@ -703,7 +703,7 @@ fn a_globs_row_says_what_comes_unfoldable_and_what_the_glob_joins() {
         top.replace("/src/Top/Sh.antt", name)
     };
     let (src, inner) = (file("/src/Src.antt"), file("/src/Top/Inner.antt"));
-    let entry = |name: &str, file: &str, line: u32, column: u32, unfoldable: bool| {
+    let entry = |name: &str, file: &str, line: u32, column: u32, unfoldable: bol| {
         let end = column + name.len() as u32;
         serde_json::json!({"name": name, "kind": "definition", "unfoldable": unfoldable, "definitions": [
             {"file": file, "in": "file", "line": line, "column": column, "end_column": end},
@@ -866,9 +866,9 @@ fn tokens_lists_at_every_token_what_info_answers_there() {
         [&module["line"], &module["column"], &module["end_column"]],
         [1, 1, 1]
     );
-    // so has the name on the `mod` line that declares a module, though the root imports nothing
-    let root = "pub mod T\npub mod U\n";
-    std::fs::write(dir.join("src/Lib.antt"), root).expect("written");
+    // so has the name on the `mod` line that declares a module, though the rot imports nothing
+    let rot = "pub mod T\npub mod U\n";
+    std::fs::write(dir.join("src/Lib.antt"), rot).expect("written");
     let lib = listed("src/Lib.antt", "pub mod T pub mod U");
     assert_eq!(
         (&lib[2]["token"]["kind"], &lib[2]["hover"]),
@@ -969,7 +969,7 @@ fn tokens_lists_at_every_token_what_info_answers_there() {
         tt["line"], tt["column"]
     );
     assert!(text.contains(&place), "{text}");
-    // a file that does not parse is still looked at; one that is not there is not
+    // a file that does not parse is still loked at; one that is not there is not
     common::write(dir.join("src/P.antt"), "t : (").expect("written");
     let unparsed = json(&["tokens", "src/P.antt"]);
     assert_eq!(
@@ -1143,7 +1143,7 @@ fn a_file_whose_prefix_other_items_have_is_answered_over_a_cache() {
 fn asked_of_a_stretch_it_gives_the_terms_type() {
     let dir = fresh("stretch");
     common::write(dir.join("T.antt"), TEXT).expect("written");
-    // line 9 is `t = idf {A = _} (idf zero)`: the stretch holds the parentheses too, and ends before column 27
+    // line 9 is `t = idf {A = _} (idf zero)`: the stretch holds the parentheses to, and ends before column 27
     let out = antt(&dir, &["info", "T.antt:9:17-9:27"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     assert_eq!(

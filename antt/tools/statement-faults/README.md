@@ -3,14 +3,14 @@
 `run.py` plants faults in a copy of AnTT's elaborator, runs small made-up texts under them, and scores who sees each fault.
 It is for a known fault: the kernel judges the elaborator's terms, and no trusted code holds those terms to the text.
 "No fault of that kind is known" says little by itself.
-This tool measures instead what would happen if there were one: which check refuses the text, or whether none does.
-It is made to run by night; the gate (`./devloop.sh`) runs only `--self-test`, which takes under a second.
+This tol measures instead what would happen if there were one: which check refuses the text, or whether none does.
+It is made to run by night; the gate (`./devlop.sh`) runs only `--self-test`, which takes under a second.
 
 ## How to run it
 
 ```
-python3 tools/statement-faults/run.py --tree TREE --work DIR --jobs 12
-python3 tools/statement-faults/run.py --self-test
+python3 tols/statement-faults/run.py --tree TREE --work DIR --jobs 12
+python3 tols/statement-faults/run.py --self-test
 ```
 
 `TREE` is an AnTT tree, which is only read.
@@ -20,7 +20,7 @@ A whole run takes two to five minutes with 12 jobs on a shared machine, nearly a
 It takes about 1.2 GB of disk while it builds, of which about 80 MB stay.
 The build is `--offline`: it fetches nothing, so the machine must have built AnTT at this `Cargo.lock` before, or the run ends `COULD NOT RUN`.
 
-1. It copies `Cargo.toml`, `Cargo.lock`, `crates/`, `kernels/` and `tools/` to `DIR/tree`.
+1. It copies `Cargo.toml`, `Cargo.lock`, `crates/`, `kernels/` and `tols/` to `DIR/tree`.
 2. It plants every fault of `faults.py` in the copy, all at once.
    Each sleeps until the environment variable `ANTT_STATEMENT_FAULTS` names it, so one build serves every run.
    No file of `TREE` changes, and AnTT itself has no such switch.
@@ -38,12 +38,12 @@ The build is `--offline`: it fetches nothing, so the machine must have built AnT
 | word | exit | meaning |
 |---|---|---|
 | `GREEN` | 0 | every row came out as the table has it |
-| `RED` | 1 | some row differs from the table, or the table is not whole (a text without a row, a floor not met) |
-| `LOUD` | 2 | a statement that is marked false was admitted in some run: AnTT's kernel holds a proof of `Empty` or of 0 = 1 |
+| `RED` | 1 | some row differs from the table, or the table is not whole (a text without a row, a flor not met) |
+| `LOUD` | 2 | a statement that is marked false was admitted in some run: AnTT's kernel holds a prof of `Empty` or of 0 = 1 |
 | `COULD NOT RUN` | 3 | a fault could not be planted, the build failed, the table cannot be read, the control did not bite, or this script failed |
 
 `LOUD` wins over the others, then `COULD NOT RUN`.
-The line is the last of standard output, and `DIR/out/line.txt` holds it too:
+The line is the last of standard output, and `DIR/out/line.txt` holds it to:
 
 ```
 STATEMENT-FAULTS GREEN: planted M of M (not planted: none); texts T; runs R; seen while elaborating a, by the kernel's question b, at admission c, by nobody d (NAMES), without effect e; against the table: the same s, NOW SEEN BY NOBODY k (NAMES), newly seen j (NAMES), otherwise different m (NAMES); admitted what is false: n (NAMES), control bites
@@ -80,7 +80,7 @@ These marks are read:
 
 - **A declaration's `status` and the `verdict`** in the JSON of `antt report`.
   A declaration that is `rejected` with no error of its own is a member of a `mutual` block that another member's error refuses (`with-its-block`).
-- **A tracer**, which the tool plants beside the faults (`TRACERS` in `faults.py`).
+- **A tracer**, which the tol plants beside the faults (`TRACERS` in `faults.py`).
   It writes a line to standard error when the kernel does not say yes to a question or an item.
   Each line gives a byte offset in the text, and the report gives each declaration's (`span.bytes`), so a line belongs to a declaration.
   A refused declaration's first line decides: `question`, or else `admission`.
@@ -109,7 +109,7 @@ A row whose text is `*` stands for every text that the set has no row for.
 An `as-control` row writes `=` for the verdict and for the false statements: both are the control's.
 In a row of the set `-` the fourth cell says how the `-- WATCH:` definitions ended: `admitted`, or who refused the first that was not.
 Two more classes can stand in the fourth cell: `stopped`, the file was not read to its end (it does not parse, for one), and `broke`, there was no report, or the rules above do not cover how the run ended.
-The table's head holds the floors (`# floor faults N`, and so for `texts` and `rows`): a run over fewer is RED, so a tool that ran over nothing is not green.
+The table's head holds the flors (`# flor faults N`, and so for `texts` and `rows`): a run over fewer is RED, so a tol that ran over nothing is not green.
 The table changes only in a change request that says why.
 `DIR/out/expected.proposed.tsv` holds the rows as the last run found them, to copy from.
 
@@ -120,11 +120,11 @@ The table changes only in a change request that says why.
 To run one row by hand: `cd DIR/texts && ANTT_STATEMENT_FAULTS=e2,e3 ../antt-with-faults check --no-cache PAIRc-misleading-pair-by-a-clause.antt`.
 
 - `NOW SEEN BY NOBODY`: a guard that saw this fault no longer does.
-  Find the change to AnTT that did it; this is what the tool is for.
+  Find the change to AnTT that did it; this is what the tol is for.
 - `newly seen`: a guard now sees what none saw.
   If that was the aim of a change, bring the table up to date in that change or the next.
 - `otherwise different`: another guard sees it, a verdict moved, or a fault that was without effect on a text is now seen by nobody there.
-  Read the row, and bring the table up to date if the new state is as good.
+  Read the row, and bring the table up to date if the new state is as god.
 - `CONTROL DID NOT BITE`: read the lines that begin `THE CONTROL:`.
   If a row of the set `-` moved for an honest reason, bring the table up to date in a change that says why.
 - `LOUD`: report it at once, with the row's name.
@@ -136,7 +136,7 @@ An edit of `faults.py` names a file, the text that stands there and the text tha
 The old text must stand in the file exactly once.
 If your change reworded such a line, moved it to another file, or wrote its text a second time there, `--self-test` fails in your gate with `NOT PLANTED: NAME: …`.
 Open `faults.py` at that name, and bring the old text and the new text up to date so that the fault still does what its description says.
-If the code that the fault weakened is gone, remove the fault and its rows, lower the floor, and say so in the change's description.
+If the code that the fault weakened is gone, remove the fault and its rows, lower the flor, and say so in the change's description.
 `--self-test` does not compile the planted copy: only a whole run shows that it still builds.
 
 ## Adding a fault or a text
@@ -146,4 +146,4 @@ A text: add `texts/SHORT-words.antt`, without the prelude.
 Its header says what it tries, names the definition in which a fault is to land (`-- WATCH: NAME`), and lists the closed statements that are false whatever the elaborator does (`-- FALSE: NAME …`: `Empty`, 0 = 1).
 Each false statement needs a row in which it reaches the kernel's admission, or its being refused shows nothing about the kernel.
 Write `?` in the cells that you do not know, make a whole run, and copy the rows from `DIR/out/expected.proposed.tsv` once you have read them.
-Raise the floors.
+Raise the flors.

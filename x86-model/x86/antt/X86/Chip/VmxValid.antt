@@ -10,7 +10,7 @@ use X86.Config.Config.{CpuModel, CpuModel-has}
 use X86.Config.Feature.{Feature, apx, cetIbt, cetSs, fred, hypervisor, pks, uintr}
 use X86.Config.Vmx.{Vmcs, VmcsImage, VmxSupport}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, false, id, mulNat, subNat, true, !◌, if◌then◌else◌,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, false, id, mulNat, subNat, true, !◌, if◌then◌else◌,
   ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌,
 }
 use X86.Insn.System.ControlReg.{Cr4-implemented}
@@ -29,7 +29,7 @@ use X86.State.VmxControl.{Vmcs-Run, Vmcs-Run-fields, Vmcs-basicRuns, Vmcs-option
 use X86.Std.List
 
 -- The fields that the manual lists, and whether the processor has them.
-unfoldable pub CpuModel-listedFields : (c : CpuModel) → List (Nat × Bool)
+unfoldable pub CpuModel-listedFields : (c : CpuModel) → List (Nat × Bol)
 CpuModel-listedFields c =
     let moreTargets : Vmcs-Run = record {
       first = cr3Targets + 8;
@@ -47,7 +47,7 @@ CpuModel-listedFields c =
     ]
 
 -- Fields for system management mode and unused CR3 targets, which a hypervisor may omit.
-unfoldable pub CpuModel-mayOmit : (c : CpuModel) (field : Nat) → Bool
+unfoldable pub CpuModel-mayOmit : (c : CpuModel) (field : Nat) → Bol
 CpuModel-mayOmit c field =
     let targets =
       List.map (λ x. cr3Targets + 2 * x)
@@ -57,7 +57,7 @@ CpuModel-mayOmit c field =
 
 -- A field keeps all its bits if the processor has it, and none if not. Some processors drop the
 -- reserved bits of segment rights.
-unfoldable pub CpuModel-keepsListedFields : (c : CpuModel) → Bool
+unfoldable pub CpuModel-keepsListedFields : (c : CpuModel) → Bol
 CpuModel-keepsListedFields c = List.all (CpuModel-listedFields c) λ x.
     c.vmx.kept x.0 == (if x.1 then bitsBelow (width x.0) else 0 # 64)
     || (List.any Vmcs.Slot-all (λ y. guestRights y == x.0) && c.vmx.kept x.0 == definedRights)
@@ -73,7 +73,7 @@ swappedFeatures = [
 ]
 
 -- The MSRs agree with each other, with the features and with the fields.
-unfoldable pub CpuModel-vmxCoherent : (c : CpuModel) → Bool
+unfoldable pub CpuModel-vmxCoherent : (c : CpuModel) → Bol
 CpuModel-vmxCoherent c =
     let x = c.vmx in
     let cr0 = Cr0-ofBits (VmxSupport.cr0 x).required in

@@ -7,7 +7,7 @@ mod Prototype {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleDescriptions.Callable {𝓁} use Callable, Regions, Stated
 from RattleDescriptions.Calls use
-    Calling, Floor, Receiver, ThisCall, alive_floor, as_a_value, full_measure, in_place, no_cost,
+    Calling, Flor, Receiver, ThisCall, alive_flor, as_a_value, full_measure, in_place, no_cost,
     no_rank, partial_calls
 from RattleDescriptions.Clauses {𝓁} use Arguments, Starred
 from RattleDescriptions.Mode {𝓁} use Effects
@@ -26,8 +26,8 @@ from RattleOwnership.Stage use Alive, below
 from RattleSpecs.Objects {𝓁} use call_shape_of, instantiated
 from RattleSpecs.Spec {𝓁} use partially, totally
 from RattleTriples.Measure use Depth, Measure, at_depth, bounded, no_calls
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -43,12 +43,12 @@ pub record Prototype : Type (𝓁 + 1) where
   pub lent : ℕ
   -- A method's place in a group of traits, which has its signature, or else `nothing`.
   pub place : Name
-  pub is_starred : Bool
+  pub is_starred : Bol
   pub starred : (tag : Model) → Regions → Starred (Unit {𝓁})
   -- A method with ghost parameters has its contract here, from `with_ghosts`. Any other has `nothing`.
   pub family : Name
 
-abbrev pub has_stars : Callable → Bool
+abbrev pub has_stars : Callable → Bol
 has_stars c = elim c.starred [ none ↦ false | some _ ↦ true ]
 
 abbrev pub no_stars : {Ghost : Type 𝓁} → Starred Ghost
@@ -100,8 +100,8 @@ pub record PointerMeasure : Type 0 where
 abbrev pub least_pointer_measure : PointerMeasure
 least_pointer_measure = record { measure = no_calls; alive = below 0; depth = bounded 0 0 }
 
-abbrev pub pointer_floor : PointerMeasure → Floor
-pointer_floor it = record (alive_floor it.alive) {
+abbrev pub pointer_flor : PointerMeasure → Flor
+pointer_flor it = record (alive_flor it.alive) {
   measure = it.measure;
   depth = it.depth;
   is_deep = no_rank it.depth;
@@ -204,11 +204,11 @@ with_ghosts without c = record without {
 -- It leaves out the lifetime, which a type may shorten.
 abbrev pub calling_name : Calling → Name
 calling_name it =
-    let needs = record (totally (full_measure it.floor)) {
-      waits_below = it.floor.level;
-      alive = it.floor.alive;
+    let needs = record (totally (full_measure it.flor)) {
+      waits_below = it.flor.level;
+      alive = it.flor.alive;
     } in
-    args (args (datum (a_relation λ _ _. it.is_total)) (datum (a_cost it.floor.generic)))
+    args (args (datum (a_relation λ _ _. it.is_total)) (datum (a_cost it.flor.generic)))
       (datum (a_call_shape (record (call_shape_of nothing) { needs = λ _. needs })))
 
 -- ---- Reading it. On a name that the compiler wrote, each of these computes to what was written.
@@ -230,7 +230,7 @@ calling_in a during =
     let depth : Depth = elim needs.fold.measure [ some (at_depth it _) ↦ it | _ ↦ bounded 0 0 ] in
     record {
       is_total = elim (datum_of (arg_0 (arg_0 a))) [ a_relation it ↦ it nil nil | _ ↦ false ];
-      floor = record {
+      flor = record {
         measure = elim needs.fold.measure [ some (at_depth _ it) ↦ it | _ ↦ no_calls ];
         generic = elim (datum_of (arg_1 (arg_0 a))) [ a_cost it ↦ it | _ ↦ no_cost ];
         during = during;

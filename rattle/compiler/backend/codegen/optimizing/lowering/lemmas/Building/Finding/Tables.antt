@@ -11,7 +11,7 @@ from Rattle.mir.specs.Meaning use generic_arg_of
 from Rattle.mir.types use rvalue-GenericArg as GenericArg
 from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Descriptors use method_by_routine
 from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Listing use
-    lists_tables, stores_next, stores_none, stores_sooner
+    lists_tables, stores_next, stores_none, stores_soner
 from Rattle.o3_rules.specs.Lemmas.Builtins.Generic.Rvalues use
     align_from_evaluates, c_function_pointer_evaluates, const_value_evaluates,
     function_pointer_operates, is_same_evaluates, size_from_evaluates, table_pointer_evaluates
@@ -53,12 +53,12 @@ from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use negsuc, pos, ℤ
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Results use IfErr, IfOk
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleTables.Requests use
     Request, callee_request, field_request, method_request, term_request, vtable_request
 from RattleTables.Table use IsIn
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -289,7 +289,7 @@ mod _ {old middle : Lowering} {first result : Word} where
       → FindsWitness old middle first left
       → FindsWitness middle last second right
       → Gives last.out out result
-          (λ regs. of_bool (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)))
+          (λ regs. of_bol (Mid.test regs (Test.Int Cond.Eq Width.W64 first second)))
       → is_earlier (count out) result ≡ true
       → Evaluated old (with_out last out) result (Mir.is_same left right)
   same_evaluated {last} {second = second} left right one two gives is_there =
@@ -398,20 +398,20 @@ next_stored {found = found} {table = table} term next _ _ in_scope finds stores 
             (omega only (inside, grows.depth, second.depth)))
 
 pub tables_listed :
-    {old stored : Lowering} {room out : Builder} {result : Word} (start : Addr)
+    {old stored : Lowering} {rom out : Builder} {result : Word} (start : Addr)
     (arguments : List Mir.GenericArg)
     → length arguments < 2 ^ 47
-    → Allocates old.out room (8 * length arguments) start
-    → StoresTables (with_out old room) stored start arguments
+    → Allocates old.out rom (8 * length arguments) start
+    → StoresTables (with_out old rom) stored start arguments
     → GivesIn stored.out out result (λ _ _. true) (λ world regs. address_at world regs start)
     → is_earlier (count out) result ≡ true
     → ListsTables old (with_out stored out) result arguments
-tables_listed {old} {stored} {room} {result = result} _ arguments few placed stores points
+tables_listed {old} {stored} {rom} {result = result} _ arguments few placed stores points
       is_there =
     let offset = placed.offset in
-    let reserved : Yields old.out room (Word.Imm 0) λ _ _ from to.
+    let reserved : Yields old.out rom (Word.Imm 0) λ _ _ from to.
       (from ≡ to)
-      × ((old.out.depth ≤ offset) × (offset + 8 * length arguments ≤ room.depth))
+      × ((old.out.depth ≤ offset) × (offset + 8 * length arguments ≤ rom.depth))
       × Unit {1} =
       record {
         acts = record {
@@ -436,5 +436,5 @@ tables_listed {old} {stored} {room} {result = result} _ arguments few placed sto
             },
               pointing.advances.depth)
             (omega only (inside, second.depth)) few
-            (stores_sooner grows.registers (storing offset placed.is_at inside.1))
+            (stores_soner grows.registers (storing offset placed.is_at inside.1))
             (last (omega only (inside, second.depth))))

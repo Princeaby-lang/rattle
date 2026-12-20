@@ -50,7 +50,7 @@ pub fn sweep(body: Body<'_>, draft: &mut Draft<'_>, out: &mut Writer) -> Content
     ensures header { KeepsHeader draft.old draft.new × (draft.new.locals ≡ draft.old.locals) }
     ensures body {
         Grows draft.old draft.new λ host.
-          (is_dead : ℕ → Bool) × Wrote out.old out.new
+          (is_dead : ℕ → Bol) × Wrote out.old out.new
             (Copies host (itself host draft.old.locals is_dead) 0 (body_of body))
     }
     ensures items { KeepsItems draft.old.terms draft.new.terms }
@@ -123,7 +123,7 @@ impl<'a> Sweeper<'a> {
     }
 
     #[inline]
-    fn is_dropped(&self, target: Local, rvalue: &Rvalue<'_>) -> bool
+    fn is_dropped(&self, target: Local, rvalue: &Rvalue<'_>) -> bol
         requires target { target < length self.now.fates }
         requires names { RvalueNames (below (length self.now.fates)) (rvalue_of rvalue.now) }
         ensures {
@@ -139,7 +139,7 @@ impl<'a> Sweeper<'a> {
     }
 
     #[inline]
-    fn is_dropped_vector(&self, target: Local, operation: &VectorOp<'_>) -> bool
+    fn is_dropped_vector(&self, target: Local, operation: &VectorOp<'_>) -> bol
         requires { target < length self.now.fates }
         ensures {
             result ≡ is_dropped_vector (fate_in self.now.fates target) (vector_op_of operation.now)
@@ -153,7 +153,7 @@ impl<'a> Sweeper<'a> {
 
     /// The statement before this copy has assigned its target.
     #[inline]
-    fn copies_joined(&self, rvalue: &Rvalue<'_>) -> bool
+    fn copies_joined(&self, rvalue: &Rvalue<'_>) -> bol
         requires { RvalueNames (below (length self.now.fates)) (rvalue_of rvalue.now) }
         ensures { result ≡ copies_joined (fate_in self.now.fates) (rvalue_of rvalue.now) }
     {

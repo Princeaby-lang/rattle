@@ -30,15 +30,15 @@ impl Mark {
 
 #[derive(Default)]
 pub(crate) struct Met {
-    on: bool,
+    on: bol,
     /// The marks of the nodes from `first` on, and those of the others.
     first: u32,
     near: Vec<Mark>,
     far: HashMap<TmId, Mark, FixedState>,
-    /// The nodes that have passed over variables of other classes too, each with what it saw of its context ([`Seen`]), and whether as a pretype.
-    /// (The word comes first: the hash spreads what comes last too little.)
-    passed: HashSet<(u64, TmId, u32, u32, bool), FixedState>,
-    passed_under: HashSet<(TmId, u32, bool), FixedState>,
+    /// The nodes that have passed over variables of other classes to, each with what it saw of its context ([`Seen`]), and whether as a pretype.
+    /// (The word comes first: the hash spreads what comes last to little.)
+    passed: HashSet<(u64, TmId, u32, u32, bol), FixedState>,
+    passed_under: HashSet<(TmId, u32, bol), FixedState>,
     /// [`Reach::named`] of those, as it was at the first such pass
     named: HashMap<TmId, u64, FixedState>,
     binders: u32,
@@ -49,7 +49,7 @@ impl Met {
     /// From now on nodes are marked, and none is yet. Most are expected in `block`.
     pub(crate) fn begin(&mut self, block: Block) {
         let len = block.len().min(1 << 22);
-        let mut near = crate::store::table::vec_with_room(len);
+        let mut near = crate::store::table::vec_with_rom(len);
         near.resize(len, Mark::default());
         *self = Met {
             on: true,
@@ -63,7 +63,7 @@ impl Met {
         match (self.near).get_mut(t.index().wrapping_sub(self.first) as usize) {
             Some(mark) => mark,
             None => {
-                crate::store::table::room_in_map(&mut self.far);
+                crate::store::table::rom_in_map(&mut self.far);
                 self.far.entry(t).or_default()
             }
         }
@@ -76,7 +76,7 @@ impl Met {
     }
 
     /// The walk meets `t` in `sc`, at a place for a term or in an argument, or with `lax` for a type or a pretype. Its reach, if it has passed where that shows that it passes here.
-    pub(super) fn meet(&mut self, t: TmId, sc: &Scope<'_, '_>, lax: bool) -> Option<Reach> {
+    pub(super) fn meet(&mut self, t: TmId, sc: &Scope<'_, '_>, lax: bol) -> Option<Reach> {
         if !self.on {
             return None;
         }
@@ -92,14 +92,14 @@ impl Met {
         let named = *self.named.get(&t)?;
         let reach = Reach { bound, named };
         let passed = match sc.seen(reach) {
-            Seen::Others(root, depth, word) => self.passed.contains(&(word, t, root, depth, lax)),
+            Seen::Others(rot, depth, word) => self.passed.contains(&(word, t, rot, depth, lax)),
             Seen::Under(binder) => self.passed_under.contains(&(t, binder, lax)),
         };
         passed.then_some(reach)
     }
 
     /// `t`, which was met so, has passed. The bytes to charge: 32 a pass, wherever the mark lies, and 64 more if it is listed by what it names, a thousand at a time.
-    pub(super) fn pass(&mut self, t: TmId, sc: &Scope<'_, '_>, lax: bool, reach: Reach) -> u64 {
+    pub(super) fn pass(&mut self, t: TmId, sc: &Scope<'_, '_>, lax: bol, reach: Reach) -> u64 {
         if !self.on {
             return 0;
         }
@@ -109,16 +109,16 @@ impl Met {
         if bound <= sc.terms {
             mark.0 |= Mark::PASSED[usize::from(lax)];
         } else if mark.0 & Mark::TWICE != 0 {
-            crate::store::table::room_in_map(&mut self.named);
+            crate::store::table::rom_in_map(&mut self.named);
             let named = *self.named.entry(t).or_insert(reach.named);
             match sc.seen(Reach { bound, named }) {
-                Seen::Others(root, depth, word) => {
-                    crate::store::table::room_in_set(&mut self.passed);
-                    self.passed.insert((word, t, root, depth, lax));
+                Seen::Others(rot, depth, word) => {
+                    crate::store::table::rom_in_set(&mut self.passed);
+                    self.passed.insert((word, t, rot, depth, lax));
                     self.passes += 2;
                 }
                 Seen::Under(binder) => {
-                    crate::store::table::room_in_set(&mut self.passed_under);
+                    crate::store::table::rom_in_set(&mut self.passed_under);
                     self.passed_under.insert((t, binder, lax));
                 }
             }

@@ -238,14 +238,14 @@ fn subject(case: Case, ty: Ty) -> PackedFunction {
     function(&[ty, second], &[ty], ty, &body)
 }
 
-/// An integer and a `bool`.
+/// An integer and a `bol`.
 fn pair(ty: Ty) -> PackedDeclaration {
     PackedDeclaration::new(&Declaration::Type(TypeDefinition {
         generics: Generics {
             parameter_count: 0,
             terms: List::empty(),
         },
-        variants: List::new(&[List::new(&[ty, Ty::Bool])]),
+        variants: List::new(&[List::new(&[ty, Ty::Bol])]),
         repr: Repr::default(),
         hides_niche: false,
     }))
@@ -254,7 +254,7 @@ fn pair(ty: Ty) -> PackedDeclaration {
 /// It adds up each wrapped result and each flag, as `program` adds up results.
 fn flags(ty: Ty) -> PackedFunction {
     let (mut body, mut terms) = (BodyBuf::new(), TermBuf::new());
-    let pair = Ty::Term(terms.push(&Term::Named(ItemId::root("pair"), List::empty())));
+    let pair = Ty::Term(terms.push(&Term::Named(ItemId::rot("pair"), List::empty())));
     let operands = [Copy(0), Copy(1)];
     body.push(&Statement::Assign(2, Rvalue::Operand(WideConstant(ty, 0))));
     for operator in [OverflowingAdd, OverflowingSub, OverflowingMul] {
@@ -263,7 +263,7 @@ fn flags(ty: Ty) -> PackedFunction {
         body.push(&Statement::Assign(3, Rvalue::Extract(Copy(4), 0, 0)));
         add_up(&mut body, ty, 2, 3);
         body.push(&Statement::Assign(5, Rvalue::Extract(Copy(4), 0, 1)));
-        body.push(&Statement::Assign(3, Rvalue::Cast(Ty::Bool, ty, Copy(5))));
+        body.push(&Statement::Assign(3, Rvalue::Cast(Ty::Bol, ty, Copy(5))));
         add_up(&mut body, ty, 2, 3);
     }
     body.push(&Statement::Return(Copy(2)));
@@ -274,7 +274,7 @@ fn flags(ty: Ty) -> PackedFunction {
         },
         parameters: List::new(&[ty, ty]),
         result: ty,
-        variables: List::new(&[ty, ty, pair, Ty::Bool]),
+        variables: List::new(&[ty, ty, pair, Ty::Bol]),
         entry: Entry::Start,
         body: body.as_body(),
     })
@@ -296,7 +296,7 @@ fn seconds(case: Case, ty: Ty) -> Vec<Operand> {
 }
 
 fn program(case: Case, ty: Ty, sum: u128) -> Program {
-    let (mut body, id) = (BodyBuf::new(), ItemId::root("subject"));
+    let (mut body, id) = (BodyBuf::new(), ItemId::rot("subject"));
     body.push(&Statement::Assign(0, Rvalue::Operand(WideConstant(ty, 0))));
     for first in VALUES {
         for second in seconds(case, ty) {
@@ -316,10 +316,10 @@ fn program(case: Case, ty: Ty, sum: u128) -> Program {
     body.push_cond(Copy(2), &mut BodyBuf::new(), &mut aborts);
     body.push(&Statement::Return(Constant(BYTE, 0)));
 
-    let main = function(&[], &[ty, ty, Ty::Bool], BYTE, &body);
+    let main = function(&[], &[ty, ty, Ty::Bol], BYTE, &body);
     Program {
         functions: vec![(Fixed::Main.id(), main), (id, subject(case, ty))],
-        declarations: vec![(ItemId::root("pair"), pair(ty))],
+        declarations: vec![(ItemId::rot("pair"), pair(ty))],
     }
 }
 

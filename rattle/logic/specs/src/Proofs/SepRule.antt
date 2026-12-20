@@ -18,14 +18,14 @@ from RattleLanguage.Value use Value
 from RattleMachine.History use View, join
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    alone, applied, assoc, assoc', assuming, at_join, at_later, at_mono, at_objective, choosing₁,
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    alone, applied, assoc, assoc', assuming, at_join, at_later, at_mono, at_objective, chosing₁,
     comm, first, for_each_beside₁, itself, mono, to_view, under, update_beside, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_both
-from RattleSpecs.Proofs.SepMilestones {𝓁} use free_beside
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each_beside, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_both
+from RattleSpecs.Profs.SepMilestones {𝓁} use free_beside
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each_beside, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Fold
 from RattleTriples.Measure use Measure
@@ -35,7 +35,7 @@ from RattleTriples.Rule {𝓁} use
     Answer, CallStart, Claim, Logic, Operation, acts, after_request, afterwards, asks, beforehand,
     call_starts, entering, everything, fresh_replies, once_allowed, operation_rule, performs, shift,
     spawns, unless_spawn
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -77,7 +77,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → ((a : RequestAnswer request) → Φ a ∗ F ⊢ Ψ a)
       → fresh_replies h me request w n Φ ∗ F at U ⊢ fresh_replies h me request w n Ψ
   replies_beside h me request w n Φ Ψ F U earlier e = for_each_beside _ _ λ defined.
-      choosing _ defined (
+      chosing _ defined (
         for_all λ r.
           mono (picking _ r) (at_later _ (⊆_trans earlier r.0.grows))
           ⨾ update_beside _ _
@@ -88,7 +88,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → ((a : RequestAnswer request) → Φ a ∗ F ⊢ Ψ a)
       → acts c request Φ ∗ F ⊢ acts c request Ψ
   unfolding acts
-  acts_beside c request Φ Ψ F e = for_each_beside _ _ λ h. choosing _ h (
+  acts_beside c request Φ Ψ F e = for_each_beside _ _ λ h. chosing _ h (
       assoc _ _ _
       ⨾ mono itself (
           by do
@@ -100,7 +100,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                 (mono (to_view no_accesses (at_objective _ _)) itself)
             have [ "rule", "frame" ] [ "both" ] (at_join _ _ _)
             exact [ "both", "seen", "more" ] (
-                choosing _ (join V U) (
+                chosing _ (join V U) (
                   mono
                     (at_mono _ (
                       for_all λ s. assuming _ _ _ (
@@ -171,7 +171,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         → U ⊆ w.history.views c.thread
         → call_starts c name operands w n Φ ∗ F at U
           ⊢ call_starts (record c { fold = fold }) name operands w n Ψ
-    call_starts_beside w n U earlier = for_each_beside _ _ λ defined. choosing _ defined (
+    call_starts_beside w n U earlier = for_each_beside _ _ λ defined. chosing _ defined (
         for_all λ r.
           mono (picking _ r) (at_later _ (⊆_trans earlier r.grows))
           ⨾ update_beside _ _
@@ -187,7 +187,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       have [ "frame" ] [ "frame", "more" ] (mono (to_view no_accesses (at_objective _ _)) itself)
       have [ "rule", "frame" ] [ "both" ] (at_join _ _ _)
       exact [ "both", "seen", "more" ] (
-          choosing _ (join V U) (
+          chosing _ (join V U) (
             mono
               (at_mono _ (
                 for_all λ s. assuming _ _ _ (
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
               (seen_both _ _)))
 
   pub unless_stopped :
-      (stops : Bool) (X P Q F : Assertion) → P ∗ F ⊢ Q → cond stops X P ∗ F ⊢ cond stops X Q
+      (stops : Bol) (X P Q F : Assertion) → P ∗ F ⊢ Q → cond stops X P ∗ F ⊢ cond stops X Q
   unless_stopped true _ _ _ _ _ = first _
   unless_stopped false _ _ _ _ e = e
 
@@ -242,8 +242,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   unless_spawn_beside c (inl (reserve _)) Φ Ψ F e = e tt
   unless_spawn_beside c (inl _) Φ Ψ F e = first _
   unless_spawn_beside c (inr invocation) Φ Ψ F e = for_each_beside₁ _ _ λ z.
-      for_each_beside _ _ λ may. choosing₁ _ z (
-        choosing _ may (
+      for_each_beside _ _ λ may. chosing₁ _ z (
+        chosing _ may (
           entering_beside c.thread (L.fold invocation z).measure _ _ F (
             assoc _ _ _
             ⨾ mono itself (
@@ -254,8 +254,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
                   ⨾ comm _ _
                   ⨾ e v)))))
 
-  spawns_beside : (fold : Fold) (invocation : Invocation) (Φ Ψ : Bool → Assertion) (F : Assertion)
-      → ((a : Bool) → Φ a ∗ F ⊢ Ψ a)
+  spawns_beside : (fold : Fold) (invocation : Invocation) (Φ Ψ : Bol → Assertion) (F : Assertion)
+      → ((a : Bol) → Φ a ∗ F ⊢ Ψ a)
       → (o : Option ((child : ThreadId) × 0 < child))
       → spawns fold invocation Φ o ∗ F ⊢ spawns fold invocation Ψ o
   spawns_beside fold invocation Φ Ψ F e none = e false
@@ -277,4 +277,4 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → ((a : Answer o) → Φ a ∗ F ⊢ Ψ a)
       → operation_rule c o Φ ∗ F ⊢ operation_rule c o Ψ
   operation_beside c o Φ Ψ F e =
-      for_each_beside _ _ λ may. choosing _ may (allowed_beside c o Φ Ψ F e)
+      for_each_beside _ _ λ may. chosing _ may (allowed_beside c o Φ Ψ F e)

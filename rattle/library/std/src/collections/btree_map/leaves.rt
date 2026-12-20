@@ -16,8 +16,8 @@ use super::{Position, RawMap};
 use crate::collections::focus::Held;
 use crate::vec;
 
-pub(crate) const FIRST: bool = true;
-pub(crate) const LAST: bool = false;
+pub(crate) const FIRST: bol = true;
+pub(crate) const LAST: bol = false;
 
 impl<K, V> RawMap<K, V> {
     #[inline]
@@ -27,7 +27,7 @@ impl<K, V> RawMap<K, V> {
             ≡ specs.btree.get_elem? self.now.entries 0
         }
     {
-        let leaf = end_leaf(&self.root, FIRST);
+        let leaf = end_leaf(&self.rot, FIRST);
         if leaf.is_empty() {
             return None;
         }
@@ -41,7 +41,7 @@ impl<K, V> RawMap<K, V> {
             ≡ specs.btree.get_elem? self.now.entries (length self.now.entries - 1)
         }
     {
-        let leaf = end_leaf(&self.root, LAST);
+        let leaf = end_leaf(&self.rot, LAST);
         if leaf.is_empty() {
             return None;
         }
@@ -49,11 +49,11 @@ impl<K, V> RawMap<K, V> {
     }
 
     #[inline(always)]
-    pub(super) fn hold_end(&mut self, is_first: bool) -> Option<Held<'_, K, V>>
+    pub(super) fn hold_end(&mut self, is_first: bol) -> Option<Held<'_, K, V>>
         ensures valid { specs.raw_tree.KeepsValid self.old self.new }
         ensures lends { specs.raw_tree.HoldsEnd self.old self.new is_first result }
     {
-        let leaf = end_leaf_mut(&mut self.root, is_first);
+        let leaf = end_leaf_mut(&mut self.rot, is_first);
         if leaf.is_empty() {
             return None;
         }
@@ -66,10 +66,10 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn only_leaf(&self) -> Option<&Row<K, V>>
         ensures { (leaf : _) → result ≡ Some leaf → leaf.now ≡ self.now.entries }
     {
-        if self.root.children.len() > 0 {
+        if self.rot.children.len() > 0 {
             return None;
         }
-        Some(&self.root.entries)
+        Some(&self.rot.entries)
     }
 
     /// As `insert_at`, but it lends the value.
@@ -83,7 +83,7 @@ impl<K, V> RawMap<K, V> {
             → IsValid cmp self.new
         }
     {
-        let (leaf, index) = leaf_at(&mut self.root, gap);
+        let (leaf, index) = leaf_at(&mut self.rot, gap);
         if leaf.len() >= MOST {
             let position = self.insert_at(gap, (key, value));
             return unsafe { self.hold_at(position).unwrap_unchecked() }.1;
@@ -103,8 +103,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         if self.len == 0 {
             return None;
         }
-        let least = self.root.least_in_leaf();
-        let leaf = end_leaf_mut(&mut self.root, FIRST);
+        let least = self.rot.least_in_leaf();
+        let leaf = end_leaf_mut(&mut self.rot, FIRST);
         if leaf.len() <= least {
             return self.pop_first_and_mend();
         }
@@ -120,8 +120,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         if self.len == 0 {
             return None;
         }
-        let least = self.root.least_in_leaf();
-        let leaf = end_leaf_mut(&mut self.root, LAST);
+        let least = self.rot.least_in_leaf();
+        let leaf = end_leaf_mut(&mut self.rot, LAST);
         if leaf.len() <= least {
             return self.pop_last_and_mend();
         }
@@ -134,8 +134,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         ensures valid { KeepsValid self.old self.new }
         ensures gives { YieldsFirst self.old.entries result self.new.entries }
     {
-        let entry = self.root.pop_first()?;
-        lose_one(&mut self.root, &mut self.len);
+        let entry = self.rot.pop_first()?;
+        lose_one(&mut self.rot, &mut self.len);
         Some(entry)
     }
 
@@ -144,14 +144,14 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         ensures valid { KeepsValid self.old self.new }
         ensures gives { YieldsLast self.old.entries result self.new.entries }
     {
-        let entry = self.root.pop_last()?;
-        lose_one(&mut self.root, &mut self.len);
+        let entry = self.rot.pop_last()?;
+        lose_one(&mut self.rot, &mut self.len);
         Some(entry)
     }
 }
 
 impl<K, V> Node<K, V> {
-    /// The fewest entries that a leaf of this root's tree keeps.
+    /// The fewest entries that a leaf of this rot's tree keeps.
     #[inline(always)]
     pub(super) fn least_in_leaf(&self) -> usize
         ensures { 0 < length self.now.below → 15 ≤ result }
@@ -161,12 +161,12 @@ impl<K, V> Node<K, V> {
 }
 
 #[inline(always)]
-fn end_leaf<K, V>(root: &Node<K, V>, is_first: bool) -> &Row<K, V>
-    requires { IsEven (shape_of root.now) }
-    ensures parts { (others : _) × (root.now.all ≡ beside is_first result.now others) }
-    ensures empty { length result.now ≡ 0 → root.now.all ≡ [] }
+fn end_leaf<K, V>(rot: &Node<K, V>, is_first: bol) -> &Row<K, V>
+    requires { IsEven (shape_of rot.now) }
+    ensures parts { (others : _) × (rot.now.all ≡ beside is_first result.now others) }
+    ensures empty { length result.now ≡ 0 → rot.now.all ≡ [] }
 {
-    let mut node = root;
+    let mut node = rot;
     while node.children.len() > 0 {
         let index = end_index(&node.entries, is_first);
         node = vec::at(&node.children, index);
@@ -175,16 +175,16 @@ fn end_leaf<K, V>(root: &Node<K, V>, is_first: bool) -> &Row<K, V>
 }
 
 #[inline(always)]
-fn end_leaf_mut<K, V>(root: &mut Node<K, V>, is_first: bool) -> &mut Row<K, V>
-    requires { IsTree (shape_of root.old) }
-    ensures lends { LendsRow root result true }
+fn end_leaf_mut<K, V>(rot: &mut Node<K, V>, is_first: bol) -> &mut Row<K, V>
+    requires { IsTree (shape_of rot.old) }
+    ensures lends { LendsRow rot result true }
     ensures parts {
         (others : _)
-        × (root.old.all ≡ beside is_first result.old others) × (root.new.all ≡ beside is_first result.new others)
+        × (rot.old.all ≡ beside is_first result.old others) × (rot.new.all ≡ beside is_first result.new others)
     }
-    ensures empty { length result.old ≡ 0 → root.old.all ≡ [] }
+    ensures empty { length result.old ≡ 0 → rot.old.all ≡ [] }
 {
-    let mut node = root;
+    let mut node = rot;
     while node.children.len() > 0 {
         let index = end_index(&node.entries, is_first);
         node = vec::at_mut(&mut node.children, index);
@@ -193,7 +193,7 @@ fn end_leaf_mut<K, V>(root: &mut Node<K, V>, is_first: bool) -> &mut Row<K, V>
 }
 
 #[inline(always)]
-pub(super) fn end_index<K, V>(entries: &Row<K, V>, is_first: bool) -> usize
+pub(super) fn end_index<K, V>(entries: &Row<K, V>, is_first: bol) -> usize
     ensures { result ≡ cond is_first 0 (length entries.now) }
 {
     if is_first { 0 } else { entries.len() }
@@ -201,18 +201,18 @@ pub(super) fn end_index<K, V>(entries: &Row<K, V>, is_first: bool) -> usize
 
 /// The leaf that has the gap, and how many of its entries precede that.
 #[inline(always)]
-fn leaf_at<K, V>(root: &mut Node<K, V>, gap: Position) -> (&mut Row<K, V>, usize)
-    requires { IsTree (shape_of root.old) }
+fn leaf_at<K, V>(rot: &mut Node<K, V>, gap: Position) -> (&mut Row<K, V>, usize)
+    requires { IsTree (shape_of rot.old) }
     ensures inside { result.1 ≤ length result.0.old }
-    ensures lends { LendsRow root result.0 true }
+    ensures lends { LendsRow rot result.0 true }
     ensures inserts {
         (added : K × V) → result.0.new ≡ take result.1 result.0.old ++ added ∷ drop result.1 result.0.old
-        → root.new.all ≡ inserted_at root.old.all (root.old.rank gap.field-0) added
+        → rot.new.all ≡ inserted_at rot.old.all (rot.old.rank gap.field-0) added
     }
 {
-    let mut node = root;
+    let mut node = rot;
     let mut rest = gap;
-    loop {
+    lop {
         let (digit, lower) = rest.split();
         let index = digit.min(node.entries.len());
         if node.children.len() == 0 {

@@ -73,7 +73,7 @@ pub struct Refused {
 pub struct Whole(pub std::rc::Rc<Refused>);
 
 impl PartialEq for Whole {
-    fn eq(&self, other: &Whole) -> bool {
+    fn eq(&self, other: &Whole) -> bol {
         std::rc::Rc::ptr_eq(&self.0, &other.0)
     }
 }
@@ -101,8 +101,8 @@ pub fn code_and_kind<T: Types>(why: &Why<T>) -> (&'static str, K) {
         Why::Arity {
             declared: Some(_), ..
         } => ("pattern-at-no-function-type", K::ExpectedFunctionType),
-        Why::TooFewDimensions { .. } => {
-            ("clause-binds-too-few-dimensions", K::ExpectedFunctionType)
+        Why::ToFewDimensions { .. } => {
+            ("clause-binds-to-few-dimensions", K::ExpectedFunctionType)
         }
         Why::NonLinear { .. } => ("match-name-bound-twice", K::Scope),
         Why::Scope { .. } => ("match-hypothesis-named-in-a-clause", K::Scope),
@@ -162,7 +162,7 @@ pub fn code_and_kind<T: Types>(why: &Why<T>) -> (&'static str, K) {
         },
         Why::NotDesigned { what, .. } => {
             let code = match what {
-                Undesigned::Proof => "match-proof-among-the-arguments",
+                Undesigned::Prof => "match-prof-among-the-arguments",
                 Undesigned::BroughtInThatStays => {
                     "match-call-beside-a-dimension-or-an-argument-at-a-pretype"
                 }
@@ -197,7 +197,7 @@ pub fn code_and_kind<T: Types>(why: &Why<T>) -> (&'static str, K) {
             (code, K::IndexEquationNotSolved)
         }
         Why::NotStructural { .. } => ("match-not-structural", K::NotStructural),
-        Why::NoBelow { .. } => ("match-call-too-deep-for-its-type", K::NotStructural),
+        Why::NoBelow { .. } => ("match-call-to-deep-for-its-type", K::NotStructural),
         Why::ParametersInTheReach { .. } => (
             "match-parameter-depends-on-what-the-recursion-generalizes",
             K::NotStructural,

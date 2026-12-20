@@ -21,20 +21,20 @@ from Rattle.flat_rules.specs.Lemmas.Giving use none_at_end
 from Rattle.flat_rules.specs.Rebuilt use
     GivesBetween, HasWord, IsRebuilt, Matters, Plan, Resolves, Stays, missing
 from Rattle.flat_stages.specs.Building use Begins, Extends, Reading, Yields, is_quiet
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use all
 from RattleLists.Elements use all_pass, at_end, front_or_back, is_below, or_is, passes_at, still_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use
     get_elem?, get_or, get_or-append_right, get_or-eq_default, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- Each operation that has been added passes the test, and so does none at all.
-pub in_more : (old new : Builder) (more : List Op) (test : Op → Bool)
+pub in_more : (old new : Builder) (more : List Op) (test : Op → Bol)
     → Pushes old new more
     → all test more ≡ true
     → test nothing ≡ true
@@ -62,7 +62,7 @@ in_whole b whole at begins inside = elim (begins.ops at _ (listed_at (program_of
 ]
 
 -- Past the end there is nothing.
-abbrev is_tame : Op → Bool
+abbrev is_tame : Op → Bol
 is_tame op = elim op.kind [ Kind.Nothing ↦ true | _ ↦ is_quiet op ]
 
 all_tame : (ops : List Op) → all is_quiet ops ≡ true → all is_tame ops ≡ true
@@ -75,15 +75,15 @@ all_tame ops each =
 
 names_none : (op : Op) → is_tame op ≡ true → has_label op.kind ≡ false
 names_none record { kind = Kind.Label; .. } never = absurd (cc only never)
-names_none record { kind = Kind.Loop; .. } never = absurd (cc only never)
-names_none record { kind = Kind.EndLoop; .. } never = absurd (cc only never)
+names_none record { kind = Kind.Lop; .. } never = absurd (cc only never)
+names_none record { kind = Kind.EndLop; .. } never = absurd (cc only never)
 names_none record { kind = Kind.Jump; .. } never = absurd (cc only never)
 names_none record { kind = Kind.Branch; .. } never = absurd (cc only never)
 names_none _ _ = refl
 
 not_landing : (op : Op) → has_label op.kind ≡ false → ¬ (is_binder op ≡ true)
 not_landing record { kind = Kind.Label; .. } never _ = cc only never
-not_landing record { kind = Kind.Loop; .. } never _ = cc only never
+not_landing record { kind = Kind.Lop; .. } never _ = cc only never
 not_landing _ _ never = cc only never
 
 not_jumping : (op : Op) (label : ℕ) → has_label op.kind ≡ false → ¬ (is_jump_to label op ≡ true)
@@ -221,7 +221,7 @@ mod _ (job : Job) (values : List ℕ) (old new : Builder) (position result : ℕ
       }
 
   -- What is added neither names a label nor sets a variable that is read.
-  pub again_inside : {Promise Claim : Program → Type 0} (more : List Op) (test : Op → Bool)
+  pub again_inside : {Promise Claim : Program → Type 0} (more : List Op) (test : Op → Bol)
       → Builds old new Promise Claim × KeepsHeader old new × Pushes old new more
       → ((object : ℕ)
           → mentions (program_of old) object ≡ false

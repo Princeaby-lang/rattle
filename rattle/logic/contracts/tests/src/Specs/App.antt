@@ -7,14 +7,14 @@ from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, emp, ◌⊢◌
 from RattleContracts.Crate {𝓁} use Crate, Implements, MeetsSpecs, Sees, crate, declares, no_exports
 from RattleContracts.Forms.Header {0, 𝓁} use fhas_spec, it_terminates
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, leaving
 from RattleContracts.Witness {𝓁} use Covers
 from RattleContractsTests.Specs.Library {𝓁} use
     Application, Ends, LibrarySpecs, StepType, apply_header, apply_spec, by_id, byte_call,
     call_ends, expect_header, expect_spec, library_exports, seven, step_contract, step_header,
     surely, quietly_to_byte, twice_header, twice_spec
-from RattleContractsTests.Specs.LibraryProof {𝓁} use one_deeper, result_in, result_out
+from RattleContractsTests.Specs.LibraryProf {𝓁} use one_deeper, result_in, result_out
 from RattleDenotation.Intrinsics use as_callee
 from RattleLanguage.Options use only_if
 from RattleLanguage.Syntax use
@@ -27,12 +27,12 @@ from RattleOwnership.Meaning {𝓁} use mean, own
 from RattleOwnership.Model use nil
 from RattleOwnership.Needs use Needs
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use the_program
 from RattleOwnership.Values use int_type
-from RattleSep.Proofs.Predicates use Yields, by_body, yielding
+from RattleSep.Profs.Predicates use Yields, by_body, yielding
 from RattleSep.Statements.Effects {𝓁} use pointing_to
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use returning
@@ -42,15 +42,15 @@ from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Header {0, 𝓁} use
     Header, PredicatesOf, Signature, a_triple, contract_at, header, read_off, requires_ensures
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, give₁, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use give, there_is
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, give₁, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use give, there_is
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleSpecs.Spec {𝓁} use partially
 from RattleTriples.Measure use Measure, above, no_calls
 from RattleTypes.Rules.Ownership {𝓁} use pack
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -93,7 +93,7 @@ no_arguments = quietly_to_byte [] (Unit {0}) (λ _. []) λ _. ftrue
 -- fn sure() -> u8 { apply(identity, expect(true)) } is total, with no panic, and gives 7.
 abbrev sure : Function
 sure = fn [] (Ty.int u8) [ Ty.non_null, Ty.int u8 ] λ f x.
-    seq (call x (function 1 []) [ constant Ty.bool 1 ]) (
+    seq (call x (function 1 []) [ constant Ty.bol 1 ]) (
       seq (assign f (function_pointer (function 5 [])))
         (seq (call x (function 3 []) [ copy f, copy x ]) (seq (return (copy x)) skip)))
 
@@ -106,14 +106,14 @@ sure_header =
       [ a_triple (Unit {0}) (λ _ _. surely sure_measure) (λ _ _. ftrue)
           λ _ _ result. ftruth (result ≡ seven) ]
 
--- fn doomed() -> u8 ensures { ⊥ } { expect(false) }, by `expect`'s other triple.
-abbrev doomed : Function
-doomed =
+-- fn domed() -> u8 ensures { ⊥ } { expect(false) }, by `expect`'s other triple.
+abbrev domed : Function
+domed =
     fn [] (Ty.int u8) [ Ty.int u8 ]
-      λ x. seq (call x (function 1 []) [ constant Ty.bool 0 ]) (seq (return (copy x)) skip)
+      λ x. seq (call x (function 1 []) [ constant Ty.bol 0 ]) (seq (return (copy x)) skip)
 
-abbrev pub doomed_header : Header
-doomed_header = header no_arguments [ requires_ensures (λ _. ftrue) λ _ _. ftruth ⊥ ]
+abbrev pub domed_header : Header
+domed_header = header no_arguments [ requires_ensures (λ _. ftrue) λ _ _. ftruth ⊥ ]
 
 -- fn bare() -> u8 ensures { result ≡ 7 } spec { terminates } { twice(identity, 7) }
 abbrev bare : Function
@@ -128,11 +128,11 @@ bare_header =
 
 pub data AppSpecs : Callee → Header → Type (𝓁 + 1) where
   sure_spec : AppSpecs (by_id 10) sure_header
-  doomed_spec : AppSpecs (by_id 11) doomed_header
+  domed_spec : AppSpecs (by_id 11) domed_header
   bare_spec : AppSpecs (by_id 12) bare_header
 
 abbrev pub app : Crate
-app = crate (with_specs no_exports λ _. AppSpecs) [ (10, sure), (11, doomed), (12, bare) ]
+app = crate (with_specs no_exports λ _. AppSpecs) [ (10, sure), (11, domed), (12, bare) ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees_library : Sees library_exports)
     (sees_steps : Sees steps.exports) (of_library : PredicatesOf LibrarySpecs the_program)
@@ -164,9 +164,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees_library : Sees library_exports
         returning refl
         leaving [] refl (result_in (λ result. result ≡ seven) y (is_same ∙ is_seven))
 
-  doomed_meets : Implements doomed [] (row_of (contract_at doomed_header 0))
-  doomed_meets =
-      implementing doomed [] (contract_at doomed_header 0) nothing_known refl refl λ _ τ t _ offers.
+  domed_meets : Implements domed [] (row_of (contract_at domed_header 0))
+  domed_meets =
+      implementing domed [] (contract_at domed_header 0) nothing_known refl refl λ _ τ t _ offers.
         do
           x ←
               invoking {c = contract_at expect_header 0} _ _
@@ -215,7 +215,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (sees_library : Sees library_exports
 
   each_meets : EachMeetsItsSpec AppSpecs app.functions
   each_meets _ _ sure_spec = by_conjuncts sure [] sure_header (λ _. sure_meets, tt)
-  each_meets _ _ doomed_spec = by_conjuncts doomed [] doomed_header (λ _. doomed_meets, tt)
+  each_meets _ _ domed_spec = by_conjuncts domed [] domed_header (λ _. domed_meets, tt)
   each_meets _ _ bare_spec = by_conjuncts bare [] bare_header (λ _. bare_meets,
       (λ _.
         (by_body the_program (yielding true) bare [] (int_type u8) (λ _. Unit {0}) []

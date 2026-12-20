@@ -13,7 +13,7 @@
 --       cons : {n : Count} → Rose → Roses n → Roses (one_more n)
 -- Declared as one indexed family, as std.Mu's Tree is, it can be matched several constructors deep; a `mutual` pair goes one constructor at a time.
 -- A shape holds every field that is no child. Rows nest, `(a, (b, tt))`. A numeral is a Count. Children of two types take a former and a row each, or std.Sorted.
--- Everything that holds data computes: `build`, `children` and `map` compute on constructors. The proof field of `such` does not. The laws hold by paths.
+-- Everything that holds data computes: `build`, `children` and `map` compute on constructors. The prof field of `such` does not. The laws hold by paths.
 -- A former has a large normal form, dear where it stands whole as an argument: give each type sealed readers and makers of its own.
 -- std.Mu has the fixed point. crates/antt/tests/formers/ has worked files.
 --   Row, over, All, At, nth      rows at any level, and their positions
@@ -22,7 +22,7 @@
 --   const, this, pair, or, option, list, row, comp, via, such     the formers
 --   arity, children, build       the two halves of Of X ≃ (a : Shape) × Row X (arity a)     build-children, children-build
 --   map-build, map-id, map-map, build-one     map is a functor that commutes with build; build is one to one under a code
---   positions, with_proofs, lift     a value over its own positions; a value whose children carry proofs
+--   positions, with_profs, lift     a value over its own positions; a value whose children carry profs
 --   emptied                      Shape ≃ Of Unit     shape-emptied, emptied-shape
 from std.HLevel use is_prop→PathP
 from std.List use List, [], map as list_map, ◌∷◌
@@ -217,19 +217,19 @@ mod _ {ℓ} (f : Former {ℓ}) where
           over-tabulate (At (arity a)) X (nth X (arity a) v) (arity a) (λ p. p)
           ∙ tabulate-nth X (arity a) v)
 
-  -- from a proof for each child, the same value with each child beside its proof
-  pub with_proofs : (X : Type ℓ) (P : X → Type ℓ) (a : f.Shape) (v : Row X (arity a))
+  -- from a prof for each child, the same value with each child beside its prof
+  pub with_profs : (X : Type ℓ) (P : X → Type ℓ) (a : f.Shape) (v : Row X (arity a))
       → All P (arity a) v
       → (y : f.Of ((x : X) × P x)) × (f.map ((x : X) × P x) X (λ e. e.0) y ≡ build X a v)
-  with_proofs X P a v all = (build ((x : X) × P x) a (proved X P (arity a) v all),
+  with_profs X P a v all = (build ((x : X) × P x) a (proved X P (arity a) v all),
       map-build ((x : X) × P x) X (λ e. e.0) a (proved X P (arity a) v all)
         ∙ ap (build X a) (over-proved X P (arity a) v all))
 
   pub lift : (X : Type ℓ) (P : X → Type ℓ) (x : f.Of X)
       → All P (arity (f.shape X x)) (children X x)
       → (y : f.Of ((x : X) × P x)) × (f.map ((x : X) × P x) X (λ e. e.0) y ≡ x)
-  lift X P x all = ((with_proofs X P (f.shape X x) (children X x) all).0,
-      (with_proofs X P (f.shape X x) (children X x) all).1 ∙ build-children X x)
+  lift X P x all = ((with_profs X P (f.shape X x) (children X x) all).0,
+      (with_profs X P (f.shape X x) (children X x) all).1 ∙ build-children X x)
 
   -- a shape is a value with nothing in it
   abbrev pub emptied : f.Shape → f.Of Unit
@@ -420,7 +420,7 @@ mod _ {ℓ} (f : Former) (R : Type ℓ → Type ℓ) (split : (X : Type ℓ) →
         (join Y (f.map X Y h (sym (split-join X (f.get X a n v).0) i)), over h n (f.get X a n v).1);
   }
 
--- a path between two pairs with a proof, from a path between the two without
+-- a path between two pairs with a prof, from a path between the two without
 pub along {ℓ} : (A B : Type ℓ) (C : A → Type ℓ)
     → ((a : A) → IsProp (C a))
     → (u w : ((a : A) × C a) × B) → ◌≡◌ {A = A × B} (u.0.0, u.1) (w.0.0, w.1)

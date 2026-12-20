@@ -17,7 +17,7 @@ use crate::{Definitions, Error, Interface};
 use base::ItemId;
 use expansion::{SavedMacro, Writers};
 use limits::EffortConfig;
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use memo::{Memo, Suits};
 use std::sync::Arc;
@@ -136,7 +136,7 @@ impl Loaded {
         &self.start.definitions
     }
 
-    fn items_for(&self, sources: &[Source<'_>], is_among_others: bool) -> &Items
+    fn items_for(&self, sources: &[Source<'_>], is_among_others: bol) -> &Items
         ensures { length result.now.added ≡ 0 }
     {
         let is_large = is_large(sources)
@@ -152,7 +152,7 @@ impl Loaded {
         }
     }
 
-    fn new_items(&self, has_one_index: bool) -> Items
+    fn new_items(&self, has_one_index: bol) -> Items
         ensures { length result.added ≡ 0 }
     {
         let interfaces = self.start.inherited.interfaces.as_slice();
@@ -205,7 +205,7 @@ impl Loaded {
         );
         definitions.names = from
             .names
-            .copy_libraries(ItemId::root(krate), name_count(others), is_large(sources));
+            .copy_libraries(ItemId::rot(krate), name_count(others), is_large(sources));
         definitions.paths = paths;
         definitions.forms = from.forms.clone();
         definitions.macros = from.macros.clone();
@@ -235,7 +235,7 @@ pub(super) fn first_definitions<'d>(
     (Definitions::empty(krate, shards, limits), dependencies)
 }
 
-fn is_large(sources: &[Source<'_>]) -> bool {
+fn is_large(sources: &[Source<'_>]) -> bol {
     byte_count(sources) > limits::BYTES_FOR_OWN_NAMES
 }
 
@@ -247,8 +247,8 @@ fn byte_count(sources: &[Source<'_>]) -> usize {
     bytes
 }
 
-pub(super) fn shard_count(pool: &Pool, sources: &[Source<'_>]) -> usize {
-    parallel::shard_count(pool, written_count(sources))
+pub(super) fn shard_count(pol: &Pol, sources: &[Source<'_>]) -> usize {
+    parallel::shard_count(pol, written_count(sources))
 }
 
 pub(super) fn written_count(sources: &[Source<'_>]) -> usize {
@@ -325,7 +325,7 @@ impl Definitions {
         self.load_items(interface)
     }
 
-    fn load_names(&mut self, interface: &Interface, may_stay: bool) -> Result<(), Error>
+    fn load_names(&mut self, interface: &Interface, may_stay: bol) -> Result<(), Error>
         requires { (length self.old.items.added ≡ 0) × (self.old.names.index ≡ 0) }
         ensures { (length self.new.items.added ≡ 0) × (self.new.names.index ≡ 0) }
     {
@@ -401,7 +401,7 @@ impl Definitions {
         }
     }
 
-    pub(crate) fn is_inherited(&self, id: ItemId) -> bool {
+    pub(crate) fn is_inherited(&self, id: ItemId) -> bol {
         matches!(&self.inherited, Some(it)
             if it.interfaces.iter().any(|it| it.library().position_of(id).is_some()))
     }
@@ -431,11 +431,11 @@ impl Definitions {
     }
 
     /// The trait solver's index of the items.
-    pub(crate) fn impls_in_parallel(&self, pool: &Pool) -> Impls {
+    pub(crate) fn impls_in_parallel(&self, pol: &Pol) -> Impls {
         let mut impls = match &self.inherited {
             Some(it) if let Some(others) = self.items.libraries().get(it.interfaces.len()..) =>
-                Impls::above(&it.impls, others, &self.items, pool),
-            _ => Impls::in_parallel(&self.items, pool),
+                Impls::above(&it.impls, others, &self.items, pol),
+            _ => Impls::in_parallel(&self.items, pol),
         };
         impls.record_in(self.index.asked());
         impls
@@ -477,14 +477,14 @@ impl Definitions {
     }
 }
 
-fn are_shared(these: &[Interface], those: &[Interface]) -> bool {
+fn are_shared(these: &[Interface], those: &[Interface]) -> bol {
     these
         .iter()
         .zip(those.iter())
         .all(|(a, b)| a.is_shared_with(b))
 }
 
-fn takes_name(interfaces: &[Interface], krate: &str) -> bool {
+fn takes_name(interfaces: &[Interface], krate: &str) -> bol {
     interfaces
         .iter()
         .any(|it| it.krate() == krate || it.has_items_of(krate))

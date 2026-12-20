@@ -29,7 +29,7 @@ from RattleSpecializer.Meaning use
     sets, skips, steps, stores, switches, tests, the_function, to_element, to_field, to_further
 from RattleSpecializer.Uses use Use, arms_uses, body_uses, statement_uses
 from RattleTables.Table use IsIn, gather
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -103,7 +103,7 @@ plain_lane (Mir.bit_cast _ _ a) (operands, (from, (to, _))) =
     rw (from, to, first_is_empty a [] operands)
 plain_lane (Mir.rounding_cast _ _ _ a) (operands, (from, (to, _))) =
     rw (from, to, first_is_empty a [] operands)
-plain_lane (Mir.choose_bits _ a) (operands, _) = first_is_empty a [] operands
+plain_lane (Mir.chose_bits _ a) (operands, _) = first_is_empty a [] operands
 plain_lane (Mir.intrinsic name _) (operands, types) = rw (plain_intrinsic name types, operands)
 plain_lane _ never = absurd never
 
@@ -117,7 +117,7 @@ plain_vector (Mir.all_ones_if e) plain =
     plain_lane e (from_inside Mir.all_ones_if (lane_parts e) plain)
 plain_vector Mir.lane_indices _ = refl
 plain_vector (VectorOp.select mask _ _) (operands, _) = rw (mask_names mask) operands
-plain_vector (Mir.to_bools mask) (operands, _) =
+plain_vector (Mir.to_bols mask) (operands, _) =
     mask_names mask ∙ first_is_empty (tested_by mask) [] operands
 plain_vector (Mir.to_bitmask a) (operands, _) = first_is_empty a [] operands
 plain_vector (Mir.from_array a) (operands, _) = first_is_empty a [] operands
@@ -153,7 +153,7 @@ direct_leaf (Mir.assign _ (Mir.rounding_cast _ _ _ a)) _ (operands, (from, (to, 
 }
 direct_leaf (Mir.assign _ (Mir.load (Mir.unaligned (Mir.deref a _)))) _ (operands, (ty, _)) =
     record { names = rw (ty, first_is_empty a [] operands); uses = refl; is_plain = tt }
-direct_leaf (Mir.assign _ (Mir.choose_bits _ a)) _ (operands, _) = record {
+direct_leaf (Mir.assign _ (Mir.chose_bits _ a)) _ (operands, _) = record {
   names = first_is_empty a [] operands;
   uses = refl;
   is_plain = tt;
@@ -238,7 +238,7 @@ same_form (Mir.assign _ (Mir.mul_add _ _ _ _ _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.saturating_cast _ _ _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.bit_cast _ _ _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.rounding_cast _ _ _ _)) = alike refl refl refl
-same_form (Mir.assign _ (Mir.choose_bits _ _)) = alike refl refl refl
+same_form (Mir.assign _ (Mir.chose_bits _ _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.size_from _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.align_from _)) = alike refl refl refl
 same_form (Mir.assign _ (Mir.is_same _ _)) = alike refl refl refl
@@ -301,7 +301,7 @@ mod _ (it : Frame) (shown : Body)
     is_plain = (first.is_plain, second.is_plain);
   }
 
-  names_either : (kind : Bool) (place : Place) → in_place (aligned_as kind place) ≡ in_place place
+  names_either : (kind : Bol) (place : Place) → in_place (aligned_as kind place) ≡ in_place place
   names_either true _ = refl
   names_either false _ = refl
 

@@ -5,33 +5,33 @@
 mod Wide {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from RattleIntegers.Integer use modulo, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers as integer_rules
+from RattleIntegers.Profs.Integer use eq_of_parts, integers as integer_rules
 from RattleLanguage.Operators use halves, int_wide, wide_values, with_overflow, wrap
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl, to_bits-lt
+from RattleLanguage.Profs.Value use eqb_IntTy_refl, to_bits-lt
 from RattleLanguage.Syntax use
     IntTy, WideOp, overflowing_add, overflowing_mul, overflowing_sub, widening_mul
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use Value, fits, is_signed, to_bits, unsigned_of
 from RattleOwnership.Values use integer_of
-from RattleSep.Places.Typing use bool_typed, int_typed
-from RattleSep.Proofs.Operators use fits-wrap
+from RattleSep.Places.Typing use bol_typed, int_typed
+from RattleSep.Profs.Operators use fits-wrap
 from RattleSep.Statements.Operands {𝓁} use same_bits
-from RattleSep.Statements.Scalars use bool_of, minus_positive
+from RattleSep.Statements.Scalars use bol_of, minus_positive
 from RattleSep.Statements.Symbolic use shown_value
-from RattleTyping.Proofs.Integers {𝓁} use natural_bounds, natural_fits, wrapped_difference
-from RattleTyping.Proofs.Scalars {𝓁} use IsScalar, IsSort, IsTyped, Stands
+from RattleTyping.Profs.Integers {𝓁} use natural_bounds, natural_fits, wrapped_difference
+from RattleTyping.Profs.Scalars {𝓁} use IsScalar, IsSort, IsTyped, Stands
 from RattleTyping.Scalars {𝓁} use
-    Partial, Sort, ValueOf, accumulating, booleans, borrow_at, carrying, halves_at, integers,
+    Partial, Sort, ValueOf, accumulating, boleans, borrow_at, carrying, halves_at, integers,
     naturals, overflow_at, overflow_in, overflowing, sort_ty, widening
-from native.Bool use leb, leb-eq-false_iff, ltb, ltb-eq-false_iff
+from native.Bol use leb, leb-eq-false_iff, ltb, ltb-eq-false_iff
 from native.Nat use div-lt_iff_lt-mul, mul-le-mul
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-negation_is : (a b : Bool) → (b ≡ false → a ≡ true) → (a ≡ true → b ≡ false) → b ≡ not a
+negation_is : (a b : Bol) → (b ≡ false → a ≡ true) → (a ≡ true → b ≡ false) → b ≡ not a
 negation_is true _ _ only = only refl
 negation_is false true _ _ = refl
 negation_is false false whenever _ = whenever refl
@@ -89,12 +89,12 @@ mod _ ⦃D : Declarations⦄ where
 
   signed_overflow : {all : Option (List Value)} (t : IntTy) (n : ℤ)
       → all ≡ with_overflow t n
-      → GivesTwo (integers t) booleans all (overflow_in t n)
+      → GivesTwo (integers t) boleans all (overflow_in t n)
   signed_overflow t n e _ = record {
     first = Value.int t (wrap t n);
-    second = Value.bool (not (fits t n));
+    second = Value.bol (not (fits t n));
     are = e;
-    typed = (int_typed t _ (fits-wrap t n), bool_typed _);
+    typed = (int_typed t _ (fits-wrap t n), bol_typed _);
     stand = (refl, refl);
   }
 
@@ -102,12 +102,12 @@ mod _ ⦃D : Declarations⦄ where
     in_range : (n : ℕ) → n < limit → fits t (pos n) ≡ true
     in_range n h = natural_fits t sort.0 n (subst (λ k. n < k) (sym sort.1) h)
 
-    unsigned_overflow : (n : ℤ) (low : ℕ) (flag : Bool)
+    unsigned_overflow : (n : ℤ) (low : ℕ) (flag : Bol)
         → all ≡ with_overflow t n
         → modulo n limit ≡ low
         → (flag ≡ false → fits t n ≡ true)
         → (n ≡ pos (positive_part n) → positive_part n < limit → flag ≡ false)
-        → AreResults (naturals t limit) booleans all (low, flag)
+        → AreResults (naturals t limit) boleans all (low, flag)
     unsigned_overflow n low flag e is_low whenever only =
         let is_wrapped : wrap t n ≡ pos low =
           same_bits t (to_bits t n) (natural_fits t sort.0 _ (to_bits-lt t n))
@@ -117,15 +117,15 @@ mod _ ⦃D : Declarations⦄ where
           only bounds.0 (subst (λ k. positive_part n < k) sort.1 bounds.1) in
         record {
           first = Value.int t (wrap t n);
-          second = Value.bool (not (fits t n));
+          second = Value.bol (not (fits t n));
           are = e;
-          typed = (int_typed t _ (fits-wrap t n), bool_typed _);
-          stand = (ap (Value.int t) (sym is_wrapped), ap Value.bool is_flag);
+          typed = (int_typed t _ (fits-wrap t n), bol_typed _);
+          stand = (ap (Value.int t) (sym is_wrapped), ap Value.bol is_flag);
         }
 
     natural_overflow : (n : ℕ)
         → all ≡ with_overflow t (pos n)
-        → GivesTwo (naturals t limit) booleans all (overflow_at limit n)
+        → GivesTwo (naturals t limit) boleans all (overflow_at limit n)
     natural_overflow n e _ =
         unsigned_overflow (pos n) (n % limit) (leb limit n) e refl
           (λ h. in_range n ((leb-eq-false_iff limit n).0 h)) λ _. (leb-eq-false_iff limit n).1
@@ -134,7 +134,7 @@ mod _ ⦃D : Declarations⦄ where
         → x < limit
         → y ≤ limit
         → all ≡ with_overflow t (pos x -ℤ pos y)
-        → GivesTwo (naturals t limit) booleans all (borrow_at limit x y)
+        → GivesTwo (naturals t limit) boleans all (borrow_at limit x y)
     natural_borrow x y p q e _ =
         unsigned_overflow (pos x -ℤ pos y) _ (ltb x y) e (wrapped_difference limit x y p q)
           (λ h.
@@ -161,7 +161,7 @@ mod _ ⦃D : Declarations⦄ where
     pub overflowing_gives : (op : WideOp) (s : Sort) (x y : ValueOf s)
         → IsScalar s a x
         → IsScalar s b y
-        → GivesTwo s booleans (wide_values op [ seen_as s a, seen_as s b ]) (overflowing op s x y)
+        → GivesTwo s boleans (wide_values op [ seen_as s a, seen_as s b ]) (overflowing op s x y)
     overflowing_gives overflowing_add (naturals t limit) x y p q =
         natural_overflow t limit p.sort (x + y) (
           on_integers overflowing_add t [] p.stands q.stands
@@ -182,22 +182,22 @@ mod _ ⦃D : Declarations⦄ where
         signed_overflow t (x *ℤ y) (on_integers overflowing_mul t [] p.stands q.stands)
     overflowing_gives _ _ _ _ _ _ = λ h. absurd h
 
-    pub carrying_gives : (op : WideOp) (s : Sort) (x y : ValueOf s) (c : Value) (carry : Bool)
+    pub carrying_gives : (op : WideOp) (s : Sort) (x y : ValueOf s) (c : Value) (carry : Bol)
         → IsScalar s a x
         → IsScalar s b y
-        → Value.bool carry ≡ c
-        → GivesTwo s booleans
-            (wide_values op [ seen_as s a, seen_as s b, seen_as booleans c ])
+        → Value.bol carry ≡ c
+        → GivesTwo s boleans
+            (wide_values op [ seen_as s a, seen_as s b, seen_as boleans c ])
             (carrying op s x y carry)
     carrying_gives overflowing_add (naturals t limit) x y c carry p q e =
         natural_overflow t limit p.sort (x + y + cond carry 1 0) (
-          on_integers overflowing_add t [ seen_as booleans c ] p.stands q.stands ∙ λ i.
-          with_overflow t (pos (x + y + cond (bool_of (sym e i)) 1 0)))
+          on_integers overflowing_add t [ seen_as boleans c ] p.stands q.stands ∙ λ i.
+          with_overflow t (pos (x + y + cond (bol_of (sym e i)) 1 0)))
     carrying_gives overflowing_sub (naturals t limit) x y c carry p q e =
         natural_borrow t limit p.sort x (y + cond carry 1 0) p.in_range
           (let small : y < limit = q.in_range in grind only small)
-          (on_integers overflowing_sub t [ seen_as booleans c ] p.stands q.stands ∙ λ i.
-            with_overflow t (minus_both x y (cond (bool_of (sym e i)) 1 0) i))
+          (on_integers overflowing_sub t [ seen_as boleans c ] p.stands q.stands ∙ λ i.
+            with_overflow t (minus_both x y (cond (bol_of (sym e i)) 1 0) i))
     carrying_gives _ _ _ _ _ _ _ _ _ = λ h. absurd h
 
     pub widening_gives : (s : Sort) (x y : ValueOf s)

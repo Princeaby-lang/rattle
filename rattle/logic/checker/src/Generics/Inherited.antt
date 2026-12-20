@@ -8,7 +8,7 @@ from Prim.Native.Nat use ℕ, ◌-◌
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleChecker.Contracts {𝓁} use CalleeMeaning
 from RattleChecker.Meaning.Pointers {𝓁} use
-    IsCallableDuring, Named, as_called, looked_up, only_during
+    IsCallableDuring, Named, as_called, loked_up, only_during
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use Regions
 from RattleDescriptions.Calls use Calling
@@ -20,7 +20,7 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Statements.Known use known_method, known_part
 from RattleSep.Statements.Symbolic use CallTarget, Resolves, by_impl, directly
-from RattleStatements.Proofs.Refinement {𝓁} use Finds
+from RattleStatements.Profs.Refinement {𝓁} use Finds
 from RattleTyping.Givens {𝓁} use Givens, known_items
 from native.List use drop, get_or, length
 from std.Option use none, some
@@ -55,7 +55,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
   resolves_in_table _ _ (Resolves.by_pointer _) never = absurd never
   resolves_in_table _ _ (Resolves.by_c_pointer _) never = absurd never
 
-  -- The first equation is `refl` too.
+  -- The first equation is `refl` to.
   abbrev pub callee_in_table : (it : CalleeMeaning G)
       → none ≡ it.pointer_use
       → ((κ : Regions) → IsInTable (it.target κ))
@@ -87,18 +87,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
   abbrev pub named_in_table : Named → Named
   named_in_table it = (in_table it.0, it.1)
 
-  same_lookup :
-      (target : CallTarget) → IsInTable target → looked_up (in_table target) ≡ looked_up target
-  same_lookup (CallTarget.a_function f) found =
+  same_lokup :
+      (target : CallTarget) → IsInTable target → loked_up (in_table target) ≡ loked_up target
+  same_lokup (CallTarget.a_function f) found =
       let first = length f.generic_args - own in
       known_method (known_items G) (get_or f.generic_args (first - 1) (a_const 0)) trait index
         (drop first f.generic_args) f found
-  same_lookup _ never = absurd never
+  same_lokup _ never = absurd never
 
   pub pointee_in_table : (how : Calling) (β : Lifetime) (it : Named)
       → IsInTable it.0
       → IsCallableDuring how β it
       → IsCallableDuring how β (named_in_table it)
   pointee_in_table how β it found callable = (callable.0,
-      subst (λ lookup. Finds lookup (only_during how β) (as_called how callable.0 it.1))
-        (sym (same_lookup it.0 found)) callable.1)
+      subst (λ lokup. Finds lokup (only_during how β) (as_called how callable.0 it.1))
+        (sym (same_lokup it.0 found)) callable.1)

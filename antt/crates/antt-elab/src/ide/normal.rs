@@ -18,13 +18,13 @@ pub struct NormalForm {
     pub text: String,
     /// if `text` is only a beginning
     pub cut: Option<antt_ide::Cut>,
-    /// some proof was left as it stands ([`Computing::proofs`])
-    pub proofs_left: bool,
+    /// some prof was left as it stands ([`Computing::profs`])
+    pub profs_left: bol,
 }
 
 impl Surface {
     /// The normal form of `typed`, read at the hole that touches `at`, or else at the end of the `module _` block around `at`, or of the text. Without `typed`: of the term in that hole, or of the term
-    /// that `at` chooses, as in [`antt_ide::Analysis::type_of`], or of the definition whose name is there. `seen` is this front end's analysis of `text`. It costs a check of the text,
+    /// that `at` choses, as in [`antt_ide::Analysis::type_of`], or of the definition whose name is there. `seen` is this front end's analysis of `text`. It costs a check of the text,
     /// and at times a second, over the cache's records as under [`Surface::types_within`]; with [`Computing::abstract_definitions`] the check loads its imports whole. `Err`: why there is none, in words.
     pub fn normal_form(
         &self,
@@ -210,9 +210,9 @@ impl Surface {
             return Err(NO_TERM.to_owned());
         }
         let answers = || {
-            use InfoKind::{NoNormalForm, NormalForm, NormalFormButForProofs};
+            use InfoKind::{NoNormalForm, NormalForm, NormalFormButForProfs};
             (checked.info.iter())
-                .filter(|it| matches!(it.kind, NormalForm | NormalFormButForProofs | NoNormalForm))
+                .filter(|it| matches!(it.kind, NormalForm | NormalFormButForProfs | NoNormalForm))
         };
         let Some(best) = answers().min_by_key(|it| asked.rank(it.span)) else {
             let mut errors = checked.decls.iter().flat_map(|d| &d.errors);
@@ -237,7 +237,7 @@ impl Surface {
             of: None,
             text: whole.unwrap_or(&text).trim_end().to_owned(),
             cut: all.iter().find_map(|it| it.cut).map(cut_by),
-            proofs_left: (all.iter()).any(|it| it.kind == InfoKind::NormalFormButForProofs),
+            profs_left: (all.iter()).any(|it| it.kind == InfoKind::NormalFormButForProfs),
         };
         Ok((best.span, Ok(it)))
     }
@@ -341,7 +341,7 @@ fn trimmed(text: &str, at: Span) -> Span {
 
 impl SurfaceAnalysis {
     /// Whether `offset` touches a hole, or lies between `{!` and `!}`, by the tokens alone.
-    pub(super) fn touches_a_hole(&self, text: &str, offset: u32) -> bool {
+    pub(super) fn touches_a_hole(&self, text: &str, offset: u32) -> bol {
         let holes = (self.tokens.iter()).filter(|t| t.kind == antt_ide::TokenKind::Hole);
         let mut open = 0;
         for t in holes.take_while(|t| t.span.start <= offset) {
@@ -354,7 +354,7 @@ impl SurfaceAnalysis {
         open > 0
     }
 
-    /// What a caret chooses: the parentheses or the token that it touches. A stretch chooses itself.
+    /// What a caret choses: the parentheses or the token that it touches. A stretch choses itself.
     fn chosen_by(&self, at: Span) -> Span {
         if at.start < at.end {
             return at;

@@ -19,23 +19,23 @@ use crate::nodes::Nodes;
 use crate::plan::needed_node;
 use limits::MAX_OFFSET;
 
-/// Gives the last step that uses each node. `roots` last until the end.
-pub fn find_last_uses(nodes: &Nodes, needed: &[bool], roots: &[Value], last: &mut Vec<usize>)
+/// Gives the last step that uses each node. `rots` last until the end.
+pub fn find_last_uses(nodes: &Nodes, needed: &[bol], rots: &[Value], last: &mut Vec<usize>)
     requires size { length needed.now ≤ length nodes.now }
-    requires closed { AreClosed nodes.now needed.now 0 × Each (IsSet_ needed.now) roots.now }
+    requires closed { AreClosed nodes.now needed.now 0 × Each (IsSet_ needed.now) rots.now }
     ensures size { length last.new ≡ length needed.now }
     ensures bound { AreAtMost last.new (length needed.now) }
     ensures uses { Outlast nodes.now needed.now last.new (length needed.now) }
-    ensures roots { Each (λ root. length needed.now ≤ at last.new root) roots.now }
+    ensures rots { Each (λ rot. length needed.now ≤ at last.new rot) rots.now }
 {
     fill(last, 0, needed.len());
     for index in 0..needed.len() {
         note_uses(nodes, needed, index, last);
     }
-    set_all(last, roots, needed.len());
+    set_all(last, rots, needed.len());
 }
 
-fn note_uses(nodes: &Nodes, needed: &[bool], index: usize, last: &mut Vec<usize>)
+fn note_uses(nodes: &Nodes, needed: &[bol], index: usize, last: &mut Vec<usize>)
     requires sizes {
         index < length needed.now
         × length needed.now ≤ length nodes.now
@@ -73,7 +73,7 @@ fn set_one(numbers: &mut Vec<usize>, value: Value, number: usize)
 }
 
 /// Gives each needed node a cell, and says how many cells there are. `kept` get the first slots.
-pub fn allocate(needed: &[bool], last: &[usize], kept: &[Value], cells: &mut Vec<usize>) -> usize
+pub fn allocate(needed: &[bol], last: &[usize], kept: &[Value], cells: &mut Vec<usize>) -> usize
     requires sizes {
         length needed.now ≤ MAX_OFFSET
         × length kept.now ≤ MAX_OFFSET
@@ -114,7 +114,7 @@ fn give_slots(kept: &[Value], cells: &mut Vec<usize>) -> usize
 
 /// Gives the new count.
 fn give_cell(
-    needed: &[bool],
+    needed: &[bol],
     last: &[usize],
     index: usize,
     cells: &mut Vec<usize>,
@@ -158,7 +158,7 @@ fn give_cell(
 
 /// Whether it needs no cell, or has its slot.
 #[inline(always)]
-fn is_settled(needed: &[bool], cells: &[usize], index: usize) -> bool
+fn is_settled(needed: &[bol], cells: &[usize], index: usize) -> bol
     requires { index < length needed.now × index < length cells.now }
     ensures { result ≡ true → IsSet_ needed.now index → 32 ≤ at cells.now index }
 {

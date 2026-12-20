@@ -19,23 +19,23 @@ use RattleIeee.Compare
 from RattleIeee.Float use Float, Format
 from RattleLemmas.Widths use w32
 from RattleX86Floats.Formats use default_controls, layout_of, precision_of
-from RattleX86Floats.Proofs.Comparisons use IsOutcome-compared
-from RattleX86Floats.Proofs.Conversions use
+from RattleX86Floats.Profs.Comparisons use IsOutcome-compared
+from RattleX86Floats.Profs.Conversions use
     toNat-converted_float, toNat-converted_fromInt, toNat-converted_toInt
-from RattleX86Floats.Proofs.Exact use Denotes-negate, nearest-mulAdd
-from RattleX86Floats.Proofs.Operations use
+from RattleX86Floats.Profs.Exact use Denotes-negate, nearest-mulAdd
+from RattleX86Floats.Profs.Operations use
     rounds_once, toNat-FloatOp-apply, toNat-round_whole, toNat-sqrt
-from RattleX86Floats.Proofs.Patterns use Denotes-unpack
+from RattleX86Floats.Profs.Patterns use Denotes-unpack
 from RattleX86Floats.Values use Denotes, nearest_float
-from RattleX86Words.Proofs.Words use toNat-zero
+from RattleX86Words.Profs.Words use toNat-zero
 from X86.Arith.Convert use Conversion-apply
 from X86.Arith.FloatArith use
     FloatOp-apply, FloatPredicate-apply, FmaOp-apply, FmaOp-exact, FmaOrder-apply, LaneFn,
-    squareRoot
+    squareRot
 from X86.Arith.FloatCompare use FloatPredicate-answer, FloatPredicate-bit
 use X86.Arith.Ieee as Chip
 from X86.Arith.Ieee use eqFloatOrder
-from X86.Base.Bits use Bits, ofBool, sext, toNat
+from X86.Base.Bits use Bits, ofBol, sext, toNat
 use X86.Base.Size as Z
 from X86.Init use ◌==◌
 use X86.Insn.Simd.SimdMath
@@ -44,7 +44,7 @@ use X86.Std.BitVec
 from X86.Std.BitVec use toNat_lt
 from X86.Syntax.LaneSize use Conversion-source, Conversion-target
 use X86.Syntax.Simd as S
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
@@ -71,9 +71,9 @@ unfolding FloatPredicate-answer
 answers F.equal _ _ _ _less _equal = grind_qf
 answers _ _ _ _ _less _equal = grind_qf
 
-spread : (w : Width) (it : Bool)
-    → toNat (sext (width_of w) (ofBool 1 it)) ≡ cond it (invert (size_of w) 0) 0
-unfolding BitVec.toNat BitVec.ofNat BitVec.ofInt BitVec.toInt BitVec.signExtend sext ofBool
+spread : (w : Width) (it : Bol)
+    → toNat (sext (width_of w) (ofBol 1 it)) ≡ cond it (invert (size_of w) 0) 0
+unfolding BitVec.toNat BitVec.ofNat BitVec.ofInt BitVec.toInt BitVec.signExtend sext ofBol
 spread width32 true = refl
 spread width64 true = refl
 spread _ _ = refl
@@ -88,13 +88,13 @@ mod _ (w : Width) (control : Mxcsr) where
           (layout_of (F.format_of w))
           (default_controls control)
           x y).value
-        ≡ ofBool 1 (F.passes t (F.value w (toNat x)) (F.value w (toNat y)))
+        ≡ ofBol 1 (F.passes t (F.value w (toNat x)) (F.value w (toNat y)))
   unfolding FloatPredicate-bit
   test-eq t x y =
       let order = IsOutcome-compared f control x y in
-      ap (ofBool 1) (answers t _ (F.value w (toNat x)) (F.value w (toNat y)) order.less order.equal)
+      ap (ofBol 1) (answers t _ (F.value w (toNat x)) (F.value w (toNat y)) order.less order.equal)
 
-  is_exact : (p t : Bool) {a b c : Chip.FloatValue} {x y z : Float}
+  is_exact : (p t : Bol) {a b c : Chip.FloatValue} {x y z : Float}
       → Denotes f a x
       → Denotes f b y
       → Denotes f c z
@@ -106,7 +106,7 @@ mod _ (w : Width) (control : Mxcsr) where
   is_exact true false a b c = nearest-mulAdd (Denotes-negate a) b c
   is_exact true true a b c = nearest-mulAdd (Denotes-negate a) b (Denotes-negate c)
 
-  fuses : (p t : Bool) (x y z : Lane w)
+  fuses : (p t : Bol) (x y z : Lane w)
       → toNat (FmaOp-apply (fma_op p t) (layout_of f) (default_controls control) x y z).value
         ≡ F.fusing p t w (toNat x) (toNat y) (toNat z)
   unfolding FmaOp-apply Chip.ternary
@@ -133,9 +133,9 @@ mod _ (w : Width) (control : Mxcsr) where
       (old x y : Lane w)
       → toNat (theirs (default_controls control) old x y).value ≡ F.of_float o w (toNat y)
 
-  pub root-eq : IsUnary (squareRoot (precision_of (F.format_of w))) F.root
-  unfolding squareRoot
-  root-eq _ _ y =
+  pub rot-eq : IsUnary (squareRot (precision_of (F.format_of w))) F.rot
+  unfolding squareRot
+  rot-eq _ _ y =
       toNat-sqrt f control y ∙ unary-eq w (Arithmetic.sqrt f) (λ _ _ _. refl) _ (fits w y)
 
   pub whole-eq : (way : Arithmetic.Rounding)
@@ -152,8 +152,8 @@ mod _ (w : Width) (control : Mxcsr) where
       toNat-round_whole f control (round_mode way) _ (toNat-zero 4) refl y
       ∙ unary-eq w (Arithmetic.to_whole way f) (λ _ _ _. refl) _ (fits w y)
 
-abbrev pub is_conversion : F.OfFloat → Bool
-is_conversion F.root = false
+abbrev pub is_conversion : F.OfFloat → Bol
+is_conversion F.rot = false
 is_conversion (F.whole _) = false
 is_conversion _ = true
 

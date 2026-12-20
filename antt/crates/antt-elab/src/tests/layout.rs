@@ -479,7 +479,7 @@ fn a_module_header_without_where_is_reported_at_its_first_member() {
 
 /// `LineHeads::last_at` must find what a search back through the tokens finds: the nearest
 /// earlier token that is first on its line and stands at the given column. Lines start at a few
-/// shared columns so that "nearest" matters; mid-line tokens land on them too and must not count.
+/// shared columns so that "nearest" matters; mid-line tokens land on them to and must not count.
 #[test]
 fn line_heads_agree_with_the_backward_search() {
     let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
@@ -501,7 +501,7 @@ fn line_heads_agree_with_the_backward_search() {
         } else {
             toks[i - 1].1 + 1 + rnd(3) as u32
         };
-        // looked up before token `i` is recorded, the order `layout` uses at a line's first token
+        // loked up before token `i` is recorded, the order `layout` uses at a line's first token
         for c in [0, 2, 4, 6, 9, 11] {
             let search = (0..i)
                 .rev()
@@ -525,7 +525,7 @@ fn the_head_of_an_item_starts_its_line() {
         e.starts_with("3:3: Layout:") && e.contains("under the header at 2:1"),
         "{e}"
     );
-    // `j` stands at the second `mutual` block's column but in mid-line. The lookup is by column
+    // `j` stands at the second `mutual` block's column but in mid-line. The lokup is by column
     // over the whole file, so the line under it is blamed on a header in a block already closed
     let e = lay_err("mutual\n       mod _ (A : T)\nmutual j = a\n         z\n");
     assert!(
@@ -595,7 +595,7 @@ fn a_line_that_could_go_on_either_of_two_blocks_is_refused() {
     let e = crate::parse_file(src, antt_terms::StackBudget::UNLIMITED).expect_err("refused");
     assert_eq!(
         super::matter_syntax::of_a_syntax_error(&e, src).to_string(),
-        r#"{"code":"line-in-a-block-opened-too-far-left","column":11,"enclosing_column":11,"items_column":9}"#
+        r#"{"code":"line-in-a-block-opened-to-far-left","column":11,"enclosing_column":11,"items_column":9}"#
     );
     super::matter_syntax::says(
         &e,

@@ -25,7 +25,7 @@ from RattleOwnership.Model use Model, listed, model_at, number, pair, unlisted
 from RattleOwnership.Name {𝓁} use
     Name, Subtype, args, concrete_of, item, nothing, sub_args, sub_datum, sub_nothing
 from RattleOwnership.Place {𝓁} use remainder
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -43,29 +43,29 @@ from RattleSep.Places.Offsets {𝓁} use element_pointer
 from RattleSep.Places.Typing use array_variants, size_fits
 from RattleSep.Quantifiers use learned
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assuming, comm, first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, for_all, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Frozen {𝓁} use AllFreeze, Freezes, data_freezes
 from RattleTypes.Builtin.Owned {𝓁} use
     data_pack, field_places, fields_place_of, place_fields, place_in, sub_data, sub_item_as
 from RattleTypes.Builtin.Shared {𝓁} use
-    borrow_represented, data_begins, data_view, look_data, read_close, some_twice, variant_open
+    borrow_represented, data_begins, data_view, lok_data, read_close, some_twice, variant_open
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use fracture, lend, within
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, pack_shared, subtype, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, pack_shared, subtype, unpack
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Elements {𝓁} use
     first_element, later_element, listed_length, next_element, one_place, places, places_join,
     shared_places, shared_places_below, shared_places_included, shared_places_twice
 from native.List use length, length-append, length-set, set
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
       → ArrayStands (array_arguments T count) m r
       → own (as_struct (array_arguments T count)) r v ⊢ own (Array T count) m v
   array_pack count {m} {r} v stands =
-      choosing _ (r, stands) itself
+      chosing _ (r, stands) itself
       ⨾ pack m v A.arrays (array_of (concrete_of T) count) (array_arguments T count)
 
   pub array_unpack : (count : ℕ) (m : Model) (v : Value)
@@ -209,7 +209,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
         ⊢ exists λ (z : (r : Model) × ArrayStands a m r). own (as_struct a) z.0 v
   array_unpack count m v = unpack _ _ _ A.arrays (array_arguments T count) λ b below.
       let varies = varies_below T count b below in
-      for_each λ z. choosing _ (z.0, varies.1 m z.0 z.1) (subtype _ _ varies.0)
+      for_each λ z. chosing _ (z.0, varies.1 m z.0 z.1) (subtype _ _ varies.0)
 
   -- ---- By value
 
@@ -309,7 +309,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
   struct_shared {κ} count τ m p lasts long = by do
     begin [ "both" ]
     update [ "both" ] [ "both" ]
-        (look_data (array_variant T count) τ (pair (number 0) m) p (array_declared T count) lasts)
+        (lok_data (array_variant T count) τ (pair (number 0) m) p (array_declared T count) lasts)
     update [ "both" ] [ "view", "alive" ] (view_of_parts emp count τ m p lasts long)
     is ← obtain "view" itself
     update [ "view" ] [ "array" ] (shared_array count κ m p is)
@@ -520,12 +520,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃A : HasSlic
             ⨾ give is))
 
   -- A `&` to an array is a `&[T]`.
-  pub look_array : {κ : Lifetime} (count : ℕ) (τ : Token) (m : Model) (p : Pointer)
+  pub lok_array : {κ : Lifetime} (count : ℕ) (τ : Token) (m : Model) (p : Pointer)
       → τ.lifetime ⊑ κ
       → shared (Array T count) κ m p ∗ alive τ
         ⇛ given (IsArrayAt T count p) (mean (fshared_slice T κ p count m)) ∗ alive τ
-  look_array {κ} count τ m p lasts =
-      look _ _ _ _ _ A.arrays (array_arguments T count) lasts (shares_below count τ.lifetime κ m p)
+  lok_array {κ} count τ m p lasts =
+      lok _ _ _ _ _ A.arrays (array_arguments T count) lasts (shares_below count τ.lifetime κ m p)
 
   -- The shared elements as a struct's fields, with its padding, which is empty. A copy reads both.
   pub array_fields : (count : ℕ) (κ : Lifetime) (m : Model) (p : Pointer)

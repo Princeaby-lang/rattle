@@ -7,10 +7,10 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleBehavior.Budget use Resource, mapped_bytes, unmappings
 from RattleFunction.Agreement use own_part
 from RattleFunction.Processor use Cpu, Processor, atomic, updates, writes
-from RattleFunction.Proofs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Blocks use by_equality, by_test
 from RattleFunction.Simulation use Executes, InSync, State
 from RattleLanguage.Bytes use Range, in_range
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.Thread use at_node
 from RattleMemory.Memory use ThreadId
@@ -19,24 +19,24 @@ from RattleThreads.Buffers use
 from RattleThreads.Build use
     IsSlotValue, Region, kept_at, pages_under, setting_of, slot_at, slot_value
 from RattleThreads.Kernel use whole_pages
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Protocol use
     Reserve, Spare, cleared, no_spare, reserved, stepped, taken, with_slot
-from RattleThreads.Proofs.Sharing.Aside use same_value
-from RattleThreads.Proofs.SharingLaws use IsAside, Local, found_in, left_in, spare_from, with_local
-from RattleThreads.Proofs.Steps.Accounts use
+from RattleThreads.Profs.Sharing.Aside use same_value
+from RattleThreads.Profs.SharingLaws use IsAside, Local, found_in, left_in, spare_from, with_local
+from RattleThreads.Profs.Steps.Accounts use
     in_advance, in_arrears, leftovers, owed_for, owed_once_set, region_of
-from RattleThreads.Proofs.Steps.Cleaning use cleaned, cleans_up_safely
-from RattleThreads.Proofs.Steps.Invariant use
+from RattleThreads.Profs.Steps.Cleaning use cleaned, cleans_up_safely
+from RattleThreads.Profs.Steps.Invariant use
     Ghost, Premises, Scene, WereBuilt, local_of, sequel_of, whole_of
-from RattleThreads.Proofs.Steps.Moves use
+from RattleThreads.Profs.Steps.Moves use
     Inside, IsAwake, assigned_here, moves_then, own_built, plain_of, sets_local, sets_spare, sync_of
-from RattleThreads.Proofs.Steps.Outcomes use
+from RattleThreads.Profs.Steps.Outcomes use
     Alone, Left, NoOtherReads, NoOtherWrites, Retired, is_also_readable, or_left, same_tags
-from RattleThreads.Proofs.Steps.Owing use owed_by
+from RattleThreads.Profs.Steps.Owing use owed_by
 from RattleTrees.Node use ret
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -62,7 +62,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
 
   -- The thread's picture stays as it is, but for its spare.
   retires_with :
-      (after : Scene) (registers : processor.Registers) (new_spare : Spare) (kept : ℕ → Bool)
+      (after : Scene) (registers : processor.Registers) (new_spare : Spare) (kept : ℕ → Bol)
       → (after.count ≡ scene.count) × (after.trace ≡ scene.trace) × (after.ledger ≡ scene.ledger)
       → ((resource : Resource)
           → owed_for kept resource
@@ -85,11 +85,11 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
         next =
       let own = local_of region new_spare now in
       let one =
-        sets_spare given id inside.books scene.tags (some new_spare) kept inside.is_in.thread
-          inside.is_in.has_spare scene.ledger inside.books.few_failures
+        sets_spare given id inside.boks scene.tags (some new_spare) kept inside.is_in.thread
+          inside.is_in.has_spare scene.ledger inside.boks.few_failures
           (λ resource. omega (affords resource)) few_left has_spawned owes_none in
       let two =
-        sets_local given id one.0 scene.tags (some own) ghost.tables inside.books.tables_built
+        sets_local given id one.0 scene.tags (some own) ghost.tables inside.boks.tables_built
           λ found is_own.
             subst (λ (found : Local processor). WereBuilt given found.tables)
               (some-injective own found is_own) (own_built given id inside) in
@@ -106,7 +106,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
         mir = next.1;
         moves = moves_then given id one.1 two.1;
         inside = record {
-          books = rw (same.0, same.1, same.2) two.0;
+          boks = rw (same.0, same.1, same.2) two.0;
           shared = shared;
           is_in = record {
             thread = inside.is_in.thread;
@@ -155,7 +155,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
               retires_with (record scene { real = after_action scene.real id last; tags = tags })
                 registers (reserved (cleared word part)) ghost.kept (refl, refl, refl)
                 (rw is_spare (elim [ mapped_bytes ↦ omega | unmappings ↦ omega | _ ↦ omega ])) omega
-                inside.books.balances.has_spawned refl
+                inside.boks.balances.has_spawned refl
                 (laws.on_clear part word last tags (ap region_of is_spare) within permits can_act
                   retags result.0)
                 result.1);
@@ -228,12 +228,12 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
                     ap (λ n. patched (written_by last) (λ _. n) address) same));
         }
 
-    holds_taken : (to_spawn : Bool) (n : ℕ)
+    holds_taken : (to_spawn : Bol) (n : ℕ)
         → spare_from given.build n ≡ region_of (taken given.build to_spawn n)
     holds_taken true n = by_test (eqb n 0) (λ is_zero. rw is_zero) λ not_zero. rw not_zero
     holds_taken false n = by_test (eqb n 0) (λ is_zero. rw is_zero) λ not_zero. rw not_zero
 
-    pays_for_taken : (to_spawn : Bool) (n : ℕ) (resource : Resource)
+    pays_for_taken : (to_spawn : Bol) (n : ℕ) (resource : Resource)
         → (eqb n 0 ≡ false → ghost.kept index ≡ true)
         → owed_for (assigned ghost.kept index false) resource
             + in_arrears id (some (taken given.build to_spawn n)) resource
@@ -250,7 +250,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
           λ not_zero.
             by_test to_spawn (λ yes. rw (not_zero, yes) omega) λ no. rw (not_zero, no) omega
 
-    pub takes_alone : (to_spawn : Bool)
+    pub takes_alone : (to_spawn : Bol)
         → spare ≡ no_spare
         → ((found : ℕ → ℕ)
             → ((address : ℕ) → found address < 256)
@@ -272,7 +272,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
         let executes = body (seen_by scene.real id) laws.sees_bytes seen.0 in
         let is_full : eqb value 0 ≡ false → ghost.kept index ≡ true =
           λ not_zero. grind_qf only (seen.1, not_zero) in
-        let has_spawned = inside.books.balances.has_spawned in
+        let has_spawned = inside.boks.balances.has_spawned in
         slot_alone executes.0 λ last cpu permits can_act went is_left.
           let result = executes.1 cpu went in
           let after = record scene { real = after_action scene.real id last } in
@@ -337,16 +337,16 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
                 (sync_of given id inside in_sync).on_offer index last below not_main
                   (ap region_of has_none) owns_nothing
                   (cleans_up_safely given id scene.tags scene.count scene.trace scene.ledger ghost
-                    returned inside.books found had awake)
+                    returned inside.boks found had awake)
                   has_size permits can_act is_empty (is_left ∙ (result.0 is_empty).0) in
               let clean =
                 cleaned given id scene.tags scene.count scene.trace scene.ledger ghost returned
-                  inside.books found had awake made.1 in
+                  inside.boks found had awake made.1 in
               let was_empty : cond {A = ℕ} (ghost.kept index) 1 0 ≡ 0 =
                 grind_qf only (seen.1, is_empty) in
               let paid =
-                sets_spare given id clean.books scene.tags none (assigned ghost.kept index true)
-                  clean.found clean.has_spare scene.ledger clean.books.few_failures
+                sets_spare given id clean.boks scene.tags none (assigned ghost.kept index true)
+                  clean.found clean.has_spare scene.ledger clean.boks.few_failures
                   (elim [
                     | unmappings ↦
                         omega (not_main, was_empty, owed_once_set ghost.kept index true below)
@@ -356,14 +356,14 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
                   (λ _ _. omega only (not_main, index_in_bounds clean.threads id _ clean.found))
                   refl in
               let gone =
-                sets_local given id paid.0 scene.tags none ghost.tables clean.books.tables_built
+                sets_local given id paid.0 scene.tags none ghost.tables clean.boks.tables_built
                   λ own never. absurd (none-ne-some own never) in
               inr (record {
                 later = _;
                 moved = _;
                 value = returned;
                 moves = moves_then given id clean.so_far (moves_then given id paid.1 gone.1);
-                books = gone.0;
+                boks = gone.0;
                 shared = made.2;
                 not_main = not_main;
                 found = clean.found;
@@ -372,7 +372,7 @@ mod _ {processor : Processor} (given : Premises processor) (id : ThreadId) {scen
               }))
             λ is_full. inl (
               retires_with after cpu.registers no_spare ghost.kept (refl, refl, refl)
-                (λ resource. rw has_none omega) omega inside.books.balances.has_spawned refl
+                (λ resource. rw has_none omega) omega inside.boks.balances.has_spawned refl
                 (subst (λ it. given.Shared (record (whole_of after ghost) { locals = it }))
                   (still_has ghost.locals (local_of region no_spare now)
                     (inside.is_in.own ∙ ap (λ it. some (local_of region it now)) has_none))

@@ -6,8 +6,8 @@
 use crate::desk::numerals::{hours, ticks};
 use crate::desk::set::{GOLD, Paint, Set, paint};
 use crate::desk::texture::cloud;
-use crate::tools::curves::{bump, offset, ramp, spaced};
-use crate::tools::vector::{Frame, UP, V, circle, v};
+use crate::tols::curves::{bump, offset, ramp, spaced};
+use crate::tols::vector::{Frame, UP, V, circle, v};
 use std::f64::consts::TAU;
 
 const BLUED_STEEL: Paint = paint(v(0.07, 0.1, 0.2)).gloss(0.93);
@@ -73,7 +73,7 @@ pub fn build(set: &mut Set, watch: Frame) {
     chain(set, watch.at(v(-6.5, 0.0, -43.0)));
 }
 
-fn printed(p: V) -> bool {
+fn printed(p: V) -> bol {
     let polar = |p: V| (p.length(), 1.0 + p.z.atan2(p.x) / TAU);
     let (r, turns) = polar(p - SECONDS);
     if r < 7.4 {

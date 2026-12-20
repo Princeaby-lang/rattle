@@ -43,7 +43,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word, to_word-lt
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use IsWordKind
 from Rattle.x64_refinement.specs.Lemmas.Values use
     IsWordSized, int_is_scalar, scalar_of, scalar_of_int
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIeee.Bits use of_bits
 use RattleIeee.Compare
 from RattleIeee.Convert use to_signed
@@ -54,22 +54,22 @@ from RattleLanguage.Operators use clamp, saturated_value
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, fits, max_value, min_value, to_bits, width
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ## Choices
 
-pub picks_float : (f : Kind) (holds : Bool) (x y : ℕ)
+pub picks_float : (f : Kind) (holds : Bol) (x y : ℕ)
     → let takes = holds || test f FloatCond.Ne x x in
-      (combined 4 (of_bool holds) (of_bool (test f FloatCond.Ne x x)) BinOp.Or ≡ of_bool takes)
+      (combined 4 (of_bol holds) (of_bol (test f FloatCond.Ne x x)) BinOp.Or ≡ of_bol takes)
       × (cond takes y x ≡ Floats.pick f holds x y)
 picks_float f holds x y =
     ((both_flags _ _).1, rw (nan_or_ordered _ _) (either holds (test f FloatCond.Le x x)))
   where
-    either : (p q : Bool) → cond (p || not q) y x ≡ cond q (cond p y x) y
+    either : (p q : Bol) → cond (p || not q) y x ≡ cond q (cond p y x) y
     either true true = refl
     either true false = refl
     either false true = refl
@@ -88,16 +88,16 @@ clamp_fits ty n =
     ends Mir.u8 = (refl, refl)
     ends _ = (refl, refl)
 
-abbrev pub is_above : Mir.IntTy → ℤ → Bool
+abbrev pub is_above : Mir.IntTy → ℤ → Bol
 is_above ty n = ltb_ℤ (max_value ty) n
 
-abbrev pub is_below : Mir.IntTy → ℤ → Bool
+abbrev pub is_below : Mir.IntTy → ℤ → Bol
 is_below ty n = ltb_ℤ n (min_value ty)
 
 abbrev CapsUnsigned : Mir.IntTy → ℤ → Type 0
 CapsUnsigned ty n =
     let most = largest (type_for (an_int ty)) in
-    (compared 8 (to_word n) most 7 ≡ some (of_bool (is_above ty n)))
+    (compared 8 (to_word n) most 7 ≡ some (of_bol (is_above ty n)))
     × (cond (is_above ty n) most (to_word n) ≡ to_word (clamp ty n))
 
 caps_unsigned :
@@ -112,8 +112,8 @@ abbrev ClampsSigned : Mir.IntTy → ℤ → Type 0
 ClampsSigned ty n =
     let to = type_for (an_int ty) in
     let most = cond (is_large to) (2 ^ 63 - 1) (largest to) in
-    (compared 8 (to_word n) most 15 ≡ some (of_bool (is_above ty n)))
-    × (compared 8 (to_word n) (lowest to) 12 ≡ some (of_bool (is_below ty n)))
+    (compared 8 (to_word n) most 15 ≡ some (of_bol (is_above ty n)))
+    × (compared 8 (to_word n) (lowest to) 12 ≡ some (of_bol (is_below ty n)))
     × (cond (is_below ty n) (lowest to) (cond (is_above ty n) most (to_word n))
         ≡ to_word (clamp ty n))
 
@@ -144,14 +144,14 @@ mod _ (from to : Data-Type) (own other : Mir.IntTy) (n : ℤ)
 
   pub from_unsigned :
       has_sign from.form ≡ false
-      → (compared 8 (to_word n) (highest from to) 7 ≡ some (of_bool (is_above other n)))
+      → (compared 8 (to_word n) (highest from to) 7 ≡ some (of_bol (is_above other n)))
         × (cond (is_above other n) (highest from to) (to_word n) ≡ to_word (clamp other n))
   from_unsigned plain = rw (plain, target.0) (caps_unsigned other n target.1 (rw plain at in_word))
 
   pub from_signed :
       has_sign from.form ≡ true
-      → (compared 8 (to_word n) (highest from to) 15 ≡ some (of_bool (is_above other n)))
-        × (compared 8 (to_word n) (lowest to) 12 ≡ some (of_bool (is_below other n)))
+      → (compared 8 (to_word n) (highest from to) 15 ≡ some (of_bol (is_above other n)))
+        × (compared 8 (to_word n) (lowest to) 12 ≡ some (of_bol (is_below other n)))
         × (cond
               (is_below other n)
               (lowest to)
@@ -161,19 +161,19 @@ mod _ (from to : Data-Type) (own other : Mir.IntTy) (n : ℤ)
 
 -- ## Floats
 
-abbrev IsAtLeast : Bool → (limit : ℕ) → ℤ → Type 0
+abbrev IsAtLeast : Bol → (limit : ℕ) → ℤ → Type 0
 IsAtLeast test limit n = Decides test (limit ≤ positive_part n) (positive_part n < limit)
 
-abbrev IsPositive : Bool → ℤ → Type 0
+abbrev IsPositive : Bol → ℤ → Type 0
 IsPositive test n = Decides test (negative_part n ≡ 0) (positive_part n ≡ 0)
 
 abbrev or_top : ℤ → ℕ
 or_top n = cond (fits Mir.i64 n) (to_bits Mir.i64 n) (2 ^ 63)
 
-abbrev pub lowered_if : (is_high : Bool) (word : ℕ) → ℕ
-lowered_if is_high word = combined 8 word (of_bool is_high) BinOp.Sub
+abbrev pub lowered_if : (is_high : Bol) (word : ℕ) → ℕ
+lowered_if is_high word = combined 8 word (of_bol is_high) BinOp.Sub
 
-one_less : (n : ℤ) (is_high : Bool)
+one_less : (n : ℤ) (is_high : Bol)
     → IsAtLeast is_high (2 ^ 63) n
     → combined 8 (lowered_if is_high (or_top n)) 1 BinOp.Mul
       ≡ to_word (clamp Mir.i64 (narrowed 64 n))
@@ -185,8 +185,8 @@ times_nothing : (word : ℕ) → combined 8 word 0 BinOp.Mul ≡ 0
 unfolding bin
 times_nothing _ = grind_qf only
 
-pub times_flag : (word : ℕ) (test : Bool)
-    → combined 8 word (of_bool test) BinOp.Mul ≡ cond test (word % 2 ^ 64) 0
+pub times_flag : (word : ℕ) (test : Bol)
+    → combined 8 word (of_bol test) BinOp.Mul ≡ cond test (word % 2 ^ 64) 0
 unfolding bin
 times_flag _ true = grind_qf only
 times_flag _ false = grind_qf only
@@ -213,7 +213,7 @@ IsSmallType ty =
     let to = type_for (an_int ty) in
     IsWordSized ty × (has_sign to.form ≡ false) × (is_large to ≡ false)
 
-capped_small : (ty : Mir.IntTy) (n : ℤ) (word : ℕ) (is_positive : Bool)
+capped_small : (ty : Mir.IntTy) (n : ℤ) (word : ℕ) (is_positive : Bol)
     → IsSmallType ty
     → IsPositive is_positive n × (is_positive ≡ true → word ≡ or_top n)
     → IsClamped ty (cond is_positive (to_word (clamp ty (pos word)) % 2 ^ 64) 0) n
@@ -227,7 +227,7 @@ capped_small Mir.u64 _ _ _ never _ = absurd (cc only never.2)
 capped_small Mir.u128 _ _ _ never _ = absurd never.0
 capped_small _ _ _ _ never _ = absurd (cc only never.1)
 
-capped_large : (n : ℤ) (word : ℕ) (is_positive is_high : Bool)
+capped_large : (n : ℤ) (word : ℕ) (is_positive is_high : Bol)
     → IsPositive is_positive n
     → (is_positive ≡ true
         → IsAtLeast is_high (2 ^ 64) n × (positive_part n < 2 ^ 64 → word ≡ positive_part n))
@@ -283,10 +283,10 @@ mod _ (f : Kind) (x : ℕ) (small : x < 256 ^ bytes_of f) where
   abbrev pub converted : ℕ
   converted = to_int x86_floats (format_of (bytes_of f)) w64 (x % 256 ^ bytes_of f)
 
-  abbrev is_from : Mir.IntTy → Bool
+  abbrev is_from : Mir.IntTy → Bol
   is_from ty = test f FloatCond.Le (range_end (bytes_of f) (type_for (an_int ty))) x
 
-  abbrev is_positive : Bool
+  abbrev is_positive : Bol
   is_positive = test f FloatCond.Lt 0 x
 
   pattern : IsPattern (format_for f) x
@@ -309,14 +309,14 @@ mod _ (f : Kind) (x : ℕ) (small : x < 256 ^ bytes_of f) where
   pub is_word : converted < 2 ^ 64
   is_word = rw (as_word f x small) (either (not (is_nan y) && fits Mir.i64 part))
     where
-      either : (test : Bool) → cond test (to_bits Mir.i64 part) (2 ^ 63) < 2 ^ 64
+      either : (test : Bol) → cond test (to_bits Mir.i64 part) (2 ^ 63) < 2 ^ 64
       either true = to_word-lt part
       either false = omega only
 
   pub clamps_to_signed :
       combined 8
         (lowered_if (is_from Mir.i64) converted)
-        (of_bool (test f FloatCond.Le x x))
+        (of_bol (test f FloatCond.Le x x))
         BinOp.Mul
       ≡ to_word (clamp Mir.i64 (to_signed 64 y))
   clamps_to_signed =

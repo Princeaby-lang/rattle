@@ -15,7 +15,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const BYTE: Ty = Ty::Int(IntTy::U8);
@@ -27,7 +27,7 @@ const COVER: Ty = Ty::Term(1);
 const MAIN: u64 = 1;
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     for is_copied in [false, true] {
         let crates = vec![Bodies::new(
             vec![filling(is_copied)],
@@ -36,12 +36,12 @@ fn main() {
         )];
         let library = Library::new(&crates, CompilationConfig::default());
         let main = ItemId::from_bits(MAIN);
-        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
         report(is_copied, &optimized);
     }
 }
 
-fn report(is_copied: bool, bodies: &Bodies) {
+fn report(is_copied: bol, bodies: &Bodies) {
     let mut program = Program::new(CompilationConfig::default());
     let own = &bodies.functions()[0];
     let function = &own.source.as_ref().expect("it has a body").function;
@@ -65,7 +65,7 @@ fn count_stores(body: Body<'_>) -> u32 {
 }
 
 /// Stores 3 and then its argument in a `MaybeUninit<[u8; 2]>`, and returns the second element.
-fn filling(is_copied: bool) -> Defined {
+fn filling(is_copied: bol) -> Defined {
     let mut terms = TermBuf::new();
     terms.push(&Term::FixedArray(BYTE, 2));
     terms.push(&Term::MaybeUninit(ARRAY));

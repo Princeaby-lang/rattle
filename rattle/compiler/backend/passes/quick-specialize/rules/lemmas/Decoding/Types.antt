@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use suc, zero, ℕ
 use Rattle.specializer_rules.specs.Building
-from Rattle.specializer_rules.specs.Decoding use HasLayout, IsLaidOut, root_of
+from Rattle.specializer_rules.specs.Decoding use HasLayout, IsLaidOut, rot_of
 from Rattle.specializer_rules.specs.Lemmas.Decoding.Faults use none_after, none_when
 from Rattle.specializer_rules.specs.Lemmas.Reloading.Parts use has_fields, shaped
 from RattleDenotation.Context use
@@ -19,10 +19,10 @@ from RattleLanguage.Layout.Scalars use Layout, maybe_uninit_layout, scalar_layou
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout
 from RattleLanguage.Operators use cast_value, truncated_value
 from RattleLanguage.Options use all, bind, is_some, only_if
-from RattleLanguage.Proofs.EveryLayout use of_every_layout
-from RattleLanguage.Proofs.Layout use layout_sound
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.EveryLayout use of_every_layout
+from RattleLanguage.Profs.Layout use layout_sound
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     Operand, Place, Ty, address_of, deref, element_of, field_of, further, unaligned
 from RattleLanguage.Target use Target
@@ -30,14 +30,14 @@ from RattleLanguage.Types use
     Concrete, Declarations, array_of, instance_of, maybe_uninit_of, scalar, simd_of, variants_of
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, Values, aggregate, ptr
-from RattleMirOptimizer.Proofs.Copying.Pure use deeper
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
-from RattleMirOptimizer.Proofs.Promote.Layouts use Pairwise, next_pair, no_pairs
-from RattleMirOptimizer.Proofs.Renaming use kept_found
+from RattleMirOptimizer.Profs.Copying.Pure use deeper
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Promote.Layouts use Pairwise, next_pair, no_pairs
+from RattleMirOptimizer.Profs.Renaming use kept_found
 from RattleMirOptimizer.Propagate use type_of_element, type_of_field, type_of_place
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -118,7 +118,7 @@ mod _ (context : Context) where
   element_has_layout _ part _ never = absurd (none-ne-some part never)
 
   pub place_has_layout : (place : Place) (found : Concrete)
-      → IsLaidOut context (root_of place)
+      → IsLaidOut context (rot_of place)
       → type_of_place context place ≡ some found
       → HasLayout context.declarations found
   place_has_layout (deref _ _) found laid is = laid found is
@@ -158,7 +158,7 @@ mod _ (context : Context) where
                     (field_has_layout ty variant index part laid (rw p q))
 
     pub nowhere : (place : Place) (next : Pointer → Concrete → Option Action)
-        → IsLaidOut context (root_of place)
+        → IsLaidOut context (rot_of place)
         → Fails next
         → with_place context m place next ≡ none
     nowhere (deref _ _) _ laid fails =
@@ -211,7 +211,7 @@ mod _ (context : Context) (m : Locals) where
                   (field_has_layout context ty variant index part laid (rw p q))
 
   place_settles : (place : Place) (next : Pointer → Concrete → Option Action)
-      → IsLaidOut context (root_of place)
+      → IsLaidOut context (rot_of place)
       → Settles next
       → IsSettled (with_place context m place next)
   place_settles (deref _ _) _ laid settles =
@@ -233,7 +233,7 @@ mod _ (context : Context) (m : Locals) where
           λ _ ty typed. settled_past_layout ty _ typed λ _. settles _ ty typed
 
   pub arrives_or_fails : (place : Place)
-      → IsLaidOut context (root_of place)
+      → IsLaidOut context (rot_of place)
       → (evaluate context m (address_of place) ≡ none)
         ⊎ ((pointer : Pointer) × Gives context m (address_of place) (ptr pointer))
   arrives_or_fails place laid =
@@ -269,7 +269,7 @@ takes_plain declarations = of_every_layout declarations (TakesPlain declarations
       ];
     }
     | Ty.unit ↦ record { each = λ _ _ is found. grind_qf only (is, found) }
-    | Ty.bool ↦ record { each = λ _ _ is found. grind_qf only (is, found) }
+    | Ty.bol ↦ record { each = λ _ _ is found. grind_qf only (is, found) }
     | Ty.float own ↦ record {
       each = elim [
         | Value.float format _ ↦ λ _ is found. grind_qf only (is, found)
@@ -304,17 +304,17 @@ mod _ (to : Ty) where
   found_plain : (x : Value) → plain_type x ≡ some to → IsPlain (some x)
   found_plain x is = record { each = λ y same. ap plain_type (sym (some-injective x y same)) ∙ is }
 
-  plain_if : (test : Bool) {a b : Option Value} → IsPlain a → IsPlain b → IsPlain (cond test a b)
+  plain_if : (test : Bol) {a b : Option Value} → IsPlain a → IsPlain b → IsPlain (cond test a b)
   plain_if true p _ = p
   plain_if false _ q = q
 
-  plain_when : (test : Bool) (x : Value) → plain_type x ≡ some to → IsPlain (only_if test x)
+  plain_when : (test : Bol) (x : Value) → plain_type x ≡ some to → IsPlain (only_if test x)
   plain_when true x is = found_plain x is
   plain_when false _ _ = not_found
 
 cast_is_plain : (to : Ty) (a : Value) → IsPlain to (cast_value to a)
 cast_is_plain (Ty.int ty) (Value.int _ _) = plain_when _ _ _ refl
-cast_is_plain (Ty.int ty) (Value.bool _) = found_plain _ _ refl
+cast_is_plain (Ty.int ty) (Value.bol _) = found_plain _ _ refl
 cast_is_plain (Ty.int _) (Value.float _ _) = plain_if _ _ (plain_when _ _ _ refl) (not_found _)
 cast_is_plain (Ty.int _) (Value.maybe_nan _ _) = plain_if _ _ (plain_when _ _ _ refl) (not_found _)
 cast_is_plain (Ty.float _) (Value.int _ _) = plain_if _ _ (plain_when _ _ _ refl) (not_found _)
@@ -326,16 +326,16 @@ cast_is_plain (Ty.maybe_nan _) (Value.float _ _) = plain_if _ _ (found_plain _ _
 cast_is_plain (Ty.maybe_nan _) (Value.maybe_nan _ _) =
     plain_if _ _ (found_plain _ _ refl) (not_found _)
 cast_is_plain _ (Value.int _ _) = not_found _
-cast_is_plain _ (Value.bool _) = not_found _
+cast_is_plain _ (Value.bol _) = not_found _
 cast_is_plain _ _ = not_found _
 
 truncated_is_plain : (to : Ty) (a : Value) → IsPlain to (truncated_value to a)
 truncated_is_plain (Ty.int _) (Value.int _ _) = found_plain _ _ refl
-truncated_is_plain (Ty.int _) (Value.bool _) = found_plain _ _ refl
+truncated_is_plain (Ty.int _) (Value.bol _) = found_plain _ _ refl
 truncated_is_plain (Ty.int _) (Value.float _ _) = plain_if _ _ (not_found _) (plain_when _ _ _ refl)
 truncated_is_plain (Ty.int _) (Value.maybe_nan _ _) =
     plain_if _ _ (not_found _) (plain_when _ _ _ refl)
-truncated_is_plain _ (Value.bool _) = not_found _
+truncated_is_plain _ (Value.bol _) = not_found _
 truncated_is_plain _ _ = not_found _
 
 mod _ (context : Context) where
@@ -411,7 +411,7 @@ mod _ (context : Context) where
       by_kind : (whole : Concrete) (layout : Layout) (bytes : Bytes)
           → layout_of context.declarations whole ≡ some layout
           → layout.encode 0 x ≡ some bytes
-          → (test : Bool) → has_fields whole ≡ test
+          → (test : Bol) → has_fields whole ≡ test
           → whole ≡ own
       by_kind whole layout bytes laid encodes true composite =
           let it = shaped context.declarations whole layout composite laid in

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A checked file in part (docs/packaging.md §4.3a) under the command itself: a project with one failing proof, checked run after run over one cache directory. The
+//! A checked file in part (docs/packaging.md §4.3a) under the command itself: a project with one failing prof, checked run after run over one cache directory. The
 //! planted cases are in antt-elab's own `tests/standing/in_part.rs`. Here: that what the command PRINTS and COUNTS of a module which it takes from such a file is what it prints and counts where it
 //! elaborates the module; that `antt report` tells such a file apart; that threads change nothing; and that the check of one file, and a print, go over such files as over no cache.
 
@@ -73,23 +73,23 @@ impl Project {
     }
 }
 
-const FAILS: &str = "abbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
-const MENDED: &str = "abbrev pub good : Type 1\ngood = Type 0\n\nabbrev pub bad : Type 1\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
+const FAILS: &str = "abbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : Type 0\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
+const MENDED: &str = "abbrev pub god : Type 1\ngod = Type 0\n\nabbrev pub bad : Type 1\nbad = Type 0\n\nabbrev pub worse : Type 1\nworse = bad\n";
 
-/// One module with a failing proof; modules that use what is admitted of it, that wait for the proof, that wait for one that waits, and that stand whole above one that waits; and one by itself.
+/// One module with a failing prof; modules that use what is admitted of it, that wait for the prof, that wait for one that waits, and that stand whole above one that waits; and one by itself.
 const LOOP: [(&str, &str); 7] = [
     ("A", FAILS),
     (
         "Q",
-        "from l.A use good\n\nabbrev pub q : Type 1\nq = good\n",
+        "from l.A use god\n\nabbrev pub q : Type 1\nq = god\n",
     ),
     (
         "S",
-        "from l.A use good, bad\n\nabbrev pub fine : Type 1\nfine = good\n\nabbrev pub waits : Type 1\nwaits = bad\n",
+        "from l.A use god, bad\n\nabbrev pub fine : Type 1\nfine = god\n\nabbrev pub waits : Type 1\nwaits = bad\n",
     ),
     (
         "S1",
-        "from l.A use good, bad\n\nabbrev pub x : Type 1\nx = good\n\nabbrev pub y : Type 1\ny = bad\n\nabbrev pub z : Type 1\nz = y\n",
+        "from l.A use god, bad\n\nabbrev pub x : Type 1\nx = god\n\nabbrev pub y : Type 1\ny = bad\n\nabbrev pub z : Type 1\nz = y\n",
     ),
     (
         "K",
@@ -122,7 +122,7 @@ const CHECK: [&str; 4] = ["check", ".", "-j", "1"];
 /// in the failing module. (Until a module could be taken from a file in part, "taken from its file" meant "nothing to count but what was admitted".) The mend is taken up at once.
 #[test]
 fn the_command_prints_and_counts_the_same_in_every_run() {
-    let p = Project::new("loop", &LOOP);
+    let p = Project::new("lop", &LOOP);
     let fresh = p.antt(None, &CHECK);
     assert_eq!(fresh.0, Some(1), "{}", fresh.2);
     assert_eq!(counts(&fresh.2), (8, 6, 6, 4, 3), "PREMISE: {}", fresh.2);
@@ -245,7 +245,7 @@ fn the_report_has_the_same_rows_and_tells_a_file_in_part_apart() {
 }
 
 /// THREADS change nothing: `-j 4` prints what `-j 1` prints, on both streams, from nothing and over the files that either has left. The directories are
-/// held to one another too.
+/// held to one another to.
 #[test]
 fn with_threads_the_command_says_the_same() {
     let mut files: Vec<(String, String)> = LOOP
@@ -253,7 +253,7 @@ fn with_threads_the_command_says_the_same() {
         .map(|(name, text)| (name.to_string(), text.to_string()))
         .collect();
     for k in 0..12 {
-        files.push((format!("W{k}"), format!("from l.A use good, bad\n\nabbrev pub fine{k} : Type 1\nfine{k} = good\n\nabbrev pub waits{k} : Type 1\nwaits{k} = bad\n")));
+        files.push((format!("W{k}"), format!("from l.A use god, bad\n\nabbrev pub fine{k} : Type 1\nfine{k} = god\n\nabbrev pub waits{k} : Type 1\nwaits{k} = bad\n")));
         files.push((
             format!("V{k}"),
             format!("from l.W{k} use fine{k}\n\nabbrev pub v{k} : Type 1\nv{k} = fine{k}\n"),
@@ -338,7 +338,7 @@ fn the_check_of_one_file_and_a_print_go_over_files_in_part_as_over_no_cache() {
     }
 }
 
-/// `antt print --json` of files in part: the two lines are given under the keys `skipped_declarations` and `refused_declarations` (docs/tooling.md, "A checked file as JSON"; the key `refused` is that of a file which could not be read). Of a skipped declaration: its name, kind and place, what
+/// `antt print --json` of files in part: the two lines are given under the keys `skipped_declarations` and `refused_declarations` (docs/toling.md, "A checked file as JSON"; the key `refused` is that of a file which could not be read). Of a skipped declaration: its name, kind and place, what
 /// it waits for, and its report as the file has it. A whole file has two empty lists.
 #[test]
 fn a_file_in_part_as_json_lists_what_was_skipped_and_what_was_refused() {
@@ -435,7 +435,7 @@ fn a_kept_refusal_at_the_step_limit_has_its_class() {
     assert!(!text.contains("rejected:user"), "{text}");
 }
 
-/// Under `--allow-holes` one check tells the errors of a chain of proofs, from nothing, on threads and over the cache.
+/// Under `--allow-holes` one check tells the errors of a chain of profs, from nothing, on threads and over the cache.
 #[test]
 fn one_check_tells_the_errors_of_a_chain() {
     let files = [

@@ -9,7 +9,7 @@
 --
 -- ## Main declarations
 --
--- * `Set.Intersecting`: Predicate for a set of elements in a generalized Boolean algebra to be an
+-- * `Set.Intersecting`: Predicate for a set of elements in a generalized Bolean algebra to be an
 --   intersecting family.
 -- * `Set.Intersecting.card-le`: An intersecting family can only take up to half the elements,
 --   because `a` and `a ᶜ` cannot simultaneously be in it.
@@ -33,20 +33,20 @@ from mathlib.Data.Finset.Lattice.Basic use Finset-has_inter, Finset-lattice
 use mathlib.Data.Fintype.Card.Fintype
 from mathlib.Instances.Parts.Order use basics, lattices
 use mathlib.Logic.Embedding.Basic.Embedding
-from mathlib.Order.BooleanAlgebra.Defs use
-    BooleanAlgebra, BooleanAlgebra-to_bounded_order, BooleanAlgebra-to_compl, BooleanAlgebra-to_top
+from mathlib.Order.BoleanAlgebra.Defs use
+    BoleanAlgebra, BoleanAlgebra-to_bounded_order, BoleanAlgebra-to_compl, BoleanAlgebra-to_top
 from mathlib.Prelude.Base use
     Coded, El, by_em, code_of, dec, enc, in_all₅, in_true, insert, le_of_le_of_eq, obtain, or_elim,
     out_false, refl, subst, suppose_not, sym, Π_reads, Ω, ℕ, ∃, ∅, ∥∥₁_map, ∨_congr, ⊥_reads, ¬ᵖ◌,
     ◌*◌, ◌/◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∉◌, ◌∙◌, ◌∩◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⬝◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
     BiheytingAlgebra-to_coheyting_algebra, BiheytingAlgebra-to_heyting_algebra,
-    BooleanAlgebra-to_biheyting_algebra, CoheytingAlgebra-to_generalized_coheyting_algebra,
+    BoleanAlgebra-to_biheyting_algebra, CoheytingAlgebra-to_generalized_coheyting_algebra,
     CoheytingAlgebra-to_order_top, DecidableEq, Disjoint, Disjointᵖ, Finset, Finset-coded,
     Finset-has_insert, Finset-order_bot, Finset-partial_order, Finset-set_like, Finset-set_like-coe,
     Fintype, GeneralizedCoheytingAlgebra-to_lattice, HeytingAlgebra-to_order_bot, IsUpperSet,
     Nontrivial, OrderBot, OrderBot-to_bot, SemilatticeInf, SemilatticeInf-to_partial_order, Set,
-    Set-boolean_algebra, Set-has_empty_collection, Set-has_insert, Set-has_le, Set-has_membership,
+    Set-bolean_algebra, Set-has_empty_collection, Set-has_insert, Set-has_le, Set-has_membership,
     SetLike-has_membership, Subsingleton, classical_eq, compl-Injective, compl-bot, compl-compl,
     eq-bot_mono, le_rfl, le_trans, mt, ne_of_mem_of_not-mem, not-ne_iff, not-or,
     ssubset_iff_subset-ne, top-ne-bot, ⊤, ⊥ₒ, ◌ᶜ, ◌⊆◌, ♯◌, ｛◌｝ˢ, ｛◌｝ᶠ
@@ -105,7 +105,7 @@ pub mod Set where
     pub from mathlib.Data.Set.Pairwise.Basic.Set.Subsingleton use pairwise
     pub from mathlib.Data.Set.Subsingleton.Set.Subsingleton use eq-singleton_of_mem, of_Subsingleton
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use insert
   pub from mathlib.Prelude.Basic use Subsingleton
 
@@ -159,7 +159,7 @@ pub mod Set where
       pub insert :
           {s : Set α} {a : α} (hs : Intersecting s) (ha : a ≢ ⊥ₒ)
           (h : (b : α) → b ∈ s → ¬ Disjoint a b)
-          → Intersecting (Root.insert a s)
+          → Intersecting (Rot.insert a s)
       insert {a} hs ha h = fold λ b hb c hc.
           or_elim (mem-insert_iff.0 hb)
             (λ eb.
@@ -208,12 +208,12 @@ pub mod Set where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
       mod _ ⦃lα : SemilatticeInf α⦄ ⦃oα : OrderBot α⦄ where
         pub iff_eq-empty_of_Subsingleton :
-            ⦃ssα : Root.Subsingleton α⦄ (s : Set α) → Intersecting s ↔ s ≡ ∅
+            ⦃ssα : Rot.Subsingleton α⦄ (s : Set α) → Intersecting s ↔ s ≡ ∅
         iff_eq-empty_of_Subsingleton s =
             (λ h. not-ne_iff.0 λ ne. obtain (Nonempty.unfold (Nonempty.iff_ne-empty.1 ne)) λ x hx.
                 (Subsingleton.intersecting Subsingleton.of_Subsingleton).0 h (
                   Subsingleton.eq-singleton_of_mem Subsingleton.of_Subsingleton
-                    (subst (λ y. y ∈ s) (Root.Subsingleton.elim x ⊥ₒ) hx)),
+                    (subst (λ y. y ∈ s) (Rot.Subsingleton.elim x ⊥ₒ) hx)),
               λ e.
                 (Subsingleton.intersecting Subsingleton.of_Subsingleton).1
                   λ e2. Nonempty.ne-empty (singleton-Nonempty ⊥ₒ) (sym e2 ∙ e))
@@ -224,7 +224,7 @@ pub mod Set where
             → IsUpperSet s
         is_upper_set {s} hs h = IsUpperSet.fold λ a b hab ha.
             rw
-              (h (Root.insert b s)
+              (h (Rot.insert b s)
                 (insert hs (λ e. ne-bot hs ha (eq-bot_mono hab e))
                   λ c hc hbc. «unfold» hs a ha c hc (Disjoint.mono_left hab hbc))
                 (subset-insert b s))
@@ -260,7 +260,7 @@ pub mod Set where
           ∥∥₁_map (not-Disjoint_iff.0 λ d. «unfold» h𝒜 s hs t ht (Finset.Disjoint-coe.0 d))
             λ (x, (a, b)). (x, (Finset.mem-coe.0 a, Finset.mem-coe.0 b))
 
-      mod _ ⦃algα : BooleanAlgebra α⦄ where
+      mod _ ⦃algα : BoleanAlgebra α⦄ where
         pub compl-not_mem : {s : Set α} (hs : Intersecting s) {a : α} (ha : a ∈ s) → a ᶜ ∉ s
         compl-not_mem hs {a} ha h = «unfold» hs a ha (a ᶜ) h Disjoint.compl_right
 

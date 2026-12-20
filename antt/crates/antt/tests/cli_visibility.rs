@@ -171,7 +171,7 @@ fn a_new_private_name_leaves_outsiders_as_they_are() {
     assert!(said.contains("B.antt: 1 declaration(s) admitted (unchanged since it was last checked, and nothing that it uses has changed; its cached file was not opened"), "{said}");
 }
 
-/// The inner `search` finds its proof inside a try that is dropped, and nothing of it is printed. So `M` takes the same steps whether or not a path leads to `h`, and it stands when
+/// The inner `search` finds its prof inside a try that is dropped, and nothing of it is printed. So `M` takes the same steps whether or not a path leads to `h`, and it stands when
 /// `A` makes `Hid` public.
 #[test]
 fn a_dropped_try_does_not_ask_what_it_could_name() {

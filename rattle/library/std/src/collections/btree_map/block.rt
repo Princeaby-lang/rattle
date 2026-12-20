@@ -56,8 +56,8 @@ impl<#[may_dangle] K, #[may_dangle] V> Block<K, V> {
     pub(super) fn new(capacity: usize) -> Block<K, V>
         ensures { IsSized result 0 capacity }
     {
-        let (block, has_room) = Block::try_new(capacity);
-        if !has_room {
+        let (block, has_rom) = Block::try_new(capacity);
+        if !has_rom {
             out_of_memory();
         }
         block
@@ -65,7 +65,7 @@ impl<#[may_dangle] K, #[may_dangle] V> Block<K, V> {
 
     /// It also returns whether there was memory. If not, the block is empty.
     #[inline]
-    pub(super) fn try_new(capacity: usize) -> (Block<K, V>, bool)
+    pub(super) fn try_new(capacity: usize) -> (Block<K, V>, bol)
         ensures { IsSized result.0 0 (cond result.1 capacity 0) × (cond result.1 0 result.0.shortcut ≡ 0) }
     {
         size_of::<Slot<K>>();
@@ -267,7 +267,7 @@ fn block_size(capacity: usize, key_size: usize, value_size: usize, value_align: 
 
 /// Whether a block can be this large.
 #[inline(always)]
-fn is_possible(capacity: usize, key_size: usize, value_size: usize, value_align: usize) -> bool
+fn is_possible(capacity: usize, key_size: usize, value_size: usize, value_align: usize) -> bol
     requires { 0 < value_align }
     ensures {
         let size = capacity * key_size + padding (capacity * key_size) value_align + capacity * value_size in
@@ -318,7 +318,7 @@ fn distance(
 /// Whether the distance takes several steps to compute, and fits a `u16` for up to 127 slots. Then `is_possible`
 /// refuses a block of more bytes than a `u16` holds.
 #[inline(always)]
-fn has_shortcut(key_size: usize, value_size: usize) -> bool
+fn has_shortcut(key_size: usize, value_size: usize) -> bol
     ensures { result ≡ has_shortcut key_size value_size }
 {
     key_size != value_size && value_size != 0 && key_size <= 256 && value_size <= 256

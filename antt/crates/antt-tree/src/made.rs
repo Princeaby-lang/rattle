@@ -17,19 +17,19 @@ use crate::syntax::{TmId, Var};
 pub struct Mode {
     pub ask: Ask,
     /// a declaration with holes stands by its signature
-    pub allow_holes: bool,
+    pub allow_holes: bol,
     /// [`Made::hovers`] are wanted
-    pub hovers: bool,
+    pub hovers: bol,
     /// a tactic that refuses may try more, to add advice to its words
-    pub advice: bool,
+    pub advice: bol,
     pub asked: Asked,
-    /// The run tries a probe `{! e !}`: the tree has `e` where the probe stood, at this place. `true`: only the notes of the tactics in
+    /// The run tries a probe `{! e !}`: the tree has `e` where the probe stod, at this place. `true`: only the notes of the tactics in
     /// `e` are wanted.
-    pub probe: Option<(Place, bool)>,
+    pub probe: Option<(Place, bol)>,
     /// the limits of the group's task: steps, bytes of values, the lowest address of the stack
     pub steps: u64,
     pub bytes: u64,
-    pub floor: usize,
+    pub flor: usize,
 }
 
 /// What else an editor asks, where hovers are wanted, or a host.
@@ -42,7 +42,7 @@ pub struct Asked {
     /// [`Made::filled`], and no types; a term is read only if its place touches this stretch
     pub fillings: Option<Place>,
     /// the expected types around a refusal, and with hovers around a hole, of which the host wants parts ([`Shows::Goal`])
-    pub goals: bool,
+    pub goals: bol,
     /// the work that reading one type back may take, if more than a message's term gets
     pub work: u64,
 }
@@ -63,7 +63,7 @@ pub enum Ask {
 pub struct Part {
     pub what: What,
     /// whether a refusal is to say more than its kind
-    pub worded: bool,
+    pub worded: bol,
     /// the item's whole name; empty for a question
     pub name: String,
     /// a part of tag 1, 2, 3 or 5 (docs/kernel/wire.md), whose names and levels count from 0
@@ -113,8 +113,8 @@ pub enum About {
     Clause,
     /// text that was read and is in no term
     Dropped,
-    /// a tactic's proof, which it writes another way after a no
-    Proof,
+    /// a tactic's prof, which it writes another way after a no
+    Prof,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -142,7 +142,7 @@ pub struct Made {
     pub opened: Option<Vec<Opened>>,
     /// Of functions with holes or open blanks: what their bodies have put lies after this mark and goes once all is told. The signatures
     /// that were put last stay.
-    pub lifted: Option<crate::looks::Mark>,
+    pub lifted: Option<crate::loks::Mark>,
     /// how far the signature got by itself
     pub signature: Signature,
     pub holes: Vec<Hole>,
@@ -167,19 +167,19 @@ pub struct Made {
     /// Filling in `told` and `shown` stopped, at this limit or on a fault: they are empty.
     pub untold: Option<Option<Limit>>,
     /// of a definition in blocks: which of their parameters it uses
-    pub uses: Option<Vec<bool>>,
+    pub uses: Option<Vec<bol>>,
     /// the holes that a group may hold though it is admitted: those of a term in reserve that was never read
     pub holes_spared: Vec<crate::syntax::TmId>,
     /// what was said where the core's code broke, in any run
     pub broke: Vec<String>,
     /// some of that was before the verdict, and not where words were made
-    pub broke_deciding: bool,
+    pub broke_deciding: bol,
     pub steps: u64,
     /// if a limit stopped the search for what determines implicit arguments: whose they are, and their names
     pub examined: Option<(Thing, Vec<String>)>,
     /// if a single charge was larger than the limit: the steps before it
     pub one_charge: Option<u64>,
-    /// those of the run that took most
+    /// those of the run that tok most
     pub largest: u64,
     /// the most work beside evaluation that a run did, five units to a step
     pub beside: u64,
@@ -191,7 +191,7 @@ pub struct Made {
     /// a run that has guessed what is left open, and ended with nothing open: its `told.fits`
     pub guessed: Option<Box<Made>>,
     pub peak_bytes: u64,
-    /// how many terms cost too much to be compared with what they were made from
+    /// how many terms cost to much to be compared with what they were made from
     pub unheld: u32,
     /// the words of a panic while terms were compared with what they were made from, which moves no verdict
     pub hold_broke: Option<String>,
@@ -199,7 +199,7 @@ pub struct Made {
     pub unfolded: Vec<(u32, u64)>,
     /// the longest first
     pub solved_late: Vec<SolvedLate>,
-    /// of a run of many steps: the solutions that took long to write out, the largest first
+    /// of a run of many steps: the solutions that tok long to write out, the largest first
     pub large: Vec<SolvedLate>,
     /// the most steps first
     pub own_work: Vec<OwnWork>,
@@ -211,7 +211,7 @@ pub struct Made {
 }
 
 /// A blank with its place, its origin and its binder's name (s7 §7.1). `steps`: in `solved_late`, how long comparisons went on without
-/// it; in `large`, how long writing its solution took.
+/// it; in `large`, how long writing its solution tok.
 #[derive(Clone, Debug)]
 pub struct SolvedLate {
     pub at: Place,
@@ -220,7 +220,7 @@ pub struct SolvedLate {
     pub steps: u64,
 }
 
-/// Work that no text asks for by name, where it took many steps (s7 §7.1).
+/// Work that no text asks for by name, where it tok many steps (s7 §7.1).
 #[derive(Clone, Debug)]
 pub struct OwnWork {
     pub doing: Doing,
@@ -297,7 +297,7 @@ pub enum HoleIs {
     Goal {
         blank: Blank,
         boundary: Vec<(Shown, Shown, Option<Shown>)>,
-        probe: Option<bool>,
+        probe: Option<bol>,
         /// the signature's implicit binders that lie ahead, past an explicit one
         ahead: Vec<Thing>,
     },
@@ -305,7 +305,7 @@ pub enum HoleIs {
     Unreachable(Shown),
 }
 
-/// The instances that a look-up at a hole would find: a print of its goal may leave them out.
+/// The instances that a lok-up at a hole would find: a print of its goal may leave them out.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FoundAgain {
     /// instance variables
@@ -354,7 +354,7 @@ pub enum Shows {
     Field {
         record: u32,
         k: u32,
-        given: bool,
+        given: bol,
     },
     /// the node's term, and its type unless it is a pretype
     Term(Shown, Option<Shown>),
@@ -390,7 +390,7 @@ pub struct Filled {
     pub of: Option<TmId>,
     /// what stands there; if it is not `read`, only its context counts
     pub term: Shown,
-    pub read: bool,
+    pub read: bol,
 }
 
 /// Said beside a verdict, whatever it is.
@@ -429,7 +429,7 @@ pub enum Dead {
     Binders,
     /// the body of a clause, with the patterns after the hypothesis, and perhaps a `where` block
     Patterns {
-        block: bool,
+        block: bol,
     },
     /// the rest of a telescope
     Telescope,
@@ -443,16 +443,16 @@ pub enum NoteKind {
     VariableLikeAConstructor {
         var: Var,
         sort: crate::ids::Sort,
-        in_a_match: bool,
+        in_a_match: bol,
     },
-    /// the same is not known, since the variable's type takes too long to compute
+    /// the same is not known, since the variable's type takes to long to compute
     VariableAtADearType(Var),
     /// this text stands under this face, which can never hold, and is neither checked nor used
     NeverHolds(Shown, TmId, Dead),
     /// a name on an `unfolding` line or in `unfold … in` that unfolds nothing
     UnfoldsNothing,
     SignatureNotAdmitted,
-    /// the cases of this `elim` were not put to the kernel, since too many others nest in it (s6 §6.8)
+    /// the cases of this `elim` were not put to the kernel, since to many others nest in it (s6 §6.8)
     NestNotChecked,
     /// a tactic's, by its number in [`Made::remarks`]
     Tactic(u32),

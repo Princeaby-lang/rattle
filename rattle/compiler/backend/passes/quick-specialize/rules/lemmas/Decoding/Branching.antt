@@ -22,29 +22,29 @@ from Rattle.specializer_rules.specs.Lemmas.Decoding.Points use later_itself
 from Rattle.specializer_rules.specs.Moves use
     CanFork, Fork, IsSwitching, Takes, arm_of, in_arm, joined as held_after, key_of, marker
 from Rattle.specializer_rules.specs.Open use AreLike, row
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Denotation use run_arms
 from RattleDenotation.Expressions use Locals, read
 from RattleLanguage.Options use all, find, is_some
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Arms, Body, Operand, Statement, arm, operand, otherwise, skip, store, switch, unreachable, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_fault
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_single
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_fault
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides
+from RattleMirOptimizer.Profs.Locals.Simulation use run_single
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
 from RattleSpecializer.Code use Op, Span, Store
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Frame
 from RattleTables.Table use IsIn
 from RattleTrees.Node use fault
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind
+from RattleTrees.Profs.Tree use fault-bind, pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -107,7 +107,7 @@ takes_arm side all (arm keys body rest) first key m (own, found, _, same, others
 
     by_test :
         run_arms side.context side.types rest key m ≡ run side (nth_arm rest later) m
-        → (test : Bool)
+        → (test : Bol)
         → cond test (run side body m) (run_arms side.context side.types rest key m)
           ≡ run side (nth_arm (arm keys body rest) (cond test 0 (suc later))) m
     by_test _ true = refl
@@ -129,7 +129,7 @@ cut_runs : (side : Side) {written arms : Arms} (key : ℕ) (m : Locals)
 cut_runs _ _ _ uncut = inl refl
 cut_runs side key m (cut_here {keys} {body} {rest}) = by_test (is_some (find (eqb key) keys))
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → let runs = cond test (run side body m) (run side (unreachable ⨾ rest) m) in
           (runs ≡ run side body m) ⊎ (runs ≡ node fault)
     by_test true = inl refl
@@ -140,7 +140,7 @@ cut_runs side key m (cut_later {keys} {body} {written} {arms} cut) =
     by_test :
         let later = run_arms side.context side.types written key m in
         (later ≡ run_arms side.context side.types arms key m) ⊎ (later ≡ node fault)
-        → (test : Bool)
+        → (test : Bol)
         → let runs = cond test (run side body m) later in
           (runs ≡ cond test (run side body m) (run_arms side.context side.types arms key m))
           ⊎ (runs ≡ node fault)
@@ -176,7 +176,7 @@ mod _ (side : Side) {all : Store} {s : Statement} {test : Operand} {first : ℕ}
   without_key : key_of first x ≡ none → run side (s ⨾ skip) m ≡ node fault
   without_key p = elim fork.is [
     | inl (is_cond, a, b, is, _) ↦
-        let no_test : as_bool x ≡ none = grind_qf only (p, is_cond) in
+        let no_test : as_bol x ≡ none = grind_qf only (p, is_cond) in
         rw is (
           run_single side.context side.types (Statement.cond test a b) m
           ∙ rw (reads, no_test) (fault-bind _))
@@ -198,7 +198,7 @@ mod _ (side : Side) {all : Store} {s : Statement} {test : Operand} {first : ℕ}
   with_key key p = elim fork.is [
     | inl (is_cond, a, b, is, same) ↦
         let (holds, has, is_key) =
-          bind_found (as_bool x) _ (subst (λ n. key_of n x ≡ some key) is_cond p) in
+          bind_found (as_bol x) _ (subst (λ n. key_of n x ≡ some key) is_cond p) in
         inl (
           rw (is, same, sym (some-injective _ key is_key))
             (run_single side.context side.types (Statement.cond test a b) m
@@ -218,7 +218,7 @@ mod _ (side : Side) {all : Store} {s : Statement} {test : Operand} {first : ℕ}
       by_first zero never = absurd (omega only never)
       by_first (suc _) _ = refl
 
-      by_test : (a b : Body) (holds : Bool)
+      by_test : (a b : Body) (holds : Bol)
           → cond holds (run side a m) (run side b m)
             ≡ run_arms side.context side.types (arm [ 1 ] a (otherwise b)) (cond holds 1 0) m
       by_test _ _ true = refl
@@ -258,7 +258,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
           (λ i t now l left (_, _, (m, (agree, holds, facts), is)) next.
             let (x, reads) =
               some_found (read source.context m test) (grind_qf only (is_read m holds)) in
-            let doomed : run source (s ⨾ skip) m ≡ node fault
+            let domed : run source (s ⨾ skip) m ≡ node fault
                 → Hides scene.setting (scene.Last i) now t left =
               λ faults.
                 hides_at refl
@@ -274,9 +274,9 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
                       | inl taken ↦
                           next now left (later_itself scene is_world source accepts.is_source now l)
                             (λ _ q. q) (m, (agree, (holds, (x, key, reads, p, taken)), facts), is)
-                      | inr faults ↦ doomed faults
+                      | inr faults ↦ domed faults
                     ]
-                    | none ↦ λ p. doomed (without_key source fork m x reads p)
+                    | none ↦ λ p. domed (without_key source fork m x reads p)
                   ])
               refl)
           here.under_way;
@@ -340,8 +340,8 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
       }
 
       pub can_fork :
-          IsAt scene source start keyed → closed.floor ≡ start.floor → CanFork scene fork_of
-      can_fork here floor =
+          IsAt scene source start keyed → closed.flor ≡ start.flor → CanFork scene fork_of
+      can_fork here flor =
           let own = here.at_hand (value, test) listed in
           record {
             under_way = here.under_way;
@@ -364,7 +364,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               listed = λ index. keys_are_listed it.store arms first index fork.keys;
             };
             after = λ _ p. p;
-            floor = floor;
+            flor = flor;
           }
 
       pub read_arm : (done : ℕ) (held : Option Held) (between opened last : State)
@@ -376,13 +376,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               × Unit {1}
             → (opened.out ≡ between.out ++ [ marker Op.case (length start.out) ])
               × (RowsLast between.out last.out × Lasts start last)
-              × (last.floor ≡ between.floor)
+              × (last.flor ≡ between.flor)
               × (row last.out (length between.out) ≡ marker Op.case (length start.out))
             → Foresees scene last
             → ReadsBody arm_scene source visit.watched labels opened last (nth_arm arms done)
             → IsSwitching scene fork_of (suc done) (held_after held last) last
       read_arm done held between opened last switching assigns (way, alive, _)
-            (out, lasts, floor, case) foreseen reads =
+            (out, lasts, flor, case) foreseen reads =
           let arm_scene = in_arm scene fork_of (length between.out) done in
           let own = switching.can_fork.has_test in
           let inner =
@@ -411,7 +411,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
                 (subst (λ rows. AreLike (λ target. target) between.out rows 0 (length between.out))
                   (sym out) (row_is_like between _))
                 λ position p q. inner.earlier position p (omega only q),
-              floor, case)
+              flor, case)
             foreseen inner.under_way λ _. (inner.among, λ _ _ _ _ (_, _, here). here)
         where
           accepts_inside : Accepts (in_arm scene fork_of (length between.out) done) visit labels

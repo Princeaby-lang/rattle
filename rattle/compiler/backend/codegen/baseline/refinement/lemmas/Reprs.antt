@@ -19,24 +19,24 @@ from RattleIeee.Float use Format, binary32, binary64
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Layout use both_true
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Layout use both_true
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use
     IntTy, TermIndex, Ty, generic, i128, isize, non_null, raw_pointer, u128, usize
 from RattleLanguage.Target use signed_word, unsigned_word, x86_64
-from RattleLanguage.Types use Concrete, Declarations, lookup, scalar
+from RattleLanguage.Types use Concrete, Declarations, lokup, scalar
 from RattleLanguage.Value use
-    Value, bool, eqb_Format, eqb_IntTy, fits, float, int, maybe_nan, ptr, unit
+    Value, bol, eqb_Format, eqb_IntTy, fits, float, int, maybe_nan, ptr, unit
 from RattleLists.Cases use of_cond
-from RattleTables.Proofs.Lists use value_in
-from native.Bool use leb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from RattleTables.Profs.Lists use value_in
+from native.Bol use leb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev pub is_scalar_type : Concrete → Bool
+abbrev pub is_scalar_type : Concrete → Bol
 is_scalar_type (scalar _) = true
 is_scalar_type _ = false
 
@@ -50,7 +50,7 @@ HasRepr this (fixed_repr size shape) value =
     × (word_passing (type_of value) ≡ by_address)
     × (is_scalar_type (type_of value) ≡ is_long this.plan.shapes (fixed_repr size shape))
 HasRepr this (open_repr term) value =
-    (ty : Concrete) × (lookup this.environment term ≡ some ty)
+    (ty : Concrete) × (lokup this.environment term ≡ some ty)
     × (value_size (the_declarations this) value ≡ type_size (the_declarations this) ty)
     × (word_passing (type_of value) ≡ word_passing ty)
     × (is_scalar_type (type_of value) ≡ is_scalar_type ty)
@@ -94,7 +94,7 @@ mod _ {linked : Linked} (this : Activation linked) where
   same_format binary64 binary32 same = absurd (cc only same)
 
   passes_test :
-      {A : Type 0} (b : Bool) (option : Option A) → is_some (cond b option none) ≡ true → b ≡ true
+      {A : Type 0} (b : Bol) (option : Option A) → is_some (cond b option none) ≡ true → b ≡ true
   passes_test true _ _ = refl
   passes_test false _ found = found
 
@@ -122,7 +122,7 @@ mod _ {linked : Linked} (this : Activation linked) where
   repr_of_scalar_type :
       (ty : Ty) (value : Value) → IsOf (scalar ty) value → HasRepr this (known ty) value
   repr_of_scalar_type Ty.unit unit _ = refl
-  repr_of_scalar_type Ty.bool (bool _) _ = refl
+  repr_of_scalar_type Ty.bol (bol _) _ = refl
   repr_of_scalar_type raw_pointer (ptr _) _ = refl
   repr_of_scalar_type non_null (ptr _) _ = refl
   repr_of_scalar_type (Ty.int ty) (int own n) is_of =
@@ -161,7 +161,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         which)
 
   mod _ (term : TermIndex) (ty : Concrete) (value : Value)
-      (is_term : lookup this.environment term ≡ some ty) (is_of : IsOf ty value) where
+      (is_term : lokup this.environment term ≡ some ty) (is_of : IsOf ty value) where
     is_open : HasRepr this (open_repr term) value
     is_open =
         let (same_size, which) = own_type ty value is_of in
@@ -231,9 +231,9 @@ mod _ {linked : Linked} (this : Activation linked) where
       → has_type (the_context this) value ty ≡ true
       → HasRepr this (repr_of this.plan.shapes ty) value
   repr_of_type (generic term) value is_typed =
-      (elim (lookup this.environment term)
+      (elim (lokup this.environment term)
           as (λ found.
-            lookup this.environment term ≡ found
+            lokup this.environment term ≡ found
             → is_some (
                 bind (bind found (layout_of (the_declarations this)))
                   λ layout. layout.encode 0 value)
@@ -253,7 +253,7 @@ mod _ {linked : Linked} (this : Activation linked) where
         this.host.is_linked.is_for_x86
         (repr_of_scalar_type (Ty.int (signed_word (the_declarations this).target)) value is_typed)
   repr_of_type Ty.unit value is_typed = repr_of_scalar_type Ty.unit value is_typed
-  repr_of_type Ty.bool value is_typed = repr_of_scalar_type Ty.bool value is_typed
+  repr_of_type Ty.bol value is_typed = repr_of_scalar_type Ty.bol value is_typed
   repr_of_type raw_pointer value is_typed = repr_of_scalar_type raw_pointer value is_typed
   repr_of_type non_null value is_typed = repr_of_scalar_type non_null value is_typed
   repr_of_type (Ty.int ty) value is_typed = repr_of_scalar_type (Ty.int ty) value is_typed

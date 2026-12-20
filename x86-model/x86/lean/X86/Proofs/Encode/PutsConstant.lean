@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsPrefix
+public import X86.Profs.Encode.PutsPrefix
 
 /-! Readers of constants. -/
 
@@ -49,7 +49,7 @@ theorem bytes {n} {v : Bits n} (k : n % 8 == 0) : Puts immSlots (parse (Parser.u
   const rfl fun _ _ _ _ _ => by rw [run_parse, unsigned_sound (eq_of_beq k)]; rfl
 theorem unsigned {n} {v : Bits n} (k : n % 8 == 0 && n ≤ᵇ 64) :
     Puts immSlots (Field.unsigned n) v (Encode.unsigned v) :=
-  have k := Bool.and_eq_true_iff.1 k
+  have k := Bol.and_eq_true_iff.1 k
   (bytes k.1).map.to (zext_zext (by simpa using k.2) v)
 theorem imm8 {v} : Puts immSlots Field.imm8 v (Encode.imm8 v) := unsigned rfl
 

@@ -4,7 +4,7 @@
 
 use common::{Bits, Code};
 
-/// So many bits index the root, and the next four a subtable.
+/// So many bits index the rot, and the next four a subtable.
 const ROOT_BITS: usize = 11;
 const ROOT: usize = 2048;
 const SUB: usize = 16;
@@ -70,7 +70,7 @@ impl Numbers {
 #[derive(Drop)]
 pub struct Table {
     pub code: Code,
-    pub root: [Entry; ROOT],
+    pub rot: [Entry; ROOT],
     pub subs: [[Entry; SUB]; 288],
 }
 
@@ -78,7 +78,7 @@ impl Table {
     pub fn new() -> Table {
         Table {
             code: Code::new(),
-            root: [EMPTY; ROOT],
+            rot: [EMPTY; ROOT],
             subs: [[EMPTY; SUB]; 288],
         }
     }
@@ -88,14 +88,14 @@ impl Table {
         ensures same { self.new.code ≡ self.old.code }
         ensures filled { specs.Filled self.new numbers.first numbers.extras.now }
     {
-        let (code, root, subs) = (&self.code, &mut self.root, &mut self.subs);
-        let mut k = fill_root(code, numbers, root);
+        let (code, rot, subs) = (&self.code, &mut self.rot, &mut self.subs);
+        let mut k = fill_rot(code, numbers, rot);
         let (mut bits, mut count) = (ROOT_BITS + 1, 0);
         'levels: while bits <= 15 {
             'symbols: while k < code.first[bits + 1] as usize {
                 let word = code.words[k] as usize;
-                count = link(root, subs, word % ROOT, count);
-                let sub = root[word % ROOT].symbol;
+                count = link(rot, subs, word % ROOT, count);
+                let sub = rot[word % ROOT].symbol;
                 if sub >= LINK {
                     let entry = numbers.entry(code.sorted[k], bits);
                     fill_slots(
@@ -113,16 +113,16 @@ impl Table {
     }
 
     #[inline(always)]
-    pub fn look(&self, bits: Bits) -> Entry
-        ensures some { result ≡ specs.root_at self.now.root bits.word }
+    pub fn lok(&self, bits: Bits) -> Entry
+        ensures some { result ≡ specs.rot_at self.now.rot bits.word }
         ensures next {
-            (input : List ℕ) → specs.Reads input bits 11 → result ≡ specs.root_at self.now.root (specs.next input bits)
+            (input : List ℕ) → specs.Reads input bits 11 → result ≡ specs.rot_at self.now.rot (specs.next input bits)
         }
     {
-        self.root[(bits.word % ROOT as u64) as usize]
+        self.rot[(bits.word % ROOT as u64) as usize]
     }
 
-    /// The symbol that the bits start with, from the root's entry for them.
+    /// The symbol that the bits start with, from the rot's entry for them.
     #[inline(always)]
     pub fn follow(&self, entry: Entry, bits: Bits) -> Entry
         requires { entry.symbol < 512 + 288 }
@@ -130,7 +130,7 @@ impl Table {
             (input extras : List ℕ) (first : ℕ)
             → specs.Filled self.now first extras
             → specs.Reads input bits 15
-            → entry ≡ specs.root_at self.now.root (specs.next input bits)
+            → entry ≡ specs.rot_at self.now.rot (specs.next input bits)
             → specs.Finds self.now first extras (specs.next input bits) result
         }
     {
@@ -142,18 +142,18 @@ impl Table {
 }
 
 /// The short codes, a length at a time. It gives the place after them in `code.sorted`.
-fn fill_root(code: &Code, numbers: Numbers, root: &mut [Entry; ROOT]) -> usize
+fn fill_rot(code: &Code, numbers: Numbers, rot: &mut [Entry; ROOT]) -> usize
     requires { specs.Canonical code.now }
     ensures past { specs.get_or code.now.first 12 0 ≤ result }
-    ensures says { specs.Sound (specs.lengths_of code.now) numbers.first numbers.extras.now result 11 root.new }
+    ensures says { specs.Sound (specs.lengths_of code.now) numbers.first numbers.extras.now result 11 rot.new }
 {
-    root[0] = EMPTY;
+    rot[0] = EMPTY;
     let (mut bits, mut k) = (0, code.first[1] as usize);
     'levels: while bits < ROOT_BITS {
-        widen(root, bits);
+        widen(rot, bits);
         bits += 1;
         'symbols: while k < code.first[bits + 1] as usize {
-            root[code.words[k] as usize] = numbers.entry(code.sorted[k], bits);
+            rot[code.words[k] as usize] = numbers.entry(code.sorted[k], bits);
             k += 1;
         }
     }
@@ -161,30 +161,30 @@ fn fill_root(code: &Code, numbers: Numbers, root: &mut [Entry; ROOT]) -> usize
 }
 
 /// Takes one more bit, which no entry depends on.
-fn widen(root: &mut [Entry], bits: usize)
-    requires { bits < 11 × (length root.old ≡ 2048) }
-    ensures { (x : ℕ) → specs.entry_at root.new (x % 2 ^ (bits + 1)) ≡ specs.entry_at root.old (x % 2 ^ bits) }
+fn widen(rot: &mut [Entry], bits: usize)
+    requires { bits < 11 × (length rot.old ≡ 2048) }
+    ensures { (x : ℕ) → specs.entry_at rot.new (x % 2 ^ (bits + 1)) ≡ specs.entry_at rot.old (x % 2 ^ bits) }
 {
     let size = 1 << bits;
-    let (from, to) = root.split_at_mut(size);
+    let (from, to) = rot.split_at_mut(size);
     to.split_at_mut(size).0.copy_from_slice(from);
 }
 
 /// Gives an empty place the subtable after the first `count`.
-fn link(root: &mut [Entry; ROOT], subs: &mut [[Entry; SUB]; 288], at: usize, count: usize) -> usize
+fn link(rot: &mut [Entry; ROOT], subs: &mut [[Entry; SUB]; 288], at: usize, count: usize) -> usize
     requires { at < 2048 × count < 288 }
     ensures few { result ≤ count + 1 }
-    ensures taken { (specs.entry_at root.new at).symbol ≢ 511 }
+    ensures taken { (specs.entry_at rot.new at).symbol ≢ 511 }
     ensures keeps {
         (ls extras : List ℕ) (first k : ℕ)
-        → specs.Linked ls first extras k count root.old subs.old
-        → specs.Linked ls first extras k result root.new subs.new
+        → specs.Linked ls first extras k count rot.old subs.old
+        → specs.Linked ls first extras k result rot.new subs.new
     }
 {
-    if root[at].symbol != NOTHING {
+    if rot[at].symbol != NOTHING {
         return count;
     }
-    root[at] = Entry {
+    rot[at] = Entry {
         total: 0,
         before: 0,
         symbol: LINK + count as u16,

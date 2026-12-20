@@ -27,7 +27,7 @@ from RattleContractsTests.Threads.Fifo.Protocol {𝓁} use
 from RattleLanguage.Operators use binary_value
 from RattleLanguage.Syntax use
     Arms, BinaryOp, Function, Intrinsic, Rvalue, Statement, Ty, acquire_release, arm, binary,
-    constant, copy, intrinsic, loop, raw_pointer, return, skip, strict, switch, u32, wrapping,
+    constant, copy, intrinsic, lop, raw_pointer, return, skip, strict, switch, u32, wrapping,
     ◌⨾◌ as ◌⨟◌
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee, Pointer, Value, ptr
@@ -36,7 +36,7 @@ from RattleOwnership.Alive {𝓁} use alive
 from RattleOwnership.Formula {𝓁} use Formula, Row, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Meaning {𝓁} use mean
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Tokens use Token
@@ -50,17 +50,17 @@ from RattleSep.Statements.Waiting {𝓁} use staying, waiting_for
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use frunning, the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, assuming, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use cases, have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, assuming, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use cases, have, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleTriples.Measure use no_calls
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use Excuse, its_own
 from RattleTriples.Obligations use Futex, IsBelow, Obligation, PrecedesAll, is_kept
 from RattleTypes.Rules.Words {𝓁} use word_for_twice
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Option use some
@@ -82,13 +82,13 @@ by_turn o x = binary o (Ty.int u32) (copy x) (constant (Ty.int u32) 2147483648)
 
 abbrev pub ticket_lock : Function
 ticket_lock =
-    fn [ raw_pointer ] Ty.unit [ Ty.int u32, Ty.int u32, Ty.int u32, Ty.int u32, Ty.bool ]
+    fn [ raw_pointer ] Ty.unit [ Ty.int u32, Ty.int u32, Ty.int u32, Ty.int u32, Ty.bol ]
       λ word old ahead turn now is_same.
         old ≔ add_to word 1
         ⨟ ahead ≔ by_turn (BinaryOp.rem strict) old
         ⨟ switch (copy ahead) (arm [ 0 ] (return (constant Ty.unit 0) ⨟ skip) (Arms.otherwise skip))
         ⨟ turn ≔ by_turn (BinaryOp.div strict) old
-        ⨟ loop (
+        ⨟ lop (
             now ≔ add_to word 0
             ⨟ now ≔ by_turn (BinaryOp.div strict) now
             ⨟ is_same ≔ binary BinaryOp.eq (Ty.int u32) (copy now) (copy turn)
@@ -119,13 +119,13 @@ mod _ ⦃D : Declarations⦄ where
     pre = λ record { lower = z } arguments.
         fgiven ([ ptr z.0 ] ≡ arguments) (frunning z.1 z.2 (flock l guarded z.0 ⋆ fseat l));
     post = λ record { lower = z } _.
-        fsome (Bool × Ticket)
+        fsome (Bol × Ticket)
           λ y. frunning z.1 (holding l y.1 z.2) (fticket (l.slot y.0) (served y.1) ⋆ guarded);
   }
 
   abbrev pub ticket_unlock_spec : Lock → Formula → Row
   ticket_unlock_spec l guarded = record {
-    Ghost = Lift {0, 𝓁} (Pointer × Token × Thread × Bool × Ticket);
+    Ghost = Lift {0, 𝓁} (Pointer × Token × Thread × Bol × Ticket);
     claim = λ record { lower = z }. record { thread = z.2.id; fold = returns no_calls };
     parameters = [ raw_pointer_type ];
     result = unit_type;
@@ -152,12 +152,12 @@ abbrev pub ticket_crate : Crate
 ticket_crate =
     crate ticket_exports [ (ticket_lock_id, ticket_lock), (ticket_unlock_id, ticket_unlock) ]
 
--- ---- The proofs
+-- ---- The profs
 
-abbrev bit_of : Bool → Value
+abbrev bit_of : Bol → Value
 bit_of turn = u32_of (cond turn 1 0)
 
-parts_of : (turn : Bool) (q : Queue)
+parts_of : (turn : Bol) (q : Queue)
     → (binary_value (BinaryOp.div strict) (word_of turn q) (u32_of 2147483648) ≡ some (bit_of turn))
       × (binary_value (BinaryOp.rem strict) (word_of turn q) (u32_of 2147483648)
           ≡ some (u32_of (queue_length q)))
@@ -165,9 +165,9 @@ parts_of true nobody = (refl, refl)
 parts_of false nobody = (refl, refl)
 parts_of _ _ = (refl, refl)
 
-compared : (turn : Bool)
-    → (binary_value BinaryOp.eq (bit_of turn) (bit_of turn) ≡ some (Value.bool true))
-      × (binary_value BinaryOp.eq (bit_of (not turn)) (bit_of turn) ≡ some (Value.bool false))
+compared : (turn : Bol)
+    → (binary_value BinaryOp.eq (bit_of turn) (bit_of turn) ≡ some (Value.bol true))
+      × (binary_value BinaryOp.eq (bit_of (not turn)) (bit_of turn) ≡ some (Value.bol false))
 compared true = (refl, refl)
 compared false = (refl, refl)
 
@@ -203,7 +203,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             computing refl (parts_of z.0 nobody).1
             switching refl
             returning refl
-            finishing [ "alive", "thread", "ticket", "guarded" ] (choosing _ (z.0, z.1) itself)
+            finishing [ "alive", "thread", "ticket", "guarded" ] (chosing _ (z.0, z.1) itself)
           z ← obtain "joined" itself
           let mine = behind z.1 z.2
           let debts : List Obligation = duty l mine ∷ t.owes
@@ -219,9 +219,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             size = λ _. 0;
           }
           round ←
-              waiting_for in_the_queue (λ _. (is_kept (duty l z.1), 0)) tt [ "joined" ] "loop" refl
+              waiting_for in_the_queue (λ _. (is_kept (duty l z.1), 0)) tt [ "joined" ] "lop" refl
                 itself
-          have [ "loop" ] [ "ticket", "owes" ] itself
+          have [ "lop" ] [ "ticket", "owes" ] itself
           have [ "lock" ] [ "lock", "word" ] (word_for_twice [] (int_type u32) g.0 C)
           now ←
               on_word C τ (λ v. alive τ ∗ after_polling l guarded z.0 round.1 z.1 z.2 v) "word"
@@ -244,7 +244,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                   allowed = (inr (refl, omega), below_all (in_line l z.1.position) t.owes g.3);
                 } in
                 repeating (staying tt) [ "owes", "polled" ] refl
-                  (choosing _ excuse (mono itself (assuming _ _ _ itself) ⨾ add_emp)) itself refl
+                  (chosing _ excuse (mono itself (assuming _ _ _ itself) ⨾ add_emp)) itself refl
             absurd cc
           y ← obtain "polled" itself
           have [ "ambient", "owes" ] [ "thread" ] itself
@@ -253,7 +253,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           computing refl (compared z.0).1
           _ ← branching refl λ is_same. absurd cc
           returning refl
-          finishing [ "alive", "thread", "polled" ] (choosing _ (not z.0, mine) itself)
+          finishing [ "alive", "thread", "polled" ] (chosing _ (not z.0, mine) itself)
 
   unlock_meets :
       (l : Lock) (guarded : Formula) → Implements ticket_unlock [] (ticket_unlock_spec l guarded)

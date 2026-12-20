@@ -31,14 +31,14 @@ from RattleOwnership.Meaning {𝓁} use own, shared
 from RattleOwnership.Model use Model, left_of, listed, nil, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, item, nothing
 from RattleOwnership.Needs use Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.References use scalar_model, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Values use HasVariants, int_type
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room, tag_place
+from RattleSep.Places.Laws {𝓁} use points_rom, tag_place
 from RattleSep.Places.Typing use declared_variants
 from RattleSep.Statements.Accesses {𝓁} use loading, releasing, reserving, storing
 from RattleSep.Statements.Effects {𝓁} use addressing
@@ -47,10 +47,10 @@ from RattleSep.Statements.Symbolic use by_impl
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, alone, along, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each
+from RattleSpecs.Profs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Measure use
@@ -60,12 +60,12 @@ from RattleTypes.Builtin.Owned {𝓁} use
     Represented, data_in, data_unpack, place_in, represented_in, represented_out, scalar_in,
     scalar_out, variants_named
 from RattleTypes.Builtin.Shared {𝓁} use
-    lend_shared, look_data, look_represented, look_scalar, read_close, read_open, shared_back,
+    lend_shared, lok_data, lok_represented, lok_scalar, read_close, read_open, shared_back,
     variant_open
 from RattleTypes.Lifetime use meet_left, ⊑_meet, ⊑_refl
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -191,17 +191,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost) 
                 (variant_concretes (variants_named NodeFields)) =
               declared_variants (me.has_types branch_type branch_definition refl) _ refl
           have [ "pre" ] [ "node" ] (first _)
-          update [ "node", "alive" ] [ "node", "alive" ] (look_represented _ _ _ is_node live)
+          update [ "node", "alive" ] [ "node", "alive" ] (lok_represented _ _ _ is_node live)
           z ← obtain "node" itself
           have [ "node" ] [ "node" ] (along (λ r. shared NodeFields g.1 r g.2) (sym z.1))
           update [ "node", "alive" ] [ "node", "alive" ]
-              (look_data (variants_named NodeFields) τ (as_fields g.0) g.2 declared live)
+              (lok_data (variants_named NodeFields) τ (as_fields g.0) g.2 declared live)
           have [ "node" ] [ "tag", "label", "kids" ] itself
           update [ "tag", "alive" ] [ "tag" ] (variant_open _ _ _ _ _ live)
           _ ← obtain "tag" itself
           is_place ← learn [ "tag" ] (second _ ⨾ tag_place _ _ _ _)
           update [ "tag" ] [ "alive" ] (read_close _ _ _ _)
-          update [ "label", "alive" ] [ "label", "alive" ] (look_scalar _ _ _ _ live)
+          update [ "label", "alive" ] [ "label", "alive" ] (lok_scalar _ _ _ _ live)
           v ← obtain "label" itself
           update [ "label", "alive" ] [ "label" ] (read_open _ _ _ _ _ live)
           _ ← obtain "label" itself
@@ -260,14 +260,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost) 
           assigning refl
           assigning refl
           let kids = aggregate (list_of node_concrete) 1 (to_values [ head, tail ])
-          have [ "head", "tail" ] [ "root" ] (
+          have [ "head", "tail" ] [ "rot" ] (
               labeled 7 (listed [ leaf ]) kids (
                 mono itself alone
                 ⨾ data_in (ListEnum Node) (variant 1 [ leaf, nil ]) kids refl
                 ⨾ represented_in _ is_list refl))
           p ← reserving "node" "slot" refl
           storing "node" refl itself
-          have [ "node", "root" ] [ "node" ] (place_in _ _ _ Node)
+          have [ "node", "rot" ] [ "node" ] (place_in _ _ _ Node)
           update [ "alive" ] [ "alive" ] (begin_lifetime _ _)
           a ← obtain "alive" itself
           let κ = a ∷ τ.lifetime
@@ -283,7 +283,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (cost : Cost) 
           rewriting 1 refl (sym shape.value_is)
           assigning refl
           returning refl
-          releasing "node" "slot" refl (mono (for_each λ v. first _ ⨾ points_room _ _ _) itself)
+          releasing "node" "slot" refl (mono (for_each λ v. first _ ⨾ points_rom _ _ _) itself)
           leaving [ "copy" ] refl (first _ ⨾ scalar_out _ _ _)
 
   pub nodes_proved : Proved (node_crate cost)

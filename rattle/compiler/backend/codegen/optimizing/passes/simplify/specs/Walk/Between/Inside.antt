@@ -10,7 +10,7 @@ from Rattle.mid.specs.Shape use end_regs
 from Rattle.mid.types use Inst, Operand, Reg-Type as Reg, Term
 from Rattle.simplify.specs.Checks.Forming use Earlier, Listed, depth_of, edges_into, place
 from Rattle.simplify.specs.Walk.Between.Block use
-    At_source, Books, Ended, IsMemory, Keeping, NamesBelow, NoMore, NthOf, Opens, Paying, Point,
+    At_source, Boks, Ended, IsMemory, Keeping, NamesBelow, NoMore, NthOf, Opens, Paying, Point,
     Setting, Speaking, Stands, Stays, StrictOk, Works, block_at, bound_at, claimed_in, code_in,
     entered_at, facts_of, input_at, join_of, open_lines, opens_at, order_in, parent_in, parent_raw,
     said_of, source_end, source_of
@@ -32,7 +32,7 @@ from Rattle.walk_theory.specs.Walked use Above, NameFree, SourceClear, Strict, T
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -119,7 +119,7 @@ pub record Ledger (S : Setting) (i : ℕ) (L : Log) (E : ℕ → Ended) : Type 0
       → Passes (L.settled a)
       → parent_in S a ≡ some p
       → (E a).facts ≡ L.facts a ++ (E p).facts
-  pub root_lists : Passes (L.settled 0) → (E 0).facts ≡ L.facts 0
+  pub rot_lists : Passes (L.settled 0) → (E 0).facts ≡ L.facts 0
   pub ends : (a : ℕ) → Passes (L.settled a) → (E a).end ≡ (E a).code.1
   pub spoke : (a : ℕ) → Passes (L.settled a) → All (λ f. f ∈ (E a).all) (E a).facts
   pub sourced : (a : ℕ)
@@ -144,9 +144,9 @@ pub record Ledger (S : Setting) (i : ℕ) (L : Log) (E : ℕ → Ended) : Type 0
       → (E a).values.nlog ≤ (E c).values.nlog
 
 -- What ties the tables of the moment to the ledger: the walk stands at line k of the ith block, and
--- live says which blocks above it have not ended for good.
+-- live says which blocks above it have not ended for god.
 pub record Tied (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w : Walker) (L : Log)
-    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever : ℕ → Bool) : Type 0 where
+    (E : ℕ → Ended) (h : ℕ → ℕ → Known) (ever : ℕ → Bol) : Type 0 where
   pub works : Works S w
   pub codes : (b : ℕ) → b < S.f.nblocks → Passes (L.settled b) → code_in (out_of w) b ≡ (E b).code
   pub runs : (b j : ℕ)
@@ -201,7 +201,7 @@ pub record Tied (S : Setting) (i k : ℕ) (live marked : ℕ → Type 0) (w : Wa
       → (v : Operand) (k : Known) → input_at w n ≡ Inputs.Same v k
       → Has ever v
   pub homes_in : (x : ℕ) → Passes (ever x) → has (order_in S) (home_at (values_of w) x).id ≡ true
-  pub books : Books S (tables_of w).phis (tables_of w).edges.entered L.due E
+  pub boks : Boks S (tables_of w).phis (tables_of w).edges.entered L.due E
   pub fresh : (x : ℕ)
       → x < S.f.nregs
       → ¬ Passes (ever x)
@@ -240,15 +240,15 @@ pub record Gone (S : Setting) (i : ℕ) (w : Walker) : Type 0 where
   pub log : Log
   pub ended : ℕ → Ended
   pub history : ℕ → ℕ → Known
-  pub ever : ℕ → Bool
+  pub ever : ℕ → Bol
   pub ledger : Ledger S i log ended
   pub tied : Tied S i 0 (live_after S i) (live_after S i) w log ended history ever
   pub entered_only : (x : ℕ) → Passes (log.entered x) → Passes (log.settled x)
   pub homes_settled : (x : ℕ) → Passes (ever x) → Passes (log.settled (home_at (values_of w) x).id)
   pub empty : i ≡ 0 → (x : ℕ) → ¬ Passes (ever x)
-  pub root_names_lem : i ≡ 0 → (x : ℕ) → x < S.f.nregs → (name_at (values_of w) x).id ≡ x
-  pub root_inputs : i ≡ 0 → (r n : ℕ) → NthOf S r n → input_at w n ≡ Inputs.None
-  pub root_kept : i ≡ 0 → (l : ℕ) → l < S.f.nblocks → (entered_at w l).kept ≡ 0
+  pub rot_names_lem : i ≡ 0 → (x : ℕ) → x < S.f.nregs → (name_at (values_of w) x).id ≡ x
+  pub rot_inputs : i ≡ 0 → (r n : ℕ) → NthOf S r n → input_at w n ≡ Inputs.None
+  pub rot_kept : i ≡ 0 → (l : ℕ) → l < S.f.nblocks → (entered_at w l).kept ≡ 0
   pub rows_walked :
       (j : ℕ) → j < (table_of w).nentries → Listed S.a.dom i (row (table_of w) j).block.id
   pub counted : CountedTo S i w
@@ -325,7 +325,7 @@ pub record Opened (S : Setting) (i k : ℕ) (w : Walker) (g : Point) : Type 0 wh
       → never ∈ g.log.entry x
       → ¬ Above (skeleton (parent_raw S)) x (block_at S i)
   pub up_is : (p : ℕ) → parent_in S (block_at S i) ≡ some p → g.up ≡ (ended p).facts
-  pub up_root : block_at S i ≡ 0 → g.up ≡ []
+  pub up_rot : block_at S i ≡ 0 → g.up ≡ []
   pub walked_here : get_or (tables_of w).edges.walked (block_at S i) false ≡ true
 
 -- what stands of an operand of the source at a point: a register that a fact names, or a number
@@ -362,7 +362,7 @@ pub record Rewound (S : Setting) (i : ℕ) (w : Walker) : Type 0 where
   pub log : Log
   pub ended : ℕ → Ended
   pub history : ℕ → ℕ → Known
-  pub ever : ℕ → Bool
+  pub ever : ℕ → Bol
   pub block : w.block.id ≡ block_at S i
   pub ledger : Ledger S i log ended
   pub tied :
@@ -370,9 +370,9 @@ pub record Rewound (S : Setting) (i : ℕ) (w : Walker) : Type 0 where
   pub entered_only : (x : ℕ) → Passes (log.entered x) → Passes (log.settled x)
   pub homes_settled : (x : ℕ) → Passes (ever x) → Passes (log.settled (home_at (values_of w) x).id)
   pub empty : i ≡ 0 → (x : ℕ) → ¬ Passes (ever x)
-  pub root_names_lem : i ≡ 0 → (x : ℕ) → x < S.f.nregs → (name_at (values_of w) x).id ≡ x
-  pub root_inputs : i ≡ 0 → (r n : ℕ) → NthOf S r n → input_at w n ≡ Inputs.None
-  pub root_kept : i ≡ 0 → (l : ℕ) → l < S.f.nblocks → (entered_at w l).kept ≡ 0
+  pub rot_names_lem : i ≡ 0 → (x : ℕ) → x < S.f.nregs → (name_at (values_of w) x).id ≡ x
+  pub rot_inputs : i ≡ 0 → (r n : ℕ) → NthOf S r n → input_at w n ≡ Inputs.None
+  pub rot_kept : i ≡ 0 → (l : ℕ) → l < S.f.nblocks → (entered_at w l).kept ≡ 0
   pub rows_walked :
       (j : ℕ) → j < (table_of w).nentries → Listed S.a.dom i (row (table_of w) j).block.id
   pub counted : CountedTo S i w

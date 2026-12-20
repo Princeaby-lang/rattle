@@ -3,7 +3,7 @@
 -- Authors: Yaël Dillies
 -- Modified by Anthropic, 2026-12-13
 import Mathlib.Probability.CondVar
-/-! The one proof outside Basic/Real/Basic that names `Real.ofCauchy`: unification had unfolded the numeral 2. Copied from the imported file, changed. -/
+/-! The one prof outside Basic/Real/Basic that names `Real.ofCauchy`: unification had unfolded the numeral 2. Copied from the imported file, changed. -/
 open MeasureTheory Filter ProbabilityTheory
 open scoped ENNReal
 

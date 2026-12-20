@@ -1,17 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the loops over flags write and gather.
+-- What the lops over flags write and gather.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.body.specs.Internal.Paths use is_indexed
 from Rattle.body.specs.Lemmas.Built use all_at, built_parts, has_at_found
-from Rattle.body.specs.Lemmas.Paths use flag_is_position, of_root, root_is_stored
+from Rattle.body.specs.Lemmas.Paths use flag_is_position, of_rot, rot_is_stored
 use Rattle.body.specs.Lowering as Lower
 from Rattle.body.specs.Lowering use in_order, single
 from Rattle.body.specs.Meaning use numbers, statement_of
 from Rattle.body.specs.Moves use is_within, same_place
-from Rattle.body.specs.Storage use is_root
+from Rattle.body.specs.Storage use is_rot
 use Rattle.body.specs.Syntax
 from Rattle.body.types use
     handle-Variable as Variable, place-Entry as Entry, place-Place as Place,
@@ -19,13 +19,13 @@ from Rattle.body.types use
 from Rattle.lower.specs.Internal.Emitting use Writes, flags_after, flags_before, reached
 from Rattle.lower.specs.Internal.Flagging use AddsInOrder, IsAscending, TestsReach, has
 from Rattle.lower.specs.Internal.Scene use
-    Fits, Scene, flags_rooted_at, lang, number, place, tables, typed
+    Fits, Scene, flags_roted_at, lang, number, place, tables, typed
 from Rattle.lower.specs.Lemmas.Emitting.Ascending use
     has-append, picked_ascend, picked_by_either, same_members
 from Rattle.lower.specs.Lemmas.Emitting.Flags use
-    flag_of_place, flags_are_rooted, flags_of_root, reaches_flag
+    flag_of_place, flags_are_roted, flags_of_rot, reaches_flag
 from Rattle.lower.specs.Lemmas.Emitting.Links use
-    Walked, chains_rooted, walked_all, walked_none, walked_one_more
+    Walked, chains_roted, walked_all, walked_none, walked_one_more
 from Rattle.lower.specs.Lemmas.Lists use by_test
 from Rattle.lower.specs.Lemmas.Sequences use
     followed_by, in_order-append, in_order_one, no_flags, skip_first, writes_as, writes_both
@@ -36,15 +36,15 @@ use RattleLanguage.Syntax as Mir
 from RattleLemmas.Lists use filter
 from RattleLists.Elements use is_below, or_is
 from RattleLists.Ends use map_next
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], map, map-map, ◌++◌, ◌∷◌
 use std.Option as spec
 from std.Option use Option, none as None, some, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
--- The step of a loop that writes a part for each item that it comes to.
+-- The step of a lop that writes a part for each item that it comes to.
 pub writes_one_more :
     {A : Type 0} {a b c : Emitter} (each : Scene → A → spec.Option Mir.Body) (done : List A)
     (next : A)
@@ -60,7 +60,7 @@ writes_one_more each done next before after =
       (writes_both {first = λ s. in_order (map (each s) done)} {rest = λ s. each s next} before
         after)
 
-mod _ {A : Type 0} (each : A → spec.Option Mir.Body) (test : A → Bool) where
+mod _ {A : Type 0} (each : A → spec.Option Mir.Body) (test : A → Bol) where
   skips_failing : (items : List A)
       → in_order (map each (filter test items))
         ≡ in_order (map (λ it. cond (test it) (each it) (some Mir.skip)) items)
@@ -80,7 +80,7 @@ mod _ {A : Type 0} (each : A → spec.Option Mir.Body) (test : A → Bool) where
 abbrev set_flags : Scene → (bits : ℕ) → List ℕ → spec.Option Mir.Body
 set_flags s = Lower.set_flags (lang s) (typed s) s.convention
 
-abbrev flags : Scene → (Syntax.Place → Bool) → List ℕ
+abbrev flags : Scene → (Syntax.Place → Bol) → List ℕ
 flags s = Lower.flags (lang s) (typed s) s.convention
 
 abbrev flags_of : Scene → List ℕ → List ℕ
@@ -98,22 +98,22 @@ set_if_reached bits reach at s flag =
 
 abbrev start : Scene → Syntax.Place → spec.Option Mir.Body
 start s at =
-    set_flags s (cond (is_within (same_place (Syntax.variable (Syntax.root_of at))) at) 1 0)
+    set_flags s (cond (is_within (same_place (Syntax.variable (Syntax.rot_of at))) at) 1 0)
       (flags s (same_place at))
 
-abbrev is_no_parameter : Scene → Syntax.Place → Bool
-is_no_parameter s at = not (ltb (Syntax.root_of at) s.function.parameter_count)
+abbrev is_no_parameter : Scene → Syntax.Place → Bol
+is_no_parameter s at = not (ltb (Syntax.rot_of at) s.function.parameter_count)
 
 abbrev pub start_if_parameter : Scene → Place → spec.Option Mir.Body
 start_if_parameter s at =
     cond (is_no_parameter s (place s at)) (some Mir.skip) (start s (place s at))
 
-abbrev pub lends : Statement → Bool
+abbrev pub lends : Statement → Bol
 lends (Statement.Assign _ (Rvalue.Borrow Access.Owning _)) = true
 lends (Statement.Assign _ (Rvalue.Borrow Access.OwningPinned _)) = true
 lends _ = false
 
-abbrev pub fills_or_empties : Statement → Bool
+abbrev pub fills_or_empties : Statement → Bol
 fills_or_empties (Statement.Assign _ (Rvalue.Take _)) = true
 fills_or_empties (Statement.Await _ _) = true
 fills_or_empties (Statement.Drop _ _) = true
@@ -126,13 +126,13 @@ mod _ (s : Scene) where
   sets_none bits =
       ap (set_flags s bits) (no_flags (lang s) (typed s) s.convention _ (typed s).flagged)
 
-  pub only_empties : (test : Syntax.Place → Bool)
+  pub only_empties : (test : Syntax.Place → Bol)
       → in_order [ set_flags s 0 (flags s test), set_flags s 1 (flags s λ _. false) ]
         ≡ set_flags s 0 (flags s test)
   only_empties test =
       ap (λ last. in_order [ set_flags s 0 (flags s test), last ]) (sets_none 1) ∙ in_order_one _
 
-  pub only_fills : (test : Syntax.Place → Bool)
+  pub only_fills : (test : Syntax.Place → Bol)
       → in_order [ set_flags s 0 (flags s λ _. false), set_flags s 1 (flags s test) ]
         ≡ set_flags s 1 (flags s test)
   only_fills test =
@@ -175,14 +175,14 @@ mod _ (s : Scene) where
       skips_passing (start s) (is_no_parameter s) (map (place s) (tables s).flagged)
       ∙ ap in_order (map-map _ (place s) (tables s).flagged)
 
-  root_is_inside : (x : ℕ) (at : Place)
-      → get_elem? (tables s).roots x ≡ Some at
+  rot_is_inside : (x : ℕ) (at : Place)
+      → get_elem? (tables s).rots x ≡ Some at
       → at.field-0 < length (tables s).places
-  root_is_inside x at found =
+  rot_is_inside x at found =
       let parts = built_parts (tables s) s.function.body s.function.is_built in
       let (entry, is_there, _) =
         has_at_found (tables s).places at.field-0 _
-          (all_at (is_root (tables s)) (tables s).roots x at parts.roots found) in
+          (all_at (is_rot (tables s)) (tables s).rots x at parts.rots found) in
       is_below (tables s).places at.field-0 {a = entry} is_there
 
 mod _ {s : Scene} {it : Emitter} (fits : Fits s it) where
@@ -193,14 +193,14 @@ mod _ {s : Scene} {it : Emitter} (fits : Fits s it) where
       rw (← or_is (tables s).flagged flag at {a = at} found)
         (fits.flags_no_element flag at (is_below (tables s).flagged flag {a = at} found))
 
-  walks_rooted : (root : ℕ) (done : List ℕ)
-      → Walked it.work.flags.next (get_or it.work.flags.first root None) done None
-      → flags_rooted_at (tables s) root 0 (tables s).flagged ≡ done
-  walks_rooted root done walked =
+  walks_roted : (rot : ℕ) (done : List ℕ)
+      → Walked it.work.flags.next (get_or it.work.flags.first rot None) done None
+      → flags_roted_at (tables s) rot 0 (tables s).flagged ≡ done
+  walks_roted rot done walked =
       walked_all _ _ done _ None walked refl
-        (chains_rooted (tables s) it.work.flags root fits.flags)
+        (chains_roted (tables s) it.work.flags rot fits.flags)
 
-  pub tests_flag : (reach : Reach) (at flagged : Place) (entry : Entry) (flag : ℕ) (result : Bool)
+  pub tests_flag : (reach : Reach) (at flagged : Place) (entry : Entry) (flag : ℕ) (result : Bol)
       → get_elem? (tables s).places at.field-0 ≡ Some entry
       → get_elem? (tables s).flagged flag ≡ Some flagged
       → TestsReach s.function.tables.places at reach flagged result
@@ -212,47 +212,47 @@ mod _ {s : Scene} {it : Emitter} (fits : Fits s it) where
 
   pub sets_reached : (bits : ℕ) (reach : Reach) (at : Place) (entry : Entry) (done : List ℕ)
       → get_elem? (tables s).places at.field-0 ≡ Some entry
-      → Walked it.work.flags.next (get_or it.work.flags.first entry.root.field-0 None) done None
+      → Walked it.work.flags.next (get_or it.work.flags.first entry.rot.field-0 None) done None
       → set_flags s bits (flags s (reached reach (place s at)))
         ≡ in_order (map (set_if_reached bits reach at s) done)
   sets_reached bits reach at entry done found walked =
       let each = λ (flag : ℕ). set_flags s bits [ first_flag s + flag ] in
-      rw (flags_are_rooted s reach at entry found, walks_rooted entry.root.field-0 done walked)
+      rw (flags_are_roted s reach at entry found, walks_roted entry.rot.field-0 done walked)
         (ap in_order (map-map _ _ (filter (reaches_flag s reach at) done))
           ∙ skips_failing each (reaches_flag s reach at) done)
 
   mod _ (flag : ℕ) (at : Place) (entry : Entry)
       (is_flagged : get_elem? (tables s).flagged flag ≡ Some at)
       (found : get_elem? (tables s).places at.field-0 ≡ Some entry) where
-    root : Syntax.root_of (place s at) ≡ entry.root.field-0
-    root = root_is_stored (number s) (tables s) s.function.body s.function.is_built at entry found
+    rot : Syntax.rot_of (place s at) ≡ entry.rot.field-0
+    rot = rot_is_stored (number s) (tables s) s.function.body s.function.is_built at entry found
 
-    pub starts_parameter : (whole : Place) (is_full : Bool)
-        → entry.root.field-0 < s.function.parameter_count
-        → get_elem? (tables s).roots entry.root.field-0 ≡ Some whole
+    pub starts_parameter : (whole : Place) (is_full : Bol)
+        → entry.rot.field-0 < s.function.parameter_count
+        → get_elem? (tables s).rots entry.rot.field-0 ≡ Some whole
         → TestsReach s.function.tables.places whole Reach.WithParts at is_full
         → start_if_parameter s at ≡ set_flags s (cond is_full 1 0) [ first_flag s + flag ]
     starts_parameter whole is_full is_parameter is_whole tests =
-        let passes : ltb entry.root.field-0 s.function.parameter_count ≡ true = grind_qf in
+        let passes : ltb entry.rot.field-0 s.function.parameter_count ≡ true = grind_qf in
         let full =
           rw
-            (of_root (number s) (tables s) s.function.body s.function.is_built entry.root whole
+            (of_rot (number s) (tables s) s.function.body s.function.is_built entry.rot whole
               is_whole)
             at
-            (tests s refl (root_is_inside s _ whole is_whole)
+            (tests s refl (rot_is_inside s _ whole is_whole)
               (flagged_is_plain flag at is_flagged)) in
         let has_flag =
           (flag_is_position (number s) (tables s) s.function.body s.function.is_built at entry flag
               found).1
             is_flagged in
         let only = rw has_flag at (flag_of_place s at entry fits.flags_no_element found) in
-        rw (root, passes, only, ← full) refl
+        rw (rot, passes, only, ← full) refl
 
     pub skips_other :
-        s.function.parameter_count ≤ entry.root.field-0 → start_if_parameter s at ≡ some Mir.skip
+        s.function.parameter_count ≤ entry.rot.field-0 → start_if_parameter s at ≡ some Mir.skip
     skips_other is_later =
-        let fails : ltb entry.root.field-0 s.function.parameter_count ≡ false = grind_qf in
-        rw (root, fails) refl
+        let fails : ltb entry.rot.field-0 s.function.parameter_count ≡ false = grind_qf in
+        rw (rot, fails) refl
 
   mod _ (at : Place) (entry : Entry) (found : get_elem? (tables s).places at.field-0 ≡ Some entry)
       (body : Mir.Body) where
@@ -332,12 +332,12 @@ mod _ (it : Emitter) where
       λ s fits flag.
         let either =
           picked_by_either (lang s) (typed s) s.convention
-            (λ at. any (eqb (Syntax.root_of at)) (variables ++ [ x ]))
-            (λ at. any (eqb (Syntax.root_of at)) variables) (λ at. eqb (Syntax.root_of at) x)
+            (λ at. any (eqb (Syntax.rot_of at)) (variables ++ [ x ]))
+            (λ at. any (eqb (Syntax.rot_of at)) variables) (λ at. eqb (Syntax.rot_of at) x)
             (length (typed s).variables) (typed s).flagged flag
-            λ at. grind_qf (has-append variables [ x ] (Syntax.root_of at)) in
+            λ at. grind_qf (has-append variables [ x ] (Syntax.rot_of at)) in
         rw (more.adds flag, so_far.1 s fits flag, fits.erasure.0,
-            ← walks_rooted fits x more.done more.walked, ← flags_of_root s x)
+            ← walks_roted fits x more.done more.walked, ← flags_of_rot s x)
           (sym either))
 
   pub gathered_all : (variables found : List ℕ)
@@ -347,5 +347,5 @@ mod _ (it : Emitter) where
   gathered_all variables found gathered s fits =
       same_members 0 found (flags_of s variables) gathered.0
         (picked_ascend (lang s) (typed s) s.convention (length (typed s).variables)
-          (typed s).flagged λ at. any (eqb (Syntax.root_of at)) variables)
+          (typed s).flagged λ at. any (eqb (Syntax.rot_of at)) variables)
         (gathered.1 s fits)

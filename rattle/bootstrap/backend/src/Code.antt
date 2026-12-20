@@ -14,9 +14,9 @@ from Rattle.object.specs.Code use little_endian
 from RattleIntegers.Integer use negative, negsuc, pos, ℤ
 from RattleLanguage.Options use all
 from RattleMini.Item use Item
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌ as append, ◌∷◌
 
 mutual
@@ -42,7 +42,7 @@ invalid = of_size 0 failure
 abbrev pub size_of : Code → ℕ
 size_of (of_size size _) = size
 
-unfoldable pub is_valid : Code → Bool
+unfoldable pub is_valid : Code → Bol
 is_valid (of_size _ (bytes_in _)) = true
 is_valid (of_size size (both first second)) = elim (eqb size (size_of first + size_of second)) [
   | true ↦ elim (is_valid first) [ true ↦ is_valid second | false ↦ false ]
@@ -104,23 +104,23 @@ abbrev pub concat : List Code → Code
 concat [] = nothing
 concat (first ∷ rest) = first ++ concat rest
 
-unfoldable pub given : Bool → Code → Code
+unfoldable pub given : Bol → Code → Code
 given true code = code
 given false _ = invalid
 
 -- ---- Instructions
 
-abbrev pub is_i32 : ℤ → Bool
+abbrev pub is_i32 : ℤ → Bol
 is_i32 (pos n) = ltb n (2 ^ 31)
 is_i32 (negsuc n) = ltb n (2 ^ 31)
 
-abbrev pub source_fits : Source → Bool
+abbrev pub source_fits : Source → Bol
 source_fits (Reg _) = true
 source_fits (Mem address) = is_i32 address.offset
 source_fits (Imm n) = is_i32 n
 
 -- Decides the assembler's `InRange`.
-abbrev pub fits : Instruction → Bool
+abbrev pub fits : Instruction → Bol
 fits (Mov _ from) = source_fits from
 fits (MovAbs _ n) = ltb n (2 ^ 64)
 fits (Lea _ address) = is_i32 address.offset

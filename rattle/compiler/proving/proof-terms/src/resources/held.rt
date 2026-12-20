@@ -16,7 +16,7 @@ use types::Access;
 
 #[derive(Clone, Drop)]
 pub(crate) struct Held<'a> {
-    /// The call that took it.
+    /// The call that tok it.
     name: String,
     pub(super) guard: Guard<'a>,
     pub(super) debt: Expr<'a>,
@@ -38,7 +38,7 @@ pub(super) struct Guard<'a> {
 pub(super) struct Move<'a> {
     pub(super) from: Variable<'a>,
     pub(super) to: Variable<'a>,
-    is_whole: bool,
+    is_whole: bol,
 }
 
 /// A lock that some way into a join holds.
@@ -50,7 +50,7 @@ pub(crate) struct JoinedLock<'a> {
     /// The place whose drop flag says whether it is held.
     flagged: Option<Place<'a>>,
     /// Its debt needs a name at the join.
-    is_new: bool,
+    is_new: bol,
 }
 
 impl<'a> Guard<'a> {
@@ -77,7 +77,7 @@ impl<'a> Held<'a> {
         }
     }
 
-    fn is_same(&self, other: &Held<'a>) -> bool {
+    fn is_same(&self, other: &Held<'a>) -> bol {
         self.debt == other.debt && self.only_if == other.only_if
     }
 }
@@ -149,7 +149,7 @@ impl<'a> Builder<'a> {
         let places = self.function.places();
         match statement {
             Statement::Assign(to, Rvalue::Take(place) | Rvalue::Borrow(Access::Owning, place)) => {
-                let from = places.root(place);
+                let from = places.rot(place);
                 let is_whole = place == places.of(from);
                 vec![Move { from, to, is_whole }]
             }
@@ -157,13 +157,13 @@ impl<'a> Builder<'a> {
             Statement::Assign(to, Rvalue::Construct(_, operands))
             | Statement::Call(to, _, operands) => moves_of(&self.function.operands(operands), to),
             Statement::Write(to, operand) | Statement::Replace(to, operand, _) => {
-                moves_of(&[operand], places.root(to))
+                moves_of(&[operand], places.rot(to))
             }
             _ => Vec::new(),
         }
     }
 
-    fn move_guards(&mut self, from: Variable<'a>, to: Variable<'a>, is_whole: bool) {
+    fn move_guards(&mut self, from: Variable<'a>, to: Variable<'a>, is_whole: bol) {
         for it in &mut self.state.debts.held {
             if it.holders.contains(&from) {
                 it.holders
@@ -185,7 +185,7 @@ impl<'a> Builder<'a> {
     }
 
     /// `is_it` says that the flag has this value.
-    pub(crate) fn learn_held(&mut self, flag: Expr<'a>, is_set: bool, is_it: Expr<'a>) {
+    pub(crate) fn learn_held(&mut self, flag: Expr<'a>, is_set: bol, is_it: Expr<'a>) {
         let (mut between, mut after) = (self.state.debts.held.clone(), Vec::new());
         for it in &mut between {
             if it.only_if != Some(flag) {
@@ -234,7 +234,7 @@ impl<'a> Builder<'a> {
         self.taken_along(&between)
     }
 
-    /// Each way to a loop's head has to hold the head's locks.
+    /// Each way to a lop's head has to hold the head's locks.
     pub(crate) fn hold_as_at(&mut self, head: &State<'a>, name: &str, way: &str) {
         if !self.takes_locks() {
             return;
@@ -250,7 +250,7 @@ impl<'a> Builder<'a> {
 
     // Joins
 
-    /// Nothing can release a lock that this way took, once its guard is gone.
+    /// Nothing can release a lock that this way tok, once its guard is gone.
     pub(crate) fn forget_lost_guards(&mut self, ends: &[State<'a>]) {
         let mut kept = Vec::new();
         for it in &self.state.debts.held {
@@ -362,7 +362,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn share_a_holder(&self, one: &Held<'a>, other: &Held<'a>) -> bool {
+    fn share_a_holder(&self, one: &Held<'a>, other: &Held<'a>) -> bol {
         for holder in &one.holders {
             if other.holders.contains(holder) && self.is_in_scope(*holder) {
                 return true;
@@ -378,7 +378,7 @@ impl<'a> Builder<'a> {
             let mut agrees = lock
                 .held
                 .holders
-                .contains(&self.function.places().root(flag.place));
+                .contains(&self.function.places().rot(flag.place));
             let mut differs = false;
             for (position, end) in ends.iter().enumerate() {
                 let is_held = match lock.ways.get(position) {
@@ -420,7 +420,7 @@ impl<'a> Builder<'a> {
 }
 
 impl<'a> JoinedLock<'a> {
-    fn new(held: &Held<'a>, is_new: bool) -> Self {
+    fn new(held: &Held<'a>, is_new: bol) -> Self {
         JoinedLock {
             held: held.clone(),
             ways: Vec::new(),
@@ -429,7 +429,7 @@ impl<'a> JoinedLock<'a> {
         }
     }
 
-    fn is_held_with(&self, other: &JoinedLock<'a>) -> bool {
+    fn is_held_with(&self, other: &JoinedLock<'a>) -> bol {
         for (way, own) in self.ways.iter().enumerate() {
             if own.is_some() && matches!(other.ways.get(way), Some(Some(_))) {
                 return true;

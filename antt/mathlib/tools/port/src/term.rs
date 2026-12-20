@@ -38,7 +38,7 @@ use N::*;
 
 #[derive(Clone, Copy)]
 pub struct Node {
-    pub n: N, pub loose: u32, pub level: u32,
+    pub n: N, pub lose: u32, pub level: u32,
     /// The first node whose newest part is this one, or 0. Such a node is not in the table.
     up: E,
 }
@@ -63,13 +63,13 @@ pub struct Cx {
     pub binder: Map<E, (Name, Bi)>,
     /// The names that the item at hand gives its binders, and whether import records them.
     pub named: Map<E, Name>,
-    pub naming: bool,
+    pub naming: bol,
     /// dec_elim: whether a bound variable stands in a term, and the term without it
-    pub has: std::cell::RefCell<Map<(E, u32), bool>>,
+    pub has: std::cell::RefCell<Map<(E, u32), bol>>,
     pub lowered: Map<(E, u32), E>,
     pub k: crate::kernel::Caches,
     /// It serves what all threads share.
-    pub side: bool,
+    pub side: bol,
 }
 
 impl N {
@@ -88,7 +88,7 @@ impl N {
 
 impl Cx {
     #[inline] pub fn n(&self, e: E) -> N { crate::util::deep(); self.nodes[e as usize].n }
-    #[inline] pub fn loose(&self, e: E) -> u32 { self.nodes[e as usize].loose }
+    #[inline] pub fn lose(&self, e: E) -> u32 { self.nodes[e as usize].lose }
     /// The highest level of a local in e, 0 if none.
     #[inline] pub fn level(&self, e: E) -> u32 { self.nodes[e as usize].level }
     #[inline]
@@ -140,16 +140,16 @@ impl Cx {
     }
     #[inline]
     fn fresh(&mut self, n: N) -> E {
-        let (mut loose, mut level) = match n { Var(k) => (k + 1, 0), Local(l, ..) | LetLocal(l, ..) => (0, l), _ => (0, 0) };
+        let (mut lose, mut level) = match n { Var(k) => (k + 1, 0), Local(l, ..) | LetLocal(l, ..) => (0, l), _ => (0, 0) };
         n.map(|x, k| {
             let part = &self.nodes[x as usize];
-            loose = loose.max(part.loose.saturating_sub(k));
+            lose = lose.max(part.lose.saturating_sub(k));
             level = level.max(part.level);
             x
         });
         let e = self.nodes.len();
-        if e >= 400_000_000 { crate::fail!("too-large", "{e} nodes") }
-        self.nodes.push(Node { n, loose, level, up: 0 });
+        if e >= 400_000_000 { crate::fail!("to-large", "{e} nodes") }
+        self.nodes.push(Node { n, lose, level, up: 0 });
         e as E
     }
     /// A node made from old, which keeps old's binder name.
@@ -176,9 +176,9 @@ impl Cx {
     #[inline] pub fn apps(&mut self, mut fun: E, args: &[E]) -> E { for &a in args { fun = self.app(fun, a) } fun }
     pub fn konst(&mut self, c: Name, ls: &[L]) -> E { let ls = self.levels(ls); self.mk(Const(c, ls)) }
     pub fn call(&mut self, global: &str, levels: &[L], args: &[E]) -> E { let fun = self.konst(named(global), levels); self.apps(fun, args) }
-    #[inline] pub fn head(&self, mut term: E) -> E { loop { match self.n(term) { App(fun, _) => term = fun, _ => return term } } }
+    #[inline] pub fn head(&self, mut term: E) -> E { lop { match self.n(term) { App(fun, _) => term = fun, _ => return term } } }
     #[inline] pub fn head_const(&self, term: E) -> Option<Name> { let Const(c, _) = self.n(self.head(term)) else { return None }; Some(c) }
-    pub fn is(&self, e: E, name: &str) -> bool { self.head_const(e).is_some_and(|c| show(c) == name) }
+    pub fn is(&self, e: E, name: &str) -> bol { self.head_const(e).is_some_and(|c| show(c) == name) }
     pub fn spine(&self, mut term: E) -> (E, Vec<E>) {
         let (top, count) = self.head_n(term);
         let mut args = vec![0; count];
@@ -228,21 +228,21 @@ impl Cx {
         if !marked(d) || d.range.is_none() || d.matcher || d.aux_rec || d.no_confusion || !env().constants(raw).iter().any(|k| env().direct.contains_key(k)) { return v }
         self.with_memo(|c, m| go(c, v, m))
     }
-    /// e with its loose indices raised by n.
+    /// e with its lose indices raised by n.
     pub fn shift(&mut self, e: E, n: u32) -> E {
         fn go(c: &mut Cx, e: E, n: u32, d: u32, m: &mut Memo) -> E {
-            if c.loose(e) <= d { return e }
+            if c.lose(e) <= d { return e }
             if let Var(k) = c.n(e) { return c.mk(Var(k + n)) }
             c.walk(e, d, m, |c, x, d, m| go(c, x, n, d, m))
         }
-        if n == 0 || self.loose(e) == 0 { return e }
+        if n == 0 || self.lose(e) == 0 { return e }
         self.with_memo(|c, m| go(c, e, n, 0, m))
     }
     /// The last of xs stands for the innermost variable, and the indices past xs drop. If xs are closed, an application whose head
     /// is a variable that becomes a λ is β-reduced. If one is open, xs are shifted under binders and nothing is reduced.
     pub fn inst(&mut self, e: E, xs: &[E]) -> E {
         fn go(c: &mut Cx, e: E, xs: &[E], d: u32, m: &mut Memo) -> E {
-            if c.loose(e) <= d { return e }
+            if c.lose(e) <= d { return e }
             let Var(k) = c.n(e) else { return c.walk(e, d, m, |c, x, d, m| go(c, x, xs, d, m)) };
             let n = xs.len() as u32;
             if k - d >= n { return c.mk(Var(k - n)) }
@@ -252,8 +252,8 @@ impl Cx {
             m.set(key, r);
             r
         }
-        if self.loose(e) == 0 { return e }
-        if xs.iter().all(|&x| self.loose(x) == 0) { return self.kinst(e, xs) }
+        if self.lose(e) == 0 { return e }
+        if xs.iter().all(|&x| self.lose(x) == 0) { return self.kinst(e, xs) }
         self.with_memo(|c, m| go(c, e, xs, 0, m))
     }
     /// f at xs, with the λs at its head contracted.
@@ -326,7 +326,7 @@ impl Cx {
     }
     pub fn ls(&self, ls: Ls) -> Vec<L> { self.lss[ls as usize].clone() }
     /// Zero for all values of the parameters.
-    pub fn is_zero(&self, l: L) -> bool {
+    pub fn is_zero(&self, l: L) -> bol {
         match self.ln(l) {
             LN::Zero => true,
             LN::Succ(_) | LN::Param(_) => false,
@@ -335,7 +335,7 @@ impl Cx {
         }
     }
     /// Zero for no value of the parameters.
-    pub fn never_zero(&self, l: L) -> bool {
+    pub fn never_zero(&self, l: L) -> bol {
         match self.ln(l) {
             LN::Zero | LN::Param(_) => false,
             LN::Succ(_) => true,

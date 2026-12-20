@@ -7,7 +7,7 @@ use equation_func::locs::same;
 use low_pairs::{Paired, Pairs};
 use wide_low::{Inst, Term};
 
-fn agree(p: &Pairs) -> bool {
+fn agree(p: &Pairs) -> bol {
     let mut all = p.alike;
     for k in 0..p.nreads {
         let pair = p.reads[k % p.reads.len()];
@@ -20,7 +20,7 @@ fn agree(p: &Pairs) -> bool {
     all
 }
 
-fn ops<M: Paired>(a: M::Op, b: M::Op) -> bool {
+fn ops<M: Paired>(a: M::Op, b: M::Op) -> bol {
     if let Some(one) = M::constant(a) {
         return match M::constant(b) {
             Some(other) => one.dst.n == other.dst.n && one.value == other.value,
@@ -32,7 +32,7 @@ fn ops<M: Paired>(a: M::Op, b: M::Op) -> bool {
     agree(&p)
 }
 
-pub fn lines<M: Paired>(a: Inst<M::Op>, b: Inst<M::Op>) -> bool {
+pub fn lines<M: Paired>(a: Inst<M::Op>, b: Inst<M::Op>) -> bol {
     match (a, b) {
         (Inst::Op { op }, Inst::Op { op: other }) => ops::<M>(op, other),
         (Inst::Move { dst, src }, Inst::Move { dst: to, src: from }) => {
@@ -47,7 +47,7 @@ pub fn lines<M: Paired>(a: Inst<M::Op>, b: Inst<M::Op>) -> bool {
     }
 }
 
-pub fn ends<M: Paired>(a: Term<M::Cond>, b: Term<M::Cond>) -> bool {
+pub fn ends<M: Paired>(a: Term<M::Cond>, b: Term<M::Cond>) -> bol {
     match (a, b) {
         (Term::Ret, Term::Ret) | (Term::Trap, Term::Trap) => true,
         (Term::Jmp { to }, Term::Jmp { to: other }) => to.id == other.id,

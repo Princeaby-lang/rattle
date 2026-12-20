@@ -1,18 +1,18 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The copies of a loop's blocks, and the edges that lead to them.
+//! The copies of a lop's blocks, and the edges that lead to them.
 
 ghost { from Rattle.mid.specs.Grown use IsOpen, Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Blocks, Fitting, NoCases };
 ghost { from Rattle.simplify.specs.Variants use a_term_branch };
 
-use crate::branches::copies::{has_room, redirect};
+use crate::branches::copies::{has_rom, redirect};
 use crate::edit;
 use crate::motion::hoist::writes_phi;
 use crate::ssa::roles::Roles;
@@ -27,7 +27,7 @@ use mid_func::operand::{imm, reg};
 
 /// Starts the block with the rows before the writes of phi registers, which end it. Returns those.
 pub fn copy_up_to_phis(f: &Func, out: &mut Func, roles: &Roles, b: Label) -> Run
-    requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) }
+    requires { God f.now × Sized out.old × (b.id < f.now.nblocks) }
     ensures { Sized out.new × IsOpen out.new b.id × Within_ result f.now.ninsts }
 {
     build::start(out, b);
@@ -46,7 +46,7 @@ pub fn copy_up_to_phis(f: &Func, out: &mut Func, roles: &Roles, b: Label) -> Run
 
 pub fn copy_rest(f: &Func, out: &mut Func, b: Label, rest: Run)
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × (b.id < f.now.nblocks)
         × IsOpen out.old b.id
@@ -61,7 +61,7 @@ pub fn copy_rest(f: &Func, out: &mut Func, b: Label, rest: Run)
 
 pub fn copy_block(f: &Func, out: &mut Func, origins: &mut [Origin], block: Label)
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (length origins.old ≡ BLOCKS)
@@ -88,7 +88,7 @@ fn copy_body(
     next: Label,
 ) -> Label
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (length origins.old ≡ BLOCKS)
@@ -121,7 +121,7 @@ fn copy_bodies(
     last: Label,
 ) -> Label
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (length origins.old ≡ BLOCKS)
@@ -164,10 +164,10 @@ pub fn set_end(out: &mut Func, block: Label, term: Term)
     out.blocks[block.id as usize].term = term;
 }
 
-/// The blocks of a fast loop. `gate` is on the way in, and goes to `fast` or else to `short`. From
+/// The blocks of a fast lop. `gate` is on the way in, and goes to `fast` or else to `short`. From
 /// `fast`, `guard` runs the copies, which start at `copies`, or else leaves by `rest`.
 #[derive(Clone, Copy)]
-pub struct FastLoop {
+pub struct FastLop {
     gate: Label,
     fast: Label,
     pub guard: Label,
@@ -177,7 +177,7 @@ pub struct FastLoop {
 }
 
 /// Gives the guard and the gate the plan's tests.
-fn set_tests(out: &mut Func, plan: &Plan, limit: Reg, l: FastLoop)
+fn set_tests(out: &mut Func, plan: &Plan, limit: Reg, l: FastLop)
     requires {
         Sized out.old
         × EndsIn out.old
@@ -232,8 +232,8 @@ fn set_tests(out: &mut Func, plan: &Plan, limit: Reg, l: FastLoop)
     }
 }
 
-/// Builds the fast loop. `guard` runs the copies, which return to it, or else leaves by `rest` for
-/// the old loop. `front` is the empty block in front of the head, and `limit` the plan's register.
+/// Builds the fast lop. `guard` runs the copies, which return to it, or else leaves by `rest` for
+/// the old lop. `front` is the empty block in front of the head, and `limit` the plan's register.
 fn copy_guarded(
     f: &Func,
     out: &mut Func,
@@ -244,7 +244,7 @@ fn copy_guarded(
     limit: Reg,
 )
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (f.now.nblocks ≤ out.old.nblocks)
@@ -268,7 +268,7 @@ fn copy_guarded(
         redirect_all(f, out, t, plan.blocks, gate, head);
     }
     let short = if is_whole { rest } else { front };
-    let l = FastLoop {
+    let l = FastLop {
         gate,
         fast,
         guard,
@@ -279,7 +279,7 @@ fn copy_guarded(
     set_tests(out, plan, limit, l);
 }
 
-/// Copies every turn of a loop that has a front, and again under the guards if it has any.
+/// Copies every turn of a lop that has a front, and again under the guards if it has any.
 fn copy_whole(
     f: &Func,
     out: &mut Func,
@@ -289,7 +289,7 @@ fn copy_whole(
     front: Label,
 )
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (length origins.old ≡ BLOCKS)
@@ -307,7 +307,7 @@ fn copy_whole(
     set_end(out, gate, Term::Jump { to: start });
 }
 
-fn copy_loop(
+fn copy_lop(
     f: &Func,
     out: &mut Func,
     origins: &mut [Origin],
@@ -317,7 +317,7 @@ fn copy_loop(
     limit: Reg,
 )
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (f.now.nblocks ≤ out.old.nblocks)
@@ -339,7 +339,7 @@ fn copy_loop(
     copy_guarded(f, out, origins, t, plan, front, limit);
 }
 
-pub fn copy_loops(
+pub fn copy_lops(
     f: &Func,
     out: &mut Func,
     origins: &mut [Origin],
@@ -348,7 +348,7 @@ pub fn copy_loops(
     fronts: usize,
 )
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × EndsIn out.old
         × (f.now.nblocks ≤ out.old.nblocks)
@@ -359,7 +359,7 @@ pub fn copy_loops(
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
     let mut k = 0;
-    while k < t.nplans && k < PLANS && has_room(out) {
+    while k < t.nplans && k < PLANS && has_rom(out) {
         let plan = &t.plans[k];
         if !fits(f, t, plan) || fronts + 2 * k + 1 >= BLOCKS {
             return;
@@ -370,7 +370,7 @@ pub fn copy_loops(
         let limit = Reg {
             id: (limits + k) as u32,
         };
-        copy_loop(f, out, origins, t, plan, front, limit);
+        copy_lop(f, out, origins, t, plan, front, limit);
         k += 1;
     }
 }

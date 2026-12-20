@@ -19,38 +19,38 @@ const A: &str = "pub data Empty : Type 0 where
 pub data Unit : Type 0 where
   tt : Unit
 
-pub data Bool : Type 0 where
-  true false : Bool
+pub data Bol : Type 0 where
+  true false : Bol
 
-abbrev pub not : Bool → Bool
+abbrev pub not : Bol → Bol
 not true = false
 not false = true
 
-abbrev pub idb : Bool → Bool
+abbrev pub idb : Bol → Bol
 idb b = b
 
 pub record Pair : Type 0 where
-  pub fst : Bool
-  pub snd : Bool
+  pub fst : Bol
+  pub snd : Bol
 
 -- (a field takes no name in the module's block: this is another `fst`)
-abbrev pub fst : Pair → Bool
+abbrev pub fst : Pair → Bol
 fst p = p.snd
 ";
 
 /// Each of these is false, or ill typed, as written: a check from source rejects all four.
-const B: &str = "from t.A use Empty, Unit, tt, Bool, true, false, not, idb, Pair, fst
+const B: &str = "from t.A use Empty, Unit, tt, Bol, true, false, not, idb, Pair, fst
 
-abbrev pub claim1 : Id Bool true false
+abbrev pub claim1 : Id Bol true false
 claim1 = refl
 
 abbrev pub claim2 : Empty
 claim2 = tt
 
-abbrev pub claim3 : (b : Bool) → Id Bool (not b) b
+abbrev pub claim3 : (b : Bol) → Id Bol (not b) b
 claim3 b = refl
 
-abbrev pub claim4 : (p : Pair) → Id Bool (fst p) p.fst
+abbrev pub claim4 : (p : Pair) → Id Bol (fst p) p.fst
 claim4 p = refl
 ";
 
@@ -160,7 +160,7 @@ fn a_forged_interface_does_not_change_what_an_importers_names_mean() {
         ),
         // a constructor number the declaration has not (once a panic)
         (
-            "constructor 7 of `Bool`",
+            "constructor 7 of `Bol`",
             "a constructor the kernel does not hold",
             |j| row(j, "false")["kernel"]["con"] = 7.into(),
         ),
@@ -220,16 +220,16 @@ fn a_forged_interface_does_not_change_what_an_importers_names_mean() {
                     field.into();
             },
         ),
-        ("sort 3 of `Bool`", "a sort the kernel does not hold", |j| {
-            row(j, "Bool")["kernel"]["sort"] = 3.into()
+        ("sort 3 of `Bol`", "a sort the kernel does not hold", |j| {
+            row(j, "Bol")["kernel"]["sort"] = 3.into()
         }),
         (
             "`not` is a sort",
             "is of one kind and the kernel item it stands for of another",
             |j| row(j, "not")["kind"] = "sort".into(),
         ),
-        ("`Pair` is the kernel's `Bool`", "no record", |j| {
-            row(j, "Pair")["kernel"]["record"] = "t.A.Bool".into()
+        ("`Pair` is the kernel's `Bol`", "no record", |j| {
+            row(j, "Pair")["kernel"]["record"] = "t.A.Bol".into()
         }),
         (
             "the fields exchange projections",
@@ -261,14 +261,14 @@ fn a_forged_interface_does_not_change_what_an_importers_names_mean() {
             },
         ),
         (
-            "`Bool` and `Unit` exchange a derived definition",
+            "`Bol` and `Unit` exchange a derived definition",
             "the derived definition `t.A.",
             |j| {
                 let derived = j["derived"].as_array_mut().expect("derived");
                 let of = |derived: &[serde_json::Value], n: &str| {
                     (derived.iter().position(|d| d["data"] == n)).expect("its entry")
                 };
-                let (a, b) = (of(derived, "t.A.Bool"), of(derived, "t.A.Unit"));
+                let (a, b) = (of(derived, "t.A.Bol"), of(derived, "t.A.Unit"));
                 let (da, db) = (
                     derived[a]["noConfusion"].clone(),
                     derived[b]["noConfusion"].clone(),
@@ -279,11 +279,11 @@ fn a_forged_interface_does_not_change_what_an_importers_names_mean() {
         ),
         // (a panic in an importer's clause compiler)
         (
-            "one of `Bool`'s three is left out",
+            "one of `Bol`'s three is left out",
             "some are given and some are not",
             |j| {
                 let derived = j["derived"].as_array_mut().expect("derived");
-                (derived.iter_mut().find(|d| d["data"] == "t.A.Bool")).expect("its entry")["noConfusionFn"] =
+                (derived.iter_mut().find(|d| d["data"] == "t.A.Bol")).expect("its entry")["noConfusionFn"] =
                     serde_json::Value::Null;
             },
         ),
@@ -358,7 +358,7 @@ fn a_forged_interface_does_not_change_what_an_importers_names_mean() {
 }
 
 /// A cached module's file may hold rows only for the module's own items. Here the file of `A` also
-/// has rows for the record type `R` of `A.B`, whose kernel names begin `A.` too, and for its field
+/// has rows for the record type `R` of `A.B`, whose kernel names begin `A.` to, and for its field
 /// `f` with another argument implicit; `A.B` itself is elaborated. Read by those rows, `w` would be
 /// well typed.
 #[test]
@@ -369,15 +369,15 @@ fn a_cached_module_with_rows_for_another_module_s_items_is_not_loaded() {
         ("antt-project.json", r#"{ "name": "t" }"#),
         (
             "src/A/B.antt",
-            "pub data Bool : Type 0 where\n  true false : Bool\n\npub record R : Type 0 where\n  pub f : {a : Bool} → (b : Bool) → Id Bool a a → Id Bool b true → Bool\n",
+            "pub data Bol : Type 0 where\n  true false : Bol\n\npub record R : Type 0 where\n  pub f : {a : Bol} → (b : Bol) → Id Bol a a → Id Bol b true → Bol\n",
         ),
         (
             "src/A.antt",
-            "from t.A.B use Bool\n\nabbrev pub g : Type 1\ng = Type 0\n",
+            "from t.A.B use Bol\n\nabbrev pub g : Type 1\ng = Type 0\n",
         ),
         (
             "src/C.antt",
-            "from t.A.B use Bool, true, false, R\nfrom t.A use g\n\nabbrev pub w : R → Bool\nw r = r.f false refl refl\n",
+            "from t.A.B use Bol, true, false, R\nfrom t.A use g\n\nabbrev pub w : R → Bol\nw r = r.f false refl refl\n",
         ),
     ] {
         common::write(project.join(file), text).expect("written");

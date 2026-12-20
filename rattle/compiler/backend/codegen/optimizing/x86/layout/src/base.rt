@@ -34,7 +34,7 @@ const FEWEST_LINES: usize = 300;
 /// At least one line in this many that run has to name the area or call.
 const RAREST: u64 = 14;
 
-/// Loops deeper than this count no more.
+/// Lops deeper than this count no more.
 const DEEPEST: u8 = 6;
 
 /// The words that a byte reaches from `rsp`, and from the base to each side.
@@ -63,10 +63,10 @@ pub struct Scratch {
     pub uses: [u32; WORDS],
     pub firsts: [First; BLOCKS],
     /// Whether the caller's value is in `rbp` and needed, at each block's start and end.
-    pub live_in: [bool; BLOCKS],
-    pub live_out: [bool; BLOCKS],
+    pub live_in: [bol; BLOCKS],
+    pub live_out: [bol; BLOCKS],
     /// Whether the block starts by setting the base.
-    pub sets: [bool; BLOCKS],
+    pub sets: [bol; BLOCKS],
     pub locs: Locs,
 }
 
@@ -130,16 +130,16 @@ fn cell(frame: Frame, loc: Loc) -> Option<u64>
     }
 }
 
-fn is_base(loc: Loc) -> bool {
+fn is_base(loc: Loc) -> bol {
     matches!(loc, Loc::Gpr { reg } if reg.n == RBP.n)
 }
 
 /// Only moves name a spared register.
-fn reads_base(inst: Inst) -> bool {
+fn reads_base(inst: Inst) -> bol {
     matches!(inst, Inst::Move { src, .. } if is_base(src))
 }
 
-fn writes_base(inst: Inst) -> bool {
+fn writes_base(inst: Inst) -> bol {
     matches!(inst, Inst::Move { dst, .. } if is_base(dst))
 }
 
@@ -151,7 +151,7 @@ fn successor(f: &Func, b: usize, k: u32) -> usize
 }
 
 /// Whether each block's rows come after those of the block before it.
-fn lie_in_order(f: &Func) -> bool
+fn lie_in_order(f: &Func) -> bol
     requires { Sized f.now }
 {
     let mut end: u64 = 0;
@@ -220,7 +220,7 @@ impl Scratch {
     }
 
     /// Whether a block's end now needs the caller's value.
-    fn go_back(&mut self, f: &Func, b: usize) -> bool
+    fn go_back(&mut self, f: &Func, b: usize) -> bol
         requires { Shaped f.now × (b < f.now.nblocks) }
     {
         if self.live_out[b] {
@@ -237,7 +237,7 @@ impl Scratch {
     }
 
     /// False if the rounds ran out.
-    fn find_lives(&mut self, f: &Func) -> bool
+    fn find_lives(&mut self, f: &Func) -> bol
         requires { Shaped f.now }
     {
         for counter in 0..ROUNDS {
@@ -253,7 +253,7 @@ impl Scratch {
     }
 
     /// An edge on which the caller's value dies sets the base at its end, unless that would be in
-    /// each turn of a loop.
+    /// each turn of a lop.
     fn mark_edges(&mut self, f: &Func, b: usize)
         requires { Shaped f.now × (b < f.now.nblocks) }
     {
@@ -319,9 +319,9 @@ fn put_before(f: &mut Func, row: u32, inst: Inst) -> u32
     before
 }
 
-/// Whether the lines that run, by the depth of their loops, go to the frame often. Loops that
+/// Whether the lines that run, by the depth of their lops, go to the frame often. Lops that
 /// don't have more use for the register. A block that traps seldom runs.
-pub fn uses_frame(f: &Func) -> bool
+pub fn uses_frame(f: &Func) -> bol
     requires { Sized f.now }
 {
     let (mut all, mut named) = (0u64, 0u64);

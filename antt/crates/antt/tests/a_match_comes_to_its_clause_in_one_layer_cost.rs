@@ -39,7 +39,7 @@ fn a_match_comes_to_its_clause_without_running_the_right_side() {
             eprintln!("`{name}`: {elaboration} elaboration steps, {kernel} kernel steps");
             assert!(
                 elaboration <= *most && kernel <= *most,
-                "`{name}` took {elaboration} elaboration steps and {kernel} kernel steps (bound {most} for each): a comparison probably ran `big`"
+                "`{name}` tok {elaboration} elaboration steps and {kernel} kernel steps (bound {most} for each): a comparison probably ran `big`"
             );
         }
     });

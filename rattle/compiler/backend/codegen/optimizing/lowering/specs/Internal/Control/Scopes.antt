@@ -25,7 +25,7 @@ from Rattle.to_mid.types use
     statement-scope-Scope as Scope, statement-scope-Switch as Switch
 use RattleLanguage.Syntax as Mir
 from native.List use drop, length, take
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some, some as Some
@@ -53,7 +53,7 @@ storage_scopes _ = 0
 
 abbrev pub target_scopes : Scope → ℕ
 target_scopes (Scope.Block _ _) = 1
-target_scopes (Scope.Loop _ _) = 1
+target_scopes (Scope.Lop _ _) = 1
 target_scopes _ = 0
 
 abbrev pub entered_by : (Scope → ℕ) → Next → ℕ
@@ -80,7 +80,7 @@ named_by_switch switch = max (named_by switch.value) (borrowers switch.after)
 abbrev pub named_in : Scope → ℕ
 named_in (Scope.Storage _ _) = 0
 named_in (Scope.Block _ after) = borrowers after
-named_in (Scope.Loop _ after) = borrowers after
+named_in (Scope.Lop _ after) = borrowers after
 named_in (Scope.OnTrue _ before after _) = max (borrowers before) (borrowers after)
 named_in (Scope.OnFalse _ after) = borrowers after
 named_in (Scope.Arm switch before _ _) = max (named_by_switch switch) (borrowers before)
@@ -132,7 +132,7 @@ abbrev pub Adds : (old new : Lowering) → (Builder → Builder → Type 0) → 
 Adds old new Written = (new ≡ record old { out = new.out }) × Written old.out new.out
 
 mod _ (old new : Lowering) where
-  abbrev pub EndsStorage : (outer : Option Chain) (in_shadow : Bool) → Type 0
+  abbrev pub EndsStorage : (outer : Option Chain) (in_shadow : Bol) → Type 0
   EndsStorage outer in_shadow =
       (popped : Lowering) × (popped.owned ≡ all_but_last old.owned)
       × (AreAmong (loans_in popped) (loans_in old)
@@ -176,8 +176,8 @@ mod _ (old new : Lowering) (label : Label) (there : Loans) where
       (joined : Lowering) × Leaves old joined there
       × Adds joined new λ from to. Writes from to (Binds label)
 
-  abbrev pub EndsLoop : (is_generic : Bool) → Type 0
-  EndsLoop is_generic =
+  abbrev pub EndsLop : (is_generic : Bol) → Type 0
+  EndsLop is_generic =
       (joined : Lowering) × Leaves old joined there
       × Adds (record joined { loans = new.loans }) new
           (λ from to. Writes from to (EndsWith (Term.Jump label)))
@@ -233,8 +233,8 @@ Finishes (Scope.Storage outer in_shadow) old shared =
     Only shared λ last. EndsStorage old last outer in_shadow
 Finishes (Scope.Block done after) old shared =
     Only shared λ last. EndsBlock old last done (loans_of after)
-Finishes (Scope.Loop start after) old shared =
-    Only shared λ last. EndsLoop old last start (loans_of after) shared.is_generic
+Finishes (Scope.Lop start after) old shared =
+    Only shared λ last. EndsLop old last start (loans_of after) shared.is_generic
 Finishes (Scope.OnTrue otherwise before after on_false) old shared =
     EndsOnTrue otherwise (loans_of before) (loans_of after) (body_of on_false) old shared
 Finishes (Scope.OnFalse done after) old shared =

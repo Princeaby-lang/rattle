@@ -13,7 +13,7 @@ use crate::{Given, Made, No, Res, Tc};
 use antt_tree::finding::Kind;
 use antt_values::{Map, Node, RecId, Tm, Val};
 
-/// How many of the parts that have no proof a refusal shows, and the steps of the look for those after the first.
+/// How many of the parts that have no prof a refusal shows, and the steps of the lok for those after the first.
 const SHOWN: (usize, u64) = (12, 1_000_000);
 
 /// What one try puts at hand. A goal that needs less does not pay for more.
@@ -28,35 +28,35 @@ enum Takes {
     Large,
 }
 
-/// A part that has no proof; how many binders of the goal's it begins with; the outermost declared record around it, with how many of those lie inside that.
+/// A part that has no prof; how many binders of the goal's it begins with; the outermost declared record around it, with how many of those lie inside that.
 type Left = (Tm, u32, Option<(u32, Tm)>);
 
 struct Try {
     takes: Takes,
     at_hand: Vec<(Val, Val)>,
     /// a walk over fields has met its counts
-    cut: bool,
+    cut: bol,
     /// a walk has met a field that may be no structure
-    large: bool,
+    large: bol,
     known: Structures,
     /// the records that were built, by goal and context
     proved: Map<(Val, Val), Val>,
-    /// past how many more parts with no proof the try goes on
+    /// past how many more parts with no prof the try goes on
     goes_on: Option<usize>,
-    /// a longer look has more to tell
-    more: bool,
-    /// this is the longer look
-    last: bool,
-    /// the first part with no proof, if it is a declared record
+    /// a longer lok has more to tell
+    more: bol,
+    /// this is the longer lok
+    last: bol,
+    /// the first part with no prof, if it is a declared record
     record: Option<RecId>,
 }
 
 impl Try {
-    fn lay_out(&mut self, seeker: &mut Seeker, roots: &[(Val, Val)]) -> Fields {
+    fn lay_out(&mut self, seeker: &mut Seeker, rots: &[(Val, Val)]) -> Fields {
         let walked = if matches!(self.takes, Takes::Nothing | Takes::NoField) {
             &[]
         } else {
-            roots
+            rots
         };
         let found = fields::once(
             seeker.tc,
@@ -67,18 +67,18 @@ impl Try {
         self.cut |= found.missed.cut != Cut::No;
         self.large |= found.may_be_no_structure;
         self.at_hand
-            .extend(roots.iter().filter(|_| self.takes != Takes::Nothing));
+            .extend(rots.iter().filter(|_| self.takes != Takes::Nothing));
         self.at_hand
             .extend(found.fields.iter().map(|it| (it.value, it.ty)));
         found
     }
 
-    /// A proof; or the parts that have none, as types of the context in hand. `whole`: it is the call's goal, beneath its binders.
+    /// A prof; or the parts that have none, as types of the context in hand. `whole`: it is the call's goal, beneath its binders.
     fn prove(
         &mut self,
         seeker: &mut Seeker,
         goal: Val,
-        whole: bool,
+        whole: bol,
     ) -> Res<Result<Val, Vec<Left>>> {
         let cx = seeker.cx;
         seeker.tc.m.deeper();
@@ -94,9 +94,9 @@ impl Try {
         }
         // a constant with levels, at the goal's
         for n in (0..seeker.rules.has.facts.len()).filter(|_| self.takes != Takes::Nothing) {
-            if let Some(proof) = (seeker.fits(&Rule::Fact(n), goal)).and_then(|it| seeker.made(it))
+            if let Some(prof) = (seeker.fits(&Rule::Fact(n), goal)).and_then(|it| seeker.made(it))
             {
-                return Ok(Ok(proof.val));
+                return Ok(Ok(prof.val));
             }
         }
         let written = |seeker: &mut Seeker, ty| seeker.tc.m.quote(cx, ty);
@@ -111,8 +111,8 @@ impl Try {
                     .ok())
             })?;
             self.at_hand.truncate(had);
-            if let Some(proof) = entered {
-                return Ok(Ok(proof));
+            if let Some(prof) = entered {
+                return Ok(Ok(prof));
             }
             let (dom, name) = (
                 written(seeker, dom),
@@ -123,8 +123,8 @@ impl Try {
         }
         let head = seeker.tc.m.force(goal);
         let declared = fields::declared_record(seeker.tc.m, head);
-        if let Some(&proof) = self.proved.get(&(head, cx.env.list)) {
-            return Ok(Ok(proof));
+        if let Some(&prof) = self.proved.get(&(head, cx.env.list)) {
+            return Ok(Ok(prof));
         }
         let by_fields = seeker
             .tc
@@ -142,7 +142,7 @@ impl Try {
         for (here, &part) in types.iter().enumerate() {
             let part = seeker.tc.m.eval_with(at, &parts, part);
             parts.push(match self.prove(seeker, part, false)? {
-                Ok(proof) => proof,
+                Ok(prof) => prof,
                 Err(more) => {
                     left.extend(more);
                     self.more |= here + 1 < types.len();
@@ -167,21 +167,21 @@ impl Try {
         if !left.is_empty() {
             return Ok(Err(left));
         }
-        let proof = seeker.tc.m.record_value(labels, &parts);
-        self.proved.insert((head, cx.env.list), proof);
-        Ok(Ok(proof))
+        let prof = seeker.tc.m.record_value(labels, &parts);
+        self.proved.insert((head, cx.env.list), prof);
+        Ok(Ok(prof))
     }
 }
 
 pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
     let list = List::read(tc, &given, false)?;
     determined(tc, "assumption-goal-is-not-determined")?;
-    tc.doing = Part::Word("assumption-looks");
+    tc.doing = Part::Word("assumption-loks");
     let (cx, goal, mut rules) = (tc.cx, tc.goal, list.rules());
-    let mut roots = Vec::from_iter(list.givens.iter().map(|it| (it.val, it.ty)));
+    let mut rots = Vec::from_iter(list.givens.iter().map(|it| (it.val, it.ty)));
     for it in list.facts.iter().filter(|it| it.of.levels.is_empty()) {
         let t = tc.lemma_term(&it.of.lemma, cx.depth, &[]);
-        roots.push((tc.m.eval_in(cx.env, t), it.of.whole));
+        rots.push((tc.m.eval_in(cx.env, t), it.of.whole));
     }
     rules.has.givens.clear();
     rules.has.facts = list
@@ -192,7 +192,7 @@ pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
         .collect();
     (rules.left, rules.rounds.second) = ((u32::MAX, u32::MAX), true);
     let seeker = &mut Seeker::new(tc, &mut rules, cx);
-    roots.extend(seeker.hypotheses.iter().rev().map(|it| (it.var, it.ty)));
+    rots.extend(seeker.hypotheses.iter().rev().map(|it| (it.var, it.ty)));
     let (mut last, mut next) = (None, Some(Takes::Nothing));
     while let Some(takes) = next {
         let mut it = Try {
@@ -216,7 +216,7 @@ pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
             seeker,
             |seeker| seeker.tc,
             steps,
-            |seeker| (it.lay_out(seeker, &roots), it.prove(seeker, goal, true)),
+            |seeker| (it.lay_out(seeker, &rots), it.prove(seeker, goal, true)),
         );
         // (what is spelled as it is wanted comes first)
         let again = |seeker: &mut Seeker| seeker.tc.turns_to_eta().then_some(Takes::Nothing);
@@ -226,12 +226,12 @@ pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
             continue;
         };
         let left = match came_to? {
-            Ok(proof) => {
+            Ok(prof) => {
                 let tc = &mut *seeker.tc;
                 if (tc.read_by_others() || tc.stands.unfoldable) && takes != Takes::Nothing {
                     tc.note(tc.at, "assumption-is-read-by-others", Vec::new());
                 }
-                return Ok(Made::of(tc.m.quote_at(cx, proof, goal)));
+                return Ok(Made::of(tc.m.quote_at(cx, prof, goal)));
             }
             Err(left) => left,
         };
@@ -245,7 +245,7 @@ pub fn assumption(tc: &mut Tc, given: Given) -> Res<Made> {
         last = Some((left, walked, it));
     }
     let no = No::new(
-        Kind::NoProofFound,
+        Kind::NoProfFound,
         Class::NothingFound,
         "assumption-not-at-hand",
         seeker.tc.at,

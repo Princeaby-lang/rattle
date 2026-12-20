@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use ThisTarget
 mod Scalar {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Lemmas.Building.Existing use word_is_within
 from Rattle.to_mid.specs.Lemmas.Building.Known use address_is_there, word_is_there
@@ -38,25 +38,25 @@ shared-scalar-small_size-returns-clause-tells known =
 
 pub shared-scalar-store_if-returns : goal.shared-scalar-store_if-returns-goal
 shared-scalar-store_if-returns known =
-    stores_if_set known.args.flag known.args.room known.args.value known.skip_unless-done.result
+    stores_if_set known.args.flag known.args.rom known.args.value known.skip_unless-done.result
       (rw known.is_true.ensures.value at known.skip_unless-done.ensures.value)
       known.store.ensures.value known.bind.ensures.value
 
-pub shared-scalar-store_words-loop-index-init : goal.shared-scalar-store_words-loop-index-init-goal
-shared-scalar-store_words-loop-index-init known = record {
+pub shared-scalar-store_words-lop-index-init : goal.shared-scalar-store_words-lop-index-init-goal
+shared-scalar-store_words-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = record {
-    main = stores_none known.args.out.old known.args.size known.args.room known.args.words.now;
+    main = stores_none known.args.out.old known.args.size known.args.rom known.args.words.now;
     exists = grind_qf;
   };
 }
 
-pub shared-scalar-store_words-loop-index-preserved :
-    goal.shared-scalar-store_words-loop-index-preserved-goal
-shared-scalar-store_words-loop-index-preserved known =
-    let holds = known.loop-index.invariant.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub shared-scalar-store_words-lop-index-preserved :
+    goal.shared-scalar-store_words-lop-index-preserved-goal
+shared-scalar-store_words-lop-index-preserved known =
+    let holds = known.lop-index.invariant.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
@@ -64,12 +64,12 @@ shared-scalar-store_words-loop-index-preserved known =
             let word = known.element-words.value in
             let old = known.args.out.old in
             let within = word_is_within known.args.words.now _ word known.element-words.is in
-            stores_more known.args.size known.args.room known.advance-place.result
-              known.args.words.now known.loop-index.index known.flag-has_word.result word
+            stores_more known.args.size known.args.rom known.advance-place.result
+              known.args.words.now known.lop-index.index known.flag-has_word.result word
               (word_is_there old known.args.size known.requires.0,
-                address_is_there old known.args.room known.requires.1,
+                address_is_there old known.args.rom known.requires.1,
                 word_is_there old word (omega only (within, known.requires.2)))
-              known.loop-index-test.is known.element-words.is holds.main
+              known.lop-index-test.is known.element-words.is holds.main
               (rw (known.test.ensures.value, known.number.ensures.value, known.offset.is) at
                 known.flag-has_word.ensures.value)
               (rw known.offset.is at known.advance-place.ensures.anywhere).1

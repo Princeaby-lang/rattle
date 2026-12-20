@@ -20,11 +20,11 @@ const DECLARED: &str = "
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data S¹ : Type 0 where
   base : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 Lp : Type 0
 Lp = (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]
 Sq : Type 0
@@ -137,12 +137,12 @@ fn under(gamma: &[(&str, &str)], decl: &str) -> String {
 
 /// `decl` is a signature with its clauses, `@` for the function's name, over Γ = `gamma`. What was said of the base; and
 /// of the instance at σ, with, where both are admitted, whether the base's type and term at σ convert with the instance's.
-/// What σ does not name stays a variable of Γ, at the instance too.
+/// What σ does not name stays a variable of Γ, at the instance to.
 fn law_2(
     gamma: &[(&'static str, &'static str)],
     decl: &str,
     sigma: &[(&'static str, Put)],
-) -> (Result<(), String>, Result<bool, String>) {
+) -> (Result<(), String>, Result<bol, String>) {
     let mut p = Program::new();
     read(&mut p, DECLARED).expect("the declarations are read");
     let said = read(&mut p, &under(gamma, &decl.replace('@', "fb")));
@@ -256,12 +256,12 @@ fn two_dimensions_of_gamma_in_a_body_a_parameter_and_an_index() {
     // at a leaf, and under a cube
     kept_at_each(
         TWO,
-        "@ : (b : Bool) (q : Sq) → ℕ\n@ true q = q oi oj\n@ false q = q oj oi",
+        "@ : (b : Bol) (q : Sq) → ℕ\n@ true q = q oi oj\n@ false q = q oj oi",
         &all,
     );
     kept_at_each(
         TWO,
-        "@ : (x : S¹) (q : Sq) → ℕ\n@ base q = q oi oj\n@ (loop k) q = q oi oj",
+        "@ : (x : S¹) (q : Sq) → ℕ\n@ base q = q oi oj\n@ (lop k) q = q oi oj",
         &all,
     );
     // beside a call
@@ -287,7 +287,7 @@ fn two_dimensions_of_gamma_in_a_body_a_parameter_and_an_index() {
 /// That the comparison is no empty one: the base at the diagonal does not convert with another function's instance.
 #[test]
 fn the_comparison_can_say_no() {
-    let decl = "@ : (b : Bool) (q : Sq) → ℕ\n@ true q = q oi oj\n@ false q = zero";
+    let decl = "@ : (b : Bol) (q : Sq) → ℕ\n@ true q = q oi oj\n@ false q = zero";
     let mut p = Program::new();
     read(&mut p, DECLARED).unwrap();
     read(&mut p, &under(TWO, &decl.replace('@', "fb"))).unwrap();
@@ -336,14 +336,14 @@ fn on_the_cofibration() -> Vec<Vec<(&'static str, Put)>> {
 fn a_cofibration_of_gamma_in_the_type_of_an_entry_that_stays() {
     // s stays (15.2): its type is a pretype, and lives before b
     let all = on_the_cofibration();
-    let decl = "@ : (b : Bool) (s : ℕ [ oφ ↦ zero ]) → ℕ\n@ true s = zero\n@ false s = suc zero";
+    let decl = "@ : (b : Bol) (s : ℕ [ oφ ↦ zero ]) → ℕ\n@ true s = zero\n@ false s = suc zero";
     kept_at_each(WITH_A_COFIBRATION, decl, &all);
 }
 
 /// 3.8, 15.6: a hypothesis that the match would bring in is refused whatever its face is.
 #[test]
 fn a_hypothesis_at_a_cofibration_of_gamma_is_refused_at_the_base_and_at_each_instance() {
-    let decl = "@ : (b : Bool) → [ oφ ] → ℕ\n@ true = zero\n@ false = suc zero";
+    let decl = "@ : (b : Bol) → [ oφ ] → ℕ\n@ true = zero\n@ false = suc zero";
     let refused = || "refused: NotDesigned".to_owned();
     for sigma in on_the_cofibration() {
         let (base, instance) = law_2(WITH_A_COFIBRATION, decl, &sigma);
@@ -372,7 +372,7 @@ const AT_A_TYPE_OF_GAMMA: &[&str] = &[
 fn the_copy_at_a_node_and_the_order_of_a_calls_columns_at_a_type_of_gamma() {
     let gamma: &[(&str, &str)] = &[("oT", "Type 0")];
     for decl in AT_A_TYPE_OF_GAMMA {
-        for ty in ["ℕ", "Bool", "ℕ → ℕ"] {
+        for ty in ["ℕ", "Bol", "ℕ → ℕ"] {
             let said = law_2(gamma, decl, &[("oT", Put::Term(ty))]);
             assert_eq!(said, (Ok(()), Ok(true)), "oT := {ty} in {decl}");
         }
@@ -410,23 +410,23 @@ fn the_copy_at_a_node_at_a_function_of_gamma() {
     assert_eq!(base, Err("refused: IndexLeaf".to_owned()));
 }
 
-// ---- 11.3's pool, beneath one and two splits at higher inductive types, at two dimensions of Γ
+// ---- 11.3's pol, beneath one and two splits at higher inductive types, at two dimensions of Γ
 
 #[test]
-fn the_pool_at_two_dimensions_of_gamma() {
+fn the_pol_at_two_dimensions_of_gamma() {
     let all = on_two_dimensions();
     // in the bodies, beneath two circles
     kept_at_each(
         TWO,
-        "@ : S¹ → S¹ → Sq → C → ℕ\n@ base base q (pt n) = q oi oj\n@ base base q (node c) = @ base base q c\n@ base base q (seg n j) = q oi oj\n@ base (loop l) q (pt n) = q oi oj\n@ base (loop l) q (node c) = @ base (loop l) q c\n@ base (loop l) q (seg n j) = q oi oj\n@ (loop k) base q (pt n) = q oi oj\n@ (loop k) base q (node c) = @ (loop k) base q c\n@ (loop k) base q (seg n j) = q oi oj\n@ (loop k) (loop l) q (pt n) = q oi oj\n@ (loop k) (loop l) q (node c) = @ (loop k) (loop l) q c\n@ (loop k) (loop l) q (seg n j) = q oi oj",
+        "@ : S¹ → S¹ → Sq → C → ℕ\n@ base base q (pt n) = q oi oj\n@ base base q (node c) = @ base base q c\n@ base base q (seg n j) = q oi oj\n@ base (lop l) q (pt n) = q oi oj\n@ base (lop l) q (node c) = @ base (lop l) q c\n@ base (lop l) q (seg n j) = q oi oj\n@ (lop k) base q (pt n) = q oi oj\n@ (lop k) base q (node c) = @ (lop k) base q c\n@ (lop k) base q (seg n j) = q oi oj\n@ (lop k) (lop l) q (pt n) = q oi oj\n@ (lop k) (lop l) q (node c) = @ (lop k) (lop l) q c\n@ (lop k) (lop l) q (seg n j) = q oi oj",
         &all,
     );
     // in the parameter of y's type, and of a later argument's
     kept_at_each(
         TWO,
-        "@ : S¹ → (p : Lp) → Cp (p oi) → Cp (p oj) → ℕ\n@ base p (cpt n) d = n\n@ base p (cnode c) d = @ base p c d\n@ base p (cseg n j) d = n\n@ (loop k) p (cpt n) d = n\n@ (loop k) p (cnode c) d = @ (loop k) p c d\n@ (loop k) p (cseg n j) d = n",
+        "@ : S¹ → (p : Lp) → Cp (p oi) → Cp (p oj) → ℕ\n@ base p (cpt n) d = n\n@ base p (cnode c) d = @ base p c d\n@ base p (cseg n j) d = n\n@ (lop k) p (cpt n) d = n\n@ (lop k) p (cnode c) d = @ (lop k) p c d\n@ (lop k) p (cseg n j) d = n",
         &all,
     );
     // (A third shape, in which every call writes `q oi oj` at an argument between the splits and y, is kept on the real judge.
-    // The model's reader does not read that call: "applied to too much".)
+    // The model's reader does not read that call: "applied to to much".)
 }

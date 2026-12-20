@@ -1,24 +1,24 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- An enum's memory has room for any one of its fields, at its start.
+-- An enum's memory has rom for any one of its fields, at its start.
 mod Overlap {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Resources, ◌-∗◌, ◌∗◌, ◌⊢◌
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Pointer
-from RattleOwnership.Place {𝓁} use raw_bytes, room
+from RattleOwnership.Place {𝓁} use raw_bytes, rom
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, IsVariant, type_size
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use raw_join, raw_room, raw_split, room_place, room_raw
+from RattleSep.Places.Laws {𝓁} use raw_join, raw_rom, raw_split, rom_place, rom_raw
 from RattleSep.Places.Typing use field_fits, field_found, field_has_layout, field_inside, layout_is
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assuming, comm, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assuming, comm, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from native.Nat use add-mod-mod, zero-mod
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -41,7 +41,7 @@ inner_sizes : (address offset inner outer space : ℕ)
     → (outer ≡ inner + (outer - inner)) × address + inner < space
 inner_sizes address offset inner outer space is_inside in_space = (omega, omega)
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {outer field : Concrete} {hides : Bool} {k : ℕ}
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {outer field : Concrete} {hides : Bol} {k : ℕ}
     (variant : IsVariant outer hides k [ field ]) where
   place_at_start : (p : Pointer)
       → IsPlace outer p
@@ -64,19 +64,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {outer field : Concrete} {hides : Bo
       },
         split)
 
-  pub room_at_start : (p : Pointer) → room outer p ⊢ room field p ∗ (room field p -∗ room outer p)
-  room_at_start p = by do
-    from [ "room" ]
-    here ← learn [ "room" ] (room_place outer p)
+  pub rom_at_start : (p : Pointer) → rom outer p ⊢ rom field p ∗ (rom field p -∗ rom outer p)
+  rom_at_start p = by do
+    from [ "rom" ]
+    here ← learn [ "rom" ] (rom_place outer p)
     let (inner, split) = place_at_start p here
-    exact [ "room" ] (
-        room_raw outer p
+    exact [ "rom" ] (
+        rom_raw outer p
         ⨾ along (raw_bytes p) split
         ⨾ raw_split p _ _
-        ⨾ mono (raw_room inner) (
+        ⨾ mono (raw_rom inner) (
             assuming _ _ _ (
               comm _ _
-              ⨾ mono (room_raw field p) itself
+              ⨾ mono (rom_raw field p) itself
               ⨾ raw_join p _ _
               ⨾ along (raw_bytes p) (sym split)
-              ⨾ raw_room here)))
+              ⨾ raw_rom here)))

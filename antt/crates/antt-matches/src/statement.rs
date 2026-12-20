@@ -7,7 +7,7 @@
 //! A clause `f p̄ = e` is an equation that the compiled function must satisfy. The tree is built so that it does: it
 //! refuses a split that is not exact, a clause that is not reached and a face that is not met. That what it admits
 //! computes as its clauses say is argued rule by rule and tested, not proved: Goguen, McBride and McKinna's Theorem 24 is of
-//! their design, and no theorem covers antt's. The verdict on a text is the tree's; what stands here looks for a fault in
+//! their design, and no theorem covers antt's. The verdict on a text is the tree's; what stands here loks for a fault in
 //! the compiler. **Nothing here ever refuses the text.** Each check ends, for each clause, in one of three ways:
 //!
 //! - *confirmed*: the kernel, asked once the function is admitted, says that the equation holds ([`Sem::to_confirm`]);
@@ -31,7 +31,7 @@
 //!
 //! **When.** The tree has no finished form: a leaf is filled as the recursion comes to it. So a clause is checked at its
 //! own leaf, and an absurd clause at its absurd split; a clause comes to exactly one of the two
-//! ([`crate::tree::every_clause_has_its_leaf`]). There the path from the root is known, which gives the walk its order, and Λ
+//! ([`crate::tree::every_clause_has_its_leaf`]). There the path from the rot is known, which gives the walk its order, and Λ
 //! and the leaf's Δ are in scope together, which 13.8 wants.
 //!
 //! **A local `elim`** (13.11). The cases of the λ form and of the form with no motive (12.2, 12.3) are the clauses of the
@@ -63,8 +63,8 @@ use walk::{ClauseOver, End};
 enum Unmade<S: Sem> {
     /// A refusal, or a stop, was met on the way.
     Met(Ended<S::T, S::Here>),
-    /// The walk's Λ grew too long.
-    TooLong(usize),
+    /// The walk's Λ grew to long.
+    ToLong(usize),
 }
 
 impl<S: Sem, E: Into<Ended<S::T, S::Here>>> From<E> for Unmade<S> {
@@ -86,7 +86,7 @@ fn heard<S: Sem>(
     s.apart(|s| {
         let said: Result<(), Silent<FailedOf<S>>> = s.scope(|s| match made(s) {
             Ok(()) => Ok(()),
-            Err(Unmade::TooLong(binders)) => Err(Silent::TooLong(binders)),
+            Err(Unmade::ToLong(binders)) => Err(Silent::ToLong(binders)),
             Err(Unmade::Met(Ended::Refused(failed))) => Err(Silent::Met(failed)),
             // (what stopped is read while the stop still stands)
             Err(Unmade::Met(Ended::Stopped(stop))) => {
@@ -103,7 +103,7 @@ fn heard<S: Sem>(
 
 /// Whether a clause's whole body is `elim y [ ]` (4.8), by the text. Such a clause states nothing (13.3, 6), also where y's
 /// slot is indirect and the clause comes to a leaf; beneath a cube that leaf's goal is not the function's (14.6).
-fn is_absurd<T: Types>(f: &Function<T>, clause: ClauseId) -> bool {
+fn is_absurd<T: Types>(f: &Function<T>, clause: ClauseId) -> bol {
     matches!(tree::clause(f, clause).body, Body::ElimOfNoCase(_))
 }
 
@@ -344,9 +344,9 @@ fn walked<S: Sem>(
     st: &State<S::T>,
 ) -> Result<ClauseOver<S::T>, Unmade<S>> {
     let at = tree::clause(f, clause).at;
-    match walk::walk(s, f, clause, met, st.root.as_ref())? {
+    match walk::walk(s, f, clause, met, st.rot.as_ref())? {
         End::Yes(walked) => Ok(*walked),
-        End::TooLong(binders) => Err(Unmade::TooLong(binders)),
+        End::ToLong(binders) => Err(Unmade::ToLong(binders)),
         End::NoInstance => {
             let fault = Fault::WalkAndTreeDiffer {
                 clause: ClauseAt { id: clause, at },

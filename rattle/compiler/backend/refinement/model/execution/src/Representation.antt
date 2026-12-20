@@ -12,7 +12,7 @@ from RattleX86Execution.User use IsEnabled, fixed_part, with_flags
 from X86.Base.Address use Contents
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
-from X86.Init use Bool, Option, false, some, true, if◌then◌else◌, ◌≡◌
+from X86.Init use Bol, Option, false, some, true, if◌then◌else◌, ◌≡◌
 use X86.Insn.Instr
 from X86.Sem.Sem use Sem
 from X86.State.Control use Flag, Flags
@@ -24,7 +24,7 @@ from X86.Syntax.Operand use Encoding
 pub record View : Type 1 where
   pub isa : Architecture
   pub Known : Flags → isa.Flags → Type 0
-  pub forget : (is_lost : Flag → Bool) → isa.Flags → isa.Flags
+  pub forget : (is_lost : Flag → Bol) → isa.Flags → isa.Flags
   pub forget_none : (flags : isa.Flags) → forget (λ _. false) flags ≡ flags
 
 -- How many bits of each vector register Linux has turned on.
@@ -74,7 +74,7 @@ without_memory core = record core { mem = λ _. 0; perm = λ _. unmapped }
 
 -- Addresses that an instruction writes and doesn't read. Only the registers decide which.
 pub record Overwrites {I : Architecture} (meaning : Meaning I) : Type 0 where
-  pub is_written : Core I → ℕ → Bool
+  pub is_written : Core I → ℕ → Bol
   pub writable : (next : ℕ) (core : Core I) (after : State I)
       → meaning next core ≡ some after
       → (address : ℕ) → is_written (without_memory core) address ≡ true
@@ -114,7 +114,7 @@ mod _ (view : View) (encoding : Encoding) where
   -- This one may change some bytes and flags first, but its meaning doesn't depend on those.
   pub record ExecutesRestartably (meaning : Meaning view.isa) (instruction : Instr) : Type 1 where
     pub overwrites : Overwrites meaning
-    pub is_lost : Flag → Bool
+    pub is_lost : Flag → Bol
     pub ignores_lost : (next : ℕ) (core : Core view.isa)
         → meaning next (set_flags core (view.forget is_lost core.flags)) ≡ meaning next core
     pub out : (env : Environment)

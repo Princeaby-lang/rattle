@@ -31,7 +31,7 @@ use x64_backend::{Compiled, Refusal, Signature, Signatures};
 #[derive(Drop)]
 pub struct Emitter<'a> {
     library: &'a Library<'a, 'a>,
-    has_fuel: bool,
+    has_fuel: bol,
     scope: Scope,
     flat: flat::Backend,
     pub items: Noted<'a>,
@@ -44,8 +44,8 @@ pub struct Emitter<'a> {
 /// What some MIR may need, and what it is known to.
 #[derive(Clone, Copy)]
 pub struct Needs {
-    shared_code: bool,
-    table: bool,
+    shared_code: bol,
+    table: bol,
 }
 
 /// How far an item is once the flat backend has seen it.
@@ -65,7 +65,7 @@ pub struct Subject {
     pub id: ItemId,
     pub declared: Declaration,
     /// An instance that is only called directly needs no thunk or descriptor.
-    pub is_private: bool,
+    pub is_private: bol,
 }
 
 /// All of each function's definitions.
@@ -121,7 +121,7 @@ impl<'a> Emitter<'a> {
             declared.name(),
         )?;
         if !can_define(&declaration, &self.layouts, &self.scratch) {
-            return Err(BuildError::TypeTooLarge(declared.name().clone()));
+            return Err(BuildError::TypeToLarge(declared.name().clone()));
         }
 
         let mut definitions = Vec::new();
@@ -145,7 +145,7 @@ impl<'a> Emitter<'a> {
         usage: Usage,
         identity: Identity,
         claims: &Claims<'_>,
-    ) -> Result<bool, BuildError> {
+    ) -> Result<bol, BuildError> {
         let is_free = self.library.function(id).is_none() && self.library.declaration(id).is_none();
         match claims.instance(id, usage, identity) {
             Claim::Repeat => Ok(false),
@@ -157,8 +157,8 @@ impl<'a> Emitter<'a> {
     pub fn instance(
         &mut self,
         instance: Instance,
-        is_declared: bool,
-        is_kept: bool,
+        is_declared: bol,
+        is_kept: bol,
         session: &mut Session<'_>,
     ) -> Result<Emitted, BuildError>
         requires { handed_by session.old ≡ Some instance }
@@ -360,7 +360,7 @@ impl<'a> Emitter<'a> {
 
         self.load(&function.generics, name)?;
         if !can_compile(&function, &self.layouts) {
-            return Err(BuildError::TypeTooLarge(name.clone()));
+            return Err(BuildError::TypeToLarge(name.clone()));
         }
 
         let mut definitions = Vec::new();
@@ -465,7 +465,7 @@ impl<'a> Emitter<'a> {
             return Err(BuildError::Missing(missing.0));
         }
         if self.layouts.gave_up() {
-            return Err(BuildError::TypeTooLarge(user.clone()));
+            return Err(BuildError::TypeToLarge(user.clone()));
         }
         Ok(())
     }

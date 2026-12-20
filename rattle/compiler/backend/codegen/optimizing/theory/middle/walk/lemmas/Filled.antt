@@ -14,7 +14,7 @@ from Rattle.simplify_theory.specs.Blocks use Assert, From, Leaves as Goes, mem_a
 from Rattle.simplify_theory.specs.Dropped use Leaves
 from Rattle.simplify_theory.specs.Lemmas.Blocks use
     Simulates-refines, end_returns, go_both, source_does, source_goes, step_both, step_call,
-    step_doomed, step_left, step_right
+    step_domed, step_left, step_right
 from Rattle.simplify_theory.specs.Lemmas.Dropped use address_stays
 from Rattle.simplify_theory.specs.Lemmas.Fused use Quiet-keeps
 from Rattle.simplify_theory.specs.Lemmas.Uses use effect_writes
@@ -29,13 +29,13 @@ from Rattle.wide_run.specs.Lemmas.Lending use writes_reads
 from Rattle.wide_run.specs.Run use AreBytes, Bytes, Mem, load, perm_of, refill, ◌⊑◌
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use can_write, load_bytes, store_bytes, update
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     load_bytes-lt, store_bytes_inside, store_bytes_outside, update_other, update_same
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleLemmas.Widths use bytes
 from RattleLists.Cases use below_or_beyond
-from native.Bool use ltb
-from std.Bool use Bool, false, true
+from native.Bol use ltb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -84,7 +84,7 @@ only_sets area ρ m w d a e p = checked (ltb (address area ρ a + bytes (width w
     by none q = absurd (none-ne-some e q)
     by (some u) q = subst IsSet (some-injective _ e q) tt
 
-    checked : (t : Bool)
+    checked : (t : Bol)
         → (only_if t (address area ρ a) >>= λ x. load m (bytes (width w)) x >>= to area ρ d)
           ≡ some e
         → IsSet e
@@ -199,21 +199,21 @@ mod _ (G G' : Graph) (H : Filled G G') where
         go_both G G' At area ρ ρ m e e b b c c' p q p q' (refl, refl, h)
 
     -- The source goes on to the store, which is stuck.
-    is_doomed : (w : Width) (a : Addr) (d : Reg) (xs between : List Line)
+    is_domed : (w : Width) (a : Addr) (d : Reg) (xs between : List Line)
         → All (Holds w a d) between
         → (ρ ρ' : Regs) (m : Mem) → ¬ IsOpen area w a ρ m
         → From G G' At
             (between ++ (plain (Inst.Store w a (Operand.Reg d)) ∷ xs), e)
             ([], stuck)
             area ρ ρ' m
-    is_doomed w a d xs [] _ ρ ρ' m shut =
+    is_domed w a d xs [] _ ρ ρ' m shut =
         source_does G G' At area ρ ρ' m _ (xs, e) _ λ x p. absurd (shut (opens area w a ρ m _ x p))
-    is_doomed w a d xs (call g args results ∷ rest) all ρ ρ' m shut = absurd all.0
-    is_doomed w a d xs (plain i ∷ rest) all ρ ρ' m shut =
+    is_domed w a d xs (call g args results ∷ rest) all ρ ρ' m shut = absurd all.0
+    is_domed w a d xs (plain i ∷ rest) all ρ ρ' m shut =
         let next : Code = (rest ++ (plain (Inst.Store w a (Operand.Reg d)) ∷ xs), e) in
         source_does G G' At area ρ ρ' m i next _ λ x p.
-          step_doomed G G' At area ρ ρ' m i next _ x 0 p (
-            is_doomed w a d xs rest all.1 _ ρ' _
+          step_domed G G' At area ρ ρ' m i next _ x 0 p (
+            is_domed w a d xs rest all.1 _ ρ' _
               λ later. shut (was_open area w a d ρ m i x 0 all.0 p later))
 
     mod _ (w : Width) (a : Addr) (d : Reg) (xs ys : List Line)
@@ -283,8 +283,8 @@ mod _ (G G' : Graph) (H : Filled G G') where
                   small (holding between all _ m h has))
 
         pub starts : (found : Option Effect) → effect area ρ m (Inst.Load w d a) ≡ found → Starts
-        starts none p = step_doomed G G' At area ρ ρ m (Inst.Havoc d) next _ (havoc d.id) 0 havocs (
-            is_doomed w a d xs between all _ ρ m
+        starts none p = step_domed G G' At area ρ ρ m (Inst.Havoc d) next _ (havoc d.id) 0 havocs (
+            is_domed w a d xs between all _ ρ m
               λ later. loads area w a d ρ m (rw (stays 0) at later) p)
         starts (some (set r v)) p =
             let is : r ≡ d.id = some-injective _ _ (effect_writes area ρ m _ (set r v) p) in

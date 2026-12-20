@@ -7,7 +7,7 @@ use crate::call::Leading;
 use crate::head::Silent;
 use crate::wait::{Ending, Ends, Mark};
 use crate::{Cx, El, Res};
-use antt_tree::finding::{CannotInfer, DependsOnUnadmitted, LevelTooLarge, Thing};
+use antt_tree::finding::{CannotInfer, DependsOnUnadmitted, LevelToLarge, Thing};
 use antt_tree::rows::Kernel;
 use antt_tree::syntax::{Level as Written, LevelId, Marks, Passes, Step, Tm as Text, TmId};
 use antt_tree::{Item, Place};
@@ -19,7 +19,7 @@ type Passed = (Vec<Level>, Vec<Val>);
 
 impl El<'_, '_> {
     /// The lines give the terms that the module takes, and not its levels alone.
-    pub fn gives_terms(&self, passes: Passes) -> bool {
+    pub fn gives_terms(&self, passes: Passes) -> bol {
         let last = self.tree[passes.steps].last();
         matches!(last, Some(Step::Terms(_) | Step::Let(..)))
     }
@@ -27,13 +27,13 @@ impl El<'_, '_> {
     /// How many parameters of the item's blocks the lines give, if they give terms.
     pub fn terms_given(&mut self, g: Item, passes: Passes) -> Option<u32> {
         self.gives_terms(passes).then_some(())?;
-        let mut may = self.looks.row(g).lines_may_give().map(|it| it.1);
+        let mut may = self.loks.row(g).lines_may_give().map(|it| it.1);
         let least = may.next().unwrap_or(0);
         let listed = match self.tree[passes.fewest] {
             [.., Step::Terms(line)] if may.any(|it| it != least) => {
                 self.listed_by(line, Held::NONE)
             }
-            [Step::Let(_, takes)] => return Some(self.looks.row(takes).block_params()),
+            [Step::Let(_, takes)] => return Some(self.loks.row(takes).block_params()),
             _ => None,
         };
         let terms = |body| spine(self.m.terms, self.m.terms.lams(body).1).1.len() as u32;
@@ -53,7 +53,7 @@ impl El<'_, '_> {
     }
 
     fn listed_by(&mut self, line: Item, held: Held) -> Option<Tm> {
-        let Kernel::Def(d) = self.looks.row(line).kernel else {
+        let Kernel::Def(d) = self.loks.row(line).kernel else {
             return None;
         };
         let d = self.m.def_id(d);
@@ -68,7 +68,7 @@ impl El<'_, '_> {
         it: &mut Silent,
         at: Place,
     ) -> Res {
-        let (row, gives_terms) = (self.looks.row(g), self.gives_terms(passes));
+        let (row, gives_terms) = (self.loks.row(g), self.gives_terms(passes));
         let fits = |s: &Passed| {
             let (levels, terms) = (s.0.len() as u32, s.1.len() as u32);
             (row.lines_may_give()).any(|it| it.0 == levels && (!gives_terms || it.1 == terms))
@@ -84,7 +84,7 @@ impl El<'_, '_> {
         match found.filter(fits) {
             None if gives_terms => {
                 let most = MAX_WRITTEN;
-                Err(LevelTooLarge::BeyondTheBoundForWrittenLevels { most }.at(at))
+                Err(LevelToLarge::BeyondTheBoundForWrittenLevels { most }.at(at))
             }
             None => Ok(()),
             Some((levels, terms)) => {
@@ -123,9 +123,9 @@ impl El<'_, '_> {
                         unreachable!("it is made so")
                     };
                     let value = self.variable(cx, x, at)?.0.val;
-                    let (value, row) = (self.m.open(value), self.looks.row(takes));
+                    let (value, row) = (self.m.open(value), self.loks.row(takes));
                     // (they are for the blocks of what takes them)
-                    let its = self.looks.row(match self.tree[passes.fewest] {
+                    let its = self.loks.row(match self.tree[passes.fewest] {
                         [_] => g,
                         [_, Step::Terms(line), ..] => line,
                         _ => takes,
@@ -146,7 +146,7 @@ impl El<'_, '_> {
                     }
                 }
                 Step::Terms(line) => {
-                    let row = self.looks.row(line);
+                    let row = self.loks.row(line);
                     let Some(body) = self.listed_by(line, cx.k.held()) else {
                         let item = Thing::Item(line);
                         return Err(DependsOnUnadmitted::NotAdmitted { item }.at(at));
@@ -154,7 +154,7 @@ impl El<'_, '_> {
                     let (levels, terms) = match so_far {
                         Some(s) => s,
                         None => {
-                            let all = row.shared_with(&self.looks.around().blocks);
+                            let all = row.shared_with(&self.loks.around().blocks);
                             let (l, t) = self.shared_here(cx, line, all.unwrap_or_default());
                             let terms = self.block_parameters_for(cx, line, t, at)?;
                             ((0..l).map(|p| self.m.level_param(p)).collect(), terms)
@@ -163,7 +163,7 @@ impl El<'_, '_> {
                     let large = |&l: &Level| self.m.terms.level_constant(l) > MAX_WRITTEN;
                     if levels.iter().any(large) {
                         let most = MAX_WRITTEN;
-                        return Err(LevelTooLarge::BeyondTheBoundForWrittenLevels { most }.at(at));
+                        return Err(LevelToLarge::BeyondTheBoundForWrittenLevels { most }.at(at));
                     }
                     // (it may stand in a block further out than the one that was applied)
                     let takes = (row.level_names.len(), row.block_params() as usize);

@@ -6,22 +6,22 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌/◌, ◌<◌, ◌^◌
 from RattleLemmas.Memory use update
 from RattleLemmas.Processor use Core, get_whole, set_gpr, set_mask, set_whole
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use by_equality
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use by_equality
 from RattleLists.Cases use by_test
 from RattleX86Execution.Environment use Environment, Post, Wp
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-modifyRegs, Wp-pure, Wp-regs
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-modifyRegs, Wp-pure, Wp-regs
 from RattleX86Execution.Representation use Represents, View
 from RattleX86Execution.User use IsEnabled, fixed_part
 from RattleX86Instructions.Operands use IsRegister
-from RattleX86Instructions.Proofs.Registers use Wp-readGpr, Wp-writeGprZx
-from RattleX86Instructions.Proofs.Vectors.Registers use Wp-writeVec
-from RattleX86Instructions.Proofs.Vectors.Wide use Wp-readVec_512
+from RattleX86Instructions.Profs.Registers use Wp-readGpr, Wp-writeGprZx
+from RattleX86Instructions.Profs.Vectors.Registers use Wp-writeVec
+from RattleX86Instructions.Profs.Vectors.Wide use Wp-readVec_512
 from RattleX86Instructions.Vectors use ContinuesFrom, IsMask, IsVector
-from RattleX86Words.Proofs.Equality use get-set_of_ne
-from RattleX86Words.Proofs.Lanes use ofLanes_congr
-from RattleX86Words.Proofs.Lists use contains-range'
-from RattleX86Words.Proofs.Words use eq-ofNat, ofNat-mod, toNat-mod, toNat-zext, zext_self
+from RattleX86Words.Profs.Equality use get-set_of_ne
+from RattleX86Words.Profs.Lanes use ofLanes_congr
+from RattleX86Words.Profs.Lists use contains-range'
+from RattleX86Words.Profs.Words use eq-ofNat, ofNat-mod, toNat-mod, toNat-zext, zext_self
 from X86.Arith.Packed use MaskOp-apply, filled, signBits
 from X86.Arith.Shuffle use blendLanes
 from X86.Base.Address use Contents
@@ -34,7 +34,7 @@ from X86.Insn.Simd.Opmask use MaskMove-run, readLowMask, writeLowMask
 use X86.Insn.Simd.SimdShuffle
 from X86.Insn.Simd.VecMemory use activeAmong, activeLanes, readMask, writeMask
 from X86.Insn.Simd.VecOperand use inactiveLanes, readSource
-from X86.Proofs.Basics use get_set_same
+from X86.Profs.Basics use get_set_same
 from X86.Sem.Sem use Sem
 from X86.State.Regs use Gpr, KReg, Regs, VReg, eqKReg
 from X86.Std.BitVec use toNat_ofNat
@@ -44,12 +44,12 @@ from X86.Syntax.Operand use Encoding, Length, Masking, Packed, VecSource, Writem
 use X86.Syntax.Simd
 from X86.Syntax.Simd use Lane, MaskMove, MaskOp
 from X86.Syntax.VecShape use Packed-operands, Shape-lanes, Writemask-reg
-from std.Bool use Bool, cond, ◌&&◌
+from std.Bol use Bol, cond, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-contains-filter : (test : ℕ → Bool) (items : List ℕ) (i : ℕ)
+contains-filter : (test : ℕ → Bol) (items : List ℕ) (i : ℕ)
     → contains (filter test items) i ≡ (test i && contains items i)
 contains-filter _ [] _ = grind_qf
 contains-filter test (first ∷ others) i =
@@ -57,7 +57,7 @@ contains-filter test (first ∷ others) i =
       λ fails. rw fails (grind_qf (contains-filter test others i))
 
 -- A lane is among the active ones if it passes the test.
-blendLanes_active : {bits : ℕ} (width : ℕ) (test : ℕ → Bool) (a b : Bits bits)
+blendLanes_active : {bits : ℕ} (width : ℕ) (test : ℕ → Bol) (a b : Bits bits)
     → blendLanes width (contains (filter test (range (bits / width)))) a b
       ≡ blendLanes width test a b
 unfolding blendLanes

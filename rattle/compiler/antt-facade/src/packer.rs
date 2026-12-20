@@ -245,7 +245,7 @@ impl Packer {
         (first, second, cited)
     }
 
-    /// Words that no node took spoil the term.
+    /// Words that no node tok spoil the term.
     fn refuse_words(&mut self) {
         if !self.spelling.is_empty() {
             self.spelling.clear();

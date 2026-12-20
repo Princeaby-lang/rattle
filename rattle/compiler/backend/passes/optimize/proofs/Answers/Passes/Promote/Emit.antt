@@ -12,7 +12,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.mir.specs.Meaning use operand_of, ty_of
 from Rattle.mir.types use rvalue-Operand as WrittenOperand
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use after_assignment, all_then
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use
     numbered_are_tame, tame_after_one, tame_arm_added
@@ -44,12 +44,12 @@ from RattleLanguage.Syntax use skip, ◌⨾◌
 from RattlePlans.Code use
     GatheredFields, Opens, OpensVariant, ScatteredFields, StartedFields, opens_field, opens_whole
 from RattlePlans.Plan use pieces
-from RattlePlans.Proofs.Emission use
+from RattlePlans.Profs.Emission use
     counted_arms, gathered_whole, none_gathered, none_scattered, one_gathered, one_scattered,
     one_started, opens_lower, scattered_staying, scattered_whole, started_struct, variant_gathered
-from RattlePlans.Proofs.Trees use are_variants
+from RattlePlans.Profs.Trees use are_variants
 from native.List use length, length-append
-from std.Bool use false
+from std.Bol use false
 from std.List use [], map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -77,10 +77,10 @@ passes-promote-emit-close_arm-returns known =
                   (variant_lower known.args.plan.now it.way it.id it.next (length opened.0)
                     (length old.0));
             laid = λ laid. call.laid (so_far.laid laid);
-            scoped = λ count room enough allowed.
+            scoped = λ count rom enough allowed.
                 arm_added count opened.1 out it.arms empty known.close_arm.ensures.arms
-                  (call.scoped count room enough allowed)
-                  (so_far.scoped count room (omega only (enough, call.emits.2.0)) allowed);
+                  (call.scoped count rom enough allowed)
+                  (so_far.scoped count rom (omega only (enough, call.emits.2.0)) allowed);
             tame = λ depth.
                 tame_arm_added depth it.arms out.body known.close_arm.ensures.arms
                   (call.tame depth (rw empty tt)) (so_far.tame depth);
@@ -108,8 +108,8 @@ passes-promote-emit-gather_next_field-returns-then-next-field_count known =
                   (own.0,
                     rw known.part.ensures.part (variant_gathered known.args.target own.1 done))));
           laid = so_far.laid;
-          scoped = λ count room enough own before.
-              let (stays, allowed) = so_far.scoped count room enough in
+          scoped = λ count rom enough own before.
+              let (stays, allowed) = so_far.scoped count rom enough in
               after_assignment count known.args.target
                 (Syntax.construct (ty_of known.part.result.ty) it.variant
                   (map operand_of known.args.operands))
@@ -185,12 +185,12 @@ passes-promote-emit-gather_next_field-returns known =
                 types = λ count parts typed. call.types count parts (
                     types_pushed count locals known.part-2.result.ty known.push-value.ensures.items
                       (known.part-2.ensures.typed count parts) (so_far.types count parts typed));
-                scoped = λ count room enough.
+                scoped = λ count rom enough.
                     let inside : top < count = omega only (enough, longer, grows) in
                     let (stays, allowed) =
-                      so_far.scoped count room
+                      so_far.scoped count rom
                         (omega only (enough, longer, grows, known.push-value.ensures.index)) in
-                    (λ before. call.scoped count room enough inside (stays before),
+                    (λ before. call.scoped count rom enough inside (stays before),
                       all_then _ (map operand_of known.args.operands) (Syntax.copy top) operands
                         allowed inside);
                 tame = λ depth before. call.tame depth (so_far.tame depth before);
@@ -214,10 +214,10 @@ passes-promote-emit-gather_part-returns-then-count-eq0 known =
               rw known.local.ensures.value
                 (gathered_whole (length locals) known.args.target is_whole))));
       laid = λ it. it;
-      scoped = λ count room _ own.
+      scoped = λ count rom _ own.
           after_copy count known.args.out.old known.args.out.new known.args.target
             (Syntax.copy known.local.result) known.copy.ensures.value own
-            (omega only (room, known.requires.0, known.local.ensures.value));
+            (omega only (rom, known.requires.0, known.local.ensures.value));
       tame = λ depth. tame_after_one depth _ _ known.copy.ensures.value tt;
       types = λ _ _ it. it;
       typed = λ count _ _. typed_after_assignment count _ _ _ known.copy.ensures.value tt;
@@ -419,10 +419,10 @@ passes-promote-emit-open_next_arm-returns-then-next-variant_count known =
                     enum_code known.args.plan.now it.way it.id (length old.0) frame arms last
                       several enough own.1))));
         laid = so_far.laid;
-        scoped = λ count room enough allowed.
+        scoped = λ count rom enough allowed.
             after_match count old.1 known.args.out.new tag arms wrote
-              (omega only (room, known.requires.0.0, known.local-tag.ensures.value))
-              (so_far.scoped count room enough allowed);
+              (omega only (rom, known.requires.0.0, known.local-tag.ensures.value))
+              (so_far.scoped count rom enough allowed);
         tame = λ depth.
             tame_after_one depth _ _ wrote
               (numbered_are_tame depth 0 _ _ (so_far.tame depth) (tt, tt));
@@ -452,7 +452,7 @@ passes-promote-emit-open_part-returns-then-is_viewed-parent known =
         (λ frame.
           Opens (plan_of plan) frame (length known.args.locals.old) known.args.id known.args.target)
         known.copy.ensures.value
-        (λ _ room. ((omega only (room, known.requires.0, known.local.ensures.value), tt), tt))
+        (λ _ rom. ((omega only (rom, known.requires.0, known.local.ensures.value), tt), tt))
         (λ _. tt)
         λ _. rw known.local.ensures.value (opens_whole known.args.id known.args.target grind_qf))
 
@@ -581,12 +581,12 @@ passes-promote-emit-scatter_next_field-returns known =
             types = λ count parts typed. call.types count parts (
                 types_pushed count locals known.part.result.ty known.push-value.ensures.items
                   (known.part.ensures.typed count parts) (so_far.types count parts typed));
-            scoped = λ count room enough allowed before.
+            scoped = λ count rom enough allowed before.
                 let inside : top < count = omega only (enough, longer, grows) in
-                call.scoped count room enough inside (
+                call.scoped count rom enough inside (
                   after_assignment count top read (text known.args.out.old)
                     known.assign.ensures.value ((allowed, tt), tt) inside
-                    (so_far.scoped count room
+                    (so_far.scoped count rom
                       (omega only (enough, longer, grows, known.push-value.ensures.index)) allowed
                       before));
             tame = λ depth before.
@@ -610,10 +610,10 @@ passes-promote-emit-scatter_part-returns-then-count-eq0 known =
             rw known.local-local.ensures.value
               (scattered_whole (length locals) source is_whole grind_qf))));
       laid = λ it. it;
-      scoped = λ count room _ allowed.
+      scoped = λ count rom _ allowed.
           after_copy count known.args.out.old known.args.out.new known.local-local.result source
             known.copy.ensures.value
-            (omega only (room, known.requires.0, known.local-local.ensures.value)) allowed;
+            (omega only (rom, known.requires.0, known.local-local.ensures.value)) allowed;
       tame = λ depth. tame_after_one depth _ _ known.copy.ensures.value tt;
       types = λ _ _ it. it;
       typed = λ count _ terms. typed_after_assignment count _ _ _ known.copy.ensures.value terms;
@@ -664,10 +664,10 @@ passes-promote-emit-scatter_part-returns known =
                     let own = shows frame declares in
                     (own.0, rw known.local-local.ensures.value (own.1 several))));
             laid = matched.laid;
-            scoped = λ count room enough allowed before. matched.scoped count room enough allowed (
+            scoped = λ count rom enough allowed before. matched.scoped count rom enough allowed (
                 after_assignment count known.local-local.result read (text known.args.out.old)
                   known.assign.ensures.value ((allowed, tt), tt)
-                  (omega only (room, known.requires.0, known.local-local.ensures.value)) before);
+                  (omega only (rom, known.requires.0, known.local-local.ensures.value)) before);
             tame = λ depth before.
                 matched.tame depth (tame_after_one depth _ _ known.assign.ensures.value tt before);
             types = matched.types;
@@ -717,7 +717,7 @@ passes-promote-emit-start_next_field-returns known =
                       (rw known.field.ensures.field at shows) frame planned (
                         field_is_fresh known.args.plan.now known.args.id frame.context
                           known.requires.0.0 planned.0 known.args.next one few fresh))));
-          scoped = λ count room it. call.scoped count room (so_far.scoped count room it);
+          scoped = λ count rom it. call.scoped count rom (so_far.scoped count rom it);
           tame = λ depth it. call.tame depth (so_far.tame depth it);
           typed = λ count parts it. call.typed count parts (so_far.typed count parts it);
         })))

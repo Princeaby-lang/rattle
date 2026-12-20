@@ -11,7 +11,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// Never inlined: its one caller is [`Self::block_decls`], whose frame is on the stack once for each level of a nest of blocks, and what this function's refusals are made of would lie
     /// in that frame.
     #[inline(never)]
-    pub(super) fn mod_decl(&mut self, name: TokIx, public: bool) -> SResult<()> {
+    pub(super) fn mod_decl(&mut self, name: TokIx, public: bol) -> SResult<()> {
         let child = Unmarked::of(self.text(name));
         let text = child.characters();
         // (a segment of a module's name, which is held to less than a name that stands in a term: it is written
@@ -136,7 +136,7 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Whether the loader has made a module available under `path`, a beginning of the path of `leaf`. That is a module's own name, or a way that goes down by `mod` lines from a row which
     /// denotes a module. The loader found such a way in the modules' headers: it counts only if their tables lead to the same module.
-    fn leads_to_a_module(&self, path: &str, leaf: &Leaf<'_>) -> bool {
+    fn leads_to_a_module(&self, path: &str, leaf: &Leaf<'_>) -> bol {
         let module = match self.available.get(path) {
             None => return false,
             Some(Ok(table)) if table.module == path => return true,
@@ -214,8 +214,8 @@ impl<'a, 't> Scoper<'a, 't> {
         clippy::disallowed_methods,
         reason = "the id is of a row that a line asked a table for"
     )]
-    pub(super) fn is_a_constructor(&self, g: GlobalId) -> bool {
-        let said = self.globals.looks().as_its_table_says();
+    pub(super) fn is_a_constructor(&self, g: GlobalId) -> bol {
+        let said = self.globals.loks().as_its_table_says();
         said.data_type_of(g).is_some()
     }
 
@@ -447,7 +447,7 @@ impl<'a, 't> Scoper<'a, 't> {
         };
         match up.and_then(|up| level.plus(up)).filter(Level::is_small) {
             Some(level) => Ok(level),
-            None => self.finds(at, Finding::LevelForAModuleIsTooLarge),
+            None => self.finds(at, Finding::LevelForAModuleIsToLarge),
         }
     }
 
@@ -487,7 +487,7 @@ impl<'a, 't> Scoper<'a, 't> {
         {
             cut = above.len();
         }
-        let module = loop {
+        let module = lop {
             if self.leads_to_a_module(&whole[..cut], leaf) {
                 break &whole[..cut];
             }
@@ -592,7 +592,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 && first != crate::session::PRIM_MODULE_NAME
             {
                 let first = Unmarked::of(first).kept();
-                match leaf.rooted(self.src, self.toks) {
+                match leaf.roted(self.src, self.toks) {
                     true => self.behind_package.push(first),
                     false => self.read_as_libraries.push(first),
                 }
@@ -645,7 +645,7 @@ impl<'a, 't> Scoper<'a, 't> {
                         true => Some(LeafForm::Module),
                         false => Some(LeafForm::Item),
                     },
-                    written: Some(match leaf.rooted(self.src, self.toks) {
+                    written: Some(match leaf.roted(self.src, self.toks) {
                         true => "package.",
                         false => "",
                     }),
@@ -713,7 +713,7 @@ impl<'a, 't> Scoper<'a, 't> {
                         !(public || unfoldable || in_braces && self.text(leaf.path).contains('.'))
                             && self.may_be_gone_past(of.characters(), name, local, gone.is_some())
                     });
-                // (such a leaf has a refusal of its own, so that a tool can take it out)
+                // (such a leaf has a refusal of its own, so that a tol can take it out)
                 let built_in = gone_past.is_some_and(|(name, local)| {
                     self.is_built_in_alone(of.characters(), name, local)
                 });
@@ -763,7 +763,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// Whether the file can be read on without the item `name`, which `module` does not offer and a leaf asks for as `local`. Not without an operator that is not built in, whose fixity
     /// the parser wants (`_+_` is a common way to write one); not if `name` is a child module, or `*`, by which a glob may be meant; and not if the module shows nothing at all, as one that comes as a part does,
     /// unless `gone`: `name` is a missing module.
-    fn may_be_gone_past(&self, module: &str, name: &str, local: &str, gone: bool) -> bool {
+    fn may_be_gone_past(&self, module: &str, name: &str, local: &str, gone: bol) -> bol {
         let Some(Ok(exports)) = self.available.get(module) else {
             return false;
         };
@@ -777,7 +777,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `module` has no name and no child called `name`, private or not. False where parts give its children.
-    fn has_no_such_module(&self, module: &str, name: &str) -> bool {
+    fn has_no_such_module(&self, module: &str, name: &str) -> bol {
         let lines = self.mod_lines_for_the_leaves.as_ref();
         lines.is_some_and(|it| it.lacks_the_child(module, Unmarked::of(name).characters()))
             && self.not_to_be_had(module, name) == Some(false)
@@ -789,12 +789,12 @@ impl<'a, 't> Scoper<'a, 't> {
             return Some(name);
         }
         let symbol = name.trim_matches([atoms::HOLE, '_']);
-        let word = crate::token::Rw::lookup(symbol).filter(|_| symbol != name);
+        let word = crate::token::Rw::lokup(symbol).filter(|_| symbol != name);
         word.filter(|word| !word.is_wordlike()).map(|_| symbol)
     }
 
     /// Whether a leaf asks `module`, which has no such name at all, for what is built in, under its own name.
-    fn is_built_in_alone(&self, module: &str, name: &str, local: &str) -> bool {
+    fn is_built_in_alone(&self, module: &str, name: &str, local: &str) -> bol {
         local == name
             && self.built_in(name).is_some()
             && self.not_to_be_had(module, name) == Some(false)
@@ -842,7 +842,7 @@ impl<'a, 't> Scoper<'a, 't> {
             return e;
         }
         let first = e.span.text(self.src).split('.').next().unwrap_or_default();
-        match self.lookup_frames(first.trim_matches(['«', '»'])) {
+        match self.lokup_frames(first.trim_matches(['«', '»'])) {
             Some(Visible::Global(g)) if self.names_of_refused_leaves.contains(&g) => ScopeError {
                 message: format!(
                     "not checked: a `use` line that is refused asks for `{first}`. Once that line is accepted, this is checked"
@@ -912,10 +912,10 @@ impl<'a, 't> Scoper<'a, 't> {
 
     /// Whether `rest`, behind a first name that means both the item at the path `item` and the module `module`, is read among the item's members: it is one name, the item has a
     /// member of that name, and the module does not have that very thing under the name. So [`Self::a_use_path_goes_into`] has it for a table that has both under one spelling.
-    fn is_read_behind_the_item(&self, item: &str, module: &str, rest: &str) -> bool {
+    fn is_read_behind_the_item(&self, item: &str, module: &str, rest: &str) -> bol {
         // the module in whose table the item's path ends, through rows that denote modules, and the item's name there
         let mut cut = item.len();
-        let table = loop {
+        let table = lop {
             match self.available.get(Unmarked::of(&item[..cut]).characters()) {
                 Some(Ok(table)) => break table,
                 Some(Err(_)) => return false,
@@ -947,7 +947,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// If the module `module` offers this file nothing under the plain name `name`: whether it has that name and keeps it private.
-    fn not_to_be_had(&self, module: &str, name: &str) -> Option<bool> {
+    fn not_to_be_had(&self, module: &str, name: &str) -> Option<bol> {
         let Some(Ok(exports)) = self.available.get(module) else {
             return None;
         };
@@ -1049,7 +1049,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 };
                 let mut told = ScopeError::of(i.module.at, finding);
                 // (a child of that name may have been meant, which this file can have without the module above it, where the file may name that module)
-                if let (Some(LeafForm::Item), Some(rooted), [it]) =
+                if let (Some(LeafForm::Item), Some(roted), [it]) =
                     (i.form, i.written, &i.using[..])
                     && matches!(
                         why,
@@ -1065,7 +1065,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     && !self.sees_the_whole_of(&child)
                 {
                     let rename = it.rename.map(|rename| rename.text);
-                    let line = self.on_a_line_of_its_own(i, &child, rename, rooted, &child);
+                    let line = self.on_a_line_of_its_own(i, &child, rename, roted, &child);
                     let shown = crate::names::written(&self.mounts.written(&child)).into_owned();
                     told.message.append(crate::m![
                         format!(". If the child module `{shown}` is meant, write `"),
@@ -1073,7 +1073,7 @@ impl<'a, 't> Scoper<'a, 't> {
                         "`"
                     ]);
                 }
-                // (a next name with no `mod` line is looked for among this module's own items, and to wait for those may close a cycle)
+                // (a next name with no `mod` line is loked for among this module's own items, and to wait for those may close a cycle)
                 let a_cycle = |why: &WhyNot| matches!(why, WhyNot::Cycle { .. });
                 let by_a_cycle = match why {
                     WhyNot::Stopped { bottom, .. } => (bottom.error().message.found().iter()).any(
@@ -1236,7 +1236,7 @@ impl<'a, 't> Scoper<'a, 't> {
         (name, at): (&Unmarked<'_>, Span),
         table: &Arc<ModuleExports>,
         row: Arc<ModuleExports>,
-        public: bool,
+        public: bol,
     ) {
         let lines = self.frames.lines_mut(self.lines_of);
         lines.qualifiers.enter(name, Arc::clone(table));
@@ -1249,12 +1249,12 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether no named block has `name`, or gets it by the line in hand.
-    fn meets_the_children(&self, name: &str) -> bool {
+    fn meets_the_children(&self, name: &str) -> bol {
         self.frames[self.lines_of].block.is_none() && !self.frames.a_table_has(name)
     }
 
     /// The same module under the same name by two lines is one row, `pub` if either line is.
-    fn marks_the_row(&mut self, name: &Unmarked<'_>, public: bool) {
+    fn marks_the_row(&mut self, name: &Unmarked<'_>, public: bol) {
         let rows = self.frames.lines_mut(self.lines_of).used_modules.iter_mut();
         (rows.filter(|r| r.spelling == *name)).for_each(|row| row.public |= public);
     }
@@ -1267,7 +1267,7 @@ impl<'a, 't> Scoper<'a, 't> {
         }
     }
 
-    /// The type that a line brings under `name`, or the prelude's, if a module has the name too. Before a dot its members come first.
+    /// The type that a line brings under `name`, or the prelude's, if a module has the name to. Before a dot its members come first.
     pub(super) fn shared(&self, name: &str) -> Option<GlobalId> {
         self.frames.qualifier(name)?;
         (name != crate::session::PRIM_MODULE_NAME).then_some(())?;
@@ -1299,7 +1299,7 @@ impl<'a, 't> Scoper<'a, 't> {
         y: &ModuleWord<'_>,
         mname: &str,
         exports: &Arc<ModuleExports>,
-    ) -> SResult<bool> {
+    ) -> SResult<bol> {
         use crate::matter::scope::Finding;
         let (q_at, q) = (y.at, &y.name);
         let line = || self.module_brought(&ImportWord::given(q.characters(), q_at), exports);
@@ -1407,9 +1407,9 @@ impl<'a, 't> Scoper<'a, 't> {
     ) -> crate::message::Message {
         use crate::matter::scope::{Finding, ToBringTheModule};
         let instead = match i.written {
-            Some(rooted) => ToBringTheModule::Write {
-                write: self.on_a_line_of_its_own(i, whole, rename, rooted, module),
-                item: item.map(|it| self.its_namesake(i, (whole, it), rename, rooted, module)),
+            Some(roted) => ToBringTheModule::Write {
+                write: self.on_a_line_of_its_own(i, whole, rename, roted, module),
+                item: item.map(|it| self.its_namesake(i, (whole, it), rename, roted, module)),
             },
             None => ToBringTheModule::GiveItAsAModule,
         };
@@ -1520,12 +1520,12 @@ impl<'a, 't> Scoper<'a, 't> {
                 }
                 _ if !self.asked.has_a_row(&exports, head) => break,
                 row => {
-                    // (the table has a module under that spelling too, and the path stops at the item's member)
+                    // (the table has a module under that spelling to, and the path stops at the item's member)
                     if let Some((row, seen)) = row {
                         let gone = &it.name.text[..it.name.text.len() - name.len()];
                         let path = format!("{}.{gone}{head}", i.module.name);
                         let path = self.mounts.written(&path).into_owned();
-                        let path = (path, i.written.is_some_and(|rooted| !rooted.is_empty()));
+                        let path = (path, i.written.is_some_and(|roted| !roted.is_empty()));
                         let tables = (&*exports, row, &*seen);
                         let covered = self.covered_behind(tables, (head, rest), path, it.name.at);
                         self.covered_on_the_way.borrow_mut().extend(covered);
@@ -1592,7 +1592,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 self.all_given(Passes::wanting(), (it.name.text, it.name.at))?;
             }
             // (a table may have an item under the module's spelling: a leaf that does not say which it brings then brings both)
-            let an_item_too = i.form.is_none() && self.asked.has_a_row(&exports, name);
+            let an_item_to = i.form.is_none() && self.asked.has_a_row(&exports, name);
             self.asked.led_into(&table.module, it.name.at);
             if i.public && !public {
                 let asked = self.named_by(name, &[]);
@@ -1608,7 +1608,7 @@ impl<'a, 't> Scoper<'a, 't> {
             self.may_pass_on(i, &table, it.name.at)?;
             // (With no braces the module alone is meant. An item of that spelling stands in braces, and is spoken of only if the line in braces would be admitted: if it is
             // a definition whose body this line may pass on.)
-            if let (Some(LeafForm::Module), Some(rooted)) = (i.form, i.written)
+            if let (Some(LeafForm::Module), Some(roted)) = (i.form, i.written)
                 && i.unfoldable
             {
                 let items = self.asked.named(&exports, name);
@@ -1629,7 +1629,7 @@ impl<'a, 't> Scoper<'a, 't> {
                             write: self.with_what_it_brings_in_braces(
                                 i,
                                 it,
-                                rooted,
+                                roted,
                                 &exports,
                                 (name, false),
                             ),
@@ -1637,7 +1637,7 @@ impl<'a, 't> Scoper<'a, 't> {
                     );
                 }
             }
-            if i.unfoldable && !an_item_too {
+            if i.unfoldable && !an_item_to {
                 let asked = self.named_by(name, &[]);
                 return self.finds(
                     it.name.at,
@@ -1662,7 +1662,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 true => self.enter_a_module((&y.name, y.at), &table, Arc::clone(&table), i.public),
                 false => self.marks_the_row(&y.name, i.public),
             }
-            if !an_item_too {
+            if !an_item_to {
                 return Ok(());
             }
         }
@@ -1788,7 +1788,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 Finding::UnfoldableNotFromHere { leaf: leaf(self) },
             );
         }
-        // (Refuses the word on a row that only a module below may unfold. A line without `pub` too: beside a plain `pub use` of the name
+        // (Refuses the word on a row that only a module below may unfold. A line without `pub` to: beside a plain `pub use` of the name
         // it would make one row with both marks, and that row would claim the right for everyone.)
         if i.unfoldable && (hits.iter()).any(|h| !self.asked.unfolds_outside(&exports, h)) {
             return self.finds(
@@ -1806,8 +1806,8 @@ impl<'a, 't> Scoper<'a, 't> {
                 it.name.at,
                 Finding::EndsAtNoModule {
                     leaf: leaf(self),
-                    write: (i.written).map(|rooted| {
-                        self.with_what_it_brings_in_braces(i, it, rooted, &exports, left)
+                    write: (i.written).map(|roted| {
+                        self.with_what_it_brings_in_braces(i, it, roted, &exports, left)
                     }),
                 },
             );
@@ -1838,7 +1838,7 @@ impl<'a, 't> Scoper<'a, 't> {
             clippy::disallowed_methods,
             reason = "the ids are of rows that this line, or a line before it, asked a table for"
         )]
-        let said = self.globals.looks().as_its_table_says();
+        let said = self.globals.loks().as_its_table_says();
         let is_con = |g: GlobalId| said.data_type_of(g).is_some();
         // two different rows under one name: an error here, not on use
         // (constructors of one spelling may share it: they overload)
@@ -1915,7 +1915,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 clippy::disallowed_methods,
                 reason = "the ids are of rows that this line, or a line before it, asked a table for"
             )]
-            let said = self.globals.looks().as_its_table_says();
+            let said = self.globals.loks().as_its_table_says();
             let imports = &self.lines_in_hand().imports;
             if let Some(clash) = imports.clash(&joining, &|g| said.data_type_of(g)) {
                 let asked = self.named_by(name, &[&h]);
@@ -1931,7 +1931,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 clippy::disallowed_methods,
                 reason = "the ids are of rows that this line, or a line before it, asked a table for"
             )]
-            let said = self.globals.looks().as_its_table_says();
+            let said = self.globals.loks().as_its_table_says();
             (self.frames.sorts).extend(said.data_type_of(h.global).map(|it| (h.global, it)));
             let lines = self.frames.lines_mut(self.lines_of);
             lines.used.push(joining.clone());
@@ -1945,7 +1945,7 @@ impl<'a, 't> Scoper<'a, 't> {
             (lines.imports).enter(joining, Came::Asked, &data_type_of, &mut self.ops);
         }
         self.settle_what_is_shared(&local, it.local().at, self.lines_of);
-        // (Not under a new name: the line that brings the module would have to give it that name too, and an advised line's `as` is a stand-in, [`crate::message::Import::renamed`].)
+        // (Not under a new name: the line that brings the module would have to give it that name to, and an advised line's `as` is a stand-in, [`crate::message::Import::renamed`].)
         if let (Some(LeafForm::Item), Some(row), None) = (i.form, module_row, it.rename) {
             let path = format!("{}.{}", i.module.name, it.name.text);
             self.passed_by.push((local, Arc::clone(&row.table), path));
@@ -1959,7 +1959,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether a `use` path that has come to the table `exports` and goes on `head.rest` steps into the module that the table's row `head` denotes, whose table is
-    /// `seen`. Not where `rest` is a member of an item that the table has under `head` too. Unless the module has that very thing under the name, as a data
+    /// `seen`. Not where `rest` is a member of an item that the table has under `head` to. Unless the module has that very thing under the name, as a data
     /// type's own module has its constructors: then the module's row brings it, with the fixity and the marks that it has there.
     fn a_use_path_goes_into(
         &self,
@@ -1967,7 +1967,7 @@ impl<'a, 't> Scoper<'a, 't> {
         exports: &ModuleExports,
         head: &str,
         rest: &str,
-    ) -> bool {
+    ) -> bol {
         if !self.is_a_member_behind_a_row(exports, head, rest) {
             return true;
         }
@@ -1985,7 +1985,7 @@ impl<'a, 't> Scoper<'a, 't> {
         exports: &ModuleExports,
         head: &str,
         member: &str,
-    ) -> bool {
+    ) -> bol {
         match self.asked.named(exports, head)[..] {
             [item] if self.asked.is_namespace(exports, item) => {
                 self.has_member(item.global, member)
@@ -2037,14 +2037,14 @@ impl<'a, 't> Scoper<'a, 't> {
             return Ok((*own).clone());
         }
         let found = match kind {
-            GlobalKind::Record => self.globals.looks().field_of(row.global, member),
+            GlobalKind::Record => self.globals.loks().field_of(row.global, member),
             _ => None,
         };
         let Some(global) = found else {
             let derived =
                 kind == GlobalKind::Sort && self.derived_named(row.global, member).is_some();
             let constructor = (kind == GlobalKind::Sort)
-                .then(|| self.globals.looks().con_of(row.global, member))
+                .then(|| self.globals.loks().con_of(row.global, member))
                 .flatten();
             let elsewhere = constructor.is_some();
             let finding = Finding::EndsInNoItem {

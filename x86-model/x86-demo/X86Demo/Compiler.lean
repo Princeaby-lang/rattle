@@ -78,8 +78,8 @@ def ifNegative (r : Gpr) (body : Code) : Code :=
 
 /-- For short bodies, where the jump back takes two bytes. -/
 def repeatUntilZero (r : Gpr) (body : Code) : Code :=
-  let loop := body ++ [test r]
-  loop ++ [jumpIf .notEqual (-(codeSize loop + 2))]
+  let lop := body ++ [test r]
+  lop ++ [jumpIf .notEqual (-(codeSize lop + 2))]
 
 /-! ## The compiler -/
 
@@ -139,7 +139,7 @@ def fields (width : Nat) (values : List Nat) : List Byte :=
 def segment (flags address fileSize memSize : Nat) : List Byte :=
   fields 4 [PT_LOAD, flags] ++ fields 8 [0, address, address, fileSize, memSize, pageBytes]
 
-/-- Whole pages, with room for one push for each byte of the file. -/
+/-- Whole pages, with rom for one push for each byte of the file. -/
 def stackSize (fileSize : Nat) : Nat := (8 * fileSize / pageBytes + 1) * pageBytes
 
 /-- The file ends below its stack. -/

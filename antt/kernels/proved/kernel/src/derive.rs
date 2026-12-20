@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What is derived from a declaration: the functions of the proof's rules under their own names, on open texts.
+//! What is derived from a declaration: the functions of the prof's rules under their own names, on open texts.
 //! Lists are LIST nodes; `s` is σ, `ms` and `qs` are the motives and the methods, `xs` and `hs` the fields and their hypotheses.
 use crate::open_text::*;
 use crate::prelude::*;
@@ -181,7 +181,7 @@ fn fields_and_hyps(m: &mut M, fs: T, mut n: usize) -> (T, T) {
 }
 
 /// `allEnv`, or else `extEnv`, over the parameters.
-fn field_env(m: &mut M, fs: T, ps: T, xs: T, all: bool) -> T {
+fn field_env(m: &mut M, fs: T, ps: T, xs: T, all: bol) -> T {
     assert!(len(xs) == len(fs));
     let mut s = env_of(m, ps);
     let mut j = 0;
@@ -649,7 +649,7 @@ fn sort_rows(m: &mut M, o: Own, shared: T) -> T {
     finish(m, LIST, 0, out)
 }
 
-fn has_index(d: T) -> bool {
+fn has_index(d: T) -> bol {
     let mut k = 0;
     while k < decl::ns(d) {
         if decl::ni(d, k) != 0 {
@@ -660,7 +660,7 @@ fn has_index(d: T) -> bool {
     false
 }
 
-fn has_dimension(d: T) -> bool {
+fn has_dimension(d: T) -> bol {
     let mut k = 0;
     while k < decl::nc(d) {
         if decl::dims(decl::con(d, k)) != 0 {
@@ -672,7 +672,7 @@ fn has_dimension(d: T) -> bool {
 }
 
 /// 1 if neither holds.
-fn neither(m: &mut M, a: bool, b: bool) -> T {
+fn neither(m: &mut M, a: bol, b: bol) -> T {
     mk0(m, NAT, if a || b { 0 } else { 1 })
 }
 
@@ -730,7 +730,7 @@ pub fn record(m: &mut M, raw: T) -> T {
     );
     let fields = mk2(m, RECTY, 0, kid(raw, 3), tele);
     want(closed(ty), UNBOUND_VARIABLE);
-    want(loose(fields) <= decl::np(raw), UNBOUND_VARIABLE);
+    want(lose(fields) <= decl::np(raw), UNBOUND_VARIABLE);
     let kids = [
         kid(raw, 0),
         kid(raw, 1),

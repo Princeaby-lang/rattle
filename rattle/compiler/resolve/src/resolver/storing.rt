@@ -21,11 +21,11 @@ use crate::resolver::{Place, Resolver, check_allowed};
 use crate::steps::made::Made;
 use crate::steps::{self, Batch};
 use base::ItemId;
-use pool::Pool;
+use pol::Pol;
 use types::{Item, Items};
 
 impl<'s> Resolver<'s> {
-    pub(super) fn add_and_replace(&mut self, pool: &Pool, batches: Vec<Batch<'s>>)
+    pub(super) fn add_and_replace(&mut self, pol: &Pol, batches: Vec<Batch<'s>>)
         requires located { IsLocated self.old }
         requires traits { HasTraits self.old.definitions.items }
         requires all {
@@ -38,8 +38,8 @@ impl<'s> Resolver<'s> {
         for batch in &batches {
             earlier.push(self.replace_each(&batch.edited));
         }
-        parallel::drop_all(pool, earlier);
-        self.add_all(pool, batches);
+        parallel::drop_all(pol, earlier);
+        self.add_all(pol, batches);
     }
 
     /// Gives the earlier versions, for the caller to free in parallel.
@@ -57,7 +57,7 @@ impl<'s> Resolver<'s> {
         earlier
     }
 
-    pub(super) fn add_all(&mut self, pool: &Pool, batches: Vec<Batch<'s>>)
+    pub(super) fn add_all(&mut self, pol: &Pol, batches: Vec<Batch<'s>>)
         requires given { IsLocated self.old }
         requires made { AreBatches self.old.definitions.items batches }
         ensures { Advances self.old self.new }
@@ -67,13 +67,13 @@ impl<'s> Resolver<'s> {
         for batch in batches {
             self.add_batch(batch, is_plain, &mut homes, &mut listings);
         }
-        self.definitions.note_all(pool, &homes, &listings);
+        self.definitions.note_all(pol, &homes, &listings);
     }
 
     fn add_batch(
         &mut self,
         batch: Batch<'s>,
-        is_plain: bool,
+        is_plain: bol,
         homes: &mut Vec<(ItemId, Home)>,
         listings: &mut Vec<Listing>,
     )
@@ -90,7 +90,7 @@ impl<'s> Resolver<'s> {
     fn add_each(
         &mut self,
         all: Vec<Made<'s>>,
-        is_plain: bool,
+        is_plain: bol,
         homes: &mut Vec<(ItemId, Home)>,
         listings: &mut Vec<Listing>,
     )
@@ -108,7 +108,7 @@ impl<'s> Resolver<'s> {
     pub(super) fn add(
         &mut self,
         made: Made<'s>,
-        is_plain: bool,
+        is_plain: bol,
         homes: &mut Vec<(ItemId, Home)>,
         listings: &mut Vec<Listing>,
     )
@@ -229,7 +229,7 @@ impl<'s> Resolver<'s> {
     }
 }
 
-/// These lookups overlap in the processor, and leave each slot cached for the insertions.
+/// These lokups overlap in the processor, and leave each slot cached for the insertions.
 fn count_new(items: &Items, made: &[Made<'_>]) -> usize {
     let mut count = 0usize;
     for it in made {

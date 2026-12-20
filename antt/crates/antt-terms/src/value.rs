@@ -52,7 +52,7 @@ impl Store<'_> {
         self.held
     }
 
-    /// (With no word from the panic hook: whoever opened the task catches it.)
+    /// (With no word from the panic hok: whoever opened the task catches it.)
     #[cold]
     fn raise(&self, resource: Resource, limit: u64) -> ! {
         let (bytes, steps) = (self.held, self.steps);

@@ -65,7 +65,7 @@ impl Definitions {
 
     /// A function has its code, a thunk, a recipe and most often a descriptor.
     #[never_panics]
-    fn make_room(&mut self, items: &[Part<'_>]) {
+    fn make_rom(&mut self, items: &[Part<'_>]) {
         let (mut functions, mut declarations) = (0usize, 0usize);
         for item in items {
             functions = functions.saturating_add(item.functions.len());
@@ -110,7 +110,7 @@ fn compile_alone<'a, C: Context<'a>>(
 ) -> Result<Vec<(usize, Refusal)>, Missing>
     ensures { IfOk result λ refused. All (λ it. it.0 < length items.now) refused }
 {
-    out.make_room(items);
+    out.make_rom(items);
     let own = own_declarations(items);
     let mut scope = Scope::new(&own, context.limits());
     let mut layouts = Layouts::with_capacity(0);
@@ -132,7 +132,7 @@ pub struct Series<'b> {
     scope: Scope<'b>,
     layouts: Layouts<'b>,
     /// Near the limit on held types, the lists that are left are compiled alone.
-    is_full: bool,
+    is_full: bol,
 }
 
 impl<'b> Series<'b> {
@@ -172,7 +172,7 @@ impl<'b> Series<'b> {
     }
 }
 
-/// Those of items that have functions too.
+/// Those of items that have functions to.
 #[never_panics]
 pub fn own_declarations(items: &[Part<'_>]) -> Vec<(ItemId, Item)> {
     let mut own = Vec::new();
@@ -354,7 +354,7 @@ fn signature_of<'s, 'a: 's, C: Context<'a>>(
 fn uncertain_callees<'a, C: Context<'a>>(
     callees: &[ItemId],
     closures: &[(ItemId, Signature)],
-    closures_gave_up: bool,
+    closures_gave_up: bol,
     context: &mut C,
 ) -> Result<Vec<ItemId>, Missing> {
     let mut uncertain = Vec::new();
@@ -372,7 +372,7 @@ fn uncertain_callees<'a, C: Context<'a>>(
 }
 
 #[never_panics]
-fn calls_any(function: &Named<PackedFunction>, callees: &[ItemId]) -> bool {
+fn calls_any(function: &Named<PackedFunction>, callees: &[ItemId]) -> bol {
     if callees.is_empty() {
         return false;
     }

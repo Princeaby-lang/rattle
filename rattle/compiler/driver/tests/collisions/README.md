@@ -10,12 +10,12 @@ This test renames the items of a few programs, which shouldn't change what they 
 | `seeds` | after `cut.sh ids` | Renames everything in many ways, with ids so short that each way has a few collisions. This reaches ids that `pairs` doesn't know of. |
 | `outputs` | as it is, and after `cut.sh buckets` | Prints checksums, which must be the same for both. |
 
-The test isn't proved, and `cut.sh` breaks some contracts, so build it without proofs and run it in a sandbox.
+The test isn't proved, and `cut.sh` breaks some contracts, so build it without profs and run it in a sandbox.
 
 ## The programs
 
 Each file in `programs/` is a crate `app`, but for its dependencies `low.rt` and `side.rt`, and the module `outer.rt`.
 
-The test finds the ids of their items, of all that is in their MIR, and of a dev build's statics and recipes, by itself. A `// id:` line adds one that no item has, such as a macro's, a built-in type's, or one that the compiler only looks for. When you add a kind of id, use it in `runs.rt`.
+The test finds the ids of their items, of all that is in their MIR, and of a dev build's statics and recipes, by itself. A `// id:` line adds one that no item has, such as a macro's, a built-in type's, or one that the compiler only loks for. When you add a kind of id, use it in `runs.rt`.
 
-A renaming that compiles is run as a dev build and with `--baseline`. O3 and the proof steps aren't tested.
+A renaming that compiles is run as a dev build and with `--baseline`. O3 and the prof steps aren't tested.

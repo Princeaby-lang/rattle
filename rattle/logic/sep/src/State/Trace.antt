@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `triples/src/State/Trace.antt`.
+-- What profs need about `triples/src/State/Trace.antt`.
 mod Trace {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, ◌∗◌, ◌⊢◌
@@ -14,16 +14,16 @@ from RattleLanguage.Options use all
 from RattleSep.Ghost {𝓁} use agree, halve, reset
 from RattleSep.Obtaining use learn
 from RattleSep.Outside use calls_of, only_calls
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, Protocol, logged, trace
 from RattleTriples.Outside use is_of, only_events
 from RattleTriples.State.Trace {𝓁} use IsAllowed, is_logged, log_state, logged_part, trace_state
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -34,7 +34,7 @@ calls_after _ [] = refl
 calls_after entry (replied _ call ∷ rest) = λ i. call ∷ calls_after entry rest i
 calls_after entry (_ ∷ rest) = calls_after entry rest
 
-pub same_calls : (test : SystemRequest → Bool) (events : List Event)
+pub same_calls : (test : SystemRequest → Bol) (events : List Event)
     → calls_of (only_events test events) ≡ only_calls test (calls_of events)
 same_calls _ [] = refl
 same_calls test (requested thread call ∷ rest) =
@@ -55,7 +55,7 @@ same_calls test (replied thread call ∷ rest) =
       ]
 same_calls test (_ ∷ rest) = same_calls test rest
 
-mod _ (test : SystemRequest → Bool) (last : Event) where
+mod _ (test : SystemRequest → Bol) (last : Event) where
   pub one_more : (events : List Event)
       → only_events test events ++ only_events test [ last ] ≡ only_events test (events ++ [ last ])
   one_more [] = refl
@@ -99,7 +99,7 @@ mod _ (test : SystemRequest → Bool) (last : Event) where
             ])
         h
 
-mod _ (narrow wide : SystemRequest → Bool)
+mod _ (narrow wide : SystemRequest → Bol)
     (implies : (call : SystemRequest) → narrow call ≡ true → wide call ≡ true) where
   widened : (event : Event) → is_of narrow event ≡ true → is_of wide event ≡ true
   widened (requested _ call) = implies call
@@ -117,7 +117,7 @@ mod _ (narrow wide : SystemRequest → Bool)
       by_tests :
           (all (is_of narrow) (only_events wide rest) ≡ true
             → only_events narrow rest ≡ only_events wide rest)
-          → (a b : Bool) → is_of narrow head ≡ a
+          → (a b : Bol) → is_of narrow head ≡ a
           → (a ≡ true → b ≡ true)
           → all (is_of narrow) (cond b (head ∷ only_events wide rest) (only_events wide rest))
             ≡ true
@@ -216,7 +216,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           (z.2.may_ask z.0 thread call covered))
     finish [ "state", "mine" ] (
         mono itself (
-          choosing _ (z.0 ++ [ entry ],
+          chosing _ (z.0 ++ [ entry ],
               sym (calls_after entry z.0) ∙ append-nil (calls_of z.0) ∙ z.1, z.2,
               all_with_last P.covers entry covered z.0 z.3)
             itself))
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
           (z.2.may_hear z.0 thread call covered (subst P.Allowed (sym grown) allowed)))
     finish [ "state", "mine" ] (
         mono itself (
-          choosing _ (z.0 ++ [ entry ], sym (calls_after entry z.0) ∙ grown, z.2,
+          chosing _ (z.0 ++ [ entry ], sym (calls_after entry z.0) ∙ grown, z.2,
               all_with_last P.covers entry covered z.0 z.3)
             itself))
 

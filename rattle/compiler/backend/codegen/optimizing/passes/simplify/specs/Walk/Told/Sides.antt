@@ -22,7 +22,7 @@ from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Widths use bits
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -31,24 +31,24 @@ from std.Path use ◌≡◌
 pub record LineOf (w w' : Walk) (dest : Dest) (l : Line) (r : Operand) : Type 0 where
   pub valued : Valued w w' dest (Both l.lhs l.rhs) (lanes_word l) r
   pub says :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (op : Open sc (out_of w) dest) (pre : Both l.lhs l.rhs fs sc) (area : ℕ) (ρ τ : Regs)
       (ε : Names) (m : Mem)
       → Under ((valued.gave whole fs sc told op pre).facts ++ fs) area ρ τ ε m
       → operand τ r ≡ result m.space.floats l.op l.w (operand τ l.lhs) (operand τ l.rhs)
 
 -- the operands are in scope
-abbrev pub Reads : List Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Reads : List Operand → List Fact → (ℕ → Bol) → Type 0
 Reads rs fs sc = All (Has sc) rs
 
 -- Lines that only run. Where P stands before them the operands rs stand after them, and S holds of
 -- any state that has their facts.
-pub record Stands (w w' : Walk) (P : List Fact → (ℕ → Bool) → Type 0) (rs : List Operand)
+pub record Stands (w w' : Walk) (P : List Fact → (ℕ → Bol) → Type 0) (rs : List Operand)
     (S : Regs → Mem → Type 0) : Type 0 where
   pub ok : WalkOk w'
   pub stepped : Stepped w w'
   pub indexes : All (Live (out_of w')) rs
-  pub gave : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  pub gave : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → P fs sc
       → (G : Held fs sc w w') × All (Has (widen sc G.lines)) rs
@@ -153,7 +153,7 @@ abbrev pub DotOf : Walk → Line → Option Dot → Type 0
 DotOf w l Option.none = Unit {0}
 DotOf w l (Option.some d) =
     Live (out_of w) d.bytes
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → Both l.lhs l.rhs fs sc
         → Holding d.bytes fs sc)

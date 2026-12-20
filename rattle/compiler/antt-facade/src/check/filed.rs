@@ -75,7 +75,7 @@ fn cache(folder: &Path) -> Cache {
     Cache { dir, threads: 0 }
 }
 
-fn is_built_in(module: &str) -> bool {
+fn is_built_in(module: &str) -> bol {
     module.split('.').next() == Some(BUILT_IN)
 }
 

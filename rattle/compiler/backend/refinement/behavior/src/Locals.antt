@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- How much room a thread needs for its thread locals.
+-- How much rom a thread needs for its thread locals.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
 from RattleDenotation.Context use type_layout
@@ -9,8 +9,8 @@ from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use any, bind
 from RattleLanguage.Syntax use StaticId
 from RattleLanguage.Types use Declarations, instantiate
-from native.Bool use eqb
-from std.Bool use false
+from native.Bol use eqb
+from std.Bol use false
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -25,14 +25,14 @@ mod _ (declarations : Declarations) where
       bind (instantiate declarations (record { parameter_count = 0; terms = item.terms }) [])
         λ terms. type_layout (record { declarations = declarations; environment = terms }) item.type
 
-  -- Its size, room to align it, and padding to a multiple of 16 bytes.
-  abbrev pub room_for_local : StaticId → ℕ
-  room_for_local id = elim (layout_of_local id) [ some it ↦ it.size + it.align + 16 | none ↦ 0 ]
+  -- Its size, rom to align it, and padding to a multiple of 16 bytes.
+  abbrev pub rom_for_local : StaticId → ℕ
+  rom_for_local id = elim (layout_of_local id) [ some it ↦ it.size + it.align + 16 | none ↦ 0 ]
 
-  abbrev pub room_for_locals : List StaticId → ℕ
-  room_for_locals [] = 0
-  room_for_locals (first ∷ rest) = room_for_local first + room_for_locals rest
+  abbrev pub rom_for_locals : List StaticId → ℕ
+  rom_for_locals [] = 0
+  rom_for_locals (first ∷ rest) = rom_for_local first + rom_for_locals rest
 
   -- Some of the thread locals need at least this much together.
   abbrev pub LocalsNeed : (size : ℕ) → Type 0
-  LocalsNeed size = (ids : List StaticId) × AreDistinct ids × size ≤ room_for_locals ids
+  LocalsNeed size = (ids : List StaticId) × AreDistinct ids × size ≤ rom_for_locals ids

@@ -16,7 +16,7 @@ ghost { from Rattle.mid.types use BinOp as Op, Operand };
 ghost { from Rattle.vector.specs.Turns.Bounds use Filled, Shapely };
 ghost { from Rattle.vector.specs.Groups use Held, Ready as IsReady, Shaped, Wrote, group_of };
 ghost {
-  from Rattle.vector.specs.Lanes.Means use Adds, Fit, Halves, Roomy, halved, join_of, step_of
+  from Rattle.vector.specs.Lanes.Means use Adds, Fit, Halves, Romy, halved, join_of, step_of
 };
 ghost { from Rattle.vector.specs.Turns.Moment use Pure, Set, turns, value_of };
 ghost { from Rattle.vector.specs.View use Found };
@@ -38,25 +38,25 @@ pub struct Sides {
     pub x: Operand,
     pub y: Operand,
     /// The sum is of words.
-    pub wide: bool,
+    pub wide: bol,
 }
 
 /// Half of `x + y`, or with `up` of `x + y + 1`, where both fit lanes of `w`.
 #[derive(Clone, Copy)]
 pub struct Mean {
     pub of: Sides,
-    pub up: bool,
+    pub up: bol,
     pub w: Width,
 }
 
-fn is_word(s: Size) -> bool
+fn is_word(s: Size) -> bol
     ensures { result ≡ true → s ≡ Size.S64 }
 {
     matches!(s, Size::S64)
 }
 
 /// The same sides, wide only if the other lines are.
-fn within(of: Sides, wide: bool) -> Sides
+fn within(of: Sides, wide: bol) -> Sides
     ensures {
         (result.x ≡ of.x)
         × (result.y ≡ of.y)
@@ -68,8 +68,8 @@ fn within(of: Sides, wide: bool) -> Sides
 }
 
 /// The narrowest lanes for numbers up to `most`, if their sum fits the lines that make it.
-fn lanes_for(most: u64, wide: bool) -> Width
-    ensures { Roomy result wide }
+fn lanes_for(most: u64, wide: bol) -> Width
+    ensures { Romy result wide }
 {
     if most <= 0xff {
         return Width::W8;
@@ -119,7 +119,7 @@ fn less_one(f: &Func, t: &Turn, outer: Sides) -> Option<Sides>
     sides(f, t, outer.x)
 }
 
-fn fitting(f: &Func, t: &Turn, b: &Bounds, sum: Operand, of: Sides, up: bool) -> Option<Mean>
+fn fitting(f: &Func, t: &Turn, b: &Bounds, sum: Operand, of: Sides, up: bol) -> Option<Mean>
     requires { Found f.now t.now × Shapely b.now × Filled b.now f.now t.now }
     ensures {
         (m : Mean) → result ≡ Option.some m → (m.of ≡ of) × (m.up ≡ up) × Fit f.now t.now b.now m
@@ -149,19 +149,19 @@ pub fn find(f: &Func, t: &Turn, b: &Bounds, s: Size, sum: Operand, count: u64) -
 }
 
 /// The bits that both have, or with `up` that either has.
-fn join_for(up: bool) -> BinOp
+fn join_for(up: bol) -> BinOp
     ensures { result ≡ join_of up }
 {
     if up { BinOp::Or } else { BinOp::And }
 }
 
-fn step_for(up: bool) -> BinOp
+fn step_for(up: bol) -> BinOp
     ensures { result ≡ step_of up }
 {
     if up { BinOp::Sub } else { BinOp::Add }
 }
 
-fn lines(e: &mut Emitter, x: Group, y: Group, up: bool) -> Group
+fn lines(e: &mut Emitter, x: Group, y: Group, up: bol) -> Group
     requires { IsReady e.old × Held e.old x × Shaped e.old y x.w }
     ensures {
         Shaped e.new result x.w

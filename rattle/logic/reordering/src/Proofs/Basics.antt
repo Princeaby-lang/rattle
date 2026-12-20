@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ
 from Prim.Native.String use String
 from RattleDenotation.Operations use await_reply, on_world
 from RattleDenotation.Platform use
-    Buffer, Event, Exchange, Footprint, OpenCall, SystemCall, map_refused, replied, requested,
+    Buffer, Event, Exchange, Fotprint, OpenCall, SystemCall, map_refused, replied, requested,
     spawn_refused
 from RattleDenotation.Program use Program
 from RattleGuarantees.Calls use calls_of
@@ -22,11 +22,11 @@ from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMachine.World use World, perform_plain, plain_access, send_buffers, start_call
 from RattleMemory.Memory use perform_memory
 from RattleMemory.Result use Result, assume, done, impossible, require, required, undefined, ◌>>=◌
-from RattleReordering.Proofs.Retraced use mapped, recorded, retrace, traced
+from RattleReordering.Profs.Retraced use mapped, recorded, retrace, traced
 from RattleTrees.Node use op
-from RattleTrees.Tree use root
+from RattleTrees.Tree use rot
 from native.List use get_elem?, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -56,7 +56,7 @@ is_there : {A : Type 0} (it : Option A) → Gives (λ (a : A). it ≡ some a) (r
 is_there none = tt
 is_there (some _) = refl
 
-pub is_true : (b : Bool) → Gives (λ (_ : Unit {0}). b ≡ true) (assume b)
+pub is_true : (b : Bol) → Gives (λ (_ : Unit {0}). b ≡ true) (assume b)
 is_true true = refl
 is_true false = tt
 
@@ -81,9 +81,9 @@ pub record Started (found : Option SystemCall) (name : String) (operands : List 
   pub sleepers : world.sleepers ≡ (it.1).sleepers
   pub header : Bytes
   pub list : Bytes
-  pub footprint : Footprint
-  pub has_it : (it.0).row.footprint header list operands ≡ some footprint
-  pub filled : footprint.filled ≡ (it.0).filled
+  pub fotprint : Fotprint
+  pub has_it : (it.0).row.fotprint header list operands ≡ some fotprint
+  pub filled : fotprint.filled ≡ (it.0).filled
 
 mod _ (target : Target) (me : ℕ) (junk : ℕ → ℕ) where
   load_wakes_none : (buffer : Buffer) (world : World)
@@ -120,18 +120,18 @@ mod _ (target : Target) (me : ℕ) (junk : ℕ → ℕ) where
           knowing _ _ _ (perform_plain target me (load list.start list.size 1) tt header.1)
             (load_wakes_none list header.1)
             λ loaded same.
-              knowing _ _ _ (required (row.footprint header.0 loaded.0 operands))
-                (is_there (row.footprint header.0 loaded.0 operands))
-                λ footprint has_it.
-                  knowing _ _ _ (send_buffers target me junk footprint.sent loaded.1)
-                    (none_woken footprint.sent loaded.1)
+              knowing _ _ _ (required (row.fotprint header.0 loaded.0 operands))
+                (is_there (row.fotprint header.0 loaded.0 operands))
+                λ fotprint has_it.
+                  knowing _ _ _ (send_buffers target me junk fotprint.sent loaded.1)
+                    (none_woken fotprint.sent loaded.1)
                     λ sent sleepers. anyway _ _ (require (row.accepts sent.0)) λ _. record {
                       its_row = its_row;
                       its_name = refl;
                       sleepers = so_far ∙ same ∙ sleepers;
                       header = header.0;
                       list = loaded.0;
-                      footprint = footprint;
+                      fotprint = fotprint;
                       has_it = has_it;
                       filled = refl;
                     }
@@ -185,7 +185,7 @@ awaiting it next callers = at_node (op (inl (on_world (await_reply it))) next) c
 
 abbrev pub awaited : Thread → Option (OpenCall × (ℤ → Thread))
 awaited (at_node (op (inl (on_world (await_reply it))) next) callers) =
-    some (it, λ result. at_node (root (next result)) callers)
+    some (it, λ result. at_node (rot (next result)) callers)
 awaited _ = none
 
 abbrev pub IsAwaiting : Thread → Type 0

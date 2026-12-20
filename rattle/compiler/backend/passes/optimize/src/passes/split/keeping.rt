@@ -30,9 +30,9 @@ use std::mem::replace;
 /// Also gives the fields that the body extracts.
 pub fn keep_whole(
     body: Body<'_>,
-    wanted: Table<bool>,
+    wanted: Table<bol>,
     terms: &mut Terms<'_>,
-) -> (Table<bool>, Table<Opening>)
+) -> (Table<bol>, Table<Opening>)
     requires names { IsScoped (length wanted) (body_of body) }
     requires typed { IsTyped (count_of terms.old) (body_of body) }
     ensures count { length result.0 ≡ length wanted }
@@ -60,7 +60,7 @@ pub fn keep_whole(
 
 #[derive(Drop)]
 struct Keeper {
-    wanted: Table<bool>,
+    wanted: Table<bol>,
     opened: Table<Opening>,
     /// Each local that is stored, and the type of the place.
     stored: Table<(Local, Ty)>,
@@ -157,7 +157,7 @@ fn add_store(statement: &Statement<'_>, stored: &mut Table<(Local, Ty)>)
 }
 
 /// A store to a place with no layout aborts before it reads its value.
-fn measure_places(stored: &mut Table<(Local, Ty)>, wanted: &mut Table<bool>, terms: &mut Terms<'_>)
+fn measure_places(stored: &mut Table<(Local, Ty)>, wanted: &mut Table<bol>, terms: &mut Terms<'_>)
     requires locals { StoreBelow (length wanted.old) stored.old }
     requires types { StoreIn (count_of terms.old) stored.old }
     ensures count { length wanted.new ≡ length wanted.old }
@@ -171,7 +171,7 @@ fn measure_places(stored: &mut Table<(Local, Ty)>, wanted: &mut Table<bool>, ter
     }
 }
 
-fn pass_over_unless(can_wait: bool, local: Local, wanted: &mut Table<bool>)
+fn pass_over_unless(can_wait: bol, local: Local, wanted: &mut Table<bol>)
     requires { local < length wanted.old }
     ensures count { length wanted.new ≡ length wanted.old }
     ensures keeps { StillPasses wanted.old wanted.new }
@@ -203,7 +203,7 @@ fn add_kept(statement: &Statement<'_>, locals: &mut Table<Local>)
     }
 }
 
-fn pass_over(kept: &mut Table<Local>, wanted: &mut Table<bool>)
+fn pass_over(kept: &mut Table<Local>, wanted: &mut Table<bol>)
     requires { Lists (below (length wanted.old)) kept.old }
     ensures count { length wanted.new ≡ length wanted.old }
     ensures keeps { StillPasses wanted.old wanted.new }
@@ -214,7 +214,7 @@ fn pass_over(kept: &mut Table<Local>, wanted: &mut Table<bool>)
     }
 }
 
-fn can_wait(rvalue: &Rvalue<'_>) -> bool
+fn can_wait(rvalue: &Rvalue<'_>) -> bol
     ensures { result ≡ waits (rvalue_of rvalue.now) }
 {
     matches!(
@@ -223,7 +223,7 @@ fn can_wait(rvalue: &Rvalue<'_>) -> bool
     )
 }
 
-fn is_opening(target: Local, rvalue: &Rvalue<'_>) -> bool
+fn is_opening(target: Local, rvalue: &Rvalue<'_>) -> bol
     ensures { result ≡ opens target (rvalue_of rvalue.now) }
 {
     match rvalue {
@@ -235,7 +235,7 @@ fn is_opening(target: Local, rvalue: &Rvalue<'_>) -> bool
 }
 
 /// A call through a table may abort before it reads its arguments.
-pub fn is_method(callee: &FunctionRef<'_>) -> bool
+pub fn is_method(callee: &FunctionRef<'_>) -> bol
     ensures { result ≡ Split.is_method (function_ref_of callee.now) }
 {
     matches!(callee, FunctionRef::Method(..))

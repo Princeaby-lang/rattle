@@ -17,7 +17,7 @@ from Rattle.simplify.specs.Checks.Hoisting use Fit
 from Rattle.simplify.specs.Flattening use
     ArmOf, Chosen, Frame, IsDiamond, PushedTo, RowsFit, agreed, no_write, none_left, pushed,
     rows_of, selected, speculated, writes_phi
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use fit_of
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFlat use ChoseTo, chose_push, chose_skip
 from Rattle.simplify.specs.Lemmas.Flattening.ArmStep use Chosen-on, row_inside
@@ -26,12 +26,12 @@ from Rattle.simplify.types use
     diamonds-Arm as Arm, diamonds-Diamond as Diamond, ssa-roles-Roles as Roles
 from RattleLemmas.Tests use OneOf
 from native.List use drop, get_or, get_or-set_same, length, length-drop, length-take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ⊎_elim
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-cond_short : (x : Inst) (v : Bool) (a : List Inst) → length (cond v a (x ∷ a)) ≤ length a + 1
+cond_short : (x : Inst) (v : Bol) (a : List Inst) → length (cond v a (x ∷ a)) ≤ length a + 1
 cond_short x true a = omega
 cond_short x false a = omega
 
@@ -41,7 +41,7 @@ pushed_short roles s [] = omega
 pushed_short roles s (x ∷ xs) =
     omega (cond_short (s x) (writes_phi roles (s x)) (pushed roles s xs), pushed_short roles s xs)
 
-pub pushed_most : (f f' : Func) (roles : Roles) (r : Run) (s : Bool)
+pub pushed_most : (f f' : Func) (roles : Roles) (r : Run) (s : Bol)
     → PushedTo f f' roles r s
     → f'.ninsts ≤ f.ninsts + r.len
 pushed_most f f' roles r s p =
@@ -70,7 +70,7 @@ Holds-Frame F f f' p h = record {
   same = λ row l. p.rows row (omega (l, h.more)) ∙ h.same row l;
 }
 
-pub Holds-pushed : (F f f' : Func) (roles : Roles) (r : Run) (s : Bool)
+pub Holds-pushed : (F f f' : Func) (roles : Roles) (r : Run) (s : Bol)
     → PushedTo f f' roles r s
     → Holds F f
     → Holds F f'
@@ -106,7 +106,7 @@ fit_spec (Inst.Call g args results) h = h
 fit_spec (Inst.Havoc d) h = h
 
 pub rows_fit :
-    (F f' : Func) (r : Run) (s : Bool) → Good F → Within r F.ninsts → Holds F f' → RowsFit f' r s
+    (F f' : Func) (r : Run) (s : Bol) → God F → Within r F.ninsts → Holds F f' → RowsFit f' r s
 rows_fit F f' r true G w e k l =
     rw (e.same (r.first + k) (omega w))
       (fit_spec (get_or F.insts (r.first + k) Inst.Nop) (fit_of F G (r.first + k) (omega w)))
@@ -114,7 +114,7 @@ rows_fit F f' r false G w e k l =
     rw (e.same (r.first + k) (omega w)) (fit_of F G (r.first + k) (omega w))
 
 Arm-in : (f : Func) (g : Graph) (from : ℕ) (to merge : Label) (a : Arm)
-    → Good f
+    → God f
     → from < f.nblocks
     → to.id < f.nblocks
     → ArmOf f g from to merge a
@@ -124,7 +124,7 @@ Arm-in f g from to merge a G l_from l_to h =
       (λ v. (rw v.1 (row_inside f G to.id l_to), rw (v.2, v.1) (row_inside f G to.id l_to))) h
 
 pub Diamond-in : (f : Func) (g : Graph) (roles : Roles) (d : Diamond)
-    → Good f
+    → God f
     → d.from.id < f.nblocks
     → IsDiamond f g roles d
     → (Within d.yes.body f.ninsts × Within d.yes.inputs f.ninsts)
@@ -139,7 +139,7 @@ Diamond-in f g roles d G l is =
       Arm-in f g id is.no d.merge d.no G l n_in is.no_arm)
 
 -- a line of the inputs never gives a Nop
-abbrev pub is_nop : List Inst → Bool
+abbrev pub is_nop : List Inst → Bol
 is_nop [] = false
 is_nop (Inst.Nop ∷ ys) = true
 is_nop ((Inst.Move d a) ∷ ys) = false
@@ -190,7 +190,7 @@ Chosen-not_nop f roles d {ys = q} (no_write x h c) l = nil_not q (omega (Chosen-
 Chosen-not_nop f roles d (agreed dst v a phi same input c) l = refl
 Chosen-not_nop f roles d (selected dst v a phi same apart c) l = refl
 
--- ---- the loop of flatten
+-- ---- the lop of flatten
 pub nop_of : (y : Inst) → OneOf [ 0 ] (the_tag y) → y ≡ Inst.Nop
 nop_of Inst.Nop key = refl
 nop_of (Inst.Move d a) key = absurd (omega key)
@@ -295,10 +295,10 @@ pub step_push : (f₄ f f' : Func) (roles : Roles) (d : Diamond) (k : ℕ) (y : 
     → f.ninsts < INSTS
     → f' ≡ push_row f y
     → ChoseTo f₄ f₄ f' roles d (k + 1)
-step_push f₄ f f' roles d k y h z wy wn l c s room e =
+step_push f₄ f f' roles d k y h z wy wn l c s rom e =
     chose_push f₄ f₄ f f' roles d k _ y h (inputs_long f₄ d.yes.inputs k z wy l)
       (chose_row f₄ f roles d k h z wy l)
-      (Chosen-on f₄ f roles d (rows-Frame h.frame z h.sized d.no.inputs wn) c) s room e
+      (Chosen-on f₄ f roles d (rows-Frame h.frame z h.sized d.no.inputs wn) c) s rom e
 
 -- the rows of f₄ are those of F, so the inputs chose the same
 pub Holds-rows : (F f : Func) (r : Run)
@@ -324,7 +324,7 @@ chose_at F f₄ f roles d k h ey en = record {
   ys = h.ys;
   chose = Chosen-on F f₄ roles d en (rw ey at h.chose);
   rows = h.rows;
-  room = h.room;
+  rom = h.rom;
 }
 
 pub opened-first : (F f : Func) (b : ℕ)

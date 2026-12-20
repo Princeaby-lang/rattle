@@ -6,8 +6,8 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from RattleAssembly.Operands use Address
 from RattleAssembly.State use Register, Size, number, size16, size32, size64, size8
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, ◌&&◌, ◌||◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 
@@ -15,11 +15,11 @@ abbrev pub low_bytes : (count n : ℕ) → List ℕ
 low_bytes zero _ = []
 low_bytes (suc count) n = n % 256 ∷ low_bytes count (n / 256)
 
--- Whether a signed number of `width` bits keeps its value in the fewer bits of `room`.
-abbrev pub fits : (room width n : ℕ) → Bool
-fits room width n = ltb n (2 ^ (room - 1)) || leb (2 ^ width - 2 ^ (room - 1)) n
+-- Whether a signed number of `width` bits keeps its value in the fewer bits of `rom`.
+abbrev pub fits : (rom width n : ℕ) → Bol
+fits rom width n = ltb n (2 ^ (rom - 1)) || leb (2 ^ width - 2 ^ (rom - 1)) n
 
-abbrev pub bit : Bool → ℕ
+abbrev pub bit : Bol → ℕ
 bit it = cond it 1 0
 
 -- ## Operands
@@ -87,19 +87,19 @@ pub data Prefix : Type 0 where
 pub data Form : Type 0 where
   -- An opcode of two bytes starts with 0x0f. A register's lowest byte may need a REX prefix.
   legacy :
-      Prefix → (needs_rex is_wide : Bool) (opcode register : ℕ) → Place → (constant : List ℕ) → Form
+      Prefix → (needs_rex is_wide : Bol) (opcode register : ℕ) → Place → (constant : List ℕ) → Form
   -- The opcode's high byte is its table: 1 for 0x0f, 2 for 0x0f38 and 3 for 0x0f3a.
   vex :
       Prefix
-      → (is_long is_wide : Bool) (opcode register second : ℕ) → Place
+      → (is_long is_wide : Bol) (opcode register second : ℕ) → Place
       → (constant : List ℕ) → Form
   -- The same for 512 bits. A mask of 0 is none, and 8 more than a mask's number clears the lanes
   -- that it leaves out.
   evex :
       Prefix
-      → (is_wide : Bool) (opcode register second mask : ℕ) → Place
+      → (is_wide : Bol) (opcode register second mask : ℕ) → Place
       → (constant : List ℕ) → Form
-  load_constant : (is_wide : Bool) (register : ℕ) (constant : List ℕ) → Form
+  load_constant : (is_wide : Bol) (register : ℕ) (constant : List ℕ) → Form
   exactly : List ℕ → Form
 
 abbrev pub prefix_bytes : Prefix → List ℕ
@@ -114,10 +114,10 @@ prefix_code prefix_66 = 1
 prefix_code prefix_f3 = 2
 prefix_code prefix_f2 = 3
 
-abbrev pub rex_bytes : (is_needed : Bool) (bits : ℕ) → List ℕ
+abbrev pub rex_bytes : (is_needed : Bol) (bits : ℕ) → List ℕ
 rex_bytes is_needed bits = cond (is_needed || ltb 0 bits) [ 0x40 + bits ] []
 
-abbrev pub vex_bytes : (is_wide : Bool) (table extended last : ℕ) → List ℕ
+abbrev pub vex_bytes : (is_wide : Bol) (table extended last : ℕ) → List ℕ
 vex_bytes is_wide table extended last =
     cond (eqb table 1 && eqb (extended % 4) 0 && not is_wide)
       [ 0xc5, (1 - extended / 4) * 128 + last ]

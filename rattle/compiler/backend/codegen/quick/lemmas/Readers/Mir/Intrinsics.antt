@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌
 from Rattle.flat.specs.Internal.Aggregates use Copied, IsElsewhere, Nests, span
 from Rattle.flat.specs.Internal.Data use Holds, Lowers, code_of, made_of, mark_of_object, object_of
 from Rattle.flat.specs.Internal.Mir use
-    ComputesValue, Fits, IsAtHome, IsFor, IsRoomOf, Lists, Reads, ReadsAccessed, ReadsType
+    ComputesValue, Fits, IsAtHome, IsFor, IsRomOf, Lists, Reads, ReadsAccessed, ReadsType
 from Rattle.flat.specs.Internal.Operating use IsCopying, IsRereading, RepeatsArgument, is_repeat
 from Rattle.flat.specs.Internal.Operating.Intrinsics use
     IsAccessed, WritesIf, WritesIntrinsic, accessed_by, accessed_in
@@ -26,10 +26,10 @@ from Rattle.flat.specs.Lemmas.Readers.Mir.Achieving use
 from Rattle.flat.specs.Lemmas.Readers.Mir.Aggregates use
     describes_value, is_shape_of, memory_has_bytes
 from Rattle.flat.specs.Lemmas.Readers.Mir.Destination use
-    HasRoom, IsRoomFor, as_variable, covers_home, is_at_room, is_free, room_for_home, room_is_given,
-    room_is_word, room_of_home
-from Rattle.flat.specs.Lemmas.Readers.Mir.Homes use is_in_room, owns_room
-from Rattle.flat.specs.Lemmas.Readers.Mir.Rooms use IsFitFor, IsInRoom, in_or_apart
+    HasRom, IsRomFor, as_variable, covers_home, is_at_rom, is_free, rom_for_home, rom_is_given,
+    rom_is_word, rom_of_home
+from Rattle.flat.specs.Lemmas.Readers.Mir.Homes use is_in_rom, owns_rom
+from Rattle.flat.specs.Lemmas.Readers.Mir.Roms use IsFitFor, IsInRom, in_or_apart
 from Rattle.flat.specs.Lemmas.Readers.Mir.Straight use
     achieves_writing, fit_after, reads_then, same_reader
 from Rattle.flat.specs.Lemmas.Readers.Mir.Types use destination, type_of_home
@@ -69,9 +69,9 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value
 from RattleLemmas.Options use IfSome
 from RattleLists.Cases use by_test
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none, none as None, some, some as Some, some-injective
@@ -124,25 +124,25 @@ reads_unaccessed _ name is_none = record {
 -- ## The element of an array
 
 mod _ (it : Run) {made : Made} {known : Known} {now : MirState} (ready : IsReady it made known now)
-    (l : Lowerer) (local object room : ℕ) (ty : Written-Type) (element : Datum)
+    (l : Lowerer) (local object rom : ℕ) (ty : Written-Type) (element : Datum)
     (source : Mir.Operand) (value : Value) (address : ℕ) where
   -- The copies are made from bytes outside the array.
   source_apart : (count : ℕ)
       → Nests element.ty ty × IsType element.ty × (count * element.ty.size ≡ ty.size)
       → (ty.form ≡ Form.Memory
-          → (it.owner object ≡ some local) × (size_of it local ≡ ty.size) × ¬ (room ≡ 0))
+          → (it.owner object ≡ some local) × (size_of it local ≡ ty.size) × ¬ (rom ≡ 0))
       → (read it.context known.locals source ≡ some value)
         × IsFormOf it.context.declarations (type_of value) element.ty
         × IsAtHome it source element address
       → (0 < count
           → ¬ (source ≡ Mir.copy local) ⊎ ((own : Mir.Ty) → ¬ (HasType it local value own)))
-      → (from : ℕ) × IsElsewhere element from (start_of it object) (span ty room)
+      → (from : ℕ) × IsElsewhere element from (start_of it object) (span ty rom)
         × ((image : Bytes) (regs : Regs) (bytes : Machine.Bytes)
             → 0 < count
             → Holds it now l element address image regs bytes
             → Holds it now l element from image regs bytes)
   source_apart count (nests, is_element, total) is_given (is_read, form, at_home) is_other =
-      let past = start_of it object + span ty room in
+      let past = start_of it object + span ty rom in
       elim (is_memory element.ty.form) [
         | inr other ↦ (address, λ never. absurd (other never), λ _ _ _ _ holds. holds)
         | inl in_memory ↦
@@ -167,13 +167,13 @@ mod _ (it : Run) {made : Made} {known : Known} {now : MirState} (ready : IsReady
                       form.size
                       ∙ typed_size it.context has.ty value has.is_typed
                       ∙ ap (size_in it.context) (sym has.exists) in
-                    let place : IsInRoom it address element.ty.size = record {
+                    let place : IsInRom it address element.ty.size = record {
                       object = its_object;
                       local = other;
                       is_owned = owns;
                       is_inside = omega only (is_start, sized);
                     } in
-                    let test : eqb room 0 ≡ false = grind_qf only is_set in
+                    let test : eqb rom 0 ≡ false = grind_qf only is_set in
                     elim (in_or_apart it ready address _ object local place is_owner
                       (omega only (large, has_size, total, more))) [
                         | inl (_, is_local) ↦ absurd (elim (is_other positive) [
@@ -285,20 +285,20 @@ one_source [] never = absurd (omega only never)
 one_source (_ ∷ _ ∷ _) never = absurd (omega only never)
 
 pub repeats_listed :
-    (old listed : Reader) (l : Lowerer) (local room : ℕ) (home : Home) (name : Mir.Intrinsic)
+    (old listed : Reader) (l : Lowerer) (local rom : ℕ) (home : Home) (name : Mir.Intrinsic)
     (sources : List Mir.Operand) (result : Datum)
     → IsCopying name × (IsRereading name → ¬ (sources ≡ [ Mir.copy local ]))
     → get_elem? old.homes local ≡ some home
     → Lists old listed sources
-    → IsRoomOf listed local room
-    → RepeatsArgument listed.l l home.ty room result
+    → IsRomOf listed local rom
+    → RepeatsArgument listed.l l home.ty rom result
     → ComputesValue old
         (with_lowerer listed l)
         local
         (Mir.assign local (Mir.intrinsic name sources))
         result
-repeats_listed old listed l local room home name sources result (copying, is_apart) found lists
-      (other, is_other, in_room, elsewhere) repeats =
+repeats_listed old listed l local rom home name sources result (copying, is_apart) found lists
+      (other, is_other, in_rom, elsewhere) repeats =
     let middle = record listed { l.arguments = [] } in
     let variable = destination home in
     reads_then lists (after_listing listed l repeats) λ is (fit, ready) listed_all _ is_reached.
@@ -313,13 +313,13 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
         ap destination (some-injective other later (sym is_other ∙ is_later))
         ∙ ap destination alike in
       let right = early.achieves.is_ready.are_right local other is_other in
-      let is_room : IsRoomFor variable room =
-        subst (λ it. IsRoomFor it room) own (room_for_home other right room (in_room, elsewhere)) in
-      let is_variable : HasRoom middle.l variable =
+      let is_rom : IsRomFor variable rom =
+        subst (λ it. IsRomFor it rom) own (rom_for_home other right rom (in_rom, elsewhere)) in
+      let is_variable : HasRom middle.l variable =
         rw (← own)
-          (room_of_home other right (early.achieves.is_ready.are_made local other is_other).0) in
+          (rom_of_home other right (early.achieves.is_ready.are_made local other is_other).0) in
       let (_, filled, nests) = filling.claim is fit_middle (is_variable.is_type, (there, is_type),
-        room_is_word middle.l local room variable is_room is_variable fit_middle.1,
+        rom_is_word middle.l local rom variable is_rom is_variable fit_middle.1,
         early.achieves.is_ready.is_idle.0) in
       let first = keeps_then lists.keeps (keeps_itself listed middle.l) in
       (filled.is_there,
@@ -334,15 +334,15 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
           λ it _ scope (before, _) fetches fills _ is_unowned suits.
             let fits = fits_before first early.achieves.extends before.fits in
             let ends = before.is_end in
-            let is_home = is_at_room home (ready.are_right local home found) local fits found in
+            let is_home = is_at_rom home (ready.are_right local home found) local fits found in
             let object = object_of middle.l middle.l it variable in
             let target = start_of it object in
-            let given_room =
-              room_is_given middle.l local room variable is_room is_variable fit_middle.1 in
+            let given_rom =
+              rom_is_given middle.l local rom variable is_rom is_variable fit_middle.1 in
             let is_fit : IsFitFor it local result target = λ pointer is_pointer form.
               let is_so = rw filled.has_type at form in
               let in_memory =
-                is_in_room it middle.l variable (ends, as_variable is_variable is_so) is_so in
+                is_in_rom it middle.l variable (ends, as_variable is_variable is_so) is_so in
               let is_it : pointer ≡ variable.at =
                 cc only (is_pointer, is_home.0 is_so ∙ ap stored in_memory) in
               inl (rw is_it, refl) in
@@ -380,14 +380,14 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
                             moves_when_ready it λ is_ready.
                               let sized = rw filled.has_type at total in
                               let (from, apart, held) =
-                                source_apart it is_ready middle.l local object room variable.ty
+                                source_apart it is_ready middle.l local object rom variable.ty
                                   element source value (given.address 0) count
                                   (nests, is_type, sized)
                                   (λ in_memory.
-                                    (owns_room middle.l local variable is_ready.is_settled
+                                    (owns_rom middle.l local variable is_ready.is_settled
                                         (ends, as_variable is_variable in_memory)
                                         (is_home.0 in_memory) in_memory,
-                                      is_home.1, given_room in_memory))
+                                      is_home.1, given_rom in_memory))
                                   (is_read, rw is_value at form, rw is_own at at_home)
                                   λ has_some. elim (differs has_some) [
                                     | inl rereads ↦
@@ -398,7 +398,7 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
                                 byte_of it element value (given.image 0) whole count
                                   variable.ty.size (rw is_value at form, rw is_value at is_image)
                                   (sized, copies) in
-                              let asked : Copied middle.l l variable.ty room = record {
+                              let asked : Copied middle.l l variable.ty rom = record {
                                 image = whole;
                                 source = from;
                                 count = count;
@@ -406,7 +406,7 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
                               } in
                               reaches_then it middle.l moving (is_further it early.achieves.extends)
                                 (omega only,
-                                  covers_home middle.l local room variable is_room is_variable
+                                  covers_home middle.l local rom variable is_rom is_variable
                                     fit_middle.1 it ends is_home now _ middle.l l)
                                 (λ regs bytes has_base holds.
                                   ((λ index inside.
@@ -416,13 +416,13 @@ repeats_listed old listed l local room home name sources result (copying, is_apa
                                             (holds 0 element way is_element)),
                                       known_byte now middle.l _ regs bytes
                                         (holds 0 element way is_element)),
-                                    is_free middle.l local room variable is_room is_variable
+                                    is_free middle.l local rom variable is_rom is_variable
                                       fit_middle.1 it ends is_home now is_ready regs bytes
                                       has_base))
                                 (moves_less it (covers_itself it _ _) (λ _ _ _ needs. needs)
                                   (λ _ _ _ _ _ _ holds. (holds, is_fit))
                                   (fills known now asked mark target
-                                    (λ in_memory never. absurd (given_room in_memory never))
+                                    (λ in_memory never. absurd (given_rom in_memory never))
                                     (sized, apart, early.same_reach ∙ is_reached))));
                       })).1)
 
@@ -442,28 +442,28 @@ still_accessed old typed _ _ accesses is = (accesses.is_type is,
         (rw (same_reader old typed accesses.keeps (is, accesses.was_supported is)) at fits))
 
 pub computes_intrinsic :
-    (old typed listed : Reader) (l : Lowerer) (local room : ℕ) (home : Home) (name : Intrinsic)
+    (old typed listed : Reader) (l : Lowerer) (local rom : ℕ) (home : Home) (name : Intrinsic)
     (accessed : Written-Type) (sources : List Mir.Operand) (result : Datum)
     → get_elem? old.homes local ≡ some home
     → ReadsAccessed old typed name accessed
     → Lists typed listed sources
-    → IsRoomOf listed local room
-    → (is_repeat name ≡ true → RepeatsArgument listed.l l home.ty room result)
+    → IsRomOf listed local rom
+    → (is_repeat name ≡ true → RepeatsArgument listed.l l home.ty rom result)
     → (is_repeat name ≡ false → WritesIntrinsic listed.l l name accessed result home.ty)
     → ComputesValue old
         (with_lowerer listed l)
         local
         (Mir.assign local (Mir.intrinsic (intrinsic_of name) sources))
         result
-computes_intrinsic old typed listed l local room home name accessed sources result found accesses
-      lists is_room repeats acts =
+computes_intrinsic old typed listed l local rom home name accessed sources result found accesses
+      lists is_rom repeats acts =
     let is_home : get_elem? typed.homes local ≡ some home = rw accesses.keeps found in
     after_access old typed _ name accessed local
       (Mir.assign local (Mir.intrinsic (intrinsic_of name) sources)) result accesses
       (elim (repeat_or_not name) [
         | inl (ty, same, is_so) ↦ rw same (
-            repeats_listed typed listed l local room home (Mir.repeat ty) sources result
-              (tt, λ never. absurd never) is_home lists is_room (repeats is_so))
+            repeats_listed typed listed l local rom home (Mir.repeat ty) sources result
+              (tt, λ never. absurd never) is_home lists is_rom (repeats is_so))
         | inr other ↦
             acts_on_list typed listed l local home name accessed sources result is_home lists
               (still_accessed old typed name accessed accesses) (λ ready. ready.1, λ _ _ _ _ _. tt)
@@ -472,7 +472,7 @@ computes_intrinsic old typed listed l local room home name accessed sources resu
 
 pub computes_pair :
     (old listed : Reader) (l : Lowerer) (local : ℕ) (home : Home) (shape : ShapeId) (parts : Shape)
-    (operator : WideOp) (pair : Ty) (places : ℕ × ℕ) (sign : Maybe Bool)
+    (operator : WideOp) (pair : Ty) (places : ℕ × ℕ) (sign : Maybe Bol)
     (sources : List Mir.Operand) (result : Datum)
     → get_elem? old.homes local ≡ some home
     → ((answers_of old.layouts.now).shape home.declared ≡ Some shape)

@@ -6,12 +6,12 @@ mod StaticObjects {𝓁} where
 from Prim.Native.Nat use zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, emp
 from RattleChecker.Goals.Constants {𝓁} use ConstantReader, named_in, static_model
-from RattleChecker.Proofs.Constants {𝓁} use
+from RattleChecker.Profs.Constants {𝓁} use
     CanOwn, CanShare, IsAvailable, Lends, ReadsIn, static_lends
-from RattleChecker.Proofs.Objects {𝓁} use UsesPointer, id_in, is_pointer_to_dyn, table_tag
+from RattleChecker.Profs.Objects {𝓁} use UsesPointer, id_in, is_pointer_to_dyn, table_tag
 from RattleContracts.Objects {𝓁} use dyn_parts
-from RattleContracts.Proofs.Dyn {𝓁} use close_object, open_object
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Dyn {𝓁} use close_object, open_object
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDescriptions.Crate {𝓁} use Every
 from RattleDescriptions.Linking.Constant {𝓁} use
     PointsToTable, Witnesses, aggregate_type, witnesses_of
@@ -35,19 +35,19 @@ from RattleSep.Places.Typing use fields_typed, is_aggregate, is_non_null, the_va
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use DynPointer, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use Tagged
-from RattleTypes.Builtin.Frozen {𝓁} use readable_for_good
+from RattleTypes.Builtin.Frozen {𝓁} use readable_for_god
 from RattleTypes.Builtin.Shared {𝓁} use readable
 from RattleTypes.Rules.Ownership {𝓁} use pack_shared
 from RattleTyping.Givens {𝓁} use Givens, known_items
 from RattleTyping.Holders.Data {𝓁} use has_plain_variants, plain_variants
 from RattleTyping.Rules.Objects {𝓁} use MeetsDyn
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -67,7 +67,7 @@ hider within target reader table = record {
   witness = named_in within table;
 }
 
-abbrev pub is_accepted : Hider → Bool
+abbrev pub is_accepted : Hider → Bol
 is_accepted it = it.reader.accepts it.target.initial
 
 abbrev pub object_model : Hider → Model
@@ -208,10 +208,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) (
         is_typed ← learn [ "place" ] (points_typed c q p v)
         is_place ← learn [ "place" ] (points_place c q p v)
         update [ "thread" ] [ "thread", "object" ] (owns k v t e is_value is_typed)
-        update [ "place" ] [ "place" ] (readable_for_good (λ r. fpoints c r p v) q)
+        update [ "place" ] [ "place" ] (readable_for_god (λ r. fpoints c r p v) q)
         w ← obtain "object" (open_object is_dyn c [] K m v)
         update [ "place", "object" ] [ "shared" ] (
             entailed
-              (choosing _ (w.address, w.table) (mono (along (readable c [] p) (sym w.are)) itself))
+              (chosing _ (w.address, w.table) (mono (along (readable c [] p) (sym w.are)) itself))
             ▸ pack_shared emp is_dyn.defines c (dyn_parts (pointer_forever P K)) [] m p is_place)
         finish [ "thread", "shared" ] itself

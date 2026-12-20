@@ -20,7 +20,7 @@ from Rattle.simplify.specs.Rules.Ways use Answers, AsksAs, FlagFor, IsEquality, 
 from Rattle.simplify.specs.Walk.Conditions use
     LiveTest, Plain, Selecting, Simplified, TestHas, TestHolding
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Lookup use Emits
+from Rattle.simplify.specs.Walk.Lokup use Emits
 from Rattle.simplify.specs.Walk.Told use
     Has, Live, ToldAt, Valued, WalkOk, Word, inst_word, no_reg, out_of, values_of, widen
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs, Resolved
@@ -39,8 +39,8 @@ from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Leaves use TestsAs
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Widths use of_bool
-from std.Bool use Bool, cond, false
+from RattleLemmas.Widths use of_bol
+from std.Bol use Bol, cond, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -105,11 +105,11 @@ Plain-Int s c w a b e p = rw e at p
 
 -- ---- lines that only run
 pub Emits-Valued :
-    (w w' : Walk) (P : List Fact → (ℕ → Bool) → Type 0) (p : Word) (r : Operand)
+    (w w' : Walk) (P : List Fact → (ℕ → Bol) → Type 0) (p : Word) (r : Operand)
     (base : List Operand)
     → Valued w w' Dest.Fresh P p r
     → ((area : ℕ) (ρ : Regs) (m : Mem) → (v : ℕ) × (p area ρ m ≡ some v))
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → All (Has sc) base → P fs sc)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → All (Has sc) base → P fs sc)
     → Emits w w' base [ r ]
 unfolding held_of
 Emits-Valued w w' P p r base V total need = record {
@@ -123,15 +123,15 @@ Emits-Valued w w' P p r base V total need = record {
 
 pub Emits-set : (w w' : Walk) (t : Test) (r : Operand) (base : List Operand)
     → Valued w w' Dest.Fresh (TestHolding t) (inst_word (Inst.Set t no_reg)) r
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → All (Has sc) base → TestHas sc t)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → All (Has sc) base → TestHas sc t)
     → Emits w w' base [ r ]
 Emits-set w w' t r base V need =
     Emits-Valued w w' _ _ r base V
-      (λ area ρ m. (of_bool (test ρ t), rw (Makes-set t no_reg area ρ m) refl)) need
+      (λ area ρ m. (of_bol (test ρ t), rw (Makes-set t no_reg area ρ m) refl)) need
 
 pub Emits-chosen : (w w' : Walk) (t : Test) (a b r : Operand) (base : List Operand)
     → Valued w w' Dest.Fresh (Selecting t a b) (inst_word (Inst.Select t no_reg a b)) r
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → All (Has sc) base
         → Selecting t a b fs sc)
@@ -144,7 +144,7 @@ Emits-chosen w w' t a b r base V need =
 pub Emits-carry : (w w' : Walk) (base mid kept rs : List Operand)
     → Emits w w' mid rs
     → All (Live (out_of w)) kept
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → All (Has sc) base
         → All (Has sc) mid × All (Has sc) kept)
@@ -204,16 +204,16 @@ pub Chosen-self : (out : Func) (v : Values) (t : Test) (a b : Operand) → Chose
 Chosen-self out v t a b fs sc k pre = (pre, λ area ρ ρ' ε m under. refl)
 
 -- ---- the check of a flag
-pub Answers-number : (out : Func) (v : Values) (g x r : Operand) (q : Asked) (a : Way) (b : Bool)
+pub Answers-number : (out : Func) (v : Values) (g x r : Operand) (q : Asked) (a : Way) (b : Bol)
     → WayIs out v x (λ y. tests q.cond q.w y q.n) a
-    → ((ρ : Regs) (c : Bool) → WayAt a ρ c → c ≡ b)
+    → ((ρ : Regs) (c : Bol) → WayAt a ρ c → c ≡ b)
     → Resolved r v g
-    → r ≡ Operand.Imm (of_bool b)
+    → r ≡ Operand.Imm (of_bol b)
     → Answers out v g x q
 Answers-number out v g x r q a b h only res is fs sc k hg hx area ρ ρ' ε m under =
     (Resolved-tells fs sc out v g r k hg res).1 area ρ ρ' ε m under
     ∙ ap (operand ρ') is
-    ∙ ap of_bool (sym (only ρ' _ ((h.same fs sc k hx).1 area ρ ρ' ε m under)))
+    ∙ ap of_bol (sym (only ρ' _ ((h.same fs sc k hx).1 area ρ ρ' ε m under)))
 
 pub Answers-set : (out : Func) (v : Values) (g x : Operand) (q : Asked) (t : Test)
     → WayIs out v x (λ y. tests q.cond q.w y q.n) (Way.When t)
@@ -221,7 +221,7 @@ pub Answers-set : (out : Func) (v : Values) (g x : Operand) (q : Asked) (t : Tes
     → Answers out v g x q
 Answers-set out v g x q t h by fs sc k hg hx area ρ ρ' ε m under =
     (set_told fs sc out v g t by.0 k hg by.1).1 area ρ ρ' ε m under
-    ∙ ap of_bool ((h.same fs sc k hx).1 area ρ ρ' ε m under)
+    ∙ ap of_bol ((h.same fs sc k hx).1 area ρ ρ' ε m under)
 
 pub Answers-Select :
     (out : Func) (v : Values) (g x : Operand) (q : Asked) (t : Test) (d e : Reg) (y n a b : Operand)
@@ -235,7 +235,7 @@ Answers-Select out v g x q t d e y n a b dx dg first second fs sc k hg hx area �
     let sg = select_told fs sc out v g t e a b k hg dg in
     let p₁ = first fs sc k sg.0.1.1.0 sx.0.1.1.0 area ρ ρ' ε m under in
     let p₂ = second fs sc k sg.0.1.1.1.0 sx.0.1.1.1.0 area ρ ρ' ε m under in
-    let P : ℕ → ℕ = λ z. of_bool (tests q.cond q.w z q.n) in
+    let P : ℕ → ℕ = λ z. of_bol (tests q.cond q.w z q.n) in
     let both : cond (test ρ' t) (operand ρ' a) (operand ρ' b)
         ≡ cond (test ρ' t) (P (operand ρ' y)) (P (operand ρ' n)) =
       rw (p₁, p₂) refl in
@@ -267,7 +267,7 @@ pub flag_for : (out : Func) (v : Values) (g x : Operand) (q : Asked) (t : Test)
 flag_for out v g x q t asks ans fs sc k hg ht area ρ ρ' ε m under =
     let r = asks.2 fs sc k ht in
     ans fs sc k hg r.0 area ρ ρ' ε m under
-    ∙ ap of_bool (sym (r.1 area ρ ρ' ε m under ∙ plain_word _))
+    ∙ ap of_bol (sym (r.1 area ρ ρ' ε m under ∙ plain_word _))
 
 pub Emits-Asked : (w w' : Walk) (t : Test) (x g : Operand) (q : Asked)
     → AsksAs (out_of w) (values_of w) t (Option.some (x, q))

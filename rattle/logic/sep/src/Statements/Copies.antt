@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Steps over the copies that lowering makes, so that a proof by hand needn't count temporaries.
+-- Steps over the copies that lowering makes, so that a prof by hand needn't count temporaries.
 mod Copies {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
@@ -14,21 +14,21 @@ from RattleSep.Statements.Control {𝓁} use
     Activation, Position, Stack, about, executing, settled, to_go_on, to_run
 from RattleSep.Statements.Steps {𝓁} use After, At, assigning, retyping, typing
 from RattleSep.Statements.Symbolic use Assigned, Outcome, Typed, assignment, local_value, operand_in
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Logic
 from native.List use drop, get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, ◌≡◌
 
-abbrev pub are_unlike_pointers : Option Ty → Option Ty → Bool
+abbrev pub are_unlike_pointers : Option Ty → Option Ty → Bol
 are_unlike_pointers (some raw_pointer) (some non_null) = true
 are_unlike_pointers (some non_null) (some raw_pointer) = true
 are_unlike_pointers _ _ = false
 
-abbrev pub converts_pointer : List Ty → ℕ → Operand → Bool
+abbrev pub converts_pointer : List Ty → ℕ → Operand → Bol
 converts_pointer types x (copy y) = are_unlike_pointers (get_elem? types x) (get_elem? types y)
 converts_pointer _ _ _ = false
 
@@ -43,8 +43,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
     pub wanted : List CopyCheck
     pub run : (Γ : Hypotheses)
         → found ≡ wanted
-        → Proof (executing X) Γ after
-        → Proof (executing X) Γ (A, position)
+        → Prof (executing X) Γ after
+        → Prof (executing X) Γ (A, position)
 
   abbrev pub no_copies : (X : Activation) (A : Assigned) (position : Position) → Copies X A position
   no_copies X A position = record {
@@ -86,8 +86,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub past_copies : {X : Activation} {Γ : Hypotheses} {A : Assigned} {position : Position}
       → (copies_at 16 X A position).found ≡ (copies_at 16 X A position).wanted
       → Plain
-          (Proof (executing X) Γ (copies_at 16 X A position).after)
-          (Proof (executing X) Γ (A, position))
+          (Prof (executing X) Γ (copies_at 16 X A position).after)
+          (Prof (executing X) Γ (A, position))
   past_copies {X} {Γ} {A} {position} e = record { run = (copies_at 16 X A position).run Γ e }
 
   -- A copy to the other pointer type, by `as_raw` or `as_non_null`.

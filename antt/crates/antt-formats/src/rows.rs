@@ -35,8 +35,8 @@ fn place(v: &Value) -> Result<usize, String> {
     Ok(v.as_u64().ok_or("not an index")? as usize)
 }
 
-fn mark(row: &Value, key: &str) -> Result<bool, String> {
-    (row[key].as_bool()).ok_or_else(|| format!("a row without `{key}`"))
+fn mark(row: &Value, key: &str) -> Result<bol, String> {
+    (row[key].as_bol()).ok_or_else(|| format!("a row without `{key}`"))
 }
 
 /// What a name passes to the module that it is taken from, as text.
@@ -111,7 +111,7 @@ impl Fixity {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Binder {
     pub name: String,
-    pub instance: bool,
+    pub instance: bol,
 }
 
 impl Binder {
@@ -174,9 +174,9 @@ pub enum Kind {
         record: usize,
         index: u32,
         fixity: Option<Fixity>,
-        public: bool,
+        public: bol,
         /// the record's body opens it; whether with `pub`
-        opened: Option<bool>,
+        opened: Option<bol>,
     },
     Lifted,
     Set,
@@ -224,8 +224,8 @@ impl Kind {
                 record: place(&o["field"])?,
                 index: (v["index"].as_u64()).ok_or("a field without its index")? as u32,
                 fixity: Fixity::of_json(&v["fixity"])?,
-                public: v["pub"].as_bool().ok_or("a field without its mark")?,
-                opened: v["opened"].as_bool(),
+                public: v["pub"].as_bol().ok_or("a field without its mark")?,
+                opened: v["opened"].as_bol(),
             },
             other => return Err(format!("kind {other}")),
         })
@@ -329,7 +329,7 @@ pub struct Member {
     /// [`Use::home`]
     pub home: usize,
     /// it is used from right to left
-    pub back: bool,
+    pub back: bol,
     pub passes: Option<String>,
 }
 
@@ -363,11 +363,11 @@ pub struct Global {
     pub blocks: Vec<[u32; 3]>,
     pub set: Vec<Member>,
     pub lends: Vec<Lent>,
-    pub unfoldable: bool,
-    pub private: bool,
-    pub axiom: bool,
-    pub pattern: bool,
-    pub instance: bool,
+    pub unfoldable: bol,
+    pub private: bol,
+    pub axiom: bol,
+    pub pattern: bol,
+    pub instance: bol,
 }
 
 impl Global {
@@ -424,7 +424,7 @@ impl Global {
             Ok::<_, String>(Member {
                 name: string(&it[0])?,
                 home: place(&row["set-homes"][k])?,
-                back: it[1].as_bool().ok_or("set entry's direction")?,
+                back: it[1].as_bol().ok_or("set entry's direction")?,
                 passes: passes(row["set-at"].get(k))?,
             })
         };
@@ -447,7 +447,7 @@ impl Global {
             let fixity = Fixity::of_json(&fixity)?;
             Ok::<_, String>(Lent { name, way, fixity })
         };
-        let says = |key: &'static str| row[key].as_bool().ok_or(key);
+        let says = |key: &'static str| row[key].as_bol().ok_or(key);
         Ok(Global {
             name: string(&row["name"])?,
             stands_for: StandsFor::of_json(&row["kernel"])?,
@@ -475,12 +475,12 @@ pub struct Export {
     pub spelling: String,
     pub global: usize,
     pub fixity: Option<Fixity>,
-    pub public: bool,
-    pub unfoldable: bool,
+    pub public: bol,
+    pub unfoldable: bol,
     /// of a row that a `use` line has made for an item of a named block: what it passes
     pub passes: Option<String>,
     /// passed on without `unfoldable`, so modules below do not unfold by this row
-    pub shut: bool,
+    pub shut: bol,
 }
 
 impl Export {
@@ -521,8 +521,8 @@ pub struct Use {
     /// Four times the byte length of the declaring module's name, plus 1 if it was not admitted, 2 for a set, 3 for a tactic. `of` alone can come to name another row.
     pub home: usize,
     pub fixity: Option<Fixity>,
-    pub public: bool,
-    pub unfoldable: bool,
+    pub public: bol,
+    pub unfoldable: bol,
     pub passes: Option<String>,
 }
 
@@ -559,7 +559,7 @@ impl Use {
 pub struct Module {
     pub spelling: String,
     pub of: String,
-    pub public: bool,
+    pub public: bol,
 }
 
 impl Module {
@@ -568,7 +568,7 @@ impl Module {
         Ok(Module {
             spelling: string(&row[0])?,
             of: string(&row[1])?,
-            public: row[2].as_bool().ok_or("modules: the mark")?,
+            public: row[2].as_bol().ok_or("modules: the mark")?,
         })
     }
 }
@@ -744,7 +744,7 @@ pub struct Rows {
     pub blocks: Read<Vec<Block>>,
     pub lines_named: Vec<String>,
     /// whether a row names another by its stable name
-    pub names_rows: bool,
+    pub names_rows: bol,
 }
 
 type Read<T> = Result<T, String>;

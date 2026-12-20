@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Gives a loop a copy for each state of a value that goes from number to number, as the state of a
+//! Gives a lop a copy for each state of a value that goes from number to number, as the state of a
 //! scanner does. An edge that sets a number leads into that number's copy, and the next walks
 //! decide the tests of the state. No cycle gets a second entry.
 
@@ -17,7 +17,7 @@ use crate::analyses::marks::Marks;
 use crate::blocks::input_from;
 use crate::branches::copies::redirect;
 use crate::unroll::inputs::number_in;
-use crate::unroll::peel::{Loop, Twins};
+use crate::unroll::peel::{Lop, Twins};
 use crate::unroll::states::{Change, SETTERS, State, StateWriters, enter, entry_of, read_from};
 use crate::unroll::unswitch::close;
 use crate::values::eval;
@@ -33,7 +33,7 @@ const STATES: usize = 5;
 const MAX_COST: u32 = 480;
 
 /// The blocks in `from` set the value on their edges to `to`, each to one of `numbers`. The first
-/// number is the one with which the loop starts.
+/// number is the one with which the lop starts.
 #[derive(Drop)]
 pub struct Machine {
     from: [Label; SETTERS],
@@ -61,7 +61,7 @@ impl Machine {
     }
 
     /// Returns whether the edge agrees with those before it.
-    fn note(&mut self, from: Label, to: Label, number: u64) -> bool {
+    fn note(&mut self, from: Label, to: Label, number: u64) -> bol {
         let Some(state) = self.state_of(number) else {
             return false;
         };
@@ -75,9 +75,9 @@ impl Machine {
         true
     }
 
-    /// Follows what the loop's blocks hand to the state. Returns whether each is the state or a
+    /// Follows what the lop's blocks hand to the state. Returns whether each is the state or a
     /// number.
-    fn trace(&mut self, turns: &Loop, w: &StateWriters, state: State) -> bool
+    fn trace(&mut self, turns: &Lop, w: &StateWriters, state: State) -> bol
         requires { Turns turns.now }
     {
         let g = &turns.analyses.graph;
@@ -110,7 +110,7 @@ impl Machine {
     }
 
     /// The states that a turn may set, where the state is the number.
-    fn set_from(&self, turns: &Loop, state: Reg, number: u64, runs: &mut Marks) -> u32
+    fn set_from(&self, turns: &Lop, state: Reg, number: u64, runs: &mut Marks) -> u32
         requires { Turns turns.now }
     {
         let g = &turns.analyses.graph;
@@ -204,7 +204,7 @@ pub fn decided(f: &Func, term: &Term, state: Reg, number: u64) -> Option<Label> 
 }
 
 /// Whether a block that runs may lead to this one.
-fn is_entered(turns: &Loop, b: Label, state: Reg, number: u64, runs: &Marks) -> bool
+fn is_entered(turns: &Lop, b: Label, state: Reg, number: u64, runs: &Marks) -> bol
     requires { Turns turns.now × InOrder turns.now.analyses.now.graph b.id }
 {
     let g = &turns.analyses.graph;
@@ -222,7 +222,7 @@ fn is_entered(turns: &Loop, b: Label, state: Reg, number: u64, runs: &Marks) -> 
 
 /// Whether each cycle among the states has one entry: a state with one other before it joins that
 /// one, until only the first is left.
-fn is_reducible(next: [u32; STATES], reached: u32) -> bool {
+fn is_reducible(next: [u32; STATES], reached: u32) -> bol {
     let (mut next, mut left) = (next, reached);
     for counter in 0..STATES {
         for k in 1..STATES {
@@ -243,7 +243,7 @@ fn is_reducible(next: [u32; STATES], reached: u32) -> bool {
 }
 
 /// The machine that the phi is the state of, if a run comes to two states or more.
-pub fn found(turns: &Loop, w: &StateWriters, state: State, runs: &mut Marks) -> Option<Machine>
+pub fn found(turns: &Lop, w: &StateWriters, state: State, runs: &mut Marks) -> Option<Machine>
     requires { Turns turns.now }
 {
     let entry = entry_of(turns)?;
@@ -260,8 +260,8 @@ pub fn found(turns: &Loop, w: &StateWriters, state: State, runs: &mut Marks) -> 
     if !m.trace(turns, w, state) || m.states < 2 || m.to.id >= BLOCKS as u32 {
         return None;
     }
-    // An edge into a loop inside this one would give that loop a second entry.
-    if !turns.analyses.loops.is_in(turns.head, m.to) || !turns.tests(state.result) {
+    // An edge into a lop inside this one would give that lop a second entry.
+    if !turns.analyses.lops.is_in(turns.head, m.to) || !turns.tests(state.result) {
         return None;
     }
     for k in 0..STATES {
@@ -278,8 +278,8 @@ pub fn found(turns: &Loop, w: &StateWriters, state: State, runs: &mut Marks) -> 
 }
 
 /// The edges that set a number with which no turn ends again, as the item of a `flatten` over
-/// options is taken at once. They are found whatever the loop starts with.
-pub fn passing(turns: &Loop, w: &StateWriters, state: State, runs: &mut Marks) -> Option<Change>
+/// options is taken at once. They are found whatever the lop starts with.
+pub fn passing(turns: &Lop, w: &StateWriters, state: State, runs: &mut Marks) -> Option<Change>
     requires { Turns turns.now }
 {
     let mut m = Machine {
@@ -305,7 +305,7 @@ pub fn passing(turns: &Loop, w: &StateWriters, state: State, runs: &mut Marks) -
     None
 }
 
-/// One state's loop: where an edge that sets the state enters it, where its own such edges lead so
+/// One state's lop: where an edge that sets the state enters it, where its own such edges lead so
 /// far, and the blocks that they leave.
 #[derive(Clone, Copy)]
 struct Copied {
@@ -328,16 +328,16 @@ fn copied(m: &Machine, twins: &Twins) -> Copied {
 }
 
 /// An edge that the state rules out leads to `unused`, so that it hands no other number to the state's
-/// own loop.
-fn lead_on(out: &mut Func, m: &Machine, loops: &[Copied; STATES], unused: Label, state: usize)
+/// own lop.
+fn lead_on(out: &mut Func, m: &Machine, lops: &[Copied; STATES], unused: Label, state: usize)
     requires { Sized out.old × EndsIn out.old × (state < 5) }
     ensures { Grew out.old out.new }
 {
-    let own = loops[state];
+    let own = lops[state];
     for k in 0..m.len {
         let (from, sets) = (own.from[k % SETTERS], m.sets[k % SETTERS] % STATES);
         let to = if m.next[state] & bit(sets) != 0 {
-            loops[sets].entry
+            lops[sets].entry
         } else {
             unused
         };
@@ -347,25 +347,25 @@ fn lead_on(out: &mut Func, m: &Machine, loops: &[Copied; STATES], unused: Label,
     }
 }
 
-fn lead_all(out: &mut Func, m: &Machine, loops: &[Copied; STATES], unused: Label)
+fn lead_all(out: &mut Func, m: &Machine, lops: &[Copied; STATES], unused: Label)
     requires { Sized out.old × EndsIn out.old }
     ensures { Grew out.old out.new }
 {
     let reached = m.reached();
     for k in 0..STATES {
         if reached & bit(k) != 0 {
-            lead_on(out, m, loops, unused, k);
+            lead_on(out, m, lops, unused, k);
         }
     }
 }
 
-fn copy_loops(
-    turns: &Loop,
+fn copy_lops(
+    turns: &Lop,
     m: &Machine,
     out: &mut Func,
     origins: &mut [Origin],
     twins: &mut Twins,
-    loops: &mut [Copied; STATES],
+    lops: &mut [Copied; STATES],
 )
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
@@ -375,20 +375,20 @@ fn copy_loops(
         if reached & bit(k) != 0 {
             turns.copy_turn(out, origins, twins);
             close(turns, out, twins);
-            loops[k] = copied(m, twins);
+            lops[k] = copied(m, twins);
         }
     }
 }
 
-/// The loop itself keeps the first state. A turn that comes back to that state partway round ends
-/// in a copy of its own, so that the loop is entered at its head alone. Returns whether it copied.
+/// The lop itself keeps the first state. A turn that comes back to that state partway round ends
+/// in a copy of its own, so that the lop is entered at its head alone. Returns whether it copied.
 pub fn split(
-    turns: &Loop,
+    turns: &Lop,
     m: &Machine,
     out: &mut Func,
     origins: &mut [Origin],
     twins: &mut Twins,
-) -> bool
+) -> bol
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
@@ -400,15 +400,15 @@ pub fn split(
         to: m.to,
         from: m.from,
     };
-    let mut loops = [first; STATES];
+    let mut lops = [first; STATES];
     if m.to.id != turns.head.id {
         turns.copy_turn(out, origins, twins);
-        loops[0].entry = twins.copy[m.to.id as usize % BLOCKS];
+        lops[0].entry = twins.copy[m.to.id as usize % BLOCKS];
     }
-    copy_loops(turns, m, out, origins, twins, &mut loops);
+    copy_lops(turns, m, out, origins, twins, &mut lops);
     // No run comes to this copy, and it goes once the walks have decided the tests.
     turns.copy_turn(out, origins, twins);
     close(turns, out, twins);
-    lead_all(out, m, &loops, twins.copy[m.to.id as usize % BLOCKS]);
+    lead_all(out, m, &lops, twins.copy[m.to.id as usize % BLOCKS]);
     true
 }

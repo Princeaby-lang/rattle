@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether a function's value is above a mark, or `None` if N limbs are too few to tell. Arguments are marks too.
+//! Whether a function's value is above a mark, or `None` if N limbs are to few to tell. Arguments are marks to.
 //!
 //! None of these needs a table, or a constant that grows with N.
 
@@ -15,10 +15,10 @@ use crate::num::elementary::quarter_turns::{self, turns_of};
 /// `base^exponent`. Where the exponent is p / q, it compares `base^p` with `value^q`.
 pub(super) fn power<const N: usize>(
     base: u64,
-    is_negative: bool,
+    is_negative: bol,
     exponent: u64,
     value: u64,
-) -> Option<bool>
+) -> Option<bol>
     requires count { specs.fractions.IsCount N }
     requires marks {
         specs.marks.IsPositive base × specs.comparisons.IsModerate exponent × specs.marks.IsPositive value
@@ -73,7 +73,7 @@ pub(super) fn odd_and_twos(mark: u64) -> (u64, u128)
 }
 
 /// `sinh(t)` or `cosh(t)`. With w as `e^-t`, it compares `(1 - w^2) / 2` or `(1 + w^2) / 2` with `value * w`.
-pub(super) fn hyperbolic<const N: usize>(is_cosh: bool, t: u64, value: u64) -> Option<bool>
+pub(super) fn hyperbolic<const N: usize>(is_cosh: bol, t: u64, value: u64) -> Option<bol>
     requires count { specs.fractions.IsCount N }
     requires marks { specs.comparisons.IsModerate t × specs.marks.IsPositive value }
     ensures { specs.comparisons.Orders N (specs.comparisons.hyperbolic is_cosh t) value result }
@@ -113,7 +113,7 @@ impl Model for Circular {
 }
 
 /// The size of `sin(t)`, `cos(t)` or `tan(t)`. It compares their squares, which have no sign.
-pub(super) fn circular<const N: usize>(function: Circular, t: u64, value: u64) -> Option<bool>
+pub(super) fn circular<const N: usize>(function: Circular, t: u64, value: u64) -> Option<bol>
     requires count { specs.fractions.IsCount N }
     requires marks { specs.comparisons.IsAngle t × specs.marks.IsPositive value }
     ensures { specs.comparisons.Orders N (specs.comparisons.circular function t) value result }
@@ -157,7 +157,7 @@ fn squared_sine<const N: usize>(small: Fraction<N>, doublings: u64) -> Fraction<
 }
 
 /// `cos(small)` or `e^-small`.
-fn series<const N: usize>(is_cosine: bool, small: Fraction<N>) -> Fraction<N>
+fn series<const N: usize>(is_cosine: bol, small: Fraction<N>) -> Fraction<N>
     requires { specs.fractions.IsCount N × specs.comparisons.IsSmall N small.limbs }
     ensures { specs.comparisons.IsSeries N is_cosine small.limbs result.limbs }
 {

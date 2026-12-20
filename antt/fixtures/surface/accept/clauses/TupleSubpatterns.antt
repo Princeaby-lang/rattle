@@ -14,8 +14,8 @@ data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 infixl 6 ◌+◌
 abbrev ◌+◌ : ℕ → ℕ → ℕ
@@ -25,11 +25,11 @@ suc m + n = suc (m + n)
 -- a dependent elimination through the pair: each clause is checked at ITS tuple — the goal
 -- `P p` becomes `P (true , b)`, which computes — so the motive of the split on the first
 -- component must abstract it out of `P p`, which it can only once `p` is the tuple of variables
-abbrev P : Bool × Bool → Type 0
+abbrev P : Bol × Bol → Type 0
 P (true , _)  = ℕ
-P (false , _) = Bool
+P (false , _) = Bol
 
-abbrev dep : (p : Bool × Bool) → P p
+abbrev dep : (p : Bol × Bol) → P p
 dep (true , b)  = suc zero
 dep (false , b) = b
 
@@ -41,7 +41,7 @@ shunt (zero , n)  = n
 shunt (suc m , n) = shunt (m , suc n)
 
 -- both components matched: the second is split beneath the first (leftmost place first)
-abbrev both : Bool × Bool → ℕ
+abbrev both : Bol × Bol → ℕ
 both (true , true)   = suc (suc (suc zero))
 both (true , false)  = suc (suc zero)
 both (false , true)  = suc zero
@@ -54,7 +54,7 @@ data List (A : Type 0) : Type 0 where
   []  : List A
   ◌∷◌ : A → List A → List A
 
-abbrev deep : ℕ × (Bool × ℕ) → ℕ
+abbrev deep : ℕ × (Bol × ℕ) → ℕ
 deep (a , (true , c))  = a + c
 deep (_ , (false , c)) = c
 
@@ -71,13 +71,13 @@ swapSum (a , b) (suc k) = swapSum (b , a) k
 
 -- an entry whose TYPE depends on the pair is restated over the components with it (`q : P p`
 -- becomes `q : P (true , b)`, i.e. `q : ℕ`, inside the first clause)
-abbrev «use» : (p : Bool × Bool) → P p → ℕ
+abbrev «use» : (p : Bol × Bol) → P p → ℕ
 «use» (true , _)  q = q
 «use» (false , _) q = zero
 
 -- inside an `elim` case's constructor pattern (the cases are compiled by the same code): the
 -- list's head is a pair whose first component is matched, beside the tail's named hypothesis
-abbrev evens : List (Bool × ℕ) → ℕ
+abbrev evens : List (Bol × ℕ) → ℕ
 evens = elim [ [] ↦ zero | ((true , n) ∷ (_ → r)) ↦ n + r | ((false , _) ∷ (_ → r)) ↦ r ]
 
 -- recursion through one component while the OTHER, generalized, is matched further down: the
@@ -115,11 +115,11 @@ ack (suc m , suc n) = ack (m , ack (suc m , n))
 -- a tuple whose type is a `×` only AFTER an earlier argument is matched (`U b`) waits for that
 -- match, as a named pair would; an index family over the pair solves the constructor's field to
 -- the tuple of components, and a second tuple pattern at that field names them again
-abbrev U : Bool → Type 0
+abbrev U : Bol → Type 0
 U true  = ℕ × ℕ
-U false = Bool × ℕ
+U false = Bol × ℕ
 
-abbrev later : (b : Bool) → U b → ℕ
+abbrev later : (b : Bol) → U b → ℕ
 later true  (x , y) = x + y
 later false (c , y) = y
 
@@ -140,11 +140,11 @@ data PW : ℕ × ℕ → ℕ × ℕ → Type 0 where
 abbrev sum4 : (p q : ℕ × ℕ) → PW p q → ℕ
 sum4 (a , b) (c , d) (pw _ _ _ _ r s) = a + b + c + d
 
-data D2 : Bool × ℕ → Type 0 where
+data D2 : Bol × ℕ → Type 0 where
   dt : (n : ℕ) → D2 (true , n)
   df : D2 (false , zero)
 
-abbrev onlyT : (p : Bool × ℕ) → D2 p → ℕ
+abbrev onlyT : (p : Bol × ℕ) → D2 p → ℕ
 onlyT (true , n)  (dt m) = m + n
 onlyT (false , _) df     = zero
 
@@ -153,13 +153,13 @@ onlyT (false , _) df     = zero
 -- components (`named`: `m` is `(a , b)` there)
 data D : ℕ × ℕ → Type 0 where
   d1 : (m : ℕ × ℕ) → D m
-  d2 : (k : ℕ × ℕ) → Bool → D k
+  d2 : (k : ℕ × ℕ) → Bol → D k
 
 abbrev named : (n : ℕ × ℕ) → D n → ℕ
 named (a , b) (d1 m) = a + m.1
 named n (d2 k x)     = n.1
 
--- the components stand where the pair stood: the call varies the second component and the later
+-- the components stand where the pair stod: the call varies the second component and the later
 -- argument together, here exchanging them
 abbrev hd : ℕ × ℕ → ℕ → ℕ
 hd (zero , b) k          = b

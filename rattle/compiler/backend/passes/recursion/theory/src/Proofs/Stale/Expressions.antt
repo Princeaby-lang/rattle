@@ -8,7 +8,7 @@ from RattleDenotation.Context use Action, Context, gives, usize_value, with_layo
 from RattleDenotation.Denotation use run_rvalue
 from RattleDenotation.Expressions use
     Locals, any_pointer, cast_by, declares_method, evaluate, holds_of, impl_of, method_of,
-    offset_by, read, read_as, read_known, store_action, unless_too_deep, with_field, with_place
+    offset_by, read, read_as, read_known, store_action, unless_to_deep, with_field, with_place
 from RattleLanguage.Layout use layout_of, shape_of
 from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Operators use
@@ -16,21 +16,21 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use bind, is_some, only_if, traverse
 from RattleLanguage.Syntax use
     BinaryOp, FunctionRef, GenericArg, Local, Operand, Place, Rvalue, TraitId, Ty, address_of,
-    align_from, binary, bit_cast, cast, choose_bits, constant, construct, copy, deref, element_of,
+    align_from, binary, bit_cast, cast, chose_bits, constant, construct, copy, deref, element_of,
     extract, fetch, field_of, from_table, function, function_pointer, further, indirect, indirect_c,
     intrinsic, is_same, known, load, method, mul_add, operand, rounding_cast, saturating_cast,
     size_from, table_part, truncating_cast, unaligned, unary, variant_at, variant_of
 from RattleLanguage.Target use Target, has_intrinsic
 from RattleLanguage.Types use Concrete, Declarations, array_of, simd_of, variants_of
 from RattleLanguage.Value use Callee, Pointer, Value, to_function
-from RattleMirOptimizer.Proofs.Renaming use
+from RattleMirOptimizer.Profs.Renaming use
     Kept, Unless, argument_at, callee_at, kept_after, kept_bind, kept_then, mapped, or_overflow,
     through, unchanged
 from RattleTrees.Node use fault
 from RattleTrees.Tree use node
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none
 from std.Path use refl, ◌≡◌
@@ -38,7 +38,7 @@ from std.Path use refl, ◌≡◌
 abbrev pub Carries : (old new : Locals) → Type 0
 Carries old new = (x : Local) → Kept (old x) (new x)
 
-pub kept_if : {A : Type 0} {old new : Option A} (test : Bool)
+pub kept_if : {A : Type 0} {old new : Option A} (test : Bol)
     → Kept old new
     → Kept (cond test old none) (cond test new none)
 kept_if true h = h
@@ -49,8 +49,8 @@ abbrev method_at :
     → TraitId
     → ℕ
     → Option (List Concrete)
-    → Bool × Option Concrete
-    → Bool × Option Callee
+    → Bol × Option Concrete
+    → Bol × Option Callee
 method_at declarations trait index more witness =
     (witness.0
         || holds_of witness.1 λ it.
@@ -59,18 +59,18 @@ method_at declarations trait index more witness =
               (declares_method it trait index),
       bind witness.1 λ it. bind more λ rest. method_of declarations it trait index rest)
 
-abbrev measured : Context → (Layout → ℕ) → Bool × Option Concrete → Option Action
-measured context measure it = unless_too_deep it.0 (
+abbrev measured : Context → (Layout → ℕ) → Bol × Option Concrete → Option Action
+measured context measure it = unless_to_deep it.0 (
     bind (bind it.1 (layout_of context.declarations))
       λ layout. gives (usize_value context (measure layout)))
 
-abbrev pointing : Context → Bool × Option Callee → Option Action
+abbrev pointing : Context → Bol × Option Callee → Option Action
 pointing context it =
-    unless_too_deep it.0
+    unless_to_deep it.0
       (bind it.1 λ callee. any_pointer context (λ _. none) λ origin. to_function origin callee)
 
-abbrev with_any : Declarations → (Concrete → Option Action) → Bool × Option Concrete → Option Action
-with_any declarations next it = unless_too_deep it.0 (
+abbrev with_any : Declarations → (Concrete → Option Action) → Bol × Option Concrete → Option Action
+with_any declarations next it = unless_to_deep it.0 (
     bind
       (bind it.1 λ witness.
         bind (impl_of declarations witness)
@@ -79,14 +79,14 @@ with_any declarations next it = unless_too_deep it.0 (
 
 kept_any :
     (declarations : Declarations) (f g : Concrete → Option Action)
-    {old new : Bool × Option Concrete}
+    {old new : Bol × Option Concrete}
     → Unless (false, none) old new
     → ((witness : Concrete) → Kept (f witness) (g witness))
     → Kept (with_any declarations f old) (with_any declarations g new)
 kept_any declarations f g {new} h next = through (with_any declarations f) refl h (by_depth new.0)
   where
     by_depth :
-        (b : Bool) → Kept (with_any declarations f (b, new.1)) (with_any declarations g (b, new.1))
+        (b : Bol) → Kept (with_any declarations f (b, new.1)) (with_any declarations g (b, new.1))
     by_depth true = unchanged refl
     by_depth false = kept_bind (unchanged refl) next
 
@@ -197,7 +197,7 @@ mod _ (context : Context) (old new : Locals) (carries : Carries old new) where
   kept_rvalue (bit_cast from to a) = kept_then _ (kept_cast reinterpreted_value from to a)
   kept_rvalue (rounding_cast mode from to a) =
       kept_then _ (kept_cast (rounded_value mode) from to a)
-  kept_rvalue (choose_bits format a) = kept_then _ (kept_as (Ty.maybe_nan format) a)
+  kept_rvalue (chose_bits format a) = kept_then _ (kept_as (Ty.maybe_nan format) a)
   kept_rvalue (construct _ _ fields) =
       kept_bind (unchanged refl) λ _. kept_then _ (kept_reads fields)
   kept_rvalue (extract a _ _) = kept_then _ (kept_read a)

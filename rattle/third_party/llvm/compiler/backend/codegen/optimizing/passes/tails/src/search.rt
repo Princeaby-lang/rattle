@@ -35,11 +35,11 @@ const MAX_ROUNDS: u32 = 12;
 /// How many empty blocks a jump is taken past.
 const MAX_PASSED: u32 = 16;
 
-/// From this depth on a block lies in a loop and is not rare.
+/// From this depth on a block lies in a lop and is not rare.
 const LOOP_DEPTH: u8 = 3;
 
-/// The fewest lines of a tail, outside loops and in them. Layout may copy a short one back. Two
-/// blocks that are equal whole need only the first in loops too, since neither is cut in two.
+/// The fewest lines of a tail, outside lops and in them. Layout may copy a short one back. Two
+/// blocks that are equal whole need only the first in lops to, since neither is cut in two.
 const MIN_LINES: u32 = 1;
 
 const MIN_LOOP_LINES: u32 = 4;
@@ -51,7 +51,7 @@ pub struct Lists {
     pub next: [Option<Label>; BLOCKS],
     /// How many rows of each block were not idle before the search, and whether it ended in a jump.
     pub rows: [u32; BLOCKS],
-    pub jumped: [bool; BLOCKS],
+    pub jumped: [bol; BLOCKS],
 }
 
 impl Lists {
@@ -70,7 +70,7 @@ fn line_at<O: Copy, C>(f: &Func<O, C>, insts: Run, nth: u32) -> Inst<O> {
 }
 
 /// Whether the check of allocation passes the row by.
-fn is_idle<O: Copy>(inst: Inst<O>) -> bool {
+fn is_idle<O: Copy>(inst: Inst<O>) -> bol {
     match inst {
         Inst::Nop => true,
         Inst::Move { dst, src } => same(dst, src),
@@ -220,12 +220,12 @@ fn in_common<M: Paired>(f: &FuncOf<M>, own: Run, with: Label) -> Common {
     c
 }
 
-fn ends_in_call<O: Copy, C>(f: &Func<O, C>, insts: Run, len: u32) -> bool {
+fn ends_in_call<O: Copy, C>(f: &Func<O, C>, insts: Run, len: u32) -> bol {
     len > 0 && matches!(line_at(f, insts, len - 1), Inst::Call { .. })
 }
 
 /// Whether the tail would part a return from the call before it, which layout makes a jump.
-fn parts_call<O: Copy, C: Copy>(f: &Func<O, C>, block: &Block<C>, c: Common) -> bool {
+fn parts_call<O: Copy, C: Copy>(f: &Func<O, C>, block: &Block<C>, c: Common) -> bol {
     matches!(block.term, Term::Ret)
         && c.lines == 0
         && (ends_in_call(f, block.insts, c.own)
@@ -261,11 +261,11 @@ fn best<M: Paired>(
     found
 }
 
-fn pays<O, C: Copy>(f: &Func<O, C>, block: &Block<C>, kind: Kind, c: Common) -> bool {
-    let in_loop = block.depth >= LOOP_DEPTH || block_at(f, c.with).depth >= LOOP_DEPTH;
+fn pays<O, C: Copy>(f: &Func<O, C>, block: &Block<C>, kind: Kind, c: Common) -> bol {
+    let in_lop = block.depth >= LOOP_DEPTH || block_at(f, c.with).depth >= LOOP_DEPTH;
     // Equal branches with no line before them stay apart: each is predicted by its own comparison.
     let are_whole = c.own == 0 && c.other == 0 && c.lines > 0;
-    let least = if in_loop && !are_whole {
+    let least = if in_lop && !are_whole {
         MIN_LOOP_LINES
     } else {
         MIN_LINES
@@ -283,8 +283,8 @@ fn cut<O, C: Copy>(f: &mut Func<O, C>, b: Label, len: u32, to: Label)
     block.term = Term::Jmp { to };
 }
 
-/// Whether the table of rows has room for those of the run from the `from`th on.
-fn has_room<O, C>(f: &Func<O, C>, insts: Run, from: u32) -> bool {
+/// Whether the table of rows has rom for those of the run from the `from`th on.
+fn has_rom<O, C>(f: &Func<O, C>, insts: Run, from: u32) -> bol {
     f.ninsts
         .saturating_add(insts.len.saturating_sub(from) as usize)
         <= INSTS
@@ -334,7 +334,7 @@ fn tail_of<O: Copy, C: Copy>(
 }
 
 /// Makes the block jump to a tail, or lists it. Returns whether it jumps.
-fn share_block<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists, b: Label) -> bool
+fn share_block<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists, b: Label) -> bol
     requires { Sized f.old }
     ensures { Sized f.new }
 {
@@ -344,7 +344,7 @@ fn share_block<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists, b: Label) -> boo
     };
     if let Some(c) = best::<M>(f, lists, &block, kind.bucket) {
         let other = block_at(f, c.with).insts;
-        if pays(f, &block, kind, c) && f.nblocks < BLOCKS && has_room(f, other, c.other) {
+        if pays(f, &block, kind, c) && f.nblocks < BLOCKS && has_rom(f, other, c.other) {
             let tail = tail_of(f, lists, kind.bucket, c, block.depth);
             cut(f, b, c.own, tail);
             return true;
@@ -354,7 +354,7 @@ fn share_block<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists, b: Label) -> boo
     false
 }
 
-fn round<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists) -> bool
+fn round<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists) -> bol
     requires { Sized f.old }
     ensures { Sized f.new }
 {
@@ -370,7 +370,7 @@ fn round<M: Paired>(f: &mut FuncOf<M>, lists: &mut Lists) -> bool
 
 /// How many jumps lead from the block to its old end. That comes after `rows` rows, and is a jump
 /// only if the block `jumped`.
-fn hops<O: Copy, C: Copy>(f: &Func<O, C>, b: Label, rows: u32, jumped: bool) -> u32 {
+fn hops<O: Copy, C: Copy>(f: &Func<O, C>, b: Label, rows: u32, jumped: bol) -> u32 {
     let mut at = b;
     let mut left = rows;
     for count in 0..BLOCKS as u32 {

@@ -14,10 +14,10 @@ while (($#)); do
 done
 mkdir -p "$work"
 
-proofs=()
+profs=()
 theorem() {
   "$RATTLE" theorem --crate-name app --library-crates app --threads 8 --output "$work/theorem" "${logic[@]}" \
-    --logic-hashes "$LOGIC_HASHES" --untracked "${proofs[@]}" "$work/main.rt" 2> "$work/errors"
+    --logic-hashes "$LOGIC_HASHES" --untracked "${profs[@]}" "$work/main.rt" 2> "$work/errors"
 }
 
 # Takes a crate's source, and then words that its theorem's errors have.
@@ -41,7 +41,7 @@ told 'struct Size { width: u8, height: u16 } enum Step { Left(u8), Up(u16) } fn 
   "ranges-returned-size : { size-width; size-height; }"
 
 # Each way has its pattern, and leaves out what it shares with the way before.
-told 'fn f(a: bool, b: bool, c: bool) -> u8 ensures { result ≡ 2 } { if a && b && c { 0 } else { 1 } }' \
+told 'fn f(a: bol, b: bol, c: bol) -> u8 ensures { result ≡ 2 } { if a && b && c { 0 } else { 1 } }' \
   "| inl way" "| inr (inl way)" "| inr (inr way)" "as in the way before, through if-a"
 
 told 'fn f(a: u32) -> usize { a as usize + 1 }' 'a `usize` may have 32 bits here'
@@ -54,36 +54,36 @@ told 'struct Pair { a: u8, b: u8, ghost ordered: { a ≤ b }, ghost small: { b <
 
 # ---- What an author can paste
 
-# Writes the lines under these words to a file of proofs/.
+# Writes the lines under these words to a file of profs/.
 paste_as() {
   sed -n "/$1.*like this:/,/ = /s/^      //p" "$work/errors" > "$work/$2"
-  proofs+=(--antt "$2=$work/$2")
+  profs+=(--antt "$2=$work/$2")
 }
 
 told 'fn f<level m, T>(it: &T, a: &u8) -> u8 ghost most: { ℕ } { *a / 2 + 1 }' "generics ghosts known"
 paste_as "answer each goal" Lib.antt
 theorem || { cat "$work/errors"; exit 1; }
 
-sed -i 's/^mod proofs /&{𝓁 ≥ 1} /; s/ {m 𝓁}//; s/{m, 𝓁}/{𝓁}/; s/generics ghosts //' "$work/Lib.antt"
+sed -i 's/^mod profs /&{𝓁 ≥ 1} /; s/ {m 𝓁}//; s/{m, 𝓁}/{𝓁}/; s/generics ghosts //' "$work/Lib.antt"
 told 'fn f(a: &u8) -> u8 { *a / 2 + 1 }' "move it out of a module with a bound"
 
-proofs=()
+profs=()
 source='#[total] fn f<T>(it: &T, a: &u8) { while *a > 9 {} }'
-told "$source" "f-loop-a-measure generics is { args : { a : ℕ; }; it : generics.T.Value; a : ℕ; }"
+told "$source" "f-lop-a-measure generics is { args : { a : ℕ; }; it : generics.T.Value; a : ℕ; }"
 paste_as "give those" Invariants.antt
-sed -i 's/loop-a = \.\./loop-a = λ now. generics.T.Value/; s/= \.\./= λ now. now.a.now/' "$work/Invariants.antt"
-told "$source" "in a loop's measure, a reference stands for what it points to"
+sed -i 's/lop-a = \.\./lop-a = λ now. generics.T.Value/; s/= \.\./= λ now. now.a.now/' "$work/Invariants.antt"
+told "$source" "in a lop's measure, a reference stands for what it points to"
 
-proofs=()
+profs=()
 told 'struct Ring<T, const N: usize> { slots: [T; N], at: usize, ghost inside: { at < length slots } }
   fn f<T>(it: &Ring<T, 2>) -> usize { it.at } fn g<T>(it: &Ring<T, 3>) -> usize { it.at }' "found 1 error"
 paste_as "prove it" Invariants.antt
 theorem || { cat "$work/errors"; exit 1; }
 
-proofs=()
+profs=()
 told '#[total] fn f<T, const N: u8>(it: &T) { f::<T, N>(it) }' "f-size T N it = .."
 
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 echo 'from Prim.Native.Nat use ℕ
 mod _ {𝓁} where
   one : ℕ

@@ -29,7 +29,7 @@ from mathlib.Prelude.Algebra use
     MulOpposite-coded, Semiring-to_add_comm_monoid, SubNegMonoid-to_sub, distrib_of_semiring,
     sub-le_iff_le-add', zero-le, #◌, ∣◌∣, ◌ᵃᵒᵖ, ◌ᵐᵒᵖ
 from mathlib.Prelude.Base use
-    Coded, Subtype, ap, ap_proof, by_em, decode, in_eq, law, max, refl, subst, sym, Ω, ↔_refl,
+    Coded, Subtype, ap, ap_prof, by_em, decode, in_eq, law, max, refl, subst, sym, Ω, ↔_refl,
     ↔_trans, ⇑, ⇓, ∀ᵖ, ∃ᵖ, ∥∥₁_congr, ∨_congr, 𝟘, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌,
     ◌∙◌, ◌∩◌, ◌∪◌, ◌≐◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊔◌
 from mathlib.Prelude.Basic use
@@ -146,7 +146,7 @@ pub mod UniformContinuous where
   pub from mathlib.Topology.UniformSpace.Basic.UniformContinuous use Subtype-mk, continuous, prod_mk
   pub from mathlib.Topology.UniformSpace.Defs.UniformContinuous use comp
 
-mod Root where
+mod Rot where
   unfoldable pub from mathlib.Topology.MetricSpace.Pseudo.Defs use dist, nndist
 
 pub mod PseudoMetricSpace where
@@ -434,7 +434,7 @@ pub mod NnReal where
       by_em (𝟘 < c)
         (λ h.
           ball-zero-eq-Ico' (mk c (le_of_lt h))
-          ∙ ap (Set.Ico 𝟘) (sym (ap_proof mk (sup_of_le_left (le_of_lt h)) (le-max_right c 𝟘))))
+          ∙ ap (Set.Ico 𝟘) (sym (ap_prof mk (sup_of_le_left (le_of_lt h)) (le-max_right c 𝟘))))
         λ h.
           (Metric.ball-eq-empty ⦃metα = pseudo_metric_space⦄).1 (not-lt.0 h)
           ∙ sym (Set.Ico.eq-empty λ p. h (Real.to_nn_real-pos.0 p))
@@ -590,7 +590,7 @@ pub mod UniformContinuous where
   pub dist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃uβ : UniformSpace β⦄ {f g : β → α} (hf : UniformContinuous f) (hg : UniformContinuous g)
-      → UniformContinuous λ (b : β). Root.dist (f b) (g b)
+      → UniformContinuous λ (b : β). Rot.dist (f b) (g b)
   dist hf hg = comp uniform_continuous-dist (prod_mk hf hg)
 
 pub continuous-dist {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄
@@ -603,21 +603,21 @@ pub mod Continuous where
   pub dist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃tβ : TopologicalSpace β⦄ {f g : β → α} (hf : Continuous f) (hg : Continuous g)
-      → Continuous λ (b : β). Root.dist (f b) (g b)
+      → Continuous λ (b : β). Rot.dist (f b) (g b)
   dist hf hg = comp₂ continuous-dist hf hg
 
 pub mod Tendsto where
   pub dist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       {f g : β → α} {x : Filter β} {a b : α} (hf : Tendsto f x (𝓝 a)) (hg : Tendsto g x (𝓝 b))
-      → Tendsto (λ x. Root.dist (f x) (g x)) x (𝓝 (Root.dist a b))
+      → Tendsto (λ x. Rot.dist (f x) (g x)) x (𝓝 (Rot.dist a b))
   dist {a} {b} hf hg = comp (Continuous.tendsto continuous-dist (a, b)) (prod_mk-nhds hf hg)
 
 pub mod Continuous where
   pub iff_Continuous-dist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃tβ : TopologicalSpace β⦄ {f : β → α}
-      → Continuous f ↔ Continuous λ (x : β × β). Root.dist (f x.0) (f x.1)
+      → Continuous f ↔ Continuous λ (x : β × β). Rot.dist (f x.0) (f x.1)
   unfolding ContinuousAtᵖ Tendstoᵖ
   iff_Continuous-dist {f} = (λ h. dist (fst' h) (snd' h),
       λ h. iff_ContinuousAt.1 λ x.
@@ -633,7 +633,7 @@ pub mod UniformContinuous where
   pub nndist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃uβ : UniformSpace β⦄ {f g : β → α} (hf : UniformContinuous f) (hg : UniformContinuous g)
-      → UniformContinuous λ (b : β). Root.nndist (f b) (g b)
+      → UniformContinuous λ (b : β). Rot.nndist (f b) (g b)
   nndist hf hg = comp uniform_continuous-nndist (prod_mk hf hg)
 
 pub continuous-nndist {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃metα : PseudoMetricSpace α⦄
@@ -646,14 +646,14 @@ pub mod Continuous where
   pub nndist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       ⦃tβ : TopologicalSpace β⦄ {f g : β → α} (hf : Continuous f) (hg : Continuous g)
-      → Continuous λ (b : β). Root.nndist (f b) (g b)
+      → Continuous λ (b : β). Rot.nndist (f b) (g b)
   nndist hf hg = comp₂ continuous-nndist hf hg
 
 pub mod Tendsto where
   pub nndist {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃metα : PseudoMetricSpace α⦄
       {f g : β → α} {x : Filter β} {a b : α} (hf : Tendsto f x (𝓝 a)) (hg : Tendsto g x (𝓝 b))
-      → Tendsto (λ x. Root.nndist (f x) (g x)) x (𝓝 (Root.nndist a b))
+      → Tendsto (λ x. Rot.nndist (f x) (g x)) x (𝓝 (Rot.nndist a b))
   nndist {a} {b} hf hg = comp (Continuous.tendsto continuous-nndist (a, b)) (prod_mk-nhds hf hg)
 
 -- ── rulesets

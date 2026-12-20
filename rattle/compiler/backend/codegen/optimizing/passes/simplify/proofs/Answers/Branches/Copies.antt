@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 use Rattle.check_reshape.types as check_reshape-types
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Grown use Sized, block_row, no_block
 from Rattle.mid.specs.Lemmas.Growing use still_open
 use Rattle.mid.types as mid-types
@@ -24,26 +24,26 @@ from Rattle.simplify.specs.Lemmas.Editing.Edited use Branch-in, end_stays, in_sm
 from Rattle.simplify.specs.Lemmas.Editing.Pushing use
     Grew-self, ends_close, ends_label, ends_open, ends_stay
 from Rattle.simplify.specs.Renaming use CasesIn, EndsIn
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, get_or-set_same, length, set
 from std.List use [], ◌∷◌
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub branches-copies-blocks_to_return-loop-count-preserved :
-    goal.branches-copies-blocks_to_return-loop-count-preserved-goal
-branches-copies-blocks_to_return-loop-count-preserved known =
-    let count-loop = known.loop-count.invariant in
-    let count-holds = count-loop.holds in
-    let count-starts = count-loop.starts in
-    let count-stays = count-loop.stays in
-    loops.ranged_at (known.loop-count.count + 1) (first_of (grind_qf, grind usual)) (record {
+pub branches-copies-blocks_to_return-lop-count-preserved :
+    goal.branches-copies-blocks_to_return-lop-count-preserved-goal
+branches-copies-blocks_to_return-lop-count-preserved known =
+    let count-lop = known.lop-count.invariant in
+    let count-holds = count-lop.holds in
+    let count-starts = count-lop.starts in
+    let count-stays = count-lop.stays in
+    lops.ranged_at (known.lop-count.count + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.args.f.now.blocks known.loop-count.at.id
+            bridge.element_is known.args.f.now.blocks known.lop-count.at.id
               known.element-f-blocks.value
               (record {
                 insts = record { first = 0; len = 0 };
@@ -52,7 +52,7 @@ branches-copies-blocks_to_return-loop-count-preserved known =
               known.element-f-blocks.is) in
           bridge.but known.element-f-blocks.value (
             simp same_0
-              (jump_low known.args.f.now known.requires.0 known.loop-count.at.id
+              (jump_low known.args.f.now known.requires.0 known.lop-count.at.id
                   ((simp same_0 at (bridge.beside known.element-f-blocks.value count-holds)).0) _
                   ((simp same_0 at
                     (bridge.beside known.element-f-blocks.value known.in-Jump.is)).0),
@@ -62,34 +62,34 @@ branches-copies-blocks_to_return-loop-count-preserved known =
 pub branches-copies-copy_head-contains-requires :
     goal.branches-copies-copy_head-contains-requires-goal
 branches-copies-copy_head-contains-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let A = known.requires.1 in
     let g = known.args.analyses.now.graph in
     let lk : Linked g = A.0.1 in
     let (less, at) = known.requires.6 in
     let e = known.npreds.ensures.value in
-    let k : known.loop-k.k < len_at g known.args.head.id = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs _ less).1 known.loop-k.k (rw at k) in
+    let k : known.lop-k.k < len_at g known.args.head.id = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs _ less).1 known.lop-k.k (rw at k) in
     let pe = known.pred-from.ensures.value in
     (lk, A.2, subst (InOrder g) (sym (pe ∙ rw at at r.2)) (row_in g lk r.0 r.1))
 
 pub branches-copies-copy_head-redirect-requires :
     goal.branches-copies-copy_head-redirect-requires-goal
 branches-copies-copy_head-redirect-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let A = known.requires.1 in
     let g = known.args.analyses.now.graph in
     let lk : Linked g = A.0.1 in
     let (less, at) = known.requires.6 in
     let e = known.npreds.ensures.value in
-    let k : known.loop-k.k < len_at g known.args.head.id = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs _ less).1 known.loop-k.k (rw at k) in
+    let k : known.lop-k.k < len_at g known.args.head.id = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs _ less).1 known.lop-k.k (rw at k) in
     let pe = known.pred-from.ensures.value in
     let G = k-holds.0 in
     let inside = (A.0.0.rows r.0 r.1).0 in
@@ -98,17 +98,17 @@ branches-copies-copy_head-redirect-requires known =
 pub branches-copies-copy_head-copy_onto_edge-copy-requires :
     goal.branches-copies-copy_head-copy_onto_edge-copy-requires-goal
 branches-copies-copy_head-copy_onto_edge-copy-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let A = known.requires.1 in
     let g = known.args.analyses.now.graph in
     let lk : Linked g = A.0.1 in
     let (less, at) = known.requires.6 in
     let e = known.npreds.ensures.value in
-    let k : known.loop-k.k < len_at g known.args.head.id = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs _ less).1 known.loop-k.k (rw at k) in
+    let k : known.lop-k.k < len_at g known.args.head.id = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs _ less).1 known.lop-k.k (rw at k) in
     let pe = known.pred-from.ensures.value in
     let G = k-holds.0 in
     let O = A.0.0 in
@@ -117,9 +117,9 @@ branches-copies-copy_head-copy_onto_edge-copy-requires known =
     (known.requires.0, G.sized, G.ends, k-holds.1, (to,
       rw (pe ∙ rw at at r.2) (omega (inside, G.blocks, known.requires.4)), omega))
 
-pub branches-copies-copy_onto_edge-loop-block-init :
-    goal.branches-copies-copy_onto_edge-loop-block-init-goal
-branches-copies-copy_onto_edge-loop-block-init known =
+pub branches-copies-copy_onto_edge-lop-block-init :
+    goal.branches-copies-copy_onto_edge-lop-block-init-goal
+branches-copies-copy_onto_edge-lop-block-init known =
     let same_0 = sym (
       bridge.element_is known.args.origins.old known.label-new.result.id known.element-origins.value
         check_reshape-types.Inserted known.element-origins.is) in
@@ -169,13 +169,13 @@ branches-copies-copy_onto_edge-in_bounds-f-blocks-2 known =
     let near₀ =
       jump_low known.args.f.now known.requires.0
         ((simp (same_0, same_1, known.left.is, known.left-2.is) at
-          (bridge.beside known.element-origins.value known.loop-block.invariant.3.0)).0)
+          (bridge.beside known.element-origins.value known.lop-block.invariant.3.0)).0)
         ((simp (same_0, same_1, known.left.is, known.left-2.is) at
-          (bridge.beside known.element-origins.value known.loop-block.invariant.3.1)).0)
+          (bridge.beside known.element-origins.value known.lop-block.invariant.3.1)).0)
         _
         (rw
           ((simp (same_0, same_1, known.left.is, known.left-2.is) at
-            (bridge.beside known.element-origins.value known.loop-block.invariant.3.2)).0)
+            (bridge.beside known.element-origins.value known.lop-block.invariant.3.2)).0)
           at known.in-Jump.is) in
     bridge.but known.element-origins.value (
       simp (same_0, same_1, known.left.is, known.left-2.is)
@@ -206,21 +206,21 @@ branches-copies-copy_onto_edge-copy_insts-in-Jump-requires known =
             block_Within known.args.f.now known.requires.0 known.in-Jump.to.id (
               jump_low known.args.f.now known.requires.0
                 ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.0)).0)
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.0)).0)
                 ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.1)).0)
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.1)).0)
                 _
                 (rw
                   ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                    (bridge.beside known.element-origins.value known.loop-block.invariant.3.2)).0)
+                    (bridge.beside known.element-origins.value known.lop-block.invariant.3.2)).0)
                   at known.in-Jump.is)),
             (simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-              (bridge.beside known.element-origins.value known.loop-block.invariant.0)).0),
+              (bridge.beside known.element-origins.value known.lop-block.invariant.0)).0),
           refl))
 
-pub branches-copies-copy_onto_edge-loop-block-preserved :
-    goal.branches-copies-copy_onto_edge-loop-block-preserved-goal
-branches-copies-copy_onto_edge-loop-block-preserved known =
+pub branches-copies-copy_onto_edge-lop-block-preserved :
+    goal.branches-copies-copy_onto_edge-lop-block-preserved-goal
+branches-copies-copy_onto_edge-lop-block-preserved known =
     let same_0 = sym (
       bridge.element_is known.args.origins.old known.label-new.result.id known.element-origins.value
         check_reshape-types.Inserted known.element-origins.is) in
@@ -243,33 +243,33 @@ branches-copies-copy_onto_edge-loop-block-preserved known =
         (((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
               (bridge.beside known.element-origins.value
                 known.copy_insts-in-Jump.ensures.value.0)).0,
-            ends_stay known.loop-block.out known.borrow-copy_insts-in-Jump.new
+            ends_stay known.lop-block.out known.borrow-copy_insts-in-Jump.new
               ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
                 (bridge.beside known.element-origins.value
                   known.copy_insts-in-Jump.ensures.value.1)).0)
               ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                (bridge.beside known.element-origins.value known.loop-block.invariant.1)).0),
+                (bridge.beside known.element-origins.value known.lop-block.invariant.1)).0),
             omega
               ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.2)).0,
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.2)).0,
                 (simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
                   (bridge.beside known.element-origins.value
                     known.copy_insts-in-Jump.ensures.value.1.1)).0),
             (known.in-Jump.to.id,
               jump_low known.args.f.now known.requires.0
                 ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.0)).0)
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.0)).0)
                 ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.1)).0)
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.1)).0)
                 _
                 (rw
                   ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                    (bridge.beside known.element-origins.value known.loop-block.invariant.3.2)).0)
+                    (bridge.beside known.element-origins.value known.lop-block.invariant.3.2)).0)
                   at known.in-Jump.is),
               refl),
             still_open _
               ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
-                (bridge.beside known.element-origins.value known.loop-block.invariant.4)).0)
+                (bridge.beside known.element-origins.value known.lop-block.invariant.4)).0)
               ((simp (same_0, same_1, known.left.is, known.left-2.is, same_4) at
                   (bridge.beside known.element-origins.value
                     known.copy_insts-in-Jump.ensures.value.1.0)).0,
@@ -295,14 +295,14 @@ branches-copies-copy_onto_edge-copy_term-term-requires known =
       simp (same_0, same_1, known.left.is) ((known.requires.0.0,
             rw
               ((simp (same_0, same_1, known.left.is) at
-                (bridge.beside known.element-origins.value known.loop-block.invariant.3.2)).0)
+                (bridge.beside known.element-origins.value known.lop-block.invariant.3.2)).0)
               (term_runs known.args.f.now known.requires.0
                 ((simp (same_0, same_1, known.left.is) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.0)).0)
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.0)).0)
                 ((simp (same_0, same_1, known.left.is) at
-                  (bridge.beside known.element-origins.value known.loop-block.invariant.3.1)).0)),
+                  (bridge.beside known.element-origins.value known.lop-block.invariant.3.1)).0)),
             (simp (same_0, same_1, known.left.is) at
-              (bridge.beside known.element-origins.value known.loop-block.invariant.0)).0),
+              (bridge.beside known.element-origins.value known.lop-block.invariant.0)).0),
           refl))
 
 pub branches-copies-copy_onto_edge-redirect-requires :
@@ -319,12 +319,12 @@ branches-copies-copy_onto_edge-redirect-requires known =
         })
         known.element-f-blocks.is) in
     let e₃ =
-      end_stays known.args.f.now known.loop-block.out known.borrow-copy_term.new
-        known.loop-block.block.now.term known.copy_term-term.result
+      end_stays known.args.f.now known.lop-block.out known.borrow-copy_term.new
+        known.lop-block.block.now.term known.copy_term-term.result
         known.copy_term-term.ensures.value.1 in
-    let e₄ = ends_stay known.loop-block.out known.borrow-copy_term.new e₃.0 (
+    let e₄ = ends_stay known.lop-block.out known.borrow-copy_term.new e₃.0 (
       (simp (same_0, same_1, known.left.is) at
-        (bridge.beside known.element-origins.value known.loop-block.invariant.1)).0) in
+        (bridge.beside known.element-origins.value known.lop-block.invariant.1)).0) in
     let e₅ =
       ends_close known.borrow-copy_term.new known.borrow-end.new known.label-new.result.id
         known.copy_term-term.result known.copy_term-term.ensures.value.0
@@ -343,7 +343,7 @@ branches-copies-copy_onto_edge-redirect-requires known =
       simp (same_0, same_1, known.left.is) ((known.end.ensures.value.0, e₅.0,
             omega (known.requires.4.1, l₀.1, n₂, n₃,
               (simp (same_0, same_1, known.left.is) at
-                (bridge.beside known.element-origins.value known.loop-block.invariant.2)).0,
+                (bridge.beside known.element-origins.value known.lop-block.invariant.2)).0,
               n₅, n₆)),
           refl))
 
@@ -369,31 +369,31 @@ branches-copies-insert_exits_to-redirect-requires known =
     let to = known.args.to.id in
     let lk : Linked g = H.2.0.1 in
     let io = known.requires.4 in
-    let k : known.loop-k.k < len_at g to = rw (← known.npreds.ensures.value) known.if-k-npreds.is in
-    let G = known.loop-k.invariant.0 in
+    let k : known.lop-k.k < len_at g to = rw (← known.npreds.ensures.value) known.if-k-npreds.is in
+    let G = known.lop-k.invariant.0 in
     let B = known.way_to-exit.ensures.value.0 in
-    let r = run_row g lk to known.loop-k.k io.0 io.1 k in
-    let inside = (H.2.0.0.rows (rank_at g (src g to known.loop-k.k)) r.0).0 in
-    let same : src g to known.loop-k.k ≡ id_at g.order (rank_at g (src g to known.loop-k.k)) =
+    let r = run_row g lk to known.lop-k.k io.0 io.1 k in
+    let inside = (H.2.0.0.rows (rank_at g (src g to known.lop-k.k)) r.0).0 in
+    let same : src g to known.lop-k.k ≡ id_at g.order (rank_at g (src g to known.lop-k.k)) =
       sym r.1 in
     (B.sized, B.ends, rw (known.pred.ensures.value, same) (omega (inside, H.3, G.blocks, B.blocks)))
 
-pub branches-copies-insert_fronts-loop-k-init : goal.branches-copies-insert_fronts-loop-k-init-goal
-branches-copies-insert_fronts-loop-k-init known = record {
+pub branches-copies-insert_fronts-lop-k-init : goal.branches-copies-insert_fronts-lop-k-init-goal
+branches-copies-insert_fronts-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
       let same_0 = sym (
-        bridge.element_is known.args.analyses.now.graph.order known.loop-i.i
+        bridge.element_is known.args.analyses.now.graph.order known.lop-i.i
           known.element-analyses-graph-order.value (record { id = 0 })
           known.element-analyses-graph-order.is) in
       let same_2 = sym (
-        bridge.element_is known.args.analyses.now.loops.is_head
-          known.element-analyses-graph-order.value.id known.element-analyses-loops-is_head.value
-          bridge.no known.element-analyses-loops-is_head.is) in
+        bridge.element_is known.args.analyses.now.lops.is_head
+          known.element-analyses-graph-order.value.id known.element-analyses-lops-is_head.value
+          bridge.no known.element-analyses-lops-is_head.is) in
       let A = known.requires.1 in
       let g = known.args.analyses.now.graph in
-      let less : known.loop-i.i < g.norder = known.if-i-norder.is in
+      let less : known.lop-i.i < g.norder = known.if-i-norder.is in
       let lk : Linked g = A.0.1 in
       let B = known.way_to-front.ensures.value.0 in
       bridge.but known.element-analyses-graph-order.value
@@ -403,28 +403,28 @@ branches-copies-insert_fronts-loop-k-init known = record {
 pub branches-copies-insert_fronts-redirect-requires :
     goal.branches-copies-insert_fronts-redirect-requires-goal
 branches-copies-insert_fronts-redirect-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.args.analyses.now.graph.order known.loop-i.i
+      bridge.element_is known.args.analyses.now.graph.order known.lop-i.i
         known.element-analyses-graph-order.value (record { id = 0 })
         known.element-analyses-graph-order.is) in
     let same_2 = sym (
-      bridge.element_is known.args.analyses.now.loops.is_head
-        known.element-analyses-graph-order.value.id known.element-analyses-loops-is_head.value
-        bridge.no known.element-analyses-loops-is_head.is) in
+      bridge.element_is known.args.analyses.now.lops.is_head
+        known.element-analyses-graph-order.value.id known.element-analyses-lops-is_head.value
+        bridge.no known.element-analyses-lops-is_head.is) in
     let A = known.requires.1 in
     let g = known.args.analyses.now.graph in
-    let less : known.loop-i.i < g.norder = known.if-i-norder.is in
+    let less : known.lop-i.i < g.norder = known.if-i-norder.is in
     let lk : Linked g = A.0.1 in
-    let head = id_at g.order known.loop-i.i in
+    let head = id_at g.order known.lop-i.i in
     let e =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.npreds.ensures.value)).0 in
-    let k : known.loop-k.k < len_at g head = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs known.loop-i.i less).1 known.loop-k.k k in
+    let k : known.lop-k.k < len_at g head = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs known.lop-i.i less).1 known.lop-k.k k in
     let pe =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.pred.ensures.value)).0 in
@@ -435,25 +435,25 @@ branches-copies-insert_fronts-redirect-requires known =
       ).0 in
     let O = A.0.0 in
     let inside = (O.rows r.0 r.1).0 in
-    let up : known.args.f.now.nblocks ≤ known.loop-k.out.nblocks =
-      omega (known.requires.2, known.loop-i.invariant.1.blocks, B.blocks, G.blocks) in
+    let up : known.args.f.now.nblocks ≤ known.lop-k.out.nblocks =
+      omega (known.requires.2, known.lop-i.invariant.1.blocks, B.blocks, G.blocks) in
     bridge.but known.element-analyses-graph-order.value
       (simp (same_0, known.i.is, same_2) ((G.sized, G.ends, rw (pe ∙ r.2) (omega inside)), refl))
 
-pub branches-copies-insert_preheaders-loop-k-init :
-    goal.branches-copies-insert_preheaders-loop-k-init-goal
-branches-copies-insert_preheaders-loop-k-init known = record {
+pub branches-copies-insert_preheaders-lop-k-init :
+    goal.branches-copies-insert_preheaders-lop-k-init-goal
+branches-copies-insert_preheaders-lop-k-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
       let same_0 = sym (
-        bridge.element_is known.args.analyses.now.graph.order known.loop-i.i
+        bridge.element_is known.args.analyses.now.graph.order known.lop-i.i
           known.element-analyses-graph-order.value (record { id = 0 })
           known.element-analyses-graph-order.is) in
       let same_2 = sym (
-        bridge.element_is known.args.analyses.now.loops.is_head
-          known.element-analyses-graph-order.value.id known.element-analyses-loops-is_head.value
-          bridge.no known.element-analyses-loops-is_head.is) in
+        bridge.element_is known.args.analyses.now.lops.is_head
+          known.element-analyses-graph-order.value.id known.element-analyses-lops-is_head.value
+          bridge.no known.element-analyses-lops-is_head.is) in
       let g = known.args.analyses.now.graph in
       let B = known.way_to-entry.ensures.value.0 in
       bridge.but known.element-analyses-graph-order.value
@@ -463,28 +463,28 @@ branches-copies-insert_preheaders-loop-k-init known = record {
 pub branches-copies-insert_preheaders-contains-requires :
     goal.branches-copies-insert_preheaders-contains-requires-goal
 branches-copies-insert_preheaders-contains-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.args.analyses.now.graph.order known.loop-i.i
+      bridge.element_is known.args.analyses.now.graph.order known.lop-i.i
         known.element-analyses-graph-order.value (record { id = 0 })
         known.element-analyses-graph-order.is) in
     let same_2 = sym (
-      bridge.element_is known.args.analyses.now.loops.is_head
-        known.element-analyses-graph-order.value.id known.element-analyses-loops-is_head.value
-        bridge.no known.element-analyses-loops-is_head.is) in
+      bridge.element_is known.args.analyses.now.lops.is_head
+        known.element-analyses-graph-order.value.id known.element-analyses-lops-is_head.value
+        bridge.no known.element-analyses-lops-is_head.is) in
     let H = known.requires.0 in
     let g = known.args.analyses.now.graph in
-    let less : known.loop-i.i < g.norder = known.if-i-norder.is in
+    let less : known.lop-i.i < g.norder = known.if-i-norder.is in
     let lk : Linked g = H.2.0.1 in
-    let head = id_at g.order known.loop-i.i in
+    let head = id_at g.order known.lop-i.i in
     let e =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.npreds.ensures.value)).0 in
-    let k : known.loop-k.k < len_at g head = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs known.loop-i.i less).1 known.loop-k.k k in
+    let k : known.lop-k.k < len_at g head = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs known.lop-i.i less).1 known.lop-k.k k in
     let pe =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.pred-from.ensures.value)).0 in
@@ -495,29 +495,29 @@ branches-copies-insert_preheaders-contains-requires known =
 pub branches-copies-insert_preheaders-redirect-requires :
     goal.branches-copies-insert_preheaders-redirect-requires-goal
 branches-copies-insert_preheaders-redirect-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.args.analyses.now.graph.order known.loop-i.i
+      bridge.element_is known.args.analyses.now.graph.order known.lop-i.i
         known.element-analyses-graph-order.value (record { id = 0 })
         known.element-analyses-graph-order.is) in
     let same_2 = sym (
-      bridge.element_is known.args.analyses.now.loops.is_head
-        known.element-analyses-graph-order.value.id known.element-analyses-loops-is_head.value
-        bridge.no known.element-analyses-loops-is_head.is) in
+      bridge.element_is known.args.analyses.now.lops.is_head
+        known.element-analyses-graph-order.value.id known.element-analyses-lops-is_head.value
+        bridge.no known.element-analyses-lops-is_head.is) in
     let H = known.requires.0 in
     let g = known.args.analyses.now.graph in
-    let less : known.loop-i.i < g.norder = known.if-i-norder.is in
+    let less : known.lop-i.i < g.norder = known.if-i-norder.is in
     let lk : Linked g = H.2.0.1 in
-    let hd = lk.rows known.loop-i.i less in
-    let head = id_at g.order known.loop-i.i in
+    let hd = lk.rows known.lop-i.i less in
+    let head = id_at g.order known.lop-i.i in
     let e =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.npreds.ensures.value)).0 in
-    let k : known.loop-k.k < len_at g head = rw (← e) known.loop-k-test.is in
-    let r = (lk.runs known.loop-i.i less).1 known.loop-k.k k in
+    let k : known.lop-k.k < len_at g head = rw (← e) known.lop-k-test.is in
+    let r = (lk.runs known.lop-i.i less).1 known.lop-k.k k in
     let pe =
       (simp (same_0, known.i.is, same_2) at
         (bridge.beside known.element-analyses-graph-order.value known.pred-from.ensures.value)).0 in
@@ -528,14 +528,14 @@ branches-copies-insert_preheaders-redirect-requires known =
       ).0 in
     let O = H.2.0.0 in
     let inside = (O.rows r.0 r.1).0 in
-    let up : known.requires.0.0.nblocks ≤ known.loop-k.out.nblocks =
-      omega (H.3, known.loop-i.invariant.1.blocks, B.blocks, G.blocks) in
+    let up : known.requires.0.0.nblocks ≤ known.lop-k.out.nblocks =
+      omega (H.3, known.lop-i.invariant.1.blocks, B.blocks, G.blocks) in
     bridge.but known.element-analyses-graph-order.value
       (simp (same_0, known.i.is, same_2) ((G.sized, G.ends, rw (pe ∙ r.2) (omega inside)), refl))
 
-pub branches-copies-is_exit-in_bounds-analyses-loops-depth :
-    goal.branches-copies-is_exit-in_bounds-analyses-loops-depth-goal
-branches-copies-is_exit-in_bounds-analyses-loops-depth known =
+pub branches-copies-is_exit-in_bounds-analyses-lops-depth :
+    goal.branches-copies-is_exit-in_bounds-analyses-lops-depth-goal
+branches-copies-is_exit-in_bounds-analyses-lops-depth known =
     let P = known.requires in
     let g = known.args.analyses.now.graph in
     let r = run_row g P.0 known.args.to.id known.args.nth P.1.0 P.1.1 P.2 in
@@ -709,10 +709,10 @@ branches-copies-tests_first-contains-2-requires known =
 pub branches-copies-tests_first-in_bounds-f-blocks-2 :
     goal.branches-copies-tests_first-in_bounds-f-blocks-2-goal
 branches-copies-tests_first-in_bounds-f-blocks-2 known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 = sym (
       bridge.element_is known.args.f.now.blocks known.args.head.id known.element-f-blocks.value
         (record {
@@ -732,8 +732,8 @@ branches-copies-tests_first-in_bounds-f-blocks-2 known =
     let runs = lk.runs (rank_at g known.args.head.id) p.2.0 in
     let at_head = p.2.1 in
     let e = known.npreds.ensures.value in
-    let kl : known.loop-k.k < len_at g known.args.head.id = rw (← e) known.loop-k-test.is in
-    let hh = rw at_head at (runs.1 known.loop-k.k) in
+    let kl : known.lop-k.k < len_at g known.args.head.id = rw (← e) known.lop-k-test.is in
+    let hh = rw at_head at (runs.1 known.lop-k.k) in
     let r = hh kl in
     let in_p : InOrder g known.pred-p.result.id =
       subst (InOrder g) (sym (known.pred-p.ensures.value ∙ r.2)) (row_in g lk r.0 r.1) in
@@ -743,10 +743,10 @@ branches-copies-tests_first-in_bounds-f-blocks-2 known =
 pub branches-copies-tests_first-contains-in-Jump-requires :
     goal.branches-copies-tests_first-contains-in-Jump-requires-goal
 branches-copies-tests_first-contains-in-Jump-requires known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 = sym (
       bridge.element_is known.args.f.now.blocks known.args.head.id known.element-f-blocks.value
         (record {
@@ -771,8 +771,8 @@ branches-copies-tests_first-contains-in-Jump-requires known =
     let runs = lk.runs (rank_at g known.args.head.id) p.2.0 in
     let at_head = p.2.1 in
     let e = known.npreds.ensures.value in
-    let kl : known.loop-k.k < len_at g known.args.head.id = rw (← e) known.loop-k-test.is in
-    let hh = rw at_head at (runs.1 known.loop-k.k) in
+    let kl : known.lop-k.k < len_at g known.args.head.id = rw (← e) known.lop-k-test.is in
+    let hh = rw at_head at (runs.1 known.lop-k.k) in
     let r = hh kl in
     let in_p : InOrder g known.pred-p.result.id =
       subst (InOrder g) (sym (known.pred-p.ensures.value ∙ r.2)) (row_in g lk r.0 r.1) in

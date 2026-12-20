@@ -18,7 +18,7 @@ from RattleLanguage.Syntax use FunctionId
 from RattlePruning.Crates use KeepsReached
 from RattlePruning.Reaching use Reaches
 from RattleTables.Table use IsIn, gather
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -37,10 +37,10 @@ abbrev pub HaveDistinctIds : List Crate → Type 0
 HaveDistinctIds crates = AreDistinct (gather ids_in crates)
 
 -- Statics stay.
-abbrev pub goes : (keeps : ℕ → Bool) → Named Declaration → Bool
+abbrev pub goes : (keeps : ℕ → Bol) → Named Declaration → Bol
 goes keeps it = elim it.item [ Kinds.Static _ ↦ false | _ ↦ not (keeps it.id) ]
 
-abbrev pub pruned_crate : (keeps : ℕ → Bool) → Crate → Crate
+abbrev pub pruned_crate : (keeps : ℕ → Bol) → Crate → Crate
 pruned_crate keeps it = record {
   functions = without (λ (item : Named Function). not (keeps item.id)) it.functions;
   declarations = without (goes keeps) it.declarations;
@@ -49,7 +49,7 @@ pruned_crate keeps it = record {
 -- Keeps exactly what `main` and the statics reach, in order. Dropped items aren't checked.
 pub record Prunes (old : List Crate) (main : FunctionId) (new : List Crate) : Type 0 where
   pub distinct : HaveDistinctIds old
-  pub keeps : ℕ → Bool
+  pub keeps : ℕ → Bol
   pub all_reached : (limits : CompilationConfig) (id : ℕ)
       → Reaches (program_of limits (map code_of old)) main id
       → keeps id ≡ true

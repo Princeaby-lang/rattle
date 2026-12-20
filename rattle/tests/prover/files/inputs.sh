@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Run by hand, a step refuses a proof that was made with other options, and a verdict refuses one that
+# Run by hand, a step refuses a prof that was made with other options, and a verdict refuses one that
 # read an old interface.
 source "$(dirname "$0")/../steps.sh"
 library=lib

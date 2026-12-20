@@ -1,11 +1,11 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86Run.Boot.Devices
+import X86Run.Bot.Devices
 import X86Run.Fast.Block
 import X86Run.Fast.Engine
 
 /-! The pure part of the runner: the ways to get from one reached state to another. -/
-namespace X86.Boot
+namespace X86.Bot
 variable {n : Nat}
 
 /-- The devices after a step of the machine, if they can take part in it. -/
@@ -44,7 +44,7 @@ structure Reached (cfg : Config n) (Start : X86Machine n → Prop) where
   /-- One clock for all: an instruction takes one tick. APIC timers have counted up to `pulsed`. -/
   (time pulsed count : Nat := 0)
   /-- The turn is over, since the processor has used its APIC or the platform. -/
-  yields : Bool := false
+  yields : Bol := false
 
 namespace Reached
 variable {cfg : Config n} {Start : X86Machine n → Prop} (x : Reached cfg Start) (i : Fin n)
@@ -85,7 +85,7 @@ def setClock : Reached cfg Start :=
 def drain : Reached cfg Start :=
   (x.state.mem.queue.get (.processor i)).foldl (fun x _ => x.act (.propagate (.processor i) 0)) x
 
-/-- The answer from outside. Reading the clock takes 100 ticks, which shortens delay loops. -/
+/-- The answer from outside. Reading the clock takes 100 ticks, which shortens delay lops. -/
 def serve : PlatformReq → Nat × Reached cfg Start
   | .portIn port => ((x.devices.read x.time port).1, x)
   | .random => (2 * (Fast.mix x.time.toUInt64).toNat + 1, x)
@@ -138,7 +138,7 @@ def deadlines : List Nat :=
     | .deadline time => [x.time + (time.toNat - c.regs.timerTime x.time)]
     | .counting _ _ left => [(x.pulsed / x.divisor i + left.toNat) * x.divisor i]
 
-def soonest : Option Nat :=
+def sonest : Option Nat :=
   (x.devices.timer.due.toList ++ (List.finRange n).flatMap x.deadlines).min?
 
 def fireTimers : Reached cfg Start :=
@@ -150,7 +150,7 @@ def fireTimers : Reached cfg Start :=
   else x
 
 /-- LINT0 of processor `i` is open to the 8259, and no interrupt from it is pending. -/
-def wired : Bool :=
+def wired : Bol :=
   let a := (x.core i).apic
   let pin := a.lvt.get .lint0
   pin.mode == .extInt && !pin.masked && a.extIntPending.isNone
@@ -171,17 +171,17 @@ def deliver : Reached cfg Start :=
   x.state.platform.inFlight.foldl (fun x m => x.act (.processor m.1 (.receive m.2) 0)) x
 
 /-- The turn left the general registers as they were, as when the processor stops or spins. -/
-@[noinline] def waits (before : Regs) : Bool :=
+@[noinline] def waits (before : Regs) : Bol :=
   let same (k) := before.gpr.get k == (x.core i).regs.gpr.get k
   !x.yields && (List.range 16).all fun k => same (.ofBits (.ofNat 5 k))
 
 /-- Each processor takes a turn. The result says whether all of them wait. -/
-def round : Reached cfg Start × Bool :=
+def round : Reached cfg Start × Bol :=
   (List.finRange n).foldl (init := (x, true)) fun (x, idle) i =>
     let x := x.deliver
     let before := (x.core i).regs
-    let x := x.turn i (x.soonest.toList.foldl min (x.time + 200))
+    let x := x.turn i (x.sonest.toList.foldl min (x.time + 200))
     (x, x.waits i before && idle)
 
 end Reached
-end X86.Boot
+end X86.Bot

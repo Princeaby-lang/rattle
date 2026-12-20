@@ -56,7 +56,7 @@ fn a_scope_has_no_name_past_its_last() {
     assert!(refusal(|g| name(g, usize::MAX)).contains("index out of bounds"));
 }
 
-/// A term is printed over the first `depth` binders of a scope. One binder too many was printed by
+/// A term is printed over the first `depth` binders of a scope. One binder to many was printed by
 /// the whole scope, and `usize::MAX` by none of it: the bound `Var(0)` came out as `#0`.
 #[test]
 fn a_term_is_not_printed_deeper_than_its_scope() {

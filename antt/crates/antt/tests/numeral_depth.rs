@@ -3,7 +3,7 @@
 
 //! A numeral makes a term 65,536 constructors deep from five characters, so no probed descent
 //! has gone down that far before the elaborator's own walks over the finished term meet it
-//! (`crates/antt-terms/src/stack.rs`; docs/elaborator/s4 §4.5 "numerals"). On a stack too small
+//! (`crates/antt-terms/src/stack.rs`; docs/elaborator/s4 §4.5 "numerals"). On a stack to small
 //! for a frame per constructor, each program here must end in an answer, the item's `ResourceLimit`
 //! refusal, and not in "has overflowed its stack", which aborts the test process.
 
@@ -39,7 +39,7 @@ fn a_term_pass_over_a_numeral_probes_the_stack() {
 }
 
 /// A recursive call's argument and a `where` function's body are scanned for what they mention by a
-/// recursion that holds no store and so cannot probe (`Scan::go`): it walks the chain in a loop.
+/// recursion that holds no store and so cannot probe (`Scan::go`): it walks the chain in a lop.
 #[test]
 fn the_unifiers_scan_takes_no_stack_for_a_numeral() {
     for (decls, name) in [

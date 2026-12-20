@@ -27,16 +27,16 @@ from Rattle.x64_asm.specs.Behaves use AllRun
 from Rattle.x64_asm.types use Item
 from Rattle.x64_assemble_theory.specs.Assembled use Piece
 from Rattle.x64_layout_theory.specs.Laid use Each
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, map, ◌++◌
 from std.Option use Option as Lent-Option, none, some
 from std.Path use ◌≡◌
 
 abbrev pub referent_of : Referent → Spec.Referent
 referent_of (Referent.Symbol it) = Spec.symbol it
-referent_of Referent.Pool = Spec.pool
+referent_of Referent.Pol = Spec.pol
 
 abbrev pub line_of : Line → Spec.Line
 line_of (Line.Item it) = Spec.item it
@@ -48,15 +48,15 @@ line_of (Line.AddressOf register it) = Spec.address_of register (referent_of it)
 abbrev pub Adds : (old new : List Line) → List Spec.Line → Type 0
 Adds old new more = map line_of new ≡ map line_of old ++ more
 
-abbrev pub is_gpr : (number : ℕ) → At → Bool
+abbrev pub is_gpr : (number : ℕ) → At → Bol
 is_gpr number (At.Gpr it) = eqb it number
 is_gpr _ _ = false
 
-abbrev pub is_atomic : Target → Bool
+abbrev pub is_atomic : Target → Bol
 is_atomic (Target.Atomic _) = true
 is_atomic _ = false
 
-abbrev pub is_pause : Target → Bool
+abbrev pub is_pause : Target → Bol
 is_pause Target.Pause = true
 is_pause _ = false
 
@@ -99,7 +99,7 @@ mod _ (graph : Graph) where
   abbrev pub CallsOut : Item → Type 0
   CallsOut it = (callee : ℕ) → called_by it ≡ some callee → HasCode callee
 
-  abbrev pub pauses_of : (callee : ℕ) → Bool
+  abbrev pub pauses_of : (callee : ℕ) → Bol
   pauses_of callee = elim (get_elem? graph.callees callee) [
     | some row ↦ is_pause row.target
     | none ↦ false
@@ -120,7 +120,7 @@ mod _ (graph : Graph) where
 
   pub record IsRewritten (items : List Item) (size : ℕ) (plan : Plan) (bases : Bases)
       (lines : List Line) : Type 0 where
-    pub is_late : Bool
+    pub is_late : Bol
     pub has_lines :
         map line_of lines
         ≡ checking (plan.is_checked && not is_late) size

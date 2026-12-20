@@ -7,7 +7,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Size.{Size, Size16Up-bits, Size16Up-size, bits as Size-bits}
 use X86.Config.Choice.{Choice}
 use X86.Config.Quirk.{Quirk}
-use X86.Init.{Bool, eqBits, false, true, !◌, if◌then◌else◌, ◌&&◌, ◌==◌}
+use X86.Init.{Bol, eqBits, false, true, !◌, if◌then◌else◌, ◌&&◌, ◌==◌}
 use X86.Insn.ReadWrite.{readReg, writeGpr, writeReg}
 use X86.Insn.System.Virtual8086.{checkFlagAccess, restoreVirtualFlag, setVirtualFlag}
 use X86.Machine.Request.{Req}
@@ -66,7 +66,7 @@ delayAfterSti = do
       else pure false
   when (! passed) (modifyRegs λ s. record s { interruptShadow = InterruptShadow.sti })
 
-unfoldable pub setInterruptFlag : (on : Bool) → Sem Unit
+unfoldable pub setInterruptFlag : (on : Bol) → Sem Unit
 setInterruptFlag on = do
   r ← regs
   if Regs-ioPrivileged r
@@ -87,7 +87,7 @@ run lahf = do writeReg (Reg.high HighByte.ah) (Bits.zext 8 (Regs.rflags (← reg
 run sahf = do
   let loaded = Flags-ofBits (Bits.zext 64 (← readReg (Reg.high HighByte.ah)))
   setFlags λ f. record loaded { of = f.of; df = f.df }
-run salc = do writeGpr Size.b8 Gpr.rax (BitVec.neg (Bits.ofBool 8 (← regs).flags.cf))
+run salc = do writeGpr Size.b8 Gpr.rax (BitVec.neg (Bits.ofBol 8 (← regs).flags.cf))
 run (pushf size) = do
   checkFlagAccess (Size16Up-size size)
   pushValue (Bits.zext (Size16Up-bits size) (Regs-pushfImage (← regs)))

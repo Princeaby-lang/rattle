@@ -37,8 +37,8 @@ from RattleOwnership.Name {𝓁} use
     Name, Subtype, a_function, a_witness, args, concrete_of, datum, elastic, fixed, shortened,
     sub_args, sub_fixed, sub_nothing
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Place {𝓁} use lent_points, points, room
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Place {𝓁} use lent_points, points, rom
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -50,13 +50,13 @@ from RattleOwnership.Values use
 from RattleSep.Obtaining use learn
 from RattleSep.Place {𝓁} use field_share
 from RattleSep.Places.Fields {𝓁} use lent_in, lent_out
-from RattleSep.Places.Laws {𝓁} use lent_read, points_place, raw_room, room_raw
+from RattleSep.Places.Laws {𝓁} use lent_read, points_place, raw_rom, rom_raw
 from RattleSep.Script {𝓁} use both_twice
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     along, applied, assoc, assoc', comm, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Mutable {𝓁} use
     included_both, included_longer, mut_in, name_place, only_part, opened_mut
@@ -70,10 +70,10 @@ from RattleTypes.Rules.Borrows {𝓁} use
 from RattleTypes.Rules.Inclusion {𝓁} use
     included_meet, included_shorter, included_trans, included_twice, lasts_as_long
 from RattleTypes.Rules.Ownership {𝓁} use
-    Shares, lengthen, look_elastic, pack_elastic, share, shared_included, shared_subtype,
+    Shares, lengthen, lok_elastic, pack_elastic, share, shared_included, shared_subtype,
     shared_twice, shares_longer, unpack_elastic
 from RattleTypes.Tracking {𝓁} use follows_ends
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌++◌, ◌∷◌
 from std.Path use refl, subst, sym, ◌≡◌
 
@@ -118,7 +118,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         HasLayout (concrete_of T)
         → τ.lifetime ⊑ life_of A
         → mean (fallocated A X.Extra (heap_of X a) p (size_of T) (align_of T)) ∗ alive τ
-          ⇛ room (concrete_of T) p ∗ vacated X T A a p τ
+          ⇛ rom (concrete_of T) p ∗ vacated X T A a p τ
     after_allocate layout lasts = by do
       begin [ "block", "alive" ]
       span ← obtain "block" itself
@@ -128,7 +128,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (open_within emp (heap_of X a).life (bytes_at p (size_of T)) τ lasts)
       finish [ "bytes", "opened", "included", "right" ] (
           mono
-            (raw_room (record {
+            (raw_rom (record {
               has_layout = layout;
               valid_target = S.valid_target;
               aligned = span.aligned;
@@ -156,11 +156,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       finish [ "place", "opened", "included", "right" ] itself
 
     pub before_deallocate :
-        room (concrete_of T) p ∗ vacated X T A a p τ
+        rom (concrete_of T) p ∗ vacated X T A a p τ
         ⇛ mean (fblock X.Extra (heap_of X a) p (size_of T) (align_of T)) ∗ alive τ
     before_deallocate = by do
-      begin [ "room", "opened", "_", "right" ]
-      have [ "room" ] [ "bytes" ] (room_raw _ _)
+      begin [ "rom", "opened", "_", "right" ]
+      have [ "rom" ] [ "bytes" ] (rom_raw _ _)
       update [ "opened", "bytes" ] [ "bytes", "alive" ]
           (borrow_close emp _ τ (bytes_at p (size_of T)))
       finish [ "bytes", "right", "alive" ] (assoc' _ _ _)
@@ -201,7 +201,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
   pub box_in : (T A : Name) (a m : Model) (p : Pointer) (alloc : Value)
       → own A a alloc ∗ boxed X T A a m p ⊢ own (Box T A) m (box_to c p alloc)
   box_in T A a m p alloc =
-      choosing _ (p, a, alloc, refl)
+      chosing _ (p, a, alloc, refl)
         (mono itself (mono itself (mono (value_defining _ T p m) (may_free_defining _ _ _ _ _))))
       ⨾ same (defining ((definition c X T A).owned m (box_to c p alloc)))
       ⨾ pack_elastic _ _ it c (box_arguments c X T A)
@@ -217,7 +217,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
         c X (shortened Δ T) (shortened Δ A)
         λ U B s t.
           comm _ _
-          ⨾ for_each_beside _ _ λ z. choosing _ z (
+          ⨾ for_each_beside _ _ λ z. chosing _ z (
               comm _ _
               ⨾ both_included _ _ _ _ (lengthen Δ A z.1 (by_value z.2) t)
                   (boxed_lengthen Δ X T A z.1 m z.0 s t))
@@ -260,7 +260,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
       have [ "cell" ] [ "cell", "back" ] (lent_read _ _ _ _)
       have [ "box" ] [ "handle", "boxed" ] itself
       have [ "alloc", "handle" ] [ "alloc" ]
-          (choosing _ z.2 itself ⨾ same (mean (flent_place B r_1 z.1 at_1)))
+          (chosing _ z.2 itself ⨾ same (mean (flent_place B r_1 z.1 at_1)))
       update [ "lending", "alloc" ] [ "lending", "alloc" ]
           (lend_part _ _ _ _ _ _ _ (flent_place B r_1 z.1 at_1))
       update [ "lending", "cell" ] [ "lending", "cell" ]
@@ -284,7 +284,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
               have [ "cell", "alloc", "rest" ] [ "cell" ] (lent_in r box fields (ptr z.0, (w, tt)))
               have [ "later", "dead" ] [ "value" ] (applied _ ⨾ value_kept life U z.0 m)
               exact [ "cell", "handle", "included", "value", "right" ]
-                  (choosing _ (box_to c z.0 w) (mono itself (box_in U B z.1 m z.0 w)))))
+                  (chosing _ (box_to c z.0 w) (mono itself (box_in U B z.1 m z.0 w)))))
       update [ "cell" ] [ "cell" ]
           (fracture _ _ (λ q. fpoints reference q at_0 (ptr z.0)) (half r_0))
       have [ "cell" ] [ "cell" ]
@@ -296,14 +296,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
           ⨾ mono (both_within β (life_of B) ω life) itself
           ⨾ shared_included _ _ _ _ _)
       have [ "cell", "alloc", "content" ] [ "lent" ] itself
-      finish [ "lent", "alive", "spare" ] (mono (choosing _ (z.0, z.1) itself) (alive_join σ));
+      finish [ "lent", "alive", "spare" ] (mono (chosing _ (z.0, z.1) itself) (alive_join σ));
     begins_pinned = tt;
     twice = some_twice λ z.
         both_twice (fractured_twice _ _)
           (both_twice (shared_twice _ _ _ _) (shared_twice _ _ _ _));
     shortens =
         comm _ _
-        ⨾ for_each_beside _ _ λ z. choosing _ z (
+        ⨾ for_each_beside _ _ λ z. chosing _ z (
             comm _ _
             ⨾ both_included _ _ _ _ (fractured_included _ _ _) (
                 both_included _ _ _ _ (shared_included _ _ _ _ _ ⨾ shared_subtype _ _ _ t) (
@@ -313,15 +313,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
   }
 
   -- `deref`, given `A: 'κ`.
-  pub look_box : {κ : Lifetime} (T A : Name) (τ : Token) (m : Model) (box : Pointer)
+  pub lok_box : {κ : Lifetime} (T A : Name) (τ : Token) (m : Model) (box : Pointer)
       → IsVariant c false 0 [ reference, concrete_of A ]
       → (HasLayout c → field_pointer c 0 0 box ≡ box)
       → τ.lifetime ⊑ κ
       → κ ⊑ life_of A
       → shared (Box T A) κ m box ∗ alive τ ⇛ box_view T A κ m box ∗ alive τ
-  look_box {κ} T A τ m box fields starts lasts implied =
+  lok_box {κ} T A τ m box fields starts lasts implied =
       let inner = λ (Δ : Lifetime). box_view (shortened Δ T) (shortened Δ A) (Δ ++ κ) m box in
-      look_elastic _ _ _ _ inner it (box_arguments c X T A) lasts
+      lok_elastic _ _ _ _ inner it (box_arguments c X T A) lasts
         (λ Δ b β.
           for_subtypes
             (λ a.
@@ -339,7 +339,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
             b)
         λ Δ.
           comm _ _
-          ⨾ for_each_beside _ _ λ z. choosing _ z (
+          ⨾ for_each_beside _ _ λ z. chosing _ z (
               comm _ _
               ⨾ both_included _ _ _ _ (mono (lasts_as_long Δ κ) itself ⨾ fractured_included _ _ _)
                   (both_included _ _ _ _ (target_longer Δ A κ _ _) (target_longer Δ T κ _ _)))
@@ -372,7 +372,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
               from [ "value", "cell", "handle", "included", "right" ]
               have [ "value" ] [ "value" ] (value_kept life T p w)
               exact [ "cell", "handle", "included", "value", "right" ]
-                  (choosing _ (box_to c p alloc) (mono itself (box_in T A a w p alloc))))
+                  (chosing _ (box_to c p alloc) (mono itself (box_in T A a w p alloc))))
       update [ "nest", "copy", "opened", "place" ] [ "nest", "place" ] (
           nest_kept emp κ life _ (place_at T p) Bytes x (halved τ) (λ w. w) lasts (place_bytes T p))
       update [ "nest", "place" ] [ "all" ] (end_nest _ _ _ γ T x p)
@@ -381,7 +381,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ {id : ℕ} (it : Defines id (box_mea
       have [ "outer" ] [ "link", "_", "alive" ] itself
       have [ "link" ] [ "link" ] (follows_ends γ [ z.0 ] only_part λ π ρ agrees. agrees z.0 z.1)
       finish [ "result", "link", "alive", "spare" ]
-          (choosing _ z.0 (mono itself (mono itself (alive_join τ))))
+          (chosing _ z.0 (mono itself (mono itself (alive_join τ))))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   -- The value is lent until its heap ends, which is when the allocator gets the bytes back.
@@ -406,4 +406,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     have [ "included", "borrow" ] [ "borrow" ]
         (mono (included_shorter _ outlives) itself ⨾ borrow_included _ _ _)
     have [ "mine", "borrow" ] [ "result" ] (mut_in κ T (mut γ m) (ptr p))
-    finish [ "result", "alive" ] (mono (choosing _ γ itself) itself)
+    finish [ "result", "alive" ] (mono (chosing _ γ itself) itself)

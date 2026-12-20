@@ -45,7 +45,7 @@ from mathlib.Order.SuccPred.Nat use Nat-succ_add_order
 from mathlib.Prelude.Algebra use
     AddZero-to_add, DivisionRing-to_ring, MulZeroClass-to_mul, Nat-has_add, Nat-has_le, Nat-has_one,
     Nat-is_strict_ordered_ring, Nat-semiring, NegZeroClass-to_neg, Real-archimedean,
-    Real-conditionally_complete_linear_order, Real-floor_ring, Real-sup_set,
+    Real-conditionally_complete_linear_order, Real-flor_ring, Real-sup_set,
     Semifield-to_comm_semiring, SubNegMonoid-to_add_monoid, SubNegMonoid-to_neg,
     SubNegMonoid-to_sub, add-zero, half-lt_self, half-pos, le-add_of_le_of_nonneg,
     le-sub_iff_add-le, mul-zero, neg-zero, pow-pos, pow-succ, pow_nonneg, sub-eq-add-neg,
@@ -125,7 +125,7 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use Nonempty, image, univ
   pub from mathlib.Data.Set.Lattice.Indexed.Set use i_inter-subset, subset-i_inter
   pub from mathlib.Data.Set.Operations.Set use mem-image, mem-image_of_mem
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       subset-compl_iff_Disjoint_left, union-sdiff_left, union-sdiff_right
   pub from mathlib.Order.SetNotation.Set use i_inf-eq-i_inter
 
@@ -143,9 +143,9 @@ mod Tendsto where
   pub from mathlib.Order.Filter.Tendsto.Tendsto use comp
   pub from mathlib.Topology.Algebra.Group.Defs.Tendsto use sub
   pub from mathlib.Topology.Algebra.Monoid.Defs.Tendsto use mul
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 -- **Hahn decomposition theorem**
@@ -247,10 +247,10 @@ hahn_decomposition {α} μ ν =
     f : (ℕ → Set α) → ℕ → ℕ → Set α
     f e n m = Finset.inf (Finset.Ico n (m + 1)) e
 
-    Good : (ℕ → Set α) → Type 0
-    Good e = (n : ℕ) → MeasurableSet (e n) × γ - (𝟙 / # 2) ^ n < d (e n)
+    God : (ℕ → Set α) → Type 0
+    God e = (n : ℕ) → MeasurableSet (e n) × γ - (𝟙 / # 2) ^ n < d (e n)
 
-    hf : (e : ℕ → Set α) → Good e → (n m : ℕ) → MeasurableSet (f e n m)
+    hf : (e : ℕ → Set α) → God e → (n m : ℕ) → MeasurableSet (f e n m)
     hf e he n m =
         let eq : f e n m ≡ ⋂∈ ⦃memαγ = _⦄ (Finset.Ico n (m + 1)) e =
           Finset.inf-eq-i_inf _ e
@@ -270,7 +270,7 @@ hahn_decomposition {α} μ ν =
         ∙ Set.inter_comm (e (m + 1)) (f e n m)
 
     base :
-        (e : ℕ → Set α) → Good e → (m : ℕ) → γ - # 2 * (𝟙 / # 2) ^ m + (𝟙 / # 2) ^ m ≤ d (f e m m)
+        (e : ℕ → Set α) → God e → (m : ℕ) → γ - # 2 * (𝟙 / # 2) ^ m + (𝟙 / # 2) ^ m ≤ d (f e m m)
     base e he m =
         linarith
           (over_field ℝ
@@ -279,7 +279,7 @@ hahn_decomposition {α} μ ν =
           (reify terms) found tt
 
     step : (e : ℕ → Set α)
-        → Good e
+        → God e
         → (m k : ℕ) → m ≤ k
         → γ - # 2 * (𝟙 / # 2) ^ m + (𝟙 / # 2) ^ k ≤ d (f e m k)
         → γ - # 2 * (𝟙 / # 2) ^ m + (𝟙 / # 2) ^ (k + 1) ≤ d (f e m (k + 1))
@@ -296,7 +296,7 @@ hahn_decomposition {α} μ ν =
           (reify terms) found tt
 
     le_d_f : (e : ℕ → Set α)
-        → Good e
+        → God e
         → (n m : ℕ) → m ≤ n
         → γ - # 2 * (𝟙 / # 2) ^ m + (𝟙 / # 2) ^ n ≤ d (f e m n)
     le_d_f e he n m h = Nat.le_induction (base e he m) (step e he m) n h
@@ -313,7 +313,7 @@ hahn_decomposition {α} μ ν =
                 (half-lt_self (zero-lt-one ⦃h = NeZero.char_zero_one⦄)))) in
         rw (mul-zero (# 2), sub-eq-add-neg γ 𝟘, neg-zero, add-zero γ) at h
 
-    γ_le_d_S : (e : ℕ → Set α) → Good e → γ ≤ d (S e)
+    γ_le_d_S : (e : ℕ → Set α) → God e → γ ≤ d (S e)
     γ_le_d_S e he =
         le_of_Tendsto_of_Tendsto' hγ
           (d_Union (λ m. ⋂ f e m)
@@ -326,10 +326,10 @@ hahn_decomposition {α} μ ν =
                   le_trans (le-add_of_le_of_nonneg le_rfl (pow_nonneg (le_of_lt hh) k))
                     (le_d_f e he k m hmk)) ∣₁))
 
-    hS : (e : ℕ → Set α) → Good e → MeasurableSet (S e)
+    hS : (e : ℕ → Set α) → God e → MeasurableSet (S e)
     hS e he = MeasurableSet.i_union λ m. MeasurableSet.i_inter λ n. hf e he m n
 
-    part1 : (e : ℕ → Set α) → Good e → (t : Set α) → MeasurableSet t → t ⊆ S e → ⟦ ν ⟧ t ≤ ⟦ μ ⟧ t
+    part1 : (e : ℕ → Set α) → God e → (t : Set α) → MeasurableSet t → t ⊆ S e → ⟦ ν ⟧ t ≤ ⟦ μ ⟧ t
     part1 e he t ht hts =
         let h0 : 𝟘 ≤ d t =
           linarith
@@ -341,7 +341,7 @@ hahn_decomposition {α} μ ν =
         (coe_le (measure-ne-top ν t) (measure-ne-top μ t)).0
           (rw zero-add at (le-sub_iff_add-le.0 h0))
 
-    part2 : (e : ℕ → Set α) → Good e → (t : Set α) → MeasurableSet t → t ⊆ S e ᶜ → ⟦ μ ⟧ t ≤ ⟦ ν ⟧ t
+    part2 : (e : ℕ → Set α) → God e → (t : Set α) → MeasurableSet t → t ⊆ S e ᶜ → ⟦ μ ⟧ t ≤ ⟦ ν ⟧ t
     part2 e he t ht hts =
         let h0 : d t ≤ 𝟘 =
           linarith
@@ -374,7 +374,7 @@ pub mod IsHahnDecomposition where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : Mere (IsHahnDecomposition μ ν s)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk :
         (measurable_set : MeasurableSet⟬ mα ⟭ s)

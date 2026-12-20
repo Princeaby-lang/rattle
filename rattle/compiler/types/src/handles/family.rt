@@ -50,7 +50,7 @@ impl<'a> FamilyRef<'a> {
         self.family.index()
     }
 
-    pub fn has_type(self) -> bool {
+    pub fn has_type(self) -> bol {
         self.family.has_type()
     }
 
@@ -181,19 +181,19 @@ impl<'a> TraitRef<'a> {
 
 impl<'a> TypeRef<'a> {
     /// Whether this is a `Binding` with arguments, as in `Item<'a> = &'a u8`.
-    pub fn is_generic_binding(self) -> bool {
+    pub fn is_generic_binding(self) -> bol {
         matches!(self.head(), Head::Binding(_))
             && (!self.lifetimes().is_empty() || self.children().len() > 1)
     }
 }
 
-fn is_marker(parameter: ParameterRef<'_>) -> bool {
+fn is_marker(parameter: ParameterRef<'_>) -> bol {
     matches!(parameter, ParameterRef::Witness(bound) if bound.of.get().is_marker())
 }
 
 /// A generic method can't pass provisos on to a closure. So a trait has none if one of its methods takes a closure over
 /// such a type, or if they would only serve `Drop`, as a lending iterator's would.
-fn has_provisos(of: TraitRef<'_>) -> bool {
+fn has_provisos(of: TraitRef<'_>) -> bol {
     for method in of.methods() {
         for ty in method.item().types() {
             if is_applied_under_binder(ty) {
@@ -209,7 +209,7 @@ fn has_provisos(of: TraitRef<'_>) -> bool {
     false
 }
 
-fn is_applied_under_binder(ty: TypeRef<'_>) -> bool {
+fn is_applied_under_binder(ty: TypeRef<'_>) -> bol {
     for lifetime in ty.lifetimes() {
         if matches!((ty.head(), *lifetime), (Head::Apply(_), Lifetime::HigherRanked { .. })) {
             return true;
@@ -218,7 +218,7 @@ fn is_applied_under_binder(ty: TypeRef<'_>) -> bool {
     false
 }
 
-fn asks_more_than_drop(family: FamilyRef<'_>) -> bool {
+fn asks_more_than_drop(family: FamilyRef<'_>) -> bol {
     for part in family.as_trait().parts() {
         if let PartRef::Witness(bound) = part
             && !bound.of.get().is_marker()

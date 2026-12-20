@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Only a generated proof checks a prove!, so one that it doesn't reach is refused.
+# Only a generated prof checks a prove!, so one that it doesn't reach is refused.
 source "$(dirname "$0")/steps.sh"
 library=core
 
@@ -14,9 +14,9 @@ core=$(dirname "$0")/../../library/core
 step logic core "${logic[@]}"
 step interface core "$core/src/lib.rt"
 proving_step contracts core "$core/src/lib.rt" $(find -L "$core/specs" -name '*.antt' -printf '--antt %P=%p\n') \
-  $(find -L "$core/proofs" -path '*/proofs/Impls*.antt' -printf '--antt ../proofs/%P=%p\n')
+  $(find -L "$core/profs" -path '*/profs/Impls*.antt' -printf '--antt ../profs/%P=%p\n')
 
-# Takes a crate's source, words that its errors have, how many there are, and its files of proofs.
+# Takes a crate's source, words that its errors have, how many there are, and its files of profs.
 refused() {
   local files=()
   for file in "${@:4}"; do
@@ -50,7 +50,7 @@ refused "pub fn f(text: &str) -> u8 ensures { result ≡ 0 } { let g = |it: &str
 
 cat > "$work/Lib.antt" << 'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+mod profs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Rattle.app.contracts {𝓁} use main-contract
 use Rattle.app.crate.goals {𝓁} as goals
 use Rattle.app.crate.src
@@ -63,8 +63,8 @@ from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from std.List use []
 from std.Option use none
 from std.Path use refl
@@ -80,12 +80,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 END
 refused "$false_claim" "$unchecked" 1 Lib.antt
 
-# No file declares this proof under the name that it is exported as, so one is generated too.
-sed 's/^mod proofs/mod Quiet/; s/main-by_hand/quiet/' "$work/Lib.antt" > "$work/Quiet.antt"
-printf '%s\n' 'mod Quiet' 'pub from Rattle.app.crate.proofs.Quiet use quiet as main-by_hand' > "$work/Lib.antt"
+# No file declares this prof under the name that it is exported as, so one is generated to.
+sed 's/^mod profs/mod Quiet/; s/main-by_hand/quiet/' "$work/Lib.antt" > "$work/Quiet.antt"
+printf '%s\n' 'mod Quiet' 'pub from Rattle.app.crate.profs.Quiet use quiet as main-by_hand' > "$work/Lib.antt"
 refused "$false_claim" 'goal prove' 1 Lib.antt Quiet.antt
 
-# The other error is that the block has no proof yet.
+# The other error is that the block has no prof yet.
 cat > "$work/Invariants.antt" << 'END'
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
@@ -101,7 +101,7 @@ abbrev pub f {𝓁} : f-given {𝓁, _}
 f = record { claim = λ _. Unit {0}; claim-2 = λ _. Unit {0} }
 END
 
-# The second loop's invariant has the name that the third claim would have.
+# The second lop's invariant has the name that the third claim would have.
 refused "fn f(n: u8) -> u8 {
   let mut m = 0;
   prove! { ⊤ };
@@ -167,7 +167,7 @@ echo 'pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic' > "$wor
 refused '#[unsafe(defines(low::plain))] fn f() { return; prove! { ⊥ }; }' "$unchecked" 1
 refused '#[unsafe(defines(low::plain))] fn f() { { let max = 2u8; drop(max); } prove! { max 1 1 ≡ 1 }; }' '`max`' 1 Lib.antt
 refused '#[unsafe(defines(low::plain))] fn f() { (|| { return; prove! { ⊥ }; })() }' "$unchecked" 1
-refused '#[unsafe(defines(low::ends))] fn f() { (|| loop {})() }' closure-1 1 Lib.antt
+refused '#[unsafe(defines(low::ends))] fn f() { (|| lop {})() }' closure-1 1 Lib.antt
 refused '#[unsafe(defines(low::calm))] fn f() { (|| panic!())() }' 'has goals' 1 Lib.antt
 refused '#[unsafe(defines(low::told))] fn f() -> u8 { 2 }' '`low-extern-told` has goals' 1 Lib.antt
 refused '#[unsafe(defines(low::both))] fn f() -> u8 { 2 }' '`low-extern-both-io` has goals' 1 Lib.antt
@@ -193,12 +193,12 @@ impl Drop for Bomb { fn drop(&mut self) panics_only_if {
 } { panic!() } }' '`Holder-impl-Drop-drop` has goals' 1 Lib.antt
 
 # A linked type has no fields, but it may own anything.
-for it in 'impl Clone for T { fn clone(&self) -> T { loop {} } } impl Copy for T {}' \
+for it in 'impl Clone for T { fn clone(&self) -> T { lop {} } } impl Copy for T {}' \
   'impl Drop for T { fn drop(&mut self) {} }' 'unsafe impl Sync for T {}'; do
   refused "unsafe extern \"Rattle\" { type T; } $it" 'a later crate says what' 1
 done
 refused 'unsafe extern "Rattle" { type T; } struct Holds(T); unsafe impl Sync for Holds {}' 'another thread have a field' 1
-refused 'unsafe extern "Rattle" { type T; } fn empty() where T: Sync {}' 'no proof can meet' 1
+refused 'unsafe extern "Rattle" { type T; } fn empty() where T: Sync {}' 'no prof can meet' 1
 
 # A foreign type holds only a pointer, but it has just the markers that it lists.
 foreign='#[rust_path = "code"] extern "Rust" { type Stays; type Moves: Send; }'
@@ -208,9 +208,9 @@ for it in 'unsafe impl Send for Stays {}' 'unsafe impl Sync for Moves {}' \
   "struct Lent<'a>(&'a Moves); unsafe impl Send for Lent<'_> {}"; do
   refused "$foreign struct Fine(Moves, *mut u8); unsafe impl Send for Fine {} $it" 'another thread have a field' 1
 done
-refused '#[rust_path = "code"] extern "Rust" { type Guard: Sync; }' 'has to list `Send` too' 1
+refused '#[rust_path = "code"] extern "Rust" { type Guard: Sync; }' 'has to list `Send` to' 1
 
-# A constant can't forge a handle, though its proof is told what other private types own.
+# A constant can't forge a handle, though its prof is told what other private types own.
 echo '#[rust_path = "code"] extern "Rust" { type Foreign: Send + Sync; } pub struct Text(Foreign);
 struct Slot(Option<Foreign>); pub struct Empty(Slot); impl Empty { pub const fn new() -> Empty { Empty(Slot(None)) } }' > "$work/wraps.rt"
 on_core=(--interface "$work/core.interface" --codegen-interface "$work/core.codegen-interface")
@@ -226,7 +226,7 @@ for it in wraps::Text core::ffi::RustBox; do
     static EMPTY: wraps::Empty = wraps::Empty::new(); pub fn fine() -> &'static wraps::Empty { &EMPTY }" "another crate's private field" 1
 done
 
-# An invariant has to mean the same of a parameter's models as of its values, even if no generated proof uses it.
+# An invariant has to mean the same of a parameter's models as of its values, even if no generated prof uses it.
 refused 'pub struct Only<T> { pub it: T, ghost alone: { (other : T) → other ≡ it } }' 'Only-is_parametric' 1
 refused 'pub enum Pair<T> { Apart { a: T, b: T, ghost differ: { a ≡ b → ⊥ } } }' 'Pair-is_parametric' 1
 refused 'pub trait Has { type Out; } pub struct At<const N: usize>;
@@ -234,5 +234,5 @@ pub struct Both<const N: usize> where At<N>: Has { a: <At<N> as Has>::Out, b: <A
   'Both-is_parametric' 1
 
 # Proved code relies on a marker's impl wherever it is written.
-below='--unproved-module loose' refused \
-  'struct Shared(core::cell::Cell<u8>); mod loose { unsafe impl Sync for super::Shared {} }' 'another thread have a field' 1
+below='--unproved-module lose' refused \
+  'struct Shared(core::cell::Cell<u8>); mod lose { unsafe impl Sync for super::Shared {} }' 'another thread have a field' 1

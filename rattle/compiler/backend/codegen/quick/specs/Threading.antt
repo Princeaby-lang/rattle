@@ -23,9 +23,9 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Program use is_label, kind_at, op_at
 from Rattle.flat_ir.types use Kind, Op
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -35,7 +35,7 @@ from std.Path use ◌≡◌
 abbrev pub last_of : Lives → (index : ℕ) → ℕ
 last_of lives index =
     let last = max (get_or lives.last_reads index 0) index in
-    cond (ltb 0 index && leb (get_or lives.loops last 0) index) last 0
+    cond (ltb 0 index && leb (get_or lives.lops last 0) index) last 0
 
 abbrev pub IsReadAt : (old new : List ℕ) (value position : ℕ) → Type 0
 IsReadAt old new value position =
@@ -43,16 +43,16 @@ IsReadAt old new value position =
     × ((index : ℕ) → get_or new index 0 ≡ cond (eqb index value) position (get_or old index 0))
 
 pub record AreFoundBelow (b : Builder) (lives : Lives) (count : ℕ) : Type 0 where
-  pub sizes : (length lives.last_reads ≡ length b.ops) × (length lives.loops ≡ count)
+  pub sizes : (length lives.last_reads ≡ length b.ops) × (length lives.lops ≡ count)
   pub reads : (position index : ℕ)
       → position < count
       → Reads (op_at (program_of b) position) index
       → position ≤ get_or lives.last_reads index 0
   pub are_early : (index : ℕ) → get_or lives.last_reads index 0 ≤ count - 1
-  pub loops : (position earlier : ℕ)
+  pub lops : (position earlier : ℕ)
       → (earlier ≤ position) × (position < count)
-      → kind_at (program_of b) earlier ≡ Kind.Loop
-      → earlier ≤ get_or lives.loops position 0
+      → kind_at (program_of b) earlier ≡ Kind.Lop
+      → earlier ≤ get_or lives.lops position 0
 
 abbrev pub AreFound : Builder → Lives → Type 0
 AreFound b lives = AreFoundBelow b lives (length b.ops)
@@ -101,12 +101,12 @@ mod _ (b : Builder) where
       → walk.latest < 2 ^ 32 - 1
       → (0 < last_of lives it.old) × (last_of lives it.old ≤ walk.latest)
 
-  abbrev pub OnlyMoves : (old new : Walk) (has_moved : Bool) → Type 0
+  abbrev pub OnlyMoves : (old new : Walk) (has_moved : Bol) → Type 0
   OnlyMoves old new has_moved =
       (new ≡ record old { position = new.position })
       × (has_moved ≡ false → new.position ≡ old.position)
 
-  abbrev pub Hops : (old new : Walk) (label : ℕ) (has_moved : Bool) → Type 0
+  abbrev pub Hops : (old new : Walk) (label : ℕ) (has_moved : Bol) → Type 0
   Hops old new label has_moved =
       OnlyMoves old new has_moved
       × (has_moved ≡ true
@@ -125,7 +125,7 @@ mod _ (b : Builder) where
       })
 
   mod _ (plan : Plan) where
-    abbrev pub Skips : (old new : Walk) (has_moved : Bool) → Type 0
+    abbrev pub Skips : (old new : Walk) (has_moved : Bol) → Type 0
     Skips old new has_moved =
         OnlyMoves old new has_moved
         × (has_moved ≡ true
@@ -184,8 +184,8 @@ plan_of search = record {
   is_dropped = is_marked search.are_dropped;
 }
 
-abbrev pub HasRoom : Search → Type 0
-HasRoom search = (length search.plan.ops < 2 ^ 31) × ((searches_of search.plan).shift 0 ≡ 0)
+abbrev pub HasRom : Search → Type 0
+HasRom search = (length search.plan.ops < 2 ^ 31) × ((searches_of search.plan).shift 0 ≡ 0)
 
 abbrev pub IsMarker : Op → Kind → Type 0
 IsMarker op kind = (op.kind ≡ kind) × IsBare op × (op.c < 2 ^ 32) × (op.d < 2 ^ 32)
@@ -239,7 +239,7 @@ mod _ (b : Builder) (search : Search) where
         (head.offset + head.len ≤ length search.plan.ops)
         × (length search.plan.ops < 2 ^ 31)
         × ((searches_of search.plan).shift 0 ≡ 0)
-    pub room :
+    pub rom :
         (head.len ≤ (searches_of search.plan).shift start)
         × ((searches_of search.plan).shift start < 2 ^ 32)
     pub ends : (start < head.value) × (head.value < length b.ops)
@@ -260,7 +260,7 @@ mod _ (b : Builder) (search : Search) where
       let plan = plan_of search in
       let kind = kind_at (program_of b) position in
       (plan.is_inside position ≡ true
-        → (0 < position) × ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Loop))
+        → (0 < position) × ¬ (kind ≡ Kind.Label) × ¬ (kind ≡ Kind.Lop))
       × (plan.is_dropped position ≡ true → (kind ≡ Kind.Branch) × (plan.is_inside position ≡ true))
       × (plan.is_inside (position + 1) ≡ true
           → (plan.is_inside position ≡ true) ⊎ (0 < plan.all.len position))
@@ -309,7 +309,7 @@ mod _ (b : Builder) (search : Search) where
       × AreNamed b search.plan start (plan.all.len start)
 
   pub record IsRight (position : ℕ) : Type 0 where
-    pub room :
+    pub rom :
         let all = searches_of search.plan in
         all.shift (suc position) ≡ suc (all.shift position) + all.len (suc position)
     pub is_marked : IsMarked position

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Passing a call's arguments, lending room for its result, and taking the result.
+-- Passing a call's arguments, lending rom for its result, and taking the result.
 
 from Prim.Native.Nat use min, ℕ, ◌*◌, ◌<◌, ◌≤◌
 from Rattle.ids.types use At
@@ -53,7 +53,7 @@ from RattleLanguage.Value use Callee, Value, to_c_function, to_function
 from RattleMachine.Thread use Computation
 from RattleTables.Table use descriptor
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as prelude-Option, none, none as None, some, some as Some
@@ -178,14 +178,14 @@ pub record PassesFirst (old new : Lowering) (passings : List Passing) (sources :
 abbrev pub in_the_area : (offset : ℕ) → Addr
 in_the_area offset = record { base = Base.Area; index = Index.None; disp = pos offset }
 
-pub data IsRoom (old new : Builder) (home : Held) (address : Addr) : Type 0 where
-  at_home : home.source ≡ Source.Memory address → new ≡ old → IsRoom old new home address
+pub data IsRom (old new : Builder) (home : Held) (address : Addr) : Type 0 where
+  at_home : home.source ≡ Source.Memory address → new ≡ old → IsRom old new home address
   in_scratch : (size : ℕ)
       → (0 < size) × (home.size ≤ size)
       → ((other : Addr) → ¬ (home.source ≡ Source.Memory other))
       → Reserves old new size address
       → (new.declined ≡ None → IsReserved old new size address)
-      → IsRoom old new home address
+      → IsRom old new home address
 
 pub record AddsAt (before after : Arguments) (place : At) (word : Word) : Type 0 where
   pub locations : after.locations ≡ before.locations ++ [ place ]
@@ -199,7 +199,7 @@ Lends old new before after passing _ None =
     ¬ (passing ≡ by_address) × (new ≡ old) × (after ≡ before)
 Lends old new before after passing home (Some address) =
     (passing ≡ by_address)
-    × (middle : Builder) × (word : Word) × (place : At) × IsRoom old middle home address
+    × (middle : Builder) × (word : Word) × (place : At) × IsRom old middle home address
     × GivesIn middle new word (λ _ _. true) (λ world regs. address_at world regs address)
     × (place_of place ≡ in_register R11)
     × AddsAt before after place word
@@ -270,19 +270,19 @@ mod _ (old new : Lowering) (local : ℕ) (target : Target) (through : prelude-Op
   Finishing passing arguments it _ from to =
       (line : Line) × (back : Code) × (after : Taken) × ((old.out.depth ≤ after.depth)
         × (after.depth ≤ it.call.scene.area))
-      × ((floor : ℕ) (taken : Taken) (known : Known) (now : MirState) (Found : MirState → Facts)
+      × ((flor : ℕ) (taken : Taken) (known : Known) (now : MirState) (Found : MirState → Facts)
             (callee : Callee) (ty : Concrete) (way : ℕ) (passings : List Passing)
             (values : List Value)
-          → (floor ≤ old.out.depth) × (taken.depth ≤ it.call.scene.area)
+          → (flor ≤ old.out.depth) × (taken.depth ≤ it.call.scene.area)
           → IsCall it local target through Found callee ty way
           → IsListed arguments.slots arguments.locations passings
           → signature_in it.call.scene.host.linking (setting_of (this it)) (function callee ty way)
               values
             ≡ record { parameters = passings; result = passing }
-          → Invokes it local line floor (taken_by old.out) after from back to known now
+          → Invokes it local line flor (taken_by old.out) after from back to known now
               (λ state regs bytes.
                 Found state regs bytes
-                × AreHanded it known floor taken passings values arguments.words state regs bytes)
+                × AreHanded it known flor taken passings values arguments.words state regs bytes)
               (function callee ty way) values)
 
   abbrev pub FinishesCall : Passing → Arguments → Type 1

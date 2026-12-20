@@ -12,9 +12,9 @@ from Rattle.mir.specs.Internal.Sound use
     Checks, ChecksAfter, Owed, Pays, element_of, is_sound, owed_of, size_of, sound_within
 from RattleLanguage.Options use all
 from RattleLemmas.Options use option_to_list
-from RattleLemmas.Proofs.Lists.Sums use sum_by-push
+from RattleLemmas.Profs.Lists.Sums use sum_by-push
 from native.List use length
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, sym, ◌≡◌
@@ -51,7 +51,7 @@ pub accepts_none : (element : Shape) (f : Test) (n : ℕ) (input : Bytes)
     → accepts_each element f n input ≡ true
 accepts_none _ _ _ _ none = rw none
 
-pub all_with_last : (test : Raw → Bool) (lists : List Raw) (last : Raw)
+pub all_with_last : (test : Raw → Bol) (lists : List Raw) (last : Raw)
     → all test (lists ++ [ last ]) ≡ (all test lists && test last)
 all_with_last test [] last = grind_qf
 all_with_last test (first ∷ others) last = grind_qf (all_with_last test others last)
@@ -75,11 +75,11 @@ mod _ (next : Raw) (old new others : List Raw) where
       grind_qf only
         (all_with_last (is_sound Kind.constants) new last, sum_by-push size_of new last))
 
-pub all_of_none : (test : Raw → Bool) (lists : List Raw) → length lists ≡ 0 → all test lists ≡ true
+pub all_of_none : (test : Raw → Bol) (lists : List Raw) → length lists ≡ 0 → all test lists ≡ true
 all_of_none _ [] _ = refl
 all_of_none _ (_ ∷ _) never = absurd omega
 
-pub ChecksAfter-end : {so_far result : Bool} {old new : Bytes} {owed_old owed_new : Owed}
+pub ChecksAfter-end : {so_far result : Bol} {old new : Bytes} {owed_old owed_new : Owed}
     → result ≡ so_far
     → new ≡ old
     → owed_new ≡ owed_old
@@ -88,7 +88,7 @@ unfolding end
 ChecksAfter-end same rest owed = record { goes_on = grind_qf; stops = grind_qf }
 
 pub ChecksAfter-both :
-    (first second : Shape) {so_far between result : Bool} {old middle new : Bytes}
+    (first second : Shape) {so_far between result : Bol} {old middle new : Bytes}
     {owed_old owed_middle owed_new : Owed}
     → ChecksAfter so_far first between old middle owed_old owed_middle
     → ChecksAfter between second result middle new owed_middle owed_new
@@ -103,7 +103,7 @@ pub ruleset checking = (ChecksAfter-end, ChecksAfter-both, sym)
 
 pub Checks-one_of :
     (variants : List (List Shape)) (owed_old owed_new : Owed) (tag : ℕ) (old middle : Bytes)
-    {result : Bool} {new : Bytes}
+    {result : Bol} {new : Bytes}
     → true ≡ has_bytes 1 old
     → Reads byte tag old middle
     → ChecksAfter true (variant tag 0 variants) result middle new owed_old owed_new

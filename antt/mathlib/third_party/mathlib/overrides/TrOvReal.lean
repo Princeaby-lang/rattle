@@ -1,6 +1,6 @@
 -- Copyright (c) 2018 Mario Carneiro. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Mario Carneiro, Floris van Doorn
+-- Authors: Mario Carneiro, Floris van Dorn
 -- Copyright (c) 2018 Mario Carneiro. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Mario Carneiro, Robert Y. Lewis
@@ -12,7 +12,7 @@
 -- Authors: Mario Carneiro
 -- Copyright (c) 2019 Johan Commelin. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Johan Commelin, Floris van Doorn, Yaël Dillies
+-- Authors: Johan Commelin, Floris van Dorn, Yaël Dillies
 -- Copyright (c) 2021 Yury Kudryashov. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Yury Kudryashov
@@ -79,9 +79,9 @@ open TrBase.Real (rat)
 
 namespace Real end Real
 namespace TrOv.Real
-open CauSeq CauSeq.Completion _root_.Real
+open CauSeq CauSeq.Completion _rot_.Real
 
-/-! Mathlib's private operations, which some proofs name where an instance was unfolded -/
+/-! Mathlib's private operations, which some profs name where an instance was unfolded -/
 abbrev zero : ℝ := TrBase.Real.zero
 abbrev one : ℝ := TrBase.Real.one
 abbrev add : ℝ → ℝ → ℝ := TrBase.Real.add
@@ -106,20 +106,20 @@ instance instIntCast : IntCast ℝ where intCast z := rat z
 instance instNNRatCast : NNRatCast ℝ where nnratCast q := rat q
 instance instRatCast : RatCast ℝ where ratCast q := rat q
 
-theorem _root_.Real.Cut.zero_add (a : ℝ) : 0 + a = a := (TrBase.Real.add_comm _ a).trans (TrBase.Real.add_zero a)
-theorem _root_.Real.Cut.neg_add_cancel (a : ℝ) : -a + a = 0 := (TrBase.Real.add_comm _ a).trans (TrBase.Real.add_neg a)
-theorem _root_.Real.Cut.one_mul (a : ℝ) : 1 * a = a := (TrBase.Real.mul_comm _ a).trans (TrBase.Real.mul_one a)
-theorem _root_.Real.Cut.add_mul (a b c : ℝ) : (a + b) * c = a * c + b * c :=
+theorem _rot_.Real.Cut.zero_add (a : ℝ) : 0 + a = a := (TrBase.Real.add_comm _ a).trans (TrBase.Real.add_zero a)
+theorem _rot_.Real.Cut.neg_add_cancel (a : ℝ) : -a + a = 0 := (TrBase.Real.add_comm _ a).trans (TrBase.Real.add_neg a)
+theorem _rot_.Real.Cut.one_mul (a : ℝ) : 1 * a = a := (TrBase.Real.mul_comm _ a).trans (TrBase.Real.mul_one a)
+theorem _rot_.Real.Cut.add_mul (a b c : ℝ) : (a + b) * c = a * c + b * c :=
   (TrBase.Real.mul_comm _ c).trans ((TrBase.Real.mul_add c a b).trans
     (congrArg₂ TrBase.Real.add (TrBase.Real.mul_comm c a) (TrBase.Real.mul_comm c b)))
-theorem _root_.Real.Cut.mul_zero (a : ℝ) : a * 0 = 0 :=
+theorem _rot_.Real.Cut.mul_zero (a : ℝ) : a * 0 = 0 :=
   calc a * 0 = a * 0 + (a * 0 + -(a * 0)) :=
         ((congrArg (TrBase.Real.add _) (TrBase.Real.add_neg _)).trans (TrBase.Real.add_zero _)).symm
     _ = a * 0 + a * 0 + -(a * 0) := (TrBase.Real.add_assoc _ _ _).symm
     _ = a * (0 + 0) + -(a * 0) := congrArg (· + -(a * 0)) (TrBase.Real.mul_add a _ _).symm
     _ = a * 0 + -(a * 0) := congrArg (fun z => a * z + -(a * 0)) (TrBase.Real.add_zero _)
     _ = 0 := TrBase.Real.add_neg _
-theorem _root_.Real.Cut.zero_mul (a : ℝ) : 0 * a = 0 := (TrBase.Real.mul_comm _ a).trans (Cut.mul_zero a)
+theorem _rot_.Real.Cut.zero_mul (a : ℝ) : 0 * a = 0 := (TrBase.Real.mul_comm _ a).trans (Cut.mul_zero a)
 
 instance commRing : CommRing ℝ where
   natCast n := rat n
@@ -166,7 +166,7 @@ instance instSemigroup : Semigroup ℝ := by infer_instance
 instance instLT : LT ℝ := ⟨TrBase.Real.lt⟩
 instance instLE : LE ℝ := ⟨TrBase.Real.le⟩
 
-theorem _root_.Real.Cut.le_iff_lt_or_eq {x y : ℝ} : x ≤ y ↔ x < y ∨ x = y :=
+theorem _rot_.Real.Cut.le_iff_lt_or_eq {x y : ℝ} : x ≤ y ↔ x < y ∨ x = y :=
   (TrBase.Real.le_iff x y).trans
     ⟨fun h => (TrBase.Real.lt_total x y).elim Or.inl fun k => Or.inr (k.resolve_right h),
       fun h k => h.elim (fun h => TrBase.Real.lt_irrefl x (TrBase.Real.lt_trans x y x h k))
@@ -174,15 +174,15 @@ theorem _root_.Real.Cut.le_iff_lt_or_eq {x y : ℝ} : x ≤ y ↔ x < y ∨ x = 
 
 theorem le_def' {x y : ℝ} : x ≤ y ↔ x < y ∨ x = y := Cut.le_iff_lt_or_eq
 
-theorem _root_.Real.Cut.lt_iff_le_not_ge (a b : ℝ) : a < b ↔ a ≤ b ∧ ¬ b ≤ a :=
+theorem _rot_.Real.Cut.lt_iff_le_not_ge (a b : ℝ) : a < b ↔ a ≤ b ∧ ¬ b ≤ a :=
   ⟨fun h => ⟨Cut.le_iff_lt_or_eq.2 (Or.inl h), fun k => (TrBase.Real.le_iff b a).1 k h⟩,
     fun h => Classical.byContradiction fun n => h.2 ((TrBase.Real.le_iff b a).2 n)⟩
-theorem _root_.Real.Cut.le_refl (a : ℝ) : a ≤ a := Cut.le_iff_lt_or_eq.2 (Or.inr rfl)
-theorem _root_.Real.Cut.le_trans (a b c : ℝ) (h : a ≤ b) (k : b ≤ c) : a ≤ c :=
+theorem _rot_.Real.Cut.le_refl (a : ℝ) : a ≤ a := Cut.le_iff_lt_or_eq.2 (Or.inr rfl)
+theorem _rot_.Real.Cut.le_trans (a b c : ℝ) (h : a ≤ b) (k : b ≤ c) : a ≤ c :=
   (Cut.le_iff_lt_or_eq.1 h).elim
     (fun h => (TrBase.Real.le_iff a c).2 fun l => (TrBase.Real.le_iff b c).1 k (TrBase.Real.lt_trans c a b l h))
     fun e => e ▸ k
-theorem _root_.Real.Cut.le_antisymm (a b : ℝ) (h : a ≤ b) (k : b ≤ a) : a = b :=
+theorem _rot_.Real.Cut.le_antisymm (a b : ℝ) (h : a ≤ b) (k : b ≤ a) : a = b :=
   (Cut.le_iff_lt_or_eq.1 h).resolve_left ((TrBase.Real.le_iff b a).1 k)
 
 instance partialOrder : PartialOrder ℝ where
@@ -213,19 +213,19 @@ instance instIsOrderedCancelAddMonoid : IsOrderedCancelAddMonoid ℝ := inferIns
 instance instMax : Max ℝ := ⟨TrBase.Real.max⟩
 instance instMin : Min ℝ := ⟨TrBase.Real.min⟩
 
-theorem _root_.Real.Cut.le_total (a b : ℝ) : a ≤ b ∨ b ≤ a :=
+theorem _rot_.Real.Cut.le_total (a b : ℝ) : a ≤ b ∨ b ≤ a :=
   (TrBase.Real.lt_total a b).elim (fun h => Or.inl (le_of_lt h)) fun h =>
     h.elim (fun e => Or.inl e.le) fun h => Or.inr (le_of_lt h)
-theorem _root_.Real.Cut.le_sup_left (a b : ℝ) : a ≤ a ⊔ b := ((TrBase.Real.max_le a b _).1 (Cut.le_refl _)).1
-theorem _root_.Real.Cut.le_sup_right (a b : ℝ) : b ≤ a ⊔ b := ((TrBase.Real.max_le a b _).1 (Cut.le_refl _)).2
-theorem _root_.Real.Cut.sup_le (a b c : ℝ) (h : a ≤ c) (k : b ≤ c) : a ⊔ b ≤ c := (TrBase.Real.max_le a b c).2 ⟨h, k⟩
-theorem _root_.Real.Cut.inf_le_left (a b : ℝ) : a ⊓ b ≤ a := ((TrBase.Real.le_min a b _).1 (Cut.le_refl _)).1
-theorem _root_.Real.Cut.inf_le_right (a b : ℝ) : a ⊓ b ≤ b := ((TrBase.Real.le_min a b _).1 (Cut.le_refl _)).2
-theorem _root_.Real.Cut.le_inf (a b c : ℝ) (h : a ≤ b) (k : a ≤ c) : a ≤ b ⊓ c := (TrBase.Real.le_min b c a).2 ⟨h, k⟩
+theorem _rot_.Real.Cut.le_sup_left (a b : ℝ) : a ≤ a ⊔ b := ((TrBase.Real.max_le a b _).1 (Cut.le_refl _)).1
+theorem _rot_.Real.Cut.le_sup_right (a b : ℝ) : b ≤ a ⊔ b := ((TrBase.Real.max_le a b _).1 (Cut.le_refl _)).2
+theorem _rot_.Real.Cut.sup_le (a b c : ℝ) (h : a ≤ c) (k : b ≤ c) : a ⊔ b ≤ c := (TrBase.Real.max_le a b c).2 ⟨h, k⟩
+theorem _rot_.Real.Cut.inf_le_left (a b : ℝ) : a ⊓ b ≤ a := ((TrBase.Real.le_min a b _).1 (Cut.le_refl _)).1
+theorem _rot_.Real.Cut.inf_le_right (a b : ℝ) : a ⊓ b ≤ b := ((TrBase.Real.le_min a b _).1 (Cut.le_refl _)).2
+theorem _rot_.Real.Cut.le_inf (a b c : ℝ) (h : a ≤ b) (k : a ≤ c) : a ≤ b ⊓ c := (TrBase.Real.le_min b c a).2 ⟨h, k⟩
 
 open scoped Classical in
 /-- The order comes first, so that the lattice is the one that the order gives. -/
-@[reducible] def _root_.Real.Cut.linearOrder : LinearOrder ℝ :=
+@[reducible] def _rot_.Real.Cut.linearOrder : LinearOrder ℝ :=
   @Lattice.toLinearOrder ℝ
     { sup := (· ⊔ ·)
       le_sup_left := Cut.le_sup_left
@@ -250,12 +250,12 @@ instance instIsDomain : IsDomain ℝ := IsStrictOrderedRing.isDomain
 
 instance instDivInvMonoid : DivInvMonoid ℝ where
 
-theorem _root_.Real.Cut.ratCast_def (q : ℚ) : (q : ℝ) = q.num / q.den := by
+theorem _rot_.Real.Cut.ratCast_def (q : ℚ) : (q : ℝ) = q.num / q.den := by
   have e : (q : ℝ) * q.den = q.num := (TrBase.Real.rat_mul q q.den).symm.trans (congrArg rat q.mul_den_eq_num)
   have i : (q.den : ℝ) * (q.den : ℝ)⁻¹ = 1 := TrBase.Real.mul_inv _ (Nat.cast_ne_zero.2 q.den_nz)
   rw [div_eq_mul_inv, ← e, mul_assoc, i, mul_one]
 
-theorem _root_.Real.Cut.nnratCast_def (q : ℚ≥0) : (q : ℝ) = q.num / q.den := by
+theorem _rot_.Real.Cut.nnratCast_def (q : ℚ≥0) : (q : ℝ) = q.num / q.den := by
   show ((q : ℚ) : ℝ) = _
   rw [Cut.ratCast_def, NNRat.num_coe, NNRat.den_coe, Int.cast_natCast]
 
@@ -275,13 +275,13 @@ theorem ratCast_lt {x y : ℚ} : (x : ℝ) < (y : ℝ) ↔ x < y := Rat.cast_lt
 
 /-! Cauchy sequences of rationals -/
 
-theorem _root_.Real.Cut.exists_rat_pos_lt {ε : ℝ} (h : 0 < ε) : ∃ δ : ℚ, 0 < δ ∧ (δ : ℝ) < ε := by
+theorem _rot_.Real.Cut.exists_rat_pos_lt {ε : ℝ} (h : 0 < ε) : ∃ δ : ℚ, 0 < δ ∧ (δ : ℝ) < ε := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ε⁻¹ < n := TrBase.Real.below_whole _
   have n0 : (0 : ℝ) < n := (inv_pos.2 h).trans hn
   exact ⟨(n : ℚ)⁻¹, inv_pos.2 (Nat.cast_pos.2 (Nat.cast_pos.1 n0)), by
     rw [Rat.cast_inv, Rat.cast_natCast]; exact inv_lt_of_inv_lt₀ h hn⟩
 
-theorem _root_.Real.Cut.exists_floor (x : ℝ) : ∃ z : ℤ, (z : ℝ) ≤ x ∧ x < z + 1 := by
+theorem _rot_.Real.Cut.exists_flor (x : ℝ) : ∃ z : ℤ, (z : ℝ) ≤ x ∧ x < z + 1 := by
   obtain ⟨m, hm⟩ : ∃ m : ℕ, -x < m := TrBase.Real.below_whole _
   obtain ⟨n, hn⟩ : ∃ n : ℕ, x + m < n := TrBase.Real.below_whole _
   induction n with
@@ -294,26 +294,26 @@ theorem _root_.Real.Cut.exists_floor (x : ℝ) : ∃ z : ℤ, (z : ℝ) ≤ x �
       · rw [sub_add_eq_add_sub, lt_sub_iff_add_lt, ← Nat.cast_succ]; exact hn
 
 /-- a Cauchy sequence of rationals, as one of reals -/
-def _root_.Real.Cut.lift (f : CauSeq ℚ abs) : CauSeq ℝ abs :=
+def _rot_.Real.Cut.lift (f : CauSeq ℚ abs) : CauSeq ℝ abs :=
   ⟨fun i => f i, fun _ ε0 =>
     let ⟨δ, δ0, δε⟩ := Cut.exists_rat_pos_lt ε0
     (f.2 δ δ0).imp fun i hi j ij => lt_trans (by
       rw [← Rat.cast_sub, ← Rat.cast_abs]; exact Rat.cast_lt.2 (hi j ij)) δε⟩
 
-theorem _root_.Real.Cut.lift_add (f g : CauSeq ℚ abs) : Cut.lift (f + g) = Cut.lift f + Cut.lift g :=
+theorem _rot_.Real.Cut.lift_add (f g : CauSeq ℚ abs) : Cut.lift (f + g) = Cut.lift f + Cut.lift g :=
   CauSeq.ext fun _ => Rat.cast_add _ _
-theorem _root_.Real.Cut.lift_mul (f g : CauSeq ℚ abs) : Cut.lift (f * g) = Cut.lift f * Cut.lift g :=
+theorem _rot_.Real.Cut.lift_mul (f g : CauSeq ℚ abs) : Cut.lift (f * g) = Cut.lift f * Cut.lift g :=
   CauSeq.ext fun _ => Rat.cast_mul _ _
-theorem _root_.Real.Cut.lift_neg (f : CauSeq ℚ abs) : Cut.lift (-f) = -Cut.lift f :=
+theorem _rot_.Real.Cut.lift_neg (f : CauSeq ℚ abs) : Cut.lift (-f) = -Cut.lift f :=
   CauSeq.ext fun _ => Rat.cast_neg _
-theorem _root_.Real.Cut.lift_sub (f g : CauSeq ℚ abs) : Cut.lift (f - g) = Cut.lift f - Cut.lift g :=
+theorem _rot_.Real.Cut.lift_sub (f g : CauSeq ℚ abs) : Cut.lift (f - g) = Cut.lift f - Cut.lift g :=
   CauSeq.ext fun _ => Rat.cast_sub _ _
-theorem _root_.Real.Cut.lift_sup (f g : CauSeq ℚ abs) : Cut.lift (f ⊔ g) = Cut.lift f ⊔ Cut.lift g :=
+theorem _rot_.Real.Cut.lift_sup (f g : CauSeq ℚ abs) : Cut.lift (f ⊔ g) = Cut.lift f ⊔ Cut.lift g :=
   CauSeq.ext fun _ => Rat.cast_max _ _
-theorem _root_.Real.Cut.lift_inf (f g : CauSeq ℚ abs) : Cut.lift (f ⊓ g) = Cut.lift f ⊓ Cut.lift g :=
+theorem _rot_.Real.Cut.lift_inf (f g : CauSeq ℚ abs) : Cut.lift (f ⊓ g) = Cut.lift f ⊓ Cut.lift g :=
   CauSeq.ext fun _ => Rat.cast_min _ _
 
-theorem _root_.Real.Cut.lift_equiv {f g : CauSeq ℚ abs} : Cut.lift f ≈ Cut.lift g ↔ f ≈ g := by
+theorem _rot_.Real.Cut.lift_equiv {f g : CauSeq ℚ abs} : Cut.lift f ≈ Cut.lift g ↔ f ≈ g := by
   have cast (j : ℕ) : |(Cut.lift f - Cut.lift g : CauSeq ℝ abs) j| = (|(f - g : CauSeq ℚ abs) j| : ℚ) := by
     rw [← Cut.lift_sub, Rat.cast_abs]; rfl
   refine ⟨fun h ε ε0 => (h ε (Rat.cast_pos.2 ε0)).imp fun i hi j ij => ?_, fun h ε ε0 => ?_⟩
@@ -321,26 +321,26 @@ theorem _root_.Real.Cut.lift_equiv {f g : CauSeq ℚ abs} : Cut.lift f ≈ Cut.l
   · obtain ⟨δ, δ0, δε⟩ := Cut.exists_rat_pos_lt ε0
     exact (h δ δ0).imp fun i hi j ij => ((cast j).trans_lt (Rat.cast_lt.2 (hi j ij))).trans δε
 
-theorem _root_.Real.Cut.lift_lt {f g : CauSeq ℚ abs} : Cut.lift f < Cut.lift g ↔ f < g := by
+theorem _rot_.Real.Cut.lift_lt {f g : CauSeq ℚ abs} : Cut.lift f < Cut.lift g ↔ f < g := by
   show CauSeq.Pos _ ↔ CauSeq.Pos _
   rw [← Cut.lift_sub]
   refine ⟨fun ⟨K, K0, h⟩ => ?_, fun ⟨K, K0, h⟩ => ⟨K, Rat.cast_pos.2 K0, h.imp fun i hi j ij => Rat.cast_le.2 (hi j ij)⟩⟩
   obtain ⟨δ, δ0, δK⟩ := Cut.exists_rat_pos_lt K0
   exact ⟨δ, δ0, h.imp fun i hi j ij => Rat.cast_le.1 (δK.le.trans (hi j ij))⟩
 
-theorem _root_.Real.Cut.some_below (f : CauSeq ℝ abs) : ∃ x, ∃ i, ∀ j ≥ i, x ≤ f j :=
+theorem _rot_.Real.Cut.some_below (f : CauSeq ℝ abs) : ∃ x, ∃ i, ∀ j ≥ i, x ≤ f j :=
   let ⟨r, h⟩ := f.bounded
   ⟨-r, 0, fun j _ => (abs_lt.1 (h j)).1.le⟩
 
-theorem _root_.Real.Cut.some_above (f : CauSeq ℝ abs) : ∃ c, ∀ x, (∃ i, ∀ j ≥ i, x ≤ f j) → x ≤ c :=
+theorem _rot_.Real.Cut.some_above (f : CauSeq ℝ abs) : ∃ c, ∀ x, (∃ i, ∀ j ≥ i, x ≤ f j) → x ≤ c :=
   let ⟨r, h⟩ := f.bounded
   ⟨r, fun _ ⟨i, hi⟩ => (hi i le_rfl).trans (abs_lt.1 (h i)).2.le⟩
 
 /-- the limit: the supremum of what the sequence stays above from some place on -/
-def _root_.Real.Cut.lim (f : CauSeq ℝ abs) : ℝ :=
+def _rot_.Real.Cut.lim (f : CauSeq ℝ abs) : ℝ :=
   TrBase.Real.sup (fun x => ∃ i, ∀ j ≥ i, x ≤ f j) (Cut.some_below f) (Cut.some_above f)
 
-theorem _root_.Real.Cut.equiv_lim (f : CauSeq ℝ abs) : f ≈ const abs (Cut.lim f) := by
+theorem _rot_.Real.Cut.equiv_lim (f : CauSeq ℝ abs) : f ≈ const abs (Cut.lim f) := by
   intro ε ε0
   obtain ⟨i, h⟩ := f.cauchy₃ (half_pos ε0)
   refine ⟨i, fun j ij => ?_⟩
@@ -351,10 +351,10 @@ theorem _root_.Real.Cut.equiv_lim (f : CauSeq ℝ abs) : f ≈ const abs (Cut.li
       (sub_le_iff_le_add'.1 (abs_sub_lt_iff.1 (h j ij _ (le_max_right k j))).1.le)
   exact (abs_sub_le_iff.2 ⟨sub_le_comm.1 lo, sub_le_iff_le_add'.2 hi⟩).trans_lt (half_lt_self ε0)
 
-theorem _root_.Real.Cut.lim_eq {f : CauSeq ℝ abs} {x : ℝ} (h : f ≈ const abs x) : Cut.lim f = x :=
+theorem _rot_.Real.Cut.lim_eq {f : CauSeq ℝ abs} {x : ℝ} (h : f ≈ const abs x) : Cut.lim f = x :=
   const_equiv.1 (Setoid.trans (Setoid.symm (Cut.equiv_lim f)) h)
 
-theorem _root_.Real.Cut.lim_lift_eq {f g : CauSeq ℚ abs} : Cut.lim (Cut.lift f) = Cut.lim (Cut.lift g) ↔ f ≈ g :=
+theorem _rot_.Real.Cut.lim_lift_eq {f g : CauSeq ℚ abs} : Cut.lim (Cut.lift f) = Cut.lim (Cut.lift g) ↔ f ≈ g :=
   ⟨fun e => Cut.lift_equiv.1 (Setoid.trans (e ▸ Cut.equiv_lim _) (Setoid.symm (Cut.equiv_lim _))),
     fun h => Cut.lim_eq (Setoid.trans (Cut.lift_equiv.2 h) (Cut.equiv_lim _))⟩
 
@@ -367,16 +367,16 @@ theorem ofCauchy.inj {cauchy cauchy_1 : Cauchy (abs : ℚ → ℚ)} : ofCauchy c
 theorem ofCauchy.injEq (cauchy cauchy_1 : Cauchy (abs : ℚ → ℚ)) : (ofCauchy cauchy = ofCauchy cauchy_1) = (cauchy = cauchy_1) :=
   propext ⟨ofCauchy.inj, congrArg ofCauchy⟩
 
-theorem _root_.Real.Cut.exists_rat_near (x : ℝ) (n : ℕ) : ∃ q : ℚ, |(q : ℝ) - x| < ((n + 1 : ℕ) : ℝ)⁻¹ := by
+theorem _rot_.Real.Cut.exists_rat_near (x : ℝ) (n : ℕ) : ∃ q : ℚ, |(q : ℝ) - x| < ((n + 1 : ℕ) : ℝ)⁻¹ := by
   have n0 : (0 : ℝ) < (n + 1 : ℕ) := Nat.cast_pos.2 n.succ_pos
-  obtain ⟨z, lo, hi⟩ := Cut.exists_floor (x * (n + 1 : ℕ))
+  obtain ⟨z, lo, hi⟩ := Cut.exists_flor (x * (n + 1 : ℕ))
   refine ⟨z / (n + 1 : ℕ), ?_⟩
   rw [Rat.cast_div, Rat.cast_intCast, Rat.cast_natCast, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 ((div_le_iff₀ n0).2 lo)),
     sub_lt_iff_lt_add', ← one_div, ← add_div]
   exact (lt_div_iff₀ n0).2 hi
 
-theorem _root_.Real.Cut.ofCauchy_surjective (x : ℝ) : ∃ c, ofCauchy c = x := by
-  choose f hf using Cut.exists_rat_near x
+theorem _rot_.Real.Cut.ofCauchy_surjective (x : ℝ) : ∃ c, ofCauchy c = x := by
+  chose f hf using Cut.exists_rat_near x
   have near : ∀ ε > (0 : ℝ), ∃ i, ∀ j ≥ i, |(f j : ℝ) - x| < ε := fun ε ε0 => by
     obtain ⟨n, hn⟩ : ∃ n : ℕ, ε⁻¹ < n := TrBase.Real.below_whole _
     exact ⟨n, fun j nj => (hf j).trans (inv_lt_of_inv_lt₀ ε0 (hn.trans_le (Nat.cast_le.2 (nj.trans j.le_succ))))⟩
@@ -385,10 +385,10 @@ theorem _root_.Real.Cut.ofCauchy_surjective (x : ℝ) : ∃ c, ofCauchy c = x :=
       (Rat.cast_lt (K := ℝ)).1 (by rw [Rat.cast_abs, Rat.cast_sub]; exact hi j ij)
   exact ⟨CauSeq.Completion.mk ⟨f, cau⟩, Cut.lim_eq near⟩
 
-def cauchy (self : ℝ) : Cauchy (abs : ℚ → ℚ) := Classical.choose (Cut.ofCauchy_surjective self)
+def cauchy (self : ℝ) : Cauchy (abs : ℚ → ℚ) := Classical.chose (Cut.ofCauchy_surjective self)
 
-theorem _root_.Real.ofCauchy_cauchy (x : ℝ) : ofCauchy x.cauchy = x := Classical.choose_spec (Cut.ofCauchy_surjective x)
-theorem _root_.Real.cauchy_ofCauchy (c : Cauchy (abs : ℚ → ℚ)) : (ofCauchy c).cauchy = c := ofCauchy.inj (ofCauchy_cauchy _)
+theorem _rot_.Real.ofCauchy_cauchy (x : ℝ) : ofCauchy x.cauchy = x := Classical.chose_spec (Cut.ofCauchy_surjective x)
+theorem _rot_.Real.cauchy_ofCauchy (c : Cauchy (abs : ℚ → ℚ)) : (ofCauchy c).cauchy = c := ofCauchy.inj (ofCauchy_cauchy _)
 
 universe u
 def «rec» {motive : ℝ → Sort u} (ofCauchy : ∀ cauchy, motive (TrOv.Real.ofCauchy cauchy)) (t : ℝ) : motive t :=
@@ -422,7 +422,7 @@ theorem ofCauchy_mul (a b) : ofCauchy (a * b) = ofCauchy a * ofCauchy b :=
     rw [Cut.lift_mul, const_mul]; exact mul_equiv_mul (Cut.equiv_lim _) (Cut.equiv_lim _)
 theorem ofCauchy_inv {f} : ofCauchy f⁻¹ = (ofCauchy f)⁻¹ := by
   by_cases h : f = 0
-  · rw [h, CauSeq.Completion.inv_zero, ofCauchy_zero, _root_.inv_zero]
+  · rw [h, CauSeq.Completion.inv_zero, ofCauchy_zero, _rot_.inv_zero]
   · exact eq_inv_of_mul_eq_one_left (by rw [← ofCauchy_mul, CauSeq.Completion.inv_mul_cancel h, ofCauchy_one])
 theorem ofCauchy_sup (a b) : ofCauchy ⟦a ⊔ b⟧ = ofCauchy ⟦a⟧ ⊔ ofCauchy ⟦b⟧ :=
   Cut.lim_eq <| by rw [Cut.lift_sup]; exact sup_equiv_sup (Cut.equiv_lim _) (Cut.equiv_lim _)
@@ -471,7 +471,7 @@ theorem mk_const {x : ℚ} : mk (const abs x) = x := ofCauchy_ratCast x
 
 instance instArchimedean : Archimedean ℝ := archimedean_iff_nat_lt.2 TrBase.Real.below_whole
 
-theorem _root_.Real.Cut.isLUB_sup {s : Set ℝ} (hne : s.Nonempty) (hbdd : BddAbove s) :
+theorem _rot_.Real.Cut.isLUB_sup {s : Set ℝ} (hne : s.Nonempty) (hbdd : BddAbove s) :
     IsLUB s (TrBase.Real.sup (· ∈ s) hne hbdd) :=
   ⟨TrBase.Real.le_sup _ hne hbdd, TrBase.Real.sup_le _ hne hbdd⟩
 
@@ -483,8 +483,8 @@ instance instSupSet : SupSet ℝ :=
 
 open scoped Classical in
 theorem sSup_def (s : Set ℝ) :
-    sSup s = if h : s.Nonempty ∧ BddAbove s then Classical.choose (exists_isLUB h.1 h.2) else 0 :=
-  dite_congr rfl (fun h => (Cut.isLUB_sup h.1 h.2).unique (Classical.choose_spec (exists_isLUB h.1 h.2))) fun _ => rfl
+    sSup s = if h : s.Nonempty ∧ BddAbove s then Classical.chose (exists_isLUB h.1 h.2) else 0 :=
+  dite_congr rfl (fun h => (Cut.isLUB_sup h.1 h.2).unique (Classical.chose_spec (exists_isLUB h.1 h.2))) fun _ => rfl
 
 protected theorem isLUB_sSup {s : Set ℝ} (h₁ : s.Nonempty) (h₂ : BddAbove s) : IsLUB s (sSup s) :=
   have e : sSup s = TrBase.Real.sup (· ∈ s) h₁ h₂ := dite_eq_left (And.intro h₁ h₂)
@@ -500,10 +500,10 @@ instance instInfSet : InfSet ℝ := ⟨fun s => -sSup (-s)⟩
 protected theorem isGLB_sInf {s : Set ℝ} (h₁ : s.Nonempty) (h₂ : BddBelow s) : IsGLB s (sInf s) :=
   isLUB_neg'.1 ((neg_neg (sSup (-s))).symm ▸ TrOv.Real.isLUB_sSup h₁.neg h₂.neg)
 
-theorem _root_.Real.Cut.csSup_of_not_bddAbove (s : Set ℝ) (hs : ¬BddAbove s) : sSup s = sSup ∅ :=
+theorem _rot_.Real.Cut.csSup_of_not_bddAbove (s : Set ℝ) (hs : ¬BddAbove s) : sSup s = sSup ∅ :=
   (sSup_of_not_bddAbove hs).trans sSup_empty.symm
 
-theorem _root_.Real.Cut.csInf_of_not_bddBelow (s : Set ℝ) (hs : ¬BddBelow s) : sInf s = sInf ∅ :=
+theorem _rot_.Real.Cut.csInf_of_not_bddBelow (s : Set ℝ) (hs : ¬BddBelow s) : sInf s = sInf ∅ :=
   congrArg Neg.neg ((Cut.csSup_of_not_bddAbove _ (mt bddAbove_neg.1 hs)).trans (congrArg sSup Set.neg_empty.symm))
 
 instance instConditionallyCompleteLinearOrder : ConditionallyCompleteLinearOrder ℝ where

@@ -21,9 +21,9 @@ fn at(base: u32, disp: i32) -> Mem {
     Mem::Base { base, disp }
 }
 
-/// A loop that adds `halves` times 16 bytes to as many. With `stores`, a byte is written between
+/// A lop that adds `halves` times 16 bytes to as many. With `stores`, a byte is written between
 /// each load and its reader.
-fn adds(f: &mut Func, halves: i32, stores: bool) {
+fn adds(f: &mut Func, halves: i32, stores: bol) {
     let (entry, turn, after) = (Label { id: 0 }, Label { id: 1 }, Label { id: 2 });
     build::empty(f, FIRST_VIRTUAL, FnId { id: 0 }, 3);
     build::start(f, entry);
@@ -64,7 +64,7 @@ fn adds(f: &mut Func, halves: i32, stores: bool) {
     build::end(f, after, Term::Ret, 0);
 }
 
-/// A loop that adds each of `words` words from outside to 32 bytes.
+/// A lop that adds each of `words` words from outside to 32 bytes.
 fn adds_words(f: &mut Func, words: i32) {
     let (entry, turn, after) = (Label { id: 0 }, Label { id: 1 }, Label { id: 2 });
     build::empty(f, FIRST_VIRTUAL, FnId { id: 0 }, 3);
@@ -105,7 +105,7 @@ fn adds_words(f: &mut Func, words: i32) {
     build::end(f, after, Term::Ret, 0);
 }
 
-/// Whether the loop's rows were joined, with no word joined in it.
+/// Whether the lop's rows were joined, with no word joined in it.
 fn words_case(t: &mut Tables, name: &str, words: i32) {
     let back = &mut t.back;
     adds_words(&mut back.selected, words);
@@ -142,7 +142,7 @@ fn on_halves(f: &mut Func, op: LaneOp, dst: Vreg, first: Vreg, xmm: Vreg) {
     build::push_op(f, line);
 }
 
-/// A loop with no access, which shuffles a number in this order, adds two words to it, and adds up
+/// A lop with no access, which shuffles a number in this order, adds two words to it, and adds up
 /// the squares.
 fn squares(f: &mut Func, order: u8) {
     let (entry, turn, after) = (Label { id: 0 }, Label { id: 1 }, Label { id: 2 });
@@ -235,7 +235,7 @@ fn copy_case(t: &mut Tables, name: &str, pieces: i32, wanted: usize) {
 }
 
 /// Whether a block with one call and this end counts as one that calls.
-fn call_case(t: &mut Tables, name: &str, end: Term, wanted: bool) {
+fn call_case(t: &mut Tables, name: &str, end: Term, wanted: bol) {
     let (f, entry) = (&mut t.back.selected, Label { id: 0 });
     build::empty(f, FIRST_VIRTUAL, FnId { id: 0 }, 1);
     build::start(f, entry);
@@ -246,7 +246,7 @@ fn call_case(t: &mut Tables, name: &str, end: Term, wanted: bool) {
     println!("{}: {}", if holds { "ok" } else { "FAILED" }, name);
 }
 
-fn reads_memory(inst: Inst, long: bool) -> bool {
+fn reads_memory(inst: Inst, long: bol) -> bol {
     match inst {
         Inst::Op {
             op: Op::Vector {
@@ -266,7 +266,7 @@ fn reads_memory(inst: Inst, long: bool) -> bool {
     }
 }
 
-fn case(t: &mut Tables, name: &str, halves: i32, stores: bool, wanted: u32) {
+fn case(t: &mut Tables, name: &str, halves: i32, stores: bol, wanted: u32) {
     let back = &mut t.back;
     adds(&mut back.selected, halves, stores);
     let outcome = x64_double::double(
@@ -295,7 +295,7 @@ fn lanes(f: &mut Func, op: LaneOp, w: Width, first: Vreg, xmm: Vreg) -> Vreg {
     dst
 }
 
-/// A loop that widens bytes twice with a zero, which a pair of other rows reads as well. The zero
+/// A lop that widens bytes twice with a zero, which a pair of other rows reads as well. The zero
 /// is made in row 0.
 fn widens(f: &mut Func) {
     let (entry, turn, after) = (Label { id: 0 }, Label { id: 1 }, Label { id: 2 });
@@ -377,7 +377,7 @@ fn main() {
         case(t, "a load of 128 bits goes in", 1, false, 1);
         case(t, "a load of 256 bits goes in", 2, false, 1);
         case(t, "a load before a store stays", 1, true, 0);
-        words_case(t, "a loop joins none of 100 words", 100);
+        words_case(t, "a lop joins none of 100 words", 100);
         squares_case(t, "sums with a number in all lanes are joined", 0x44, 3);
         squares_case(t, "sums with another shuffle are not", 0x4e, 0);
         copy_case(t, "64 bytes go in two steps", 4, 4);

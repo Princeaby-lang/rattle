@@ -3,7 +3,7 @@
 
 # The cases of variants.sh that break the library's own bodies.
 
-# What each error is about: a function with open goals, or an answer in proofs/.
+# What each error is about: a function with open goals, or an answer in profs/.
 refused() {
     grep -oP '^error: `\K[^`]+(?=` has goals)' "$work/errors" || true
     grep -oP '^ *--> \K[^:]+\.antt:\d+' "$work/errors" | while IFS=: read file line; do
@@ -191,20 +191,20 @@ check_vectors() {
         vec-raw_parts-impl-Vec-T-{A-set_len,from_raw_parts}-by_hand \
         vec-editing-impl-Vec-T-A-try_reserve vec-growing-impl-Vec-T-A-{insert_mut,try_reserve_exact} \
         vec-copying-impl-Vec-T-resize_with_copies \
-        vec-removing-{deduped,retained-loose-preserved} vec-growing-impl-Vec-T-A-extend_from_within-closure-1-FnOnce-call_once \
+        vec-removing-{deduped,retained-lose-preserved} vec-growing-impl-Vec-T-A-extend_from_within-closure-1-FnOnce-call_once \
         vec-removing-impl-Vec-T-A-pop_if vec-drain-impl-Drop-for-Drain-a-T-drop \
-        vec-extending-extended{,-loop-items-preserved} \
+        vec-extending-extended{,-lop-items-preserved} \
         vec-editing-impl-Vec-T-A-{push_mut-returns{,-clause-writes_back},remove,swap_remove-returns{,-clause-rest}} \
         vec-editing-impl-Vec-T-A-{split_off,append} \
         vec-bounds-impl-{Index-usize-for-Vec-T-index,IndexMut-usize-for-Vec-T-index_mut} vec-growing-impl-Vec-T-N-into_flattened \
         vec-replacing-impl-Iterator-for-ExtractIf-a-T-F-next lang-rust-impl-Vec-T-A-dedup \
-        vec-editing-impl-Vec-T-A-resize_with-loop-missing-preserved
+        vec-editing-impl-Vec-T-A-resize_with-lop-missing-preserved
 }
 
 # Two threads could then share a cell. The answer is adapted, so that only the missing `T: Sync` fails.
 check_sending() {
     edit std/src/sync/arc.rt '<T: Send + Sync> Send for Arc' '<T: Send> Send for Arc'
-    edit std/proofs/Concurrency/Threads.antt '(λ is_send is_sync. arc_owns is_send is_sync' '(λ is_send. arc_owns is_send (hlevel by_shape)'
+    edit std/profs/Concurrency/Threads.antt '(λ is_send is_sync. arc_owns is_send is_sync' '(λ is_send. arc_owns is_send (hlevel by_shape)'
     if build_crate std 2> "$work/errors"; then
         echo "std proves, and shouldn't"
         return 1
@@ -237,7 +237,7 @@ check_strs() {
     edit $search 'Some(self.cut_back(pattern.suffix_len(self)?).0)' 'Some(self.cut(pattern.suffix_len(self)?).1)'
     edit $search 'self.trim_start().trim_end()' 'self.trim_start()'
     refuses core char-ascii-impl-u8-is_ascii_digit char-impl-char-to_digit \
-        str-index-impl-SliceIndex-a-str-for-RangeFrom-usize-get str-edges-impl-RefStr-a-floor_char_boundary \
+        str-index-impl-SliceIndex-a-str-for-RangeFrom-usize-get str-edges-impl-RefStr-a-flor_char_boundary \
         str-pattern-impl-Pattern-for-char-prefix_len str-search-impl-RefStr-a-{find,strip_suffix,trim}
 }
 
@@ -259,7 +259,7 @@ check_strings() {
     edit std/src/path/buffer.rt 'PathBuf::from(S::as_ref(text))' 'PathBuf::new()'
     edit std/src/path/buffer.rt 'removed, extension.as_ref().as_bytes()' 'removed, b""'
     edit std/src/ffi/os_string.rt 'other.as_ref().bytes' 'self.bytes'
-    edit std/src/ffi/views.rt 'types.RootDir ↦ [ 47 ]' 'types.RootDir ↦ [ 46 ]'
+    edit std/src/ffi/views.rt 'types.RotDir ↦ [ 47 ]' 'types.RotDir ↦ [ 46 ]'
     edit std/src/env/strings.rt 'name.as_ref().bytes' 'b""'
     refuses std slice-copies-impl-Repeat-for-a-T-repeat \
         ffi-os_string-impl-RefOsStr-a-2-eq_ignore_ascii_case ffi-views-impl-AsOsStr-for-Component-as_ref \
@@ -268,7 +268,7 @@ check_strings() {
         string-impl-String-2-{insert_str,remove-returns} string-impl-From-str-for-String-from \
         string-from_str-{impl-StrExt-for-str-repeat-{from_valid-requires,returns},in_ascii_lowercase{,-from_valid-requires}} \
         string-drain-impl-DoubleEndedIterator-for-Drain-next_back-{invariant_of-self,returns} \
-        string-splicing-sift-loop-read-preserved \
+        string-splicing-sift-lop-read-preserved \
         shared-impl-From-str-for-{Arc,Rc}Str-from borrow-cow-impl-From-a-String-for-CowStr-a-from slice-copies-separate
 }
 
@@ -317,7 +317,7 @@ check_elementary() {
 
     edit $folder/exp.rt '0.001388888888888889, middle' '0.001388888888888891, middle'
     edit $folder/exp.rt $'self < 0.0 {\n            -1.0' $'self < 0.0 {\n            1.0'
-    edit $folder/log.rt 'ln_with_root(x, -1.0)' 'ln_with_root(x, 1.0)'
+    edit $folder/log.rt 'ln_with_rot(x, -1.0)' 'ln_with_rot(x, 1.0)'
     edit $folder/log.rt '(self.ln()) / rounding_cast(base.ln())' '(base.ln()) / rounding_cast(self.ln())'
     edit $folder/arc.rt 'new(self.abs()), MaybeNan::new(other.abs())' 'new(other.abs()), MaybeNan::new(self.abs())'
     edit $folder/quarter_turns.rt '0x5603_3046_fc7b_6bab' '0x5603_3046_fc7b_6baa'
@@ -350,10 +350,10 @@ check_raw_pointers() {
 }
 
 check_defaults() {
-    edit core/src/default.rt 'default_is!(false, false; bool)' 'default_is!(true, false; bool)'
+    edit core/src/default.rt 'default_is!(false, false; bol)' 'default_is!(true, false; bol)'
     edit core/src/default.rt 'default_is!(0.0, specs::Numbers::F64::zero; f64, MaybeNan<f64>)' 'default_is!(-0.0, specs::Numbers::F64::zero; f64, MaybeNan<f64>)'
     edit core/src/mem.rt '  replace(place, T::default())' '  let old = replace(place, T::default()); replace(place, old)'
-    refuses core default-impl-Default-for-{bool,f64,MaybeNan-f64}-default mem-take
+    refuses core default-impl-Default-for-{bol,f64,MaybeNan-f64}-default mem-take
 }
 
 check_collections() {
@@ -384,18 +384,18 @@ check_collections() {
     edit $folder/vec_deque/search.rt '{ Ordering::Less } else { Ordering::Greater }' '{ Ordering::Greater } else { Ordering::Less }'
     edit $folder/vec_deque.rt 'if test(self.front_mut()?)' 'if test(self.front_mut().unwrap())'
     refuses std collections-binary_heap-impl-BinaryHeap-T-{peek,peek-returns-clause-greatest} \
-        collections-vec_deque-search-impl-VecDeque-T-{binary_search_by-loop-low-preserved,partition_point-closure-1-FnMut-call_mut} \
+        collections-vec_deque-search-impl-VecDeque-T-{binary_search_by-lop-low-preserved,partition_point-closure-1-FnMut-call_mut} \
         collections-vec_deque-impl-VecDeque-T-pop_front_if \
         collections-hash_map-disjoint-is_among \
         slice-copies-impl-Repeat-for-a-T-repeat lang-rust-collections-binary_heap-impl-BinaryHeap-T-3-pop \
-        lang-rust-queues-impl-LoosePartialOrd-for-{VecDeque,LinkedList}-T-partial_cmp \
+        lang-rust-queues-impl-LosePartialOrd-for-{VecDeque,LinkedList}-T-partial_cmp \
         collections-btree_map-methods-impl-RawMap-K-V-2-get_key_value{,-returns,-returns-clause-key} \
         collections-btree_set-methods-impl-BTreeSet-K-{get,2-take,2-replace-returns-clause-replaces} \
         collections-hash_map-map-impl-HashMap-K-V-S-2-get_key_value \
-        collections-hash_map-sifting-impl-RawMap-K-V-retain-loop-cursor-preserved \
+        collections-hash_map-sifting-impl-RawMap-K-V-retain-lop-cursor-preserved \
         collections-hash_map-entry-impl-OccupiedEntry-a-K-V-S-key-returns \
-        collections-hash_map-map-impl-Extend-K-V-for-HashMap-K-V-S-extend-loop-key-preserved \
-        collections-hash_set-impl-Extend-{K-for-HashSet-K-S-extend-loop-key,a-K-for-HashSet-K-S-extend-loop-item}-preserved \
+        collections-hash_map-map-impl-Extend-K-V-for-HashMap-K-V-S-extend-lop-key-preserved \
+        collections-hash_set-impl-Extend-{K-for-HashSet-K-S-extend-lop-key,a-K-for-HashSet-K-S-extend-lop-item}-preserved \
         collections-hash_set-impl-HashSet-K-S-{get,2-insert} collections-hash_set-methods-impl-HashSet-K-S-{take,2-replace}
 
     edit $boxed '  boxed.into_vec()' '  let mut it = boxed.into_vec(); it.as_mut_slice().reverse(); it'
@@ -410,11 +410,11 @@ check_refusals() {
 
     edit $folder/btree_map/fallible.rt 'self.children.pop();' ''
     edit $folder/btree_map/fallible.rt 'return Err((key, value, Some(gap)));' 'return Ok(None);'
-    edit $folder/btree_map/room.rt $'!has_room {\n        return false;' $'!has_room {\n        out_of_memory();'
+    edit $folder/btree_map/rom.rt $'!has_rom {\n        return false;' $'!has_rom {\n        out_of_memory();'
     edit $folder/btree_map/row.rt 'block.free(0, capacity as usize);' 'block.free(0, capacity as usize); self.len = kept as u16;'
     edit $folder/btree_set.rt 'return Ok(old.is_none())' 'return Ok(old.is_some())'
     refuses std collections-btree_map-fallible-impl-Node-K-V-2-try_split_child-returns-else-try_split-clause-stays \
-        collections-btree_map-fallible-impl-RawMap-K-V-put_in_leaf collections-btree_map-room-relocate \
+        collections-btree_map-fallible-impl-RawMap-K-V-put_in_leaf collections-btree_map-rom-relocate \
         collections-btree_map-row-impl-Row-K-V-2-try_split collections-btree_set-impl-BTreeSet-K-3-try_put
 }
 
@@ -434,7 +434,7 @@ check_operators() {
     edit core/src/num/partial.rt 'self > greatest' 'self >= greatest'
     edit core/src/convert/fallible.rt ' & $keeps_sign' ''
     edit core/src/char/convert.rt 'u8::try_from(character as u32)' 'u8::try_from(character as u32 % 256)'
-    edit $ops/add.rt '(i8, bool) = overflowing_add(self, other)' '(i8, bool) = overflowing_add(self, self)'
+    edit $ops/add.rt '(i8, bol) = overflowing_add(self, other)' '(i8, bol) = overflowing_add(self, self)'
     edit $ops/neg.rt 'self == -0x80 {' 'self <= -0x7f {'
     edit $ops/forwarded.rt '*self = Shl::shl(*self, other);' 'Shl::shl(*self, other);'
     edit $ops/shl.rt 'if other >= 8 {' $'if self == 64 && other == 1 {\n            return 0;\n        }\n        if other >= 8 {'
@@ -496,13 +496,13 @@ check_streams() {
     edit std/src/fmt.rt 'f.write_str("\\t")' 'f.write_str("\\n")'
     edit std/src/net/socket.rt 'Instant::try_now()?;' 'Instant::now();'
     refuses std \
-        io-read-{impl-Read-for-u8-read,fill_by_reading-loop-rest-preserved,append_rest-loop-reader-preserved} \
-        io-output-{write_from-loop-rest-preserved,if_whole} \
+        io-read-{impl-Read-for-u8-read,fill_by_reading-lop-rest-preserved,append_rest-lop-reader-preserved} \
+        io-output-{write_from-lop-rest-preserved,if_whole} \
         io-buf_read-through-{overflow_add-result,returns-clause-is} \
         io-buf_reader-impl-Seek-for-BufReader-R-seek \
         io-buf_writer-impl-BufWriter-W-write_pending-returns \
         io-cursor-impl-Cursor-T-2-go_from io-adapters-impl-Read-for-Chain-A-B-read \
-        io-util-copy-loop-reader-{preserved,2-init,2-preserved} \
+        io-util-copy-lop-reader-{preserved,2-init,2-preserved} \
         io-output-impl-fmt-Write-for-AsText-W-write_str io-read-fill_by_reading \
         io-to_end-read_to_end{,-io-returns-in_0,-io-returns-in_default} \
         fmt-formatter-impl-Formatter-{a-W-debug_radix,W-pad_number-returns} fmt-{quoted-is_plain,escape-returns} \

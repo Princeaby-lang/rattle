@@ -15,7 +15,7 @@ from Prim.Native.Nat use ℕ, ◌<◌
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Forms.Facts use by_fact
 from RattleContracts.Objects {𝓁} use no_markers, with_tag
-from RattleContracts.Proofs.Dyn {𝓁} use close_object, open_object, ref_laws
+from RattleContracts.Profs.Dyn {𝓁} use close_object, open_object, ref_laws
 from RattleContracts.Steps {𝓁, 𝓁} use implementing, invoking, invoking_table, leaving
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use Callable, Regions, callable, with_starred
@@ -36,7 +36,7 @@ from RattleOwnership.Formula {𝓁} use ftracks
 from RattleOwnership.Meaning {𝓁} use shared
 from RattleOwnership.Model use Model, left_of, nil, pair
 from RattleOwnership.Name {𝓁} use concrete_of, nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Source {𝓁} use SourceType, ref_source, unsigned_source
@@ -47,21 +47,21 @@ from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, typi
 from RattleSep.Statements.Symbolic use by_witness
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use by_ref, dyn_rule, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Goal
-from RattleStatements.Proofs.Calls {𝓁} use called_partially, declared_at, goal_contract, known_by
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at, same_floor
-from RattleStatements.Proofs.Goals {𝓁} use only_partial, partial_budget
-from RattleStatements.Proofs.Pointers {𝓁} use dyn_table_in, dyn_table_out, listed_in
-from RattleStatements.Proofs.Refinement {𝓁} use finds_method, found_row
+from RattleStatements.Profs.Calls {𝓁} use called_partially, declared_at, goal_contract, known_by
+from RattleStatements.Profs.Flors {𝓁} use may_call_at, same_flor
+from RattleStatements.Profs.Goals {𝓁} use only_partial, partial_budget
+from RattleStatements.Profs.Pointers {𝓁} use dyn_table_in, dyn_table_out, listed_in
+from RattleStatements.Profs.Refinement {𝓁} use finds_method, found_row
 from RattleStatements.Use {𝓁} use calls_partially
 from RattleStatementsTests.Dyns {𝓁} use
     erase-mir, passing, ref_dyn, show_any-mir, show_trait, taking_one, type_uses, wide_type
 from RattleTypes.Builtin.Shared {𝓁} use ref_in, ref_out
 from RattleTypes.Observing use observed_mono
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use Lift
 from std.Option use none
@@ -108,7 +108,7 @@ show_any-contract = record {
   Generics = Lift {0, 𝓁 + 1} Calling;
   at_generics = λ _ g. record {
     generic_args = [];
-    constraints = [ no_lower_than g.lower.floor ];
+    constraints = [ no_lower_than g.lower.flor ];
     callable =
         taking_one (λ κ. ref_dyn (κ 0) (dyn_show g.lower)) λ _ _ result. Lift {0, 𝓁} (result < 10);
   };
@@ -133,12 +133,12 @@ erase-uses =
     ++ [ marker_rule dyn_id dyn_rule ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  show_any-proof : Goal type_uses show_any-mir show_any-contract none
-  show_any-proof =
+  show_any-prof : Goal type_uses show_any-mir show_any-contract none
+  show_any-prof =
       only_partial type_uses show_any-mir show_any-contract (λ _ _ _ _ h. h.lower)
         λ G may callees given g uses bounds _.
           let B = partial_budget may callees given in
-          let floor = B.witnesses in
+          let flor = B.witnesses in
           implementing show_any-mir [] (goal_contract show_any-contract none B g)
             (known_by G callees type_uses uses) refl refl
             λ a τ t lasts offers. do
@@ -156,7 +156,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               has ← obtain₁ "table" itself
               let shown = (has.1).0
               let row =
-                  found_row shown.finds B.wanted floor bounds.0.satisfied.fact.lower
+                  found_row shown.finds B.wanted flor bounds.0.satisfied.fact.lower
                     λ e. absurd (cc only e)
               let resolves =
                   ap (λ w. method_of S.declarations w show_trait 0 []) shown.is_part ∙ row.found
@@ -175,13 +175,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               returning refl
               leaving [ "post" ] refl itself
 
-  erase-proof : Goal erase-uses erase-mir erase-contract none
-  erase-proof =
+  erase-prof : Goal erase-uses erase-mir erase-contract none
+  erase-prof =
       only_partial erase-uses erase-mir erase-contract (λ _ _ _ _ h. h.lower)
         λ G may callees given g uses bounds _.
           let B = partial_budget may callees given in
-          let floor = B.witnesses in
-          let calling : Calling = record { is_total = false; floor = floor } in
+          let flor = B.witnesses in
+          let calling : Calling = record { is_total = false; flor = flor } in
           let K = (dyn_show calling).name in
           implementing erase-mir [ concrete_of g.0.name, g.1 ]
             (goal_contract erase-contract none B g) (known_by G callees erase-uses uses) refl refl
@@ -224,8 +224,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (record { defines = (((uses.1).1).1).0; laws = ref_laws }) wide_type (κ 0) K
                     (pair tag m) g.0.name (with_tag tag m) p (ptr made.0))
               let show_any =
-                  called_partially G show_any-contract (record { lower = calling }) floor uses.0 tt
-                    (record { satisfied = by_fact (same_floor floor) }, tt)
+                  called_partially G show_any-contract (record { lower = calling }) flor uses.0 tt
+                    (record { satisfied = by_fact (same_flor flor) }, tt)
               _ ←
                   invoking τ t (declared_at B.wanted show_any)
                     (passing κ (pair tag m) (wide_pointer wide_type p (ptr made.0)))

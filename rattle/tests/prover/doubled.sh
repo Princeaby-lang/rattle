@@ -73,7 +73,7 @@ pub fn pick() -> Mode ensures { result ≡ types.SAFE } { Mode::SAFE }'
 refused 'has this name in' prove 'pub enum Mode { A, B } trait A {} const A: u8 = 1; pub fn f() ensures { types.A ≡ types.B → ⊥ } {}'
 
 # Nor can a struct, if a clause could name the constant.
-refused 'has this name in' prove 'struct SAFE {} const SAFE: bool = false; pub fn f() ensures { types.SAFE } {}'
+refused 'has this name in' prove 'struct SAFE {} const SAFE: bol = false; pub fn f() ensures { types.SAFE } {}'
 prove 'pub struct ONLY {} pub const ONLY: ONLY = ONLY {};'
 
 # A line of the table limits both.

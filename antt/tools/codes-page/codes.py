@@ -9,9 +9,9 @@ docs/elaborator/messages-as-data.md). Each has a code, a doc comment and typed f
 declarations as text, so it needs no build, and writes a page for each enum of findings (five for the largest: SPLIT),
 a page for each file's types of fields, which the same macro declares, and README.md, which lists the pages.
 
-    python3 tools/codes-page/codes.py --write    make the pages anew
-    python3 tools/codes-page/codes.py --check    fail if the pages are not what --write would make (devloop.sh)
-    python3 tools/codes-page/codes.py --cases    this tool's own small tests
+    python3 tols/codes-page/codes.py --write    make the pages anew
+    python3 tols/codes-page/codes.py --check    fail if the pages are not what --write would make (devlop.sh)
+    python3 tols/codes-page/codes.py --cases    this tol's own small tests
 """
 
 import re
@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "crates/antt-elab/src"
 PAGES = ROOT / "docs/elaborator/codes"
 # The kinds with the most findings get a page for each span of the code's first letter, so that no page passes 20,000 characters.
-# They are named, and no count chooses them: two changes could pass a count together, merge cleanly, and leave the pages stale.
+# They are named, and no count choses them: two changes could pass a count together, merge cleanly, and leave the pages stale.
 SPLIT = ("Scope", "TypeMismatch")
 SPANS = [("a", "c"), ("d", "l"), ("m", "n"), ("o", "s"), ("t", "z")]
 
@@ -123,7 +123,7 @@ def findings(text, file="(text)"):
                 i
             ].lstrip().startswith("//"):
                 raise SystemExit(
-                    f"codes.py: {file}:{i + 1}: this looks like the head of an enum of findings, and I cannot read it. A head is "
+                    f"codes.py: {file}:{i + 1}: this loks like the head of an enum of findings, and I cannot read it. A head is "
                     f"`pub enum Name in Kind {{` or `pub enum Name of a tactic {{`, alone on its line, at column 0: {lines[i]!r}"
                 )
             i += 1
@@ -278,7 +278,7 @@ def pages():
         declared = types(text, "crates/antt-elab/" + where)
         if declared:
             of_fields.append((where, declared))
-    made = "*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*"
+    made = "*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*"
 
     basic = sorted(set(BASIC.findall((SRC / "matter.rs").read_text(encoding="utf-8"))))
     known = set(basic) | {name for _, declared in of_fields for name, _, _ in declared}
@@ -413,7 +413,7 @@ def pages():
         of_types.append(f"- [`{where}`]({stem}.md)")
     if "Added" not in known:
         raise SystemExit(
-            "codes.py: README.md tells of the type `Added`, and no file declares it any more: mend that sentence in tools/codes-page/codes.py"
+            "codes.py: README.md tells of the type `Added`, and no file declares it any more: mend that sentence in tols/codes-page/codes.py"
         )
     out["README.md"] = (
         "\n".join(
@@ -462,7 +462,7 @@ def pages():
                 "A form's name may still change, with a notice: it is not promised as a code is.",
                 'What the report writes under `"added"`, beside a finding\'s fields, is a list of `Added`.',
                 "",
-                "A value does not name its type, and several enums have forms of one name. So to read a value, start from its finding's row, which names the field's type, and look that type up.",
+                "A value does not name its type, and several enums have forms of one name. So to read a value, start from its finding's row, which names the field's type, and lok that type up.",
                 "To find a type, search this folder for `## ` and then its name in backticks: its section begins so.",
                 "Where two types have one name, a field means the one that its own file declares.",
                 "(This page lists no type by its name, so that two changes that each add a type can be merged.)",
@@ -483,7 +483,7 @@ def cases():
 pub enum Finding in Scope {
     /// One thing.
     /// And more of it.
-    One = "one-thing" { a: Vec<(U, V)>, b: bool },
+    One = "one-thing" { a: Vec<(U, V)>, b: bol },
     /// Another.
     Two = "another" {
         /// about c
@@ -506,16 +506,16 @@ pub enum Finding in Scope {
         None,
         None,
         "One thing. And more of it.",
-        [("a", "Vec<(U, V)>", ""), ("b", "bool", "")],
+        [("a", "Vec<(U, V)>", ""), ("b", "bol", "")],
     ), variants[0]
     assert variants[1][5] == [("c", "Option<Box<T>>", "about c")], variants[1]
     assert variants[2][5] == [], variants[2]
     tactic = 'pub enum Finding of a tactic {\n    /// It.\n    It = "t-it" in TacticRefused, NothingFound { goal: ShownTerm },\n}\n'
     [(_, kind, _, [v])] = findings(tactic)
     assert kind is None and v[2:4] == ("TacticRefused", "NothingFound"), v
-    kernels = 'pub enum Finding in KernelRejected {\n    /// It.\n    It = "k-it" of LevelTooLarge,\n}\n'
+    kernels = 'pub enum Finding in KernelRejected {\n    /// It.\n    It = "k-it" of LevelToLarge,\n}\n'
     [(_, _, _, [v])] = findings(kernels)
-    assert v[2] == "LevelTooLarge", v
+    assert v[2] == "LevelToLarge", v
     commented = 'pub enum Finding in Scope {\n    /// It.\n    It = "it" {\n        // a plain comment\n        a: T,\n    },\n}\n'
     [(_, _, _, [v])] = findings(commented)
     assert v[5] == [("a", "T", "")], v
@@ -532,7 +532,7 @@ pub enum Finding in Scope {
     else:
         raise AssertionError("read a variant with no doc comment without a word")
     for text, stops in (
-        ("pub enum Finding in Scope { // why\n}\n", "looks like the head"),
+        ("pub enum Finding in Scope { // why\n}\n", "loks like the head"),
         (
             'pub enum Finding in Scope {\n    /// It.\n    It = "it" {\n        a: T,',
             "the file ends among the fields",
@@ -685,7 +685,7 @@ if __name__ == "__main__":
             raise SystemExit(
                 "docs/elaborator/codes/ is not what the sources declare ("
                 + ", ".join(stale)
-                + "). Make it anew: python3 tools/codes-page/codes.py --write"
+                + "). Make it anew: python3 tols/codes-page/codes.py --write"
             )
         print("codes.py: docs/elaborator/codes/ is what the sources declare")
     elif mode == "--cases":

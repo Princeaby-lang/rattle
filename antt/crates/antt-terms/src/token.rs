@@ -25,9 +25,9 @@ impl std::fmt::Debug for SessionId {
 /// A share of a session's identity token: the heap byte whose address is its [`SessionId`].
 /// The session holds one, and so does everything made FOR it that can outlive it
 /// (a prepared item, a load's `Checking`, a `Judged`): while any share lives the byte is not freed, so no
-/// later session can be handed the same address. That is what lets a front door tell another
+/// later session can be handed the same address. That is what lets a front dor tell another
 /// session's prepared item from its own even after that other session is gone
-/// (`Globals::begin_checking` and a load's doors refuse such an item).
+/// (`Globals::begin_checking` and a load's dors refuse such an item).
 #[derive(Clone, Debug)]
 pub(crate) struct SessionToken(std::sync::Arc<TokenByte>);
 

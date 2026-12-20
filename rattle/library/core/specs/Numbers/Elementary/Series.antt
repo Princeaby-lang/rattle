@@ -18,7 +18,7 @@ use reals.Field.CompleteField as R
 from reals.Field.CompleteField use rat, whole
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -36,7 +36,7 @@ sum_at Sin t = sin t
 sum_at Cos t = cos t
 sum_at NegCos t = R.neg (cos t)
 
-abbrev pub has : Series → (k : ℕ) → Bool
+abbrev pub has : Series → (k : ℕ) → Bol
 has One k = eqb k 0
 has Exp _ = true
 has ExpM1 k = cond (eqb k 0) false true
@@ -44,7 +44,7 @@ has Sinh k = eqb (k % 2) 1
 has Sin k = eqb (k % 2) 1
 has _ k = eqb (k % 2) 0
 
-abbrev pub subtracts : Series → (k : ℕ) → Bool
+abbrev pub subtracts : Series → (k : ℕ) → Bol
 subtracts Sin k = leb 2 (k % 4)
 subtracts Cos k = leb 2 (k % 4)
 subtracts NegCos k = ltb (k % 4) 2
@@ -66,11 +66,11 @@ side_at t it = R.◌*◌ (rat (place it.1)) (sum_at it.0 (rat (place t)))
 unfoldable pub excess : (t : ℕ) (left right : Side) → ℝ
 excess t left right = R.◌-◌ (side_at t left) (side_at t right)
 
-unfoldable pub HasSign : (is_positive : Bool) → ℝ → Type 0
+unfoldable pub HasSign : (is_positive : Bol) → ℝ → Type 0
 HasSign true x = ¬ (R.◌≤◌ x R.𝟘)
 HasSign false x = ¬ (R.◌≤◌ R.𝟘 x)
 
-abbrev pub MayHaveSign : Option Bool → ℝ → Type 0
+abbrev pub MayHaveSign : Option Bol → ℝ → Type 0
 MayHaveSign none _ = Unit
 MayHaveSign (some it) x = HasSign it x
 
@@ -78,13 +78,13 @@ MayHaveSign (some it) x = HasSign it x
 unfoldable pub IsApart : (limbs : ℕ) → ℝ → Type 0
 IsApart limbs x = ¬ (R.◌≤±◌ (R.◌*◌ (whole (limb_weight (limbs - 68))) x) R.𝟙)
 
-unfoldable pub IsSure : Bool → (limbs : ℕ) → ℝ → Type 0
+unfoldable pub IsSure : Bol → (limbs : ℕ) → ℝ → Type 0
 IsSure true _ x = HasSign true x
 IsSure false limbs x = 68 ≤ limbs → R.◌≤◌ (R.◌*◌ (whole (limb_weight (limbs - 68))) x) R.𝟙
 
 -- ---- Numbers with a sign
 
-abbrev pub with_sign : (is_negative : Bool) (held : ℕ) → ℚ
+abbrev pub with_sign : (is_negative : Bol) (held : ℕ) → ℚ
 with_sign false held = nat held
 with_sign true held = Q.neg (Q.◌+◌ (nat held) Q.𝟙)
 
@@ -101,15 +101,15 @@ Weighs (some it) limbs t left right =
 abbrev pub amount : (weight : ℕ × ℕ) → ℕ
 amount weight = weight.0 * 2 ^ weight.1
 
-abbrev pub HasRoom : List ℕ → (weight : ℕ × ℕ) → Type 0
-HasRoom limbs weight =
+abbrev pub HasRom : List ℕ → (weight : ℕ × ℕ) → Type 0
+HasRom limbs weight =
     AreLimbs limbs
     × (weight.1 ≤ 64 * length limbs)
     × (number limbs + amount weight < limb_weight (length limbs))
 
-pub record Adds (old : List ℕ) (was_negative : Bool) (it : Series) (k : ℕ) (is_opposite : Bool)
-    (weight : ℕ × ℕ) (new : List ℕ) (is_negative : Bool) : Type 0 where
-  pub room : Replaces old new
+pub record Adds (old : List ℕ) (was_negative : Bol) (it : Series) (k : ℕ) (is_opposite : Bol)
+    (weight : ℕ × ℕ) (new : List ℕ) (is_negative : Bol) : Type 0 where
+  pub rom : Replaces old new
   pub size : number new ≤ number old + amount weight
   pub sum :
       with_sign is_negative (number new)

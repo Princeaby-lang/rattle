@@ -43,46 +43,46 @@ impl-Node-new = record { returns = λ known. ap (node known.args.value) known.ne
 
 with_this_child {𝓁} : (known : impl-Node-sum-at-sum-requires {𝓁})
     → let self = known.args.self.now in
-      known.loop-index.total + sum known.at.result.now + sum_from (suc known.loop-index.index) (children self)
+      known.lop-index.total + sum known.at.result.now + sum_from (suc known.lop-index.index) (children self)
       ≡ sum self
 with_this_child known =
     let fields = known.fields_of-self in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let child = known.at.result.now in
     let next =
       subst (λ all. sum_from index all ≡ sum child + sum_from (suc index) all)
         (sym (has_children fields.value fields.children fields.is))
         (sum_from-next fields.children index child known.at.ensures.value) in
-    omega only (next, known.loop-index.invariant)
+    omega only (next, known.lop-index.invariant)
 
 pub impl-Node-sum {𝓁} : impl-Node-sum-needs {𝓁}
 impl-Node-sum = record {
-  loop-index-init = λ known.
+  lop-index-init = λ known.
       let fields = known.fields_of-self in
       ap (λ all. sum (node fields.value all)) (has_children fields.value fields.children fields.is)
       ∙ ap sum (sym fields.is);
-  at-requires = λ known. subst (λ n. known.loop-index.index < n) known.len.ensures.value known.loop-index-test.is;
+  at-requires = λ known. subst (λ n. known.lop-index.index < n) known.len.ensures.value known.lop-index-test.is;
   sum-requires = λ known. omega only (with_this_child known, known.requires);
   sum-smaller = λ known _.
       let fields = known.fields_of-self in
-      child_is_smaller fields.value fields.children known.loop-index.index known.at.result.now fields.is
+      child_is_smaller fields.value fields.children known.lop-index.index known.at.result.now fields.is
         known.at.ensures.value;
   overflow_add-total = λ known. omega only (with_this_child known.at-sum-requires, known.requires, known.sum.ensures.value);
-  overflow_add-index = λ known. omega only (known.loop-index-test.is, known.len.range);
-  loop-index-preserved = λ known.
+  overflow_add-index = λ known. omega only (known.lop-index-test.is, known.len.range);
+  lop-index-preserved = λ known.
       let self = known.args.self.now in
-      let next : known.index.result ≡ suc known.loop-index.index = omega only known.index.is in
+      let next : known.index.result ≡ suc known.lop-index.index = omega only known.index.is in
       let later = ap (λ index. sum_from index (children self)) next in
       omega only (with_this_child known.at-sum-requires, later, known.total.is, known.sum.ensures.value);
-  loop-index-smaller = λ known.
+  lop-index-smaller = λ known.
       let fields = known.fields_of-self in
       let same = ap length (has_children fields.value fields.children fields.is) in
-      omega only (same, known.len.ensures.value, known.loop-index-test.is, known.index.is);
+      omega only (same, known.len.ensures.value, known.lop-index-test.is, known.index.is);
   returns = λ known.
       let fields = known.fields_of-self in
       let same = ap length (has_children fields.value fields.children fields.is) in
       let none_left =
-        sum_from-end (children known.args.self.now) known.loop-index.index
-          (omega only (same, known.len.ensures.value, known.loop-index-test.is)) in
-      omega only (none_left, known.loop-index.invariant);
+        sum_from-end (children known.args.self.now) known.lop-index.index
+          (omega only (same, known.len.ensures.value, known.lop-index-test.is)) in
+      omega only (none_left, known.lop-index.invariant);
 }

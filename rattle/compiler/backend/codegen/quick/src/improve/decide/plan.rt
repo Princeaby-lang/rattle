@@ -39,7 +39,7 @@ type ByOrder = [u64; 4];
 #[derive(Clone, Copy)]
 struct Test {
     condition: u8,
-    is_swapped: bool,
+    is_swapped: bol,
 }
 
 /// There is no plan now. A span of this length may get one later, unless that is zero.
@@ -63,9 +63,9 @@ pub struct Planner {
     exits: ByOrder,
     /// The first place that may be free.
     next: u32,
-    has_room: bool,
-    pub may_wait: bool,
-    pub has_waited: bool,
+    has_rom: bol,
+    pub may_wait: bol,
+    pub has_waited: bol,
     /// The orders that come to the next operation.
     among: u32,
 }
@@ -85,7 +85,7 @@ pub fn next_start(b: &Builder, from: u32) -> u32
 
 // Out of line, so that the search for branches stays short.
 #[inline(never)]
-fn is_promising(b: &Builder, start: u32) -> bool
+fn is_promising(b: &Builder, start: u32) -> bol
     requires { IsIndexed b.now × (length b.now.ops < 2 ^ 31) × ValueExists b.now start }
 {
     let (first, mut is_straight) = (b.at(start), true);
@@ -108,7 +108,7 @@ fn is_promising(b: &Builder, start: u32) -> bool
 
 /// The runs that take the branch skip the `Set` at `position`. So its variable has to come up again
 /// in the span, unless nothing reads it or all runs go the same way.
-fn may_be_settled(b: &Builder, start: u32, position: u32, variable: Variable) -> bool
+fn may_be_settled(b: &Builder, start: u32, position: u32, variable: Variable) -> bol
     requires {
         IsIndexed b.now
         × (length b.now.ops < 2 ^ 31)
@@ -136,14 +136,14 @@ fn may_be_settled(b: &Builder, start: u32, position: u32, variable: Variable) ->
 
 /// It reads a value from before the span, other than to test the pair.
 #[inline(always)]
-fn needs_more(b: &Builder, first: Op, op: Op, start: u32) -> bool
+fn needs_more(b: &Builder, first: Op, op: Op, start: u32) -> bol
     requires { HasNamed b.now first × HasNamed b.now op }
 {
     (is_unknown(b, op.a, start) || is_unknown(b, op.b, start))
         && !(matches!(op.kind, Kind::Compare | Kind::Branch) && may_test_pair(b, first, op))
 }
 
-fn may_test_pair(b: &Builder, first: Op, op: Op) -> bool
+fn may_test_pair(b: &Builder, first: Op, op: Op) -> bol
     requires { HasNamed b.now first × HasNamed b.now op }
 {
     may_be_like(b, op.a, first.a) && may_be_like(b, op.b, first.b)
@@ -151,7 +151,7 @@ fn may_test_pair(b: &Builder, first: Op, op: Op) -> bool
 }
 
 #[inline(always)]
-fn may_be_like(b: &Builder, value: Value, own: Value) -> bool
+fn may_be_like(b: &Builder, value: Value, own: Value) -> bol
     requires { ValueExists b.now value × ValueExists b.now own }
 {
     let (op, other) = (b.op(value), b.op(own));
@@ -169,7 +169,7 @@ impl Planner {
             results: Table::new(),
             exits: [0; 4],
             next: 0,
-            has_room: true,
+            has_rom: true,
             may_wait: false,
             has_waited: false,
             among: 0,
@@ -266,7 +266,7 @@ impl Planner {
         let mut branches = 0u32;
         self.fresh.fill(span.len, NOTHING);
         self.next = 0;
-        self.has_room = true;
+        self.has_rom = true;
         self.among = all_orders(span.pair);
         let early = match self.leave_early(span, uses) {
             Ok(early) => early,
@@ -279,7 +279,7 @@ impl Planner {
             }
         }
         self.next = self.next.max(after_last_read(span, uses));
-        if self.leave(span, uses) + early < branches && self.has_room {
+        if self.leave(span, uses) + early < branches && self.has_rom {
             span.len
         } else {
             0
@@ -288,7 +288,7 @@ impl Planner {
 
     /// Whether a variable that is read next after the span says more than yes or no. A later test of it
     /// is then likely to be known on each way.
-    fn keeps_order(&self, span: &Span<'_>, uses: &Uses) -> bool
+    fn keeps_order(&self, span: &Span<'_>, uses: &Uses) -> bol
         requires { CanPlan span.now uses.now × (length self.now.results ≡ span.now.len) }
     {
         for index in 0..span.len {
@@ -304,16 +304,16 @@ impl Planner {
         false
     }
 
-    /// It follows one way on from each exit. A loop's next turn sets the variable again first.
+    /// It follows one way on from each exit. A lop's next turn sets the variable again first.
     /// The low half of `FALLS` is `NONE`.
-    fn may_be_read(&self, b: &Builder, variable: Variable, end: u32) -> bool {
+    fn may_be_read(&self, b: &Builder, variable: Variable, end: u32) -> bol {
         self.exits[..3]
             .iter()
             .any(|&exit| is_read_first(b, variable, end, low(exit)))
     }
 
     /// Orders that set nothing go first, if they go to one label.
-    /// It gives how many tests that took.
+    /// It gives how many tests that tok.
     fn leave_early(&mut self, span: &Span<'_>, uses: &Uses) -> Result<u32, Shorter>
         requires can {
             CanWrite span.now uses.now self.old × (length self.old.results ≡ span.now.len)
@@ -362,7 +362,7 @@ impl Planner {
     }
 
     /// Leaves what this operation left for later, and says whether it could.
-    fn stand_in(&mut self, span: &Span<'_>, uses: &Uses, index: u32) -> bool
+    fn stand_in(&mut self, span: &Span<'_>, uses: &Uses, index: u32) -> bol
         requires {
             CanWrite span.now uses.now self.old
             × (length self.old.results ≡ span.now.len)
@@ -389,7 +389,7 @@ impl Planner {
         true
     }
 
-    fn is_set(&self, variable: Variable) -> bool {
+    fn is_set(&self, variable: Variable) -> bol {
         for index in 0..self.fresh.len() {
             let op = self.fresh.item(index);
             if op.kind == Kind::Set && op.c == variable {
@@ -413,12 +413,12 @@ impl Planner {
                 return position;
             }
         }
-        self.has_room = false;
+        self.has_rom = false;
         ANY
     }
 
     /// The last operation moves to where the old value was.
-    fn compute_at(&mut self, span: &Span<'_>, uses: &Uses, words: ByOrder, index: u32) -> bool
+    fn compute_at(&mut self, span: &Span<'_>, uses: &Uses, words: ByOrder, index: u32) -> bol
         requires { CanWrite span.now uses.now self.old × (index < span.now.len) }
         ensures { StillWrites self.old self.new }
     {
@@ -471,7 +471,7 @@ impl Planner {
                 group = bit(order as u32);
             }
             let Some(test) = test_for(pair, group, all) else {
-                self.has_room = false;
+                self.has_rom = false;
                 return ANY;
             };
             left &= !group;
@@ -547,13 +547,13 @@ impl Planner {
             );
             left &= !having(exits, left, exit);
         }
-        self.has_room = false;
+        self.has_rom = false;
         0
     }
 }
 
 /// It starts at the label, or at `from` if that is `NONE`. A way that goes back may read anything.
-fn is_read_first(b: &Builder, variable: Variable, from: u32, mut label: Label) -> bool {
+fn is_read_first(b: &Builder, variable: Variable, from: u32, mut label: Label) -> bol {
     for position in from..from.saturating_add(MAX_DECIDED_SPAN) {
         let op = b.ops.item_if_any(position, NOTHING);
         match op.kind {
@@ -568,7 +568,7 @@ fn is_read_first(b: &Builder, variable: Variable, from: u32, mut label: Label) -
     true
 }
 
-fn tells_order(words: ByOrder, orders: u32) -> bool {
+fn tells_order(words: ByOrder, orders: u32) -> bol {
     let [less, equal, greater, unordered] = words;
     if orders & ORDERED == ORDERED {
         less != equal && equal != greater && less != greater
@@ -642,7 +642,7 @@ fn longest_span<'a>(b: &'a Builder, uses: &Uses, start: u32) -> Span<'a>
 
 /// It comes from before the span, and isn't a constant.
 #[inline(always)]
-fn is_unknown(b: &Builder, value: Value, start: u32) -> bool
+fn is_unknown(b: &Builder, value: Value, start: u32) -> bol
     requires { ValueExists b.now value }
 {
     value < start && b.op(value).kind != Kind::Constant
@@ -677,7 +677,7 @@ fn after_last_read(span: &Span<'_>, uses: &Uses) -> u32
 }
 
 #[inline(always)]
-fn is_kept_set(span: &Span<'_>, uses: &Uses, op: Op) -> bool
+fn is_kept_set(span: &Span<'_>, uses: &Uses, op: Op) -> bol
     requires {
         CanPlan span.now uses.now × (op.kind ≡ Kinds.Set → op.c < length span.now.b.now.variables)
     }

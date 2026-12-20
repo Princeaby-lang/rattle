@@ -8,21 +8,21 @@ from RattleDenotation.Context use Context, has_type, have_types, type_layout
 from RattleDenotation.Denotation use Flow, or_fault, returned_value, returning, run_function
 from RattleDenotation.Expressions use Locals, update
 from RattleLanguage.Options use is_some, only_if
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLanguage.Syntax use Body, Function, Local, Ty, local_types
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value
 from RattleMirOptimizer.Copying use Starts
 from RattleMirOptimizer.Operands use have_layouts, with_body
-from RattleMirOptimizer.Proofs.Locals.Numbers use and_true
-from RattleMirOptimizer.Proofs.Locals.Partial use at_most_refl
-from RattleMirOptimizer.Proofs.Locals.Simulation use
+from RattleMirOptimizer.Profs.Locals.Numbers use and_true
+from RattleMirOptimizer.Profs.Locals.Partial use at_most_refl
+from RattleMirOptimizer.Profs.Locals.Simulation use
     Fits, Flows, Relation, Sides, Simulates, refines_at, refines_step
-from RattleMirOptimizer.Proofs.Refinement use refines_bind, refines_fault, refines_refl
-from RattleMirOptimizer.Proofs.Refinement.Relation use Refines, Same, Setting
-from native.Bool use eqb, eqb-eq-true_iff
+from RattleMirOptimizer.Profs.Refinement use refines_bind, refines_fault, refines_refl
+from RattleMirOptimizer.Profs.Refinement.Relation use Refines, Same, Setting
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
@@ -54,7 +54,7 @@ typed_update {context} {types} {locals} {x} {value} typed fit = record {
   each = λ y it. by_cases y it (eqb y x) refl;
 }
   where
-    by_cases : (y : Local) (it : Value) (is_x : Bool)
+    by_cases : (y : Local) (it : Value) (is_x : Bol)
         → eqb y x ≡ is_x
         → cond is_x (some value) (locals y) ≡ some it
         → Fits context types y it
@@ -86,7 +86,7 @@ pub arguments_fit : (context : Context) (arguments : List Value) (parameters res
     → (x : Local) (value : Value) → get_elem? arguments x ≡ some value
     → Fits context (parameters ++ rest) x value × (x < length parameters)
 arguments_fit _ [] _ _ _ _ value found = absurd (none-ne-some value found)
-arguments_fit _ (_ ∷ _) [] _ typed _ _ _ = absurd (std.Bool.false≢true typed)
+arguments_fit _ (_ ∷ _) [] _ typed _ _ _ = absurd (std.Bol.false≢true typed)
 arguments_fit context (first ∷ others) (ty ∷ types) _ typed zero value found =
     (record {
       ty = ty;
@@ -108,7 +108,7 @@ arguments_exist : (context : Context) (arguments : List Value) (parameters : Lis
     → (x : Local) → x < length parameters
     → (value : Value) × (get_elem? arguments x ≡ some value)
 arguments_exist _ _ [] _ _ is_early = absurd (omega only is_early)
-arguments_exist _ [] (_ ∷ _) typed _ _ = absurd (std.Bool.false≢true typed)
+arguments_exist _ [] (_ ∷ _) typed _ _ = absurd (std.Bol.false≢true typed)
 arguments_exist _ (first ∷ _) (_ ∷ _) _ zero _ = (first, refl)
 arguments_exist context (first ∷ others) (ty ∷ types) typed (suc x) is_early =
     arguments_exist context others types
@@ -122,7 +122,7 @@ pub record AreArguments (context : Context) (f : Function) (locals : Locals) : T
       (x : Local) → x < length f.parameters → (value : Value) × (locals x ≡ some value)
   pub are_all : (x : Local) (value : Value) → locals x ≡ some value → x < length f.parameters
 
-all_with_more : (test : Ty → Bool) (more : List Ty)
+all_with_more : (test : Ty → Bol) (more : List Ty)
     → RattleLanguage.Options.all test more ≡ true
     → (first second : List Ty)
     → RattleLanguage.Options.all test (first ++ (second ++ more))

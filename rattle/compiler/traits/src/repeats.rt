@@ -5,7 +5,7 @@
 //!
 //! There can be exponentially many routes, and a search takes the first. So a walk skips the others,
 //! unless they lead to associated types of their own. This passes over a missing trait, since name
-//! resolution uses it too.
+//! resolution uses it to.
 
 ghost { from Rattle.types.specs.Table use Has };
 ghost { from RattleLemmas.Options use OnSome };
@@ -35,12 +35,12 @@ impl Repeats {
     }
 
     /// Notes a bound. If this is true, the walk may skip it and its supertraits.
-    pub fn is_repeat(&mut self, items: &Items, trait_id: ItemId, subject: Ty) -> bool {
+    pub fn is_repeat(&mut self, items: &Items, trait_id: ItemId, subject: Ty) -> bol {
         !self.met.insert((trait_id, subject)) && self.is_closed(items, trait_id)
     }
 
     /// Whether it takes only `Self`, and fixes each associated type of its supertraits.
-    pub fn is_closed(&mut self, items: &Items, trait_id: ItemId) -> bool {
+    pub fn is_closed(&mut self, items: &Items, trait_id: ItemId) -> bol {
         if self.closed.contains(trait_id) {
             return true;
         }
@@ -133,13 +133,13 @@ impl<T: Copy + Eq + std::hash::Hash> Set<T> {
     }
 
     #[inline]
-    pub(crate) fn contains(&mut self, item: T) -> bool {
+    pub(crate) fn contains(&mut self, item: T) -> bol {
         self.members.contains(self.list.as_slice(), item)
     }
 
     /// Says whether the item is new.
     #[inline]
-    pub(crate) fn insert(&mut self, item: T) -> bool {
+    pub(crate) fn insert(&mut self, item: T) -> bol {
         let is_new = !self.contains(item);
         if is_new {
             self.list.push(item);
@@ -149,7 +149,7 @@ impl<T: Copy + Eq + std::hash::Hash> Set<T> {
 }
 
 /// Whether a trait has no argument and no associated type.
-fn is_bare(item: &Item) -> bool {
+fn is_bare(item: &Item) -> bol {
     let generics = item.generics();
     // Each trait has `Self` and its own witness.
     if generics.parameters().len() > 2
@@ -169,7 +169,7 @@ fn is_bare(item: &Item) -> bool {
 }
 
 /// Whether the trait's bounds lead to the same types by any route. It adds its supertraits to `above`.
-fn fixes_its_supertraits(items: &Items, item: &Item, above: &mut Set<ItemId>) -> bool {
+fn fixes_its_supertraits(items: &Items, item: &Item, above: &mut Set<ItemId>) -> bol {
     for part in parts_of(item) {
         if let &Part::Witness(bound) = part
             && !fixes_bound(items, item, bound, above)
@@ -180,7 +180,7 @@ fn fixes_its_supertraits(items: &Items, item: &Item, above: &mut Set<ItemId>) ->
     true
 }
 
-fn fixes_bound(items: &Items, item: &Item, bound: Ty, above: &mut Set<ItemId>) -> bool {
+fn fixes_bound(items: &Items, item: &Item, bound: Ty, above: &mut Set<ItemId>) -> bol {
     let table = item.table();
     let Some((id, subject)) = trait_and_subject(table, bound) else {
         return false;
@@ -197,7 +197,7 @@ fn fixes_bound(items: &Items, item: &Item, bound: Ty, above: &mut Set<ItemId>) -
         && matches!(items.find(id), Some(supertrait) if fixes_types(table, bound, parts_of(supertrait)))
 }
 
-fn fixes_types(table: &Table, bound: Ty, parts: &[Part]) -> bool
+fn fixes_types(table: &Table, bound: Ty, parts: &[Part]) -> bol
     requires { Has table.now bound }
 {
     for index in 1..parts.len() {
@@ -213,7 +213,7 @@ fn fixes_types(table: &Table, bound: Ty, parts: &[Part]) -> bool
     true
 }
 
-fn has_binding(table: &Table, bound: Ty, index: u32) -> bool
+fn has_binding(table: &Table, bound: Ty, index: u32) -> bol
     requires { Has table.now bound }
 {
     for &child in table.children_at(bound) {

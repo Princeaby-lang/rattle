@@ -44,7 +44,7 @@ from mathlib.AlgebraicGeometry.Scheme use
     spec_order_iso_prime_spectrum, spec_order_iso_prime_spectrum_apply, Γˢ, ↥ˢ◌, ◌⁻¹ᵁ◌
 from mathlib.AlgebraicGeometry.StructureSheaf use StructureSheaf-IsLocalization-to_stalk
 use mathlib.AlgebraicGeometry.StructureSheaf.StructureSheaf
-from mathlib.Base.Codes use Bool-coded, V⁰-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded, ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
     Inter-coded, Membership-coded, Mod-coded, Pow-coded, Singleton-coded, Union-coded
@@ -329,7 +329,7 @@ mod WithBot where
   pub from mathlib.Order.TypeTags.WithBot use coded, some
   pub from mathlib.Order.WithBot.WithBot use coe-le-coeᵖ
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use IsReduced
   pub from mathlib.Prelude.Base use mere
 
@@ -446,7 +446,7 @@ pub from ConnectedSpace use
 pub mod AlgebraicGeometry where
   -- A scheme `X` is reduced if all 𝒪ₓ(U) are reduced.
   pub record IsReduced {ℓ} (X : Scheme {ℓ}) : Type ℓ where
-    pub component_reduced : (U : Scheme.Opens X) → Root.IsReduced (↥₁ (Γˢ X U))
+    pub component_reduced : (U : Scheme.Opens X) → Rot.IsReduced (↥₁ (Γˢ X U))
 
   abbrev pub IsReducedᵖ {ℓ} : (X : Scheme {ℓ}) → Ω
   IsReducedᵖ X = ⟪ IsReduced X ⟫
@@ -456,25 +456,25 @@ pub mod AlgebraicGeometry where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {ℓ} : {X : Scheme {ℓ}} → Mere (IsReduced X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ} :
-        {X : Scheme {ℓ}} (component_reduced : (U : Scheme.Opens X) → Root.IsReduced (↥₁ (Γˢ X U)))
+        {X : Scheme {ℓ}} (component_reduced : (U : Scheme.Opens X) → Rot.IsReduced (↥₁ (Γˢ X U)))
         → IsReduced X
     mk component_reduced = record { component_reduced = component_reduced }
 
   from IsReduced use encodes as IsReduced-encodes, mere as IsReduced-mere
 
   pub IsReduced-component_reduced {ℓ} :
-      {X : Scheme {ℓ}} ⦃i : IsReduced X⦄ (U : Scheme.Opens X) → Root.IsReduced (↥₁ (Γˢ X U))
+      {X : Scheme {ℓ}} ⦃i : IsReduced X⦄ (U : Scheme.Opens X) → Rot.IsReduced (↥₁ (Γˢ X U))
   IsReduced-component_reduced ⦃i⦄ U = dec (enc i.component_reduced ⬝ U)
 
   pub mod IsReduced where
     pub of_IsReduced-stalk {ℓ} :
         (X : Scheme {ℓ})
-        ⦃redX : (x : ↥ˢ X) → Root.IsReduced (↥₁ (TopCat.Presheaf.stalk (Scheme.presheaf X) x))⦄
+        ⦃redX : (x : ↥ˢ X) → Rot.IsReduced (↥₁ (TopCat.Presheaf.stalk (Scheme.presheaf X) x))⦄
         → IsReduced X
-    of_IsReduced-stalk X = mk λ U. Root.IsReduced.mk λ s hs. in_eq (
+    of_IsReduced-stalk X = mk λ U. Rot.IsReduced.mk λ s hs. in_eq (
         TopCat.Presheaf.section_ext ⦃cFC = CommRingCat.hom_coded⦄ ⦃cCC = CommRingCat.carrier_coded⦄
           ⦃flFC = CommRingCat.hom_fun_like⦄ (Scheme.sheaf X) U s 𝟘
           λ x hx.
@@ -533,7 +533,7 @@ pub mod AlgebraicGeometry where
         let instance I = Scheme.Hom.is_iso_comm_ring f U in
         let a = Scheme.Hom.app f (f ''ᵁ U) in
         rw (← Scheme.Hom.preimage-image-eq f U) (
-          Root.IsReduced.of_Injective (CommRingCat.Hom.hom (⇓ (CategoryTheory.inv a)))
+          Rot.IsReduced.of_Injective (CommRingCat.Hom.hom (⇓ (CategoryTheory.inv a)))
             (RingEquiv.injective (Iso.comm_ring_cat_iso_to_ring_equiv (Iso.symm (as_iso a))))
             ⦃redS = redY.component_reduced (f ''ᵁ U)⦄)
 
@@ -593,7 +593,7 @@ affine-IsReduced_iff R =
 pub mod AlgebraicGeometry where
   pub mod IsReduced where
     pub of_IsAffine-IsReduced {ℓ} :
-        (X : Scheme {ℓ}) ⦃affX : IsAffine X⦄ ⦃redX : Root.IsReduced (↥₁ (Γˢ X ⊤))⦄ → IsReduced X
+        (X : Scheme {ℓ}) ⦃affX : IsAffine X⦄ ⦃redX : Rot.IsReduced (↥₁ (Γˢ X ⊤))⦄ → IsReduced X
     of_IsAffine-IsReduced X =
         search
           (of_IsOpenImmersion, is_reduced_spec_of_is_reduced_carrier, IsOpenImmersion.of_is_iso)
@@ -606,8 +606,8 @@ pub mod AlgebraicGeometry where
         of_IsReduced-stalk X
           ⦃redX = λ x. obtain₂ (Scheme.Cover.exists_eq 𝒰 x) λ i y e.
             let instance h = Scheme.is_open_immersion_f 𝒰 i in
-            subst (λ z. Root.IsReduced (↥₁ TopCat.Presheaf.stalk (Scheme.presheaf X) z)) e
-              (Root.IsReduced.of_Injective _
+            subst (λ z. Rot.IsReduced (↥₁ TopCat.Presheaf.stalk (Scheme.presheaf X) z)) e
+              (Rot.IsReduced.of_Injective _
                 (RingEquiv.injective (Iso.comm_ring_cat_iso_to_ring_equiv (
                     as_iso (Scheme.Hom.stalk_map (𝒰.f i) y)
                       ⦃isof = IsOpenImmersion.is_iso_comm_ring_cat_stalk_map (𝒰.f i) y⦄)))
@@ -875,7 +875,7 @@ pub mod AlgebraicGeometry where
     encodes = by_prf λ x _ _. x
 
     instance pub mere {ℓ} : {X : Scheme {ℓ}} → Mere (IsIntegral X)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk {ℓ} :
         {X : Scheme {ℓ}} (nonempty : Nonempty (↥ˢ X))

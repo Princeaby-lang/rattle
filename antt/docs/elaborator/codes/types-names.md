@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/names.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -16,7 +16,7 @@ What is wrong with the anchor of a name that stands in no text.
 
 ## `GivenAsAnAnchor`
 
-What was given as the anchor of a name that stands in no text. (In numbers, and not as a place: it is refused because it is none, so nobody is to look it up in the text.)
+What was given as the anchor of a name that stands in no text. (In numbers, and not as a place: it is refused because it is none, so nobody is to lok it up in the text.)
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Why a string is no name, or why a name is not minted at a place.
 | `made-otherwise-before` | `MadeOtherwiseBefore` | A name was made at this place before, and it was another. | `before: Quoted`; `now: Quoted` |
 | `more-than-one-word` | `MoreThanOneWord` | antt reads more than one word in the string. | `text: Quoted` |
 | `no-canonical-spelling` | `NoCanonicalSpelling` | The string is held to be a canonical spelling, and what its pieces would make is no name. `why`: The refusal of what the pieces would make: a message whose matter is `name-refused` in its turn; or its words alone, where that refusal holds the lexer's (`HeldMessage` goes two levels deep and no more). (Held as a message, and not as a `WhyNoName`, so that the type does not hold itself.) | `spelling: Quoted`; `why: HeldMessage` |
-| `not-lexed` | `NotLexed` | antt's lexer refuses the string. `refused`: The lexer's refusal. In words alone where it names a place: that is a place of the string that was handed over, which nobody is to look up in a module's text. | `text: Quoted`; `refused: HeldMessage` |
+| `not-lexed` | `NotLexed` | antt's lexer refuses the string. `refused`: The lexer's refusal. In words alone where it names a place: that is a place of the string that was handed over, which nobody is to lok up in a module's text. | `text: Quoted`; `refused: HeldMessage` |
 | `nothing-but-space-or-a-comment` | `NothingButSpaceOrAComment` | antt reads nothing in the string but space or a comment. | `text: Quoted` |
 | `outside-the-use-in-hand` | `OutsideTheUseInHand` | The place lies outside the use of syntax that the plug-in was called for. `use_start`: where the use begins. `use_end`: where it ends. | `start: u32`; `end: u32`; `use_start: u32`; `use_end: u32` |
 | `part-is-no-name` | `PartIsNoName` | A part of a word that is to bind an operator's name is read, by itself, as something else than a name. | `name: Quoted`; `part: Quoted`; `read_alone_as: ReadAlone` |

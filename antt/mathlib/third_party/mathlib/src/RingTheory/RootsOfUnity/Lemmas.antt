@@ -3,11 +3,11 @@
 -- Authors: Michael Stoll
 -- Modified by Anthropic, 2026-12-13
 --
--- # More results on primitive roots of unity
+-- # More results on primitive rots of unity
 --
--- Assume that `μ` is a primitive `n`th root of unity in an integral domain `R`. Then ∏_{k=1}^{n-1}
--- (1 - μ^k) = n; see `IsPrimitiveRoot.prod-one-sub-pow-eq-order` and its variant
--- `IsPrimitiveRoot.prod-pow-sub-one-eq-order` in terms of ∏ (μ^k - 1).
+-- Assume that `μ` is a primitive `n`th rot of unity in an integral domain `R`. Then ∏_{k=1}^{n-1}
+-- (1 - μ^k) = n; see `IsPrimitiveRot.prod-one-sub-pow-eq-order` and its variant
+-- `IsPrimitiveRot.prod-pow-sub-one-eq-order` in terms of ∏ (μ^k - 1).
 --
 -- We use this to deduce that `n` is divisible by `(μ - 𝟙) ^ k` in ℤ[μ] ⊆ R when `k < n`.
 
@@ -48,7 +48,7 @@ from mathlib.Prelude.Base use
     Coded, ap, ap₂, obtain, refl, suc, sym, zero, ℕ, ℤ, ℤ_coded, ∃, ∥∥₁_mere, 𝟙, -◌, ◌*◌, ◌+◌, ◌-◌,
     ◌<◌, ◌^◌, ◌•◌, ◌∈◌, ◌∙◌, ◌≡◌
 from mathlib.Prelude.Basic use SetLike-has_membership, ｛◌｝ˢ
-from mathlib.RingTheory.RootsOfUnity.PrimitiveRoots use IsPrimitiveRoot
+from mathlib.RingTheory.RotsOfUnity.PrimitiveRots use IsPrimitiveRot
 from mathlib.Solve.Omega use nat_arith
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use
@@ -66,10 +66,10 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       eval, eval-C, eval-X, eval-prod, eval-sub, eval_geom_sum
 
-pub mod IsPrimitiveRoot {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ where
-  -- If `μ` is a primitive `n`th root of unity in `R`, then ∏_{1 ≤ k < n} (1 - μ^k) = n. (Stated
+pub mod IsPrimitiveRot {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ ⦃domR : IsDomain R⦄ where
+  -- If `μ` is a primitive `n`th rot of unity in `R`, then ∏_{1 ≤ k < n} (1 - μ^k) = n. (Stated
   -- with `n + 1` in place of `n` to avoid the condition `n ≢ 0`.)
-  pub prod-one-sub-pow-eq-order : {n : ℕ} {μ : R} (hμ : IsPrimitiveRoot μ (n + 1))
+  pub prod-one-sub-pow-eq-order : {n : ℕ} {μ : R} (hμ : IsPrimitiveRot μ (n + 1))
       → ∏∈ (Finset.range n) (λ k. 𝟙 - μ ^ (k + 1)) ≡ ℕ↑ n + 𝟙
   prod-one-sub-pow-eq-order {n} {μ} hμ =
       Finset.prod_congr refl (λ j _. e j)
@@ -104,9 +104,9 @@ pub mod IsPrimitiveRoot {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing
           ∙ ap (∏∈ (Finset.range n) (λ k. 𝐗 - 𝐂 (μ ^ (k + 1) * 𝟙)) *◌)
               (ap (λ x. 𝐗 - 𝐂 x) (ap (◌* 𝟙) (pow-zero μ) ∙ mul-one {M = R} 𝟙)))
 
-  -- If `μ` is a primitive `n`th root of unity in `R`, then (-1)^(n-1) * ∏_{1 ≤ k < n} (μ^k - 1) =
+  -- If `μ` is a primitive `n`th rot of unity in `R`, then (-1)^(n-1) * ∏_{1 ≤ k < n} (μ^k - 1) =
   -- n. (Stated with `n + 1` in place of `n` to avoid the condition `n ≢ 0`.)
-  pub prod-pow-sub-one-eq-order : {n : ℕ} {μ : R} (hμ : IsPrimitiveRoot μ (n + 1))
+  pub prod-pow-sub-one-eq-order : {n : ℕ} {μ : R} (hμ : IsPrimitiveRot μ (n + 1))
       → (- 𝟙) ^ n * ∏∈ (Finset.range n) (λ k. μ ^ (k + 1) - 𝟙) ≡ ℕ↑ n + 𝟙
   prod-pow-sub-one-eq-order {n} hμ =
       let t : (- 𝟙 {α = R}) ^ n ≡ ∏∈ (Finset.range n) λ _. - 𝟙 =
@@ -114,9 +114,9 @@ pub mod IsPrimitiveRoot {ℓ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing
       rw (t, ← Finset.prod-mul_distrib {ι = ℕ} {M = R}, ← prod-one-sub-pow-eq-order hμ)
         (Finset.prod_congr refl λ k _. rw (neg-one-mul {α = R}, neg-sub {α = R}))
 
-  -- If `μ` is a primitive `n`th root of unity in `R` and `k < n`, then `n` is divisible by
+  -- If `μ` is a primitive `n`th rot of unity in `R` and `k < n`, then `n` is divisible by
   -- `(μ - 𝟙) ^ k` in ℤ[μ] ⊆ R.
-  pub self_sub-one-pow-dvd-order : {k n : ℕ} (hn : k < n) {μ : R} (hμ : IsPrimitiveRoot μ n)
+  pub self_sub-one-pow-dvd-order : {k n : ℕ} (hn : k < n) {μ : R} (hμ : IsPrimitiveRot μ n)
       → ∃ λ (z : R). z ∈ Algebra.adjoin ℤ ｛ μ ｝ˢ × ℕ↑ n ≡ z * (μ - 𝟙) ^ k
   self_sub-one-pow-dvd-order {k} {n = zero} hn {μ} hμ = absurd (omega nat_arith)
   self_sub-one-pow-dvd-order {k} {n = suc n'} hn {μ} hμ =

@@ -14,21 +14,21 @@ from RattleTableRuntime.Keys use const_in, head_for, key_count
 from RattleTableRuntime.Language use Name, apply, construct, fetch, intern
 from RattleTableRuntime.Meaning use
     Caller, CanWrite, Memory, Postcondition, in_cache, in_scratch, with_scratch
-from RattleTableRuntime.Proofs.Adopt use GivesKey
-from RattleTableRuntime.Proofs.Intern use intern_spec
-from RattleTableRuntime.Proofs.Rules use Returns, Since, counts, enter
-from RattleTableRuntime.Proofs.Steps.Applying use
+from RattleTableRuntime.Profs.Adopt use GivesKey
+from RattleTableRuntime.Profs.Intern use intern_spec
+from RattleTableRuntime.Profs.Rules use Returns, Since, counts, enter
+from RattleTableRuntime.Profs.Steps.Applying use
     HasKey, Makes, OnlyKey, applies_function, applies_impl, applies_type, found_value,
     framed_after_key, gives_key, keyed, keyed_twice, listed_run, one_run, only_key, sets_both_runs,
     sets_key, still_only_key
-from RattleTableRuntime.Proofs.Steps.Decoding use
+from RattleTableRuntime.Profs.Steps.Decoding use
     HasAction, HasItems, HasNumber, HasOperand, HasSources, as_numbers, opcode_for
-from RattleTableRuntime.Proofs.Steps.Frames use
+from RattleTableRuntime.Profs.Steps.Frames use
     HasFrame, below_frames, fetch_spec, keeps_both, loads, unchanged, with_tables
-from RattleTableRuntime.Proofs.Steps.Recipes use
+from RattleTableRuntime.Profs.Steps.Recipes use
     argument_word, head_at, impl_units, leads_to, moved_word, unit_fits, witness_at
-from RattleTableRuntime.Proofs.Steps.Witnesses use is_witness_spec, number_at_spec
-from RattleTableRuntime.Proofs.Tables use table_fits
+from RattleTableRuntime.Profs.Steps.Witnesses use is_witness_spec, number_at_spec
+from RattleTableRuntime.Profs.Tables use table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use key_words
@@ -36,8 +36,8 @@ from RattleTables.Encoding use HasUnit, is_zero, past
 from RattleTables.Format use
     argument_step, array_head, const_head, first_argument, maybe_uninit_head, part_step, simd_head,
     zero_const
-from RattleTables.Proofs.Lists use inspect, traverse_first, traverse_length, value_in
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use inspect, traverse_first, traverse_length, value_in
+from RattleTables.Profs.View use same_view
 from RattleTables.Steps use
     Action, CanTake, Found, HaveValues, Progress, Source, a_constant, a_dyn, a_field, a_method,
     a_table, a_value, an_offset, applied, applying, applying_with_code, applying_witness,
@@ -49,7 +49,7 @@ from RattleTables.Table use
     value_table, word_at
 from RattleTables.View use Represents
 from native.List use get_elem?, length, length-map
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -89,8 +89,8 @@ mod _ (caller : Caller) where
 
   -- Reads an operand, and fetches its value.
   pub fetches_value :
-      {room frame address recipe : ℕ} {table : Table} {now : Progress} (memory : Memory)
-      → 0 < room
+      {rom frame address recipe : ℕ} {table : Table} {now : Progress} (memory : Memory)
+      → 0 < rom
       → caller.MayRunOut
       → IsCache caller.is_linked memory.tables
       → HasFrame caller.executable memory.tables.view memory.scratch_word frame address recipe table
@@ -102,11 +102,11 @@ mod _ (caller : Caller) where
           table now source
         ≡ some value
       → {Then : Postcondition} → ((n : ℕ) → Represents memory.tables.view n value → Then n memory)
-      → (n : ℕ) × HasUnit caller.executable at n × Calls caller room fetch [ frame, n ] memory Then
-  fetches_value {room} {frame} {address} {recipe} {table} {now} memory has_room may_run_out is_cache
+      → (n : ℕ) × HasUnit caller.executable at n × Calls caller rom fetch [ frame, n ] memory Then
+  fetches_value {rom} {frame} {address} {recipe} {table} {now} memory has_rom may_run_out is_cache
         framed _ source value operand has_value {Then} goes_on =
       (operand.0, operand.1,
-        fetch_spec caller memory has_room may_run_out is_cache framed operand.0 source
+        fetch_spec caller memory has_rom may_run_out is_cache framed operand.0 source
           (a_value value) operand.2
           (found_value
             (found_at caller.executable.program.declarations (depth_limit caller.executable) table
@@ -169,9 +169,9 @@ mod _ (caller : Caller) where
             sources listed values gives)
 
     apply_witness_spec :
-        {room : ℕ} (at head : ℕ) (source : Source) (more : List Source) (witness : Concrete)
+        {rom : ℕ} (at head : ℕ) (source : Source) (more : List Source) (witness : Concrete)
         (values : List Concrete)
-        → 8 ≤ room
+        → 8 ≤ rom
         → HasUnit caller.executable (past at 0) head
         → HasAction caller.executable recipe at (head / 16) (applying_witness source more)
         → value_at caller.executable.program.declarations
@@ -185,18 +185,18 @@ mod _ (caller : Caller) where
             more
           ≡ some values
         → (is_witness_value witness ≡ false → caller.MayAbort)
-        → Returns caller room Name.apply_witness [ frame, at ] memory λ result after.
+        → Returns caller rom Name.apply_witness [ frame, at ] memory λ result after.
           (value : Concrete) × (apply_witness values witness ≡ some value)
           × Represents after.tables.view result value
           × OnlyKey caller memory.scratch_word after.scratch_word
-    apply_witness_spec at head source more witness values has_room has_head listed has_witness
+    apply_witness_spec at head source more witness values has_rom has_head listed has_witness
           has_values may_abort Then goes_on =
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _ _.
-            fetches_value memory (omega only has_room) may_run_out is_cache framed _ source witness
+            fetches_value memory (omega only has_rom) may_run_out is_cache framed _ source witness
               listed.0.0 has_witness
               λ own is_table.
-                is_witness_spec caller memory is_cache own witness is_table (omega only has_room)
+                is_witness_spec caller memory is_cache own witness is_table (omega only has_rom)
                   λ n tells. (λ no. may_abort (grind_qf only (tells, no)),
                     λ yes.
                       let it =
@@ -275,7 +275,7 @@ mod _ (caller : Caller) where
                             (omega only (unit_fits caller.is_linked _ _ has_head).1,
                             (below_frames caller omega, (head, has_head, (omega,
                             (below_frames caller omega, (it.n, in_cache it.has_word,
-                            applies_impl caller with_key (omega only has_room) may_run_out is_cache
+                            applies_impl caller with_key (omega only has_rom) may_run_out is_cache
                               _ it.id (given ++ values) it.has_recipe key Then
                               λ result after later made. goes_on result after later (_,
                                 ap (apply_witness values) it.is_witness, made.0,
@@ -286,14 +286,14 @@ mod _ (caller : Caller) where
         map_both [] _ = refl
         map_both (first ∷ rest) back = λ i. value_table first ∷ map_both rest back i
 
-  mod _ {room frame address recipe : ℕ} {table : Table} {now : Progress} (memory : Memory)
-      (has_room : 9 ≤ room) (may_run_out : caller.MayRunOut)
+  mod _ {rom frame address recipe : ℕ} {table : Table} {now : Progress} (memory : Memory)
+      (has_rom : 9 ≤ rom) (may_run_out : caller.MayRunOut)
       (is_cache : IsCache caller.is_linked memory.tables)
       (framed : HasFrame caller.executable memory.tables.view memory.scratch_word frame address
         recipe table now)
       (at head : ℕ) (has_head : HasUnit caller.executable (past at 0) head) where
     abbrev pub Constructs : Option Found → Type 1
-    Constructs wanted = Returns caller room construct [ frame, at ] memory λ result after.
+    Constructs wanted = Returns caller rom construct [ frame, at ] memory λ result after.
         (found : Found) × (wanted ≡ some found)
         × Stands caller.executable after.tables.view result found
         × OnlyKey caller memory.scratch_word after.scratch_word
@@ -321,7 +321,7 @@ mod _ (caller : Caller) where
             → IsCache caller.is_linked with_key.tables
             → caller.executable.recipe_address item ≡ some to
             → HasKey caller with_key (map value_table values)
-            → Returns caller (room - 1) apply [ to, 0 ] with_key (Makes caller with_key own))
+            → Returns caller (rom - 1) apply [ to, 0 ] with_key (Makes caller with_key own))
         → Constructs (
             result_of caller.executable.program.declarations
               (depth_limit caller.executable)
@@ -331,7 +331,7 @@ mod _ (caller : Caller) where
           goes_on =
         let to =
           leads_to caller.is_linked (past at 2) (caller.executable.recipe_address item) listed.0 in
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
             dispatch fits
               (λ _. (below_frames caller omega,
@@ -378,14 +378,14 @@ mod _ (caller : Caller) where
             → OnlyKey caller memory.scratch_word after.scratch_word
             → Then result after)
         → (n : ℕ) × HasUnit caller.executable (past at 2) n
-          × Calls caller (room - 1) intern [ n, head / 16, 0 ] with_items Then
+          × Calls caller (rom - 1) intern [ n, head / 16, 0 ] with_items Then
     interns_built_in value own sources values has_own listed has_values has_head_for as_many
           no_const are_arguments Then goes_on =
         (own, has_own,
-          subst (λ count. Calls caller (room - 1) intern [ own, count, 0 ] with_items Then)
+          subst (λ count. Calls caller (rom - 1) intern [ own, count, 0 ] with_items Then)
             (as_many ∙ sym listed.0)
             (intern_spec caller {memory = with_items} (value_table value) own 0
-              (omega only has_room) may_run_out is_cache has_head_for tt refl
+              (omega only has_rom) may_run_out is_cache has_head_for tt refl
               (gives_key caller (value_table value) _ may_run_out no_const (
                 subst (HasKey caller with_items) are_arguments (
                   listed_key memory may_run_out is_cache framed _ _ sources values listed.0 listed.1
@@ -460,7 +460,7 @@ mod _ (caller : Caller) where
             bind ((ap (λ it. bind it as_const) second.2 ∙ same) i)
               λ k. some (a_value (make ty k)) in
         let pair = descriptor (record { id = 0; generic_args = [ first.0, second.0 ] }) in
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
             dispatch fits (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
@@ -469,7 +469,7 @@ mod _ (caller : Caller) where
                     gives_key caller pair 2 may_run_out refl
                       (listed_key memory may_run_out is_cache framed _ _ [ element, size ]
                         [ first.0, second.0 ] listed.0 listed.1 (both _ refl))
-                      (room - 1) 1 memory.tables (omega only has_room) omega is_cache (same_view _)
+                      (rom - 1) 1 memory.tables (omega only has_rom) omega is_cache (same_view _)
                       _
                       λ _ word.
                         let it =
@@ -515,13 +515,13 @@ mod _ (caller : Caller) where
                     })),
                   λ wrong. absurd (wrong refl)))),
                 λ wrong. absurd (omega only (wrong, is_first))))) in
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
             dispatch fits (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ _. (fits,
-                number_at_spec caller with_items recipe (past at 4) n (omega only has_room)
+                number_at_spec caller with_items recipe (past at 4) n (omega only has_rom)
                   listed.units listed.fits _
                   (λ is_nothing.
                       let is_table = is_cache.has_constants.table_at _ _ (
@@ -535,7 +535,7 @@ mod _ (caller : Caller) where
                       (omega only caller.scratch_fits, (below_frames caller omega,
                       (below_frames caller omega, (below_frames caller omega,
                       intern_spec caller {memory = with_key} (value_table (a_const n)) const_head 0
-                        (omega only has_room) may_run_out is_cache
+                        (omega only has_rom) may_run_out is_cache
                         (grind_qf only (is_positive, listed.fits)) tt refl gives Then
                         λ result after later made.
                           let kept : OnlyKey caller memory.scratch_word with_key.scratch_word =
@@ -597,7 +597,7 @@ mod _ (caller : Caller) where
             have in
         constructs_item (type_item id) sources values.0 _ is_opcode listed values.1 refl
           λ with_key to valid has_recipe key.
-            applies_type caller with_key (omega only has_room) may_run_out valid to id values.0
+            applies_type caller with_key (omega only has_rom) may_run_out valid to id values.0
               has_recipe key
     construct_spec _ (applying (impl_item id) sources) is_opcode _ _ listed have _ =
         let values =
@@ -609,7 +609,7 @@ mod _ (caller : Caller) where
             have in
         constructs_item (impl_item id) sources values.0 _ is_opcode listed values.1 refl
           λ with_key to valid has_recipe key.
-            applies_impl caller with_key (omega only has_room) may_run_out valid to id values.0
+            applies_impl caller with_key (omega only has_rom) may_run_out valid to id values.0
               has_recipe key
     construct_spec _ (applying (function_item id) sources) is_opcode _ _ listed have _ =
         let values =
@@ -621,7 +621,7 @@ mod _ (caller : Caller) where
             have in
         constructs_item (function_item id) sources values.0 _ is_opcode listed values.1 refl
           λ with_key to valid has_recipe key.
-            applies_function caller with_key (omega only has_room) may_run_out valid to id values.0
+            applies_function caller with_key (omega only has_rom) may_run_out valid to id values.0
               0 has_recipe key λ wrong. absurd (wrong refl)
     construct_spec _ (applying (scope_item _) _) _ _ _ _ wrong _ = absurd wrong
     construct_spec _ (applying (startup_item _) _) _ _ _ _ wrong _ = absurd wrong
@@ -646,14 +646,14 @@ mod _ (caller : Caller) where
               | simd_of _ _ ↦ λ _. refl
               | maybe_uninit_of _ ↦ λ _. refl
             ] in
-          enter caller (omega only has_room) (refl,
+          enter caller (omega only has_rom) (refl,
             λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
               dispatch fits (λ wrong. absurd (omega only (wrong, is_opcode)))
                 (λ _.
                   apply_witness_spec with_items may_run_out is_cache
                     (framed_after_key caller framed (same_view _)
                       (sets_key caller memory frame (past at 4) (head / 16)))
-                    at head source more it.0 it.1 (omega only has_room) has_head listed it.2 it.3
+                    at head source more it.0 it.1 (omega only has_rom) has_head listed it.2 it.3
                     (λ no. may_abort (wanted ∙ fails it.0 no)) Then
                     λ result after later made. goes_on result after later (a_value made.0,
                       wanted ∙ ap (λ own. bind own λ value. some (a_value value)) made.1, made.2,
@@ -674,7 +674,7 @@ mod _ (caller : Caller) where
           have refl (λ _ _. (refl, refl, refl)) may_abort
     construct_spec _ (making_maybe_uninit inner) is_opcode _ _ listed have _ = λ Then goes_on.
         let it = first_value table now inner [] have in
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
             dispatch fits (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
@@ -690,14 +690,14 @@ mod _ (caller : Caller) where
     construct_spec _ (making_const n) is_opcode _ _ listed _ _ = constructs_const n is_opcode listed
     construct_spec _ (taking_argument source index) is_opcode _ _ listed has _ = λ _ goes_on.
         let it = owner_is _ source index refl has in
-        enter caller (omega only has_room) (refl,
+        enter caller (omega only has_rom) (refl,
           λ _ _ _. (head, has_head, (omega, (head, has_head, (omega,
             dispatch fits (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
               (λ wrong. absurd (omega only (wrong, is_opcode)))
               λ _. (listed.0.0, listed.0.1,
-                fetch_spec caller with_items (omega only has_room) may_run_out is_cache
+                fetch_spec caller with_items (omega only has_rom) may_run_out is_cache
                   (framed_after_key caller framed (same_view _)
                     (sets_key caller memory frame (past at 4) (head / 16)))
                   _ source (a_table it.0) listed.0.2 it.2 _

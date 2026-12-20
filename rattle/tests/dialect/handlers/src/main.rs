@@ -8,11 +8,11 @@ use core::marker::PhantomData;
 struct Pot {
     grams: u32,
     stirs: u32,
-    lid: bool,
+    lid: bol,
 }
 
 trait Jar {
-    fn scoop() -> Self;
+    fn scop() -> Self;
 }
 
 struct Salt(u32);
@@ -22,59 +22,59 @@ struct Pepper(u32);
 struct Thyme(u32);
 
 impl Jar for Salt {
-    fn scoop() -> Salt {
+    fn scop() -> Salt {
         Salt(5)
     }
 }
 
 impl Jar for Pepper {
-    fn scoop() -> Pepper {
+    fn scop() -> Pepper {
         Pepper(2)
     }
 }
 
 impl Jar for Thyme {
-    fn scoop() -> Thyme {
+    fn scop() -> Thyme {
         Thyme(3)
     }
 }
 
-trait Cook<Recipe> {
+trait Cok<Recipe> {
     fn season(&self, pot: &mut Pot);
 }
 
-// Two scoops are mixed away from the stove, so the pot gets them with a stir.
-impl<F, A, B> Cook<(A, B)> for F
+// Two scops are mixed away from the stove, so the pot gets them with a stir.
+impl<F, A, B> Cok<(A, B)> for F
 where
     F: Fn(A, B) -> u32,
     A: Jar,
     B: Jar,
 {
     fn season(&self, pot: &mut Pot) {
-        pot.grams += self(A::scoop(), B::scoop());
+        pot.grams += self(A::scop(), B::scop());
         pot.stirs += 1;
     }
 }
 
 struct Stove<B>(PhantomData<B>);
 
-// A cook at the stove has the pot in hand, and covers it afterward.
-impl<F, B> Cook<Stove<B>> for F
+// A cok at the stove has the pot in hand, and covers it afterward.
+impl<F, B> Cok<Stove<B>> for F
 where
     F: Fn(&mut Pot, B) -> u32,
     B: Jar,
 {
     fn season(&self, pot: &mut Pot) {
-        let grams = self(pot, B::scoop());
+        let grams = self(pot, B::scop());
         pot.grams += grams;
         pot.lid = true;
     }
 }
 
-fn soup<Recipe, C: Cook<Recipe>>(cook: C) -> Pot {
+fn soup<Recipe, C: Cok<Recipe>>(cok: C) -> Pot {
     let mut pot = Pot { grams: 100, stirs: 0, lid: false };
-    cook.season(&mut pot);
-    cook.season(&mut pot);
+    cok.season(&mut pot);
+    cok.season(&mut pot);
     pot
 }
 
@@ -101,10 +101,10 @@ fn main() {
     let pot = soup(ladle);
     assert!(pot.grams == 66 && pot.stirs == 0 && pot.lid);
 
-    let spoons = 4;
+    let spons = 4;
     let pot = soup(|pot: &mut Pot, pepper: Pepper| {
-        pot.stirs += spoons;
-        pepper.0 * spoons
+        pot.stirs += spons;
+        pepper.0 * spons
     });
     assert!(pot.grams == 116 && pot.stirs == 8 && pot.lid);
 }

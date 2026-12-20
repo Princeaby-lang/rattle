@@ -46,7 +46,7 @@ impl<'a> State<'a> {
         self.checked.retain(|it| it.index != index);
     }
 
-    /// Keeps those that another way into a join has too.
+    /// Keeps those that another way into a join has to.
     pub(crate) fn widen_checked(&mut self, other: &State<'a>) {
         self.checked.retain(|it| other.checked_below(it.index, it.length) == Some(it.is_below));
     }
@@ -109,7 +109,7 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether later statements rely on what this one learns of each element on its way.
-    pub(crate) fn is_testing(&self) -> bool {
+    pub(crate) fn is_testing(&self) -> bol {
         match self.function.statement(self.walk.point) {
             Statement::Switch(..) => true,
             Statement::Assign(_, Rvalue::Read(place)) => self.measured(place).is_some(),
@@ -137,13 +137,13 @@ impl<'a> Builder<'a> {
                 &[x.call("lent_slice", &[found])],
             );
         } else if self.is_whole_local(slice) {
-            let (root, kind) = (self.function.places().root(slice), self.kind(&whole));
-            self.argument(Operand::Copy(root))?;
+            let (rot, kind) = (self.function.places().rot(slice), self.kind(&whole));
+            self.argument(Operand::Copy(rot))?;
             self.setting_step(
                 "read_length",
                 variable,
                 ty,
-                &[x.call("copied_slice", &[self.local(root), kind])],
+                &[x.call("copied_slice", &[self.local(rot), kind])],
             );
         } else {
             self.read_seen_length(variable, ty, slice, is_mut)?;
@@ -174,7 +174,7 @@ impl<'a> Builder<'a> {
         variable: Variable<'a>,
         ty: &Type<'a>,
         slice: Place<'a>,
-        is_mut: bool,
+        is_mut: bol,
     ) -> Result<(), Unsupported> {
         // An element on the way has begun the statement's lifetime, and will end it.
         let (x, key, is_begun) = (

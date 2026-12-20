@@ -1,6 +1,6 @@
 # The borrow checker
 
-It checks one typed body's moves, mutability, loans and lifetimes, and changes nothing. It isn't trusted: a mistake here costs a good program or a missing proof, never a false theorem. `specs/` has the rules, which the code isn't proved to follow, and `src/lib.rt` the interface.
+It checks one typed body's moves, mutability, loans and lifetimes, and changes nothing. It isn't trusted: a mistake here costs a god program or a missing prof, never a false theorem. `specs/` has the rules, which the code isn't proved to follow, and `src/lib.rt` the interface.
 
 ## Big ideas
 
@@ -9,8 +9,8 @@ It checks one typed body's moves, mutability, loans and lifetimes, and changes n
 3. **A type's lifetimes are a flat list,** so subtyping is a zip. Every bound comes with its witness, so there is no trait solving, and a witness that holds at any lifetimes is skipped. One for a `for<..>` is checked once, and renamed for each use (`src/witnesses/general.rt`). A part that repeats in a witness is read once for each list of origins that it is asked of, also where an item stores the witness (`src/witnesses/stored.rt`). A chain of calls reuses what the earlier calls' witnesses showed, and the body is walked again without that unless it passes at once (`src/witnesses/kept.rt`).
 4. **Work is in proportion to the borrows.** The second walk ignores what can neither hold a loan nor be lent, liveness is computed only for what holds a loan, and the state for moves covers only what is in scope. Loans that flow to many origins share one search (`src/loans/wide.rt`), and a long search stops if its loan is alive at no step that conflicts with it (`src/loans/threats.rt`). A trait's lifetime bounds on its associated types are read when the body names one (`src/witnesses/promises.rt`).
 5. **A closure is checked before the function that makes it,** and passes up what it needs of its own type's lifetimes. A bound that its maker can't name is replaced by a stronger one (`src/closures/stronger.rt`). What has to outlive a lifetime that it binds is asked to be `'static`, or to outlive a lifetime that its parameters imply lasts longer.
-6. **A function that returns an `impl Trait` is usually walked once.** The walk that chooses the real type's lifetimes also does the check, if it can show that the choice would pass (`src/signature/returned.rt`). Where many lifetimes are to be chosen, their searches go by classes of equal origins (`src/regions/open.rt`).
-7. **Nothing recurses.** Walks keep their stacks on the heap, and the functions that read types and witnesses are the steps of one machine (`src/regions/terms.rt`). The simple cases skip it, in loops of their own.
+6. **A function that returns an `impl Trait` is usually walked once.** The walk that choses the real type's lifetimes also does the check, if it can show that the choice would pass (`src/signature/returned.rt`). Where many lifetimes are to be chosen, their searches go by classes of equal origins (`src/regions/open.rt`).
+7. **Nothing recurses.** Walks keep their stacks on the heap, and the functions that read types and witnesses are the steps of one machine (`src/regions/terms.rt`). The simple cases skip it, in lops of their own.
 
 ## Corner cases
 
@@ -42,7 +42,7 @@ It is strict about these:
 - An arm that is never chosen has to move a value that can't be dropped, even if a guard above it always has. Remove the arm.
 - A generic associated type's arguments imply no bounds, and only its first lifetime bound counts. A closure can't use its function's `where T::Item<'a>: 'b`.
 - A trait's `for<'a> Self::Item<'a>: Bound` brings none of `Bound`'s lifetime bounds if `Item`'s arguments repeat a lifetime, or if another type there may narrow one, as `&'a Self` does (`src/families/openings.rt`).
-- `type Item<'a>: Bound`, or a trait method's `-> impl Bound`, brings none of `Bound`'s lifetime bounds, since no impl shows them again. Write them too, as in `Any + 'static`.
+- `type Item<'a>: Bound`, or a trait method's `-> impl Bound`, brings none of `Bound`'s lifetime bounds, since no impl shows them again. Write them to, as in `Any + 'static`.
 - A trait's method that is `async` or returns `impl Trait` is refused if a parameter's type has a nested borrow of a type parameter or `Self`, as `Option<&K>` does, or implies a bound between two lifetimes of a struct. Name the lifetimes, and write `where K: 'a` or `where 'b: 'a`.
 - A function's `where for<'a> T::Item<'a>: Bound` brings none either, and a lifetime bound that names what a `for<..>` binds, as in `for<'a> T::Item<'a>: 'a`, is asked and assumed only at `'static`. State each at the function's own lifetime.
 - A function pointer or a `dyn Fn` can't assume a generic associated type's `where` clauses for a lifetime that it binds.
@@ -57,20 +57,20 @@ And it is lenient about these:
 - A signature may name a generic associated type without its `where` clause, which each call then has to show.
 - An impl may give `type A = Kept<T>` with no `T: 'static`, which each use of the impl then has to show.
 - `for<'a> T::Item<'a>: Bound` doesn't force `T: 'static`, since it ranges only over the lifetimes that `Item` allows.
-- A closure outlives whatever its captures do, even if its result doesn't. A function is first checked without this, since a proof needs the closure's other lifetimes and its function's bounds to last too. That stricter rule stays for an impl's header.
+- A closure outlives whatever its captures do, even if its result doesn't. A function is first checked without this, since a prof needs the closure's other lifetimes and its function's bounds to last to. That stricter rule stays for an impl's header.
 - An `async` block outlives whatever its captures do. If it captures another block, or a type that mentions a bound, it holds all of that one's generics or its function's.
-- A returned `impl Trait + 'a` outlives whatever `'a` does, and keeps only `'a`'s loans alive, whatever its other arguments. So it may be returned in turn, even if a type argument borrows a local. This too is tried second (`src/regions/unheld.rt`).
+- A returned `impl Trait + 'a` outlives whatever `'a` does, and keeps only `'a`'s loans alive, whatever its other arguments. So it may be returned in turn, even if a type argument borrows a local. This to is tried second (`src/regions/unheld.rt`).
 - A closure captures only what it reaches through a reference.
 - A guard may change a place that no later test or binding reads.
 - A closure's inferred result may borrow from an annotated parameter, as in `|x: &u8| x`.
 
 ## Ids
 
-Every id in `Facts` and `Tables` is proved to be in range, so their lookups can't panic. A function requires that of each id it takes, and ensures it of each that it gives, in the words of `specs/Ids/`. A loop that adds rows needs a one-line invariant in `proofs/`. If a goal stays open where branches join, split the function.
+Every id in `Facts` and `Tables` is proved to be in range, so their lokups can't panic. A function requires that of each id it takes, and ensures it of each that it gives, in the words of `specs/Ids/`. A lop that adds rows needs a one-line invariant in `profs/`. If a goal stays open where branches join, split the function.
 
 ## Ill-formed input
 
-It can't panic on a body that an earlier pass got wrong. Each entry requires or tests ranges (`body::Ranged`), and tests what else the proofs need: scopes and typing (`body::are_bodies`), and each item at its first mention (`types::Tested`). `specs/Internal/Known/` has the words for what was tested. No test substitutes types, so lists of regions are compared where they meet. A failure of either kind sets a flag that outlasts the check, and the entry gives `Error::IllFormed` (`specs/Faults.antt`). The driver prints that only if the crate has no other error.
+It can't panic on a body that an earlier pass got wrong. Each entry requires or tests ranges (`body::Ranged`), and tests what else the profs need: scopes and typing (`body::are_bodies`), and each item at its first mention (`types::Tested`). `specs/Internal/Known/` has the words for what was tested. No test substitutes types, so lists of regions are compared where they meet. A failure of either kind sets a flag that outlasts the check, and the entry gives `Error::IllFormed` (`specs/Faults.antt`). The driver prints that only if the crate has no other error.
 
 ## Testing
 

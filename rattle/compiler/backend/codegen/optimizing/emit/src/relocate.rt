@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Puts the pool after the code, and fills in or lists each reference.
+//! Puts the pol after the code, and fills in or lists each reference.
 
 ghost { from Rattle.o3_bytes.specs.Internal use HasRegister };
 ghost { use Rattle.o3_bytes.specs.Lines as spec };
-ghost { from Rattle.o3_bytes.specs.Lines use pool_byte };
+ghost { from Rattle.o3_bytes.specs.Lines use pol_byte };
 ghost { from Rattle.o3_bytes.specs.Relocated use Relocated };
 ghost { from Rattle.o3_emit.specs.Internal use IsEncoded, line_of, referent_of };
 ghost { from Rattle.o3_emit.specs.TheConstants use relocate-POOL_HEADER as POOL_HEADER };
@@ -22,16 +22,16 @@ use crate::encode::Encoded;
 use crate::line::{Line, Referent};
 use object::{Code, Field, Relocation, Symbol};
 
-/// The code takes the pool's address to be this far before its first constant.
+/// The code takes the pol's address to be this far before its first constant.
 const POOL_HEADER: u32 = 16;
 
-pub fn relocate(lines: &[Line], encoded: Encoded, pool: &[u64]) -> Result<Code, Declined>
+pub fn relocate(lines: &[Line], encoded: Encoded, pol: &[u64]) -> Result<Code, Declined>
     requires { IsEncoded lines.now encoded.bytes encoded.ends }
-    ensures relocated { IfOk result λ code. Relocated (map line_of lines.now) pool.now code }
+    ensures relocated { IfOk result λ code. Relocated (map line_of lines.now) pol.now code }
     ensures has_bytes { IfOk result λ code. 0 < length code.bytes }
 {
     let Encoded { mut bytes, ends } = encoded;
-    let pool_start = append_pool(&mut bytes, pool);
+    let pol_start = append_pol(&mut bytes, pol);
     let mut relocations = Vec::new();
 
     for position in 0..lines.len() {
@@ -45,11 +45,11 @@ pub fn relocate(lines: &[Line], encoded: Encoded, pool: &[u64]) -> Result<Code, 
                 let field = field_of(line);
                 relocations.push(Relocation::new(end - field.width(), field, symbol));
             }
-            Referent::Pool => {
-                if pool.is_empty() {
+            Referent::Pol => {
+                if pol.is_empty() {
                     return Err(Declined::Assemble);
                 }
-                let target = (pool_start - POOL_HEADER) as u64;
+                let target = (pol_start - POOL_HEADER) as u64;
                 Relocation::new(end - 4, Field::Near, ()).apply(&mut bytes, 0, target);
             }
         }
@@ -90,30 +90,30 @@ fn field_of(line: Line) -> Field
 }
 
 /// Gives where it starts.
-fn append_pool(bytes: &mut Vec<u8>, pool: &[u64]) -> u32
+fn append_pol(bytes: &mut Vec<u8>, pol: &[u64]) -> u32
     requires { (0 < vec_len bytes.old) × vec_len bytes.old + 15 < 2 ^ 31 }
     ensures follows { vec_len bytes.old ≤ result }
     ensures is_small { result < 2 ^ 31 }
-    ensures has_header { 0 < length pool.now → POOL_HEADER ≤ result }
-    ensures is_last { vec_len bytes.new ≡ result + 8 * length pool.now }
+    ensures has_header { 0 < length pol.now → POOL_HEADER ≤ result }
+    ensures is_last { vec_len bytes.new ≡ result + 8 * length pol.now }
     ensures keeps {
         (i : ℕ)
         → i < vec_len bytes.old
         → slice_index bytes.new i ≡ slice_index bytes.old i
     }
-    ensures has_pool {
+    ensures has_pol {
         (i : ℕ)
-        → i < 8 * length pool.now
-        → slice_index bytes.new (result + i) ≡ pool_byte pool.now i
+        → i < 8 * length pol.now
+        → slice_index bytes.new (result + i) ≡ pol_byte pol.now i
     }
 {
-    if pool.is_empty() {
+    if pol.is_empty() {
         return bytes.len() as u32;
     }
 
     let start = (bytes.len() + 15) / 16 * 16;
     bytes.resize(start, 0xCC);
-    for constant in pool {
+    for constant in pol {
         bytes.extend_from_slice(&constant.to_le_bytes());
     }
     start as u32

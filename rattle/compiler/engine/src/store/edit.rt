@@ -33,7 +33,7 @@ impl<R: Rules> Store<R> {
         ensures clean { MatchesCleanBuild R-Rules.can_set R-Rules.computes (build_of self.new) }
     {
         let slot = self.entries.intern(key);
-        make_room::<R>(&mut self.entries, slot);
+        make_rom::<R>(&mut self.entries, slot);
 
         // Only a current value can have been read in this revision. Starting the next revision makes
         // every query's memo stale at once.
@@ -51,7 +51,7 @@ impl<R: Rules> Store<R> {
 }
 
 /// If the edit needs a revision after the last one, every result is given up.
-fn make_room<R: Rules>(store: &mut Entries<R::Key, R::Value>, slot: SlotId)
+fn make_rom<R: Rules>(store: &mut Entries<R::Key, R::Value>, slot: SlotId)
     requires sound { IsSound R-Rules.can_set R-Rules.computes store.old }
     requires exists { HasSlot store.old slot }
     ensures sound { IsSound R-Rules.can_set R-Rules.computes store.new }
@@ -59,7 +59,7 @@ fn make_room<R: Rules>(store: &mut Entries<R::Key, R::Value>, slot: SlotId)
     ensures keys { store.new.keys ≡ store.old.keys }
     ensures inputs { (build_of store.new).inputs ≡ (build_of store.old).inputs }
     ensures unused { value_at store.old slot ≡ None → store.new ≡ store.old }
-    ensures room { value_at store.new slot ≡ None ⊎ store.new.revision < last_revision }
+    ensures rom { value_at store.new slot ≡ None ⊎ store.new.revision < last_revision }
 {
     if store.revision() == Revision::MAX && store.is_current(slot) {
         start_over(store);

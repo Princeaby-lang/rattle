@@ -16,7 +16,7 @@ use crate::closures::{inferred, inherited_arguments};
 use crate::context::Context;
 use crate::context::questions::{Answer, Next, Question, Waiting};
 use crate::writer::openings::bounds_of;
-use crate::writer::{Root, Style, Writing};
+use crate::writer::{Rot, Style, Writing};
 use base::checked::to_u32;
 use base::{ItemId, SmallVec, Span};
 use stack::Step;
@@ -37,7 +37,7 @@ pub(crate) struct Shape {
 pub(crate) struct Subject {
     closure: Ty,
     body: Span,
-    stops_at_unknowns: bool,
+    stops_at_unknowns: bol,
 }
 
 impl Subject {
@@ -62,14 +62,14 @@ pub(crate) struct Numbering {
 /// The bounds of the `dyn`s whose hidden types a closure mentions.
 pub(crate) type Bounds = Vec<(Span, Ty)>;
 
-pub(crate) fn struct_root(cx: &mut Context<'_>, it: &Captures, lifetime_count: u32) -> Root
+pub(crate) fn struct_rot(cx: &mut Context<'_>, it: &Captures, lifetime_count: u32) -> Rot
     requires known { HasCaptures cx.old.types it.now }
     ensures typed { Extends cx.old.types cx.new.types × HasTys cx.new.types result.parts }
 {
     let lifetimes = own_lifetimes(cx.header(), lifetime_count);
     let mut parts = inherited_arguments(cx, it);
     parts.extend_from_slice(it.types().as_slice());
-    Root {
+    Rot {
         head: Head::Named(it.path.id()),
         lifetimes,
         parts,
@@ -87,7 +87,7 @@ fn own_lifetimes(function: &Item, count: u32) -> SmallVec<Lifetime> {
     lifetimes
 }
 
-fn is_in_a_bound(function: &Item, lifetime: Lifetime) -> bool {
+fn is_in_a_bound(function: &Item, lifetime: Lifetime) -> bol {
     let (table, mut walk) = (function.table(), Preorder::empty());
     for parameter in function.generics().parameters() {
         if let Parameter::Witness(bound) = parameter {
@@ -132,7 +132,7 @@ pub(crate) fn remember_lifetimes(cx: &mut Context<'_>, it: Numbering) -> Next
     Step::Done(Answer::Count(count))
 }
 
-pub(crate) fn impl_root(cx: &mut Context<'_>, it: &Captures, head: Head, shape: Shape) -> Root
+pub(crate) fn impl_rot(cx: &mut Context<'_>, it: &Captures, head: Head, shape: Shape) -> Rot
     requires known { HasCaptures cx.old.types it.now }
     ensures typed { Extends cx.old.types cx.new.types × HasTys cx.new.types result.parts }
 {
@@ -140,7 +140,7 @@ pub(crate) fn impl_root(cx: &mut Context<'_>, it: &Captures, head: Head, shape: 
         Head::Named(_) => own_lifetimes(cx.header(), shape.lifetime_count),
         _ => inferred(shape.lifetime_count as usize),
     };
-    Root {
+    Rot {
         head,
         lifetimes,
         parts: inherited_arguments(cx, it),
@@ -242,7 +242,7 @@ fn with_call(cx: &mut Context<'_>, closure: Ty, dropped: Shape, signature: Ty) -
     ensures typed { Extends cx.old.types cx.new.types }
 {
     let (mut parts, mut next) = (Vec::new(), dropped.lifetime_count);
-    for &part in cx.memory.writer.shape_root(signature).parts.as_slice() {
+    for &part in cx.memory.writer.shape_rot(signature).parts.as_slice() {
         parts.push(unbound(cx, part, dropped.lifetime_count, &mut next));
     }
     arguments::tie_to_future(cx, closure, dropped.lifetime_count, &mut parts);
@@ -308,21 +308,21 @@ pub(crate) fn unbound(cx: &mut Context<'_>, shape: Ty, first: u32, end: &mut u32
     ensures typed { Extends cx.old.types cx.new.types }
 {
     let mut walk = Postorder::new((shape, 0));
-    loop {
+    lop {
         match walk.step() {
             Visit::Enter((part, _)) if cx.memory.writer.is_bare_shape(part) => walk.finish(part),
             Visit::Enter((part, outside)) => {
-                let root = cx.memory.writer.shape_root(part);
-                let inside = cx.binders_inside(root.head, outside);
-                walk.open_with((part, inside), root.parts.as_slice(), inside);
+                let rot = cx.memory.writer.shape_rot(part);
+                let inside = cx.binders_inside(rot.head, outside);
+                walk.open_with((part, inside), rot.parts.as_slice(), inside);
             }
             Visit::Leave((part, inside)) => {
-                let root = cx.memory.writer.shape_root(part);
-                let lifetimes = unbound_lifetimes(root.lifetimes.as_slice(), first, end, inside);
+                let rot = cx.memory.writer.shape_rot(part);
+                let lifetimes = unbound_lifetimes(rot.lifetimes.as_slice(), first, end, inside);
                 let made = cx
                     .memory
                     .writer
-                    .make_shape(root.head, lifetimes.as_slice(), walk.results());
+                    .make_shape(rot.head, lifetimes.as_slice(), walk.results());
                 walk.finish(made);
             }
             Visit::Done => return walk.result(),

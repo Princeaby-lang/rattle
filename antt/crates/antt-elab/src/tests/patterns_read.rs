@@ -160,7 +160,7 @@ fn a_refusal_at_a_bare_constructor_pattern_is_told_that_it_binds_no_variable() {
     let said = matched(&src, decl(&c, "f"));
     let begins = "`no` here is a constructor of `Three` and of `Two`, ";
     assert!(said.len() == 1 && said[0].1.starts_with(begins), "{said:?}");
-    // a constructor that wants arguments and is written bare may be a binder too
+    // a constructor that wants arguments and is written bare may be a binder to
     let (src, c) = check("f : ℕ → ℕ\nf suc = zero\n");
     let said = matched(&src, decl(&c, "f"));
     assert!(said.len() == 1 && said[0].0 == "suc", "{said:?}");

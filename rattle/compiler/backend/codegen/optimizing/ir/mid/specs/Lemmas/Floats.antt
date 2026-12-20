@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What holds of Mid's floats whatever the processor chooses.
+-- What holds of Mid's floats whatever the processor choses.
 from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Lemmas.Floats use unary-fits
 from Rattle.mid.specs.Floats use arith, as_nan, first, fused, operation, second, to_int
@@ -17,21 +17,21 @@ from RattleIntegers.Integer use neg_ℤ, pos, ℤ
 from RattleLemmas.Bits use count_trailing_zeros
 from RattleLemmas.Floats use convert_value, other_format as other, quieted as quiet
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Proofs.Floats use nan_bits_by_magnitude
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Floats use nan_bits_by_magnitude
+from RattleLemmas.Profs.Tests use
     Passes-leb, Passes-ltb, both_pass, both_pass as and_r, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, lt_of_numerals, true_of_Passes
-from RattleLemmas.Proofs.Widths use two-mul-top
+from RattleLemmas.Profs.Widths use two-mul-top
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width, bits, of_ℤ, sign_place, w128, w16, w32, w64, w8, width_of
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is, of_bits-to_bits, to_bits-lt
-from RattleSep.Proofs.Ieee.Class use fits
-from RattleSep.Proofs.Ieee.Fits use add-fits, div-fits, mul-fits, mul_add-fits, sub-fits
+from RattleSep.Profs.Ieee.Bits use nan_bits_is, of_bits-to_bits, to_bits-lt
+from RattleSep.Profs.Ieee.Class use fits
+from RattleSep.Profs.Ieee.Fits use add-fits, div-fits, mul-fits, mul_add-fits, sub-fits
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use le_of_lt, min-le_right, mod-lt, mul_comm, one-mul
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌, ◌||◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- a NaN's pattern is read as some NaN
@@ -43,7 +43,7 @@ pub record Stands (y r : Float) : Type 0 where
   pub nan : is_nan y ≡ is_nan r
   pub number : is_nan r ≡ false → y ≡ r
 
-by_cond : (p : Bool) {x y : ℕ} (P : ℕ → Type 0) → (Passes p → P x) → P y → P (cond p x y)
+by_cond : (p : Bol) {x y : ℕ} (P : ℕ → Type 0) → (Passes p → P x) → P y → P (cond p x y)
 by_cond true P h k = h tt
 by_cond false P h k = k
 
@@ -97,7 +97,7 @@ all_ones_quieted : (g : Format) (a : ℕ)
     → QuietNan g (quiet g a)
 all_ones_quieted g a f t = by (ltb (a % hid g) (hid g / 2)) refl
   where
-    by : (b : Bool) → ltb (a % hid g) (hid g / 2) ≡ b → QuietNan g (cond b (a + hid g / 2) a)
+    by : (b : Bol) → ltb (a % hid g) (hid g / 2) ≡ b → QuietNan g (cond b (a + hid g / 2) a)
     by true e = quiet_sum g a f t (lt_of_Passes-ltb _ _ (rw e tt))
     by false e = quiet_already g a f t (digit_there g a e)
 
@@ -108,7 +108,7 @@ pub quieted : (g : Format) (a : ℕ)
 quieted g a f t = all_ones_quieted g a f (nan_ones g a t)
 
 -- a NaN's digits in the other format, under either sign
-moved_digits : (g : Format) (s : Bool) (a : ℕ)
+moved_digits : (g : Format) (s : Bol) (a : ℕ)
     → (cond s (top g) 0 + ones g * hid g + a % hid (other g) * hid g / hid (other g)
         < 2 ^ bits (width_of g))
       × (ones g * hid g
@@ -119,7 +119,7 @@ moved_digits binary64 true a = omega
 moved_digits binary64 false a = omega
 
 pub converted_nan :
-    (g : Format) (a : ℕ) (s q : Bool) (p : ℕ) → QuietNan g (convert_value g a (nan s q p))
+    (g : Format) (a : ℕ) (s q : Bol) (p : ℕ) → QuietNan g (convert_value g a (nan s q p))
 converted_nan g a s q p =
     let m = moved_digits g (leb (top (other g)) a) a in all_ones_quieted g _ m.0 m.1
 
@@ -136,7 +136,7 @@ result_word : (g : Format) (r : Float) (n : ℕ)
       × (cond (is_nan r) (as_nan g n) (to_bits g r) < 2 ^ bits (width_of g))
 result_word g r n fit = by (is_nan r) refl
   where
-    by : (b : Bool)
+    by : (b : Bol)
         → is_nan r ≡ b
         → Stands (of_bits g (cond b (as_nan g n) (to_bits g r))) r
           × (cond b (as_nan g n) (to_bits g r) < 2 ^ bits (width_of g))
@@ -186,11 +186,11 @@ pub by_second : (P : ℕ → Type 0) (o : FloatOp) (g : Format) (b : ℕ)
     → P b
     → (nan_bits g b ≡ false → nan_bits g 0 ≡ false → P 0)
     → P (second o g b)
-by_second P o g b same zero_too = at o
+by_second P o g b same zero_to = at o
   where
-    by : (x : Bool) → nan_bits g b ≡ x → P (cond x b 0)
+    by : (x : Bol) → nan_bits g b ≡ x → P (cond x b 0)
     by true e = same
-    by false e = zero_too e (zero_is_no_nan g)
+    by false e = zero_to e (zero_is_no_nan g)
 
     at : (p : FloatOp) → P (second p g b)
     at FloatOp.Add = by _ refl

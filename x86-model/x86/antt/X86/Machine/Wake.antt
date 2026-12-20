@@ -6,7 +6,7 @@ use X86.Base.Address.{Bytes-loc, Loc, PAddr, overlap}
 use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Init.{
-  Bool, Fin, Nat, addNat, eqBits, eqFin, eqNat, eqOption, false, some, true, !◌, ◌!=◌, ◌&&◌, ◌+◌,
+  Bol, Fin, Nat, addNat, eqBits, eqFin, eqNat, eqOption, false, some, true, !◌, ◌!=◌, ◌&&◌, ◌+◌,
   ◌<◌, ◌==◌, ◌||◌, ◌∈◌, ◌≡◌, ◌≢◌, ◌≤◌,
 }
 use X86.Machine.Accept.{Regs-masks}
@@ -28,17 +28,17 @@ use X86.Std.Option
 
 -- Fairness may demand the vector. The spurious vector, and what a disabled controller holds, may
 -- never come, but for an ExtINT.
-unfoldable pub Apic-promises : (a : Apic) (vector : Bits 8) → Bool
+unfoldable pub Apic-promises : (a : Apic) (vector : Bits 8) → Bol
 Apic-promises a vector = (a.enabled && vector != a.spuriousVector) || a.extIntPending == some vector
 
 -- An interrupt is requested that setting IF would let in.
-unfoldable pub Processor-maskedPending : (c : Processor) → Bool
+unfoldable pub Processor-maskedPending : (c : Processor) → Bol
 Processor-maskedPending c =
     Option.isSome c.apic.extIntPending
     || Option.any (λ v. ! Regs-masks c.regs v && Apic-promises c.apic v) (Apic-deliverable c.apic)
 
 -- The processor still waits, though the interrupt it asked to be woken by is there.
-unfoldable pub Processor-wakeDue : (c : Processor) → Bool
+unfoldable pub Processor-wakeDue : (c : Processor) → Bol
 Processor-wakeDue c = elim c.status [
   | Status.stopped (Stop.waiting masked) ↦
       masked
@@ -48,7 +48,7 @@ Processor-wakeDue c = elim c.status [
   | _ ↦ false
 ]
 
-unfoldable pub Status-isWaiting : Status → Bool
+unfoldable pub Status-isWaiting : Status → Bol
 Status-isWaiting (Status.stopped (Stop.waiting _)) = true
 Status-isWaiting _ = false
 
@@ -58,7 +58,7 @@ Memory-nonTemporalCount m a =
 
 -- Processor `i` loads from `line`, and not from its buffer.
 unfoldable pub Label-loads :
-    {n : Nat} (m : Memory (Fin n)) (i : Fin n) (line : Loc) → Label n → Bool
+    {n : Nat} (m : Memory (Fin n)) (i : Fin n) (line : Loc) → Label n → Bol
 Label-loads m i line (processor j (memory (load bytes))) =
     j == i && overlap (Bytes-loc bytes) line && Memory.avoids m (processor i) (Bytes-loc bytes)
 Label-loads m i line (processor j (speculative (load bytes))) =
@@ -68,7 +68,7 @@ Label-loads m i line _ = false
 -- A locked update or a buffered store, not a non-temporal one, of a processor other than `i`
 -- reaches memory.
 unfoldable pub Label-remoteWrite :
-    {n : Nat} (before after : Memory (Fin n)) (i : Fin n) → Label n → Bool
+    {n : Nat} (before after : Memory (Fin n)) (i : Fin n) → Label n → Bol
 Label-remoteWrite before after i (memory (processor j)) =
     j != i
     && Memory-nonTemporalCount after (processor j) == Memory-nonTemporalCount before (processor j)

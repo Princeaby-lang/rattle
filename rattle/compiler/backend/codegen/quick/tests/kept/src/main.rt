@@ -38,7 +38,7 @@ fn compiled(body: &BodyBuf) -> Vec<u8> {
             parameter_count: 0,
             terms: List::empty(),
         },
-        parameters: List::new(&[Ty::RawPointer, WORD, Ty::Bool]),
+        parameters: List::new(&[Ty::RawPointer, WORD, Ty::Bol]),
         result: WORD,
         variables: List::new(&[WORD; VARIABLES]),
         entry: Entry::Start,
@@ -46,7 +46,7 @@ fn compiled(body: &BodyBuf) -> Vec<u8> {
     };
     let items = ItemMap::new(CompilationConfig::default());
     let layouts = Layouts::new(&function.generics, &mut &items).expect("it names no item");
-    let id = ItemId::root("f");
+    let id = ItemId::rot("f");
     let compiled = flat::Backend::new().compile(id, &function, &layouts, &Signatures::new());
     compiled.expect("it is compiled").code.bytes().to_vec()
 }
@@ -76,7 +76,7 @@ fn frame_uses(body: &BodyBuf) -> usize {
 }
 
 /// Whether it saves a register, to multiply what a call gives by a parameter.
-fn saves(uses: u32) -> bool {
+fn saves(uses: u32) -> bol {
     let mut body = BodyBuf::new();
     call(&mut body);
     for _ in 0..uses {
@@ -102,7 +102,7 @@ fn with_heavy_word(uses: u32) -> usize {
     frame_uses(&body)
 }
 
-/// How often it names its frame before its first test. A loop writes each word, and may then call.
+/// How often it names its frame before its first test. A lop writes each word, and may then call.
 fn before_call() -> usize {
     let (mut body, mut turn) = (BodyBuf::new(), BodyBuf::new());
     let mut arm = BodyBuf::new();
@@ -113,7 +113,7 @@ fn before_call() -> usize {
     multiply(&mut arm, FACTOR, FACTOR, FACTOR);
     call(&mut arm);
     turn.push_cond(Copy(FLAG), &mut arm, &mut BodyBuf::new());
-    body.push_loop(&mut turn);
+    body.push_lop(&mut turn);
 
     let code = compiled(&body);
     let before = code

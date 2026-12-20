@@ -20,9 +20,9 @@ fn compiles<'a>(
     function: &'a Function<'a>,
     layouts: &'a Layouts<'a>,
     signatures: &'a Signatures<'a>,
-) -> bool {
+) -> bol {
     flat::Backend::new()
-        .compile(ItemId::root("f"), function, layouts, signatures)
+        .compile(ItemId::rot("f"), function, layouts, signatures)
         .is_some()
 }
 
@@ -30,7 +30,7 @@ fn compiles_with<'a>(
     function: &'a Function<'a>,
     items: &'a ItemMap,
     signatures: &'a Signatures<'a>,
-) -> bool {
+) -> bol {
     match lay_out(&function.generics, items) {
         Some(layouts) => compiles(function, &layouts, signatures),
         None => false,
@@ -38,11 +38,11 @@ fn compiles_with<'a>(
 }
 
 /// The function takes a word. After it come this many pairs of a word and a truth value.
-fn is_compiled(pairs: u32, body: &BodyBuf, signatures: &Signatures<'_>) -> bool {
+fn is_compiled(pairs: u32, body: &BodyBuf, signatures: &Signatures<'_>) -> bol {
     let mut variables = Vec::new();
     for _ in 0..pairs {
         variables.push(WORD);
-        variables.push(Ty::Bool);
+        variables.push(Ty::Bol);
     }
     let parameters = [WORD];
     let function = Function {
@@ -71,7 +71,7 @@ fn only(statement: Statement<'_>) -> BodyBuf {
     body
 }
 
-/// Each loop counts up to the parameter.
+/// Each lop counts up to the parameter.
 fn nested(depth: u32) -> BodyBuf {
     let mut inner = BodyBuf::new();
     for level in 0..depth {
@@ -83,7 +83,7 @@ fn nested(depth: u32) -> BodyBuf {
         let leave = only(Statement::Exit(1));
         inner.push(&Statement::Cond(Copy(is_last), leave.as_body(), Body::empty()));
 
-        let block = only(Statement::Loop(inner.as_body()));
+        let block = only(Statement::Lop(inner.as_body()));
         let mut outer = only(Statement::Assign(counter, Rvalue::Operand(Constant(WORD, 0))));
         outer.push(&Statement::Block(block.as_body()));
         inner = outer;
@@ -114,7 +114,7 @@ fn branching(steps: u32) -> BodyBuf {
 }
 
 #[test]
-fn loops_may_be_deep() {
+fn lops_may_be_deep() {
     let (body, none) = (nested(100), Signatures::new());
     assert!(is_compiled(100, &body, &none));
 }

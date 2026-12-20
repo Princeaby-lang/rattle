@@ -21,7 +21,7 @@
 -- function `density κ' η' : α → γ → Set β → ℝ` is jointly measurable in the first two arguments and
 -- satisfies that for all `a : α` and all measurable sets `s : Set β` and `A : Set γ`,
 -- `∫∈∂ A (η' a) (λ x. density κ' η' a x s) ≡ EnnReal.to_real (κ' a (A ×ˢ s))`. We use that
--- definition for `β ≡ Unit` and `κ' ≡ map κ (λ a. (a, ()))`. We can't choose `η' ≡ η` in general
+-- definition for `β ≡ Unit` and `κ' ≡ map κ (λ a. (a, ()))`. We can't chose `η' ≡ η` in general
 -- because we might not have `κ ≤ η`, but if we could, we would get a measurable function `f` with
 -- the property `κ ≡ Kernel.with_density η f`, which is the decomposition we want for `κ ≤ η`. To
 -- circumvent that difficulty, we take `η' ≡ κ + η` and thus define `Kernel.rn_deriv_aux κ η`.
@@ -227,18 +227,18 @@ mod Set where
   pub from mathlib.Data.Set.Defs.Set use univ
   pub from mathlib.Data.Set.Operations.Set use mem-compl_iff, mem-of_pred, mem-univ
   pub from mathlib.Data.Set.Prod.Set use mk-preimage-prod_left
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use
       inter-union-sdiff, sdiff-subset_iff, union-compl_self
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ, singleton
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ici
 
   pub mod Disjoint where
-    pub from mathlib.Order.BooleanAlgebra.Set.Set.Disjoint use sdiff_right
+    pub from mathlib.Order.BoleanAlgebra.Set.Set.Disjoint use sdiff_right
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Probability.Kernel.Defs use IsSFiniteKernel
   pub from mathlib.MeasureTheory.Measure.WithDensity use with_density_apply'
 
@@ -348,12 +348,12 @@ pub mod Kernel where
                     (MeasurableSet.univ {α = Unit'}) hs,
                   map_apply' _ (Measurable.prod_mk Measurable.id' Measurable.const) _
                     (MeasurableSet.prod hs (MeasurableSet.univ {α = Unit'})),
-                  Set.mk-preimage-prod_left {s = s} (Set.mem-univ Root.Unit.unit)))
+                  Set.mk-preimage-prod_left {s = s} (Set.mem-univ Rot.Unit.unit)))
 
     pub with_density-rn_deriv_aux-is_s_finite_kernel :
         ⦃mα : MeasurableSpace α⦄ ⦃mγ : MeasurableSpace γ⦄ (κ η : Kernel α γ)
         ⦃fkκ : IsFiniteKernel κ⦄ ⦃fkη : IsFiniteKernel η⦄
-        → Root.IsSFiniteKernel (κ + η)
+        → Rot.IsSFiniteKernel (κ + η)
     with_density-rn_deriv_aux-is_s_finite_kernel κ η = Kernel.IsSFiniteKernel.add κ η
 
     mod _ ⦃mα : MeasurableSpace α⦄ ⦃mγ : MeasurableSpace γ⦄
@@ -523,8 +523,8 @@ pub mod Kernel where
     unfoldable pub singular_part :
         {mα : MeasurableSpace α} {mγ : MeasurableSpace γ}
         ⦃hαγ : MeasurableSpace.CountableOrCountablyGenerated α γ ⦃msβ = mγ⦄⦄
-        (κ η : Kernel α γ ⦃msα = mα⦄ ⦃msβ = mγ⦄) ⦃sfkκ : Root.IsSFiniteKernel κ⦄
-        ⦃sfkη : Root.IsSFiniteKernel η⦄
+        (κ η : Kernel α γ ⦃msα = mα⦄ ⦃msβ = mγ⦄) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄
+        ⦃sfkη : Rot.IsSFiniteKernel η⦄
         → Kernel α γ ⦃msα = mα⦄ ⦃msβ = mγ⦄
     singular_part {mα} {mγ} κ η =
         let instance imγ = mγ in
@@ -537,7 +537,7 @@ pub mod Kernel where
       ⦃mγ : MeasurableSpace γ⦄ where
     mod _ ⦃hαγ : MeasurableSpace.CountableOrCountablyGenerated α γ⦄ where
       pub singular_part_def :
-          (κ η : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ ⦃sfkη : Root.IsSFiniteKernel η⦄
+          (κ η : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ ⦃sfkη : Rot.IsSFiniteKernel η⦄
           → singular_part κ η
             ≡ with_density (κ + η) ⦃sfkκ = Kernel.IsSFiniteKernel.add κ η⦄ λ a x.
               ↑ℝ≥0∞ (Real.to_nn_real (rn_deriv_aux κ (κ + η) a x))
@@ -566,7 +566,7 @@ pub mod Kernel where
           Measurable.fun-comp (Measurable-singular_part-fun κ η) Measurable.prod_mk_left
 
       pub singular_part-compl-mutually_singular_set_slice :
-          (κ η : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α)
+          (κ η : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α)
           → ⟦ singular_part κ η ⟧ᵏ a ((mutually_singular_set_slice κ η a) ᶜ) ≡ 𝟘
       unfolding EventuallyEqᵖ Function.uncurry
       singular_part-compl-mutually_singular_set_slice κ η ⦃sfkκ⦄ a =
@@ -602,7 +602,7 @@ pub mod Kernel where
                 mul-inv_cancel₀ (ne_of_gt h), one-mul r, tsub_self (EnnReal.of_real r))
 
       pub singular_part_of_subset-compl-mutually_singular_set_slice :
-          {κ η : Kernel α γ} ⦃sfkκ : Root.IsSFiniteKernel κ⦄ ⦃fkη : IsFiniteKernel η⦄ {a : α}
+          {κ η : Kernel α γ} ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ ⦃fkη : IsFiniteKernel η⦄ {a : α}
           {s : Set γ} (hs : s ⊆ (mutually_singular_set_slice κ η a) ᶜ)
           → ⟦ singular_part κ η ⟧ᵏ a s ≡ 𝟘
       singular_part_of_subset-compl-mutually_singular_set_slice {κ} {η} {a} hs =
@@ -750,7 +750,7 @@ pub mod Kernel where
                     add_comm (⟦ ⟦ κ ⟧ a ⟧ (s ∖ t)) _)))
 
       pub singular_part-eq-zero_iff_apply_eq-zero :
-          (κ η : Kernel α γ) ⦃sfkκ : Root.IsSFiniteKernel κ⦄ ⦃sfkη : Root.IsSFiniteKernel η⦄ (a : α)
+          (κ η : Kernel α γ) ⦃sfkκ : Rot.IsSFiniteKernel κ⦄ ⦃sfkη : Rot.IsSFiniteKernel η⦄ (a : α)
           → ⟦ singular_part κ η ⟧ a ≡ 𝟘
             ↔ ⟦ singular_part κ η ⟧ᵏ a (mutually_singular_set_slice κ η a) ≡ 𝟘
       singular_part-eq-zero_iff_apply_eq-zero κ η a =
@@ -1028,7 +1028,7 @@ pub mod Kernel where
           rw
             (set_lintegral_congr_fun-ae hs
                 (Eventually.mono rn_deriv-eq-rn_deriv-measure λ x hx. in_all λ _. hx),
-              ← Root.with_density_apply' (Measure.rn_deriv (⟦ κ ⟧ a) (⟦ η ⟧ a)) s)
+              ← Rot.with_density_apply' (Measure.rn_deriv (⟦ κ ⟧ a) (⟦ η ⟧ a)) s)
             (dec (Measure.with_density-rn_deriv-le (⟦ κ ⟧ a) (⟦ η ⟧ a) ⬝ s))
 
       pub set_lintegral-rn_deriv :

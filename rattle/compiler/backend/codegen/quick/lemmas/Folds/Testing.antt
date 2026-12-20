@@ -35,15 +35,15 @@ from Rattle.flat_rules.specs.Lemmas.Words use exactly_spelled, number_in-pointin
 from Rattle.flat_stages.specs.Building use HasValue, Reading, Yields, result_of
 from Rattle.mid.specs.Ops use bin, compare
 from Rattle.mid.types use BinOp
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLemmas.Proofs.Options use by_bind
-from RattleLemmas.Widths use of_bool, to_ℤ, w64
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLemmas.Profs.Options use by_bind
+from RattleLemmas.Widths use of_bol, to_ℤ, w64
 from RattleLemmas.Words use sign_extend
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use mod-eq_of_lt, mod-le, mod-lt, one-le-pow
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -57,7 +57,7 @@ the_test condition width left right = result_of (comparing condition width left 
 pub width_range : (width : ℕ) → is_width width ≡ true → (0 < width) × (width ≤ 8)
 width_range _ is_it = grind_qf only is_it
 
-unless_blank : (ends blank : Bool) → (ends || blank) ≡ true → blank ≡ false → ends ≡ true
+unless_blank : (ends blank : Bol) → (ends || blank) ≡ true → blank ≡ false → ends ≡ true
 unless_blank _ _ either known = grind_qf only (either, known)
 
 widened_fits : (n : ℕ) → widened n < 2 ^ 64
@@ -75,8 +75,8 @@ same_signed width n is_it =
       (λ small. grind_qf only small) (λ small. grind_qf only small) (λ small. grind_qf only small)
       (λ small. grind_qf only small) width is_it
 
--- Only a signed test looks at the width.
-any_width : (condition width other left right : ℕ) (holds : Bool)
+-- Only a signed test loks at the width.
+any_width : (condition width other left right : ℕ) (holds : Bol)
     → (1 < condition) × (condition < 12)
     → words_test condition (width_of width) left right ≡ some holds
     → words_test condition (width_of other) left right ≡ some holds
@@ -92,7 +92,7 @@ any_width condition width other left right holds (late, unsigned) found =
       condition (is_order condition _ left right holds late found) unsigned
     ∙ found
 
-signed_wider : (condition width left right : ℕ) (holds : Bool)
+signed_wider : (condition width left right : ℕ) (holds : Bol)
     → 12 ≤ condition
     → is_width width ≡ true
     → (left < 256 ^ width) × (right < 256 ^ width)
@@ -118,7 +118,7 @@ signed_wider condition width left right holds signed is_it small found =
       condition (is_order condition _ left right holds (omega only signed) found) signed
     ∙ found
 
-negated_so : (condition other : ℕ) (plainly : Option Bool) (holds : Bool)
+negated_so : (condition other : ℕ) (plainly : Option Bol) (holds : Bol)
     → or_negated condition plainly ≡ some holds
     → or_negated other plainly ≡ some (cond (eqb (other % 2) (condition % 2)) holds (not holds))
 negated_so _ _ none _ never = absurd (cc only never)
@@ -128,10 +128,10 @@ negated_so _ _ (some _) _ found =
 -- ## What a test reads
 
 mod _ (it : Scene) (now : State) where
-  abbrev pub tested : Op → Option Bool
+  abbrev pub tested : Op → Option Bol
   tested = test it.whole it.placement now
 
-  pub record ComparesWords (op : Op) (holds : Bool) : Type 0 where
+  pub record ComparesWords (op : Op) (holds : Bol) : Type 0 where
     pub left : ℕ
     pub right : ℕ
     pub is_width : is_width op.width ≡ true
@@ -139,7 +139,7 @@ mod _ (it : Scene) (now : State) where
     pub has_right : number_at it now op.width op.b ≡ some right
     pub is_so : words_test op.x (width_of op.width) left right ≡ some holds
 
-  pub was_of_words : (op : Op) (holds : Bool)
+  pub was_of_words : (op : Op) (holds : Bol)
       → compares_floats it.whole it.placement op ≡ false
       → tested op ≡ some holds
       → ComparesWords op holds
@@ -167,7 +167,7 @@ mod _ (it : Scene) (now : State) where
       grind_qf only ((only_if_found as_word tt valid).0,
         is_not_any it now index width n (width_range width is_it) found)
 
-  pub is_of_words : (op : Op) (holds : Bool) → ComparesWords op holds → tested op ≡ some holds
+  pub is_of_words : (op : Op) (holds : Bol) → ComparesWords op holds → tested op ≡ some holds
   is_of_words op _ compares =
       let words : compares_floats it.whole it.placement op ≡ false =
         rw (number_is_no_float op.width op.a _ compares.is_width compares.has_left)
@@ -177,21 +177,21 @@ mod _ (it : Scene) (now : State) where
   pub was_compare : (op : Op) (found : Word)
       → op.kind ≡ Kind.Compare
       → result it now op ≡ some found
-      → (holds : Bool) × (tested op ≡ some holds) × (found ≡ plain (of_bool holds))
+      → (holds : Bol) × (tested op ≡ some holds) × (found ≡ plain (of_bol holds))
   unfolding computed
   was_compare op _ kind is_found =
       let (holds, has, same) = bind_found (tested op) _ (rw kind at is_found) in
       (holds, has, sym (some-injective _ _ same))
 
-  is_compare : (op : Op) (holds : Bool)
+  is_compare : (op : Op) (holds : Bol)
       → op.kind ≡ Kind.Compare
       → tested op ≡ some holds
-      → result it now op ≡ some (plain (of_bool holds))
+      → result it now op ≡ some (plain (of_bol holds))
   unfolding computed
   is_compare _ _ kind has = rw (kind, has)
 
   -- The same test, or its opposite.
-  pub tests_again : (op : Op) (x : ℕ) (holds : Bool)
+  pub tests_again : (op : Op) (x : ℕ) (holds : Bol)
       → x / 2 ≡ op.x / 2
       → tested op ≡ some holds
       → tested (record op { x = x; class = 1 })
@@ -229,7 +229,7 @@ mod _ {it : Scene} {part : Program} {now : State} (here : At it part now) where
           grind_qf only (rw (same, kind) at fields, rw (same, later) at as_float)
 
   -- A test against a constant is of words.
-  pub of_words : (condition width left right bits : ℕ) (holds : Bool)
+  pub of_words : (condition width left right bits : ℕ) (holds : Bol)
       → IsConstant part left bits ⊎ IsConstant part right bits
       → tested it now (comparing condition width left right) ≡ some holds
       → ComparesWords it now (comparing condition width left right) holds
@@ -261,7 +261,7 @@ mod _ (part : Program) (condition width left right : ℕ) where
 
   pub tests_alike : (given : Op)
       → given.kind ≡ Kind.Compare
-      → ((it : Scene) (now : State) (holds : Bool)
+      → ((it : Scene) (now : State) (holds : Bol)
           → At it part now
           → tested it now wanted ≡ some holds
           → tested it now given ≡ some holds)
@@ -276,12 +276,12 @@ mod _ (part : Program) (condition width left right : ℕ) where
       Serves part (answer (record wanted { class = 1 })) (the_test condition width left right)
   tests_as_it_is = tests_alike _ refl λ _ _ _ _ has. has
 
-  pub tests_constants : (given : Op) (x y first second : ℕ) (is_signed folded : Bool)
+  pub tests_constants : (given : Op) (x y first second : ℕ) (is_signed folded : Bol)
       → IsConstant part left x × IsConstant part right y
       → (1 < condition) × (is_signed ≡ leb 12 condition)
       → (width ≤ 8 → IsExtended x width is_signed first × IsExtended y width is_signed second)
-      → ((holds : Bool) → words_test condition w64 first second ≡ some holds → folded ≡ holds)
-      → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bool folded)
+      → ((holds : Bol) → words_test condition w64 first second ≡ some holds → folded ≡ holds)
+      → (given.kind ≡ Kind.Constant) × (given.c ≡ of_bol folded)
       → Serves part (answer given) (the_test condition width left right)
   tests_constants given x y first second _ folded constants (late, sign) extends folds
         (kind, is_folded) =
@@ -348,8 +348,8 @@ mod _ (part : Program) (condition width left right : ℕ) where
         let power : 256 ≤ 256 ^ width =
           by_width (λ size. 256 ≤ 256 ^ size) (omega only) (omega only) (omega only) (omega only)
             width words.is_width in
-        let small : of_bool inner < 256 ^ width = grind_qf only power in
-        let is_left : words.left ≡ of_bool inner =
+        let small : of_bol inner < 256 ^ width = grind_qf only power in
+        let is_left : words.left ≡ of_bol inner =
           some-injective _ _
             (sym is_number ∙ ap (number_in width) is_flag ∙ number_in-pointing width _ none)
           ∙ mod-eq_of_lt small in
@@ -362,9 +362,9 @@ mod _ (part : Program) (condition width left right : ℕ) where
             as_flag inner holds (equality (grind_qf only is_known))
               (rw (is_left, is_right) at words.is_so))
     where
-      as_flag : (inner holds : Bool)
+      as_flag : (inner holds : Bol)
           → (condition ≡ 4) ⊎ (condition ≡ 5)
-          → words_test condition (width_of width) (of_bool inner) bits ≡ some holds
+          → words_test condition (width_of width) (of_bol inner) bits ≡ some holds
           → cond (eqb (x % 2) ((op_at part left).x % 2)) inner (not inner) ≡ holds
       as_flag _ _ (inl equal) found =
           let same = some-injective _ _ (rw equal at found) in
@@ -533,7 +533,7 @@ pushes_answer {op = op} pushes starts (inr kind, class) answers = yields_through
       let is_result : read it now (answer op) ≡ result it now op = rw kind in
       let is_found = sym is_result ∙ is_wanted in
       let (holds, _, same) = was_compare it now op less kind is_found in
-      let flag : of_bool holds < 256 ^ 1 = grind_qf only in
+      let flag : of_bol holds < 256 ^ 1 = grind_qf only in
       (record {
         found = less;
         is_found = is_found;

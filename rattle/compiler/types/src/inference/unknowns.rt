@@ -39,7 +39,7 @@ pub enum UnknownKind {
 }
 
 impl UnknownKind {
-    pub(crate) fn admits(self, head: Head) -> bool
+    pub(crate) fn admits(self, head: Head) -> bol
         ensures { result ≡ admits self head }
     {
         match self {
@@ -210,7 +210,7 @@ impl Unknowns {
         }
     }
 
-    pub(crate) fn is_settled(&self) -> bool {
+    pub(crate) fn is_settled(&self) -> bol {
         self.slots[..self.len as usize]
             .iter()
             .all(|slot| matches!(slot, Slot::Equal(_)))
@@ -310,7 +310,7 @@ impl Unknowns {
         }
     }
 
-    pub(crate) fn unify(&mut self, table: &Table, left: Ty, right: Ty) -> bool
+    pub(crate) fn unify(&mut self, table: &Table, left: Ty, right: Ty) -> bol
         requires slots { HasSlots table.now self.old }
         requires has { HasBoth table.now left right }
         ensures solutions { Narrows table.now self.old self.new result (AreEqual left right) }
@@ -324,7 +324,7 @@ impl Unknowns {
         }
     }
 
-    fn unify_parts(&mut self, table: &Table, left: Ty, right: Ty) -> bool
+    fn unify_parts(&mut self, table: &Table, left: Ty, right: Ty) -> bol
         requires slots { HasSlots table.now self.old }
         requires has { HasBoth table.now left right }
         ensures solutions { Narrows table.now self.old self.new result (AreEqual left right) }
@@ -347,7 +347,7 @@ impl Unknowns {
         left: Ty,
         right: Ty,
         pairs: &mut Preorder<(Ty, Ty)>,
-    ) -> bool
+    ) -> bol
         requires slots { HasSlots table.now self.old }
         requires has { HasBoth table.now left right × HasPairs table.now pairs.old }
         ensures solutions {
@@ -369,7 +369,7 @@ impl Unknowns {
 
     /// It is `None` if they are different entries, and neither is an unknown.
     #[inline]
-    fn unify_unknown(&mut self, table: &Table, a: Ty, b: Ty) -> Option<bool>
+    fn unify_unknown(&mut self, table: &Table, a: Ty, b: Ty) -> Option<bol>
         requires first { IsResolved table.now self.old a }
         requires second { IsResolved table.now self.old b }
         requires slots { HasSlots table.now self.old }
@@ -402,7 +402,7 @@ impl Unknowns {
         }
     }
 
-    fn solve(&mut self, table: &Table, unknown: u32, ty: Ty) -> bool
+    fn solve(&mut self, table: &Table, unknown: u32, ty: Ty) -> bol
         requires open { IsOpen self.old unknown }
         requires resolved { IsResolved table.now self.old ty }
         requires other { as_unknown (node_at table.now ty).head ≢ Some unknown }
@@ -431,7 +431,7 @@ impl Unknowns {
     }
 
     /// Requires a type to be of this kind.
-    fn restrict(&mut self, table: &Table, ty: Ty, kind: UnknownKind) -> bool
+    fn restrict(&mut self, table: &Table, ty: Ty, kind: UnknownKind) -> bol
         requires resolved { IsResolved table.now self.old ty }
         requires slots { HasSlots table.now self.old }
         requires has { Has table.now ty }
@@ -452,7 +452,7 @@ impl Unknowns {
         true
     }
 
-    fn occurs_inside(&self, table: &Table, unknown: u32, ty: Ty, met: &mut u32) -> bool
+    fn occurs_inside(&self, table: &Table, unknown: u32, ty: Ty, met: &mut u32) -> bol
         requires slots { HasSlots table.now self.now }
         requires has { Has table.now ty }
         ensures {
@@ -486,7 +486,7 @@ impl Unknowns {
     }
 
     /// Whether any of these types is an open unknown, or has one.
-    pub(crate) fn any_has_open(&self, table: &Table, types: &[Ty]) -> bool
+    pub(crate) fn any_has_open(&self, table: &Table, types: &[Ty]) -> bol
         requires slots { HasSlots table.now self.now }
         requires has { HasAll table.now types.now }
     {
@@ -537,7 +537,7 @@ impl Unknowns {
     }
 
     #[inline]
-    fn measure_if(&mut self, is_large: bool, table: &Table, ty: Ty)
+    fn measure_if(&mut self, is_large: bol, table: &Table, ty: Ty)
         requires slots { HasSlots table.now self.old }
         requires has { Has table.now ty }
         ensures { self.new ≡ self.old }
@@ -561,8 +561,8 @@ impl Unknowns {
     }
 
     /// Measures the entries that have children, with or without the witnesses by an impl or a rule,
-    /// until one is larger than this. What an unknown stands for is an entry too.
-    pub(crate) fn any_is_larger(&mut self, table: &Table, limit: u32, with_witnesses: bool) -> bool
+    /// until one is larger than this. What an unknown stands for is an entry to.
+    pub(crate) fn any_is_larger(&mut self, table: &Table, limit: u32, with_witnesses: bol) -> bol
         requires { HasSlots table.now self.old }
         ensures { self.new ≡ self.old }
     {
@@ -621,7 +621,7 @@ impl Unknowns {
         ensures { self.new ≡ self.old }
     {
         let mut walk = Postorder::new(ty);
-        'parts: loop {
+        'parts: lop {
             match walk.step() {
                 Step::Enter(written) => {
                     let part = self.resolve(table, written);
@@ -660,7 +660,7 @@ fn extent_above(children: &[Extent]) -> Extent {
 }
 
 /// Leaves the children to be unified, if the types have the same form. An error unifies with anything.
-fn pair_children(table: &Table, a: Ty, b: Ty, pairs: &mut Preorder<(Ty, Ty)>) -> bool
+fn pair_children(table: &Table, a: Ty, b: Ty, pairs: &mut Preorder<(Ty, Ty)>) -> bol
     requires known { IsKnown table.now a × IsKnown table.now b }
     requires has { HasBoth table.now a b × HasPairs table.now pairs.old }
     ensures solutions {
@@ -702,7 +702,7 @@ pub(crate) fn unknown_at(table: &Table, ty: Ty) -> Option<u32>
     table.head_at(ty).as_unknown()
 }
 
-pub(crate) fn either_is_error(table: &Table, a: Ty, b: Ty) -> bool
+pub(crate) fn either_is_error(table: &Table, a: Ty, b: Ty) -> bol
     requires { HasBoth table.now a b }
     ensures {
         result ≡ (is_error (node_at table.now a).head || is_error (node_at table.now b).head)
@@ -712,7 +712,7 @@ pub(crate) fn either_is_error(table: &Table, a: Ty, b: Ty) -> bool
 }
 
 /// Whether two types have the same head, and as many children.
-pub(crate) fn have_same_form(table: &Table, a: Ty, b: Ty) -> bool
+pub(crate) fn have_same_form(table: &Table, a: Ty, b: Ty) -> bol
     requires { HasBoth table.now a b }
     ensures { IsTrue result ↔ HaveSameForm (node_at table.now a) (node_at table.now b) }
 {

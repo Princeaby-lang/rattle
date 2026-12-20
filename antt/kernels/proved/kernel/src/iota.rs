@@ -56,7 +56,7 @@ fn place(labels: T, label: u64) -> usize {
 
 /// The field of a record that is written out, else the projection.
 #[inline(always)]
-pub fn project(m: &mut M, r: T, label: u64) -> (T, bool) {
+pub fn project(m: &mut M, r: T, label: u64) -> (T, bol) {
     if tag(r) == REC {
         (kid(r, 1 + place(kid(r, 0), label)), false)
     } else if tag(r) == TUPLE {

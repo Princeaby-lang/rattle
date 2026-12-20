@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- seplogic.Ra.TreeShare — tree shares, the concrete countable atomless Boolean algebra (Dockins–Hobor–Appel, APLAS'09)
+-- seplogic.Ra.TreeShare — tree shares, the concrete countable atomless Bolean algebra (Dockins–Hobor–Appel, APLAS'09)
 mod Base
 mod Defs
 mod Lemmas
@@ -20,11 +20,11 @@ from seplogic.Ra.TreeShare.Lemmas use dec_eq_bin_tree, 𝓑ₜ, 𝓘ₜ
 unfoldable pub from seplogic.Ra.TreeShare.Lemmas use
     BinTree-discrete, BinTree-set, PosShare, TreeShare, TreeShare-set, bot, bot-rel, compl, eval,
     eval-compl, eval-inf, eval-left_half, eval-rel, eval-right_half, eval-sup, ext, himp, inf,
-    inst_boolean_algebra, inst_distrib_lattice, inst_generalized_boolean_algebra, inst_lattice, le,
+    inst_bolean_algebra, inst_distrib_lattice, inst_generalized_bolean_algebra, inst_lattice, le,
     le_iff_eval, leaf_depth, left, left_half, left_half-inf-right_half, left_half-sup-right_half,
     left_inf_right, left_ne-bot, left_sup_right, lt, ne-bot_iff, rel, rel-bot, rel-eq-bot_iff,
     rel-inf, rel-ne-bot, rel-sup, rel-top, right, right_half, right_ne-bot, sdiff, sup, top
-from std.Bool use Bool, false, not, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, not, true, true≢false, ◌&&◌
 from std.HLevel use Discrete, Σ_prop_path
 from std.Logic use ◌↔◌, ◌≢◌
 from std.Nat use zero, zero-add, ℕ, ◌+◌
@@ -39,14 +39,14 @@ TreeShare-discrete s t = lift' (dec_eq_bin_tree s.0 t.0)
     lift' (yes e) = yes (Σ_prop_path BinTree.Reduced-prop e)
     lift' (no ne) = no λ e. ne (ap (λ (x : TreeShare). x.0) e)
 
-pub eval-bot : (p : ℕ → Bool) → eval bot p ≡ false
+pub eval-bot : (p : ℕ → Bol) → eval bot p ≡ false
 eval-bot p = refl
 
-pub eval-top : (p : ℕ → Bool) → eval top p ≡ true
+pub eval-top : (p : ℕ → Bol) → eval top p ≡ true
 eval-top p = refl
 
 -- ════════════════════════════════ Nonemptiness ════════════════════════════════
-pub eval-eq-false_iff : {t : TreeShare} → ((p : ℕ → Bool) → eval t p ≡ false) ↔ (t ≡ bot)
+pub eval-eq-false_iff : {t : TreeShare} → ((p : ℕ → Bol) → eval t p ≡ false) ↔ (t ≡ bot)
 eval-eq-false_iff {t} = (λ h. ext h, λ e p. ap (λ (x : TreeShare). eval x p) e)
 
 -- ════════════════════════════════ Named halves ════════════════════════════════
@@ -56,16 +56,16 @@ left_half-compl = Σ_prop_path BinTree.Reduced-prop refl
 
 -- ════════════════════════════════ Relativization and splitting ════════════════════════════════
 
-pub leaf_depth-top : (p : ℕ → Bool) → leaf_depth top p ≡ zero
+pub leaf_depth-top : (p : ℕ → Bol) → leaf_depth top p ≡ zero
 leaf_depth-top p = refl
 
-pub leaf_depth-bot : (p : ℕ → Bool) → leaf_depth bot p ≡ zero
+pub leaf_depth-bot : (p : ℕ → Bol) → leaf_depth bot p ≡ zero
 leaf_depth-bot p = refl
 
 pub top-rel : (s : TreeShare) → rel top s ≡ s
 top-rel s = ext λ p. eval-rel top s p
 
-and-true_left : (a b : Bool) → (a && b) ≡ true → a ≡ true
+and-true_left : (a b : Bol) → (a && b) ≡ true → a ≡ true
 and-true_left true b h = refl
 and-true_left false b h = h
 
@@ -74,17 +74,17 @@ rel-le t s = (le_iff_eval (rel t s)).1 λ p h.
     and-true_left (eval t p) (eval s λ (n : ℕ). p (n + leaf_depth t p)) (sym (eval-rel t s p) ∙ h)
 
 pub eval_left :
-    (t : TreeShare) (p : ℕ → Bool) → eval (left t) p ≡ (eval t p && not (p (leaf_depth t p)))
+    (t : TreeShare) (p : ℕ → Bol) → eval (left t) p ≡ (eval t p && not (p (leaf_depth t p)))
 eval_left t p =
     eval-rel t left_half p
-    ∙ ap (λ (x : Bool). eval t p && x) (eval-left_half λ (n : ℕ). p (n + leaf_depth t p))
+    ∙ ap (λ (x : Bol). eval t p && x) (eval-left_half λ (n : ℕ). p (n + leaf_depth t p))
     ∙ ap (λ (k : ℕ). eval t p && not (p k)) (zero-add (leaf_depth t p))
 
 pub eval_right :
-    (t : TreeShare) (p : ℕ → Bool) → eval (right t) p ≡ (eval t p && p (leaf_depth t p))
+    (t : TreeShare) (p : ℕ → Bol) → eval (right t) p ≡ (eval t p && p (leaf_depth t p))
 eval_right t p =
     eval-rel t right_half p
-    ∙ ap (λ (x : Bool). eval t p && x) (eval-right_half λ (n : ℕ). p (n + leaf_depth t p))
+    ∙ ap (λ (x : Bol). eval t p && x) (eval-right_half λ (n : ℕ). p (n + leaf_depth t p))
     ∙ ap (λ (k : ℕ). eval t p && p k) (zero-add (leaf_depth t p))
 
 pub top_left : left top ≡ left_half
@@ -128,7 +128,7 @@ inst_is_atomless t ht =
     ∣ (left t, (bot-lt_iff_ne-bot _ _ bot 𝓟ₜ 𝓑ₜ).1 (left_ne-bot ht), left_lt ht) ∣₁
 
 unfoldable pub Share-op : TreeShare → TreeShare → Part {0, 0} TreeShare
-Share-op = op le lt sup inf sdiff bot inst_generalized_boolean_algebra
+Share-op = op le lt sup inf sdiff bot inst_generalized_bolean_algebra
 
 pub left_op_right : (t : TreeShare) → Share-op (left t) (right t) ≡ some t
 unfolding Share-op
@@ -141,13 +141,13 @@ top-ne-bot e = true≢false (BinTree.leaf-injective (ap (λ (x : TreeShare). x.0
 
 abbrev pub full_share : PosShare
 full_share =
-    Share.PosShare.top le lt sup inf compl sdiff himp top bot inst_boolean_algebra top-ne-bot
+    Share.PosShare.top le lt sup inf compl sdiff himp top bot inst_bolean_algebra top-ne-bot
 
 pub full_share-op : (q : PosShare) → PosShare.op full_share q ≡ none
 full_share-op q =
-    Share.PosShare.top-op le lt sup inf compl sdiff himp top bot inst_boolean_algebra top-ne-bot q
+    Share.PosShare.top-op le lt sup inf compl sdiff himp top bot inst_bolean_algebra top-ne-bot q
 
 pub not-OpDef-full_share : (q : PosShare) → ¬ OpDef PosShare.op full_share q
 not-OpDef-full_share q =
-    Share.PosShare.not-OpDef-top le lt sup inf compl sdiff himp top bot inst_boolean_algebra
+    Share.PosShare.not-OpDef-top le lt sup inf compl sdiff himp top bot inst_bolean_algebra
       top-ne-bot q

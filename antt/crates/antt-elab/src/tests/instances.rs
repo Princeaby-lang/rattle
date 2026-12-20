@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The look-up of an omitted `⦃x⦄` (spec §4.11a): the words of its refusals, what `use` brings, and what the cache goes by.
+//! The lok-up of an omitted `⦃x⦄` (spec §4.11a): the words of its refusals, what `use` brings, and what the cache goes by.
 //! (What is admitted and refused in one file: `fixtures/surface/*/core/AnOmittedInstance*.antt`.)
 
 use super::matter_term::{check, short};
@@ -113,12 +113,12 @@ fn each_reason_has_its_words() {
         (
             "data D : Type 0 where\n  a b : D\n\nf : ⦃d : D⦄ → N\nf = z\n\nt : ⦃c : D⦄ ⦃e : D⦄ → N\nt ⦃c⦄ = elim c [ a ↦ f | b ↦ z ]\n",
             "is-taken-apart",
-            "the instance `c` fits `D`, but in the cases of an `elim` on it with no motive a look-up takes neither it nor an instance that differs from it",
+            "the instance `c` fits `D`, but in the cases of an `elim` on it with no motive a lok-up takes neither it nor an instance that differs from it",
         ),
         (
             "instance p : {A : Type 0} ⦃c : C (A × A)⦄ → C A\np = record { tag = z }\n\nt : N\nt = tag N\n",
             "premise-not-followed",
-            "the instance `p` needs `C ((N × N) × (N × N))`, which is not looked up, because `p` would fill a premise of `p` that can lead back to itself through the instances in scope, and need not get smaller on the way",
+            "the instance `p` needs `C ((N × N) × (N × N))`, which is not loked up, because `p` would fill a premise of `p` that can lead back to itself through the instances in scope, and need not get smaller on the way",
         ),
         (
             "record P (n : N) : Type 0 where\n  p : N\n\nshut : C N → N\nshut c = z\n\ninstance p : ⦃c : C N⦄ → P (shut c)\np = record { p = z }\n\nf : (n : N) ⦃p : P n⦄ → N\nf n = z\n\nt : C N → N\nt c = f (shut c)\n",
@@ -128,7 +128,7 @@ fn each_reason_has_its_words() {
         (
             "t : ⦃a : (i : 𝕀) → C N⦄ → N\nt = tag N\n",
             "binds-a-dimension",
-            "`C N`, or an instance that may fit it, binds a dimension or a cofibration, which the look-up does not enter",
+            "`C N`, or an instance that may fit it, binds a dimension or a cofibration, which the lok-up does not enter",
         ),
         (
             "f : ⦃c : N → C N⦄ → N\nf = z\n\nt : ⦃a : (X : Type 0) → X⦄ → N\nt = f\n",
@@ -271,9 +271,9 @@ fn goals_behind_a_binder_do_not_double() {
     assert!(t.steps.elaboration < 20_000, "{}", t.steps.elaboration);
 }
 
-/// A goal that comes again after much other work in the same look-up is not sought again.
+/// A goal that comes again after much other work in the same lok-up is not sought again.
 #[test]
-fn a_long_look_up_meets_its_goals_again() {
+fn a_long_lok_up_meets_its_goals_again() {
     let number = |n| format!("{}z{}", "(s ".repeat(n), ")".repeat(n));
     let class = |head| format!("record {head} : Type 0 where\n  c : N\n\n");
     let text = format!(
@@ -319,7 +319,7 @@ fn an_open_line_over_a_name_writes_its_instance() {
             assert_eq!(code, wanted, "{text}");
         }
     }
-    // (what a block passes to its own members is not looked up)
+    // (what a block passes to its own members is not loked up)
     let own = "mod _ ⦃d : N⦄ where\n  abbrev c : C N\n  c = record { tag = d }\n\n  open c use tag as x\n\n  t : N\n  t = x\n";
     let c = check(format!("{CLASS}{own}"));
     assert!(c.decls.iter().all(|d| d.status == Status::Admitted));
@@ -361,9 +361,9 @@ fn the_advice_at_a_transformers_instance_leads_out() {
     assert_eq!(said(shut, implicit, ""), None);
 }
 
-/// `rw`, `simp`, `search` and `cc` look a lemma's `⦃x⦄` up where their match leaves it.
+/// `rw`, `simp`, `search` and `cc` lok a lemma's `⦃x⦄` up where their match leaves it.
 #[test]
-fn a_tactic_looks_an_instance_up() {
+fn a_tactic_loks_an_instance_up() {
     let c = check(
         r#"data ℕ : Type 0 where
   zero : ℕ
@@ -385,7 +385,7 @@ data Boxed (A : Type 0) : Type 0 where
   boxed : ⦃n : Nice A⦄ → A → Boxed A
 
 axiom Lawful : (A : Type 0) → Monoid A → Type 0
-axiom Good : {A : Type 0} → A → Type 0
+axiom God : {A : Type 0} → A → Type 0
 axiom P : {A : Type 0} → A → Type 0
 axiom plus : ℕ → ℕ → ℕ
 axiom times : ℕ → ℕ → ℕ
@@ -406,8 +406,8 @@ instance axiom above : {n : ℕ} → Above n
 
 axiom f_id : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Path A (f x) x
 axiom f_id_last : {A : Type 0} (x : A) ⦃n : Nice A⦄ → Path A (f x) x
-axiom good : {A : Type 0} ⦃n : Nice A⦄ (x : A) → Good x
-axiom good_in_a_set : {A : Type 0} ⦃s : IsSet A⦄ (x : A) → Good x
+axiom god : {A : Type 0} ⦃n : Nice A⦄ (x : A) → God x
+axiom god_in_a_set : {A : Type 0} ⦃s : IsSet A⦄ (x : A) → God x
 axiom mul_one : {A : Type 0} ⦃m : Monoid A⦄ ⦃l : Lawful A m⦄ (x : A) → Path A (m.mul x m.one) x
 axiom f_mul : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Path A (f x) (m.mul x m.one)
 axiom h_id : (n : ℕ) ⦃a : Above n⦄ → Path ℕ (h n) n
@@ -416,14 +416,14 @@ mod _ (a : ℕ) (xs : List ℕ) where
   a_premise_by_simp : P xs → P (f xs)
   a_premise_by_simp p = simp f_id p
 
-  a_premise_by_search : Good xs
-  a_premise_by_search = search good
+  a_premise_by_search : God xs
+  a_premise_by_search = search god
 
   the_last_argument_by_rw : P a → P (f a)
   the_last_argument_by_rw p = rw f_id_last p
 
-  a_level : Good xs
-  a_level = search good_in_a_set
+  a_level : God xs
+  a_level = search god_in_a_set
 
   -- the instance has unfolded, and the type of the place tells which is wanted
   unfolded_by_rw : P a → P (plus a zero)
@@ -435,17 +435,17 @@ mod _ (a : ℕ) (xs : List ℕ) where
   unfolded_by_search : Path ℕ (plus a zero) a
   unfolded_by_search = search mul_one
 
-  -- the other side alone shows it: a listed term goes before the look-up
+  -- the other side alone shows it: a listed term goes before the lok-up
   the_one_in_scope : P (plus a zero) → P (f a)
   the_one_in_scope p = simp f_mul p
 
   the_one_listed : P (times a (suc zero)) → P (f a)
   the_one_listed p = simp (f_mul, product) p
 
--- a later premise names it: what closes that premise goes before the look-up
-axiom by_laws : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Lawful A m → P (m.mul x x) → Good x
+-- a later premise names it: what closes that premise goes before the lok-up
+axiom by_laws : {A : Type 0} ⦃m : Monoid A⦄ (x : A) → Lawful A m → P (m.mul x x) → God x
 
-another_instance : (a : ℕ) → Lawful ℕ product → P (times a a) → Good a
+another_instance : (a : ℕ) → Lawful ℕ product → P (times a a) → God a
 another_instance a l p = search by_laws
 
 record Laws : Type 1 where
@@ -473,9 +473,9 @@ a_later_match q a b p = rw one_r p
 shown_under_a_binder : (n : Nice ℕ) (g : ℕ → ℕ) → P zero → P (all (λ x. under n x))
 shown_under_a_binder n g p = simp all_under p
 
--- the look-up is no work of the call
-within_few_steps : (xs : List ℕ) → Good xs
-within_few_steps xs = search good_in_a_set steps 1000
+-- the lok-up is no work of the call
+within_few_steps : (xs : List ℕ) → God xs
+within_few_steps xs = search god_in_a_set steps 1000
 
 axiom f_is : {A : Type 0} ⦃n : Nice A⦄ {x : A} → Path A (f x) x
 axiom two : ℕ → List ℕ → ℕ
@@ -495,15 +495,15 @@ with_a_blank_before a p = simp (h_id _) p
 under_a_binder : Path (ℕ → ℕ) (λ n. h n) (λ n. n)
 under_a_binder = simp h_id
 
-from_a_variable : (A : Type 0) ⦃n : Nice A⦄ (xs : List A) → Good xs
-from_a_variable A xs = search good
+from_a_variable : (A : Type 0) ⦃n : Nice A⦄ (xs : List A) → God xs
+from_a_variable A xs = search god
 
--- a variable of that type which the tactic binds may be a candidate, so nothing is looked up
-abbrev entered : (a : ℕ) → ⦃n : Nice ℕ⦄ → Good a
-entered = search good
+-- a variable of that type which the tactic binds may be a candidate, so nothing is loked up
+abbrev entered : (a : ℕ) → ⦃n : Nice ℕ⦄ → God a
+entered = search god
 
-takes_the_variable : (a : ℕ) (n : Nice ℕ) → Path (Good a) (entered a ⦃n = n⦄) (good ⦃n = n⦄ a)
-takes_the_variable a n = λ _. good ⦃n = n⦄ a
+takes_the_variable : (a : ℕ) (n : Nice ℕ) → Path (God a) (entered a ⦃n = n⦄) (god ⦃n = n⦄ a)
+takes_the_variable a n = λ _. god ⦃n = n⦄ a
 
 -- no type of the place tells it, but that of a term in sight
 record Ord (A : Type 0) : Type 1 where
@@ -557,18 +557,18 @@ add n (suc m) = suc (add n m)
 
 axiom three : ℕ → ℕ → ℕ → ℕ
 
-in_the_cases_too
+in_the_cases_to
   : (B : Type 0) (o : Ord B) (y : B) (xs : List ℕ) (m : ℕ)
     → P (three zero zero (suc (add zero m)))
     → P (three (weigh xs) (o.size y) (add (o.size y) (suc m)))
-in_the_cases_too B o y xs m q = rw (size_zero ⦃o = _⦄ y, size_zero) q
+in_the_cases_to B o y xs m q = rw (size_zero ⦃o = _⦄ y, size_zero) q
 
-rw_in_the_cases_too
+rw_in_the_cases_to
   : (B : Type 0) (o : Ord B) (y : B) (xs : List ℕ) (m : ℕ)
     → Path ℕ (pair (weigh xs) (add (o.size y) (suc m))) (pair (weigh xs) (suc (add zero m)))
-rw_in_the_cases_too B o y xs m = rw (size_zero, size_zero)
+rw_in_the_cases_to B o y xs m = rw (size_zero, size_zero)
 
--- an entry of `cc` that fits somewhere is looked for at no instance
+-- an entry of `cc` that fits somewhere is loked for at no instance
 record Three (A B C : Type 0) : Type 0 where
   rel : A → B → C → ℕ
 
@@ -587,8 +587,8 @@ the_next_call_is_made
 the_next_call_is_made a b c d e g i j k l t = first_of (cc (law _ _ _), rw comm)
 
 -- what is not filled is a premise like any other
-from_a_hypothesis : (A : Type 0) → Nice A → (x : A) → Good x
-from_a_hypothesis = search good
+from_a_hypothesis : (A : Type 0) → Nice A → (x : A) → God x
+from_a_hypothesis = search god
 "#
         .to_string(),
     );
@@ -599,7 +599,7 @@ from_a_hypothesis = search good
     }
 }
 
-/// `IsProp` and `IsSet` are looked up like any type. A refusal there names the tactic that may serve.
+/// `IsProp` and `IsSet` are loked up like any type. A refusal there names the tactic that may serve.
 #[test]
 fn a_refusal_at_an_h_level_names_hlevel() {
     for (wanted, named) in [("(x : N) → IsSet N", true), ("C N", false)] {
@@ -612,7 +612,7 @@ fn a_refusal_at_an_h_level_names_hlevel() {
     }
 }
 
-/// Where the types speak of another instance than the one that was looked up, the advice is to leave it to them.
+/// Where the types speak of another instance than the one that was loked up, the advice is to leave it to them.
 #[test]
 fn a_disagreement_offers_the_blank() {
     let at = "data At (A : Type 0) ⦃c : C A⦄ : Type 0 where\n  at : At A\n\nf : {A : Type 0} ⦃c : C A⦄ → A → At A → At A\nf a x = x\n\n";
@@ -648,30 +648,30 @@ fn the_blank_is_offered_only_where_the_instances_differ() {
         ),
         (
             "instance axiom e : (n : N) → Is n\n\nt : (d : (n : N) → Is n) → By ⦃e = d⦄ → N\nt d x = let y : By = x in z\n",
-            Some("`⦃e⦄` of `By` was looked up"),
+            Some("`⦃e⦄` of `By` was loked up"),
         ),
         (
             "data Any {ℓ} (A : Type ℓ) ⦃c : C N⦄ : Type ℓ where\n\nt : (d : C N) → Any N ⦃c = d⦄ → N\nt d x = let y : Any N = x in z\n",
-            Some("`⦃c⦄` of `Any` was looked up"),
+            Some("`⦃c⦄` of `Any` was loked up"),
         ),
         (
             "t : (d : C N) → At (N × N) ⦃c = both ⦃a = d⦄⦄ → N\nt d x = let y : At (N × N) = x in z\n",
-            Some("`⦃c⦄` of `At` was looked up"),
+            Some("`⦃c⦄` of `At` was loked up"),
         ),
     ] {
         let c = check(format!("{CLASS}{UP}{at}{text}"));
         let said = c.decls.last().expect("t").errors[0].message.to_string();
-        assert_eq!(said.contains("was looked up"), advice.is_some(), "{said}");
+        assert_eq!(said.contains("was loked up"), advice.is_some(), "{said}");
         assert!(advice.is_none_or(|it| said.contains(it)), "{said}");
     }
 }
 
-/// A goal leaves out what the look-up finds again, and is read back. It writes an instance for which another candidate fits too, and what is no candidate.
+/// A goal leaves out what the lok-up finds again, and is read back. It writes an instance for which another candidate fits to, and what is no candidate.
 #[test]
 fn a_print_leaves_out_what_is_found_again() {
     let at = "data At (A : Type 0) ⦃c : C A⦄ : Type 0 where\n  at : At A\n\nrecord Of (A : Type 0) ⦃c : C A⦄ : Type 0 where\n  it : A\n\n\
               data In (A : Type 0) ⦃p : IsSet A⦄ : Type 0 where\n  in' : In A\n\nf : {A : Type 0} ⦃c : C A⦄ → A → Type 0\nf a = N\n\nabbrev M : Type 0\nM = N\n\n\
-              data P (A : Type 0) : Type 0 where\n  bare : ⦃c : C A⦄ → P A\n  ◌+◌ : A → ⦃c : C A⦄ → A → P A\n  loop : ⦃c : C A⦄ (i : 𝕀) → P A [ i = 0 ↦ bare ⦃c = c⦄ | i = 1 ↦ bare ⦃c = c⦄ ]\ninfixl 5 ◌+◌\n\n\
+              data P (A : Type 0) : Type 0 where\n  bare : ⦃c : C A⦄ → P A\n  ◌+◌ : A → ⦃c : C A⦄ → A → P A\n  lop : ⦃c : C A⦄ (i : 𝕀) → P A [ i = 0 ↦ bare ⦃c = c⦄ | i = 1 ↦ bare ⦃c = c⦄ ]\ninfixl 5 ◌+◌\n\n\
               both : ⦃c : C N⦄ → ⦃c : C N⦄ → Type 0\nboth = N\n\ndata Two : Type 0 where\n  two : ⦃c : C N⦄ → ⦃c : C N⦄ → Two\n\n\
               past : (i : 𝕀) ⦃c : C N⦄ → [ i = 0 ] → ⦃c : C N⦄ → Type 0\npast i = N\n\n\
               on : {A : Type 0} (φ : 𝔽) (d : C A) ⦃c : C A [ φ ↦ d ]⦄ → Type 0\non φ d = N\n\n";
@@ -704,9 +704,9 @@ fn a_print_leaves_out_what_is_found_again() {
             true,
         ),
         (
-            "(A : Type 0) ⦃c : C A⦄ (i : 𝕀) → Id (P A) (loop i) bare",
+            "(A : Type 0) ⦃c : C A⦄ (i : 𝕀) → Id (P A) (lop i) bare",
             "t A i =",
-            "Id (P A) (loop i) bare",
+            "Id (P A) (lop i) bare",
             true,
         ),
         (
@@ -720,9 +720,9 @@ fn a_print_leaves_out_what_is_found_again() {
         ("(A : Type 0) ⦃c : C A⦄ → At N", "t A =", "At N", true),
         ("⦃c : C N⦄ → At N ⦃c = up⦄", "t =", "At N ⦃c = up⦄", true),
         (
-            "(p : P N) → Id N (elim p as (λ _. N) [ bare ↦ tag N ⦃c = up⦄ | a + b ↦ z | loop i ↦ tag N ⦃c = up⦄ ]) z",
+            "(p : P N) → Id N (elim p as (λ _. N) [ bare ↦ tag N ⦃c = up⦄ | a + b ↦ z | lop i ↦ tag N ⦃c = up⦄ ]) z",
             "t p =",
-            "Id N (elim p as (λ x. N) [ bare ⦃c = c⦄ ↦ tag N ⦃c = up⦄ | ◌+◌ a ⦃c = c⦄ b ↦ 0 | loop ⦃c = c⦄ i ↦ tag N ⦃c = up⦄ ]) 0",
+            "Id N (elim p as (λ x. N) [ bare ⦃c = c⦄ ↦ tag N ⦃c = up⦄ | ◌+◌ a ⦃c = c⦄ b ↦ 0 | lop ⦃c = c⦄ i ↦ tag N ⦃c = up⦄ ]) 0",
             true,
         ),
         (
@@ -772,7 +772,7 @@ fn a_print_leaves_out_what_is_found_again() {
     }
 }
 
-/// A goal leaves out an instance with arguments for which the look-up finds an equal one. It writes one if another instance fits too, or fits alone.
+/// A goal leaves out an instance with arguments for which the lok-up finds an equal one. It writes one if another instance fits to, or fits alone.
 #[test]
 fn a_goal_leaves_out_a_parent_that_is_found_again() {
     let classes = "data N : Type 0 where\n  z : N\n\nrecord S {ℓ} (A : Type ℓ) : Type ℓ where\n  op : A → A → A\n\nrecord M {ℓ} (A : Type ℓ) : Type ℓ where\n  s : S A\n  e : A\n\n\
@@ -860,9 +860,9 @@ fn a_blocks_own_instance_is_found_again() {
     assert!(shown.starts_with("Id N (tag N) 0"), "{shown}");
 }
 
-/// `by`'s binder hides the `N` that tells `o` from `k`. The look-up computes it, so the goal leaves `o` out and reads back.
+/// `by`'s binder hides the `N` that tells `o` from `k`. The lok-up computes it, so the goal leaves `o` out and reads back.
 #[test]
-fn a_goal_leaves_out_what_another_spelling_finds_too() {
+fn a_goal_leaves_out_what_another_spelling_finds_to() {
     let text = "abbrev up : N → N\nup z = z\nup (s n) = s (up n)\n\ndata To (n : N) : Type 0 where\n  to : To n\n\n\
                 record At (n : N) (u : To n) (A : Type 0) : Type 0 where\n  at : N\n\n\
                 abbrev By : N → Type 0\nBy z = N\nBy (s n) = To z\n\nby : (n : N) ⦃o : At 1 to (By n)⦄ → N\nby n = z\n\n\
@@ -886,7 +886,7 @@ fn check_by_the_rule(text: String) -> crate::session::Checked {
     })
 }
 
-/// The rule asks no look-up. It leaves out a candidate whose type is apart from the others' by its heads, and what it shows is read back.
+/// The rule asks no lok-up. It leaves out a candidate whose type is apart from the others' by its heads, and what it shows is read back.
 #[test]
 fn a_message_leaves_out_what_is_apart_from_the_rest() {
     let at = "data At (A : Type 0) ⦃c : C A⦄ : Type 0 where\n  at : At A\n\nabbrev M : Type 0\nM = N\n\nF : Type 0 → Type 0\nF A = A\n\n";
@@ -942,7 +942,7 @@ fn a_message_leaves_out_what_is_apart_from_the_rest() {
     }
 }
 
-/// A variable that no clause binds is written, and told of, where a marked definition has its type too: left out, the text is refused.
+/// A variable that no clause binds is written, and told of, where a marked definition has its type to: left out, the text is refused.
 #[test]
 fn a_message_writes_an_unbound_variable_that_a_definition_rivals() {
     let at = "data At (A : Type 0) ⦃c : C A⦄ : Type 0 where\n  at : At A\n\nrecord I (n : N) : Type 0 where\n  it : N\n\n\
@@ -981,7 +981,7 @@ fn a_message_writes_an_unbound_variable_that_a_definition_rivals() {
     }
 }
 
-/// Two types that are compared lie in one universe, also while one of them waits for a look-up: the order of the arguments decides nothing.
+/// Two types that are compared lie in one universe, also while one of them waits for a lok-up: the order of the arguments decides nothing.
 #[test]
 fn a_bundled_instance_has_its_level_from_either_side() {
     let class = "record M {ℓ} : Type (ℓ + 1) where\n  R : Type ℓ\n  e : R\n\nmod _ {ℓ} ⦃m : M {ℓ}⦄ where\n  one : m.R\n  one = m.e\n\n  \
@@ -1083,7 +1083,7 @@ fn the_advice_names_what_can_be_written() {
     }
 }
 
-/// Under a face that the goal binds and that speaks of a variable, another candidate may fit too. So the argument is written there.
+/// Under a face that the goal binds and that speaks of a variable, another candidate may fit to. So the argument is written there.
 #[test]
 fn under_a_face_on_a_variable_it_is_written() {
     let of = "(q : Path (Type 0) N (Unit {0})) (j : 𝕀) ⦃x : C (q j)⦄";
@@ -1101,7 +1101,7 @@ fn under_a_face_on_a_variable_it_is_written() {
         assert!(shown.contains("⦃c = x⦄"), "{shown}");
         assert!(last(shown).errors.is_empty(), "{shown}");
     }
-    // (so too in a boundary's value; but not where no instance's type can name the dimension, nor a variable that no clause names)
+    // (so to in a boundary's value; but not where no instance's type can name the dimension, nor a variable that no clause names)
     let (before, on_it) = (
         "(A : Type 0) ⦃x : C A⦄ (j : 𝕀)",
         "N [ j = 0 ↦ tag (q j) ⦃c = x⦄ ]",
@@ -1124,9 +1124,9 @@ fn under_a_face_on_a_variable_it_is_written() {
     }
 }
 
-/// A goal leaves it out of a recursive call too.
+/// A goal leaves it out of a recursive call to.
 #[test]
-fn a_recursive_call_leaves_it_out_too() {
+fn a_recursive_call_leaves_it_out_to() {
     let last = |ty: &str| {
         let mut c = check(format!(
             "{CLASS}t : (A : Type 0) ⦃c : C A⦄ → N → N\nt A z = z\nt A (s n) = let y : {ty} = ? in t A n\n"
@@ -1222,7 +1222,7 @@ fn an_omitted_instance_waits_for_a_hole() {
     }
 }
 
-/// A goal is answered once, also where the answer is that two fit: two premises at each of 24 levels cost no 2²⁴ look-ups.
+/// A goal is answered once, also where the answer is that two fit: two premises at each of 24 levels cost no 2²⁴ lok-ups.
 #[test]
 fn a_diamond_is_gone_through_once() {
     let nest = (0..24).fold("N".to_string(), |t, _| format!("L ({t})"));
@@ -1240,7 +1240,7 @@ fn a_diamond_is_gone_through_once() {
     assert!(t.steps.elaboration < 100_000, "{}", t.steps.elaboration);
 }
 
-/// So also where the class is a function type, whose premises are looked up under its binders.
+/// So also where the class is a function type, whose premises are loked up under its binders.
 #[test]
 fn a_diamond_of_h_levels_is_gone_through_once() {
     let nest = (0..24).fold("A".to_string(), |t, _| format!("L ({t})"));
@@ -1453,7 +1453,7 @@ fn heads_that_may_come_to_one_type_are_not_apart() {
     }
 }
 
-/// A goal that comes again under other binders, or in the body after the signature, is not looked up again.
+/// A goal that comes again under other binders, or in the body after the signature, is not loked up again.
 #[test]
 fn a_goal_is_answered_once_in_a_declaration() {
     let steps = |uses: usize| {
@@ -1571,11 +1571,11 @@ fn a_premise_at_a_field_costs_no_normal_form() {
     let text = "abbrev big : N → (N → N) → N → N\nbig z f = f\nbig (s n) f = big n λ x. f (f x)\n\n\
                 record Logic : Type 0 where\n  c : C N\n  more : N → N\n\nabbrev c_of : N → C N\nc_of m = record { tag = m }\n\n\
                 axiom g : N → N → N\n\nabbrev model : N → Logic\nmodel m = record { c = c_of m; more = big 16 (g m) }\n\n\
-                record Good (c : C N) (x : N) : Type 0 where\n  good : N\n\nrecord Case (l : Logic) (x : N) : Type 0 where\n  case : N\n\n\
-                instance axiom good : (m : N) {n : N} ⦃h : Good (c_of m) n⦄ → Good (c_of m) (s n)\n\n\
-                instance axiom case : (m : N) {n : N} ⦃h : Good (model m).c n⦄ → Case (model m) n\n\n\
+                record God (c : C N) (x : N) : Type 0 where\n  god : N\n\nrecord Case (l : Logic) (x : N) : Type 0 where\n  case : N\n\n\
+                instance axiom god : (m : N) {n : N} ⦃h : God (c_of m) n⦄ → God (c_of m) (s n)\n\n\
+                instance axiom case : (m : N) {n : N} ⦃h : God (model m).c n⦄ → Case (model m) n\n\n\
                 want : (l : Logic) (x : N) ⦃h : Case l x⦄ → N\nwant l x = z\n\n\
-                t : (m n : N) ⦃h : Good (c_of m) n⦄ → N\nt m n = want (model m) (s n)\n";
+                t : (m n : N) ⦃h : God (c_of m) n⦄ → N\nt m n = want (model m) (s n)\n";
     let t = check(format!("{CLASS}{text}")).decls.pop().expect("t");
     assert_eq!(t.status, Status::Admitted, "{:?}", t.errors);
     assert!(t.steps.elaboration < 5_000, "{}", t.steps.elaboration);
@@ -1785,7 +1785,7 @@ fn the_cache_sees_what_a_glob_gains() {
     let _ = std::fs::remove_dir_all(&dir);
     let accepted = |below: &str| {
         let top =
-            "mod Below\nfrom Class use N, tag\nfrom Top.Below use *\n\nlooks : N\nlooks = tag N\n";
+            "mod Below\nfrom Class use N, tag\nfrom Top.Below use *\n\nloks : N\nloks = tag N\n";
         let files = [
             ("Class", CLASS.to_string()),
             ("Top.Below", format!("from Class use N, z, s, C\n\n{below}")),
@@ -1832,9 +1832,9 @@ fn what_is_found_of_an_instance_is_read_by_each_declaration() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// With a short stack nothing is taken from other declarations, and the look-up takes the same steps to the same end.
+/// With a short stack nothing is taken from other declarations, and the lok-up takes the same steps to the same end.
 #[test]
-fn a_look_up_does_not_go_by_the_size_of_the_stack() {
+fn a_lok_up_does_not_go_by_the_size_of_the_stack() {
     let class = |head| format!("record {head} : Type 0 where\n  pub c : N\n");
     let family = |name| class(format!("{name} (f : N → Type 0)"));
     let text = format!(
@@ -1868,12 +1868,12 @@ fn a_look_up_does_not_go_by_the_size_of_the_stack() {
     assert_eq!(on(8), on(64));
 }
 
-/// A record of a declaration that looks something up holds while the same instances are in scope; one that looks nothing up does not ask. A mark that comes or goes in another module is seen.
+/// A record of a declaration that loks something up holds while the same instances are in scope; one that loks nothing up does not ask. A mark that comes or goes in another module is seen.
 #[test]
 fn the_cache_goes_by_the_instances_in_scope() {
     let dir = std::env::temp_dir().join(format!("antt-instances-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let uses = "looks : N\nlooks = tag N\n\nwrites : N\nwrites = tag N ⦃c = up⦄\n";
+    let uses = "loks : N\nloks = tag N\n\nwrites : N\nwrites = tag N ⦃c = up⦄\n";
     let top = |base: &str, between: &str| {
         let top = format!("from Base use N, z, s, C, tag, up\n\n{between}{uses}");
         run(
@@ -1888,7 +1888,7 @@ fn the_cache_goes_by_the_instances_in_scope() {
     };
     assert!(top(UP, "").accepted());
     let second = top(UP, DOWN);
-    let (status, record) = row(&second, "looks");
+    let (status, record) = row(&second, "loks");
     assert_eq!(status, Status::Rejected);
     assert!(
         matches!(&record, RecordUse::NotInstalled { why: NotUsed::Stale { read, .. }, .. } if *read == ReadKind::Instances),
@@ -1901,15 +1901,15 @@ fn the_cache_goes_by_the_instances_in_scope() {
     assert!(top(UP, "").accepted());
     // (one that is mended is seen, though another fitted)
     let broken = top(UP, "instance down : C N\ndown = z\n\n");
-    assert_eq!(row(&broken, "looks").0, Status::Admitted);
+    assert_eq!(row(&broken, "loks").0, Status::Admitted);
     let mended = top(UP, "instance down : C N\ndown = record { tag = z }\n\n");
-    assert_eq!(row(&mended, "looks").0, Status::Rejected);
+    assert_eq!(row(&mended, "loks").0, Status::Rejected);
     // (a block's parameters read what stands above the block, and the records inside hold)
     let block = "data At (n : N) : Type 0 where\n  at : At n\n\nmod _ (a : At (tag N)) where\n  instance inside : C (N × N)\n  inside = record { tag = z }\n\n  \
                  data D : Type 0 where\n    d : D\n\n  it : At z\n  it = a\n\n";
     assert!(top(UP, block).accepted());
     let again = top(UP, &format!("one : N\none = z\n\n{block}"));
-    for name in ["inside", "D", "it", "looks"] {
+    for name in ["inside", "D", "it", "loks"] {
         assert!(
             matches!(row(&again, name).1, RecordUse::Installed { .. }),
             "{name}"
@@ -1935,10 +1935,10 @@ fn the_cache_goes_by_the_instances_in_scope() {
     assert!(top(UP, &packed("{c : C N}")).accepted());
     let two = top(UP, &packed("⦃c : C N⦄"));
     assert_eq!(row(&two, "un").0, Status::Rejected);
-    // (a tactic's look-up, and the brackets of the lemma that it lists)
+    // (a tactic's lok-up, and the brackets of the lemma that it lists)
     let listed = |binder: &str, more: &str| {
         format!(
-            "axiom Good : N → Type 0\naxiom good : {binder} → (n : N) → Good n\n\n{more}found : Good z\nfound = search good\n\n"
+            "axiom God : N → Type 0\naxiom god : {binder} → (n : N) → God n\n\n{more}found : God z\nfound = search god\n\n"
         )
     };
     let found = |binder, more| row(&top(UP, &listed(binder, more)), "found").0;

@@ -47,7 +47,7 @@ pub(super) fn prelude_over(
     (opts, entry): (&CheckOptions, Option<&str>),
     resolve: &mut Resolve<'_>,
 ) -> Result<(CheckOptions, Prelude), PreludeError> {
-    let (mut opts, plugins, looks_again) = (opts.clone(), resolve.plugins(), entry.is_none());
+    let (mut opts, plugins, loks_again) = (opts.clone(), resolve.plugins(), entry.is_none());
     if opts.cache.is_some() && !resolve.names_are_fixed() {
         let why = "this check has a cache, and a name may mean another module than when the cache was filled: give each library a name of its own, have a resolver of your own say `names_are_fixed`, or run without the cache";
         return Err(SessionRefused::NotApart(why.into()).into());
@@ -59,8 +59,8 @@ pub(super) fn prelude_over(
             .cloned(),
     );
     let (writes, how) = (opts.writes_an_interface(), &opts.interfaces);
-    // (only the caller that looks again writes parts, and none are written where holes are allowed)
-    let hands_on = writes && looks_again && !opts.allow_holes;
+    // (only the caller that loks again writes parts, and none are written where holes are allowed)
+    let hands_on = writes && loks_again && !opts.allow_holes;
     let takes_steps = how.is_linked() || hands_on && matches!(how, Taken::Unlinked);
     // (a folder may become a step's output while the check runs)
     let over_interfaces =
@@ -73,7 +73,7 @@ pub(super) fn prelude_over(
         ))
         .into());
     }
-    let folder = (steps.iter()).find(|it| takes_steps && !looks_again && it.archive.is_none());
+    let folder = (steps.iter()).find(|it| takes_steps && !loks_again && it.archive.is_none());
     if let Some(folder) = folder {
         return Err(SessionRefused::NotApart(format!(
             "{} is a folder: this kind of check takes a build step's output as an interface only from an archive",
@@ -114,7 +114,7 @@ pub(super) fn prelude_over(
     }
     let lists_texts = matches!(files_alone, Some((_, None)));
     let reader = std::cell::RefCell::new((tree::Tree::new(opts.limits.stack), &mut *resolve));
-    let differs = &mut |child: &str, line: &_, is_read: bool| {
+    let differs = &mut |child: &str, line: &_, is_read: bol| {
         let (tree, resolve) = &mut *reader.borrow_mut();
         let differs = tree.has_another_line(child, line, *resolve);
         differs.map(|it| it && (is_read || plugins.lack(child)))
@@ -128,8 +128,8 @@ pub(super) fn prelude_over(
         }
         let text = resolve.read(module);
         // (nor is a record asked in place of a text that lies here and can't be read)
-        let looked = (resolve.kept()).map_or_else(Default::default, |it| it.looked.clone());
-        let lies_here = |(project, _)| looked.a_file_of(module, project) == Some(true);
+        let loked = (resolve.kept()).map_or_else(Default::default, |it| it.loked.clone());
+        let lies_here = |(project, _)| loked.a_file_of(module, project) == Some(true);
         if text.is_err() && resolve.project().is_some_and(lies_here) {
             return Some(String::new());
         }
@@ -169,7 +169,7 @@ pub(super) fn prelude_over(
         true => Some(&cache.dir),
         false => opts.cache_below.iter().find(lends).map(|it| &it.dir),
     });
-    let mut open = |reads: bool| {
+    let mut open = |reads: bol| {
         let writes = alone && (opts.keeps_records)("Prim", true);
         let added = files::added_natives(opts.natives);
         let mut kept = dir.map(|dir| BuiltIn::open(dir, &added, reads, writes));
@@ -203,7 +203,7 @@ fn prelude(
     scope: &mut GlobalTable,
     opts: &CheckOptions,
     project_file: Option<&std::path::Path>,
-    (editor, mut kept): (bool, Option<&mut BuiltIn>),
+    (editor, mut kept): (bol, Option<&mut BuiltIn>),
 ) -> Result<Prelude, PreludeError> {
     let (limits, natives) = (opts.limits, opts.natives);
     let judge = super::kernel::Chosen::of(opts.kernel, limits, natives).map_err(|said| {
@@ -257,11 +257,11 @@ fn prelude(
         return Err(internal(e.message.finding()));
     }
     if let Some(d) = admit.decls.iter().find(|d| d.status != Status::Admitted) {
-        let no_room = |e: &ElabError| e.limit == Some(crate::elab::error::Limit::Memory);
-        if d.errors.iter().any(no_room) {
+        let no_rom = |e: &ElabError| e.limit == Some(crate::elab::error::Limit::Memory);
+        if d.errors.iter().any(no_rom) {
             return Err(SessionRefused::Arena(ArenaRefused {
                 arena: limits.arena_capacity(),
-                why: antt_terms::ReserveError::NoRoom,
+                why: antt_terms::ReserveError::NoRom,
                 placeholder: false,
             })
             .into());
@@ -369,7 +369,7 @@ fn prelude(
             });
         }
     }
-    // The TACTICS ([`prim_tactics`]) are Prim's exports too, on the same terms: rows with no text in Prim.antt
+    // The TACTICS ([`prim_tactics`]) are Prim's exports to, on the same terms: rows with no text in Prim.antt
     // and nothing in the kernel. Their sites follow the builtins'; hover shows how a call is written and what it does.
     let mut cof_exports = crate::scope::ModuleExports::of_no_text(COF_MODULE_NAME, PRIM_FILE);
     for (name, tactic) in prim_tactics() {
@@ -487,7 +487,7 @@ fn prelude(
         admit.decls.truncate(before);
         std::sync::Arc::new(found.outside())
     };
-    // the data types of these two texts get their derived definitions too, now that what those name
+    // the data types of these two texts get their derived definitions to, now that what those name
     // is known (`Id`, indexed, gets the `Below` trio only; `⊥`, `Dec`, `∥◌∥₁` as any file's)
     #[expect(
         clippy::disallowed_methods,
@@ -711,7 +711,7 @@ fn bind_native(
     let Some(scalar) = ext.scalar() else {
         return Ok(());
     };
-    let Some(antt_terms::globals::DataName::Sort(sort)) = globals.lookup_data(scalar.sort()) else {
+    let Some(antt_terms::globals::DataName::Sort(sort)) = globals.lokup_data(scalar.sort()) else {
         return Err(format!(
             "it declares no data type `{}`",
             crate::names::shown(&scalar.sort())
@@ -721,7 +721,7 @@ fn bind_native(
         .bind_native_literals(ix, sort)
         .map_err(|e| Refusal::of_words(e).message)?;
     for (k, op) in scalar.ops().iter().enumerate() {
-        let def = globals.lookup(op).ok_or_else(|| {
+        let def = globals.lokup(op).ok_or_else(|| {
             format!(
                 "it declares no definition `{op}`",
                 op = crate::names::shown(&op)
@@ -739,7 +739,7 @@ fn bind_native(
 /// scope unqualified and as `Prim.…`; its `use` lines may name the modules of `earlier` (a native
 /// extension's module: those of the extensions before it); its whole table under `module`. Under `editor` its
 /// signatures as written are added to `admit.signatures`. Any error is returned as text (the
-/// caller reports it as the elaborator's own bug: the text is fixed). What `core` declares ([`core_rows`]) comes first, and is the module's too.
+/// caller reports it as the elaborator's own bug: the text is fixed). What `core` declares ([`core_rows`]) comes first, and is the module's to.
 /// If `kept` has the module, it is loaded instead.
 #[expect(
     clippy::disallowed_methods,
@@ -756,7 +756,7 @@ fn builtin_module(
     module: &str,
     earlier: &[NativeModuleEntry],
     stack: antt_terms::StackBudget,
-    (editor, mut kept): (bool, Option<&mut BuiltIn>),
+    (editor, mut kept): (bol, Option<&mut BuiltIn>),
 ) -> Result<crate::scope::ModuleExports, String> {
     let table_of = |name: &str| {
         let tables = || earlier.iter().filter_map(|it| it.1.as_ref().ok());

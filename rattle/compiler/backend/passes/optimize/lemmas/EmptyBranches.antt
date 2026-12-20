@@ -10,14 +10,14 @@ from Rattle.mir_optimizer.specs.Traversal.Writing use new_cond, new_switch
 from RattleDenotation.Coroutine use append
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Statement, Ty, abort, arm, assign, block, bulk, call, exit, label,
-    loop, otherwise, return, skip, store, switch, unreachable, with_storage, ◌⨾◌
+    lop, otherwise, return, skip, store, switch, unreachable, with_storage, ◌⨾◌
 from RattleMirOptimizer.Control use
     Implements, IsBranch, Point, Rearranges, adds_block, allocates, at_end, at_exit, at_start,
     bodies_of, branches, copies, drops_block, drops_branch, ends, falls, is_cond, is_switch, joins,
-    jumps, loops, moves_on, nowhere, start_of, takes_first, with_bodies
+    jumps, lops, moves_on, nowhere, start_of, takes_first, with_bodies
 from RattleMirOptimizer.Copying use are_empty, is_skip
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, []
 from std.Option use none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, ◌≡◌
@@ -70,8 +70,8 @@ mod _ {old new : Body} (inner : IsTrimmed old new) where
   pub trimmed_block : IsTrimmed (block old ⨾ skip) (block new ⨾ skip)
   trimmed_block = record { implements = λ _ _ _. drops_block (adds_block (inner.implements _ _ _)) }
 
-  pub trimmed_loop : IsTrimmed (loop old ⨾ skip) (loop new ⨾ skip)
-  trimmed_loop = record { implements = λ _ _ _. loops (inner.implements _ _ _) }
+  pub trimmed_lop : IsTrimmed (lop old ⨾ skip) (lop new ⨾ skip)
+  trimmed_lop = record { implements = λ _ _ _. lops (inner.implements _ _ _) }
 
   pub trimmed_storage : (x : Local) (ty : Ty)
       → IsTrimmed (with_storage x ty old ⨾ skip) (with_storage x ty new ⨾ skip)
@@ -122,7 +122,7 @@ empty_arm (arm _ body rest) (suc index) empty =
 trimmed_branch : {old new : Arms} {branch : Statement} {rebuild : (ℕ → Body) → Statement}
     → AreTrimmed old new
     → IsBranch branch (bodies_of old) rebuild
-    → (is_empty : Bool) → are_empty new ≡ is_empty
+    → (is_empty : Bol) → are_empty new ≡ is_empty
     → IsTrimmed (branch ⨾ skip) (cond is_empty skip (rebuild (arm_at new) ⨾ skip))
 trimmed_branch {new} arms is_branch false _ = record {
   implements = λ n next exits.

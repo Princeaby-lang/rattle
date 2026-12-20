@@ -91,7 +91,7 @@ len (vcons x xs) = go (len xs)
     in_order.extend(g, none());
     let mut the_order_told = false;
     for f in ["plus", "rev", "half", "len"] {
-        let named = |name: String| g.lookup(&name).unwrap_or_else(|| panic!("{name}"));
+        let named = |name: String| g.lokup(&name).unwrap_or_else(|| panic!("{name}"));
         let promised = [format!("lib.App.{f}.@unfolding"), format!("lib.App.{f}")].map(named);
         let under = format!("lib.App.{f}.");
         let its = |d: &DefId| g.def(*d).is_some_and(|d| d.name.starts_with(&under));
@@ -105,11 +105,11 @@ len (vcons x xs) = go (len xs)
             apart.extend(g, none());
             assert_eq!(apart.census(), in_order.census(), "{f} {a_hand_asked}");
         }
-        let mut too_late = Index::default();
-        too_late.installed(rows, &[], &promised);
-        too_late.installed(rows, &tail, &[]);
-        too_late.extend(g, none());
-        the_order_told |= too_late.census() != in_order.census();
+        let mut to_late = Index::default();
+        to_late.installed(rows, &[], &promised);
+        to_late.installed(rows, &tail, &[]);
+        to_late.extend(g, none());
+        the_order_told |= to_late.census() != in_order.census();
     }
     assert!(the_order_told);
 }
@@ -186,11 +186,11 @@ fn a_shown_call_that_is_a_path_is_applied_to_a_dimension_as_one_writes_it() {
     let c = check(
         "data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 turns : ℕ → base ≡ base
 turns zero = λ i. base
-turns (suc n) = λ i. loop i
+turns (suc n) = λ i. lop i
 
 abbrev pad : base ≡ base → base ≡ base
 pad p = λ i. hcom 0 1 (p i) [ i = 0 ↦ k. base | i = 1 ↦ k. base ]
@@ -253,14 +253,14 @@ h x xs = ?
 #[test]
 fn a_stuck_call_of_a_function_of_a_mutual_block_is_shown() {
     let c = check(
-        "data Bool : Type 0 where
-  true false : Bool
+        "data Bol : Type 0 where
+  true false : Bol
 
 mutual
-  even : ℕ → Bool
+  even : ℕ → Bol
   even zero = true
   even (suc n) = odd n
-  odd : ℕ → Bool
+  odd : ℕ → Bol
   odd zero = false
   odd (suc n) = even n
 
@@ -313,7 +313,7 @@ dn n = ?
 ",
     );
     let normal = |name: &str| goals(&c, name).into_iter().map(|g| g.1).collect::<Vec<_>>();
-    assert_eq!(normal("ev"), ["Path Bool (odd n) true"]);
+    assert_eq!(normal("ev"), ["Path Bol (odd n) true"]);
     assert_eq!(normal("sm"), ["Path ℕ (suc (mus a n)) (sum n (suc a))"]);
     assert_eq!(normal("sz"), ["Path ℕ (suc (sizes f)) 0"]);
     // (patterns two constructors deep, but no call that needs the course-of-values memo, under which a stuck call is shown raw)
@@ -748,7 +748,7 @@ k6 m = ?
     assert_eq!(forms("k2"), both("◌≡◌ {A = ℕ} 0 0", "Path ℕ 0 0"));
     // where nothing fires the definition stays
     assert_eq!(forms("k3"), normal_alone("Path ℕ (half n) 0"));
-    // a clause that comes to a projection of a variable has fired too: no eliminator waits
+    // a clause that comes to a projection of a variable has fired to: no eliminator waits
     assert_eq!(forms("k4").0.as_deref(), Some("p.0 ≡ 0"));
     assert_eq!(forms("k5").0.as_deref(), Some("q.0 ≡ 0"));
     // and one that comes to a stuck call of another function, beneath a definition
@@ -820,7 +820,7 @@ hp n = ?
     assert_eq!(goals(&c, "hp")[0].1, "Path ℕ (plus n 0) n");
 }
 
-/// The functions of a `mutual` block that take the data type's parameter as an argument share their cases' definitions too, closed over the
+/// The functions of a `mutual` block that take the data type's parameter as an argument share their cases' definitions to, closed over the
 /// parameter, so antt knows them for one block: with the parameter first, with another argument or the type's index before it, over two types,
 /// under a course-of-values memo, and with two parameters that the functions take in different orders. So is a single function's call (`vl`; a recursion on a value of an indexed type may not take the type's index before the
 /// parameter).
@@ -972,13 +972,13 @@ mod _ (B : Type 0) (b : B) where
     pg nil k = k
     pg (cons x r) k = pf r (double (suc zero))
 
-proof-first : (x : ℕ) (r : L ℕ) → pf ℕ zero (cons x r) zero ≡ zero
+prof-first : (x : ℕ) (r : L ℕ) → pf ℕ zero (cons x r) zero ≡ zero
 unfolding pf
-proof-first x r = ?
+prof-first x r = ?
 
-proof-first' : (x : ℕ) (r : L ℕ) → pf ℕ zero (cons x r) zero ≡ suc zero
+prof-first' : (x : ℕ) (r : L ℕ) → pf ℕ zero (cons x r) zero ≡ suc zero
 unfolding pf
-proof-first' x r = ap suc ?
+prof-first' x r = ap suc ?
 
 abbrev line : (i : 𝕀) → ℕ
 line i = suc zero
@@ -1003,15 +1003,15 @@ a-dimension' i x r = ap suc ?
 data S1 : Type 0 where
   base : S1
   next : S1 → S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 mod _ (B : Type 0) (b : B) where
   hf : S1 → ℕ → ℕ
   hf base zero = zero
   hf base (suc n) = n
   hf (next c) n = suc (hf c n)
-  hf (loop i) zero = zero
-  hf (loop i) (suc n) = n
+  hf (lop i) zero = zero
+  hf (lop i) (suc n) = n
 
 a-circle : (x : S1) (n : ℕ) → hf ℕ zero (next x) n ≡ zero
 unfolding hf
@@ -1047,16 +1047,16 @@ wrong x y r = refl
         "{}",
         goals(&c, "out'")[0].0
     );
-    // (cases that take a proof first, since the block has an `unfolding` line; cases closed over a dimension; and a function on a circle,
+    // (cases that take a prof first, since the block has an `unfolding` line; cases closed over a dimension; and a function on a circle,
     // whose cases' definitions stand in a motive and in faces, and are no arguments of an eliminator)
-    for name in ["proof-first'", "a-dimension'", "a-circle'"] {
+    for name in ["prof-first'", "a-dimension'", "a-circle'"] {
         let stated = &goals(&c, name)[0].0;
         assert!(
             stated.contains("(elim ") && !stated.contains(".@"),
             "{name}: {stated}"
         );
     }
-    for name in ["proof-first'", "a-dimension'"] {
+    for name in ["prof-first'", "a-dimension'"] {
         assert!(goals(&c, name)[0].0.contains("(elim r as "), "{name}");
     }
 }
@@ -1102,7 +1102,7 @@ vl x xs = ?
         normal("ra")[1],
         "Path (L A) (app (rev (app xs ys)) (cons x nil)) (app (rev ys) (app (rev xs) (cons x nil)))"
     );
-    // (here the eliminator stood in the goal's type itself)
+    // (here the eliminator stod in the goal's type itself)
     assert_eq!(goals(&c, "vapp")[0].0, "Vec A (plus n' m)");
     assert_eq!(normal("vl"), ["Path ℕ (suc (vlen xs)) 1"]);
     for name in ["pc", "ra", "vapp", "vl"] {
@@ -1155,9 +1155,9 @@ peek n m =
     );
 }
 
-/// An abstract function whose first argument is a face's proof is not read off its eliminator. Its call is shown as it stands written.
+/// An abstract function whose first argument is a face's prof is not read off its eliminator. Its call is shown as it stands written.
 #[test]
-fn an_abstract_function_that_takes_a_proof_first_keeps_its_arguments_in_place() {
+fn an_abstract_function_that_takes_a_prof_first_keeps_its_arguments_in_place() {
     let c = check(
         "pick : [ 0 = 0 ] → {A : Type 0} → A → A → ℕ → A
 pick a b n = elim n as (λ _. _) [ zero ↦ a | suc k ↦ b ]
@@ -1238,7 +1238,7 @@ m f x xs = ?
     );
 }
 
-/// A function whose body is a written `elim` is known again too. And where a leading argument is a function that was given as a λ, the eliminator's
+/// A function whose body is a written `elim` is known again to. And where a leading argument is a function that was given as a λ, the eliminator's
 /// cases hold the β-reducts: the λ is shown, made of what stands in the case.
 #[test]
 fn a_function_that_was_given_as_a_lambda_is_shown_as_one() {
@@ -1271,7 +1271,7 @@ b k x xs = ?
 }
 
 /// A function whose body is a written `elim` under TYPED binders is known again as well. In a body a typed binder's annotation stays in the term, as
-/// `λ n. let _ : ℕ = n in …`, so the eliminator stands beneath those `let`s too, which are no binders of the function: all typed, the second
+/// `λ n. let _ : ℕ = n in …`, so the eliminator stands beneath those `let`s to, which are no binders of the function: all typed, the second
 /// alone, a group whose second is eliminated. `len` never uses its second argument, which only the eliminator's closure tells: its environment holds the `let`s.
 #[test]
 fn a_written_elim_under_typed_binders_is_shown_as_the_call() {
@@ -1330,7 +1330,7 @@ fn a_nest_of_eliminators_over_one_type_is_read_as_its_call() {
     assert_eq!(goals(&check(&text), "t")[0].1, "Path ℕ (h13 n14) n14");
 }
 
-/// A binder that the function applies to something else than a bound variable is told where a variable stands for it: the step of a recursion on an accessibility proof, at an indexed family,
+/// A binder that the function applies to something else than a bound variable is told where a variable stands for it: the step of a recursion on an accessibility prof, at an indexed family,
 /// with the argument alone (`r`), and before or after a bound variable (`s`, `u`).
 #[test]
 fn a_binder_that_is_applied_to_a_term_is_told_by_the_variable_that_stands_for_it() {
@@ -1739,12 +1739,12 @@ fn what_one_session_knows_of_its_functions_is_not_asked_in_another() {
 /// each other, is to the letter what the refusal reads where no call is shown at all: the plain copies beside the shown terms, the strings
 /// that were made of parts, and the clause on what the two sides compute to.
 #[test]
-#[ignore = "a minute or more: devloop.sh runs it without --landing"]
+#[ignore = "a minute or more: devlop.sh runs it without --landing"]
 fn the_plain_reading_of_a_refusal_is_the_refusal_with_no_call_shown() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/surface");
     let mut files = Vec::new();
     let mut dirs: Vec<_> = ["reject", "report", "accept/holes"]
-        .map(|d| root.join(d))
+        .map(|d| rot.join(d))
         .into();
     while let Some(d) = dirs.pop() {
         for e in std::fs::read_dir(&d).unwrap_or_else(|e| panic!("{}: {e}", d.display())) {
@@ -1841,7 +1841,7 @@ fn the_plain_reading_of_a_refusal_is_the_refusal_with_no_call_shown() {
         wrong.len(),
         wrong[0]
     );
-    // (other tests run beside this one and count too: a floor)
+    // (other tests run beside this one and count to: a flor)
     if crate::session::SHOWN_CALLS_ARE_AUDITED {
         let now = crate::session::SHOWN_CALLS_AUDITED
             .each_ref()
@@ -1855,7 +1855,7 @@ fn the_plain_reading_of_a_refusal_is_the_refusal_with_no_call_shown() {
     }
     assert!(
         files.len() > 500 && refusals > 500 && shown_otherwise >= 5 && goals_otherwise >= 1,
-        "{} texts, {refusals} refusals, {shown_otherwise} of them and {goals_otherwise} goals shown otherwise: too few to mean much",
+        "{} texts, {refusals} refusals, {shown_otherwise} of them and {goals_otherwise} goals shown otherwise: to few to mean much",
         files.len()
     );
 }
@@ -2097,7 +2097,7 @@ fn the_clause_of(before: &str, t: &str) -> String {
 
 /// Shown as a call, a stuck operator has its first operand before it. So the texts `e (lf a) && e (lf b)` and `e (nd (lf a) (lf b))` agree up to
 /// `e (`, past the place where the terms part. Read by their operators (`report::differ`) they differ only in the two whole sides of the `≡`, which
-/// is also the one pair that the terms give. The halves show the call, also where one is too long, with no call shown, to go out as data.
+/// is also the one pair that the terms give. The halves show the call, also where one is to long, with no call shown, to go out as data.
 #[test]
 fn where_two_sides_first_differ_is_not_read_off_an_operators_first_operand() {
     for n in [30, 70] {
@@ -2152,10 +2152,10 @@ fn where_the_terms_give_no_pair_the_shown_texts_are_read_by_their_operators() {
     );
 }
 
-/// Where the terms look unlike in several ways there is no one pair, and the first of them is not told: it might be a harmless one.
+/// Where the terms lok unlike in several ways there is no one pair, and the first of them is not told: it might be a harmless one.
 /// Here the sides differ in two arguments after a nest of stuck calls, which is longer than a text may be with no call
 /// shown and short with calls shown. So the plain texts are alike as far as they are read. The shown ones first differ at `e (lf a) && e (lf b)` and
-/// `e (nd (lf a) (lf b))`, but "first differ" is taken from them only if the plain texts first differ too. So the clause is the plain one.
+/// `e (nd (lf a) (lf b))`, but "first differ" is taken from them only if the plain texts first differ to. So the clause is the plain one.
 #[test]
 fn the_first_of_several_pairs_is_not_told() {
     let nest = (0..70).fold("n".to_string(), |nest, _| format!("(plus {nest} zero)"));
@@ -2289,7 +2289,7 @@ k n m = ?
     assert_eq!(goals(&c, "k")[0].1, "T (le (suc n) m)");
 }
 
-/// Such a call stays under a dimension and in a face too: the ends of a path.
+/// Such a call stays under a dimension and in a face to: the ends of a path.
 #[test]
 fn a_written_call_stays_in_the_ends_of_a_path() {
     let c = check(&format!(
@@ -2321,7 +2321,7 @@ g n i = ?
     );
 }
 
-/// A call that has fired on one argument and waits on another stays the call over a `mutual` block of data types too, whose eliminators the surface
+/// A call that has fired on one argument and waits on another stays the call over a `mutual` block of data types to, whose eliminators the surface
 /// cannot write.
 #[test]
 fn so_does_one_that_waits_on_a_value_of_a_mutual_block_of_data_types() {
@@ -2390,7 +2390,7 @@ g P n = ?
     );
 }
 
-/// The one pair in which a refusal's two sides differ is told with such a call too.
+/// The one pair in which a refusal's two sides differ is told with such a call to.
 #[test]
 fn a_half_of_the_one_unlike_pair_is_shown_as_the_written_call() {
     let c = check(&format!(
@@ -2561,7 +2561,7 @@ back P x xs p = let h : P (suc (elim xs as (λ x'. ℕ × ℕ) [ nil ↦ (0, 0) 
     assert_eq!(decl(&c, "back").status, Status::Admitted);
 }
 
-/// An instance argument is left to the look-up.
+/// An instance argument is left to the lok-up.
 #[test]
 fn an_instance_argument_that_nothing_tells_keeps_the_call() {
     let c = check(&format!(
@@ -2628,7 +2628,7 @@ back P x y xs p = p
     assert_eq!(decl(&c, "back").status, Status::Admitted);
 }
 
-/// So too in what the two sides of a refusal compute to, among the variables that the sides name as they are quoted: `y` has the type too and stands further out, but
+/// So to in what the two sides of a refusal compute to, among the variables that the sides name as they are quoted: `y` has the type to and stands further out, but
 /// neither side names it. Where they name none of the type, the eliminator is shown.
 #[test]
 fn in_a_refusal_it_is_a_variable_that_the_quoted_sides_name() {
@@ -3198,7 +3198,7 @@ mod _ (c u : ℕ) where
 b : (P : ℕ → Type 0) (c u n m : ℕ) → P (blk c u (pos (suc n)) m)
 b P c u n m = ?
 
--- the hypothesis has fired too
+-- the hypothesis has fired to
 l : (m : ℕ) → T (le (suc (suc (suc zero))) (suc m))
 l m = ?
 "
@@ -3286,10 +3286,10 @@ j P r k = ?
 -- no hypothesis: a composition is pushed through the eliminator, to the cap and the tubes, with the same closure
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 abbrev fm : (S1 → ℕ) → S1 → ℕ
-fm w s = elim s as (λ x. ℕ) [ base ↦ w s | loop i ↦ w s ]
+fm w s = elim s as (λ x. ℕ) [ base ↦ w s | lop i ↦ w s ]
 
 h : (P : ℕ → Type 0) (w : S1 → ℕ) (k : S1) (j : 𝕀) → P (fm w (hcom 0 1 k [ j = 0 ↦ _. k | j = 1 ↦ _. k ]))
 h P w k j = ?
@@ -3304,7 +3304,7 @@ h P w k j = ?
         goals(&c, "i")[0].1,
         "the normal form reads as the type does: `fn (suc (suc k)) q` is stuck on `k`"
     );
-    // (The audit does not look inside a composition. The cap is no call. On the tubes' faces the composition is `k`, so the cases there read `w k`, and that is the call.)
+    // (The audit does not lok inside a composition. The cap is no call. On the tubes' faces the composition is `k`, so the cases there read `w k`, and that is the call.)
     let computed = decl(&c, "h").goals[0].computed.as_deref();
     let cap = "P (hcom 0 1 (elim k as (λ x. ℕ) [ base ↦ w (hcom 0 1 k ";
     assert!(
@@ -3381,7 +3381,7 @@ d P k p = ?
     }
 }
 
-/// A function whose values are paths, applied to a dimension: the stuck eliminator stands beneath the application, and is looked up all the same.
+/// A function whose values are paths, applied to a dimension: the stuck eliminator stands beneath the application, and is loked up all the same.
 #[test]
 fn a_stuck_call_that_is_applied_to_a_dimension_is_read_off_the_closure() {
     let c = check(
@@ -3391,12 +3391,12 @@ fn a_stuck_call_that_is_applied_to_a_dimension_is_read_off_the_closure() {
 
 data S1 : Type 0 where
   base : S1
-  loop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
+  lop : (i : 𝕀) → S1 [ i = 0 ↦ base | i = 1 ↦ base ]
 
 abbrev turn : Z → Path S1 base base
 turn (pos zero) = λ i. base
 turn (pos (suc n)) = λ i. turn (pos n) i
-turn (neg n) = λ i. loop i
+turn (neg n) = λ i. lop i
 
 a : (P : S1 → Type 0) (n : ℕ) (i : 𝕀) → P (turn (pos (suc n)) i)
 a P n i = ?
@@ -3753,15 +3753,15 @@ g7 x xs = ?
     }
 }
 
-/// Between a function's body and its eliminator there may stand definitions that the match looks through: a block's numbered definitions, a data type's `rec_below` and `below`,
+/// Between a function's body and its eliminator there may stand definitions that the match loks through: a block's numbered definitions, a data type's `rec_below` and `below`,
 /// `Prim.J`. A shown call rests on their bodies, so the answer lists them as read. For the function that the task has unfolded that adds nothing to the group's record: the task
 /// has unfolded them itself on its way to the eliminator. What showing a call does add is the body of a function of the block that the task has NOT unfolded. Compiled after the
 /// literature, a function over a `mutual` signature has its body in two definitions, its own and the numbered one that holds its sort's elimination: so there it adds both.
 #[test]
-fn a_shown_call_adds_no_read_of_what_the_task_has_looked_through() {
+fn a_shown_call_adds_no_read_of_what_the_task_has_loked_through() {
     use std::collections::{BTreeMap, BTreeSet};
-    const TEXT: &str = "data Bool : Type 0 where
-  true false : Bool
+    const TEXT: &str = "data Bol : Type 0 where
+  true false : Bol
 
 half : ℕ → ℕ → ℕ
 half b zero = zero
@@ -3782,10 +3782,10 @@ unfolding vlen2
 vl2 x y ys = ?
 
 mutual
-  even : ℕ → Bool
+  even : ℕ → Bol
   even zero = true
   even (suc n) = odd n
-  odd : ℕ → Bool
+  odd : ℕ → Bol
   odd zero = false
   odd (suc n) = even n
 
@@ -3812,7 +3812,7 @@ unfolding size
 sz f = ?
 ";
     // for each group: the definitions whose bodies its record lists as read
-    let bodies = |shown: bool| -> BTreeMap<String, BTreeSet<String>> {
+    let bodies = |shown: bol| -> BTreeMap<String, BTreeSet<String>> {
         let dir = std::env::temp_dir().join(format!(
             "antt-shown-calls-reads-{}-{shown}",
             std::process::id()
@@ -3868,7 +3868,7 @@ sz f = ?
     }
 }
 
-/// A `mutual` block with an `unfolding` line: the definitions that hold its functions' bodies take a proof first, and so does each definition that antt numbers for the block. The
+/// A `mutual` block with an `unfolding` line: the definitions that hold its functions' bodies take a prof first, and so does each definition that antt numbers for the block. The
 /// call that a fired clause leaves is shown all the same: over a `mutual` signature, at one data type, and with a block's parameters.
 #[test]
 fn the_functions_of_a_block_that_unfolds_something_are_shown() {
@@ -3981,12 +3981,12 @@ w1 P d n = ?
 
 data S¹ : Type 0 where
   base : S¹
-  loop : base ≡ base
+  lop : base ≡ base
 
 fl : (b : ℕ) → b ≡ b → S¹ → ℕ
 fl b l s = elim s [
   | base ↦ b
-  | loop i ↦ l i
+  | lop i ↦ l i
 ]
 
 w2 : (P : ℕ → Type 0) (b : ℕ) (l : b ≡ b) (s : S¹) → P (fl b l s)
@@ -4107,7 +4107,7 @@ lb n m = ?
     assert_eq!(goals(&c, "lb")[0].1, "Path ℕ (lx n m) 0");
 }
 
-/// A proposal may be false, and then the eliminator stays as it is. Each of these bodies, written by hand or in part, drew a false call when the closure's lookup argued from the syntax of
+/// A proposal may be false, and then the eliminator stays as it is. Each of these bodies, written by hand or in part, drew a false call when the closure's lokup argued from the syntax of
 /// bodies that compute: what stands in the goal is no call of the function, though it is an eliminator from the function's body in the environment of a call. Beside each a control, of which
 /// the call is true and is shown. (A build for tests audits each call that is shown, and panics at a false one.)
 #[test]
@@ -4286,7 +4286,7 @@ b1 P x m = ?
 }
 
 /// At an indexed family a match that is compiled after the literature applies its eliminator to the index once more, and to a `Prim.refl` for each index equation:
-/// `vlen.@elim n xs n Prim.refl`. Such an application is the call only if it has the index in the place of the copy and `Prim.refl` in the place of the proof. Here the function's eliminator is written
+/// `vlen.@elim n xs n Prim.refl`. Such an application is the call only if it has the index in the place of the copy and `Prim.refl` in the place of the prof. Here the function's eliminator is written
 /// by hand, as the new compiler makes it, at other arguments. (Each goal also holds a call that fires, so that its task has unfolded the function.)
 #[test]
 fn an_eliminator_at_an_indexed_family_is_the_call_only_at_the_index_again_and_at_refl() {
@@ -4369,13 +4369,13 @@ fn every_form_reads_back(text: &str, c: &Checked) {
 #[test]
 fn a_call_that_is_stuck_at_an_inner_split_is_typed_by_its_values_and_shown() {
     const TEXT: &str = "data Ty : Type 0 where
-  nat bool : Ty
+  nat bol : Ty
 
 data Ex : Ty → Type 0 where
-  tru : Ex bool
+  tru : Ex bol
   zer : Ex nat
-  cond : {t : Ty} → Ex bool → Ex t → Ex t → Ex t
-  isz : Ex nat → Ex bool
+  cond : {t : Ty} → Ex bol → Ex t → Ex t → Ex t
+  isz : Ex nat → Ex bol
 
 -- stuck at the inner pattern; nothing there mentions `x`
 abbrev second : {n : ℕ} → Vec ℕ (suc (suc n)) → ℕ
@@ -4411,7 +4411,7 @@ opt (cond tru a b) = opt a
 opt (cond (isz c) a b) = cond (opt (isz c)) (opt a) (opt b)
 opt (cond (cond c d e) a b) = cond (opt (cond c d e)) (opt a) (opt b)
 
-gd : (t : Ty) (P : Ex t → Type 0) (c d e : Ex bool) (a b : Ex t) → P (opt (cond (cond c d e) a b))
+gd : (t : Ty) (P : Ex t → Type 0) (c d e : Ex bol) (a b : Ex t) → P (opt (cond (cond c d e) a b))
 gd t P c d e a b = ?
 
 -- through the memo
@@ -4423,7 +4423,7 @@ opm (cond tru a b) = opm a
 opm (cond (isz c) a b) = cond (isz (opm c)) (opm a) (opm b)
 opm (cond (cond c d e) a b) = cond (opm (cond c d e)) (opm a) (opm b)
 
-ge : (t : Ty) (P : Ex t → Type 0) (c d e : Ex bool) (a b : Ex t) → P (opm (cond (cond c d e) a b))
+ge : (t : Ty) (P : Ex t → Type 0) (c d e : Ex bol) (a b : Ex t) → P (opm (cond (cond c d e) a b))
 ge t P c d e a b = ?
 
 -- an argument whose type hangs on the index is handed from split to split
@@ -4807,7 +4807,7 @@ gg n = ?
 
 /// A call's argument can be far longer than the eliminator, which need not hold it. Then the eliminator is shown, and the rest of the goal with it.
 #[test]
-fn a_call_whose_arguments_take_too_long_to_read_is_not_shown() {
+fn a_call_whose_arguments_take_to_long_to_read_is_not_shown() {
     let c = check(
         "abbrev vr : (n : ℕ) → Vec ℕ n
 vr zero = vnil
@@ -4933,7 +4933,7 @@ t7 c q = refl
 
 /// Near misses of the test above are not shown as the call that they miss. After `mz (suc q)` has fired, the eliminator that is left holds `suc q` in a case, where `mz q` would hold `q`. `nv` eliminates `g q`, which
 /// is no argument of it. An eliminator that is written by hand with another case than `pick`'s is no call of `pick`. `wr` and `wd` come to an eliminator only through `pick`, a definition of
-/// the author's that is not looked through: what they leave is shown as a call of `pick`, which it is.
+/// the author's that is not loked through: what they leave is shown as a call of `pick`, which it is.
 #[test]
 fn a_near_miss_of_a_written_elim_beneath_a_let_is_not_shown_as_that_call() {
     let c = check(&format!(
@@ -4991,12 +4991,12 @@ t9 q = refl
     }
 }
 
-/// A function by clauses binds its eliminator at its root, `let f2.@elim = elim … in λ x v. f2.@elim x v`, so its cases stand in the value of a `let`. `f2` splits its first argument there, and in the
+/// A function by clauses binds its eliminator at its rot, `let f2.@elim = elim … in λ x v. f2.@elim x v`, so its cases stand in the value of a `let`. `f2` splits its first argument there, and in the
 /// case for `lf` it goes two constructors down on the second, through `ℕ.rec_below`. That call is the function's own elimination under way, and is never what is shown: the goal computes on.
 /// `gl` is its author's own: a `let` whose variable heads what follows, and whose value hands a λ to `ℕ.rec_below`. That λ is read where the variable stands, so it is seen that a clause has fired.
 /// `wh` is a near miss: there a λ stands beneath the `let`, which is no binder of the function for the recognizer. It has no shape, and is shown as before.
 #[test]
-fn a_step_in_a_case_of_the_eliminator_that_the_root_binds_is_known() {
+fn a_step_in_a_case_of_the_eliminator_that_the_rot_binds_is_known() {
     let c = check(
         "data Tr : Type 0 where
   lf : Tr
@@ -5063,7 +5063,7 @@ t3 n = refl
 
 /// The read-back keeps a call of its own for a stuck value only where it is told that the display will not show the value's eliminators as calls.
 /// Of a projection that is no component of the function's own, `(gv v).1`, it was told so at once. But the display, which is told no call for the whole either, goes on beneath the
-/// projection and names `gv v`. Now the answer goes on too. (On the no, the last call on the way was kept: at an indexed family that is the `Prim.J` of the function's own step,
+/// projection and names `gv v`. Now the answer goes on to. (On the no, the last call on the way was kept: at an indexed family that is the `Prim.J` of the function's own step,
 /// `(Prim.J ℕ n (λ n' q. ℕ × ℕ) (gv v) n Prim.refl).1`.)
 ///
 /// And an argument that the match finds beneath binders of the eliminator, which it does not mention, is handed to the copier as a term of the place, so that it tells what an argument tells: `map f xs`,
@@ -5234,7 +5234,7 @@ abbrev pub Fam : S → Type 0\nFam s = elim s.a as (λ _. Type 0) [ zero ↦ ℕ
             "P q",
             "P : F 1 → Type 0  (computed: S → Type 0)\np ≔ record {a = q.a; b = 0} : F 0  (computed: R)\nq : F 1  (computed: S)",
         ),
-        // (the private field is solved too)
+        // (the private field is solved to)
         (
             "(P : S → Type 0) (n : ℕ) (q : S) → E q.a → Same n (as_r q).b → P q",
             "P n q ez (same _)",
@@ -5421,7 +5421,7 @@ fn a_goal_at_a_leaf_is_read_when_pasted() {
 /// the name again if that leaves no field to show. Each goal in the table is pasted back. A refusal lists no context, and shows the constructor.
 #[test]
 fn a_name_that_covers_a_case_is_written_for_its_constructor() {
-    const OVER: &str = "data S (A B : Type 0) : Type 0 where\n  l : A → S A B\n  r : S A B\n\ndata O {ℓ} (A : Type ℓ) : Type ℓ where\n  no : O A\n  so : A → O A\n\ndata B : ℕ → Type 0 where\n  b : (x : ℕ) → B x\n  c : (x : ℕ) → ℕ → B x\n\nabbrev to : S ℕ ℕ → S ℕ (O ℕ)\nto (l x) = l x\nto r = r\n\nabbrev dbl : ℕ → ℕ\ndbl zero = zero\ndbl (suc n) = suc (suc (dbl n))\n\nabbrev is_l : {A B : Type 0} → S A B → ℕ\nis_l (l x) = suc zero\nis_l r = zero\n\nabbrev Res : Type 0 → Type 0\nRes A = S (A → A) (ℕ × ℕ)\n\ng : Res ℕ → ℕ\ng s = zero\n\ndata C : Type 0 where\n  base : C\n  loop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]\n\nboth : {A : Type 0} {a : A} → Id A a a → Id A a a → ℕ\nboth x y = zero\n\n";
+    const OVER: &str = "data S (A B : Type 0) : Type 0 where\n  l : A → S A B\n  r : S A B\n\ndata O {ℓ} (A : Type ℓ) : Type ℓ where\n  no : O A\n  so : A → O A\n\ndata B : ℕ → Type 0 where\n  b : (x : ℕ) → B x\n  c : (x : ℕ) → ℕ → B x\n\nabbrev to : S ℕ ℕ → S ℕ (O ℕ)\nto (l x) = l x\nto r = r\n\nabbrev dbl : ℕ → ℕ\ndbl zero = zero\ndbl (suc n) = suc (suc (dbl n))\n\nabbrev is_l : {A B : Type 0} → S A B → ℕ\nis_l (l x) = suc zero\nis_l r = zero\n\nabbrev Res : Type 0 → Type 0\nRes A = S (A → A) (ℕ × ℕ)\n\ng : Res ℕ → ℕ\ng s = zero\n\ndata C : Type 0 where\n  base : C\n  lop : (i : 𝕀) → C [ i = 0 ↦ base | i = 1 ↦ base ]\n\nboth : {A : Type 0} {a : A} → Id A a a → Id A a a → ℕ\nboth x y = zero\n\n";
     for (text, stated, computed, context) in [
         (
             "f : (n : ℕ) → Vec ℕ n → Id ℕ (dbl n) n\nf zero v = Prim.refl\nf n v = ?\n",
@@ -5474,7 +5474,7 @@ fn a_name_that_covers_a_case_is_written_for_its_constructor() {
             "",
             &[
                 "i : 𝕀  (not in scope)",
-                "y ≔ loop i : C",
+                "y ≔ lop i : C",
                 "boundary i = 0 ↦ Prim.refl | i = 1 ↦ Prim.refl",
             ],
         ),
@@ -5564,7 +5564,7 @@ fn what_was_tried_for_a_blank_shows_the_call() {
     );
 }
 
-/// A line that is too wide is laid out from its own type, also where a variable has moved above it.
+/// A line that is to wide is laid out from its own type, also where a variable has moved above it.
 #[test]
 fn a_wide_line_behind_a_variable_that_moved_is_laid_out() {
     let wide = ["D x"; 40].join(" → ");
@@ -5713,13 +5713,13 @@ fn a_where_function_is_shown_by_its_name() {
     }
     for (body, words) in [
         ("refl", "expected type `len l ≡ c`"),
-        ("search", "no proof of `len l ≡ c` was found"),
+        ("search", "no prof of `len l ≡ c` was found"),
     ] {
         let refused = refusal(decl(&check(&text("len l ≡ c", body)), "g"));
         assert!(refused.contains(words), "{refused}");
         assert!(!refused.contains("A clause has fired"), "{refused}");
     }
-    // (not where the name means a nearer function, which a call's own task is told too)
+    // (not where the name means a nearer function, which a call's own task is told to)
     let text = "f : (P : ℕ → Type 0) → ((k : ℕ) → P k → ℕ) → ℕ → ℕ
 f P u j = j\n  where
     w : ℕ → ℕ\n    w zero = 0\n    w (suc k) = w k
@@ -5766,12 +5766,12 @@ f P (suc n) k = let r : P (elim k as (λ _. ℕ) [ zero ↦ 0 | suc j ↦ j ]) =
 /// other types, which is not shown as the call, and one at arguments of the declared types, which is. Each normal form is pasted at its hole.
 #[test]
 fn a_call_is_shown_only_if_it_is_known_to_be_well_typed() {
-    const OVER: &str = "data Bool : Type 0 where\n  false true : Bool\n\nabbrev T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = L ℕ\n\n\
+    const OVER: &str = "data Bol : Type 0 where\n  false true : Bol\n\nabbrev T : ℕ → Type 0\nT zero = ℕ\nT (suc n) = L ℕ\n\n\
         abbrev inner : (n : ℕ) (k : T n → ℕ) (r : ℕ) (m : ℕ) → ℕ\ninner n k r m = elim m as (λ _. ℕ) [ zero ↦ r | suc i ↦ n ]\n\n";
-    const OF_T: &str = "(P : ℕ → ℕ → Type 0) (K : L ℕ → ℕ) (c : L ℕ) (t y : ℕ) (b : Bool) (w : T t → ℕ) (v : T t) → P";
+    const OF_T: &str = "(P : ℕ → ℕ → Type 0) (K : L ℕ → ℕ) (c : L ℕ) (t y : ℕ) (b : Bol) (w : T t → ℕ) (v : T t) → P";
     const BY_Y: &str = "elim y as (λ _. ℕ) [ zero ↦ # | suc i ↦ t ]";
     let by_b = format!("elim b as (λ _. ℕ) [ false ↦ {BY_Y} | true ↦ t ]");
-    let pairs = "(P : ℕ → ℕ → Type 0) (q : ℕ × Bool) (t y : ℕ) (v : ℕ × T t) → P";
+    let pairs = "(P : ℕ → ℕ → Type 0) (q : ℕ × Bol) (t y : ℕ) (v : ℕ × T t) → P";
     let types = "(A C : Type 1) (B : Type 0) (h : B → A → B) (H : C → A → C) (P : (B → A → B) → (# → A → #) → Type 0) (y : ℕ) → P";
     // (the function; the goal's type up to the call, its binders, and the call that has the function read; the eliminator; what fills it at other types, and at the declared ones; the call then)
     for (function, (before, binders, read), elim, [other, declared], call) in [
@@ -5801,7 +5801,7 @@ fn a_call_is_shown_only_if_it_is_known_to_be_well_typed() {
         ),
         // an argument that an inner call never uses
         (
-            "f : (n : ℕ) (k : T n → ℕ) (x : T n) (j : ℕ) (m : Bool) → ℕ\nf n k x j m = elim m as (λ _. ℕ) [ false ↦ inner n k (k x) j | true ↦ n ]",
+            "f : (n : ℕ) (k : T n → ℕ) (x : T n) (j : ℕ) (m : Bol) → ℕ\nf n k x j m = elim m as (λ _. ℕ) [ false ↦ inner n k (k x) j | true ↦ n ]",
             (OF_T, "P K c t y b w v", "f t w v zero false"),
             &*by_b,
             ["K c", "w v"],
@@ -5841,7 +5841,7 @@ fn a_call_is_shown_only_if_it_is_known_to_be_well_typed() {
     let text = format!(
         "{OVER}data Q : Type 0 where\n  pt : ℕ → Q\n  eq : (a : ℕ) (i : 𝕀) → Q [ i = 0 ↦ pt a | i = 1 ↦ pt a ]\n\n\
          abbrev half : (a : ℕ) → (i : 𝕀) → ℕ [ i = 0 ↦ a ]\nhalf a = λ i. a\n\n\
-         abbrev f : (b : Bool) (k : ℕ → ℕ) (h : (a : ℕ) → k a ≡ k a) (q : Q) → ℕ\nf true k h q = zero\nf false k h (pt a) = k a\nf false k h (eq a i) = h a i\n\n\
+         abbrev f : (b : Bol) (k : ℕ → ℕ) (h : (a : ℕ) → k a ≡ k a) (q : Q) → ℕ\nf true k h q = zero\nf false k h (pt a) = k a\nf false k h (eq a i) = h a i\n\n\
          g : (P : ℕ → ℕ → Type 0) (q : Q) → P (f false (λ a. a) (λ a i. a) (pt zero)) (elim q as (λ _. ℕ) [ pt a ↦ a | eq a i ↦ half a i ])\ng P q = ?\n"
     );
     assert!(goals(&check(&text), "g")[0].1.contains("elim q "));

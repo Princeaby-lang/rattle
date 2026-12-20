@@ -12,7 +12,7 @@ from RattleContracts.Program {𝓁} use standalone
 from RattleDenotation.Operations use Builtin
 from RattleDenotation.Platform use Event, SystemRequest, calls_in, replied, requested
 from RattleDenotation.Program use Program
-from RattleDescriptions.Calls use Wanted, alive_floor, needs_for
+from RattleDescriptions.Calls use Wanted, alive_flor, needs_for
 from RattleDescriptions.Io.Sessions use AlwaysInSessions, HoldsAfter, Step
 from RattleDescriptions.Io.Tokens {𝓁} use every_claimed_call, is_claimed
 from RattleDescriptions.Linking.Main use main_is_confined
@@ -38,8 +38,8 @@ from RattleOwnership.Values use IsValidTarget
 from RattleSep.Conclusion use Guarantees
 from RattleSep.Memory {𝓁} use no_permissions
 from RattleSep.Outside use only_calls, usual_outside
-from RattleSep.Proofs.Claim use Covers, Implies, keeps_claim
-from RattleSep.Proofs.Requests use does_only
+from RattleSep.Profs.Claim use Covers, Implies, keeps_claim
+from RattleSep.Profs.Requests use does_only
 from RattleSep.State.Trace {𝓁} use same_calls
 from RattleSpecs.Crate {𝓁} use Items, first_of
 from RattleSpecs.Spec {𝓁} use Specs, Trees
@@ -50,8 +50,8 @@ from RattleTriples.Measure use Measure
 from RattleTriples.Memory {𝓁} use Protocol
 from RattleTriples.Outside use FreesReports, Outside, is_of, only_events
 from RattleTriples.Permissions use Permissions, usual_permissions
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use Lift, inl, inr, ◌⊎◌
 from std.Option use none, none-ne-some, some, some-injective
@@ -73,30 +73,30 @@ mod _ (started : Model) where
 abbrev pub allowed_by : MainContract {κ, μ} → Lift {0, 𝓁 + 1} Model → Step → Type 𝓁
 allowed_by main started = steps_of started.lower main.clauses
 
-abbrev pub has_io : MainClauses {κ, μ} → Bool
+abbrev pub has_io : MainClauses {κ, μ} → Bol
 has_io (about_io _ _) = true
 has_io _ = false
 
-abbrev pub wanted_of_main : MainMarks → (may : Builtin → Bool) → Wanted
+abbrev pub wanted_of_main : MainMarks → (may : Builtin → Bol) → Wanted
 wanted_of_main it may = record { is_total = it.is_total; may = may }
 
-abbrev pub fold_of_main : MainMarks → (may : Builtin → Bool) → Measure → Fold
+abbrev pub fold_of_main : MainMarks → (may : Builtin → Bol) → Measure → Fold
 fold_of_main it may measure =
     (needs_for (wanted_of_main it may)
-      (record (deepened (alive_floor everything)) { measure = measure })).fold
+      (record (deepened (alive_flor everything)) { measure = measure })).fold
 
-abbrev pub and_marks : MainMarks → (may : Builtin → Bool) → Builtin → Bool
+abbrev pub and_marks : MainMarks → (may : Builtin → Bol) → Builtin → Bol
 and_marks wanted may o = all_but_panics wanted.may_panic o && may o
 
-abbrev pub may_report : (may_panic : Bool) → SystemRequest → Bool
+abbrev pub may_report : (may_panic : Bol) → SystemRequest → Bol
 may_report may_panic it = may_panic && is_report it.name
 
-abbrev pub permissions_of : (may_panic : Bool) → MainClauses {κ, μ} → Permissions
+abbrev pub permissions_of : (may_panic : Bol) → MainClauses {κ, μ} → Permissions
 permissions_of may_panic clauses =
     cond (main_is_confined clauses) (record no_permissions { calls = may_report may_panic })
       usual_permissions
 
-abbrev pub outside_of : (may_panic : Bool) → Outside
+abbrev pub outside_of : (may_panic : Bol) → Outside
 outside_of may_panic = record usual_outside { may_hang = λ it. not (may_report may_panic it) }
 
 abbrev pub executable_of : (host : Host)
@@ -144,13 +144,13 @@ beside trees specs e = record e {
   platform.assumed = record no_exports { specs = λ ⦃D⦄. specs D };
 }
 
-pub shares_are_free : (joins_all retires : Bool)
+pub shares_are_free : (joins_all retires : Bol)
     → not joins_all || retires ≡ true
     → (joins_all ≡ false) ⊎ (retires ≡ true)
 shares_are_free false _ _ = inl refl
 shares_are_free true _ retires = inr retires
 
-pub detaches_or_retires : (is_total : Bool) → not (not (not is_total)) || is_total ≡ true
+pub detaches_or_retires : (is_total : Bol) → not (not (not is_total)) || is_total ≡ true
 detaches_or_retires false = refl
 detaches_or_retires true = refl
 
@@ -159,11 +159,11 @@ pub record RunsCorrectly (e : Executable) : Type 𝓁 where
   pub starts : (initial : State) × Starts (program_for e) (main_call e) initial
 
 abbrev pub is_free_in :
-    (may_panic : Bool) (started : Model) → MainClauses {κ, μ} → SystemRequest → Bool
+    (may_panic : Bol) (started : Model) → MainClauses {κ, μ} → SystemRequest → Bol
 is_free_in may_panic started clauses it =
     not ((protocol_of started clauses).covers it) && (permissions_of may_panic clauses).calls it
 
-pub frees_reports : (may_panic : Bool) (started : Model) (clauses : MainClauses {κ, μ})
+pub frees_reports : (may_panic : Bol) (started : Model) (clauses : MainClauses {κ, μ})
     → may_panic ≡ true
     → FreesReports (outside_of may_panic) (is_free_in may_panic started clauses)
 frees_reports false _ _ clash _ _ = absurd (cc only clash)
@@ -173,10 +173,10 @@ frees_reports true _ _ _ _ e = (ap (λ b. not (not b) && b) e, ap not e)
 
 -- ---- What a claim sees of a trace
 
-abbrev seen : (may_panic : Bool) → List Event → List Event
+abbrev seen : (may_panic : Bol) → List Event → List Event
 seen may_panic trace = cond may_panic (without is_of_report (calls_in trace)) (calls_in trace)
 
-as_seen : (may_panic : Bool) (trace : List Event)
+as_seen : (may_panic : Bol) (trace : List Event)
     → only_events (λ it. not (may_report may_panic it)) trace ≡ seen may_panic trace
 as_seen false [] = refl
 as_seen true [] = refl
@@ -203,16 +203,16 @@ all_are_claimed (replied _ _ ∷ rest) each =
 all_are_claimed (_ ∷ rest) each = all_are_claimed rest each
 
 -- Under a claim about IO.
-abbrev logged : (may_panic : Bool) → List Event → List Event
+abbrev logged : (may_panic : Bol) → List Event → List Event
 logged may_panic = only_events λ it. not (not (is_claimed it) && may_report may_panic it)
 
 logs_the_seen :
-    (may_panic : Bool) (trace : List Event) → logged may_panic trace ≡ seen may_panic trace
+    (may_panic : Bol) (trace : List Event) → logged may_panic trace ≡ seen may_panic trace
 logs_the_seen may_panic trace =
-    let same : (a b : Bool) → not (not (not b) && (a && b)) ≡ not (a && b) = λ _ _. grind in
+    let same : (a b : Bol) → not (not (not b) && (a && b)) ≡ not (a && b) = λ _ _. grind in
     (λ i. only_events (λ it. same may_panic (is_report it.name) i) trace) ∙ as_seen may_panic trace
 
-covers_the_seen : (may_panic : Bool) (trace : List Event)
+covers_the_seen : (may_panic : Bol) (trace : List Event)
     → all (is_of is_claimed) (logged may_panic trace) ≡ true
     → only_calls is_claimed (calls_of trace) ≡ calls_of (seen may_panic trace)
 covers_the_seen true trace _ = sym (same_calls is_claimed trace) ∙ ap calls_of (as_seen true trace)
@@ -222,16 +222,16 @@ covers_the_seen false trace each =
     ∙ ap calls_of
         (all_are_claimed trace (ap (all (is_of is_claimed)) same ∙ each) ∙ as_seen false trace)
 
-pub same_lookup :
+pub same_lokup :
     {X : Type 0} (items : Items X) (id : ℕ) → first_of (item_in items id) none ≡ with_id items id
-same_lookup [] _ = refl
-same_lookup {X} (one ∷ rest) id =
+same_lokup [] _ = refl
+same_lokup {X} (one ∷ rest) id =
     elim (eqb one.0 id)
       as (λ b.
         first_of {X = X} (elim b [ true ↦ some one.1 | false ↦ item_in rest id ]) none
         ≡ elim b [ true ↦ some one.1 | false ↦ with_id rest id ]) [
           | true ↦ refl
-          | false ↦ same_lookup rest id
+          | false ↦ same_lokup rest id
         ]
 
 mod _ (host : Host) (valid : IsValidTarget host.target) (crates : List CrateCode) (launch : Launch)
@@ -251,15 +251,15 @@ mod _ (host : Host) (valid : IsValidTarget host.target) (crates : List CrateCode
         with_statics launch.statics (link host.target host.limits host.system_calls crates) in
       λ i. record it {
         declarations = record it.declarations {
-          types = λ id. same_lookup code.types id i;
-          impls = λ id. same_lookup code.impls id i;
-          thread_locals = λ id. same_lookup code.thread_locals id i;
+          types = λ id. same_lokup code.types id i;
+          impls = λ id. same_lokup code.impls id i;
+          thread_locals = λ id. same_lokup code.thread_locals id i;
         };
-        functions = λ id. same_lookup code.functions id i;
+        functions = λ id. same_lokup code.functions id i;
         statics = code.statics ++ append-nil launch.statics i;
       }
 
-  when_total : (is_total may_panic : Bool) (it : Assumptions)
+  when_total : (is_total may_panic : Bol) (it : Assumptions)
       → let wanted : MainMarks = record {
         is_total = is_total;
         may_panic = may_panic;
@@ -310,7 +310,7 @@ mod _ (host : Host) (valid : IsValidTarget host.target) (crates : List CrateCode
 
   pub main_does_only :
       (trees : ℕ → Trees) (specs : Declarations → Specs) (main : MainContract {κ, μ})
-      (may : Builtin → Bool)
+      (may : Builtin → Bol)
       → let e = beside trees specs (built main) in
         RunsCorrectly
           (record e { fold = fold_of_main main.wanted (and_marks main.wanted may) measure })

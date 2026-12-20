@@ -86,7 +86,7 @@ from mathlib.SolverAdapter.Plain use by_default
 from mathlib.SolverAdapter.Reading use found, terms, ◌⨾◌
 use mathlib.Tactic.Linarith.Lemmas.Linarith
 from mathlib.Topology.Algebra.Field use IsTopologicalDivisionRing-to_is_topological_ring
-use mathlib.Topology.Algebra.Group.Neighborhood.IsTopologicalAddGroup
+use mathlib.Topology.Algebra.Group.Neighborhod.IsTopologicalAddGroup
 from mathlib.Topology.Algebra.Order.Field use IsStrictOrderedRing-to_is_topological_division_ring
 use mathlib.Topology.Continuous.Continuous
 from mathlib.Topology.Homeomorph.Defs use IsHomeomorph
@@ -190,7 +190,7 @@ mod WithAbs where
       norm-to_abs-eq, to_abs
   unfoldable pub from mathlib.Analysis.Normed.Ring.WithAbs.WithAbs use congr, equiv, map
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use map-mul, map-pow, map-zero
   pub from mathlib.Prelude.Base use refl
 
@@ -329,7 +329,7 @@ pub mod AbsoluteValue where
           A u x y hx =
               subst (λ t. ⟦ u ⟧ y < t ↔ ⟦ u ⟧ (y * x ⁻¹) < 𝟙) (one-mul (⟦ u ⟧ x))
                 (subst (λ t. ⟦ u ⟧ y < 𝟙 * ⟦ u ⟧ x ↔ t < 𝟙)
-                  (sym (Root.map-mul u y (x ⁻¹) ∙ ap (⟦ u ⟧ y *◌) (map-inv₀ u x)))
+                  (sym (Rot.map-mul u y (x ⁻¹) ∙ ap (⟦ u ⟧ y *◌) (map-inv₀ u x)))
                   (Iff.symm (mul-inv-lt_iff₀ ((pos_iff u).1 hx))))
 
       pub of_lt-one_imp :
@@ -350,7 +350,7 @@ pub mod AbsoluteValue where
           k : (u : AbsoluteValue R S) (x y : R) (hy : y ≢ 𝟘) (n : ℕ)
               → ⟦ u ⟧ (x * (y ^ n) ⁻¹) < 𝟙 ↔ ⟦ u ⟧ x < ⟦ u ⟧ y ^ n
           k u x y hy n =
-              rw (Root.map-mul, map-inv₀ ⦃flF = fun_like {R = R} {S = S}⦄ _, Root.map-pow)
+              rw (Rot.map-mul, map-inv₀ ⦃flF = fun_like {R = R} {S = S}⦄ _, Rot.map-pow)
                 (rw (one-mul {M = S} _) at
                   (mul-inv-lt_iff₀ {a = 𝟙} {b = ⟦ u ⟧ x} (pow-pos (pos u hy) n)))
 
@@ -415,7 +415,7 @@ pub mod AbsoluteValue where
                 (λ j hj.
                   let hjn : ¬ El (j ≡ᵖ i) = λ e. hj (out_eq e) in
                   let q : (n : ℕ) → Nf j (in_not hjn) ≤ n → ⟦ v j ⟧ a ^ n * ⟦ v j ⟧ b < 𝟙 = dec (
-                    Classical.choose_spec (in_exists (ev j λ e. out_not (in_not hjn) (in_eq e)))) in
+                    Classical.chose_spec (in_exists (ev j λ e. out_not (in_not hjn) (in_eq e)))) in
                   rw (map-mul (v j), map-pow (v j))
                     (q r (
                       Finset.le-sup-dite-neg (λ j. j ≡ᵖ i)
@@ -442,7 +442,7 @@ pub mod AbsoluteValue where
                   ∣ (N, enc q) ∣₁
 
           Nf : (j : ι) → El (¬ᵖ (j ≡ᵖ i)) → ℕ
-          Nf j hn = Classical.choose (in_exists (ev j λ e. out_not hn (in_eq e)))
+          Nf j hn = Classical.chose (in_exists (ev j λ e. out_not hn (in_eq e)))
 
       -- Suppose that
       -- - `v i` and `w` are absolute values on a field `R`.
@@ -487,7 +487,7 @@ pub mod AbsoluteValue where
                       (one-lt-inv₀ (
                           pos (v j) λ e.
                             Linarith.lt_irrefl (
-                              lt_trans (rw (e, Root.map-zero (v i)) at ha) Linarith.zero-lt-one))).1
+                              lt_trans (rw (e, Rot.map-zero (v i)) at ha) Linarith.zero-lt-one))).1
                         (haj j hj))))))
 
           e2 : (j : ι) → ∀ᶠ at_top λ (n : ℕ). (j ≡ᵖ i) ∨ᵖ (⟦ v j ⟧ (𝟙 / (𝟙 + a ⁻¹ ^ n) * b) <ᵖ 𝟙)
@@ -626,7 +626,7 @@ pub mod AbsoluteValue where
                 × 𝟙 < ⟦ v ⟧ y
                 × Real.log (⟦ v ⟧ y) / Real.log (⟦ w ⟧ y) ≡ Real.log (⟦ v ⟧ x) / Real.log (⟦ w ⟧ x)
           lift x hx0 hx1 =
-              by_em (𝟙 < ⟦ v ⟧ x) (λ h1. ∣ (x, (hx0, h1, Root.refl)) ∣₁)
+              by_em (𝟙 < ⟦ v ⟧ x) (λ h1. ∣ (x, (hx0, h1, Rot.refl)) ∣₁)
                 λ n. ∣ (x ⁻¹, (inv-ne-zero hx0,
                   subst (λ t. 𝟙 < t) (sym (map-inv₀ v x))
                     (one-lt-inv_iff₀.1 (pos v hx0, lt_of_le_of_ne (not-lt.0 n) hx1)),
@@ -661,7 +661,7 @@ pub mod AbsoluteValue where
               subst (λ t. t < 𝟙)
                 (sym (
                   map-div₀ v (y ^ Rat.den q) (x ^ Rat.num q)
-                  ∙ ap₂ ◌/◌ (Root.map-pow v y (Rat.den q)) (map-zpow₀ {G₀' = ℝ} v x (Rat.num q))))
+                  ∙ ap₂ ◌/◌ (Rot.map-pow v y (Rat.den q)) (map-zpow₀ {G₀' = ℝ} v x (Rat.num q))))
                 ((div-lt-one (zpow-pos (pos v hx0) _)).1 e4)
 
           s2 : (x y : F)
@@ -685,7 +685,7 @@ pub mod AbsoluteValue where
               subst (λ t. 𝟙 < t)
                 (sym (
                   map-div₀ w (y ^ Rat.den q) (x ^ Rat.num q)
-                  ∙ ap₂ ◌/◌ (Root.map-pow w y (Rat.den q)) (map-zpow₀ {G₀' = ℝ} w x (Rat.num q))))
+                  ∙ ap₂ ◌/◌ (Rot.map-pow w y (Rat.den q)) (map-zpow₀ {G₀' = ℝ} w x (Rat.num q))))
                 ((one-lt-div (zpow-pos (pos w hx0) _)).1 e4)
 
           core : (x y : F)
@@ -866,7 +866,7 @@ pub mod AbsoluteValue where
           subst (λ f. Tendsto f at_top (𝓝 (Pi.single {M = M} w (z w) u)))
             (sym (
               fun_ext λ (n : ℕ).
-                Root.map-mul
+                Rot.map-mul
                   ⦃mhF = mathlib.Algebra.Ring.Hom.Defs.NonUnitalRingHomClass-to_mul_hom_class
                     ⦃i = RingEquivClass.to_non_unital_ring_hom_class⦄⦄
                   (RingEquiv.symm (WithAbs.equiv (v u))) (𝟙 / (𝟙 + a w ⁻¹ ^ n))

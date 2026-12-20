@@ -83,7 +83,7 @@ fn alias_with<'a>(
     definitions: &'a Definitions,
     types: &mut Inference,
     entry: &Declared<'a>,
-    is_keyed: bool,
+    is_keyed: bol,
 ) -> Outcome<Item>
     requires { HasTraits definitions.now.items }
     ensures keeps { IfOk result (λ it. it.path.id ≡ entry.now.path.id) }
@@ -246,7 +246,7 @@ pub(crate) fn constant<'a>(
 }
 
 /// Whether a constant's trait keeps it as a method.
-fn is_method(items: &Items, entry: &Declared<'_>) -> bool
+fn is_method(items: &Items, entry: &Declared<'_>) -> bol
     requires { IfSome entry.now.home.owner (HasItem items.now) }
 {
     if let Some(id) = function::trait_behind(items, entry.home.owner)
@@ -262,7 +262,7 @@ fn is_method(items: &Items, entry: &Declared<'_>) -> bool
 fn local_stage<'a>(
     scope: &mut Scope<'a>,
     thread_local: Option<Attribute<'a>>,
-    is_static: bool,
+    is_static: bol,
 ) -> Outcome<Option<u64>>
     ensures { Stays scope.old scope.new }
 {
@@ -275,7 +275,7 @@ fn local_stage<'a>(
     }
 }
 
-fn constant_type(types: &mut Inference, resolved: Ty, is_method: bool) -> Ty
+fn constant_type(types: &mut Inference, resolved: Ty, is_method: bol) -> Ty
     requires { Has types.old.table resolved }
     ensures grows { Grows types.old.table types.new.table }
     ensures has { Has types.new.table resolved × Has types.new.table result }
@@ -290,7 +290,7 @@ fn constant_type(types: &mut Inference, resolved: Ty, is_method: bool) -> Ty
     function_type(types, resolved, &[], head, types.bare_level())
 }
 
-fn constant_kind(owner: Owner, ty: Ty, is_method: bool, has_value: bool) -> ItemKind
+fn constant_kind(owner: Owner, ty: Ty, is_method: bol, has_value: bol) -> ItemKind
     ensures fits { (table : _) → Has table ty → FitsKind table result }
     ensures names { (items : _) (table : _) → KindNames items table result }
 {
@@ -300,7 +300,7 @@ fn constant_kind(owner: Owner, ty: Ty, is_method: bool, has_value: bool) -> Item
     ItemKind::Const(ty)
 }
 
-fn getter(owner: Owner, ty: Ty, has_value: bool) -> Signature
+fn getter(owner: Owner, ty: Ty, has_value: bol) -> Signature
     ensures { result.ty ≡ ty }
 {
     let implementation = if has_value {

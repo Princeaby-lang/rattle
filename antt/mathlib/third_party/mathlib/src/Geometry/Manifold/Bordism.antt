@@ -8,21 +8,21 @@
 -- This file defines the beginnings of unoriented bordism theory. We define singular manifolds, the
 -- building blocks of unoriented bordism groups.
 --
--- The basic notion of bordism theory is that of a bordism between smooth manifolds. Two compact
--- smooth `n`-dimensional manifolds `M` and `N` are **bordant** if there exists a smooth **bordism**
+-- The basic notion of bordism theory is that of a bordism between smoth manifolds. Two compact
+-- smoth `n`-dimensional manifolds `M` and `N` are **bordant** if there exists a smoth **bordism**
 -- between them: this is a compact (n+1)-dimensional manifold `W` whose boundary is (diffeomorphic
 -- to) the disjoint union `M ⊎ N`. Being bordant is an equivalence relation (transitivity follows
--- from the collar neighborhood theorem). The set of equivalence classes has an abelian group
+-- from the collar neighborhod theorem). The set of equivalence classes has an abelian group
 -- structure, with the group operation given as disjoint union of manifolds, and is called the
 -- `n`-th (unoriented) bordism group.
 --
 -- This construction can be generalized one step further, to produce an extraordinary homology
--- theory. Given a topological space `X`, a **singular manifold** on `X` is a closed smooth manifold
+-- theory. Given a topological space `X`, a **singular manifold** on `X` is a closed smoth manifold
 -- `M` together with a continuous map `M → X`. (The word *singular* does not refer to singularities,
 -- but is by analogy to singular chains in the definition of singular homology.)
 --
 -- Given two `n`-dimensional singular manifolds `s` and `t`, an (oriented) bordism between `s` and
--- `t` is a compact smooth n+1-dimensional manifold `W` whose boundary is (diffeomorphic to) the
+-- `t` is a compact smoth n+1-dimensional manifold `W` whose boundary is (diffeomorphic to) the
 -- disjoint union of `s` and `t`, together with a map `W → X` which restricts to the maps on `s` and
 -- `t`. We call `s` and `t` bordant if there exists a bordism between them: again, this defines an
 -- equivalence relation. The `n`-th bordism group of `X` is the set of bordism classes of
@@ -51,7 +51,7 @@
 --   is the induced singular manifold `(M, f ∘ φ)` on `X`.
 -- - `SingularManifold.empty`: the empty set `M`, viewed as a manifold,
 --   as a singular manifold over any space `X`.
--- - `SingularManifold.to_punit`: a smooth manifold induces a singular manifold on the one-point
+-- - `SingularManifold.to_punit`: a smoth manifold induces a singular manifold on the one-point
 --   space.
 -- - `SingularManifold.prod`: the product of a singular `I`-manifold and a singular `J`-manifold on
 --   the one-point space, is a singular manifold on the one-point space for the product of the
@@ -61,7 +61,7 @@
 --
 -- ## Implementation notes
 --
--- * We choose a bundled design for singular manifolds (and also for bordisms): to construct the
+-- * We chose a bundled design for singular manifolds (and also for bordisms): to construct the
 --   group structure on the set of bordism classes, having that be a type is useful.
 -- * The underlying model with corners is a type parameter, as defining a disjoint union of singular
 --   manifolds requires their domains to be manifolds over the same model with corners.
@@ -135,7 +135,7 @@ mod Sum where
   pub from mathlib.Topology.Compactness.Compact.Sum use compact_space
   pub from mathlib.Topology.Constructions.SumProd.Sum use topological_space
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
 
 -- A **singular manifold** on a topological space `X` is a pair `(M, f)` of a closed
@@ -143,7 +143,7 @@ mod Root where
 -- If we wish to emphasize the model, we will speak of a singular `I`-manifold.
 --
 -- In practice, one commonly wants to take k = ∞ (as then e.g. the intersection form is a powerful
--- tool to compute bordism groups; for the definition, this makes no difference.)
+-- tol to compute bordism groups; for the definition, this makes no difference.)
 --
 -- This is parametrized on the universe `M` lives in.
 pub record SingularManifold {ℓ κ μ ν} (X : Type ℓ) ⦃tX : TopologicalSpace X⦄ (k : WithTop ℕ∞)
@@ -243,10 +243,10 @@ pub mod SingularManifold where
         {k : WithTop ℕ∞} {I : ModelWithCorners ℝ E H} (s : SingularManifold {ℓ₁, ℓ₃, ℓ₄, ℓ₅} X k I)
         {φ : X → Y} (hφ : Continuous φ) where
       pub map-f : (map s hφ).f ≡ φ ∘ s.f
-      map-f = Root.refl
+      map-f = Rot.refl
 
       pub map-M : (map s hφ).M ≡ s.M
-      map-M = Root.refl
+      map-M = Rot.refl
 
     pub map-comp {ℓ₃ ℓ₄ ℓ₅ ℓ₆} :
         {Z : Type ℓ₃} ⦃cZ : Coded Z⦄ ⦃tX : TopologicalSpace X⦄ ⦃tY : TopologicalSpace Y⦄
@@ -256,7 +256,7 @@ pub mod SingularManifold where
         (s : SingularManifold {ℓ₁, ℓ₄, ℓ₅, ℓ₆} X k I) {φ : X → Y} {ψ : Y → Z} (hφ : Continuous φ)
         (hψ : Continuous ψ)
         → (map (map s hφ) hψ).f ≡ (ψ ∘ φ) ∘ s.f
-    map-comp s hφ hψ = Root.refl
+    map-comp s hφ hψ = Rot.refl
 
   -- If `M` is a closed C^k manifold, it is a singular manifold over itself.
   unfoldable pub refl {ℓ κ μ} :
@@ -308,12 +308,12 @@ pub mod SingularManifold where
       (s : SingularManifold {ℓ₁, ℓ₂, ℓ₃, ℓ₅} X k I) {φ : M → s.M.carrier}
       (hφ : Continuous ⦃tY = M-topological_space {s = s}⦄ φ) where
     pub comap-M : (comap s hφ).M ≡ ⟨ M ⟩
-    comap-M = Root.refl
+    comap-M = Rot.refl
 
     pub comap-f : (comap s hφ).f ≡ s.f ∘ φ
-    comap-f = Root.refl
+    comap-f = Rot.refl
 
-  -- The canonical singular manifold associated to the empty set (seen as a smooth manifold)
+  -- The canonical singular manifold associated to the empty set (seen as a smoth manifold)
   unfoldable pub empty {ℓ κ μ ν} :
       (X : Type ℓ) ⦃cX : Coded X⦄ ⦃tX : TopologicalSpace X⦄ {E : Type κ} ⦃cE : Coded E⦄ {H : Type μ}
       ⦃cH : Coded H⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
@@ -345,7 +345,7 @@ pub mod SingularManifold where
     unfolding empty
     M-is_empty = assumption
 
-  -- A smooth manifold induces a singular manifold on the one-point space.
+  -- A smoth manifold induces a singular manifold on the one-point space.
   unfoldable pub to_punit {ℓ κ μ ν} :
       {E : Type ℓ} ⦃cE : Coded E⦄ {H : Type κ} ⦃cH : Coded H⦄ {k : WithTop ℕ∞} (M : Type μ)
       ⦃cM : Coded M⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃nE : NormedSpace ℝ E⦄
@@ -383,7 +383,7 @@ pub mod SingularManifold where
   -- definition if `X` is not `PUnit`: the bordism ring can be defined for every C^k manifold `X`,
   -- but the product of two singular manifolds `(M, f)` and `(N, g)` is the fiber product of `M` and
   -- `N` w.r.t. `f` and `g`, with its induced map into `X`. (If `f` and `g` intersect transversely,
-  -- this fiber product is a smooth manifold, of dimension dim M + dim N - dim X. Otherwise, the
+  -- this fiber product is a smoth manifold, of dimension dim M + dim N - dim X. Otherwise, the
   -- transversality theorem proves that `f` (or `g`) admits an arbitrarily small perturbation `f'`
   -- so `f'` and `g` are transverse. One can prove that different perturbations yield bordant
   -- manifolds.)
@@ -452,10 +452,10 @@ pub mod SingularManifold where
 
     pub sum-M :
         sum.M ≡ ⟨◌⟩ (s.M.carrier ⊎ t.M.carrier) ⦃c = Sum.coded ⦃cα = s.M.coded⦄ ⦃cβ = t.M.coded⦄⦄
-    sum-M = Root.refl
+    sum-M = Rot.refl
 
     pub sum-f : sum.f ≡ Sum.elim s.f t.f
-    sum-f = Root.refl
+    sum-f = Rot.refl
 
 pub from SingularManifold use
     coded as SingularManifold-coded, M-is_empty as SingularManifold-M-is_empty

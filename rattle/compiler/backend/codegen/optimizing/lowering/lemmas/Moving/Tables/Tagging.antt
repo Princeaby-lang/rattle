@@ -63,18 +63,18 @@ from Rattle.x64_refinement.specs.Internal.Shapes use tag_bytes, tag_for
 from Rattle.x64_refinement.specs.Lemmas.Places.Arrangement use tag_for-shape
 from Rattle.x64_refinement.specs.Lemmas.Values use word_bytes-stored
 from RattleDenotation.Program use Program
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleIntegers.Integer use negsuc
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLanguage.Options use is_some
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLemmas.Memory use can_write, store_bytes
-from RattleLemmas.Proofs.Memory use store_bytes_inside, store_bytes_outside
-from RattleTables.Proofs.Lists use inspect
-from native.Bool use ltb
+from RattleLemmas.Profs.Memory use store_bytes_inside, store_bytes_outside
+from RattleTables.Profs.Lists use inspect
+from native.Bol use ltb
 from native.Nat use mod-mod
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -133,7 +133,7 @@ unfolding compare
 is_above _ _ small = grind_qf only small
 
 mod _ (variant : ℕ) (world : World) (table : ℕ) where
-  abbrev pub is_other : Bool
+  abbrev pub is_other : Bol
   is_other = test Cond.Eq Width.W64 (bits_at world (words_at world table) (negsuc 51) 2) variant
 
   abbrev pub own_tag : ℕ
@@ -174,7 +174,7 @@ mod _ (variant : ℕ) (world : World) (table : ℕ) where
                   own_tag))
 
 -- The routine writes these.
-abbrev is_rare : (size : ℕ) (tag : Option ℕ) → Bool
+abbrev is_rare : (size : ℕ) (tag : Option ℕ) → Bol
 is_rare size tag = ltb 8 size || (ltb 0 size && is_some tag && not (is_common size))
 
 written_is_within : (place : Range) (tag : Option ℕ) → written place tag ≤ place.size
@@ -559,7 +559,7 @@ mod _ (table pointer : Word) (variant : ℕ) (done : Label) where
                                 × (at + (address - at) ≡ address) =
                               grind_qf only inside in
                             apart _ offset.0 (rw offset.1 (omega only (taken, fits))) in
-                        let Is = λ (taken : Bool).
+                        let Is = λ (taken : Bol).
                           (regs : Regs) (bytes : Bytes)
                           → First regs bytes
                           → is_rare (size_at (world bytes) (operand regs table)) tag ≡ taken in
@@ -734,7 +734,7 @@ mod _ (table pointer : Word) (variant : ℕ) (done : Label) where
                                   λ own is_own.
                                     let size = known_size now.tables.view own in
                                     let is_so =
-                                      λ (taken : Bool) (same : is_rare size tag ≡ taken)
+                                      λ (taken : Bol) (same : is_rare size tag ≡ taken)
                                           (regs : Regs) (bytes : Bytes) (first : First regs bytes).
                                         ap (λ n. is_rare n tag)
                                           ((shown regs bytes first).is_known

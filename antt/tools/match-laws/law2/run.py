@@ -59,7 +59,7 @@ open(os.path.join(R, "way-%s.txt" % label), "w").write(
 c = collections.Counter()
 T = time.time()
 mx = 0
-with cf.ThreadPoolExecutor(int(os.environ.get("RJ", "16"))) as ex:
+with cf.ThreadPolExecutor(int(os.environ.get("RJ", "16"))) as ex:
     for rc, t in ex.map(one, dirs):
         c[rc] += 1
         mx = max(mx, t)

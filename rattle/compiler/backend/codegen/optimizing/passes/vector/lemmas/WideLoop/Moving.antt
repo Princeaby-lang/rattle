@@ -31,17 +31,17 @@ from Rattle.vector.specs.Items use
 from Rattle.vector.specs.Lemmas.Planning.Heading use heading_with
 from Rattle.vector.specs.Lemmas.Source.Outside use Olds-of, Outer-old, Tied-of
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_back
-from Rattle.vector.specs.Lemmas.WideLoop.Asking use InRange-Below, runs_of
-from Rattle.vector.specs.Lemmas.WideLoop.Counting use Planned-Below, left_word, rows_Wordy
-from Rattle.vector.specs.Lemmas.WideLoop.Leaving use LastTurned, Runs, leaves_last
-from Rattle.vector.specs.Lemmas.WideLoop.Looping.Numbers use not_same
-from Rattle.vector.specs.Lemmas.WideLoop.Moving.Rows use
+from Rattle.vector.specs.Lemmas.WideLop.Asking use InRange-Below, runs_of
+from Rattle.vector.specs.Lemmas.WideLop.Counting use Planned-Below, left_word, rows_Wordy
+from Rattle.vector.specs.Lemmas.WideLop.Leaving use LastTurned, Runs, leaves_last
+from Rattle.vector.specs.Lemmas.WideLop.Loping.Numbers use not_same
+from Rattle.vector.specs.Lemmas.WideLop.Moving.Rows use
     Row-addr, does, laid, load_placed, row_addr, store_placed, within
 from Rattle.vector.specs.Readers use old_of
 from Rattle.vector.specs.Turns.Ranged use Way, range_of, stride_of
 from Rattle.vector.specs.Turns.Roles use KeptIn, Stepping, SumsFew
 from Rattle.vector.specs.Turns.Tied use Tied
-from Rattle.vector.specs.View use Found, len_of, loop_of, row_of
+from Rattle.vector.specs.View use Found, len_of, lop_of, row_of
 from Rattle.vector.specs.Wide use
     Entering, InRange, Plain, Planned, Restores, RestoresTo, StartsTo, Tried, Under, word
 from Rattle.vector.types use
@@ -61,17 +61,17 @@ from Rattle.vector_theory.specs.Lemmas.Places.Windows use Sweeps-down
 from Rattle.vector_theory.specs.Lemmas.Ran use Ran-open, Ran-seen
 from Rattle.vector_theory.specs.Stepping use Advanced, Stepper
 from Rattle.vector_theory.specs.Turns use
-    Files, IsStore, Loop, Repeats, Row, Seen, Upto, access, loads, stores, turn
+    Files, IsStore, Lop, Repeats, Row, Seen, Upto, access, loads, stores, turn
 from Rattle.vector_theory.specs.Windows use falling, rising
 from Rattle.wide_run.specs.Run use AreBytes, Mem, load, perm_of, store
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleLemmas.Widths use of_ℤ, w64
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use dec_lt
 from native.List use get_elem?
 from native.Nat use mul-add, mul-le-mul, suc-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Option use none, some
@@ -142,7 +142,7 @@ ordered N n way from to (inr down) some_N some_n few short low_from low_to gap =
       omega in
     rw down (downwards N n _ _ omega apart_by, lies_down N n some_N few short)
 
--- what the tests show, of a loop of N turns
+-- what the tests show, of a lop of N turns
 pub record Entered (f : Func) (t : Turn) (p : Plan) (way : ℕ) (x : ItemRow) (m : Move)
     (least N area : ℕ) (H ρ₀ ρ : Regs) : Type 0 where
   pub runs : Runs f t p.roles H N area ρ₀
@@ -235,7 +235,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (x : ItemRow) (m : Move) (least
     (agree : Agree (old_of f) ρ₀ ρ₁) (count : ρ₁ y.all.id ≡ N)
     (planned : Planned f t p.roles p.ranges y area H ρ₀ ρ₁)
     (entered : Entered f t p y.way x m least N area H ρ₀ ρ₁) (restore : List Line) (final : Final)
-    (keeps : ℕ) (room : f.nregs ≤ keeps)
+    (keeps : ℕ) (rom : f.nregs ≤ keeps)
     (restore_does : (area : ℕ) (ρ : Regs) (mem : Mem)
       → Computes area 0 restore ρ mem (
           RestoresTo f t p.roles final keeps
@@ -243,8 +243,8 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (x : ItemRow) (m : Move) (least
             true
             (word BinOp.Add (ρ y.all.id) (2 ^ 64 - 1))
             ρ)) where
-  abbrev l : Loop
-  l = loop_of f t
+  abbrev l : Lop
+  l = lop_of f t
 
   abbrev S : Stepper
   S = Stepping f t p.roles H area ρ₀
@@ -391,7 +391,7 @@ mod _ (f : Func) (t : Turn) (p : Plan) (y : Try) (x : ItemRow) (m : Move) (least
               copy_runs area ρ₁ mem y.way m least to from (N * x.bytes) entered.to entered.from
                 entered.len entered.enough span heads))
             (leaves_last f t p y G' found few no_sums n under N area H ρ₀ ρ₁ agree planned runs
-              restore final keeps room restore_does (F N) ρ₁ m₁ painted.small ended
+              restore final keeps rom restore_does (F N) ρ₁ m₁ painted.small ended
               (turned mem F N N kept small words first ran.upto
                 (Ran-seen l area mem S.reads N N F ran omega) omega omega).0
               (λ r. file N r omega) (λ r low. refl) count)
@@ -402,7 +402,7 @@ pub record MoveBuilt (f : Func) (t : Turn) (p : Plan) (y : Try) (m : Move) (leas
   pub restore : List Line
   pub final : Final
   pub keeps : ℕ
-  pub room : f.nregs ≤ keeps
+  pub rom : f.nregs ≤ keeps
   pub restore_does : (area : ℕ) (ρ : Regs) (mem : Mem)
       → Computes area 0 restore ρ mem (
           RestoresTo f t p.roles final keeps
@@ -517,7 +517,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (x : ItemRow) (m : Move)
         whole
 
   -- the block after the tests
-  pub move_block : (o g₁ g₂ o₁ g₃ g₄ o₂ : Func) (after : Label) (ok : Bool) (final : Final)
+  pub move_block : (o g₁ g₂ o₁ g₃ g₄ o₂ : Func) (after : Label) (ok : Bol) (final : Final)
       → Labeled o g₁ after
       → Lines g₁ g₂ []
       → o₁ ≡ opened g₂ after.id
@@ -541,7 +541,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (x : ItemRow) (m : Move)
       let w₁ : Whole o₁ = (copy.0 w₃).0 in
       let w₂ : Whole g₂ = rw started at w₁ in
       let wg : Whole g₁ = (names.0 w₂).0 in
-      let (is, number, room) = label wg in
+      let (is, number, rom) = label wg in
       let w₀ : Whole o = rw is at wg in
       let low = near w₀ in
       let ls = line_of_move y.way m least ∷ restored.0 in
@@ -563,14 +563,14 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (x : ItemRow) (m : Move)
             restore = restored.0;
             final = final;
             keeps = g₃.nregs;
-            room = source w₃;
+            rom = source w₃;
             restore_does = rw ok₁ at (restored.2 w₄);
             at_after = holds G ext;
           }))
         whole
 
   -- what the two blocks come to
-  pub move_Tried : (o o₁ o₂ o₃ : Func) (here after : Label) (ok : Bool)
+  pub move_Tried : (o o₁ o₂ o₃ : Func) (here after : Label) (ok : Bol)
       → (Whole o₁ → Under f t p.roles p.ranges y m.to.id)
       → Step
           (suc y.tests.id)
@@ -608,7 +608,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (x : ItemRow) (m : Move)
               (code, Hand-label a G n code (rw is at hand),
                 λ area H ρ₀ ρ mem agree small words planned kept.
                   passes' (old_of f) (graph f) (λ r old. omega (Olds-of f found.shaped r old)) area
-                    ρ₀ ρ mem (turn (loop_of f t)) found.here small agree
+                    ρ₀ ρ mem (turn (lop_of f t)) found.here small agree
                     λ ρ' below go.
                       let agreed : Agree (old_of f) ρ₀ ρ' = λ r old.
                         agree r old ∙ sym (below r (omega (Olds-of f found.shaped r old))) in
@@ -628,7 +628,7 @@ mod _ (f : Func) (t : Turn) (tables : Tables) (y : Try) (x : ItemRow) (m : Move)
                                   (below _ under.all)
                                   (Planned-Below f t p.roles p.ranges y plain'.last _ area H ρ₀ ρ ρ'
                                     found plain'.counts under below planned)
-                                  entered made.restore made.final made.keeps made.room
+                                  entered made.restore made.final made.keeps made.rom
                                   made.restore_does mem small words kept)))
                           where_to))))
         whole

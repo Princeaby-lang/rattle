@@ -18,9 +18,9 @@ def AluOp.apply (a b : Bits n) : AluOp → Bits n
   | .or => a ||| b
   | .xor => a ^^^ b
 
-def CarryOp.apply (carry : Bool) (a b : Bits n) : CarryOp → Bits n
-  | .adc => a + b + Bits.ofBool n carry
-  | .sbb => a - b - Bits.ofBool n carry
+def CarryOp.apply (carry : Bol) (a b : Bits n) : CarryOp → Bits n
+  | .adc => a + b + Bits.ofBol n carry
+  | .sbb => a - b - Bits.ofBol n carry
 
 def UnaryOp.apply (a : Bits n) : UnaryOp → Bits n
   | .inc => a + 1#n
@@ -48,7 +48,7 @@ def PlainShift.op : PlainShift → ShiftOp
   | .shr => .shr
   | .sar => .sar
 
-def ShiftOp.carry (a x : Bits n) (k : Nat) : ShiftOp → Bool
+def ShiftOp.carry (a x : Bits n) (k : Nat) : ShiftOp → Bol
   | .shl => k ≤ᵇ n && a.bit (n - k)
   | .shr => a.bit (k - 1)
   | .sar => a.bit (min (k - 1) (n - 1))
@@ -72,16 +72,16 @@ def Adjusted.pick {α : Type} (sum difference : α) : Adjusted → α
   | .difference => difference
 
 /-- The carry rotates as the top bit of a wider word. -/
-def Direction.rotateWithCarry (carry : Bool) (a : Bits n) (k : Nat) : Direction → Bits (1 + n)
-  | .left => ShiftOp.rol.apply (Bits.ofBool 1 carry ++ a) k
-  | .right => ShiftOp.ror.apply (Bits.ofBool 1 carry ++ a) k
+def Direction.rotateWithCarry (carry : Bol) (a : Bits n) (k : Nat) : Direction → Bits (1 + n)
+  | .left => ShiftOp.rol.apply (Bits.ofBol 1 carry ++ a) k
+  | .right => ShiftOp.ror.apply (Bits.ofBol 1 carry ++ a) k
 
 /-- Shift `a` by `k ≤ n`, filling from `b`. -/
 def Direction.shiftIn (a b : Bits n) (k : Nat) : Direction → Bits n
   | .left => Bits.slice (a ++ b) (n - k) n
   | .right => Bits.slice (b ++ a) k n
 
-def Direction.lastOut (a : Bits n) (k : Nat) : Direction → Bool
+def Direction.lastOut (a : Bits n) (k : Nat) : Direction → Bol
   | .left => a.bit (n - k)
   | .right => a.bit (k - 1)
 
@@ -93,17 +93,17 @@ def Sign.toInt (x : Bits n) : Sign → Int
   | .unsigned => Int.ofNat x.toNat
   | .signed => x.toInt
 
-def Sign.negative (x : Bits n) : Sign → Bool
+def Sign.negative (x : Bits n) : Sign → Bol
   | .unsigned => false
   | .signed => Bits.msb x
 
 /-- `x` does not fit in `m` bits. -/
-def Sign.overflows (sign : Sign) (m : Nat) (x : Bits n) : Bool := sign.extend n (Bits.zext m x) != x
+def Sign.overflows (sign : Sign) (m : Nat) (x : Bits n) : Bol := sign.extend n (Bits.zext m x) != x
 
 def Sign.product (sign : Sign) (a b : Bits n) : Bits (2 * n) :=
   sign.extend (2 * n) a * sign.extend (2 * n) b
 
-def negateIf (b : Bool) (x : Bits n) : Bits n := if b then -x else x
+def negateIf (b : Bol) (x : Bits n) : Bits n := if b then -x else x
 
 def Sign.magnitude (sign : Sign) (m : Nat) (x : Bits n) : Bits m :=
   negateIf (sign.negative x) (sign.extend m x)
@@ -135,7 +135,7 @@ def CarryOp.flags (a b x : Bits n) (f : Flags) : CarryOp → Flags
   | .adc => addFlags a b x f
   | .sbb => subFlags a b x f
 
-def AdxOp.read (f : Flags) : AdxOp → Bool
+def AdxOp.read (f : Flags) : AdxOp → Bol
   | .adcx => f.cf
   | .adox => f.of
 
@@ -148,7 +148,7 @@ def UnaryOp.flags (a x : Bits n) (f : Flags) : UnaryOp → Flags
   | .dec => { subFlags a 1#n x f with cf := f.cf }
   | .neg => subFlags 0#n a x f
 
-def Cond.holds (f : Flags) : Cond → Bool
+def Cond.holds (f : Flags) : Cond → Bol
   | .overflow => f.of
   | .noOverflow => !f.of
   | .below => f.cf
@@ -166,15 +166,15 @@ def Cond.holds (f : Flags) : Cond → Bool
   | .lessOrEqual => f.zf || f.sf != f.of
   | .greater => !f.zf && f.sf == f.of
 
-def SourceCond.holds (f : Flags) : SourceCond → Bool
+def SourceCond.holds (f : Flags) : SourceCond → Bol
   | .always => true
   | .never => false
   | .cond c => c.holds f
 
-def LoopOp.continues (f : Flags) : LoopOp → Bool
-  | .loop => true
-  | .loope => f.zf
-  | .loopne => !f.zf
+def LopOp.continues (f : Flags) : LopOp → Bol
+  | .lop => true
+  | .lope => f.zf
+  | .lopne => !f.zf
 
 /-- How many bits come before the first set bit, counting from this end. -/
 def Half.zeros (x : Bits n) : Half → Nat
@@ -186,7 +186,7 @@ def BlsOp.apply (x : Bits n) : BlsOp → Bits n
   | .blsmsk => x ^^^ (x - 1#n)
   | .blsr => x &&& (x - 1#n)
 
-def BlsOp.carry (x : Bits n) : BlsOp → Bool
+def BlsOp.carry (x : Bits n) : BlsOp → Bol
   | .blsi => x != 0#n
   | .blsmsk | .blsr => x == 0#n
 

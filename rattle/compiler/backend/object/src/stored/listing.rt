@@ -18,41 +18,41 @@ use super::waiting::{static_in, waiting_in};
 use super::{Import, Parts, Place, Waiting, Words};
 use crate::directory::{Description, Entry, describe};
 use crate::file::{encode_groups, groups_in, split_last};
-use crate::{BlockTooLarge, Declaration, Group, Object};
+use crate::{BlockToLarge, Declaration, Group, Object};
 use base::{IdVec, ItemId, ItemIndex};
 use encoding::paged::Writer;
-use pool::Pool;
+use pol::Pol;
 
 #[derive(Drop)]
 struct Listing {
     pages: Writer,
-    loose: Vec<u32>,
+    lose: Vec<u32>,
     marked: Vec<Words>,
 }
 
 impl Object {
     /// The chunks of [`Object::to_chunks`], and then the listing. It marks the statics of these items.
     #[partial]
-    pub fn to_file(&self, marked: &ItemIndex, pool: &Pool) -> Result<Vec<Vec<u8>>, BlockTooLarge>
+    pub fn to_file(&self, marked: &ItemIndex, pol: &Pol) -> Result<Vec<Vec<u8>>, BlockToLarge>
         ensures {
             IfOk result λ chunks.
               spec.IsFileOf self.now marked.now (flat_map (λ list. list) chunks)
         }
     {
         let groups = groups_in(self.batches());
-        let blocks = encode_groups(groups.as_slice(), pool);
-        let descriptions = describe_all(groups.as_slice(), pool);
+        let blocks = encode_groups(groups.as_slice(), pol);
+        let descriptions = describe_all(groups.as_slice(), pol);
         let Some(places) = places_of(blocks.as_slice()) else {
-            return Err(BlockTooLarge);
+            return Err(BlockToLarge);
         };
         let Some(listing) = Listing::of(places.as_slice(), descriptions.as_slice(), marked) else {
-            return Err(BlockTooLarge);
+            return Err(BlockToLarge);
         };
 
         let mut chunks = self.with_index(blocks)?;
         let (front, waiting) = (total_len(chunks.as_slice()), waiting_in(&descriptions));
         let Some(mut rest) = listing.finish(front, waiting, self.imports()) else {
-            return Err(BlockTooLarge);
+            return Err(BlockToLarge);
         };
         chunks.append(&mut rest);
         Ok(chunks)
@@ -60,14 +60,14 @@ impl Object {
 }
 
 #[partial]
-fn describe_all(groups: &[Group<'_>], pool: &Pool) -> Vec<Description>
+fn describe_all(groups: &[Group<'_>], pol: &Pol) -> Vec<Description>
     ensures {
         AllZip IsListing
           (map spec.listed result)
           (map (λ group. group.definitions.now) groups.now)
     }
 {
-    pool.map(
+    pol.map(
         groups,
         |group: &Group<'_>| -> Description
             ensures { Describes result.entry result.targets group.now.definitions.now }
@@ -109,7 +109,7 @@ impl Listing {
         ensures {
             IfSome result λ it.
               AllZip
-                (spec.Lists (HasAdded it.pages) (HasNamed it.pages) it.loose)
+                (spec.Lists (HasAdded it.pages) (HasNamed it.pages) it.lose)
                 places.now
                 (map spec.listed descriptions.now)
               × (spec.places_of it.marked
@@ -121,7 +121,7 @@ impl Listing {
         }
         let mut listing = Listing {
             pages: Writer::new(),
-            loose: Vec::new(),
+            lose: Vec::new(),
             marked: Vec::new(),
         };
         let mut words = Vec::new();
@@ -140,11 +140,11 @@ impl Listing {
     ) -> Option<()>
         ensures adds {
             OnSome result (
-              spec.Lists (HasAdded self.new.pages) (HasNamed self.new.pages) self.new.loose
+              spec.Lists (HasAdded self.new.pages) (HasNamed self.new.pages) self.new.lose
                 place.now (spec.listed it.now))
         }
         ensures keeps {
-            OnSome result (spec.Grows self.old.pages self.old.loose self.new.pages self.new.loose)
+            OnSome result (spec.Grows self.old.pages self.old.lose self.new.pages self.new.lose)
         }
         ensures marks {
             OnSome result (
@@ -168,15 +168,15 @@ impl Listing {
     }
 
     fn name(&mut self, at: u32, entry: &Entry)
-        ensures names { spec.IsFound (HasNamed self.new.pages) self.new.loose at entry.now }
-        ensures keeps { spec.Grows self.old.pages self.old.loose self.new.pages self.new.loose }
+        ensures names { spec.IsFound (HasNamed self.new.pages) self.new.lose at entry.now }
+        ensures keeps { spec.Grows self.old.pages self.old.lose self.new.pages self.new.lose }
         ensures marks { self.new.marked ≡ self.old.marked }
     {
         match entry.item {
             Some(id) => self
                 .pages
                 .name(id.to_bits(), at, entry.kinds.bits, entry.sum),
-            None => self.loose.push(at),
+            None => self.lose.push(at),
         }
     }
 
@@ -190,13 +190,13 @@ impl Listing {
         ensures {
             IfSome result λ chunks.
               (front < 2 ^ 64 - 1)
-              × spec.Finishes self.pages self.loose self.marked waiting front imports.now
+              × spec.Finishes self.pages self.lose self.marked waiting front imports.now
                   (flat_map (λ list. list) chunks)
         }
     {
         let Listing {
             pages,
-            loose,
+            lose,
             marked,
         } = self;
         let (declared, imports) = declare_all(imports)?;
@@ -204,7 +204,7 @@ impl Listing {
         let (pages, finder) = pages.finish(true);
         let lengths = (exact(front)?, half(declared.len())?);
         let last = (IdVec::from_vec(waiting), IdVec::from_vec(imports));
-        let lists = (IdVec::from_vec(loose), (IdVec::from_vec(marked), last));
+        let lists = (IdVec::from_vec(lose), (IdVec::from_vec(marked), last));
         let parts: Parts = (finder, (lists, lengths));
         let head = encoding::to_bytes(&parts);
 
@@ -212,8 +212,8 @@ impl Listing {
             .len()
             .checked_add(pages.len())?
             .checked_add(head.len())?;
-        let footer = footer_of(half(head.len())?, half(whole)?);
-        Some(vec![declared, pages, head, footer])
+        let foter = foter_of(half(head.len())?, half(whole)?);
+        Some(vec![declared, pages, head, foter])
     }
 }
 
@@ -234,12 +234,12 @@ fn half(len: usize) -> Option<u32>
     u32::try_from(len).ok()
 }
 
-fn footer_of(read: u32, whole: u32) -> Vec<u8>
+fn foter_of(read: u32, whole: u32) -> Vec<u8>
     ensures { (length result ≡ 24) × (spec.lengths_in result ≡ Some (read, whole)) }
 {
-    let mut footer = encoding::to_bytes(&read);
-    footer.append(&mut encoding::to_bytes(&whole));
-    footer
+    let mut foter = encoding::to_bytes(&read);
+    foter.append(&mut encoding::to_bytes(&whole));
+    foter
 }
 
 fn declare_all(imports: &[Declaration]) -> Option<(Vec<u8>, Vec<Import>)>
@@ -267,7 +267,7 @@ fn add_bits(ids: &[ItemId], out: &mut Vec<u64>)
     }
 }
 
-fn is_marked(it: &Description, marked: &ItemIndex) -> bool
+fn is_marked(it: &Description, marked: &ItemIndex) -> bol
     ensures { result ≡ spec.is_marked marked.now it.now.entry }
 {
     match static_in(it) {

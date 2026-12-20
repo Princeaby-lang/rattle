@@ -7,7 +7,7 @@ from Rattle.lanes_theory.specs.Lane use Doubles, lane, per, result, units
 from Rattle.lanes_theory.specs.Lemmas.Bits use is_false, is_true, lane_and_not, signed_top
 from Rattle.lanes_theory.specs.Lemmas.Moving use lane-Pack, lane_pack_signed, near_unsigned_fits
 from Rattle.lanes_theory.specs.Lemmas.Signed.Wraps use
-    msb_high, msb_low, near_below, near_in, near_over, near_under, room, wrapped_under
+    msb_high, msb_low, near_below, near_in, near_over, near_under, rom, wrapped_under
 from Rattle.lanes_theory.specs.Lemmas.Words use lane-lt, lane_splat
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -16,26 +16,26 @@ from Rattle.mid.specs.Meaning use operand
 from Rattle.mid.specs.Ops use compare
 from Rattle.mid.types use Cond, LaneOp, Operand, VectorOp
 from Rattle.mid_func.specs.Lanes use twice_of
-from Rattle.simplify.specs.Lemmas.Walking.Lanes.Masks.Clamps use choose_lane, sign_mask
+from Rattle.simplify.specs.Lemmas.Walking.Lanes.Masks.Clamps use chose_lane, sign_mask
 from Rattle.simplify.specs.Lemmas.Walking.Lanes.Widths.Packs use halves_equal
 from Rattle.simplify.specs.Walk.Told.Clamps use Past, Unclamped, chosen
 from Rattle.simplify.specs.Walk.Told.Units use Defined, IsWord, SameWord
 from Rattle.simplify.types use walk-lanes-Line as Line, walk-state-Walk as Walk
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.wide_run.specs.Run use Floats
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLemmas.Integers use ltb_by_signs
 from RattleLemmas.Lanes use join_lanes, lanes, ones_if, saturate_signed, saturate_unsigned
-from RattleLemmas.Proofs.Tests use Passes-ltb, Passes-not-ltb as le→nltb, lt_of_Passes-ltb
-from RattleLemmas.Proofs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Tests use Passes-ltb, Passes-not-ltb as le→nltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Widths use to_ℤ-negsuc, to_ℤ-pos, two-pow-bits
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Widths use Width as W, bits, sign_place, to_ℤ, w16, w32, w64
 from RattleLemmas.Words use sign_bit, truncate, twice
 from native.Bits use bit_and-two-pow-sub-one, bit_and_comm, two-pow-pos, zero-bit_and
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -77,14 +77,14 @@ order_flat : (c : Cond)
     → (c ≡ Cond.Slt) ⊎ (c ≡ Cond.Sgt)
     → (w : W) (b x : ℕ) (f : ℕ → ℕ) → f (cond (compare c w x b) x b) ≡ f x
     → f (cond (compare c w b x) b x) ≡ f x
-order_flat c side w b x f flat = elim (Bool-cases (compare c w b x)) [
+order_flat c side w b x f flat = elim (Bol-cases (compare c w b x)) [
   | inl e ↦ rw e (rw (one_way c side w b x e) at flat)
   | inr e ↦ rw e refl
 ]
 
 pub past_right : (w : Walk) (c : Cond) (u : Width) (bound : ℕ) (a : Operand) (l : Line)
     → Defined w a (Option.some l)
-    → l.op ≡ LaneOp.Choose c
+    → l.op ≡ LaneOp.Chose c
     → l.w ≡ u
     → IsWord w l.rhs (truncate (width u) bound * units u)
     → Past w c u bound a l.lhs
@@ -94,13 +94,13 @@ past_right w c u bound a l d op is_width word = (d.0,
       let e = rw (op, is_width, b) at (d.2 fs sc told pre area ρ ρ' ε m under) in
       let x = lane u (operand ρ' l.lhs) i in
       let same : lane u (operand ρ' a) i ≡ chosen c u x (truncate (width u) bound) =
-        rw e (choose_lane m.space.floats c u _ _ i h ∙ rw (bound_lane u bound i h) refl) in
+        rw e (chose_lane m.space.floats c u _ _ i h ∙ rw (bound_lane u bound i h) refl) in
       ap f same ∙ flat x (lane-lt u (operand ρ' l.lhs) i))
 
 pub past_left : (w : Walk) (c : Cond) (u : Width) (bound : ℕ) (a : Operand) (l : Line)
     → (c ≡ Cond.Slt) ⊎ (c ≡ Cond.Sgt)
     → Defined w a (Option.some l)
-    → l.op ≡ LaneOp.Choose c
+    → l.op ≡ LaneOp.Chose c
     → l.w ≡ u
     → IsWord w l.lhs (truncate (width u) bound * units u)
     → Past w c u bound a l.rhs
@@ -111,10 +111,10 @@ past_left w c u bound a l side d op is_width word = (d.1,
       let x = lane u (operand ρ' l.rhs) i in
       let B = truncate (width u) bound in
       let same : lane u (operand ρ' a) i ≡ cond (compare c (width u) B x) B x =
-        rw e (choose_lane m.space.floats c u _ _ i h ∙ rw (bound_lane u bound i h) refl) in
+        rw e (chose_lane m.space.floats c u _ _ i h ∙ rw (bound_lane u bound i h) refl) in
       ap f same ∙ order_flat c side (width u) B x f (flat x (lane-lt u (operand ρ' l.rhs) i)))
 
-kept_lane : (w : W) (t : Bool) (x : ℕ)
+kept_lane : (w : W) (t : Bol) (x : ℕ)
     → x < 2 ^ bits w
     → bit_and (2 ^ bits w - 1 - ones_if w t) x ≡ cond t 0 x
 kept_lane w true x small =
@@ -127,7 +127,7 @@ kept_lane w false x small =
     ∙ bit_and-two-pow-sub-one (bits w) x
     ∙ mod-eq_of_lt small
 
-cond_same : (t : Bool) (x : ℕ) → cond t x x ≡ x
+cond_same : (t : Bol) (x : ℕ) → cond t x x ≡ x
 cond_same true x = refl
 cond_same false x = refl
 
@@ -228,7 +228,7 @@ most_unsigned u x h =
     let w = width u in
     let t = twice w in
     let m = 2 ^ bits w - 1 in
-    let more = room u in
+    let more = rom u in
     let double = two-pow-bits w in
     let wide = two-pow-bits t in
     let some_bits = two-pow-pos (bits w) in
@@ -278,7 +278,7 @@ most_signed u x h =
     let w = width u in
     let t = twice w in
     let m = 2 ^ sign_place w - 1 in
-    let more = room u in
+    let more = rom u in
     let double = two-pow-bits w in
     let wide = two-pow-bits t in
     let some_top = two-pow-pos (sign_place w) in
@@ -319,7 +319,7 @@ least_signed u x h =
     let t = twice w in
     let m = 2 ^ sign_place w - 1 in
     let l = 2 ^ bits t - suc m in
-    let more = room u in
+    let more = rom u in
     let double = two-pow-bits w in
     let wide = two-pow-bits t in
     let some_top = two-pow-pos (sign_place w) in

@@ -3,18 +3,18 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Makes the fixtures' dumps again: all of them, or those of the fixtures named.
-# Needs Agda 2.8.0 and cubical-0.9 (tools/agda2antt/README.md).
-#   tools/agda2antt/fixtures/redump.sh [WORKDIR [FIXTURE...]]
-# All the dumps together are too large a diff for one reviewed change: re-make what the change needs.
-# The roots of a fixture are the dumps it already has: to add one, create an empty dumps/ROOT.dump.
+# Needs Agda 2.8.0 and cubical-0.9 (tols/agda2antt/README.md).
+#   tols/agda2antt/fixtures/redump.sh [WORKDIR [FIXTURE...]]
+# All the dumps together are to large a diff for one reviewed change: re-make what the change needs.
+# The rots of a fixture are the dumps it already has: to add one, create an empty dumps/ROOT.dump.
 # Then bless the expected texts: AGDA2ANTT_BLESS_FIXTURES=1 cargo test -p agda2antt
 set -euo pipefail
 WORK=$(realpath -m "${1:-${XDG_CACHE_HOME:-$HOME/.cache}/agda2antt-redump}")
 ONLY=" ${*:2} "
 wanted() { [[ "$ONLY" == "  " || "$ONLY" == *" $1 "* ]]; }
 cd "$(dirname "$0")/../../.."
-FIX=tools/agda2antt/fixtures
-tools/workspace/run cargo build --release -q -p agda2antt
+FIX=tols/agda2antt/fixtures
+tols/workspace/run cargo build --release -q -p agda2antt
 BIN=${CARGO_TARGET_DIR:-target}/release/agda2antt
 # Agda writes interface files beside a library, and an installed library may be read-only
 # shellcheck disable=SC2012 # Nix store names hold no spaces or newlines
@@ -31,17 +31,17 @@ fi
 redump() {
   local name=$1 dumps=$2 lib=$3
   shift 3
-  local src="$WORK/$name/agda" roots=()
+  local src="$WORK/$name/agda" rots=()
   rm -rf "${WORK:?}/$name"
   mkdir -p "$src"
   cp -r "$(dirname "$lib")/." "$src/"
-  for d in "$dumps"/*.dump; do roots+=("$(basename "$d" .dump)"); done
-  "$BIN" dump --library "$src/$(basename "$lib")" --work "$WORK/$name/work" "$@" "${roots[@]}" 2>"$WORK/$name/log"
+  for d in "$dumps"/*.dump; do rots+=("$(basename "$d" .dump)"); done
+  "$BIN" dump --library "$src/$(basename "$lib")" --work "$WORK/$name/work" "$@" "${rots[@]}" 2>"$WORK/$name/log"
   # Agda's progress lines hold this machine's paths
-  for r in "${roots[@]}"; do
+  for r in "${rots[@]}"; do
     grep -E '^\((seeds|begin\)|entry |end )' "$WORK/$name/work/dumps/$r.dump" >"$dumps/$r.dump"
   done
-  echo "redump: $name: ${#roots[@]} dump(s)"
+  echo "redump: $name: ${#rots[@]} dump(s)"
 }
 
 for name in cannot-tell copies modules own-ctor-field ownership passed slips uncurry-left-alone with-named-type; do
@@ -62,7 +62,7 @@ if wanted uncurry-with-k; then
 fi
 wanted cycle-order || exit 0
 # made by need: CycleOrder leads the walk to Base, whose dump holds only what CycleOrder uses. Given
-# as a second root, Base would be dumped whole.
+# as a second rot, Base would be dumped whole.
 rm -rf "$WORK/cycle-order"
 mkdir -p "$WORK/cycle-order"
 cp -r "$FIX/cycle-order/agda" "$WORK/cycle-order/agda"

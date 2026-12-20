@@ -11,17 +11,17 @@ from Rattle.encoding.specs.Lemmas.Rules use formats
 from Rattle.encoding.specs.Primitives use little_endian
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.object.crate.needs {𝓁} as goal
 from Rattle.object.specs.File use Index, all_but_last, cut, join, last, read_blocks, read_object
-from Rattle.object.specs.Lemmas.Footer use
-    all_but_last-append, has_footer_size, join-Some, last-append
+from Rattle.object.specs.Lemmas.Foter use
+    all_but_last-append, has_foter_size, join-Some, last-append
 from Rattle.object.specs.Object use Definition, Object
 from Rattle.std_lemmas.specs.Lemmas.Comparisons use Decides-bytes_eq
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Lists.Appending use drop-append_at, take-append_at
-from RattleLemmas.Proofs.Lists.Maps use flat_map-append
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules, common_steps
+from RattleLemmas.Profs.Lists.Appending use drop-append_at, take-append_at
+from RattleLemmas.Profs.Lists.Maps use flat_map-append
+from RattleLemmas.Profs.Rules use bounds, bounds as rules, common_steps
 from RattleLemmas.Quantifiers use AllZip
 from RattleLemmas.Widths use w32
 from RattleOwnership.References use RefValue as Bor
@@ -30,55 +30,55 @@ from std.List use List, List as Vec, [], append-nil, append_assoc, map, ◌++◌
 from std.Option use Option, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub file-all_or_none-loop-part-preserved : goal.file-all_or_none-loop-part-preserved-goal
-file-all_or_none-loop-part-preserved known = grind (usual, common_steps)
+pub file-all_or_none-lop-part-preserved : goal.file-all_or_none-lop-part-preserved-goal
+file-all_or_none-lop-part-preserved known = grind (usual, common_steps)
 
 pub file-all_or_none-returns : goal.file-all_or_none-returns-goal
 file-all_or_none-returns known = grind (usual, common_steps)
 
-pub file-checksums_of-loop-block-preserved : goal.file-checksums_of-loop-block-preserved-goal
-file-checksums_of-loop-block-preserved known =
+pub file-checksums_of-lop-block-preserved : goal.file-checksums_of-lop-block-preserved-goal
+file-checksums_of-lop-block-preserved known =
     let block-same : known.into_iter.result ≡ known.args.blocks.now = grind_qf in
-    let block-loop = known.loop-block.invariant in
-    let block-steps : known.loop-block.block-iterator ≡ known.in-Some.field-0.now
+    let block-lop = known.lop-block.invariant in
+    let block-steps : known.lop-block.block-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let block-item =
-      loops.counted_item block-loop block-same block-steps known.in-Some.field-0.now in
-    loops.counted_step block-loop block-steps
+      lops.counted_item block-lop block-same block-steps known.in-Some.field-0.now in
+    lops.counted_step block-lop block-steps
       let restated-0 = bridge.appended known.extend_from_slice.ensures.value in
         grind (usual, common_steps)
 
 pub file-checksums_of-returns : goal.file-checksums_of-returns-goal
 file-checksums_of-returns known = grind (usual, common_steps)
 
-pub file-copy_imports-loop-import-preserved : goal.file-copy_imports-loop-import-preserved-goal
-file-copy_imports-loop-import-preserved known =
+pub file-copy_imports-lop-import-preserved : goal.file-copy_imports-lop-import-preserved-goal
+file-copy_imports-lop-import-preserved known =
     let import-same : known.into_iter.result ≡ known.args.imports.now = grind_qf in
-    let import-loop = known.loop-import.invariant in
-    let import-steps : known.loop-import.import-iterator ≡ known.in-Some.field-0.now
+    let import-lop = known.lop-import.invariant in
+    let import-steps : known.lop-import.import-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let import-item =
-      loops.counted_item import-loop import-same import-steps known.in-Some.field-0.now in
-    loops.counted_step import-loop import-steps (grind (usual, common_steps))
+      lops.counted_item import-lop import-same import-steps known.in-Some.field-0.now in
+    lops.counted_step import-lop import-steps (grind (usual, common_steps))
 
 pub file-copy_imports-returns : goal.file-copy_imports-returns-goal
 file-copy_imports-returns known = grind (usual, common_steps)
 
-pub file-cut-loop-len-preserved : goal.file-cut-loop-len-preserved-goal
-file-cut-loop-len-preserved known =
+pub file-cut-lop-len-preserved : goal.file-cut-lop-len-preserved-goal
+file-cut-lop-len-preserved known =
     let len-same : known.into_iter.result ≡ known.args.lengths.now = grind_qf in
-    let len-loop = known.loop-len.invariant in
-    let len-holds = len-loop.holds in
-    let len-fits = loops.counted_fits len-loop len-same in
-    let len-steps : known.loop-len.len-iterator ≡ known.in-Some.field-0.now
+    let len-lop = known.lop-len.invariant in
+    let len-holds = len-lop.holds in
+    let len-fits = lops.counted_fits len-lop len-same in
+    let len-steps : known.lop-len.len-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let len-test = loops.counted_inside len-loop len-same len-steps in
-    let len-item = loops.counted_item len-loop len-same len-steps known.in-Some.field-0.now in
-    let len-number = loops.counted_item len-loop len-same len-steps 0 in
-    loops.counted_step len-loop len-steps (grind (usual, common_steps))
+    let len-test = lops.counted_inside len-lop len-same len-steps in
+    let len-item = lops.counted_item len-lop len-same len-steps known.in-Some.field-0.now in
+    let len-number = lops.counted_item len-lop len-same len-steps 0 in
+    lops.counted_step len-lop len-steps (grind (usual, common_steps))
 
 pub file-cut-returns : goal.file-cut-returns-goal
 file-cut-returns known = search bounds
@@ -116,16 +116,16 @@ file-encode_groups-returns known =
     each_written _ _ _ _
       (bridge.maps_each _ (λ group block post. search rules) _ _ known.map.ensures.value)
 
-pub file-groups_in-loop-batch-preserved : goal.file-groups_in-loop-batch-preserved-goal
-file-groups_in-loop-batch-preserved known =
+pub file-groups_in-lop-batch-preserved : goal.file-groups_in-lop-batch-preserved-goal
+file-groups_in-lop-batch-preserved known =
     let batch-same : known.into_iter.result ≡ known.args.batches.now = grind_qf in
-    let batch-loop = known.loop-batch.invariant in
-    let batch-steps : known.loop-batch.batch-iterator ≡ known.in-Some.field-0.now
+    let batch-lop = known.lop-batch.invariant in
+    let batch-steps : known.lop-batch.batch-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let batch-item =
-      loops.counted_item batch-loop batch-same batch-steps known.in-Some.field-0.now in
-    loops.counted_step batch-loop batch-steps (grind (usual, common_steps))
+      lops.counted_item batch-lop batch-same batch-steps known.in-Some.field-0.now in
+    lops.counted_step batch-lop batch-steps (grind (usual, common_steps))
 
 pub file-groups_in-returns : goal.file-groups_in-returns-goal
 file-groups_in-returns known = grind (usual, common_steps)
@@ -182,16 +182,16 @@ read_blocks-written batch blocks index object imports lengths checksums joined =
     imports)
 
 read_object-written :
-    (format : Format Index) (batch : Format (List Definition)) (blocks encoded footer : Bytes)
+    (format : Format Index) (batch : Format (List Definition)) (blocks encoded foter : Bytes)
     (index : Index)
-    → read_file (little_endian w32) footer ≡ Some (length encoded)
+    → read_file (little_endian w32) foter ≡ Some (length encoded)
     → read_file format encoded ≡ Some index
-    → read_object format batch ((blocks ++ encoded) ++ footer) ≡ read_blocks batch blocks index
+    → read_object format batch ((blocks ++ encoded) ++ foter) ≡ read_blocks batch blocks index
 unfolding read_object
-read_object-written format batch blocks encoded footer index reads_footer reads_index =
-    let size = has_footer_size footer _ reads_footer in
-    rw (last-append (blocks ++ encoded) footer 12 size,
-      all_but_last-append (blocks ++ encoded) footer 12 size, reads_footer,
+read_object-written format batch blocks encoded foter index reads_foter reads_index =
+    let size = has_foter_size foter _ reads_foter in
+    rw (last-append (blocks ++ encoded) foter 12 size,
+      all_but_last-append (blocks ++ encoded) foter 12 size, reads_foter,
       last-append blocks encoded _ refl, all_but_last-append blocks encoded _ refl, reads_index)
 
 flat_map-push : (chunks : List (Vec ℕ)) (chunk : Vec ℕ)
@@ -223,16 +223,16 @@ file-impl-Object-with_index-returns-clause-starts known =
         append_assoc)
       (take-append_at _ _ _ refl)
 
-pub file-index_of-loop-block-preserved : goal.file-index_of-loop-block-preserved-goal
-file-index_of-loop-block-preserved known =
+pub file-index_of-lop-block-preserved : goal.file-index_of-lop-block-preserved-goal
+file-index_of-lop-block-preserved known =
     let block-same : known.into_iter.result ≡ known.args.blocks.now = grind_qf in
-    let block-loop = known.loop-block.invariant in
-    let block-steps : known.loop-block.block-iterator ≡ known.in-Some.field-0.now
+    let block-lop = known.lop-block.invariant in
+    let block-steps : known.lop-block.block-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let block-item =
-      loops.counted_item block-loop block-same block-steps known.in-Some.field-0.now in
-    loops.counted_step block-loop block-steps
+      lops.counted_item block-lop block-same block-steps known.in-Some.field-0.now in
+    lops.counted_step block-lop block-steps
       let restated-0 = bridge.appended known.extend_from_slice.ensures.value in
         grind (usual, common_steps)
 
@@ -254,12 +254,12 @@ pub file-read_blocks-returns : goal.file-read_blocks-returns-goal
 unfolding read_blocks
 file-read_blocks-returns known = grind_qf
 
-pub file-room_for-loop-it-preserved : goal.file-room_for-loop-it-preserved-goal
-file-room_for-loop-it-preserved known =
-    let it-loop = known.loop-it.invariant in
-    let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
+pub file-rom_for-lop-it-preserved : goal.file-rom_for-lop-it-preserved-goal
+file-rom_for-lop-it-preserved known =
+    let it-lop = known.lop-it.invariant in
+    let it-steps : known.lop-it.it-iterator ≡ known.in-Some.field-0.now ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.counted_step it-loop it-steps grind_qf
+    lops.counted_step it-lop it-steps grind_qf
 
 pub file-split_first-returns-clause-front : goal.file-split_first-returns-clause-front-goal
 file-split_first-returns-clause-front known = grind (usual, common_steps)

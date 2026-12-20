@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the loop of fill keeps: the roles so far hold of the lines so far.
+-- What the lop of fill keeps: the roles so far hold of the lines so far.
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.expand_theory.specs.Lemmas.Blocks use End-known
 from Rattle.expand_theory.specs.Running use old_below
@@ -21,18 +21,18 @@ from Rattle.vector.specs.Turns.Roles use
     CarriedRow, Checked, Filled, HeldIn, KeptTo, Marked, NarrowOk, NarrowRow, NarrowStart, Narrowed,
     Setting, StartUnder, Stepping, TakenBy, UnderAll, Wf, Yields, role_at
 from Rattle.vector.specs.Turns.Tied use Among, Outer, Tied
-from Rattle.vector.specs.View use Found, len_of, loop_of, row_at
+from Rattle.vector.specs.View use Found, len_of, lop_of, row_at
 from Rattle.vector.types use roles-Role as Role, roles-Roles as Roles, turn-Turn as Turn
 from Rattle.vector_theory.specs.Guards use Gives
 from Rattle.vector_theory.specs.Lemmas.Guards use gives_Whole, gives_so, gives_then
 from Rattle.vector_theory.specs.Stepping use Stepper
 from Rattle.vector_theory.specs.Turns use turn
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from native.Decide use dec_lt, ℕ_discrete
 from native.List use get_or, get_or-set_same, length, set
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌
 from std.Option use Option
@@ -56,8 +56,8 @@ test_below :
     (f : Func) (t : Turn) → Found f t → All (OfReg λ x. x < f.nregs) [ Operand.Reg t.count, t.end ]
 test_below f t found =
     let known =
-      End-known f.nregs (turn (loop_of f t)).1
-        (found.shaped.ends t.head.id (turn (loop_of f t)) found.here) in
+      End-known f.nregs (turn (lop_of f t)).1
+        (found.shaped.ends t.head.id (turn (lop_of f t)) found.here) in
     let P = λ (xs : List Operand). All (OfReg λ x. Passes (old_below f.nregs x)) xs in
     let both : P [ Operand.Reg t.count, t.end ] =
       ⊎_elim (λ e. subst P e known) (λ e. let h = subst P e known in (h.1.0, (h.0, tt)))
@@ -396,7 +396,7 @@ narrow_start f t r ρ₀ ρ found counter p e =
       taken_here f t held p u row narrow)
 
 -- all the rows' lines give what fill says
-abbrev pub with_ok : Roles → Bool → Roles
+abbrev pub with_ok : Roles → Bol → Roles
 with_ok r b = record {
   of = r.of;
   is_guarded = r.is_guarded;
@@ -408,15 +408,15 @@ with_ok r b = record {
 }
 
 pub ands :
-    (a b c d e : Bool) → (((a && b) && c) && d) && e ≡ true → (c ≡ true) × (d ≡ true) × (e ≡ true)
-ands true true true true true good = (refl, refl, refl)
+    (a b c d e : Bol) → (((a && b) && c) && d) && e ≡ true → (c ≡ true) × (d ≡ true) × (e ≡ true)
+ands true true true true true god = (refl, refl, refl)
 ands false b c d e bad = absurd (true-false _ bad refl)
 ands true false c d e bad = absurd (true-false _ bad refl)
 ands true true false d e bad = absurd (true-false _ bad refl)
 ands true true true false e bad = absurd (true-false _ bad refl)
 ands true true true true false bad = absurd (true-false _ bad refl)
 
-pub Filled-of : (f : Func) (t : Turn) (r : Roles) (b : Bool) (o₀ o : Func)
+pub Filled-of : (f : Func) (t : Turn) (r : Roles) (b : Bol) (o₀ o : Func)
     → Found f t
     → Counter f t r (len_of f t)
     → Gives o₀ o (Going f t r (len_of f t) o.nregs)
@@ -427,7 +427,7 @@ Filled-of f t r b o₀ o found counter going =
         λ H held N narrowed.
           let s = got (with_ok r b) H N ρ₀ tied narrowed (λ u early. refl) refl held in s.started)
 
--- what the loop of fill keeps
+-- what the lop of fill keeps
 abbrev pub FillInv : Func → Turn → ℕ → Func → Roles → Func → ℕ → Type 0
 FillInv f t end o₀ r o n =
     (n ≤ end)
@@ -451,7 +451,7 @@ Kept-more f t r r' n n' same more kept u h at =
     let on = ap (λ (l : List (Option Reg)). get_or l u Option.none) same in
     let (w, d, a, row, low) = kept u h (sym on ∙ at) in (w, d, a, (row.0, row.1, at, row.3), omega)
 
--- one more turn of that loop
+-- one more turn of that lop
 pub fill_step :
     (f : Func) (t : Turn) (end : ℕ) (r rmid r' r'' : Roles) (o₀ o o' : Func) (n : ℕ) (x y : Role)
     → FillInv f t end o₀ r o n

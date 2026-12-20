@@ -17,9 +17,9 @@ from Rattle.body.types use
     place-Entry as Entry, place-Place as Place, place-Step as Step, statement-Statement as Statement
 from Rattle.types.specs.Checks.Kinds use World
 from RattleLemmas.Lists use flat_map
-from RattleLemmas.Proofs.Lists.Appending use get_elem?-append_from
-from RattleLemmas.Proofs.Lists.Parts use drop_next
-from RattleLemmas.Proofs.Quantifiers use
+from RattleLemmas.Profs.Lists.Appending use get_elem?-append_from
+from RattleLemmas.Profs.Lists.Parts use drop_next
+from RattleLemmas.Profs.Quantifiers use
     All-append, All-cons, All-head, All-nil, All-tail, AllPairs-cons, All_weaken, Any-cons, Any-head
 from RattleLemmas.Quantifiers use All, AllPairs, Any
 from RattleLists.Cases use below_or_beyond, same_or_not
@@ -27,7 +27,7 @@ from RattleLists.Elements use at_front, at_other, at_set, is_below, or_is
 from native.List use
     drop, get_elem?, get_elem?-eq-get_or, get_or, get_or-replicate, length, length-replicate,
     replicate, set, set-get_or, set-set, set_comm
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use none as None, some as Some
@@ -78,7 +78,7 @@ IsIn variables x = Any (λ other. other ≡ x) variables
 pub same_variable : (x y : Variable) → x.field-0 ≡ y.field-0 → x ≡ y
 same_variable _ _ same = ap (λ (number : ℕ). record { field-0 = number }) same
 
-marks_same : {P Q : Variable → Type 0} {marks : List Bool}
+marks_same : {P Q : Variable → Type 0} {marks : List Bol}
     → ((x : Variable) → P x → Q x)
     → ((x : Variable) → Q x → P x)
     → Marks P marks
@@ -88,7 +88,7 @@ marks_same forth back old = record {
   clear = λ x is holds. old.clear x is (back x holds);
 }
 
-one_marked : {P : Variable → Type 0} {marks : List Bool} (x : Variable)
+one_marked : {P : Variable → Type 0} {marks : List Bol} (x : Variable)
     → IsClear marks x
     → Marks P marks
     → Marks (λ y. (x ≡ y) ⊎ P y) (set marks x.field-0 true)
@@ -107,12 +107,12 @@ one_marked {marks} x was old = record {
   ];
 }
 
-record Opens (P : Variable → Type 0) (variables : List Variable) (inside : List Bool) : Type 0 where
+record Opens (P : Variable → Type 0) (variables : List Variable) (inside : List Bol) : Type 0 where
   fresh : All (λ x. P x → ⊥) variables
   distinct : AllPairs (λ x y. x ≢ y) variables
   marks : Marks (λ x. IsIn variables x ⊎ P x) inside
 
-opens : (P : Variable → Type 0) (variables : List Variable) (marks inside : List Bool)
+opens : (P : Variable → Type 0) (variables : List Variable) (marks inside : List Bol)
     → Marks P marks
     → Declares marks variables inside
     → Opens P variables inside
@@ -155,34 +155,34 @@ opens P (x ∷ rest) marks inside old (was, later) =
             next.marks;
     }
 
-clears_commute : (marks : List Bool) (i j : ℕ)
+clears_commute : (marks : List Bol) (i j : ℕ)
     → set (set marks i false) j false ≡ set (set marks j false) i false
 clears_commute marks i j = elim (same_or_not i j) [
   | inl same ↦ rw same
   | inr other ↦ set_comm marks i j false false other
 ]
 
-unmarked-set : (variables : List Variable) (marks : List Bool) (index : ℕ)
+unmarked-set : (variables : List Variable) (marks : List Bol) (index : ℕ)
     → unmarked (set marks index false) variables ≡ set (unmarked marks variables) index false
 unmarked-set [] _ _ = refl
 unmarked-set (x ∷ rest) marks index =
-    ap (λ (it : List Bool). unmarked it rest) (clears_commute marks index x.field-0)
+    ap (λ (it : List Bol). unmarked it rest) (clears_commute marks index x.field-0)
     ∙ unmarked-set rest (set marks x.field-0 false) index
 
-pub restores : (variables : List Variable) (marks inside : List Bool)
+pub restores : (variables : List Variable) (marks inside : List Bol)
     → Declares marks variables inside
     → unmarked inside variables ≡ marks
 restores [] _ _ same = same
 restores (x ∷ rest) marks inside (was, later) =
     unmarked-set rest inside x.field-0
-    ∙ ap (λ (it : List Bool). set it x.field-0 false)
+    ∙ ap (λ (it : List Bol). set it x.field-0 false)
         (restores rest (set marks x.field-0 true) inside later)
     ∙ set-set marks x.field-0 true false
     ∙ ap (set marks x.field-0) (sym (or_is marks x.field-0 false {a = false} was))
     ∙ set-get_or marks x.field-0 false
 
 pub declares_next :
-    (variables : List Variable) (marks new : List Bool) (index : ℕ) (none : Variable)
+    (variables : List Variable) (marks new : List Bol) (index : ℕ) (none : Variable)
     → index < length variables
     → All (λ (x : Variable). x.field-0 < length marks) variables
     → get_or marks (get_or variables index none).field-0 false ≡ false
@@ -250,7 +250,7 @@ mod _ (it : Function) where
     only : (body : Body) → IsSeen body → EachOf [ body ] IsSeen
     only body seen = one_more IsSeen body [] seen (none_of IsSeen)
 
-    with_declared : (variables : List Variable) (inside : List Bool)
+    with_declared : (variables : List Variable) (inside : List Bol)
         → Marks (λ x. IsIn variables x ⊎ IsInScope world it in_scope x) inside
         → Marks (IsInScope world it (variables ++ in_scope)) inside
     with_declared variables _ =
@@ -268,7 +268,7 @@ mod _ (it : Function) where
             ]
           ]
 
-    enters : (marks : List Bool) (statement : Statement)
+    enters : (marks : List Bol) (statement : Statement)
         → Marks (IsInScope world it in_scope) marks
         → SeesInside it marks statement
         → Enters statement
@@ -310,7 +310,7 @@ mod _ (it : Function) where
       distinct = no_pairs;
       inner = only body (seen.under world in_scope tied);
     }
-    enters _ (Statement.Loop body) tied seen = record {
+    enters _ (Statement.Lop body) tied seen = record {
       fresh = none_fresh;
       distinct = no_pairs;
       inner = only body (seen.under world in_scope tied);
@@ -322,10 +322,10 @@ mod _ (it : Function) where
     }
     enters _ _ _ _ = record { fresh = none_fresh; distinct = no_pairs; inner = none_of IsSeen }
 
-  pub sees_none : (marks : List Bool) (start end : ℕ) → start ≡ end → SeesFrom it marks start end
+  pub sees_none : (marks : List Bol) (start end : ℕ) → start ≡ end → SeesFrom it marks start end
   sees_none _ _ _ same = record { under = λ _ _ _. rw same arrives }
 
-  pub sees_from : (marks : List Bool) (start end : ℕ) (node : Node)
+  pub sees_from : (marks : List Bol) (start end : ℕ) (node : Node)
       → get_elem? it.tables.nodes start ≡ Some node
       → ((world : World) → All (IsMarked marks) (named_by world it node.statement))
       → SeesInside it marks node.statement
@@ -343,21 +343,21 @@ mod _ (it : Function) where
 
 -- ## Paths
 
-mod _ (it : Function) (marks : List Bool) where
+mod _ (it : Function) (marks : List Bol) where
   pub record HasMarkedPath (entry : Entry) : Type 0 where
     pub at : (world : World) (fuel : ℕ) (place : Place)
         → entry_of world it place ≡ Some entry
         → All (IsMarked marks) (on_path_within world it fuel place)
 
-  pub root_is_marked :
-      (entry : Entry) → entry.from ≡ None → IsMarked marks entry.root → HasMarkedPath entry
-  root_is_marked entry is_root marked = record {
+  pub rot_is_marked :
+      (entry : Entry) → entry.from ≡ None → IsMarked marks entry.rot → HasMarkedPath entry
+  rot_is_marked entry is_rot marked = record {
     at = λ world fuel place is_there.
         elim fuel as (λ its. All (IsMarked marks) (on_path_within world it its place)) [
           | zero ↦ All-nil (IsMarked marks)
           | suc _ ↦
-              rw (is_there, is_root)
-                (All-cons (IsMarked marks) entry.root [] marked (All-nil (IsMarked marks)))
+              rw (is_there, is_rot)
+                (All-cons (IsMarked marks) entry.rot [] marked (All-nil (IsMarked marks)))
         ];
   }
 

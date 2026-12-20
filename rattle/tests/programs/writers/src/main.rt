@@ -14,7 +14,7 @@ use write::{Write, write_all};
 
 fn greet<W: Write>(writer: &mut W) -> Result<(), Errno>
     requires { W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greeting) }
-    ensures takes { specs.Took (W-Write.written writer.old) specs.greeting (W-Write.written writer.new) result }
+    ensures takes { specs.Tok (W-Write.written writer.old) specs.greeting (W-Write.written writer.new) result }
     ensures stays { W-Write.finally writer.new ≡ W-Write.finally writer.old }
 {
     write_all(writer, &[104, 105, 10])
@@ -22,7 +22,7 @@ fn greet<W: Write>(writer: &mut W) -> Result<(), Errno>
 
 fn greet_any(mut writer: &mut (dyn Write + Send + 'static)) -> Result<(), Errno>
     requires { dyn-Write.Allows ((dyn-Write.written writer.old).bytes ++ specs.greeting) }
-    ensures { specs.Took (dyn-Write.written writer.old) specs.greeting (dyn-Write.written writer.new) result }
+    ensures { specs.Tok (dyn-Write.written writer.old) specs.greeting (dyn-Write.written writer.new) result }
 {
     let outcome = greet(&mut writer);
     mem::drop(writer);
@@ -32,7 +32,7 @@ fn greet_any(mut writer: &mut (dyn Write + Send + 'static)) -> Result<(), Errno>
 fn greet_twice<W: Write + Send + 'static>(writer: &mut W) -> Result<(), Errno>
     requires once { W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greeting) }
     requires twice { W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings) }
-    ensures { specs.Took (W-Write.written writer.old) specs.greetings (W-Write.written writer.new) result }
+    ensures { specs.Tok (W-Write.written writer.old) specs.greetings (W-Write.written writer.new) result }
 {
     greet(writer)?;
     greet_any(writer)

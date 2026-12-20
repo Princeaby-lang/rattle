@@ -9,17 +9,17 @@ from Rattle.core.specs.Traits.Iterator use
     begins, listed, turns
 from Rattle.core.specs.Lemmas.Traits.Iterator use ActsAs, yields_one_more
 from native.List use drop, drop_left, drop_of_length-le, length-map, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub kept : {A : Type 0} → (A → Bool) → List A → List A
+abbrev pub kept : {A : Type 0} → (A → Bol) → List A → List A
 kept _ [] = []
 kept test (x ∷ xs) = cond (test x) (x ∷ kept test xs) (kept test xs)
 
-abbrev pub while_passing : {A : Type 0} → (A → Bool) → List A → List A
+abbrev pub while_passing : {A : Type 0} → (A → Bol) → List A → List A
 while_passing _ [] = []
 while_passing test (x ∷ xs) = cond (test x) (x ∷ while_passing test xs) []
 
@@ -52,7 +52,7 @@ mod _ {ℓ} {S A : Type 0} (steps : Steps {ℓ} S A) where
   drains_peekable _ (_ ∷ xs) _ (next, (inr step, unpeeked), others) =
       (next.source, step.1, drains_peekable next xs unpeeked others)
 
-  mod _ {F : Type 0} (post : F → A → Bool → F → Type ℓ) (Holds : F → Type 0) (test : A → Bool)
+  mod _ {F : Type 0} (post : F → A → Bol → F → Type ℓ) (Holds : F → Type 0) (test : A → Bol)
       (acts : ActsAs post Holds test) where
     passed_over : (source : S) (function : F)
         → Holds function
@@ -162,7 +162,7 @@ mod _ {ℓ} {A B : Type 0} (view : A → B) where
       → map view xs ≡ first ++ second
   drains_chain _ _ xs = chained _ xs
 
-  pub drains_take_while : {F : Type 0} (post : F → A → Bool → F → Type ℓ) (Holds : F → Type 0) (test : B → Bool)
+  pub drains_take_while : {F : Type 0} (post : F → A → Bol → F → Type ℓ) (Holds : F → Type 0) (test : B → Bol)
       → ActsAs post Holds (λ x. test (view x))
       → (before : Testing (List B) F) (xs : List A)
       → Holds before.function

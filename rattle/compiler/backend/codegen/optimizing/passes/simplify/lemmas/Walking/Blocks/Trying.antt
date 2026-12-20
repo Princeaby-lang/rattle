@@ -10,7 +10,7 @@ from Rattle.mid.specs.TheConstants use REGS
 from Rattle.mid.types use Inst, Reg-Type as Reg, Term
 from Rattle.simplify.specs.Checks.Forming use Earlier, place
 from Rattle.simplify.specs.Walk.Between use
-    Books, Ended, Left, Ready, Setting, Stays, Tied, Tries, ValuesMoved, Works, join_of, order_in,
+    Boks, Ended, Left, Ready, Setting, Stays, Tied, Tries, ValuesMoved, Works, join_of, order_in,
     source_of
 from Rattle.simplify.specs.Walk.Told use Logged, WalkOk, out_of, tables_of, values_of
 from Rattle.simplify.specs.Walk.Trying use
@@ -24,13 +24,13 @@ from Rattle.walk_theory.specs.Defined use has
 from Rattle.walk_theory.specs.Formed use LineAt, WrittenAt
 from Rattle.walk_theory.specs.Running use Due, Log
 from Rattle.walk_theory.specs.Walked use writes, ◌∈◌
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, get_or-set_same, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -74,12 +74,12 @@ Stays-Tried t o = record {
   same_rows = λ i lt. rw t.around.out (o.same_rows i lt);
 }
 
-Books-inputs :
+Boks-inputs :
     {S : Setting} {ps ps' : PhiTables} {es : List Entered} {dues : List Due} {E : ℕ → Ended}
     → ps'.inputs ≡ ps.inputs
-    → Books S ps es dues E
-    → Books S ps' es dues E
-Books-inputs e o = record {
+    → Boks S ps es dues E
+    → Boks S ps' es dues E
+Boks-inputs e o = record {
   kept-due = o.kept-due;
   no_due = o.no_due;
   one-due = o.one-due;
@@ -92,7 +92,7 @@ Books-inputs e o = record {
 
 Tied-Tried :
     {S : Setting} {i k : ℕ} {live marked : ℕ → Type 0} {w w' : Walk} {L : Log} {E : ℕ → Ended}
-    {h : ℕ → ℕ → Known} {ever : ℕ → Bool}
+    {h : ℕ → ℕ → Known} {ever : ℕ → Bol}
     → Tried w w'
     → Tied S i k live marked w L E h ever
     → Tied S i k live marked w' L E h ever
@@ -120,7 +120,7 @@ Tied-Tried t o = record {
   join_names = λ x a lt e. rw (t.names x) (o.join_names x a lt e);
   inputs_in = λ r n p v k e. o.inputs_in r n p v k (rw t.around.inputs at e);
   homes_in = λ x e. rw t.home (o.homes_in x e);
-  books = rw t.around.edges (Books-inputs t.around.inputs o.books);
+  boks = rw t.around.edges (Boks-inputs t.around.inputs o.boks);
   fresh = λ x lt n. rw (t.known x, t.writer, t.home) (o.fresh x lt n);
   unborn = λ x lt n. rw (t.names x) (o.unborn x lt n);
   value_role = λ x e. rw t.around.roles (o.value_role x e);
@@ -276,13 +276,13 @@ Trying-rename {w₀} {w} {w'} {dst} {from} t m own = record {
     n = (tables_of w).threading.nrenamed
 
     here : renamed_at w' n ≡ dst
-    here = rw m.rows (get_or-set_same (tables_of w).threading.renamed n dst no_name m.room)
+    here = rw m.rows (get_or-set_same (tables_of w).threading.renamed n dst no_name m.rom)
 
     earlier : (k : ℕ) → k < n → renamed_at w' k ≡ renamed_at w k
     earlier k h =
         rw m.rows (get_or-set_other (tables_of w).threading.renamed n k dst no_name λ e. omega)
 
-    names_at : (r : ℕ) (v : Bool)
+    names_at : (r : ℕ) (v : Bol)
         → eqb r dst.id ≡ v
         → (name_at (values_of w') r ≡ name_at (values_of w₀) r)
           ⊎ ((k : ℕ) × (k < (tables_of w').threading.nrenamed) × ((renamed_at w' k).id ≡ r))
@@ -300,7 +300,7 @@ Trying-rename {w₀} {w} {w'} {dst} {from} t m own = record {
               inr (k, omega m.count, ap (λ (x : Reg). x.id) (earlier k lt) ∙ is)
         ]
 
-    own_at : (k : ℕ) (v : Bool)
+    own_at : (k : ℕ) (v : Bol)
         → ltb k n ≡ v
         → k < (tables_of w').threading.nrenamed
         → name_at (values_of w₀) (renamed_at w' k).id ≡ renamed_at w' k
@@ -340,7 +340,7 @@ Taken-of {w₀} {w} {w'} h told ok t a steady u =
     known_at_lem : (h' : ℕ → ℕ → Known)
         → History (values_of w) h'
         → ((i r : ℕ) → i ≤ (values_of w₀).nlog → r < REGS → h' i r ≡ h i r)
-        → (r : ℕ) (v : Bool) → ltb r REGS ≡ v
+        → (r : ℕ) (v : Bol) → ltb r REGS ≡ v
         → known_at (values_of w') r ≡ known_at (values_of w₀) r
     known_at_lem h' told' agree r true e =
         let lt = lt_of_Passes-ltb r REGS (rw e tt) in
@@ -376,7 +376,7 @@ Taken-step {w₀} {w} {w'} t m = record {
     by_k : {r : ℕ} (k : ℕ)
         → k < (tables_of w).threading.nrenamed
         → (renamed_at w k).id ≡ r
-        → (v : Bool) → ltb k n ≡ v
+        → (v : Bol) → ltb k n ≡ v
         → name_at (values_of w') r ≡ name_at (values_of w) r
         → ¬ (r ≡ top.id)
         → (name_at (values_of w') r ≡ name_at (values_of w₀) r)
@@ -386,14 +386,14 @@ Taken-step {w₀} {w} {w'} t m = record {
         let same : k ≡ n = omega (le_of_Passes-not-ltb k n (rw e tt), m.count) in
         absurd (other (sym is ∙ rw same (ap (λ (x : Reg). x.id) (sym (rows_same n)))))
 
-    names_at : (r : ℕ) (v : Bool)
+    names_at : (r : ℕ) (v : Bol)
         → eqb r top.id ≡ v
         → (name_at (values_of w') r ≡ name_at (values_of w₀) r)
           ⊎ ((k : ℕ) × (k < n) × ((renamed_at w' k).id ≡ r))
     names_at r true e =
         let same : r ≡ top.id = eq_of_Passes-eqb r top.id (rw e tt) in
         let here : name_at (values_of w') top.id ≡ top =
-          rw m.names (get_or-set_same (values_of w).names top.id top no_name m.room) in
+          rw m.names (get_or-set_same (values_of w).names top.id top no_name m.rom) in
         let was : name_at (values_of w₀) top.id ≡ top =
           rw (rows_same n) (t.own n (omega m.count)) in
         inl (rw same (here ∙ sym was))
@@ -424,7 +424,7 @@ has-mem : (xs : List ℕ) (b : ℕ) → has xs b ≡ true → b ∈ xs
 has-mem [] b e = absurd (subst Passes (sym e) tt)
 has-mem (x ∷ xs) b e = by (eqb x b) refl (has-mem xs b)
   where
-    by : (v : Bool) → eqb x b ≡ v → (has xs b ≡ true → b ∈ xs) → b ∈ (x ∷ xs)
+    by : (v : Bol) → eqb x b ≡ v → (has xs b ≡ true → b ∈ xs) → b ∈ (x ∷ xs)
     by true t rest = Memᴰ.head (sym (eq_of_Passes-eqb x b (rw t tt)))
     by false t rest = Memᴰ.tail (rest (rw t at e))
 
@@ -530,7 +530,7 @@ listed_ok o a v p = record {
   keys_fit = rw a.table o.keys_fit;
   analyzed = rw (a.analyses, a.source) o.analyzed;
   block = rw (a.analyses, a.block) o.block;
-  root = rw a.analyses o.root;
+  rot = rw a.analyses o.rot;
   homes = λ r lt. rw (a.analyses, v) (o.homes r (rw a.out at lt));
   found = λ i lt. rw (a.out, a.table) (o.found i (rw a.table at lt));
   roles = rw a.roles o.roles;

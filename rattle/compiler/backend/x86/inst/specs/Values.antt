@@ -9,22 +9,22 @@ use Rattle.x64.specs.Syntax as X
 from Rattle.x64.specs.Wide use spills
 from Rattle.x64.types use AluOp
 from RattleLanguage.Options use ◌>>=◌
-from RattleLemmas.Widths use Width, bits, of_bool
+from RattleLemmas.Widths use Width, bits, of_bol
 from X86.Arith.Lanes use reverseLanes
 from X86.Arith.Scalar use AluOp-apply, CarryOp-apply, addFlags, subFlags
 from X86.Base.Bits use Bits, sext, sshiftRight, toNat
 from X86.Std.BitVec use ~~~◌
-from native.Bool use eqb
-from std.Bool use Bool, false
+from native.Bol use eqb
+from std.Bol use Bol, false
 from std.Option use Option, some
 
 -- The carry that comes in, as 0 or 1.
 abbrev pub carry : AluOp → Flags → Option ℕ
-carry AluOp.Adc f = f.cf >>= λ c. some (of_bool c)
-carry AluOp.Sbb f = f.cf >>= λ c. some (of_bool c)
+carry AluOp.Adc f = f.cf >>= λ c. some (of_bol c)
+carry AluOp.Sbb f = f.cf >>= λ c. some (of_bol c)
 carry _ f = some 0
 
-abbrev pub alu_word : {n : ℕ} → AluOp → Bool → Bits n → Bits n → Bits n
+abbrev pub alu_word : {n : ℕ} → AluOp → Bol → Bits n → Bits n → Bits n
 alu_word AluOp.Add c a b = AluOp-apply a b X.AluOp.add
 alu_word AluOp.Or c a b = AluOp-apply a b X.AluOp.or
 alu_word AluOp.And c a b = AluOp-apply a b X.AluOp.and
@@ -68,7 +68,7 @@ extend_val w v a = toNat (sext (bits v) (word w a))
 unfoldable pub spread_val : Width → ℕ → ℕ
 spread_val w a = toNat (sshiftRight (word w a) (bits w))
 
-abbrev pub spilled : Bool → Flags
+abbrev pub spilled : Bol → Flags
 spilled c = record undefined { cf = some c; of = some c }
 
 abbrev pub mul_flags : Width → ℕ → ℕ → Flags

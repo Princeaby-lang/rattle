@@ -50,10 +50,10 @@ from Rattle.to_mid.specs.Lemmas.Building.Bridging use small_has_registers
 from Rattle.to_mid.specs.Lemmas.Building.Lists use get_or-found
 from Rattle.to_mid.specs.Lemmas.Building.Sequencing use conclude, leaf_achieving, writing, ◌▸◌
 from Rattle.to_mid.specs.Lemmas.Building.Writing use ◌▷◌
-from Rattle.to_mid.specs.Lemmas.Calls.Passing use has_room, slot_is_direct, words_return
+from Rattle.to_mid.specs.Lemmas.Calls.Passing use has_rom, slot_is_direct, words_return
 from Rattle.to_mid.specs.Lemmas.Calls.Slots use
     AreRead, as_many_results, as_many_words, byte_of_pair, in_registers, passing_of,
-    places_of_slots, returning_of, room_in_words, slot_is_given, slot_returns, slots_are_direct,
+    places_of_slots, returning_of, rom_in_words, slot_is_given, slot_returns, slots_are_direct,
     slots_are_passed
 from Rattle.to_mid.specs.Lemmas.Moving.Pairs use normalizes_own
 from Rattle.to_mid.specs.Lemmas.Moving.Putting use Putting, puts_achieve
@@ -67,19 +67,19 @@ from Rattle.x64_refinement.specs.Linking use signature_in
 from RattleDenotation.Context use concrete, has_type
 from RattleDenotation.Expressions use read_callee
 from RattleFunction.Processor use function
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
-from RattleLemmas.Proofs.Tests use eq_of_eqb, ne_of_not-eqb
+from RattleLemmas.Profs.Tests use eq_of_eqb, ne_of_not-eqb
 from RattleMachine.Thread use Computation
-from RattleTableRuntime.Proofs.Shapes.Fields use get_or_at
-from native.Bool use eqb, ltb
+from RattleTableRuntime.Profs.Shapes.Fields use get_or_at
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, length-map, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, none as None, some
@@ -281,7 +281,7 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
           result_size it local own has_type
           ∙ ap (λ declarations. type_size declarations own) (sym (in_program it)) in
         subst⁻¹ (λ total. total ≤ 8 * length (places_for (in_so_many count) none_taken)) size
-          (room_in_words count _ _ is_direct (has_room it.context (is_for_x86 it) own))
+          (rom_in_words count _ _ is_direct (has_rom it.context (is_for_x86 it) own))
 
     mod _ (id : Mir.FunctionId) (values : List Value) where
       abbrev callee : Callee
@@ -304,7 +304,7 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
         results = results;
       }
 
-      abbrev IsCalled : (leaves : Bool) → List Operand → (number : ℕ) (from back : Code) → Type 0
+      abbrev IsCalled : (leaves : Bol) → List Operand → (number : ℕ) (from back : Code) → Type 0
       IsCalled leaves sources number from back =
           let words = words_for old.layouts.now (types_of old) sources in
           let returned = registers_for old.layouts.now (types_of old) local in
@@ -316,19 +316,19 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
           })
           × (from ≡ calling number words returned back)
 
-      has_results : (leaves : Bool) (sources : List Operand) (number : ℕ) (from back : Code)
+      has_results : (leaves : Bol) (sources : List Operand) (number : ℕ) (from back : Code)
           → IsCalled leaves sources number from back
           → (row it local (line_for sources number)).results ≡ result_places (in_so_many count)
       has_results _ _ number _ _ (has_row, _) =
           ap (λ (names : Names). (names.callee number).results) fits.has_graph.has_names
           ∙ ap (λ (own : Row). own.results) has_row
-          ∙ rw (get_or-found (types_of old) local ty Mir.bool is_listed) (
+          ∙ rw (get_or-found (types_of old) local ty Mir.bol is_listed) (
               ap result_places
                 (so_many_registers (register_of local) (register_of (local + total)) count))
 
       abbrev calls_plain :
           (sources : List Operand) (from back : Code) {known : Known} {now : MirState}
-          (settled : IsSettled it (scope_of old) known now) (leaves : Bool)
+          (settled : IsSettled it (scope_of old) known now) (leaves : Bol)
           → (leaves ≡ true → old.out.depth ≡ 0)
           → AreRead fits settled sources values
           → (number : ℕ) → IsCalled leaves sources number from back
@@ -343,7 +343,7 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
       calls_plain sources from back settled leaves empty are_read number (has_row, calls) later _ =
           let words = words_for old.layouts.now (types_of old) sources in
           let line = line_for sources number in
-          let is_ty = get_or-found (types_of old) local ty Mir.bool is_listed in
+          let is_ty = get_or-found (types_of old) local ty Mir.bol is_listed in
           let is_row =
             ap (λ (names : Names). names.callee number) fits.has_graph.has_names ∙ has_row in
           let not_lent = in_registers count in
@@ -381,7 +381,7 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
       completes :
           (middle new : Lowering) (sources : List Operand) (from back to : Code)
           (normalized : Writes middle.out new.out (Normalizes (types_of old) local)) {known : Known}
-          {now : MirState} (settled : IsSettled it (scope_of old) known now) (leaves : Bool)
+          {now : MirState} (settled : IsSettled it (scope_of old) known now) (leaves : Bol)
           → (leaves ≡ true → old.out.depth ≡ 0)
           → AreRead fits settled sources values
           → (middle.out.depth ≡ old.out.depth) × (old.out.depth ≤ graph.area)
@@ -401,7 +401,7 @@ mod _ {old : Lowering} (ready : IsReady old) {it : Run} {graph : Graph} (fits : 
           let words = words_for old.layouts.now (types_of old) sources in
           let line : Line = record { number = number; operands = words; results = results } in
           let taken = taken_by old.out in
-          let is_ty = get_or-found (types_of old) local ty Mir.bool is_listed in
+          let is_ty = get_or-found (types_of old) local ty Mir.bol is_listed in
           let has_area : old.out.depth ≤ it.call.scene.area =
             omega only (depth, fits.has_graph.has_area) in
           let is_row =
@@ -489,7 +489,7 @@ is_passed (suc (suc _)) _ never = cc only never
 
 pub answers_plainly :
     (old : Lowering) (called listed out : Builder) (local : ℕ) (id : Mir.FunctionId) (ty : Mir.Ty)
-    (sources : List Operand) (leaves : Bool) (run : Rows)
+    (sources : List Operand) (leaves : Bol) (run : Rows)
     → let returned = registers_for old.layouts.now (types_of old) local in
       (leaves ≡ true → old.out.depth ≡ 0)
       → (old.result_address ≡ None) × (0 < length returned)
@@ -507,7 +507,7 @@ pub answers_plainly :
 answers_plainly old _ _ out local id ty sources leaves _ empty (has_none, has_some) is_listed
       covered slots calls lists ends is_free ready =
     let returned = registers_for old.layouts.now (types_of old) local in
-    let is_ty = get_or-found (types_of old) local ty Mir.bool is_listed in
+    let is_ty = get_or-found (types_of old) local ty Mir.bol is_listed in
     let words = words_in old.layouts.now ty in
     (same_slots old (record old { out = out }) refl,
       conclude _ (writing ready (within_area (calls ▷ lists ▷ ends)))
@@ -563,7 +563,7 @@ answers_plainly old _ _ out local id ty sources leaves _ empty (has_none, has_so
 
 pub calls_plainly :
     (old : Lowering) (middle out : Builder) (local : ℕ) (id : Mir.FunctionId) (ty : Mir.Ty)
-    (sources : List Operand) (leaves : Bool)
+    (sources : List Operand) (leaves : Bol)
     → (leaves ≡ true → old.out.depth ≡ 0)
     → get_elem? (types_of old) local ≡ some ty
     → covers_slot old.layouts.now ty ≡ true

@@ -22,15 +22,15 @@ from Rattle.to_mid.specs.Internal.Moves use Advances, Moves, Nowhere, Spares, Tr
 from Rattle.to_mid.specs.Internal.Temporaries use ComputesWhen, World, count, is_earlier
 from Rattle.to_mid.specs.Lemmas.Building.Bridging use leads_on, step_leads, steps_on, writes_advance
 from Rattle.to_mid.specs.Lemmas.Building.Writing use start_of_start, whole_start
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use moves_own
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use moves_own
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     SparesIn, advances_then, moves_by_computing, moves_less, moves_nothing, moves_once, moves_then,
     spares_less, spares_then, still_scratch, travels_leads
 from Rattle.to_mid.types use builder-Builder as Builder
 from Rattle.wide_run.specs.Run use AreBytes, Bytes
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from std.Bool use Bool, cond, false, not, true
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Memory use update_other, update_same
+from std.Bol use Bol, cond, false, not, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -39,7 +39,7 @@ from std.Path use refl, ◌∙◌, ◌≡◌
 -- ## Registers that stay
 
 -- The code from `old` on writes no register that `early` has.
-pub record IsSpared (early old : Builder) (writes : ℕ → Bool) : Type 0 where
+pub record IsSpared (early old : Builder) (writes : ℕ → Bol) : Type 0 where
   pub is_early : count early ≤ count old
   pub is_unwritten : (register : ℕ) → register < count early → writes register ≡ false
 
@@ -47,7 +47,7 @@ pub is_spared : (early old : Builder) → count early ≤ count old → IsSpared
 is_spared _ _ grows = record { is_early = grows; is_unwritten = λ _ _. refl }
 
 pub word_is_kept :
-    {early old new : Builder} {writes : ℕ → Bool} {regs new_regs : Regs} (word : Word)
+    {early old new : Builder} {writes : ℕ → Bol} {regs new_regs : Regs} (word : Word)
     → is_earlier (count early) word ≡ true
     → IsSpared early old writes
     → AreKept old new writes regs new_regs
@@ -58,36 +58,36 @@ word_is_kept {early} (Word.Reg register) there spared kept =
       (spared.is_unwritten register.id below)
 word_is_kept (Word.Imm _) _ _ _ = refl
 
-kept_then : {a b c : Builder} {writes : ℕ → Bool} {regs now new_regs : Regs}
+kept_then : {a b c : Builder} {writes : ℕ → Bol} {regs now new_regs : Regs}
     → Advances a b
     → Advances b c
     → AreKept a b writes regs now
     → AreKept b c writes now new_regs
     → AreKept a c writes regs new_regs
-kept_then sooner afterwards first second = record {
+kept_then soner afterwards first second = record {
   each = λ register outside unwritten.
-      second.each register (omega only (outside, sooner.registers)) unwritten
+      second.each register (omega only (outside, soner.registers)) unwritten
       ∙ first.each register (omega only (outside, afterwards.registers)) unwritten;
 }
 
-all_kept : (old new : Builder) (writes : ℕ → Bool) (regs : Regs) → AreKept old new writes regs regs
+all_kept : (old new : Builder) (writes : ℕ → Bol) (regs : Regs) → AreKept old new writes regs regs
 all_kept _ _ _ _ = record { each = λ _ _ _. refl }
 
-kept_within : {b c : Builder} {writes : ℕ → Bool} {regs new_regs : Regs} (a d : Builder)
+kept_within : {b c : Builder} {writes : ℕ → Bol} {regs new_regs : Regs} (a d : Builder)
     → Advances a b
     → Advances c d
     → AreKept b c writes regs new_regs
     → AreKept a d writes regs new_regs
-kept_within _ _ sooner later kept = record {
+kept_within _ _ soner later kept = record {
   each = λ register outside.
-      kept.each register (omega only (outside, sooner.registers, later.registers));
+      kept.each register (omega only (outside, soner.registers, later.registers));
 }
 
 no_advance : (builder : Builder) → Advances builder builder
 no_advance _ = record { registers = omega only; pieces = whole_start _; depth = omega only }
 
 pub spares_by_keeping :
-    {old new : Builder} {writes : ℕ → Bool} {regs new_regs : Regs} {bytes : Bytes} (base area : ℕ)
+    {old new : Builder} {writes : ℕ → Bol} {regs new_regs : Regs} {bytes : Bytes} (base area : ℕ)
     (May : ℕ → Type 0)
     → AreBytes bytes
     → AreKept old new writes regs new_regs
@@ -99,18 +99,18 @@ spares_by_keeping _ _ _ are_bytes kept = record {
 }
 
 spares_within :
-    {b c : Builder} {base area : ℕ} {writes : ℕ → Bool} {May : ℕ → Type 0} {regs : Regs}
+    {b c : Builder} {base area : ℕ} {writes : ℕ → Bol} {May : ℕ → Type 0} {regs : Regs}
     {bytes : Bytes} {new_regs : Regs} {new : Bytes} (a d : Builder)
     → Advances a b
     → Advances c d
     → Spares b c base area writes May regs bytes new_regs new
     → Spares a d base area writes May regs bytes new_regs new
-spares_within _ _ sooner later spares = record {
+spares_within _ _ soner later spares = record {
   registers = λ register kept.
-      spares.registers register (omega only (kept, sooner.registers, later.registers));
+      spares.registers register (omega only (kept, soner.registers, later.registers));
   memory = λ it. elim (spares.memory it) [
     | inl same ↦ inl same
-    | inr (inl scratch) ↦ inr (inl (omega only (scratch, sooner.depth, later.depth)))
+    | inr (inl scratch) ↦ inr (inl (omega only (scratch, soner.depth, later.depth)))
     | inr (inr may) ↦ inr (inr may)
   ];
   are_bytes = spares.are_bytes;
@@ -118,7 +118,7 @@ spares_within _ _ sooner later spares = record {
 
 -- ## Code that writes no memory
 
-mod _ {old new : Builder} (writes : ℕ → Bool) where
+mod _ {old new : Builder} (writes : ℕ → Bol) where
   pub reckons_less :
       {FirstNeeds : World → Regs → Type 0} {First : Reckoning} (Needs : World → Regs → Type 0)
       (Gives : Reckoning)
@@ -138,7 +138,7 @@ mod _ {old new : Builder} (writes : ℕ → Bool) where
           (same, it.1 new_regs (record { each = spares.registers }) gave))
 
   -- It may be said to write more registers, or fewer if they are its own.
-  pub reckons_writing : {own : ℕ → Bool} {Needs : World → Regs → Type 0} {Gives : Reckoning}
+  pub reckons_writing : {own : ℕ → Bol} {Needs : World → Regs → Type 0} {Gives : Reckoning}
       → Reckons old new own Needs Gives
       → ((register : ℕ)
           → (register < count old) ⊎ (count new ≤ register)
@@ -185,7 +185,7 @@ mod _ {old new : Builder} (writes : ℕ → Bool) where
             (refl, (update_same regs register.id _, update_other regs register.id _)))
 
 pub reckons_then :
-    {a b c : Builder} {writes : ℕ → Bool} {Needs SecondNeeds : World → Regs → Type 0}
+    {a b c : Builder} {writes : ℕ → Bol} {Needs SecondNeeds : World → Regs → Type 0}
     {First Second : Reckoning} (Gives : Reckoning)
     → Reckons a b writes Needs First
     → Reckons b c writes SecondNeeds Second
@@ -257,7 +257,7 @@ mod _ (graph : Graph) (ground : Ground) (Goal : State → Bytes → Type 0) wher
         λ fails. rw (fails, has_second) λ _. if_false fails
 
   by_fork :
-      (runs : Bool) (condition : Test) (next other : Label) (first second : Code) (regs : Regs)
+      (runs : Bol) (condition : Test) (next other : Label) (first second : Code) (regs : Regs)
       (bytes : Bytes)
       → block_at graph next ≡ some first
       → block_at graph other ≡ some second
@@ -274,7 +274,7 @@ mod _ (graph : Graph) (ground : Ground) (Goal : State → Bytes → Type 0) wher
 -- ## Ways out
 
 pub leaves_if :
-    {old new : Builder} {condition : Test} {exit : Label} (writes : ℕ → Bool)
+    {old new : Builder} {condition : Test} {exit : Label} (writes : ℕ → Bol)
     (May : World → Regs → ℕ → Type 0)
     → Writes old new (LeavesIf condition exit)
     → Branches old new exit writes May
@@ -296,7 +296,7 @@ leaves_if {old} {new} {condition} {exit} writes _ written = record {
 }
 
 pub leaves_after :
-    {a b c : Builder} {exit : Label} {writes : ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+    {a b c : Builder} {exit : Label} {writes : ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {Gives : Outcome}
     → Moves a b (λ _. writes) May Needs Gives
     → Writes b c (EndsWith (Term.Jump exit))
@@ -321,7 +321,7 @@ leaves_after {a} {b} {c} {exit} first jumps =
     }
 
 -- What the last part needs and gives, from where the parts before it end.
-pub record Onward (b c : Builder) (writes : ℕ → Bool) (LastMay : World → Regs → ℕ → Type 0)
+pub record Onward (b c : Builder) (writes : ℕ → Bol) (LastMay : World → Regs → ℕ → Type 0)
     (LastNeeds : World → Regs → Type 0) (LastStays : Reckoning) (LastLeaves : Outcome)
     (May : ℕ → Type 0) (Stays : Regs → Type 0) (Leaves : Facts) (world : World) (now : Regs)
     : Type 0 where
@@ -337,7 +337,7 @@ pub record Onward (b c : Builder) (writes : ℕ → Bool) (LastMay : World → R
       → Leaves new_regs new
 
 arrives :
-    {a b c : Builder} {writes : ℕ → Bool} {LastMay : World → Regs → ℕ → Type 0}
+    {a b c : Builder} {writes : ℕ → Bol} {LastMay : World → Regs → ℕ → Type 0}
     {LastNeeds : World → Regs → Type 0} {LastStays : Reckoning} {LastLeaves : Outcome}
     {world : World} {regs now : Regs} (May : World → Regs → ℕ → Type 0) (Stays : Reckoning)
     (Leaves : Outcome) (to there : Code)
@@ -353,16 +353,16 @@ arrives :
     → (s : State) (new : Bytes)
     → EndsAt b c writes LastMay LastStays LastLeaves to there world now s new
     → EndsAt a c writes May Stays Leaves to there world regs s new
-arrives _ _ _ _ _ sooner later _ kept it _ _ (inl (new_regs, is_at, (more, (same, stayed)))) =
-    inl (new_regs, is_at, (kept_then sooner later kept more, (same, it.stays new_regs more stayed)))
-arrives {writes = writes} _ _ _ _ _ sooner later are_bytes kept it _ new
+arrives _ _ _ _ _ soner later _ kept it _ _ (inl (new_regs, is_at, (more, (same, stayed)))) =
+    inl (new_regs, is_at, (kept_then soner later kept more, (same, it.stays new_regs more stayed)))
+arrives {writes = writes} _ _ _ _ _ soner later are_bytes kept it _ new
       (inr (new_regs, is_at, (spares, left))) =
     inr (new_regs, is_at,
-      (spares_then sooner later (spares_by_keeping _ _ _ are_bytes kept)
+      (spares_then soner later (spares_by_keeping _ _ _ are_bytes kept)
         (spares_less writes _ spares (λ _ same. same) it.may),
       it.leaves new_regs new spares left))
 
-mod _ {exit : Label} {writes : ℕ → Bool} {May LastMay : World → Regs → ℕ → Type 0}
+mod _ {exit : Label} {writes : ℕ → Bol} {May LastMay : World → Regs → ℕ → Type 0}
     {Needs LastNeeds : World → Regs → Type 0} {LastStays : Reckoning} {LastLeaves : Outcome}
     (Stays : Reckoning) (Leaves : Outcome) where
   pub branches_less : {old new : Builder}
@@ -479,7 +479,7 @@ mod _ {exit : Label} {writes : ℕ → Bool} {May LastMay : World → Regs → �
     }
 
   -- The part in the middle runs only if the test gives `runs`.
-  pub forks_over : (runs : Bool) {a b c d : Builder} {condition : Test} {other : Label}
+  pub forks_over : (runs : Bol) {a b c d : Builder} {condition : Test} {other : Label}
       → Writes a b (λ graph from to.
         (next : Label) × (from ≡ ([],
             MidGraph.branch condition (cond runs next other).id (cond runs other next).id))
@@ -497,10 +497,10 @@ mod _ {exit : Label} {writes : ℕ → Bool} {May LastMay : World → Regs → �
             × (test regs condition ≡ not runs → Stays world regs regs))
       → Branches a d exit writes May Needs Stays Leaves
   forks_over runs {a} {b} {c} {d} {condition} {other} skips inside binds onward =
-      let sooner = writes_advance skips in
+      let soner = writes_advance skips in
       let later = writes_advance binds in
       record {
-        advances = advances_then sooner (advances_then inside.advances later);
+        advances = advances_then soner (advances_then inside.advances later);
         back = λ graph to before.
             let (last, before_last, (is_jump, has_other)) = binds.back graph to before in
             let (first, before_first, steps) = inside.back graph last before_last in
@@ -521,18 +521,18 @@ mod _ {exit : Label} {writes : ℕ → Bool} {May LastMay : World → Regs → �
                                 (step_leads (state (jump_to other) new_regs ground.base) new (
                                   by_jump graph ground _ other to new_regs new has_other (
                                     leads_now (
-                                      inl (new_regs, refl, (kept_within a d sooner later kept,
+                                      inl (new_regs, refl, (kept_within a d soner later kept,
                                         (same, it.stays new_regs kept stayed)))))))
                           | inr (new_regs, is_at, (spares, left)) ↦ leads_now (
                               inr (new_regs, is_at,
-                                (spares_within a d sooner later
+                                (spares_within a d soner later
                                   (spares_less writes _ spares (λ _ same. same) it.may),
                                 it.leaves new_regs new spares left)))
                         ])
                         (step_leads (state first regs ground.base) bytes (
                           steps ground pieces there regs bytes
                             (start_of_start c.pieces later.pieces.0 later.pieces.1 whole)
-                            (still_scratch b.depth sooner.depth scratch) has_exit are_bytes
+                            (still_scratch b.depth soner.depth scratch) has_exit are_bytes
                             it.needs)))
                     λ fails.
                       leads_now
@@ -555,7 +555,7 @@ mod _ {exit : Label} {writes : ℕ → Bool} {May LastMay : World → Regs → �
       → Branches a d exit writes May Needs Stays Leaves
   skips_over skips = forks_over true skips
 
-mod _ {a b c : Builder} {exit : Label} {writes : ℕ → Bool} {May : World → Regs → ℕ → Type 0}
+mod _ {a b c : Builder} {exit : Label} {writes : ℕ → Bol} {May : World → Regs → ℕ → Type 0}
     {Needs : World → Regs → Type 0} {Stays : Reckoning} {Leaves : Outcome}
     (first : Branches a b exit writes May Needs Stays Leaves) where
   -- Both ways end at the label.

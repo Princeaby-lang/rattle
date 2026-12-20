@@ -3,20 +3,20 @@
 //! It takes the same steps as the lawful heap, so equal elements come out in the same order.
 
 use crate::alloc::AllocError;
-use crate::collections::binary_heap::sifting::{is_cheaper_to_rebuild, lower_root, raise, sink};
+use crate::collections::binary_heap::sifting::{is_cheaper_to_rebuild, lower_rot, raise, sink};
 use crate::collections::binary_heap::{self as lawful, Drain, IntoIter, Iter, push_each};
 use crate::fmt::{self, Debug, Formatter};
 use crate::guard::{Finish, Guard};
 use crate::vec::{self, Vec};
 use ::alloc::retained;
 use core::cmp::Ordering;
-use core::lang::rust::{LooseOrd, LoosePartialOrd};
+use core::lang::rust::{LoseOrd, LosePartialOrd};
 use core::mem;
 use core::ops::{Deref, DerefMut};
 use core::slice::sort::Order;
 
 #[derive(Clone, Drop)]
-#[keyed_by(LooseOrd)]
+#[keyed_by(LoseOrd)]
 pub struct BinaryHeap<T>(Vec<T>);
 
 impl<T> BinaryHeap<T> {
@@ -38,7 +38,7 @@ impl<T> BinaryHeap<T> {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now.field-0) 0 }
     {
         self.0.is_empty()
@@ -95,7 +95,7 @@ impl<T: Drop> BinaryHeap<T> {
     }
 }
 
-impl<T: LooseOrd> BinaryHeap<T> {
+impl<T: LoseOrd> BinaryHeap<T> {
     #[partial]
     #[never_panics]
     pub fn push(&mut self, value: T) {
@@ -114,7 +114,7 @@ impl<T: LooseOrd> BinaryHeap<T> {
 
         let elements = self.0.as_mut_slice();
         let greatest = mem::replace(&mut elements[0], last);
-        let place = lower_root(elements, &mut ByAtMost);
+        let place = lower_rot(elements, &mut ByAtMost);
         raise(elements, place, &mut ByAtMost);
         Some(greatest)
     }
@@ -173,10 +173,10 @@ impl<T: LooseOrd> BinaryHeap<T> {
     }
 }
 
-impl<T: LooseOrd + Drop> BinaryHeap<T> {
+impl<T: LoseOrd + Drop> BinaryHeap<T> {
     #[partial]
     #[never_panics]
-    pub fn retain<F: FnMut(&T) -> bool + Unconditional + Drop>(&mut self, keep: F) {
+    pub fn retain<F: FnMut(&T) -> bol + Unconditional + Drop>(&mut self, keep: F) {
         let (kept, stayed) = retained(mem::take(&mut self.0), keep);
         self.0 = kept;
         self.mend_from(stayed);
@@ -190,12 +190,12 @@ struct Peeked<'a, T> {
     heap: &'a mut BinaryHeap<T>,
 
     /// Whether the first element may have changed.
-    is_touched: bool,
+    is_touched: bol,
 
     ghost has_first: { 0 < length heap.old.field-0 },
 }
 
-impl<'a, T: LooseOrd> PeekMut<'a, T> {
+impl<'a, T: LoseOrd> PeekMut<'a, T> {
     #[partial]
     #[never_panics]
     pub fn pop(this: PeekMut<'a, T>) -> T {
@@ -210,13 +210,13 @@ impl<'a, T: LooseOrd> PeekMut<'a, T> {
     }
 }
 
-impl<T: LooseOrd + Drop> Drop for PeekMut<'_, T> {
+impl<T: LoseOrd + Drop> Drop for PeekMut<'_, T> {
     #[partial]
     #[never_panics]
     fn drop(&mut self);
 }
 
-impl<T: LooseOrd> Finish for Peeked<'_, T> {
+impl<T: LoseOrd> Finish for Peeked<'_, T> {
     #[inline]
     #[partial]
     #[never_panics]
@@ -263,7 +263,7 @@ impl<T> BinaryHeap<T> {
     }
 }
 
-impl<T: LooseOrd> From<Vec<T>> for BinaryHeap<T> {
+impl<T: LoseOrd> From<Vec<T>> for BinaryHeap<T> {
     #[partial]
     #[never_panics]
     fn from(mut elements: Vec<T>) -> Self {
@@ -274,7 +274,7 @@ impl<T: LooseOrd> From<Vec<T>> for BinaryHeap<T> {
 
 #[partial]
 #[never_panics]
-fn make_heap<T: LooseOrd>(elements: &mut [T]) {
+fn make_heap<T: LoseOrd>(elements: &mut [T]) {
     let mut place = elements.len() / 2;
     while place > 0 {
         place -= 1;
@@ -282,7 +282,7 @@ fn make_heap<T: LooseOrd>(elements: &mut [T]) {
     }
 }
 
-impl<T: LooseOrd + Drop, const N: usize> From<[T; N]> for BinaryHeap<T> {
+impl<T: LoseOrd + Drop, const N: usize> From<[T; N]> for BinaryHeap<T> {
     #[partial]
     #[never_panics]
     fn from(elements: [T; N]) -> Self {
@@ -311,7 +311,7 @@ impl<T: Debug> Debug for BinaryHeap<T> {
     }
 }
 
-impl<T: LooseOrd + Drop> Extend<T> for BinaryHeap<T> {
+impl<T: LoseOrd + Drop> Extend<T> for BinaryHeap<T> {
     #[partial]
     #[never_panics]
     fn extend<I>(&mut self, items: I)
@@ -325,7 +325,7 @@ impl<T: LooseOrd + Drop> Extend<T> for BinaryHeap<T> {
     }
 }
 
-impl<'a, T: LooseOrd + Copy + 'a> Extend<&'a T> for BinaryHeap<T> {
+impl<'a, T: LoseOrd + Copy + 'a> Extend<&'a T> for BinaryHeap<T> {
     #[partial]
     #[never_panics]
     fn extend<I>(&mut self, items: I)
@@ -337,7 +337,7 @@ impl<'a, T: LooseOrd + Copy + 'a> Extend<&'a T> for BinaryHeap<T> {
     }
 }
 
-impl<T: LooseOrd> FromIterator<T> for BinaryHeap<T> {
+impl<T: LoseOrd> FromIterator<T> for BinaryHeap<T> {
     #[partial]
     #[never_panics]
     fn from_iter<I>(items: I) -> Self
@@ -373,11 +373,11 @@ impl<'a, T> IntoIterator for &'a BinaryHeap<T> {
 #[derive(Drop)]
 struct ByAtMost;
 
-impl<level l, T: LooseOrd> Order<l, T> for ByAtMost {
+impl<level l, T: LoseOrd> Order<l, T> for ByAtMost {
     ghost goes_by = { λ _ _. Lift {0, l} ⊥ };
 
     #[inline]
-    fn is_less(&mut self, left: &T, right: &T) -> bool {
+    fn is_less(&mut self, left: &T, right: &T) -> bol {
         let ordering = if T::le(right, left) {
             Ordering::Greater
         } else {

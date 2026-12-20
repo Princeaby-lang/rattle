@@ -20,7 +20,7 @@ from Rattle.object.specs.Lemmas.Relocate use
 from Rattle.object.types use Near, relocation-Relocation as Relocation, symbol-Symbol as Symbol
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use if◌then◌else◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, length-append, set
 from native.Nat use add-zero, add_assoc, suc-add, zero-add
 from native.Numerals use add-one
@@ -145,11 +145,11 @@ mod _ (at : Placement) {draft : Draft} (valid : IsValid draft) where
       → relocate at.offset 0 draft.jumps (draft.code.bytes ++ more) ≡ resolved at draft ++ more
   resolved-append more = relocate-append at.offset 0 draft.jumps draft.code.bytes more valid.jumps
 
--- A draft that is too long has no placement, so it appends anything.
-pub too_long : {old new : Draft} {fragment : Fragment}
+-- A draft that is to long has no placement, so it appends anything.
+pub to_long : {old new : Draft} {fragment : Fragment}
     → 2 ^ 31 ≤ length new.code.bytes
     → Appends old new fragment
-too_long is_long = record {
+to_long is_long = record {
   keeps = λ at placed. absurd (omega only (is_long, placed.is_short));
   adds = λ at placed. absurd (omega only (is_long, placed.is_short));
 }
@@ -271,13 +271,13 @@ nowhere = record {
   has_label = λ _. omega;
 }
 
--- An empty draft could be placed in an empty image, which has no room for the instruction.
+-- An empty draft could be placed in an empty image, which has no rom for the instruction.
 has_some_bytes : {old new : Draft} {last : Fragment}
     → Appends old new last
     → IsValid new
     → ((at : Placement) (from to : ℕ) → last at from to → from < to)
     → 0 < length new.code.bytes
-has_some_bytes {old} {new} appends valid takes_room =
+has_some_bytes {old} {new} appends valid takes_rom =
     let resolved_size = length-resolved nowhere valid in
     let size = length-text nowhere valid λ _. none in
     let placed : length new.code.bytes ≤ 0 → IsPlaced nowhere new = λ is_empty. record {
@@ -295,7 +295,7 @@ has_some_bytes {old} {new} appends valid takes_room =
       is_short = omega only is_empty;
     } in
     let ends : length new.code.bytes ≤ 0 → 0 + length old.code.bytes < 0 + length new.code.bytes =
-      λ is_empty. takes_room nowhere _ _ (appends.adds nowhere (placed is_empty)) in
+      λ is_empty. takes_rom nowhere _ _ (appends.adds nowhere (placed is_empty)) in
     grind only ends
 
 pub has_bytes : {old new : Draft} (last : Instruction)
@@ -303,8 +303,8 @@ pub has_bytes : {old new : Draft} (last : Instruction)
     → IsValid new
     → 0 < length (encode last)
     → 0 < length new.code.bytes
-has_bytes last appends valid takes_room =
-    has_some_bytes appends valid λ _ _ _ code. omega only (code.ends, takes_room)
+has_bytes last appends valid takes_rom =
+    has_some_bytes appends valid λ _ _ _ code. omega only (code.ends, takes_rom)
 
 -- ## References
 
@@ -324,13 +324,13 @@ pub has_jump : {old new : Draft} {symbol : Symbol}
     → IsValid new
     → 0 < length new.code.bytes
 has_jump appends valid =
-    let takes_room : (n : ℕ) → 0 < length (encode (Relative Jump n)) = λ n.
+    let takes_rom : (n : ℕ) → 0 < length (encode (Relative Jump n)) = λ n.
       rw (← encode-Relative Jump n) (
         omega only
           (length-append (relative_opcode Jump) (little_endian 4 n), length-little_endian 4 n)) in
     has_some_bytes appends valid λ _ _ _. elim [
-      | from_near (n, line, _) ↦ omega only (line.ends, takes_room n)
-      | from_far far ↦ omega only (far.leaves.1.ends, takes_room far.leaves.0)
+      | from_near (n, line, _) ↦ omega only (line.ends, takes_rom n)
+      | from_far far ↦ omega only (far.leaves.1.ends, takes_rom far.leaves.0)
     ]
 
 mod _ (draft : Draft) (opcode : List ℕ) where
@@ -458,12 +458,12 @@ with_binding draft label = bound_at draft label (length draft.code.bytes)
 
 mod _ {draft : Draft} (valid : IsValid draft) (label : Label)
     (is_unbound : get_elem? draft.labels label ≡ Some None) where
-  lookup : (other : Label)
+  lokup : (other : Label)
       → get_elem? (with_binding draft label).labels other ≡ (
           if eqb other label
           then Some (Some (length draft.code.bytes))
           else get_elem? draft.labels other)
-  lookup other = slice_get-set draft.labels label other None _ is_unbound
+  lokup other = slice_get-set draft.labels label other None _ is_unbound
 
   pub valid_bound_at : (here : ℕ)
       → (here ≤ length draft.code.bytes) × (here < 2 ^ 31)
@@ -481,12 +481,12 @@ mod _ {draft : Draft} (valid : IsValid draft) (label : Label)
     keeps = λ at placed. record {
       is_loaded = placed.is_loaded;
       labels_agree = λ other offset is_bound.
-          placed.labels_agree other offset (grind_qf only (lookup other, is_bound, is_unbound));
+          placed.labels_agree other offset (grind_qf only (lokup other, is_bound, is_unbound));
       is_short = placed.is_short;
     };
     adds = λ at placed. (refl,
         ap (at.base +◌)
-          (placed.labels_agree label (length draft.code.bytes) (grind_qf only (lookup label))));
+          (placed.labels_agree label (length draft.code.bytes) (grind_qf only (lokup label))));
   }
 
   -- Past 31 bits the offset isn't exact, and there is no placement.
@@ -495,7 +495,7 @@ mod _ {draft : Draft} (valid : IsValid draft) (label : Label)
       → Appends draft (bound_at draft label here) (Binds label)
   appends_nearest here is_exact =
       let size : (length draft.code.bytes < 2 ^ 31) ⊎ (2 ^ 31 ≤ length draft.code.bytes) = omega in
-      elim size [ inl fits ↦ rw (is_exact fits) appends_binding | inr is_long ↦ too_long is_long ]
+      elim size [ inl fits ↦ rw (is_exact fits) appends_binding | inr is_long ↦ to_long is_long ]
 
 abbrev pub with_label_at : Draft → (offset : ℕ) → Draft
 with_label_at draft offset = record draft { labels = draft.labels ++ [ Some offset ] }

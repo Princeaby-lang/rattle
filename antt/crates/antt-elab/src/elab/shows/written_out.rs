@@ -65,7 +65,7 @@ impl Elab<'_> {
         folded
     }
 
-    fn may_be_folded(&self, t: TmId) -> bool {
+    fn may_be_folded(&self, t: TmId) -> bol {
         let (ts, mut may) = (self.terms(), false);
         ts.for_each_reachable(&[t], |node, _| {
             may |= (self.patterns.iter()).any(|it| arguments_in(&it.parts, ts, node).is_some());
@@ -229,7 +229,7 @@ impl Elab<'_> {
             .def_read(def)
             .filter(|def| def.level_params == 0 && left > 0)?;
         let (mut under, mut its) = (k.clone(), k.eval(st, def.ty));
-        let dom = loop {
+        let dom = lop {
             let View::Pi { name, dom, cod } = view(st, its) else {
                 return None;
             };
@@ -341,7 +341,7 @@ impl Elab<'_> {
         let each = |(k, implicit): (usize, &Option<ImplicitBinder>)| {
             implicit.is_none() && k >= of_its_blocks
         };
-        let given: Vec<bool> = row.telescope.iter().enumerate().map(each).collect();
+        let given: Vec<bol> = row.telescope.iter().enumerate().map(each).collect();
         let (parts, _) = (self.parts_of(cx, st, (head, ty), &given))
             .map_err(|why| self.no_pattern(g, at, why))?;
         Ok(StandsFor {
@@ -358,8 +358,8 @@ impl Elab<'_> {
         cx: &Cx,
         st: &mut Reader<'_, '_>,
         (head, mut ty): (TmId, Val),
-        given: &[bool],
-    ) -> Result<(Vec<Part>, bool), NoPattern> {
+        given: &[bol],
+    ) -> Result<(Vec<Part>, bol), NoPattern> {
         let (mut cx, mut call, mut explicit) = (cx.clone(), cx.k.eval(st, head), Vec::new());
         for &given in given {
             let View::Pi { name, dom, cod } = view(st, ty) else {
@@ -522,7 +522,7 @@ impl Elab<'_> {
         st: &mut Reader<'_, '_>,
         (g, it): (GlobalId, &StandsFor),
         ty: Val,
-    ) -> bool {
+    ) -> bol {
         let mut any = AnyOf::over(k);
         let Some(value) = any.pattern(self, st, &it.at_blanks(), ty) else {
             return false;
@@ -544,7 +544,7 @@ impl Elab<'_> {
     }
 
     /// A pattern gives no level arguments, so each has to follow from the type.
-    fn type_names_each_level(&self, st: &mut Reader<'_, '_>, d: antt_terms::syntax::DefId) -> bool {
+    fn type_names_each_level(&self, st: &mut Reader<'_, '_>, d: antt_terms::syntax::DefId) -> bol {
         use antt_terms::level::Level;
         let (ts, Some(def)) = (self.terms(), self.def_read(d)) else {
             return false;
@@ -588,7 +588,7 @@ impl AnyOf {
         for level in self.first.0..self.k.lvl().0 {
             let it = self
                 .k
-                .lookup(st, self.k.lvl().0 - 1 - level)
+                .lokup(st, self.k.lvl().0 - 1 - level)
                 .expect("in scope");
             let x = self.k.value(st, self.k.lvl().0 - 1 - level);
             if self.put(st, x) == x {

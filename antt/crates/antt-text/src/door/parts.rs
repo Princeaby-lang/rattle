@@ -27,13 +27,13 @@ pub enum Part<'a> {
     Judge(Vec<DefId>, Vec<&'a str>, Statement),
 }
 
-/// None: the bytes are not one part of tag 1, 2, 3 or 5. If the session's arena has no room for its nodes, it unwinds with that limit.
+/// None: the bytes are not one part of tag 1, 2, 3 or 5. If the session's arena has no rom for its nodes, it unwinds with that limit.
 /// `shares`: for a definition, with whether it holds the body of the next, and whether it is that one.
 pub fn read<'a>(
     g: &Globals,
     bytes: &'a [u8],
     name: &str,
-    shares: Option<(&mut Shares, [bool; 2])>,
+    shares: Option<(&mut Shares, [bol; 2])>,
     nodes: &mut Vec<TmId>,
 ) -> Option<Part<'a>> {
     let (shares, how) = shares.unzip();

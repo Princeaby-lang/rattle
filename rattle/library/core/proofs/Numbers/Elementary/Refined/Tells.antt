@@ -5,18 +5,18 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌^◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Powers use order
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Fractions use fraction-range
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Parts use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Powers use order
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Fractions use fraction-range
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Parts use
     by, cancel_size, exp_sum, one-≤-two^, part-is, part-pos, part-range, two^-add, unit-tiny
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Scaled use exp_of
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Scaled use exp_of
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp2-whole, exp_moves, log_moves
 from Rattle.core.specs.Numbers.Elementary use signed
 from Rattle.core.specs.Numbers.Elementary.Functions use ln_2
 from Rattle.core.specs.Numbers.Elementary.Refined.Comparisons use Tells, flipped
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use
     Compares, Halves, IsFull, Scaled, SurelyExceeds, fraction, log_of, part, unit
-from RattleFloats.Proofs.Real use total
+from RattleFloats.Profs.Real use total
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, ◌&◌, ◌✕◌
 from native.Nat use pow-le-pow_right
 from reals.Analysis.Exp use exp, exp_mono, exp_nonneg, exp_reflects
@@ -25,14 +25,14 @@ from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
 from reals.Field.CompleteField use In, rat, whole, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌≤±◌, ◌≤◌
 from reals.Field.Size use whole_mono
 from reals.Rational.Rat use ◌//◌
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- The two gaps have the same sign, and the second is small if the first is.
-pub implied : {n : ℕ} {gap limit : ℝ} (result : Option Bool) (other most : ℝ)
+pub implied : {n : ℕ} {gap limit : ℝ} (result : Option Bol) (other most : ℝ)
     → Tells n result gap limit
     → (other ≤ 𝟘 → gap ≤ 𝟘) × (𝟘 ≤ other → 𝟘 ≤ gap)
     → (In 𝟘 (rat (1 // (2 ^ 4096))) (unit n) → gap ≤± limit → other ≤± most)
@@ -41,7 +41,7 @@ implied (some true) _ _ it signs _ = λ h. it (signs.0 h)
 implied (some false) _ _ it signs _ = λ h. it (signs.1 h)
 implied {n} none _ _ it _ size = λ h. size (unit-tiny n h) (it h)
 
-pub divided_by : {n : ℕ} {gap limit : ℝ} (result : Option Bool) (factor other most : ℝ)
+pub divided_by : {n : ℕ} {gap limit : ℝ} (result : Option Bol) (factor other most : ℝ)
     → Tells n result gap limit
     → ¬ (factor ≤ 𝟘)
     → gap - factor * other ≤± 𝟘
@@ -55,11 +55,11 @@ divided_by result factor other most it positive is size =
         cancel_size factor other most positive
           (lin (h & is & size tiny h) (reify atom) unfold follows in tt)
 
-pub signed_size : (s : Bool) (x e : ℝ) → x ≤± e → signed s x ≤± e
+pub signed_size : (s : Bol) (x e : ℝ) → x ≤± e → signed s x ≤± e
 signed_size false _ _ h = h
 signed_size true _ _ h = lin h (reify atom) unfold follows in tt
 
-pub reversed : {n : ℕ} {gap limit : ℝ} (flips : Bool) (result : Option Bool)
+pub reversed : {n : ℕ} {gap limit : ℝ} (flips : Bol) (result : Option Bol)
     → Tells n result gap limit
     → Tells n (flipped flips result) (signed flips gap) limit
 reversed false none it = it
@@ -68,7 +68,7 @@ reversed true none it = λ h. lin (it h) (reify atom) unfold follows in tt
 reversed true (some true) it = λ h. it (lin h (reify atom) unfold follows in tt)
 reversed true (some false) it = λ h. it (lin h (reify atom) unfold follows in tt)
 
-mod _ {n : ℕ} (result : Option Bool) (x y c : ℝ) (range : In 𝟘 (whole (2 ^ 4000)) c) where
+mod _ {n : ℕ} (result : Option Bol) (x y c : ℝ) (range : In 𝟘 (whole (2 ^ 4000)) c) where
   slight : In 𝟘 (rat (1 // (2 ^ 4096))) (unit n) → In 𝟘 (rat (1 // 4)) (c * unit n)
   slight tiny = lin (range ✕ tiny.0 & tiny) (reify atom) unfold follows in tt
 
@@ -138,13 +138,13 @@ by_logarithm {n} it x e full (near, small) =
         & sign ✕ small)
       (reify atom) unfold follows in tt
 
-abbrev Sorts : ℕ → (lost : ℕ) (left right : List ℕ) → Option Bool → Type 0
+abbrev Sorts : ℕ → (lost : ℕ) (left right : List ℕ) → Option Bol → Type 0
 Sorts n lost left right (some true) = SurelyExceeds n left right lost true
 Sorts n lost left right (some false) = SurelyExceeds n right left lost true
 Sorts n lost left right none =
     SurelyExceeds n left right lost false × SurelyExceeds n right left lost false
 
-pub compares : (n : ℕ) (left right : Scaled) (lost : ℕ) (a b : List ℕ) (result : Option Bool)
+pub compares : (n : ℕ) (left right : Scaled) (lost : ℕ) (a b : List ℕ) (result : Option Bol)
     → Halves n left.0 (left.1 -ℕ right.1) a
     → Halves n right.0 (right.1 -ℕ left.1) b
     → Sorts n lost a b result
@@ -170,7 +170,7 @@ aligned {v = v} {e = e} it shift k sum (near, _) =
         & by (v * whole (2 ^ k)) (part-is shift))
       (reify atom) unfold follows in tt
 
-pub compared : {n lost : ℕ} (left right : Scaled) (result : Option Bool) (v w e : ℝ)
+pub compared : {n lost : ℕ} (left right : Scaled) (result : Option Bol) (v w e : ℝ)
     → Compares n left right lost result
     → Stands n left v e
     → Stands n right w e
@@ -198,7 +198,7 @@ compared {n} {lost} left right result v w e it first second (few, margin) =
             & aligned right (right.1 -ℕ left.1) least omega second)
           (reify atom) unfold follows in tt
 
-    told : (result : Option Bool)
+    told : (result : Option Bol)
         → Compares n left right lost result
         → Tells n result (v * scale - w * scale) (whole (2 ^ 2400) * unit n * w * scale)
     told (some true) it =

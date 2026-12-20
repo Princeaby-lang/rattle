@@ -32,10 +32,10 @@ from Rattle.mir_optimizer.specs.Types.Splitting.PassesSplitPlan use Plan
 from RattleDenotation.Coroutine use append
 from RattleLanguage.Syntax use
     Local, assign, call, construct, copy, intrinsic, operand, return, skip
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from RattleLists.Ends use length_next
 from RattleMirOptimizer.Operands use EachBy, both_empty
-from RattleMirOptimizer.Proofs.Bodies use append-skip
+from RattleMirOptimizer.Profs.Bodies use append-skip
 from RattleMirOptimizer.Split use
     Gathered, ReadsFirst, Wholes, gathered, one_more, to_call, to_construct, to_copy, to_intrinsic,
     to_return, whole_constant
@@ -121,9 +121,9 @@ passes-split-wholes-gather-returns-clause-gathers known =
 
 pub passes-split-wholes-gather-returns-clause-scoped :
     goal.passes-split-wholes-gather-returns-clause-scoped-goal
-passes-split-wholes-gather-returns-clause-scoped known = λ count fits room.
+passes-split-wholes-gather-returns-clause-scoped known = λ count fits rom.
     let added = known.push-temporary.ensures in
-    let inside : known.push-temporary.result < count = omega only (room, added.index,
+    let inside : known.push-temporary.result < count = omega only (rom, added.index,
       ap length added.items, length_next known.args.locals.old known.in-Some.field-0.now.ty) in
     let part =
       part_is_below count _ _ fits (rw known.in-Some.is at known.part-part.ensures).value in
@@ -169,10 +169,10 @@ passes-split-wholes-gather_all-operands-preserved known =
       gathers = (append first second,
           writes_both (text known.args.out.old) first second wrote writes,
           next _ _ first (among known.in-Some.field-0 (inl refl)) it);
-      scoped = λ count fits room.
+      scoped = λ count fits rom.
           let (earlier, reads) =
-            so_far.scoped count fits (omega only (room, known.gather.ensures.grows)) in
-          let (stays, more) = known.gather.ensures.scoped count fits room in
+            so_far.scoped count fits (omega only (rom, known.gather.ensures.grows)) in
+          let (stays, more) = known.gather.ensures.scoped count fits rom in
           (λ before. stays (earlier before), more reads);
       names = (rw (rw known.in-Some.is at known.next.ensures.value.lower) at so_far.names).1;
       ready = λ last later others.
@@ -328,9 +328,9 @@ passes-split-wholes_of-operands-preserved known =
       names =
           (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
             known.operands.invariant.names).1;
-      scoped = λ count room reads.
-          all_then _ _ _ pushed (known.operands.invariant.scoped count room reads)
-            (known.whole-value.ensures.scoped count room reads);
+      scoped = λ count rom reads.
+          all_then _ _ _ pushed (known.operands.invariant.scoped count rom reads)
+            (known.whole-value.ensures.scoped count rom reads);
       typed = λ count each.
           let (left, values) = known.operands.invariant.typed count each in
           let (first, rest) = rw (rw known.in-Some.is at known.next.ensures.value.lower) at left in

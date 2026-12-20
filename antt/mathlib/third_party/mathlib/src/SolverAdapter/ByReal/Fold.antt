@@ -16,7 +16,7 @@ from mathlib.Algebra.Group.Semigroup use mul_comm
 from mathlib.Algebra.GroupWithZero.Basic use zpow-add₀
 from mathlib.Algebra.GroupWithZero.Defs use mul-inv_cancel_left₀
 from mathlib.Algebra.GroupWithZero.Units.Basic use zpow-sub₀
-from mathlib.Algebra.Order.Floor.Defs use ⌊◌⌋, ⌊◌⌋₊
+from mathlib.Algebra.Order.Flor.Defs use ⌊◌⌋, ⌊◌⌋₊
 from mathlib.Algebra.Order.Group.Unbundled.Abs use
     abs-neg, abs_of_nonneg, abs_of_nonpos, abs_of_pos, ∣◌∣
 from mathlib.Algebra.Order.Group.Unbundled.Basic use neg_nonneg, sub_nonneg
@@ -53,7 +53,7 @@ from mathlib.SolverAdapter.Reading use found as searched, terms, ◌⨾◌
 from solver.Algebra use Holds
 from solver.Exponent use exps
 from solver.FieldSimp use cast_pos
-use solver.NormNum.Root
+use solver.NormNum.Rot
 use solver.Numbers.Q
 from solver.Numbers.Q use Q, frac
 use solver.Numbers.Z
@@ -61,17 +61,17 @@ from solver.Numbers.Z use Z, neg_suc, pos
 from solver.Ordered use char_zero
 use solver.Poly
 from solver.Poly use Exp, Exps, Mono, by_order, cast, factor, nil, term, unit
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 mod Complex where
   pub from mathlib.Basic.Complex.Basic.Complex use ext, mk, mul-im, mul-re
 mod Int where
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use floor-add-int_cast, floor-eq_iff, floor-int_cast
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use flor-add-int_cast, flor-eq_iff, flor-int_cast
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-nat_cast, cast-neg, cast-neg_succ, cast-sub
   pub from mathlib.Base.Int.Int use rec
 mod Nat where
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use floor-nat_cast
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use flor-nat_cast
 mod Real where
   pub from mathlib.Analysis.Complex.Exponential.Real use exp, exp-zero
   pub from mathlib.Analysis.Complex.Trigonometric.Real use
@@ -81,10 +81,10 @@ mod Real where
   pub from mathlib.Analysis.SpecialFunctions.Pow.Real.Real use one-rpow, rpow-int_cast, sqrt-eq-rpow
   pub from mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan.Real use arctan, arctan-zero
 
-abbrev pub evident : P → Bool
+abbrev pub evident : P → Bol
 evident p = Cone.is_nonneg (sign p)
 
-abbrev pub positive : P → Bool
+abbrev pub positive : P → Bol
 positive p = Cone.is_pos (sign p)
 
 -- ---- not trusted: the candidates that `fold` and `turned` test
@@ -100,13 +100,13 @@ bound (term c unit p) = nil
 bound (term c (factor b e k m) p) = term c (factor b e k m) (bound p)
 
 abbrev pub below : P → P
-below x = Cone.add (bound x) (constant (Q.of_int (Numbers.floor (free x))))
+below x = Cone.add (bound x) (constant (Q.of_int (Numbers.flor (free x))))
 
 abbrev pub half : Mono Q → Mono Q
 half unit = unit
 half (factor b e k m) = factor b e (k N./ 2) (half m)
 
--- the next terms of the root r of x, whose first term is c * m
+-- the next terms of the rot r of x, whose first term is c * m
 abbrev pub more : ℕ → Q → Mono Q → P → P → P
 more zero c m x r = r
 more (suc f) c m x r = elim (Cone.sub x (Cone.mul r r)) [
@@ -117,11 +117,11 @@ more (suc f) c m x r = elim (Cone.sub x (Cone.mul r r)) [
   ]
 ]
 
-abbrev pub root : P → P
-root nil = nil
-root (term c m nil) = term (Numbers.root c) (half m) nil
-root (term c m (term d n q)) =
-    let a = Numbers.root c in
+abbrev pub rot : P → P
+rot nil = nil
+rot (term c m nil) = term (Numbers.rot c) (half m) nil
+rot (term c m (term d n q)) =
+    let a = Numbers.rot c in
     elim (evident (term c m nil)) [
       | true ↦ more 3 a (half m) (term c m (term d n q)) (term a (half m) nil)
       | false ↦ nil
@@ -137,7 +137,7 @@ exponent nil = []
 exponent (term (frac (pos (suc a)) d) m p) = (a, variables m) ∷ exponent p
 exponent (term c m p) = exponent p
 
-abbrev pub is_empty : Exps → Bool
+abbrev pub is_empty : Exps → Bol
 is_empty [] = true
 is_empty (x ∷ s) = false
 
@@ -152,18 +152,18 @@ squares (suc f) (p ∷ l) n = elim (n N.% (p N.* p)) [
 
 abbrev pub square_part : ℕ → Q
 square_part n =
-    let r = Root.sqrt n in
+    let r = Rot.sqrt n in
     Q.of_nat (by_order (N.compare (r N.* r) n) (squares 1200 [ 2, 3, 5, 7 ] n) r 1)
 
--- what comes out of a square root
+-- what comes out of a square rot
 abbrev pub outside : P → Q
 outside nil = Q.one
 outside (term (frac a d) unit nil) = Q.mul (square_part (Z.abs a N.* suc d)) (frac Z.one d)
 outside (term (frac a d) m p) = Q.mul (square_part (Z.abs a)) (Q.inv (square_part (suc d)))
 
 -- ---- what is computed
-abbrev pub floor_of : P → Table.N
-floor_of x =
+abbrev pub flor_of : P → Table.N
+flor_of x =
     let w = below x in
     (whole [] w && (evident (Cone.sub x w) && positive (Cone.sub (Cone.add w unity) x)), w)
 
@@ -176,12 +176,12 @@ raised x y =
         && (is_empty s || (is_empty t || Cone.is_nonzero (sign x))),
       Cone.mul (power x s) (invert (power x t)))
 
-abbrev pub is_half : P → Bool
+abbrev pub is_half : P → Bol
 is_half y = same (Cone.add y y) unity
 
 abbrev pub sqrt_of : P → Table.N
 sqrt_of x =
-    or_else (evident (minus x), nil) λ _. let r = root x in (evident r && same (Cone.mul r r) x, r)
+    or_else (evident (minus x), nil) λ _. let r = rot x in (evident r && same (Cone.mul r r) x, r)
 
 -- the parts of (x + y i) ^ n
 abbrev pub pow_parts : P → P → ℕ → P × P
@@ -194,7 +194,7 @@ pow_parts x y (suc n) =
 abbrev pub small : P → ℕ
 small z = N.min (Z.abs (Q.num (lead z))) 64
 
-abbrev pub is_small : P → Bool
+abbrev pub is_small : P → Bol
 is_small z = same (constant (Q.of_nat (small z))) z
 
 abbrev pub fold : Fn → P → P → P → Table.N
@@ -211,7 +211,7 @@ fold Fn.cos x y z = (is_nil x, unity)
 fold Fn.rpow x y z =
     or_else (same x unity, unity) λ _. when (is_half y) (λ _. sqrt_of x) λ _. raised x y
 fold Fn.zpow x y z = or_else (same x unity, unity) λ _. raised x y
-fold Fn.floor x y z = floor_of x
+fold Fn.flor x y z = flor_of x
 fold Fn.re_pow x y z =
     when (is_small z) (λ _. (true, (pow_parts x y (small z)).0)) λ _. (false, nil)
 fold Fn.im_pow x y z =
@@ -225,19 +225,19 @@ as_is f x y z = (Q.one, key (f, 0) x y z)
 abbrev pub upright : P → P
 upright x = cond (Q.is_pos (lead x)) x (minus x)
 
-abbrev pub in_order : P → P → Bool
+abbrev pub in_order : P → P → Bol
 in_order x y = by_order (Poly.order_poly Q.numbers x y) true true false
 
 abbrev pub whole_part : P → P
-whole_part y = constant (Q.of_int (Numbers.floor (free y)))
+whole_part y = constant (Q.of_int (Numbers.flor (free y)))
 
 -- A number to the power y is its power at the whole number k in y, times its power at the rest.
-abbrev pub shifts : P → P → Bool
+abbrev pub shifts : P → P → Bol
 shifts x k =
     let n = raised x k in positive x && (whole [] k && (n.0 && same n.1 (constant (lead n.1))))
 
-abbrev pub root_turned : P → P → P → Q × Key
-root_turned x y z =
+abbrev pub rot_turned : P → P → P → Q × Key
+rot_turned x y z =
     let r = outside x in
     cond (Q.is_pos r) (r, key (Fn.sqrt, 0) (scale (Q.inv (Q.mul r r)) x) y z) (as_is Fn.sqrt x y z)
 
@@ -246,8 +246,8 @@ turned Fn.abs i x y z =
     let c = lead (upright x) in
     cond (Q.is_pos c) (c, key (Fn.abs, 0) (scale (Q.inv c) (upright x)) y z) (as_is Fn.abs x y z)
 turned Fn.max i x y z = cond (in_order x y) (as_is Fn.max x y z) (as_is Fn.max y x z)
-turned Fn.sqrt i x y z = root_turned x y z
-turned Fn.rpow i x y z = when (is_half y) (λ _. root_turned x nil z) λ _. as_is Fn.rpow x y z
+turned Fn.sqrt i x y z = rot_turned x y z
+turned Fn.rpow i x y z = when (is_half y) (λ _. rot_turned x nil z) λ _. as_is Fn.rpow x y z
 turned Fn.sin i x y z =
     cond (Q.is_pos (lead x)) (as_is Fn.sin x y z) (Q.minus_one, key (Fn.sin, 0) (minus x) y z)
 turned Fn.cos i x y z = as_is Fn.cos (upright x) y z
@@ -281,19 +281,19 @@ whole_of_int =
       λ n. (neg_suc n, sym (Int.cast-neg_succ n))
 
 mod _ {x w : ℝ} (u : Whole F O w) where
-  pub floor-eq : 𝟘 ≤ x - w → 𝟘 < w + 𝟙 - x → ℤ↑ ⌊ x ⌋ ≡ w
-  floor-eq h k =
+  pub flor-eq : 𝟘 ≤ x - w → 𝟘 < w + 𝟙 - x → ℤ↑ ⌊ x ⌋ ≡ w
+  flor-eq h k =
       let (a, e) = int_of_Whole u in
       ap ℤ↑ (
-        Int.floor-eq_iff.1 (linarith (over_field ℝ ⨾ h ⨾ e) (reify terms) searched tt,
+        Int.flor-eq_iff.1 (linarith (over_field ℝ ⨾ h ⨾ e) (reify terms) searched tt,
           linarith (over_field ℝ ⨾ k ⨾ e) (reify terms) searched tt))
       ∙ e
 
-  pub floor-add : ⌊ x + w ⌋ ≡ ⌊ x ⌋ + ⌊ w ⌋
-  floor-add = let (a, e) = int_of_Whole u in rw (← e, Int.floor-add-int_cast, Int.floor-int_cast)
+  pub flor-add : ⌊ x + w ⌋ ≡ ⌊ x ⌋ + ⌊ w ⌋
+  flor-add = let (a, e) = int_of_Whole u in rw (← e, Int.flor-add-int_cast, Int.flor-int_cast)
 
   pub rpow-whole : x ^ w ≡ x ^ ⌊ w ⌋
-  rpow-whole = let (a, e) = int_of_Whole u in rw (← e, Int.floor-int_cast, Real.rpow-int_cast)
+  rpow-whole = let (a, e) = int_of_Whole u in rw (← e, Int.flor-int_cast, Real.rpow-int_cast)
 
 cast-sub : (a b : ℕ) → ℤ↑ {R = ℝ} (↑ℤ a - ↑ℤ b) ≡ ℕ↑ a - ℕ↑ b
 cast-sub a b = Int.cast-sub _ _ ∙ ap₂ ◌-◌ (Int.cast-nat_cast a) (Int.cast-nat_cast b)
@@ -329,7 +329,7 @@ zpow-shift : (a b w : ℝ) → 𝟘 < a → Whole F O w → a ^ ⌊ w ⌋ * a ^ 
 zpow-shift a b w h u =
     mul_comm _ _
     ∙ sym (zpow-add₀ (ne_of_gt h) _ _)
-    ∙ ap (a ^◌) (sym (floor-add u) ∙ ap (λ t. ⌊ t ⌋) (sub-add_cancel b w))
+    ∙ ap (a ^◌) (sym (flor-add u) ∙ ap (λ t. ⌊ t ⌋) (sub-add_cancel b w))
 
 once : (x : ℝ) → Q.cast F Q.one * x ≡ x
 once x = ap (◌* x) (Cone.φ F O).cast-one ∙ one-mul x
@@ -372,19 +372,19 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
       → Reads (or_else n k) x
   Reads-else = Table.Reads-or_else F O (apply V ν) τ υ
 
-  Reads-floor : (x : P) → Reads (floor_of x) (ℤ↑ ⌊ v x ⌋)
-  Reads-floor x t =
+  Reads-flor : (x : P) → Reads (flor_of x) (ℤ↑ ⌊ v x ⌋)
+  Reads-flor x t =
       let w = below x in
       let a = halves (whole [] w) _ t in
       let b = halves (evident (Cone.sub x w)) _ a.1 in
       sym (
-        floor-eq (of_whole F O τ υ [] tt w a.0)
+        flor-eq (of_whole F O τ υ [] tt w a.0)
           (subst (𝟘 ≤◌) (Cone.v-sub F O τ υ x w) (nonneg _ b.0))
           (subst (𝟘 <◌)
             (Cone.v-sub F O τ υ _ x ∙ ap (◌- v x) (Cone.v-add F O τ υ w unity ∙ ap (v w +◌) v-one))
             (above_zero _ b.1)))
 
-  parts : (x : ℝ) (s t : Exps) (b : Bool)
+  parts : (x : ℝ) (s t : Exps) (b : Bol)
       → (Holds b → x ≢ 𝟘)
       → Holds (is_empty s || (is_empty t || b))
       → x ^ (↑ℤ exps υ s - ↑ℤ exps υ t) ≡ x ^ exps υ s * (x ^ exps υ t) ⁻¹
@@ -410,7 +410,7 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
           (Cone.v-invert F O τ υ (power x t) ∙ ap (◌⁻¹) (Numbers.value-power F O τ υ x t))
       ∙ sym (parts (v x) s t (Cone.is_nonzero (sign x)) (not-zero x) a.1)
       ∙ ap (v x ^◌) (
-          sym (ap (λ w. ⌊ w ⌋) (exponent-eq s t y a.0 ∙ sym (cast-sub _ _)) ∙ Int.floor-int_cast _))
+          sym (ap (λ w. ⌊ w ⌋) (exponent-eq s t y a.0 ∙ sym (cast-sub _ _)) ∙ Int.flor-int_cast _))
 
   Reads-rpow : (x y : P) → Reads (raised x y) (v x ^ v y)
   Reads-rpow x y u =
@@ -421,11 +421,11 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
         subst (Whole F O) (cast-sub _ _ ∙ sym e) (whole_of_int (↑ℤ exps υ s - ↑ℤ exps υ t)) in
       Reads-zpow x y u ∙ sym (rpow-whole w)
 
-  Reads-root : (x : P) → Reads (sqrt_of x) (√ v x)
-  Reads-root x =
+  Reads-rot : (x : P) → Reads (sqrt_of x) (√ v x)
+  Reads-rot x =
       Reads-else (evident (minus x), nil) _ (λ t. sym (Real.sqrt-eq-zero_of_nonpos (nonpos x t)))
         λ t.
-          let r = root x in
+          let r = rot x in
           let u = halves (evident r) _ t in
           sym (
             ap (λ w. √ w) (sym (of_same _ x u.1) ∙ Cone.v-mul F O τ υ r r)
@@ -458,7 +458,7 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
       let e =
         sym (of_same _ z t) ∙ Cone.v-constant F O τ υ (Q.of_nat n) ∙ (Cone.φ F O).cast-nat n in
       v-pow_parts x y n
-      ∙ ap (Complex.mk (v x) (v y) ^◌) (sym (ap (λ w. ⌊ w ⌋₊) e ∙ Nat.floor-nat_cast n))
+      ∙ ap (Complex.mk (v x) (v y) ^◌) (sym (ap (λ w. ⌊ w ⌋₊) e ∙ Nat.flor-nat_cast n))
 
   Reads-fold :
       (f : Fn) (i : ℕ) (x y z : P) → Reads (fold f x y z) (function V ν f i (v x) (v y) (v z))
@@ -475,7 +475,7 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
       Reads-else (is_nil x, y) _
         (λ t. sym (Casts.if_yes (𝟘 ≡ᵖ v x) (v y) (v z) (in_eq (sym (of_is_nil x t)))))
         λ t. sym (Casts.if_no (𝟘 ≡ᵖ v x) (v y) (v z) λ e. not-zero x t (sym (out_eq e)))
-  Reads-fold Fn.sqrt i x y z = Reads-root x
+  Reads-fold Fn.sqrt i x y z = Reads-rot x
   Reads-fold Fn.exp i x y z = λ t. v-one ∙ sym (ap Real.exp (of_is_nil x t) ∙ Real.exp-zero)
   Reads-fold Fn.log i x y z = λ t. sym (
       of_or (is_nil x) _ t (λ u. ap Real.log (of_is_nil x u) ∙ Real.log-zero)
@@ -486,13 +486,13 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
   Reads-fold Fn.rpow i x y z =
       Reads-else (same x unity, unity) _
         (λ t. v-one ∙ sym (ap (◌^ v y) (of_same x unity t ∙ v-one) ∙ Real.one-rpow _))
-        (Cone.by_when (λ n. Reads n (v x ^ v y)) (is_half y) (λ t u. Reads-root x u ∙ at_half x y t)
+        (Cone.by_when (λ n. Reads n (v x ^ v y)) (is_half y) (λ t u. Reads-rot x u ∙ at_half x y t)
           λ _. Reads-rpow x y)
   Reads-fold Fn.zpow i x y z =
       Reads-else (same x unity, unity) _
         (λ t. v-one ∙ sym (ap (◌^ ⌊ v y ⌋) (of_same x unity t ∙ v-one) ∙ one-zpow _))
         (Reads-zpow x y)
-  Reads-fold Fn.floor i x y z = Reads-floor x
+  Reads-fold Fn.flor i x y z = Reads-flor x
   Reads-fold Fn.re_pow i x y z =
       Cone.by_when (λ n. Reads n (function V ν Fn.re_pow i (v x) (v y) (v z))) (is_small z)
         (λ t _ j. (at_small x y z t j).re) λ _. absurd
@@ -512,8 +512,8 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
   v-over : (c : Q) (x : P) → v (scale (Q.inv c) x) ≡ (Q.cast F c) ⁻¹ * v x
   v-over c x = Cone.v-scale F O τ υ (Q.inv c) x ∙ ap (◌* v x) (Q.cast-inv F (char_zero O) c)
 
-  Turns-root : (x y z : P) → Turns (√ v x) (root_turned x y z)
-  Turns-root x y z =
+  Turns-rot : (x y z : P) → Turns (√ v x) (rot_turned x y z)
+  Turns-rot x y z =
       let r = outside x in
       Cone.by_test (Turns (√ v x)) (Q.is_pos r)
         (λ t.
@@ -534,9 +534,9 @@ mod _ (V : Values) (ν : ℕ → Type 0) (τ : List ℝ) (υ : List ℕ) where
         λ _. once _
   Turns-turned Fn.max i x y z =
       Cone.by_test (Turns (max (v x) (v y))) (in_order x y) (λ _. once _) λ _. once _ ∙ max_comm _ _
-  Turns-turned Fn.sqrt i x y z = Turns-root x y z
+  Turns-turned Fn.sqrt i x y z = Turns-rot x y z
   Turns-turned Fn.rpow i x y z =
-      Cone.by_when (Turns (v x ^ v y)) (is_half y) (λ t. Turns-root x nil z ∙ at_half x y t)
+      Cone.by_when (Turns (v x ^ v y)) (is_half y) (λ t. Turns-rot x nil z ∙ at_half x y t)
         λ _. once _
   Turns-turned Fn.sin i x y z =
       Cone.by_test (Turns (Real.sin (v x))) (Q.is_pos (lead x)) (λ _. once _)

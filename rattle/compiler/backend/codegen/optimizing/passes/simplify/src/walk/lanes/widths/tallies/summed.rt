@@ -9,11 +9,11 @@ ghost { from Rattle.mid.types use BinOp, LaneOp };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
 ghost {
   from Rattle.simplify.specs.Walk.Told.Summed use
-    BitsOf, Joined as Joined_, Looked, Most as Most_, SumOf, Summing
+    BitsOf, Joined as Joined_, Loked, Most as Most_, SumOf, Summing
 };
 ghost { from RattleLemmas.Tests use Passes as T };
 
-use crate::walk::lanes::choosing::masks::{defined, is_word};
+use crate::walk::lanes::chosing::masks::{defined, is_word};
 use crate::walk::lanes::widths::tallies::{base_of, on_base};
 use crate::walk::lanes::{Line, beside, sides};
 use crate::walk::state::{Stage, Walk};
@@ -44,15 +44,15 @@ fn bits_in(word: u64) -> u64
     (quarters | quarters >> 8) & MAX_BYTE
 }
 
-/// The bits that a byte of the word may have, if a look-up in a known table wrote it.
-fn looked_up(w: &Walk, a: Operand) -> u64
+/// The bits that a byte of the word may have, if a lok-up in a known table wrote it.
+fn loked_up(w: &Walk, a: Operand) -> u64
     requires { WalkOk w.now × Live (out_of w.now) a }
-    ensures { Looked w.now a result }
+    ensures { Loked w.now a result }
 {
     let Some(line) = defined(w, a) else {
         return MAX_BYTE;
     };
-    let LaneOp::Lookup { .. } = line.op else {
+    let LaneOp::Lokup { .. } = line.op else {
         return MAX_BYTE;
     };
     let table = w.t.values.known_of(line.lhs);
@@ -63,16 +63,16 @@ fn looked_up(w: &Walk, a: Operand) -> u64
     }
 }
 
-/// A number that no byte of the word passes, by one look-up or an `Or` of two.
-fn most_looked_up(w: &Walk, a: Operand) -> u64
+/// A number that no byte of the word passes, by one lok-up or an `Or` of two.
+fn most_loked_up(w: &Walk, a: Operand) -> u64
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { Most_ w.now a result }
 {
     match defined(w, a) {
         Some(line) if lanes::same(line.op, LaneOp::Each { op: BinOp::Or }) => {
-            looked_up(w, line.lhs) | looked_up(w, line.rhs)
+            loked_up(w, line.lhs) | loked_up(w, line.rhs)
         }
-        _ => looked_up(w, a),
+        _ => loked_up(w, a),
     }
 }
 
@@ -88,7 +88,7 @@ fn most(w: &Walk, a: Operand) -> u64
             Some(line) if depth > 0 && lanes::same(line.op, ADD) && line.w == Width::W8 => {
                 terms.enter_both(line.lhs, line.rhs);
             }
-            _ => total = (total + most_looked_up(w, term)).min(MAX_BYTE),
+            _ => total = (total + most_loked_up(w, term)).min(MAX_BYTE),
         }
     }
     total
@@ -116,7 +116,7 @@ fn summing(w: &Walk, a: Operand) -> Option<Line>
     }
 }
 
-fn adds_words(line: Line) -> bool
+fn adds_words(line: Line) -> bol
     ensures { T result → (line.op ≡ LaneOp.Each BinOp.Add) × (line.w ≡ Width.W64) }
 {
     lanes::same(line.op, ADD) && line.w == Width::W64

@@ -76,7 +76,7 @@ enum Place {
 struct Lift {
     /// the new arguments stand before g's argument q
     q: usize,
-    /// the parent's root split
+    /// the parent's rot split
     k: usize,
     recs: Vec<(Vec<Place>, Term)>,
 }
@@ -130,16 +130,16 @@ pub(crate) fn spine(ty: &Term) -> (Vec<PiBinder>, &Term) {
 /// An application of a function found inside a term.
 pub(crate) struct Found<'t> {
     pub(crate) args: &'t Args,
-    /// the number of binders between the root and it
+    /// the number of binders between the rot and it
     pub(crate) depth: usize,
     /// whether it stands inside a pattern-matching λ's clause (a binder even where the clause
     /// binds nothing)
-    in_pattern_lambda: bool,
+    in_pattern_lambda: bol,
 }
 
 /// Every application of f inside t, which stands under 'depth' binders.
 pub(crate) fn calls<'t>(t: &'t Term, f: &QName, depth: usize, out: &mut Vec<Found<'t>>) {
-    fn walk<'t>(t: &'t Term, f: &QName, depth: usize, inside: bool, out: &mut Vec<Found<'t>>) {
+    fn walk<'t>(t: &'t Term, f: &QName, depth: usize, inside: bol, out: &mut Vec<Found<'t>>) {
         let args_of = |args: &'t Args, out: &mut Vec<Found<'t>>| {
             for a in args {
                 walk(&a.value, f, depth, inside, out);
@@ -215,9 +215,9 @@ pub(crate) fn bare(t: &Term, n: usize, under: usize) -> Option<usize> {
     }
 }
 
-/// The parent's root split: the leftmost argument at which every clause has a data constructor's
-/// pattern or a number (as emit/unlift.rs root_split reads it; antt's exact-split choice).
-fn root_split(lib: &Library, cs: &[Clause]) -> Option<usize> {
+/// The parent's rot split: the leftmost argument at which every clause has a data constructor's
+/// pattern or a number (as emit/unlift.rs rot_split reads it; antt's exact-split choice).
+fn rot_split(lib: &Library, cs: &[Clause]) -> Option<usize> {
     let data_constructor = |c: &QName| match lib.entries.get(c).map(|e| &e.defn) {
         Some(Defn::DataCons { data, .. }) => matches!(
             lib.entries.get(data).map(|e| &e.defn),
@@ -282,7 +282,7 @@ fn pmatch(lib: &Library, pat: &Term, depth: usize, target: &Term, sol: &mut Hash
 
 /// The places of a call 'p args' that stands, not under a binder, in clause c of g: g has the
 /// binders gb, its new arguments go before argument q, the parent has the binders pb and its
-/// root split at k.
+/// rot split at k.
 fn classify(
     lib: &Library,
     gb: &[PiBinder],
@@ -373,7 +373,7 @@ fn classify(
 
 /// Ok(None): g has no call of its parent on a copy of a recursive field that this pass can see
 /// (none at all, or no clause that calls g fills one of its own arguments with a field of the
-/// constructor matched at its function's root split): nothing is said, the hole's own text stands.
+/// constructor matched at its function's rot split): nothing is said, the hole's own text stands.
 fn plan(lib: &Library, g: &QName, own: usize) -> Result<Option<(QName, usize, Lift)>, String> {
     let Some(gcs) = clauses_of(lib, g) else {
         return Ok(None);
@@ -386,7 +386,7 @@ fn plan(lib: &Library, g: &QName, own: usize) -> Result<Option<(QName, usize, Li
         _ => None,
     };
     // the parent's clause: among the clauses whose bodies call g, the first that fills one of g's
-    // own arguments with a field of the constructor it matches at its function's root split
+    // own arguments with a field of the constructor it matches at its function's rot split
     let mut parent: Option<(QName, usize, usize, usize, Vec<usize>)> = None;
     'callers: for f in &lib.order {
         if f == g {
@@ -421,7 +421,7 @@ fn plan(lib: &Library, g: &QName, own: usize) -> Result<Option<(QName, usize, Li
                 m += 1;
             }
             let q = m + own;
-            let Some(k) = root_split(lib, fcs) else {
+            let Some(k) = rot_split(lib, fcs) else {
                 continue;
             };
             if q > n {
@@ -540,7 +540,7 @@ fn plan(lib: &Library, g: &QName, own: usize) -> Result<Option<(QName, usize, Li
                         .into(),
                 );
             }
-            // likewise an interval variable or an 'IsOne' proof, which they write in their own ways
+            // likewise an interval variable or an 'IsOne' prof, which they write in their own ways
             let cubical = |t: &Term| matches!(t, Term::Def(d, _) if d.text.contains("Primitive.Cubical") || d.text.contains("Builtin.Cubical"));
             if places
                 .iter()
@@ -548,7 +548,7 @@ fn plan(lib: &Library, g: &QName, own: usize) -> Result<Option<(QName, usize, Li
                 .any(|(pl, (dom, _))| matches!(pl, Place::Varying(_)) && cubical(&dom.value))
             {
                 return Err(
-                    "an argument of the call that the with-clause supplies is an interval variable or a cubical primitive's proof"
+                    "an argument of the call that the with-clause supplies is an interval variable or a cubical primitive's prof"
                         .into(),
                 );
             }

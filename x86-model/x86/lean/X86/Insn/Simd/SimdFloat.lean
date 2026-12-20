@@ -77,8 +77,8 @@ def compareLowest (kind : CompareKind) (p : Precision) (left : VReg) (right : Sc
 def SimdFloat.run : SimdFloat → Sem Unit
   | .scalar op p v => v.run p.precision (op.apply p.precision)
   | .packed op p v => v.run p (op.apply p)
-  | .sqrtScalar p v => v.run p.precision (squareRoot p.precision)
-  | .sqrtPacked p v => v.run p (squareRoot p)
+  | .sqrtScalar p v => v.run p.precision (squareRot p.precision)
+  | .sqrtPacked p v => v.run p (squareRot p)
   | .fmaScalar op order p v =>
     (v.operands FloatScalar.source p.precision.lane).runLowest v.rounding (·.dst) p.precision
       (order.apply op p.precision)

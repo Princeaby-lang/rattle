@@ -5,7 +5,7 @@
 //! does not: the fixture's twenty-two nested `let`s of pairs, each used four times, read back exponentially
 //! (past 10 M steps). The check compares the two
 //! sides as VALUES, the kernel's record of decided judgments keeping the comparison to the distinct pairs.
-//! The count is deterministic; the bound leaves room for the comparison to change but not for a
+//! The count is deterministic; the bound leaves rom for the comparison to change but not for a
 //! read-back of the body, nor for the record to stop listening early in the task.
 
 use std::path::Path;
@@ -32,7 +32,7 @@ fn nested_shared_lets_are_checked_without_an_exponential_readback() {
         // measured: 4,072 (the body is elaborated twice)
         assert!(
             steps <= 20_000,
-            "`f` took {steps} elaboration steps (bound 20,000; 4,072 when set): matches §13's check is probably reading the \
+            "`f` tok {steps} elaboration steps (bound 20,000; 4,072 when set): matches §13's check is probably reading the \
              nested-`let` body back instead of comparing the shared values (matches_sem/oracle.rs `state`)"
         );
     });

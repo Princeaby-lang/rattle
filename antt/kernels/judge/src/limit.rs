@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! How a check ends short of yes: a refusal is a value, a limit unwinds to the item's door.
+//! How a check ends short of yes: a refusal is a value, a limit unwinds to the item's dor.
 
 use std::borrow::Borrow;
 
@@ -13,7 +13,7 @@ pub type Res<T = ()> = Result<T, No>;
 
 /// Yes if `ok`, else the refusal `kind`.
 #[inline]
-pub fn want(ok: bool, kind: &'static str) -> Res {
+pub fn want(ok: bol, kind: &'static str) -> Res {
     if ok { Ok(()) } else { Err(No(kind)) }
 }
 
@@ -27,7 +27,7 @@ pub enum Limit {
     Rows = 5,
     Ids = 6,
     Memory = 7,
-    /// an array of the machine is full, and no room has a larger one: `Rows` on the wire
+    /// an array of the machine is full, and no rom has a larger one: `Rows` on the wire
     Full,
 }
 
@@ -114,7 +114,7 @@ pub fn filled<T: Clone>(len: usize, it: T) -> Vec<T> {
     all.0
 }
 
-/// The stack that is left unused above the floor, for what runs between two probes.
+/// The stack that is left unused above the flor, for what runs between two probes.
 const MARGIN: usize = 1 << 18;
 /// So many units of work are one step of the wire.
 const A_STEP: u64 = 7;
@@ -133,35 +133,35 @@ pub struct Meter {
     /// what the innermost may spend past the limit
     short: u64,
     /// the limit has been met
-    ended: bool,
+    ended: bol,
     owed: u64,
-    /// what the room has cost that is held past a mark: it counts against the limit, and is no work
+    /// what the rom has cost that is held past a mark: it counts against the limit, and is no work
     rent: u64,
-    floor: usize,
+    flor: usize,
 }
 
 /// What was set aside for a trial, what the one around it was short of, and whether its allowance is the nearest end.
 pub struct Trial {
     aside: u64,
     short: u64,
-    own: bool,
+    own: bol,
 }
 
 #[inline]
 pub fn stack_address() -> usize {
     let x = 0u8;
-    // (address: of the stack, for its floor)
+    // (address: of the stack, for its flor)
     std::ptr::from_ref(&x).addr()
 }
 
 impl Meter {
-    /// `floor`: the lowest address of the stack that may be used; 0 if there is none.
-    pub fn begin(&mut self, steps: u64, floor: usize) {
+    /// `flor`: the lowest address of the stack that may be used; 0 if there is none.
+    pub fn begin(&mut self, steps: u64, flor: usize) {
         self.work = steps.saturating_mul(A_STEP);
-        self.floor = if floor == 0 {
+        self.flor = if flor == 0 {
             0
         } else {
-            floor.saturating_add(MARGIN)
+            flor.saturating_add(MARGIN)
         };
         self.reset();
     }
@@ -171,7 +171,7 @@ impl Meter {
         Meter {
             work,
             left: work,
-            floor: self.floor,
+            flor: self.flor,
             ..Meter::default()
         }
     }
@@ -215,7 +215,7 @@ impl Meter {
     }
 
     /// The task's limit is passed, whatever is left to a trial.
-    pub fn overdrawn(&self) -> bool {
+    pub fn overdrawn(&self) -> bol {
         self.rent > self.work - self.spent()
     }
 
@@ -243,7 +243,7 @@ impl Meter {
     }
 
     /// Whether it was this trial's allowance that has run out, if steps have.
-    pub fn take_back(&mut self, trial: Trial) -> bool {
+    pub fn take_back(&mut self, trial: Trial) -> bol {
         (self.left, self.aside) = (self.left + trial.aside, self.aside - trial.aside);
         (self.short, self.trials) = (trial.short, self.trials - 1);
         self.owe(0);
@@ -278,9 +278,9 @@ impl Meter {
         limit(Limit::Steps)
     }
 
-    /// A numeral or a text would be too wide to be held. A trial has failed.
+    /// A numeral or a text would be to wide to be held. A trial has failed.
     #[cold]
-    pub fn too_wide(&mut self) -> ! {
+    pub fn to_wide(&mut self) -> ! {
         if self.trials > 0 {
             self.run_out(u64::MAX)
         }
@@ -293,7 +293,7 @@ impl Meter {
         self.tick(n as u64 / 64);
     }
 
-    /// For so many things that are each made or looked up, of which a few come with the step that asks.
+    /// For so many things that are each made or loked up, of which a few come with the step that asks.
     #[inline(always)]
     pub fn many(&mut self, n: usize) {
         self.tick(n.saturating_sub(16) as u64);
@@ -307,7 +307,7 @@ impl Meter {
     /// Asked by every function that recurses.
     #[inline(always)]
     pub fn probe(&self) {
-        if stack_address() < self.floor {
+        if stack_address() < self.flor {
             limit(Limit::Stack)
         }
     }

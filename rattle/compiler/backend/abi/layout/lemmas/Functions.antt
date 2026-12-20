@@ -9,12 +9,12 @@ from Rattle.layout.specs.Handles use Agrees, Meaning, scalars, value_of
 from Rattle.layout.specs.Internal.Functions use
     Denotes, HasHandles, IsRightIn, Reaches, StandsFor, answers_of, entry_at, extent_of_id,
     first_found, home_in, home_of, id_at, id_for, id_of_element, id_of_field, id_of_handle,
-    id_of_type, kind_of_id, memo_at, root_at, root_for, root_in, root_of_term, shape_at
-from Rattle.layout.specs.Internal.Lookups use
+    id_of_type, kind_of_id, memo_at, rot_at, rot_for, rot_in, rot_of_term, shape_at
+from Rattle.layout.specs.Internal.Lokups use
     elements_within, entry_for, handle_for, is_resolved, kind_in, layout_with, scalar_at,
     scalar_extent, scalar_index, shape_in, value_at
 from Rattle.layout.specs.Internal.Memos use
-    HasAll, HasContents, HasLayout, HasShape, IsInstance, IsRight, IsRoot, IsValid, behind
+    HasAll, HasContents, HasLayout, HasShape, IsInstance, IsRight, IsRot, IsValid, behind
 from Rattle.layout.specs.Internal.Nodes use Explains, first_node
 from Rattle.layout.specs.Internal.Places use ArePlaced
 from Rattle.layout.specs.Internal.Steps use AddsTerms, IsAcyclic, first_unknowns, with_terms
@@ -23,11 +23,11 @@ from Rattle.layout.specs.Lemmas.Ids use IsKept, extent_with, id_at_is
 from Rattle.layout.specs.Lemmas.Lists use in_by_get, match_by_cases, split_found
 from Rattle.layout.specs.Lemmas.Meanings use has_meaning
 from Rattle.layout.specs.Lemmas.Terms use
-    Agrees-lookup, first_unknowns_are, instantiate_is, meaning_for_call
+    Agrees-lokup, first_unknowns_are, instantiate_is, meaning_for_call
 from Rattle.layout.specs.Shape use Matches, as_extent, at_field, multiples, offsets_in, types_in
 from Rattle.layout.specs.Soundness use AreSound, HasKind, element_type, field_type
 from Rattle.layout.specs.Types.Item use Item
-from Rattle.layout.specs.Types.ItemRoot use Root
+from Rattle.layout.specs.Types.ItemRot use Rot
 from Rattle.layout.specs.Types.Layouts use Layouts
 from Rattle.layout.specs.Types.LayoutsShapeId use ShapeId
 from Rattle.layout.specs.Types.Memo use Memo
@@ -51,28 +51,28 @@ use RattleLanguage.Layout.Scalars
 use RattleLanguage.Layout.Shapes
 use RattleLanguage.Options
 from RattleLanguage.Options use bind, is_some, repeat
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Usable.Cases use placed
-from RattleLanguage.Proofs.Usable.Layouts use simd_is_proper
-from RattleLanguage.Proofs.Usable.Lists use all_at, map_at, split_bool, split_option
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Usable.Cases use placed
+from RattleLanguage.Profs.Usable.Layouts use simd_is_proper
+from RattleLanguage.Profs.Usable.Lists use all_at, map_at, split_bol, split_option
 use RattleLanguage.Syntax
 from RattleLanguage.Target use x86_64
 use RattleLanguage.Types
 from RattleLanguage.Types use
     Declarations, a_const, concrete_type, instance_of, instantiate, scalar, to_args, variants_of
 from RattleLemmas.Options use IfSome, MatchOption, and_then
-from RattleLemmas.Proofs.Options use by_bind
-from RattleLemmas.Proofs.Tests use eq_of_eqb
+from RattleLemmas.Profs.Options use by_bind
+from RattleLemmas.Profs.Tests use eq_of_eqb
 from RattleLemmas.Results use result_ok
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Cases use not_none, same_some
 from RattleLists.Elements use is_below
 from RattleOwnership.References use RefValue as Bor
 from RattleUsable.Conditions use Each, In, IsPowerOfTwo
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_elem? as slice_get, get_elem?-eq-get_or, get_or, length
 from native.Nat use add-zero
-from std.Bool use cond, false, true, true≢false
+from std.Bol use cond, false, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none as None, some, some as Some
@@ -171,7 +171,7 @@ pub handle_for_is :
     → Agrees m values environment
     → Gives (handle_for values ty) (value_of m) (concrete_type x86_64 environment (ty_of ty))
 handle_for_is m values environment (Ty.Term index) agrees =
-    Agrees-lookup values environment index agrees
+    Agrees-lokup values environment index agrees
 handle_for_is m _ _ Ty.Usize _ = ap some (sym (m.at_scalars 14 (Ty.Int IntTy.U64) refl))
 handle_for_is m _ _ Ty.Isize _ = ap some (sym (m.at_scalars 15 (Ty.Int IntTy.I64) refl))
 handle_for_is m _ _ (Ty.Int own) _ = ap some (
@@ -217,46 +217,46 @@ place_is_borrowed layouts ty entry _ _ placed found is =
     omega only (rw is at enough)
 
 mod _ (layouts : Layouts) (id : ℕ) (found : Home) where
-  abbrev pub IsRootId : Type 0
-  IsRootId =
-      (index : ℕ) × (item : Bor Item) × (root : Root) × (slice_get layouts.table.kept.shared index
+  abbrev pub IsRotId : Type 0
+  IsRotId =
+      (index : ℕ) × (item : Bor Item) × (rot : Rot) × (slice_get layouts.table.kept.shared index
         ≡ Some item)
       × (item.now.id ≡ id)
-      × (item.now.root ≡ Some root)
+      × (item.now.rot ≡ Some rot)
       × (found.owner ≡ Some index)
-      × (found.ty ≡ root.ty)
+      × (found.ty ≡ rot.ty)
 
-  root_at_is : (place : ℕ) → root_at layouts id place ≡ Some found → IsRootId
-  unfolding root_at
-  root_at_is place is = elim (split_found (slice_get layouts.table.kept.shared place)) [
+  rot_at_is : (place : ℕ) → rot_at layouts id place ≡ Some found → IsRotId
+  unfolding rot_at
+  rot_at_is place is = elim (split_found (slice_get layouts.table.kept.shared place)) [
     | inl missing ↦ absurd (not_none {a = found} (rw missing at is))
-    | inr (item, has_item) ↦ elim (split_bool (eqb item.now.id id)) [
+    | inr (item, has_item) ↦ elim (split_bol (eqb item.now.id id)) [
       | inr other ↦ absurd (not_none {a = found} (rw (has_item, other) at is))
-      | inl same ↦ elim (split_found item.now.root) [
-        | inl no_root ↦ absurd (not_none {a = found} (rw (has_item, same, no_root) at is))
-        | inr (root, has_root) ↦
-            let own = same_some {b = found} (rw (has_item, same, has_root) at is) in
-            (place, item, root, has_item, eq_of_eqb _ _ same, has_root, rw (← own), rw (← own))
+      | inl same ↦ elim (split_found item.now.rot) [
+        | inl no_rot ↦ absurd (not_none {a = found} (rw (has_item, same, no_rot) at is))
+        | inr (rot, has_rot) ↦
+            let own = same_some {b = found} (rw (has_item, same, has_rot) at is) in
+            (place, item, rot, has_item, eq_of_eqb _ _ same, has_rot, rw (← own), rw (← own))
       ]
     ]
   ]
 
-  root_in_is : (contents : Contents) → root_in layouts id contents ≡ Some found → IsRootId
-  root_in_is (Contents-variants.Shared _ place) is = root_at_is place is
-  root_in_is _ is = absurd (not_none {a = found} is)
+  rot_in_is : (contents : Contents) → rot_in layouts id contents ≡ Some found → IsRotId
+  rot_in_is (Contents-variants.Shared _ place) is = rot_at_is place is
+  rot_in_is _ is = absurd (not_none {a = found} is)
 
-  pub root_for_is :
-      (owner : Option ℕ) (place : ℕ) → root_for layouts owner id place ≡ Some found → IsRootId
-  unfolding root_of_term
-  root_for_is None place is = root_at_is place is
-  root_for_is (Some _) _ is =
+  pub rot_for_is :
+      (owner : Option ℕ) (place : ℕ) → rot_for layouts owner id place ≡ Some found → IsRotId
+  unfolding rot_of_term
+  rot_for_is None place is = rot_at_is place is
+  rot_for_is (Some _) _ is =
       let (index, of_term) =
-        first_found_is (root_of_term layouts id) (length layouts.environment) found is in
+        first_found_is (rot_of_term layouts id) (length layouts.environment) found is in
       by_bind
         (and_then (entry_for layouts.table.kept.memo)
           (result_ok (value_at layouts.environment index)))
-        (λ (entry : Entry). root_in layouts id entry.contents) {b = found} of_term
-        λ entry _. root_in_is entry.contents
+        (λ (entry : Entry). rot_in layouts id entry.contents) {b = found} of_term
+        λ entry _. rot_in_is entry.contents
 
 element_is_placed : (size start count index offset : ℕ) (ty : Concrete)
     → get_elem? (multiples size start count) index ≡ some offset
@@ -377,23 +377,23 @@ mod _ (layouts : Layouts) (program : Declarations) where
       };
     }
 
-    reaches_root : (item_id place : ℕ) (found : Home)
+    reaches_rot : (item_id place : ℕ) (found : Home)
         → IsInstance meaning.program item_id ty
-        → root_for layouts id.owner item_id place ≡ Some found
+        → rot_for layouts id.owner item_id place ≡ Some found
         → Reaches layouts program found ty
-    reaches_root item_id place found is_instance is =
-        let (index, item, root, at_index, same_id, has_root, owner, handle) =
-          root_for_is layouts item_id found id.owner place is in
-        let is_root =
-          (reaches.items item (in_by_get layouts.table.kept.shared index item at_index)).root root
-            has_root is_x86_64 in
+    reaches_rot item_id place found is_instance is =
+        let (index, item, rot, at_index, same_id, has_rot, owner, handle) =
+          rot_for_is layouts item_id found id.owner place is in
+        let is_rot =
+          (reaches.items item (in_by_get layouts.table.kept.shared index item at_index)).rot rot
+            has_rot is_x86_64 in
         record {
           items = reaches.items;
           memo = item.now.memo;
           has_memo = unfold memo_at in rw (owner, at_index);
           records =
               rw handle
-                (is_root.instances ty (
+                (is_rot.instances ty (
                   subst₂ (λ own number. IsInstance own number ty) reaches.records.same_program
                     (sym same_id) is_instance)).1;
         }
@@ -414,7 +414,7 @@ mod _ (layouts : Layouts) (program : Declarations) where
                       HasContents meaning ty it
                       → home_in layouts id it ≡ Some found
                       → Reaches layouts program found ty) [
-                        | Contents-variants.Shared item place ↦ reaches_root item place found
+                        | Contents-variants.Shared item place ↦ reaches_rot item place found
                         | _ ↦ λ _. stays
                       ])
                   (entry_is_right entry has_entry).1 (rw (other, has_entry) at is)
@@ -655,25 +655,25 @@ loaded_has_handles layouts _ generics _ has_none are_known loaded = record {
         sym (instantiate_is m written []) ∙ ap (λ it. instantiate it written []) same ∙ found in
       let is : with_terms m depth generics.terms [] ≡ environment = cc only evaluated in
       let agrees = adds.agrees [] (rw has_none at starts) (inl are_known) in
-      let gives = rw (has_handle, is) at (Agrees-lookup layouts.environment _ index agrees) in
+      let gives = rw (has_handle, is) at (Agrees-lokup layouts.environment _ index agrees) in
       cc only (gives, has_value);
 }
 
-pub laid_out_is_root :
+pub laid_out_is_rot :
     (nodes : List Node) (program : Declarations) (id : ℕ) (definition : Syntax.TypeDefinition)
-    (memo : List Entry) (root : Root)
+    (memo : List Entry) (rot : Rot)
     → IsAcyclic nodes
     → program.target ≡ x86_64
     → program.types id ≡ some definition
-    → definition.generics.parameter_count ≡ root.parameter_count
+    → definition.generics.parameter_count ≡ rot.parameter_count
     → ((m : Meaning)
         → m.program ≡ program
         → Explains m nodes
         → Each (IsRight m) memo
-          × HasLayout m.program (value_of m root.ty) root.measured
-          × (value_of m root.ty ≡ instance_of id (to_args (first_unknowns m root.parameter_count))))
-    → IsRoot program id memo root
-laid_out_is_root nodes program id definition memo root acyclic is_x86_64 found count laid_out =
+          × HasLayout m.program (value_of m rot.ty) rot.measured
+          × (value_of m rot.ty ≡ instance_of id (to_args (first_unknowns m rot.parameter_count))))
+    → IsRot program id memo rot
+laid_out_is_rot nodes program id definition memo rot acyclic is_x86_64 found count laid_out =
     record {
       definition = definition;
       found = found;
@@ -683,14 +683,14 @@ laid_out_is_root nodes program id definition memo root acyclic is_x86_64 found c
             has_meaning nodes acyclic program is_x86_64
               λ index. get_or it.arguments index (a_const 0) in
           let (entries, has, value) = laid_out m same explains in
-          let counted : length it.arguments ≡ root.parameter_count =
+          let counted : length it.arguments ≡ rot.parameter_count =
             cc only (it.count, it.found, found, count) in
           let is =
             value
             ∙ ap (λ list. Types.Concrete.instance_of id (to_args list))
-                (first_unknowns_are m it.arguments root.parameter_count counted
+                (first_unknowns_are m it.arguments rot.parameter_count counted
                   λ index _. unknowns index)
             ∙ sym it.is in
-          (subst₂ (λ own other. HasLayout own other root.measured) same is has,
+          (subst₂ (λ own other. HasLayout own other rot.measured) same is has,
             record { meaning = m; same_program = same; entries = entries; value = is });
     }

@@ -6,7 +6,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌
 from Rattle.expand_theory.specs.Expanded use Flows
 from Rattle.expand_theory.specs.Lemmas.Bulk.Covered use May-part, cover, cover_again, same_perm
 from Rattle.expand_theory.specs.Lemmas.Bulk.Fills.Stated use
-    Both, Filled, Room, Spread, at_disp, pairs, stored
+    Both, Filled, Rom, Spread, at_disp, pairs, stored
 from Rattle.expand_theory.specs.Lemmas.Bulk.Wide use at_reg, past, small_size, store-effect, writes
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Width
@@ -37,7 +37,7 @@ unfolding address
 Lies-past area ρ r by o is d fits = rw is omega
 
 mod _ (G : Graph) (area : ℕ) (P : State → Mem → Type 0) (ρ : Regs) (m₀ : Mem) (t n b : ℕ)
-    (room : Room m₀ t n) (a : Addr) (o : ℕ) (lies : Lies area ρ a t o) where
+    (rom : Rom m₀ t n) (a : Addr) (o : ℕ) (lies : Lies area ρ a t o) where
   -- the code c runs on from each memory that is filled at least as far as both
   abbrev pub Then : Code → ℕ → ℕ → Type 0
   Then c hi end =
@@ -59,14 +59,14 @@ mod _ (G : Graph) (area : ℕ) (P : State → Mem → Type 0) (ρ : Regs) (m₀ 
   put_word w d x c m hi spread low high inside h k =
       let s = bytes (width w) in
       let few = small_size w in
-      let fits = room.target in
+      let fits = rom.target in
       let v = operand ρ x in
       let digits : (y : ℕ) → y < s → v / 256 ^ y % 256 ≡ b = λ y l. spread y omega in
       writes G area P _ c ρ m _
         (store-effect area ρ m w _ x (t + (o + d)) (lies d omega) omega (
           subst (λ (q : ℕ → Permission). Passes (allowed can_write q s (t + (o + d))))
             (sym (same_perm m₀ (λ y. b) t hi m h))
-            (May-part can_write m₀ t n (o + d) s room.may inside)))
+            (May-part can_write m₀ t n (o + d) s rom.may inside)))
         (elim (dec_lt (o + d + s) hi) [
           | yes within ↦
               k _ hi omega omega high (cover_again m₀ (λ y. b) t hi m (o + d) s v h omega digits)

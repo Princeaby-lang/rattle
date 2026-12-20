@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! An associated type's own associated types can be dropped too.
+//! An associated type's own associated types can be dropped to.
 
 use std::ops::{Add, Range};
 use std::rc::Rc;

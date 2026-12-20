@@ -52,7 +52,7 @@ impl Elab<'_> {
             cx.k.lvl().0,
             crate::values::refused::Pair::new(Val::NONE, types_here),
         );
-        let (pair, parted, [beneath_two_that_wait, for_good]) = match self.metas.anything_open() {
+        let (pair, parted, [beneath_two_that_wait, for_god]) = match self.metas.anything_open() {
             true => {
                 let it =
                     st.in_a_share(|st| st.a_short_part(depth, whole, (READABLE / 8, true)))??;
@@ -119,10 +119,10 @@ impl Elab<'_> {
                         .collect();
                     // Each type as the sentence spells a term, not by its plain print, which shows a stuck call as a raw eliminator. `None`: a type that
                     // cannot be pasted, being not written out, cut, or holding a mark or a definition that no text can name. Then the names alone,
-                    // which a `λ` takes too.
+                    // which a `λ` takes to.
                     // (`to_paste`: nor a variable of the place's own context that the text does not name there: `(x : M)` cannot be pasted where the clause passes
                     // `M` over. The sentence keeps such a type, which tells its reader what `x` is.)
-                    let typed = |to_paste: bool| -> Option<Vec<String>> {
+                    let typed = |to_paste: bol| -> Option<Vec<String>> {
                         (bare.iter().zip(&their_types))
                             .map(|(name, shown)| {
                                 let (t, ty) = shown.as_ref()?;
@@ -202,7 +202,7 @@ impl Elab<'_> {
         // (what was solved on the way here may have gone by a definition that did not unfold)
         self.note_reads(st);
         let met = |it: &Read| matches!(it.item(), ItemRef::Def(d) if self.is_shut(cx, d));
-        let for_good = for_good && !st.reads().reads.iter().any(met);
+        let for_god = for_god && !st.reads().reads.iter().any(met);
         let pair = shown.flatten();
         if pair.is_none() {
             beneath.clear();
@@ -216,12 +216,12 @@ impl Elab<'_> {
             beneath_said,
             unnamed,
             stuck_on,
-            for_good,
+            for_god,
         })))
     }
 
     /// The constants that the two sides of a failed comparison are stuck on at their heads on the way to where they differ: at each judgment that does not hold, from `sides` at
-    /// `ty` (`None`: two types) down to the one at which the kernel's conversion answers "different". So of `suc (g m)` against `suc m`, with `g m = unW (wr m)`, it is `unW`; so too of
+    /// `ty` (`None`: two types) down to the one at which the kernel's conversion answers "different". So of `suc (g m)` against `suc m`, with `g m = unW (wr m)`, it is `unW`; so to of
     /// `suc (g m)` against `suc (g n)`, where the last judgment is `m` against `n`, on the way to which `unW (wr m)` stands against `unW (wr n)`: those might be equal if `unW`
     /// computed. Of `suc (unW (wr m))` against `zero` it is nothing, since those differ whatever `unW` computes to.
     ///
@@ -263,7 +263,7 @@ impl Elab<'_> {
     }
 
     /// Whether `d` is sealed and does not unfold in `cx`, though a line might open it, be it by another definition's name. A native operation unfolds nowhere.
-    fn is_shut(&self, cx: &Cx, d: antt_terms::syntax::DefId) -> bool {
+    fn is_shut(&self, cx: &Cx, d: antt_terms::syntax::DefId) -> bol {
         let holds = |s| cx.k.theory().holds(s);
         let native = |d| {
             self.def_read(d)
@@ -275,13 +275,13 @@ impl Elab<'_> {
     }
 
     /// Whether `t` holds no raw eliminator, and no definition but such as a text can name.
-    fn could_be_written(&self, t: TmId) -> bool {
+    fn could_be_written(&self, t: TmId) -> bol {
         self.holds_only(t, false)
     }
 
     /// Whether `t` holds no definition but such as a text can name. (A raw eliminator may stand in it: a print shows it as the call that was read, or in
     /// a form that reads back.)
-    fn names_what_a_text_can(&self, t: TmId) -> bool {
+    fn names_what_a_text_can(&self, t: TmId) -> bol {
         self.holds_only(t, true)
     }
 
@@ -289,10 +289,10 @@ impl Elab<'_> {
     /// table of names. `eliminators`: whether a raw eliminator may stand in it.
     ///
     /// A twin has no row either, and is asked after by its `abbrev`: a print writes it by that name or, where that gives no text, as its body. The
-    /// body needs no look: only a plain shorthand gets a twin, which holds no eliminator, and no definition without a row but a twin.
-    fn holds_only(&self, t: TmId, eliminators: bool) -> bool {
+    /// body needs no lok: only a plain shorthand gets a twin, which holds no eliminator, and no definition without a row but a twin.
+    fn holds_only(&self, t: TmId, eliminators: bol) -> bol {
         let (ts, mut fine) = (self.terms(), true);
-        // (uncounted: each node of a term that has just been read back is looked at once)
+        // (uncounted: each node of a term that has just been read back is loked at once)
         ts.for_each_reachable(&[t], |_, node| {
             fine = fine
                 && match node {

@@ -5,7 +5,7 @@
 mod Provisos {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleDescriptions.Callable {𝓁} use AllOutlive
-from RattleDescriptions.Calls use Floor
+from RattleDescriptions.Calls use Flor
 from RattleDescriptions.Function {𝓁} use Constraint, if_outlived, relaxed
 from RattleDescriptions.Mode {𝓁} use relax
 from RattleDescriptions.Use {𝓁} use Basics
@@ -13,8 +13,8 @@ from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Calls {𝓁} use met_if_outlived, met_since
-from std.Bool use Bool
+from RattleStatements.Profs.Calls {𝓁} use met_if_outlived, met_since
+from std.Bol use Bol
 from std.List use List, []
 
 abbrev pub provisos : Constraint → List (Lifetime × Lifetime)
@@ -28,23 +28,23 @@ granted (if_outlived _ c) = c
 granted (relaxed how c) = relaxed how (granted c)
 granted c = c
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (is_total : Bool) where
-  pub to_granted : (floor : Floor) (c : Constraint)
-      → IsMet G is_total floor c
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (is_total : Bol) where
+  pub to_granted : (flor : Flor) (c : Constraint)
+      → IsMet G is_total flor c
       → AllOutlive (provisos c)
-      → IsMet G is_total floor (granted c)
-  to_granted floor (if_outlived pairs c) met h = met_since G is_total floor pairs c met h
-  to_granted floor (relaxed how c) met h = record {
-    satisfied = (to_granted (relax how floor) c (record { satisfied = met.satisfied }) h).satisfied;
+      → IsMet G is_total flor (granted c)
+  to_granted flor (if_outlived pairs c) met h = met_since G is_total flor pairs c met h
+  to_granted flor (relaxed how c) met h = record {
+    satisfied = (to_granted (relax how flor) c (record { satisfied = met.satisfied }) h).satisfied;
   }
   to_granted _ _ met _ = met
 
-  pub from_granted : (floor : Floor) (c : Constraint)
-      → (AllOutlive (provisos c) → IsMet G is_total floor (granted c))
-      → IsMet G is_total floor c
-  from_granted floor (if_outlived pairs c) met = met_if_outlived G is_total floor pairs c met
-  from_granted floor (relaxed how c) met = record {
+  pub from_granted : (flor : Flor) (c : Constraint)
+      → (AllOutlive (provisos c) → IsMet G is_total flor (granted c))
+      → IsMet G is_total flor c
+  from_granted flor (if_outlived pairs c) met = met_if_outlived G is_total flor pairs c met
+  from_granted flor (relaxed how c) met = record {
     satisfied =
-        (from_granted (relax how floor) c λ h. record { satisfied = (met h).satisfied }).satisfied;
+        (from_granted (relax how flor) c λ h. record { satisfied = (met h).satisfied }).satisfied;
   }
   from_granted _ _ met = met tt

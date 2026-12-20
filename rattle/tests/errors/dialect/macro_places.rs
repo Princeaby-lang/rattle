@@ -64,7 +64,7 @@ fn in_library_rules() {
     assert_eq!(1u8, "one");
 }
 
-fn beside_a_call(names: &[&str]) -> bool {
+fn beside_a_call(names: &[&str]) -> bol {
     println!();
     names.len() + vec![0u8].len()
 }

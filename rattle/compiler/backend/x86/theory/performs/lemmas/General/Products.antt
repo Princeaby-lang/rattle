@@ -22,24 +22,24 @@ from Rattle.x64_performs.specs.Lemmas.General.Scalar use
     word_of
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLemmas.Instructions use gives, gpr, reading3, to_gpr, write_all, write_back
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Instructions.Running use reading1_ran, reading2_ran, reading3_ran
-from RattleLemmas.Proofs.Options use by_bind
-from RattleLemmas.Proofs.Tests use false_of_not
+from RattleLemmas.Profs.Instructions.Running use reading1_ran, reading2_ran, reading3_ran
+from RattleLemmas.Profs.Options use by_bind
+from RattleLemmas.Profs.Tests use false_of_not
 from RattleLemmas.Widths use FitsSigned, Width, bits, of_ℤ, w32
 from RattleLemmas.Words use low_part
 from RattleLists.Cases use same_some
 from RattleX86Execution.Environment use Environment, Post, Wp
-from RattleX86Execution.Proofs.Representation use Represents-with_flags, Represents_of_some
-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure, Wp-raiseIf, Wp-setFlags
+from RattleX86Execution.Profs.Representation use Represents-with_flags, Represents_of_some
+from RattleX86Execution.Profs.Rules use Wp-bind, Wp-pure, Wp-raiseIf, Wp-setFlags
 from RattleX86Execution.Representation use Represents
 from RattleX86Instructions.Operands use IsRegister
-from RattleX86Instructions.Proofs.Operands use Wp-read
-from RattleX86Instructions.Proofs.Registers use
+from RattleX86Instructions.Profs.Operands use Wp-read
+from RattleX86Instructions.Profs.Registers use
     IsRegister-ofNumber, IsRegister-rax, IsRegister-rdx, Wp-readGpr, Wp-writeGpr
-from RattleX86Words.Proofs.Words use ofNat_congr, zext-ofNat, zext_self
+from RattleX86Words.Profs.Words use ofNat_congr, zext-ofNat, zext_self
 from X86.Arith.Scalar use Sign-overflows, Sign-product
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, ofNat, slice, toNat, zext
@@ -56,8 +56,8 @@ from X86.State.Regs use Gpr, Regs
 from X86.Std.BitVec use append
 from X86.Syntax.General use Sign
 use X86.Syntax.Operand as X
-from native.Bool use eqb
-from std.Bool use Bool, not, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, not, ◌||◌
 from std.List use [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -100,7 +100,7 @@ halves sign f n a b =
 abbrev multiplied : Sign → (n : ℕ) → Bits n → Bits n → Result
 multiplied sign n a b = halves sign (spilled (Sign-overflows sign n (Sign-product sign a b))) n a b
 
-abbrev faults : Sign → (n : ℕ) (hi lo b : Bits n) → Bool
+abbrev faults : Sign → (n : ℕ) (hi lo b : Bits n) → Bol
 faults sign n hi lo b = eqb (toNat b) 0 || Sign-overflows sign n (quotient sign n (append hi lo) b)
 
 abbrev parts : Sign → (n : ℕ) (hi lo b : Bits n) → ℕ × ℕ
@@ -124,7 +124,7 @@ split_is {s} {w} z sign hi lo b =
 mod _ {E : Environment} {c : Core} {pc : ℕ} {r : Regs} {m : Contents} where
   W-spill : {Q : Post Unit} {n : ℕ}
       → Represents view E c pc r m
-      → (u : ChipResult) (x y : Bits n) (b : Bool)
+      → (u : ChipResult) (x y : Bits n) (b : Bol)
       → ((r' : Regs) → Represents view E (set_flags c (spilled b)) pc r' m → Q tt r' m)
       → Wp E (FlagChange-write (productFlags u x y b)) r m Q
   unfolding FlagChange-write productFlags

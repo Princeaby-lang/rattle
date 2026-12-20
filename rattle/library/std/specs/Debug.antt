@@ -12,9 +12,9 @@ from Rattle.std.specs.Fmt use Fits, Formatter, Shows, Text, Writes, exactly, is_
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleIntegers.Integer use ℤ
 from RattleOwnership.References use MutValue
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, true, ◌||◌
+from std.Bol use Bol, cond, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -56,7 +56,7 @@ natural n = just (of_natural n)
 abbrev pub integer : ℤ → Option Text
 integer n = just (of_integer n)
 
-abbrev pub truth : Bool → Option Text
+abbrev pub truth : Bol → Option Text
 truth it = just (cond it [ 116, 114, 117, 101 ] [ 102, 97, 108, 115, 101 ])
 
 abbrev pub unit : Unit {0} → Option Text
@@ -66,7 +66,7 @@ unit _ = just [ 40, 41 ]
 
 -- `\u{...}`
 abbrev pub braced : ℕ → List ℕ
-braced c = [ 0x5c, 0x75, 0x7b ] ++ (in_bits Bool.false 4 c ++ [ 0x7d ])
+braced c = [ 0x5c, 0x75, 0x7b ] ++ (in_bits Bol.false 4 c ++ [ 0x7d ])
 
 abbrev pub of_ascii : (quote c : ℕ) → List ℕ
 of_ascii quote c = cond (eqb c 0) [ 0x5c, 0x30 ] (cond (eqb c 0x09) [ 0x5c, 0x74 ] (
@@ -108,7 +108,7 @@ ArePlain (byte ∷ rest) = IsPlain byte × ArePlain rest
 -- ---- Values that hold others
 
 -- What comes before an entry: the opener for the first, and a comma for any other.
-abbrev pub lead : (is_first : Bool) (opener : List ℕ) → List ℕ
+abbrev pub lead : (is_first : Bol) (opener : List ℕ) → List ℕ
 lead is_first opener = cond is_first opener [ 44, 32 ]
 
 -- `Name(value)`
@@ -152,7 +152,7 @@ first_field name field value = join (just ((name ++ opener field) ++ label field
 abbrev pub next_field : (field : List ℕ) → Option Text → Option Text
 next_field field value = join (just ([ 44, 32 ] ++ label field)) value
 
-abbrev pub closer : (is_named : Bool) → Option Text
+abbrev pub closer : (is_named : Bol) → Option Text
 closer is_named = just (cond is_named [ 32, 125 ] [ 41 ])
 
 abbrev pub ShowsAny : {Error : Type 0} (text : Option Text) (before : Formatter (List ℕ))
@@ -172,12 +172,12 @@ abbrev pub done : Result (Unit {0}) (Unit {0})
 done = Ok tt
 
 abbrev pub Pushes : List ℕ → (before after : Formatter (List ℕ)) → Type 0
-Pushes bytes before after = Writes (λ it. some it) (λ _. some Bool.false) bytes before after done
+Pushes bytes before after = Writes (λ it. some it) (λ _. some Bol.false) bytes before after done
 
 pub record Entries : Type 0 where
   pub formatter : MutValue (Formatter (List ℕ))
-  pub is_ok : Bool
-  pub is_empty : Bool
+  pub is_ok : Bol
+  pub is_empty : Bol
 
 -- A helper has been made from a formatter, and has written its heading.
 abbrev pub Opens : (heading : List ℕ) (f : MutValue (Formatter (List ℕ))) → Entries → Type 0

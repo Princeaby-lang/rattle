@@ -19,7 +19,7 @@ from Rattle.vector.specs.Lemmas.Source.Rows use row_sure
 from Rattle.vector.specs.Lemmas.Source.Viewing use row_at_lem, row_inst, rows_all
 from Rattle.vector.specs.Readers use Allows, Inner, More, Noted, NotedAt, Seen, old_of
 from Rattle.vector.specs.Turns.Tied use Among, Outer, Tied
-from Rattle.vector.specs.View use Found, loop_of, row_at, row_of, rows_of, writes_after
+from Rattle.vector.specs.View use Found, lop_of, row_at, row_of, rows_of, writes_after
 from Rattle.vector.types use Readers, Tables, turn-Turn as Turn
 from Rattle.vector_theory.specs.Exposed use among, calm, exposes, read_any, sure
 from Rattle.vector_theory.specs.Lemmas.Exposed use
@@ -29,7 +29,7 @@ from Rattle.vector_theory.specs.Lemmas.Inner use
     Carried-first, Unwritten-first, first_read, is_among, lines_of
 from Rattle.vector_theory.specs.Lemmas.Places.Counters use equal_or-not
 from Rattle.vector_theory.specs.Turns use Carried, Row, inst_of, turn
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or, length, set
@@ -65,7 +65,7 @@ rows-calm (x ∷ rows) h = and_both (sure (inst_of x)) _ h.0 (rows-calm rows h.1
 mod _ (f : Func) (t : Turn) (found : Found f t) where
   asked : (r : ℕ)
       → Among r [ Operand.Reg t.count, t.end ]
-      → Passes (among r (of_test (loop_of f t).again []))
+      → Passes (among r (of_test (lop_of f t).again []))
   asked r h = elim found.asks [
     | inl is ↦
         subst (λ (xs : List Operand). Passes (among r xs)) (sym is)
@@ -77,8 +77,8 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
 
   pub Outer-old : (r : ℕ) → Outer f t r → Passes (old_of f r)
   Outer-old r (reads, how) =
-      exposed_at (graph f) r t.head.id (turn (loop_of f t)) found.here (elim reads [
-        | inl (v, l, h) ↦ first_exposes r (turn (loop_of f t)) (elim how [
+      exposed_at (graph f) r t.head.id (turn (lop_of f t)) found.here (elim reads [
+        | inl (v, l, h) ↦ first_exposes r (turn (lop_of f t)) (elim how [
           | inl un ↦
               Unwritten-first r (rows_of f t) v (row_of f t v) (row_at_lem f t v l)
                 (subst (λ (x : Inst). Passes (among r (inputs x))) (sym (row_inst f t found v l))
@@ -86,7 +86,7 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
                 un
           | inr carried ↦ Carried-first r (rows_of f t) found.orderly carried
         ])
-        | inr h ↦ or_left (among r (of_test (loop_of f t).again [])) _ (asked r h)
+        | inr h ↦ or_left (among r (of_test (lop_of f t).again [])) _ (asked r h)
       ])
 
   pub Tied-of : (ρ ρ' : Regs) → Agree (old_of f) ρ ρ' → Tied f t ρ ρ'
@@ -106,12 +106,12 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
   inner_of tables r noted local not_count not_end uncarried old =
       let (l, c, at, shown) = exposed_where (graph f) r.id old in
       let here = local l (noted l c r.id at (exposes_read r.id c shown)) in
-      let is : c ≡ turn (loop_of f t) =
+      let is : c ≡ turn (lop_of f t) =
         some-injective _ _ (sym at ∙ ap (get_elem? (graph f).blocks) here ∙ found.here) in
       let quiet = rows-calm (rows_of f t) (
         rows_all f t (λ x. Passes (sure (inst_of x)))
           λ v k. row_sure (writes_after f t v) (row_at f t v)) in
-      let apart : All (OfReg λ x. x ≢ r.id) (of_test (loop_of f t).again []) = elim found.asks [
+      let apart : All (OfReg λ x. x ≢ r.id) (of_test (lop_of f t).again []) = elim found.asks [
         | inl e ↦
             subst (All (OfReg λ x. x ≢ r.id)) (sym e)
               (λ q. not_count (sym q), (other r t.end not_end, tt))
@@ -119,11 +119,11 @@ mod _ (f : Func) (t : Turn) (found : Found f t) where
             subst (All (OfReg λ x. x ≢ r.id)) (sym e)
               (other r t.end not_end, (λ q. not_count (sym q), tt))
       ] in
-      elim (calm-exposes r.id (turn (loop_of f t)) quiet
+      elim (calm-exposes r.id (turn (lop_of f t)) quiet
         (subst (λ (y : Code). Passes (exposes r.id y)) is shown)) [
           | inl end ↦
               absurd
-                (All-among (λ x. x ≢ r.id) (of_test (loop_of f t).again []) r.id apart end refl)
+                (All-among (λ x. x ≢ r.id) (of_test (lop_of f t).again []) r.id apart end refl)
           | inr first ↦ elim (first_read r.id [] (rows_of f t) found.orderly first) [
             | inl un ↦ un
             | inr carried ↦ absurd (uncarried carried)
@@ -157,16 +157,16 @@ pub marked : (xs : List Readers) (i b : ℕ) (v : Readers)
         → Allows (get_or xs r Readers.None) l
         → Allows (get_or (set xs i v) r Readers.None) l)
       × Allows (get_or (set xs i v) i Readers.None) b
-marked xs i b v room wider =
+marked xs i b v rom wider =
     (λ l r seen. elim (equal_or-not i r) [
       | inl is ↦
           subst (λ (y : Readers). Allows y l)
             (sym
-              (ap (λ (n : ℕ). get_or (set xs i v) n Readers.None) (sym is) ∙ got_same xs i v room))
+              (ap (λ (n : ℕ). get_or (set xs i v) n Readers.None) (sym is) ∙ got_same xs i v rom))
             (wider.0 l (subst (λ (n : ℕ). Allows (get_or xs n Readers.None) l) (sym is) seen))
       | inr other ↦ subst (λ (y : Readers). Allows y l) (sym (got_other xs i r v other)) seen
     ],
-      subst (λ (y : Readers). Allows y b) (sym (got_same xs i v room)) wider.1)
+      subst (λ (y : Readers). Allows y b) (sym (got_same xs i v rom)) wider.1)
 
 any_append : (r : ℕ) (xs : List Line) (x : Line)
     → Passes (read_any r (xs ++ x ∷ []))
@@ -207,7 +207,7 @@ mod _ (f : Func) where
       → NotedLines t l first (row - first)
       → All (Seen t' l) (line_reads (line_of f (get_or f.insts row Inst.Nop)))
       → NotedLines t' l first (row + 1 - first)
-  lines_noted t t' l first row low room more before here r read =
+  lines_noted t t' l first row low rom more before here r read =
       let next : row + 1 - first ≡ suc (row - first) = omega in
       let at : first + (row - first) ≡ row = omega in
       let x = line_of f (get_or f.insts row Inst.Nop) in

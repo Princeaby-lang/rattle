@@ -10,9 +10,9 @@ from RattleChecker.Generics.Implied {𝓁} use
     GivesTheRest, Pairs, Splits, as_implied, as_written, with_implied
 from RattleContracts.Weakening use weakened
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Callable, clauses_at, first_regions, row_at
-from RattleDescriptions.Calls use Floor, IsDeepEnough, Wanted
+from RattleDescriptions.Calls use Flor, IsDeepEnough, Wanted
 from RattleDescriptions.Function {𝓁} use
-    Constraint, FunctionContract, HasTriples, IsFirstOrder, at_all_regions, at_each, at_floor,
+    Constraint, FunctionContract, HasTriples, IsFirstOrder, at_all_regions, at_each, at_flor,
     bound_at, bounds_at, callee_at, for_lifetimes, generic_method_is, ignores_cost, no_lower_than,
     partial_offer, permissions_if, if_outlived, ranked_offer, relaxed, while_alive
 from RattleDescriptions.Generics.GenericMethod {𝓁} use callee_for, method_for
@@ -21,12 +21,12 @@ from RattleDescriptions.Linking.Refinement {𝓁} use
     Assumed, IsKept, IsWider, Limit, Promise, assume_more, assuming, forget_marks, has_discharging,
     supposing, unmarked, unstarred
 from RattleDescriptions.Mode {𝓁} use
-    IsBelow, IsEnoughFor, Relaxation, ranked_floor, relax, same_measure, ◌⪯◌
+    IsBelow, IsEnoughFor, Relaxation, ranked_flor, relax, same_measure, ◌⪯◌
 from RattleDescriptions.Use {𝓁} use Basics
 from RattleLanguage.Value use Callee
 from RattleOwnership.Formula {𝓁} use Bound, Row
 from RattleOwnership.Lifetime use Lifetime
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Stored.Setting {𝓁} use Declared
@@ -37,27 +37,27 @@ from RattleSpecs.Forms.Header {𝓁, 𝓁} use RowsOf, read_off
 from RattleStatements.Generics.GenericMethod {𝓁} use partially
 from RattleStatements.Goal {𝓁} use AreMet, IsMet, MayRoam
 from RattleStatements.Mode {𝓁} use deep_above
-from RattleStatements.Proofs.Calls {𝓁} use
+from RattleStatements.Profs.Calls {𝓁} use
     all_met_above, all_met_for_less, first_triple, with_permission
-from RattleStatements.Proofs.Floors {𝓁} use at_any_cost, below_ranked, below_trans, same_floor
-from RattleStatements.Proofs.Supposing {𝓁} use
+from RattleStatements.Profs.Flors {𝓁} use at_any_cost, below_ranked, below_trans, same_flor
+from RattleStatements.Profs.Supposing {𝓁} use
     AllSupported, Supported, all_discharged, as_given, as_supposed, in_any_case
 from RattleStatements.Use {𝓁} use calls_function, calls_partially
 from RattleTriples.Measure use Cost, Measure
 from RattleTyping.Givens {𝓁} use
-    Calls, Givens, IsWantedTotal, Shown, Uses, by_call, by_use, constraint_at, floor_at,
-    floor_below, instance_at, known_items
+    Calls, Givens, IsWantedTotal, Shown, Uses, by_call, by_use, constraint_at, flor_at,
+    flor_below, instance_at, known_items
 from RattleTyping.Relaxed {𝓁} use
-    floor_as_stated, floor_in, floor_is, from_stated, from_unrelaxed, met_inside, relaxed_as,
+    flor_as_stated, flor_in, flor_is, from_stated, from_unrelaxed, met_inside, relaxed_as,
     unrelaxed
 from native.List use drop
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
--- If the two compute to the same, its proof is `λ e. e`. For `refl`, antt would write one of them out.
+-- If the two compute to the same, its prof is `λ e. e`. For `refl`, antt would write one of them out.
 abbrev pub AreSame {ℓ} : {A : Type ℓ} → A → A → Type ℓ
 AreSame a b = a ≡ a → a ≡ b
 
@@ -124,19 +124,19 @@ not_given (given_at _ later) (_ ∷ rest) = not_given later rest
 not_given _ [] = []
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  mod _ (G : Basics) (is_total : Bool) (generic : Cost) where
-    abbrev IsSame : Constraint → Floor → Type (𝓁 + 1)
+  mod _ (G : Basics) (is_total : Bol) (generic : Cost) where
+    abbrev IsSame : Constraint → Flor → Type (𝓁 + 1)
     IsSame c own =
         bound_at G.markers is_total (record own { generic = generic }) c
         ≡ bound_at G.markers is_total own c
 
-    relaxing : (how : Relaxation) (c : Constraint) (own : Floor)
+    relaxing : (how : Relaxation) (c : Constraint) (own : Flor)
         → IsSame c (relax how own)
         → IsSame (relaxed how c) own
     relaxing (Relaxation.throughout _) _ _ same = same
     relaxing _ _ _ same = same
 
-    cost_is_ignored : (c : Constraint) (own : Floor) → ignores_cost c ≡ true → IsSame c own
+    cost_is_ignored : (c : Constraint) (own : Flor) → ignores_cost c ≡ true → IsSame c own
     cost_is_ignored (relaxed how c) own h = relaxing how c own (cost_is_ignored c _ h)
     cost_is_ignored (if_outlived pairs c) own h =
         λ i. at_each (AllOutlive pairs) λ _. cost_is_ignored c own h i
@@ -145,7 +145,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     cost_is_ignored (for_lifetimes _ _) _ clash = absurd (cc only clash)
     cost_is_ignored _ _ _ = refl
 
-    pub same_at_any_cost : (c : Constraint) (own : Floor) → IsFirstOrder c → IsSame c own
+    pub same_at_any_cost : (c : Constraint) (own : Flor) → IsFirstOrder c → IsSame c own
     same_at_any_cost (relaxed how c) own h = relaxing how c own (same_at_any_cost c _ h)
     same_at_any_cost (for_lifetimes count c) own h = λ i.
         at_all_regions λ κ. cost_is_ignored (c κ) (while_alive (first_regions count κ) own) (h κ) i
@@ -153,9 +153,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   -- A function has each triple that may be wanted of it, provided that its bounds hold.
   pub record HasTriplesIfMet (G : Givens) (f : FunctionContract) : Type (𝓁 + 1) where
-    at : (g : f.Generics) (wanted : Wanted) (witnesses : Floor) (measure : Measure)
+    at : (g : f.Generics) (wanted : Wanted) (witnesses : Flor) (measure : Measure)
         → (wanted.is_total ≡ true → IsWantedTotal G)
-        → (ranked_floor G.budget.callees witnesses).measure ⪯ measure
+        → (ranked_flor G.budget.callees witnesses).measure ⪯ measure
         → IsDeepEnough G.budget.callees witnesses.depth
         → Declared (callee_at f S.declarations g) (
             provided
@@ -164,8 +164,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
   mod _ {G : Givens} (f : FunctionContract) (roams : MayRoam f) where
     one_triple :
-        (IsEnough : f.Generics → Wanted → Floor → Floor → Type 0) (g : f.Generics) (wanted : Wanted)
-        (witnesses own : Floor)
+        (IsEnough : f.Generics → Wanted → Flor → Flor → Type 0) (g : f.Generics) (wanted : Wanted)
+        (witnesses own : Flor)
         → ((row : Row)
             → RowsOf
                 (HasTriples f S.declarations G.basics.markers IsEnough)
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let p = permissions_if f.is_confined in
         with_permission p (provided bounds (row_at c wanted own)) roams (
           listed _ (
-            read_off (at_floor g wanted witnesses own enough) 0 (
+            read_off (at_flor g wanted witnesses own enough) 0 (
               first_triple c.receiver c.parameters c.result c.Ghost
                 (λ x. clauses_at (c.stated x) wanted own) bounds p c.starred)))
 
@@ -192,9 +192,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     unfolding ranked_offer
     triples_if_lower used = record {
       at = λ g wanted witnesses measure _ enough deep.
-          let least = ranked_floor G.budget.callees witnesses in
-          let same = same_floor least in
-          one_triple (λ _ _. IsEnoughFor G.budget.callees (ranked_floor G.budget.callees)) g wanted
+          let least = ranked_flor G.budget.callees witnesses in
+          let same = same_flor least in
+          one_triple (λ _ _. IsEnoughFor G.budget.callees (ranked_flor G.budget.callees)) g wanted
             witnesses (record least { measure = measure })
             ((by_call G (calls_function f) used).rows (instance_at f g).generic_args)
             (record {
@@ -227,18 +227,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                                 (λ _ asked low own. (false ≡ asked.is_total) × IsBelow low own) g
                                 (partially wanted.may) witnesses witnesses
                                 ((by_call G (calls_partially f) used).rows it.generic_args)
-                                (refl, same_floor witnesses)
+                                (refl, same_flor witnesses)
                         ])
             weaker;
     }
 
   -- `outer` is the constraint that is being shown, and `given` is what its callers have to meet.
   mod _ (G : Givens) (α : Lifetime) (outer : Constraint) (given : ℕ → Constraint) where
-    abbrev pub floor_for : (height : ℕ) → Floor
-    floor_for height = floor_as_stated outer (floor_at G α height)
+    abbrev pub flor_for : (height : ℕ) → Flor
+    flor_for height = flor_as_stated outer (flor_at G α height)
 
     -- The given constraints hold at another cost than the impl's own do.
-    abbrev pub MayDiffer : Floor → Cost → Type 0
+    abbrev pub MayDiffer : Flor → Cost → Type 0
     MayDiffer own generic = (generic ≡ own.generic) ⊎ ((n : ℕ) → IsFirstOrder (given n))
 
     -- Each of the impl's method's constraints is given, or else is shown anyway.
@@ -247,9 +247,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       pub are_given : AreSame (with_given given positions all) all
       pub others : Shown G α (map (relaxed_as outer) (not_given positions all))
 
-    mod _ (weakens : Uses G has_discharging) (less : Bool) (own : Floor) (generic : Cost)
+    mod _ (weakens : Uses G has_discharging) (less : Bol) (own : Flor) (generic : Cost)
         (differs : MayDiffer own generic) (weaker : less ≡ true → IsWantedTotal G) (height : ℕ)
-        (above : IsBelow (floor_for height) own) where
+        (above : IsBelow (flor_for height) own) where
       abbrev supposed_bounds : ℕ → Bound
       supposed_bounds n =
           bound_at G.basics.markers less (record own { generic = generic }) (given n)
@@ -265,15 +265,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           subst (Supported supposed_bounds) same (as_given n)
 
       one_shown : (c : Constraint)
-          → IsMet G.basics G.budget.wanted.is_total (floor_at G α height) (relaxed_as outer c)
+          → IsMet G.basics G.budget.wanted.is_total (flor_at G α height) (relaxed_as outer c)
           → Supported supposed_bounds (bound_at G.basics.markers less own c)
       one_shown c met =
           let is_total = G.budget.wanted.is_total in
-          let floor = floor_at G α height in
+          let flor = flor_at G α height in
           let b = bound_at G.basics.markers less own c in
           let low =
-            subst (λ inner. IsMet G.basics is_total inner c) (floor_is outer floor)
-              (met_inside G.basics is_total outer c floor met) in
+            subst (λ inner. IsMet G.basics is_total inner c) (flor_is outer flor)
+              (met_inside G.basics is_total outer c flor met) in
           let holds : Satisfied b =
             (all_met_for_less {less = less} G.basics own [ c ] weaker
               (all_met_above G.basics is_total [ c ] above (low, tt))).0.satisfied in
@@ -286,7 +286,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
       all_supported : (positions : Positions) (all : List Constraint)
           → AreMet G.basics G.budget.wanted.is_total
-              (floor_at G α height)
+              (flor_at G α height)
               (map (relaxed_as outer) (not_given positions all))
           → AllSupported supposed_bounds
               (bounds_at G.basics.markers less own (with_given given positions all))
@@ -298,14 +298,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       all_supported (given_at n later) (_ ∷ rest) met = (one_given n, all_supported later rest met)
 
   served :
-      (G : Givens) (callee : Callee) (given : ℕ → Bound) (wanted : Wanted) (floor : Floor)
+      (G : Givens) (callee : Callee) (given : ℕ → Bound) (wanted : Wanted) (flor : Flor)
       (code asked : Callable)
       → Uses G has_discharging
       → Serves code asked
-      → Declared callee (supposing given (row_at code wanted floor))
-      → Declared callee (supposing given (row_at asked wanted floor))
-  served G callee given wanted floor code asked weakens how has_it =
-      let Has = λ (c : Callable). Declared callee (supposing given (row_at c wanted floor)) in
+      → Declared callee (supposing given (row_at code wanted flor))
+      → Declared callee (supposing given (row_at asked wanted flor))
+  served G callee given wanted flor code asked weakens how has_it =
+      let Has = λ (c : Callable). Declared callee (supposing given (row_at c wanted flor)) in
       elim how [
         | with_its_marks same ↦ subst Has (same refl) has_it
         | without_marks ghost same kept wider ↦
@@ -313,13 +313,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             transport (λ i. Has (e i).1)
               (weakened (by_use G has_discharging weakens)
                 (forget_marks given code (promise_of code asked ghost) (limit_of code asked ghost)
-                  kept wider wanted floor)
+                  kept wider wanted flor)
                 λ _. transport (λ i. Has (e i).0) has_it)
         | assuming_more more same ↦
             let e = same refl in
             transport (λ i. Has (e i).1)
               (weakened (by_use G has_discharging weakens)
-                (assume_more given code more wanted floor)
+                (assume_more given code more wanted flor)
                 λ _. transport (λ i. Has (e i).0) has_it)
       ]
 
@@ -362,12 +362,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (G : Givens) (α : Lifetime) (c : Constraint) (method : Implementation G α c) (height : ℕ)
       → HasHeight G α c method height
       → IsMet G.basics G.budget.wanted.is_total
-          (floor_as_stated c (floor_at G α (suc height)))
+          (flor_as_stated c (flor_at G α (suc height)))
           (generic_method_is (generic_in c).0 (generic_in c).1 (generic_in c).2)
   impl_has_it G α c method height has_height =
       let it = (generic_in c).0 in
       let f = method.function in
-      let low = floor_as_stated c (floor_at G α height) in
+      let low = flor_as_stated c (flor_at G α height) in
       let in_program = λ (mir : PickedInMir).
         known_method (known_items G) (it.witness (stand_ins mir)) it.trait it.index
           (it.generic_args (stand_ins mir)) in
@@ -391,8 +391,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let may = by_use G has_discharging method.weakens in
               let above = below_trans (below_ranked G.budget.callees low) call.is_above in
               let supposed =
-                λ (t : Bool) (n : ℕ). bound_at G.basics.markers t call.given (given n) in
-              let Has = λ (callee : Callee) (callable : Callable) (t : Bool) (measure : Measure).
+                λ (t : Bol) (n : ℕ). bound_at G.basics.markers t call.given (given n) in
+              let Has = λ (callee : Callee) (callable : Callable) (t : Bol) (measure : Measure).
                 Declared callee (
                   supposing (supposed t) (
                     row_at callable (record call.wanted { is_total = t })
@@ -402,16 +402,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let met =
                 subst
                   (λ (n : ℕ).
-                    AreMet G.basics G.budget.wanted.is_total (floor_at G α n)
+                    AreMet G.basics G.budget.wanted.is_total (flor_at G α n)
                       (map (relaxed_as c) (not_given covered.positions all)))
                   (sym (has_height picked call.ghosts)) covered.others.met in
               -- The impl's own bounds are met at this cost.
-              let at_cost : (t : Bool) (cost : Cost) (measure : Measure)
+              let at_cost : (t : Bol) (cost : Cost) (measure : Measure)
                   → let witnesses = record call.given { generic = cost } in
                     (t ≡ true → IsWantedTotal G)
                     → MayDiffer G α c given witnesses call.given.generic
                     → IsBelow low witnesses
-                    → (ranked_floor G.budget.callees witnesses).measure ⪯ measure
+                    → (ranked_flor G.budget.callees witnesses).measure ⪯ measure
                     → Own code t measure =
                 λ t cost measure weaker differs is_above is_enough.
                   let witnesses = record call.given { generic = cost } in
@@ -428,7 +428,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     (in_any_case may (supposed t) (provided bounds row) (
                       method.provides.at g wanted witnesses measure weaker is_enough
                         (deep_above low.is_deep is_above.depth))) in
-              let has_it : (t : Bool) → t ≡ call.wanted.is_total → Own code t call.measure = elim [
+              let has_it : (t : Bol) → t ≡ call.wanted.is_total → Own code t call.measure = elim [
                 | true ↦ λ e.
                     let allowed = call.is_allowed (sym e) in
                     at_cost true low.generic call.measure (λ _. allowed.0) (inr (allowed.1).1)
@@ -464,7 +464,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   by_generic_impl {G} {α} {c} {height} is_generic method has_height = record {
     height = suc height;
     met =
-        (from_stated G.basics G.budget.wanted.is_total c _ (floor_at G α (suc height))
+        (from_stated G.basics G.budget.wanted.is_total c _ (flor_at G α (suc height))
             (is_its_generic c is_generic) (impl_has_it G α c method height has_height),
           tt);
   }
@@ -484,11 +484,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (picked : Picked) (ghosts : (generic_in c).0.Ghosts picked)
       → Serves ((generic_in c).0.callable picked ghosts) (asked picked ghosts)
 
-  pub met_unmarked : (G : Givens) (c : Constraint) (floor : Floor) (asked : Callables c)
+  pub met_unmarked : (G : Givens) (c : Constraint) (flor : Flor) (asked : Callables c)
       → ServesEach c asked
       → Uses G has_discharging
-      → IsMet G.basics G.budget.wanted.is_total floor (with_callables c (generic_in c).0.callable)
-      → IsMet G.basics G.budget.wanted.is_total floor (with_callables c asked)
+      → IsMet G.basics G.budget.wanted.is_total flor (with_callables c (generic_in c).0.callable)
+      → IsMet G.basics G.budget.wanted.is_total flor (with_callables c asked)
   met_unmarked G c _ asked serves weakens met = record {
     satisfied = record {
       unpins = λ i. absurd i;
@@ -529,15 +529,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   own_unmarked {G} {α} {c} position {asked} weakens e serves shown =
       let own = constraint_at G.constraints position in
       let is_total = G.budget.wanted.is_total in
-      let floor = floor_at G α shown.height in
-      let inner = floor_in c floor in
+      let flor = flor_at G α shown.height in
+      let inner = flor_in c flor in
       let met = met_unmarked G own inner asked serves weakens (
-        met_inside G.basics is_total c (with_callables own (generic_in own).0.callable) floor
+        met_inside G.basics is_total c (with_callables own (generic_in own).0.callable) flor
           shown.met.0) in
       record {
         height = shown.height;
         met =
-            (from_unrelaxed G.basics is_total c floor (subst (IsMet G.basics is_total inner) e met),
+            (from_unrelaxed G.basics is_total c flor (subst (IsMet G.basics is_total inner) e met),
               tt);
       }
 
@@ -561,9 +561,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         → Shown G α [ c ]
     generic_by_implied weakens is_generic serves shown =
         let is_total = G.budget.wanted.is_total in
-        let floor = floor_at G α shown.height in
-        let inner = floor_in c floor in
+        let flor = flor_at G α shown.height in
+        let inner = flor_in c flor in
         let met = met_unmarked G with_own_pairs inner (generic_in c).0.callable serves weakens (
-          met_inside G.basics is_total c with_own_pairs floor shown.met.0) in
+          met_inside G.basics is_total c with_own_pairs flor shown.met.0) in
         let asked = subst (IsMet G.basics is_total inner) (is_its_generic c is_generic) met in
-        record { height = shown.height; met = (from_unrelaxed G.basics is_total c floor asked, tt) }
+        record { height = shown.height; met = (from_unrelaxed G.basics is_total c flor asked, tt) }

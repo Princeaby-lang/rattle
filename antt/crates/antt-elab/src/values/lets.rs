@@ -35,7 +35,7 @@ pub(crate) struct Lets {
     spines: usize,
     fields_met: Vec<usize>,
     /// the cells that are named under no binder of the form, if at all
-    at_the_root: Map<Val, bool>,
+    at_the_rot: Map<Val, bol>,
     /// of a value that can stand at several types, that of its variable
     types: Map<Val, Val>,
 }
@@ -77,7 +77,7 @@ impl Lets {
         }
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bol {
         self.listed.is_empty()
     }
 }
@@ -86,7 +86,7 @@ impl Lets {
 #[derive(Clone, Copy)]
 pub(crate) struct LetsHere<'a> {
     pub(crate) lets: &'a Lets,
-    pub(crate) fit: &'a dyn Fn(u32) -> bool,
+    pub(crate) fit: &'a dyn Fn(u32) -> bol,
 }
 
 impl<'a> LetsHere<'a> {
@@ -108,10 +108,10 @@ impl<'a> LetsHere<'a> {
 pub(crate) struct ByPlaces<'a> {
     pub(crate) levels: std::ops::Range<u32>,
     /// whether two types are one, each a graph over the given number of variables
-    pub(crate) alike: &'a dyn Fn([TmId; 2], u32) -> bool,
+    pub(crate) alike: &'a dyn Fn([TmId; 2], u32) -> bol,
     /// What is written for a mention, given the variable's level, the number of variables around the mention, and whether its place asks for the variable's own type. That is not found
     /// where the place tells no type, or the variable is applied, projected from or matched on.
-    pub(crate) written: &'a dyn Fn(u32, u32, bool) -> TmId,
+    pub(crate) written: &'a dyn Fn(u32, u32, bol) -> TmId,
 }
 
 /// What a reading knows of its context's variables beyond their levels.
@@ -125,13 +125,13 @@ pub(crate) enum Variables<'a> {
 pub(crate) struct LetsShown<'a> {
     lets: &'a Lets,
     /// for a line or a field, in which a `let` that computes to more than [`LONG_VALUE`] words keeps its name
-    in_a_list: bool,
+    in_a_list: bol,
     /// Whether the name is shown. `None` while that value is read.
-    named: RefCell<Map<PartOfALet, Option<bool>>>,
+    named: RefCell<Map<PartOfALet, Option<bol>>>,
 }
 
 impl<'a> LetsShown<'a> {
-    pub(crate) fn new(lets: &'a Lets, in_a_list: bool) -> Self {
+    pub(crate) fn new(lets: &'a Lets, in_a_list: bol) -> Self {
         let named = Default::default();
         LetsShown {
             lets,
@@ -175,19 +175,19 @@ impl<'r, 'h> Reader<'r, 'h> {
             // (what can stand for something else is named only where it was read before it was computed)
             let head_form = Listed::Value(self.force(v).v);
             if !lets.listed.contains_key(&head_form) && self.m.kind_of(v) == Some(Kind::Thunk) {
-                lets.at_the_root.insert(v, early);
+                lets.at_the_rot.insert(v, early);
             }
         }
         (!lets.is_empty()).then_some(lets)
     }
 
     /// Lists the entry `v` of the `let` at `level` as far as it has been computed; with `computes`, up to its head form. With `parts`, the fields of its record and what begins with its
-    /// value are written from the variable too; with `data`, the constructor that it comes to.
+    /// value are written from the variable to; with `data`, the constructor that it comes to.
     pub(crate) fn list_a_let(
         &mut self,
         lets: &mut Lets,
         (level, v): (u32, Val),
-        [computes, parts, data]: [bool; 3],
+        [computes, parts, data]: [bol; 3],
     ) {
         let mut todo = std::collections::VecDeque::from([(v, Vec::new())]);
         lets.fields_met.resize(
@@ -261,7 +261,7 @@ impl<'r, 'h> Reader<'r, 'h> {
         };
         let types = (self.m.part(x, 0).some()).and_then(|own| Some([own, self.type_at(at)?]));
         // (first as they are stated, then with the definitions of types unfolded)
-        let unfolded: [Option<&dyn Fn(_) -> bool>; 2] = [None, Some(&states_a_type)];
+        let unfolded: [Option<&dyn Fn(_) -> bol>; 2] = [None, Some(&states_a_type)];
         let fits = types.is_some_and(|both| {
             unfolded.into_iter().any(|through| {
                 let read = both.map(|ty| {
@@ -280,7 +280,7 @@ impl<'r, 'h> Reader<'r, 'h> {
     }
 
     /// The answer is known, or `v` is one of the call's own arguments.
-    pub(super) fn tells_nothing(&mut self, v: Val, asked: &Asked<'_>) -> bool {
+    pub(super) fn tells_nothing(&mut self, v: Val, asked: &Asked<'_>) -> bol {
         asked.fired.get() || asked.own.contains(&v) || asked.own.contains(&self.force(v).v)
     }
 
@@ -303,7 +303,7 @@ impl<'r, 'h> Reader<'r, 'h> {
     }
 
     /// If `v` is the value of a `let` that may be shown, or a field of it: the variable with the fields that lead to `v`, or else what `v` computes to, if that has been read to decide.
-    /// Only [`Stands::Inside`], since elsewhere the type tells how a proof begins.
+    /// Only [`Stands::Inside`], since elsewhere the type tells how a prof begins.
     #[inline(never)]
     pub(super) fn a_let(&mut self, q: Q, at: &At<'_>, v: Val, &how: &How<'_>) -> Option<TmId> {
         let (shown, depth) = (
@@ -311,7 +311,7 @@ impl<'r, 'h> Reader<'r, 'h> {
             how.written_calls?.spec.depth,
         );
         if how.calls.is_some_and(|stands| stands != Stands::Inside)
-            || (shown.lets.at_the_root.get(&v)).is_some_and(|early| !early || q.lvl > depth)
+            || (shown.lets.at_the_rot.get(&v)).is_some_and(|early| !early || q.lvl > depth)
         {
             return None;
         }
@@ -331,7 +331,7 @@ impl<'r, 'h> Reader<'r, 'h> {
         q: Q,
         part: &PartOfALet,
         how: How<'_>,
-        (read, takes): (&Reads<'_, 'r, 'h>, bool),
+        (read, takes): (&Reads<'_, 'r, 'h>, bol),
     ) -> Result<(), Option<TmId>> {
         let calls = how.written_calls.ok_or(None)?;
         let shown = calls.lets.as_ref().ok_or(None)?;
@@ -392,13 +392,13 @@ impl<'r, 'h> Reader<'r, 'h> {
             Some(Variables::OfLets(lets)) => lets,
             _ => LetsHere::all(shown?.lets),
         };
-        let begins_a_proof = this.calls.is_some_and(|it| it != Stands::Inside);
+        let begins_a_prof = this.calls.is_some_and(|it| it != Stands::Inside);
         let digests = (lets.lets.spines > 0).then(|| self.digests(s))?;
         let (from, part) = (digests.iter().enumerate().rev()).find_map(|(k, &digest)| {
             let (from, part) = (k + 1, lets.under(Listed::Spine(digest))?);
             let read = |r: &mut Self, q: Q, how: How<'_>| r.quote_spine(q, s, from, how);
             (shown.is_none()
-                || !(begins_a_proof && from == s.frames.len())
+                || !(begins_a_prof && from == s.frames.len())
                     && self.keeps_its_name(q, part, *parts, (&read, false)).is_ok())
             .then_some((from, part))
         })?;

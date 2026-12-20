@@ -48,7 +48,7 @@ from mathlib.Analysis.Calculus.FDeriv.Defs use
     DifferentiableAt, DifferentiableWithinAt, fderiv, fderiv_def, fderiv_within, fderiv_within-univ
 from mathlib.Analysis.Calculus.FDeriv.Mul use fderiv_within-fun-smul
 from mathlib.Analysis.Calculus.FDeriv.Symmetric use
-    IsSymmSndFDerivAt, IsSymmSndFDerivWithinAt, le-min_smoothness, min_smoothness
+    IsSymmSndFDerivAt, IsSymmSndFDerivWithinAt, le-min_smothness, min_smothness
 use mathlib.Analysis.Calculus.FDeriv.Symmetric.IsSymmSndFDerivWithinAt
 use mathlib.Analysis.Calculus.TangentCone.Basic.UniqueDiffWithinAt
 from mathlib.Analysis.Calculus.TangentCone.Defs use UniqueDiffOn, UniqueDiffWithinAt
@@ -130,7 +130,7 @@ from mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap use
     ContinuousLinearMap-topological_space
 from mathlib.Topology.Algebra.MulAction use ContinuousSMul-continuous_const_smul
 from mathlib.Topology.MetricSpace.Algebra use IsBoundedSMul-continuous_smul
-use mathlib.Topology.Neighborhoods.IsOpen
+use mathlib.Topology.Neighborhods.IsOpen
 from mathlib.Topology.NhdsWithin use
     mem_of_mem-nhds_within, nhds_within-le-nhds, nhds_within-univ, self_mem-nhds_within
 pub mod ContDiff where
@@ -189,14 +189,14 @@ mod EqOn where
 
 mod Eventually where
   pub from mathlib.Order.Filter.Basic.Eventually use mono, mp
-  pub from mathlib.Topology.Neighborhoods.Eventually use self_of_nhds
+  pub from mathlib.Topology.Neighborhods.Eventually use self_of_nhds
   pub from mathlib.Topology.NhdsWithin.Eventually use nhds-nhds_within
 
 pub mod EventuallyEq where
   pub from mathlib.Analysis.Calculus.FDeriv.Congr.EventuallyEq use
       fderiv_within', fderiv_within-eq, fderiv_within-eq_of_mem
   pub from mathlib.Order.Filter.Basic.EventuallyEq use Filter-mono
-  pub from mathlib.Topology.Neighborhoods.EventuallyEq use EventuallyEq-nhds
+  pub from mathlib.Topology.Neighborhods.EventuallyEq use EventuallyEq-nhds
 
 mod Filter where
   pub from mathlib.Order.Filter.Defs.Filter use mp_mem, univ-mem'
@@ -529,14 +529,14 @@ pub mod VectorField where
     -- along `W` and `V`.
     pub fderiv_within_apply_lie_bracket :
         {s : Set E} {x : E} {f : E → F} {n : WithTop ℕ∞} (hf : ContDiffWithinAt 𝕜 n f s x)
-        (hn : min_smoothness 𝕜 (# 2) ≤ n) (hs : UniqueDiffOn 𝕜 s) (hxs' : x ∈ closure (interior s))
+        (hn : min_smothness 𝕜 (# 2) ≤ n) (hs : UniqueDiffOn 𝕜 s) (hxs' : x ∈ closure (interior s))
         (hxs : x ∈ s) (hW : DifferentiableWithinAt 𝕜 W s x) (hV : DifferentiableWithinAt 𝕜 V s x)
         → ⟦ fderiv_within 𝕜 f s x ⟧ (lie_bracket_within 𝕜 V W s x)
           ≡ ⟦ fderiv_within 𝕜 (λ x. ⟦ fderiv_within 𝕜 f s x ⟧ (W x)) s x ⟧ (V x)
             - ⟦ fderiv_within 𝕜 (λ x. ⟦ fderiv_within 𝕜 f s x ⟧ (V x)) s x ⟧ (W x)
     fderiv_within_apply_lie_bracket hf hn hs hxs' hxs hW hV =
         fderiv_within_apply_lie_bracket_of_IsSymmSndFDerivWithinAt
-          (ContDiffWithinAt.of_le hf (le_trans le-min_smoothness hn))
+          (ContDiffWithinAt.of_le hf (le_trans le-min_smothness hn))
           (ContDiffWithinAt.is_symm_snd_fderiv_within_at hf hn hs hxs' hxs) hs hxs hW hV
 
   -- The differentiation operator along [W, V] is the commutator of the differentiation operators
@@ -545,14 +545,14 @@ pub mod VectorField where
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {F : Type μ} ⦃cF : Coded F⦄
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ {V W : E → E} {x : E} {f : E → F}
-      {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f x) (hn : min_smoothness 𝕜 (# 2) ≤ n)
+      {n : WithTop ℕ∞} (hf : ContDiffAt 𝕜 n f x) (hn : min_smothness 𝕜 (# 2) ≤ n)
       (hW : DifferentiableAt 𝕜 W x) (hV : DifferentiableAt 𝕜 V x)
       → ⟦ fderiv 𝕜 f x ⟧ (lie_bracket 𝕜 V W x)
         ≡ ⟦ fderiv 𝕜 (λ x. ⟦ fderiv 𝕜 f x ⟧ (W x)) x ⟧ (V x)
           - ⟦ fderiv 𝕜 (λ x. ⟦ fderiv 𝕜 f x ⟧ (V x)) x ⟧ (W x)
   fderiv_apply_lie_bracket hf hn hW hV =
       fderiv_apply_lie_bracket_of_IsSymmSndFDerivAt
-        (ContDiffAt.of_le hf (le_trans le-min_smoothness hn))
+        (ContDiffAt.of_le hf (le_trans le-min_smothness hn))
         (ContDiffAt.is_symm_snd_fderiv_at hf hn) hW hV
 
 pub mod ContDiffWithinAt where
@@ -719,8 +719,8 @@ pub mod EventuallyEq where
         lie_bracket_within-vector_field-eq hV (out_eq (mem_of_mem-nhds_within hx hV)) hW
           (out_eq (mem_of_mem-nhds_within hx hW))
 
-    -- If vector fields coincide on a neighborhood of a point within a set, then the Lie brackets
-    -- also coincide on a neighborhood of this point within this set. Version where one considers
+    -- If vector fields coincide on a neighborhod of a point within a set, then the Lie brackets
+    -- also coincide on a neighborhod of this point within this set. Version where one considers
     -- the Lie bracket within a subset.
     pub lie_bracket_within-vector_field' :
         {t : Set E} {x : E} (hV : V₁ =ᶠ⟨ 𝓝⟨ s ⟩ x ⟩ V) (hW : W₁ =ᶠ⟨ 𝓝⟨ s ⟩ x ⟩ W) (ht : t ⊆ s)
@@ -898,7 +898,7 @@ pub mod VectorField where
   pub leibniz_identity_lie_bracket_within {ℓ κ} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {n : WithTop ℕ∞}
-      (hn : min_smoothness 𝕜 (# 2) ≤ n) {U V W : E → E} {s : Set E} {x : E} (hs : UniqueDiffOn 𝕜 s)
+      (hn : min_smothness 𝕜 (# 2) ≤ n) {U V W : E → E} {s : Set E} {x : E} (hs : UniqueDiffOn 𝕜 s)
       (h'x : x ∈ closure (interior s)) (hx : x ∈ s) (hU : ContDiffWithinAt 𝕜 n U s x)
       (hV : ContDiffWithinAt 𝕜 n V s x) (hW : ContDiffWithinAt 𝕜 n W s x)
       → lie_bracket_within 𝕜 U (lie_bracket_within 𝕜 V W s) s x
@@ -906,9 +906,9 @@ pub mod VectorField where
           + lie_bracket_within 𝕜 V (lie_bracket_within 𝕜 U W s) s x
   leibniz_identity_lie_bracket_within hn hs h'x hx hU hV hW =
       leibniz_identity_lie_bracket_within_of_IsSymmSndFDerivWithinAt hs hx
-        (ContDiffWithinAt.of_le hU (le_trans le-min_smoothness hn))
-        (ContDiffWithinAt.of_le hV (le_trans le-min_smoothness hn))
-        (ContDiffWithinAt.of_le hW (le_trans le-min_smoothness hn))
+        (ContDiffWithinAt.of_le hU (le_trans le-min_smothness hn))
+        (ContDiffWithinAt.of_le hV (le_trans le-min_smothness hn))
+        (ContDiffWithinAt.of_le hW (le_trans le-min_smothness hn))
         (ContDiffWithinAt.is_symm_snd_fderiv_within_at hU hn hs h'x hx)
         (ContDiffWithinAt.is_symm_snd_fderiv_within_at hV hn hs h'x hx)
         (ContDiffWithinAt.is_symm_snd_fderiv_within_at hW hn hs h'x hx)
@@ -918,7 +918,7 @@ pub mod VectorField where
   pub leibniz_identity_lie_bracket {ℓ κ} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {n : WithTop ℕ∞}
-      (hn : min_smoothness 𝕜 (# 2) ≤ n) {U V W : E → E} {x : E} (hU : ContDiffAt 𝕜 n U x)
+      (hn : min_smothness 𝕜 (# 2) ≤ n) {U V W : E → E} {x : E} (hU : ContDiffAt 𝕜 n U x)
       (hV : ContDiffAt 𝕜 n V x) (hW : ContDiffAt 𝕜 n W x)
       → lie_bracket 𝕜 U (lie_bracket 𝕜 V W) x
         ≡ lie_bracket 𝕜 (lie_bracket 𝕜 U V) W x + lie_bracket 𝕜 V (lie_bracket 𝕜 U W) x
@@ -1054,7 +1054,7 @@ exists_ContinuousLinearEquiv-fderiv_within_symm_eq {𝕜} {E} {F} {f} {s} {x} h'
         unfold ContinuousWithinAtᵖ Filter.map Set Set.range Tendstoᵖ ◌∈ᵖ◌ ◌≤ᵖ◌ in
         ContDiffWithinAt.continuous_within_at hD ⬝ R ⬝ I in
       let N : E → E ≃L⟨ 𝕜 ⟩ F =
-        λ y. dite (c y) ⦃h = Classical.prop_decidable (c y)⦄ Exists.choose λ _. M in
+        λ y. dite (c y) ⦃h = Classical.prop_decidable (c y)⦄ Exists.chose λ _. M in
       let S : E → E →L⟨ 𝕜 ⟩ F = λ y. ContinuousLinearEquiv.to_continuous_linear_map (N y) in
       let T : E → F →L⟨ 𝕜 ⟩ E =
         λ y. ContinuousLinearEquiv.to_continuous_linear_map (ContinuousLinearEquiv.symm (N y)) in
@@ -1064,7 +1064,7 @@ exists_ContinuousLinearEquiv-fderiv_within_symm_eq {𝕜} {E} {F} {f} {s} {x} h'
             dite-eq_left_of_eq-true {c = c y} {dc = Classical.prop_decidable (c y)} {e = λ _. M}
               (propext (λ _. in_true, λ _. h))))
           (out_eq (
-            Exists.choose_spec
+            Exists.chose_spec
               {p = λ Q. ContinuousLinearEquiv.to_continuous_linear_map Q ≡ᵖ fderiv_within 𝕜 f s y}
               (dec h))) in
       let ev : ∀ᶠ (𝓝⟨ s ⟩ x) (λ y. S y ≡ᵖ fderiv_within 𝕜 f s y) =
@@ -1408,7 +1408,7 @@ pub mod VectorField where
     -- completeness but requiring that `f` is a local diffeomorphism.
     pub pullback_within-lie_bracket_within :
         {n : WithTop ℕ∞} {s : Set E} {f : E → F} {V W : F → F} {x : E} {t : Set F}
-        (hn : min_smoothness 𝕜 (# 2) ≤ n) (h'f : ContDiffWithinAt 𝕜 n f s x)
+        (hn : min_smothness 𝕜 (# 2) ≤ n) (h'f : ContDiffWithinAt 𝕜 n f s x)
         (hV : DifferentiableWithinAt 𝕜 V t (f x)) (hW : DifferentiableWithinAt 𝕜 W t (f x))
         (hu : UniqueDiffOn 𝕜 s) (hx : x ∈ s) (h'x : x ∈ closure (interior s)) (hst : MapsTo f s t)
         → pullback_within 𝕜 f (lie_bracket_within 𝕜 V W t) s x
@@ -1416,7 +1416,7 @@ pub mod VectorField where
     pullback_within-lie_bracket_within hn h'f hV hW hu hx h'x hst =
         pullback_within-lie_bracket_within_of_IsSymmSndFDerivWithinAt
           (ContDiffWithinAt.is_symm_snd_fderiv_within_at h'f hn hu h'x hx)
-          (ContDiffWithinAt.of_le h'f (le_trans le-min_smoothness hn)) hV hW hu hx hst
+          (ContDiffWithinAt.of_le h'f (le_trans le-min_smothness hn)) hV hW hu hx hst
 
   -- The Lie bracket commutes with taking pullbacks. One could also give a version avoiding
   -- completeness but requiring that `f` is a local diffeomorphism.
@@ -1424,12 +1424,12 @@ pub mod VectorField where
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ {F : Type μ} ⦃cF : Coded F⦄
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ ⦃cplE : CompleteSpace E⦄ {n : WithTop ℕ∞}
-      (hn : min_smoothness 𝕜 (# 2) ≤ n) {f : E → F} {V W : F → F} {x : E} (h'f : ContDiffAt 𝕜 n f x)
+      (hn : min_smothness 𝕜 (# 2) ≤ n) {f : E → F} {V W : F → F} {x : E} (h'f : ContDiffAt 𝕜 n f x)
       (hV : DifferentiableAt 𝕜 V (f x)) (hW : DifferentiableAt 𝕜 W (f x))
       → pullback 𝕜 f (lie_bracket 𝕜 V W) x ≡ lie_bracket 𝕜 (pullback 𝕜 f V) (pullback 𝕜 f W) x
   pullback-lie_bracket hn h'f hV hW =
       pullback-lie_bracket_of_IsSymmSndFDerivAt (ContDiffAt.is_symm_snd_fderiv_at h'f hn)
-        (ContDiffAt.of_le h'f (le_trans le-min_smoothness hn)) hV hW
+        (ContDiffAt.of_le h'f (le_trans le-min_smothness hn)) hV hW
 
 -- ── rulesets
 pub ruleset simps = (VectorField.lie_bracket_within-univ, VectorField.pullback_within-univ,

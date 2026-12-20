@@ -164,9 +164,9 @@ fn native_operations_agree_with_their_checked_bodies_at_literals() {
                 law("ℕ", format!("find {q} {t}"), format!("findᴿ {q} {t}"));
             }
         }
-        // the clause that proof fields put on trust: the module's `IsScalar` holds at the number of
+        // the clause that prof fields put on trust: the module's `IsScalar` holds at the number of
         // every character that has a payload. Sampled: a constructor folds only where it does. (Where it does not hold:
-        // fixtures/native/accept/ACharIsANumberWithAProof.antt.)
+        // fixtures/native/accept/ACharIsANumberWithAProf.antt.)
         let ends = [
             0, 0x7F, 0x80, 0x7FF, 0x800, 0xD7FF, 0xE000, 0xFFFF, 0x1_0000, 0x10_FFFF,
         ];

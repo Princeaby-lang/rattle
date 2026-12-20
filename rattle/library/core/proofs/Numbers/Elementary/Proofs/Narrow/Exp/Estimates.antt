@@ -5,26 +5,26 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use suc, ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.About use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.About use
     About, Close-of_About, within_size
-use Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Kernels as Kernels
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Kernels use once, series, sized
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use Is
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Rows use Stepped
-use Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Narrow.Trig.Meets as NarrowTrig
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Narrowly use
+use Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Kernels as Kernels
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Kernels use once, series, sized
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use Is
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Rows use Stepped
+use Rattle.core.crate.profs.Numbers.Elementary.Profs.Narrow.Trig.Meets as NarrowTrig
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Narrowly use
     DecidesByRow, narrowed, narrows_alike, narrows_to_itself, number
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Reduce.Steps use of_abs, to_abs, ◌≤±◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Sine.Values use rat_within
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Reduce.Steps use of_abs, to_abs, ◌≤±◌
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Sine.Values use rat_within
 from Rattle.core.specs.Numbers.Elementary use Near64, near
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary32, fin, fits
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use abs_val, lt_iff
-from RattleFloats.Proofs.Held use abs_cases
-from RattleFloats.Proofs.Real use rat-mul, rat_mono
-from RattleFloats.Proofs.Results use Close
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use abs_val, lt_iff
+from RattleFloats.Profs.Held use abs_cases
+from RattleFloats.Profs.Real use rat-mul, rat_mono
+from RattleFloats.Profs.Results use Close
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as S
 from RattleFloats.Tracking use Atom, Range, tests
@@ -38,14 +38,14 @@ from reals.Rational.Dec use T
 from reals.Rational.Rat use abs, nat, neg, ℚ, 𝟘, ◌*◌, ◌//◌, ◌≤◌
 from reals.Rational.RatLaws use nat_mono, total, ℚ_algebra, ≤_antisymm, ≤_dec
 from reals.Solver.Order use abs_nonneg
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use subst, sym, ◌≡◌
 
 -- y is near enough to v, and it is small only if x is.
 pub record Enough (v : ℝ) (x : ℚ) (y : Float) : Type 0 where
-  pub good : Good y
+  pub god : God y
   pub about : About v (val y) (27 // (2 ^ 41) * abs (val y))
   pub large : 1 // (2 ^ 100) ≤ abs x → 1 // (2 ^ 125) ≤ abs (val y)
 
@@ -54,7 +54,7 @@ close_enough {v} {y} it =
     Close-of_About it _ (lin (within_size y) (reify atom) unfold follows in tt)
 
 -- For a function that starts with x. A tiny estimate rounds to x, whatever its last digits.
-pub decides_if_enough : (s : Bool) (m : ℕ) (e : ℤ) (v : ℝ) (first y wide : Float)
+pub decides_if_enough : (s : Bol) (m : ℕ) (e : ℤ) (v : ℝ) (first y wide : Float)
     → let x = fin s (suc m) e in
       T (fits binary32 x)
       → (F.is_nan first ≡ false) × Enough v (val x) y
@@ -64,9 +64,9 @@ pub decides_if_enough : (s : Bool) (m : ℕ) (e : ℤ) (v : ℝ) (first y wide :
 decides_if_enough s m e v first y wide fit (steps, it) series meets =
     let x = fin s (suc m) e in
     let close = close_enough it.about in
-    (steps, number _ it.good,
+    (steps, number _ it.god,
       elim (≤_dec (1 // (2 ^ 100)) (abs (val x))) [
-        | inl large ↦ narrows_alike v y _ it.good (it.large large) close (narrowed _ _ meets)
+        | inl large ↦ narrows_alike v y _ it.god (it.large large) close (narrowed _ _ meets)
         | inr small ↦
             let size = rat_within _ _ (within_size (val x)) in
             let few = rat_mono _ _ (total _ _ small) in
@@ -82,11 +82,11 @@ decides_if_enough s m e v first y wide fit (steps, it) series meets =
               let z = to_abs (val x) 𝟘 (lin none (reify atom) unfold follows in tt) in
               lin (z & NarrowTrig.least s m e fit) (reify atom) unfold follows in tt in
             λ _.
-              narrows_to_itself v x y _ (fit, tt, never) it.good (close_enough about) close
+              narrows_to_itself v x y _ (fit, tt, never) it.god (close_enough about) close
                 (narrowed _ _ meets)
       ])
 
-pub is_below : {limit : Float} {c : ℚ} (s : Bool) (m : ℕ) (e : ℤ)
+pub is_below : {limit : Float} {c : ℚ} (s : Bol) (m : ℕ) (e : ℤ)
     → Is limit c
     → F.lt (fin false m e) limit ≡ true
     → val (fin s m e) ≤± c

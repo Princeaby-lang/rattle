@@ -11,7 +11,7 @@ use RattleDenotation.Context as Contexts
 from RattleDenotation.Denotation use finish_with, or_fault, run_action, run_rvalue
 from RattleDenotation.Expressions use
     Locals, any_pointer, as_witness, evaluate, nonzero_addresses, pointer_to, read, read_callee,
-    read_pointee, unless_too_deep
+    read_pointee, unless_to_deep
 from RattleDenotation.Intrinsics use
     as_c_callee, as_callee, atomic_layout, atomically, fetched, intrinsic_action, null
 from RattleDenotation.Operations use
@@ -24,8 +24,8 @@ from RattleLanguage.Layout.Scalars use int_layout
 from RattleLanguage.MemoryOp use MemoryOp
 from RattleLanguage.Operators use wrap
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eqb_IntTy_refl
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eqb_IntTy_refl
 from RattleLanguage.Syntax use
     BinaryOp, FunctionRef, IntTy, Intrinsic, Operand, Ordering, Place, Rvalue, Ty, address_of,
     assign, c_function_pointer, can_fetch, deref, element_of, field_of, function_pointer, intrinsic,
@@ -33,7 +33,7 @@ from RattleLanguage.Syntax use
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use
     Endianness, big_endian, has_intrinsic, little_endian, signed_word, unsigned_word
-from RattleLanguage.Types use Concrete, Declarations, array_of, lookup
+from RattleLanguage.Types use Concrete, Declarations, array_of, lokup
 from RattleLanguage.Value use
     Callee, Pointer, Provenance, Value, byte, eqb_IntTy, from_bits, no_provenance, ptr, to_bits,
     to_c_function, to_function, to_table, uninit, width
@@ -44,8 +44,8 @@ from RattleOwnership.Values use
     unit_type
 from RattleSep.Places.Typing use
     array_variants, field_place, layout_found, non_null_typed, place_non_null, the_variant
-from RattleSep.Proofs.OneStep use IsOneStep
-from RattleSep.Proofs.Operators use fits-wrap
+from RattleSep.Profs.OneStep use IsOneStep
+from RattleSep.Profs.Operators use fits-wrap
 from RattleSep.Statements.Control {𝓁} use
     Activation, Knows, Stack, about, context_for, executing, resume, same_code, to_assign
 from RattleSep.Statements.Features use FeatureFor, HasMapping, HasThreads, with_feature
@@ -62,16 +62,16 @@ from RattleSep.Statements.Symbolic use
     Assigned, CallTarget, Frame, Kind, Resolves, Typed, an_int, base_of, element_in, field_type,
     field_types, is_pointer, kind_of, local_type, local_value, operand_in, operands_of, place_in,
     shown_values, target_in, type_in
-from RattleSep.Triple {𝓁} use bind_rule, choose_rule, frame
-from RattleSpecs.Proofs.SepScript {𝓁} use Hypotheses, Plain, Proof, held, others, taken, taking
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind
-from RattleTrees.Tree use Choice, choose, trigger, ◌>>=◌, ◌⊕◌
+from RattleSep.Triple {𝓁} use bind_rule, chose_rule, frame
+from RattleSpecs.Profs.SepScript {𝓁} use Hypotheses, Plain, Prof, held, others, taken, taking
+from RattleTrees.Profs.Tree use bind_assoc, node-bind
+from RattleTrees.Tree use Choice, chose, trigger, ◌>>=◌, ◌⊕◌
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Rule {𝓁} use Code, Logic
 from RattleTriples.Triple {𝓁} use Triple
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -101,7 +101,7 @@ mod _ ⦃D : Declarations⦄ where
   -- The local x has the pointer type c.
   abbrev pub HoldsPointer : Frame → ℕ → Concrete → Type 0
   HoldsPointer F x c =
-      ◌≡◌ {A = Option Concrete × Bool} (local_type F x, is_pointer (kind_of c)) (some c, true)
+      ◌≡◌ {A = Option Concrete × Bol} (local_type F x, is_pointer (kind_of c)) (some c, true)
 
   -- The last argument is `refl`.
   pub known_variant : {types : List Concrete} (K : Known) (c : Concrete) (k : ℕ)
@@ -112,17 +112,17 @@ mod _ ⦃D : Declarations⦄ where
   -- In place of `refl`, for a place with one index that isn't a numeral.
   pub in_bounds : {found : Concrete × Pointer} (i n : ℕ)
       → i < n
-      → ◌≡◌ {A = Option ((Concrete × Pointer) × Bool)}
+      → ◌≡◌ {A = Option ((Concrete × Pointer) × Bol)}
           (some (found, eqb_IntTy (unsigned_word D.target) (unsigned_word D.target) && ltb i n))
           (some (found, true))
   in_bounds {found} i n h =
       let below : ltb i n ≡ true = grind_qf only h in
       λ j. some (found, eqb_IntTy_refl (unsigned_word D.target) j && below j)
 
-  abbrev Located : (Concrete × Pointer) × Bool → Type 0
+  abbrev Located : (Concrete × Pointer) × Bol → Type 0
   Located found = found.1 ≡ true → IsPlace found.0.0 found.0.1
 
-  element_located : (F : Frame) (v : Value) (p : Pointer) (ok : Bool) (kind : Kind) (c : Concrete)
+  element_located : (F : Frame) (v : Value) (p : Pointer) (ok : Bol) (kind : Kind) (c : Concrete)
       → Located ((c, p), ok)
       → IfSome (element_in F p ok v kind c) Located
   element_located F v p ok (an_int t) (array_of c n) outer = λ tests.
@@ -139,8 +139,8 @@ mod _ ⦃D : Declarations⦄ where
   part_located F A (Place.further _ _) h = h
   part_located F A (Place.unaligned _) _ = tt
   part_located F A (field_of place k i) h =
-      let found = λ (outer : (Concrete × Pointer) × Bool) (c : Concrete).
-        present {A = (Concrete × Pointer) × Bool}
+      let found = λ (outer : (Concrete × Pointer) × Bol) (c : Concrete).
+        present {A = (Concrete × Pointer) × Bol}
           ((c, field_pointer outer.0.0 k i outer.0.1), outer.1) in
       if_bound Located (place_in F A place)
         (λ outer. bind (field_type F.known outer.0.0 k i) (found outer))
@@ -151,7 +151,7 @@ mod _ ⦃D : Declarations⦄ where
             field_place (when_some Located is_outer (part_located F A place h) ok)
               (variant_known F.known outer.0.0 k types are) i has
   part_located F A (element_of place source) h =
-      let found = λ (outer : (Concrete × Pointer) × Bool) (a : Typed).
+      let found = λ (outer : (Concrete × Pointer) × Bol) (a : Typed).
         element_in F outer.0.1 outer.1 a.1 (kind_of a.0) outer.0.0 in
       if_bound Located (place_in F A place) (λ outer. bind (operand_in A source) (found outer))
         λ outer is_outer. if_bound Located (operand_in A source) (found outer) λ a _.
@@ -254,7 +254,7 @@ mod _ ⦃D : Declarations⦄ where
               (sym is_item) typed;
       })
 
-  abbrev pub atomic_where : (allows : ℕ → Bool) → Frame → Ty → Option Layout
+  abbrev pub atomic_where : (allows : ℕ → Bol) → Frame → Ty → Option Layout
   atomic_where allows F ty = bind (type_in F ty) (elim [
     | Concrete.scalar Ty.unit ↦ none
     | Concrete.scalar (Ty.float _) ↦ none
@@ -265,7 +265,7 @@ mod _ ⦃D : Declarations⦄ where
   ])
 
   -- Every valid target has atomics of 4 bytes, so for those this computes.
-  abbrev pub has_atomics : (size : ℕ) → Bool
+  abbrev pub has_atomics : (size : ℕ) → Bol
   has_atomics size = leb size 4 || leb size D.target.max_atomic_size
 
   abbrev pub atomic_in : Frame → Ty → Option Layout
@@ -416,12 +416,12 @@ mod _ ⦃D : Declarations⦄ where
             (intrinsic Intrinsic.spawn sources)
             [ entry, ptr p, Value.int IntTy.u64 (pos size) ]
             (Builtin.spawn (Invocation.call f [ ptr p ] unit_type) size)
-            λ b. some (Value.bool b)
+            λ b. some (Value.bol b)
     starts_thread {entry} {p} {size} e = by_intrinsic (
         bind_as
           (λ g.
             Contexts.performs (Builtin.spawn (Invocation.call g [ ptr p ] unit_type) size)
-              λ b. some (Value.bool b))
+              λ b. some (Value.bol b))
           e)
 
     -- In the rest the first equation is `refl`, or `wide_atomic`.
@@ -541,7 +541,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → Does X.frame r (shown_values found) o result
       → Triple X.claim (taken ins Γ) (trigger {E = Op ⊕ Call} (inl o)) Φ
       → ((a : BuiltinAnswer o)
-          → Proof (executing X) ((out, Φ a) ∷ others ins Γ) (A, about (to_assign x (result a)) s))
+          → Prof (executing X) ((out, Φ a) ∷ others ins Γ) (A, about (to_assign x (result a)) s))
       → At X Γ A (assign x r) s
   performing {r} {o} {result} {Φ} ins out e does rule rest =
       let F = held (others ins Γ) in
@@ -554,7 +554,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
             inl (does.acts.it l (values.0 ∙ ap some values.2)))
           (frame F rule) λ a. (rest a).it)
 
-  -- The same for a `fetch` that may be a loop, by a triple for its tree t. The second equation is `refl`.
+  -- The same for a `fetch` that may be a lop, by a triple for its tree t. The second equation is `refl`.
   pub performing_as :
       {x : ℕ} {r : Rvalue} {found : List Typed} {o : Builtin}
       {result : BuiltinAnswer o → Option Value} {Φ : BuiltinAnswer o → Assertion}
@@ -564,7 +564,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
       → run_rvalue D.target r (Contexts.performs o result) ≡ (t >>= λ a. or_fault (result a))
       → Triple X.claim (taken ins Γ) t Φ
       → ((a : BuiltinAnswer o)
-          → Proof (executing X) ((out, Φ a) ∷ others ins Γ) (A, about (to_assign x (result a)) s))
+          → Prof (executing X) ((out, Φ a) ∷ others ins Γ) (A, about (to_assign x (result a)) s))
       → At X Γ A (assign x r) s
   performing_as {x} {r} {result} t ins out e does runs rule rest = taking ins (
       expression_rule λ begun l knows.
@@ -603,9 +603,9 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
   pub addressing : {x : ℕ} {place : Place} {c d outer : Concrete} {p start : Pointer}
       → ◌≡◌
           {A = Option Concrete
-            × Bool
-            × Option ((Concrete × Pointer) × Bool)
-            × Option ((Concrete × Pointer) × Bool)}
+            × Bol
+            × Option ((Concrete × Pointer) × Bol)
+            × Option ((Concrete × Pointer) × Bol)}
           (local_type X.frame x, is_pointer (kind_of d), place_in X.frame A place,
             place_in X.frame A (base_of place))
           (some d, true, some ((c, p), true), some ((outer, start), true))
@@ -638,8 +638,8 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
           or_fault (some (pointer_to provenance n.0)) in
         same_code
           (ap (λ a. run_action a >>= k) (e l knows)
-            ∙ node-bind (choose (nonzero_addresses D.target) chosen) k)
-          (choose_rule (nonzero_addresses D.target) (λ n. chosen n >>= k)
+            ∙ node-bind (chose (nonzero_addresses D.target) chosen) k)
+          (chose_rule (nonzero_addresses D.target) (λ n. chosen n >>= k)
             λ n.
               let typed =
                 non_null_typed (pointer_of (pointer_to provenance n.0)) (omega only n.1)
@@ -666,7 +666,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
         (λ l knows.
           let reads = callee_read X.frame l knows table (has_table l knows) name e resolves in
           let pointee = pointee_read (context_for X.frame) l name not_c ∙ reads in
-          λ i. unless_too_deep (callee_not_deep (context_for X.frame) l name reads i) (
+          λ i. unless_to_deep (callee_not_deep (context_for X.frame) l name reads i) (
             bind (pointee i)
               λ g. any_pointer (context_for X.frame) l λ origin. to_function origin g))
         λ n. rest (pointer_of (pointer_to (λ origin. to_function origin f) n),
@@ -713,7 +713,7 @@ mod _ ⦃R : Resources⦄ ⦃D : Declarations⦄ ⦃M : Machine⦄ ⦃L : Logic�
 
   pub pointing_to_table : {x index : ℕ} {d witness : Concrete}
       → HoldsPointer X.frame x d
-      → lookup X.frame.environment index ≡ some witness
+      → lokup X.frame.environment index ≡ some witness
       → ((made : (p : Pointer) × (as_witness (ptr p) ≡ some witness))
           → After X Γ ((x, (d, ptr made.0)) ∷ A) s)
       → At X Γ A (assign x (table_pointer index)) s

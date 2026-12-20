@@ -11,7 +11,7 @@ from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Instructions use Below, Bits8, Less, Width
 from Rattle.x64_refinement.specs.Internal.Codegen use has_sign, is_narrow, scalar_width
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Scalar, a_bool, a_float, an_int, repr_of, scalar_repr
+    Scalar, a_bol, a_float, an_int, repr_of, scalar_repr
 from Rattle.x64_refinement.specs.Internal.Number.Scalar use IsCompiled
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, DescribedIn, PublicIn, Shared, the_context, the_declarations
@@ -38,16 +38,16 @@ from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Shapes use is_number
 from RattleLanguage.Operators use binary_value, int_binary
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits_iff, to_bits-from_bits
+from RattleLanguage.Profs.Options use bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy, eqb_IntTy_refl, fits_iff, to_bits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Ty, UnaryOp, can_fetch, strict, u64, u8, wrapping
 from RattleLanguage.Value use
-    Provenance, Value, bool, eqb_IntTy, float, from_bits, int, is_signed, maybe_nan, ptr, to_bits,
+    Provenance, Value, bol, eqb_IntTy, float, from_bits, int, is_signed, maybe_nan, ptr, to_bits,
     uninit, width
 from RattleMemory.Memory use has_address
 from native.Bits use bit_and-le_left
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -66,7 +66,7 @@ or_uninit new = elim new [ some bytes ↦ bytes | none ↦ λ _. uninit ]
 
 -- ## Low bytes
 
-by_width : (is_signed : Bool) (w : Width) (word : ℕ)
+by_width : (is_signed : Bol) (w : Width) (word : ℕ)
     → cond
           (is_narrow w)
           (cond is_signed (sign_extend (bit_count w) word) (word % 2 ^ bit_count w))
@@ -112,7 +112,7 @@ IsUncommon (BinaryOp.min strict) = Unit
 IsUncommon (BinaryOp.max strict) = Unit
 IsUncommon _ = ⊥
 
-nand-bit : (a b : Bool) → Nat.bit_xor (Nat.bit_and (bit a) (bit b)) 1 ≡ bit (not (a && b))
+nand-bit : (a b : Bol) → Nat.bit_xor (Nat.bit_and (bit a) (bit b)) 1 ≡ bit (not (a && b))
 nand-bit true true = refl
 nand-bit false true = refl
 nand-bit _ _ = refl
@@ -140,7 +140,7 @@ mod _ (Public : Provenance → Type 0) (x y : ℕ) where
 
   mod _ (ty : IntTy) (a b : ℤ) (is_a : Represents Public x (int ty a))
       (is_b : Represents Public y (int ty b)) where
-    picks : (ours theirs : Bool)
+    picks : (ours theirs : Bol)
         → ours ≡ theirs
         → Represents Public (cond ours y x) (int ty (cond theirs b a))
     picks true true _ = is_b
@@ -185,7 +185,7 @@ mod _ (Public : Provenance → Type 0) (x y : ℕ) where
       → scalar_of (int ty a) ≡ some kind
       → Represents Public x (int ty a)
       → Represents Public y (int other b)
-      → (alike : Bool) → eqb_IntTy ty other ≡ alike
+      → (alike : Bol) → eqb_IntTy ty other ≡ alike
       → Agrees Public Unit
           (fetch_word kind x y operator)
           (cond alike (int_binary operator ty a b) none)
@@ -216,8 +216,8 @@ mod _ (Public : Provenance → Type 0) (x y : ℕ) where
   uncommon_agrees (int ty a) (int other b) (BinaryOp.max strict) kind _ has_kind _ is_a is_b =
       if_alike (BinaryOp.max strict) ty other a b kind tt has_kind is_a is_b (eqb_IntTy ty other)
         refl
-  uncommon_agrees (bool a) (bool b) Mir.bit_nand kind _ has_kind _ is_a is_b =
-      let same : kind ≡ a_bool = cc only has_kind in (tt, rw (same, is_a, is_b) (nand-bit a b))
+  uncommon_agrees (bol a) (bol b) Mir.bit_nand kind _ has_kind _ is_a is_b =
+      let same : kind ≡ a_bol = cc only has_kind in (tt, rw (same, is_a, is_b) (nand-bit a b))
   uncommon_agrees (ptr _) (ptr _) Mir.bit_nand _ _ _ _ _ _ = tt
   uncommon_agrees (ptr _) (ptr _) (BinaryOp.min strict) _ _ _ _ _ _ = tt
   uncommon_agrees (ptr _) (ptr _) (BinaryOp.max strict) _ _ _ _ _ _ = tt

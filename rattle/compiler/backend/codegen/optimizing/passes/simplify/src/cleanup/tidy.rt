@@ -13,7 +13,7 @@ ghost { from Rattle.mid.specs.TheConstants use BLOCKS, LISTS };
 ghost { from Rattle.mid.types use Term };
 ghost { from Rattle.mid_flow.specs.Flow use Linked };
 ghost { from Rattle.simplify.specs.Fitting use Fitting };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Moved use Forgotten, Noting };
 ghost {
   from Rattle.simplify.specs.Bounds.Tidy use
@@ -45,14 +45,14 @@ pub struct Names {
     pub cases: [Case; LISTS],
     pub renamed: [Label; BLOCKS],
     /// The block is merged into its predecessor.
-    pub merged: [bool; BLOCKS],
+    pub merged: [bol; BLOCKS],
     /// No block is merged into this one in this tidying.
-    pub closed: [bool; BLOCKS],
+    pub closed: [bol; BLOCKS],
 }
 
 impl Names {
     /// Whether the block is stuck at its end, or jumps to one that is.
-    fn stops(&self, block: Label) -> bool {
+    fn stops(&self, block: Label) -> bol {
         match self.terms[block.id as usize % BLOCKS] {
             Term::Stuck => true,
             Term::Jump { to } => matches!(self.terms[to.id as usize % BLOCKS], Term::Stuck),
@@ -60,7 +60,7 @@ impl Names {
         }
     }
 
-    fn starts_chain(&self, block: Label, last: bool) -> bool {
+    fn starts_chain(&self, block: Label, last: bol) -> bol {
         let is_last = block.id != ENTRY.id && self.stops(block);
         !self.merged[block.id as usize % BLOCKS] && is_last == last
     }
@@ -76,7 +76,7 @@ impl Names {
 /// Writes the result to `spare`, the origin of each of its blocks to `origins`, and the rows to
 /// which it copied each block of `f` to `t.moved`.
 pub fn tidy(f: &Func, spare: &mut Func, g: &mut Graph, t: &mut Tables, origins: &mut [Origin])
-    requires { Good f.now × Sized spare.old × TidySized t.old × (length origins.old ≡ BLOCKS) }
+    requires { God f.now × Sized spare.old × TidySized t.old × (length origins.old ≡ BLOCKS) }
     ensures {
         Sized spare.new
         × TidySized t.new
@@ -109,7 +109,7 @@ fn forget(f: &Func, moved: &mut [Run])
 
 /// Simplifies the terminators and computes their graph, using `spare` as a temporary function.
 fn shorten(f: &Func, spare: &mut Func, g: &mut Graph, t: &mut Names)
-    requires { Good f.now × Sized spare.old × Renames t.old }
+    requires { God f.now × Sized spare.old × Renames t.old }
     ensures {
         Sized spare.new
         × Renames t.new
@@ -136,7 +136,7 @@ const MAX_SKIPPED: u32 = 12;
 
 /// The target of an edge after skipping empty blocks that only jump.
 pub fn past_empty(f: &Func, to: Label) -> Label
-    requires { Good f.now × Goes f.now.nblocks to }
+    requires { God f.now × Goes f.now.nblocks to }
     ensures { Goes f.now.nblocks result }
 {
     let mut at = to;
@@ -153,8 +153,8 @@ pub fn past_empty(f: &Func, to: Label) -> Label
 
 /// Whether a test became a jump with empty blocks left after three skips. `check_reshape` follows
 /// only so many from a test, and any number from a jump.
-fn leads_far(f: &Func, old: &Term, new: &Term) -> bool
-    requires { Good f.now }
+fn leads_far(f: &Func, old: &Term, new: &Term) -> bol
+    requires { God f.now }
 {
     let Term::Jump { to } = *new else {
         return false;
@@ -166,8 +166,8 @@ fn leads_far(f: &Func, old: &Term, new: &Term) -> bool
     is_empty(f, far) && matches!(f.blocks[far.id as usize].term, Term::Jump { .. })
 }
 
-pub fn is_stuck(f: &Func, b: Label) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+pub fn is_stuck(f: &Func, b: Label) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     match f.blocks[b.id as usize].term {
         Term::Stuck => is_empty(f, b),
@@ -177,7 +177,7 @@ pub fn is_stuck(f: &Func, b: Label) -> bool
 
 fn shortened(f: &Func, spare: &mut Func, term: Term) -> Term
     requires {
-        Good f.now
+        God f.now
         × Sized spare.old
         × (spare.old.full ≡ false)
         × Short f.now term
@@ -199,7 +199,7 @@ fn shortened(f: &Func, spare: &mut Func, term: Term) -> Term
 }
 
 fn jump(f: &Func, to: Label) -> Term
-    requires { Good f.now × Goes f.now.nblocks to }
+    requires { God f.now × Goes f.now.nblocks to }
     ensures { ((c : ℕ) → TermOk f.now.nblocks c f.now.noperands result) × (case_count result ≡ 0) }
 {
     if is_stuck(f, to) {
@@ -211,7 +211,7 @@ fn jump(f: &Func, to: Label) -> Term
 
 /// A branch to a stuck block stays, so that a run that is not proved stops there.
 fn branch(f: &Func, test: Test, yes: Label, no: Label) -> Term
-    requires { Good f.now × Goes f.now.nblocks yes × Goes f.now.nblocks no }
+    requires { God f.now × Goes f.now.nblocks yes × Goes f.now.nblocks no }
     ensures { ((c : ℕ) → TermOk f.now.nblocks c f.now.noperands result) × (case_count result ≡ 0) }
 {
     if yes.id == no.id {
@@ -223,7 +223,7 @@ fn branch(f: &Func, test: Test, yes: Label, no: Label) -> Term
 
 fn switch(f: &Func, spare: &mut Func, on: Reg, cases: Run, otherwise: Otherwise) -> Term
     requires {
-        Good f.now
+        God f.now
         × Sized spare.old
         × (spare.old.full ≡ false)
         × Short f.now (Term.Switch on cases otherwise)
@@ -299,7 +299,7 @@ fn apart_from(f: &Func, cases: Run, to: Label) -> Apart
 }
 
 /// Names the chains that come `last`, or the others.
-fn name_chains(out: &mut Func, g: &Graph, t: &mut Names, origins: &mut [Origin], last: bool)
+fn name_chains(out: &mut Func, g: &Graph, t: &mut Names, origins: &mut [Origin], last: bol)
     requires {
         Sized out.old
         × Linked g.now
@@ -335,10 +335,10 @@ fn name_chains(out: &mut Func, g: &Graph, t: &mut Names, origins: &mut [Origin],
 }
 
 /// Follows jumps into merged blocks. A merged block comes after its one predecessor in the order,
-/// so the test of `rank` never stops a chain: it is there to show that the loop ends.
+/// so the test of `rank` never stops a chain: it is there to show that the lop ends.
 fn chain(f: &Func, out: &mut Func, g: &Graph, t: &Names, moved: &mut [Run], head: Label)
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × Renames t.now
         × ((c : ℕ) × Shortened f.now t.now c)
@@ -370,7 +370,7 @@ fn chain(f: &Func, out: &mut Func, g: &Graph, t: &Names, moved: &mut [Run], head
 /// Copies the rows of a block, and notes where they go.
 fn copy_block(f: &Func, out: &mut Func, moved: &mut [Run], block: Label)
     requires {
-        Good f.now × Sized out.old × (block.id < f.now.nblocks) × (length moved.old ≡ BLOCKS)
+        God f.now × Sized out.old × (block.id < f.now.nblocks) × (length moved.old ≡ BLOCKS)
     }
     ensures {
         Sized out.new

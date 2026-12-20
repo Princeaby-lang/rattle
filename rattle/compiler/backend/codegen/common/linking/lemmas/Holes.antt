@@ -45,7 +45,7 @@ from RattleTables.Recipe use IsRecipeOf, Recipe, for_code
 from RattleTables.Requests use Needs
 from RattleTables.Table use IsIn, startup_item
 from native.Decide use dec_le, dec_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -125,7 +125,7 @@ from_pointer pair (first ∷ rest) listed =
   where
     by_kind :
         (IsIn pair (pairs_in rest) → (it : Pointer) × IsIn it rest × (pair.0 ≡ it.offset))
-        → (is_one : Bool)
+        → (is_one : Bol)
         → IsIn pair (cond is_one ((first.offset, first.addend) ∷ pairs_in rest) (pairs_in rest))
         → (it : Pointer) × IsIn it (first ∷ rest) × (pair.0 ≡ it.offset)
     by_kind _ true (inl same) = (first, inl refl, λ i. (same i).0)
@@ -205,11 +205,11 @@ each_hole _ [] _ = tt
 each_hole P (first ∷ rest) holds =
     (holds first (inl refl), each_hole P rest λ hole later. holds hole (inr later))
 
-has_room : {executable : Executable} {id : ℕ} {recipe : Recipe} (needs : Needs)
+has_rom : {executable : Executable} {id : ℕ} {recipe : Recipe} (needs : Needs)
     → IsRecipeOf executable (startup_item id) recipe
     → executable.needs (startup_item id) ≡ some needs
     → needs.slot_count < recipe.word_count
-has_room needs (for_code own has_own _ it) has_needs = omega only (it.has_room,
+has_rom needs (for_code own has_own _ it) has_needs = omega only (it.has_rom,
     ap (λ (one : Needs). one.slot_count) (some-injective own needs (sym has_own ∙ has_needs)))
 
 abbrev over : Option ℕ → (old : ℕ) → ℕ
@@ -405,7 +405,7 @@ mod _ (source : Behavior.Source) (choices : Choices) (mapped : Mapped) (space : 
         let own = as_indexed defined.it _ defined.is_listed in
         let executable =
           executable_of (loaded_for source choices mapped space) choices.tables (items mapped) in
-        let fits = has_room _ (recipe.is_right executable refl refl refl) has_own_needs in
+        let fits = has_rom _ (recipe.is_right executable refl refl refl) has_own_needs in
         let is_early =
           slot_is_inside (linked_of mapped) source.program statics.compiled
             (record { word = λ _. none; table_at = λ _. none }) item

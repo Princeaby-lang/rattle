@@ -8,7 +8,7 @@ ghost { from Rattle.flat.specs.Passes.Picking use IsShown, is_copied, left_of, o
 ghost { from Rattle.flat.specs.Picking use NamesThing };
 ghost {
   from Rattle.flat.specs.Picking.Checking use
-    AreSafe, AreSteps, CanTest, Chooses, EndsWell, Falls, HasOwnClass, Hops, IsAt, IsConstant,
+    AreSafe, AreSteps, CanTest, Choses, EndsWell, Falls, HasOwnClass, Hops, IsAt, IsConstant,
     IsCopy, IsFlag, IsNumber, IsOuter, IsRight, IsSafe, IsSettled, IsStep, IsSure, Leaves,
     MayRename, Names, Opposes, Renames, Starts, aim, made, twin
 };
@@ -40,10 +40,10 @@ pub struct Pick<'a> {
     span: Span,
     offset: u32,
     base: Value,
-    root: Value,
+    rot: Value,
 }
 
-pub fn is_pick(b: &Builder, search: &Search, start: u32, head: Head) -> bool
+pub fn is_pick(b: &Builder, search: &Search, start: u32, head: Head) -> bol
     requires { CanVerify b.now search.now × IsGap b.now search.now start head }
     ensures { IsTrue result → IsPicked b.now search.now start }
 {
@@ -67,12 +67,12 @@ pub fn is_pick(b: &Builder, search: &Search, start: u32, head: Head) -> bool
         },
         offset: head.offset,
         base,
-        root: base + (head.len - 3),
+        rot: base + (head.len - 3),
     };
     it.is_right()
 }
 
-fn starts(b: &Builder, search: &Search, start: u32, head: Head) -> bool
+fn starts(b: &Builder, search: &Search, start: u32, head: Head) -> bol
     requires { CanVerify b.now search.now × (start < length b.now.ops) }
     ensures {
         IsTrue result
@@ -85,11 +85,11 @@ fn starts(b: &Builder, search: &Search, start: u32, head: Head) -> bool
 }
 
 impl<'a> Pick<'a> {
-    fn is_right(&self) -> bool
+    fn is_right(&self) -> bol
         requires { IsAt self.now × Starts self.now }
         ensures { IsTrue result → IsRight self.now }
     {
-        if self.aim(self.span.start) != self.root {
+        if self.aim(self.span.start) != self.rot {
             false
         } else if !self.are_safe() {
             false
@@ -104,7 +104,7 @@ impl<'a> Pick<'a> {
 
     #[inline(always)]
     fn made(&self, name: Value) -> Op
-        requires { IsAt self.now × (self.now.base ≤ name) × (name < self.now.root + 3) }
+        requires { IsAt self.now × (self.now.base ≤ name) × (name < self.now.rot + 3) }
         ensures { result ≡ made self.now name }
     {
         self.plan.ops.item(self.offset + (name - self.base))
@@ -112,7 +112,7 @@ impl<'a> Pick<'a> {
 
     #[inline(always)]
     fn sources(&self, name: Value) -> [Value; 3]
-        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.root) }
+        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.rot) }
     {
         self.picks.sources.item(self.offset + (name - self.base))
     }
@@ -134,13 +134,13 @@ impl<'a> Pick<'a> {
     }
 
     #[inline(always)]
-    fn is_made(&self, before: Value, name: Value) -> bool
+    fn is_made(&self, before: Value, name: Value) -> bol
         ensures { IsTrue result → (self.now.base ≤ name) × (name < before) }
     {
         self.base <= name && name < before
     }
 
-    fn is_outer(&self, value: Value, name: Value) -> bool
+    fn is_outer(&self, value: Value, name: Value) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → IsOuter self.now value name }
     {
@@ -154,15 +154,15 @@ impl<'a> Pick<'a> {
             && name == self.plan.shifted(value)
     }
 
-    fn names(&self, before: Value, name: Value, source: Value) -> bool
+    fn names(&self, before: Value, name: Value, source: Value) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → Names self.now before name }
     {
         self.is_made(before, name) || self.is_outer(source, name)
     }
 
-    fn is_sure(&self, before: Value, width: u8, name: Value, source: Value) -> bool
-        requires { IsAt self.now × (before ≤ self.now.root) }
+    fn is_sure(&self, before: Value, width: u8, name: Value, source: Value) -> bol
+        requires { IsAt self.now × (before ≤ self.now.rot) }
         ensures { IsTrue result → IsSure self.now before width name }
     {
         if self.is_made(before, name) {
@@ -172,8 +172,8 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn is_constant(&self, before: Value, name: Value, source: Value) -> bool
-        requires { IsAt self.now × (before ≤ self.now.root) }
+    fn is_constant(&self, before: Value, name: Value, source: Value) -> bol
+        requires { IsAt self.now × (before ≤ self.now.rot) }
         ensures { IsTrue result → IsConstant self.now before name }
     {
         if self.is_made(before, name) {
@@ -183,15 +183,15 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn is_flag(&self, before: Value, name: Value) -> bool
-        requires { IsAt self.now × (before ≤ self.now.root) }
+    fn is_flag(&self, before: Value, name: Value) -> bol
+        requires { IsAt self.now × (before ≤ self.now.rot) }
         ensures { IsTrue result → IsFlag self.now before name }
     {
         self.is_made(before, name) && self.made(name).kind == Kind::Compare
     }
 
-    fn can_test(&self, name: Value, op: Op) -> bool
-        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.root) }
+    fn can_test(&self, name: Value, op: Op) -> bol
+        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.rot) }
         ensures { IsTrue result → CanTest self.now name op }
     {
         if op.x == 0 {
@@ -212,8 +212,8 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn may_select(&self, name: Value, op: Op) -> bool
-        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.root) }
+    fn may_select(&self, name: Value, op: Op) -> bol
+        requires { IsAt self.now × (self.now.base ≤ name) × (name ≤ self.now.rot) }
         ensures {
             IsTrue result
             → (IsSure self.now name 0 op.a × IsSure self.now name 0 op.b) × CanTest self.now name op
@@ -229,11 +229,11 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn are_safe(&self) -> bool
+    fn are_safe(&self) -> bol
         requires { IsAt self.now }
-        ensures { IsTrue result → AreSafe self.now self.now.root }
+        ensures { IsTrue result → AreSafe self.now self.now.rot }
     {
-        for name in self.base..self.root {
+        for name in self.base..self.rot {
             if !self.is_safe(name) {
                 return false;
             }
@@ -241,8 +241,8 @@ impl<'a> Pick<'a> {
         true
     }
 
-    fn is_safe(&self, name: Value) -> bool
-        requires { IsAt self.now × (self.now.base ≤ name) × (name < self.now.root) }
+    fn is_safe(&self, name: Value) -> bol
+        requires { IsAt self.now × (self.now.base ≤ name) × (name < self.now.rot) }
         ensures {
             IsTrue result → IsSafe self.now name × NamesThing self.now.b.now (made self.now name)
         }
@@ -274,27 +274,27 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn ends_well(&self) -> bool
+    fn ends_well(&self) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → EndsWell self.now }
     {
-        let (root, span) = (self.root, self.span);
-        let (select, [a, b, _]) = (self.made(root), self.sources(root));
+        let (rot, span) = (self.rot, self.span);
+        let (select, [a, b, _]) = (self.made(rot), self.sources(rot));
         let set = Op {
-            a: root,
+            a: rot,
             ..marker(Kind::Set, span.variable, 0)
         };
         if !is_select(select) {
             false
-        } else if !self.names(root, select.a, a) {
+        } else if !self.names(rot, select.a, a) {
             false
-        } else if !self.names(root, select.b, b) {
+        } else if !self.names(rot, select.b, b) {
             false
-        } else if !self.can_test(root, select) {
+        } else if !self.can_test(rot, select) {
             false
-        } else if !is_same(self.made(root + 1), set) {
+        } else if !is_same(self.made(rot + 1), set) {
             false
-        } else if !is_same(self.made(root + 2), marker(Kind::Jump, span.out, 0)) {
+        } else if !is_same(self.made(rot + 2), marker(Kind::Jump, span.out, 0)) {
             false
         } else if !may_get(self.b, span.variable) {
             false
@@ -303,7 +303,7 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn renames(&self, value: Value, name: Value) -> bool
+    fn renames(&self, value: Value, name: Value) -> bol
         requires { IsAt self.now × (value < length self.now.b.now.ops) }
         ensures { IsTrue result → Renames self.now value name }
     {
@@ -314,20 +314,20 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn may_rename(&self, value: Value, name: Value) -> bool
+    fn may_rename(&self, value: Value, name: Value) -> bol
         requires { IsAt self.now × (value < length self.now.b.now.ops) }
         ensures { IsTrue result → MayRename self.now value name }
     {
         value == ANY && name == ANY || self.renames(value, name)
     }
 
-    fn is_settled(&self, aim: Value) -> bool
+    fn is_settled(&self, aim: Value) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → IsSettled self.now aim }
     {
         if aim == 0 {
             true
-        } else if !self.is_made(self.root, aim) {
+        } else if !self.is_made(self.rot, aim) {
             false
         } else {
             let op = self.made(aim);
@@ -335,7 +335,7 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn falls(&self, position: u32, aim: Value) -> bool
+    fn falls(&self, position: u32, aim: Value) -> bol
         requires { IsAt self.now × (position < self.now.span.end) }
         ensures { IsTrue result → Falls self.now position aim }
     {
@@ -346,7 +346,7 @@ impl<'a> Pick<'a> {
         next.kind == Kind::Label && next.c == self.span.out && self.is_settled(aim)
     }
 
-    fn hops(&self, position: u32, label: Label, aim: Value) -> bool
+    fn hops(&self, position: u32, label: Label, aim: Value) -> bol
         requires { IsAt self.now × (label < length self.now.b.now.targets) }
         ensures { IsTrue result → Hops self.now position label aim }
     {
@@ -359,7 +359,7 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn is_copy(&self, position: u32, op: Op) -> bool
+    fn is_copy(&self, position: u32, op: Op) -> bol
         requires {
             IsAt self.now
             × HasNamed self.now.b.now op
@@ -368,7 +368,7 @@ impl<'a> Pick<'a> {
         ensures { IsTrue result → IsCopy self.now position op }
     {
         let twin = self.twin(position);
-        if op.class > 8 || self.aim(position) == 0 || !self.is_made(self.root, twin) {
+        if op.class > 8 || self.aim(position) == 0 || !self.is_made(self.rot, twin) {
             return false;
         }
         let (new, last) = (self.made(twin), self.lives.last(self.b, position));
@@ -385,7 +385,7 @@ impl<'a> Pick<'a> {
             && last < self.span.end
     }
 
-    fn opposes(&self, select: Op, op: Op) -> bool
+    fn opposes(&self, select: Op, op: Op) -> bol
         requires { IsAt self.now × (HasNamed self.now.b.now op × (op.kind ≡ Kinds.Branch)) }
         ensures { IsTrue result → Opposes self.now select op }
     {
@@ -402,13 +402,13 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn has_flag(&self, select: Op, op: Op) -> bool
+    fn has_flag(&self, select: Op, op: Op) -> bol
         requires {
             IsAt self.now × (HasNamed self.now.b.now op × (op.kind ≡ Kinds.Branch)) × (select.x ≡ 0)
         }
         ensures { IsTrue result → Opposes self.now select op }
     {
-        if !self.is_made(self.root, select.c) {
+        if !self.is_made(self.rot, select.c) {
             return false;
         }
         let flag = self.made(select.c);
@@ -421,16 +421,16 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn chooses(&self, position: u32, op: Op) -> bool
+    fn choses(&self, position: u32, op: Op) -> bol
         requires {
             IsAt self.now
             × (HasNamed self.now.b.now op × (op.kind ≡ Kinds.Branch))
             × (position < self.now.span.end)
         }
-        ensures { IsTrue result → Chooses self.now position op }
+        ensures { IsTrue result → Choses self.now position op }
     {
         let aim = self.aim(position);
-        if !self.is_made(self.root + 1, aim) {
+        if !self.is_made(self.rot + 1, aim) {
             return false;
         }
         let select = self.made(aim);
@@ -446,7 +446,7 @@ impl<'a> Pick<'a> {
         }
     }
 
-    fn is_step(&self, position: u32) -> bool
+    fn is_step(&self, position: u32) -> bol
         requires {
             IsAt self.now × (self.now.span.start ≤ position) × (position < self.now.span.end)
         }
@@ -458,7 +458,7 @@ impl<'a> Pick<'a> {
             Kind::Label => op.c != self.span.out && self.falls(position, aim),
             Kind::Constant => {
                 let twin = self.twin(position);
-                self.is_made(self.root, twin)
+                self.is_made(self.rot, twin)
                     && is_same(self.made(twin), op)
                     && self.falls(position, aim)
             }
@@ -466,14 +466,14 @@ impl<'a> Pick<'a> {
                 op.c == self.span.variable && self.renames(op.a, aim) && self.falls(position, 0)
             }
             Kind::Jump => self.hops(position, op.c, aim),
-            Kind::Branch => self.chooses(position, op),
+            Kind::Branch => self.choses(position, op),
             kind if !is_copied(kind) => false,
             _ if !self.is_copy(position, op) => false,
             _ => self.falls(position, aim),
         }
     }
 
-    fn are_steps(&self) -> bool
+    fn are_steps(&self) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → AreSteps self.now self.now.span.end }
     {
@@ -485,7 +485,7 @@ impl<'a> Pick<'a> {
         true
     }
 
-    fn leaves(&self) -> bool
+    fn leaves(&self) -> bol
         requires { IsAt self.now }
         ensures { IsTrue result → Leaves self.now }
     {
@@ -500,7 +500,7 @@ impl<'a> Pick<'a> {
 }
 
 /// Whether a run that gets past the test at `start` knows so many bytes of an earlier value.
-pub fn is_shown(b: &Builder, start: u32, value: Value, width: u8) -> bool
+pub fn is_shown(b: &Builder, start: u32, value: Value, width: u8) -> bol
     requires { IsIndexed b.now × (start < length b.now.ops) × (value < start) }
     ensures { IsTrue result → IsShown (program_of b.now) start value width }
 {
@@ -516,13 +516,13 @@ pub fn is_shown(b: &Builder, start: u32, value: Value, width: u8) -> bool
     }
 }
 
-fn is_tested(test: Op, value: Value, width: u8) -> bool
+fn is_tested(test: Op, value: Value, width: u8) -> bol
     ensures { IsTrue result → ((value ≡ test.a) ⊎ (value ≡ test.b)) × (width ≤ test.width) }
 {
     (value == test.a || value == test.b) && width <= test.width
 }
 
-fn is_fed(op: Op, value: Value, width: u8) -> bool
+fn is_fed(op: Op, value: Value, width: u8) -> bol
     ensures {
         IsTrue result
         → (op.kind ≡ Kinds.Alu) × ((value ≡ op.a) ⊎ (value ≡ op.b)) × (width ≤ op.width)
@@ -531,7 +531,7 @@ fn is_fed(op: Op, value: Value, width: u8) -> bool
     op.kind == Kind::Alu && (value == op.a || value == op.b) && width <= op.width
 }
 
-fn may_get(b: &Builder, variable: Variable) -> bool
+fn may_get(b: &Builder, variable: Variable) -> bol
     ensures {
         IsTrue result
         → ((program_of b.now).is_float variable ≡ false)
@@ -545,13 +545,13 @@ fn may_get(b: &Builder, variable: Variable) -> bool
     }
 }
 
-fn is_select(op: Op) -> bool
+fn is_select(op: Op) -> bol
     ensures { IsTrue result → (op.kind ≡ Kinds.Select) × (is_valid op ≡ true) × (op.class ≡ 8) }
 {
     op.kind == Kind::Select && is_valid(op)
 }
 
-fn is_opposite(condition: u8, width: u8, test: Op) -> bool
+fn is_opposite(condition: u8, width: u8, test: Op) -> bol
     ensures { IsTrue result → (condition ≡ opposite test.x) × (width ≡ test.width) }
 {
     let opposite = if test.x % 2 == 0 {
@@ -562,7 +562,7 @@ fn is_opposite(condition: u8, width: u8, test: Op) -> bool
     condition == opposite && width == test.width
 }
 
-fn is_condition(condition: u8) -> bool
+fn is_condition(condition: u8) -> bol
     ensures { IsTrue result → is_among [ 1, 2, 3, 6, 7 ] (condition / 2) ≡ true }
 {
     matches!(condition / 2, 1 | 2 | 3 | 6 | 7)
@@ -589,7 +589,7 @@ fn right_of(op: Op) -> Value
 }
 
 /// Whether the operation is a constant whose low bytes are those of this signed number.
-fn is_number(op: Op, number: u32, width: u8) -> bool
+fn is_number(op: Op, number: u32, width: u8) -> bol
     ensures { IsTrue result → IsNumber op number width }
 {
     let (own, other) = (
@@ -605,7 +605,7 @@ fn low_part(word: u64, width: u8) -> u64
     extended(word, width, false)
 }
 
-fn is_value(kind: Kind) -> bool
+fn is_value(kind: Kind) -> bol
     ensures {
         IsTrue result → (gives_value kind ≡ true) ⊎ (kind ≡ Kinds.Constant) ⊎ (kind ≡ Kinds.Frame)
     }
@@ -614,7 +614,7 @@ fn is_value(kind: Kind) -> bool
 }
 
 #[inline(always)]
-pub fn is_copied(kind: Kind) -> bool
+pub fn is_copied(kind: Kind) -> bol
     ensures { result ≡ is_copied kind }
 {
     matches!(
@@ -624,7 +624,7 @@ pub fn is_copied(kind: Kind) -> bool
 }
 
 /// Of the kinds that a pick has.
-fn is_valid(op: Op) -> bool
+fn is_valid(op: Op) -> bol
     ensures { IsTrue result → (is_valid op ≡ true) × HasOwnClass op }
 {
     let (is_bare, is_wide) = (op.a == ANY && op.b == ANY, matches!(op.width, 4 | 8));

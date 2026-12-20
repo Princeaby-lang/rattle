@@ -21,7 +21,7 @@ pub enum Finding in ExpectedFunctionType {
         reason: Reason,
     },
     /// A clause writes patterns for some of the dimensions of an extension type in its function's signature, and not for all.
-    ClauseBindsTooFewDimensions = "clause-binds-too-few-dimensions" {
+    ClauseBindsToFewDimensions = "clause-binds-to-few-dimensions" {
         writes: usize,
         arity: usize,
         /// the signature from the first of those patterns on
@@ -31,7 +31,7 @@ pub enum Finding in ExpectedFunctionType {
         in_the_match: Option<Box<Of>>,
     },
     /// An element of an extension type is applied to fewer dimensions than the type has.
-    CubeAppliedToTooFewDimensions = "cube-applied-to-too-few-dimensions" {
+    CubeAppliedToToFewDimensions = "cube-applied-to-to-few-dimensions" {
         given: usize,
         arity: usize,
         actual: ShownTerm,
@@ -57,12 +57,12 @@ pub enum Finding in ExpectedFunctionType {
         left: usize,
         /// the type at this binder
         expected: ShownTerm,
-        /// the type waits for a definition to unfold, as the reason says: it may have room yet
-        waits: bool,
+        /// the type waits for a definition to unfold, as the reason says: it may have rom yet
+        waits: bol,
         reason: Reason,
     },
     /// A λ, with those directly nested in its body, binds fewer dimensions than the extension type that it is checked against has.
-    LambdaBindsTooFewDimensions = "lambda-binds-too-few-dimensions" {
+    LambdaBindsToFewDimensions = "lambda-binds-to-few-dimensions" {
         binds: usize,
         arity: usize,
         expected: ShownTerm,
@@ -95,7 +95,7 @@ pub enum Finding in ExpectedFunctionType {
         /// the operator's type at that place
         at: ShownTerm,
         /// that type is not determined yet
-        open: bool,
+        open: bol,
         reason: Reason,
     },
     /// A section has fewer operand places left than the extension type that its operator has come to has dimensions.
@@ -211,7 +211,7 @@ impl Worded for Finding {
             Finding::DimensionAppliedToAnArgument => {
                 to.words("this is a dimension, of type `𝕀`, and takes no argument: at a path type, a `λ` or a clause's pattern binds a dimension");
             }
-            Finding::ClauseBindsTooFewDimensions {
+            Finding::ClauseBindsToFewDimensions {
                 writes,
                 arity,
                 expected,
@@ -240,7 +240,7 @@ impl Worded for Finding {
                     .number(*arity as u64)
                     .words(" dimension patterns, or none and bind the dimensions on the right (with two dimensions, `… = λ i j. …`)");
             }
-            Finding::CubeAppliedToTooFewDimensions {
+            Finding::CubeAppliedToToFewDimensions {
                 given,
                 arity,
                 actual,
@@ -303,7 +303,7 @@ impl Worded for Finding {
                     true => {
                         to.words("this λ has ")
                             .number((bound_already + left) as u64)
-                            .words(" binders, but its type has room for only ")
+                            .words(" binders, but its type has rom for only ")
                             .number(*bound_already as u64)
                             .words(": at ");
                         match at {
@@ -326,7 +326,7 @@ impl Worded for Finding {
                     })
                     .clause(reason);
             }
-            Finding::LambdaBindsTooFewDimensions {
+            Finding::LambdaBindsToFewDimensions {
                 binds,
                 arity,
                 expected,
@@ -372,7 +372,7 @@ impl Worded for Finding {
                         .words(match sort {
                             BinderSort::Interval => "a dimension",
                             BinderSort::Cofibrations => "a cofibration",
-                            BinderSort::Proofs => "a hypothesis `[φ]`",
+                            BinderSort::Profs => "a hypothesis `[φ]`",
                         })
                         .words(", at which no constructor can be matched"),
                     NoArgumentToMatchOn::AtNoDataType { ty, head } => to
@@ -542,7 +542,7 @@ impl Finding {
         match self {
             Finding::MatchGoalHasNoArgumentToMatchOn { of, .. }
             | Finding::MatchGoalIsNoFunction { of, .. } => Some(of),
-            Finding::ClauseBindsTooFewDimensions { in_the_match, .. }
+            Finding::ClauseBindsToFewDimensions { in_the_match, .. }
             | Finding::PatternAtNoFunctionType { in_the_match, .. } => in_the_match.as_deref(),
             _ => None,
         }

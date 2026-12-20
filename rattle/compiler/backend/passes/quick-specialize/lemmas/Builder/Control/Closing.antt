@@ -8,7 +8,7 @@ from Rattle.codegen.specs.Lemmas.Lists use map_both
 from Rattle.specializer.specs.Internal.Building use
     AddsNoLeaf, AddsOwn, Advances, Forgets, GainsExits, IsBlockAt, IsSound, NamesWhatExists, Sees,
     StaysWhole, mark_at, nothing_stored, row_of, state_of
-from Rattle.specializer.specs.Internal.Relinking use OnlyMoves, TookBack
+from Rattle.specializer.specs.Internal.Relinking use OnlyMoves, TokBack
 from Rattle.specializer.specs.Internal.Tables use instruction_of
 from Rattle.specializer.specs.Internal.Terms.Meaning use Scope
 from Rattle.specializer.specs.Lemmas.Builder.Control.Linking use first_is_exit, nests_after_set
@@ -47,16 +47,16 @@ from RattleLists.Ends use length_next
 from RattleSpecializer.Code use Op
 from RattleSpecializer.Meaning use AreAmong, Ready
 from native.List use get_elem?, length, length-map, length-take_of_le, map-set, set
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
-abbrev rewritten : Builder → List Instruction → Bool → Builder
+abbrev rewritten : Builder → List Instruction → Bol → Builder
 rewritten old out is_reachable = record old { out = out; is_reachable = is_reachable }
 
-abbrev IsReadyToClose : State → (out : List Instruction) → Bool → (position : ℕ) → Type 1
+abbrev IsReadyToClose : State → (out : List Instruction) → Bol → (position : ℕ) → Type 1
 IsReadyToClose old out is_reachable position =
     (scene : Scene) (start : State) (ready there inside : Ready)
     (Here Lands Inside : Condition scene.Index)
@@ -70,7 +70,7 @@ IsReadyToClose old out is_reachable position =
       → IsClosing scene start old ready there Here Lands (map instruction_of out) is_reachable
 
 -- The block's last exit has been taken back, if it could be.
-pub record IsMidway (old : Builder) (out : List Instruction) (is_reachable : Bool) (position : ℕ)
+pub record IsMidway (old : Builder) (out : List Instruction) (is_reachable : Bol) (position : ℕ)
     : Type 1 where
   pub built : IsBuilt (state_of (rewritten old out is_reachable))
   pub rewrites : Rewrites (state_of old) (state_of (rewritten old out is_reachable)) (2 ^ 32) λ _. ⊥
@@ -100,7 +100,7 @@ pub record HasClosed (declarations : Declarations) (old new : Builder) (position
       → IsNesting (state_of new).out outer
 
 pub only_rewrites : (old new : Builder) (position : ℕ) {own : Instruction}
-    → (new ≡ old) ⊎ TookBack old new position
+    → (new ≡ old) ⊎ TokBack old new position
     → get_elem? new.out position ≡ some own
     → (new ≡ record old { out = new.out; is_reachable = new.is_reachable })
       × (own.a ≡ mark_at old position)
@@ -135,7 +135,7 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
     nests = λ _ p. p;
   }
 
-  without_exit : {new : Builder} (it : TookBack old new position)
+  without_exit : {new : Builder} (it : TokBack old new position)
       → IsMidway old (set it.front position (record it.block { b = it.last.b })) true position
   without_exit it =
       let front = map instruction_of it.front in
@@ -184,12 +184,12 @@ mod _ (declarations : Declarations) (old : Builder) (sound : IsSound declaration
       }
 
   pub midway : (new : Builder)
-      → (new ≡ old) ⊎ TookBack old new position
+      → (new ≡ old) ⊎ TokBack old new position
       → IsMidway old new.out new.is_reachable position
   midway _ (inl same) = rw same as_it_is
   midway _ (inr it) = rw it.is (without_exit it)
 
-  mod _ (out : List Instruction) (is_reachable : Bool) (it : IsMidway old out is_reachable position)
+  mod _ (out : List Instruction) (is_reachable : Bol) (it : IsMidway old out is_reachable position)
       (own : Instruction) (found : get_elem? out position ≡ some own)
       (small : (length out < 2 ^ 32) × (position < 2 ^ 32)) where
     abbrev middle : State

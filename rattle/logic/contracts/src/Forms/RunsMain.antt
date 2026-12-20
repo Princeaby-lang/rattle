@@ -11,7 +11,7 @@ from RattleAssertions.Shares use whole
 from RattleContracts.Main {𝓁} use
     Executable, StartsMain, SuitsMain, adding_started, calls_main, guarantee_for, has_started,
     no_protocol, with_credits, with_started
-from RattleContracts.Proofs.Start {𝓁} use first_name
+from RattleContracts.Profs.Start {𝓁} use first_name
 from RattleContracts.Steps {κ, 𝓁} use enters, frees
 from RattleContracts.Thread {𝓁} use MayEnter, retired
 from RattleContracts.Threads.Finish {𝓁} use main_ends, retired_main_ends
@@ -31,23 +31,23 @@ from RattleOwnership.Stored.Setting {𝓁} use Declared
 from RattleOwnership.Stored.World {𝓁} use world, ◌⇛◌
 from RattleOwnership.Tokens use entire
 from RattleOwnership.Values use HasType
-from RattleSep.Adequate.Pool {𝓁} use guarantee
+from RattleSep.Adequate.Pol {𝓁} use guarantee
 from RattleSep.Adequate.Thread {𝓁} use claim
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Operations.Ledger.Joining {𝓁} use enroll_retired, farewell_at
 from RattleSep.Operations.SystemCalls {𝓁} use trace_agrees
 from RattleSep.Outside use Exchange, calls_of, only_calls
-from RattleSep.Proofs.Fold use can_call
+from RattleSep.Profs.Fold use can_call
 from RattleSep.State.Roll {𝓁} use first_share
 from RattleSpecs.Accounts use Account, account_of, main_thread, with_account
 from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Caller, Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, assoc', assuming, choosing₁, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, assoc', assuming, chosing₁, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Thread {𝓁} use fambient, flocals_last, fthread
 from RattleTriples.Fold use Fold, MayCall
@@ -58,13 +58,13 @@ from RattleTriples.State {𝓁} use machine_state
 from RattleTriples.State.Trace {𝓁} use log_state, trace_state
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 mod _ (e : Executable) ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  abbrev pub GivesEnding : (shares_log : Bool) → Value → (post : Assertion) → Type (𝓁 + 1)
+  abbrev pub GivesEnding : (shares_log : Bol) → Value → (post : Assertion) → Type (𝓁 + 1)
   GivesEnding true v post =
       (events : List Event)
       → world emp ∗ log_state events ∗ post
@@ -100,7 +100,7 @@ mod _ (e : Executable) ⦃R : Resources⦄ ⦃S : Setting⦄ where
   none_covered [] = refl
   none_covered (_ ∷ rest) = none_covered rest
 
-  returns : (shares_log : Bool) (v : Value) (post : Assertion)
+  returns : (shares_log : Bol) (v : Value) (post : Assertion)
       → GivesEnding shares_log v post
       → (w : RattleMachine.World.World) (left : ℕ)
       → everything w left ∗ post
@@ -176,13 +176,13 @@ mod _ (e : Executable) ⦃R : Resources⦄ ⦃S : Setting⦄ where
         let typed =
           subst (λ (p : List Concrete × Concrete). RattleSpecs.Contract.Typed {𝓁} p.0 [])
             (sym main.signature) tt in
-        choosing₁ _ (row_of c, main.declared, z, λ i. (main.signature i).1, typed, S.home)
-          (choosing _ (can_call (guarantee_for e).fold (c.fold z.picked) fits.3) (
+        chosing₁ _ (row_of c, main.declared, z, λ i. (main.signature i).1, typed, S.home)
+          (chosing _ (can_call (guarantee_for e).fold (c.fold z.picked) fits.3) (
             add_emp
             ⨾ enters 0 (c.fold z.picked).measure (frees (c.fold z.picked) t _ _ at_first.may_enter)
                 (mono itself (assoc' _ _ _)
                   ⨾ assoc' _ _ _
-                  ⨾ mono (choosing _ refl (choosing _ fits.0 itself)) (
+                  ⨾ mono (chosing _ refl (chosing _ fits.0 itself)) (
                       for_all λ v. assuming _ _ _ (
                         by do
                           from [ "started", "post" ]
@@ -191,7 +191,7 @@ mod _ (e : Executable) ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           have [ "started", "post" ] [ "post" ] (adding_started e.started _)
                           exact [ "thread", "post" ] (at_first.ends v result_typed))))))
 
-    main_starts : (home : Home) (n : ℕ) (retires : Bool)
+    main_starts : (home : Home) (n : ℕ) (retires : Bol)
         → S.machine.retires_main ≡ retires
         → let g = main.picked home n in
           SuitsMain retires (main.contract.Suits g) (main.contract.fold g) home

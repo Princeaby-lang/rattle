@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What holds of all of a map's values after a change. A hash map's contracts speak only of lookups,
+-- What holds of all of a map's values after a change. A hash map's contracts speak only of lokups,
 -- so these rest on its keys being distinct.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
@@ -13,19 +13,19 @@ from Rattle.std_lemmas.specs.Maps use get, values, values_of
 from RattleLanguage.Options use without
 from RattleLemmas.Lists use sum_by
 from RattleLemmas.Options use IfSome, map_or
-from RattleLemmas.Proofs.Lists.Sums use sum_by-cons
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-head, All-nil, All-tail
+from RattleLemmas.Profs.Lists.Sums use sum_by-cons
+from RattleLemmas.Profs.Quantifiers use All-cons, All-head, All-nil, All-tail
 from RattleLemmas.Quantifiers use All
 from RattleLists.Cases use by_test
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
 mod _ {K V : Type 0} where
-  -- ## One lookup
+  -- ## One lokup
 
-  pub All-value_of : (P : V → Type 0) (test : K → Bool) (list : List (K × V))
+  pub All-value_of : (P : V → Type 0) (test : K → Bol) (list : List (K × V))
       → All P (values_of list)
       → IfSome (value_of test list) P
   All-value_of _ _ [] _ = tt
@@ -33,7 +33,7 @@ mod _ {K V : Type 0} where
       by_test (test first.0) (λ is. rw is (All-head P _ _ all))
         λ is. rw is (All-value_of P test rest (All-tail P _ _ all))
 
-  pub value_of-le-sum_by : (weight : V → ℕ) (test : K → Bool) (list : List (K × V))
+  pub value_of-le-sum_by : (weight : V → ℕ) (test : K → Bol) (list : List (K × V))
       → map_or weight (value_of test list) 0 ≤ sum_by weight (values_of list)
   value_of-le-sum_by _ _ [] = omega
   value_of-le-sum_by weight test (first ∷ rest) =
@@ -55,7 +55,7 @@ mod _ {K V : Type 0} where
         λ is.
           rw is (All-cons P _ _ (All-head P _ _ all) (All-altered P query key value rest later new))
 
-mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
+mod _ {K V : Type 0} {eq : K → K → Bol} (laws : IsEquivalence eq) where
   -- ## Lists of entries with distinct keys
 
   abbrev remove : K → List (K × V) → List (K × V)
@@ -80,14 +80,14 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
       by_test (eq key first.0) (λ is. rw is later)
         λ is. rw is (grind_qf only (absent, value_of-remove key first.0 rest), later)
 
-  All_of_lookups : (P : V → Type 0) (list : List (K × V))
+  All_of_lokups : (P : V → Type 0) (list : List (K × V))
       → AreDistinct eq list
       → ((key : K) → IfSome (value_of (eq key) list) P)
       → All P (values_of list)
-  All_of_lookups P [] _ _ = All-nil P
-  All_of_lookups P (first ∷ rest) (absent, distinct) each =
+  All_of_lokups P [] _ _ = All-nil P
+  All_of_lokups P (first ∷ rest) (absent, distinct) each =
       All-cons P _ _ (rw (laws.refl first.0) at (each first.0)) (
-        All_of_lookups P rest distinct λ key. grind_qf only (each key, laws.symm key first.0,
+        All_of_lokups P rest distinct λ key. grind_qf only (each key, laws.symm key first.0,
           value_of-remove first.0 key rest, remove_absent first.0 rest absent))
 
   mod _ (weight : V → ℕ) where
@@ -103,16 +103,16 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
           sum_by-cons weight first.1 (values_of (remove key rest)), laws.symm key first.0,
           value_of-remove first.0 key rest, remove_absent first.0 rest absent)
 
-    total_of_lookups : (one other : List (K × V))
+    total_of_lokups : (one other : List (K × V))
         → AreDistinct eq one
         → AreDistinct eq other
         → ((key : K) → value_of (eq key) one ≡ value_of (eq key) other)
         → total one ≡ total other
-    total_of_lookups [] [] _ _ _ = refl
-    total_of_lookups [] (first ∷ _) _ _ same = grind_qf only (same first.0, laws.refl first.0)
-    total_of_lookups (first ∷ rest) other (absent, distinct) others same =
+    total_of_lokups [] [] _ _ _ = refl
+    total_of_lokups [] (first ∷ _) _ _ same = grind_qf only (same first.0, laws.refl first.0)
+    total_of_lokups (first ∷ rest) other (absent, distinct) others same =
         let later =
-          total_of_lookups rest (remove first.0 other) distinct
+          total_of_lokups rest (remove first.0 other) distinct
             (AreDistinct-remove first.0 other others)
             λ key. grind_qf only (same key, laws.symm key first.0,
               value_of-remove first.0 key other, value_of-remove first.0 key rest,
@@ -126,8 +126,8 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
       (is_map : IsMap eq hash old) (assigns : Assigns eq hash (eq key) value old new) where
     pub All-Assigns : (P : V → Type 0) → All P (values old) → IfSome value P → All P (values new)
     All-Assigns P all holds =
-        All_of_lookups P (entries new) assigns.is_map.distinct λ other.
-          grind_qf only (assigns.lookups other, holds, All-value_of P (eq other) (entries old) all)
+        All_of_lokups P (entries new) assigns.is_map.distinct λ other.
+          grind_qf only (assigns.lokups other, holds, All-value_of P (eq other) (entries old) all)
 
     pub sum_by-Assigns : (weight : V → ℕ)
         → sum_by weight (values new) + map_or weight (get eq old key) 0
@@ -136,9 +136,9 @@ mod _ {K V : Type 0} {eq : K → K → Bool} (laws : IsEquivalence eq) where
         let before = is_map.distinct in
         let after = assigns.is_map.distinct in
         let others =
-          total_of_lookups weight _ _ (AreDistinct-remove key _ after)
+          total_of_lokups weight _ _ (AreDistinct-remove key _ after)
             (AreDistinct-remove key _ before)
-            λ other. grind_qf only (assigns.lookups other, value_of-remove key other (entries old),
+            λ other. grind_qf only (assigns.lokups other, value_of-remove key other (entries old),
               value_of-remove key other (entries new)) in
-        grind_qf only (others, assigns.lookups key, laws.refl key, total-remove weight key _ before,
+        grind_qf only (others, assigns.lokups key, laws.refl key, total-remove weight key _ before,
           total-remove weight key _ after)

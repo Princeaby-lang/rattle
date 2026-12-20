@@ -4,7 +4,7 @@
 -- own store buffer in the machine's memory.
 use X86.Base.Address.{Contents, Loc}
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqNat, false, none, some, suc, true, zero, !◌, ◌&&◌, ◌∷◌, ◌≡◌,
+  Bol, List, Nat, Option, [], eqNat, false, none, some, suc, true, zero, !◌, ◌&&◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Memory
 use X86.Machine.Memory.{Agent, MemEvent, Memory}
@@ -29,14 +29,14 @@ pub record Pin : Type 0 where
   pub buffer : Buffer
   pub loc : Loc
   -- Others may write it.
-  pub loose : Bool
+  pub lose : Bol
 
 -- What a thread in the kernel has pinned.
 pub record Pins : Type 0 where
   pub held : List Pin
   -- The bytes stored by `KernelStep.copyOut`, which may write them again.
   pub written : Loc
-  -- The bytes that others may have written. Only those under a loose pin count.
+  -- The bytes that others may have written. Only those under a lose pin count.
   pub contested : Loc
 
 unfoldable pub Pins-empty : Pins
@@ -48,7 +48,7 @@ pub data Thread (I : Interface) (κ : Type 0) : Type 0 where
   ready : (u : UserRegs) → Thread I κ
   -- Inside an instruction, with the registers that a fault restores. It is `delayed` once it
   -- has met a fault of paging (`UserStep.pageFault`).
-  running : (saved : Regs) (delayed : Bool) (rest : Prog Regs) → Thread I κ
+  running : (saved : Regs) (delayed : Bol) (rest : Prog Regs) → Thread I κ
   inKernel : (pins : Pins) (rest : KernelProg I κ UserRegs) → Thread I κ
 
 -- Threads by index. One that has ended keeps its place.
@@ -77,7 +77,7 @@ Threads-set (_ ∷ rest) zero t = t ∷ rest
 Threads-set (first ∷ rest) (suc i) t = first ∷ Threads-set rest i t
 
 unfoldable pub Thread-born :
-    {I : Interface} {κ : Type 0} (child : UserRegs) (hold : Option (κ → Bool)) → Thread I κ
+    {I : Interface} {κ : Type 0} (child : UserRegs) (hold : Option (κ → Bol)) → Thread I κ
 Thread-born child none = ready child
 Thread-born child (some free) = inKernel Pins-empty (ask (KernelReq.block free) λ _. ret child)
 
@@ -90,17 +90,17 @@ unfoldable pub setThread :
     {I : Interface} {κ : Type 0} (s : UserMachine I κ) (i : Nat) (t : Thread I κ) → UserMachine I κ
 setThread s i t = record s { threads = Threads-set s.threads i t }
 
-unfoldable pub Thread-isAbsent : {I : Interface} {κ : Type 0} → Thread I κ → Bool
+unfoldable pub Thread-isAbsent : {I : Interface} {κ : Type 0} → Thread I κ → Bol
 Thread-isAbsent absent = true
 Thread-isAbsent _ = false
 
-unfoldable pub Thread-isRunning : {I : Interface} {κ : Type 0} → Thread I κ → Bool
+unfoldable pub Thread-isRunning : {I : Interface} {κ : Type 0} → Thread I κ → Bol
 Thread-isRunning (running _ _ _) = true
 Thread-isRunning _ = false
 
 module _ {I : Interface} {κ : Type 0} where
   -- The thread is not inside an instruction, and its stores have reached memory.
-  unfoldable pub drained : (s : UserMachine I κ) (thread : Nat) → Bool
+  unfoldable pub drained : (s : UserMachine I κ) (thread : Nat) → Bol
   drained s thread =
       Memory.drained s.mem (Agent-thread thread)
       && ! Thread-isRunning (Threads-get s.threads thread)

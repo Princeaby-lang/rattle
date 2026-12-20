@@ -37,17 +37,17 @@ pub struct State {
     terms: Vec<Tm>,
     pub levels: Vec<Level>,
     /// of each call, whether it will ask for its expected type
-    pub ahead: Vec<Option<bool>>,
-    pub holds_a_call: Vec<Option<bool>>,
+    pub ahead: Vec<Option<bol>>,
+    pub holds_a_call: Vec<Option<bol>>,
     pub levels_in: Map<Tm, BitSet>,
     /// the parts of texts that did not fit, and how much was known then
-    pub missed: Map<([usize; 2], u32, Tm, Val, bool), [u32; 4]>,
+    pub missed: Map<([usize; 2], u32, Tm, Val, bol), [u32; 4]>,
     pub most_missed: usize,
     pub met_again: usize,
     pub heads: crate::head::State,
     pub cons: crate::con::State,
     /// for words: text is being read again
-    reads_anew: bool,
+    reads_anew: bol,
     /// the place of the refusal that last came of such a reading
     told_anew: Option<Place>,
 }
@@ -181,9 +181,9 @@ struct Spine<'g> {
     e: TmId,
     at: Place,
     end: End,
-    want: bool,
+    want: bol,
     /// the arguments' values are wanted
-    reads: bool,
+    reads: bol,
     /// what is given beside the text: of a section, its operands and the variables for its open places
     more: &'g [(Give, Place)],
     /// where the terms of the arguments begin
@@ -222,7 +222,7 @@ impl El<'_, '_> {
     }
 
     /// A name, an application or a projection, synthesized.
-    pub fn synth_spine(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Val)> {
+    pub fn synth_spine(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Val)> {
         let it = self.whole_call(cx, e, End::Synth, want)?;
         Ok((it.out, it.ty))
     }
@@ -234,7 +234,7 @@ impl El<'_, '_> {
         }
     }
 
-    pub fn whole_call(&mut self, cx: Cx, e: TmId, end: End, want: bool) -> Res<Applied> {
+    pub fn whole_call(&mut self, cx: Cx, e: TmId, end: End, want: bol) -> Res<Applied> {
         let (h, mut text) = self.head_and_args(e);
         if let Text::Con(_) | Text::OwnCon(..) = self.tree[h] {
             let keeps = matches!(end, End::Keep);
@@ -280,7 +280,7 @@ impl El<'_, '_> {
         prefix: Prefix,
         gives: Gives,
         end: End,
-        want: bool,
+        want: bol,
     ) -> Res<Applied> {
         self.m.meter.probe();
         let calls = &self.calls;
@@ -322,7 +322,7 @@ impl El<'_, '_> {
 
     fn applied_to(&mut self, s: &Spine, mut prefix: Prefix, mut gives: Gives) -> Res<Applied> {
         let (cx, mut around) = (s.cx, self.operator_sees_them(s, prefix.head));
-        loop {
+        lop {
             let mut c = match prefix.head {
                 Head::Const(what, ty, levels, _) => {
                     let con = if let Const::Con(c) | Const::Short(c) = what {
@@ -443,7 +443,7 @@ impl El<'_, '_> {
                 }
                 (Some(_), Some((_, at))) if !matches!(s.end, End::Keep) => {
                     let (constructor, call) = (c.head, s.at);
-                    let it = TypeMismatch::TooManyArgumentsForThisConstructor { constructor, call };
+                    let it = TypeMismatch::ToManyArgumentsForThisConstructor { constructor, call };
                     return Err(it.at(at));
                 }
                 _ => {}
@@ -520,32 +520,32 @@ impl El<'_, '_> {
         }
     }
 
-    fn is_param(&mut self, c: &Call, p: usize) -> bool {
+    fn is_param(&mut self, c: &Call, p: usize) -> bol {
         (c.con).is_some_and(|con| p < self.m.con_of(con).1.params.len())
     }
 
-    fn is_implicit(&self, skeleton: u32) -> bool {
+    fn is_implicit(&self, skeleton: u32) -> bol {
         self.place(skeleton).0.is_some()
     }
 
-    fn is_partial_or_sub(&mut self, f: Val) -> bool {
+    fn is_partial_or_sub(&mut self, f: Val) -> bol {
         match self.m.kind_of(f) {
             Some(Kind::Sub) => true,
             Some(Kind::Pi) => {
                 let dom = self.m.pi_dom(f);
-                self.m.kind_of(dom) == Some(Kind::ProofSort)
+                self.m.kind_of(dom) == Some(Kind::ProfSort)
             }
             _ => false,
         }
     }
 
-    /// With no argument left: an implicit place is next, perhaps behind proofs.
-    fn owes_a_place(&mut self, s: &Spine, ty: Val, skeleton: u32) -> bool {
+    /// With no argument left: an implicit place is next, perhaps behind profs.
+    fn owes_a_place(&mut self, s: &Spine, ty: Val, skeleton: u32) -> bol {
         let keeps = matches!(s.end, End::Keep) && self.is_implicit(skeleton);
         skeleton != 0 && !keeps && {
             let ty = self.m.open(ty);
             match self.m.view(ty) {
-                View::Pi(..) => self.behind_proofs(self.m.text_in(ty), skeleton),
+                View::Pi(..) => self.behind_profs(self.m.text_in(ty), skeleton),
                 _ => self.is_implicit(skeleton),
             }
         }
@@ -559,7 +559,7 @@ impl El<'_, '_> {
         skeleton: &mut u32,
         gives: &mut Gives,
         leading: Option<Leading>,
-    ) -> Res<bool> {
+    ) -> Res<bol> {
         let terms = self.m.terms;
         let silent = self.how_many(leading);
         let (mut filling, mut last) = (false, false);
@@ -575,11 +575,11 @@ impl El<'_, '_> {
                 _ if c.len < silent => At::Stated,
                 _ if matches!(terms.node(dom), Node::PrfSort(_)) => {
                     let ends = next.is_none() && !matches!(s.end, End::More);
-                    if ends && !self.behind_proofs(c.cod, *skeleton) {
+                    if ends && !self.behind_profs(c.cod, *skeleton) {
                         last = true;
                         break;
                     }
-                    At::Proof(self.places(*skeleton).flatten().next().filter(|_| ends))
+                    At::Prof(self.places(*skeleton).flatten().next().filter(|_| ends))
                 }
                 (Some(_), Some((Give::Have(out, ty), _))) if filling => At::Have(out, ty),
                 (Some(it), Some((Give::Named(label, e), _))) => {
@@ -661,16 +661,16 @@ impl El<'_, '_> {
 
     /// By the head's type as it is written: what is left out sees them, and so does an argument whose domain names what does. `around`: what
     /// the type names beside its own places does.
-    fn see_later_binders(&mut self, c: &Call, around: bool) -> BitSet {
+    fn see_later_binders(&mut self, c: &Call, around: bol) -> BitSet {
         let mut sees = BitSet::NONE;
         for p in 0..c.len {
             let Slot { dom, is, .. } = self.slot(c, p);
             let its = match is {
                 At::Text(_) | At::Instance(_) => {
-                    around && self.m.terms.loose(dom) as usize > p
+                    around && self.m.terms.lose(dom) as usize > p
                         || (self.m.variables_below(dom, p).iter()).any(|x| sees.has(p - 1 - x))
                 }
-                At::Have(..) | At::Done(_) | At::Proof(_) => false,
+                At::Have(..) | At::Done(_) | At::Prof(_) => false,
                 _ => true,
             };
             if its {
@@ -681,7 +681,7 @@ impl El<'_, '_> {
     }
 
     /// The type of a section's operator names the binders that the section takes: reading it has left something out.
-    fn operator_sees_them(&mut self, s: &Spine, head: Head) -> bool {
+    fn operator_sees_them(&mut self, s: &Spine, head: Head) -> bol {
         let text = s.more.iter().find(|it| matches!(it.0, Give::Text(_)));
         let (Head::Term(_, ty), Some(&(Give::Text(e), _))) = (head, text) else {
             return false;
@@ -764,7 +764,7 @@ impl El<'_, '_> {
     }
 
     /// A text that is no binder sort, subtype or partial type.
-    pub fn is_plain(&self, dom: Tm) -> bool {
+    pub fn is_plain(&self, dom: Tm) -> bol {
         match self.m.node(dom) {
             Node::Pi(a, _) => !matches!(self.m.node(a), Node::PrfSort(_)),
             Node::Interval | Node::CofSort | Node::PrfSort(_) | Node::Sub(..) => false,
@@ -775,8 +775,8 @@ impl El<'_, '_> {
         }
     }
 
-    /// An implicit place stands right behind the proofs with which the type begins.
-    pub fn behind_proofs(&self, mut ty: Tm, mut skeleton: u32) -> bool {
+    /// An implicit place stands right behind the profs with which the type begins.
+    pub fn behind_profs(&self, mut ty: Tm, mut skeleton: u32) -> bol {
         let terms = self.m.terms;
         while let Node::Pi(dom, cod) = terms.node(ty)
             && let Node::PrfSort(_) = terms.node(dom)
@@ -786,7 +786,7 @@ impl El<'_, '_> {
         self.is_implicit(skeleton)
     }
 
-    fn in_the_run(&self, mut skeleton: u32, name: Name, instance: bool) -> bool {
+    fn in_the_run(&self, mut skeleton: u32, name: Name, instance: bol) -> bol {
         while let (Some(it), after) = self.place(skeleton) {
             if (it.name, it.instance) == (name, instance) {
                 return true;
@@ -831,12 +831,12 @@ impl El<'_, '_> {
     }
 
     /// Every place gets its term, and its value if that is wanted. `true`: the result has met the goal.
-    fn fill_places(&mut self, s: &Spine, c: &mut Call, goal: Option<Goal>) -> Res<bool> {
+    fn fill_places(&mut self, s: &Spine, c: &mut Call, goal: Option<Goal>) -> Res<bol> {
         let mut met = Met::No;
         // nothing behind a face is read before it holds
         for p in 0..c.len {
             match self.slot(c, p).is {
-                At::Proof(_) => self.settle_place(s, c, p)?,
+                At::Prof(_) => self.settle_place(s, c, p)?,
                 At::Instance(_) => c.instances.add(p),
                 _ => {}
             }
@@ -862,7 +862,7 @@ impl El<'_, '_> {
         let con = c.con.is_some() && !c.short;
         let early = goal.filter(|goal| !con && shows(self, goal.ty));
         let (mut free_from, mut least, mut gave_way) = (0, Needs::Early, BitSet::NONE);
-        // a constructor's fields and a section's operands are all read before an instance whose type they tell is looked up
+        // a constructor's fields and a section's operands are all read before an instance whose type they tell is loked up
         let hears = con || matches!(self.tree[s.e], Text::Section(..));
         // and at its data type it reads them in turn, as `chain` does
         let in_turn = con && goal.is_some();
@@ -919,15 +919,15 @@ impl El<'_, '_> {
                         for k in 0..q {
                             if let At::Text(_) = self.slot(c, k).is {
                                 let fault = self.read_argument(s, c, k).err();
-                                self.fails_too(fault.filter(|it| it.open.is_none()));
+                                self.fails_to(fault.filter(|it| it.open.is_none()));
                             }
                         }
                     }
                     read?;
-                    self.look_up_what_is_known(s, c, p + 1, &late)?;
+                    self.lok_up_what_is_known(s, c, p + 1, &late)?;
                 }
             }
-            self.look_up_what_is_known(s, c, p + 1, &late)?;
+            self.lok_up_what_is_known(s, c, p + 1, &late)?;
         }
         let left = (0..c.len).any(|p| matches!(self.slot(c, p).is, At::Text(_)));
         if let Some(goal) = early.filter(|_| left && *met != Met::Yes) {
@@ -940,7 +940,7 @@ impl El<'_, '_> {
     }
 
     /// A call in the argument would have to wait for what its domain leaves open. `true`: for a place.
-    fn gives_way(&mut self, c: &mut Call, p: usize) -> Option<bool> {
+    fn gives_way(&mut self, c: &mut Call, p: usize) -> Option<bol> {
         let Slot {
             is: At::Text(e),
             dom,
@@ -959,7 +959,7 @@ impl El<'_, '_> {
     }
 
     /// `late`: those that wait for what the types say.
-    fn look_up_what_is_known(
+    fn lok_up_what_is_known(
         &mut self,
         s: &Spine,
         c: &mut Call,
@@ -987,14 +987,14 @@ impl El<'_, '_> {
     }
 
     /// The result is matched with the goal. `now`: what the match leaves is compared at once.
-    fn meet_goal(&mut self, s: &Spine, c: &mut Call, goal: Goal, met: &mut Met, now: bool) -> Res {
+    fn meet_goal(&mut self, s: &Spine, c: &mut Call, goal: Goal, met: &mut Met, now: bol) -> Res {
         let mut before = 0;
         while before != c.known && *met != Met::Yes && self.seeks(c) {
             self.told.met = Some(s.at);
             let held = self.fit(s.cx, c, c.len, c.cod, goal.ty);
             self.told.met = None;
             (*met, before) = (if held { Met::Yes } else { Met::Tried }, c.known);
-            self.look_up_what_is_known(s, c, c.len, &BitSet::NONE)?;
+            self.lok_up_what_is_known(s, c, c.len, &BitSet::NONE)?;
         }
         if now && *met != Met::Yes {
             self.meet_result(s, c, goal)?;
@@ -1007,7 +1007,7 @@ impl El<'_, '_> {
     }
 
     /// The result names a place or a level that a match may find.
-    fn seeks(&mut self, c: &Call) -> bool {
+    fn seeks(&mut self, c: &Call) -> bol {
         let named = self.unknown_in(c, c.len, c.cod);
         let found = |x: usize| {
             let is = self.slot(c, c.index(x)).is;
@@ -1073,7 +1073,7 @@ impl El<'_, '_> {
         })
     }
 
-    /// An argument that states its type, and chooses nothing, is inferred and matched, so that no blank is made for what its domain lacks.
+    /// An argument that states its type, and choses nothing, is inferred and matched, so that no blank is made for what its domain lacks.
     fn read_argument(&mut self, s: &Spine, c: &mut Call, p: usize) -> Res {
         let slot = self.slot(c, p);
         if !self.lacks(c, p, slot.dom) {
@@ -1083,7 +1083,7 @@ impl El<'_, '_> {
             At::Text(e)
                 if self.is_plain(slot.dom)
                     && self.infers(e) == Infers::Yes
-                    && !self.may_choose(e)
+                    && !self.may_chose(e)
                     && self.later_binders(s, e).is_empty() =>
             {
                 let want = s.reads || c.is_named(p);
@@ -1420,7 +1420,7 @@ impl El<'_, '_> {
         let sort = match self.m.terms.node(slot.dom) {
             Node::Interval => Some(BinderSort::Interval),
             Node::CofSort => Some(BinderSort::Cofibrations),
-            Node::PrfSort(_) => Some(BinderSort::Proofs),
+            Node::PrfSort(_) => Some(BinderSort::Profs),
             _ => None,
         };
         let want = s.reads || c.is_named(p);
@@ -1449,11 +1449,11 @@ impl El<'_, '_> {
                 .map_err(|no| self.within_the_call(s, c, p, (e, moves), no))?
             }
             (At::Have(out, ty), _) => self.have(s, c, p, (out, ty), goal)?,
-            (At::Proof(_), _) if self.m.part(dom, 0) == Val::TOP => Out {
+            (At::Prof(_), _) if self.m.part(dom, 0) == Val::TOP => Out {
                 tm: self.mk(Node::Star),
                 val: Val::STAR,
             },
-            (At::Proof(behind), _) => {
+            (At::Prof(behind), _) => {
                 let face = self.show(cx, self.m.part(dom, 0));
                 return Err(match behind {
                     Some(it) => TypeMismatch::ImplicitBehindAFaceThatDoesNotHold {
@@ -1469,10 +1469,10 @@ impl El<'_, '_> {
                 let it = ImplicitRequired::ImplicitArgumentOfABinderSort { binder, head, is };
                 return Err(it.at(slot.at));
             }
-            (At::Instance(name), _) => self.look_up(cx, dom, slot.at, (c.head, name), None)?,
+            (At::Instance(name), _) => self.lok_up(cx, dom, slot.at, (c.head, name), None)?,
             (At::Said(name), _) => {
                 let said = Some(self.value_at(c, p));
-                self.look_up(cx, dom, slot.at, (c.head, name), said)?
+                self.lok_up(cx, dom, slot.at, (c.head, name), said)?
             }
             (At::Omitted(name), _) => self.omitted(cx, c, dom, slot.at, name),
             (At::Stated, _) => {
@@ -1528,8 +1528,8 @@ impl El<'_, '_> {
         })
     }
 
-    fn is_con(&self, head: Thing) -> bool {
-        matches!(head, Thing::Item(g) if matches!(self.looks.row(g).kernel, Kernel::Con(_)))
+    fn is_con(&self, head: Thing) -> bol {
+        matches!(head, Thing::Item(g) if matches!(self.loks.row(g).kernel, Kernel::Con(_)))
     }
 
     fn omitted(&mut self, cx: Cx, c: &Call, dom: Val, at: Place, name: Name) -> Out {
@@ -1576,7 +1576,7 @@ impl El<'_, '_> {
     }
 
     /// The head at the arguments so far. `follows`: the term stays the bare head, and the arguments wait in `calls.terms`.
-    fn built(&mut self, s: &Spine, c: &mut Call, head: Head, follows: bool) -> Out {
+    fn built(&mut self, s: &Spine, c: &mut Call, head: Head, follows: bol) -> Out {
         let (args, values) = (s.terms..self.calls.terms.len(), c.base..c.base + c.len);
         let f = match head {
             Head::Term(out, _) => out,
@@ -1608,7 +1608,7 @@ impl El<'_, '_> {
                     }
                 });
                 // (a recursive call has the pattern for its name)
-                if !matches!(c.head, Thing::Item(g) if self.looks.row(g).pattern) {
+                if !matches!(c.head, Thing::Item(g) if self.loks.row(g).pattern) {
                     self.mark_read_as(s.e, f.tm);
                 }
                 f
@@ -1747,7 +1747,7 @@ impl El<'_, '_> {
         let (given, cx) = ((gives.text.len() + gives.more.len()) as u32, s.cx);
         if given < arity {
             let at = self.next_given(*gives).expect("an argument").1;
-            return Err(ExpectedFunctionType::CubeAppliedToTooFewDimensions {
+            return Err(ExpectedFunctionType::CubeAppliedToToFewDimensions {
                 given,
                 arity,
                 actual: self.show(cx, stated),
@@ -1871,7 +1871,7 @@ impl LevelArgs {
 /// The places that were unknown, and how much had been noted for words.
 type BeforeAMatch = (BitSet, usize, u32);
 
-fn omitted(name: Name, instance: bool) -> At {
+fn omitted(name: Name, instance: bol) -> At {
     if instance {
         At::Instance(name)
     } else {
@@ -1879,7 +1879,7 @@ fn omitted(name: Name, instance: bool) -> At {
     }
 }
 
-pub fn binder(name: Name, instance: bool) -> Thing {
+pub fn binder(name: Name, instance: bol) -> Thing {
     if instance {
         Thing::Instance(sym(name))
     } else {

@@ -30,11 +30,11 @@ from Rattle.flat.specs.Tags.DataForm use the_tag as tag_of-data-Form
 from Rattle.flat.types use data-Lowerer as Lowerer
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from Rattle.mir.types use operator-BulkOp as BulkOp
 from RattleLemmas.Bits use count_low_ones, count_ones as bits_set, count_ones as ones
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules
-from native.Bool use eq_of_all_below, eqb
+from RattleLemmas.Profs.Rules use bounds, bounds as rules
+from native.Bol use eq_of_all_below, eqb
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -233,8 +233,8 @@ few_ones : (size : ℕ) → count_ones 32 (size % 8) ≡ bits_set (size % 8)
 unfolding bits_set count_low_ones
 few_ones size = eq_of_all_below 8 (count_ones 32) bits_set refl (size % 8) omega
 
-pub data-memory-load_words-loop-index-init : goal.data-memory-load_words-loop-index-init-goal
-data-memory-load_words-loop-index-init known = record {
+pub data-memory-load_words-lop-index-init : goal.data-memory-load_words-lop-index-init-goal
+data-memory-load_words-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len-first.result (
@@ -294,12 +294,12 @@ data-memory-load_word-returns-clause-loads known = λ l fine place.
       loads_bits (record l { b = known.args.b.old }) _ known.args.from 8 _
         known.load.ensures.meaning word refl)
 
-pub data-memory-load_words-loop-index-preserved :
-    goal.data-memory-load_words-loop-index-preserved-goal
-data-memory-load_words-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub data-memory-load_words-lop-index-preserved :
+    goal.data-memory-load_words-lop-index-preserved-goal
+data-memory-load_words-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len-first.result (
@@ -310,7 +310,7 @@ data-memory-load_words-loop-index-preserved known =
                         (bridge.beside known.len-first.result index-holds)).0
                       ).meaning.0,
                     λ (fit, place).
-                      let index = known.loop-index.index in
+                      let index = known.lop-index.index in
                       let so_far =
                         ((simp known.len-first.ensures.value at
                           (bridge.beside known.len-first.result index-holds)).0
@@ -323,8 +323,8 @@ data-memory-load_words-loop-index-preserved known =
                       let loads =
                         known.load_word-word.ensures.loads
                           (record known.args.l.old {
-                            b = known.loop-index.l-b;
-                            words = known.loop-index.l-words;
+                            b = known.lop-index.l-b;
+                            words = known.lop-index.l-words;
                           })
                           refines.are_fine at in
                       gathers_more _ _ _ _ _ index known.load_word-word.result known.borrow-push.new
@@ -332,8 +332,8 @@ data-memory-load_words-loop-index-preserved known =
                         so_far
                         (loads_whole_word known.args.size known.args.from known.args.l.old
                           (record known.args.l.old {
-                            b = known.loop-index.l-b;
-                            words = known.loop-index.l-words;
+                            b = known.lop-index.l-b;
+                            words = known.lop-index.l-words;
                             arguments = known.args.l.old.arguments;
                             outgoing = known.args.l.old.outgoing;
                             result = known.args.l.old.result;
@@ -346,10 +346,10 @@ data-memory-load_words-loop-index-preserved known =
                           known.advance-at.result index (8 * index) known.load_word-word.result
                           (rw offset at
                               (known.advance-at.ensures.meaning
-                                (has_value known.loop-index.l-b _ here.base.is_there)
-                                (has_value known.loop-index.l-b _ here.index.is_there)).0,
+                                (has_value known.lop-index.l-b _ here.base.is_there)
+                                (has_value known.lop-index.l-b _ here.index.is_there)).0,
                             refines, at)
-                          (loads.1, loads.2) (refl, omega only known.loop-index-test.is))
+                          (loads.1, loads.2) (refl, omega only known.lop-index-test.is))
                         (known.push.ensures.items,
                           omega only (known.push.ensures.index, known.push.range)),
                     ((simp known.len-first.ensures.value at
@@ -364,8 +364,8 @@ data-memory-load_words-loop-index-preserved known =
                   let here = still_address so_far.runs.writes.extends fit.1 place in
                   let moved =
                     known.advance-at.ensures.meaning
-                      (has_value known.loop-index.l-b _ here.base.is_there)
-                      (has_value known.loop-index.l-b _ here.index.is_there) in
+                      (has_value known.lop-index.l-b _ here.base.is_there)
+                      (has_value known.lop-index.l-b _ here.index.is_there) in
                   let (refines, at) =
                     known.advance-at.ensures.fine (still_fit so_far.runs.writes fit).1 here in
                   (known.load_word-word.ensures.loads known.args.l.old refines.are_fine at).0
@@ -386,10 +386,10 @@ data-memory-load_words-loop-index-preserved known =
               refl));
     })
 
-pub data-memory-load_words-loop-_turn-init : goal.data-memory-load_words-loop-_turn-init-goal
-data-memory-load_words-loop-_turn-init known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+pub data-memory-load_words-lop-_turn-init : goal.data-memory-load_words-lop-_turn-init-goal
+data-memory-load_words-lop-_turn-init known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     record {
       starts = omega;
       stays = grind_qf;
@@ -400,8 +400,8 @@ data-memory-load_words-loop-_turn-init known =
                   λ (fit, _).
                     joins_none known.args.size known.args.from
                       (record known.args.l.old {
-                        b = known.loop-index.l-b;
-                        words = known.loop-index.l-words;
+                        b = known.lop-index.l-b;
+                        words = known.lop-index.l-words;
                         arguments = known.args.l.old.arguments;
                         outgoing = known.args.l.old.outgoing;
                         result = known.args.l.old.result;
@@ -441,32 +441,32 @@ data-memory-load_words-insert-word-requires-clause-exist known = search rules
 pub data-memory-load_words-insert-word-requires-clause-part :
     goal.data-memory-load_words-insert-word-requires-clause-part-goal
 data-memory-load_words-insert-word-requires-clause-part known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
     grind_qf only (_turn-holds.left.0, _turn-holds.left.1, known.widest-width.ensures.value)
 
 pub data-memory-load_words-overflow_add-done : goal.data-memory-load_words-overflow_add-done-goal
 data-memory-load_words-overflow_add-done known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
     let next =
-      next_part known.args.size known.loop-_turn.done known.loop-_turn._turn
+      next_part known.args.size known.lop-_turn.done known.lop-_turn._turn
         ((simp known.len-first.ensures.value at
             (bridge.beside known.len-first.result _turn-holds)).0
           ).left
         (rw (known.count_ones.ensures.value.0 ∙ few_ones known.args.size) at
-          known.loop-_turn-test.is) in
+          known.lop-_turn-test.is) in
     bridge.but known.len-first.result (
       simp known.len-first.ensures.value
         (omega only (rw (← known.widest-width.ensures.value) at next.fits.2, (known).ranges.size),
           refl))
 
-pub data-memory-load_words-loop-_turn-preserved :
-    goal.data-memory-load_words-loop-_turn-preserved-goal
-data-memory-load_words-loop-_turn-preserved known =
-    let _turn-loop = known.loop-_turn.invariant in
-    let _turn-holds = _turn-loop.holds in
-    loops.ranged_at (known.loop-_turn._turn + 1) grind_qf (record {
+pub data-memory-load_words-lop-_turn-preserved :
+    goal.data-memory-load_words-lop-_turn-preserved-goal
+data-memory-load_words-lop-_turn-preserved known =
+    let _turn-lop = known.lop-_turn.invariant in
+    let _turn-holds = _turn-lop.holds in
+    lops.ranged_at (known.lop-_turn._turn + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = bridge.but known.len-first.result (
@@ -479,7 +479,7 @@ data-memory-load_words-loop-_turn-preserved known =
                     λ never. absurd (omega only never),
                     λ (fit, place).
                       let size = known.args.size in
-                      let done = known.loop-_turn.done in
+                      let done = known.lop-_turn.done in
                       let width = known.widest-width.result in
                       let left =
                         ((simp (known.len-first.ensures.value, known.done.is) at
@@ -490,11 +490,11 @@ data-memory-load_words-loop-_turn-preserved known =
                           (bridge.beside known.len-first.result _turn-holds)).0
                         ).meaning.2
                           (fit, place) in
-                      let next : IsNext size done known.loop-_turn._turn width =
+                      let next : IsNext size done known.lop-_turn._turn width =
                         rw known.widest-width.ensures.value (
-                          next_part size done known.loop-_turn._turn left (
+                          next_part size done known.lop-_turn._turn left (
                             rw (known.count_ones.ensures.value.0 ∙ few_ones known.args.size) at
-                              known.loop-_turn-test.is)) in
+                              known.lop-_turn-test.is)) in
                       let some_bytes : 0 < width = grind_qf only next.fits.0 in
                       let here = still_address so_far.runs.writes.extends fit.1 place in
                       let (refines, at) =
@@ -505,8 +505,8 @@ data-memory-load_words-loop-_turn-preserved known =
                       let word = side_stays part.0 (side_stays refines so_far.is_word) in
                       joins_more size known.args.from
                         (record known.args.l.old {
-                          b = known.loop-index.l-b;
-                          words = known.loop-index.l-words;
+                          b = known.lop-index.l-b;
+                          words = known.lop-index.l-words;
                           arguments = known.args.l.old.arguments;
                           outgoing = known.args.l.old.outgoing;
                           result = known.args.l.old.result;
@@ -516,12 +516,12 @@ data-memory-load_words-loop-_turn-preserved known =
                           fields = known.args.l.old.fields;
                         })
                         known.borrow-advance-2.new known.borrow-load.new known.borrow-insert.new
-                        known.advance-at-2.result known.loop-_turn.word done known.loop-_turn._turn
+                        known.advance-at-2.result known.lop-_turn.word done known.lop-_turn._turn
                         width known.load-part.result known.insert-word.result (fit, place) so_far
                         (left, next)
                         ((known.advance-at-2.ensures.meaning
-                            (has_value known.loop-_turn.l-b _ here.base.is_there)
-                            (has_value known.loop-_turn.l-b _ here.index.is_there)).0,
+                            (has_value known.lop-_turn.l-b _ here.base.is_there)
+                            (has_value known.lop-_turn.l-b _ here.index.is_there)).0,
                           refines, at)
                         (known.load-part.ensures.meaning, part)
                         ((known.insert-word.ensures.meaning
@@ -534,12 +534,12 @@ data-memory-load_words-loop-_turn-preserved known =
                       ).meaning.3);
               left =
                   rw known.widest-width.ensures.value
-                    (next_part known.args.size known.loop-_turn.done known.loop-_turn._turn
+                    (next_part known.args.size known.lop-_turn.done known.lop-_turn._turn
                       ((simp (known.len-first.ensures.value, known.done.is) at
                           (bridge.beside known.len-first.result _turn-holds)).0
                         ).left
                       (rw (known.count_ones.ensures.value.0 ∙ few_ones known.args.size) at
-                        known.loop-_turn-test.is)).is_left;
+                        known.lop-_turn-test.is)).is_left;
               objects = λ fit place.
                   let so_far =
                     ((simp (known.len-first.ensures.value, known.done.is) at
@@ -547,12 +547,12 @@ data-memory-load_words-loop-_turn-preserved known =
                     ).meaning.2
                       (fit, place) in
                   let next =
-                    next_part known.args.size known.loop-_turn.done known.loop-_turn._turn
+                    next_part known.args.size known.lop-_turn.done known.lop-_turn._turn
                       ((simp (known.len-first.ensures.value, known.done.is) at
                           (bridge.beside known.len-first.result _turn-holds)).0
                         ).left
                       (rw (known.count_ones.ensures.value.0 ∙ few_ones known.args.size) at
-                        known.loop-_turn-test.is) in
+                        known.lop-_turn-test.is) in
                   let here = still_address so_far.runs.writes.extends fit.1 place in
                   let (refines, at) =
                     known.advance-at-2.ensures.fine (still_fit so_far.runs.writes fit).1 here in
@@ -562,8 +562,8 @@ data-memory-load_words-loop-_turn-preserved known =
                   let word = side_stays part.0 (side_stays refines so_far.is_word) in
                   let moved =
                     known.advance-at-2.ensures.meaning
-                      (has_value known.loop-_turn.l-b _ here.base.is_there)
-                      (has_value known.loop-_turn.l-b _ here.index.is_there) in
+                      (has_value known.lop-_turn.l-b _ here.base.is_there)
+                      (has_value known.lop-_turn.l-b _ here.index.is_there) in
                   let put =
                     known.insert-word.ensures.meaning
                       (has_value known.borrow-load.new _ word.is_there)
@@ -595,31 +595,31 @@ pub data-memory-load_words-returns-clause-loads :
     goal.data-memory-load_words-returns-clause-loads-goal
 data-memory-load_words-returns-clause-loads known = elim known.if-size-ne0.branch [
   | inl way ↦
-      let index-loop = known.loop-index.invariant in
-      let index-holds = index-loop.holds in
-      let index-starts = index-loop.starts in
-      let index-stays = index-loop.stays in
-      let _turn-loop = known.loop-_turn.invariant in
-      let _turn-holds = _turn-loop.holds in
-      let _turn-starts = _turn-loop.starts in
-      let _turn-stays = _turn-loop.stays in
+      let index-lop = known.lop-index.invariant in
+      let index-holds = index-lop.holds in
+      let index-starts = index-lop.starts in
+      let index-stays = index-lop.stays in
+      let _turn-lop = known.lop-_turn.invariant in
+      let _turn-holds = _turn-lop.holds in
+      let _turn-starts = _turn-lop.starts in
+      let _turn-stays = _turn-lop.stays in
       rw (known.end-l, way.l-words-is)
         (rw known.len-first.ensures.value (_turn-holds.meaning.0 ∙ index-holds.meaning.0,
           λ fit place.
             let size = known.args.size in
             let whole = index-holds.meaning.1 (fit, place) in
-            let count : known.loop-index.index ≡ size / 8 =
-              omega only (known.loop-index-test.is, index-stays) in
+            let count : known.lop-index.index ≡ size / 8 =
+              omega only (known.lop-index-test.is, index-stays) in
             let joined = _turn-holds.meaning.2 (still_fit whole.runs.writes fit,
               still_address whole.runs.writes.extends fit.1 place) in
             let all =
-              gathers_more _ _ _ _ _ (size / 8) known.loop-_turn.word
+              gathers_more _ _ _ _ _ (size / 8) known.lop-_turn.word
                 way.borrow-push-then-size-ne0.new
                 (loadable_lasts size known.args.from known.args.l.old place) fit (rw count at whole)
                 (finds_joined size known.args.from
                   (record known.args.l.old {
-                    b = known.loop-index.l-b;
-                    words = known.loop-index.l-words;
+                    b = known.lop-index.l-b;
+                    words = known.lop-index.l-words;
                     arguments = known.args.l.old.arguments;
                     outgoing = known.args.l.old.outgoing;
                     result = known.args.l.old.result;
@@ -628,11 +628,11 @@ data-memory-load_words-returns-clause-loads known = elim known.if-size-ne0.branc
                     is_supported = known.args.l.old.is_supported;
                     fields = known.args.l.old.fields;
                   })
-                  known.args.l.old known.loop-_turn.word
+                  known.args.l.old known.lop-_turn.word
                   (rw
                     (none_left _ _ _ _turn-holds.left (
                       rw (known.count_ones.ensures.value.0 ∙ few_ones known.args.size) at
-                        known.loop-_turn-test.is))
+                        known.lop-_turn-test.is))
                     at joined))
                 (way.push-then-size-ne0.ensures.items,
                   omega only
@@ -643,40 +643,40 @@ data-memory-load_words-returns-clause-loads known = elim known.if-size-ne0.branc
               (all.lists, refl,
               finds_gathered _ _ _ _ _ (size / 8 + 1) (λ asked. asked.0) (omega only) all))))
   | inr way ↦
-      let index-loop = known.loop-index.invariant in
-      let index-holds = index-loop.holds in
-      let index-starts = index-loop.starts in
-      let index-stays = index-loop.stays in
-      let _turn-loop = known.loop-_turn.invariant in
-      let _turn-holds = _turn-loop.holds in
-      let _turn-starts = _turn-loop.starts in
-      let _turn-stays = _turn-loop.stays in
+      let index-lop = known.lop-index.invariant in
+      let index-holds = index-lop.holds in
+      let index-starts = index-lop.starts in
+      let index-stays = index-lop.stays in
+      let _turn-lop = known.lop-_turn.invariant in
+      let _turn-holds = _turn-lop.holds in
+      let _turn-starts = _turn-lop.starts in
+      let _turn-stays = _turn-lop.stays in
       let none : bits_set (known.args.size % 8) ≡ 0 = rw way.if-size-ne0.is no_ones in
-      let unmoved : known.loop-_turn._turn ≡ 0 =
+      let unmoved : known.lop-_turn._turn ≡ 0 =
         omega only
           (_turn-stays, none, known.count_ones.ensures.value.0, few_ones known.args.size) in
-      let same : known.loop-_turn.l-b ≡ known.loop-index.l-b =
+      let same : known.lop-_turn.l-b ≡ known.lop-index.l-b =
         ap (λ (it : Lowerer). it.b) (_turn-holds.meaning.1 unmoved) in
       rw (known.end-l, way.l-words-is, known.len-first.ensures.value, same) (index-holds.meaning.0,
           λ fit place.
             let all = index-holds.meaning.1 (fit, place) in
             (index-holds.objects fit place, (all.lists, refl,
-              finds_gathered _ _ _ _ _ known.loop-index.index (λ asked. asked.0)
-                (omega only (known.loop-index-test.is, way.if-size-ne0.is)) all)))
+              finds_gathered _ _ _ _ _ known.lop-index.index (λ asked. asked.0)
+                (omega only (known.lop-index-test.is, way.if-size-ne0.is)) all)))
 ]
 
 pub data-memory-load_words-returns-clause-exists :
     goal.data-memory-load_words-returns-clause-exists-goal
 data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.branch [
   | inl way ↦
-      let index-loop = known.loop-index.invariant in
-      let index-holds = index-loop.holds in
-      let index-starts = index-loop.starts in
-      let index-stays = index-loop.stays in
-      let _turn-loop = known.loop-_turn.invariant in
-      let _turn-holds = _turn-loop.holds in
-      let _turn-starts = _turn-loop.starts in
-      let _turn-stays = _turn-loop.stays in
+      let index-lop = known.lop-index.invariant in
+      let index-holds = index-lop.holds in
+      let index-starts = index-lop.starts in
+      let index-stays = index-lop.stays in
+      let _turn-lop = known.lop-_turn.invariant in
+      let _turn-holds = _turn-lop.holds in
+      let _turn-starts = _turn-lop.starts in
+      let _turn-stays = _turn-lop.stays in
       bridge.but known.len-first.result (
         simp (known.len-first.ensures.value, known.end-l, way.l-words-is)
           (grind_qf only
@@ -686,18 +686,18 @@ data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.bran
                 ((simp (known.len-first.ensures.value, known.end-l, way.l-words-is) at
                     (bridge.beside known.len-first.result _turn-holds)).0
                   ).exists,
-                known.len-first.ensures.value, known.loop-index-test.is,
+                known.len-first.ensures.value, known.lop-index-test.is,
                 word_pushed _ _ way.push-then-size-ne0.ensures.items),
             refl))
   | inr way ↦
-      let index-loop = known.loop-index.invariant in
-      let index-holds = index-loop.holds in
-      let index-starts = index-loop.starts in
-      let index-stays = index-loop.stays in
-      let _turn-loop = known.loop-_turn.invariant in
-      let _turn-holds = _turn-loop.holds in
-      let _turn-starts = _turn-loop.starts in
-      let _turn-stays = _turn-loop.stays in
+      let index-lop = known.lop-index.invariant in
+      let index-holds = index-lop.holds in
+      let index-starts = index-lop.starts in
+      let index-stays = index-lop.stays in
+      let _turn-lop = known.lop-_turn.invariant in
+      let _turn-holds = _turn-lop.holds in
+      let _turn-starts = _turn-lop.starts in
+      let _turn-stays = _turn-lop.stays in
       bridge.but known.len-first.result (
         simp (known.len-first.ensures.value, known.end-l, way.l-words-is)
           (grind_qf only
@@ -707,7 +707,7 @@ data-memory-load_words-returns-clause-exists known = elim known.if-size-ne0.bran
                 ((simp (known.len-first.ensures.value, known.end-l, way.l-words-is) at
                     (bridge.beside known.len-first.result _turn-holds)).0
                   ).exists,
-                known.len-first.ensures.value, known.loop-index-test.is, way.if-size-ne0.is),
+                known.len-first.ensures.value, known.lop-index-test.is, way.if-size-ne0.is),
             refl))
 ]
 

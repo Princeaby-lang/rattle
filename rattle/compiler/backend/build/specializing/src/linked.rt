@@ -24,7 +24,7 @@ use codegen::{BuildError, Named, Piece, link_with};
 use limits::CompilationConfig;
 use mir::PackedFunction;
 use object::Definition;
-use pool::Pool;
+use pol::Pol;
 use runtime::RuntimeConfig;
 use std::marker::Model;
 
@@ -122,14 +122,14 @@ pub fn link_parts<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Linked, BuildError>
 where
     l >= 1,
     logic l
     ensures { IfOk result λ it. Every IsPart parts → IsLinked config it }
 {
-    let linked = link_beside(parts, Vec::new(), main, limits, config, pool)?;
+    let linked = link_beside(parts, Vec::new(), main, limits, config, pol)?;
     Ok(linked)
 }
 
@@ -140,7 +140,7 @@ pub(crate) fn link_beside<level l>(
     main: ItemId,
     limits: CompilationConfig,
     config: RuntimeConfig,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Linked, BuildError>
 where
     l >= 1,
@@ -162,7 +162,7 @@ where
     check_ids(more.as_slice(), shares.as_slice())?;
     direct.append(&mut more);
     let copies = declared_in(&shares);
-    let code = link_with(pieces, direct, &copies, main, limits, config, pool)?;
+    let code = link_with(pieces, direct, &copies, main, limits, config, pol)?;
     Ok(Linked::new(shares, code, reached, one_pass))
 }
 

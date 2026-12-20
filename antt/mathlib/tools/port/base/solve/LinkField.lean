@@ -17,14 +17,14 @@ theorem one_of (ho : ∀ q, q * o = q) : o = 1 := (one_mul o).symm.trans (ho 1)
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 section
-theorem add_assoc (x y z : K) : x + y + z = x + (y + z) := _root_.add_assoc x y z
-theorem add_comm (x y : K) : x + y = y + x := _root_.add_comm x y
-theorem mul_assoc (x y z : K) : x * y * z = x * (y * z) := _root_.mul_assoc x y z
-theorem mul_comm (x y : K) : x * y = y * x := _root_.mul_comm x y
-theorem mul_add (x y z : K) : x * (y + z) = x * y + x * z := _root_.mul_add x y z
-theorem add_zero (hz : ∀ q, q + z = q) (x : K) : x + (z : K) = x := by rw [zero_of hz, Rat.cast_zero, _root_.add_zero]
+theorem add_assoc (x y z : K) : x + y + z = x + (y + z) := _rot_.add_assoc x y z
+theorem add_comm (x y : K) : x + y = y + x := _rot_.add_comm x y
+theorem mul_assoc (x y z : K) : x * y * z = x * (y * z) := _rot_.mul_assoc x y z
+theorem mul_comm (x y : K) : x * y = y * x := _rot_.mul_comm x y
+theorem mul_add (x y z : K) : x * (y + z) = x * y + x * z := _rot_.mul_add x y z
+theorem add_zero (hz : ∀ q, q + z = q) (x : K) : x + (z : K) = x := by rw [zero_of hz, Rat.cast_zero, _rot_.add_zero]
 theorem add_neg (hz : ∀ q, q + z = q) (x : K) : x + -x = (z : K) := by rw [zero_of hz, Rat.cast_zero, add_neg_cancel]
-theorem mul_one (ho : ∀ q, q * o = q) (x : K) : x * (o : K) = x := by rw [one_of ho, Rat.cast_one, _root_.mul_one]
+theorem mul_one (ho : ∀ q, q * o = q) (x : K) : x * (o : K) = x := by rw [one_of ho, Rat.cast_one, _rot_.mul_one]
 end
 
 omit [IsStrictOrderedRing K] in
@@ -45,11 +45,11 @@ theorem rat_lt (p q : ℚ) : p < q ↔ (p : K) < q := Rat.cast_lt.symm
 
 omit [Field K] [IsStrictOrderedRing K] in
 section
-theorem lt_irrefl (x : K) : ¬ x < x := _root_.lt_irrefl x
+theorem lt_irrefl (x : K) : ¬ x < x := _rot_.lt_irrefl x
 theorem lt_trans (x y z : K) (h : x < y) (k : y < z) : x < z := h.trans k
 theorem lt_cotrans (x y z : K) (h : x < y) : x < z ∨ z < y := (lt_or_ge x z).imp_right fun k => k.trans_lt h
 theorem le_iff (x y : K) : x ≤ y ↔ ¬ y < x := not_lt.symm
-theorem le_antisymm (x y : K) (h : x ≤ y) (k : y ≤ x) : x = y := _root_.le_antisymm h k
+theorem le_antisymm (x y : K) (h : x ≤ y) (k : y ≤ x) : x = y := _rot_.le_antisymm h k
 theorem max_le (x y z : K) : max x y ≤ z ↔ x ≤ z ∧ y ≤ z := max_le_iff
 theorem le_min (x y z : K) : z ≤ min x y ↔ z ≤ x ∧ z ≤ y := le_min_iff
 end

@@ -3,10 +3,10 @@
 
 -- The normals of a ball, and of a block away from its edges.
 
-from Rattle.equation.crate.proofs.Limit.Classical use Classical, compare
-from Rattle.equation.crate.proofs.Limit.Luck use Axis, On, plane, unit_along, x_axis, y_axis, z_axis
+from Rattle.equation.crate.profs.Limit.Classical use Classical, compare
+from Rattle.equation.crate.profs.Limit.Luck use Axis, On, plane, unit_along, x_axis, y_axis, z_axis
 from Rattle.lemmas.specs.Lengths use
-    coordinates, length-≤, length_nonneg, length_squared, same_vec, step_near, unit_squared
+    cordinates, length-≤, length_nonneg, length_squared, same_vec, step_near, unit_squared
 from Rattle.lemmas.specs.Prelude use
     Block, In, Point, Vec, atom, fixed, follows, inl, inr, length, linear, multiple, neg, of_≡,
     point, to_≡, ℝ, ℝ_field, ℤ, ≤_antisymm, ≤_refl, ≤_trans, 𝟘, 𝟙, ◌&◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌·◌,
@@ -49,7 +49,7 @@ mod _ where
   unfolding follows
 
   pub same_point : (p q : Vec) → p ∈ ball q 𝟘 → p ≡ q
-  same_point p q close = same_vec (linear (close & coordinates (p ⊖ q)) (reify atom))
+  same_point p q close = same_vec (linear (close & cordinates (p ⊖ q)) (reify atom))
 
   -- A ball's normal points away from its center.
   pub radial :
@@ -129,8 +129,8 @@ mod _ (low high : Point) where
       λ y h. linear (behind (q ⊕ unit_along a ⊛ (y - q ! a)) (moved a ε y q inside h)) (reify atom))
 
   -- Strictly between the ends, n has to be 0.
-  loose : {l h x n ε : ℝ} → 𝟘 ≤ ε → (l < x) × (x < h) → IsEnd (l - ε) (h + ε) x n → n ≡ 𝟘
-  loose {l} {h} {x} sign inner (_, end) =
+  lose : {l h x n ε : ℝ} → 𝟘 ≤ ε → (l < x) × (x < h) → IsEnd (l - ε) (h + ε) x n → n ≡ 𝟘
+  lose {l} {h} {x} sign inner (_, end) =
       let facts = sign & below inner.0 & below inner.1 in
       ≤_antisymm _ _
         (mul_cancel (h - x) _ _ (linear facts (reify atom))
@@ -163,8 +163,8 @@ mod _ (low high : Point) where
   pub axial :
       (a : Axis) (ε : ℝ) (q n : Vec) → 𝟘 ≤ ε → Others a (Inner q) → IsNormal (box ε) q n → Along a n
   axial a ε q n sign inner normal v =
-      rw (by_axes a v n, loose sign inner.0 (at_end (next a) ε q n normal),
-          loose sign inner.1 (at_end (next (next a)) ε q n normal))
+      rw (by_axes a v n, lose sign inner.0 (at_end (next a) ε q n normal),
+          lose sign inner.1 (at_end (next (next a)) ε q n normal))
         (to_≡ (linear tt (reify atom)))
 
   -- A face of the grown block lies in the plane that is ε further out.
@@ -202,5 +202,5 @@ mod _ (low high : Point) where
         λ a rest. elim (inner_or_on p normal.0 a) [ inl it ↦ rest it | inr (k, on) ↦ (a, k, on) ] in
       try x_axis λ x. try y_axis λ y. try z_axis λ z.
         let unit = unit_squared n normal.1 ∙ axial x_axis 𝟘 p n (≤_refl _) (y, z) normal n in
-        let none = loose (≤_refl _) x (at_end x_axis 𝟘 p n normal) in
+        let none = lose (≤_refl _) x (at_end x_axis 𝟘 p n normal) in
         absurd (linear (of_≡ unit & multiple n.x (of_≡ none)) (reify atom))

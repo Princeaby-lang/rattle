@@ -28,7 +28,7 @@ pub(crate) struct Outlasting<'a> {
 }
 
 impl<'a> Builder<'a> {
-    pub(crate) fn is_whole(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_whole(&self, place: Place<'a>) -> bol {
         !self.may_be_lent(place) && !self.is_broken_inside(place) && !self.has_moved_part(place)
     }
 
@@ -130,7 +130,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    fn knows_variants_above(&self, mut place: Place<'a>) -> bool {
+    fn knows_variants_above(&self, mut place: Place<'a>) -> bol {
         while let Some((parent, _)) = self.function.places().split(place) {
             if self.variant_count(parent) > 1 && self.state.variant_at(parent).is_none() {
                 return false;
@@ -239,14 +239,14 @@ impl<'a> Builder<'a> {
         })
     }
 
-    fn has_ending_mut(&mut self, ty: &Type<'a>, key: Expr<'a>) -> bool {
+    fn has_ending_mut(&mut self, ty: &Type<'a>, key: Expr<'a>) -> bol {
         let (general, ending) = (self.row(ty).general.clone(), self.ending_in(ty, Some(key)));
         self.has_mut(&general, &ending)
     }
 
     /// A variable that retires a key no longer goes behind the `&mut`s that have it, so those can't be lent.
     /// One in a local can't be partly lent or moved at all.
-    pub(crate) fn may_retire(&mut self, binding: &Binding<'a>, key: Expr<'a>) -> bool {
+    pub(crate) fn may_retire(&mut self, binding: &Binding<'a>, key: Expr<'a>) -> bol {
         if !self.is_partly_away(binding, key) {
             return true;
         }
@@ -259,7 +259,7 @@ impl<'a> Builder<'a> {
         true
     }
 
-    pub(crate) fn is_partly_away(&mut self, binding: &Binding<'a>, key: Expr<'a>) -> bool {
+    pub(crate) fn is_partly_away(&mut self, binding: &Binding<'a>, key: Expr<'a>) -> bol {
         let whole = self.function.places().of(binding.variable);
         let (is_in_local, mut is_in_the_way) = (self.is_in_local(binding.variable), false);
         for part in &self.state.maybe_moved {

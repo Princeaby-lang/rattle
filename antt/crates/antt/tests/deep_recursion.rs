@@ -88,14 +88,14 @@ fn run(args: &[&str]) -> (Option<i32>, String, String) {
 /// Rust's own panic or overflow lines on stderr. (The core path reports a rejection on stderr as
 /// `rejected [ResourceLimit]`; the surface `check` lists it on stdout as `…: ResourceLimit: …`
 /// with the verdict `out-of-stack`; `nf` says `not printed [ResourceLimit]`, and that the
-/// normal form is nested too deep to compute or to print. Each exits 3: antt could not tell.)
+/// normal form is nested to deep to compute or to print. Each exits 3: antt could not tell.)
 fn answered(what: &str, (code, stdout, stderr): (Option<i32>, String, String)) {
     let both = format!("{stdout}{stderr}");
     let fine = match code {
         Some(0) => true,
         Some(3) => {
             both.contains("ResourceLimit")
-                && (both.contains("deep recursion") || both.contains("nested too deep to "))
+                && (both.contains("deep recursion") || both.contains("nested to deep to "))
         }
         _ => false,
     };
@@ -131,7 +131,7 @@ fn ten_million_deep_conversion_and_read_back_are_answered_not_aborted() {
         "check convn10M",
         run(&["check", "--step-limit", LIFTED, "-j", "1", conv]),
     );
-    // … and with a pool available (the deep item is still almost surely the calling thread's:
+    // … and with a pol available (the deep item is still almost surely the calling thread's:
     // helpers start only for surplus ready work that this small file never offers)
     answered(
         "check -j 3 convn10M",

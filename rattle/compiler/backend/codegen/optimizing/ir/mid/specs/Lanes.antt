@@ -18,9 +18,9 @@ from RattleLemmas.Widths use Width, bits, bytes, w128, w16, w32, w64, w8, width_
 from RattleLemmas.Words use
     replace_low, rotate_left_within, shift_left, shift_right, shift_right_signed, sign_bit,
     sign_extend, truncate, twice, wrapping_add, wrapping_sub
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or
-from std.Bool use cond, ◌&&◌
+from std.Bol use cond, ◌&&◌
 from std.List use [], map, ◌++◌, ◌∷◌
 
 -- the floats of that width
@@ -121,15 +121,15 @@ on_lanes φ (LaneOp.Pick low high) w a b =
     join_lanes w32 (pick 0 (lanes 8 w32 a ++ lanes 8 w32 b) [ low, high ])
 on_lanes φ (LaneOp.ShiftAnd left n) w a b =
     bit_and (map_lanes 8 w (λ x. cond left (shift_left w x n) (shift_right w x n)) a) b
-on_lanes φ (LaneOp.Choose c) w a b = lanewise 8 w (λ x y. cond (compare c w x y) x y) a b
-on_lanes φ (LaneOp.Lookup high) w a b =
+on_lanes φ (LaneOp.Chose c) w a b = lanewise 8 w (λ x y. cond (compare c w x y) x y) a b
+on_lanes φ (LaneOp.Lokup high) w a b =
     map_lanes 8 w8
       (λ i.
         let n = cond (ltb i 128) (i % 16) i in
         cond (eqb (n / 8) (cond high 1 0)) (get_or (lanes 8 w8 a) (n % 8) 0) 0)
       b
 on_lanes φ (LaneOp.Slide n) w a b = (a + 2 ^ 64 * b) / 256 ^ n % 2 ^ 64
-on_lanes φ (LaneOp.FloatChoose greater) w a b =
+on_lanes φ (LaneOp.FloatChose greater) w a b =
     lanewise 8 (width_of (format_of w))
       (λ x y.
         cond (compare_floats FloatCond.Lt (format_of w) (cond greater y x) (cond greater x y)) x y)

@@ -9,7 +9,7 @@ from RattleLanguage.Syntax use
     FunctionId, Generics, Impl, ImplConstant, ImplId, TermIndex, Ty, TypeDefinition, TypeId,
     const_parameter, generic
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, concrete_type, environment_by, instance_of, lookup,
+    Concrete, Declarations, Environment, concrete_type, environment_by, instance_of, lokup,
     no_args, part_of, scalar, to_args, witness_of
 from RattleLanguage.Value use Callee
 from RattleTables.Executable use Executable, IsNested, environment_of, item_of
@@ -26,9 +26,9 @@ from RattleTables.Table use
     IsIn, Item, Table, descriptor, fields_of, function_item, impl_item, scope_item, type_item,
     value_table
 from RattleUsable.Conditions use is_valid_repr
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -72,7 +72,7 @@ NamesParameter generics (ImplConstant.forwarded parameter _ _) =
     parameter < generics.parameter_count
 NamesParameter generics (const_parameter parameter) = parameter < generics.parameter_count
 
-abbrev pub is_enum : TypeDefinition → Bool
+abbrev pub is_enum : TypeDefinition → Bol
 is_enum it = is_some it.repr.tag || not (eqb (length it.variants) 1)
 
 -- The table whose slots a type's steps fill.
@@ -80,7 +80,7 @@ abbrev pub slots_owner : TypeId → List Concrete → Table
 slots_owner id [] = fields_of id
 slots_owner id (first ∷ rest) = value_table (instance_of id (to_args (first ∷ rest)))
 
-abbrev pub is_constant : Concrete → Bool
+abbrev pub is_constant : Concrete → Bol
 is_constant (scalar _) = true
 is_constant (instance_of _ no_args) = true
 is_constant _ = false
@@ -90,24 +90,24 @@ mod _ (environment : Environment) where
   abbrev pub Meets : Found → Request → Type 0
   Meets found (term_request term) =
       (value : Concrete)
-      → lookup environment term ≡ some value
+      → lokup environment term ≡ some value
       → (found ≡ a_value value) ⊎ ((found ≡ a_field value []) × (is_constant value ≡ true))
   Meets found (offset_request term path) =
-      bind (lookup environment term) (λ ty. some (an_offset ty path)) ≡ some found
+      bind (lokup environment term) (λ ty. some (an_offset ty path)) ≡ some found
   Meets found (field_request term path) =
-      bind (lookup environment term) (λ ty. some (a_field ty path)) ≡ some found
+      bind (lokup environment term) (λ ty. some (a_field ty path)) ≡ some found
   Meets found (callee_request id terms) =
-      bind (traverse (lookup environment) terms)
+      bind (traverse (lokup environment) terms)
         (λ values. some (a_table (descriptor (record { id = id; generic_args = values }))))
       ≡ some found
   Meets found (method_request term index terms) =
-      bind (lookup environment term) (λ witness.
-        bind (traverse (lookup environment) terms) λ more. some (a_method witness index more))
+      bind (lokup environment term) (λ witness.
+        bind (traverse (lokup environment) terms) λ more. some (a_method witness index more))
       ≡ some found
   Meets found (vtable_request term) =
-      bind (lookup environment term) (λ witness. some (a_dyn witness)) ≡ some found
+      bind (lokup environment term) (λ witness. some (a_dyn witness)) ≡ some found
   Meets found (constant_request term index) =
-      bind (lookup environment term) (λ witness. some (a_constant witness index)) ≡ some found
+      bind (lokup environment term) (λ witness. some (a_constant witness index)) ≡ some found
 
 abbrev pub source_for : Home → Source
 source_for (in_argument index) = from_argument index
@@ -179,17 +179,17 @@ mod _ (declarations : Declarations) where
     pub if_plain :
         it.generics.parameter_count ≡ 0 → AreDestinations 0 word_count (destinations shared)
 
-  -- What a function's steps have done, once its slot 0 is filled too.
+  -- What a function's steps have done, once its slot 0 is filled to.
   pub record Satisfies (table : Table) (needs : Needs) (environment : Environment) (last : Progress)
       : Type 0 where
     pub has_values : (term : TermIndex)
         → needs.first_checked ≤ term
         → term < length environment
-        → is_some (lookup environment term) ≡ true
+        → is_some (lokup environment term) ≡ true
     pub required : has_layouts declarations environment needs.required ≡ true
     pub laid_out : (term : TermIndex) (ty : Concrete)
         → IsIn term needs.required
-        → lookup environment term ≡ some ty
+        → lokup environment term ≡ some ty
         → IsIn ty last.laid_out
     pub asked : (home : Home) (request : Request)
         → IsIn (home, request) needs.asked
@@ -197,7 +197,7 @@ mod _ (declarations : Declarations) where
           × Meets environment found request
 
   -- Slot 0 can't be zero, and an offset can.
-  abbrev pub is_offset : Found → Bool
+  abbrev pub is_offset : Found → Bol
   is_offset (an_offset _ _) = true
   is_offset _ = false
 
@@ -225,7 +225,7 @@ mod _ (executable : Executable) where
       (row : Option Row) : Type 0 where
     pub is_code : elim item [ type_item _ ↦ ⊥ | impl_item _ ↦ ⊥ | _ ↦ Unit ]
     pub has_row : is_some row ≡ ltb 0 needs.slot_count
-    pub has_room : needs.slot_count < word_count
+    pub has_rom : needs.slot_count < word_count
     pub counts : (id : FunctionId)
         → item ≡ function_item id
         → argument_count ≡ needs.generics.parameter_count

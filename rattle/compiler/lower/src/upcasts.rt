@@ -5,7 +5,7 @@
 //!
 //! The result has the same address, and a table that is made of parts of the old one.
 
-ghost { from Rattle.lower.specs.Internal.Casting use FailsToChoose, FailsToMake, layout_in };
+ghost { from Rattle.lower.specs.Internal.Casting use FailsToChose, FailsToMake, layout_in };
 ghost { from Rattle.lower.specs.Internal.Declaring use CanDeclare };
 ghost { from Rattle.lower.specs.Internal.Erasures.Erasing use known_by };
 ghost { from Rattle.lower.specs.Items use DefinesUpcast, RefusesUpcast };
@@ -149,13 +149,13 @@ fn lone_in(cx: &Context<'_>, table: &Table, bounds: &[Ty]) -> Option<ItemId>
     }
 }
 
-fn is_drop(cx: &Context<'_>, _table: &Table, trait_id: ItemId) -> bool
+fn is_drop(cx: &Context<'_>, _table: &Table, trait_id: ItemId) -> bol
     ensures { result ≡ spec.is_drop (known_by cx.now) _table.now trait_id }
 {
     matches!(cx.items.lang(LangItem::Drop), Some(id) if id == trait_id)
 }
 
-fn is_marker(cx: &Context<'_>, trait_id: ItemId) -> bool
+fn is_marker(cx: &Context<'_>, trait_id: ItemId) -> bol
     ensures { result ≡ (known_by cx.now).is_marker trait_id }
 {
     if let Some(item) = cx.items.find(trait_id)
@@ -204,7 +204,7 @@ fn body_for(header: &mir::Function<'_>, old: &Witnesses, new: &Witnesses) -> Res
     Ok(body)
 }
 
-fn are_same(these: &[Ty], those: &[Ty]) -> bool
+fn are_same(these: &[Ty], those: &[Ty]) -> bol
     ensures { result ≡ spec.are_same these.now those.now }
 {
     if these.len() != those.len() {
@@ -218,13 +218,13 @@ fn are_same(these: &[Ty], those: &[Ty]) -> bool
     true
 }
 
-/// A bundle's impl has this id too.
+/// A bundle's impl has this id to.
 fn trait_of(witnesses: &Witnesses) -> Result<ItemId, Error>
     ensures {
         let it = layout_in witnesses.now in
         MatchResult result
           (λ id. (id ≡ spec.trait_of it) × ¬ spec.IsLargeBundle it)
-          (λ error. (error ≡ Error.TooManyParts) × spec.IsLargeBundle it)
+          (λ error. (error ≡ Error.ToManyParts) × spec.IsLargeBundle it)
     }
 {
     match witnesses.lone_trait {
@@ -248,7 +248,7 @@ fn new_terms(old: &Witnesses, new: &Witnesses, whole: TermIndex) -> Result<(Term
         let made = spec.new_terms whole (layout_in old.now) (layout_in new.now) in
         MatchResult result
           (λ it. (made ≡ Some (map term_of it.0, it.1)) × ¬ spec.IsLargeBundle (layout_in new.now))
-          (FailsToChoose made (layout_in new.now))
+          (FailsToChose made (layout_in new.now))
     }
 {
     let parts = parts_for(offered_by(old), &new.bounds).ok_or(Error::InvalidUpcast)?;

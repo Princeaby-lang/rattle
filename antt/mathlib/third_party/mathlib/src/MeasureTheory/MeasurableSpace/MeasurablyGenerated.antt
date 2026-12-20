@@ -21,10 +21,10 @@ from mathlib.MeasureTheory.MeasurableSpace.Defs use
     MeasurableSpace-coded, MeasurableSpace-complete_lattice, MeasurableSpace-has_le,
     MeasurableSpace-partial_order, MeasurableSet⟬◌⟭
 from mathlib.MeasureTheory.MeasurableSpace.Instances use Prop-measurable_space
-use mathlib.Order.BooleanAlgebra.Basic.Injective
-from mathlib.Order.BooleanAlgebra.Defs use
-    BooleanAlgebra, BooleanAlgebra-to_bot, BooleanAlgebra-to_compl, BooleanAlgebra-to_himp,
-    BooleanAlgebra-to_sdiff, BooleanAlgebra-to_top
+use mathlib.Order.BoleanAlgebra.Basic.Injective
+from mathlib.Order.BoleanAlgebra.Defs use
+    BoleanAlgebra, BoleanAlgebra-to_bot, BoleanAlgebra-to_compl, BoleanAlgebra-to_himp,
+    BoleanAlgebra-to_sdiff, BoleanAlgebra-to_top
 use mathlib.Order.CompleteLattice.Basic.Surjective
 from mathlib.Order.Directed use IsDirectedOrder, SemilatticeSup-is_directed_order
 use mathlib.Order.Filter.AtTopBot.CompleteLattice.Monotone
@@ -38,9 +38,9 @@ from mathlib.Prelude.Base use
     sym, Ω, ℕ, ↔_refl, ∃, ∃ᵖ, ∅, ⊤ᵖ, ⊥ᵖ, ↥◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∖◌, ◌∙◌, ◌∧ᵖ◌, ◌∨₁◌, ◌∩◌,
     ◌∪◌, ◌≡ᵖ◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌⊓◌, ◌⊓⟬◌⟭◌, ◌⊔◌, ◌⊔⟬◌⟭◌, ◌⬝₀, ◌⬝₁, ⟪◌⟫
 from mathlib.Prelude.Basic use
-    Antitone, BooleanAlgebra-to_biheyting_algebra, Bot, BoundedOrder-to_order_top, Compl,
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_distrib_lattice, CompleteBooleanAlgebra-to_complete_lattice,
+    Antitone, BoleanAlgebra-to_biheyting_algebra, Bot, BoundedOrder-to_order_top, Compl,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_distrib_lattice, CompleteBoleanAlgebra-to_complete_lattice,
     CompleteDistribLattice-to_frame, CompleteLattice-to_bounded_order,
     CompleteLattice-to_conditionally_complete_lattice,
     ConditionallyCompleteLattice-to_conditionally_complete_partial_order,
@@ -123,7 +123,7 @@ mod Subtype where
   pub from mathlib.Data.Subtype.Subtype use coe-Injective
   pub from mathlib.Order.Basic.Subtype use partial_order
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use Subtype, insert
 
   pub mod Subtype where
@@ -351,12 +351,12 @@ pub mod Filter where
       obtain (mem-i_inf.0 (rw (← Surjective.i_inf-comp (Equiv.surjective Equiv.plift)) at hs))
         λ t (ht, r). obtain r λ V (hVf, e).
           let c = λ (i : ↥ t). enc (IsMeasurablyGenerated.exists_measurable_subset (hVf i)) in
-          let x = λ (i : ↥ t). Classical.choose_spec (c i) in
+          let x = λ (i : ↥ t). Classical.chose_spec (c i) in
           rw e (
-            ∣ (⋂ λ (i : ↥ t). Classical.choose (c i),
+            ∣ (⋂ λ (i : ↥ t). Classical.chose (c i),
               (rw (← Surjective.i_inf-comp (Equiv.surjective Equiv.plift)) (
                 mem-i_inf.1
-                  (∣ (t, (ht, ∣ (λ i. Classical.choose (c i), (λ i. (x i) ⬝₀, refl)) ∣₁)) ∣₁)),
+                  (∣ (t, (ht, ∣ (λ i. Classical.chose (c i), (λ i. (x i) ⬝₀, refl)) ∣₁)) ∣₁)),
               (MeasurableSet.i_inter
                 ⦃cntι = Encodable.countable
                   ⦃encα = Set.Countable.to_encodable (Set.Finite.countable ht)⦄⦄
@@ -428,14 +428,14 @@ pub mod MeasurableSet where
 
   pub mod Subtype where
     instance abbrev pub has_membership {ℓ} : {α : Type ℓ} ⦃msα : MeasurableSpace α⦄
-        → Membership α (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Membership α (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_membership = record { mem = λ s a. a ∈ᵖ s.0 }
 
   from Subtype use has_membership as Subtype-has_membership
 
   pub mem-coe {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ (a : α)
-      (s : Root.Subtype (MeasurableSetᵖ {α = α}))
+      (s : Rot.Subtype (MeasurableSetᵖ {α = α}))
       → a ∈ s.0 ↔ a ∈ s
   unfolding ◌∈ᵖ◌
   mem-coe a s = Iff.rfl
@@ -443,33 +443,33 @@ pub mod MeasurableSet where
   pub mod Subtype where
     instance abbrev pub has_empty_collection {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → EmptyCollection (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → EmptyCollection (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_empty_collection = record { empty_collection = (∅, empty) }
 
   from Subtype use has_empty_collection as Subtype-has_empty_collection
 
   pub coe-empty {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      → (∅ {α = Root.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ∅
+      → (∅ {α = Rot.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ∅
   coe-empty = refl
 
   pub mod Subtype where
     instance abbrev pub has_insert {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ ⦃msα' : MeasurableSingletonClass α⦄
-        → Insert α (Root.Subtype (MeasurableSetᵖ {α = α}))
-    has_insert = record { insert = λ a s. (Root.insert a s.0, insert s.1 a) }
+        → Insert α (Rot.Subtype (MeasurableSetᵖ {α = α}))
+    has_insert = record { insert = λ a s. (Rot.insert a s.0, insert s.1 a) }
 
   from Subtype use has_insert as Subtype-has_insert
 
   pub coe-insert {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ ⦃msα' : MeasurableSingletonClass α⦄
-      (a : α) (s : Root.Subtype (MeasurableSetᵖ {α = α}))
-      → (Root.insert a s).0 ≡ Root.insert a s.0
+      (a : α) (s : Rot.Subtype (MeasurableSetᵖ {α = α}))
+      → (Rot.insert a s).0 ≡ Rot.insert a s.0
   coe-insert a s = refl
 
   pub mod Subtype where
     instance abbrev pub has_singleton {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ ⦃msα' : MeasurableSingletonClass α⦄
-        → Singleton α (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Singleton α (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_singleton = record { singleton = λ a. (｛ a ｝ˢ, singleton a) }
 
   from Subtype use has_singleton as Subtype-has_singleton
@@ -477,90 +477,90 @@ pub mod MeasurableSet where
   pub coe-singleton {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ ⦃msα' : MeasurableSingletonClass α⦄
       (a : α)
-      → (｛ a ｝⟨ Root.Subtype MeasurableSetᵖ ⟩).0 ≡ ｛ a ｝ˢ
+      → (｛ a ｝⟨ Rot.Subtype MeasurableSetᵖ ⟩).0 ≡ ｛ a ｝ˢ
   coe-singleton a = refl
 
   pub mod Subtype where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ where
       instance pub lawful_singleton : ⦃msα' : MeasurableSingletonClass α⦄
-          → LawfulSingleton α (Root.Subtype (MeasurableSetᵖ {α = α}))
-      lawful_singleton = LawfulSingleton.intro λ x. Root.Subtype.ext (insert-empty-eq x)
+          → LawfulSingleton α (Rot.Subtype (MeasurableSetᵖ {α = α}))
+      lawful_singleton = LawfulSingleton.intro λ x. Rot.Subtype.ext (insert-empty-eq x)
 
-      instance abbrev pub has_compl : Compl (Root.Subtype (MeasurableSetᵖ {α = α}))
+      instance abbrev pub has_compl : Compl (Rot.Subtype (MeasurableSetᵖ {α = α}))
       has_compl = record { compl = λ x. (x.0 ᶜ, compl x.1) }
 
   from Subtype use lawful_singleton as Subtype-lawful_singleton, has_compl as Subtype-has_compl
 
   pub coe-compl {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s : Root.Subtype (MeasurableSetᵖ {α = α}))
+      (s : Rot.Subtype (MeasurableSetᵖ {α = α}))
       → (s ᶜ).0 ≡ s.0 ᶜ
   coe-compl s = refl
 
   pub mod Subtype where
     instance abbrev pub has_union {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → Union (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Union (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_union = record { union = λ x y. (x.0 ∪ y.0, union x.1 y.1) }
 
   from Subtype use has_union as Subtype-has_union
 
   pub coe-union {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s t : Root.Subtype (MeasurableSetᵖ {α = α}))
+      (s t : Rot.Subtype (MeasurableSetᵖ {α = α}))
       → (s ∪ t).0 ≡ s.0 ∪ t.0
   coe-union s t = refl
 
   pub mod Subtype where
     instance abbrev pub has_sup {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → Max (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Max (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_sup = record { max = ◌∪◌ }
 
   from Subtype use has_sup as Subtype-has_sup
 
   pub sup-eq-union {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s t : Root.Subtype λ (s : Set α). MeasurableSetᵖ s)
+      (s t : Rot.Subtype λ (s : Set α). MeasurableSetᵖ s)
       → s ⊔ t ≡ s ∪ t
   sup-eq-union s t = refl
 
   pub mod Subtype where
     instance abbrev pub has_inter {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → Inter (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Inter (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_inter = record { inter = λ x y. (x.0 ∩ y.0, inter x.1 y.1) }
 
   from Subtype use has_inter as Subtype-has_inter
 
   pub coe-inter {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s t : Root.Subtype (MeasurableSetᵖ {α = α}))
+      (s t : Rot.Subtype (MeasurableSetᵖ {α = α}))
       → (s ∩ t).0 ≡ s.0 ∩ t.0
   coe-inter s t = refl
 
   pub mod Subtype where
     instance abbrev pub has_inf {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → Min (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Min (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_inf = record { min = ◌∩◌ }
 
   from Subtype use has_inf as Subtype-has_inf
 
   pub inf-eq-inter {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s t : Root.Subtype λ (s : Set α). MeasurableSetᵖ s)
+      (s t : Rot.Subtype λ (s : Set α). MeasurableSetᵖ s)
       → s ⊓ t ≡ s ∩ t
   inf-eq-inter s t = refl
 
   pub mod Subtype where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ where
-      instance abbrev pub has_sdiff : SDiff (Root.Subtype (MeasurableSetᵖ {α = α}))
+      instance abbrev pub has_sdiff : SDiff (Rot.Subtype (MeasurableSetᵖ {α = α}))
       has_sdiff = record { sdiff = λ x y. (x.0 ∖ y.0, diff x.1 y.1) }
 
-      instance abbrev pub has_himp : HImp (Root.Subtype (MeasurableSetᵖ {α = α}))
+      instance abbrev pub has_himp : HImp (Rot.Subtype (MeasurableSetᵖ {α = α}))
       has_himp = record { himp = λ x y. (x.0 ⇨ y.0, himp x.1 y.1) }
 
   from Subtype use has_sdiff as Subtype-has_sdiff, has_himp as Subtype-has_himp
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      (s t : Root.Subtype (MeasurableSetᵖ {α = α})) where
+      (s t : Rot.Subtype (MeasurableSetᵖ {α = α})) where
     pub coe-sdiff : (s ∖ t).0 ≡ s.0 ∖ t.0
     coe-sdiff = refl
 
@@ -569,13 +569,13 @@ pub mod MeasurableSet where
 
   pub mod Subtype where
     instance abbrev pub has_bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-        → Bot (Root.Subtype (MeasurableSetᵖ {α = α}))
+        → Bot (Rot.Subtype (MeasurableSetᵖ {α = α}))
     has_bot = record { bot = ∅ }
 
   from Subtype use has_bot as Subtype-has_bot
 
   pub coe-bot {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      → (⊥ₒ {α = Root.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ⊥ₒ
+      → (⊥ₒ {α = Rot.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ⊥ₒ
   coe-bot = refl
 
   pub mod Subtype where
@@ -583,31 +583,31 @@ pub mod MeasurableSet where
       pub bot-eq : ⟮ ∅ {α = Set α} ∶ MeasurableSetᵖ ， empty ⟯ ≡ ⊥ₒ
       bot-eq = refl
 
-      instance abbrev pub has_top : Top (Root.Subtype (MeasurableSetᵖ {α = α}))
+      instance abbrev pub has_top : Top (Rot.Subtype (MeasurableSetᵖ {α = α}))
       has_top = record { top = (Set.univ, univ) }
 
   from Subtype use has_top as Subtype-has_top
 
   pub coe-top {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄
-      → (⊤ {α = Root.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ⊤
+      → (⊤ {α = Rot.Subtype (MeasurableSetᵖ {α = α})}).0 ≡ ⊤
   coe-top = refl
 
   pub mod Subtype where
     mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ where
-      pub boolean_algebra-subset_iff_le :
-          (x y : Root.Subtype (MeasurableSetᵖ {α = α})) → x.0 ⊆ y.0 ↔ x ≤ y
+      pub bolean_algebra-subset_iff_le :
+          (x y : Rot.Subtype (MeasurableSetᵖ {α = α})) → x.0 ⊆ y.0 ↔ x ≤ y
       unfolding ◌≤ᵖ◌
-      boolean_algebra-subset_iff_le _ _ = Iff.rfl
+      bolean_algebra-subset_iff_le _ _ = Iff.rfl
 
-      pub boolean_algebra-ssubset_iff_lt :
-          (x y : Root.Subtype (MeasurableSetᵖ {α = α})) → x.0 ⊂ y.0 ↔ x < y
+      pub bolean_algebra-ssubset_iff_lt :
+          (x y : Rot.Subtype (MeasurableSetᵖ {α = α})) → x.0 ⊂ y.0 ↔ x < y
       unfolding ◌<ᵖ◌
-      boolean_algebra-ssubset_iff_lt _ _ = Iff.rfl
+      bolean_algebra-ssubset_iff_lt _ _ = Iff.rfl
 
-      pub boolean_algebra-le_sup_left : (a b : Root.Subtype (MeasurableSetᵖ {α = α}))
-          → a ≤ (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+      pub bolean_algebra-le_sup_left : (a b : Rot.Subtype (MeasurableSetᵖ {α = α}))
+          → a ≤ (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -619,17 +619,17 @@ pub mod MeasurableSet where
                 (recode (coe-himp {α = α}))).sup
               a b
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-le_sup_left =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-le_sup_left =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).le_sup_left'
 
-      pub boolean_algebra-le_sup_right : (a b : Root.Subtype (MeasurableSetᵖ {α = α}))
-          → b ≤ (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+      pub bolean_algebra-le_sup_right : (a b : Rot.Subtype (MeasurableSetᵖ {α = α}))
+          → b ≤ (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -641,19 +641,19 @@ pub mod MeasurableSet where
                 (recode (coe-himp {α = α}))).sup
               a b
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-le_sup_right =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-le_sup_right =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).le_sup_right'
 
-      pub boolean_algebra-sup_le : (a b c : Root.Subtype (MeasurableSetᵖ {α = α}))
+      pub bolean_algebra-sup_le : (a b c : Rot.Subtype (MeasurableSetᵖ {α = α}))
           → a ≤ c
           → b ≤ c
-          → (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+          → (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -666,17 +666,17 @@ pub mod MeasurableSet where
               a b
             ≤ c
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-sup_le =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-sup_le =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).sup_le'
 
-      pub boolean_algebra-inf-le_left' : (a b : Root.Subtype (MeasurableSetᵖ {α = α}))
-          → (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+      pub bolean_algebra-inf-le_left' : (a b : Rot.Subtype (MeasurableSetᵖ {α = α}))
+          → (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -689,17 +689,17 @@ pub mod MeasurableSet where
               a b
             ≤ a
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-inf-le_left' =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-inf-le_left' =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).inf_le_left'
 
-      pub boolean_algebra-inf-le_right' : (a b : Root.Subtype (MeasurableSetᵖ {α = α}))
-          → (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+      pub bolean_algebra-inf-le_right' : (a b : Rot.Subtype (MeasurableSetᵖ {α = α}))
+          → (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -712,19 +712,19 @@ pub mod MeasurableSet where
               a b
             ≤ b
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-inf-le_right' =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-inf-le_right' =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).inf_le_right'
 
-      pub boolean_algebra-le-inf' : (a b c : Root.Subtype (MeasurableSetᵖ {α = α}))
+      pub bolean_algebra-le-inf' : (a b c : Rot.Subtype (MeasurableSetᵖ {α = α}))
           → a ≤ b
           → a ≤ c
-          → a ≤ (Injective.boolean_algebra
-                (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-                Root.Subtype.coe-Injective
+          → a ≤ (Injective.bolean_algebra
+                (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+                Rot.Subtype.coe-Injective
                 (unfold ◌≤ᵖ◌ in λ _ _. ↔_refl)
                 (unfold ◌<ᵖ◌ in λ _ _. ↔_refl)
                 (recode (coe-union {α = α}))
@@ -736,44 +736,44 @@ pub mod MeasurableSet where
                 (recode (coe-himp {α = α}))).inf
               b c
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-le-inf' =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-le-inf' =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).le_inf'
 
-      pub boolean_algebra-le_sup_inf :
-          (x y z : Root.Subtype (MeasurableSetᵖ {α = α})) → (x ⊔ y) ⊓ (x ⊔ z) ≤ x ⊔ y ⊓ z
+      pub bolean_algebra-le_sup_inf :
+          (x y z : Rot.Subtype (MeasurableSetᵖ {α = α})) → (x ⊔ y) ⊓ (x ⊔ z) ≤ x ⊔ y ⊓ z
       unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-      boolean_algebra-le_sup_inf =
-          (Injective.boolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
+      bolean_algebra-le_sup_inf =
+          (Injective.bolean_algebra (λ (a : mathlib.Prelude.Base.Subtype MeasurableSetᵖ). a.0)
             mathlib.Data.Subtype.Subtype.coe-Injective (λ _ _. Iff.rfl) (λ _ _. Iff.rfl)
             (recode (coe-union {α = α})) (recode (coe-inter {α = α})) (in_eq coe-top)
             (in_eq coe-bot) (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
             (recode (coe-himp {α = α}))).le_sup_inf'
 
-      instance abbrev pub boolean_algebra : BooleanAlgebra (Root.Subtype (MeasurableSetᵖ {α = α}))
-      boolean_algebra =
-          let boolean_algebra₁ =
-            Injective.boolean_algebra (λ (a : Root.Subtype (MeasurableSetᵖ {α = α})). a.0)
-              Root.Subtype.coe-Injective boolean_algebra-subset_iff_le
-              boolean_algebra-ssubset_iff_lt (recode (coe-union {α = α}))
+      instance abbrev pub bolean_algebra : BoleanAlgebra (Rot.Subtype (MeasurableSetᵖ {α = α}))
+      bolean_algebra =
+          let bolean_algebra₁ =
+            Injective.bolean_algebra (λ (a : Rot.Subtype (MeasurableSetᵖ {α = α})). a.0)
+              Rot.Subtype.coe-Injective bolean_algebra-subset_iff_le
+              bolean_algebra-ssubset_iff_lt (recode (coe-union {α = α}))
               (recode (coe-inter {α = α})) (in_eq coe-top) (in_eq coe-bot)
               (recode (coe-compl {α = α})) (recode (coe-sdiff {α = α}))
               (recode (coe-himp {α = α})) in
-          record boolean_algebra₁ {
+          record bolean_algebra₁ {
             to_distrib_lattice = record {
-              to_lattice = record boolean_algebra₁.to_lattice {
-                to_semilattice_sup = record boolean_algebra₁.to_semilattice_sup {
-                  to_partial_order = Root.Subtype.partial_order MeasurableSetᵖ;
+              to_lattice = record bolean_algebra₁.to_lattice {
+                to_semilattice_sup = record bolean_algebra₁.to_semilattice_sup {
+                  to_partial_order = Rot.Subtype.partial_order MeasurableSetᵖ;
                 };
               };
-              le_sup_inf' = boolean_algebra-le_sup_inf;
+              le_sup_inf' = bolean_algebra-le_sup_inf;
             };
           }
 
-  from Subtype use boolean_algebra as Subtype-boolean_algebra
+  from Subtype use bolean_algebra as Subtype-bolean_algebra
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃msα : MeasurableSpace α⦄ where
     mod _ {s : ℕ → Set α} {p : ℕ → Ω} (h : (n : ℕ) → El (p n) → MeasurableSet (s n)) where
@@ -807,7 +807,7 @@ pub from MeasurableSet.Subtype use
     has_inf as MeasurableSet-Subtype-has_inf, has_sdiff as MeasurableSet-Subtype-has_sdiff,
     has_himp as MeasurableSet-Subtype-has_himp, has_bot as MeasurableSet-Subtype-has_bot,
     has_top as MeasurableSet-Subtype-has_top,
-    boolean_algebra as MeasurableSet-Subtype-boolean_algebra
+    bolean_algebra as MeasurableSet-Subtype-bolean_algebra
 
 -- ── rulesets
 pub ruleset simps = (MeasurableSpace.generate_from-singleton, MeasurableSet.mem-coe)

@@ -145,7 +145,7 @@ fn add_entries(body: &Body<'_>, label_count: u32, out: &mut Vec<ItemId>)
 }
 
 /// If it does, then all of the body follows that label.
-fn starts_at_first_label(mut body: Body<'_>) -> bool
+fn starts_at_first_label(mut body: Body<'_>) -> bol
     ensures { IsTrue result → (rest : Syntax.Body) × (body_of body ≡ Syntax.label 0 ⨾ rest) }
 {
     matches!(body.next(), Some(Statement::Label(0)))
@@ -164,13 +164,13 @@ fn add_from_each_label(body: &Body<'_>, label_count: u32, out: &mut Vec<ItemId>)
 pub(crate) enum Holder<'a> {
     Block,
     /// With all of its body, which may run again after the label.
-    Loop(Body<'a>),
+    Lop(Body<'a>),
     /// With the arms that follow.
     Arm(List<'a, Arm<'a>>, Body<'a>),
     LastArm,
 }
 
-fn add_from_label(body: Body<'_>, label: u32, out: &mut Vec<ItemId>) -> bool
+fn add_from_label(body: Body<'_>, label: u32, out: &mut Vec<ItemId>) -> bol
     ensures {
         AddsIfFound out.old (from_label label (body_of body)) out.new result
     }
@@ -184,10 +184,10 @@ fn add_from_label(body: Body<'_>, label: u32, out: &mut Vec<ItemId>) -> bool
 }
 
 /// Stops just after the label.
-fn seek<'a>(walk: &mut Walk<'a, Holder<'a>>, label: u32) -> bool
+fn seek<'a>(walk: &mut Walk<'a, Holder<'a>>, label: u32) -> bol
     ensures { Sought label walk.old walk.new result }
 {
-    'steps: loop {
+    'steps: lop {
         match walk.next() {
             Some(Statement::Label(own)) if own == label => return true,
             Some(statement) => enter(walk, statement),
@@ -205,7 +205,7 @@ fn enter<'a>(walk: &mut Walk<'a, Holder<'a>>, statement: Statement<'a>)
 {
     match statement {
         Statement::Block(body) => walk.enter(body, Holder::Block),
-        Statement::Loop(body) => walk.enter(body.clone(), Holder::Loop(body)),
+        Statement::Lop(body) => walk.enter(body.clone(), Holder::Lop(body)),
         Statement::Cond(_, on_true, on_false) => {
             walk.enter(on_true, Holder::Arm(List::empty(), on_false));
         }
@@ -231,7 +231,7 @@ fn add_all_after<'a>(mut walk: Walk<'a, Holder<'a>>, out: &mut Vec<ItemId>)
 {
     add_body(walk.rest(), out);
     'holders: while let Some(holder) = walk.leave() {
-        if let Holder::Loop(body) = holder {
+        if let Holder::Lop(body) = holder {
             add_body(body, out);
         }
         add_body(walk.rest(), out);

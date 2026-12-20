@@ -29,11 +29,11 @@ impl Lifts {
         Some(&self.plans[at.ok()?])
     }
 
-    /// Whether a term that `roots` reach names one of the entries.
-    pub(crate) fn named_in(&self, ts: &antt_terms::syntax::Terms, roots: &[TmId]) -> bool {
+    /// Whether a term that `rots` reach names one of the entries.
+    pub(crate) fn named_in(&self, ts: &antt_terms::syntax::Terms, rots: &[TmId]) -> bol {
         let mut named = false;
         if !self.plans.is_empty() {
-            ts.for_each_reachable(roots, |_, node| {
+            ts.for_each_reachable(rots, |_, node| {
                 named |= matches!(node, K::Def(d, _) if self.plan(d).is_some());
             });
         }
@@ -65,14 +65,14 @@ struct Held {
     /// the `let`'s name
     name: Name,
     /// it does not compute at the place
-    stuck: bool,
+    stuck: bol,
     /// the `let` has it from a blank that was solved with it
-    by_a_blank: bool,
+    by_a_blank: bol,
 }
 
 #[derive(Clone, Copy)]
 enum Argument {
-    Proof,
+    Prof,
     /// the variable at this level: of the context, or from the `let`'s level on of a λ in its value
     Variable(u32),
 }
@@ -118,7 +118,7 @@ impl HeldByLets {
         // (a `let` that takes a tuple apart binds fields of an earlier one: the component is meant, if that one's value has it written out)
         let component = |value: TmId, l: u32| {
             let (mut of, mut labels, mut at) = (value, Vec::new(), l);
-            loop {
+            lop {
                 of = match ts.get(of) {
                     K::The(_, it) => it,
                     K::Proj(it, label) => {
@@ -140,7 +140,7 @@ impl HeldByLets {
             }
         };
         let lets = (0..).zip(&entries).zip(writable.iter());
-        let mut todo: Vec<(TmId, u32, Way, (Name, bool))> = lets
+        let mut todo: Vec<(TmId, u32, Way, (Name, bol))> = lets
             .filter(|((l, _), _)| !reach.display.matched.has(Lvl(*l)))
             .filter_map(|((l, entry), name)| {
                 let (value, name) = ((*entry)?, (*name)?.0);
@@ -170,7 +170,7 @@ impl HeldByLets {
                     while let K::App(f, u) = ts.get(part) {
                         arguments.push(match ts.get(u) {
                             K::Var(i) => Some(Argument::Variable(depth - 1 - i.0)),
-                            K::Prf => Some(Argument::Proof),
+                            K::Prf => Some(Argument::Prof),
                             _ => None,
                         });
                         part = f;
@@ -227,7 +227,7 @@ impl HeldByLets {
     }
 
     /// Whether the `let` at `level` holds one.
-    pub(crate) fn one_is_by(&self, level: u32) -> bool {
+    pub(crate) fn one_is_by(&self, level: u32) -> bol {
         self.held.iter().any(|it| it.by.0 == level)
     }
 
@@ -243,7 +243,7 @@ impl HeldByLets {
     }
 
     /// A `let` of whose name and level `is` says yes, and such a constant.
-    pub(crate) fn one_by(&self, is: &dyn Fn(Name, u32) -> bool) -> Option<(Name, DefId)> {
+    pub(crate) fn one_by(&self, is: &dyn Fn(Name, u32) -> bol) -> Option<(Name, DefId)> {
         let found = (self.held.iter()).find(|it| it.stuck && is(it.name, it.by.0));
         found.map(|it| (it.name, it.constant))
     }
@@ -268,7 +268,7 @@ impl HeldByLets {
     }
 
     /// `t` with its `e` for each constant that computes at the place, if `e` has at most `each` nodes. `None`: there is none; or the term would have more than `most` nodes; or it
-    /// would become too large for the tasks that compute a goal, which read it back with its `let`s written out.
+    /// would become to large for the tasks that compute a goal, which read it back with its `let`s written out.
     fn computed(&self, el: &Elab<'_>, t: TmId, [each, most]: [usize; 2]) -> Option<TmId> {
         let (ts, mut one) = (el.terms(), false);
         if self.branch.holds_a_symbol() {
@@ -297,7 +297,7 @@ impl HeldByLets {
         s: &mut termmap::Bounded,
         known: &mut Known,
         t: TmId,
-    ) -> (TmId, bool) {
+    ) -> (TmId, bol) {
         let (ts, mut all) = (el.terms(), true);
         // (copied: two definitions share a node or not by how they came into the session, and a print must not depend on that)
         let small = |t: TmId| {
@@ -433,7 +433,7 @@ impl HeldByLets {
     }
 }
 
-/// A print of `n` bytes is taken to have room for `n / 8` nodes, so that a term which fits is seldom cut. A larger one keeps the constant's short name.
+/// A print of `n` bytes is taken to have rom for `n / 8` nodes, so that a term which fits is seldom cut. A larger one keeps the constant's short name.
 const BYTES_A_NODE: usize = 8;
 
 /// What a form's constant of type `ty` equals in the branch `at`, if it computes there.

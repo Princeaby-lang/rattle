@@ -13,7 +13,7 @@ from RattleContracts.Copy {𝓁} use start_reading
 from RattleDescriptions.DataType {𝓁} use Fixed, fixed_in
 from RattleGenerated.Statics.Integers {𝓁} use IsInteger, integer_in, integer_model
 from RattleIntegers.Integer use negsuc, pos, ℤ
-from RattleLanguage.Proofs.Value use fits_iff, from_bits-to_bits, to_bits-lt
+from RattleLanguage.Profs.Value use fits_iff, from_bits-to_bits, to_bits-lt
 from RattleLanguage.Syntax use IntTy, Ty, u8
 from RattleLanguage.Target use bits32, bits64, signed_word, unsigned_word
 from RattleLanguage.Types use Concrete
@@ -36,17 +36,17 @@ from RattleSep.Script {𝓁} use both_twice
 from RattleSep.Statements.Scalars use typed_int
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Markers {𝓁} use CopyLaws
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, assoc', comm, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.DataType {𝓁} use same_fixed_part
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, assoc', comm, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.DataType {𝓁} use same_fixed_part
 from RattleTypes.Builtin.Shared {𝓁} use borrow_peek, both_included, freeze_bytes, readable
 from RattleTypes.Pin {𝓁} use never_pinned
 from RattleTypes.Rules.Borrows {𝓁} use fractured_included, fractured_twice
-from RattleTypes.Rules.Ownership {𝓁} use Shares, look, pack, subtype, unpack
-from native.Bool use leb
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌
+from RattleTypes.Rules.Ownership {𝓁} use Shares, lok, pack, subtype, unpack
+from native.Bol use leb
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -67,7 +67,7 @@ within ty n narrow fitting differs =
     let high : leb bits (2 ^ 64 - 1) ≡ true = grind_qf only (to_bits-lt ty n, narrow) in
     λ i. fitting i && (low i && high i)
 
-first_true : (a b : Bool) → (a && b) ≡ true → a ≡ true
+first_true : (a b : Bol) → (a && b) ≡ true → a ≡ true
 first_true true _ _ = refl
 first_true false _ never = never
 
@@ -113,11 +113,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   int_of Ty.isize = signed_word S.declarations.target
   int_of _ = unsigned_word S.declarations.target
 
-  abbrev pub is_narrow : Ty → Bool
+  abbrev pub is_narrow : Ty → Bol
   is_narrow (Ty.int ty) = leb (width ty) 64
   is_narrow _ = true
 
-  abbrev pub is_plain : Ty → Bool
+  abbrev pub is_plain : Ty → Bol
   is_plain (Ty.int ty) = not (is_signed ty)
   is_plain Ty.isize = false
   is_plain _ = true
@@ -172,7 +172,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         is_integer = subst (IsNumber m) (sym is) it;
       }
 
-  pub wide_holds : {c : Concrete} {hides : Bool} {m : Model} {v : Value} (ty : IntTy)
+  pub wide_holds : {c : Concrete} {hides : Bol} {m : Model} {v : Value} (ty : IntTy)
       → HasVariants c hides [ [ int_type ty ] ]
       → HasType c v
       → IsNumber m v
@@ -249,7 +249,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     number_in v = pack m v it c a
 
     number_twice : (v : Value) → a_number v ⊢ a_number v ∗ a_number v
-    number_twice v = for_each λ h. alone ⨾ mono (choosing _ h itself) (choosing _ h itself)
+    number_twice v = for_each λ h. alone ⨾ mono (chosing _ h itself) (chosing _ h itself)
 
   pub number_made : {id : ℕ}
       → Defines id (λ a. definition (fixed_in a).self)
@@ -291,21 +291,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           ⨾ number_twice it c b m v
                           ⨾ mono (number_in it c b m v) (number_in it c b m v ⨾ out v)))
                     finish [ "word", "number", "alive" ]
-                        (assoc' _ _ _ ⨾ mono (choosing _ v itself) itself);
+                        (assoc' _ _ _ ⨾ mono (chosing _ v itself) itself);
                   begins_pinned = tt;
                   twice = for_each λ v.
                       both_twice (fractured_twice _ _) (number_twice it c a m v)
-                      ⨾ mono (choosing _ v itself) (choosing _ v itself);
+                      ⨾ mono (chosing _ v itself) (chosing _ v itself);
                   shortens =
                       comm _ _
                       ⨾ for_each_beside _ _ λ v.
                         comm _ _
-                        ⨾ choosing _ v
+                        ⨾ chosing _ v
                             (both_included κ β _ _ (fractured_included κ β _) (second _));
                 }) in
             by do
               begin [ "number", "alive" ]
-              update [ "number", "alive" ] [ "number", "alive" ] (look c τ m p seen it a live shares)
+              update [ "number", "alive" ] [ "number", "alive" ] (lok c τ m p seen it a live shares)
               v ← obtain "number" itself
               have [ "number" ] [ "word", "number" ] (mono itself (number_in it c a m v))
               update [ "word", "alive" ] [ "word" ] (
@@ -315,5 +315,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                       join = λ q. points_join _ _ _ _ _;
                     })
                     live)
-              finish [ "word", "number" ] (choosing _ v itself);
+              finish [ "word", "number" ] (chosing _ v itself);
       }

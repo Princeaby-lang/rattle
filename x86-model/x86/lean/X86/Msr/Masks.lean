@@ -14,7 +14,7 @@ def CpuModel.bitsFor (c : CpuModel) (bits : List (Nat × Feature)) : Bits 64 :=
   Bits.ofFlags 64 (bits.map fun x => (x.1, c.has x.2))
 
 /-- A physical address whose low `zeros` bits are clear. -/
-def CpuModel.aligned (c : CpuModel) (zeros : Nat) (a : Bits 64) : Bool :=
+def CpuModel.aligned (c : CpuModel) (zeros : Nat) (a : Bits 64) : Bol :=
   a.field 0 zeros == 0 && a >>> c.physBits == 0#64
 
 namespace Insn

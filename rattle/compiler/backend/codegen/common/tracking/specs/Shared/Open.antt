@@ -10,7 +10,7 @@ from Rattle.mid.types use Addr, Operand as Word
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Homes use IsImage, address_of, in_buffer, uses
 from Rattle.o3_tracking.specs.Known use
-    IsUnshared, Known, Run, Scope, base, result_room, size_in, size_of, types, without
+    IsUnshared, Known, Run, Scope, base, result_rom, size_in, size_of, types, without
 use Rattle.o3_tracking.specs.Reading.Updating as Reading
 from Rattle.o3_tracking.specs.Shared.Borrowing use Outlasts
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Loans, Source, buffer, caller
@@ -26,9 +26,9 @@ from RattleLanguage.Syntax use Local, Ty
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use ◌++◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -37,8 +37,8 @@ from std.Path use ◌≡◌
 abbrev pub own_loan : Local → Loan
 own_loan local = record { local = local; source = buffer local; is_whole = true }
 
-abbrev pub room_loan : Local → (within : Source) → Loan
-room_loan local within = record { local = local; source = within; is_whole = true }
+abbrev pub rom_loan : Local → (within : Source) → Loan
+rom_loan local within = record { local = local; source = within; is_whole = true }
 
 -- These have the static loans that don't end with the target's value.
 abbrev pub HaveOthers : (actual static : Loans) (target : Local) → Type 0
@@ -63,13 +63,13 @@ mod _ (it : Run) where
   buffer_of local = address_of (base it) it.pin (it.plan.home local)
 
   -- Where the code may build a local's value.
-  pub data IsRoom (target : Local) (start : ℕ) : Source → Type 0 where
-    its_buffer : buffer_of target ≡ some start → IsRoom target start (buffer target)
+  pub data IsRom (target : Local) (start : ℕ) : Source → Type 0 where
+    its_buffer : buffer_of target ≡ some start → IsRom target start (buffer target)
     result_place :
         it.result_passing ≡ by_address
-        → result_room it ≡ range start (padded (size_of it target))
+        → result_rom it ≡ range start (padded (size_of it target))
         → IsUnshared it
-        → IsRoom target start caller
+        → IsRom target start caller
 
   abbrev pub IsAddress : Addr → (start : ℕ) → Facts
   IsAddress place start regs _ = address (base it) regs place ≡ start
@@ -92,10 +92,10 @@ mod _ (it : Run) where
             (λ _ _. Unit)
             λ _ _. IsAddress result start
 
-  pub record FindsRoom (taken : Taken) (from to : Code) (local : Local) (within : Source)
+  pub record FindsRom (taken : Taken) (from to : Code) (local : Local) (within : Source)
       (result : Addr) : Type 1 where
     pub start : ℕ
-    pub is_room : IsRoom local start within
+    pub is_rom : IsRom local start within
     pub finds : (known : Known) (now : MirState) (tree : Computation)
         → Finds it taken from to known now tree
             (λ _ _. Unit)

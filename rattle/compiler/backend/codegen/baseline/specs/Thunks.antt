@@ -32,9 +32,9 @@ from Rattle.x64_refinement.specs.Internal.Thunk use
     from_address, from_float, in_order, is_named_term, move, returning, spilled_if_scalar,
     spilled_if_small, unconverted, way_of
 from RattleLanguage.Syntax use Ty
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, map, ◌∷◌
 from std.Option use Option as Maybe, none as None, some as Some
 from std.Path use ◌≡◌
@@ -56,11 +56,11 @@ plan_of plan function layouts = typed (shaped plan layouts) function
 abbrev pub AreCovered : Plan → Type 0
 AreCovered plan = HaveReprs plan (plan.f.result ∷ plan.f.parameters)
 
-abbrev pub IsThunkFor : Maybe (Code × Bool) → (id : ℕ) → Plan → Type 0
+abbrev pub IsThunkFor : Maybe (Code × Bol) → (id : ℕ) → Plan → Type 0
 IsThunkFor None _ plan = WaysAgree plan
 IsThunkFor (Some (code, instantiates)) id plan = Meets code (WrittenThunk plan id instantiates)
 
-pub record IsThunk (code : Maybe (Code × Bool)) (id : ℕ) (function : Function) (layouts : Layouts)
+pub record IsThunk (code : Maybe (Code × Bol)) (id : ℕ) (function : Function) (layouts : Layouts)
     (slots : Slots) : Type 0 where
   pub fits : (plan : Plan)
       → plan.f ≡ function_of function
@@ -90,7 +90,7 @@ HasFewParameters function = 80 + 32 * length (map ty_of function.parameters) < 2
 abbrev pub HasTerms : Function → Type 0
 HasTerms function = 0 < function.generics.parameter_count + length function.generics.terms
 
-abbrev pub MayBuild : Plan → (instantiates : Bool) → Type 0
+abbrev pub MayBuild : Plan → (instantiates : Bol) → Type 0
 MayBuild plan instantiates =
     instantiates ≡ false
     → (plan.shapes.terms_have_values ≡ true)
@@ -104,10 +104,10 @@ pub record HoldsTerm (function : Function) (slots : Slots) (term : ℕ) (address
       → (at : Placement) (from to : ℕ) → Is (Instruction.Mov Register.Rax (Mem address)) at from to
       → FindTerm (typed plan function) term at from to
 
-abbrev pub is_named_in : List Term → (index : ℕ) → Bool
+abbrev pub is_named_in : List Term → (index : ℕ) → Bol
 is_named_in terms index = is_named_term (get_elem? (map term_of terms) index)
 
-abbrev pub names_type : Generics → (term : ℕ) → Bool
+abbrev pub names_type : Generics → (term : ℕ) → Bol
 names_type generics term =
     leb generics.parameter_count term
     && is_named_in generics.terms (term - generics.parameter_count)

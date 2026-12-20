@@ -24,8 +24,8 @@ from Rattle.simplify_theory.specs.Lemmas.Lying use
     Lie-grant, Lie-still, Still, effect_Still, ends_ret, load_lying, sets_to, source_does
 from Rattle.simplify_theory.specs.Lemmas.Uses use
     changed, effect_writes, same_effect, same_next, same_words
-from Rattle.simplify_theory.specs.Pooled use
-    Lie, Pooled, Pools, Serves, byte_at, calls as called, done, load_of, loads, sets, stays
+from Rattle.simplify_theory.specs.Poled use
+    Lie, Poled, Pols, Serves, byte_at, calls as called, done, load_of, loads, sets, stays
 from Rattle.simplify_theory.specs.Uses use end_inputs
 from Rattle.wide_run.specs.Calls use Calls
 from Rattle.wide_run.specs.Lemmas.Acts use acts_differ, call_same
@@ -37,10 +37,10 @@ from Rattle.wide_run.specs.Run use
     ret
 from RattleIntegers.Integer use pos
 from RattleLemmas.Memory use load_bytes, update
-from RattleLemmas.Proofs.Memory use load_bytes_of_digits, update_other, update_same
+from RattleLemmas.Profs.Memory use load_bytes_of_digits, update_other, update_same
 from RattleLemmas.Tests use Passes
 from native.List use get_elem?, get_or, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -127,7 +127,7 @@ held_served : (n : ℕ) (m : Mem) (ρ' : Regs) (held wanted : Option Reg)
 held_served n m ρ' held wanted (inl e) h = rw e tt
 held_served n m ρ' held wanted (inr e) h = rw e h
 
-mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
+mod _ (ns : List ℕ) (G G' : Graph) (H : Poled ns G G') where
   abbrev n₀ : ℕ
   n₀ = H.n
 
@@ -135,7 +135,7 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
   abbrev Ending : Option Reg → End → Type 0
   Ending last e = Reads n₀ (end_inputs e) × ((k : ℕ) → Successor e k → Serves last (H.enters k))
 
-  -- the target's lines are those of the source as Pools relates them, and the two ends are one
+  -- the target's lines are those of the source as Pols relates them, and the two ends are one
   record Related (s : State) (m : Mem) (t : State) (n : Mem) : Type 0 where
     index : Option Reg
     last : Option Reg
@@ -146,7 +146,7 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
     lie : Lie ns m
     agree : Agree n₀ s.regs regs
     held : Held n₀ m regs index
-    pools : Pools ns n₀ last index s.lines lines
+    pols : Pols ns n₀ last index s.lines lines
     reads : Ending last s.end
 
   moved_to : {s s' t : State} {m m' n : Mem} → s ≡ s' → m ≡ m' → Related s' m' t n → Related s m t n
@@ -189,7 +189,7 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
       unfolding step
       on_end e {last} used ρ' agree held k m' act on =
           let (l, c, p, q, same_m, ks) = finish_go G e ρ area m k m' act in
-          let (ys, pools, q', reads, hands) = H.blocks l c q in
+          let (ys, pols, q', reads, hands) = H.blocks l c q in
           let p' : next e ρ' ≡ some l =
             sym (same_next area ρ ρ' e (same_Reads n₀ area ρ ρ' (end_inputs e) agree used.0)) ∙ p in
           goes (λ z. state (ys, c.1) ρ' area) m (Goes-to G' ρ' area m e l (ys, c.1) p' q')
@@ -205,13 +205,13 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
                 agree = agree;
                 held =
                     held_served n₀ m ρ' last (H.enters l) (used.1 l (next-Successor e ρ l p)) held;
-                pools = pools;
+                pols = pols;
                 reads = (reads, hands);
               })
 
       on_go : (e : End) {last : Option Reg}
           → Ending last e
-          → {o : Option Reg} {xs ys : List Line} → Pools ns n₀ last o xs ys
+          → {o : Option Reg} {xs ys : List Line} → Pols ns n₀ last o xs ys
           → (ρ' : Regs) → Agree n₀ ρ ρ'
           → Held n₀ m ρ' o
           → (k : Junk → State) (m' : Mem) → step G xs e ρ area m ≡ go k m'
@@ -220,7 +220,7 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
       unfolding step
       on_go e {last} used (done {o} serves) ρ' agree held k m' act on =
           on_end e used ρ' agree (held_served n₀ m ρ' o last serves held) k m' act on
-      on_go e {last} used (stays {o} {xs} {ys} i low pools) ρ' agree held k m' act on =
+      on_go e {last} used (stays {o} {xs} {ys} i low pols) ρ' agree held k m' act on =
           let same = same_effect area ρ ρ' m i (same_Reads n₀ area ρ ρ' _ agree low.0) in
           let (ef, is, same_m, ks) = apply_go (xs, e) ρ area m (effect area ρ m i) k m' act in
           let moved : step G' (plain i ∷ ys) e ρ' area m
@@ -241,16 +241,16 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
                 lie = Lie-still ns m (mem_after m ef) still lie;
                 agree = Agree-after n₀ ρ ρ' (z 0) ef agree;
                 held = held_after n₀ m (mem_after m ef) ρ' (z 0) ef o still wrote held;
-                pools = pools;
+                pols = pols;
                 reads = used;
               })
-      on_go e used (called {o} {xs} {ys} g args results low pools) ρ' agree held k m' act on =
+      on_go e used (called {o} {xs} {ys} g args results low pols) ρ' agree held k m' act on =
           absurd (acts_differ act tt)
-      on_go e used (sets {o} {xs} {ys} image high pools) ρ' agree held k m' act on =
+      on_go e used (sets {o} {xs} {ys} image high pols) ρ' agree held k m' act on =
           Replies.goes _ m (ap (apply (ys, e) ρ' area m) (start_sets area ρ' m image)) λ _.
-            on_go e used pools (started ρ' image) (started_agrees ρ' image high agree)
+            on_go e used pols (started ρ' image) (started_agrees ρ' image high agree)
               (started_holds ρ' image high) k m' act on
-      on_go e {last} used (loads {xs} {ys} image d row v got small low pools) ρ' agree held k m' act
+      on_go e {last} used (loads {xs} {ys} image d row v got small low pols) ρ' agree held k m' act
             on =
           let (same_m, ks) =
             source_does G ρ area m xs e (Inst.Move d (Operand.Imm v)) (set d.id v) k m'
@@ -269,13 +269,13 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
                 lie = lie;
                 agree = Agree-update n₀ ρ ρ' d.id v agree;
                 held = (high, update_other ρ' d.id v image.id (λ e₁. omega) ∙ held.1);
-                pools = pools;
+                pols = pols;
                 reads = used;
               }))
 
       on_call : (e : End) {last : Option Reg}
           → Ending last e
-          → {o : Option Reg} {xs ys : List Line} → Pools ns n₀ last o xs ys
+          → {o : Option Reg} {xs ys : List Line} → Pols ns n₀ last o xs ys
           → (ρ' : Regs) → Agree n₀ ρ ρ'
           → Held n₀ m ρ' o
           → (g : ℕ) (ws : List ℕ) (k : List ℕ → Junk → State)
@@ -291,9 +291,9 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
       unfolding step
       on_call e used (done serves) ρ' agree held g ws k act need then =
           absurd (finish_no_call G e ρ area m g ws k act)
-      on_call e used (stays {o} {xs} {ys} i low pools) ρ' agree held g ws k act need then =
+      on_call e used (stays {o} {xs} {ys} i low pols) ρ' agree held g ws k act need then =
           absurd (apply_no_call (xs, e) ρ area m (effect area ρ m i) g ws k act)
-      on_call e {last} used (called {o} {xs} {ys} g₀ args rs₀ low pools) ρ' agree held g ws k act
+      on_call e {last} used (called {o} {xs} {ys} g₀ args rs₀ low pols) ρ' agree held g ws k act
             need then =
           let same = call_same act in
           let is_g : g₀ ≡ g = same.0 in
@@ -315,14 +315,14 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
                 lie = Lie-still ns m (refill m at w) (refl, stills g ws m need r at w gives) lie;
                 agree = Agree-assign n₀ ρ ρ' rs₀ r agree;
                 held = tt;
-                pools = pools;
+                pols = pols;
                 reads = used;
               })
-      on_call e used (sets {o} {xs} {ys} image high pools) ρ' agree held g ws k act need then =
+      on_call e used (sets {o} {xs} {ys} image high pols) ρ' agree held g ws k act need then =
           Replies.goes _ m (ap (apply (ys, e) ρ' area m) (start_sets area ρ' m image)) λ _.
-            on_call e used pools (started ρ' image) (started_agrees ρ' image high agree)
+            on_call e used pols (started ρ' image) (started_agrees ρ' image high agree)
               (started_holds ρ' image high) g ws k act need then
-      on_call e used (loads {xs} {ys} image d row v got small low pools) ρ' agree held g ws k act
+      on_call e used (loads {xs} {ys} image d row v got small low pols) ρ' agree held g ws k act
             need then =
           absurd (
             apply_no_call (xs, e) ρ area m (effect area ρ m (Inst.Move d (Operand.Imm v))) g ws k
@@ -330,7 +330,7 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
 
       on_ret : (e : End) {last : Option Reg}
           → Ending last e
-          → {o : Option Reg} {xs ys : List Line} → Pools ns n₀ last o xs ys
+          → {o : Option Reg} {xs ys : List Line} → Pols ns n₀ last o xs ys
           → (ρ' : Regs) → Agree n₀ ρ ρ'
           → Held n₀ m ρ' o
           → (rs : List ℕ) → step G xs e ρ area m ≡ ret rs
@@ -342,15 +342,15 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
             (ends_ret G G' ρ ρ' area m e (same_Reads n₀ area ρ ρ' (end_inputs e) agree used.0) rs
               act)
             q
-      on_ret e used (stays {o} {xs} {ys} i low pools) ρ' agree held rs act q =
+      on_ret e used (stays {o} {xs} {ys} i low pols) ρ' agree held rs act q =
           absurd (apply_no_ret (xs, e) ρ area m (effect area ρ m i) rs act)
-      on_ret e used (called {o} {xs} {ys} g args results low pools) ρ' agree held rs act q =
+      on_ret e used (called {o} {xs} {ys} g args results low pols) ρ' agree held rs act q =
           absurd (acts_differ act tt)
-      on_ret e used (sets {o} {xs} {ys} image high pools) ρ' agree held rs act q =
+      on_ret e used (sets {o} {xs} {ys} image high pols) ρ' agree held rs act q =
           Replies.goes _ m (ap (apply (ys, e) ρ' area m) (start_sets area ρ' m image)) λ _.
-            on_ret e used pools (started ρ' image) (started_agrees ρ' image high agree)
+            on_ret e used pols (started ρ' image) (started_agrees ρ' image high agree)
               (started_holds ρ' image high) rs act q
-      on_ret e used (loads {xs} {ys} image d row v got small low pools) ρ' agree held rs act q =
+      on_ret e used (loads {xs} {ys} image d row v got small low pols) ρ' agree held rs act q =
           absurd
             (apply_no_ret (xs, e) ρ area m (effect area ρ m (Inst.Move d (Operand.Imm v))) rs act)
 
@@ -358,19 +358,19 @@ mod _ (ns : List ℕ) (G G' : Graph) (H : Pooled ns G G') where
     lags = record {
       on_go = λ s m m' t n k r act on _.
           rw (r.is, r.same)
-            (on_go s.regs s.area m r.lie s.end r.reads r.pools r.regs r.agree r.held k m' act on);
+            (on_go s.regs s.area m r.lie s.end r.reads r.pols r.regs r.agree r.held k m' act on);
       on_call = λ s m t n g ws k r act need then.
           rw (r.is, r.same)
-            (on_call s.regs s.area m r.lie s.end r.reads r.pools r.regs r.agree r.held g ws k act
+            (on_call s.regs s.area m r.lie s.end r.reads r.pols r.regs r.agree r.held g ws k act
               need then);
       on_ret = λ s m t n rs r act q.
           rw (r.is, r.same)
-            (on_ret s.regs s.area m r.lie s.end r.reads r.pools r.regs r.agree r.held rs act q);
+            (on_ret s.regs s.area m r.lie s.end r.reads r.pols r.regs r.agree r.held rs act q);
     }
 
-pub pooled_refines :
-    (ns : List ℕ) (G G' : Graph) → Pooled ns G G' → Refinement (Lie ns) (meaning G) (meaning G')
-pooled_refines ns G G' H =
+pub poled_refines :
+    (ns : List ℕ) (G G' : Graph) → Poled ns G G' → Refinement (Lie ns) (meaning G) (meaning G')
+poled_refines ns G G' H =
     Lags-refines-given (meaning G) (meaning G') (no_pauses _) (Related ns G G' H) (lags ns G G' H)
       (Lie ns) H.area
       λ base ws m at z lie _ fresh.
@@ -388,7 +388,7 @@ pooled_refines ns G G' H =
             lie = Lie-grant ns m base G.area at fresh lie;
             agree = λ r l. ap (λ ps. assign j ps ws r) (sym H.params);
             held = tt;
-            pools = done (inl refl);
+            pols = done (inl refl);
             reads = (tt, λ k s. inl (rw s H.first));
           } in
         (z, start)

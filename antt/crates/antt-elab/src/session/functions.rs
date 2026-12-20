@@ -17,7 +17,7 @@ impl Default for Pending {
 
 /// Whether this build audits the calls that it shows, wherever a normal form is computed to be shown ([`audit_shown_calls`]): one with debug
 /// assertions, as for `crate::evacuate`'s audit. (A constant, and no `cfg` on the code: it compiles in every build, and a build without the audit drops it.)
-pub(crate) const SHOWN_CALLS_ARE_AUDITED: bool = cfg!(debug_assertions);
+pub(crate) const SHOWN_CALLS_ARE_AUDITED: bol = cfg!(debug_assertions);
 
 /// How many calls [`audit_shown_calls`] has held against their eliminators, and how many it came to and could not hold. (Of the whole process.)
 pub(crate) static SHOWN_CALLS_AUDITED: [std::sync::atomic::AtomicUsize; 2] =
@@ -291,12 +291,12 @@ impl Elaborating {
 }
 
 impl Figures {
-    /// Add what kernel tasks of the declaration took.
-    pub(super) fn add_kernel(&mut self, took: Took) {
-        self.steps.kernel = self.steps.kernel.saturating_add(took.steps);
-        self.steps.largest_task.kernel = self.steps.largest_task.kernel.max(took.largest);
-        self.steps.toil.kernel = self.steps.toil.kernel.max(took.toil);
-        self.memory.and_the_kernels(&took);
+    /// Add what kernel tasks of the declaration tok.
+    pub(super) fn add_kernel(&mut self, tok: Tok) {
+        self.steps.kernel = self.steps.kernel.saturating_add(tok.steps);
+        self.steps.largest_task.kernel = self.steps.largest_task.kernel.max(tok.largest);
+        self.steps.toil.kernel = self.steps.toil.kernel.max(tok.toil);
+        self.memory.and_the_kernels(&tok);
     }
 
     /// The report of a rejected declaration, with whatever goals were found before the error.
@@ -357,7 +357,7 @@ impl Figures {
         self.of_a_sibling().report(name, span, status).settled()
     }
 
-    /// These figures without what the block took, which one member reports.
+    /// These figures without what the block tok, which one member reports.
     pub(super) fn of_a_sibling(&self) -> Figures {
         let counters = DeclCounters::default();
         Figures {
@@ -405,7 +405,7 @@ impl Elaborating {
     /// Record a declaration that elaborated but has holes or unsolved metavariables: reported,
     /// never submitted. Under `--allow-holes` it is entered by its signature alone (`assumed`),
     /// which the report then carries. Gives the kernel object to enter the name with.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::to_many_arguments)]
     pub(super) fn has_holes(
         &mut self,
         figs: &Figures,
@@ -426,7 +426,7 @@ impl Elaborating {
     /// declaration RESTS ON: that it mentions, or that something it mentions rests on, in this
     /// module or another. It is read off the kernel's own mention lists. Names are as declared;
     /// one from another module carries that module's name, and so does one that the table lacks.
-    /// `since`: where the table stood before those declarations were admitted; `None` looks every report up in the whole file.
+    /// `since`: where the table stod before those declarations were admitted; `None` loks every report up in the whole file.
     pub(super) fn settle_depends_on_holes(
         &mut self,
         from: usize,
@@ -449,7 +449,7 @@ impl Elaborating {
     pub(super) fn axioms_under_its_own(
         &mut self,
         mark: usize,
-        own: &dyn Fn(&str) -> bool,
+        own: &dyn Fn(&str) -> bol,
         passed_on: &[antt_terms::globals::ItemRef],
     ) -> Vec<RestedOn> {
         let session = (&self.globals, &self.table);

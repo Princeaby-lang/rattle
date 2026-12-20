@@ -13,7 +13,7 @@ use files::{Disk, Files};
 use limits::{CompilationConfig, EffortConfig};
 use mir_library::{Bodies, Visible};
 use object::{Object, Symbol};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -32,7 +32,7 @@ impl Built {
         folder: &str,
         paths: &mut Vec<String>,
         exports: &mut Vec<Bodies>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Built {
         let mut library = Built::empty();
         for name in ["core", "os", "access", "heap", "global", "alloc", "std"] {
@@ -44,13 +44,13 @@ impl Built {
                 Vec::new(),
                 &[],
             );
-            let root = format!("{folder}/{name}/src/lib.rt");
-            let built = library.compile(&mut session, &Disk, &root, pool);
+            let rot = format!("{folder}/{name}/src/lib.rt");
+            let built = library.compile(&mut session, &Disk, &rot, pol);
             library.add(&built.expect("the library compiles"));
 
             paths.push(String::from(name));
-            add_paths(&mut session, paths, pool);
-            exports.push(bodies(&mut session, pool).export(Visible::Generic));
+            add_paths(&mut session, paths, pol);
+            exports.push(bodies(&mut session, pol).export(Visible::Generic));
         }
         library
     }
@@ -60,7 +60,7 @@ impl Built {
         &self,
         program: &Program,
         sessions: &mut [Session],
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Built, String> {
         let (files, mut own) = (program.files(), Built::empty());
         for (name, session) in program.crates.iter().zip(sessions.iter_mut()) {
@@ -69,13 +69,13 @@ impl Built {
             if Some(name) == program.crates.last() {
                 below.add(&own);
             }
-            own.add(&below.compile(session, &files, &file_of(name), pool)?);
+            own.add(&below.compile(session, &files, &file_of(name), pol)?);
         }
         Ok(own)
     }
 
     /// Links a program with this library.
-    pub fn link(&self, program: &Program, own: &Built, pool: &Pool) -> Result<Vec<u8>, String> {
+    pub fn link(&self, program: &Program, own: &Built, pol: &Pol) -> Result<Vec<u8>, String> {
         let (top, mut all) = (
             program.crates.last().expect("there is a crate"),
             Built::empty(),
@@ -83,10 +83,10 @@ impl Built {
         all.add(self);
         all.add(own);
 
-        let needed = link_prune::prune(&all.objects, vec![ItemId::root(top).child("main")], pool);
+        let needed = link_prune::prune(&all.objects, vec![ItemId::rot(top).child("main")], pol);
         let limits = CompilationConfig::default();
         let config = codegen::runtime_config();
-        match codegen::link_program(needed, top, limits, config, pool) {
+        match codegen::link_program(needed, top, limits, config, pol) {
             Ok(executable) => Ok(executable.to_vec()),
             Err(error) => Err(messages::build_error(&error, &format!("{top}::main"))),
         }
@@ -98,7 +98,7 @@ impl Built {
         program: &Program,
         sessions: &mut [Session],
         exports: &mut Vec<Bodies>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(), String> {
         let (library_count, top) = (
             exports.len(),
@@ -107,9 +107,9 @@ impl Built {
         let mut own = Vec::new();
         for (name, session) in program.crates.iter().zip(sessions.iter_mut()) {
             if name == top {
-                own.push(bodies(session, pool));
+                own.push(bodies(session, pol));
             } else {
-                exports.push(bodies(session, pool).export(Visible::Generic));
+                exports.push(bodies(session, pol).export(Visible::Generic));
             }
         }
 
@@ -121,7 +121,7 @@ impl Built {
             exports.as_slice(),
             policy,
             limits,
-            pool,
+            pol,
         );
         exports.truncate(library_count);
 
@@ -200,33 +200,33 @@ impl Built {
         &self,
         session: &mut Session,
         files: &F,
-        root: &str,
-        pool: &Pool,
+        rot: &str,
+        pol: &Pol,
     ) -> Result<Built, String> {
-        if let Err((path, error)) = session.load(files, root, pool) {
+        if let Err((path, error)) = session.load(files, rot, pol) {
             return Err(messages::load_error(&path, &error));
         }
         session.set_interfaces(self.interfaces.clone());
         session.set_codegen_interfaces(&self.layouts);
 
-        match outputs(session, pool) {
+        match outputs(session, pol) {
             Ok(built) => Ok(built),
             Err(errors) => Err(render::errors(session, &errors)),
         }
     }
 }
 
-fn outputs(session: &mut Session, pool: &Pool) -> Result<Built, Vec<Diagnostic>> {
-    let (interface, layouts) = (session.interface(pool)?, session.codegen_interface(pool)?);
-    check_distinct(&session.check(pool)?);
+fn outputs(session: &mut Session, pol: &Pol) -> Result<Built, Vec<Diagnostic>> {
+    let (interface, layouts) = (session.interface(pol)?, session.codegen_interface(pol)?);
+    check_distinct(&session.check(pol)?);
     Ok(Built {
         interfaces: vec![interface],
         layouts: vec![layouts],
-        objects: vec![session.object(pool)?],
+        objects: vec![session.object(pol)?],
     })
 }
 
-/// A proof makes no object, so it isn't enough for the backend to refuse these.
+/// A prof makes no object, so it isn't enough for the backend to refuse these.
 fn check_distinct(mir: &[Arc<Unit>]) {
     let mut seen = HashSet::new();
     for id in mir.iter().flat_map(|unit| unit.ids()) {
@@ -234,8 +234,8 @@ fn check_distinct(mir: &[Arc<Unit>]) {
     }
 }
 
-fn bodies(session: &mut Session, pool: &Pool) -> Bodies {
-    session.bodies(pool).expect("the crate has compiled")
+fn bodies(session: &mut Session, pol: &Pol) -> Bodies {
+    session.bodies(pol).expect("the crate has compiled")
 }
 
 pub fn open(program: &Program, mode: Mode) -> Vec<Session> {
@@ -259,8 +259,8 @@ pub fn open(program: &Program, mode: Mode) -> Vec<Session> {
 }
 
 /// Those of the crate's items, and of all that is in its MIR.
-pub fn add_paths(session: &mut Session, paths: &mut Vec<String>, pool: &Pool) {
-    for unit in &session.check(pool).unwrap_or(Vec::new()) {
+pub fn add_paths(session: &mut Session, paths: &mut Vec<String>, pol: &Pol) {
+    for unit in &session.check(pol).unwrap_or(Vec::new()) {
         paths.extend(unit.functions().iter().map(path_of));
         paths.extend(unit.declarations().iter().map(path_of));
     }

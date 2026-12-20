@@ -44,7 +44,7 @@ pub enum AN {
     Dim(u8),
     /// coe r s (i. A) a; the list is r, s, A, a
     Coe(V, List),
-    /// A proof, with a key for Opts::unfold.
+    /// A prof, with a key for Opts::unfold.
     Unfold(u32, A),
     Hole,
     /// elim scrutinee as motives [ cases ]; inferred. The motives are terms (λs), the cases Case nodes.
@@ -101,8 +101,8 @@ pub struct Out {
     /// Parameters that Lean's text does not name
     pub anon: Set<V>,
     /// The key of the exact term, and whether the call needs its type from outside.
-    pub sites: Vec<(u64, bool)>,
-    /// The proofs whose forms stand where antt refuses them, in the last readable text.
+    pub sites: Vec<(u64, bol)>,
+    /// The profs whose forms stand where antt refuses them, in the last readable text.
     pub refused: Vec<A>,
     /// inst::call_of's answers.
     pub full: Map<A, A>,
@@ -137,7 +137,7 @@ impl Out {
     /// The size as a tree.
     pub fn tree(&self, a: A) -> u32 { self.trees[a as usize] }
     /// Is v free in a? A binder of v is skipped whole, with its type and a let's value.
-    pub fn is_free(&self, v: V, a: A) -> bool {
+    pub fn is_free(&self, v: V, a: A) -> bol {
         let (mut seen, mut todo, mut parts) = (Set::default(), vec![a], vec![]);
         while let Some(a) = todo.pop() {
             if !seen.insert(a) { continue }
@@ -157,8 +157,8 @@ impl Out {
         r
     }
     pub fn optional(&mut self, t: A, e: A) -> A { let e = self.mk(AN::Unfold(OPT, e)); self.mk(AN::Ann(t, e)) }
-    pub fn is_optional(&self, a: A) -> bool { matches!(self.n(a), AN::Ann(_, e) if matches!(self.n(e), AN::Unfold(OPT, _))) }
-    pub fn inferable(&self, a: A) -> bool {
+    pub fn is_optional(&self, a: A) -> bol { matches!(self.n(a), AN::Ann(_, e) if matches!(self.n(e), AN::Unfold(OPT, _))) }
+    pub fn inferable(&self, a: A) -> bol {
         if self.is_optional(a) { return false }
         match self.n(a) {
             AN::Var(_) | AN::Global(..) | AN::Ann(..) | AN::Pi(..) | AN::Sigma(..) | AN::Univ(_) | AN::Coe(..) => true,
@@ -185,7 +185,7 @@ impl Out {
         self.nodes.len() as A - 1
     }
     /// Marks the terms that name one of these globals. A global that is made later under such a name is another term.
-    pub fn retire(&mut self, names: &[String]) -> Vec<bool> {
+    pub fn retire(&mut self, names: &[String]) -> Vec<bol> {
         let syms: Vec<Sym> = names.iter().filter_map(|n| self.symtable.remove(n)).collect();
         let mut r = Vec::with_capacity(self.nodes.len());
         for &n in &self.nodes { let mut b = matches!(n, AN::Global(g, _) if syms.contains(&g)); self.parts(n, |x| b |= x != NONE && r[x as usize]); r.push(b) }
@@ -235,15 +235,15 @@ impl Out {
         while let Some(a) = todo.pop() { if seen.insert(a) { self.parts(self.n(a), |x| todo.push(x)); } }
         seen.len()
     }
-    /// A new node, which is not looked up.
+    /// A new node, which is not loked up.
     pub fn push(&mut self, n: AN) -> A { self.nodes.push(n); self.nodes.len() as A - 1 }
-    /// Keeps only what the roots reach, with f for each application f x that is gone, and numbers it anew. No term can be made afterward but by push.
+    /// Keeps only what the rots reach, with f for each application f x that is gone, and numbers it anew. No term can be made afterward but by push.
     /// The names of Base.Exact.Explicit give way to the heads that they abbreviate, which the library's statements have.
-    pub fn keep(&mut self, roots: &mut [&mut A], gone: &[bool]) {
+    pub fn keep(&mut self, rots: &mut [&mut A], gone: &[bol]) {
         let heads: Map<Sym, (Sym, Sym)> = HEADS.iter().filter_map(|h| Some((*self.symtable.get(h.0)?, (h.1, h.2)))).collect::<Vec<_>>().into_iter().map(|(s, h)| (s, (self.sym(h.0), self.sym(h.1)))).collect();
         let (old, lists) = (std::mem::take(&mut self.nodes), self.lists.clone());
         let mut to = vec![NONE; old.len()];
-        for r in roots.iter() { to[**r as usize] = 0 }
+        for r in rots.iter() { to[**r as usize] = 0 }
         for v in &self.vars { if v.ty != NONE { to[v.ty as usize] = 0 } }
         for a in (0..old.len()).rev() {
             if to[a] == NONE { continue }
@@ -253,7 +253,7 @@ impl Out {
         self.lists.clear();
         for a in 0..old.len() {
             if to[a] == NONE { continue }
-            let all = |o: &mut Out, l: List, terms: bool| { let xs: Vec<u32> = lists[l as usize].iter().map(|&x| if terms { to[x as usize] } else { x }).collect(); o.list(&xs) };
+            let all = |o: &mut Out, l: List, terms: bol| { let xs: Vec<u32> = lists[l as usize].iter().map(|&x| if terms { to[x as usize] } else { x }).collect(); o.list(&xs) };
             let n = match old[a] {
                 AN::App(f, _) | AN::Named(f, ..) if gone[a] => { to[a] = to[f as usize]; continue }
                 AN::Global(g, l) if heads.get(&g).is_some_and(|h| self.text(h.1).is_empty()) => AN::Global(heads[&g].0, l),
@@ -271,7 +271,7 @@ impl Out {
             };
             to[a] = self.mk(n);
         }
-        for r in roots.iter_mut() { **r = to[**r as usize] }
+        for r in rots.iter_mut() { **r = to[**r as usize] }
         for v in &mut self.vars { if v.ty != NONE { v.ty = to[v.ty as usize] } }
         (self.table, self.listtable, self.symtable, self.depths, self.trees, self.full, self.alts, self.written, self.shown) = Default::default();
         self.nodes.shrink_to_fit();
@@ -297,7 +297,7 @@ pub enum Body {
 pub struct Slot {
     pub name: String, pub lean: String, pub kind: &'static str,
     pub levels: Vec<String>, pub binders: Vec<Binder>, pub result: A, pub body: Body,
-    pub abbrev: bool, pub instance: bool,
+    pub abbrev: bol, pub instance: bol,
     /// AnTT names for the unfolding line
     pub unfolding: Vec<String>,
     /// Slots with the same nonzero number form one mutual block.

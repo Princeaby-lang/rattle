@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 import X86.Chip.Claim
-import X86Run.Boot.Vmcs
+import X86Run.Bot.Vmcs
 
 /-! The processors and memory: the configuration of the machine. -/
-namespace X86.Boot
+namespace X86.Bot
 open Insn
 
 structure Board where
@@ -102,9 +102,9 @@ def vmxCapability (index : Nat) : Bits 64 :=
     (index - VmxMsr.basic) 0
 
 def processor (vendor : Vendor) (leaves : List Leaf) (fields : List Nat) : CpuModel := .asReported
-  { vendor, cpuid leaf subleaf := (leaves.lookup (leaf, subleaf)).getD ⟨0, 0, 0, 0⟩
+  { vendor, cpuid leaf subleaf := (leaves.lokup (leaf, subleaf)).getD ⟨0, 0, 0, 0⟩
     result f width inputs := ((chip vendor).knownResult f width inputs).getD 0
-    lacksMsr index := ((msrs vendor).lookup index.toNat).isNone
+    lacksMsr index := ((msrs vendor).lokup index.toNat).isNone
     features _ := false, vmx := layout vmxCapability fields }
 
 namespace Board
@@ -120,7 +120,7 @@ def config : Config b.cores :=
   let cpus := Vector.ofFn fun i : Fin b.cores => processor b.vendor (b.leaves i) fields
   let pages := 256 * b.megabytes
   { cpu := (cpus[·]), topology := ⟨(·.val), fun _ => 0⟩
-    msrScope index := ((msrs b.vendor).lookup index.toNat).map fun _ => .processor
+    msrScope index := ((msrs b.vendor).lokup index.toNat).map fun _ => .processor
     ramPage page := page < pages || page == romPage
     profile := b.vendor.profile.seenOn (chip b.vendor) }
 
@@ -151,7 +151,7 @@ theorem exact (ok : b.Check) : b.Exact := by
       unreportedAgree i j f := by rw [cpu_eq, cpu_eq]; exact id
       oneVendor i j := by simp only [cpu_eq, processor, CpuModel.asReported]
       nothingBeyondLastLeaf i leaf subleaf reg beyond := by
-        have : (b.leaves i).lookup (leaf, subleaf) = none := List.lookup_eq_none_iff.2 fun x m =>
+        have : (b.leaves i).lokup (leaf, subleaf) = none := List.lokup_eq_none_iff.2 fun x m =>
           bne_iff_ne.2 fun same => Nat.not_le.2 beyond (by simpa [← same] using leaves i x m)
         simp only [cpu_eq, processor, CpuModel.asReported, this]
         cases reg <;> rfl
@@ -168,4 +168,4 @@ theorem exact (ok : b.Check) : b.Exact := by
     exact layout_reads (by decide) few
 
 end Board
-end X86.Boot
+end X86.Bot

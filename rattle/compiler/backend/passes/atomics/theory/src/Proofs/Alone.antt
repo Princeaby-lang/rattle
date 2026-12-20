@@ -15,23 +15,23 @@ from RattleLanguage.Target use Target
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.Fairness use passed_over
 from RattleMachine.History use Access, empty_history
-use RattleMachine.Proofs.Progress as progress
-from RattleMachine.Proofs.Progress use Goes, Possible, checking, finishes, nothing_newer
+use RattleMachine.Profs.Progress as progress
+from RattleMachine.Profs.Progress use Goes, Possible, checking, finishes, nothing_newer
 from RattleMachine.World use
     RequestChoice, Sleeper, World, access_at, atomic_answer, may_write, needs_a_number, perform,
     start_call, written
 from RattleMemory.Memory use Memory, access, block_id, load_bytes, store_bytes, write_block
 from RattleMemory.Result use Result, done, impossible, require, required, undefined, ◌>>=◌
-from RattleOneThread.Proofs.Contents use by_test
-from RattleOneThread.Proofs.Following use Site
-from RattleOneThread.Proofs.Simple use
+from RattleOneThread.Profs.Contents use by_test
+from RattleOneThread.Profs.Following use Site
+from RattleOneThread.Profs.Simple use
     Exact, Like, Refused, any_is_simple, bare, both_done, both_fault, both_impossible,
     both_undefined, call_is_simple, finishing, newest, newest_is_simple, plain_is_simple, ruled_out,
     simple, simple_atomic, simple_call, simple_plain
-from RattleOneThread.Proofs.Solo use Solo
-from native.Bool use eqb, eqb-eq-true_iff
+from RattleOneThread.Profs.Solo use Solo
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -229,7 +229,7 @@ mod _ (target : Target) (at : Site) where
     passes undefined _ _ _ = inl refl
     passes impossible _ never _ = absurd never.is_possible
 
-    checks : (test : Bool) → Goes (require test)
+    checks : (test : Bol) → Goes (require test)
     checks true = finishes
     checks false = record { is_possible = tt }
 
@@ -237,7 +237,7 @@ mod _ (target : Target) (at : Site) where
     finds (some _) = finishes
     finds none = record { is_possible = tt }
 
-    tries : (test : Bool)
+    tries : (test : Bol)
         → Goes (
             cond test
               (store_bytes world.memory at.pointer at.size at.size bytes)
@@ -344,11 +344,11 @@ mod _ (target : Target) where
       same_call _ after is =
           let (middle, first, like) =
             done_left (call_is_simple target row name operands junk new alike.new_alone.solo) is in
-          let (other, second, like_too) =
+          let (other, second, like_to) =
             done_right (call_is_simple target row name operands junk old alike.old_alone.solo)
               (ap (simple_call target row name operands junk) (sym (same_bare alike)) ∙ first) in
-          (other.1, second ∙ λ i. done ((like_too.0 ∙ sym like.0) i, other.1),
-            alike_by after other.1 (like.1.0 ∙ sym like_too.1.0) like.1.1 like_too.1.1)
+          (other.1, second ∙ λ i. done ((like_to.0 ∙ sym like.0) i, other.1),
+            alike_by after other.1 (like.1.0 ∙ sym like_to.1.0) like.1.1 like_to.1.1)
 
       pub same_misuse :
           start_call target 0 row name operands junk new ≡ undefined

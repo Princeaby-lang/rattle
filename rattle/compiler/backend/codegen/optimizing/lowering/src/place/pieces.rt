@@ -21,7 +21,7 @@ ghost {
     HoldFrom, HoldWhole, IsNear, IsNextField, IsOpen, Partitions, StartsAt, excess, in_leaves,
     size_of
 };
-ghost { from Rattle.to_mid.specs.Internal.Shaped use HasLayout, HaveRoom };
+ghost { from Rattle.to_mid.specs.Internal.Shaped use HasLayout, HaveRom };
 ghost { from Rattle.to_mid.specs.Internal.Slots use is_bare };
 ghost { from Rattle.to_mid.specs.Internal.Temporaries use count };
 ghost { from Rattle.to_mid.specs.Internal.Words.Kinds use is_number_kind };
@@ -78,7 +78,7 @@ struct Cursor {
 
 /// What the planner of homes needs to know of each local.
 pub(crate) fn cuts(layouts: &Layouts<'_>, tys: &[Ty]) -> Vec<Cut>
-    requires room { HaveRoom layouts.now tys.now }
+    requires rom { HaveRom layouts.now tys.now }
     requires few { length tys.now < 2 ^ 32 }
     ensures { length result ≡ length tys.now }
 {
@@ -130,7 +130,7 @@ fn cut(layouts: &Layouts<'_>, local: Local, ty: Ty) -> Cut
 }
 
 /// How much of the result's place the plan may use.
-pub(crate) fn room_for(layouts: &Layouts<'_>, result_type: Ty, spots: &[Spot]) -> u32
+pub(crate) fn rom_for(layouts: &Layouts<'_>, result_type: Ty, spots: &[Spot]) -> u32
     requires { HasLayout layouts.now result_type }
     ensures { FitsResult layouts.now result_type result }
 {
@@ -147,15 +147,15 @@ pub(crate) fn room_for(layouts: &Layouts<'_>, result_type: Ty, spots: &[Spot]) -
 }
 
 /// Takes the bytes that locals share, before any others.
-pub(crate) fn take_zone(out: &mut Builder, room: u64) -> u32
+pub(crate) fn take_zone(out: &mut Builder, rom: u64) -> u32
     requires { IsSound out.old }
     ensures within { result ≤ out.new.depth }
     ensures exists { Grows out.old out.new }
 {
-    if room == 0 {
+    if rom == 0 {
         return 0;
     }
-    out.allocate(room);
+    out.allocate(rom);
     out.depth
 }
 
@@ -167,16 +167,16 @@ pub(crate) struct Zone {
     pub(crate) parameters: usize,
     /// Points to the result's place once the body starts.
     pub(crate) anchor: Reg,
-    pub(crate) room: u32,
+    pub(crate) rom: u32,
     /// Whether a local may have no place of its own.
-    pub(crate) lends: bool,
+    pub(crate) lends: bol,
 }
 
 impl Zone {
-    pub(crate) fn without_room(anchor: Reg) -> Zone
+    pub(crate) fn without_rom(anchor: Reg) -> Zone
         ensures {
             (result.end ≡ 0)
-            × (result.room ≡ 0)
+            × (result.rom ≡ 0)
             × (result.parameters ≡ 0)
             × (result.anchor ≡ anchor)
             × (result.lends ≡ false)
@@ -186,7 +186,7 @@ impl Zone {
             end: 0,
             parameters: 0,
             anchor,
-            room: 0,
+            rom: 0,
             lends: false,
         }
     }
@@ -195,7 +195,7 @@ impl Zone {
 /// Call this before making any register, since each local takes the one with its own number.
 /// Returns the register after those.
 pub(crate) fn reserve(out: &mut Builder, layouts: &Layouts<'_>, types: &[Ty]) -> Reg
-    requires { IsSound out.old × HaveRoom layouts.now types.now }
+    requires { IsSound out.old × HaveRom layouts.now types.now }
     ensures lays_out { LaysOut out.old out.new }
     ensures after { (2 * length types.now ≤ result.id) × (result.id < count out.new) }
     ensures exists { Grows out.old out.new × (2 * length types.now ≤ 2 ^ 32) }
@@ -217,7 +217,7 @@ pub(crate) fn new_locals(
     spots: &[Spot],
     zone: Zone,
 ) -> Vec<Value>
-    requires exist { IsSound out.old × HaveRoom layouts.now tys.now × (zone.end ≤ out.old.depth) }
+    requires exist { IsSound out.old × HaveRom layouts.now tys.now × (zone.end ≤ out.old.depth) }
     requires reserved {
         (2 * length tys.now ≤ zone.anchor.id)
         × (zone.anchor.id < count out.old)
@@ -320,7 +320,7 @@ fn shared_address(spot: Spot, size: u64, zone: Zone) -> Option<Addr>
 {
     match spot {
         Spot::Shared(offset) if fits(offset, size, zone.end) => Some(in_area(offset as i32)),
-        Spot::Result(offset) if fits(offset, size, zone.room) => Some(Addr {
+        Spot::Result(offset) if fits(offset, size, zone.rom) => Some(Addr {
             base: Base::Reg { reg: zone.anchor },
             index: Index::None,
             disp: offset as i32,
@@ -329,17 +329,17 @@ fn shared_address(spot: Spot, size: u64, zone: Zone) -> Option<Addr>
     }
 }
 
-pub(super) fn fits(offset: u64, size: u64, room: u32) -> bool
+pub(super) fn fits(offset: u64, size: u64, rom: u32) -> bol
     ensures {
         IsTrue result
-        → (16 < size) × (offset + padded size ≤ room) × (offset + padded size < 2 ^ 31)
+        → (16 < size) × (offset + padded size ≤ rom) × (offset + padded size < 2 ^ 31)
     }
 {
-    let room = (room as u64).min(i32::MAX as u64);
-    size > 16 && size <= room && offset <= room && offset + (size + 7) / 8 * 8 <= room
+    let rom = (rom as u64).min(i32::MAX as u64);
+    size > 16 && size <= rom && offset <= rom && offset + (size + 7) / 8 * 8 <= rom
 }
 
-fn is_in_memory(size: u64, spot: Spot) -> bool
+fn is_in_memory(size: u64, spot: Spot) -> bol
     ensures large { IsTrue result → 16 < size }
     ensures small { result ≡ false → size ≤ largest_in_registers }
 {
@@ -351,7 +351,7 @@ fn add_home(
     layouts: &Layouts<'_>,
     shape: ShapeId,
     size: u32,
-    in_words: bool,
+    in_words: bol,
     own: Reg,
     second: Reg,
 )
@@ -371,7 +371,7 @@ fn add_home(
     add_partition(out, layouts, shape, size, in_words);
 }
 
-fn is_word(layouts: &Layouts<'_>, shape: ShapeId, size: u32) -> bool
+fn is_word(layouts: &Layouts<'_>, shape: ShapeId, size: u32) -> bol
     ensures { result ≡ is_word layouts.now shape size }
 {
     size <= 8 && scalar_class(layouts, shape).is_some()
@@ -405,7 +405,7 @@ fn add_partition(
     layouts: &Layouts<'_>,
     shape: ShapeId,
     size: u32,
-    in_words: bool,
+    in_words: bol,
 )
     requires {
         (size ≤ largest_in_registers)
@@ -422,7 +422,7 @@ fn add_partition(
     }
 }
 
-fn add_piece(out: &mut Builder, leaf: Leaf, is_vector: bool)
+fn add_piece(out: &mut Builder, leaf: Leaf, is_vector: bol)
     requires { (leaf.size ≤ 8) × (leaf.offset ≤ largest_value) }
     ensures value { AddsPieces out.old out.new (numbered (count out.old) [ leaf ]) 1 }
     ensures exists { Grows out.old out.new }
@@ -471,7 +471,7 @@ pub(crate) fn home_class(layouts: &Layouts<'_>, shape: ShapeId) -> Class
     }
 }
 
-fn partition(layouts: &Layouts<'_>, shape: ShapeId, size: u32, in_words: bool) -> Vec<Leaf>
+fn partition(layouts: &Layouts<'_>, shape: ShapeId, size: u32, in_words: bol) -> Vec<Leaf>
     requires {
         (size ≤ largest_in_registers)
         × IsCurrent layouts.now shape
@@ -496,7 +496,7 @@ fn partition(layouts: &Layouts<'_>, shape: ShapeId, size: u32, in_words: bool) -
 }
 
 /// Whether the search ended, and these few leaves hold all that it found.
-fn are_enough(leaves: &[Leaf], outermost: &[Leaf]) -> bool
+fn are_enough(leaves: &[Leaf], outermost: &[Leaf]) -> bol
     ensures {
         IsTrue result
         → length leaves.now ≤ 256
@@ -514,7 +514,7 @@ fn are_enough(leaves: &[Leaf], outermost: &[Leaf]) -> bool
     true
 }
 
-fn is_nested(leaf: Leaf, outermost: &[Leaf]) -> bool
+fn is_nested(leaf: Leaf, outermost: &[Leaf]) -> bol
     ensures {
         IsTrue result → (i : _) → in_leaves [ leaf ] i ≡ true → in_leaves outermost.now i ≡ true
     }
@@ -546,7 +546,7 @@ fn outermost_leaves(leaves: &[Leaf], size: u32) -> Vec<Leaf>
     outermost
 }
 
-/// The largest of the leaves that start soonest, from this offset on. An integer wins a tie.
+/// The largest of the leaves that start sonest, from this offset on. An integer wins a tie.
 fn first_from(leaves: &[Leaf], offset: u32) -> Option<Leaf>
     requires { AreNear leaves.now }
     ensures { IfSome result λ leaf. (offset ≤ leaf.offset) × (excess leaf ≡ 0) }
@@ -560,7 +560,7 @@ fn first_from(leaves: &[Leaf], offset: u32) -> Option<Leaf>
     best
 }
 
-fn comes_before(leaf: Leaf, other: Option<Leaf>) -> bool {
+fn comes_before(leaf: Leaf, other: Option<Leaf>) -> bol {
     match other {
         None => true,
         Some(other) if leaf.offset != other.offset => leaf.offset < other.offset,
@@ -717,17 +717,17 @@ fn field_within(
     shape: ShapeId,
     variant: u32,
     index: u64,
-    room: u32,
+    rom: u32,
 ) -> Option<ShapeId>
     requires { IsCurrent layouts.now shape }
     ensures {
         IfSome result λ field.
           (Some field ≡ (answers_of layouts.now).field shape variant index)
-          × (size_of layouts.now field ≤ room)
+          × (size_of layouts.now field ≤ rom)
     }
 {
     let field = layouts.field(shape, variant, index)?;
-    if layouts.layout(field).size() <= room as u64 {
+    if layouts.layout(field).size() <= rom as u64 {
         Some(field)
     } else {
         None
@@ -774,7 +774,7 @@ fn add_words(leaves: &mut Vec<Leaf>, start: u32, size: u32, largest: u32)
 
 /// The tag takes its word whole, with what some variants keep there, so that the word is stored
 /// and loaded at one width.
-fn add_tag(leaves: &mut Vec<Leaf>, start: u32, size: u32, room: u32)
+fn add_tag(leaves: &mut Vec<Leaf>, start: u32, size: u32, rom: u32)
     requires {
         AreNear leaves.old × (start ≤ largest_in_registers) × (size ≤ largest_in_registers)
     }
@@ -782,7 +782,7 @@ fn add_tag(leaves: &mut Vec<Leaf>, start: u32, size: u32, room: u32)
     ensures near { AreNear leaves.new }
 {
     let word = alignment_of(start);
-    if size > 0 && 4 <= word && word <= room {
+    if size > 0 && 4 <= word && word <= rom {
         add_words(leaves, start, word, 8);
     }
     add_words(leaves, start, size, 8);

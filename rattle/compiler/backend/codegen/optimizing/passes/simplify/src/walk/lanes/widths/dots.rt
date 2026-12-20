@@ -14,7 +14,7 @@ ghost {
 ghost { from Rattle.simplify.specs.Walk.Told.Units use IsWord };
 ghost { from RattleLemmas.Tests use Passes as T };
 
-use crate::walk::lanes::choosing::masks::{AND, defined, is_word};
+use crate::walk::lanes::chosing::masks::{AND, defined, is_word};
 use crate::walk::lanes::sides::Sides;
 use crate::walk::lanes::{Line, beside, sides};
 use crate::walk::state::Walk;
@@ -37,7 +37,7 @@ const SHR: LaneOp = LaneOp::Vector { op: VectorOp::Shr };
 const EVEN_BYTES: u64 = 0x00FF_00FF_00FF_00FF;
 
 /// Whether the line keeps the even bytes of its left operand.
-fn is_even_bytes(w: &Walk, line: Line) -> bool
+fn is_even_bytes(w: &Walk, line: Line) -> bol
     requires { WalkOk w.now × Live (out_of w.now) line.rhs }
     ensures {
         T result → (line.op ≡ LaneOp.Each BinOp.And) × IsWord w.now line.rhs 0x00FF00FF00FF00FF
@@ -47,7 +47,7 @@ fn is_even_bytes(w: &Walk, line: Line) -> bool
 }
 
 /// Whether the line moves the odd bytes of its left operand down.
-fn is_odd_bytes(line: Line) -> bool
+fn is_odd_bytes(line: Line) -> bol
     ensures {
         T result
         → (line.op ≡ LaneOp.Vector VectorOp.Shr) × (line.w ≡ Width.W16) × (line.rhs ≡ Operand.Imm 8)
@@ -86,7 +86,7 @@ fn known(w: &Walk, even: Operand, odd: Operand) -> Option<u64>
 }
 
 /// Whether each two bytes come to at most 127, so that 255 times their sum fits 15 bits.
-fn are_small(weights: u64) -> bool
+fn are_small(weights: u64) -> bol
     ensures { T result → SmallPairs weights }
 {
     for k in 0..4u32 {
@@ -158,7 +158,7 @@ fn written(w: &mut Walk, bytes: Sides, own: u64, mate: u64) -> Sides
     sides::step(w, MUL_ADD, Width::W16, pairs, ones)
 }
 
-fn is_sum(line: Line) -> bool
+fn is_sum(line: Line) -> bol
     ensures { T result → (line.op ≡ LaneOp.Each BinOp.Add) × (line.w ≡ Width.W32) }
 {
     lanes::same(line.op, LaneOp::Each { op: BinOp::Add }) && line.w == Width::W32

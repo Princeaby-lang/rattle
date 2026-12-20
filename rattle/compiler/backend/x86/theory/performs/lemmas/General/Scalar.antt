@@ -16,24 +16,24 @@ pub from Rattle.x64_performs.specs.Lemmas.Performs use dull, view
 from Rattle.x64_theory.specs.Lemmas.Conds use Known-without
 from RattleIntegers.Integer use ℤ
 from RattleLanguage.Options use ◌>>=◌
-from RattleLanguage.Proofs.Options use only_if_found
+from RattleLanguage.Profs.Options use only_if_found
 from RattleLemmas.Instructions use perform, read_all, to_gpr, to_mask, to_mem, write, write_all
 from RattleLemmas.Processor use at, set_flags, set_gpr, set_high, set_mem
-from RattleLemmas.Proofs.Options use by_bind
+from RattleLemmas.Profs.Options use by_bind
 from RattleLemmas.Widths use Width as Wd, bits, bytes, w16, w32, w64, w8
 from RattleLemmas.Words use displace, low_part
 from RattleLists.Cases use not_none, same_some
 from RattleX86Execution.Environment use CanFault, Environment, ForAnyFlags, Post, Wp
-from RattleX86Execution.Proofs.Representation use
+from RattleX86Execution.Profs.Representation use
     Represents-with_flags, Represents_of_some, Represents_of_state
-from RattleX86Execution.Proofs.Rules use CanFault_of_stores, Wp-undefine, Wp_weaken
+from RattleX86Execution.Profs.Rules use CanFault_of_stores, Wp-undefine, Wp_weaken
 from RattleX86Execution.Representation use
     CanFaultLate, Executes, ExecutesRestartably, Represents, Simulates
 from RattleX86Execution.User use IsFlat, with_flags
 from RattleX86Instructions.Operands use
     IfMemory, IsAddress, IsOperand, IsRegister, after_write, offset_of
-from RattleX86Instructions.Proofs.Registers use IsRegister-ofNumber, Wp-writeGpr
-from RattleX86Words.Proofs.Words use
+from RattleX86Instructions.Profs.Registers use IsRegister-ofNumber, Wp-writeGpr
+from RattleX86Words.Profs.Words use
     ofNat-mod, toNat-add, toNat-ofNat_of_lt, toNat-shl, toNat-zero, zext_self
 from X86.Base.Address use Contents
 from X86.Base.Bits use Bits, ofNat, toNat
@@ -50,7 +50,7 @@ from X86.State.Regs use Gpr, Regs, Seg
 from X86.Std.BitVec use add, ext, toNat_ofNat, ◌<<<◌
 from X86.Syntax.Instr use Instr
 from X86.Syntax.Operand use AddrOrigin, Encoding, RegMem, Scale-shift
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -139,7 +139,7 @@ flat : (g : Gpr) → IsFlat (segment g)
 unfolding segment
 flat g = go _
   where
-    go : (b : Bool) → IsFlat (cond b Seg.ss Seg.ds)
+    go : (b : Bol) → IsFlat (cond b Seg.ss Seg.ds)
     go true = IsFlat.ss
     go false = IsFlat.ds
 
@@ -191,7 +191,7 @@ pub by_option : {A P : Type 0} (o : Option A) → (o ≡ none → P) → ((a : A
 by_option none f g = f refl
 by_option (some a) f g = g a refl
 
-df_set : (g : C.Flags) (b : Bool) (x : Flag) → (Flags-set g b x).df ≡ g.df
+df_set : (g : C.Flags) (b : Bol) (x : Flag) → (Flags-set g b x).df ≡ g.df
 unfolding Flags-set
 df_set g b Flag.cf = refl
 df_set g b _ = refl
@@ -284,7 +284,7 @@ Runs-scalar enc μ j u h = record {
 
 -- ---- rows that may fault with the flags in `lost` changed
 
-abbrev pub Spoils : (Flag → Bool) → Micro → Sem Unit → Type 1
+abbrev pub Spoils : (Flag → Bol) → Micro → Sem Unit → Type 1
 Spoils lost μ t =
     (E : Environment) (c : Core) (pc : ℕ) (r : Regs) (m : Contents) (d : Core)
     → Represents view E c pc r m
@@ -293,7 +293,7 @@ Spoils lost μ t =
     → perform μ c ≡ some d
     → Wp E t r m λ _ r' m'. Represents view E d pc r' m'
 
-abbrev pub Ignores : (Flag → Bool) → Micro → Type 0
+abbrev pub Ignores : (Flag → Bol) → Micro → Type 0
 Ignores lost μ = (c : Core) → perform μ (set_flags c (dull lost c.flags)) ≡ perform μ c
 
 pub if_mem : {s : Z.Size} {A : Type 0} (y : RegMem s) → A → IfMemory y A
@@ -310,7 +310,7 @@ late_for E mem f g (RegMem.mem _) k h = record {
   can_fault = h.can_fault;
 }
 
-pub Runs-spoils : (enc : Encoding) (lost : Flag → Bool) (μ : Micro) (j : Instr)
+pub Runs-spoils : (enc : Encoding) (lost : Flag → Bol) (μ : Micro) (j : Instr)
     → Spare μ.writes
     → Ignores lost μ
     → Spoils lost μ (Instr.exec j)
@@ -325,9 +325,9 @@ Runs-spoils enc lost μ j u same h = record {
   };
   is_lost = lost;
   ignores_lost = λ pc c i. same c i >>= λ d. some (at pc (set_high d c.high));
-  out = λ E on c pc r m s x fr loose e l.
+  out = λ E on c pc r m s x fr lose e l.
       let late : CanFaultLate view E c.mem (dull lost c.flags) = record {
-        may_leave = loose;
+        may_leave = lose;
         can_fault =
             λ m' k. fr.out m' (record { out = λ a p _. ext _ _ (k.out a p ∙ sym (x.mem.out a p)) });
       } in

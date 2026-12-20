@@ -14,20 +14,20 @@ open Sem
 variable {n : Nat}
 
 /-- Whether the value of a lane is computed as if all exceptions were masked. -/
-def FloatUnaryOp.asMasked : FloatUnaryOp → Sem Bool
+def FloatUnaryOp.asMasked : FloatUnaryOp → Sem Bol
   | .reduce _ => do
     let m := (← regs).mxcsr
     usuallyIf .reduceKeepsDenormal true
       (m.flushToZero && !m.masked.get .underflow && (← quirk .reduceAlwaysFlushes))
   | .round _ | .getexp | .getmant _ _ _ => pure false
 
-def FloatUnaryOp.lane (op : FloatUnaryOp) (p : Precision) (asMasked : Bool) : LaneFn p :=
+def FloatUnaryOp.lane (op : FloatUnaryOp) (p : Precision) (asMasked : Bol) : LaneFn p :=
   fun c _ _ x => op.apply p.format (if asMasked then c.allMasked else c) x
 
 def FloatBinaryOp.lane (op : FloatBinaryOp) (p : Precision) : LaneFn p :=
   fun c old x y => op.apply p.format c old x y
 
-def twoToFour (t : FloatFormat) (x : Bits t.width) : Bool :=
+def twoToFour (t : FloatFormat) (x : Bits t.width) : Bol :=
   x.field t.fraction t.exponent == 2 ^ (t.exponent - 1)
 
 /-- A power just above -512, or -4096 for doubles, scales a number from 2 to 4 to a quiet zero. -/

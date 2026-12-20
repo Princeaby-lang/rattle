@@ -12,8 +12,8 @@ from RattleLanguage.Value use Pointer
 from RattleMemory.Memory use pointer_into
 from RattleOwnership.Model use Model, listed, number, pair
 from RattleOwnership.Values use IsPlace, field_pointer, type_size, usize_type
-from native.Bool use eqb
-from std.Bool use cond
+from native.Bol use eqb
+from std.Bol use cond
 from std.List use [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -76,8 +76,8 @@ abbrev pub page_model : Page → Model
 page_model P = pair (segment_model P.segment) (
     listed (map number [ P.index, P.block_size, P.bin, P.life, P.mode ]))
 
-abbrev pub room_in : Segment → ℕ → ℕ
-room_in s j = page_end s j - page_start s j
+abbrev pub rom_in : Segment → ℕ → ℕ
+rom_in s j = page_end s j - page_start s j
 
 abbrev pub block_offset : Page → ℕ → ℕ
 block_offset P i = page_start P.segment P.index + i * P.block_size
@@ -95,7 +95,7 @@ mod _ ⦃D : Declarations⦄ where
   abbrev pub page_header : Segment → ℕ → Pointer
   page_header s j = field_pointer (array_of PageType 32) 0 j (segment_field s 9)
 
-  -- A function's proof is told only of the types that its body names.
+  -- A function's prof is told only of the types that its body names.
   abbrev pub HasLink : Type 0
   HasLink = D.types types.queue-Link-head.id ≡ some mir.queue-Link
 
@@ -120,9 +120,9 @@ mod _ ⦃D : Declarations⦄ where
     pub segment : IsSegment P.segment
     pub index : P.index < P.segment.page_count
     pub block_size : IsBlockSize P.block_size
-    pub has_a_block : P.block_size ≤ room_in P.segment P.index
+    pub has_a_block : P.block_size ≤ rom_in P.segment P.index
     pub bin : Holds P.bin P.block_size
-    pub few : room_in P.segment P.index ≤ 8191 * P.block_size
+    pub few : rom_in P.segment P.index ≤ 8191 * P.block_size
 
   abbrev pub IsBlock : Page → ℕ → Type 0
   IsBlock P i = IsPage P × block_offset P (i + 1) ≤ page_end P.segment P.index

@@ -13,7 +13,7 @@ namespace X86.User.Linux
 /-- Signal `n` is bit `n - 1` of a set. -/
 def sigset (signos : List Signo) : U64 := Bits.ofFlags 64 (signos.map (· - 1, true))
 
-def sigismember (set : U64) (signo : Signo) : Bool := set.bit (signo - 1)
+def sigismember (set : U64) (signo : Signo) : Bol := set.bit (signo - 1)
 
 abbrev unblockable : List Signo := [SIGKILL, SIGSTOP]
 
@@ -54,29 +54,29 @@ def siginfoBytes (g : SigInfo) : List Byte :=
   (Bits.zext 1024
     (g.fields ++ words.2 ++ g.code.getD SI_USER ++ words.1 ++ Bits.ofNat 32 g.signo)).toBytes
 
-def State.hasTid (x : State) (id : U64) : Bool := x.tasks.any (·.tid == id)
+def State.hasTid (x : State) (id : U64) : Bol := x.tasks.any (·.tid == id)
 
 /-- One of its threads has made a process that is not yet born. -/
-def State.forking (x : State) : Bool :=
+def State.forking (x : State) : Bol :=
   x.processes.any fun y => x.hasTid y.madeBy && y.unborn.contains y.pid
 
-abbrev State.hasTarget (x : State) (g : SigInfo) : Bool := g.processDirected || x.hasTid g.target
+abbrev State.hasTarget (x : State) (g : SigInfo) : Bol := g.processDirected || x.hasTid g.target
 
-def isFor (id : U64) (g : SigInfo) : Bool := g.processDirected || g.target == id
+def isFor (id : U64) (g : SigInfo) : Bol := g.processDirected || g.target == id
 
 /-- Both are for the process, or for the same thread. -/
-def sameQueue (g other : SigInfo) : Bool :=
+def sameQueue (g other : SigInfo) : Bol :=
   g.processDirected == other.processDirected && isFor g.target other
 
-abbrev KernelTask.accepts (t : KernelTask) (g : SigInfo) : Bool :=
+abbrev KernelTask.accepts (t : KernelTask) (g : SigInfo) : Bol :=
   isFor t.tid g && !sigismember t.blocked g.signo
 
 /-- Real-time signals with details, and those of timers. Others are kept once. -/
-def isQueueable (g : SigInfo) : Bool :=
+def isQueueable (g : SigInfo) : Bol :=
   (SIGRTMIN ≤ᵇ g.signo && g.code.isSome) || (timerOf g).isSome
 
 /-- An ignored signal is kept only if the thread it names blocks it or is not there. -/
-def State.keepsSignal (x : State) (g : SigInfo) : Bool :=
+def State.keepsSignal (x : State) (g : SigInfo) : Bol :=
   let named := x.tasks.find? (·.tid == g.target)
   let repeats := x.pending.any fun other => sameQueue g other && other.signo == g.signo
   validSigno g.signo && (g.processDirected || named.isSome)
@@ -90,26 +90,26 @@ def State.unblocked (x : State) (i : Nat) : U64 := ~~~(x.task i).blocked
 A signal for the process may be `picked` for the thread that it names. Others then need not see
 it. -/
 
-/-- The signal was picked for another thread, and this one has no cause to look for it. -/
-def State.hides (x : State) (t : KernelTask) (g : SigInfo) : Bool :=
+/-- The signal was picked for another thread, and this one has no cause to lok for it. -/
+def State.hides (x : State) (t : KernelTask) (g : SigInfo) : Bol :=
   x.picked == some g && t.tid != g.target && t.settled && !x.spuriouslyWoken.contains t.thread
 
 def State.recipients (x : State) (g : SigInfo) : List Nat :=
   (x.tasks.filter fun t => t.accepts g && !x.hides t g).map (·.thread)
 
-/-- The thread has cause to look: it is to end or stop, was marked, or sees a signal that it does
+/-- The thread has cause to lok: it is to end or stop, was marked, or sees a signal that it does
 not block. -/
-def State.signalPending (x : State) (i : Nat) : Bool :=
+def State.signalPending (x : State) (i : Nat) : Bol :=
   let t := x.task i
   x.dying || x.stopped || t.sigpending
     || x.pending.any fun g => isFor t.tid g && sigismember (x.unblocked i) g.signo && !x.hides t g
 
 /-- It does not block the signal, or waits for it. -/
-def KernelTask.canTake (t : KernelTask) (g : SigInfo) : Bool :=
+def KernelTask.canTake (t : KernelTask) (g : SigInfo) : Bol :=
   sigismember (~~~t.blocked ||| t.sigwaitSet) g.signo
 
 /-- A stop is due, or a signal that woke the thread or that no other can take. -/
-def State.mustDeliver (x : State) (i : Nat) : Bool :=
+def State.mustDeliver (x : State) (i : Nat) : Bol :=
   let others := x.tasks.filter (·.thread != i)
   x.stopped || x.pending.any fun g => isFor (x.task i).tid g && sigismember (x.unblocked i) g.signo
     && ((x.picked == some g && g.target == (x.task i).tid) || x.wokenFor.contains (g.signo, i)
@@ -146,7 +146,7 @@ one. -/
 def nameWoken (i : Nat) (x : State) (g : SigInfo) : M Unit := do
   let able := x.tasks.filter fun t => t.canTake g && !x.hides t g
   let takers := (able.filter (·.tid == g.target) ++ able.reverse).map (·.thread)
-  let woken := (g.signo, takers.getD (← choose (.upTo (takers.length - 1))) i)
+  let woken := (g.signo, takers.getD (← chose (.upTo (takers.length - 1))) i)
   modifyState fun y => { y with wokenFor := woken :: y.wokenFor.filter (· != woken) }
 
 /-! ## Sending -/
@@ -180,7 +180,7 @@ def checkTimer (g : SigInfo) : M (Option SigInfo) :=
   if (timerOf g).isSome then do pure ((← get).checked g) else pure (some g)
 
 /-- A signal without details is judged as if `kill` had sent it. -/
-def State.isFatal (x : State) (g : SigInfo) : Bool :=
+def State.isFatal (x : State) (g : SigInfo) : Bol :=
   x.keepsSignal { g with code := g.code.or (some SI_USER) } && x.disposition g.signo == .kill
     && x.tasks.any (·.accepts g)
 
@@ -192,13 +192,13 @@ def endStop (x : State) : State :=
 /-- Stopping and continuing cancel each other, perhaps even if sent to a thread that has ended. A
 signal that kills stays pending. One for the process may name such a thread, whose last mask then
 counts if it is known. -/
-def postSignal (g : SigInfo) (atOnce : Bool) (x : State) : State :=
+def postSignal (g : SigInfo) (atOnce : Bol) (x : State) : State :=
   let resumes := if stopSignals.contains g.signo then [SIGCONT] else []
   let cancelled := if g.signo == SIGCONT then stopSignals else resumes
   let found := x.hasTarget g || (atOnce && x.lastMasks.any (·.1 == g.target))
   let cleared := flushSignals (cancelled.filter fun _ => found)
     (if g.signo == SIGCONT && found then endStop x else x)
-  let mask := (x.lastMasks.lookup g.target).getD none
+  let mask := (x.lastMasks.lokup g.target).getD none
   let unblocked := (mask.map (!sigismember · g.signo)).getD atOnce
   if x.isFatal g && (atOnce || g.signo == SIGKILL) then
     setGroupExit (.killed g.signo) (queueSignal g x)
@@ -207,17 +207,17 @@ def postSignal (g : SigInfo) (atOnce : Bool) (x : State) : State :=
   else queueSignal g cleared
 
 /-- These dump core, so they wait for a thread to take them. -/
-def dumpsCore (signo : Signo) : Bool :=
+def dumpsCore (signo : Signo) : Bol :=
   [SIGQUIT, SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE, SIGSEGV, SIGXCPU, SIGXFSZ, SIGSYS].contains
     signo
 
-def State.dumping (x : State) : Bool :=
+def State.dumping (x : State) : Bol :=
   match x.groupExit with
   | some (.killed signo) => dumpsCore signo
   | _ => false
 
 /-- KILL may replace the status while the process dumps core, so the old one is dropped. -/
-def killDuringDump (g : SigInfo) (atOnce : Bool) (x : State) : State :=
+def killDuringDump (g : SigInfo) (atOnce : Bol) (x : State) : State :=
   if g.signo == SIGKILL && atOnce && x.dumping && x.isFatal g then { x with groupExit := none }
   else x
 
@@ -237,7 +237,7 @@ def forceSignal (i : Nat) (signo : Signo) (code : Bits 32) (detail : Bits 256) :
 
 /-- If the signal kills, it does so as it arrives: a thread that has nothing else to take is ready
 for it, and none waits for it. -/
-def State.fatalOnArrival (x : State) (g : SigInfo) : Bool :=
+def State.fatalOnArrival (x : State) (g : SigInfo) : Bol :=
   let waits :=
     fun (t : KernelTask) => isFor t.tid g && sigismember (t.blocked &&& t.sigwaitSet) g.signo
   let ready :=
@@ -250,34 +250,34 @@ def ignoreForInit (g : SigInfo) : State → State :=
   flushSignals (if g.signo == SIGSTOP then [SIGCONT] else [])
 
 /-- It is dying, other than for `execve`. -/
-def State.exiting (x : State) : Bool := x.groupExit.any (·.nextProgram.isNone)
+def State.exiting (x : State) : Bol := x.groupExit.any (·.nextProgram.isNone)
 
 /-- The signal reaches the process. `now` says that it takes effect as it is sent, and `atOnce` that
 KILL ends a core dump, and that a process that is still exiting drops the signal. -/
-abbrev arrive (g : SigInfo) (atOnce now : Bool) (x : State) : State :=
+abbrev arrive (g : SigInfo) (atOnce now : Bol) (x : State) : State :=
   let y := killDuringDump g atOnce x
   if atOnce && y.exiting then x else pick g x (postSignal g now y)
 
 /-- The process has asked not to be told when a child stops or continues. -/
-def State.declines (x : State) (g : SigInfo) : Bool :=
+def State.declines (x : State) (g : SigInfo) : Bol :=
   g.signo == SIGCHLD && g.code.any [CLD_TRAPPED, CLD_STOPPED, CLD_CONTINUED].contains
     && has (x.actions.get SIGCHLD).flags SA_NOCLDSTOP
 
 /-- The world sends a signal. Nothing comes if the process `declines` it or its timer's signal is
 still pending. Process 1 may ignore STOP. -/
-def postExternal (g : SigInfo) (atOnce : Bool) (x : State) : State :=
+def postExternal (g : SigInfo) (atOnce : Bol) (x : State) : State :=
   if x.declines g || ((timerOf g).isSome && x.pending.any (timerOf · == timerOf g)) then x
   else if x.unkillable && g.signo == SIGSTOP && x.hasTarget g && !atOnce then ignoreForInit g x
   else arrive g atOnce ((atOnce || x.fatalOnArrival g) && !(dumpsCore g.signo && x.isFatal g)) x
 
 /-- From this process, with any user number. -/
-def selfSigInfo (target : U64) (shared : Bool) (signo : Signo) (code : Bits 32) : M SigInfo := do
-  let sender := (← get).pid.splice 32 (← choose .uid)
+def selfSigInfo (target : U64) (shared : Bol) (signo : Signo) (code : Bits 32) : M SigInfo := do
+  let sender := (← get).pid.splice 32 (← chose .uid)
   pure ⟨target, shared, signo, some code, sender.zext 256, none⟩
 
 /-- If signal `g` from thread `i` kills and dumps no core, it does so as it is sent: the sender can
 take it and, if it is for the process, no thread waits for it. -/
-def State.fatalAtOnce (x : State) (i : Nat) (g : SigInfo) : Bool :=
+def State.fatalAtOnce (x : State) (i : Nat) (g : SigInfo) : Bol :=
   (x.task i).accepts g
     && (!g.processDirected || (x.disposition g.signo == .kill && !x.unkillable
       && !x.tasks.any (sigismember ·.sigwaitSet g.signo)))

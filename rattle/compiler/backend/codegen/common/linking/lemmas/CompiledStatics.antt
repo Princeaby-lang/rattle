@@ -24,7 +24,7 @@ from RattleLanguage.Syntax use FunctionId, Generics, Static, TermIndex
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Environment, instantiate
 from RattleTables.Table use IsIn
-from std.Bool use true
+from std.Bol use true
 from std.List use List, []
 from std.Logic use inl, inr
 from std.Option use some
@@ -34,7 +34,7 @@ abbrev pub static_generics : Static → Generics
 static_generics item = record { parameter_count = 0; terms = item.terms }
 
 -- What the static's MIR has to be like. The backend checks none of this.
-pub record IsGoodStatic (program : Program) (item : Static) : Type 0 where
+pub record IsGodStatic (program : Program) (item : Static) : Type 0 where
   pub environment : Environment
   pub has_environment :
       instantiate program.declarations (static_generics item) [] ≡ some environment
@@ -50,7 +50,7 @@ pub holds_static :
     (contents : Contents) (slots : Slots)
     → OnlyAsks slots
     → program.declarations.target ≡ x86_64
-    → IsGoodStatic program item
+    → IsGodStatic program item
     → IsFor layouts program.declarations (static_generics item)
     → (shapes_of layouts).terms_have_values ≡ true
     → (is_static : IsStatic contents item (shapes_of layouts) (static_needs item slots))
@@ -58,11 +58,11 @@ pub holds_static :
     → (it : CompiledStatic) × HoldsStatic program linked item it
       × (it.needs ≡ static_needs item slots)
       × (it.written ≡ is_static.written)
-holds_static program _ item layouts contents slots _ is_for_x86 good is_for says_so is_static
+holds_static program _ item layouts contents slots _ is_for_x86 god is_for says_so is_static
       is_defined =
-    let environment = good.environment in
+    let environment = god.environment in
     let has_values : all is_some environment ≡ true =
-      is_for.has_values [] environment good.has_environment (grind_qf only says_so) in
+      is_for.has_values [] environment god.has_environment (grind_qf only says_so) in
     (record {
       shapes = shapes_of layouts;
       environment = environment;
@@ -72,17 +72,17 @@ holds_static program _ item layouts contents slots _ is_for_x86 good is_for says
     },
       record {
         is_compiled = record {
-          has_environment = good.has_environment;
+          has_environment = god.has_environment;
           has_values = has_values;
           HasShape = StandsFor layouts program.declarations;
           has_shapes =
               answers_are_sound (answers_of layouts) program environment _
-                (is_for.sound [] environment good.has_environment has_values) is_for_x86;
+                (is_for.sound [] environment god.has_environment has_values) is_for_x86;
           has_shape = is_static.has_shape;
           wrote = is_static.wrote;
         };
         has_generics = refl;
-        is_typed = good.is_typed;
+        is_typed = god.is_typed;
         contents = contents;
         is_defined = is_defined;
         has_shape = is_static.has_written.has_shape;
@@ -98,6 +98,6 @@ holds_static program _ item layouts contents slots _ is_for_x86 good is_for says
                 | inl never ↦ absurd never
                 | inr (_, it) ↦ is_static.if_tables (omega only it.is_inside)
               ];
-        has_functions = good.has_functions;
+        has_functions = god.has_functions;
       },
       refl, refl)

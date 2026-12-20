@@ -2,30 +2,30 @@
 
 //! A queue or a linked list compares and hashes as a slice of its elements does.
 
-use super::{LooseEq, LooseHash, LooseOrd, LoosePartialEq, LoosePartialOrd};
+use super::{LoseEq, LoseHash, LoseOrd, LosePartialEq, LosePartialOrd};
 use crate::collections::{LinkedList, VecDeque};
 use crate::vec::Vec;
 use core::cmp::Ordering;
 use core::hash::{Hash, Hasher};
 
-impl<T: LoosePartialEq> LoosePartialEq for VecDeque<T> {
+impl<T: LosePartialEq> LosePartialEq for VecDeque<T> {
     #[partial]
     #[never_panics]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         if self.len() != other.len() {
             return false;
         }
         let (ours, theirs) = self.cut_alike(other);
-        LoosePartialEq::eq(&ours.0, &theirs.0)
-            && LoosePartialEq::eq(&ours.1, &theirs.1)
-            && LoosePartialEq::eq(&ours.2, &theirs.2)
+        LosePartialEq::eq(&ours.0, &theirs.0)
+            && LosePartialEq::eq(&ours.1, &theirs.1)
+            && LosePartialEq::eq(&ours.2, &theirs.2)
     }
 }
 
-impl<T: LoosePartialEq> LoosePartialEq for LinkedList<T> {
+impl<T: LosePartialEq> LosePartialEq for LinkedList<T> {
     #[partial]
     #[never_panics]
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         if self.len() != other.len() {
             return false;
         }
@@ -40,9 +40,9 @@ impl<T: LoosePartialEq> LoosePartialEq for LinkedList<T> {
 
 macro_rules! by_elements {
     ($Queue:ident) => {
-        impl<T: LooseEq> LooseEq for $Queue<T> {}
+        impl<T: LoseEq> LoseEq for $Queue<T> {}
 
-        impl<T: LoosePartialOrd> LoosePartialOrd for $Queue<T> {
+        impl<T: LosePartialOrd> LosePartialOrd for $Queue<T> {
             #[partial]
             #[never_panics]
             fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
@@ -56,7 +56,7 @@ macro_rules! by_elements {
             }
         }
 
-        impl<T: LooseOrd> LooseOrd for $Queue<T> {
+        impl<T: LoseOrd> LoseOrd for $Queue<T> {
             #[partial]
             #[never_panics]
             fn cmp(&self, other: &Self) -> Ordering {
@@ -70,7 +70,7 @@ macro_rules! by_elements {
             }
         }
 
-        impl<T: LooseHash> LooseHash for $Queue<T> {
+        impl<T: LoseHash> LoseHash for $Queue<T> {
             #[partial]
             #[never_panics]
             fn hash<H: Hasher>(&self, state: &mut H) {
@@ -86,11 +86,11 @@ macro_rules! by_elements {
 by_elements!(VecDeque);
 by_elements!(LinkedList);
 
-fn has_elements<T: LoosePartialEq<U>, U>(queue: &VecDeque<T>, elements: &[U]) -> bool {
+fn has_elements<T: LosePartialEq<U>, U>(queue: &VecDeque<T>, elements: &[U]) -> bol {
     let (front, back) = queue.as_slices();
     match elements.split_at_checked(front.len()) {
         Some((first, rest)) if rest.len() == back.len() => {
-            LoosePartialEq::eq(&front, &first) && LoosePartialEq::eq(&back, &rest)
+            LosePartialEq::eq(&front, &first) && LosePartialEq::eq(&back, &rest)
         }
         _ => false,
     }
@@ -98,11 +98,11 @@ fn has_elements<T: LoosePartialEq<U>, U>(queue: &VecDeque<T>, elements: &[U]) ->
 
 macro_rules! equal_to_slices {
     ($([$($more:tt)*] $other:ty),*) => {$(
-        impl<$($more)*> LoosePartialEq<$other> for VecDeque<T>
+        impl<$($more)*> LosePartialEq<$other> for VecDeque<T>
         where
-            T: LoosePartialEq<U>,
+            T: LosePartialEq<U>,
         {
-            fn eq(&self, other: &$other) -> bool {
+            fn eq(&self, other: &$other) -> bol {
                 has_elements(self, &other[..])
             }
         }

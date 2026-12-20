@@ -23,7 +23,7 @@ use std::collections::BTreeSet;
 use types::{DataRef, Head, ImplRef, ItemRef, KindRef, LangItem, Origin, OwnerRef};
 
 /// A type, and whether it is `Sync` rather than `Send`.
-type Marked<'a> = (Value<'a>, bool);
+type Marked<'a> = (Value<'a>, bol);
 
 /// Call this once every type is stated.
 pub(crate) fn check_impls(written: &Written<'_>, stated: &mut Stated) {
@@ -60,14 +60,14 @@ pub(crate) fn check_impls(written: &Written<'_>, stated: &mut Stated) {
     }
 }
 
-fn meets_rule(written: &Written<'_>, stated: &mut Stated) -> Result<bool, Error> {
+fn meets_rule(written: &Written<'_>, stated: &mut Stated) -> Result<bol, Error> {
     let summaries = written.summaries;
     Ok(match &written.item.kind() {
         KindRef::Type(it) if is_foreign(*it) && is_only_sync(*it) => {
             return Err(Error::ForeignSyncWithoutSend);
         }
         _ if goes_by_fields(written.item) => true,
-        // No bound can name an opaque type, so a stricter rule only refuses its callers' proofs.
+        // No bound can name an opaque type, so a stricter rule only refuses its callers' profs.
         _ if crate::opaque::opaque_type_of(written.item).is_some() => true,
         KindRef::Impl(it) => if_supported(state_impl(written, *it, stated))?.is_some(),
         KindRef::Type(it) if summaries.marker_rule(it.id()).is_some() => {
@@ -78,13 +78,13 @@ fn meets_rule(written: &Written<'_>, stated: &mut Stated) -> Result<bool, Error>
     })
 }
 
-/// The logic lets a proof send whatever is `Sync`, and nothing shows that foreign code allows that.
-fn is_only_sync(ty: DataRef<'_>) -> bool {
+/// The logic lets a prof send whatever is `Sync`, and nothing shows that foreign code allows that.
+fn is_only_sync(ty: DataRef<'_>) -> bol {
     has_derived_impl(ty, true) && !has_derived_impl(ty, false)
 }
 
 /// Whether a struct's or an enum's fields give it a marker in source that its rule never does.
-fn lacks_rule(item: ItemRef<'_>, summaries: &Summaries) -> bool {
+fn lacks_rule(item: ItemRef<'_>, summaries: &Summaries) -> bol {
     if let KindRef::Type(ty) = &item.kind()
         && ty.get().origin() == Origin::Written
         && let Some(rule) = summaries.marker_rule(ty.id())
@@ -96,7 +96,7 @@ fn lacks_rule(item: ItemRef<'_>, summaries: &Summaries) -> bool {
 }
 
 /// A `pin` field lets an `impl Owns` give a pinned state, and then the logic never finds the type `Unpin`.
-fn may_be_pinned_and_unpin(item: ItemRef<'_>) -> bool {
+fn may_be_pinned_and_unpin(item: ItemRef<'_>) -> bol {
     let KindRef::Type(ty) = &item.kind() else {
         return false;
     };
@@ -122,7 +122,7 @@ fn may_be_pinned_and_unpin(item: ItemRef<'_>) -> bool {
 ///
 /// A trait's `where Self: Sync` binds every impl, so an impl's method may have a bound that source can't
 /// meet either. Nothing can call it.
-fn has_unmet_bound<'a>(item: ItemRef<'a>, summaries: &Summaries) -> Result<bool, Error> {
+fn has_unmet_bound<'a>(item: ItemRef<'a>, summaries: &Summaries) -> Result<bol, Error> {
     if !matches!(item.kind(), KindRef::Function(_)) || bounds_of(item).is_empty() {
         return Ok(false);
     }
@@ -157,20 +157,20 @@ fn has_unmet_bound<'a>(item: ItemRef<'a>, summaries: &Summaries) -> Result<bool,
 }
 
 /// Whether its fields give it the marker in source, at some arguments. A written impl has its own goal.
-fn has_by_fields(ty: DataRef<'_>, is_sync: bool) -> bool {
+fn has_by_fields(ty: DataRef<'_>, is_sync: bol) -> bol {
     // A condition on an associated type takes a derived impl.
     has_derived_impl(ty, is_sync) || given_by_fields(ty, is_sync).is_some()
 }
 
 /// It compares paths, since another item may have the id of an impl that doesn't exist.
-pub(super) fn has_derived_impl(ty: DataRef<'_>, is_sync: bool) -> bool {
+pub(super) fn has_derived_impl(ty: DataRef<'_>, is_sync: bol) -> bol {
     let name = if is_sync { "impl-Sync" } else { "impl-Send" };
     let path = ty.item().path().child(name);
     matches!(ty.item().items().find(path.id()), Some(it) if *it.path() == path)
 }
 
 /// The same for a `dyn`, whose traits may imply it.
-fn has_by_traits(object: &Value<'_>, is_sync: bool) -> bool {
+fn has_by_traits(object: &Value<'_>, is_sync: bol) -> bol {
     let marker = if is_sync {
         LangItem::Sync
     } else {
@@ -187,7 +187,7 @@ fn has_by_traits(object: &Value<'_>, is_sync: bool) -> bool {
     false
 }
 
-fn is_of_trait_impl(item: ItemRef<'_>) -> bool {
+fn is_of_trait_impl(item: ItemRef<'_>) -> bol {
     if let KindRef::Function(function) = &item.kind()
         && let OwnerRef::Impl(owner) = &function.owner()
     {
@@ -197,7 +197,7 @@ fn is_of_trait_impl(item: ItemRef<'_>) -> bool {
 }
 
 /// A plain type with no written impl has a marker only if its fields do, so it owes nothing.
-fn goes_by_fields(item: ItemRef<'_>) -> bool {
+fn goes_by_fields(item: ItemRef<'_>) -> bol {
     match &item.kind() {
         KindRef::Type(ty) => is_its_fields(*ty),
         KindRef::Impl(_) if !is_written(item) => {
@@ -207,7 +207,7 @@ fn goes_by_fields(item: ItemRef<'_>) -> bool {
     }
 }
 
-fn automatic_meets_rule(ty: DataRef<'_>, is_sync: bool, summaries: &Summaries) -> bool {
+fn automatic_meets_rule(ty: DataRef<'_>, is_sync: bol, summaries: &Summaries) -> bol {
     let Some(given) = given_by_fields(ty, is_sync) else {
         return true;
     };
@@ -234,7 +234,7 @@ fn state_impl<'a>(
 fn define_goal<'a>(
     written: &Written<'_>,
     it: ImplRef<'a>,
-    is_sync: bool,
+    is_sync: bol,
     stated: &mut Stated,
 ) -> Result<(), Error> {
     let (summaries, mut terms) = (written.summaries, Terms::new(it.item())?);
@@ -369,14 +369,14 @@ fn shared_for_all_lifetimes<'a>(terms: &mut Terms<'a>) -> Result<Vec<Marked<'a>>
     Ok(all)
 }
 
-fn is_declared_with(ty: &Value<'_>, item: ItemRef<'_>) -> bool {
+fn is_declared_with(ty: &Value<'_>, item: ItemRef<'_>) -> bol {
     match ty.as_data() {
         Some(it) => it.item().krate() == item.krate(),
         None => false,
     }
 }
 
-fn is_among(ty: &Value<'_>, is_sync: bool, assumed: &[Marked<'_>]) -> bool {
+fn is_among(ty: &Value<'_>, is_sync: bol, assumed: &[Marked<'_>]) -> bol {
     for (other, is_other_sync) in assumed {
         if *is_other_sync == is_sync && other.is_same_type(ty) {
             return true;
@@ -408,7 +408,7 @@ pub(super) fn given_by_impl<'a>(
 }
 
 /// The same for the impl that a type's fields give it, if they do. A condition may be any trait.
-pub(super) fn given_by_fields(ty: DataRef<'_>, is_sync: bool) -> Option<Asks> {
+pub(super) fn given_by_fields(ty: DataRef<'_>, is_sync: bol) -> Option<Asks> {
     let (items, mut given) = (ty.item().items(), BTreeSet::new());
     for &(index, needed) in ty.get().marker_conditions(marker_id(ty, is_sync)?)? {
         if let Some(needed) = items.find(needed)
@@ -425,7 +425,7 @@ pub(super) fn given_by_fields(ty: DataRef<'_>, is_sync: bool) -> Option<Asks> {
     Some(given.into_iter().collect())
 }
 
-pub(super) fn marker_id(ty: DataRef<'_>, is_sync: bool) -> Option<ItemId> {
+pub(super) fn marker_id(ty: DataRef<'_>, is_sync: bol) -> Option<ItemId> {
     let marker = if is_sync {
         LangItem::Sync
     } else {

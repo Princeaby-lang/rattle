@@ -98,7 +98,7 @@ fn main() {
     erased.downcast_mut::<W<Box<dyn M>>>().unwrap().0 = Box::new(9u8);
     println!("{}", wrapped.0.m());
 
-    // The box is a value too, and not only a way to what it holds.
+    // The box is a value to, and not only a way to what it holds.
     let outer: &dyn Any = &held;
     println!("{} {}", outer.is::<Box<dyn Any>>(), outer.is::<Arc<dyn M>>());
     println!("{}", held.type_id() == TypeId::of::<Box<dyn Any>>());

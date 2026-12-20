@@ -17,11 +17,11 @@ from Rattle.flat.specs.Lemmas.Writing.Encoding.Stretches use
 from Rattle.flat.specs.Lemmas.Writing.Encoding.Weaving use slices_join
 from Rattle.flat.types use encode-Jump as Jump, encode-Point as Point, encode-Reference as Reference
 from RattleLemmas.Lists use slice
-from RattleLemmas.Proofs.Lists.Parts use slice_empty
+from RattleLemmas.Profs.Lists.Parts use slice_empty
 from RattleLists.Cases use by_test
 from native.Decide use dec_lt
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, append-nil, append_assoc, ◌++◌
 from std.Path use refl, sym, ◌≡◌
 
@@ -46,11 +46,11 @@ mod _ {A : Type 0} where
   leads : (front back : List A) → IsFront front (front ++ back)
   leads _ back = record { rest = back; splits = refl }
 
-mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
-  abbrev part : (side : Bool) (count end : ℕ) → List ℕ
+mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bol) where
+  abbrev part : (side : Bol) (count end : ℕ) → List ℕ
   part = bytes_on bytes jumps moves
 
-  pub takes_own : (side : Bool) (count middle last : ℕ)
+  pub takes_own : (side : Bol) (count middle last : ℕ)
       → is_on moves side count ≡ true
       → (resumes jumps count ≤ middle) × (middle ≤ last)
       → part side count last ≡ part side count middle ++ slice bytes middle last
@@ -59,14 +59,14 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
   takes_own _ (suc _) middle last is order =
       rw (is, append_assoc, slices_join bytes _ middle last order)
 
-  pub takes_none : (side : Bool) (count middle last : ℕ)
+  pub takes_none : (side : Bol) (count middle last : ℕ)
       → is_on moves side count ≡ false
       → part side count last ≡ part side count middle
   unfolding bytes_on
   takes_none _ zero _ _ is = rw is
   takes_none _ (suc _) _ _ is = rw is
 
-  pub passes_jump : (side : Bool) (index : ℕ)
+  pub passes_jump : (side : Bol) (index : ℕ)
       → part side (suc index) (jump_in jumps index).bytes
         ≡ part side index (jump_in jumps index).bytes
   unfolding bytes_on
@@ -74,7 +74,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
       by_test (is_on moves side (suc index)) (λ is. rw (is, slice_empty, append-nil))
         λ is. rw (is, append-nil)
 
-  front_in_stretch : (side : Bool) (count middle last : ℕ)
+  front_in_stretch : (side : Bol) (count middle last : ℕ)
       → (resumes jumps count ≤ middle) × (middle ≤ last)
       → IsFront (part side count middle) (part side count last)
   front_in_stretch side count middle last order =
@@ -82,7 +82,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
         (λ is. rw (takes_own side count middle last is order) (leads _ _))
         λ is. rw (takes_none side count middle last is) (itself _)
 
-  jumps_front : (side : Bool) (from more : ℕ)
+  jumps_front : (side : Bol) (from more : ℕ)
       → IsFront
           (jumps_on bytes jumps moves side from)
           (jumps_on bytes jumps moves side (from + more))
@@ -92,7 +92,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
       let next : from + suc more ≡ suc (from + more) = omega only in
       rw next (front_of_front (jumps_front side from more) (leads _ _))
 
-  pub in_new_jumps : (side : Bool) (count : ℕ)
+  pub in_new_jumps : (side : Bol) (count : ℕ)
       → count ≤ length jumps
       → IsFront
           (jumps_before bytes jumps moves side ++ jumps_on bytes jumps moves side count)
@@ -106,7 +106,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
 
   mod _ {labels : List Point} {references : List Reference}
       (tables : AreTables (length bytes) jumps labels references) where
-    bytes_front : (side : Bool) (more count end : ℕ)
+    bytes_front : (side : Bol) (more count end : ℕ)
         → count + more ≡ length jumps
         → IsPlace bytes jumps moves tables.ordered (at end count)
         → IsFront (part side count end) (part side (length jumps) (length bytes))
@@ -122,7 +122,7 @@ mod _ (bytes : List ℕ) (jumps : List Jump) (moves : List Bool) where
             bytes_front side more (suc count) _ (omega only all)
               (next_is_place bytes jumps moves tables count inside)))
 
-    pub in_new_bytes : (side : Bool) (count end : ℕ)
+    pub in_new_bytes : (side : Bol) (count end : ℕ)
         → IsPlace bytes jumps moves tables.ordered (at end count)
         → IsFront
             (bytes_before bytes jumps moves side ++ part side count end)

@@ -25,7 +25,7 @@ use antt_terms::level::LevelParam;
 use antt_terms::store::FixedState;
 use antt_text::hash::Sha256;
 
-use crate::floors::Floor;
+use crate::flors::Flor;
 use crate::imports::Imports;
 use crate::levels::Levels;
 use crate::levels::Signature;
@@ -45,13 +45,13 @@ pub(crate) struct Definition {
     pub name: String,
     pub ty: Packed,
     pub body: Packed,
-    pub opaque: bool,
+    pub opaque: bol,
     pub location_id: u32,
     pub signature: Signature,
     /// The further levels whose numbers it mentions, and those whose numbers it takes.
     pub numbered: BTreeSet<u32>,
     /// Whether it may name a further level, other than in a citation.
-    pub names_levels: bool,
+    pub names_levels: bol,
     pub numbers: BTreeMap<u32, String>,
     /// The items that it cites, each with the levels that are written.
     cited: Box<[Arc<Citation>]>,
@@ -127,7 +127,7 @@ impl Definition {
     }
 
     /// Whether it has a further level, or a snippet that names the logic's, by a word or through an import.
-    pub fn names_a_level(&self, imports: &Imports) -> bool {
+    pub fn names_a_level(&self, imports: &Imports) -> bol {
         let is_break = |it: char| !it.is_alphanumeric() && it != '_';
         let names = |it: &Snippet| {
             !it.level.is_empty() && it.text.split(is_break).any(|word| word == it.level)
@@ -186,17 +186,17 @@ impl Definition {
 #[derive(Default, Hash)]
 pub struct Module {
     pub(crate) path: Path,
-    pub(crate) has_level: bool,
+    pub(crate) has_level: bol,
     /// The type of the instance that its definitions take.
     pub(crate) instance: Option<(Path, String)>,
-    /// `mod NAME {𝓁 ≥ floor} where`. Only a piece has one.
-    pub(crate) floor: u32,
+    /// `mod NAME {𝓁 ≥ flor} where`. Only a piece has one.
+    pub(crate) flor: u32,
     /// Its definitions have further levels, and each takes the logic's as one of its own.
-    pub(crate) has_no_line: bool,
+    pub(crate) has_no_line: bol,
     /// In such a piece, the items that it cites of the pieces below it, each with antt's name for its piece.
     pub(crate) below: BTreeMap<String, String>,
     /// Of each cited item that has further levels.
-    pub(crate) cited_floors: BTreeMap<(Path, String), Floor>,
+    pub(crate) cited_flors: BTreeMap<(Path, String), Flor>,
     pub(crate) greater_number: Option<(Path, String)>,
     /// The imports that an author wrote.
     pub(crate) authors: BTreeSet<Path>,
@@ -211,7 +211,7 @@ pub struct Module {
     pub(crate) opened: Vec<Path>,
     /// The modules that snippets may name.
     pub(crate) used: Vec<Path>,
-    /// Other modules' items that this one exports too.
+    /// Other modules' items that this one exports to.
     pub(crate) passed_on: BTreeSet<(Path, String)>,
     /// Those of them that take no level. Their own module may take none either.
     pub(crate) passed_on_with_no_level: BTreeSet<String>,
@@ -222,7 +222,7 @@ pub struct Module {
     pub(crate) authors_imports: Arc<Imports>,
     pub(crate) definitions: Vec<Definition>,
     /// Whether one of the parts that it was built from was repeated or missing.
-    pub(crate) has_wrong_parts: bool,
+    pub(crate) has_wrong_parts: bol,
     pub(crate) nodes: Shared<Term>,
     pub(crate) citations: Shared<Citation>,
 }
@@ -233,7 +233,7 @@ impl Module {
         self.has_level = true;
     }
 
-    /// Gives each definition that takes the level an instance of this type too, unless its signature
+    /// Gives each definition that takes the level an instance of this type to, unless its signature
     /// leaves that out. antt passes it on, in built terms and in snippets.
     pub fn take_instance(&mut self, module: Path, item: &str) {
         self.imports.entry(module.clone()).or_default();
@@ -257,8 +257,8 @@ impl Module {
         self.used.push(module);
     }
 
-    /// Exports another module's item too, so that an interface with this module also has that item.
-    /// It can't define that name too. If it has a level, it passes the item on at that level.
+    /// Exports another module's item to, so that an interface with this module also has that item.
+    /// It can't define that name to. If it has a level, it passes the item on at that level.
     pub fn pass_on(&mut self, module: Path, item: &str) {
         self.imports.entry(module.clone()).or_default();
         self.passed_on.insert((module, item.to_string()));
@@ -284,7 +284,7 @@ impl Module {
         self.signature = signature;
     }
 
-    pub fn define(&mut self, name: &str, ty: Term, body: Term, opaque: bool, location_id: u32) {
+    pub fn define(&mut self, name: &str, ty: Term, body: Term, opaque: bol, location_id: u32) {
         let mut terms = Packer::of(self);
         terms.push_whole(ty);
         terms.push_whole(body);
@@ -292,7 +292,7 @@ impl Module {
     }
 
     /// The same, with the two terms that were sent.
-    pub fn define_sent(&mut self, name: &str, terms: &mut Packer, opaque: bool, location_id: u32) {
+    pub fn define_sent(&mut self, name: &str, terms: &mut Packer, opaque: bol, location_id: u32) {
         let (ty, body, cited) = terms.take_pair();
         let (mut snippets, mut numbered, mut names_levels) = (Vec::new(), BTreeSet::new(), false);
         for term in [&body, &ty] {
@@ -355,7 +355,7 @@ impl Module {
     fn collect(
         &mut self,
         term: &Packed,
-        (snippets, numbered, names_levels): (&mut Vec<Snippet>, &mut BTreeSet<u32>, &mut bool),
+        (snippets, numbered, names_levels): (&mut Vec<Snippet>, &mut BTreeSet<u32>, &mut bol),
     ) {
         let mut has_snippets = false;
         for node in term.nodes() {
@@ -432,16 +432,16 @@ impl Module {
     }
 
     /// Returns a module in which a definition has the same scope as in this one, but for `below`,
-    /// `cited_floors`, `withheld` and `authors_imports`, which are left empty.
+    /// `cited_flors`, `withheld` and `authors_imports`, which are left empty.
     pub(crate) fn with_no_items(&self) -> Module {
         Module {
             path: self.path.clone(),
             has_level: self.has_level,
             instance: self.instance.clone(),
-            floor: self.floor,
+            flor: self.flor,
             has_no_line: self.has_no_line,
             below: BTreeMap::new(),
-            cited_floors: BTreeMap::new(),
+            cited_flors: BTreeMap::new(),
             greater_number: self.greater_number.clone(),
             authors: self.authors.clone(),
             folders: self.folders.clone(),
@@ -463,16 +463,16 @@ impl Module {
     }
 
     /// Whether any definition is under a `mod NAME {𝓁} where` line.
-    pub(crate) fn has_line(&self) -> bool {
+    pub(crate) fn has_line(&self) -> bol {
         let mut all = self.definitions.iter();
         self.has_level && !self.has_no_line && all.any(|it| !it.signature.has_no_level)
     }
 
-    pub(crate) fn passes_level_to(&self, passed_on: &str) -> bool {
+    pub(crate) fn passes_level_to(&self, passed_on: &str) -> bol {
         self.has_level && !self.passed_on_with_no_level.contains(passed_on)
     }
 
-    pub(crate) fn is_generated(&self, import: &Path) -> bool {
+    pub(crate) fn is_generated(&self, import: &Path) -> bol {
         !self.authors.contains(import) && !self.folders.contains(import)
     }
 
@@ -518,7 +518,7 @@ impl Module {
     }
 
     /// antt reads a passed-on item as a path, and a definition beside it could take its place.
-    pub(crate) fn passes_on_only_names(&self) -> bool {
+    pub(crate) fn passes_on_only_names(&self) -> bol {
         if self.passed_on.is_empty() {
             return true;
         }
@@ -529,12 +529,12 @@ impl Module {
             .all(|(_, item)| is_name(item) && !own.contains(item))
     }
 
-    /// antt takes the module from its cache unless this changes. `roots` stands for how the project's
+    /// antt takes the module from its cache unless this changes. `rots` stands for how the project's
     /// paths begin, which decides what a snippet may say.
-    pub(crate) fn identity(&self, roots: &Sum) -> String {
+    pub(crate) fn identity(&self, rots: &Sum) -> String {
         let mut contents = self.contents();
         if self.definitions.iter().any(|it| !it.snippets.is_empty()) {
-            roots.digest.hash(&mut contents);
+            rots.digest.hash(&mut contents);
         }
         contents.sha256()
     }
@@ -593,7 +593,7 @@ pub(crate) fn tactics_module() -> Path {
     Path::new(vec!["Prim".to_string()])
 }
 
-/// It has `arith`, the lemmas that some tactics build their proofs from.
+/// It has `arith`, the lemmas that some tactics build their profs from.
 pub(crate) fn arithmetic_module() -> Path {
     Path::new(["Prim", "Native", "Nat", "Arith"].map(String::from).into())
 }

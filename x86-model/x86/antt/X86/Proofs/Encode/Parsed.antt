@@ -19,16 +19,16 @@ use X86.Encode.Prefixes.{
   legacyPrefixes, noEvexFields, segPrefix, vexEscape,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, inl, inr, min, modNat, mulNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqNat, false, inl, inr, min, modNat, mulNat,
   none, refl, some, subNat, suc, true, zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌,
   ◌<◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   Always, always_if, always_none, always_some, and_left, and_right, by_cases, by_option,
 }
-use X86.Proofs.Encode.Feed
-use X86.Proofs.Encode.Feed.{Parser-feed, bits, length_append, none_ne, some_inj}
-use X86.Proofs.Encode.Head.{Tidy, flag_lt, hasVex_of_64, long_of_apx}
+use X86.Profs.Encode.Feed
+use X86.Profs.Encode.Feed.{Parser-feed, bits, length_append, none_ne, some_inj}
+use X86.Profs.Encode.Head.{Tidy, flag_lt, hasVex_of_64, long_of_apx}
 use X86.State.Mode
 use X86.State.Regs.{Seg, eqSeg}
 use X86.State.Regs.Seg.{cs, ds, es, fs, gs, ss}
@@ -57,14 +57,14 @@ headLength h = elim h.encoding [
   | evex ↦ flag (h.prefix3E || Option.isSome h.seg) + flag h.prefix67 + 5
 ]
 
-pub length_byteIf : (b : Bool) (c : Byte) → List.length (byteIf b c) ≡ flag b
+pub length_byteIf : (b : Bol) (c : Byte) → List.length (byteIf b c) ≡ flag b
 unfolding byteIf flag
 length_byteIf true c = refl
 length_byteIf false c = refl
 
 ruleset lengths = (length_append, length_byteIf)
 
-length_seg : (p : Bool) (s : Option Seg)
+length_seg : (p : Bol) (s : Option Seg)
     → List.length (if p then [ 0x3E # 8 ] else List.ofOption (Option.map segPrefix s))
       ≡ flag (p || Option.isSome s)
 unfolding flag
@@ -150,18 +150,18 @@ pub flag_false : flag false ≡ 0
 unfolding flag
 flag_false = refl
 
-always_lookup : (P : Head → Type 0) (c : Byte) (l : List (Byte × (h : Head) × P h))
-    → Always P (List.lookup c (List.map (λ p. (p.0, p.1)) l))
-always_lookup P c [] = always_none
-always_lookup P c (p ∷ l) =
-    let rest = always_lookup P c l in
+always_lokup : (P : Head → Type 0) (c : Byte) (l : List (Byte × (h : Head) × P h))
+    → Always P (List.lokup c (List.map (λ p. (p.0, p.1)) l))
+always_lokup P c [] = always_none
+always_lokup P c (p ∷ l) =
+    let rest = always_lokup P c l in
     by_cases (c == p.0) (λ e. rw e (always_some p.2)) λ e. rw e rest
 
 module _ (d : Dialect) (h : Head) (p : Prefixed d h) where
   abbrev Next : Head → Type 0
   Next j = Prefixed d j × (prefixCount j + flag j.rex ≤ prefixCount h + flag h.rex + 1)
 
-  abbrev legacyOnly : (l p66 p67 p3E : Bool) (r : Rep) (s : Option Seg) → Head
+  abbrev legacyOnly : (l p66 p67 p3E : Bol) (r : Rep) (s : Option Seg) → Head
   legacyOnly l p66 p67 p3E r s = record Head.empty {
     lock = l;
     prefix66 = p66;
@@ -171,7 +171,7 @@ module _ (d : Dialect) (h : Head) (p : Prefixed d h) where
     seg = s;
   }
 
-  new : {l p66 p67 p3E : Bool} {r : Rep} {s : Option Seg}
+  new : {l p66 p67 p3E : Bol} {r : Rep} {s : Option Seg}
       → (Dialect-is64Bit d ≡ true
           → (d.allSegments ≡ true) ⊎ ((s ≡ none) ⊎ ((s ≡ some fs) ⊎ (s ≡ some gs))))
       → (s ≡ some ds → p3E ≡ true)
@@ -227,7 +227,7 @@ module _ (d : Dialect) (h : Head) (p : Prefixed d h) where
   unfolding Head.withPrefix Head.withRex Head.empty Feed.bits prefixCount flag
   step c =
       always_if _ _ _ (λ e. always_some (withRex c e))
-        λ _. always_lookup Next c [
+        λ _. always_lokup Next c [
           (0xF0 # 8, _, new p.seg (p.ds, p.prefix3E) omega),
           (0xF2 # 8, _, new p.seg (p.ds, p.prefix3E) omega),
           (0xF3 # 8, _, new p.seg (p.ds, p.prefix3E) omega),
@@ -293,7 +293,7 @@ Prefixed-legacy d h h' bs rest p k c m n low len e =
         omega)
 
 pub feed_required :
-    (bs : List Byte) {α : Type 0} (ok : Bool) (k : Unit → Parser α) (x : α × List Byte)
+    (bs : List Byte) {α : Type 0} (ok : Bol) (k : Unit → Parser α) (x : α × List Byte)
     (e : Parser-feed (Parser.◌>>=◌ (Parser.require ok) k) bs ≡ some x)
     → (ok ≡ true) × (Parser-feed (k tt) bs ≡ some x)
 unfolding Parser-feed Parser.bind Parser.require
@@ -411,7 +411,7 @@ extension : (p q z : Byte)
 unfolding Feed.bits
 extension p q z = omega
 
-evex_allowed : (apx has : Bool) (p q : Byte)
+evex_allowed : (apx has : Bol) (p q : Byte)
     → (apx || (has && List.contains vectorMaps (Bits.field p 0 4))) ≡ true
     → (apx || Bits.bit q 2) ≡ true
     → (apx ≡ true)
@@ -503,7 +503,7 @@ module _ (d : Dialect) (h h' : Head) (bs rest : List Byte) (x : Byte) (p : Prefi
             (λ m. ends h _ _ _ (rw m at e₅) (map4_parsed q z c ok m, omega flag_false))
             λ m. ends h _ _ _ (rw m at e₅) (evex_parsed q z c ok m, omega flag_false)
 
-feed_if : {α A : Type 0} {x : α × List Byte} (b : Bool) (s t : Parser α) (bs : List Byte)
+feed_if : {α A : Type 0} {x : α × List Byte} (b : Bol) (s t : Parser α) (bs : List Byte)
     → Parser-feed (if b then s else t) bs ≡ some x
     → (b ≡ true → Parser-feed s bs ≡ some x → A)
     → (b ≡ false → Parser-feed t bs ≡ some x → A)
@@ -512,7 +512,7 @@ feed_if true s t bs e f g = f refl e
 feed_if false s t bs e f g = g refl e
 
 not_rejected :
-    {α : Type 0} {x : α × List Byte} (b : Bool) (cpu : CpuModel) (c p : Byte) (k : Parser α)
+    {α : Type 0} {x : α × List Byte} (b : Bol) (cpu : CpuModel) (c p : Byte) (k : Parser α)
     (bs : List Byte)
     → Parser-feed (Parser.bind (if b then rejectPrefix cpu c p else Parser.pure tt) λ _. k) bs
       ≡ some x

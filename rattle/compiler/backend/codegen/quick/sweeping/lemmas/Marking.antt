@@ -4,7 +4,7 @@
 -- Dead ends, labels and jumps.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, lop_fields
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.flat_ir.specs.Program use Program, is_label, op_at
 from Rattle.flat_ir.types use Kind, Op
@@ -28,9 +28,9 @@ from Rattle.flat_sweeping.specs.Midway use Heads, IsMidway, is_large, is_passed
 from Rattle.flat_sweeping.specs.Steps use
     Ends, Fixed, OnlyJumps, Row, View, absent, aimed, bound, cut_off, dead_end, forgotten, goal,
     jump_to, jumping, lengthened, nowhere, unreachable
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -59,7 +59,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
           λ apart. rw apart (rises.each life);
   }
 
-  pub stretches : (new : Ops) (test : Bool) (live : Row)
+  pub stretches : (new : Ops) (test : Bol) (live : Row)
       → is_barrier (new position) ≡ true
       → Rises old fixed.count position new v.end
           (cond test (lengthened fixed.count position live v.end) v.end)
@@ -71,8 +71,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
           is_end =
               past_barrier position (omega only) (inl (omega only, barrier))
                 λ _ inside. absurd (omega only inside);
-          spans = λ label start _ loop inside.
-              let kind = (loop_fields label (op_at old start) loop.starts).0 in
+          spans = λ label start _ lop inside.
+              let kind = (lop_fields label (op_at old start) lop.starts).0 in
               absurd (omega only (inside, is_variable, at.place));
           is_read = λ inside. absurd (omega only (inside, is_variable));
           is_open = inr is_variable;
@@ -86,7 +86,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} {Turns : Type 
   later_rise rises =
       (λ life inside. elim (rises.each life) [
         | inl same ↦ same
-        | inr (_, good) ↦ absurd (omega only (inside, good.is_open))
+        | inr (_, god) ↦ absurd (omega only (inside, god.is_open))
       ],
         λ life. omega only (rises.each life))
 
@@ -103,8 +103,8 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
         (op.kind ≡ Kind.Unreachable) × (is_inert op ≡ true)
         → (op ≡ here at) ⊎ (jumps (here at) ≡ true)
         → ¬ ((here at).kind ≡ Kind.Label)
-          × ¬ ((here at).kind ≡ Kind.Loop)
-          × ¬ ((here at).kind ≡ Kind.EndLoop)
+          × ¬ ((here at).kind ≡ Kind.Lop)
+          × ¬ ((here at).kind ≡ Kind.EndLop)
         → live ⊆ at.course.most position
           × ((number : ℕ) → live number ≡ true → position < v.end (fixed.count + number))
         → ((new : Ops) → Passes old fixed new lost position)
@@ -231,12 +231,12 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
               (cut_off fixed position (here at) (aimed fixed position (here at) v))
       cuts_off is_lost =
           let is_jump = only_jumps kind in
-          let (_, _, _, no_label, no_loop, no_end) =
+          let (_, _, _, no_label, no_lop, no_end) =
             jump_is_gone fixed position (here at) is_jump in
           elim (aim at is_jump).which [
             | inl (_, is_own, small, _) ↦ absurd (omega only (is_own, small, is_lost))
             | inr (ahead, lasts) ↦ rw ahead (
-                dies unreachable after (refl, refl) (inr is_jump) (no_label, no_loop, no_end)
+                dies unreachable after (refl, refl) (inr is_jump) (no_label, no_lop, no_end)
                   (after_is_within,
                     λ number is_live.
                       by_test (v.rows (here at).c number) (lasts number)
@@ -261,7 +261,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
           let is_jump = only_jumps kind in
           let it = aim at is_jump in
           let (reaches, small, within) = it.if_found found in
-          let (_, _, no_set, no_label, no_loop, no_end) = jump_is_gone fixed position op is_jump in
+          let (_, _, no_set, no_label, no_lop, no_end) = jump_is_gone fixed position op is_jump in
           let needs = at.trace.aim to in
           let next = going at.trace position to needs in
           let own = at_changed v.ops position (jump_to to) in
@@ -318,7 +318,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
                         let is_it : other ≡ position = omega only inside in
                         rw (is_it, own_way) it.is_aimed;
                     is_beyond = record {
-                      reaches = reaches_from_here at _ no_loop heads.is_ahead.reaches;
+                      reaches = reaches_from_here at _ no_lop heads.is_ahead.reaches;
                       fits = heads.is_ahead.fits;
                     };
                     slides = same_slide same heads.slides;
@@ -349,7 +349,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
                   ]);
               is_live = is_live;
               saves_live = λ label is_it. absurd (no_label (label_fields label op is_it).0);
-              loop_starts = λ _ never. absurd (no_loop never);
+              lop_starts = λ _ never. absurd (no_lop never);
               has_started = λ _ never. absurd (cc only (rw is_left at never));
               set_lasts = λ _ never. absurd (cc only (rw is_left at never));
               has_user = λ never. absurd (cc only (rw own at never));
@@ -365,7 +365,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
               stack_slots =
                   (omega only, at.lists.few_slots, λ never. absurd (cc only (rw is_left at never)));
               ascend = at.lists.ascend;
-              are_open = still_open at no_loop;
+              are_open = still_open at no_lop;
               has_open = still_listed at no_end;
             })
 
@@ -412,7 +412,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
         let same = same_left at.given at.course at.place leaves in
         let after_way = leaves.ways (suc position) omega ∙ way in
         let after_needs = leaves.needs (suc position) omega in
-        let no_loop : ¬ (op.kind ≡ Kind.Loop) = rw is_it (cc only) in
+        let no_lop : ¬ (op.kind ≡ Kind.Lop) = rw is_it (cc only) in
         let is_first = not v.at.is_dead && eqb v.at.ahead absent in
         let facts : ¬ (w.at.ahead ≡ absent)
             → Heads old (left fixed w) position w.at.ahead needs (next.aim w.at.ahead) =
@@ -433,7 +433,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
               record {
                 slides = past (rw (is_left, is_it) refl) (same_slide same heads.slides);
                 is_ahead = record {
-                  reaches = reaches_from_here at _ no_loop heads.is_ahead.reaches;
+                  reaches = reaches_from_here at _ no_lop heads.is_ahead.reaches;
                   fits = heads.is_ahead.fits;
                 };
                 fewer = rw same_aim heads.fewer;
@@ -504,7 +504,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
             is_live = rw own_needs at.course.is_within.0;
             saves_live = λ label is_label_here.
                 rw (sym (label_fields label op is_label_here).1, own_row) λ _ is_live. is_live;
-            loop_starts = λ _ never. absurd (no_loop never);
+            lop_starts = λ _ never. absurd (no_lop never);
             has_started = λ _ never. absurd (cc only (rw (is_left, is_it) at never));
             set_lasts = λ _ never. absurd (cc only (rw (is_left, is_it) at never));
             has_user = λ never. absurd (cc only (rw (is_here at, is_it) at never));
@@ -520,6 +520,6 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View}
             stack_slots = (omega only, at.lists.few_slots,
                 λ never. absurd (cc only (rw (is_left, is_it) at never)));
             ascend = at.lists.ascend;
-            are_open = still_open at no_loop;
+            are_open = still_open at no_lop;
             has_open = still_listed at (rw is_it (cc only));
           })

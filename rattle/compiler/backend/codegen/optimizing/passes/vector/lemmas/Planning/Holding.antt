@@ -18,7 +18,7 @@ from Rattle.vector.specs.Turns.Roles use
     RowCloses, Setting, StartUnder, Stepping, Steps, Widened, Yields, role_at
 from Rattle.vector.specs.Turns.Tied use Outer, Reads
 from Rattle.vector.specs.View use
-    Found, Free, carried_of, len_of, loop_of, row_at, row_of, rows_of, writes_after, writes_at,
+    Found, Free, carried_of, len_of, lop_of, row_at, row_of, rows_of, writes_after, writes_at,
     written_by
 from Rattle.vector.types use
     roles-Based as Based, roles-Indexed as Indexed, roles-Role as Role, roles-Roles as Roles,
@@ -83,13 +83,13 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → Holds f t S N area ρ₀ ρ n o x
       → Holds f t S N area ρ₀ ρ n' o x
   holds_later ρ n n' o (Role.Step start by) early h =
-      (Goes-later (loop_of f t) S N area ρ₀ n n' _ by o early h.0,
-        λ none. Fixed-later (loop_of f t) S N area ρ₀ n n' o _ early (h.1 none))
+      (Goes-later (lop_of f t) S N area ρ₀ n n' _ by o early h.0,
+        λ none. Fixed-later (lop_of f t) S N area ρ₀ n n' o _ early (h.1 none))
   holds_later ρ n n' o Role.Lane early h = tt
   holds_later ρ n n' o (Role.Sum nth of) early h = tt
   holds_later ρ n n' o Role.Other early h = tt
   holds_later ρ n n' o (Role.Paced phi start per ahead) early h =
-      (h.0, h.1, h.2, Goes-later (loop_of f t) S N area ρ₀ n n' _ _ o early h.3)
+      (h.0, h.1, h.2, Goes-later (lop_of f t) S N area ρ₀ n n' _ _ o early h.3)
 
   -- what ρ and ρ' share
   pub Holds-kept : (ρ ρ' : Regs) (m n : ℕ) (o : Operand) (x : Role)
@@ -113,12 +113,12 @@ mod _ (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ : Regs) where
       → RoleOf f t r a x
       → Holds f t S N area ρ₀ ρ n a x
   Holds-role r n m ρ (Operand.Imm c) x setting free reads is =
-      rw is (Goes-number (loop_of f t) S N area ρ₀ n c,
-        λ none. Fixed-number (loop_of f t) S N area ρ₀ n c)
+      rw is (Goes-number (lop_of f t) S N area ρ₀ n c,
+        λ none. Fixed-number (lop_of f t) S N area ρ₀ n c)
   Holds-role r n m ρ (Operand.Reg d) x setting free reads (inl (un, is)) =
       let same : ρ₀ d.id ≡ ρ d.id = setting.tied d.id (reads, inl un) in
-      rw (is, sym same) (Goes-kept (loop_of f t) S N area ρ₀ n d un,
-          λ none. Fixed-kept (loop_of f t) S N area ρ₀ n d un)
+      rw (is, sym same) (Goes-kept (lop_of f t) S N area ρ₀ n d un,
+          λ none. Fixed-kept (lop_of f t) S N area ρ₀ n d un)
   Holds-role r n m ρ (Operand.Reg d) x setting free reads (inr (u, writer, is)) =
       let early : u < n = elim (dec_lt u n) [
         | yes l ↦ l
@@ -253,9 +253,9 @@ aim_Gives f t r o o₁ o₂ o₃ a b i dst base_lines index_lines into base_unde
           → Setting f t (Stepping f t g H area ρ₀) N area ρ₀ r n o.nregs ρ
           → All (OfReg (Free f t n)) (of_addr a [])
           → All (OfReg (Reads f t)) (of_addr a [])
-          → BasePart (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n a.base
+          → BasePart (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n a.base
               (base_of area ρ₂ b.base) b.by
-            × IndexPart (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n a.index
+            × IndexPart (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n a.index
                 (index_of area ρ₂ i.index) i.by)
         base_lines index_lines
         (λ whole.
@@ -284,9 +284,9 @@ aim_Gives f t r o o₁ o₂ o₃ a b i dst base_lines index_lines into base_unde
         let x = base_of area ρ₂ b.base in
         let y = index_of area ρ₂ i.index in
         let none : of_ℤ w64 (pos 0) ≡ 0 = refl in
-        Aims-same (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n ((x + y) % 2 ^ 64)
+        Aims-same (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n ((x + y) % 2 ^ 64)
           (ρ₃ dst.id) (b.by + i.by) ((b.by + i.by) % 2 ^ 64) (no_disp a) (rw is omega) omega
-          (Aims-of (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n x y b.by i.by a bp ip)
+          (Aims-of (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n x y b.by i.by a bp ip)
 
 -- the row that takes phi reads it, and it comes from before the turn
 pub Outer-carried : (f : Func) (t : Turn) (n : ℕ) (phi : Reg)
@@ -316,12 +316,12 @@ carried_Gives f t r r' o o' held phi s by into =
         let tie : ρ₀ phi.id ≡ ρ phi.id =
           setting.tied phi.id (Outer-carried f t n phi low carried) in
         (rw (is, sym tie, sym same_d)
-            (Goes-carried (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n by d' phi at
+            (Goes-carried (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n by d' phi at
               (inl steps)),
           λ none.
             let still : Steps f t g phi.id 0 = rw none at steps in
             rw (is, sym tie, sym same_d)
-              (Fixed-carried (loop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n n d' phi at
+              (Fixed-carried (lop_of f t) (Stepping f t g H area ρ₀) N area ρ₀ n n d' phi at
                 (omega) (inl still)))
 
 -- what a move passes on
@@ -332,13 +332,13 @@ moved_Holds :
     → Holds f t S N area ρ₀ ρ n a x
     → Holds f t S N area ρ₀ ρ (suc n) (Operand.Reg d) x
 moved_Holds f t S N area ρ₀ ρ n d a (Role.Step start by) row h =
-    (Goes-moved (loop_of f t) S N area ρ₀ n n _ by d a row omega h.0,
-      λ none. Fixed-moved (loop_of f t) S N area ρ₀ n n d a _ row omega (h.1 none))
+    (Goes-moved (lop_of f t) S N area ρ₀ n n _ by d a row omega h.0,
+      λ none. Fixed-moved (lop_of f t) S N area ρ₀ n n d a _ row omega (h.1 none))
 moved_Holds f t S N area ρ₀ ρ n d a Role.Lane row h = tt
 moved_Holds f t S N area ρ₀ ρ n d a (Role.Sum nth of) row h = tt
 moved_Holds f t S N area ρ₀ ρ n d a Role.Other row h = tt
 moved_Holds f t S N area ρ₀ ρ n d a (Role.Paced phi start per ahead) row h =
-    (h.0, h.1, h.2, Goes-moved (loop_of f t) S N area ρ₀ n n _ _ d a row omega h.3)
+    (h.0, h.1, h.2, Goes-moved (lop_of f t) S N area ρ₀ n n _ _ d a row omega h.3)
 
 pub assumed_Holds :
     (f : Func) (t : Turn) (S : Stepper) (N area : ℕ) (ρ₀ ρ : Regs) (n : ℕ) (w : Width) (d a : Reg)
@@ -347,13 +347,13 @@ pub assumed_Holds :
     → Holds f t S N area ρ₀ ρ n (Operand.Reg a) x
     → Holds f t S N area ρ₀ ρ (suc n) (Operand.Reg d) x
 assumed_Holds f t S N area ρ₀ ρ n w d a (Role.Step start by) row h =
-    (Goes-assumed (loop_of f t) S N area ρ₀ n n _ by w d a row omega h.0,
-      λ none. Fixed-assumed (loop_of f t) S N area ρ₀ n n w d a _ row omega (h.1 none))
+    (Goes-assumed (lop_of f t) S N area ρ₀ n n _ by w d a row omega h.0,
+      λ none. Fixed-assumed (lop_of f t) S N area ρ₀ n n w d a _ row omega (h.1 none))
 assumed_Holds f t S N area ρ₀ ρ n w d a Role.Lane row h = tt
 assumed_Holds f t S N area ρ₀ ρ n w d a (Role.Sum nth of) row h = tt
 assumed_Holds f t S N area ρ₀ ρ n w d a Role.Other row h = tt
 assumed_Holds f t S N area ρ₀ ρ n w d a (Role.Paced phi start per ahead) row h =
-    (h.0, h.1, h.2, Goes-assumed (loop_of f t) S N area ρ₀ n n _ _ w d a row omega h.3)
+    (h.0, h.1, h.2, Goes-assumed (lop_of f t) S N area ρ₀ n n _ _ w d a row omega h.3)
 
 -- the row reads what it reads, and that is written before it
 pub Free-input : (f : Func) (t : Turn) (n : ℕ)

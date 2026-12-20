@@ -20,10 +20,10 @@ from Rattle.x64_layout_theory.specs.Running use
     Entered, EntriesAt, Finally, Finished, Follows, Grew, Here, Plain, Pushes, RspLowered, RspMoved,
     Runs, TableAt, TableRows, Tail, Written, here_in, homes, items_of
 from RattleIntegers.Integer use ℤ
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 use std.Option
@@ -71,7 +71,7 @@ pub in_count : (c : Items) (i : ℕ) (x : Item)
     → (i < c.nitems) × (get_elem? c.items i ≡ some x)
 in_count c i x e = by (ltb i c.nitems) refl
   where
-    by : (t : Bool) → ltb i c.nitems ≡ t → (i < c.nitems) × (get_elem? c.items i ≡ some x)
+    by : (t : Bol) → ltb i c.nitems ≡ t → (i < c.nitems) × (get_elem? c.items i ≡ some x)
     by true t =
         let small : i < c.nitems = lt_of_Passes-ltb i c.nitems (rw t tt) in
         (small, sym (take_at c.nitems c.items i small) ∙ e)
@@ -98,7 +98,7 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
   written_on c c' tables up below g w = record {
     block = λ full i l small at lt.
         let (code, found, runs) =
-          w.block (g.room full) i l small (sym (row_back i g omega) ∙ at) lt in
+          w.block (g.rom full) i l small (sym (row_back i g omega) ∙ at) lt in
         (code, found, λ h f. runs h (Finished-on g f));
   }
 
@@ -117,10 +117,10 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
     code = code;
     found = found;
     at = λ full.
-        let (count, at) = p.placed (plain.grew.room full) in
+        let (count, at) = p.placed (plain.grew.rom full) in
         (omega plain.grew.rows, row_back c.nitems plain.grew omega ∙ at);
     clean = λ full i x a b at.
-        let (count, here) = p.placed (plain.grew.room full) in plain.clean full i x omega b at;
+        let (count, here) = p.placed (plain.grew.rom full) in plain.clean full i x omega b at;
     runs = λ g h t f.
         let (count, here) = pushed_at p (Finished-on plain.grew h) in rw count at (runs g h t f);
   }
@@ -138,7 +138,7 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
           tables items → Follows n items next c.nitems → Here π L F n items (suc i) code.0 code.1
   in_Tail c tables next row i l full lt at below above tail = by (ltb row i) refl
     where
-      by : (t : Bool)
+      by : (t : Bol)
           → ltb row i ≡ t
           → (code : Code) × (get_elem? L.blocks l.id ≡ some code)
             × Finally c λ items.
@@ -173,16 +173,16 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
           → (i : ℕ) (l : Label) → i < c.nitems
           → get_elem? c.items i ≡ some (Item.Here l)
           → l.id < n
-          → (t : Bool) → ltb i row ≡ t
+          → (t : Bol) → ltb i row ≡ t
           → (code : Code) × (get_elem? L.blocks l.id ≡ some code)
             × Finally d λ items. tables items → Here π L F n items (suc i) code.0 code.1
       by full i l lt at below true e =
           let (code, found, runs) =
-            w.block (p.grew.room full) i l (lt_of_Passes-ltb i row (rw e tt)) at below in
+            w.block (p.grew.rom full) i l (lt_of_Passes-ltb i row (rw e tt)) at below in
           (code, found, λ g h. runs g (Finished-on p.grew h))
       by full i l lt at below false e =
           let (code, found, runs) =
-            in_Tail c tables (some b.id) row i l (p.grew.room full) lt at below
+            in_Tail c tables (some b.id) row i l (p.grew.rom full) lt at below
               (le_of_Passes-not-ltb i row (rw e tt)) tail in
           (code, found,
             λ g h t.
@@ -203,7 +203,7 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
           → (i : ℕ) (l : Label) → i < c.nitems
           → get_elem? c.items i ≡ some (Item.Here l)
           → l.id < n
-          → (t : Bool) → ltb i row ≡ t
+          → (t : Bol) → ltb i row ≡ t
           → (code : Code) × (get_elem? L.blocks l.id ≡ some code)
             × Finally c λ items. tables items → Here π L F n items (suc i) code.0 code.1
       by full i l lt at below true e = w.block full i l (lt_of_Passes-ltb i row (rw e tt)) at below
@@ -227,16 +227,16 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
     stands = λ k b e.
         let (x, item, one, way, below) = entry k b e in
         let (j, here) = h.stand.named (suc row + k) x.id (Item.Entry t x) item (inr refl) in
-        let home = home_at n h.stand x j below here in rw (← one, ← stood x j home) here;
+        let home = home_at n h.stand x j below here in rw (← one, ← stod x j home) here;
     leads = λ k b e.
         let (x, item, one, way, below) = entry k b e in
         let (j, here) = h.stand.named (suc row + k) x.id (Item.Entry t x) item (inr refl) in
         let home = home_at n h.stand x j below here in
-        rw (← one, ← stood x j home) (landed π L F n (items_of g) (At.falls home) way);
+        rw (← one, ← stod x j home) (landed π L F n (items_of g) (At.falls home) way);
   }
     where
       full : c.full ≡ false
-      full = h.grew.room h.room
+      full = h.grew.rom h.rom
 
       to : ℕ → Label
       to k = entry_of (get_or (items_of g) (suc row + k) (Item.Here t))
@@ -259,10 +259,10 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
                 (get_or_at (items_of g) (suc row + k) (Item.Here t) (Item.Entry t x) item)),
             way, below)
 
-      stood : (x : Label) (j : ℕ)
+      stod : (x : Label) (j : ℕ)
           → homes n (items_of g) x.id ≡ some j
           → j ≡ Option.get_or (homes n (items_of g) x.id) 0
-      stood x j home = rw home refl
+      stod x j home = rw home refl
 
 -- what a search for a label found
 Here-found : (xs : List Item) (i l p : ℕ) → here_in i xs l ≡ some p → Standing xs i l p
@@ -282,7 +282,7 @@ Here-found (Item.Entry y z ∷ xs) i l p e =
     later (Item.Entry y z) xs i l p (Here-found xs (suc i) l p e)
 Here-found (Item.Here y ∷ xs) i l p e = by (eqb y.id l) refl (Here-found xs (suc i) l p)
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → eqb y.id l ≡ t
         → (here_in (suc i) xs l ≡ some p → Standing xs (suc i) l p)
         → Standing (Item.Here y ∷ xs) i l p
@@ -300,7 +300,7 @@ pub home_found : (n b i : ℕ) (items : List Item)
     → (b < n) × ((y : Label) × (get_elem? items i ≡ some (Item.Here y)) × (y.id ≡ b))
 home_found n b i items e = by (ltb b n) refl
   where
-    by : (t : Bool)
+    by : (t : Bol)
         → ltb b n ≡ t
         → (b < n) × ((y : Label) × (get_elem? items i ≡ some (Item.Here y)) × (y.id ≡ b))
     by true t =
@@ -324,7 +324,7 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
       → (b i : ℕ) → homes n (items_of c) b ≡ some i
       → (code : Code) × (get_elem? L.blocks b ≡ some code)
         × IsHome π L (items_of c) F (homes n (items_of c)) i code
-  blocks_at c tables up h w clean stood b i home =
+  blocks_at c tables up h w clean stod b i home =
       let (small, (y, at, one)) = home_found n b i (items_of c) home in
       let (below, at') = in_count c i (Item.Here y) at in
       by small y at at' one below (ltb i up) refl
@@ -335,14 +335,14 @@ mod _ (π : ℕ → Places) (L : Graph) (F : Layout) (n : ℕ) where
           → get_elem? c.items i ≡ some (Item.Here y)
           → y.id ≡ b
           → i < c.nitems
-          → (t : Bool) → ltb i up ≡ t
+          → (t : Bol) → ltb i up ≡ t
           → (code : Code) × (get_elem? L.blocks b ≡ some code)
             × IsHome π L (items_of c) F (homes n (items_of c)) i code
       by small y at at' one below true t =
           let (code, found, runs) =
-            w.block h.room i y (lt_of_Passes-ltb i up (rw t tt)) at'
+            w.block h.rom i y (lt_of_Passes-ltb i up (rw t tt)) at'
               (subst (λ v. v < n) (sym one) small) in
-          (code, subst (λ v. get_elem? L.blocks v ≡ some code) one found, (y, at, runs c h stood))
+          (code, subst (λ v. get_elem? L.blocks v ≡ some code) one found, (y, at, runs c h stod))
       by small y at at' one below false t =
           absurd (omega (clean i y (le_of_Passes-not-ltb i up (rw t tt)) below at', one))
 
@@ -353,9 +353,9 @@ pub table_on : {L : Graph} {n : ℕ} {c c' : Items} {t : Label} {ls : List ℕ} 
     → TableRows L n c' t ls row
 table_on {c = c} {c' = c'} {row = row} g r = record {
   here =
-      λ full. let (small, at) = r.here (g.room full) in (omega g.rows, row_back row g small ∙ at);
+      λ full. let (small, at) = r.here (g.rom full) in (omega g.rows, row_back row g small ∙ at);
   rows = λ full k b e.
-      let (x, small, at, way, below) = r.rows (g.room full) k b e in
+      let (x, small, at, way, below) = r.rows (g.rom full) k b e in
       (x, omega g.rows, row_back (suc row + k) g small ∙ at, way, below);
 }
 
@@ -380,7 +380,7 @@ entries_next {L} {n} {c₀} {c} {c'} {t} ls k b x r count p at way below = recor
     by :
         c'.full ≡ false
         → (q b' : ℕ) → get_elem? (take (k + 1) ls) q ≡ some b'
-        → (s u : Bool) → ltb q k ≡ s
+        → (s u : Bol) → ltb q k ≡ s
         → ltb q (k + 1) ≡ u
         → (y : Label) × (c₀.nitems + q < c'.nitems)
           × (get_elem? c'.items (c₀.nitems + q) ≡ some (Item.Entry t y))
@@ -390,13 +390,13 @@ entries_next {L} {n} {c₀} {c} {c'} {t} ls k b x r count p at way below = recor
         let g = p.grew in
         let small : q < k = lt_of_Passes-ltb q k (rw ts tt) in
         let (y, lt, here, w, yb) =
-          r.rows (g.room full) q b' (take_at k ls q small ∙ sym (take_at (k + 1) ls q omega) ∙ e) in
+          r.rows (g.rom full) q b' (take_at k ls q small ∙ sym (take_at (k + 1) ls q omega) ∙ e) in
         (y, omega g.rows, row_back (c₀.nitems + q) g lt ∙ here, w, yb)
     by full q b' e false true ts tu =
         let one : q ≡ k =
           omega (le_of_Passes-not-ltb q k (rw ts tt), lt_of_Passes-ltb q (k + 1) (rw tu tt)) in
         let (n', here) = p.placed full in
-        let cn = count (p.grew.room full) in
+        let cn = count (p.grew.rom full) in
         let e' : get_elem? (take (k + 1) ls) k ≡ some b' = rw one at e in
         let same : b ≡ b' = some-injective b b' (sym at ∙ sym (take_at (k + 1) ls k omega) ∙ e') in
         let pos : c.nitems ≡ c₀.nitems + q = cn ∙ rw one refl in
@@ -413,9 +413,9 @@ pub table_of : {L : Graph} {n : ℕ} {c d c' : Items} {t : Label} {ls : List ℕ
     → TableRows L n c' t ls c.nitems
 table_of {c = c} {d = d} {c' = c'} p g r = record {
   here = λ full.
-      let (count, at) = p.placed (g.room full) in (omega g.rows, row_back c.nitems g omega ∙ at);
+      let (count, at) = p.placed (g.rom full) in (omega g.rows, row_back c.nitems g omega ∙ at);
   rows = λ full k b e.
-      let (count, at₀) = p.placed (g.room full) in
+      let (count, at₀) = p.placed (g.rom full) in
       let (x, small, at, way, below) = r.rows full k b e in
       (x, rw count at small, rw count at at, way, below);
 }
@@ -457,17 +457,17 @@ Opens-plain c c' ps n s first moved small g h =
 pub Lowered-plain : {m : ℕ} {c c' : Items} → RspLowered c c' → Plain m c c'
 Lowered-plain l = Plain-then (Plain-push l.copy tt λ _. tt) (
     Plain-then (Plain-push l.round tt λ _. tt)
-      (Plain-then (rsp_plain l.room) (Plain-push l.keep tt λ _. tt)))
+      (Plain-then (rsp_plain l.rom) (Plain-push l.keep tt λ _. tt)))
 
 -- the four lines stand first
 pub Lowered-rows : {c c' : Items} → c.nitems ≡ 0 → RspLowered c c' → c'.full ≡ false → c'.nitems ≡ 4
-Lowered-rows zero₀ l room =
-    let f₃ = l.keep.grew.room room in
-    let f₂ = (moved_grew l.room).room f₃ in
-    let f₁ = l.round.grew.room f₂ in
+Lowered-rows zero₀ l rom =
+    let f₃ = l.keep.grew.rom rom in
+    let f₂ = (moved_grew l.rom).rom f₃ in
+    let f₁ = l.round.grew.rom f₂ in
     let n₁ = (l.copy.placed f₁).0 in
     let n₂ = (l.round.placed f₂).0 in
-    let n₃ = ((moved_once omega l.room).2.placed f₃).0 in let n₄ = (l.keep.placed room).0 in omega
+    let n₃ = ((moved_once omega l.rom).2.placed f₃).0 in let n₄ = (l.keep.placed rom).0 in omega
 
 Begins-lowered : (c c' : Items) (ps : List Where)
     → c.nitems ≡ 0
@@ -476,11 +476,11 @@ Begins-lowered : (c c' : Items) (ps : List Where)
     → Finally c' λ items. Begins items ps true 4
 Begins-lowered c c' ps zero₀ l spares g h =
     let h₃ = Finished-on l.keep.grew h in
-    let h₂ = Finished-on (moved_grew l.room) h₃ in
+    let h₂ = Finished-on (moved_grew l.rom) h₃ in
     let h₁ = Finished-on l.round.grew h₂ in
     let (n₁, at₁) = pushed_at l.copy h₁ in
     let (n₂, at₂) = pushed_at l.round h₂ in
-    let (z, value, moved) = moved_once omega l.room in
+    let (z, value, moved) = moved_once omega l.rom in
     let (n₃, at₃) = pushed_at moved h₃ in
     let (n₄, at₄) = pushed_at l.keep h in
     let one : l.d₁.nitems ≡ 1 = omega in
@@ -496,7 +496,7 @@ Begins-lowered c c' ps zero₀ l spares g h =
       (rw three at at₄)
 
 -- the code before the frame is made, and the row where it ends
-abbrev pub Begun : Items → Items → Bool → Type 0
+abbrev pub Begun : Items → Items → Bol → Type 0
 Begun c b lowered =
     Plain c.nlabels c b
     × ((ps : List Where) → Each (Spares 0) ps → Finally b λ items. Begins items ps lowered b.nitems)
@@ -507,9 +507,9 @@ Begun-at_once c zero₀ = (Plain-here c.nlabels c, λ ps spares g h. rw zero₀ 
 pub Begun-lowered : (c b : Items) → c.nitems ≡ 0 → RspLowered c b → Begun c b true
 Begun-lowered c b zero₀ l = (Lowered-plain l,
     λ ps spares g h.
-      rw (Lowered-rows zero₀ l (h.grew.room h.room)) (Begins-lowered c b ps zero₀ l spares g h))
+      rw (Lowered-rows zero₀ l (h.grew.rom h.rom)) (Begins-lowered c b ps zero₀ l spares g h))
 
-pub Entered-plain : (c b c' : Items) (lowered : Bool) (n : ℕ)
+pub Entered-plain : (c b c' : Items) (lowered : Bol) (n : ℕ)
     → Begun c b lowered
     → RspMoved b c' AluOp.Sub n
     → n < 2 ^ 31

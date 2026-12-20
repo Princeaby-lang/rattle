@@ -15,7 +15,7 @@ from RattleLanguage.Bytes use Bytes, from_list, overwrite, range, read_number
 from RattleLanguage.Layout.Scalars use is_byte
 from RattleLanguage.MemoryOp use MemoryOp, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, is_some
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use acquire_release, seq_cst
 from RattleLanguage.Target use Target, signed_word
 from RattleLanguage.Value use Pointer, Value, byte, fits, no_provenance
@@ -33,13 +33,13 @@ from RattleMachine.World use
     needs_a_number, perform, perform_atomic, perform_plain, plain_access, reads, send_buffers,
     skips_nothing_fenced, start_call, written
 from RattleMemory.Memory use MemoryChoice, ThreadId, load_bytes, perform_memory, store_bytes
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, assume, assumed, done, require, required, undefined, ◌>>=◌
 from RattleMemory.ThreadLocals use own_copy
 from RattleTrees.Node use op
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, get_or, length, set, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -66,7 +66,7 @@ inserted _ (suc _) _ [] fresh _ = (fresh, tt)
 inserted count (suc n) new (_ ∷ rest) fresh below =
     (below.0, inserted count n new rest fresh below.1)
 
-either : (count : ℕ) (b : Bool) (first second : List Message)
+either : (count : ℕ) (b : Bol) (first second : List Message)
     → Below count first
     → Below count second
     → Below count (cond b first second)
@@ -125,7 +125,7 @@ still_made :
 still_made _ {result = done _} it = gives it.holds.0
 still_made _ _ = record { holds = tt }
 
-after_learning : (me : ThreadId) (new : Access) (b : Bool) (view : View) (history : History)
+after_learning : (me : ThreadId) (new : Access) (b : Bol) (view : View) (history : History)
     → Made history
     → Gives (record_access me new (cond b (learn me view history) history)) (Grown history)
 after_learning me new true view history made = recording me new (learn me view history) made
@@ -300,8 +300,8 @@ mod _ (target : Target) (me : ThreadId) where
       after _ _ (plain_keeps (load first.start first.size 1) tt world made) λ header held.
         let list = row.list header.0 operands in
         after _ _ (plain_keeps (load list.start list.size 1) tt header.1 held) λ loaded kept.
-          skipping (required (row.footprint header.0 loaded.0 operands)) _ λ footprint.
-            after _ _ (sending_keeps junk footprint.sent loaded.1 kept)
+          skipping (required (row.fotprint header.0 loaded.0 operands)) _ λ fotprint.
+            after _ _ (sending_keeps junk fotprint.sent loaded.1 kept)
               λ sent still. skipping (require (row.accepts sent.0)) _ λ _. gives still
 
 abbrev AllMade : State → Type 0

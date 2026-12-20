@@ -15,7 +15,7 @@ use walk::Preorder;
 
 impl<'a> Search<'a> {
     /// Apart from the witnesses that it rests on.
-    pub(super) fn holds_at_any_lifetime(&mut self, witness: Ty) -> bool
+    pub(super) fn holds_at_any_lifetime(&mut self, witness: Ty) -> bol
         ensures { self.new.stated_count ≡ self.old.stated_count }
     {
         match self.types.head(witness) {
@@ -47,7 +47,7 @@ impl<'a> Search<'a> {
     }
 
     /// A bound like `Guard<'static, T>: Send` is on a type that no value need have, so it implies nothing.
-    fn has_general_premises(&self, id: ItemId, witness: Ty) -> bool {
+    fn has_general_premises(&self, id: ItemId, witness: Ty) -> bol {
         let Some(item) = self.items.find(id) else {
             return false;
         };
@@ -64,7 +64,7 @@ impl<'a> Search<'a> {
         true
     }
 
-    fn are_static(&mut self, types: &[Ty]) -> bool
+    fn are_static(&mut self, types: &[Ty]) -> bol
         ensures { self.new.stated_count ≡ self.old.stated_count }
     {
         let (mut walk, mut closures) = (Preorder::over(types), HashSet::new());
@@ -87,7 +87,7 @@ impl<'a> Search<'a> {
     }
 
     /// Apart from its children, and from what it captures.
-    fn is_static(&self, ty: Ty) -> bool {
+    fn is_static(&self, ty: Ty) -> bol {
         match self.types.head(ty) {
             Head::Parameter(index) => is_static_parameter(self.item, index as usize),
             Head::Closure(_) | Head::AsyncBlock(_) => has_static_parameters(self.item),
@@ -146,16 +146,16 @@ fn arguments_of(table: &Table, bound: Ty) -> Option<&[Ty]> {
     table.children_at(bound).get(1..)
 }
 
-fn is_written(item: &Item) -> bool {
+fn is_written(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Impl(it) if it.origin() == Origin::Written)
 }
 
-fn names_a_lifetime(table: &Table, ty: Ty) -> bool {
+fn names_a_lifetime(table: &Table, ty: Ty) -> bol {
     !table.has(ty) || table.any_part(ty, |part| !table.lifetimes_at(part).is_empty())
 }
 
 /// Whether the impl's type has this bound itself, as one with a field `&'a T` has `T: 'a`.
-fn is_types_own(items: &Items, table: &Table, it: &Impl, bound: Outlives) -> bool {
+fn is_types_own(items: &Items, table: &Table, it: &Impl, bound: Outlives) -> bol {
     let self_ty = it.self_ty();
     if table.has(self_ty)
         && let Head::Named(id) = table.head_at(self_ty)
@@ -171,8 +171,8 @@ fn is_types_own(items: &Items, table: &Table, it: &Impl, bound: Outlives) -> boo
     false
 }
 
-/// Subtyping can shorten a value's `T`, so `T: 'a` stands only if it can shorten `'a` too.
-fn can_shorten(named: &Item, bound: Outlives) -> bool {
+/// Subtyping can shorten a value's `T`, so `T: 'a` stands only if it can shorten `'a` to.
+fn can_shorten(named: &Item, bound: Outlives) -> bol {
     let (Outlives::Lifetime { shorter, .. } | Outlives::Type(_, shorter)) = bound;
     let (ItemKind::Type(definition), Lifetime::Declared(index)) = (named.kind(), shorter) else {
         return false;
@@ -202,7 +202,7 @@ fn declared_for(arguments: &[Lifetime], argument: Lifetime) -> Option<Lifetime> 
     Some(Lifetime::Declared(to_u32(position)))
 }
 
-fn has_static_parameters(item: &Item) -> bool {
+fn has_static_parameters(item: &Item) -> bol {
     for index in 0..item.generics().parameters().len() {
         if !is_static_parameter(item, index) {
             return false;
@@ -212,7 +212,7 @@ fn has_static_parameters(item: &Item) -> bool {
 }
 
 /// A witness or a constant has no lifetime of its own.
-fn is_static_parameter(item: &Item, index: usize) -> bool {
+fn is_static_parameter(item: &Item, index: usize) -> bol {
     let generics = item.generics();
     match generics.parameters().get(index) {
         Some(Parameter::Type(_)) => {

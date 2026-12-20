@@ -14,11 +14,11 @@ from Rattle.assembler.types use
 from Rattle.mir.specs.Meaning use operand_of, project, ty_of
 from Rattle.mir.types use
     rvalue-Operand as Value-Operand, rvalue-Projection as Projection, ty-Ty as Written-Ty
-from Rattle.x64_backend.specs.Emits use Agrees, HasRoom
+from Rattle.x64_backend.specs.Emits use Agrees, HasRom
 from Rattle.x64_backend.specs.Lemmas.Inner use goes_on
 from Rattle.x64_backend.specs.Places use
     CopyRest, Follow, Locate, TestTags, Walk, any_field, form_at, known_at, known_from,
-    last_address, last_known, last_path, lays_out_root
+    last_address, last_known, last_path, lays_out_rot
 from Rattle.x64_backend.specs.Statements.Inner use Rest
 from Rattle.x64_backend.specs.Types.Codegen use Codegen
 from Rattle.x64_backend.types use place-Known as Known
@@ -29,16 +29,16 @@ use Rattle.x64_refinement.specs.Internal.Place as Whole
 from Rattle.x64_refinement.specs.Internal.Place use
     AddOffset, AddPath, ClosedPlace, PlaceCode, PlaceFrom, Steps, TestTag, WriteFields,
     address_from, closed_address, closed_known, has_field, is_projected, is_type_of, known_of,
-    known_path, known_shape, path_of, root_ty
+    known_path, known_shape, path_of, rot_ty
 from Rattle.x64_refinement.specs.Internal.Statement.Placed use FieldAt, FieldsAt
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     Operand, Place, Ty, deref, element_of, field_of, further, generic, unaligned
 from RattleTables.Requests use FieldPath
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 use std.Option as Maybe
 from std.Option use none, some
@@ -51,7 +51,7 @@ mod _ (plan : Plan) where
   abbrev pub Emitted : (old new : Codegen) → Fragment → Type 0
   Emitted old new fragment =
       (new ≡ record old { asm = new.asm; table = new.table })
-      × (HasRoom plan new → HasRoom plan old × Appends old.asm new.asm fragment)
+      × (HasRom plan new → HasRom plan old × Appends old.asm new.asm fragment)
 
   pub still_agrees : (old new : Codegen)
       → (new ≡ record old { asm = new.asm; table = new.table })
@@ -65,8 +65,8 @@ mod _ (plan : Plan) where
       → Emitted a c (First ▹ Rest)
   in_turn a b c first rest =
       (subst (λ (it : Codegen). c ≡ record it { asm = c.asm; table = c.table }) first.0 rest.0,
-        λ has_room.
-          let later = rest.1 has_room in
+        λ has_rom.
+          let later = rest.1 has_rom in
           let earlier = first.1 later.0 in (earlier.0, earlier.1 ▸ later.1))
 
 -- ## Copies
@@ -115,21 +115,21 @@ copy_done draft to from size done is_done = weaken appends_nothing λ at start s
 
 -- ## Projections
 
-stays_laid_out : (projections : List Projection) → lays_out_root true projections ≡ true
+stays_laid_out : (projections : List Projection) → lays_out_rot true projections ≡ true
 stays_laid_out [] = refl
 stays_laid_out (Projection.Unaligned ∷ rest) = stays_laid_out rest
 stays_laid_out (_ ∷ _) = refl
 
-root_ty-project : (place : Place) (projections : List Projection)
-    → root_ty (project place projections) ≡ root_ty place
-root_ty-project _ [] = refl
-root_ty-project _ (Projection.Unaligned ∷ rest) = root_ty-project _ rest
-root_ty-project _ (_ ∷ rest) = root_ty-project _ rest
+rot_ty-project : (place : Place) (projections : List Projection)
+    → rot_ty (project place projections) ≡ rot_ty place
+rot_ty-project _ [] = refl
+rot_ty-project _ (Projection.Unaligned ∷ rest) = rot_ty-project _ rest
+rot_ty-project _ (_ ∷ rest) = rot_ty-project _ rest
 
 path_of-project : (place : Place) (projections : List Projection)
     → (path_of (project place projections) ≡ last_path (path_of place) projections)
       × (has_field (project place projections) ≡ any_field (has_field place) projections)
-      × (is_projected (project place projections) ≡ lays_out_root (is_projected place) projections)
+      × (is_projected (project place projections) ≡ lays_out_rot (is_projected place) projections)
 path_of-project _ [] = (refl, refl, refl)
 path_of-project place (Projection.Unaligned ∷ rest) = path_of-project (unaligned place) rest
 path_of-project place (Projection.Field variant index ∷ rest) =
@@ -210,31 +210,31 @@ mod _ (plan : Plan) (base : Register) where
   not_one _ [ _ ] never _ _ _ _ = absurd (never refl)
   not_one _ (_ ∷ _ ∷ _) _ _ _ _ code = code
 
-  mod _ (lays_out : Bool) (pointer : Operand) (projections : List Projection) where
-    pub record IsWholePlace (root : Maybe.Option ShapeId) (ty : Ty) (place : Place)
+  mod _ (lays_out : Bol) (pointer : Operand) (projections : List Projection) where
+    pub record IsWholePlace (rot : Maybe.Option ShapeId) (ty : Ty) (place : Place)
         (found : Address) (last : Whole.Known) (Code : Fragment) : Type 0 where
-      pub address : found ≡ address_from plan root base place
-      pub known : last ≡ Whole.known_from plan root ty place
+      pub address : found ≡ address_from plan rot base place
+      pub known : last ≡ Whole.known_from plan rot ty place
       pub code : (at : Placement) (from to : ℕ)
           → Code at from to
-          → PlaceFrom plan root ty base place lays_out at from to
+          → PlaceFrom plan rot ty base place lays_out at from to
 
     abbrev pub Locates : Ty → Address → Whole.Known → Fragment → Type 0
     Locates ty =
         let place = project (deref pointer ty) projections in
-        IsWholePlace (plan.shapes.shape (root_ty place)) (root_ty place) place
+        IsWholePlace (plan.shapes.shape (rot_ty place)) (rot_ty place) place
 
-    by_root :
-        (ty : Ty) (root : Maybe.Option ShapeId) {found : Address} {last : Whole.Known}
+    by_rot :
+        (ty : Ty) (rot : Maybe.Option ShapeId) {found : Address} {last : Whole.Known}
         {Code : Fragment}
-        → plan.shapes.shape ty ≡ root
-        → IsWholePlace root ty (project (deref pointer ty) projections) found last Code
+        → plan.shapes.shape ty ≡ rot
+        → IsWholePlace rot ty (project (deref pointer ty) projections) found last Code
         → Locates ty found last Code
-    by_root ty _ {found} {last} {Code} is_root whole =
+    by_rot ty _ {found} {last} {Code} is_rot whole =
         let place = project (deref pointer ty) projections in
         subst⁻¹ (λ it. IsWholePlace (plan.shapes.shape it) it place found last Code)
-          (root_ty-project (deref pointer ty) projections)
-          (subst⁻¹ (λ it. IsWholePlace it ty place found last Code) is_root whole)
+          (rot_ty-project (deref pointer ty) projections)
+          (subst⁻¹ (λ it. IsWholePlace it ty place found last Code) is_rot whole)
 
     pub closed_place : (ty : Ty) (shape : ShapeId)
         → plan.shapes.shape ty ≡ some shape
@@ -250,7 +250,7 @@ mod _ (plan : Plan) (base : Register) where
               (last_known plan first projections)
               (LoadScalar plan base pointer ▹ Follow plan base (above base 0) first projections))
           (ap known_of has_shape)
-          (by_root ty (some shape) has_shape (record {
+          (by_rot ty (some shape) has_shape (record {
             address = (ends_at (deref pointer ty) projections).0;
             known = (ends_at (deref pointer ty) projections).1;
             code = λ at start stop code.
@@ -261,11 +261,11 @@ mod _ (plan : Plan) (base : Register) where
     pub open_place : (term : ℕ)
         → plan.shapes.shape (generic term) ≡ none
         → Locates (generic term) (above base 0) (known_path term (last_path [] projections)) (
-            Locate plan base pointer term projections (lays_out || lays_out_root false projections))
+            Locate plan base pointer term projections (lays_out || lays_out_rot false projections))
     open_place term is_open =
-        let root = deref pointer (generic term) in
-        let (has_path, has_fields, projects) = path_of-project root projections in
-        by_root (generic term) none is_open (record {
+        let rot = deref pointer (generic term) in
+        let (has_path, has_fields, projects) = path_of-project rot projections in
+        by_rot (generic term) none is_open (record {
           address = refl;
           known = ap (known_path term) (sym has_path);
           code = λ at _ _ code. record {
@@ -274,14 +274,14 @@ mod _ (plan : Plan) (base : Register) where
             rest = record {
               middle = code.rest.middle;
               first =
-                  walks term root projections at _ code.rest.first.middle _ code.rest.first.first
+                  walks term rot projections at _ code.rest.first.middle _ code.rest.first.first
                     code.rest.first.rest;
               rest = rw (has_path, has_fields) code.rest.rest;
             };
           };
         })
 
-mod _ (plan : Plan) (base : Register) (lays_out : Bool) (pointer : Operand)
+mod _ (plan : Plan) (base : Register) (lays_out : Bol) (pointer : Operand)
     (projections : List Projection) where
   pub emitted_place :
       (old new : Codegen) (ty : Ty) {found : Address} {last : Whole.Known} {Code : Fragment}
@@ -289,7 +289,7 @@ mod _ (plan : Plan) (base : Register) (lays_out : Bool) (pointer : Operand)
       → Emitted plan old new Code
       → Emitted plan old new (PlaceCode plan base (project (deref pointer ty) projections) lays_out)
   emitted_place _ _ _ whole all =
-      (all.0, λ has_room. ((all.1 has_room).0, weaken (all.1 has_room).1 whole.code))
+      (all.0, λ has_rom. ((all.1 has_rom).0, weaken (all.1 has_rom).1 whole.code))
 
 pub form_at-eq : (terms : List Mir.Term) (position : ℕ)
     → bind (get_elem? terms position) form_of ≡ form_at terms position

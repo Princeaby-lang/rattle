@@ -45,7 +45,7 @@ use mathlib.Algebra.Ring.Defs.CommRing
 use mathlib.Algebra.Ring.Equiv.RingEquiv
 use mathlib.Algebra.Ring.Hom.Defs.RingHom
 from mathlib.Algebra.Ring.PUnit use PUnit-comm_ring
-from mathlib.Base.Codes use Bool-coded, ℕ_coded
+from mathlib.Base.Codes use Bol-coded, ℕ_coded
 from mathlib.Base.Real.Cut use Real-coded
 from mathlib.Base.Std.Equivs use equiv_left, equiv_right
 from mathlib.Base.Steps use in_all₂
@@ -456,7 +456,7 @@ mod TensorProduct where
     pub from mathlib.LinearAlgebra.TensorProduct.Defs.TensorProduct.CompatibleSMul use
         is_scalar_tower
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.Types.Basic use types
   pub from mathlib.Algebra.Group.Action.Defs use MulAction-to_semigroup_action
   pub from mathlib.CategoryTheory.Monoidal.Closed.Basic use MonoidalClosed, ihom
@@ -1632,7 +1632,7 @@ pub mod Rep where
 
   abbrev pub forget {ℓ κ μ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃sk : Semiring k⦄ ⦃mG : Monoid G⦄
-      → Repᶜ {ℓ, κ, μ} k G ⥤ Root.types {μ}
+      → Repᶜ {ℓ, κ, μ} k G ⥤ Rot.types {μ}
   forget k G = forget⟨ concrete_category ⟩
 
   mod _ {ℓ κ} {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃sk : Semiring k⦄
@@ -1749,7 +1749,7 @@ pub mod Representation where
 pub mod Rep where
   instance pub reflects_isomorphisms_forget {ℓ κ μ} :
       {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃sk : Semiring k⦄ ⦃mG : Monoid G⦄
-      → Functor.ReflectsIsomorphisms ⦃𝒟 = Root.types⦄ (forget {ℓ, κ, μ} k G)
+      → Functor.ReflectsIsomorphisms ⦃𝒟 = Rot.types⦄ (forget {ℓ, κ, μ} k G)
   unfolding DFunLike.coe Rep-V mk_iso
   reflects_isomorphisms_forget {k} ⦃ck⦄ {G} ⦃cG⦄ =
       let instance i = mathlib.CategoryTheory.Types.Basic.types {μ} in
@@ -2239,7 +2239,7 @@ pub mod Rep where
     pub of_mul_distrib_mul_action-ρ_apply_apply : (g : M) (a : Additive G)
         → ⟦ Rep-ρ (of_mul_distrib_mul_action M G) ⟧ʳ g (V-wrap a)
           ≡ V-wrap (Additive.of_mul·
-              (g •⟨ Root.MulAction-to_semigroup_action.to_smul ⟩ Additive.to_mul· a))
+              (g •⟨ Rot.MulAction-to_semigroup_action.to_smul ⟩ Additive.to_mul· a))
     unfolding DFunLike.coe MulDistribMulAction.to_monoid_end MulEquiv.monoid_end ρ-cast
         Representation.of_mul_distrib_mul_action add_monoid_end_ring_equiv_int
     of_mul_distrib_mul_action-ρ_apply_apply g a = refl
@@ -4211,8 +4211,8 @@ pub mod Rep where
     monoidal_closed-hom_equiv_naturality_right A _ _ _ _ _ =
         in_eq (hom_ext unfold CategoryStruct-comp DFunLike.coe Rep-V in refl)
 
-    instance abbrev pub monoidal_closed : Root.MonoidalClosed (Repᶜ {ℓ, κ, ℓ} k G)
-    monoidal_closed = Root.MonoidalClosed.of_defaults λ A. record {
+    instance abbrev pub monoidal_closed : Rot.MonoidalClosed (Repᶜ {ℓ, κ, ℓ} k G)
+    monoidal_closed = Rot.MonoidalClosed.of_defaults λ A. record {
       right_adj = ihom A;
       adj = Adjunction.mk_of_hom_equiv (record {
         hom_equiv = tensor_hom_equiv A;
@@ -4222,7 +4222,7 @@ pub mod Rep where
     }
 
     pub ihom-obj-ρ_def :
-        (A B : Rep {ℓ, κ, ℓ} k G) → Rep-ρ ((Root.ihom (Repᶜ k G) A).obj B) ≡ Rep-ρ ((ihom A).obj B)
+        (A B : Rep {ℓ, κ, ℓ} k G) → Rep-ρ ((Rot.ihom (Repᶜ k G) A).obj B) ≡ Rep-ρ ((ihom A).obj B)
     ihom-obj-ρ_def A B = refl
 
     pub hom_equiv_def : (A B C : Rep k G)
@@ -4247,7 +4247,7 @@ pub mod Rep where
           α₁
           ⦃modRM = TensorProduct.has_module ⦃modRM = Rep-h_v2 a⦄⦄
           (↥ᴿ b))
-      → ↥ᴿ ((Root.ihom (Repᶜ α₁ α₂) a ⋙ MonoidalCategory.tensor_left (Repᶜ α₁ α₂) a).obj b)
+      → ↥ᴿ ((Rot.ihom (Repᶜ α₁ α₂) a ⋙ MonoidalCategory.tensor_left (Repᶜ α₁ α₂) a).obj b)
         →ₗ⟨ α₁ ⟩ ↥ᴿ ((𝟭 (Repᶜ {ℓ, κ, ℓ} α₁ α₂)).obj b)
   unfolding Rep-V
   ihom-ev-app-hom-cast x = x
@@ -4278,7 +4278,7 @@ pub mod Rep where
           →ₗ⟨ α₁ ⟩ ↥ᴿ a ⊗⟨ α₁ ⟩ ↥ᴿ ((𝟭 (Repᶜ {ℓ, κ, ℓ} α₁ α₂)).obj b))
         → ↥ᴿ ((𝟭 (Repᶜ {ℓ, κ, ℓ} α₁ α₂)).obj b)
           →ₗ⟨ α₁ ⟩
-            ↥ᴿ ((MonoidalCategory.tensor_left (Repᶜ α₁ α₂) a ⋙ Root.ihom (Repᶜ α₁ α₂) a).obj b)
+            ↥ᴿ ((MonoidalCategory.tensor_left (Repᶜ α₁ α₂) a ⋙ Rot.ihom (Repᶜ α₁ α₂) a).obj b)
     unfolding Rep-V
     ihom-coev-app-hom-cast x = x
 
@@ -4302,7 +4302,7 @@ pub mod Rep where
       -- Hom(A ⊗ B, C) and Hom(B, Homₖ(A, C)).
       unfoldable pub linear_hom_equiv : (A B C : Rep {ℓ, κ, ℓ} k G)
           → (A ⊗ᶜ⟨ ⌜ Repᶜ {ℓ, κ, ℓ} k G ⌝ᵐ ⟩ B ⟶⟨ Repᶜ k G ⟩ C)
-            ≃ₗ⟨ k ⟩ (B ⟶⟨ Repᶜ k G ⟩ (Root.ihom (Repᶜ k G) A).obj C)
+            ≃ₗ⟨ k ⟩ (B ⟶⟨ Repᶜ k G ⟩ (Rot.ihom (Repᶜ k G) A).obj C)
       unfolding Adjunction.hom_equiv LinearMap.flip LinearMap.lcompₛₗ LinearMap.llcomp
           LinearMap.mk₂'ₛₗ Representation.IntertwiningMap.comp
       linear_hom_equiv A B C = record {
@@ -4322,7 +4322,7 @@ pub mod Rep where
       -- Hom(A ⊗ B, C) and Hom(A, Homₖ(B, C)).
       unfoldable pub linear_hom_equiv_comm : (A B C : Rep {ℓ, κ, ℓ} k G)
           → (A ⊗ᶜ⟨ ⌜ Repᶜ {ℓ, κ, ℓ} k G ⌝ᵐ ⟩ B ⟶⟨ Repᶜ k G ⟩ C)
-            ≃ₗ⟨ k ⟩ (A ⟶⟨ Repᶜ k G ⟩ (Root.ihom (Repᶜ k G) B).obj C)
+            ≃ₗ⟨ k ⟩ (A ⟶⟨ Repᶜ k G ⟩ (Rot.ihom (Repᶜ k G) B).obj C)
       linear_hom_equiv_comm A B C =
           Linear.hom_congr k (β_ braided_category A B) (Iso.refl (Repᶜ k G) C)
           ≪≫ₗ linear_hom_equiv B A C
@@ -4331,7 +4331,7 @@ pub mod Rep where
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃rα₁ : CommRing α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃gα₂ : Group α₂⦄ {a b c : Rep {ℓ, κ, ℓ} α₁ α₂}
         (x : let instance ic = SMulCommClass.symm α₁ α₁ (↥ᴿ c) in ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ c)
-        → ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ ((Root.ihom (Repᶜ α₁ α₂) a).obj c)
+        → ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ ((Rot.ihom (Repᶜ α₁ α₂) a).obj c)
     unfolding Rep-V
     linear_hom_equiv-hom-cast x = x
 
@@ -4352,7 +4352,7 @@ pub mod Rep where
     unfoldable abbrev pub linear_hom_equiv_comm-hom-cast {ℓ κ} :
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃rα₁ : CommRing α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃gα₂ : Group α₂⦄ {a b c : Rep {ℓ, κ, ℓ} α₁ α₂} (x : ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ c)
-        → ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ ((Root.ihom (Repᶜ α₁ α₂) b).obj c)
+        → ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ ((Rot.ihom (Repᶜ α₁ α₂) b).obj c)
     unfolding Rep-V
     linear_hom_equiv_comm-hom-cast x = x
 
@@ -4394,14 +4394,14 @@ pub mod Rep where
     unfoldable abbrev pub linear_hom_equiv_symm_hom-cast {ℓ κ} :
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃rα₁ : CommRing α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃gα₂ : Group α₂⦄ {a b c : Rep {ℓ, κ, ℓ} α₁ α₂}
-        (x : ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ ((Root.ihom (Repᶜ α₁ α₂) a).obj c))
+        (x : ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ ((Rot.ihom (Repᶜ α₁ α₂) a).obj c))
         → ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ c
     unfolding Rep-V
     linear_hom_equiv_symm_hom-cast x = x
 
     pub linear_hom_equiv_symm_hom {ℓ κ} :
         {k : Type ℓ} ⦃ck : Coded k⦄ ⦃rk : CommRing k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄
-        (A B C : Rep k G) (f : B ⟶⟨ Repᶜ k G ⟩ (Root.ihom (Repᶜ k G) A).obj C)
+        (A B C : Rep k G) (f : B ⟶⟨ Repᶜ k G ⟩ (Rot.ihom (Repᶜ k G) A).obj C)
         → (Hom.hom (⇓ (⟦ LinearEquiv.symm (linear_hom_equiv A B C) ⟧ f))).to_linear_map
           ≡ LinearMap.cast_to_rep_tensor (
               ⟦ TensorProduct.uncurry (RingHom.id k) (↥ᴿ A) (↥ᴿ B) (↥ᴿ C) ⟧
@@ -4420,14 +4420,14 @@ pub mod Rep where
     unfoldable abbrev pub linear_hom_equiv_comm_symm_hom-cast {ℓ κ} :
         {α₁ : Type ℓ} ⦃cα₁ : Coded α₁⦄ ⦃rα₁ : CommRing α₁⦄ {α₂ : Type κ} ⦃cα₂ : Coded α₂⦄
         ⦃gα₂ : Group α₂⦄ {a b c : Rep {ℓ, κ, ℓ} α₁ α₂}
-        (x : ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ ((Root.ihom (Repᶜ α₁ α₂) b).obj c))
+        (x : ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ ((Rot.ihom (Repᶜ α₁ α₂) b).obj c))
         → ↥ᴿ a →ₗ⟨ α₁ ⟩ ↥ᴿ b →ₗ⟨ α₁ ⟩ ↥ᴿ c
     unfolding Rep-V
     linear_hom_equiv_comm_symm_hom-cast x = x
 
     pub linear_hom_equiv_comm_symm_hom {ℓ κ} :
         {k : Type ℓ} ⦃ck : Coded k⦄ ⦃rk : CommRing k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃gG : Group G⦄
-        (A B C : Rep k G) (f : A ⟶⟨ Repᶜ k G ⟩ (Root.ihom (Repᶜ k G) B).obj C)
+        (A B C : Rep k G) (f : A ⟶⟨ Repᶜ k G ⟩ (Rot.ihom (Repᶜ k G) B).obj C)
         → (Hom.hom (⇓ (⟦ LinearEquiv.symm (linear_hom_equiv_comm A B C) ⟧ f))).to_linear_map
           ≡ LinearMap.cast_to_rep_tensor (
               ⟦ TensorProduct.uncurry (RingHom.id k) (↥ᴿ A) (↥ᴿ B) (↥ᴿ C) ⟧
@@ -4697,7 +4697,7 @@ pub mod Rep where
   mod _ {ℓ κ} (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
       ⦃mG : Monoid G⦄ where
     pub linearization-map-id {μ} :
-        let instance i = Root.types {μ} in
+        let instance i = Rot.types {μ} in
         (X : Action ⌜ U {μ} ⌝ G)
         → let instance cX = X.V'.coded in
           of_hom (Representation.linearize_map (𝟙⟨ Actionᶜ ⌜ U {μ} ⌝ G ⟩ X))
@@ -4732,7 +4732,7 @@ pub mod Rep where
                               MonoidAlgebra.map_domain_linear_map-single, El-prop)))))
 
     pub linearization-map-comp {μ} :
-        let instance i = Root.types {μ} in
+        let instance i = Rot.types {μ} in
         (X : Action ⌜ U {μ} ⌝ G)
         → let instance cX = X.V'.coded in
           (Y : Action ⌜ U {μ} ⌝ G)
@@ -4769,7 +4769,7 @@ pub mod Rep where
   -- `G`-representation on k[H].
   abbrev pub linearization {ℓ κ μ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      → Actionᶜ (Root.types {μ}) G ⥤ Repᶜ {ℓ, κ, ℓ ⊔ μ} k G
+      → Actionᶜ (Rot.types {μ}) G ⥤ Repᶜ {ℓ, κ, ℓ ⊔ μ} k G
   linearization k G = record {
     obj = λ X. let instance cX = X.V'.coded in of (Representation.linearize k G X);
     map = λ X.
@@ -4781,7 +4781,7 @@ pub mod Rep where
 
   pub linearization-map {ℓ κ μ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      {X Y : Action (Root.types {μ}) G} (f : X ⟶⟨ Actionᶜ (Root.types {μ}) G ⟩ Y)
+      {X Y : Action (Rot.types {μ}) G} (f : X ⟶⟨ Actionᶜ (Rot.types {μ}) G ⟩ Y)
       → let instance cX = X.V'.coded in
         let instance cY = Y.V'.coded in
         linearization k G $₁ f ≡ of_hom (Representation.linearize_map f)
@@ -4796,7 +4796,7 @@ pub mod Rep where
   linearization-obj-ρ-cast x = x
 
   mod _ {ℓ κ μ} (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
-      ⦃mG : Monoid G⦄ (X : Action (Root.types {μ}) G) where
+      ⦃mG : Monoid G⦄ (X : Action (Rot.types {μ}) G) where
     pub linearization-obj-ρ :
         linearization-obj-ρ-cast (Rep-ρ ((linearization k G).obj X))
         ≡ Representation.linearize k G X
@@ -4833,7 +4833,7 @@ pub mod Rep where
   mod _ {ℓ κ} (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
       ⦃mG : Monoid G⦄ where
     pub lax_monoidal_action_type_linearization-μ_natural_left :
-        let instance i = Root.types {ℓ} in
+        let instance i = Rot.types {ℓ} in
         (X Y : Action ⌜ U {ℓ} ⌝ G) (f : X ⟶⟨ Actionᶜ ⌜ U {ℓ} ⌝ G ⟩ Y) (Z : Action ⌜ U {ℓ} ⌝ G)
         → let instance cZ = (Y ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Z).V'.coded in
           let instance cZ' = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Z).V'.coded in
@@ -4851,7 +4851,7 @@ pub mod Rep where
           (Representation.LinearizeMonoidal.μ-comp-r_tensor ⦃cG = cG⦄ ⦃ck = ck⦄ f Z))
 
     pub lax_monoidal_action_type_linearization-μ_natural_right :
-        let instance i = Root.types {ℓ} in
+        let instance i = Rot.types {ℓ} in
         El (
           ∀₄ᵖ λ (X Y X' : Action ⌜ U {ℓ} ⌝ G).
             let instance cX' = (X' ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Y).V'.coded in
@@ -4872,7 +4872,7 @@ pub mod Rep where
             unfold Representation.IntertwiningMap.cast_of in h)
 
     pub lax_monoidal_action_type_linearization-associativity :
-        let instance i = Root.types {ℓ} in
+        let instance i = Rot.types {ℓ} in
         (X Y : Action ⌜ U {ℓ} ⌝ G)
         → let instance cY = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Y).V'.coded in
           (Z : Action ⌜ U {ℓ} ⌝ G)
@@ -4914,7 +4914,7 @@ pub mod Rep where
 
   instance abbrev pub lax_monoidal_action_type_linearization {ℓ κ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      → let instance i = Root.types {ℓ} in Functor.LaxMonoidal (linearization {ℓ, κ, ℓ} k G)
+      → let instance i = Rot.types {ℓ} in Functor.LaxMonoidal (linearization {ℓ, κ, ℓ} k G)
   lax_monoidal_action_type_linearization k ⦃ck⦄ G ⦃cG⦄ ⦃rk⦄ ⦃mG⦄ = record {
     ε = of_hom (Representation.LinearizeMonoidal.ε {ℓ, κ, ℓ} k G);
     μ =
@@ -4969,7 +4969,7 @@ pub mod Rep where
   mod _ {ℓ κ} (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
       ⦃mG : Monoid G⦄ where
     pub oplax_monoidal_action_type_linearization-δ_natural_left :
-        let instance i = Root.types {ℓ} in
+        let instance i = Rot.types {ℓ} in
         (X Y : Action ⌜ U {ℓ} ⌝ G) (f : X ⟶⟨ Actionᶜ ⌜ U {ℓ} ⌝ G ⟩ Y) (Z : Action ⌜ U {ℓ} ⌝ G)
         → let instance cZ = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Z).V'.coded in
           let instance cZ' = (Y ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Z).V'.coded in
@@ -4987,7 +4987,7 @@ pub mod Rep where
           (Representation.LinearizeMonoidal.r_tensor-comp-δ ⦃cG = cG⦄ Z ⦃ck = ck⦄ f))
 
     pub oplax_monoidal_action_type_linearization-oplax_associativity :
-        let instance i = Root.types {ℓ} in
+        let instance i = Rot.types {ℓ} in
         (X Y : Action ⌜ U {ℓ} ⌝ G)
         → let instance cY = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Y).V'.coded in
           (Z : Action ⌜ U {ℓ} ⌝ G)
@@ -5031,7 +5031,7 @@ pub mod Rep where
 
   instance abbrev pub oplax_monoidal_action_type_linearization {ℓ κ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      → let instance i = Root.types {ℓ} in Functor.OplaxMonoidal (linearization {ℓ, κ, ℓ} k G)
+      → let instance i = Rot.types {ℓ} in Functor.OplaxMonoidal (linearization {ℓ, κ, ℓ} k G)
   oplax_monoidal_action_type_linearization k ⦃ck⦄ G ⦃cG⦄ ⦃rk⦄ = record {
     η = of_hom (Representation.LinearizeMonoidal.η k G);
     δ = λ X Y.
@@ -5065,7 +5065,7 @@ pub mod Rep where
 
   instance abbrev pub monoidal_action_type_linearization {ℓ κ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      → let instance i = Root.types {ℓ} in Functor.Monoidal (linearization {ℓ, κ, ℓ} k G)
+      → let instance i = Rot.types {ℓ} in Functor.Monoidal (linearization {ℓ, κ, ℓ} k G)
   monoidal_action_type_linearization k ⦃ck⦄ G ⦃cG⦄ = record {
     to_lax_monoidal = lax_monoidal_action_type_linearization k G;
     to_oplax_monoidal = oplax_monoidal_action_type_linearization k G;
@@ -5114,8 +5114,8 @@ pub mod Rep where
 
   pub μ_def {ℓ κ} :
       {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      {X Y : Action (Root.types {ℓ}) G}
-      → let instance i = Root.types {ℓ} in
+      {X Y : Action (Rot.types {ℓ}) G}
+      → let instance i = Rot.types {ℓ} in
         let instance cY = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Y).V'.coded in
         Functor.LaxMonoidal-μ (linearization k G) X Y
         ≡ of_hom (μ_def-cast (Representation.LinearizeMonoidal.μ X Y))
@@ -5144,7 +5144,7 @@ pub mod Rep where
 
   mod _ {ℓ κ} {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
       ⦃mG : Monoid G⦄ where
-    pub μ-hom : {X Y : Action (Root.types {ℓ}) G}
+    pub μ-hom : {X Y : Action (Rot.types {ℓ}) G}
         → Hom.hom (⇓ (Functor.LaxMonoidal-μ (linearization k G) X Y))
           ≡ μ-hom-cast (Representation.LinearizeMonoidal.μ X Y)
     unfolding μ-hom-cast
@@ -5199,8 +5199,8 @@ pub mod Rep where
 
   pub δ_def {ℓ κ} :
       {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
-      {X Y : Action (Root.types {ℓ}) G}
-      → let instance i = Root.types {ℓ} in
+      {X Y : Action (Rot.types {ℓ}) G}
+      → let instance i = Rot.types {ℓ} in
         let instance cY = (X ⊗ᶜ⟨ ⌜ Actionᶜ ⌜ U {ℓ} ⌝ G ⌝ᵐ ⟩ Y).V'.coded in
         Functor.OplaxMonoidal-δ (linearization k G) X Y
         ≡ of_hom (δ_def-cast (Representation.LinearizeMonoidal.δ X Y))
@@ -5229,7 +5229,7 @@ pub mod Rep where
 
   mod _ {ℓ κ} {k : Type ℓ} ⦃ck : Coded k⦄ {G : Type κ} ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄
       ⦃mG : Monoid G⦄ where
-    pub δ-hom : {X Y : Action (Root.types {ℓ}) G}
+    pub δ-hom : {X Y : Action (Rot.types {ℓ}) G}
         → Hom.hom (⇓ (Functor.OplaxMonoidal-δ (linearization k G) X Y))
           ≡ δ-hom-cast (Representation.LinearizeMonoidal.δ X Y)
     unfolding δ-hom-cast
@@ -5266,7 +5266,7 @@ pub mod Rep where
   abbrev pub linearization_trivial_iso {ℓ κ} :
       (k : Type ℓ) ⦃ck : Coded k⦄ (G : Type κ) ⦃cG : Coded G⦄ ⦃rk : CommRing k⦄ ⦃mG : Monoid G⦄
       (X : Type ℓ) ⦃cX : Coded X⦄
-      → (linearization k G).obj (Action.trivial (Root.types {ℓ}) G ⟨ X ⟩)
+      → (linearization k G).obj (Action.trivial (Rot.types {ℓ}) G ⟨ X ⟩)
         ≅⟨ Repᶜ k G ⟩ trivial k G (MonoidAlgebra k X)
   linearization_trivial_iso k G X =
       let instance i = mathlib.CategoryTheory.Types.Basic.types {ℓ} in

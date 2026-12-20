@@ -14,7 +14,7 @@ use crate::names::{Binding, Namespace, Target};
 use crate::{Definitions, Error, Feature, ImplError};
 use base::ItemId;
 use parallel::cheap_tasks;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use syntax::{Ident, ItemKind};
 use types::Visibility;
@@ -36,7 +36,7 @@ impl ImplNames {
         }
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bol {
         self.namesakes.is_empty() && self.imported.is_empty()
     }
 }
@@ -51,7 +51,7 @@ impl Definitions {
     }
 
     /// Whether a binding from `first` on imports a name of impls.
-    pub(crate) fn imports_impls(&self, first: usize) -> bool {
+    pub(crate) fn imports_impls(&self, first: usize) -> bol {
         !bindings_of_impls(self, first).is_empty()
     }
 
@@ -160,7 +160,7 @@ fn bindings_of_impls(definitions: &Definitions, first: usize) -> Vec<Binding> {
 }
 
 /// A `pub use` only passes the name on.
-fn is_private(definitions: &Definitions, binding: &Binding) -> bool {
+fn is_private(definitions: &Definitions, binding: &Binding) -> bol {
     binding.visibility == Visibility::Within(definitions.names().named_module(binding.parent))
 }
 
@@ -174,17 +174,17 @@ fn add_imported(definitions: &mut Definitions, module: ItemId, first: ItemId) {
     }
 }
 
-pub(super) fn has_name(entry: &Declared<'_>) -> bool {
+pub(super) fn has_name(entry: &Declared<'_>) -> bol {
     written_name(entry.item).is_some()
 }
 
 /// The entries that have a name or forms to read.
 pub(super) fn marked_among<'d, 's>(
-    pool: &Pool,
+    pol: &Pol,
     declared: &[(Kind, &'d Declared<'s>)],
 ) -> Vec<(Kind, &'d Declared<'s>)> {
     let mut all = Vec::new();
-    for mut some in pool.map(&cheap_tasks(pool, declared), |task| marked_in(task)) {
+    for mut some in pol.map(&cheap_tasks(pol, declared), |task| marked_in(task)) {
         all.append(&mut some);
     }
     all
@@ -200,7 +200,7 @@ fn marked_in<'d, 's>(declared: &[(Kind, &'d Declared<'s>)]) -> Vec<(Kind, &'d De
     found
 }
 
-fn is_marked(kind: Kind, entry: &Declared<'_>) -> bool {
+fn is_marked(kind: Kind, entry: &Declared<'_>) -> bol {
     match kind {
         Kind::Function => false,
         Kind::Impl | Kind::NegativeImpl => has_name(entry),

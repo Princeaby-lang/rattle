@@ -7,7 +7,7 @@ from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.assembler.specs.Labels use IsMade
 from Rattle.assembler.specs.Lemmas.Appends use appending, ◌▸◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.x64_backend.crate.needs {𝓁} as goal
 from Rattle.x64_backend.specs.Emits use Agrees
 from Rattle.x64_backend.specs.Lemmas.Places use next_tag
@@ -15,10 +15,10 @@ from Rattle.x64_backend.specs.Lemmas.Steps use added, labeled, regrouped, still,
 from Rattle.x64_backend.specs.Statements.Cases use HasLabels
 from Rattle.x64_refinement.specs.Internal.Frame use Plan
 from Rattle.x64_refinement.specs.Internal.Statement.Cases use Case
-from RattleLemmas.Proofs.Quantifiers use All-push
-from RattleLemmas.Proofs.Rules use bounds as rules
-from native.Bool use eqb
-from std.Bool use false
+from RattleLemmas.Profs.Quantifiers use All-push
+from RattleLemmas.Profs.Rules use bounds as rules
+from native.Bol use eqb
+from std.Bol use false
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use subst⁻¹, ◌∙◌, ◌≡◌
@@ -68,20 +68,20 @@ place-tag-subtract_first-returns known =
 pub place-tag-test_tag-returns : goal.place-tag-test_tag-returns-goal
 place-tag-test_tag-returns known = grind (usual, appending)
 
-pub place-tag-test_tags-loop-variant-preserved :
-    goal.place-tag-test_tags-loop-variant-preserved-goal
-place-tag-test_tags-loop-variant-preserved known =
-    let variant-loop = known.loop-variant.invariant in
-    let variant-holds = variant-loop.holds in
-    loops.ranged_at (known.loop-variant.variant + 1) grind_qf (record {
+pub place-tag-test_tags-lop-variant-preserved :
+    goal.place-tag-test_tags-lop-variant-preserved-goal
+place-tag-test_tags-lop-variant-preserved known =
+    let variant-lop = known.lop-variant.invariant in
+    let variant-holds = variant-lop.holds in
+    lops.ranged_at (known.lop-variant.variant + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = record {
         emits = (grind_qf,
             λ plan.
               let next =
-                next_tag plan known.args.shape known.loop-variant.variant known.args.pass.old.asm
-                  known.loop-variant.pass.asm known.borrow-test_tag.new.asm in
+                next_tag plan known.args.shape known.lop-variant.variant known.args.pass.old.asm
+                  known.lop-variant.pass.asm known.borrow-test_tag.new.asm in
               Prim.search (appending, rules));
         frame = rw known.test_tag.ensures.value.0 variant-holds.frame;
       };
@@ -93,15 +93,15 @@ place-tag-write_any_tag-returns-2 known = elim known.after-match-ty.branch [
   | inr way ↦ grind (usual, appending)
 ]
 
-pub place-tag-write_landings-loop-variant-preserved :
-    goal.place-tag-write_landings-loop-variant-preserved-goal
-place-tag-write_landings-loop-variant-preserved known = elim known.after-match-tag.branch [
+pub place-tag-write_landings-lop-variant-preserved :
+    goal.place-tag-write_landings-lop-variant-preserved-goal
+place-tag-write_landings-lop-variant-preserved known = elim known.after-match-tag.branch [
   | inl way ↦
-      let variant-loop = known.loop-variant.invariant in
-      let variant-holds = variant-loop.holds in
-      let variant-starts = variant-loop.starts in
-      let variant-stays = variant-loop.stays in
-      loops.ranged_at (known.loop-variant.variant + 1) grind_qf (record {
+      let variant-lop = known.lop-variant.invariant in
+      let variant-holds = variant-lop.holds in
+      let variant-starts = variant-lop.starts in
+      let variant-stays = variant-lop.stays in
+      lops.ranged_at (known.lop-variant.variant + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
@@ -111,7 +111,7 @@ place-tag-write_landings-loop-variant-preserved known = elim known.after-match-t
             let is_tag = λ (plan : Plan) (agrees : Agrees plan known.args.pass.old).
               known.tag_of_variant-tag.ensures.value plan
                 (subst⁻¹ (Agrees plan) so_far.adds.0 agrees) in
-            let still_made : HasLabels new.asm known.loop-variant.cases =
+            let still_made : HasLabels new.asm known.lop-variant.cases =
               λ k d is_index. omega only (so_far.are_made k d is_index, grows) in
             record {
               lands = record {
@@ -139,11 +139,11 @@ place-tag-write_landings-loop-variant-preserved known = elim known.after-match-t
             };
       })
   | inr way ↦
-      let variant-loop = known.loop-variant.invariant in
-      let variant-holds = variant-loop.holds in
-      let variant-starts = variant-loop.starts in
-      let variant-stays = variant-loop.stays in
-      loops.ranged_at (known.loop-variant.variant + 1) grind_qf (record {
+      let variant-lop = known.lop-variant.invariant in
+      let variant-holds = variant-lop.holds in
+      let variant-starts = variant-lop.starts in
+      let variant-stays = variant-lop.stays in
+      lops.ranged_at (known.lop-variant.variant + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
@@ -153,7 +153,7 @@ place-tag-write_landings-loop-variant-preserved known = elim known.after-match-t
             let is_tag = λ (plan : Plan) (agrees : Agrees plan known.args.pass.old).
               known.tag_of_variant-tag.ensures.value plan
                 (subst⁻¹ (Agrees plan) so_far.adds.0 agrees) in
-            let still_made : HasLabels new.asm known.loop-variant.cases =
+            let still_made : HasLabels new.asm known.lop-variant.cases =
               λ k d is_index. omega only (so_far.are_made k d is_index, grows) in
             record {
               lands = record {

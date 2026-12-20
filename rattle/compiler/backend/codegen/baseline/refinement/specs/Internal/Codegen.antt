@@ -15,8 +15,8 @@ from Rattle.x64_refinement.specs.Instructions use
     JumpIf, Lea, Less, Load, Mem, Mov, MovAbs, R15, Rax, Rbp, Rdi, Rdx, Reg, Register, Ret, Rsi,
     Rsp, SignExtend, Source, Store, Width, ZeroExtend
 from Rattle.x64_refinement.specs.Internal.Frame use
-    IsMate, Plan, Repr, Scalar, a_bool, a_float, above, an_int, below, deeper, fixed_repr, home,
-    is_kept, is_lent, is_long, is_pooled, local_repr, no_repr, open_repr, plus, rank, repr_of,
+    IsMate, Plan, Repr, Scalar, a_bol, a_float, above, an_int, below, deeper, fixed_repr, home,
+    is_kept, is_lent, is_long, is_poled, local_repr, no_repr, open_repr, plus, rank, repr_of,
     scalar_repr, source_repr, tables_home, type_repr, unit_repr
 pub from Rattle.x64_refinement.specs.Internal.Frame use is_scalar
 from RattleIeee.Float use binary32, binary64
@@ -27,9 +27,9 @@ from RattleLanguage.Syntax use
 from RattleLanguage.Value use is_signed
 from RattleTables.Requests use Home, Request, in_argument, in_slot, term_request
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
@@ -58,7 +58,7 @@ abbrev pub CheckStack : Fragment
 CheckStack =
     Is (Alu Cmp Rsp (Reg R15)) ▹ RefersToSymbol (JumpIf Less) (Symbol.Runtime Runtime.Overflow)
 
--- Here `rsp` moves only after the test, so a signal's handler doesn't run off the stack. Room for a call's
+-- Here `rsp` moves only after the test, so a signal's handler doesn't run off the stack. Rom for a call's
 -- arguments is taken first, and then tested by `CheckStack`.
 abbrev pub LowerStack : Register → Fragment
 LowerStack r =
@@ -78,23 +78,23 @@ int_width i32 = Bits32
 int_width _ = Bits64
 
 abbrev pub scalar_width : Scalar → Width
-scalar_width a_bool = Bits8
+scalar_width a_bol = Bits8
 scalar_width (an_int ty) = int_width ty
 scalar_width (a_float binary32) = Bits32
 scalar_width (a_float binary64) = Bits64
 
-abbrev pub has_sign : Scalar → Bool
+abbrev pub has_sign : Scalar → Bol
 has_sign (an_int ty) = is_signed ty
 has_sign _ = false
 
 abbrev pub as_scalar : Repr → Scalar
 as_scalar (scalar_repr kind) = kind
-as_scalar _ = a_bool
+as_scalar _ = a_bol
 
 abbrev pub IsScalar : Repr → Type 0
 IsScalar repr = repr ≡ scalar_repr (as_scalar repr)
 
-abbrev pub is_narrow : Width → Bool
+abbrev pub is_narrow : Width → Bol
 is_narrow Bits64 = false
 is_narrow _ = true
 
@@ -115,7 +115,7 @@ ExtendIfSigned kind =
 abbrev pub Extend : Scalar → Fragment
 Extend kind = cond (has_sign kind) (ExtendIfSigned kind) (ZeroExtendTo (scalar_width kind))
 
-abbrev pub is_immediate : (word : ℕ) → Bool
+abbrev pub is_immediate : (word : ℕ) → Bol
 is_immediate word = ltb word (2 ^ 31) || leb (2 ^ 64 - 2 ^ 31) word
 
 abbrev pub immediate : (word : ℕ) → Source
@@ -144,7 +144,7 @@ WriteLong to number =
 
 -- ## Copies
 
-abbrev pub is_just : Register → Address → Bool
+abbrev pub is_just : Register → Address → Bol
 is_just r address = elim address.offset [
   | pos n ↦ eqb n 0 && eqb (register_number address.base) (register_number r)
   | _ ↦ false
@@ -242,7 +242,7 @@ mod _ (plan : Plan) where
   abbrev pub LoadTable : Register → TermIndex → Fragment
   LoadTable to term = LoadSlot to (term_request term)
 
-  pub record LoadPooled (r : Register) (local : Local) (at : Placement) (from to : ℕ) : Type 0 where
+  pub record LoadPoled (r : Register) (local : Local) (at : Placement) (from to : ℕ) : Type 0 where
     pub first : Local
     pub second : Local
     pub are_mates : IsMate plan local first 0 × IsMate plan local second 1
@@ -250,7 +250,7 @@ mod _ (plan : Plan) where
 
   abbrev pub LoadBuffer : Register → Local → Fragment
   LoadBuffer to local =
-      cond (is_pooled plan local) (LoadPooled to local) (Is (Mov to (Mem (home plan local))))
+      cond (is_poled plan local) (LoadPoled to local) (Is (Mov to (Mem (home plan local))))
 
   -- `local_bytes` emits the first of these and gives the second.
   abbrev pub FindLocal : (scratch : Register) → Local → Fragment

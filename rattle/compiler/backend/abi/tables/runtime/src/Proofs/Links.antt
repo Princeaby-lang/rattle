@@ -6,10 +6,10 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleLanguage.Bytes use end_of
 from RattleTableRuntime.Keys use count_above, count_below, unit_in
-from RattleTableRuntime.Proofs.Changes use filled, keeps_view, same_or_not
-from RattleTableRuntime.Proofs.Words use link_is_inside, points_from, same_link, unit_fits
+from RattleTableRuntime.Profs.Changes use filled, keeps_view, same_or_not
+from RattleTableRuntime.Profs.Words use link_is_inside, points_from, same_link, unit_fits
 from RattleTableRuntime.Protocol use
-    Grows, IsBlock, IsCache, IsHead, IsLink, IsWord, Points, a_root, end_of_block, heap, of_block,
+    Grows, IsBlock, IsCache, IsHead, IsLink, IsWord, Points, a_rot, end_of_block, heap, of_block,
     word_of
 from RattleTables.Encoding use IsLinked, past
 from RattleTables.Executable use Executable, number_at
@@ -17,13 +17,13 @@ from RattleTables.Format use
     argument_count_unit, const_head, depth_unit, first_address, first_argument, layout_slots,
     marked, maybe_uninit_head, method_count_unit, part_count_unit, simd_head, vtable_flag,
     word_count_unit
-from RattleTables.Proofs.Lists use inspect
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.Lists use inspect
+from RattleTables.Profs.View use same_view
 from RattleTables.Stored use Block, Tables
 from RattleTables.Table use or_zero, word_at
 from RattleTables.View use View
-from native.Bool use eqb, leb
-from std.Bool use cond
+from native.Bol use eqb, leb
+from std.Bol use cond
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, transport, ◌∙◌, ◌≡◌
@@ -34,8 +34,8 @@ first_word _ = omega
 pub less_mark : (head seen : ℕ) → seen ≡ head + marked → head ≡ seen - marked
 less_mark _ _ same = omega
 
-pub too_large : (n : ℕ) → n < 2 ^ 47 → ¬ (marked ≤ n)
-too_large _ small = omega
+pub to_large : (n : ℕ) → n < 2 ^ 47 → ¬ (marked ≤ n)
+to_large _ small = omega
 
 pub as_sum : (executable : Executable) (table used below : ℕ)
     → table ≡ heap executable + 8 * (used + below)
@@ -178,7 +178,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
         → IsLink linked tables link
         → Points linked tables link table
         → IsWord linked tables link table
-    link_is_word _ _ (inl root) points = a_root root points
+    link_is_word _ _ (inl rot) points = a_rot rot points
     link_is_word link _ (inr (other, block, has, child)) points =
         of_block other block has (omega only child, omega only child)
           (omega only (child, (is_cache.blocks other block has).fits.1))
@@ -241,7 +241,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
             heap executable + 8 * last ≤ end_of executable.cache × last < 2 ^ 32)
         → (block_at : ℕ → Option Block) × Grows linked tables
             (record tables { announced = index; block_at = block_at })
-    announces index head quiet small has_mark room =
+    announces index head quiet small has_mark rom =
         let link = executable.cache.start + 8 * index in
         elim (inspect (tables.view.word link)) [
           | inr (n, has) ↦
@@ -303,7 +303,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
                           (record {
                             is_marked = has_mark;
                             fits = (omega only quiet, omega only linked.cache_fits.0,
-                                omega only room, omega only room);
+                                omega only rom, omega only rom);
                             state = inr (refl, refl);
                           })
                   ])

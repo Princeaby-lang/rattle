@@ -1,41 +1,41 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- `ln_with_root` is the logarithm of x + sqrt (x² ± 1).
+-- `ln_with_rot` is the logarithm of x + sqrt (x² ± 1).
 
 from Prim.Native.Nat use ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Ln.Wide use ln_exactly
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Arguments use square_near, sum_near
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Basics use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Ln.Wide use ln_exactly
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Arguments use square_near, sum_near
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Basics use
     abs_of, limits, rat_apart, rat_within, which
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Tools use ln_near_argument
-from Rattle.core.crate.proofs.Numbers.Elementary.Tracked.Root use root_near, sqrt_near
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Tols use ln_near_argument
+from Rattle.core.crate.profs.Numbers.Elementary.Tracked.Rot use rot_near, sqrt_near
 use Rattle.core.specs.Numbers.Elementary.Functions as Functions
 from Rattle.core.specs.Numbers.Elementary.Functions use ln_2
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
 from Rattle.core.specs.Numbers.Elementary.Models.Double use Double
-from Rattle.core.specs.Numbers.Elementary.Models.Log use ln, ln_plus, ln_with_root
+from Rattle.core.specs.Numbers.Elementary.Models.Log use ln, ln_plus, ln_with_rot
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Basics use at_most_largest, is_false
-from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use root_large
+from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use rot_large
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use exp-ln, ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use
     exp_below, log_moves, log_range, sqrt_moves
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, eq, lt
-from RattleFloats.Proofs.ErrorFree use
-    Good, Held-val, add_good, canonicalize_finite, fast_sum_exact, product_exact, two_sum_exact
-from RattleFloats.Proofs.Exact use zero_or_step
-from RattleFloats.Proofs.FloatOps use eq_iff, lt_iff
-from RattleFloats.Proofs.Held use
+from RattleFloats.Profs.ErrorFree use
+    God, Held-val, add_god, canonicalize_finite, fast_sum_exact, product_exact, two_sum_exact
+from RattleFloats.Profs.Exact use zero_or_step
+from RattleFloats.Profs.FloatOps use eq_iff, lt_iff
+from RattleFloats.Profs.Held use
     Held-of_Multiple, Multiple-nat, Multiple-sub, Multiple_above, abs_cases
-from RattleFloats.Proofs.Patterns use Good_in_range
-from RattleFloats.Proofs.Powers use RoundsWithin-fewer
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use rat-add, rat-mul, rat_mono, rat_reflects, ℝ_algebra
-from RattleFloats.Proofs.Results use RoundsWithin-of_Close, add_rounds
-from RattleFloats.Proofs.Rounding use fl_error
+from RattleFloats.Profs.Patterns use God_in_range
+from RattleFloats.Profs.Powers use RoundsWithin-fewer
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use rat-add, rat-mul, rat_mono, rat_reflects, ℝ_algebra
+from RattleFloats.Profs.Results use RoundsWithin-of_Close, add_rounds
+from RattleFloats.Profs.Rounding use fl_error
 from RattleFloats.Rounds use RoundsWithin, bit
 from RattleFloats.Solve.Rat use atom, follows, lin, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as Solve
@@ -57,10 +57,10 @@ abbrev pub minus_one : Float
 minus_one = lit 0xbff0000000000000
 
 pub literals :
-    (Good minus_one × (val minus_one ≡ Q.neg Q.𝟙))
-    × (Good (lit 0x43b0000000000000) × (val (lit 0x43b0000000000000) ≡ Q.nat (2 ^ 60)))
-    × (Good D.ln_2.0 × (val D.ln_2.0 ≡ 0x162e42fefa39ef // (2 ^ 53)))
-    × (Good D.ln_2.1 × (val D.ln_2.1 ≡ 0x1abc9e3b39803f // (2 ^ 108)))
+    (God minus_one × (val minus_one ≡ Q.neg Q.𝟙))
+    × (God (lit 0x43b0000000000000) × (val (lit 0x43b0000000000000) ≡ Q.nat (2 ^ 60)))
+    × (God D.ln_2.0 × (val D.ln_2.0 ≡ 0x162e42fefa39ef // (2 ^ 53)))
+    × (God D.ln_2.1 × (val D.ln_2.1 ≡ 0x1abc9e3b39803f // (2 ^ 108)))
 unfolding tests
 literals = (((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), ≤_antisymm _ _ tt tt),
     ((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), ≤_antisymm _ _ tt tt))
@@ -70,15 +70,15 @@ radicand x c = D.add (D.square x) (D.exactly c)
 
 abbrev pub IsRadicand : Double → ℚ → Type 0
 IsRadicand y w =
-    Good y.0
-    × Good y.1
+    God y.0
+    × God y.1
     × Q.◌≤◌ (Q.abs (Q.◌-◌ (Q.◌+◌ (val y.0) (val y.1)) w)) (Q.◌*◌ (bit 99) w)
     × Q.◌≤◌ (Q.abs (val y.1)) (Q.◌*◌ (bit 50) (val y.0))
 
 -- Where the square outweighs the 1, or they don't cancel
 pub far_radicand : (x c : Float) (t : ℚ)
-    → Good x
-    → Good c
+    → God x
+    → God c
     → Q.◌≤◌ (Q.abs (val x)) t
     → Q.◌≤◌ (Q.abs (val c)) Q.𝟙
     → Q.◌≤◌ Q.𝟙 t
@@ -101,7 +101,7 @@ steps = ≤_antisymm _ _ tt tt
 
 -- Just above 1, each step but the last is exact.
 pub near_radicand : (x : Float)
-    → Good x
+    → God x
     → Q.◌≤◌ (Q.◌+◌ Q.𝟙 (bit 52)) (val x)
     → Q.◌≤◌ (val x) (7 // 5)
     → IsRadicand (radicand x minus_one) (Q.◌+◌ (Q.◌*◌ (val x) (val x)) (val minus_one))
@@ -118,14 +118,14 @@ near_radicand x X least most =
       product_exact x x X X (lin (size & lo) (reify atom) unfold follows in tt)
         (lin (size & hi) (reify atom) unfold follows in tt) in
     let p₀ = Ops.◌*◌ x x in
-    let N = (RattleFloats.Proofs.ErrorFree.Good-neg p₀ P).0 in
+    let N = (RattleFloats.Profs.ErrorFree.God-neg p₀ P).0 in
     let (c, d) = fl_error binary64 s in
     let up = Ord.≤-abs ℚ_algebra (val p₀) in
     let multiple =
       Multiple-sub binary64 1022 _ _
         (Multiple_above binary64 1022 _ (Held-val p₀ P)
           (lin (up & p & d & size & lo) (reify atom) unfold follows in tt))
-        (subst (RattleFloats.Proofs.Exact.Multiple binary64 1022) steps
+        (subst (RattleFloats.Profs.Exact.Multiple binary64 1022) steps
           (Multiple-nat binary64 1022 (2 ^ 52))) in
     let exact : fl binary64 (Q.◌-◌ (val p₀) Q.𝟙) ≡ Q.◌-◌ (val p₀) Q.𝟙 =
       Held-of_Multiple binary64 1022 _ multiple (
@@ -137,7 +137,7 @@ near_radicand x X least most =
       Ord.abs-≤ ℚ_algebra (val p₀) (Q.nat 2)
         (lin (p & c & size & hi) (reify atom) unfold follows in tt)
         (lin (p & d & size & lo) (reify atom) unfold follows in tt) in
-    let (H₀, h₀) = add_good p₀ minus_one P literals.0.0 (
+    let (H₀, h₀) = add_god p₀ minus_one P literals.0.0 (
       Ord.abs-≤ ℚ_algebra _ _ (lin (p & c & size & hi & o) (reify atom) unfold follows in tt)
         (lin (p & d & size & lo & o) (reify atom) unfold follows in tt)) in
     let h₀ = h₀ ∙ ap (fl binary64) sum ∙ exact in
@@ -157,10 +157,10 @@ near_radicand x X least most =
     a ▸ f = f a
 
     go : (p₀ p₁ : Float) (h : Double) (s : ℚ)
-        → Good p₀
-        → Good p₁
-        → Good h.0
-        → Good h.1
+        → God p₀
+        → God p₁
+        → God h.0
+        → God h.1
         → val h.0 ≡ Q.◌-◌ (val p₀) Q.𝟙
         → val h.1 ≡ Q.𝟘
         → val p₁ ≡ Q.◌-◌ s (val p₀)
@@ -173,13 +173,13 @@ near_radicand x X least most =
         let o = literals.0.1 in
         let z = limits.0.1 in
         let a : Q.◌+◌ (val p₁) (val D.zero) ≡ val p₁ = lin z (reify atom) unfold follows in tt in
-        let (A, u) = add_good p₁ D.zero E limits.0.0 (
+        let (A, u) = add_god p₁ D.zero E limits.0.0 (
           Ord.abs-≤ ℚ_algebra _ _ (lin (a & e & d & hi) (reify atom) unfold follows in tt)
             (lin (a & e & c & hi) (reify atom) unfold follows in tt)) in
         let u = u ∙ ap (fl binary64) a ∙ Held-val p₁ E in
         let b : Q.◌+◌ (val h.1) (val (Ops.◌+◌ p₁ D.zero)) ≡ val p₁ =
           lin (h₁ & u) (reify atom) unfold follows in tt in
-        let (B, v) = add_good h.1 _ H₁ A (
+        let (B, v) = add_god h.1 _ H₁ A (
           Ord.abs-≤ ℚ_algebra _ _ (lin (b & e & d & hi) (reify atom) unfold follows in tt)
             (lin (b & e & c & hi) (reify atom) unfold follows in tt)) in
         let v = v ∙ ap (fl binary64) b ∙ Held-val p₁ E in
@@ -189,7 +189,7 @@ near_radicand x X least most =
             (lin (h₀ & d & lo) (reify atom) unfold follows in tt) in
         let w : Q.◌+◌ (val h.0) (val low) ≡ Q.◌-◌ s Q.𝟙 =
           lin (h₀ & v & e) (reify atom) unfold follows in tt in
-        let (W, f) = add_good h.0 low H₀ B (
+        let (W, f) = add_god h.0 low H₀ B (
           Ord.abs-≤ ℚ_algebra _ _ (lin (w & hi) (reify atom) unfold follows in tt)
             (lin (w & lo) (reify atom) unfold follows in tt)) in
         let (W', g) =
@@ -209,7 +209,7 @@ near_radicand x X least most =
             (lin (g & f & i & j & n & w & lo) (reify atom) unfold follows in tt)
             (lin (g & f & i & j & n & w & lo) (reify atom) unfold follows in tt))
 
-mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
+mod _ (x c : Float) (X : God x) (s L : ℝ) (S : 𝟘 ≤ s)
     (squares : s * s ≡ rat (val x) * rat (val x) + rat (val c)) (is : exp L ≡ rat (val x) + s) where
   abbrev w : ℚ
   w = Q.◌+◌ (Q.◌*◌ (val x) (val x)) (val c)
@@ -223,7 +223,7 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
       → 𝟙 + rat (bit 26) ≤ exp L
       → let v = D.add (D.exactly x) (D.sqrt (radicand x c)) in
         let y = ln_plus v.0 v.1 (Ops.◌/◌ (lit 0x3ff0000000000000) v.0) in
-        Good y × RoundsWithin binary64 56 L y
+        God y × RoundsWithin binary64 56 L y
   moderate P most (W, W', near, low) w_least w_most large =
       let u = radicand x c in
       let (a, b) = abs_of _ _ near in
@@ -237,7 +237,7 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
         let f = (eq_iff u.0 D.zero W.0 limits.0.0.0).0 t in
         lin (f & z & lo) (reify atom) unfold follows in tt in
       let (Y, Y', square, high, tail, _) = sqrt_near u W W' lo hi low in
-      let (_, r_least, _, miss) = root_near u.0 W lo hi in
+      let (_, r_least, _, miss) = rot_near u.0 W lo hi in
       let y = D.sqrt_of_nonzero u in
       let r = val (Ops.sqrt u.0) in
       let (m₁, m₂) = abs_of _ _ miss in
@@ -315,7 +315,7 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
   large :
       Q.◌≤◌ (Q.nat (2 ^ 60)) (val x)
       → Q.◌≤◌ (Q.abs (val c)) Q.𝟙
-      → let y = (D.add (ln x) D.ln_2).0 in Good y × RoundsWithin binary64 59 L y
+      → let y = (D.add (ln x) D.ln_2).0 in God y × RoundsWithin binary64 59 L y
   large least one =
       let P : Q.◌<◌ Q.𝟘 (val x) = λ h. lin (h & least) (reify atom) unfold follows in tt in
       let (H, T, close, low, _) = ln_exactly x X P in
@@ -323,7 +323,7 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
       let K = Functions.ln (val x) in
       let k_is = of_≡ (exp-ln _ P) in
       let xr = rat_mono _ _ least in
-      let xt = rat_mono _ _ (Good_in_range x X).1 in
+      let xt = rat_mono _ _ (God_in_range x X).1 in
       let K₀ : 𝟙 ≤ K =
         Ord.≤_cases ℝ_algebra 𝟙 K (λ h. h)
           λ h.
@@ -368,7 +368,7 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
       let twice : exp (K + ln_2) ≡ rat (val x) * whole 2 =
         exp-add K ln_2 ∙ ap₂ ◌*◌ (exp-ln _ P) (exp-ln (Q.nat 2) unfold computes in λ i. i) in
       let XR : 𝟘 ≤ rat {R = ℝ} (val x) = Solve.lin xr (reify atom) unfold follows in tt in
-      let (r₁, r₂) = root_large (rat (val x)) s (rat (val c)) XR S (rat_within _ _ one) squares in
+      let (r₁, r₂) = rot_large (rat (val x)) s (rat (val c)) XR S (rat_within _ _ one) squares in
       let X₀ = Real.rat_pos _ P in
       let xx : rat (Q.nat (2 ^ 120)) ≤ rat {R = ℝ} (val x) * rat (val x) =
         Solve.lin (xr ✕ xr & xr) (reify atom) unfold follows in tt in
@@ -399,17 +399,17 @@ mod _ (x c : Float) (X : Good x) (s L : ℝ) (S : 𝟘 ≤ s)
       both_of : {A B : Type 0} → A → B → A × B
       both_of a b = (a, b)
 
-  pub with_root :
+  pub with_rot :
       Q.◌≤◌ Q.𝟘 (val x)
       → Q.◌≤◌ (Q.abs (val c)) Q.𝟙
       → Q.◌≤◌ (bit 52) w
       → 𝟙 + rat (bit 26) ≤ exp L
       → (Q.◌≤◌ (val x) (Q.nat (2 ^ 60)) → IsRadicand (radicand x c) w)
-      → Good (ln_with_root x c) × RoundsWithin binary64 56 L (ln_with_root x c)
-  unfolding ln_with_root
-  with_root P one least big radicand =
+      → God (ln_with_rot x c) × RoundsWithin binary64 56 L (ln_with_rot x c)
+  unfolding ln_with_rot
+  with_rot P one least big radicand =
       let t = literals.1.1 in
-      let fewer = λ (y : Float) (it : Good y × RoundsWithin binary64 59 L y).
+      let fewer = λ (y : Float) (it : God y × RoundsWithin binary64 59 L y).
         pair it.0 (RoundsWithin-fewer binary64 56 59 L y omega it.1) in
       rw (canonicalize_finite x X.0) elim (which (lt x (lit 0x43b0000000000000))) [
         | inl h ↦

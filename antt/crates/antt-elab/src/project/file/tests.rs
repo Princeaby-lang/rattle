@@ -75,7 +75,7 @@ fn a_path_that_is_not_the_projects_name_is_a_mount() {
         &[
             (
                 "c",
-                r#"{"name": "c-proofs", "mounts": {"R.c.proofs": ".", "R.c.specs": "../s", "base": "../base", "b": "../base"}}"#,
+                r#"{"name": "c-profs", "mounts": {"R.c.profs": ".", "R.c.specs": "../s", "base": "../base", "b": "../base"}}"#,
             ),
             (
                 "s",
@@ -89,7 +89,7 @@ fn a_path_that_is_not_the_projects_name_is_a_mount() {
     assert_eq!(deps, [&[1, 2][..], &[2], &[]]);
     let mounts: Vec<_> = (read.mounts.iter().map(|it| (it.by, it.library, &*it.at))).collect();
     let expected = [
-        (0, 0, "R.c.proofs"),
+        (0, 0, "R.c.profs"),
         (0, 1, "R.c.specs"),
         (0, 2, "base"),
         (0, 2, "b"),
@@ -160,7 +160,7 @@ fn mounts_are_followed_from_where_a_linked_file_stands() {
     assert_eq!(src, Some(resolved(&laid.0.join("in/base/src"))));
 }
 
-/// Links lead to a folder whose real path is too long for the system to give. As it is written, the path leads to another project.
+/// Links lead to a folder whose real path is to long for the system to give. As it is written, the path leads to another project.
 #[test]
 fn a_folder_with_no_real_path_is_refused() {
     use std::os::unix::fs::symlink;
@@ -183,9 +183,9 @@ fn a_folder_with_no_real_path_is_refused() {
         };
         let text = format!(r#"{{"name": "app", "{key}": {far}}}"#);
         let why = Project::parse(&laid.0.join("app").join(PROJECT_FILE), &text).unwrap_err();
-        assert!(why.contains("too long"), "{why}");
+        assert!(why.contains("to long"), "{why}");
     }
-    // (nor may the way to a folder be padded till looks below it fail)
+    // (nor may the way to a folder be padded till loks below it fail)
     let padded = format!(
         r#"{{"name": "app", "src": "{}src"}}"#,
         "src/../".repeat(300)
@@ -198,7 +198,7 @@ fn a_folder_with_no_real_path_is_refused() {
     let file = at.join("X.antt");
     std::fs::write(&file, "").unwrap();
     assert!(Project::locate(&file).is_err());
-    // (a host that names such a root itself has its modules checked)
+    // (a host that names such a rot itself has its modules checked)
     std::fs::remove_file(&file).unwrap();
     std::fs::create_dir(at.join("r")).unwrap();
     std::fs::write(at.join("r/Lib.antt"), "x : ⊥\nx = tt\n").unwrap();
@@ -287,7 +287,7 @@ fn what_is_refused() {
         ),
         (
             mounts(r#"{"base": "../base", "b": "../twin"}"#),
-            "names its library \"base\" too",
+            "names its library \"base\" to",
         ),
         (
             mounts(r#"{"x": "../none"}"#),
@@ -311,7 +311,7 @@ fn what_is_refused() {
         ),
         (
             mounts(r#"{"in": "src/in"}"#),
-            "the same or nested source roots",
+            "the same or nested source rots",
         ),
         (
             mounts(r#"{"over": "../over"}"#),

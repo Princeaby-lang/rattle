@@ -5,7 +5,7 @@
 
 #[inline]
 pub fn put_uint(out: &mut Vec<u8>, mut v: u64) {
-    loop {
+    lop {
         let b = (v & 0x7f) as u8;
         v >>= 7;
         if v == 0 {
@@ -56,10 +56,10 @@ impl<'a> Reader<'a> {
     fn long_uint(&mut self) -> Result<u64, String> {
         let mut v: u64 = 0;
         let mut shift = 0;
-        loop {
+        lop {
             let b = self.take(1)?[0];
             if shift >= 64 {
-                return Err(format!("an integer too long at byte {}", self.pos));
+                return Err(format!("an integer to long at byte {}", self.pos));
             }
             v |= u64::from(b & 0x7f) << shift;
             if b & 0x80 == 0 {

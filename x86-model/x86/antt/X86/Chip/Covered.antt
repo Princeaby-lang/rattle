@@ -25,12 +25,12 @@ use X86.Config.Feature.{
 }
 use X86.Config.Feature.CpuidReg.{eax, ebx, ecx, edx}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, subNat, !◌, ◌&&◌, ◌+++◌, ◌++◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, subNat, !◌, ◌&&◌, ◌+++◌, ◌++◌, ◌-◌, ◌==◌, ◌|||◌, ◌||◌,
   ◌∷◌,
 }
 use X86.Std.List
 
-unfoldable pub CpuModel-namesVendor : (c : CpuModel) → Bool
+unfoldable pub CpuModel-namesVendor : (c : CpuModel) → Bol
 CpuModel-namesVendor c =
     (CpuModel-vendorLeaf c).ebx == Vendor-signature c.vendor
     && (CpuModel-vendorLeaf c).ecx +++ (CpuModel-vendorLeaf c).edx == Vendor-signatureEnd c.vendor
@@ -115,7 +115,7 @@ Feature-unknown = List.flatten [ Feature-span 1 0 ecx [ 16 ] 32,
     Feature-span 0x80000025 0 edx [] 0 ]
 
 -- No later leaf, or subleaf of leaf 7 or 24H, is reported: it could announce instructions.
-unfoldable pub CpuModel-leavesKnown : (c : CpuModel) → Bool
+unfoldable pub CpuModel-leavesKnown : (c : CpuModel) → Bol
 CpuModel-leavesKnown c =
     CpuModel-lastLeaf c 0 ≤ᵇ 0x29
     && Bits.toNat (c.cpuid 7 0).eax ≤ᵇ 2
@@ -124,15 +124,15 @@ CpuModel-leavesKnown c =
 
 -- The lists of caches and of topology levels have ended by entry FFH, the highest level number.
 -- It has type zero, and in leaves 0BH and 1FH also EAX and EBX of zero.
-unfoldable pub CpuModel-listsEnd : (c : CpuModel) → Bool
+unfoldable pub CpuModel-listsEnd : (c : CpuModel) → Bol
 CpuModel-listsEnd c =
-    let ends : (CpuidResult → Nat) → Nat → Bool = λ part leaf. part (c.cpuid leaf 0xFF) == 0 in
+    let ends : (CpuidResult → Nat) → Nat → Bol = λ part leaf. part (c.cpuid leaf 0xFF) == 0 in
     List.all [ 4, 0x8000001D ] (ends λ x. Bits.field x.eax 0 5)
     && List.all [ 0xB, 0x1F, 0x80000026 ] (ends λ x. Bits.field x.ecx 8 8)
     && List.all [ 0xB, 0x1F ] (ends λ x. Bits.toNat (x.eax ||| x.ebx))
 
 -- The model covers the processor: it meets all of the above.
-unfoldable pub CpuModel-covered : (c : CpuModel) → Bool
+unfoldable pub CpuModel-covered : (c : CpuModel) → Bol
 CpuModel-covered c =
     CpuModel-namesVendor c
     && List.all (Vendor-recent c.vendor) (CpuModel-has c)

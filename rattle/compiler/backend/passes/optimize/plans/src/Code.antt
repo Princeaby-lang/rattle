@@ -10,7 +10,7 @@ from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use find, is_some, only_if
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Rvalue, Statement, Ty, arm, assign, block, copy, extract, isize,
-    loop, non_null, operand, otherwise, raw_pointer, skip, switch, usize, variant_of, with_storage,
+    lop, non_null, operand, otherwise, raw_pointer, skip, switch, usize, variant_of, with_storage,
     ◌⨾◌
 from RattleLanguage.Types use Concrete, scalar
 from RattleMirOptimizer.Promote.Parts use
@@ -19,9 +19,9 @@ from RattleMirOptimizer.Promote.Parts use
 from RattlePlans.Plan use
     IsFresh, IsReady, NeedsBytes, PartId, Plan, Use, begins, clears, field, loads, pieces,
     reads_variant, stores, use_in
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use drop, get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -71,8 +71,8 @@ pub record WholeStarts (frame : NewLocals) (ty : Ty) (local : Local) (code : Bod
       → is_some (layout_of frame.context.declarations own) ≡ true
       → Initializes frame (whole local) own code
 
-abbrev pub has_digits : Ty → Bool
-has_digits Ty.bool = true
+abbrev pub has_digits : Ty → Bol
+has_digits Ty.bol = true
 has_digits usize = true
 has_digits isize = true
 has_digits raw_pointer = true
@@ -85,14 +85,14 @@ has_digits _ = false
 -- ## A part, a field at a time
 
 abbrev pub FieldCode : Type 1
-FieldCode = (index : ℕ) → Concrete → (floor : Local) → Operand → Body → Type 0
+FieldCode = (index : ℕ) → Concrete → (flor : Local) → Operand → Body → Type 0
 
 abbrev pub FieldsFrom :
-    FieldCode → (index : ℕ) → List Concrete → (floor : Local) → List Operand → Body → Type 0
+    FieldCode → (index : ℕ) → List Concrete → (flor : Local) → List Operand → Body → Type 0
 FieldsFrom _ _ [] _ [] code = code ≡ skip
-FieldsFrom Own index (first ∷ rest) floor (result ∷ others) code =
-    (own later : Body) × (higher : Local) × Own index first floor result own
-    × (floor ≤ higher)
+FieldsFrom Own index (first ∷ rest) flor (result ∷ others) code =
+    (own later : Body) × (higher : Local) × Own index first flor result own
+    × (flor ≤ higher)
     × IsBelow result higher
     × FieldsFrom Own (suc index) rest higher others later
     × (code ≡ append own later)
@@ -115,16 +115,16 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
   types_in = field_types frame.context.declarations (whole_type plan frame.context id)
 
   abbrev pub GathersField : (depth variant : ℕ) → FieldCode
-  GathersField depth variant index inner floor result own =
+  GathersField depth variant index inner flor result own =
       (x : Local) × (result ≡ copy x)
-      × (floor ≤ x)
+      × (flor ≤ x)
       × HasType frame x inner
-      × Gathers frame (below plan depth id variant index) inner floor x own
+      × Gathers frame (below plan depth id variant index) inner flor x own
 
   abbrev pub ScattersField :
-      (depth floor : ℕ) → Operand → (variant index : ℕ) → Concrete → Body → Type 0
-  ScattersField depth floor source variant index inner own =
-      (x : Local) × (later : Body) × (floor ≤ x)
+      (depth flor : ℕ) → Operand → (variant index : ℕ) → Concrete → Body → Type 0
+  ScattersField depth flor source variant index inner own =
+      (x : Local) × (later : Body) × (flor ≤ x)
       × HasType frame x inner
       × (own ≡ (assign x (extract source variant index) ⨾ later))
       × Scatters frame (below plan depth id variant index) inner (suc x) (copy x) later
@@ -132,19 +132,19 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
   abbrev pub StartsField : (depth index : ℕ) → Concrete → Body → Type 0
   StartsField depth index = Initializes frame (below plan depth id 0 index)
 
-  -- In each of these the code uses no scratch local below `floor`.
-  pub record Gathered (floor target : Local) (code : Body) : Type 0 where
+  -- In each of these the code uses no scratch local below `flor`.
+  pub record Gathered (flor target : Local) (code : Body) : Type 0 where
     pub out : (depth lower : ℕ)
         → Site plan frame id depth
-        → lower ≤ floor
+        → lower ≤ flor
         → plan.holds id ≡ false
         → Gathers frame (tree plan depth id) (whole_type plan frame.context id) lower target code
 
-  pub record GatheredFields (variant floor count top : ℕ) (results : List Operand) (code : Body)
+  pub record GatheredFields (variant flor count top : ℕ) (results : List Operand) (code : Body)
       : Type 0 where
     pub out : (depth lower : ℕ)
         → Site plan frame id (suc depth)
-        → lower ≤ floor
+        → lower ≤ flor
         → variant < plan.variants id
         → plan.holds id ≡ false
         → (next : ℕ) × (next ≤ top)
@@ -162,10 +162,10 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
                   (results ++ others)
                   (append code later))
 
-  pub record GatheredVariant (floor target variant : ℕ) (code : Body) : Type 0 where
+  pub record GatheredVariant (flor target variant : ℕ) (code : Body) : Type 0 where
     pub out : (depth lower : ℕ)
         → Site plan frame id (suc depth)
-        → lower ≤ floor
+        → lower ≤ flor
         → variant < plan.variants id
         → plan.holds id ≡ false
         → Constructs frame
@@ -173,10 +173,10 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
             (whole_type plan frame.context id)
             variant target code
 
-  pub record Scattered (floor : Local) (source : Operand) (code : Body) : Type 0 where
+  pub record Scattered (flor : Local) (source : Operand) (code : Body) : Type 0 where
     pub out : (depth lower : ℕ)
         → Site plan frame id depth
-        → lower ≤ floor
+        → lower ≤ flor
         → Scatters frame (tree plan depth id) (whole_type plan frame.context id) lower source code
 
   abbrev pub Begins : (ℕ → Concrete → Body → Type 0) → (variant count : ℕ) → Body → Type 0
@@ -185,11 +185,11 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
       → EachFrom Own count (drop count (types_in variant)) later
       → EachFrom Own 0 (types_in variant) (append code later)
 
-  pub record ScatteredFields (floor : Local) (source : Operand) (variant count : ℕ) (code : Body)
+  pub record ScatteredFields (flor : Local) (source : Operand) (variant count : ℕ) (code : Body)
       : Type 0 where
     pub out : (depth lower : ℕ)
         → Site plan frame id (suc depth)
-        → lower ≤ floor
+        → lower ≤ flor
         → variant < plan.variants id
         → Begins (ScattersField depth lower source variant) variant count code
 
@@ -206,27 +206,27 @@ mod _ (plan : Plan) (frame : NewLocals) (id : PartId) where
 
 -- ## A part of one that a single local holds
 
-pub data Opens (plan : Plan) (frame : NewLocals) (floor : Local)
+pub data Opens (plan : Plan) (frame : NewLocals) (flor : Local)
     : PartId → (target : Local) → Body → Type 0 where
   opens_whole : (id : PartId) (target : Local)
       → (plan.is_viewed id ≡ true) ⊎ (id ≤ plan.parent id)
-      → Opens plan frame floor id target (assign target (operand (copy (plan.locals + id))) ⨾ skip)
+      → Opens plan frame flor id target (assign target (operand (copy (plan.locals + id))) ⨾ skip)
   opens_field : {first : Body} (id : PartId) (value target : Local)
       → plan.is_viewed id ≡ false
       → plan.parent id < id
-      → floor ≤ value
+      → flor ≤ value
       → get_elem? frame.types value ≡ some (plan.type (plan.parent id))
-      → Opens plan frame floor (plan.parent id) value first
-      → Opens plan frame floor id target (
+      → Opens plan frame flor (plan.parent id) value first
+      → Opens plan frame flor id target (
           append first
             (assign target (extract (copy value) (plan.variant id) (plan.index id)) ⨾ skip))
 
 abbrev pub OpensVariant :
-    Plan → NewLocals → (floor : Local) → PartId → (target : Local) → Body → Type 0
-OpensVariant plan frame floor id target code =
-    (value : Local) × (first : Body) × (floor ≤ value)
+    Plan → NewLocals → (flor : Local) → PartId → (target : Local) → Body → Type 0
+OpensVariant plan frame flor id target code =
+    (value : Local) × (first : Body) × (flor ≤ value)
     × (get_elem? frame.types value ≡ some (plan.type id))
-    × Opens plan frame floor id value first
+    × Opens plan frame flor id value first
     × (code ≡ append first (assign target (variant_of (copy value)) ⨾ skip))
 
 -- ## Statements
@@ -273,9 +273,9 @@ mod _ (plan : Plan) (frame : NewLocals) where
 
     pub Replaces : Statement → Body → Type 0
     Replaces (block old) code = (new : Body) × Replaced old new × (code ≡ (block new ⨾ skip))
-    Replaces (loop old) code = (new : Body) × Replaced old new × (code ≡ (loop new ⨾ skip))
+    Replaces (lop old) code = (new : Body) × Replaced old new × (code ≡ (lop new ⨾ skip))
     Replaces (with_storage pointer ty old) code =
-        (new : Body) × Replaced old new × StorageCode pointer ty (plan.root pointer) new code
+        (new : Body) × Replaced old new × StorageCode pointer ty (plan.rot pointer) new code
     Replaces (Statement.cond test a b) code =
         (c d : Body) × Replaced a c × Replaced b d × (code ≡ new_cond test c d)
     Replaces (switch test old) code =

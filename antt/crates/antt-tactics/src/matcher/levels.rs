@@ -15,7 +15,7 @@ const PASSES: u32 = 3;
 
 impl Fit<'_> {
     /// Of two references or declared constants.
-    pub fn levels(&mut self, tc: &mut Tc, p: Val, t: Val) -> bool {
+    pub fn levels(&mut self, tc: &mut Tc, p: Val, t: Val) -> bol {
         if self.vars.levels.is_empty() {
             return true;
         }
@@ -25,7 +25,7 @@ impl Fit<'_> {
 
     /// A parameter that is sought, bare or joined with its own bound, is the level that it meets, each time. Any other level fits unread;
     /// a join is kept, since it may be all that tells a parameter.
-    pub fn level(&mut self, tc: &mut Tc, l: Level, met: Level) -> bool {
+    pub fn level(&mut self, tc: &mut Tc, l: Level, met: Level) -> bol {
         if self.vars.levels.is_empty() {
             return true;
         }
@@ -48,7 +48,7 @@ impl Fit<'_> {
         let Some(p) = alone else {
             return true;
         };
-        self.kept.looks += 1;
+        self.kept.loks += 1;
         match self.b.levels.iter().find(|it| it.0 == p) {
             Some(&(_, old)) => tc.m.solved_level(old) == met,
             None => {
@@ -61,7 +61,7 @@ impl Fit<'_> {
 
 impl Binds {
     /// Whether every one of these levels has a note.
-    pub fn has_each_of(&self, levels: &[u32]) -> bool {
+    pub fn has_each_of(&self, levels: &[u32]) -> bol {
         (levels.iter()).all(|&p| self.levels.iter().any(|it| it.0 == p))
     }
 
@@ -102,7 +102,7 @@ pub fn in_joins(
     joins: &[(Level, Level)],
     levels: &[u32],
     mut known: Vec<(u32, Level)>,
-    several: bool,
+    several: bol,
 ) -> Vec<(u32, Level)> {
     let terms = tc.m.terms;
     let joins = Vec::from_iter(

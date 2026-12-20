@@ -161,7 +161,7 @@ pub mod ULift where
   pub from mathlib.Core.Data.ULift.ULift use decidable_eq
   pub from mathlib.Core.Prelude.ULift use up
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use Finset
   pub from mathlib.Base.Std.Pairs use PSigma
 
@@ -391,19 +391,19 @@ pub mod FinEnum where
   pub mod Finset where
     -- enumerate all finite sets of a given type
     unfoldable pub enum {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ → List α → List (Root.Finset α)
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ → List α → List (Rot.Finset α)
     enum [] = [ ∅ ]
     enum {α} (x ∷ xs) =
-        ◌>>=⟨◌⟩◌ {β = Root.Finset α} (enum xs) (List.monad {ℓ}).to_bind
-          λ (r : Root.Finset α). [ r, insert x r ]
+        ◌>>=⟨◌⟩◌ {β = Rot.Finset α} (enum xs) (List.monad {ℓ}).to_bind
+          λ (r : Rot.Finset α). [ r, insert x r ]
 
     pub mem-enum {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (s : Root.Finset α) (xs : List α)
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ (s : Rot.Finset α) (xs : List α)
         → s ∈ enum xs ↔ ((x : α) → x ∈ s → x ∈ xs)
     unfolding enum
     mem-enum _ [] = iff_by (
         simp
-          (List.mem-consᵖ, Root.Finset.eq-empty_iff_forall_not_memᵖ, List.not-mem-nilᵖ, or-false))
+          (List.mem-consᵖ, Rot.Finset.eq-empty_iff_forall_not_memᵖ, List.not-mem-nilᵖ, or-false))
     mem-enum s (x ∷ xs) =
         (λ h y hy. obtain (List.mem-flat_map.0 h) λ a (ha, hs).
             let I = (mem-enum a xs).0 ha in
@@ -411,20 +411,20 @@ pub mod FinEnum where
               λ h2.
                 or_elim (List.mem-cons.0 h2)
                   (λ e.
-                    List.mem-cons.1 (Or.imp (λ z. z) (I y) (Root.Finset.mem-insert.0 (rw e at hy))))
+                    List.mem-cons.1 (Or.imp (λ z. z) (I y) (Rot.Finset.mem-insert.0 (rw e at hy))))
                   λ n. absurd (List.not-mem-nil n),
           λ hs. List.mem-flat_map.1 (
-            ∣ (Root.Finset.erase s x,
-              ((mem-enum (Root.Finset.erase s x) xs).1 λ y hy.
-                let m = Root.Finset.mem-erase.0 hy in
+            ∣ (Rot.Finset.erase s x,
+              ((mem-enum (Rot.Finset.erase s x) xs).1 λ y hy.
+                let m = Rot.Finset.mem-erase.0 hy in
                 or_elim (List.mem-cons.0 (hs y m.1)) (λ e. absurd (m.0 e)) λ z. z,
               by_em (x ∈ s)
                 (λ hx. List.mem-cons.1 (or_inr (List.mem-cons.1 (or_inl (sym
-                    (Root.Finset.insert-erase-eq-insert ∙ Root.Finset.insert-eq_self.1 hx))))))
-                λ n. List.mem-cons.1 (or_inl (sym (Root.Finset.erase-eq_self.1 n))))) ∣₁))
+                    (Rot.Finset.insert-erase-eq-insert ∙ Rot.Finset.insert-eq_self.1 hx))))))
+                λ n. List.mem-cons.1 (or_inl (sym (Rot.Finset.erase-eq_self.1 n))))) ∣₁))
 
     instance abbrev pub fin_enum {ℓ} :
-        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃feα : FinEnum α⦄ → FinEnum (Root.Finset α)
+        {α : Type ℓ} ⦃cα : Coded α⦄ ⦃feα : FinEnum α⦄ → FinEnum (Rot.Finset α)
     fin_enum {α} = of_list (enum (to_list α)) λ _. simp (mem-enum, mem-to_list, logic) tt
 
   from Finset use fin_enum as Finset-fin_enum
@@ -436,7 +436,7 @@ pub mod FinEnum where
         of_list (List.filter_map (λ x. dite (p x) (λ h. some (x, h)) λ _. none) (to_list α)) λ x.
           List.mem-filter_map.1 (
             ∣ (x.0, (mem-to_list x.0,
-              (Root.Option.dite-none_right_eq-some {dp = infer_instance}).1 (∣ (x.1, refl) ∣₁))) ∣₁)
+              (Rot.Option.dite-none_right_eq-some {dp = infer_instance}).1 (∣ (x.1, refl) ∣₁))) ∣₁)
 
     instance abbrev pub has_sigma {κ} :
         (β : α → Type κ) ⦃cβ : (a : α) → Coded (β a)⦄ ⦃feα : FinEnum α⦄
@@ -452,52 +452,52 @@ pub mod FinEnum where
     instance abbrev pub fin_enum {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ ⦃feα : FinEnum α⦄
         ⦃feβ : (a : α) → FinEnum (β a)⦄
-        → FinEnum (Root.PSigma β)
+        → FinEnum (Rot.PSigma β)
     fin_enum {β} = of_equiv (Sigma β) (Equiv.PSigma-Equiv-Sigma β)
 
     instance abbrev pub fin_enum_prop_left {ℓ} :
         {α : Ω} {β : El α → Type ℓ} ⦃cβ : (a : El α) → Coded (β a)⦄
         ⦃feβ : (a : El α) → FinEnum (β a)⦄ ⦃dα : Decidable α⦄
-        → FinEnum (Root.PSigma β)
+        → FinEnum (Rot.PSigma β)
     fin_enum_prop_left {α} {β} ⦃dα⦄ =
         dite α
           (λ h.
             of_list
               ⦃dα = λ a b.
-                Root.PSigma.decidable_eq⁰ {β = β} ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄ a
+                Rot.PSigma.decidable_eq⁰ {β = β} ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄ a
                   b⦄
-              (List.map (Root.PSigma.mk h) (to_list (β h)))
+              (List.map (Rot.PSigma.mk h) (to_list (β h)))
               λ (a, b). List.mem-map_of_mem (mem-to_list b))
           λ h.
             of_list
               ⦃dα = λ a b.
-                Root.PSigma.decidable_eq⁰ {β = β} ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄ a
+                Rot.PSigma.decidable_eq⁰ {β = β} ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄ a
                   b⦄
               [] λ (a, _). absurd (out_not h a)
 
     instance abbrev pub fin_enum_prop_right {ℓ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ ⦃feα : FinEnum α⦄ {β : α → Ω} ⦃dβ : (a : α) → Decidable (β a)⦄
-        → FinEnum (Root.PSigma λ (a : α). El (β a))
+        → FinEnum (Rot.PSigma λ (a : α). El (β a))
     fin_enum_prop_right {β} =
         of_equiv (Subtype β)
           (Equiv.mk (λ x. (x.0, x.1)) (λ x. (x.0, x.1)) (in_all λ _. in_refl) (in_all λ _. in_refl))
 
     instance abbrev pub fin_enum_prop_prop :
         {α : Ω} {β : El α → Ω} ⦃dα : Decidable α⦄ ⦃dβ : (a : El α) → Decidable (β a)⦄
-        → FinEnum (Root.PSigma λ (a : El α). El (β a))
+        → FinEnum (Rot.PSigma λ (a : El α). El (β a))
     fin_enum_prop_prop {β} =
         dite (∃ᵖ λ a. β a)
           (λ h.
             of_list
               ⦃dα = λ a b.
-                Root.PSigma.decidable_eq⁰⁰ ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄
+                Rot.PSigma.decidable_eq⁰⁰ ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄
                   ⦃h₂ = λ a a'' b. decidable_eq_of_subsingleton a'' b⦄ a b⦄
               [ (Exists.fst (out_ex h), Exists.snd (out_ex h)) ]
               λ x. grind only (List.mem-cons, ↔-false _, ∨-false, logic, El-prop))
           λ h.
             of_list
               ⦃dα = λ a b.
-                Root.PSigma.decidable_eq⁰⁰ ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄
+                Rot.PSigma.decidable_eq⁰⁰ ⦃h₁ = λ a b. decidable_eq_of_subsingleton a b⦄
                   ⦃h₂ = λ a a'' b. decidable_eq_of_subsingleton a'' b⦄ a b⦄
               [] λ a. absurd (out_false (h ⬝ in_ex a.0 a.1))
 
@@ -513,10 +513,10 @@ pub mod FinEnum where
 
     instance abbrev pub fintype : ⦃feα : FinEnum α⦄ → Fintype α
     fintype = record {
-      elems = Root.Finset.map (Equiv.to_embedding (Equiv.symm FinEnum-equiv)) Root.Finset.univ;
+      elems = Rot.Finset.map (Equiv.to_embedding (Equiv.symm FinEnum-equiv)) Rot.Finset.univ;
       complete' =
           unfold law in
-          λ _. simp (Root.Finset.mem-map-equiv, Equiv.symm_symm) (Root.Finset.mem-univ _);
+          λ _. simp (Rot.Finset.mem-map-equiv, Equiv.symm_symm) (Rot.Finset.mem-univ _);
     }
 
     -- The enumeration merely adds an ordering, leaving the cardinality as is.

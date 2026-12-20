@@ -7,7 +7,7 @@ from RattleReference.Names.Items use
     Function, Id, Impl, Item, Items, Variant, a_constant, a_data_type, a_function, an_alias,
     an_impl, impls_near, impls_to_try, is_lang, item, lang, members, no_item, own_arguments, written
 from RattleReference.Prelude use
-    Bool, List, Option, String, Text, [], any, false, filter, find, flat_map, is_some, map,
+    Bol, List, Option, String, Text, [], any, false, filter, find, flat_map, is_some, map,
     same_text, spells, true, unwrap_or, if◌then◌else◌, ◌&&◌, ◌++◌, ◌∷◌
 from RattleReference.Types use
     Bound, Ty, array_ty, code, coroutine_ty, from_parts, has_head, head, implements, node,
@@ -19,7 +19,7 @@ abbrev pub result_of : Item → Function → Ty
 result_of it f =
     if f.is_async then shape (of_coroutine it.id) (f.result ∷ own_arguments it) else f.result
 
-abbrev pub is_alias : Item → Bool
+abbrev pub is_alias : Item → Bol
 is_alias it = elim it.kind [ an_alias _ ↦ true | _ ↦ false ]
 
 abbrev pub header_of : Impl → Ty
@@ -37,14 +37,14 @@ parameter_types function = elim function.kind [
   | _ ↦ []
 ]
 
-abbrev pub has_written_body : Item → Bool
+abbrev pub has_written_body : Item → Bol
 has_written_body function = elim function.kind [
   | a_function f ↦ elim f.body [ written _ ↦ true | _ ↦ false ]
   | a_constant _ value ↦ is_some value
   | _ ↦ false
 ]
 
-abbrev pub is_among : (lang_items : List String) → Item → Bool
+abbrev pub is_among : (lang_items : List String) → Item → Bol
 is_among names it = any (λ name. is_lang name it) names
 
 abbrev pub auto_traits : List String
@@ -63,11 +63,11 @@ call_traits = [ "fn", "fn_mut", "fn_once" ]
 abbrev pub callable_traits : List String
 callable_traits = call_traits ++ [ "dyn_fn_once" ]
 
-abbrev pub is_fallback : Item → Bool
-is_fallback = is_among [ "clone_for_copy", "drop_for_copy", "loose_by_partial_eq", "loose_by_eq",
-    "loose_by_partial_ord", "loose_by_ord", "loose_by_hash" ]
+abbrev pub is_fallback : Item → Bol
+is_fallback = is_among [ "clone_for_copy", "drop_for_copy", "lose_by_partial_eq", "lose_by_eq",
+    "lose_by_partial_ord", "lose_by_ord", "lose_by_hash" ]
 
-abbrev pub is_for_fn_ptr : Item → Bool
+abbrev pub is_for_fn_ptr : Item → Bol
 is_for_fn_ptr = is_among [ "debug_for_fn_ptr", "pointer_for_fn_ptr", "partial_eq_for_fn_ptr",
     "eq_for_fn_ptr", "partial_ord_for_fn_ptr", "ord_for_fn_ptr", "hash_for_fn_ptr" ]
 
@@ -123,7 +123,7 @@ mod _ (items : Items) where
       map (λ it. it.0) (filter (λ it. has_head (head τ) it.1.self) (impls_to_try items trait τ))
 
   -- Whether a struct or an enum has a destructor.
-  abbrev pub has_written_drop : Ty → Bool
+  abbrev pub has_written_drop : Ty → Bol
   has_written_drop τ = elim (head τ) [
     | of_named _ ↦
         any

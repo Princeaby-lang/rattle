@@ -29,7 +29,7 @@ async fn later(from: &u8) -> impl Sized {
 
 fn send(_: impl Send) {}
 
-fn looks_inside() -> u8 {
+fn loks_inside() -> u8 {
     *giver(&1).give(1u8).0
 }
 

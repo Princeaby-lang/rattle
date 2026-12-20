@@ -5,28 +5,28 @@
 
 from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler.specs.Machine use signed_shr
-from RattleIntegers.Integer use floor_div, modulo, negsuc, pos, ℤ
+from RattleIntegers.Integer use flor_div, modulo, negsuc, pos, ℤ
 from RattleLanguage.Bits use bit_at, from_places, rotated_right
 from native.Bits use
     bit_not, digit_laws, eq_of_test_bit-eq, mul-two-pow-bit_or, test_bit, test_bit-div-two-pow,
     test_bit-mul-two-pow-add_of_le, test_bit-mul-two-pow-add_of_lt, test_bit_def, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use
     div-add-mod, div-div-eq-div-mul, div-le_self, mod-eq-sub-mod, mod-eq_of_lt, pow-add, pow-suc
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub floor_twice : (a : ℤ) (first second : ℕ)
-    → floor_div (floor_div a (2 ^ first)) (2 ^ second) ≡ floor_div a (2 ^ (first + second))
-floor_twice (pos _) _ _ = rw (div-div-eq-div-mul, pow-add)
-floor_twice (negsuc _) _ _ = rw (div-div-eq-div-mul, pow-add)
+pub flor_twice : (a : ℤ) (first second : ℕ)
+    → flor_div (flor_div a (2 ^ first)) (2 ^ second) ≡ flor_div a (2 ^ (first + second))
+flor_twice (pos _) _ _ = rw (div-div-eq-div-mul, pow-add)
+flor_twice (negsuc _) _ _ = rw (div-div-eq-div-mul, pow-add)
 
-pub floor_bits : (a : ℤ) (shift count total : ℕ)
+pub flor_bits : (a : ℤ) (shift count total : ℕ)
     → shift + count ≤ total
-    → modulo (floor_div a (2 ^ shift)) (2 ^ count) ≡ modulo a (2 ^ total) / 2 ^ shift % 2 ^ count
-floor_bits (pos _) _ _ _ is_within = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
-floor_bits (negsuc m) shift count total is_within =
+    → modulo (flor_div a (2 ^ shift)) (2 ^ count) ≡ modulo a (2 ^ total) / 2 ^ shift % 2 ^ count
+flor_bits (pos _) _ _ _ is_within = eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf
+flor_bits (negsuc m) shift count total is_within =
     let flipped : (w n : ℕ) → 2 ^ w - suc (n % 2 ^ w) ≡ bit_not w n = λ w n. omega in
     rw (flipped count (m / 2 ^ shift), flipped total m)
       (eq_of_test_bit-eq _ _ λ place. simp digit_laws grind_qf)
@@ -35,14 +35,14 @@ abbrev pub IsSignedWord : ℤ → Type 0
 IsSignedWord (pos n) = n < 2 ^ 63
 IsSignedWord (negsuc n) = n < 2 ^ 63
 
-pub signed_shr-floor : (a : ℤ) (amount : ℕ)
+pub signed_shr-flor : (a : ℤ) (amount : ℕ)
     → IsSignedWord a
-    → signed_shr (modulo a (2 ^ 64)) amount ≡ modulo (floor_div a (2 ^ amount)) (2 ^ 64)
+    → signed_shr (modulo a (2 ^ 64)) amount ≡ modulo (flor_div a (2 ^ amount)) (2 ^ 64)
 unfolding signed_shr
-signed_shr-floor (pos n) amount small =
+signed_shr-flor (pos n) amount small =
     let same : n % 2 ^ 64 ≡ n = omega only small in
     rw same (grind_qf only (small, div-le_self n (2 ^ amount)))
-signed_shr-floor (negsuc n) amount small =
+signed_shr-flor (negsuc n) amount small =
     let same : 2 ^ 64 - 1 - (2 ^ 64 - suc (n % 2 ^ 64)) ≡ n = omega only small in
     rw same (grind_qf only (small, div-le_self n (2 ^ amount)))
 
@@ -107,7 +107,7 @@ next_bit : (n unit : ℕ) → 0 < unit → cond (eqb (n / unit % 2) 1) unit 0 + 
 next_bit n unit is_positive = grind_qf (div-div-eq-div-mul n unit 2,
     ap (λ it. unit * it) (div-add-mod (n / unit) 2), div-add-mod n unit, div-add-mod n (unit * 2))
 
-from_own_bits : (count n : ℕ) (is_set : ℕ → Bool)
+from_own_bits : (count n : ℕ) (is_set : ℕ → Bol)
     → ((place : ℕ) → place < count → is_set place ≡ bit_at n place)
     → from_places count is_set ≡ n % 2 ^ count
 from_own_bits zero _ _ _ = omega
@@ -118,7 +118,7 @@ from_own_bits (suc count) n is_set same =
     ∙ next_bit n (2 ^ count) (two-pow-pos count)
     ∙ ap (λ unit. n % unit) (sym (pow-suc 2 count))
 
-doubled_bit : (count x place : ℕ) (is_low : Bool)
+doubled_bit : (count x place : ℕ) (is_low : Bol)
     → ltb place count ≡ is_low
     → x < 2 ^ count
     → place < count + count

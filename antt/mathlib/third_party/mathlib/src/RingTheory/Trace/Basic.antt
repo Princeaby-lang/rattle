@@ -7,7 +7,7 @@
 --
 -- Suppose we have an `R`-algebra `S` with a finite basis. For each `s : S`
 -- the trace of the linear map given by multiplying by `s` gives information about
--- the roots of the minimal polynomial of `s` over `R`.
+-- the rots of the minimal polynomial of `s` over `R`.
 --
 -- ## Main definitions
 --
@@ -428,10 +428,10 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map, map-zero
   pub from mathlib.Algebra.Polynomial.Expand.Polynomial use
       coeff-expand, expand, expand-one, nat_degree-expand
-  pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use mem-roots-map, next_coeff-map-eq
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use aroots, roots-zero
+  pub from mathlib.Algebra.Polynomial.FieldDivision.Polynomial use mem-rots-map, next_coeff-map-eq
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use arots, rots-zero
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
-  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-roots, Separable, separable-map
+  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-rots, Separable, separable-map
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use next_coeff
 
   pub mod HasSeparableContraction where
@@ -447,7 +447,7 @@ mod Polynomial where
 
   pub mod Splits where
     pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use
-        next_coeff-eq-neg-sum-roots_of_Monic
+        next_coeff-eq-neg-sum-rots_of_Monic
 
 pub mod PowerBasis where
   pub from mathlib.RingTheory.PowerBasis.PowerBasis use
@@ -472,7 +472,7 @@ mod Submodule where
   pub mod Fg where
     pub from mathlib.LinearAlgebra.FiniteDimensional.Defs.Submodule.Fg use iff_FiniteDimensional
 
-mod Root where
+mod Rot where
   pub from mathlib.RingTheory.IntegralClosure.IsIntegral.Defs use IsIntegral
   pub from mathlib.FieldTheory.Separable use IsSeparable
 
@@ -510,16 +510,16 @@ pub mod PowerBasis where
         d = rw (nat_degree-minpoly pb) (dim-pos pb)
 
     -- Given `pb : PowerBasis K S`, then the trace of `pb.gen` is
-    -- `Multiset.sum (Polynomial.aroots (minpoly K pb.gen) F)`.
-    pub trace-gen-eq-sum-roots {μ} :
+    -- `Multiset.sum (Polynomial.arots (minpoly K pb.gen) F)`.
+    pub trace-gen-eq-sum-rots {μ} :
         {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algKS : Algebra K S⦄ ⦃algKF : Algebra K F⦄
         ⦃ntS : Nontrivial S⦄ (pb : PowerBasis K S)
         (hf : Polynomial.Splits (Polynomial.map (algebra_map K F) (minpoly K pb.gen)))
         → ⟦ algebra_map K F ⟧ (⟦ Algebra.trace K S ⟧ pb.gen)
-          ≡ Multiset.sum (Polynomial.aroots (minpoly K pb.gen) F)
-    trace-gen-eq-sum-roots {F} pb hf = rw (trace-gen-eq-next_coeff-minpoly, map-neg,
+          ≡ Multiset.sum (Polynomial.arots (minpoly K pb.gen) F)
+    trace-gen-eq-sum-rots {F} pb hf = rw (trace-gen-eq-next_coeff-minpoly, map-neg,
         ← Polynomial.next_coeff-map-eq {R = K} {S = F},
-        Polynomial.Splits.next_coeff-eq-neg-sum-roots_of_Monic {R = F} hf
+        Polynomial.Splits.next_coeff-eq-neg-sum-rots_of_Monic {R = F} hf
           (Polynomial.Monic.map _ (minpoly-monic (IsIntegral-gen pb))),
         neg-neg {G = F})
 
@@ -548,26 +548,26 @@ pub mod IntermediateField where
               ⦃modR₁M = Algebra.to_module ⦃sA = semiring_a⦄ ⦃algRA = algebra' a⦄⦄
               {σ₁₂ = RingHom.id K} (gen K x))
 
-      pub trace-gen-eq-sum-roots {μ} :
+      pub trace-gen-eq-sum-rots {μ} :
           {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algKF : Algebra K F⦄ (x : L)
           (hf : Polynomial.Splits (Polynomial.map (algebra_map K F) (minpoly K x)))
           → ⟦ algebra_map K F ⟧ (⟦ Algebra.trace K (↥ (K ⦅ x ⦆)) ⟧ (gen K x))
-            ≡ Multiset.sum (Polynomial.aroots (minpoly K x) F)
-      trace-gen-eq-sum-roots {F} x hf =
+            ≡ Multiset.sum (Polynomial.arots (minpoly K x) F)
+      trace-gen-eq-sum-rots {F} x hf =
           let inj_kx_l : Injective
               ⟦ algebra_map (Subtype (Membership.memᵖ {α = L} (adjoin K ｛ x ｝ˢ))) L ⟧ =
             RingHom.injective (algebra_map (Subtype (Membership.memᵖ (adjoin K ｛ x ｝ˢ))) L) in
           by_em (IsIntegral K x)
             (λ hx.
               rw (← adjoin-power_basis-gen hx,
-                  PowerBasis.trace-gen-eq-sum-roots {F = F} (adjoin-power_basis hx) (
+                  PowerBasis.trace-gen-eq-sum-rots {F = F} (adjoin-power_basis hx) (
                     rw (adjoin-power_basis-gen hx,
                         ← minpoly-algebra_map-eq {A = K} inj_kx_l (gen K x))
                       (simp (algebra_map-gen _) hf)),
                   adjoin-power_basis-gen hx, ← minpoly-algebra_map-eq {A = K} inj_kx_l (gen K x))
                 (simp (algebra_map-gen _)))
             λ hx. simp (trace-gen-eq-zero hx, map-zero, minpoly-eq-zero hx, Polynomial.map-zero,
-              Polynomial.roots-zero, Multiset.sum-zero)
+              Polynomial.rots-zero, Multiset.sum-zero)
 
 pub trace-eq-trace-adjoin {ℓ κ} :
     (K : Type ℓ) ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄
@@ -605,18 +605,18 @@ unfolding DFunLike.coe
 trace-eq-finrank-mul-minpoly-next_coeff K x = rw (trace-eq-trace-adjoin K x,
     trace-adjoin_simple_gen (IsIntegral.of_Finite K x), Algebra.smul_def {R = ℕ} {A = K} _)
 
-pub trace-eq-sum-roots {ℓ κ μ} :
+pub trace-eq-sum-rots {ℓ κ μ} :
     {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fK : Field K⦄ ⦃fL : Field L⦄
     ⦃algKL : Algebra K L⦄ {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algKF : Algebra K F⦄
     ⦃fdKL : FiniteDimensional K L⦄ {x : L}
     (hF : Polynomial.Splits (Polynomial.map (algebra_map K F) (minpoly K x)))
     → ⟦ algebra_map K F ⟧ (⟦ Algebra.trace K L ⟧ x)
-      ≡ finrank (↥ (K ⦅ x ⦆)) L • Multiset.sum (Polynomial.aroots (minpoly K x) F)
-trace-eq-sum-roots {K} {L} {x} hF = rw (trace-eq-trace-adjoin _,
+      ≡ finrank (↥ (K ⦅ x ⦆)) L • Multiset.sum (Polynomial.arots (minpoly K x) F)
+trace-eq-sum-rots {K} {L} {x} hF = rw (trace-eq-trace-adjoin _,
     Algebra.smul_def (finrank (↥ (IntermediateField.adjoin K ｛ x ｝ˢ)) L) (
       ⟦ Algebra.trace K (↥ (IntermediateField.adjoin K ｛ x ｝ˢ)) ⟧
         (IntermediateField.AdjoinSimple.gen K x)),
-    map-mul, ← Algebra.smul_def _, IntermediateField.AdjoinSimple.trace-gen-eq-sum-roots _ hF,
+    map-mul, ← Algebra.smul_def _, IntermediateField.AdjoinSimple.trace-gen-eq-sum-rots _ hF,
     IsScalarTower.algebra_map-smul K _)
 
 pub mod Algebra where
@@ -625,20 +625,20 @@ pub mod Algebra where
         {R : Type ℓ} ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃fL : Field L⦄
         {F : Type μ} ⦃cF : Coded F⦄ ⦃fF : Field F⦄ ⦃algRL : Algebra R L⦄ ⦃algLF : Algebra L F⦄
         ⦃algRF : Algebra R F⦄ ⦃stR : IsScalarTower R L F⦄ ⦃fdLF : FiniteDimensional L F⦄ {x : F}
-        (hx : Root.IsIntegral R x)
-        → Root.IsIntegral R (⟦ Algebra.trace L F ⟧ x)
+        (hx : Rot.IsIntegral R x)
+        → Rot.IsIntegral R (⟦ Algebra.trace L F ⟧ x)
     unfolding AlgebraicClosure AlgebraicClosure.coded IsIntegralᵖ
-    trace {R} {L} {F} {x} hx = (Root.IsIntegral.algebra_map_iff {B = AlgebraicClosure F}).0 (
+    trace {R} {L} {F} {x} hx = (Rot.IsIntegral.algebra_map_iff {B = AlgebraicClosure F}).0 (
         rw
-          (trace-eq-sum-roots (IsAlgClosed.splits
+          (trace-eq-sum-rots (IsAlgClosed.splits
               (Polynomial.map (algebra_map L (AlgebraicClosure F)) (minpoly L x))))
-          (Root.IsIntegral.nsmul
-            (Root.IsIntegral.Multiset-sum λ y hy. RingHom.IsIntegralElem.fold (
+          (Rot.IsIntegral.nsmul
+            (Rot.IsIntegral.Multiset-sum λ y hy. RingHom.IsIntegralElem.fold (
               ∣ (minpoly R x, (minpoly-monic hx,
                 rw (← Polynomial.aeval_def y (minpoly R x)) (
                   minpoly-aeval_of_IsScalarTower R x y (
                     rw (← Polynomial.aeval_def y (minpoly L x)) at (
-                      (Polynomial.mem-roots-map (minpoly-ne-zero (Root.IsIntegral.tower_top hx))).0
+                      (Polynomial.mem-rots-map (minpoly-ne-zero (Rot.IsIntegral.tower_top hx))).0
                         hy))))) ∣₁))
             (finrank (↥ IntermediateField.adjoin L ｛ x ｝ˢ) F)))
 
@@ -772,14 +772,14 @@ mod _ {ℓ κ} {K : Type ℓ} ⦃cK : Coded K⦄ {L : Type κ} ⦃cL : Coded L�
   unfolding IsSeparableᵖ
   trace-eq-sum_embeddings_gen E pb hE hfx =
       let instance iE = classical_eq {α = E} in
-      rw (PowerBasis.trace-gen-eq-sum-roots pb hE,
+      rw (PowerBasis.trace-gen-eq-sum-rots pb hE,
         Fintype.sum-equiv ⦃ftι = PowerBasis.AlgHom-fintype pb⦄ (PowerBasis.lift_equiv' pb)
           (λ (σ : L →ₐ⟨ K ⟩ E). ⟦ σ ⟧ pb.gen)
-          (λ (x : Subtype λ (y : E). y ∈ᵖ Polynomial.aroots (minpoly K pb.gen) E). x.0)
+          (λ (x : Subtype λ (y : E). y ∈ᵖ Polynomial.arots (minpoly K pb.gen) E). x.0)
           λ σ. rw (PowerBasis.lift_equiv'_apply_coe pb σ),
-        Finset.sum-mem-Multiset (Polynomial.aroots (minpoly K pb.gen) E) (λ x. x.0) id λ _. refl,
+        Finset.sum-mem-Multiset (Polynomial.arots (minpoly K pb.gen) E) (λ x. x.0) id λ _. refl,
         Finset.sum-eq_multiset_sum, Multiset.to_finset-val,
-        Multiset.dedup-eq_self.1 (Polynomial.Nodup-roots
+        Multiset.dedup-eq_self.1 (Polynomial.Nodup-rots
             ((Polynomial.separable-map (algebra_map K E)).1 hfx)),
         Multiset.map-id)
 
@@ -881,7 +881,7 @@ pub mod Algebra where
       obtain (ExpChar.exists K)
         λ p hp. LinearMap.ext λ x. main p ⦃hp = hp⦄ x ∙ sym (LinearMap.zero_apply x)
     where
-      mem_s : (x : L) (hx : Root.IsSeparable K x) → x ∈ separable_closure K L
+      mem_s : (x : L) (hx : Rot.IsSeparable K x) → x ∈ separable_closure K L
       mem_s x hx = mem-separable_closure_iff.1 hx
 
       nz : (k : ℕ) (hk : ℕ↑ {R = K} k ≡ 𝟘) (t : K) → k • t ≡ 𝟘
@@ -914,7 +914,7 @@ pub mod Algebra where
 
       sepc :
           (p : ℕ) ⦃hp : ExpChar K p⦄ ⦃h₀ : FiniteDimensional K L⦄ (x : L)
-          (hx : Root.IsSeparable K x)
+          (hx : Rot.IsSeparable K x)
           → ⟦ trace K L ⟧ x ≡ 𝟘
       sepc p x hx =
           let e : ⟦ algebra_map (↥ (separable_closure K L)) L ⟧ (x, mem_s x hx) ≡ x =
@@ -939,7 +939,7 @@ pub mod Algebra where
 
       nd :
           (p : ℕ) ⦃hp : ExpChar K p⦄ ⦃h₀ : FiniteDimensional K L⦄ (x : L)
-          (hx : ¬ Root.IsSeparable K x) (g : K [X]) (hg₁ : Polynomial.Separable g) (m : ℕ)
+          (hx : ¬ Rot.IsSeparable K x) (g : K [X]) (hg₁ : Polynomial.Separable g) (m : ℕ)
           (hg₂ : ⟦ Polynomial.expand K (p ^ suc m) ⟧ g ≡ minpoly K x)
           → ¬ El (p ^ suc m ∣ᵖ Polynomial.nat_degree (⟦ Polynomial.expand K (p ^ suc m) ⟧ g) - 1)
       nd p x hx g hg₁ m hg₂ d =
@@ -958,7 +958,7 @@ pub mod Algebra where
 
       nc :
           (p : ℕ) ⦃hp : ExpChar K p⦄ ⦃h₀ : FiniteDimensional K L⦄ (x : L)
-          (hx : ¬ Root.IsSeparable K x) (g : K [X]) (hg₁ : Polynomial.Separable g) (m : ℕ)
+          (hx : ¬ Rot.IsSeparable K x) (g : K [X]) (hg₁ : Polynomial.Separable g) (m : ℕ)
           (hg₂ : ⟦ Polynomial.expand K (p ^ m) ⟧ g ≡ minpoly K x)
           → Polynomial.next_coeff (minpoly K x) ≡ 𝟘
       nc p x hx g hg₁ zero hg₂ = absurd (hx (
@@ -980,7 +980,7 @@ pub mod Algebra where
 
       insep :
           (p : ℕ) ⦃hp : ExpChar K p⦄ ⦃h₀ : FiniteDimensional K L⦄ (x : L)
-          (hx : ¬ Root.IsSeparable K x)
+          (hx : ¬ Rot.IsSeparable K x)
           → ⟦ trace K L ⟧ x ≡ 𝟘
       insep p x hx =
           obtain
@@ -998,7 +998,7 @@ pub mod Algebra where
       main : (p : ℕ) ⦃hp : ExpChar K p⦄ (x : L) → ⟦ trace K L ⟧ x ≡ 𝟘
       main p ⦃hp⦄ x =
           by_em (FiniteDimensional K L)
-            (λ h₀. by_em (Root.IsSeparable K x) (sepc p ⦃h₀ = h₀⦄ x) (insep p ⦃h₀ = h₀⦄ x))
+            (λ h₀. by_em (Rot.IsSeparable K x) (sepc p ⦃h₀ = h₀⦄ x) (insep p ⦃h₀ = h₀⦄ x))
             λ h₀.
               ap (λ (f : L →ₗ⟨ K ⟩ K). ⟦ f ⟧ x)
                 (trace-eq-zero_of_not_exists_Basis K λ e. obtain e λ s hb.

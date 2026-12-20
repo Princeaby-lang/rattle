@@ -25,7 +25,7 @@ pub enum Finding in NoModule {
     },
     /// The module that the file's place makes it has a file in both of its places.
     ModuleHasTwoFiles = "module-has-two-files" { file: Box<FilePath>, why: Box<NotYet> },
-    /// The file's place makes it a module of a library, and no chain of `mod` lines leads to it from the library's root module.
+    /// The file's place makes it a module of a library, and no chain of `mod` lines leads to it from the library's rot module.
     NoModLinesLeadToTheFile = "no-mod-lines-lead-to-the-file" {
         file: Box<FilePath>,
         /// the library under whose `src` it lies; no word says it by itself
@@ -80,7 +80,7 @@ impl Worded for Finding {
                 to.path(file)
                     .words(" has no project file, and antt checks a file only as a module of a library. For a scratch file: call it `")
                     .words(crate::project::ROOT_FILE)
-                    .words(".antt`, which makes it the root module of a library, and put a project file beside it that holds {\"name\": \"scratch\", \"src\": \".\"} (antt's docs/packaging.md §2.2). For a file of a library whose `src` lies outside its project's folder: run antt from inside that folder. (No `")
+                    .words(".antt`, which makes it the rot module of a library, and put a project file beside it that holds {\"name\": \"scratch\", \"src\": \".\"} (antt's docs/packaging.md §2.2). For a file of a library whose `src` lies outside its project's folder: run antt from inside that folder. (No `")
                     .words(crate::project::PROJECT_FILE)
                     .words("` stands in the file's folder or in any folder above it, and the nearest one in or above the working directory, if there is one, has no library whose `src` holds the file.)");
             }

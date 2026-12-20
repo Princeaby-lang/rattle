@@ -17,9 +17,9 @@ from RattleLanguage.Bytes use Bytes, end_of, from_offset, is_inside, overlap, ov
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use allocate_stack, find_static, load
 from RattleLanguage.Options use all, any, bind
-from RattleLanguage.Proofs.Bytes use overwrite_inside
-from RattleLanguage.Proofs.Layout use layout_sound
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Bytes use overwrite_inside
+from RattleLanguage.Profs.Layout use layout_sound
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use Generics, Static, StaticId
 from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Types use Declarations, Environment, instantiate
@@ -34,17 +34,17 @@ from RattleMemory.Memory use
     new_block, perform_memory, pointer_into, stack, static
 from RattleMemory.Result use
     Result, assume, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
-from RattleMirOptimizer.Proofs.Discipline.Sleepers use done_parts
-from RattleMirOptimizer.Proofs.Hiding.Memories use snoc_old
-from RattleMirOptimizer.Proofs.Hiding.Tidy use was_found
-from RattleMirOptimizer.Proofs.Lists use snoc_length
-from RattleMirOptimizer.Proofs.Programs.Lasting use AllFit, FitIn, Outlasts, still_fit
-from RattleMirOptimizer.Proofs.Programs.Quiet use AnswersAsExpected
-from RattleMirOptimizer.Proofs.Refinement.Expected use
+from RattleMirOptimizer.Profs.Discipline.Sleepers use done_parts
+from RattleMirOptimizer.Profs.Hiding.Memories use snoc_old
+from RattleMirOptimizer.Profs.Hiding.Tidy use was_found
+from RattleMirOptimizer.Profs.Lists use snoc_length
+from RattleMirOptimizer.Profs.Programs.Lasting use AllFit, FitIn, Outlasts, still_fit
+from RattleMirOptimizer.Profs.Programs.Quiet use AnswersAsExpected
+from RattleMirOptimizer.Profs.Refinement.Expected use
     Begins, Denotes, Expecting, IfTold, IsFixed, IsLaid, context_for
-from native.Bool use eqb, ltb, ltb-eq-true_iff
+from native.Bol use eqb, ltb, ltb-eq-true_iff
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -52,7 +52,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 result_of : {A : Type 0} {a b : A} → done a ≡ done b → a ≡ b
 result_of p = cc only p
 
-was_assumed : (test : Bool) {u : Unit {0}} → assume test ≡ done u → test ≡ true
+was_assumed : (test : Bol) {u : Unit {0}} → assume test ≡ done u → test ≡ true
 was_assumed true _ = refl
 was_assumed false never = absurd (grind_qf only never)
 
@@ -91,7 +91,7 @@ is_loaded : (inputs : Option _) (own : List Static) (i : ℕ) (item : Static)
 is_loaded (some _) own i item p = in_front own _ i item p
 is_loaded none _ _ _ p = p
 
-holds_of_each : {A : Type 0} (test : A → Bool) (list : List A) (i : ℕ) (a : A)
+holds_of_each : {A : Type 0} (test : A → Bol) (list : List A) (i : ℕ) (a : A)
     → all test list ≡ true
     → get_elem? list i ≡ some a
     → test a ≡ true
@@ -402,7 +402,7 @@ first_of_kind id (item ∷ items) (block ∷ blocks) first position found kinds 
           ≡ some found)
         (ap (λ it. holds_static id (record block { kind = it })) same) q)
   where
-    by_test : (test : Bool)
+    by_test : (test : Bol)
         → ((later : ℕ)
             → position_of id items ≡ some later
             → find_block (holds_static id) (first + 1) blocks ≡ some found

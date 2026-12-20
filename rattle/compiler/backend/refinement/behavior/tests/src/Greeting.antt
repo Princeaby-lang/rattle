@@ -5,12 +5,12 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌
 from RattleBehavior.Behavior use
     Allows, Behavior, HangingCalls, IsSafe, Shows, Source, Status, exited, has_aborted, has_exited,
     has_returned, is_deadlocked, is_running
-from RattleBehavior.Proofs.Behavior use keeps_safety
+from RattleBehavior.Profs.Behavior use keeps_safety
 from RattleBehaviorTests.Cells use
     Places, all_holding, first_cell, first_world, four_bytes, holds_at_first, id_of, loads_cell,
     no_thread_locals, pointer_of, starts_with_cells, with_cells
 from RattleBehaviorTests.Next use
-    AfterStep, Holds, after_step, at_root, awaiting, given, holds_then, if_possible, is_done
+    AfterStep, Holds, after_step, at_rot, awaiting, given, holds_then, if_possible, is_done
 from RattleBehaviorTests.OneCall use main, success
 from RattleDenotation.Intrinsics use null
 from RattleDenotation.Operations use Call, Op, for_frame, on_memory, reserve, system_call
@@ -31,10 +31,10 @@ from RattleMachine.World use World, send_buffers, sent_numbers
 from RattleMemory.Memory use Memory, ThreadId
 from RattleMemory.Result use Result, done, ◌>>=◌
 from RattleTrees.Node use Node, op, ret, ◌⊕◌
-from RattleTrees.Tree use node, pure, root
-from native.Bool use eqb
+from RattleTrees.Tree use node, pure, rot
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use false, false≢true, true, ◌&&◌
+from std.Bol use false, false≢true, true, ◌&&◌
 from std.HLevel use ⊥_prop
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ∥∥₁_elim
@@ -45,7 +45,7 @@ abbrev write : SystemCall
 write = record {
   header = λ _. record { start = null; size = 0 };
   list = λ _ _. record { start = null; size = 0 };
-  footprint = λ _ _. elim [
+  fotprint = λ _ _. elim [
     | [ ptr buffer, int _ (pos size) ] ↦ some (record {
       arguments = [ size ];
       sent = [ record { start = buffer; size = size } ];
@@ -97,21 +97,21 @@ mod _ (places : Places) where
 
   data Stage : Thread → World → Type 0 where
     calling : Stage (new_thread main) at_first
-    entering : Stage (at_node (root (node reserving_frame)) [ pure ]) at_first
-    finding : Stage (at_node (root greets) [ pure ]) at_first
-    writing : Stage (at_node (root (writes_from (pointer_of places first_cell))) [ pure ]) at_first
+    entering : Stage (at_node (rot (node reserving_frame)) [ pure ]) at_first
+    finding : Stage (at_node (rot greets) [ pure ]) at_first
+    writing : Stage (at_node (rot (writes_from (pointer_of places first_cell))) [ pure ]) at_first
     waiting : (history : History) (it : SystemRequest)
         → SaysHi it
         → Stage (in_write it) (record at_first { history = history; trace = [ requested 0 it ] })
     leaving : (history : History) (it : Exchange)
         → SaysHi it.request
         → Stage
-            (at_node (root (pure success)) [ pure ])
+            (at_node (rot (pure success)) [ pure ])
             (record at_first { history = history; trace = logged it })
     finishing : (history : History) (it : Exchange)
         → SaysHi it.request
         → Stage
-            (at_node (root (pure success)) [])
+            (at_node (rot (pure success)) [])
             (record at_first { history = history; trace = logged it })
 
   abbrev Invariant : State → Type 0
@@ -159,17 +159,17 @@ mod _ (places : Places) where
       → AfterStep greeting.program Invariant [ thread ] world 0 thread
   advances calling = (_, refl, entering)
   advances entering =
-      at_root
-        (AfterStep greeting.program Invariant [ at_node (root (node reserving_frame)) [ pure ] ]
+      at_rot
+        (AfterStep greeting.program Invariant [ at_node (rot (node reserving_frame)) [ pure ] ]
           at_first 0)
         reserving_frame [ pure ] (_, refl, finding)
   advances finding =
-      at_root (AfterStep greeting.program Invariant [ at_node (root greets) [ pure ] ] at_first 0) _
+      at_rot (AfterStep greeting.program Invariant [ at_node (rot greets) [ pure ] ] at_first 0) _
         [ pure ] λ _. is_done (_, refl, writing)
   advances writing =
-      at_root
+      at_rot
         (AfterStep greeting.program Invariant
-          [ at_node (root (writes_from (pointer_of places first_cell))) [ pure ] ] at_first 0)
+          [ at_node (rot (writes_from (pointer_of places first_cell))) [ pure ] ] at_first 0)
         _ [ pure ]
         λ junk. holds_then _ (sends_text junk) λ sent facts.
           let it : SystemRequest = record { name = "write"; arguments = [ 4 ]; sent = sent.0 } in
@@ -187,16 +187,16 @@ mod _ (places : Places) where
           refl,
           subst⁻¹
             (λ (world : World).
-              Stage (at_node (root (pure success)) [ pure ]) (record world { trace = logged it }))
+              Stage (at_node (rot (pure success)) [ pure ]) (record world { trace = logged it }))
             unchanged (leaving history it says_hi))
   advances (leaving history it says_hi) =
-      at_root
-        (AfterStep greeting.program Invariant [ at_node (root (pure success)) [ pure ] ]
+      at_rot
+        (AfterStep greeting.program Invariant [ at_node (rot (pure success)) [ pure ] ]
           (record at_first { history = history; trace = logged it }) 0)
         (ret success) [ pure ] (_, refl, finishing history it says_hi)
   advances (finishing history it says_hi) =
-      at_root
-        (AfterStep greeting.program Invariant [ at_node (root (pure success)) [] ]
+      at_rot
+        (AfterStep greeting.program Invariant [ at_node (rot (pure success)) [] ]
           (record at_first { history = history; trace = logged it }) 0)
         (ret success) []
         (λ _. (refl, (says_hi, refl)), no_thread_locals places (all_holding places text) 0)

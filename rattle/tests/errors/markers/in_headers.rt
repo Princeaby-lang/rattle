@@ -19,16 +19,16 @@ impl<T: Send> Job for Task<T> {
     type Out = u8;
 }
 
-struct Pool<J: Job>(J, Option<J::Out>);
+struct Pol<J: Job>(J, Option<J::Out>);
 
 struct Local(u8);
 
 type Sendable<'a> = (Local, [&'a u8; 2], &'a mut Cell<u8>, fn(), Box<dyn Send>);
 
-struct Sent<'a>(Pool<Task<Sendable<'a>>>);
+struct Sent<'a>(Pol<Task<Sendable<'a>>>);
 
 fn sent(it: Sendable<'_>) -> Sent<'_> {
-    Sent(Pool(Task(it), None))
+    Sent(Pol(Task(it), None))
 }
 
 struct Holder<T, U>(T, fn(U));
@@ -37,17 +37,17 @@ struct Next<I: Iterator>(I::Item);
 
 type Generic = Holder<Next<Iter<'static, Local>>, *mut u8>;
 
-struct Held(Pool<Task<Generic>>);
+struct Held(Pol<Task<Generic>>);
 
 fn held(it: Generic) -> Held {
-    Held(Pool(Task(it), None))
+    Held(Pol(Task(it), None))
 }
 
 type Picks = fn(&(u8, u8)) -> &u8;
 
-struct Picked<'a>(Peekable<Filter<Map<Iter<'a, (u8, u8)>, Picks>, fn(&&u8) -> bool>>);
+struct Picked<'a>(Peekable<Filter<Map<Iter<'a, (u8, u8)>, Picks>, fn(&&u8) -> bol>>);
 
-fn picked(pairs: &[(u8, u8)], pick: Picks, keep: fn(&&u8) -> bool) -> Picked<'_> {
+fn picked(pairs: &[(u8, u8)], pick: Picks, keep: fn(&&u8) -> bol) -> Picked<'_> {
     Picked(pairs.iter().map(pick).filter(keep).peekable())
 }
 

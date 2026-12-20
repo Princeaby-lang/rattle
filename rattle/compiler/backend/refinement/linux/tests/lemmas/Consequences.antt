@@ -7,9 +7,9 @@ from Rattle.linux.specs.Lemmas.Claim use is_unfinished, is_unkilled
 from RattleBehavior.Behavior use
     Explains, HangingCalls, Shows, Snapshot, Source, StartsIn, Status, as_loaded, crashed,
     deadlocked, has_exited
-from RattleBehavior.Proofs.Behavior use
+from RattleBehavior.Profs.Behavior use
     IsRunning, Means, keeps_termination, never_crashes, never_halts, shows_means, steps_to
-from RattleBehavior.Proofs.Statics use same_run, same_steps, still_fair
+from RattleBehavior.Profs.Statics use same_run, same_steps, still_fair
 from RattleDenotation.Platform use Event, calls_in
 from RattleGuarantees.Guarantee use Claim
 from RattleMachine.Fairness use IsFair, Run, Terminates, in_calls
@@ -33,7 +33,7 @@ shows_whole_trace (has_exited _ _ _ _) never = absurd never
 shows_whole_trace _ _ = refl
 
 mod _ {source : Source} {host : UserConfig} {may_hang : HangingCalls} {start : Process}
-    (proof : RunsAs source host may_hang start linux) where
+    (prof : RunsAs source host may_hang start linux) where
   abbrev pub MirCanShow : Process → Type 0
   MirCanShow now =
       (first last : State) × StartsIn source first
@@ -44,7 +44,7 @@ mod _ {source : Source} {host : UserConfig} {may_hang : HangingCalls} {start : P
       (is_reached : Reachable x86Isa host linux (outside may_hang) start now) where
     -- Under any scheduler, fair or not.
     pub is_explained : ∥ MirCanShow now ∥₁
-    is_explained = ∥∥₁_map (proof.is_explained now is_reached) λ (run, time, starts, explains).
+    is_explained = ∥∥₁_map (prof.is_explained now is_reached) λ (run, time, starts, explains).
         (run.state 0, run.state time, starts, steps_to run time, explains.0)
 
     pub has_not_crashed : ¬ ((snapshot now).status ≡ crashed)
@@ -68,7 +68,7 @@ mod _ {source : Source} {host : UserConfig} {may_hang : HangingCalls} {start : P
       → (since : ℕ) → Condition (snapshot (run.state since)).trace
       → ¬ ((time : ℕ) → (run.state time).status ≡ none)
   ends_if_mir_does Condition mir_ends run is_fair since holds endless =
-      ∥∥₁_elim (proof.is_allowed run is_fair λ time. is_unkilled (run.state time) (endless time))
+      ∥∥₁_elim (prof.is_allowed run is_fair λ time. is_unkilled (run.state time) (endless time))
         ⊥_prop
         λ why.
           let goes_on =

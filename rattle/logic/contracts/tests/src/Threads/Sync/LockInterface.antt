@@ -19,7 +19,7 @@ from RattleLanguage.Syntax use u32
 from RattleLanguage.Types use Concrete, Declarations, instance_of, next_arg, no_args
 from RattleLanguage.Value use
     Callee, Pointer, Value, aggregate, int, next_value, no_values, ptr, to_bits, unit
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Builtin {𝓁} use Mut, fmut, only_fixed
 from RattleOwnership.Formula {𝓁} use
     Definition, Formula, Row, fatom, feither, fincluded, fown, fpoints, fshared, ftrue, ◌⋆◌
@@ -44,8 +44,8 @@ from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use Fold, IsTotal, partial_fold
 from RattleTypes.Formula {𝓁} use ffollows
-from native.Bool use eqb
-from std.Bool use Bool, cond, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, true
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ◌≡◌
@@ -73,7 +73,7 @@ mutex_value c flag content =
 abbrev pub guard_value : Concrete → Pointer → Value
 guard_value c p = aggregate (guard_of c) 0 (next_value (ptr p) no_values)
 
-abbrev pub is_held : Value → Bool
+abbrev pub is_held : Value → Bol
 is_held flag = eqb (to_bits u32 (integer_of flag)) 1
 
 abbrev pub Mutex : (I T : Name) → Name
@@ -203,7 +203,7 @@ unlock_contract I T κ fold = record {
   during = λ _. κ;
   Suits = λ _ _. Unit {0};
   pre = λ z. fplace (Guard κ I T) (guarding z.1) z.0 ⋆ fown I z.1 unit;
-  post = λ z _. fatom (has_room (guard_of (concrete_of T)) z.0);
+  post = λ z _. fatom (has_rom (guard_of (concrete_of T)) z.0);
 }
 
 -- The glue for a mutex's fields.
@@ -213,7 +213,7 @@ cell_drop_contract T β =
     contract [ non_null_type ] unit_type (Model × Value × Pointer) (λ z. [ ptr z.2 ])
       (λ _. any_caller partial_fold) (λ _. β)
       (λ z. fpoints (cell_of c) whole z.2 (cell_value c z.1) ⋆ fown T z.0 z.1)
-      λ z _. fatom (has_room (cell_of c) z.2)
+      λ z _. fatom (has_rom (cell_of c) z.2)
 
 pub data LockDeclares ⦃D : Declarations⦄ : Callee → Row → Type (𝓁 + 1) where
   mutex_new_declared : (I T : Name) (glue : Concrete) (fold : Fold)

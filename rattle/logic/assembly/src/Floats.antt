@@ -12,7 +12,7 @@ from RattleIeee.Compare use eq, le, lt
 from RattleIeee.Convert use of_int, rounded
 from RattleIeee.Float use Float, Format, binary32, binary64, down, fin, is_nan, nan, neg, up
 from RattleIntegers.Integer use negsuc, pos
-from std.Bool use Bool, cond, not, true
+from std.Bol use Bol, cond, not, true
 from std.List use List, [], map, ◌∷◌
 
 abbrev pub format_of : Width → Format
@@ -36,7 +36,7 @@ result w operands x = to_bits (format_of w) (cond (is_nan x) (first_nan (map (va
 pub data Test : Type 0 where
   equal less at_most not_equal not_less not_at_most : Test
 
-abbrev pub passes : Test → Float → Float → Bool
+abbrev pub passes : Test → Float → Float → Bol
 passes equal a b = eq a b
 passes less a b = lt a b
 passes at_most a b = le a b
@@ -53,7 +53,7 @@ in_roles roles132 f old a b = f old b a
 in_roles roles213 f old a b = f a old b
 in_roles roles231 f old a b = f a b old
 
-abbrev pub neg_if : Bool → Float → Float
+abbrev pub neg_if : Bol → Float → Float
 neg_if negates x = cond negates (neg x) x
 
 pub data OnFloats : Type 0 where
@@ -61,12 +61,12 @@ pub data OnFloats : Type 0 where
   -- These give the second of two zeros, or if either is a NaN.
   least greatest : OnFloats
   test : Test → OnFloats
-  fused : (negates_product negates_term : Bool) → Roles → OnFloats
+  fused : (negates_product negates_term : Bol) → Roles → OnFloats
 
 abbrev pub arithmetic : (Format → Float → Float → Float) → Width → (a b : ℕ) → ℕ
 arithmetic f w a b = result w [ a, b ] (f (format_of w) (value w a) (value w b))
 
-abbrev pub fusing : (negates_product negates_term : Bool) → Width → (a b c : ℕ) → ℕ
+abbrev pub fusing : (negates_product negates_term : Bol) → Width → (a b c : ℕ) → ℕ
 fusing p t w a b c =
     result w [ a, b, c ]
       (mul_add (format_of w) (neg_if p (value w a)) (value w b) (neg_if t (value w c)))
@@ -85,7 +85,7 @@ on_floats (fused p t roles) w old a b = in_roles roles (fusing p t w) old a b
 
 -- An integer is signed, and has 32 bits.
 pub data OfFloat : Type 0 where
-  root from_integer to_integer to_other_width : OfFloat
+  rot from_integer to_integer to_other_width : OfFloat
   whole : Rounding → OfFloat
 
 abbrev pub other : Width → Width
@@ -112,7 +112,7 @@ converted from to (nan sign _ payload) =
 converted _ to x = to_bits to (rounded to x)
 
 abbrev pub of_float : OfFloat → Width → ℕ → ℕ
-of_float root w a = result w [ a ] (sqrt (format_of w) (value w a))
+of_float rot w a = result w [ a ] (sqrt (format_of w) (value w a))
 of_float (whole way) w a = result w [ a ] (to_whole way (format_of w) (value w a))
 of_float from_integer w a =
     to_bits (format_of w)

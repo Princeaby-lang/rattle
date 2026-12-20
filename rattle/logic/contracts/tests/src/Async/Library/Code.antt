@@ -8,7 +8,7 @@ from RattleContractsTests.Async.Futures.Code use
     first_few, frame_definition, future_trait, poll_type, polled_terms, returns_nothing
 from RattleContractsTests.Async.Futures.Lowering {𝓁} use
     AsyncCode, async_drop, async_poll, await, by_state, complete, frame_code, state_arms
-from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_room_if
+from RattleContractsTests.Queue.Mir.Core use is_overaligned, no_rom_if
 from RattleContractsTests.Queue.Mir.Ids use allocate_id, free_id
 from RattleLanguageTests.Layouts use enum
 from RattleMachineTests.Build use at, fn, generic_fn, over, word, ◌≔◌
@@ -18,12 +18,12 @@ from RattleCoroutines.Steps {𝓁} use yield
 from RattleDenotation.Coroutine use resumed
 from RattleLanguage.Syntax use
     Body, Function, Generics, Local, Rvalue, Statement, Ty, TypeDefinition, abort, add, addr,
-    align_of, arm, binary, block, bool, call, constant, construct, copy, exit, extract, field_of,
-    function, generic, int, intrinsic, known, label, load, loop, lt, maybe_uninit, method, named,
+    align_of, arm, binary, block, bol, call, constant, construct, copy, exit, extract, field_of,
+    function, generic, int, intrinsic, known, label, load, lop, lt, maybe_uninit, method, named,
     named_term, non_null, operand, otherwise, raw_pointer, return, size_of, skip, store, strict,
     switch, type_term, u32, u8, unit, user_abort, usize, variant_of, with_addr, ◌⨾◌
 from native.List use length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], map, ◌++◌, ◌∷◌
 
 -- The ids of types and functions. An impl has its function's.
@@ -152,15 +152,15 @@ creating parameters frame others =
 -- ---- A future written by hand. It is just a flag, and is ready the second time. It wakes nobody.
 
 abbrev pub yield_now : Function
-yield_now = fn [] bool [] (return (constant bool 0) ⨾ skip)
+yield_now = fn [] bol [] (return (constant bol 0) ⨾ skip)
 
 abbrev pub yield_now_poll : Function
 yield_now_poll =
-    generic_fn (over 0 polled_terms) [ non_null, non_null ] (generic 1) [ bool, generic 1 ]
+    generic_fn (over 0 polled_terms) [ non_null, non_null ] (generic 1) [ bol, generic 1 ]
       λ self cx flag result.
-        flag ≔ load (at self bool)
+        flag ≔ load (at self bol)
         ⨾ Statement.cond (copy flag) (result ≔ construct (generic 1) 1 [ constant unit 0 ] ⨾ skip)
-            (store (at self bool) (constant bool 1) ⨾ result ≔ construct (generic 1) 0 [] ⨾ skip)
+            (store (at self bol) (constant bol 1) ⨾ result ≔ construct (generic 1) 0 [] ⨾ skip)
         ⨾ return (copy result)
         ⨾ skip
 
@@ -171,10 +171,10 @@ yield_now_poll =
 -- Its slots are out, x, r and the awaited future.
 abbrev pub bump_definition : TypeDefinition
 bump_definition =
-    frame_definition 0 [ non_null, maybe_uninit byte, maybe_uninit non_null, maybe_uninit bool ]
+    frame_definition 0 [ non_null, maybe_uninit byte, maybe_uninit non_null, maybe_uninit bol ]
 
 abbrev pub bump : Function
-bump = creating [ non_null ] (named bump_type) [ byte, non_null, bool ]
+bump = creating [ non_null ] (named bump_type) [ byte, non_null, bol ]
 
 abbrev pub bump_code : AsyncCode
 bump_code = record {
@@ -182,7 +182,7 @@ bump_code = record {
   frame = named bump_type;
   poll = generic 1;
   state_count = 2;
-  variables = [ non_null, non_null, non_null, non_null, bool, generic 1, unit, byte ];
+  variables = [ non_null, non_null, non_null, non_null, bol, generic 1, unit, byte ];
 }
 
 abbrev pub bump_parameters : List Kept
@@ -198,7 +198,7 @@ bump_poll = async_poll bump_code bump_parameters λ out x r future made polled n
     ⨾ r ≔ operand (copy x)
     ⨾ call made (function yield_now_id []) []
     ⨾ point_at (frame_code bump_code) future 3
-    ⨾ store (at future bool) (copy made)
+    ⨾ store (at future bol) (copy made)
     ⨾ await bump_code 1 bump_kept (function yield_now_poll_id []) future polled nothing (
         call nothing (function do_nothing_id []) [ copy future ]
         ⨾ n ≔ load (at r byte)
@@ -214,9 +214,9 @@ bump_drop = async_drop bump_code λ out x r future made polled nothing n.
       restore_all (frame_code bump_code) bump_kept
         (call nothing (function do_nothing_id []) [ copy future ] ⨾ returns_nothing) ]
 
--- ---- An await inside a branch, inside a loop. The awaited future lies in the frame, and borrows from it.
+-- ---- An await inside a branch, inside a lop. The awaited future lies in the frame, and borrows from it.
 --
---     async fn double(n: u8, slowly: bool) -> u8 {
+--     async fn double(n: u8, slowly: bol) -> u8 {
 --         let (mut i, mut sum) = (0, 0);
 --         while i < n {
 --             let mut x = 0;
@@ -229,11 +229,11 @@ bump_drop = async_drop bump_code λ out x r future made polled nothing n.
 
 -- Its slots are n, slowly, i, sum, x and the awaited future.
 abbrev pub double_definition : TypeDefinition
-double_definition = frame_definition 0 [ byte, bool, maybe_uninit byte, maybe_uninit byte,
+double_definition = frame_definition 0 [ byte, bol, maybe_uninit byte, maybe_uninit byte,
     maybe_uninit byte, maybe_uninit (named bump_type) ]
 
 abbrev pub double : Function
-double = creating [ byte, bool ] (named double_type) [ byte, byte, byte, named bump_type ]
+double = creating [ byte, bol ] (named double_type) [ byte, byte, byte, named bump_type ]
 
 abbrev pub double_code : AsyncCode
 double_code = record {
@@ -242,11 +242,11 @@ double_code = record {
   poll = generic 3;
   state_count = 2;
   variables =
-      [ byte, bool, byte, byte, non_null, non_null, named bump_type, generic 1, unit, bool, byte ];
+      [ byte, bol, byte, byte, non_null, non_null, named bump_type, generic 1, unit, bol, byte ];
 }
 
 abbrev pub double_parameters : List Kept
-double_parameters = [ copied 5 0 byte, copied 6 1 bool ]
+double_parameters = [ copied 5 0 byte, copied 6 1 bol ]
 
 abbrev pub double_kept : List Kept
 double_kept = double_parameters ++ [ copied 7 2 byte, copied 8 3 byte, pointing 9 4, pointing 10 5 ]
@@ -258,7 +258,7 @@ double_poll =
         i ≔ operand (constant byte 0)
         ⨾ sum ≔ operand (constant byte 0)
         ⨾ block (
-            loop (
+            lop (
               more ≔ binary lt byte (copy i) (copy n)
               ⨾ Statement.cond (copy more) skip (exit 1 ⨾ skip)
               ⨾ point_at (frame_code double_code) x 4
@@ -348,11 +348,11 @@ select_drop =
 -- back, and the third drops it there.
 abbrev pub boxed : Function
 boxed =
-    generic_fn (over 1 []) [ generic 0 ] non_null [ usize, raw_pointer, bool ]
+    generic_fn (over 1 []) [ generic 0 ] non_null [ usize, raw_pointer, bol ]
       λ value size place test.
         size ≔ align_of (generic 0)
         ⨾ test ≔ is_overaligned size
-        ⨾ no_room_if test
+        ⨾ no_rom_if test
         ⨾ size ≔ size_of (generic 0)
         ⨾ call place (function allocate_id []) [ copy size ]
         ⨾ store (at place (generic 0)) (copy value)
@@ -369,7 +369,7 @@ unboxed =
         ⨾ return (copy value)
         ⨾ skip
 
-abbrev pub discard : (frees_first : Bool) → Function
+abbrev pub discard : (frees_first : Bol) → Function
 discard frees_first = generic_fn (over 2 []) [ non_null ] unit [ usize, unit ] λ place size nothing.
     let dropping : Statement = call nothing (method (known 1) 0 0 []) [ copy place ] in
     let freeing : Statement = call nothing (function free_id []) [ copy place, copy size ] in
@@ -437,10 +437,10 @@ then_drop = async_drop then_code λ future_place value_place future value polled
 --     async fn close() { linear_yield_now().await }
 
 abbrev pub close_definition : TypeDefinition
-close_definition = frame_definition 0 [ maybe_uninit bool ]
+close_definition = frame_definition 0 [ maybe_uninit bol ]
 
 abbrev pub close : Function
-close = creating [] (named close_type) [ bool ]
+close = creating [] (named close_type) [ bol ]
 
 abbrev pub close_code : AsyncCode
 close_code = record {
@@ -448,14 +448,14 @@ close_code = record {
   frame = named close_type;
   poll = generic 1;
   state_count = 2;
-  variables = [ non_null, bool, generic 1, unit ];
+  variables = [ non_null, bol, generic 1, unit ];
 }
 
 abbrev pub close_poll : Function
 close_poll = async_poll close_code [] λ future made polled nothing.
     call made (function yield_now_id []) []
     ⨾ point_at (frame_code close_code) future 0
-    ⨾ store (at future bool) (copy made)
+    ⨾ store (at future bol) (copy made)
     ⨾ await close_code 1 [ pointing future 0 ] (function yield_now_poll_id []) future polled nothing
         (call nothing (function do_nothing_id []) [ copy future ]
           ⨾ complete close_code (constant unit 0))
@@ -496,14 +496,14 @@ items_kept = items_parameters ++ [ copied 4 1 usize ]
 abbrev pub items_resume : Function
 items_resume = resumed (record {
   function =
-      fn [ non_null ] (named step_type) [ int u32, non_null, named slice_type, usize, usize, bool,
+      fn [ non_null ] (named step_type) [ int u32, non_null, named slice_type, usize, usize, bol,
           non_null, raw_pointer, byte, named step_type ]
         λ self tag cursor all i n more start element x result.
           label 0
           ⨾ restore_all items_code items_parameters (
               i ≔ operand (word 0)
               ⨾ block (
-                  loop (
+                  lop (
                     n ≔ extract (copy all) 0 1
                     ⨾ more ≔ binary lt usize (copy i) (copy n)
                     ⨾ Statement.cond (copy more) skip (exit 1 ⨾ skip)

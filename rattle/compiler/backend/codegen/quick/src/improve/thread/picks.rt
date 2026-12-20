@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Looks for branches that only pick the value of a variable, and writes conditional moves for
+//! Loks for branches that only pick the value of a variable, and writes conditional moves for
 //! them. `picks/check.rt` has the last word.
 
 ghost { from Rattle.flat.specs.Dispatching use CanCheck, IsWithin, WritesFew };
@@ -60,8 +60,8 @@ pub struct Span {
 /// How far the walk over a span has come.
 #[derive(Clone, Copy)]
 struct Progress {
-    is_set: bool,
-    is_reached: bool,
+    is_set: bol,
+    is_reached: bol,
     /// The last label inside that a jump goes to.
     reach: u32,
     /// Where the latest operation jumps to inside, or `NONE`.
@@ -131,7 +131,7 @@ impl Picks {
             return 0;
         };
         let end = self.replace(b, plan, lives, span);
-        if end > 0 || !plan.has_room() {
+        if end > 0 || !plan.has_rom() {
             return end;
         }
         match label_after(b, plan, span) {
@@ -150,7 +150,7 @@ impl Picks {
         // Something has to come before the choice.
         self.add(plan, start, marker(Kind::Constant, 0, 0), [ANY; 3]);
         let end = self.copy_all(b, plan, lives, span);
-        if end == 0 || !self.choose_all(b, plan, Span { end, ..span }) || !plan.has_room() {
+        if end == 0 || !self.chose_all(b, plan, Span { end, ..span }) || !plan.has_rom() {
             plan.ops.truncate(offset);
             return 0;
         }
@@ -210,7 +210,7 @@ impl Picks {
             let op = b.at(position);
             if op.kind == Kind::Label && op.c == span.out {
                 return ending(progress, span.start, position);
-            } else if !plan.has_room() {
+            } else if !plan.has_rom() {
                 return 0;
             }
             let Some(next) = self.copy(b, plan, lives, span, position, progress) else {
@@ -258,7 +258,7 @@ impl Picks {
     }
 
     /// All jumps to a label have set the variable, or none has.
-    fn agrees(&mut self, label_at: u32, aim: Value) -> bool
+    fn agrees(&mut self, label_at: u32, aim: Value) -> bol
         requires { label_at < length self.old.notes }
         ensures { length self.new.notes ≡ length self.old.notes }
     {
@@ -286,7 +286,7 @@ impl Picks {
     }
 
     /// Goes back over the span, so that the first branch's choice comes last.
-    fn choose_all(&mut self, b: &Builder, plan: &mut Plan, span: Span) -> bool
+    fn chose_all(&mut self, b: &Builder, plan: &mut Plan, span: Span) -> bol
         requires {
             CanPick b.now plan.old self.old 8
             × IsSpan b.now span
@@ -298,12 +298,12 @@ impl Picks {
         for back in 0..span.end - span.start {
             let position = span.end - 1 - back;
             let note = self.notes.item(position);
-            if !plan.has_room() {
+            if !plan.has_rom() {
                 return false;
             } else if note.aim == 0 {
                 next = note;
             } else {
-                let Some(own) = self.choose(b, plan, span, position, next) else {
+                let Some(own) = self.chose(b, plan, span, position, next) else {
                     return false;
                 };
                 next = Note {
@@ -317,7 +317,7 @@ impl Picks {
     }
 
     /// What a run from here picks, if one from the next position picks `next`.
-    fn choose(
+    fn chose(
         &mut self,
         b: &Builder,
         plan: &mut Plan,
@@ -442,7 +442,7 @@ pub fn first_set(b: &Builder, start: u32) -> Option<u32>
 }
 
 #[inline(always)]
-fn comes_before_set(kind: Kind) -> bool {
+fn comes_before_set(kind: Kind) -> bol {
     match kind {
         Kind::Nothing | Kind::Constant | Kind::Label | Kind::Jump | Kind::Branch => true,
         _ => is_copied(kind),
@@ -450,7 +450,7 @@ fn comes_before_set(kind: Kind) -> bool {
 }
 
 /// Whether any branch passes the quick tests.
-pub fn has_candidate(b: &Builder) -> bool
+pub fn has_candidate(b: &Builder) -> bol
     requires { IsIndexed b.now × (length b.now.ops < 2 ^ 31) }
 {
     for position in 0..b.position() {
@@ -462,7 +462,7 @@ pub fn has_candidate(b: &Builder) -> bool
 }
 
 #[inline(never)]
-fn is_candidate(b: &Builder, start: u32) -> bool
+fn is_candidate(b: &Builder, start: u32) -> bol
     requires { IsIndexed b.now × (start < length b.now.ops) × (length b.now.ops < 2 ^ 31) }
 {
     match first_set(b, start) {
@@ -472,7 +472,7 @@ fn is_candidate(b: &Builder, start: u32) -> bool
 }
 
 /// The arm that follows the jump, if the branch goes there, does more than a span may.
-fn has_long_arm(b: &Builder, branch: Op, jump: u32, variable: Variable) -> bool
+fn has_long_arm(b: &Builder, branch: Op, jump: u32, variable: Variable) -> bol
     requires { (jump < length b.now.ops) × (length b.now.ops < 2 ^ 31) }
 {
     let mut is_inside = false;
@@ -613,7 +613,7 @@ fn advanced(
             is_set: true,
             ..progress
         }),
-        _ if position > 0 && has_room(progress, op) && is_safe(b, span.start, op) => {
+        _ if position > 0 && has_rom(progress, op) && is_safe(b, span.start, op) => {
             Some(Progress {
                 copies: progress.copies + cost(op),
                 latest: later(progress.latest, lives.last(b, position)),
@@ -625,7 +625,7 @@ fn advanced(
 }
 
 #[inline(always)]
-fn has_room(progress: Progress, op: Op) -> bool
+fn has_rom(progress: Progress, op: Op) -> bol
     ensures { IsTrue result → progress.copies < 2 ^ 16 }
 {
     progress.copies < MAX_PICK_COPIES && progress.copies + cost(op) <= MAX_PICK_COPIES
@@ -667,7 +667,7 @@ fn aimed(
     }
 }
 
-fn is_safe(b: &Builder, start: u32, op: Op) -> bool
+fn is_safe(b: &Builder, start: u32, op: Op) -> bol
     requires { IsIndexed b.now × HasNamed b.now op × (start < length b.now.ops) }
 {
     match op.kind {
@@ -684,7 +684,7 @@ fn is_safe(b: &Builder, start: u32, op: Op) -> bool
     }
 }
 
-fn can_compare(b: &Builder, start: u32, op: Op) -> bool
+fn can_compare(b: &Builder, start: u32, op: Op) -> bol
     requires { IsIndexed b.now × HasNamed b.now op × (start < length b.now.ops) }
 {
     matches!(op.x / 2, 1 | 2 | 3 | 6 | 7)
@@ -692,13 +692,13 @@ fn can_compare(b: &Builder, start: u32, op: Op) -> bool
         && is_sure(b, start, op.b, op.width)
 }
 
-fn exists(b: &Builder, start: u32, source: Value) -> bool
+fn exists(b: &Builder, start: u32, source: Value) -> bol
     requires { IsIndexed b.now × (start < length b.now.ops) }
 {
     source == ANY || source >= start || is_shown(b, start, source, 0)
 }
 
-fn is_sure(b: &Builder, start: u32, value: Value, width: u8) -> bool
+fn is_sure(b: &Builder, start: u32, value: Value, width: u8) -> bol
     requires { IsIndexed b.now × (start < length b.now.ops) × (value < length b.now.ops) }
 {
     let op = b.op(value);
@@ -711,7 +711,7 @@ fn is_sure(b: &Builder, start: u32, value: Value, width: u8) -> bool
     }
 }
 
-pub fn is_whole(op: Op) -> bool
+pub fn is_whole(op: Op) -> bol
     ensures { result ≡ is_whole op }
 {
     match op.kind {

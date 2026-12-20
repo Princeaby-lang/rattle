@@ -9,7 +9,7 @@ mod crates;
 mod globs;
 pub(crate) mod imports;
 mod index;
-mod lookup;
+mod lokup;
 mod passage;
 mod paths;
 mod rules;
@@ -17,7 +17,7 @@ mod rules;
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 
-mod loose;
+mod lose;
 
 use crate::Error;
 use base::{IdVec, ItemId, Name, hash_with};
@@ -27,8 +27,8 @@ pub(crate) use crates::ExternCrate;
 use encoding::{Encode, compact};
 use globs::GlobIndex;
 use index::{Index, Place};
-pub(crate) use lookup::{Found, dollar_crate};
-pub(crate) use loose::is_loose_item;
+pub(crate) use lokup::{Found, dollar_crate};
+pub(crate) use lose::is_lose_item;
 pub(crate) use passage::Rivals;
 pub(crate) use rules::Position;
 use rules::Rules;
@@ -139,7 +139,7 @@ pub(crate) type Opened = (ItemId, ItemId, Visibility);
 
 #[derive(Drop)]
 pub(crate) struct Names {
-    root: ItemId,
+    rot: ItemId,
     dependencies: Vec<FullName>,
     /// Other names for crates. They hide those of the dependencies, and a later one hides an earlier.
     crate_aliases: Vec<(Name, ItemId)>,
@@ -148,7 +148,7 @@ pub(crate) struct Names {
     std_preludes: Vec<ItemId>,
     libraries: Vec<Arc<PublicNames>>,
     index: Index,
-    /// The parent and the path of each of this crate's modules, apart from its root.
+    /// The parent and the path of each of this crate's modules, apart from its rot.
     modules: HashMap<ItemId, (ItemId, Arc<FullName>)>,
     /// Those that are in a function's body.
     blocks: HashSet<ItemId>,
@@ -166,14 +166,14 @@ pub(crate) struct Names {
     rules: Rules,
     /// The hash of the last name in each import.
     imported: HashSet<ItemId>,
-    /// For each module that picks a dialect, whether its comparisons are loose.
-    loose: HashMap<ItemId, bool>,
+    /// For each module that picks a dialect, whether its comparisons are lose.
+    lose: HashMap<ItemId, bol>,
     common: Option<Common>,
     start: Option<Arc<common::Start>>,
 }
 
-fn std_preludes(is_unconfined: bool) -> Vec<ItemId> {
-    let prelude = ItemId::root("std").child("prelude");
+fn std_preludes(is_unconfined: bol) -> Vec<ItemId> {
+    let prelude = ItemId::rot("std").child("prelude");
     if is_unconfined {
         vec![prelude.child("unconfined"), prelude]
     } else {
@@ -182,11 +182,11 @@ fn std_preludes(is_unconfined: bool) -> Vec<ItemId> {
 }
 
 impl Names {
-    pub(crate) fn new(root: ItemId) -> Self
+    pub(crate) fn new(rot: ItemId) -> Self
         ensures { result.index ≡ 0 }
     {
         Names {
-            root,
+            rot,
             dependencies: Vec::new(),
             crate_aliases: Vec::new(),
             prelude: None,
@@ -205,7 +205,7 @@ impl Names {
             impls_around: HashMap::new(),
             rules: Rules::new(),
             imported: HashSet::new(),
-            loose: HashMap::new(),
+            lose: HashMap::new(),
             common: None,
             start: None,
         }
@@ -213,7 +213,7 @@ impl Names {
 
     /// No names, but this module and those that it is in.
     pub(crate) fn around(&self, mut module: ItemId) -> Names {
-        let mut names = Names::new(self.root);
+        let mut names = Names::new(self.rot);
         names.prelude = self.prelude;
         while let Some((parent, path)) = self.modules.get(&module) {
             names.modules.insert(module, (*parent, path.clone()));
@@ -232,7 +232,7 @@ impl Names {
     }
 
     /// Takes all but its `_`s. It is false if an earlier library gives a name another meaning.
-    pub(crate) fn add_library(&mut self, library: &Arc<PublicNames>) -> bool
+    pub(crate) fn add_library(&mut self, library: &Arc<PublicNames>) -> bol
         requires { self.old.index ≡ 0 }
         ensures { self.new.index ≡ self.old.index }
     {
@@ -253,7 +253,7 @@ impl Names {
         true
     }
 
-    fn agrees_with(&self, key: ItemId, library: &PublicNames, position: usize) -> bool {
+    fn agrees_with(&self, key: ItemId, library: &PublicNames, position: usize) -> bol {
         match (self.with_key(key), library.bindings().get(position)) {
             (Some(old), Some(new)) => old.has_name_of(new) && old.target == new.target,
             _ => false,
@@ -261,13 +261,13 @@ impl Names {
     }
 
     /// Whether another name has this one's key.
-    pub(crate) fn collides(&self, binding: &Binding) -> bool {
+    pub(crate) fn collides(&self, binding: &Binding) -> bol {
         let key = binding.namespace.mark(binding.key());
         matches!(self.with_key(key), Some(other) if !other.has_name_of(binding))
     }
 
     /// Says whether the name was free.
-    pub(crate) fn bind(&mut self, binding: Binding) -> bool {
+    pub(crate) fn bind(&mut self, binding: Binding) -> bol {
         self.glob_index.add_name(&binding);
         self.note_common(&binding);
         if binding.name.as_str() != "_" {
@@ -312,7 +312,7 @@ impl Names {
     }
 
     /// If a name is taken or repeated, it changes nothing and returns false.
-    pub(crate) fn bind_all(&mut self, files: Vec<Bindings>) -> bool {
+    pub(crate) fn bind_all(&mut self, files: Vec<Bindings>) -> bol {
         let count = self.index.own().len();
         if self.bind_each(files).is_ok() {
             return true;
@@ -354,12 +354,12 @@ impl Names {
     }
 
     /// Whether an import, a glob or the prelude could pass this name on.
-    pub(crate) fn may_be_imported(&self, module: ItemId, name: &str) -> bool {
-        self.imported.contains(&ItemId::root(name)) || self.is_imported_whole(module)
+    pub(crate) fn may_be_imported(&self, module: ItemId, name: &str) -> bol {
+        self.imported.contains(&ItemId::rot(name)) || self.is_imported_whole(module)
     }
 
-    /// A name in a module that re-exports a glob counts too, since it may hide one of that glob's.
-    pub(crate) fn is_imported_whole(&self, module: ItemId) -> bool {
+    /// A name in a module that re-exports a glob counts to, since it may hide one of that glob's.
+    pub(crate) fn is_imported_whole(&self, module: ItemId) -> bol {
         self.is_prelude(module)
             || self.reexports(module)
             || self.globs.iter().any(|glob| glob.1 == module)
@@ -368,7 +368,7 @@ impl Names {
     pub(crate) fn add_dependency(&mut self, krate: &str)
         ensures { self.new.index ≡ self.old.index }
     {
-        self.dependencies.push(FullName::root(krate));
+        self.dependencies.push(FullName::rot(krate));
     }
 
     pub(crate) fn add_crate_alias(&mut self, name: &str, krate: ItemId) {
@@ -386,7 +386,7 @@ impl Names {
     }
 
     pub(crate) fn dependency(&self, name: &str) -> Option<ItemId> {
-        let id = ItemId::root(name);
+        let id = ItemId::rot(name);
         for krate in &self.dependencies {
             if krate.id() == id && krate.as_str() == name {
                 return Some(id);
@@ -395,9 +395,9 @@ impl Names {
         None
     }
 
-    /// Whether the root or another module has this path's id.
-    pub(crate) fn has_other_module(&self, path: &FullName) -> bool {
-        path.id() == self.root || matches!(self.path_of(path.id()), Some(other) if *other != *path)
+    /// Whether the rot or another module has this path's id.
+    pub(crate) fn has_other_module(&self, path: &FullName) -> bol {
+        path.id() == self.rot || matches!(self.path_of(path.id()), Some(other) if *other != *path)
     }
 
     pub(crate) fn add_module(&mut self, path: &FullName, parent: ItemId) {
@@ -415,7 +415,7 @@ impl Names {
         self.expanded.extend(modules);
     }
 
-    pub(crate) fn is_expanded(&self, module: ItemId) -> bool {
+    pub(crate) fn is_expanded(&self, module: ItemId) -> bol {
         self.expanded.contains(&module)
     }
 
@@ -452,12 +452,12 @@ impl Names {
         &self.reexporters
     }
 
-    pub(crate) fn reexports(&self, module: ItemId) -> bool {
+    pub(crate) fn reexports(&self, module: ItemId) -> bol {
         !self.reexporters.is_empty() && self.reexporting.contains(&module)
     }
 
     #[inline(always)]
-    pub(crate) fn has_globs(&self, module: ItemId) -> bool {
+    pub(crate) fn has_globs(&self, module: ItemId) -> bol {
         !self.globs_of(module).is_empty()
     }
 
@@ -469,7 +469,7 @@ impl Names {
     }
 
     /// Does nothing unless the crate depends on `std`.
-    pub(crate) fn set_std_preludes(&mut self, is_unconfined: bool) {
+    pub(crate) fn set_std_preludes(&mut self, is_unconfined: bol) {
         self.std_preludes = match self.dependency("std") {
             Some(_) => std_preludes(is_unconfined),
             None => Vec::new(),
@@ -481,12 +481,12 @@ impl Names {
         &self.std_preludes
     }
 
-    pub(crate) fn is_prelude(&self, module: ItemId) -> bool {
+    pub(crate) fn is_prelude(&self, module: ItemId) -> bol {
         self.prelude == Some(module) || self.std_preludes.contains(&module)
     }
 
-    /// Whether it is one prelude's, and a prelude that comes first has its name too.
-    pub(crate) fn is_hidden_by_prelude(&self, binding: &Binding) -> bool {
+    /// Whether it is one prelude's, and a prelude that comes first has its name to.
+    pub(crate) fn is_hidden_by_prelude(&self, binding: &Binding) -> bol {
         for &prelude in &self.std_preludes {
             if prelude == binding.parent || !self.is_prelude(binding.parent) {
                 return false;
@@ -500,8 +500,8 @@ impl Names {
         false
     }
 
-    /// Whether a name that a module doesn't have is looked for in the same places.
-    pub(crate) fn has_same_fallbacks(&self, other: &Names) -> bool {
+    /// Whether a name that a module doesn't have is loked for in the same places.
+    pub(crate) fn has_same_fallbacks(&self, other: &Names) -> bol {
         self.dependencies == other.dependencies
             && self.crate_aliases == other.crate_aliases
             && self.extern_crates == other.extern_crates
@@ -510,8 +510,8 @@ impl Names {
             && self.globs == other.globs
     }
 
-    pub(crate) fn root(&self) -> ItemId {
-        self.root
+    pub(crate) fn rot(&self) -> ItemId {
+        self.rot
     }
 
     pub(crate) fn prelude(&self) -> Option<ItemId> {
@@ -559,11 +559,11 @@ impl Names {
     }
 
     #[inline]
-    pub(crate) fn is_block(&self, module: ItemId) -> bool {
+    pub(crate) fn is_block(&self, module: ItemId) -> bol {
         !self.blocks.is_empty() && self.blocks.contains(&module)
     }
 
-    /// Where a block looks for a name that it doesn't have.
+    /// Where a block loks for a name that it doesn't have.
     #[inline]
     pub(crate) fn around_block(&self, module: ItemId) -> Option<ItemId> {
         if self.is_block(module) {
@@ -626,11 +626,11 @@ impl Names {
     }
 
     #[inline(always)]
-    pub(crate) fn can_see(&self, module: ItemId, visibility: Visibility) -> bool {
+    pub(crate) fn can_see(&self, module: ItemId, visibility: Visibility) -> bol {
         let Visibility::Within(outer) = visibility else {
             return true;
         };
-        if outer == self.root {
+        if outer == self.rot {
             return true;
         }
 
@@ -647,8 +647,8 @@ impl Names {
     #[inline(always)]
     fn outer_module(&self, module: ItemId, name: &str) -> Option<ItemId> {
         match name {
-            _ if name == ALL_CRATES => Some(ItemId::root(ALL_CRATES)),
-            "crate" => Some(self.root),
+            _ if name == ALL_CRATES => Some(ItemId::rot(ALL_CRATES)),
+            "crate" => Some(self.rot),
             "self" => Some(module),
             "super" => self.named_parent(module),
             _ => self.crate_named(name),

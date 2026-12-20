@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a loop assigns is forgotten before its head.
+-- What a lop assigns is forgotten before its head.
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.specializer.specs.Internal.Building use OnlyForgets, state_of, variable_of as entry_of
@@ -122,15 +122,15 @@ mod _ {g : Graph} (job : Job g) (source : Source job) (own : Own-Frame) (route :
           | inr r ↦ inr (rw r at is, rw r at same)
         ]
 
-pub record IsForgetting (own : Own-Frame) (old new : Builder) (loop len position : ℕ) : Type 1 where
+pub record IsForgetting (own : Own-Frame) (old new : Builder) (lop len position : ℕ) : Type 1 where
   pub less : KnowsLess old new
   pub at :
       {g : Graph} (job : Job g) (source : Source job) (route : Route) (w : Walker) (from : Place)
       (end : ℕ)
       → IsPlaced job source own route w old from
       → len ≡ length (frame_in job source).listing
-      → (loop ≤ end) × Closes (frame_in job source) Op.end_loop loop end
-      → (position ≤ end) × Forgot old new (IsChanged job source own route loop position)
+      → (lop ≤ end) × Closes (frame_in job source) Op.end_lop lop end
+      → (position ≤ end) × Forgot old new (IsChanged job source own route lop position)
 
 has_no_variable : (returns : Returns)
     → ((number done : ℕ) → ¬ (returns ≡ Returns.Joined number done))
@@ -141,12 +141,12 @@ has_no_variable Returns.Last _ _ = refl
 has_no_variable (Returns.Joined _ _) other _ = absurd (other _ _ refl)
 has_no_variable (Returns.Threaded _ _ _) _ other = absurd (other _ _ _ refl)
 
-mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
+mod _ (own : Own-Frame) (old : Builder) (lop len : ℕ) where
   pub starts_with_no_result :
       ((number done : ℕ) → ¬ (own.returns ≡ Returns.Joined number done))
       → ((number done : ℕ) (test : Row-Instruction)
           → ¬ (own.returns ≡ Returns.Threaded number done test))
-      → IsForgetting own old old loop len loop
+      → IsForgetting own old old lop len lop
   starts_with_no_result first second = record {
     less = knows_as_much old;
     at = λ _ _ _ _ _ _ placed _ (inside, _). (inside,
@@ -166,7 +166,7 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
         ⊎ ((done : ℕ) × (test : Row-Instruction) × (own.returns ≡ Returns.Threaded number done
                 test))
       → OnlyForgets old new number
-      → IsForgetting own old new loop len loop
+      → IsForgetting own old new lop len lop
   starts_with_result _ number which forgets =
       let is : number ≡ variable_of (ending_of own.returns) = elim which [
         | inl (_, p) ↦ rw p refl
@@ -175,7 +175,7 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
       record {
         less = knows_still_less old (knows_as_much old) forgets;
         at = λ job source route _ _ _ _ _ (inside, _). (inside,
-            forgot_another old old (λ _. ⊥) (IsChanged job source own route loop loop)
+            forgot_another old old (λ _. ⊥) (IsChanged job source own route lop lop)
               (forgot_none old) (λ _ never. absurd never) forgets (inl is,
                 λ _. elim [
                   | inl p ↦ inr (p ∙ sym is)
@@ -184,8 +184,8 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
       }
 
   mod _ (middle : Builder) (position : ℕ) (row : Row-Instruction)
-      (before : IsForgetting own old middle loop len position)
-      (inside : (loop ≤ position) × (position < len))
+      (before : IsForgetting own old middle lop len position)
+      (inside : (lop ≤ position) × (position < len))
       (is : IsRead middle.store.instructions (own.code + position) row) where
     is_source :
         {g : Graph} (job : Job g) (source : Source job) {route : Route} {w : Walker} {from : Place}
@@ -199,7 +199,7 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
     pub forgets_set : (new : Builder)
         → row.op ≡ Kind.Set
         → OnlyForgets middle new (own.variables + row.c)
-        → IsForgetting own old new loop len (position + 1)
+        → IsForgetting own old new lop len (position + 1)
     forgets_set _ sets forgets = record {
       less = knows_still_less old before.less forgets;
       at = λ job source route w from end placed long ends.
@@ -209,18 +209,18 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
           let other : ¬ (position ≡ end) = λ p. cc only (op, rw (← p) at ends.1.0) in
           (omega only (early, other),
             forgot_another old middle _ _ forgot
-              (still_changed job source own route loop position inside.0) forgets
+              (still_changed job source own route lop position inside.0) forgets
               (inr (position, inside.0, omega only, op, rw (← same) refl),
                 λ number p.
-                  elim (changed_when job source own route loop position inside.0 number p) [
+                  elim (changed_when job source own route lop position inside.0 number p) [
                     | inl q ↦ inl q
                     | inr (_, q) ↦ inr (rw (← same) at q)
                   ]));
     }
 
     pub passes_row :
-        ¬ (row.op ≡ Kind.Set) × (row.op ≡ Kind.EndLoop → ¬ (row.c ≡ loop))
-        → IsForgetting own old middle loop len (position + 1)
+        ¬ (row.op ≡ Kind.Set) × (row.op ≡ Kind.EndLop → ¬ (row.c ≡ lop))
+        → IsForgetting own old middle lop len (position + 1)
     passes_row (no_set, no_end) = record {
       less = before.less;
       at = λ job source route w from end placed long ends.
@@ -228,22 +228,22 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
           let (early, forgot) = before.at job source route w from end placed long ends in
           let other : ¬ (position ≡ end) = λ p.
             let (op, target) = rw (← p, ← same) at ends.1 in
-            no_end (as_end_loop row.op op) target in
+            no_end (as_end_lop row.op op) target in
           (omega only (early, other),
             forgot_these old middle _ _ forgot
-              (still_changed job source own route loop position inside.0)
-              λ number p. elim (changed_when job source own route loop position inside.0 number p) [
+              (still_changed job source own route lop position inside.0)
+              λ number p. elim (changed_when job source own route lop position inside.0 number p) [
                 | inl q ↦ q
                 | inr (q, _) ↦ absurd (no_set (as_set row.op (rw (← same) at q)))
               ]);
     }
       where
-        as_end_loop : (op : Kind) → op_of op ≡ Op.end_loop → op ≡ Kind.EndLoop
-        as_end_loop Kind.EndLoop _ = refl
-        as_end_loop _ never = absurd (cc only never)
+        as_end_lop : (op : Kind) → op_of op ≡ Op.end_lop → op ≡ Kind.EndLop
+        as_end_lop Kind.EndLop _ = refl
+        as_end_lop _ never = absurd (cc only never)
 
     pub stops_at_end :
-        (row.op ≡ Kind.EndLoop) × (row.c ≡ loop) → ForgetsAssigned own old middle loop len
+        (row.op ≡ Kind.EndLop) × (row.c ≡ lop) → ForgetsAssigned own old middle lop len
     stops_at_end (ends_here, target) = record {
       only_forgets = before.less;
       at = λ job source route w from end placed long first ((later, _), ends).
@@ -256,8 +256,8 @@ mod _ (own : Own-Frame) (old : Builder) (loop len : ℕ) where
 
   pub finds_no_end : (new : Builder) (position : ℕ)
       → len ≤ position
-      → IsForgetting own old new loop len position
-      → ForgetsAssigned own old new loop len
+      → IsForgetting own old new lop len position
+      → ForgetsAssigned own old new lop len
   finds_no_end _ _ beyond before = record {
     only_forgets = before.less;
     at = λ job source route w from end placed long _ ((later, inside), ends). absurd (

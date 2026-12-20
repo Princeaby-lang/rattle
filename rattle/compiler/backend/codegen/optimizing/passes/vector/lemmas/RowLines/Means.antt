@@ -8,7 +8,7 @@ from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Meaning use Regs, effect
 from Rattle.mid.specs.Ops use bin
 from Rattle.mid.types use BinOp, Func, Inst, Operand
-from Rattle.vector.specs.Lanes.Means use Adds, Halves, Roomy, halved
+from Rattle.vector.specs.Lanes.Means use Adds, Halves, Romy, halved
 from Rattle.vector.specs.Lemmas.Planning.RowBounds use row_at_lem, told
 from Rattle.vector.specs.Lemmas.RowLines.Moments use bounded, turn_inside
 from Rattle.vector.specs.Lemmas.RowLines.Sliding use Shr-product
@@ -20,13 +20,13 @@ from Rattle.vector_theory.specs.Way use turn_of
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_or-add-bit_and, bit_or-lt-two-pow, bit_xor-add-bit_and, bit_xor-lt-two-pow
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-halved_lem : (w : Width) (up : Bool) (x y : ℕ)
+halved_lem : (w : Width) (up : Bol) (x y : ℕ)
     → bits (width w) ≤ 32
     → halved w up x y ≡ (truncate (width w) x + truncate (width w) y + cond up 1 0) / 2
 unfolding bin
@@ -60,18 +60,18 @@ halved_lem Width.W32 true x y few =
 halved_lem Width.W64 up x y few = absurd omega
 
 -- what a side stays below, and what a sum does
-abbrev side : Bool → ℕ
+abbrev side : Bol → ℕ
 side wide = cond wide (2 ^ 32) (2 ^ 16)
 
-abbrev top : Bool → ℕ
+abbrev top : Bol → ℕ
 top wide = cond wide (2 ^ 40) (2 ^ 20)
 
-room : (wide : Bool) → (2 * side wide + 1 < top wide) × (top wide < 2 ^ 64)
-room true = (omega, omega)
-room false = (omega, omega)
+rom : (wide : Bol) → (2 * side wide + 1 < top wide) × (top wide < 2 ^ 64)
+rom true = (omega, omega)
+rom false = (omega, omega)
 
 -- a small sum, at the size that made it
-sum_value : (t : Size) (wide : Bool) (x y : ℕ)
+sum_value : (t : Size) (wide : Bol) (x y : ℕ)
     → (wide ≡ true → t ≡ Size.S64)
     → truncate w64 x < top wide
     → truncate w64 y < top wide
@@ -83,8 +83,8 @@ sum_value Size.S32 false x y is p q = omega
 sum_value Size.S64 true x y is p q = omega
 sum_value Size.S64 false x y is p q = omega
 
-whole_in : (w : Width) (wide : Bool) (x most : ℕ)
-    → Roomy w wide
+whole_in : (w : Width) (wide : Bol) (x most : ℕ)
+    → Romy w wide
     → truncate w64 x ≤ most
     → most < 2 ^ bits (width w)
     → (truncate (width w) x ≡ truncate w64 x) × (truncate w64 x < side wide) × (bits (width w) ≤ 32)
@@ -98,7 +98,7 @@ whole_in Width.W32 false x most (inr few) p q = absurd (cc only few.1)
 whole_in Width.W64 wide x most (inl few) p q = absurd omega
 whole_in Width.W64 wide x most (inr few) p q = absurd (cc only few.0)
 
-half_of : (s : Size) (wide : Bool) (v : ℕ)
+half_of : (s : Size) (wide : Bol) (v : ℕ)
     → (wide ≡ true → s ≡ Size.S64)
     → v < top wide
     → bin BinOp.Shr (size s) (truncate (size s) v) (truncate (size s) 1) ≡ v / 2
@@ -107,7 +107,7 @@ half_of Size.S32 false v is small = Shr-product Size.S32 _ 1 omega ∙ omega
 half_of Size.S64 true v is small = Shr-product Size.S64 _ 1 omega ∙ omega
 half_of Size.S64 false v is small = Shr-product Size.S64 _ 1 omega ∙ omega
 
-pub Adds-fewer : (f : Func) (t : Turn) (a x y : Operand) (wide less : Bool)
+pub Adds-fewer : (f : Func) (t : Turn) (a x y : Operand) (wide less : Bol)
     → (less ≡ true → wide ≡ true)
     → Adds f t a x y wide
     → Adds f t a x y less
@@ -115,7 +115,7 @@ Adds-fewer f t a x y wide less then (row, s, d, l, named, at, is) =
     (row, s, d, l, named, at, λ e. is (then e))
 
 mod _ (σ : Scene) (μ : Moment σ) where
-  added : (a x y : Operand) (wide : Bool)
+  added : (a x y : Operand) (wide : Bol)
       → Adds σ.f σ.t a x y wide
       → (j : ℕ) → j < turns σ
       → truncate w64 (value_of σ μ x j) < top wide
@@ -137,7 +137,7 @@ mod _ (σ : Scene) (μ : Moment σ) where
         ≡ bin BinOp.Shr (size s) (truncate (size s) (value_of σ μ sum j)) (truncate (size s) 1)
   mean_lane s sum m (one, (few, (mx, bx, lx), (my, by, ly)), arms) j inside =
       let wide = m.of.wide in
-      let (more, most) = room wide in
+      let (more, most) = rom wide in
       let xv = value_of σ μ m.of.x j in
       let yv = value_of σ μ m.of.y j in
       let (cx, sx, short) = whole_in m.w wide xv mx few (bounded σ μ m.of.x mx bx j inside) lx in

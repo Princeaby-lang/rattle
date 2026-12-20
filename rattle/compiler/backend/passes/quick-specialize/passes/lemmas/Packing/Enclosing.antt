@@ -17,11 +17,11 @@ from Rattle.specializer_passes.specs.Packing use
     HasHome, MayShare, Packing, gives_value, new_context
 from Rattle.specializer_rules.specs.Lemmas.Alike.Rows use operand_is_known
 from Rattle.specializer_rules.specs.Lemmas.Control use
-    by_abort, by_loop, by_new_block, by_new_cond, by_new_exit, by_new_return, by_new_switch,
+    by_abort, by_lop, by_new_block, by_new_cond, by_new_exit, by_new_return, by_new_switch,
     by_old_block, by_old_cond, by_old_exit, by_old_return, by_old_switch, by_unreachable,
     by_weakening
 from Rattle.specializer_rules.specs.Lemmas.Memory use by_storage
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Denotation use Flow, after_block, after_iteration
 from RattleDenotation.Expressions use Locals, read
 from RattleLanguage.Options use bind
@@ -30,16 +30,16 @@ from RattleLanguage.Syntax use Arms, Body, Operand, Statement, Ty, skip, ◌⨾�
 from RattleLanguage.Value use ptr
 from RattleMirOptimizer.Copying use local_type
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Hiding.Laws use Either
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Hiding.Laws use Either
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleMirOptimizer.Sleeping use arms_keep_to, body_keeps_to
 from RattleSpecializer.Code use Instruction, Op, is_address
 use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use
     AreAmong, CanRun, Closes, HasType, Ready, Target, also, at, local_of
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some-injective
@@ -101,7 +101,7 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
     keeps_to = λ _ p. p;
   }
 
-  alone : (x y : Bool) → (x ≡ true → y ≡ true) → (x && true) ≡ true → (y && true) ≡ true
+  alone : (x y : Bol) → (x ≡ true → y ≡ true) → (x && true) ≡ true → (y && true) ≡ true
   alone _ _ keeps p = grind_qf only (keeps, p)
 
   mod _ (end : ℕ) where
@@ -169,21 +169,21 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
       keeps_to = λ may. alone _ _ (body.keeps_to may);
     }
 
-    mod _ (head : Ready) (own : i.op ≡ Op.loop) (closed : Closes it.old Op.end_loop here end)
+    mod _ (head : Ready) (own : i.op ≡ Op.lop) (closed : Closes it.old Op.end_lop here end)
         (earlier : (value : ℕ) → head value ≡ true → value < here) where
-      abbrev in_loop : Scope it
-      in_loop = inside it scope (here, head) (suc here)
+      abbrev in_lop : Scope it
+      in_lop = inside it scope (here, head) (suc here)
 
-      pub loop_lands : Lands it head (suc here) end
-      loop_lands = record {
+      pub lop_lands : Lands it head (suc here) end
+      lop_lands = record {
         bound = here;
         is_before = omega;
         below = λ value p _. earlier value p;
-        lasts = λ value p q. is.homes.lives.loops here end value own closed p (omega q);
+        lasts = λ value p q. is.homes.lives.lops here end value own closed p (omega q);
       }
 
       went_round : (now : Secrets) (x y : Flow)
-          → Ends it in_loop end head now x y
+          → Ends it in_lop end head now x y
           → Either
               (InStep it (suc here) head)
               (Ends it scope (suc end) after)
@@ -191,25 +191,25 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
               (after_iteration x)
               (after_iteration y)
       went_round _ _ _ (both_go_on h) =
-          landed it loop_lands omega (λ _ p. p) (λ p. cc only (p, closed.0)) h
+          landed it lop_lands omega (λ _ p. p) (λ p. cc only (p, closed.0)) h
       went_round now _ _ (both_leave {l} {m} zero target found h) =
           subst (λ (t : Target). InStep it (suc here) t.1 now l m)
             (sym (some-injective (here, head) target found)) h
       went_round _ _ _ (both_leave (suc depth) target found h) = both_leave depth target found h
       went_round _ _ _ (both_return value known) = both_return value known
 
-      pub packed_loop : {new old : Body}
+      pub packed_lop : {new old : Body}
           → AreAmong head before
-          → Packed it in_loop head (suc here) end new old head
-          → Done (suc end) (Mir.loop new) (Mir.loop old)
-      packed_loop among body = record {
+          → Packed it in_lop head (suc here) end new old head
+          → Done (suc end) (Mir.lop new) (Mir.lop old)
+      packed_lop among body = record {
         follows = λ setting.
             by_weakening setting (new_side it) (old_side it) _ _
               (λ _ _ _.
                 landed it (lands_later it head (suc here) here omega) omega among
                   λ p. cc only (p, own))
               (λ _ _ _ p. p)
-              (by_loop setting (new_side it) (old_side it) (InStep it (suc here) head) _ (
+              (by_lop setting (new_side it) (old_side it) (InStep it (suc here) head) _ (
                 by_weakening setting (new_side it) (old_side it) _ _ (λ _ _ _ p. p) went_round
                   (body.follows setting)));
         keeps_to = λ may. alone _ _ (body.keeps_to may);
@@ -221,7 +221,7 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
     pub record Arm (new old : Body) : Type 1 where
       pub follows : (setting : Setting)
           → Runs it setting (InStep it here before) new old (Ends it scope (suc end) after)
-      pub keeps_to : (may : Bool) → body_keeps_to may old ≡ true → body_keeps_to may new ≡ true
+      pub keeps_to : (may : Bol) → body_keeps_to may old ≡ true → body_keeps_to may new ≡ true
 
     pub packed_arm : {from to : ℕ} {new old : Body}
         → here ≤ from × to ≤ end
@@ -239,14 +239,14 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
 
     pub record PackedArms (new old : Arms) : Type 1 where
       pub each : (bits : ℕ) → Arm (arm_for new bits) (arm_for old bits)
-      pub keep_to : (may : Bool) → arms_keep_to may old ≡ true → arms_keep_to may new ≡ true
+      pub keep_to : (may : Bol) → arms_keep_to may old ≡ true → arms_keep_to may new ≡ true
 
     either :
-        {a b c d : Body} (test : Bool) → Arm a b → Arm c d → Arm (cond test a c) (cond test b d)
+        {a b c d : Body} (test : Bol) → Arm a b → Arm c d → Arm (cond test a c) (cond test b d)
     either true first _ = first
     either false _ second = second
 
-    both : (a b c d : Bool)
+    both : (a b c d : Bol)
         → (b ≡ true → a ≡ true)
         → (d ≡ true → c ≡ true)
         → (b && d) ≡ true
@@ -280,7 +280,7 @@ mod _ (it : Packing) (is : IsPacking it) (scope : Scope it) (before after : Read
       packed_cond first second = record {
         follows = λ setting. by_old_cond setting (new_side it) (old_side it) _ _ b λ holds.
             by_new_cond setting (new_side it) (old_side it) _ _ a holds
-              (λ _ _ _ (h, found). ap (λ v. bind v as_bool) (tests_alike h) ∙ found)
+              (λ _ _ _ (h, found). ap (λ v. bind v as_bol) (tests_alike h) ∙ found)
               (by_weakening setting (new_side it) (old_side it) _ _ (λ _ _ _ h. h.0) (λ _ _ _ p. p)
                 ((either holds first second).follows setting));
         keeps_to = λ may. alone _ _ (both _ _ _ _ (first.keeps_to may) (second.keeps_to may));

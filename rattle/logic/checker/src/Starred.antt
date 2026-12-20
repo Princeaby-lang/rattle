@@ -42,9 +42,9 @@ from RattleOwnership.Tokens use Token
 from RattleSep.Statements.Control {𝓁} use Stack, before_body
 from RattleSep.Statements.Symbolic use Assigned, local_type, operand_in
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, itself, mono
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, itself, mono
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use entailed
 from RattleTyping.Context {𝓁} use Before, Context, Evaluated, Past, Typing, with_operands
 from RattleTyping.Entry {𝓁} use Entry, Subject, givens
 from RattleTyping.Givens {𝓁} use Givens, this_call
@@ -85,7 +85,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
   pub making_first_rest : (σ : Token)
       → let no_fact = observed λ _. Unit {𝓁} in
         alive σ ∗ (no_fact ∗ emp) ⇛ alive σ ∗ exists λ (_ : Model). no_fact ∗ (mean ftrue ∗ emp)
-  making_first_rest _ = entailed (mono itself (choosing _ nil (mono itself alone)))
+  making_first_rest _ = entailed (mono itself (chosing _ nil (mono itself alone)))
 
   abbrev pub rest_after_call : {subject : Subject}
       → Entry subject
@@ -211,22 +211,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         DescribesWith G requirement (known_lifetimes Z) Z.typing.frame Z.types
           (callee Z.tables it.number) it.meaning
 
-    abbrev pub StarredProofs : Scene → List (StarredCall G) → Type (𝓁 + 2)
-    StarredProofs _ [] = Unit {𝓁 + 2}
-    StarredProofs Z (it ∷ rest) = (DescribesStarred Z it × StarredGoal Z it) × StarredProofs Z rest
+    abbrev pub StarredProfs : Scene → List (StarredCall G) → Type (𝓁 + 2)
+    StarredProfs _ [] = Unit {𝓁 + 2}
+    StarredProfs Z (it ∷ rest) = (DescribesStarred Z it × StarredGoal Z it) × StarredProfs Z rest
 
     abbrev pub with_handwork : Scene → Handwork G → Scene
     with_handwork Z it =
         with_hands (with_ghost_calls Z (all_starred_clauses it.calls ++ Z.claims.ghost_calls))
           it.statements
 
-    abbrev pub HandworkProofs : Scene → Handwork G → Type (𝓁 + 2)
-    HandworkProofs Z it = ForEachBelow (length it.statements) (HandLaw Z) × StarredProofs Z it.calls
+    abbrev pub HandworkProfs : Scene → Handwork G → Type (𝓁 + 2)
+    HandworkProfs Z it = ForEachBelow (length it.statements) (HandLaw Z) × StarredProfs Z it.calls
 
   pub record StarredCertificate {subject : Subject} (e : Entry subject) : Type (𝓁 + 2) where
     pub calls : List (StarredCall (givens e))
     pub plain : CertificateWith e (all_starred_clauses calls)
-    pub proofs :
-        StarredProofs
+    pub profs :
+        StarredProfs
           (with_lifetimes plain.dangling (scene_of e plain.tables plain.types plain.callees))
           calls

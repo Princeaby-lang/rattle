@@ -8,10 +8,10 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleChecker.Contracts {𝓁} use method_in
 from RattleChecker.Meaning.Objects {𝓁} use Code, Object, listed_method, wanted
 from RattleChecker.Meaning.Pointers {𝓁} use KeepsClauses, a_call
-from RattleChecker.Proofs.Steps.Dyns.Hiding {𝓁} use finds_wanted
+from RattleChecker.Profs.Steps.Dyns.Hiding {𝓁} use finds_wanted
 from RattleDenotation.Expressions use method_of
 from RattleDescriptions.Callable {𝓁} use Callable, Regions, first_regions, meet_all
-from RattleDescriptions.Calls use Floor, partial_calls
+from RattleDescriptions.Calls use Flor, partial_calls
 from RattleDescriptions.Function {𝓁} use
     Constraint, at_all_regions, for_lifetimes, other_bound, relaxed
 from RattleDescriptions.Generics.ByLifetimes {𝓁} use in_order
@@ -31,13 +31,13 @@ from RattleOwnership.Setting {𝓁} use
     Setting, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Calls {𝓁} use met_above, met_for_one
-from RattleStatements.Proofs.Floors {𝓁} use same_floor
-from RattleStatements.Proofs.Pointers {𝓁} use always_finds
-from RattleStatements.Proofs.Refinement {𝓁} use at_limit, finds_partly_refined, restated
+from RattleStatements.Profs.Calls {𝓁} use met_above, met_for_one
+from RattleStatements.Profs.Flors {𝓁} use same_flor
+from RattleStatements.Profs.Pointers {𝓁} use always_finds
+from RattleStatements.Profs.Refinement {𝓁} use at_limit, finds_partly_refined, restated
 from RattleTypes.Lifetime use ⊑_meet
 from RattleTyping.Givens {𝓁} use
-    Givens, Shown, Uses, by_use, constraint_at, floor_at, own_constraint
+    Givens, Shown, Uses, by_use, constraint_at, flor_at, own_constraint
 from std.List use List, [], ◌∷◌
 from std.Option use none
 from std.Path use refl, subst, ◌≡◌
@@ -111,14 +111,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
                   (λ κ. future_method (future κ) (object κ) entry)
                   λ κ.
                     let it = each κ in
-                    let floor = floor_at G [] it.shown.height in
+                    let flor = flor_at G [] it.shown.height in
                     finds_partly_refined (by_use G has_consequence weakens)
                       (finds_wanted G {β = meet_all (first_regions count κ) β} {w = witness}
-                        {trait = trait} {index = index} it.code.callable floor it.shown.met.0)
+                        {trait = trait} {index = index} it.code.callable flor it.shown.met.0)
                       (future_method (future κ) (object κ) entry) (λ g. it.code.pick g.0)
-                      (it.alike (suc floor.level)) refl
+                      (it.alike (suc flor.level)) refl
                       λ g π limit arguments pre.
-                        let kept = it.kept nil g.0 π limit (suc floor.level) arguments pre in
+                        let kept = it.kept nil g.0 π limit (suc flor.level) arguments pre in
                         record {
                           requires = kept.requires;
                           ensures = kept.ensures;
@@ -150,15 +150,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
         → Shown G α [ c ]
     future_lasts {α} γ is_lasting within same =
         let is_total = G.budget.wanted.is_total in
-        let floor = floor_at G α 0 in
+        let flor = flor_at G α 0 in
         let κ = in_order all in
-        let at = λ (during : Lifetime). record floor { during = during } in
+        let at = λ (during : Lifetime). record flor { during = during } in
         let always : IsMet G.basics is_total (at its_parts.0)
             (for_lifetimes its_parts.1 its_parts.2) =
           record {
             satisfied = (own_constraint {G = G} {α = α} position is_lasting).met.0.satisfied;
           } in
-        let itself = same_floor floor in
+        let itself = same_flor flor in
         let below : IsBelow (at (meet_all (first_regions its_parts.1 κ) its_parts.0)) (at γ) =
           record {
             measure = itself.measure;
@@ -170,6 +170,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (G : Givens) w
         let met =
           met_above G.basics is_total (its_parts.2 κ) below
             (met_for_one G.basics is_total (at its_parts.0) its_parts.1 its_parts.2 always κ) in
-        let lasting : IsMet G.basics is_total floor (relaxed (throughout γ) (its_parts.2 κ)) =
+        let lasting : IsMet G.basics is_total flor (relaxed (throughout γ) (its_parts.2 κ)) =
           record { satisfied = met.satisfied } in
-        record { height = 0; met = (subst (IsMet G.basics is_total floor) same lasting, tt) }
+        record { height = 0; met = (subst (IsMet G.basics is_total flor) same lasting, tt) }

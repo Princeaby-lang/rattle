@@ -15,7 +15,7 @@ ghost {
     Ends, HasSign, HasSigns, IsOffTheWords, KeepsBits, Lists, OperatesOnWords, Pairs, is_integer,
     shifts, sign_of
 };
-ghost { from Rattle.flat.specs.Internal.Operating.Halves.Checked use chooses };
+ghost { from Rattle.flat.specs.Internal.Operating.Halves.Checked use choses };
 ghost { from Rattle.flat.specs.Internal.Operating.Halves.Division use AllExist };
 ghost {
   from Rattle.flat.specs.Internal.Operating.Numbers use
@@ -48,14 +48,14 @@ use mid::BinOp;
 use mir::{BinaryOp, IntTy, Mode, Ty, UnaryOp, WideOp};
 
 const BOOL: Type = Type {
-    form: Form::Bool,
+    form: Form::Bol,
     size: 1,
 };
 
 /// Whether it is signed, if it has 128 bits.
 #[inline(always)]
 #[total]
-pub fn sign_of(ty: Ty) -> Option<bool>
+pub fn sign_of(ty: Ty) -> Option<bol>
     ensures { result ≡ sign_of ty }
 {
     match ty {
@@ -68,8 +68,8 @@ pub fn sign_of(ty: Ty) -> Option<bool>
 /// Of the two types of a cast, as `sign_of` gives them.
 #[derive(Clone, Copy)]
 pub struct Signs {
-    pub from: Option<bool>,
-    pub to: Option<bool>,
+    pub from: Option<bol>,
+    pub to: Option<bol>,
 }
 
 pub fn literal<level l>(l: &mut Lowerer, low: u64, high: u64) -> Datum
@@ -157,7 +157,7 @@ pub fn test_key<level l>(
     l: &mut Lowerer,
     tested: Datum,
     key: u128,
-    is_last: bool,
+    is_last: bol,
     taken: Label,
     next: Label,
 )
@@ -189,7 +189,7 @@ where
 pub fn binary<level l>(
     l: &mut Lowerer,
     operator: BinaryOp,
-    sign: Option<bool>,
+    sign: Option<bol>,
     first: Datum,
     second: Datum,
 ) -> Datum
@@ -223,7 +223,7 @@ where
 fn on_words<level l>(
     l: &mut Lowerer,
     operator: BinaryOp,
-    is_signed: bool,
+    is_signed: bol,
     words: [Value; 4],
 ) -> Datum
 where
@@ -234,8 +234,8 @@ where
     ensures exists { YieldsExisting l.old l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
-    if checked::chooses(operator) {
-        return choosing(l, operator, is_signed, words);
+    if checked::choses(operator) {
+        return chosing(l, operator, is_signed, words);
     }
     let less = condition(BinaryOp::Lt, is_signed);
     let greater = condition(BinaryOp::Gt, is_signed);
@@ -277,28 +277,28 @@ where
     }
 }
 
-fn choosing<level l>(
+fn chosing<level l>(
     l: &mut Lowerer,
     operator: BinaryOp,
-    is_signed: bool,
+    is_signed: bol,
     words: [Value; 4],
 ) -> Datum
 where
     l >= 1,
     logic l
-    requires given { IsTrue (chooses operator) }
+    requires given { IsTrue (choses operator) }
     requires exist { IsBacked l.old × ValuesExist l.old words }
     ensures meaning { OperatesOnWords l.old l.new operator is_signed words result }
     ensures exists { YieldsExisting l.old l.new result }
     ensures flows { KeepsFlow l.old.b l.new.b }
 {
     let (x, y) = ((words[0], words[1]), (words[2], words[3]));
-    let (low, high) = checked::choose(&mut l.b, operator, is_signed, x, y);
+    let (low, high) = checked::chose(&mut l.b, operator, is_signed, x, y);
     paired(l, low, high)
 }
 
 /// Takes the `arguments`, and gives the wrapped result and the flag.
-pub fn overflowing<level l>(l: &mut Lowerer, operator: WideOp, is_signed: bool) -> (Datum, Datum)
+pub fn overflowing<level l>(l: &mut Lowerer, operator: WideOp, is_signed: bol) -> (Datum, Datum)
 where
     l >= 1,
     logic l
@@ -339,7 +339,7 @@ fn two_arguments(l: &Lowerer) -> Option<(Pair, Pair)>
 
 #[inline(always)]
 #[total]
-fn wraps(mode: Mode) -> bool
+fn wraps(mode: Mode) -> bol
     ensures plainly { IsTrue result → ¬ (mode ≡ Mode.Saturating) }
     ensures value { result ≡ Long.wraps mode }
 {
@@ -380,7 +380,7 @@ fn paired(l: &mut Lowerer, low: Value, high: Value) -> Datum
 }
 
 /// Whether a count is known not to be a multiple of 64.
-fn is_off_the_words(l: &Lowerer, count: Value) -> bool
+fn is_off_the_words(l: &Lowerer, count: Value) -> bol
     requires { IsBacked l.now × ValueExists l.now.b count }
     ensures { IsTrue result → IsOffTheWords l.now.b count }
 {
@@ -392,7 +392,7 @@ fn is_off_the_words(l: &Lowerer, count: Value) -> bool
 
 #[inline(always)]
 #[total]
-fn is_shift(operator: BinaryOp) -> bool
+fn is_shift(operator: BinaryOp) -> bol
     ensures { result ≡ shifts operator }
 {
     matches!(
@@ -403,7 +403,7 @@ fn is_shift(operator: BinaryOp) -> bool
 
 #[inline(always)]
 #[total]
-fn is_integer(ty: Type) -> bool
+fn is_integer(ty: Type) -> bol
     ensures { result ≡ is_integer ty.form }
 {
     matches!(ty.form, Form::Unsigned | Form::Signed)

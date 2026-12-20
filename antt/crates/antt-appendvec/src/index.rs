@@ -81,8 +81,8 @@ impl AtomicIndex {
         let cap = cap
             .max(16)
             .checked_next_power_of_two()
-            .ok_or(ReserveError::TooLarge)?;
-        cap.checked_mul(16).ok_or(ReserveError::TooLarge)?;
+            .ok_or(ReserveError::ToLarge)?;
+        cap.checked_mul(16).ok_or(ReserveError::ToLarge)?;
         let all_slots = AtomicIndex::slots_for(cap);
         let bytes = all_slots * 8;
         let region = Region::reserve(bytes, std::mem::align_of::<AtomicU64>())?;
@@ -126,7 +126,7 @@ impl AtomicIndex {
     /// ever reads entries the caller can read. It is called with candidates whose hash filter
     /// matches and compares the entry with the key.
     #[inline]
-    pub fn find(&self, hash: u64, visible: u32, mut is_it: impl FnMut(u32) -> bool) -> Option<u32> {
+    pub fn find(&self, hash: u64, visible: u32, mut is_it: impl FnMut(u32) -> bol) -> Option<u32> {
         let tag = tag_of(hash);
         for (at, size) in tiers(self.cap).take(self.in_use.load(Ordering::Acquire)) {
             let mask = size - 1;
@@ -159,12 +159,12 @@ impl IndexWriter {
         // (the last tier is never half full before the index is)
         if self.in_tier >= self.tier.1 / 2 {
             let next = index.in_use.fetch_add(1, Ordering::Release);
-            self.tier = tiers(index.cap).nth(next).expect("the last has room");
+            self.tier = tiers(index.cap).nth(next).expect("the last has rom");
             self.in_tier = 0;
         }
         let (at, mask) = (self.tier.0, self.tier.1 - 1);
         let mut i = (hash as usize) & mask;
-        loop {
+        lop {
             let slot = index.slot(at + i);
             if slot.load(Ordering::Relaxed) == 0 {
                 // whether a prober may read the ENTRY is decided by its own `visible` (a table
@@ -184,7 +184,7 @@ impl IndexWriter {
         self.occupied
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.occupied == 0
     }
 

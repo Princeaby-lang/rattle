@@ -33,7 +33,7 @@ from Rattle.o3_tracking.specs.Known use
 from Rattle.o3_tracking.specs.Operands use image_of, operand_type
 from Rattle.o3_tracking.specs.Shared.Loans use Loan, Loans, buffer, caller
 from Rattle.o3_tracking.specs.Shared.Open use
-    FindsBuffer, FindsRoom, IsAddress, its_buffer, result_place
+    FindsBuffer, FindsRom, IsAddress, its_buffer, result_place
 from Rattle.o3_tracking.specs.Shared.Returning use Returns
 from Rattle.o3_tracking.specs.Statements use
     At, Facts, Gives, IsLater, Passes, leaving, run_reserved
@@ -43,18 +43,18 @@ from Rattle.x64_refinement.specs.Convention use Holds, by_address, bytes_from
 from RattleDenotation.Context use has_type
 from RattleDenotation.Denotation use Flow, returning
 from RattleDenotation.Expressions use read
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Local, Operand, copy
 from RattleLanguage.Value use Value
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -96,12 +96,12 @@ return_passes {it} {scope} {from} source _ fits returns = record {
             refl);
 }
 
-pub finds_own_room : {it : Run} {taken : Taken} {from to : Code} {local : Local} {room : Addr}
-    → FindsBuffer it taken from to local room
-    → FindsRoom it taken from to local (buffer local) room
-finds_own_room finds = record {
+pub finds_own_rom : {it : Run} {taken : Taken} {from to : Code} {local : Local} {rom : Addr}
+    → FindsBuffer it taken from to local rom
+    → FindsRom it taken from to local (buffer local) rom
+finds_own_rom finds = record {
   start = finds.start;
-  is_room = its_buffer finds.is_buffer;
+  is_rom = its_buffer finds.is_buffer;
   finds = finds.finds;
 }
 
@@ -166,30 +166,30 @@ mod _ (it : Run) (passing : it.result_passing ≡ by_address)
         let (same, small) = shows.1.pins place (it.is_plan.pins_result place is_place) in
         rw (← it.has_result place is_place) (same, small)
 
-    pub finds_result_room : {taken : Taken} {from to : Code} {room : Addr} (local : Local)
+    pub finds_result_rom : {taken : Taken} {from to : Code} {rom : Addr} (local : Local)
         → get_elem? (types it) local ≡ some it.call.function.result
-        → FindsAddress it taken from to (Word.Reg (record { id = place })) room
-        → FindsRoom it taken from to local caller room
-    finds_result_room _ is_type finds = record {
+        → FindsAddress it taken from to (Word.Reg (record { id = place })) rom
+        → FindsRom it taken from to local caller rom
+    finds_result_rom _ is_type finds = record {
       start = it.result_address;
-      is_room = result_place passing (rw is_type refl) leaves;
+      is_rom = result_place passing (rw is_type refl) leaves;
       finds = λ known now tree.
           finds_given _ (λ regs bytes shows _. points_to_result regs bytes shows)
             (finds.finds known now tree it.result_address);
     }
 
     pub returns_by_delivering :
-        {taken more : Taken} {from found last : Code} {room : Addr} {source : Operand}
+        {taken more : Taken} {from found last : Code} {rom : Addr} {source : Operand}
         {static : Loans}
         → IsMore it taken more
-        → FindsAddress it taken from found (Word.Reg (record { id = place })) room
-        → Delivers it more found last room caller source static
+        → FindsAddress it taken from found (Word.Reg (record { id = place })) rom
+        → Delivers it more found last rom caller source static
         → last ≡ ([], Mid.return [])
         → Returns it taken from source static
-    returns_by_delivering {room} {source} grows finds delivers ends = record {
+    returns_by_delivering {rom} {source} grows finds delivers ends = record {
       returns = λ points tree scope known now value fits among settled is_value is_typed rest.
           let start = it.result_address in
-          let Placed : MirState → Facts = λ _. IsAddress it room start in
+          let Placed : MirState → Facts = λ _. IsAddress it rom start in
           knowing _ (λ _ _ shows. (shows, tt))
             (finds.finds known now tree start points scope (λ _ _ _. Unit) fits
               (λ _ _ _ _ _ _ _ _. tt) settled
@@ -300,7 +300,7 @@ mod _ (it : Run) (passing : it.result_passing ≡ by_address)
               let has = settled.values loan.local value is_value in
               let size : operand_size it (copy loan.local) ≡ size_of it loan.local =
                 rw (found_or (types it) loan.local has.ty has.exists, has.exists) refl in
-              let arm : (b : Bool)
+              let arm : (b : Bol)
                   → there ≡ b
                   → (code : Code) × (get_elem? it.graph.blocks (cond b there_label other_label)
                       ≡ some code)

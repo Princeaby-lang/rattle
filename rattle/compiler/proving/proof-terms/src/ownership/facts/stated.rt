@@ -51,10 +51,10 @@ pub(super) fn conjoining<'a>(x: &'a Exprs, facts: &[Fact<'a>]) -> Expr<'a> {
     let mut all = None;
     for fact in facts.iter().rev() {
         if fact.is_plain {
-            let proof = x.convert(fact.claim.term, fact.proof(x, x.the("holds")), false);
+            let prof = x.convert(fact.claim.term, fact.prof(x, x.the("holds")), false);
             all = Some(match all {
-                Some(later) => x.pair(proof, later),
-                None => proof,
+                Some(later) => x.pair(prof, later),
+                None => prof,
             });
         }
     }
@@ -96,7 +96,7 @@ impl<'a> Builder<'a> {
     }
 
     /// The law needs each type that an `unsafe trait` bounds to last. One does if its impl takes nothing.
-    fn has_lasting_bounds(&self, ty: &Type<'a>) -> bool {
+    fn has_lasting_bounds(&self, ty: &Type<'a>) -> bol {
         for (index, witness) in ty.parts.iter().enumerate() {
             if let Some(of) = self.bound_at(ty.named, index)
                 && statements::is_relied_on(of)
@@ -164,9 +164,9 @@ impl<'a> Builder<'a> {
         lasts: Expr<'a>,
     ) -> (Expr<'a>, Expr<'a>) {
         let (x, mut each, mut shown) = (self.exprs, Vec::new(), Vec::new());
-        for (holds, proof) in arguments {
+        for (holds, prof) in arguments {
             each.push(*holds);
-            shown.push(*proof);
+            shown.push(*prof);
         }
 
         let (target, during) = (x.field(x.the("declarations"), "target"), x.the("during"));
@@ -188,7 +188,7 @@ impl<'a> Builder<'a> {
     }
 
     pub(super) fn show_argument(&mut self, it: Argument<'a>) -> Shown<'a> {
-        let (holds, proof) = self.describe_argument(&it);
+        let (holds, prof) = self.describe_argument(&it);
         let x = self.exprs;
         let source = self.source_type(it.about.described());
         let sides = [
@@ -196,7 +196,7 @@ impl<'a> Builder<'a> {
             x.value(&[("source", source), ("Holds", holds)]),
         ];
         let claim = self.logic("RattleGenerated.StatedFacts", "HasFacts", &sides);
-        (holds, self.keep_law(it.about, holds, claim, proof))
+        (holds, self.keep_law(it.about, holds, claim, prof))
     }
 
     /// The table has no goal's name for the target.
@@ -209,14 +209,14 @@ impl<'a> Builder<'a> {
         self.tables.repeated.are_cited = false;
         self.state.machine = named;
 
-        let proof = x.function(&["ends", "model", "holds"], conjoining(x, &facts));
+        let prof = x.function(&["ends", "model", "holds"], conjoining(x, &facts));
         let about = x.call(
             "from_facts",
             &[x.the("during"), self.source_type(ty), holds],
         );
         (
             holds,
-            x.apply(about, &[it.facts, it.owned, it.shared, proof]),
+            x.apply(about, &[it.facts, it.owned, it.shared, prof]),
         )
     }
 

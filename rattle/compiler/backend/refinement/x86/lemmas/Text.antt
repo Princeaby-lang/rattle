@@ -12,19 +12,19 @@ from RattleFunction.Processor use Image
 from RattleLanguage.Bytes use in_range
 from RattleLists.Cases use by_test, not_none, same_some
 from RattleX86Decoding.Decoding use Decodes
-from RattleX86Words.Proofs.Words use ofNat-toNat, toNat-ofNat_of_lt
+from RattleX86Words.Profs.Words use ofNat-toNat, toNat-ofNat_of_lt
 from X86.Base.Bits use Byte, ofNat, toNat
 from X86.Config.Config use CpuModel, Vendor
 from X86.Decode.Parser use Parser
 from X86.Init use Fin
-from X86.Proofs.Encode.Feed use Parser-feed
-from X86.Proofs.Unfold use all
+from X86.Profs.Encode.Feed use Parser-feed
+from X86.Profs.Unfold use all
 from X86.State.Interrupt use Exception
 use X86.Std.Fin as Fins
 use X86.Std.List as L
 from X86.Syntax.General use FarInstr, Move
 from X86.Syntax.Instr use Instr
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -114,16 +114,16 @@ reads_int3 model =
     ]
 
 -- A panic and an overflow each end the process with an instruction that always faults.
-abbrev pub trap_instruction : (is_panic : Bool) → Instr
+abbrev pub trap_instruction : (is_panic : Bol) → Instr
 trap_instruction true = Instr.move Move.ud2
 trap_instruction false = int3
 
 -- The byte after its first.
-abbrev pub trap_byte : (is_panic : Bool) → ℕ
+abbrev pub trap_byte : (is_panic : Bol) → ℕ
 trap_byte true = 0x0B
 trap_byte false = 0x0F
 
-abbrev pub IsTrapFault : (is_panic : Bool) → Exception → Type 0
+abbrev pub IsTrapFault : (is_panic : Bol) → Exception → Type 0
 IsTrapFault true fault = fault ≡ Exception.invalidOpcode
 IsTrapFault false fault = IsGateFault fault
 
@@ -162,7 +162,7 @@ pub entry_instruction : (host : Host) (image : Image) (pc : ℕ)
     → is_kernel_entry image pc ≡ true
     → ((has_byte image (pc + 1) 0x05 ≡ true)
         × HasInstruction host image pc (Instr.far FarInstr.syscall) (pc + 2))
-      ⊎ ((is_panic : Bool) × (has_byte image (pc + 1) (trap_byte is_panic) ≡ true)
+      ⊎ ((is_panic : Bol) × (has_byte image (pc + 1) (trap_byte is_panic) ≡ true)
           × HasInstruction host image pc (trap_instruction is_panic) (pc + cond is_panic 2 1))
 entry_instruction host image pc is_entry =
     let cases : HasPair image pc 0x0F 0x05
@@ -193,7 +193,7 @@ entry_instruction host image pc is_entry =
       ends = refl;
     }
 
-abbrev pub enters_kernel : Instr → Bool
+abbrev pub enters_kernel : Instr → Bol
 enters_kernel (Instr.far FarInstr.syscall) = true
 enters_kernel (Instr.move Move.ud2) = true
 enters_kernel (Instr.far FarInstr.int3) = true

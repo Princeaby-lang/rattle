@@ -9,7 +9,7 @@ from Rattle.flat_ir.specs.Words use Word
 from Rattle.flat_rules.specs.Lemmas.Reading.Aiming use IsAimed
 from Rattle.flat_rules.specs.Lemmas.Reading.Finding use is_ready
 from Rattle.flat_rules.specs.Lemmas.Reading.Giving use
-    Offers, at_failing, at_once, choosing, failing, faults, same_update
+    Offers, at_failing, at_once, chosing, failing, faults, same_update
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use IsReady
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use
     flat_obeys, has_without, settled_after_write, settled_with_fewer
@@ -48,22 +48,22 @@ from RattleDenotation.Context use Action
 from RattleDenotation.Denotation use Flow, and_then, finish_with, normally, or_fault, run_action
 from RattleDenotation.Expressions use Locals, update
 from RattleDenotation.Operations use Call, Op
-from RattleFunction.Proofs.Frame use grows_reflexive
-from RattleInstances.Thread use chooses
+from RattleFunction.Profs.Frame use grows_reflexive
+from RattleInstances.Thread use choses
 use RattleLanguage.Bytes as Mir
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Local, Place, Ty, assign, copy
 from RattleLanguage.Value use Value, uninit
 from RattleLists.Cases use by_test
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
-from RattleTrees.Node use Choice, choose, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, root-node
+from RattleTrees.Node use Choice, chose, ◌⊕◌
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use Tree, node, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use true
+from std.Bol use true
 from std.List use List, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -103,11 +103,11 @@ still_has it known now regs bytes target value image (apart, is_computed) has =
 -- The code waits while MIR makes its choice.
 at_offer :
     (it : Run) {scope : Scope} {points : Points (this it).mid} {known : Known} {now : MirState}
-    {code : Code it} {Good : Value → Type 1} (action : Option Action) (next : Value → Computation)
+    {code : Code it} {God : Value → Type 1} (action : Option Action) (next : Value → Computation)
     → IsSettled it scope known now
-    → Offers Good action
+    → Offers God action
     → ((value : Value) (later : MirState)
-        → Good value
+        → God value
         → IsLater (reader_of it) known now known later × IsSettled it scope known later
         → At (reader_of it) points (next value) later code (Shows (reader_of it) known later))
     → At
@@ -117,25 +117,25 @@ at_offer :
         now code
         (Shows (reader_of it) known now)
 at_offer _ _ next _ faults _ = as_tree (fault-bind next) at_fault
-at_offer _ _ next settled (at_once value good) rest =
-    as_tree (pure-bind value next) (rest value _ good (is_now, settled))
+at_offer _ _ next settled (at_once value god) rest =
+    as_tree (pure-bind value next) (rest value _ god (is_now, settled))
 at_offer it {known = known} _ next settled (failing arity options choice missing) _ =
     at_failing it {known = known} arity options choice next settled.steady.is_laid_out missing
 at_offer it {points} {known} {now} {code} _ next settled
-      (choosing arity options choice value found good) rest =
+      (chosing arity options choice value found god) rest =
     let onward = λ (chosen : Choice arity). or_fault (options chosen) >>= next in
-    let waiting = choose arity onward in
+    let waiting = chose arity onward in
     let chosen : onward choice ≡ next value =
       ap (λ own. or_fault own >>= next) found ∙ pure-bind value next in
-    as_tree (node-bind (choose arity λ own. or_fault (options own)) next) (record {
+    as_tree (node-bind (chose arity λ own. or_fault (options own)) next) (record {
       goes = λ is_running.
           (by_silent_step {it = reader_of it} {points = points} {now = now} {tree = node waiting}
               {code = code} {Holds = Shows (reader_of it) known now} (onward choice)
               settled.steady.is_laid_out
-              (rw (root-node waiting) (chooses arity onward it.call.site.callers choice))
+              (rw (rot-node waiting) (choses arity onward it.call.site.callers choice))
               λ later stepped. as_tree chosen (
                 knowing _ (still_shows now later stepped.memory stepped.tables (reader_of it)) (
-                  rest value later good
+                  rest value later god
                     (record {
                       slots = λ _. inl refl;
                       frames = refl;
@@ -143,7 +143,7 @@ at_offer it {points} {known} {now} {code} _ next settled
                       tables = rw stepped.tables (same_view now.tables.view);
                     },
                       still_settled now later stepped.memory stepped.tables (reader_of it)
-                        (stepped.frames ∙ rw (is_running, root-node waiting) refl)
+                        (stepped.frames ∙ rw (is_running, rot-node waiting) refl)
                         stepped.holds_more settled)))).goes
             is_running;
     })
@@ -575,7 +575,7 @@ mod _ (it : Run) {scope : Scope} {targets : List ℕ} {from to : Code it} where
                 >>= finish_with it.context (types (reader_of it)) locals target)
               >>= and_then (run_reserved (reader_of it) (Syntax.store place (copy target))))
             from to
-    store_in_place {middle} made more bound aim place action within has_room fewer is_laid_out
+    store_in_place {middle} made more bound aim place action within has_rom fewer is_laid_out
           offers =
         record {
           runs = λ points rest known now settled continues.
@@ -601,7 +601,7 @@ mod _ (it : Run) {scope : Scope} {targets : List ℕ} {from to : Code it} where
                             still_has it known later regs bytes target value image
                               (apart, is_computed) has))
                           (stores_known it made more scope from middle to bound aim left targets
-                            place (copy target) within has_room fewer is_laid_out points rest
+                            place (copy target) within has_rom fewer is_laid_out points rest
                             written later
                             (λ final found size ready is_stored.
                               rw has_image (puts final found size ready is_stored))

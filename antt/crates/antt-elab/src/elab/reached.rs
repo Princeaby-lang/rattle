@@ -18,7 +18,7 @@ pub(crate) struct Heads {
     names: Vec<String>,
     numbers: TextMap<String, u32>,
     /// whether a greater number has a greater name, as it has until a name comes late
-    in_order: bool,
+    in_order: bol,
 }
 
 impl Heads {
@@ -65,7 +65,7 @@ impl Numbers {
         }
     }
 
-    fn holds(&self, n: u32) -> bool {
+    fn holds(&self, n: u32) -> bol {
         match self {
             Numbers::Few(list) => list.binary_search(&n).is_ok(),
             Numbers::Many(bits) => {
@@ -75,12 +75,12 @@ impl Numbers {
     }
 }
 
-/// Puts the number `n` into `bits`, which has room for it.
+/// Puts the number `n` into `bits`, which has rom for it.
 fn mark(bits: &mut [u64], n: u32) {
     bits[n as usize / 64] |= 1 << (n % 64);
 }
 
-/// The numbers whose bits are set, rising. (An empty word costs one look.)
+/// The numbers whose bits are set, rising. (An empty word costs one lok.)
 fn members_of(bits: &[u64]) -> impl Iterator<Item = u32> + '_ {
     (bits.iter().enumerate()).flat_map(|(at, &word)| {
         std::iter::successors(Some(word), |left| Some(left & left.wrapping_sub(1)))
@@ -160,7 +160,7 @@ impl Reached {
         Reached { heads, numbers }
     }
 
-    pub fn contains(&self, name: &str) -> bool {
+    pub fn contains(&self, name: &str) -> bol {
         (self.heads.number(name)).is_some_and(|n| self.numbers.holds(n))
     }
 
@@ -197,7 +197,7 @@ mod tests {
             for every in [1, 2, 7, 40, 150] {
                 let members: Vec<&String> = all.iter().step_by(every).collect();
                 let mut one_by_one = Gathering::over(&heads);
-                // (thrice, so that a small set too outgrows the list: at 40; at 150 it does not)
+                // (thrice, so that a small set to outgrows the list: at 40; at 150 it does not)
                 for name in members.iter().rev().chain(&members).chain(&members) {
                     one_by_one.one(heads.number(name).expect("numbered"));
                 }

@@ -23,7 +23,7 @@ from Rattle.o3_tracking.specs.Homes use
     read_from, seen, shared, spot_of, uses
 from Rattle.o3_tracking.specs.Known use
     IsForResult, IsKept, IsLent, IsPlaced, IsSettled, Known, Run, Scope, Shows, base, covers,
-    is_home_of, is_spot_of, lending, result_room, room_of, size_of, this, with_loans, without
+    is_home_of, is_spot_of, lending, result_rom, rom_of, size_of, this, with_loans, without
 from Rattle.o3_tracking.specs.Reading.Statements use leaving
 from Rattle.o3_tracking.specs.Shared.Loans use AreAmong, Loan, Loans
 from Rattle.o3_tracking.specs.Shared.Open use own_loan
@@ -36,8 +36,8 @@ from RattleDenotation.Denotation use Flow, exiting, normally, returning
 from RattleDenotation.Expressions use Locals
 from RattleDenotation.Operations use Call, Op
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private
-from RattleFunction.Proofs.Blocks use any_at, by_test
-from RattleFunction.Proofs.Frame use own_found, same_place
+from RattleFunction.Profs.Blocks use any_at, by_test
+from RattleFunction.Profs.Frame use own_found, same_place
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use end_of, in_range, range
 from RattleLanguage.Options use is_some
@@ -45,13 +45,13 @@ from RattleLanguage.Syntax use Local
 from RattleLanguage.Value use BlockId, Value
 from RattleMachine.Thread use Computation
 from RattleMemory.Memory use Block
-from RattleTables.Proofs.Among use in_either
-from RattleTables.Proofs.Lists use value_in
+from RattleTables.Profs.Among use in_either
+from RattleTables.Profs.Lists use value_in
 from RattleTables.Table use IsIn
 from RattleTrees.Node use ◌⊕◌
 from RattleTrees.Tree use Tree, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], ◌++◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -72,11 +72,11 @@ slot_is_shown {it} {now = now} id part address settled found has hidden =
     let has_it = (same_place (setting it.call) _ block part same).1 address ∙ has in
     grind_qf only (hidden, any_at (has_byte address) now.memory id block is_block has_it)
 
-pub same_either_way : (test : Bool) (image : Mir.Bytes) → cond test image image ≡ image
+pub same_either_way : (test : Bol) (image : Mir.Bytes) → cond test image image ≡ image
 same_either_way true _ = refl
 same_either_way false _ = refl
 
-pub either_way : {Goal : Type 1} (test : Bool) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
+pub either_way : {Goal : Type 1} (test : Bol) → (test ≡ true → Goal) → (test ≡ false → Goal) → Goal
 either_way true if_so _ = if_so refl
 either_way false _ if_not = if_not refl
 
@@ -203,14 +203,14 @@ mod _ (it : Run) (scope : Scope) (sight : Sight) (can : CanSee it scope sight) w
       (start : ℕ) × (it.plan.home local ≡ shared start)
       × (local ≡ sight.target)
       × IsWritable it local start (home local)
-      × (in_range (range start (room_of it local)) address ≡ true)
+      × (in_range (range start (rom_of it local)) address ≡ true)
 
   in_view : (start : Option ℕ) (local address : ℕ)
       → address_of (base it) it.pin (home local) ≡ start
       → is_home_of viewed local address ≡ true
-      → covers start (room_of it local) address ≡ true
+      → covers start (rom_of it local) address ≡ true
   in_view _ local address same =
-      subst (λ found. covers found (room_of it local) address ≡ true) same
+      subst (λ found. covers found (rom_of it local) address ≡ true) same
 
   was_home : (local address : ℕ)
       → is_home_of viewed local address ≡ true
@@ -243,16 +243,16 @@ mod _ (it : Run) (scope : Scope) (sight : Sight) (can : CanSee it scope sight) w
 
   was_in_spot : (local address : ℕ) (found : Option ℕ)
       → spot_of (home local) ≡ found
-      → covers found (room_of it local) address ≡ true
+      → covers found (rom_of it local) address ≡ true
       → is_spot_of it local address ≡ true
   was_in_spot _ _ none _ never = absurd (false≢true never)
   was_in_spot local _ (some start) found inside = rw (was_spot local start found) inside
 
   is_lent : (local start address : ℕ)
       → (it.result_passing ≡ by_address)
-        × ((result_room it).start ≤ start)
-        × (start + room_of it local ≤ end_of (result_room it))
-      → in_range (range start (room_of it local)) address ≡ true
+        × ((result_rom it).start ≤ start)
+        × (start + rom_of it local ≤ end_of (result_rom it))
+      → in_range (range start (rom_of it local)) address ≡ true
       → IsForResult it address
   is_lent _ _ _ (passing, low, high) inside = (passing, grind_qf only (low, high, inside))
 
@@ -260,9 +260,9 @@ mod _ (it : Run) (scope : Scope) (sight : Sight) (can : CanSee it scope sight) w
       (among : AreAmong lent scope.loans) (of_memory : ArePassed it.plan sight lent) where
     in_frame : (local offset start : ℕ)
         → it.plan.home local ≡ shared start
-        → (base it + offset ≡ start) × (offset + room_of it local ≤ it.call.scene.area)
-        → ((0 < it.call.scene.area) × (offset + room_of it local ≤ scope.depth))
-          ⊎ ((room_of it local ≡ 0) × (top it.call.frame ≤ start))
+        → (base it + offset ≡ start) × (offset + rom_of it local ≤ it.call.scene.area)
+        → ((0 < it.call.scene.area) × (offset + rom_of it local ≤ scope.depth))
+          ⊎ ((rom_of it local ≡ 0) × (top it.call.frame ≤ start))
     in_frame local _ start is_it place = omega only (place,
         settled.spots_are_taken local start (ap spot_of is_it), it.call.is_placed.is_inside,
         it.call.is_below)

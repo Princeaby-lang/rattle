@@ -55,7 +55,7 @@ pub struct Liveness {
     pub seen_in_run: [u32; BLOCKS / RUN],
     /// The only way into each later block of the run, and into the block after it, is from the
     /// block before.
-    pub is_chain: [bool; BLOCKS / RUN],
+    pub is_chain: [bol; BLOCKS / RUN],
     /// The turn of the last register that is live through all of the run.
     pub passed: [u32; BLOCKS / RUN],
 }
@@ -68,7 +68,7 @@ fn turn_of(v: VReg) -> u32 {
 }
 
 impl Liveness {
-    /// A table with no room marks `vs` full, and the pass refuses the function.
+    /// A table with no rom marks `vs` full, and the pass refuses the function.
     fn note_use(&mut self, vs: &mut VRegs, vreg: VReg, point: u32, block: u32, origin: Origin)
         requires { (self.old.count ≤ USE_DEFS) × Ranged vs.old × (vreg.id < vs.old.count) }
         ensures {
@@ -141,7 +141,7 @@ impl Liveness {
         }
     }
 
-    fn is_in_block(&self, at: Link, b: u32) -> bool
+    fn is_in_block(&self, at: Link, b: u32) -> bol
         requires { Linked USE_DEFS at }
     {
         match at {
@@ -150,7 +150,7 @@ impl Liveness {
         }
     }
 
-    /// Adds a block to the work list, if there is room.
+    /// Adds a block to the work list, if there is rom.
     fn push_work(&mut self, waiting: usize, block: u32) -> usize
         requires { waiting ≤ BLOCKS }
         ensures { WorkGrew self.old self.new waiting block result }
@@ -240,7 +240,7 @@ fn clear<O, C>(f: &Func<O, C>, vs: &VRegs, live: &mut Liveness)
 }
 
 /// Whether the only way into the block is from the one before.
-fn follows(order: &Order, b: usize) -> bool {
+fn follows(order: &Order, b: usize) -> bol {
     let Some(&Link::To { row }) = order.preds.get(b) else {
         return false;
     };
@@ -301,7 +301,7 @@ fn ranges_of(order: &mut Order, live: &mut Liveness, vs: &mut VRegs, v: VReg)
     }
 }
 
-/// Gives each virtual register its live ranges, and marks `vs` full if a table has no room.
+/// Gives each virtual register its live ranges, and marks `vs` full if a table has no rom.
 pub fn virtuals<M: Machine>(
     f: &FuncOf<M>,
     sigs: &Signatures,

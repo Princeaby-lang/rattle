@@ -17,7 +17,7 @@ use X86.Config.Config.{Config, CpuModel}
 use X86.Config.Profile
 use X86.Config.Profile.{Policy-admits, Profile}
 use X86.Init.{
-  Bool, Fin, List, Nat, Option, eqFin, false, mulNat, none, some, true, !◌, if◌then◌else◌, ◌&&◌,
+  Bol, Fin, List, Nat, Option, eqFin, false, mulNat, none, some, true, !◌, if◌then◌else◌, ◌&&◌,
   ◌++◌, ◌∷◌, ◌≡◌, ◌≤◌,
 }
 use X86.Machine.Accept.{Accept, Accepted}
@@ -31,11 +31,11 @@ use X86.Machine.Memory.{
 use X86.Machine.Mmu
 use X86.Machine.Mmu.{Mmu}
 use X86.Machine.Platform
-use X86.Machine.Platform.{PendingShootdown, Platform}
+use X86.Machine.Platform.{PendingShotdown, Platform}
 use X86.Machine.Processor
 use X86.Machine.Processor.{
   EntryPoint, Isa, Processor, ProcessorEvent, ProcessorEvent-access, ProcessorEvent-isLocal,
-  ProcessorEvent-isWalkUpdate, ProcessorEvent-ofTranslation, Req-lookup, Status-accepts,
+  ProcessorEvent-isWalkUpdate, ProcessorEvent-ofTranslation, Req-lokup, Status-accepts,
   Status-asking, Status-stop?,
 }
 use X86.Machine.Processor.Status.{ready, running, stopped}
@@ -44,8 +44,8 @@ use X86.Machine.Prog.Prog.{ask, exit, ret}
 use X86.Machine.ReadAhead
 use X86.Machine.ReadAhead.{ReadAhead}
 use X86.Machine.Request.{PlatformReq, PlatformReq-Ans, Port, Port-Value, Req, Req-Ans, VirtReq}
-use X86.Machine.Shootdown.{
-  Machine-ShootdownOrdered, Machine-ShootdownPrefetch, Machine-shootdown, Machine-splitShootdown,
+use X86.Machine.Shotdown.{
+  Machine-ShotdownOrdered, Machine-ShotdownPrefetch, Machine-shotdown, Machine-splitShotdown,
   Processor-bystander, Processor-skippedUnder,
 }
 use X86.Machine.Timers.{Machine-timerStep}
@@ -53,23 +53,23 @@ use X86.State.Apic.{Apic, ApicMessage, ApicSignal, TimerKind}
 use X86.State.Interrupt.{Exception}
 use X86.State.Mode.{Regs-paging}
 use X86.State.Regs.{Regs}
-use X86.State.Translation.{Access, AccessKind, Lookup, TlbFlush, TlbOp, Translation}
+use X86.State.Translation.{Access, AccessKind, Lokup, TlbFlush, TlbOp, Translation}
 use X86.State.Virt
 use X86.Std.Option
 
 -- ## How each request is answered
 
-module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) where
+module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) where
   -- Processor `c` answers a request, with the event it shows and its state after.
   pub data Processor-Answer (c : Processor)
       : (q : Req) → Req-Ans q → ProcessorEvent → Processor → Type 0 where
     any : {bound v : Nat} (within : v ≤ bound)
         → Processor-Answer c (Req.any bound) v ProcessorEvent.tau c
-    choice : {d : Choice} {b : Bool} (ok : Policy-admits (p d) b ≡ true)
+    choice : {d : Choice} {b : Bol} (ok : Policy-admits (p d) b ≡ true)
         → Processor-Answer c (Req.choice d) b ProcessorEvent.tau c
     translate :
         {la : Bits 64} {acc : Access} {e : Option MemEvent} {a : Translation} {m : Mmu}
-        (answer : Mmu.Translate p cpu isRam (Regs-paging c.regs) c.mmu (Lookup.linear la acc) e a m)
+        (answer : Mmu.Translate p cpu isRam (Regs-paging c.regs) c.mmu (Lokup.linear la acc) e a m)
         → Processor-Answer c
             (Req.translate la acc)
             a
@@ -80,7 +80,7 @@ module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) where
         (answer : Mmu.Translate p cpu isRam
           (Regs-paging c.regs)
           c.mmu
-          (Lookup.physical x kind)
+          (Lokup.physical x kind)
           e a m)
         → Processor-Answer c
             (Req.translatePhysical x kind)
@@ -123,7 +123,7 @@ module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) where
 
 -- ## Steps of one processor
 
-module _ (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) where
+module _ (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) where
   pub data Processor-Step (c : Processor) : ProcessorEvent → Processor → Type 0 where
     -- ## Executing
     -- Begin the next instruction.
@@ -161,7 +161,7 @@ module _ (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) whe
             (ProcessorEvent.commit entry c.regs)
             (record c { status = ready; readAhead = none })
     -- A wait may end at any time.
-    wake : {masked : Bool} (waiting : c.status ≡ stopped (Stop.waiting masked))
+    wake : {masked : Bol} (waiting : c.status ≡ stopped (Stop.waiting masked))
         → Processor-Step c ProcessorEvent.tau (record c { status = ready })
     -- ## Exceptions and interrupts
     -- Give up the computation and begin to deliver its exception.
@@ -196,10 +196,10 @@ module _ (isa : Isa) (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) whe
     -- Mark a page dirty for a write that still waits for its translation. Early reads survive a
     -- mark in the second table of a guest.
     setDirty :
-        {entry : EntryPoint} {q : Req} {k : Req-Ans q → Prog Regs} {x : Lookup} {e : MemEvent}
-        {nested : Bool} {m : Mmu} (asking : c.status ≡ running entry (ask q k))
+        {entry : EntryPoint} {q : Req} {k : Req-Ans q → Prog Regs} {x : Lokup} {e : MemEvent}
+        {nested : Bol} {m : Mmu} (asking : c.status ≡ running entry (ask q k))
         (marked : Mmu.SetDirty p cpu (Regs-paging c.regs) c.mmu x nested e m)
-        (lookup : Req-lookup q ≡ some x)
+        (lokup : Req-lokup q ≡ some x)
         → Processor-Step c
             (ProcessorEvent.speculative e)
             (record c { mmu = m; readAhead = if nested then c.readAhead else none })
@@ -228,8 +228,8 @@ module _ {n : Nat} (cfg : Config n) (s : Platform n) where
   pub data Platform-Serve (i : Fin n)
       : (q : PlatformReq) → PlatformReq-Ans q → Platform n → Type 0 where
     invlpgb :
-        {f : TlbFlush} → Platform-Serve i (PlatformReq.invlpgb f) tt (Platform.startShootdown s i f)
-    tlbsync : Platform-Serve i PlatformReq.tlbsync (Platform.shootdownPending s i) s
+        {f : TlbFlush} → Platform-Serve i (PlatformReq.invlpgb f) tt (Platform.startShotdown s i f)
+    tlbsync : Platform-Serve i PlatformReq.tlbsync (Platform.shotdownPending s i) s
     readMsr : {index : Bits 32}
         → Platform-Serve i (PlatformReq.readMsr index) (Platform.getMsr cfg s i index) s
     writeMsr : {index : Bits 32} {v : Bits 64}
@@ -300,33 +300,33 @@ module _ {n : Nat} {Mem : Type 0} (isa : Isa) (cfg : Config n) (M : MemorySystem
     timer : {i : Fin n} {which : TimerKind}
         → Machine-Step s (Label.timer i which) (Machine-timerStep s i which)
     -- A processor carries out a broadcast invalidation, while no request is open.
-    shootdown :
-        (before after : List (PendingShootdown n)) {x : PendingShootdown n} {m : Mem}
-        (sent : s.platform.shootdowns ≡ before ++ x ∷ after)
+    shotdown :
+        (before after : List (PendingShotdown n)) {x : PendingShotdown n} {m : Mem}
+        (sent : s.platform.shotdowns ≡ before ++ x ∷ after)
         (between : Status-asking (Table.get s.processors x.target).status ≡ false)
-        (issuer : Machine-ShootdownOrdered cfg M s x x.issuer)
-        (target : Machine-ShootdownOrdered cfg M s x x.target)
-        (code : Machine-ShootdownPrefetch cfg M s.mem x.target m)
+        (issuer : Machine-ShotdownOrdered cfg M s x x.issuer)
+        (target : Machine-ShotdownOrdered cfg M s x x.target)
+        (code : Machine-ShotdownPrefetch cfg M s.mem x.target m)
         → Machine-Step s
-            (Label.shootdown x)
-            (Machine-shootdown (record s { mem = m }) x (before ++ after))
-    -- A processor that the shootdown does not concern goes on undisturbed.
-    skipShootdown :
-        (before after : List (PendingShootdown n)) {x : PendingShootdown n}
-        (sent : s.platform.shootdowns ≡ before ++ x ∷ after)
+            (Label.shotdown x)
+            (Machine-shotdown (record s { mem = m }) x (before ++ after))
+    -- A processor that the shotdown does not concern goes on undisturbed.
+    skipShotdown :
+        (before after : List (PendingShotdown n)) {x : PendingShotdown n}
+        (sent : s.platform.shotdowns ≡ before ++ x ∷ after)
         (allowed : Profile.allows cfg.profile
             (Processor-skippedUnder (Table.get s.processors x.target) x.request)
           ≡ true)
         (bystander : Processor-bystander (Table.get s.processors x.target) x ≡ true)
-        (issuer : Machine-ShootdownOrdered cfg M s x x.issuer)
-        → Machine-Step s (Label.shootdown x) (record s { platform.shootdowns = before ++ after })
+        (issuer : Machine-ShotdownOrdered cfg M s x x.issuer)
+        → Machine-Step s (Label.shotdown x) (record s { platform.shotdowns = before ++ after })
     -- The translations expire first, and the rest follows in a second step.
-    splitShootdown :
-        (before after : List (PendingShootdown n)) {x : PendingShootdown n}
-        (sent : s.platform.shootdowns ≡ before ++ x ∷ after)
+    splitShotdown :
+        (before after : List (PendingShotdown n)) {x : PendingShotdown n}
+        (sent : s.platform.shotdowns ≡ before ++ x ∷ after)
         (allowed : Profile.allows cfg.profile invlpgbSplits ≡ true) (first : x.expired ≡ false)
-        (issuer : Machine-ShootdownOrdered cfg M s x x.issuer)
-        → Machine-Step s (Label.shootdown x) (Machine-splitShootdown s x (before ++ after))
+        (issuer : Machine-ShotdownOrdered cfg M s x x.issuer)
+        → Machine-Step s (Label.shotdown x) (Machine-splitShotdown s x (before ++ after))
 
 -- The machine for an instruction set.
 abbrev pub machine : {n : Nat} (isa : Isa) (cfg : Config n) → Lts (Label n) (X86Machine n)

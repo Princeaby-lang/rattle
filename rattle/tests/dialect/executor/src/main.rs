@@ -65,7 +65,7 @@ fn main() {
     tasks.push(Box::pin(count(2, 100)));
     tasks.push(Box::pin(run(Box::pin(ready(7)))));
 
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     let mut rounds = 0;
     while rounds < 5 {
         // The boxes move in each round, and their futures don't.

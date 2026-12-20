@@ -10,7 +10,7 @@ step() {
   "$RATTLE" "$1" --crate-name app --threads 8 --output "$work/$1" "${logic[@]}" "${@:2}" "$work/main.rt"
 }
 
-# Takes the instructions, what they claim, and the file of proofs.
+# Takes the instructions, what they claim, and the file of profs.
 prove() {
   cat > "$work/specs.antt" <<END
 from RattleAssembly.Body use Body
@@ -46,9 +46,9 @@ asm fn idle(_x: u64) for "x86-64-v3" { specs.body } {}
 END
 
 : > "$work/none.antt"
-cat > "$work/proof.antt" <<'END'
+cat > "$work/prof.antt" <<'END'
 from RattleGenerated.Prelude use ThisTarget
-mod proofs ⦃this_target : ThisTarget⦄ where
+mod profs ⦃this_target : ThisTarget⦄ where
 use Rattle.app.crate.assembly as assembly
 from RattleAssembly.Machine use performs, returns
 from std.Path use refl
@@ -67,21 +67,21 @@ idle-asm-by_hand _ _ _ _ = record {
 }
 END
 
-prove 'mov rax (reg rdi), ret' Unit proof.antt
+prove 'mov rax (reg rdi), ret' Unit prof.antt
 refused 'idle-asm-by_hand' 'mov rax (reg rdi), ret' Unit none.antt
-refused 'idle-claims-by_hand' 'mov rax (reg rdi), ret' 'rax ≡ rbx' proof.antt
-refused 'instruction 3 jumps to a label' 'mov rax (reg rdi), ret, jmp 1' Unit proof.antt
-refused 'instruction 3 is a label' 'mov rax (reg rdi), ret, label 1, label 1' Unit proof.antt
-refused 'has to be an .abbrev' 'mov rax (reg rdi), ret, hidden' Unit proof.antt
+refused 'idle-claims-by_hand' 'mov rax (reg rdi), ret' 'rax ≡ rbx' prof.antt
+refused 'instruction 3 jumps to a label' 'mov rax (reg rdi), ret, jmp 1' Unit prof.antt
+refused 'instruction 3 is a label' 'mov rax (reg rdi), ret, label 1, label 1' Unit prof.antt
+refused 'has to be an .abbrev' 'mov rax (reg rdi), ret, hidden' Unit prof.antt
 
-# It would do nothing in the goal, so its author is told before there is a proof.
+# It would do nothing in the goal, so its author is told before there is a prof.
 refused 'instruction 2 has no form' 'mov rax (reg rdi), M.test M.al M.al, ret' Unit none.antt
 
 # Only a function for a processor with AVX-512 may have it, and that one has to.
-refused 'instruction 3 needs AVX-512' 'mov rax (reg rdi), ret, vpdpbusd 0 1 (vreg 2)' Unit proof.antt
+refused 'instruction 3 needs AVX-512' 'mov rax (reg rdi), ret, vpdpbusd 0 1 (vreg 2)' Unit prof.antt
 sed -i 's/x86-64-v3/x86-64-v4+vbmi2+vnni+vpopcntdq/' "$work/main.rt"
-prove 'mov rax (reg rdi), ret, vpdpbusd 0 1 (vreg 2)' Unit proof.antt
-refused 'has to use AVX-512' 'mov rax (reg rdi), ret' Unit proof.antt
+prove 'mov rax (reg rdi), ret, vpdpbusd 0 1 (vreg 2)' Unit prof.antt
+refused 'has to use AVX-512' 'mov rax (reg rdi), ret' Unit prof.antt
 sed -i 's/x86-64-v4[^"]*/x86-64-v3/' "$work/main.rt"
 
 if ! fails step contracts --processor x86-64-v4+vbmi2+vnni+vpopcntdq ||
@@ -91,20 +91,20 @@ if ! fails step contracts --processor x86-64-v4+vbmi2+vnni+vpopcntdq ||
 fi
 
 # Its caller keeps a value in this register.
-refused 'saved (registers_at' 'mov rbx (reg rdi), ret' Unit proof.antt
+refused 'saved (registers_at' 'mov rbx (reg rdi), ret' Unit prof.antt
 
 # A generated module with this many definitions is usually divided.
 cp "$work/main.rt" "$work/one.rt"
-cp "$work/proof.antt" "$work/many.antt"
+cp "$work/prof.antt" "$work/many.antt"
 for n in {1..128}; do
   sed "s/idle/idle$n/" "$work/one.rt" >> "$work/main.rt"
-  sed -n "/^pub idle/,\$ { s/idle/idle$n/g; p }" "$work/proof.antt" >> "$work/many.antt"
+  sed -n "/^pub idle/,\$ { s/idle/idle$n/g; p }" "$work/prof.antt" >> "$work/many.antt"
 done
 prove 'mov rax (reg rdi), ret' Unit many.antt
 cp "$work/one.rt" "$work/main.rt"
 
 echo 'fn main() -> u8 { idle(0); 0 }' >> "$work/main.rt"
-prove 'mov rax (reg rdi), ret' Unit proof.antt
+prove 'mov rax (reg rdi), ret' Unit prof.antt
 if "$RATTLE" verdict --crate-name app --mir --output "$work/mir" "${logic[@]}" "$work/theorem" 2> "$work/errors" ||
   ! grep -q "a file of MIR can't hold" "$work/errors"; then
   echo "a verdict has to refuse to write MIR that calls machine code"
@@ -124,19 +124,19 @@ macro_rules! idle {
 
 idle!(10, specs::body);
 END
-prove 'mov rax (reg rdi), ret' Unit proof.antt
+prove 'mov rax (reg rdi), ret' Unit prof.antt
 
 # Takes some declarations, and the type of the parameter.
 borrowing() {
   { echo "$1"; sed "s/u64/${2//&/\\&}/" "$work/one.rt"; } > "$work/main.rt"
 }
 
-borrowing 'struct Inner([i16; 2]); #[repr(C)] struct Outer { a: Inner, b: f32, c: [Inner; 3], d: [bool; 4] }' '&[Outer; 1000]'
-prove 'mov rax (reg rdi), ret' Unit proof.antt
+borrowing 'struct Inner([i16; 2]); #[repr(C)] struct Outer { a: Inner, b: f32, c: [Inner; 3], d: [bol; 4] }' '&[Outer; 1000]'
+prove 'mov rax (reg rdi), ret' Unit prof.antt
 
 while IFS='|' read -r words declarations; do
   borrowing "$declarations #[repr(C)] struct Outer { all: [Inner; 2] }" '&mut Outer'
-  refused "can't borrow the .Inner. in .Outer., since .*$words" 'mov rax (reg rdi), ret' Unit proof.antt
+  refused "can't borrow the .Inner. in .Outer., since .*$words" 'mov rax (reg rdi), ret' Unit prof.antt
 done <<'END'
 any order|struct Inner(u32, u32);
 padding|#[repr(C)] struct Inner(u8, u32);
@@ -154,12 +154,12 @@ cp "$work/one.rt" "$work/main.rt"
 
 # The default tactic's failure on a wrong reference isn't about the claims.
 sed -i 's/{ specs.body } {}/{ specs.body } { let _next = _x + 1; }/' "$work/main.rt"
-sed -i 's/Path use refl/&, ◌≡◌\nfrom Prim.Native.Nat use ℕ, ◌+◌/' "$work/proof.antt"
-cat >> "$work/proof.antt" <<'END'
+sed -i 's/Path use refl/&, ◌≡◌\nfrom Prim.Native.Nat use ℕ, ◌+◌/' "$work/prof.antt"
+cat >> "$work/prof.antt" <<'END'
 
 pub plus_zero : (n : ℕ) → 0 + n ≡ n
 plus_zero n = omega
 
 pub ruleset default_tactic = (plus_zero)
 END
-refused "its tactic doesn't prove" 'mov rax (reg rdi), ret' Unit proof.antt
+refused "its tactic doesn't prove" 'mov rax (reg rdi), ret' Unit prof.antt

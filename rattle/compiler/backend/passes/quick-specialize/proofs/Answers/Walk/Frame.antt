@@ -5,9 +5,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod Frame {𝓁 ≥ 1} ⦃this_target : ThisTarget⦄ where
 pub mod TypeAt
 from Prim.Native.Nat use ◌+◌, ◌-◌
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Lemmas.Terms.Growing use grows_refl
 from Rattle.specializer.specs.Lemmas.Terms.Lists use found, or_is
 from Rattle.specializer.specs.Lemmas.Terms.Shapes use scalar_is_bounded
@@ -80,8 +80,8 @@ walk-frame-closed-returns known = elim known.after-match-environment.branch [
   ]
 ]
 
-pub walk-frame-new_frame-loop-index-init : goal.walk-frame-new_frame-loop-index-init-goal
-walk-frame-new_frame-loop-index-init known = record {
+pub walk-frame-new_frame-lop-index-init : goal.walk-frame-new_frame-lop-index-init-goal
+walk-frame-new_frame-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -91,57 +91,57 @@ walk-frame-new_frame-loop-index-init known = record {
 
 pub walk-frame-new_frame-item-open-requires : goal.walk-frame-new_frame-item-open-requires-goal
 walk-frame-new_frame-item-open-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-starts = index-loop.starts in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-starts = index-lop.starts in
     let span = known.args.code.now.variables in
     let later = index-starts in
-    let here : span.start + (known.loop-index.index - span.start) ≡ known.loop-index.index =
+    let here : span.start + (known.lop-index.index - span.start) ≡ known.lop-index.index =
       omega only later in
     rw here at (
       type_is_listed known.requires.0 _
         (record { code = refl; environment = refl; returns = refl; inner = refl }) _ _ _
-        (omega only (later, known.loop-index-test.is, known.end.ensures.value)) index-holds)
+        (omega only (later, known.lop-index-test.is, known.end.ensures.value)) index-holds)
 
 pub walk-frame-new_frame-closed-ty-requires : goal.walk-frame-new_frame-closed-ty-requires-goal
 walk-frame-new_frame-closed-ty-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-starts = index-loop.starts in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-starts = index-lop.starts in
     λ _.
       let span = known.args.code.now.variables in
       let later = index-starts in
-      let here : span.start + (known.loop-index.index - span.start) ≡ known.loop-index.index =
+      let here : span.start + (known.lop-index.index - span.start) ≡ known.lop-index.index =
         omega only later in
       type_is_closable known.requires.0 _
         (record { code = refl; environment = refl; returns = refl; inner = refl }) _ _ _
-        (omega only (later, known.loop-index-test.is, known.end.ensures.value)) index-holds
+        (omega only (later, known.lop-index-test.is, known.end.ensures.value)) index-holds
         known.item-open.result
         (rw here (
-          as_or known.loop-index.b.store.lists known.loop-index.index
+          as_or known.lop-index.b.store.lists known.lop-index.index
             known.item-open.ensures.value))
 
-pub walk-frame-new_frame-loop-index-preserved : goal.walk-frame-new_frame-loop-index-preserved-goal
-walk-frame-new_frame-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-starts = index-loop.starts in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub walk-frame-new_frame-lop-index-preserved : goal.walk-frame-new_frame-lop-index-preserved-goal
+walk-frame-new_frame-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-starts = index-lop.starts in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let span = known.args.code.now.variables in
           let later = index-starts in
-          let next : known.loop-index.index + 1 - span.start
-              ≡ known.loop-index.index - span.start + 1 =
+          let next : known.lop-index.index + 1 - span.start
+              ≡ known.lop-index.index - span.start + 1 =
             omega only later in
-          let here : span.start + (known.loop-index.index - span.start) ≡ known.loop-index.index =
+          let here : span.start + (known.lop-index.index - span.start) ≡ known.lop-index.index =
             omega only later in
           rw next (
             has_one_more_variable _ _ _ _ _ _ _ _ _ _ known.item-open.result known.closed-ty.result
-              (omega only (later, known.loop-index-test.is, known.end.ensures.value))
+              (omega only (later, known.lop-index-test.is, known.end.ensures.value))
               (rw here (
-                as_or known.loop-index.b.store.lists known.loop-index.index
+                as_or known.lop-index.b.store.lists known.lop-index.index
                   known.item-open.ensures.value))
               known.closed-ty.ensures.value (known.variable.ensures.added,
                 omega only (known.variable.ensures.number, known.variable.ensures.fits))
@@ -150,32 +150,32 @@ walk-frame-new_frame-loop-index-preserved known =
 
 pub walk-frame-new_frame-returns-clause-opens : goal.walk-frame-new_frame-returns-clause-opens-goal
 walk-frame-new_frame-returns-clause-opens known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     rw (known.end-w, known.end-b)
-      (is_opened known.args.w.old known.args.code.now _ _ known.loop-index.index _
+      (is_opened known.args.w.old known.args.code.now _ _ known.lop-index.index _
         (record { code = refl; environment = refl; returns = refl; inner = refl })
         (refl, known.len.ensures.value)
         (refl, rw known.truncate.ensures.value at known.grow.ensures.value)
-        (known.end.ensures.value, index-stays, known.loop-index-test.is) index-holds)
+        (known.end.ensures.value, index-stays, known.lop-index-test.is) index-holds)
 
 pub walk-frame-new_frame-returns-clause-intact :
     goal.walk-frame-new_frame-returns-clause-intact-goal
 walk-frame-new_frame-returns-clause-intact known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
     let opens =
-      is_opened known.args.w.old known.args.code.now _ _ known.loop-index.index _
+      is_opened known.args.w.old known.args.code.now _ _ known.lop-index.index _
         (record { code = refl; environment = refl; returns = refl; inner = refl })
         (refl, known.len.ensures.value)
         (refl, rw known.truncate.ensures.value at known.grow.ensures.value)
-        (known.end.ensures.value, index-stays, known.loop-index-test.is) index-holds in
+        (known.end.ensures.value, index-stays, known.lop-index-test.is) index-holds in
     rw known.end-b (stays_when_opened known.requires.0 _ opens.is known.requires.1 opens)
 
 pub walk-frame-new_frame-returns-clause-filled :
     goal.walk-frame-new_frame-returns-clause-filled-goal
 walk-frame-new_frame-returns-clause-filled known = rw (ended_at known.args.w known.end-w) (
-    are_unit known.args.w.old _ _ _ (known.requires.0.written.room.0, refl)
+    are_unit known.args.w.old _ _ _ (known.requires.0.written.rom.0, refl)
       (rw known.truncate.ensures.value at known.grow.ensures.value))

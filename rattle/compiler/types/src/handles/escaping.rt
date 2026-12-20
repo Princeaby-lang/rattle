@@ -21,7 +21,7 @@ impl<'a> ItemRef<'a> {
 
     /// Whether it is or implements a method that has no `T: 'a` in its trait. Then its callers know of none,
     /// so one in its impl's header can't make its own bounds last.
-    pub fn has_brief_bounds(self) -> bool {
+    pub fn has_brief_bounds(self) -> bol {
         if let KindRef::Function(function) = self.kind()
             && let Some(declared) = function.in_its_trait()
         {
@@ -33,7 +33,7 @@ impl<'a> ItemRef<'a> {
     /// Whether a bound with no variable holds forever. `is_own` says that it is a method's own.
     ///
     /// `Self::Item: Drop` has none at some impls, but a caller knows only the trait, and gives it for the call.
-    pub fn lets_fixed_bound_last(self, is_own: bool) -> bool {
+    pub fn lets_fixed_bound_last(self, is_own: bol) -> bol {
         match self.maker() {
             Some(maker) => !maker.has_varying_bounds(),
             None => !is_own || !self.has_varying_bounds(),
@@ -41,7 +41,7 @@ impl<'a> ItemRef<'a> {
     }
 
     /// Whether it is or implements a method whose own bounds name one of its trait's arguments.
-    fn has_varying_bounds(self) -> bool {
+    fn has_varying_bounds(self) -> bol {
         !self.varying_bounds().is_empty()
     }
 
@@ -109,14 +109,14 @@ impl<'a> ItemRef<'a> {
         found
     }
 
-    fn lets_escape(self, ty: TypeRef<'a>, lifetime: Lifetime) -> bool {
+    fn lets_escape(self, ty: TypeRef<'a>, lifetime: Lifetime) -> bol {
         self.may_keep_code(lifetime)
             || !self.may_borrow(ty, lifetime)
             || self.may_change_threads(ty)
     }
 
     /// A closure has its function's bounds, so it can't take them further.
-    fn maker_lets_escape(self, ty: TypeRef<'a>) -> bool {
+    fn maker_lets_escape(self, ty: TypeRef<'a>) -> bol {
         if let Some(maker) = self.maker() {
             for (other, lifetime) in maker.lasting_types() {
                 if other.head() == ty.head() && maker.lets_escape(other, lifetime) {
@@ -184,7 +184,7 @@ impl<'a> ItemRef<'a> {
     }
 
     /// Whether it is declared `Send` or `Sync`. Then a reference to it may go to a task or a thread.
-    fn may_change_threads(self, ty: TypeRef<'a>) -> bool {
+    fn may_change_threads(self, ty: TypeRef<'a>) -> bol {
         for parameter in self.parameters() {
             if let ParameterRef::Witness(bound) = parameter
                 && matches!(
@@ -200,7 +200,7 @@ impl<'a> ItemRef<'a> {
     }
 
     /// Whether its header has the lifetime around that type, or gives it to a trait.
-    fn may_borrow(self, ty: TypeRef<'a>, lifetime: Lifetime) -> bool {
+    fn may_borrow(self, ty: TypeRef<'a>, lifetime: Lifetime) -> bol {
         for outer in self.types() {
             if count_of(outer.lifetimes(), lifetime) > 0
                 && (trait_in(outer).is_some() || has_part(outer, ty))
@@ -212,7 +212,7 @@ impl<'a> ItemRef<'a> {
     }
 
     /// Whether its header has this lifetime, or a shorter one, other than as a plain reference's.
-    fn may_keep_code(self, lifetime: Lifetime) -> bool {
+    fn may_keep_code(self, lifetime: Lifetime) -> bol {
         let mut types = self.types();
         if let KindRef::Function(function) = self.kind()
             && let OwnerRef::Impl(owner) = function.owner()
@@ -229,7 +229,7 @@ impl<'a> ItemRef<'a> {
     }
 }
 
-fn has_part(outer: TypeRef<'_>, ty: TypeRef<'_>) -> bool {
+fn has_part(outer: TypeRef<'_>, ty: TypeRef<'_>) -> bol {
     let mut parts = outer.parts();
     while let Some(part) = parts.next() {
         if part.is(ty) {
@@ -258,7 +258,7 @@ pub(super) fn outlived_by(item: ItemRef<'_>, lifetime: Lifetime) -> Vec<Lifetime
 }
 
 /// A trait's argument counts only if the trait's own header could hold code for it.
-fn may_hold(types: &[TypeRef<'_>], lifetime: Lifetime) -> bool {
+fn may_hold(types: &[TypeRef<'_>], lifetime: Lifetime) -> bol {
     for ty in types {
         let holds = match trait_in(*ty) {
             Some(of) => trait_may_hold(of, ty.lifetimes(), lifetime),
@@ -281,7 +281,7 @@ fn trait_in<'a>(ty: TypeRef<'a>) -> Option<TraitRef<'a>> {
     }
 }
 
-fn trait_may_hold(of: TraitRef<'_>, arguments: &[Lifetime], lifetime: Lifetime) -> bool {
+fn trait_may_hold(of: TraitRef<'_>, arguments: &[Lifetime], lifetime: Lifetime) -> bol {
     let (mut all, mut others) = (of.item().types(), Vec::new());
     for method in of.methods() {
         all.append(&mut method.item().types());
@@ -303,7 +303,7 @@ fn trait_may_hold(of: TraitRef<'_>, arguments: &[Lifetime], lifetime: Lifetime) 
 }
 
 /// Whether a type has one of an item's first lifetimes or parameters.
-fn has_argument_below(ty: TypeRef<'_>, lifetimes: u32, parameters: u32) -> bool {
+fn has_argument_below(ty: TypeRef<'_>, lifetimes: u32, parameters: u32) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if matches!(part.head(), Head::Parameter(index) if index < parameters) {
@@ -318,8 +318,8 @@ fn has_argument_below(ty: TypeRef<'_>, lifetimes: u32, parameters: u32) -> bool 
     false
 }
 
-/// It doesn't look at their parts.
-fn is_kept_in(types: &[TypeRef<'_>], lifetime: Lifetime) -> bool {
+/// It doesn't lok at their parts.
+fn is_kept_in(types: &[TypeRef<'_>], lifetime: Lifetime) -> bol {
     for ty in types {
         let is_reference = match ty.head_ref() {
             HeadRef::Named(it) => matches!(

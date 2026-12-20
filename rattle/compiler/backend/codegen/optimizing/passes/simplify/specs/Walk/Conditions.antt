@@ -32,14 +32,14 @@ from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use TestsAs, Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use differ
-from std.Bool use Bool, cond, false
+from std.Bol use Bol, cond, false
 from std.List use List, [], map, ◌++◌
 from std.Logic use ◌⊎◌
 from std.Option use Option
 from std.Path use ◌≡◌
 
 -- what the test says
-abbrev pub reading : Regs → Simple → Bool
+abbrev pub reading : Regs → Simple → Bol
 reading ρ s = differ s.flipped (test ρ s.test)
 
 -- only a float test is read the other way
@@ -71,17 +71,17 @@ InTest t = All InTable (of_test t [])
 abbrev pub LiveTest : Func → Test → Type 0
 LiveTest f t = All (Live f) (of_test t [])
 
-abbrev pub TestHas : (ℕ → Bool) → Test → Type 0
+abbrev pub TestHas : (ℕ → Bol) → Test → Type 0
 TestHas sc t = All (Has sc) (of_test t [])
 
-abbrev pub TestHolding : Test → List Fact → (ℕ → Bool) → Type 0
+abbrev pub TestHolding : Test → List Fact → (ℕ → Bol) → Type 0
 TestHolding t fs sc = TestHas sc t
 
 -- the test s is the test t, under the facts that the tables tell
 pub record Simplified (out : Func) (v : Values) (t : Test) (s : Simple) : Type 0 where
   pub indexes : LiveTest out s.test
   pub plain : Plain s
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → TestHas sc t
       → TestHas sc s.test × TestsAs fs t s.test s.flipped
@@ -89,7 +89,7 @@ pub record Simplified (out : Func) (v : Values) (t : Test) (s : Simple) : Type 0
 -- the same test, which may no longer be plain
 pub record Stated (out : Func) (v : Values) (t : Test) (s : Simple) : Type 0 where
   pub indexes : LiveTest out s.test
-  pub same : (fs : List Fact) (sc : ℕ → Bool)
+  pub same : (fs : List Fact) (sc : ℕ → Bol)
       → Knows fs sc out v
       → TestHas sc t
       → TestHas sc s.test × TestsAs fs t s.test s.flipped
@@ -101,7 +101,7 @@ at_most a n ρ = cond (test ρ (Test.Int Cond.Ult Width.W32 a (Operand.Imm n))) 
 -- r says what s says, and reads no register that s does not
 abbrev pub Alike : Simple → Simple → Type 0
 Alike s r =
-    ((sc : ℕ → Bool)
+    ((sc : ℕ → Bol)
       → TestHas sc s.test
       → ((ρ : Regs) → reading ρ r ≡ reading ρ s) × TestHas sc r.test)
     × ((f : Func) → LiveTest f s.test → LiveTest f r.test)
@@ -139,7 +139,7 @@ PicksOrdered v t a b =
     × Fits (width w) (k_of l)
 
 -- the premise of select
-abbrev pub Selecting : Test → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Selecting : Test → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 Selecting t a b fs sc = TestHas sc t × Has sc a × Has sc b
 
 -- the flag of u is what the select gives
@@ -147,20 +147,20 @@ abbrev pub PastEqual : Func → Values → Test → Operand → Operand → Opti
 PastEqual out v t a b Option.none = Unit {0}
 PastEqual out v t a b (Option.some u) =
     LiveTest out u
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Selecting t a b fs sc
         → TestHas sc u × Equal fs (Set u) (Select t a b))
 
 -- narrow_by: the values alone change, and they say what the outcome teaches
-abbrev pub Learns : Walk → Walk → Test → Bool → Type 0
+abbrev pub Learns : Walk → Walk → Test → Bol → Type 0
 Learns w w' t outcome =
     Fixed w w'
     × (out_of w' ≡ out_of w)
     × (roles_of w' ≡ roles_of w)
     × (table_of w' ≡ table_of w)
     × ((values_of w).nlog ≤ (values_of w').nlog)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → Narrowing fs sc w w' t outcome)
@@ -169,17 +169,17 @@ Learns w w' t outcome =
 -- narrow_term: after whatever a test of the operand taught, the tables still say what it teaches
 abbrev pub Follows : Walk → Walk → Operand → Type 0
 Follows w w' o =
-    (w₀ : Walk) (t : Test) (outcome : Bool)
-    → ((sc : ℕ → Bool) → TestHas sc t → Has sc o)
+    (w₀ : Walk) (t : Test) (outcome : Bol)
+    → ((sc : ℕ → Bol) → TestHas sc t → Has sc o)
     → Learns w₀ w t outcome
     → Learns w₀ w' t outcome
 
 -- narrow_span: the same, after what this test taught
-abbrev pub LearnsMore : Walk → Walk → Test → Bool → Type 0
+abbrev pub LearnsMore : Walk → Walk → Test → Bol → Type 0
 LearnsMore w w' t outcome = (w₀ : Walk) → Learns w₀ w t outcome → Learns w₀ w' t outcome
 
--- assume: what narrow_by does, and one row more in this block if the table has room
-abbrev pub Assumes : Walk → Walk → Test → Bool → Type 0
+-- assume: what narrow_by does, and one row more in this block if the table has rom
+abbrev pub Assumes : Walk → Walk → Test → Bol → Type 0
 Assumes w w' t outcome =
     Fixed w w'
     × (out_of w' ≡ out_of w)
@@ -187,7 +187,7 @@ Assumes w w' t outcome =
     × ((values_of w).nlog ≤ (values_of w').nlog)
     × Tabled (table_of w')
     × ((key : Key) × (value : Operand) × Grows (table_of w) (table_of w') key value w.block)
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → ToldAt fs sc w
         → TestHas sc t
         → Narrowing fs sc w w' t outcome)
@@ -201,20 +201,20 @@ pub record HeldTest (w w' : Walk) (t t' : Test) : Type 0 where
   pub stepped : Stepped w w'
   pub indexes : LiveTest (out_of w') t'
   pub alike : test_shape t ≡ test_shape t'
-  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → TestHas sc t
       → Held fs sc w w'
   pub has :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : TestHas sc t)
       → TestHas (widen sc (held whole fs sc told pre).lines) t'
   pub reads :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : TestHas sc t)
       → TestsAs ((held whole fs sc told pre).facts ++ fs) t t' false
   pub same :
-      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : TestHas sc t) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
       → Under ((held whole fs sc told pre).facts ++ fs) area ρ ρ' ε m
       → map (operand ρ') (of_test t []) ≡ map (operand ρ') (of_test t' [])
@@ -224,7 +224,7 @@ pub record KeptTest (w w' : Walk) (t t' : Test) : Type 0 where
   pub ok : WalkOk w'
   pub stepped : Stepped w w'
   pub indexes : LiveTest (out_of w') t'
-  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  pub held : (whole : (out_of w').full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → TestHas sc t
       → (G : Held fs sc w w') × TestHas (widen sc G.lines) t' × TestsAs (G.facts ++ fs) t t' false

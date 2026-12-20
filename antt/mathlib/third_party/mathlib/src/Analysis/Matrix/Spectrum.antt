@@ -5,7 +5,7 @@
 --
 -- # Spectral theory of Hermitian matrices
 --
--- This file proves the spectral theorem for matrices. The proof of the spectral theorem is based on
+-- This file proves the spectral theorem for matrices. The prof of the spectral theorem is based on
 -- the spectral theorem for linear maps
 -- (`LinearMap.IsSymmetric.eigenvector_basis_apply_self_apply`).
 --
@@ -172,8 +172,8 @@ pub mod Matrix where
       charpoly, charpoly-diagonal, charpoly-mul_comm
   pub from mathlib.LinearAlgebra.Matrix.Charpoly.Coeff.Matrix use charpoly-nat_degree-eq-dim
   pub from mathlib.LinearAlgebra.Matrix.Charpoly.Eigs.Matrix use
-      det-eq-prod-roots-charpoly_of_Splits, spectrum-transpose,
-      trace-eq-sum-roots-charpoly_of_Splits
+      det-eq-prod-rots-charpoly_of_Splits, spectrum-transpose,
+      trace-eq-sum-rots-charpoly_of_Splits
   pub from mathlib.LinearAlgebra.Matrix.Determinant.Basic.Matrix use det
   pub from mathlib.LinearAlgebra.Matrix.Hermitian.Matrix use IsHermitian
   pub from mathlib.LinearAlgebra.Matrix.Rank.Matrix use
@@ -208,11 +208,11 @@ mod Pi where
 
 mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Degree.Operations.Polynomial use X-sub-C-ne-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use roots, roots-X-sub-C, roots-prod
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use rots, rots-X-sub-C, rots-prod
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-roots
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-rots
 
 mod RcLike where
   pub from mathlib.Analysis.InnerProductSpace.Basic.RcLike use to_inner_product_space_real
@@ -237,7 +237,7 @@ mod Unitary where
   unfoldable pub from mathlib.Algebra.Star.Unitary.Unitary use to_units
   unfoldable pub from mathlib.Algebra.Star.UnitaryStarAlgAut.Unitary use conj_star_alg_aut
 
-mod Root where
+mod Rot where
   pub mod Iff where
     pub from mathlib.Basic.Logic.Basic.Iff use ne
 
@@ -459,34 +459,34 @@ pub mod Matrix where
                   one-mul D, charpoly-diagonal)
                 refl
 
-        pub roots-charpoly-eq-eigenvalues :
-            Polynomial.roots (charpoly A) ≡ Multiset.map (ℝ↑ ∘ eigenvalues) Finset.univ.val
-        roots-charpoly-eq-eigenvalues =
-            rw (charpoly-eq, Polynomial.roots-prod (λ i. 𝐗 - 𝐂 (ℝ↑ (eigenvalues i))) Finset.univ ne)
-              (Multiset.bind_congr (λ a _. Polynomial.roots-X-sub-C (ℝ↑ (eigenvalues a)))
+        pub rots-charpoly-eq-eigenvalues :
+            Polynomial.rots (charpoly A) ≡ Multiset.map (ℝ↑ ∘ eigenvalues) Finset.univ.val
+        rots-charpoly-eq-eigenvalues =
+            rw (charpoly-eq, Polynomial.rots-prod (λ i. 𝐗 - 𝐂 (ℝ↑ (eigenvalues i))) Finset.univ ne)
+              (Multiset.bind_congr (λ a _. Polynomial.rots-X-sub-C (ℝ↑ (eigenvalues a)))
                 ∙ Multiset.bind-singleton _ (ℝ↑ ∘ eigenvalues))
           where
             ne : ◌≢◌ {A = 𝕜 [X]} (∏∈ Finset.univ λ i. 𝐗 - 𝐂 (ℝ↑ (eigenvalues i))) 𝟘
             ne = Finset.prod-ne-zero_iff.1 λ a _. Polynomial.X-sub-C-ne-zero _
 
-        pub roots-charpoly-eq-eigenvalues₀ :
-            Polynomial.roots (charpoly A) ≡ Multiset.map (ℝ↑ ∘ eigenvalues₀) Finset.univ.val
+        pub rots-charpoly-eq-eigenvalues₀ :
+            Polynomial.rots (charpoly A) ≡ Multiset.map (ℝ↑ ∘ eigenvalues₀) Finset.univ.val
         unfolding eigenvalues
-        roots-charpoly-eq-eigenvalues₀ =
+        rots-charpoly-eq-eigenvalues₀ =
             let e =
               Equiv.symm (Fintype.equiv_of_card_eq (in_eq (Fintype.card-Fin (Fintype.card n)))) in
             let g = ℝ↑ ∘ eigenvalues₀ in
-            rw roots-charpoly-eq-eigenvalues (
+            rw rots-charpoly-eq-eigenvalues (
               sym (Multiset.map-map g ⟦ e ⟧ Finset.univ.val)
               ∙ ap (Multiset.map g) (Multiset.map-univ-val-equiv e))
 
-        pub sort-roots-charpoly-eq-eigenvalues₀ :
-            Multiset.sort_by (Multiset.map RcLike.re· (Polynomial.roots (charpoly A))) ◌≥ᵖ◌
+        pub sort-rots-charpoly-eq-eigenvalues₀ :
+            Multiset.sort_by (Multiset.map RcLike.re· (Polynomial.rots (charpoly A))) ◌≥ᵖ◌
             ≡ List.of_fn eigenvalues₀
         unfolding List.of_fn Multiset.map Multiset.sort_by
-        sort-roots-charpoly-eq-eigenvalues₀ =
+        sort-rots-charpoly-eq-eigenvalues₀ =
             ap (λ s. Multiset.sort_by (Multiset.map (RcLike.re· {K = 𝕜}) s) ◌≥ᵖ◌)
-              (roots-charpoly-eq-eigenvalues₀ ∙ Fin.univ-val-map _)
+              (rots-charpoly-eq-eigenvalues₀ ∙ Fin.univ-val-map _)
             ∙ ap (λ l. Multiset.sort_by (Multiset.of_list l) ◌≥ᵖ◌)
                 (List.map-of_fn
                   ∙ ap List.of_fn (fun_ext λ i. RcLike.of_real-re {K = 𝕜} (eigenvalues₀ i)))
@@ -506,23 +506,23 @@ pub mod Matrix where
           (λ h. charpoly-eq hA ∙ ap (λ x. ∏ λ (i : n). 𝐗 - 𝐂 (ℝ↑ (x i))) h ∙ sym (charpoly-eq hB),
             λ h.
               let this : eigenvalues₀ hA ≡ eigenvalues₀ hB = List.of_fn_inj.0 (
-                sym (sort-roots-charpoly-eq-eigenvalues₀ hA)
-                ∙ rw h (sort-roots-charpoly-eq-eigenvalues₀ hB)) in
+                sym (sort-rots-charpoly-eq-eigenvalues₀ hA)
+                ∙ rw h (sort-rots-charpoly-eq-eigenvalues₀ hB)) in
               rw this refl)
 
       mod _ ⦃dn : DecidableEq n⦄ {A : Matrix n n 𝕜} (hA : IsHermitian A) where
         pub Splits-charpoly : Polynomial.Splits (charpoly A)
         unfolding Finset.card Fintype.card
-        Splits-charpoly = Polynomial.Splits.iff_card-roots.1 (
-            rw (roots-charpoly-eq-eigenvalues hA, Multiset.card-map, charpoly-nat_degree-eq-dim A)
+        Splits-charpoly = Polynomial.Splits.iff_card-rots.1 (
+            rw (rots-charpoly-eq-eigenvalues hA, Multiset.card-map, charpoly-nat_degree-eq-dim A)
               refl)
 
         -- The determinant of a Hermitian matrix is the product of its eigenvalues.
         pub det-eq-prod-eigenvalues : det A ≡ ∏ λ (i : n). ℝ↑ (eigenvalues hA i)
         unfolding Finset.prod
         det-eq-prod-eigenvalues =
-            rw (det-eq-prod-roots-charpoly_of_Splits Splits-charpoly,
-                roots-charpoly-eq-eigenvalues hA)
+            rw (det-eq-prod-rots-charpoly_of_Splits Splits-charpoly,
+                rots-charpoly-eq-eigenvalues hA)
               refl
 
         -- rank of a Hermitian matrix is the rank after diagonalization by the eigenvector unitary
@@ -615,7 +615,7 @@ pub mod Matrix where
           obtain (Function.ne_iff.0 t) λ i hi.
             let b = eigenvector_basis hA in
             witness₂ (⟦ b ⟧ᵒ i).of_lp (eigenvalues hA i) (hi,
-              ((Root.Iff.ne (WithLp.of_lp-eq-zero (# 2))).1
+              ((Rot.Iff.ne (WithLp.of_lp-eq-zero (# 2))).1
                 (Orthonormal.ne-zero (OrthonormalBasis.orthonormal b) i),
               mul_vec-eigenvector_basis hA i))
 
@@ -623,8 +623,8 @@ pub mod Matrix where
           → trace A ≡ ∑ λ (i : n). ℝ↑ (eigenvalues hA i)
       unfolding Finset.sum
       trace-eq-sum-eigenvalues hA =
-          rw (trace-eq-sum-roots-charpoly_of_Splits (Splits-charpoly hA),
-              roots-charpoly-eq-eigenvalues hA)
+          rw (trace-eq-sum-rots-charpoly_of_Splits (Splits-charpoly hA),
+              rots-charpoly-eq-eigenvalues hA)
             refl
 
 pub from Matrix use finite_elem_real_spectrum as Matrix-finite_elem_real_spectrum

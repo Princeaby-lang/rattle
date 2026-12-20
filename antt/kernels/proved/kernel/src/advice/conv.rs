@@ -21,9 +21,9 @@ const TRIAL: u64 = 1 << 14;
 const SIDE_BY_SIDE: [[u8; 2]; 2] = [[2, 4], [16, 16]];
 /// The work after which congruence on stuck sides counts as dear.
 const WARY: u64 = 1 << 15;
-/// After so many last fields in a row, a chain of constructors is gone down in a loop.
+/// After so many last fields in a row, a chain of constructors is gone down in a lop.
 const LONG: u16 = 1 << 10;
-/// The loop hands one pair in so many to the other moves and the memo, and only that one takes room on the stack.
+/// The lop hands one pair in so many to the other moves and the memo, and only that one takes rom on the stack.
 const STRIDE: u16 = 1 << 8;
 
 /// What a judgment hands to its premises.
@@ -33,8 +33,8 @@ struct Way {
     /// the same for two recursions on constructors
     calls: u8,
     /// inside an attempt; one in which two calls that are refused are unfolded where they stand
-    flex: bool,
-    exact: bool,
+    flex: bol,
+    exact: bol,
 }
 
 const PLAIN: Way = Way {
@@ -51,8 +51,8 @@ struct Chain {
     layers: u32,
     wait: u32,
     began: u64,
-    /// the work at which the type is next looked at
-    look: u64,
+    /// the work at which the type is next loked at
+    lok: u64,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -75,18 +75,18 @@ struct Goal {
     way: Way,
     below: Way,
     chain: Chain,
-    waits: [bool; 2],
-    alike: bool,
-    glanced: bool,
+    waits: [bol; 2],
+    alike: bol,
+    glanced: bol,
     how: [u8; 2],
     /// the attempt has been made again in vain; it spent its allowance so many times
-    resumed: bool,
+    resumed: bol,
     rounds: u8,
     /// how many last fields in a row lead here, and whether the premise in hand is one more
     links: u16,
-    last: bool,
+    last: bol,
     /// the definition at which a descent stops
-    floor: u32,
+    flor: u32,
     key: u64,
     work: u64,
     judged: u64,
@@ -103,7 +103,7 @@ const BASE: Goal = Goal {
         layers: 0,
         wait: 0,
         began: 0,
-        look: 0,
+        lok: 0,
     },
     waits: [false; 2],
     alike: false,
@@ -113,7 +113,7 @@ const BASE: Goal = Goal {
     rounds: 0,
     links: 0,
     last: false,
-    floor: 0,
+    flor: 0,
     key: 0,
     work: 0,
     judged: 0,
@@ -125,16 +125,16 @@ const BASE: Goal = Goal {
 pub struct State {
     goals: Vec<Goal>,
     judged: u64,
-    /// how many more nodes twins.rs may look at
+    /// how many more nodes twins.rs may lok at
     patience: u32,
-    /// see `looks_first`
-    wary: bool,
+    /// see `loks_first`
+    wary: bol,
     /// in this attempt a pair was refused that was not unfolded; the work before which that is not acted on again
-    soft: bool,
+    soft: bol,
     rest: u64,
     /// the work before which no trial of head forms begins, and the least that the next may take
     trials: (u64, u64),
-    /// hashes of what was refused, with `task` if for good and else with `epoch`
+    /// hashes of what was refused, with `task` if for god and else with `epoch`
     noes: Jotter<u64>,
     /// fields that were met applied: the application, or 0 once they have been tried as functions
     met: std::collections::HashMap<u64, u64>,
@@ -161,7 +161,7 @@ impl State {
     }
 
     #[inline(always)]
-    fn recall(&mut self, key: u64, flex: bool) -> bool {
+    fn recall(&mut self, key: u64, flex: bol) -> bol {
         let Some(when) = self.noes.get(key) else {
             return false;
         };
@@ -170,7 +170,7 @@ impl State {
         tried || when == self.task
     }
 
-    fn refuse(&mut self, key: u64, flex: bool) {
+    fn refuse(&mut self, key: u64, flex: bol) {
         self.noes
             .replace(key, if flex { self.epoch } else { self.task });
     }
@@ -185,7 +185,7 @@ fn hash(words: [u64; 4]) -> u64 {
 }
 
 #[inline(always)]
-pub fn is_neutral(v: T) -> bool {
+pub fn is_neutral(v: T) -> bol {
     matches!(
         former(v),
         FVAR | APP | CASES | PROJ | OUTS | EAPP | COE | HCOM | VPROJ | CAP | LCOE | TCOE | DEF
@@ -194,17 +194,17 @@ pub fn is_neutral(v: T) -> bool {
 }
 
 #[inline(always)]
-fn expands(v: T) -> bool {
+fn expands(v: T) -> bol {
     matches!(former(v), LAM | LAMP | ELAM | REC | TUPLE | INS | VIN | BOX)
 }
 
 #[inline(always)]
-fn is_data(v: T) -> bool {
+fn is_data(v: T) -> bol {
     matches!(tag(v), CON | NAT | BIG | CHAR | STR)
 }
 
 /// Of two kids that have not been opened.
-fn may_need_type(a: T, b: T, depth: u8) -> bool {
+fn may_need_type(a: T, b: T, depth: u8) -> bol {
     let spared = |v| match former(v) {
         APP => matches!(tag(kid(text(v), 0)), FVAR | DEF..=DATA),
         k => matches!(k, FVAR | NAT | BIG | CHAR | STR | PI | UNIV..=DATA),
@@ -212,7 +212,7 @@ fn may_need_type(a: T, b: T, depth: u8) -> bool {
     !same(a, b) && !spared(a) && !spared(b) && fields_need_type(a, b, depth)
 }
 
-fn fields_need_type(a: T, b: T, depth: u8) -> bool {
+fn fields_need_type(a: T, b: T, depth: u8) -> bol {
     let fields = depth > 0 && matches!(tag(a), CON | REC) && tag(a) == tag(b);
     !fields
         || len(a) == len(b)
@@ -222,26 +222,26 @@ fn fields_need_type(a: T, b: T, depth: u8) -> bool {
 
 /// Neither side tells its type, and a rule may ask for it.
 #[inline(always)]
-pub fn needs_type(a: T, b: T) -> bool {
+pub fn needs_type(a: T, b: T) -> bol {
     keeps_type(a, a, b) && !same(a, b) && fields_need_type(a, b, 2)
 }
 
 #[inline(always)]
-pub fn keeps_type(ty: T, a: T, b: T) -> bool {
+pub fn keeps_type(ty: T, a: T, b: T) -> bol {
     let silent = |v| expands(v) || matches!(tag(v), CON | CON1 | UNCON | ELIM1);
     !is_none(ty) && silent(a) && silent(b)
 }
 
 /// The CASES takes apart an empty type, so any two of its scrutinees are equal by η.
 #[inline(always)]
-fn takes_nothing(g: &G, cases: T) -> bool {
+fn takes_nothing(g: &G, cases: T) -> bol {
     let d = crate::globals::find(g, DATA, aux(kid(text(cases), 0)) / PAIR);
     crate::decl::nc(d) == 0 && crate::decl::is_plain(d)
 }
 
 /// Two scrutinees.
 #[inline(always)]
-pub fn by_spines(g: &G, cases: T, a: T, b: T) -> bool {
+pub fn by_spines(g: &G, cases: T, a: T, b: T) -> bol {
     !same(a, b) && is_neutral(a) && is_neutral(b) && !takes_nothing(g, cases)
 }
 
@@ -257,12 +257,12 @@ fn below(g: &G, v: T) -> Option<T> {
     (at < len(v)).then(|| kid(v, at))
 }
 
-pub fn is_frame(g: &G, v: T) -> bool {
+pub fn is_frame(g: &G, v: T) -> bol {
     below(g, v).is_some()
 }
 
 /// One head under the same kinds of frame. The head may be what an eliminator is about to take apart.
-fn alike(ad: &mut Advice, g: &G, mut a: T, mut b: T) -> bool {
+fn alike(ad: &mut Advice, g: &G, mut a: T, mut b: T) -> bol {
     while !same(a, b) {
         if !is_neutral(a) || !is_neutral(b) {
             return !is_neutral(a) && !is_neutral(b);
@@ -294,7 +294,7 @@ fn alike(ad: &mut Advice, g: &G, mut a: T, mut b: T) -> bool {
 }
 
 /// What the frames stand on, and whether an eliminator or a projection is among them.
-fn under_frames(ad: &mut Advice, g: &G, mut v: T) -> (T, bool) {
+fn under_frames(ad: &mut Advice, g: &G, mut v: T) -> (T, bol) {
     let mut elim = false;
     while let Some(on) = below(g, v) {
         ad.spent += 1;
@@ -304,7 +304,7 @@ fn under_frames(ad: &mut Advice, g: &G, mut v: T) -> (T, bool) {
     (v, elim)
 }
 
-fn recurs(ad: &mut Advice, g: &G, v: T) -> bool {
+fn recurs(ad: &mut Advice, g: &G, v: T) -> bol {
     !is_neutral(under_frames(ad, g, v).0)
 }
 
@@ -315,24 +315,24 @@ fn callee(v: T) -> Option<u64> {
 }
 
 /// An operation comes last, since it forces its arguments.
-fn ranks_above(ad: &mut Advice, g: &G, d: u64, e: u64) -> bool {
+fn ranks_above(ad: &mut Advice, g: &G, d: u64, e: u64) -> bol {
     let mut rank = |id| {
         (
             is_none(crate::globals::find(g, APP, id)),
-            door::rank(ad, id),
+            dor::rank(ad, id),
         )
     };
     d != e && rank(d) > rank(e)
 }
 
 #[inline(always)]
-pub fn may_be_twins(ad: &mut Advice, a: T) -> bool {
+pub fn may_be_twins(ad: &mut Advice, a: T) -> bol {
     ad.conv.patience = 256;
     former(a) >= BINDERS
 }
 
 #[inline(always)]
-pub fn tired(ad: &mut Advice) -> bool {
+pub fn tired(ad: &mut Advice) -> bol {
     ad.conv.patience -= 1;
     ad.spent += u64::from(ad.conv.patience % 4 == 0);
     ad.conv.patience == 0
@@ -349,7 +349,7 @@ pub fn leave(ad: &mut Advice) {
     }
 }
 
-pub fn apart(ad: &mut Advice, cx: T, a: T, b: T) -> bool {
+pub fn apart(ad: &mut Advice, cx: T, a: T, b: T) -> bol {
     let flex = ad.conv.top().below.flex;
     tick(ad, 1) || ad.conv.recall(hash([word(a), word(b), word(cx), 1]), flex)
 }
@@ -362,7 +362,7 @@ pub fn found_apart(ad: &mut Advice, cx: T, a: T, b: T) {
 }
 
 /// Whether to compare the heads of the application as functions; `compared` follows.
-pub fn met_again(ad: &mut Advice, whole: T, a: T, b: T) -> bool {
+pub fn met_again(ad: &mut Advice, whole: T, a: T, b: T) -> bol {
     if tag(a) != PROJ || tag(b) != PROJ || !ad.conv.top().below.flex || cut(ad) {
         return false;
     }
@@ -398,8 +398,8 @@ pub fn begin(
     ty: T,
     a: T,
     b: T,
-    p: bool,
-    q: bool,
+    p: bol,
+    q: bol,
 ) -> u8 {
     let (work, until) = (ad.spent, ad.until);
     let above = ad.conv.top();
@@ -410,7 +410,7 @@ pub fn begin(
             layers: 0,
             wait: 0,
             began: work,
-            look: work + GLANCE,
+            lok: work + GLANCE,
         }
     };
     let links = if above.last || above.phase == Phase::Moved {
@@ -450,7 +450,7 @@ fn first(ad: &mut Advice, it: &mut Goal, memo: &Memo, g: &G, cx: T, a: T, b: T) 
     if it.waits == [false; 2] {
         return at_rest(ad, it, g, a, b);
     }
-    if ad.conv.wary && it.way.flex && looks_first(ad, it, a, b) {
+    if ad.conv.wary && it.way.flex && loks_first(ad, it, a, b) {
         return MOVE_UNIT;
     }
     let known = |v, waits| {
@@ -477,7 +477,7 @@ fn waiting(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
 }
 
 #[inline(always)]
-fn may_attempt(ad: &mut Advice, way: Way, g: &G, a: T) -> bool {
+fn may_attempt(ad: &mut Advice, way: Way, g: &G, a: T) -> bol {
     let Way {
         tries, calls, flex, ..
     } = way;
@@ -495,13 +495,13 @@ pub fn at_kid(ad: &mut Advice, a: T, k: usize) {
 }
 
 /// Two constructors, of which at most one is a literal.
-fn are_links(a: T, b: T) -> bool {
+fn are_links(a: T, b: T) -> bol {
     is_data(a) && is_data(b) && (tag(a) == CON || tag(b) == CON)
 }
 
-/// Whether `eq_opened` remembers a yes or a no for the pair. The loop asks at each link, since chains that share a tail reach it at
+/// Whether `eq_opened` remembers a yes or a no for the pair. The lop asks at each link, since chains that share a tail reach it at
 /// different points of their strides.
-fn answered(ad: &mut Advice, memo: &Memo, flex: bool, cx: T, ty: T, a: T, b: T) -> bool {
+fn answered(ad: &mut Advice, memo: &Memo, flex: bol, cx: T, ty: T, a: T, b: T) -> bol {
     let ty = if keeps_type(ty, a, b) { ty } else { none() };
     let cx = crate::cof::narrow(cx, marks(ty) | marks(a) | marks(b));
     !is_none(store::get(memo, MEMO_EQUAL, cx, a, b, ty))
@@ -510,8 +510,8 @@ fn answered(ad: &mut Advice, memo: &Memo, flex: bool, cx: T, ty: T, a: T, b: T) 
             .recall(hash([word(a), word(b), word(cx), word(ty)]), flex)
 }
 
-/// Whether the loop tries the head forms of two last fields; if so, `end_link` follows.
-pub fn begin_link(ad: &mut Advice, memo: &Memo, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+/// Whether the lop tries the head forms of two last fields; if so, `end_link` follows.
+pub fn begin_link(ad: &mut Advice, memo: &Memo, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let it = ad.conv.top();
     (it.links, it.last) = (it.links + 1, true);
     let (way, due) = (it.below, it.links >= LONG + STRIDE);
@@ -526,7 +526,7 @@ pub fn begin_link(ad: &mut Advice, memo: &Memo, g: &G, cx: T, ty: T, a: T, b: T)
 }
 
 /// Whether it goes on with them.
-pub fn end_link(ad: &mut Advice, a: T, b: T) -> bool {
+pub fn end_link(ad: &mut Advice, a: T, b: T) -> bol {
     let outer = ad.conv.top().aside;
     end_trial(ad, outer) && !same(a, b) && are_links(a, b)
 }
@@ -551,7 +551,7 @@ fn at_rest(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
         }
         if !ad.conv.wary {
             begin_trial(ad, WARY);
-        } else if looks_first(ad, it, a, b) {
+        } else if loks_first(ad, it, a, b) {
             return MOVE_UNIT;
         }
         it.phase = Phase::Stuck;
@@ -578,9 +578,9 @@ fn by_type(it: &mut Goal, a: T, b: T) -> u8 {
     if field { MOVE_UNIT } else { MOVE_ETA }
 }
 
-/// Once congruence has been dear, the type of two neutrals is looked at before it.
-fn looks_first(ad: &mut Advice, it: &mut Goal, a: T, b: T) -> bool {
-    if it.glanced || it.chain.look == u64::MAX || !is_neutral(a) || !is_neutral(b) {
+/// Once congruence has been dear, the type of two neutrals is loked at before it.
+fn loks_first(ad: &mut Advice, it: &mut Goal, a: T, b: T) -> bol {
+    if it.glanced || it.chain.lok == u64::MAX || !is_neutral(a) || !is_neutral(b) {
         return false;
     }
     (it.phase, it.below, it.glanced) = (Phase::Before, PLAIN, true);
@@ -588,7 +588,7 @@ fn looks_first(ad: &mut Advice, it: &mut Goal, a: T, b: T) -> bool {
     true
 }
 
-fn attempt(ad: &mut Advice, it: &mut Goal, exact: bool) -> u8 {
+fn attempt(ad: &mut Advice, it: &mut Goal, exact: bol) -> u8 {
     it.phase = Phase::Attempt;
     if !it.way.flex {
         it.below = Way {
@@ -606,7 +606,7 @@ fn attempt(ad: &mut Advice, it: &mut Goal, exact: bool) -> u8 {
 fn compute(ad: &mut Advice, it: &mut Goal, phase: Phase, how: [u8; 2], work: u64) -> u8 {
     (it.phase, it.how) = (phase, how);
     begin_trial(ad, work);
-    ad.until = ad.until.min(it.chain.look);
+    ad.until = ad.until.min(it.chain.lok);
     MOVE_COMPUTE
 }
 
@@ -616,15 +616,15 @@ fn unfold(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
         // (a record that is computed keeps its sharing, which its projections lose)
         let written = |v: T| tag(v) == REC && !(1..len(v)).any(|k| former(kid(v, k)) == PROJ);
         if (written(a) || written(b)) && it.phase == Phase::Last && ad.spent >= ad.conv.trials.0 {
-            it.chain.look = u64::MAX;
+            it.chain.lok = u64::MAX;
             return compute(ad, it, Phase::Heads, [BY_WHNF; 2], worth(ad, 0));
         }
         it.phase = Phase::Last;
         return MOVE_ETA;
     }
     if !is_neutral(a) || !is_neutral(b) {
-        it.chain.look = u64::MAX;
-    } else if ad.spent >= it.chain.look {
+        it.chain.lok = u64::MAX;
+    } else if ad.spent >= it.chain.lok {
         it.phase = Phase::Glance;
         it.below = PLAIN;
         begin_trial(ad, ad.spent - it.chain.began);
@@ -634,7 +634,7 @@ fn unfold(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
         let (rests, other) = if it.waits[0] { (b, a) } else { (a, b) };
         if it.way.flex
             && top(other) == 0
-            && it.chain.look == u64::MAX
+            && it.chain.lok == u64::MAX
             && tag(under_frames(ad, g, rests).0) == FVAR
         {
             return MOVE_NONE;
@@ -653,9 +653,9 @@ fn unfold(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
     };
     let closed = first.or(second).is_none() && !alike && !open;
     let named = tag(a) == PROJ && tag(b) == PROJ || alike && first.is_some();
-    let soon = open && named && way.flex && way.tries > 0 && layers <= TRIES.into();
+    let son = open && named && way.flex && way.tries > 0 && layers <= TRIES.into();
     let dear = it.phase == Phase::Steps || layers > 1 << 10;
-    if (long && (elim || other) && !soon || closed || dear)
+    if (long && (elim || other) && !son || closed || dear)
         && layers >= it.chain.wait
         && ad.spent >= ad.conv.trials.0
     {
@@ -668,7 +668,7 @@ fn unfold(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
         (Some(d), e) if e.is_none_or(|e| ranks_above(ad, g, e, d)) => [BY_NOTHING, BY_DESCENT],
         _ => [BY_DESCENT, BY_NOTHING],
     };
-    it.floor = if how[0] == BY_DESCENT { second } else { first }.unwrap_or(0) as u32;
+    it.flor = if how[0] == BY_DESCENT { second } else { first }.unwrap_or(0) as u32;
     // a long descent takes turns with the head forms
     let work = if first == second || way.flex || layers >= 16 {
         u64::MAX
@@ -694,13 +694,13 @@ pub fn how_far(ad: &mut Advice, side: usize) -> u8 {
     }
 }
 
-pub fn descends(ad: &mut Advice, g: &G, v: T) -> bool {
-    let floor = ad.conv.top().floor.into();
-    !tick(ad, 1) && callee(v).is_none_or(|d| floor == 0 || ranks_above(ad, g, d, floor))
+pub fn descends(ad: &mut Advice, g: &G, v: T) -> bol {
+    let flor = ad.conv.top().flor.into();
+    !tick(ad, 1) && callee(v).is_none_or(|d| flor == 0 || ranks_above(ad, g, d, flor))
 }
 
 /// Whether to go on with `x` and `y` in place of `a` and `b`.
-pub fn moved(ad: &mut Advice, a: T, b: T, x: T, y: T) -> bool {
+pub fn moved(ad: &mut Advice, a: T, b: T, x: T, y: T) -> bol {
     if cut(ad) || same(a, x) && same(b, y) {
         return false;
     }
@@ -725,7 +725,7 @@ fn following(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
     let short = cut(ad);
     (ad.until, it.below) = (it.aside, it.way);
     if ad.spent > it.until {
-        // other attempts refuse the pair at which this one stood, until one is made again
+        // other attempts refuse the pair at which this one stod, until one is made again
         if it.way.flex
             && matches!(it.phase, Phase::Forced | Phase::Steps | Phase::Heads)
             && ad.spent - it.work > ATTEMPT / 2
@@ -747,7 +747,7 @@ fn following(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
         Phase::Last | Phase::Moved => return MOVE_NONE,
         Phase::Before => {
             if !short {
-                it.chain.look = u64::MAX;
+                it.chain.lok = u64::MAX;
             }
             return if it.waits == [false; 2] {
                 at_rest(ad, it, g, a, b)
@@ -793,13 +793,13 @@ fn following(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
             }
         }
         Phase::Glance => {
-            it.chain.look = if short {
+            it.chain.lok = if short {
                 ad.spent + 3 * (ad.spent - it.chain.began)
             } else {
                 u64::MAX
             }
         }
-        _ if short && ad.spent > it.chain.look => it.phase = Phase::Glance,
+        _ if short && ad.spent > it.chain.lok => it.phase = Phase::Glance,
         Phase::Heads if short => {
             let work = worth(ad, it.chain.layers);
             it.chain.wait = 2 * it.chain.layers + 3;
@@ -825,7 +825,7 @@ fn following(ad: &mut Advice, it: &mut Goal, g: &G, a: T, b: T) -> u8 {
 
 /// Whether a yes is worth remembering.
 #[inline(always)]
-pub fn end(ad: &mut Advice, yes: bool) -> bool {
+pub fn end(ad: &mut Advice, yes: bol) -> bol {
     let it = ad.conv.top();
     let (until, work, key, flex, resumed) = (it.until, it.work, it.key, it.way.flex, it.resumed);
     ad.conv.goals.pop();

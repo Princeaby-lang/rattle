@@ -4,16 +4,16 @@
 -- Visits the multiples of d that lie near a polynomial, by searching a band around each of its chords.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from Rattle.rounding.crate.proofs.Balls use
-    Ball, canceled, center, counts, embedding, floored, lifted, lifted_≡, lowered, real-add,
+from Rattle.rounding.crate.profs.Balls use
+    Ball, canceled, center, counts, embedding, flored, lifted, lifted_≡, lowered, real-add,
     real-mul
-from Rattle.rounding.crate.proofs.Expansions use Expansion
-from Rattle.rounding.crate.proofs.Lines use
+from Rattle.rounding.crate.profs.Expansions use Expansion
+from Rattle.rounding.crate.profs.Lines use
     at_most_quotient, both, line, line_visits, order, otherwise, unless
-from RattleFloats.Proofs.Real use rat-mul, rat_mono
+from RattleFloats.Profs.Real use rat-mul, rat_mono
 from RattleFloats.Solve.Real use
     alike, atom, follows, lin, multiple, of_≡, ring, square, to_≡, ◌&◌, ◌✕◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use div-add-mod, le_refl, mod-lt, mul-le-mul_left, mul-le-mul_right
 from reals.Dedekind use ℝ
 from reals.Dedekind.Real use ℝ_archimedean, ℝ_complete, ℝ_field
@@ -23,7 +23,7 @@ from reals.Field.Size use mul_cancel, whole-pos, whole-suc, ≤±-mul, ≤±-zer
 from reals.Rational.Rat use ◌//◌
 from reals.Rational.RatLaws use //-mul, //_nonneg
 from reals.Solver.Linear use ◌▸◌
-from std.Bool use Bool, true, ◌&&◌
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -62,25 +62,25 @@ abbrev Height : Type 0
 Height = (i n : ℕ) → ℕ
 
 -- It is multiplied by its length, so that its slope is whole.
-abbrev chord : (near : ℕ → Bool) (d length up width q left right : ℕ) → Bool
+abbrev chord : (near : ℕ → Bol) (d length up width q left right : ℕ) → Bol
 chord near d length up width q left right =
     let m = length * d in
     line 4096 width (λ j _. near (q * length + j)) m (right + m - left % m)
       (length * (left % d) + up) length
 
-abbrev point : (ok : ℕ → Bool) (d error offset height : ℕ) → Bool
+abbrev point : (ok : ℕ → Bol) (d error offset height : ℕ) → Bol
 point ok d e offset height =
     unless (ltb (e + e) ((height + e) % d))
       λ _. line 2 (e + e) (λ _ r. ok (height + e - r - offset)) d 0 (height + e) 1
 
-abbrev chords : Height → (near : ℕ → Bool) (d length count up width before right : ℕ) → Bool
+abbrev chords : Height → (near : ℕ → Bol) (d length count up width before right : ℕ) → Bol
 chords _ _ _ _ _ _ _ zero _ = true
 chords height near d length count up width (suc q) right =
     let left = height q count in
     chord near d length up width q left right && chords height near d length count up width q left
 
 -- The callback gets the index and the multiple. There are count * length indexes.
-unfoldable pub scan : Expansion → (error d count length : ℕ) (ok : ℕ → ℕ → Bool) → Bool
+unfoldable pub scan : Expansion → (error d count length : ℕ) (ok : ℕ → ℕ → Bol) → Bol
 scan p error d count length ok =
     let n = count * length in
     let offset = d * suc (moment minus_of p 0 / d) in
@@ -157,7 +157,7 @@ horner-prepend (suc _) (_ ∷ _) _ _ = refl
 mod _ {i n : ℕ} {s : ℝ} (positive : 0 < n) (inside : In 𝟘 𝟙 s) (at : whole n *ℝ s ≡ whole i) where
   rounded_down : (v : ℕ) → In 𝟘 𝟙 (s *ℝ whole v -ℝ whole (v * i / n))
   rounded_down v =
-      let it = floored (v * i) n positive & of_≡ (real-mul v i) & multiple (whole v) (of_≡ at) in
+      let it = flored (v * i) n positive & of_≡ (real-mul v i) & multiple (whole v) (of_≡ at) in
       let cancels = λ (a b : ℝ). mul_cancel (whole n) a b (whole-pos ℝ n positive) in
       (cancels _ _ (lin it (reify atom) unfold follows in tt),
         cancels _ _ (lin it (reify atom) unfold follows in tt))
@@ -242,12 +242,12 @@ sags : (length count most : ℕ) (a b bend : ℝ)
     → whole length *ℝ (a *ℝ b *ℝ bend) ≤ℝ whole (suc (length * most / (4 * (count * count))))
 sags length count most a b bend positive signs wide h =
     let n = 4 * (count * count) in
-    let some_room : 0 < n = omega only (positive, mul-le-mul_left count positive) in
+    let some_rom : 0 < n = omega only (positive, mul-le-mul_left count positive) in
     let quarter : whole 4 *ℝ (whole count *ℝ whole count) *ℝ (a *ℝ b) ≤ℝ 𝟙 =
       lin (square (whole count *ℝ (a -ℝ b)) & multiple (whole count *ℝ (a +ℝ b) +ℝ 𝟙) (of_≡ wide))
         (reify atom) unfold follows in tt in
-    mul_cancel (whole n) _ _ (whole-pos ℝ n some_room) (
-      (floored (length * most) (4 * (count * count)) some_room
+    mul_cancel (whole n) _ _ (whole-pos ℝ n some_rom) (
+      (flored (length * most) (4 * (count * count)) some_rom
         & multiple (whole (4 * (count * count))) (of_≡ (whole-suc (length * most / n))))
       ▸ simp embedding λ it.
         lin
@@ -264,10 +264,10 @@ in_band : (height : Height) (p : Expansion) (offset error lost count length q j 
     → whole z -ℝ slope p s [] ≤± whole error
     → let left = height q count in
       let right = height (suc q) count in
-      let room =
+      let rom =
         λ (most : ℕ). length * (error + lost) + suc (length * most / (4 * (count * count))) in
-      (length * (offset + z) + left * j ≤ length * left + right * j + room (moment minus_of p 2))
-      × (length * left + right * j ≤ length * (offset + z) + left * j + room (moment plus_of p 2))
+      (length * (offset + z) + left * j ≤ length * left + right * j + rom (moment minus_of p 2))
+      × (length * left + right * j ≤ length * (offset + z) + left * j + rom (moment plus_of p 2))
 in_band height p offset error lost count length q j z s near (before, early) inside at close =
     let positive : 0 < count = omega only before in
     let cancels = λ (a b : ℝ).
@@ -307,7 +307,7 @@ in_band height p offset error lost count length q j z s near (before, early) ins
     (lowered _ _ (simp embedding (lin facts (reify atom) unfold follows in tt)),
       lowered _ _ (simp embedding (lin facts (reify atom) unfold follows in tt)))
 
-chords_visit : (height : Height) (near : ℕ → Bool) (d length count up down n q j k : ℕ)
+chords_visit : (height : Height) (near : ℕ → Bol) (d length count up down n q j k : ℕ)
     → 0 < d
     → chords height near d length count up (up + down) n (height n count) ≡ true
     → (q < n) × (j < length)
@@ -346,7 +346,7 @@ chords_visit height near d length count up down (suc n) q j k positive h (before
             omega only
               (above, ap (λ (x : ℕ). x * j) is, ap (λ (x : ℕ). length * x) (div-add-mod left d)))
 
-point_visits : (ok : ℕ → Bool) (d e more k height : ℕ)
+point_visits : (ok : ℕ → Bol) (d e more k height : ℕ)
     → 0 < d
     → point ok d e (d * more) height ≡ true
     → whole {R = ℝ} (d * more) +ℝ whole (d * k) -ℝ whole height ≤± whole e
@@ -367,7 +367,7 @@ point_visits ok d e more k height positive h close =
         (otherwise (ltb (e + e) ((height + e) % d)) _ h λ it. grind_qf only (it, near)) 0 r omega
         (omega only (above, below)) (0, more + k, omega only above))
 
-pub scan_visits : (p : Expansion) (error d count length : ℕ) (ok : ℕ → ℕ → Bool) (i k : ℕ) (s : ℝ)
+pub scan_visits : (p : Expansion) (error d count length : ℕ) (ok : ℕ → ℕ → Bol) (i k : ℕ) (s : ℝ)
     → 0 < d
     → scan p error d count length ok ≡ true
     → i < count * length

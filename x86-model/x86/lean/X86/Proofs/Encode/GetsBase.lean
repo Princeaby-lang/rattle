@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.GetsValue
+public import X86.Profs.Encode.GetsValue
 
 /-! What the readers of single fields yield. -/
 
@@ -67,7 +67,7 @@ theorem vex_code : ∀ n < 2, (if n == 0 then VexLength.v128 else .v256).length.
 theorem legacy_code : ∀ b : Byte, predicateCode (.ofByte (b &&& 7#8)) <ᵇ 8 := by decide
 
 theorem guard_code : ∀ n < 16, sourceCode
-    ((List.lookup n [(10, .always), (11, .never)]).getD (.cond (Field.condOf n))) = some n := by
+    ((List.lokup n [(10, .always), (11, .never)]).getD (.cond (Field.condOf n))) = some n := by
   decide
 
 theorem guard_bits : ∀ n < 32, ∀ a : Bits 3,
@@ -77,19 +77,19 @@ theorem guard_bits : ∀ n < 32, ∀ a : Bits 3,
       (8 * flag (v.bit 3) + 4 * flag (v.bit 2) + 2 * flag (v.bit 1) + flag (v.bit 0))) = n := by
   decide
 
-theorem is4_bits : ∀ (b : Byte) (long : Bool),
+theorem is4_bits : ∀ (b : Byte) (long : Bol),
     let n := (Bits.ofNat 5 (if long then b.field 4 4 else b.field 4 4 % 8)).toNat
     n <ᵇ 16 ∧ ((n <ᵇ 8) = false → long) := by decide
 
-theorem locked_control : ∀ n < 8, ∀ c, List.lookup (n + 8)
+theorem locked_control : ∀ n < 8, ∀ c, List.lokup (n + 8)
     [(0, ControlReg.cr0), (2, .cr2), (3, .cr3), (4, .cr4), (8, .cr8)] = some c → c = .cr8 := by
   intro n _ c e
   cases n <;> cases e; rfl
 
-theorem Gives.controlReg {n c} (x : Within n w.h.r) (e : List.lookup n
+theorem Gives.controlReg {n c} (x : Within n w.h.r) (e : List.lokup n
     [(0, ControlReg.cr0), (2, .cr2), (3, .cr3), (4, .cr4), (8, .cr8)] = some c) :
     Gives w regSlots (controlReg c) 0 := by
-  simp only [List.lookup] at e
+  simp only [List.lokup] at e
   repeat' split at e
   all_goals cases e
   all_goals exact .reg ⟨rfl, eq_of_beq ‹_› ▸ x⟩
@@ -126,7 +126,7 @@ theorem ifMmx (a : Gets w T x fun a o => R a ((needing .mmx).merge o))
     Gets w (.split :: U) (do if ← Field.isMmx then x else y) R :=
   ⟨fun p c => .bind (.bind (.head fun _ => .map (.head fun _ => .ite (b := isMmx w.h)
     (fun e => (widenIn (add (.need (c := .mmx) e rfl) (a.mono fun _ _ x => ⟨x, fun _ => rfl⟩) rfl)
-      (the (eq_of_beq (Bool.and_eq_true_iff.1 e).1)) k).out p c)
+      (the (eq_of_beq (Bol.and_eq_true_iff.1 e).1)) k).out p c)
     fun e => (add (.notMmx e) b rfl).out p c)))⟩
 
 theorem noRounding (h : Gives w [] (needing .noRounding) 0 → Gets w T x R) :
@@ -173,14 +173,14 @@ theorem skipping {R o} (k : R () o) (g : Gives w T o 0)
         fun _ c => (nomatch c.symm.trans e.2.2), fun _ => rfl⟩)⟩
 
 theorem skipOperand_register {R} (k : R () anyRegister) :
-    Gets w (.loose :: inRmSlots) DecodeM.skipOperand R := skipping k .anyRegister (by decide)
+    Gets w (.lose :: inRmSlots) DecodeM.skipOperand R := skipping k .anyRegister (by decide)
 theorem skipOperand_memory {R} (k : R () anyMemory) :
-    Gets w (.loose :: memSlots) DecodeM.skipOperand R := skipping k .anyMemory (by decide)
+    Gets w (.lose :: memSlots) DecodeM.skipOperand R := skipping k .anyMemory (by decide)
 
-theorem modrm {R} (k : ∀ b, R b anyRegister) : Gets w (.loose :: inRmSlots) DecodeM.modrm R :=
+theorem modrm {R} (k : ∀ b, R b anyRegister) : Gets w (.lose :: inRmSlots) DecodeM.modrm R :=
   ⟨fun _ a => .modrm (a.modrm rfl) (.saw (k _) .anyRegister)⟩
 
-theorem checkModrm {d} {b : Byte → Bool} (h : Gets w T x R) (e : T.contains .modrm) :
+theorem checkModrm {d} {b : Byte → Bol} (h : Gets w T x R) (e : T.contains .modrm) :
     Gets w T (do DecodeM.mayRejectUnless d (b (← DecodeM.modrm)); x) R :=
   ⟨fun p a => .bind (.peek (a.modrm e) (.bind (.mayRejectUnless fun _ => h.out p a)))⟩
 
@@ -193,7 +193,7 @@ theorem controlReg {R} (a : ∀ c, R c (Encode.controlReg c)) (b : R .cr8 (locke
   ⟨fun _ l => .bind (.bind (.head fun _ => .bind (.has (.ite
     (fun e => .bind (.consume (.bind (.head fun _ => .bind (.mayRejectUnless fun _ =>
       .map (.peek (l.modrm rfl) (.orInvalid fun c k => locked_control _ (field_lt ..) c k ▸
-        have e := Bool.and_eq_true_iff.1 e
+        have e := Bol.and_eq_true_iff.1 e
         .same b (((Gives.lock (x := .locked) fun _ => e.1).merge (.reg (.small (Nat.succ_pos 7)))
           rfl).needing (c := .holds (.has _)) ⟨rfl, e.2⟩ rfl) rfl)))))))
     fun _ => .regNumber (l.modrm rfl) fun _ x => .orInvalid fun c k =>
@@ -217,7 +217,7 @@ theorem minmaxOp {R} (k : ∀ a b c, R (.minmax a b c) (Encode.minmaxOp a b c)) 
 theorem strControl {l x y R} (a : ∀ c g p, R ⟨c, l, g, p, x⟩ (Encode.strControl ⟨c, l, g, p, x⟩))
     (b : ∀ c g p, R ⟨c, l, g, p, y⟩ (Encode.strControl ⟨c, l, g, p, y⟩)) :
     Gets w immSlots (Decode.strControl l x y) R :=
-  have k (e : Bool) c g p : R ⟨c, l, g, p, if e then y else x⟩
+  have k (e : Bol) c g p : R ⟨c, l, g, p, if e then y else x⟩
       (Encode.strControl ⟨c, l, g, p, if e then y else x⟩) := by cases e; exact a ..; exact b ..
   map (anyByte _ fun _ => k ..)
 
@@ -251,7 +251,7 @@ theorem stackOpSize : Undoes w sizeSlots DecodeM.stackOpSize Encode.stackOpSize 
 
 theorem branchOpSize : Undoes w sizeSlots DecodeM.branchOpSize Encode.branchOpSize :=
   ⟨⟨fun _ _ => .bind (.long (.bind (.amd (.ite
-    (fun e => .pure (.same rfl (.long (Bool.and_eq_true_iff.1 e).1) rfl))
+    (fun e => .pure (.same rfl (.long (Bol.and_eq_true_iff.1 e).1) rfl))
     fun e => .stackOpSize fun
       | .b16, g => .same rfl (g.needing (c := .either .not64 .amd)
         ⟨rfl, rfl, by revert e; simp only [test]; cases w.d.is64Bit <;> simp⟩ rfl) rfl
@@ -280,7 +280,7 @@ theorem opSize32or64 : Undoes w [.w] DecodeM.opSize32or64 Encode.opSize32or64 :=
   ⟨⟨fun _ _ => .map (.operand64 (.same rfl (by
     cases e : w.d.is64Bit && w.h.w
     · exact (Gives.need (c := .holds (.w .size32)) ⟨rfl, congrArg (!·) e⟩ rfl).up rfl
-    · exact (Bool.and_eq_true_iff.1 e).elim .wide) rfl))⟩⟩
+    · exact (Bol.and_eq_true_iff.1 e).elim .wide) rfl))⟩⟩
 
 theorem addressSize : Undoes w [.addr] DecodeM.addressSize Encode.addressSize :=
   ⟨⟨fun _ _ => .addressSize (.same rfl .addressSize rfl)⟩⟩
@@ -295,7 +295,7 @@ theorem tracking : Undoes w [.noTrack] Decode.tracking Encode.tracking :=
     show Gives w _ (Encode.tracking (if w.h.prefix3E && w.h.seg.getD .ds == .ds then _ else _)) 0
     cases e : w.h.prefix3E && w.h.seg.getD .ds == .ds
     · exact (Gives.need (c := .tracked) (fun c => by simp [c] at e) rfl).up rfl
-    · exact .noTrack ((Bool.and_eq_true_iff.1 e).imp_right eq_of_beq)) rfl))⟩⟩
+    · exact .noTrack ((Bol.and_eq_true_iff.1 e).imp_right eq_of_beq)) rfl))⟩⟩
 
 theorem lock : Undoes w [.lock] Field.lock Encode.lock :=
   ⟨.consume (.head fun _ => .give rfl (.lock (by cases w.h.lock <;> decide)) rfl)⟩
@@ -384,15 +384,15 @@ theorem checkedGpr :
 theorem knownGpr (r : OnRegister w) : Undoes w inRmSlots Field.rmGpr Encode.rmGpr :=
   ⟨⟨fun _ a => .gpr (.rmNumber (a.modrm rfl) ⟨(joined _ _ w.parsed.tidy.b).1, fun g e f =>
     .saw rfl (.inRm (.register (sz := .b64) (g := .low g) f e fun _ => r))⟩)⟩⟩
-theorem rmGpr : Undoes w (.loose :: inRmSlots) Field.rmGpr Encode.rmGpr :=
+theorem rmGpr : Undoes w (.lose :: inRmSlots) Field.rmGpr Encode.rmGpr :=
   ⟨⟨fun _ a => .gpr (.rmNumber (a.modrm rfl) ⟨(joined _ _ w.parsed.tidy.b).1, fun g e f =>
-    .saw rfl (.looseRm (.register (sz := .b64) (g := .low g) f e nofun))⟩)⟩⟩
+    .saw rfl (.loseRm (.register (sz := .b64) (g := .low g) f e nofun))⟩)⟩⟩
 
 theorem vectorGpr : Undoes w inRmSlots Field.vectorGpr Encode.vectorGpr :=
   ⟨⟨fun _ a => .bind (.gpr (.registerOnly (a.modrm rfl) fun r => .rmNumber (a.modrm rfl)
     ⟨(joined _ _ w.parsed.tidy.b).1, fun g e f => .bind (.head fun _ => .map (.amd (.saw rfl (by
       split <;> rename_i c
-      · simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at c
+      · simp only [Bol.and_eq_true, beq_iff_eq, bne_iff_ne] at c
         obtain ⟨⟨⟨rfl, v⟩, x⟩, c⟩ := c
         exact (Gives.inRm (.anyRsp r e v x)).needing (c := .holds .amd) ⟨rfl, c⟩ rfl
       · exact .inRm (.register (sz := .b64) (g := .low g) f e fun _ => r)))))⟩))⟩⟩
@@ -436,7 +436,7 @@ theorem vsib : Undoes w (.vsib :: memSlots) DecodeM.vsib Encode.vsib :=
   ⟨⟨fun _ a => .bind (.addressSize (.bind (.peek (a.modrm rfl) (.bind (.require fun e =>
     .bind (.modrmAddress (a.early rfl rfl) fun _ _ x => .bind (.consume (.bind (.head fun _ =>
       .bind (.segFor (.map (.addressSize (.address rfl (by
-        simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at e
+        simp only [Bol.and_eq_true, beq_iff_eq, bne_iff_ne] at e
         have := Gives.address (T := .vsib :: memSlots) (b := false) rfl (x.vsib e.1 e.2) nofun rfl
         revert this e
         cases addressSizeOf w.d w.h.prefix67

@@ -20,7 +20,7 @@ pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
 
     let (mut out, mut copied) = (TokenBuf::new(), 0usize);
     let (mut position, mut previous) = (0usize, TokenKind::End);
-    loop {
+    lop {
         let start = position.saturating_add(syntax::trivia_len(rest_of(text, position)));
         let (kind, len) = syntax::first_token(rest_of(text, start));
         if kind == TokenKind::End {
@@ -36,7 +36,7 @@ pub fn rs_tokens(text: &str) -> Option<TokenBuf> {
         if (is_raw || is_name)
             && let Some(word) = Token::after(text, start.saturating_add(2 * is_raw as usize)).1
         {
-            // No token looks past its stretch of source, so one that ended in `1.` would end in a float.
+            // No token loks past its stretch of source, so one that ended in `1.` would end in a float.
             let cut = position.saturating_sub((previous == TokenKind::Dot) as usize);
             append(text, copied, cut, &mut out);
             append(text, cut, start, &mut out);
@@ -61,7 +61,7 @@ fn rest_of(text: &str, position: usize) -> &[u8] {
 }
 
 /// Whether a line that may have code has the word. A search for one of its rarer letters is the faster.
-fn has_around(text: &str, start: &str, letter: char, end: &str) -> bool {
+fn has_around(text: &str, start: &str, letter: char, end: &str) -> bol {
     let mut rest = text;
     while let Some((before, after)) = rest.split_once(letter) {
         rest = after;
@@ -76,7 +76,7 @@ fn has_around(text: &str, start: &str, letter: char, end: &str) -> bool {
 }
 
 /// Whether it has `gen` as a whole word. Many longer words have those letters.
-fn has_gen(text: &str) -> bool {
+fn has_gen(text: &str) -> bol {
     let mut rest = text;
     while let Some((before, after)) = rest.split_once('g') {
         let previous = before.as_bytes().last().copied().unwrap_or(0);
@@ -101,7 +101,7 @@ fn past_comment<'a>(text: &str, rest: &'a str) -> Option<&'a str> {
     is_comment.then_some(next_line)
 }
 
-fn may_close(text: &str) -> bool {
+fn may_close(text: &str) -> bol {
     text.contains('"') || text.contains("*/")
 }
 
@@ -113,7 +113,7 @@ fn append(text: &str, start: usize, end: usize, out: &mut TokenBuf) {
 pub fn find_forbidden_in_rs(text: &str) -> Option<usize> {
     // The bounds of a comment, a quoted token or any other byte.
     let (mut start, mut end, mut position) = (0usize, 0usize, 0usize);
-    loop {
+    lop {
         position = position.saturating_add(syntax::find_forbidden(rest_of(text, position))?);
         while end <= position {
             (start, end) = (
@@ -129,7 +129,7 @@ pub fn find_forbidden_in_rs(text: &str) -> Option<usize> {
 }
 
 /// One text starts with a comment or a quoted token, and the other with an invisible character in that.
-fn may_hold(unit: &[u8], character: &[u8]) -> bool {
+fn may_hold(unit: &[u8], character: &[u8]) -> bol {
     let (second, third) = (byte_at(character, 1), byte_at(character, 2));
     match byte_at(character, 0) {
         b'\r' => byte_at(unit, 0) == b'/' && !matches!(byte_at(unit, 2), b'/' | b'*' | b'!'),

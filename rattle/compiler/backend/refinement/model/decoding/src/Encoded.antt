@@ -11,10 +11,10 @@ from RattleX86Decoding.Heads use IsPlain
 from X86.Config.Config use CpuModel-has
 from X86.Decode.DecodeM use ModrmAddress, PrefixField, TupleType, TupleType-unscaled, eqTupleType
 from X86.Decode.Head use Head, modOf, regOf, rmOf
-from X86.Init use Bool, List, false, none, some, true, if◌then◌else◌, ◌==◌, ◌||◌, ◌≡◌
+from X86.Init use Bol, List, false, none, some, true, if◌then◌else◌, ◌==◌, ◌||◌, ◌≡◌
 from X86.Std.List use all
 from X86.Syntax.Operand use Address, Encoding, eqEncoding
-from native.Bool use ltb
+from native.Bol use ltb
 from std.Logic use ◌≢◌
 
 pub record Encoded : Type 0 where
@@ -27,7 +27,7 @@ pub record Encoded : Type 0 where
   pub vvvv_limit : ℕ
   pub operand_limit : ℕ
   -- Whether the address is known to be the same however a displacement of one byte is scaled.
-  pub is_never_scaled : Bool
+  pub is_never_scaled : Bol
 
 -- An instruction without EVEX, which may still name masks.
 abbrev pub with_limits : (reg vvvv operand : ℕ) → Fields → Encoded
@@ -42,7 +42,7 @@ with_limits reg vvvv operand fields = record {
 
 -- ## When it agrees with the bytes
 
-abbrev pub IsBelow : Head → (number limit : ℕ) (is_low : Bool) → Type 0
+abbrev pub IsBelow : Head → (number limit : ℕ) (is_low : Bol) → Type 0
 IsBelow head number limit is_low =
     number < limit × (is_low ≡ true → (head.rex || ltb number 4) ≡ true)
 
@@ -53,7 +53,7 @@ mod _ (it : Encoded) where
       × (regOf it.fields.modrm + it.fields.head.r ≡ it.fields.reg)
       × IsBelow it.fields.head it.fields.reg it.reg_limit it.fields.is_reg_low
 
-  abbrev pub suits : TupleType → Bool
+  abbrev pub suits : TupleType → Bol
   suits tuple = it.is_never_scaled || tuple == TupleType-unscaled
 
   abbrev pub NamesAddress : ModrmAddress → Address → Type 0

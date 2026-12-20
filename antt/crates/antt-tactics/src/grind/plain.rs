@@ -9,7 +9,7 @@ use antt_values::cube::FIELDS;
 use antt_values::globals::{Data, Field};
 use antt_values::{Cx, DataId, Node, Run, Val, View};
 
-/// How many parts are looked at, and how many more once a family is met.
+/// How many parts are loked at, and how many more once a family is met.
 const PARTS: u32 = 64;
 const FOR_FAMILIES: u32 = 200;
 
@@ -23,26 +23,26 @@ enum Is {
 
 /// Whether the goal is a proposition by its form: through records and the ends of functions, each part is an order, an empty type,
 /// a truncation, or a path in what is plainly a set.
-pub fn is_plainly_a_proposition(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bool {
+pub fn is_plainly_a_proposition(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bol {
     Kit::of(tc, pieces).is_some_and(|kit| a_proposition(tc, &kit, cx, goal))
 }
 
-/// Whether no proof of the goal holds a value that other text could compute with: each part is plainly a proposition, a stuck type
-/// that is applied, or a path that cannot be a loop.
-pub fn asks_for_no_value(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bool {
+/// Whether no prof of the goal holds a value that other text could compute with: each part is plainly a proposition, a stuck type
+/// that is applied, or a path that cannot be a lop.
+pub fn asks_for_no_value(tc: &mut Tc, (cx, goal): (Cx, Val), pieces: &[Piece]) -> bol {
     Kit::of(tc, pieces).is_some_and(|kit| no_value(tc, &kit, cx, goal))
 }
 
-pub fn a_proposition(tc: &mut Tc, kit: &Kit, cx: Cx, ty: Val) -> bool {
+pub fn a_proposition(tc: &mut Tc, kit: &Kit, cx: Cx, ty: Val) -> bol {
     each_part(tc, kit.le.0, (cx, ty), Is::AProposition)
 }
 
-pub fn no_value(tc: &mut Tc, kit: &Kit, cx: Cx, ty: Val) -> bool {
+pub fn no_value(tc: &mut Tc, kit: &Kit, cx: Cx, ty: Val) -> bol {
     each_part(tc, kit.le.0, (cx, ty), Is::NoValue)
 }
 
 /// A truncation: one sort, no index, and a constructor that joins any two elements.
-fn truncates(tc: &Tc, data: &Data) -> bool {
+fn truncates(tc: &Tc, data: &Data) -> bol {
     let bare = |it: &Field| matches!(it, Field::Rec { doms, .. } if doms.is_empty());
     let joins = |c: &antt_values::globals::Con| {
         // (variables under the two fields and the dimension)
@@ -58,7 +58,7 @@ fn truncates(tc: &Tc, data: &Data) -> bool {
     data.sorts.len() == 1 && data.sorts[0].indices.is_empty() && data.cons.iter().any(joins)
 }
 
-fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bool {
+fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bol {
     let (mut todo, mut left, mut met_a_family) = (vec![(cx, whole, is)], PARTS, false);
     let mut sets = Vec::new();
     while let Some((cx, ty, is)) = todo.pop() {
@@ -88,7 +88,7 @@ fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bool {
                 };
                 if is != Is::NoValue {
                     todo.push((cx, line, Is::ASet));
-                } else if may_be_a_loop(tc, cx, line) {
+                } else if may_be_a_lop(tc, cx, line) {
                     return false;
                 }
             }
@@ -132,8 +132,8 @@ fn each_part(tc: &mut Tc, le: DataId, (cx, whole): (Cx, Val), is: Is) -> bool {
     true
 }
 
-/// Through the ends of functions, it is a universe, or data with path constructors that is no truncation; or it is too long to tell.
-fn may_be_a_loop(tc: &mut Tc, mut cx: Cx, mut ty: Val) -> bool {
+/// Through the ends of functions, it is a universe, or data with path constructors that is no truncation; or it is to long to tell.
+fn may_be_a_lop(tc: &mut Tc, mut cx: Cx, mut ty: Val) -> bol {
     for _ in 0..PARTS {
         let Some((dom, pi)) = tc.term_pi(ty) else {
             break;

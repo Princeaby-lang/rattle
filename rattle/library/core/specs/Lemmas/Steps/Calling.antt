@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Steps for a call in a proof by hand. A lemma for each callee says what a call takes and gives, so
+-- Steps for a call in a prof by hand. A lemma for each callee says what a call takes and gives, so
 -- the caller needn't open its contract.
 mod Calling {𝓁} where
 from Prim.Native.Nat use ℕ
@@ -12,7 +12,7 @@ from RattleAssertions.Quantifiers use truth
 from RattleContracts.Steps use invoking_by
 from RattleContracts.Steps {𝓁, 𝓁} use unused_by_calls
 from RattleDescriptions.Callable {𝓁} use Regions, call_at
-from RattleDescriptions.Calls use Floor, ThisCall, needs_for, panic
+from RattleDescriptions.Calls use Flor, ThisCall, needs_for, panic
 from RattleDescriptions.Clauses {𝓁} use Arguments
 from RattleDescriptions.Mode {𝓁} use panics_only_if
 from RattleLanguage.Options use traverse
@@ -39,16 +39,16 @@ from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use Contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, ◌⨾◌
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself, ◌⨾◌
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, have, hypothesis, others, remove, taken, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Tables use AreCovered
-from RattleStatements.Goal {𝓁} use Budget, at_height, own_floor
+from RattleStatements.Goal {𝓁} use Budget, at_height, own_flor
 from RattleTriples.Fold use MayCall
 from RattleTriples.Rule {𝓁} use Claim
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use subst, ◌≡◌
@@ -57,9 +57,9 @@ newest_local : (x : ℕ) (a : Typed) (A : Assigned) → local_value ((x, a) ∷ 
 newest_local x a A =
     let e : eqb x x ≡ true = grind in λ i. elim (e i) [ true ↦ some a | false ↦ local_value A x ]
 
--- The floor of a bound's method, and of a callee that is given one.
-abbrev pub bound_floor : Budget → (height : ℕ) → Floor
-bound_floor B = at_height B B.witnesses.during B.witnesses.level
+-- The flor of a bound's method, and of a callee that is given one.
+abbrev pub bound_flor : Budget → (height : ℕ) → Flor
+bound_flor B = at_height B B.witnesses.during B.witnesses.level
 
 abbrev pub this_call : Budget → Ends → ThisCall
 this_call B = call_at B.wanted B.witnesses
@@ -86,7 +86,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             (c.parameters, values_of found)
         → τ.lifetime ⊑ c.during g
           × c.Suits g t
-          × MayCall (needs_for B.wanted (own_floor B)).fold (c.fold g)
+          × MayCall (needs_for B.wanted (own_flor B)).fold (c.fold g)
         → P ⊢ mean (c.pre g)
         → ((v : Value) → HasType c.result v → mean (c.post g v) ⊢ Q v)
         → CanCall B τ t f found P Q c.result
@@ -112,7 +112,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           × Claim}
         ((hypothesis "alive" Γ, hypothesis "thread" (remove "alive" Γ)),
           (local_type X.frame x, target_in X.frame A none name, traverse (operand_in A) sources),
-          record { thread = t.id; fold = (needs_for B.wanted (own_floor B)).fold })
+          record { thread = t.id; fold = (needs_for B.wanted (own_flor B)).fold })
         ((alive τ, on_thread t), (some result, some target, some found), X.claim)
 
   mod _ {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {name : FunctionRef}
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     pub calling_at : {P : Assertion} {Q : Value → Assertion} {target : CallTarget}
         → Resolves X.frame.known target f
         → CanCall B τ t f found P Q result
-        → ⦃entry : Entered (needs_for B.wanted (own_floor B)).fold t⦄ (ins : List String)
+        → ⦃entry : Entered (needs_for B.wanted (own_flor B)).fold t⦄ (ins : List String)
           (out : String)
         → IsCallAt X Γ A x name sources B τ t target found result
         → taken ins (unused_by_calls Γ) ⊢ P
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     -- A call that takes nothing, and whose result is w.
     pub asking : (w : Value)
         → CanCall B τ t f found emp (λ v. truth (v ≡ w)) result
-        → ⦃entry : Entered (needs_for B.wanted (own_floor B)).fold t⦄
+        → ⦃entry : Entered (needs_for B.wanted (own_flor B)).fold t⦄
         → IsCallAt X Γ A x name sources B τ t (CallTarget.a_function f) found result
         → ((v : Value)
             → After X

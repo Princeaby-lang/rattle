@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Blocks, loops and switches.
+//! Blocks, lops and switches.
 
 ghost {
   from Rattle.specializer.specs.Internal.Building use
@@ -12,7 +12,7 @@ ghost {
 ghost {
   from Rattle.specializer.specs.Internal.Relinking use
     CanLink, CanRedirect, CountsVariants, FollowsNoEnd, HasArm, HasStoredType, IsOnlyKey,
-    LastHasBlock, Links, OnlyNarrows, PopsEnd, Redirects, ShowsVariant, TookBack
+    LastHasBlock, Links, OnlyNarrows, PopsEnd, Redirects, ShowsVariant, TokBack
 };
 ghost { from Rattle.specializer.specs.Internal.Scoping use DropsOrEnds, HoldsJoined, MovesExits };
 ghost { from Rattle.specializer.specs.Internal.Tables use tables_of };
@@ -89,7 +89,7 @@ where
 fn take_back_exit(b: &mut Builder<'_>, position: u32)
     requires { position < length b.old.out }
     ensures there { position < length b.new.out }
-    ensures step { (b.new ≡ b.old) ⊎ TookBack b.old b.new position }
+    ensures step { (b.new ≡ b.old) ⊎ TokBack b.old b.new position }
     ensures fits { length b.new.out < 2 ^ 32 }
 {
     let block = b.out.item(position);
@@ -107,7 +107,7 @@ fn take_back_exit(b: &mut Builder<'_>, position: u32)
 }
 
 #[never_panics]
-fn follows_end(out: &Table<Instruction>, position: u32) -> bool
+fn follows_end(out: &Table<Instruction>, position: u32) -> bol
     requires { (0 < position) × (position ≤ length out.now) }
     ensures { result ≡ false → FollowsNoEnd out.now position }
 {
@@ -115,29 +115,29 @@ fn follows_end(out: &Table<Instruction>, position: u32) -> bool
 }
 
 #[never_panics]
-pub(crate) fn open_loop(b: &mut Builder<'_>) -> u32
+pub(crate) fn open_lop(b: &mut Builder<'_>) -> u32
     ensures position { result ≡ length b.old.out }
     ensures is {
         b.new ≡ record b.old {
-          out = b.old.out ++ [ row_of Kind.Loop 64 0 0 4294967295 0 ];
+          out = b.old.out ++ [ row_of Kind.Lop 64 0 0 4294967295 0 ];
           stored = nothing_stored;
         }
     }
 {
     b.stored = UNKNOWN;
-    b.out.push(instruction(Op::Loop, 0, 0, NONE, 0))
+    b.out.push(instruction(Op::Lop, 0, 0, NONE, 0))
 }
 
 #[never_panics]
-pub(crate) fn close_loop(b: &mut Builder<'_>, position: u32)
+pub(crate) fn close_lop(b: &mut Builder<'_>, position: u32)
     ensures {
         b.new ≡ record b.old {
-          out = b.old.out ++ [ row_of Kind.EndLoop 16 0 0 0 position ];
+          out = b.old.out ++ [ row_of Kind.EndLop 16 0 0 0 position ];
           is_reachable = false;
         }
     }
 {
-    b.stop(marker(Op::EndLoop, position));
+    b.stop(marker(Op::EndLop, position));
 }
 
 /// Exits that would land here go straight to the target.
@@ -175,7 +175,7 @@ where
 /// The last row, if it ends a block. One with many exits may stay, or else blocks inside one another
 /// would move them over and over.
 #[never_panics]
-fn pop_end(out: &mut Table<Instruction>, may_stay: bool) -> Option<Instruction>
+fn pop_end(out: &mut Table<Instruction>, may_stay: bol) -> Option<Instruction>
     requires { (0 < length out.old) × LastHasBlock out.old }
     ensures pops { PopsEnd out.old out.new may_stay result }
     ensures fits { length out.old < 2 ^ 32 }
@@ -192,7 +192,7 @@ fn pop_end(out: &mut Table<Instruction>, may_stay: bool) -> Option<Instruction>
 }
 
 #[never_panics]
-fn has_many_exits(out: &Table<Instruction>, block: u32) -> bool
+fn has_many_exits(out: &Table<Instruction>, block: u32) -> bol
     requires { block < length out.now }
 {
     if out.len() - block <= MAX_MOVED_EXITS {
@@ -398,7 +398,7 @@ fn shown_variant(b: &mut Builder<'_>, switch: Instruction, arm: u32) -> Option<u
 
 /// Of the arms, and of the variants of what is stored.
 #[never_panics]
-fn is_second_of_two(b: &mut Builder<'_>, count: u32, arm: u32) -> bool
+fn is_second_of_two(b: &mut Builder<'_>, count: u32, arm: u32) -> bol
     requires { HasStoredType b.old }
     ensures steps { CountsVariants b.old b.new count arm result }
     ensures rest { b.new ≡ record b.old { terms = b.new.terms } }

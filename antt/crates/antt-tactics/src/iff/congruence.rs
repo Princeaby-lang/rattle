@@ -25,11 +25,11 @@ struct Premise {
     shown: usize,
     other: usize,
     /// it is `Y ↔ X`
-    turned: bool,
+    turned: bol,
 }
 
 pub fn of<'e>(tc: &mut Tc, it: &'e Equation) -> Option<&'e Congruence> {
-    let look = || {
+    let lok = || {
         // (a side that computes to its variable would lead to the place again)
         (it.gives == Gives::Iff && it.of.open.len() > 2 && it.heads.last != Last::Any)
             .then_some(())?;
@@ -55,7 +55,7 @@ pub fn of<'e>(tc: &mut Tc, it: &'e Equation) -> Option<&'e Congruence> {
         let all = Vec::from_iter(args.iter().enumerate().filter_map(&mut premise));
         (!all.is_empty()).then_some(Congruence(all))
     };
-    it.known.congruence.get_or_init(look).as_ref()
+    it.known.congruence.get_or_init(lok).as_ref()
 }
 
 /// By the first congruence among these equations beneath which something changes, and which is typed at what that leaves.
@@ -117,7 +117,7 @@ fn universe(tc: &mut Tc, cx: Cx, ty: Val) -> Option<Val> {
     Some(tc.m.universe_at(level))
 }
 
-/// The instance at what has become of the premises' sides. Their proofs are not checked here: each is a checked instance, or is
+/// The instance at what has become of the premises' sides. Their profs are not checked here: each is a checked instance, or is
 /// checked with the round's function.
 fn applied(
     tc: &mut Tc,
@@ -135,7 +135,7 @@ fn applied(
     if of.args.iter().enumerate().any(unshown) {
         return Err(Some(Why::CongruenceNotShown));
     }
-    let mut proofs: Vec<Option<Tm>> = vec![None; of.args.len()];
+    let mut profs: Vec<Option<Tm>> = vec![None; of.args.len()];
     for &((premise, x), part) in beneath {
         let var = of.args[premise.other].open().ok_or(None)?;
         let y = part.map_or(x, |k| tc.m.later_in(cx.env, steps[k].left));
@@ -149,7 +149,7 @@ fn applied(
             takes.then_some(()).ok_or(DOES_NOT_TAKE)?;
             noted.terms.push((var.key, y));
         }
-        proofs[premise.at] = Some(match part {
+        profs[premise.at] = Some(match part {
             Some(k) => pair(tc, steps, k, premise.turned),
             None => {
                 let (x, body) = (tc.m.name("x"), tc.m.out().var(0));
@@ -164,8 +164,8 @@ fn applied(
     let mut args = Vec::with_capacity(of.args.len());
     for (j, arg) in of.args.iter().enumerate() {
         let (dom, pi) = tc.term_pi(ty).ok_or(None)?;
-        let (x, written) = match (proofs[j], *arg) {
-            (Some(proof), _) => (tc.m.later_in(cx.env, proof), proof),
+        let (x, written) = match (profs[j], *arg) {
+            (Some(prof), _) => (tc.m.later_in(cx.env, prof), prof),
             // (it was held to its type when the list was read, but for the levels)
             (None, Arg::Settled(x)) if own.is_empty() || tc.held(cx, x, dom) => {
                 (x, tc.m.quote_at(cx, x, dom))
@@ -189,7 +189,7 @@ fn applied(
     let (from, to) = if it.back { (b, a) } else { (a, b) };
     tc.m.conv_ty(depth, at.v, from).then_some(()).ok_or(None)?;
     Ok(Instance {
-        proof: tc.app(head, &args),
+        prof: tc.app(head, &args),
         to,
         by_eta: noted.shown_by_eta,
         used: of.settled_by.clone(),

@@ -667,7 +667,7 @@ impl<'h> Machine<'h> {
         Some(self.con(c, self.pushed(mark)))
     }
 
-    /// The type of `tcoe r s (z. X (ps z)) ⟨ē⟩ t`: X (ps s) (mcoe r s ē). The line may give the sort with indices too.
+    /// The type of `tcoe r s (z. X (ps z)) ⟨ē⟩ t`: X (ps s) (mcoe r s ē). The line may give the sort with indices to.
     pub fn tcoe_type(&mut self, r: Val, s: Val, line: Val, indices: Run<'h>) -> Val {
         let (end, mark) = (self.at(line, s), self.sp);
         let front = self.as_kind(end, SORTS).to(2 + self.params(end).len());
@@ -691,7 +691,7 @@ impl<'h> Machine<'h> {
 
     /// The constructor x = [its number, fields at r…, dimensions…] at the parameters and the fillers of its fields at y; or its
     /// target's indices there.
-    fn stage(&mut self, line: Val, r: Val, x: Val, y: Val, target: bool) -> Val {
+    fn stage(&mut self, line: Val, r: Val, x: Val, y: Val, target: bol) -> Val {
         let (ty, mark) = (self.at(line, y), self.sp);
         self.as_kind(ty, SORTS);
         let data = self.data_decl(DataId(self.aux(ty)));

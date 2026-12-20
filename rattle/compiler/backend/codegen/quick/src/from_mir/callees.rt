@@ -5,7 +5,7 @@
 
 ghost {
   from Rattle.flat.specs.Internal.Callees use
-    AreTerms, ChoosesWays, ReadsCallee, ReadsDescriptor, ReadsMethod, ReadsOwnWord, ReadsPart,
+    AreTerms, ChosesWays, ReadsCallee, ReadsDescriptor, ReadsMethod, ReadsOwnWord, ReadsPart,
     ReadsPointerIn, ReadsSameness, ReadsSite, ReadsSlot, ReadsWitness, TakesSignature
 };
 ghost { from Rattle.flat.specs.Internal.Existing use ValueExists };
@@ -21,7 +21,7 @@ ghost { from RattleTables.Requests use term_request, vtable_request };
 ghost { from std.List use map };
 
 use crate::calls;
-use crate::calls::{Callee, by_size, lookups, returning, suits, suits_result};
+use crate::calls::{Callee, by_size, lokups, returning, suits, suits_result};
 use crate::data::doubles::NO_DOUBLES;
 use crate::data::{Datum, EMPTY, Type};
 use crate::from_mir::Reader;
@@ -77,12 +77,12 @@ where
     let callee = callee(r, function);
     r.list(arguments);
 
-    let way = choose_ways(r, callee, ty);
+    let way = chose_ways(r, callee, ty);
     if !r.l.is_supported {
         return EMPTY.at(NONE);
     }
-    let room = r.room(local);
-    calls::call(&mut r.l, callee, ty, way, room, NO_DOUBLES)
+    let rom = r.rom(local);
+    calls::call(&mut r.l, callee, ty, way, rom, NO_DOUBLES)
 }
 
 #[inline(always)]
@@ -108,12 +108,12 @@ where
 
 /// Gives the way in which the result is passed.
 #[inline(always)]
-fn choose_ways<level l>(r: &mut Reader<'_, '_>, callee: Callee, ty: Type) -> Passing
+fn chose_ways<level l>(r: &mut Reader<'_, '_>, callee: Callee, ty: Type) -> Passing
 where
     l >= 1,
     logic l
     requires { HoldsExisting r.old × IsType ty }
-    ensures meaning { ChoosesWays r.old r.new callee ty result }
+    ensures meaning { ChosesWays r.old r.new callee ty result }
     ensures exists { GoesOn r.old r.new × (r.new.l.is_supported ≡ true → CanGo result ty) }
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
@@ -174,7 +174,7 @@ where
         r.wants_table |= r.l.is_supported;
         return r.l.decline();
     };
-    lookups::slot(&mut r.l, id, offset)
+    lokups::slot(&mut r.l, id, offset)
 }
 
 pub fn vtable<level l>(r: &mut Reader<'_, '_>, witness: TermIndex) -> Value
@@ -228,7 +228,7 @@ where
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
     let whole = pointer_in(r, pointer);
-    lookups::table_part(&mut r.l, whole, index)
+    lokups::table_part(&mut r.l, whole, index)
 }
 
 /// Whether two `dyn`s have one witness.
@@ -243,7 +243,7 @@ where
 {
     let first = witness(r, left);
     let second = witness(r, right);
-    lookups::are_equal(&mut r.l, first, second)
+    lokups::are_equal(&mut r.l, first, second)
 }
 
 fn witness<level l>(r: &mut Reader<'_, '_>, pointer: Operand) -> Value
@@ -256,7 +256,7 @@ where
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
     let vtable = pointer_in(r, pointer);
-    lookups::witness_in(&mut r.l, vtable)
+    lokups::witness_in(&mut r.l, vtable)
 }
 
 pub fn descriptor<level l>(r: &mut Reader<'_, '_>, function: FunctionRef<'_>) -> Value
@@ -270,7 +270,7 @@ where
 {
     match function {
         FunctionRef::Function(id, arguments) => if arguments.len() == 0 {
-            lookups::plain_descriptor(&mut r.l, id)
+            lokups::plain_descriptor(&mut r.l, id)
         } else {
             site(r, id, arguments)
         },
@@ -308,7 +308,7 @@ where
         }
         GenericArg::TablePart(pointer, part) => {
             let whole = pointer_in(r, pointer);
-            let vtable = lookups::table_part(&mut r.l, whole, part);
+            let vtable = lokups::table_part(&mut r.l, whole, part);
             dyn_method(r, vtable, index, more)
         }
     }
@@ -331,10 +331,10 @@ where
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
     if more.len() == 0 {
-        return lookups::method(&mut r.l, vtable, index);
+        return lokups::method(&mut r.l, vtable, index);
     }
     let tables = tables_of(r, more);
-    lookups::generic_method(&mut r.l, vtable, index, tables.as_slice())
+    lokups::generic_method(&mut r.l, vtable, index, tables.as_slice())
 }
 
 fn tables_of<level l>(r: &mut Reader<'_, '_>, arguments: List<'_, GenericArg>) -> Vec<Value>
@@ -394,7 +394,7 @@ where
 }
 
 /// Whether each term is one of the function's. The slot of a method says nothing otherwise.
-fn are_terms(arguments: List<'_, GenericArg>, count: usize) -> bool
+fn are_terms(arguments: List<'_, GenericArg>, count: usize) -> bol
     ensures { result ≡ true → AreTerms count arguments }
 {
     for argument in arguments {

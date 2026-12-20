@@ -11,7 +11,7 @@ pub mod Check
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.TheConstants use BLOCKS, REGS
 from Rattle.mid.types use Func
 from Rattle.mid_flow.specs.Checked use not-true-eq
@@ -26,13 +26,13 @@ use Rattle.simplify.types as simplify-types
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, link-Link as Link, ssa-Tables as Tables
 from RattleLanguage.Target use address_space
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
-from RattleLemmas.Proofs.Tests use Passes-eqb_self
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Tests use Passes-eqb_self
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use get_or, length, set
-from std.Bool use not, true
+from std.Bol use not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -48,8 +48,8 @@ ssa-build-find_writers-requires known =
     let Re = known.reset.ensures.value in
     let Ff = known.find_frontiers.ensures.value F A Re few in (F, G, A, Lv, Ff)
 
-pub ssa-build-loop-n-init : goal.ssa-build-loop-n-init-goal
-ssa-build-loop-n-init known = record {
+pub ssa-build-lop-n-init : goal.ssa-build-lop-n-init-goal
+ssa-build-lop-n-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -63,40 +63,40 @@ ssa-build-loop-n-init known = record {
       let Ff = known.find_frontiers.ensures.value F A Re few in
       let Fw = known.find_writers.ensures.value F G A Lv Ff in
       let Nb = known.name_blocks.ensures.value in
-      (record { good = G; sized = Nb.0.sized; analyzed = A; live = Lv; lists = Fw; roles = pre.5 },
+      (record { god = G; sized = Nb.0.sized; analyzed = A; live = Lv; lists = Fw; roles = pre.5 },
         refl, refl, refl, refl, refl, refl);
 }
 
 pub ssa-build-place_phis-requires : goal.ssa-build-place_phis-requires-goal
 ssa-build-place_phis-requires known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.loop-n.r.analyses.now.live.numbered known.loop-n.n
+      bridge.element_is known.lop-n.r.analyses.now.live.numbered known.lop-n.n
         known.element-r-analyses-live-numbered.value (record { id = 0 })
         known.element-r-analyses-live-numbered.is) in
     let inv =
       (simp same_0 at (bridge.beside known.element-r-analyses-live-numbered.value n-holds)).0 in
-    let up : known.loop-n.n < known.loop-n.r.analyses.now.live.count =
-      rw (inv.5, ← inv.6) known.loop-n-test.is in
+    let up : known.lop-n.n < known.lop-n.r.analyses.now.live.count =
+      rw (inv.5, ← inv.6) known.lop-n-test.is in
     let N = inv.0.live.numbers in
     bridge.but known.element-r-analyses-live-numbered.value
-      (simp same_0 ((inv.0, inv.0.live.named known.loop-n.n up, up), refl))
+      (simp same_0 ((inv.0, inv.0.live.named known.lop-n.n up, up), refl))
 
 pub ssa-build-enter_block-requires : goal.ssa-build-enter_block-requires-goal
 ssa-build-enter_block-requires known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.loop-i.r.analyses.now.dom.preorder known.loop-i.i
+      bridge.element_is known.lop-i.r.analyses.now.dom.preorder known.lop-i.i
         known.element-r-analyses-dom-preorder.value (record { id = 0 })
         known.element-r-analyses-dom-preorder.is) in
     let pre = known.requires in
@@ -113,29 +113,29 @@ ssa-build-enter_block-requires known =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value n-holds)).0 in
     let inv₂ =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value i-holds)).0 in
-    let up : known.loop-i.i < known.loop-i.r.analyses.now.graph.norder =
-      rw (inv₂.7, ← inv₂.8) known.loop-i-test.is in
+    let up : known.lop-i.i < known.lop-i.r.analyses.now.graph.norder =
+      rw (inv₂.7, ← inv₂.8) known.lop-i-test.is in
     let gr = inv₂.0.analyzed in
-    let few₂ : known.loop-i.r.analyses.now.graph.norder ≤ BLOCKS =
-      omega (gr.0.0.few, inv₂.0.good.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
-    let tp = gr.1.preorder known.loop-i.i up in
+    let few₂ : known.lop-i.r.analyses.now.graph.norder ≤ BLOCKS =
+      omega (gr.0.0.few, inv₂.0.god.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
+    let tp = gr.1.preorder known.lop-i.i up in
     let io =
-      subst (λ (x : ℕ). InOrder known.loop-i.r.analyses.now.graph x) (sym tp.2)
-        (row_in known.loop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
+      subst (λ (x : ℕ). InOrder known.lop-i.r.analyses.now.graph x) (sym tp.2)
+        (row_in known.lop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
     bridge.but known.element-r-analyses-dom-preorder.value (simp same_0 ((inv₂.0, io), refl))
 
 pub ssa-build-propose_entry-start-requires : goal.ssa-build-propose_entry-start-requires-goal
 ssa-build-propose_entry-start-requires known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.loop-i.r.analyses.now.dom.preorder known.loop-i.i
+      bridge.element_is known.lop-i.r.analyses.now.dom.preorder known.lop-i.i
         known.element-r-analyses-dom-preorder.value (record { id = 0 })
         known.element-r-analyses-dom-preorder.is) in
     let pre = known.requires in
@@ -152,15 +152,15 @@ ssa-build-propose_entry-start-requires known =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value n-holds)).0 in
     let inv₂ =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value i-holds)).0 in
-    let up : known.loop-i.i < known.loop-i.r.analyses.now.graph.norder =
-      rw (inv₂.7, ← inv₂.8) known.loop-i-test.is in
+    let up : known.lop-i.i < known.lop-i.r.analyses.now.graph.norder =
+      rw (inv₂.7, ← inv₂.8) known.lop-i-test.is in
     let gr = inv₂.0.analyzed in
-    let few₂ : known.loop-i.r.analyses.now.graph.norder ≤ BLOCKS =
-      omega (gr.0.0.few, inv₂.0.good.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
-    let tp = gr.1.preorder known.loop-i.i up in
+    let few₂ : known.lop-i.r.analyses.now.graph.norder ≤ BLOCKS =
+      omega (gr.0.0.few, inv₂.0.god.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
+    let tp = gr.1.preorder known.lop-i.i up in
     let io =
-      subst (λ (x : ℕ). InOrder known.loop-i.r.analyses.now.graph x) (sym tp.2)
-        (row_in known.loop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
+      subst (λ (x : ℕ). InOrder known.lop-i.r.analyses.now.graph x) (sym tp.2)
+        (row_in known.lop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
     let E =
       (simp same_0 at (
         bridge.beside known.element-r-analyses-dom-preorder.value
@@ -168,23 +168,23 @@ ssa-build-propose_entry-start-requires known =
     let io₂ =
       subst
         (λ (h : Analyses).
-          InOrder h.graph (id_at known.loop-i.r.analyses.now.dom.preorder known.loop-i.i))
+          InOrder h.graph (id_at known.lop-i.r.analyses.now.dom.preorder known.lop-i.i))
         (sym E.2) io in
     bridge.but known.element-r-analyses-dom-preorder.value
       (simp same_0 ((E.0, io₂, inv₂.2, inv₂.3), refl))
 
 pub ssa-build-rename_block-requires : goal.ssa-build-rename_block-requires-goal
 ssa-build-rename_block-requires known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
     let same_0 = sym (
-      bridge.element_is known.loop-i.r.analyses.now.dom.preorder known.loop-i.i
+      bridge.element_is known.lop-i.r.analyses.now.dom.preorder known.lop-i.i
         known.element-r-analyses-dom-preorder.value (record { id = 0 })
         known.element-r-analyses-dom-preorder.is) in
     let pre = known.requires in
@@ -201,15 +201,15 @@ ssa-build-rename_block-requires known =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value n-holds)).0 in
     let inv₂ =
       (simp same_0 at (bridge.beside known.element-r-analyses-dom-preorder.value i-holds)).0 in
-    let up : known.loop-i.i < known.loop-i.r.analyses.now.graph.norder =
-      rw (inv₂.7, ← inv₂.8) known.loop-i-test.is in
+    let up : known.lop-i.i < known.lop-i.r.analyses.now.graph.norder =
+      rw (inv₂.7, ← inv₂.8) known.lop-i-test.is in
     let gr = inv₂.0.analyzed in
-    let few₂ : known.loop-i.r.analyses.now.graph.norder ≤ BLOCKS =
-      omega (gr.0.0.few, inv₂.0.good.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
-    let tp = gr.1.preorder known.loop-i.i up in
+    let few₂ : known.lop-i.r.analyses.now.graph.norder ≤ BLOCKS =
+      omega (gr.0.0.few, inv₂.0.god.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
+    let tp = gr.1.preorder known.lop-i.i up in
     let io =
-      subst (λ (x : ℕ). InOrder known.loop-i.r.analyses.now.graph x) (sym tp.2)
-        (row_in known.loop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
+      subst (λ (x : ℕ). InOrder known.lop-i.r.analyses.now.graph x) (sym tp.2)
+        (row_in known.lop-i.r.analyses.now.graph gr.0.1 tp.0 tp.1) in
     let E =
       (simp same_0 at (
         bridge.beside known.element-r-analyses-dom-preorder.value
@@ -217,34 +217,34 @@ ssa-build-rename_block-requires known =
     let io₂ =
       subst
         (λ (h : Analyses).
-          InOrder h.graph (id_at known.loop-i.r.analyses.now.dom.preorder known.loop-i.i))
+          InOrder h.graph (id_at known.lop-i.r.analyses.now.dom.preorder known.lop-i.i))
         (sym E.2) io in
     let Pe = known.propose_entry-start.ensures.value in
     bridge.but known.element-r-analyses-dom-preorder.value (
       simp same_0 ((Pe.0,
           subst
             (λ (h : Analyses).
-              InOrder h.graph (id_at known.loop-i.r.analyses.now.dom.preorder known.loop-i.i))
+              InOrder h.graph (id_at known.lop-i.r.analyses.now.dom.preorder known.lop-i.i))
             (sym Pe.2) io₂,
           rw Pe.8 E.6),
         refl))
 
-pub ssa-build-loop-i-preserved : goal.ssa-build-loop-i-preserved-goal
-ssa-build-loop-i-preserved known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    loops.ranged_at (known.loop-i.i + 1) (first_of (grind_qf, grind usual)) (record {
+pub ssa-build-lop-i-preserved : goal.ssa-build-lop-i-preserved-goal
+ssa-build-lop-i-preserved known =
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    lops.ranged_at (known.lop-i.i + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_0 = sym (
-            bridge.element_is known.loop-i.r.analyses.now.dom.preorder known.loop-i.i
+            bridge.element_is known.lop-i.r.analyses.now.dom.preorder known.lop-i.i
               known.element-r-analyses-dom-preorder.value (record { id = 0 })
               known.element-r-analyses-dom-preorder.is) in
           let pre = known.requires in
@@ -263,11 +263,11 @@ ssa-build-loop-i-preserved known =
           let inv₂ =
             (simp same_0 at
               (bridge.beside known.element-r-analyses-dom-preorder.value i-holds)).0 in
-          let up : known.loop-i.i < known.loop-i.r.analyses.now.graph.norder =
-            rw (inv₂.7, ← inv₂.8) known.loop-i-test.is in
+          let up : known.lop-i.i < known.lop-i.r.analyses.now.graph.norder =
+            rw (inv₂.7, ← inv₂.8) known.lop-i-test.is in
           let gr = inv₂.0.analyzed in
-          let few₂ : known.loop-i.r.analyses.now.graph.norder ≤ BLOCKS =
-            omega (gr.0.0.few, inv₂.0.good.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
+          let few₂ : known.lop-i.r.analyses.now.graph.norder ≤ BLOCKS =
+            omega (gr.0.0.few, inv₂.0.god.0.nblocks, ap (λ (h : Func). h.nblocks) inv₂.1, few) in
           let E =
             (simp same_0 at (
               bridge.beside known.element-r-analyses-dom-preorder.value
@@ -279,7 +279,7 @@ ssa-build-loop-i-preserved known =
           bridge.but known.element-r-analyses-dom-preorder.value (
             simp same_0
               ((record {
-                good = R.good;
+                god = R.god;
                 sized = R.sized;
                 analyzed = R.analyzed;
                 live = R.live;
@@ -310,53 +310,53 @@ ne_of a b h e =
 
 pub ssa-find_frontiers-pred-runner-requires : goal.ssa-find_frontiers-pred-runner-requires-goal
 ssa-find_frontiers-pred-runner-requires known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     first_of
       (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
-pub ssa-find_frontiers-loop-runner-init : goal.ssa-find_frontiers-loop-runner-init-goal
-ssa-find_frontiers-loop-runner-init known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+pub ssa-find_frontiers-lop-runner-init : goal.ssa-find_frontiers-lop-runner-init-goal
+ssa-find_frontiers-lop-runner-init known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 =
-      let behind : (known.loop-i.i + 1) % (address_space known.target) - 1 ≡ known.loop-i.i =
+      let behind : (known.lop-i.i + 1) % (address_space known.target) - 1 ≡ known.lop-i.i =
         first_of (grind_qf, grind usual) in
       behind in
     let same_1 = sym (
-      bridge.element_is known.args.a.now.graph.order known.loop-i.i
+      bridge.element_is known.args.a.now.graph.order known.lop-i.i
         known.element-a-graph-order.value (record { id = 0 }) known.element-a-graph-order.is) in
     let same_2 =
-      let behind : (known.loop-k.k + 1) % (2 ^ 32) - 1 ≡ known.loop-k.k =
+      let behind : (known.lop-k.k + 1) % (2 ^ 32) - 1 ≡ known.lop-k.k =
         first_of (grind_qf, grind usual) in
       behind in
     let pr = known.requires in
     let g = known.args.a.now.graph in
     let A = pr.1 in
     let lk : Linked g = A.0.1 in
-    let less : known.loop-i.i < g.norder =
+    let less : known.lop-i.i < g.norder =
       (simp (same_0, same_1, same_2) at
-        (bridge.beside known.element-a-graph-order.value known.loop-i-test.is)).0 in
-    let bid = id_at g.order known.loop-i.i in
+        (bridge.beside known.element-a-graph-order.value known.lop-i-test.is)).0 in
+    let bid = id_at g.order known.lop-i.i in
     let e =
       (simp (same_0, same_1, same_2) at
         (bridge.beside known.element-a-graph-order.value known.npreds.ensures.value)).0 in
-    let k : known.loop-k.k < len_at g bid = rw (← e) (
+    let k : known.lop-k.k < len_at g bid = rw (← e) (
       (simp (same_0, same_1, same_2) at
-        (bridge.beside known.element-a-graph-order.value known.loop-k-test.is)).0) in
-    let r = (lk.runs known.loop-i.i less).1 known.loop-k.k k in
+        (bridge.beside known.element-a-graph-order.value known.lop-k-test.is)).0) in
+    let r = (lk.runs known.lop-i.i less).1 known.lop-k.k k in
     let pe =
       (simp (same_0, same_1, same_2) at
         (bridge.beside known.element-a-graph-order.value known.pred-runner.ensures.value)).0 in
@@ -367,40 +367,40 @@ ssa-find_frontiers-loop-runner-init known =
 pub ssa-find_frontiers-with_block-frontier-requires :
     goal.ssa-find_frontiers-with_block-frontier-requires-goal
 ssa-find_frontiers-with_block-frontier-requires known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 =
-      let behind : (known.loop-i.i + 1) % (address_space known.target) - 1 ≡ known.loop-i.i =
+      let behind : (known.lop-i.i + 1) % (address_space known.target) - 1 ≡ known.lop-i.i =
         first_of (grind_qf, grind usual) in
       behind in
     let same_1 = sym (
-      bridge.element_is known.args.a.now.graph.order known.loop-i.i
+      bridge.element_is known.args.a.now.graph.order known.lop-i.i
         known.element-a-graph-order.value (record { id = 0 }) known.element-a-graph-order.is) in
     let same_2 =
-      let behind : (known.loop-k.k + 1) % (2 ^ 32) - 1 ≡ known.loop-k.k =
+      let behind : (known.lop-k.k + 1) % (2 ^ 32) - 1 ≡ known.lop-k.k =
         first_of (grind_qf, grind usual) in
       behind in
     let same_3 = sym (
       bridge.element_is known.args.a.now.dom.idom known.element-a-graph-order.value.id
         known.element-a-dom-idom.value (record { id = 0 }) known.element-a-dom-idom.is) in
     let same_4 = sym (
-      bridge.element_is known.loop-runner.t.frontier known.loop-runner.runner.id
+      bridge.element_is known.lop-runner.t.frontier known.lop-runner.runner.id
         known.element-t-frontier.value simplify-types.End known.element-t-frontier.is) in
     let pr = known.requires in
     let g = known.args.a.now.graph in
     let A = pr.1 in
-    let less : known.loop-i.i < g.norder =
+    let less : known.lop-i.i < g.norder =
       (simp (same_0, same_1, same_2, same_3, same_4) at
-        (bridge.beside known.element-a-graph-order.value known.loop-i-test.is)).0 in
-    let io : InOrder g known.loop-runner.runner.id =
+        (bridge.beside known.element-a-graph-order.value known.lop-i-test.is)).0 in
+    let io : InOrder g known.lop-runner.runner.id =
       (simp (same_0, same_1, same_2, same_3, same_4) at
-        (bridge.beside known.element-a-graph-order.value known.loop-runner.invariant.0)).0 in
+        (bridge.beside known.element-a-graph-order.value known.lop-runner.invariant.0)).0 in
     let Ls = pr.2 in
     let n₀ : pr.0.nblocks ≤ BLOCKS = pr.3 in
     let K₁ =
@@ -415,76 +415,76 @@ ssa-find_frontiers-with_block-frontier-requires known =
         pr.0 A K₁ n₀ in
     let K₃ =
       ((simp (same_0, same_1, same_2, same_3, same_4) at
-          (bridge.beside known.element-a-graph-order.value known.loop-runner.invariant.1)).0)
+          (bridge.beside known.element-a-graph-order.value known.lop-runner.invariant.1)).0)
         pr.0 A K₂ n₀ in
     let O = A.0.0 in
-    let rn : known.loop-runner.runner.id < pr.0.nblocks =
+    let rn : known.lop-runner.runner.id < pr.0.nblocks =
       subst (λ (z : ℕ). z < pr.0.nblocks) io.1
-        (O.rows (rank_at g known.loop-runner.runner.id) io.0).0 in
+        (O.rows (rank_at g known.lop-runner.runner.id) io.0).0 in
     bridge.but known.element-a-graph-order.value (
       simp (same_0, same_1, same_2, same_3, same_4) ((pr.0.nblocks, pr.0.nregs, 0, K₃,
-            K₃.frontier known.loop-runner.runner.id rn, (O.rows known.loop-i.i less).0),
+            K₃.frontier known.lop-runner.runner.id rn, (O.rows known.lop-i.i less).0),
           refl))
 
-pub ssa-find_frontiers-loop-runner-preserved : goal.ssa-find_frontiers-loop-runner-preserved-goal
-ssa-find_frontiers-loop-runner-preserved known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+pub ssa-find_frontiers-lop-runner-preserved : goal.ssa-find_frontiers-lop-runner-preserved-goal
+ssa-find_frontiers-lop-runner-preserved known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     let same_0 =
-      let behind : (known.loop-i.i + 1) % (address_space known.target) - 1 ≡ known.loop-i.i =
+      let behind : (known.lop-i.i + 1) % (address_space known.target) - 1 ≡ known.lop-i.i =
         first_of (grind_qf, grind usual) in
       behind in
     let same_1 = sym (
-      bridge.element_is known.args.a.now.graph.order known.loop-i.i
+      bridge.element_is known.args.a.now.graph.order known.lop-i.i
         known.element-a-graph-order.value (record { id = 0 }) known.element-a-graph-order.is) in
     let same_2 =
-      let behind : (known.loop-k.k + 1) % (2 ^ 32) - 1 ≡ known.loop-k.k =
+      let behind : (known.lop-k.k + 1) % (2 ^ 32) - 1 ≡ known.lop-k.k =
         first_of (grind_qf, grind usual) in
       behind in
     let same_3 = sym (
       bridge.element_is known.args.a.now.dom.idom known.element-a-graph-order.value.id
         known.element-a-dom-idom.value (record { id = 0 }) known.element-a-dom-idom.is) in
     let same_4 = sym (
-      bridge.element_is known.loop-runner.t.frontier known.loop-runner.runner.id
+      bridge.element_is known.lop-runner.t.frontier known.lop-runner.runner.id
         known.element-t-frontier.value simplify-types.End known.element-t-frontier.is) in
     let same_5 = sym (
-      bridge.element_is known.borrow-with_block.new.frontier known.loop-runner.runner.id
+      bridge.element_is known.borrow-with_block.new.frontier known.lop-runner.runner.id
         known.element-t-frontier-2.value simplify-types.End known.element-t-frontier-2.is) in
     let same_6 = sym (
-      bridge.element_is known.args.a.now.dom.idom known.loop-runner.runner.id
+      bridge.element_is known.args.a.now.dom.idom known.lop-runner.runner.id
         known.element-a-dom-idom-2.value (record { id = 0 }) known.element-a-dom-idom-2.is) in
     let pr = known.requires in
     let g = known.args.a.now.graph in
     let A = pr.1 in
     let lk : Linked g = A.0.1 in
-    let less : known.loop-i.i < g.norder =
+    let less : known.lop-i.i < g.norder =
       (simp (same_0, same_1, same_2, same_3, same_4, same_5, same_6) at
-        (bridge.beside known.element-a-graph-order.value known.loop-i-test.is)).0 in
+        (bridge.beside known.element-a-graph-order.value known.lop-i-test.is)).0 in
     let few : g.norder ≤ BLOCKS = lk.few in
-    let io : InOrder g known.loop-runner.runner.id =
+    let io : InOrder g known.lop-runner.runner.id =
       (simp (same_0, same_1, same_2, same_3, same_4, same_5, same_6) at
-        (bridge.beside known.element-a-graph-order.value known.loop-runner.invariant.0)).0 in
-    let rid : known.loop-runner.runner.id < BLOCKS =
-      subst (λ (z : ℕ). z < BLOCKS) io.1 (lk.rows (rank_at g known.loop-runner.runner.id) io.0).0 in
-    let bid = (lk.rows known.loop-i.i less).0 in
-    let nz : ¬ (known.loop-runner.runner.id ≡ 0) =
-      ne_of known.loop-runner.runner.id 0 (first_of (grind_qf, grind usual)) in
-    let pos : 0 < rank_at g known.loop-runner.runner.id =
-      elim (dec_eq (rank_at g known.loop-runner.runner.id) 0) [
+        (bridge.beside known.element-a-graph-order.value known.lop-runner.invariant.0)).0 in
+    let rid : known.lop-runner.runner.id < BLOCKS =
+      subst (λ (z : ℕ). z < BLOCKS) io.1 (lk.rows (rank_at g known.lop-runner.runner.id) io.0).0 in
+    let bid = (lk.rows known.lop-i.i less).0 in
+    let nz : ¬ (known.lop-runner.runner.id ≡ 0) =
+      ne_of known.lop-runner.runner.id 0 (first_of (grind_qf, grind usual)) in
+    let pos : 0 < rank_at g known.lop-runner.runner.id =
+      elim (dec_eq (rank_at g known.lop-runner.runner.id) 0) [
         | yes q ↦ absurd (nz (sym io.1 ∙ rw q lk.entry))
         | no ne ↦ omega
       ] in
-    let up = A.1.parents (rank_at g known.loop-runner.runner.id) pos io.0 in
+    let up = A.1.parents (rank_at g known.lop-runner.runner.id) pos io.0 in
     let d = known.args.a.now.dom in
     let t' = known.borrow-with_block.new in
     let long : length t'.frontier ≡ BLOCKS = first_of (grind_qf, grind usual) in
-    let io' : InOrder g (id_at d.idom (id_at g.order (rank_at g known.loop-runner.runner.id))) =
+    let io' : InOrder g (id_at d.idom (id_at g.order (rank_at g known.lop-runner.runner.id))) =
       (omega (up.0, io.0), up.1) in
     bridge.but known.element-a-graph-order.value (
       simp (same_0, same_1, same_2, same_3, same_4, same_5, same_6)
@@ -493,42 +493,42 @@ ssa-find_frontiers-loop-runner-preserved known =
               let cur =
                 ((simp (same_0, same_1, same_2, same_3, same_4, same_5, same_6) at
                     (bridge.beside known.element-a-graph-order.value
-                      known.loop-runner.invariant.1)).0)
+                      known.lop-runner.invariant.1)).0)
                   f A' h n in
               let O' = A'.0.0 in
-              let rn : known.loop-runner.runner.id < f.nblocks =
+              let rn : known.lop-runner.runner.id < f.nblocks =
                 subst (λ (z : ℕ). z < f.nblocks) io.1
-                  (O'.rows (rank_at g known.loop-runner.runner.id) io.0).0 in
-              let bn = (O'.rows known.loop-i.i less).0 in
+                  (O'.rows (rank_at g known.lop-runner.runner.id) io.0).0 in
+              let bn = (O'.rows known.lop-i.i less).0 in
               let R =
                 ((simp (same_0, same_1, same_2, same_3, same_4, same_5, same_6) at
                     (bridge.beside known.element-a-graph-order.value
                       known.with_block-frontier.ensures.value)).0)
-                  f.nblocks f.nregs 0 cur (cur.frontier known.loop-runner.runner.id rn) bn in
-              Lists-frontier t' f.nblocks f.nregs 0 known.loop-runner.runner.id
+                  f.nblocks f.nregs 0 cur (cur.frontier known.lop-runner.runner.id rn) bn in
+              Lists-frontier t' f.nblocks f.nregs 0 known.lop-runner.runner.id
                 known.with_block-frontier.result R.0 (omega rid) R.1),
           refl))
 
-pub ssa-find_frontiers-loop-runner-smaller : goal.ssa-find_frontiers-loop-runner-smaller-goal
-ssa-find_frontiers-loop-runner-smaller known =
-    let i-loop = known.loop-i.invariant in
-    let i-holds = i-loop.holds in
-    let i-starts = i-loop.starts in
-    let i-stays = i-loop.stays in
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let k-starts = k-loop.starts in
-    let k-stays = k-loop.stays in
+pub ssa-find_frontiers-lop-runner-smaller : goal.ssa-find_frontiers-lop-runner-smaller-goal
+ssa-find_frontiers-lop-runner-smaller known =
+    let i-lop = known.lop-i.invariant in
+    let i-holds = i-lop.holds in
+    let i-starts = i-lop.starts in
+    let i-stays = i-lop.stays in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let k-starts = k-lop.starts in
+    let k-stays = k-lop.stays in
     first_of
       (grind_qf, grind usual, search bounds, grind (usual, common_steps), grind (usual, elements))
 
-pub ssa-find_writers-loop-n-preserved : goal.ssa-find_writers-loop-n-preserved-goal
-ssa-find_writers-loop-n-preserved known =
-    let n-loop = known.loop-n.invariant in
-    let n-holds = n-loop.holds in
-    let n-starts = n-loop.starts in
-    let n-stays = n-loop.stays in
-    loops.ranged_at (known.loop-n.n + 1) (first_of (grind_qf, grind usual)) (record {
+pub ssa-find_writers-lop-n-preserved : goal.ssa-find_writers-lop-n-preserved-goal
+ssa-find_writers-lop-n-preserved known =
+    let n-lop = known.lop-n.invariant in
+    let n-holds = n-lop.holds in
+    let n-starts = n-lop.starts in
+    let n-stays = n-lop.stays in
+    lops.ranged_at (known.lop-n.n + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),
@@ -552,43 +552,43 @@ ssa-note_word-note_writers-requires known =
         known.element-a-graph-order.value (record { id = 0 }) known.element-a-graph-order.is) in
     let P = known.requires in
     let it =
-      P.2.uses.uses known.loop-link.link (omega known.loop-link-test.is)
-        known.loop-link.invariant.0 in
+      P.2.uses.uses known.lop-link.link (omega known.lop-link-test.is)
+        known.lop-link.invariant.0 in
     let same = known.use_at-it.ensures.value in
     bridge.but known.element-a-graph-order.value (
-      simp same_0 ((P.0.nblocks, P.0.nregs, known.loop-link.invariant.1 P.0 P.1 P.3, P.2.numbers.0,
+      simp same_0 ((P.0.nblocks, P.0.nregs, known.lop-link.invariant.1 P.0 P.1 P.3, P.2.numbers.0,
           rw same (P.1.0.0.rows _ it.1).0, omega (P.4, P.2.uses.sizes.1)),
         refl))
 
-pub ssa-note_word-loop-link-preserved : goal.ssa-note_word-loop-link-preserved-goal
-ssa-note_word-loop-link-preserved known = elim known.if-rank-gt0.branch [
+pub ssa-note_word-lop-link-preserved : goal.ssa-note_word-lop-link-preserved-goal
+ssa-note_word-lop-link-preserved known = elim known.if-rank-gt0.branch [
   | inl way ↦
       let same_0 = sym (
         bridge.element_is known.args.a.now.graph.order known.use_at-it.result.rank
           way.element-a-graph-order.value (record { id = 0 }) way.element-a-graph-order.is) in
       let P = known.requires in
       let it =
-        P.2.uses.uses known.loop-link.link (omega known.loop-link-test.is)
-          known.loop-link.invariant.0 in
+        P.2.uses.uses known.lop-link.link (omega known.lop-link-test.is)
+          known.lop-link.invariant.0 in
       let same = known.use_at-it.ensures.value in
       bridge.but way.element-a-graph-order.value (
-        simp (same_0, way.t-is) ((rw same (omega (it.0, known.loop-link.invariant.0)),
+        simp (same_0, way.t-is) ((rw same (omega (it.0, known.lop-link.invariant.0)),
               λ f A ok.
                 ((simp (same_0, way.t-is) at
                     (bridge.beside way.element-a-graph-order.value
                       way.note_writers.ensures.value)).0)
-                  f.nblocks f.nregs (known.loop-link.invariant.1 f A ok)
+                  f.nblocks f.nregs (known.lop-link.invariant.1 f A ok)
                   (rw same (A.0.0.rows _ it.1).0)),
             refl))
   | inr way ↦
       let P = known.requires in
       let it =
-        P.2.uses.uses known.loop-link.link (omega known.loop-link-test.is)
-          known.loop-link.invariant.0 in
+        P.2.uses.uses known.lop-link.link (omega known.lop-link-test.is)
+          known.lop-link.invariant.0 in
       let same = known.use_at-it.ensures.value in
       bridge.but (way.t-is 0) (
-        simp way.t-is ((rw same (omega (it.0, known.loop-link.invariant.0)),
-            known.loop-link.invariant.1),
+        simp way.t-is ((rw same (omega (it.0, known.lop-link.invariant.0)),
+            known.lop-link.invariant.1),
           refl))
 ]
 
@@ -630,15 +630,15 @@ pub ssa-note_writers-note_writer-requires : goal.ssa-note_writers-note_writer-re
 ssa-note_writers-note_writer-requires known =
     let p = known.requires in
     bridge.but known.x.result (
-      simp (known.x.is, known.left.is) ((p.0, p.1, _, known.loop-left.invariant p.0 p.1 p.2 p.4,
+      simp (known.x.is, known.left.is) ((p.0, p.1, _, known.lop-left.invariant p.0 p.1 p.2 p.4,
             p.3,
             (simp (known.x.is, known.left.is) at
               (bridge.beside known.x.result known.if-x-count.is)).0,
             p.4),
           refl))
 
-pub ssa-note_writers-loop-left-preserved : goal.ssa-note_writers-loop-left-preserved-goal
-ssa-note_writers-loop-left-preserved known = elim known.if-x-count.branch [
+pub ssa-note_writers-lop-left-preserved : goal.ssa-note_writers-lop-left-preserved-goal
+ssa-note_writers-lop-left-preserved known = elim known.if-x-count.branch [
   | inl way ↦
       let same_0 = bridge.trailing known.trailing_zeros.ensures.value in
       bridge.but known.x.result (
@@ -646,7 +646,7 @@ ssa-note_writers-loop-left-preserved known = elim known.if-x-count.branch [
           (λ nb nr L b.
               ((simp (same_0, known.x.is, known.left.is, way.t-is) at
                   (bridge.beside known.x.result way.note_writer.ensures.value)).0)
-                nb nr _ (known.loop-left.invariant nb nr L b)
+                nb nr _ (known.lop-left.invariant nb nr L b)
                 ((simp (same_0, known.x.is, known.left.is, way.t-is) at
                   (bridge.beside known.x.result way.if-x-count.is)).0)
                 b,
@@ -669,13 +669,13 @@ Ends-next (y ∷ ys) zero h (suc x) l = absurd omega
 Ends-next (y ∷ ys) (suc n) h zero l = h 0 omega
 Ends-next (y ∷ ys) (suc n) h (suc x) l = Ends-next ys n (λ z m. h (suc z) omega) x omega
 
-pub ssa-reset-loop-b-preserved : goal.ssa-reset-loop-b-preserved-goal
-ssa-reset-loop-b-preserved known =
-    let b-loop = known.loop-b.invariant in
-    let b-holds = b-loop.holds in
-    let b-starts = b-loop.starts in
-    let b-stays = b-loop.stays in
-    loops.ranged_at (known.loop-b.b + 1) (first_of (grind_qf, grind usual)) (record {
+pub ssa-reset-lop-b-preserved : goal.ssa-reset-lop-b-preserved-goal
+ssa-reset-lop-b-preserved known =
+    let b-lop = known.lop-b.invariant in
+    let b-holds = b-lop.holds in
+    let b-starts = b-lop.starts in
+    let b-stays = b-lop.stays in
+    lops.ranged_at (known.lop-b.b + 1) (first_of (grind_qf, grind usual)) (record {
       starts = omega;
       stays = grind_qf;
       holds = first_of (grind_qf, grind usual, search bounds, grind (usual, common_steps),

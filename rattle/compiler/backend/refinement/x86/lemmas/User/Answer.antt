@@ -32,8 +32,8 @@ from RattleThreads.Buffers use
     seen_by
 from RattleThreads.Machine use Host as Executable, Process, Task
 from RattleThreads.Runs use IsSound, ProcessSteps, is_being_filled, is_update
-from RattleX86Words.Proofs.Equality use beq_of_eq
-from RattleX86Words.Proofs.Lists use filter_keeps_all, mem_of_contains
+from RattleX86Words.Profs.Equality use beq_of_eq
+from RattleX86Words.Profs.Lists use filter_keeps_all, mem_of_contains
 from X86.Base.Address use Bytes, Bytes-loc, Contents-holds, Loc, Loc-Value, Loc-place, PAddr
 from X86.Base.Bits use Bits, Byte, toNat
 use X86.Base.Table
@@ -45,8 +45,8 @@ from X86.Machine.Memory use
     StoreKind, view
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req, Req-Ans
-from X86.Proofs.Basics use map_mem
-from X86.Proofs.Bytes use Contents-holds_place, Loc-place_loc
+from X86.Profs.Basics use map_mem
+from X86.Profs.Bytes use Contents-holds_place, Loc-place_loc
 from X86.State.Regs use Regs
 from X86.State.Translation use
     Access as PageAccess, AccessKind, PageFaultCause, Translation, eqAccessKind
@@ -54,7 +54,7 @@ from X86.Std.BitVec use eqBits
 use X86.Std.List as L
 use X86.Std.Option as O
 use X86User.Machine.AddressSpace
-from X86User.Machine.AddressSpace use Mapping, lookup
+from X86User.Machine.AddressSpace use Mapping, lokup
 from X86User.Machine.Interface use Interface
 from X86User.Machine.Kernel use Kernel
 from X86User.Machine.Modelled use Req-Modelled, Req-isEmulatedAccess
@@ -62,7 +62,7 @@ from X86User.Machine.Pins use UserMachine-pinnedForWrite, dropLoc
 from X86User.Machine.Step use UserAnswer
 use X86User.Machine.UserMachine
 from X86User.Machine.UserMachine use UserMachine
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -126,7 +126,7 @@ entering_keeps_control _ _ (Prog.exit _) never = absurd never
 entering_keeps_control _ _ (Prog.ask _ _) entering = entering.0
 
 mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : Interface}
-    {κ : Type 0} {K : Kernel I κ} {real : UserMachine I κ} {frame_of : ℕ → ℕ} {is_spare : ℕ → Bool}
+    {κ : Type 0} {K : Kernel I κ} {real : UserMachine I κ} {frame_of : ℕ → ℕ} {is_spare : ℕ → Bol}
     {seat : ℕ → Option ThreadId} {now : Process (x86 machine abi)} {slot : ℕ} {id : ThreadId}
     (tied : IsTied machine abi host K real frame_of is_spare seat now slot id) where
   abbrev pub tied_pages : Pages
@@ -146,7 +146,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
     pub rights : Rights
     pub last : Cpu Registers
     pub current : ℕ → ℕ
-    pub has_accessed : Bool
+    pub has_accessed : Bol
     pub inside :
         InAttempt machine host.image frame_of rights last current saved true
           (Prog.ask request next)
@@ -162,7 +162,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
         → other ≡ id
 
   pub is_justified :
-      {saved : Regs} {delayed has_retired : Bool} {request : Req}
+      {saved : Regs} {delayed has_retired : Bol} {request : Req}
       {next : Req-Ans request → Prog Regs} (task : Task (x86 machine abi))
       → now.tasks id ≡ task
       → IsRunning machine abi host frame_of now.mapped
@@ -228,7 +228,7 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
     is_permitted kind loc allowed it listed =
         let (address, placed, may) = justified_place kind loc allowed it listed in
         (address,
-          tied.has_pages.looks_up kind address (granted_has_right why.fits kind address may)
+          tied.has_pages.loks_up kind address (granted_has_right why.fits kind address may)
             ∙ ap some placed)
 
     has_patch : (kind : AccessKind) (bytes : Bytes)
@@ -295,23 +295,23 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   -- The process can take the same action, and then still matches.
   abbrev pub IsMatched : (saved : Regs) (request : Req) → Req-Ans request → Regs → Memory ℕ → Type 0
   IsMatched saved request answer new_saved memory =
-      (action : Action) × ((may_page : Bool)
+      (action : Action) × ((may_page : Bol)
         → Effect machine tied_pages may_page saved request answer new_saved action)
       × CanAct now.memory id action
       × MemoryMatches tied_pages seat memory (after_action now.memory id action)
 
-  by_lookup : (may_page : Bool) (saved : Regs) (address : Bits 64) (access : PageAccess)
+  by_lokup : (may_page : Bol) (saved : Regs) (address : Bits 64) (access : PageAccess)
       → Effect machine tied_pages may_page saved
           (Req.translate address access)
           (AddressSpace.translate (K.space real.kernel) address access)
           saved nothing
   unfolding AddressSpace.translate
-  by_lookup may_page saved address access =
-      by_result (lookup (K.space real.kernel) access.kind (toNat address))
+  by_lokup may_page saved address access =
+      by_result (lokup (K.space real.kernel) access.kind (toNat address))
         (O.filter (λ page. O.isSome page.lingers && access.kind == AccessKind.read)
           (Table.get (K.space real.kernel) (toNat address / 4096)))
-        (tied.has_pages.looks_up access.kind (toNat address))
-        λ reads. unfold lookup in rw (tied.hides_gate address access reads).0 (refl, refl)
+        (tied.has_pages.loks_up access.kind (toNat address))
+        λ reads. unfold lokup in rw (tied.hides_gate address access reads).0 (refl, refl)
     where
       by_result : (found : Option PAddr) (freed : Option Mapping)
           → (has_right tied_pages access.kind (toNat address) ≡ true
@@ -346,10 +346,10 @@ mod _ {machine : Host} {abi : Abi} {host : Executable (x86 machine abi)} {I : In
   answer_is_matched _ (UserAnswer.choice admitted) _ _ =
       (nothing, λ _. chose λ taken. rw taken at admitted, nothing_can_act _ _, tied.matches)
   answer_is_matched _ UserAnswer.translate _ _ =
-      (nothing, λ _. by_lookup _ _ _ _, nothing_can_act _ _, tied.matches)
+      (nothing, λ _. by_lokup _ _ _ _, nothing_can_act _ _, tied.matches)
   answer_is_matched _ (UserAnswer.unpromised {la} {acc} strays) _ _ = (nothing,
       λ _.
-        translated (λ may. cc (tied.has_pages.looks_up acc.kind (toNat la) may, strays.0.refused))
+        translated (λ may. cc (tied.has_pages.loks_up acc.kind (toNat la) may, strays.0.refused))
           λ reads. cc ((tied.hides_gate la acc reads).1, strays.1),
       nothing_can_act _ _, tied.matches)
   answer_is_matched _ (UserAnswer.fetch {loc} served) why _ =

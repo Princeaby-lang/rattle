@@ -19,7 +19,7 @@ from Rattle.mid_func.specs.Memory use writes_memory
 from Rattle.simplify.specs.Checks.Sinking use
     Covers, HandsOn, Lasts, Left, Paid, Passed, Stayed, SunkAt, Walked, WalkedIn, inst_at, listed,
     number, out_is, owed_at, stale_at, stale_of
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of, lines_none
 from Rattle.simplify.types use sink-Plan as Plan, sink-check-Here as Here
 from Rattle.simplify_theory.specs.Fused use Quiet
@@ -29,12 +29,12 @@ use Rattle.simplify_theory.specs.Sunk as S
 from Rattle.simplify_theory.specs.Sunk use
     Among, Fresh, Outlasts, Passes, Sinks, Spares, Stale, Sunk
 from Rattle.simplify_theory.specs.Uses use All, line_inputs, output
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-ltb, eq_of_Passes-eqb, le_of_Passes-not-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes as T
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or, length, take
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -51,12 +51,12 @@ pub zero_words : (s : List ℕ) (n : ℕ)
     → (j : ℕ) → get_or s j 0 ≡ 0
 zero_words s n l h j = by (ltb j n) refl
   where
-    by : (b : Bool) → ltb j n ≡ b → get_or s j 0 ≡ 0
+    by : (b : Bol) → ltb j n ≡ b → get_or s j 0 ≡ 0
     by true e = h j (lt_of_Passes-ltb j n (rw e tt))
     by false e = past_end s j (omega (le_of_Passes-not-ltb j n (rw e tt), l))
 
 -- k is n, or else this holds
-by_eq : {A : Type 0} {k n : ℕ} (b : Bool) → eqb k n ≡ b → (¬ (k ≡ n) → A) → A ⊎ (k ≡ n)
+by_eq : {A : Type 0} {k n : ℕ} (b : Bol) → eqb k n ≡ b → (¬ (k ≡ n) → A) → A ⊎ (k ≡ n)
 by_eq {A} {k} {n} true e h = inr (eq_of_Passes-eqb k n (rw e tt))
 by_eq {A} {k} {n} false e h =
     inl (h λ q. let t : T (eqb k n) = rw q (Passes-eqb_self n) in rw e at t)
@@ -70,15 +70,15 @@ all_taken P l zero b h = tt
 all_taken P [] (suc n) b h = absurd omega
 all_taken P (x ∷ l) (suc n) b h = (h 0 omega, all_taken P l n omega λ j q. h (suc j) omega)
 
-pub t_true : (b : Bool) → T b → b ≡ true
+pub t_true : (b : Bol) → T b → b ≡ true
 t_true true t = refl
 t_true false t = absurd t
 
-pub not_false : (b : Bool) → not b ≡ false → T b
+pub not_false : (b : Bol) → not b ≡ false → T b
 not_false true e = tt
 not_false false e = absurd (true≢false e)
 
-pub or_true : (a : Bool) → (a || true) ≡ true
+pub or_true : (a : Bol) → (a || true) ≡ true
 or_true true = refl
 or_true false = refl
 
@@ -89,7 +89,7 @@ out_some (some d) r e = rw (eq_of_Passes-eqb d r (rw e tt)) refl
 pub below_or : {A : Type 0} (j k : ℕ) → (j < k → A) → (k ≤ j → A) → A
 below_or {A} j k low high = by (ltb j k) refl
   where
-    by : (b : Bool) → ltb j k ≡ b → A
+    by : (b : Bol) → ltb j k ≡ b → A
     by true e = low (lt_of_Passes-ltb j k (rw e tt))
     by false e = high (le_of_Passes-not-ltb j k (rw e tt))
 
@@ -123,7 +123,7 @@ spares_all j d (w ∷ ws) rs o e out reads =
         All-map (λ r. All (λ x. ¬ (x ≡ r)) (w ∷ ws)) (λ r. All (λ x. ¬ (x ≡ r)) ws) rs (λ r h. h.1)
           reads))
 
-abbrev is_plain : Line → Bool
+abbrev is_plain : Line → Bol
 is_plain (plain i) = true
 is_plain (call g args results) = false
 
@@ -343,7 +343,7 @@ mod _ (f : Func) (p : Plan) where
       → k < suc n
       → member s k ≡ true
       → Among (inst_at f p k) (listed f p s n) ⊎ (k ≡ n)
-      → (b : Bool) → member s n ≡ b
+      → (b : Bol) → member s n ≡ b
       → Among (inst_at f p k) (cond b (inst_at f p n ∷ listed f p s n) (listed f p s n))
   listed_step s n k l e (inl a) true t = among_more _ _ _ a
   listed_step s n k l e (inl a) false t = a
@@ -357,7 +357,7 @@ mod _ (f : Func) (p : Plan) where
       listed_step s n k l e (by_eq (eqb k n) refl λ q. listed_among s n k (omega (l, q)) e)
         (member s n) refl
 
-  all_step : (P : Inst → Type 0) (s : List ℕ) (n : ℕ) (b : Bool)
+  all_step : (P : Inst → Type 0) (s : List ℕ) (n : ℕ) (b : Bol)
       → member s n ≡ b
       → (member s n ≡ true → P (inst_at f p n))
       → All P (listed f p s n)
@@ -384,7 +384,7 @@ mod _ (f : Func) (p : Plan) where
         × (out_is (output (inst_at f p (number p r))) r ≡ true)
   stale_parts s r e = by (ltb (number p r) p.len) (member s (number p r)) refl refl e
     where
-      by : (a b : Bool)
+      by : (a b : Bol)
           → ltb (number p r) p.len ≡ a
           → member s (number p r) ≡ b
           → (a && b && out_is (output (inst_at f p (number p r))) r) ≡ true
@@ -402,7 +402,7 @@ mod _ (f : Func) (p : Plan) where
       → stale_of f p s r ≡ false
   stale_more s s' more r e = by (stale_of f p s r) refl
     where
-      by : (b : Bool) → stale_of f p s r ≡ b → stale_of f p s r ≡ false
+      by : (b : Bol) → stale_of f p s r ≡ b → stale_of f p s r ≡ false
       by false q = q
       by true q =
           let parts = stale_parts s r q in
@@ -424,7 +424,7 @@ mod _ (f : Func) (p : Plan) where
   less_by : (s s' : List ℕ) (k r : ℕ)
       → ((y : ℕ) → member s' y ≡ (not (eqb y k) && member s y))
       → stale_of f p s' r ≡ false
-      → (t : Bool) → eqb (number p r) k ≡ t
+      → (t : Bol) → eqb (number p r) k ≡ t
       → (member s (number p r) ≡ true)
         × (ltb (number p r) p.len ≡ true)
         × (out_is (output (inst_at f p (number p r))) r ≡ true)
@@ -441,7 +441,7 @@ mod _ (f : Func) (p : Plan) where
       → (stale_of f p s r ≡ false) ⊎ (output (inst_at f p k) ≡ some r)
   stale_less s s' k less r e = by (stale_of f p s r) refl
     where
-      by : (b : Bool)
+      by : (b : Bol)
           → stale_of f p s r ≡ b
           → (stale_of f p s r ≡ false) ⊎ (output (inst_at f p k) ≡ some r)
       by false q = inl q
@@ -519,7 +519,7 @@ mod _ (f g : Func) (p : Plan) (S₀ : Stale) (O₀ : List Inst) (xs ys : List Li
   covers_left h h' x A k l m =
       either (eqb k A.k) (member A.after.owed k) refl refl (rw (A.owed k) at m)
     where
-      either : (a b : Bool)
+      either : (a b : Bol)
           → eqb k A.k ≡ a
           → member A.after.owed k ≡ b
           → (a || b) ≡ true
@@ -562,8 +562,8 @@ sunk_block f g p b h O x e y e' qx qy W H C same = (stale_of f p h.stale, O,
           λ k less m. C k less (t_true _ (H.owed row.0 row.1 k (rw to (rw m tt))))))
 
 pub Sunk-of : (f g : Func) (p : Plan)
-    → Good f
-    → Good g
+    → God f
+    → God g
     → g.nblocks ≡ f.nblocks
     → g.area ≡ f.area
     → map (λ x. x.id) (rows g.results g.params) ≡ map (λ x. x.id) (rows f.results f.params)
@@ -571,13 +571,13 @@ pub Sunk-of : (f g : Func) (p : Plan)
     → ((b : ℕ) → b < f.nblocks → SunkAt f g p b)
     → Sunk (graph f) (graph g)
 unfolding graph
-Sunk-of f g p good good' blocks area params none_first all = record {
+Sunk-of f g p god god' blocks area params none_first all = record {
   stale = stale_at f p;
   owed = owed_at f p;
   first = listed_none f p _ _ none_first;
   params = params;
   area = area;
   blocks = λ b c e.
-      let is = block_is f good.1.whole b c e in
-      (code_at g b, has_block g (Known-of g good') b (rw blocks is.0), rw (← is.1) (all b is.0));
+      let is = block_is f god.1.whole b c e in
+      (code_at g b, has_block g (Known-of g god') b (rw blocks is.0), rw (← is.1) (all b is.0));
 }

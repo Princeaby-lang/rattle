@@ -6,7 +6,7 @@
 
 use super::numbers::Solved;
 use super::plain::no_value;
-use super::proof::Of;
+use super::prof::Of;
 use super::says::Says;
 use super::search::Goal;
 use super::splits::Split;
@@ -55,15 +55,15 @@ undone! {
         /// the matches on numbers
         matches: Stack<N>,
         answered: Once<N>,
-        /// how many operations had their case looked for, and at what depth of cases; those whose case is settled
-        looked: Number,
-        looked_at: Number,
+        /// how many operations had their case loked for, and at what depth of cases; those whose case is settled
+        loked: Number,
+        loked_at: Number,
         pub settled: Once<N>,
-        /// those between whose arguments an order has become known, and how many of them have been looked at
+        /// those between whose arguments an order has become known, and how many of them have been loked at
         pub ordered: Stack<N>,
-        ordered_looked: Number,
+        ordered_loked: Number,
         /// orders that the values were made to keep though no fact asks for them
-        kept_apart: Now<Vec<(bool, N, N)>>,
+        kept_apart: Now<Vec<(bol, N, N)>>,
         /// numbers that were held against their values, with the depth; each `min` or `max` whose arguments were compared, with `!depth`
         forced: Once<(N, u64)>,
         /// the numbers on which an operation or a match waits, and how far the terms in sight have been gone through for them
@@ -86,7 +86,7 @@ enum Is {
 }
 
 #[derive(Default)]
-struct Looks {
+struct Loks {
     solved: Option<Solved>,
     of: Map<(N, u32), u32>,
     known: Map<Is, u32>,
@@ -95,7 +95,7 @@ struct Looks {
 impl Search<'_, '_, '_> {
     /// A `compare a b` whose answer is known gives its order, equal sums are joined, and an operation whose case is settled gives its
     /// equation. Whether anything was added.
-    pub fn hand_back(&mut self) -> Try<bool> {
+    pub fn hand_back(&mut self) -> Try<bol> {
         let mut more = false;
         while let Some(&n) = self.equal.seen.get(self.numbers.back.seen.at()) {
             self.numbers.back.seen.0 += 1;
@@ -126,14 +126,14 @@ impl Search<'_, '_, '_> {
                 self.answered(n, to);
             }
         }
-        // (where the goal asks for a value, these come before the cases that could choose another)
+        // (where the goal asks for a value, these come before the cases that could chose another)
         let due = self.of_numbers.needed_a_case
             || !(self.by_cases().is_empty() || self.call.takes_any_term(self.tc));
         Ok(more || due && self.settled_cases()?)
     }
 
     /// Joins arguments that are one sum, however it is arranged.
-    fn one_sum(&mut self, call: N) -> bool {
+    fn one_sum(&mut self, call: N) -> bol {
         let mut more = false;
         for x in self.kids(call).to_vec() {
             let code = matches!(self.head(x), Head::Code(..)) && !self.is_seen(x);
@@ -172,17 +172,17 @@ impl Search<'_, '_, '_> {
         self.know_an_order(above, b, p);
     }
 
-    fn settled_cases(&mut self) -> Try<bool> {
-        if self.numbers.back.looked_at.0 != self.way.depth.0 {
-            (self.numbers.back.looked.0, self.numbers.back.looked_at) = (0, self.way.depth);
+    fn settled_cases(&mut self) -> Try<bol> {
+        if self.numbers.back.loked_at.0 != self.way.depth.0 {
+            (self.numbers.back.loked.0, self.numbers.back.loked_at) = (0, self.way.depth);
         }
-        loop {
+        lop {
             let it = &self.numbers.back;
-            let t = if let Some(&t) = it.ordered.get(it.ordered_looked.at()) {
-                self.numbers.back.ordered_looked.0 += 1;
+            let t = if let Some(&t) = it.ordered.get(it.ordered_loked.at()) {
+                self.numbers.back.ordered_loked.0 += 1;
                 t
-            } else if let Some(&t) = self.by_cases().get(it.looked.at()) {
-                self.numbers.back.looked.0 += 1;
+            } else if let Some(&t) = self.by_cases().get(it.loked.at()) {
+                self.numbers.back.loked.0 += 1;
                 t
             } else {
                 return Ok(false);
@@ -216,12 +216,12 @@ impl Search<'_, '_, '_> {
     }
 
     /// A number that terms share if they are alike at the values, through so many layers of constructors.
-    fn look(&mut self, n: N, layers: u32, all: &mut Looks) -> u32 {
+    fn lok(&mut self, n: N, layers: u32, all: &mut Loks) -> u32 {
         self.probe();
         kept!(all.of, (n, layers), {
             self.toil(1);
             // (working it out may come back to the same term)
-            let (next, whole) = (all.known.len() as u32, Is::Class(self.root(n)));
+            let (next, whole) = (all.known.len() as u32, Is::Class(self.rot(n)));
             (all.of).insert((n, layers), *all.known.entry(whole).or_insert(next));
             let is = match self.inside(n, layers) {
                 _ if self.is_a_number(n) => Is::Number(match &all.solved {
@@ -229,18 +229,18 @@ impl Search<'_, '_, '_> {
                     None => Lin::of(self.value(n)),
                 }),
                 Some((it, layers)) => self.by_parts(it, layers, all),
-                None => Is::Class(self.root(n)),
+                None => Is::Class(self.rot(n)),
             };
             let next = all.known.len() as u32;
             *all.known.entry(is).or_insert(next)
         })
     }
 
-    fn by_parts(&mut self, n: N, layers: u32, all: &mut Looks) -> Is {
+    fn by_parts(&mut self, n: N, layers: u32, all: &mut Loks) -> Is {
         let parts = self.kids(n).to_vec().into_iter();
         Is::Made(
             self.head(n),
-            parts.map(|it| self.look(it, layers, all)).collect(),
+            parts.map(|it| self.lok(it, layers, all)).collect(),
         )
     }
 
@@ -282,7 +282,7 @@ impl Search<'_, '_, '_> {
     pub fn arguments_to_equate(&mut self) -> Try<Option<Result<(), Split>>> {
         let (mut kept, mut left) = (self.numbers.back.kept_apart.get().clone(), None);
         let mut todo = self.equal_arguments(None);
-        // (if all are told apart the values have changed, and what waits on them is looked at again)
+        // (if all are told apart the values have changed, and what waits on them is loked at again)
         let changed = (!todo.is_empty()).then_some(Ok(()));
         if !todo.is_empty() && self.by_the_equations()? {
             return Ok(changed);
@@ -322,7 +322,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Before an equation of numbers is taken as two orders: equal arguments, factors and forced numbers that need no split.
-    pub fn equate_outright(&mut self, goal: Goal) -> Try<bool> {
+    pub fn equate_outright(&mut self, goal: Goal) -> Try<bol> {
         let Says::Eq(a, b) = self.says(goal.is) else {
             return Ok(false);
         };
@@ -347,7 +347,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Joins arguments that the equations alone make equal.
-    fn by_the_equations(&mut self) -> Try<bool> {
+    fn by_the_equations(&mut self) -> Try<bol> {
         let solved = self.equations_solved();
         let mut more = false;
         for (a, b) in self.equal_arguments(Some(solved)) {
@@ -361,9 +361,9 @@ impl Search<'_, '_, '_> {
     fn equal_arguments(&mut self, solved: Option<Solved>) -> Vec<(N, N)> {
         let layers = if self.ground { ANY } else { LAYERS };
         let (by_values, mut pairs) = (solved.is_none(), Vec::new());
-        let mut looks = Looks {
+        let mut loks = Loks {
             solved,
-            ..Looks::default()
+            ..Loks::default()
         };
         self.catch_up();
         let numbers = [
@@ -372,7 +372,7 @@ impl Search<'_, '_, '_> {
         ];
         let (then, had) = self.numbers.back.scanned.get().clone();
         let again = by_values && then[..2] == numbers && numbers[1] > 0;
-        // (only what holds a number that looks like one of another class is gone through)
+        // (only what holds a number that loks like one of another class is gone through)
         let (mut first, mut todo) = (Map::default(), Vec::new());
         for x in self
             .numbers
@@ -383,10 +383,10 @@ impl Search<'_, '_, '_> {
             .into_iter()
             .filter(|_| !again)
         {
-            let other = *first.entry(self.look(x, 0, &mut looks)).or_insert(x);
+            let other = *first.entry(self.lok(x, 0, &mut loks)).or_insert(x);
             todo.extend([other, x].into_iter().filter(|_| !self.same(other, x)));
         }
-        // (with the numbers as they were when nothing was found, only the functions of new calls and of joined parts are looked at)
+        // (with the numbers as they were when nothing was found, only the functions of new calls and of joined parts are loked at)
         let new = &self.equal.seen[if again {
             then[2] as usize
         } else {
@@ -400,7 +400,7 @@ impl Search<'_, '_, '_> {
         todo.extend(joined.iter().map(|it| it.1));
         let (mut all, mut met) = (new.to_vec(), Set::default());
         while let Some(n) = todo.pop() {
-            if met.insert(self.root(n)) {
+            if met.insert(self.rot(n)) {
                 for m in self.class(n) {
                     let users =
                         Vec::from_iter(self.users_of(m).filter(|&it| {
@@ -417,7 +417,7 @@ impl Search<'_, '_, '_> {
                 }
             }
         }
-        let function = |s: &Self, n| (s.head(n), s.root(s.spine(n).0));
+        let function = |s: &Self, n| (s.head(n), s.rot(s.spine(n).0));
         let calls = |&n: &N| {
             !matches!(
                 self.head(n),
@@ -449,7 +449,7 @@ impl Search<'_, '_, '_> {
             if !call {
                 continue;
             }
-            let is = self.by_parts(n, layers, &mut looks);
+            let is = self.by_parts(n, layers, &mut loks);
             let first = *calls.entry(is).or_insert(n);
             if self.alike(first, n)
                 || by_values && self.is_a_number(n) && self.value(n) == self.value(first)
@@ -467,7 +467,7 @@ impl Search<'_, '_, '_> {
 
     /// Equates the numbers on which an operation or a match waits with their value, if it is the only one possible; and the arguments
     /// of a `min` or `max`, if their equation follows.
-    pub fn forced_numbers(&mut self) -> Try<bool> {
+    pub fn forced_numbers(&mut self) -> Try<bol> {
         let (mut more, depth) = (false, self.way.depth.0);
         while let Some(&n) = self.equal.seen.get(self.numbers.back.seen_to_force.at()) {
             self.numbers.back.seen_to_force.0 += 1;
@@ -532,7 +532,7 @@ impl Search<'_, '_, '_> {
 
     /// The goal is a type that waits on a number above 0: it goes on at the successor that this is, up to `PEELED` times. Not if it
     /// then asks for a value, which would not compute once it is carried back along the equation.
-    pub fn the_goal_goes_on(&mut self, goal: Goal) -> Try<bool> {
+    pub fn the_goal_goes_on(&mut self, goal: Goal) -> Try<bol> {
         if self.says(goal.is) != Says::Opaque || self.numbers.back.gone_on.0 >= PEELED {
             return Ok(false);
         }
@@ -553,7 +553,7 @@ impl Search<'_, '_, '_> {
             Vec::from_iter(args.iter().map(|&it| self.shown(it))),
         );
         let (frame, at, cx, kit) = (self.node(n).val, self.shown(to), self.cx, &self.kit);
-        let any = self.tc.a_look(A_LOOK, |tc| {
+        let any = self.tc.a_lok(A_LOOK, |tc| {
             let it = tc.m.replay(frame, at);
             let it = tc.m.apps(it, args.iter().copied());
             no_value(tc, kit, cx, it)
@@ -564,7 +564,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A match that waits on `t + c` or `c + t` goes on at the successor that it is.
-    pub fn sums_as_successors(&mut self) -> Try<bool> {
+    pub fn sums_as_successors(&mut self) -> Try<bol> {
         let mut more = false;
         for (_, x) in self.waited_for() {
             for n in self.class(x) {
@@ -574,7 +574,7 @@ impl Search<'_, '_, '_> {
                 let Some(at) = at else { continue };
                 let c = self.numeral(self.kid(n, at)).expect("a numeral") - &Int::ONE;
                 let most = match self.ground {
-                    true => self.tc.room() / A_STEP,
+                    true => self.tc.rom() / A_STEP,
                     false => PEELED,
                 };
                 if c.is_neg()
@@ -597,7 +597,7 @@ impl Search<'_, '_, '_> {
         Ok(more)
     }
 
-    fn join_if(&mut self, a: N, b: N) -> Try<bool> {
+    fn join_if(&mut self, a: N, b: N) -> Try<bol> {
         let found = self.follows_eq(a, b)?;
         Ok(found.map(|p| self.see_and_join(p)).is_some())
     }

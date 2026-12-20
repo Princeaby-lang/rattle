@@ -39,7 +39,7 @@
 --
 -- ## Tags
 --
--- beatty, sequence, rayleigh, irrational, floor, positive
+-- beatty, sequence, rayleigh, irrational, flor, positive
 
 use mathlib.Algebra.GroupWithZero.NeZero.NeZero
 from mathlib.Basic.Real.Basic use Real-add_semigroup, Real-div_inv_monoid, Real-field, ℝ
@@ -79,10 +79,10 @@ from mathlib.SolverAdapter.Plain use by_default
 from mathlib.SolverAdapter.Reading use found, terms, ◌⨾◌
 mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use lt-add-one_iff
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use floor-le, le-ceil, lt-ceil
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      ceil-eq_iff, ceil-lt-add-one, floor-eq_iff, floor-pos, lt-floor-add-one,
-      sub-floor-div-mul_nonneg
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use flor-le, le-ceil, lt-ceil
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      ceil-eq_iff, ceil-lt-add-one, flor-eq_iff, flor-pos, lt-flor-add-one,
+      sub-flor-div-mul_nonneg
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-le, cast-lt
   pub from mathlib.Data.Int.Cast.Basic.Int use cast-add, cast-one, cast-sub, cast-zero
   unfoldable pub from mathlib.Algebra.Arithmetic.Int use Ltᵖ
@@ -126,7 +126,7 @@ pub mod Beatty where
       let e₂ : ∃ λ (m : ℤ). beatty_seq' s m ≡ j = dec (rw Set.mem-of_pred-eq at h₂) in
       let instance i = NeZero.one {M₀ = ℝ} in
       obtain e₁ λ k f₁. obtain e₂ λ m f₂.
-        let f = Int.floor-eq_iff.0 f₁ in
+        let f = Int.flor-eq_iff.0 f₁ in
         let g = rw (Int.cast-add, Int.cast-one) at (Int.ceil-eq_iff.0 (sub-eq_iff_eq-add.0 f₂)) in
         let q : (x : ℝ) → x / r + x / s ≡ x = λ x. rw (div-eq-inv-mul x r, div-eq-inv-mul x s,
           ← right_distrib, Real.HolderConjugate.inv-add-inv-eq-one hrs, one-mul) in
@@ -179,7 +179,7 @@ pub mod Beatty where
         (λ a. or_inr (
           ∣ (k, ((lt-div_iff₀ h).1 a,
             rw (e, sub-add_cancel (ℤ↑ {R = ℝ} ⌈ x ⌉) 𝟙) (Int.le-ceil x))) ∣₁))
-        λ a. or_inl (dec (in_ex k (in_eq (Int.floor-eq_iff.1 (a, (lt-div_iff₀ h).0 (rw e c))))))
+        λ a. or_inl (dec (in_ex k (in_eq (Int.flor-eq_iff.1 (a, (lt-div_iff₀ h).0 (rw e c))))))
 
   -- Let 0 < r ∈ ℝ and j ∈ ℤ. Then either j ∈ B'_r or B'_r jumps over `j`.
   pub hit_or_miss' : {r : ℝ} {j : ℤ} (h : r > 𝟘)
@@ -188,7 +188,7 @@ pub mod Beatty where
   unfolding beatty_seq'
   hit_or_miss' {r} {j} h =
       or_elim (le-or-gt (ℤ↑ ⌊ (ℤ↑ j + 𝟙) / r ⌋ * r) (ℤ↑ j))
-        (λ h1. or_inr (∣ (⌊ (ℤ↑ j + 𝟙) / r ⌋, ((le-div_iff₀ h).1 h1, Int.lt-floor-add-one _)) ∣₁))
+        (λ h1. or_inr (∣ (⌊ (ℤ↑ j + 𝟙) / r ⌋, ((le-div_iff₀ h).1 h1, Int.lt-flor-add-one _)) ∣₁))
         λ h2.
           let e : ℤ↑ {R = ℝ} (j + # 1) ≡ ℤ↑ j + 𝟙 =
             Int.cast-add j (# 1) ∙ ap (λ x. ℤ↑ j + x) Int.cast-one in
@@ -200,7 +200,7 @@ pub mod Beatty where
                     (subst (λ x. x < ℤ↑ ⌊ (ℤ↑ j + 𝟙) / r ⌋ * r)
                         (sym (ap (λ x. x - 𝟙) e ∙ add-sub_cancel_right (ℤ↑ j) 𝟙)) h2,
                       subst (λ x. ℤ↑ ⌊ (ℤ↑ j + 𝟙) / r ⌋ * r ≤ x) (sym e)
-                        (sub_nonneg.0 (Int.sub-floor-div-mul_nonneg (ℤ↑ j + 𝟙) h))))))))
+                        (sub_nonneg.0 (Int.sub-flor-div-mul_nonneg (ℤ↑ j + 𝟙) h))))))))
 
 -- Generalization of Rayleigh's theorem on Beatty sequences. Let `r` be a real number greater
 -- than 1, and `𝟙 / r + 𝟙 / s ≡ 𝟙`. Then the complement of B_r is B'_s.
@@ -248,7 +248,7 @@ beatty_seq-symm_diff-beatty_seq'-pos {r} {s} hrs =
         Set.Subset.fold λ j hj. men (
           or_elim (Set.mem-symm_diff.0 hj)
             (λ a. obtain (out_ex (mem a.0)) λ k hk. rw (← out_eq (hk ⬝₁)) (
-              (Int.floor-pos).1 (
+              (Int.flor-pos).1 (
                 one-le-mul_of_one-le_of_one-le {M₀ = ℝ} (c k (hk ⬝₀))
                   (le_of_lt {α = ℝ} (Real.HolderTriple.lt hr)))))
             λ b. obtain (out_ex (mem b.0)) λ k hk.
@@ -266,7 +266,7 @@ beatty_seq-symm_diff-beatty_seq'-pos {r} {s} hrs =
                     obtain (out_ex y) λ k e.
                       let g : # 0 < beatty_seq r k = rw (out_eq e) (mem hj) in
                       in_ex k
-                        (in_and (kpos (Real.HolderTriple.nonneg hr) ((Int.floor-pos).0 g)) e)),
+                        (in_and (kpos (Real.HolderTriple.nonneg hr) ((Int.flor-pos).0 g)) e)),
                   λ t. obtain (out_ex (mem t)) λ k hk.
                     let u : j ∈ set_of (λ x. ∃ᵖ λ k. beatty_seq' s k ≡ᵖ x) =
                       men (in_ex k (hk ⬝₁)) in
@@ -325,9 +325,9 @@ pub mod Irrational where
         λ hk. iff_by λ i.
           (let a : ⌈ ℤ↑ x' * r ⌉ - # 1 ≡ ⌊ ℤ↑ x' * r ⌋ = sub-eq_iff_eq-add.1 (Int.ceil-eq_iff.1 (
                   rw (Int.cast-add {R = ℝ} _, Int.cast-one {R = ℝ}, add-sub_cancel_right {G = ℝ} _)
-                    (lt_of_le_of_ne (Int.floor-le _)
+                    (lt_of_le_of_ne (Int.flor-le _)
                         λ h. ne_int (int_cast-mul hr (ne_of_gt hk)) ⌊ ℤ↑ x' * r ⌋ (sym h),
-                      le_of_lt (Int.lt-floor-add-one _)))) in
+                      le_of_lt (Int.lt-flor-add-one _)))) in
               a)
             i
           ≡ᵖ x)

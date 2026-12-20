@@ -44,24 +44,24 @@ from RattleDenotation.Intrinsics use intrinsic_action
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Information use BytesBelow
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Information use BytesBelow
+from RattleLanguage.Profs.Options use bind_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use Intrinsic, Local, Ty
 from RattleLanguage.Target use has_intrinsic
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Value, has_nan, no_provenance
 from RattleMachine.Thread use Computation
-from RattleTrees.Node use choose, ω
-from RattleTrees.Proofs.Tree use bind_assoc
+from RattleTrees.Node use chose, ω
+from RattleTrees.Profs.Tree use bind_assoc
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
--- A value with no NaN to choose has one image.
+-- A value with no NaN to chose has one image.
 held_image : (it : Run) (now : MirState) (value : Value) (image : Mir.Bytes) (word : ℕ)
     → IsImage it.context.declarations value image
     → has_nan value ≡ false
@@ -151,40 +151,40 @@ mod _ {it : Run} {scope : Scope} {targets : List ℕ} {taken more : Taken} {from
     (target : Local) (fits : scope.depth ≤ taken.depth) (grows : IsMore it taken more)
     (is_free : scope.owned target ≡ none) where
   pub standing_rule :
-      (action : Locals → Option Action) (Good : Known → Value → Type 0)
+      (action : Locals → Option Action) (God : Known → Value → Type 0)
       (Gives : Known → Value → MirState → Facts)
       → ((known : Known) (now : MirState)
           → IsSettled it scope known now
-          → CanGive (Good known) (action known.locals))
+          → CanGive (God known) (action known.locals))
       → ((own : Scope) (known : Known) (now : MirState) (value : Value) (tree : Computation)
           → own.depth ≤ taken.depth
           → IsSettled it own known now
-          → Good known value
+          → God known value
           → Finds it taken from middle known now tree
               (λ _ _. Unit)
               (λ (_ : Unit {0}). tree)
               (λ _ _. Unit)
               λ _. Gives known value)
       → ((known : Known) (now : MirState) (value : Value)
-          → Good known value
+          → God known value
           → Sets it more middle to known now (Gives known value now) target value)
       → Does it scope targets
           (λ locals. run_action (action locals) >>= finish_with it.context (types it) locals target)
           from to
-  standing_rule action Good Gives can_give finds sets =
-      finishing_rule {IsAnswer = λ known value _. Good known value} {Gives = Gives}
+  standing_rule action God Gives can_give finds sets =
+      finishing_rule {IsAnswer = λ known value _. God known value} {Gives = Gives}
         (omega only (fits, grows.depth)) more target (λ value. value) is_free grows.depth
         (λ known now rest settled points own Extra fit lasts still given then.
           let finish = finish_with it.context (types it) known.locals target in
           as_tree (bind_assoc (run_action (action known.locals)) finish rest) (
-            finds_by_giving (Good known) (λ value. finish value >>= rest) (action known.locals)
+            finds_by_giving (God known) (λ value. finish value >>= rest) (action known.locals)
               (can_give known now settled) points own Extra fit lasts still given
-              λ value later is_later is_settled is_good.
+              λ value later is_later is_settled is_god.
                 knowing _ (λ _ _ shows. shows.0)
-                  (finds own known later value _ fit.0 is_settled is_good points own Extra fit lasts
+                  (finds own known later value _ fit.0 is_settled is_god points own Extra fit lasts
                     is_settled (λ _ _ _. tt)
                     λ _ last still_later still_settled _.
-                      then value last (later_again is_later still_later) still_settled is_good)))
+                      then value last (later_again is_later still_later) still_settled is_god)))
         λ known value later. sets known later value
 
 pub sets_given :
@@ -224,14 +224,14 @@ sets_number {it} {from} {to} _ _ _ known now value sets (has_no_nan, is_plain) s
 
 pub gives_from_values :
     (context : Context) (locals : Locals) (name : Intrinsic) (sources : List Syntax.Operand)
-    (Good : Value → Type 0)
+    (God : Value → Type 0)
     → ((values : List Value)
         → traverse (read context locals) sources ≡ some values
-        → CanGive Good (intrinsic_action context name values))
-    → CanGive Good (evaluate context locals (Syntax.intrinsic name sources))
-gives_from_values context locals name sources Good each =
-    when_true (CanGive Good) tt (has_intrinsic context.declarations.target name) _
-      λ _. unless_none (CanGive Good) tt (traverse (read context locals) sources) _ each
+        → CanGive God (intrinsic_action context name values))
+    → CanGive God (evaluate context locals (Syntax.intrinsic name sources))
+gives_from_values context locals name sources God each =
+    when_true (CanGive God) tt (has_intrinsic context.declarations.target name) _
+      λ _. unless_none (CanGive God) tt (traverse (read context locals) sources) _ each
 
 -- ## Hiding a value
 
@@ -314,9 +314,9 @@ mod _ (it : Run) (known : Known) (source : Syntax.Operand) where
               is_below = rw (← sizes, ← same) below;
             }
 
-    gives_reread : (is_open : Bool)
+    gives_reread : (is_open : Bol)
         → has_nan value ≡ is_open
-        → CanGive IsReread (cond is_open (some (choose ω reread)) (bind (reread 0) gives))
+        → CanGive IsReread (cond is_open (some (chose ω reread)) (bind (reread 0) gives))
     gives_reread true _ = (own_nans, rereads)
     gives_reread false has_no_nan =
         let (ty, _, has_layout) = bind_found (concrete it.context from) _ has_old in
@@ -328,7 +328,7 @@ mod _ (it : Run) (known : Known) (source : Syntax.Operand) where
         then_gives :
             (found : Option Value) → UnlessNone IsReread found → CanGive IsReread (bind found gives)
         then_gives none _ = tt
-        then_gives (some _) is_good = is_good
+        then_gives (some _) is_god = is_god
 
   pub transmute_gives : {scope : Scope} {now : MirState} (from to : Ty) (rest : List Syntax.Operand)
       → IsSettled it scope known now

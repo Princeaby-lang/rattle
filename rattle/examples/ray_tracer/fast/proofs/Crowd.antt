@@ -9,8 +9,8 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use same_or_not
 use Rattle.fast.crate.needs
-from Rattle.fast.crate.proofs.Search.Duties use either
-from Rattle.fast.crate.proofs.Walking use keeps_walking
+from Rattle.fast.crate.profs.Search.Duties use either
+from Rattle.fast.crate.profs.Walking use keeps_walking
 from Rattle.fast.specs.Beams use AllLive, IsTracked
 from Rattle.fast.specs.Casts use no_rays, packet
 from Rattle.fast.specs.Crowds use Follows
@@ -18,11 +18,11 @@ from Rattle.fast.specs.Refines use Rays, far
 from Rattle.fast.specs.Walkers use IsWalking
 from Rattle.kernel.specs.Steps use Crowd, words
 from Rattle.lanes.specs.Lanes use lanes_of, lt, nought
-from Rattle.lanes.specs.Loops use Updating-ends, Updating-turns, rewritten
+from Rattle.lanes.specs.Lops use Updating-ends, Updating-turns, rewritten
 from Rattle.lanes.specs.Sets use Set
 from RattleIeee.Float use canonicalize
 from native.List use get_elem?, get_or-replicate, get_or-set-ne
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -30,15 +30,15 @@ from std.Path use ap, ap₂, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
 -- ---- One packet
 
-pub crowd-impl-Crowd-enter-loop-lane-preserved {𝓁} :
-    needs.crowd-impl-Crowd-enter-loop-lane-preserved-goal {𝓁}
-crowd-impl-Crowd-enter-loop-lane-preserved known =
+pub crowd-impl-Crowd-enter-lop-lane-preserved {𝓁} :
+    needs.crowd-impl-Crowd-enter-lop-lane-preserved-goal {𝓁}
+crowd-impl-Crowd-enter-lop-lane-preserved known =
     let lane = known.in-Some.field-0 in
-    let (few, (follow, others)) = known.loop-lane.invariant in
+    let (few, (follow, others)) = known.lop-lane.invariant in
     let (has, fewer) = rw known.in-Some.is at known.next.ensures.value.lower in
     let new = known.borrow-start.new in
     let kept =
-      λ (n : ℕ). get_or-set-ne known.loop-lane.self-walkers (8 * known.args.k + lane) n new [] in
+      λ (n : ℕ). get_or-set-ne known.lop-lane.self-walkers (8 * known.args.k + lane) n new [] in
     rw fewer (λ i h. few i (grind_qf only h),
       (λ i h. elim (same_or_not i lane) [
         | inl same ↦
@@ -50,8 +50,8 @@ crowd-impl-Crowd-enter-loop-lane-preserved known =
       ],
       λ n apart. ap words (kept n (omega only (apart, few lane has.1))) ∙ others n apart))
 
-pub crowd-impl-Crowd-leave-loop-lane-init {𝓁} : needs.crowd-impl-Crowd-leave-loop-lane-init-goal {𝓁}
-crowd-impl-Crowd-leave-loop-lane-init known =
+pub crowd-impl-Crowd-leave-lop-lane-init {𝓁} : needs.crowd-impl-Crowd-leave-lop-lane-init-goal {𝓁}
+crowd-impl-Crowd-leave-lop-lane-init known =
     rw (known.lanes.ensures.value, known.escaped.ensures.value) (λ _ h. grind_qf only h,
         λ i small. record {
           known = rw (get_or-replicate {A = ℕ} 0 0 8 small) omega;
@@ -61,11 +61,11 @@ crowd-impl-Crowd-leave-loop-lane-init known =
               absurd (grind_qf only (small, live, h.1));
         })
 
-pub crowd-impl-Crowd-leave-loop-lane-preserved {𝓁} :
-    needs.crowd-impl-Crowd-leave-loop-lane-preserved-goal {𝓁}
-crowd-impl-Crowd-leave-loop-lane-preserved known =
+pub crowd-impl-Crowd-leave-lop-lane-preserved {𝓁} :
+    needs.crowd-impl-Crowd-leave-lop-lane-preserved-goal {𝓁}
+crowd-impl-Crowd-leave-lop-lane-preserved known =
     let lane = known.in-Some.field-0 in
-    let (few, each) = known.loop-lane.invariant in
+    let (few, each) = known.lop-lane.invariant in
     let (has, fewer) = rw known.in-Some.is at known.next.ensures.value.lower in
     let thing = known.report-report.result.thing in
     let (bounded, ends) = known.report-report.ensures.value in
@@ -77,7 +77,7 @@ crowd-impl-Crowd-leave-loop-lane-preserved known =
               let is : known.borrow-set.new i ≡ canonicalize known.report-report.result.t =
                 grind_qf only (t, same, small) in
               let number =
-                (rewritten {A = ℕ} 0 known.loop-lane.things lane thing known.element-things.is).1 in
+                (rewritten {A = ℕ} 0 known.lop-lane.things lane thing known.element-things.is).1 in
               record {
                 known = rw (same, number) bounded;
                 idle = λ h. absurd (grind_qf only (((each i small).idle h).1, same, has));
@@ -89,9 +89,9 @@ crowd-impl-Crowd-leave-loop-lane-preserved known =
                         (grind_qf only (h.2, known.is_done.is)));
               }
           | inr apart ↦
-              let is : known.borrow-set.new i ≡ known.loop-lane.t i =
+              let is : known.borrow-set.new i ≡ known.lop-lane.t i =
                 grind_qf only (t, apart, small) in
-              let number = get_or-set-ne known.loop-lane.things lane i thing 0 (omega only apart) in
+              let number = get_or-set-ne known.lop-lane.things lane i thing 0 (omega only apart) in
               record {
                 known = rw number (each i small).known;
                 idle = λ h. grind_qf only (is, (each i small).idle h);
@@ -112,7 +112,7 @@ crowd-impl-Crowd-leave-returns known = rw known.end-rays (elim known.if-is_done.
         record {
           stuck = λ h. absurd (grind_qf only (h, way.if-is_done.is));
           done = λ done i small.
-              let it = known.loop-lane.invariant.1 i small in
+              let it = known.lop-lane.invariant.1 i small in
               let lane : i % 8 ≡ i = omega only small in
               let over = (rw known.in-None.is at known.next.ensures.value.lower) i in
               record {
@@ -128,23 +128,23 @@ crowd-impl-Crowd-leave-returns known = rw known.end-rays (elim known.if-is_done.
 
 -- ---- The turns
 
-pub crowd-impl-Crowd-walk-loop-i-preserved {𝓁} :
-    needs.crowd-impl-Crowd-walk-loop-i-preserved-goal {𝓁}
-crowd-impl-Crowd-walk-loop-i-preserved known = λ n it follows.
+pub crowd-impl-Crowd-walk-lop-i-preserved {𝓁} :
+    needs.crowd-impl-Crowd-walk-lop-i-preserved-goal {𝓁}
+crowd-impl-Crowd-walk-lop-i-preserved known = λ n it follows.
     let walker = known.element-turns-queues-3.value in
     let new = known.borrow-meet_ball.new in
     let (was, is) =
-      rewritten [] known.loop-i.self-walkers walker new known.element-self-walkers.is in
-    let so_far = known.loop-i.invariant n it follows in
+      rewritten [] known.lop-i.self-walkers walker new known.element-self-walkers.is in
+    let so_far = known.lop-i.invariant n it follows in
     elim (same_or_not n walker) [
       | inl same ↦ rw (same, is) (known.meet_ball.ensures.value it (rw (same, was) at so_far))
       | inr apart ↦
-          rw (get_or-set-ne known.loop-i.self-walkers walker n new [] (omega only apart)) so_far
+          rw (get_or-set-ne known.lop-i.self-walkers walker n new [] (omega only apart)) so_far
     ]
 
-pub crowd-impl-Crowd-walk-loop-round-preserved {𝓁} :
-    needs.crowd-impl-Crowd-walk-loop-round-preserved-goal {𝓁}
-crowd-impl-Crowd-walk-loop-round-preserved known = λ n it follows. record {
+pub crowd-impl-Crowd-walk-lop-round-preserved {𝓁} :
+    needs.crowd-impl-Crowd-walk-lop-round-preserved-goal {𝓁}
+crowd-impl-Crowd-walk-lop-round-preserved known = λ n it follows. record {
   walks = λ r tracks.
       let guide = known.args.guide in
       subst⁻¹ (λ (all : Crowd). IsWalking guide.things.now guide.tree.now it r (all.walkers n))
@@ -152,14 +152,14 @@ crowd-impl-Crowd-walk-loop-round-preserved known = λ n it follows. record {
             known.as_slice-3.ensures.value)
           at known.advance.ensures.value)
         (keeps_walking (known.requires.0, known.requires.1, tracks) _ _ _ _ n
-          ((known.loop-i.invariant n it follows).walks r tracks));
+          ((known.lop-i.invariant n it follows).walks r tracks));
 }
 
 -- ---- All packets
 
-pub crowd-impl-Crowd-cast-loop-k-preserved {𝓁} :
-    needs.crowd-impl-Crowd-cast-loop-k-preserved-goal {𝓁}
-crowd-impl-Crowd-cast-loop-k-preserved known = λ k mine done i h.
+pub crowd-impl-Crowd-cast-lop-k-preserved {𝓁} :
+    needs.crowd-impl-Crowd-cast-lop-k-preserved-goal {𝓁}
+crowd-impl-Crowd-cast-lop-k-preserved known = λ k mine done i h.
     let (_, fewer) = rw known.in-Some.is at known.next.ensures.value.lower in
     let (follow, others) = known.enter.ensures.value in
     elim (same_or_not k known.in-Some.field-0) [
@@ -170,7 +170,7 @@ crowd-impl-Crowd-cast-loop-k-preserved known = λ k mine done i h.
           rw (same, is) (follow i (rw (same, is) at h))
       | inr apart ↦
           subst⁻¹ (Follows _ _) (others (8 * k + i) (omega only (apart, h.0)))
-            (known.loop-k.invariant k mine (grind_qf only (rw fewer at done, apart)) i h)
+            (known.lop-k.invariant k mine (grind_qf only (rw fewer at done, apart)) i h)
     ]
 
 pub crowd-impl-Crowd-cast-leave-is_done-requires {𝓁} :
@@ -178,27 +178,27 @@ pub crowd-impl-Crowd-cast-leave-is_done-requires {𝓁} :
 crowd-impl-Crowd-cast-leave-is_done-requires known =
     let k = known.in-Some-next.field-0 in
     let (has, _) = rw known.in-Some-next.is at known.next-2.ensures.value.lower in
-    let (mine, same) = known.loop-j.invariant.waiting k has.1 in
+    let (mine, same) = known.lop-j.invariant.waiting k has.1 in
     let is : packet known.args.rays.old k ≡ known.element-rays.value =
       grind_qf only (same, rewritten no_rays _ k no_rays known.element-rays.is) in
     let entered =
       rw is at (
-        known.loop-k.invariant k mine
+        known.lop-k.invariant k mine
           ((rw known.in-None.is at known.next.ensures.value.lower) k)) in
     ((known.requires, grind auto), has.0, λ i h. known.walk.ensures.value _ _ (entered i h))
 
-pub crowd-impl-Crowd-cast-loop-j-preserved {𝓁} :
-    needs.crowd-impl-Crowd-cast-loop-j-preserved-goal {𝓁}
-crowd-impl-Crowd-cast-loop-j-preserved known =
+pub crowd-impl-Crowd-cast-lop-j-preserved {𝓁} :
+    needs.crowd-impl-Crowd-cast-lop-j-preserved-goal {𝓁}
+crowd-impl-Crowd-cast-lop-j-preserved known =
     let k = known.in-Some-next.field-0 in
     let new = known.borrow-leave.new in
     let (was, is) = rewritten no_rays _ k new known.element-rays.is in
     let it = known.leave-is_done.ensures.value in
     rw known.insert_if.ensures.value (
-      Updating-turns known.loop-j.invariant known.next-2.ensures.value.lower known.in-Some-next.is
+      Updating-turns known.lop-j.invariant known.next-2.ensures.value.lower known.in-Some-next.is
         (λ j apart.
           ap₂ (λ a b. (a, b)) (grind_qf only apart)
-            (get_or-set-ne known.loop-j.rays k j new no_rays (omega only apart)))
+            (get_or-set-ne known.lop-j.rays k j new no_rays (omega only apart)))
         λ fresh.
           rw (was, is)
             record {
@@ -225,7 +225,7 @@ still_tracked old new kept tracked k it i mine found small =
 pub crowd-impl-Crowd-cast-returns {𝓁} : needs.crowd-impl-Crowd-cast-returns-goal {𝓁}
 crowd-impl-Crowd-cast-returns known = λ tracked.
     let old = known.args.rays.old in
-    let now = known.loop-j in
+    let now = known.lop-j in
     let first =
       Updating-ends {rest = known.borrow-next-2.new} now.invariant known.next-2.ensures.value.lower
         known.in-None-next.is in

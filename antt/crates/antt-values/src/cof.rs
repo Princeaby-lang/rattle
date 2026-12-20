@@ -35,7 +35,7 @@ const MOST: usize = 1 << 22;
 pub(crate) const WRITTEN: u32 = u32::MAX - 1;
 
 enum Cof {
-    Known(bool),
+    Known(bol),
     Var(Atom),
     Sym(SymId),
     Eq(Val, Val),
@@ -49,7 +49,7 @@ struct Clause {
     /// in the order of the variables
     map: Vec<(Atom, Val)>,
     /// some variable goes to a variable
-    linked: bool,
+    linked: bol,
     symbols: Vec<SymId>,
     seen: Set<Val>,
 }
@@ -71,7 +71,7 @@ impl Clause {
     }
 
     /// False if the clause has become inconsistent.
-    fn equate(&mut self, m: &Machine, r: Val, s: Val) -> bool {
+    fn equate(&mut self, m: &Machine, r: Val, s: Val) -> bol {
         let (r, s) = (self.dim(r), self.dim(s));
         let (to, from) = if m.comes_first(r, s) { (r, s) } else { (s, r) };
         let Some(x) = from.atom().filter(|_| r != s) else {
@@ -105,7 +105,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    pub fn is_cof(&self, v: Val) -> bool {
+    pub fn is_cof(&self, v: Val) -> bol {
         match v.as_imm() {
             Some((imm, _)) => matches!(imm, Imm::Top | Imm::Bot | Imm::CofVar | Imm::Symbol),
             None => matches!(
@@ -263,7 +263,7 @@ impl<'h> Machine<'h> {
         to
     }
 
-    fn true_in(&mut self, c: Val, clause: &Clause, known: &mut Map<Val, bool>) -> bool {
+    fn true_in(&mut self, c: Val, clause: &Clause, known: &mut Map<Val, bol>) -> bol {
         self.meter.probe();
         self.tick();
         match self.cof_view(c) {
@@ -294,8 +294,8 @@ impl<'h> Machine<'h> {
         mut clause: Clause,
         held: usize,
         goal: &[Val],
-        out: &mut dyn FnMut(&mut Self, Subst) -> bool,
-    ) -> bool {
+        out: &mut dyn FnMut(&mut Self, Subst) -> bol,
+    ) -> bol {
         self.meter.probe();
         let held = held + work.len() + clause.map.len() + clause.symbols.len() + clause.seen.len();
         if held > MOST {
@@ -408,7 +408,7 @@ impl<'h> Machine<'h> {
     }
 
     /// The clause that `inner` solves entails the one that `outer` solves.
-    pub fn lies_within(&mut self, inner: Subst, outer: Subst) -> bool {
+    pub fn lies_within(&mut self, inner: Subst, outer: Subst) -> bol {
         self.tick();
         self.entries(outer).all(|(x, to)| match to {
             Val::TOP => self.subst_atom(Val::cof_var(x), inner) == Val::TOP,
@@ -416,7 +416,7 @@ impl<'h> Machine<'h> {
         }) && self.includes(self.held_by(inner), self.held_by(outer))
     }
 
-    pub fn entails(&mut self, a: Val, b: Val) -> bool {
+    pub fn entails(&mut self, a: Val, b: Val) -> bol {
         if a == b || b == Val::TOP {
             return true;
         }
@@ -449,7 +449,7 @@ impl<'h> Machine<'h> {
         vec![whole]
     }
 
-    pub fn equivalent(&mut self, a: Val, b: Val) -> bool {
+    pub fn equivalent(&mut self, a: Val, b: Val) -> bol {
         self.entails(a, b) && self.entails(b, a)
     }
 

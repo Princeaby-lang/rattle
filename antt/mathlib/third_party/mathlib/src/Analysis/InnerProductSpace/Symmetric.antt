@@ -226,10 +226,10 @@ pub mod Submodule where
 mod Tendsto where
   pub from mathlib.Analysis.InnerProductSpace.Continuous.Tendsto use inner
   pub from mathlib.Topology.Algebra.Group.ContinuousDiv.Tendsto use sub-const
-  pub from mathlib.Topology.Neighborhoods.Tendsto use const-nhds
+  pub from mathlib.Topology.Neighborhods.Tendsto use const-nhds
   pub from mathlib.Topology.Separation.Hausdorff.Tendsto use nhds_unique
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Idempotent use IsIdempotentElem
   pub from mathlib.Prelude.Base use mere
   pub from mathlib.Analysis.InnerProductSpace.LinearMap use inner-map_polarization
@@ -404,7 +404,7 @@ pub mod LinearMap where
         → let instance i = InnerProductSpace.rclike_to_real 𝕜 E in CompatibleSMul E E ℝ 𝕜
     restrict_scalars-compatible_smul 𝕜 E =
         let instance iip𝕜E = InnerProductSpace.rclike_to_real 𝕜 E in
-        let instance iip𝕜E' = Root.IsScalarTower.restrict_scalars ℝ 𝕜 E in
+        let instance iip𝕜E' = Rot.IsScalarTower.restrict_scalars ℝ 𝕜 E in
         LinearMap.IsScalarTower.compatible_smul
 
     mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
@@ -434,7 +434,7 @@ pub mod LinearMap where
   pub record IsSymmetricProjection {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃rc𝕜 : RcLike 𝕜⦄
       ⦃gE : SeminormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ (T : E →ₗ⟨ 𝕜 ⟩ E)
       : Type 0 where
-    pub is_idempotent_elem' : Root.IsIdempotentElem T
+    pub is_idempotent_elem' : Rot.IsIdempotentElem T
     pub is_symmetric' : IsSymmetric T
 
   abbrev pub IsSymmetricProjectionᵖ {ℓ κ} :
@@ -451,9 +451,9 @@ pub mod LinearMap where
         encodes = by_prf λ x _ _. x
 
         instance pub mere : Mere (IsSymmetricProjection T)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
-        pub mk : (is_idempotent_elem : Root.IsIdempotentElem T) (is_symmetric : IsSymmetric T)
+        pub mk : (is_idempotent_elem : Rot.IsIdempotentElem T) (is_symmetric : IsSymmetric T)
             → IsSymmetricProjection T
         mk is_idempotent_elem is_symmetric = record {
           is_idempotent_elem' = is_idempotent_elem;
@@ -463,11 +463,11 @@ pub mod LinearMap where
       mod _ ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄ ⦃gE : SeminormedAddCommGroup E⦄
           ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ where
         pub iff :
-            (T : E →ₗ⟨ 𝕜 ⟩ E) → IsSymmetricProjection T ↔ Root.IsIdempotentElem T × IsSymmetric T
+            (T : E →ₗ⟨ 𝕜 ⟩ E) → IsSymmetricProjection T ↔ Rot.IsIdempotentElem T × IsSymmetric T
         iff T = (λ h. (h.is_idempotent_elem', h.is_symmetric'), λ (a, b). mk a b)
 
         pub is_idempotent_elem :
-            {T : E →ₗ⟨ 𝕜 ⟩ E} (h : IsSymmetricProjection T) → Root.IsIdempotentElem T
+            {T : E →ₗ⟨ 𝕜 ⟩ E} (h : IsSymmetricProjection T) → Rot.IsIdempotentElem T
         is_idempotent_elem h = h.is_idempotent_elem'
 
         pub is_symmetric : {T : E →ₗ⟨ 𝕜 ⟩ E} (h : IsSymmetricProjection T) → IsSymmetric T
@@ -487,7 +487,7 @@ pub mod LinearMap where
         λ h. fold λ x y.
           inner-map_polarization' T x y
           ∙ sym (
-              ap (λ z. ⟦ conj ℂ ⟧ z) (Root.inner-map_polarization T x y)
+              ap (λ z. ⟦ conj ℂ ⟧ z) (Rot.inner-map_polarization T x y)
               ∙ map-div₀ ⦃monF = RingHomClass.to_monoid_with_zero_hom_class⦄ (conj ℂ) _ _
               ∙ ap₂ (λ u v. u / v)
                   (e3 _ _ _ _ (h (x + y)) (h (x - y)) (h (x + Complex.I • y))
@@ -509,7 +509,7 @@ pub mod LinearMap where
               ≡ a - b - Complex.I * c + Complex.I * d
         e3 a b c d ha hb hc hd =
             simp
-              (Root.map-sub {G = ℂ} {H = ℂ}
+              (Rot.map-sub {G = ℂ} {H = ℂ}
                   ⦃amhF = mathlib.Algebra.Ring.Hom.Defs.RingHomClass-to_add_monoid_hom_class⦄
                   (conj ℂ),
                 map-add {M = ℂ} {N = ℂ}
@@ -557,7 +557,7 @@ pub mod LinearMap where
                   - ⟪ ⟦ T ⟧ x ， u ⟫_⟨ 𝕜 ⟩
                   - (⟪ ⟦ T ⟧ u ， x ⟫_⟨ 𝕜 ⟩ - ⟪ ⟦ T ⟧ u ， u ⟫_⟨ 𝕜 ⟩)
           Mu u =
-              ap (λ z. ⟪ z ， x - u ⟫_⟨ 𝕜 ⟩) (Root.map-sub T x u)
+              ap (λ z. ⟪ z ， x - u ⟫_⟨ 𝕜 ⟩) (Rot.map-sub T x u)
               ∙ inner-sub_left {E = E} _ _ _
               ∙ ap₂ ◌-◌ (inner-sub_right {E = E} _ _ _) (inner-sub_right {E = E} _ _ _)
 
@@ -837,7 +837,7 @@ pub mod LinearMap where
     pub IsSymmetric-iff_IsOrtho-range-ker {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ {T : E →ₗ⟨ 𝕜 ⟩ E}
-        (hT : Root.IsIdempotentElem T)
+        (hT : Rot.IsIdempotentElem T)
         → IsSymmetric T ↔ range T ⟂ ker T
     IsSymmetric-iff_IsOrtho-range-ker hT =
         rw (← eq-projection hT) at (Submodule.IsSymmetric-projection_iff (is_compl hT))
@@ -862,7 +862,7 @@ pub mod LinearMap where
     pub IsSymmetric-iff_orthogonal-range {ℓ κ} :
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ {T : E →ₗ⟨ 𝕜 ⟩ E}
-        (h : Root.IsIdempotentElem T)
+        (h : Rot.IsIdempotentElem T)
         → IsSymmetric T ↔ (range T) ᗮ ≡ ker T
     IsSymmetric-iff_orthogonal-range h = (IsSymmetric.orthogonal-range,
         λ e.
@@ -914,9 +914,9 @@ pub mod LinearMap where
         {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄ ⦃rc𝕜 : RcLike 𝕜⦄
         ⦃gE : NormedAddCommGroup E⦄ ⦃ip𝕜E : InnerProductSpace 𝕜 E⦄ {f : E →ₗ⟨ 𝕜 ⟩ E}
         (hf : IsSymmetric f) (hf' : f ≢ 𝟘) {α : 𝕜}
-        → IsSymmetric (α • f) ↔ Root.IsSelfAdjoint α
+        → IsSymmetric (α • f) ↔ Rot.IsSelfAdjoint α
     IsSymmetric-smul_iff {𝕜} {E} {f} hf hf' {α} =
-        (λ h. Root.IsSelfAdjoint.fold (
+        (λ h. Rot.IsSelfAdjoint.fold (
             suppose_not λ n. hf' (
               ext_iff.1 λ x. (ext_iff_inner_left 𝕜).1 λ v'.
                 let q =
@@ -933,7 +933,7 @@ pub mod LinearMap where
                     ∙ z
                     ∙ sym (inner-zero_right v')
                     ∙ ap (λ w. ⟪ v' ， w ⟫_⟨ 𝕜 ⟩) (sym (zero_apply {M₂ = E} x)))),
-          λ s. smul (star_ring_end_apply α ∙ Root.IsSelfAdjoint.unfold s) hf)
+          λ s. smul (star_ring_end_apply α ∙ Rot.IsSelfAdjoint.unfold s) hf)
 
 -- ── rulesets
 pub ruleset simps = (LinearMap.IsSymmetric.coe-re_apply_inner_self_apply,

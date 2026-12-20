@@ -11,14 +11,14 @@ from Rattle.engine.specs.Internal.Store use is_logged
 from Rattle.engine.specs.Lemmas.Counts use below_end
 from Rattle.engine.specs.Lemmas.Provided use stale_is_unset
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.std.contracts {𝓁} use
     collections-hash_map-map-HashMap-kept_invariants-Hidden,
     collections-hash_map-map-HashMap-read-Hidden
-from RattleLemmas.Proofs.Lists.Elements use get_or_of_read
-from RattleLemmas.Proofs.Numbers use below_next
-from RattleLemmas.Proofs.Rules use common_steps
-from RattleLemmas.Proofs.Tests use not-eqb_of_ne
+from RattleLemmas.Profs.Lists.Elements use get_or_of_read
+from RattleLemmas.Profs.Numbers use below_next
+from RattleLemmas.Profs.Rules use common_steps
+from RattleLemmas.Profs.Tests use not-eqb_of_ne
 from RattleLemmas.Tests use IsTrue
 from native.Decide use ℕ_discrete
 from native.List use get_or, length
@@ -99,16 +99,16 @@ pub update-check_reads-current-current-requires :
     → goal.update-check_reads-current-current-requires-goal
 update-check_reads-current-current-requires generics known =
     let read-same : known.into_iter.result ≡ known.in-Some-slots.field-0.now = grind_qf in
-    let read-loop = known.loop-read.invariant in
-    let read-steps : known.loop-read.read-iterator ≡ known.in-Some-next.field-0.now
+    let read-lop = known.lop-read.invariant in
+    let read-steps : known.lop-read.read-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let read-test = loops.counted_inside read-loop read-same read-steps in
+    let read-test = lops.counted_inside read-lop read-same read-steps in
     let read-item =
-      loops.counted_item read-loop read-same read-steps known.in-Some-next.field-0.now in
+      lops.counted_item read-lop read-same read-steps known.in-Some-next.field-0.now in
     grind_qf (known.requires.reads known.args.slot known.in-Some.field-0,
-      below_end known.in-Some-slots.field-0.now read-loop.index,
-      get_or_of_read known.in-Some-slots.field-0.now read-loop.index known.in-Some-next.field-0.now
+      below_end known.in-Some-slots.field-0.now read-lop.index,
+      get_or_of_read known.in-Some-slots.field-0.now read-lop.index known.in-Some-next.field-0.now
         read-test read-item 0)
 
 pub update-check_reads-returns-else-current-clause-unknown :
@@ -118,36 +118,36 @@ pub update-check_reads-returns-else-current-clause-unknown :
     → goal.update-check_reads-returns-else-current-clause-unknown-goal
 update-check_reads-returns-else-current-clause-unknown generics known =
     let read-same : known.into_iter.result ≡ known.in-Some-slots.field-0.now = grind_qf in
-    let read-loop = known.loop-read.invariant in
-    let read-steps : known.loop-read.read-iterator ≡ known.in-Some-next.field-0.now
+    let read-lop = known.lop-read.invariant in
+    let read-steps : known.lop-read.read-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    let read-test = loops.counted_inside read-loop read-same read-steps in
+    let read-test = lops.counted_inside read-lop read-same read-steps in
     let read-item =
-      loops.counted_item read-loop read-same read-steps known.in-Some-next.field-0.now in
+      lops.counted_item read-lop read-same read-steps known.in-Some-next.field-0.now in
     λ read same. grind_qf (known.requires.reads known.args.slot known.in-Some.field-0,
-      below_end known.in-Some-slots.field-0.now read-loop.index,
-      get_or_of_read known.in-Some-slots.field-0.now read-loop.index known.in-Some-next.field-0.now
+      below_end known.in-Some-slots.field-0.now read-lop.index,
+      get_or_of_read known.in-Some-slots.field-0.now read-lop.index known.in-Some-next.field-0.now
         read-test read-item 0)
 
-pub update-check_reads-loop-read-preserved :
+pub update-check_reads-lop-read-preserved :
     ⦃hidden-0 : collections-hash_map-map-HashMap-read-Hidden⦄
     ⦃hidden-1 : collections-hash_map-map-HashMap-kept_invariants-Hidden⦄
     ⦃hidden-2 : id-IdVec-read-Hidden⦄
-    → goal.update-check_reads-loop-read-preserved-goal
-update-check_reads-loop-read-preserved generics known =
-    let read-loop = known.loop-read.invariant in
-    let read-holds = read-loop.holds in
-    let read-steps : known.loop-read.read-iterator ≡ known.in-Some-next.field-0.now
+    → goal.update-check_reads-lop-read-preserved-goal
+update-check_reads-lop-read-preserved generics known =
+    let read-lop = known.lop-read.invariant in
+    let read-holds = read-lop.holds in
+    let read-steps : known.lop-read.read-iterator ≡ known.in-Some-next.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some-next.is at known.next.ensures.value.lower in
-    loops.counted_step read-loop read-steps
+    lops.counted_step read-lop read-steps
       let reads = known.in-Some-slots.field-0.now in
-        let read : get_or reads read-loop.index 0 ≡ known.in-Some-next.field-0.now =
+        let read : get_or reads read-lop.index 0 ≡ known.in-Some-next.field-0.now =
           grind common_steps in
         below_next
           (λ i. IsUnchangedSince known.args.store.now known.in-Query.verified_at (get_or reads i 0))
-          read-loop.index read-holds
+          read-lop.index read-holds
           (rw read (known.in-Some-current.field-0.now,
             (rw known.in-Some-current.is at known.current-current.ensures.value).0,
             (rw known.in-Some-current.is at known.current-current.ensures.value).1,
@@ -160,11 +160,11 @@ pub update-check_reads-returns-clause-green :
     → goal.update-check_reads-returns-clause-green-goal
 update-check_reads-returns-clause-green generics known =
     let read-same : known.into_iter.result ≡ known.in-Some-slots.field-0.now = grind_qf in
-    let read-loop = known.loop-read.invariant in
-    let read-holds = read-loop.holds in
-    let read-steps : known.loop-read.read-iterator ≡ [] =
+    let read-lop = known.lop-read.invariant in
+    let read-holds = read-lop.holds in
+    let read-steps : known.lop-read.read-iterator ≡ [] =
       (rw known.in-None-next.is at known.next.ensures.value.lower).0 in
-    let read-test = loops.counted_ended read-loop read-same read-steps in
+    let read-test = lops.counted_ended read-lop read-same read-steps in
     λ _. record {
       memo = known.in-Some.field-0;
       verified_at = known.in-Query.verified_at;

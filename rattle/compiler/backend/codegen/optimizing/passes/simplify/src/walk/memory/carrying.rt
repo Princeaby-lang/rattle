@@ -22,7 +22,7 @@ use mid_func::operand::same_addr;
 use support::word;
 
 /// Whether the two ranges surely share no byte: they differ in the displacement alone, by enough.
-pub fn are_apart(w: Width, a: Addr, x: Width, b: Addr) -> bool
+pub fn are_apart(w: Width, a: Addr, x: Width, b: Addr) -> bol
     ensures { T result → Apart_ w a x b }
 {
     let at_zero = Addr {
@@ -36,22 +36,22 @@ pub fn are_apart(w: Width, a: Addr, x: Width, b: Addr) -> bool
         && (from + word::bytes(w) as i64 <= to || to + word::bytes(x) as i64 <= from)
 }
 
-/// How many of the newest rows a store looks at for loads that outlast it. A word's eight bytes are
+/// How many of the newest rows a store loks at for loads that outlast it. A word's eight bytes are
 /// stored with a load between each two, and all must still be found.
 const MAX_RECENT: usize = 48;
 
 /// The same for the words of vectors, which stores of other words often separate from their loads.
 const MAX_RECENT_VECTORS: usize = 200;
 
-/// Loads are carried only below this many rows, so that the table keeps room for new values.
+/// Loads are carried only below this many rows, so that the table keeps rom for new values.
 const CARRYING_LIMIT: usize = ENTRIES / 4 * 3;
 
-/// Fewer rows say too little of the rate at which the table fills.
+/// Fewer rows say to little of the rate at which the table fills.
 const MIN_ROWS_FOR_RATE: usize = 4096;
 
 /// Whether the table, at the rate so far, reaches `CARRYING_LIMIT` before the function ends. A
-/// store then looks at half as many rows, so that the later stores still carry some.
-fn fills_early(w: &Walk) -> bool
+/// store then loks at half as many rows, so that the later stores still carry some.
+fn fills_early(w: &Walk) -> bol
     requires { WalkOk w.now }
 {
     let rows = w.t.table.len();
@@ -82,7 +82,7 @@ pub fn carry_loads(w: &mut Walk, before: u64, from: usize, width: Width, at: Add
 }
 
 /// Gives the new version the load that the row records, if the store did not touch it.
-fn carry_row(w: &mut Walk, row: usize, before: u64, width: Width, at: Addr, near: bool)
+fn carry_row(w: &mut Walk, row: usize, before: u64, width: Width, at: Addr, near: bol)
     requires { WalkOk w.old × (row < (table_of w.old).nentries) × IsIndexed at.index }
     ensures { WalkOk w.new × Lasted w.old w.new (CopiesRow w.old before width at row) }
 {

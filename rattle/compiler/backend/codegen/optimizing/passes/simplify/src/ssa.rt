@@ -19,7 +19,7 @@ ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
 ghost { from Rattle.mid.types use Func };
 ghost { from Rattle.mid_flow.specs.Entries use EntriesFound };
 ghost { from Rattle.mid_flow.specs.Sets use LiveSized };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Bounds.Ssa use Lists, by_id, link_in };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
@@ -87,7 +87,7 @@ pub struct Tables {
     pub nlog: usize,
     /// The length of the log after the ancestor at each depth of the dominator tree.
     pub log_at_depth: [usize; BLOCKS],
-    pub full: bool,
+    pub full: bol,
     pub steady: steady::Marks,
 }
 
@@ -125,7 +125,7 @@ impl Tables {
 
     /// Only the name of a register that crosses from block to block is restored. A block that reads
     /// any other register writes it first, or it would cross.
-    fn set_name(&mut self, old: Reg, new: Reg, crosses: bool)
+    fn set_name(&mut self, old: Reg, new: Reg, crosses: bol)
         requires {
             (nb : ℕ) × (nr : ℕ) × (nw : ℕ) × Lists self.old nb nr nw × (nr ≤ REGS) × (old.id < nr)
         }
@@ -149,7 +149,7 @@ impl Tables {
 
 /// Writes `f` in SSA form to `out`, and to `eq` the names of the live registers at each block's
 /// start, once for all blocks where a register keeps one name. Returns false if a table had no
-/// room. The graph is unchanged.
+/// rom. The graph is unchanged.
 pub fn build<'a>(
     f: &'a Func,
     out: &'a mut Func,
@@ -157,9 +157,9 @@ pub fn build<'a>(
     t: &'a mut Tables,
     roles: &'a mut Roles,
     eq: &mut Equations,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Sized out.old
         × Analyzed a.old f.now
         × LiveSized a.old.live
@@ -232,7 +232,7 @@ fn reset(f: &Func, t: &mut Tables)
 
 impl Mark {
     /// Sets the mark, and returns whether it was not set by `id` before.
-    fn set_mark(&mut self, id: u32) -> bool
+    fn set_mark(&mut self, id: u32) -> bol
         ensures { (by_id self.new id ≡ true) × (result ≡ not (by_id self.old id)) }
     {
         if let Mark::By { id: last } = *self {
@@ -246,7 +246,7 @@ impl Mark {
 }
 
 /// The climb from a predecessor towards `idom[b]` also stops at the entry: `Dom::settle` may stop
-/// early, and leave a tree in which the climb would not meet `idom[b]`. It stops too where an
+/// early, and leave a tree in which the climb would not meet `idom[b]`. It stops to where an
 /// earlier climb for `b` has been.
 fn find_frontiers(a: &Analyses, t: &mut Tables)
     requires {
@@ -344,14 +344,14 @@ fn note_word(a: &Analyses, t: &mut Tables, word: usize)
 
 fn find_writers(a: &Analyses, t: &mut Tables)
     requires {
-        (f : Func) × Good f
+        (f : Func) × God f
         × Analyzed a.now f
         × EntriesFound a.now.live a.now.graph f
         × Lists t.old f.nblocks f.nregs 0
     }
     ensures {
         (f : Func)
-        → Good f
+        → God f
         → Analyzed a.now f
         → EntriesFound a.now.live a.now.graph f
         → Lists t.old f.nblocks f.nregs 0

@@ -7,47 +7,47 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from RattleIeee.Bits use hid, of_fields, ones, quiet, to_bits, top
 from RattleIeee.Float use Float, Format, binary32, binary64, down, emax, fin, inf, low, nan, prec
 from RattleIeee.Round use minus, odd, size
-from RattleSep.Proofs.Ieee.Class use Proper, fits, fits→Proper, prec-le-emax, two-le-prec, zero_exp
-from RattleSep.Proofs.Ieee.Digits use
+from RattleSep.Profs.Ieee.Class use Proper, fits, fits→Proper, prec-le-emax, two-le-prec, zero_exp
+from RattleSep.Profs.Ieee.Digits use
     as_minus, minus_val, size-gt, size-le, size-lt, size_exact, size_reaches
-from RattleSep.Proofs.Ieee.Exact use HasValue, odd_of_shifted, odd_sign
-from RattleSep.Proofs.Ieee.Fits use down_pos, odd-fits
-from RattleSep.Proofs.Ieee.Numbers use cond_no, lt_of_pow-lt, pow-add, pow_mono, pow_pos, shl_lt
+from RattleSep.Profs.Ieee.Exact use HasValue, odd_of_shifted, odd_sign
+from RattleSep.Profs.Ieee.Fits use down_pos, odd-fits
+from RattleSep.Profs.Ieee.Numbers use cond_no, lt_of_pow-lt, pow-add, pow_mono, pow_pos, shl_lt
 from RattleTriples.Tests use T
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use
     add-sub_of_le, div-eq_of_eq-mul_left, eq-or-lt_of_le, eq-zero-or-pos, lt_of_mul-lt-mul_right,
     mul-div_cancel, mul-le-mul_right, mul-lt-mul_of_pos_right, sub-add_cancel, zero-add
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.Logic use inl, inr
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
 
 -- The pattern with sign s, exponent's field x and digits' field t.
-abbrev pub pattern_of : Format → Bool → ℕ → ℕ → ℕ
+abbrev pub pattern_of : Format → Bol → ℕ → ℕ → ℕ
 pattern_of f s x t = cond s (top f) 0 + (x * hid f + t)
 
 abbrev pub InFields : Format → ℕ → ℕ → Type 0
 InFields f x t = (x ≤ ones f) × (t < hid f)
 
 -- What the digits t mean under an exponent's field of all ones.
-abbrev special : Format → Bool → ℕ → Float
+abbrev special : Format → Bol → ℕ → Float
 special f s t = cond (eqb t 0) (inf s) (nan s (leb (quiet f) t) (t % quiet f))
 
 pow-prec : (f : Format) → 2 ^ prec f ≡ 2 * hid f
 pow-prec binary32 = refl
 pow-prec binary64 = refl
 
-of_fields-ones : (f : Format) (s : Bool) (x t : ℕ) → x ≡ ones f → of_fields f s x t ≡ special f s t
+of_fields-ones : (f : Format) (s : Bol) (x t : ℕ) → x ≡ ones f → of_fields f s x t ≡ special f s t
 of_fields-ones binary32 _ _ _ same = rw same refl
 of_fields-ones binary64 _ _ _ same = rw same refl
 
-of_fields-normal : (f : Format) (s : Bool) (x t : ℕ)
+of_fields-normal : (f : Format) (s : Bol) (x t : ℕ)
     → suc x < ones f
     → of_fields f s (suc x) t ≡ odd (prec f) s (hid f + t) x (low f)
 of_fields-normal f _ x _ below = cond_no (eqb (suc x) (ones f)) _ _ grind_qf
 
 -- An exponent's field is 0, all ones, or between.
-by_range : (f : Format) (s : Bool) (t : ℕ) (P : ℕ → Float → Type 0)
+by_range : (f : Format) (s : Bol) (t : ℕ) (P : ℕ → Float → Type 0)
     → P 0 (odd (prec f) s t 0 (low f))
     → ((x : ℕ) → suc x < ones f → P (suc x) (odd (prec f) s (hid f + t) x (low f)))
     → P (ones f) (special f s t)
@@ -60,7 +60,7 @@ by_range f s t _ _ normal all_ones (suc x) within = elim (eq-or-lt_of_le within)
 ]
 
 -- The bits of q * 2 ^ k smallest values, where exactly k digits lie beyond the precision.
-to_bits-scaled : (f : Format) (v : Float) (s : Bool) (q k : ℕ)
+to_bits-scaled : (f : Format) (v : Float) (s : Bol) (q k : ℕ)
     → HasValue v s (q * 2 ^ k) (2 ^ low f)
     → size (q * 2 ^ k) - prec f ≡ k
     → to_bits f v ≡ pattern_of f s k q
@@ -70,14 +70,14 @@ to_bits-scaled f (fin _ _ e) _ q k value dropped =
     rw (div-eq_of_eq-mul_left (down_pos e) value.1, dropped, mul-div_cancel q (pow_pos k), value.0)
       (omega only)
 
-to_bits-special : (f : Format) (s : Bool) (t : ℕ)
+to_bits-special : (f : Format) (s : Bol) (t : ℕ)
     → t < hid f
     → to_bits f (special f s t) ≡ pattern_of f s (ones f) t
 to_bits-special _ _ zero _ = omega only
 to_bits-special binary32 _ (suc _) below = grind_qf
 to_bits-special binary64 _ (suc _) below = grind_qf
 
-special-fits : (f : Format) (s : Bool) (t : ℕ) → T (fits f (special f s t))
+special-fits : (f : Format) (s : Bol) (t : ℕ) → T (fits f (special f s t))
 unfolding fits
 special-fits _ _ zero = tt
 special-fits binary32 _ (suc _) = grind_qf
@@ -97,7 +97,7 @@ mod _ (f : Format) where
           (rw (← past) (shl_lt (prec f) k lead)))
 
   pub to_bits-of_fields :
-      (s : Bool) (x t : ℕ) → InFields f x t → to_bits f (of_fields f s x t) ≡ pattern_of f s x t
+      (s : Bol) (x t : ℕ) → InFields f x t → to_bits f (of_fields f s x t) ≡ pattern_of f s x t
   to_bits-of_fields s x t within =
       by_range f s t (λ y v. to_bits f v ≡ pattern_of f s y t)
         (to_bits-scaled f _ s t 0 (odd_sign (prec f) s t 0 (low f))
@@ -107,7 +107,7 @@ mod _ (f : Format) where
             (size_normal t k within.1)))
         (to_bits-special f s t within.1) x within.0
 
-  pub of_fields-fits : (s : Bool) (x t : ℕ) → InFields f x t → T (fits f (of_fields f s x t))
+  pub of_fields-fits : (s : Bol) (x t : ℕ) → InFields f x t → T (fits f (of_fields f s x t))
   of_fields-fits s x t within =
       by_range f s t (λ _ v. T (fits f v))
         (shifted-fits t 0 (omega only (within.1, pow-prec f))
@@ -119,15 +119,15 @@ mod _ (f : Format) where
       shifted-fits :
           (q k : ℕ) → q < 2 ^ prec f → k < 2 * emax f → T (fits f (odd (prec f) s q k (low f)))
       shifted-fits q k short near =
-          let room : prec f + k ≤ low f + suc (emax f) = omega only (near, two-le-prec f) in
+          let rom : prec f + k ≤ low f + suc (emax f) = omega only (near, two-le-prec f) in
           odd-fits f (prec f) s q k short (omega only short)
-            (omega only (shl_lt (prec f) k short, pow_mono room))
+            (omega only (shl_lt (prec f) k short, pow_mono rom))
 
 abbrev pub HasFields : Format → Float → Type 0
-HasFields f v = (s : Bool) × (x : ℕ) × (t : ℕ) × InFields f x t × (of_fields f s x t ≡ v)
+HasFields f v = (s : Bol) × (x : ℕ) × (t : ℕ) × InFields f x t × (of_fields f s x t ≡ v)
 
 -- A NaN's digits are its quiet digit over its payload.
-special_of_nan : (f : Format) (s q : Bool) (p : ℕ)
+special_of_nan : (f : Format) (s q : Bol) (p : ℕ)
     → T (fits f (nan s q p))
     → (cond q (quiet f) 0 + p < hid f) × (special f s (cond q (quiet f) 0 + p) ≡ nan s q p)
 unfolding fits
@@ -136,11 +136,11 @@ special_of_nan binary64 _ _ _ passes = grind_qf
 
 -- The fields of m * 2 ^ j smallest values. Below the hidden digit the exponent's field is 0, and
 -- otherwise m moves up until its leading digit is the hidden one.
-mod _ (f : Format) (s : Bool) (m j : ℕ) (is_odd : m % 2 ≡ 1) where
+mod _ (f : Format) (s : Bol) (m j : ℕ) (is_odd : m % 2 ≡ 1) where
   subnormal : size m + j < prec f → HasFields f (fin s m (minus j (low f)))
   subnormal short =
-      let room : size m + j ≤ prec f - 1 = omega only short in
-      (s, 0, m * 2 ^ j, (omega only, omega only (shl_lt (size m) j (size-lt m), pow_mono room)),
+      let rom : size m + j ≤ prec f - 1 = omega only short in
+      (s, 0, m * 2 ^ j, (omega only, omega only (shl_lt (size m) j (size-lt m), pow_mono rom)),
         rw (odd_of_shifted (prec f) s m j 0 (low f) is_odd (omega only short), zero-add j) refl)
 
   normal :
@@ -152,11 +152,11 @@ mod _ (f : Format) (s : Bool) (m j : ℕ) (is_odd : m % 2 ≡ 1) where
       let i = prec f - size m in
       let some : 0 < size m = size-gt m 0 (omega only is_odd) in
       let leading : 2 ^ (size m - 1) ≤ m = size_reaches m (size m - 1) (omega only some) in
-      let room : size m + i ≤ prec f = omega only short in
+      let rom : size m + i ≤ prec f = omega only short in
       let lead_at : size m - 1 + i ≡ prec f - 1 = omega only (short, some) in
       let above : hid f ≤ m * 2 ^ i = rw (← lead_at) (shl_le (size m - 1) i leading) in
       let below : m * 2 ^ i < 2 ^ prec f =
-        omega only (shl_lt (size m) i (size-lt m), pow_mono room) in
+        omega only (shl_lt (size m) i (size-lt m), pow_mono rom) in
       let near : size m - 1 + j < low f + suc (emax f) =
         lt_of_pow-lt _ _ (omega only (shl_le (size m - 1) j leading, finite)) in
       let inside : suc (j - i) < ones f = omega only (near, short, long, some, two-le-prec f) in
@@ -167,7 +167,7 @@ mod _ (f : Format) (s : Bool) (m j : ℕ) (is_odd : m % 2 ≡ 1) where
             sub-add_cancel {n = j} {m = i} (omega only long))
           refl)
 
-of_proper : (f : Format) (s : Bool) (m j : ℕ)
+of_proper : (f : Format) (s : Bol) (m j : ℕ)
     → Proper f m (minus j (low f))
     → HasFields f (fin s m (minus j (low f)))
 of_proper f s m j proper =

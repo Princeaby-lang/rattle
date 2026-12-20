@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The MIR that the specializer may look into. It borrows that, and writes each coroutine again.
+//! The MIR that the specializer may lok into. It borrows that, and writes each coroutine again.
 
 ghost { from Rattle.layout.specs.Types.Item use Item };
 ghost { from Rattle.specializer.specs.Keys use AllAre, HasEither };
@@ -9,7 +9,7 @@ ghost { from Rattle.specializer.specs.Library use IsItemFor };
 ghost { from Rattle.std_lemmas.specs.Maps use ContainsKey, get };
 ghost { from RattleLanguage.Options use is_some };
 ghost { from RattleLemmas.Options use IsNone };
-ghost { from native.Bool use eqb as nat_eq };
+ghost { from native.Bol use eqb as nat_eq };
 
 use base::{ItemId, Name};
 use layout::{Item, Items};
@@ -33,7 +33,7 @@ pub struct Defined<'a> {
     pub header: Option<&'a PackedFunction>,
     pub body: Option<&'a PackedFunction>,
     pub hint: Hint,
-    pub is_generic: bool,
+    pub is_generic: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -55,7 +55,7 @@ pub struct Shelf<'a> {
     /// An id that two items have.
     clash: Option<ItemId>,
     ghost plain: {
-        (id : ℕ) (item : Item) → get nat_eq items id ≡ Some item → (item.id ≡ id) × IsNone item.root
+        (id : ℕ) (item : Item) → get nat_eq items id ≡ Some item → (item.id ≡ id) × IsNone item.rot
     },
     ghost listed: { AllAre (HasEither functions declarations) ids },
     ghost stored: {
@@ -181,7 +181,7 @@ impl<'a> Shelf<'a> {
     pub fn extend(&mut self, loans: Vec<Loan<'a>>)
         ensures { IsShelf self.old → IsShelf self.new }
     {
-        self.make_room(&loans);
+        self.make_rom(&loans);
         for loan in loans {
             self.add_loan(loan);
         }
@@ -195,7 +195,7 @@ impl<'a> Shelf<'a> {
     }
 
     #[never_panics]
-    fn make_room(&mut self, loans: &[Loan<'a>])
+    fn make_rom(&mut self, loans: &[Loan<'a>])
         ensures { IsShelf self.old → IsShelf self.new }
     {
         let (mut functions, mut declarations, mut items) = (0usize, 0usize, 0usize);
@@ -266,8 +266,8 @@ where
     l >= 1,
     logic l
     ensures plain {
-        ((key : ℕ) (it : Item) → get nat_eq items.old key ≡ Some it → (it.id ≡ key) × IsNone it.root)
-        → (key : ℕ) (it : Item) → get nat_eq items.new key ≡ Some it → (it.id ≡ key) × IsNone it.root
+        ((key : ℕ) (it : Item) → get nat_eq items.old key ≡ Some it → (it.id ≡ key) × IsNone it.rot)
+        → (key : ℕ) (it : Item) → get nat_eq items.new key ≡ Some it → (it.id ≡ key) × IsNone it.rot
     }
     ensures each {
         ((key : ℕ) (it : Item) → get nat_eq items.old key ≡ Some it → IsItemFor key it)
@@ -368,7 +368,7 @@ impl<'s, 'a> Library<'s, 'a> {
     ghost { from RattleLemmas.Options use IfSome, IsSome };
     ghost { from RattleUsable.Conditions use Each };
 
-    /// Of the shelves below, only the generic and the inline bodies are looked into.
+    /// Of the shelves below, only the generic and the inline bodies are loked into.
     #[never_panics]
     pub fn new(own: &'s Shelf<'a>, below: Vec<&'s Shelf<'a>>, limits: CompilationConfig) -> Self
         ensures {
@@ -438,7 +438,7 @@ impl<'s, 'a> Library<'s, 'a> {
     }
 
     #[never_panics]
-    pub fn is_own(&self, id: ItemId) -> bool {
+    pub fn is_own(&self, id: ItemId) -> bol {
         is_on(self.own, id)
     }
 
@@ -513,7 +513,7 @@ impl<'s, 'a> Library<'s, 'a> {
 }
 
 #[never_panics]
-fn is_on(shelf: &Shelf<'_>, id: ItemId) -> bool {
+fn is_on(shelf: &Shelf<'_>, id: ItemId) -> bol {
     shelf.functions.contains_key(&id) || shelf.declarations.contains_key(&id)
 }
 

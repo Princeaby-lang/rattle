@@ -101,14 +101,14 @@ fn carried(out: &Func, v: &Values, flag: Operand) -> Option<Two>
     }
 }
 
-fn is_made(out: &Func, v: &Values, op: BinOp, a: Operand) -> bool
+fn is_made(out: &Func, v: &Values, op: BinOp, a: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a }
 {
     matches!(operands(out, v, op, a), Pair::Of { .. })
 }
 
 /// Whether the flag is the carry out of the sum `low`.
-fn leaves(out: &Func, v: &Values, flag: Operand, low: Operand) -> bool
+fn leaves(out: &Func, v: &Values, flag: Operand, low: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now flag × Live out.now low }
 {
     let Some(terms) = carried(out, v, flag) else {
@@ -117,8 +117,8 @@ fn leaves(out: &Func, v: &Values, flag: Operand, low: Operand) -> bool
     is_sum_of(out, v, low, terms)
 }
 
-/// Whether the two look to be the words of one number.
-fn belong(out: &Func, v: &Values, low: Operand, high: Operand) -> bool
+/// Whether the two lok to be the words of one number.
+fn belong(out: &Func, v: &Values, low: Operand, high: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now low × Live out.now high }
 {
     if let Pair::Of { x, y } = operands(out, v, BinOp::Add, high) {
@@ -128,7 +128,7 @@ fn belong(out: &Func, v: &Values, low: Operand, high: Operand) -> bool
         || (is_made(out, v, BinOp::Mul, low) && is_made(out, v, BinOp::MulHigh, high))
 }
 
-fn is_sum_of(out: &Func, v: &Values, sum: Operand, terms: Two) -> bool
+fn is_sum_of(out: &Func, v: &Values, sum: Operand, terms: Two) -> bol
     requires { Readable_ out.now v.now × Live out.now sum }
     ensures { T result → SumOf out.now v.now sum terms }
 {
@@ -196,7 +196,7 @@ fn summed(out: &Func, v: &Values, high: Operand) -> Option<Summed>
     with_carry(out, v, y, x)
 }
 
-/// How many sums a question looks through.
+/// How many sums a question loks through.
 const MAX_DEPTH: u32 = 3;
 
 const LEVELS: usize = MAX_DEPTH as usize;
@@ -328,7 +328,7 @@ fn most(out: &Func, v: &Values, of: Long) -> u128
 }
 
 /// Whether the two numbers add up to less than 2^128.
-fn fit(out: &Func, v: &Values, lows: Two, highs: Two) -> bool
+fn fit(out: &Func, v: &Values, lows: Two, highs: Two) -> bol
     requires {
         Readable_ out.now v.now
         × Live out.now lows.x
@@ -343,7 +343,7 @@ fn fit(out: &Func, v: &Values, lows: Two, highs: Two) -> bool
 }
 
 /// Whether `high` takes a carry with no wrap, so that it is not below `term`.
-fn stays_above(out: &Func, v: &Values, high: Operand, term: Operand) -> bool
+fn stays_above(out: &Func, v: &Values, high: Operand, term: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now high × Live out.now term }
     ensures { T result → StaysAbove out.now v.now high term }
 {
@@ -387,7 +387,7 @@ fn filling(out: &Func, v: &Values, a: Operand) -> Option<Operand>
 
 /// Whether the flag is 0 where `high` is equal to `full`. The high words then add up to all ones,
 /// and the flag is the carry of the low words of a sum that fits.
-fn leaves_no_room(out: &Func, v: &Values, high: Operand, full: Operand, flag: Operand) -> bool
+fn leaves_no_rom(out: &Func, v: &Values, high: Operand, full: Operand, flag: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now high × Live out.now full × Live out.now flag }
     ensures { T result → Clears out.now v.now high full flag }
 {
@@ -404,12 +404,12 @@ fn leaves_no_room(out: &Func, v: &Values, high: Operand, full: Operand, flag: Op
 }
 
 /// Whether the flag is 0 where the two words are equal.
-pub fn clears(out: &Func, v: &Values, a: Operand, b: Operand, flag: Operand) -> bool
+pub fn clears(out: &Func, v: &Values, a: Operand, b: Operand, flag: Operand) -> bol
     requires { Readable_ out.now v.now × Live out.now a × Live out.now b × Live out.now flag }
     ensures { T result → Clears out.now v.now a b flag }
 {
-    if leaves_no_room(out, v, a, b, flag) {
+    if leaves_no_rom(out, v, a, b, flag) {
         return true;
     }
-    leaves_no_room(out, v, b, a, flag)
+    leaves_no_rom(out, v, b, a, flag)
 }

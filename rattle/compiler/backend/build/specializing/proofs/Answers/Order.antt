@@ -8,30 +8,30 @@ from Rattle.codegen.specs.Lemmas.Joining use at_is_in, every_last
 from Rattle.codegen.specs.Lemmas.Lists use seen_next
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializing.crate.needs {𝓁} as goal
 from Rattle.specializing.specs.Lemmas.Ranking use has_inserted, still_has, still_waits
 from Rattle.specializing.specs.Lemmas.Working use still_in
 from Rattle.std_lemmas.specs.Lemmas.Comparisons use Decides-bytes_eq
-from RattleLemmas.Proofs.Rules use bounds, common_steps
+from RattleLemmas.Profs.Rules use bounds, common_steps
 from RattleLists.Cases use by_test
 from RattleLists.Members use in_front, in_front_or_last, last_is_in
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use take_of_length-le
-from std.Bool use false≢true
+from std.Bol use false≢true
 from std.List use List, Permᴰ, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub order-add_callees-loop-relocation-preserved :
-    goal.order-add_callees-loop-relocation-preserved-goal
-order-add_callees-loop-relocation-preserved known = elim known.after-match-target.branch [
+pub order-add_callees-lop-relocation-preserved :
+    goal.order-add_callees-lop-relocation-preserved-goal
+order-add_callees-lop-relocation-preserved known = elim known.after-match-target.branch [
   | inl way ↦ bridge.but (way.out-is 0) (
       simp way.out-is
         (record {
           each = λ it found. rw way.push.ensures.value (
-              in_front known.loop-relocation.out _ it
-                (known.loop-relocation.invariant.each it found));
+              in_front known.lop-relocation.out _ it
+                (known.lop-relocation.invariant.each it found));
         },
           refl))
   | inr way ↦ grind_qf
@@ -115,15 +115,15 @@ order-is_last-returns generics known = λ is_same. rw (← known.is_same.ensures
 pub order-ranks-index-preserved : goal.order-ranks-index-preserved-goal
 order-ranks-index-preserved known =
     let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
-    let index-loop = known.index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.index.invariant in
+    let index-holds = index-lop.holds in
     let index-steps : known.index.index-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let index-test = loops.counted_inside index-loop index-same index-steps in
+    let index-test = lops.counted_inside index-lop index-same index-steps in
     let index-item =
-      loops.counted_item index-loop index-same index-steps known.in-Some.field-0.now in
-    loops.counted_step index-loop index-steps λ made listed.
+      lops.counted_item index-lop index-same index-steps known.in-Some.field-0.now in
+    lops.counted_step index-lop index-steps λ made listed.
       let old = known.index.left in
       let new = known.borrow-insert.new in
       let item = known.in-Some.field-0.now in
@@ -147,11 +147,11 @@ order-ranks-index-preserved known =
 pub order-ranks-search-init : goal.order-ranks-search-init-goal
 order-ranks-search-init known =
     let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
-    let index-loop = known.index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.index.invariant in
+    let index-holds = index-lop.holds in
     let index-steps : known.index.index-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let index-test = loops.counted_ended index-loop index-same index-steps in
+    let index-test = lops.counted_ended index-lop index-same index-steps in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.len-2.ensures.value)
         (λ it listed.
@@ -168,12 +168,12 @@ pub order-ranks-search-preserved : goal.order-ranks-search-preserved-goal
 order-ranks-search-preserved known = elim known.after-match-remove.branch [
   | inl way ↦
       let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
-      let index-loop = known.index.invariant in
-      let index-holds = index-loop.holds in
-      let index-fits = loops.counted_fits index-loop index-same in
+      let index-lop = known.index.invariant in
+      let index-holds = index-lop.holds in
+      let index-fits = lops.counted_fits index-lop index-same in
       let index-steps : known.index.index-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
-      let index-test = loops.counted_ended index-loop index-same index-steps in
+      let index-test = lops.counted_ended index-lop index-same index-steps in
       λ it listed.
         let key = known.in-Some-pop.field-0 in
         let new = way.borrow-insert-in-Some.new in
@@ -202,12 +202,12 @@ order-ranks-search-preserved known = elim known.after-match-remove.branch [
           ])
   | inr way ↦
       let index-same : known.into_iter.result ≡ known.args.made.now = grind_qf in
-      let index-loop = known.index.invariant in
-      let index-holds = index-loop.holds in
-      let index-fits = loops.counted_fits index-loop index-same in
+      let index-lop = known.index.invariant in
+      let index-holds = index-lop.holds in
+      let index-fits = lops.counted_fits index-lop index-same in
       let index-steps : known.index.index-iterator ≡ [] =
         (rw known.in-None.is at known.next.ensures.value.lower).0 in
-      let index-test = loops.counted_ended index-loop index-same index-steps in
+      let index-test = lops.counted_ended index-lop index-same index-steps in
       λ it listed.
         let key = known.in-Some-pop.field-0 in
         let taken =
@@ -232,35 +232,35 @@ order-ranks-search-preserved known = elim known.after-match-remove.branch [
           ])
 ]
 
-pub order-with_ranks-loop-it-preserved : goal.order-with_ranks-loop-it-preserved-goal
-order-with_ranks-loop-it-preserved known =
-    let it-loop = known.loop-it.invariant in
-    let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
+pub order-with_ranks-lop-it-preserved : goal.order-with_ranks-lop-it-preserved-goal
+order-with_ranks-lop-it-preserved known =
+    let it-lop = known.lop-it.invariant in
+    let it-steps : known.lop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step it-loop it-steps (grind (usual, common_steps))
+    lops.yielded_step it-lop it-steps (grind (usual, common_steps))
 
 pub order-with_ranks-returns : goal.order-with_ranks-returns-goal
 order-with_ranks-returns known = search bounds
 
-pub order-without_ranks-loop-it-preserved : goal.order-without_ranks-loop-it-preserved-goal
-order-without_ranks-loop-it-preserved known =
-    let it-loop = known.loop-it.invariant in
-    let it-steps : known.loop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
+pub order-without_ranks-lop-it-preserved : goal.order-without_ranks-lop-it-preserved-goal
+order-without_ranks-lop-it-preserved known =
+    let it-lop = known.lop-it.invariant in
+    let it-steps : known.lop-it.it-iterator ≡ known.in-Some.field-0 ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step it-loop it-steps (grind (usual, common_steps))
+    lops.yielded_step it-lop it-steps (grind (usual, common_steps))
 
 pub order-without_ranks-returns : goal.order-without_ranks-returns-goal
 order-without_ranks-returns known = search bounds
 
-pub order-without_repeats-loop-entry-preserved :
-    goal.order-without_repeats-loop-entry-preserved-goal
-order-without_repeats-loop-entry-preserved generics known =
-    let entry-loop = known.loop-entry.invariant in
-    let entry-holds = entry-loop.holds in
-    let entry-steps : known.loop-entry.entry-iterator ≡ known.in-Some.field-0
+pub order-without_repeats-lop-entry-preserved :
+    goal.order-without_repeats-lop-entry-preserved-goal
+order-without_repeats-lop-entry-preserved generics known =
+    let entry-lop = known.lop-entry.invariant in
+    let entry-holds = entry-lop.holds in
+    let entry-steps : known.lop-entry.entry-iterator ≡ known.in-Some.field-0
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    loops.yielded_step entry-loop entry-steps
+    lops.yielded_step entry-lop entry-steps
       let added = known.add_unless_last.ensures in
         bridge.but known.len.result (
           simp known.len.ensures.value

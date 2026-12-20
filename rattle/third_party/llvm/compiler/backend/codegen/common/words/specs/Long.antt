@@ -21,10 +21,10 @@ from Rattle.o3_tracking.specs.Operations use whole
 use Rattle.o3_words.specs.Words
 from Rattle.o3_words.types use Int
 from RattleLanguage.Options use is_some as prelude-is_some
-from RattleLemmas.Widths use of_bool, sign_place
-from native.Bool use ltb
+from RattleLemmas.Widths use of_bol, sign_place
+from native.Bol use ltb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option as prelude-Option, none as None, some as Some
@@ -43,7 +43,7 @@ split n = halves (n % 2 ^ 64) (n / 2 ^ 64)
 abbrev pub joined : Halves → ℕ
 joined it = it.low + 2 ^ 64 * it.high
 
-abbrev pub word_type : (signed : Bool) → Int
+abbrev pub word_type : (signed : Bol) → Int
 word_type signed = record { width = Width.W64; signed = signed }
 
 abbrev pub widen : Int → ℕ → Halves
@@ -55,19 +55,19 @@ on_each_word operator x y = halves (whole operator x.low y.low) (whole operator 
 abbrev pub compare : (on_high on_low : Cond) → Halves → Halves → ℕ
 compare on_high on_low x y =
     cond (Words.test Cond.Eq Width.W64 x.high y.high)
-      (of_bool (Words.test on_low Width.W64 x.low y.low))
-      (of_bool (Words.test on_high Width.W64 x.high y.high))
+      (of_bol (Words.test on_low Width.W64 x.low y.low))
+      (of_bol (Words.test on_high Width.W64 x.high y.high))
 
 abbrev pub add : Halves → Halves → Halves
 add x y =
     let sums = on_each_word BinOp.Add x y in
-    let carry = of_bool (Words.is_less (word_type false) sums.low x.low) in
+    let carry = of_bol (Words.is_less (word_type false) sums.low x.low) in
     halves sums.low (whole BinOp.Add sums.high carry)
 
 abbrev pub subtract : Halves → Halves → Halves
 subtract x y =
     let differences = on_each_word BinOp.Sub x y in
-    let borrow = of_bool (Words.is_less (word_type false) x.low y.low) in
+    let borrow = of_bol (Words.is_less (word_type false) x.low y.low) in
     halves differences.low (whole BinOp.Sub differences.high borrow)
 
 abbrev pub multiply : Halves → Halves → Halves
@@ -88,7 +88,7 @@ shift_left x amount =
     let high = Words.funnel_shift (word_type false) true x.high x.low amount in
     by_amount amount (halves low high) (halves 0 low)
 
-abbrev pub shift_right : (signed : Bool) → Halves → (amount : ℕ) → Halves
+abbrev pub shift_right : (signed : Bol) → Halves → (amount : ℕ) → Halves
 shift_right signed x amount =
     let low = Words.funnel_shift (word_type false) false x.high x.low amount in
     let high = Words.shift_right (word_type signed) x.high amount in
@@ -96,7 +96,7 @@ shift_right signed x amount =
 
 -- ## Division
 
-unfoldable pub is_divisor : ℕ → Bool
+unfoldable pub is_divisor : ℕ → Bol
 is_divisor y = ltb 0 (y % 2 ^ 64)
 
 unfoldable pub over : ℕ → ℕ → ℕ
@@ -109,7 +109,7 @@ unfoldable pub with_digit : (top next : ℕ) → ℕ
 with_digit top next = whole BinOp.Or (whole BinOp.Shl top 32) next
 
 abbrev pub below : ℕ → ℕ → ℕ
-below x y = of_bool (Words.is_less (word_type false) x y)
+below x y = of_bol (Words.is_less (word_type false) x y)
 
 unfoldable pub corrected : (guess left owed divisor : ℕ) → ℕ
 corrected guess left owed divisor =
@@ -122,7 +122,7 @@ high_digit x = whole BinOp.Shr x 32
 abbrev pub low_digit : ℕ → ℕ
 low_digit x = whole BinOp.And x 0xFFFF_FFFF
 
-abbrev pub has_high_digit : ℕ → Bool
+abbrev pub has_high_digit : ℕ → Bol
 has_high_digit divisor = is_divisor (high_digit divisor)
 
 unfoldable pub digit : (top next divisor : ℕ) → ℕ
@@ -147,7 +147,7 @@ adjusted guess left bound divisor =
     let rest =
       cond (Words.is_less (word_type false) bound left) (whole BinOp.Add left divisor) left in
     whole BinOp.Add (whole BinOp.Sub guess (below bound left))
-      (of_bool (Words.test Cond.Uge Width.W64 rest divisor))
+      (of_bol (Words.test Cond.Uge Width.W64 rest divisor))
 
 unfoldable pub by_inverse : Halves → (divisor inverse : ℕ) → ℕ
 by_inverse x divisor inverse =
@@ -193,7 +193,7 @@ rough x y = by_inverse (dividend x y (upper x y) (places y)) (top_of y) (inverse
 unfoldable pub divided : Halves → (divisor : ℕ) → ℕ
 divided x divisor = (x.high % 2 ^ 64 * 2 ^ 64 + x.low % 2 ^ 64) / (divisor % 2 ^ 64) % 2 ^ 64
 
-unfoldable pub is_under : Halves → (divisor : ℕ) → Bool
+unfoldable pub is_under : Halves → (divisor : ℕ) → Bol
 is_under x divisor = ltb (x.high % 2 ^ 64) (divisor % 2 ^ 64)
 
 -- a divisor of one word divides what `upper` leaves as it stands
@@ -202,7 +202,7 @@ unshifted x y upper =
     halves (if_narrow y x.low (Words.funnel_shift (word_type false) false x.high x.low 1)) (
       if_narrow y (whole BinOp.Sub x.high (whole BinOp.Mul upper y.low)) (whole BinOp.Shr x.high 1))
 
-abbrev pub IsRough : (is_known : Bool) (x y : Halves) (upper places top value : ℕ) → Type 0
+abbrev pub IsRough : (is_known : Bol) (x y : Halves) (upper places top value : ℕ) → Type 0
 IsRough is_known x y upper places top value =
     (value ≡ divided (unshifted x y upper) (if_narrow y y.low top))
     ⊎ ((is_known ≡ true) × (value ≡ by_inverse (dividend x y upper places) top (inverse_of top)))
@@ -212,7 +212,7 @@ finished x y narrow places =
     let near = whole BinOp.Shr narrow.low (whole BinOp.Xor places 63) in
     halves (if_narrow y narrow.low (settled x y near)) (if_narrow y narrow.high 0)
 
-unfoldable pub is_long_divisor : Halves → Bool
+unfoldable pub is_long_divisor : Halves → Bol
 is_long_divisor y = is_divisor (whole BinOp.Or y.low y.high) && has_high_digit (top_of y)
 
 unfoldable pub natural_quotient : Halves → Halves → Halves
@@ -298,21 +298,21 @@ negated_by sign x =
 abbrev pub magnitude : Halves → Halves
 magnitude x = negated_by x.high x
 
-abbrev pub can_divide : (signed : Bool) → Halves → Bool
+abbrev pub can_divide : (signed : Bol) → Halves → Bol
 can_divide signed y = cond signed (is_long_divisor (magnitude y)) (is_long_divisor y)
 
-abbrev pub quotient : (signed : Bool) → Halves → Halves → Halves
+abbrev pub quotient : (signed : Bol) → Halves → Halves → Halves
 quotient true x y =
     negated_by (whole BinOp.Xor x.high y.high) (quick_quotient (magnitude x) (magnitude y))
 quotient false x y = quick_quotient x y
 
-abbrev pub remainder : (signed : Bool) → Halves → Halves → Halves
+abbrev pub remainder : (signed : Bol) → Halves → Halves → Halves
 remainder true x y = negated_by x.high (quick_remainder (magnitude x) (magnitude y))
 remainder false x y = quick_remainder x y
 
 -- ## Bits
 
-abbrev is_zero : ℕ → Bool
+abbrev is_zero : ℕ → Bol
 is_zero x = Words.test Cond.Eq Width.W64 x 0
 
 abbrev pub leading_zeros : Halves → Halves
@@ -341,7 +341,7 @@ reverse_bits x =
     halves (Words.reverse_bits (word_type false) x.high)
       (Words.reverse_bits (word_type false) x.low)
 
-abbrev pub other_if_less : (signed : Bool) (low high first other : Halves) → Halves
+abbrev pub other_if_less : (signed : Bol) (low high first other : Halves) → Halves
 other_if_less signed low high first other =
     let is_less = Words.test Cond.Ne Width.W8 (compare (Words.less signed) Cond.Ult low high) 0 in
     halves (cond is_less other.low first.low) (cond is_less other.high first.high)
@@ -365,17 +365,17 @@ natural_sum x y =
     (halves low high, whole BinOp.Or (below sum x.high) (below high sum))
 
 unfoldable pub signed_sum : Halves → Halves → Checked
-signed_sum x y = (add x y, of_bool (Words.differs_from_both (add x y).high x.high y.high))
+signed_sum x y = (add x y, of_bol (Words.differs_from_both (add x y).high x.high y.high))
 
 unfoldable pub natural_difference : Halves → Halves → Checked
 natural_difference x y = (subtract x y, compare Cond.Ult Cond.Ult x y)
 
 unfoldable pub signed_difference : Halves → Halves → Checked
 signed_difference x y =
-    (subtract x y, of_bool (Words.differs_from_both x.high y.high (subtract x y).high))
+    (subtract x y, of_bol (Words.differs_from_both x.high y.high (subtract x y).high))
 
 abbrev pub is_set : ℕ → ℕ
-is_set x = of_bool (Words.test Cond.Ne Width.W64 x 0)
+is_set x = of_bol (Words.test Cond.Ne Width.W64 x 0)
 
 unfoldable pub spills : Halves → Halves → ℕ
 spills x y = whole BinOp.Or (whole BinOp.And (is_set x.high) (is_set y.high)) (
@@ -393,9 +393,9 @@ signed_product x y =
     let product = negated_by sign size.0 in
     let is_turned = Words.is_less (word_type true) (whole BinOp.Xor product.high sign) 0 in
     let is_some = compare Cond.Ne Cond.Ne size.0 (halves 0 0) in
-    (product, whole BinOp.Or size.1 (whole BinOp.And (of_bool is_turned) is_some))
+    (product, whole BinOp.Or size.1 (whole BinOp.And (of_bol is_turned) is_some))
 
-abbrev pub checked : BinOp → (signed : Bool) → Halves → Halves → Checked
+abbrev pub checked : BinOp → (signed : Bol) → Halves → Halves → Checked
 checked BinOp.Add false = natural_sum
 checked BinOp.Add true = signed_sum
 checked BinOp.Sub false = natural_difference
@@ -415,14 +415,14 @@ extreme sign =
     halves (cond is_negative 0 18446744073709551615)
       (cond is_negative 9223372036854775808 9223372036854775807)
 
-abbrev pub bound : BinOp → (signed : Bool) → Halves → Halves → Halves
+abbrev pub bound : BinOp → (signed : Bol) → Halves → Halves → Halves
 bound BinOp.Sub false _ _ = halves 0 0
 bound _ false _ _ = halves 18446744073709551615 18446744073709551615
 bound BinOp.Add true x _ = extreme x.high
 bound BinOp.Sub true x _ = extreme x.high
 bound _ true x y = extreme (whole BinOp.Xor x.high y.high)
 
-unfoldable pub saturating : BinOp → (signed : Bool) → Halves → Halves → Halves
+unfoldable pub saturating : BinOp → (signed : Bol) → Halves → Halves → Halves
 saturating operator signed x y =
     let it = checked operator signed x y in
     let end = bound operator signed x y in
@@ -449,7 +449,7 @@ unfoldable pub scaled : Float → (short excess : ℕ) → ℕ
 scaled f short excess =
     whole BinOp.Add (signed_to_float f Size.S64 short) (whole BinOp.Shl excess (fraction_bits f))
 
-unfoldable pub to_float : (signed : Bool) → Float → Halves → Halves
+unfoldable pub to_float : (signed : Bol) → Float → Halves → Halves
 to_float false f x = halves (scaled f (to_odd x (excess x)) (excess x)) 0
 to_float true f x =
     let size = magnitude x in
@@ -475,7 +475,7 @@ abbrev pub infinity : Float → ℕ
 infinity Float.F32 = 0xFF00000000000000
 infinity Float.F64 = 0xFFE0000000000000
 
-abbrev pub either : Bool → (first other : Halves) → Halves
+abbrev pub either : Bol → (first other : Halves) → Halves
 either test first other = halves (cond test first.low other.low) (cond test first.high other.high)
 
 abbrev pub exponent_of : Float → (rest : ℕ) → ℕ
@@ -494,12 +494,12 @@ whole_part f rest =
       either (Words.is_less (word_type false) top exponent)
         (halves 18446744073709551615 18446744073709551615) moved)
 
-unfoldable pub with_sign : (signed : Bool) (sign : ℕ) → Halves → Halves
+unfoldable pub with_sign : (signed : Bol) (sign : ℕ) → Halves → Halves
 with_sign false sign size = either (Words.is_less (word_type true) sign 0) (halves 0 0) size
 with_sign true sign size =
     either (Words.is_less (word_type true) size.high 0) (extreme sign) (negated_by sign size)
 
-unfoldable pub from_float : (signed : Bool) → Float → (bits : ℕ) → Halves
+unfoldable pub from_float : (signed : Bol) → Float → (bits : ℕ) → Halves
 from_float signed f bits =
     let sign = whole BinOp.Shl bits (spare_bits f) in
     let rest = whole BinOp.Shl sign 1 in
@@ -508,17 +508,17 @@ from_float signed f bits =
 
 -- ## Operators
 
-abbrev pub wraps : Mode → Bool
+abbrev pub wraps : Mode → Bol
 wraps Mode.Strict = true
 wraps Mode.Wrapping = true
 wraps _ = false
 
-abbrev pub is_integral : Mode → Bool
+abbrev pub is_integral : Mode → Bol
 is_integral Mode.AnyNan = false
 is_integral _ = true
 
 -- The code declines any other.
-abbrev pub covers_binary : BinaryOp → Bool
+abbrev pub covers_binary : BinaryOp → Bol
 covers_binary (BinaryOp.Add mode) = is_integral mode
 covers_binary (BinaryOp.Sub mode) = is_integral mode
 covers_binary (BinaryOp.Mul mode) = is_integral mode
@@ -537,7 +537,7 @@ abbrev pub compared : (on_high on_low : prelude-Option Cond) → Halves → Halv
 compared (Some on_high) (Some on_low) x y = halves (compare on_high on_low x y) 0
 compared _ _ _ _ = halves 0 0
 
-abbrev pub binary : BinaryOp → (signed : Bool) → Halves → Halves → Halves
+abbrev pub binary : BinaryOp → (signed : Bol) → Halves → Halves → Halves
 binary (BinaryOp.Add Mode.Saturating) signed x y = saturating BinOp.Add signed x y
 binary (BinaryOp.Sub Mode.Saturating) signed x y = saturating BinOp.Sub signed x y
 binary (BinaryOp.Mul Mode.Saturating) signed x y = saturating BinOp.Mul signed x y
@@ -556,12 +556,12 @@ binary (BinaryOp.Shr _) signed x y = shift_right signed x y.low
 binary operator signed x y =
     compared (Words.condition operator signed) (Words.condition operator false) x y
 
-abbrev pub can_operate : BinaryOp → (signed : Bool) → Halves → Bool
+abbrev pub can_operate : BinaryOp → (signed : Bol) → Halves → Bol
 can_operate (BinaryOp.Div _) signed y = can_divide signed y
 can_operate (BinaryOp.Rem _) signed y = can_divide signed y
 can_operate _ _ _ = true
 
-abbrev pub covers_unary : UnaryOp → Bool
+abbrev pub covers_unary : UnaryOp → Bol
 covers_unary UnaryOp.Neg = true
 covers_unary UnaryOp.Not = true
 covers_unary (UnaryOp.Abs mode) = wraps mode
@@ -593,7 +593,7 @@ mod _ (int : Int) where
   abbrev pub overflowing : BinOp → ℕ → ℕ → Halves
   overflowing operator x y =
       halves (Words.truncate int.width (Words.in_a_word int operator x y))
-        (of_bool (Words.overflows int operator x y))
+        (of_bol (Words.overflows int operator x y))
 
   abbrev pub carrying : BinOp → (first : Halves) (carry : ℕ) → Halves
   carrying operator first carry =
@@ -625,7 +625,7 @@ mod _ (int : Int) where
   wide WideOp.OverflowingMul = with_overflow BinOp.Mul
   wide _ = widening_mul
 
-abbrev pub covers_wide : WideOp → Bool
+abbrev pub covers_wide : WideOp → Bol
 covers_wide WideOp.WideningCarrylessMul = false
 covers_wide _ = true
 

@@ -4,7 +4,7 @@
 //! An abbreviation's twin and the cache. Which parameters a twin keeps is stored nowhere: a mention from inside the block lists the
 //! question whether the twin's name is taken, a read of the abbreviation's body and one of the twin's interface. So when an edit changes the twin's body or
 //! the parameters that it keeps, gives the abbreviation a twin or takes it away, or changes the block's own parameters, whoever mentions the
-//! abbreviation has to be looked at again: in its file, in another, and two steps away.
+//! abbreviation has to be loked at again: in its file, in another, and two steps away.
 //! Here one cache goes through a row of such edits, and after each the report with the cache is held to a report without.
 
 mod common;
@@ -71,7 +71,7 @@ far-whatever-it-is = forget (whatever-it-is zero (mkW zero) zero)
 ";
 
 /// Of each declaration of the three modules: its name, its status, the kernel's record of it, its steps, and the names of its auxiliary definitions.
-fn rows(dir: &Path, with_the_cache: bool) -> Vec<[String; 5]> {
+fn rows(dir: &Path, with_the_cache: bol) -> Vec<[String; 5]> {
     let mut rows = Vec::new();
     for file in ["src/A.antt", "src/B.antt", "src/C.antt"] {
         let mut antt = Command::new(common::antt_program());

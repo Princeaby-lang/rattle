@@ -61,16 +61,16 @@ use std::sync::Arc;
 /// hold it to [`antt_text::print::Printer::scope`] on the same facts.
 pub struct LiveScope<'g> {
     taken: Names,
-    floor: usize,
+    flor: usize,
     /// whether a name is a global's (a binder never displays one: it takes the next suffix)
-    global: Box<dyn Fn(&str) -> bool + 'g>,
+    global: Box<dyn Fn(&str) -> bol + 'g>,
     /// whether a name is how an item of the module being checked is written inside it, or is one that a `use` line of its header brings,
     /// or one that an `open` line brought and that is in force, or a part of the name of an operator in scope, or a word that would be read as a section of one that is an item: an own name. Such a name is kept from
     /// every binder but the one that is WRITABLE by it: that binder really hides the item in the source, keeps its
     /// written name, and the item is told apart instead (an opened field is then written as a projection)
-    own: Box<dyn Fn(&str) -> bool + 'g>,
+    own: Box<dyn Fn(&str) -> bol + 'g>,
     /// whether the declaration's text binds a name somewhere, or writes it as a pattern's label. The binder may be in the context under another name, as one of the signature's that the clause renames.
-    bound: Box<dyn Fn(&str) -> bool + 'g>,
+    bound: Box<dyn Fn(&str) -> bol + 'g>,
     /// by name, the runs `[from, to)` of suffixes under which it was found bound ([`LiveScope::past_the_bound`])
     bound_runs: std::cell::RefCell<Map<Arc<str>, std::collections::BTreeMap<u64, u64>>>,
     /// the names that the text binds here with no level ([`LiveScope::hold`]), each once, oldest first
@@ -98,11 +98,11 @@ pub struct LiveScope<'g> {
     extensions: Map<Arc<str>, Vec<Arc<str>>>,
     /// after [`LiveScope::end_batch`]: names are no longer logged for undo (a scope built in one
     /// batch is never restored; pops re-decide what they affect)
-    settled: bool,
+    settled: bol,
     /// the next surface-slot sequence number ([`LiveBinder::age`])
     next_age: u64,
     /// per level: whether the last recompute made it the WRITABLE holder of its hint
-    writable: Vec<bool>,
+    writable: Vec<bol>,
     /// per level: the global's name it is displayed by and holds reserved on its account, if any
     /// (a shown binder named like a global keeps that name, and so its suffixed readings, from
     /// every other binder: the rule's reserved names)
@@ -110,7 +110,7 @@ pub struct LiveScope<'g> {
     /// `antt_text::copy::Variables::is_found_again`
     pub found_again: Arc<[antt_text::copy::Found]>,
     /// `antt_text::copy::Variables::faces_bear_on_instances`
-    pub faces_bear: bool,
+    pub faces_bear: bol,
     /// `antt_text::copy::Variables::stands_under_a_face`
     pub under_a_face: Vec<TmId>,
 }
@@ -124,12 +124,12 @@ pub type Beside<'a> = (&'a [Arc<str>], antt_text::copy::Written<'a>);
 /// meanwhile.
 struct Known<'a> {
     slots: &'a [LiveSlot],
-    writable: &'a [bool],
+    writable: &'a [bol],
     /// by level: what is printed is part of a record that has a line for the binder, with its name and its type
     /// ([`LiveScope::print_prefixes`]). Empty where there is no such record
-    listed: &'a [bool],
+    listed: &'a [bol],
     found_again: &'a [antt_text::copy::Found],
-    faces_bear: bool,
+    faces_bear: bol,
     under_a_face: &'a [TmId],
 }
 
@@ -151,7 +151,7 @@ impl Later {
 }
 
 impl antt_text::copy::Variables for Known<'_> {
-    fn written(&self, lvl: usize, name: &str) -> bool {
+    fn written(&self, lvl: usize, name: &str) -> bol {
         // (a print names a binder by the one name that the scope has settled for it, which is the name that its line shows)
         self.listed.get(lvl) == Some(&true)
             || LiveScope::written_by_in(self.slots, self.writable, lvl, name)
@@ -161,23 +161,23 @@ impl antt_text::copy::Variables for Known<'_> {
         self.slots.get(lvl)?.b.record
     }
 
-    fn cannot_be_written(&self, lvl: usize) -> bool {
+    fn cannot_be_written(&self, lvl: usize) -> bol {
         self.writable.get(lvl) != Some(&true) || self.slots[lvl].b.applied_only
     }
 
-    fn is_an_instance(&self, lvl: usize) -> bool {
+    fn is_an_instance(&self, lvl: usize) -> bol {
         (self.slots.get(lvl)).is_some_and(|slot| slot.b.instance == Some(true))
     }
 
-    fn is_found_again(&self, it: &antt_text::copy::Found) -> bool {
+    fn is_found_again(&self, it: &antt_text::copy::Found) -> bol {
         self.found_again.contains(it)
     }
 
-    fn faces_bear_on_instances(&self) -> bool {
+    fn faces_bear_on_instances(&self) -> bol {
         self.faces_bear
     }
 
-    fn stands_under_a_face(&self, t: TmId) -> bool {
+    fn stands_under_a_face(&self, t: TmId) -> bol {
         self.under_a_face.contains(&t)
     }
 
@@ -193,7 +193,7 @@ impl antt_text::copy::Variables for Known<'_> {
 /// One claim of a spelling ([`LiveScope::claims`]): its age (the surface slot's sequence number);
 /// the claiming binder's level, reversed so that of two claims of one age the OUTER binder's
 /// sorts later; and whether the spelling is the binder's own current name (else one it shadows).
-type Claim = (u64, std::cmp::Reverse<usize>, bool);
+type Claim = (u64, std::cmp::Reverse<usize>, bol);
 
 #[derive(Clone)]
 struct LiveSlot {
@@ -210,18 +210,18 @@ pub struct LiveBinder {
     pub hint: Arc<str>,
     /// `hint` is the binder's own written name (the reader can write it by that name unless an
     /// inner binder is written the same, or the surface numbering in force leaves it out)
-    pub written: bool,
+    pub written: bol,
     /// it has a name of its own worth listing even when not writable (a declared name that is
     /// not `_`, and not a definition only the compiler can name)
-    pub proper: bool,
+    pub proper: bol,
     /// left out of display (a match has superseded it)
-    pub hidden: bool,
+    pub hidden: bol,
     /// the name that it was declared by would mean something else when pasted, as a rule a signature's argument; counts only where `hint` is not written
-    pub gives_way: bool,
+    pub gives_way: bol,
     /// The reader writes it by `hint`, but only applied: it is a function being defined, in a reading of its clause in which the function is a variable, and a function
     /// names itself only in a call. It holds its name as any written binder does. Where a variable would stand alone, as among a metavariable's arguments, it counts as
     /// one that cannot be written ([`LiveScope::writable`]).
-    pub applied_only: bool,
+    pub applied_only: bol,
     /// of such a function: the positions of its signature, if one of them is implicit (`antt_text::copy::Variables::telescope`); no name hangs on it
     pub telescope: Option<Arc<[antt_text::copy::Position]>>,
     /// when its written name was given (a surface slot's sequence number, assigned by the scope:
@@ -236,10 +236,10 @@ pub struct LiveBinder {
     /// scope that was built for a goal's record also a whole type ([`LiveScope::tell_the_record`]) (`antt_text::copy::Variables::record`); no name hangs on it
     pub record: Option<antt_text::copy::TypeHead>,
     /// its type was a metavariable when the binder was made: `record` may be told once that is solved; no name hangs on it
-    pub waits: bool,
+    pub waits: bol,
     pub kind: crate::elab::LevelKind,
     /// of an instance variable: `antt_text::copy::Variables::is_an_instance`
-    pub instance: Option<bool>,
+    pub instance: Option<bol>,
     /// it is a `let` that is defined as this part of an earlier variable (`antt_text::copy::Variables::let_of`)
     pub part_of: Option<Arc<antt_text::copy::PartOf>>,
 }
@@ -259,12 +259,12 @@ impl<'g> LiveScope<'g> {
     /// whether a name is a global's (no binder displays one).
     pub fn new(
         level_names: &[Arc<str>],
-        global: Box<dyn Fn(&str) -> bool + 'g>,
-        own: Box<dyn Fn(&str) -> bool + 'g>,
+        global: Box<dyn Fn(&str) -> bol + 'g>,
+        own: Box<dyn Fn(&str) -> bol + 'g>,
     ) -> LiveScope<'g> {
         let taken = Names::of_levels(level_names);
         LiveScope {
-            floor: taken.len(),
+            flor: taken.len(),
             taken,
             global,
             own,
@@ -290,7 +290,7 @@ impl<'g> LiveScope<'g> {
     }
 
     /// With [`Self::bound`].
-    pub fn in_a_text_that_binds(self, bound: Box<dyn Fn(&str) -> bool + 'g>) -> LiveScope<'g> {
+    pub fn in_a_text_that_binds(self, bound: Box<dyn Fn(&str) -> bol + 'g>) -> LiveScope<'g> {
         LiveScope { bound, ..self }
     }
 
@@ -301,11 +301,11 @@ impl<'g> LiveScope<'g> {
 
     /// The display name of the binder at level `lvl` (`‹hidden›` if it has none).
     pub fn name(&self, lvl: usize) -> &str {
-        &self.taken[self.floor + lvl]
+        &self.taken[self.flor + lvl]
     }
 
     /// Whether the binder at `lvl` currently has a name (writable here, or proper; not hidden).
-    pub fn shown(&self, lvl: usize) -> bool {
+    pub fn shown(&self, lvl: usize) -> bol {
         let b = &self.slots[lvl].b;
         !b.hidden && (self.owns_its_name(lvl) || b.proper)
     }
@@ -339,17 +339,17 @@ impl<'g> LiveScope<'g> {
     }
 
     /// Whether the binder at `lvl` is the one the reader writes by its name here, and can write alone ([`LiveBinder::applied_only`]).
-    pub fn writable(&self, lvl: usize) -> bool {
+    pub fn writable(&self, lvl: usize) -> bol {
         self.owns_its_name(lvl) && !self.slots[lvl].b.applied_only
     }
 
     /// Whether the binder at `lvl` is the one the reader writes by its name here.
-    fn owns_its_name(&self, lvl: usize) -> bool {
+    fn owns_its_name(&self, lvl: usize) -> bol {
         self.writable.get(lvl).copied().unwrap_or(false)
     }
 
     /// [`LiveBinder::instance`] of the binder at `lvl`.
-    pub fn instance(&self, lvl: usize) -> Option<bool> {
+    pub fn instance(&self, lvl: usize) -> Option<bol> {
         self.slots[lvl].b.instance
     }
 
@@ -371,12 +371,12 @@ impl<'g> LiveScope<'g> {
     /// Whether `name` is the very name that the reader writes the binder at `lvl` by (`antt_text::copy::Written`): the binder is
     /// [`Self::writable`], and `name` is a name that it was written by. A writable binder whose written name is kept from it (a
     /// global's, the library's) is displayed with a suffix, which is the display's own.
-    pub fn written_by(&self, lvl: usize, name: &str) -> bool {
+    pub fn written_by(&self, lvl: usize, name: &str) -> bol {
         Self::written_by_in(&self.slots, &self.writable, lvl, name)
     }
 
     /// [`Self::written_by`], of the fields that it reads: a print holds `taken` meanwhile.
-    fn written_by_in(slots: &[LiveSlot], writable: &[bool], lvl: usize, name: &str) -> bool {
+    fn written_by_in(slots: &[LiveSlot], writable: &[bol], lvl: usize, name: &str) -> bol {
         writable.get(lvl) == Some(&true)
             && (*slots[lvl].b.hint == *name
                 || (slots[lvl].b.shadows.iter()).any(|(written, _)| **written == *name))
@@ -401,8 +401,8 @@ impl<'g> LiveScope<'g> {
         }
     }
 
-    /// Whether [`Self::hold`] took its written name from the binder at `lvl`.
-    pub fn lost_its_name(&self, lvl: usize) -> bool {
+    /// Whether [`Self::hold`] tok its written name from the binder at `lvl`.
+    pub fn lost_its_name(&self, lvl: usize) -> bol {
         self.lost.contains(&lvl)
     }
 
@@ -416,12 +416,12 @@ impl<'g> LiveScope<'g> {
         hinted.copied().filter(would).collect()
     }
 
-    fn gives_way(&self, lvl: usize) -> bool {
+    fn gives_way(&self, lvl: usize) -> bol {
         let b = &self.slots[lvl].b;
         b.gives_way && !b.written
     }
 
-    fn own_or_held(&self, name: &str) -> bool {
+    fn own_or_held(&self, name: &str) -> bol {
         (self.own)(name) || self.held.iter().any(|it| **it == *name)
     }
 
@@ -435,7 +435,7 @@ impl<'g> LiveScope<'g> {
 
     /// A binder that can never take a name (not written, not proper: an anonymous `_`) stays
     /// out of the indexes — it is named only when a print mentions it, after everything.
-    fn indexed(b: &LiveBinder) -> bool {
+    fn indexed(b: &LiveBinder) -> bol {
         b.written || b.proper || !b.shadows.is_empty()
     }
 
@@ -639,28 +639,28 @@ impl<'g> LiveScope<'g> {
     /// before and after a change, its namesakes outside it stand (the rule decides it first and
     /// the others outermost first, each past the names already taken).
     fn plain_owned(&self, key: &Arc<str>) -> Option<usize> {
-        let p = self.taken.holder(key)?.checked_sub(self.floor)?;
+        let p = self.taken.holder(key)?.checked_sub(self.flor)?;
         (p < self.slots.len() && self.owns_its_name(p)).then_some(p)
     }
 
     /// Whether the plain spelling `key` is kept from this family's claimant by something outside
     /// it: a global, a level parameter, a reservation (then even the claimant is suffixed, and
     /// the order of its namesakes matters from the outermost).
-    fn plain_kept(&self, key: &Arc<str>) -> bool {
+    fn plain_kept(&self, key: &Arc<str>) -> bol {
         self.kept(key) || self.taken_outside(key)
     }
 
     /// Whether `name` is a global's, which is kept from every binder, or an own name ([`Self::own`]), which is kept from every binder
     /// but the one that is writable by it. (Also asked where the question is only what a change may affect: for that
-    /// one binder the answer is too wide there, which costs a re-decision and no more.)
-    fn kept(&self, name: &str) -> bool {
+    /// one binder the answer is to wide there, which costs a re-decision and no more.)
+    fn kept(&self, name: &str) -> bol {
         self.concerns_a_binder(name) && ((self.global)(name) || self.own_or_held(name))
     }
 
     /// Whether the display need ask [`Self::global`] and [`Self::own`] about `name`. A bare name: always; no other module's edit can move the answer. A dotted name: only if a binder of
     /// this scope has that very hint (`mlib.M.c`, an eliminator's method for the constructor `lib.M.c`; `f.@generated`, a host's generated function, while its clauses are read). The dotted
     /// names that a print spells, `lib.M.f'`, are taken by no binder, so asking would only tie the declaration's record and its module's checked file to another module.
-    fn concerns_a_binder(&self, name: &str) -> bool {
+    fn concerns_a_binder(&self, name: &str) -> bol {
         let hinted = |key: Arc<str>| self.by_hint.get(&key).is_some_and(|v| !v.is_empty());
         !name.contains('.') || hinted(Self::key(&Arc::from(name)))
     }
@@ -668,7 +668,7 @@ impl<'g> LiveScope<'g> {
     /// Whether `name` is taken by something that is not a binder of this scope displaying it
     /// (a level parameter, a reservation — quiet, or a print's fixed name): by count, so a name
     /// both displayed by a binder and reserved still reads as taken outside.
-    fn taken_outside(&self, name: &str) -> bool {
+    fn taken_outside(&self, name: &str) -> bol {
         self.taken.count_of(name) > u32::from(self.taken.holder(name).is_some())
     }
 
@@ -683,7 +683,7 @@ impl<'g> LiveScope<'g> {
 
     /// The binder holding the NEWEST claim of `key` below `below`, by its current
     /// name or one it shadows (the one the surface scope resolves the spelling to).
-    fn newest_claimant(&self, key: &Arc<str>, below: usize) -> Option<(usize, bool)> {
+    fn newest_claimant(&self, key: &Arc<str>, below: usize) -> Option<(usize, bol)> {
         // from the newest claim down (`claims`): the first whose binder is below `below`,
         // nearly always the very newest
         self.claims
@@ -697,8 +697,8 @@ impl<'g> LiveScope<'g> {
     /// [`Self::newest_claimant`] computed by scanning every binder of the family; the tests hold
     /// the index to it.
     #[cfg(test)]
-    fn newest_claimant_by_scan(&self, key: &Arc<str>, below: usize) -> Option<(usize, bool)> {
-        let mut best: Option<(u64, usize, bool)> = None;
+    fn newest_claimant_by_scan(&self, key: &Arc<str>, below: usize) -> Option<(usize, bol)> {
+        let mut best: Option<(u64, usize, bol)> = None;
         for &l in self.by_hint.get(key)? {
             if l >= below {
                 continue;
@@ -735,7 +735,7 @@ impl<'g> LiveScope<'g> {
         let was_written = self.slots[lvl].b.written;
         let popped_keys = Self::keys(&self.slots[lvl].b);
         // the name it gives up (maybe not its hint: primed, or apart from a global)
-        let shown_as: Arc<str> = self.taken[self.floor + lvl].clone();
+        let shown_as: Arc<str> = self.taken[self.flor + lvl].clone();
         // (its own renames and everything recomputed since: `Names::pop` rolls back to its push)
         self.taken.pop();
         // the binder leaves the indexes BEFORE anything is recomputed, so no closure reaches a
@@ -778,7 +778,7 @@ impl<'g> LiveScope<'g> {
         }
     }
 
-    /// New facts for level `lvl` (a name for it arrived later, an inner binder took its name
+    /// New facts for level `lvl` (a name for it arrived later, an inner binder tok its name
     /// away, it was hidden): whoever that affects — under the old hint and the new — is
     /// re-decided.
     pub fn assign(&mut self, lvl: usize, b: &LiveBinder) {
@@ -829,7 +829,7 @@ impl<'g> LiveScope<'g> {
     }
 
     /// Settle everything touched since [`Self::begin_batch`], once; what was settled is then the
-    /// scope's floor — popping a binder afterward undoes nothing of it, and re-decides only what
+    /// scope's flor — popping a binder afterward undoes nothing of it, and re-decides only what
     /// that binder's leaving affects.
     pub fn end_batch(&mut self) {
         let Some(names) = self.batch.take() else {
@@ -859,7 +859,7 @@ impl<'g> LiveScope<'g> {
         self.touch_levels_with(names, &[], own);
     }
 
-    /// As [`Self::touch`], with `extra` levels re-decided too (a binder whose facts changed so
+    /// As [`Self::touch`], with `extra` levels re-decided to (a binder whose facts changed so
     /// that it left the indexes still has a name to give up).
     fn touch_levels(&mut self, names: &[Arc<str>], extra: &[usize]) {
         self.touch_levels_with(names, extra, None);
@@ -878,7 +878,7 @@ impl<'g> LiveScope<'g> {
         // (a binder re-decided outside the indexes gives its name up: that spelling is touched)
         let mut names: Vec<Arc<str>> = names.to_vec();
         for &l in extra {
-            let cur: Arc<str> = self.taken[self.floor + l].clone();
+            let cur: Arc<str> = self.taken[self.flor + l].clone();
             if &*cur != "‹hidden›" {
                 names.push(cur);
             }
@@ -980,7 +980,7 @@ impl<'g> LiveScope<'g> {
 
     /// A spelling something is decided on: a binder is hinted so, or it is a global's or a
     /// level parameter's name.
-    fn live(&self, h: &str) -> bool {
+    fn live(&self, h: &str) -> bol {
         // (hinted, a global's, or taken outside the binders — a level parameter's name, one
         // reserved; not a name some binder merely displays: nothing is decided on that)
         self.by_hint.get(h).is_some_and(|v| !v.is_empty()) || self.kept(h) || self.taken_outside(h)
@@ -1038,7 +1038,7 @@ impl<'g> LiveScope<'g> {
                                     self.slots[l].b.proper
                                         || Some(l) == claimant
                                         || self.writable[l]
-                                        || &*self.taken[self.floor + l] != "‹hidden›"
+                                        || &*self.taken[self.flor + l] != "‹hidden›"
                                         || self.reserved[l].is_some()
                                 })
                                 .collect()
@@ -1056,7 +1056,7 @@ impl<'g> LiveScope<'g> {
             // are, or extend
             let held: Vec<Arc<str>> = here
                 .iter()
-                .map(|&l| self.taken[self.floor + l].clone())
+                .map(|&l| self.taken[self.flor + l].clone())
                 .filter(|n| &**n != "‹hidden›")
                 .collect();
             let mut names: Vec<Arc<str>> = match here.is_empty() {
@@ -1087,7 +1087,7 @@ impl<'g> LiveScope<'g> {
                 || self
                     .taken
                     .holder(&h)
-                    .is_some_and(|p| p < self.floor || !here.contains(&(p - self.floor)));
+                    .is_some_and(|p| p < self.flor || !here.contains(&(p - self.flor)));
             if (here.len() >= 2 || (!here.is_empty() && plain_elsewhere))
                 && let Some(exts) = self.extensions.get(&h)
             {
@@ -1195,9 +1195,9 @@ impl<'g> LiveScope<'g> {
                 self.reserved[l] = want;
             }
         }
-        let floor = self.floor;
-        let clear: Vec<usize> = levels.iter().map(|&l| floor + l).collect();
-        let order: Vec<usize> = order.iter().map(|&l| floor + l).collect();
+        let flor = self.flor;
+        let clear: Vec<usize> = levels.iter().map(|&l| flor + l).collect();
+        let order: Vec<usize> = order.iter().map(|&l| flor + l).collect();
         let slots = &self.slots;
         let (global, bound, writable) = (&self.global, &self.bound, &self.writable);
         let own = |n: &str| (self.own)(n) || self.held.iter().any(|it| **it == *n);
@@ -1209,16 +1209,16 @@ impl<'g> LiveScope<'g> {
                 return names[i].clone();
             }
             let hint = shown_by
-                .get(&(i - floor))
-                .unwrap_or(&slots[i - floor].b.hint);
+                .get(&(i - flor))
+                .unwrap_or(&slots[i - flor].b.hint);
             // (an own item's name is this binder's to take only if it is the very name that the binder is writable
             // by: a suffix that it is given instead, `n'` for an `n` that is kept from it, is no such name)
-            let by = writable[i - floor].then_some(&**hint);
-            if by.is_some() && !global(hint) && names.held_by_a_level_alone(floor, hint) {
+            let by = writable[i - flor].then_some(&**hint);
+            if by.is_some() && !global(hint) && names.held_by_a_level_alone(flor, hint) {
                 return hint.clone();
             }
             let plain = Self::key(hint);
-            let b = &slots[i - floor].b;
+            let b = &slots[i - flor].b;
             let for_another = |n: &str| match *plain == *n {
                 true => b.gives_way && !b.written,
                 false => bound(n),
@@ -1237,7 +1237,7 @@ impl<'g> LiveScope<'g> {
     /// suffix).
     pub(crate) fn fresh_in(
         names: &Names,
-        kept: &dyn Fn(&str) -> bool,
+        kept: &dyn Fn(&str) -> bol,
         hint: &Arc<str>,
     ) -> Arc<str> {
         let base = Names::base_of(hint.clone());
@@ -1281,7 +1281,7 @@ impl<'g> LiveScope<'g> {
         for l in from..=innermost {
             if !self.shown(l) {
                 let name = self.fresh_for(&self.slots[l].b);
-                self.taken.rename(self.floor + l, name);
+                self.taken.rename(self.flor + l, name);
             }
         }
     }
@@ -1314,7 +1314,7 @@ impl<'g> LiveScope<'g> {
     /// Whether `name` is an own name ([`Self::own`]) and a binder of this scope is writable by it: the binder keeps the name, and
     /// whoever prints the item for a reader at this scope's depth writes it whole (an opened field: as a projection; what the header
     /// brings: whole, or behind a qualifier).
-    fn hidden_by_a_written_binder(&self, name: &Arc<str>) -> bool {
+    fn hidden_by_a_written_binder(&self, name: &Arc<str>) -> bol {
         self.concerns_a_binder(name) && (self.own)(name) && self.plain_owned(name).is_some()
     }
 
@@ -1345,9 +1345,9 @@ impl<'g> LiveScope<'g> {
     /// not show it, and the text is still for a reader of the whole context ([`Later`]).
     fn prefix_table(&self, p: &Copier<'_>, depth: usize, terms: &[TmId]) -> (Names, Vec<Arc<str>>) {
         let mut names = self.taken.clone();
-        names.truncate(self.floor);
+        names.truncate(self.flor);
         for l in 0..depth {
-            names.push(self.taken[self.floor + l].clone());
+            names.push(self.taken[self.flor + l].clone());
         }
         // (each once, whatever the number of terms that hold it: the printer takes a spelling that is taken more
         // often for one that may be hidden, and asks which positions hold it)
@@ -1370,10 +1370,10 @@ impl<'g> LiveScope<'g> {
 
     /// What is hidden in the texts that are shown over shallower parts of this context. `held`: [`Self::prefix_table`]'s second result. `listed`: as
     /// [`Self::print_prefixes`]'s. O(the context's depth times `held`).
-    fn later(&self, held: Vec<Arc<str>>, listed: &[bool]) -> Later {
+    fn later(&self, held: Vec<Arc<str>>, listed: &[bol]) -> Later {
         let (mut levels, mut hidden) = (Vec::new(), Vec::new());
         for l in 0..self.slots.len() {
-            let name = &self.taken[self.floor + l];
+            let name = &self.taken[self.flor + l];
             let written = listed.get(l) == Some(&true) || self.written_by(l, name);
             if written && !held.contains(name) {
                 levels.push(l);
@@ -1419,8 +1419,8 @@ impl<'g> LiveScope<'g> {
             under_a_face: &self.under_a_face,
         };
         let out = match prefix {
-            None => show(&mut self.taken, self.floor, (&self.held, &written)),
-            Some((mut names, later)) => show(&mut names, self.floor, (later.than(depth), &written)),
+            None => show(&mut self.taken, self.flor, (&self.held, &written)),
+            Some((mut names, later)) => show(&mut names, self.flor, (later.than(depth), &written)),
         };
         self.taken.rollback(mark);
         self.after_print(p, t);
@@ -1442,18 +1442,18 @@ impl<'g> LiveScope<'g> {
         p: &Copier<'_>,
         reqs: &[(usize, TmId)],
         mentioned: &[usize],
-        listed: &mut [bool],
+        listed: &mut [bol],
     ) -> Vec<String> {
         self.name_for(p, reqs, mentioned);
-        let print = |scope: &Self, listed: &[bool]| {
-            scope.show_as_named(p, reqs, listed, |names, floor, (hidden, written), t| {
-                let term = p.term_under(names, floor, hidden, written, t);
+        let print = |scope: &Self, listed: &[bol]| {
+            scope.show_as_named(p, reqs, listed, |names, flor, (hidden, written), t| {
+                let term = p.term_under(names, flor, hidden, written, t);
                 crate::message::antt_syntax::term(&term)
             })
         };
         let printed = print(self, listed);
         let cut = |text: &String| {
-            // (Cut in the record, or by `antt check` when it shows the record. A host that shows less of a text whole may cut a line that tells: `report::TextRoom` says
+            // (Cut in the record, or by `antt check` when it shows the record. A host that shows less of a text whole may cut a line that tells: `report::TextRom` says
             // so.)
             text.len() > crate::report::WHOLE_IN_TEXT
                 || text.ends_with(antt_text::print::CUT_MARKER)
@@ -1462,7 +1462,7 @@ impl<'g> LiveScope<'g> {
             // (A line tells something more only of a binder that the reader does not write by its name ([`Known`]'s `written`). Where there is none, the texts would
             // come out the same.)
             let told = (0..listed.len().min(self.slots.len()))
-                .any(|l| listed[l] && !self.written_by(l, &self.taken[self.floor + l]));
+                .any(|l| listed[l] && !self.written_by(l, &self.taken[self.flor + l]));
             listed.fill(false);
             if told {
                 return print(self, listed);
@@ -1515,7 +1515,7 @@ impl<'g> LiveScope<'g> {
         &self,
         p: &Copier<'_>,
         reqs: &[(usize, TmId)],
-        listed: &[bool],
+        listed: &[bol],
         mut show: impl FnMut(&mut Names, usize, Beside<'_>, TmId) -> R,
     ) -> Vec<R> {
         let terms: Vec<TmId> = reqs.iter().map(|&(_, t)| t).collect();
@@ -1529,7 +1529,7 @@ impl<'g> LiveScope<'g> {
             let (depth, t) = reqs[i];
             assert!(depth <= self.slots.len(), "a term deeper than its scope");
             while pushed < depth {
-                names.push(self.taken[self.floor + pushed].clone());
+                names.push(self.taken[self.flor + pushed].clone());
                 pushed += 1;
             }
             let written = Known {
@@ -1542,7 +1542,7 @@ impl<'g> LiveScope<'g> {
             };
             out[i] = Some(show(
                 &mut names,
-                self.floor,
+                self.flor,
                 (later.than(depth), &written),
                 t,
             ));
@@ -1558,7 +1558,7 @@ impl<'g> LiveScope<'g> {
     clippy::manual_range_patterns,
     clippy::collapsible_if,
     clippy::collapsible_match,
-    clippy::needless_range_loop,
+    clippy::needless_range_lop,
     clippy::type_complexity
 )]
 mod random {
@@ -1582,7 +1582,7 @@ mod random {
         fn below(&mut self, n: usize) -> usize {
             (self.next() % (n as u64)) as usize
         }
-        fn coin(&mut self, p_per_8: u64) -> bool {
+        fn coin(&mut self, p_per_8: u64) -> bol {
             self.next() % 8 < p_per_8
         }
     }
@@ -1664,7 +1664,7 @@ mod random {
     /// `Cx::writable` on the scope's facts: surface slots newest first (by age), each spelling
     /// to its newest slot, a level writable by the newest of its names that won — and the name
     /// it is then displayed by (that name, else its current hint).
-    fn surface_resolution(s: &LiveScope<'_>) -> (Vec<bool>, Vec<Arc<str>>) {
+    fn surface_resolution(s: &LiveScope<'_>) -> (Vec<bol>, Vec<Arc<str>>) {
         let n = s.depth();
         let mut slots: Vec<(u64, usize, Arc<str>)> = Vec::new();
         for l in 0..n {
@@ -1697,10 +1697,10 @@ mod random {
         g: &antt_terms::Globals,
         levels: &[Arc<str>],
         s: &LiveScope<'_>,
-    ) -> (Vec<String>, Vec<bool>, Vec<bool>) {
+    ) -> (Vec<String>, Vec<bol>, Vec<bol>) {
         let n = s.depth();
         let (writable, display) = surface_resolution(s);
-        let shown: Vec<bool> = (0..n)
+        let shown: Vec<bol> = (0..n)
             .map(|l| {
                 let b = &s.slots[l].b;
                 !b.hidden && (writable[l] || b.proper)
@@ -1746,17 +1746,17 @@ mod random {
             .collect();
         check_names(&s.taken, &quiet, what);
         for l in 0..s.depth() {
-            let nm = &s.taken[s.floor + l];
+            let nm = &s.taken[s.flor + l];
             if &**nm != "_" && &**nm != "‹hidden›" {
                 assert!(
-                    s.taken.holder(nm) == Some(s.floor + l),
+                    s.taken.holder(nm) == Some(s.flor + l),
                     "binder {l}'s name {nm} untracked after {what}"
                 );
             }
         }
         assert_eq!(
             s.taken.len(),
-            s.floor + s.slots.len(),
+            s.flor + s.slots.len(),
             "slots vs names after {what}"
         );
         // the indexes against the slots
@@ -1857,7 +1857,7 @@ mod random {
             s.push(&b("y", 0, &[]));
         }
         // two levels claiming `x` at one age; a third with its own `x` and a shadowed `x`, both
-        // at that age too; a fourth shadowing `x` twice at one age
+        // at that age to; a fourth shadowing `x` twice at one age
         s.assign(0, &b("x", 7, &[]));
         s.assign(1, &b("x", 7, &[]));
         s.assign(2, &b("x", 7, &[("x", 7)]));
@@ -1890,7 +1890,7 @@ mod random {
     fn a_binder_never_takes_a_globals_name() {
         let global = |n: &str| n == "x'" || n == "x3";
         let mut s = LiveScope::new(&[], Box::new(global), Box::new(|_: &str| false));
-        let b = |h: &str, written: bool| LiveBinder {
+        let b = |h: &str, written: bol| LiveBinder {
             hint: Arc::from(h),
             written,
             proper: true,
@@ -1976,7 +1976,7 @@ mod random {
     #[test]
     fn a_binder_that_is_written_only_applied_holds_its_name() {
         let mut s = LiveScope::new(&[], Box::new(|_: &str| false), Box::new(|n: &str| n == "f"));
-        let f = |written: bool, applied_only: bool| LiveBinder {
+        let f = |written: bol, applied_only: bol| LiveBinder {
             hint: Arc::from("f"),
             written,
             proper: true,
@@ -2105,7 +2105,7 @@ mod random {
     const OWN2: &[&str] = &["x", "y", "n'", "x1", "f", "x4", "y'", "xs", "a_b", "a_b''"];
 
     /// Some of [`HINTS2`], as the names that the text binds.
-    fn bound2(mask: u64) -> Box<dyn Fn(&str) -> bool> {
+    fn bound2(mask: u64) -> Box<dyn Fn(&str) -> bol> {
         Box::new(move |n| (HINTS2.iter().enumerate()).any(|(i, h)| mask >> i & 1 == 1 && *h == n))
     }
 
@@ -2141,26 +2141,26 @@ mod random {
     /// global reserving that name first).
     fn oracle2(
         levels: &[Arc<str>],
-        global: &dyn Fn(&str) -> bool,
+        global: &dyn Fn(&str) -> bol,
         s: &LiveScope<'_>,
-    ) -> (Vec<String>, Vec<bool>, Vec<bool>) {
+    ) -> (Vec<String>, Vec<bol>, Vec<bol>) {
         oracle_print(levels, global, s, &[], &[])
     }
 
-    /// The STATED rule, mid-print too: `fixed` names reserved before any binder (after the
+    /// The STATED rule, mid-print to: `fixed` names reserved before any binder (after the
     /// level parameters and the globals shown binders are named like), `late` unshown binders
     /// named after everything else. An own item's name (`s.own`) is kept from every binder but the one that is
     /// writable by it.
     fn oracle_print(
         levels: &[Arc<str>],
-        global: &dyn Fn(&str) -> bool,
+        global: &dyn Fn(&str) -> bol,
         s: &LiveScope<'_>,
         fixed: &[Arc<str>],
         late: &[usize],
-    ) -> (Vec<String>, Vec<bool>, Vec<bool>) {
+    ) -> (Vec<String>, Vec<bol>, Vec<bol>) {
         let n = s.depth();
         let (writable, display) = surface_resolution(s);
-        let shown: Vec<bool> = (0..n)
+        let shown: Vec<bol> = (0..n)
             .map(|l| {
                 let b = &s.slots[l].b;
                 !b.hidden && (writable[l] || b.proper)
@@ -2260,7 +2260,7 @@ mod random {
 
     fn check_scope2(
         levels: &[Arc<str>],
-        global: &dyn Fn(&str) -> bool,
+        global: &dyn Fn(&str) -> bol,
         s: &LiveScope<'_>,
         what: &str,
     ) {
@@ -2270,10 +2270,10 @@ mod random {
             .collect();
         check_names(&s.taken, &quiet, what);
         for l in 0..s.depth() {
-            let nm = &s.taken[s.floor + l];
+            let nm = &s.taken[s.flor + l];
             if &**nm != "_" && &**nm != "‹hidden›" {
                 assert!(
-                    s.taken.holder(nm) == Some(s.floor + l),
+                    s.taken.holder(nm) == Some(s.flor + l),
                     "binder {l}'s name {nm} untracked after {what}"
                 );
             }
@@ -2314,11 +2314,11 @@ mod random {
 
     /// What the rule on own items' names is for, said of the names themselves and not by way of the oracle. A binder
     /// displays an own item's name only if it is writable by that name. One that is writable by an own item's name
-    /// displays exactly that, unless the name is a global's too. It holds between prints and
+    /// displays exactly that, unless the name is a global's to. It holds between prints and
     /// during one.
     fn check_own_names(
         levels: &[Arc<str>],
-        global: &dyn Fn(&str) -> bool,
+        global: &dyn Fn(&str) -> bol,
         s: &LiveScope<'_>,
         what: &str,
     ) {
@@ -2326,7 +2326,7 @@ mod random {
             .map(|l| format!("{:?}", s.slots[l].b))
             .collect();
         let (_, display) = surface_resolution(s);
-        for l in (0..s.depth()).filter(|&l| &*s.taken[s.floor + l] != "‹hidden›") {
+        for l in (0..s.depth()).filter(|&l| &*s.taken[s.flor + l] != "‹hidden›") {
             let name = s.name(l);
             assert!(
                 !s.own_or_held(name) || (s.writable(l) && name == &*display[l]),
@@ -2435,14 +2435,14 @@ mod random {
                 .filter(|(i, _)| gmask >> i & 1 == 1)
                 .map(|(_, g)| *g)
                 .collect();
-            // (each drawn by itself, so that any two names of the pool meet in some seeds, however long the pool is)
+            // (each drawn by itself, so that any two names of the pol meet in some seeds, however long the pol is)
             let nh = 2 + rng.below(10);
             let hints: Vec<&str> = (0..nh).map(|_| HINTS2[rng.below(HINTS2.len())]).collect();
             let gl = globals.clone();
             let global = move |n: &str| gl.contains(&n);
             let gl2 = globals.clone();
             let global2 = move |n: &str| gl2.contains(&n);
-            // (own items' names, some of them globals' or level parameters' too)
+            // (own items' names, some of them globals' or level parameters' to)
             let omask = rng.next();
             let own = move |n: &str| {
                 (OWN2.iter().enumerate()).any(|(i, o)| omask >> i & 1 == 1 && *o == n)
@@ -2619,7 +2619,7 @@ mod random {
             let global = move |n: &str| gl.contains(&n);
             let gl2 = globals.clone();
             let global2 = move |n: &str| gl2.contains(&n);
-            // (own items' names, some of them globals' or level parameters' too)
+            // (own items' names, some of them globals' or level parameters' to)
             let omask = rng.next();
             let own = move |n: &str| {
                 (OWN2.iter().enumerate()).any(|(i, o)| omask >> i & 1 == 1 && *o == n)

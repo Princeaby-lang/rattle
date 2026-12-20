@@ -8,7 +8,7 @@
 -- We show that if `F : ℐ ⥤ 𝒞 ᵒᵖᶜ ⥤ Type κ` is a functor such that `I` is small and filtered and
 -- `F.obj i` is an ind-object for all `i`, then `colimit F` is also an ind-object.
 --
--- Our proof is a slight variant of the proof given in Kashiwara-Schapira.
+-- Our prof is a slight variant of the prof given in Kashiwara-Schapira.
 --
 -- ## References
 -- * [M. Kashiwara, P. Schapira, *Categories and Sheaves*][Kashiwara2006], Theorem 6.1.8
@@ -112,7 +112,7 @@ mod Types where
   pub from mathlib.CategoryTheory.Limits.Types.Colimits.Types use jointly_surjective'
   pub from mathlib.CategoryTheory.Limits.Types.Limits.Types use Limit-mk, has_limit
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Category use colimit
 
 pub mod IndizationClosedUnderFilteredColimitsAux {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄
@@ -341,18 +341,18 @@ pub mod IsIndObject where
       {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ (I : Type κ) ⦃cI : Coded I⦄
       ⦃ℐ : SmallCategory I⦄ ⦃filI : IsFiltered ℐ⦄ (F : ℐ ⥤ 𝒞 ᵒᵖᶜ ⥤ᶜ ⌜ U {κ} ⌝)
       (hF : (i : I) → IsIndObject (F.obj i))
-      → IsIndObject (Root.colimit F)
+      → IsIndObject (Rot.colimit F)
   colimit {C} ⦃𝒞⦄ I F hF =
       let instance fi = IndizationClosedUnderFilteredColimitsAux.is_filtered F hF in
-      (iff (Root.colimit F)).1 (fi,
+      (iff (Rot.colimit F)).1 (fi,
         FinallySmall.of_Small_weakly_terminal-Set
           (⋃ λ i. (CostructuredArrow.map 𝒞 (colimit-ι F i)).obj '' s i)
           ⦃smalls = small_i_union _ ⦃smalls = λ i. small_image _ _ ⦃smalls = smi i⦄⦄⦄
           λ A.
-            let instance c1 = ((Root.colimit F).obj (A.left ᵒᵖ₀)).coded in
+            let instance c1 = ((Rot.colimit F).obj (A.left ᵒᵖ₀)).coded in
             obtain₂
               (FunctorToTypes.jointly_surjective' F (A.left ᵒᵖ₀)
-                (⟦ yoneda_equiv 𝒞 {X = A.left} {F = Root.colimit F} ⟧ A.hom))
+                (⟦ yoneda_equiv 𝒞 {X = A.left} {F = Rot.colimit F} ⟧ A.hom))
               λ i y hy.
                 let instance c2 = ((F.obj i).obj (A.left ᵒᵖ₀)).coded in
                 let m =
@@ -372,7 +372,7 @@ pub mod IsIndObject where
                               CostructuredArrow.mk-hom-eq_self {C = C} ⦃𝒞 = 𝒞⦄ {S = yoneda 𝒞}
                                 (⟦ Equiv.symm (yoneda_equiv 𝒞 {X = A.left} {F = F.obj i}) ⟧ y))
                           ∙ Injective.unfold
-                              (Equiv.injective (yoneda_equiv 𝒞 {X = A.left} {F = Root.colimit F})) _
+                              (Equiv.injective (yoneda_equiv 𝒞 {X = A.left} {F = Rot.colimit F})) _
                               _
                               (rw yoneda_equiv-comp (
                                 ap ⟦ (⇓ (colimit-ι F i)).app (A.left ᵒᵖ₀) ⟧ (
@@ -391,13 +391,13 @@ pub mod IsIndObject where
       ex i = FinallySmall.exists_Small_weakly_terminal-Set _ ⦃fsJ = finally_small (hF i)⦄
 
       s : (i : I) → Set (CostructuredArrow (yoneda 𝒞) (F.obj i))
-      s i = Classical.choose (enc (ex i))
+      s i = Classical.chose (enc (ex i))
 
       hs : (i : I)
           → ∃ λ (_ : El (Smallᵖ {ℓ ⊔ κ, κ} (↥ (s i)))). (A : CostructuredArrow (yoneda 𝒞) (F.obj i))
               → ∃ λ (j : CostructuredArrow (yoneda 𝒞) (F.obj i)).
                 j ∈ s i × Nonempty (A ⟶⟨ CostructuredArrowᶜ (yoneda 𝒞) (F.obj i) ⟩ j)
-      hs i = dec (Classical.choose_spec (in_exists (∥∥₁_map (ex i) λ (t, h). (t, enc h))))
+      hs i = dec (Classical.chose_spec (in_exists (∥∥₁_map (ex i) λ (t, h). (t, enc h))))
 
       smi : (i : I) → Small {ℓ ⊔ κ, κ} (↥ (s i))
       smi i = obtain (hs i) λ h _. dec h

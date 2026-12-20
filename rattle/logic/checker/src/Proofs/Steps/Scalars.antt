@@ -14,16 +14,16 @@ from RattleChecker.Operators {𝓁} use
     comparison_on, gives_a_char, has_cast, is_well_typed, operand_tys, operator_code, operator_on,
     result_ty, shift_on, unary_on
 from RattleChecker.Places {𝓁} use binding_of
-from RattleChecker.Proofs.Access {𝓁} use
+from RattleChecker.Profs.Access {𝓁} use
     Pushed, Sets, defining, pushing, pushing_literal, number_name, number_type, sets_now
-from RattleChecker.Proofs.Invariant {𝓁} use standing
-from RattleChecker.Proofs.Operators {𝓁} use
+from RattleChecker.Profs.Invariant {𝓁} use standing
+from RattleChecker.Profs.Operators {𝓁} use
     IsScalarTy, arithmetic_evaluates, byte_is_char, cast_evaluates, comparison_evaluates,
     is_scalar_ty, operates_on_one, operates_on_two, scalar_concrete, scalar_is, shift_evaluates,
     unary_evaluates
-from RattleChecker.Proofs.Regions {𝓁} use value_local
-from RattleChecker.Proofs.Steps.Moves {𝓁} use erased
-from RattleChecker.Proofs.Tests {𝓁} use never_both
+from RattleChecker.Profs.Regions {𝓁} use value_local
+from RattleChecker.Profs.Steps.Moves {𝓁} use erased
+from RattleChecker.Profs.Tests {𝓁} use never_both
 from RattleChecker.Rules {𝓁} use
     Rule, argument_rule, define_rule, rule, scalar_rule, scalars_rule, variable_as_scalar
 from RattleChecker.Steps {𝓁} use
@@ -49,30 +49,30 @@ from RattleSep.Statements.Control {𝓁} use Position, Stack, about, before_body
 from RattleSep.Statements.Steps {𝓁} use computing
 from RattleSep.Statements.Symbolic use Assigned, Outcome, local_type, operand_in, operands_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Observing use observed_possible
 from RattleTyping.Context {𝓁} use
     Before, Context, Derivation, Evaluated, Past, Shows, Typing, with_operand, with_operands
 from RattleTyping.Facts use with_fact
-from RattleTyping.Proofs.Integers {𝓁} use exact_natural
-from RattleTyping.Proofs.Scalars {𝓁} use is_sort
+from RattleTyping.Profs.Integers {𝓁} use exact_natural
+from RattleTyping.Profs.Scalars {𝓁} use is_sort
 from RattleTyping.Rules.Calls {𝓁} use operand_models
 from RattleTyping.Rules.Locals {𝓁} use Assigns
 from RattleTyping.Rules.Operators {𝓁} use
-    by_arithmetic, by_cast, by_choose_bits, by_compare, by_shift, by_unary, scalar_operand, sort_for
+    by_arithmetic, by_cast, by_chose_bits, by_compare, by_shift, by_unary, scalar_operand, sort_for
 from RattleTyping.Rules.Operators.Chars {𝓁} use char_as_number, knowing_a_byte, number_as_char
 from RattleTyping.Rules.Variables {𝓁} use by_constant
 from RattleTyping.Scalars {𝓁} use
-    Conversion, booleans, converted, exactly, floats, sort_ty, truncating
+    Conversion, boleans, converted, exactly, floats, sort_ty, truncating
 from RattleTyping.Values {𝓁} use Later
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
 pub if_defined :
-    (b : Bool) (Defined : Type 0) → cond {A = Type 0} b Defined ⊥ → (b ≡ true) × Defined
+    (b : Bol) (Defined : Type 0) → cond {A = Type 0} b Defined ⊥ → (b ≡ true) × Defined
 if_defined true _ h = (refl, h)
 if_defined false _ h = absurd h
 
@@ -89,13 +89,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
 
   as_a_number :
       {X : Typing} {g : Assigned × Position} (Γ : Context) (r : Value) (v : Later) (ty : Mir.Ty)
-      (as_char : Bool)
+      (as_char : Bol)
       → Derivation X (with_operand (number_type false ty) r v Γ) g
       → Derivation X (with_operand (number_type as_char ty) r v Γ) g
   as_a_number _ _ _ _ false next = next
   as_a_number Γ r v ty true next = char_as_number Γ r (sort_ty (sort_for ty)) v next
 
-  widened_byte : (truncates : Bool) (n : ℕ)
+  widened_byte : (truncates : Bol) (n : ℕ)
       → n < 256
       → let it =
           converted
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
                 }))
             holds tt
 
-    number_local : (x : Variable) (it : Kind) (as_char : Bool) (ty : Mir.Ty)
+    number_local : (x : Variable) (it : Kind) (as_char : Bol) (ty : Mir.Ty)
         → Passes (is_the_number Z.tables it.type as_char ty & holds_value Z.tables x it.type)
         → local_type Z.typing.frame x ≡ some (scalar_concrete ty)
     number_local x it as_char ty test =
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     scalar_local x it = number_local x it false
 
     defining_number :
-        (as_char : Bool) (s : State) (around : Around) (W : World) (x : Variable) (it : Kind)
+        (as_char : Bol) (s : State) (around : Around) (W : World) (x : Variable) (it : Kind)
         (ty : Mir.Ty) (r : Value) (v : Later) (Next : Ends → Models → Type 𝓁) (position : Position)
         → Holds laws s around W
         → Passes (is_the_number Z.tables it.type as_char ty & holds_value Z.tables x it.type)
@@ -259,7 +259,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
       applies (comparison_on op ty) = λ a b r q first second _ x _ is_typed _ typed.
           by_compare op ty refl (
             operates_on_two Z.typing.frame (operand_of a) r (operand_of b) q W.assigned x op ty
-              (sort_for ty) booleans first.found second.found typed
+              (sort_for ty) boleans first.found second.found typed
               (comparison_evaluates Z.typing.frame (operand_of a) r (operand_of b) q op ty
                 first.is_scalar is_typed))
       applies (shift_on op ty amount) = λ a b r q first second _ x _ is_typed _ typed.
@@ -280,9 +280,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
               (cast_operands how from to (operand_of a)) first.found typed
               (cast_evaluates Z.typing.frame (operand_of a) r how from to first.is_scalar is_result
                 is_typed))
-      applies (bits_for format) = λ a r first _ x _ _ _ typed _. by_choose_bits format refl (
+      applies (bits_for format) = λ a r first _ x _ _ _ typed _. by_chose_bits format refl (
           operates_on_one Z.typing.frame (operand_of a) r W.assigned x
-            (Mir.choose_bits format (operand_of a)) Mir.any_nan (floats (or_nan format))
+            (Mir.chose_bits format (operand_of a)) Mir.any_nan (floats (or_nan format))
             (floats (plain format)) (some r) refl first.found typed refl)
       applies (byte_as_char truncates) = λ a r first Γ x _ _ is_result typed _ next.
           let how = cond truncates truncating exactly in

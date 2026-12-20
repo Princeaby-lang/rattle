@@ -12,7 +12,7 @@ variable {I : Interface} {κ ω : Type}
 
 inductive Thread.EqUpToRest : Thread I κ → Thread I κ → Prop
   | same (t : Thread I κ) : EqUpToRest t t
-  | running (r : Regs) (d : Bool) (t u : Prog Regs) : EqUpToRest (.running r d t) (.running r d u)
+  | running (r : Regs) (d : Bol) (t u : Prog Regs) : EqUpToRest (.running r d t) (.running r d u)
 
 def UserMachine.EqUpToRest (t s : UserMachine I κ) : Prop :=
   t = { s with threads := t.threads } ∧ t.threads.length = s.threads.length ∧

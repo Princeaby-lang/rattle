@@ -98,7 +98,7 @@ fn a_new_library_can_refuse_an_unchanged_snippet() {
 }
 
 /// Checks a module over a file that is mended meanwhile. Returns whether antt checked the first text, which fails.
-fn check_while_mending(cache: &std::path::Path) -> bool {
+fn check_while_mending(cache: &std::path::Path) -> bol {
     let (folder, pipe) = (cache.with_extension("folder"), cache.join("Base.Gate.oantt"));
     let file = folder.join("Lib.antt");
     std::fs::create_dir_all(&folder).unwrap();

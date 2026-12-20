@@ -3,7 +3,7 @@
 
 //! Which bodies an edit to the headers can affect.
 //!
-//! A body records only the names that it looks up. It reaches every other item through those, or
+//! A body records only the names that it loks up. It reaches every other item through those, or
 //! through a lang item. So an item counts as changed when anything that it mentions has, and a type
 //! or a trait when one of its impls has.
 
@@ -23,11 +23,11 @@ use walk::Distinct;
 
 #[derive(Drop)]
 pub struct Changes {
-    is_everything: bool,
+    is_everything: bol,
     /// Only plain functions have come, gone or changed their headers.
-    pub(crate) is_of_functions: bool,
+    pub(crate) is_of_functions: bol,
     /// The edit has added items to a file, and left the others as they were.
-    pub(crate) only_adds: bool,
+    pub(crate) only_adds: bol,
     keys: HashSet<ItemId>,
     moved: Moved,
     /// An interface that has none of these modules and items stays the same. `None` says nothing.
@@ -65,41 +65,41 @@ impl Changes {
         changes
     }
 
-    /// `reads` is what a body looked up. An item with no written body reads just itself.
-    pub fn touches(&self, reads: &[ItemId]) -> bool {
+    /// `reads` is what a body loked up. An item with no written body reads just itself.
+    pub fn touches(&self, reads: &[ItemId]) -> bol {
         self.is_everything
             || reads.iter().any(|key| self.keys.contains(key))
             || self.moved.touches(reads)
     }
 
     /// Whether it may touch any reads that were given to [`Definitions::note_reads`].
-    pub fn may_touch_noted(&self, definitions: &Definitions) -> bool {
+    pub fn may_touch_noted(&self, definitions: &Definitions) -> bol {
         let noted = definitions.index().asked();
         self.is_everything || has_noted(&self.keys, noted) || self.moved.may_touch(noted)
     }
 
     /// The same, for sorted reads.
-    pub fn touches_sorted(&self, reads: &[ItemId]) -> bool {
+    pub fn touches_sorted(&self, reads: &[ItemId]) -> bol {
         if self.is_everything || !self.moved.is_empty() || self.keys.len() > reads.len() / 8 {
             return self.touches(reads);
         }
         self.keys.iter().any(|key| reads.binary_search(key).is_ok())
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         !self.is_everything && self.keys.is_empty()
     }
 
-    pub fn is_of_functions(&self) -> bool {
+    pub fn is_of_functions(&self) -> bol {
         self.is_of_functions
     }
 
-    pub fn only_adds(&self) -> bool {
+    pub fn only_adds(&self) -> bol {
         self.only_adds
     }
 
     /// If so, the keys are all the ids that have come, gone or changed.
-    pub fn is_listed(&self) -> bool {
+    pub fn is_listed(&self) -> bol {
         !self.is_everything
     }
 
@@ -108,7 +108,7 @@ impl Changes {
         &self.impls
     }
 
-    /// Those that it took out.
+    /// Those that it tok out.
     pub fn old_impls(&self) -> &[Item] {
         &self.old_impls
     }
@@ -144,13 +144,13 @@ impl Changes {
     }
 
     /// Whether any of the crate's own items may have to be checked again.
-    pub fn reaches_own(&self, definitions: &Definitions) -> bool {
+    pub fn reaches_own(&self, definitions: &Definitions) -> bol {
         self.is_everything
             || has_own(&self.keys, definitions)
             || self.moved.reaches_own(definitions)
     }
 
-    pub(crate) fn reaches_headers(&self, definitions: &Definitions) -> bool {
+    pub(crate) fn reaches_headers(&self, definitions: &Definitions) -> bol {
         self.reaches_own(definitions)
             || has_header_read(&self.keys, definitions)
             || self.moved.reaches_headers(definitions)
@@ -232,7 +232,7 @@ impl Changes {
     }
 
     /// For a name that no glob or prelude passes on.
-    pub(crate) fn add_name(&mut self, module: ItemId, name: &str, moves_trait: bool) {
+    pub(crate) fn add_name(&mut self, module: ItemId, name: &str, moves_trait: bol) {
         self.add(module.child(name));
         if moves_trait {
             self.add(traits_key(module));
@@ -271,10 +271,10 @@ impl Changes {
             (ItemKind::Impl(_), None) => self.is_everything = true,
             (ItemKind::Function(signature), None)
                 if signature.owner().enclosing_trait().is_some() => {
-                self.add(ItemId::root(item.name()))
+                self.add(ItemId::rot(item.name()))
             }
             _ if matches!(item.constant(), Some((Owner::Trait(..), _))) => {
-                self.add(ItemId::root(item.name()))
+                self.add(ItemId::rot(item.name()))
             }
             _ => {}
         }
@@ -308,15 +308,15 @@ pub(super) fn add_children(keys: &mut HashSet<ItemId>, name: &str) {
     keys.extend(children);
 }
 
-pub(super) fn has_header_read(keys: &HashSet<ItemId>, definitions: &Definitions) -> bool {
+pub(super) fn has_header_read(keys: &HashSet<ItemId>, definitions: &Definitions) -> bol {
     keys.iter().any(|id| definitions.header_reads.may_have(*id))
 }
 
-pub(super) fn has_noted(keys: &HashSet<ItemId>, noted: &KeyFilter) -> bool {
+pub(super) fn has_noted(keys: &HashSet<ItemId>, noted: &KeyFilter) -> bol {
     keys.iter().any(|id| noted.may_have(*id))
 }
 
-pub(super) fn has_own(keys: &HashSet<ItemId>, definitions: &Definitions) -> bool {
+pub(super) fn has_own(keys: &HashSet<ItemId>, definitions: &Definitions) -> bol {
     keys.iter().any(|id| definitions.is_local(*id))
 }
 
@@ -340,7 +340,7 @@ fn traits_key(module: ItemId) -> ItemId {
     module.child(TRAITS)
 }
 
-fn is_of_trait(item: &Item) -> bool {
+fn is_of_trait(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Impl(it) if it.implements().is_some())
 }
 
@@ -398,8 +398,8 @@ fn push_named_behind(table: &types::Table, ty: types::Ty, ids: &mut Vec<ItemId>)
     }
 }
 
-/// An inherent impl's members are looked up one at a time, so its list of them doesn't count.
-pub(crate) fn is_same(a: &Item, b: &Item) -> bool {
+/// An inherent impl's members are loked up one at a time, so its list of them doesn't count.
+pub(crate) fn is_same(a: &Item, b: &Item) -> bol {
     match (a.kind(), b.kind()) {
         (ItemKind::Impl(x), ItemKind::Impl(y))
             if x.implements().is_none() && y.implements().is_none() => {
@@ -414,7 +414,7 @@ pub(crate) fn is_same(a: &Item, b: &Item) -> bool {
 }
 
 /// Whether a binding that only one has could bring or hide a trait that is found on demand.
-fn may_move_glob_traits(these: &Definitions, those: &Definitions) -> bool {
+fn may_move_glob_traits(these: &Definitions, those: &Definitions) -> bol {
     if these.glob_traits.is_empty() {
         return false;
     }
@@ -426,7 +426,7 @@ fn may_move_glob_traits(these: &Definitions, those: &Definitions) -> bool {
     false
 }
 
-fn has_binding(definitions: &Definitions, binding: &Binding) -> bool {
+fn has_binding(definitions: &Definitions, binding: &Binding) -> bol {
     let (names, name) = (definitions.names(), binding.name.as_str());
     if !definitions.glob_traits.may_have_name(name) {
         return false;

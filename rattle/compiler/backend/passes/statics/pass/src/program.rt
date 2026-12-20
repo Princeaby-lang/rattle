@@ -21,45 +21,45 @@ use crate::whole::Uses;
 use base::ItemId;
 use codegen::{Named, Unit};
 use mir::{Body, Entry, Function, PackedDeclaration, PackedFunction, Preorder, Rvalue, Statement};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 
-pub fn fold_loads(units: &[Unit], pool: &Pool) -> Vec<Unit>
+pub fn fold_loads(units: &[Unit], pol: &Pol) -> Vec<Unit>
     ensures { AreFolded units.now result }
 {
-    fold_with(units, &Uses::at_last(), pool)
+    fold_with(units, &Uses::at_last(), pol)
 }
 
 /// `inlined` has the ids of the functions that are yet to be inlined. It may be any set.
-pub fn fold_loads_before(units: &[Unit], inlined: HashSet<u64>, pool: &Pool) -> Vec<Unit>
+pub fn fold_loads_before(units: &[Unit], inlined: HashSet<u64>, pol: &Pol) -> Vec<Unit>
     ensures { AreFolded units.now result }
 {
-    fold_with(units, &Uses::of(units, inlined), pool)
+    fold_with(units, &Uses::of(units, inlined), pol)
 }
 
-fn fold_with(units: &[Unit], uses: &Uses, pool: &Pool) -> Vec<Unit>
+fn fold_with(units: &[Unit], uses: &Uses, pol: &Pol) -> Vec<Unit>
     ensures { AreFolded units.now result }
 {
     let statics = statics(units);
     let mut folded = Vec::with_capacity(units.len());
     for unit in units {
         folded.push(Unit::new(
-            fold_in_pool(unit.functions(), &statics, uses, pool),
+            fold_in_pol(unit.functions(), &statics, uses, pol),
             copy_declarations(unit.declarations()),
         ));
     }
     folded
 }
 
-fn fold_in_pool(
+fn fold_in_pol(
     functions: &[Named<PackedFunction>],
     statics: &Statics<'_>,
     uses: &Uses,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Named<PackedFunction>>
     ensures { AreReplacedWith statics.now functions.now result }
 {
-    pool.map(
+    pol.map(
         functions,
         |named: &Named<PackedFunction>| -> Named<PackedFunction>
             ensures { IsReplacedWith statics.now named.now result }
@@ -147,7 +147,7 @@ fn fold_function(
     Some(PackedFunction::new(&folded))
 }
 
-fn names_one(body: Body<'_>, statics: &Statics<'_>) -> bool {
+fn names_one(body: Body<'_>, statics: &Statics<'_>) -> bol {
     let mut walk = Preorder::new(body, ());
     while let Some(statement) = &walk.next_untagged() {
         if let Statement::Assign(_, Rvalue::StaticPointer(id)) = statement

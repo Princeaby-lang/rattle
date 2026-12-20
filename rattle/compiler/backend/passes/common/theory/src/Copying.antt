@@ -3,7 +3,7 @@
 
 -- Specializing, inlining and sweeping. Each copies a body into a new function under a renaming.
 --
--- The rules say what a copy may do, and a heuristic chooses among them.
+-- The rules say what a copy may do, and a heuristic choses among them.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleDenotation.Context use Context, concrete, type_layout
@@ -16,18 +16,18 @@ from RattleLanguage.Syntax use
     AbortKind, Arms, Body, BulkOp, Function, FunctionId, FunctionRef, Intrinsic, Local, Operand,
     Place, Rvalue, Statement, Ty, VectorOp, abort, addr, address_of, align_from, align_of, arm,
     assign, block, bulk, call, copy, distance, each_lane, exit, function_pointer, funnel_shl,
-    funnel_shr, intrinsic, is_same, label, load, local_types, loop, masked_store, offset, operand,
+    funnel_shr, intrinsic, is_same, label, load, local_types, lop, masked_store, offset, operand,
     otherwise, return, scatter, size_from, size_of, skip, store, switch, thread_local_pointer,
     transmute, unreachable, variant_at, vector, wide, with_addr, with_storage, ◌⨾◌
 from RattleLanguage.Types use Concrete, Declarations, Environment, instantiate
 from RattleLanguage.Value use Callee
 from RattleMirOptimizer.Matching use Pairs, SameCallee, SamePlace, SameRvalue
-from RattleMirOptimizer.Operands use root_type
+from RattleMirOptimizer.Operands use rot_type
 from RattleMirOptimizer.Renaming use
     Renaming, SameOperand, SameType, known_callee, matching, new_context, old_context
 from RattleMirOptimizer.Vectors use SameVector
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -54,7 +54,7 @@ pub record Guest : Type 0 where
   pub terms : Environment
   pub types : List Ty
   pub local : Local → Option Local
-  pub is_dead : Local → Bool  -- the copy never reads it
+  pub is_dead : Local → Bol  -- the copy never reads it
   pub first : Local  -- its locals' new names start here
   pub returning : Returning
 
@@ -62,7 +62,7 @@ abbrev pub guest_of :
     Function
     → Environment
     → (Local → Option Local)
-    → (Local → Bool)
+    → (Local → Bol)
     → (first : Local) → Returning
     → Guest
 guest_of f terms local is_dead first returning = record {
@@ -110,7 +110,7 @@ pub record Inlining (host : Host) (caller : Guest) (name : FunctionRef) : Type 0
   pub f : Function
   pub terms : Environment
   pub first : Local
-  pub has_block : Bool
+  pub has_block : Bol
   pub is_named : known_callee (old_context (names host caller)) name ≡ some callee
   pub is_defined : host.program.functions callee.id ≡ some f
   pub starts : Starts host.program.declarations f callee.generic_args terms
@@ -133,7 +133,7 @@ pub data Ends (r : Renaming) (result : Local) : (old new : Body) → Type 0 wher
       → SameOperand r a b
       → Ends r result (return a ⨾ rest) (assign result (operand b) ⨾ skip)
 
-abbrev pub in_block : Bool → Body → Body
+abbrev pub in_block : Bol → Body → Body
 in_block true body = block body ⨾ skip
 in_block false body = body
 
@@ -143,7 +143,7 @@ passing _ [] rest = rest
 passing local (argument ∷ others) rest =
     assign local (operand argument) ⨾ passing (suc local) others rest
 
-abbrev pub is_pure_intrinsic : Intrinsic → Bool
+abbrev pub is_pure_intrinsic : Intrinsic → Bol
 is_pure_intrinsic (wide _ _) = true
 is_pure_intrinsic funnel_shl = true
 is_pure_intrinsic funnel_shr = true
@@ -157,10 +157,10 @@ is_pure_intrinsic with_addr = true
 is_pure_intrinsic _ = false
 
 -- Evaluating it changes nothing and can't abort, though it may fault.
-abbrev pub is_pure : Context → Rvalue → Bool
-is_pure context (load place) = is_some (type_layout context (root_type place))
-is_pure context (address_of place) = is_some (type_layout context (root_type place))
-is_pure context (variant_at place) = is_some (type_layout context (root_type place))
+abbrev pub is_pure : Context → Rvalue → Bol
+is_pure context (load place) = is_some (type_layout context (rot_type place))
+is_pure context (address_of place) = is_some (type_layout context (rot_type place))
+is_pure context (variant_at place) = is_some (type_layout context (rot_type place))
 is_pure context (size_of ty) = is_some (type_layout context ty)
 is_pure context (align_of ty) = is_some (type_layout context ty)
 is_pure _ (function_pointer (FunctionRef.function _ _)) = true
@@ -172,17 +172,17 @@ is_pure _ (is_same _ _) = false
 is_pure _ (thread_local_pointer _) = false
 is_pure _ _ = true
 
-abbrev pub is_pure_vector : Context → VectorOp → Bool
+abbrev pub is_pure_vector : Context → VectorOp → Bol
 is_pure_vector context (each_lane rvalue) = is_pure context rvalue
 is_pure_vector _ (masked_store _ _ _) = false
 is_pure_vector _ (scatter _ _ _) = false
 is_pure_vector _ _ = true
 
-abbrev pub is_skip : Body → Bool
+abbrev pub is_skip : Body → Bol
 is_skip skip = true
 is_skip _ = false
 
-abbrev pub are_empty : Arms → Bool
+abbrev pub are_empty : Arms → Bol
 are_empty (arm _ body rest) = is_skip body && are_empty rest
 are_empty (otherwise body) = is_skip body
 
@@ -190,7 +190,7 @@ are_empty (otherwise body) = is_skip body
 abbrev pub AreEarly : (old new : Statement) → Type 0
 AreEarly old new = (late_method old ≡ none) × (late_method new ≡ none)
 
--- `depth` counts the guest's blocks and loops around the code.
+-- `depth` counts the guest's blocks and lops around the code.
 mutual
   pub data Copies : Host → Guest → (depth : ℕ) (old new : Body) → Type 0 where
     copy_nothing : {host : Host} {g : Guest} {depth : ℕ} → Copies host g depth skip skip
@@ -349,9 +349,9 @@ mutual
     copy_block : {host : Host} {g : Guest} {depth : ℕ} {old new : Body}
         → Copies host g (suc depth) old new
         → CopiesStatement host g depth (block old) (block new)
-    copy_loop : {host : Host} {g : Guest} {depth : ℕ} {old new : Body}
+    copy_lop : {host : Host} {g : Guest} {depth : ℕ} {old new : Body}
         → Copies host g (suc depth) old new
-        → CopiesStatement host g depth (loop old) (loop new)
+        → CopiesStatement host g depth (lop old) (lop new)
     copy_exit : {host : Host} {g : Guest} {depth levels : ℕ}
         → levels < depth
         → CopiesStatement host g depth (exit levels) (exit levels)
@@ -390,7 +390,7 @@ pub record CopiesAt (program : Program) (instances : Instances) (old : Function)
   pub old_terms : Environment
   pub new_terms : Environment
   pub local : Local → Option Local
-  pub is_dead : Local → Bool
+  pub is_dead : Local → Bol
   pub old_starts : Starts program.declarations old arguments old_terms
   pub new_starts : Starts program.declarations new new_arguments new_terms
   pub keeps_parameters : (x : Local) → x < length old.parameters → local x ≡ some x

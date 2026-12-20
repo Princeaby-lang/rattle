@@ -31,9 +31,9 @@ from Rattle.to_mid.types use
     value-Piece as Piece, value-Source as Source, value-Value as Value
 from Rattle.x64_refinement.specs.Convention use by_address, padded
 from RattleIntegers.Integer use pos
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none as None, some, some as Some
@@ -61,7 +61,7 @@ pub record IsSpilledNear (value : Value) (result : Addr) : Type 0 where
       → value.size < 2 ^ 31
       → (offset : ℕ) × (result ≡ in_area offset) × (offset + value.size < 2 ^ 31)
 
-abbrev pub code_of : Builder → List Block × List Bool × Option Label × List Inst
+abbrev pub code_of : Builder → List Block × List Bol × Option Label × List Inst
 code_of it = (it.graph.blocks, it.ended, it.block, it.pending)
 
 -- It takes registers, pieces or stack, and writes no code.
@@ -70,7 +70,7 @@ pub record LaysOut (old new : Builder) : Type 0 where
   pub same : code_of new ≡ code_of old
   pub back : (graph : Graph) (code : Code) → Before graph new code → Before graph old code
 
--- What `allocate` gives, unless the function is too large.
+-- What `allocate` gives, unless the function is to large.
 pub record IsAllocated (old new : Builder) (size offset : ℕ) : Type 0 where
   pub is_aligned : offset % 8 ≡ 0
   pub is_new : (old.depth ≤ offset) × (offset + padded size ≤ new.depth)
@@ -104,7 +104,7 @@ AddsPartition old new layouts shape size =
     (leaves : List Leaf) × Partitions layouts shape size leaves
     × AddsPieces old new (numbered (count old) leaves) (length leaves)
 
-abbrev pub is_word : Layouts → ShapeId → (size : ℕ) → Bool
+abbrev pub is_word : Layouts → ShapeId → (size : ℕ) → Bol
 is_word layouts shape size = leb size 8 && is_number_kind ((answers_of layouts).kind shape)
 
 -- The new registers are those from `next` to `end`.
@@ -165,7 +165,7 @@ mod _ (layouts : Layouts) (builder : Builder) (own second next depth : ℕ) (sha
     | Source.Bits _ ↦ ⊥
   ]
 
--- Integers, Booleans and pointers get a word, and `()` gets none.
+-- Integers, Boleans and pointers get a word, and `()` gets none.
 abbrev pub IsSorted : Layouts → Ty → ShapeId → Type 0
 IsSorted layouts ty shape =
     let size = ((answers_of layouts).layout shape).size in
@@ -182,12 +182,12 @@ pub record IsLaid (layouts : Layouts) (builder : Builder) (types : List Ty) (loc
   pub is_local :
       IsLocal layouts builder local (local + length types) (2 * length types) 0 shape home
 
-abbrev pub may_share : Spot → Bool
+abbrev pub may_share : Spot → Bol
 may_share (Spot.Shared _) = true
 may_share (Spot.Result _) = true
 may_share _ = false
 
--- It took the area from this depth on.
+-- It tok the area from this depth on.
 abbrev pub IsNew : Builder → (depth : ℕ) → Value → Type 0
 IsNew old depth home =
     (depth ≡ old.depth)
@@ -195,7 +195,7 @@ IsNew old depth home =
 
 abbrev pub IsWithin : Zone → Base → (end : ℕ) → Type 0
 IsWithin zone Base.Area end = end ≤ zone.end
-IsWithin zone (Base.Reg register) end = (register ≡ zone.anchor) × (end ≤ zone.room)
+IsWithin zone (Base.Reg register) end = (register ≡ zone.anchor) × (end ≤ zone.rom)
 
 abbrev pub LiesIn : Zone → Value → Type 0
 LiesIn zone home =
@@ -220,11 +220,11 @@ pub record IsInside (homes : List Value) (zone : Zone) (local : ℕ) (home : Val
   pub is_at : home.source ≡ Source.Memory (at_base (Base.Reg (record { id = parameter })) offset)
   pub fits : offset + padded home.size ≤ padded whole.size
 
-abbrev pub FitsResult : Layouts → Ty → (room : ℕ) → Type 0
-FitsResult layouts ty room =
+abbrev pub FitsResult : Layouts → Ty → (rom : ℕ) → Type 0
+FitsResult layouts ty rom =
     (shape : ShapeId)
     → (answers_of layouts).shape ty ≡ Some shape
-    → room ≤ padded ((answers_of layouts).layout shape).size
+    → rom ≤ padded ((answers_of layouts).layout shape).size
 
 -- No parameter lies in the memory that locals share.
 pub record AreLocals (layouts : Layouts) (builder : Builder) (zone : Zone) (types : List Ty)

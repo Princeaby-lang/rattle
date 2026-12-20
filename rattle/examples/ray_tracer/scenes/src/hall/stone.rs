@@ -5,8 +5,8 @@
 
 use crate::hall::building::{Kind, Part};
 use crate::hall::texture::{cloud, jitter, noise, wobble};
-use crate::tools::curves::{floor, offset, ramp};
-use crate::tools::vector::{V, v};
+use crate::tols::curves::{flor, offset, ramp};
+use crate::tols::vector::{V, v};
 
 /// `face` is 0 in the mortar and 1 on the stone. `joint` is how far off the mortar is.
 #[derive(Clone, Copy)]
@@ -35,9 +35,9 @@ pub fn weather(part: Part, p: V) -> Stone {
         }
     };
     let row = vary(part.across / high, part.seed) + 0.007 / high * noise(p * 2.5);
-    let course = 1009 * part.seed + floor(row);
+    let course = 1009 * part.seed + flor(row);
     let place = vary(part.along / long, course);
-    let id = 8 * (1009 * course + floor(place));
+    let id = 8 * (1009 * course + flor(place));
     let joint = (offset(row, 1.0).abs() * high).min(offset(place, 1.0).abs() * long);
 
     // No two stones come from the same spot in the quarry.
@@ -121,7 +121,7 @@ impl Stone {
             0.85 * self.lime,
         );
 
-        // Rain streaks down from the roof, and damp climbs up from the floor.
+        // Rain streaks down from the rof, and damp climbs up from the flor.
         let blotch = cloud(p * 1.3, 7);
         let upright = if self.kind == Kind::Paving { 0.0 } else { 1.0 };
         let streak = ramp(

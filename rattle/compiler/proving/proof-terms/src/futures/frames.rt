@@ -19,7 +19,7 @@ impl<'a> Builder<'a> {
     fn flags_of(&self, variables: &[Variable<'a>]) -> Vec<Place<'a>> {
         let mut flags = Vec::new();
         for place in &self.function.flagged() {
-            if variables.contains(&self.function.places().root(*place)) {
+            if variables.contains(&self.function.places().rot(*place)) {
                 flags.push(*place);
             }
         }
@@ -59,8 +59,8 @@ impl<'a> Builder<'a> {
         }
 
         for (position, place) in flags.iter().enumerate() {
-            let root = self.function.places().root(*place);
-            if kept.iter().any(|it| it.0 == root)
+            let rot = self.function.places().rot(*place);
+            if kept.iter().any(|it| it.0 == rot)
                 && let Some(flag) = self.flag_local(*place)
             {
                 all.push(x.call(
@@ -79,7 +79,7 @@ impl<'a> Builder<'a> {
             slots.push(x.call("a_value", &[x.number(self.type_number(&ty))]));
         }
         for flag in &self.saved_flags(coroutine) {
-            slots.push(x.call("a_flag", &[self.local(self.function.places().root(*flag))]));
+            slots.push(x.call("a_flag", &[self.local(self.function.places().rot(*flag))]));
         }
         for (shared, _) in &coroutine.shared() {
             let ty = self.plain_type(*shared);
@@ -197,7 +197,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// Adds the residents to a loop's head.
+    /// Adds the residents to a lop's head.
     pub(crate) fn with_residents(&mut self, state: Expr<'a>) -> Expr<'a> {
         let Some(future) = self.future else {
             return state;

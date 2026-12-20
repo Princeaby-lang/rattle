@@ -29,18 +29,18 @@ from Rattle.x64_select_theory.specs.Chip use chip
 from Rattle.x64_select_theory.specs.Lemmas.At use vreg, vxmm
 from Rattle.x64_select_theory.specs.Lemmas.Operands use Worked, lands, lands_here
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use Pairs, alu_answer, cut-lt, exec_Alu
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use
     Answers, Compared, apart, exec_Const, exec_cmov, exec_set, same
 from Rattle.x64_select_theory.specs.Lemmas.Rules.FloatKit use
     alone_Answers, and_word, both_cond, exec_to_xmm, exec_ucomis, or_word, put_byte, says_alone,
     says_of, swap_cond, ucomis_Answers
 from RattleLemmas.Processor use set_flags, set_gpr
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use Width as W, of_bool, w32, w8, width_of
+from RattleLemmas.Widths use Width as W, of_bol, w32, w8, width_of
 from RattleLemmas.Words use low_part, truncate
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, not, ◌||◌
+from std.Bol use Bol, cond, not, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use some
@@ -96,20 +96,20 @@ Float-Alone past live after d c f x p sx cx lx area ρ m t first q st =
       record { general = λ g s. refl; vector = λ v s. refl },
       rw (low_x f x st lx cx, u.2) (alone_Answers c (format f) (truncate W (ρ x.id)) (cut-lt W _)))
 
--- ---- a test whose answer is in ZF and PF, as a word: choose::flags
+-- ---- a test whose answer is in ZF and PF, as a word: chose::flags
 abbrev pub flag_code : XCond → XReg → List LowInst
 flag_code k g = [ Inst.Op (Op.Const g 0), Inst.Op (Op.Set k (Rm.Reg g)) ]
 
 -- one condition's word in its register, the flags kept
-flag_run : (k : XCond) (g : XReg) (t : Regs) (m : Mem) (v : Bool) (P : Regs → Mem → Type 0)
+flag_run : (k : XCond) (g : XReg) (t : Regs) (m : Mem) (v : Bol) (P : Regs → Mem → Type 0)
     → holds k t.flags ≡ some v
-    → ((t₁ : Regs) → t₁.flags ≡ t.flags → t₁.gpr g.n ≡ of_bool v → Only g.n t t₁ → P t₁ m)
+    → ((t₁ : Regs) → t₁.flags ≡ t.flags → t₁.gpr g.n ≡ of_bol v → Only g.n t t₁ → P t₁ m)
     → Runs (flag_code k g) t m P
 unfolding Runs
 flag_run k g t m v P h next =
     let c₁ = set_gpr (set_flags (core t m) t.flags) g.n (0 % 2 ^ 64) in
     let t₁ = from_core t c₁ in
-    let w = put_of w8 (t₁.gpr g.n) (of_bool v) in
+    let w = put_of w8 (t₁.gpr g.n) (of_bol v) in
     let c₂ = set_gpr (set_flags (core t₁ m) t₁.flags) g.n w in
     runs-op (Op.Const g 0) [ Inst.Op (Op.Set k (Rm.Reg g)) ] t m P c₁
       (exec_Const π G L κ g 0 (core t m))
@@ -131,20 +131,20 @@ pub set_both :
     → Moment π G L κ past live (λ area ρ m t first. Runs pre t m λ t₁ m₁.
       (m₁ ≡ m)
       × Keeps κ after d.id t t₁
-      × (u₁ u₂ : Bool) × (holds k₁ t₁.flags ≡ some u₁)
+      × (u₁ u₂ : Bol) × (holds k₁ t₁.flags ≡ some u₁)
       × (holds k₂ t₁.flags ≡ some u₂)
-      × (alu_answer join w32 (of_bool u₁) (of_bool u₂) ≡ of_bool (test ρ tst)))
+      × (alu_answer join w32 (of_bol u₁) (of_bol u₂) ≡ of_bol (test ρ tst)))
     → Becomes π G L κ past live
         (MidInst.Set tst d)
         ((pre ++ (flag_code k₁ (vreg d) ++ flag_code k₂ o))
           ++ (Inst.Op (Op.Alu join Width.W32 (vreg d) (Rm.Reg o)) ∷ []))
         after
 set_both past live after tidy tst d o pre k₁ k₂ {b} {join} pairs l c free ne more both =
-    lands_here π G L κ past live after tidy (MidInst.Set tst d) (λ area ρ m. of_bool (test ρ tst)) d
+    lands_here π G L κ past live after tidy (MidInst.Set tst d) (λ area ρ m. of_bol (test ρ tst)) d
       (pre ++ (flag_code k₁ (vreg d) ++ flag_code k₂ o)) (Op.Alu join Width.W32 (vreg d) (Rm.Reg o))
       l c (set_Gives tst d) more
       λ area ρ m t first p st q.
-        let v = of_bool (test ρ tst) in
+        let v = of_bol (test ρ tst) in
         let goal : Regs → Mem → Type 0 = λ t₁ m₁.
           (m₁ ≡ m)
           × Worked π G L κ after d.id (32 + d.id) t (Op.Alu join Width.W32 (vreg d) (Rm.Reg o)) v t₁
@@ -154,7 +154,7 @@ set_both past live after tidy tst d o pre k₁ k₂ {b} {join} pairs l c free ne
             (λ t₁ m₁ h. Runs-append (flag_code k₁ (vreg d)) (flag_code k₂ o) t₁ m₁ goal (
               flag_run k₁ (vreg d) t₁ m₁ h.2 _ h.4 λ t₂ f₂ e₂ o₂.
                 flag_run k₂ o t₂ m₁ h.3 goal (rw f₂ h.5) λ t₃ f₃ e₃ o₃.
-                  let first_word : t₃.gpr (32 + d.id) ≡ of_bool h.2 =
+                  let first_word : t₃.gpr (32 + d.id) ≡ of_bol h.2 =
                     o₃.general (32 + d.id) (λ y. ne (sym y)) ∙ e₂ in
                   (h.0,
                     (Keeps-then κ after d.id h.1 (
@@ -220,22 +220,22 @@ set_apart past live after tidy tst d o pre l c free ne more compared =
             rw (← h.2.4) (or_word (not h.2.0) h.2.1)))
           (compared area ρ m t first p st)
 
--- ---- a choice of two words on ZF and PF: choose::pick
+-- ---- a choice of two words on ZF and PF: chose::pick
 -- the word that two moves under Ne and under P leave
 abbrev pub Picked : Regs → XReg → XReg → ℕ → Type 0
 Picked t acc src w =
-    (p q : Bool) × (t.flags.zf ≡ some p)
+    (p q : Bol) × (t.flags.zf ≡ some p)
     × (t.flags.pf ≡ some q)
     × (cond (not p || q) (t.gpr src.n) (t.gpr acc.n) ≡ w)
 
-pub Picked-apart : (t : Regs) (v : Bool) (y n : ℕ) (acc src : XReg)
+pub Picked-apart : (t : Regs) (v : Bol) (y n : ℕ) (acc src : XReg)
     → Answers apart t.flags v
     → t.gpr src.n ≡ y
     → t.gpr acc.n ≡ n
     → Picked t acc src (cond v y n)
 Picked-apart t v y n acc src a e f = (a.0, a.1, a.2, a.3, rw (← a.4, e, f) refl)
 
-pub Picked-same : (t : Regs) (v : Bool) (y n : ℕ) (acc src : XReg)
+pub Picked-same : (t : Regs) (v : Bol) (y n : ℕ) (acc src : XReg)
     → Answers same t.flags v
     → t.gpr acc.n ≡ y
     → t.gpr src.n ≡ n
@@ -251,7 +251,7 @@ pick_first : (acc src : XReg) (t : Regs) (m : Mem) (w : ℕ) (P : Regs → Mem �
     → ((t₁ : Regs)
         → Only acc.n t t₁
         → t₁.flags ≡ t.flags
-        → (q : Bool) × (t₁.flags.pf ≡ some q) × (cond q (t₁.gpr src.n) (t₁.gpr acc.n) ≡ w)
+        → (q : Bol) × (t₁.flags.pf ≡ some q) × (cond q (t₁.gpr src.n) (t₁.gpr acc.n) ≡ w)
         → P t₁ m)
     → Runs [ Inst.Op (Op.Cmov Cond.Ne Size.S64 acc (Rm.Reg src)) ] t m P
 unfolding Runs holds
@@ -307,7 +307,7 @@ Select-apart past live after tidy tst d a b acc src pre l c free ne more prepare
                         u.2)))
             (Runs-Fit chip pre t m _ st.fit st.bytes (prepared area ρ m t first p st)))
 
--- a float's register takes the word that choose::pick left in a general one
+-- a float's register takes the word that chose::pick left in a general one
 pub Select-x_word :
     (past : List Line) (live after : Live) (tst : Test) (d : Reg) (a b : Operand) (acc : XReg)
     (pre : List LowInst)

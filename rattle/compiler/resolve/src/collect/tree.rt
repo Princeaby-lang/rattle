@@ -12,7 +12,7 @@ use crate::names::{ExternCrate, Position};
 use crate::resolver::Resolver;
 use crate::{Diagnostic, Error};
 use base::{ItemId, Span};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use types::FullName;
 
@@ -97,7 +97,7 @@ impl<'s> Collected<'s> {
     }
 }
 
-/// The number of a stretch in each file from the root down. These sort into written order.
+/// The number of a stretch in each file from the rot down. These sort into written order.
 type Order = Vec<usize>;
 
 /// The part of a file up to a `mod name;`, or up to its end.
@@ -112,7 +112,7 @@ struct Stretch<'s> {
 pub(crate) type Files<'s> = HashMap<ItemId, (FileId, Source<'s>)>;
 
 /// Either those that macros may lead to, or the others.
-pub(crate) fn by_module<'s>(sources: &[Source<'s>], are_uncertain: bool) -> Files<'s> {
+pub(crate) fn by_module<'s>(sources: &[Source<'s>], are_uncertain: bol) -> Files<'s> {
     let mut files = HashMap::with_capacity(sources.len());
     for index in 0..sources.len() {
         let source = &sources[index];
@@ -167,14 +167,14 @@ impl<'s> Tree<'s> {
         all
     }
 
-    pub(crate) fn free(self, pool: &Pool) {
+    pub(crate) fn free(self, pol: &Pol) {
         let Tree {
             stretches,
             files,
             ..
         } = self;
-        parallel::drop_all(pool, stretches);
-        parallel::drop_all(pool, files);
+        parallel::drop_all(pol, stretches);
+        parallel::drop_all(pol, files);
     }
 
     fn add_file(&mut self, mut file: Collected<'s>) {
@@ -193,7 +193,7 @@ impl<'s> Resolver<'s> {
     /// Gives names to the items of a module's file and those below it.
     pub(crate) fn collect(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         sources: &[Source<'s>],
         path: FullName,
     ) -> Tree<'s> {
@@ -215,7 +215,7 @@ impl<'s> Resolver<'s> {
             sites: Vec::new(),
             path_counts: HashMap::new(),
         };
-        self.collect_below(pool, &files, next, &mut tree);
+        self.collect_below(pol, &files, next, &mut tree);
         tree.stretches
             .sort_by(|a, b| a.order.as_slice().cmp(&b.order.as_slice()));
         tree
@@ -224,26 +224,26 @@ impl<'s> Resolver<'s> {
     /// Adds these modules' files, and those below them.
     pub(crate) fn collect_below(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         files: &Files<'s>,
         mut next: Vec<Submodule<'s>>,
         tree: &mut Tree<'s>,
     ) {
         while !next.is_empty() {
-            next = self.collect_depth(pool, files, &next, tree);
+            next = self.collect_depth(pol, files, &next, tree);
         }
     }
 
     /// Returns the modules at the next depth.
     fn collect_depth(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         files: &Files<'s>,
         modules: &[Submodule<'s>],
         tree: &mut Tree<'s>,
     ) -> Vec<Submodule<'s>> {
         let definitions = &self.definitions;
-        let found = pool.map(modules, |it| {
+        let found = pol.map(modules, |it| {
             (
                 it.file,
                 Collector::run(files, definitions, it, HashMap::new()),
@@ -304,7 +304,7 @@ impl<'s> Resolver<'s> {
     }
 
     /// It is false if one of them has the id of another path.
-    fn add_modules(&mut self, index: FileId, file: &Collected<'s>) -> bool {
+    fn add_modules(&mut self, index: FileId, file: &Collected<'s>) -> bol {
         self.report_all(&file.errors);
 
         let paths = &mut self.definitions.paths;
@@ -354,7 +354,7 @@ impl<'s> Resolver<'s> {
     }
 }
 
-fn claim_all(paths: &mut Paths, modules: &[(FullName, ItemId)]) -> bool {
+fn claim_all(paths: &mut Paths, modules: &[(FullName, ItemId)]) -> bol {
     for (path, _) in modules {
         if !paths.claim(path) {
             return false;

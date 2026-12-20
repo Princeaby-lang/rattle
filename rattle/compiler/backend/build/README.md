@@ -5,11 +5,11 @@
 | Stage | Dev | O3 |
 |---|---|---|
 | Passes | None, but for a verdict prune items and methods | Prune items and methods. For a whole program, fold loads of statics. Empty the statics that nothing names |
-| Optimize | For a verdict, rewrite the library's plain functions as O3 does. Then specialize and inline, within its fuel | If no thread starts, make atomics plain. Then rewrite, turn recursion into loops, fold and prune |
+| Optimize | For a verdict, rewrite the library's plain functions as O3 does. Then specialize and inline, within its fuel | If no thread starts, make atomics plain. Then rewrite, turn recursion into lops, fold and prune |
 | Generate | Quick, and for a verdict optimizing for the library | Optimizing |
 | Link | Link and compare | The same |
 
-Both leave a function that they can't compile to the baseline generator. `Config::baseline` prunes and then uses only that one, for bootstrapping and testing the compiler.
+Both leave a function that they can't compile to the baseline generator. `Config::baseline` prunes and then uses only that one, for botstrapping and testing the compiler.
 
 ## Big ideas
 

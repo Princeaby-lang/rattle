@@ -92,7 +92,7 @@ impl<S: Seeker> Walk<'_, S> {
             return Ok(None);
         }
         let (terms, whole) = (tc.m.terms, tc.m.out().var(p.cx.depth));
-        let one = |(&label, new): (_, Option<(Tm, bool)>)| match new {
+        let one = |(&label, new): (_, Option<(Tm, bol)>)| match new {
             Some((t, false)) => t,
             _ => {
                 let field = tc.mk(Node::Proj(whole, label));
@@ -104,7 +104,7 @@ impl<S: Seeker> Walk<'_, S> {
     }
 }
 
-fn is_a_record(tc: &Tc, ty: Val) -> bool {
+fn is_a_record(tc: &Tc, ty: Val) -> bol {
     matches!(tc.m.kind_of(ty), Some(Kind::RecTy | Kind::Record))
 }
 

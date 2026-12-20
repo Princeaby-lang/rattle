@@ -87,8 +87,8 @@ from std.Equiv use ◌≃◌
 use std.Logic.Iff
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
-  pub from mathlib.Core.Classical.Classical use choose_spec
-  unfoldable pub from mathlib.Core.Classical.Classical use choose
+  pub from mathlib.Core.Classical.Classical use chose_spec
+  unfoldable pub from mathlib.Core.Classical.Classical use chose
 mod Equiv where
   pub from mathlib.CategoryTheory.Types.Basic.Equiv use to_iso
   pub from mathlib.Logic.Equiv.Defs.Equiv use Nonempty-congr, apply_symm_apply, symm, trans
@@ -137,7 +137,7 @@ mod TypeCat where
         coded, concrete_category, concrete_category-carrier_coded, concrete_category-hom_coded,
         fun_like, fun_like-coe
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod PreGaloisCategory where
@@ -147,18 +147,18 @@ pub mod PreGaloisCategory where
   preserves_colimits_of_shape_incl {G} =
       let instance igG = SingleObj.category G in
       let h = enc (Finite.exists_type-univ-Nonempty-MulEquiv {ℓ, 0} G) in
-      let instance cfinG = (Classical.choose h).coded in
-      let H = (Classical.choose h).carrier in
-      let x = Classical.choose_spec h in
-      let x' = Classical.choose_spec x in
-      let e = Classical.choose_spec x' in
-      let m = (Classical.choose x).to_monoid in
+      let instance cfinG = (Classical.chose h).coded in
+      let H = (Classical.chose h).carrier in
+      let x = Classical.chose_spec h in
+      let x' = Classical.chose_spec x in
+      let e = Classical.chose_spec x' in
+      let m = (Classical.chose x).to_monoid in
       PreservesColimitsOfShape.of_equiv ⦃𝒥 = _⦄
         (Equivalence.symm ⦃𝒟 = _⦄ (MulEquiv.to_single_obj_equiv ⦃mN = m⦄ (Classical.choice e)))
         FintypeCat.incl
         ⦃pcosJF = (Limits.FintypeCat.inclusion_preserves_finite_colimits).preserves_finite_colimits
           ⟨ SingleObj H ⟩ (SingleObj.category H ⦃mM = m⦄)
-          (SingleObj.fin_category_of_fintype H ⦃ftM = Classical.choose x'⦄ ⦃mM = m⦄)⦄
+          (SingleObj.fin_category_of_fintype H ⦃ftM = Classical.chose x'⦄ ⦃mM = m⦄)⦄
 
   -- A connected object `X` of `C` is Galois if the quotient `X / Aut X` is terminal.
   pub record IsGalois {ℓ κ} {C : Type ℓ} ⦃cC : Coded C⦄ (𝒞 : Category {ℓ, κ} C)
@@ -182,7 +182,7 @@ pub mod PreGaloisCategory where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsGalois 𝒞 X)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       abbrev pub coded : Coded (IsGalois 𝒞 X)
       coded = by_law λ _ _. Id.refl
@@ -548,13 +548,13 @@ pub mod PreGaloisCategory where
         {A B : C} ⦃conA : IsConnected 𝒞 A⦄ ⦃galB : IsGalois 𝒞 B⦄ (f : A ⟶⟨ 𝒞 ⟩ B) (σ : Aut 𝒞 A)
         → Aut 𝒞 B
     unfolding ExistsUniqueᵖ
-    aut_map f σ = Exists.choose (exists_aut_map f σ)
+    aut_map f σ = Exists.chose (exists_aut_map f σ)
 
     pub comp-aut_map :
         {A B : C} ⦃conA : IsConnected 𝒞 A⦄ ⦃galB : IsGalois 𝒞 B⦄ (f : A ⟶⟨ 𝒞 ⟩ B) (σ : Aut 𝒞 A)
         → f ≫ (aut_map f σ).as_iso.hom ≡ σ.as_iso.hom ≫ f
     unfolding ExistsUniqueᵖ aut_map
-    comp-aut_map f σ = dec (Exists.choose_spec (exists_aut_map f σ) ⬝₀)
+    comp-aut_map f σ = dec (Exists.chose_spec (exists_aut_map f σ) ⬝₀)
 
     pub comp-aut_map_apply {μ} :
         (F : 𝒞 ⥤ FintypeCatᶜ {μ}) {A B : C} ⦃conA : IsConnected 𝒞 A⦄ ⦃galB : IsGalois 𝒞 B⦄
@@ -598,7 +598,7 @@ pub mod PreGaloisCategory where
         (τ : Aut 𝒞 B) (h : f ≫ τ.as_iso.hom ≡ σ.as_iso.hom ≫ f)
         → aut_map f σ ≡ τ
     unfolding ExistsUniqueᵖ aut_map
-    aut_map_unique f σ τ h = sym (dec (Exists.choose_spec (exists_aut_map f σ) ⬝₁ ⬝ τ ⬝ in_eq h))
+    aut_map_unique f σ τ h = sym (dec (Exists.chose_spec (exists_aut_map f σ) ⬝₁ ⬝ τ ⬝ in_eq h))
 
     pub aut_map-id : {A : C} ⦃galA : IsGalois 𝒞 A⦄ → aut_map (𝟙⟨ 𝒞 ⟩ A) ≡ id
     aut_map-id {A} =
@@ -642,7 +642,7 @@ pub mod PreGaloisCategory where
 
     mod _ {A B : C} ⦃conA : IsConnected 𝒞 A⦄ ⦃galB : IsGalois 𝒞 B⦄ (f : A ⟶⟨ 𝒞 ⟩ B) where
       pub aut_map_apply_mul : (σ τ : Aut 𝒞 A) → aut_map f (σ * τ) ≡ aut_map f σ * aut_map f τ
-      unfolding CategoryStruct-comp Classical.choose DFunLike.coe GaloisCategory.get_fiber_functor
+      unfolding CategoryStruct-comp Classical.chose DFunLike.coe GaloisCategory.get_fiber_functor
       aut_map_apply_mul σ τ =
           let F = GaloisCategory.get_fiber_functor 𝒞 in
           let instance s =

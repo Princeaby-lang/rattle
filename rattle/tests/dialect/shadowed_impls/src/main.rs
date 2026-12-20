@@ -19,7 +19,7 @@ impl Crop for Placard {
 
 struct Fenced<P> {
     plot: P,
-    is_open: bool,
+    is_open: bol,
 }
 
 impl<P: Crop> Crop for Fenced<P> {
@@ -45,7 +45,7 @@ where
     None
 }
 
-/// Here the impl that forwards to `P` fits too, and the bound still decides.
+/// Here the impl that forwards to `P` fits to, and the bound still decides.
 fn gather_or<P: Crop>(
     field: &Fenced<P>,
     spare: <Fenced<P> as Crop>::Seed,

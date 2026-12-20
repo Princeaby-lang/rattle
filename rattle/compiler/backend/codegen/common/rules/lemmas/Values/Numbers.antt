@@ -23,18 +23,18 @@ from RattleLanguage.Layout use Layout, layout_of, scalar_layout
 from RattleLanguage.Layout.Scalars use float_layout, maybe_nan_layout, pattern_bytes
 from RattleLanguage.Operators use constant_value
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Floats use choices_are_nans, nans_are_choices
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Floats use choices_are_nans, nans_are_choices
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use
     Provenance, Value, eqb_IntTy, fits, from_bits, has_nan, no_provenance, to_bits, width
 from RattleMemory.Memory use Memory
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
@@ -48,24 +48,24 @@ mod _ {B : Type 0} (P : Option B → Type 0) (of_none : P none) where
   unless_none (some a) _ holds = holds a refl
 
   pub when_true :
-      (test : Bool) (result : Option B) → (test ≡ true → P result) → P (cond test result none)
+      (test : Bol) (result : Option B) → (test ≡ true → P result) → P (cond test result none)
   when_true true _ holds = holds refl
   when_true false _ _ = of_none
 
-pub needing : (needs : Bool) (word : ℕ) (result : Option Value)
+pub needing : (needs : Bol) (word : ℕ) (result : Option Value)
     → needs ≡ true
     → IsResult true word result
     → IsResult needs word result
 needing _ word result has = subst⁻¹ (λ b. IsResult b word result) has
 
-is_number : (test : Bool) (word bits : ℕ) → some bits ≡ only_if (not test) word → word ≡ bits
+is_number : (test : Bol) (word bits : ℕ) → some bits ≡ only_if (not test) word → word ≡ bits
 is_number test word bits same = grind_qf only same
 
-is_a_nan : (test : Bool) (word : ℕ) → none ≡ only_if (not test) word → test ≡ true
+is_a_nan : (test : Bol) (word : ℕ) → none ≡ only_if (not test) word → test ≡ true
 is_a_nan test word same = grind_qf only same
 
-mod _ (needs : Bool) (word : ℕ) where
-  -- Where MIR chooses a NaN's bits, it can choose the word.
+mod _ (needs : Bol) (word : ℕ) where
+  -- Where MIR choses a NaN's bits, it can chose the word.
   pub gives_bits :
       (value : Value) → IsResult needs word (some value) → IsAction needs word (with_bits value)
   gives_bits (Value.maybe_nan own (some bits)) (has, (is_small, same)) =
@@ -118,7 +118,7 @@ nan_is_stored : (own : Format) (nans : ℕ)
 nan_is_stored binary32 _ = refl
 nan_is_stored binary64 _ = refl
 
-not_nan : (test : Bool) (found : Option Bytes) (image : Bytes)
+not_nan : (test : Bol) (found : Option Bytes) (image : Bytes)
     → cond test none found ≡ some image
     → (test ≡ false) × (found ≡ some image)
 not_nan true _ _ never = absurd (cc only never)
@@ -217,10 +217,10 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
           is_small = subst⁻¹ (λ size. 0 < 256 ^ size) has_size omega;
           each = λ i is_inside. absurd (omega only (is_inside, has_size));
         })
-  number_of_image (Value.bool b) image it _ =
-      let (encodes, has_size) = encoded it _ (on_x86 Mir.bool) in
+  number_of_image (Value.bol b) image it _ =
+      let (encodes, has_size) = encoded it _ (on_x86 Mir.bol) in
       (cond b 1 0,
-        spells _ (Value.bool b) _ 1 image has_size (only_if_found true _ encodes).1
+        spells _ (Value.bol b) _ 1 image has_size (only_if_found true _ encodes).1
           (grind_qf only, grind_qf only))
   number_of_image (Value.int ty n) image it _ =
       let (encodes, has_size) = encoded it _ (on_x86 (Mir.int ty)) in
@@ -293,7 +293,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
     pub is_plain : provenance_of value ≡ no_provenance
     pub has_own_type : type_of value ≡ scalar ty
 
-  if_valid : (ty : Mir.Ty) (bits : ℕ) (test : Bool) (made value : Value)
+  if_valid : (ty : Mir.Ty) (bits : ℕ) (test : Bol) (made value : Value)
       → only_if test made ≡ some value
       → (test ≡ true → IsConstant ty bits made)
       → IsConstant ty bits value
@@ -309,8 +309,8 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
   constant_number Mir.unit bits value _ found _ =
       if_valid Mir.unit bits (eqb bits 0) Value.unit value found
         λ passes. record { is_number = grind_qf only passes; is_plain = refl; has_own_type = refl }
-  constant_number Mir.bool bits value _ found _ =
-      if_valid Mir.bool bits (ltb bits 2) (Value.bool (eqb bits 1)) value found
+  constant_number Mir.bol bits value _ found _ =
+      if_valid Mir.bol bits (ltb bits 2) (Value.bol (eqb bits 1)) value found
         λ passes. record { is_number = grind_qf only passes; is_plain = refl; has_own_type = refl }
   constant_number (Mir.int ty) bits value _ found _ =
       if_valid (Mir.int ty) bits (ltb bits (2 ^ width ty)) (Value.int ty (from_bits ty bits)) value

@@ -27,7 +27,7 @@ ghost { from std.List use map };
 
 use crate::frame::{Frame, Home, Repr, Scalar, at_depth, deeper};
 use crate::generic::OwnTable;
-use crate::generic::pools::Pools;
+use crate::generic::pols::Pols;
 use crate::refusal::Refusal;
 use crate::scopes::terms::Terms;
 use crate::signature::{Passing, Signatures};
@@ -50,18 +50,18 @@ pub struct Codegen<'a> {
     pub(crate) id: ItemId,
     pub(crate) signatures: &'a Signatures<'a>,
     pub(crate) frame: Frame<'a>,
-    pub(crate) pools: Pools,
+    pub(crate) pols: Pols,
     pub(crate) result: Passing,
     pub(crate) returned: Repr,
-    /// Whether to refuse a form that the proof doesn't cover yet.
-    pub(crate) proved_only: bool,
+    /// Whether to refuse a form that the prof doesn't cover yet.
+    pub(crate) proved_only: bol,
     pub(crate) generics: Terms<'a>,
     /// The bytes below `rbp` that are kept for homes, if the function has a scope with more.
-    pub(crate) room: u32,
+    pub(crate) rom: u32,
     /// A local that only carries a variant to a switch, so that the frame doesn't hold it.
     pub(crate) key: Option<Local>,
     /// Whether some local's value is built where it goes.
-    pub(crate) places: bool,
+    pub(crate) places: bol,
     pub(crate) parameters: usize,
 
     pub(crate) asm: Assembler,
@@ -79,22 +79,22 @@ pub struct Codegen<'a> {
 /// What an attempt to compile a function knows of it beforehand.
 #[derive(Clone, Copy)]
 pub struct Way<'p> {
-    pub room: u32,
+    pub rom: u32,
     pub key: Option<Local>,
     /// Marks the locals to build where they go, and the parameters to leave where they are.
-    pub placed: &'p [bool],
+    pub placed: &'p [bol],
     /// No local is large, or has its layout in a table.
-    pub is_small: bool,
+    pub is_small: bol,
 }
 
 /// Whether any local is marked. A frame with scopes or spares has to hold them all.
-fn may_place(placed: &[bool], room: u32, frame: &Frame<'_>) -> Result<bool, Refusal>
-    ensures { OnOk result ((placed.now ≡ []) ⊎ ((room ≡ 0) × (frame.now.spare ≡ []))) }
+fn may_place(placed: &[bol], rom: u32, frame: &Frame<'_>) -> Result<bol, Refusal>
+    ensures { OnOk result ((placed.now ≡ []) ⊎ ((rom ≡ 0) × (frame.now.spare ≡ []))) }
 {
     if placed.is_empty() {
         return Ok(false);
     }
-    if room > 0 {
+    if rom > 0 {
         return Err(Refusal::Unsupported);
     }
     if frame.has_spares() {
@@ -109,7 +109,7 @@ impl<'a> Codegen<'a> {
         function: &'a Function<'a>,
         layouts: &'a Layouts<'a>,
         signatures: &'a Signatures<'a>,
-        proved_only: bool,
+        proved_only: bol,
         asm: Assembler,
         homes: Vec<Home>,
         way: Way<'_>,
@@ -121,14 +121,14 @@ impl<'a> Codegen<'a> {
               → plan.spare ≡ map ty_of it.frame.spare
               → HasSignatures plan signatures.now
               → proved_only ≡ true
-              → plan.room ≡ way.room
+              → plan.rom ≡ way.rom
               → HasKey plan way.key
               → AreAllMarked plan way.placed.now
               → Agrees plan it × (it.depth ≡ homes_depth plan)
         }
         ensures placed {
             IfOk result
-              λ it. (way.placed.now ≡ []) ⊎ ((way.room ≡ 0) × (it.frame.spare ≡ []))
+              λ it. (way.placed.now ≡ []) ⊎ ((way.rom ≡ 0) × (it.frame.spare ≡ []))
         }
         ensures has_id { IfOk result λ it. it.id ≡ id }
         ensures state {
@@ -140,21 +140,21 @@ impl<'a> Codegen<'a> {
         }
     {
         let frame = Frame::new(function, layouts, homes, way.placed)?;
-        let places = may_place(way.placed, way.room, &frame)?;
-        let pools = Pools::new(&frame, function.parameters.len(), way.room)?;
+        let places = may_place(way.placed, way.rom, &frame)?;
+        let pols = Pols::new(&frame, function.parameters.len(), way.rom)?;
         let size = frame.size();
-        let depth = size.max(way.room);
+        let depth = size.max(way.rom);
         let returned = Repr::of(function.result, layouts);
 
         Ok(Codegen {
             id,
             signatures,
             frame,
-            pools,
+            pols,
             result: Passing::of_result(returned),
             generics: Terms::of(&function.generics),
             returned,
-            room: way.room,
+            rom: way.rom,
             key: way.key,
             places,
             parameters: function.parameters.len(),
@@ -174,7 +174,7 @@ impl<'a> Codegen<'a> {
         self.frame.layouts()
     }
 
-    /// Comes before code that the proof doesn't cover yet.
+    /// Comes before code that the prof doesn't cover yet.
     pub fn unproved(&self) -> Result<(), Refusal>
         ensures { OnOk result (self.now.proved_only ≡ false) }
     {
@@ -307,7 +307,7 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    /// Where an instruction can read a word. One that is too large goes in `scratch` first.
+    /// Where an instruction can read a word. One that is to large goes in `scratch` first.
     pub fn word(&mut self, word: u64, scratch: Register) -> Source
         ensures adds { Adds self.old self.new (spec.PrepareWord word scratch) }
         ensures source { result ≡ spec.word_source word scratch }

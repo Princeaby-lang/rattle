@@ -17,9 +17,9 @@ from RattleLanguage.Target use Target, max_align, max_type_size
 from RattleLanguage.Types use
     Concrete, Declarations, array_of, instance_of, maybe_uninit_of, scalar, simd_of, variants_of
 from RattleLanguage.Value use width
-from native.Bool use all_below, eqb, leb, ltb
+from native.Bol use all_below, eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
@@ -45,20 +45,20 @@ shape_from it variants = record {
   niche = it.extent.niche;
 }
 
-abbrev pub is_order : (fields : List Concrete) (order : List ℕ) → Bool
+abbrev pub is_order : (fields : List Concrete) (order : List ℕ) → Bol
 is_order _ [] = true
 is_order fields order =
     eqb (length order) (length fields) && all_below (length fields) λ number. any (eqb number) order
 
 abbrev pub can_restrict :
-    (variants : List (List Concrete)) (size : ℕ) (valid : Option (ℕ × ℕ)) → Bool
+    (variants : List (List Concrete)) (size : ℕ) (valid : Option (ℕ × ℕ)) → Bol
 can_restrict _ _ none = true
 can_restrict [ [ scalar (Ty.int ty) ] ] size (some (first, last)) =
     eqb size (width ty / 8) && leb size 8 && leb first last && ltb first (256 ^ size)
 can_restrict _ _ _ = false
 
 -- Whether a `repr` makes sense for these variants.
-abbrev pub is_supported : Target → Repr → List (List Concrete) → Shape → Bool
+abbrev pub is_supported : Target → Repr → List (List Concrete) → Shape → Bol
 is_supported target repr variants shape =
     let tag_size : ℕ = elim repr.tag [ some ty ↦ width ty / 8 | none ↦ 8 ] in
     all (λ it. it) (pair_up is_order variants repr.orders)
@@ -68,7 +68,7 @@ is_supported target repr variants shape =
     && eqb (max_align target % repr.align) 0
     && can_restrict variants shape.size repr.valid
 
-abbrev pub is_vector : (lane : Concrete) (count : ℕ) → Bool
+abbrev pub is_vector : (lane : Concrete) (count : ℕ) → Bol
 is_vector (scalar unit) _ = false
 is_vector (scalar _) count = ltb 0 count && eqb (Prim.Native.Nat.bit_and count (count - 1)) 0
 is_vector _ _ = false
@@ -115,7 +115,7 @@ mod _ (declarations : Declarations) where
     some (record layout { niche = cond definition.hides_niche no_niche layout.niche })
   layout_within (suc depth) ty = composite_layout (λ field. layout_within depth field) ty
 
-  -- A type has no layout if it nests too deeply or is too large, if its `repr` isn't supported or
+  -- A type has no layout if it nests to deeply or is to large, if its `repr` isn't supported or
   -- repeats a tag, or if it is a `simd` that fails `is_vector`.
   abbrev pub layout_of : Concrete → Option Layout
   layout_of = layout_within (suc declarations.limits.max_type_depth)

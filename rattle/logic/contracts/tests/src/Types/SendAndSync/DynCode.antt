@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ
 from RattleContractsTests.Memory.Cells.RcInterface {0} use rc_new_id
 from RattleLanguage.Syntax use
-    Function, Impl, abort, bool, call, constant, construct, copy, extract, from_table, function,
+    Function, Impl, abort, bol, call, constant, construct, copy, extract, from_table, function,
     function_pointer, generic, impl_term, int, intrinsic, known, load, method, named, named_term,
     non_null, raw_pointer, return, skip, spawn, store, table_pointer, type_term, u64, u8, unit,
     user_abort, with_storage, ◌⨾◌
@@ -26,11 +26,11 @@ abbrev pub make : Function
 make =
     generic_fn (over 0 [ type_term (int u8), named_term 914 [ 0 ], impl_term 362 [] ])
       [ non_null, non_null ] (named 362) [ generic 1, non_null, named 362 ]
-      λ _ room rc table job.
+      λ _ rom rc table job.
         call rc (function rc_new_id [ known 0 ]) [ constant (int u8) 1 ]
-        ⨾ store (at room (generic 1)) (copy rc)
+        ⨾ store (at rom (generic 1)) (copy rc)
         ⨾ table ≔ table_pointer 2
-        ⨾ job ≔ construct (named 362) 0 [ copy room, copy table ]
+        ⨾ job ≔ construct (named 362) 0 [ copy rom, copy table ]
         ⨾ return (copy job)
         ⨾ skip
 
@@ -44,13 +44,13 @@ abbrev pub work : Function
 work =
     generic_fn (over 2 [ type_term (int u8), named_term 914 [ 2 ] ]) [ raw_pointer ] unit
       [ non_null, named 362, non_null, non_null, named 362, non_null, non_null, unit, generic 0 ]
-      λ slot room maker target table job its_target its_table ignored made.
-        with_storage room (generic 3) (
+      λ slot rom maker target table job its_target its_table ignored made.
+        with_storage rom (generic 3) (
           call made (method (known 1) 29 0 []) []
           ⨾ maker ≔ load (at slot (named 362))
           ⨾ target ≔ extract (copy maker) 0 0
           ⨾ table ≔ extract (copy maker) 0 1
-          ⨾ call job (method (from_table (copy table)) 28 0 []) [ copy target, copy room ]
+          ⨾ call job (method (from_table (copy table)) 28 0 []) [ copy target, copy rom ]
           ⨾ its_target ≔ extract (copy job) 0 0
           ⨾ its_table ≔ extract (copy job) 0 1
           ⨾ call ignored (method (from_table (copy its_table)) 27 0 []) [ copy its_target ]
@@ -63,7 +63,7 @@ main =
     generic_fn
       (over 0 [ type_term (int u8), named_term 914 [ 0 ], impl_term 380 [], impl_term 381 [] ]) []
       (int u8)
-      [ non_null, non_null, raw_pointer, raw_pointer, non_null, named 362, non_null, bool, unit ]
+      [ non_null, non_null, raw_pointer, raw_pointer, non_null, named 362, non_null, bol, unit ]
       λ a b theirs mine table maker entry started ignored.
         with_storage a (int u8) (
           with_storage b (int u8) (

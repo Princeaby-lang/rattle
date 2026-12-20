@@ -52,7 +52,7 @@ pub mod Subfunctor where
   pub from mathlib.CategoryTheory.Subfunctor.OfSection.Subfunctor use
       of_section-image, of_section-le_iff
   unfoldable pub from mathlib.CategoryTheory.Subfunctor.OfSection.Subfunctor use of_section
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod Subfunctor where
@@ -139,7 +139,7 @@ pub mod Subfunctor where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : {G : Subfunctor F} → Mere (IsFinite G)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk :
           {G : Subfunctor F}
@@ -160,7 +160,7 @@ pub mod Subfunctor where
 
       -- A choice of index type for the generating sections of a finitely generated subpresheaf.
       unfoldable pub Index : (G : Subfunctor F) ⦃hG : IsFinite G⦄ → Type 0
-      Index G ⦃hG⦄ = (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier
+      Index G ⦃hG⦄ = (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier
 
     pub intro {ℓ κ μ} :
         {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝}
@@ -180,13 +180,13 @@ pub mod Subfunctor where
             → Coded (Index ⦃𝒞 = 𝒞⦄ G ⦃hG = hG⦄)
         unfolding Index
         coded {𝒞} {hG} =
-            let instance i𝒞 = 𝒞 in (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).coded
+            let instance i𝒞 = 𝒞 in (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).coded
 
         instance pub finite {κ μ} :
             ⦃𝒞 : Category {ℓ, κ} C⦄ {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝} (G : Subfunctor F) ⦃hG : IsFinite G⦄
             → Finite (Index G)
         unfolding Index
-        finite G = dec (Exists.choose (Exists.choose_spec (enc (exists_IsGeneratedBy {G = G}))))
+        finite G = dec (Exists.chose (Exists.chose_spec (enc (exists_IsGeneratedBy {G = G}))))
 
     from Index use coded as Index-coded, finite as Index-finite
 
@@ -195,18 +195,18 @@ pub mod Subfunctor where
         {G : Subfunctor F} ⦃hG : IsFinite G⦄
         → El (
             ∃₂ᵖ
-              λ (X : (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier → C ᵒᵖ)
-                  (x : (i : (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier)
+              λ (X : (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier → C ᵒᵖ)
+                  (x : (i : (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier)
                     → (F.obj (X i)).carrier).
                 Nonemptyᵖ (IsGeneratedBy G {X = X} x))
     X-exists-IsGeneratedBy ⦃hG⦄ =
-        Exists.choose_spec (Exists.choose_spec (enc (exists_IsGeneratedBy ⦃i = hG⦄)))
+        Exists.chose_spec (Exists.chose_spec (enc (exists_IsGeneratedBy ⦃i = hG⦄)))
 
     pub mod Index where
       unfoldable abbrev pub unwrap {ℓ κ μ} :
           {C : Type ℓ} ⦃cC : Coded C⦄ {𝒞 : Category {ℓ, κ} C} {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝}
           {G : Subfunctor ⦃𝒞 = _⦄ F} {hG : IsFinite ⦃𝒞 = 𝒞⦄ G} (x : Index ⦃𝒞 = 𝒞⦄ G ⦃hG = hG⦄)
-          → let instance i𝒞 = 𝒞 in (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier
+          → let instance i𝒞 = 𝒞 in (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).carrier
       unfolding Index
       unwrap x = x
 
@@ -218,9 +218,9 @@ pub mod Subfunctor where
         → Index G
         → C ᵒᵖ
     X ⦃hG⦄ a =
-        let instance chG = (Exists.choose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).coded in
-        Exists.choose
-          (Exists.choose_spec (Exists.choose_spec (enc (exists_IsGeneratedBy ⦃i = hG⦄))))
+        let instance chG = (Exists.chose (enc (exists_IsGeneratedBy ⦃i = hG⦄))).coded in
+        Exists.chose
+          (Exists.chose_spec (Exists.chose_spec (enc (exists_IsGeneratedBy ⦃i = hG⦄))))
           (Index.unwrap a)
 
   from IsFinite use encodes as IsFinite-encodes, mere as IsFinite-mere
@@ -235,17 +235,17 @@ pub mod Subfunctor where
     unfolding IsFinite.X
     x {C} {F} {G} ⦃hG⦄ i =
         let instance chG =
-          (Exists.choose (
+          (Exists.chose (
             enc
               {P = ∃₄
                 λ (ι : U) (_ : El (Finiteᵖ ι.carrier)) (X : ι.carrier → C ᵒᵖ)
                     (x' : (i : ι.carrier) → (F.obj (X i)).carrier).
                   Nonempty (IsGeneratedBy G {X = X} x')}
               (IsFinite.exists_IsGeneratedBy {F = F}))).coded in
-        Exists.choose
+        Exists.chose
           ⦃cα = Π_coded
-            ⦃b = λ i. (F.obj (Exists.choose (IsFinite.X-exists-IsGeneratedBy ⦃hG = hG⦄) i)).coded⦄⦄
-          (Exists.choose_spec (IsFinite.X-exists-IsGeneratedBy ⦃hG = hG⦄)) (IsFinite.Index.unwrap i)
+            ⦃b = λ i. (F.obj (Exists.chose (IsFinite.X-exists-IsGeneratedBy ⦃hG = hG⦄) i)).coded⦄⦄
+          (Exists.chose_spec (IsFinite.X-exists-IsGeneratedBy ⦃hG = hG⦄)) (IsFinite.Index.unwrap i)
 
   pub mod IsGeneratedBy where
     mod _ {ℓ κ μ} {C : Type ℓ} ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C⦄ {F : 𝒞 ᵒᵖᶜ ⥤ ⌜ U {μ} ⌝}
@@ -253,8 +253,8 @@ pub mod Subfunctor where
       pub of_IsFinite : ⦃hG : IsFinite G⦄ → IsGeneratedBy G (IsFinite.x ⦃hG = hG⦄)
       unfolding IsFinite.Index IsFinite.x
       of_IsFinite = Nonempty.some (
-          Exists.choose_spec ⦃cα = _⦄
-            (Exists.choose_spec ⦃cα = _⦄ (IsFinite.X-exists-IsGeneratedBy {F = F} {G = G})))
+          Exists.chose_spec ⦃cα = _⦄
+            (Exists.chose_spec ⦃cα = _⦄ (IsFinite.X-exists-IsGeneratedBy {F = F} {G = G})))
 
       pub is_finite {ν} :
           {ι : Type ν} ⦃cι : Coded ι⦄ ⦃finι : Finite ι⦄ {X : ι → C ᵒᵖ}

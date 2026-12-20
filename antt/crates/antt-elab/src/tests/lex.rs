@@ -310,9 +310,9 @@ fn numerals_holes_placeholder() {
             (HoleClose, "!}"),
         ]
     );
-    // a numeral too large for u32 is still one token, of a kind accepted only as a term
+    // a numeral to large for u32 is still one token, of a kind accepted only as a term
     assert_eq!(kinds("99999999999"), vec![(BigNumeral, "99999999999")]);
-    assert!(lex_err("p .99999999999").contains("too large"));
+    assert!(lex_err("p .99999999999").contains("to large"));
     // `!` is an ordinary name character away from `}`
     assert_eq!(kinds("x! !"), vec![(Name, "x!"), (Name, "!")]);
 }
@@ -341,7 +341,7 @@ fn a_numeral_has_four_bases_and_separators() {
             (BigNumeral, "0x1_0000_0000")
         ]
     );
-    assert!(lex_err("p .0x1_0000_0000").contains("too large"));
+    assert!(lex_err("p .0x1_0000_0000").contains("to large"));
     // a run with any other character is a name
     assert_eq!(
         kinds("0≤n 3kg 0A 0x≡0 1_+_"),
@@ -388,7 +388,7 @@ fn a_numeral_has_four_bases_and_separators() {
         ("p .0b2", "`2` is not a digit there"),
         ("M.0b", "`0b` is read as a numeral in binary"),
         ("1.0x1", "a numeral after a numeral and a dot"),
-        ("p.99999999999", "is too large for a projection"),
+        ("p.99999999999", "is to large for a projection"),
         // a prefix in upper case and a second fault: the message names the second, and any spelling that it offers is well formed
         ("0X_1", "write `0x1`"),
         ("0Bit", "`i` is not a digit there"),
@@ -833,12 +833,12 @@ fn a_forbidden_character_is_refused_wherever_it_stands() {
 /// never emits one as an identifier.
 #[test]
 fn the_translators_keyword_list_names_every_reserved_word() {
-    let translator = include_str!("../../../../tools/agda2antt/src/names.rs");
+    let translator = include_str!("../../../../tols/agda2antt/src/names.rs");
     for (word, rw) in crate::token::RESERVED {
         if rw.is_wordlike() {
             assert!(
                 translator.contains(&format!("\"{word}\"")),
-                "tools/agda2antt/src/names.rs RESERVED lacks `{word}`"
+                "tols/agda2antt/src/names.rs RESERVED lacks `{word}`"
             );
         }
     }
@@ -1052,8 +1052,8 @@ fn the_tables_of_characters_and_words_follow_their_rules() {
         assert_eq!(crate::token::is_name_char(c), in_a_name, "{c:?}");
     }
     for (word, reserved) in crate::token::RESERVED {
-        assert_eq!(Rw::lookup(word), Some(*reserved));
-        assert_eq!(Rw::lookup(&format!("{word}'")), None);
+        assert_eq!(Rw::lokup(word), Some(*reserved));
+        assert_eq!(Rw::lokup(&format!("{word}'")), None);
     }
-    assert_eq!(Rw::lookup(""), None);
+    assert_eq!(Rw::lokup(""), None);
 }

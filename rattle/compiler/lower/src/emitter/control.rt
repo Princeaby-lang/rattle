@@ -64,7 +64,7 @@ impl<'a, 'f, 'e> Emitter<'a, 'f, 'e> {
         match part {
             Part::Storage(variable) => self.push_storage(variable, inner),
             Part::Block => self.push_target(inner, false),
-            Part::Loop => self.push_target(inner, true),
+            Part::Lop => self.push_target(inner, true),
             Part::OnTrue {
                 condition,
                 on_false,
@@ -94,14 +94,14 @@ impl<'a, 'f, 'e> Emitter<'a, 'f, 'e> {
         }
     }
 
-    fn push_target(&mut self, mut inner: BodyBuf, repeats: bool)
+    fn push_target(&mut self, mut inner: BodyBuf, repeats: bol)
         ensures {
             Writes self.old self.new
-              (λ _. some (single (cond repeats Mir.loop Mir.block (body_of inner))))
+              (λ _. some (single (cond repeats Mir.lop Mir.block (body_of inner))))
         }
     {
         if repeats {
-            self.work.out.push_loop(&mut inner);
+            self.work.out.push_lop(&mut inner);
         } else {
             self.work.out.push_block(&mut inner);
         }

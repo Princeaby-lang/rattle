@@ -13,18 +13,18 @@ use super::{Search, Try};
 use antt_values::{BitSet, Sort, Tag, Val};
 use std::rc::Rc;
 
-/// How many choices of types are tried for one lemma, and the steps that all look-ups for them may take.
+/// How many choices of types are tried for one lemma, and the steps that all lok-ups for them may take.
 const CHOICES: usize = 64;
 const SHARE: u64 = 200_000;
 
 undone! {
     pub struct InUse {
-        /// the types of the terms in sight, how many terms have been looked at, and how many types and lemmas there were at the last look
+        /// the types of the terms in sight, how many terms have been loked at, and how many types and lemmas there were at the last lok
         types: Once<N>,
         seen: Number,
         done: Number,
         read: Once<(u32, Vec<N>)>,
-        /// the means and the number of lemmas at the last look for keys inside
+        /// the means and the number of lemmas at the last lok for keys inside
         insides: Number,
     }
 }
@@ -58,8 +58,8 @@ impl Search<'_, '_, '_> {
     }
 
     /// A lemma on the fields of an instance fits no term once the instance has unfolded to a record, so it is read again at what the
-    /// look-up finds for the types in sight.
-    pub fn at_instances(&mut self) -> Try<bool> {
+    /// lok-up finds for the types in sight.
+    pub fn at_instances(&mut self) -> Try<bol> {
         let all = self.lemmas.all.iter().filter(|it| !it.bundles.is_empty());
         let all = Vec::from_iter(all.cloned());
         if all.is_empty() {
@@ -97,12 +97,12 @@ impl Search<'_, '_, '_> {
         Ok(some)
     }
 
-    /// Whether the look-up finds what these first types ask for.
-    fn has_instances(&mut self, it: &Lemma, types: &[N]) -> bool {
+    /// Whether the lok-up finds what these first types ask for.
+    fn has_instances(&mut self, it: &Lemma, types: &[N]) -> bol {
         let key = (it.number, types.to_vec());
         let known = self.of_lemmas.found.get(&key).copied();
-        let look = || self.of_lemmas.spent_anew < SHARE && self.instances_for(it, types).is_some();
-        let has = known.unwrap_or_else(look);
+        let lok = || self.of_lemmas.spent_anew < SHARE && self.instances_for(it, types).is_some();
+        let has = known.unwrap_or_else(lok);
         self.of_lemmas.found.insert(key, has);
         self.toil(1);
         has
@@ -182,7 +182,7 @@ impl Search<'_, '_, '_> {
                     && it.args[k].names.iter().all(told) =>
                 {
                     self.is_in_scope(dom).then_some(())?;
-                    Some(self.look_up_here(dom)?)
+                    Some(self.lok_up_here(dom)?)
                 }
                 None => None,
             };
@@ -193,7 +193,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Brings the lemma into use with `put` for its arguments, once.
-    fn read_again(&mut self, it: &Lemma, which: u32, put: Vec<Put>, inside: bool) -> Try<bool> {
+    fn read_again(&mut self, it: &Lemma, which: u32, put: Vec<Put>, inside: bol) -> Try<bol> {
         let key = (it.number, vec![N(u32::MAX), N(which)]);
         if !self.lemmas.anew.read.insert(key.clone()) {
             return Ok(false);
@@ -208,7 +208,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Reads a function at hand at the successor of a number variable, if a key waits on that or the function ends in a dependent record.
-    pub fn at_successors(&mut self) -> Try<bool> {
+    pub fn at_successors(&mut self) -> Try<bol> {
         let mut some = false;
         for it in self
             .lemmas
@@ -233,7 +233,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// With the means for it, a lemma that ends in a dependent record or a truncation gets keys inside its end.
-    pub(super) fn for_their_insides(&mut self) -> Try<bool> {
+    pub(super) fn for_their_insides(&mut self) -> Try<bol> {
         let now = self.epoch() << 32 | self.lemmas.all.len() as u64;
         if std::mem::replace(&mut self.lemmas.anew.insides.0, now) == now {
             return Ok(false);
@@ -242,7 +242,7 @@ impl Search<'_, '_, '_> {
         for it in self.lemmas.all.so_far().into_iter().filter(|it| !it.inside) {
             let with = match self.says(it.end) {
                 Says::Record => With::WiderFits,
-                Says::Opaque if self.truncates(it.end).is_some() => With::Proofs,
+                Says::Opaque if self.truncates(it.end).is_some() => With::Profs,
                 _ => continue,
             };
             if self.is_in_use(with) {

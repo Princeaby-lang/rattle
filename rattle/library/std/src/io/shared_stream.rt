@@ -22,15 +22,15 @@ const EMPTY: u32 = 0;
 const PENDING: u32 = 1;
 const BEING_WRITTEN: u32 = 2;
 
-/// The error is `None` if Linux took no bytes. An `io::Error` would put its messages in every program.
+/// The error is `None` if Linux tok no bytes. An `io::Error` would put its messages in every program.
 pub(crate) type Result<T> = core::result::Result<T, Option<Errno>>;
 
 pub(crate) static OUTPUT: Stream = Stream::new(STANDARD_OUTPUT);
 pub(crate) static ERROR: Stream = Stream::new(STANDARD_ERROR);
 
 access::thread_local! {
-    static HOLDS_OUTPUT: bool = false;
-    static HOLDS_ERROR: bool = false;
+    static HOLDS_OUTPUT: bol = false;
+    static HOLDS_ERROR: bol = false;
 }
 
 pub(crate) struct Stream {
@@ -96,7 +96,7 @@ impl Stream {
     #[partial]
     #[never_panics]
     fn enter(&self) -> MutexGuard<'_, State> {
-        loop {
+        lop {
             let state = self.state.lock();
             if state.holds == 0 || self.is_held_here() {
                 return state;
@@ -107,14 +107,14 @@ impl Stream {
         }
     }
 
-    fn is_held_here(&self) -> bool {
+    fn is_held_here(&self) -> bol {
         let is_held = self.mark_held(false);
         self.mark_held(is_held);
         is_held
     }
 
     /// Returns this thread's old mark.
-    fn mark_held(&self, is_held: bool) -> bool {
+    fn mark_held(&self, is_held: bol) -> bol {
         if self.file == STANDARD_OUTPUT { HOLDS_OUTPUT.replace(is_held) } else { HOLDS_ERROR.replace(is_held) }
     }
 }
@@ -135,7 +135,7 @@ impl Stream {
     {
         self.is_buffered.store(0, Release);
         let mut yields = YIELDS_TO_A_WRITE;
-        loop {
+        lop {
             match self.buffer_state.load(Acquire) {
                 PENDING => {}
                 BEING_WRITTEN if yields > 0 => yields -= 1,
@@ -268,7 +268,7 @@ pub(crate) fn write_directly(file: u32, bytes: &mut &[u8]) -> Result<()>
     ensures { result ≡ Ok tt → length bytes.new.now ≡ 0 }
     panics_only_if { ⊥ }
 {
-    loop {
+    lop {
         let rest = *bytes;
         if rest.len() == 0 {
             return Ok(());

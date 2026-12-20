@@ -12,8 +12,8 @@ from Rattle.o3_bytes.specs.Lemmas.Offsets use line_is_written, waiting_is_long
 from Rattle.o3_bytes.specs.Lemmas.Relocating use overwrite_inside, overwrite_outside, patched
 from Rattle.o3_bytes.specs.Lemmas.Waiting use completes
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, address_of, byte_of, field_of, place_in, pool, pool_header, referent_of, symbol
-from Rattle.o3_bytes.specs.Relocated use Relocated, Waits, pool_address, reference
+    Line, Referent, address_of, byte_of, field_of, place_in, pol, pol_header, referent_of, symbol
+from Rattle.o3_bytes.specs.Relocated use Relocated, Waits, pol_address, reference
 from Rattle.object.specs.Code use Code, distance, fill, is_near, overwrite, width
 from Rattle.object.specs.Lemmas.Relocate use length-overwrite
 from Rattle.object.specs.Stubs use jump_end
@@ -28,7 +28,7 @@ from RattleLemmas.Words use displace
 from RattleLists.Elements use or_is
 from native.Decide use dec_le
 from native.List use get_elem?, get_or, length
-from std.Bool use true
+from std.Bol use true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -140,25 +140,25 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
                 (λ _. omega only (lies, early))
               ∙ ap (λ byte. get_or it.draft byte 0) (omega only lies)
 
-    goes_to_pool : referent_of line ≡ some pool → GoesTo line (pool_address it entry)
-    goes_to_pool waits =
-        let for_pool : Waits lines it.piece pool end = (i, line, found, waits, (lies waits).1) in
-        let has_header : pool_header ≤ it.pool_start = elim it.has_header [
+    goes_to_pol : referent_of line ≡ some pol → GoesTo line (pol_address it entry)
+    goes_to_pol waits =
+        let for_pol : Waits lines it.piece pol end = (i, line, found, waits, (lies waits).1) in
+        let has_header : pol_header ≤ it.pol_start = elim it.has_header [
           | inl has ↦ has
-          | inr unused ↦ absurd (unused.1 end for_pool)
+          | inr unused ↦ absurd (unused.1 end for_pol)
         ] in
         let (signed, fits, has_bits, arrives) =
-          reaches (entry + end) (pool_address it entry)
-            (omega only (lies waits, loaded.is_inside, it.pool_fits, linked.in_user_space))
-            (omega only (lies waits, has_header, it.is_small, it.pool_follows)) in
-        let same : distance end (it.pool_start - pool_header) ≡ of_ℤ w32 signed =
+          reaches (entry + end) (pol_address it entry)
+            (omega only (lies waits, loaded.is_inside, it.pol_fits, linked.in_user_space))
+            (omega only (lies waits, has_header, it.is_small, it.pol_follows)) in
+        let same : distance end (it.pol_start - pol_header) ≡ of_ℤ w32 signed =
           omega only (has_header, has_bits) in
         (signed,
           is_spelled waits signed fits (λ _ _ names. absurd (cc only (names, waits)))
             λ k small.
               keeps_byte it linked loaded.detours entry i line found (end - 4 + k)
                 (omega only (lies waits, small)) (λ _ names. absurd (cc only (names, waits)))
-              ∙ it.reaches_pool end k for_pool small
+              ∙ it.reaches_pol end k for_pol small
               ∙ ap (λ word. byte_of word k) same,
           arrives)
 
@@ -245,9 +245,9 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
   pub is_completed : (line : Line) (referent : Referent)
       → get_elem? lines i ≡ some line
       → referent_of line ≡ some referent
-      → let target = place_in linked (pool_address it entry) referent in
+      → let target = place_in linked (pol_address it entry) referent in
         GoesTo line target ⊎ GoesAround line target
-  is_completed line pool found waits = inl (goes_to_pool line found waits)
+  is_completed line pol found waits = inl (goes_to_pol line found waits)
   is_completed line (symbol target) found waits = by _ refl
     where
       by : (way : Option ℕ)

@@ -20,21 +20,21 @@ from Rattle.flat.specs.Lemmas.Readers.Operating.Composed.Programs.Wide.Sums use
 from Rattle.flat.types use data-Form as Form, data-Type as Data-Type, scalars-steps-Step as Step
 from Rattle.mir.specs.Meaning use wide_op_of
 from Rattle.mir.types use operator-WideOp as WideOp
-from Rattle.x64_refinement.specs.Internal.Frame use a_bool, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use a_bol, an_int
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use to_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.TwoResults use integer_found
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, int_is_scalar
 from RattleIntegers.Integer use negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use eq_of_parts, integers
+from RattleIntegers.Profs.Integer use eq_of_parts, integers
 from RattleLanguage.Operators use as_integer, halves, int_wide, with_overflow, wrap
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use IntTy, i128, i16, i32, i64, i8, u128, u16, u32, u64, u8
-from RattleLanguage.Value use Value, bool, fits, int, is_signed, width
+from RattleLanguage.Value use Value, bol, fits, int, is_signed, width
 from RattleLists.Cases use by_test
-from native.Bool use leb
+from native.Bol use leb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option as Maybe, none as None, some, some as Some, some-injective
 from std.Path use ap, refl, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -53,7 +53,7 @@ Run count form size found =
       × IsWordType (record { form = form; size = size })
       × IsWordType (record { form = Form.Unsigned; size = size })
 
-either_runs : (count : ℕ) (test : Bool) (one other : List Step)
+either_runs : (count : ℕ) (test : Bol) (one other : List Step)
     → (can_run count one ≡ true) × (can_run count other ≡ true)
     → can_run count (cond test one other) ≡ true
 either_runs _ true _ _ both = both.0
@@ -81,7 +81,7 @@ mod _ (count : ℕ) (form : Form) (size : ℕ) where
   none_runs : Run count form size None
   none_runs _ never _ = absurd (cc only never)
 
-  runs_at : (wanted : ℕ) (test : Bool) (found other : Maybe (List Step))
+  runs_at : (wanted : ℕ) (test : Bol) (found other : Maybe (List Step))
       → (test ≡ true → count ≡ wanted)
       → Run wanted form size found
       → Run count form size other
@@ -145,9 +145,9 @@ pub by_overflow :
     → Overflows steps own words exact
     → GivesPair WideOp.OverflowingMul own steps words fields
 by_overflow own _ _ exact fields sized found (low, last) = (int own (wrap own exact),
-    bool (not (fits own exact)), sym (some-injective _ fields found),
+    bol (not (fits own exact)), sym (some-injective _ fields found),
     (((an_int own, int_is_scalar own _ sized, refl), refl), (fits-wrap own exact, low, sized)),
-    (((a_bool, refl, refl), refl), last))
+    (((a_bol, refl, refl), refl), last))
 
 adds_nothing : (n : ℤ) → (n +ℤ pos 0 ≡ n) × (n -ℤ pos 0 ≡ n)
 adds_nothing _ = (eq_of_parts _ _ (omega only integers), eq_of_parts _ _ (omega only integers))
@@ -265,12 +265,12 @@ gives_pair WideOp.OverflowingMul own a b [] [] steps fields (sized, left, right)
         (λ narrow. multiplies_narrow own a b (narrow, sized) (left, right))
         (λ same. multiplies_unsigned a b (rw same at left, rw same at right))
         λ same. multiplies_signed a b (rw same at left, rw same at right))
-gives_pair WideOp.OverflowingAdd own a b [ bool carry ] [ _ ] steps fields (sized, left, right)
+gives_pair WideOp.OverflowingAdd own a b [ bol carry ] [ _ ] steps fields (sized, left, right)
       (is_bit, _) found gives =
     let (same, chosen) = is_whole own _ steps found in
     by_overflow own steps _ _ fields sized gives
       (rw (is_bit, ← chosen, same) (carries a b carry (rw same at left, rw same at right)))
-gives_pair WideOp.OverflowingSub own a b [ bool carry ] [ _ ] steps fields (sized, left, right)
+gives_pair WideOp.OverflowingSub own a b [ bol carry ] [ _ ] steps fields (sized, left, right)
       (is_bit, _) found gives =
     let (same, chosen) = is_whole own _ steps found in
     by_overflow own steps _ _ fields sized gives
@@ -286,7 +286,7 @@ gives_pair WideOp.WideningMul _ _ _ [] [] _ _ _ _ never _ = absurd (cc only neve
 gives_pair WideOp.WideningMul _ _ _ [ _, _ ] [ _ ] _ _ _ (_, never) _ _ = absurd never
 gives_pair WideOp.WideningMul _ _ _ [ _, _ ] (_ ∷ _ ∷ _ ∷ _) _ _ _ (_, (_, never)) _ _ =
     absurd never
-gives_pair WideOp.OverflowingAdd _ _ _ [ bool _ ] (_ ∷ _ ∷ _) _ _ _ (_, never) _ _ = absurd never
-gives_pair WideOp.OverflowingSub _ _ _ [ bool _ ] (_ ∷ _ ∷ _) _ _ _ (_, never) _ _ = absurd never
+gives_pair WideOp.OverflowingAdd _ _ _ [ bol _ ] (_ ∷ _ ∷ _) _ _ _ (_, never) _ _ = absurd never
+gives_pair WideOp.OverflowingSub _ _ _ [ bol _ ] (_ ∷ _ ∷ _) _ _ _ (_, never) _ _ = absurd never
 gives_pair WideOp.WideningCarrylessMul _ _ _ _ _ _ _ _ _ never _ = absurd (cc only never)
 gives_pair _ _ _ _ _ _ _ _ _ _ _ never = absurd (cc only never)

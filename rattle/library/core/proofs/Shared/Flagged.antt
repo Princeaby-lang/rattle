@@ -43,11 +43,11 @@ from RattleSep.Places.Laws {𝓁} use
 from RattleSep.Places.Offsets {𝓁} use first_field
 from RattleSep.Places.Typing use declared_variants, field_place, place_non_null, the_variant
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc, assuming, comm, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_join, alive_split
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open, mut_shape, name_place
@@ -56,7 +56,7 @@ from RattleTypes.Rules.Borrows {𝓁} use borrow_open, end_lending, lend_one, le
 from RattleTypes.Rules.Words {𝓁} use share_word, word_ended, word_made
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice.References {𝓁} use mut_onto
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -200,7 +200,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               exists λ x. own T x z.1
   taken_apart {M} {T} it m v typed =
       let parts = flagged_is it.shape typed in
-      choosing _ parts (
+      chosing _ parts (
         along (own M m) (sym parts.2)
         ⨾ it.unpacks m (flagged_value (concrete_of M) (concrete_of T) parts.0 parts.1))
 
@@ -229,7 +229,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ points_fields whole p (the_variant it.shape.fields 0 refl)
             (in_cell (cell_of word_type) flag, (in_cell (cell_of (concrete_of T)) value, tt)))
     have [ "value", "owned" ] [ "value" ] itself
-    exact [ "flag", "value", "padding" ] (choosing _ (flag, value, x, is_place) itself)
+    exact [ "flag", "value", "padding" ] (chosing _ (flag, value, x, is_place) itself)
 
   -- The content's place, within the whole of its owner's.
   content_place : {M T : Name}
@@ -259,9 +259,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "cell" ] [ "bytes", "inner" ] (
         points_without_niche _ whole _ _ (λ h. hidden_niche h variants)
         ⨾ cell_content it.shape U whole q value)
-    have [ "bytes", "value" ] [ "content" ] (choosing _ value itself ⨾ same (place T x q))
+    have [ "bytes", "value" ] [ "content" ] (chosing _ value itself ⨾ same (place T x q))
     exact [ "content", "inner", "outer" ] (
-        choosing _ (x, is_place)
+        chosing _ (x, is_place)
           (mono itself (
             for_all λ w. assuming _ (place T w q) (place M m p) (
               assoc _ _ _
@@ -276,7 +276,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 have [ "outer", "cell" ] [ "bytes" ]
                     (mono (picking _ (in_cell (cell_of U) u)) itself ⨾ applied _)
                 let made = flagged_value c U flag u
-                exact [ "bytes", "value" ] (choosing _ made (mono itself (it.packs m w made)))))))
+                exact [ "bytes", "value" ] (chosing _ made (mono itself (it.packs m w made)))))))
 
   pub content_mut : ⦃B : HasBuiltins⦄ {M T : Name} {κ : Lifetime}
       → IsFlagged M T
@@ -297,7 +297,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         mut_onto _ _ _ _ _ _ _ T _ _ (λ _. mut_now m)
           λ w. comm _ _ ⨾ mono (picking _ w) itself ⨾ applied _)
     ε ← obtain "all" itself
-    finish [ "all" ] (choosing _ (mut ε z.0, z.1) (mono itself (second _)))
+    finish [ "all" ] (chosing _ (mut ε z.0, z.1) (mono itself (second _)))
 
   mod _ {β : Lifetime} (G : Assertion) (σ : Token) (lasts : σ.lifetime ⊑ β) where
     -- The same borrow, as a `&mut`.
@@ -316,9 +316,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "opened", "referent" ] [ "borrow", "_", "alive" ] (
           entailed (mono itself alone)
           ▸ lend_one G emp σ (fany_place T q) (freferent T δ q) (⊑_refl {α = β})
-              (first _ ⨾ for_each λ y. choosing _ y (first _)))
-      have [ "name", "borrow" ] [ "guarded" ] (choosing _ x itself ⨾ same (mean (guarded T β δ q)))
-      finish [ "guarded", "alive" ] (choosing _ δ itself)
+              (first _ ⨾ for_each λ y. chosing _ y (first _)))
+      have [ "name", "borrow" ] [ "guarded" ] (chosing _ x itself ⨾ same (mean (guarded T β δ q)))
+      finish [ "guarded", "alive" ] (chosing _ δ itself)
 
     -- The caller makes the first message's cargo from the borrowed content, whose model is one that
     -- `model` gives.
@@ -356,7 +356,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (flagged_parts shape r p parts.0 parts.1 ⨾ assoc _ _ _)
       typed ← learn [ "flag" ] (points_typed _ _ _ _)
       have [ "value", "owned" ] [ "value" ]
-          (choosing _ y (choosing _ parts.1 itself) ⨾ same (mean content))
+          (chosing _ y (chosing _ parts.1 itself) ⨾ same (mean content))
       update [ "lending", "value" ] [ "lending", "value" ]
           (lend_part _ _ _ _ _ _ _ content)
       update [ "value", "spare" ] [ "cargo" ] (first_cargo parts.0 typed)
@@ -381,10 +381,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               have [ "back", "flag", "value" ] [ "place" ]
                   (mono (picking _ (flag, value)) itself ⨾ applied _)
               exact [ "place", "owned" ]
-                  (choosing _ (made flag value) (mono itself (packs last (made flag value))))))
+                  (chosing _ (made flag value) (mono itself (packs last (made flag value))))))
       update [ "word", "start", "spare" ] [ "word", "spare" ]
           (share_word G (halved σ) word_type (flag_of c p) (C x) start lasts)
-      finish [ "word", "alive", "spare" ] (choosing _ (x, is_place.1) (mono itself (alive_join σ)))
+      finish [ "word", "alive", "spare" ] (chosing _ (x, is_place.1) (mono itself (alive_join σ)))
 
     -- The same, where it may have any.
     pub share_flagged : ⦃A : HasAtomics⦄ {M T : Name} {X : Type 0}

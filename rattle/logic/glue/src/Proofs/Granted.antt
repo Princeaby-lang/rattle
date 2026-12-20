@@ -8,22 +8,22 @@ from Prim.Native.Nat use ℕ
 from RattleGenerated.Granted {𝓁} use CoversRule, covered
 from RattleGenerated.Logic.Types.Rules {𝓁} use
     IsGranted, Need, StatedImpl, StatedRule, Ways, as_asks, as_bound, as_marker_rule
-from RattleGlue.Proofs.Rules {𝓁} use is_needed, is_same_marker, is_same_need
+from RattleGlue.Profs.Rules {𝓁} use is_needed, is_same_marker, is_same_need
 from RattleOwnership.Marking {𝓁} use
     Marker, Turn, asks_for, has_marker, meets, meets_each, part_at, send, sync
 from RattleOwnership.Needs use Mark
-from native.Bool use eqb
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
 
-abbrev pub covers_each : (given asked : List Need) → Bool
+abbrev pub covers_each : (given asked : List Need) → Bol
 covers_each _ [] = true
 covers_each given (first ∷ rest) =
     is_needed given first.marker first.position && covers_each given rest
 
-abbrev pub covers : (given asked : Option (List Need)) → Bool
+abbrev pub covers : (given asked : Option (List Need)) → Bol
 covers (some given) (some asked) = covers_each given asked
 covers _ _ = false
 
@@ -32,10 +32,10 @@ asked_by rule send = rule.for_send
 asked_by rule sync = rule.for_sync
 
 mod _ (of_part : List Turn → Mark) (ways : Ways) where
-  abbrev has : Marker → (position : ℕ) → Bool
+  abbrev has : Marker → (position : ℕ) → Bol
   has marker k = has_marker marker (of_part (ways k))
 
-  abbrev has_each : List Need → Bool
+  abbrev has_each : List Need → Bol
   has_each needs = meets_each of_part (map (as_bound ways) needs)
 
   has_same : (own marker : Marker) (j k : ℕ)
@@ -58,7 +58,7 @@ mod _ (of_part : List Turn → Mark) (ways : Ways) where
         (has first.marker first.position) (has_each rest) all is
         (has_same first.marker marker first.position k) (has_given rest marker k)
     where
-      by_cases : (here later one others : Bool)
+      by_cases : (here later one others : Bol)
           → one && others ≡ true
           → here || later ≡ true
           → (here ≡ true → one ≡ true → has marker k ≡ true)
@@ -77,7 +77,7 @@ mod _ (of_part : List Turn → Mark) (ways : Ways) where
       in_turn (is_needed given first.marker first.position) (covers_each given rest) does
         (has_given given first.marker first.position all) (has_asked given rest all)
     where
-      in_turn : (a b : Bool)
+      in_turn : (a b : Bol)
           → a && b ≡ true
           → (a ≡ true → has first.marker first.position ≡ true)
           → (b ≡ true → has_each rest ≡ true)
@@ -101,7 +101,7 @@ meets_rule :
 meets_rule of_part rule given send = meets_asked of_part rule.ways given rule.for_send
 meets_rule of_part rule given sync = meets_asked of_part rule.ways given rule.for_sync
 
-is_covered : (does : Bool) → CoversRule does → does ≡ true
+is_covered : (does : Bol) → CoversRule does → does ≡ true
 is_covered _ covered = refl
 
 pub by_covering :

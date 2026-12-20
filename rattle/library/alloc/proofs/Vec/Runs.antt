@@ -4,7 +4,7 @@
 -- Cutting a buffer into runs of elements and of empty places, and joining those again.
 mod Runs {𝓁} where
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌≤◌
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use rooms, rooms_join, rooms_split, values
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use roms, roms_join, roms_split, values
 from Rattle.core.specs.Unsafe.Memory use Margins, element, size_of, values_among
 from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌, ◌⊢◌
 from RattleLanguage.Value use Pointer
@@ -13,7 +13,7 @@ from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, mono, ◌⨾◌
 from RattleTypes.Slice.Elements {𝓁} use places_join, places_split
 from native.List use drop, length, length-take_of_le, take, take-append-drop
 from std.List use List, ◌++◌
@@ -41,35 +41,35 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (T : Name) (p : Pointer) where
       mono itself (along (λ n. values T (element T p n) back) e) ⨾ places_join T p front back
 
   mod _ (start middle count first rest : ℕ) where
-    pub cut_rooms : start + first ≡ middle → first + rest ≡ count
-        → rooms T (element T p start) count
-          ⊢ rooms T (element T p start) first ∗ rooms T (element T p middle) rest
-    cut_rooms is_middle is_count =
-        along (rooms T (element T p start)) (sym is_count)
-        ⨾ rooms_split T (element T p start) first rest
-        ⨾ mono itself (along (λ q. rooms T q rest) (element_plus start first middle is_middle))
+    pub cut_roms : start + first ≡ middle → first + rest ≡ count
+        → roms T (element T p start) count
+          ⊢ roms T (element T p start) first ∗ roms T (element T p middle) rest
+    cut_roms is_middle is_count =
+        along (roms T (element T p start)) (sym is_count)
+        ⨾ roms_split T (element T p start) first rest
+        ⨾ mono itself (along (λ q. roms T q rest) (element_plus start first middle is_middle))
 
-    pub join_rooms : start + first ≡ middle → first + rest ≡ count
-        → rooms T (element T p start) first ∗ rooms T (element T p middle) rest
-          ⊢ rooms T (element T p start) count
-    join_rooms is_middle is_count =
-        mono itself (along (λ q. rooms T q rest) (sym (element_plus start first middle is_middle)))
-        ⨾ rooms_join T (element T p start) first rest
-        ⨾ along (rooms T (element T p start)) is_count
+    pub join_roms : start + first ≡ middle → first + rest ≡ count
+        → roms T (element T p start) first ∗ roms T (element T p middle) rest
+          ⊢ roms T (element T p start) count
+    join_roms is_middle is_count =
+        mono itself (along (λ q. roms T q rest) (sym (element_plus start first middle is_middle)))
+        ⨾ roms_join T (element T p start) first rest
+        ⨾ along (roms T (element T p start)) is_count
 
   -- What `ptr::copy` takes and gives, by indices into the whole buffer.
   pub among_is : (start first end : ℕ) (margins : Margins) (models : List Model)
       → start + margins.before ≡ first
       → first + length models ≡ end
       → mean (values_among T (element T p start) margins models)
-        ≡ (rooms T (element T p start) margins.before
+        ≡ (roms T (element T p start) margins.before
             ∗ values T (element T p first) models
-            ∗ rooms T (element T p end) margins.after)
+            ∗ roms T (element T p end) margins.after)
   among_is start first end margins models is_first is_end =
       let at_first = element_plus start margins.before first is_first in
       let at_end =
         ap (λ q. element T q (length models)) at_first ∙ element_plus first (length models) end is_end in
       λ i.
-        rooms T (element T p start) margins.before
+        roms T (element T p start) margins.before
         ∗ values T (at_first i) models
-        ∗ rooms T (at_end i) margins.after
+        ∗ roms T (at_end i) margins.after

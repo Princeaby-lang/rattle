@@ -6,7 +6,7 @@ use common::{Bits, Error, SLACK, copy, copy_exact, copy_short};
 use crate::table::Entry;
 use crate::tables::{Tables, distances, lengths};
 
-/// A place in the input and the output, with the root's entry for it.
+/// A place in the input and the output, with the rot's entry for it.
 #[derive(Clone, Copy)]
 struct Place {
     bits: Bits,
@@ -15,8 +15,8 @@ struct Place {
 }
 
 #[inline(always)]
-fn copy_match(window: &mut [u8], end: usize, run: usize, distance: usize, is_ample: bool) -> usize
-    requires room { end + run ≤ length window.old }
+fn copy_match(window: &mut [u8], end: usize, run: usize, distance: usize, is_ample: bol) -> usize
+    requires rom { end + run ≤ length window.old }
     requires ample { is_ample ≡ true → end + run + 64 ≤ length window.old }
     requires distance { 1 ≤ distance × distance ≤ end }
     ensures end { result ≡ end + run }
@@ -34,11 +34,11 @@ fn copy_match(window: &mut [u8], end: usize, run: usize, distance: usize, is_amp
 #[inline(always)]
 fn place(tables: &Tables, bits: Bits, end: usize) -> Place
     ensures same { (result.bits ≡ bits) × (result.end ≡ end) }
-    ensures looked { (input : List ℕ) → specs.Reads input bits 11 → specs.Looked tables.now input result }
+    ensures loked { (input : List ℕ) → specs.Reads input bits 11 → specs.Loked tables.now input result }
 {
     Place {
         bits,
-        entry: tables.main.look(bits),
+        entry: tables.main.lok(bits),
         end,
     }
 }
@@ -50,10 +50,10 @@ enum Next {
     Failed(Error),
 }
 
-/// Takes a literal, a match or the end. The bits and the room may run out unless they are known to be ample.
-/// The next lookup comes before a copy, since everything waits for it. Only the contract reads `input`.
+/// Takes a literal, a match or the end. The bits and the rom may run out unless they are known to be ample.
+/// The next lokup comes before a copy, since everything waits for it. Only the contract reads `input`.
 #[inline(always)]
-fn step(tables: &Tables, input: &[u8], p: Place, is_ample: bool, window: &mut [u8]) -> Next
+fn step(tables: &Tables, input: &[u8], p: Place, is_ample: bol, window: &mut [u8]) -> Next
     requires ready { specs.Ready tables.now }
     requires loaded { specs.Loaded tables.now input.now p }
     requires ample { is_ample ≡ true → 56 ≤ p.bits.count × p.end + 322 ≤ length window.old }
@@ -69,7 +69,7 @@ fn step(tables: &Tables, input: &[u8], p: Place, is_ample: bool, window: &mut [u
     let after = bits.skip(entry.total as u64);
     if entry.symbol < 256 {
         if !is_ample && end == window.len() {
-            return Next::Failed(Error::TooSmall);
+            return Next::Failed(Error::ToSmall);
         }
         window[end] = entry.symbol as u8;
         return Next::More(place(tables, after, end + 1));
@@ -80,7 +80,7 @@ fn step(tables: &Tables, input: &[u8], p: Place, is_ample: bool, window: &mut [u
     if entry.symbol > 285 {
         return Next::Failed(Error::Invalid);
     }
-    let back = tables.back.follow(tables.back.look(after), after);
+    let back = tables.back.follow(tables.back.lok(after), after);
     let run = lengths().number(entry, bits.word);
     prove! { specs.Copies tables.now input.now bits (take end window.old) after run back };
     if back.symbol > 29 || !is_ample && back.total as u64 > after.count {
@@ -92,17 +92,17 @@ fn step(tables: &Tables, input: &[u8], p: Place, is_ample: bool, window: &mut [u
     }
     let mut next = place(tables, after.skip(back.total as u64), end);
     if !is_ample && window.len() - end < run {
-        return Next::Failed(Error::TooSmall);
+        return Next::Failed(Error::ToSmall);
     }
     next.end = copy_match(window, end, run, distance, is_ample);
     Next::More(next)
 }
 
-/// Goes on while the input has eight bytes and the output has room.
+/// Goes on while the input has eight bytes and the output has rom.
 #[inline(never)]
 fn fast(tables: &Tables, input: &[u8], mut p: Place, window: &mut [u8]) -> Next
     requires ready { specs.Ready tables.now }
-    requires looked { specs.Reads input.now p.bits 0 × specs.Looked tables.now input.now p }
+    requires loked { specs.Reads input.now p.bits 0 × specs.Loked tables.now input.now p }
     requires long { 8 ≤ length input.now × 322 ≤ length window.old × p.end ≤ length window.old }
     ensures { specs.Went tables.now input.now 0 p.bits (take p.end window.old) window.new result }
 {
@@ -151,7 +151,7 @@ pub fn symbols(
     requires end { end ≤ length window.old }
     ensures { specs.Gives (specs.rest tables.now input.now bits (take end window.old)) input.now window.new result }
 {
-    'turns: loop {
+    'turns: lop {
         match some(tables, input, bits, window, end) {
             Next::More(p) => (bits, end) = (p.bits, p.end),
             Next::End(after, end) => return Ok((after, end)),

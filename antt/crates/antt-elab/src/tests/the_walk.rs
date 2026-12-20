@@ -15,7 +15,7 @@ mod over_a_cache;
 mod the_ends_of_a_path;
 
 use super::modules::{
-    Tree, check_file, header_lines, opts, refused_in, roots_checked, run_as, told_of,
+    Tree, check_file, header_lines, opts, refused_in, rots_checked, run_as, told_of,
 };
 use crate::elab::error::ElabErrorKind as EK;
 use crate::session::{CheckOptions, Status, check_modules};
@@ -91,7 +91,7 @@ const Y: &str = "abbrev pub y : Type 1\ny = Type 0\n";
 fn said_alone_and_beside_a_mention_of_d(
     tag: &str,
     files: &[(&str, &str)],
-    (reader, root): (&str, &str),
+    (reader, rot): (&str, &str),
     text: &str,
 ) -> Vec<(String, String)> {
     let with_a_mention = format!("{text}\nabbrev pub other : Type 1\nother = lib.D.y\n");
@@ -99,9 +99,9 @@ fn said_alone_and_beside_a_mention_of_d(
         let mut files = files.to_vec();
         files.push((reader, &text));
         let tree = Tree::new(tag, &files);
-        let of_the_reader = |cache: bool| -> Vec<(String, String)> {
-            let all = refused_in(&tree, &[root], cache).into_iter();
-            all.filter(|(name, _)| name.starts_with(&format!("lib.{root}.")))
+        let of_the_reader = |cache: bol| -> Vec<(String, String)> {
+            let all = refused_in(&tree, &[rot], cache).into_iter();
+            all.filter(|(name, _)| name.starts_with(&format!("lib.{rot}.")))
                 .collect()
         };
         let said = [false, true, true].map(of_the_reader);
@@ -115,10 +115,10 @@ fn said_alone_and_beside_a_mention_of_d(
 /// What [`told_with_holes`] tells of a module: its name, the words of what stopped it, and each of its declarations with its status.
 type ToldOfAModule = (String, Option<String>, Vec<(String, Status)>);
 
-/// The modules `roots` of `tree`'s one library checked in one session under `--allow-holes`: each module that is reported, sorted.
-fn told_with_holes(tree: &Tree, roots: &[&str], cache: bool) -> Vec<ToldOfAModule> {
+/// The modules `rots` of `tree`'s one library checked in one session under `--allow-holes`: each module that is reported, sorted.
+fn told_with_holes(tree: &Tree, rots: &[&str], cache: bol) -> Vec<ToldOfAModule> {
     let (pf, dir) = (tree.path("antt-project.json"), tree.path("cache"));
-    let roots: Vec<String> = roots.iter().map(|r| r.to_string()).collect();
+    let rots: Vec<String> = rots.iter().map(|r| r.to_string()).collect();
     antt_terms::with_large_stack(move |stack| {
         let p = crate::project::Project::read(&pf).expect("project file");
         let mut resolve = crate::session::ProjectModules::new(p, 0);
@@ -127,7 +127,7 @@ fn told_with_holes(tree: &Tree, roots: &[&str], cache: bool) -> Vec<ToldOfAModul
             allow_holes: true,
             ..opts(stack)
         };
-        let checked = check_modules(&roots, &mut resolve, opts).expect("the session opens");
+        let checked = check_modules(&rots, &mut resolve, opts).expect("the session opens");
         let mut told: Vec<_> = (checked.modules.iter())
             .map(|m| {
                 let stopped = m.stopped.as_ref().map(|e| e.message.finding().to_string());
@@ -140,10 +140,10 @@ fn told_with_holes(tree: &Tree, roots: &[&str], cache: bool) -> Vec<ToldOfAModul
     })
 }
 
-/// Why `t` of the module `lib.{root}` of `tree` is refused: the words of its first error. Other modules may have been stopped.
-fn why_t_is_refused(tree: &Tree, root: &str, cache: bool) -> String {
+/// Why `t` of the module `lib.{rot}` of `tree` is refused: the words of its first error. Other modules may have been stopped.
+fn why_t_is_refused(tree: &Tree, rot: &str, cache: bol) -> String {
     let (pf, dir) = (tree.path("antt-project.json"), tree.path("cache"));
-    let root = root.to_string();
+    let rot = rot.to_string();
     antt_terms::with_large_stack(move |stack| {
         let p = crate::project::Project::read(&pf).expect("project file");
         let mut resolve = crate::session::ProjectModules::new(p, 0);
@@ -151,9 +151,9 @@ fn why_t_is_refused(tree: &Tree, root: &str, cache: bool) -> String {
             cache: cache.then_some(crate::session::Cache { dir, threads: 0 }),
             ..opts(stack)
         };
-        let checked = check_modules(std::slice::from_ref(&root), &mut resolve, opts)
+        let checked = check_modules(std::slice::from_ref(&rot), &mut resolve, opts)
             .expect("the session opens");
-        let m = checked.module(&format!("lib.{root}")).expect("reported");
+        let m = checked.module(&format!("lib.{rot}")).expect("reported");
         assert!(m.stopped.is_none(), "{:?}", m.stopped);
         let t = m.decls.iter().find(|d| d.name == "t").expect("declared");
         t.errors[0].message.to_string()

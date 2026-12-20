@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- Plain clauses limit only panics. So the caller of a function with those allows every other operation, and its
--- proof may call any other such function. `implementing_plain` gives that fact, which a proof makes an instance.
+-- prof may call any other such function. `implementing_plain` gives that fact, which a prof makes an instance.
 mod Unlimited {𝓁} where
 from Prim.Native.Nat use ℕ
 from Prim.Native.String use String
@@ -14,7 +14,7 @@ from RattleDenotation.Denotation use denotation
 from RattleDenotation.Operations use
     Builtin, abort, on_world, plain, remap_pages, spawn, system_call, wait, wake
 from RattleDescriptions.Callable {𝓁} use Callable, call_at, clauses_at, row_at
-from RattleDescriptions.Calls use Floor, ThisCall, Wanted, panic
+from RattleDescriptions.Calls use Flor, ThisCall, Wanted, panic
 from RattleDescriptions.Clauses {𝓁} use Starred
 from RattleDescriptions.Function {𝓁} use FunctionContract, Size
 from RattleDescriptions.Mode {𝓁} use Effects, any_effects
@@ -39,20 +39,20 @@ from RattleSep.Statements.Steps {𝓁} use After
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
-from RattleSpecs.Proofs.SepTripleStarting use from_each
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, second, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTripleStarting use from_each
 from RattleSpecs.Spec {𝓁} use Trees
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Tables use AreCovered
-from RattleStatements.Goal {𝓁} use Budget, own_floor, within_size
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleStatements.Goal {𝓁} use Budget, own_flor, within_size
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from RattleTriples.Fold use Allows, Fold, Includes, allowing, partial_fold
 from RattleTriples.Rule {𝓁} use Claim, Code
 from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Observing use observed_possible
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, []
 from std.Logic use Lift
 from std.Option use Option, none, some
@@ -64,7 +64,7 @@ pub may_do : (wanted : Wanted) ⦃free : IsUnlimited wanted.may⦄ (operation : 
     → Allows (allowing wanted.may partial_fold) operation
 may_do _ ⦃free⦄ = free.lets
 
-pub may_sleep : (wanted : Wanted) ⦃free : IsUnlimited wanted.may⦄ (p : Pointer) (expected : ℕ) (timed : Bool)
+pub may_sleep : (wanted : Wanted) ⦃free : IsUnlimited wanted.may⦄ (p : Pointer) (expected : ℕ) (timed : Bol)
     → wanted.may (on_world (wait p expected timed)) ≡ true
 may_sleep wanted p expected timed = may_do wanted (on_world (wait p expected timed)) tt
 
@@ -92,7 +92,7 @@ pub may_run_out : (wanted : Wanted) ⦃free : IsUnlimited wanted.may⦄
     → wanted.may (abort heap_overflow) ≡ true
 may_run_out wanted = may_do wanted (abort heap_overflow) tt
 
-allowed_by_cases : (may : Builtin → Bool)
+allowed_by_cases : (may : Builtin → Bol)
     → IsUnlimited may
     → (operation : Builtin) → (operation ≡ panic → may panic ≡ true)
     → Allows (allowing may partial_fold) operation
@@ -136,7 +136,7 @@ TheRest effects =
     × ((p : _) (size : _) (new : _) → effects (on_world (remap_pages p size new)))
 
 -- The equation is `refl` for plain clauses.
-pub unlimited_by : (effects : Effects) (may : Builtin → Bool)
+pub unlimited_by : (effects : Effects) (may : Builtin → Bol)
     → TheRest any_effects ≡ TheRest effects
     → AreCovered effects may
     → IsUnlimited may
@@ -170,12 +170,12 @@ rest_of c = λ x this m. TheRest ((c.stated x).Allows this m)
 abbrev pub no_limits : (c : Callable) → Limits c
 no_limits _ = λ _ _ _. TheRest any_effects
 
-pub from_asked : (c : Callable) (wanted : Wanted) (floor : Floor)
+pub from_asked : (c : Callable) (wanted : Wanted) (flor : Flor)
     → no_limits c ≡ rest_of c
-    → (x : c.Ghost) (m : Model) (π : Ends) → (clauses_at (c.stated x) wanted floor).Requires m π
+    → (x : c.Ghost) (m : Model) (π : Ends) → (clauses_at (c.stated x) wanted flor).Requires m π
     → IsUnlimited wanted.may
-from_asked c wanted floor is_plain x m π asked =
-    let this = call_at wanted floor π in
+from_asked c wanted flor is_plain x m π asked =
+    let this = call_at wanted flor π in
     unlimited_by ((c.stated x).Allows this m) wanted.may (λ i. is_plain i x this m) asked.2
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -190,29 +190,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (learned fact (sees ⨾ observed_possible Given ⨾ for_each λ z. give (follows z.0 z.1)))
         (from_each {X = fact} {Φ = λ _. P} rest)
 
-  mod _ (tree : Trees) (c : Callable) (wanted : Wanted) (floor : Floor)
+  mod _ (tree : Trees) (c : Callable) (wanted : Wanted) (flor : Flor)
       (is_plain : no_limits c ≡ rest_of c) where
     abbrev MeetsWith : Option (Starred c.Ghost) → Type (𝓁 + 2)
-    MeetsWith starred = Meets tree (row_at (record c { starred = starred }) wanted floor)
+    MeetsWith starred = Meets tree (row_at (record c { starred = starred }) wanted flor)
 
     abbrev Asked : c.Ghost → Model → Ends → Type 𝓁
-    Asked x = (clauses_at (c.stated x) wanted floor).Requires
+    Asked x = (clauses_at (c.stated x) wanted flor).Requires
 
     starred_or_not : (starred : Option (Starred c.Ghost))
         → (IsUnlimited wanted.may → MeetsWith starred)
         → MeetsWith starred
-    starred_or_not none proof = λ z arguments typed.
+    starred_or_not none prof = λ z arguments typed.
         let a = z.picked.0 in
         knowing (Asked a.ghost a.models) _ (for_each λ _. second _ ⨾ second _ ⨾ second _)
-          (from_asked c wanted floor is_plain a.ghost a.models) λ free. proof free z arguments typed
-    starred_or_not (some _) proof = λ z arguments typed.
+          (from_asked c wanted flor is_plain a.ghost a.models) λ free. prof free z arguments typed
+    starred_or_not (some _) prof = λ z arguments typed.
         let a = z.picked.0 in
         knowing (Asked a.ghost a.models) _ (for_each λ _. second _ ⨾ second _ ⨾ second _ ⨾ first _)
-          (from_asked c wanted floor is_plain a.ghost a.models) λ free. proof free z arguments typed
+          (from_asked c wanted flor is_plain a.ghost a.models) λ free. prof free z arguments typed
 
     pub if_unlimited :
-        (IsUnlimited wanted.may → Meets tree (row_at c wanted floor))
-        → Meets tree (row_at c wanted floor)
+        (IsUnlimited wanted.may → Meets tree (row_at c wanted flor))
+        → Meets tree (row_at c wanted flor)
     if_unlimited = starred_or_not c.starred
 
   -- `implementing`, at `goal_contract f size B x`.
@@ -241,7 +241,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   implementing_plain {environment} mir generic_args f size B x K e signature body =
       if_unlimited (denotation S.declarations mir generic_args)
         (within_size f size B.size x (f.at_generics S.declarations x).callable) B.wanted
-        (own_floor B) (λ i. (e i).1)
+        (own_flor B) (λ i. (e i).1)
         λ free.
           implementing {environment = environment} mir generic_args (goal_contract f size B x) K (λ i. (e i).0) signature
             (body free)

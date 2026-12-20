@@ -8,7 +8,7 @@ use super::awaited::OpenedFuture;
 use super::{Arguments, Form, Level, Scope, Sort, TypeSlot, Value};
 use crate::callable::Constraint;
 use crate::code::{Promise, hiding_of, open_types_of, promises_of};
-use crate::names::{logic, quote_bool, quote_index};
+use crate::names::{logic, quote_bol, quote_index};
 use crate::terms::Terms;
 use crate::traits::object_traits::has_clauses;
 use crate::{Error, Feature, Flaw, Summaries};
@@ -22,9 +22,9 @@ pub(crate) struct Opened<'a> {
     parameter: u32,
     pub(crate) object: Value<'a>,
     /// Whether the body shows that the `dyn`'s tag promises that of each method.
-    pub(crate) always_returns: bool,
+    pub(crate) always_returns: bol,
     first_slot: usize,
-    is_seen: bool,
+    is_seen: bol,
     /// Their slots follow the type's, and the witnesses' follow theirs.
     open_types: Vec<OpenType<'a>>,
     witnesses: Vec<OpenedWitness<'a>>,
@@ -115,14 +115,14 @@ impl<'a> Opened<'a> {
     }
 
     /// Whether a bound is on a type that the `dyn` gives.
-    pub(crate) fn is_given(&self, subject: Subject) -> bool {
+    pub(crate) fn is_given(&self, subject: Subject) -> bol {
         subject != Subject::Hidden && self.open_type(subject).is_none()
     }
 
     fn source(&self, name: Term, tag: Term) -> Term {
         logic("opened_source")
             .apply(name)
-            .apply(quote_bool(self.is_seen))
+            .apply(quote_bol(self.is_seen))
             .apply(tag)
     }
 
@@ -222,7 +222,7 @@ impl<'a> Scope<'a> {
     }
 }
 
-fn lists(traits: &[TraitRef<'_>], marker: LangItem) -> bool {
+fn lists(traits: &[TraitRef<'_>], marker: LangItem) -> bol {
     traits.iter().any(|it| it.item().lang() == Some(marker))
 }
 
@@ -245,7 +245,7 @@ fn associated_type<'a>(written: &[Value<'a>], part: usize) -> Option<Value<'a>> 
 
 impl<'a> Terms<'a> {
     /// Adds a `dyn`'s hidden type and a witness for each of its bounds, as the next parameters.
-    pub fn open(&mut self, object: &Value<'a>, always_returns: bool) -> Result<(), Error> {
+    pub fn open(&mut self, object: &Value<'a>, always_returns: bol) -> Result<(), Error> {
         let (listed, parameter) = (
             object.arguments().values,
             checked::to_u32(self.scope.own.values.len()),
@@ -364,14 +364,14 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether clauses can tell its values apart.
-    pub fn is_seen(&self, parameter: u32) -> bool {
+    pub fn is_seen(&self, parameter: u32) -> bol {
         self.opened
             .iter()
             .any(|it| it.parameter == parameter && it.is_seen)
     }
 
     /// Whether its promises have clauses that ignore values which goals can tell apart.
-    pub fn is_blind(&self, summaries: &Summaries, witness: &Value<'a>) -> bool {
+    pub fn is_blind(&self, summaries: &Summaries, witness: &Value<'a>) -> bol {
         let Some((it, bound)) = self.find_opened(witness) else {
             return false;
         };
@@ -423,7 +423,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether opening a `dyn` added this slot, so that the function's own contract doesn't have it.
-    pub fn is_opened(&self, slot: usize) -> bool {
+    pub fn is_opened(&self, slot: usize) -> bol {
         self.opened.iter().any(|it| it.first_slot <= slot)
     }
 

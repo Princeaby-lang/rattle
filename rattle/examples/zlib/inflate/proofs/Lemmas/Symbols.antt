@@ -13,10 +13,10 @@ from Rattle.format.specs.Deflate use copy_back
 from Rattle.format.specs.Tables use
     distance_base, distance_bases, distance_extra, distance_extras, length_base, length_bases,
     length_extra, length_extras
-from Rattle.inflate.crate.proofs.Lemmas.Entries use number_is
+from Rattle.inflate.crate.profs.Lemmas.Entries use number_is
 from Rattle.inflate.specs.Entries use
     Entry, Filled, Number, Numbered, Whole, from, literals, number, stepped
-from Rattle.inflate.specs.Symbols use Looked, Moved, Splits, Went
+from Rattle.inflate.specs.Symbols use Loked, Moved, Splits, Went
 from Rattle.inflate.types use
     symbols-Place as Place, table-Step as Step, table-Table as Table, tables-Tables as Tables
 from Rattle.lemmas.specs.Base use
@@ -26,7 +26,7 @@ from Rattle.lemmas.specs.Base use
 from Rattle.lemmas.specs.Chained.Bits use pick
 from Rattle.lemmas.specs.Chained.Deflate use Decoded
 from Rattle.lemmas.specs.HuffmanLaws use Code
-from Rattle.lemmas.specs.Look use At, At-mod, At-short
+from Rattle.lemmas.specs.Lok use At, At-mod, At-short
 from Rattle.lemmas.specs.Num use num
 from Rattle.lemmas.specs.TableLaws use distance_bounds, length_bounds
 
@@ -39,7 +39,7 @@ mod _ {s : List ℕ} {b : Bits} {n : ℕ} (r : Reads s b n) where
     unseen a = At-mod ls v l _ _ a (peek r l (omega (At-short ls v l _ c a)))
 
 mod _ {P : ℕ → Step → ℕ → Type 0} {t : Table} {s : List ℕ} {p : Place} (f : Filled P t)
-    (l : Looked t s p) where
+    (l : Loked t s p) where
   pub entry_here : P (num s (position p.bits)) (get_or t.steps p.at (literals 0 0)) p.total
   entry_here = rw (l.total, l.at) (f.sound _)
 
@@ -272,15 +272,15 @@ mod _ {main back : Table} {s : List ℕ} {p q : Place} (it : Splits main back s 
           run_some _ (lengths_of back.code) s out it.first.0 c omega split_length)
 
 mod _ (t : Tables) (s : List ℕ) (b : Bits) (out : List ℕ) where
-  -- the fast loop's state
+  -- the fast lop's state
   abbrev pub Running : (n : ℕ) (window : List ℕ) → Place → Type 0
   Running n window p =
-      Went t s 0 n b out window (some (p.bits, p.end)) × Looked t.main s p × 128 < p.end
+      Went t s 0 n b out window (some (p.bits, p.end)) × Loked t.main s p × 128 < p.end
 
   pub running_on : {n m taken put : ℕ} {w w' : List ℕ} {p q : Place}
       → Running n w p
       → Moved t.main (lengths_of t.back.code) s p w taken put m w' q
       → p.end + put ≤ length w'
       → Running m w' q
-  running_on r v room =
-      ((v.reads, omega (r.0.1, v.bits), omega v.end, r.0.3 ∙ v.same), v.looked, omega (r.2, v.end))
+  running_on r v rom =
+      ((v.reads, omega (r.0.1, v.bits), omega v.end, r.0.3 ∙ v.same), v.loked, omega (r.2, v.end))

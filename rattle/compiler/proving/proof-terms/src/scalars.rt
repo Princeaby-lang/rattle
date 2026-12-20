@@ -10,7 +10,7 @@ use crate::handles::{Operand, Operands, Rvalue, Ty, Variable};
 use crate::ownership::values::{Typed, Value};
 use crate::terms::expr::{Expr, Node};
 use crate::terms::instances::Type;
-use types::{FloatTy, Head, IntTy, ProofView, Scalar, WideBits};
+use types::{FloatTy, Head, IntTy, ProfView, Scalar, WideBits};
 
 /// A word's size depends on the target, so it has none.
 pub(crate) fn fixed_width(int: IntTy) -> Option<u32> {
@@ -25,7 +25,7 @@ pub(crate) fn fixed_width(int: IntTy) -> Option<u32> {
 }
 
 /// Whether it is a literal that only a 64-bit target has.
-fn is_wide_word(scalar: Scalar, bits: u64) -> bool {
+fn is_wide_word(scalar: Scalar, bits: u64) -> bol {
     match scalar {
         Scalar::Int(IntTy::Usize) => bits > u32::MAX as u64,
         Scalar::Int(IntTy::Isize) => bits > i32::MAX as u64,
@@ -69,7 +69,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn knows_wide_words(&self) -> bool {
+    pub(crate) fn knows_wide_words(&self) -> bol {
         self.planned.has_wide_pointers() || self.plan.knows_word_size
     }
 
@@ -82,11 +82,11 @@ impl<'a> Builder<'a> {
         ];
         let givens = self.own_givens();
         let used = self.is_used((HOST_FACTS, "on_this_target"), &[]);
-        let proof = x.call("word_size", &[givens, used]);
-        self.add_part(entry, "", x.call("Equal", &sides), proof);
+        let prof = x.call("word_size", &[givens, used]);
+        self.add_part(entry, "", x.call("Equal", &sides), prof);
     }
 
-    /// The function's theorem assumes that pointers have 64 bits, so its goals may too.
+    /// The function's theorem assumes that pointers have 64 bits, so its goals may to.
     fn note_wide_words(&mut self, target: Typed<'a>) {
         let (x, entry) = (self.exprs, self.begin_entry("wide_words"));
         let size = self.equation(
@@ -158,7 +158,7 @@ impl<'a> Builder<'a> {
         let x = self.exprs;
         match scalar {
             Scalar::Unit => x.library("ty_unit"),
-            Scalar::Bool => x.library("ty_bool"),
+            Scalar::Bol => x.library("ty_bol"),
             Scalar::Char => x.call("ty_int", &[x.library("u32")]),
             Scalar::Int(int) => match self.fixed_int(int) {
                 Some(fixed) => x.call("ty_int", &[fixed]),
@@ -175,7 +175,7 @@ impl<'a> Builder<'a> {
         let x = self.exprs;
         Typed::fixed(match scalar {
             Scalar::Unit => x.library("no_operators"),
-            Scalar::Bool => x.library("booleans"),
+            Scalar::Bol => x.library("boleans"),
             Scalar::Char => x.call("int_sort", &[x.library("u32")]),
             Scalar::Int(int) => match self.fixed_int(int) {
                 Some(fixed) => x.call("int_sort", &[fixed]),
@@ -254,8 +254,8 @@ impl<'a> Builder<'a> {
                 } else {
                     x.library("literal_is_wide_usize")
                 };
-                let proof = x.apply(lemma, &[target, self.pointer_size(), term, x.refl()]);
-                return self.in_range(scalar, Typed::fixed(term)).forward(x, proof);
+                let prof = x.apply(lemma, &[target, self.pointer_size(), term, x.refl()]);
+                return self.in_range(scalar, Typed::fixed(term)).forward(x, prof);
             }
             _ if int.is_signed() => x.call("literal_is_isize", &[self.machine_target().term, term]),
             _ => x.call("literal_is_usize", &[self.machine_target().term, term]),
@@ -350,7 +350,7 @@ impl<'a> Builder<'a> {
         let (x, number) = (self.exprs, self.exprs.add(Node::Number(bits)));
         Typed::fixed(match scalar {
             Scalar::Unit => x.unit(),
-            Scalar::Bool => x.truth(bits == 1),
+            Scalar::Bol => x.truth(bits == 1),
             Scalar::Char => number,
             Scalar::Int(int) if !int.is_signed() => number,
             Scalar::Int(IntTy::Isize) if bits > i32::MAX as u64 => {
@@ -428,8 +428,8 @@ impl<'a> Builder<'a> {
         );
 
         let fits = self.is_usize(&argument)?;
-        for proof in [number, x.refl(), fits] {
-            self.show(proof);
+        for prof in [number, x.refl(), fits] {
+            self.show(prof);
         }
         Ok(Value {
             model: x.call("number", &[number]),
@@ -477,7 +477,7 @@ impl<'a> Builder<'a> {
         );
         let has_constructor = match self.definition(self.named_at(whole)) {
             Some(_) if self.has_model(self.named_at(whole)) || self.hides_fields(whole) => true,
-            Some(definition) if definition.proof_view() != ProofView::Custom => {
+            Some(definition) if definition.prof_view() != ProfView::Custom => {
                 definition.is_enum()
             }
             None if self.head_of(whole) == Head::Tuple => false,
@@ -511,10 +511,10 @@ impl<'a> Builder<'a> {
         if has_goal {
             let goal = match self.invariant_of(ty, typed, variant, &fields) {
                 Some(claim)
-                    if let Some(proof) = self.cloned_invariant(ty.head, variant, claim.term) =>
-                    self.ask_answered(step.name().unwrap_or("invariant"), claim, proof),
-                Some(claim) if let Some(proof) = self.invariant_of_literal(ty, &fields) =>
-                    claim.backward(x, x.convert(claim.term, proof, true)),
+                    if let Some(prof) = self.cloned_invariant(ty.head, variant, claim.term) =>
+                    self.ask_answered(step.name().unwrap_or("invariant"), claim, prof),
+                Some(claim) if let Some(prof) = self.invariant_of_literal(ty, &fields) =>
+                    claim.backward(x, x.convert(claim.term, prof, true)),
                 Some(claim) => self.ask_invariant(
                     step.name().unwrap_or("invariant"),
                     ty.named,

@@ -10,31 +10,31 @@ from Rattle.body.types use
 from RattleGenerated.Prelude use ⊤
 from RattleLemmas.Lists use last?
 from RattleLemmas.Tests use IsFalse, IsTrue
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use none as None, some as Some
 
-abbrev pub has_body : Statement → Bool
+abbrev pub has_body : Statement → Bol
 has_body (Statement.Scope _ _) = true
 has_body (Statement.Branch _ _ _) = true
 has_body (Statement.Switch _ _ _) = true
 has_body (Statement.Block _) = true
-has_body (Statement.Loop _) = true
+has_body (Statement.Lop _) = true
 has_body (Statement.Await _ _) = true
 has_body _ = false
 
-abbrev pub level_of : Unfinished → (has_otherwise : Bool) → Level
+abbrev pub level_of : Unfinished → (has_otherwise : Bol) → Level
 level_of Unfinished.Scope _ = Level.Scope
 level_of (Unfinished.Branch _) has = Level.Branch has
 level_of (Unfinished.Switch _) has = Level.Switch has
 level_of Unfinished.Block _ = Level.Block
-level_of Unfinished.Loop _ = Level.Loop
+level_of Unfinished.Lop _ = Level.Lop
 level_of (Unfinished.Await _) _ = Level.Await
 
 -- The last arm is its own, and has no keys.
-abbrev pub has_otherwise : Open → (arms : List (ℕ × Extent)) → Bool
+abbrev pub has_otherwise : Open → (arms : List (ℕ × Extent)) → Bol
 has_otherwise inner arms =
     ltb inner.outer_arms (length arms)
     && elim (last? arms) [ Some (_, keys) ↦ eqb keys.start keys.end | None ↦ false ]
@@ -46,7 +46,7 @@ levels (inner ∷ outer) arms =
     level_of inner.statement (has_otherwise inner arms) ∷ levels outer (take inner.outer_arms arms)
 
 -- After an arm is begun.
-abbrev pub with_arm : (is_otherwise : Bool) → List Level → List Level
+abbrev pub with_arm : (is_otherwise : Bol) → List Level → List Level
 with_arm is (Level.Branch _ ∷ outer) = Level.Branch is ∷ outer
 with_arm is (Level.Switch _ ∷ outer) = Level.Switch is ∷ outer
 with_arm _ opened = opened

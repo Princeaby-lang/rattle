@@ -8,7 +8,7 @@ use crate::wait::On;
 use antt_matches::sem::{Ask, Client, Rho, SegEntry, Segment, Subject, Typed};
 use antt_matches::stop::Stopped;
 use antt_matches::why::Fault;
-use antt_tree::looks::Looks;
+use antt_tree::loks::Loks;
 use antt_values::cube::{FIELDS, INDICES};
 use antt_values::hash::Map;
 use antt_values::value::{Atom, Imm, OPEN, atom_bit};
@@ -23,8 +23,8 @@ pub struct Barred<'a> {
     levels: Vec<u32>,
     atoms: Vec<Atom>,
     flags: u64,
-    /// `Some`: what does not unfold is barred too, but an axiom, and so are open blanks
-    constants: Option<&'a dyn Looks>,
+    /// `Some`: what does not unfold is barred to, but an axiom, and so are open blanks
+    constants: Option<&'a dyn Loks>,
 }
 
 impl<'a> Barred<'a> {
@@ -47,9 +47,9 @@ impl<'a> Barred<'a> {
         it
     }
 
-    pub fn and_constants(self, looks: &'a dyn Looks) -> Barred<'a> {
+    pub fn and_constants(self, loks: &'a dyn Loks) -> Barred<'a> {
         Barred {
-            constants: Some(looks),
+            constants: Some(loks),
             ..self
         }
     }
@@ -75,11 +75,11 @@ pub struct Walk<'w, 'h> {
     m: &'w mut Machine<'h>,
     reach: &'w mut Reach,
     barred: &'w Barred<'w>,
-    named: Map<Val, bool>,
+    named: Map<Val, bol>,
     found: Map<(Val, Val), Option<Val>>,
     ended: Option<Ended>,
     /// a clause that names a barred variable was left out
-    dropped: bool,
+    dropped: bol,
 }
 
 /// In place of a type: the part is a type.
@@ -114,7 +114,7 @@ impl<'w, 'h> Walk<'w, 'h> {
     }
 
     /// Whether the value, as it is spelled, may name a barred variable.
-    pub fn names(&mut self, v: Val) -> bool {
+    pub fn names(&mut self, v: Val) -> bol {
         if self.barred.constants.is_some()
             && v.tag() > Tag::Lit
             && v.tag() != Tag::Var
@@ -289,7 +289,7 @@ impl<'w, 'h> Walk<'w, 'h> {
         Some(all)
     }
 
-    /// A dimension, a cofibration or a proof.
+    /// A dimension, a cofibration or a prof.
     fn atomic(&mut self, v: Val) -> Option<Val> {
         let v = self.m.force(v);
         if !self.names(v) {
@@ -322,10 +322,10 @@ impl<'w, 'h> Walk<'w, 'h> {
         }
         let p = |w: &Self, k| w.m.part(d, k);
         match self.m.kind_of(d) {
-            Some(Kind::ProofSort) => Some(Val::STAR),
+            Some(Kind::ProfSort) => Some(Val::STAR),
             Some(Kind::Pi) => {
                 let dom = self.m.pi_dom(d);
-                if self.m.kind_of(dom) == Some(Kind::ProofSort) {
+                if self.m.kind_of(dom) == Some(Kind::ProfSort) {
                     let phi = self.m.part(dom, 0);
                     let (inner, _) = self.m.assume(cx, dom);
                     let all = self.branches(inner, phi, [v, d], |w, inner, [v, d]| {
@@ -335,7 +335,7 @@ impl<'w, 'h> Walk<'w, 'h> {
                     })?;
                     let (phi, body) = (self.atomic(phi)?, self.joined(inner, &all));
                     let phi = self.text(cx, phi);
-                    return Some(self.lam(cx, Binder::Proof(phi), body));
+                    return Some(self.lam(cx, Binder::Prof(phi), body));
                 }
                 let (inner, x) = self.m.assume(cx, dom);
                 let (at, cod) = (self.m.app(v, x), self.m.pi_cod(d, x));
@@ -595,9 +595,9 @@ impl<'w, 'h> Walk<'w, 'h> {
                 let [r, a, b, e] = self.v_parts(cx, parts)?;
                 Some(self.m.v_type(r, a, b, e))
             }
-            ProofSort => {
+            ProfSort => {
                 let phi = self.atomic(p(0))?;
-                Some(self.m.mk(ProofSort, 0, [phi]))
+                Some(self.m.mk(ProfSort, 0, [phi]))
             }
             CofEq | CofAnd | CofOr => self.atomic(v),
             Sub => {
@@ -608,7 +608,7 @@ impl<'w, 'h> Walk<'w, 'h> {
             Pi => {
                 let dom = self.m.pi_dom(v);
                 let (inner, x) = self.m.assume(cx, dom);
-                let cod = if self.m.kind_of(dom) == Some(ProofSort) {
+                let cod = if self.m.kind_of(dom) == Some(ProfSort) {
                     let phi = self.m.part(dom, 0);
                     let all = self.branches(inner, phi, [v], |w, inner, [v]| {
                         let cod = w.m.pi_cod(v, Val::STAR);

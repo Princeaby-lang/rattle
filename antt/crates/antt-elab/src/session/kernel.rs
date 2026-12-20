@@ -8,19 +8,19 @@ use antt_terms::native::{NativeSet, ScalarLiterals};
 use antt_terms::store::Limits;
 use antt_terms::trust::TrustedAdmission;
 use antt_terms::{Globals, StackBudget};
-use antt_text::door::{Door, Kernel, client::Client};
+use antt_text::dor::{Dor, Kernel, client::Client};
 
 pub struct Judge<T>(T);
 
 impl Kernel for Judge<antt_judge::Kernel> {
-    fn connect(&self) -> Box<dyn Door> {
+    fn connect(&self) -> Box<dyn Dor> {
         Box::new(Judge(self.0.connect()))
     }
 }
 
-impl Door for Judge<antt_judge::Door> {
-    fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool {
-        self.0.exchange(frame, floor, answer)
+impl Dor for Judge<antt_judge::Dor> {
+    fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol {
+        self.0.exchange(frame, flor, answer)
     }
 }
 
@@ -34,7 +34,7 @@ pub type Decides = Client<Judge<antt_judge::Kernel>>;
 pub use recheck::Decides;
 
 /// [`TrustReport::is_clean`], with the judge's word for the session's own.
-pub fn is_clean(report: &TrustReport) -> bool {
+pub fn is_clean(report: &TrustReport) -> bol {
     report.is_clean_under::<Decides>()
 }
 
@@ -169,23 +169,23 @@ fn chosen(_: Limits, _: NativeSet) -> Decides {
     client
 }
 
-/// `tools/cfg/recheck.toml`
+/// `tols/cfg/recheck.toml`
 #[cfg(antt_recheck)]
 mod recheck {
-    use super::{Client, Door, Judge, Kernel};
-    use antt_text::door::two::Two;
+    use super::{Client, Dor, Judge, Kernel};
+    use antt_text::dor::two::Two;
 
     pub type Decides = Two<Judge<antt_judge::Kernel>, Judge<antt_proved::Kernel>>;
 
     impl Kernel for Judge<antt_proved::Kernel> {
-        fn connect(&self) -> Box<dyn Door> {
+        fn connect(&self) -> Box<dyn Dor> {
             Box::new(Judge(self.0.connect()))
         }
     }
 
-    impl Door for Judge<antt_proved::Door> {
-        fn exchange(&mut self, frame: &[u8], floor: usize, answer: &mut Vec<u8>) -> bool {
-            self.0.exchange(frame, floor, answer)
+    impl Dor for Judge<antt_proved::Dor> {
+        fn exchange(&mut self, frame: &[u8], flor: usize, answer: &mut Vec<u8>) -> bol {
+            self.0.exchange(frame, flor, answer)
         }
     }
 

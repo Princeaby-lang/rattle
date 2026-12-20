@@ -32,10 +32,10 @@ from Rattle.walk_theory.specs.Facts use Fact, Names
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use differ
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use truncate
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
@@ -44,7 +44,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 -- ---- an order of two keys as one test
 abbrev Flagged : Func → Values → Operand → Width → Operand → Operand → Type 0
 Flagged out v apart s x y =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc apart
     → Has sc x
@@ -53,7 +53,7 @@ Flagged out v apart s x y =
           → Under fs area ρ ρ' ε m
           → ¬ (truncate (width s) (operand ρ' x) ≡ truncate (width s) (operand ρ' y))
           → operand ρ' apart
-            ≡ of_bool (ltb (truncate (width s) (operand ρ' x)) (truncate (width s) (operand ρ' y))))
+            ≡ of_bol (ltb (truncate (width s) (operand ρ' x)) (truncate (width s) (operand ρ' y))))
 
 -- a flag that a test sets, of the two words in turn or the other way round
 pub flag_up :
@@ -67,7 +67,7 @@ flag_up out v apart c s s' x y d same def up fs sc k has =
     (q.0.0, q.0.1.0,
       λ area ρ ρ' ε m under differ.
         rw (← same)
-          (q.1 area ρ ρ' ε m under ∙ ap of_bool (order_up c (width s) _ _ up (rw same differ))))
+          (q.1 area ρ ρ' ε m under ∙ ap of_bol (order_up c (width s) _ _ up (rw same differ))))
 
 pub flag_down :
     (out : Func) (v : Values) (apart : Operand) (c : Cond) (s s' : Width) (x y : Operand) (d : Reg)
@@ -80,7 +80,7 @@ flag_down out v apart c s s' x y d same def down fs sc k has =
     (q.0.1.0, q.0.0,
       λ area ρ ρ' ε m under differ.
         rw (← same)
-          (q.1 area ρ ρ' ε m under ∙ ap of_bool (order_down c (width s) _ _ down (rw same differ))))
+          (q.1 area ρ ρ' ε m under ∙ ap of_bol (order_down c (width s) _ _ down (rw same differ))))
 
 cut_small : (s : Width) (x : ℕ) → truncate (width s) x < 2 ^ 64
 cut_small Width.W8 x = omega
@@ -124,7 +124,7 @@ unfolding compare
 picks_eq s x z y n ρ =
     by (eqb (truncate (width s) (operand ρ x)) (truncate (width s) (operand ρ z)))
   where
-    by : (q : Bool) → cond q (operand ρ y) (operand ρ n) ≡ cond (not q) (operand ρ n) (operand ρ y)
+    by : (q : Bol) → cond q (operand ρ y) (operand ρ n) ≡ cond (not q) (operand ρ n) (operand ρ y)
     by true = refl
     by false = refl
 
@@ -134,7 +134,7 @@ pub keys_order :
     → Live out x
     → Live out z
     → Live out tie
-    → ((sc : ℕ → Bool) → TestHas sc t → Has sc y → Has sc n → Has sc apart × Has sc tie)
+    → ((sc : ℕ → Bol) → TestHas sc t → Has sc y → Has sc n → Has sc apart × Has sc tie)
     → ((ρ : Regs)
         → cond (test ρ t) (operand ρ y) (operand ρ n)
           ≡ cond
@@ -181,7 +181,7 @@ keys_order out v t y n apart tie x z s k kt kh kl live_x live_z live_t sides pic
             let made =
               keys_below low high tied (operand ρ' apart) small_t (flag.2 area ρ ρ' ε m under) in
             let word = keys_word low high tied small_l omega in
-            rw (keys.0, keys.1) (pick ρ' ∙ rw same made ∙ ap of_bool (sym word))))
+            rw (keys.0, keys.1) (pick ρ' ∙ rw same made ∙ ap of_bol (sym word))))
 
 pub Valued-keyed : (w w' : Walk) (dst : Reg) (t : Test) (y n r : Operand) (k : Keys)
     → OrderedBy (out_of w) (values_of w) t y n (Option.some k)
@@ -197,15 +197,15 @@ Valued-keyed w w' dst t y n r k by V =
               (Makes-Select t dst y n) e in
           ap some (sym (q.1 area ρ ρ' ε m (under.0, under.1.1)) ∙ was))
 
-abbrev SumHas : Operand → Operand → Operand → List Fact → (ℕ → Bool) → Type 0
+abbrev SumHas : Operand → Operand → Operand → List Fact → (ℕ → Bol) → Type 0
 SumHas a h t fs sc = Has sc a × Has sc h × Has sc t
 
 -- the test of the first key against a sum, where the sum is still to be made
 abbrev below_sum : Operand → Operand → Operand → Regs → ℕ
-below_sum a h t ρ = of_bool (tests Cond.Ult Width.W64 (operand ρ a) (On Size.S64 BinOp.Add h t ρ))
+below_sum a h t ρ = of_bol (tests Cond.Ult Width.W64 (operand ρ a) (On Size.S64 BinOp.Add h t ρ))
 
 abbrev below_key : Width → Operand → Operand → Operand → Regs → ℕ
-below_key w a h t ρ = of_bool (
+below_key w a h t ρ = of_bol (
     tests Cond.Ult Width.W64 (operand ρ a)
       (at Size.S64 BinOp.Add (truncate (width w) (operand ρ h)) (operand ρ t)))
 

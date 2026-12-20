@@ -39,7 +39,7 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Overflow use Left
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Signed use product_over
 from RattleLemmas.Tests use Passes, differ, is_one_of
 from RattleLemmas.Words use truncate
-from std.Bool use Bool, beq, cond, not, ◌&&◌
+from std.Bol use Bol, beq, cond, not, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -56,7 +56,7 @@ flags_by Kind.Sum s a b = alu_flags AluOp.Add 0 (size s) a b
 flags_by Kind.Difference s a b = alu_flags AluOp.Sub 0 (size s) a b
 flags_by Kind.Product s a b = imul_flags (size s) a b
 
-abbrev pub over_by : Kind → Size → ℕ → ℕ → Bool
+abbrev pub over_by : Kind → Size → ℕ → ℕ → Bol
 over_by Kind.Sum s a b = sum_over (size s) a b
 over_by Kind.Difference s a b = overflow (size s) a b
 over_by Kind.Product s a b = product_over s a b
@@ -64,7 +64,7 @@ over_by Kind.Product s a b = product_over s a b
 abbrev pub word : Over → Value
 word o = bin_of (op_of o.kind) o.s o.lhs o.rhs
 
-abbrev pub over : Over → Words → Bool
+abbrev pub over : Over → Words → Bol
 over o ρ =
     over_by o.kind o.s (truncate (size o.s) (operand ρ o.lhs))
       (truncate (size o.s) (operand ρ o.rhs))
@@ -81,7 +81,7 @@ abbrev pub OverOk : Cx → Over → Type 0
 OverOk c o = OperandOk c o.lhs × OperandOk c o.rhs
 
 -- the register holds the operation's word, and X is whether it overflows, or the opposite
-abbrev pub Found : Cx → (Words → Bool) → Over → Type 0
+abbrev pub Found : Cx → (Words → Bol) → Over → Type 0
 Found c X o =
     OverOk c o
     × RegOk c o.to
@@ -89,11 +89,11 @@ Found c X o =
         → Past area (past_of c) ρ m
         → (ρ o.to.id ≡ word o area ρ m) × (X ρ ≡ pick o.wraps (over o ρ)))
 
-abbrev pub Says : Cx → (Words → Bool) → Option Over → Type 0
+abbrev pub Says : Cx → (Words → Bol) → Option Over → Type 0
 Says c X Option.none = Unit {0}
 Says c X (Option.some o) = Found c X o
 
-abbrev pub asks : MidCond → Width → Operand → Operand → Words → Bool
+abbrev pub asks : MidCond → Width → Operand → Operand → Words → Bol
 asks k w a b ρ = test ρ (Test.Int k w a b)
 
 -- the first gives the lower half of the second's operands
@@ -103,18 +103,18 @@ Multiplies l u =
     → bin_of l.op l.s l.lhs l.rhs area ρ m ≡ bin_of BinOp.Mul u.s u.lhs u.rhs area ρ m
 
 abbrev pub Doubled : Over → Over → Type 0
-Doubled o o' = (c : Cx) (X : Words → Bool) → Found c X o → Found c X o'
+Doubled o o' = (c : Cx) (X : Words → Bol) → Found c X o → Found c X o'
 
 -- an order of two words, and the sign of a third at the same width
 abbrev pub Signed : Cx → Flag → Flag → Type 0
 Signed c order sign = OperandOk c order.lhs × OperandOk c order.rhs × OperandOk c sign.lhs
 
-abbrev pub apart : Width → Flag → Flag → Words → Bool
+abbrev pub apart : Width → Flag → Flag → Words → Bol
 apart w order sign ρ =
     differ (asks MidCond.Slt w order.lhs order.rhs ρ)
       (asks MidCond.Slt w sign.lhs (Operand.Imm 0) ρ)
 
-abbrev pub differs : Flag → Flag → Words → Bool
+abbrev pub differs : Flag → Flag → Words → Bol
 differs f g ρ = differ (asks f.cond f.w f.lhs f.rhs ρ) (asks g.cond g.w g.lhs g.rhs ρ)
 
 abbrev pub LessIs : MidCond → Operand → Operand → Option Less → Type 0
@@ -132,7 +132,7 @@ Steps c w sum from (Option.some o) =
         → Past area (past_of c) ρ m
         → asks MidCond.Slt w from sum ρ ≡ not (asks MidCond.Slt w sum from ρ))
 
-abbrev pub kept : Over → Bool → Over
+abbrev pub kept : Over → Bol → Over
 kept o same = record o { wraps = beq o.wraps same }
 
 -- the same operation, perhaps with its operands in the other order
@@ -183,7 +183,7 @@ Negates c t taken (Option.some o) =
           × (test ρ t
               ≡ Mid.compare MidCond.Slt (size o.s) (truncate (size o.s) (operand ρ o.rhs)) 0))
 
--- what choose wrote
+-- what chose wrote
 abbrev pub Chose : Cx → Cx → XCond → XReg → Operand → Reg → Type 0
 Chose c c' k acc other to =
     Ready c'

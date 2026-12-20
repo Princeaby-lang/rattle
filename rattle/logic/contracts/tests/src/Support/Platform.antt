@@ -22,14 +22,14 @@ from RattleMachineTests.Linux use counts, fallible, linux, one_number, same_name
 from RattleSep.Conclusion use Guarantee
 from RattleSep.Signature use HasCall
 from RattleSpecs.SystemCalls use
-    Argument, IsAnswer, MayLend, Parameter, filling, fills_bytes, footprint_of, operands_of,
+    Argument, IsAnswer, MayLend, Parameter, filling, fills_bytes, fotprint_of, operands_of,
     parameter_of, returns_count, sending, sends_bytes, stops_program, takes_u32, takes_u8, with_u32,
     with_u8
 from RattleTriples.Memory {𝓁} use Machine
 from RattleTriples.Outside use Outside
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
@@ -57,8 +57,8 @@ linux_row name = elim (linux name) [ some row ↦ row | none ↦ fallible one_nu
 at_most : (count size : ℕ) → leb count (min size 0x7ffff000) ≡ true → count ≤ size
 at_most count size h = grind only h
 
-is_count : (sends : Bool) (call : Exchange) (result : ℤ)
-    → elim result as (λ _. Bool) [
+is_count : (sends : Bol) (call : Exchange) (result : ℤ)
+    → elim result as (λ _. Bol) [
       | pos n ↦ counts (cond sends call.request.sent call.received) n
       | negsuc n ↦ ltb n 4095
     ]
@@ -69,26 +69,26 @@ is_count false call (pos n) h = (at_most n (length (get_or call.received 0 [])) 
 is_count _ _ (negsuc _) h = grind_qf only h
 
 mod _ (target : Target) (table : String → Option SystemCall) where
-  abbrev HasFootprint : (name : String) → List Parameter → Type 0
-  HasFootprint name parameters =
+  abbrev HasFotprint : (name : String) → List Parameter → Type 0
+  HasFotprint name parameters =
       (arguments : List Argument)
       → map parameter_of arguments ≡ parameters
       → MayLend arguments
       → (header list : Bytes)
-      → (linux_row name).footprint header list (operands_of target arguments)
-        ≡ some (footprint_of arguments)
+      → (linux_row name).fotprint header list (operands_of target arguments)
+        ≡ some (fotprint_of arguments)
 
-  read_footprint : HasFootprint "read" [ takes_u32, fills_bytes ]
-  read_footprint [ with_u32 _, filling _ _ ] _ _ _ _ = refl
-  read_footprint _ fits _ _ _ = absurd (cc only fits)
+  read_fotprint : HasFotprint "read" [ takes_u32, fills_bytes ]
+  read_fotprint [ with_u32 _, filling _ _ ] _ _ _ _ = refl
+  read_fotprint _ fits _ _ _ = absurd (cc only fits)
 
-  write_footprint : HasFootprint "write" [ takes_u32, sends_bytes ]
-  write_footprint [ with_u32 _, sending _ _ ] _ _ _ _ = refl
-  write_footprint _ fits _ _ _ = absurd (cc only fits)
+  write_fotprint : HasFotprint "write" [ takes_u32, sends_bytes ]
+  write_fotprint [ with_u32 _, sending _ _ ] _ _ _ _ = refl
+  write_fotprint _ fits _ _ _ = absurd (cc only fits)
 
-  exit_footprint : HasFootprint "exit_group" [ takes_u8 ]
-  exit_footprint [ with_u8 _ ] _ _ _ _ = refl
-  exit_footprint _ fits _ _ _ = absurd (cc only fits)
+  exit_fotprint : HasFotprint "exit_group" [ takes_u8 ]
+  exit_fotprint [ with_u8 _ ] _ _ _ _ = refl
+  exit_fotprint _ fits _ _ _ = absurd (cc only fits)
 
   pub toy_reads :
       table "read" ≡ linux "read"
@@ -98,7 +98,7 @@ mod _ (target : Target) (table : String → Option SystemCall) where
     listed = listed;
     kind = refl;
     loads = λ _ _. (refl, refl);
-    has_footprint = λ arguments fits sized _. read_footprint arguments fits sized;
+    has_fotprint = λ arguments fits sized _. read_fotprint arguments fits sized;
     accepts = λ _ _. refl;
     stops = refl;
     answers = λ _ call. is_count false call call.result;
@@ -112,7 +112,7 @@ mod _ (target : Target) (table : String → Option SystemCall) where
     listed = listed;
     kind = refl;
     loads = λ _ _. (refl, refl);
-    has_footprint = λ arguments fits sized _. write_footprint arguments fits sized;
+    has_fotprint = λ arguments fits sized _. write_fotprint arguments fits sized;
     accepts = λ _ _. refl;
     stops = refl;
     answers = λ _ call. is_count true call call.result;
@@ -125,7 +125,7 @@ mod _ (target : Target) (table : String → Option SystemCall) where
     listed = listed;
     kind = refl;
     loads = λ _ _. (refl, refl);
-    has_footprint = λ arguments fits sized _. exit_footprint arguments fits sized;
+    has_fotprint = λ arguments fits sized _. exit_fotprint arguments fits sized;
     accepts = λ _ _. refl;
     stops = refl;
     answers = λ _ _ _. tt;

@@ -7,7 +7,7 @@ from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
 use Rattle.alloc.specs.Heap as heap
 from Rattle.alloc.specs.Heap use allocation
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use allocation_defining
-from Rattle.std.crate.proofs.Collections.Linked.Each {𝓁} use
+from Rattle.std.crate.profs.Collections.Linked.Each {𝓁} use
     each_defining, each_shorter, each_twice, each_weaker
 from Rattle.std.specs.Collections.Linked.Owning use
     address_in, definition, feach, owned_block, shared_block
@@ -41,10 +41,10 @@ from RattleOwnership.Values use IsPlace, pointer_of, type_align, type_size
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Laws {𝓁} use points_place
 from RattleSep.Script {𝓁} use ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, comm, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, comm, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use mut_close, mut_drop, mut_open, mut_shape, opened_mut
 from RattleTypes.Builtin.Owned {𝓁} use place_in
@@ -54,7 +54,7 @@ from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Name {𝓁} use same_concrete
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, borrow_split, lend_one
 from RattleTypes.Rules.Ownership {𝓁} use
-    Shares, look, pack, place_subtype, share, shared_included, shared_subtype, shared_twice, unpack
+    Shares, lok, pack, place_subtype, share, shared_included, shared_subtype, shared_twice, unpack
 from RattleTypes.Setting {𝓁} use borrow
 from RattleTypes.Slice.Elements {𝓁} use unlisted_listed
 from RattleTypes.Tracking {𝓁} use tracks_ends
@@ -159,7 +159,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : OwnsBlocks) where
 
   pub blocks_place : (T : Name) (ms : List Model) (p : Pointer)
       → exists (points (concrete_of (Blocks T)) whole p) ∗ blocks T ms ⊢ place (Blocks T) (listed ms) p
-  blocks_place T ms p = for_each_beside _ _ λ v. choosing _ v (mono itself (blocks_in T ms v))
+  blocks_place T ms p = for_each_beside _ _ λ v. chosing _ v (mono itself (blocks_in T ms v))
 
   pub first_block : (T : Name) (m rest : Model) (p : Pointer)
       → place (Blocks T) (pair m rest) p
@@ -183,7 +183,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : OwnsBlocks) where
     v ← obtain "rest" itself
     have [ "rest" ] [ "cell", "rest" ] (mono itself (unpacked c T rest v))
     have [ "first", "right" ] [ "first" ] (give has)
-    exact [ "cell", "first", "rest" ] (choosing _ v (mono itself (packed c T (pair m rest) v)))
+    exact [ "cell", "first", "rest" ] (chosing _ v (mono itself (packed c T (pair m rest) v)))
 
   pub open_blocks : ⦃B : HasBuiltins⦄ (κ : Lifetime) (τ : Token) (T : Name) (m : Model) (self : Value)
       → τ.lifetime ⊑ κ
@@ -198,7 +198,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : OwnsBlocks) where
     v ← obtain "self" itself
     have [ "self" ] [ "cell", "blocks" ] (mono itself (unpacked (concrete_of (Blocks T)) T (mut_now m) v))
     have [ "opened", "cell" ] [ "opened" ] itself
-    finish [ "opened", "blocks" ] (mono (mono itself (choosing _ v itself)) itself)
+    finish [ "opened", "blocks" ] (mono (mono itself (chosing _ v itself)) itself)
 
   pub close_blocks :
       ⦃B : HasBuiltins⦄ (κ : Lifetime) (τ : Token) (T : Name) (γ : ℕ) (self : Value) (ms : List Model)
@@ -224,7 +224,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : OwnsBlocks) where
       have [ "self" ] [ "cell", "blocks" ] (mono itself (unpacked c U m v))
       update [ "opened", "blocks", "cell" ] [ "blocks", "_", "alive" ] (
           lend_one G _ σ P (feach (owned_block U) (unlisted m)) (⊑_refl {α = β})
-            (comm _ _ ⨾ choosing _ v (mono itself (packed c U m v))))
+            (comm _ _ ⨾ chosing _ v (mono itself (packed c U m v))))
       update [ "blocks", "alive" ] [ "all" ] (share_all G σ U lasts (unlisted m))
       finish [ "all" ] itself;
     begins_pinned = tt;
@@ -238,12 +238,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (it : OwnsBlocks) where
         (unlisted m);
   }
 
-  pub look_blocks : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
+  pub lok_blocks : {κ : Lifetime} (T : Name) (τ : Token) (m : Model) (p : Pointer)
       → τ.lifetime ⊑ κ
       → shared (Blocks T) κ m p ∗ alive τ ⇛ mean (feach (shared_block T κ) (unlisted m)) ∗ alive τ
-  look_blocks {κ} T τ m p lasts =
+  lok_blocks {κ} T τ m p lasts =
       let c = concrete_of (Blocks T) in
       let Q = mean (feach (shared_block T κ) (unlisted m)) in
-      look c τ m p Q it (blocks_arguments c T) lasts λ b β.
+      lok c τ m p Q it (blocks_arguments c T) lasts λ b β.
         for_subtypes (λ a. Shares (item c blocks_id a) (meaning a) τ.lifetime κ β m p Q) c T
           (λ U. blocks_shares c T U τ.lifetime κ β m p) b

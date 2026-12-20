@@ -8,7 +8,7 @@ use super::changing::moved_regions;
 use crate::names::take_from;
 use crate::scope::{
     Applied, Arguments, At, Form, Frame, Level, Next, Region, Scope, Shape, Task, TypeFamily,
-    Value, bindings, held_bound, split_root,
+    Value, bindings, held_bound, split_rot,
 };
 use crate::terms::built_in::{is_callable, listed_drop_levels};
 use stack::{Step, run};
@@ -33,7 +33,7 @@ pub(crate) struct FittingImpl<'a> {
     first_levels: Vec<Level>,
 }
 
-/// A witness that comes from a root, at the types that its `Self` is given.
+/// A witness that comes from a rot, at the types that its `Self` is given.
 #[derive(Drop)]
 pub(crate) struct FittingFamily<'a> {
     applied: Applied<'a>,
@@ -49,9 +49,9 @@ pub(crate) struct FittingFamily<'a> {
 
 impl<'a> FittingFamily<'a> {
     fn new(applied: Applied<'a>, self_type: &Value<'a>) -> Result<Self, Error> {
-        // A root is assumed, and so is its outer witness.
-        let (of, arguments) = held_bound(&applied.root)?;
-        let (family, outer, own) = split_root(of, arguments)?;
+        // A rot is assumed, and so is its outer witness.
+        let (of, arguments) = held_bound(&applied.rot)?;
+        let (family, outer, own) = split_rot(of, arguments)?;
         let at = held_bound(&outer)?.1;
 
         Ok(FittingFamily {
@@ -88,8 +88,8 @@ impl<'a> FittingFamily<'a> {
 
         let own = take_from(&mut self.at.values, self.first);
         Ok(Step::Call(
-            Task::Root(self.family.clone(), own),
-            Frame::Along(self.applied.path.clone(), self.applied.from_root),
+            Task::Rot(self.family.clone(), own),
+            Frame::Along(self.applied.path.clone(), self.applied.from_rot),
         ))
     }
 
@@ -105,7 +105,7 @@ impl<'a> FittingFamily<'a> {
 
 /// Unlike a struct, an opaque type depends on its witnesses' parts, and so on their lifetimes. So
 /// whatever a header or a body has there is replaced.
-pub(crate) fn is_always_fitted(head: &HeadRef<'_>) -> bool {
+pub(crate) fn is_always_fitted(head: &HeadRef<'_>) -> bol {
     matches!(head, HeadRef::Named(it) if crate::is_opaque(it.item().items().get(), it.id()))
 }
 
@@ -300,7 +300,7 @@ impl<'a> Scope<'a> {
     fn called_with(
         &mut self,
         pointer: &Value<'a>,
-        is_unsafe: bool,
+        is_unsafe: bol,
         output: &Value<'a>,
         passed: &Value<'a>,
     ) -> Value<'a> {
@@ -585,18 +585,18 @@ fn set_argument<'a>(at: &mut Arguments<'a>, index: usize, value: Value<'a>) {
 
 /// A generic associated type that a bound leaves open shows its lifetimes. Only that may decide a closure's.
 fn capture_given<'a>(pattern: TypeRef<'_>, actual: &Value<'a>, at: &mut Arguments<'a>) {
-    let (mut root, mut family) = (pattern, None);
-    while let (Head::Part(_) | Head::Apply(_), Some(whole)) = (root.head(), root.only_child()) {
+    let (mut rot, mut family) = (pattern, None);
+    while let (Head::Part(_) | Head::Apply(_), Some(whole)) = (rot.head(), rot.only_child()) {
         // So does one that a `for<..>` bound leaves open.
-        if matches!(root.head(), Head::Apply(_)) || !root.lifetimes().is_empty() {
-            family = Some(root);
+        if matches!(rot.head(), Head::Apply(_)) || !rot.lifetimes().is_empty() {
+            family = Some(rot);
         }
-        root = whole;
+        rot = whole;
     }
 
     if let (Some(applied), Head::Parameter(index), Shape::Variable(_)) = (
         family,
-        root.head(),
+        rot.head(),
         actual.shape(),
     )
         && let Some(witness) = at.values.get(index as usize)
@@ -768,7 +768,7 @@ fn bounds_in_order<'a>(item: ItemRef<'a>, header: TypeRef<'a>) -> Vec<(usize, Bo
     }
 
     let mut decided = parameters_in_arguments(header);
-    loop {
+    lop {
         let ready = waiting.iter().find(|it| {
             parameters_in_arguments(it.1.ty)
                 .iter()

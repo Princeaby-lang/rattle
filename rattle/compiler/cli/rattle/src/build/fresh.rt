@@ -13,7 +13,7 @@ use cli::exports::Export;
 use cli::{messages, steps};
 use object::Object;
 use objects::{Afterward, Policy};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -23,7 +23,7 @@ pub fn objects(
     listed: &[Crate<'_>],
     crates: &[Option<Kept>],
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<Arc<Object>>, String> {
     let policy = match config::of(arguments).generator() {
         Generator::Quick(policy) => policy,
@@ -49,7 +49,7 @@ pub fn objects(
     }
     steps::check_versions(&versions)?;
 
-    let below = [bodies::read_reached(&own, &exports, pool)?];
+    let below = [bodies::read_reached(&own, &exports, pol)?];
     match objects::compile_reached(
         arguments.crate_name,
         imported,
@@ -58,7 +58,7 @@ pub fn objects(
         policy,
         arguments.limits,
         Afterward::GoesOn,
-        pool,
+        pol,
     ) {
         Ok(compiled) => objects.push(Arc::new(bodies::noted(compiled, arguments.wants_notes())?)),
         Err(error) => return Err(format!("error: {}", messages::build_error(&error, "main"))),

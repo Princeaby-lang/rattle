@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Numbers that a loop carries and cuts in each turn, in Mid written by hand, and the near misses
+//! Numbers that a lop carries and cuts in each turn, in Mid written by hand, and the near misses
 //! that keep their cuts.
 
 use ids::Class;
@@ -26,7 +26,7 @@ enum Turn {
     /// Flips bits of each byte by a key of 8 bits that steps.
     Keys,
     /// The same from a key whose upper bits are unknown.
-    LooseKeys,
+    LoseKeys,
     /// Halves the sum before it adds, so that its upper bits count.
     Halves,
     /// Reads the sum before it is cut.
@@ -65,7 +65,7 @@ fn work(f: &mut Func, turn: Turn, at: Reg, number: Reg) -> Reg {
             let half = bin(f, BinOp::Shr, s, number, imm(1));
             bin(f, BinOp::Add, s, half, reg(byte))
         }
-        Turn::Keys | Turn::LooseKeys => {
+        Turn::Keys | Turn::LoseKeys => {
             let src = reg(bin(f, BinOp::Xor, s, number, reg(byte)));
             build::push(f, Inst::Store { w, addr, src });
             bin(f, BinOp::Add, s, number, imm(3))
@@ -89,7 +89,7 @@ fn write(f: &mut Func, turn: Turn) {
     let [at, number] = [0; 2].map(|_| build::fresh(f, Class::Int));
     build::start(f, entry);
     let first = match turn {
-        Turn::LooseKeys => GIVEN,
+        Turn::LoseKeys => GIVEN,
         _ => cut(f, GIVEN),
     };
     let (dst, src) = (number, reg(first));
@@ -153,7 +153,7 @@ fn main() {
         let t = &mut tables.passes;
         case(t, "a sum of bytes", Turn::Sums);
         case(t, "a key that steps", Turn::Keys);
-        case(t, "a key that may not fit", Turn::LooseKeys);
+        case(t, "a key that may not fit", Turn::LoseKeys);
         case(t, "a sum that is halved", Turn::Halves);
         case(t, "a sum whose carry is read", Turn::ReadsCarry);
     }

@@ -13,7 +13,7 @@
 -- * `PowerSeries.inv_one_sub_pow`: given a commutative ring `S` and a number `d : ℕ`,
 --   `PowerSeries.inv_one_sub_pow S d` is the multiplicative inverse of `(𝟙 - X) ^ d` in
 --   `(S ⟦X⟧) ˣ`. When `d` is `0`, `PowerSeries.inv_one_sub_pow S d` will just be `𝟙`. When `d` is
---   positive, `PowerSeries.inv_one_sub_pow S d` will be `∑ λ n. Nat.choose (d - 1 + n) (d - 1)`.
+--   positive, `PowerSeries.inv_one_sub_pow S d` will be `∑ λ n. Nat.chose (d - 1 + n) (d - 1)`.
 --
 -- * `PowerSeries.sin`, `PowerSeries.cos`, `PowerSeries.exp` : power series for sin, cosine, and
 --   exponential functions.
@@ -79,12 +79,12 @@ mod False where
   pub from mathlib.Base.Primitives.False use rec
 mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum_congr
-  pub from mathlib.Data.Nat.Choose.Sum.Finset use sum-antidiagonal-choose-add
+  pub from mathlib.Data.Nat.Chose.Sum.Finset use sum-antidiagonal-chose-add
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use succ-ne-zero
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Nat use cast-sum
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose-zero_right
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose-zero_right
   unfoldable pub from mathlib.Base.Nat.Nat use sub
 pub mod PowerSeries where
   pub from mathlib.RingTheory.PowerSeries.Basic.PowerSeries use
@@ -220,48 +220,48 @@ pub mod PowerSeries where
 
   -- Note that `PowerSeries.mk 𝟙` is the constant function `𝟙` so the power series 1 + X + X ^
   -- 2 + ⋯. This theorem states that for any `d : ℕ`, (1 + X + X ^ 2 + ⋯) ^ (d + 1) in S⟦X⟧ is equal
-  -- to the power series `PowerSeries.mk λ n. ℕ↑ (Nat.choose (d + n) d)`.
-  pub mk-one-pow-eq-mk-choose-add {ℓ} : (S : Type ℓ) ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ (d : ℕ)
-      → mk {R = S} 𝟙 ^ (d + 1) ≡ mk λ n. ℕ↑ (Nat.choose (d + n) d)
-  mk-one-pow-eq-mk-choose-add S zero = ext λ m.
+  -- to the power series `PowerSeries.mk λ n. ℕ↑ (Nat.chose (d + n) d)`.
+  pub mk-one-pow-eq-mk-chose-add {ℓ} : (S : Type ℓ) ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ (d : ℕ)
+      → mk {R = S} 𝟙 ^ (d + 1) ≡ mk λ n. ℕ↑ (Nat.chose (d + n) d)
+  mk-one-pow-eq-mk-chose-add S zero = ext λ m.
       ap (λ x. ⟦ coeff {R = S} m ⟧ x) (pow-one (mk {R = S} 𝟙))
       ∙ coeff-mk m 𝟙
       ∙ sym (
-          coeff-mk m (λ n. ℕ↑ {R = S} (Nat.choose (0 + n) 0))
-          ∙ ap (ℕ↑ {R = S}) (Nat.choose-zero_right (0 + m))
+          coeff-mk m (λ n. ℕ↑ {R = S} (Nat.chose (0 + n) 0))
+          ∙ ap (ℕ↑ {R = S}) (Nat.chose-zero_right (0 + m))
           ∙ Nat.cast-one)
-  mk-one-pow-eq-mk-choose-add S (suc d) = ext λ n.
+  mk-one-pow-eq-mk-chose-add S (suc d) = ext λ n.
       ap (λ x. ⟦ coeff {R = S} n ⟧ x)
         (pow-add (mk {R = S} 𝟙) (d + 1) 1
-          ∙ ap₂ ◌*◌ (mk-one-pow-eq-mk-choose-add S d) (pow-one _)
+          ∙ ap₂ ◌*◌ (mk-one-pow-eq-mk-chose-add S d) (pow-one _)
           ∙ mul_comm _ _)
-      ∙ coeff-mul n (mk {R = S} 𝟙) (mk {R = S} λ n. ℕ↑ (Nat.choose (d + n) d))
+      ∙ coeff-mul n (mk {R = S} 𝟙) (mk {R = S} λ n. ℕ↑ (Nat.chose (d + n) d))
       ∙ Finset.sum_congr refl (λ x _.
-        ap₂ ◌*◌ (coeff-mk x.0 𝟙) (coeff-mk x.1 λ n. ℕ↑ (Nat.choose (d + n) d)) ∙ one-mul _)
-      ∙ sym (Nat.cast-sum {R = S} (antidiagonal n) λ ij. Nat.choose (d + ij.1) d)
+        ap₂ ◌*◌ (coeff-mk x.0 𝟙) (coeff-mk x.1 λ n. ℕ↑ (Nat.chose (d + n) d)) ∙ one-mul _)
+      ∙ sym (Nat.cast-sum {R = S} (antidiagonal n) λ ij. Nat.chose (d + ij.1) d)
       ∙ ap (ℕ↑ {R = S}) (
-          Finset.sum-antidiagonal-choose-add d n
-          ∙ ap (λ m. Nat.choose m (d + 1)) (add_right_comm d n 1))
-      ∙ sym (coeff-mk n λ n. ℕ↑ (Nat.choose (suc d + n) (suc d)))
+          Finset.sum-antidiagonal-chose-add d n
+          ∙ ap (λ m. Nat.chose m (d + 1)) (add_right_comm d n 1))
+      ∙ sym (coeff-mk n λ n. ℕ↑ (Nat.chose (suc d + n) (suc d)))
 
   mod _ {ℓ} (S : Type ℓ) ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ where
     -- Given a natural number `d : ℕ` and a commutative ring `S`, `inv_one_sub_pow S d` is
     -- the multiplicative inverse of `(𝟙 - X) ^ d` in `(S ⟦X⟧) ˣ`. When `d` is `0`,
     -- `inv_one_sub_pow S d` will just be `𝟙`. When `d` is positive,
     -- `inv_one_sub_pow S d` will be the power series
-    -- `PowerSeries.mk λ n. Nat.choose (d - 1 + n) (d - 1)`.
+    -- `PowerSeries.mk λ n. Nat.chose (d - 1 + n) (d - 1)`.
     unfoldable pub inv_one_sub_pow : ℕ → S ⟦X⟧ ˣ
     inv_one_sub_pow n = elim n [
       | zero ↦ 𝟙
       | suc d ↦ record {
-        val = mk λ n. ℕ↑ (Nat.choose (d + n) d);
+        val = mk λ n. ℕ↑ (Nat.chose (d + n) d);
         inv = (𝟙 - X) ^ (d + 1);
         val_inv' =
-            rw (← mk-one-pow-eq-mk-choose-add, ← mul-pow {M = S ⟦X⟧} _, mk-one-mul-one-sub-eq-one,
+            rw (← mk-one-pow-eq-mk-chose-add, ← mul-pow {M = S ⟦X⟧} _, mk-one-mul-one-sub-eq-one,
                 one-pow {M = S ⟦X⟧} (d + 1))
               in_refl;
         inv_val' =
-            rw (← mk-one-pow-eq-mk-choose-add, ← mul-pow {M = S ⟦X⟧} _, mul_comm {G = S ⟦X⟧} _,
+            rw (← mk-one-pow-eq-mk-chose-add, ← mul-pow {M = S ⟦X⟧} _, mul_comm {G = S ⟦X⟧} _,
                 mk-one-mul-one-sub-eq-one, one-pow {M = S ⟦X⟧} (d + 1))
               in_refl;
       }
@@ -271,22 +271,22 @@ pub mod PowerSeries where
     unfolding inv_one_sub_pow
     inv_one_sub_pow-zero = refl
 
-    pub inv_one_sub_pow-val-eq-mk-sub-one-add-choose_of_pos :
-        (d : ℕ) (h : 0 < d) → (inv_one_sub_pow d).val ≡ mk λ n. ℕ↑ (Nat.choose (d - 1 + n) (d - 1))
+    pub inv_one_sub_pow-val-eq-mk-sub-one-add-chose_of_pos :
+        (d : ℕ) (h : 0 < d) → (inv_one_sub_pow d).val ≡ mk λ n. ℕ↑ (Nat.chose (d - 1 + n) (d - 1))
     unfolding Nat.sub inv_one_sub_pow
-    inv_one_sub_pow-val-eq-mk-sub-one-add-choose_of_pos zero h = absurd (omega nat_arith)
-    inv_one_sub_pow-val-eq-mk-sub-one-add-choose_of_pos (suc d) h = refl
+    inv_one_sub_pow-val-eq-mk-sub-one-add-chose_of_pos zero h = absurd (omega nat_arith)
+    inv_one_sub_pow-val-eq-mk-sub-one-add-chose_of_pos (suc d) h = refl
 
-    pub inv_one_sub_pow-val-succ-eq-mk-add-choose :
-        (d : ℕ) → (inv_one_sub_pow (d + 1)).val ≡ mk λ n. ℕ↑ (Nat.choose (d + n) d)
+    pub inv_one_sub_pow-val-succ-eq-mk-add-chose :
+        (d : ℕ) → (inv_one_sub_pow (d + 1)).val ≡ mk λ n. ℕ↑ (Nat.chose (d + n) d)
     unfolding inv_one_sub_pow
-    inv_one_sub_pow-val-succ-eq-mk-add-choose d = refl
+    inv_one_sub_pow-val-succ-eq-mk-add-chose d = refl
 
     pub inv_one_sub_pow-val-one-eq-inv_unit_sub-one : (inv_one_sub_pow 1).val ≡ inv_units_sub 𝟙
     unfolding inv_one_sub_pow inv_units_sub
     inv_one_sub_pow-val-one-eq-inv_unit_sub-one = ap mk (
         fun_ext
-          λ n. rw (Nat.choose-zero_right, Nat.cast-one {R = S}, one-pow {M = S ˣ}, divp-one) refl)
+          λ n. rw (Nat.chose-zero_right, Nat.cast-one {R = S}, one-pow {M = S ˣ}, divp-one) refl)
 
     -- The theorem `mk-one-mul-one-sub-eq-one` implies that `𝟙 - X` is a unit
     -- in `S ⟦X⟧` whose inverse is the power series 1 + X + X ^ 2 + ⋯. This theorem states that for
@@ -313,10 +313,10 @@ pub mod PowerSeries where
     unfolding inv_one_sub_pow
     inv_one_sub_pow-inv-zero-eq-one = refl
 
-    pub mk-add-choose-mul-one-sub-pow-eq-one :
-        (d : ℕ) → mk {R = S} (λ n. ℕ↑ (Nat.choose (d + n) d)) * (𝟙 - X) ^ (d + 1) ≡ 𝟙
+    pub mk-add-chose-mul-one-sub-pow-eq-one :
+        (d : ℕ) → mk {R = S} (λ n. ℕ↑ (Nat.chose (d + n) d)) * (𝟙 - X) ^ (d + 1) ≡ 𝟙
     unfolding inv_one_sub_pow
-    mk-add-choose-mul-one-sub-pow-eq-one d = Units.val-inv (inv_one_sub_pow (d + 1))
+    mk-add-chose-mul-one-sub-pow-eq-one d = Units.val-inv (inv_one_sub_pow (d + 1))
 
     pub inv_one_sub_pow-add :
         (d e : ℕ) → inv_one_sub_pow (d + e) ≡ inv_one_sub_pow d * inv_one_sub_pow e

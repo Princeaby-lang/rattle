@@ -112,7 +112,7 @@ pub mod IntervalIntegrable where
   pub from mathlib.Analysis.SpecialFunctions.NonIntegrable.IntervalIntegrable use inv_iff
   pub from mathlib.MeasureTheory.Integral.IntervalIntegral.Basic.IntervalIntegrable use
       IntervalIntegrable-norm_iff, const, const-mul, iff, iff_IntegrableOn-Ioc_of_le,
-      iff_IntegrableOn-Ioo_of_le, iff_comp-neg, neg, of_even, symm, trans
+      iff_IntegrableOn-Io_of_le, iff_comp-neg, neg, of_even, symm, trans
 mod IsCompact where
   pub from mathlib.Topology.Compactness.Compact.IsCompact use singleton
   pub from mathlib.Topology.Order.Compact.IsCompact use icc
@@ -146,14 +146,14 @@ mod Real where
     pub from mathlib.Analysis.SpecialFunctions.Log.Basic.Real.ContinuousOn use log
 
 mod Set where
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use subset-compl-singleton_iff
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use subset-compl-singleton_iff
   pub from mathlib.Order.Interval.Set.UnorderedInterval.Set use
       left_mem-u_icc, not_mem-u_icc_of_lt, u_ioc_of_le
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ, singleton, wrap
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioc, Io
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Icc_self, subset-Ioo, union_right
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Icc_self, subset-Io, union_right
 
 pub interval_integral-IntervalIntegrable-pow :
     {a b : ℝ} (n : ℕ) {μ : Measure ℝ} ⦃lfmμ : IsLocallyFiniteMeasure μ⦄
@@ -180,7 +180,7 @@ mod _ {a b : ℝ} {μ : Measure ℝ} ⦃lfmμ : IsLocallyFiniteMeasure μ⦄ whe
 -- measure, but with a stronger hypothesis on `r`.
 pub interval_integral-IntervalIntegrable-rpow' :
     {a b r : ℝ} (h : - 𝟙 < r) → IntervalIntegrable (◌^ r) volume a b
-unfolding Set Set.Ioc Set.Ioo ◌∈ᵖ◌
+unfolding Set Set.Ioc Set.Io ◌∈ᵖ◌
 interval_integral-IntervalIntegrable-rpow' {a} {b} {r} h =
     IntervalIntegrable.trans (IntervalIntegrable.symm (go a)) (go b)
   where
@@ -230,19 +230,19 @@ interval_integral-IntervalIntegrable-rpow' {a} {b} {r} h =
                   MeasurableSet.ioc))))
 
 -- The power function `λ x. x ^ s` is integrable on (0, t) iff `- 𝟙 < s`.
-pub interval_integral-IntegrableOn-Ioo-rpow_iff :
-    {s t : ℝ} (ht : 𝟘 < t) → IntegrableOn (◌^ s) (Set.Ioo 𝟘 t) volume ↔ - 𝟙 < s
-unfolding Eventuallyᵖ IntegrableOnᵖ Set Set.Ioo ◌∈ᵖ◌
-interval_integral-IntegrableOn-Ioo-rpow_iff {s} {t} ht =
+pub interval_integral-IntegrableOn-Io-rpow_iff :
+    {s t : ℝ} (ht : 𝟘 < t) → IntegrableOn (◌^ s) (Set.Io 𝟘 t) volume ↔ - 𝟙 < s
+unfolding Eventuallyᵖ IntegrableOnᵖ Set Set.Io ◌∈ᵖ◌
+interval_integral-IntegrableOn-Io-rpow_iff {s} {t} ht =
     (λ H. suppose_not λ n.
         or_elim
           (IntervalIntegrable.inv_iff.0 (
-            (IntervalIntegrable.iff_IntegrableOn-Ioo_of_le (le_of_lt I) (enorm-ne-top {E = ℝ})
+            (IntervalIntegrable.iff_IntegrableOn-Io_of_le (le_of_lt I) (enorm-ne-top {E = ℝ})
                 (enorm-ne-top {E = ℝ})).1
               (J H (not-lt.0 n))))
           (ne_of_lt I) λ k. k Set.left_mem-u_icc,
       λ h.
-        (IntervalIntegrable.iff_IntegrableOn-Ioo_of_le (le_of_lt ht) (enorm-ne-top {E = ℝ})
+        (IntervalIntegrable.iff_IntegrableOn-Io_of_le (le_of_lt ht) (enorm-ne-top {E = ℝ})
             (enorm-ne-top {E = ℝ})).0
           (interval_integral-IntervalIntegrable-rpow' h))
   where
@@ -255,15 +255,15 @@ interval_integral-IntegrableOn-Ioo-rpow_iff {s} {t} ht =
           ((Real.rpow-le-rpow_left_iff_of_base-lt-one hx0 hx1).1 hs)
 
     J :
-        IntegrableOn (◌^ s) (Set.Ioo 𝟘 t) volume
+        IntegrableOn (◌^ s) (Set.Io 𝟘 t) volume
         → s ≤ - 𝟙
-        → IntegrableOn ◌⁻¹ (Set.Ioo 𝟘 (min 𝟙 t)) volume
+        → IntegrableOn ◌⁻¹ (Set.Io 𝟘 (min 𝟙 t)) volume
     J H hs =
-        Integrable.mono' (IntegrableOn.mono H (Set.Ioo.subset-Ioo le_rfl (min-le_right 𝟙 t)) le_rfl)
+        Integrable.mono' (IntegrableOn.mono H (Set.Io.subset-Io le_rfl (min-le_right 𝟙 t)) le_rfl)
           (Measurable.aestrongly_measurable ⦃sctβ = Real.second_countable_topology⦄ measurable-inv)
-          (Filter.mp_mem {f = ae (Measure.restrict volume (Set.Ioo 𝟘 (min 𝟙 t)))}
-            {s = Set.Ioo 𝟘 (min 𝟙 t)} (ae-restrict-mem MeasurableSet.ioo)
-            (Filter.univ-mem' {f = ae (Measure.restrict volume (Set.Ioo 𝟘 (min 𝟙 t)))}
+          (Filter.mp_mem {f = ae (Measure.restrict volume (Set.Io 𝟘 (min 𝟙 t)))}
+            {s = Set.Io 𝟘 (min 𝟙 t)} (ae-restrict-mem MeasurableSet.io)
+            (Filter.univ-mem' {f = ae (Measure.restrict volume (Set.Io 𝟘 (min 𝟙 t)))}
               λ x. in_all λ hx. q x (hx ⬝₀) (lt_of_lt_of_le (hx ⬝₁) (min-le_left 𝟙 t)) hs))
 
 -- See `interval_integral-IntervalIntegrable-cpow'` for a version with a weaker hypothesis on `r`,
@@ -306,18 +306,18 @@ interval_integral-IntervalIntegrable-cpow {a} {b} {μ} {r} h =
               MeasurableSet.ioc))
           λ hc. IntervalIntegrable.symm (
             (IntervalIntegrable.iff_IntegrableOn-Ioc_of_le (le_of_lt hc)).1 (
-              rw (← Set.Ioo.union_right hc) (
+              rw (← Set.Io.union_right hc) (
                 integrable_on-union.1
                   (IntegrableOn.congr_fun
                       ((IntegrableOn.const_iff {C = ‖ Complex.exp (↑ℂ π * Complex.I * r) ‖}
                           (enorm-ne-top {E = ℝ})).1
                         (or_inr (
-                          lt_of_le_of_lt (measure_mono Set.Ioo.subset-Icc_self) (
+                          lt_of_le_of_lt (measure_mono Set.Io.subset-Icc_self) (
                             IsFiniteMeasureOnCompacts.lt-top_of_IsCompact
                               ⦃i = is_finite_measure_on_compacts_of_is_locally_finite_measure⦄
                               IsCompact.icc))))
                       (EqOn.fold λ x hx.
-                        let hx' : El (c <ᵖ x ∧ᵖ x <ᵖ 𝟘) = unfold Set Set.Ioo ◌∈ᵖ◌ in hx in
+                        let hx' : El (c <ᵖ x ∧ᵖ x <ᵖ 𝟘) = unfold Set Set.Io ◌∈ᵖ◌ in hx in
                         let hx2 : x < 𝟘 = hx' ⬝₁ in
                         rw (Complex.of_real-cpow_of_nonpos (le_of_lt hx2) r, norm-mul,
                             ← Complex.of_real-neg x,
@@ -328,7 +328,7 @@ interval_integral-IntervalIntegrable-cpow {a} {b} {μ} {r} h =
                               r,
                             ← h', Real.rpow-zero, one-mul)
                           refl)
-                      MeasurableSet.ioo,
+                      MeasurableSet.io,
                     IntegrableOn.singleton
                       ⦃msα = OpensMeasurableSpace.to_measurable_singleton_class⦄
                       (enorm-ne-top {E = ℝ})
@@ -385,16 +385,16 @@ interval_integral-IntervalIntegrable-cpow' {a} {b} {r} h =
                   MeasurableSet.ioc))))
 
 -- The complex power function `λ x. x ^ s` is integrable on (0, t) iff `- 𝟙 < s.re`.
-pub interval_integral-IntegrableOn-Ioo-cpow_iff :
-    {s : ℂ} {t : ℝ} (ht : 𝟘 < t) → IntegrableOn (λ x. ↑ℂ x ^ s) (Set.Ioo 𝟘 t) volume ↔ - 𝟙 < s.re
-unfolding IntegrableOnᵖ Set Set.Ioo ◌∈ᵖ◌
-interval_integral-IntegrableOn-Ioo-cpow_iff {s} ht =
-    (λ h. (interval_integral-IntegrableOn-Ioo-rpow_iff ht).0 (
+pub interval_integral-IntegrableOn-Io-cpow_iff :
+    {s : ℂ} {t : ℝ} (ht : 𝟘 < t) → IntegrableOn (λ x. ↑ℂ x ^ s) (Set.Io 𝟘 t) volume ↔ - 𝟙 < s.re
+unfolding IntegrableOnᵖ Set Set.Io ◌∈ᵖ◌
+interval_integral-IntegrableOn-Io-cpow_iff {s} ht =
+    (λ h. (interval_integral-IntegrableOn-Io-rpow_iff ht).0 (
         (integrable_on_congr_fun (EqOn.fold λ a ha. Complex.norm-cpow-eq-rpow-re_of_pos (ha ⬝₀) s)
-            MeasurableSet.ioo).0
+            MeasurableSet.io).0
           (Integrable.norm h)),
       λ h.
-        (IntervalIntegrable.iff_IntegrableOn-Ioo_of_le (le_of_lt ht) (enorm-ne-top {E = ℂ})
+        (IntervalIntegrable.iff_IntegrableOn-Io_of_le (le_of_lt ht) (enorm-ne-top {E = ℂ})
             (enorm-ne-top {E = ℂ})).0
           (interval_integral-IntervalIntegrable-cpow' h))
 
@@ -468,15 +468,15 @@ interval_integral-IntervalIntegrable-log' {b} =
     h01 : ◌≤ᵖ◌ {α = ℝ} 𝟘 𝟙 ≡ ⊤ᵖ
     h01 = propext (λ _. in_true, λ _. zero-le-one)
 
-    bounds : (s : ℝ) → s ∈ Set.Ioo {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙) → 𝟘 < s × s < 𝟙
+    bounds : (s : ℝ) → s ∈ Set.Io {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙) → 𝟘 < s × s < 𝟙
     bounds s hs =
-        let hh : min 𝟘 𝟙 < s × s < max 𝟘 𝟙 = unfold Set.Ioo Set.Unwrapᵖ Set.wrap ◌∈ᵖ◌ in dec hs in
+        let hh : min 𝟘 𝟙 < s × s < max 𝟘 𝟙 = unfold Set.Io Set.Unwrapᵖ Set.wrap ◌∈ᵖ◌ in dec hs in
         rw (min_def {α = ℝ} 𝟘 𝟙 ∙ ite-eq_left_of_eq-true 𝟘 𝟙 h01,
             max_def {α = ℝ} 𝟘 𝟙 ∙ ite-eq_left_of_eq-true 𝟙 𝟘 h01)
           at hh
 
     hderiv : (s : ℝ)
-        → s ∈ Set.Ioo {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙)
+        → s ∈ Set.Io {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙)
         → HasDerivAt (id - λ x. x * Real.log x) ((- Real.log) s) s
     hderiv s hs =
         subst (λ v. HasDerivAt (id - λ x. x * Real.log x) v s)
@@ -484,7 +484,7 @@ interval_integral-IntervalIntegrable-log' {b} =
           (HasDerivAt.sub (HasDerivAt.id s)
             (Real.HasDerivAt-mul-log (Ne.symm (ne_of_lt (bounds s hs).0))))
 
-    hpos : (s : ℝ) → s ∈ Set.Ioo {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙) → 𝟘 ≤ (- Real.log) s
+    hpos : (s : ℝ) → s ∈ Set.Io {α = ℝ} (min 𝟘 𝟙) (max 𝟘 𝟙) → 𝟘 ≤ (- Real.log) s
     hpos s hs = rw (Pi.neg_apply Real.log s) (
         neg_nonneg.1
           ((Real.log_nonpos_iff (le_of_lt (bounds s hs).0)).1 (le_of_lt (bounds s hs).1)))

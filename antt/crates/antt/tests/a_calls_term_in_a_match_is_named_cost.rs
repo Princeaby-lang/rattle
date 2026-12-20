@@ -132,7 +132,7 @@ fn the_name_stays_out_of_rws_words() {
         format!("{:?}", t.errors)
     });
     assert!(
-        said.contains("looked inside") && !said.contains("@call"),
+        said.contains("loked inside") && !said.contains("@call"),
         "{said}"
     );
 }

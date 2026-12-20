@@ -3,7 +3,7 @@
 
 //! Plans for the printers of a function's clauses (decl.rs, term.rs). plan_infinitary switches off
 //! the case-tree rewrite and the padding for a function that recurses through a function-valued
-//! field; may_match_by_equations and root_split answer questions about a function's match.
+//! field; may_match_by_equations and rot_split answer questions about a function's match.
 
 use super::Emitter;
 use super::sig::Slot;
@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 /// Can this definition, applied to these arguments, certainly not compute to a variable or a
 /// constructor form?
-type StuckTest<'a> = dyn Fn(&QName, &[Arg<Rc<Term>>]) -> bool + 'a;
+type StuckTest<'a> = dyn Fn(&QName, &[Arg<Rc<Term>>]) -> bol + 'a;
 
 /// antt's induction hypothesis for one of the recursive fields of a clause's pattern. No clause
 /// names it: what is read of it is whether antt makes the match by index equations ('eq_indices')
@@ -78,16 +78,16 @@ impl Plan {
 }
 
 type Args = [Arg<Rc<Term>>];
-type Visit<'a> = dyn FnMut(&QName, &Args, usize, bool) + 'a;
+type Visit<'a> = dyn FnMut(&QName, &Args, usize, bol) + 'a;
 
-/// Every application head inside t: (head, args, binders between the entry's root and it, is
+/// Every application head inside t: (head, args, binders between the entry's rot and it, is
 /// this Def the receiver of a record projection).
 fn walk(em: &Emitter<'_>, t: &Term, d: usize, f: &mut Visit<'_>) {
     walk_r(em, t, d, false, f)
 }
 
 /// 'recv': t stands as the receiver of a projection ('t .π', possibly '.π .π' …').
-fn walk_r(em: &Emitter<'_>, t: &Term, d: usize, recv: bool, f: &mut Visit<'_>) {
+fn walk_r(em: &Emitter<'_>, t: &Term, d: usize, recv: bol, f: &mut Visit<'_>) {
     match t {
         Term::Var(_, args) | Term::Meta(_, args) => {
             args.iter().for_each(|a| walk(em, &a.value, d, f))
@@ -158,9 +158,9 @@ pub(super) fn clauses_of<'e>(em: &'e Emitter<'_>, q: &QName) -> Option<&'e [Clau
     crate::lifted::clauses_of(em.lib, q)
 }
 
-/// f's root split: the leftmost position where every clause has a data-constructor or
+/// f's rot split: the leftmost position where every clause has a data-constructor or
 /// literal pattern (antt's exact-split choice, matches §4.5). None for a copattern or split-free f.
-pub fn root_split(em: &Emitter<'_>, cs: &[Clause]) -> Option<usize> {
+pub fn rot_split(em: &Emitter<'_>, cs: &[Clause]) -> Option<usize> {
     let width = cs.iter().map(|c| c.pats.len()).min()?;
     (0..width).find(|&k| {
         cs.iter().all(|c| match &c.pats[k].value {
@@ -174,8 +174,8 @@ pub fn root_split(em: &Emitter<'_>, cs: &[Clause]) -> Option<usize> {
     })
 }
 
-/// The positions of f's signature the hypothesis at root split k takes: every binder except k
-/// itself, the matched type's index variables, levels, IsOne proofs, and what antt fixes: what the
+/// The positions of f's signature the hypothesis at rot split k takes: every binder except k
+/// itself, the matched type's index variables, levels, IsOne profs, and what antt fixes: what the
 /// parameters depend on and what those arguments' types depend on in turn (matches §5.1/(b)), not
 /// what only an index variable's type mentions. Err with the reason where the dump does not settle
 /// a dependence, or where binder k's type is no data type applied and mentions an earlier argument.
@@ -259,8 +259,8 @@ fn kept_positions(
 }
 
 /// Is position j an argument of antt's function at all (not a universe level, which is no
-/// argument of a hypothesis, nor an IsOne proof, which antt does not write)?
-fn counts(sig: &super::sig::Sig, j: usize) -> bool {
+/// argument of a hypothesis, nor an IsOne prof, which antt does not write)?
+fn counts(sig: &super::sig::Sig, j: usize) -> bol {
     matches!(sig.binders[j].slot, Slot::Implicit | Slot::Explicit)
 }
 
@@ -364,7 +364,7 @@ enum Depends {
 struct DepCx<'a, 'e> {
     em: &'a Emitter<'e>,
     sig: &'a super::sig::Sig,
-    /// how many of 'sig''s binders are in scope at the root of the term asked about
+    /// how many of 'sig''s binders are in scope at the rot of the term asked about
     base: usize,
 }
 
@@ -398,7 +398,7 @@ impl DepCx<'_, '_> {
         let mut doubt: Option<String> = None;
         for a in args.filter(|a| a.value.mentions(x)) {
             // (what becomes of an irrelevant or an erased argument in the emitted text is not
-            // looked at here)
+            // loked at here)
             if !a.info.relevant || !a.info.omega {
                 doubt.get_or_insert("an irrelevant or erased argument".into());
                 continue;
@@ -450,7 +450,7 @@ impl DepCx<'_, '_> {
     /// that a function by clauses or a record's field is stuck on, a function type into one of
     /// these, a record with a field of such a type. (Every record is taken to have η, which is
     /// antt's; in doubt, false.)
-    fn has_content(&self, ty: &Term, fuel: usize) -> bool {
+    fn has_content(&self, ty: &Term, fuel: usize) -> bol {
         match ty {
             Term::Pi(_, _, b) => self.has_content(b, fuel),
             Term::Sort(_) | Term::Var(..) => true,
@@ -544,7 +544,7 @@ impl DepCx<'_, '_> {
     /// Is t certainly a term antt cannot compute further, whatever its variables stand for: a
     /// variable or a postulate applied, a record's field of such a term, a function by clauses
     /// applied to such a term at its first match (spine's terms, with no variable asked about)?
-    fn stuck(&self, t: &Term) -> bool {
+    fn stuck(&self, t: &Term) -> bol {
         match t {
             Term::Var(..) => true,
             Term::Def(f, args) if !has_override(self.em, f) => {
@@ -557,7 +557,7 @@ impl DepCx<'_, '_> {
                         }
                         !cs.iter()
                             .any(|c| c.pats.iter().any(|p| matches!(p.value, Pattern::Proj(_))))
-                            && root_split(self.em, cs)
+                            && rot_split(self.em, cs)
                                 .and_then(|r| args.get(r))
                                 .is_some_and(|a| self.stuck(&a.value))
                     }
@@ -569,7 +569,7 @@ impl DepCx<'_, '_> {
     }
 
     /// For a term antt cannot compute further (a variable or a postulate applied; a record's field
-    /// of such a term; a function by clauses applied to such a term at its first match, antt's root
+    /// of such a term; a function by clauses applied to such a term at its first match, antt's rot
     /// split): does its head or any argument antt compares depend on x? None: not seen to be such a
     /// term. The caller asks whether the term's TYPE lets two such terms differ.
     fn spine(&self, t: &Term, x: usize, locals: &mut Locals) -> Option<Depends> {
@@ -604,8 +604,8 @@ impl DepCx<'_, '_> {
                             return None;
                         }
                         // stuck at antt's first match: the matched term decides; whether the
-                        // function uses another argument at all is not looked into
-                        let r = root_split(self.em, cs)?;
+                        // function uses another argument at all is not loked into
+                        let r = rot_split(self.em, cs)?;
                         let at = self.spine(&args.get(r)?.value, x, locals)?;
                         if at == Depends::Yes {
                             return Some(at);
@@ -702,7 +702,7 @@ impl DepCx<'_, '_> {
                 }
             }
             Term::Sort(_) => Depends::Unsure("a universe level".into()),
-            _ => Depends::Unsure("a term agda2antt does not look into".into()),
+            _ => Depends::Unsure("a term agda2antt does not lok into".into()),
         }
     }
 }
@@ -712,14 +712,14 @@ const PATHP: &str = "Agda.Primitive.Cubical.PathP";
 
 /// Is q one of Agda's cubical built-ins (PathP, Sub, Partial, I, IsOne, …)? The dump shows them
 /// as postulates; for antt they are its own primitives, with computation and η-laws of their own.
-fn cubical_builtin(q: &QName) -> bool {
+fn cubical_builtin(q: &QName) -> bol {
     (q.text.starts_with("Agda.Primitive.Cubical.") || q.text.starts_with("Agda.Builtin.Cubical."))
         && q.genuine()
 }
 
 /// Has q a hand-written override (overrides/<Module>/<local>.antt)? antt's copy of q is then
 /// whatever that file says: it may compute otherwise than the dump's clauses.
-fn has_override(em: &Emitter<'_>, q: &QName) -> bool {
+fn has_override(em: &Emitter<'_>, q: &QName) -> bol {
     em.overrides.as_ref().is_some_and(|dir| {
         em.names.get(q).is_some_and(|n| {
             dir.join(em.names.found_in(&n.module))
@@ -731,15 +731,15 @@ fn has_override(em: &Emitter<'_>, q: &QName) -> bool {
 
 /// Could 'f xs' compute to a term antt sees a pattern shape in (then antt may see one where
 /// the declared type shows a definition)? False only where the dump shows that it cannot; in
-/// doubt, true. 'own': the variables a match is stuck on for good; 'whole': 'f xs' is all of it.
+/// doubt, true. 'own': the variables a match is stuck on for god; 'whole': 'f xs' is all of it.
 fn may_unfold_to_a_shape(
     em: &Emitter<'_>,
     f: &QName,
     xs: &[Arg<Rc<Term>>],
-    own: &dyn Fn(usize) -> bool,
-    whole: bool,
+    own: &dyn Fn(usize) -> bol,
+    whole: bol,
     fuel: usize,
-) -> bool {
+) -> bol {
     // a record's field applied to its record computes only if the record does: stuck on one of
     // the constructor's own variables, in doubt on anything else but a definition
     if let Some(fi) = em.fields.get(f) {
@@ -760,7 +760,7 @@ fn may_unfold_to_a_shape(
         );
     };
     // (a function defined by copatterns computes field by field: which clause answers depends on
-    // the projection applied outside, which is not looked at here)
+    // the projection applied outside, which is not loked at here)
     if cs
         .iter()
         .any(|c| c.pats.iter().any(|p| matches!(p.value, Pattern::Proj(_))))
@@ -792,7 +792,7 @@ fn may_unfold_to_a_shape(
         }
     }
     // no clause matches anything: f unfolds to its first clause's body, with f's arguments
-    // put for the clause's variables (so that what is looked at next stands in the context 'own'
+    // put for the clause's variables (so that what is loked at next stands in the context 'own'
     // speaks of); a clause that binds a variable otherwise than by a variable pattern, or an
     // application that leaves arguments out, is in doubt
     // (no clause at all: in doubt; a first clause without a body: an absurd clause that matches
@@ -827,7 +827,7 @@ fn may_unfold_to_a_shape(
 /// Is 'c' the constructor of a record with named fields (any record but the built-in Σ)? antt
 /// sees a pattern shape in a variable, a data constructor over shapes and a positional tuple
 /// only: never in such a record's value.
-fn declared_record_constructor(em: &Emitter<'_>, c: &QName) -> bool {
+fn declared_record_constructor(em: &Emitter<'_>, c: &QName) -> bol {
     em.ctors
         .get(c)
         .is_some_and(|(owner, _)| em.records.contains_key(owner) && !em.is_sigma(owner))
@@ -854,7 +854,7 @@ struct Culprit {
 }
 
 impl NoShape {
-    fn certain_if(certain: bool) -> NoShape {
+    fn certain_if(certain: bol) -> NoShape {
         if certain {
             NoShape::Certain
         } else {
@@ -870,7 +870,7 @@ impl Culprit {
             sure,
         }
     }
-    fn certain(&self) -> bool {
+    fn certain(&self) -> bol {
         self.sure == NoShape::Certain
     }
 }
@@ -884,10 +884,10 @@ fn certain_first(found: Vec<Culprit>) -> Option<Culprit> {
         .or_else(|| found.into_iter().next())
 }
 
-/// The hypothesis of clause 'cl' of 'parent' for a recursive field of its pattern at the root split
+/// The hypothesis of clause 'cl' of 'parent' for a recursive field of its pattern at the rot split
 /// 'k': what it takes as arguments, and whether antt makes the match by index equations. Err: why
 /// that cannot be told.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 fn make_hyp(
     em: &Emitter<'_>,
     parent: &QName,
@@ -966,7 +966,7 @@ fn make_hyp(
             // (a path constructor of a higher inductive type ends in a path
             // type, not in the data type: it has no target index; a point
             // constructor whose declared type ends in a definition that reduces
-            // to the data type is skipped too: antt refuses that declaration)
+            // to the data type is skipped to: antt refuses that declaration)
             let Term::Def(d2, targs) = t else { continue };
             if d2 != dt {
                 continue;
@@ -978,9 +978,9 @@ fn make_hyp(
                 t: &Term,
                 depth: usize,
                 pars: usize,
-                ok_par: &dyn Fn(usize) -> bool,
+                ok_par: &dyn Fn(usize) -> bol,
                 fields_of: &dyn Fn(&QName) -> Option<usize>,
-                declared_record: &dyn Fn(&QName) -> bool,
+                declared_record: &dyn Fn(&QName) -> bol,
                 stuck: &StuckTest<'_>,
             ) -> Option<Culprit> {
                 match t {
@@ -1102,7 +1102,7 @@ fn make_hyp(
         }
         if equations {
             // the equation form of the hypothesis takes the matched type's index
-            // variables as arguments too: their positions in f's signature
+            // variables as arguments to: their positions in f's signature
             let positions: Option<Vec<usize>> = passed.and_then(|dargs| {
                 dargs
                     .iter()
@@ -1171,14 +1171,14 @@ fn make_hyp(
     })
 }
 
-/// May antt make f's match at its root split by index equations? False only where make_hyp is
+/// May antt make f's match at its rot split by index equations? False only where make_hyp is
 /// sure it does not (the matched type has no indices, or every constructor's result indices are
-/// variables or constructors applied to variables), or where f has no root split.
-pub fn may_match_by_equations(em: &Emitter<'_>, f: &QName) -> bool {
+/// variables or constructors applied to variables), or where f has no rot split.
+pub fn may_match_by_equations(em: &Emitter<'_>, f: &QName) -> bol {
     let Some(cs) = clauses_of(em, f) else {
         return false;
     };
-    let Some(k) = root_split(em, cs) else {
+    let Some(k) = rot_split(em, cs) else {
         return false;
     };
     let arity = cs
@@ -1222,7 +1222,7 @@ pub fn plan_infinitary(
     {
         return None;
     }
-    let k = root_split(em, pcs)?;
+    let k = rot_split(em, pcs)?;
     let arity = pcs
         .iter()
         .filter(|c| c.body.is_some())

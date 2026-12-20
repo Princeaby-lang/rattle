@@ -6,24 +6,24 @@
 from Prim.Native.Nat use ℕ, ◌*◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, label_fields
 from Rattle.flat_ir.specs.Meaning use Move, State, goes, move, onward, step, test
-from Rattle.flat_ir.specs.Program use Placement, Program, is_jump_to, is_loop, op_at, target
+from Rattle.flat_ir.specs.Program use Placement, Program, is_jump_to, is_lop, op_at, target
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use jumps
 from Rattle.flat_rules.specs.Lemmas.Moving use
-    Alone, IsLight, gives_up, is_blocked, is_light, looks, may_step, moves_alone, or_halts, slips,
+    Alone, IsLight, gives_up, is_blocked, is_light, loks, may_step, moves_alone, or_halts, slips,
     steps, stops
 from Rattle.flat_rules.specs.Lockstep use
     Follows, both_move, source_goes, source_halts, source_reads
 from Rattle.flat_stages.specs.Building use Slides, stays
 from Rattle.flat_sweeping.specs.Course use Goes, IsCourse, Trace, back, onward as ahead
 from Rattle.flat_sweeping.specs.Lemmas.Relating use
-    Alike, Arrives, Related, Stands, agree_moved, already, at_loop, doomed, total, toward
+    Alike, Arrives, Related, Stands, agree_moved, already, at_lop, domed, total, toward
 from Rattle.flat_sweeping.specs.Lemmas.Targets use lands_ahead, lands_behind
 from Rattle.flat_sweeping.specs.Lemmas.Tidy use starts_with_any
 from Rattle.flat_sweeping.specs.Midway use IsGiven
 from Rattle.flat_sweeping.specs.Steps use Fixed, absent, nowhere
-from RattleFunction.Proofs.Blocks use by_test
-from std.Bool use Bool, false, true
+from RattleFunction.Profs.Blocks use by_test
+from std.Bol use Bol, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -37,7 +37,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
   abbrev pub jumped : (to : ℕ) → State
   jumped to = record (onward program placement now) { position = to }
 
-  abbrev pub forked : (to : ℕ) → Option Bool → Option Move
+  abbrev pub forked : (to : ℕ) → Option Bol → Option Move
   forked to (some true) = some (goes λ _. jumped to)
   forked _ (some false) = some (goes λ _. onward program placement now)
   forked _ none = none
@@ -48,7 +48,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : 
     unfolding step
     jump_step is_it = rw (is_it, found) refl
 
-    pub branch_step : (answer : Option Bool)
+    pub branch_step : (answer : Option Bol)
         → op.kind ≡ Kind.Branch
         → test program placement now op ≡ answer
         → step program placement now symbol op ≡ forked to answer
@@ -77,7 +77,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
     pub to : ℕ
     pub found : target old from (op_at old from).c ≡ some to
     pub is_there :
-        (is_loop goal (op_at old to) ≡ true) × (goal < 2 ^ 31)
+        (is_lop goal (op_at old to) ≡ true) × (goal < 2 ^ 31)
         ⊎ (from < to) × (to < count) × (it.way to ≡ goal) × ¬ (goal ≡ absent)
 
   pub lands : (from goal : ℕ)
@@ -103,9 +103,9 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
         → t.gives_up ≡ s.gives_up
         → IsLower (count - s.position) (jumped old placement symbol s landing.to) t
     lands_lost lost same = elim landing.is_there [
-      | inl loop ↦ absurd (omega only (loop.1, lost))
+      | inl lop ↦ absurd (omega only (lop.1, lost))
       | inr (later, inside, way, _) ↦ (count - landing.to, omega only (later, inside),
-          doomed (way ∙ lost, omega only later, omega only inside) same refl)
+          domed (way ∙ lost, omega only later, omega only inside) same refl)
     ]
 
     pub lands_aimed :
@@ -116,8 +116,8 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
     lands_aimed (aimed, inside) (arrives, alike) =
         let still = agree_moved (jumped old placement symbol s landing.to) t refl refl alike in
         elim landing.is_there [
-          | inl loop ↦
-              (count, omega only inside, at_loop goal loop.0 (arrives, still) (omega only, refl))
+          | inl lop ↦
+              (count, omega only inside, at_lop goal lop.0 (arrives, still) (omega only, refl))
           | inr (later, within, way, named) ↦ (2 * count - landing.to, omega only (later, within),
               toward goal (way, named, aimed) (omega only (later, within)) (arrives, still) refl)
         ]
@@ -130,7 +130,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
           (refl, refl,
             λ _ _.
               already given course placement symbol
-                (doomed (course.ends, has_first, omega only) refl refl)))
+                (domed (course.ends, has_first, omega only) refl refl)))
 
     pub unless_stopped :
         s.position < count
@@ -175,7 +175,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
         by _ same stops = source_halts same
         by _ same (slips later is_light) =
             source_goes (λ _. later) (λ _. 0) start less same stays lower (next later is_light)
-        by _ same (looks size at after each) =
+        by _ same (loks size at after each) =
             source_reads size at after less same lower
               λ bits later found. next later (each bits later found)
 
@@ -189,7 +189,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
         → Goal rank s start
     forks_alone _ landing is_it is_move taken passed = by _ refl
       where
-        by : (answer : Option Bool)
+        by : (answer : Option Bol)
             → test old placement s (op_at old s.position) ≡ answer
             → Goal rank s start
         by none same = source_halts (

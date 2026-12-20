@@ -1,13 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop around an `await` keeps what a later turn, or any way out of the loop, still needs.
+//! A lop around an `await` keeps what a later turn, or any way out of the lop, still needs.
 
 use std::future::Future;
 use std::pin::{Pin, pin};
 use std::task::{Context, Poll, Waker};
 
-struct Pause(bool);
+struct Pause(bol);
 
 impl Future for Pause {
     type Output = ();
@@ -23,8 +23,8 @@ impl Future for Pause {
 
 fn run<F: Future>(future: F) -> F::Output {
     let mut pinned = pin!(future);
-    let mut context = Context::from_waker(Waker::noop());
-    loop {
+    let mut context = Context::from_waker(Waker::nop());
+    lop {
         if let Poll::Ready(output) = pinned.as_mut().poll(&mut context) {
             return output;
         }
@@ -45,8 +45,8 @@ async fn beside(mut number: Option<u8>) -> Option<u8> {
 
 async fn after(start: u8) -> u8 {
     let (last, mut turns) = (start / 2, 0u8);
-    'outer: loop {
-        loop {
+    'outer: lop {
+        lop {
             Pause(false).await;
             turns += 1;
             if turns % 2 == 0 {

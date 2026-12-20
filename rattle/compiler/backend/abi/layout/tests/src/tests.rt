@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The proofs say that each answer is right. These check that there is one.
+//! The profs say that each answer is right. These check that there is one.
 
 use crate::*;
 use layout::{Concrete, Error, ItemMap, Layouts, Types};
@@ -95,7 +95,7 @@ fn finds_an_associated_type() {
 }
 
 #[test]
-fn looks_each_part_up_once() {
+fn loks_each_part_up_once() {
     // Each of the wrapper's two parts is a pair of the inner witness's two.
     let mut wrapper = Draft::new(1);
     wrapper.term(&Term::Part(0, 0));
@@ -148,7 +148,7 @@ fn gives_up_on_exponentially_many_types() {
 fn takes_an_order() {
     let mut ordered = repr(&[], None, 1, None);
     ordered.orders.push(&List::new(&[1, 0, 2]));
-    let draft = one_variant(0, &[U8, U32, Ty::Bool]);
+    let draft = one_variant(0, &[U8, U32, Ty::Bol]);
 
     assert_eq!(sizes(&draft, repr(&[], None, 1, None)), Some((12, 12)));
     assert_eq!(sizes(&draft, ordered), Some((8, 8)));
@@ -178,14 +178,14 @@ fn takes_an_alignment_and_a_range() {
 }
 
 #[test]
-fn an_empty_enum_takes_no_room() {
+fn an_empty_enum_takes_no_rom() {
     assert_eq!(
         sizes(&Draft::new(0), repr(&[], None, 1, None)),
         Some((0, 0))
     );
 }
 
-fn has_first_field(layouts: &Layouts<'_>) -> bool {
+fn has_first_field(layouts: &Layouts<'_>) -> bol {
     let outer = layouts.shape(Ty::Term(0)).expect("the type is laid out");
     layouts.field(outer, 0, 0).is_some()
 }
@@ -210,7 +210,7 @@ fn an_earlier_function_changes_no_answer() {
 }
 
 #[test]
-fn an_earlier_type_makes_no_room() {
+fn an_earlier_type_makes_no_rom() {
     let mut program = Program::with_limits(with_depth(4));
     let (mut half, mut fields) = (Draft::new(1), Vec::new());
     for length in 0..with_depth(4).max_held_types() / 2 {
@@ -277,7 +277,7 @@ fn many_types_share_a_large_one() {
 
 /// Whether it gives up on a struct that holds this many arrays, and then its parameter inside three
 /// other types.
-fn gives_up(arrays: u32, depth: u32) -> bool {
+fn gives_up(arrays: u32, depth: u32) -> bol {
     let mut program = Program::with_limits(with_depth(depth));
     let mut inner = one_variant(2, &[U8, Ty::Term(3)]);
     let option = inner.named(OPTION, &[1]);
@@ -333,9 +333,9 @@ fn nests_to(depth: u32) {
     }
 
     let deeper = array(&mut types, nested, 1);
-    assert_eq!(error(&mut types, deeper), Some(Error::TooDeep));
+    assert_eq!(error(&mut types, deeper), Some(Error::ToDeep));
     assert_eq!(error(&mut types, nested), None);
-    assert_eq!(error(&mut types, deeper), Some(Error::TooDeep));
+    assert_eq!(error(&mut types, deeper), Some(Error::ToDeep));
     assert_eq!(array(&mut types, nested, 1), deeper);
 }
 
@@ -381,8 +381,8 @@ fn a_kept_layout_counts_its_depth() {
     assert_eq!(vec_sizes(2), (Some(24), Some(24)));
 }
 
-/// Whether a part is found when looking it up goes through `impls` impls.
-fn finds_part(impls: u32, depth: u32) -> bool {
+/// Whether a part is found when loking it up goes through `impls` impls.
+fn finds_part(impls: u32, depth: u32) -> bol {
     let mut wrapper = Draft::new(1);
     wrapper.term(&Term::Part(0, 0));
     let mut program = Program::with_limits(with_depth(depth));
@@ -414,9 +414,9 @@ fn a_size_fits_an_isize() {
     let largest = array(&mut types, Concrete::scalar(U8), MAX_TYPE_BYTES);
     assert_eq!(error(&mut types, largest), None);
     let past = array(&mut types, Concrete::scalar(U8), 1 << 63);
-    assert_eq!(error(&mut types, past), Some(Error::TooLarge));
+    assert_eq!(error(&mut types, past), Some(Error::ToLarge));
     let wrapping = array(&mut types, largest, 4);
-    assert_eq!(error(&mut types, wrapping), Some(Error::TooLarge));
+    assert_eq!(error(&mut types, wrapping), Some(Error::ToLarge));
 }
 
 /// The sizes of `Option<[u8; bytes]>`, of a pair of that array and a byte aligned to `align`, and of
@@ -471,7 +471,7 @@ fn vector_align(lane: IntTy, count: u64) -> Result<u64, Error> {
 fn a_vector_has_a_power_of_two_lanes_up_to_the_largest_size() {
     assert_eq!(vector_align(IntTy::U32, 512), Ok(2048));
     assert_eq!(vector_align(IntTy::U8, MAX_ALIGN), Ok(MAX_ALIGN));
-    assert_eq!(vector_align(IntTy::U32, MAX_ALIGN), Err(Error::TooLarge));
-    assert_eq!(vector_align(IntTy::U8, 1 << 63), Err(Error::TooLarge));
+    assert_eq!(vector_align(IntTy::U32, MAX_ALIGN), Err(Error::ToLarge));
+    assert_eq!(vector_align(IntTy::U8, 1 << 63), Err(Error::ToLarge));
     assert_eq!(vector_align(IntTy::U8, 513), Err(Error::Malformed));
 }

@@ -12,9 +12,9 @@ from RattleContracts.Crate {𝓁} use Crate, Proved, Sees, crate, declares, no_e
 from RattleContracts.Forms.RunsMain {0, 𝓁} use starting
 from RattleContracts.Link {𝓁} use Loads
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
+    Executable, ExecutableProf, InExecutable, IsAdequate, guarantee_for, incorrect, main_call,
     program_for, marked_correct
-from RattleContracts.Proofs.Loading {𝓁} use
+from RattleContracts.Profs.Loading {𝓁} use
     IsAddress, addresses_load, placed_static_points, static_points
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContracts.Theorem {𝓁} use apart, apart_with_statics, no_more, ◌&◌
@@ -24,7 +24,7 @@ from RattleContractsTests.Memory.Heap.Impls {𝓁} use sync_statics
 from RattleContractsTests.Memory.ReadOnlyCode use
     initializer, reader, shared_static, table_static, writer
 from RattleContractsTests.Support.Harness {𝓁} use
-    HasARun, executable, passes, plain_main, plain_proof
+    HasARun, executable, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Impls {𝓁} use
     rules_with, with_impls, Earned, are_marked, earned, marks_with
 from RattleContractsTests.Support.Targets use Chip, big64, little32, little64, target_of
@@ -71,22 +71,22 @@ from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
 from RattleSpecs.Loading {𝓁} use first_value
 from RattleSpecs.Marking {𝓁} use like_part
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Termination use returns
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Measure use no_calls
 from RattleTriples.Memory {𝓁} use setbacks_at_most
 from RattleTypes.Builtin.Frozen {𝓁} use Freezes, frozen_ref, scalar_freezes
-from RattleTypes.Builtin.Shared {𝓁} use look_ref, look_scalar, read_close, read_open
+from RattleTypes.Builtin.Shared {𝓁} use lok_ref, lok_scalar, read_close, read_open
 from RattleTypes.Rules.Ownership {𝓁} use shared_twice
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
 from RattleTypes.Slice {𝓁} use HasSlices, slice_definitions
-from RattleTypes.Slice.Arrays {𝓁} use array_freezes, element_address, look_array
+from RattleTypes.Slice.Arrays {𝓁} use array_freezes, element_address, lok_array
 from RattleTypes.Slice.Elements {𝓁} use first_element
-from std.Bool use true, ◌&&◌
+from std.Bol use true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -128,7 +128,7 @@ reader_proved : ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃G
 reader_proved is_listed _ _ main_declared =
     implementing reader [] main_contract nothing_known refl refl λ _ τ t lasts _. do
       outer ← finding_static t is_listed "outer" refl
-      update [ "outer", "alive" ] [ "outer", "alive" ] (look_ref [] Table τ entries outer lasts)
+      update [ "outer", "alive" ] [ "outer", "alive" ] (lok_ref [] Table τ entries outer lasts)
       p ← obtain "outer" itself
       have [ "outer" ] [ "outer", "table" ] itself
       update [ "outer", "alive" ] [ "outer" ] (read_open _ _ _ _ _ lasts)
@@ -136,14 +136,14 @@ reader_proved is_listed _ _ main_declared =
       have [ "outer" ] [ "opened", "outer" ] itself
       loading _ _ "outer" refl itself
       update [ "opened", "outer" ] [ "alive" ] (read_close _ _ _ _)
-      update [ "table", "alive" ] [ "table", "alive" ] (look_array Byte 2 τ entries p lasts)
+      update [ "table", "alive" ] [ "table", "alive" ] (lok_array Byte 2 τ entries p lasts)
       is_array ← obtain "table" itself
       _ ← obtain "table" itself
       have [ "table" ] [ "entry" ] (
           first _
           ⨾ along (shared Byte [] (number 7))
               (sym (element_address Byte is_array 0 omega ∙ first_element Byte p)))
-      update [ "entry", "alive" ] [ "entry", "alive" ] (look_scalar _ _ _ _ lasts)
+      update [ "entry", "alive" ] [ "entry", "alive" ] (lok_scalar _ _ _ _ lasts)
       v ← obtain "entry" itself
       update [ "entry", "alive" ] [ "entry" ] (read_open _ _ _ _ _ lasts)
       _ ← obtain "entry" itself
@@ -261,14 +261,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
     update [ "outer", "copy" ] [ "outer" ]
         (frozen_ref ⦃B = inside.builtins⦄ Table entries _ outer p)
     have [ "table at", "table" ] [ "table" ]
-        (choosing _ (p, place_non_null is_table) itself ⨾ same (mean (fstatic 0 Table entries)))
+        (chosing _ (p, place_non_null is_table) itself ⨾ same (mean (fstatic 0 Table entries)))
     have [ "outer at", "outer" ] [ "outer" ] (
-        choosing _ (outer, place_non_null is_outer) itself
+        chosing _ (outer, place_non_null is_outer) itself
         ⨾ same (mean (fstatic 1 (Ref [] Table) entries)))
     finish [ "table", "outer", "nothing" ] itself
 
-  proof : ExecutableProof (linked reader chip)
-  proof = record {
+  prof : ExecutableProf (linked reader chip)
+  prof = record {
     each_crate =
         (apart_with_statics (λ _ it _ _. static_entry it.statics 1 ≡ some (Ref [] Table, entries))
             globals refl (inside.sees.0 & no_more)
@@ -290,7 +290,7 @@ reads_the_table chip = marked_correct (linked reader chip) {rules = rules_with i
   no_clash = refl;
   loads = loads chip;
   may_be_silent = tt;
-  proof = λ ⦃R⦄ ⦃S⦄. proof chip;
+  prof = λ ⦃R⦄ ⦃S⦄. prof chip;
 })
 
 it_runs : HasARun (linked reader)
@@ -303,7 +303,7 @@ writing_faults =
         ends_badly (program_for e) (main_call e) (guarantee_for e) faulted []
           (may_end (program_for e) (main_call e) [] refl) λ never. never.lower
 
--- ---- The proof that ships with the value: the initializer ends with no panic, and gives only that.
+-- ---- The prof that ships with the value: the initializer ends with no panic, and gives only that.
 
 abbrev initializer_contract : Contract
 initializer_contract =
@@ -329,8 +329,8 @@ shipping sum chip =
 pub the_value_is_right : (chip : Chip) → IsAdequate (shipping 7 chip)
 the_value_is_right chip = passes (shipping 7 chip) (record {
   checks = refl;
-  proof = λ ⦃R⦄ ⦃S⦄ inside.
-      plain_proof inside refl (apart no_more λ R S _. initializer_proved ⦃R = R⦄ ⦃S = S⦄, tt)
+  prof = λ ⦃R⦄ ⦃S⦄ inside.
+      plain_prof inside refl (apart no_more λ R S _. initializer_proved ⦃R = R⦄ ⦃S = S⦄, tt)
         (plain_main (declares inside.sees.0 initializer_declared) (λ _. tt) (λ _. refl)
           (λ _. ((refl, tt), itself)) λ _ _. itself);
 })

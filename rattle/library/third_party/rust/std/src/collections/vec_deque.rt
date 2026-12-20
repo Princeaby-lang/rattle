@@ -12,7 +12,7 @@ mod search;
 
 pub use drain::Drain;
 pub use iter::{IntoIter, Iter, IterMut};
-use capacity::make_room;
+use capacity::make_rom;
 use crate::fmt::{self, Debug, Formatter};
 use crate::slot::Slots;
 use crate::vec::{self, Vec};
@@ -70,7 +70,7 @@ impl<T> VecDeque<T> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures { result ≡ eqb (length self.now) 0 }
     {
         self.len == 0
@@ -162,7 +162,7 @@ impl<T> VecDeque<T> {
         ring::halves_mut(self.slots.as_mut_slice(), self.head, self.len)
     }
 
-    pub fn contains(&self, value: &T) -> bool
+    pub fn contains(&self, value: &T) -> bol
     where
         T: PartialEq,
         ensures value { (result ≡ true) ↔ specs.search.HasAny (λ x. T-PartialEq.eq x value.now) self.now }
@@ -175,7 +175,7 @@ impl<T> VecDeque<T> {
     pub fn push_front(&mut self, value: T)
         ensures { self.new ≡ value ∷ self.old }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
+        make_rom(&mut self.slots, &mut self.head, self.len, 1);
         let head = ring::previous(self.slots.capacity(), self.head);
         self.slots.put(head, value);
         self.head = head;
@@ -186,7 +186,7 @@ impl<T> VecDeque<T> {
     pub fn push_back(&mut self, value: T)
         ensures { self.new ≡ self.old ++ [ value ] }
     {
-        make_room(&mut self.slots, &mut self.head, self.len, 1);
+        make_rom(&mut self.slots, &mut self.head, self.len, 1);
         let end = position(self.slots.capacity(), self.head, self.len);
         self.len += 1;
         self.slots.put(end, value);
@@ -219,13 +219,13 @@ impl<T> VecDeque<T> {
         Some(self.slots.take(last))
     }
 
-    pub fn pop_front_if<F: FnOnce(&mut T) -> bool + Unconditional + Drop>(
+    pub fn pop_front_if<F: FnOnce(&mut T) -> bol + Unconditional + Drop>(
         &mut self,
         test: F,
     ) -> Option<T>
         ensures empty { length self.old ≡ 0 → (result ≡ None) × (self.new ≡ self.old) }
         ensures first {
-            (passes : T → Bool) → specs.vec.Tests (F-FnOnce.post test) passes
+            (passes : T → Bol) → specs.vec.Tests (F-FnOnce.post test) passes
             → (first : T) → specs.slice.HasAt self.old 0 first
             → (result ≡ cond (passes first) (Some first) None)
               × (self.new ≡ cond (passes first) (drop 1 self.old) self.old)
@@ -238,13 +238,13 @@ impl<T> VecDeque<T> {
         }
     }
 
-    pub fn pop_back_if<F: FnOnce(&mut T) -> bool + Unconditional + Drop>(
+    pub fn pop_back_if<F: FnOnce(&mut T) -> bol + Unconditional + Drop>(
         &mut self,
         test: F,
     ) -> Option<T>
         ensures empty { length self.old ≡ 0 → (result ≡ None) × (self.new ≡ self.old) }
         ensures last {
-            (passes : T → Bool) → specs.vec.Tests (F-FnOnce.post test) passes
+            (passes : T → Bol) → specs.vec.Tests (F-FnOnce.post test) passes
             → specs.vec.PopsIf passes self.old result self.new
         }
     {
@@ -367,7 +367,7 @@ impl<T> FromIterator<T> for VecDeque<T> {
         Some(VecDeque::new())
     }
 
-    fn collect_one(collected: &mut VecDeque<T>, item: T, more: usize) -> bool {
+    fn collect_one(collected: &mut VecDeque<T>, item: T, more: usize) -> bol {
         if more != 0 {
             collected.reserve(more.saturating_add(1));
         }
@@ -430,7 +430,7 @@ impl<T: Drop> Extend<T> for VecDeque<T> {
         collection.push_back(item);
     }
 
-    fn make_room(collection: &mut VecDeque<T>, more: usize) {
+    fn make_rom(collection: &mut VecDeque<T>, more: usize) {
         collection.reserve(more);
     }
 }
@@ -578,7 +578,7 @@ impl<T> VecDeque<T> {
 }
 
 impl<T: PartialEq> PartialEq for VecDeque<T> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         if self.len() != other.len() {
             return false;
         }

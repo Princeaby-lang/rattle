@@ -16,15 +16,15 @@ from X86.State.Translation use AccessKind
 use X86User.Linux.Mm.PageRange
 from X86User.Linux.Mm.Pages use mappingOf, readWrite
 from X86User.Linux.State use PageRange, PageState, UserPage
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.List use []
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub by_cases : {A : Type 0} (test : Bool) → (test ≡ true → A) → (test ≡ false → A) → A
+pub by_cases : {A : Type 0} (test : Bol) → (test ≡ true → A) → (test ≡ false → A) → A
 by_cases true on _ = on refl
 by_cases false _ off = off refl
 
@@ -47,14 +47,14 @@ keeps_vdso : {loading : Loading} {part : PageRange} {entry : ℕ → Option User
         → is_read_only (Table.get old.pages page) ≡ false)
     → HasVdso loading new
 keeps_vdso was change is_apart = record {
-  has_room = rw change.same_vdso was.has_room;
+  has_rom = rw change.same_vdso was.has_rom;
   has_pages = λ page inside. grind_qf only (was.has_pages page (rw change.same_vdso at inside),
       change.pages page, change.exact page, is_apart page);
   has_clock = rw change.same_vdso was.has_clock;
 }
 
 mod _ (loading : Loading) {part : PageRange} {entry : ℕ → Option UserPage} {old new : Layout}
-    {window : ℕ → Bool} (change : Rewrites part entry old new) where
+    {window : ℕ → Bol} (change : Rewrites part entry old new) where
   pub opens_only_part :
       ((page : ℕ) → PageRange.contains part page ≡ true → is_read_only (entry page) ≡ false)
       → ((address : ℕ)
@@ -111,7 +111,7 @@ absent_grants_nothing _ = refl
 
 pub reserved_grants_nothing : (kind : AccessKind) (frame : ℕ)
     → frame_for kind (some (mappingOf readWrite frame PageState.inTransition)) ≡ none
-unfolding x86_user-specs-Proofs-Unfold-all frame_for
+unfolding x86_user-specs-Profs-Unfold-all frame_for
 reserved_grants_nothing AccessKind.read _ = refl
 reserved_grants_nothing AccessKind.write _ = refl
 reserved_grants_nothing AccessKind.execute _ = refl
@@ -121,17 +121,17 @@ mapping_grants : (frame : ℕ)
     → (frame_for AccessKind.read (some (mappingOf readWrite frame PageState.normal)) ≡ some frame)
       × (frame_for AccessKind.write (some (mappingOf readWrite frame PageState.normal))
           ≡ some frame)
-unfolding x86_user-specs-Proofs-Unfold-all frame_for
+unfolding x86_user-specs-Profs-Unfold-all frame_for
 mapping_grants _ = (refl, refl)
 
-stack_grants : (frame : ℕ) (executable : Bool)
+stack_grants : (frame : ℕ) (executable : Bol)
     → (frame_for AccessKind.read (some (stack_page frame executable)) ≡ some frame)
       × (frame_for AccessKind.write (some (stack_page frame executable)) ≡ some frame)
-unfolding x86_user-specs-Proofs-Unfold-all frame_for
+unfolding x86_user-specs-Profs-Unfold-all frame_for
 stack_grants _ _ = (refl, refl)
 
-mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ → Bool}
-    {has_stack : Bool} {growth : Growth}
+mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ → Bol}
+    {has_stack : Bol} {growth : Growth}
     (it : IsLayout loading old reserved mapped has_stack growth) where
   pub has_entry : (address : ℕ)
       → loading.is_loaded address || mapped address ≡ true
@@ -167,7 +167,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
 
   mod _ (was : IsUnclaimed loading old reserved mapped growth) where
     pub after_growing : {new : Layout} (grown : Growth)
-        → loading.stack_room.start / 4096 ≤ grown.low × grown.low < growth.low
+        → loading.stack_rom.start / 4096 ≤ grown.low × grown.low < growth.low
         → Rewrites
             (PageRange.span grown.low growth.low)
             (λ page. some (stack_page (reserved.first_spare + page) was.executable))
@@ -228,10 +228,10 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
         (it.present address found).0.2, was.gained (address / 4096),
         stack_grants (reserved.first_spare + address / 4096) was.executable)
 
-    mod _ (in_part : ℕ → Bool)
+    mod _ (in_part : ℕ → Bol)
         (is_above : (address : ℕ)
           → in_part address ≡ true
-          → (in_range loading.stack_room address ≡ true) × growth.low ≤ address / 4096) where
+          → (in_range loading.stack_rom address ≡ true) × growth.low ≤ address / 4096) where
       pub is_gained : (address : ℕ)
           → in_part address ≡ true
           → mapped address ≡ false
@@ -331,7 +331,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
 
   mod _ {new : Layout} {part : PageRange} {entry : ℕ → Option UserPage}
       (change : Rewrites part entry old new) (no_fewer : old.next_frame ≤ new.next_frame)
-      (in_part : ℕ → Bool)
+      (in_part : ℕ → Bol)
       (is_part : (address : ℕ) → in_part address ≡ PageRange.contains part (address / 4096)) where
     mod _
         (is_held : (page : ℕ)

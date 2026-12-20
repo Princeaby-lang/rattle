@@ -32,12 +32,12 @@ macro_rules! record {
     };
 }
 
-record!(#[doc = "It stays."] first: u8, #[cfg(test)] pub second: u16, third: bool);
+record!(#[doc = "It stays."] first: u8, #[cfg(test)] pub second: u16, third: bol);
 
 #[cfg(false)]
 missing! { anything }
 
-fn width(#[cfg(windows)] unused: bool, extra: u8) -> u8 {
+fn width(#[cfg(windows)] unused: bol, extra: u8) -> u8 {
     #[cfg(target_pointer_width = "64")]
     {
         64 + extra

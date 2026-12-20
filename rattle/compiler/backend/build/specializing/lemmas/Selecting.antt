@@ -26,16 +26,16 @@ mod _ {A : Type 0} (choice : Choice A) where
       → Selects choice first old between
       → Selects choice second between new
       → Selects choice (first ++ second) old new
-  selects_both {first} {second} sooner later = record {
-    still_has = λ it found. later.still_has it (sooner.still_has it found);
+  selects_both {first} {second} soner later = record {
+    still_has = λ it found. later.still_has it (soner.still_has it found);
     now_has = λ it found wanted. elim (in_either it first second found) [
       | inl early ↦
-          let (has, holds) = sooner.now_has it early wanted in (later.still_has it has, holds)
+          let (has, holds) = soner.now_has it early wanted in (later.still_has it has, holds)
       | inr late ↦ later.now_has it late wanted
     ];
     only_has = λ it found. elim (later.only_has it found) [
       | inr late ↦ inr (in_back it first second late)
-      | inl before ↦ elim (sooner.only_has it before) [
+      | inl before ↦ elim (soner.only_has it before) [
         | inl old ↦ inl old
         | inr early ↦ inr (in_front it first second early)
       ]
@@ -53,11 +53,11 @@ mod _ {A : Type 0} (choice : Choice A) where
     only_has = λ _ found. inl found;
   }
 
-  pub takes_too : (item : A) (old new : List A)
+  pub takes_to : (item : A) (old new : List A)
       → new ≡ old ++ [ item ]
       → ¬ choice.IsWanted item
       → Selects choice [ item ] old new
-  takes_too item old _ pushed unwanted = rw pushed (record {
+  takes_to item old _ pushed unwanted = rw pushed (record {
     still_has = λ it found. in_front it old [ item ] found;
     now_has = λ _ found wanted. elim found [
       | inl same ↦ absurd (unwanted (subst choice.IsWanted same wanted))

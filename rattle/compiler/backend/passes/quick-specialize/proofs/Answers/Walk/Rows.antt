@@ -11,7 +11,7 @@ pub mod CopyList
 pub mod CopyAccess
 from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
 from Rattle.specializer.specs.Lemmas.Walk.Listing use
     as_or, has_no_mentions, has_one_more_mention, is_mentioned
@@ -29,7 +29,7 @@ from Rattle.specializer.specs.Lemmas.Walk.Steady.Places use
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Rows use stands
 from Rattle.specializer.specs.Valid.Terms use IsValidTerms
 from Rattle.specializer_rules.specs.Alike use has_place
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -85,8 +85,8 @@ walk-rows-copy_mentions-term_count-requires known = leaf_is_there (stands IsOthe
     rw (known.list.ensures.value.0, known.list.ensures.value.1) at
       known.copy_list-start.ensures.value)
 
-pub walk-rows-copy_mentions-loop-index-init : goal.walk-rows-copy_mentions-loop-index-init-goal
-walk-rows-copy_mentions-loop-index-init known = record {
+pub walk-rows-copy_mentions-lop-index-init : goal.walk-rows-copy_mentions-lop-index-init-goal
+walk-rows-copy_mentions-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = has_no_mentions _ _ _ _ _ _;
@@ -94,47 +94,47 @@ walk-rows-copy_mentions-loop-index-init known = record {
 
 pub walk-rows-copy_mentions-end-requires : goal.walk-rows-copy_mentions-end-requires-goal
 walk-rows-copy_mentions-end-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let copied =
       rw (known.list.ensures.value.0, known.list.ensures.value.1) at
         known.copy_list-start.ensures.value in
     let (first, count) = known.list-2.ensures.value in
     rw (first, count)
       (list_ends (stands IsOther known.requires) copied _ known.term_count.ensures.value _
-        known.loop-index-test.is index-holds)
+        known.lop-index-test.is index-holds)
 
 pub walk-rows-copy_mentions-later-open-requires :
     goal.walk-rows-copy_mentions-later-open-requires-goal
 walk-rows-copy_mentions-later-open-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let copied =
       rw (known.list.ensures.value.0, known.list.ensures.value.1) at
         known.copy_list-start.ensures.value in
     let (first, count) = known.list-2.ensures.value in
     rw (known.end.ensures.value, first, count)
       (mention_is_listed (stands IsOther known.requires) copied _ known.term_count.ensures.value _
-        known.loop-index-test.is index-holds)
+        known.lop-index-test.is index-holds)
 
 pub walk-rows-copy_mentions-closed-term-requires :
     goal.walk-rows-copy_mentions-closed-term-requires-goal
 walk-rows-copy_mentions-closed-term-requires known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     λ _.
       let copied =
         rw (known.list.ensures.value.0, known.list.ensures.value.1) at
           known.copy_list-start.ensures.value in
       let (first, count) = known.list-2.ensures.value in
       mention_is_closable (stands IsOther known.requires) copied _ known.term_count.ensures.value _
-        known.loop-index-test.is index-holds known.later-open.result
+        known.lop-index-test.is index-holds known.later-open.result
         (rw (known.end.ensures.value, first, count) at
           (as_or
             (record known.args.b.old {
               store = record {
                 instructions = known.borrow-copy_list.new.instructions;
-                lists = known.loop-index.b-store-lists;
+                lists = known.lop-index.b-store-lists;
                 constants = known.borrow-copy_list.new.constants;
                 arms = known.borrow-copy_list.new.arms;
                 keys = known.borrow-copy_list.new.keys;
@@ -143,7 +143,7 @@ walk-rows-copy_mentions-closed-term-requires known =
               terms = known.args.b.old.terms;
               out = known.args.b.old.out;
               variables = known.args.b.old.variables;
-              floor = known.args.b.old.floor;
+              flor = known.args.b.old.flor;
               is_reachable = known.args.b.old.is_reachable;
               first_list = known.args.b.old.first_list;
               trail = known.args.b.old.trail;
@@ -151,29 +151,29 @@ walk-rows-copy_mentions-closed-term-requires known =
             }).store.lists
             _ known.later-open.ensures.value))
 
-pub walk-rows-copy_mentions-loop-index-preserved :
-    goal.walk-rows-copy_mentions-loop-index-preserved-goal
-walk-rows-copy_mentions-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub walk-rows-copy_mentions-lop-index-preserved :
+    goal.walk-rows-copy_mentions-lop-index-preserved-goal
+walk-rows-copy_mentions-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           has_one_more_mention _ _ _ _ _ _ _ _ _ _ known.later-open.result known.closed-term.result
-            known.closed-term.result known.loop-index-test.is
+            known.closed-term.result known.lop-index-test.is
             (λ job inside.
               let (first, count) = known.list-2.ensures.value in
-              let plain : (known.end.result + known.loop-index.index)
-                  ≡ known.args.other.a + known.args.other.b + known.loop-index.index =
+              let plain : (known.end.result + known.lop-index.index)
+                  ≡ known.args.other.a + known.args.other.b + known.lop-index.index =
                 omega only (rw job.is_whole at inside, job.is_small.1, known.end.ensures.value,
-                  first, count, known.loop-index-test.is) in
+                  first, count, known.lop-index-test.is) in
               (rw plain at (
                   as_or
                     (record known.args.b.old {
                       store = record {
                         instructions = known.borrow-copy_list.new.instructions;
-                        lists = known.loop-index.b-store-lists;
+                        lists = known.lop-index.b-store-lists;
                         constants = known.borrow-copy_list.new.constants;
                         arms = known.borrow-copy_list.new.arms;
                         keys = known.borrow-copy_list.new.keys;
@@ -182,7 +182,7 @@ walk-rows-copy_mentions-loop-index-preserved known =
                       terms = known.args.b.old.terms;
                       out = known.args.b.old.out;
                       variables = known.args.b.old.variables;
-                      floor = known.args.b.old.floor;
+                      flor = known.args.b.old.flor;
                       is_reachable = known.args.b.old.is_reachable;
                       first_list = known.args.b.old.first_list;
                       trail = known.args.b.old.trail;
@@ -195,11 +195,11 @@ walk-rows-copy_mentions-loop-index-preserved known =
 
 pub walk-rows-copy_mentions-returns : goal.walk-rows-copy_mentions-returns-goal
 walk-rows-copy_mentions-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-stays = index-loop.stays in
-    let last : known.loop-index.index ≡ known.term_count.result =
-      omega only (index-stays, known.loop-index-test.is) in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-stays = index-lop.stays in
+    let last : known.lop-index.index ≡ known.term_count.result =
+      omega only (index-stays, known.lop-index-test.is) in
     bridge.but known.args.b.new (
       simp known.end-b
         (is_mentioned _ _ known.borrow-copy_list.new known.args.other known.term_count.result _

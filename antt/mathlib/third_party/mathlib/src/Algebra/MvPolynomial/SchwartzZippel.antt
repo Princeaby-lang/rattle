@@ -5,7 +5,7 @@
 --
 -- # The Schwartz-Zippel lemma
 --
--- This file contains a proof of the
+-- This file contains a prof of the
 -- [Schwartz-Zippel](https://en.wikipedia.org/wiki/Schwartz%E2%80%93Zippel_lemma) lemma.
 --
 -- This lemma tells us that the probability that a nonzero multivariable polynomial over an integral
@@ -45,7 +45,7 @@ from mathlib.Algebra.Order.Field.Rat use NnRat-linear_ordered_comm_group_with_ze
 from mathlib.Algebra.Order.Ring.NnRat use
     NnRat-canonically_ordered_add, NnRat-is_strict_ordered_ring, NnRat-ordered_sub
 from mathlib.Algebra.Polynomial.AlgebraMap use Polynomial-algebra_of_algebra
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
@@ -201,11 +201,11 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use map
   pub from mathlib.Algebra.Polynomial.Eval.Degree.Polynomial use
       nat_degree-map_of_leading_coeff-ne-zero
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use card-roots', mem-roots'
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use card-rots', mem-rots'
   unfoldable pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial use leading_coeff
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use fold
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use fold
 
 pub mod MvPolynomial where
   schwartz_zippel-eq-le : {a b : ℚ≥0} → a ≡ b → a ≤ b
@@ -333,8 +333,8 @@ pub mod MvPolynomial where
                 ∙ Finset.card-empty))
           ∙ Finset.card-union-add-card-inter _ _
 
-      good_tails : Finset (Fin n → R)
-      good_tails = Finset.filter (λ r. ¬ᵖ Zk r) (Fintype.pi_finset (Fin.tail S))
+      god_tails : Finset (Fin n → R)
+      god_tails = Finset.filter (λ r. ¬ᵖ Zk r) (Fintype.pi_finset (Fin.tail S))
 
       hpk0 : pk ≢ 𝟘
       hpk0 h = EmbeddingLike.map-ne-zero_iff.1 hp (Polynomial.leading_coeff-eq-zero.0 h)
@@ -342,35 +342,35 @@ pub mod MvPolynomial where
       memc : (i : Fin n →₀ ℕ) → i ∈ support pk → Finsupp.cons d0 i ∈ support p
       memc i hi = rw (nat_degree-fin_succ_equiv p) at (mem-support-coeff-fin_succ_equiv.0 hi)
 
-      hne : (xt : Fin n → R) → xt ∈ good_tails → ⟦ eval xt ⟧ pk ≢ 𝟘
+      hne : (xt : Fin n → R) → xt ∈ god_tails → ⟦ eval xt ⟧ pk ≢ 𝟘
       hne xt h e = out_not (Finset.mem-filter.0 h).1 (in_eq e)
 
-      hx0 : (xt : Fin n → R) → xt ∈ good_tails → Polynomial.map (eval xt) P ≢ 𝟘
+      hx0 : (xt : Fin n → R) → xt ∈ god_tails → Polynomial.map (eval xt) P ≢ 𝟘
       hx0 xt h e = hne xt h (
           sym (Polynomial.coeff-map {p = P} (eval xt) _)
           ∙ ap (λ q. ⟦ Polynomial.coeff q ⟧ (Polynomial.nat_degree P)) e
           ∙ Polynomial.coeff-zero _)
 
-      -- for each good tail, the first coordinates of zeros are roots of a polynomial of
+      -- for each god tail, the first cordinates of zeros are rots of a polynomial of
       -- degree d0
       per_x : (xt : Fin n → R)
-          → xt ∈ good_tails
+          → xt ∈ god_tails
           → (s : Finset R) → ((a : R) → a ∈ s → ⟦ eval (Fin.cons {α = λ _. R} a xt) ⟧ p ≡ 𝟘)
           → ♯ s ≤ d0
       per_x xt h s hs =
           Nat.le_trans
             (Finset.card-le-card (
               Finset.subset_iff.1 λ a ha. Multiset.mem-to_finset.1 (
-                Polynomial.mem-roots'.1 (hx0 xt h,
-                  Polynomial.IsRoot.fold (sym (eval-eq-eval-mv-eval' xt a p) ∙ hs a ha)))))
+                Polynomial.mem-rots'.1 (hx0 xt h,
+                  Polynomial.IsRot.fold (sym (eval-eq-eval-mv-eval' xt a p) ∙ hs a ha)))))
             (Nat.le_trans (Multiset.to_finset-card-le _) (
-              Nat.le_trans (Polynomial.card-roots' _) (
+              Nat.le_trans (Polynomial.card-rots' _) (
                 subst (λ k. Polynomial.nat_degree (Polynomial.map (eval xt) P) ≤ k)
                   (Polynomial.nat_degree-map_of_leading_coeff-ne-zero (eval xt) (hne xt h)
                     ∙ nat_degree-fin_succ_equiv p)
                   (Nat.le_refl _))))
 
-      cB2 : (d : ℕ) → ∑∈ good_tails (λ _. d) ≤ d * ∏ λ (i : Fin n). ♯ S (Fin.succ i)
+      cB2 : (d : ℕ) → ∑∈ god_tails (λ _. d) ≤ d * ∏ λ (i : Fin n). ♯ S (Fin.succ i)
       cB2 d =
           Nat.le_trans
             (Finset.sum-le-sum_of_subset_of_nonneg (Finset.filter-subset _ _) λ _ _ _. zero-le)

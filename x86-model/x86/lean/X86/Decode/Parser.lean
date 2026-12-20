@@ -14,8 +14,8 @@ inductive Parser (α : Type)
   | ret (a : α)
   /-- Not an instruction: the processor raises #UD. -/
   | invalid
-  /-- Too many bytes: the processor raises #GP. -/
-  | tooLong
+  /-- To many bytes: the processor raises #GP. -/
+  | toLong
   | unmodelled
   /-- Only processors that show `d` go on; others raise #UD. -/
   | mayReject (d : Choice) (rest : Parser α)
@@ -26,7 +26,7 @@ inductive Parser (α : Type)
 def Parser.bind {α β : Type} : Parser α → (α → Parser β) → Parser β
   | .ret a, f => f a
   | .invalid, _ => .invalid
-  | .tooLong, _ => .tooLong
+  | .toLong, _ => .toLong
   | .unmodelled, _ => .unmodelled
   | .mayReject d rest, f => .mayReject d (rest.bind f)
   | .reserved d rest, f => .reserved d (rest.bind f)
@@ -50,11 +50,11 @@ def Parser.unsigned (bits : Nat) : Parser (Bits 64) := do
 def Parser.signed (bits : Nat) : Parser (Bits 64) := do
   pure (Bits.sext 64 (Bits.ofBytes bits (← bytes (bits / 8))))
 
-def Parser.require (ok : Bool) : Parser Unit := if ok then pure () else .invalid
+def Parser.require (ok : Bol) : Parser Unit := if ok then pure () else .invalid
 
 /-- Stop the parser when it asks for more than `left` bytes. -/
 def Parser.upTo {α : Type} : Parser α → (left : Nat) → Parser α
-  | .next _, .zero => .tooLong
+  | .next _, .zero => .toLong
   | .next k, .succ left => .next fun b => (k b).upTo left
   | .mayReject d rest, left => .mayReject d (rest.upTo left)
   | .reserved d rest, left => .reserved d (rest.upTo left)

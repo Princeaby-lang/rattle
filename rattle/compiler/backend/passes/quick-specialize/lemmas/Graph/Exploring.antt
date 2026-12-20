@@ -26,7 +26,7 @@ use Rattle.specializer.specs.Internal.Terms.Meaning as Terms
 from Rattle.specializer.specs.Internal.Terms.Meaning use
     Evaluates, Reads, bound_by, closed, value_in
 use Rattle.specializer.specs.Internal.Terms.Steps
-from Rattle.specializer.specs.Internal.Terms.Steps use CanUse, Grows, IsBefore, IsLookedUp
+from Rattle.specializer.specs.Internal.Terms.Steps use CanUse, Grows, IsBefore, IsLokedUp
 from Rattle.specializer.specs.Internal.Terms.Table use
     AreFiled, IsTable, function_of, graph_of, no_index, within
 from Rattle.specializer.specs.Internal.Walking use IsDecodedFrom, IsSetToDecode
@@ -40,7 +40,7 @@ from Rattle.specializer.specs.Lemmas.Sessions.Records use
     extends, fixed_lasts, placed_lasts, still_decoded, still_stock, template_stays, values_last,
     values_when_filed
 from Rattle.specializer.specs.Lemmas.Terms.Growing use
-    can_still_use, grows_trans, head_at, long_graph, looked_up_kind, still_bound, still_evaluates,
+    can_still_use, grows_trans, head_at, long_graph, loked_up_kind, still_bound, still_evaluates,
     still_function, still_kind, still_usable
 from Rattle.specializer.specs.Lemmas.Terms.Kinds use callee_is_function, function_means
 from Rattle.specializer.specs.Lemmas.Terms.Lists use
@@ -61,13 +61,13 @@ from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use Function, skip
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLemmas.Options use MatchOption
-from RattleLemmas.Proofs.Tests use eqb_of_eq, not-eqb_of_ne
+from RattleLemmas.Profs.Tests use eqb_of_eq, not-eqb_of_ne
 from RattleLists.Cases use by_test
 from RattleLists.Members use in_front_or_last
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, get_or, length, length-append, length-set, replicate, set
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, none as None, none-ne-some, some, some as Some
@@ -75,13 +75,13 @@ from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 pub finds_record : {it : Core} {program : Program} (term : ℕ) (node : Node)
     → Holds it program
-    → IsLookedUp it.terms term node
+    → IsLokedUp it.terms term node
     → ¬ (node.memo ≡ no_index)
     → IsInstance it.terms term
     → term_in it node.memo ≡ some term
-finds_record {it} term node held looked is_set ((head, has_head, kind), _) =
+finds_record {it} term node held loked is_set ((head, has_head, kind), _) =
     let found =
-      looked_up_kind it.terms term (λ it. it ≡ Kind.Function) looked (head, has_head, kind) in
+      loked_up_kind it.terms term (λ it. it ≡ Kind.Function) loked (head, has_head, kind) in
     let same = same_found has_head (head_at it.terms term found) in
     let is_function : node.kind ≡ Kind.Function = rw same at kind in
     let (own, listed, has_term) = held.memos term node found (rw is_function) is_set in
@@ -89,14 +89,14 @@ finds_record {it} term node held looked is_set ((head, has_head, kind), _) =
 
 pub has_no_record : {it : Core} {program : Program} (term : ℕ) (node : Node)
     → Holds it program
-    → IsLookedUp it.terms term node
+    → IsLokedUp it.terms term node
     → node.memo ≡ no_index
     → IsInstance it.terms term
     → HasNoRecord it.terms term
-has_no_record {it} term node held looked unset ((head, has_head, kind), _) =
+has_no_record {it} term node held loked unset ((head, has_head, kind), _) =
     let terms = it.terms in
     let found =
-      looked_up_kind terms term (λ it. it ≡ Kind.Function) looked (head, has_head, kind) in
+      loked_up_kind terms term (λ it. it ≡ Kind.Function) loked (head, has_head, kind) in
     let same = same_found has_head (head_at terms term found) in
     let is_function : node.kind ≡ Kind.Function = rw same at kind in
     (node, found, rw is_function, unset)
@@ -107,30 +107,30 @@ instance_is_term terms term ((_, there, _), _) =
     omega only (is_below (graph_of terms) term there, long_graph terms)
 
 instance_kind : (terms : Terms) (term : ℕ) (node : Node)
-    → IsLookedUp terms term node
+    → IsLokedUp terms term node
     → IsInstance terms term
     → (get_elem? terms.nodes term ≡ some node) × (node.kind ≡ Kind.Function)
-instance_kind terms term _ looked ((head, has_head, kind), _) =
+instance_kind terms term _ loked ((head, has_head, kind), _) =
     let found =
-      looked_up_kind terms term (λ it. it ≡ Kind.Function) looked (head, has_head, kind) in
+      loked_up_kind terms term (λ it. it ≡ Kind.Function) loked (head, has_head, kind) in
     (found, rw (same_found has_head (head_at terms term found)) at kind)
 
 pub instance_is_item : (terms : Terms) ⦃valid-terms : IsValidTerms terms⦄ (term : ℕ) (node : Node)
-    → IsLookedUp terms term node
+    → IsLokedUp terms term node
     → IsInstance terms term
     → node.payload < length terms.items
-instance_is_item terms term node looked is =
-    let (found, kind) = instance_kind terms term node looked is in
+instance_is_item terms term node loked is =
+    let (found, kind) = instance_kind terms term node loked is in
     ((of_Terms terms).placed node (in_at terms.nodes term found)).has_item (rw kind)
 
 pub instance_is_record : {terms : Terms} {g : Graph} (term : ℕ) (node : Node)
     → IsIndexed terms g
-    → IsLookedUp terms term node
+    → IsLokedUp terms term node
     → ¬ (node.memo ≡ no_index)
     → IsInstance terms term
     → node.memo < length g.records
-instance_is_record {terms} {g} term node it looked is_set is =
-    let (found, kind) = instance_kind terms term node looked is in
+instance_is_record {terms} {g} term node it loked is_set is =
+    let (found, kind) = instance_kind terms term node loked is in
     is_below g.records node.memo (it.memos term node found (rw kind) is_set).1
 
 pub still_instance : (old new : Terms) (term : ℕ)
@@ -620,8 +620,8 @@ are_terms_at _ new _ _ _ front values ((_, fits), _, each) (count, small) bound 
     omega only (meant_inside closed (graph_of new) value means, long_graph new)
 
 pub explored :
-    (old : Core) {new : Core} {program : Program} (id : ℕ) (own : Record) (is_usable : Bool)
-    (values : Span) (code : ℕ) (is_fixed : Bool)
+    (old : Core) {new : Core} {program : Program} (id : ℕ) (own : Record) (is_usable : Bol)
+    (values : Span) (code : ℕ) (is_fixed : Bol)
     → let later = record own {
       is_copied = own.is_copied && is_usable;
       is_explored = true;

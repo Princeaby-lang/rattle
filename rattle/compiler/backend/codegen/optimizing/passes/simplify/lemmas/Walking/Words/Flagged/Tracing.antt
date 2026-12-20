@@ -24,7 +24,7 @@ from Rattle.simplify.specs.Rules.Flagging use
 from Rattle.simplify.specs.Rules.Gathering use Always, ApartIn, Standing, byte_of, or_of
 from Rattle.simplify.specs.Walk.Conditions use TestHas
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, looked, out_of, values_of
+from Rattle.simplify.specs.Walk.Told use Has, Knows, Live, Readable, loked, out_of, values_of
 from Rattle.simplify.specs.Walk.Values use DefIs, KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-bytes-Byte as Byte, walk-bytes-masks-traced-Bit as Bit,
@@ -43,7 +43,7 @@ from Rattle.wide_run.specs.Run use Mem
 from RattleLanguage.Bits use bit_at as bit
 from RattleLemmas.Tests use Passes, differ
 from RattleLemmas.Widths use bits, w8
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some-injective
@@ -125,7 +125,7 @@ Earlier-zext out v b from dst src ok st e below =
 -- the word of a sum or an or has, at this bit, the or of the two
 abbrev pub SameBit : Func → Values → BinOp → Size → Operand → Operand → ℕ → Type 0
 SameBit out v op s x y nth =
-    (fs : List Fact) (sc : ℕ → Bool)
+    (fs : List Fact) (sc : ℕ → Bol)
     → Knows fs sc out v
     → Has sc x
     → Has sc y
@@ -188,7 +188,7 @@ sides P t y n h = ((h.0, (h.1.0, tt)), h.1.1.0, h.1.1.1.0)
 
 -- under the facts, the bit of a select is the bit of the side that its test picks
 pub select_bit :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand) (t : Test) (dst : Reg)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand) (t : Test) (dst : Reg)
     (y n : Operand) (nth : ℕ)
     → Knows fs sc out v
     → Has sc o
@@ -225,7 +225,7 @@ SharedBy-turned out v a b z nth h = (h.0, λ fs sc k p q. let x = h.1 fs sc k q 
 abbrev pub Reaches : Func → Values → Operand → Operand → ℕ → Operand → Type 0
 Reaches out v with other nth at =
     Live out at
-    × ((fs : List Fact) (sc : ℕ → Bool)
+    × ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Has sc other
         → Has sc at
@@ -258,7 +258,7 @@ past_yes out v with other at n t dst nth ok r e =
           λ area ρ ρ' ε m under same.
             let here : bit_in ρ' at nth ≡ bit_in ρ' n nth =
               s.1 area ρ ρ' ε m under
-              ∙ ap (λ (b : Bool). cond (test ρ' t) b (bit_in ρ' n nth)) same
+              ∙ ap (λ (b : Bol). cond (test ρ' t) b (bit_in ρ' n nth)) same
               ∙ either_way (test ρ' t) _ in
             x.1 area ρ ρ' ε m under (same ∙ sym here) ∙ here))
 
@@ -293,9 +293,9 @@ Follows-then out v b b' b'' p q = (q.0,
 
 -- ---- flags
 -- a flag for another premise and another outcome
-FlagFor-by : (out : Func) (v : Values) (Q Q' : (ℕ → Bool) → Type 0) (f f' : Regs → Bool) (g : Flag)
+FlagFor-by : (out : Func) (v : Values) (Q Q' : (ℕ → Bol) → Type 0) (f f' : Regs → Bol) (g : Flag)
     → FlagFor out v Q f g
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc out v
         → Q' sc
         → Q sc × Always fs λ ρ. f' ρ ≡ f ρ)
@@ -307,7 +307,7 @@ FlagFor-by out v Q Q' f f' g h by = (h.0, h.1,
       (y.0, y.1, λ area ρ ρ' ε m under. x.1 area ρ ρ' ε m under ∙ y.2 area ρ ρ' ε m under))
 
 -- the flag that orders a test of two bytes
-FlagFor-ordered : (out : Func) (v : Values) (c : Cond) (a b : Byte) (flipped : Bool) (g : Flag)
+FlagFor-ordered : (out : Func) (v : Values) (c : Cond) (a b : Byte) (flipped : Bol) (g : Flag)
     → Standing out a
     → Standing out b
     → Orders c a b flipped g
@@ -322,7 +322,7 @@ FlagFor-ordered out v c a b flipped g sa sb o = elim o.0 [
       (rw e.0 sb, rw e.1 sa, λ fs sc k q. (rw e.0 q.1, rw e.1 q.0, λ area ρ ρ' ε m under. o.1 ρ'))
 ]
 
-pub of_bytes : (out : Func) (v : Values) (c : Cond) (x y : Operand) (flipped : Bool) (g : Flag)
+pub of_bytes : (out : Func) (v : Values) (c : Cond) (x y : Operand) (flipped : Bol) (g : Flag)
     → Live out x
     → Live out y
     → Orders c (byte_at x 0) (byte_at y 0) flipped g
@@ -335,7 +335,7 @@ of_bytes out v c x y flipped g lx ly o =
             (ap₂ (compare c w8) (byte_cut (operand ρ' x)) (byte_cut (operand ρ' y))))
 
 pub of_fitting :
-    (out : Func) (v : Values) (c : Cond) (u : Width) (x y : Operand) (flipped : Bool) (g : Flag)
+    (out : Func) (v : Values) (c : Cond) (u : Width) (x y : Operand) (flipped : Bol) (g : Flag)
     (kx ky : Known)
     → Live out x
     → Live out y
@@ -357,7 +357,7 @@ of_fitting out v c u x y flipped g kx ky lx ly plain is_x is_y fx fy o =
 
 -- what the writer of a word on lanes says
 pub lanes_writer :
-    (fs : List Fact) (sc : ℕ → Bool) (out : Func) (v : Values) (o : Operand) (op : LaneOp)
+    (fs : List Fact) (sc : ℕ → Bol) (out : Func) (v : Values) (o : Operand) (op : LaneOp)
     (u : Width) (dst : Reg) (x y : Operand)
     → Knows fs sc out v
     → Has sc o
@@ -367,14 +367,14 @@ pub lanes_writer :
           → Under fs area ρ ρ' ε m
           → operand ρ' o ≡ result m.space.floats op u (operand ρ' x) (operand ρ' y))
 lanes_writer fs sc out v (Operand.Imm n) op u dst x y k h e =
-    absurd (subst (λ (j : Inst). Passes (looked j)) e tt)
+    absurd (subst (λ (j : Inst). Passes (loked j)) e tt)
 lanes_writer fs sc out v (Operand.Reg q) op u dst x y k h e =
     let sh = def_Shown fs sc out v q _ k h e tt in
     ((sh.1.0, sh.1.1.0),
       λ area ρ ρ' ε m under.
         some-injective _ _ (sym (sh.0 area ρ ρ' ε m under m) ∙ Lanes-word op u dst x y area ρ' m))
 
-pub of_own_sign : (out : Func) (v : Values) (mask : Operand) (nth : ℕ) (flipped : Bool)
+pub of_own_sign : (out : Func) (v : Values) (mask : Operand) (nth : ℕ) (flipped : Bol)
     → Live out mask
     → nth < 8
     → OfLane out v mask nth flipped (record {
@@ -389,7 +389,7 @@ of_own_sign out v mask nth flipped live small = ((live, small), (tt, omega),
 
 pub of_tested :
     (out : Func) (v : Values) (mask : Operand) (c : Cond) (dst : Reg) (x y : Operand) (nth : ℕ)
-    (flipped : Bool) (g : Flag)
+    (flipped : Bol) (g : Flag)
     → Readable out v
     → Live out mask
     → nth < 8

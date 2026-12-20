@@ -6,12 +6,12 @@ mod Shuffles {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌*◌, ◌+◌, ◌-◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Meaning use Regs, operand
 from Rattle.o3_tracking.specs.Operations use bytes_in
 use Rattle.to_mid.crate.needs {𝓁} as goal
 from Rattle.to_mid.specs.Internal.Temporaries use World, count, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use HasParts
+from Rattle.to_mid.specs.Internal.Words.Coking use HasParts
 from Rattle.to_mid.specs.Internal.Words.Shuffling use ShowBoth, in_turn
 from Rattle.to_mid.specs.Internal.Words.Vectors use Inputs, shuffled
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use
@@ -19,10 +19,10 @@ from Rattle.to_mid.specs.Lemmas.Building.Temporaries use
 from Rattle.to_mid.specs.Lemmas.Moving.Shuffling use
     is_in_high, is_in_low, is_shuffled, picks, slides, zips
 from Rattle.to_mid.specs.Lemmas.Moving.Words use in_all_words, no_parts, one_more
-from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Cooking use has_more_parts
+from Rattle.to_mid.specs.Lemmas.Statements.Vectors.Coking use has_more_parts
 use Rattle.to_mid.types as to_mid-types
 from Rattle.to_mid.types use vector-shuffles-Road as Road
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use length
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -72,8 +72,8 @@ vector-shuffles-follow-returns known = elim known.match-road.branch [
           refl))
 ]
 
-pub vector-shuffles-followed-loop-index-init : goal.vector-shuffles-followed-loop-index-init-goal
-vector-shuffles-followed-loop-index-init known = record {
+pub vector-shuffles-followed-lop-index-init : goal.vector-shuffles-followed-lop-index-init-goal
+vector-shuffles-followed-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = bridge.but known.len.result (
@@ -94,26 +94,26 @@ pub vector-shuffles-followed-follow-word-requires :
     goal.vector-shuffles-followed-follow-word-requires-goal
 vector-shuffles-followed-follow-word-requires known =
     let same_1 = sym (
-      bridge.element_is known.args.roads.now known.loop-index.index known.element-roads.value
+      bridge.element_is known.args.roads.now known.lop-index.index known.element-roads.value
         (to_mid-types.Same 0) known.element-roads.is) in
     bridge.but known.len.result (
       simp (known.len.ensures.value, same_1) ((grind_qf, grind_qf,
-            known.requires.lead.0 known.loop-index.index (Road.Same 0) (
+            known.requires.lead.0 known.lop-index.index (Road.Same 0) (
               (simp (known.len.ensures.value, same_1) at
-                (bridge.beside known.len.result known.loop-index-test.is)).0)),
+                (bridge.beside known.len.result known.lop-index-test.is)).0)),
           refl))
 
-pub vector-shuffles-followed-loop-index-preserved :
-    goal.vector-shuffles-followed-loop-index-preserved-goal
-vector-shuffles-followed-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub vector-shuffles-followed-lop-index-preserved :
+    goal.vector-shuffles-followed-lop-index-preserved-goal
+vector-shuffles-followed-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let same_1 = sym (
-            bridge.element_is known.args.roads.now known.loop-index.index known.element-roads.value
+            bridge.element_is known.args.roads.now known.lop-index.index known.element-roads.value
               (to_mid-types.Same 0) known.element-roads.is) in
           bridge.but known.len.result (
             simp (known.len.ensures.value, same_1)
@@ -141,21 +141,21 @@ vector-shuffles-followed-loop-index-preserved known =
                     then_when _ _ two known.part.ensures.value (λ _ _ has. (has, λ _. tt))
                       λ world regs (before, followed) own it has.
                         let word =
-                          is_shuffled _ it.first it.second _ _ _ known.loop-index.index _ wanted _
-                            (lead known.loop-index.index (Road.Same 0) (
+                          is_shuffled _ it.first it.second _ _ _ known.lop-index.index _ wanted _
+                            (lead known.lop-index.index (Road.Same 0) (
                               (simp (known.len.ensures.value, same_1) at
-                                (bridge.beside known.len.result known.loop-index-test.is)).0))
+                                (bridge.beside known.len.result known.lop-index-test.is)).0))
                             all (followed it has) in
                         rw known.push.ensures.value (
                           one_more world regs known.args.out.old known.args.made.width
                             known.args.made.count
                             (shuffled it.first it.second known.args.low.1.count wanted)
-                            known.loop-index.parts known.borrow-follow.new
+                            known.lop-index.parts known.borrow-follow.new
                             (operand regs known.follow-word.result) known.part.result grows
                             (before it has) (rw listed word) (rw listed (own word.0)));
                 exists =
                     let had : HasParts known.args.out.old known.borrow-follow.new
-                        known.loop-index.parts =
+                        known.lop-index.parts =
                       grind_qf in
                     rw known.push.ensures.value (
                       has_more_parts known.args.out.old known.borrow-follow.new
@@ -166,12 +166,12 @@ vector-shuffles-followed-loop-index-preserved known =
 
 pub vector-shuffles-followed-returns : goal.vector-shuffles-followed-returns-goal
 vector-shuffles-followed-returns known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     bridge.but known.len.result (
       simp (known.len.ensures.value, known.end-out)
         (λ wanted fit all.
-            let covers : length known.loop-index.parts * 8
+            let covers : length known.lop-index.parts * 8
                 ≡ known.args.made.count * bytes_in known.args.made.width =
               grind_qf in
             (covers,
@@ -182,7 +182,7 @@ vector-shuffles-followed-returns known =
                   wanted fit all)
                 (λ _ _ has. has)
                 λ world regs made it has.
-                  in_all_words world regs _ _ _ _ known.loop-index.parts covers (made it has)),
+                  in_all_words world regs _ _ _ _ known.lop-index.parts covers (made it has)),
           refl))
 
 pub vector-shuffles-on_two-returns : goal.vector-shuffles-on_two-returns-goal
@@ -195,9 +195,9 @@ vector-shuffles-on_two-returns known = λ w fit.
     then_when _ _ two (always_in _ known.line.ensures.value) (λ _ _ has. (has, λ _. tt))
       λ _ _ (lhs, rhs) is all has. (_, _, is, lhs all has, rhs all has)
 
-pub vector-shuffles-roads-loop-word-preserved : goal.vector-shuffles-roads-loop-word-preserved-goal
-vector-shuffles-roads-loop-word-preserved known =
-    loops.ranged_at (known.loop-word.word + 1) (grind usual)
+pub vector-shuffles-roads-lop-word-preserved : goal.vector-shuffles-roads-lop-word-preserved-goal
+vector-shuffles-roads-lop-word-preserved known =
+    lops.ranged_at (known.lop-word.word + 1) (grind usual)
       (record { starts = omega; stays = grind usual; holds = grind (usual, common_steps) })
 
 pub vector-shuffles-word_among-returns : goal.vector-shuffles-word_among-returns-goal

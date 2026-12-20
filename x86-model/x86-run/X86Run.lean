@@ -1,10 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
-import X86Run.Boot.Main
+import X86Run.Bot.Main
 import X86Run.Run.Main
 
 /-! `x86-run [OPTIONS] PROGRAM ARGS` runs a Linux program on the model, and
-`x86-run --boot KERNEL [OPTIONS]` boots a kernel. -/
+`x86-run --bot KERNEL [OPTIONS]` bots a kernel. -/
 open X86.User.Runner
 
 def usage : String := "usage: x86-run [OPTIONS] PROGRAM ARGS
@@ -17,8 +17,8 @@ def usage : String := "usage: x86-run [OPTIONS] PROGRAM ARGS
   --chip         give undefined results as measured on this kind of processor
   --amx          offer the AMX instructions, if this processor has them
   --count        print the number of steps of the first process at its end
-" ++ X86.Boot.usage
+" ++ X86.Bot.usage
 
 def main : List String → IO Unit
-  | "--boot" :: args => X86.Boot.main args
+  | "--bot" :: args => X86.Bot.main args
   | args => runCommand usage (Options.parse {} args)

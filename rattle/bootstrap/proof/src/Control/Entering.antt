@@ -30,12 +30,12 @@ from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Function use CallSite, IsOwnEntry
 from RattleFunction.Operations use HasFaulted, at_builtin, resumed
 from RattleFunction.Processor use overflow
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use Reaches, State
 from RattleInstances.Thread use reserves
 from RattleLanguage.Bytes use end_of
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Function, local_types, stack_overflow, type_overflow
 from RattleMachine.Machine use runs_out
 from RattleMachine.Thread use Computation, Thread, at_node
@@ -45,37 +45,37 @@ from RattleMini.Item use routine_item
 from RattleMini.Statements.Calls use
     or_invalid, prologue, receive_all, spill_registers, stub, to_overflow
 from RattleMini.Words use Command
-from RattleMiniProof.Activation.Changes use is_ordered, with_scratch
-from RattleMiniProof.Control.Entering.Opening use
+from RattleMiniProf.Activation.Changes use is_ordered, with_scratch
+from RattleMiniProf.Control.Entering.Opening use
     IsOpen, ends_after, first_heap, is_laid_out, runs_opening, runs_spills
-from RattleMiniProof.Control.Entering.Receiving use receives_all
-from RattleMiniProof.Control.Entering.Referring use refers_to_overflow
-pub from RattleMiniProof.Control.Entering.Start use Entered, Planned, activation_of, outermost
-from RattleMiniProof.Control.Running use run_command
-from RattleMiniProof.Host use Host, runner_of
-from RattleMiniProof.Invariant use Activation, At, Heap, Ready, is_temporary
-use RattleMiniProof.Machine.Placed as Placed
-from RattleMiniProof.Machine.Placed use
+from RattleMiniProf.Control.Entering.Receiving use receives_all
+from RattleMiniProf.Control.Entering.Referring use refers_to_overflow
+pub from RattleMiniProf.Control.Entering.Start use Entered, Planned, activation_of, outermost
+from RattleMiniProf.Control.Running use run_command
+from RattleMiniProf.Host use Host, runner_of
+from RattleMiniProf.Invariant use Activation, At, Heap, Ready, is_temporary
+use RattleMiniProf.Machine.Placed as Placed
+from RattleMiniProf.Machine.Placed use
     first_of, not_invalid, past, past-join, rest_of, size_of-join, size_of-nothing
-from RattleMiniProof.Machine.X64.Steps use step
+from RattleMiniProf.Machine.X64.Steps use step
 from RattleTrees.Node use fault, op
-from RattleTrees.Proofs.Tree use fault-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use fault-bind, pure-bind, rot-node
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 -- The test passes only if the frame fits above the limit.
-has_room_if : (rsp limit size lowered : ℕ)
+has_rom_if : (rsp limit size lowered : ℕ)
     → (rsp < 2 ^ 47) × (limit < 2 ^ 47) × (size < 2 ^ 30)
     → lowered ≡ (rsp + (2 ^ 64 - (size + 8))) % 2 ^ 64
     → ltb (flip_sign lowered) (flip_sign limit) ≡ false
     → (limit + size + 8 ≤ rsp) × (lowered ≡ rsp - 8 - size)
-has_room_if _ _ _ _ low is_lowered passes = grind_qf only (low, is_lowered, passes)
+has_rom_if _ _ _ _ low is_lowered passes = grind_qf only (low, is_lowered, passes)
 
 lowers : (size : ℕ) (s : Core)
     → effective (below Rsp (size + 8)) s ≡ (s.register Rsp + (2 ^ 64 - (size + 8))) % 2 ^ 64
@@ -113,7 +113,7 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
   is_waiting next same =
       is_entry.has_entered
       ∙ ap (λ tree. resumed tree site.callers) same
-      ∙ ap (λ n. at_node n site.callers) (root-node (op (inl (reserve for_frame)) λ _. next))
+      ∙ ap (λ n. at_node n site.callers) (rot-node (op (inl (reserve for_frame)) λ _. next))
 
   overflows : (target : ℕ) (s : Core)
       → host.places (routine_item Runtime.Overflow) ≡ some target
@@ -149,16 +149,16 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
         → Running (or_fault option >>= next) pc s
     unless_fault none next _ =
         along (fault-bind next)
-          (has_faulted (subst⁻¹ (λ n. HasFaulted (at_node n site.callers)) (root-node fault) tt))
+          (has_faulted (subst⁻¹ (λ n. HasFaulted (at_node n site.callers)) (rot-node fault) tt))
     unless_fault (some a) next rest = along (pure-bind a next) (rest a refl)
 
-    past_tables : (needed : Bool) (next : Computation)
+    past_tables : (needed : Bol) (next : Computation)
         → Running next pc s
         → Running (reserving needed for_tables next) pc s
     past_tables false _ rest = rest
     past_tables true next rest =
         subst⁻¹ (λ n. From goal (with_thread (at_node n site.callers)) pc s)
-          (root-node (op (inl (reserve for_tables)) λ _. next))
+          (rot-node (op (inl (reserve for_tables)) λ _. next))
           (take_step _ (reserves for_tables (λ _. next) site.callers) (forget_step rest))
 
   mod _ (planned : Planned host site start is_entry) where
@@ -294,15 +294,15 @@ mod _ {linked : Linked} (host : Host linked) (site : CallSite)
                   run_branch jumps (overflow_is_low target found) refl
                     (λ _. overflows target _ found)
                     λ passes.
-                      let (has_room, lowered) =
-                        has_room_if (first.register Rsp) (first.register R15) size _
+                      let (has_rom, lowered) =
+                        has_rom_if (first.register Rsp) (first.register R15) size _
                           (omega only (bounds, mapped, planned.is_planned.is_ordered))
                           (lowers size first) passes in
                       begins planned λ has_result typed.
                         let entered : Entered host site start is_entry planned = record {
                           is_valid = valid.well_formed;
                           has_result = has_result;
-                          has_room = has_room;
+                          has_rom = has_rom;
                         } in
                         let this = activation_of host site start is_entry planned entered in
                         same_address (past-join test jump from) (

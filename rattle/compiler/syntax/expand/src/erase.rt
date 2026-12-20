@@ -36,7 +36,7 @@ type Errors = Vec<(Span, Error)>;
 pub struct ErasedFile {
     pub text: String,
     /// Whether a `#![cfg(..)]` leaves out its whole module.
-    pub is_left_out: bool,
+    pub is_left_out: bol,
 }
 
 /// It gives `None` if the file doesn't change. Spaces are written over what is erased, so each line keeps
@@ -156,7 +156,7 @@ pub(crate) fn blanked(input: Input<'_>, spans: &[Span]) -> Result<TokenBuf, Erro
 }
 
 /// It also says whether the text is a file that is left out.
-fn erase(conditions: Conditions<'_>, text: Text<'_>) -> Result<Option<(TokenBuf, bool)>, Errors> {
+fn erase(conditions: Conditions<'_>, text: Text<'_>) -> Result<Option<(TokenBuf, bol)>, Errors> {
     if !find::may_change(text.input.as_str()) {
         return Ok(None);
     }
@@ -182,7 +182,7 @@ fn erase(conditions: Conditions<'_>, text: Text<'_>) -> Result<Option<(TokenBuf,
     Ok(Some((second, false)))
 }
 
-pub(crate) fn keeps_attribute(name: &str) -> bool {
+pub(crate) fn keeps_attribute(name: &str) -> bol {
     matches!(attribute::role_of(name, "", ""), attribute::Role::Other)
 }
 
@@ -194,13 +194,13 @@ fn at_start(error: Error) -> Errors {
 struct Text<'a> {
     input: Input<'a>,
     nonterminal: Nonterminal,
-    is_file: bool,
-    allows_any: bool,
+    is_file: bol,
+    allows_any: bol,
 }
 
 impl<'a> Text<'a> {
     /// If so, it can't be read as tokens.
-    fn may_have_antt(self) -> bool {
+    fn may_have_antt(self) -> bol {
         self.is_file && !self.allows_any
     }
 
@@ -223,7 +223,7 @@ impl<'a> Text<'a> {
         syntax::token_after(self.input.as_str(), position).0
     }
 
-    fn is_inner(self, attribute: Stretch) -> bool {
+    fn is_inner(self, attribute: Stretch) -> bol {
         self.input.kind_after(attribute.start.saturating_add(1)) == TokenKind::Bang
     }
 
@@ -297,7 +297,7 @@ impl<'a> Text<'a> {
     }
 }
 
-fn is_expression(input: Input<'_>) -> bool {
+fn is_expression(input: Input<'_>) -> bol {
     match &syntax::parse_piece(Nonterminal::Expression, input) {
         Ok(piece) => input.kind_after(piece.end() as usize) == TokenKind::End,
         Err(_) => false,
@@ -362,7 +362,7 @@ impl Edit {
 enum Filler {
     Nothing,
     /// The end of one attribute and the start of another.
-    Between { is_inner: bool },
+    Between { is_inner: bol },
 }
 
 impl Filler {

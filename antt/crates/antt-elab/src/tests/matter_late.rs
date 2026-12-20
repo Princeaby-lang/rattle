@@ -25,7 +25,7 @@ const ROWS: &[(&str, &str)] = &[
     ),
     // (a boundary's comparison of which its maker left no description: a level equation met under it)
     (
-        "data Bool : Type 0 where\n  true false : Bool\n\nabbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\ndata W {ℓ} : Type 0 where\n  mk : W\n\nabbrev K4 {ℓ1 ℓ2} : Path {1} (Type 0) (W {ℓ1 ⊔ ℓ2}) (W {ℓ1 ⊔ ℓ2}) → (A : Type ℓ1) → (B : Type ℓ2) → Bool\nK4 p A B = true\n\nabbrev t : Bool\nt = K4 (λ i. W {1}) (Type 1) Bool\n",
+        "data Bol : Type 0 where\n  true false : Bol\n\nabbrev Path {ℓ} : (A : Type ℓ) → A → A → Type ℓ\nPath A a b = (i : 𝕀) → A [ i = 0 ↦ a | i = 1 ↦ b ]\n\ndata W {ℓ} : Type 0 where\n  mk : W\n\nabbrev K4 {ℓ1 ℓ2} : Path {1} (Type 0) (W {ℓ1 ⊔ ℓ2}) (W {ℓ1 ⊔ ℓ2}) → (A : Type ℓ1) → (B : Type ℓ2) → Bol\nK4 p A B = true\n\nabbrev t : Bol\nt = K4 (λ i. W {1}) (Type 1) Bol\n",
         r#"{"code":"boundary-condition-failed-after-waiting","pair":{"beneath":null,"sides":{"form":"levels","left":"1","right":"2"}},"reason":1,"waited":{"holed":[],"shown":[]}}"#,
     ),
     // (a tube against the cap)
@@ -107,8 +107,8 @@ fn each_finding_has_its_fields() {
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
 
-/// The two sides of a described comparison can both take too many steps to write out at first, so that they read alike, and be written out when they are read back once more: the first reading
-/// has forced what took the steps. Then they are shown, and the finding has them as terms. (The words are those of the build before these refusals were findings. Old beside new cannot hold this:
+/// The two sides of a described comparison can both take to many steps to write out at first, so that they read alike, and be written out when they are read back once more: the first reading
+/// has forced what tok the steps. Then they are shown, and the finding has them as terms. (The words are those of the build before these refusals were findings. Old beside new cannot hold this:
 /// the parts are made before either.)
 #[test]
 fn sides_that_can_be_written_out_only_at_a_second_reading_are_shown() {

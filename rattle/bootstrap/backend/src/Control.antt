@@ -16,7 +16,7 @@ from RattleLanguage.Options use all, bind, is_some, only_if, traverse, ◌>>=◌
 from RattleLanguage.Syntax use
     AbortKind, Arms, Body, Function, FunctionId, FunctionRef, IntTy, Intrinsic, Operand, Rvalue,
     Statement, Ty, abort, arm, assign, atomic_load, atomic_store, block, call, compare_exchange,
-    constant, copy, exit, fence, fetch, int, intrinsic, label, local_types, loop, map_pages,
+    constant, copy, exit, fence, fetch, int, intrinsic, label, local_types, lop, map_pages,
     otherwise, remap_pages, return, skip, spawn, swap, switch, system_call, unmap_pages,
     unreachable, user_abort, wait, wake, with_storage, with_witness, ◌⨾◌
 from RattleLanguage.Types use Concrete, Declarations, scalar
@@ -37,11 +37,11 @@ from RattleMini.Statements.Calls use
     Passed, a_number, as_word, function_call, go_to, keep_result, or_invalid, prologue, return_code,
     routine_call, stub
 from RattleMini.Statements.Floats use float_code
-from RattleMini.Words use Word, below, binary, choose, is_equal, number, remainder, store, subtract
+from RattleMini.Words use Word, below, binary, chose, is_equal, number, remainder, store, subtract
 from RattleMini.X64 use jump_if_zero
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌ as append, ◌∷◌
 from std.Option use Option, none, some
 
@@ -79,7 +79,7 @@ mod _ (context : Context) where
         (top + bytes + align, binary subtract highest (binary remainder highest (number align)))
   ]
 
-  -- The rest of this section only estimates. The code checks that it has the room.
+  -- The rest of this section only estimates. The code checks that it has the rom.
   abbrev pub or_zero : Option ℕ → ℕ
   or_zero (some n) = n
   or_zero none = 0
@@ -103,7 +103,7 @@ mod _ (context : Context) where
         most (body_needs on_true top) (body_needs on_false top)
     needs (switch _ arms) top = arms_need arms top
     needs (block body) top = body_needs body top
-    needs (loop body) top = body_needs body top
+    needs (lop body) top = body_needs body top
     needs _ top = (top, 0)
 
     pub body_needs : Body → (top : ℕ) → ℕ × ℕ
@@ -134,23 +134,23 @@ routine_named name = Runtime.SystemCall (item_id [ codes name ])
 
 -- ---- Tests
 
-unfoldable pub has_key : (is_long : Bool) → Number → (key : ℕ) → Word
+unfoldable pub has_key : (is_long : Bol) → Number → (key : ℕ) → Word
 has_key false bits key = elim (ltb key (2 ^ 64)) [
   | true ↦ binary is_equal bits.low (number key)
   | false ↦ number 0
 ]
 has_key true bits key = elim (ltb key (2 ^ 128)) [
   | true ↦
-      choose (binary is_equal bits.low (literal key).low)
+      chose (binary is_equal bits.low (literal key).low)
         (binary is_equal bits.high (literal key).high) (number 0)
   | false ↦ number 0
 ]
 
-unfoldable pub is_one_of : (is_long : Bool) → Number → (keys : List ℕ) → Word
+unfoldable pub is_one_of : (is_long : Bol) → Number → (keys : List ℕ) → Word
 is_one_of _ _ [] = number 0
 is_one_of is_long bits [ key ] = has_key is_long bits key
 is_one_of is_long bits (key ∷ next ∷ rest) =
-    choose (has_key is_long bits key) (number 1) (is_one_of is_long bits (next ∷ rest))
+    chose (has_key is_long bits key) (number 1) (is_one_of is_long bits (next ∷ rest))
 
 abbrev pub integer_type : Concrete → Option IntTy
 integer_type (scalar (int ty)) = some ty
@@ -161,7 +161,7 @@ without_sign ty it = elim (is_signed ty) [ true ↦ extended (unsigned_of ty) it
 
 mod _ (places : Places) (context : Context) (plan : Plan) (result : Concrete) where
   -- An integer's bits, and whether they may need two words.
-  unfoldable pub bits_of : Operand → Option (Bool × Number)
+  unfoldable pub bits_of : Operand → Option (Bol × Number)
   bits_of a = bind (Operands.type_of context plan places a >>= integer_type) λ ty.
       bind (Operands.read context plan places a) λ it. some (ltb 64 (width ty), without_sign ty it)
 
@@ -187,7 +187,7 @@ mod _ (places : Places) (context : Context) (plan : Plan) (result : Concrete) wh
   intrinsic_code wait [ a, b ] home _ =
       in_words Runtime.Wait [ a, b ] [ a_number 0, a_number 0 ] home
   intrinsic_code wait [ a, b, c ] home _ =
-      in_words Runtime.Wait [ a, b, constant Ty.bool 1, c ] [] home
+      in_words Runtime.Wait [ a, b, constant Ty.bol 1, c ] [] home
   intrinsic_code wake [ a ] home _ = in_words Runtime.Wake [ a ] [ a_number (2 ^ 32 - 1) ] home
   intrinsic_code wake [ a, b ] home _ = in_words Runtime.Wake [ a, b ] [] home
   intrinsic_code (system_call name) operands home _ =
@@ -255,7 +255,7 @@ mod _ (places : Places) (context : Context) (plan : Plan) (result : Concrete) wh
       | none ↦ invalid
     ]
     run_statement (block body) top exits position = run_body body top (position ∷ exits) position
-    run_statement (loop body) top exits position =
+    run_statement (lop body) top exits position =
         let inner = run_body body top ((position + jump_size) ∷ exits) (position + jump_size) in
         inner ++ jump_back (size_of inner + jump_size)
     run_statement (exit depth) _ exits position = elim (get_elem? exits depth) [
@@ -278,7 +278,7 @@ mod _ (places : Places) (context : Context) (plan : Plan) (result : Concrete) wh
     ]
 
     pub run_arms :
-        Arms → (is_long : Bool) → Number → (top : ℕ) (exits : List ℕ) (position : ℕ) → Code
+        Arms → (is_long : Bol) → Number → (top : ℕ) (exits : List ℕ) (position : ℕ) → Code
     run_arms (otherwise body) _ _ top exits position = run_body body top exits position
     run_arms (arm keys body rest) is_long bits top exits position =
         let later = run_arms rest is_long bits top exits position in

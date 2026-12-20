@@ -8,7 +8,7 @@ from RattleChecker.Contracts {𝓁} use method_in
 from RattleChecker.Generics.GenericRules {𝓁} use IsAMethod, as_method, is_its_method, with_callable
 from RattleContracts.Bounds {𝓁} use Found
 from RattleDescriptions.Callable {𝓁} use AllOutlive, Callable, call_at, clauses_at, row_at
-from RattleDescriptions.Calls use Calling, Floor, Wanted
+from RattleDescriptions.Calls use Calling, Flor, Wanted
 from RattleDescriptions.Clauses {𝓁} use header_for
 from RattleDescriptions.Function {𝓁} use Constraint
 from RattleDescriptions.Mode {𝓁} use DoesNoMore, is_a_panic, no_effects
@@ -21,11 +21,11 @@ from RattleSpecs.Forms.Header {𝓁, 𝓁} use contract_at
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
 from RattleSpecs.Tables use AreCovered
 from RattleStatements.Goal {𝓁} use IsMet
-from RattleStatements.Proofs.Opening {𝓁} use never_panicking
-from RattleStatements.Proofs.Refinement {𝓁} use Finds, finds_method
-from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Shown, floor_at
-from RattleTyping.Relaxed {𝓁} use floor_in, from_unrelaxed, met_inside, relaxed_as
-from std.Bool use cond, false, true
+from RattleStatements.Profs.Opening {𝓁} use never_panicking
+from RattleStatements.Profs.Refinement {𝓁} use Finds, finds_method
+from RattleTyping.Givens {𝓁} use Givens, IsWantedTotal, Shown, flor_at
+from RattleTyping.Relaxed {𝓁} use flor_in, from_unrelaxed, met_inside, relaxed_as
+from std.Bol use cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use Lift
 from std.Option use Option
@@ -48,14 +48,14 @@ no_difference : ⊥ → (A : Type 𝓁) → ◌≡◌ {A = Type 𝓁} A (Unit {�
 no_difference never _ = absurd never
 
 -- A partial triple doesn't read when its function ends.
-same_row : (c : Callable) (wanted : Wanted) (floor : Floor)
+same_row : (c : Callable) (wanted : Wanted) (flor : Flor)
     → (wanted.is_total ≡ true → ⊥)
-    → row_at c wanted floor ≡ row_at (ending c) wanted floor
-same_row c wanted floor never = λ i.
-    let this = call_at wanted floor in
+    → row_at c wanted flor ≡ row_at (ending c) wanted flor
+same_row c wanted flor never = λ i.
+    let this = call_at wanted flor in
     let clauses = λ (g : c.Ghost).
       let it = c.stated g in
-      record (clauses_at it wanted floor) {
+      record (clauses_at it wanted flor) {
         Requires = λ m π.
             it.Requires (this π) m
             × ((e : wanted.is_total ≡ true) → no_difference (never e) (it.IsTotal (this π) m) i)
@@ -65,12 +65,12 @@ same_row c wanted floor never = λ i.
     row_of (contract_at (header_for c.receiver c.parameters c.result c.Ghost clauses c.starred) 0)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  finds_ending : {lookup : Option Callee} {it : Calling} (c : Callable)
+  finds_ending : {lokup : Option Callee} {it : Calling} (c : Callable)
       → (it.is_total ≡ true → ⊥)
-      → Finds lookup it c
-      → Finds lookup it (ending c)
-  finds_ending {lookup} c never finds = record {
-    rows = λ i. subst (Found lookup) (same_row c i.0 i.1 λ e. never (i.3 e)) (finds.rows i);
+      → Finds lokup it c
+      → Finds lokup it (ending c)
+  finds_ending {lokup} c never finds = record {
+    rows = λ i. subst (Found lokup) (same_row c i.0 i.1 λ e. never (i.3 e)) (finds.rows i);
   }
 
   -- The equation is `refl`.
@@ -82,18 +82,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Shown G α [ c ]
   ending_if_partial {G} {α} {c} promised is_method never is_like shown =
       let is_total = G.budget.wanted.is_total in
-      let floor = floor_at G α shown.height in
-      let inner = floor_in c floor in
+      let flor = flor_at G α shown.height in
+      let inner = flor_in c flor in
       let ends : IsMet G.basics is_total inner (with_callable c (ending promised)) =
         as_method is_total inner (
           finds_ending promised never
             (finds_method
-              (met_inside G.basics is_total c (with_callable c promised) floor shown.met.0))) in
+              (met_inside G.basics is_total c (with_callable c promised) flor shown.met.0))) in
       let met = subst (λ d. IsMet G.basics is_total inner (with_callable c d)) is_like ends in
       record {
         height = shown.height;
         met =
-            (from_unrelaxed G.basics is_total c floor
+            (from_unrelaxed G.basics is_total c flor
                 (subst (IsMet G.basics is_total inner) (is_its_method c is_method) met),
               tt);
       }

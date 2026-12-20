@@ -11,18 +11,18 @@ ghost {
 ghost { from Rattle.layout.specs.Shape use as_extent, first_of_pair, second_of_pair };
 ghost { from Rattle.layout.types use variant-Field as Field };
 ghost { from Rattle.mir.specs.Items use integer_of };
-ghost { from RattleLanguage.Layout.Rules use fields_end, takes_no_room };
+ghost { from RattleLanguage.Layout.Rules use fields_end, takes_no_rom };
 ghost { from RattleLanguage.Options use all };
 ghost { from RattleLanguage.Target use max_type_size, x86_64 };
 ghost { from RattleLemmas.Options use IfSome, MatchOption };
-ghost { from RattleLemmas.Tests use MatchBool };
+ghost { from RattleLemmas.Tests use MatchBol };
 ghost { from RattleUsable.Conditions use Each, IsProper, is_order };
 ghost { from native.List use get_elem? as get_elem__ };
 ghost { from std.List use map };
 
 use crate::concrete::Concrete;
 use crate::fields::{
-    all_take_no_room, any_lacks_values, best_niche, fields_end, largest_align, place, round_up,
+    all_take_no_rom, any_lacks_values, best_niche, fields_end, largest_align, place, round_up,
 };
 use crate::layout::{Layout, NO_NICHE};
 use crate::third_party::enum_layout::plan::Tagging;
@@ -39,9 +39,9 @@ pub(crate) struct Variant {
     pub(crate) discriminant: i64,
     pub(crate) tag: Option<u64>,
     pub(crate) index: u32,
-    /// It has no values and takes no room. One that takes room keeps it, since a program may write
+    /// It has no values and takes no rom. One that takes rom keeps it, since a program may write
     /// some of its fields.
-    pub(crate) is_absent: bool,
+    pub(crate) is_absent: bol,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -81,7 +81,7 @@ impl Variant {
         discriminant: i64,
         order: IdVec<u32, u32>,
         least_align: u64,
-    ) -> bool
+    ) -> bol
         requires order { is_order (length self.old.fields) order ≡ true }
         requires proper { Each IsProper (field_extents self.old.fields) }
         ensures {
@@ -90,7 +90,7 @@ impl Variant {
                 (integer_of discriminant)
                 order least_align
                 (field_extents self.old.fields) in
-            MatchBool result
+            MatchBol result
               (IsPreparedAs case self.old self.new)
               (max_type_size x86_64 < case.size)
         }
@@ -142,13 +142,13 @@ impl Variant {
 }
 
 #[inline]
-fn is_absent(fields: &[Field], inhabited: bool) -> bool
-    ensures { result ≡ (not inhabited && all takes_no_room (field_extents fields.now)) }
+fn is_absent(fields: &[Field], inhabited: bol) -> bol
+    ensures { result ≡ (not inhabited && all takes_no_rom (field_extents fields.now)) }
 {
-    !inhabited && all_take_no_room(fields)
+    !inhabited && all_take_no_rom(fields)
 }
 
-/// `None` if it is too large.
+/// `None` if it is to large.
 #[inline]
 fn struct_layout(fields: &[Field], least_align: u64) -> Option<Layout>
     requires proper { Each IsProper (field_extents fields.now) }

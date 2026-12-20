@@ -17,7 +17,7 @@ plus : ℕ → ℕ → ℕ
 plus zero    n = n
 plus (suc m) n = suc (plus m n)
 
-even? : ℕ → Bool
+even? : ℕ → Bol
 even? zero          = true
 even? (suc zero)    = false
 even? (suc (suc n)) = even? n
@@ -81,7 +81,7 @@ nestp (node l r) i .i | same refl | false = nestp l (suc i) i
 
 -- The INNER with-clauses match on a variable of nestq's own clause (b), so the inner function would
 -- need b as an argument of its own. The converter does not do that under a with-clause: holes
-nestq : T → Bool → ℕ → ℕ
+nestq : T → Bol → ℕ → ℕ
 nestq (lf v)     b     a = plus v a
 nestq (node l r) b     a with even? a
 nestq (node l r) b     a | false = nestq l b (suc a)

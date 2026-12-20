@@ -7,12 +7,12 @@ pub mod Spares
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of, statement_of
 from Rattle.mir.specs.Items use enter, generics_of, written_function_of
 from Rattle.mir.specs.Meaning use ty_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Copies use AreWrittenAs, IsFinished, context_in, drafted, finished
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Copies use allows_leaf, copies_leaf, rewrites_copies
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Entering use finish_of, is_finished, written_more
@@ -31,7 +31,7 @@ from Rattle.mir_optimizer.specs.Traversal.Writing use text
 from Rattle.mir_optimizer.specs.Types.Numbering use Numbering
 from RattleGenerated.Prelude use ⊤
 from RattleLanguage.Syntax use skip
-from RattleLemmas.Proofs.Rules use bounds, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, common_steps, elements
 from RattleMirOptimizer.Copying use Copies
 from RattleMirOptimizer.Renaming use same_constant, same_copy
 from native.List use get_or, length, length-append, length-map, take, take_of_length-le
@@ -194,47 +194,47 @@ pub passes-finish-impl-Finisher-a-write_types-write_local-ty-requires-clause-lis
     goal.passes-finish-impl-Finisher-a-write_types-write_local-ty-requires-clause-listed-goal
 passes-finish-impl-Finisher-a-write_types-write_local-ty-requires-clause-listed known =
     let local-same : known.into_iter.result ≡ known.args.locals.now = grind_qf in
-    let local-loop = known.loop-local.invariant in
-    let local-holds = local-loop.holds in
-    let local-fits = loops.counted_fits local-loop local-same in
-    let local-steps : known.loop-local.local-iterator ≡ known.in-Some.field-0.now
+    let local-lop = known.lop-local.invariant in
+    let local-holds = local-lop.holds in
+    let local-fits = lops.counted_fits local-lop local-same in
+    let local-steps : known.lop-local.local-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let local-test = loops.counted_inside local-loop local-same local-steps in
+    let local-test = lops.counted_inside local-lop local-same local-steps in
     let local-item =
-      loops.counted_item local-loop local-same local-steps known.in-Some.field-0.now in
-    let local-number = loops.counted_item local-loop local-same local-steps 0 in grind usual
+      lops.counted_item local-lop local-same local-steps known.in-Some.field-0.now in
+    let local-number = lops.counted_item local-lop local-same local-steps 0 in grind usual
 
-pub passes-finish-impl-Finisher-a-write_types-loop-local-preserved :
-    goal.passes-finish-impl-Finisher-a-write_types-loop-local-preserved-goal
-passes-finish-impl-Finisher-a-write_types-loop-local-preserved known =
+pub passes-finish-impl-Finisher-a-write_types-lop-local-preserved :
+    goal.passes-finish-impl-Finisher-a-write_types-lop-local-preserved-goal
+passes-finish-impl-Finisher-a-write_types-lop-local-preserved known =
     let local-same : known.into_iter.result ≡ known.args.locals.now = grind_qf in
-    let local-loop = known.loop-local.invariant in
-    let local-holds = local-loop.holds in
-    let local-steps : known.loop-local.local-iterator ≡ known.in-Some.field-0.now
+    let local-lop = known.lop-local.invariant in
+    let local-holds = local-lop.holds in
+    let local-steps : known.lop-local.local-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let local-test = loops.counted_inside local-loop local-same local-steps in
-    let local-number = loops.counted_item local-loop local-same local-steps 0 in
-    loops.counted_step local-loop local-steps (record {
+    let local-test = lops.counted_inside local-lop local-same local-steps in
+    let local-number = lops.counted_item local-lop local-same local-steps 0 in
+    lops.counted_step local-lop local-steps (record {
       learns =
-          rw (take_more known.args.locals.now local-loop.index local-test, known.push.ensures.items)
+          rw (take_more known.args.locals.now local-lop.index local-test, known.push.ensures.items)
             (known.write_local-ty.ensures.locals ∙ local-holds.learns.0,
               λ w h.
                 let (h, (_, found, next)) = known.write_local-ty.ensures.ty w h in
                 let (h, so_far) = local-holds.learns.1 w h in
                 (h,
-                  written_more w known.args.tys.now (take local-loop.index known.args.locals.now)
-                    known.loop-local.written (get_or known.args.locals.now local-loop.index 0)
+                  written_more w known.args.tys.now (take local-lop.index known.args.locals.now)
+                    known.lop-local.written (get_or known.args.locals.now local-lop.index 0)
                     known.write_local-ty.result so_far (let said = sym found in grind_qf) next));
       count = omega only (local-holds.count, ap length known.push.ensures.items,
-          length-append known.loop-local.written [ known.write_local-ty.result ]);
+          length-append known.lop-local.written [ known.write_local-ty.result ]);
       items = grind_qf;
       grows = omega only (local-holds.grows, known.write_local-ty.ensures.grows);
       typed =
-          types_pushed _ known.loop-local.written known.write_local-ty.result
+          types_pushed _ known.lop-local.written known.write_local-ty.result
             known.push.ensures.items known.write_local-ty.ensures.typed
-            (types_more known.write_local-ty.ensures.grows known.loop-local.written
+            (types_more known.write_local-ty.ensures.grows known.lop-local.written
               local-holds.typed);
     })
 
@@ -242,22 +242,22 @@ pub passes-finish-impl-Finisher-a-write_types-returns-clause-types :
     goal.passes-finish-impl-Finisher-a-write_types-returns-clause-types-goal
 passes-finish-impl-Finisher-a-write_types-returns-clause-types known =
     let local-same : known.into_iter.result ≡ known.args.locals.now = grind_qf in
-    let local-loop = known.loop-local.invariant in
-    let local-holds = local-loop.holds in
-    let local-steps : known.loop-local.local-iterator ≡ [] =
+    let local-lop = known.lop-local.invariant in
+    let local-holds = local-lop.holds in
+    let local-steps : known.lop-local.local-iterator ≡ [] =
       (rw known.in-None.is at known.next.ensures.value.lower).0 in
-    let local-test = loops.counted_ended local-loop local-same local-steps in
+    let local-test = lops.counted_ended local-lop local-same local-steps in
     rw (ended_at known.args.self known.end-self) (
-      rw (take_of_length-le known.args.locals.now {i = local-loop.index} local-test) at
+      rw (take_of_length-le known.args.locals.now {i = local-lop.index} local-test) at
         local-holds.learns.1)
 
-pub passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init :
-    goal.passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init-goal
-passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-init known = record {
+pub passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-init :
+    goal.passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-init-goal
+passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-init known = record {
   learns = λ w h. (h, tt);
   items = grind_qf;
   steady = (known.requires.sound, refl);
-  room = omega;
+  rom = omega;
   grows = omega;
   typed = (parts_in _ known.args.place.now (known.requires.typed _ omega)).ty;
 }
@@ -270,24 +270,24 @@ passes-finish-impl-Mapping-for-Finisher-a-notice-returns-else-project known = re
         λ w h. absurd (known.refuse.ensures.learns (context_in w.draft) h.0).1;
   items = grind_qf;
   steady = grind_qf;
-  room = grind_qf;
+  rom = grind_qf;
   reads = grind_qf;
   typed = grind_qf;
 }
 
-pub passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-preserved :
-    goal.passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-preserved-goal
-passes-finish-impl-Mapping-for-Finisher-a-notice-loop-projections-preserved known = record {
+pub passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-preserved :
+    goal.passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-preserved-goal
+passes-finish-impl-Mapping-for-Finisher-a-notice-lop-projections-preserved known = record {
   learns = λ w h.
       let ((table, terms, locals, kept), _) = known.ty.ensures.learns w h in
-      known.loop-projections.invariant.learns w
+      known.lop-projections.invariant.learns w
         ((known.project-part.ensures.learns (context_in w.draft) table).0, terms, locals, kept);
   items = grind_qf;
   steady = (known.ty.ensures.steady.0,
-      known.ty.ensures.steady.1 ∙ known.loop-projections.invariant.steady.1);
-  room = omega only (known.loop-projections.invariant.room,
-      (known.ty.ensures.room (length known.borrow-ty.new.locals.items) omega).0);
-  grows = omega only (known.loop-projections.invariant.grows,
+      known.ty.ensures.steady.1 ∙ known.lop-projections.invariant.steady.1);
+  rom = omega only (known.lop-projections.invariant.rom,
+      (known.ty.ensures.rom (length known.borrow-ty.new.locals.items) omega).0);
+  grows = omega only (known.lop-projections.invariant.grows,
       (known.ty.ensures.typed 0 (length known.borrow-ty.new.terms.numbering.items) omega).0);
   typed =
       type_more known.ty.ensures.items.1 (ty_of known.in-Some-project.field-0)
@@ -323,7 +323,7 @@ passes-finish-impl-Mapping-for-Finisher-a-operand-returns known = record {
     | inr (inl way) ↦ grind_qf
     | inr (inr way) ↦ grind_qf
   ];
-  room = elim known.match-operand.branch [
+  rom = elim known.match-operand.branch [
     | inl way ↦ grind_qf
     | inr (inl way) ↦ grind_qf
     | inr (inr way) ↦ grind_qf
@@ -355,7 +355,7 @@ passes-finish-impl-Rewriter-for-Finisher-a-leaf-returns known = record {
             (allows_leaf (drafted w) (statement_of known.args.leaf) λ _. refl)));
   items = grind usual;
   steady = grind usual;
-  room = grind usual;
+  rom = grind usual;
   tame = grind usual;
   reads = grind usual;
   typed = grind usual;
@@ -374,7 +374,7 @@ passes-finish-impl-Rewriter-for-Finisher-a-refuse-returns known = record {
           refl));
   items = grind_qf;
   steady = grind_qf;
-  room = grind_qf;
+  rom = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
   typed = grind_qf;
@@ -392,7 +392,7 @@ passes-finish-impl-Rewriter-for-Finisher-a-storage-returns known = record {
           refl));
   items = grind_qf;
   steady = grind_qf;
-  room = grind_qf;
+  rom = grind_qf;
   tame = grind_qf;
   reads = grind_qf;
   typed = grind_qf;
@@ -400,9 +400,9 @@ passes-finish-impl-Rewriter-for-Finisher-a-storage-returns known = record {
 
 pub passes-finish-keep_first-add-requires : goal.passes-finish-keep_first-add-requires-goal
 passes-finish-keep_first-add-requires known =
-    let parameter-loop = known.loop-parameter.invariant in
-    let parameter-holds = parameter-loop.holds in
-    is_not_yet known.loop-parameter.locals known.loop-parameter.parameter parameter-holds.0
+    let parameter-lop = known.lop-parameter.invariant in
+    let parameter-holds = parameter-lop.holds in
+    is_not_yet known.lop-parameter.locals known.lop-parameter.parameter parameter-holds.0
       parameter-holds.1
 
 pub passes-finish-pack-returns-clause-locals : goal.passes-finish-pack-returns-clause-locals-goal

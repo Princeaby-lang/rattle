@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Where ghost steps and proofs by hand go.
+//! Where ghost steps and profs by hand go.
 
 use crate::outline::outline;
 
@@ -45,8 +45,8 @@ fn a_borrow_may_be_returned_on_one_path() {
 #[test]
 fn an_invariant_is_asked_for_as_late_as_possible() {
     check(
-        "if flag { sorted.high = 9; } sorted.low = 1; get(n); look(sorted); sorted.low = 0;",
-        "if-flag get [begin 0] invariant_of-sorted look [end 0] invariant_of-sorted-2 returns",
+        "if flag { sorted.high = 9; } sorted.low = 1; get(n); lok(sorted); sorted.low = 0;",
+        "if-flag get [begin 0] invariant_of-sorted lok [end 0] invariant_of-sorted-2 returns",
     );
 }
 
@@ -70,7 +70,7 @@ fn an_author_may_take_over_a_block() {
 
 #[unconfined]
 #[test]
-fn giving_away_an_invariant_lifetime_takes_a_whole_proof() {
+fn giving_away_an_invariant_lifetime_takes_a_whole_prof() {
     check(
         "let mut p = &pair.left; let q = &mut p; if flag { let r: &'a u8 = *q; get(**q); return Some(r); } pair.left = 1;",
         "[FixedLifetime] all by hand",
@@ -92,10 +92,10 @@ fn a_part_gives_its_last_value_before_it_is_lost() {
 
 #[unconfined]
 #[test]
-fn a_loop_lists_what_an_iteration_changes() {
+fn a_lop_lists_what_an_iteration_changes() {
     check(
         "let (mut a, mut b, mut c) = (0, 0, 0); while flag { a = 1; bump(&mut b); if flag { c = 1; break; } }",
-        "after-loop-flag [changes a] [changes b] [begins 0] loop-flag loop-flag-test [begin 0] borrow-bump bump [end 0] if-flag returns",
+        "after-lop-flag [changes a] [changes b] [begins 0] lop-flag lop-flag-test [begin 0] borrow-bump bump [end 0] if-flag returns",
     );
 }
 
@@ -110,7 +110,7 @@ fn a_last_reborrow_is_like_a_move() {
 
 #[unconfined]
 #[test]
-fn a_proof_by_hand_reaches_back_to_the_borrow() {
+fn a_prof_by_hand_reaches_back_to_the_borrow() {
     check(
         "let mut a = 0; { let p = &a; let q = &raw const a; get(*p); } get(a);",
         "[RawPointer] address_of-a get returns",
@@ -122,7 +122,7 @@ fn a_proof_by_hand_reaches_back_to_the_borrow() {
 fn a_requested_block_is_never_widened() {
     check(
         "'outer: { 'unusual: { if flag { break 'outer; } } get(n); } find(n);",
-        "[Requested] it leaves an outer block or loop",
+        "[Requested] it leaves an outer block or lop",
     );
     check(
         "'unusual: { if flag { return None; } }",
@@ -135,7 +135,7 @@ fn a_requested_block_is_never_widened() {
 fn every_way_to_a_join_pins_alike() {
     check(
         "let mut f = opaque; while flag { poll(&pin mut f); }",
-        "after-loop-flag [pin] [changes f] [begins 0] loop-flag loop-flag-test [begin 0] borrow-poll poll [end 0] returns",
+        "after-lop-flag [pin] [changes f] [begins 0] lop-flag lop-flag-test [begin 0] borrow-poll poll [end 0] returns",
     );
     check(
         "let mut f = opaque; if flag { poll(&pin mut f); } else { get(n); }",

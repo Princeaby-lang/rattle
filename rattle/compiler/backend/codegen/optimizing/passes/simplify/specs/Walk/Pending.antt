@@ -1,23 +1,23 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the searches of walk/deciding/lookup have left to do, and what bounds it.
+-- What the searches of walk/deciding/lokup have left to do, and what bounds it.
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌
 from Rattle.ids.types use Label
 from Rattle.mid.specs.Edges use edge_count
 from Rattle.mid.specs.Grown use block_row
 from Rattle.mid.types use Func, Operand
 from Rattle.shallow.specs.Levels use Descends, Levels
-from Rattle.simplify.specs.Kept use Good
-from Rattle.simplify.specs.Walk.Lookup use CombinedIs, LookOk, MergeIn, TargetIn, WorthIs, Wrote
+from Rattle.simplify.specs.Kept use God
+from Rattle.simplify.specs.Walk.Lokup use CombinedIs, LokOk, MergeIn, TargetIn, WorthIs, Wrote
 from Rattle.simplify.specs.Walk.Told use Live, Readable, WalkOk
 from Rattle.simplify.types use
-    walk-deciding-lookup-Tables as Look, walk-deciding-lookup-agrees-Waiting as Side,
-    walk-deciding-lookup-agrees-Wanted as Wanted, walk-deciding-lookup-agrees-Worth as Worth,
-    walk-deciding-lookup-orders-Proposing as Proposing, walk-deciding-lookup-orders-Task as Task,
-    walk-deciding-lookup-orders-Unmarked as Unmarked,
-    walk-deciding-lookup-orders-Waiting as Waiting, walk-deciding-lookup-orders-Ways as WaysTo,
-    walk-deciding-lookup-region-Ways as Ways, walk-deciding-lookup-uses-Use as Use,
+    walk-deciding-lokup-Tables as Lok, walk-deciding-lokup-agrees-Waiting as Side,
+    walk-deciding-lokup-agrees-Wanted as Wanted, walk-deciding-lokup-agrees-Worth as Worth,
+    walk-deciding-lokup-orders-Proposing as Proposing, walk-deciding-lokup-orders-Task as Task,
+    walk-deciding-lokup-orders-Unmarked as Unmarked,
+    walk-deciding-lokup-orders-Waiting as Waiting, walk-deciding-lokup-orders-Ways as WaysTo,
+    walk-deciding-lokup-region-Ways as Ways, walk-deciding-lokup-uses-Use as Use,
     walk-state-Walk as Walk
 from Rattle.stack.specs.Machine use Contract
 from Rattle.stack.types use step-Step as Step
@@ -63,7 +63,7 @@ abbrev pub worth_levels : Levels Wanted Side
 worth_levels = record { task = λ it. it.depth; frame = side_level; calls = sides_left; width = 2 }
 
 -- ---- region
--- each way starts at a block, and there is room for those that it gives way to
+-- each way starts at a block, and there is rom for those that it gives way to
 abbrev pub WaysIn : Func → List Ways → Type 0
 WaysIn f [] = Unit {0}
 WaysIn f (it ∷ rest) = (it.at.id < f.nblocks) × (length rest + 3 * it.depth < 51) × WaysIn f rest
@@ -83,8 +83,8 @@ UseIn f (Use.Branch is_shared meets) = MergeIn f meets
 UseIn f _ = Unit {0}
 
 -- ---- orders
-abbrev pub Ready : Walk → Look → Type 0
-Ready w look = WalkOk w × Good w.f.now × LookOk look
+abbrev pub Ready : Walk → Lok → Type 0
+Ready w lok = WalkOk w × God w.f.now × LokOk lok
 
 abbrev pub arms : Func → Label → ℕ
 arms f b = edge_count (block_row f b.id).term
@@ -113,16 +113,16 @@ StepIn f (Step.Call inner frame) = TaskIn f inner × WaitingIn f frame
 
 pub record Went (old new : Proposing) : Type 0 where
   pub w_name : new.w.new ≡ old.w.new
-  pub look_name : new.look.new ≡ old.look.new
+  pub lok_name : new.lok.new ≡ old.lok.new
   pub wrote : Wrote old.w.old new.w.old
-  pub look : LookOk new.look.old
+  pub lok : LokOk new.lok.old
 
 abbrev pub proposing : Contract {0} Proposing Task Waiting (Option Operand)
 proposing = record {
-  Pre = λ old task. Ready old.w.old old.look.old × TaskIn old.w.old.f.now task;
+  Pre = λ old task. Ready old.w.old old.lok.old × TaskIn old.w.old.f.now task;
   Post = λ old task new value. Went old new;
   Awaits = λ frame old task middle inner.
-      Went old middle × Good middle.w.old.f.now × WaitingIn middle.w.old.f.now frame;
+      Went old middle × God middle.w.old.f.now × WaitingIn middle.w.old.f.now frame;
 }
 
 abbrev pub task_level : Task → ℕ

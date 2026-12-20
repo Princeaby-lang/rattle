@@ -7,7 +7,7 @@ mod Grouping {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌
 from Rattle.core.crate.invariants {𝓁} use HasGrouped
 use Rattle.core.crate.needs {𝓁} as needs
-from Rattle.core.crate.proofs.Sequences.Sort.Lists {𝓁} use at_dropped
+from Rattle.core.crate.profs.Sequences.Sort.Lists {𝓁} use at_dropped
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
 from Rattle.core.specs.Traits.Iterator use Folds, Plain, begins, turns
@@ -16,18 +16,18 @@ from Rattle.core.specs.Values.Splitting use
     Groups, Misses, OfNeighbors, Splitting, first_break, shared, upward
 from RattleOwnership.References use RefValue
 from native.List use drop, drop-drop, length, lengths, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl
 from std.Option use none, some
 from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 
-mod _ {A F : Type 0} (post : F → RefValue A × RefValue A → Bool → F → Type 𝓁)
+mod _ {A F : Type 0} (post : F → RefValue A × RefValue A → Bol → F → Type 𝓁)
     (all : RefValue (List A)) (first : F) where
   abbrev from_place : (start : ℕ) → F → Splitting (RefValue (List A)) F
   from_place start f = record { rest = some (record { now = drop start all.now }); function = f }
 
-  in_rest : (start passed index : ℕ) (f g : F) (answer : Bool)
+  in_rest : (start passed index : ℕ) (f g : F) (answer : Bol)
       → index ≡ start + passed
       → OfNeighbors post all.now f index answer g
       → OfNeighbors post (drop start all.now) f passed answer g
@@ -35,7 +35,7 @@ mod _ {A F : Type 0} (post : F → RefValue A × RefValue A → Bool → F → T
       at_dropped all.now start passed index sum ∙ at_x,
       at_dropped all.now start (passed + 1) (index + 1) (omega only sum) ∙ at_y, answer)
 
-  one_more : (index count next : ℕ) (f g : F) (are_together : Bool)
+  one_more : (index count next : ℕ) (f g : F) (are_together : Bol)
       → HasGrouped post all first index count f
       → OfNeighbors post all.now f index are_together g
       → next ≡ cond are_together count (count + 1)
@@ -91,15 +91,15 @@ slice-boundaries-count_groups-returns-then-is_empty _ known = (_, tt, begins,
     record { rest = none; function = known.args.are_together.old },
     record { lower = (refl, refl, λ _ is_all. (grind is_all, tt)) })
 
-pub slice-boundaries-count_groups-loop-index-init :
-    needs.slice-boundaries-count_groups-loop-index-init-goal
-slice-boundaries-count_groups-loop-index-init _ known =
+pub slice-boundaries-count_groups-lop-index-init :
+    needs.slice-boundaries-count_groups-lop-index-init-goal
+slice-boundaries-count_groups-lop-index-init _ known =
     ((omega, omega), (0, 0, known.args.are_together.old, refl, begins, record { lower = refl }))
 
-pub slice-boundaries-count_groups-loop-index-preserved :
-    needs.slice-boundaries-count_groups-loop-index-preserved-goal
-slice-boundaries-count_groups-loop-index-preserved g known =
-    let now = known.loop-index in
+pub slice-boundaries-count_groups-lop-index-preserved :
+    needs.slice-boundaries-count_groups-lop-index-preserved-goal
+slice-boundaries-count_groups-lop-index-preserved g known =
+    let now = known.lop-index in
     let it = known.args in
     let asked : OfNeighbors g.P-FnMut.post it.items.now now.are_together now.index
         known.are_together.result known.borrow-are_together.new =
@@ -115,7 +115,7 @@ slice-boundaries-count_groups-loop-index-preserved g known =
 
 pub slice-boundaries-count_groups-returns : needs.slice-boundaries-count_groups-returns-goal
 slice-boundaries-count_groups-returns g known =
-    let now = known.loop-index in
+    let now = known.lop-index in
     no_more g.P-FnMut.post known.args.items known.args.are_together.old now.index now.breaks
       now.are_together (grind auto) now.invariant.1
 

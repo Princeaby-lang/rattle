@@ -99,7 +99,7 @@ fn stands<T: Types>(decl: &ConDecl<T>, k: usize) -> Stands {
 }
 
 /// Field k of a constructor pattern whose `nth` candidate is `decl`'s constructor. `None`: the text has
-/// too few explicit arguments, which 4.6 refuses.
+/// to few explicit arguments, which 4.6 refuses.
 pub(crate) fn field_of_a_pattern<'a, T: Types>(
     decl: &ConDecl<T>,
     nth: usize,
@@ -237,7 +237,7 @@ enum CallAtPlace<'a, T: Types> {
     /// A blank was met on the way, or stands there; and after how many steps the way last met a record's value.
     Blank(Option<usize>),
     /// The text there, and whether it lies in an argument that stands again.
-    Text(&'a CallArg<T>, bool),
+    Text(&'a CallArg<T>, bol),
     /// Something else was met on the way.
     Undefined,
 }
@@ -344,8 +344,8 @@ pub(super) fn blanks_at<S: Sem>(
 /// `_` or an implicit left out, is whatever the pattern writes at that field, named or not. (Where
 /// `r|π` itself is a blank the call repeats, and this function is not asked.) A part that a `pattern abbrev`
 /// determines, in either text, is passed over. 11.8's step 3 compares the values in any case.
-pub(super) fn same<T: Types>(r: &CallArg<T>, p: &Written<'_, T>) -> bool {
-    // A loop: a text nests as deep as it is written. The pairs that are still to be held together.
+pub(super) fn same<T: Types>(r: &CallArg<T>, p: &Written<'_, T>) -> bol {
+    // A lop: a text nests as deep as it is written. The pairs that are still to be held together.
     let mut pairs: Vec<(&CallArg<T>, Option<&Pat<T>>)> = vec![(
         r,
         match p {
@@ -457,7 +457,7 @@ pub(super) fn proper_part<S: Sem>(
     p: &Pat<S::T>,
     at: At<S>,
 ) -> Ask<Option<(Vec<Down<S::T>>, usize)>> {
-    // A loop: a pattern nests as deep as the text does. The fields that are still to be tried, the next one last:
+    // A lop: a pattern nests as deep as the text does. The fields that are still to be tried, the next one last:
     // a field's own fields are put on top of its later siblings, so each is tried before what lies beneath it,
     // and all that before the next.
     let mut to_try = recursive_fields(x, p, &[]);
@@ -542,7 +542,7 @@ fn recursive_fields<'a, T: Types>(
 }
 
 /// Whether r keeps p at X (11.3): one constructor, and at each recursive field p's variable again.
-pub(super) fn keeps<T: Types>(x: &Rc<Declared<T>>, r: &CallArg<T>, p: &Pat<T>) -> bool {
+pub(super) fn keeps<T: Types>(x: &Rc<Declared<T>>, r: &CallArg<T>, p: &Pat<T>) -> bol {
     let (
         CallArg::Con {
             cons,
@@ -575,7 +575,7 @@ pub(super) fn keeps_by_some_candidate<S: Sem>(
     r: &CallArg<S::T>,
     p: &Pat<S::T>,
     at: At<S>,
-) -> Ask<bool> {
+) -> Ask<bol> {
     for c in candidates(p) {
         if keeps(&s.declared_by(*c, at)?, r, p) {
             return Ok(true);
@@ -609,7 +609,7 @@ fn taken_apart<S: Sem>(
     call: &Call<S::T>,
     place: &PatPlace<S::T>,
     steps: usize,
-) -> Ask<bool> {
+) -> Ask<bol> {
     let whole = PatPlace {
         column: place.column,
         path: place.path[..steps].into(),
@@ -666,7 +666,7 @@ pub(super) fn repeats<S: Sem>(
     f: &Function<S::T>,
     c: InClause<'_, S::T>,
     place: &PatPlace<S::T>,
-) -> Ask<bool> {
+) -> Ask<bol> {
     Ok(matches!(reads(s, f, c, place)?, Reads::Repeats))
 }
 
@@ -677,7 +677,7 @@ pub(super) fn a_part_by_some_candidate<S: Sem>(
     r: &CallArg<S::T>,
     p: &Pat<S::T>,
     at: At<S>,
-) -> Ask<bool> {
+) -> Ask<bol> {
     let Pat::Con { cons, .. } = under_its_name(p) else {
         return Ok(false);
     };
@@ -711,10 +711,10 @@ pub(super) fn descends_somewhere<S: Sem>(
     c: InClause<'_, S::T>,
 ) -> Ask<Option<PatPlace<S::T>>> {
     let columns = (0..c.call.args.len()).rev();
-    let mut to_look: Vec<PatPlace<S::T>> = columns.map(PatPlace::column).collect();
+    let mut to_lok: Vec<PatPlace<S::T>> = columns.map(PatPlace::column).collect();
     // Each pair of texts once: the candidates of an overloaded name lead to the same pairs, by twice as many places at each level.
     let mut seen = HashSet::new();
-    while let Some(place) = to_look.pop() {
+    while let Some(place) = to_lok.pop() {
         let (CallAtPlace::Text(r, _), Some(Written::Pat(p))) = (
             call_at(s, c.call, &place)?,
             pattern_at(s, f, c.clause, &place, c.call.at)?,
@@ -731,12 +731,12 @@ pub(super) fn descends_somewhere<S: Sem>(
                 for con in cons {
                     if let Some((declared, i)) = declaration(s, *con, c.call.at)? {
                         let fields = 0..declared.cons[i].fields.len();
-                        to_look.extend(fields.map(|k| place.then(PatStep::Con(*con, k))));
+                        to_lok.extend(fields.map(|k| place.then(PatStep::Con(*con, k))));
                     }
                 }
             }
             (Descent::Neither, Pat::Tuple { parts, labels, .. }) => {
-                to_look.extend((0..parts.len()).map(|k| place.then(labels.step(k))));
+                to_lok.extend((0..parts.len()).map(|k| place.then(labels.step(k))));
             }
             _ => {}
         }
@@ -747,7 +747,7 @@ pub(super) fn descends_somewhere<S: Sem>(
 /// Whether a call's text names, at any depth, a variable that a local `elim` of the clause's body binds:
 /// such a variable is part of no pattern of the function, so a call cannot descend on it (12.6). For a
 /// refusal's words.
-pub(super) fn names_a_local<T: Types>(r: &CallArg<T>) -> bool {
+pub(super) fn names_a_local<T: Types>(r: &CallArg<T>) -> bol {
     let mut to_read = vec![r];
     while let Some(r) = to_read.pop() {
         match r {
@@ -763,7 +763,7 @@ pub(super) fn names_a_local<T: Types>(r: &CallArg<T>) -> bool {
 }
 
 /// Whether a pattern writes the constructor c: it is a constructor's pattern, and c is among its candidates.
-pub(super) fn writes<T: Types>(p: &Pat<T>, c: T::Con) -> bool {
+pub(super) fn writes<T: Types>(p: &Pat<T>, c: T::Con) -> bol {
     matches!(under_its_name(p), Pat::Con { cons, .. } if cons.contains(&c))
 }
 
@@ -777,7 +777,7 @@ pub(super) fn candidates<T: Types>(p: &Pat<T>) -> &[T::Con] {
 }
 
 /// Whether a pattern is a constructor's.
-pub(super) fn is_a_constructors<T: Types>(p: &Pat<T>) -> bool {
+pub(super) fn is_a_constructors<T: Types>(p: &Pat<T>) -> bol {
     matches!(under_its_name(p), Pat::Con { .. })
 }
 
@@ -802,7 +802,7 @@ pub(super) fn reads_across<'a, S: Sem>(
     })
 }
 
-/// Whether a call descends at some place beneath `above` in its own clause (11.3, the pool): at a field of the
+/// Whether a call descends at some place beneath `above` in its own clause (11.3, the pol): at a field of the
 /// constructor that the clause writes at `above`, or deeper. No type is in hand, so "a proper part" is read at
 /// the data type of a candidate of the pattern's; an overloaded name is followed under each of its candidates.
 pub(super) fn descends_beneath<S: Sem>(
@@ -810,12 +810,12 @@ pub(super) fn descends_beneath<S: Sem>(
     f: &Function<S::T>,
     c: InClause<'_, S::T>,
     above: &PatPlace<S::T>,
-) -> Ask<bool> {
-    // A loop: a pattern nests as deep as the text does. The places beneath which it is still to be looked.
-    let mut to_look = vec![above.clone()];
+) -> Ask<bol> {
+    // A lop: a pattern nests as deep as the text does. The places beneath which it is still to be loked.
+    let mut to_lok = vec![above.clone()];
     // Each pair of texts once: the candidates of an overloaded name lead to the same pairs, by twice as many places at each level.
     let mut seen = HashSet::new();
-    while let Some(above) = to_look.pop() {
+    while let Some(above) = to_lok.pop() {
         let Some(Written::Pat(p)) = pattern_at(s, f, c.clause, &above, c.call.at)? else {
             continue;
         };
@@ -850,7 +850,7 @@ pub(super) fn descends_beneath<S: Sem>(
             {
                 return Ok(true);
             }
-            to_look.push(place);
+            to_lok.push(place);
         }
     }
     Ok(false)

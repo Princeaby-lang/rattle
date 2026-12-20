@@ -12,31 +12,31 @@ from RattleLanguage.Options use all
 from RattleLanguage.Value use BlockId
 from RattleMemory.Memory use ThreadId
 from RattleMemory.Result use Result, assume, assumed, done, require, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 
 abbrev pub AccessId : Type 0
 AccessId = ℕ
 
 abbrev pub View : Type 0
-View = AccessId → Bool
+View = AccessId → Bol
 
 abbrev pub join : View → View → View
 join a b access = a access || b access
 
-abbrev pub view_if : Bool → View → View
+abbrev pub view_if : Bol → View → View
 view_if wanted view access = wanted && view access
 
 pub record Location : Type 0 where
   pub block : BlockId
   pub addresses : Range
 
-abbrev pub collide : Location → Location → Bool
+abbrev pub collide : Location → Location → Bol
 collide a b = eqb a.block b.block && overlap a.addresses b.addresses
 
-abbrev pub same_location : Location → Location → Bool
+abbrev pub same_location : Location → Location → Bol
 same_location a b =
     eqb a.block b.block
     && eqb a.addresses.start b.addresses.start
@@ -44,11 +44,11 @@ same_location a b =
 
 pub record Access : Type 0 where
   pub location : Location
-  pub writes : Bool
-  pub is_atomic : Bool
+  pub writes : Bol
+  pub is_atomic : Bol
 
 -- Overlapping accesses conflict if one writes, unless both are atomics on the same bytes.
-abbrev pub conflict : Access → Access → Bool
+abbrev pub conflict : Access → Access → Bol
 conflict a b =
     collide a.location b.location
     && (a.writes || b.writes)
@@ -59,7 +59,7 @@ pub record Message : Type 0 where
   pub access : AccessId
   pub bytes : Bytes
   pub view : View  -- what a reader acquires
-  pub is_update : Bool  -- whether it read the message before it, so that nothing can come between
+  pub is_update : Bol  -- whether it read the message before it, so that nothing can come between
 
 pub record History : Type 0 where
   pub accesses : List Access  -- an access's number is its position
@@ -99,7 +99,7 @@ after_wake me address history = record history {
 }
 
 -- The view has each of these accesses that conflicts with `new`. They are numbered from `first`.
-abbrev pub sees_conflicts : View → (new : Access) (first : AccessId) → List Access → Bool
+abbrev pub sees_conflicts : View → (new : Access) (first : AccessId) → List Access → Bol
 sees_conflicts _ _ _ [] = true
 sees_conflicts view new number (old ∷ rest) =
     (not (conflict old new) || view number) && sees_conflicts view new (number + 1) rest

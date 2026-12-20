@@ -60,7 +60,7 @@ pub(super) fn lower_code(
     elaborated: &Elaborated,
     admitted: &Admission<'_>,
     promoted: &HashSet<ItemId>,
-    has_static: bool,
+    has_static: bol,
     out: &mut Lowered,
 ) -> Result<(), Error>
     ensures items { tested.new.items.now ≡ tested.old.items.now }
@@ -123,9 +123,9 @@ fn lower_strings(strings: &[(ItemId, Vec<u8>)], out: &mut Lowered)
 /// What the rest of the item says of a body.
 #[derive(Clone, Copy)]
 struct Place {
-    is_alone: bool,
-    is_promoted: bool,
-    has_static: bool,
+    is_alone: bol,
+    is_promoted: bol,
+    has_static: bol,
 }
 
 fn lower_body(
@@ -175,8 +175,8 @@ fn lower_constant(
     scratch: &mut lower::Scratch,
     item: &Item,
     body: known::Body<'_>,
-    is_held: bool,
-    is_promoted: bool,
+    is_held: bol,
+    is_promoted: bol,
     out: &mut Lowered,
 ) -> Result<(), Error>
     ensures items { tested.new.items.now ≡ tested.old.items.now }
@@ -225,7 +225,7 @@ fn lower_function(
     scratch: &mut lower::Scratch,
     item: &Item,
     body: known::Body<'_>,
-    is_promoted: bool,
+    is_promoted: bol,
     out: &mut Lowered,
 ) -> Result<(), Error>
     ensures items { tested.new.items.now ≡ tested.old.items.now }
@@ -253,7 +253,7 @@ fn lower_as_code(
     scratch: &mut lower::Scratch,
     id: ItemId,
     body: known::Body<'_>,
-    is_promoted: bool,
+    is_promoted: bol,
     out: &mut Lowered,
 ) -> Result<(), Error>
     ensures {
@@ -327,7 +327,7 @@ pub(super) fn initializer(body: known::Body<'_>) -> Result<known::Function<'_>, 
     }
 }
 
-/// `orders` is what `field_order::choose` gives for the item.
+/// `orders` is what `field_order::chose` gives for the item.
 pub fn lower_in_order(
     declared: Declared<'_>,
     orders: Option<Orders>,
@@ -436,7 +436,7 @@ fn lower_reader(
     Ok(())
 }
 
-fn has_reader(items: &Items, owner: Owner) -> bool
+fn has_reader(items: &Items, owner: Owner) -> bol
     ensures { result ≡ Plan.has_reader items.now owner }
 {
     match owner {
@@ -445,7 +445,7 @@ fn has_reader(items: &Items, owner: Owner) -> bool
     }
 }
 
-pub fn is_in_table(items: &Items, item: &Item) -> bool
+pub fn is_in_table(items: &Items, item: &Item) -> bol
     ensures { result ≡ Plan.is_tabled items.now item.now }
 {
     matches!(item.constant(), Some((owner, _)) if items.is_in_table(owner))

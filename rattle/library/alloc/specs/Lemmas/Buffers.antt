@@ -6,7 +6,7 @@ mod Buffers {𝓁} where
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
 from Rattle.alloc.specs.Lemmas.Blocks {𝓁} use allocation_span
 from Rattle.alloc.specs.Vec use IsBuffer, allocation_if_any, contents, elements
-from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use addressable_below, rooms, values
+from Rattle.core.specs.Lemmas.Unsafe.Memory {𝓁} use addressable_below, roms, values
 from Rattle.core.specs.Unsafe.Memory use IsAddressable, IsSize, element
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Quantifiers use truth
@@ -17,11 +17,11 @@ from RattleOwnership.Name {𝓁} use Name
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleSep.Obtaining use learn
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc, assoc', forget, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc, assoc', forget, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from native.List use length
 from std.List use List, [], ◌∷◌
 from std.Path use ◌≡◌
@@ -35,13 +35,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → len ≡ length models
       → len + spare ≡ capacity
       → IsBuffer T buffer capacity
-      → values T buffer models ∗ rooms T (element T buffer len) spare
+      → values T buffer models ∗ roms T (element T buffer len) spare
         ⊢ buffered T buffer capacity models
   buffered_in {capacity} T buffer models len spare is_length fills is_size =
       let left : spare ≡ capacity - length models = omega in
-      let e : rooms T (element T buffer len) spare
-          ≡ rooms T (element T buffer (length models)) (capacity - length models) =
-        λ i. rooms T (element T buffer (is_length i)) (left i) in
+      let e : roms T (element T buffer len) spare
+          ≡ roms T (element T buffer (length models)) (capacity - length models) =
+        λ i. roms T (element T buffer (is_length i)) (left i) in
       mono itself (along (λ a. a) e) ⨾ give (omega, is_size)
 
   pub buffered_bounds : (T : Name) (buffer : Pointer) (capacity : ℕ) (models : List Model)
@@ -60,10 +60,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         mean (contents T buffer capacity models)
         ⊢ buffered T buffer capacity models ∗ mean (allocation_if_any T buffer capacity)
     contents_out = for_each λ facts. by do
-      from [ "values", "rooms", "right" ]
+      from [ "values", "roms", "right" ]
       span ← learn [ "right" ]
           (either (for_each λ it. give (it.1).1) (allocation_span T buffer capacity))
-      exact [ "values", "rooms", "right" ]
+      exact [ "values", "roms", "right" ]
           (assoc' _ _ _ ⨾ mono (give (facts.0, (facts.1, span))) itself)
 
     pub contents_in :

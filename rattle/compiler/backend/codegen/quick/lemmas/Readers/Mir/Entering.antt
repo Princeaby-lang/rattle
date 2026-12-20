@@ -27,8 +27,8 @@ from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
     number_lasts
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Keeping use
     still_held, still_there, still_variable, still_word
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use room_has, room_object
-from Rattle.flat.specs.Lemmas.Readers.Lowering.Rooms.Housing use still_declared
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Memory use rom_has, rom_object
+from Rattle.flat.specs.Lemmas.Readers.Lowering.Roms.Housing use still_declared
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Running use
     lists_then, runs_nowhere, runs_then, still_fit
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Writing use
@@ -60,9 +60,9 @@ from Rattle.x64_refinement.specs.Convention use padded
 from RattleLanguage.Bytes use range
 from RattleLists.Cases use by_test, same_some
 from RattleLists.Elements use at_below, found_in_take, is_below, mapped_at, mapped_from
-from native.Bool use leb
+from native.Bol use leb
 from native.List use get_elem?, length, take
-from std.Bool use false, true, ◌||◌
+from std.Bol use false, true, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -89,22 +89,22 @@ mod _ {it : Run} {now : MirState} {parameters : List (Datum × Passing)} {local 
 
     is_elsewhere : (l : Lowerer)
         → IsEnd l.b it.program × IsVariable l variable
-        → let room = start_of it (object_of l l it variable) in
-          (address_of arrival + variable.ty.size ≤ room)
-          ⊎ (room + variable.ty.size ≤ address_of arrival)
+        → let rom = start_of it (object_of l l it variable) in
+          (address_of arrival + variable.ty.size ≤ rom)
+          ⊎ (rom + variable.ty.size ≤ address_of arrival)
     is_elsewhere _ (ends, made) =
-        let (object, room) = made.room in_memory.1 in
+        let (object, rom) = made.rom in_memory.1 in
         let source = address_of arrival in
         let target = start_of it object in
         let size = variable.ty.size in
-        rw (room_object it ends room) (
+        rw (rom_object it ends rom) (
           by_test (leb (source + size) target || leb (target + size) source)
             (λ apart. grind_qf only apart)
             λ near. absurd (
               caller_has_no_object it _ object (max source target) ready.well_formed in_callers
                 (grind_qf only near)
                 (has_byte_of it (range target size) object _
-                  (room_has it ends room (range target size) (omega only, omega only))
+                  (rom_has it ends rom (range target size) (omega only, omega only))
                   (grind_qf only near))))
 
 -- ## One after the other
@@ -319,13 +319,13 @@ mod _ (r : Reader) (declared : IsDeclared r) where
               let made = was.are_made index it found in
               record {
                 is_type = made.is_type;
-                room = λ form.
-                    let (object, room) = made.room form in
+                rom = λ form.
+                    let (object, rom) = made.rom form in
                     (object,
                       record {
-                        has = side_stays (received.begins.1 declared.is_bare.is_fit.0.1) room.has;
-                        op = room.op;
-                        room = room.room;
+                        has = side_stays (received.begins.1 declared.is_bare.is_fit.0.1) rom.has;
+                        op = rom.op;
+                        rom = rom.rom;
                       });
                 variables = made.variables;
               };
@@ -385,7 +385,7 @@ mod _ (r : Reader) (declared : IsDeclared r) where
             are_declared = record {
               are_made = λ index it found.
                   let made = all.are_made index it found in
-                  record { is_type = made.is_type; room = made.room; variables = made.variables };
+                  record { is_type = made.is_type; rom = made.rom; variables = made.variables };
               are_counted = all.are_counted;
               in_order = all.in_order;
             };

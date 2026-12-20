@@ -75,8 +75,8 @@ pub struct Ambient {
     /// whose level parameters are in scope
     pub decl: DeclId,
     /// a signature, a shared parameter's type, a `data` or `record` declaration (s4 §4.4)
-    pub declared_type: bool,
-    /// the innermost candidate variable for look-ups (look.rs)
+    pub declared_type: bol,
+    /// the innermost candidate variable for lok-ups (lok.rs)
     pub instances: u32,
     /// how the members of the group and the `where` functions in scope are read (decl.rs, lift.rs)
     pub members: u32,
@@ -84,7 +84,7 @@ pub struct Ambient {
     pub serving: u32,
     /// the leaf of a match whose body the text is; whether it is read the second time, for the check of clauses
     pub leaf: u32,
-    pub second: bool,
+    pub second: bol,
     /// the clause in whose statement's context it is read then; 0: where the leaf read it
     pub there: u32,
     /// one more than the local form in whose case the text stands
@@ -96,18 +96,18 @@ pub struct Ambient {
     /// the symbols that are assumed (seal.rs)
     pub unfolded: u32,
     /// in the text of an `unfold … in` that is lifted
-    pub in_a_form: bool,
+    pub in_a_form: bol,
     /// one more than the number of the block whose parameters are read; else 0
     pub header: u32,
     /// the text is read once more, for a later name that shares it (seal.rs); 0: it is not
     pub again: u32,
-    /// the terms of a `use` line: a look-up takes no private or generated instance
-    pub listing: bool,
+    /// the terms of a `use` line: a lok-up takes no private or generated instance
+    pub listing: bol,
     /// the name that an `open` line opens, which each use reads again
-    pub opens_a_name: bool,
+    pub opens_a_name: bol,
     /// in the value of a `let` or of a `where` function; in a `where` block
-    pub in_a_value: bool,
-    pub in_where: bool,
+    pub in_a_value: bol,
+    pub in_where: bol,
     /// which reading of the innermost `where` function this is: copies of a clause and branches of a face read it again
     pub reading: u32,
     /// what tactics' calls go by (task/)
@@ -120,11 +120,11 @@ pub struct Ambient {
     /// one more than the innermost copy of a local case around (levels.rs)
     pub copied: u32,
     /// a name of a clause that is copied stands for a value with parts
-    pub split: bool,
+    pub split: bol,
     /// one more than the list of hypotheses that no text names here (hole.rs)
     pub unnamed: u32,
     /// in a term that was read for a host
-    pub guest: bool,
+    pub guest: bol,
     /// one more than the list of variables around the value whose fields are to be strict (seal.rs)
     pub parameters: u32,
 }
@@ -142,7 +142,7 @@ struct Row {
     /// how many entries there are after it
     depth: u32,
     /// it makes the last of them
-    binds: bool,
+    binds: bol,
 }
 
 /// The chains of names. One chain is laid out, so that a walk down a text finds each name at once.
@@ -156,7 +156,7 @@ pub struct Names {
 }
 
 impl Names {
-    pub fn begin(&mut self, vars: usize, root: Ambient) {
+    pub fn begin(&mut self, vars: usize, rot: Ambient) {
         let none = Row {
             outer: 0,
             place: 0,
@@ -175,7 +175,7 @@ impl Names {
         self.of_var.resize(vars, 0);
         self.tellings.clear();
         self.ambients.clear();
-        self.ambients.push(root);
+        self.ambients.push(rot);
     }
 
     fn cut(&mut self, len: usize) {
@@ -187,7 +187,7 @@ impl Names {
         }
     }
 
-    fn is_laid(&self, at: u32) -> bool {
+    fn is_laid(&self, at: u32) -> bol {
         self.laid.get(self.rows[at as usize].place as usize) == Some(&at)
     }
 
@@ -217,7 +217,7 @@ impl Names {
         var: Option<Var>,
         named: Named,
         hint: Name,
-        (depth, binds): (u32, bool),
+        (depth, binds): (u32, bol),
     ) -> u32 {
         self.lay(outer);
         let place = self.rows[outer as usize].place + 1;
@@ -318,7 +318,7 @@ impl El<'_, '_> {
     }
 
     /// What is inferred here may decide the arguments of a form's constant, which do not go by its spelling.
-    pub fn infers_by_value(&self, cx: Cx) -> bool {
+    pub fn infers_by_value(&self, cx: Cx) -> bol {
         let here = &self.names.ambients[cx.ambient as usize];
         here.in_a_form || here.in_where || self.lifts.for_a_twin
     }
@@ -361,7 +361,7 @@ impl El<'_, '_> {
         }
     }
 
-    /// One more variable of this type, or of 𝕀, 𝔽 or a proof sort.
+    /// One more variable of this type, or of 𝕀, 𝔽 or a prof sort.
     pub fn bind(&mut self, cx: Cx, called: Called, ty: Val) -> (Cx, Val) {
         // (a type that is read back from here shows its value, without the `let`s of its text)
         let ty = self.m.open(ty);
@@ -483,7 +483,7 @@ impl El<'_, '_> {
     }
 
     /// The two have bound the same written variables since they parted.
-    pub fn named_alike(&self, a: Cx, b: Cx) -> bool {
+    pub fn named_alike(&self, a: Cx, b: Cx) -> bol {
         let rows = &self.names.rows;
         let named = |mut r: u32| {
             while r != 0 && rows[r as usize].var.is_none() {

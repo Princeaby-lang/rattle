@@ -33,7 +33,7 @@ pub(crate) struct Mismatch {
     /// With none, it must match.
     pub(crate) target: Option<Depth>,
     /// Whether to take the value apart first, since it is linear and nothing else will.
-    pub(crate) unpacks: bool,
+    pub(crate) unpacks: bol,
 }
 
 /// A `|` whose alternatives are tried in turn.
@@ -42,9 +42,9 @@ pub(crate) struct FirstOf {
     span: Span,
     place: Place,
     otherwise: Option<Depth>,
-    binds: bool,
+    binds: bol,
     /// Whether it aborts if none matches, where an earlier test rules that out.
-    aborts: bool,
+    aborts: bol,
     /// The block that a match exits.
     matched: Depth,
 }
@@ -312,7 +312,7 @@ impl<'a> Walk<'a> {
         found
     }
 
-    pub(crate) fn has_borrowing_binding(&self, pattern: Pattern) -> bool
+    pub(crate) fn has_borrowing_binding(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         for &(_, mode) in self.all_bindings(pattern).as_slice() {
@@ -426,7 +426,7 @@ impl<'a> Walk<'a> {
     fn collect_bindings(
         &self,
         pattern: Pattern,
-        in_every_alternative: bool,
+        in_every_alternative: bol,
         found: &mut SmallVec<(Variable, Option<Access>)>,
     )
         requires known {
@@ -482,7 +482,7 @@ impl<'a> Walk<'a> {
         whole: Place,
         variant: u32,
         left: &'a [(u32, Pattern)],
-        is_open: bool,
+        is_open: bol,
     )
         requires whole { Has self.old whole }
         requires known { IsReady self.old × All (HasSubpattern self.old) left.now }
@@ -511,7 +511,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Says whether that takes a switch.
-    pub(crate) fn look_at_variant(&mut self, place: Place) -> bool
+    pub(crate) fn lok_at_variant(&mut self, place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old }
         ensures { Keeps self.old self.new }
@@ -541,7 +541,7 @@ impl<'a> Walk<'a> {
         requires todo { IsSettled self.old todo.old }
         ensures { Settles self.old self.new todo.new }
     {
-        if !self.look_at_variant(place) {
+        if !self.lok_at_variant(place) {
             return;
         }
         self.open.draft.open(span, Name::None, Op::Switch(place));
@@ -562,7 +562,7 @@ impl<'a> Walk<'a> {
         alternatives: Run,
         place: Place,
         otherwise: Option<Depth>,
-        binds: bool,
+        binds: bol,
     )
         requires place { Has self.old place }
         requires otherwise { CanExit self.old otherwise }
@@ -631,6 +631,6 @@ impl<'a> Walk<'a> {
 }
 
 /// Whether `==` needs no impl for such a type.
-fn is_built_in(head: Head) -> bool {
+fn is_built_in(head: Head) -> bol {
     matches!(head, Head::Scalar(scalar) if scalar != Scalar::Unit)
 }

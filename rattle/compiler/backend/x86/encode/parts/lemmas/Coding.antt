@@ -13,10 +13,10 @@ from Rattle.parts.specs.Table use convert, float_arith, long_parts, op_parts, sc
 from Rattle.parts.types use Operands, Parts
 from Rattle.x64.types use Coding, FloatOp, Inst, Op-Type as Op, Rm, Xm, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use is_unary
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Option use Option
 from std.Path use refl, ◌≡◌
 
@@ -70,11 +70,11 @@ FirstReal (Op.TestImm p i) = Unit {0}
 FirstReal (Op.Bit op s d r) = Unit {0}
 FirstReal (Op.Long op) = Unit {0}
 
-cond-Real : (b : Bool) (p : Parts) → Real (cond b p missing).operands → Passes b × Real p.operands
+cond-Real : (b : Bol) (p : Parts) → Real (cond b p missing).operands → Passes b × Real p.operands
 cond-Real true p h = (tt, h)
 cond-Real false p h = absurd h
 
-pub vex_ops : (p : Parts) (s : ℕ) (g : Bool) (ops : Operands)
+pub vex_ops : (p : Parts) (s : ℕ) (g : Bol) (ops : Operands)
     → Real (vex_operands p s g ops).operands
     → Real ops × (s < 16)
 vex_ops p s g Operands.None h = absurd h
@@ -86,7 +86,7 @@ vex_ops p s g (Operands.Vex r t l q) h = absurd h
 vex_ops p s g Operands.VexAlone h = absurd h
 
 pub second_Real :
-    (p : Parts) (g : Bool) (s : Option ℕ) → Real (with_second p g s).operands → Real p.operands
+    (p : Parts) (g : Bol) (s : Option ℕ) → Real (with_second p g s).operands → Real p.operands
 second_Real p g Option.none h = absurd h
 second_Real p g (Option.some s) h = (vex_ops p s g p.operands h).0
 
@@ -331,11 +331,11 @@ eqb_flip : (a b : ℕ) → Passes (eqb a b) → Passes (eqb b a)
 eqb_flip a b t = rw (eq_of_Passes-eqb a b t) (Passes-eqb_self b)
 
 scalar_low :
-    (o : ℕ) (f : Float) (w : Bool) (r : ℕ) (q : _) → Real (scalar o f w r q).operands → r < 16
+    (o : ℕ) (f : Float) (w : Bol) (r : ℕ) (q : _) → Real (scalar o f w r q).operands → r < 16
 scalar_low o Float.F32 w r q h = h.0
 scalar_low o Float.F64 w r q h = h.0
 
-scalar-Real : (o : ℕ) (f : Float) (w : Bool) (r : ℕ) (q : Rm)
+scalar-Real : (o : ℕ) (f : Float) (w : Bol) (r : ℕ) (q : Rm)
     → Real (scalar o f w r q).operands
     → (r < 16) × RealRm q
 scalar-Real o Float.F32 w r q h = h
@@ -350,7 +350,7 @@ float-Real FloatOp.Sub f d q = scalar-Real _ f false d.n q
 float-Real FloatOp.Div f d q = scalar-Real _ f false d.n q
 float-Real (FloatOp.Of FloatUn.Sqrt) f d q = scalar-Real _ f false d.n q
 float-Real (FloatOp.Of FloatUn.Trunc) f d q = rounding-Real 0x3a0a FloatUn.Trunc f d q
-float-Real (FloatOp.Of FloatUn.Floor) f d q = rounding-Real 0x3a0a FloatUn.Floor f d q
+float-Real (FloatOp.Of FloatUn.Flor) f d q = rounding-Real 0x3a0a FloatUn.Flor f d q
 float-Real (FloatOp.Of FloatUn.Ceil) f d q = rounding-Real 0x3a0a FloatUn.Ceil f d q
 float-Real (FloatOp.Of FloatUn.Round) f d q = rounding-Real 0x3a0a FloatUn.Round f d q
 float-Real (FloatOp.Of FloatUn.RoundEven) f d q = rounding-Real 0x3a0a FloatUn.RoundEven f d q
@@ -360,13 +360,13 @@ convert_low Float.F32 r q h = h.0
 convert_low Float.F64 r q h = h.0
 
 -- an operation that reads one operand alone takes 0 for the register that VEX names, and has its two registers the same
-alone_Real : (g : Bool) (p : Parts) (b : Bool)
+alone_Real : (g : Bol) (p : Parts) (b : Bol)
     → Real (with_second p g (cond b (Option.some 0) Option.none)).operands
     → Passes b
 alone_Real g p true h = tt
 alone_Real g p false h = absurd h
 
-pub vector_first : (g : Bool) (by : Whole) (d x : Vreg) (p : Xm) (u : Bool)
+pub vector_first : (g : Bol) (by : Whole) (d x : Vreg) (p : Xm) (u : Bol)
     → is_unary by ≡ u
     → Real (vex_parts (Op.Vector by d x p) g (op_parts (Op.Vector by d x p))).operands
     → x.n < 16

@@ -18,7 +18,7 @@ use mir::{Mask, Operand, Rvalue, VectorOp};
 
 /// A masked access may leave an operand unread, which the rules can't follow.
 #[never_panics]
-pub fn can_copy(op: &VectorOp<'_>) -> bool
+pub fn can_copy(op: &VectorOp<'_>) -> bol
     ensures { IsTrue result → is_some (vector_parts (vector_op_of op.now)) ≡ true }
 {
     match op {
@@ -33,7 +33,7 @@ pub fn can_copy(op: &VectorOp<'_>) -> bool
 }
 
 #[never_panics]
-fn is_for_lanes(value: &Rvalue<'_>) -> bool
+fn is_for_lanes(value: &Rvalue<'_>) -> bol
     ensures { IsTrue result → is_some (lane_parts (rvalue_of value.now)) ≡ true }
 {
     matches!(
@@ -47,7 +47,7 @@ fn is_for_lanes(value: &Rvalue<'_>) -> bool
             | Rvalue::SaturatingCast(..)
             | Rvalue::BitCast(..)
             | Rvalue::RoundingCast(..)
-            | Rvalue::ChooseBits(..)
+            | Rvalue::ChoseBits(..)
             | Rvalue::Intrinsic(..)
     )
 }
@@ -70,7 +70,7 @@ pub(super) fn list(op: VectorOp<'_>, out: &mut Mentions)
         VectorOp::Shuffle(a, b, _) => list_two(a, b, out),
         VectorOp::ShuffleBy(a, b, c) => list_three(a, b, c, out),
         VectorOp::Swizzle(_, a, b) => list_two(a, b, out),
-        VectorOp::ToBools(mask) => list_mask(mask, out),
+        VectorOp::ToBols(mask) => list_mask(mask, out),
         VectorOp::ToBitmask(a) => out.operand(a),
         VectorOp::FromArray(a) => out.operand(a),
         VectorOp::ToArray(a) => out.operand(a),
@@ -104,7 +104,7 @@ fn list_lane(value: Rvalue<'_>, out: &mut Mentions)
         Rvalue::SaturatingCast(from, to, a) => list_cast(from, to, a, out),
         Rvalue::BitCast(from, to, a) => list_cast(from, to, a, out),
         Rvalue::RoundingCast(_, from, to, a) => list_cast(from, to, a, out),
-        Rvalue::ChooseBits(_, a) => out.operand(a),
+        Rvalue::ChoseBits(_, a) => out.operand(a),
         Rvalue::Intrinsic(intrinsic, operands) => {
             list_intrinsic(intrinsic, out);
             list_operands(operands, out);
@@ -186,7 +186,7 @@ pub(super) fn replay<'b>(
             let (a, b) = from.two();
             VectorOp::Swizzle(block, a, b)
         }
-        VectorOp::ToBools(mask) => VectorOp::ToBools(replay_mask(mask, from)),
+        VectorOp::ToBols(mask) => VectorOp::ToBols(replay_mask(mask, from)),
         VectorOp::ToBitmask(_) => VectorOp::ToBitmask(from.one()),
         VectorOp::FromArray(_) => VectorOp::FromArray(from.one()),
         VectorOp::ToArray(_) => VectorOp::ToArray(from.one()),
@@ -243,7 +243,7 @@ fn replay_lane<'b>(value: Rvalue<'b>, from: &mut Replay, buffer: &'b mut Vec<Ope
             let (old, new, a) = (from.ty(), from.ty(), from.one());
             Rvalue::RoundingCast(mode, old, new, a)
         }
-        Rvalue::ChooseBits(format, _) => Rvalue::ChooseBits(format, from.one()),
+        Rvalue::ChoseBits(format, _) => Rvalue::ChoseBits(format, from.one()),
         Rvalue::Intrinsic(intrinsic, operands) => {
             let intrinsic = replay_intrinsic(intrinsic, from);
             Rvalue::Intrinsic(intrinsic, replay_operands(operands.len(), from, buffer))

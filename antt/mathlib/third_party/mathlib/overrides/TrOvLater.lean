@@ -11,7 +11,7 @@
 import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 import Mathlib.CategoryTheory.Countable
 import Mathlib.CategoryTheory.Bicategory.Coherence
-/-! Generators as elements of the group itself, a small category taken as it is, and a naturality with no cast. Changed from Mathlib's definitions and proofs. -/
+/-! Generators as elements of the group itself, a small category taken as it is, and a naturality with no cast. Changed from Mathlib's definitions and profs. -/
 open CategoryTheory CategoryTheory.ActionCategory CategoryTheory.SingleObj Quiver FreeGroup
 universe v u
 
@@ -70,7 +70,7 @@ attribute [local instance] homCategory'
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
-theorem _root_.TrOv.CategoryTheory.FreeBicategory.normalize_naturality {a b c : B} (p : Path a b) {f g : Hom b c} (η : f ⟶ g) :
+theorem _rot_.TrOv.CategoryTheory.FreeBicategory.normalize_naturality {a b c : B} (p : Path a b) {f g : Hom b c} (η : f ⟶ g) :
     (preinclusion B).map ⟨p⟩ ◁ η ≫ (normalizeIso p g).hom =
       (normalizeIso p f).hom ≫
         (preinclusion B).map₂ (eqToHom (Discrete.ext (normalizeAux_congr p η))) := by

@@ -20,15 +20,15 @@ fn numeral(k: usize, tail: &str) -> String {
 }
 
 /// `w : S¹ → S¹ → ℕ → ℕ` by clauses, ℕ matched `depth` constructors deep: the point clauses
-/// return their ℕ argument, every clause with a `loop` in it is a hole.
+/// return their ℕ argument, every clause with a `lop` in it is a hole.
 fn holes_beneath_two_circles(depth: usize) -> String {
     let mut src = String::from(
         "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\
-         data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\
+         data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\
          abbrev w : S¹ → S¹ → ℕ → ℕ\n",
     );
-    for first in ["base", "(loop i)"] {
-        for second in ["base", "(loop j)"] {
+    for first in ["base", "(lop i)"] {
+        for second in ["base", "(lop j)"] {
             for k in 0..=depth {
                 let n = if k < depth {
                     numeral(k, "zero")

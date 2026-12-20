@@ -15,7 +15,7 @@ use borrowck::Solution;
 use derivation::{Cause, Derivation, Reason, Rule, Source, derive_coroutine, derive_function};
 use elaborate::{Elaborated, TypedBody};
 use goals::{Plan, Planned};
-use proof_terms::{Admitted, Blame, Proof, Unsupported, Written};
+use prof_terms::{Admitted, Blame, Prof, Unsupported, Written};
 
 /// One body that the generator is given.
 #[derive(Clone, Copy)]
@@ -46,7 +46,7 @@ pub struct Advice {
 impl<'a> Attempt<'a> {
     /// Also returns whether it leaves any statement to the author. If not, there is nothing to advise.
     #[never_panics]
-    pub fn prove(&self) -> Result<(Proof, bool), Unsupported> {
+    pub fn prove(&self) -> Result<(Prof, bol), Unsupported> {
         self.prove_with(&self.requested())
     }
 
@@ -137,7 +137,7 @@ impl<'a> Attempt<'a> {
     }
 
     #[never_panics]
-    fn prove_with(&self, by_hand: &[Name]) -> Result<(Proof, bool), Unsupported> {
+    fn prove_with(&self, by_hand: &[Name]) -> Result<(Prof, bol), Unsupported> {
         let Some(admitted) = self.admitted else {
             let start = self.body.function().body().start();
             let (what, blame) = why_not_admitted(self.item.items());
@@ -167,7 +167,7 @@ impl<'a> Attempt<'a> {
                 return Err(Unsupported(cause.point(), what, Some(span), Blame::Program));
             }
         };
-        let proof = proof_terms::prove(
+        let prof = prof_terms::prove(
             self.plan,
             self.function,
             self.source(function),
@@ -177,20 +177,20 @@ impl<'a> Attempt<'a> {
             self.levels,
         )?;
         let mut steps = derivation.steps().iter();
-        Ok((proof, steps.any(|it| matches!(it.rule(), Rule::ByHand(..)))))
+        Ok((prof, steps.any(|it| matches!(it.rule(), Rule::ByHand(..)))))
     }
 
     #[never_panics]
     fn how_to_prove(&self, subject: &str, suffix: &str) -> String {
         let name = format!("{}-{suffix}", self.name());
         format!(
-            "prove {subject} by hand: give `{name} {{𝓁}} : {name}-given {{𝓁, _}}` in proofs/Invariants.antt"
+            "prove {subject} by hand: give `{name} {{𝓁}} : {name}-given {{𝓁, _}}` in profs/Invariants.antt"
         )
     }
 
     #[never_panics]
     fn whole_function(&self) -> String {
-        format!("prove the function as `{}-by_hand` in proofs/", self.goal)
+        format!("prove the function as `{}-by_hand` in profs/", self.goal)
     }
 
     #[never_panics]
@@ -223,7 +223,7 @@ impl<'a> Attempt<'a> {
             }
         }
         format!(
-            "no proof can be generated yet for {what}\n{}",
+            "no prof can be generated yet for {what}\n{}",
             self.whole_function()
         )
     }
@@ -252,6 +252,6 @@ fn why_not_admitted(local: &[types::Item]) -> (&'static str, Blame) {
             return (what, Blame::Program);
         }
     }
-    let flaw = "internal error: a body doesn't fit the items that its proof is about";
+    let flaw = "internal error: a body doesn't fit the items that its prof is about";
     (flaw, Blame::Compiler)
 }

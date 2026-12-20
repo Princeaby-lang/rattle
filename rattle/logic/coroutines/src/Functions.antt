@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- One proof of a coroutine's body gives the contracts of the functions that resume and drop it.
+-- One prof of a coroutine's body gives the contracts of the functions that resume and drop it.
 --
 -- Each resume is an ordinary call. So it gives back its caller's tokens, and the next may come from any
 -- thread.
@@ -14,7 +14,7 @@ from RattleContracts.Steps {0, 𝓁} use after_call, implementing
 from RattleContracts.Witness {𝓁} use fended
 from RattleCoroutines.Frames {𝓁} use tag_address
 from RattleCoroutines.Labels {𝓁} use with_fewer
-from RattleCoroutines.Proofs.Frames {𝓁} use Check, Passes, checking, ◌also◌
+from RattleCoroutines.Profs.Frames {𝓁} use Check, Passes, checking, ◌also◌
 from RattleCoroutines.Suspending {𝓁} use
     Dispatch, Enters, Entry, Resume, States, Suspends, dispatching, from_every_state, outermost
 from RattleCoroutines.Types {𝓁} use IsCoroutine
@@ -33,7 +33,7 @@ from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Needs use Dropping, Needs
 from RattleOwnership.Place.Pin {𝓁} use PinMut
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use mut, reference
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -53,14 +53,14 @@ from RattleSpecs.Accounts use Thread, main_thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Needs use Offers, OwesLittle
 from RattleSpecs.Forms.Picking {0, 𝓁} use Caller, Contract, contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, itself, mono
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepRule {𝓁} use shifts
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, taking, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use frame_shift, strengthen
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, itself, mono
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepRule {𝓁} use shifts
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, taking, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepTriple {𝓁} use frame_shift, strengthen
 from RattleSpecs.Steps {0, 𝓁} use on_thread
-from RattleSpecs.Witness {𝓁} use froom
+from RattleSpecs.Witness {𝓁} use from
 from RattleTriples.Measure use Measure
 from RattleTriples.Rule {𝓁} use Claim, Code, shift
 from RattleTriples.Triple {𝓁} use Triple
@@ -69,7 +69,7 @@ from RattleTypes.Lifetime use meet_left, meet_right, ⊑_refl
 from RattleTypes.Pin {𝓁} use
     HasPin, pin_mut_drop, pin_opened, pinned_close, pinned_is_place, pinned_open
 from RattleTypes.Stage use everything_suffices
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use refl, subst, ◌≡◌
@@ -106,7 +106,7 @@ pub record Disposal : Type (𝓁 + 1) where
 abbrev pub disposal_contract : Name → Disposal → Contract
 disposal_contract T d =
     contract [ reference ] unit_type (d.Ghost × Pointer) (λ g. [ ptr g.1 ]) (λ g. d.needs g.0)
-      (λ _. d.during) (λ g. fpinned T (d.model g.0) g.1) λ g _. froom T g.1 ⋆ d.post g.0
+      (λ _. d.during) (λ g. fpinned T (d.model g.0) g.1) λ g _. from T g.1 ⋆ d.post g.0
 
 -- Its contract is `drop_contract`.
 abbrev pub by_drop : Lifetime → Dropping → Disposal
@@ -239,7 +239,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               have [ "alive", "spare" ] [ "alive" ] (alive_join z.token)
               have [ "self", "post" ] [ "post" ] (mono (pin_mut_drop _ _ _ _ _) itself)
               finish [ "alive", "thread", "post" ]
-                  (choosing _ has_type (mono itself (mono itself (choosing _ m itself))))))
+                  (chosing _ has_type (mono itself (mono itself (chosing _ m itself))))))
 
   pub opening_to_drop :
       {T : Name} {states : Pointer → States} (f : Function) (generic_args : List Concrete)
@@ -289,7 +289,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               concrete_type S.declarations.target environment_of f.result)
             (some c.parameters, some c.result)
         also checking (dispatching d) f.body
-        also checking {A = Option Concrete × Option ((Concrete × Pointer) × Bool)}
+        also checking {A = Option Concrete × Option ((Concrete × Pointer) × Bol)}
             (local_type F d.local, place_in F arguments_of d.tag)
             (some (int_type u32), some ((int_type u32, tag), true))
         also checking (values_in ((d.local, any_state) ∷ arguments_of) arguments_of)
@@ -367,7 +367,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           states = it.states p;
         }
 
-    -- The theorem. The body's proof is about a call of each function, so `other` stands in for the one
+    -- The theorem. The body's prof is about a call of each function, so `other` stands in for the one
     -- that isn't running.
     pub coroutine_implements : ⦃P : HasPin⦄ (e : Dispatches) (other : Calls it)
         → IsCoroutine it.name it.states

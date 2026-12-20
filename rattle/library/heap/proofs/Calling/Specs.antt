@@ -4,16 +4,16 @@
 -- The source's contracts, with each argument that a fact fixes written out.
 mod Specs {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.heap.crate.proofs.Calling.Bodies {𝓁} use
-    Spec, a_bool, a_pointer, a_size, giving, nothing_much
+from Rattle.heap.crate.profs.Calling.Bodies {𝓁} use
+    Spec, a_bol, a_pointer, a_size, giving, nothing_much
 use Rattle.heap.specs as specs
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Formula {𝓁} use ftrue, ◌⋆◌
 from RattleOwnership.Setting {𝓁} use Setting, the_base, the_declarations
-from RattleOwnership.Values use a_usize, bool_type, raw_pointer_type, unit_type
+from RattleOwnership.Values use a_usize, bol_type, raw_pointer_type, unit_type
 from RattleSep.Statements.Scalars use usize_type
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌↔◌
 from std.Path use ◌≡◌
@@ -46,9 +46,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   size_is_natural align = record {
     arguments = [ (usize_type, a_usize align) ];
     pre = ftrue;
-    result = bool_type;
-    Out = (result : Bool) × ((result ≡ true) ↔ specs.IsNatural align);
-    value = λ o. Value.bool o.0;
+    result = bol_type;
+    Out = (result : Bol) × ((result ≡ true) ↔ specs.IsNatural align);
+    value = λ o. Value.bol o.0;
     post = λ _. ftrue;
   }
 
@@ -68,7 +68,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub queue_is_alone :
       (first : specs.Pointer) (front back : List specs.Pointer) (link : Pointer) → Spec
   queue_is_alone first front back link =
-      giving a_bool
+      giving a_bol
         [ (raw_pointer_type, ptr link) ]
         (specs.queue first (front ++ link ∷ back)) λ _. specs.queue first (front ++ link ∷ back)
 
@@ -77,7 +77,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       giving nothing_much
         [ (raw_pointer_type, ptr top), (raw_pointer_type, ptr block) ]
         (specs.stack (specs.entry kind) [] top
-            ⋆ specs.room_for specs.Block block
+            ⋆ specs.rom_for specs.Block block
             ⋆ specs.entry kind block)
         λ _. ftrue
 
@@ -94,7 +94,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         [ (raw_pointer_type, ptr block) ]
         (specs.entry_above (specs.entry kind) end count block)
         λ result.
-            specs.room_for specs.Block block
+            specs.rom_for specs.Block block
             ⋆ specs.entry kind block
             ⋆ specs.entries (specs.entry kind) end count result
 
@@ -106,7 +106,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     result = raw_pointer_type;
     Out = Unit {0};
     value = λ _. ptr target;
-    post = λ _. specs.room_for specs.raw_pointer_type link ⋆ specs.maybe_pass guest;
+    post = λ _. specs.rom_for specs.raw_pointer_type link ⋆ specs.maybe_pass guest;
   }
 
   abbrev pub mapping_map : (spare : Pointer) (size : ℕ) → Spec
@@ -125,7 +125,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   page_init p bin =
       giving nothing_much
         [ (raw_pointer_type, ptr (specs.page_at p)),
-          (usize_type, a_usize (specs.room_in p.segment p.index)),
+          (usize_type, a_usize (specs.rom_in p.segment p.index)),
           (usize_type, a_usize p.block_size),
           (usize_type, a_usize bin) ]
         (specs.blank p.segment p.index) λ _. specs.started p.segment p.index bin
@@ -174,7 +174,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   segment_unmap e =
       giving nothing_much
         [ (raw_pointer_type, ptr (specs.header_of e.segment)) ]
-        (specs.loose e) λ _. specs.unmapped e.segment
+        (specs.lose e) λ _. specs.unmapped e.segment
 
   abbrev pub segment_of : (inside : Pointer) → Spec
   segment_of inside = record {
@@ -215,9 +215,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   segment_is_filled e = record {
     arguments = [ (raw_pointer_type, ptr (specs.header_of e.segment)) ];
     pre = specs.segment e;
-    result = bool_type;
-    Out = (result : Bool) × ((result ≡ true) ↔ (specs.used_pages e ≡ e.segment.page_count));
-    value = λ o. Value.bool o.0;
+    result = bol_type;
+    Out = (result : Bol) × ((result ≡ true) ↔ (specs.used_pages e ≡ e.segment.page_count));
+    value = λ o. Value.bol o.0;
     post = λ _. specs.segment e;
   }
 
@@ -306,12 +306,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (specs.state h specs.running)
         λ result. specs.state h specs.running ⋆ specs.maybe_block result size
 
-  abbrev pub local_add_page : (h : specs.Local) (bin : ℕ) (is_first : Bool) → Spec
+  abbrev pub local_add_page : (h : specs.Local) (bin : ℕ) (is_first : Bol) → Spec
   local_add_page h bin is_first =
       giving a_pointer
         [ (raw_pointer_type, ptr (specs.local_at h)),
           (usize_type, a_usize bin),
-          (bool_type, Value.bool is_first) ]
+          (bol_type, Value.bol is_first) ]
         (specs.state h specs.running) λ result. specs.maybe_new_page h bin result
 
   abbrev pub local_fill_segment : (h : specs.Local) (e : specs.Entry) (block_size : ℕ) (bin : ℕ)
@@ -322,7 +322,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           (raw_pointer_type, ptr (specs.header_of e.segment)),
           (usize_type, a_usize block_size),
           (usize_type, a_usize bin) ]
-        (specs.state_without h specs.running [ e ] ⋆ specs.loose e)
+        (specs.state_without h specs.running [ e ] ⋆ specs.lose e)
         λ result. specs.new_page h block_size bin result
 
   abbrev pub local_queue_of : (h : specs.Local) (e : specs.Entry) → Spec
@@ -401,10 +401,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (specs.focused_at h phase specs.full p at ⋆ specs.known p ⋆ specs.full_page h p)
         λ _. specs.requeued h phase p (specs.without at specs.full)
 
-  abbrev pub local_free_empty_pages : (h : specs.Local) (keeps_last : Bool) → Spec
+  abbrev pub local_free_empty_pages : (h : specs.Local) (keeps_last : Bol) → Spec
   local_free_empty_pages h keeps_last =
       giving a_size
-        [ (raw_pointer_type, ptr (specs.local_at h)), (bool_type, Value.bool keeps_last) ]
+        [ (raw_pointer_type, ptr (specs.local_at h)), (bol_type, Value.bol keeps_last) ]
         (specs.state h specs.running) λ _. specs.state h specs.running
 
   abbrev pub local_trim : (h : specs.Local) → Spec

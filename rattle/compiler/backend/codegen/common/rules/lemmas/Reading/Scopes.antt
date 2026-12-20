@@ -6,7 +6,7 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌^◌, ◌≤◌
 from Rattle.o3_interface.specs.Lowered use MirState, Points
 from Rattle.o3_rules.specs.Lemmas.Calls.Many use still_sent
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved
 from Rattle.o3_rules.specs.Lemmas.Machine.Storage use
     AreFree, HasAllocated, HasChanged, HasFreed, IsVacant, KeepsBytes, by_emptying, by_filling
 from Rattle.o3_rules.specs.Lemmas.Reading.Following use
@@ -30,25 +30,25 @@ from RattleDenotation.Expressions use Locals, begin_storage, end_storage, update
 from RattleDenotation.Operations use Call, Op, on_memory
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Frames use Frame, storage_frame
-from RattleFunction.Proofs.Blocks use by_equality, by_test
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Blocks use by_equality, by_test
+from RattleFunction.Profs.Frame use
     Slots, grows_transitive, stays_encoded, with_slot, with_slot_elsewhere, with_slot_here
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use overlap, range
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.MemoryOp use allocate_stack, free_stack
 from RattleLanguage.Options use only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Body, Local, Ty, with_storage
 from RattleLanguage.Value use BlockId, Pointer, Value, ptr
 from RattleMachine.Thread use Computation, Thread, at_node
 from RattleMemory.Memory use Block, pointer_into
 from RattleTrees.Node use op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, pure-bind, root-node
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use Tree, pure, ◌>>=◌
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -276,13 +276,13 @@ mod _ {it : Reader} {scope : Scope} {targets : List ℕ} {loans : Flow → Loans
               goes = λ is_running.
                   by_emptying it.call points false false final _ last.slots given layout.size id
                     next it.call.site.callers
-                    (is_running ∙ ap (λ n. at_node n it.call.site.callers) (root-node waiting)) refl
+                    (is_running ∙ ap (λ n. at_node n it.call.site.callers) (rot-node waiting)) refl
                     (steady it settled_last).is_laid_out is_placed
                     (still_visible it.call given is_later.memory allocated.may_follow)
                     allocated.is_new.1
                     λ after freed keeps free.
                       let dropped : after.frames ≡ drop 1 final.frames =
-                        freed.changed.frames ∙ rw (is_running, root-node waiting) refl in
+                        freed.changed.frames ∙ rw (is_running, rot-node waiting) refl in
                       let as_before : after.frames ≡ now.frames =
                         dropped
                         ∙ ap (drop 1) ((steady it settled_last).has_frames ∙ is_later.frames)
@@ -360,12 +360,12 @@ mod _ {it : Reader} {scope : Scope} {targets : List ℕ} {loans : Flow → Loans
         (record {
           goes = λ is_running.
               by_filling it.call layout.size layout.align address next it.call.site.callers
-                (is_running ∙ ap (λ n. at_node n it.call.site.callers) (root-node waiting))
+                (is_running ∙ ap (λ n. at_node n it.call.site.callers) (rot-node waiting))
                 (steady it settled).is_laid_out is_aligned is_placed is_apart
                 λ id later allocated. having_moved it.call.frame it.call.mid _ true false (
                   (as_tree (pure-bind (ptr (pointer_into id address)) λ v. inside v >>= rest) (
                       runs_inside id later _ allocated from
-                        (allocated.changed.frames ∙ rw (is_running, root-node waiting) refl)
+                        (allocated.changed.frames ∙ rw (is_running, rot-node waiting) refl)
                         enters)).goes
                     allocated.changed.thread);
         })

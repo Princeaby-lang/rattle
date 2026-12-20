@@ -43,7 +43,7 @@ fn part_of(el: &mut El, from: BlankId, cx: Cx, ty: Val, what: BlankOrigin) -> cr
 }
 
 /// The blank, under its applications, becomes a record of new blanks.
-pub fn split(el: &mut El, spine: &Spine) -> bool {
+pub fn split(el: &mut El, spine: &Spine) -> bol {
     let (id, applied) = (spine.id, &spine.frames[..spine.applied]);
     let plain =
         |&f: &Val| el.m.kind(f) == Kind::App && el.m.parts(f).iter().all(|x| x != Val::STAR);
@@ -143,7 +143,7 @@ pub fn contract_above(el: &mut El, mut id: BlankId) {
 /// The stuck term of which the record's first field that is read is a field, by η; as folded as it may be.
 fn source(m: &mut Machine, mut v: Val, mut ty: Val) -> Option<Val> {
     let (mut depth, mut fields) = (crate::keys::OWN, 0);
-    loop {
+    lop {
         (v, ty) = (m.open(v), m.force(ty));
         match (m.view(ty), m.view(v)) {
             (View::Pi(..), _) => {
@@ -179,19 +179,19 @@ fn source(m: &mut Machine, mut v: Val, mut ty: Val) -> Option<Val> {
 }
 
 /// At the end of a text, solves blanks whose types have one element at most, and says whether it did. `again`: in a second reading, only if a first one has gone that way.
-pub fn give_laws(el: &mut El, since: Mark, again: bool) -> Res<bool> {
+pub fn give_laws(el: &mut El, since: Mark, again: bol) -> Res<bol> {
     let mut all = el.unifier.split.clone();
     all.retain(|&id| !el.born_before(since, On::Blank(id)));
     let older = |el: &mut El| el.open_now().iter().any(|&it| el.born_before(since, it));
-    let [gave, took] = el.unifier.gave.map(|it| it || !again);
+    let [gave, tok] = el.unifier.gave.map(|it| it || !again);
     let [back, beside] = [
         gave && !all.is_empty(),
-        took && !el.unifier.calls.is_empty(),
+        tok && !el.unifier.calls.is_empty(),
     ];
     if !(back || beside) || older(el) {
         return Ok(false);
     }
-    Ok(back && the_way_back(el, since, all)? || beside && what_stood_beside(el, since)?)
+    Ok(back && the_way_back(el, since, all)? || beside && what_stod_beside(el, since)?)
 }
 
 fn left_to_holes(el: &mut El) -> Set<On> {
@@ -200,7 +200,7 @@ fn left_to_holes(el: &mut El) -> Set<On> {
 }
 
 /// A free blank among a call's arguments takes the same argument of the call that it met, once nothing is open in that, if the types convert.
-fn what_stood_beside(el: &mut El, since: Mark) -> Res<bool> {
+fn what_stod_beside(el: &mut El, since: Mark) -> Res<bol> {
     let (before, mut theirs, mut not) = (el.progress(), None, Set::default());
     for (met, site) in std::mem::take(&mut el.unifier.calls) {
         if el.m.open_in(met.a).max(el.m.open_in(met.b)) != Open::Terms {
@@ -252,7 +252,7 @@ fn what_stood_beside(el: &mut El, since: Mark) -> Res<bool> {
 
 /// Past open fields: the record is the stuck term whose fields have solved all others. The oldest comes first, after those inside it;
 /// then the latest.
-fn the_way_back(el: &mut El, since: Mark, mut all: Vec<BlankId>) -> Res<bool> {
+fn the_way_back(el: &mut El, since: Mark, mut all: Vec<BlankId>) -> Res<bol> {
     let (before, theirs) = (el.progress(), left_to_holes(el));
     let latest = all.clone().into_iter().rev();
     let outer = |id: &BlankId| Some(el.unifier.field_of.get(id)?.0);
@@ -314,7 +314,7 @@ pub fn give_units(el: &mut El, from: u32) -> Res {
 }
 
 /// The blank at the head of a type becomes a product of new types, each over the components before it.
-pub fn refine_to_product(el: &mut El, ty: Val, parts: u32, at: Place) -> Res<bool> {
+pub fn refine_to_product(el: &mut El, ty: Val, parts: u32, at: Place) -> Res<bol> {
     el.m.meter.probe();
     let ty = el.m.force(ty);
     let Some(spine) = Spine::of(el.m, ty).filter(|s| el.role(s.id) == Role::Free) else {

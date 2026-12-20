@@ -110,7 +110,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : (i : 𝕀) → ℕ → ℕ\nt = λ i (x : [ i = 0 ]). zero\n",
         "t",
-        r#"{"code":"binder-annotated-as-a-proof"}"#,
+        r#"{"code":"binder-annotated-as-a-prof"}"#,
     ),
     (
         "t : ℕ\nt = let p = 𝕀 in zero\n",
@@ -140,7 +140,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : (i : 𝕀) → ℕ → [ i = 0 ]\nt = λ i n. zero\n",
         "t",
-        r#"{"code":"codomain-of-a-function-type","codomain_is":{"form":"proofs"}}"#,
+        r#"{"code":"codomain-of-a-function-type","codomain_is":{"form":"profs"}}"#,
     ),
     (
         "t : 𝕀 → ℕ\nt i = let p = (i = 0) in zero\n",
@@ -220,17 +220,17 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : ℕ\nt = suc\n",
         "t",
-        r#"{"bound":[],"code":"constructor-given-too-few-arguments","constructor":"suc = scratch.T.suc","counts":{"fields":1,"implicit_left_out":0},"written":0}"#,
+        r#"{"bound":[],"code":"constructor-given-to-few-arguments","constructor":"suc = scratch.T.suc","counts":{"fields":1,"implicit_left_out":0},"written":0}"#,
     ),
     (
         "data P : Type 0 where\n  mk : ℕ → ℕ → ℕ → P\n\nt : (a : ℕ) → P\nt = mk zero\n",
         "t",
-        r#"{"bound":["a"],"code":"constructor-given-too-few-arguments","constructor":"mk = scratch.T.mk","counts":{"fields":3,"implicit_left_out":0},"written":1}"#,
+        r#"{"bound":["a"],"code":"constructor-given-to-few-arguments","constructor":"mk = scratch.T.mk","counts":{"fields":3,"implicit_left_out":0},"written":1}"#,
     ),
     (
         "data W : ℕ → Type 0 where\n  mk : {k : ℕ} → ℕ → ℕ → W k\n\nt : W zero\nt = mk zero\n",
         "t",
-        r#"{"bound":[],"code":"constructor-given-too-few-arguments","constructor":"mk = scratch.T.mk","counts":{"fields":3,"implicit_left_out":1},"written":1}"#,
+        r#"{"bound":[],"code":"constructor-given-to-few-arguments","constructor":"mk = scratch.T.mk","counts":{"fields":3,"implicit_left_out":1},"written":1}"#,
     ),
     (
         "data Bin : Type 0 where\n  zero : Bin\n\nt : ℕ\nt = let p = zero in zero\n",
@@ -280,7 +280,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "q : (i j : 𝕀) → ℕ [ ]\nq = λ i j. zero\n\nt : 𝕀 → ℕ\nt i = q i\n",
         "t",
-        r#"{"actual":"(i' j : 𝕀) → ℕ [ ]","arity":2,"code":"cube-applied-to-too-few-dimensions","given":1,"reason":0}"#,
+        r#"{"actual":"(i' j : 𝕀) → ℕ [ ]","arity":2,"code":"cube-applied-to-to-few-dimensions","given":1,"reason":0}"#,
     ),
     (
         "data D : Type 0 where\n  mk : Missing → D\n\nt : ℕ\nt = let p = mk in zero\n",
@@ -378,9 +378,9 @@ const ROWS: &[(&str, &str, &str)] = &[
         r#"{"code":"empty-system-as-a-type"}"#,
     ),
     (
-        "data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nu : (i j : 𝕀) → S¹ [ ]\nu = loop\n",
+        "data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nu : (i j : 𝕀) → S¹ [ ]\nu = lop\n",
         "u",
-        r#"{"code":"expected-type-binds-more-than-the-constructor-takes","constructor":"loop","has":"S¹","reaching":"S¹","reason":0,"remaining":1}"#,
+        r#"{"code":"expected-type-binds-more-than-the-constructor-takes","constructor":"lop","has":"S¹","reaching":"S¹","reason":0,"remaining":1}"#,
     ),
     (
         "record R : Type 0 where\n  a : ℕ\n\nt : R\nt = record { a = zero ; a = zero }\n",
@@ -515,7 +515,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : (i j : 𝕀) → ℕ [ ]\nt = λ i. zero\n",
         "t",
-        r#"{"arity":2,"binds":1,"code":"lambda-binds-too-few-dimensions","expected":"(i j : 𝕀) → ℕ [ ]","reason":0}"#,
+        r#"{"arity":2,"binds":1,"code":"lambda-binds-to-few-dimensions","expected":"(i j : 𝕀) → ℕ [ ]","reason":0}"#,
     ),
     (
         "t : 𝕀 → ℕ\nt i = let s : 𝕀 = i in zero\n",
@@ -693,7 +693,7 @@ const ROWS: &[(&str, &str, &str)] = &[
         r#"{"code":"not-admitted","item":"L"}"#,
     ),
     (
-        "data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nt : Type 1\nt = let p = S¹.NoConfusion in Type 0\n",
+        "data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nt : Type 1\nt = let p = S¹.NoConfusion in Type 0\n",
         "t",
         r#"{"code":"nothing-is-derived-for-the-sort","sort":"S¹","why":{"not_yet_data":"why-nothing-is-derived"}}"#,
     ),
@@ -715,7 +715,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : ℕ\nt = 1000000\n",
         "t",
-        r#"{"at":"ℕ","code":"numeral-too-large","digits":"1000000","most":700000}"#,
+        r#"{"at":"ℕ","code":"numeral-to-large","digits":"1000000","most":700000}"#,
     ),
     (
         "mod _ (r : ℕ) where\n  open r use x\n\n  kept : ℕ\n  kept = zero\n",
@@ -813,7 +813,7 @@ const ROWS: &[(&str, &str, &str)] = &[
         r#"{"code":"point-constructor-at-a-path","constructor":"zero","may_be_mapped":false,"of":"ℕ","reason":0}"#,
     ),
     (
-        "data Bool : Type 0 where\n  true false : Bool\n\ndata Pair (A B : Type 0) : Type 0 where\n  pair : A → B → Pair A B\n\nabbrev keepI : {T : Type 0} → (𝕀 → T) → T\nkeepI l = l 0\n\nabbrev r2 : ℕ\nr2 = let x = keepI (pair true) in zero\n",
+        "data Bol : Type 0 where\n  true false : Bol\n\ndata Pair (A B : Type 0) : Type 0 where\n  pair : A → B → Pair A B\n\nabbrev keepI : {T : Type 0} → (𝕀 → T) → T\nkeepI l = l 0\n\nabbrev r2 : ℕ\nr2 = let x = keepI (pair true) in zero\n",
         "r2",
         r#"{"binders":1,"code":"point-constructor-at-a-type-ending-in-a-path","constructor":"pair","expected":"𝕀 → ?0","reason":1}"#,
     ),
@@ -855,7 +855,7 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : (i : 𝕀) → (o : [ i = 0 ]) → ℕ\nt = λ i. zero\n",
         "t",
-        r#"{"code":"proof-of-a-cofibration-named","domain":"[ i = 0 ]","name":"o"}"#,
+        r#"{"code":"prof-of-a-cofibration-named","domain":"[ i = 0 ]","name":"o"}"#,
     ),
     (
         "abbrev id : {A : Type 0} → A → A\nid a = a\n\nt : ℕ\nt = let p = id \"abc\" in zero\n",
@@ -965,17 +965,17 @@ const ROWS: &[(&str, &str, &str)] = &[
     (
         "t : ℕ\nt = let p = suc zero zero in zero\n",
         "t",
-        r#"{"code":"too-many-arguments-for-a-constructor","constructor":"suc","explicit_fields":1,"written":2}"#,
+        r#"{"code":"to-many-arguments-for-a-constructor","constructor":"suc","explicit_fields":1,"written":2}"#,
     ),
     (
         "data Vec (A : Type 0) : ℕ → Type 0 where\n  vnil : Vec A zero\n  vcons : {n : ℕ} → A → Vec A n → Vec A (suc n)\n\nt : Vec ℕ (suc zero)\nt = vcons zero vnil zero\n",
         "t",
-        r#"{"code":"too-many-arguments-for-this-constructor","fields":3,"implicit_left_out":1,"written":3}"#,
+        r#"{"code":"to-many-arguments-for-this-constructor","fields":3,"implicit_left_out":1,"written":3}"#,
     ),
     (
         "t : ℕ\nt = suc zero zero\n",
         "t",
-        r#"{"code":"too-many-arguments-for-this-constructor","fields":1,"implicit_left_out":0,"written":2}"#,
+        r#"{"code":"to-many-arguments-for-this-constructor","fields":1,"implicit_left_out":0,"written":2}"#,
     ),
     (
         "record R : Type 0 where\n  a : ℕ\n  b : ℕ\n\nt : R\nt = (zero , zero)\n",
@@ -1038,7 +1038,7 @@ const ROWS: &[(&str, &str, &str)] = &[
         r#"{"code":"type-of-a-field-mentions-the-declaration"}"#,
     ),
     (
-        "data S¹ : Type 0 where\n  base : S¹\n  loop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nu : S¹\nu = loop\n",
+        "data S¹ : Type 0 where\n  base : S¹\n  lop : (i : 𝕀) → S¹ [ i = 0 ↦ base | i = 1 ↦ base ]\n\nu : S¹\nu = lop\n",
         "u",
         r#"{"actual":"𝕀 → S¹","code":"type-of-a-path-constructor-application","expected":"S¹","reason":0,"short_of_arguments":true}"#,
     ),

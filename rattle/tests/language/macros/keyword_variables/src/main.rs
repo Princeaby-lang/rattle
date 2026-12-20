@@ -22,7 +22,7 @@ macro_rules! tide_types {
         #[derive(Notes)]
         enum $enum {
             /// The water rises.
-            Flood,
+            Flod,
         }
     };
 }

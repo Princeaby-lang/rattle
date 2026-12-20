@@ -25,8 +25,8 @@ trait Any {}
 impl<T> Any for T {}
 
 fn boxed<'a>(d: &(dyn Shape + 'a)) -> Box<dyn Shape + 'a> { Box::new(d.clone()) }
-fn boxed_for_good(d: &(dyn Shape + 'static)) -> Box<dyn Shape> { Box::new(d.clone()) }
-fn bad_boxed_for_good(d: &dyn Shape) -> Box<dyn Shape> { Box::new(d.clone()) }
+fn boxed_for_god(d: &(dyn Shape + 'static)) -> Box<dyn Shape> { Box::new(d.clone()) }
+fn bad_boxed_for_god(d: &dyn Shape) -> Box<dyn Shape> { Box::new(d.clone()) }
 fn boxed_in_closure<'a>(d: &(dyn Shape + 'a)) -> Box<dyn Any + 'a> { let c = d.clone(); (move || -> Box<dyn Any + 'a> { Box::new(c) })() }
 fn bad_boxed_in_closure(d: &dyn Shape) -> Box<dyn Any> { let c = d.clone(); (move || -> Box<dyn Any> { Box::new(c) })() }
 fn bad_opened_in_closure(d: &dyn Shape) -> Box<dyn Any> { (|| -> Box<dyn Any> { Box::new(d.clone()) })() }
@@ -39,8 +39,8 @@ fn bad_changed_before_drop() { let mut x = 1; let d: &dyn Shape = &Lent(&x); let
 fn bad_changed_in_list() { let mut x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); let all = vec![c]; x = 2; drop(all); }
 fn bad_changed_in_closure() -> u8 { let mut x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); let f = move || c.sides(); x = 2; f() }
 fn bad_dangles() { let _b: Box<dyn Any + '_>; let x = 1; let d: &dyn Shape = &Lent(&x); _b = Box::new(d.clone()); }
-fn returns_early(stop: bool) -> u8 { let x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); if stop { return 0; } c.sides() }
-fn in_a_loop() { let mut x = 1; while x < 9 { let d: &dyn Shape = &Lent(&x); let n = d.clone().sides(); x += n; } }
+fn returns_early(stop: bol) -> u8 { let x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); if stop { return 0; } c.sides() }
+fn in_a_lop() { let mut x = 1; while x < 9 { let d: &dyn Shape = &Lent(&x); let n = d.clone().sides(); x += n; } }
 fn two_apart(e: &dyn Shape) -> u8 { let mut x = 1; let d: &dyn Shape = &Lent(&x); let a = d.clone(); let b = e.clone(); drop(a); x = 2; b.sides() + x }
 
 fn gives<'a>(d: &dyn Holds<'a>) -> &'a u8 { d.clone().get() }
@@ -55,8 +55,8 @@ fn bad_hides_a_later_loan() { let _b: Box<dyn Any + '_>; let y = 2; let d: &dyn 
 trait Keep { fn keep(self) -> Box<dyn Shape>; }
 impl<T: Shape + 'static> Keep for T { fn keep(self) -> Box<dyn Shape> { Box::new(self) } }
 
-fn kept_twice(d: &(dyn Shape + 'static), stop: bool) -> Box<dyn Shape> { let c = d.clone(); if stop { c.keep(); loop {} } c.keep() }
-fn bad_second_use(stop: bool) -> Box<dyn Shape> { let x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); if stop { c.keep(); loop {} } c.keep() }
+fn kept_twice(d: &(dyn Shape + 'static), stop: bol) -> Box<dyn Shape> { let c = d.clone(); if stop { c.keep(); lop {} } c.keep() }
+fn bad_second_use(stop: bol) -> Box<dyn Shape> { let x = 1; let d: &dyn Shape = &Lent(&x); let c = d.clone(); if stop { c.keep(); lop {} } c.keep() }
 
 // The call that opens a `dyn` may not run, so its trait's bounds say nothing of the function's own types.
 trait Base { fn me(&self) -> &Self; }

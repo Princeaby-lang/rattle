@@ -18,7 +18,7 @@ from mathlib.Core.GetElem use Array-has_get_elem, get_elem, ◌⟬◌⟭'◌, �
 from mathlib.Core.Prelude use ByteArray, Nat-has_min, UInt8, UInt8-coded
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    El, List, ap, ap_proof, ap₂, by_em, enc, law, max, min, or_inr, refl, suc, sym, zero, ℕ, -◌,
+    El, List, ap, ap_prof, ap₂, by_em, enc, law, max, min, or_inr, refl, suc, sym, zero, ℕ, -◌,
     ◌++◌, ◌+◌, ◌-◌, ◌<ᵖ◌, ◌<◌, ◌↔◌, ◌∙◌, ◌≡◌, ◌≤ᵖ◌, ◌≤◌
 from mathlib.Solve.Omega use nat_arith
 from std.List use [], ◌∷◌
@@ -27,7 +27,7 @@ mod Arith where
   pub from mathlib.Solve.Omega.Arith use le_in, le_out
 mod Array where
   pub from mathlib.Core.Data.Array.Basic.Array use ext
-  pub from mathlib.Core.Data.Array.Bootstrap.Array use
+  pub from mathlib.Core.Data.Array.Botstrap.Array use
       append-empty, append_assoc, empty-append, to_list-append
   pub from mathlib.Core.Data.Array.Extract.Array use
       extract-append, extract-append-extract, extract-eq-empty_iff, extract-eq-empty_of_le,
@@ -39,15 +39,15 @@ mod Array where
   pub from mathlib.Core.Prelude.Array use extract, size
 pub mod ByteArray where
   pub from mathlib.Core.Data.ByteArray.Basic.ByteArray use ext_iff, has_get_elem
-  pub from mathlib.Core.Data.ByteArray.Bootstrap.ByteArray use ext, to_list-data-append'
+  pub from mathlib.Core.Data.ByteArray.Botstrap.ByteArray use ext, to_list-data-append'
   pub from mathlib.Core.Prelude.ByteArray use empty, push, size
   unfoldable pub from mathlib.Core.Data.ByteArray.Basic.ByteArray use copy_slice, extract
 pub mod List where
-  pub from mathlib.Core.Data.ByteArray.Bootstrap.List use to_byte_array-append'
+  pub from mathlib.Core.Data.ByteArray.Botstrap.List use to_byte_array-append'
   pub from mathlib.Core.Data.List.Lemmas.List use length-eq-zero_iff
   pub from mathlib.Core.Data.List.ToArray.List use append-to_array, push-append-to_array
   pub from mathlib.Core.Prelude.List use
-      cons-at, length, nil-at, to_array, to_byte_array, to_byte_array-loop
+      cons-at, length, nil-at, to_array, to_byte_array, to_byte_array-lop
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use
       add-sub_cancel_left, le-add_right, sub-le-sub_right, sub_self, zero-add
@@ -88,7 +88,7 @@ pub mod List where
   pub data-to_byte_array : {l : List UInt8} → (to_byte_array l).data' ≡ to_array l
   data-to_byte_array {l} = go l ByteArray.empty ∙ append-to_array [] l
     where
-      go : (a : List UInt8) (b : ByteArray) → (to_byte_array-loop a b).data' ≡ b.data' ++ to_array a
+      go : (a : List UInt8) (b : ByteArray) → (to_byte_array-lop a b).data' ≡ b.data' ++ to_array a
       go [] b = sym Array.append-empty
       go (x ∷ xs) b = go xs (ByteArray.push b x) ∙ push-append-to_array
 
@@ -117,7 +117,7 @@ pub mod ByteArray where
           ≡ get_elem {valid = λ xs i. i <ᵖ size xs} a i hlt
     get_elem-append_left hlt =
         simp
-          (ap_proof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-append {l = a} {l' = b})
+          (ap_prof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-append {l = a} {l' = b})
             h)
           (rw (Array.get_elem-append_left {ys = b.data'} {h = rw (← data-append) h} hlt))
 
@@ -131,7 +131,7 @@ pub mod ByteArray where
               (get_elem-append_right-sub-lt-size hle)
     get_elem-append_right hle =
         simp
-          (ap_proof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-append {l = a} {l' = b})
+          (ap_prof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-append {l = a} {l' = b})
             h)
           (rw (Array.get_elem-append_right {ys = b.data'} {h = rw (← data-append) h} hle) refl)
 
@@ -141,7 +141,7 @@ pub mod List where
         ≡ l ⟬ i ⟭' unfold law in rw size-to_byte_array at h
   get_elem-to_byte_array {l} {i} {h} =
       simp
-        (ap_proof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-to_byte_array {l = l}) h)
+        (ap_prof {P = λ x. i < Array.size x} (λ x p. x ⟬ i ⟭ᵃ' p) (data-to_byte_array {l = l}) h)
         refl
 
 pub mod ByteArray where
@@ -239,7 +239,7 @@ pub mod ByteArray where
         ≡ get_elem {valid = λ xs i. i <ᵖ size xs} b (start + i) (get_elem-extract_aux h)
   get_elem-extract {i} h =
       simp
-        (ap_proof {B = UInt8} {P = λ x. El (i <ᵖ Array.size x)}
+        (ap_prof {B = UInt8} {P = λ x. El (i <ᵖ Array.size x)}
             (λ x p. get_elem {valid = λ y j. j <ᵖ Array.size y} x i p) data-extract h,
           Array.get_elem-extract (rw data-extract at h))
         refl

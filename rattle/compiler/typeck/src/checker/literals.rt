@@ -23,7 +23,7 @@ impl<'src> Checker<'src> {
         &mut self,
         span: Span,
         token: LiteralToken<'src>,
-        is_negative: bool,
+        is_negative: bol,
         expected: Option<Ty>,
     ) -> Expr
         requires { HasAnyTy self.old.cx expected }
@@ -44,13 +44,13 @@ impl<'src> Checker<'src> {
             Ok(Literal::Byte(value)) => {
                 (Digits::Integer(value as u128), "u8", UnknownKind::Integer)
             }
-            Ok(Literal::Bool(_)) if is_negative => {
-                return self.reject(span, Error::WrongOperand(self.cx.boolean()));
+            Ok(Literal::Bol(_)) if is_negative => {
+                return self.reject(span, Error::WrongOperand(self.cx.bolean()));
             }
-            Ok(Literal::Bool(value)) => {
+            Ok(Literal::Bol(value)) => {
                 return self
                     .cx
-                    .add(ExprKind::Constant(value as u64), self.cx.boolean(), span);
+                    .add(ExprKind::Constant(value as u64), self.cx.bolean(), span);
             }
             Ok(it @ (Literal::String(_) | Literal::RawString(_))) if !is_negative => {
                 return self.string(span, it, Some(LangItem::RefStr));
@@ -196,7 +196,7 @@ impl<'src> Checker<'src> {
         None
     }
 
-    fn has_open_number(&self, types: &[Ty]) -> bool
+    fn has_open_number(&self, types: &[Ty]) -> bol
         requires { HasTys self.now.cx types.now }
     {
         self.cx.any_part(types, |part| {
@@ -219,7 +219,7 @@ impl<'src> Checker<'src> {
 
     /// Whether it gives a number of open type to an item whose header may rest on an impl, where a
     /// guess would take an assumption. No goal stands for that impl.
-    fn gives_open_number(&self, expr: Expr) -> bool
+    fn gives_open_number(&self, expr: Expr) -> bol
         requires { HasExpr self.now.cx expr }
     {
         if let ExprKind::Call(Callee::Item(id, run) | Callee::Dyn(id, run), _)
@@ -234,7 +234,7 @@ impl<'src> Checker<'src> {
         self.holds_open_number(&[self.cx.ty(expr)])
     }
 
-    fn holds_open_number(&self, types: &[Ty]) -> bool
+    fn holds_open_number(&self, types: &[Ty]) -> bol
         requires { HasTys self.now.cx types.now }
     {
         self.cx.any_part(types, |part| match self.cx.head(part) {
@@ -246,7 +246,7 @@ impl<'src> Checker<'src> {
     }
 
     /// No header in the library rests on such an impl.
-    fn takes_open_number(&self, id: ItemId, arguments: &[Ty]) -> bool
+    fn takes_open_number(&self, id: ItemId, arguments: &[Ty]) -> bol
         requires { HasTys self.now.cx arguments.now }
     {
         if !self.has_open_number(arguments)

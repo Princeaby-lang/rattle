@@ -675,7 +675,7 @@ waits A i c = later (λ d. cap d) c
     assert_eq!(errors, Vec::<String>::new());
 }
 
-/// A pair too waits for its type: where that is not yet determined, the tuple's refusal is one that may wait, and once the rest of the call has told the
+/// A pair to waits for its type: where that is not yet determined, the tuple's refusal is one that may wait, and once the rest of the call has told the
 /// type, and it is a composite one, the pair is read as a box. If nothing tells it, the refusal stands. And a pair is read at a subtype of a composite type.
 #[test]
 fn a_pair_waits_for_a_composite_type_and_is_read_at_a_subtype_of_one() {
@@ -719,7 +719,7 @@ sub A i u = ([ i = 0 ↦ u | i = 1 ↦ u ], coe 1 0 (z. A) u)
 }
 
 /// Each side of a pair is read under its own face alone. Here the side on `j = 0` is a pair itself, at a composite type that is gone where `i = 0`
-/// holds too: read there, it would be refused.
+/// holds to: read there, it would be refused.
 #[test]
 fn a_side_is_read_under_its_own_face_alone() {
     const TEXT: &str = "abbrev C : (A : Type 0) (i : 𝕀) → Type 0
@@ -765,8 +765,8 @@ Contr₁ C = (c : C) × ((x : C) → Path₁ C x c)
 abbrev K : (U : Type 1) (t : U) (c : (b : U) → Contr₁ (Fib₁ (Type 0) U (λ x. t) b)) (i j : 𝕀) → Type 1
 K U t c i j = hcom 1 0 U [ i = 0 ↦ z. V z (Type 0) U (λ x. t , c) | j = 0 ↦ z. V z (Type 0) U (λ x. t , c) ]
 
-abbrev boom : (U : Type 1) (t : U) (c : (b : U) → Contr₁ (Fib₁ (Type 0) U (λ x. t) b)) → ℕ
-boom U t c =
+abbrev bom : (U : Type 1) (t : U) (c : (b : U) → Contr₁ (Fib₁ (Type 0) U (λ x. t) b)) → ℕ
+bom U t c =
   let b : (i j : 𝕀) → K U t c i j = (λ i j. ([ i = 0 ↦ (ℕ → ℕ) | j = 0 ↦ ℕ ], coe 0 1 (z. U) t)) in
   let k : (i : 𝕀) → b i 0 = (λ i. zero) in
   let q : Eq ℕ (k 0 zero) zero = rfl in
@@ -774,10 +774,10 @@ boom U t c =
 ",
         |c| {
             assert!(c.stopped.is_none(), "{:?}", c.stopped);
-            for d in c.decls.iter().filter(|d| d.name != "boom") {
+            for d in c.decls.iter().filter(|d| d.name != "bom") {
                 assert!(d.errors.is_empty(), "{}: {:?}", d.name, d.errors);
             }
-            let d = c.decls.iter().find(|d| d.name == "boom").expect("boom");
+            let d = c.decls.iter().find(|d| d.name == "bom").expect("bom");
             d.errors.iter().map(|e| e.kind.clone()).collect::<Vec<_>>()
         },
     );

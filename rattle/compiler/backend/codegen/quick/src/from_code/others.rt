@@ -33,7 +33,7 @@ ghost { use RattleSpecializer.Code };
 ghost { from RattleSpecializer.Leaves use callee_parts, gap, intrinsic_parts };
 ghost { from native.List use get_or };
 
-use crate::calls::{Callee, by_size, lookups, returning};
+use crate::calls::{Callee, by_size, lokups, returning};
 use crate::data::doubles::NO_DOUBLES;
 use crate::data::{Datum, EMPTY, Form, Type, WORD, memory};
 use crate::from_code::compute::typed;
@@ -53,7 +53,7 @@ pub fn other<level l>(
     it: Instruction,
     ty: Type,
     position: u32,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -113,7 +113,7 @@ where
             lists::arguments(r, s, it, position, 0);
             intrinsics::mul_add_arguments(&mut r.l, ty)
         }
-        Statement::Assign(_, Rvalue::ChooseBits(..)) => {
+        Statement::Assign(_, Rvalue::ChoseBits(..)) => {
             let first = first_scalar(r, s, it);
             typed(&mut r.l, first, ty)
         }
@@ -183,7 +183,7 @@ where
 {
     match function {
         FunctionRef::Function(id, arguments) if arguments.len() == 0 => {
-            let address = lookups::plain_descriptor(&mut r.l, id);
+            let address = lokups::plain_descriptor(&mut r.l, id);
             typed(&mut r.l, WORD.at(address), ty)
         }
         _ => WORD.at(r.l.decline()),
@@ -216,7 +216,7 @@ where
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
     let whole = first_word(r, s, it).at;
-    let size = lookups::size_of_part(&mut r.l, whole, index);
+    let size = lokups::size_of_part(&mut r.l, whole, index);
     typed(&mut r.l, WORD.at(size), ty)
 }
 
@@ -246,7 +246,7 @@ where
     ensures flows { KeepsFlow r.old.l.b r.new.l.b }
 {
     let whole = first_word(r, s, it).at;
-    let align = lookups::align_of_part(&mut r.l, whole, index);
+    let align = lokups::align_of_part(&mut r.l, whole, index);
     typed(&mut r.l, WORD.at(align), ty)
 }
 
@@ -261,7 +261,7 @@ fn signs(s: &Written<'_, '_>, it: Instruction) -> Signs
 }
 
 #[inline(always)]
-fn casts_long(s: &Written<'_, '_>, it: Instruction) -> bool
+fn casts_long(s: &Written<'_, '_>, it: Instruction) -> bol
     requires { MentionsTwo s.now it }
 {
     let signs = signs(s, it);
@@ -355,7 +355,7 @@ fn transmute<level l>(
     ty: Type,
     position: u32,
     types: (Ty, Ty),
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -493,7 +493,7 @@ fn call<level l>(
     ty: Type,
     position: u32,
     callee: FunctionRef<'_>,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -519,27 +519,27 @@ where
         FunctionRef::Indirect(_) => first_word(r, s, it).at,
         FunctionRef::Method(GenericArg::FromTable(_), _, index, more) if more.len() == 0 => {
             let table = first_word(r, s, it).at;
-            lookups::method(&mut r.l, table, index)
+            lokups::method(&mut r.l, table, index)
         }
         FunctionRef::Method(GenericArg::TablePart(_, part), _, index, more) if more.len() == 0 => {
             let whole = first_word(r, s, it).at;
-            lookups::method_of_part(&mut r.l, whole, part, index)
+            lokups::method_of_part(&mut r.l, whole, part, index)
         }
         FunctionRef::IndirectC(_) => return call_code(r, s, it, ty, position),
         _ => return (WORD.at(r.l.decline()), false),
     };
     lists::arguments(r, s, it, position, 1);
-    let room = lists::room_for_result(r, s, ty, position);
+    let rom = lists::rom_for_result(r, s, ty, position);
     let doubles = values::doubles(r, it.ty);
     let value = calls::call(
         &mut r.l,
         Callee::Descriptor(descriptor),
         ty,
         by_size(ty),
-        room,
+        rom,
         doubles,
     );
-    (value, room != ANY)
+    (value, rom != ANY)
 }
 
 fn call_code<level l>(
@@ -548,7 +548,7 @@ fn call_code<level l>(
     it: Instruction,
     ty: Type,
     position: u32,
-) -> (Datum, bool)
+) -> (Datum, bol)
 where
     l >= 1,
     logic l
@@ -570,16 +570,16 @@ where
 {
     let code = first_word(r, s, it).at;
     lists::arguments(r, s, it, position, 1);
-    let room = lists::room_for_result(r, s, ty, position);
+    let rom = lists::rom_for_result(r, s, ty, position);
     let value = calls::call(
         &mut r.l,
         Callee::Code(code),
         ty,
         returning(ty),
-        room,
+        rom,
         NO_DOUBLES,
     );
-    (value, room != ANY)
+    (value, rom != ANY)
 }
 
 fn first_scalar<level l>(r: &mut Reader, s: &mut Written<'_, '_>, it: Instruction) -> Datum

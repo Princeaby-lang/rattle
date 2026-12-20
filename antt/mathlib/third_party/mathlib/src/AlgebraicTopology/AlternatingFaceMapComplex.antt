@@ -15,12 +15,12 @@
 -- is also constructed.
 --
 -- We also construct the natural transformation
--- `inclusion_of_moore_complex : normalized_moore_complex A ⟶ alternating_face_map_complex A`
+-- `inclusion_of_more_complex : normalized_more_complex A ⟶ alternating_face_map_complex A`
 -- when `A` is an abelian category.
 --
 -- ## References
 -- * https://stacks.math.columbia.edu/tag/0194
--- * https://ncatlab.org/nlab/show/Moore+complex
+-- * https://ncatlab.org/nlab/show/More+complex
 
 from mathlib.Algebra.Arithmetic.Int use ℤ#
 from mathlib.Algebra.BigOperators.Group.Finset.Defs use ∑∈, ∑◌
@@ -48,8 +48,8 @@ use mathlib.Algebra.Homology.HomologicalComplex.CochainComplex
 from mathlib.Algebra.Module.Defs use neg-smul
 from mathlib.Algebra.Ring.Defs use Distrib-to_mul, Ring-to_semiring, Semiring-to_monoid
 from mathlib.Algebra.Ring.Int.Defs use Int-comm_ring
-from mathlib.AlgebraicTopology.MooreComplex use normalized_moore_complex
-use mathlib.AlgebraicTopology.MooreComplex.NormalizedMooreComplex
+from mathlib.AlgebraicTopology.MoreComplex use normalized_more_complex
+use mathlib.AlgebraicTopology.MoreComplex.NormalizedMoreComplex
 use mathlib.AlgebraicTopology.SimplexCategory.Basic.SimplexCategory
 from mathlib.AlgebraicTopology.SimplexCategory.Defs use
     SimplexCategory-coded, SimplexCategory-small_category, ⦋◌⦌
@@ -121,7 +121,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use sum-add-sum-compl, sum_congr
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum-neg_distrib, sum_bij
   pub from mathlib.Algebra.BigOperators.Group.Finset.Sigma.Finset use sum-product'
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use compl-filter
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use compl-filter
   pub from mathlib.Data.Finset.Filter.Finset use filter
   pub from mathlib.Data.Fintype.Defs.Finset use mem-filter-univ, mem-univ, univ
   pub from mathlib.Data.Fintype.Prod.Finset use univ-product-univ
@@ -515,22 +515,22 @@ pub mod AlternatingFaceMapComplex where
 
 mod _ {ℓ κ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ, κ} A⦄ ⦃abA : Abelian 𝒜⦄
     (X : SimplicialObject 𝒜) where
-  -- ## Construction of the natural inclusion of the normalized Moore complex
+  -- ## Construction of the natural inclusion of the normalized More complex
 
-  -- The inclusion map of the Moore complex in the alternating face map complex
-  unfoldable pub inclusion_of_moore_complex_map :
-      (normalized_moore_complex 𝒜).obj X
+  -- The inclusion map of the More complex in the alternating face map complex
+  unfoldable pub inclusion_of_more_complex_map :
+      (normalized_more_complex 𝒜).obj X
       ⟶⟨ ChainComplexᶜ 𝒜 ℕ ⟩ (alternating_face_map_complex 𝒜).obj X
-  unfolding AlternatingFaceMapComplex.obj_d NormalizedMooreComplex.obj_d
-  inclusion_of_moore_complex_map =
-      ChainComplex.of_hom (λ n. Subobject.arrow (NormalizedMooreComplex.obj_x X n)) c
+  unfolding AlternatingFaceMapComplex.obj_d NormalizedMoreComplex.obj_d
+  inclusion_of_more_complex_map =
+      ChainComplex.of_hom (λ n. Subobject.arrow (NormalizedMoreComplex.obj_x X n)) c
     where
       z : (i : ℕ) (j : Fin (i + 1))
-          → Subobject.arrow (NormalizedMooreComplex.obj_x X (i + 1))
+          → Subobject.arrow (NormalizedMoreComplex.obj_x X (i + 1))
               ≫ ((- ℤ# 1) ^ (Fin.succ j).val • SimplicialObject.δ X (Fin.succ j))
             ≡ 𝟘
       z i j =
-          rw (Preadditive.comp-zsmul, NormalizedMooreComplex.obj_x-add-one,
+          rw (Preadditive.comp-zsmul, NormalizedMoreComplex.obj_x-add-one,
               ← Subobject.factor_thru-arrow _ _ (
                 Subobject.Finset-inf-arrow-Factors Finset.univ
                   (λ k. kernel_subobject (SimplicialObject.δ X (Fin.succ k))) j
@@ -548,49 +548,49 @@ mod _ {ℓ κ} {A : Type ℓ} ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ, κ} A�
             refl
 
       r : (k : ℕ)
-          → NormalizedMooreComplex.obj_d X k ≫ Subobject.arrow (NormalizedMooreComplex.obj_x X k)
-            ≡ Subobject.arrow (NormalizedMooreComplex.obj_x X (k + 1)) ≫ SimplicialObject.δ X (#' 0)
+          → NormalizedMoreComplex.obj_d X k ≫ Subobject.arrow (NormalizedMoreComplex.obj_x X k)
+            ≡ Subobject.arrow (NormalizedMoreComplex.obj_x X (k + 1)) ≫ SimplicialObject.δ X (#' 0)
       r zero = rw (Category.assoc, Category.assoc, IsIso.inv-hom-id, Category.comp-id) refl
       r (suc k) = Subobject.factor_thru-arrow _ _ _
 
       c : (i : ℕ)
-          → Subobject.arrow (NormalizedMooreComplex.obj_x X (i + 1))
+          → Subobject.arrow (NormalizedMoreComplex.obj_x X (i + 1))
               ≫ ((alternating_face_map_complex 𝒜).obj X).d (i + 1) i
-            ≐ ((normalized_moore_complex 𝒜).obj X).d (i + 1) i
-              ≫ Subobject.arrow (NormalizedMooreComplex.obj_x X i)
+            ≐ ((normalized_more_complex 𝒜).obj X).d (i + 1) i
+              ≫ Subobject.arrow (NormalizedMoreComplex.obj_x X i)
       c i = in_eq (
           rw (ChainComplex.of_d (λ n. X.obj (⦋ n ⦌ ᵒᵖ₀)) (AlternatingFaceMapComplex.obj_d X) i,
               ChainComplex.of_d
-                (λ n. (Subobject.underlying 𝒜).obj (NormalizedMooreComplex.obj_x X n))
-                (NormalizedMooreComplex.obj_d X) i)
+                (λ n. (Subobject.underlying 𝒜).obj (NormalizedMoreComplex.obj_x X n))
+                (NormalizedMoreComplex.obj_d X) i)
             (g i _ _ (z i) ∙ sym (r i)))
 
-  pub inclusion_of_moore_complex_map-f : (n : ℕ)
-      → (⇓ inclusion_of_moore_complex_map).f n ≡ Subobject.arrow (NormalizedMooreComplex.obj_x X n)
-  unfolding Subobject.arrow Subobject.representative inclusion_of_moore_complex_map
-  inclusion_of_moore_complex_map-f n = refl
+  pub inclusion_of_more_complex_map-f : (n : ℕ)
+      → (⇓ inclusion_of_more_complex_map).f n ≡ Subobject.arrow (NormalizedMoreComplex.obj_x X n)
+  unfolding Subobject.arrow Subobject.representative inclusion_of_more_complex_map
+  inclusion_of_more_complex_map-f n = refl
 
--- The inclusion map of the Moore complex in the alternating face map complex,
+-- The inclusion map of the More complex in the alternating face map complex,
 -- as a natural transformation
-unfoldable pub inclusion_of_moore_complex {ℓ κ} :
+unfoldable pub inclusion_of_more_complex {ℓ κ} :
     {A : Type ℓ} ⦃cA : Coded A⦄ (𝒜 : Category {ℓ, κ} A) ⦃abA : Abelian 𝒜⦄
-    → normalized_moore_complex 𝒜 ⟹ alternating_face_map_complex 𝒜
+    → normalized_more_complex 𝒜 ⟹ alternating_face_map_complex 𝒜
 unfolding AlternatingFaceMapComplex.map CategoryStruct-comp HomologicalComplex.comp
-    NormalizedMooreComplex.map inclusion_of_moore_complex_map
-inclusion_of_moore_complex 𝒜 =
+    NormalizedMoreComplex.map inclusion_of_more_complex_map
+inclusion_of_more_complex 𝒜 =
     let instance i𝒜 = 𝒜 in
     ⇑ (record {
-      app = inclusion_of_moore_complex_map;
+      app = inclusion_of_more_complex_map;
       naturality' =
           in_all₃
             λ X Y f. in_eq (HomologicalComplex.hom_ext _ _ λ i. Subobject.factor_thru-arrow _ _ _);
     })
 
-pub inclusion_of_moore_complex-app {ℓ κ} :
+pub inclusion_of_more_complex-app {ℓ κ} :
     (A : Type ℓ) ⦃cA : Coded A⦄ ⦃𝒜 : Category {ℓ, κ} A⦄ ⦃abA : Abelian 𝒜⦄ (X : SimplicialObject 𝒜)
-    → (⇓ (inclusion_of_moore_complex 𝒜)).app X ≡ inclusion_of_moore_complex_map X
-unfolding inclusion_of_moore_complex inclusion_of_moore_complex_map
-inclusion_of_moore_complex-app A X = refl
+    → (⇓ (inclusion_of_more_complex 𝒜)).app X ≡ inclusion_of_more_complex_map X
+unfolding inclusion_of_more_complex inclusion_of_more_complex_map
+inclusion_of_more_complex-app A X = refl
 
 pub mod AlternatingCofaceMapComplex where
   -- The differential on the alternating coface map complex is the alternate
@@ -659,10 +659,10 @@ mod _ {ℓ κ} (C : Type ℓ) ⦃cC : Coded C⦄ ⦃𝒞 : Category {ℓ, κ} C�
   alternating_coface_map_complex-obj X = refl
 
 -- ── rulesets
-pub ruleset simps = (inclusion_of_moore_complex_map-f, AlternatingFaceMapComplex.obj-d-eq,
+pub ruleset simps = (inclusion_of_more_complex_map-f, AlternatingFaceMapComplex.obj-d-eq,
     alternating_face_map_complex-obj-d, AlternatingFaceMapComplex.ε-app-f-zero,
     alternating_face_map_complex_comp_map_homological_complex_iso-hom-app-f,
-    alternating_face_map_complex-map-f, inclusion_of_moore_complex-app,
+    alternating_face_map_complex-map-f, inclusion_of_more_complex-app,
     AlternatingFaceMapComplex.ε-app-f-succ,
     alternating_face_map_complex_comp_map_homological_complex_iso-inv-app-f,
     AlternatingFaceMapComplex.map-f)

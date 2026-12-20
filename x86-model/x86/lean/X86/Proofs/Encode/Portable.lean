@@ -3,7 +3,7 @@
 module
 
 public import X86.Encode.Portable
-public import X86.Proofs.Encode.Sound
+public import X86.Profs.Encode.Sound
 
 /-! More features keep a form valid, and some form is valid in every variation. -/
 
@@ -47,7 +47,7 @@ theorem meets (x : When) (k : d.cpu.vendor = c.cpu.vendor ∨ c.cpu.vendor = .in
   have := a.apx
   have wide (w b) : wAllows d w b = wAllows c w b := by cases b <;> simp only [wAllows, a.long]
   cases x <;>
-    simp only [Form.meets, a.head, a.long, CpuModel.hasQuirk, Quirk.vendor, Bool.or_eq_true,
+    simp only [Form.meets, a.head, a.long, CpuModel.hasQuirk, Quirk.vendor, Bol.or_eq_true,
       leb_iff] <;> grind
 
 theorem grants (n : Need)
@@ -71,7 +71,7 @@ theorem headValid (h : Head) : headValid c h = true → headValid d h = true := 
 
 theorem valid (l : f.operands.needs.all Need.lasts = true) :
     f.valid c = true → f.valid d = true := by
-  simp only [Form.valid, a.head, Bool.and_eq_true, List.all_eq_true, Option.all_eq_true] at l ⊢
+  simp only [Form.valid, a.head, Bol.and_eq_true, List.all_eq_true, Option.all_eq_true] at l ⊢
   exact fun ⟨⟨⟨⟨⟨⟨⟨p, q⟩, r⟩, s⟩, t⟩, u⟩, v⟩, w⟩ =>
     ⟨⟨⟨⟨⟨⟨⟨a.headValid _ p, fun x m => a.meets x (a.vendor.imp_right (.imp_right fun k =>
         bne_iff_ne.1 (List.all_eq_true.1 k.1 x m))) (q x m)⟩,
@@ -102,7 +102,7 @@ theorem lastingNeeds {n i bs} (a : Above f d c) (m : f ∈ lastingForms i)
   List.mem_filterMap.2
     ⟨f, (List.mem_filter.1 m).1, bytes_of_valid mode (a.valid (List.mem_filter.1 m).2 v) e⟩
 
-abbrev vary (base : Dialect) (v : Vendor) (s : Bool) : Dialect :=
+abbrev vary (base : Dialect) (v : Vendor) (s : Bol) : Dialect :=
   { base with cpu.vendor := v, allSegments := s }
 
 theorem above_variation {base} (x : d.Extends base) : ∃ c ∈ variations base, ∀ f, Above f d c :=
@@ -117,7 +117,7 @@ theorem encodings_of_portable {base i bs} (x : d.Extends base) (m : bs ∈ porta
   obtain ⟨f, m, e⟩ := List.mem_filterMap.1 m
   obtain ⟨e, all⟩ := Option.filter_eq_some_iff.1 e
   obtain ⟨c, k, a⟩ := above_variation x
-  rcases Bool.or_eq_true_iff.1 (List.all_eq_true.1 all c k) with v | o
+  rcases Bol.or_eq_true_iff.1 (List.all_eq_true.1 all c k) with v | o
   · exact lastingNeeds (a f) m v x.codeSize e
   · obtain ⟨g, m, e⟩ := List.mem_filterMap.1 (List.contains_iff_mem.1 o)
     exact lastingNeeds (a g) m (valid_of_bytes e) (a g).more.codeSize e
@@ -126,7 +126,7 @@ theorem portable_of_valid {base i n bs} (width : n ∈ [0, 1, 2]) (m : f ∈ las
     (v : (variations base).all (f.valid ·) = true) (e : f.bytes n base = some bs) :
     bs ∈ portableEncodings base i :=
   List.mem_flatMap.2 ⟨n, width, List.mem_filterMap.2 ⟨f, m, Option.filter_eq_some_iff.2
-    ⟨e, List.all_eq_true.2 fun c k => Bool.or_eq_true_iff.2 (.inl (List.all_eq_true.1 v c k))⟩⟩⟩
+    ⟨e, List.all_eq_true.2 fun c k => Bol.or_eq_true_iff.2 (.inl (List.all_eq_true.1 v c k))⟩⟩⟩
 
 theorem extends_baseline {features} (e : features.all d.cpu.has = true) :
     d.Extends (baseline d.mode features) :=
@@ -154,7 +154,7 @@ theorem Everywhere.portable : Everywhere base i →
     ∃ f ∈ lastingForms i, (portableBytes base i 0 f).isSome := fun ⟨bs, h⟩ => by
   obtain ⟨f, m, l, e⟩ := h base.cpu.vendor base.allSegments
   refine ⟨f, List.mem_filter.2 ⟨m, l⟩, Option.isSome_iff_exists.2 ⟨bs, Option.filter_eq_some_iff.2
-    ⟨e, List.all_eq_true.2 fun c k => Bool.or_eq_true_iff.2 (.inr ?_)⟩⟩⟩
+    ⟨e, List.all_eq_true.2 fun c k => Bol.or_eq_true_iff.2 (.inr ?_)⟩⟩⟩
   obtain ⟨v, -, k⟩ := List.mem_flatMap.1 k
   obtain ⟨s, -, rfl⟩ := List.mem_map.1 k
   obtain ⟨g, m, l, e⟩ := h v s
@@ -163,7 +163,7 @@ theorem Everywhere.portable : Everywhere base i →
 theorem Only.steady (l : Only E f.operands) (e : f.bytes 0 c = some bs) :
     f.operands.needs.all (Need.steady E) := by
   have := valid_of_bytes e
-  have : Encode.marked E f.operands := (Bool.or_eq_true_iff.1 l.marked).resolve_left fun k => by
+  have : Encode.marked E f.operands := (Bol.or_eq_true_iff.1 l.marked).resolve_left fun k => by
     obtain ⟨x, m, k⟩ := List.any_eq_true.1 k
     have : f.grants c x := by simp_all [Form.valid]
     cases x <;> first | cases k; done | cases this
@@ -179,10 +179,10 @@ theorem Only.lasts (l : Only E f.operands) (e : f.bytes 0 c = some bs) (k : !E.c
 theorem spread (l : Only E f.operands) (k : !E.contains .fails && !E.contains .noTrack)
     (n : f.variant.conditions.all (· != .intel)) (e : f.bytes 0 (vary base .intel false) = some bs)
     (v s) : f.operands.needs.all Need.lasts ∧ f.bytes 0 (vary base v s) = some bs :=
-  have ⟨k, t⟩ := Bool.and_eq_true_iff.1 k
+  have ⟨k, t⟩ := Bol.and_eq_true_iff.1 k
   ⟨l.lasts e k, bytes_of_valid extends_vary.codeSize (Above.valid ⟨extends_vary,
     .inr ⟨rfl, n, E, l.steady e⟩, .inr ⟨rfl, l.clear (s := .noTrack) (·.noTrack) false rfl
-      ((Bool.not_eq_true' _).mp t)⟩⟩ (l.lasts e k) (valid_of_bytes e)) e⟩
+      ((Bol.not_eq_true' _).mp t)⟩⟩ (l.lasts e k) (valid_of_bytes e)) e⟩
 
 theorem Everywhere.of (m : f ∈ forms i) (l : Only E f.operands)
     (k : !E.contains .fails && !E.contains .noTrack) (n : f.variant.conditions.all (· != .intel))
@@ -204,7 +204,7 @@ theorem Somewhere.single (h : Somewhere base i) {g} (one : forms i = [g]) (m : f
 theorem Somewhere.skinit (h : Somewhere base (.svm .skinit)) : Everywhere base (.svm .skinit) := by
   obtain ⟨f, m, _, e⟩ := h
     { vary base .intel false with cpu.features := fun x => x == .svmLock || base.cpu.has x }
-    ⟨rfl, id, fun _ e => Bool.or_eq_true_iff.2 (.inr e), Nat.le_refl _, id⟩
+    ⟨rfl, id, fun _ e => Bol.or_eq_true_iff.2 (.inr e), Nat.le_refl _, id⟩
   rcases m with _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩
   · exact .of (.head _) .blank rfl rfl e
   · simpa [Form.valid, join, Operands.merge, needing, Form.grants, Form.meets, CpuModel.has]
@@ -213,7 +213,7 @@ theorem Somewhere.skinit (h : Somewhere base (.svm .skinit)) : Everywhere base (
 theorem Somewhere.tdcall : ¬Somewhere base (.confidential .tdcall) := fun h => by
   obtain ⟨f, m, _, e⟩ := h
     { vary base .intel false with cpu.features := fun x => x == .hypervisor || base.cpu.has x }
-    ⟨rfl, id, fun _ e => Bool.or_eq_true_iff.2 (.inr e), Nat.le_refl _, id⟩
+    ⟨rfl, id, fun _ e => Bol.or_eq_true_iff.2 (.inr e), Nat.le_refl _, id⟩
   rcases m with _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩ <;>
     simpa [Form.valid, join, Operands.merge, needing, Form.grants, Form.meets, CpuModel.has,
       CpuModel.hasQuirk, Quirk.vendor] using valid_of_bytes e
@@ -234,11 +234,11 @@ theorem neutral_extendRax {sz dst half src} :
   unfold extendRax onlyIf
   split <;> first | rfl | split <;> rfl
 
-theorem Somewhere.extend {sz dst half src} (good : Good i (forms i)) (h : Somewhere base i)
+theorem Somewhere.extend {sz dst half src} (god : God i (forms i)) (h : Somewhere base i)
     (is : i = .move (.extend .signed sz dst half src)) : Everywhere base i := by
   subst is
   obtain ⟨f, m, bs, e⟩ := h (vary base .intel false) extends_vary
-  obtain ⟨E, l, k⟩ := good.slots f m
+  obtain ⟨E, l, k⟩ := god.slots f m
   cases n : f.variant.conditions.all (· != .intel); rotate_left; · exact .of m l k n e
   have own := (List.mem_append.1 m).resolve_left fun x =>
     nomatch n.symm.trans (List.all_eq_true.1 neutral_extendRax f x)
@@ -251,7 +251,7 @@ theorem Somewhere.extend {sz dst half src} (good : Good i (forms i)) (h : Somewh
   obtain ⟨rfl, twin | ⟨rfl, rfl⟩⟩ := same
   · exact .twins m (List.mem_append_right _ twin) l k e
   obtain ⟨g, m, bs, e⟩ := h (vary base .amd false) extends_vary
-  obtain ⟨E, l, k⟩ := good.slots g m
+  obtain ⟨E, l, k⟩ := god.slots g m
   have v := valid_of_bytes e
   have m' := m
   rcases src with ⟨⟨⟩⟩ | ⟨_, _, _, ⟨⟩⟩ <;> rcases m with _ | ⟨_, _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩⟩ <;>
@@ -259,17 +259,17 @@ theorem Somewhere.extend {sz dst half src} (good : Good i (forms i)) (h : Somewh
     | exact .of m' l k rfl e
     | simp [Form.valid, Form.meets, CpuModel.hasQuirk, Quirk.vendor] at v
 
-theorem Somewhere.everywhere (good : Good i (forms i)) (h : Somewhere base i) :
+theorem Somewhere.everywhere (god : God i (forms i)) (h : Somewhere base i) :
     Everywhere base i := by
   obtain ⟨f, m, bs, e⟩ := h (vary base .intel false) extends_vary
-  obtain ⟨E, l, k⟩ := good.slots f m
+  obtain ⟨E, l, k⟩ := god.slots f m
   unfold Encode.portable at k
   split at k
   · exact h.skinit
   · exact nomatch h.tdcall
   · exact h.single rfl m (l.lasts e k) e
   · exact h.single rfl m (l.lasts e k) e
-  · exact h.extend good rfl
-  · exact .of m l (Bool.and_eq_true_iff.1 k).1 (Bool.and_eq_true_iff.1 k).2 e
+  · exact h.extend god rfl
+  · exact .of m l (Bol.and_eq_true_iff.1 k).1 (Bol.and_eq_true_iff.1 k).2 e
 
 end X86.Encode

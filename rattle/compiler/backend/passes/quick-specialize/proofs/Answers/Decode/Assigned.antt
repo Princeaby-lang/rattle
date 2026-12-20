@@ -3,25 +3,25 @@
 
 from RattleGenerated.Prelude use ThisTarget
 mod Assigned {𝓁} ⦃this_target : ThisTarget⦄ where
-pub mod SureProofs
+pub mod SureProfs
 pub mod ImplMachineBodyAForWatchStart
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌
 from Rattle.base_slices.specs.Lemmas.Items use found_at
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of, statement_of
 from Rattle.mir.specs.Meaning use operand_of
 from Rattle.mir.specs.Types.BodyStatement use Statement
 from Rattle.mir.types use body-Statement as Statement-variants, rvalue-Operand as Operand
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Nested.Sure use IsBelow, IsSound, Starts, exempt, is_flagged
 from Rattle.specializer.specs.Internal.Nested.Watching use HasEnded, watching
 from Rattle.specializer.specs.Lemmas.Decoding.Sure use keeps_then, notes_then, sets_nothing
 from Rattle.specializer.specs.Lemmas.Decoding.Watching use
     comes_past, comes_to_end, fits_landed, fits_past, opens_arms, past_arm, past_last_arm,
-    ready_inside, safe_by_walk, stops, watched_block, watched_exit, watched_leaf, watched_loop,
+    ready_inside, safe_by_walk, stops, watched_block, watched_exit, watched_leaf, watched_lop,
     watched_sets, watches_then
 from Rattle.specializer.specs.Types.DecodeAssignedSure use Sure
 from Rattle.specializer.specs.Types.DecodeAssignedWatch use Watch
@@ -34,20 +34,20 @@ from Rattle.stack.specs.Lemmas.Contracts use lift
 from Rattle.stack.specs.Machine use CanResume, lifted
 from RattleLanguage.Options use all
 use RattleLanguage.Syntax as Mir
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from RattleLists.Elements use take_next
 from RattleLists.Ends use is_empty
 from RattleLists.Members use in_at
 from RattleLists.Tests use all-append
-from RattleSpecializer.Proofs.Pairs use each_long
-from native.Bool use ltb
+from RattleSpecializer.Profs.Pairs use each_long
+from native.Bol use ltb
 from native.List use length, take
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, map-append, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-starts_sound : {is_watched : List Bool} {count : ℕ} {it : Sure} {watches : Bool}
+starts_sound : {is_watched : List Bol} {count : ℕ} {it : Sure} {watches : Bol}
     → Starts is_watched count it watches
     → IsSound (exempt is_watched count) it
 starts_sound starts x p = grind_qf only (starts.flags x p)
@@ -112,10 +112,10 @@ decode-assigned-close_inner-returns known = elim known.match-awaited.branch [
         (watched_block _ _ _ _ _ _ way.close.result it.watched opens (way.close.ensures.value, refl)
           way.land.ensures.value)
   | inr (inr (inl way)) ↦ λ it.
-      let (is, opens) = rw way.in-Loop.is at it.is_awaited in
+      let (is, opens) = rw way.in-Lop.is at it.is_awaited in
       rw (known.end-w, way.w-sure-is, way.w-targets-is, is)
-        (watched_loop _ _ _ _ _ _ way.close-in-Loop.result it.watched opens
-          (way.close-in-Loop.ensures.value, refl) refl)
+        (watched_lop _ _ _ _ _ _ way.close-in-Lop.result it.watched opens
+          (way.close-in-Lop.ensures.value, refl) refl)
   | inr (inr (inr way)) ↦ λ it.
       rw (known.end-w, way.w-sure-is, way.w-targets-is)
         (past_last_arm it.old it.statement _ _ _ _ it.watched _
@@ -128,19 +128,19 @@ needs_nothing : (sure : Assigned) (it : Operand)
 needs_nothing _ (Operand.Copy _) differs = absurd (differs _ refl)
 needs_nothing _ _ _ = refl
 
-pub decode-assigned-have_values-loop-index-preserved :
-    goal.decode-assigned-have_values-loop-index-preserved-goal
-decode-assigned-have_values-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub decode-assigned-have_values-lop-index-preserved :
+    goal.decode-assigned-have_values-lop-index-preserved-goal
+decode-assigned-have_values-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (notes, so_far) =
             (simp known.len.ensures.value at (bridge.beside known.len.result index-holds)).0 in
           let operands = known.args.operands.now in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let sure = is_flagged known.args.sure.old.marks in
           let front = map operand_of (take index operands) in
           bridge.but known.len.result (
@@ -210,7 +210,7 @@ is_leaf : (it : Statement)
     → ((a b c : _) → ¬ (it ≡ Statement-variants.Cond a b c))
     → ((a b c : _) → ¬ (it ≡ Statement-variants.Switch a b c))
     → ((a : _) → ¬ (it ≡ Statement-variants.Block a))
-      × ((a : _) → ¬ (it ≡ Statement-variants.Loop a))
+      × ((a : _) → ¬ (it ≡ Statement-variants.Lop a))
     → ((a : _) → ¬ (it ≡ Statement-variants.Exit a))
       × ((a : _) → ¬ (it ≡ Statement-variants.Return a))
     → ((a : _) → ¬ (it ≡ Statement-variants.Abort a)) × ¬ (it ≡ Statement-variants.Unreachable)
@@ -219,7 +219,7 @@ is_leaf (Statement-variants.WithStorage _ _ _) differs _ _ _ _ _ = absurd (diffe
 is_leaf (Statement-variants.Cond _ _ _) _ differs _ _ _ _ = absurd (differs _ _ _ refl)
 is_leaf (Statement-variants.Switch _ _ _) _ _ differs _ _ _ = absurd (differs _ _ _ refl)
 is_leaf (Statement-variants.Block _) _ _ _ differs _ _ = absurd (differs.0 _ refl)
-is_leaf (Statement-variants.Loop _) _ _ _ differs _ _ = absurd (differs.1 _ refl)
+is_leaf (Statement-variants.Lop _) _ _ _ differs _ _ = absurd (differs.1 _ refl)
 is_leaf (Statement-variants.Exit _) _ _ _ _ differs _ = absurd (differs.0 _ refl)
 is_leaf (Statement-variants.Return _) _ _ _ _ differs _ = absurd (differs.1 _ refl)
 is_leaf (Statement-variants.Abort _) _ _ _ _ _ differs = absurd (differs.0 _ refl)

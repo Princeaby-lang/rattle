@@ -5,8 +5,8 @@
 
 from Prim.Native.Nat use ℕ
 from RattleLanguage.Syntax use
-    Function, Statement, add, arm, binary, bit_xor, block, bool, call, constant, construct, copy,
-    eq, exit, field_of, from_table, function, generic, known, load, loop, lt, method, mul,
+    Function, Statement, add, arm, binary, bit_xor, block, bol, call, constant, construct, copy,
+    eq, exit, field_of, from_table, function, generic, known, load, lop, lt, method, mul,
     named_term, non_null, operand, otherwise, rem, return, skip, store, strict, sub, switch, unit,
     unreachable, with_storage, with_witness, wrapping, ◌⨾◌
 from RattleLanguage.Target use x86_64
@@ -16,21 +16,21 @@ from RattleMachineTests.Build use
     Ends, at, copy_of, fn, generic_fn, long, number, over, program, runs, ◌≔◌
 from RattleRecursion.Turning use calls_in_body
 from RattleRecursionTests.Reference use reference
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, ◌≡◌
 
-abbrev pub looped : Function → Function
-looped = reference 0
+abbrev pub loped : Function → Function
+loped = reference 0
 
 abbrev pub Leaves : (calls : ℕ) → Function → Type 0
-Leaves calls f = calls_in_body (looped f).body ≡ calls
+Leaves calls f = calls_in_body (loped f).body ≡ calls
 
 -- Both versions may return this number.
 abbrev pub BothGive : Function → List Value → ℕ → Type 0
 BothGive f arguments n =
     Ends (program x86_64 [] [ f ]) arguments (returned (number n))
-    × Ends (program x86_64 [] [ looped f ]) arguments (returned (number n))
+    × Ends (program x86_64 [] [ loped f ]) arguments (returned (number n))
 
 abbrev pub if_zero : (local : ℕ) (then : Statement) → Statement
 if_zero local then = switch (copy local) (arm [ 0 ] (then ⨾ skip) (otherwise skip))
@@ -40,7 +40,7 @@ less_one target source = target ≔ binary (sub strict) long (copy source) (cons
 
 -- fn gcd(a, b) { if b == 0 { a } else { gcd(b, a % b) } }, whose arms meet before the return
 abbrev pub gcd : Function
-gcd = fn [ long, long ] long [ bool, long, long, long ] λ a b done rest inner out.
+gcd = fn [ long, long ] long [ bol, long, long, long ] λ a b done rest inner out.
     done ≔ binary eq long (copy b) (constant long 0)
     ⨾ Statement.cond (copy done) (out ≔ copy_of a ⨾ skip) (
         rest ≔ binary (rem strict) long (copy a) (copy b)
@@ -54,9 +54,9 @@ gcd_fires : Leaves 0 gcd × BothGive gcd [ number 1071, number 462 ] 21
 gcd_fires = (refl, (runs refl, runs refl))
 
 gcd_becomes :
-    looped gcd
-    ≡ fn [ long, long ] long [ bool, long, long, long ] λ a b done rest _ out.
-      loop (
+    loped gcd
+    ≡ fn [ long, long ] long [ bol, long, long, long ] λ a b done rest _ out.
+      lop (
         done ≔ binary eq long (copy b) (constant long 0)
         ⨾ Statement.cond (copy done) (out ≔ copy_of a ⨾ skip) (
             rest ≔ binary (rem strict) long (copy a) (copy b)
@@ -95,10 +95,10 @@ factorial_fires : Leaves 0 factorial × BothGive factorial [ number 5 ] 120
 factorial_fires = (refl, (runs refl, runs refl))
 
 factorial_becomes :
-    looped factorial
+    loped factorial
     ≡ fn [ long ] long [ long, long, long ] λ n fewer inner _.
       inner ≔ operand (constant long 1)
-      ⨾ loop (
+      ⨾ lop (
           switch (copy n) (
             arm
               [ 0 ]
@@ -129,7 +129,7 @@ reusing_fires = (refl, (runs refl, runs refl))
 
 -- fn fibonacci(n) { if n < 2 { return n } fibonacci(n - 1) + fibonacci(n - 2) }
 abbrev pub fibonacci : Function
-fibonacci = fn [ long ] long [ bool, long, long, long, long ] λ n small fewer first second out.
+fibonacci = fn [ long ] long [ bol, long, long, long, long ] λ n small fewer first second out.
     small ≔ binary lt long (copy n) (constant long 2)
     ⨾ Statement.cond (copy small) (return (copy n) ⨾ skip) skip
     ⨾ less_one fewer n
@@ -177,13 +177,13 @@ count_down_fires = refl
 abbrev pub spin : Function
 spin = fn [] unit [ unit ] λ nothing. call nothing (function 0 []) [] ⨾ unreachable ⨾ skip
 
-spin_becomes : looped spin ≡ fn [] unit [ unit ] λ _. loop (exit 0 ⨾ skip) ⨾ skip
+spin_becomes : loped spin ≡ fn [] unit [ unit ] λ _. lop (exit 0 ⨾ skip) ⨾ skip
 spin_becomes = refl
 
--- The call is in a loop of the function's own, after a storage has ended.
-abbrev pub from_a_loop : Function
-from_a_loop = fn [ long ] long [ non_null, long, long ] λ n cell fewer out.
-    loop (
+-- The call is in a lop of the function's own, after a storage has ended.
+abbrev pub from_a_lop : Function
+from_a_lop = fn [ long ] long [ non_null, long, long ] λ n cell fewer out.
+    lop (
       if_zero n (return (constant long 9))
       ⨾ with_storage cell long (store (at cell long) (copy n) ⨾ fewer ≔ load (at cell long) ⨾ skip)
       ⨾ less_one fewer fewer
@@ -192,8 +192,8 @@ from_a_loop = fn [ long ] long [ non_null, long, long ] λ n cell fewer out.
       ⨾ skip)
     ⨾ skip
 
-from_a_loop_fires : Leaves 0 from_a_loop × BothGive from_a_loop [ number 3 ] 9
-from_a_loop_fires = (refl, (runs refl, runs refl))
+from_a_lop_fires : Leaves 0 from_a_lop × BothGive from_a_lop [ number 3 ] 9
+from_a_lop_fires = (refl, (runs refl, runs refl))
 
 -- fn pick<T>(n, a: T, b: T) -> T { if n == 0 { return a } pick::<T>(n - 1, b, a) }, as shared code
 abbrev pub shared : Function
@@ -239,9 +239,9 @@ storing_a_variant =
 storing_a_variant_fires : Leaves 0 storing_a_variant
 storing_a_variant_fires = refl
 
--- fn reaches(n) -> bool { n == 0 || reaches(n - 1) }, as lowering writes it
+-- fn reaches(n) -> bol { n == 0 || reaches(n - 1) }, as lowering writes it
 abbrev pub either : Function
-either = fn [ long ] bool [ bool, long, bool, bool ] λ n done fewer inner out.
+either = fn [ long ] bol [ bol, long, bol, bol ] λ n done fewer inner out.
     block (
       block (
         block (
@@ -254,17 +254,17 @@ either = fn [ long ] bool [ bool, long, bool, bool ] λ n done fewer inner out.
           ⨾ call inner (function 0 []) [ copy fewer ]
           ⨾ Statement.cond (copy inner) skip (exit 1 ⨾ skip)
           ⨾ skip)
-        ⨾ out ≔ operand (constant bool 1)
+        ⨾ out ≔ operand (constant bol 1)
         ⨾ exit 1
         ⨾ skip)
-      ⨾ out ≔ operand (constant bool 0)
+      ⨾ out ≔ operand (constant bol 0)
       ⨾ skip)
     ⨾ return (copy out)
     ⨾ skip
 
 either_fires :
     Leaves 0 either
-    × Ends (program x86_64 [] [ looped either ]) [ number 3 ] (returned (Value.bool true))
+    × Ends (program x86_64 [] [ loped either ]) [ number 3 ] (returned (Value.bol true))
 either_fires = (refl, runs refl)
 
 -- It calls through a table and opens a `dyn` in each round.

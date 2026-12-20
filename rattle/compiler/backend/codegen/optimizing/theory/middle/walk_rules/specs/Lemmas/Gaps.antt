@@ -13,18 +13,18 @@ from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated
 from Rattle.walk_rules.specs.Words use at
 from RattleIntegers.Integer use difference, magnitude, neg_ℤ, negsuc, pos, ℤ, ◌+ℤ◌, ◌-ℤ◌
 from RattleLemmas.Integers use extent, leb_by_signs, ltb_by_signs
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, eq_of_Passes-eqb, false_unless_Passes,
     le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use to_ℤ-of_ℤ
+from RattleLemmas.Profs.Widths use to_ℤ-of_ℤ
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use FitsSigned, Width, bits, of_ℤ, to_ℤ, w32, w64
 from RattleLemmas.Words use sign_extend, truncate
 from native.Bits use two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt, ℕ_discrete as dec_eq
 from native.Nat use mod-eq_of_lt
-from std.Bool use false, not, true, true≢false
+from std.Bol use false, not, true, true≢false
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -117,7 +117,7 @@ pub small_word : (z : ℤ) → up z ≤ 2 ^ 40 → down z ≤ 2 ^ 40 → to_ℤ 
 small_word (pos n) u d = to_ℤ-of_ℤ w64 (pos n) (record { fits = omega })
 small_word (negsuc n) u d = to_ℤ-of_ℤ w64 (negsuc n) (record { fits = omega })
 
--- adding an integer that is not negative, with room above the range
+-- adding an integer that is not negative, with rom above the range
 pub exact_above : (hi : ℕ) (z : ℤ)
     → up z ≤ 2 ^ 34
     → down z ≤ 2 ^ 34
@@ -125,7 +125,7 @@ pub exact_above : (hi : ℕ) (z : ℤ)
     → Passes (leb hi (18446744073709551615 - magnitude (to_ℤ w64 (of_ℤ w64 z))))
     → (x : ℕ) → x ≤ hi
     → (down z ≤ x + up z) × (x + up z < 2 ^ 64 + down z)
-exact_above hi z u d sign room x high = on z u (small_word z omega omega) sign room high
+exact_above hi z u d sign rom x high = on z u (small_word z omega omega) sign rom high
   where
     on : (y : ℤ)
         → up y ≤ 2 ^ 34
@@ -139,7 +139,7 @@ exact_above hi z u d sign room x high = on z u (small_word z omega omega) sign r
         let g : (0 ≤ x + n) × (x + n < 2 ^ 64 + 0) = (omega, omega) in g
     on (negsuc n) p e s r h = absurd (true≢false (sym s ∙ rw e refl))
 
--- taking an integer away, with room below the range
+-- taking an integer away, with rom below the range
 pub exact_below : (lo : ℕ) (z : ℤ)
     → up z ≤ 2 ^ 34
     → down z ≤ 2 ^ 34
@@ -148,7 +148,7 @@ pub exact_below : (lo : ℕ) (z : ℤ)
     → (x : ℕ) → x < 2 ^ 64
     → lo ≤ x
     → (down z ≤ x + up z) × (x + up z < 2 ^ 64 + down z)
-exact_below lo z u d sign room x word low = on z u d (small_word z omega omega) sign room low
+exact_below lo z u d sign rom x word low = on z u d (small_word z omega omega) sign rom low
   where
     on : (y : ℤ)
         → up y ≤ 2 ^ 34
@@ -284,7 +284,7 @@ pub sum_below : (x b s : ℕ) (u : ℤ)
     → (down u ≡ 0) ⊎ ((down u ≤ x + up u) × (x + up u < 2 ^ 64 + down u))
     → x + up u + s ≤ b + down u
     → wrapped x u + s ≤ b
-sum_below x b s u word which room = elim which [
+sum_below x b s u word which rom = elim which [
   | inl d ↦ omega
   | inr p ↦ let e = wrapped_exact x u p.0 p.1 in omega
 ]
@@ -422,11 +422,11 @@ pub add-fits : (a b : ℤ)
 add-fits a b ua da ub db =
     let pa = add_parts a b in
     let m = mag-le (a +ℤ b) in
-    let room : extent (a +ℤ b) < 2 ^ 63 = elim (parts-one (a +ℤ b)) [
+    let rom : extent (a +ℤ b) < 2 ^ 63 = elim (parts-one (a +ℤ b)) [
       | inl p ↦ omega
       | inr p ↦ omega
     ] in
-    rw (small_word a omega omega, small_word b omega omega) (record { fits = room })
+    rw (small_word a omega omega, small_word b omega omega) (record { fits = rom })
 
 -- a displacement's two parts are small
 pub parts_small : (z : ℤ) → extent z < 2 ^ 31 → (up z ≤ 2 ^ 36) × (down z ≤ 2 ^ 36)

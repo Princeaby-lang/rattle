@@ -3,7 +3,7 @@
 -- Authors: Jeremy Avigad, Mario Carneiro, Kim Morrison, Markus Himmel
 -- Modified by Anthropic, 2026-12-13
 import Init
-/-! `TrOv.X` replaces `X`. Lean's proof decides a conjunction by computing through `&&` at a stuck test, where std's `&&` doesn't convert with Lean's body. The proof is that of Init/Data/Int/DivMod/Lemmas.lean, changed. -/
+/-! `TrOv.X` replaces `X`. Lean's prof decides a conjunction by computing through `&&` at a stuck test, where std's `&&` doesn't convert with Lean's body. The prof is that of Init/Data/Int/DivMod/Lemmas.lean, changed. -/
 set_option autoImplicit false
 open Int
 

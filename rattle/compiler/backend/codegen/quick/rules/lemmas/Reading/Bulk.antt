@@ -41,23 +41,23 @@ from RattleDenotation.Denotation use Flow, finish_with, run_transfer
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use Locals, update
 from RattleDenotation.Operations use Call, Op, on_memory
-from RattleFunction.Proofs.Frame use Grows
+from RattleFunction.Profs.Frame use Grows
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use overlap, range
 from RattleLanguage.MemoryOp use store
 from RattleLanguage.Options use bind, traverse
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use
     BulkOp, Local, Operand, compare_bytes, copy_bytes, copy_nonoverlapping, fill_bytes, u8
 from RattleLanguage.Value use Pointer, Value, byte, no_provenance, ptr, unit
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTrees.Node use op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, pure-bind
 from RattleTrees.Tree use Tree, node, ◌>>=◌
 from native.List use length
-from std.Bool use false, not
+from std.Bol use false, not
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -149,7 +149,7 @@ mod _ (it : Run) where
     Transfers compare_bytes _ _ _ _ _ = ⊥ × Unit {1}
 
     mod _ (within : IsWithin it made scope × IsWithin it more scope)
-        (has_room : made.objects ≤ length it.program.objects)
+        (has_rom : made.objects ≤ length it.program.objects)
         (fewer : AreAmong left scope.loans × AreHidden left) (points : Points (this it).mid)
         (finish : Value → Computation) (known : Known) (now : MirState)
         (settled : IsSettled it scope known now)
@@ -172,7 +172,7 @@ mod _ (it : Run) where
           as_tree (node-bind _ finish) (
             knowing _ (λ _ _ shows. (shows, tt))
               (finds_by_moving it scope _ within.0 settled (λ _ _ shows _. shows) own.prepares
-                points scope (λ _ _ _. Unit) (within.0.depth, has_room) (λ _ _ _ _ _ _ _ _. tt)
+                points scope (λ _ _ _. Unit) (within.0.depth, has_rom) (λ _ _ _ _ _ _ _ _. tt)
                 settled (λ _ _ _. tt)
                 λ _ later is_later still (_, same).
                   let stays : Grows (setting it.call) now.memory later.memory
@@ -239,7 +239,7 @@ mod _ (it : Run) where
           as_tree (node-bind _ finish ∙ λ i. node (op writing λ _. pure-bind unit finish i)) (
             knowing _ (λ _ _ shows. (shows, tt))
               (finds_by_moving it scope _ within.0 settled (λ _ _ shows _. shows) own.prepares
-                points scope (λ _ _ _. Unit) (within.0.depth, has_room) (λ _ _ _ _ _ _ _ _. tt)
+                points scope (λ _ _ _. Unit) (within.0.depth, has_rom) (λ _ _ _ _ _ _ _ _. tt)
                 settled (λ _ _ _. tt)
                 λ _ later is_later still (_, same).
                   let stays : Grows (setting it.call) now.memory later.memory
@@ -301,7 +301,7 @@ mod _ (it : Run) where
 
     mod _ (operation : BulkOp) (local : Local) (sources : List Operand)
         (within : IsWithin it made scope × IsWithin it more scope)
-        (has_room : made.objects ≤ length it.program.objects)
+        (has_rom : made.objects ≤ length it.program.objects)
         (fewer : AreAmong left scope.loans × AreHidden left) where
       abbrev pub TransfersAny : Type 1
       TransfersAny =
@@ -326,7 +326,7 @@ mod _ (it : Run) where
             unless_faults (bind read (bulk_transfer it.context operation)) _ rest λ transfer found.
               let (values, are_read, transfers) = bind_found read _ found in
               as_tree (bind_assoc _ _ rest) (
-                by_values within has_room fewer points (λ value. finish value >>= rest) known now
+                by_values within has_rom fewer points (λ value. finish value >>= rest) known now
                   settled
                   (λ last later is_later still same.
                     unless_ill_typed it known.locals local unit rest λ ty typed.

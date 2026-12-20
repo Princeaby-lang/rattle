@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌
 from RattleDenotation.Coroutine use inside
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_own, is_real, lies_on, shadow
 from RattleFunction.Processor use Processor, in_cache
-from RattleFunction.Proofs.Blocks use any_found, by_test
+from RattleFunction.Profs.Blocks use any_found, by_test
 from RattleLanguage.Bytes use Range, end_of, in_range, range
 from RattleLanguage.Options use any, is_some
 from RattleLanguage.Syntax use StaticId
@@ -21,19 +21,19 @@ from RattleThreads.Build use
     region_in, setting_of
 from RattleThreads.Kernel use whole_pages
 from RattleThreads.Loaded use IsLaidOut, local_place
-from RattleThreads.Proofs.Protocol use Reserve
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Protocol use Reserve
+from RattleThreads.Profs.Sharing.Blocks use
     OwnsStack, SameShape, block_at, block_found_at, block_is_at, in_holes, is_unbroken, shape_has,
     which_has
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use div-add-mod, dvd_of_mod-eq-zero, mod-lt, mod-mod_of_dvd, mul-mod_right
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, subst, sym, transport, ◌∙◌, ◌≡◌
 
-pub both_true : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+pub both_true : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
 both_true _ _ both = grind_qf
 
 pub data Owner : Type 0 where
@@ -42,14 +42,14 @@ pub data Owner : Type 0 where
   region_of spare_of : ThreadId → Owner
 
 -- What only the runtime's stubs reach.
-abbrev pub is_aside : Owner → Bool
+abbrev pub is_aside : Owner → Bol
 is_aside = elim [ slots ↦ true | spare_of _ ↦ true | _ ↦ false ]
 
 -- What no thread has in its picture.
-abbrev pub is_unseen : Owner → Bool
+abbrev pub is_unseen : Owner → Bol
 is_unseen = elim [ nobody ↦ true | slots ↦ true | spare_of _ ↦ true | _ ↦ false ]
 
-abbrev pub is_empty_mapping : Block → Bool
+abbrev pub is_empty_mapping : Block → Bol
 is_empty_mapping block = is_pages block.kind && (is_real block && eqb block.addresses.size 0)
 
 pub record Map : Type 0 where
@@ -96,10 +96,10 @@ is_aligned_up address align on_page (positive, is_pages) =
       omega only (mod-lt last positive), omega only (on_page, positive, is_pages, in_page))
 
 mod _ {processor : Processor} (build : Build processor) where
-  abbrev pub is_outside : (address : ℕ) → Bool
+  abbrev pub is_outside : (address : ℕ) → Bol
   is_outside address = is_some (build.host.image.bytes address) || in_cache build.host.image address
 
-  abbrev pub is_backed : (mapped : ℕ → Bool) (address : ℕ) → Owner → Bool
+  abbrev pub is_backed : (mapped : ℕ → Bol) (address : ℕ) → Owner → Bol
   is_backed _ _ nobody = true
   is_backed _ address executable = build.host.is_loaded address
   is_backed _ address slots = build.host.is_loaded_writable address
@@ -110,7 +110,7 @@ mod _ {processor : Processor} (build : Build processor) where
   abbrev pub LiesAs :
       Map
       → BlockId
-      → (addresses : Range) (holes : List Range) (writable : Bool) → BlockKind
+      → (addresses : Range) (holes : List Range) (writable : Bol) → BlockKind
       → Type 0
   LiesAs chart _ addresses _ writable (static item) =
       (addresses.start ≡ build.host.image.static_address item)
@@ -134,7 +134,7 @@ mod _ {processor : Processor} (build : Build processor) where
       × (build.host.image.thread_local_offset item addresses.size align ≡ some offset)
       × (addresses.start ≡ region.first_local + (local_place build offset addresses.size).start)
 
-  -- A mapping of no bytes has a page too, which nothing gives back.
+  -- A mapping of no bytes has a page to, which nothing gives back.
   abbrev pub KeepsPage : Map → BlockId → Block → Type 0
   KeepsPage chart id block =
       (neighbor : ℕ)
@@ -143,7 +143,7 @@ mod _ {processor : Processor} (build : Build processor) where
       → chart.owner neighbor ≡ pages_of id
 
   -- What holds of a block even after it is freed.
-  abbrev pub is_sane : (count : ℕ) → Block → Bool
+  abbrev pub is_sane : (count : ℕ) → Block → Bol
   is_sane count block = elim block.kind [
     | static _ ↦ is_real block && block.live && is_unbroken block.holes
     | pages ↦ block.writable && (is_real block || not block.live && not block.exposed)
@@ -171,7 +171,7 @@ mod _ {processor : Processor} (build : Build processor) where
       (λ _.
           (record {
             has_stack = omega only (it, sizes);
-            has_room = omega only (it, sizes);
+            has_rom = omega only (it, sizes);
             has_locals = omega only (it, sizes);
             has_first_local =
                 is_aligned_up _ build.locals_align (omega only (it, sizes)) laid_out.has_align;
@@ -180,7 +180,7 @@ mod _ {processor : Processor} (build : Build processor) where
             λ _. (refl, omega only (it, sizes))),
         λ address inside. in_whole_pages part address (grind_qf only (inside, it.3.1, sizes)))
 
-  pub record Regions (chart : Map) (mapped : ℕ → Bool) (count : ℕ) : Type 0 where
+  pub record Regions (chart : Map) (mapped : ℕ → Bol) (count : ℕ) : Type 0 where
     pub has_region : (id : ThreadId) (region : Region)
         → chart.regions id ≡ some region
         → IsRegionOf id region
@@ -200,7 +200,7 @@ mod _ {processor : Processor} (build : Build processor) where
     pub has_image : (address : ℕ) → is_outside address ≡ true → chart.owner address ≡ executable
     pub has_slots : (address : ℕ) → in_slots build address ≡ true → chart.owner address ≡ slots
 
-  pub record Space (memory : Memory) (chart : Map) (mapped : ℕ → Bool) (count : ℕ) : Type 0 where
+  pub record Space (memory : Memory) (chart : Map) (mapped : ℕ → Bol) (count : ℕ) : Type 0 where
     pub laid_out : IsLaidOut build
     pub regions : Regions chart mapped count
     pub sane : (id : BlockId) → is_sane count (block_at memory id) ≡ true
@@ -218,7 +218,7 @@ mod _ {processor : Processor} (build : Build processor) where
         → id ≡ other
 
 mod _ {processor : Processor} {build : Build processor} {memory : Memory} {chart : Map}
-    {mapped : ℕ → Bool} {count : ℕ} (space : Space build memory chart mapped count) where
+    {mapped : ℕ → Bol} {count : ℕ} (space : Space build memory chart mapped count) where
   pub region_owner : (id : ThreadId) (region : Region) (address : ℕ)
       → chart.regions id ≡ some region
       → in_region build region address ≡ true

@@ -7,16 +7,16 @@ from Prim.Native.Nat use suc, zero, ℕ
 from Prim.Native.String use String
 from RattleCallTable.Abi.Sysno use Sysno
 from RattleCallTable.Linux.External.Signature use Extent, Param, Result
-from RattleDenotation.Platform use Buffer, Footprint, SystemCall
+from RattleDenotation.Platform use Buffer, Fotprint, SystemCall
 from RattleIntegers.Integer use pos
 from RattleLanguage.Bytes use Bytes, Range, from_offset, range
 from RattleLanguage.Options use all, bind, find, only_if
-from RattleLanguage.Proofs.Options use All, bind_found, find_found
+from RattleLanguage.Profs.Options use All, bind_found, find_found
 from RattleLanguage.Syntax use u32, u64, u8
 from RattleLanguage.Value use Pointer, Value, int, ptr
 from RattleLinux.Attributes use attribute_header, spread
-from RattleLinux.Messages use Header, besides_list, header_at, header_in, message, message_footprint
-from RattleLinux.Proofs use
+from RattleLinux.Messages use Header, besides_list, header_at, header_in, message, message_fotprint
+from RattleLinux.Profs use
     Indirect, Row, as_computed, attribute_row, by_attribute, by_header, by_list, call_of, computed,
     indirect_call, indirect_calls, kinds_of, last_calls, message_flags, rows
 from RattleLinux.SystemCalls use
@@ -25,17 +25,17 @@ from RattleLinux.Translation use
     Kind, add_operand, add_operands, add_or_skip, any_bytes, buffer_at, input, is_missing,
     keeps_apart, may_be_null, narrow, no_load, number_at, output, path, updated, wide
 from RattleLinux.Vectored use
-    Position, at_cursor, at_offset, buffers_in, list_at, list_footprint, may_list, options_in,
-    pointer_in, vectored, vectored_footprint, with_flags
+    Position, at_cursor, at_offset, buffers_in, list_at, list_fotprint, may_list, options_in,
+    pointer_in, vectored, vectored_fotprint, with_flags
 from RattleMirOptimizer.BlockIds use
-    CallsIgnoreIds, KeepsApart, in_buffer, in_footprint, in_pointer, in_value, map_some
-from RattleMirOptimizer.Proofs.BlockIds.Layouts use digits_stay, read_provenance_moves
-use RattleMirOptimizer.Proofs.BlockIds.Options
-from RattleMirOptimizer.Proofs.BlockIds.Options use Moved, equal, moved_path, moves_to, via, ◌>>=◌
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use in_bytes
-from native.Bool use eqb, leb
+    CallsIgnoreIds, KeepsApart, in_buffer, in_fotprint, in_pointer, in_value, map_some
+from RattleMirOptimizer.Profs.BlockIds.Layouts use digits_stay, read_provenance_moves
+use RattleMirOptimizer.Profs.BlockIds.Options
+from RattleMirOptimizer.Profs.BlockIds.Options use Moved, equal, moved_path, moves_to, via, ◌>>=◌
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use in_bytes
+from native.Bol use eqb, leb
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, map-append, ◌++◌, ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -50,8 +50,8 @@ IgnoresIds row =
       × ((header : Bytes)
           → row.list (in_bytes f header) moved ≡ in_buffer f (row.list header operands))
       × ((header list : Bytes)
-          → row.footprint (in_bytes f header) (in_bytes f list) moved
-            ≡ map_some (in_footprint f) (row.footprint header list operands))
+          → row.fotprint (in_bytes f header) (in_bytes f list) moved
+            ≡ map_some (in_fotprint f) (row.fotprint header list operands))
 
 value_at : (change : Value → Value) (values : List Value) (index : ℕ)
     → get_elem? (map change values) index ≡ map_some change (get_elem? values index)
@@ -59,19 +59,19 @@ value_at change (_ ∷ rest) (suc index) = value_at change rest index
 value_at _ _ _ = refl
 
 mod _ (f : ℕ → ℕ) where
-  abbrev Follows : (new old : Option Footprint) → Type 0
-  Follows new old = new ≡ map_some (in_footprint f) old
+  abbrev Follows : (new old : Option Fotprint) → Type 0
+  Follows new old = new ≡ map_some (in_fotprint f) old
 
   both_go_on :
-      {new : Option Footprint} (old : Option Footprint) (a b : Footprint → Option Footprint)
+      {new : Option Fotprint} (old : Option Fotprint) (a b : Fotprint → Option Fotprint)
       → Follows new old
-      → ((it : Footprint) → Follows (a (in_footprint f it)) (b it))
+      → ((it : Fotprint) → Follows (a (in_fotprint f it)) (b it))
       → Follows (bind new a) (bind old b)
   both_go_on none a _ same _ = ap (λ it. bind it a) same
   both_go_on (some old) a _ same rest = ap (λ it. bind it a) same ∙ rest old
 
   both_test :
-      (test : Bool) (it : Footprint) → Follows (only_if test (in_footprint f it)) (only_if test it)
+      (test : Bol) (it : Fotprint) → Follows (only_if test (in_fotprint f it)) (only_if test it)
   both_test true _ = refl
   both_test false _ = refl
 
@@ -79,9 +79,9 @@ mod _ (f : ℕ → ℕ) where
     abbrev moved : List Value
     moved = map (in_value f) operands
 
-    abbrev AddsAlike : Kind → Value → Footprint → Type 0
+    abbrev AddsAlike : Kind → Value → Fotprint → Type 0
     AddsAlike kind value it =
-        Follows (add_operand moved kind (in_value f value) (in_footprint f it))
+        Follows (add_operand moved kind (in_value f value) (in_fotprint f it))
           (add_operand operands kind value it)
 
     same_number : (found : Option Value) (index : ℕ)
@@ -96,7 +96,7 @@ mod _ (f : ℕ → ℕ) where
     same_buffer _ (Extent.items index _) = rw (same_number _ index refl) grind_qf
     same_buffer _ _ = grind_qf
 
-    adds_a_buffer : (found : Option Buffer) (extent : Extent) (start : Pointer) (it : Footprint)
+    adds_a_buffer : (found : Option Buffer) (extent : Extent) (start : Pointer) (it : Fotprint)
         → buffer_at operands start extent ≡ found
         → AddsAlike (input extent true) (ptr start) it
           × AddsAlike (output extent true) (ptr start) it
@@ -109,7 +109,7 @@ mod _ (f : ℕ → ℕ) where
     adds_a_buffer none extent start _ same = (rw (same_buffer start extent, same),
         rw (same_buffer start extent, same), rw (same_buffer start extent, same))
 
-    adds_one : (kind : Kind) (value : Value) (it : Footprint) → AddsAlike kind value it
+    adds_one : (kind : Kind) (value : Value) (it : Fotprint) → AddsAlike kind value it
     adds_one narrow (int u32 (pos _)) _ = refl
     adds_one wide (int u64 (pos _)) _ = refl
     adds_one (input extent _) (ptr start) it = (adds_a_buffer _ extent start it refl).0
@@ -124,16 +124,16 @@ mod _ (f : ℕ → ℕ) where
     same_if_missing (updated _ any_bytes) (ptr _) = refl
     same_if_missing _ _ = refl
 
-    adds_or_skips : (kind : Kind) (value : Value) (it : Footprint)
+    adds_or_skips : (kind : Kind) (value : Value) (it : Fotprint)
         → Follows
-            (add_or_skip moved kind (in_value f value) (in_footprint f it))
+            (add_or_skip moved kind (in_value f value) (in_fotprint f it))
             (add_or_skip operands kind value it)
     adds_or_skips kind value it = by_test (is_missing kind value) refl
       where
-        by_test : (test : Bool)
+        by_test : (test : Bol)
             → is_missing kind value ≡ test
             → Follows
-                (add_or_skip moved kind (in_value f value) (in_footprint f it))
+                (add_or_skip moved kind (in_value f value) (in_fotprint f it))
                 (add_or_skip operands kind value it)
         by_test true same = rw (same_if_missing kind value, same)
         by_test false same =
@@ -142,9 +142,9 @@ mod _ (f : ℕ → ℕ) where
                 arguments = cond (may_be_null kind) (it.arguments ++ [ 1 ]) it.arguments;
               }))
 
-    adds_all : (kinds : List Kind) (values : List Value) (index : ℕ) (it : Footprint)
+    adds_all : (kinds : List Kind) (values : List Value) (index : ℕ) (it : Fotprint)
         → Follows
-            (add_operands moved index kinds (map (in_value f) values) (in_footprint f it))
+            (add_operands moved index kinds (map (in_value f) values) (in_fotprint f it))
             (add_operands operands index kinds values it)
     adds_all [] _ index it =
         rw (length-map operands (in_value f)) (both_test (eqb (length operands) index) it)
@@ -176,7 +176,7 @@ same_address f (_ ∷ rest) (suc index) = same_address f rest index
 same_address _ (ptr _ ∷ _) zero = refl
 same_address _ _ _ = refl
 
-if_joined : (f : ℕ → ℕ) (test : Bool) {new : Option Footprint} (old : Option Footprint)
+if_joined : (f : ℕ → ℕ) (test : Bol) {new : Option Fotprint} (old : Option Fotprint)
     → Follows f new old
     → Follows f (cond test new none) (cond test old none)
 if_joined _ true _ follows = follows
@@ -184,11 +184,11 @@ if_joined _ false _ _ = refl
 
 row_ignores_ids : (row : Row) → IgnoresIds (call_of row)
 row_ignores_ids row f _ operands =
-    let empty : Footprint = record { arguments = []; sent = []; filled = [] } in
+    let empty : Fotprint = record { arguments = []; sent = []; filled = [] } in
     let kinds = kinds_of row in
-    let test = λ (it : Footprint) (filled : List Range).
+    let test = λ (it : Fotprint) (filled : List Range).
       keeps_apart kinds filled && may_take (row.name, row.call) it.arguments in
-    let check = λ (it : Footprint). only_if (test it (ranges_of it.filled)) it in
+    let check = λ (it : Fotprint). only_if (test it (ranges_of it.filled)) it in
     (refl, λ _. refl,
       λ _ _.
         let moved = map (in_value f) operands in
@@ -200,12 +200,12 @@ row_ignores_ids row f _ operands =
             (both_go_on f (add_operands operands (length kinds) kinds operands empty) check check
               (adds_all f operands kinds operands (length kinds) empty)
               λ it.
-                ap (λ filled. only_if (test it filled) (in_footprint f it))
+                ap (λ filled. only_if (test it filled) (in_fotprint f it))
                   (same_ranges f it.filled)
                 ∙ both_test f (test it (ranges_of it.filled)) it))
 
 exit_ignores_ids : (f : ℕ → ℕ) (operands : List Value)
-    → exit_operands (map (in_value f) operands) ≡ map_some (in_footprint f) (exit_operands operands)
+    → exit_operands (map (in_value f) operands) ≡ map_some (in_fotprint f) (exit_operands operands)
 exit_ignores_ids _ [ int u8 (pos _) ] = refl
 exit_ignores_ids _ _ = refl
 
@@ -231,63 +231,63 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
   sizes_stay [] = refl
   sizes_stay (first ∷ rest) = ap (first.size ∷◌) (sizes_stay rest)
 
-  tests_stay : (fills : Bool) (list : Buffer) (buffers : List Buffer)
+  tests_stay : (fills : Bol) (list : Buffer) (buffers : List Buffer)
       → all (may_list fills list) (map (in_buffer f) buffers) ≡ all (may_list fills list) buffers
   tests_stay _ _ [] = refl
   tests_stay fills list (first ∷ rest) =
       ap (may_list fills list first &&◌) (tests_stay fills list rest)
 
   listed_moves :
-      (fills : Bool) (descriptor : ℕ) (start : Pointer) (count : ℕ) (options : List ℕ)
+      (fills : Bol) (descriptor : ℕ) (start : Pointer) (count : ℕ) (options : List ℕ)
       (list : Bytes)
-      → list_footprint fills descriptor (in_pointer f start) count options (in_bytes f list)
-        ≡ map_some (in_footprint f) (list_footprint fills descriptor start count options list)
-  listed_moves fills descriptor start count options list = moved_path {g = in_footprint f} do
+      → list_fotprint fills descriptor (in_pointer f start) count options (in_bytes f list)
+        ≡ map_some (in_fotprint f) (list_fotprint fills descriptor start count options list)
+  listed_moves fills descriptor start count options list = moved_path {g = in_fotprint f} do
     buffers ← via (buffers_move count list)
     Options.by_test (ap (leb count 1024 &&◌) (tests_stay fills (list_at start count) buffers))
         (moves_to (by_side fills buffers))
     where
-      made : Bool → List Buffer → Footprint
+      made : Bol → List Buffer → Fotprint
       made side buffers = record {
         arguments = descriptor ∷ count ∷ options ++ map (λ (it : Buffer). it.size) buffers;
         sent = cond side [] buffers;
         filled = cond side buffers [];
       }
 
-      by_side : (side : Bool) (buffers : List Buffer)
-          → made side (map (in_buffer f) buffers) ≡ in_footprint f (made side buffers)
+      by_side : (side : Bol) (buffers : List Buffer)
+          → made side (map (in_buffer f) buffers) ≡ in_fotprint f (made side buffers)
       by_side true buffers = rw (sizes_stay buffers)
       by_side false buffers = rw (sizes_stay buffers)
 
-  options_stay : (fills : Bool) (position : Position) (values : List Value)
+  options_stay : (fills : Bol) (position : Position) (values : List Value)
       → options_in fills position (map (in_value f) values) ≡ options_in fills position values
   options_stay _ at_cursor [] = refl
   options_stay _ at_offset [ int u64 (pos _) ] = refl
   options_stay _ with_flags [ int u64 (pos _), int u64 (pos zero), int u32 (pos _) ] = refl
   options_stay _ _ _ = refl
 
-  footprint_moves : (fills : Bool) (position : Position) (operands : List Value) (list : Bytes)
-      → vectored_footprint fills position (in_bytes f list) (map (in_value f) operands)
-        ≡ map_some (in_footprint f) (vectored_footprint fills position list operands)
-  footprint_moves fills position (int u32 (pos descriptor) ∷ ptr start ∷ int u64 (pos count) ∷ rest)
+  fotprint_moves : (fills : Bol) (position : Position) (operands : List Value) (list : Bytes)
+      → vectored_fotprint fills position (in_bytes f list) (map (in_value f) operands)
+        ≡ map_some (in_fotprint f) (vectored_fotprint fills position list operands)
+  fotprint_moves fills position (int u32 (pos descriptor) ∷ ptr start ∷ int u64 (pos count) ∷ rest)
         list =
       ap moved (options_stay fills position rest) ∙ for_any (options_in fills position rest)
     where
-      moved : Option (List ℕ) → Option Footprint
+      moved : Option (List ℕ) → Option Fotprint
       moved found =
           bind found
-            λ it. list_footprint fills descriptor (in_pointer f start) count it (in_bytes f list)
+            λ it. list_fotprint fills descriptor (in_pointer f start) count it (in_bytes f list)
 
       for_any : (found : Option (List ℕ))
           → moved found
             ≡ map_some
-                (in_footprint f)
-                (bind found λ it. list_footprint fills descriptor start count it list)
+                (in_fotprint f)
+                (bind found λ it. list_fotprint fills descriptor start count it list)
       for_any none = refl
       for_any (some options) = listed_moves fills descriptor start count options list
-  footprint_moves _ _ _ _ = refl
+  fotprint_moves _ _ _ _ = refl
 
-  list_moves : (fills : Bool) (position : Position) (operands : List Value) (header : Bytes)
+  list_moves : (fills : Bol) (position : Position) (operands : List Value) (header : Bytes)
       → (vectored fills position).list (in_bytes f header) (map (in_value f) operands)
         ≡ in_buffer f ((vectored fills position).list header operands)
   list_moves _ _ (_ ∷ ptr _ ∷ int _ (pos _) ∷ _) _ = refl
@@ -299,7 +299,7 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
     list = in_pointer f it.list;
   }
 
-  unless_null : (is_null : Bool) (it : Buffer)
+  unless_null : (is_null : Bol) (it : Buffer)
       → cond is_null none (some (in_buffer f it))
         ≡ map_some (in_buffer f) (cond is_null none (some it))
   unless_null true _ = refl
@@ -320,33 +320,33 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
           count = count;
         })
 
-  others_move : (start : Pointer) (fills : Bool) (flags : ℕ) (address : Option Buffer)
-      → in_footprint f (besides_list start fills flags address)
+  others_move : (start : Pointer) (fills : Bol) (flags : ℕ) (address : Option Buffer)
+      → in_fotprint f (besides_list start fills flags address)
         ≡ besides_list (in_pointer f start) fills flags (map_some (in_buffer f) address)
   others_move _ false _ none = refl
   others_move _ true _ none = refl
   others_move _ _ _ _ = refl
 
-  mod _ (fills : Bool) (may_pass : ℕ → Bool) where
+  mod _ (fills : Bol) (may_pass : ℕ → Bol) where
     mod _ (descriptor flags : ℕ) where
       abbrev with_others :
-          (start : Pointer) → Header → (list : Bytes) (more : Footprint) → Option Footprint
+          (start : Pointer) → Header → (list : Bytes) (more : Fotprint) → Option Fotprint
       with_others start it list more =
-          bind (list_footprint fills descriptor it.list it.count more.arguments list) λ own.
+          bind (list_fotprint fills descriptor it.list it.count more.arguments list) λ own.
             only_if (may_pass flags && all (may_list true (header_at start)) own.filled)
               (record own { sent = own.sent ++ more.sent; filled = own.filled ++ more.filled })
 
-      both_move : (start : Pointer) (it : Header) (list : Bytes) (more : Footprint)
-          → Moved (in_footprint f) (with_others start it list more) (
+      both_move : (start : Pointer) (it : Header) (list : Bytes) (more : Fotprint)
+          → Moved (in_fotprint f) (with_others start it list more) (
               with_others
                 (in_pointer f start)
                 (in_header it)
                 (in_bytes f list)
-                (in_footprint f more))
+                (in_fotprint f more))
       both_move start it list more = do
         own ← via (
-            Options.from_path {g = in_footprint f}
-              (list_footprint fills descriptor it.list it.count more.arguments list)
+            Options.from_path {g = in_fotprint f}
+              (list_fotprint fills descriptor it.list it.count more.arguments list)
               (listed_moves fills descriptor it.list it.count more.arguments list))
         Options.by_test (ap (may_pass flags &&◌) (tests_stay true (header_at start) own.filled)) (
             moves_to (
@@ -354,17 +354,17 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
                 map-append (in_buffer f) own.filled more.filled)))
 
     message_moves : (operands : List Value) (header list : Bytes)
-        → message_footprint fills may_pass
+        → message_fotprint fills may_pass
             (in_bytes f header)
             (in_bytes f list)
             (map (in_value f) operands)
-          ≡ map_some (in_footprint f) (message_footprint fills may_pass header list operands)
+          ≡ map_some (in_fotprint f) (message_fotprint fills may_pass header list operands)
     message_moves [ int u32 (pos descriptor), ptr start, int u32 (pos flags) ] header list =
-        moved_path {g = in_footprint f} do
+        moved_path {g = in_fotprint f} do
           it ← via (header_moves header)
           let more = besides_list start fills flags it.address
           subst
-              (λ moved. Moved (in_footprint f) (with_others descriptor flags start it list more) (
+              (λ moved. Moved (in_fotprint f) (with_others descriptor flags start it list more) (
                 with_others descriptor flags (in_pointer f start) (in_header it) (in_bytes f list)
                   moved))
               (others_move start fills flags it.address)
@@ -403,16 +403,16 @@ mod _ (f : ℕ → ℕ) (apart : KeepsApart f) where
 
   after_spreading : {old new : Option (List Value)} (row : Row) (header list : Bytes)
       → Moved (map (in_value f)) old new
-      → bind new ((call_of row).footprint (in_bytes f header) (in_bytes f list))
-        ≡ map_some (in_footprint f) (bind old ((call_of row).footprint header list))
+      → bind new ((call_of row).fotprint (in_bytes f header) (in_bytes f list))
+        ≡ map_some (in_fotprint f) (bind old ((call_of row).fotprint header list))
   after_spreading _ _ _ Options.both_none = refl
   after_spreading {old = some operands} row header list (Options.both_some it) =
-      ap ((call_of row).footprint header list) it.path
+      ap ((call_of row).fotprint header list) it.path
       ∙ (row_ignores_ids row f apart operands).2 header list
 
 indirect_ignores_ids : (call : Indirect) → IgnoresIds (indirect_call call)
 indirect_ignores_ids (by_list it) f apart operands =
-    (refl, list_moves f apart it.0 it.1 operands, λ _. footprint_moves f apart it.0 it.1 operands)
+    (refl, list_moves f apart it.0 it.1 operands, λ _. fotprint_moves f apart it.0 it.1 operands)
 indirect_ignores_ids (by_header fills) f apart operands =
     (start_moves f apart fills (message_flags fills) operands,
       λ header. its_list_moves f apart (header_moves f apart header),

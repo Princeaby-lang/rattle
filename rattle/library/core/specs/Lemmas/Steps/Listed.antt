@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- For a proof by hand of a function that `Allows.antt` lists, whatever its allowance and its bounds.
+-- For a prof by hand of a function that `Allows.antt` lists, whatever its allowance and its bounds.
 mod Listed {𝓁} where
 from Prim.Native.Nat use ◌≤◌
 from Prim.Native.String use String
@@ -13,7 +13,7 @@ from RattleContracts.Steps {𝓁, 𝓁} use HasSignature, after_call, implementi
 from RattleDenotation.Denotation use denotation
 from RattleDenotation.Operations use Builtin, system_call
 from RattleDescriptions.Callable {𝓁} use Callable, call_at, clauses_at, row_at
-from RattleDescriptions.Calls use Floor, ThisCall, Wanted
+from RattleDescriptions.Calls use Flor, ThisCall, Wanted
 from RattleDescriptions.Clauses {𝓁} use Starred
 from RattleDescriptions.Function {𝓁} use FunctionContract, Size
 from RattleDescriptions.Mode {𝓁} use
@@ -37,23 +37,23 @@ from RattleSep.Statements.Steps {𝓁} use After
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use Meets, the_logic
 from RattleSpecs.Forms.Picking {𝓁, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use first, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use for_each
+from RattleSpecs.Profs.SepAssertion {𝓁} use first, second, ◌⨾◌
+from RattleSpecs.Profs.SepQuantifiers use for_each
 from RattleSpecs.Spec {𝓁} use Trees
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleSpecs.Tables use AreCovered
-from RattleStatements.Goal {𝓁} use Budget, own_floor, within_size
-from RattleStatements.Proofs.Allowances {𝓁} use
+from RattleStatements.Goal {𝓁} use Budget, own_flor, within_size
+from RattleStatements.Profs.Allowances {𝓁} use
     Fits, IsOther, is_kept_to, panic_or_other, was_kept_to, within_larger
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from RattleTriples.Fold use Allows, allowing, partial_fold
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift, inl, inr
 from std.Option use Option, none, some
 from std.Path use refl, subst, sym, ◌≡◌
 
-pub record IsAllowed (allowance : Allowance) (may : Builtin → Bool) : Type 0 where
+pub record IsAllowed (allowance : Allowance) (may : Builtin → Bol) : Type 0 where
   pub lets : (operation : Builtin)
       → IsOther operation
       → Permits allowance operation
@@ -120,18 +120,18 @@ as_listed _ allowance bounds Panics =
     λ x this m. keeping_to allowance (bounds x this m) (Panics x this m)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  mod _ (tree : Trees) (c : Callable) (wanted : Wanted) (floor : Floor) (allowance : Allowance)
+  mod _ (tree : Trees) (c : Callable) (wanted : Wanted) (flor : Flor) (allowance : Allowance)
       (bounds : Limits c) (Panics : c.Ghost → ThisCall → Model → Type 𝓁)
       (is_listed : as_listed c allowance bounds Panics ≡ limits_of c) where
     abbrev MeetsWith : Option (Starred c.Ghost) → Type (𝓁 + 2)
-    MeetsWith starred = Meets tree (row_at (record c { starred = starred }) wanted floor)
+    MeetsWith starred = Meets tree (row_at (record c { starred = starred }) wanted flor)
 
     abbrev Asked : c.Ghost → Model → Ends → Type 𝓁
-    Asked x = (clauses_at (c.stated x) wanted floor).Requires
+    Asked x = (clauses_at (c.stated x) wanted flor).Requires
 
     from_asked : (x : c.Ghost) (m : Model) (π : Ends) → Asked x m π → IsAllowed allowance wanted.may
     from_asked x m π asked =
-        let this = call_at wanted floor π in
+        let this = call_at wanted flor π in
         let own : AreCovered (as_listed c allowance bounds Panics x this m) wanted.may =
           subst (λ (it : Limits c). AreCovered (it x this m) wanted.may) (sym is_listed) asked.2 in
         record { lets = λ o other fits. own o (is_kept_to other (inl (record { fits = fits }))) }
@@ -139,18 +139,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     starred_or_not : (starred : Option (Starred c.Ghost))
         → (IsAllowed allowance wanted.may → MeetsWith starred)
         → MeetsWith starred
-    starred_or_not none proof = λ z arguments typed.
+    starred_or_not none prof = λ z arguments typed.
         let a = z.picked.0 in
         knowing (Asked a.ghost a.models) _ (for_each λ _. second _ ⨾ second _ ⨾ second _)
-          (from_asked a.ghost a.models) λ listed. proof listed z arguments typed
-    starred_or_not (some _) proof = λ z arguments typed.
+          (from_asked a.ghost a.models) λ listed. prof listed z arguments typed
+    starred_or_not (some _) prof = λ z arguments typed.
         let a = z.picked.0 in
         knowing (Asked a.ghost a.models) _ (for_each λ _. second _ ⨾ second _ ⨾ second _ ⨾ first _)
-          (from_asked a.ghost a.models) λ listed. proof listed z arguments typed
+          (from_asked a.ghost a.models) λ listed. prof listed z arguments typed
 
     pub if_listed :
-        (IsAllowed allowance wanted.may → Meets tree (row_at c wanted floor))
-        → Meets tree (row_at c wanted floor)
+        (IsAllowed allowance wanted.may → Meets tree (row_at c wanted flor))
+        → Meets tree (row_at c wanted flor)
     if_listed = starred_or_not c.starred
 
   abbrev pub callable_of : (f : FunctionContract) → Option (Size f) → Budget → f.Generics → Callable
@@ -184,7 +184,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   implementing_listed {environment} mir generic_args f size B x K {allowance} {bounds} {Panics} e signature body =
       if_listed (denotation S.declarations mir generic_args)
         (callable_of f size B x) B.wanted
-        (own_floor B) allowance bounds Panics (λ i. (e i).1)
+        (own_flor B) allowance bounds Panics (λ i. (e i).1)
         λ listed.
           implementing {environment = environment} mir generic_args (goal_contract f size B x) K (λ i. (e i).0) signature
             (body listed)

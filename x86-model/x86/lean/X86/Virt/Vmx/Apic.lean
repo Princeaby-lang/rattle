@@ -85,12 +85,12 @@ def post (descriptor : PAddr) (vector : Nat) : Sem Unit := do
   void (updatePhysical (descriptor + 8 * (vector / 64))
     fun (x : Bits 64) => x.setBit (vector % 64) true)
   let idle := fun (x : Bits 64) => Upid.wantsNotification (Bits.zext 128 x)
-  let old ← updatePhysical (descriptor + 32) fun x => x ||| Bits.ofBool 64 (idle x)
+  let old ← updatePhysical (descriptor + 32) fun x => x ||| Bits.ofBol 64 (idle x)
   when (idle old) (Upid.notify (Bits.zext 128 old))
 
 /-- A valid entry that sets any of bits 1 to 5 is not modelled: SDM 3C 32.1.6.2 gives an exit, but
 chips need not. The request `waits` for older stores or not. -/
-def virtualizeIpi (waits : Bool) (vector : Bits 8) (target : Nat) : Sem VmxGuest := do
+def virtualizeIpi (waits : Bol) (vector : Bits 8) (target : Nat) : Sem VmxGuest := do
   let refused := g.owing VmxExit.apicWrite icrLow
   if !legalVector vector || (g.vmcs.get lastPidPointer).toNat <ᵇ target then pure refused else do
     let entry ← loadPhysical 64 ((g.vmcs.get pidPointerTable).toNat + 8 * target)
@@ -101,7 +101,7 @@ def virtualizeIpi (waits : Bool) (vector : Bits 8) (target : Nat) : Sem VmxGuest
       pure g
 
 /-- Only a fixed, edge-triggered command with a physical destination is sent on. -/
-def sendToOther (waits : Bool) (low : Bits 32) (target : Nat) : Sem VmxGuest :=
+def sendToOther (waits : Bol) (low : Bits 32) (target : Nat) : Sem VmxGuest :=
   if g.vmcs.has .ipiVirtualization && low &&& ~~~0x40FF#32 == 0#32 then
     g.virtualizeIpi waits (low.slice 0 8) target
   else pure (g.owing VmxExit.apicWrite icrLow)

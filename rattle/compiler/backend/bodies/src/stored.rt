@@ -33,7 +33,7 @@ use std::marker::Model;
 pub struct StoredBodies {
     functions: Vec<StoredDefined>,
     declarations: Vec<StoredDeclared>,
-    roots: Vec<ItemId>,
+    rots: Vec<ItemId>,
     foreign: Vec<Name>,
     linked: Vec<Defined>,
 }
@@ -42,10 +42,10 @@ impl Model for StoredBodies {
     ghost Value = { StoredCrate };
 
     ghost StoredBodies = {
-        λ functions declarations roots foreign linked. record {
+        λ functions declarations rots foreign linked. record {
           functions = functions;
           declarations = declarations;
-          roots = roots;
+          rots = rots;
           foreign = foreign;
           linked = linked;
         }
@@ -65,7 +65,7 @@ pub(crate) struct StoredSource {
     pub(crate) function: StoredFunction,
     pub(crate) hint: Hint,
     pub(crate) size: Option<u32>,
-    pub(crate) loop_depth: u32,
+    pub(crate) lop_depth: u32,
     pub(crate) references: StoredFunction,
 }
 
@@ -81,7 +81,7 @@ impl StoredBodies {
     pub(crate) fn new(
         functions: Vec<StoredDefined>,
         declarations: Vec<StoredDeclared>,
-        roots: Vec<ItemId>,
+        rots: Vec<ItemId>,
         foreign: Vec<Name>,
         linked: Vec<Defined>,
     ) -> Self
@@ -89,7 +89,7 @@ impl StoredBodies {
             result ≡ record {
               functions = functions;
               declarations = declarations;
-              roots = roots;
+              rots = rots;
               foreign = foreign;
               linked = linked;
             }
@@ -98,7 +98,7 @@ impl StoredBodies {
         StoredBodies {
             functions,
             declarations,
-            roots,
+            rots,
             foreign,
             linked,
         }
@@ -119,10 +119,10 @@ impl StoredBodies {
     }
 
     #[total]
-    pub(crate) fn roots(&self) -> &[ItemId]
-        ensures { result.now ≡ self.now.roots }
+    pub(crate) fn rots(&self) -> &[ItemId]
+        ensures { result.now ≡ self.now.rots }
     {
-        &self.roots
+        &self.rots
     }
 
     #[total]
@@ -147,7 +147,7 @@ impl Encode for StoredBodies {
     fn encode(&self, out: &mut Encoder) {
         out.write_list(self.functions());
         out.write_list(self.declarations());
-        out.write_list(self.roots());
+        out.write_list(self.rots());
         out.write_list(self.foreign());
         out.write_list(self.linked());
     }
@@ -156,10 +156,10 @@ impl Encode for StoredBodies {
     fn decode(input: &mut Decoder<'_>) -> Result<Self, DecodeError> {
         let functions = input.read_list()?;
         let declarations = input.read_list()?;
-        let roots = input.read_list()?;
+        let rots = input.read_list()?;
         let foreign = input.read_list()?;
         let linked = input.read_list()?;
-        Ok(StoredBodies::new(functions, declarations, roots, foreign, linked))
+        Ok(StoredBodies::new(functions, declarations, rots, foreign, linked))
     }
 }
 
@@ -233,7 +233,7 @@ impl StoredSource {
             summary: Summary {
                 hint: self.hint,
                 size: self.size,
-                loop_depth: self.loop_depth,
+                lop_depth: self.lop_depth,
                 references,
             },
         })
@@ -248,7 +248,7 @@ impl Encode for StoredSource {
         self.function.encode(out);
         self.hint.encode(out);
         self.size.encode(out);
-        self.loop_depth.encode(out);
+        self.lop_depth.encode(out);
         self.references.encode(out);
     }
 
@@ -257,13 +257,13 @@ impl Encode for StoredSource {
         let function = StoredFunction::decode(input)?;
         let hint = Hint::decode(input)?;
         let size = <Option<u32>>::decode(input)?;
-        let loop_depth = u32::decode(input)?;
+        let lop_depth = u32::decode(input)?;
         let references = StoredFunction::decode(input)?;
         Ok(StoredSource {
             function,
             hint,
             size,
-            loop_depth,
+            lop_depth,
             references,
         })
     }

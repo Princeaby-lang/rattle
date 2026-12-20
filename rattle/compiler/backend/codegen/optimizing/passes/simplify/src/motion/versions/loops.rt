@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Goes over the loops of a function, and gives each the version that suits it.
+//! Goes over the lops of a function, and gives each the version that suits it.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost {
   from Rattle.simplify.specs.TheConstants use
@@ -18,14 +18,14 @@ ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Tests use Passes as T };
 
 use crate::analyses::Analyses;
-use crate::branches::copies::{has_room, may_grow};
+use crate::branches::copies::{has_rom, may_grow};
 use crate::motion::versions::last::Choice;
 use crate::motion::versions::plan::{AT_ONCE, Claim, FACTS, Place, Plan};
 use crate::motion::versions::search::Version;
 use crate::motion::versions::search::blocks::Blocks;
 use crate::motion::versions::write::{ALL, write_one};
 use crate::motion::versions::{last, sums};
-use crate::unroll::peel::Loop;
+use crate::unroll::peel::Lop;
 use ids::{Label, Run};
 use mid::Func;
 
@@ -37,8 +37,8 @@ pub enum Wanted {
     Lanes,
 }
 
-/// The test of a loop whose last turn gets a copy.
-fn last_turn(turns: &Loop, blocks: &mut Blocks, wanted: Wanted) -> Option<Choice>
+/// The test of a lop whose last turn gets a copy.
+fn last_turn(turns: &Lop, blocks: &mut Blocks, wanted: Wanted) -> Option<Choice>
     requires { Turns turns.now }
     ensures { IfSome result λ t. Listed turns.now.f.now blocks.new × (0 < blocks.new.len) }
 {
@@ -55,7 +55,7 @@ fn last_turn(turns: &Loop, blocks: &mut Blocks, wanted: Wanted) -> Option<Choice
     }
 }
 
-fn is_chosen(v: &mut Version, turns: &Loop, wanted: Wanted) -> bool
+fn is_chosen(v: &mut Version, turns: &Lop, wanted: Wanted) -> bol
     requires { Turns turns.now }
     ensures { T result → Chosen_ turns.now.f.now v.new }
 {
@@ -67,10 +67,10 @@ fn is_chosen(v: &mut Version, turns: &Loop, wanted: Wanted) -> bool
     }
 }
 
-/// Whether some loop is to have a second version.
+/// Whether some lop is to have a second version.
 #[inline(never)]
-pub fn finds<'a>(f: &'a Func, analyses: &'a Analyses, wanted: Wanted) -> bool
-    requires { Good f.now × Analyzed analyses.now f.now }
+pub fn finds<'a>(f: &'a Func, analyses: &'a Analyses, wanted: Wanted) -> bol
+    requires { God f.now × Analyzed analyses.now f.now }
 {
     if !may_grow(f) {
         return false;
@@ -78,10 +78,10 @@ pub fn finds<'a>(f: &'a Func, analyses: &'a Analyses, wanted: Wanted) -> bool
     let mut v = Version::new();
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        if !analyses.loops.is_head[head.id as usize] {
+        if !analyses.lops.is_head[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
+        let turns = Lop { f, analyses, head };
         if is_chosen(&mut v, &turns, wanted) {
             return true;
         }
@@ -95,9 +95,9 @@ pub fn finds<'a>(f: &'a Func, analyses: &'a Analyses, wanted: Wanted) -> bool
     false
 }
 
-/// Returns how many facts the loop's version took.
-fn write_loop(
-    turns: &Loop,
+/// Returns how many facts the lop's version tok.
+fn write_lop(
+    turns: &Lop,
     out: &mut Func,
     plan: &mut Plan,
     v: &mut Version,
@@ -137,7 +137,7 @@ pub fn write<'a>(
     wanted: Wanted,
 )
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -159,13 +159,13 @@ pub fn write<'a>(
     let mut first = 0;
     for i in 0..analyses.graph.norder {
         let head = analyses.graph.order[i];
-        if first + AT_ONCE > FACTS || !has_room(out) {
+        if first + AT_ONCE > FACTS || !has_rom(out) {
             return;
         }
-        if !analyses.loops.is_head[head.id as usize] {
+        if !analyses.lops.is_head[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
-        first += write_loop(&turns, out, plan, &mut v, wanted, first);
+        let turns = Lop { f, analyses, head };
+        first += write_lop(&turns, out, plan, &mut v, wanted, first);
     }
 }

@@ -14,39 +14,39 @@ ghost { from RattleLemmas.Quantifiers use All };
 use crate::Afterward;
 use crate::emitted::{Bare, Emitted};
 use base::{ItemId, Name};
-use codegen::{Named, Piece, Room, Scratch, declare_copy};
+use codegen::{Named, Piece, Rom, Scratch, declare_copy};
 use limits::{FUNCTIONS_PER_LINK_BATCH, SCANNED_ITEMS_PER_TASK};
 use mir::PackedFunction;
 use object::{Batch, Declaration, Definition, Object, Relocation, Symbol};
 use parallel::{Cut, Job};
-use pool::Pool;
+use pol::Pol;
 use specializer::Library;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 
-/// No relocation shows which layouts the code relies on, and what a session looked into depends on what
+/// No relocation shows which layouts the code relies on, and what a session loked into depends on what
 /// it did before. So the object imports all that one may be lent.
 pub fn object(
     library: &Library<'_, '_>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     emitted: &mut [Emitted],
     afterward: Afterward,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Object {
     let positions = positions_in(emitted);
-    let uses = uses_of_all(library, &positions, emitted, pool);
+    let uses = uses_of_all(library, &positions, emitted, pol);
 
     let (mut order, mut foreign) = (Vec::new(), BTreeMap::new());
     let (all, known, pieces) = (&*emitted, &positions, uses.as_slice());
-    for found in pool.map(
+    for found in pol.map(
         &[true, false],
         |is_order|
             requires { LeadBelow (length all.now) known.now × Cover (length all.now) pieces.now }
             ensures { IsFound (length all.now) result }
         {
             match is_order {
-                true => Found::Order(arrange(starts(roots, all, known), all.len(), pieces)),
-                false => Found::Foreign(foreign_in_all(library, pieces, pool)),
+                true => Found::Order(arrange(starts(rots, all, known), all.len(), pieces)),
+                false => Found::Foreign(foreign_in_all(library, pieces, pol)),
             }
         },
     ) {
@@ -56,10 +56,10 @@ pub fn object(
         }
     }
 
-    let batches = gather_all(emitted, &order, pool);
+    let batches = gather_all(emitted, &order, pol);
 
     if let Afterward::Exits = afterward {
-        parallel::leave(pool, uses);
+        parallel::leave(pol, uses);
     }
     Object::from_batches(batches, imports(library, &foreign))
 }
@@ -71,18 +71,18 @@ enum Found {
     Foreign(Foreign),
 }
 
-/// The positions of those that the roots lead to, in the order that [`object`] gives them.
+/// The positions of those that the rots lead to, in the order that [`object`] gives them.
 pub fn order_of(
     library: &Library<'_, '_>,
-    roots: &[ItemId],
+    rots: &[ItemId],
     emitted: &[Emitted],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<usize>
     ensures { AreBelow (length emitted.now) result }
 {
     let positions = positions_in(emitted);
-    let uses = uses_of_all(library, &positions, emitted, pool);
-    arrange(starts(roots, emitted, &positions), emitted.len(), &uses)
+    let uses = uses_of_all(library, &positions, emitted, pol);
+    arrange(starts(rots, emitted, &positions), emitted.len(), &uses)
 }
 
 /// The bare functions whose thunks, recipes or descriptors may be named, with their positions. Those three
@@ -90,11 +90,11 @@ pub fn order_of(
 pub fn take_pointees(
     exported: &[ItemId],
     emitted: &mut [Emitted],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<(usize, Box<Bare>)>
     ensures { HaveBelow (length emitted.old) result }
 {
-    let mut named = pointed_to_by_all(emitted, pool);
+    let mut named = pointed_to_by_all(emitted, pol);
     named.extend(exported.iter().copied());
     let mut pointees = Vec::new();
     for position in 0..emitted.len() {
@@ -109,10 +109,10 @@ pub fn take_pointees(
     pointees
 }
 
-fn pointed_to_by_all(emitted: &[Emitted], pool: &Pool) -> HashSet<ItemId> {
+fn pointed_to_by_all(emitted: &[Emitted], pol: &Pol) -> HashSet<ItemId> {
     let pieces = parallel::pieces(emitted, SCANNED_ITEMS_PER_TASK);
     let mut ids = HashSet::new();
-    for found in pool.map(&pieces, |piece| pointed_to(piece)) {
+    for found in pol.map(&pieces, |piece| pointed_to(piece)) {
         ids.extend(found.iter().copied());
     }
     ids
@@ -154,9 +154,9 @@ pub fn of_pieces(
         add_declared(library, piece, &mut definitions);
     }
     let (mut scratch, mut declared) = (Scratch::new(), Vec::new());
-    let mut room = Room::new(library.limits());
+    let mut rom = Rom::new(library.limits());
     'copies: for copy in copies {
-        definitions.append(&mut declare_copy(copy, &mut room, &mut scratch));
+        definitions.append(&mut declare_copy(copy, &mut rom, &mut scratch));
         declared.push(object::declaration_of_copy(copy.id()));
     }
     let definitions = without_unused(library, definitions, declared);
@@ -267,7 +267,7 @@ type Positions = HashMap<ItemId, usize>;
 #[derive(Drop)]
 struct Uses {
     /// For each item, whether it is hot, and where its part of `positions` lies.
-    items: Vec<(bool, Range<usize>)>,
+    items: Vec<(bol, Range<usize>)>,
     positions: Vec<usize>,
     /// Most items use the same few, so this leaves little to sort.
     foreign: HashMap<u128, (ItemId, Symbol)>,
@@ -305,12 +305,12 @@ fn uses_of_all(
     library: &Library<'_, '_>,
     positions: &Positions,
     emitted: &[Emitted],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Vec<Uses>
     requires { LeadBelow (length emitted.now) positions.now }
     ensures { Cover (length emitted.now) result }
 {
-    pool.map(
+    pol.map(
         &starts_of_pieces(emitted.len()),
         |first|
             requires { (first.now < length emitted.now) × LeadBelow (length emitted.now) positions.now }
@@ -357,7 +357,7 @@ fn uses_of(library: &Library<'_, '_>, known: &Positions, emitted: &[Emitted], fi
 }
 
 /// Whether the item is hot, and what it refers to.
-fn uses_at(uses: &[Uses], position: usize) -> (bool, &[usize])
+fn uses_at(uses: &[Uses], position: usize) -> (bol, &[usize])
     requires { (count : ℕ) × (position < count) × Cover count uses.now }
     ensures { (count : ℕ) → position < count → Cover count uses.now → AreBelow count result.1.now }
 {
@@ -366,11 +366,11 @@ fn uses_at(uses: &[Uses], position: usize) -> (bool, &[usize])
     (*is_hot, &piece.positions[range.start..range.end])
 }
 
-fn foreign_in_all(library: &Library<'_, '_>, uses: &[Uses], pool: &Pool) -> Foreign {
+fn foreign_in_all(library: &Library<'_, '_>, uses: &[Uses], pol: &Pol) -> Foreign {
     let mut lendable = Vec::new();
     library.add_lendable_below(&mut lendable);
     let pieces = parallel::pieces(&lendable, SCANNED_ITEMS_PER_TASK);
-    let recipes = pool.map(&pieces, |piece| foreign_recipes(library, piece));
+    let recipes = pol.map(&pieces, |piece| foreign_recipes(library, piece));
 
     let mut foreign = BTreeMap::new();
     'pieces: for found in uses.iter().map(|it| &it.foreign).chain(&recipes) {
@@ -393,7 +393,7 @@ fn foreign_recipes(library: &Library<'_, '_>, ids: &[ItemId]) -> HashMap<u128, (
 }
 
 /// The items that need no caller, last first.
-fn starts(roots: &[ItemId], emitted: &[Emitted], positions: &Positions) -> Vec<usize>
+fn starts(rots: &[ItemId], emitted: &[Emitted], positions: &Positions) -> Vec<usize>
     requires { LeadBelow (length emitted.now) positions.now }
     ensures { AreBelow (length emitted.now) result }
 {
@@ -404,7 +404,7 @@ fn starts(roots: &[ItemId], emitted: &[Emitted], positions: &Positions) -> Vec<u
         }
     }
     ids.sort_unstable_by_key(|id| id.to_bits());
-    ids.extend(roots.iter().rev().copied());
+    ids.extend(rots.iter().rev().copied());
 
     let mut found = Vec::with_capacity(ids.len());
     'find: for id in &ids {
@@ -442,14 +442,14 @@ fn arrange(mut pending: Vec<usize>, count: usize, uses: &[Uses]) -> Vec<usize>
 }
 
 /// Moves the definitions out. No position is listed twice.
-fn gather_all(emitted: &mut [Emitted], order: &[usize], pool: &Pool) -> Vec<Batch>
+fn gather_all(emitted: &mut [Emitted], order: &[usize], pol: &Pol) -> Vec<Batch>
     requires { AreBelow (length emitted.old) order.now }
 {
     let mut jobs = Vec::new();
     for cut in parallel::cuts(order.len(), FUNCTIONS_PER_LINK_BATCH) {
         jobs.push(Gathering::new(emitted, order, cut));
     }
-    parallel::run_all(pool, jobs)
+    parallel::run_all(pol, jobs)
 }
 
 /// What the items of one batch define.

@@ -158,7 +158,7 @@ fn a_goal_lists_a_generated_binder_as_one_that_cannot_be_written() {
         let [goal] = report.goals.as_slice() else {
             panic!("one goal: {:?}", report.goals)
         };
-        let shown: Vec<(&str, bool)> =
+        let shown: Vec<(&str, bol)> =
             (goal.context.iter().map(|e| (e.name.as_str(), e.in_scope))).collect();
         assert_eq!(
             shown,
@@ -188,7 +188,7 @@ fn a_goal_lists_a_generated_pattern_variable_by_its_hint() {
         let out = entry.submit(&names, &g.function(f, ty).expect("well shaped"));
         assert!(out.refused.is_none(), "{:?}", out.refused);
         let context = &out.reports[0].goals[0].context;
-        let shown: Vec<(&str, bool)> =
+        let shown: Vec<(&str, bol)> =
             (context.iter().map(|e| (e.name.as_str(), e.in_scope))).collect();
         assert_eq!(shown, [("y", false)]);
     });
@@ -197,7 +197,7 @@ fn a_goal_lists_a_generated_pattern_variable_by_its_hint() {
 /// A use of a generated binder outside its scope, and one bound inside its own scope, are refused
 /// as a written one's are. The first refusal says whose name it is.
 #[test]
-fn the_scoping_checks_hold_a_generated_binder_too() {
+fn the_scoping_checks_hold_a_generated_binder_to() {
     front_end(|mut entry, mut names| {
         let (p, q) = (generated(&mut names, "p"), generated(&mut names, "q"));
         let stray = generated(&mut names, "stray");
@@ -367,7 +367,7 @@ fn declare_nat<'t>(entry: &mut Entry<'t>, names: &mut NameTable<'_, 't>) -> [Glo
     })
 }
 
-/// Under a constructor pattern too a generated variable is listed under its hint, as out of reach:
+/// Under a constructor pattern to a generated variable is listed under its hint, as out of reach:
 /// `f : N → N`, `f zero = zero`, `f (suc y) = ?`, where the constructor calls its field `x`.
 #[test]
 fn a_goal_lists_a_generated_variable_under_a_constructor_pattern() {
@@ -402,7 +402,7 @@ fn a_goal_lists_a_generated_variable_under_a_constructor_pattern() {
         let out = entry.submit(&names, &g.function(f, ty).expect("well shaped"));
         assert!(out.refused.is_none(), "{:?}", out.refused);
         let context = &out.reports[0].goals[0].context;
-        let shown: Vec<(&str, bool)> =
+        let shown: Vec<(&str, bol)> =
             (context.iter().map(|e| (e.name.as_str(), e.in_scope))).collect();
         assert_eq!(shown, [("y", false)]);
     }
@@ -609,7 +609,7 @@ fn a_given_name_is_a_name_that_stands_nowhere() {
         assert!(out.generated.is_empty() && out.minted[0].0 == pick);
         assert_eq!(out.reports[0].name, "pick");
         let context = &out.reports[0].goals[0].context;
-        let shown: Vec<(&str, bool)> =
+        let shown: Vec<(&str, bol)> =
             (context.iter().map(|e| (e.name.as_str(), e.in_scope))).collect();
         assert_eq!(shown, [("T", true), ("v'", false), ("v", true)]);
         let exported: Vec<String> =
@@ -737,7 +737,7 @@ enum Made {
 
 /// What of a [`Submitted`] outlives the run's name table.
 struct Out {
-    installed: bool,
+    installed: bol,
     /// the ids of the names generated to declare by
     generated: Vec<GlobalId>,
     reports: Vec<DeclReport>,

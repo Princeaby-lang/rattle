@@ -11,7 +11,7 @@ from Rattle.specializer_rules.specs.Decoded use
     AreRead, Finds, IsAmong, IsAt, IsFound, IsStep, NamesReached, Point, ReadsOperand, stepped_type
 from Rattle.specializer_rules.specs.Decoding use
     Agree, AreAtHand, AreFacts, Fact, HasLayout, IsFact, IsLaidOut, IsSamePlace, IsSource,
-    IsTypeTerm, StandsFor, Within, are_read, place_reads, root_of
+    IsTypeTerm, StandsFor, Within, are_read, place_reads, rot_of
 from Rattle.specializer_rules.specs.Following use Side
 from Rattle.specializer_rules.specs.Lemmas.Building.Extending use step_has_constants
 from Rattle.specializer_rules.specs.Lemmas.Building.Lasting use like_then
@@ -31,19 +31,19 @@ from Rattle.specializer_rules.specs.Open use goes_on, row
 from RattleDenotation.Context use Context, concrete, gives, has_type, type_layout
 from RattleDenotation.Expressions use Locals, read, scalar_value
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
-    Operand, Place, Ty, constant, copy, deref, element_of, field_of, further, known, loop, operand,
+    Operand, Place, Ty, constant, copy, deref, element_of, field_of, further, known, lop, operand,
     store
 from RattleLanguage.Types use Concrete, scalar
 use RattleLanguage.Value
 from RattleLanguage.Value use Value, Values
 from RattleLists.Elements use at_end, or_is
 from RattleLists.Options use bind-some
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Locals.Numbers use gives_injective
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Locals.Numbers use gives_injective
+from RattleMirOptimizer.Profs.Promote.Fields use some_found
 from RattleMirOptimizer.Propagate use type_of_element, type_of_field, type_of_place
 from RattleSpecializer.Code use Constant, Instruction, Op, blank, constant_at, is_address, reached
 use RattleSpecializer.Meaning
@@ -51,9 +51,9 @@ from RattleSpecializer.Meaning use
     AreAmong, Computes, Frame, IsOperand, IsType, PointsTo, Reaches, Ready, Steps, at, by_folding,
     by_pointer, of_constant, of_position, operands_of, to_element, to_field, to_further
 from RattleTables.Table use IsIn
-from RattleTrees.Tree use root
+from RattleTrees.Tree use rot
 from native.List use length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -69,12 +69,12 @@ constant_has_type context ty _ x found =
 
 pub row_at_end : (world : World) (old : State) (row : Instruction)
     → Expects world (with_row old row)
-    → (is_lasting row.op ≡ true) × ¬ (row.op ≡ Op.loop)
+    → (is_lasting row.op ≡ true) × ¬ (row.op ≡ Op.lop)
     → at world.frame (length old.out) ≡ row
-row_at_end world old row expects (lasts, no_loop) =
+row_at_end world old row expects (lasts, no_lop) =
     let (last, found, is) = expects.rows (length old.out) row (at_end old.out row) lasts in
     or_is world.frame.listing (length old.out) blank found
-    ∙ elim is [ inl same ↦ same | inr (loops, _) ↦ absurd (no_loop loops) ]
+    ∙ elim is [ inl same ↦ same | inr (lops, _) ↦ absurd (no_lop lops) ]
 
 mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
     (is_source : IsSource scene.world source) where
@@ -419,7 +419,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
       same = still_same found.own place found.same;
       is_ready = λ small. (grown address (found.is_ready small).0, (found.is_ready small).1);
       is_laid = found.is_laid;
-      root = found.root;
+      rot = found.rot;
       typed = found.typed;
     }
 
@@ -440,13 +440,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
         same_read facts l m a b hold y (grind_qf only reads))
   same_place _ _ _ _ _ _ never _ = absurd never
 
-  pub found_root :
+  pub found_rot :
       (pointer : Operand) (ty : Ty) (value term : ℕ) (ready : Ready) (facts : List Fact)
       → IsTypeTerm world source ty term
       → AreAtHand world source ready facts
       → IsIn (value, pointer) facts
       → IsFound scene source (deref pointer ty) value term ready facts
-  found_root pointer ty value term _ _ same_type at_hand listed =
+  found_rot pointer ty value term _ _ same_type at_hand listed =
       let own = at_hand (value, pointer) listed in
       let (written, is_type) = typed is_world term same_type.1 in
       record {
@@ -455,7 +455,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
         same = ((value, listed, own.is_operand), is_same_type ty term written same_type is_type);
         is_ready = own.is_ready;
         is_laid = inl same_type.1;
-        root = λ found is.
+        rot = λ found is.
             let (other, _, has, _, laid) = is_type in
             subst (HasLayout it.context.declarations) (some-injective other found (sym has ∙ is))
               laid;
@@ -470,8 +470,8 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
     pub same : IsSamePlace world source facts own place
     pub are_ready : AreReadyFor it ready row
     pub is_address : is_address row.op ≡ true
-    pub root : IsLaidOut it.context (root_of own)
-    pub typed : is_some (type_layout source.context (root_of place)) ≡ true
+    pub rot : IsLaidOut it.context (rot_of own)
+    pub typed : is_some (type_layout source.context (rot_of place)) ≡ true
 
   pub both_ready : (ready : Ready) (row : Instruction) (op : Op)
       → row.op ≡ op
@@ -501,12 +501,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
   step_reaches : (row : Instruction) (place base : Place)
       → PointsTo it row.a row.c base
       → IsLaid it row.c ⊎ ((it.reading.is_open ≡ true) × (row.c ≡ reached))
-      → IsLaidOut it.context (root_of place)
+      → IsLaidOut it.context (rot_of place)
       → NamesReached it row
       → type_of_place it.context place ≡ bind (type_of_place it.context base) (stepped_type it row)
       → Reaches it place row.ty
-  step_reaches _ place _ _ _ root (inl (is_open, unnamed)) _ =
-      inr (is_open, unnamed, λ found. place_has_layout it.context place found root)
+  step_reaches _ place _ _ _ rot (inl (is_open, unnamed)) _ =
+      inr (is_open, unnamed, λ found. place_has_layout it.context place found rot)
   step_reaches _ _ _ _ (inr (is_open, _)) _ (inr (_, closed)) _ =
       absurd (false≢true (sym closed ∙ is_open))
   step_reaches row _ base points (inl (whole, value, laid)) _ (inr (names, closed)) steps =
@@ -533,7 +533,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
         steps = to_field is found.points;
         reaches =
             step_reaches row (field_of found.own (row.b / 2 ^ 16) (row.b % 2 ^ 16)) found.own
-              found.points found.is_laid found.root names (rw is refl);
+              found.points found.is_laid found.rot names (rw is refl);
         same = (subst (IsSamePlace world source facts found.own) (sym same) found.same, i, j);
         are_ready = λ value listed.
             elim (subst (λ op. IsIn value (operands_of it (record row { op = op }))) is listed) [
@@ -541,7 +541,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
               | inr never ↦ absurd never
             ];
         is_address = ap is_address is;
-        root = found.root;
+        rot = found.rot;
         typed = rw same found.typed;
       }
   spelled_step ready facts row base (element_of _ a) at_hand found (same, is, listed) names =
@@ -551,12 +551,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
         steps = to_element is found.points index.is_operand;
         reaches =
             step_reaches row (element_of found.own index.operand) found.own found.points
-              found.is_laid found.root names (rw is refl);
+              found.is_laid found.rot names (rw is refl);
         same = (subst (IsSamePlace world source facts found.own) (sym same) found.same, (row.b,
             listed, index.is_operand));
         are_ready = both_ready ready row Op.element is refl found.is_ready index.is_ready;
         is_address = ap is_address is;
-        root = found.root;
+        rot = found.rot;
         typed = rw same found.typed;
       }
   spelled_step ready facts row base (further _ a) at_hand found (same, is, listed) names =
@@ -566,12 +566,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
         steps = to_further is found.points count.is_operand;
         reaches =
             step_reaches row (further found.own count.operand) found.own found.points found.is_laid
-              found.root names (rw is (sym (bind-some _)));
+              found.rot names (rw is (sym (bind-some _)));
         same = (subst (IsSamePlace world source facts found.own) (sym same) found.same, (row.b,
             listed, count.is_operand));
         are_ready = both_ready ready row Op.further is refl found.is_ready count.is_ready;
         is_address = ap is_address is;
-        root = found.root;
+        rot = found.rot;
         typed = rw same found.typed;
       }
   spelled_step _ _ _ _ _ _ _ never _ = absurd never
@@ -611,12 +611,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
             | inl (own, value, laid, _) ↦ inl (own, value, laid)
             | inr (is_open, unnamed, _) ↦ inr (is_open, unnamed)
           ];
-          root = spelled.root;
+          rot = spelled.rot;
           typed = spelled.typed;
         };
       }
     where
-      lasts : (op : Op) → is_address op ≡ true → (is_lasting op ≡ true) × ¬ (op ≡ Op.loop)
+      lasts : (op : Op) → is_address op ≡ true → (is_lasting op ≡ true) × ¬ (op ≡ Op.lop)
       lasts Op.field _ = (refl, λ never. cc only never)
       lasts Op.element _ = (refl, λ never. cc only never)
       lasts Op.further _ = (refl, λ never. cc only never)

@@ -18,7 +18,7 @@ from RattleSpecializer.Meaning use
     allocates, also, at, calls, computes, copies, encloses, ends, exits, faults, goes_on, last_arm,
     leaves, local_of, next_arm, repeats, returns, sets, skips, steps, stores, switches, tests,
     to_element, to_field, to_further
-from std.Bool use Bool, cond, false, false≢true, not, true
+from std.Bol use Bol, cond, false, false≢true, not, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -53,10 +53,10 @@ mod _ {it : Frame} where
 
 -- ## One row
 
-abbrev is_plain : Op → Bool
+abbrev is_plain : Op → Bol
 is_plain Op.storage = false
 is_plain Op.block = false
-is_plain Op.loop = false
+is_plain Op.lop = false
 is_plain Op.switch = false
 is_plain Op.exit = false
 is_plain Op.return = false
@@ -67,11 +67,11 @@ is_plain op = not (closes op)
 plain_is_level : (op : Op) → is_plain op ≡ true → (closes op ≡ false) × (opens op ≡ false)
 plain_is_level Op.storage never = absurd (false≢true never)
 plain_is_level Op.block never = absurd (false≢true never)
-plain_is_level Op.loop never = absurd (false≢true never)
+plain_is_level Op.lop never = absurd (false≢true never)
 plain_is_level Op.switch never = absurd (false≢true never)
 plain_is_level Op.end_storage never = absurd (false≢true never)
 plain_is_level Op.end_block never = absurd (false≢true never)
-plain_is_level Op.end_loop never = absurd (false≢true never)
+plain_is_level Op.end_lop never = absurd (false≢true never)
 plain_is_level Op.case never = absurd (false≢true never)
 plain_is_level Op.end_switch never = absurd (false≢true never)
 plain_is_level _ _ = (refl, refl)
@@ -133,7 +133,7 @@ mod _ (it : Frame) (around : List Target) (before after : Ready) (here next : �
       → StartsWith it around before here next s after op
   plainly Op.storage never _ = absurd (false≢true never)
   plainly Op.block never _ = absurd (false≢true never)
-  plainly Op.loop never _ = absurd (false≢true never)
+  plainly Op.lop never _ = absurd (false≢true never)
   plainly Op.switch never _ = absurd (false≢true never)
   plainly Op.exit never _ = absurd (false≢true never)
   plainly Op.return never _ = absurd (false≢true never)
@@ -267,8 +267,8 @@ mod _ {it : Frame} {end : ℕ} where
         opening Op.block depth _ is (refl, refl)
           (skips_body body _ (closing Op.end_block depth _ last.0 (refl, refl) later))
     skips_statement (repeats is _ body last) depth = λ later.
-        opening Op.loop depth _ is (refl, refl)
-          (skips_body body _ (closing Op.end_loop depth _ last.0 (refl, refl) later))
+        opening Op.lop depth _ is (refl, refl)
+          (skips_body body _ (closing Op.end_lop depth _ last.0 (refl, refl) later))
     skips_statement (tests is _ cases first second last) depth = λ later.
         opening Op.switch depth _ is.0 (refl, refl)
           (casing depth _ cases.0.0 (
@@ -406,7 +406,7 @@ arm_is_found {it} (next_arm {first = first} {keys = keys} {body} {rest = others}
       key =
     by_count rest (arm_is_found rest key)
   where
-    by_test : (test : Bool) (index : ℕ)
+    by_test : (test : Bol) (index : ℕ)
         → arm_for others key ≡ nth_arm others index
         → cond test body (arm_for others key)
           ≡ nth_arm

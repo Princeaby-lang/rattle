@@ -19,19 +19,19 @@ from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Layout.Shapes use
     Shape, aggregate_layout, array_shape, elements, encode_fields, encode_variant, tag_of_variant
 from RattleLanguage.Options use bind, is_some, only_if, repeat
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use Ty, non_null, raw_pointer, u8
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, array_of, compare_concrete, same_type, scalar, simd_of
 from RattleLanguage.Value use
-    Provenance, Value, Values, aggregate, bool, float, from_values, int, maybe_nan, next_value,
+    Provenance, Value, Values, aggregate, bol, float, from_values, int, maybe_nan, next_value,
     no_provenance, no_values, ptr, to_values, unit
 from RattleLists.Cases use same_some
 from RattleLists.Elements use is_below
 from RattleMemory.Memory use Memory
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List
 from std.Logic use inr
 from std.Option use Option, none, some
@@ -114,7 +114,7 @@ same_as_itself : (ty : Concrete) → same_type ty ty ≡ true
 same_as_itself ty = by_decision (compare_concrete ty ty)
   where
     by_decision : (decision : Dec (ty ≡ ty))
-        → (elim decision as (λ _. Bool) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
+        → (elim decision as (λ _. Bol) [ yes _ ↦ true | no _ ↦ false ]) ≡ true
     by_decision (yes _) = refl
     by_decision (no differ) = absurd (differ refl)
 
@@ -270,7 +270,7 @@ mod _ {declarations : Declarations} {lane : Ty} {count : ℕ} {layout : Layout}
         own_layout declarations (scalar lane) layout nans value bytes it.has_lane encodes in
       let is_inside : index < count =
         omega only (lanes.is_counted, is_below (from_values lanes.values) index listed) in
-      let has_room : holds.layout.size ≡ count * layout.size =
+      let has_rom : holds.layout.size ≡ count * layout.size =
         ap (λ (found : Layout). found.size) same in
       record {
         layout = own;
@@ -283,7 +283,7 @@ mod _ {declarations : Declarations} {lane : Ty} {count : ℕ} {layout : Layout}
               (is_part i (omega only (inside, has_size)))
               (holds.each (index * layout.size + i) (
                 omega only
-                  (inside, has_size, has_room, later_is_higher index count layout.size is_inside)));
+                  (inside, has_size, has_rom, later_is_higher index count layout.size is_inside)));
       }
 
   pub holds_of_lanes :
@@ -408,7 +408,7 @@ mod _ {declarations : Declarations} {lane : Ty} {count : ℕ} {layout : Layout}
 -- ## A value of each type
 
 abbrev pub sample : Ty → Value
-sample Ty.bool = bool false
+sample Ty.bol = bol false
 sample (Ty.int ty) = int ty (pos 0)
 sample (Ty.float format) = float format 0
 sample (Ty.maybe_nan format) = maybe_nan format (some 0)
@@ -426,7 +426,7 @@ sample_on_x86 (Ty.float binary64) _ _ = refl
 sample_on_x86 (Ty.maybe_nan binary32) _ _ = refl
 sample_on_x86 (Ty.maybe_nan binary64) _ _ = refl
 sample_on_x86 Ty.unit _ _ = refl
-sample_on_x86 Ty.bool _ _ = refl
+sample_on_x86 Ty.bol _ _ = refl
 sample_on_x86 raw_pointer _ _ = refl
 sample_on_x86 non_null _ _ = refl
 sample_on_x86 _ _ never = absurd (cc only never)

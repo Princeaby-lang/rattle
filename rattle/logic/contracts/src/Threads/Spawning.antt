@@ -33,18 +33,18 @@ from RattleSpecs.Ambient {𝓁} use HasGlobals
 from RattleSpecs.Contract {𝓁} use Typed, mean_on, on_home, the_logic
 from RattleSpecs.Forms.Picking {κ, 𝓁} use Caller, Contract, row_of
 from RattleSpecs.Owing {κ, 𝓁} use Changing, changing_spec
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
-    add_emp, alone, along, assoc', assuming, choosing₁, comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_all, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use whole_world
+from RattleSpecs.Profs.SepAssertion {𝓁} use
+    add_emp, alone, along, assoc', assuming, chosing₁, comm, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_all, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use whole_world
 from RattleSpecs.Steps {0, 𝓁} use on_thread
 from RattleTriples.Fold use Allows, Includes
 from RattleTriples.Memory {𝓁} use obligations, running
 from RattleTriples.Obligations use Futex, Obligation
 from RattleTriples.Rule {𝓁} use Claim, finishes
-from RattleTriples.State.Book use obligation
+from RattleTriples.State.Bok use obligation
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
 from RattleTypes.World {𝓁} use on_invariants
@@ -71,8 +71,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           lasts = lasts;
           suits = suits;
         } in
-        choosing₁ _ (row_of c, declared, caller, refl, typed, S.home)
-          (choosing _ may (
+        chosing₁ _ (row_of c, declared, caller, refl, typed, S.home)
+          (chosing _ may (
             alone
             ⨾ mono (add_emp ⨾ give refl ⨾ give refl) (
                 for_all
@@ -102,8 +102,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         lasts = lasts;
         suits = suits;
       } in
-      choosing₁ _ (changing_spec c, declared, caller, refl, typed, S.home)
-        (choosing _ may (
+      chosing₁ _ (changing_spec c, declared, caller, refl, typed, S.home)
+        (chosing _ may (
           alone
           ⨾ mono (add_emp ⨾ give passed ⨾ give refl) (
               for_all λ v. assuming _ _ _ (
@@ -173,17 +173,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   abbrev pub settled_child : (level id home last : ℕ) → Thread
   settled_child level id home last = retired (new_thread id home whole) (farewell_at level last)
 
-  abbrev pub owing_too : Obligation → Thread → Thread
-  owing_too o t = record t { owes = o ∷ t.owes }
+  abbrev pub owing_to : Obligation → Thread → Thread
+  owing_to o t = record t { owes = o ∷ t.owes }
 
   pub record PaysUp (c : Changing) (g : c.contract.Ghost) (arguments : List Value) (o : Obligation)
       (t : Thread) : Type (𝓁 + 1) where
     pub passed : c.contract.arguments g ≡ arguments
     pub lasts : [] ⊑ c.contract.during g
-    pub suits : c.contract.Suits g (owing_too o t)
+    pub suits : c.contract.Suits g (owing_to o t)
     pub pays : (y : c.Outcome) (v : Value)
         → mean_on t.home (c.post g y v)
-          ⊢ truth (c.after g y (account_of (owing_too o t)) ≡ account_of t)
+          ⊢ truth (c.after g y (account_of (owing_to o t)) ≡ account_of t)
 
   -- `makes` either makes a new promise or hands over one of the parent's. If the spawn fails, the parent keeps P.
   pub spawn_owing :

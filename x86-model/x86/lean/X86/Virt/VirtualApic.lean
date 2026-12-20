@@ -54,12 +54,12 @@ def vectors (first : Nat) : Sem VectorSet := do
   pure (words.zipIdx.foldl (fun x w => x.splice (32 * w.2) w.1) 0#256)
 
 /-- Change one member of a set atomically. -/
-def assign (first : Nat) (vector : Bits 8) (on : Bool) : Sem Unit :=
+def assign (first : Nat) (vector : Bits 8) (on : Bol) : Sem Unit :=
   void (updatePhysical (p + first + 16 * vector.field 5 3)
     fun (x : Bits 32) => x.setBit (vector.field 0 5) on)
 
 /-- The same by a load and a store, for registers that the processor owns. -/
-def assignOwned (first : Nat) (vector : Bits 8) (on : Bool) : Sem Unit := do
+def assignOwned (first : Nat) (vector : Bits 8) (on : Bol) : Sem Unit := do
   let register := first + 16 * vector.field 5 3
   p.write register ((← p.read register).setBit (vector.field 0 5) on)
 
@@ -77,7 +77,7 @@ def apicWindow : PAddr := 2 ^ 64
 /-- An access to the page, by offset and size. -/
 structure ApicUse where
   (offset size : Nat)
-  (reads writes locks : Bool)
+  (reads writes locks : Bol)
 
 end Virt
 end X86

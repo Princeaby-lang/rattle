@@ -14,26 +14,26 @@ module HiddenOperator where
 
 open import Base
 
-data Dec (_≟_ : ℕ → ℕ → Bool) : Set where
+data Dec (_≟_ : ℕ → ℕ → Bol) : Set where
   mk : Dec _≟_
 
-pick : {_≟_ : ℕ → ℕ → Bool} → Dec _≟_ → ℕ → ℕ → Bool
+pick : {_≟_ : ℕ → ℕ → Bol} → Dec _≟_ → ℕ → ℕ → Bol
 pick {_≟_} mk m n = m ≟ n
 
-same : ℕ → ℕ → Bool
+same : ℕ → ℕ → Bol
 same zero zero = true
 same zero (suc n) = false
 same (suc m) zero = false
 same (suc m) (suc n) = same m n
 
-use : Bool
+use : Bol
 use = pick {_≟_ = same} mk (suc zero) (suc zero)
 
 use-it : use ≡ true
 use-it = refl
 
 -- its own hidden operator passed on under the same label
-pass : {_≟_ : ℕ → ℕ → Bool} → Dec _≟_ → ℕ → Bool
+pass : {_≟_ : ℕ → ℕ → Bol} → Dec _≟_ → ℕ → Bol
 pass {_≟_} d n = pick {_≟_ = _≟_} d n n
 
 sub : (_-_ : ℕ → ℕ → ℕ) → ℕ → ℕ
@@ -44,18 +44,18 @@ subᴺ _-ᴺ_ n = n -ᴺ n
 
 -- a constructor's hidden field, matched by name in a clause
 data Pack : Set where
-  pack : {_≟_ : ℕ → ℕ → Bool} → Dec _≟_ → Pack
+  pack : {_≟_ : ℕ → ℕ → Bol} → Dec _≟_ → Pack
 
-unpack : Pack → ℕ → Bool
+unpack : Pack → ℕ → Bol
 unpack (pack {_≟_ = f} d) n = f n n
 
 -- A parameter telescope: binders stand side by side with no arrow between them, so the text
 -- from a '{-' to a later '-}' was ONE block comment and what was left still parsed:
--- 'record R {-≟- : …} (v : Dec -≟-) {d : Foo -≟-} (w : Tag d)' was read 'record R (w : Tag d)',
+-- 'record R {-≟- : …} (v : Dec -≟-) {d : Fo -≟-} (w : Tag d)' was read 'record R (w : Tag d)',
 -- its d the top-level d below, and antt admitted a record of one parameter where this one
 -- has four, without a word. 'r' fits the record of four only.
-Foo : (ℕ → ℕ → Bool) → Set
-Foo _ = ℕ
+Fo : (ℕ → ℕ → Bol) → Set
+Fo _ = ℕ
 
 data Tag : ℕ → Set where
   tag : (n : ℕ) → Tag n
@@ -63,7 +63,7 @@ data Tag : ℕ → Set where
 d : ℕ
 d = suc (suc zero)
 
-record R {_≟_ : ℕ → ℕ → Bool} (v : Dec _≟_) {d : Foo _≟_} (w : Tag d) : Set where
+record R {_≟_ : ℕ → ℕ → Bol} (v : Dec _≟_) {d : Fo _≟_} (w : Tag d) : Set where
   field
     n : ℕ
 
@@ -75,15 +75,15 @@ r = record { n = zero }
 -- module takes the module's and the record's parameters as HIDDEN arguments, so its signature
 -- has '{ -≟- : …}' and every call of it passes the parameter on by name, '{ -≟- = -≟-}': a
 -- file with calls only held the balanced form alone, which antt read as comments.
-module WithOp (_≟_ : ℕ → ℕ → Bool) where
+module WithOp (_≟_ : ℕ → ℕ → Bol) where
 
   record Box (n : ℕ) : Set where
     field
       val : ℕ
-    test : ℕ → Bool
+    test : ℕ → Bol
     test m = val ≟ m
 
-  call : (n : ℕ) → Box n → ℕ → Bool
+  call : (n : ℕ) → Box n → ℕ → Bol
   call n b m = Box.test b m
 
 box : WithOp.Box same zero

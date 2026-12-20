@@ -13,10 +13,10 @@ from Rattle.x64.types use
     vector-Mix as Mix, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use changes_size
 from RattleLemmas.Widths use of_ℤ, w32, w8
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 
-abbrev pub parts : Prefix → Bool → Bool → ℕ → Operands → Trailer → Parts
+abbrev pub parts : Prefix → Bol → Bol → ℕ → Operands → Trailer → Parts
 parts p b w o ops t = record {
   prefix = p;
   force_rex = b;
@@ -26,7 +26,7 @@ parts p b w o ops t = record {
   tail = t;
 }
 
-abbrev pub is_wide : Size → Bool
+abbrev pub is_wide : Size → Bol
 is_wide Size.S32 = false
 is_wide Size.S64 = true
 
@@ -34,7 +34,7 @@ abbrev pub vector : Xm → Rm
 vector (Xm.Xmm x) = Rm.Reg (reg x.n)
 vector (Xm.Mem m) = Rm.Mem m
 
-abbrev pub is_memory : Xm → Bool
+abbrev pub is_memory : Xm → Bol
 is_memory (Xm.Xmm x) = false
 is_memory (Xm.Mem m) = true
 
@@ -45,23 +45,23 @@ vector_parts by d p = cond (changes_size by && is_memory p) missing (whole by d 
 abbrev pub alone : ℕ → Trailer → Parts
 alone o t = parts Prefix.Bare false false o Operands.None t
 
-abbrev pub in_opcode : ℕ → Bool → Reg → Trailer → Parts
+abbrev pub in_opcode : ℕ → Bol → Reg → Trailer → Parts
 in_opcode o w r t = parts Prefix.Bare false w o (Operands.InOpcode r.n) t
 
-abbrev pub prefixed : Prefix → ℕ → Bool → ℕ → Rm → Parts
+abbrev pub prefixed : Prefix → ℕ → Bol → ℕ → Rm → Parts
 prefixed p o w r q = parts p false w o (Operands.ModRm r q) Trailer.None
 
 abbrev pub sized : ℕ → Size → ℕ → Rm → Trailer → Parts
 sized o s r q t = parts Prefix.Bare false (is_wide s) o (Operands.ModRm r q) t
 
-abbrev pub needs_rex : Rm → Bool
+abbrev pub needs_rex : Rm → Bol
 needs_rex (Rm.Reg r) = leb 4 r.n
 needs_rex (Rm.Mem m) = false
 
-abbrev pub from_byte : ℕ → Bool → ℕ → Rm → Parts
+abbrev pub from_byte : ℕ → Bol → ℕ → Rm → Parts
 from_byte o w r q = parts Prefix.Bare (needs_rex q) w o (Operands.ModRm r q) Trailer.None
 
-abbrev pub at_width : ℕ → Width → Bool → ℕ → Rm → Trailer → Parts
+abbrev pub at_width : ℕ → Width → Bol → ℕ → Rm → Trailer → Parts
 at_width o Width.W8 h r q t = parts Prefix.Bare h false o (Operands.ModRm r q) t
 at_width o Width.W16 h r q t = parts Prefix.P66 false false (o + 1) (Operands.ModRm r q) t
 at_width o Width.W32 h r q t = parts Prefix.Bare false false (o + 1) (Operands.ModRm r q) t
@@ -91,7 +91,7 @@ with_imm o d q (Imm.I16 n) = any_digit o Width.W16 d q (Trailer.Two n)
 with_imm o d q (Imm.I32 n) = any_digit o Width.W32 d q (Trailer.Four n)
 with_imm o d q (Imm.I64 z) = any_digit o Width.W64 d q (Trailer.Four (of_ℤ w32 z))
 
-abbrev pub scalar : ℕ → Float → Bool → ℕ → Rm → Parts
+abbrev pub scalar : ℕ → Float → Bol → ℕ → Rm → Parts
 scalar o Float.F32 w r q = prefixed Prefix.PF3 o w r q
 scalar o Float.F64 w r q = prefixed Prefix.PF2 o w r q
 
@@ -177,7 +177,7 @@ float_arith FloatOp.Sub f d q = by_opcode FloatOp.Sub f d.n q
 float_arith FloatOp.Div f d q = by_opcode FloatOp.Div f d.n q
 float_arith (FloatOp.Of FloatUn.Sqrt) f d q = by_opcode (FloatOp.Of FloatUn.Sqrt) f d.n q
 float_arith (FloatOp.Of FloatUn.Trunc) f d q = rounding 0x3a0a FloatUn.Trunc f d q
-float_arith (FloatOp.Of FloatUn.Floor) f d q = rounding 0x3a0a FloatUn.Floor f d q
+float_arith (FloatOp.Of FloatUn.Flor) f d q = rounding 0x3a0a FloatUn.Flor f d q
 float_arith (FloatOp.Of FloatUn.Ceil) f d q = rounding 0x3a0a FloatUn.Ceil f d q
 float_arith (FloatOp.Of FloatUn.Round) f d q = rounding 0x3a0a FloatUn.Round f d q
 float_arith (FloatOp.Of FloatUn.RoundEven) f d q = rounding 0x3a0a FloatUn.RoundEven f d q
@@ -200,7 +200,7 @@ cond_code Cond.Ge = 13
 cond_code Cond.Le = 14
 cond_code Cond.G = 15
 
-abbrev pub constant_by : Bool → Bool → Reg → ℕ → Parts
+abbrev pub constant_by : Bol → Bol → Reg → ℕ → Parts
 constant_by true high d v = in_opcode 0xb8 false d (Trailer.Four v)
 constant_by false true d v = sized 0xc7 Size.S64 0 (Rm.Reg d) (Trailer.Four (v % 2 ^ 32))
 constant_by false false d v = in_opcode 0xb8 true d (Trailer.Eight v)
@@ -217,7 +217,7 @@ alu_imm d q (Imm.I64 z) =
     cond (fits8 z) (sized 0x83 Size.S64 d q (Trailer.One (of_ℤ w8 z)))
       (with_imm 0x80 d q (Imm.I64 z))
 
-abbrev pub extend : ℕ → Narrow → Bool → Reg → Rm → Parts
+abbrev pub extend : ℕ → Narrow → Bol → Reg → Rm → Parts
 extend o Narrow.N8 w d q = from_byte o w d.n q
 extend o Narrow.N16 w d q = prefixed Prefix.Bare (o + 1) w d.n q
 
@@ -229,7 +229,7 @@ abbrev pub mix_opcode : Mix → ℕ
 mix_opcode Mix.Tops = 0x3a4c
 mix_opcode _ = 0x38b8
 
-abbrev pub mix_wide : Mix → Bool
+abbrev pub mix_wide : Mix → Bol
 mix_wide Mix.Doubles = true
 mix_wide _ = false
 

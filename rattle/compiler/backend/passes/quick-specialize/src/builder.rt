@@ -51,8 +51,8 @@ pub struct Builder<'a> {
     /// The variables whose values have become known, in order.
     trail: Table<u32>,
     /// Nothing that was known before this position counts.
-    pub floor: u32,
-    pub is_reachable: bool,
+    pub flor: u32,
+    pub is_reachable: bol,
     /// Where the lists of `out` start in the store.
     pub first_list: u32,
     stored: Stored,
@@ -103,7 +103,7 @@ impl<'a> Builder<'a> {
             out: Table::new(),
             variables: Table::new(),
             trail: Table::new(),
-            floor: 0,
+            flor: 0,
             is_reachable: true,
             first_list: 0,
             stored: UNKNOWN,
@@ -123,7 +123,7 @@ impl<'a> Builder<'a> {
         self.out.truncate(0);
         self.variables.truncate(0);
         self.trail.truncate(0);
-        self.floor = 0;
+        self.flor = 0;
         self.stored = UNKNOWN;
         self.is_reachable = true;
         self.first_list = self.store.lists.len();
@@ -166,12 +166,12 @@ impl<'a> Builder<'a> {
         ensures adds { AddsOwn self.old self.new [] [ result ] }
         ensures appends { AppendsOwn self.old self.new [] [ result ] }
         ensures no_leaf { AddsNoLeaf self.old self.new }
-        ensures touches { Touches self.old self.new λ _. 0 < self.old.floor }
+        ensures touches { Touches self.old self.new λ _. 0 < self.old.flor }
         ensures dated { IsDated self.old → IsDated self.new }
         ensures is_reachable { self.new.is_reachable ≡ self.old.is_reachable }
     {
         let variable = self.variables.item(index);
-        if variable.value != NONE && variable.since >= self.floor {
+        if variable.value != NONE && variable.since >= self.flor {
             return variable.value;
         }
         if variable.ty == UNIT {
@@ -328,7 +328,7 @@ impl<'a> Builder<'a> {
         ensures whole { StaysWhole self.old self.new (listed_in result) }
     {
         match new.op {
-            Op::Extract | Op::VariantOf => simplify::look_into(self, new),
+            Op::Extract | Op::VariantOf => simplify::lok_into(self, new),
             Op::Binary(_) if new.b >= CONSTANT => simplify::fold(self, new),
             Op::Unary(_) | Op::Cast | Op::TruncatingCast if new.a >= CONSTANT => simplify::fold(
                 self, new,

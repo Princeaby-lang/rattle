@@ -67,7 +67,7 @@ const MODULES: [Module; 6] = [
 
 #[test]
 fn nested_types_are_built_on_formers_and_the_controls_are_refused() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .unwrap();
@@ -78,7 +78,7 @@ fn nested_types_are_built_on_formers_and_the_controls_are_refused() {
     std::fs::create_dir_all(dir.join("src")).unwrap();
     let project = format!(
         r#"{{ "name": "scratch", "mounts": {{ "std": "{}" }} }}"#,
-        root.join("lib").display(),
+        rot.join("lib").display(),
     );
     std::fs::write(dir.join("antt-project.json"), project).unwrap();
     let mods: String = (MODULES.iter())

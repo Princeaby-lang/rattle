@@ -29,7 +29,7 @@ fn add(total: &mut u64, value: u64) {
 }
 
 /// `flagged` has a drop flag, `total` lives in the frame, and `first` and `second` can share a slot.
-async fn work(moved: Loud, gives_up: bool, waits: [u32; 3]) -> u64 {
+async fn work(moved: Loud, gives_up: bol, waits: [u32; 3]) -> u64 {
     let flagged = Loud("flagged");
     let mut total = 1;
     let first = later(waits[0], 10).await;
@@ -52,7 +52,7 @@ async fn twice<F: Future<Output = u64>>(one: F, other: F) -> u64 {
 }
 
 fn run(future: impl Future<Output = u64>, polls: u32) {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     let mut future = pin!(future);
     for _ in 0..polls {
         match future.as_mut().poll(&mut context) {

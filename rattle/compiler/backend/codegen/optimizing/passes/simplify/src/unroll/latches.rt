@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Parts a loop in two where one way round steps the counter that its head tests and the others set
+//! Parts a lop in two where one way round steps the counter that its head tests and the others set
 //! it anew, as `flat_map` does when it takes the next part. Those others get a head of their own,
-//! so that the way which steps is an inner loop.
+//! so that the way which steps is an inner lop.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.simplify.specs.Bounds.Copying use Grew };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Renaming use EndsIn };
 ghost { from Rattle.simplify.specs.Bounds.Unrolling use Turns };
 ghost { from Rattle.simplify.specs.View use Analyzed };
@@ -16,12 +16,12 @@ ghost { from Rattle.simplify.specs.View use Analyzed };
 use crate::analyses::marks::Marks;
 use crate::analyses::{Analyses, marks};
 use crate::blocks::{in_order, input_from, way_to};
-use crate::branches::copies::{has_room, may_grow, redirect};
+use crate::branches::copies::{has_rom, may_grow, redirect};
 use crate::ssa::roles::{Role, Roles};
 use crate::unroll::counted::Tables;
 use crate::unroll::inputs::number_in;
 use crate::unroll::measure::def;
-use crate::unroll::peel::{Loop, code_in};
+use crate::unroll::peel::{Lop, code_in};
 use crate::unroll::states::StateWriters;
 use check_reshape::Origin;
 use ids::Label;
@@ -32,7 +32,7 @@ use mid_func::operand::{reg, same};
 const MAX_DEPTH: u32 = 2;
 
 /// As a walk over the set bits of a word does.
-fn clears_bits(line: Inst, word: Reg) -> bool {
+fn clears_bits(line: Inst, word: Reg) -> bol {
     match line {
         Inst::Bin {
             op: BinOp::And,
@@ -45,8 +45,8 @@ fn clears_bits(line: Inst, word: Reg) -> bool {
 }
 
 /// Whether the operand is the counter, or comes from it by operations with numbers or a mask.
-fn comes_from(f: &Func, rows: &Tables, a: Operand, counter: Reg) -> bool
-    requires { Good f.now }
+fn comes_from(f: &Func, rows: &Tables, a: Operand, counter: Reg) -> bol
+    requires { God f.now }
 {
     let mut at = a;
     for nth_turn in 0..MAX_DEPTH {
@@ -72,7 +72,7 @@ fn comes_from(f: &Func, rows: &Tables, a: Operand, counter: Reg) -> bool
     same(at, reg(counter))
 }
 
-fn is_tested(turns: &Loop, rows: &Tables, counter: Reg) -> bool
+fn is_tested(turns: &Lop, rows: &Tables, counter: Reg) -> bol
     requires { Turns turns.now }
 {
     let block = turns.f.blocks[turns.head.id as usize];
@@ -88,7 +88,7 @@ fn is_tested(turns: &Loop, rows: &Tables, counter: Reg) -> bool
 }
 
 /// The one block whose way round steps the counter, if every other sets it anew and there is one.
-fn stepping_latch(turns: &Loop, rows: &Tables, phi: Reg, counter: Reg) -> Option<Label>
+fn stepping_latch(turns: &Lop, rows: &Tables, phi: Reg, counter: Reg) -> Option<Label>
     requires { Turns turns.now }
 {
     let g = &turns.analyses.graph;
@@ -119,7 +119,7 @@ fn stepping_latch(turns: &Loop, rows: &Tables, phi: Reg, counter: Reg) -> Option
 const MIN_WORK: u32 = 3;
 
 fn work_in(f: &Func, b: Label) -> u32
-    requires { Good f.now }
+    requires { God f.now }
 {
     if b.id as usize >= f.nblocks {
         return 0;
@@ -128,8 +128,8 @@ fn work_in(f: &Func, b: Label) -> u32
 }
 
 /// Whether the way that steps does some work. A check may part its last lines from the rest.
-fn does_work(turns: &Loop, latch: Label) -> bool
-    requires { Good turns.now.f.now }
+fn does_work(turns: &Lop, latch: Label) -> bol
+    requires { God turns.now.f.now }
 {
     let head = work_in(turns.f, turns.head);
     let above = turns.analyses.dom.idom[latch.id as usize % BLOCKS];
@@ -144,8 +144,8 @@ fn does_work(turns: &Loop, latch: Label) -> bool
 }
 
 /// Whether every other edge into the head sets the counter to a number, as the way into an inner
-/// loop does. The search in a slice's `split` is such a loop, however few its lines.
-fn restarts(turns: &Loop, rows: &Tables, phi: Reg, latch: Label) -> bool
+/// lop does. The search in a slice's `split` is such a lop, however few its lines.
+fn restarts(turns: &Lop, rows: &Tables, phi: Reg, latch: Label) -> bol
     requires { Turns turns.now }
 {
     let g = &turns.analyses.graph;
@@ -158,8 +158,8 @@ fn restarts(turns: &Loop, rows: &Tables, phi: Reg, latch: Label) -> bool
     true
 }
 
-fn gives_number(f: &Func, rows: &Tables, from: Label, phi: Reg) -> bool
-    requires { Good f.now }
+fn gives_number(f: &Func, rows: &Tables, from: Label, phi: Reg) -> bol
+    requires { God f.now }
 {
     if from.id as usize >= f.nblocks {
         return false;
@@ -171,7 +171,7 @@ fn gives_number(f: &Func, rows: &Tables, from: Label, phi: Reg) -> bool
 }
 
 /// Leads every edge into the head but the latch's through a new block.
-fn add_head(turns: &Loop, out: &mut Func, origins: &mut [Origin], latch: Label)
+fn add_head(turns: &Lop, out: &mut Func, origins: &mut [Origin], latch: Label)
     requires { Turns turns.now × Sized out.old × EndsIn out.old × (length origins.old ≡ BLOCKS) }
     ensures { Grew out.old out.new × (length origins.new ≡ BLOCKS) }
 {
@@ -185,9 +185,9 @@ fn add_head(turns: &Loop, out: &mut Func, origins: &mut [Origin], latch: Label)
     }
 }
 
-/// Whether some loop has such a latch.
-pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, rows: &Tables) -> bool
-    requires { Good f.now × Analyzed analyses.now f.now }
+/// Whether some lop has such a latch.
+pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, rows: &Tables) -> bol
+    requires { God f.now × Analyzed analyses.now f.now }
 {
     if !may_grow(f) {
         return false;
@@ -201,10 +201,10 @@ pub fn finds(f: &Func, analyses: &Analyses, roles: &Roles, rows: &Tables) -> boo
         else {
             continue;
         };
-        if !in_order(&analyses.graph, head) || !analyses.loops.is_head[head.id as usize] {
+        if !in_order(&analyses.graph, head) || !analyses.lops.is_head[head.id as usize] {
             continue;
         }
-        let turns = Loop { f, analyses, head };
+        let turns = Lop { f, analyses, head };
         let phi = Reg { id: r as u32 };
         if is_tested(&turns, rows, result) && stepping_latch(&turns, rows, phi, result).is_some() {
             return true;
@@ -221,9 +221,9 @@ pub fn part<'a>(
     analyses: &'a Analyses,
     w: &StateWriters,
     parted: &mut Marks,
-) -> bool
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × Sized out.old
         × EndsIn out.old
@@ -242,12 +242,12 @@ pub fn part<'a>(
         else {
             continue;
         };
-        if !has_room(out) || !in_order(&analyses.graph, head) {
+        if !has_rom(out) || !in_order(&analyses.graph, head) {
             continue;
         }
-        let turns = Loop { f, analyses, head };
+        let turns = Lop { f, analyses, head };
         let at = head.id as usize;
-        if parted[at] || !analyses.loops.is_head[at] || !is_tested(&turns, w.rows, result) {
+        if parted[at] || !analyses.lops.is_head[at] || !is_tested(&turns, w.rows, result) {
             continue;
         }
         let phi = Reg { id: r as u32 };

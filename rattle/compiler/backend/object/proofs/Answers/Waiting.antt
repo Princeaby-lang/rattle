@@ -5,17 +5,17 @@ from RattleGenerated.Prelude use ThisTarget
 mod Waiting {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.object.crate.needs {𝓁} as goal
 from Rattle.object.specs.Lemmas.Waiting use
     extends_at, extends_more, extends_none, extends_nothing, has_static-at, names_copy-push,
     opens_more, opens_new, opens_none, opens_old, waiting_among-push
 from Rattle.object.specs.Waiting use Described, gathered, has_static, targets_of
 from Rattle.object.types use directory-Description as Description
-from RattleLemmas.Proofs.Lists.Maps use filter-append
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Lists.Maps use filter-append
+from RattleLemmas.Profs.Rules use common_steps
 from native.List use get_or, set
-from std.Bool use true
+from std.Bol use true
 from std.List use [], append-nil, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none as None, some as Some
@@ -76,7 +76,7 @@ stored-waiting-waiting_in-statics-preserved known =
     let steps : known.statics.statics-iterator ≡ it ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let done = map described so_far.yielded in
-    loops.yielded_step so_far steps (grind_qf,
+    lops.yielded_step so_far steps (grind_qf,
       rw (map-append described so_far.yielded [ it ]) (elim known.after-match-static_in.branch [
         | inl way ↦ rw way.targets-is (
             opens_more _ _ done (described it) _
@@ -104,7 +104,7 @@ stored-waiting-waiting_in-targets-preserved known =
       rw known.in-Some-next.is at known.next-2.ensures.value.lower in
     let all = map described known.args.descriptions.now in
     let done = map described so_far.yielded in
-    loops.yielded_step so_far steps (grind_qf,
+    lops.yielded_step so_far steps (grind_qf,
       rw (map-append described so_far.yielded [ it ]) (elim known.after-match-item.branch [
         | inl way ↦
             let slice : way.deref.result.now ≡ it.targets = grind_qf only way.deref.ensures.value in
@@ -140,7 +140,7 @@ stored-waiting-waiting_in-needs-preserved known =
             (has_static-at id (map described so_far.yielded) (described it)
               (map described known.borrow-next-3.new) (is_static ∙ is)) in
         rw (read, has) at (before.holds.1 id) in
-    loops.yielded_step so_far steps (
+    lops.yielded_step so_far steps (
       rw (map-append described so_far.yielded [ it ],
           waiting_among-push all (map described so_far.yielded) (described it), ← so_far.holds)
         (elim known.after-match-static_in-2.branch [
@@ -180,33 +180,33 @@ stored-waiting-waiting_in-returns known =
     let all : so_far.yielded ≡ known.args.descriptions.now = grind (usual, common_steps) in
     rw all at so_far.holds
 
-pub stored-waiting-needs_of_declaration-loop-other-preserved :
-    goal.stored-waiting-needs_of_declaration-loop-other-preserved-goal
-stored-waiting-needs_of_declaration-loop-other-preserved known =
-    let so_far = known.loop-other.invariant in
+pub stored-waiting-needs_of_declaration-lop-other-preserved :
+    goal.stored-waiting-needs_of_declaration-lop-other-preserved-goal
+stored-waiting-needs_of_declaration-lop-other-preserved known =
+    let so_far = known.lop-other.invariant in
     let other = known.in-Some.field-0.now in
-    let steps : known.loop-other.other-iterator ≡ other ∷ known.borrow-next.new =
+    let steps : known.lop-other.other-iterator ≡ other ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
     let is_copy = rw known.declaration_of_copy.ensures.value at known.eq.ensures.value in
-    loops.yielded_step so_far steps (
+    lops.yielded_step so_far steps (
       rw (filter-append _ so_far.yielded [ other ],
           names_copy-push known.args.id so_far.yielded other, ← so_far.holds.0, ← so_far.holds.1)
         (elim known.if-eq.branch [
           | inl way ↦ grind_qf only (is_copy, way.if-eq.is, way.needs-is, way.has_copy-is,
-              append-nil known.loop-other.needs)
+              append-nil known.lop-other.needs)
           | inr way ↦ elim way.if-not-eq.branch [
             | inl on ↦ grind_qf only (is_copy, way.if-eq.is, way.needs-is, way.has_copy-is,
                 way.eq-else-eq.ensures.value, on.if-not-eq.is, on.needs-is, on.push.ensures.value)
             | inr on ↦ grind_qf only (is_copy, way.if-eq.is, way.needs-is, way.has_copy-is,
                 way.eq-else-eq.ensures.value, on.if-not-eq.is, on.needs-is,
-                append-nil known.loop-other.needs)
+                append-nil known.lop-other.needs)
           ]
         ]))
 
 pub stored-waiting-needs_of_declaration-returns :
     goal.stored-waiting-needs_of_declaration-returns-goal
 stored-waiting-needs_of_declaration-returns known =
-    let so_far = known.loop-other.invariant in
+    let so_far = known.lop-other.invariant in
     let all : known.args.targets.now ≡ so_far.yielded = grind (usual, common_steps) in
     elim known.if-has_copy.branch [
       | inl way ↦ rw (way.value-is, all, ← so_far.holds.1, way.if-has_copy.is, so_far.holds.0) refl

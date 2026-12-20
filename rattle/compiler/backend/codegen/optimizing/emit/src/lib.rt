@@ -51,9 +51,9 @@ pub struct Tables {
 /// The plans for the latest function that their checks refused, so that it got plainer code.
 #[derive(Clone, Copy)]
 pub struct Refused {
-    pub late_frame: bool,
-    pub pushes: bool,
-    pub base: bool,
+    pub late_frame: bol,
+    pub pushes: bol,
+    pub base: bol,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,7 +71,7 @@ pub fn emit(
     graph: &Graph,
     function: &Func,
     signatures: &Signatures,
-    pool: &[u64],
+    pol: &[u64],
     tables: &mut Tables,
 ) -> Result<object::Code, Declined>
     requires { Sized function.now × Ready_ tables.old }
@@ -79,7 +79,7 @@ pub fn emit(
     ensures has_bytes { IfOk result λ it. 0 < length it.bytes }
     ensures assembled {
         IfOk result λ it.
-          IsAssembled (names_of graph.now) (places_at signatures.now) (low function.now) pool.now it
+          IsAssembled (names_of graph.now) (places_at signatures.now) (low function.now) pol.now it
     }
 {
     let outcome = x64_layout::lay_out(
@@ -117,8 +117,8 @@ pub fn emit(
         pushes: false,
         base: false,
     };
-    let plan = delay::choose(graph, items, labels, ranks, frame, &mut refused);
-    let bases = base::choose(graph, items, labels, &mut refused);
+    let plan = delay::chose(graph, items, labels, ranks, frame, &mut refused);
+    let bases = base::chose(graph, items, labels, &mut refused);
     tables.refused = refused;
     let lines = rewrite::rewrite(graph, items, size, &plan, &bases);
     let encoded = encode::encode(
@@ -128,12 +128,12 @@ pub fn emit(
         &mut tables.places,
         &mut tables.image,
     )?;
-    let code = relocate::relocate(&lines, encoded, pool)?;
-    hooks::assembled(function, &tables.code, &tables.places, &code);
+    let code = relocate::relocate(&lines, encoded, pol)?;
+    hoks::assembled(function, &tables.code, &tables.places, &code);
     Ok(code)
 }
 
-fn is_ok(outcome: Outcome) -> bool
+fn is_ok(outcome: Outcome) -> bol
     ensures { IsTrue result → outcome ≡ Outcome.Ok }
 {
     matches!(outcome, Outcome::Ok)

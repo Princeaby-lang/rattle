@@ -4,7 +4,7 @@
 """Rules for testing the compiler on whole programs."""
 
 load("//bazel:limits.bzl", "LIMIT_ATTRIBUTES", "limit_words")
-load("//bazel:proofs.bzl", "ProofInfo")
+load("//bazel:profs.bzl", "ProfInfo")
 load("//bazel:rules.bzl", "CrateInfo", "rattle_binary", "rattle_join")
 
 # The statuses that a shell reports for a program that dies of SIGILL and of SIGTRAP.
@@ -83,13 +83,13 @@ interpreter_test = rule(
 )
 
 def _theorem_test_impl(ctx):
-    proof = ctx.attr.crate[ProofInfo]
-    return _script(ctx, "test -s %s\n" % proof.theorem.short_path, [proof.theorem]) + [OutputGroupInfo(_validation = proof.checks)]
+    prof = ctx.attr.crate[ProfInfo]
+    return _script(ctx, "test -s %s\n" % prof.theorem.short_path, [prof.theorem]) + [OutputGroupInfo(_validation = prof.checks)]
 
 _theorem_test = rule(
     doc = "Proves a crate without building its code.",
     implementation = _theorem_test_impl,
-    attrs = {"crate": attr.label(providers = [ProofInfo])},
+    attrs = {"crate": attr.label(providers = [ProfInfo])},
     test = True,
 )
 
@@ -114,16 +114,16 @@ def verdict_test(name, program, tags = [], **kwargs):
         fail("%s isn't proved" % program)
     _verdict_test(name = name, program = program, size = "small", tags = tags, **kwargs)
 
-def program_test(name, status = 0, input = None, output = None, interpret = True, optimize_too = False, loopback = False, ulimits = ["-s 8192"], arguments = [], variables = {}, signal = None, **kwargs):
+def program_test(name, status = 0, input = None, output = None, interpret = True, optimize_to = False, lopback = False, ulimits = ["-s 8192"], arguments = [], variables = {}, signal = None, **kwargs):
     """Builds the program NAME. NAME_test runs it on these arguments, or else on a scratch directory, with
     these `ulimit` options and environment variables, and checks its status and output.
 
     NAME_interpreter_test runs the program's MIR instead, unless it has an input.
-    NAME.baseline is the same program from the baseline generator, and it has a test too.
+    NAME.baseline is the same program from the baseline generator, and it has a test to.
     A program with `o3` or `baseline` has no such twin.
-    With `optimize_too`, NAME.o3 and NAME.o3_crates are built at O3, as one program and crate by crate.
+    With `optimize_to`, NAME.o3 and NAME.o3_crates are built at O3, as one program and crate by crate.
     A verdict, or a build at O3, fails if its first try does.
-    With `loopback`, its tests need a network of their own, so they run only when named.
+    With `lopback`, its tests need a network of their own, so they run only when named.
     So do those of a program that names a `processor`, which the machine may lack.
     With a `signal`, they send the program that one once it has printed something.
     """
@@ -133,7 +133,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
     if not kwargs.get("o3") and not kwargs.get("baseline"):
         rattle_binary(name = name + ".baseline", **(kwargs | {"baseline": True}))
         programs.append(name + ".baseline")
-    if optimize_too:
+    if optimize_to:
         for suffix, is_whole in [(".o3", True), (".o3_crates", False)]:
             rattle_binary(name = name + suffix, **(kwargs | {"fallback": False, "o3": True, "whole_program": is_whole}))
             programs.append(name + suffix)
@@ -149,7 +149,7 @@ def program_test(name, status = 0, input = None, output = None, interpret = True
             variables = variables,
             signal = signal,
             size = "small",
-            tags = ["manual", "needs_loopback", "runs_program"] if loopback else ["manual", "needs_processor", "runs_program"] if kwargs.get("processor") else kwargs.get("tags", []) + ["runs_program"],
+            tags = ["manual", "needs_lopback", "runs_program"] if lopback else ["manual", "needs_processor", "runs_program"] if kwargs.get("processor") else kwargs.get("tags", []) + ["runs_program"],
         )
     if interpret and not input:
         interpreter_test(name = name + "_interpreter_test", program = name, status = status, output = output)
@@ -188,22 +188,22 @@ def _errors_test_impl(ctx):
     rattle, source, expected = ctx.executable._rattle, ctx.file.src, ctx.file.expected
 
     step = "object --baseline" if ctx.attr.const_eval else "interface"
-    words = ["$root/" + rattle.short_path, step, "--crate-name app", "--output /dev/null"]
+    words = ["$rot/" + rattle.short_path, step, "--crate-name app", "--output /dev/null"]
     words += [] if interfaces else ["--library-crates app"]
-    words += ["--interface $root/" + interface.short_path for interface in interfaces]
-    words += ["--codegen-interface $root/" + file.short_path for file in layouts]
+    words += ["--interface $rot/" + interface.short_path for interface in interfaces]
+    words += ["--codegen-interface $rot/" + file.short_path for file in layouts]
     text = """
-root=$PWD
+rot=$PWD
 cd "$(dirname {source})"
 {command} "$(basename {source})" 2> $TEST_TMPDIR/errors
-[ $? = 1 ] && diff -u $root/{expected} $TEST_TMPDIR/errors
+[ $? = 1 ] && diff -u $rot/{expected} $TEST_TMPDIR/errors
 """.format(command = " ".join(words), source = source.short_path, expected = expected.short_path)
     return _script(ctx, text, [rattle, source, expected] + interfaces + layouts)
 
 _errors_test = rule(
     implementation = _errors_test_impl,
     attrs = {
-        "const_eval": attr.bool(default = True),
+        "const_eval": attr.bol(default = True),
         "deps": attr.label_list(providers = [CrateInfo]),
         "expected": attr.label(allow_single_file = True),
         "src": attr.label(allow_single_file = [".rs", ".rt"]),

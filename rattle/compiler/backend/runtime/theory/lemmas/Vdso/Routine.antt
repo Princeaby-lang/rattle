@@ -25,7 +25,7 @@ from Rattle.runtime_theory.specs.Lemmas.Requests use
     saved_registers, task_of
 from Rattle.runtime_theory.specs.Lemmas.Runs use
     Performs, Runs, Site, Task, branches_to, does_nothing, finds, goes_on, here, labeled_first,
-    later, loads, looking_ahead, plainly, regroups, stops, stops_reading, takes_address, within,
+    later, loads, loking_ahead, plainly, regroups, stops, stops_reading, takes_address, within,
     ◌◀◌, ◌◁◌
 from Rattle.runtime_theory.specs.Lemmas.Simple use passed_words, runs_system_call
 from Rattle.runtime_theory.specs.Lemmas.Threads use site_of
@@ -42,8 +42,8 @@ from RattleThreads.Kernel use Transfer, finds_transfer, in_lent
 from RattleThreads.Machine use HasReturn, long_at
 use RattleThreads.Stubs
 from RattleThreads.Stubs use HasBuilt, OnResult, Requests
-from native.Bool use leb
-from std.Bool use Bool, false, not, true, ◌&&◌
+from native.Bol use leb
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use [], map, ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -63,14 +63,14 @@ extends_sign : (word : ℕ)
 unfolding sign_extend
 extends_sign _ = (grind_qf, grind_qf)
 
-mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame scratch start)
-    (readable : ℕ → Bool) where
+mod _ (site : Site) {scratch : ℕ → Bol} {start : Core} (frame : HasFrame scratch start)
+    (readable : ℕ → Bol) where
   abbrev pub FindsAddress : (address : ℕ) → Type 0
   FindsAddress address =
       let place = settings_address site.at.image + 24 in
       AllPass readable (range place 8) × (load 8 place start.bytes ≡ address)
 
-  pub falls_through : (is_clock : Bool) (number narrow : ℕ)
+  pub falls_through : (is_clock : Bol) (number narrow : ℕ)
       → Implies scratch readable
       → (is_clock ≡ true → FindsAddress 0)
       → Performs
@@ -91,7 +91,7 @@ mod _ (site : Site) {scratch : ℕ → Bool} {start : Core} (frame : HasFrame sc
       ◁ runs_system_call site frame number narrow (refl, refl, refl)
   falls_through true number narrow may_read has =
       let (is_readable, is_zero) = has refl in
-      labeled_first λ slow. looking_ahead (within (later (within (later here)))) λ there.
+      labeled_first λ slow. loking_ahead (within (later (within (later here)))) λ there.
         regroups
         ◁ takes_address
         ◀ loads _ (omega only is_readable.is_low) is_readable is_zero
@@ -174,7 +174,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
       let register = chip.register start.registers in
       clock_transfer built.clock (register Rdi % 2 ^ 32) (register Rsi) (register Rsp - 8 - 8)
 
-  pub reads_clock : {scratch : ℕ → Bool} (IsResult : ℤ → Type 0) (Done : ℤ → Stubs.Condition build)
+  pub reads_clock : {scratch : ℕ → Bol} (IsResult : ℤ → Type 0) (Done : ℤ → Stubs.Condition build)
       → HasFrame scratch (core_of chip start)
       → let rsp = chip.register start.registers Rsp in
         let symbol =

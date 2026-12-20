@@ -6,7 +6,7 @@ public import X86User.EqUpToRest
 public import X86User.Exec.Interp
 public import X86User.Correct
 
-/-! The top-level statements. Proofs are in `Proofs`. -/
+/-! The top-level statements. Profs are in `Profs`. -/
 
 @[expose] public section
 namespace X86.User.Theorems
@@ -30,7 +30,7 @@ def FairRunExists : Prop :=
 /-- Each choice of Linux has an allowed answer. -/
 def AnswerExists : Prop := ∀ c, ∃ a, interface.allows c a
 
-/-- The interpreter takes exactly the steps of the machine. The proof in antt, which is
+/-- The interpreter takes exactly the steps of the machine. The prof in antt, which is
 constructive, needs decidable equality. -/
 def UserInterpreterExact : Prop :=
   ∀ (I : Interface) [DecidableEq I.Request] [DecidableEq I.Choice] (κ : Type)

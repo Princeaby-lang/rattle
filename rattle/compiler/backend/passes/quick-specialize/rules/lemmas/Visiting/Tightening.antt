@@ -18,11 +18,11 @@ from RattleSpecializer.Meaning use
     AreAmong, CanRun, Closes, Frame, Leaves, Ready, Says, Spells, SpellsArms, Target, aborts, acts,
     allocates, also, at, encloses, ends, exits, faults, goes_on, last_arm, leaves, next_arm,
     operands_of, repeats, returns, skips, switches, tests
-from RattleSpecializer.Proofs.Spans use in_indices
+from RattleSpecializer.Profs.Spans use in_indices
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or-eq_default, length
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -200,12 +200,12 @@ mod _ (it : Frame) where
   same_targets _ _ _ there found = (there, found, λ _ p. (p, refl))
 
   -- More may be ready where it starts, and less where it ends.
-  pub loosened :
+  pub losened :
       {around : List Target} {before after : Ready} {from to : ℕ} {body : Body} (start end : Ready)
       → AreAmong before start × AreAmong end after
       → Spells it around before from to body after
       → Spells it around start from to body end
-  loosened {around} start end (more, fewer) spells =
+  losened {around} start end (more, fewer) spells =
       retold it all spells (λ _ _ _ _ _. refl) around start end
         (same_targets around, λ value p _. more value p, λ value p. (fewer value p, refl))
 
@@ -330,10 +330,10 @@ mod _ (it : Frame) where
             ];
           }
 
-      pub tight_in_loop : (head : Ready) (end : ℕ)
+      pub tight_in_lop : (head : Ready) (end : ℕ)
           → (end < next) × ((value : ℕ) → head value ≡ true → value < here)
           → IsTight it ((here, head) ∷ around) head (suc here) end
-      tight_in_loop _ end (before, below) = record {
+      tight_in_lop _ end (before, below) = record {
         at_end = λ value p. inl (omega only (below value p));
         targets = λ target value listed p. elim listed [
           | inl same ↦ rw same (inl (below value (rw same at p)))
@@ -350,7 +350,7 @@ mod _ (it : Frame) where
       → StartsWith it around before here next s after op
       → StartsWith it around before here next s fewer op
   starts_with_less _ _ _ _ _ _ Op.storage fewer _ among (end, ty, body, is, typed, spells, upto) =
-      (end, ty, body, is, typed, loosened _ fewer (λ _ p. p, among) spells, upto)
+      (end, ty, body, is, typed, losened _ fewer (λ _ p. p, among) spells, upto)
   starts_with_less around before after here _ _ Op.block fewer _ among
         (end, body, is, spells, upto) =
       (end, body, is,
@@ -369,7 +369,7 @@ mod _ (it : Frame) where
         (inl
           (first, count, middle, end, a, on_true, on_false, is, operand, cases, one, two, upto)) =
       inl (first, count, middle, end, a, on_true, on_false, is, operand, cases,
-        loosened _ fewer (λ _ p. p, among) one, loosened _ fewer (λ _ p. p, among) two, upto)
+        losened _ fewer (λ _ p. p, among) one, losened _ fewer (λ _ p. p, among) two, upto)
   starts_with_less around before _ _ _ _ Op.switch fewer _ among
         (inr (first, end, a, arms, is, operand, spelled, next)) =
       inr (first, end, a, arms, is, operand,

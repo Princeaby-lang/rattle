@@ -13,7 +13,7 @@ use X86.Config.Choice.Choice.{
   basedLimitWraps, largestLimitWraps, lastByteChecked, nullSsRaisesGp, taggedSsRaisesGp,
 }
 use X86.Init.{
-  Bool, Nat, [], addBits, addNat, eqBits, eqNat, false, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
+  Bol, Nat, [], addBits, addNat, eqBits, eqNat, false, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌,
   ◌&&◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Prog
@@ -36,7 +36,7 @@ use X86.State.Translation.{Access, Access-isFetch, Access-isUser, AccessKind, eq
 use X86.State.Translation.AccessKind.{execute, read, shadowRead, shadowWrite, write}
 use X86.Std.List
 
-unfoldable pub Segment-allows : (s : Segment) → AccessKind → Bool
+unfoldable pub Segment-allows : (s : Segment) → AccessKind → Bol
 Segment-allows s read = Segment.readable s
 Segment-allows s shadowRead = Segment.readable s
 Segment-allows s write = Segment.writable s
@@ -44,17 +44,17 @@ Segment-allows s shadowWrite = Segment.writable s
 Segment-allows s execute = true
 
 -- The address fits the width that CR4.LA57 selects.
-unfoldable pub canonical : (r : Regs) (la : Bits 64) → Bool
+unfoldable pub canonical : (r : Regs) (la : Bits 64) → Bol
 canonical r la = canonicalAt (Cr4-linearBits r.cr4) la
 
 abbrev pub lastByte : (la : Bits 64) (size : Nat) → Bits 64
 lastByte la size = la + Bits.ofNat 64 (size - 1)
 
-unfoldable pub canonicalRange : (r : Regs) (la : Bits 64) (size : Nat) → Bool
+unfoldable pub canonicalRange : (r : Regs) (la : Bits 64) (size : Nat) → Bol
 canonicalRange r la size = canonical r la && canonical r (lastByte la size)
 
 -- CR4.LA57 widens a base only in long mode.
-unfoldable pub canonicalBase : (r : Regs) (base : Bits 64) → Bool
+unfoldable pub canonicalBase : (r : Regs) (base : Bits 64) → Bol
 canonicalBase r base = if r.efer.lma then canonical r base else canonicalAt 48 base
 
 -- The bit below the tag is copied over it. Intel keeps bit 63; AMD's tag is the top seven bits.
@@ -64,17 +64,17 @@ untag r la =
     then Bits.sext 64 (Bits.slice la 0 57)
     else Bits.setBit (Bits.sext 64 (Bits.slice la 0 (Regs-tagStart r la))) 63 (Bits.msb la)
 
-unfoldable pub tagged : (r : Regs) (la : Bits 64) → Bool
+unfoldable pub tagged : (r : Regs) (la : Bits 64) → Bol
 tagged r la = Regs-ignoresTags r && untag r la != la
 
 -- CR4.LASS gives the lower half of the addresses to user code and the upper half to the kernel.
-unfoldable pub wrongHalf : (r : Regs) (acc : Access) (la : Bits 64) → Bool
+unfoldable pub wrongHalf : (r : Regs) (acc : Access) (la : Bits 64) → Bol
 wrongHalf r acc la =
     if Access-isUser acc
     then Bits.msb la
     else ! Bits.msb la && (Access-isFetch acc || guardsUserPages (Regs-paging r) acc)
 
-unfoldable pub lassViolation : (r : Regs) (acc : Access) (la : Bits 64) (size : Nat) → Bool
+unfoldable pub lassViolation : (r : Regs) (acc : Access) (la : Bits 64) (size : Nat) → Bol
 lassViolation r acc la size =
     r.cr4.lass && r.efer.lma && List.any [ la, lastByte la size ] (wrongHalf r acc)
 
@@ -104,7 +104,7 @@ abbrev pub instructionStart : (r : Regs) → Bits 64
 instructionStart r = start r cs r.rip
 
 -- Base and offset are negative, and the last byte is not.
-unfoldable pub wrapsUp : (base offset : Bits 64) (size : Nat) → Bool
+unfoldable pub wrapsUp : (base offset : Bits 64) (size : Nat) → Bol
 wrapsUp base offset size =
     Bits.msb base && Bits.msb offset && ! Bits.msb (lastByte (base + offset) size)
 
@@ -127,7 +127,7 @@ checkedData r seg la size = do
 -- APM 2 5.10.2, AMD erratum 1453.
 unfoldable pub checkedUpper : (r : Regs) (seg : Seg) (la : Bits 64) (size : Nat) → Prog (Bits 64)
 checkedUpper r seg la size = do
-  let valid : Bool = List.all [ la, lastByte la size ] λ x. canonical r (untag r x)
+  let valid : Bol = List.all [ la, lastByte la size ] λ x. canonical r (untag r x)
   if canonicalRange r la size || ! valid then checked r seg la size
       else if seg == ds || seg == es
       then do
@@ -151,9 +151,9 @@ unfoldable pub segmented :
 segmented r seg offset size kind = do
   let s = Regs.segment r seg
   let inside = Segment.contains s (Bits.toNat offset) (Bits.toNat offset + (size - 1))
-  let loose = ! inside && Segment.contains s 0 (2 ^ 32 - 1)
+  let lose = ! inside && Segment.contains s 0 (2 ^ 32 - 1)
   let based = Bits.field s.base 0 32 != 0 && kind != execute
-  excused ← Prog.showsIf (if based then basedLimitWraps else largestLimitWraps) loose
+  excused ← Prog.showsIf (if based then basedLimitWraps else largestLimitWraps) lose
   let allowed =
       Segment-allows s kind
       || (Regs-in8086Mode r && Segment.isCode s && (seg == cs || kind == read))

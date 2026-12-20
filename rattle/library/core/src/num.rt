@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Methods of numbers and `bool`.
+//! Methods of numbers and `bol`.
 
 mod bits;
 mod bytes;
@@ -75,7 +75,7 @@ impl f64 {
     }
 
     #[inline]
-    pub const fn is_nan(self) -> bool
+    pub const fn is_nan(self) -> bol
         ensures { result ≡ specs.f64.is_nan self }
     {
         self != self
@@ -104,7 +104,7 @@ macro_rules! maybe_nan {
     ($($T:ident $format:path),*) => {$(
         impl MaybeNan<$T> {
             #[inline]
-            pub const fn is_nan(self) -> bool
+            pub const fn is_nan(self) -> bol
                 ensures { result ≡ specs.f64.is_nan self }
             {
                 self != self
@@ -126,7 +126,7 @@ macro_rules! maybe_nan {
                         specs.plain_floats.with_sign (specs.plain_floats.is_sign_negative sign) self)
                 }
             {
-                let float: $T = intrinsics::choose_bits(self);
+                let float: $T = intrinsics::chose_bits(self);
                 float.copysign(sign).or_nan()
             }
 
@@ -146,10 +146,10 @@ macro_rules! maybe_nan {
             }
 
             #[inline]
-            pub const fn floor(self) -> Self
+            pub const fn flor(self) -> Self
                 ensures { result ≡ specs.plain_floats.to_whole specs.plain_floats.toward_negative ( $format ) self }
             {
-                intrinsics::floor(self)
+                intrinsics::flor(self)
             }
 
             #[inline]
@@ -198,7 +198,7 @@ impl MaybeNan<f32> {
     pub fn to_bits(self) -> u32
         ensures { specs.f64.forget_nan_bits (specs.bits.to_f32 result) ≡ self }
     {
-        let float: f32 = intrinsics::choose_bits(self);
+        let float: f32 = intrinsics::chose_bits(self);
         intrinsics::bit_cast(float)
     }
 
@@ -237,12 +237,12 @@ impl MaybeNan<f64> {
     pub fn to_bits(self) -> u64
         ensures { specs.f64.forget_nan_bits (specs.f64.from_bits result) ≡ self }
     {
-        let float: f64 = intrinsics::choose_bits(self);
+        let float: f64 = intrinsics::chose_bits(self);
         intrinsics::bit_cast(float)
     }
 }
 
-impl bool {
+impl bol {
     #[inline]
     pub fn then_some<T: Drop>(self, value: T) -> Option<T>
         ensures { result ≡ elim self [ true ↦ Some value | false ↦ None ] }
@@ -271,6 +271,6 @@ impl f64 {
     pub fn sqrt(self) -> f64
         ensures { specs.f64.forget_nan_bits result ≡ specs.f64.sqrt self }
     {
-        intrinsics::choose_bits(MaybeNan::new(self).sqrt())
+        intrinsics::chose_bits(MaybeNan::new(self).sqrt())
     }
 }

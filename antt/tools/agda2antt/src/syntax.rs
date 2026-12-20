@@ -19,7 +19,7 @@ pub struct QName {
 }
 
 impl PartialEq for QName {
-    fn eq(&self, o: &Self) -> bool {
+    fn eq(&self, o: &Self) -> bol {
         self.idx == o.idx && self.module_hash == o.module_hash
     }
 }
@@ -56,9 +56,9 @@ pub enum Visibility {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ArgInfo {
     pub visibility: Visibility,
-    pub relevant: bool,
+    pub relevant: bol,
     /// quantity-ω (true) or quantity-0 (false)
-    pub omega: bool,
+    pub omega: bol,
 }
 
 impl ArgInfo {
@@ -67,7 +67,7 @@ impl ArgInfo {
     pub fn mark(&self) -> Option<&'static str> {
         match (self.relevant, self.omega) {
             (false, _) => Some(
-                "irrelevant ('.') in Agda, where any two values at that place count as equal: antt has no such mark, and without it the type is another type. A hand-written override can supply what stands for it (tools/agda2antt/README.md, \"The port tree\")",
+                "irrelevant ('.') in Agda, where any two values at that place count as equal: antt has no such mark, and without it the type is another type. A hand-written override can supply what stands for it (tols/agda2antt/README.md, \"The port tree\")",
             ),
             (true, false) => Some(
                 "erased ('@0') in Agda: antt has no such mark, and without it what Agda forbids of an erased thing is allowed. If the mark is no part of what is stated, take it out of the Agda source, or the flag that puts it there (--erase-record-parameters)",
@@ -149,7 +149,7 @@ pub struct Clause {
 impl Clause {
     /// Whether the clause binds exactly the first binders of its function's type, by plain
     /// variables, in order.
-    pub fn binds_leading_binders(&self) -> bool {
+    pub fn binds_leading_binders(&self) -> bol {
         let p = self.pats.len();
         self.tel.len() == p
             && (self.pats.iter().enumerate()).all(|(j, a)| a.value == Pattern::Var(p - 1 - j))
@@ -170,7 +170,7 @@ pub enum Defn {
     /// A constructor, with the data type (or record) it belongs to.
     DataCons {
         data: QName,
-        erased: bool,
+        erased: bol,
     },
     Axiom,
     Prim,
@@ -554,8 +554,8 @@ pub fn entry(s: &Sexp) -> R<Entry> {
 
 impl Term {
     /// Does de Bruijn variable 'k' (counted from the innermost binder) occur free?
-    pub fn mentions(&self, k: usize) -> bool {
-        fn args_mention(args: &[Arg<Rc<Term>>], k: usize) -> bool {
+    pub fn mentions(&self, k: usize) -> bol {
+        fn args_mention(args: &[Arg<Rc<Term>>], k: usize) -> bol {
             args.iter().any(|a| a.value.mentions(k))
         }
         match self {

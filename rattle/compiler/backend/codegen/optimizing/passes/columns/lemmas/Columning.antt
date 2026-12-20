@@ -1,12 +1,12 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What the checks and the writing of `columns` give: the arms' rows, and a good function.
+-- What the checks and the writing of `columns` give: the arms' rows, and a god function.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.check_reshape.specs.Lemmas.Ways use has_block
 from Rattle.check_reshape.specs.Paths use code_at, line_at, lines
 from Rattle.columns.specs.Columning use
-    ArmGives, Fitting, Goes, Loading, PlanLong, Roomy, Rowed, SwitchOf, Turns, Writes, above_line,
+    ArmGives, Fitting, Goes, Loading, PlanLong, Romy, Rowed, SwitchOf, Turns, Writes, above_line,
     begun, bound_of, checked, column_of, columns_of, first_columns, given_line, image_reg, label_of,
     no_column, one_block, pairs, row_reg, two_blocks, two_regs
 from Rattle.columns.types use Column, Given, Plan
@@ -27,7 +27,7 @@ from Rattle.mid.types use
 from Rattle.mid_func.specs.Fits use EndFits, Successor-goes, ends_Below, term_rows
 from Rattle.simplify.specs.Bounds.Marks use row_at
 from Rattle.simplify.specs.Flattening use Frame
-from Rattle.simplify.specs.Kept use Good, with_blocks
+from Rattle.simplify.specs.Kept use God, with_blocks
 from Rattle.simplify.specs.Lemmas.Branching.Joining use
     Branch-edges, Frame-closed, Frame-opened, Frame-same
 from Rattle.simplify.specs.Lemmas.Branching.Searching use run_in
@@ -36,19 +36,19 @@ from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of, code_lines
 from Rattle.simplify.specs.Lemmas.Editing.Pushing use get_other, get_set_at
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFits use RowOk
 from Rattle.simplify.specs.Lemmas.Flattening.ArmFlat use Frame-pushed
-from Rattle.simplify.specs.Lemmas.Flattening.ArmGood use labeled_Good, relaid_Good, relaid_fewer
+from Rattle.simplify.specs.Lemmas.Flattening.ArmGod use labeled_God, relaid_God, relaid_fewer
 from Rattle.simplify.specs.Lemmas.Flattening.ArmStep use Frame-then
-from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGood use Shaped-fresh, Sized-fresh
+from Rattle.simplify.specs.Lemmas.StoreMerging.StoreGod use Shaped-fresh, Sized-fresh
 from Rattle.simplify.types use ssa-roles-Roles as Roles
 from Rattle.simplify_theory.specs.Uses use All
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, false_unless_Passes, lt_of_Passes-ltb, not-eqb_of_ne, true_of_Passes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use
     drop, drop-eq-get_or-cons, drop_of_length-le, get_or, get_or-drop, get_or-take, length,
     length-drop, length-map, length-set, length-take_of_le, set, take, take-suc
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -180,18 +180,18 @@ All-rows P (x ∷ xs) d h = (h 0 omega, All-rows P xs d λ j l. h (suc j) omega)
 
 -- a row of a switch is in its table, and each of its blocks is the function's
 pub switch_within :
-    (f : Func) (cases : Run) (o : Otherwise) → Good f → SwitchOf f cases o → Within cases f.ncases
-switch_within f cases o good s =
-    let (b, on, near, term) = s in rw term at (term_rows f good.0 good.1 b near)
+    (f : Func) (cases : Run) (o : Otherwise) → God f → SwitchOf f cases o → Within cases f.ncases
+switch_within f cases o god s =
+    let (b, on, near, term) = s in rw term at (term_rows f god.0 god.1 b near)
 
 pub switch_goes : (f : Func) (cases : Run) (o : Otherwise) (x a : ℕ)
-    → Good f
+    → God f
     → SwitchOf f cases o
     → target (pairs f cases) (otherwise f o) x ≡ some a
     → (0 < a) × (a < f.nblocks)
-switch_goes f cases o x a good s e =
+switch_goes f cases o x a god s e =
     let (b, on, near, term) = s in
-    Successor-goes f (Term.Switch on cases o) (λ k m. rw term at (good.1.go b k near (rw term m))) a
+    Successor-goes f (Term.Switch on cases o) (λ k m. rw term at (god.1.go b k near (rw term m))) a
       (x, e)
 
 pub code_eta : (c : Code) → (c.0, c.1) ≡ c
@@ -202,7 +202,7 @@ Code-pair (xs, e₀) e h = ap (λ (x : End). (xs, x)) h
 
 -- an arm whose rows give the columns, and that ends in a jump to the join
 pub Arm-of : (f : Func) (ns : List ℕ) (p : Plan) (k a : ℕ) (to : Label)
-    → Good f
+    → God f
     → a < f.nblocks
     → (block_row f a).term ≡ Term.Jump to
     → to.id ≡ p.join.id
@@ -211,10 +211,10 @@ pub Arm-of : (f : Func) (ns : List ℕ) (p : Plan) (k a : ℕ) (to : Label)
           (block_row f a).insts.first
           ((block_row f a).insts.first + (block_row f a).insts.len))
     → ArmGives f ns p k a
-Arm-of f ns p k a to good near t j g =
+Arm-of f ns p k a to god near t j g =
     let e : (code_at f a).1 ≡ jump p.join.id = ap (end_of f) t ∙ ap jump j in
     ((code_at f a).0,
-      has_block f (Known-of f good) a near ∙ ap some (Code-pair (code_at f a) (jump p.join.id) e),
+      has_block f (Known-of f god) a near ∙ ap some (Code-pair (code_at f a) (jump p.join.id) e),
       rw (code_lines f a) g)
 
 -- ---- a block written between build::start and build::end
@@ -254,7 +254,7 @@ pub Loading-step : (a g g' : Func) (image row : Reg) (p : Plan) (k : ℕ)
     → Sized g'
     → g.ninsts + 1 < INSTS
     → Loading a g' image row p (k + 1)
-Loading-step a g g' image row p k L e z room =
+Loading-step a g g' image row p k L e z rom =
     let x = load_of image row (column_of (get_or p.columns k no_column)) in
     let n = g.ninsts in
     let c = L.count in
@@ -275,14 +275,14 @@ Loading-step a g g' image row p k L e z room =
 
 -- ---- the blocks that `write` adds
 pub default_goes : (f : Func) (b : ℕ) (on : Reg) (o : Otherwise)
-    → Good f
+    → God f
     → b < f.nblocks
     → Turns f b on o
     → Goes f o
-default_goes f b on Otherwise.Stuck good near t = tt
-default_goes f b on (Otherwise.Goto to) good near t =
+default_goes f b on Otherwise.Stuck god near t = tt
+default_goes f b on (Otherwise.Goto to) god near t =
     let (cases, term) = t in
-    let edge = rw term at (good.1.go b cases.len near (rw term omega)) in
+    let edge = rw term at (god.1.go b cases.len near (rw term omega)) in
     rw
       (false_unless_Passes (ltb cases.len cases.len)
         λ u. omega (lt_of_Passes-ltb cases.len cases.len u))
@@ -298,12 +298,12 @@ otherwise_lists f g (Otherwise.Goto to) = refl
 
 -- the register of a switch is the function's
 pub on_below : (f : Func) (b : ℕ) (on : Reg) (o : Otherwise)
-    → Good f
+    → God f
     → b < f.nblocks
     → Turns f b on o
     → on.id < f.nregs
-on_below f b on o good near t =
-    let (cases, term) = t in (rw term at (ends_Below f good.0 good.1 b near)).0
+on_below f b on o god near t =
+    let (cases, term) = t in (rw term at (ends_Below f god.0 god.1 b near)).0
 
 pub Sized-set :
     (h : Func) (l : ℕ) (k : Block) → Sized h → Sized (with_blocks h (set h.blocks l k) h.nblocks)
@@ -373,7 +373,7 @@ abbrev no_roles : Roles
 no_roles = record { of = [] }
 
 -- each stage of the writing, and what it keeps
-mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : Roomy f)
+mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (god : God f) (rom : Romy f)
     (goes : Goes f o) (on_in : on.id < f.nregs) (word : p.lo + p.rows < 2 ^ 64) where
   abbrev n₀ : ℕ
   n₀ = f.nblocks
@@ -403,7 +403,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
   b₉ = begun f p on o
 
   long₀ : length f.blocks ≡ BLOCKS
-  long₀ = good.0.blocks
+  long₀ = god.0.blocks
 
   one_long : length (one_block f).blocks ≡ BLOCKS
   one_long = rw (length-set f.blocks n₀ empty_block) long₀
@@ -411,17 +411,17 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
   a₂_long : length a₂.blocks ≡ BLOCKS
   a₂_long = rw (length-set (one_block f).blocks n₁ empty_block) one_long
 
-  pub Good-two : Sized (one_block f) → Sized a₂ → Good a₂
-  Good-two z₃ z₄ =
-      let g₁ : Good (fresh_row f Class.Int) =
-        (Sized-fresh f Class.Int good.0 (omega (room.0, room.1, room.2)),
-          Shaped-fresh f Class.Int no_roles good (omega (room.0, room.1, room.2))) in
-      let g₂ : Good (two_regs f) =
-        (Sized-fresh (fresh_row f Class.Int) Class.Int g₁.0 (omega (room.0, room.1, room.2)),
+  pub God-two : Sized (one_block f) → Sized a₂ → God a₂
+  God-two z₃ z₄ =
+      let g₁ : God (fresh_row f Class.Int) =
+        (Sized-fresh f Class.Int god.0 (omega (rom.0, rom.1, rom.2)),
+          Shaped-fresh f Class.Int no_roles god (omega (rom.0, rom.1, rom.2))) in
+      let g₂ : God (two_regs f) =
+        (Sized-fresh (fresh_row f Class.Int) Class.Int g₁.0 (omega (rom.0, rom.1, rom.2)),
           Shaped-fresh (fresh_row f Class.Int) Class.Int no_roles g₁
-            (omega (room.0, room.1, room.2))) in
-      labeled_Good (one_block f) (labeled_Good (two_regs f) g₂ z₃ (omega (room.0, room.1, room.2)))
-        z₄ (omega (room.0, room.1, room.2))
+            (omega (rom.0, rom.1, rom.2))) in
+      labeled_God (one_block f) (labeled_God (two_regs f) g₂ z₃ (omega (rom.0, rom.1, rom.2)))
+        z₄ (omega (rom.0, rom.1, rom.2))
 
   -- a block of f, before the new blocks
   a₂_old : (x : ℕ) → x < n₀ → block_row a₂ x ≡ block_row f x
@@ -432,10 +432,10 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
   a₂_check : block_row a₂ n₀ ≡ empty_block
   a₂_check =
       get_other (one_block f).blocks n₁ n₀ empty_block no_block (λ q. absurd omega)
-      ∙ get_set_at f.blocks n₀ empty_block no_block (omega (room.0, long₀))
+      ∙ get_set_at f.blocks n₀ empty_block no_block (omega (rom.0, long₀))
 
   a₂_loads : block_row a₂ n₁ ≡ empty_block
-  a₂_loads = get_set_at (one_block f).blocks n₁ empty_block no_block (omega (room.0, one_long))
+  a₂_loads = get_set_at (one_block f).blocks n₁ empty_block no_block (omega (rom.0, one_long))
 
   frame₇ : Frame a₂ c₇
   frame₇ = Frame-then a₂ s₅ c₇ (Frame-opened a₂ n₀) (
@@ -443,7 +443,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
         (Frame-closed q₆ n₀ t₇))
 
   near₂ : n₀ < length a₂.blocks
-  near₂ = omega (room.0, a₂_long)
+  near₂ = omega (rom.0, a₂_long)
 
   check_row : block_row c₇ n₀ ≡ record { insts = record { first = f.ninsts; len = 1 }; term = t₇ }
   check_row =
@@ -454,22 +454,22 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
 
   above_row : row_at c₇ f.ninsts ≡ above_line f p on
   above_row =
-      get_set_at a₂.insts f.ninsts (above_line f p on) Inst.Nop (omega (room.2, good.0.insts))
+      get_set_at a₂.insts f.ninsts (above_line f p on) Inst.Nop (omega (rom.2, god.0.insts))
 
-  pub Good-checked : Sized (one_block f) → Sized a₂ → Sized c₇ → Good c₇
-  Good-checked z₃ z₄ z₇ =
-      relaid_Good a₂ c₇ n₀ (record { first = f.ninsts; len = 1 }) Term.Stuck t₇ (Good-two z₃ z₄) z₇
-        frame₇ check_row c₇_other (omega (room.0, room.1, room.2))
+  pub God-checked : Sized (one_block f) → Sized a₂ → Sized c₇ → God c₇
+  God-checked z₃ z₄ z₇ =
+      relaid_God a₂ c₇ n₀ (record { first = f.ninsts; len = 1 }) Term.Stuck t₇ (God-two z₃ z₄) z₇
+        frame₇ check_row c₇_other (omega (rom.0, rom.1, rom.2))
         (ap (λ (k : Block). k.term) a₂_check) refl (bound_cases o (row_reg f) p.rows (label_of n₁))
         (bound_fits c₇ o (row_reg f) p.rows (label_of n₁)
-          (Goes-up f c₇ o (omega (room.0, room.1, room.2)) goes) (omega (room.0, room.1, room.2))
-          (omega (room.0, room.1, room.2)) (omega (room.0, room.1, room.2)))
+          (Goes-up f c₇ o (omega (rom.0, rom.1, rom.2)) goes) (omega (rom.0, rom.1, rom.2))
+          (omega (rom.0, rom.1, rom.2)) (omega (rom.0, rom.1, rom.2)))
         (bound_words o (row_reg f) p.rows (label_of n₁) (omega word))
-        (omega (room.0, room.1, room.2))
+        (omega (rom.0, rom.1, rom.2))
         λ i l m.
           let at : i ≡ f.ninsts = omega in
           rw (at, above_row)
-            ((tt, (omega on_in, tt), (omega (room.0, room.1, room.2), tt)), (tt, omega word))
+            ((tt, (omega on_in, tt), (omega (rom.0, rom.1, rom.2), tt)), (tt, omega word))
 
   mod _ (g : Func) (L : Loading b₉ g (image_reg f) (row_reg f) p p.ncolumns) (long : PlanLong p)
       (fit : Fitting f p) where
@@ -480,7 +480,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
     c₇_long = rw (length-set q₆.blocks n₀ _, length-set a₂.blocks n₀ _) a₂_long
 
     near₇ : n₁ < length c₇.blocks
-    near₇ = omega (room.0, c₇_long)
+    near₇ = omega (rom.0, c₇_long)
 
     frame₁₁ : Frame c₇ h₁₁
     frame₁₁ = Frame-then c₇ s₈ h₁₁ (Frame-opened c₇ n₁) (
@@ -501,7 +501,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
     start_row : row_at b₉ (f.ninsts + 1) ≡ Inst.Address (image_reg f) 0
     start_row =
         get_set_at c₇.insts (f.ninsts + 1) (Inst.Address (image_reg f) 0) Inst.Nop
-          (rw (length-set a₂.insts f.ninsts (above_line f p on)) (omega (room.2, good.0.insts)))
+          (rw (length-set a₂.insts f.ninsts (above_line f p on)) (omega (rom.2, god.0.insts)))
 
     pub loads_open : (block_row g n₁).insts.first ≤ g.ninsts
     loads_open =
@@ -515,23 +515,23 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
         → RowOk h₁₁ (load_of (image_reg f) (row_reg f) (column_of (get_or p.columns j no_column)))
     load_ok j l =
         let r = (fit.2 j l).0 in
-        ((tt, (omega (room.0, room.1, room.2), (omega (room.0, room.1, room.2), tt)), (omega r,
+        ((tt, (omega (rom.0, rom.1, rom.2), (omega (rom.0, rom.1, rom.2), tt)), (omega r,
             tt)),
           tt)
 
-    pub Good-loads : Sized (one_block f) → Sized a₂ → Sized c₇ → Sized h₁₁ → Good h₁₁
-    Good-loads z₃ z₄ z₇ z₁₁ =
+    pub God-loads : Sized (one_block f) → Sized a₂ → Sized c₇ → Sized h₁₁ → God h₁₁
+    God-loads z₃ z₄ z₇ z₁₁ =
         let c = L.count in
-        relaid_Good c₇ h₁₁ n₁ (record { first = f.ninsts + 1; len = 1 + p.ncolumns }) Term.Stuck
-          (Term.Jump p.join) (Good-checked z₃ z₄ z₇) z₁₁ frame₁₁ loads_row h₁₁_other
-          (omega (room.0, room.1, room.2))
+        relaid_God c₇ h₁₁ n₁ (record { first = f.ninsts + 1; len = 1 + p.ncolumns }) Term.Stuck
+          (Term.Jump p.join) (God-checked z₃ z₄ z₇) z₁₁ frame₁₁ loads_row h₁₁_other
+          (omega (rom.0, rom.1, rom.2))
           (ap (λ (k : Block). k.term) (c₇_other n₁ (λ q. absurd omega) ∙ a₂_loads)) refl refl
           (jump_fits h₁₁ p.join fit.0 (omega fit.1)) tt
-          (omega (room.0, room.1, room.2, L.count, long.1))
+          (omega (rom.0, rom.1, rom.2, L.count, long.1))
           λ i l m. elim (dec_eq i (f.ninsts + 1)) [
             | yes e ↦
                 rw (e, L.frame.rows (f.ninsts + 1) omega, start_row)
-                  ((tt, tt, (omega (room.0, room.1, room.2), tt)), tt)
+                  ((tt, tt, (omega (rom.0, rom.1, rom.2), tt)), tt)
             | no ne ↦
                 let j = i - (f.ninsts + 2) in
                 let below : j < p.ncolumns = omega (l, m, ne, c) in
@@ -549,7 +549,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
             h₁₁.nblocks
 
       long₁₁ : b < length h₁₁.blocks
-      long₁₁ = rw (length-set g.blocks n₁ _) (omega (near, L.sized.blocks, room.0))
+      long₁₁ = rw (length-set g.blocks n₁ _) (omega (near, L.sized.blocks, rom.0))
 
       turned_row :
           block_row k₁₂ b
@@ -563,15 +563,15 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
       h₁₁_old : (x : ℕ) → x < n₀ → block_row h₁₁ x ≡ block_row f x
       h₁₁_old x l = h₁₁_other x (λ q. absurd omega) ∙ c₇_other x (λ q. absurd omega) ∙ a₂_old x l
 
-      pub Good-written :
-          Sized (one_block f) → Sized a₂ → Sized c₇ → Sized h₁₁ → Sized k₁₂ → Good k₁₂
-      Good-written z₃ z₄ z₇ z₁₁ z₁₂ =
+      pub God-written :
+          Sized (one_block f) → Sized a₂ → Sized c₇ → Sized h₁₁ → Sized k₁₂ → God k₁₂
+      God-written z₃ z₄ z₇ z₁₁ z₁₂ =
           let up : b < h₁₁.nblocks = omega (near, L.frame.nblocks) in
           relaid_fewer h₁₁ k₁₂ b (block_row h₁₁ b).insts (block_row h₁₁ b).term
-            (Term.Jump (label_of n₀)) (Good-loads z₃ z₄ z₇ z₁₁) z₁₂ (Frame-set h₁₁ b _) turned_row
+            (Term.Jump (label_of n₀)) (God-loads z₃ z₄ z₇ z₁₁) z₁₂ (Frame-set h₁₁ b _) turned_row
             k₁₂_other up refl omega
-            (jump_fits k₁₂ (label_of n₀) (omega good.1.first) (omega L.frame.nblocks)) tt
-            (run_in h₁₁ b (Good-loads z₃ z₄ z₇ z₁₁) up) λ i l m. absurd omega
+            (jump_fits k₁₂ (label_of n₀) (omega god.1.first) (omega L.frame.nblocks)) tt
+            (run_in h₁₁ b (God-loads z₃ z₄ z₇ z₁₁) up) λ i l m. absurd omega
 
       pub Writes-of : Sized k₁₂ → Writes f k₁₂ b p on o
       Writes-of z₁₂ =
@@ -604,7 +604,7 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
             checks =
                 k₁₂_other n₀ (λ q. absurd omega) ∙ h₁₁_other n₀ (λ q. absurd omega) ∙ check_row;
             loads = k₁₂_other n₁ (λ q. absurd omega) ∙ loads_row;
-            above = from₇.rows f.ninsts (omega (room.0, room.1, room.2)) ∙ above_row;
+            above = from₇.rows f.ninsts (omega (rom.0, rom.1, rom.2)) ∙ above_row;
             start = from₉.rows (f.ninsts + 1) omega ∙ start_row;
             load_rows = λ j l.
                 let at : f.ninsts + 2 + j ≡ b₉.ninsts + j = omega in
@@ -615,8 +615,8 @@ mod _ (f : Func) (p : Plan) (on : Reg) (o : Otherwise) (good : Good f) (room : R
 pub begun_of :
     (F F₁ F₂ F₃ F₄ F₅ F₆ F₇ F₈ F₉ : Func) (p : Plan) (on : Reg) (o : Otherwise) (row image : Reg)
     (check loads : Label) (x : Inst) (t : Term)
-    → Good F
-    → Roomy F
+    → God F
+    → Romy F
     → (F.nregs < REGS → F₁ ≡ fresh_row F Class.Int)
     → (F.nregs < REGS → row.id ≡ F.nregs)
     → (F₁.nregs < REGS → F₂ ≡ fresh_row F₁ Class.Int)
@@ -642,16 +642,16 @@ pub begun_of :
       × (image ≡ image_reg F)
       × (check ≡ label_of F.nblocks)
       × (loads ≡ label_of (F.nblocks + 1))
-begun_of F F₁ F₂ F₃ F₄ F₅ F₆ F₇ F₈ F₉ p on o row image check loads x t good room h₁ r₁ h₂ r₂ l₃ m₃
+begun_of F F₁ F₂ F₃ F₄ F₅ F₆ F₇ F₈ F₉ p on o row image check loads x t god rom h₁ r₁ h₂ r₂ l₃ m₃
       l₄ m₄ s₅ ex p₆ et d₇ s₈ p₉ =
-    let e₁ = h₁ (omega room.1) in
-    let id₁ = r₁ (omega room.1) in
-    let e₂ = h₂ (rw e₁ (omega room.1)) in
-    let id₂ = r₂ (rw e₁ (omega room.1)) in
-    let w₂ : F₂.full ≡ false = rw (e₂, e₁) good.1.whole in
-    let w₃ : F₃.full ≡ false = m₃ (rw (e₂, e₁) (omega room.0)) ∙ w₂ in
+    let e₁ = h₁ (omega rom.1) in
+    let id₁ = r₁ (omega rom.1) in
+    let e₂ = h₂ (rw e₁ (omega rom.1)) in
+    let id₂ = r₂ (rw e₁ (omega rom.1)) in
+    let w₂ : F₂.full ≡ false = rw (e₂, e₁) god.1.whole in
+    let w₃ : F₃.full ≡ false = m₃ (rw (e₂, e₁) (omega rom.0)) ∙ w₂ in
     let (e₃, id₃) = l₃ w₃ in
-    let w₄ : F₄.full ≡ false = m₄ (rw (e₃, e₂, e₁) (omega room.0)) ∙ w₃ in
+    let w₄ : F₄.full ≡ false = m₄ (rw (e₃, e₂, e₁) (omega rom.0)) ∙ w₃ in
     let (e₄, id₄) = l₄ w₄ in
     let is₁ : row ≡ row_reg F = same_reg row (row_reg F) id₁ in
     let is₂ : image ≡ image_reg F = same_reg image (image_reg F) (rw e₁ at id₂) in
@@ -661,16 +661,16 @@ begun_of F F₁ F₂ F₃ F₄ F₅ F₆ F₇ F₈ F₉ p on o row image check l
     let is₄ : loads ≡ label_of (F.nblocks + 1) = ap label_of n₄ in
     let f₃ : F₃ ≡ one_block F = rw (e₃, e₂, e₁) refl in
     let f₄ : F₄ ≡ two_blocks F = rw (e₄, f₃) refl in
-    let e₆ = p₆ (rw (s₅, f₄) (omega room.2)) in
+    let e₆ = p₆ (rw (s₅, f₄) (omega rom.2)) in
     let open₄ : (block_row F₅ check.id).insts.first ≡ F₄.ninsts =
       rw (s₅, f₄, is₃)
         (ap (λ (k : Block). k.insts.first)
           (get_set_at (two_blocks F).blocks F.nblocks _ no_block (
             rw (length-set (one_block F).blocks (F.nblocks + 1) _, length-set F.blocks F.nblocks _)
-              (omega (room.0, good.0.blocks))))) in
+              (omega (rom.0, god.0.blocks))))) in
     let n₅ : F₅.ninsts ≡ F₄.ninsts = ap (λ (z : Func). z.ninsts) s₅ in
-    let e₇ = d₇ (rw (e₆, s₅, f₄) good.1.whole) (rw e₆ (omega (open₄, n₅))) in
+    let e₇ = d₇ (rw (e₆, s₅, f₄) god.1.whole) (rw e₆ (omega (open₄, n₅))) in
     let f₇ : F₇ ≡ checked F p on o = rw (e₇, et, e₆, ex, s₅, f₄, is₁, is₃, is₄) refl in
-    let e₉ = p₉ (rw (s₈, f₇) (omega room.2)) in
+    let e₉ = p₉ (rw (s₈, f₇) (omega rom.2)) in
     let f₉ : F₉ ≡ begun F p on o = rw (e₉, s₈, f₇, is₂, is₄) refl in
     (f₃, f₄, f₇, f₉, is₁, is₂, is₃, is₄)

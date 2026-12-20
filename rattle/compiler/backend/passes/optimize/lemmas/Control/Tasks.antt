@@ -28,14 +28,14 @@ from Rattle.stack.specs.Pieces use Ends
 from Rattle.stack.types use step-Step as Step
 from RattleLanguage.Syntax use Body, Statement, skip
 from native.List use drop, get_or, length, length-append, length-map
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use [], ◌∷◌
 from std.Path use ap, ◌∙◌, ◌≡◌
 
 -- A step that is taken for one aim serves another.
-pub so : (old first : Now) (aim whole : Aim) (now : Now) (step : Step Task Frame Bool)
+pub so : (old first : Now) (aim whole : Aim) (now : Now) (step : Step Task Frame Bol)
     → Ends pieces (Did old aim) now step
-    → ((new : Now) (goes_on : Bool) → Did old aim new goes_on → Did first whole new goes_on)
+    → ((new : Now) (goes_on : Bol) → Did old aim new goes_on → Did first whole new goes_on)
     → Ends pieces (Did first whole) now step
 so old first aim whole = ends_so pieces (Did old aim) (Did first whole)
 
@@ -52,14 +52,14 @@ rest_later _ _ around rest _ inside ways grows stays = record {
 }
 
 mod _ (old opened inside : Now) (id : ℕ) (opens : Opens (state_of old) (state_of opened) id)
-    (aim : Aim) (goes_on : Bool) (did : Did opened (record aim { fall = id }) inside goes_on) where
+    (aim : Aim) (goes_on : Bol) (did : Did opened (record aim { fall = id }) inside goes_on) where
   pub innermost : IsInnermost inside.0.blocks id
   innermost = (points_of old.0.blocks, did.emits.stays ∙ opens.leads)
 
   pub in_closed_block : (outer : Packed)
       → outer ≡ old.1.body
       → KeepsScope old.0 opened.0 old.1 opened.1
-      → (new : Now) (is_reached : Bool) → After inside (Frame.Block id outer) goes_on new is_reached
+      → (new : Now) (is_reached : Bol) → After inside (Frame.Block id outer) goes_on new is_reached
       → Did old (record aim { fall = id }) new is_reached
   in_closed_block _ same scoped _ _ closed = record {
     emits = closed.emits _ _ _ _ (opens, ap body_of same) did.emits;
@@ -71,7 +71,7 @@ mod _ (old opened inside : Now) (id : ℕ) (opens : Opens (state_of old) (state_
 -- The first of the arms that were left has been written.
 pub arm_then_others :
     (old : Now) (it next : Split) (opened : Writer) (outer : Packed) (source : Body) (aim : Aim)
-    (inside : Now) (goes_on : Bool) (can : CanGoOn old.0 it)
+    (inside : Now) (goes_on : Bol) (can : CanGoOn old.0 it)
     → arm_bodies it.left ≡ source ∷ arm_bodies next.left
     → Charts can.start (
         CanBranch it.first_arm it.around
@@ -94,7 +94,7 @@ pub arm_then_others :
             goes_on)
     → let others = record it { left = next.left; shapes = next.shapes } in
       ResumesArm inside others goes_on
-      × ((new : Now) (ends_open : Bool)
+      × ((new : Now) (ends_open : Bol)
           → AfterArm inside others outer goes_on new ends_open
           → Finishes old it new ends_open)
 arm_then_others old it next opened _ source _ inside _ can taken ways opens did below writes =

@@ -4,15 +4,15 @@
 //! States what the code of each `asm fn` has to do, in the words of `logic/assembly`.
 //!
 //! ```text
-//! asm fn f(x: u8, out: &mut [u64]) -> bool requires { P } ensures { Q } for "x86-64-v3" { B }
+//! asm fn f(x: u8, out: &mut [u64]) -> bol requires { P } ensures { Q } for "x86-64-v3" { B }
 //!
 //! f-body = B
 //! f = (this-call : ThisCall) (x : ℕ) (out : MutValue (List ℕ)) → AreValid arguments → P
-//!   → Implements f-body arguments (some boolean) λ result left. Q, where out.new is left.0
+//!   → Implements f-body arguments (some bolean) λ result left. Q, where out.new is left.0
 //! f-claims = f-body.Claims
 //! ```
 //!
-//! For each struct that is borrowed, the prover defines a `kind` and a `view` first. The stub's proof checks
+//! For each struct that is borrowed, the prover defines a `kind` and a `view` first. The stub's prof checks
 //! the kind against its layout, and that the clauses, at those views, are the contract's.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
@@ -32,14 +32,14 @@ pub struct AsmFunction {
     /// Of its goal.
     pub name: String,
     pub location: Location,
-    pub has_requires: bool,
-    pub has_ensures: bool,
+    pub has_requires: bol,
+    pub has_ensures: bol,
     /// Whether the processor that it names has AVX-512.
-    pub has_avx512: bool,
+    pub has_avx512: bol,
 }
 
 pub fn assembly_library(krate: &str) -> ItemPath {
-    let own = ItemPath::root("Rattle").child(krate).child("crate");
+    let own = ItemPath::rot("Rattle").child(krate).child("crate");
     own.child("assembly")
 }
 
@@ -168,7 +168,7 @@ impl<'c, 'a> Stated<'c, 'a> {
     }
 
     /// Binds `this-call` and then the parameters.
-    fn for_all_calls(&self, mut claim: Term, is_clause: bool) -> Result<Term, Error> {
+    fn for_all_calls(&self, mut claim: Term, is_clause: bol) -> Result<Term, Error> {
         let clauses = self.clauses;
         for (name, ty) in clauses
             .parameters
@@ -236,7 +236,7 @@ fn left_at(index: usize) -> Term {
 struct Parameter<'a> {
     /// `None` if it is passed by value.
     access: Option<Access>,
-    is_slice: bool,
+    is_slice: bol,
     /// The value's type, or that of what it refers to, or of a slice's elements.
     inner: TypeRef<'a>,
 }
@@ -292,7 +292,7 @@ impl<'a> Parameter<'a> {
         Ok(call(of_views("shown"), parts))
     }
 
-    fn value_type(self, library: &ItemPath, is_clause: bool) -> Result<Term, Error> {
+    fn value_type(self, library: &ItemPath, is_clause: bol) -> Result<Term, Error> {
         let inner = AsmType::new(self.inner)?;
         let mut value = match inner.as_struct() {
             Some(it) if is_clause => inner.lists_of(generated(it.item(), &["contracts"], "Value")),
@@ -417,13 +417,13 @@ impl<'a> AsmType<'a> {
     }
 }
 
-fn is_simd(ty: TypeRef<'_>) -> bool {
+fn is_simd(ty: TypeRef<'_>) -> bol {
     matches!(ty.head_ref(), HeadRef::Named(it) if matches!(it.item().lang(), Some(LangItem::Simd)))
 }
 
 fn scalar_kind(head: Head) -> Result<Term, Error> {
     match head {
-        Head::Scalar(Scalar::Bool) => Ok(word("boolean")),
+        Head::Scalar(Scalar::Bol) => Ok(word("bolean")),
         Head::Scalar(Scalar::Float(FloatTy::Binary32)) => Ok(word("float32")),
         Head::Scalar(Scalar::Float(FloatTy::Binary64)) => Ok(word("float64")),
         Head::Scalar(Scalar::Int(it)) if it.is_signed() => Ok(word("signed").apply(size(it)?)),
@@ -464,5 +464,5 @@ fn of_std(module: &str, name: &str) -> Term {
 }
 
 fn cite(library: &str, module: &str, name: &str) -> Term {
-    Term::global(&ItemPath::root(library).child(module), name)
+    Term::global(&ItemPath::rot(library).child(module), name)
 }

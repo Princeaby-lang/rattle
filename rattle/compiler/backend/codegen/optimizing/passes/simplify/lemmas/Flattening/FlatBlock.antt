@@ -11,7 +11,7 @@ from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
 from Rattle.mid_flow.specs.Tree use InOrder
 from Rattle.simplify.specs.Flattening use
     ArmOf, Flat, Flattening, last_move, no_phi, rows_of, speculated, writes_phi
-from Rattle.simplify.specs.Kept use Good, SsaBy
+from Rattle.simplify.specs.Kept use God, SsaBy
 from Rattle.simplify.specs.Lemmas.Flattening.FlatBlocks use Fs, Gt, on, tree_free, tree_plain
 from Rattle.simplify.specs.Lemmas.Flattening.FlatEnd use
     Fine-sources, Settled, Way, bare_Way, clean, clean-Visible, clean_sub, flat_tail, in_clean,
@@ -41,18 +41,18 @@ from Rattle.walk_theory.specs.Defined use
     unjoined
 from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Formed use LineAt, WrittenAt
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases, all_of, mem-has
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases, all_of, mem-has
 from Rattle.walk_theory.specs.Lemmas.Keeping.Lines use Keeping
 from Rattle.walk_theory.specs.Lemmas.Lines use plus_nil
 from Rattle.walk_theory.specs.Lemmas.Raised use at_appended
 from Rattle.walk_theory.specs.Lemmas.Started use Keeping-at
 from Rattle.walk_theory.specs.Lemmas.Walks use member
 from Rattle.walk_theory.specs.Walked use NotIn, Tree, Visible, Walk, ◌∈◌
-from RattleLemmas.Proofs.Tests use eq_of_Passes-eqb
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use eq_of_Passes-eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length, length-map
-from std.Bool use Bool, cond, false, true, true≢false, ◌||◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -62,30 +62,30 @@ from std.Path use refl, subst, sym, ◌∙◌, ◌≡◌
 eqb_of : {x y : ℕ} → x ≡ y → eqb x y ≡ true
 eqb_of {x} {y} e = subst (λ (z : ℕ). eqb x z ≡ true) e (eqb_same x)
 
-or-true_r : (v : Bool) → (v || true) ≡ true
+or-true_r : (v : Bol) → (v || true) ≡ true
 or-true_r true = refl
 or-true_r false = refl
 
-or-true : (u v : Bool) → (u || v) ≡ true → (u ≡ true) ⊎ (v ≡ true)
+or-true : (u v : Bol) → (u || v) ≡ true → (u ≡ true) ⊎ (v ≡ true)
 or-true true v e = inl refl
 or-true false v e = inr e
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
+    (god : God f₀) (A : Analyzed a f₀) (S : SsaBy f₀ a roles) (b : ℕ)
     (F : Flat f₀ f a.graph roles b) (inside : b ∈ order_of a) (near : b < f₀.nblocks)
-    (is_flat : fa f₀ f a roles i H good A b ≡ some F)
-    (free_b : am f₀ f a roles i H good A b ≡ false) (pre tail : List Inst)
-    (e_own : own₁ f₀ f a roles i H good A S b F inside near b ≡ pre ++ tail)
+    (is_flat : fa f₀ f a roles i H god A b ≡ some F)
+    (free_b : am f₀ f a roles i H god A b ≡ false) (pre tail : List Inst)
+    (e_own : own₁ f₀ f a roles i H god A S b F inside near b ≡ pre ++ tail)
     (nofree : (n : ℕ) (x : Inst) → get_elem? pre n ≡ some x → writes_phi roles x ≡ false)
     (Tl : Tailing roles tail) where
   abbrev Js : ℕ → Option (ℕ × ℕ)
   Js = phi_of roles
 
   abbrev Tr₂ : Tree
-  Tr₂ = Tr f₀ f a roles i H good A S b F inside near
+  Tr₂ = Tr f₀ f a roles i H god A S b F inside near
 
   abbrev Gm₂ : Graph
-  Gm₂ = Gt f₀ f a roles i H good A S
+  Gm₂ = Gt f₀ f a roles i H god A S
 
   abbrev pre' : List Line
   pre' = map (line_of f₀) pre
@@ -93,11 +93,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   abbrev zs : List Line
   zs =
       map (line_of f)
-        (Ws f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree Tl)
+        (Ws f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree Tl)
 
   -- no line of the selects tells a word
   ss_told : (p : Inst × Reg)
-      → p ∈ ss₁ f₀ f a roles i H good A S b F inside near
+      → p ∈ ss₁ f₀ f a roles i H god A S b F inside near
       → is_line Js b (plain p.0) ≡ []
   ss_told p k =
       let (yv, x, has, at, mem, form) = ss_in F.lines.1 p k in
@@ -110,7 +110,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → length pre ≤ k
       → ⊥
   no_source i₂ y k low row f₁ n lk =
-      let (z, at_z, is_x) = own_row f₀ f a roles i H good A S b i₂ y row in
+      let (z, at_z, is_x) = own_row f₀ f a roles i H god A S b i₂ y row in
       let n₂ : f₁ ∈ line_sames Js (line_of f₀ z) =
         subst (λ (v : Line). f₁ ∈ line_sames Js v) is_x n in
       elim (at_appended pre tail i₂ z
@@ -138,32 +138,32 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   no_target i₂ y k' low (c₂, at₂, e₂) f₁ n lk' =
       let same_c : c₂ ≡ code_at f b =
         some-injective c₂ (code_at f b)
-          (sym at₂ ∙ at₁ f₀ f a roles i H good A S b F inside near is_flat free_b) in
+          (sym at₂ ∙ at₁ f₀ f a roles i H god A S b F inside near is_flat free_b) in
       let row : get_elem? (code_at f b).0 i₂ ≡ some y =
         subst (λ (v : Code). get_elem? v.0 i₂ ≡ some y) same_c e₂ in
       let row₂ =
         subst (λ (r : List Line). get_elem? r i₂ ≡ some y)
-          (lines₁ f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree Tl)
+          (lines₁ f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree Tl)
           row in
-      elim (at_appended pre' (zs ++ (sels (ss₁ f₀ f a roles i H good A S b F inside near) ++ [])) i₂
+      elim (at_appended pre' (zs ++ (sels (ss₁ f₀ f a roles i H god A S b F inside near) ++ [])) i₂
         y row₂) [
           | inl u ↦ let l₂ = at_less pre' i₂ y u in omega
           | inr v ↦
               let (i₃, is_i, at₃) = v in
-              elim (at_appended zs (sels (ss₁ f₀ f a roles i H good A S b F inside near) ++ []) i₃ y
+              elim (at_appended zs (sels (ss₁ f₀ f a roles i H god A S b F inside near) ++ []) i₃ y
                 at₃) [
                   | inl u ↦ let l₂ = at_less zs i₃ y u in omega
                   | inr v₂ ↦
                       let (i₄, is_i₃, at₄) = v₂ in
                       let (p, at_p, is_y) =
                         map_back (λ (p₂ : Inst × Reg). plain p₂.0)
-                          (ss₁ f₀ f a roles i H good A S b F inside near) i₄ y
-                          (rw (plus_nil (sels (ss₁ f₀ f a roles i H good A S b F inside near))) at
+                          (ss₁ f₀ f a roles i H god A S b F inside near) i₄ y
+                          (rw (plus_nil (sels (ss₁ f₀ f a roles i H god A S b F inside near))) at
                             at₄) in
                       Memᴰ.not-nil (
                         rw (is_y,
                             ss_told p
-                              (at_mem (ss₁ f₀ f a roles i H good A S b F inside near) i₄ p at_p))
+                              (at_mem (ss₁ f₀ f a roles i H god A S b F inside near) i₄ p at_p))
                           at n)
                 ]
         ]
@@ -178,19 +178,19 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
           Gm₂ Js
           (order_of a)
           (parent_of a)
-          (Fs f₀ f a roles i H good A S)
-          (on f₀ f a roles i H good A S)
+          (Fs f₀ f a roles i H god A S)
+          (on f₀ f a roles i H god A S)
           Tr₂ b
           (code_at f₀ b)
           (code_at f b)
           inside
-          (at₀ f₀ f a roles i H good A S b F inside near is_flat free_b)
-          (at₁ f₀ f a roles i H good A S b F inside near is_flat free_b)
+          (at₀ f₀ f a roles i H god A S b F inside near is_flat free_b)
+          (at₁ f₀ f a roles i H god A S b F inside near is_flat free_b)
           k k' l
       → All (λ f₁. f₁ ∈ clean Js l) (Tr₂.facts b)
   owed₁ k k' l lk lk' h = all_of _ (Tr₂.facts b) λ f₁ m.
       let jf =
-        joined_free Js f₁ λ j x has. tree_free f₀ f a roles i H good A S b inside j x has f₁ m in
+        joined_free Js f₁ λ j x has. tree_free f₀ f a roles i H god A S b inside j x has f₁ m in
       elim (h.owed f₁ m) [
         | inl u ↦ in_clean Js l f₁ u jf
         | inr v ↦ elim v [
@@ -199,11 +199,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         ]
       ]
 
-  abbrev pub bare₁ : Bool
+  abbrev pub bare₁ : Bol
   bare₁ = eqb F.is.yes.id F.diamond.merge.id || eqb F.is.no.id F.diamond.merge.id
 
-  abbrev pub tr₁ : ℕ → Bool
-  tr₁ r = cond bare₁ (open₁ f₀ f a roles i H good A S b F inside near r) false
+  abbrev pub tr₁ : ℕ → Bol
+  tr₁ r = cond bare₁ (open₁ f₀ f a roles i H god A S b F inside near r) false
 
   abbrev pub E₁ : Ended roles f₀ tr₁ tail
   E₁ = Ended-of roles f₀ tr₁ tail Tl
@@ -229,19 +229,19 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
           → rows_of f₀ x.inputs ≡ pre ++ tail
           → last_move (rows_of f₀ x.inputs) r ≡ some p.1 =
         λ x e. subst (λ (l : List Inst). last_move l r ≡ some p.1) (sym e) last₀ in
-      elim (Bool-cases bare₁) [
+      elim (Bol-cases bare₁) [
         | inr u ↦ absurd (true≢false (sym (E₁.ps-tr p k) ∙ rw (tr₁, u) refl))
         | inl t ↦
-            let op : open₁ f₀ f a roles i H good A S b F inside near r ≡ true =
+            let op : open₁ f₀ f a roles i H god A S b F inside near r ≡ true =
               rw (tr₁, t) at (E₁.ps-tr p k) in
             elim (or-true (eqb F.is.yes.id F.diamond.merge.id) (eqb F.is.no.id F.diamond.merge.id)
               t) [
-                | inl u ↦ open_plain f₀ f a roles i H good A S b F inside near r p.1 op (
+                | inl u ↦ open_plain f₀ f a roles i H god A S b F inside near r p.1 op (
                     inl (
                       on_rows F.diamond.yes (
                         bare_rows₁ F.is.yes F.diamond.yes F.is.yes_arm
                           (eq_of_Passes-eqb _ _ (rw u tt)))))
-                | inr u ↦ open_plain f₀ f a roles i H good A S b F inside near r p.1 op (
+                | inr u ↦ open_plain f₀ f a roles i H god A S b F inside near r p.1 op (
                     inr (
                       on_rows F.diamond.no (
                         bare_rows₁ F.is.no F.diamond.no F.is.no_arm
@@ -254,7 +254,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → All (Before (graph f₀) Js (order_of a) (parent_of a) b (length pre)) (regs_of_all [ p.1 ])
   seen_moves p k =
       let (j, row) = E₁.rows p k in
-      Move-read f₀ f a roles i H good A S b F inside near pre tail e_own Tl j p row (ps_plain p k)
+      Move-read f₀ f a roles i H god A S b F inside near pre tail e_own Tl j p row (ps_plain p k)
 
   pub seen_test :
       All
@@ -264,42 +264,42 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       all_of _ (regs_of_all (end_inputs (branch F.diamond.test F.is.yes.id F.is.no.id))) λ r m.
         let (o, k₂, nm) =
           regs_of_lem (end_inputs (branch F.diamond.test F.is.yes.id F.is.no.id)) r m in
-        End-read f₀ f a roles i H good A S b F inside near pre tail e_own Tl r o
-          (rw (end_of_lem f₀ f a roles i H good A S b F inside near) k₂) nm
+        End-read f₀ f a roles i H god A S b F inside near pre tail e_own Tl r o
+          (rw (end_of_lem f₀ f a roles i H god A S b F inside near) k₂) nm
 
   pub moves_read : (p : Reg × Operand) (q : Inst × Reg)
       → p ∈ E₁.ps
-      → q ∈ ss₁ f₀ f a roles i H good A S b F inside near
+      → q ∈ ss₁ f₀ f a roles i H god A S b F inside near
       → NotIn q.1.id p.1
   moves_read p q k n =
-      let (x, has) = ss_phi f₀ f a roles i H good A S b F inside near q n in
+      let (x, has) = ss_phi f₀ f a roles i H god A S b F inside near q n in
       not_in roles q.1.id x p.1 has (ps_plain p k)
 
   mod _ (io : InOrder a.graph b) where
     abbrev KeepAt : ℕ → ℕ → List Fact → Type 0
     KeepAt k k' l =
-        Keeping (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H good A S)
-          (on f₀ f a roles i H good A S) Tr₂ b (code_at f₀ b) (code_at f b) inside
-          (at₀ f₀ f a roles i H good A S b F inside near is_flat free_b)
-          (at₁ f₀ f a roles i H good A S b F inside near is_flat free_b) k k' l
+        Keeping (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H god A S)
+          (on f₀ f a roles i H god A S) Tr₂ b (code_at f₀ b) (code_at f b) inside
+          (at₀ f₀ f a roles i H god A S b F inside near is_flat free_b)
+          (at₁ f₀ f a roles i H god A S b F inside near is_flat free_b) k k' l
 
-    abbrev WayAt : List Fact → ℕ → Bool → Type 0
+    abbrev WayAt : List Fact → ℕ → Bol → Type 0
     WayAt l w v =
-        Way Tr₂ b (graph f₀) (m₁ f₀ f a roles i H good A S b F inside near) F.diamond.test
+        Way Tr₂ b (graph f₀) (m₁ f₀ f a roles i H god A S b F inside near) F.diamond.test
           F.is.yes.id F.is.no.id l w v
 
-    bare_tr : (u : Bool)
+    bare_tr : (u : Bol)
         → eqb F.is.yes.id F.diamond.merge.id ≡ u
         → u ≡ true
-        → (r : ℕ) → open₁ f₀ f a roles i H good A S b F inside near r ≡ true
+        → (r : ℕ) → open₁ f₀ f a roles i H god A S b F inside near r ≡ true
         → tr₁ r ≡ true
     bare_tr true q t r op = rw (tr₁, bare₁, q, op) refl
     bare_tr false q t r op = absurd (true≢false (sym t))
 
-    no_tr : (v : Bool)
+    no_tr : (v : Bol)
         → eqb F.is.no.id F.diamond.merge.id ≡ v
         → v ≡ true
-        → (r : ℕ) → open₁ f₀ f a roles i H good A S b F inside near r ≡ true
+        → (r : ℕ) → open₁ f₀ f a roles i H god A S b F inside near r ≡ true
         → tr₁ r ≡ true
     no_tr v q t r op =
         rw (tr₁, bare₁, q, t, or-true_r (eqb F.is.yes.id F.diamond.merge.id), op) refl
@@ -315,62 +315,62 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         → ((r : ℕ)
             → Before (graph f₀) Js (order_of a) (parent_of a) b k r
             → Visible Tr₂ b K (same_fact r))
-        → (l : List Fact) → Settled K E₁.ps (ss₁ f₀ f a roles i H good A S b F inside near) l
+        → (l : List Fact) → Settled K E₁.ps (ss₁ f₀ f a roles i H god A S b F inside near) l
         → WayAt l F.is.yes.id true × WayAt l F.is.no.id false
     ways₁ k K kp owed K-clean K-src seenK l S₁ =
         let stands : (r q : ℕ)
             → Js r ≡ none
             → WrittenAt (graph f₀) Js (order_of a) r b (some q)
             → q < k =
-          λ r q free W. rw kp (stands_b f₀ f a roles i H good A S b pre tail e_own Tl r q free W) in
-        let covers = covers₁ f₀ f a roles i H good A S b F inside near is_flat io in
+          λ r q free W. rw kp (stands_b f₀ f a roles i H god A S b pre tail e_own Tl r q free W) in
+        let covers = covers₁ f₀ f a roles i H god A S b F inside near is_flat io in
         (elim (ℕ_discrete F.is.yes.id F.diamond.merge.id) [
           | yes e ↦
               let t : eqb F.is.yes.id F.diamond.merge.id ≡ true = eqb_of e in
-              bare_Way Tr₂ b (graph f₀) Js (m₁ f₀ f a roles i H good A S b F inside near)
+              bare_Way Tr₂ b (graph f₀) Js (m₁ f₀ f a roles i H god A S b F inside near)
                 F.diamond.test F.is.yes.id F.is.no.id E₁.ps
-                (ss₁ f₀ f a roles i H good A S b F inside near) K owed K-clean covers E₁.ps_phi l
+                (ss₁ f₀ f a roles i H god A S b F inside near) K owed K-clean covers E₁.ps_phi l
                 true F.is.yes.id e S₁
-                (picks_of f₀ f a roles i H good A S b F inside near true F.diamond.yes pre tail
+                (picks_of f₀ f a roles i H god A S b F inside near true F.diamond.yes pre tail
                   E₁.ps (bare_rows₁ F.is.yes F.diamond.yes F.is.yes_arm e) nofree
                   (λ r op. E₁.last r (bare_tr (eqb F.is.yes.id F.diamond.merge.id) refl t r op))
                   λ f₁ M. (M.o₁, M.last₁, M.cy))
           | no other ↦
-              Way-block f₀ f a roles i H good A S b F inside near is_flat free_b io k K E₁.ps owed
+              Way-block f₀ f a roles i H god A S b F inside near is_flat free_b io k K E₁.ps owed
                 K-clean K-src seenK stands E₁.ps_phi true F.is.yes F.diamond.yes F.is.yes_arm other
-                (lead_y f₀ f a roles i H good A S b F inside near)
-                (yes_arm f₀ f a roles i H good A b F is_flat io other) F.is.yes_cheap
+                (lead_y f₀ f a roles i H god A S b F inside near)
+                (yes_arm f₀ f a roles i H god A b F is_flat io other) F.is.yes_cheap
                 (λ j z at w.
                   let (n₂, u) =
-                    spot_yes f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own
+                    spot_yes f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own
                       nofree Tl j z at w in
                   (length pre + n₂,
-                    row_of_w f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own
+                    row_of_w f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own
                       nofree Tl n₂ (speculated z) u))
                 (λ f₁ M. (M.o₁, M.last₁, M.cy)) (λ r o u. inl u) l S₁
         ],
           elim (ℕ_discrete F.is.no.id F.diamond.merge.id) [
             | yes e ↦
                 let t : eqb F.is.no.id F.diamond.merge.id ≡ true = eqb_of e in
-                bare_Way Tr₂ b (graph f₀) Js (m₁ f₀ f a roles i H good A S b F inside near)
+                bare_Way Tr₂ b (graph f₀) Js (m₁ f₀ f a roles i H god A S b F inside near)
                   F.diamond.test F.is.yes.id F.is.no.id E₁.ps
-                  (ss₁ f₀ f a roles i H good A S b F inside near) K owed K-clean covers E₁.ps_phi l
+                  (ss₁ f₀ f a roles i H god A S b F inside near) K owed K-clean covers E₁.ps_phi l
                   false F.is.no.id e S₁
-                  (picks_of f₀ f a roles i H good A S b F inside near false F.diamond.no pre tail
+                  (picks_of f₀ f a roles i H god A S b F inside near false F.diamond.no pre tail
                     E₁.ps (bare_rows₁ F.is.no F.diamond.no F.is.no_arm e) nofree
                     (λ r op. E₁.last r (no_tr (eqb F.is.no.id F.diamond.merge.id) refl t r op))
                     λ f₁ M. (M.o₂, M.last₂, M.cn))
             | no other ↦
-                Way-block f₀ f a roles i H good A S b F inside near is_flat free_b io k K E₁.ps owed
+                Way-block f₀ f a roles i H god A S b F inside near is_flat free_b io k K E₁.ps owed
                   K-clean K-src seenK stands E₁.ps_phi false F.is.no F.diamond.no F.is.no_arm other
-                  (lead_n f₀ f a roles i H good A S b F inside near)
-                  (no_arm f₀ f a roles i H good A b F is_flat io other) F.is.no_cheap
+                  (lead_n f₀ f a roles i H god A S b F inside near)
+                  (no_arm f₀ f a roles i H god A b F is_flat io other) F.is.no_cheap
                   (λ j z at w.
                     let (n₂, u) =
-                      spot_no f₀ f a roles i H good A S b F inside near is_flat free_b pre tail
+                      spot_no f₀ f a roles i H god A S b F inside near is_flat free_b pre tail
                         e_own nofree Tl j z at w in
                     (length pre + n₂,
-                      row_of_w f₀ f a roles i H good A S b F inside near is_flat free_b pre tail
+                      row_of_w f₀ f a roles i H god A S b F inside near is_flat free_b pre tail
                         e_own nofree Tl n₂ (speculated z) u))
                   (λ f₁ M. (M.o₂, M.last₂, M.cn)) (λ r o u. inr u) l S₁
           ])
@@ -383,11 +383,11 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         → KeepAt k k' l
         → Walk Tr₂ b
             (graph f₀)
-            (jump (m₁ f₀ f a roles i H good A S b F inside near))
+            (jump (m₁ f₀ f a roles i H god A S b F inside near))
             (branch F.diamond.test F.is.yes.id F.is.no.id)
             l
             (map (line_of f₀) tail ++ [])
-            (sels (ss₁ f₀ f a roles i H good A S b F inside near) ++ [])
+            (sels (ss₁ f₀ f a roles i H god A S b F inside near) ++ [])
     tail-Walk k k' l hk hk' h =
         let lp : length pre' ≡ length pre = length-map pre (line_of f₀) in
         let kp : k ≡ length pre = hk ∙ lp in
@@ -406,15 +406,15 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
             → Before (graph f₀) Js (order_of a) (parent_of a) b k r
             → Visible Tr₂ b K (same_fact r) =
           λ r u. clean-Visible Tr₂ b Js l r u.0 (h.seen r u) in
-        flat_tail (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H good A S)
-          (on f₀ f a roles i H good A S) Tr₂ b (code_at f₀ b) (code_at f b) inside
-          (at₀ f₀ f a roles i H good A S b F inside near is_flat free_b)
-          (at₁ f₀ f a roles i H good A S b F inside near is_flat free_b) k k' l
-          (m₁ f₀ f a roles i H good A S b F inside near) F.diamond.test F.is.yes.id F.is.no.id
-          (ss₁ f₀ f a roles i H good A S b F inside near) E₁.lines h owed E₁.ps_phi E₁.ds_phi
-          (ss_phi f₀ f a roles i H good A S b F inside near)
-          (ss_Ran f₀ f a roles i H good A S b F inside near)
-          (ss_cross f₀ f a roles i H good A S b F inside near) moves_read
+        flat_tail (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H god A S)
+          (on f₀ f a roles i H god A S) Tr₂ b (code_at f₀ b) (code_at f b) inside
+          (at₀ f₀ f a roles i H god A S b F inside near is_flat free_b)
+          (at₁ f₀ f a roles i H god A S b F inside near is_flat free_b) k k' l
+          (m₁ f₀ f a roles i H god A S b F inside near) F.diamond.test F.is.yes.id F.is.no.id
+          (ss₁ f₀ f a roles i H god A S b F inside near) E₁.lines h owed E₁.ps_phi E₁.ds_phi
+          (ss_phi f₀ f a roles i H god A S b F inside near)
+          (ss_Ran f₀ f a roles i H god A S b F inside near)
+          (ss_cross f₀ f a roles i H god A S b F inside near) moves_read
           (λ p n.
             subst
               (λ (v : ℕ).
@@ -442,45 +442,45 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
           (code_at f₀ b).0
           (code_at f b).0
     flat_block =
-        let at₂ = at₀ f₀ f a roles i H good A S b F inside near is_flat free_b in
-        let at₃ = at₁ f₀ f a roles i H good A S b F inside near is_flat free_b in
+        let at₂ = at₀ f₀ f a roles i H god A S b F inside near is_flat free_b in
+        let at₃ = at₁ f₀ f a roles i H god A S b F inside near is_flat free_b in
         let entry_is : Tr₂.entry b ≡ entered_of (graph f₀) Js b =
           rw (mem-has (order_of a) b inside, free_b) refl in
         let h : KeepAt 0 0 (entered_of (graph f₀) Js b) =
           subst (λ (l : List Fact). KeepAt 0 0 l) entry_is
-            (Keeping-at (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H good A S)
-              (on f₀ f a roles i H good A S) (λ b₂. [ 0 ])
-              (entered₁ f₀ f a roles i H good A S b F inside near)
-              (same_params f₀ f a roles i H good A S) b (rw free_b refl) (code_at f₀ b)
-              (code_at f b) inside at₂ at₃ (mirror₁ f₀ f a roles i H good A S b)) in
-        let e₁ : (code_at f b).1 ≡ jump (m₁ f₀ f a roles i H good A S b F inside near) =
+            (Keeping-at (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H god A S)
+              (on f₀ f a roles i H god A S) (λ b₂. [ 0 ])
+              (entered₁ f₀ f a roles i H god A S b F inside near)
+              (same_params f₀ f a roles i H god A S) b (rw free_b refl) (code_at f₀ b)
+              (code_at f b) inside at₂ at₃ (mirror₁ f₀ f a roles i H god A S b)) in
+        let e₁ : (code_at f b).1 ≡ jump (m₁ f₀ f a roles i H god A S b F inside near) =
           rw (code_at, block_at, F.row) refl in
         let walk =
-          flat_Walk (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H good A S)
-            (on f₀ f a roles i H good A S) Tr₂ b (code_at f₀ b) (code_at f b) inside at₂ at₃
-            (tree_plain f₀ f a roles i H good A S b inside)
-            (tree_free f₀ f a roles i H good A S b inside)
+          flat_Walk (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H god A S)
+            (on f₀ f a roles i H god A S) Tr₂ b (code_at f₀ b) (code_at f b) inside at₂ at₃
+            (tree_plain f₀ f a roles i H god A S b inside)
+            (tree_free f₀ f a roles i H god A S b inside)
             (λ k d s x e has.
-              (Fs f₀ f a roles i H good A S).no_self b k d s x inside (code_at f₀ b, at₂, e) has)
-            (Memᴰ.head refl) (jump (m₁ f₀ f a roles i H good A S b F inside near))
+              (Fs f₀ f a roles i H god A S).no_self b k d s x inside (code_at f₀ b, at₂, e) has)
+            (Memᴰ.head refl) (jump (m₁ f₀ f a roles i H god A S b F inside near))
             (branch F.diamond.test F.is.yes.id F.is.no.id) pre' (map (line_of f₀) tail ++ []) zs
-            (sels (ss₁ f₀ f a roles i H good A S b F inside near) ++ [])
+            (sels (ss₁ f₀ f a roles i H god A S b F inside near) ++ [])
             (subst
               (λ (n : ℕ).
-                Added (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H good A S)
-                  (on f₀ f a roles i H good A S) Tr₂ b (code_at f₀ b) (code_at f b) inside at₂ at₃ n
+                Added (graph f₀) Gm₂ Js (order_of a) (parent_of a) (Fs f₀ f a roles i H god A S)
+                  (on f₀ f a roles i H god A S) Tr₂ b (code_at f₀ b) (code_at f b) inside at₂ at₃ n
                   zs)
               (sym (length-map pre (line_of f₀)))
-              (Added-Ws f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own
+              (Added-Ws f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own
                 nofree Tl))
-            (lines₀ f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree
+            (lines₀ f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree
               Tl)
-            (lines₁ f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree
+            (lines₁ f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree
               Tl)
             (entered_of (graph f₀) Js b) h λ k k' l hk hk' hh. tail-Walk k k' l hk hk' hh in
-        rw (e₁, end_of_lem f₀ f a roles i H good A S b F inside near,
-            lines₀ f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree
+        rw (e₁, end_of_lem f₀ f a roles i H god A S b F inside near,
+            lines₀ f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree
               Tl,
-            lines₁ f₀ f a roles i H good A S b F inside near is_flat free_b pre tail e_own nofree
+            lines₁ f₀ f a roles i H god A S b F inside near is_flat free_b pre tail e_own nofree
               Tl)
           walk

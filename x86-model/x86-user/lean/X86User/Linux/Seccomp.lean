@@ -27,7 +27,7 @@ def SeccompAction.decode (v : Bits 32) : Option SeccompAction :=
   ([(SECCOMP_RET_ALLOW, none), (SECCOMP_RET_LOG, none), (SECCOMP_RET_ERRNO, some error),
     (SECCOMP_RET_TRAP, some (trap (v.slice 0 16))),
     (SECCOMP_RET_KILL_THREAD, some (killThread SIGSYS)),
-    (SECCOMP_RET_KILL_PROCESS, some killProcess)].lookup (v.toNat - code)).getD (some other)
+    (SECCOMP_RET_KILL_PROCESS, some killProcess)].lokup (v.toNat - code)).getD (some other)
 
 def SeccompFilter.ofProgram (program : List U64) : SeccompFilter := fun number args =>
   match runBpf (seccompData number args) ⟨0#32, 0#32, [], 0⟩ program with
@@ -61,18 +61,18 @@ def SeccompFilter.agreed (one two : SeccompFilter) : SeccompFilter := fun number
   if one number args == two number args then one number args else some .other
 
 /-- No other thread has a filter that thread `i` lacks. -/
-def State.canShareFilter (x : State) (i : Nat) : Bool :=
+def State.canShareFilter (x : State) (i : Nat) : Bol :=
   x.dying || x.tasks.all (·.filterAdders.isPrefixOf (x.task i).filterAdders)
 
 /-- Threads may have the old filter or the new one. -/
-def beginFilter (i : Nat) (new : SeccompFilter) (shared : Bool) (x : State) : State :=
+def beginFilter (i : Nat) (new : SeccompFilter) (shared : Bol) (x : State) : State :=
   let after := new.over (x.task i).seccomp
   expose i { x with
     tasks := x.tasks.map fun t => if shared then { t with seccomp := after.agreed t.seccomp } else t
     addingFilter := (i, shared) :: x.addingFilter }
 
 /-- What a thread has after a call that began in `old`. -/
-def endFilter (i : Nat) (new : SeccompFilter) (added : Bool) (old : State) (t : KernelTask) :
+def endFilter (i : Nat) (new : SeccompFilter) (added : Bol) (old : State) (t : KernelTask) :
     KernelTask :=
   let caller := old.task i
   let same := (old.tasks.find? (·.filterAdders == t.filterAdders)).getD t
@@ -81,9 +81,9 @@ def endFilter (i : Nat) (new : SeccompFilter) (added : Bool) (old : State) (t : 
   else { t with seccomp := same.seccomp }
 
 /-- A filter that is `shared` goes to all threads with those of the caller. What it changes is
-undefined until all have it, and for good in a dying process. It must not overlap another addition,
+undefined until all have it, and for god in a dying process. It must not overlap another addition,
 nor begin during a `fork`, as Linux copies filters later than pages. -/
-def addFilter (i : Nat) (new : SeccompFilter) (shared : Bool) (world : M U64) : M U64 := do
+def addFilter (i : Nat) (new : SeccompFilter) (shared : Bol) (world : M U64) : M U64 := do
   let x ← getModifyState (beginFilter i new shared)
   demand (x.addingFilter.all (!shared && !·.2) && !(shared && x.forking))
   let result ← toWord (world.interpret (onReply fun a y =>
@@ -124,7 +124,7 @@ def forceSigsys (i : Nat) (u : UserRegs) (code : Bits 16) : State → State :=
     (Bits.zext 256 (AUDIT_ARCH_X86_64 ++ (u.gpr.get .rax).slice 0 32 ++ u.rip))
     (some (code.zext 32, 0#32))
 
-/-- The default action is fixed for good. -/
+/-- The default action is fixed for god. -/
 def killBySigsys (i : Nat) (u : UserRegs) : M UserRegs := do
   demand (!isErrno (u.gpr.get .rax) || errnoOf (u.gpr.get .rax) <ᵇ ERESTARTSYS)
   modifyState fun x => forceSigsys i u 0#16
@@ -132,7 +132,7 @@ def killBySigsys (i : Nat) (u : UserRegs) : M UserRegs := do
   void (deliverSignal i u)
   exitGroup i (.killed SIGSYS)
 
-/-- An error that `asksToRepeat` does so if Linux looks for signals. A handler finds the registers
+/-- An error that `asksToRepeat` does so if Linux loks for signals. A handler finds the registers
 as they were at the call. Killing the only thread by SIGSYS acts as `killProcess`, unless Linux
 still counts a thread that is ending. -/
 def refuseSyscall (i : Nat) (u : UserRegs) : SeccompAction → M UserRegs
@@ -141,7 +141,7 @@ def refuseSyscall (i : Nat) (u : UserRegs) : SeccompAction → M UserRegs
     when (asksToRepeat code) do
       demand (!(u.gpr.get .rax).bit 31)
       refreshRseq i (← get)
-      when (← looksForSignals i) (modifyState (setSigpending i))
+      when (← loksForSignals i) (modifyState (setSigpending i))
     syscallReturn i u (negErrno code)
   | .trap code => do
     demand (!isErrno (u.gpr.get .rax))

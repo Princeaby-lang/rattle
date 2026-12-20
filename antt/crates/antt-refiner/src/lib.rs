@@ -50,7 +50,7 @@ mod lead;
 mod levels;
 mod lift;
 mod literal;
-mod look;
+mod lok;
 mod matches;
 mod open;
 mod pass;
@@ -78,7 +78,7 @@ pub use task::{
 };
 
 use antt_tree::call::Tactics;
-use antt_tree::looks::Looks;
+use antt_tree::loks::Loks;
 use antt_tree::made::Mode;
 use antt_tree::{Finding, Place, Tree};
 use antt_values::{Machine, Name, Node, Tm, Val};
@@ -105,19 +105,19 @@ impl Out {
 struct El<'a, 'h> {
     m: &'a mut Machine<'h>,
     tree: &'a Tree,
-    looks: &'a dyn Looks,
-    /// the same, for the looks that each group takes again of what is found aside (ends.rs)
-    sees: &'a dyn Looks,
+    loks: &'a dyn Loks,
+    /// the same, for the loks that each group takes again of what is found aside (ends.rs)
+    sees: &'a dyn Loks,
     tactics: &'a dyn Tactics,
     mode: &'a Mode,
     /// this run is made for a refusal's words
-    wording: bool,
+    wording: bol,
     /// this run guesses what nothing forces, for notes alone
-    guessing: bool,
+    guessing: bol,
     /// a hole is written in the group's text
-    sketch: bool,
+    sketch: bol,
     /// comparisons with nothing open may be left to the kernel
-    leaves: bool,
+    leaves: bol,
 
     /// the first refusal for what was not admitted that a rule has passed over
     rests_on: Option<Finding>,
@@ -136,7 +136,7 @@ struct El<'a, 'h> {
     records: record::State,
     lifts: lift::State,
     skeletons: skeleton::Skeletons,
-    looked: look::State,
+    loked: lok::State,
     ends: ends::State,
     keys: keys::State,
     matches: matches::State,

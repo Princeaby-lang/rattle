@@ -7,17 +7,17 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌/◌, ◌^◌
 from Rattle.assembler.specs.Instructions use Bits16, Bits32, Bits64, Bits8, Width
 from RattleLanguage.Layout.Rules use Arrangement
 from RattleLanguage.Options use bind, only_if, ◌>>=◌
-from RattleLanguage.Syntax use IntTy, Ty, bool, int, non_null, raw_pointer, u64, u8
+from RattleLanguage.Syntax use IntTy, Ty, bol, int, non_null, raw_pointer, u64, u8
 from RattleLanguage.Types use Concrete, Declarations, array_of, scalar, simd_of
 from RattleLanguage.Value use bits_type, is_signed, width
 use RattleMini.Layouts
 from RattleMini.Numbers use Number, of_word
 from RattleMini.Words use
-    Command, Word, above, add, below, binary, choose, copy, is_below, load, multiply, number,
+    Command, Word, above, add, below, binary, chose, copy, is_below, load, multiply, number,
     shift_right_signed, sign_extend_from, skip, spread, store, store_long, subtract, unary, ◌⨾◌
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
@@ -57,10 +57,10 @@ width_for size = elim (eqb size 8) [
   ]
 ]
 
--- Booleans, pointers and floats count as unsigned integers.
+-- Boleans, pointers and floats count as unsigned integers.
 abbrev pub as_integer : Concrete → Option IntTy
 as_integer (scalar (int ty)) = some ty
-as_integer (scalar bool) = some u8
+as_integer (scalar bol) = some u8
 as_integer (scalar raw_pointer) = some u64
 as_integer (scalar non_null) = some u64
 as_integer (scalar (Ty.float format)) = some (bits_type format)
@@ -70,7 +70,7 @@ as_integer _ = none
 abbrev pub with_sign : Word → Number
 with_sign low = record { low = low; high = binary shift_right_signed low (number 63) }
 
-abbrev pub load_narrow : (has_sign : Bool) → Width → (address : Word) → Number
+abbrev pub load_narrow : (has_sign : Bol) → Width → (address : Word) → Number
 load_narrow false w address = of_word (load w address)
 load_narrow true Bits64 address = with_sign (load Bits64 address)
 load_narrow true w address = with_sign (unary (sign_extend_from w) (load w address))
@@ -116,11 +116,11 @@ abbrev pub minus : Word → ℕ → Word
 minus word zero = word
 minus word n = binary subtract word (number n)
 
-unfoldable pub look_up : Word → List Run → (default : ℕ) → Option Word
-look_up _ [] default = only_if (ltb default (2 ^ 64)) (number default)
-look_up word ((key, answer, count) ∷ rest) default = bind (look_up word rest default) λ other.
+unfoldable pub lok_up : Word → List Run → (default : ℕ) → Option Word
+lok_up _ [] default = only_if (ltb default (2 ^ 64)) (number default)
+lok_up word ((key, answer, count) ∷ rest) default = bind (lok_up word rest default) λ other.
     only_if (ltb key (2 ^ 64) && (leb (key + count) (2 ^ 64) && ltb (answer + count) (2 ^ 64))) (
-      choose (binary is_below (minus word key) (number count)) (plus (minus word key) answer) other)
+      chose (binary is_below (minus word key) (number count)) (plus (minus word key) answer) other)
 
 abbrev pub read_tag : Arrangement → (address : Word) → Option Word
 read_tag shape address = elim shape.tag.size [
@@ -171,7 +171,7 @@ mod _ (declarations : Declarations) where
     | ty ↦ do
       shape ← arrangement ty
       tag ← read_tag shape it.address
-      look_up tag (runs 0 shape.tags) (elim shape.untagged [ some variant ↦ variant | none ↦ 0 ])
+      lok_up tag (runs 0 shape.tags) (elim shape.untagged [ some variant ↦ variant | none ↦ 0 ])
   ]
 
   unfoldable pub set_tag : Object → (variant : ℕ) → Option Command

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! The places under a tuple pattern share their paths (`antt_matches::state`). A pattern `(_ , (_ , (_ , …)))` has a place at every
-//! depth, each a step longer than the one above it. As vectors they took the square of the depth, before the clause compiler had
-//! looked at a type or taken a step, so that no limit saw it: 32,000 deep took 13 GB. So this test reads the process's own peak memory.
+//! depth, each a step longer than the one above it. As vectors they tok the square of the depth, before the clause compiler had
+//! loked at a type or taken a step, so that no limit saw it: 32,000 deep tok 13 GB. So this test reads the process's own peak memory.
 //!
 //! Its own test binary with ONE test, so that nothing else moves that peak.
 
@@ -16,7 +16,7 @@ fn peak_memory() -> Option<u64> {
     Some(kib * 1024)
 }
 
-/// 16,000 deep, at an argument of type ℕ, so that the clause compiler's first look at the type ends it with an ordinary error. The
+/// 16,000 deep, at an argument of type ℕ, so that the clause compiler's first lok at the type ends it with an ordinary error. The
 /// process peaks at 69 MB (the `antt` command); with vectors for paths at 3.3 GB. Where the peak cannot be read the test
 /// says so and checks nothing.
 #[test]
@@ -46,6 +46,6 @@ fn a_deep_tuple_pattern_takes_memory_in_proportion() {
     println!("a tuple pattern {DEPTH} deep: the process peaked at {peak} bytes");
     assert!(
         peak < 400 << 20,
-        "a tuple pattern {DEPTH} deep took the process to {peak} bytes, over the ceiling of 400 MiB: is a path copied whole at every level?"
+        "a tuple pattern {DEPTH} deep tok the process to {peak} bytes, over the ceiling of 400 MiB: is a path copied whole at every level?"
     );
 }

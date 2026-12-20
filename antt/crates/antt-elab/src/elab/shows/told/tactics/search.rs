@@ -27,7 +27,7 @@ pub(super) fn besides(by: &mut By<'_, '_, '_, '_, '_>, fields: &Fields) {
         );
         if let (Some(shown), Some((cx, t))) = (by.term(vain), by.placed(term)) {
             let v = cx.k.eval(by.t.st, t);
-            by.t.el.look_later_for_what_it_is_stuck_on(
+            by.t.el.lok_later_for_what_it_is_stuck_on(
                 &cx,
                 by.t.st,
                 by.at,
@@ -128,15 +128,15 @@ pub(super) fn doing(
             "whether congruence closure joins the goal's two sides, for `search`",
             "when its searches have found nothing, `search` tries congruence closure at its own goal, which computes terms of the goal and of the equations. Ways round it: bind a hypothesis one side of which computes very long as `_`, prove the goal as a lemma without it, or make the definition that computes long abstract. What the searches had come to: ",
         ],
-        "search-looks-for-an-empty-type" => [
+        "search-loks-for-an-empty-type" => [
             "whether something in reach proves an empty type, for `search`",
-            "when all else has found nothing, `search` looks for a proof of an empty type that a hypothesis or a listed lemma ends in, and compares the premises of that hypothesis or lemma with what is in reach. Ways round it: bind a hypothesis that computes very long as `_`, prove the goal as a lemma without it, or make the definition that computes long abstract. What the searches had come to: ",
+            "when all else has found nothing, `search` loks for a prof of an empty type that a hypothesis or a listed lemma ends in, and compares the premises of that hypothesis or lemma with what is in reach. Ways round it: bind a hypothesis that computes very long as `_`, prove the goal as a lemma without it, or make the definition that computes long abstract. What the searches had come to: ",
         ],
         "search-tries-a-part" => [
             "whether a part of the goal, searched for by itself, is proved, for `search`",
-            "when it has found no proof of a goal that is a record or a pair, `search` searches for each part by itself. Ways round it: write the record or the pair out, with a call of `search` at each part, so that each has the steps of a call. What it had come to before: ",
+            "when it has found no prof of a goal that is a record or a pair, `search` searches for each part by itself. Ways round it: write the record or the pair out, with a call of `search` at each part, so that each has the steps of a call. What it had come to before: ",
         ],
-        "assumption-looks" => [
+        "assumption-loks" => [
             "whether `refl` or a term at hand proves the goal, for `assumption`",
             "`assumption` compares the ends of an equation first, and then the goal with the type of each term at hand, computing what it must. Ways round it: write the term that proves the goal in place of the call; or take `abbrev` off what computes long, or take it off the `unfolding` line",
         ],
@@ -151,11 +151,11 @@ pub(super) fn advice(
     fields: &Fields,
 ) -> Option<String> {
     Some(match code {
-        "search-looks-up" => super::simp::LOOKED_UP.into(),
+        "search-loks-up" => super::simp::LOOKED_UP.into(),
         "hlevel-a-lemma-fits-as-written" => {
-            let proof = by.term(field(fields, "proof")?)?.part().print().into_text();
-            let or = if proof.len() <= 400 {
-                format!(", or write `{proof}` in place of `hlevel`")
+            let prof = by.term(field(fields, "prof")?)?.part().print().into_text();
+            let or = if prof.len() <= 400 {
+                format!(", or write `{prof}` in place of `hlevel`")
             } else {
                 String::new()
             };
@@ -168,18 +168,18 @@ pub(super) fn advice(
 }
 
 /// Whether the note is one of theirs.
-pub(super) fn note(by: &mut By<'_, '_, '_, '_, '_>, code: &str, fields: &Fields) -> bool {
+pub(super) fn note(by: &mut By<'_, '_, '_, '_, '_>, code: &str, fields: &Fields) -> bol {
     let (kind, text) = match code {
         "assumption-is-read-by-others" | "hlevel-is-read-by-others" => (
             NoteKind::TacticReadByOthers,
             format!(
-                "`{}` stands in text that others read or unfold, so the term that it found is part of what others read. To choose the term yourself, write one in place of the call",
+                "`{}` stands in text that others read or unfold, so the term that it found is part of what others read. To chose the term yourself, write one in place of the call",
                 code.split('-').next().unwrap_or_default()
             ),
         ),
         "assumption-names-the-first-alone" => (
             NoteKind::Tactic,
-            "`assumption` ran out of steps while it looked for more parts of the goal that nothing at hand proves, so it names the first alone".into(),
+            "`assumption` ran out of steps while it loked for more parts of the goal that nothing at hand proves, so it names the first alone".into(),
         ),
         "search-a-rewriting-was-stopped" => {
             let stop = field(fields, "stop").and_then(|it| matter::Datum::of_part(it, by));
@@ -195,12 +195,12 @@ pub(super) fn note(by: &mut By<'_, '_, '_, '_, '_>, code: &str, fields: &Fields)
                 let why = match why {
                     "NoEnds" => "its type does not show both ends of the path".into(),
                     "LineVaries" => "its path lies over a line of types that varies".into(),
-                    "BareVariable" => "the side that would be looked for is a bare variable, which everything fits".into(),
+                    "BareVariable" => "the side that would be loked for is a bare variable, which everything fits".into(),
                     "FitsItsOwnResult" => "it fits its own result again, so rewriting by it would never end".into(),
                     _ if field(its, "under_a_binder") == Some(&Part::Flag(true)) => format!(
-                        "the side that would be looked for shows its argument `{argument}` only under a binder, which `search` reads only in a later attempt; write that argument"
+                        "the side that would be loked for shows its argument `{argument}` only under a binder, which `search` reads only in a later attempt; write that argument"
                     ),
-                    _ => format!("the side that would be looked for does not show its argument `{argument}`, on which something after that depends"),
+                    _ => format!("the side that would be loked for does not show its argument `{argument}`, on which something after that depends"),
                 };
                 Some(format!("`{}`: {why}", by.said(field(it, "entry")?)))
             };
@@ -208,24 +208,24 @@ pub(super) fn note(by: &mut By<'_, '_, '_, '_, '_>, code: &str, fields: &Fields)
             let still = if told.len() == 1 { "It is still applied as a lemma" } else { "They are still applied as lemmas" };
             (NoteKind::Tactic, format!("`search` does not rewrite by {}. {still}", told.join("; nor by ")))
         }
-        "search-proof-is-read-by-others" => {
-            let [proof, of, over] = ["proof", "@goal", "over"].map(|it| field(fields, it).and_then(|it| by.placed(it)));
-            let (Some((cx, proof)), Some((_, of)), Some((_, over)), Some(Part::Word(how))) = (proof, of, over, field(fields, "by")) else { return true };
+        "search-prof-is-read-by-others" => {
+            let [prof, of, over] = ["prof", "@goal", "over"].map(|it| field(fields, it).and_then(|it| by.placed(it)));
+            let (Some((cx, prof)), Some((_, of)), Some((_, over)), Some(Part::Word(how))) = (prof, of, over, field(fields, "by")) else { return true };
             let list = |name| if let Some(Part::List(all)) = field(fields, name) { &all[..] } else { &[] };
             let one = |it: &Part| if let Part::List(it) = it { Some((by.placed(&it[0])?.1, by.said(&it[1]).into())) } else { None };
             let listed = Vec::from_iter(list("listed").iter().filter_map(one));
             let reach = list("reach").iter().filter_map(|it| if let Part::Number(_, l) = it { Some(*l as u32) } else { None }).collect();
             let at_the_end = match &**how {
-                "Grind" => "; and last of all, where the list holds `arith`, `grind`, which found this proof",
-                "Omega" => "; but before the fields, where the list holds `omega`'s set and the goal is one of arithmetic, `omega`, which found this proof",
-                "ItsParts" => "; and at the very end, where no proof is found of a goal that is a record or a pair, each of its parts by itself, which gave this proof",
-                "Closure" => "; and at the end, for a path, congruence closure, which found this proof",
-                "AnEmptyType" => "; and at the very end a proof of an empty type, from which any goal follows: one was found here",
+                "Grind" => "; and last of all, where the list holds `arith`, `grind`, which found this prof",
+                "Omega" => "; but before the fields, where the list holds `omega`'s set and the goal is one of arithmetic, `omega`, which found this prof",
+                "ItsParts" => "; and at the very end, where no prof is found of a goal that is a record or a pair, each of its parts by itself, which gave this prof",
+                "Closure" => "; and at the end, for a path, congruence closure, which found this prof",
+                "AnEmptyType" => "; and at the very end a prof of an empty type, from which any goal follows: one was found here",
                 _ => "",
             };
             let (of, signature) = (cx.k.eval(by.t.st, of), field(fields, "signature") == Some(&Part::Flag(true)));
             let on = writable::On { el: by.t.el, cx: &cx, reach };
-            (NoteKind::TacticReadByOthers, writable::note(&on, by.t.st, (proof, &of), (over, &listed), (signature, at_the_end)))
+            (NoteKind::TacticReadByOthers, writable::note(&on, by.t.st, (prof, &of), (over, &listed), (signature, at_the_end)))
         }
         _ => return false,
     };

@@ -5,26 +5,26 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Pairs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use min
-from Rattle.blocks.crate.proofs.PutWide.Call {𝓁} use
+from Rattle.blocks.crate.profs.PutWide.Call {𝓁} use
     AreSet, At, Call, Kept, Lanes, answer, body, call, constants
-from Rattle.blocks.crate.proofs.PutWide.Parts {𝓁} use HasParts
-from Rattle.blocks.crate.proofs.PutWide.Stages use Rest, begins, skips
-from Rattle.blocks.crate.proofs.PutWide.Words {𝓁} use HasPairs
-from Rattle.blocks.crate.proofs.WideLaws use append-fits, each_short, spelled-fits
+from Rattle.blocks.crate.profs.PutWide.Parts {𝓁} use HasParts
+from Rattle.blocks.crate.profs.PutWide.Stages use Rest, begins, skips
+from Rattle.blocks.crate.profs.PutWide.Words {𝓁} use HasPairs
+from Rattle.blocks.crate.profs.WideLaws use append-fits, each_short, spelled-fits
 from Rattle.blocks.specs.Labels use finish, pairs, words
 from Rattle.blocks.specs.Wide use
     Piece, append, are_short, first_part, pair, second_part, single, size, spelled
 from Rattle.common.specs.Lists use at
 from Rattle.lemmas.specs.Base use
-    Bool, List, add-zero, and_mask, ap, bit_or, drop, false, ltb, ltb-false, mod-eq_of_lt, mul-one,
+    Bol, List, add-zero, and_mask, ap, bit_or, drop, false, ltb, ltb-false, mod-eq_of_lt, mul-one,
     or_above, or_comm, pow-add, refl, shl-shr, shr_le, some, suc, sym, true, zero, zero-add, ℕ, ◌%◌,
     ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∙◌, ◌≡◌, ◌≤◌
 from Rattle.lemmas.specs.Vectors.Lanes use down, halves, up
 from RattleAssembly.Calls use Scalar
 from RattleAssembly.Machine use after_label
 from RattleAssembly.Operands use left, right
-from RattleAssembly.Proofs.Lanes use lane-joined, lane-lt
-from RattleAssembly.Proofs.Running use Contents, job
+from RattleAssembly.Profs.Lanes use lane-joined, lane-lt
+from RattleAssembly.Profs.Running use Contents, job
 from RattleAssembly.Scalar use leading_zeros
 from RattleAssembly.State use Registers, Size, bytes, joined, lane, size32, size64
 from RattleAssembly.Vector use
@@ -48,7 +48,7 @@ pushed : (w : ℕ) (p : Piece) (k x : ℕ)
     → p.0 < 2 ^ p.1
     → p.1 + k ≤ w
     → bit_or (top w p / 2 ^ k) (x % 2 ^ k * 2 ^ (w - k)) % 2 ^ w ≡ top w (append p k x)
-pushed w p k x fits room =
+pushed w p k x fits rom =
     let r = w - (p.1 + k) in
     let joins : bit_or (top w p / 2 ^ k) (x % 2 ^ k * 2 ^ (w - k)) ≡ top w (append p k x) =
       rw (scaled p.0 r k (w - p.1) omega, shl-shr,
@@ -65,12 +65,12 @@ unfolding leading_zeros
 zeros-le zero n = omega
 zeros-le (suc w) n = grind_qf (zeros-le w (n / 2))
 
-none_set : (n : ℕ) (f : ℕ → Bool) → ((k : ℕ) → k < n → f k ≡ false) → with_bits n f ≡ 0
+none_set : (n : ℕ) (f : ℕ → Bol) → ((k : ℕ) → k < n → f k ≡ false) → with_bits n f ≡ 0
 unfolding with_bits
 none_set zero f none = refl
 none_set (suc n) f none = rw (none n omega, none_set n f λ k h. none k omega) omega
 
-is_clear : (n : ℕ) (f : ℕ → Bool) → with_bits n f ≡ 0 → (k : ℕ) → k < n → f k ≡ false
+is_clear : (n : ℕ) (f : ℕ → Bol) → with_bits n f ≡ 0 → (k : ℕ) → k < n → f k ≡ false
 unfolding with_bits
 is_clear zero f none k h = absurd omega
 is_clear (suc n) f none k h = grind_qf (is_clear n f omega k, two-pow-pos n)
@@ -111,13 +111,13 @@ mod _ (c32 : ℕ) where
         → (p.0 < 2 ^ p.1) × (lane size32 j v ≡ top 32 p)
         → let q = append p k x in
           (q.0 < 2 ^ q.1) × (lane size32 j (appended v from count) ≡ top 32 q)
-    appends {v = v} p room old =
+    appends {v = v} p rom old =
         let shift : min (lane size32 j count) 32 ≡ k = omega in
         let lower : lane size32 j (each (shifted_by right) size32 v count) ≡ top 32 p / 2 ^ k =
           lane-joined size32 j 16 _ inside
           ∙ rw (shift, ← old.1) (omega (lane-lt size32 j v, shr_le (lane size32 j v) k)) in
         (append-fits p k x old.0,
-          lane-joined size32 j 16 _ inside ∙ rw (lower, raises omega) (pushed 32 p k x old.0 room))
+          lane-joined size32 j 16 _ inside ∙ rw (lower, raises omega) (pushed 32 p k x old.0 rom))
 
 mod _ (it : Call) (i : ℕ) (s : Registers) (set : AreSet constants s) (has : HasParts it i s) where
   abbrev v : ℕ → ℕ
@@ -345,8 +345,8 @@ mod _ (it : Call) (i place word count : ℕ) (first : Registers) (c : Contents)
             (λ some_long.
                 stop _ same.0 (grind_qf only (some_long, tested, passes it i first set has)),
               λ none_long.
-                let good = passed it i first set has (grind_qf only (none_long, tested)) in
-                go _ same.0 good.0 (λ k h. ap (lane size64 k) is_joint ∙ good.1 k h,
+                let god = passed it i first set has (grind_qf only (none_long, tested)) in
+                go _ same.0 god.0 (λ k h. ap (lane size64 k) is_joint ∙ god.1 k h,
                   λ k h. ap (lane size64 k) are.1 ∙ total it i first set has k h));
       }
 

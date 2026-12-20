@@ -13,7 +13,7 @@
 -- This module's job is to bundle order structures from `Std` into an order class of this library.
 -- `PartialOrder.of_std` takes all the arguments of `Preorder.of_std` and then some.
 
-from mathlib.Base.Data use Bool-coded
+from mathlib.Base.Data use Bol-coded
 use mathlib.Core.Classical.Classical
 from mathlib.Core.Data.Ord.Basic use
     Ord, Ord-coded, Ordering-coded, compare_of_less_and_eq, is_ge-compare_of_less_and_eq,
@@ -75,7 +75,7 @@ pub mod Std where
   pub mod LawfulOrderOrd where
     pub from mathlib.Core.Data.Order.ClassesExtra.Std.LawfulOrderOrd use mk
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Data.Ord.Basic use compare_of_less_and_eq
 
 pub mod Preorder where
@@ -175,10 +175,10 @@ pub mod Std where
     pub compare_of_less_and_eq {ℓ} :
         (α : Type ℓ) ⦃cα : Coded α⦄ ⦃leα : Le α⦄ ⦃ltα : Lt α⦄ ⦃lolα : LawfulOrderLt α⦄
         ⦃loα : IsLinearOrder α⦄ ⦃dα : DecidableEq α⦄ ⦃dα' : DecidableLt α⦄
-        → LawfulOrderCmp λ (a b : α). Root.compare_of_less_and_eq a b
+        → LawfulOrderCmp λ (a b : α). Rot.compare_of_less_and_eq a b
     compare_of_less_and_eq α =
         let instance o : Ord α = record {
-          compare = λ (a b : α). Root.compare_of_less_and_eq a b;
+          compare = λ (a b : α). Rot.compare_of_less_and_eq a b;
         } in
         let instance d : DecidableLe α = λ a b. Classical.prop_decidable (a ≤ᵖ b) in
         LawfulOrderOrd.mk
@@ -327,16 +327,16 @@ pub mod LinearOrder where
           let o : Std.LawfulOrderOrd α = dec args.lawful_order_ord' in
           let l : Std.LawfulOrderLt α =
             dec args.to_partial_order_args.to_preorder_args.lawful_order_lt' in
-          by_em (a < b) (λ h. rw (ite-eq_left h, Std.compare-eq-ltᵖ ⦃looα = o⦄ ⦃lolα = l⦄) h)
+          by_em (a < b) (λ h. rw (ite-eq_left h, Std.compare-eq-ltᵖ ⦃loα = o⦄ ⦃lolα = l⦄) h)
             λ h. rw (ite-eq_right h) (
               by_em (a ≡ b)
                 (λ h.
                   rw (ite-eq_left (in_eq h),
-                      Std.LawfulEqOrd.compare-eq_iff_eqᵖ ⦃leoα = Std.lawful_eq_ord ⦃looα = o⦄⦄)
+                      Std.LawfulEqOrd.compare-eq_iff_eqᵖ ⦃leoα = Std.lawful_eq_ord ⦃loα = o⦄⦄)
                     (in_eq h))
                 λ h'. rw (ite-eq_right λ x. h' (dec x)) (
                   in_eq (
-                    (Std.compare-eq-gt ⦃looα = o⦄ ⦃lolα = l⦄).1 (
+                    (Std.compare-eq-gt ⦃loα = o⦄ ⦃lolα = l⦄).1 (
                       Std.lt_of_le_of_ne ⦃lolα = l⦄
                         ((Std.not-lt
                             ⦃totalα = Std.total_le

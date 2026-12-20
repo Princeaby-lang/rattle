@@ -14,7 +14,7 @@ from Rattle.x64_refinement.specs.Convention use
     Passing, by_address, bytes_from, returning_by_size, type_size
 from Rattle.x64_refinement.specs.Instructions use Lea, Rsp
 from Rattle.x64_refinement.specs.Internal.Call use
-    FreeRoom, SuitsResult, TakeBySize, TakeResult, stack_room
+    FreeRom, SuitsResult, TakeBySize, TakeResult, stack_rom
 from Rattle.x64_refinement.specs.Internal.Frame use IsHoused, above, local_repr
 from Rattle.x64_refinement.specs.Lemmas.Activation use
     Activation, Aim, At, Heap, HoldsIn, Shared, along, at_address, go, no_reserves, runner_of,
@@ -32,7 +32,7 @@ from Rattle.x64_refinement.specs.Lemmas.Operands use finishing
 from RattleDenotation.Denotation use Flow, finish_with, normally
 from RattleDenotation.Expressions use Locals, update
 from RattleFunction.Frames use Frame
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleFunction.Simulation use Reaches, State
 from RattleInstances.Thread use returns
 from RattleLanguage.Bytes use Range, range
@@ -42,7 +42,7 @@ from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation, at_node
 from RattleTrees.Node use ret
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop
 from std.List use List, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
@@ -85,8 +85,8 @@ pub record Ending (at : Placement) {this : Activation at.image} (scope : Scope t
       ⊎ ((address : ℕ) × (aside ≡ some (target, address))
           × (passing ≡ by_address)
           × (middle ≡ back))
-  pub frees : FreeRoom count at middle to
-  pub has_room : rsp + stack_room count ≡ scope.bottom
+  pub frees : FreeRom count at middle to
+  pub has_rom : rsp + stack_rom count ≡ scope.bottom
 
 abbrev pub caller_of : {linked : Linked}
     → Activation linked
@@ -111,7 +111,7 @@ pub record AfterCall (at : Placement) {this : Activation at.image} (scope : Scop
   pub target : Local
   pub passing : Passing
   pub result : Value
-  pub room : ℕ
+  pub rom : ℕ
   pub ending :
       Ending at scope rsp aside target passing (this.host.chip.program_counter now.cpu.registers) to
   pub is_returning :
@@ -126,28 +126,28 @@ pub record AfterCall (at : Placement) {this : Activation at.image} (scope : Scop
       HoldsIn this
         (shared_of this now)
         result
-        (result_in passing (landing scope aside target room).start (core_of this.host.chip now.cpu))
+        (result_in passing (landing scope aside target rom).start (core_of this.host.chip now.cpu))
 
-run_free_room :
+run_free_rom :
     (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) (s : Core) {scope : Scope this} {rsp : ℕ} {locals : Locals}
     → Ready scope rsp locals h.shared (kept s)
-    → (count : ℕ) → FreeRoom count at from to
-    → rsp + stack_room count ≡ scope.bottom
+    → (count : ℕ) → FreeRom count at from to
+    → rsp + stack_rom count ≡ scope.bottom
     → ((t : Core)
         → Ready scope scope.bottom locals h.shared (kept t)
         → t.bytes ≡ s.bytes
         → At aim tree h to t)
     → At aim tree h from s
-run_free_room at {from = from} to s {scope = scope} ready count code has_room rest =
+run_free_rom at {from = from} to s {scope = scope} ready count code has_rom rest =
     by_test (ltb 3 count)
       (λ is_long.
-        let lifts : Is (Lea Rsp (above Rsp (stack_room count))) at from to = rw is_long at code in
+        let lifts : Is (Lea Rsp (above Rsp (stack_rom count))) at from to = rw is_long at code in
         go lifts tt tt refl (
           rest _
             (record {
               frame = ready.frame;
-              has_rsp = omega only (frame_order ready, ready.has_rsp, has_room);
+              has_rsp = omega only (frame_order ready, ready.has_rsp, has_rom);
               has_rbp = ready.has_rbp;
               keeps_others = ready.keeps_others;
             })
@@ -156,7 +156,7 @@ run_free_room at {from = from} to s {scope = scope} ready count code has_room re
         rest s
           (record {
             frame = ready.frame;
-            has_rsp = grind_qf only (ready.has_rsp, has_room, is_short);
+            has_rsp = grind_qf only (ready.has_rsp, has_rom, is_short);
             has_rbp = ready.has_rbp;
             keeps_others = ready.keeps_others;
           })
@@ -198,7 +198,7 @@ after_call at {this} aim scope to rest now after counts continues =
             → At aim (rest (normally (update after.locals after.target after.result))) h
                 ending.middle t =
           λ t received.
-            run_free_room at to t received ending.count ending.frees ending.has_room
+            run_free_rom at to t received ending.count ending.frees ending.has_rom
               λ u ready _. continues _ h u ready in
         let is_scope = after.ready.frame.is_scope in
         let in_local = λ (takes : Takes this after.target after.passing at pc ending.middle).
@@ -275,7 +275,7 @@ after_call_aside at {this} aim scope target address to rest now after counts con
         | inr (inr (_, is_for, is_address, is_empty)) ↦
             let same : target ≡ after.target = cc only is_for in
             at_address is_empty (
-              run_free_room at to s after.ready ending.count ending.frees ending.has_room
+              run_free_rom at to s after.ready ending.count ending.frees ending.has_rom
                 λ t ready same_bytes.
                   along
                     (ap (λ it. rest (normally it))

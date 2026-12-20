@@ -16,7 +16,7 @@ from RattleDescriptions.Calls use Asked
 from RattleLanguage.Syntax use u32
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Pointer, ptr
-from RattleOwnership.Atom {𝓁} use has_room
+from RattleOwnership.Atom {𝓁} use has_rom
 from RattleOwnership.Formula {𝓁} use Formula, Row, falive, fatom, ◌⋆◌
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Lifetime use Lifetime, ◌⊑◌
@@ -25,7 +25,7 @@ from RattleOwnership.Values use int_type, raw_pointer_type, unit_type
 from RattleTriples.Fold use Fold
 from RattleTriples.Locations use offset_by
 from RattleTriples.Obligations use News, Obligation
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], map, ◌∷◌
 from std.Path use ◌≡◌
 
@@ -40,8 +40,8 @@ mod _ ⦃D : Declarations⦄ where
     post = λ _ _. post;
   }
 
-  abbrev pub fflag_room : Pointer → Formula
-  fflag_room p = fatom (has_room (int_type u32) p)
+  abbrev pub fflag_rom : Pointer → Formula
+  fflag_rom p = fatom (has_rom (int_type u32) p)
 
   mod _ (fold : Fold) (me : ℕ) (O : List Obligation) where
     abbrev pub await_row : Signal → SignalNames → Formula → Row
@@ -58,7 +58,7 @@ mod _ ⦃D : Declarations⦄ where
       abbrev pub enqueue_row : (stake : ℕ) → Row
       enqueue_row stake =
           on_pointers fold me [ l.tail, p ]
-            (fowes me O ⋆ fqueue_lock l guarded ⋆ falive τ ⋆ fflag_room p ⋆ fstake l stake)
+            (fowes me O ⋆ fqueue_lock l guarded ⋆ falive τ ⋆ fflag_rom p ⋆ fstake l stake)
             (fsome (ℕ × (n : Node) × (stake ≡ n.stake)) λ z.
               falive τ
               ⋆ fowes me (owing l.level (debt_of (released l p z.1)) O)
@@ -71,10 +71,10 @@ mod _ ⦃D : Declarations⦄ where
             (fowes me (owing l.level (debt_of (released l p n)) O)
               ⋆ fqueue_lock l guarded
               ⋆ falive τ
-              ⋆ fflag_room (offset_by p 4)
+              ⋆ fflag_rom (offset_by p 4)
               ⋆ fheld l guarded p link n
               ⋆ guarded (n.place + 3))
-            (falive τ ⋆ fowes me O ⋆ fstake l n.stake ⋆ fflag_room p ⋆ fflag_room (offset_by p 4))
+            (falive τ ⋆ fowes me O ⋆ fstake l n.stake ⋆ fflag_rom p ⋆ fflag_rom (offset_by p 4))
 
   pub record MayQueue (fold : Fold) (l : QueueLock) (τ : Token) (p : Pointer) : Type 0 where
     pub is_node : IsNode p

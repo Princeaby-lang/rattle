@@ -11,8 +11,8 @@
 //! text mentions; and the text holds no placeholder '_' (antt solves each from its own place)
 //! and no hole '?' (each stands for a term of its own), so two spelled alike may be two terms.
 //!
-//! Names are looked for in the PRINTED TEXT, word by word ('words'), not in the expression tree:
-//! the tree keeps names where a walk does not look (a pattern-matching λ's binder is its
+//! Names are loked for in the PRINTED TEXT, word by word ('words'), not in the expression tree:
+//! the tree keeps names where a walk does not lok (a pattern-matching λ's binder is its
 //! pattern's text, '(a , p)'; a record pattern's variable is spelled '(r).fst'; an 'elim' is
 //! text packed into a name), and one missed name lifts a call above its binder or makes a copy
 //! read another variable. The text is what antt reads.
@@ -21,7 +21,7 @@ use crate::antt::{self, EArg, Ex, LamB};
 use std::collections::{HashMap, HashSet};
 
 /// "Is this name a word of the right-hand side's text?": what 'share' hands to its 'fresh'.
-pub type Taken<'a> = &'a dyn Fn(&str) -> bool;
+pub type Taken<'a> = &'a dyn Fn(&str) -> bol;
 
 /// the shortest text worth a name
 const MIN_TEXT: usize = 60;
@@ -32,7 +32,7 @@ const MOST: usize = 8;
 /// projection (the call whose result is then taken apart), or all of it. None where 'bindable'
 /// refuses the head, or where no argument is explicit (the hidden arguments antt fills in can
 /// differ from place to place).
-fn call_of(e: &Ex, bindable: &dyn Fn(&str) -> bool) -> Option<Ex> {
+fn call_of(e: &Ex, bindable: &dyn Fn(&str) -> bol) -> Option<Ex> {
     let Ex::App(h, args) = e else { return None };
     let Ex::Name(head) = &**h else { return None };
     if !bindable(head) {
@@ -50,7 +50,7 @@ fn call_of(e: &Ex, bindable: &dyn Fn(&str) -> bool) -> Option<Ex> {
 
 /// The words of a printed text: its name runs, cut as antt's lexer cuts them (antt::name_runs),
 /// so a variable's use and its binder's name are the same word ('r' in 'λ r.', '(r).fst', 'M.r').
-/// A field's, a module's and a label's name are words too, which errs on the safe side (a call
+/// A field's, a module's and a label's name are words to, which errs on the safe side (a call
 /// stays where it is, a name gets one prime more).
 fn words(text: &str) -> HashSet<&str> {
     antt::name_runs(text).collect()
@@ -58,7 +58,7 @@ fn words(text: &str) -> HashSet<&str> {
 
 /// Does the text say all there is to the term? Not where a placeholder '_' or a hole '?' stands
 /// in it: each of those is a term of its own that the text does not show.
-fn spelled_out(words: &HashSet<&str>) -> bool {
+fn spelled_out(words: &HashSet<&str>) -> bol {
     !words.contains("_") && !words.contains("?")
 }
 
@@ -68,8 +68,8 @@ fn bound_by(binder: &str) -> impl Iterator<Item = String> + '_ {
     antt::binder_names(binder).map(str::to_string)
 }
 
-/// Visit every sub-expression that this pass looks into, with the names bound on the way to it.
-/// (The cubical forms, packed names and holes are not looked into: what stands in them is left
+/// Visit every sub-expression that this pass loks into, with the names bound on the way to it.
+/// (The cubical forms, packed names and holes are not loked into: what stands in them is left
 /// as it is, by the count and by the replacement alike.)
 fn walk(e: &Ex, path: &mut Vec<String>, f: &mut dyn FnMut(&Ex, &[String])) {
     f(e, path);
@@ -114,7 +114,7 @@ fn walk(e: &Ex, path: &mut Vec<String>, f: &mut dyn FnMut(&Ex, &[String])) {
 
 /// 'e' with every application whose bindable part prints as 'text' made an application of
 /// 'name' to what followed that part.
-fn replace(e: &Ex, text: &str, name: &str, bindable: &dyn Fn(&str) -> bool) -> Ex {
+fn replace(e: &Ex, text: &str, name: &str, bindable: &dyn Fn(&str) -> bol) -> Ex {
     let go = |x: &Ex| replace(x, text, name, bindable);
     match e {
         Ex::App(h, args) => {
@@ -177,13 +177,13 @@ fn replace(e: &Ex, text: &str, name: &str, bindable: &dyn Fn(&str) -> bool) -> E
 pub fn share(
     body: &Ex,
     fresh: &mut dyn FnMut(Taken<'_>) -> String,
-    bindable: &dyn Fn(&str) -> bool,
+    bindable: &dyn Fn(&str) -> bol,
 ) -> (Vec<(String, Ex)>, Ex) {
     let mut lets: Vec<(String, Ex)> = Vec::new();
     let mut body = body.clone();
     while lets.len() < MOST {
         // text -> (copies, none under a binder of a name it mentions, the call)
-        let mut found: HashMap<String, (usize, bool, Ex)> = HashMap::new();
+        let mut found: HashMap<String, (usize, bol, Ex)> = HashMap::new();
         let mut path: Vec<String> = Vec::new();
         walk(&body, &mut path, &mut |e, path| {
             let Some(c) = call_of(e, bindable) else {

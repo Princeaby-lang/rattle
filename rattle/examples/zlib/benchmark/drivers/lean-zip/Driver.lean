@@ -16,7 +16,7 @@ def pairs : List String → List (Nat × String)
   | _ => []
 
 def main (arguments : List String) : IO Unit := do
-  let task :: level :: files := arguments | throw (.userError "too few arguments")
+  let task :: level :: files := arguments | throw (.userError "to few arguments")
   let level := level.toNat!.toUInt8
 
   -- time-batch.js puts files to warm up on first, and repeats the whole process.

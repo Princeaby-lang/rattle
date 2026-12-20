@@ -8,7 +8,7 @@ from Rattle.core.specs.Text.Char use is_ascii_digit
 from Rattle.limits.specs.TheConstants use MAX_FILE_BYTES
 from Rattle.syntax.specs.Input use Input, drop_bytes, from_source, prepend, spelling, take_bytes
 from Rattle.syntax.specs.Internal.Roles use is_literal, is_literal_text, is_word_text
-from Rattle.syntax.specs.Lookahead use same_kind
+from Rattle.syntax.specs.Lokahead use same_kind
 from Rattle.syntax.specs.Positions use starts_char
 from Rattle.syntax.types use
     CloseFragment, End, Number, OpenBlockLike, OpenExpression, OpenPath, OpenPattern, OpenType,
@@ -17,9 +17,9 @@ from Rattle.syntax.types use
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLemmas.Lists use get_or_zero
 from RattleLemmas.Tests use if◌then◌else◌, ◌==◌
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -40,14 +40,14 @@ seen None = None
 seen (Some facts) = seen_as facts.kind facts.bracket
 
 -- A macro can take this token, which starts with this byte.
-abbrev pub is_taken : TokenKind → (first : ℕ) → Bool
+abbrev pub is_taken : TokenKind → (first : ℕ) → Bol
 is_taken kind first =
     not (same_kind kind End || same_kind kind Unknown || same_kind kind SlashStar)
     || first == b'$'
     || first == b'~'
 
 -- What the views need of a token's text.
-unfoldable pub is_spelling : Option TokenKind → Text → Bool
+unfoldable pub is_spelling : Option TokenKind → Text → Bol
 is_spelling None text = true
 is_spelling (Some kind) text =
     is_word_text text
@@ -55,7 +55,7 @@ is_spelling (Some kind) text =
     && (not (same_kind kind Number) || is_ascii_digit (get_or_zero text 0))
     && not (same_kind kind End)
 
-unfoldable pub is_spelled : Input → Bool
+unfoldable pub is_spelled : Input → Bol
 is_spelled [] = true
 is_spelled (piece ∷ later) = is_spelling piece.kind (spelling piece) && is_spelled later
 
@@ -69,19 +69,19 @@ lay start (entry ∷ later) position text =
     else prepend (if start == position then seen entry.token else None) (take len text)
         (lay entry.end later entry.end (drop len text))
 
-unfoldable pub are_sorted : (start : ℕ) → List Entry → Bool
+unfoldable pub are_sorted : (start : ℕ) → List Entry → Bol
 are_sorted start [] = true
 are_sorted start (entry ∷ later) = leb start entry.end && are_sorted entry.end later
 
 -- No entry ends inside a character of the text.
-unfoldable pub are_cut : List Entry → (offset : ℕ) → Text → Bool
+unfoldable pub are_cut : List Entry → (offset : ℕ) → Text → Bol
 are_cut [] offset text = true
 are_cut (entry ∷ later) offset text =
     (leb entry.end offset || starts_char (get_or_zero text (entry.end - offset)))
     && are_cut later offset text
 
 -- The invariant of an `Input`.
-unfoldable pub is_laid : List Entry → (offset : ℕ) → Text → Bool
+unfoldable pub is_laid : List Entry → (offset : ℕ) → Text → Bol
 is_laid entries offset text =
     are_sorted 0 entries
     && are_cut entries offset text

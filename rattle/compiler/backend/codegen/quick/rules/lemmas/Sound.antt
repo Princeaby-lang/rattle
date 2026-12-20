@@ -5,21 +5,21 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.flat_ir.specs.Lemmas.Equations use symbol_result
-from Rattle.flat_ir.specs.Lemmas.Positions use loop_fields, op_found, target_is_bound
+from Rattle.flat_ir.specs.Lemmas.Positions use lop_fields, op_found, target_is_bound
 from Rattle.flat_ir.specs.Meaning use
     Move, State, calls, computed, copies, goes, has_class, meaning, move, reads, value, writes
 from Rattle.flat_ir.specs.Program use IsShaped, Placement, Program, gives_value, op_at, third
 from Rattle.flat_ir.specs.Words use Word, plain
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    AreSame, Changes, Gives, Loops, Makes, ends, gives, here, jumps, loops, move_makes, passes,
+    AreSame, Changes, Gives, Lops, Makes, ends, gives, here, jumps, lops, move_makes, passes,
     sets, waits
 from Rattle.flat_stages.specs.Building use IsSound, is_pure
 from Rattle.wide_run.specs.Run use Junk
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -137,7 +137,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
             → (index ≡ bound) × IsGiven index word)
         → ((index : ℕ) (word : Word)
             → later.values index ≡ some word
-            → (index < later.position) ⊎ ((op_at program later.position).kind ≡ Kind.Loop))
+            → (index < later.position) ⊎ ((op_at program later.position).kind ≡ Kind.Lop))
         → Sound later
     carries later bound base low high earlier = record {
       are_computed = λ index word found is_it.
@@ -178,7 +178,7 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
         → (later.base ≡ now.base) × (later.values ≡ now.values)
         → ((index : ℕ) (word : Word)
             → now.values index ≡ some word
-            → (index < later.position) ⊎ ((op_at program later.position).kind ≡ Kind.Loop))
+            → (index < later.position) ⊎ ((op_at program later.position).kind ≡ Kind.Lop))
         → Sound later
     moves_to later (base, values) earlier =
         carries later (length program.ops) base (λ index _. ap (λ all. all index) values)
@@ -187,12 +187,12 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
           λ index word found. earlier index word (rw values at found)
 
     pub are_before :
-        ¬ ((here program placement symbol now).kind ≡ Kind.Loop)
+        ¬ ((here program placement symbol now).kind ≡ Kind.Lop)
         → (index : ℕ) (word : Word) → now.values index ≡ some word
         → index < now.position
-    are_before is_no_loop index word found = elim (sound.are_earlier index word found) [
+    are_before is_no_lop index word found = elim (sound.are_earlier index word found) [
       | inl early ↦ early
-      | inr loop ↦ absurd (is_no_loop loop)
+      | inr lop ↦ absurd (is_no_lop lop)
     ]
 
     ends_here :
@@ -202,20 +202,20 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
           λ index word found. inl (rw past (sound.are_inside index word found))
 
     goes_on : (later : State)
-        → ¬ ((here program placement symbol now).kind ≡ Kind.Loop)
+        → ¬ ((here program placement symbol now).kind ≡ Kind.Lop)
         → (later.base ≡ now.base) × (later.values ≡ now.values)
         → later.position ≡ suc now.position
         → Sound later
-    goes_on later is_no_loop same next =
+    goes_on later is_no_lop same next =
         moves_to later same
-          λ index word found. inl (omega only (next, are_before is_no_loop index word found))
+          λ index word found. inl (omega only (next, are_before is_no_lop index word found))
 
     after_giving : (later : State)
         → later.position ≡ suc now.position
         → Gives program placement symbol now later
         → Sound later
     after_giving later next it =
-        let earlier = are_before λ loop. cc only (rw loop at it.gives_value) in
+        let earlier = are_before λ lop. cc only (rw lop at it.gives_value) in
         carries later now.position it.base
           (λ index below.
             let other : eqb index now.position ≡ false = grind_qf only below in
@@ -243,11 +243,11 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
             by_test (eqb index now.position) (λ is_it. grind_qf only (is_it, next))
               λ other. omega only (next, earlier index word (rw (it.values, other) at found)))
 
-    after_looping : (later : State)
+    after_loping : (later : State)
         → later.position ≡ suc now.position
-        → Loops program placement symbol now later
+        → Lops program placement symbol now later
         → Sound later
-    after_looping later next it =
+    after_loping later next it =
         let early = λ (index : ℕ) (word : Word) (found : later.values index ≡ some word).
           by_test {Goal = index < now.position} (ltb index now.position)
             (λ early. grind_qf only early)
@@ -263,21 +263,21 @@ mod _ (program : Program) (placement : Placement) (symbol : ℕ → ℕ)
     still_sound later (waits _ stays same) =
         moves_to later (same.base, same.values) (rw stays sound.are_earlier)
     still_sound later (passes (passing, _) next same) =
-        goes_on later (λ loop. cc only (rw loop at passing)) (same.base, same.values) next
+        goes_on later (λ lop. cc only (rw lop at passing)) (same.base, same.values) next
     still_sound later (jumps is_jump lands same) =
         let binds = target_is_bound program now.position _ later.position lands in
         moves_to later (same.base, same.values)
           λ index word found.
             by_test (ltb now.position later.position)
               (λ forward.
-                let earlier = are_before (λ loop. cc only (rw loop at is_jump)) index word found in
+                let earlier = are_before (λ lop. cc only (rw lop at is_jump)) index word found in
                 inl (grind_qf only (forward, earlier)))
-              λ back. inr (loop_fields _ (op_at program later.position) (rw back at binds)).0
+              λ back. inr (lop_fields _ (op_at program later.position) (rw back at binds)).0
     still_sound later (ends _ past same) = ends_here later past same
     still_sound later (gives next it) = after_giving later next it
     still_sound later (sets next it) =
-        goes_on later (λ loop. cc only (loop, it.is_set)) (it.base, it.values) next
-    still_sound later (loops next it) = after_looping later next it
+        goes_on later (λ lop. cc only (lop, it.is_set)) (it.base, it.values) next
+    still_sound later (lops next it) = after_loping later next it
 
     after_move : (it : Move) → Makes program placement symbol now it → After it Sound
     after_move (goes _) makes = λ junk. still_sound _ (makes junk)

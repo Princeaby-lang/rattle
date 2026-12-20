@@ -13,15 +13,15 @@ from RattleLanguage.Layout use composite_layout, if_small, layout_of, layout_wit
 use RattleLanguage.Layout.Scalars
 use RattleLanguage.Layout.Shapes
 from RattleLanguage.Options use bind, only_if
-use RattleLanguage.Proofs.Layout as Good
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+use RattleLanguage.Profs.Layout as God
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Target use Target
 use RattleLanguage.Types
 from RattleLanguage.Types use Concrete, Declarations
 from RattleLanguage.Value use Pointer, Value, eqb_Format, eqb_IntTy, fits
-from std.Bool use Bool, cond, not, ◌&&◌
+from std.Bol use Bol, cond, not, ◌&&◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -53,7 +53,7 @@ same_format _ _ _ _ never = never_some never
 
 mod _ (program : Declarations) where
   abbrev as_declared :
-      (hides_niche : Bool) → Option (ℕ × ℕ) → Option Scalars.Layout → Option Scalars.Layout
+      (hides_niche : Bol) → Option (ℕ × ℕ) → Option Scalars.Layout → Option Scalars.Layout
   as_declared hides_niche bounds composite =
       bind (bind composite λ it. some (Scalars.restricted program.target bounds it))
         λ layout. some (record layout { niche = cond hides_niche Scalars.no_niche layout.niche })
@@ -70,7 +70,7 @@ mod _ (program : Declarations) where
     has_shape : shape_of program ty ≡ some shape
     has_size : size ≡ shape.size
     encodes : (Shapes.aggregate_layout program.target ty shape).encode 0 value ≡ some bytes
-    is_sound : Good.Sound program.target (Shapes.aggregate_layout program.target ty shape)
+    is_sound : God.Sound program.target (Shapes.aggregate_layout program.target ty shape)
 
   composed : (ty : Concrete) (value : Value) (layout : Scalars.Layout) (bytes : Bytes)
       → composite_layout program (layout_within program program.limits.max_type_depth) ty
@@ -90,8 +90,8 @@ mod _ (program : Declarations) where
         has_size = ap (λ (it : Scalars.Layout). it.size) (sym same);
         encodes = ap (λ (it : Scalars.Layout). it.encode 0 value) same ∙ encodes;
         is_sound =
-            subst (Good.Sound program.target) (sym same)
-              (Good.composite_is_sound program program.limits.max_type_depth ty layout found);
+            subst (God.Sound program.target) (sym same)
+              (God.composite_is_sound program program.limits.max_type_depth ty layout found);
       }
 
   declared :
@@ -131,7 +131,7 @@ mod _ (program : Declarations) where
       → Composed ty value size bytes
       → type_of_value value ≡ ty
   composed_type ty (Value.aggregate own _ _) _ bytes it =
-      (Good.same_type_found program.target own ty _ bytes it.encodes).0
+      (God.same_type_found program.target own ty _ bytes it.encodes).0
   composed_type _ _ _ _ it = never_some it.encodes
 
   abbrev IsOwn : Concrete → Value → Type 0
@@ -144,7 +144,7 @@ mod _ (program : Declarations) where
         ≡ some bytes
       → IsOwn (Types.scalar ty) value
   scalar_type Mir.unit Value.unit _ _ = inl refl
-  scalar_type Mir.bool (Value.bool _) _ _ = inl refl
+  scalar_type Mir.bol (Value.bol _) _ _ = inl refl
   scalar_type (Mir.int ty) (Value.int own n) _ found = inl (
       ap (λ it. Types.scalar (Mir.int it))
         (eq_of_eqb_IntTy own ty
@@ -164,7 +164,7 @@ mod _ (program : Declarations) where
       → type_of_value value ≡ Types.maybe_uninit_of ty
   uninit_type ty _ (Value.any_bytes own _) bytes found =
       ap (λ it. Types.maybe_uninit_of it)
-        (Good.same_type_found program.target own ty _ bytes found).0
+        (God.same_type_found program.target own ty _ bytes found).0
   uninit_type _ _ _ _ never = never_some never
 
   pub own_type : (ty : Concrete) (value : Value) → Image ty value → IsOwn ty value

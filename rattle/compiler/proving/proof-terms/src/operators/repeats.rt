@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! `[CONSTANT; count]`, where the type isn't `Copy`. The checker's `Proofs/Repeating` has the rules.
+//! `[CONSTANT; count]`, where the type isn't `Copy`. The checker's `Profs/Repeating` has the rules.
 //!
-//! A proof doesn't know the constant's bytes. So each value of the type has to own nothing, unless the
+//! A prof doesn't know the constant's bytes. So each value of the type has to own nothing, unless the
 //! constant is `None`.
 
 use crate::Unsupported;
@@ -71,7 +71,7 @@ impl<'a> Builder<'a> {
         &mut self,
         variable: Variable<'a>,
         ty: &Type<'a>,
-        is_none: bool,
+        is_none: bol,
     ) -> Result<CalleeRow<'a>, Unsupported> {
         let (x, array) = (self.exprs, self.numbered(ty, &mut 0));
         let (element, length) = self.array(&array)?;
@@ -109,7 +109,7 @@ impl<'a> Builder<'a> {
 
     // `None`
 
-    fn is_repeated_as_none(&self, ty: &Type<'a>, constant: Variable<'a>, value: Value<'a>) -> bool {
+    fn is_repeated_as_none(&self, ty: &Type<'a>, constant: Variable<'a>, value: Value<'a>) -> bol {
         if lang_of(ty.named) != Some(LangItem::Option) {
             return false;
         }
@@ -165,10 +165,10 @@ impl<'a> Builder<'a> {
                     let law = x.function(&["model"], element.first().copied().unwrap_or(x.unit()));
                     walk.value(x.apply(rule, &[law, x.the("model")]))
                 }
-                Visit::Done(proof) => return Ok(proof),
+                Visit::Done(prof) => return Ok(prof),
             };
         }
-        self.unsupported("a copy of a type that is too large for `--search-depth`")
+        self.unsupported("a copy of a type that is to large for `--search-depth`")
     }
 
     fn fields_twice(&self, fields: &[Expr<'a>]) -> Expr<'a> {
@@ -214,12 +214,12 @@ impl<'a> Builder<'a> {
         Ok(walk.value(x.call("copy_twice", &[laws, x.the("model")])))
     }
 
-    fn has_plain_fields_to_repeat(&self, ty: &Type<'a>) -> bool {
+    fn has_plain_fields_to_repeat(&self, ty: &Type<'a>) -> bol {
         self.is_declared_here(ty) && !self.has_hidden_fields(ty.named)
     }
 
     /// Whether each type that it names, other than behind a pointer, has an impl of `Copy`.
-    fn may_be_copied(&self, ty: &Type<'a>) -> bool {
+    fn may_be_copied(&self, ty: &Type<'a>) -> bol {
         let mut pending = vec![ty.clone()];
         while let Some(next) = pending.pop() {
             match next.head {
@@ -234,7 +234,7 @@ impl<'a> Builder<'a> {
         true
     }
 
-    fn has_copy_impl(&self, id: ItemId) -> bool {
+    fn has_copy_impl(&self, id: ItemId) -> bol {
         for marker in self.plan.markers_of(id) {
             if let KindRef::Impl(it) = &marker.kind()
                 && let Some(of) = it.trait_of()
@@ -270,8 +270,8 @@ impl<'a> Builder<'a> {
         Some(x.call("owns_nothing", &shown))
     }
 
-    fn is_atomic(&self, item: ItemRef<'a>) -> bool {
-        let core = ItemId::root(item.krate());
+    fn is_atomic(&self, item: ItemRef<'a>) -> bol {
+        let core = ItemId::rot(item.krate());
         let (atomic, cell) = (core.child("sync").child("atomic"), core.child("cell"));
         self.plan.items().lang(LangItem::UnsafeCell) == Some(cell.child("UnsafeCell"))
             && item.id() == atomic.child("plain").child("Atomic")

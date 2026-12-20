@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What each look of walk/words/pairs.rt finds.
+-- What each lok of walk/words/pairs.rt finds.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Meaning use effect, operand, test
@@ -33,12 +33,12 @@ from Rattle.stack.types use step-Step as Step
 from Rattle.walk_rules.specs.Lemmas.Arith use add_is
 from Rattle.walk_rules.specs.Lemmas.Tests use compare-negated, negated, tests
 from Rattle.walk_rules.specs.Words use at, one
-from RattleLemmas.Proofs.Tests use eq_of_eqb, ltb_of_lt, not-ltb_of_le
-from RattleLemmas.Widths use of_bool
-from native.Bool use ltb
+from RattleLemmas.Profs.Tests use eq_of_eqb, ltb_of_lt, not-ltb_of_le
+from RattleLemmas.Widths use of_bol
+from native.Bol use ltb
 from native.Decide use dec_lt
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -51,7 +51,7 @@ unfolding un
 not_fills x = omega
 
 -- the carry as a number
-carry_is : (a b : ℕ) → a < W → b < W → of_bool (ltb Top (a + b)) * W + (a + b) % W ≡ a + b
+carry_is : (a b : ℕ) → a < W → b < W → of_bol (ltb Top (a + b)) * W + (a + b) % W ≡ a + b
 carry_is a b p q = elim (dec_lt Top (a + b)) [
   | yes c ↦ rw (ltb_of_lt _ _ c) omega
   | no d ↦ rw (not-ltb_of_le Top (a + b) omega) omega
@@ -63,12 +63,12 @@ high_is : (x y p q rest high : ℕ)
     → y < W
     → p * W + x + (q * W + y) < W * W
     → rest ≡ (p + q) % W
-    → high ≡ (rest + of_bool (ltb Top (x + y))) % W
+    → high ≡ (rest + of_bol (ltb Top (x + y))) % W
     → (rest ≤ high) × (high * W + (x + y) % W ≡ p * W + x + (q * W + y))
 high_is x y p q rest high a b fits e f = let c = carry_is x y a b in (omega, omega)
 
 no_carry :
-    (x y p q : ℕ) → p * W + x + (q * W + y) < W * W → p + q ≡ Top → of_bool (ltb Top (x + y)) ≡ 0
+    (x y p q : ℕ) → p * W + x + (q * W + y) < W * W → p + q ≡ Top → of_bol (ltb Top (x + y)) ≡ 0
 no_carry x y p q fits full = rw (not-ltb_of_le Top (x + y) omega) refl
 
 product_is : (x y : ℕ)
@@ -157,7 +157,7 @@ mod _ (out : Func) (v : Values) where
         let p = set_told fs sc out v flag (Test.Int Cond.Ult Width.W64 a b) d k h.0 def in
         let q = F.1 fs sc k p.0 in
         (q.0,
-          λ area ρ ρ' ε m u. p.1 area ρ ρ' ε m u ∙ ap of_bool (below_is _ _ ∙ q.1 area ρ ρ' ε m u)))
+          λ area ρ ρ' ε m u. p.1 area ρ ρ' ε m u ∙ ap of_bol (below_is _ _ ∙ q.1 area ρ ρ' ε m u)))
 
   pub CarriedBy-above : (flag a b : Operand) (d : Reg) (it : Two)
       → DefIs (Inst.Set (Test.Int Cond.Ugt Width.W64 a b) d) out v flag
@@ -168,7 +168,7 @@ mod _ (out : Func) (v : Values) where
         let p = set_told fs sc out v flag (Test.Int Cond.Ugt Width.W64 a b) d k h.0 def in
         let q = F.1 fs sc k (p.0.1.0, (p.0.0, tt)) in
         (q.0,
-          λ area ρ ρ' ε m u. p.1 area ρ ρ' ε m u ∙ ap of_bool (above_is _ _ ∙ q.1 area ρ ρ' ε m u)))
+          λ area ρ ρ' ε m u. p.1 area ρ ρ' ε m u ∙ ap of_bol (above_is _ _ ∙ q.1 area ρ ρ' ε m u)))
 
   pub WithCarry-of : (rest carry : Operand) (lows highs : Two)
       → CarriedBy out v carry lows
@@ -314,7 +314,7 @@ mod _ (out : Func) (v : Values) where
   ArmIs-clear c w a b arm F = (tt,
       λ fs sc k p h. (omega,
         λ area ρ ρ' ε m u e.
-          F fs sc k h p area ρ ρ' ε m u ∙ ap of_bool (compare-negated c _ _ _ ∙ ap not e)))
+          F fs sc k h p area ρ ρ' ε m u ∙ ap of_bol (compare-negated c _ _ _ ∙ ap not e)))
 
   pub ArmIs-equal : (a b arm : Operand)
       → Clears out v a b arm
@@ -326,7 +326,7 @@ mod _ (out : Func) (v : Values) where
           (C.1 fs sc k (p.0, (p.1.0, (h, tt)))).1 area ρ ρ' ε m u (eq_of_eqb _ _ e)))
 
 picks_alike :
-    (t : Bool) (a b x y : ℕ) → (t ≡ true → a ≡ x) → (not t ≡ true → b ≡ y) → cond t x y ≡ cond t a b
+    (t : Bol) (a b x y : ℕ) → (t ≡ true → a ≡ x) → (not t ≡ true → b ≡ y) → cond t x y ≡ cond t a b
 picks_alike true a b x y p q = sym (p refl)
 picks_alike false a b x y p q = sym (q refl)
 

@@ -4,15 +4,15 @@
 -- A form of `Implements` for the toy in which a function is proved from top to bottom.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
-from RattleDenotation.Operations use Call, Op, Room, call, for_frame, reserve
+from RattleDenotation.Operations use Call, Op, Rom, call, for_frame, reserve
 from RattleFunction.Agreement use Encodes, lies_on
 from RattleFunction.Frames use Frame
 from RattleFunction.Function use BothMoved, CallSite, CallsThen, Implements, IsEntry, IsExit
 from RattleFunction.Operations use resumed
 from RattleFunction.Processor use Cpu, Setting, function, overflow, program_in
-from RattleFunction.Proofs.Blocks use when_done
-from RattleFunction.Proofs.Compose use reaches_then
-from RattleFunction.Proofs.Frame use InFrame, Slots, Start, frame_at_start, no_slots
+from RattleFunction.Profs.Blocks use when_done
+from RattleFunction.Profs.Compose use reaches_then
+from RattleFunction.Profs.Frame use InFrame, Slots, Start, frame_at_start, no_slots
 from RattleFunction.Simulation use Reaches, State, arrives, by_step
 from RattleFunctionTests.Toy use
     Arguments, Instruction, PointsToCode, Registers, Window, abort_address, digit, from_digits, get,
@@ -21,7 +21,7 @@ from RattleInstances.Program use enter
 from RattleInstances.Thread use reserves
 from RattleLanguage.Bytes use Bytes, byte_number, digits, end_of, range, read_digits
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use FunctionId
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use BlockId, Byte, Callee, Provenance, Value, byte, uninit
@@ -30,9 +30,9 @@ from RattleMachine.Thread use Computation, Thread, at_node
 from RattleMemory.Memory use Block, Memory
 from RattleMemory.Result use Result, done, impossible, undefined, ◌>>=◌
 from RattleTrees.Node use Node, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use root-node
-from RattleTrees.Tree use node, root
-from std.Bool use false, true
+from RattleTrees.Profs.Tree use rot-node
+from RattleTrees.Tree use node, rot
+from std.Bol use false, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -48,8 +48,8 @@ IsPlacedAt setting id address =
     → setting.image.entry (function (record { id = id; generic_args = generic_args }) result way)
       ≡ some address
 
-abbrev pub reserving : Room → Computation → Computation
-reserving room rest = node (op (inl (reserve room)) λ _. rest)
+abbrev pub reserving : Rom → Computation → Computation
+reserving rom rest = node (op (inl (reserve rom)) λ _. rest)
 
 -- Every call reserves its frame first.
 abbrev pub HasTree : Setting → FunctionId → (List Value → Computation) → Type 0
@@ -130,7 +130,7 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
     bytes = bytes;
   }
 
-  -- A function's only loop goes back to its top.
+  -- A function's only lop goes back to its top.
   pub data AtTop : State (toy code) → Type 0 where
     is_at_top :
         {arguments : List Value} {memory : Memory} {touched : List History.Access}
@@ -190,7 +190,7 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
       → FromTop
       → AtTop now
       → Reaches (toy code) setting (Goal (WithinCalls 1) now) now
-  from_top proof
+  from_top prof
         (is_at_top {arguments} {memory} {touched} {first} {second} {third} {steps} {instructions}
           {bytes} passes keeps) =
       let origin : State (toy code) = record {
@@ -203,7 +203,7 @@ mod _ {code : List Instruction} {setting : Setting} {address : ℕ} {body : List
         tables = tt;
         instructions = instructions;
       } in
-      (proof arguments first second third memory touched bytes passes keeps).out origin steps
+      (prof arguments first second third memory touched bytes passes keeps).out origin steps
         instructions omega omega
 
   -- The code is ready to call.
@@ -230,7 +230,7 @@ pub implements :
     → HasTree setting id body
     → ((it : Activation code setting address body) → FromTop it)
     → Implements (toy code) setting id
-implements {code} {setting} {id} {address} body is_linked is_placed has_tree proof site start
+implements {code} {setting} {id} {address} body is_linked is_placed has_tree prof site start
       same_id is_entry =
     let it : Activation code setting address body = record {
       is_linked = is_linked;
@@ -244,13 +244,13 @@ implements {code} {setting} {id} {address} body is_linked is_placed has_tree pro
     let same_thread : start.thread ≡ at_node first site.callers =
       is_entry.has_entered
       ∙ ap (λ top. at_node top site.callers)
-          (ap root (
+          (ap rot (
               ap
                 (λ own.
                   enter (program_in setting) (call (with_id own) site.arguments site.result_type))
                 same_id
               ∙ has_tree site.callee.generic_args site.arguments site.result_type)
-            ∙ root-node first) in
+            ∙ rot-node first) in
     let same_pc : start.cpu.registers.now.pc ≡ address = some-injective _ address (
       sym is_entry.is_call.is_at
       ∙ ap (λ own. setting.image.entry (function (with_id own) site.result_type site.way)) same_id
@@ -276,7 +276,7 @@ implements {code} {setting} {id} {address} body is_linked is_placed has_tree pro
             subst⁻¹ (Reaches (toy code) setting (Goal it (WithinCalls it 1) start))
               (λ i. record start { thread = same_thread i; cpu.registers.now.pc = same_pc i })
               (by_step (reserves for_frame (λ _. body site.arguments) site.callers) (
-                (proof it site.arguments (entered it).r0 (entered it).r1 (entered it).r2
+                (prof it site.arguments (entered it).r0 (entered it).r1 (entered it).r2
                     start.memory start.touched start.cpu.bytes is_entry.is_call.passes.0
                     (frame_at_start is_entry.is_call.in_sync)).out
                   start (suc start.steps) start.instructions omega omega))));
@@ -284,9 +284,9 @@ implements {code} {setting} {id} {address} body is_linked is_placed has_tree pro
           (elim holds.0
               as (λ fuel.
                 WithinCalls it fuel now → Reaches (toy code) setting (Goal it Invariant now) now) [
-                  | zero ↦ λ top. weaken 1 now (from_top it (proof it) top)
+                  | zero ↦ λ top. weaken 1 now (from_top it (prof it) top)
                   | suc fuel ↦ elim [
-                    | inl top ↦ weaken 1 now (from_top it (proof it) top)
+                    | inl top ↦ weaken 1 now (from_top it (prof it) top)
                     | inr reaches ↦ weaken fuel now reaches
                   ]
                 ])

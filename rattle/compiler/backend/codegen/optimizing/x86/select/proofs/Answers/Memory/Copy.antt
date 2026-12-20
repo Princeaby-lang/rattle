@@ -20,15 +20,15 @@ use Rattle.x64_select.types as x64_select-types
 from Rattle.x64_select_theory.specs.Chip use chip
 from Rattle.x64_select_theory.specs.Lemmas.Addresses use spell
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Copies use Mode, Move, any_batches, one_batch
-from RattleLemmas.Proofs.Tests use le_of_not-ltb
+from RattleLemmas.Profs.Tests use le_of_not-ltb
 from native.List use get_or, length-set
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- how many batches a copy may have
-abbrev pub Modal : Bool → List (List Move) → ℕ → ℕ → Type 0
+abbrev pub Modal : Bol → List (List Move) → ℕ → ℕ → Type 0
 Modal true bs stored len = Unit {0}
 Modal false bs stored len =
     ((bs ≡ []) × (stored ≡ 0)) ⊎ ((b : List Move) × (bs ≡ b ∷ []) × (len ≤ stored))
@@ -37,7 +37,7 @@ Modal false bs stored len =
 abbrev pub Before : ℕ → ℕ → ℕ → ℕ → Type 0
 Before len off end k = (j : ℕ) → j < k → off_at len off j < end
 
-Modal-start : (apart : Bool) (len : ℕ) → Modal apart [] 0 len
+Modal-start : (apart : Bol) (len : ℕ) → Modal apart [] 0 len
 Modal-start true len = tt
 Modal-start false len = inl (refl, refl)
 
@@ -52,7 +52,7 @@ positive n p (inr (inr (inl e)), f, g) = omega
 positive n p (inr (inr (inr (inl e))), f, g) = omega
 positive n p (inr (inr (inr (inr e))), f, g) = omega
 
-Modal-next : (apart : Bool) (bs : List (List Move)) (ms : List Move) (s stored len : ℕ)
+Modal-next : (apart : Bol) (bs : List (List Move)) (ms : List Move) (s stored len : ℕ)
     → Modal apart bs s len
     → (apart ≡ false → len ≤ stored)
     → s < len
@@ -62,7 +62,7 @@ Modal-next false bs ms s stored len (inl u) h l = inr (ms, rw u.0 refl, h refl)
 Modal-next false bs ms s stored len (inr u) h l = absurd (omega u.2)
 
 -- one count of pieces is the first to reach an end
-Mode-of : (apart : Bool) (bs : List (List Move)) (stored len : ℕ)
+Mode-of : (apart : Bol) (bs : List (List Move)) (stored len : ℕ)
     → 1 ≤ len
     → len ≤ stored
     → Modal apart bs stored len
@@ -88,9 +88,9 @@ short_of len off end a b before reach short =
 one_more : (k : ℕ) → k + 1 ≡ suc k
 one_more k = omega
 
-pub memory-copy-loop-stored-init : goal.memory-copy-loop-stored-init-goal
+pub memory-copy-lop-stored-init : goal.memory-copy-lop-stored-init-goal
 unfolding replicate
-memory-copy-loop-stored-init known =
+memory-copy-lop-stored-init known =
     let d =
       Did-then chip known.mem_at_offset.ensures.value.0 known.mem_at_offset-2.ensures.value.0 in
     let same = Did-nothing chip _ d.0 in
@@ -103,8 +103,8 @@ memory-copy-loop-stored-init known =
 
 pub memory-copy-returns-then-k-ge18 : goal.memory-copy-returns-then-k-ge18-goal
 memory-copy-returns-then-k-ge18 known =
-    let o = known.loop-stored.invariant in
-    let i = known.loop-loaded.invariant in
+    let o = known.lop-stored.invariant in
+    let i = known.lop-loaded.invariant in
     let e = known.refuse-then-k-ge18.ensures.value in
     (e.0,
       Frame-then
@@ -117,23 +117,23 @@ memory-copy-returns-then-k-ge18 known =
         e.1,
       λ f. absurd (e.2 f))
 
-pub memory-copy-loop-loaded-preserved : goal.memory-copy-loop-loaded-preserved-goal
-memory-copy-loop-loaded-preserved known =
+pub memory-copy-lop-loaded-preserved : goal.memory-copy-lop-loaded-preserved-goal
+memory-copy-lop-loaded-preserved known =
     let same_0 = sym (
-      bridge.element_is known.loop-loaded.held known.loop-loaded.k known.element-held.value
+      bridge.element_is known.lop-loaded.held known.lop-loaded.k known.element-held.value
         (x64_select-types.Gpr (record { n = 0 })) known.element-held.is) in
     let len = known.args.len in
-    let cs = known.loop-stored.cx in
-    let stored = known.loop-stored.stored in
-    let i = known.loop-loaded.invariant in
-    let loaded = known.loop-loaded.loaded in
-    let k = known.loop-loaded.k in
-    let held = known.loop-loaded.held in
+    let cs = known.lop-stored.cx in
+    let stored = known.lop-stored.stored in
+    let i = known.lop-loaded.invariant in
+    let loaded = known.lop-loaded.loaded in
+    let k = known.lop-loaded.k in
+    let held = known.lop-loaded.held in
     let p = known.piece_for-piece.result in
     let pf = known.piece_for-piece.ensures.value in
     let d = known.mem_at_offset-at.ensures.value in
     let l = known.load_piece-held.ensures.value in
-    let below : loaded < known.if-apart.end = known.loop-loaded-test.is in
+    let below : loaded < known.if-apart.end = known.lop-loaded-test.is in
     let one : 1 ≤ len - loaded = omega i.2 in
     let is = piece_is (len - loaded) p one pf in
     let grown : loaded + p ≡ off_at len stored (suc k) =
@@ -158,32 +158,32 @@ memory-copy-loop-loaded-preserved known =
                       moves_grow (spell (out cs).outgoing known.args.src)
                         (spell (out cs).outgoing known.args.dst) held known.load_piece-held.result p
                         loaded len stored k (omega (i.6, known.if-k-ge18.is)) i.3 is))
-                    (load_step cs known.loop-loaded.cx known.borrow-mem_at_offset-3.new
+                    (load_step cs known.lop-loaded.cx known.borrow-mem_at_offset-3.new
                       known.borrow-load_piece.new len loaded p known.args.src known.args.dst _
                       known.mem_at_offset-at.result known.load_piece-held.result g.2 g.1 y.1
                       (d.1 r.0) r.1 r.2 r.3 pf.0 is (omega i.2)))),
             simp length-set i.6, omega known.if-k-ge18.is),
           refl))
 
-pub memory-copy-loop-stored-2-preserved : goal.memory-copy-loop-stored-2-preserved-goal
-memory-copy-loop-stored-2-preserved known =
+pub memory-copy-lop-stored-2-preserved : goal.memory-copy-lop-stored-2-preserved-goal
+memory-copy-lop-stored-2-preserved known =
     let same_0 = sym (
-      bridge.element_is known.loop-loaded.held known.loop-stored-2.k known.element-held.value
+      bridge.element_is known.lop-loaded.held known.lop-stored-2.k known.element-held.value
         (x64_select-types.Gpr (record { n = 0 })) known.element-held.is) in
     let len = known.args.len in
-    let cl = known.loop-loaded.cx in
-    let start = known.loop-stored.stored in
-    let i = known.loop-stored-2.invariant in
-    let stored = known.loop-stored-2.stored in
-    let k = known.loop-stored-2.k in
+    let cl = known.lop-loaded.cx in
+    let start = known.lop-stored.stored in
+    let i = known.lop-stored-2.invariant in
+    let stored = known.lop-stored-2.stored in
+    let k = known.lop-stored-2.k in
     let p = known.piece_for-piece-2.result in
     let pf = known.piece_for-piece-2.ensures.value in
     let d = known.mem_at_offset-at-2.ensures.value in
     let e =
       (simp (same_0, known.stored.is, known.k.is) at
         (bridge.beside known.element-held.value known.store_piece.ensures.value)).0 in
-    let h = get_or known.loop-loaded.held k no_held in
-    let below : stored < known.if-apart.end = known.loop-stored-2-test.is in
+    let h = get_or known.lop-loaded.held k no_held in
+    let below : stored < known.if-apart.end = known.lop-stored-2-test.is in
     let one : 1 ≤ len - stored = omega i.2 in
     let fit = pf.1 one in
     let is = piece_is (len - stored) p one pf in
@@ -207,9 +207,9 @@ memory-copy-loop-stored-2-preserved known =
                   subst (Stores cl known.borrow-store_piece.new known.args.dst)
                     (sym (
                       moves_more (spell (out cl).outgoing known.args.src)
-                        (spell (out cl).outgoing known.args.dst) known.loop-loaded.held h p stored
+                        (spell (out cl).outgoing known.args.dst) known.lop-loaded.held h p stored
                         len start k refl i.3 is))
-                    (store_step cl known.loop-stored-2.cx known.borrow-mem_at_offset-4.new
+                    (store_step cl known.lop-stored-2.cx known.borrow-mem_at_offset-4.new
                       known.borrow-store_piece.new stored p known.args.dst _
                       known.mem_at_offset-at-2.result h
                       (move_at (spell (out cl).outgoing known.args.src)
@@ -218,25 +218,25 @@ memory-copy-loop-stored-2-preserved known =
             omega (fit, i.2)),
           refl))
 
-pub memory-copy-loop-stored-preserved : goal.memory-copy-loop-stored-preserved-goal
-memory-copy-loop-stored-preserved known =
+pub memory-copy-lop-stored-preserved : goal.memory-copy-lop-stored-preserved-goal
+memory-copy-lop-stored-preserved known =
     let len = known.args.len in
-    let s = known.loop-stored.stored in
-    let I = known.loop-loaded.invariant in
-    let J = known.loop-stored-2.invariant in
-    let reach₂ : known.if-apart.end ≤ off_at len s known.loop-loaded.k =
-      rw (← I.3) known.loop-loaded-test.is in
-    let reach₃ : known.if-apart.end ≤ off_at len s known.loop-stored-2.k =
-      rw (← J.3) known.loop-stored-2-test.is in
-    let v = known.loop-stored.invariant in
-    let count : known.loop-loaded.k ≡ known.loop-stored-2.k =
+    let s = known.lop-stored.stored in
+    let I = known.lop-loaded.invariant in
+    let J = known.lop-stored-2.invariant in
+    let reach₂ : known.if-apart.end ≤ off_at len s known.lop-loaded.k =
+      rw (← I.3) known.lop-loaded-test.is in
+    let reach₃ : known.if-apart.end ≤ off_at len s known.lop-stored-2.k =
+      rw (← J.3) known.lop-stored-2-test.is in
+    let v = known.lop-stored.invariant in
+    let count : known.lop-loaded.k ≡ known.lop-stored-2.k =
       let x =
-        first_reach len s known.if-apart.end known.loop-loaded.k known.loop-stored-2.k J.4 reach₂ in
+        first_reach len s known.if-apart.end known.lop-loaded.k known.lop-stored-2.k J.4 reach₂ in
       let y =
-        first_reach len s known.if-apart.end known.loop-stored-2.k known.loop-loaded.k I.4 reach₃ in
+        first_reach len s known.if-apart.end known.lop-stored-2.k known.lop-loaded.k I.4 reach₃ in
       omega in
-    let whole : known.args.apart ≡ false → len ≤ known.loop-stored-2.stored = λ e.
-      let case' : len ≤ known.loop-stored-2.stored = elim known.if-apart.branch [
+    let whole : known.args.apart ≡ false → len ≤ known.lop-stored-2.stored = λ e.
+      let case' : len ≤ known.lop-stored-2.stored = elim known.if-apart.branch [
         | inl w ↦ absurd (true≢false (sym w.if-apart.is ∙ e))
         | inr w ↦ rw (← w.end-is) (omega (reach₃, J.3))
       ] in
@@ -247,45 +247,45 @@ memory-copy-loop-stored-preserved known =
         let i = I.5 j.0 in
         let o = v.5 i.0 in
         let b = o.2 in
-        let out-s : (out known.loop-stored.cx).outgoing
+        let out-s : (out known.lop-stored.cx).outgoing
             ≡ (out known.borrow-mem_at_offset-2.new).outgoing =
           b.emitted.rows.outgoing in
         let out_l = i.1 ∙ out-s in
         let mv : ℕ → ℕ → List Move = λ q n.
-          moves_of (spell q known.args.src) (spell q known.args.dst) known.loop-loaded.held len s 0
+          moves_of (spell q known.args.src) (spell q known.args.dst) known.lop-loaded.held len s 0
             n in
         (o.0, _,
-          Batches-next known.borrow-mem_at_offset-2.new known.loop-stored.cx known.loop-loaded.cx
-            known.loop-stored-2.cx len known.args.src known.args.dst o.1 s
-            known.loop-stored-2.stored known.loop-loaded.held known.loop-loaded.k b out-s out_l
-            (subst (Loads known.loop-stored.cx known.loop-loaded.cx len known.args.src)
-              (ap (λ (q : ℕ). mv q known.loop-loaded.k) out-s) i.2)
-            (subst (Stores known.loop-loaded.cx known.loop-stored-2.cx known.args.dst)
-              (ap (λ (q : ℕ). mv q known.loop-stored-2.k) out_l
+          Batches-next known.borrow-mem_at_offset-2.new known.lop-stored.cx known.lop-loaded.cx
+            known.lop-stored-2.cx len known.args.src known.args.dst o.1 s
+            known.lop-stored-2.stored known.lop-loaded.held known.lop-loaded.k b out-s out_l
+            (subst (Loads known.lop-stored.cx known.lop-loaded.cx len known.args.src)
+              (ap (λ (q : ℕ). mv q known.lop-loaded.k) out-s) i.2)
+            (subst (Stores known.lop-loaded.cx known.lop-stored-2.cx known.args.dst)
+              (ap (λ (q : ℕ). mv q known.lop-stored-2.k) out_l
                 ∙ ap (mv (out known.borrow-mem_at_offset-2.new).outgoing) (sym count))
               j.2)
             (rw count J.3),
-          Modal-next known.args.apart o.1 _ s known.loop-stored-2.stored len o.3 whole
-            known.loop-stored-test.is),
+          Modal-next known.args.apart o.1 _ s known.lop-stored-2.stored len o.3 whole
+            known.lop-stored-test.is),
       I.6)
 
 pub memory-copy-returns : goal.memory-copy-returns-goal
 memory-copy-returns known =
     let v =
-      (simp known.end-cx at (bridge.beside known.args.cx.new known.loop-stored.invariant)).0 in
-    let exit : known.args.len ≤ known.loop-stored.stored = known.loop-stored-test.is in
+      (simp known.end-cx at (bridge.beside known.args.cx.new known.lop-stored.invariant)).0 in
+    let exit : known.args.len ≤ known.lop-stored.stored = known.lop-stored-test.is in
     bridge.but known.args.cx.new (
       simp known.end-cx
         (Copy-selected known.args.cx.old known.borrow-mem_at_offset.new
-            known.borrow-mem_at_offset-2.new known.loop-stored.cx known.args.dst known.args.src
-            known.args.len known.args.apart _ _ known.loop-stored.stored known.requires.0
+            known.borrow-mem_at_offset-2.new known.lop-stored.cx known.args.dst known.args.src
+            known.args.len known.args.apart _ _ known.lop-stored.stored known.requires.0
             ((simp known.end-cx at
               (bridge.beside known.args.cx.new known.mem_at_offset.ensures.value)).0)
             known.mem_at_offset-2.ensures.value (v.0, v.1,
               λ f.
                 let x = v.5 f in
                 (x.0, x.1, x.2,
-                  Mode-of known.args.apart x.1 known.loop-stored.stored known.args.len v.2 exit x.3,
+                  Mode-of known.args.apart x.1 known.lop-stored.stored known.args.len v.2 exit x.3,
                   exit)),
           refl))
 

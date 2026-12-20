@@ -24,7 +24,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Integers use
     shift_right-to_word, to_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Masks use run_carryless_product, run_move_by_mask
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Operators use word_width
-from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-floor_div, fits-wrap, to_bits-wrap
+from Rattle.x64_refinement.specs.Lemmas.Scalars.Ranges use fits-flor_div, fits-wrap, to_bits-wrap
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Results use WithValue, WithWord
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Shuffles use
     funneled, origin, reversed, reversed-lt, reversed_bit, run_funnel, run_reverse, run_zero_extend,
@@ -34,31 +34,31 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Counts use
     wider_leading
 from Rattle.x64_refinement.specs.Lemmas.Scalars.Wide.Shifts use rotated_by_window
 from Rattle.x64_refinement.specs.Lemmas.Values use IsWordSized, Represents
-from RattleIntegers.Integer use floor_div, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌
-from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-neg
+from RattleIntegers.Integer use flor_div, modulo, neg_ℤ, negsuc, pos, ℤ, ◌*ℤ◌
+from RattleIntegers.Profs.Modulo use modulo-lt, modulo-neg
 from RattleLanguage.Bits use
     bit_at, carryless_product, count_places, deposited, extracted, from_places, rotated_right
 use RattleLanguage.Operators as Mir
 from RattleLanguage.Operators use int_binary, shift, unary_value
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use fits-from_bits, to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use fits-from_bits, to_bits-from_bits, to_bits-lt
 from RattleLanguage.Syntax use
     BinaryOp, IntTy, Mode, UnaryOp, bit_deposit, bit_extract, carryless_mul, count_ones, i128,
     leading_zeros, reverse_bits, rotate_left, rotate_right, shl, shr, strict, swap_bytes,
     trailing_zeros, u128, wrapping
 from RattleLanguage.Value use Provenance, Value, fits, from_bits, int, is_signed, to_bits, width
 from RattleLemmas.Bits use count_leading_zeros, count_low_ones, count_trailing_zeros
-from RattleLemmas.Proofs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
-from RattleLemmas.Proofs.Numbers use div-two-pow-suc, mod-two-pow-suc
+from RattleLemmas.Profs.Bits.Counting use count_leading_zeros-le, count_trailing_zeros-le
+from RattleLemmas.Profs.Numbers use div-two-pow-suc, mod-two-pow-suc
 from RattleMachine.Thread use Computation
 from native.Bits use
     bit_and-two-pow-sub-one, digit_laws, eq_of_test_bit-eq, eq_of_test_bit-eq_of_lt,
     mul-two-pow-bit_or, test_bit, test_bit-div-two-pow, test_bit-mod-two-pow,
     test_bit-mul-two-pow-add_of_lt, test_bit-suc, test_bit-zero, test_bit_def,
     test_bit_of_lt-two-pow, two-pow-pos
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Nat use add-mod-mod, mod-eq_of_lt, mod-lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use some
 from std.Path use ap, ap₂, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -343,14 +343,14 @@ InLowBits ty t result =
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
     {from : ℕ} (to : ℕ) {s : Core} where
-  run_shift_right : (signed : Bool)
+  run_shift_right : (signed : Bol)
       → Is (Shift (rightward signed) Rax) at from to
       → WithWord aim tree h to s (shift_right signed (s.register Rax) (s.register Rcx % 64))
       → At aim tree h from s
   run_shift_right true code rest = go code tt tt refl (rest _ refl refl)
   run_shift_right false code rest = go code tt tt refl (rest _ refl refl)
 
-  run_shift_right_by : (signed : Bool) (amount : ℕ)
+  run_shift_right_by : (signed : Bol) (amount : ℕ)
       → Is (ShiftImm (rightward signed) Rax amount) at from to
       → WithWord aim tree h to s (shift_right signed (s.register Rax) (amount % 64))
       → At aim tree h from s
@@ -366,7 +366,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   zero_extended : s.register Rax % 2 ^ bits_in (an_int ty) ≡ to_bits ty a
   zero_extended = ap (λ it. s.register Rax % 2 ^ it) (width_is_power ty is_sized).3 ∙ low_bits
 
-  counted : (test : ℕ → Bool) (result : Value)
+  counted : (test : ℕ → Bol) (result : Value)
       → some (int ty (pos (count_places (width ty) test))) ≡ some result
       → WithValue aim tree h to s result
       → WithWord aim tree h to s (count_places (width ty) test)
@@ -427,7 +427,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
   run_on_bits _ _ _ code _ _ = absurd code
 
   mod _ (b : ℤ) (is_b : s.register Rcx ≡ to_word b) where
-    run_rotate : (to_the_left : Bool)
+    run_rotate : (to_the_left : Bol)
         → Rotate to_the_left (an_int ty) at from to
         → ((t : Core)
             → kept t ≡ kept s
@@ -476,15 +476,15 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (tree : Com
         let amount = modulo b (width ty) in
         go code.first tt tt refl (
           run_shift_right at to (is_signed ty) code.rest λ t keeps is_shifted.
-            rest t keeps (floor_div a (2 ^ amount),
-              shift_found mode ty b (λ it. floor_div a (2 ^ it)) result gives,
-              fits-floor_div ty a (2 ^ amount) a_fits,
+            rest t keeps (flor_div a (2 ^ amount),
+              shift_found mode ty b (λ it. flor_div a (2 ^ it)) result gives,
+              fits-flor_div ty a (2 ^ amount) a_fits,
               ap (λ it. it % 2 ^ width ty)
                   (is_shifted
                     ∙ rw (is_a, is_b, (limited_amount ty b is_sized).0)
                         (shift_right-to_word (is_signed ty) a amount
                           (fits_word ty a is_sized a_fits)))
-                ∙ low_bits-to_word ty (floor_div a (2 ^ amount)) is_sized))
+                ∙ low_bits-to_word ty (flor_div a (2 ^ amount)) is_sized))
     run_in_low_bits rotate_left result code _ gives rest = run_rotate true code λ t keeps same.
         rest t keeps (
           has_bits t _ result gives (from_places-lt (width ty) _) (

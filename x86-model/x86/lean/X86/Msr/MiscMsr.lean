@@ -16,7 +16,7 @@ inductive MiscMsr | userMsrCtl | pasid
 namespace MiscMsr
 
 def ofIndex (index : Bits 32) : Option MiscMsr :=
-  [(0x1C#32, userMsrCtl), (0xD93#32, pasid)].lookup index
+  [(0x1C#32, userMsrCtl), (0xD93#32, pasid)].lokup index
 
 def feature : MiscMsr → Feature
   | userMsrCtl => .userMsr

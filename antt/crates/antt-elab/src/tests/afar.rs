@@ -62,7 +62,7 @@ const HOSTS: [Host; 3] = [
 ];
 
 impl Plugin for Host {
-    fn root(&self) -> &str {
+    fn rot(&self) -> &str {
         self.0
     }
     fn describe(&self) -> String {
@@ -107,8 +107,8 @@ impl Plugin for Host {
 }
 
 /// What a check says of `u : (x : T) → ty` with the body `body`: the goal's last form with its lines, and the refusals. `tables`: the hosts whose tables the check is given.
-fn said(tree: &Tree, text: (&str, &str), cache: bool, tables: &[&'static str]) -> String {
-    said_and_stood(tree, text, cache, tables).0
+fn said(tree: &Tree, text: (&str, &str), cache: bol, tables: &[&'static str]) -> String {
+    said_and_stod(tree, text, cache, tables).0
 }
 
 /// `whole` as [`said`] has it: `P` by its last name, with the line that names the path.
@@ -119,13 +119,13 @@ fn short(whole: &str) -> String {
     }
 }
 
-/// And whether the module stood as judged. `ty` may begin with lines for the header.
-fn said_and_stood(
+/// And whether the module stod as judged. `ty` may begin with lines for the header.
+fn said_and_stod(
     tree: &Tree,
     (ty, body): (&str, &str),
-    cache: bool,
+    cache: bol,
     tables: &[&'static str],
-) -> (String, bool) {
+) -> (String, bol) {
     let line = ty
         .rsplit_once('\n')
         .filter(|it| it.0.starts_with("use ") || it.0.starts_with("from "));
@@ -149,11 +149,11 @@ fn said_and_stood(
         }
         project.libraries[user].deps.push(below);
         let plugins = HOSTS.map(|host| std::sync::Arc::new(host) as std::sync::Arc<dyn Plugin>);
-        let plugins = Plugins::new(plugins.into()).expect("three roots");
+        let plugins = Plugins::new(plugins.into()).expect("three rots");
         let files = Box::new(ProjectModules::new(project, user));
         let mut resolve = WithPlugins::new(files, plugins).expect("a resolver");
         let passes = (tables.iter())
-            .map(|root| passed_on_below(root, &[root.to_string()], &mut resolve, &opts(stack)))
+            .map(|rot| passed_on_below(rot, &[rot.to_string()], &mut resolve, &opts(stack)))
             .map(|rows| Table::Bytes(table(rows).into()))
             .collect();
         let opts = CheckOptions {
@@ -172,8 +172,8 @@ fn said_and_stood(
         let refusals = u.errors.iter().map(|e| e.words().into_owned());
         let line = (u.unfolding_help.iter()).filter_map(|help| help.line.clone());
         let refusals = refusals.chain(line.map(|line| format!(" LINE {line}")));
-        let stood = matches!(file, CheckedFile::Held(Validity::StandsAsJudged));
-        (goals.chain(refusals).collect(), stood)
+        let stod = matches!(file, CheckedFile::Held(Validity::StandsAsJudged));
+        (goals.chain(refusals).collect(), stod)
     })
 }
 
@@ -470,7 +470,7 @@ fn only_a_way_from_afar_costs_a_visit() {
         ),
     ] {
         let tree = tree("afar-stands", &[file]);
-        let runs = [(); 3].map(|()| said_and_stood(&tree, ("Q x", "?"), true, &[]));
+        let runs = [(); 3].map(|()| said_and_stod(&tree, ("Q x", "?"), true, &[]));
         assert_eq!(runs[2], (short(shown), stands));
     }
 }
@@ -511,7 +511,7 @@ const MODULES: [&str; 5] = ["", ".A", ".B", ".A.C", ".A.C.D"];
 fn four(
     tag: &str,
     deps: &[Vec<usize>],
-    mut text: impl FnMut(usize, &str) -> (String, bool),
+    mut text: impl FnMut(usize, &str) -> (String, bol),
 ) -> Tree {
     let tree = Tree::new(tag, &[]);
     let write = |at: String, text: String| {
@@ -540,7 +540,7 @@ fn four(
 }
 
 /// [`four`], with lines drawn from `seed`. `circles`: a line may name any module of its own library, and not only those that are drawn to stand before it.
-fn drawn(seed: u64, circles: bool) -> Tree {
+fn drawn(seed: u64, circles: bol) -> Tree {
     let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
     let mut draw = move |n: usize| {
         state ^= state << 13;
@@ -633,9 +633,9 @@ fn the_rows_of_files_are_those_of_the_whole_tables() {
         if !circles {
             let whole = antt_terms::with_large_stack(move |stack| {
                 crate::session::tree::afar::EVERY_PATH.set(true);
-                let of = |(k, root): (usize, &String)| {
+                let of = |(k, rot): (usize, &String)| {
                     let mut files = ProjectModules::new(project.clone(), k);
-                    passed_on_below(root, &all, &mut files, &opts(stack))
+                    passed_on_below(rot, &all, &mut files, &opts(stack))
                 };
                 Vec::from_iter(all.iter().enumerate().flat_map(of))
             });
@@ -650,7 +650,7 @@ fn the_rows_of_files_are_those_of_the_whole_tables() {
     );
 }
 
-/// Where the look at the lines' first words says no, the header has no such line.
+/// Where the lok at the lines' first words says no, the header has no such line.
 #[test]
 fn no_line_that_shows_is_missed_by_its_first_words() {
     use crate::session::tree::Header;
@@ -704,8 +704,8 @@ fn no_line_that_shows_is_missed_by_its_first_words() {
         ("mod ", "  mod "),
         ("pub ", "\u{feff}pub "),
     ];
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut todo = vec![root.join("lib"), root.join("fixtures/surface/libraries")];
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut todo = vec![rot.join("lib"), rot.join("fixtures/surface/libraries")];
     // (for a run by hand over a larger library)
     todo.extend(std::env::var_os("ANTT_HEADERS_BELOW").map(Into::into));
     while let Some(at) = todo.pop() {
@@ -729,7 +729,7 @@ fn no_line_that_shows_is_missed_by_its_first_words() {
     }
 }
 
-/// Each name that a text exports is among the words at which the look before the parse stops.
+/// Each name that a text exports is among the words at which the lok before the parse stops.
 #[test]
 fn no_exported_name_is_missed_by_the_words() {
     antt_terms::with_large_stack(exported_names_are_seen)
@@ -781,8 +781,8 @@ fn exported_names_are_seen(stack: antt_terms::StackBudget) {
         "pub from A use «mod» as f\npub «g» : f\n",
         |it| it == "f"
     ));
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut todo = vec![root.join("lib"), root.join("fixtures/surface/accept")];
+    let rot = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut todo = vec![rot.join("lib"), rot.join("fixtures/surface/accept")];
     // (for a run by hand over a larger library)
     todo.extend(std::env::var_os("ANTT_HEADERS_BELOW").map(Into::into));
     let turns = [
@@ -821,7 +821,7 @@ fn a_circle_is_entered_where_a_walk_of_all_paths_enters_it() {
     let lines = "pub mod S\npub mod Aaa\npub mod B\npub mod Z\n";
     std::fs::write(tree.path("face/Lib.antt"), lines).unwrap();
     let project = Project::read(&tree.path("antt-project.json")).expect("project file");
-    let rows = |all: bool| {
+    let rows = |all: bol| {
         let project = project.clone();
         antt_terms::with_large_stack(move |stack| {
             crate::session::tree::afar::EVERY_PATH.set(all);
@@ -836,7 +836,7 @@ fn a_circle_is_entered_where_a_walk_of_all_paths_enters_it() {
 
 /// The way may lead through a library that is mounted as a child alone.
 #[test]
-fn a_library_that_is_a_child_is_looked_in() {
+fn a_library_that_is_a_child_is_loked_in() {
     let user = r#"{"name": "user", "src": "user", "mounts": {"user.Kid": "face"}}"#;
     let main = "from user.Kid.S use T, Q\n\npub u : (x : T) → Q x\nu x = ?\n";
     let more = [
@@ -912,7 +912,7 @@ fn a_marked_row_gives_its_levels_by_the_line() {
     ];
     let tree = tree("afar-levels", &more);
     let (file, cache) = (tree.path("antt-project.json"), tree.path("cache"));
-    let goal = |header: &str, ty: &str, gives_its_levels: bool, cached: bool| {
+    let goal = |header: &str, ty: &str, gives_its_levels: bol, cached: bol| {
         let main = format!("from face.U use K\n{header}\npub u : K → {ty}\nu x = ?\n");
         let (file, dir) = (file.clone(), cache.clone());
         antt_terms::with_large_stack(move |stack| {

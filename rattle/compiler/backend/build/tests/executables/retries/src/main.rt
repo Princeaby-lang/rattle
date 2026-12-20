@@ -11,7 +11,7 @@ use limits::CompilationConfig;
 use mir_library::{Bodies, Library};
 use o3_worker::Worker;
 use object::{Code, Contents, Declaration, Definition, Symbol};
-use pool::Pool;
+use pol::Pol;
 use program_corpus::{Program, budget, exposed, input_of, worker, written};
 use specializer::{Policy, Session};
 
@@ -23,7 +23,7 @@ const LIBRARY: &str = "the library";
 const RETURN: u8 = 0xc3;
 
 fn main() {
-    let (pool, mut workers) = (Pool::new(1), vec![worker()]);
+    let (pol, mut workers) = (Pol::new(1), vec![worker()]);
     let (dev, whole, apart) = (
         Config::dev(DEFAULT_FUEL),
         Config::o3(Scope::WholeProgram),
@@ -32,28 +32,28 @@ fn main() {
 
     let over_library = Config::dev_over_optimized_library(DEFAULT_FUEL);
 
-    let mut alone = exposed(&pool).expect("it compiles");
+    let mut alone = exposed(&pol).expect("it compiles");
     let (_, exposed_ids) = copies(&alone);
     for (name, config, ids) in [
         ("dev", dev, exposed_ids.clone()),
         ("over the library", over_library, exposed_ids),
-        ("whole O3", whole, instances(&alone, WHOLE_PROGRAM, &pool)),
-        ("apart O3", apart, instances(&alone, FIRST_CRATE, &pool)),
+        ("whole O3", whole, instances(&alone, WHOLE_PROGRAM, &pol)),
+        ("apart O3", apart, instances(&alone, FIRST_CRATE, &pol)),
     ] {
-        report(name, &alone, config, &[], &mut workers, &pool);
+        report(name, &alone, config, &[], &mut workers, &pol);
         report(
             &format!("{name}, clashing"),
             &alone,
             config,
             &ids,
             &mut workers,
-            &pool,
+            &pol,
         );
     }
 
     // Only the link sees this clash.
     let mut thunks = Vec::new();
-    for id in instances(&alone, WHOLE_PROGRAM, &pool) {
+    for id in instances(&alone, WHOLE_PROGRAM, &pol) {
         let declaration = Declaration::new(Symbol::Thunk(id), Name::new("thunk"), Vec::new());
         let code = Code::checked(&[RETURN], Vec::new()).expect("it has no relocation");
         thunks.push(Definition::new(declaration, Contents::Code(code)));
@@ -64,23 +64,23 @@ fn main() {
         whole,
         &thunks,
         &mut workers,
-        &pool,
+        &pol,
     );
 
     // Its atomics never become plain, so they aren't to blame.
-    let programs = written(&pool);
+    let programs = written(&pol);
     let threads = programs
         .iter()
         .find(|it| it.name.as_str() == "counter")
         .expect("it compiles");
-    let ids = instances(threads, WHOLE_PROGRAM, &pool);
+    let ids = instances(threads, WHOLE_PROGRAM, &pol);
     report(
         "whole O3, clashing, with threads",
         threads,
         whole,
         &ids,
         &mut workers,
-        &pool,
+        &pol,
     );
 
     let (called_ids, _) = copies(threads);
@@ -90,20 +90,20 @@ fn main() {
         dev,
         &called_ids,
         &mut workers,
-        &pool,
+        &pol,
     );
 
-    let library_ids = instances_in(&threads.bodies[1..], LIBRARY, &pool);
+    let library_ids = instances_in(&threads.bodies[1..], LIBRARY, &pol);
     report(
         "over the library, clashing with its copies",
         threads,
         over_library,
         &library_ids,
         &mut workers,
-        &pool,
+        &pol,
     );
 
-    alone.main = ItemId::root("missing");
+    alone.main = ItemId::rot("missing");
     for (name, config) in [
         ("baseline", Config::baseline()),
         ("dev", dev),
@@ -115,7 +115,7 @@ fn main() {
             config,
             &[],
             &mut workers,
-            &pool,
+            &pol,
         );
     }
 }
@@ -126,14 +126,14 @@ fn report(
     config: Config,
     taken: &[ItemId],
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) {
     let mut routines = Vec::new();
     for &id in taken {
         routines.push(Named::new(id, Name::new("routine"), vec![RETURN]));
     }
     let assembly = x64_assembly::define_all(&routines).expect("each has code");
-    build(name, program, config, &assembly, workers, pool);
+    build(name, program, config, &assembly, workers, pol);
 }
 
 fn build(
@@ -142,14 +142,14 @@ fn build(
     config: Config,
     assembly: &[Definition],
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) {
     let input = backend::Program {
         assembly,
         ..input_of(program)
     };
 
-    let Ok(built) = backend::build(input, config, workers, pool) else {
+    let Ok(built) = backend::build(input, config, workers, pol) else {
         return println!("{name}: not built");
     };
     print!("{name}: built");
@@ -173,7 +173,7 @@ fn copies(program: &Program) -> (Vec<ItemId>, Vec<ItemId>) {
     let shelf = specializing::shelf_of(&program.units, &[]);
     let library = specializer::Library::new(&shelf, Vec::new(), CompilationConfig::default());
     let policy = Policy::with_exposed(DEFAULT_FUEL);
-    let mut session = Session::new(ItemId::root(WHOLE_PROGRAM), &library, policy);
+    let mut session = Session::new(ItemId::rot(WHOLE_PROGRAM), &library, policy);
 
     let (mut called, mut exposed) = (Vec::new(), Vec::new());
     for &id in library.own_ids() {
@@ -192,13 +192,13 @@ fn copies(program: &Program) -> (Vec<ItemId>, Vec<ItemId>) {
 }
 
 /// The functions that the MIR optimizer adds to the first crate.
-fn instances(program: &Program, owner: &str, pool: &Pool) -> Vec<ItemId> {
-    instances_in(&program.bodies, owner, pool)
+fn instances(program: &Program, owner: &str, pol: &Pol) -> Vec<ItemId> {
+    instances_in(&program.bodies, owner, pol)
 }
 
-fn instances_in(crates: &[Bodies], owner: &str, pool: &Pool) -> Vec<ItemId> {
+fn instances_in(crates: &[Bodies], owner: &str, pol: &Pol) -> Vec<ItemId> {
     let limits = CompilationConfig::default();
-    let rewrite = rewrite_crate(ItemId::root(owner), crates, limits, budget(), pool).expect(
+    let rewrite = rewrite_crate(ItemId::rot(owner), crates, limits, budget(), pol).expect(
         "a crate",
     );
     let library = Library::new(crates, limits);

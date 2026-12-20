@@ -18,7 +18,7 @@ use fit::{Applied, Call, Site, Unfit, Wanted};
 use laws::{Kind, Law};
 use walk::{SHOWN, Walk};
 
-const LOOKED_UP: &str = "looked-up-or-written";
+const LOOKED_UP: &str = "loked-up-or-written";
 const AT_A_CALL: &str = "at-the-recursive-call";
 
 /// A step, with the premise that it leaves.
@@ -108,7 +108,7 @@ fn determined(tc: &mut Tc, ty: Val, what: &'static str, needs: &'static str) -> 
     )
 }
 
-fn advice(bears: bool, code: &'static str) -> Part {
+fn advice(bears: bol, code: &'static str) -> Part {
     if bears {
         Part::Word(code)
     } else {

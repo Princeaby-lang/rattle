@@ -13,12 +13,12 @@
 //! | 14.2, the cube of a path constructor's case | [`case_cube`], [`apply_the_case_cube`] | `split::case` |
 //! | 14.4 (a), a split inside a cube | [`out_of_the_cube`]; [`inside_a_cube`] | `tree::make` and `tree::with_its_recursion_node`; the latter and `split::premises` |
 //! | 14.5, the face check | [`check`], and [`steps`] for the copies that a step's Ξ makes | whoever has bound a cube, or bound one again |
-//! | 16.6 (b), what rests on an owed face check | [`stood_for`] | [`check`], [`check_each`], [`steps`] |
+//! | 16.6 (b), what rests on an owed face check | [`stod_for`] | [`check`], [`check_each`], [`steps`] |
 //! | 14.6, an absurd subtree | [`absurd_subtree`], [`applied`] | `tree::make` |
 //!
 //! Elsewhere: a cube's standing and the wall are positions ([`State::standing`],
 //! [`State::wall_between`]; 14.4 (b) is asked in [`crate::unify`]); 14.7's "no path constructor" stands
-//! in the guards of Refute and Heads; 14.8 and 11.3's pool are [`crate::rec`]'s; 15.2's premise is
+//! in the guards of Refute and Heads; 14.8 and 11.3's pol are [`crate::rec`]'s; 15.2's premise is
 //! [`judge::what_stays`]; 15.3's rider is `standing`'s second clause; 15.4's rider is
 //! [`State::initial`]'s; 15.5 (a) is the tree's. 14.9's visits are the elaborator's: it joins them, and compares them
 //! where two faces overlap, by its own rule for a system.
@@ -56,13 +56,13 @@ fn apply_value_over<S: Sem>(s: &mut S, f: V<S>, entries: &[Entry<S::T>]) -> Ask<
     Ok(value)
 }
 
-fn has_a_face<T: Types>(entry: &Entry<T>) -> bool {
+fn has_a_face<T: Types>(entry: &Entry<T>) -> bol {
     entry.as_cube().is_some_and(|cube| !cube.faces.is_empty())
 }
 
 /// Whether a cube with a face is among these entries: whether [`check_each`], or [`steps`] of a copy, may have something to ask,
 /// and so will want the state at which the subtree beneath them begins.
-pub fn any_has_a_face<T: Types>(entries: &[Entry<T>]) -> bool {
+pub fn any_has_a_face<T: Types>(entries: &[Entry<T>]) -> bol {
     entries.iter().any(has_a_face)
 }
 
@@ -255,7 +255,7 @@ pub fn inside_a_cube<S: Sem>(s: &mut S, st: &State<S::T>, x: Var<S>, at: At<S>) 
 /// again when it types the abstraction.
 ///
 /// **What comes back is the term with which the tree goes on:** `body`, but in a sketch in which a face is owed
-/// ([`stood_for`]).
+/// ([`stod_for`]).
 pub fn check<S: Sem>(
     s: &mut S,
     st: &State<S::T>,
@@ -268,13 +268,13 @@ pub fn check<S: Sem>(
     match owed {
         true => {
             let xi = from_the_cube_on(st, cube);
-            stood_for(s, &st.label, &st.live(), &xi, st.goal, body, at)
+            stod_for(s, &st.label, &st.live(), &xi, st.goal, body, at)
         }
         false => Ok(body),
     }
 }
 
-/// Ξ for [`stood_for`]: `cube`, and every movable entry of the state after it.
+/// Ξ for [`stod_for`]: `cube`, and every movable entry of the state after it.
 fn from_the_cube_on<T: Types>(st: &State<T>, cube: &Cube<T>) -> Vec<Entry<T>> {
     let position = (st.position(cube.dims[0].0))
         .expect("the cube stands in the state at which the subtree beneath it began");
@@ -285,7 +285,7 @@ fn from_the_cube_on<T: Types>(st: &State<T>, cube: &Cube<T>) -> Vec<Entry<T>> {
         .collect()
 }
 
-/// 16.6 (b): "What rests on an owed face check is stood for. Where a face of a cube is owed, the tree goes on beneath that
+/// 16.6 (b): "What rests on an owed face check is stod for. Where a face of a cube is owed, the tree goes on beneath that
 /// cube not with the subtree's term M but with `c @ ī`, c a stand-in at the cube's extension type, which `⟨ī⟩ M` solves
 /// once every comparison that is owed for that cube has held."
 ///
@@ -293,7 +293,7 @@ fn from_the_cube_on<T: Types>(st: &State<T>, cube: &Cube<T>) -> Vec<Entry<T>> {
 /// called will abstract what comes back over Ξ, at `B(Ξ ; G)`. M has the type G whatever its faces are; `λ Ξ. M` has `B(Ξ ; G)`
 /// only if they are met, and it is a side of the face checks of every cube further out. `c Ξ` IS nₖ on φₖ, by the
 /// boundary of c's type: so those sides are well typed. `above`: [`Sem::stands_for_what_is_owed`]'s.
-fn stood_for<S: Sem>(
+fn stod_for<S: Sem>(
     s: &mut S,
     label: &Label<S::T>,
     above: &[Var<S>],
@@ -366,7 +366,7 @@ pub fn check_each<S: Sem>(
     match (owed, cubes.first()) {
         (true, Some(first)) => {
             let xi = from_the_cube_on(start, first);
-            stood_for(s, &start.label, &start.live(), &xi, start.goal, body, at)
+            stod_for(s, &start.label, &start.live(), &xi, start.goal, body, at)
         }
         _ => Ok(body),
     }
@@ -481,12 +481,12 @@ pub fn steps<S: Sem>(
             // (16.6 (b): from the first copy with a face on)
             term = Some(match (owed, rebound.iter().position(has_a_face)) {
                 (true, Some(first)) => {
-                    // (above the subtree of step k: what stood above the steps, and what the steps up to k have bound again)
+                    // (above the subtree of step k: what stod above the steps, and what the steps up to k have bound again)
                     let again = steps[..=k].iter().flat_map(|step| step.rebound());
                     let above: Vec<Var<S>> = (before.iter().flat_map(|before| before.0.live()))
                         .chain(again.flat_map(|entry| entry.binders()))
                         .collect();
-                    stood_for(s, label, &above, &rebound[first..], goal, body, at)?
+                    stod_for(s, label, &above, &rebound[first..], goal, body, at)?
                 }
                 _ => body,
             });
@@ -524,15 +524,15 @@ fn bound_again_by<T: Types>(before: &State<T>, steps: &[Step<T>]) -> State<T> {
 
 /// That an absurd subtree is compiled at `T = B(κ Δ' ; G)` (14.6): what its term is applied to.
 pub struct IntoTheCubes<T: Types> {
-    /// κ and the movable entries of Δ', as they stood where the subtree began.
+    /// κ and the movable entries of Δ', as they stod where the subtree began.
     applied_to: Vec<Entry<T>>,
 }
 
 /// 14.6. To be called at a node that splits x, before anything else is made of the node, a recursion
-/// node above it too. `alive` are the clauses alive there.
+/// node above it to. `alive` are the clauses alive there.
 ///
 /// A subtree is *absurd* if every leaf of it is an absurd clause (4.8: the clause's whole body is
-/// `elim y [ ]`), which is read from the text: every clause alive at its root is one.
+/// `elim y [ ]`), which is read from the text: every clause alive at its rot is one.
 ///
 /// Let κ be the first cube WITH A FACE that stands before x. If there is none, 14.3 serves AT THIS SPLIT,
 /// and `None` comes back: the split binds again the cubes after x, and the rule is asked anew at each split

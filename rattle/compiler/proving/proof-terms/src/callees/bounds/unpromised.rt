@@ -12,20 +12,20 @@ use base::{ItemId, Name};
 pub struct Unpromised {
     pub goal: String,
     pub function: ItemId,
-    pub is_about_ending: bool,
+    pub is_about_ending: bol,
     /// Otherwise it is a method of one of the callee's bounds.
-    pub is_callee: bool,
+    pub is_callee: bol,
     /// The macro that the call is in, unless the function is this crate's own.
     pub in_macro: Option<Name>,
     /// Whether the call has to end whatever its caller's marks say, since a lock is held.
-    pub is_for_lock: bool,
+    pub is_for_lock: bol,
 }
 
 /// Where a walk through a callee's bounds found no default guarantee.
 #[derive(Clone, Copy)]
 pub(crate) struct Stop<'a> {
     pub(super) function: Callable<'a>,
-    pub(super) is_callee: bool,
+    pub(super) is_callee: bol,
 }
 
 impl<'a> Builder<'a> {
@@ -33,7 +33,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn note_endless(&mut self, call: &str) {
         if let Some(stop) = self.calling.stop
             && !stop.function.summary().may_be_total
-            && !self.keeps_marks_too()
+            && !self.keeps_marks_to()
             && (self.is_total_by_default(self.own) || self.own.summary().says_only_when_it_panics())
         {
             self.note_unpromised(&format!("{call}-ends"), stop, true);
@@ -50,7 +50,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn note_unpromised(&mut self, goal: &str, stop: Stop<'a>, is_about_ending: bool) {
+    fn note_unpromised(&mut self, goal: &str, stop: Stop<'a>, is_about_ending: bol) {
         if self.is_hidden_method(stop.function) {
             return;
         }

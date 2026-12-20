@@ -14,13 +14,13 @@ from Rattle.x86_processor.specs.Lemmas.User.Thread use InAttempt
 from RattleFunction.Processor use Access, Cpu, Image, Rights, atomic
 from RattleLanguage.Bytes use Range, in_range
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use by_equality, cond_of_true, same_answer
+from RattleLemmas.Profs.Tests use by_equality, cond_of_true, same_answer
 from RattleLists.Cases use by_test
 from RattleThreads.Buffers use
     Action, Covers, Holds, IsWithin, Patch, Permits, no_patch, patched, read_by, written_by
 from RattleThreads.Machine use code_bytes
-from RattleX86Words.Proofs.Lists use contains-range', map_source, mem_of_contains, range'_bounds
-from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt
+from RattleX86Words.Profs.Lists use contains-range', map_source, mem_of_contains, range'_bounds
+from RattleX86Words.Profs.Words use toNat-ofNat_of_lt
 from X86.Base.Address use
     Bytes, Bytes-loc, Contents, Contents-read, Contents-write, Loc, Loc-Value, Loc-place, PAddr
 from X86.Base.Bits use Bits, Byte, ofNat, toNat
@@ -32,8 +32,8 @@ from X86.Init use Fin, eqNat, ◌∈◌
 from X86.Machine.Memory use Fence, RmwKind, StoreKind
 from X86.Machine.Prog use Prog
 from X86.Machine.Request use Req, Req-Ans
-from X86.Proofs.Basics use map_mem
-from X86.Proofs.Bytes use Contents-read_congr, Loc-place_loc
+from X86.Profs.Basics use map_mem
+from X86.Profs.Bytes use Contents-read_congr, Loc-place_loc
 use X86.Sem.Sem
 from X86.State.Regs use Regs
 from X86.State.Translation use Access as PageAccess, AccessKind, PageFaultCause, TlbOp, Translation
@@ -41,8 +41,8 @@ use X86.Std.BitVec
 use X86.Std.List as L
 from X86User.Machine.Entry use NothingPending
 from X86User.Machine.UserConfig use UserMode
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, true, ◌&&◌, ◌||◌
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -89,10 +89,10 @@ mod _ (machine : Host) (pages : Pages) where
     pub holds : Holds (λ address. toNat (Table.get seen (place_of pages address))) patch
 
   -- How a request is really answered, which registers it leaves saved, and the action that it is.
-  pub data Effect (may_page : Bool) (saved : Regs)
+  pub data Effect (may_page : Bol) (saved : Regs)
       : (request : Req) → Req-Ans request → Regs → Action → Type 0 where
     picked : {bound n : ℕ} → n ≤ bound → Effect may_page saved (Req.any bound) n saved nothing
-    chose : {choice : Choice} {taken : Bool}
+    chose : {choice : Choice} {taken : Bol}
         → (taken ≡ true → allows machine.config.cfg.profile choice ≡ true)
         → Effect may_page saved (Req.choice choice) taken saved nothing
     translated : {address : Bits 64} {access : PageAccess} {found : PAddr}
@@ -168,12 +168,12 @@ mod _ {pages : Pages} (valid : AreValid pages) where
 
   mod _ {rights : Rights} (fits : HasRights pages rights) where
     pub new_attempt :
-        (machine : Host) (core : Fin (suc machine.config.lastCore)) (r : Regs) {resumes : Bool}
+        (machine : Host) (core : Fin (suc machine.config.lastCore)) (r : Regs) {resumes : Bol}
         → IsOrdinary r.user × UserMode machine.config r.system × NothingPending r.hidden
         → MayResume resumes r.user
         → (current : ℕ → ℕ) → ((address : ℕ) → current address < 256)
         → Holds current (code_bytes pages.image)
-        → (may_page : Bool)
+        → (may_page : Bol)
         → InAttempt machine pages.image pages.frame_of rights
             (record { registers = registers_with resumes r.user; bytes = current })
             current r may_page
@@ -211,7 +211,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
         }
 
     mod _ {machine : Host} {last : Cpu Registers} {current : ℕ → ℕ} {saved : Regs}
-        {may_page has_accessed : Bool} {rest : Prog Regs}
+        {may_page has_accessed : Bol} {rest : Prog Regs}
         (inside : InAttempt machine pages.image pages.frame_of rights last current saved may_page
           rest has_accessed) where
       -- ## What an attempt touches
@@ -343,7 +343,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
               new_saved contents
             × HoldsAfter action contents
       is_answered_alike _ _ _ _ _ (picked small) _ _ _ = (_, Answers.picks small, inside.holds)
-      is_answered_alike _ _ _ _ _ (chose allowed) _ _ _ = (_, Answers.chooses allowed, inside.holds)
+      is_answered_alike _ _ _ _ _ (chose allowed) _ _ _ = (_, Answers.choses allowed, inside.holds)
       is_answered_alike _ _ _ _ _ (translated {address} {access} says no_gate) _ _ _ = (_,
           Answers.translates
             (λ may.
@@ -458,7 +458,7 @@ mod _ {pages : Pages} (valid : AreValid pages) where
 
     pub attempt_continues :
         {machine : Host} {last : Cpu Registers} {current : ℕ → ℕ} {saved new_saved : Regs}
-        {may_page has_accessed : Bool} {request : Req} {next : Req-Ans request → Prog Regs}
+        {may_page has_accessed : Bol} {request : Req} {next : Req-Ans request → Prog Regs}
         {answer : Req-Ans request} {action : Action}
         (inside : InAttempt machine pages.image pages.frame_of rights last current saved may_page
           (Prog.ask request next)

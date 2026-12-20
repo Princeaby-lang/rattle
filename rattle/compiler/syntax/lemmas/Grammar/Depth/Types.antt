@@ -12,7 +12,7 @@ from Rattle.syntax.specs.Lemmas.Grammar.Depth.Steps use
     Start, Tame, absent, after, close, comma, eat, expect, fail, hints, keep, macro_call, marked,
     nested, nested_block, node, nothing, optional, optional_token, separated, skip, skip_byte,
     token, until, while, ◌>>◌, ◌⇒◌, ◌∣◌
-from Rattle.syntax.specs.Lookahead use at, at_byte, at_list_end, holds, non, second_is, ◌and◌, ◌or◌
+from Rattle.syntax.specs.Lokahead use at, at_byte, at_list_end, holds, non, second_is, ◌and◌, ◌or◌
 from Rattle.syntax.specs.TheConstants use operator-ASSIGNMENT as ASSIGNMENT
 from Rattle.syntax.types use
     Arrow, As, At, Bang, CloseBrace, CloseBracket, CloseFragment, CloseParen, Colon, ColonColon,
@@ -20,7 +20,7 @@ from Rattle.syntax.types use
     Number, OpenBlockLike, OpenBrace, OpenBracket, OpenExpression, OpenParen, OpenPath, OpenPattern,
     OpenType, Or, Plus, Question, Quoted, Ref, Semicolon, Star, Underscore, Unsafe, Use,
     form-Form as Form, token-TokenKind as TokenKind
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 
 pub name : Tame Start.reads M.name
 unfolding M.name
@@ -53,7 +53,7 @@ pub result_type : Tame Start.waits M.result_type
 unfolding M.result_type
 result_type = optional Arrow ty
 
-pub binary : (lowest : ℕ) (structs : Bool) → Tame Start.nests (M.binary lowest structs)
+pub binary : (lowest : ℕ) (structs : Bol) → Tame Start.nests (M.binary lowest structs)
 binary lowest structs = nested (Nested.binary lowest structs)
 
 pub expression : Tame Start.nests M.expression
@@ -127,7 +127,7 @@ unfolding M.generic_argument_list
 generic_argument_list = node Form.List (skip_byte >> generic_arguments >> closing_angle)
 
 pub segment_arguments :
-    (start : Mark) (is_type : Bool) → Tame Start.waits (M.segment_arguments start is_type)
+    (start : Mark) (is_type : Bol) → Tame Start.waits (M.segment_arguments start is_type)
 unfolding M.segment_arguments
 segment_arguments start is_type =
     holds is_type and at OpenParen ⇒ type_list >> result_type >> close start Form.FnSegment
@@ -138,14 +138,14 @@ segment_arguments start is_type =
             ∣ close start Form.Segment)
     ∣ nothing
 
-pub segment : (is_type : Bool) → Tame Start.reads (M.segment is_type)
+pub segment : (is_type : Bol) → Tame Start.reads (M.segment is_type)
 unfolding M.segment
 segment is_type = marked λ start. name >> segment_arguments start is_type
 
-pub further_segments : (is_type : Bool) → Tame Start.nests (M.further_segments is_type)
+pub further_segments : (is_type : Bol) → Tame Start.nests (M.further_segments is_type)
 further_segments is_type = while (at ColonColon) (skip >> segment is_type)
 
-pub path : (is_type : Bool) → Tame Start.reads (M.path is_type)
+pub path : (is_type : Bol) → Tame Start.reads (M.path is_type)
 unfolding M.path
 path is_type =
     at_byte b'<' ⇒ node Form.Path (qualifier >> segment is_type >> further_segments is_type)

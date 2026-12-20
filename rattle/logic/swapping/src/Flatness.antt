@@ -10,7 +10,7 @@ from RattleDescriptions.DataType {𝓁} use
     DataType, fields_in, fixed_in, headed, invariant_in, owning_fields, structure_in
 from RattleDescriptions.Use {𝓁} use Basics, Use, UsesHold, ownership
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use Concrete, Declarations, instance_of, scalar, simd_of
 from RattleOwnership.Builtin {𝓁} use DataOf, HasBuiltins, Scalar, concretes
@@ -25,8 +25,8 @@ from RattleOwnership.Slice {𝓁} use Array
 from RattleOwnership.Stored.Setting {𝓁} use Defines
 from RattleOwnership.Values use HasVariants
 from RattleSep.Places.Typing use declared_variants, defined_variants, if_unrestricted
-from RattleStatements.Proofs.Calls {𝓁} use depth_used, impls_used, known_by, types_used, used_types
-from RattleStatements.Proofs.DataType {𝓁} use OwnsJust, owns_its_fields
+from RattleStatements.Profs.Calls {𝓁} use depth_used, impls_used, known_by, types_used, used_types
+from RattleStatements.Profs.DataType {𝓁} use OwnsJust, owns_its_fields
 from RattleSwapping.Entries {𝓁} use as_equal
 from RattleSwapping.Layouts {𝓁} use as_computed, has_no_padding
 from RattleSwapping.Places {𝓁} use IsFlat, array_is_flat, scalar_is_flat
@@ -34,8 +34,8 @@ from RattleSwapping.Scalars {𝓁} use ty_of
 from RattleSwapping.Structs {𝓁} use AreFlat, one_more, struct_is_flat, the_last, vector_is_flat
 from RattleTypes.Builtin.Simd {𝓁} use simd_type
 from RattleTypes.Slice {𝓁} use HasSlices
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use refl, subst, ◌≡◌
@@ -71,7 +71,7 @@ id_in = elim [ item _ id _ ↦ id | elastic _ id _ ↦ id | _ ↦ 0 ]
 abbrev pub arguments_in : Name → Name
 arguments_in = elim [ item _ _ it ↦ it | elastic _ _ it ↦ it | _ ↦ nothing ]
 
-abbrev pub is_simd : Name → Bool
+abbrev pub is_simd : Name → Bol
 is_simd T = elim (concrete_of T) [ simd_of _ _ ↦ true | _ ↦ false ]
 
 abbrev pub owned_as : Declarations → List Use → (id : ℕ) → Option (Name → Definition)
@@ -107,7 +107,7 @@ mod _ (D : Declarations) (uses : List Use) where
           × (Model → Ends → Type 𝓁)
           × Option (Name → Definition)
           × Option (List (List Concrete))
-          × Bool)
+          × Bol)
         (headed it.head (fixed_in a).self a, structure_in it D a, invariant_in it D a,
           owned_as D uses it.head.id, variants_used c, has_no_padding as_used c)
         (T, DataOf c (args (fields_by it T) nothing), λ _ _. Unit {𝓁}, some (owning_fields it D),
@@ -121,7 +121,7 @@ mod _ (D : Declarations) (uses : List Use) where
 
   abbrev pub is_a_vector : Kind → ℕ → Name → Equation
   is_a_vector kind n T =
-      equation (Name × Option (Name → Definition) × Bool)
+      equation (Name × Option (Name → Definition) × Bol)
         (Simd (id_in T) (simd_of (scalar (ty_of kind)) n) (Scalar (ty_of kind)),
           owned_as D uses (id_in T), has_parts kind)
         (T, some (simd_type ⦃D = D⦄), false)
@@ -143,7 +143,7 @@ mod _ (D : Declarations) (uses : List Use) where
       are_flat (last_field kind) = only_one (is_flat kind)
       are_flat _ = λ _. unsolvable
 
-either_way : {A : Type (𝓁 + 1)} (test : Bool) (a b : Equation)
+either_way : {A : Type (𝓁 + 1)} (test : Bol) (a b : Equation)
     → (IsSolved a → A)
     → (IsSolved b → A)
     → IsSolved (cond test a b)
@@ -198,7 +198,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (callees : ℕ) where
     are_declared (instance_of id arguments) variants found =
         let (it, is_used, shown) = bind_found (types_used uses id) _ found in
         let defined = if_unrestricted it.repr.valid (defined_variants it arguments) in
-        let Has = λ (hides : Bool). HasVariants (instance_of id arguments) hides variants in
+        let Has = λ (hides : Bol). HasVariants (instance_of id arguments) hides variants in
         (elim it.hides_niche
             as (λ b.
               (defined ≡ some variants → Has b) → cond b none defined ≡ some variants → Has false) [

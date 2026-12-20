@@ -8,9 +8,9 @@ from Rattle.counted_theory.specs.Lemmas.Tracking use
     tracks_add, tracks_fit, tracks_move, tracks_other
 from Rattle.counted_theory.specs.Sums use IsNot
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.loops.crate.needs {𝓁} as goal
-from Rattle.loops.specs.Lemmas.Counting use as_wide, one_row_back
-from Rattle.loops.specs.Lemmas.Idling use All-ids
+use Rattle.lops.crate.needs {𝓁} as goal
+from Rattle.lops.specs.Lemmas.Counting use as_wide, one_row_back
+from Rattle.lops.specs.Lemmas.Idling use All-ids
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Operand
 from Rattle.simplify_theory.specs.Uses use All
@@ -54,16 +54,16 @@ sums-back_over-returns known = elim known.if-writes.branch [
         refl))
 ]
 
-pub sums-back_over_rows-loop-row-preserved : goal.sums-back_over_rows-loop-row-preserved-goal
-sums-back_over_rows-loop-row-preserved known =
+pub sums-back_over_rows-lop-row-preserved : goal.sums-back_over_rows-lop-row-preserved-goal
+sums-back_over_rows-lop-row-preserved known =
     let same_2 = sym (
       bridge.element_is known.args.f.now.insts known.row-2.result known.element-f-insts.value
         mid-types.Nop known.element-f-insts.is) in
     let inv =
       (simp (known.row.is, known.row-2.is, same_2) at
-        (bridge.beside known.row.result known.loop-row.invariant)).0 in
+        (bridge.beside known.row.result known.lop-row.invariant)).0 in
     let sized = known.requires.1 in
-    let more = known.loop-row-test.is in
+    let more = known.lop-row-test.is in
     bridge.but known.row.result (
       simp (known.row.is, known.row-2.is, same_2)
         (((rw known.in_ok-sum.is at (
@@ -79,15 +79,15 @@ sums-back_over_rows-loop-row-preserved known =
 
 pub sums-writes-returns : goal.sums-writes-returns-goal
 sums-writes-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    let (room, listed) =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    let (rom, listed) =
       (simp known.end-list at (bridge.beside known.args.list.new known.writes.ensures.value)).0 in
     let out = known.borrow-writes.new in
     let seen = ((simp known.end-list at (bridge.beside known.args.list.new k-holds)).0).2 in
     bridge.but known.args.list.new (
-      simp known.end-list ((room,
+      simp known.end-list ((rom,
           λ _. subst (All (IsNot known.args.a)) listed (
             All-ids (IsNot known.args.a) out.regs out.len
-              λ j near. seen j (omega (near, known.loop-k-test.is)))),
+              λ j near. seen j (omega (near, known.lop-k-test.is)))),
         refl))

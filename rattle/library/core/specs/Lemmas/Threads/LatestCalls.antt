@@ -42,13 +42,13 @@ from RattleSep.Statements.Symbolic use Assigned, CallTarget, Typed
 from RattleSpecs.Accounts use Thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, along, assoc, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, along, assoc, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use
     Hypotheses, begin, by, entailed, finish, have, others, taken, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
 from RattleTriples.Fold use MayCall
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use none
 from std.Path use refl, subst, sym, ◌≡◌
@@ -62,7 +62,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
   word_twice writers I κ p = shared_word_twice κ p (history_under (only_latest writers I) p)
 
   -- What `compare_exchange` found.
-  abbrev pub Found : (expected : Content) (is_match : Bool) → Type 0
+  abbrev pub Found : (expected : Content) (is_match : Bol) → Type 0
   Found expected is_match = (old : Content) × (matches old expected ≡ is_match)
 
   mod _ {X : Activation} {Γ : Hypotheses} {A : Assigned} {s : Stack} {x : ℕ} {name : FunctionRef}
@@ -191,12 +191,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃kind : Kind⦄ where
     exchanging {result} a I P Won Lost wins loses ⦃own⦄ word mine declared is_type is_call lasts suits
           may has won lost = do
       let shared = word_under only_updates I a.lifetime a.address
-      let either = λ (old : Content) (is_match : Bool). cond is_match Won (Lost old)
+      let either = λ (old : Content) (is_match : Bol). cond is_match Won (Lost old)
       let Q = λ (old : Content). either old (matches old a.expected)
-      let leaves = λ (old : Content) (is_match : Bool) (v : Value).
+      let leaves = λ (old : Content) (is_match : Bol) (v : Value).
           Leaves [ (mine, mean (either old is_match)), (word, shared) ] [ word, mine ]
             (concrete_of result, v)
-      let outcome = λ (old : Content) (is_match : Bool).
+      let outcome = λ (old : Content) (is_match : Bol).
           aggregate (concrete_of result) (cond is_match 0 1) (to_values [ kind.value old ])
       have [ word, mine ] [ "kept", "word", "mine" ]
           (has ⨾ mono (word_twice only_updates I a.lifetime a.address) itself ⨾ assoc _ _ _)

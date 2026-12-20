@@ -5,14 +5,14 @@
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::mates::copied::Place;
 use crate::mates::{Seat, Source, Tables, is_phi, line};
 use crate::ssa::roles::{Role, Roles};
 use ids::Run;
 use mid::{BLOCKS, Func, Inst, Operand, REGS, Reg};
-use mid_flow::loops::Loops;
+use mid_flow::lops::Lops;
 
 /// A move of `word` to `phi`, which its block moves on to `result`.
 #[derive(Clone, Copy)]
@@ -22,8 +22,8 @@ struct Crossing {
     result: Reg,
 }
 
-/// The move in the row, if its phi belongs to a block at another loop depth than `depth`.
-fn crossing_at(f: &Func, loops: &Loops, roles: &Roles, depth: u8, row: u32) -> Option<Crossing> {
+/// The move in the row, if its phi belongs to a block at another lop depth than `depth`.
+fn crossing_at(f: &Func, lops: &Lops, roles: &Roles, depth: u8, row: u32) -> Option<Crossing> {
     let Inst::Move {
         dst: phi,
         src: Operand::Reg { reg: word },
@@ -34,7 +34,7 @@ fn crossing_at(f: &Func, loops: &Loops, roles: &Roles, depth: u8, row: u32) -> O
     let Role::Phi { block, result, .. } = roles.of[phi.id as usize % REGS] else {
         return None;
     };
-    if loops.depth[block.id as usize % BLOCKS] != depth {
+    if lops.depth[block.id as usize % BLOCKS] != depth {
         Some(Crossing { word, phi, result })
     } else {
         None
@@ -84,11 +84,11 @@ impl Tables {
         }
     }
 
-    fn seat_beside(&mut self, f: &Func, loops: &Loops, roles: &Roles, at: Place, low: Crossing)
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    fn seat_beside(&mut self, f: &Func, lops: &Lops, roles: &Roles, at: Place, low: Crossing)
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         for row in at.rows.first..at.rows.first + at.rows.len {
-            if let Some(high) = crossing_at(f, loops, roles, at.depth, row) {
+            if let Some(high) = crossing_at(f, lops, roles, at.depth, row) {
                 if self.are_mates(low.word, high.word) {
                     return self.follow(f, low, high);
                 }
@@ -96,15 +96,15 @@ impl Tables {
         }
     }
 
-    /// Two mates that the block hands on, out of its loop or into another, stay mates there. Else
+    /// Two mates that the block hands on, out of its lop or into another, stay mates there. Else
     /// each turn would copy the high word out, since the moves to the phis stand in the block.
-    pub fn seat_crossings(&mut self, f: &Func, loops: &Loops, roles: &Roles, at: Place)
-        requires { Good f.now × Within_ at.rows f.now.ninsts }
+    pub fn seat_crossings(&mut self, f: &Func, lops: &Lops, roles: &Roles, at: Place)
+        requires { God f.now × Within_ at.rows f.now.ninsts }
     {
         for row in at.rows.first..at.rows.first + at.rows.len {
-            if let Some(low) = crossing_at(f, loops, roles, at.depth, row) {
+            if let Some(low) = crossing_at(f, lops, roles, at.depth, row) {
                 if let Seat::Low { .. } = self.seat(low.word) {
-                    self.seat_beside(f, loops, roles, at, low);
+                    self.seat_beside(f, lops, roles, at, low);
                 }
             }
         }
@@ -151,7 +151,7 @@ impl Tables {
     /// The inputs of two phi registers that are mates are read together on each edge. The last
     /// block comes first, since most inputs are written before the block that takes them.
     pub(super) fn want_inputs(&mut self, f: &Func, roles: &Roles)
-        requires { Good f.now }
+        requires { God f.now }
     {
         let mut b = f.nblocks;
         while b > 0 {

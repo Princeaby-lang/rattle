@@ -45,7 +45,7 @@ impl TaskCx<'_> {
 
     /// Whether this session was given a test's fault that names `declaration` and this place.
     #[cfg(test)]
-    pub(in crate::session) fn faulted(&self, at: FaultAt, declaration: &str) -> bool {
+    pub(in crate::session) fn faulted(&self, at: FaultAt, declaration: &str) -> bol {
         // (some callers pass the kernel name; a test's fault may name the declaration as written)
         let written = declaration.strip_prefix(self.kernel_prefix);
         (self.fault.0.as_ref()).is_some_and(|f| {
@@ -90,7 +90,7 @@ impl TaskCx<'_> {
                 crate::evacuate::keep_only(self.globals, scratch, &mut r);
                 r
             };
-            // (a trial run is advice: its tasks stop far sooner than a declaration's own)
+            // (a trial run is advice: its tasks stop far soner than a declaration's own)
             let most = self.in_a_trial.unwrap_or(u64::MAX);
             (self.globals).in_task_with_cost(&mut *cost, |ev, st| {
                 st.set_step_ceiling(most);
@@ -135,7 +135,7 @@ impl TaskCx<'_> {
         task: impl for<'v> Fn(
             &antt_terms::eval::Ev<'_, 'v>,
             &mut antt_terms::value::Store<'v>,
-            bool,
+            bol,
         ) -> Built<T>,
     ) -> Built<T> {
         let mut b = self.run_task_once(cost, span, sink, tk, &task);
@@ -176,7 +176,7 @@ impl TaskCx<'_> {
 
 impl TaskCx<'_> {
     /// Whether the goals of `b` are only counted. Not in a probe's run, nor where terms wait: which of those get a note goes by what the goals show.
-    fn only_counts<T>(&self, b: &Built<T>) -> bool {
+    fn only_counts<T>(&self, b: &Built<T>) -> bol {
         self.counts_goals && self.judging_a_probe.is_none() && b.waiting.is_empty()
     }
 
@@ -207,20 +207,20 @@ impl TaskCx<'_> {
         task: impl for<'v> Fn(
             &antt_terms::eval::Ev<'_, 'v>,
             &mut antt_terms::value::Store<'v>,
-            bool,
+            bol,
         ) -> Built<T>,
     ) -> Built<T> {
         let mut unrecorded = None;
         if self.note_types {
-            let room = self.whole_types.as_ref().map(|room| room.left());
+            let rom = self.whole_types.as_ref().map(|rom| rom.left());
             let recording =
                 match self.in_task_recorded(Recording, cost, |ev, st| task(ev, st, true)) {
                     Ok(b) => return b,
                     Err(stopped) => stopped,
                 };
-            // (the types that the run printed go with it: their room is free again)
-            if let (Some(whole), Some(room)) = (self.whole_types, room) {
-                whole.set_left(room);
+            // (the types that the run printed go with it: their rom is free again)
+            if let (Some(whole), Some(rom)) = (self.whole_types, rom) {
+                whole.set_left(rom);
             }
             // (the sink is reset by hand: its guards do not restore it when a task unwinds)
             sink.at.set(None);
@@ -274,7 +274,7 @@ impl TaskCx<'_> {
         task: &impl for<'v> Fn(
             &antt_terms::eval::Ev<'_, 'v>,
             &mut antt_terms::value::Store<'v>,
-            bool,
+            bol,
         ) -> Built<T>,
         built: &mut Built<T>,
     ) {
@@ -311,7 +311,7 @@ impl TaskCx<'_> {
         let Some(pointed) = sink.comparison.pointed.take() else {
             return;
         };
-        if pointed.for_good {
+        if pointed.for_god {
             let why = crate::matter::WhyDropped::NoLineCanHelp;
             refusal.message.adding(
                 || Some(crate::matter::Added::HintsOnUnfoldingDropped { why }),

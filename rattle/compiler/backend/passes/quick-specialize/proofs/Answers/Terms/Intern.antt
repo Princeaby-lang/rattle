@@ -8,9 +8,9 @@ from Rattle.base_slices.specs.Lemmas.Items use found_in
 use Rattle.core.specs.Numbers.Bits as bits
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Terms.Forms use AreFirst
 from Rattle.specializer.specs.Internal.Terms.Ids use free, no_index
 from Rattle.specializer.specs.Internal.Terms.Meaning use is_value
@@ -30,14 +30,14 @@ from Rattle.specializer.specs.Lemmas.Terms.Slots use
     all_free, no_more_free, none_probed, not_all_probed, one_taken
 from Rattle.specializer.specs.Valid.Terms use IsValidTerms
 from Rattle.specializer.types use terms-Kind as Kind
-from RattleLemmas.Proofs.Rules use bounds, bounds as rules, common_steps, elements
+from RattleLemmas.Profs.Rules use bounds, bounds as rules, common_steps, elements
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use rotate_left
 from RattleLists.Ends use is_empty
 from RattleLists.Members use at_in
 from native.Bits use bit_and-eq-zero, bit_or-eq-add
 from native.List use drop, get_elem?, length, length-append, length-replicate, length-set
-from std.Bool use Bool, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, false, false≢true, true, ◌&&◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -157,7 +157,7 @@ pub terms-intern-are_counted-returns-clause-sound :
     goal.terms-intern-are_counted-returns-clause-sound-goal
 terms-intern-are_counted-returns-clause-sound known = grind (usual, elements)
 
-and_cases : (a b : Bool) → (a && b) ≡ false → (a ≡ false) ⊎ (b ≡ false)
+and_cases : (a b : Bol) → (a && b) ≡ false → (a ≡ false) ⊎ (b ≡ false)
 and_cases false _ _ = inl refl
 and_cases true _ fails = inr fails
 
@@ -225,16 +225,16 @@ terms-intern-are_halves-returns-clause-complete known =
             (known.are_values.ensures.complete lack)
     ]
 
-pub terms-intern-are_listed-loop-index-preserved :
-    goal.terms-intern-are_listed-loop-index-preserved-goal
-terms-intern-are_listed-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-intern-are_listed-lop-index-preserved :
+    goal.terms-intern-are_listed-lop-index-preserved-goal
+terms-intern-are_listed-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ inside.
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           let span = known.args.span in
           let start = known.args.start in
           let arguments = known.args.arguments.now in
@@ -267,7 +267,7 @@ pub terms-intern-are_values-returns-then-not-is_value-clause-complete :
 terms-intern-are_values-returns-then-not-is_value-clause-complete known =
     let terms = known.args.terms.now in
     let start = known.args.start in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let place : start + (index - start) ≡ index = grind_qf in
     λ _.
       lacks_value terms (drop start terms.pending) known.item.result known.known.result
@@ -277,18 +277,18 @@ terms-intern-are_values-returns-then-not-is_value-clause-complete known =
           ∙ found terms.pending index known.item.ensures.value))
         known.known.ensures.value grind_qf
 
-pub terms-intern-are_values-loop-index-preserved :
-    goal.terms-intern-are_values-loop-index-preserved-goal
-terms-intern-are_values-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-intern-are_values-lop-index-preserved :
+    goal.terms-intern-are_values-lop-index-preserved-goal
+terms-intern-are_values-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let terms = known.args.terms.now in
           rw
-            (next_from terms.pending known.args.start known.loop-index.index grind_qf
+            (next_from terms.pending known.args.start known.lop-index.index grind_qf
               known.item.ensures.value)
             (next_node terms (λ node. is_value node.kind ≡ true) _ known.item.result
               known.known.result index-holds known.known.ensures.value grind_qf);
@@ -298,21 +298,21 @@ pub terms-intern-are_values-returns-clause-sound :
     goal.terms-intern-are_values-returns-clause-sound-goal
 terms-intern-are_values-returns-clause-sound known = grind (usual, common_steps)
 
-pub terms-intern-first_nodes-loop-index-preserved :
-    goal.terms-intern-first_nodes-loop-index-preserved-goal
-terms-intern-first_nodes-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-intern-first_nodes-lop-index-preserved :
+    goal.terms-intern-first_nodes-lop-index-preserved-goal
+terms-intern-first_nodes-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (long, each) = index-holds in
           let (kind, payload, arguments) = known.new_node.ensures.fields in
           (omega only (ap length known.push.ensures.items, long,
-              length-append known.loop-index.nodes [ known.new_node.result ]),
+              length-append known.lop-index.nodes [ known.new_node.result ]),
             λ index node there.
-              elim (front_or_end known.loop-index.nodes _ index
+              elim (front_or_end known.lop-index.nodes _ index
                 (rw known.push.ensures.items at there)) [
                   | inl earlier ↦ each index node earlier
                   | inr (place, same) ↦ rw (← same) (record {
@@ -332,10 +332,10 @@ terms-intern-first_nodes-returns-clause-first known = grind (usual, elements)
 pub terms-intern-first_nodes-returns-clause-placed :
     goal.terms-intern-first_nodes-returns-clause-placed-goal
 terms-intern-first_nodes-returns-clause-placed known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
     let (long, each) = index-holds in
-    let scalars = known.loop-index.nodes in
+    let scalars = known.lop-index.nodes in
     let count : length scalars ≡ 20 = grind_qf in
     let (kind, payload, arguments) = known.new_node-2.ensures.fields in
     let pushed = known.push-2.ensures.items in
@@ -378,8 +378,8 @@ terms-intern-first_nodes-returns-clause-placed known =
 pub terms-intern-free_slot-overflow_sub-last : goal.terms-intern-free_slot-overflow_sub-last-goal
 terms-intern-free_slot-overflow_sub-last known = omega (no_more_free known.args.slots.now)
 
-pub terms-intern-free_slot-loop-_probe-init : goal.terms-intern-free_slot-loop-_probe-init-goal
-terms-intern-free_slot-loop-_probe-init known = record {
+pub terms-intern-free_slot-lop-_probe-init : goal.terms-intern-free_slot-lop-_probe-init-goal
+terms-intern-free_slot-lop-_probe-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = none_probed _ _ (omega (no_more_free known.args.slots.now));
@@ -388,7 +388,7 @@ terms-intern-free_slot-loop-_probe-init known = record {
 pub terms-intern-free_slot-unreachable!abort-allowed :
     goal.terms-intern-free_slot-unreachable!abort-allowed-goal
 terms-intern-free_slot-unreachable!abort-allowed known =
-    λ _. absurd (not_all_probed _ _ _ _ known.loop-_probe.invariant.holds omega known.requires)
+    λ _. absurd (not_all_probed _ _ _ _ known.lop-_probe.invariant.holds omega known.requires)
 
 pub terms-intern-intern-returns-then-found-ne4294967295-clause-steps :
     goal.terms-intern-intern-returns-then-found-ne4294967295-clause-steps-goal
@@ -470,16 +470,16 @@ terms-intern-is_well_formed-returns-clause-complete known = elim known.match-kin
   | inr (inr (inr (inr (inr (inr way))))) ↦ grind_qf
 ]
 
-pub terms-intern-keep-loop-index-init : goal.terms-intern-keep-loop-index-init-goal
-terms-intern-keep-loop-index-init known = record {
+pub terms-intern-keep-lop-index-init : goal.terms-intern-keep-lop-index-init-goal
+terms-intern-keep-lop-index-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = search bounds;
 }
 
-pub terms-intern-keep-loop-index-preserved : goal.terms-intern-keep-loop-index-preserved-goal
-terms-intern-keep-loop-index-preserved known =
-    loops.ranged_at (known.loop-index.index + 1) grind_qf
+pub terms-intern-keep-lop-index-preserved : goal.terms-intern-keep-lop-index-preserved-goal
+terms-intern-keep-lop-index-preserved known =
+    lops.ranged_at (known.lop-index.index + 1) grind_qf
       (record { starts = omega; stays = grind_qf; holds = grind elements })
 
 pub terms-intern-keep-returns-clause-arguments :
@@ -504,8 +504,8 @@ pub terms-intern-probe-overflow_sub-last : goal.terms-intern-probe-overflow_sub-
 terms-intern-probe-overflow_sub-last known =
     omega (known.ranges.terms-invariant.has_slots, no_more_free known.args.terms.now.slots)
 
-pub terms-intern-probe-loop-_probe-init : goal.terms-intern-probe-loop-_probe-init-goal
-terms-intern-probe-loop-_probe-init known = record {
+pub terms-intern-probe-lop-_probe-init : goal.terms-intern-probe-lop-_probe-init-goal
+terms-intern-probe-lop-_probe-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -524,11 +524,11 @@ terms-intern-probe-is_pending-requires known =
 pub terms-intern-probe-unreachable!abort-allowed :
     goal.terms-intern-probe-unreachable!abort-allowed-goal
 terms-intern-probe-unreachable!abort-allowed known = λ _. absurd (
-    not_all_probed _ _ _ _ known.loop-_probe.invariant.holds omega
+    not_all_probed _ _ _ _ known.lop-_probe.invariant.holds omega
       known.ranges.terms-invariant.has_slots)
 
-pub terms-intern-slots_for-loop-term-init : goal.terms-intern-slots_for-loop-term-init-goal
-terms-intern-slots_for-loop-term-init known = record {
+pub terms-intern-slots_for-lop-term-init : goal.terms-intern-slots_for-lop-term-init-goal
+terms-intern-slots_for-lop-term-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = rw known.free-slots.ensures.value (record {
@@ -538,23 +538,23 @@ terms-intern-slots_for-loop-term-init known = record {
   });
 }
 
-pub terms-intern-slots_for-loop-term-preserved :
-    goal.terms-intern-slots_for-loop-term-preserved-goal
-terms-intern-slots_for-loop-term-preserved known =
-    let term-loop = known.loop-term.invariant in
-    let term-holds = term-loop.holds in
-    loops.ranged_at (known.loop-term.term + 1) grind_qf (record {
+pub terms-intern-slots_for-lop-term-preserved :
+    goal.terms-intern-slots_for-lop-term-preserved-goal
+terms-intern-slots_for-lop-term-preserved known =
+    let term-lop = known.lop-term.invariant in
+    let term-holds = term-lop.holds in
+    lops.ranged_at (known.lop-term.term + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let it = term-holds in
-          let slots = known.loop-term.slots in
+          let slots = known.lop-term.slots in
           let long = ap length known.put.ensures.items ∙ length-set slots _ _ in
           record {
             long = long ∙ it.long;
             are_terms = each_put _ _ _ _ _ known.put.ensures.items it.are_terms λ _. grind_qf;
             loaded = omega only (long, it.loaded, ap free known.put.ensures.items,
-                one_taken slots known.free_slot-slot.result known.loop-term.term
+                one_taken slots known.free_slot-slot.result known.lop-term.term
                   known.put.ensures.in_range);
           };
     })
@@ -565,18 +565,18 @@ terms-intern-summarize-known-argument-requires known =
     pending_term known.args.terms.now known.args.start _ known.requires.terms grind_qf
       known.item-2.ensures.value
 
-pub terms-intern-summarize-loop-index-preserved :
-    goal.terms-intern-summarize-loop-index-preserved-goal
-terms-intern-summarize-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    let index-starts = index-loop.starts in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub terms-intern-summarize-lop-index-preserved :
+    goal.terms-intern-summarize-lop-index-preserved-goal
+terms-intern-summarize-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    let index-starts = index-lop.starts in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let pending = known.args.terms.now.pending in
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           bridge.but known.is_open.result (
             simp (known.is_open.is, known.len.ensures.value, known.is_open-2.is)
               ((rw (next_from pending known.args.start index grind_qf known.item-2.ensures.value) (
@@ -588,7 +588,7 @@ terms-intern-summarize-loop-index-preserved known =
                   λ bare. absurd (
                     omega only (bare, index-starts,
                       (simp (known.is_open.is, known.len.ensures.value, known.is_open-2.is) at
-                        (bridge.beside known.is_open.result known.loop-index-test.is)).0,
+                        (bridge.beside known.is_open.result known.lop-index-test.is)).0,
                       known.len.ensures.value))),
                 refl));
     })
@@ -608,9 +608,9 @@ terms-intern-take_slot-returns known = elim known.after-if-term-len.branch [
         let (inside, _, count) = known.requires.inside in
         let long = ap length way.put.ensures.items ∙ length-set slots known.args.slot term in
         let fewer = rw (← way.put.ensures.items) at (one_taken slots known.args.slot term inside) in
-        let has_room : term < length slots =
+        let has_rom : term < length slots =
           grind (usual, known.len-len.ensures.value, known.requires.few, count) in
-        (grind (usual, has_room, loaded, fewer),
+        (grind (usual, has_rom, loaded, fewer),
           (each_put _ _ _ _ _ way.put.ensures.items
             (set_below_more _ (grind (usual, count)) are_terms) λ _. grind (usual, count),
           grind (usual, long, loaded, fewer, count)))
@@ -621,9 +621,9 @@ terms-intern-take_slot-returns known = elim known.after-if-term-len.branch [
         let (inside, _, count) = known.requires.inside in
         let long = ap length way.put.ensures.items ∙ length-set slots known.args.slot term in
         let fewer = rw (← way.put.ensures.items) at (one_taken slots known.args.slot term inside) in
-        let has_room : term < length slots =
+        let has_rom : term < length slots =
           grind (usual, known.len-len.ensures.value, known.requires.few, count) in
-        (grind (usual, has_room, loaded, fewer),
+        (grind (usual, has_rom, loaded, fewer),
           (each_put _ _ _ _ _ way.put.ensures.items
             (set_below_more _ (grind (usual, count)) are_terms) λ _. grind (usual, count),
           grind (usual, long, loaded, fewer, count)))

@@ -9,26 +9,26 @@ from RattleLemmas.Widths use Width, bits, bytes, w128, w32, w8
 from RattleLemmas.Words use sign_bit, truncate, twice
 from RattleX86Arithmetic.Agreement use Agrees
 from RattleX86Arithmetic.Blocks use IsBlockwise
-from RattleX86Arithmetic.Proofs.Blocks use eq_by_blocks, toNat-zipLanes_blocks
-from RattleX86Arithmetic.Proofs.Counting use toNat-gatherBits
-from RattleX86Arithmetic.Proofs.Lanes use
+from RattleX86Arithmetic.Profs.Blocks use eq_by_blocks, toNat-zipLanes_blocks
+from RattleX86Arithmetic.Profs.Counting use toNat-gatherBits
+from RattleX86Arithmetic.Profs.Lanes use
     Tabulates-lanes, Tabulates-lanes_of_number, as_truncated, toNat-mapLanes,
     toNat-ofLanes_converted, toNat-ofLanes_joined
-from RattleX86Arithmetic.Proofs.Saturation use Agrees-Sign-saturate
-from RattleX86Arithmetic.Proofs.Tabulation use
+from RattleX86Arithmetic.Profs.Saturation use Agrees-Sign-saturate
+from RattleX86Arithmetic.Profs.Tabulation use
     Tabulates-append, Tabulates-interleave, Tabulates-map, Tabulates-range, Tabulates-to_digits,
     Tabulates_congr, Tabulates_unique
 from RattleX86Arithmetic.Shuffles use
-    broadcast, look_up_byte, look_up_bytes, saturate_as, shuffle_four
+    broadcast, lok_up_byte, lok_up_bytes, saturate_as, shuffle_four
 from RattleX86Arithmetic.Tabulation use Tabulates
 from RattleX86Words.Conversions use from_Size
-from RattleX86Words.Proofs.Bits use msb-eq-leb
-from RattleX86Words.Proofs.Lanes use
+from RattleX86Words.Profs.Bits use msb-eq-leb
+from RattleX86Words.Profs.Lanes use
     lane-append, lane-lane, lane-mapLanes, lane-ofLanes, lane-shr, lane-zero, lane-zipLanes,
     ofLanes_congr
-from RattleX86Words.Proofs.Sizes use Length-lane_count
-from RattleX86Words.Proofs.Widths use msb-eq-sign_bit
-from RattleX86Words.Proofs.Words use
+from RattleX86Words.Profs.Sizes use Length-lane_count
+from RattleX86Words.Profs.Widths use msb-eq-sign_bit
+from RattleX86Words.Profs.Words use
     field_value, toNat-cond, toNat-lane, toNat-mod, toNat-shr, toNat-zero
 from X86.Arith.Lanes use blockBits, mapLanes, zipLanes
 from X86.Arith.Packed use Sign-saturate, signBits
@@ -42,10 +42,10 @@ from X86.Syntax.LaneSize use PackSize-narrow
 from X86.Syntax.Operand use Half, Length
 from X86.Syntax.Simd use PackSize
 from X86.Syntax.VecShape use Half-index, Length-bits
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## Unpacking and packing
@@ -68,7 +68,7 @@ mod _ (size : Size) (x y : Bits 128) where
           grind_qf in
         rw source (either (eqb (i % 2) 0) _)
     where
-      either : (is_even : Bool) (i : ℕ)
+      either : (is_even : Bol) (i : ℕ)
           → let k = bits (from_Size size) in
             toNat (lane (cond is_even x y) k i)
             ≡ cond is_even (toNat (lane x k i)) (toNat (lane y k i)) % 2 ^ k
@@ -183,10 +183,10 @@ pick_byte table index = cond (msb index) (ofNat 8 0) (lane table 8 (toNat index 
 abbrev pick_bytes : (table indices : Bits 128) → Bits 128
 pick_bytes table = mapLanes 8 (pick_byte table)
 
-Agrees-pick_byte : (table : Bits 128) → Agrees (pick_byte table) (look_up_byte (toNat table))
+Agrees-pick_byte : (table : Bits 128) → Agrees (pick_byte table) (lok_up_byte (toNat table))
 Agrees-pick_byte table index =
     let found = (Tabulates-lanes 16 w8 table).entry (toNat index % 16) 0 omega in
-    as_truncated _ (look_up_byte (toNat table) (toNat index))
+    as_truncated _ (lok_up_byte (toNat table) (toNat index))
       (grind_qf (msb-eq-leb index, toNat-zero 8))
 
 -- The model first picks in each block, and then clears bytes across the whole register.
@@ -207,13 +207,13 @@ shuffleBytes_by_blocks length tables indices =
           (grind_qf only (one_pick, within (picked 128), within indices,
             lane-zero (Length-bits length) 8 (16 * block + i)))
 
-pub IsBlockwise-shuffleBytes : IsBlockwise (λ _ _. shuffleBytes) look_up_bytes
+pub IsBlockwise-shuffleBytes : IsBlockwise (λ _ _. shuffleBytes) lok_up_bytes
 IsBlockwise-shuffleBytes length _ tables indices =
     let on_block = λ (table : Bits 128).
-      toNat-mapLanes {n = 128} 16 w8 8 refl refl (pick_byte table) (look_up_byte (toNat table))
+      toNat-mapLanes {n = 128} 16 w8 8 refl refl (pick_byte table) (lok_up_byte (toNat table))
         (Agrees-pick_byte table) in
     rw (shuffleBytes_by_blocks length tables indices)
-      (toNat-zipLanes_blocks length pick_bytes look_up_bytes on_block tables indices)
+      (toNat-zipLanes_blocks length pick_bytes lok_up_bytes on_block tables indices)
 
 -- ## Between a word and a vector
 
@@ -232,9 +232,9 @@ mod _ (length : Length) (w : Width) where
   unfolding signBits
   toNat-signBits x =
       let count = Length-bits length / bits w in
-      let has_room : count ≤ 64 = grind_qf in
+      let has_rom : count ≤ 64 = grind_qf in
       let theirs = Tabulates-map (λ i. msb (lane x (bits w) i)) (Tabulates-range count) in
       let ours =
         Tabulates_congr (Tabulates-map (sign_bit w) (Tabulates-lanes (Length-bits length / 8) w x))
           (Length-lane_count length w) λ i _. sym (msb-eq-sign_bit w refl (lane x (bits w) i)) in
-      rw (toNat-gatherBits 64 count _ has_room, Tabulates_unique theirs ours)
+      rw (toNat-gatherBits 64 count _ has_rom, Tabulates_unique theirs ours)

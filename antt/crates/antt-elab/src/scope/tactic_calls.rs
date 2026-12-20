@@ -11,11 +11,11 @@ pub(super) struct ReadSoFar {
     /// [`fixity::closing_parts`] of the sequence, or of the Σ body being read; computed once. `None`: that reading lacked a fixity
     pub(super) closing: std::cell::OnceCell<Option<Box<[u32]>>>,
     /// What `closing` said of a part before a tactic's name that could take the next item: where the part begins, whether it closes a bracket, and the name's place. The resolved sequence must agree
-    pub(super) taken: std::cell::RefCell<Vec<(u32, Option<bool>, Span)>>,
+    pub(super) taken: std::cell::RefCell<Vec<(u32, Option<bol>, Span)>>,
 }
 
 impl ReadSoFar {
-    pub(super) fn with_room(items: usize) -> ReadSoFar {
+    pub(super) fn with_rom(items: usize) -> ReadSoFar {
         ReadSoFar {
             items: Vec::with_capacity(items),
             closing: Default::default(),
@@ -73,7 +73,7 @@ impl<'a, 't> Scoper<'a, 't> {
         // held of the shapes when the tactic's row was entered ([`crate::tactic::ill_shaped`], which says how a call is read).
         let mut fitting: Vec<(usize, &Shape)> = tactic.shapes.iter().enumerate().collect();
         let mut args = Vec::new();
-        let shape = loop {
+        let shape = lop {
             let (k, ahead) = (args.len() + words, rest.as_slice());
             // A word is known once the places before it have been read: by its spelling, bare, and by there being an item
             // for each place of its shape that is still to come. What else is so spelled has no say.
@@ -127,7 +127,7 @@ impl<'a, 't> Scoper<'a, 't> {
         };
         // The options: a word and a numeral each, in any order ([`crate::tactic::Opt`]).
         let mut options: Vec<(usize, u64)> = Vec::new();
-        // (not one that a bare call before it has too: that is refused as a name)
+        // (not one that a bare call before it has to: that is refused as a name)
         while let Some((which, digits)) = self.option_ahead(tactic.options, rest.as_slice())
             && (self.a_word_left_behind.as_ref())
                 .is_none_or(|it| it.0 != self.item_span(&rest.as_slice()[0]))
@@ -137,10 +137,10 @@ impl<'a, 't> Scoper<'a, 't> {
             // (the word could go on from the call: as a part of an operator, or as an argument of a call that states its type)
             if self.ops_at(before.1).is_part(spelled)
                 || tactic.shapes[shape].mode == crate::tactic::Mode::Synth
-                    && (self.lookup_local(spelled).is_some()
+                    && (self.lokup_local(spelled).is_some()
                         || self.is_refused_here(spelled)
-                        || self.lookup_pending(spelled).is_some()
-                        || self.lookup_frames(spelled).is_some())
+                        || self.lokup_pending(spelled).is_some()
+                        || self.lokup_frames(spelled).is_some())
             {
                 return self.finds_cold(self.item_span(word), |_| {
                     crate::matter::scope::Finding::OptionOrArgument {
@@ -159,7 +159,7 @@ impl<'a, 't> Scoper<'a, 't> {
             }
             let Ok(n) = digits.parse() else {
                 return self.finds_cold(self.item_span(numeral), |_| {
-                    crate::matter::scope::Finding::NumberOfAnOptionTooLarge {
+                    crate::matter::scope::Finding::NumberOfAnOptionToLarge {
                         option: Self::word_of_a_tactic(spelled),
                         most: u64::MAX,
                     }
@@ -213,10 +213,10 @@ impl<'a, 't> Scoper<'a, 't> {
         let whole = format!("{module}.{name}");
         let asked = crate::session::tree::asked_to_write(&self.mounts, &whole);
         self.asked_outside.borrow_mut().extend(asked);
-        let (names, rooted) = (&*self.mounts.written(&whole).into_owned(), true);
+        let (names, roted) = (&*self.mounts.written(&whole).into_owned(), true);
         let stated = (self.available.get(module)).filter(|_| self.mentioned.is_none());
         let stated = stated.and_then(|it| Some((std::sync::Arc::clone(it.as_ref().ok()?), name)));
-        let found = stated.or_else(|| self.module_path_read(Dotted { names, rooted }, at));
+        let found = stated.or_else(|| self.module_path_read(Dotted { names, roted }, at));
         // (another library may be mounted at that path)
         let covered = !self.mounts.readings(names).any(|it| it == whole);
         let found = found.filter(|_| !covered);
@@ -232,7 +232,7 @@ impl<'a, 't> Scoper<'a, 't> {
     /// A call goes on without a set of `module`, whose path this text writes `written`; `covered`: that leads into another library. That stops the module, unless the call stands in a probe, or in a term
     /// whose front end states nothing of the set's library, or, if `module` is built in, does not state that.
     #[cold]
-    fn lacks_its_own_set(&self, module: &str, written: &str, covered: bool) {
+    fn lacks_its_own_set(&self, module: &str, written: &str, covered: bol) {
         let from = match crate::session::is_builtin_module(module) {
             true => module,
             false => antt_text::show::first_name(module),
@@ -267,7 +267,7 @@ impl<'a, 't> Scoper<'a, 't> {
         tactic: &TacticAt,
         written: &str,
         (it, after): (&Item, Option<&Item>),
-        may_end: bool,
+        may_end: bol,
     ) {
         let Item::Name(name) = it else { return };
         if self.toks.is_escaped(*name) {
@@ -309,7 +309,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `it` ends a call: `×`, or a name part that comes after the start of some operator in scope, as the `∙` of `◌∙◌` or the `⌉` of `⌈◌⌉`.
-    fn ends_a_call(&self, it: &Item) -> bool {
+    fn ends_a_call(&self, it: &Item) -> bol {
         use fixity::{Operators, PatElem};
         let Item::Name(name) = it else {
             return matches!(it, Item::Times(_));
@@ -320,7 +320,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether a call of `tactic` could take the first of the items `after`. It takes a word of its own also if that is an operator's part.
-    fn could_take(&self, tactic: &TacticAt, after: &[Item]) -> bool {
+    fn could_take(&self, tactic: &TacticAt, after: &[Item]) -> bol {
         use crate::tactic::Place::Word;
         let its_word = |t| {
             (tactic.shapes.iter()).any(|s| matches!(s.places, [Word(w), ..] if *w == self.text(t)))
@@ -338,7 +338,7 @@ impl<'a, 't> Scoper<'a, 't> {
         (before, start): (Option<&ReadSoFar>, usize),
         after: &[Item],
         at_stake: Option<Span>,
-    ) -> SResult<bool> {
+    ) -> SResult<bol> {
         use fixity::{Operators, PatElem::Part};
         let Some(ReadSoFar {
             items: before,
@@ -476,7 +476,7 @@ impl<'a, 't> Scoper<'a, 't> {
     }
 
     /// Whether `it` cannot be an argument by itself: a part of an operator in scope, or an item that only goes with what stands beside it.
-    pub(super) fn is_no_atom(&self, it: &Item) -> bool {
+    pub(super) fn is_no_atom(&self, it: &Item) -> bol {
         match it {
             Item::Name(name) => self.ops_at(self.locals.len()).is_part(self.text(*name)),
             Item::Proj(_)
@@ -507,7 +507,7 @@ impl<'a, 't> Scoper<'a, 't> {
             let mut item = s.seq_item(it, rest, None, start)?;
             s.takes_its_projections(&mut item, rest);
             let span = item.span(grp!(s).raw_ast_ref());
-            let mut alone = ReadSoFar::with_room(1);
+            let mut alone = ReadSoFar::with_rom(1);
             alone.items.push(item);
             s.resolve_term(start, alone, span)
         })
@@ -592,7 +592,7 @@ impl<'a, 't> Scoper<'a, 't> {
                 "`{written}` is a {what}, not a term: it cannot be named by itself, passed or applied in part. A call is written {shapes}, and stands in parentheses wherever it is an argument; to pass it as a function write a λ whose body uses it"
             ),
             _ => format!(
-                "`{written}` is a {what}, and a call is written {shapes}: this one has too few arguments. Each argument is an atom: parenthesize a compound one"
+                "`{written}` is a {what}, and a call is written {shapes}: this one has to few arguments. Each argument is an atom: parenthesize a compound one"
             ),
         }
     }

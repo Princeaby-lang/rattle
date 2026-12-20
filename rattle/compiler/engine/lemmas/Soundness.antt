@@ -20,12 +20,12 @@ from Rattle.engine.specs.Table use Has, HasKey, IsMap, Sets, Table, there, ◌�
 from Rattle.engine.specs.Types.Memo use Memo
 from Rattle.engine.specs.Types.MemoOrigin use Origin
 from Rattle.engine.types use Input, Query
-from RattleLemmas.Proofs.Lists.Hints use get_elem?_cases
-from RattleLemmas.Proofs.Tests use eqb_of_eq, not-eqb_of_ne
+from RattleLemmas.Profs.Lists.Hints use get_elem?_cases
+from RattleLemmas.Profs.Tests use eqb_of_eq, not-eqb_of_ne
 from RattleLists.Elements use still_at
 from native.Decide use ℕ_discrete
 from native.List use length, length-append
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some as Some
@@ -80,7 +80,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
     | inr more ↦ rw more (omega (length-append old.keys [ key ]))
   ]
 
-  keeps_table : (test : Origin → Bool)
+  keeps_table : (test : Origin → Bol)
       → table_of new.keys (λ slot. value_if test (memo_at new slot))
         ≡ table_of old.keys λ slot. value_if test (memo_at old slot)
   keeps_table test =
@@ -148,7 +148,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
 mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K → V → Type 0}
     {old new : Slots K V} {slot : ℕ} {replacement : Option (Memo V)}
     (sound : IsSound can_set computes old) (replaces : Replaces old slot replacement new) where
-  -- The heart of the proof. A slot may be replaced if it isn't current, or if a new revision begins.
+  -- The heart of the prof. A slot may be replaced if it isn't current, or if a new revision begins.
   -- In both cases whoever read it was verified in an earlier revision, and so will notice the change.
   replace_read : {verified_at : ℕ} {log : Option (List ℕ)} {k : K} {v : V}
       → old.revision ≤ new.revision
@@ -223,7 +223,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
         ];
   }
 
-  same_table : (test : Origin → Bool)
+  same_table : (test : Origin → Bol)
       → value_if test replacement ≡ value_if test (memo_at old slot)
       → table_of new.keys (λ i. value_if test (memo_at new i))
         ≡ table_of old.keys λ i. value_if test (memo_at old i)
@@ -233,7 +233,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
         | no other ↦ rw (replaces.elsewhere i other)
       ])
 
-  larger_table : (test : Origin → Bool) (key : K) (value : V)
+  larger_table : (test : Origin → Bol) (key : K) (value : V)
       → key_at old slot ≡ Some key
       → value_if test (memo_at old slot) ≡ None
       → value_if test replacement ≡ Some value
@@ -359,7 +359,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
 -- Giving up every result.
 mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K → V → Type 0}
     {old new : Slots K V} (sound : IsSound can_set computes old) (over : StartsOver old new) where
-  kept_value : (test : Origin → Bool) (option : Option (Memo V))
+  kept_value : (test : Origin → Bol) (option : Option (Memo V))
       → test Input ≡ true
       → value_if test (input_only option) ≡ value_if is_input option
   kept_value test None _ = refl
@@ -384,7 +384,7 @@ mod _ {K V : Type 0} {can_set : K → V → Type 0} {computes : Table K V → K 
     | inr outside ↦ rw (over.others slot outside.0, sound.has_keys slot outside.1)
   ]
 
-  kept_table : (test : Origin → Bool)
+  kept_table : (test : Origin → Bol)
       → test Input ≡ true
       → table_of new.keys (λ slot. value_if test (memo_at new slot)) ≡ (build_of old).inputs
   kept_table test passes = rw over.keys (

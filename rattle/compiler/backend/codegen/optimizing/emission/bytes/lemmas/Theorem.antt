@@ -9,12 +9,12 @@ from Rattle.o3_bytes.specs.Behaves use Behaves, HasConstant, ItemBehaves, LineBe
 from Rattle.o3_bytes.specs.Internal use HasBytes
 from Rattle.o3_bytes.specs.Lemmas.Items use detour_behaves, item_behaves, reference_behaves
 from Rattle.o3_bytes.specs.Lemmas.Lists use get_elem?-map
-from Rattle.o3_bytes.specs.Lemmas.Loading use has_bytes, keeps_pool, same_length
+from Rattle.o3_bytes.specs.Lemmas.Loading use has_bytes, keeps_pol, same_length
 from Rattle.o3_bytes.specs.Lemmas.Patched use is_completed
 from Rattle.o3_bytes.specs.Lemmas.Unpatched use NamesNoAddress, stays_written
 from Rattle.o3_bytes.specs.Lines use
-    Line, Referent, item, item_of, place_in, pool, pool_byte, pool_header, referent_of, symbol
-from Rattle.o3_bytes.specs.Relocated use Relocated, label_address, line_address, pool_address
+    Line, Referent, item, item_of, place_in, pol, pol_byte, pol_header, referent_of, symbol
+from Rattle.o3_bytes.specs.Relocated use Relocated, label_address, line_address, pol_address
 from Rattle.o3_interface.specs.Compiled use X86
 from Rattle.object.specs.Code use Code
 from Rattle.x64_asm.types use Item
@@ -33,7 +33,7 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
   sized = same_length it linked is_loaded.detours entry
 
   abbrev place : Referent → ℕ
-  place = place_in linked (pool_address it entry)
+  place = place_in linked (pol_address it entry)
 
   -- Where a line begins, from the function's start.
   abbrev offset : ℕ → ℕ
@@ -45,10 +45,10 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
         is_loaded.has_text
 
   line_is_inside : (i : ℕ) → offset i ≤ length bytes
-  line_is_inside i = omega (it.is_assembled.inside i, it.pool_follows, it.pool_fits, sized)
+  line_is_inside i = omega (it.is_assembled.inside i, it.pol_follows, it.pol_fits, sized)
 
   label_is_inside : (label : ℕ) → it.piece.label label - it.piece.at ≤ length bytes
-  label_is_inside label = omega (it.is_assembled.labels label, it.pool_follows, it.pool_fits, sized)
+  label_is_inside label = omega (it.is_assembled.labels label, it.pol_follows, it.pol_fits, sized)
 
   line_is_at : (i : ℕ) → entry + offset i ≡ line_address it entry i
   line_is_at i = omega (it.is_assembled.inside i)
@@ -59,7 +59,7 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
 
   place_is_low : (referent : Referent) → place referent < 2 ^ 47
   place_is_low (symbol name) = omega (linked.has_symbol name, linked.in_user_space)
-  place_is_low pool = omega (it.pool_fits, loaded.is_low, sized)
+  place_is_low pol = omega (it.pol_fits, loaded.is_low, sized)
 
   abbrev Does : (i : ℕ) → Line → Type 0
   Does i =
@@ -109,24 +109,24 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code} (it : Relocated l
   line_does i (item own) found = item_does i own found tt
   line_does i line found = reference_does i line _ found refl
 
-  has_pool : (i : ℕ)
+  has_pol : (i : ℕ)
       → i < 8 * length constants
       → HasConstant x86.machine x86.setting.image
-          (place pool + pool_header + i)
-          (pool_byte constants i)
-  has_pool i is_index = elim it.has_header [
+          (place pol + pol_header + i)
+          (pol_byte constants i)
+  has_pol i is_index = elim it.has_header [
     | inl has_header ↦
-        let found = loaded.each (it.pool_start + i) (omega (it.pool_fits, sized)) in
-        let moved : place pool + pool_header + i ≡ entry + (it.pool_start + i) = omega in
+        let found = loaded.each (it.pol_start + i) (omega (it.pol_fits, sized)) in
+        let moved : place pol + pol_header + i ≡ entry + (it.pol_start + i) = omega in
         rw moved
-          (found.0 ∙ ap some (keeps_pool it linked is_loaded.detours entry i is_index), found.1)
+          (found.0 ∙ ap some (keeps_pol it linked is_loaded.detours entry i is_index), found.1)
     | inr is_empty ↦ absurd (omega (ap length is_empty.0))
   ]
 
-  pool_is_low : place pool + pool_header + 8 * length constants < 2 ^ 47
-  pool_is_low =
-      let fits : entry + it.pool_start + 8 * length constants < 2 ^ 47 =
-        omega (it.pool_fits, loaded.is_low, sized) in
+  pol_is_low : place pol + pol_header + 8 * length constants < 2 ^ 47
+  pol_is_low =
+      let fits : entry + it.pol_start + 8 * length constants < 2 ^ 47 =
+        omega (it.pol_fits, loaded.is_low, sized) in
       elim it.has_header [ inl has_header ↦ omega | inr is_empty ↦ omega (ap length is_empty.0) ]
 
 pub relocated_behaves :
@@ -136,7 +136,7 @@ pub relocated_behaves :
     → Behaves x86.machine x86.setting.image
         (line_address it entry)
         (label_address it entry)
-        (place_in linked (pool_address it entry))
+        (place_in linked (pol_address it entry))
         lines constants
 relocated_behaves it linked x86 entry is_loaded =
     let is_low = (loaded it linked x86 entry is_loaded).is_low in
@@ -146,8 +146,8 @@ relocated_behaves it linked x86 entry is_loaded =
           (omega (line_is_inside it linked x86 entry is_loaded i, it.is_assembled.inside i),
             omega (label_is_inside it linked x86 entry is_loaded i, it.has_labels i));
       are_near = λ first second. omega only (it.is_assembled.labels first, it.has_labels first,
-          it.has_labels second, it.pool_follows, it.is_small);
+          it.has_labels second, it.pol_follows, it.is_small);
       places_are_low = place_is_low it linked x86 entry is_loaded;
-      has_pool = has_pool it linked x86 entry is_loaded;
-      pool_is_low = pool_is_low it linked x86 entry is_loaded;
+      has_pol = has_pol it linked x86 entry is_loaded;
+      pol_is_low = pol_is_low it linked x86 entry is_loaded;
     }

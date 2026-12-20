@@ -13,22 +13,22 @@ from RattleDenotation.Program use enter
 from RattleDenotation.Sha256 use round
 from RattleGuarantees.Guarantee use main_call
 from RattleLanguage.MemoryOp use map_pages
-from RattleLanguage.Syntax use Body, Function, Statement, loop, skip, type_overflow, user_abort, ◌⨾◌
+from RattleLanguage.Syntax use Body, Function, Statement, lop, skip, type_overflow, user_abort, ◌⨾◌
 from RattleLanguage.Types use scalar
 from RattleLanguage.Value use Pointer, Value
 from RattleMachine.Machine use
     State, Step, StepBy, aborted, halted, halts, moves, pauses, running, schedules
-from RattleMachine.Thread use Thread, ThreadStep, at_node, calls, chooses, new_thread, reserves
+from RattleMachine.Thread use Thread, ThreadStep, at_node, calls, choses, new_thread, reserves
 from RattleMachineTests.Run use placement
 from RattleMachineTests.Script use Script, no_scripts, scripted_enter, tree_of
-from RattleMirOptimizer.Proofs.Programs.Theorem use source_of
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
+from RattleMirOptimizer.Profs.Programs.Theorem use source_of
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
 from RattleMirOptimizerTests.Examples use byte_type, function_of, just_seven, with_helper
 from RattleMirOptimizerTests.Returning use nothing_hangs, on_linux, showing, some_config, untouched
-from RattleTrees.Node use choose, fin, op
-from RattleTrees.Proofs.Tree use iterate_unfold, node-bind, pure-bind, root-node
-from RattleTrees.Tree use iterate, node, pure, root, ◌>>=◌
-from std.Bool use cond, false, false≢true, true
+from RattleTrees.Node use chose, fin, op
+from RattleTrees.Profs.Tree use iterate_unfold, node-bind, pure-bind, rot-node
+from RattleTrees.Tree use iterate, node, pure, rot, ◌>>=◌
+from std.Bol use cond, false, false≢true, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, ◌⊎◌
 from std.Option use Option
@@ -47,21 +47,21 @@ mod _ (code : List (ℕ × Function)) where
   by_main {thread} step = schedules [ thread ] untouched 0 thread refl refl step
 
   -- `main` has been called. It will reserve its frame, and then be at `n`.
-  abbrev pub entered : Root Value → Thread
+  abbrev pub entered : Rot Value → Thread
   entered n = at_node (op (inl (reserve for_frame)) λ _. node n) [ pure ]
 
-  mod _ (n : Root Value)
+  mod _ (n : Rot Value)
       (is : enter (on_linux code) (main_call 0) ≡ reserving true for_frame (node n)) where
     abbrev pub calling_main :
         Step (on_linux code) (alone (new_thread (main_call 0))) (alone (entered n))
     calling_main = by_main (moves (
           subst (λ m. ThreadStep (on_linux code) (new_thread (main_call 0)) (at_node m [ pure ]))
-            (ap root is ∙ root-node _) (calls (main_call 0) pure [])))
+            (ap rot is ∙ rot-node _) (calls (main_call 0) pure [])))
 
     abbrev pub reserving_frame :
         Step (on_linux code) (alone (entered n)) (alone (at_node n [ pure ]))
     reserving_frame = by_main (moves (
-          subst (λ m. ThreadStep (on_linux code) (entered n) (at_node m [ pure ])) (root-node n)
+          subst (λ m. ThreadStep (on_linux code) (entered n) (at_node m [ pure ])) (rot-node n)
             (reserves for_frame (λ _. node n) [ pure ])))
 
     may_spin :
@@ -116,7 +116,7 @@ mod _ (code : List (ℕ × Function)) where
         λ _. omega only (refl {a = time}), omega only (refl {a = time}));
   } ∣₁
     where
-      last : Root Value
+      last : Rot Value
       last = op (inl (abort user_abort)) next
 
       state_at : ℕ → State
@@ -138,13 +138,13 @@ mod _ (code : List (ℕ × Function)) where
   by_its_script =
       sym ((scripted_enter (on_linux code) (no_scripts (on_linux code)) (main_call 0)).denotes tt)
 
--- ## An inliner that adds an endless loop
+-- ## An inliner that adds an endless lop
 
-abbrev pub looping : List (ℕ × Function)
-looping = with_helper byte_type (function_of [] [] (loop skip ⨾ just_seven))
+abbrev pub loping : List (ℕ × Function)
+loping = with_helper byte_type (function_of [] [] (lop skip ⨾ just_seven))
 
 pub record Spins {A : Type 0} (code : Code A) : Type 0 where
-  pub out : code ≡ node (choose (fin 0) λ _. code)
+  pub out : code ≡ node (chose (fin 0) λ _. code)
 
 pub spins_first : {A B : Type 0} (code : Code A) (k : A → Code B) → Spins code → Spins (code >>= k)
 spins_first _ k it = record { out = (λ i. it.out i >>= k) ∙ node-bind _ k }
@@ -157,14 +157,14 @@ pub spins_round :
 spins_round a f p = record {
   out =
       iterate_unfold f a
-      ∙ (λ i. p i >>= RattleTrees.Proofs.Tree.again f)
-      ∙ pure-bind (inl a) (RattleTrees.Proofs.Tree.again f);
+      ∙ (λ i. p i >>= RattleTrees.Profs.Tree.again f)
+      ∙ pure-bind (inl a) (RattleTrees.Profs.Tree.again f);
 }
 
 abbrev pub spinning_before : Body → Code Value
 spinning_before rest =
-    let f = function_of [] [] (loop skip ⨾ rest) in
-    or_fault (context_of (on_linux looping).declarations f []) >>= λ context.
+    let f = function_of [] [] (lop skip ⨾ rest) in
+    or_fault (context_of (on_linux loping).declarations f []) >>= λ context.
     cond (goes_on context f [] (scalar byte_type))
       (or_fault (check_result context f (scalar byte_type)) >>= λ _. run_function context f [])
       (aborting type_overflow)
@@ -185,15 +185,15 @@ pub may_spin_at_once : (code : List (ℕ × Function)) (tree : Code Value)
     → Spins tree
     → Allows (usual code) nothing_hangs (showing Status.running)
 may_spin_at_once code tree enters endless =
-    may_spin code (choose (fin 0) λ _. tree) (enters ∙ ap (reserving true for_frame) endless.out) (
+    may_spin code (chose (fin 0) λ _. tree) (enters ∙ ap (reserving true for_frame) endless.out) (
       subst
         (λ m.
-          ThreadStep (on_linux code) (at_node (choose (fin 0) λ _. tree) [ pure ])
+          ThreadStep (on_linux code) (at_node (chose (fin 0) λ _. tree) [ pure ])
             (at_node m [ pure ]))
-        (ap root endless.out ∙ root-node _) (chooses (fin 0) (λ _. tree) [ pure ] (0, omega)))
+        (ap rot endless.out ∙ rot-node _) (choses (fin 0) (λ _. tree) [ pure ] (0, omega)))
 
-pub target_spins : Allows (usual looping) nothing_hangs (showing Status.running)
-target_spins = may_spin_at_once looping spinning refl spins
+pub target_spins : Allows (usual loping) nothing_hangs (showing Status.running)
+target_spins = may_spin_at_once loping spinning refl spins
 
 -- ## An inliner that adds a panic
 
@@ -205,7 +205,7 @@ target_panics = may_panic panicking _ (by_its_script panicking)
 
 -- ## A sleeper asks for nothing. In `wait(..); helper()`, the helper maps a page.
 
-abbrev asleep_at : Root Value → State
+abbrev asleep_at : Rot Value → State
 asleep_at n =
     running [ at_node n [ pure ] ]
       (record untouched { sleepers = [ record { thread = 0; address = 8; has_timeout = false } ] })

@@ -16,15 +16,15 @@ from RattleSep.Ghost {𝓁} use apart, each_mono, each_out
 from RattleSep.Memory {𝓁} use byte_agree, byte_join, byte_split
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Shapes use either_way
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, comm, drop_emp, first, forget, itself,
     mono, rotate, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use Machine, byte_at
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use [], ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌≡◌
 
@@ -32,11 +32,11 @@ from std.Path use ap, refl, subst, sym, ◌≡◌
 pub ap_at : {A B : Type 0} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
 ap_at f e = ap f e
 
-abbrev pub mixed : (ℕ → Bool) → Bytes → Bytes → Bytes
+abbrev pub mixed : (ℕ → Bol) → Bytes → Bytes → Bytes
 mixed mask a b i = cond (mask i) (a i) (b i)
 
 pub mixed_are_bytes :
-    (mask : ℕ → Bool) (a b : Bytes) → AreBytes a → AreBytes b → AreBytes (mixed mask a b)
+    (mask : ℕ → Bol) (a b : Bytes) → AreBytes a → AreBytes b → AreBytes (mixed mask a b)
 mixed_are_bytes mask a b p q i =
     either_way (λ x. RattleLanguage.Layout.Scalars.is_byte x ≡ true) (mask i) (a i) (b i) (λ _. p i)
       λ _. q i
@@ -92,17 +92,17 @@ mod _ ⦃R : Resources⦄ where
 
   -- ---- Masks
 
-  abbrev pub masked : ℕ → (ℕ → Bool) → (ℕ → Assertion) → Assertion
+  abbrev pub masked : ℕ → (ℕ → Bol) → (ℕ → Assertion) → Assertion
   masked n mask P = each_below n λ i. cond (mask i) (P i) emp
 
-  pub if_true : {b : Bool} (P : Assertion) → b ≡ true → cond b P emp ⊢ P
+  pub if_true : {b : Bol} (P : Assertion) → b ≡ true → cond b P emp ⊢ P
   if_true P = along λ t. cond t P emp
 
-  pub if_wanted : (b : Bool) (Q P : Assertion) → (b ≡ true → Q ⊢ P) → Q ⊢ cond b P emp
+  pub if_wanted : (b : Bol) (Q P : Assertion) → (b ≡ true → Q ⊢ P) → Q ⊢ cond b P emp
   if_wanted true Q P h = h refl
   if_wanted false Q P h = forget
 
-  one_parted : (P : Assertion) (m a b : Bool)
+  one_parted : (P : Assertion) (m a b : Bol)
       → (a && b) ≡ false
       → ((a || b) ≡ true → m ≡ true)
       → cond m P emp ⊢ cond a P emp ∗ cond b P emp
@@ -111,7 +111,7 @@ mod _ ⦃R : Resources⦄ where
   one_parted P m false true apart inside = if_true P (inside refl) ⨾ add_emp
   one_parted P m false false apart inside = forget ⨾ add_emp
 
-  pub masked_parted : (n : ℕ) (P : ℕ → Assertion) (mask a b : ℕ → Bool)
+  pub masked_parted : (n : ℕ) (P : ℕ → Assertion) (mask a b : ℕ → Bol)
       → ((i : ℕ) → (a i && b i) ≡ false)
       → ((i : ℕ) → (a i || b i) ≡ true → mask i ≡ true)
       → masked n mask P ⊢ masked n a P ∗ masked n b P
@@ -153,12 +153,12 @@ mod _ ⦃R : Resources⦄ where
       ⨾ each_append (end_of r) (n - end_of r) Q
       ⨾ along {x = end_of r + (n - end_of r)} {y = n} (λ m. each_below m Q) omega
 
-  one_merged : (Φ : Byte → Assertion) (x y : Byte) (a b : Bool)
+  one_merged : (Φ : Byte → Assertion) (x y : Byte) (a b : Bol)
       → cond a (Φ x) emp ∗ cond b (Φ y) emp ⊢ cond (a || b) (Φ (cond a x y)) emp
   one_merged Φ x y true b = first _
   one_merged Φ x y false b = second _
 
-  pub masked_merged : (n : ℕ) (Φ : ℕ → Byte → Assertion) (a b : ℕ → Bool) (x y : Bytes)
+  pub masked_merged : (n : ℕ) (Φ : ℕ → Byte → Assertion) (a b : ℕ → Bol) (x y : Bytes)
       → masked n a (λ i. Φ i (x i)) ∗ masked n b (λ i. Φ i (y i))
         ⊢ masked n (λ i. a i || b i) λ i. Φ i (mixed a x y i)
   masked_merged n Φ a b x y = each_merged _ _ _ _ λ i _. one_merged (Φ i) (x i) (y i) (a i) (b i)
@@ -167,7 +167,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   abbrev pub byte_of : (ℕ → Share) → Pointer → ℕ → Byte → Assertion
   byte_of shares p i = byte_at (shares i) (offset_by p i)
 
-  abbrev pub some_bytes : (ℕ → Bool) → (ℕ → Share) → Pointer → (size : ℕ) → Bytes → Assertion
+  abbrev pub some_bytes : (ℕ → Bol) → (ℕ → Share) → Pointer → (size : ℕ) → Bytes → Assertion
   some_bytes mask shares p size b = masked size mask λ i. byte_of shares p i (b i)
 
   pub same_bytes : (s t : ℕ → Share) (p : Pointer) (size : ℕ) (a b : Bytes)
@@ -238,12 +238,12 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   abbrev pub thinned : Range → (ℕ → Share) → ℕ → Share
   thinned r shares i = cond (in_range r i) (half (shares i)) (shares i)
 
-  thin_one : (q : Share) (p : Pointer) (x : Byte) (b : Bool)
+  thin_one : (q : Share) (p : Pointer) (x : Byte) (b : Bol)
       → byte_at q p x ⊢ byte_at (cond b (half q) q) p x ∗ cond b (byte_at (half q) p x) emp
   thin_one q p x true = byte_split _ _ _
   thin_one q p x false = alone
 
-  thicken_one : (q : Share) (p : Pointer) (x y : Byte) (b : Bool)
+  thicken_one : (q : Share) (p : Pointer) (x y : Byte) (b : Bol)
       → byte_at (cond b (half q) q) p x ∗ cond b (byte_at (half q) p y) emp ⊢ byte_at q p x
   thicken_one q p x y true = byte_rejoin q p x y
   thicken_one q p x y false = first _

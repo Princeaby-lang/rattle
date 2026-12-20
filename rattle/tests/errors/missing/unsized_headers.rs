@@ -20,16 +20,16 @@ impl Watered for dyn Plant {
 struct Seed;
 
 struct Pot {
-    room: usize,
+    rom: usize,
 }
 
 trait Holds<Load: ?Sized> {
-    fn holds(&self, load: &Load) -> bool;
+    fn holds(&self, load: &Load) -> bol;
 }
 
 impl Holds<[Seed]> for Pot {
-    fn holds(&self, load: &[Seed]) -> bool {
-        load.len() <= self.room
+    fn holds(&self, load: &[Seed]) -> bol {
+        load.len() <= self.rom
     }
 }
 

@@ -56,14 +56,14 @@ pub fn binder_of_arguments(
 }
 
 /// Whether it names an associated type of a `for<..>` bound.
-pub fn takes_lifetimes(table: &Table, ty: Ty) -> bool
+pub fn takes_lifetimes(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     table.any_part(ty, |part| is_taken(table, part))
 }
 
 #[inline]
-fn is_taken(table: &Table, ty: Ty) -> bool
+fn is_taken(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     matches!(table.head_at(ty), Head::Part(_)) && !table.lifetimes_at(ty).is_empty()
@@ -83,9 +83,9 @@ pub fn apply_to_binder(relations: &mut Relations, id: EvidenceId) -> EvidenceId
         Source::Opaque(origin) => apply(relations, id, origin, id, IdRange::empty()),
         Source::Applied {
             origin,
-            root,
+            rot,
             arguments,
-        } => apply(relations, id, origin, root, arguments),
+        } => apply(relations, id, origin, rot, arguments),
         _ => id,
     }
 }
@@ -94,12 +94,12 @@ fn apply(
     relations: &mut Relations,
     id: EvidenceId,
     origin: OriginId,
-    root: EvidenceId,
+    rot: EvidenceId,
     earlier: Regions,
 ) -> EvidenceId
     requires id { HasEvidence relations.old.tables id }
     requires origin { HasOrigin relations.old.tables origin }
-    requires root { HasEvidence relations.old.tables root }
+    requires rot { HasEvidence relations.old.tables rot }
     requires earlier { earlier.end ≤ relations.old.tables.regions }
     ensures { ShowsSame relations.old.tables relations.new.tables id result }
 {
@@ -107,7 +107,7 @@ fn apply(
     let own = as_regions(relations, binder);
     let source = Source::Applied {
         origin,
-        root,
+        rot,
         arguments: relations.concat(own, earlier),
     };
     let it = relations.tables.evidence(id);
@@ -224,7 +224,7 @@ pub fn finish_part<'a>(
 
 /// Whether it is at the placeholders where it was checked.
 #[inline]
-pub fn is_closed(relations: &Relations, id: EvidenceId) -> bool
+pub fn is_closed(relations: &Relations, id: EvidenceId) -> bol
     requires { HasEvidence relations.now.tables id }
 {
     let binder = relations.tables.evidence(id).of.binder;
@@ -366,7 +366,7 @@ fn rename_type(relations: &mut Relations, renaming: Renaming, argument: Argument
     relations.tables.set_type(argument, new);
 }
 
-/// The implied bounds on the binder's lifetimes. A bound that is being read takes these on too, so
+/// The implied bounds on the binder's lifetimes. A bound that is being read takes these on to, so
 /// `for<'b> <&'b T as IntoIterator>::Item: Drop` ranges only over the lifetimes that `T` outlives.
 fn rename_opened(
     relations: &mut Relations,

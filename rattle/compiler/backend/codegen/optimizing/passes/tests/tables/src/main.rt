@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A switch in a loop that only picks numbers becomes a load.
+//! A switch in a lop that only picks numbers becomes a load.
 
 use ids::{At, Case, Class, Label, Run};
 use machine::{Size, Width};
@@ -23,27 +23,27 @@ const END: usize = 3;
 const DEFAULT: usize = 4;
 
 fn main() {
-    let mut all = o3_worker::zeroed::tables().expect("room for the tables");
+    let mut all = o3_worker::zeroed::tables().expect("rom for the tables");
     let tables = &mut all.passes;
     let dense = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-    let pool = pool_of(&sums(&dense, 0xFFFF), tables);
-    expect("a table has a row for each key", pool == Some(6));
+    let pol = pol_of(&sums(&dense, 0xFFFF), tables);
+    expect("a table has a row for each key", pol == Some(6));
     expect("no jump table is left", jumps(tables.back.allocated) == 0);
 
-    let pool = pool_of(&sums(&[1, 3, 7, 12], 15), tables);
-    expect("a small key has a row for each value", pool == Some(8));
-    expect("only the loop tests", branches(tables.back.allocated) <= 2);
+    let pol = pol_of(&sums(&[1, 3, 7, 12], 15), tables);
+    expect("a small key has a row for each value", pol == Some(8));
+    expect("only the lop tests", branches(tables.back.allocated) <= 2);
 
     let signed = [
         0xFFFA, 0xFFFB, 0xFFFC, 0xFFFD, 0xFFFE, 0xFFFF, 0, 1, 2, 3, 4, 5,
     ];
-    let pool = pool_of(&sums(&signed, 0xFFFF), tables);
-    expect("keys on both sides of 0 share a table", pool == Some(6));
+    let pol = pol_of(&sums(&signed, 0xFFFF), tables);
+    expect("keys on both sides of 0 share a table", pol == Some(6));
 
     let mut gaps = sums(&[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], 0xFFFF);
     gaps.blocks[DEFAULT].term = gaps.blocks[END].term;
-    let pool = pool_of(&gaps, tables);
-    expect("gaps that leave the loop are masked", pool == Some(12));
+    let pol = pol_of(&gaps, tables);
+    expect("gaps that leave the lop are masked", pol == Some(12));
     expect(
         "and no jump table is left",
         jumps(tables.back.allocated) == 0,
@@ -150,10 +150,10 @@ fn number(bits: u64) -> Operand {
     Operand::Imm { bits }
 }
 
-/// How many words the pool has.
-fn pool_of(graph: &Graph, tables: &mut Tables) -> Option<usize> {
-    let pool = run(graph, Options::usual(), tables).ok()?;
-    Some(pool.len())
+/// How many words the pol has.
+fn pol_of(graph: &Graph, tables: &mut Tables) -> Option<usize> {
+    let pol = run(graph, Options::usual(), tables).ok()?;
+    Some(pol.len())
 }
 
 fn jumps(f: &Func) -> usize {
@@ -172,7 +172,7 @@ fn branches(f: &Func) -> usize {
     count
 }
 
-fn expect(claim: &str, holds: bool) {
+fn expect(claim: &str, holds: bol) {
     assert!(holds, "{}", claim);
     println!("ok: {}", claim);
 }

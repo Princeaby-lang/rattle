@@ -21,14 +21,14 @@ structure Interface where
   Request : Type
   Reply : Request → Type
   /-- Others may have written buffers of the thread that awaits a reply to the request. `input` is
-  what the call now finds in the data that it reads (`Pin.isLooseInput`). No reply follows. -/
+  what the call now finds in the data that it reads (`Pin.isLoseInput`). No reply follows. -/
   changed : Request → (input : List Byte) → Request
   /-- What the kernel tells the world. -/
   Notice : Type
   /-- What the world does unasked. -/
   Act : Type
   /-- The acts that the model covers. Nothing is claimed after any other. -/
-  modelled : Act → Bool
+  modelled : Act → Bol
   /-- How a run ends. -/
   Status : Type
   /-- What a thread may load in place of its program. -/
@@ -36,7 +36,7 @@ structure Interface where
   /-- What the specification leaves to the kernel. -/
   Choice : Type
   Answer : Choice → Type
-  allows : (c : Choice) → Answer c → Bool
+  allows : (c : Choice) → Answer c → Bol
 
 /-- What RDTSC and RDTSCP read, and what RDRAND and RDSEED draw from. -/
 inductive SampleSource | tsc | random

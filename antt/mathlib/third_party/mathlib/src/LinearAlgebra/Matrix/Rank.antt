@@ -383,7 +383,7 @@ mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use fold
   pub from mathlib.Logic.Function.Basic.Surjective use to_Subsingleton
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Group.Units.Defs use IsUnit
   pub from mathlib.Algebra.Group.Monoid use one-mul
   pub from mathlib.LinearAlgebra.Dimension.Basic use rank-Subsingleton
@@ -699,7 +699,7 @@ pub mod Matrix where
         q : A.val *ₘ (A ⁻¹).val ≡ 𝟙
         q = sym (Units.val-mul A (A ⁻¹)) ∙ ap (λ u. u.val) (mul-inv_cancel A) ∙ Units.val-one
 
-    pub rank_of_IsUnit : (A : Matrix n n R) (h : Root.IsUnit A) → rank A ≡ Fintype.card n
+    pub rank_of_IsUnit : (A : Matrix n n R) (h : Rot.IsUnit A) → rank A ≡ Fintype.card n
     unfolding IsUnitᵖ
     rank_of_IsUnit A h = obtain (out_ex h) λ u hu. rw (← out_eq hu) (rank-unit u)
 
@@ -782,10 +782,10 @@ pub mod Matrix where
 
     -- Right multiplying by an invertible matrix does not change the rank
     pub rank-mul-eq_left_of_IsUnit-det :
-        ⦃dn : DecidableEq n⦄ (A : Matrix n n R) (B : Matrix m n R) (hA : Root.IsUnit (det A))
+        ⦃dn : DecidableEq n⦄ (A : Matrix n n R) (B : Matrix m n R) (hA : Rot.IsUnit (det A))
         → rank (B *ₘ A) ≡ rank B
     rank-mul-eq_left_of_IsUnit-det A B hA =
-        rank-mul-eq_left_of_det-mem-non_zero_divisors A B (Root.IsUnit.mem-non_zero_divisors hA)
+        rank-mul-eq_left_of_det-mem-non_zero_divisors A B (Rot.IsUnit.mem-non_zero_divisors hA)
 
     pub rank-mul-eq_right_of_det-mem-non_zero_divisors :
         ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ (A : Matrix m m R) (B : Matrix m n R)
@@ -810,10 +810,10 @@ pub mod Matrix where
     -- Left multiplying by an invertible matrix does not change the rank
     pub rank-mul-eq_right_of_IsUnit-det :
         ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ (A : Matrix m m R) (B : Matrix m n R)
-        (hA : Root.IsUnit (det A))
+        (hA : Rot.IsUnit (det A))
         → rank (A *ₘ B) ≡ rank B
     rank-mul-eq_right_of_IsUnit-det A B hA =
-        rank-mul-eq_right_of_det-mem-non_zero_divisors A B (Root.IsUnit.mem-non_zero_divisors hA)
+        rank-mul-eq_right_of_det-mem-non_zero_divisors A B (Rot.IsUnit.mem-non_zero_divisors hA)
 
     pub rank-mul-eq_right_of_IsLowerTriangular :
         ⦃domR : IsDomain R⦄ ⦃ftm : Fintype m⦄ ⦃om : LinearOrder m⦄ (A : Matrix m m R)
@@ -1038,7 +1038,7 @@ pub mod Matrix where
                       (ite-eq_right {c = a.0 ≡ᵖ i} {h = classical} (λ he. ha (Subtype.ext (dec he)))
                           {α = R},
                         zero-mul {M₀ = R} _),
-                ite-eq_left {c = i ≡ᵖ i} {h = classical} in_refl {α = R}, Root.one-mul {M = R} _))
+                ite-eq_left {c = i ≡ᵖ i} {h = classical} in_refl {α = R}, Rot.one-mul {M = R} _))
           λ hi.
             let h0 : A i ≡ 𝟘 = Function.support-subset_iff'.0 hz i λ x. hi (dec x) in
             simp
@@ -1090,8 +1090,8 @@ pub mod Matrix where
       -- block has size equal to the rank of the matrix.
       pub exists_rank_normal_form : ⦃ftm : Fintype m⦄ ⦃dm : DecidableEq m⦄ (M : Matrix m m R)
           → ∃₃ λ (V U : Matrix m m R) (e : m ≃ Fin (rank M) ⊎ Fin (Fintype.card m - rank M)).
-            Root.IsUnit V
-            × (Root.IsUnit U × V *ₘ M *ₘ U ≡ submatrix (from_blocks 𝟙 𝟘 𝟘 𝟘) ⟦ e ⟧ ⟦ e ⟧)
+            Rot.IsUnit V
+            × (Rot.IsUnit U × V *ₘ M *ₘ U ≡ submatrix (from_blocks 𝟙 𝟘 𝟘 𝟘) ⟦ e ⟧ ⟦ e ⟧)
       unfolding Sum.elim Sum.map
       exists_rank_normal_form M =
           obtain (Pivot.exists_List-transvec-mul-diagonal-mul-List-transvec M) λ L h1.
@@ -1259,7 +1259,7 @@ pub mod Matrix where
       -- This section contains lemmas about the rank of `Matrix.transpose` and
       -- `Matrix.conj_transpose`.
       --
-      -- Unfortunately the proofs are essentially duplicated between the two; `ℚ` is a
+      -- Unfortunately the profs are essentially duplicated between the two; `ℚ` is a
       -- linearly-ordered ring but can't be a star-ordered ring, while `ℂ` is star-ordered but not
       -- linearly ordered. The transpose case for `ℂ` is not proved here.
 
@@ -1469,7 +1469,7 @@ pub mod Matrix where
   rank-vec_mul_vec {K} {m} {n} ⦃ftn⦄ w v =
       Nontriviality.Subsingleton-or-Nontrivial_elim {α = K}
         (λ hs.
-          le_of_le_of_eq (LinearMap.rank-le-domain _) (Root.rank-Subsingleton K (n → K) ⦃ssR = hs⦄))
+          le_of_le_of_eq (LinearMap.rank-le-domain _) (Rot.rank-Subsingleton K (n → K) ⦃ssR = hs⦄))
         λ hn.
           let instance ia = comm_ring_strong_rank_condition K ⦃ntR = hn⦄ in
           let e : ⟦ to_lin' {R = K} {m = m} {n = n} ⟧ (vec_mul_vec w v)

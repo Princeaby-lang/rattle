@@ -14,7 +14,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::Debug;
 
-/// A small generator of its own, so that a seed means the same walk on every machine and toolchain.
+/// A small generator of its own, so that a seed means the same walk on every machine and tolchain.
 struct Rng(u64);
 
 impl Rng {
@@ -29,7 +29,7 @@ impl Rng {
         (self.next() >> 11) as usize % n
     }
 
-    fn one_in(&mut self, n: usize) -> bool {
+    fn one_in(&mut self, n: usize) -> bol {
         self.below(n) == 0
     }
 }
@@ -111,7 +111,7 @@ impl<'a> Seat<'a> {
     /// published before the first task's arena was opened.) What an arena holds it reads, and may
     /// build on. Under a seal the driver does not hold what is in the region: it adds final things,
     /// which name final things only.
-    fn holds<H>(&self, made: &Made<H>, table: Option<usize>) -> bool {
+    fn holds<H>(&self, made: &Made<H>, table: Option<usize>) -> bol {
         match (made.maker, self.makes, table) {
             (Maker::Final, Maker::Task(_), Some(table)) => {
                 made.end <= self.snapshot.expect("a task's arena has one")[table]
@@ -122,13 +122,13 @@ impl<'a> Seat<'a> {
     }
 
     /// Whether the arena in this seat reads the thing: what it holds, and under a seal the region.
-    fn reads<H>(&self, made: &Made<H>, table: Option<usize>) -> bool {
+    fn reads<H>(&self, made: &Made<H>, table: Option<usize>) -> bol {
         self.holds(made, table) || self.sealed == Some(made.maker)
     }
 
     /// [`Seat::holds`] for a run to build a node over. An EMPTY scratch run names nothing, so it is
     /// never stale: whoever made it, any node that is itself scratch may be built over it.
-    fn holds_run<R>(&self, run: &Made<R>, table: usize, empty: bool) -> bool {
+    fn holds_run<R>(&self, run: &Made<R>, table: usize, empty: bol) -> bol {
         if empty && run.maker != Maker::Final {
             self.makes != Maker::Final
         } else {
@@ -191,7 +191,7 @@ impl Run {
         })
     }
 
-    fn is_scratch(self) -> bool {
+    fn is_scratch(self) -> bol {
         match self {
             Run::Fields(r) => r.is_scratch(),
             Run::LevelArgs(r) => r.is_scratch(),
@@ -217,7 +217,7 @@ struct Model {
     refusals: u64,
     /// how often each kind of call was answered, and how often refused
     seen: std::collections::BTreeMap<String, [u64; 2]>,
-    /// how many definitions the door admitted as they were built, and how many as copies of what
+    /// how many definitions the dor admitted as they were built, and how many as copies of what
     /// was built in a region
     admitted: [u64; 2],
     serial: u64,
@@ -248,7 +248,7 @@ impl Model {
         &mut self,
         what: &str,
         seat: Seat,
-        allowed: bool,
+        allowed: bol,
         call: impl FnOnce() -> R,
     ) -> Option<R> {
         self.judge(what, seat.makes, allowed, outcome(call))
@@ -260,7 +260,7 @@ impl Model {
         &mut self,
         what: &str,
         makes: Maker,
-        allowed: bool,
+        allowed: bol,
         result: Result<R, Box<dyn Any + Send>>,
     ) -> Option<R> {
         self.calls += 1;
@@ -426,7 +426,7 @@ impl Model {
         }
     }
 
-    fn holds_term(&self, seat: Seat, t: TmId) -> bool {
+    fn holds_term(&self, seat: Seat, t: TmId) -> bol {
         seat.holds(&self.terms[self.place[&t]].made, Some(NODES))
     }
 
@@ -617,11 +617,11 @@ impl Model {
     }
 
     /// Adds `node`, which is over a run of `terms`. The arena must hold the run (`held`). The DRIVER
-    /// then holds the terms too, and the walk fails if it ever does not. A task's arena can hold a
+    /// then holds the terms to, and the walk fails if it ever does not. A task's arena can hold a
     /// published run and not yet the terms it names: reading those is what it is then refused. It is
     /// added twice, with a third node that names both, so that a `keep` of the third
     /// meets one run under two nodes.
-    fn add_over(&mut self, what: &str, seat: Seat, node: Tm, held: bool, terms: &[TmId]) {
+    fn add_over(&mut self, what: &str, seat: Seat, node: Tm, held: bol, terms: &[TmId]) {
         let depth = 1 + self.depth(terms);
         if depth >= DEEPEST {
             return;
@@ -684,7 +684,7 @@ impl Model {
         keeping: Keeping,
         ts: &Terms,
         result: Result<Vec<(TmId, TmId)>, Box<dyn Any + Send>>,
-    ) -> bool {
+    ) -> bol {
         let Keeping {
             given,
             held,
@@ -724,8 +724,8 @@ impl Model {
     /// A type and a body to submit. With them, what they say, if the driver reads both: final
     /// ones, and ones of its region, which it can copy. One time in four they are `Type 1` and
     /// `Type 0`, newly built, which is admitted. Otherwise they are drawn at random.
-    fn roots(&mut self, rng: &mut Rng, driver: Seat) -> ([TmId; 2], Option<[u64; 2]>) {
-        let roots = if rng.one_in(4) {
+    fn rots(&mut self, rng: &mut Rng, driver: Seat) -> ([TmId; 2], Option<[u64; 2]>) {
+        let rots = if rng.one_in(4) {
             [1, 0].map(|n| {
                 let node = Tm::Type(self.levels[n].0.handle);
                 let t = driver.ts.add(node);
@@ -736,18 +736,18 @@ impl Model {
             [0, 1].map(|_| self.terms[self.some_term(rng, driver)].made.handle)
         };
         let read =
-            (roots.iter()).all(|t| driver.reads(&self.terms[self.place[t]].made, Some(NODES)));
-        let said = read.then(|| roots.map(|t| meaning(driver.ts, t, &mut HashMap::new())));
-        (roots, said)
+            (rots.iter()).all(|t| driver.reads(&self.terms[self.place[t]].made, Some(NODES)));
+        let said = read.then(|| rots.map(|t| meaning(driver.ts, t, &mut HashMap::new())));
+        (rots, said)
     }
 
-    /// Submits `ty` and `body` at the session's door, with no region open. The door takes them if
+    /// Submits `ty` and `body` at the session's dor, with no region open. The dor takes them if
     /// they are final (`said` is then what they say, or what they are copies of says), and what it
     /// installs says the same. `way` is the place in [`Model::admitted`] to count it in.
-    fn submit(&mut self, g: &mut Globals, roots: [TmId; 2], said: Option<[u64; 2]>, way: usize) {
+    fn submit(&mut self, g: &mut Globals, rots: [TmId; 2], said: Option<[u64; 2]>, way: usize) {
         self.serial += 1;
         let name = format!("d{}", self.serial);
-        let result = outcome(|| g.add_definition(&name, &[], roots[0], roots[1]));
+        let result = outcome(|| g.add_definition(&name, &[], rots[0], rots[1]));
         // (a node that the wire has no bytes for is a panic, and nothing is installed)
         if matches!(&result, Err(it) if words(&**it).contains("the kernel does not answer")) {
             return;
@@ -763,13 +763,13 @@ impl Model {
         }
     }
 
-    /// A definition that a door has admitted says what the caller gave the door.
+    /// A definition that a dor has admitted says what the caller gave the dor.
     fn installed(&self, g: &Globals, d: DefId, said: Option<[u64; 2]>) {
         let d = g.def(d).expect("it was admitted");
-        let roots = [d.ty, d.body.term().expect("it was given a body")];
+        let rots = [d.ty, d.body.term().expect("it was given a body")];
         self.agrees(
             said,
-            roots.map(|t| meaning(g.terms(), t, &mut HashMap::new())),
+            rots.map(|t| meaning(g.terms(), t, &mut HashMap::new())),
         );
     }
 }
@@ -779,7 +779,7 @@ struct Keeping {
     given: Vec<TmId>,
     /// for the call to rewrite
     held: Vec<TmId>,
-    allowed: bool,
+    allowed: bol,
     /// what each scratch term that the given ones reach says
     said: HashMap<TmId, u64>,
     lengths: [usize; 4],
@@ -790,7 +790,7 @@ struct Keeping {
 
 /// The place of a run in `all`: one time in six any, otherwise one that the seat holds, if a few
 /// draws find one. Lately made ones come more often.
-fn some_run<R, E>(rng: &mut Rng, all: &[(Made<R>, E)], held: impl Fn(&Made<R>) -> bool) -> usize {
+fn some_run<R, E>(rng: &mut Rng, all: &[(Made<R>, E)], held: impl Fn(&Made<R>) -> bol) -> usize {
     let n = all.len();
     let any = rng.one_in(6);
     let mut draw = || {
@@ -888,16 +888,16 @@ fn random_walk(seed: u64, calls: u64) -> (u64, u64) {
                 g.discard_open_terms();
                 g.terms().settle();
             }
-            // the session's door
+            // the session's dor
             3..=8 => {
-                let (roots, said) = model.roots(rng, driver);
-                model.submit(&mut g, roots, said, 0);
+                let (rots, said) = model.rots(rng, driver);
+                model.submit(&mut g, rots, said, 0);
             }
             9 => model.universe(rng, &g, Maker::Final),
             // the region, until its guard ends
             10..=14 => {
                 let region = Maker::Region(serial);
-                // a keep that ended the guard, and what its roots said if they are to be submitted
+                // a keep that ended the guard, and what its rots said if they are to be submitted
                 let mut ended_by = None;
                 {
                     let g: &Globals = &g;
@@ -919,8 +919,8 @@ fn random_walk(seed: u64, calls: u64) -> (u64, u64) {
                                 ended_by = Some((keeping, result, None));
                             }
                             2 | 3 => {
-                                let (roots, said) = model.roots(rng, driver);
-                                let mut keeping = model.before_a_keep(driver, roots.to_vec());
+                                let (rots, said) = model.rots(rng, driver);
+                                let mut keeping = model.before_a_keep(driver, rots.to_vec());
                                 let result = outcome(|| keep(driver.ts, open, &mut keeping.held));
                                 ended_by = Some((keeping, result, Some(said)));
                             }

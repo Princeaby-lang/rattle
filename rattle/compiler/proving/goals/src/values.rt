@@ -9,9 +9,9 @@ use mir::{Constant, Constants, Declaration, PackedDeclaration, Static, Ty};
 use quote::{quote_index, quote_ty, quote_wide};
 use statements::{Form, Library, Scope, Summaries, Value, list, logic, take_from, tuple_id};
 use std::collections::{BTreeMap, BTreeSet};
-use types::{Access, ClosedItems, DataRef, Head, HeadRef, KindRef, LangItem, Origin, ProofView};
+use types::{Access, ClosedItems, DataRef, Head, HeadRef, KindRef, LangItem, Origin, ProfView};
 
-/// The proof of a table's static has a term for each.
+/// The prof of a table's static has a term for each.
 const MAX_READ_AGGREGATES: usize = 256;
 
 #[derive(Clone, Copy)]
@@ -65,7 +65,7 @@ impl<'a> Values<'a> {
         models.pop()
     }
 
-    /// Each comes before its own parts, which are in reverse. There are none if they are too many.
+    /// Each comes before its own parts, which are in reverse. There are none if they are to many.
     fn parts_of(self, id: ItemId, value: Constant<'a>) -> Option<Vec<Part>> {
         let (mut parts, mut pending) = (Vec::new(), vec![(id, value)]);
         let mut allowed = limits::MAX_PROVED_ELEMENTS;
@@ -133,7 +133,7 @@ impl<'a> Values<'a> {
 
     /// Whether a table's static can be proved to hold this value, which has a model. So far it may have no
     /// invariant but a string's, and no type with further levels.
-    pub fn is_readable(self, id: ItemId) -> bool {
+    pub fn is_readable(self, id: ItemId) -> bol {
         self.check_readable(id).is_some()
     }
 
@@ -161,7 +161,7 @@ impl<'a> Values<'a> {
         Some(())
     }
 
-    fn has_any_value(self, data: ItemId) -> Option<bool> {
+    fn has_any_value(self, data: ItemId) -> Option<bol> {
         let item = self.items.find(data)?;
         let is_free = self.summaries.of_type(data).is_none()
             || self.is_string(data)
@@ -305,12 +305,12 @@ impl<'a> Values<'a> {
         Some(())
     }
 
-    pub(crate) fn is_string(self, id: ItemId) -> bool {
+    pub(crate) fn is_string(self, id: ItemId) -> bol {
         let items = self.items.get();
         items.lang(LangItem::RefStr) == Some(id) || items.lang(LangItem::RefCStr) == Some(id)
     }
 
-    fn is_plain_data(self, id: ItemId, field_count: usize) -> bool {
+    fn is_plain_data(self, id: ItemId, field_count: usize) -> bol {
         match self.items.find(id).map(|it| it.kind()) {
             Some(KindRef::Type(it)) => self.is_its_fields(it),
             _ => id == tuple_id(field_count),
@@ -318,8 +318,8 @@ impl<'a> Values<'a> {
     }
 
     /// A recursive type isn't, since reading its model doesn't compute.
-    fn is_its_fields(self, data: DataRef<'_>) -> bool {
-        data.get().proof_view() != ProofView::Custom
+    fn is_its_fields(self, data: DataRef<'_>) -> bol {
+        data.get().prof_view() != ProfView::Custom
             && data.get().origin() == Origin::Written
             && statements::has_ownership(data.item())
             && !statements::has_recursive_reader(self.summaries, data)
@@ -346,12 +346,12 @@ fn only_integer(fields: &mut Constants<'_>) -> Option<(Ty, u128)> {
     }
 }
 
-fn is_number(value: &Value<'_>, number: usize) -> bool {
+fn is_number(value: &Value<'_>, number: usize) -> bol {
     matches!(value.form(), Form::Other(HeadRef::Plain(Head::Number(it))) if *it == number as u64)
 }
 
 /// MIR doesn't say whether an `isize` with 32 significant bits is negative.
-fn is_plain(ty: Ty, bits: u128) -> bool {
+fn is_plain(ty: Ty, bits: u128) -> bol {
     match ty {
         Ty::RawPointer | Ty::NonNull | Ty::Term(_) => false,
         Ty::Isize => bits >> 31 != 1,

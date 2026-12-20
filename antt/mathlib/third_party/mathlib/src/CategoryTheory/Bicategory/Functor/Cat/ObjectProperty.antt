@@ -85,7 +85,7 @@ mod Quiver where
       Hom-cast_right_unitor_map_id
   unfoldable pub from mathlib.CategoryTheory.Category.Cat.Quiver use Hom-cast_cat
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.ObjectProperty.Basic use ObjectProperty
   pub from mathlib.Prelude.Base use mere
 
@@ -105,7 +105,7 @@ pub mod Pseudofunctor where
   pub record ObjectProperty {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} {B : Type ℓ₁} ⦃bicB : Bicategory {ℓ₁, ℓ₂, ℓ₃} B⦄
       (F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})) : Type (ℓ₁ ⊔ ℓ₄) where
     -- A property of objects in the category `F.obj X` for all `X : B`.
-    pub prop : (X : B) → Root.ObjectProperty ((Cat.str (F.obj X)) ˢᵗ)
+    pub prop : (X : B) → Rot.ObjectProperty ((Cat.str (F.obj X)) ˢᵗ)
 
   pub mod ObjectProperty where
     instance pub coded {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
@@ -120,11 +120,11 @@ pub mod Pseudofunctor where
       -- the full subcategory of `F.obj X` consisting of the objects satisfying the
       -- property `P`.
       abbrev pub Obj : (P : ObjectProperty F) (X : B) → Type ℓ₄
-      Obj P X = Root.ObjectProperty.FullSubcategory (Cat.str (F.obj X)) (P.prop X)
+      Obj P X = Rot.ObjectProperty.FullSubcategory (Cat.str (F.obj X)) (P.prop X)
 
       pub mod Obj where
         abbrev pub coded : {P : ObjectProperty {ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅} F} {X : B} → Coded (Obj P X)
-        coded = Root.ObjectProperty.FullSubcategory.coded
+        coded = Rot.ObjectProperty.FullSubcategory.coded
 
     -- If `P` is a property of objects for a pseudofunctor `F` to `Cat`,
     -- this is the condition that `P` is preserved by the application of the functors `F.map`.
@@ -149,7 +149,7 @@ pub mod Pseudofunctor where
 
         instance pub mere :
             {P : ObjectProperty {ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅} F} → Mere (IsClosedUnderMapObj P)
-        mere = Root.mere λ x _ _. x
+        mere = Rot.mere λ x _ _. x
 
     from IsClosedUnderMapObj use
         encodes as IsClosedUnderMapObj-encodes, mere as IsClosedUnderMapObj-mere
@@ -180,7 +180,7 @@ pub mod Pseudofunctor where
         ⦃bicB : Bicategory {ℓ₁, ℓ₂, ℓ₃} B⦄ {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})}
         (P : ObjectProperty {ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅} F) : Type (ℓ₁ ⊔ ℓ₄ ⊔ ℓ₅) where
       pub is_closed_under_isomorphisms :
-          (X : B) → Root.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X)
+          (X : B) → Rot.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X)
 
     abbrev pub IsClosedUnderIsomorphismsᵖ {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
         {B : Type ℓ₁} ⦃bicB : Bicategory {ℓ₁, ℓ₂, ℓ₃} B⦄
@@ -202,7 +202,7 @@ pub mod Pseudofunctor where
           {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})}
           {P : ObjectProperty {ℓ₁, ℓ₂, ℓ₃, ℓ₄, ℓ₅} F}
           (is_closed_under_isomorphisms : (X : B)
-            → Root.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X))
+            → Rot.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X))
           → IsClosedUnderIsomorphisms P
       mk is_closed_under_isomorphisms = record {
         is_closed_under_isomorphisms = is_closed_under_isomorphisms;
@@ -214,7 +214,7 @@ pub mod Pseudofunctor where
         {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})} where
       pub IsClosedUnderIsomorphisms-is_closed_under_isomorphisms :
           {P : ObjectProperty F} ⦃i : IsClosedUnderIsomorphisms P⦄ (X : B)
-          → Root.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X)
+          → Rot.ObjectProperty.IsClosedUnderIsomorphisms (Cat.str (F.obj X)) (P.prop X)
       IsClosedUnderIsomorphisms-is_closed_under_isomorphisms ⦃i⦄ = i.is_closed_under_isomorphisms
 
       -- Given a property `P` of objects for `F : Pseudofunctor B Cat` and a morphism `f : X ⟶ Y` in
@@ -226,8 +226,8 @@ pub mod Pseudofunctor where
           → FullSubcategoryᶜ (Cat.str (F.obj X)) (P.prop X)
             ⥤ FullSubcategoryᶜ (Cat.str (F.obj Y)) (P.prop Y)
       map P ⦃cumoP⦄ {X} {Y} f =
-          Root.ObjectProperty.lift (P.prop Y)
-            (Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X)
+          Rot.ObjectProperty.lift (P.prop Y)
+            (Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X)
               ⋙ (⇓ (F.to_prefunctor $q f)).to_functor)
             λ M. cumoP.map_obj' X Y M.obj M.property' f
 
@@ -255,9 +255,9 @@ pub mod Pseudofunctor where
     map₂ {F} P {X} {Y} α =
         Functor.FullyFaithful-preimage
           (Functor.FullyFaithful.whiskering_right
-            (Root.ObjectProperty.fully_faithful_ι (Cat.str (F.obj Y)) (P.prop Y))
+            (Rot.ObjectProperty.fully_faithful_ι (Cat.str (F.obj Y)) (P.prop Y))
             (FullSubcategoryᶜ (Cat.str (F.obj X)) (P.prop X)))
-          (Functor.whisker_left (Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
+          (Functor.whisker_left (Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
             (⇓ (F.to_prelax_functor_struct $₂ α)).to_nat_trans)
 
     pub map₂-app-hom {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
@@ -274,21 +274,21 @@ pub mod Pseudofunctor where
         {α : Type ℓ₁} ⦃bicα : Bicategory {ℓ₁, ℓ₂, ℓ₃} α⦄
         {a : Pseudofunctor bicα (Cat.bicategory {ℓ₄, ℓ₅})} {b : ObjectProperty a}
         ⦃cumob : IsClosedUnderMapObj b⦄ {c : α}
-        (x : Root.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c)
+        (x : Rot.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c)
             ⋙ (⇓ (a.to_prefunctor $q 𝟙ᵇ⟨ bicα ⟩ c)).to_functor
-          ≅ᶠ Root.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c)
+          ≅ᶠ Rot.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c)
             ⋙ (⇓ (𝟙ᵇ⟨ Cat.bicategory ⟩ (a.obj c))).to_functor)
         → ((Functor.whiskering_right
                 (FullSubcategoryᶜ (Cat.str (a.obj c)) (b.prop c))
                 (FullSubcategoryᶜ (Cat.str (a.obj c)) (b.prop c))
                 (Cat.str (a.obj c))).obj
-              (Root.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c))).obj
+              (Rot.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c))).obj
             (map b (𝟙ᵇ⟨ bicα ⟩ c))
           ≅ᶠ ((Functor.whiskering_right
                   (FullSubcategoryᶜ (Cat.str (a.obj c)) (b.prop c))
                   (FullSubcategoryᶜ (Cat.str (a.obj c)) (b.prop c))
                   (Cat.str (a.obj c))).obj
-                (Root.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c))).obj
+                (Rot.ObjectProperty.ι (Cat.str (a.obj c)) (b.prop c))).obj
               (𝟭 (FullSubcategoryᶜ (Cat.str (a.obj c)) (b.prop c)))
     unfolding Bundled-α CategoryStruct-id
     map_id-cast x = x
@@ -302,10 +302,10 @@ pub mod Pseudofunctor where
     map_id {F} P ⦃cumoP⦄ X =
         Functor.FullyFaithful.preimage_iso
           (Functor.FullyFaithful.whiskering_right
-            (Root.ObjectProperty.fully_faithful_ι (Cat.str (F.obj X)) (P.prop X))
+            (Rot.ObjectProperty.fully_faithful_ι (Cat.str (F.obj X)) (P.prop X))
             (FullSubcategoryᶜ (Cat.str (F.obj X)) (P.prop X)))
           (map_id-cast ⦃cumob = cumoP⦄ (
-            Functor.iso_whisker_left (Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
+            Functor.iso_whisker_left (Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
               (Cat.Hom.to_nat_iso (F.map_id X))))
 
     unfoldable abbrev pub map_id-hom-app-cast {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
@@ -325,7 +325,7 @@ pub mod Pseudofunctor where
         {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})} (P : ObjectProperty F)
         ⦃cumoP : IsClosedUnderMapObj P⦄ {X : B} (M : Obj P X)
         → (⇓ (map_id P X).hom).app M
-          ≡ Root.ObjectProperty.hom_mk (
+          ≡ Rot.ObjectProperty.hom_mk (
               map_id-hom-app-cast {b = P} {d = M} ((⇓ (⇓ (F.map_id X).hom).to_nat_trans).app M.obj))
     unfolding Cat.Hom.to_nat_iso Functor.FullyFaithful.whiskering_right map_id map_id-cast
         map_id-hom-app-cast
@@ -348,7 +348,7 @@ pub mod Pseudofunctor where
         {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})} (P : ObjectProperty F)
         ⦃cumoP : IsClosedUnderMapObj P⦄ {X : B} (M : Obj P X)
         → (⇓ (map_id P X).inv).app M
-          ≡ Root.ObjectProperty.hom_mk (
+          ≡ Rot.ObjectProperty.hom_mk (
               map_id-inv-app-cast {b = P} {d = M} ((⇓ (⇓ (F.map_id X).inv).to_nat_trans).app M.obj))
     unfolding Cat.Hom.to_nat_iso Functor.FullyFaithful.whiskering_right map_id Quiver.Hom-cast_obj
     map_id-inv-app P M = refl
@@ -358,21 +358,21 @@ pub mod Pseudofunctor where
         {a₁ : Pseudofunctor bicα (Cat.bicategory {ℓ₄, ℓ₅})} {a₂ : ObjectProperty a₁}
         ⦃cumoa₂ : IsClosedUnderMapObj a₂⦄ {a₃ a₄ a₅ : α} {a₆ : a₃ ⟶ᵇ⟨ bicα ⟩ a₄}
         {a₇ : a₄ ⟶ᵇ⟨ bicα ⟩ a₅}
-        (x : Root.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃)
+        (x : Rot.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃)
             ⋙ (⇓ (a₁.to_prefunctor $q (a₆ ≫ᵇ⟨ bicα ⟩ a₇))).to_functor
-          ≅ᶠ Root.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃)
+          ≅ᶠ Rot.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃)
             ⋙ (⇓ (a₁.to_prefunctor $q a₆ ≫ᵇ⟨ Cat.bicategory ⟩ a₁.to_prefunctor $q a₇)).to_functor)
         → ((Functor.whiskering_right
                 (FullSubcategoryᶜ (Cat.str (a₁.obj a₃)) (a₂.prop a₃))
                 (FullSubcategoryᶜ (Cat.str (a₁.obj a₅)) (a₂.prop a₅))
                 (Cat.str (a₁.obj a₅))).obj
-              (Root.ObjectProperty.ι (Cat.str (a₁.obj a₅)) (a₂.prop a₅))).obj
+              (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₅)) (a₂.prop a₅))).obj
             (map a₂ (a₆ ≫ᵇ⟨ bicα ⟩ a₇))
           ≅ᶠ ((Functor.whiskering_right
                   (FullSubcategoryᶜ (Cat.str (a₁.obj a₃)) (a₂.prop a₃))
                   (FullSubcategoryᶜ (Cat.str (a₁.obj a₅)) (a₂.prop a₅))
                   (Cat.str (a₁.obj a₅))).obj
-                (Root.ObjectProperty.ι (Cat.str (a₁.obj a₅)) (a₂.prop a₅))).obj
+                (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₅)) (a₂.prop a₅))).obj
               (map a₂ a₆ ⋙ map a₂ a₇)
     unfolding Bundled-α CategoryStruct-comp
     map_comp-cast x = x
@@ -386,10 +386,10 @@ pub mod Pseudofunctor where
     map_comp {F} P ⦃cumoP⦄ {X} {Z} f g =
         Functor.FullyFaithful.preimage_iso
           (Functor.FullyFaithful.whiskering_right
-            (Root.ObjectProperty.fully_faithful_ι (Cat.str (F.obj Z)) (P.prop Z))
+            (Rot.ObjectProperty.fully_faithful_ι (Cat.str (F.obj Z)) (P.prop Z))
             (FullSubcategoryᶜ (Cat.str (F.obj X)) (P.prop X)))
           (map_comp-cast ⦃cumoa₂ = cumoP⦄ {a₆ = f} {a₇ = g} (
-            Functor.iso_whisker_left (Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
+            Functor.iso_whisker_left (Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))
               (Cat.Hom.to_nat_iso (Pseudofunctor-map_comp F f g))))
 
     unfoldable abbrev pub map_comp-hom-app-cast {ℓ₁ ℓ₂ ℓ₃ ℓ₄ ℓ₅} :
@@ -412,7 +412,7 @@ pub mod Pseudofunctor where
         ⦃cumoP : IsClosedUnderMapObj P⦄ {X Y Z : B} (f : X ⟶ᵇ⟨ bicB ⟩ Y) (g : Y ⟶ᵇ⟨ bicB ⟩ Z)
         (M : Obj P X)
         → (⇓ (map_comp P f g).hom).app M
-          ≡ Root.ObjectProperty.hom_mk (
+          ≡ Rot.ObjectProperty.hom_mk (
               map_comp-hom-app-cast ⦃cumoa₂ = cumoP⦄ {a₈ = M}
                 ((⇓ (⇓ (Pseudofunctor-map_comp F f g).hom).to_nat_trans).app M.obj))
     unfolding Cat.Hom.to_nat_iso Functor.FullyFaithful.whiskering_right map_comp map_comp-cast
@@ -438,7 +438,7 @@ pub mod Pseudofunctor where
         ⦃cumoP : IsClosedUnderMapObj P⦄ {X Y Z : B} (f : X ⟶ᵇ⟨ bicB ⟩ Y) (g : Y ⟶ᵇ⟨ bicB ⟩ Z)
         (M : Obj P X)
         → (⇓ (map_comp P f g).inv).app M
-          ≡ Root.ObjectProperty.hom_mk (
+          ≡ Rot.ObjectProperty.hom_mk (
               map_comp-inv-app-cast ⦃cumoa₂ = cumoP⦄ {a₈ = M}
                 ((⇓ (⇓ (Pseudofunctor-map_comp F f g).inv).to_nat_trans).app M.obj))
     unfolding Cat.Hom.to_nat_iso Functor.FullyFaithful.whiskering_right map_comp map_comp-cast
@@ -690,7 +690,7 @@ pub mod Pseudofunctor where
             NatTrans.ext' ⦃cC = Bundled.α-coded {s = s a}⦄ ⦃𝒞 = Cat.str (s a)⦄
               ⦃cD = Bundled.α-coded {s = s b}⦄ ⦃𝒟 = Cat.str (s b)⦄
               (fun_ext λ X.
-                Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
+                Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
                   ⦃𝒞 = Cat.str (F.obj b)⦄ (P.prop b)
                   (rw (Category.comp-id ⦃c_obj = Bundled.α-coded⦄ ⦃i = Cat.str (F.obj b)⦄) (
                     map₂-app-hom ⦃cB = cB⦄ P (λᵇ⟨ bicB ⟩ f).hom X
@@ -728,7 +728,7 @@ pub mod Pseudofunctor where
       fullsubcategory-map₂_right_unitor a b f = in_eq (Cat.Hom₂.ext (NatTrans.ext' (
             fun_ext λ X.
               unfold Cat.whisker_left-app-cast in
-              Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
+              Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
                 ⦃𝒞 = Cat.str (F.obj b)⦄ (P.prop b)
                 (map₂-app-hom ⦃cB = cB⦄ P (ρᵇ⟨ bicB ⟩ f).hom X
                   ∙ map₂_right_unitor_app ⦃cB = cB⦄ F f X.obj
@@ -762,7 +762,7 @@ pub mod Pseudofunctor where
                   NatTrans.ext' ⦃cC = Bundled.α-coded {s = C a}⦄ ⦃𝒞 = Cat.str (C a)⦄
                     ⦃cD = Bundled.α-coded {s = C b}⦄ ⦃𝒟 = Cat.str (C b)⦄
                     (fun_ext λ X.
-                      Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
+                      Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
                         ⦃𝒞 = Cat.str (F.obj b)⦄ (P.prop b)
                         (rw (map₂-app-hom ⦃cB = cB⦄ P (𝟙₂⟨◌⟩ bicB f) X,
                           PrelaxFunctor.map₂-id ⦃cB = cB⦄ ⦃cC = Cat.coded⦄ F.to_prelax_functor
@@ -773,7 +773,7 @@ pub mod Pseudofunctor where
                   NatTrans.ext' ⦃cC = Bundled.α-coded {s = C a}⦄ ⦃𝒞 = Cat.str (C a)⦄
                     ⦃cD = Bundled.α-coded {s = C b}⦄ ⦃𝒟 = Cat.str (C b)⦄
                     (fun_ext λ X.
-                      Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
+                      Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj b}⦄
                         ⦃𝒞 = Cat.str (F.obj b)⦄ (P.prop b)
                         (rw (map₂-app-hom ⦃cB = cB⦄ P (◌≫◌ ⦃catC = _⦄ η θ) X,
                           PrelaxFunctor.map₂-comp ⦃cB = cB⦄ ⦃cC = Cat.coded⦄ F.to_prelax_functor η
@@ -800,7 +800,7 @@ pub mod Pseudofunctor where
                     NatTrans.ext' ⦃cC = Bundled.α-coded {s = C a}⦄ ⦃𝒞 = Cat.str (C a)⦄
                       ⦃cD = Bundled.α-coded {s = C c}⦄ ⦃𝒟 = Cat.str (C c)⦄
                       (fun_ext λ X.
-                        Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj c}⦄
+                        Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj c}⦄
                           ⦃𝒞 = Cat.str (F.obj c)⦄ (P.prop c)
                           (rw (map₂-app-hom ⦃cB = cB⦄ P (f ◁ᵇ η) X,
                               map₂-whisker_left_app ⦃cB = cB⦄ F f η X.obj,
@@ -819,7 +819,7 @@ pub mod Pseudofunctor where
                     NatTrans.ext' ⦃cC = Bundled.α-coded {s = C a}⦄ ⦃𝒞 = Cat.str (C a)⦄
                       ⦃cD = Bundled.α-coded {s = C c}⦄ ⦃𝒟 = Cat.str (C c)⦄
                       (fun_ext λ X.
-                        Root.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj c}⦄
+                        Rot.ObjectProperty.hom_ext ⦃cC = Bundled.α-coded {s = F.obj c}⦄
                           ⦃𝒞 = Cat.str (F.obj c)⦄ (P.prop c)
                           (rw (map₂-app-hom ⦃cB = cB⦄ P (η ▷ᵇ h) X,
                               map₂-whisker_right_app ⦃cB = cB⦄ F η h X.obj,
@@ -946,22 +946,22 @@ pub mod Pseudofunctor where
               ⇑ {F = (fullsubcategory a₂).obj a₄ ⟶ᵇ⟨ Cat.bicategory ⟩ a₁.obj a₄} (
                 Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory {b = a₂}
-                    (Root.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
+                    (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
           ≅ᵇ⟨ Cat.bicategory ⟩
             (fullsubcategory a₂).to_prefunctor $q a₅
             ≫ᵇ⟨ Cat.bicategory ⟩
               ⇑ (Cat.Hom.of_functor (
                 Functor.cast_fullsubcategory {b = a₂}
-                  (Root.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄)))))
+                  (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄)))))
         → (fullsubcategory a₂).to_prefunctor $q a₅
             ≫ᵇ⟨ Cat.bicategory ⟩
               ⇑ (Cat.Hom.of_functor (
                 Functor.cast_fullsubcategory {b = a₂}
-                  (Root.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
+                  (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
           ≅ᵇ⟨ Cat.bicategory ⟩
             ⇑ (Cat.Hom.of_functor (
               Functor.cast_fullsubcategory {b = a₂}
-                (Root.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃))))
+                (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₃)) (a₂.prop a₃))))
             ≫ᵇ⟨ Cat.bicategory ⟩ a₁.to_prefunctor $q a₅
     unfolding Bundled-α CategoryStruct-comp
     ι-cast_naturality_iso x = x
@@ -973,24 +973,24 @@ pub mod Pseudofunctor where
           → (fullsubcategory P).to_prelax_functor_struct $₂ η
                 ▷ᵇ ⇑ (Cat.Hom.of_functor (
                     Functor.cast_fullsubcategory {b = P}
-                      (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))
+                      (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))
               ≫ (ι-cast_naturality_iso ⦃cumoa₂ = cumoP⦄ (
                   Iso.refl (Homᶜ Cat.bicategory ((fullsubcategory P).obj a) (F.obj b)) (
                     (fullsubcategory P).to_prefunctor $q g
                     ≫ᵇ⟨ Cat.bicategory ⟩
                       ⇑ (Cat.Hom.of_functor (
                         Functor.cast_fullsubcategory {b = P}
-                          (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))))).hom
+                          (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))))).hom
             ≐ (ι-cast_naturality_iso ⦃cumoa₂ = cumoP⦄ (
                 Iso.refl (Homᶜ Cat.bicategory ((fullsubcategory P).obj a) (F.obj b)) (
                   (fullsubcategory P).to_prefunctor $q f
                   ≫ᵇ⟨ Cat.bicategory ⟩
                     ⇑ (Cat.Hom.of_functor (
                       Functor.cast_fullsubcategory {b = P}
-                        (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))))).hom
+                        (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))))).hom
               ≫ ⇑ (Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory {b = P}
-                    (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
+                    (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
                 ◁ᵇ F.to_prelax_functor_struct $₂ η
       unfolding Functor.FullyFaithful.whiskering_right map₂
       ι-naturality_naturality _ b _ _ η =
@@ -1012,23 +1012,23 @@ pub mod Pseudofunctor where
                   ≫ᵇ⟨ Cat.bicategory {ℓ₄, ℓ₅} ⟩
                     ⇑ (Cat.Hom.of_functor (
                       Functor.cast_fullsubcategory ⦃bicα = bicB⦄ {b = P} {c = a}
-                        (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))))).hom
+                        (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))))).hom
               ≫ ⇑ (Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory ⦃bicα = bicB⦄ {b = P} {c = a}
-                    (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
+                    (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
                 ◁ᵇ (F.map_id a).hom
             ≐ ((fullsubcategory P).map_id a).hom
                 ▷ᵇ ⇑ (Cat.Hom.of_functor (
                     Functor.cast_fullsubcategory ⦃bicα = bicB⦄ {b = P} {c = a}
-                      (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
+                      (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a))))
               ≫ (λᵇ⟨ Cat.bicategory {ℓ₄, ℓ₅} ⟩ (
                   ⇑ (Cat.Hom.of_functor (
                     Functor.cast_fullsubcategory ⦃bicα = bicB⦄ {b = P} {c = a}
-                      (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))))).hom
+                      (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))))).hom
               ≫ (ρᵇ⟨ Cat.bicategory {ℓ₄, ℓ₅} ⟩ (
                   ⇑ (Cat.Hom.of_functor (
                     Functor.cast_fullsubcategory ⦃bicα = bicB⦄ {b = P} {c = a}
-                      (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))))).inv
+                      (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))))).inv
       unfolding Cat.Hom.iso_mk Cat.Hom.to_nat_iso Functor.FullyFaithful.whiskering_right
           NatTrans.to_cat_hom₂ map_id
       ι-naturality_id a = in_eq (Cat.Hom₂.ext (NatTrans.ext' (
@@ -1045,10 +1045,10 @@ pub mod Pseudofunctor where
             let to_prefunctor₁ = fullsubcategory₁.to_prefunctor in
             let of_functor₁ = Cat.Hom.of_functor (
               Functor.cast_fullsubcategory {b = P}
-                (Root.ObjectProperty.ι (Cat.str (F.obj c)) (P.prop c))) in
+                (Rot.ObjectProperty.ι (Cat.str (F.obj c)) (P.prop c))) in
             let incl_a = ⇑ (Cat.Hom.of_functor (
                 Functor.cast_fullsubcategory {b = P}
-                  (Root.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))) in
+                  (Rot.ObjectProperty.ι (Cat.str (F.obj a)) (P.prop a)))) in
             (ι-cast_naturality_iso ⦃cumoa₂ = cumoP⦄ (
                 Iso.refl
                   (Homᶜ Cat.bicategory obj₂ (F.obj c))
@@ -1065,7 +1065,7 @@ pub mod Pseudofunctor where
                         (map_g ≫ᵇ⟨ Cat.bicategory ⟩ ⇑ of_functor₁))).hom
                 ≫ let of_functor₂ = Cat.Hom.of_functor (
                     Functor.cast_fullsubcategory {b = P}
-                      (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))) in
+                      (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))) in
                   (αᵇ⟨ Cat.bicategory ⟩ map_f (⇑ of_functor₂) (F.to_prefunctor $q g)).inv
                   ≫ (ι-cast_naturality_iso ⦃cumoa₂ = cumoP⦄ (
                       Iso.refl
@@ -1083,7 +1083,7 @@ pub mod Pseudofunctor where
                   fullsubcategory-cast_map_comp_iso map_comp-hom-app-cast ι-cast_naturality_iso in
                 let s1_x =
                   (Functor.cast_fullsubcategory ⦃cα = cB⦄ ⦃cumob = cumoP⦄ (
-                      Root.ObjectProperty.ι ⦃cC = Bundled.α-coded {s = F.obj a}⦄ (Cat.str (F.obj a))
+                      Rot.ObjectProperty.ι ⦃cC = Bundled.α-coded {s = F.obj a}⦄ (Cat.str (F.obj a))
                         (P.prop a))).obj
                     X in
                 gen ⦃cD = Bundled.α-coded {s = F.obj c}⦄ ⦃𝒟 = Cat.str (F.obj c)⦄
@@ -1092,7 +1092,7 @@ pub mod Pseudofunctor where
                   ((F.to_prefunctor $q f).out.to_functor.obj s1_x)
                   ((Pseudofunctor-map_comp F f g).hom.out.to_nat_trans.out.app s1_x)
                   ((Functor.cast_fullsubcategory ⦃cα = cB⦄ ⦃cumob = cumoP⦄ (
-                      Root.ObjectProperty.ι ⦃cC = Bundled.α-coded {s = F.obj c}⦄ (Cat.str (F.obj c))
+                      Rot.ObjectProperty.ι ⦃cC = Bundled.α-coded {s = F.obj c}⦄ (Cat.str (F.obj c))
                         (P.prop c)))
                     $₁ (Pseudofunctor-map_comp (fullsubcategory ⦃cB = cB⦄ P) f
                           g).hom.out.to_nat_trans.out.app
@@ -1118,14 +1118,14 @@ pub mod Pseudofunctor where
       ι = record {
         app = λ X. ⇑ (Cat.Hom.of_functor (
               Functor.cast_fullsubcategory {b = P}
-                (Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))));
+                (Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X))));
         naturality = λ a b f. ι-cast_naturality_iso ⦃cumoa₂ = cumoP⦄ (
             Iso.refl (Homᶜ Cat.bicategory ((fullsubcategory P).obj a) (F.obj b)) (
               (fullsubcategory P).to_prefunctor $q f
               ≫ᵇ⟨ Cat.bicategory ⟩
                 ⇑ (Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory {b = P}
-                    (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))));
+                    (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b))))));
         naturality_naturality' = enc ι-naturality_naturality;
         naturality_id' = ι-naturality_id;
         naturality_comp' = ι-naturality_comp;
@@ -1145,7 +1145,7 @@ pub mod Pseudofunctor where
         {F : Pseudofunctor bicB (Cat.bicategory {ℓ₄, ℓ₅})} (P : ObjectProperty F)
         ⦃cumoP : IsClosedUnderMapObj P⦄ (X : B)
         → ι-app-to_functor-cast {b = P} (⇓ ((ι P).app X)).to_functor
-          ≡ Root.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X)
+          ≡ Rot.ObjectProperty.ι (Cat.str (F.obj X)) (P.prop X)
     unfolding ι ι-app-to_functor-cast
     ι-app-to_functor P X = refl
 
@@ -1160,13 +1160,13 @@ pub mod Pseudofunctor where
               ⇑ {F = (fullsubcategory a₂).obj a₄ ⟶ᵇ⟨ Cat.bicategory ⟩ a₁.obj a₄} (
                 Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory {b = a₂}
-                    (Root.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
+                    (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
           ≅ᵇ⟨ Cat.bicategory ⟩
             (fullsubcategory a₂).to_prefunctor $q a₅
             ≫ᵇ⟨ Cat.bicategory ⟩
               ⇑ (Cat.Hom.of_functor (
                 Functor.cast_fullsubcategory {b = a₂}
-                  (Root.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
+                  (Rot.ObjectProperty.ι (Cat.str (a₁.obj a₄)) (a₂.prop a₄))))
     unfolding Bundled-α CategoryStruct-comp ι
     ι_naturality-cast x = x
 
@@ -1180,7 +1180,7 @@ pub mod Pseudofunctor where
               ≫ᵇ⟨ Cat.bicategory ⟩
                 ⇑ (Cat.Hom.of_functor (
                   Functor.cast_fullsubcategory {b = P}
-                    (Root.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b)))))
+                    (Rot.ObjectProperty.ι (Cat.str (F.obj b)) (P.prop b)))))
     unfolding ι_naturality-cast
     ι_naturality P f = refl
 

@@ -12,7 +12,7 @@ use driver::{Key, Session};
 use engine::Mode;
 use files::Disk;
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -33,7 +33,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
 
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     let (mut library, mut units) = (Vec::new(), Vec::new());
     for name in LIBRARY {
         let mut session = Session::new(
@@ -44,10 +44,10 @@ fn main() -> ExitCode {
             library.clone(),
             &units,
         );
-        let root = format!("{folder}/{name}/src/lib.rt");
-        assert!(session.load(&Disk, &root, &pool).is_ok());
+        let rot = format!("{folder}/{name}/src/lib.rt");
+        assert!(session.load(&Disk, &rot, &pol).is_ok());
 
-        let (interface, layouts) = interfaces(&mut session, &pool);
+        let (interface, layouts) = interfaces(&mut session, &pol);
         library.push(interface);
         units.push(layouts);
     }
@@ -63,8 +63,8 @@ fn main() -> ExitCode {
             &[],
         ));
     }
-    build(&library, &units, &mut crates, before.as_str(), &pool);
-    build(&library, &units, &mut crates, after.as_str(), &pool);
+    build(&library, &units, &mut crates, before.as_str(), &pol);
+    build(&library, &units, &mut crates, after.as_str(), &pol);
 
     println!("rechecked: {}", names(&crates, Pass::Check));
     println!("recompiled: {}", names(&crates, Pass::Compile));
@@ -77,7 +77,7 @@ fn build(
     units: &Vec<Arc<Unit>>,
     crates: &mut Vec<Session>,
     folder: &str,
-    pool: &Pool,
+    pol: &Pol,
 ) {
     let mut below: Option<(Interface, Arc<Unit>)> = None;
 
@@ -89,26 +89,26 @@ fn build(
         }
 
         let session = crates.get_mut(index).expect("the crate has a session");
-        let (_, root) = CRATES.get(index).copied().expect("the crate is listed");
+        let (_, rot) = CRATES.get(index).copied().expect("the crate is listed");
         // This counts as an edit, so `executed` starts again even if nothing else has changed.
         session.set_codegen_interfaces(&[]);
         session.set_interfaces(dependencies);
         session.set_codegen_interfaces(&codegen);
         assert!(
             session
-                .load(&Disk, &format!("{folder}/{root}"), pool)
+                .load(&Disk, &format!("{folder}/{rot}"), pol)
                 .is_ok()
         );
-        session.object(pool).expect("the crate compiles");
-        below = Some(interfaces(session, pool));
+        session.object(pol).expect("the crate compiles");
+        below = Some(interfaces(session, pol));
     }
 }
 
-fn interfaces(session: &mut Session, pool: &Pool) -> (Interface, Arc<Unit>) {
-    let interface = session.interface(pool).expect("the crate compiles");
+fn interfaces(session: &mut Session, pol: &Pol) -> (Interface, Arc<Unit>) {
+    let interface = session.interface(pol).expect("the crate compiles");
     (
         interface,
-        session.codegen_interface(pool).expect("the crate compiles"),
+        session.codegen_interface(pol).expect("the crate compiles"),
     )
 }
 

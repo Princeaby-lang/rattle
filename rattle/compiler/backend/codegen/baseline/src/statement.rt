@@ -79,8 +79,8 @@ pub enum After<'a, 'b> {
     LastBranch(Unbound),
     /// With the label of the block's end.
     Block(Unbound),
-    /// With the label of the loop's start.
-    Loop(Label),
+    /// With the label of the lop's start.
+    Lop(Label),
     Storage(Storage),
     Witness(Box<Outside<'a>>),
 }
@@ -112,7 +112,7 @@ impl<'a> Codegen<'a> {
     {
         let mut walk = Walk::new(body);
 
-        'parts: loop {
+        'parts: lop {
             let inner = if let Some(statement) = walk.next() {
                 if self.places && self.is_on_placed(&statement) {
                     self.in_place(scopes, statement, &mut walk)?;
@@ -175,7 +175,7 @@ impl<'a> Codegen<'a> {
         Ok(self.switch_on_variant(whole, arms, otherwise)?)
     }
 
-    fn is_on_placed(&self, statement: &Statement<'_>) -> bool {
+    fn is_on_placed(&self, statement: &Statement<'_>) -> bol {
         matches!(set_or_returned(statement), Some(local) if self.is_placed(local))
     }
 
@@ -280,7 +280,7 @@ impl<'a> Codegen<'a> {
             )?),
             Statement::Switch(value, arms, otherwise) => Ok(self.switch(value, arms, otherwise)?),
             Statement::Block(body) => Ok(self.block(scopes, body)),
-            Statement::Loop(body) => Ok(self.loop_forever(scopes, body)),
+            Statement::Lop(body) => Ok(self.lop_forever(scopes, body)),
             _ => unreachable!(),
         }
     }
@@ -310,7 +310,7 @@ impl<'a> Codegen<'a> {
                 self.bind_label(done);
                 None
             }
-            After::Loop(start) => {
+            After::Lop(start) => {
                 scopes.pop_target();
                 self.jump_to(start);
                 None
@@ -525,7 +525,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Leaves an integer's own bits in `rax`, or in `rdx:rax`, and says which.
-    fn load_any_key(&mut self, value: Operand) -> Result<bool, Refusal>
+    fn load_any_key(&mut self, value: Operand) -> Result<bol, Refusal>
         ensures emits {
             OnOk result (Emits self.old self.new (λ plan. spec.LoadAnyKey plan (operand_of value)))
         }
@@ -572,11 +572,11 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    fn loop_forever<'b>(&mut self, scopes: &mut Scopes, body: Body<'b>) -> Inner<'a, 'b>
+    fn lop_forever<'b>(&mut self, scopes: &mut Scopes, body: Body<'b>) -> Inner<'a, 'b>
         requires { CanJump scopes.old self.old }
         ensures {
             Enters scopes.old
-              (RunsStatement (Mir.loop (body_of body)) scopes.old self.old)
+              (RunsStatement (Mir.lop (body_of body)) scopes.old self.old)
               scopes.new self.new result
         }
     {
@@ -587,7 +587,7 @@ impl<'a> Codegen<'a> {
         scopes.push_target(to_start);
         Inner {
             body,
-            after: After::Loop(to_start),
+            after: After::Lop(to_start),
         }
     }
 
@@ -637,7 +637,7 @@ impl<'a> Codegen<'a> {
 }
 
 #[inline(always)]
-fn is_flat(statement: &Statement<'_>) -> bool
+fn is_flat(statement: &Statement<'_>) -> bol
     ensures { result ≡ not (has_body statement.now) }
 {
     !matches!(
@@ -647,7 +647,7 @@ fn is_flat(statement: &Statement<'_>) -> bool
             | Statement::Cond(..)
             | Statement::Switch(..)
             | Statement::Block(_)
-            | Statement::Loop(_)
+            | Statement::Lop(_)
     )
 }
 

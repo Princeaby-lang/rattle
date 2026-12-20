@@ -33,20 +33,20 @@ const FIRST_AND_THIRD: &[(&str, &str)] = &[
 
 /// What no test edits. `third.Use` rests on `second.Thm`'s theorem, whose statement is over a type of `first`.
 const FIXED: &[(&str, &str)] = &[
-    ("first/src/Lib.antt", "pub mod Code\npub mod Proof\n"),
+    ("first/src/Lib.antt", "pub mod Code\npub mod Prof\n"),
     (
-        "first/src/Proof.antt",
+        "first/src/Prof.antt",
         "pub helper {ℓ} : {A : Type ℓ} → A → A\nhelper x = x\n",
     ),
     ("second/src/Lib.antt", "pub mod Spec\npub mod Thm\n"),
     (
         "second/src/Spec.antt",
-        "pub from first.Code use Two, a, b\n\npub data Good (t : Two) : Type 0 where\n  good : Good t\n",
+        "pub from first.Code use Two, a, b\n\npub data God (t : Two) : Type 0 where\n  god : God t\n",
     ),
     ("third/src/Lib.antt", "pub mod Use\n"),
     (
         "third/src/Use.antt",
-        "from second.Thm use thm\nfrom second.Spec use Good, a\n\npub uses : Good a\nuses = thm a\n",
+        "from second.Thm use thm\nfrom second.Spec use God, a\n\npub uses : God a\nuses = thm a\n",
     ),
 ];
 
@@ -58,7 +58,7 @@ const CODE_HOLED: (&str, &str) = (
 );
 const THM_HOLED: (&str, &str) = (
     "second/src/Thm.antt",
-    "from second.Spec use Two, Good\n\nhole : (t : Two) → Good t\nhole = ?\n\npub thm : (t : Two) → Good t\nthm = hole\n",
+    "from second.Spec use Two, God\n\nhole : (t : Two) → God t\nhole = ?\n\npub thm : (t : Two) → God t\nthm = hole\n",
 );
 
 /// The same two modules, finished.
@@ -68,7 +68,7 @@ const CODE: (&str, &str) = (
 );
 const THM: (&str, &str) = (
     "second/src/Thm.antt",
-    "from second.Spec use Two, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good t\nthm t = helper good\n",
+    "from second.Spec use Two, God, god\nfrom first.Prof use helper\n\npub thm : (t : Two) → God t\nthm t = helper god\n",
 );
 
 /// A project and its cache, in a folder of one test's own that is removed when the test ends.
@@ -185,7 +185,7 @@ fn begun(tag: &str, thm_holed: (&str, &str)) -> Work {
 }
 
 /// Both of `third`'s modules come from the cache. Of the four that it reaches, the two that were edited are elaborated, and so is
-/// `first.Proof`, which nothing reached while `second.Thm` had its hole.
+/// `first.Prof`, which nothing reached while `second.Thm` had its hole.
 const THIRD_TAKEN: common::LibSummary = common::LibSummary {
     modules: 2,
     loaded: 2,
@@ -222,7 +222,7 @@ fn after_the_holes_are_filled_a_plain_check_takes_the_files_above_them() {
 fn a_module_above_a_theorem_that_was_itself_a_hole_is_elaborated_again() {
     let bare = (
         "second/src/Thm.antt",
-        "from second.Spec use Two, Good\n\npub thm : (t : Two) → Good t\nthm = ?\n",
+        "from second.Spec use Two, God\n\npub thm : (t : Two) → God t\nthm = ?\n",
     );
     let work = begun("bare", bare);
     work.write(&[CODE, THM]);
@@ -238,7 +238,7 @@ fn a_theorem_that_is_finished_at_another_type_is_refused_above() {
     let work = begun("type", THM_HOLED);
     let other = (
         "second/src/Thm.antt",
-        "from second.Spec use Two, b, Good, good\nfrom first.Proof use helper\n\npub thm : (t : Two) → Good b\nthm t = helper good\n",
+        "from second.Spec use Two, b, God, god\nfrom first.Prof use helper\n\npub thm : (t : Two) → God b\nthm t = helper god\n",
     );
     work.write(&[CODE, other]);
     let (status, told) = work.finishing_check();

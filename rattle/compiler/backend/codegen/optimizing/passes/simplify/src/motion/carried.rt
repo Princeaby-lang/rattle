@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search for a load at a loop's head of what the turn before stored, or at a join of what a
+//! The search for a load at a lop's head of what the turn before stored, or at a join of what a
 //! way in stored or loaded. The load moves to the edges into the block, and on such an edge the
 //! walk sees the word.
 
@@ -10,7 +10,7 @@ ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.simplify.specs.Bounds.Copying use PlansFit };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 pub mod shared;
@@ -32,13 +32,13 @@ struct Sum {
     by: u64,
 }
 
-/// How many moves and additions are looked through.
+/// How many moves and additions are loked through.
 const MAX_STEPS: u32 = 4;
 
 /// What `reg` holds after the first `rows` rows, from what registers held before the run. A walk
 /// that stops early answers from what they held at the row where it stopped.
 fn value_after(f: &Func, insts: Run, rows: u32, reg: Reg) -> Sum
-    requires { Good f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
+    requires { God f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
 {
     let mut sum = Sum { reg, by: 0 };
     let mut left = rows;
@@ -87,7 +87,7 @@ struct Place {
 }
 
 fn place_after(f: &Func, insts: Run, rows: u32, from: Place) -> Place
-    requires { Good f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
+    requires { God f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
 {
     let mut place = from;
     if let Some(reg) = from.base {
@@ -120,7 +120,7 @@ fn place_of(addr: Addr) -> Place {
     place
 }
 
-fn same_slot(a: Option<Reg>, b: Option<Reg>) -> bool {
+fn same_slot(a: Option<Reg>, b: Option<Reg>) -> bol {
     match a {
         None => match b {
             None => true,
@@ -133,13 +133,13 @@ fn same_slot(a: Option<Reg>, b: Option<Reg>) -> bool {
     }
 }
 
-fn same_place(a: Place, b: Place) -> bool {
+fn same_place(a: Place, b: Place) -> bol {
     same_slot(a.base, b.base) && same_slot(a.index, b.index) && a.scale == b.scale && a.by == b.by
 }
 
 /// Whether the block stores at `read`, a place in the registers as the block leaves them.
-fn stores_at(f: &Func, b: Label, width: Width, read: Place) -> bool
-    requires { Good f.now × (b.id < f.now.nblocks) }
+fn stores_at(f: &Func, b: Label, width: Width, read: Place) -> bol
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     stores_in(f, f.blocks[b.id as usize].insts, NO_ROWS, width, read)
 }
@@ -151,8 +151,8 @@ const MAX_STORE_ROWS: u32 = 128;
 
 /// Whether the run ends by storing at `read`. A store through another base, a call or a copy may
 /// overlap it, so the search stops there. Places are compared as they are before the rows `above`.
-fn stores_in(f: &Func, insts: Run, above: Run, width: Width, read: Place) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts × Within_ above f.now.ninsts }
+fn stores_in(f: &Func, insts: Run, above: Run, width: Width, read: Place) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts × Within_ above f.now.ninsts }
 {
     if insts.len > MAX_STORE_ROWS || above.len > MAX_STORE_ROWS {
         return false;
@@ -184,8 +184,8 @@ fn stores_in(f: &Func, insts: Run, above: Run, width: Width, read: Place) -> boo
 const MAX_COPY_WORDS: u32 = 4;
 
 /// Whether the rows store as many words as they load, and few.
-fn is_short_copy(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_short_copy(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut loads = 0;
     let mut stores = 0;
@@ -199,16 +199,16 @@ fn is_short_copy(f: &Func, insts: Run) -> bool
     loads == stores && loads <= MAX_COPY_WORDS
 }
 
-/// Whether a way into the block stores at `read`: a latch, if it is a loop's head, and else a short
+/// Whether a way into the block stores at `read`: a latch, if it is a lop's head, and else a short
 /// copy into the frame.
-fn some_way_stores(f: &Func, a: &Analyses, head: Label, width: Width, read: Place) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
+fn some_way_stores(f: &Func, a: &Analyses, head: Label, width: Width, read: Place) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
 {
-    let is_loop = a.loops.is_head[head.id as usize];
+    let is_lop = a.lops.is_head[head.id as usize];
     for k in 0..a.graph.npreds(head) {
         let p = a.graph.pred(head, k);
-        let suits = if is_loop {
-            a.loops.contains(&a.graph, head, p)
+        let suits = if is_lop {
+            a.lops.contains(&a.graph, head, p)
         } else {
             same_slot(read.base, None) && is_short_copy(f, f.blocks[p.id as usize].insts)
         };
@@ -220,8 +220,8 @@ fn some_way_stores(f: &Func, a: &Analyses, head: Label, width: Width, read: Plac
 }
 
 /// Whether the run's last store, or a load after it, is of the word at `at`.
-fn ends_with(f: &Func, insts: Run, width: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn ends_with(f: &Func, insts: Run, width: Width, at: Addr) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     if insts.len > MAX_STORE_ROWS {
         return false;
@@ -244,8 +244,8 @@ fn ends_with(f: &Func, insts: Run, width: Width, at: Addr) -> bool
     false
 }
 
-fn is_stored(f: &Func, insts: Run, width: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_stored(f: &Func, insts: Run, width: Width, at: Addr) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     if insts.len > MAX_STORE_ROWS {
         return false;
@@ -261,9 +261,9 @@ fn is_stored(f: &Func, insts: Run, width: Width, at: Addr) -> bool
 }
 
 /// Whether the block above the join holds the word, and the join's rows write it again, as the
-/// length in a `push` after its test for room.
-fn is_updated(f: &Func, a: &Analyses, join: Label, insts: Run, width: Width, at: Addr) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+/// length in a `push` after its test for rom.
+fn is_updated(f: &Func, a: &Analyses, join: Label, insts: Run, width: Width, at: Addr) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let above = a.dom.idom[join.id as usize % BLOCKS];
     if above.id as usize >= f.nblocks {
@@ -272,23 +272,23 @@ fn is_updated(f: &Func, a: &Analyses, join: Label, insts: Run, width: Width, at:
     ends_with(f, f.blocks[above.id as usize].insts, width, at) && is_stored(f, insts, width, at)
 }
 
-/// Which loads are looked for.
+/// Which loads are loked for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Carrying {
-    /// At a loop's head, what the turn before stored.
+    /// At a lop's head, what the turn before stored.
     Turns,
     /// At a join, what a short copy into the frame stored.
     Copies,
-    /// At a join in a loop, a word that the join updates.
+    /// At a join in a lop, a word that the join updates.
     Updates,
-    /// At an arm that several tests lead to, a word that the other arm loads too.
+    /// At an arm that several tests lead to, a word that the other arm loads to.
     Shared,
 }
 
-/// A load is looked for in this many rows.
+/// A load is loked for in this many rows.
 const MAX_ROWS: u32 = 40;
 
-fn writes(inst: &Inst, slot: Option<Reg>) -> bool {
+fn writes(inst: &Inst, slot: Option<Reg>) -> bol {
     match edit::written_by(inst) {
         Written::One { dst } => same_slot(Some(dst), slot),
         _ => false,
@@ -296,8 +296,8 @@ fn writes(inst: &Inst, slot: Option<Reg>) -> bool {
 }
 
 /// Whether none of the first `rows` rows writes a register of the place.
-fn stands(f: &Func, insts: Run, rows: u32, place: Place) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
+fn stands(f: &Func, insts: Run, rows: u32, place: Place) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts × (rows ≤ insts.len) }
 {
     for k in 0..rows {
         let inst = &f.insts[(insts.first + k) as usize];
@@ -308,7 +308,7 @@ fn stands(f: &Func, insts: Run, rows: u32, place: Place) -> bool
     true
 }
 
-/// A load of a loop's head or a join that moves to the edges into the block.
+/// A load of a lop's head or a join that moves to the edges into the block.
 #[derive(Clone, Copy)]
 pub struct Load {
     /// Its row, counted from the block's first, in a copy that has dropped each `Nop`.
@@ -351,14 +351,14 @@ impl Plans {
 
 /// The load in the block that reads what a way into it holds.
 pub fn find(f: &Func, a: &Analyses, head: Label, kind: Carrying) -> Option<Load>
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id }
 {
     load_in(f, a, head, f.blocks[head.id as usize].insts, kind)
 }
 
 /// How many rows before `row` a copy of the block keeps.
 fn kept_before(f: &Func, insts: Run, row: u32) -> u32
-    requires { Good f.now × Within_ insts f.now.ninsts × (row ≤ insts.len) }
+    requires { God f.now × Within_ insts f.now.ninsts × (row ≤ insts.len) }
 {
     let mut kept = 0u32;
     for k in 0..row {
@@ -378,9 +378,9 @@ fn is_held(
     kind: Carrying,
     width: Width,
     at: Addr,
-) -> bool
+) -> bol
     requires {
-        Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id × Within_ insts f.now.ninsts
+        God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id × Within_ insts f.now.ninsts
     }
 {
     match kind {
@@ -392,7 +392,7 @@ fn is_held(
 
 fn load_in(f: &Func, a: &Analyses, head: Label, insts: Run, kind: Carrying) -> Option<Load>
     requires {
-        Good f.now × Analyzed a.now f.now × InOrder a.now.graph head.id × Within_ insts f.now.ninsts
+        God f.now × Analyzed a.now f.now × InOrder a.now.graph head.id × Within_ insts f.now.ninsts
     }
 {
     let mut row = 0;

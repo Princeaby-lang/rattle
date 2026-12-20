@@ -7,7 +7,7 @@
 --
 -- Let `X` be a topological space and `α` a `UniformSpace`. A family of functions `F : ι → X → α` is
 -- said to be *equicontinuous at a point `x₀ : X`* when, for any entourage `U` in `α`, there is a
--- neighborhood `V` of `x₀` such that, for all `x ∈ V`, and *for all `i`*, `F i x` is `U`-close to
+-- neighborhod `V` of `x₀` such that, for all `x ∈ V`, and *for all `i`*, `F i x` is `U`-close to
 -- `F i x₀`. In other words, one has
 -- `(U : _) → U ∈ 𝓤 α → ∀ᶠ (𝓝 x₀) λ x. ∀ᵖ λ i. (F i x₀, F i x) ∈ᵖ U`. For maps between metric
 -- spaces, this corresponds to
@@ -51,7 +51,7 @@
 --
 -- ## Implementation details
 --
--- We choose to express equicontinuity as a property of indexed families of functions rather than
+-- We chose to express equicontinuity as a property of indexed families of functions rather than
 -- sets of functions for the following reasons:
 -- - it is really easy to express equicontinuity of `H : Set (X → α)` using our setup: it is just
 --   equicontinuity of the family `λ (f : ↥ H). f.0`. On the other hand, going the other way around
@@ -148,7 +148,7 @@ mod Function where
 
 mod IsClosed where
   pub from mathlib.Topology.Continuous.IsClosed use preimage
-  pub from mathlib.Topology.Neighborhoods.IsClosed use mem_of_Tendsto
+  pub from mathlib.Topology.Neighborhods.IsClosed use mem_of_Tendsto
 
 mod IsInducing where
   pub from mathlib.Topology.ContinuousOn.IsInducing use ContinuousWithinAt-iff
@@ -189,7 +189,7 @@ mod UniformSpace where
       HasBasis-nhds, ball-mem-nhds, ball-mem-nhds_within, ball_mono, mem-nhds_iff
   unfoldable pub from mathlib.Topology.UniformSpace.Defs.UniformSpace use ball
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use closure
 
 mod _ {ℓ κ μ} {ι : Type ℓ} {X : Type κ} {α : Type μ} ⦃tX : TopologicalSpace X⦄ ⦃uα : UniformSpace α⦄
@@ -199,7 +199,7 @@ mod _ {ℓ κ μ} {ι : Type ℓ} {X : Type κ} {α : Type μ} ⦃tX : Topologic
       code_of ((U : Set (α × α)) → U ∈ 𝓤 α → ∀ᶠ (𝓝 x₀) λ x. ∀ᵖ λ (i : ι). （ F i x₀ ， F i x ） ∈ᵖ U)
 
   -- A family `F : ι → X → α` of functions from a topological space to a uniform space is
-  -- *equicontinuous at `x₀ : X`* if, for all entourages `U ∈ 𝓤 α`, there is a neighborhood `V` of
+  -- *equicontinuous at `x₀ : X`* if, for all entourages `U ∈ 𝓤 α`, there is a neighborhod `V` of
   -- `x₀` such that, for all `x ∈ V` and for all `i : ι`, `F i x` is `U`-close to `F i x₀`.
   abbrev pub EquicontinuousAt : Type 0
   EquicontinuousAt = El EquicontinuousAtᵖ
@@ -241,7 +241,7 @@ mod _ {ℓ κ μ} {ι : Type ℓ} {X : Type κ} {α : Type μ} ⦃tX : Topologic
 
   -- A family `F : ι → X → α` of functions from a topological space to a uniform space is
   -- *equicontinuous at `x₀ : X` within `S : Set X`* if, for all entourages `U ∈ 𝓤 α`, there is a
-  -- neighborhood `V` of `x₀` within `S` such that, for all `x ∈ V` and for all `i : ι`, `F i x` is
+  -- neighborhod `V` of `x₀` within `S` such that, for all `x ∈ V` and for all `i : ι`, `F i x` is
   -- `U`-close to `F i x₀`.
   abbrev pub EquicontinuousWithinAt : Type 0
   EquicontinuousWithinAt = El EquicontinuousWithinAtᵖ
@@ -1751,7 +1751,7 @@ pub mod Set where
     pub closure {ℓ κ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃tX : TopologicalSpace X⦄
         ⦃uα : UniformSpace α⦄ {A : Set (X → α)} {x₀ : X} (hA : EquicontinuousAt A x₀)
-        → EquicontinuousAt (Root.closure A) x₀
+        → EquicontinuousAt (Rot.closure A) x₀
     closure hA = Up.Equicontinuity.EquicontinuousAt.closure' hA Continuous.id
 
   pub mod EquicontinuousWithinAt where
@@ -1762,7 +1762,7 @@ pub mod Set where
         {X : Type ℓ} ⦃cX : Coded X⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃tX : TopologicalSpace X⦄
         ⦃uα : UniformSpace α⦄ {A : Set (X → α)} {S : Set X} {x₀ : X}
         (hA : EquicontinuousWithinAt A S x₀)
-        → EquicontinuousWithinAt (Root.closure A) S x₀
+        → EquicontinuousWithinAt (Rot.closure A) S x₀
     closure {S} {x₀} hA =
         Up.Equicontinuity.EquicontinuousWithinAt.closure' hA (Pi.Continuous-dom_restrict S)
           (Continuous.apply x₀)
@@ -1803,7 +1803,7 @@ pub mod Set where
     pub closure {ℓ κ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃tX : TopologicalSpace X⦄
         ⦃uα : UniformSpace α⦄ {A : Set (X → α)} (hA : Equicontinuous A)
-        → Equicontinuous (Root.closure A)
+        → Equicontinuous (Rot.closure A)
     unfolding Up.Equicontinuity.Equicontinuousᵖ
     closure hA = in_all λ x. EquicontinuousAt.closure (hA ⬝ x)
 
@@ -1814,7 +1814,7 @@ pub mod Set where
     pub closure {ℓ κ} :
         {X : Type ℓ} ⦃cX : Coded X⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃tX : TopologicalSpace X⦄
         ⦃uα : UniformSpace α⦄ {A : Set (X → α)} {S : Set X} (hA : EquicontinuousOn A S)
-        → EquicontinuousOn (Root.closure A) S
+        → EquicontinuousOn (Rot.closure A) S
     unfolding Up.Equicontinuity.EquicontinuousOnᵖ
     closure hA = in_all₂ λ x hx. EquicontinuousWithinAt.closure (hA ⬝ x ⬝ hx)
 
@@ -1880,7 +1880,7 @@ pub mod Set where
     pub closure {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃uα : UniformSpace α⦄
         ⦃uβ : UniformSpace β⦄ {A : Set (β → α)} (hA : UniformEquicontinuous A)
-        → UniformEquicontinuous (Root.closure A)
+        → UniformEquicontinuous (Rot.closure A)
     closure hA = Up.Equicontinuity.UniformEquicontinuous.closure' hA Continuous.id
 
   pub mod UniformEquicontinuousOn where
@@ -1890,7 +1890,7 @@ pub mod Set where
     pub closure {ℓ κ} :
         {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃uα : UniformSpace α⦄
         ⦃uβ : UniformSpace β⦄ {A : Set (β → α)} {S : Set β} (hA : UniformEquicontinuousOn A S)
-        → UniformEquicontinuousOn (Root.closure A) S
+        → UniformEquicontinuousOn (Rot.closure A) S
     closure {S} hA =
         Up.Equicontinuity.UniformEquicontinuousOn.closure' hA (Pi.Continuous-dom_restrict S)
 

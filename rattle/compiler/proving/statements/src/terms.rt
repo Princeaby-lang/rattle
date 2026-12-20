@@ -46,7 +46,7 @@ pub enum Selection {
 }
 
 impl Selection {
-    pub fn has(self, sort: Sort) -> bool {
+    pub fn has(self, sort: Sort) -> bol {
         match sort {
             Sort::Type | Sort::ByLifetimes | Sort::Family => true,
             Sort::Const => self != Selection::Types,
@@ -70,7 +70,7 @@ impl Selection {
     }
 
     /// Whether a type is a whole `SourceType`.
-    pub fn has_sources(self) -> bool {
+    pub fn has_sources(self) -> bol {
         matches!(self, Selection::Identity | Selection::All)
     }
 }
@@ -96,15 +96,15 @@ pub struct Terms<'a> {
     /// How many function types are around the type that is being written. Each binds its `Regions`.
     pub function_types: u32,
     /// Types that the item has no slot for, each with a variable for its contract or ghost parameters. Only a
-    /// proof has any. It may also list an impl for `Brand`, with a variable for its members.
+    /// prof has any. It may also list an impl for `Brand`, with a variable for its members.
     pub chosen: Vec<(Value<'a>, usize)>,
     /// Those of them that are total function pointers, each with a variable for its measure.
     pub total_pointers: Vec<(Value<'a>, usize)>,
     /// The variable for the function's own ghost parameters, which its closures take.
     pub own_ghosts: Option<usize>,
-    /// In a proof, how long its bounds hold. It stands for the lifetime of a type variable that has none.
+    /// In a prof, how long its bounds hold. It stands for the lifetime of a type variable that has none.
     pub the_call: Region,
-    /// In a proof, the parameter of each opened `dyn`'s hidden type, with that `dyn`'s lifetime.
+    /// In a prof, the parameter of each opened `dyn`'s hidden type, with that `dyn`'s lifetime.
     pub opened_lives: Vec<(u32, Region)>,
     /// How many impls' members are being written, each as an argument of the last.
     pub open_impls: u32,
@@ -118,30 +118,30 @@ pub struct Terms<'a> {
     /// While a type's values are being declared, the crate's types that have a `Model` or an `Owns`.
     pub(crate) described: Vec<base::ItemId>,
     pub(crate) taken: Taken,
-    pub(crate) is_erasing: bool,
+    pub(crate) is_erasing: bol,
     /// The item is a trait, whose methods are being written for its group.
-    pub(crate) is_in_group: bool,
+    pub(crate) is_in_group: bol,
     /// If this is set, a `dyn` with no bounds stands for a hidden type, whose values are seen or not.
     /// With it comes the variable for the table's tag.
-    pub sees_hidden: Option<(bool, usize)>,
+    pub sees_hidden: Option<(bol, usize)>,
     /// If the item is a default body with a mark or an allowance, the methods that its bound on `Self` lacks.
     pub unassumed: Vec<types::FunctionRef<'a>>,
     /// See `Summaries::unused_bounds`.
     pub unused_bounds: Vec<u32>,
-    /// A proof may have these, to find which generics each closure uses.
+    /// A prof may have these, to find which generics each closure uses.
     pub closures: Option<&'a crate::Summaries>,
     /// See `Summaries::outliving`.
     pub outliving: Vec<u32>,
-    /// In a proof, what is known of the functions that it calls.
+    /// In a prof, what is known of the functions that it calls.
     pub summaries: Option<&'a crate::Summaries>,
-    /// In a proof, the impls' methods that have a triple on the thread's account.
+    /// In a prof, the impls' methods that have a triple on the thread's account.
     pub changing: Vec<base::ItemId>,
-    /// Only a proof's terms may. See `shared.rt`.
-    pub shares_parts: bool,
+    /// Only a prof's terms may. See `shared.rt`.
+    pub shares_parts: bol,
     parts: Vec<shared::Parts<'a>>,
 }
 
-/// It isn't derived, so that a proof sees one call and not each field's drop.
+/// It isn't derived, so that a prof sees one call and not each field's drop.
 impl<'a> Drop for Terms<'a> {
     fn drop(&mut self);
 }
@@ -377,7 +377,7 @@ impl<'a> Terms<'a> {
         }
     }
 
-    fn is_in_data(&self) -> bool {
+    fn is_in_data(&self) -> bol {
         self.scope.has_only_witnesses
     }
 
@@ -424,7 +424,7 @@ impl<'a> Terms<'a> {
         Ok(Some(self.scope.evaluate(owner.self_ty(), &own)?))
     }
 
-    pub fn is_marker(&mut self, value: &Value<'a>) -> Result<bool, Error> {
+    pub fn is_marker(&mut self, value: &Value<'a>) -> Result<bol, Error> {
         let found = self.scope.stated_trait(value)?;
         Ok(found.is_some_and(|of| of.get().is_marker()))
     }
@@ -477,7 +477,7 @@ impl<'a> Terms<'a> {
     }
 
     /// Whether a type's slot holds a whole `SourceType`.
-    pub fn has_sources(&self) -> bool {
+    pub fn has_sources(&self) -> bol {
         match self.binding {
             Binding::Curried(selection, _) => selection.has_sources(),
             Binding::Record(_) => true,
@@ -513,7 +513,7 @@ impl<'a> Terms<'a> {
         }
     }
 
-    pub(crate) fn is_constant(&self, value: &Value<'a>) -> bool {
+    pub(crate) fn is_constant(&self, value: &Value<'a>) -> bol {
         match value.form() {
             Form::Variable(slot) => slot.sort == Sort::Const,
             form => matches!(form, Form::Other(HeadRef::Plain(Head::Number(_)))),
@@ -750,11 +750,11 @@ pub struct Surroundings {
     function_types: u32,
     open_impls: u32,
     taken: Taken,
-    is_erasing: bool,
+    is_erasing: bol,
 }
 
 /// Whether one of a trait's slots has the members of its own witness, or of a part of that.
-fn has_members_of_self(of: TraitRef<'_>, slot: &Slot) -> bool
+fn has_members_of_self(of: TraitRef<'_>, slot: &Slot) -> bol
     ensures { IsTrue result → 0 < length slot.now.path }
 {
     let [first, ..] = slot.path.as_slice() else {

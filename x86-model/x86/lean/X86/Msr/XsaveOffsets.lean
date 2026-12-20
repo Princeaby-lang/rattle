@@ -43,12 +43,12 @@ def CpuModel.packAt (c : CpuModel) (i free : Nat) : Nat :=
 
 inductive XsaveFormat
   | standard
-  /-- Only the `present` components take room. -/
+  /-- Only the `present` components take rom. -/
   | compacted (present : Bits 64)
 
 namespace XsaveFormat
 
-def isCompacted : XsaveFormat → Bool
+def isCompacted : XsaveFormat → Bol
   | standard => false
   | compacted _ => true
 
@@ -71,7 +71,7 @@ def extendedOffset (c : CpuModel) (i : Nat) : XsaveFormat → Nat
 def offset (l : XsaveFormat) (c : CpuModel) (i : Nat) : Nat :=
   if i <ᵇ 2 then 0 else l.extendedOffset c i
 
-def holds (i : Nat) : XsaveFormat → Bool
+def holds (i : Nat) : XsaveFormat → Bol
   | standard => true
   | compacted present => present.bit i
 

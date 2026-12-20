@@ -21,23 +21,23 @@ from RattleMachine.Statics use initial_memory
 from RattleMachine.Thread use Caller, Computation, Thread, at_node
 from RattleMachine.World use World
 from RattleMemory.Memory use Memory, ThreadId
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use Result, done, impossible, undefined
 from RattleMirOptimizer.Inlined use Functions, with_functions
-from RattleMirOptimizer.Proofs.Needs use
+from RattleMirOptimizer.Profs.Needs use
     GetsTo, IsNext, NeedsNoMore, after_step, calls_platform, is_there, may_reach
 from RattleOneThread.Plain use IsMadePlain, MakingPlainComposes
-from RattleOneThread.Proofs.Alone use starts_alone
-from RattleOneThread.Proofs.Bytes use HasBytes, starts_in_bytes
-from RattleOneThread.Proofs.Looks use
-    UsesAlike, asks_too, both_use, same_runnable, same_trace, shows_too
-from RattleOneThread.Proofs.States use
+from RattleOneThread.Profs.Alone use starts_alone
+from RattleOneThread.Profs.Bytes use HasBytes, starts_in_bytes
+from RattleOneThread.Profs.Loks use
+    UsesAlike, asks_to, both_use, same_runnable, same_trace, shows_to
+from RattleOneThread.Profs.States use
     Differs, Like, NeverFaults, Similar, both_halted, both_running, following, like, no_callers,
     safe_after, then_returns, together
-from RattleOneThread.Proofs.Steps use Moved, Reply, at_store, both, neither, only_loads, reply
+from RattleOneThread.Profs.Steps use Moved, Reply, at_store, both, neither, only_loads, reply
 from RattleTrees.Node use op
-from native.Bool use leb
-from std.Bool use Bool, false, false≢true, true
+from native.Bol use leb
+from std.Bol use Bol, false, false≢true, true
 from std.HLevel use ⊥_prop
 from std.List use List, []
 from std.Logic use inl, inr, ∥∥₁_elim, ∥∥₁_map, ◌⊎◌
@@ -46,7 +46,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev Refusals : RuntimeConfig → Snapshot → List Event → Type 0
 Refusals config seen trace =
-    ((has_size : ℕ → Bool)
+    ((has_size : ℕ → Bol)
       → refusals_in has_size (λ _. false) trace ≤ seen.ledger.refused_maps has_size)
     × ((most : ℕ)
         → refusals_in (at_most most) (takes_at_most config most) trace
@@ -131,16 +131,16 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
           (ap calls_platform (some-injective own operation is) ∙ needs))
   same_operation _ _ _ operation _ _ never = absurd (none-ne-some operation never)
 
-  is_next_too : {new old : State} (id : ℕ) (operation : Builtin)
+  is_next_to : {new old : State} (id : ℕ) (operation : Builtin)
       → Similar source new old
       → NeverFaults source old
       → calls_platform operation ≡ true
       → IsNext new id operation
       → IsNext old id operation
-  is_next_too _ _ (both_halted _ _) _ _ never = never
-  is_next_too zero operation (both_running t s _ old paired alike _) safe needs is_next =
+  is_next_to _ _ (both_halted _ _) _ _ never = never
+  is_next_to zero operation (both_running t s _ old paired alike _) safe needs is_next =
       same_operation old t s operation (like source old alike.old_alone paired safe) needs is_next
-  is_next_too (suc _) _ (both_running _ _ _ _ _ _ _) _ _ never = never
+  is_next_to (suc _) _ (both_running _ _ _ _ _ _ _) _ _ never = never
 
   gets_there : {a b : State}
       → Steps target a b
@@ -150,7 +150,7 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
       → IsNext b id operation
       → GetsTo source from operation
   gets_there (no_steps _) _ similar safe id operation needs is_next =
-      is_there id (is_next_too id operation similar safe needs is_next)
+      is_there id (is_next_to id operation similar safe needs is_next)
   gets_there (first_step step more) from similar safe id operation needs is_next =
       let it = reply source functions made step from similar safe in
       after_step it.answer (
@@ -258,10 +258,10 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
           abbrev Turn : ThreadId → ℕ → Type 0
           Turn = HasTurn (in_calls may_hang) copy
 
-          runs_too : (id time : ℕ)
+          runs_to : (id time : ℕ)
               → is_runnable (in_calls may_hang) (stage time).state id ≡ true
               → is_runnable (in_calls may_hang) (run.state time) id ≡ true
-          runs_too id time runs =
+          runs_to id time runs =
               same_runnable source may_hang id (stage time).similar (stage time).safe ∙ runs
 
           -- The old thread moves with the store.
@@ -275,7 +275,7 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
                 λ runs. elim (moves_or_stays (reply_at time).moved stores) [
                   | inl moves ↦ moves
                   | inr (_, stays) ↦ absurd (stays
-                        (subst (HasTurn (in_calls may_hang) run 0) now turn (runs_too 0 time runs)))
+                        (subst (HasTurn (in_calls may_hang) run 0) now turn (runs_to 0 time runs)))
                 ])
           after_waiting (suc gap) time stores turn =
               let next = after_waiting gap (suc time) in
@@ -288,7 +288,7 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
                     (later, omega only late, it)
               ]
 
-          gets_turn : (id now time : ℕ) (test : Bool)
+          gets_turn : (id now time : ℕ) (test : Bol)
               → now ≤ time
               → is_runnable (in_calls may_hang) (stage time).state id ≡ test
               → HasTurn (in_calls may_hang) run id time
@@ -296,7 +296,7 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
           gets_turn _ _ time false late rests _ =
               (time, late, λ runs. absurd (false≢true (sym rests ∙ runs)))
           gets_turn id now time true late runs turn =
-              elim (moves_or_loads id (reply_at time).moved (turn (runs_too id time runs))) [
+              elim (moves_or_loads id (reply_at time).moved (turn (runs_to id time runs))) [
                 | inl moves ↦ (time, late, λ _. moves)
                 | inr (is_first, stores, _) ↦
                     let (again, after, turn_again) = fair.to_threads 0 (suc time) in
@@ -336,8 +336,8 @@ mod _ (source : Program) (functions : Functions) (made : IsMadePlain source func
             let refusals =
               coe 0 1 (i. Refusals config (behavior time) (same_trace source at.similar i))
                 (maps, spawned) in
-            (shows_too source shown at.similar at.safe,
-              asks_too source config _ _ _ at.similar at.safe
+            (shows_to source shown at.similar at.safe,
+              asks_to source config _ _ _ at.similar at.safe
                 (uses_alike why.run why.starts now).asked asked,
               refusals.0, refusals.1);
       }

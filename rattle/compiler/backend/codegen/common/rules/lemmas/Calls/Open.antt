@@ -30,7 +30,7 @@ pub from Rattle.o3_tracking.specs.Reading.Invoking use waiting
 from Rattle.o3_tracking.specs.Shared.Borrowing use IsOffered, IsPassable
 from Rattle.o3_tracking.specs.Shared.Loans use AreApartFrom, Loan, Loans, Source
 from Rattle.o3_tracking.specs.Shared.Open use
-    Defines, HasSource, HaveOthers, IsAddress, Settles, drafted, room_loan
+    Defines, HasSource, HaveOthers, IsAddress, Settles, drafted, rom_loan
 from Rattle.o3_tracking.specs.Statements use Computes, Facts
 from Rattle.o3_tracking.specs.Within use Finds, IsEarly, IsMore, Lasts, Taken
 from Rattle.o3_tracking.specs.Words use Has
@@ -48,9 +48,9 @@ from RattleLanguage.Syntax use Local, Ty
 from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value
 from RattleMachine.Thread use Computation
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], append-nil, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -72,13 +72,13 @@ source_is_held {it} {now} {loan} {start} value regs bytes settled found source s
         (source_is_shown value regs bytes found source shows))
 
 pub handed_from_source :
-    (it : Run) (known : Known) (floor : ℕ) (taken : Taken) (now : MirState) (regs : Regs)
+    (it : Run) (known : Known) (flor : ℕ) (taken : Taken) (now : MirState) (regs : Regs)
     (bytes : Bytes) (loan : Loan) (value : Value) (word : Operand)
     → IsEarly taken word
     → known.locals loan.local ≡ some value
     → IsPassable loan
     → HasSource it known loan (operand regs word)
-    → IsHanded it known floor taken by_address value [ word ] now regs bytes
+    → IsHanded it known flor taken by_address value [ word ] now regs bytes
 handed_from_source it _ _ taken _ regs _ loan value word early found passable source = record {
   then = λ scope later new_regs new _ _ settled valid leaves shows.
       passed_at (this it) later new value (size_of it loan.local) (operand regs word)
@@ -105,15 +105,15 @@ abbrev pub HasResult : Known → Local → Value → (after : Loans) → Known �
 HasResult known target value after next =
     (next.locals ≡ update (without known target).locals target value) × (next.loans ≡ after)
 
--- The target has no value yet. The code fills its room, and then defines it.
+-- The target has no value yet. The code fills its rom, and then defines it.
 pub fills_and_defines :
     {it : Run} {scope : Scope} {known : Known} {now : MirState} {tree : Computation} {taken : Taken}
-    {from middle to : Code} {room : Addr} {static after : Loans} {Given : Facts} (target : Local)
+    {from middle to : Code} {rom : Addr} {static after : Loans} {Given : Facts} (target : Local)
     (value : Value) (ty : Ty) (image : Mir.Bytes) (start : ℕ) (within : Source)
     → scope.owned target ≡ none
     → (get_elem? (types it) target ≡ some ty) × (has_type it.context value ty ≡ true)
     → IsImage it.context.declarations value image
-    → (it.plan.is_open target ≡ true) × IsOffered it now (room_loan target within) start
+    → (it.plan.is_open target ≡ true) × IsOffered it now (rom_loan target within) start
     → AreApartFrom known.loans target × HaveOthers known.loans static target
     → Computes it now from middle
         (λ regs bytes. Shows it known now regs bytes × Given regs bytes)
@@ -125,14 +125,14 @@ pub fills_and_defines :
               it.pin regs bytes start
               (size_of it target)
               image
-          × IsAddress it room start regs bytes)
-    → Defines it taken middle to (room_loan target within) room static after
+          × IsAddress it rom start regs bytes)
+    → Defines it taken middle to (rom_loan target within) rom static after
     → Settles it scope taken from to known now tree Given
         (HasResult known target value after)
         λ _. Unit
-fills_and_defines {it} {scope} {known} {now} {tree} {room} target value ty image start within
+fills_and_defines {it} {scope} {known} {now} {tree} {rom} target value ty image start within
       is_free typed is_image (is_open, offered) (apart, others) fills defines =
-    let draft = room_loan target within in
+    let draft = rom_loan target within in
     let loans = draft ∷ known.loans in
     let kept : AreKept known.loans loans draft =
       λ loan. elim [ inl same ↦ inl same | inr listed ↦ inr (listed, (apart loan listed).0) ] in

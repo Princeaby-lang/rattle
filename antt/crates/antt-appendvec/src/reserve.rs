@@ -4,7 +4,7 @@
 //! The reservation under an [`AppendVec`](crate::AppendVec): `cap` bytes of address space
 //! mapped `PROT_NONE` — committed nowhere, charged against no overcommit limit in any Linux
 //! mode or on macOS — and made readable-writable in chunks, by the writer, as the written
-//! prefix approaches the writable frontier. A too-small
+//! prefix approaches the writable frontier. A to-small
 //! address-space limit (`ulimit -v`) shows HERE, at reservation, as an error the caller reports
 //! and exits on; nothing faults later on that account.
 
@@ -21,7 +21,7 @@ const CHUNK: usize = 64 << 20;
 /// reservation is mapped accessible at once and [`Region::ensure_writable`] only moves the
 /// frontier. `false` in every other build, where its two uses fold away — and harmless were it
 /// ever true of one.
-const MIRI: bool = cfg!(miri);
+const MIRI: bol = cfg!(miri);
 
 /// Why a reservation failed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -34,11 +34,11 @@ pub enum ReserveError {
     /// accounting, or a memory limit on the process; `errno` says.
     CommitRefused { bytes: usize, errno: i32 },
     /// the sizes asked for overflow the address computations
-    TooLarge,
-    /// the owner could not put in what it puts into every new reservation: a table was sized too
+    ToLarge,
+    /// the owner could not put in what it puts into every new reservation: a table was sized to
     /// small, the operating system would not commit the memory, or the owner met another limit of
     /// its own on the way. No function of this crate returns it: the owner does.
-    NoRoom,
+    NoRom,
 }
 
 impl std::fmt::Display for ReserveError {
@@ -72,14 +72,14 @@ impl std::fmt::Display for ReserveError {
                 bytes.div_ceil(1 << 20),
                 std::io::Error::from_raw_os_error(errno)
             ),
-            ReserveError::TooLarge => write!(
+            ReserveError::ToLarge => write!(
                 f,
                 "a table size does not fit: more than 2147483647 entries (term ids and offsets \
                  are 32-bit), or a byte size that overflows"
             ),
-            ReserveError::NoRoom => write!(
+            ReserveError::NoRom => write!(
                 f,
-                "there is no room for the kernel's built-in definitions: a table is sized too small, \
+                "there is no rom for the kernel's built-in definitions: a table is sized to small, \
                  the operating system would not commit its memory, or the thread's stack budget is \
                  all but spent"
             ),
@@ -134,20 +134,20 @@ impl Region {
         let len = bytes
             .max(1)
             .checked_add(page - 1)
-            .ok_or(ReserveError::TooLarge)?
+            .ok_or(ReserveError::ToLarge)?
             / page
             * page;
         // offsets into one allocation must fit an isize (`ptr::add`, `slice::from_raw_parts`); a
         // 64-bit mmap refuses such a size anyway, a 32-bit one might not
         if len > isize::MAX as usize {
-            return Err(ReserveError::TooLarge);
+            return Err(ReserveError::ToLarge);
         }
         let access = if MIRI {
             libc::PROT_READ | libc::PROT_WRITE
         } else {
             libc::PROT_NONE
         };
-        // SAFETY: an anonymous private mapping at an address of the kernel's choosing, with no
+        // SAFETY: an anonymous private mapping at an address of the kernel's chosing, with no
         // access rights, so touching it before ensure_writable faults (which is the point) —
         // except under Miri, where it is accessible at once (see MIRI). It aliases nothing. The
         // arguments are valid for mmap(2).

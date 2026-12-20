@@ -4,19 +4,19 @@
 -- The pass as a function, which turns every call that a plan lets it.
 
 from RattleLanguage.Options use bind, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionId, FunctionRef, Local, Operand, Statement, arm, block, call,
-    loop, otherwise, return, skip, switch, ◌⨾◌
+    lop, otherwise, return, skip, switch, ◌⨾◌
 from RattleRecursion.Moves use Move
 from RattleRecursion.Owed use Join, elsewhere
 from RattleRecursion.Recurred use IsTurned
 from RattleRecursion.Turning use
     Scope, Turns, TurnsArms, TurnsStatement, after, at_end, at_last_call, at_return, before,
-    calls_in_body, can_join, every_inside, in_arm, in_block, in_cond, in_loop, in_otherwise,
+    calls_in_body, can_join, every_inside, in_arm, in_block, in_cond, in_lop, in_otherwise,
     in_switch, in_turn, inside, may_stay, outermost, restart, returning, starting, stays
-from native.Bool use ltb
-from std.Bool use Bool, true, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, true, ◌&&◌
 from std.List use List
 from std.Option use Option, none, some, some-injective
 from std.Path use refl, subst, ◌∙◌, ◌≡◌
@@ -54,8 +54,8 @@ mod _ (plan : Plan) (id : FunctionId) (f : Function) where
         bind (turn_arms scope arms) λ it. some (switch test it)
     turn_statement scope (block body) =
         bind (turn_body (inside plan.join id f scope scope.next) body) λ it. some (block it)
-    turn_statement scope (loop body) =
-        bind (turn_body (inside plan.join id f scope elsewhere) body) λ it. some (loop it)
+    turn_statement scope (lop body) =
+        bind (turn_body (inside plan.join id f scope elsewhere) body) λ it. some (lop it)
     turn_statement _ it =
         only_if (may_stay plan.join id f it && every_inside (may_stay plan.join id f) it) it
 
@@ -69,7 +69,7 @@ mod _ (plan : Plan) (id : FunctionId) (f : Function) where
   abbrev pub turned : Option Function
   turned = bind (turn_body outermost f.body) λ body.
       only_if (can_join f plan.join && ltb (calls_in_body body) (calls_in_body f.body))
-        (record f { body = starting plan.join (loop body ⨾ skip) })
+        (record f { body = starting plan.join (lop body ⨾ skip) })
 
   in_order : (scope : Scope) (first : Statement) (rest new : Body)
       → ((it : Statement)
@@ -144,10 +144,10 @@ mod _ (plan : Plan) (id : FunctionId) (f : Function) where
         let (it, p, same) = bind_found _ _ found in
         subst (TurnsStatement plan.join id f scope (block body)) (some-injective _ new same)
           (in_block (turns_of (inside plan.join id f scope scope.next) body it p))
-    statement_turns_of scope (loop body) new found =
+    statement_turns_of scope (lop body) new found =
         let (it, p, same) = bind_found _ _ found in
-        subst (TurnsStatement plan.join id f scope (loop body)) (some-injective _ new same)
-          (in_loop (turns_of (inside plan.join id f scope elsewhere) body it p))
+        subst (TurnsStatement plan.join id f scope (lop body)) (some-injective _ new same)
+          (in_lop (turns_of (inside plan.join id f scope elsewhere) body it p))
     statement_turns_of scope it new found =
         let (may, same) =
           only_if_found (may_stay plan.join id f it && every_inside (may_stay plan.join id f) it) it
@@ -178,8 +178,8 @@ mod _ (plan : Plan) (id : FunctionId) (f : Function) where
         round = round;
         turns = turns_of outermost f.body round p;
         joins = joins;
-        is_loop = same;
+        is_lop = same;
       }
     where
-      both : (a b : Bool) → a && b ≡ true → (a ≡ true) × (b ≡ true)
+      both : (a b : Bol) → a && b ≡ true → (a ≡ true) × (b ≡ true)
       both a b p = grind_qf

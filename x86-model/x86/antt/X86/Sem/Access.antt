@@ -15,7 +15,7 @@ use X86.Config.Choice.Choice.{
   wideAlignmentChecked,
 }
 use X86.Init.{
-  Bool, List, Nat, [], divNat, eqNat, false, id, inl, inr, modNat, none, some, !◌, if◌then◌else◌,
+  Bol, List, Nat, [], divNat, eqNat, false, id, inl, inr, modNat, none, some, !◌, if◌then◌else◌,
   ◌!=◌, ◌%◌, ◌&&◌, ◌++◌, ◌/◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.Memory.{Fence, RmwKind, StoreKind}
@@ -106,7 +106,7 @@ locateLinear r la size acc refused = do
   when (! Segmentation.canonicalRange r a size || Segmentation.lassViolation r acc a size) refused
   lift (Physical.locate a size acc)
 
-unfoldable pub checksAlignment : (r : Regs) → Bool
+unfoldable pub checksAlignment : (r : Regs) → Bol
 checksAlignment r = r.cr0.am && r.systemFlags.ac && Regs-inUserMode r
 
 -- User code may ask for misaligned accesses to fault; for vectors the check is optional.
@@ -173,7 +173,7 @@ transfer atomicity kind order ms = do lift (Physical.transfer (← cpu) atomicit
 -- Make the moves and run `guard`, one after another if `inOrder`. Otherwise every check comes
 -- first, so that a fault stores nothing, except under `partialStoreOnFault`.
 unfoldable pub storeFrame :
-    {n : Nat} (inOrder : Bool) (moves : List (Sem (DataMove n))) (guard : Sem Unit) → Sem Unit
+    {n : Nat} (inOrder : Bol) (moves : List (Sem (DataMove n))) (guard : Sem Unit) → Sem Unit
 storeFrame inOrder moves guard = do
   let made = List.map (λ m. do transfer ordinary plain MoveOrder.inOrder [ (← m) ]) moves
   if inOrder then Sem.forM id (made ++ [ guard ]) else do

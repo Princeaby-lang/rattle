@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that hands each old value on to another phi register reads that register first. The
+//! A lop that hands each old value on to another phi register reads that register first. The
 //! allocator can then keep the value in it from the start of the turn.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::blocks::row_in;
 use crate::edit;
@@ -30,7 +30,7 @@ fn moved(inst: Inst) -> Option<(Reg, Reg)> {
 }
 
 /// Whether both are moves, and may change places.
-fn are_apart(first: Inst, second: Inst) -> bool {
+fn are_apart(first: Inst, second: Inst) -> bol {
     let (Some((a, from)), Some((b, source))) = (moved(first), moved(second)) else {
         return false;
     };
@@ -38,7 +38,7 @@ fn are_apart(first: Inst, second: Inst) -> bool {
 }
 
 /// Selection takes the moves to the halves of a register side by side.
-fn is_whole(f: &Func, inst: Inst) -> bool {
+fn is_whole(f: &Func, inst: Inst) -> bol {
     moved(inst).is_some_and(|(dst, _)| {
         matches!(f.classes[dst.id as usize % REGS], Class::Int | Class::Float)
     })
@@ -56,7 +56,7 @@ fn first_moves(f: &Func, insts: Run) -> u32 {
 }
 
 /// Whether the last rows move what `first` writes to what `second` reads.
-fn hands_on(f: &Func, insts: Run, first: Inst, second: Inst) -> bool {
+fn hands_on(f: &Func, insts: Run, first: Inst, second: Inst) -> bol {
     let (Some((copy, _)), Some((_, phi))) = (moved(first), moved(second)) else {
         return false;
     };
@@ -72,7 +72,7 @@ fn hands_on(f: &Func, insts: Run, first: Inst, second: Inst) -> bool {
     false
 }
 
-fn has(moves: u32, k: u32) -> bool {
+fn has(moves: u32, k: u32) -> bol {
     moves >> (k % 32) & 1 == 1
 }
 
@@ -98,12 +98,12 @@ impl Turn {
         left.trailing_zeros()
     }
 
-    fn is_in_order(self, f: &Func) -> bool {
+    fn is_in_order(self, f: &Func) -> bol {
         (0..self.copies.len).all(|k| self.next(f, !0 << (k % 32)) == k)
     }
 }
 
-/// How many ways into a block are looked at.
+/// How many ways into a block are loked at.
 const MAX_WAYS: u32 = 4;
 
 /// The copies of the block, if a way into it wants them in another order.
@@ -123,13 +123,13 @@ fn out_of_order(f: &Func, graph: &Graph, b: usize) -> Option<Turn> {
     None
 }
 
-pub fn some_out_of_order(f: &Func, graph: &Graph) -> bool {
+pub fn some_out_of_order(f: &Func, graph: &Graph) -> bol {
     (0..f.nblocks).any(|b| out_of_order(f, graph, b).is_some())
 }
 
 impl Tables {
     fn order_copies(&mut self, f: &Func, out: &mut Func, insts: Run, turn: Turn)
-        requires { Good f.now × Sized out.old × Within_ insts f.now.ninsts }
+        requires { God f.now × Sized out.old × Within_ insts f.now.ninsts }
         ensures { Sized out.new × RowsGrew out.old out.new }
     {
         let (len, mut left) = (turn.copies.len.min(insts.len), u32::MAX);
@@ -148,7 +148,7 @@ impl Tables {
 
 /// Writes the result to `spare`.
 pub fn order(f: &Func, spare: &mut Func, graph: &Graph, t: &mut Tables)
-    requires { Good f.now × Sized spare.old }
+    requires { God f.now × Sized spare.old }
     ensures { Sized spare.new }
 {
     edit::begin(f, spare);

@@ -18,7 +18,7 @@ use crate::thunks::{Conversion, Returning};
 use layout::Layouts;
 use mir::{Function, Term, TermIndex, Ty};
 
-pub fn ways_agree(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
+pub fn ways_agree(function: &Function<'_>, layouts: &Layouts<'_>) -> bol
     ensures {
         (plan : Plan)
         → AreCovered (plan_of plan function.now layouts.now)
@@ -31,7 +31,7 @@ pub fn ways_agree(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
     parameters & returned & layouts.terms_have_values()
 }
 
-fn parameters_are_alike(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
+fn parameters_are_alike(function: &Function<'_>, layouts: &Layouts<'_>) -> bol
     ensures {
         (plan : Plan)
         → spec.HaveReprs (plan_of plan function.now layouts.now) (map ty_of function.now.parameters)
@@ -48,20 +48,20 @@ fn parameters_are_alike(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
 }
 
 /// Whether both kinds of call pass an argument the same way.
-fn is_alike(function: &Function<'_>, repr: Repr) -> bool
+fn is_alike(function: &Function<'_>, repr: Repr) -> bol
     ensures { (plan : Plan) → result ≡ spec.is_alike (typed plan function.now) (repr_from repr) }
 {
     match repr {
         Repr::Unit => false,
         Repr::Scalar(Scalar::Float(_)) => false,
-        Repr::Scalar(Scalar::Bool) => true,
+        Repr::Scalar(Scalar::Bol) => true,
         Repr::Scalar(Scalar::Int(_)) => true,
         Repr::Fixed(size, _) => size > 16,
         Repr::Open(term) => is_named(function, term),
     }
 }
 
-pub fn must_instantiate(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
+pub fn must_instantiate(function: &Function<'_>, layouts: &Layouts<'_>) -> bol
     ensures {
         (plan : Plan)
         → AreCovered (plan_of plan function.now layouts.now)
@@ -73,7 +73,7 @@ pub fn must_instantiate(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
     !(parameters & returned & layouts.terms_have_values())
 }
 
-fn descriptor_serves_parameters(function: &Function<'_>, layouts: &Layouts<'_>) -> bool
+fn descriptor_serves_parameters(function: &Function<'_>, layouts: &Layouts<'_>) -> bol
     ensures {
         (plan : Plan)
         → spec.HaveReprs (plan_of plan function.now layouts.now) (map ty_of function.now.parameters)
@@ -92,7 +92,7 @@ fn descriptor_serves_parameters(function: &Function<'_>, layouts: &Layouts<'_>) 
 }
 
 /// The descriptor has the generic arguments where the function's table does.
-fn descriptor_serves(function: &Function<'_>, conversion: Conversion) -> bool
+fn descriptor_serves(function: &Function<'_>, conversion: Conversion) -> bol
     ensures {
         (plan : Plan)
         → result ≡ true
@@ -143,7 +143,7 @@ pub fn returning(function: &Function<'_>, layouts: &Layouts<'_>) -> Returning
     }
 }
 
-fn is_named(function: &Function<'_>, term: TermIndex) -> bool
+fn is_named(function: &Function<'_>, term: TermIndex) -> bol
     ensures { result ≡ names_type function.now.generics term }
 {
     if term < function.generics.parameter_count {
@@ -155,7 +155,7 @@ fn is_named(function: &Function<'_>, term: TermIndex) -> bool
     )
 }
 
-fn is_named_at(terms: mir::List<'_, Term<'_>>, index: u32) -> bool
+fn is_named_at(terms: mir::List<'_, Term<'_>>, index: u32) -> bol
     ensures { result ≡ is_named_in terms index }
 {
     let mut ahead = index;
@@ -168,7 +168,7 @@ fn is_named_at(terms: mir::List<'_, Term<'_>>, index: u32) -> bool
     false
 }
 
-fn is_named_term(term: Term<'_>) -> bool
+fn is_named_term(term: Term<'_>) -> bol
     ensures { result ≡ is_named_in [ term ] 0 }
 {
     matches!(term, Term::Named(..))

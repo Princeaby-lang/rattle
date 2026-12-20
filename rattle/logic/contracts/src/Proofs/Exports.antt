@@ -105,12 +105,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → (A → B)
       → WithWeakenings ws A
       → WithWeakenings ws B
-  under_weakenings [] A B step proof = step proof
-  under_weakenings (_ ∷ rest) A B step proof =
-      (proof.0, λ listed. under_weakenings rest A B step (proof.1 listed))
+  under_weakenings [] A B step prof = step prof
+  under_weakenings (_ ∷ rest) A B step prof =
+      (prof.0, λ listed. under_weakenings rest A B step (prof.1 listed))
 
   pub rows_proved : (c : Crate) → HasBodies c → MeetsSpecs c → Proved c
-  rows_proved c bodies proof =
+  rows_proved c bodies prof =
       let specs = specs_of c.exports in
       under_weakenings (c.weakenings ⦃D = S.declarations⦄) (EachHasItsSpec specs c.functions)
         (AllImplemented c)
@@ -118,17 +118,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           let source = specs.rows_follow f row it in
           found_row (item_in c.functions f.id) f.generic_args (specs.export f source.0) row source.1
             (each f source.0))
-        (proof bodies)
+        (prof bodies)
 
-  abbrev pub ProofFor : (c : Crate)
+  abbrev pub ProfFor : (c : Crate)
       → let specs = specs_of c.exports in
         Option (OnlyRows specs.Has specs.export specs.Declares) → Type (𝓁 + 2)
-  ProofFor c (some _) = Proved c
-  ProofFor c none = MeetsSpecs c
+  ProfFor c (some _) = Proved c
+  ProfFor c none = MeetsSpecs c
 
   -- Its rows, if its specs say no more, and otherwise its specs.
   abbrev pub ToProve : Crate → Type (𝓁 + 2)
-  ToProve c = ProofFor c (specs_of c.exports).only_rows
+  ToProve c = ProfFor c (specs_of c.exports).only_rows
 
   pub specs_proved : (c : Crate) → ToProve c → MeetsSpecs c
   specs_proved c = either_way (specs_of c.exports).only_rows
@@ -136,10 +136,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       either_way :
           let specs = specs_of c.exports in
           (only_rows : Option (OnlyRows specs.Has specs.export specs.Declares))
-          → ProofFor c only_rows
+          → ProfFor c only_rows
           → MeetsSpecs c
-      either_way none proof = proof
-      either_way (some its_row) proof = λ _.
+      either_way none prof = prof
+      either_way (some its_row) prof = λ _.
           let specs = specs_of c.exports in
           under_weakenings (c.weakenings ⦃D = S.declarations⦄) (AllImplemented c)
             (EachHasItsSpec specs c.functions)
@@ -147,7 +147,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               let found = its_row f it in
               found_spec (item_in c.functions f.id) f.generic_args (specs.export f it) found.0
                 found.2 (each f found.0 found.1))
-            proof
+            prof
 
   in_the_program : (found : Option Function) (f : Callee) (x : Export)
       → Extends found (S.code.functions f.id)

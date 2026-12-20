@@ -31,7 +31,7 @@ ghost { from std.Option use some };
 
 mod handles;
 mod laid;
-mod looking;
+mod loking;
 
 use crate::library::Lent;
 use crate::table::{NONE, Span, Table};
@@ -42,7 +42,7 @@ pub use laid::Found;
 use laid::{Laid, Placed};
 use layout::{Concrete, Item, Items, Layouts, ShapeId};
 use limits::{CompilationConfig, MAX_EVALUATION_DEPTH, MAX_MEASURED_TYPES};
-use looking::{bound_of, bound_within, shape_number};
+use loking::{bound_of, bound_within, shape_number};
 use mir::Declaration;
 
 /// Lists the declarations that layouts have been computed from.
@@ -74,18 +74,18 @@ impl<'a> Items<'a> for Noted<'a> {
 pub struct Bound {
     /// It takes about this many words at most. `NONE` means that it may have no layout.
     pub words: u32,
-    /// How deeply its fields nest. `NONE` means that the search went too deep, which isn't
+    /// How deeply its fields nest. `NONE` means that the search went to deep, which isn't
     /// remembered.
     pub height: u32,
     /// How many types it holds by value, with repeats.
     held: u32,
     /// Unless this is `NONE`, the type has a layout of at most this many times 16 bytes.
-    room: u32,
+    rom: u32,
 }
 
 impl Bound {
     #[total]
-    pub fn has_layout(self) -> bool
+    pub fn has_layout(self) -> bol
         ensures { IsTrue result → self.height < MAX_EVALUATION_DEPTH }
     {
         self.words != NONE && self.height < MAX_EVALUATION_DEPTH
@@ -103,7 +103,7 @@ const UNKNOWN: Bound = Bound {
     words: NONE,
     height: NONE,
     held: 0,
-    room: NONE,
+    rom: NONE,
 };
 
 #[derive(Clone, Copy)]
@@ -137,7 +137,7 @@ impl Shapes {
         }
     }
 
-    /// The table only grows as types are looked into.
+    /// The table only grows as types are loked into.
     #[inline(always)]
     #[never_panics]
     fn number(&self, ty: TermId) -> Option<u32>
@@ -189,7 +189,7 @@ impl<'a> Terms<'a> {
 /// Whether it is a value, and has a layout if it is a type.
 #[inline]
 #[never_panics]
-pub(crate) fn is_usable(terms: &mut Terms<'_>, term: TermId) -> bool
+pub(crate) fn is_usable(terms: &mut Terms<'_>, term: TermId) -> bol
     requires term { IsTermIfFound terms.old term }
     requires table { HasTable terms.old }
     ensures steps {
@@ -217,7 +217,7 @@ pub(crate) fn is_usable(terms: &mut Terms<'_>, term: TermId) -> bool
 }
 
 #[never_panics]
-fn can_be_held(terms: &mut Terms<'_>, ty: TermId) -> bool
+fn can_be_held(terms: &mut Terms<'_>, ty: TermId) -> bol
     requires term { ty < length terms.old.nodes }
     requires table { HasTable terms.old }
     ensures steps {
@@ -237,13 +237,13 @@ fn can_be_held(terms: &mut Terms<'_>, ty: TermId) -> bool
         return false;
     }
     let most = terms.max_type_depth();
-    if (found.room != NONE) & (found.height <= most) {
+    if (found.rom != NONE) & (found.height <= most) {
         return true;
     }
     laid_out(terms, ty).is_some()
 }
 
-/// A search that gives up may have met too many repeats. It can't meet too many different types in
+/// A search that gives up may have met to many repeats. It can't meet to many different types in
 /// one that `Layouts` takes, so then it may go on.
 #[inline]
 #[never_panics]
@@ -271,7 +271,7 @@ fn bound_if_laid_out(terms: &mut Terms<'_>, ty: TermId) -> Bound
 
 #[inline]
 #[never_panics]
-pub(crate) fn is_type(terms: &Terms<'_>, term: TermId) -> bool
+pub(crate) fn is_type(terms: &Terms<'_>, term: TermId) -> bol
     requires { IsTermIfFound terms.now term }
     ensures { IsTrue result → HasKind (graph_of terms.now) term λ kind. is_type kind ≡ true }
 {
@@ -428,7 +428,7 @@ pub(crate) fn laid_out(terms: &mut Terms<'_>, ty: TermId) -> Option<ShapeId>
     let number = shape_number(terms, ty);
     let found = laid::find(&terms.laid.shapes, number, ty);
     if found.is_none() {
-        return look_up(terms, ty, number);
+        return lok_up(terms, ty, number);
     }
     terms.layouts.note_found();
     found
@@ -436,7 +436,7 @@ pub(crate) fn laid_out(terms: &mut Terms<'_>, ty: TermId) -> Option<ShapeId>
 
 #[inline(never)]
 #[never_panics]
-fn look_up(terms: &mut Terms<'_>, ty: TermId, number: u32) -> Option<ShapeId>
+fn lok_up(terms: &mut Terms<'_>, ty: TermId, number: u32) -> Option<ShapeId>
     requires term { ty < length terms.old.nodes }
     requires table { HasTable terms.old }
     requires number { number < length terms.old.shapes.all }

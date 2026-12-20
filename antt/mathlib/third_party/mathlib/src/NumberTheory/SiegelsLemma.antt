@@ -6,7 +6,7 @@
 -- # Siegel's Lemma
 --
 -- In this file we introduce and prove Siegel's Lemma in its most basic version. This is a
--- fundamental tool in diophantine approximation and transcendence and says that there exists a
+-- fundamental tol in diophantine approximation and transcendence and says that there exists a
 -- "small" integral non-zero solution of a non-trivial underdetermined system of linear equations
 -- with integer coefficients.
 --
@@ -61,8 +61,8 @@ from mathlib.Prelude.Algebra use
     CommMagma-to_mul, CommMonoid-to_monoid, CommRing-to_non_assoc_comm_ring,
     CommRing-to_non_unital_comm_ring, CommSemiring-to_semiring, Distrib-left_distrib_class,
     Distrib-to_mul, DivInvMonoid-to_div, DivisionRing-to_ring, DivisionSemiring-to_group_with_zero,
-    Field-to_division_ring, Field-to_semifield, FloorRing-to_floor_semiring,
-    FloorSemiring-char_zero, HasDistribNeg-to_involutive_neg, Int-add_comm_group,
+    Field-to_division_ring, Field-to_semifield, FlorRing-to_flor_semiring,
+    FlorSemiring-char_zero, HasDistribNeg-to_involutive_neg, Int-add_comm_group,
     Int-add_comm_monoid, Int-add_group, Int-comm_monoid, Int-comm_ring, Int-comm_semiring,
     Int-decidable_eq, Int-has_add, Int-has_le, Int-has_mul, Int-has_nat_cast, Int-has_neg,
     Int-has_sub, Int-ring, InvolutiveNeg-to_neg, IsOrderedAddMonoid-to_add_left_mono,
@@ -78,7 +78,7 @@ from mathlib.Prelude.Algebra use
     NonUnitalNonAssocCommRing-to_non_unital_non_assoc_ring,
     NonUnitalNonAssocRing-to_has_distrib_neg,
     NonUnitalNonAssocRing-to_non_unital_non_assoc_semiring, NonUnitalNonAssocSemiring-to_distrib,
-    Pi-add_group, Real-floor_ring, Ring-to_add_group_with_one, Ring-to_semiring,
+    Pi-add_group, Real-flor_ring, Ring-to_add_group_with_one, Ring-to_semiring,
     Semifield-to_division_semiring, Semiring-to_monoid_with_zero, Semiring-to_non_assoc_semiring,
     SubNegMonoid-to_add_monoid, SubNegMonoid-to_sub, SubNegZeroMonoid-to_neg_zero_class,
     SubtractionCommMonoid-to_subtraction_monoid, SubtractionMonoid-to_sub_neg_zero_monoid,
@@ -136,7 +136,7 @@ pub mod Int where
   unfoldable pub from mathlib.Base.Int.Int use computes
 mod Nat where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Nat use cast-prod
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use floor-le, lt-floor-add-one
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use flor-le, lt-flor-add-one
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use
@@ -150,7 +150,7 @@ mod Pi where
   pub from mathlib.Algebra.Notation.Pi.Defs.Pi use sub_apply
   pub from mathlib.Data.Pi.Interval.Pi use card-Icc
 
-mod Root where
+mod Rot where
   pub from mathlib.LinearAlgebra.Matrix.Defs use Matrix
   pub from mathlib.Prelude.Basic use le_trans
 
@@ -163,7 +163,7 @@ mod Root where
 pub mod Int where
   pub mod Matrix where
     mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃ftα : Fintype α⦄
-        ⦃ftβ : Fintype β⦄ (A : Root.Matrix α β ℤ) where
+        ⦃ftβ : Fintype β⦄ (A : Rot.Matrix α β ℤ) where
       image-T-subset-S :
           ⦃dα : DecidableEq α⦄ ⦃dβ : DecidableEq β⦄ (v : β → ℤ)
           (hv : v ∈ Finset.Icc (𝟘 {α = β → ℤ}) λ _.
@@ -306,11 +306,11 @@ pub mod Int where
               lt_of_le_of_lt
                 (prod_le_pow _ _ (λ i. factor_nonneg _ _ (N-le-P-add-one i))
                   λ i. row_bound _ _ (⇓ A i) λ j.
-                    Root.le_trans
+                    Rot.le_trans
                       (rw norm-eq-abs at
-                        (Root.Matrix.norm_entry_le_entrywise_sup-norm A {i = i} {j = j}))
+                        (Rot.Matrix.norm_entry_le_entrywise_sup-norm A {i = i} {j = j}))
                       (le-max_right 𝟙 ‖ A ‖))
-                (pow_bound _ _ _ _ (le-max_left 𝟙 ‖ A ‖) hn (Nat.lt-floor-add-one _)))))
+                (pow_bound _ _ _ _ (le-max_left 𝟙 ‖ A ‖) hn (Nat.lt-flor-add-one _)))))
         where
           cast_rw : {a b : ℤ} {d c : ℝ} → a ≡ b → ℤ↑ {R = ℝ} b ≡ d → d < c → ℤ↑ {R = ℝ} a < c
           cast_rw e1 e2 h = rw (e1, e2) h
@@ -396,9 +396,9 @@ pub mod Int where
           let instance d2 = classical_eq {α = β} in
           obtain
             (Finset.exists_ne-map-eq_of_card-lt_of_MapsTo (card-S-lt-card-T hn hm) (
-              MapsTo.fold {f = Root.Matrix.mul_vec A} λ v hv. unfold ◌∈ᵖ◌ in image-T-subset-S v hv))
+              MapsTo.fold {f = Rot.Matrix.mul_vec A} λ v hv. unfold ◌∈ᵖ◌ in image-T-subset-S v hv))
             λ x hx. obtain hx.1 λ y hy. ∣ (x - y, (sub-ne-zero.1 hy.1.0,
-              (Root.Matrix.mul_vec-sub A x y ∙ ap (λ v. v - A *ᵥ y) hy.1.1 ∙ sub_self (A *ᵥ y),
+              (Rot.Matrix.mul_vec-sub A x y ∙ ap (λ v. v - A *ᵥ y) hy.1.1 ∙ sub_self (A *ᵥ y),
               nrm x y (bnd x hx.0) (bnd y hy.0)))) ∣₁
         where
           hC :
@@ -450,14 +450,14 @@ pub mod Int where
                 (λ r.
                   r ≤ ◌^◌ {β = ℝ} (ℕ↑ (Fintype.card β) * max 𝟙 ‖ A ‖)
                     (ℕ↑ (Fintype.card α) / (ℕ↑ (Fintype.card β) - ℕ↑ (Fintype.card α))))
-                (Root.Matrix.norm-replicate_col {ι = Unit {0}} (x - y))
-                ((Root.Matrix.norm-le_iff {m = β} {n = Unit {0}} {α = ℤ} hC).1 λ i j.
+                (Rot.Matrix.norm-replicate_col {ι = Unit {0}} (x - y))
+                ((Rot.Matrix.norm-le_iff {m = β} {n = Unit {0}} {α = ℤ} hC).1 λ i j.
                   let e : ∣ ℤ↑ {R = ℝ} (x i - y i) ∣ ≡ ℤ↑ (∣ x i - y i ∣) =
                     sym (cast-abs {R = ℝ} {a = x i - y i}) in
-                  let h1 : ⇓ (Root.Matrix.replicate_col (Unit {0}) (x - y)) i j ≡ x i - y i =
-                    rw (Root.Matrix.replicate_col_apply, Pi.sub_apply x y i) in
+                  let h1 : ⇓ (Rot.Matrix.replicate_col (Unit {0}) (x - y)) i j ≡ x i - y i =
+                    rw (Rot.Matrix.replicate_col_apply, Pi.sub_apply x y i) in
                   let h2 : ‖ x i - y i ‖ ≡ ∣ ℤ↑ {R = ℝ} (x i - y i) ∣ = rw norm-eq-abs in
-                  let h : ‖ ⇓ (Root.Matrix.replicate_col (Unit {0}) (x - y)) i j ‖
+                  let h : ‖ ⇓ (Rot.Matrix.replicate_col (Unit {0}) (x - y)) i j ‖
                       ≡ ℤ↑ {R = ℝ} (∣ x i - y i ∣) =
                     ap (λ (v : ℤ). ‖ v ‖) h1 ∙ h2 ∙ e in
                   subst
@@ -465,14 +465,14 @@ pub mod Int where
                       r ≤ ◌^◌ {β = ℝ} (ℕ↑ (Fintype.card β) * max 𝟙 ‖ A ‖)
                         (ℕ↑ (Fintype.card α) / (ℕ↑ (Fintype.card β) - ℕ↑ (Fintype.card α))))
                     (sym h)
-                    (Root.le_trans
+                    (Rot.le_trans
                       ((cast-le {R = ℝ} ⦃h = NeZero.char_zero_one⦄ {m = ∣ x i - y i ∣}
                           {n = ↑ℤ ⌊ ◌^◌ {β = ℝ} (ℕ↑ (Fintype.card β) * max 𝟙 ‖ A ‖) (
                             ℕ↑ (Fintype.card α)
                             / (ℕ↑ (Fintype.card β) - ℕ↑ (Fintype.card α))) ⌋₊}).1
                         (abs-le.1 (linarith (over_int ⨾ (bx i).0 ⨾ (bz i).1) (reify terms) found tt,
                           linarith (over_int ⨾ (bx i).1 ⨾ (bz i).0) (reify terms) found tt)))
-                      (rw cast-nat_cast (Nat.floor-le hC))))
+                      (rw cast-nat_cast (Nat.flor-le hC))))
 
       pub exists_ne-zero-Int-vec-norm-le' :
           (hn : Fintype.card α < Fintype.card β) (hm : 0 < Fintype.card α) (hA : A ≢ 𝟘)

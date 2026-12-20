@@ -35,7 +35,7 @@
 //!
 //! Which questions can see a per-field choice: the five hcom questions and the links, and coe only
 //! where the record sits in a path type (coe at a path type is com in the family; coe at a record
-//! chooses nothing). The rest, and the controls, ask that nothing else is spelling-sensitive.
+//! choses nothing). The rest, and the controls, ask that nothing else is spelling-sensitive.
 //! 352 questions, about half a second: no sampling.
 //!
 //! Everything goes through antt_text::Session — core-format text in, verdict out — so the test

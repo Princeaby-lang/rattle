@@ -5,11 +5,11 @@
 from Prim.Native.Nat use bit_and, bit_xor, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.lanes_theory.specs.Lane use Floating, Ordering, lane, per, result
 from Rattle.lanes_theory.specs.Lemmas.Bits use Each-and, Each-xor, biased, lane_xor
-from Rattle.lanes_theory.specs.Lemmas.Choosing use
-    blends, either_lt, floats_blend, kept_zero, lone_float_choose, rest_zero, signed_back,
+from Rattle.lanes_theory.specs.Lemmas.Chosing use
+    blends, either_lt, floats_blend, kept_zero, lone_float_chose, rest_zero, signed_back,
     unsigned_back
 from Rattle.lanes_theory.specs.Lemmas.Each use lane_test
-from Rattle.lanes_theory.specs.Lemmas.Folds.Extremes use Choose-turned
+from Rattle.lanes_theory.specs.Lemmas.Folds.Extremes use Chose-turned
 from Rattle.lanes_theory.specs.Lemmas.Words use lane-cut, lane-lt, lane_splat, lanes_decide
 from Rattle.machine.specs.Sizes use format, width
 from Rattle.machine.types use Float, Width
@@ -26,20 +26,20 @@ from Rattle.simplify.specs.Walk.Told.Units use
 from Rattle.simplify.specs.Walk.Values use KnownIs
 from Rattle.simplify.types use
     values-known-Known as Known, walk-lanes-Line as Line,
-    walk-lanes-choosing-extremes-Order as Order, walk-state-Walk as Walk
+    walk-lanes-chosing-extremes-Order as Order, walk-state-Walk as Walk
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use Exact, Fits, fitted
 from Rattle.walk_theory.specs.Leaves use Under
 from Rattle.wide_run.specs.Run use Floats
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use le_of_not-ltb, lt_of_ltb
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Tests use le_of_not-ltb, lt_of_ltb
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Tests use Passes as T
 from RattleLemmas.Widths use bits, sign_place, w64, width_of
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -158,7 +158,7 @@ chosen_by : (w : Walk) (l kept rest : Line) (c : Cond) (u : Width)
     → Wherever w (Holding kept.lhs) (λ area ρ m.
       operand ρ kept.lhs
       ≡ result m.space.floats (LaneOp.Test c) u (operand ρ kept.rhs) (operand ρ rest.rhs))
-    → SameWord w l (record { op = LaneOp.Choose c; w = u; lhs = kept.rhs; rhs = rest.rhs })
+    → SameWord w l (record { op = LaneOp.Chose c; w = u; lhs = kept.rhs; rhs = rest.rhs })
 chosen_by w l kept rest c u b test = record {
   left = b.left.1.0;
   right = b.right.1.0;
@@ -179,14 +179,14 @@ floating_of : {c : FloatCond} {w : Width} → Masks (LaneOp.FloatTest c) w → F
 floating_of (Masks.float_test c w f) = f
 
 -- a mask that tests two words, in the order that g gives
-pub lesser_of : (w : Walk) (a kept rest : Operand) (test : Line) (g : Bool)
+pub lesser_of : (w : Walk) (a kept rest : Operand) (test : Line) (g : Bol)
     → Defined w a (Option.some test)
     → test.op ≡ LaneOp.FloatTest FloatCond.Lt
     → Masks test.op test.w
     → test.lhs ≡ cond g rest kept
     → test.rhs ≡ cond g kept rest
     → Lesser w a kept rest
-        (Option.some (record { op = LaneOp.FloatChoose g; w = test.w; lhs = kept; rhs = rest }))
+        (Option.some (record { op = LaneOp.FloatChose g; w = test.w; lhs = kept; rhs = rest }))
 lesser_of w a kept rest test true d op m l r = (true, test.w, floating_of (rw op at m), refl,
     λ fs sc told pre area ρ ρ' ε μ under. rw (op, l, r) at (d.2 fs sc told pre area ρ ρ' ε μ under))
 lesser_of w a kept rest test false d op m l r = (false, test.w, floating_of (rw op at m), refl,
@@ -196,11 +196,11 @@ lesser_of w a kept rest test false d op m l r = (false, test.w, floating_of (rw 
 abbrev pub FloatAt : Float → Width → Type 0
 FloatAt f u = ((f ≡ Float.F32) × (u ≡ Width.W32)) ⊎ ((f ≡ Float.F64) × (u ≡ Width.W64))
 
-lone_chosen : (φ : Floats) (f : Float) (u : Width) (g : Bool) (a b : ℕ)
+lone_chosen : (φ : Floats) (f : Float) (u : Width) (g : Bol) (a b : ℕ)
     → FloatAt f u
     → a < 2 ^ bits (width u)
     → b < 2 ^ bits (width u)
-    → result φ (LaneOp.FloatChoose g) u a b
+    → result φ (LaneOp.FloatChose g) u a b
       ≡ cond
           (compare_floats FloatCond.Lt
             (format f)
@@ -211,20 +211,20 @@ lone_chosen φ f u g a b (inl e) p q =
     let p₁ : a < 2 ^ 32 = rw e.1 at p in
     let q₁ : b < 2 ^ 32 = rw e.1 at q in
     rw (e.0, e.1, mod-eq_of_lt (either_lt g b a _ q₁ p₁), mod-eq_of_lt (either_lt g a b _ p₁ q₁))
-      (lone_float_choose φ g Width.W32 a b Floating.single p₁ q₁)
+      (lone_float_chose φ g Width.W32 a b Floating.single p₁ q₁)
 lone_chosen φ f u g a b (inr e) p q =
     let p₁ : a < 2 ^ 64 = rw e.1 at p in
     let q₁ : b < 2 ^ 64 = rw e.1 at q in
     rw (e.0, e.1, mod-eq_of_lt (either_lt g b a _ q₁ p₁), mod-eq_of_lt (either_lt g a b _ p₁ q₁))
-      (lone_float_choose φ g Width.W64 a b Floating.double p₁ q₁)
+      (lone_float_chose φ g Width.W64 a b Floating.double p₁ q₁)
 
 -- which word the line takes first, where the test compares the two registers
-abbrev Sides : Regs → Reg → Reg → Operand → Operand → Bool → Type 0
+abbrev Sides : Regs → Reg → Reg → Operand → Operand → Bol → Type 0
 Sides ρ x y a b g =
     ((operand ρ a ≡ ρ x.id) × (operand ρ b ≡ ρ y.id) × (g ≡ false))
     ⊎ ((operand ρ a ≡ ρ y.id) × (operand ρ b ≡ ρ x.id) × (g ≡ true))
 
-sides : (ρ : Regs) (x y : Reg) (a b : Operand) (g : Bool)
+sides : (ρ : Regs) (x y : Reg) (a b : Operand) (g : Bol)
     → (T g → a ≡ Operand.Reg y)
     → (a ≡ Operand.Reg y → T g)
     → ((a ≡ Operand.Reg x) × (b ≡ Operand.Reg y)) ⊎ ((a ≡ Operand.Reg y) × (b ≡ Operand.Reg x))
@@ -239,7 +239,7 @@ sides ρ x y a b true p q (inr e) = inr (rw e.0 refl, rw e.1 refl, refl)
 
 -- a select of the two floats that the test compares, as the line on their lanes
 pub lesser_or_greater :
-    (w : Walk) (f : Float) (x y : Reg) (a b : Operand) (u : Width) (g : Bool) (k l : Known)
+    (w : Walk) (f : Float) (x y : Reg) (a b : Operand) (u : Width) (g : Bol) (k l : Known)
     → FloatAt f u
     → (T g → a ≡ Operand.Reg y)
     → (a ≡ Operand.Reg y → T g)
@@ -251,7 +251,7 @@ pub lesser_or_greater :
     → Picks w
         (Test.Float FloatCond.Lt f x y)
         a b
-        (Option.some (record { op = LaneOp.FloatChoose g; w = u; lhs = a; rhs = b }))
+        (Option.some (record { op = LaneOp.FloatChose g; w = u; lhs = a; rhs = b }))
 lesser_or_greater w f x y a b u g k l at p q pair ka kb fits fits₂ = (refl, refl,
     λ fs sc told pre area ρ ρ' ε m under.
       let under₀ : Under fs area ρ ρ' ε m = (under.0, under.1.1) in
@@ -296,7 +296,7 @@ pub chosen_greater : (w : Walk) (l kept rest : Line) (o : Order)
     → kept.rhs ≡ o.above
     → rest.rhs ≡ o.below
     → SameWord w l
-        (record { op = LaneOp.Choose o.greater; w = o.w; lhs = kept.rhs; rhs = rest.rhs })
+        (record { op = LaneOp.Chose o.greater; w = o.w; lhs = kept.rhs; rhs = rest.rhs })
 chosen_greater w l kept rest o b order p q =
     chosen_by w l kept rest o.greater o.w b
       λ fs sc told pre area ρ ρ' ε m under. rw (p, q) (order.2 fs sc told pre area ρ ρ' ε m under).0
@@ -306,7 +306,7 @@ pub chosen_less : (w : Walk) (l kept rest : Line) (o : Order)
     → Orders w kept.lhs (Option.some o)
     → kept.rhs ≡ o.below
     → rest.rhs ≡ o.above
-    → SameWord w l (record { op = LaneOp.Choose o.less; w = o.w; lhs = kept.rhs; rhs = rest.rhs })
+    → SameWord w l (record { op = LaneOp.Chose o.less; w = o.w; lhs = kept.rhs; rhs = rest.rhs })
 chosen_less w l kept rest o b order p q =
     chosen_by w l kept rest o.less o.w b
       λ fs sc told pre area ρ ρ' ε m under. rw (p, q) (order.2 fs sc told pre area ρ ρ' ε m under).1
@@ -320,7 +320,7 @@ pub chosen_ones : (w : Walk) (l rest : Line) (o : Order)
     → Orders w l.lhs (Option.some o)
     → rest.rhs ≡ o.below
     → IsWord w o.above (2 ^ 64 - 1)
-    → SameWord w l (record { op = LaneOp.Choose o.greater; w = o.w; lhs = o.above; rhs = o.below })
+    → SameWord w l (record { op = LaneOp.Chose o.greater; w = o.w; lhs = o.above; rhs = o.below })
 chosen_ones w l rest o or right and-not mask order below ones = record {
   left = order.0.0;
   right = order.1.0;
@@ -363,7 +363,7 @@ kept_by : (w : Walk) (l : Line) (c : Cond) (u : Width) (x z : Operand)
     → IsWord w z 0
     → Wherever w (Holding l.lhs) (λ area ρ m.
       operand ρ l.lhs ≡ result m.space.floats (LaneOp.Test c) u (operand ρ x) (operand ρ z))
-    → SameWord w l (record { op = LaneOp.Choose c; w = u; lhs = x; rhs = z })
+    → SameWord w l (record { op = LaneOp.Chose c; w = u; lhs = x; rhs = z })
 kept_by w l c u x z and same in_x in_z none test = record {
   left = in_x.0;
   right = in_z.0;
@@ -384,7 +384,7 @@ rest_by : (w : Walk) (l : Line) (c : Cond) (u : Width) (x z : Operand)
     → Ordering c
     → Wherever w (Holding l.lhs) (λ area ρ m.
       operand ρ l.lhs ≡ result m.space.floats (LaneOp.Test c) u (operand ρ z) (operand ρ x))
-    → SameWord w l (record { op = LaneOp.Choose c; w = u; lhs = x; rhs = z })
+    → SameWord w l (record { op = LaneOp.Chose c; w = u; lhs = x; rhs = z })
 rest_by w l c u x z and-not same in_x in_z none order test = record {
   left = in_x.0;
   right = in_z.0;
@@ -395,7 +395,7 @@ rest_by w l c u x z and-not same in_x in_z none order test = record {
       ap some (
         rw (and-not, same, mask, nothing)
           (rest_zero m.space.floats c u l.w (operand ρ' x)
-            ∙ Choose-turned m.space.floats c order u 0 (operand ρ' x)));
+            ∙ Chose-turned m.space.floats c order u 0 (operand ρ' x)));
 }
 
 pub kept_below : (w : Walk) (l : Line) (o : Order)
@@ -403,7 +403,7 @@ pub kept_below : (w : Walk) (l : Line) (o : Order)
     → Orders w l.lhs (Option.some o)
     → l.rhs ≡ o.below
     → IsWord w o.above 0
-    → SameWord w l (record { op = LaneOp.Choose o.less; w = o.w; lhs = o.below; rhs = o.above })
+    → SameWord w l (record { op = LaneOp.Chose o.less; w = o.w; lhs = o.below; rhs = o.above })
 kept_below w l o and order same none =
     kept_by w l o.less o.w o.below o.above and same order.1 order.0 none
       λ fs sc told pre area ρ ρ' ε m under. (order.2 fs sc told pre area ρ ρ' ε m under).1
@@ -413,7 +413,7 @@ pub kept_above : (w : Walk) (l : Line) (o : Order)
     → Orders w l.lhs (Option.some o)
     → l.rhs ≡ o.above
     → IsWord w o.below 0
-    → SameWord w l (record { op = LaneOp.Choose o.greater; w = o.w; lhs = o.above; rhs = o.below })
+    → SameWord w l (record { op = LaneOp.Chose o.greater; w = o.w; lhs = o.above; rhs = o.below })
 kept_above w l o and order same none =
     kept_by w l o.greater o.w o.above o.below and same order.0 order.1 none
       λ fs sc told pre area ρ ρ' ε m under. (order.2 fs sc told pre area ρ ρ' ε m under).0
@@ -423,7 +423,7 @@ pub rest_below : (w : Walk) (l : Line) (o : Order)
     → Orders w l.lhs (Option.some o)
     → l.rhs ≡ o.below
     → IsWord w o.above 0
-    → SameWord w l (record { op = LaneOp.Choose o.greater; w = o.w; lhs = o.below; rhs = o.above })
+    → SameWord w l (record { op = LaneOp.Chose o.greater; w = o.w; lhs = o.below; rhs = o.above })
 rest_below w l o and-not order same none =
     rest_by w l o.greater o.w o.below o.above and-not same order.1 order.0 none order.3
       λ fs sc told pre area ρ ρ' ε m under. (order.2 fs sc told pre area ρ ρ' ε m under).0
@@ -433,13 +433,13 @@ pub rest_above : (w : Walk) (l : Line) (o : Order)
     → Orders w l.lhs (Option.some o)
     → l.rhs ≡ o.above
     → IsWord w o.below 0
-    → SameWord w l (record { op = LaneOp.Choose o.less; w = o.w; lhs = o.above; rhs = o.below })
+    → SameWord w l (record { op = LaneOp.Chose o.less; w = o.w; lhs = o.above; rhs = o.below })
 rest_above w l o and-not order same none =
     rest_by w l o.less o.w o.above o.below and-not same order.0 order.1 none order.4
       λ fs sc told pre area ρ ρ' ε m under. (order.2 fs sc told pre area ρ ρ' ε m under).1
 
 -- the lesser of two lanes, whichever is tested first
-lesser : (x y : ℕ) (s t : Bool) → s ≡ ltb y x → t ≡ ltb x y → cond s y x ≡ cond t x y
+lesser : (x y : ℕ) (s t : Bol) → s ≡ ltb y x → t ≡ ltb x y → cond s y x ≡ cond t x y
 lesser x y true true p q = absurd (omega (lt_of_ltb y x (sym p), lt_of_ltb x y (sym q)))
 lesser x y true false p q = refl
 lesser x y false true p q = refl

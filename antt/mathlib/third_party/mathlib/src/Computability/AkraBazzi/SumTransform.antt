@@ -12,7 +12,7 @@
 -- * `AkraBazziRecurrence T g a b r`: the predicate stating that `T : ℕ → ℝ` satisfies an Akra-Bazzi
 --   recurrence with parameters `g`, `a`, `b` and `r` as above, together with basic bounds on
 --   `r i n` and positivity of `T`.
--- * `AkraBazziRecurrence.smoothing_fn`: the smoothing function `ε x ≡ 𝟙 / log x` used in
+-- * `AkraBazziRecurrence.smothing_fn`: the smothing function `ε x ≡ 𝟙 / log x` used in
 --   the inductive estimates, along with monotonicity, differentiability, and asymptotic properties.
 -- * `AkraBazziRecurrence.p`: the unique Akra–Bazzi exponent characterized by ∑ᵢ aᵢ (bᵢ)ᵖ = 1
 --   and supporting analytical lemmas such as continuity and injectivity of the defining sum.
@@ -27,7 +27,7 @@
 --
 -- * Mohamad Akra and Louay Bazzi, On the solution of linear recurrence equations
 -- * Tom Leighton, Notes on better master theorems for divide-and-conquer recurrences
--- * Manuel Eberl, Asymptotic reasoning in a proof assistant
+-- * Manuel Eberl, Asymptotic reasoning in a prof assistant
 
 use mathlib.Algebra.CharZero.Defs.NeZero
 from mathlib.Algebra.Field.Basic use inv-sub-inv
@@ -154,7 +154,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Pi.Finset use sum-fn
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use
       card-nsmul-le-sum, single-le-sum, sum-le-card-nsmul, sum-pos, sum_nonneg
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-Nonempty
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-Nonempty
   pub from mathlib.Data.Finset.Range.Finset use range
   pub from mathlib.Data.Fintype.Defs.Finset use mem-univ, univ
   pub from mathlib.Order.Interval.Finset.Defs.Finset use Ico, mem-Ico
@@ -175,7 +175,7 @@ mod IsLittleO where
 
 mod Nat where
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast-eq-one, cast-eq-zero
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use le-ceil
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use le-ceil
   pub from mathlib.Core.Wf.Nat use strong_rec_on
   pub from mathlib.Data.Int.Cast.Basic.Nat use cast-sub
   pub from mathlib.Data.Nat.Basic.Nat use preorder
@@ -208,9 +208,9 @@ mod Real where
 mod Set where
   pub from mathlib.Data.Set.Operations.Set use mem-range, range
   pub from mathlib.Order.Interval.Set.Basic.Set use Ioi-subset-Ioi
-  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, mem-Icc, mem-Ioo
+  pub from mathlib.Order.Interval.Set.Defs.Set use Icc, mem-Icc, mem-Io
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi, Io
 
   pub mod Subset where
     pub from mathlib.Data.Set.Defs.Set.Subset use fold, «unfold»
@@ -365,24 +365,24 @@ pub mod AkraBazziRecurrence where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃finα : Finite α⦄ ⦃neα : Nonempty α⦄ where
     -- Smallest `b i`
     unfoldable pub min_bi : (b : α → ℝ) → α
-    min_bi b = Classical.choose (enc (Finite.exists_min b))
+    min_bi b = Classical.chose (enc (Finite.exists_min b))
 
     -- Largest `b i`
     unfoldable pub max_bi : (b : α → ℝ) → α
-    max_bi b = Classical.choose (enc (Finite.exists_max b))
+    max_bi b = Classical.chose (enc (Finite.exists_max b))
 
     pub min-bi-le : {b : α → ℝ} (i : α) → b (min_bi b) ≤ b i
     unfolding min_bi
     min-bi-le {b} i =
         dec (
-          Classical.choose_spec (in_exists (∥∥₁_map (Finite.exists_min b) λ (x, h). (x, enc h)))
+          Classical.chose_spec (in_exists (∥∥₁_map (Finite.exists_min b) λ (x, h). (x, enc h)))
           ⬝ i)
 
     pub max-bi-le : {b : α → ℝ} (i : α) → b i ≤ b (max_bi b)
     unfolding max_bi
     max-bi-le {b} i =
         dec (
-          Classical.choose_spec (in_exists (∥∥₁_map (Finite.exists_max b) λ (x, h). (x, enc h)))
+          Classical.chose_spec (in_exists (∥∥₁_map (Finite.exists_max b) λ (x, h). (x, enc h)))
           ⬝ i)
 
   pub IsLittleO-self_div-log-id : (λ n. ℕ↑ n / Real.log (ℕ↑ n) ^ₙ 2) =o⟨ at_top ⟩ ℕ↑ {R = ℝ}
@@ -476,15 +476,15 @@ pub mod AkraBazziRecurrence where
     bi-min-div-two-pos = div-pos (b-pos R _) Nat.of_nat-pos
 
     pub exists_Eventually-const-mul-le-r :
-        ∃ λ (c : ℝ). c ∈ Set.Ioo 𝟘ℝ 𝟙 × ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). c * ℕ↑ n ≤ᵖ ℕ↑ (r i n)
-    unfolding Set Set.Ioo Set.Unwrapᵖ ◌∈ᵖ◌
+        ∃ λ (c : ℝ). c ∈ Set.Io 𝟘ℝ 𝟙 × ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). c * ℕ↑ n ≤ᵖ ℕ↑ (r i n)
+    unfolding Set Set.Io Set.Unwrapᵖ ◌∈ᵖ◌
     exists_Eventually-const-mul-le-r = ∣ (b (min_bi b) / # 2,
         (in_and (div-pos (b-pos R _) (Positivity.pos_of_IsNat (NormNum.IsNat.of_nat ℝ refl) refl))
           bi-min-div-two-lt-one,
         Eventually-bi-mul-le-r)) ∣₁
 
     pub Eventually-r-ge : (C : ℝ) → ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). C ≤ᵖ ℕ↑ (r i n)
-    unfolding Set Set.Ioo ◌∈ᵖ◌
+    unfolding Set Set.Io ◌∈ᵖ◌
     Eventually-r-ge C = obtain exists_Eventually-const-mul-le-r λ c (hc_mem, hc).
         Eventually.mp {f = at_top} hc (
           Eventually.mono {f = at_top} (Eventually.ge-at_top ⌈ C / c ⌉₊) λ n hn₁. in_all₂ λ hn₂ i.
@@ -507,8 +507,8 @@ pub mod AkraBazziRecurrence where
     Tendsto-at_top-r_real i = Tendsto.comp Tendsto.nat_cast-at_top-at_top (Tendsto-at_top-r i)
 
     pub exists_Eventually-r-le-const-mul :
-        ∃ λ (c : ℝ). c ∈ Set.Ioo 𝟘ℝ 𝟙 × ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). ℕ↑ (r i n) ≤ᵖ c * ℕ↑ n
-    unfolding Eventuallyᵖ Set Set.Ioo ◌∈ᵖ◌
+        ∃ λ (c : ℝ). c ∈ Set.Io 𝟘ℝ 𝟙 × ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). ℕ↑ (r i n) ≤ᵖ c * ℕ↑ n
+    unfolding Eventuallyᵖ Set Set.Io ◌∈ᵖ◌
     exists_Eventually-r-le-const-mul =
         let m = max_bi b in
         let p = b-pos R m in
@@ -558,27 +558,27 @@ pub mod AkraBazziRecurrence where
     pub T_nonneg : (n : ℕ) → 𝟘 ≤ T n
     T_nonneg n = le_of_lt (T-pos n)
 
-  -- ### Smoothing function
+  -- ### Smothing function
   --
-  -- We define `ε` as the "smoothing function" `λ n. 𝟙 / log n`, which will be used in the form of a
+  -- We define `ε` as the "smothing function" `λ n. 𝟙 / log n`, which will be used in the form of a
   -- factor of 1 ± ε n needed to make the induction step go through.
   --
-  -- This is its own definition to make it easier to switch to a different smoothing function.
-  -- For example, choosing `𝟙 / log n ^ δ` for a suitable choice of `δ` leads to a slightly tighter
-  -- theorem at the price of a more complicated proof.
+  -- This is its own definition to make it easier to switch to a different smothing function.
+  -- For example, chosing `𝟙 / log n ^ δ` for a suitable choice of `δ` leads to a slightly tighter
+  -- theorem at the price of a more complicated prof.
   --
   -- This part of the file then proves several properties of this function that will be needed later
-  -- in the proof.
+  -- in the prof.
 
-  -- The "smoothing function" is defined as `𝟙 / log n`. This is defined as an `ℝ → ℝ` function
-  -- as opposed to `ℕ → ℝ` since this is more convenient for the proof, where we need to e.g. take
+  -- The "smothing function" is defined as `𝟙 / log n`. This is defined as an `ℝ → ℝ` function
+  -- as opposed to `ℕ → ℝ` since this is more convenient for the prof, where we need to e.g. take
   -- derivatives.
-  unfoldable pub smoothing_fn : (n : ℝ) → ℝ
-  smoothing_fn n = 𝟙 / Real.log n
+  unfoldable pub smothing_fn : (n : ℝ) → ℝ
+  smothing_fn n = 𝟙 / Real.log n
 
-  pub one-add-smoothing_fn-le-two : {x : ℝ} (hx : Real.exp 𝟙 ≤ x) → 𝟙 + smoothing_fn x ≤ # 2
-  unfolding smoothing_fn
-  one-add-smoothing_fn-le-two {x} hx =
+  pub one-add-smothing_fn-le-two : {x : ℝ} (hx : Real.exp 𝟙 ≤ x) → 𝟙 + smothing_fn x ≤ # 2
+  unfolding smothing_fn
+  one-add-smothing_fn-le-two {x} hx =
       let h1 : 𝟙 < x =
         lt_of_lt_of_le (Real.one-lt-exp_iff.1 (zero-lt-one ⦃h = NeZero.char_zero_one⦄)) hx in
       rw (← one-add-one-eq-two {R = ℝ}) (
@@ -586,103 +586,103 @@ pub mod AkraBazziRecurrence where
           (div-le-one (Real.log-pos h1)).1
             (rw (Real.log-exp 𝟙) at (Real.log-le-log (Real.exp-pos 𝟙) hx))))
 
-  pub IsLittleO-smoothing_fn-one : smoothing_fn =o⟨ at_top ⟩ λ _. 𝟙ℝ
-  unfolding smoothing_fn
-  IsLittleO-smoothing_fn-one =
+  pub IsLittleO-smothing_fn-one : smothing_fn =o⟨ at_top ⟩ λ _. 𝟙ℝ
+  unfolding smothing_fn
+  IsLittleO-smothing_fn-one =
       IsLittleO.of_Tendsto (λ _ h. absurd (one-ne-zero ⦃h = NeZero.char_zero_one⦄ h))
         (rw (fun_ext λ x. div-one (𝟙 / Real.log x), fun_ext λ x. one-div (Real.log x))
           (Tendsto.inv-Tendsto-at_top Real.Tendsto-log-at_top))
 
-  pub IsEquivalent-one-add-smoothing_fn-one : (λ (x : ℝ). 𝟙 + smoothing_fn x) ~⟨ at_top ⟩ λ _. 𝟙
-  IsEquivalent-one-add-smoothing_fn-one =
-      IsEquivalent.add-IsLittleO IsEquivalent.refl IsLittleO-smoothing_fn-one
+  pub IsEquivalent-one-add-smothing_fn-one : (λ (x : ℝ). 𝟙 + smothing_fn x) ~⟨ at_top ⟩ λ _. 𝟙
+  IsEquivalent-one-add-smothing_fn-one =
+      IsEquivalent.add-IsLittleO IsEquivalent.refl IsLittleO-smothing_fn-one
 
-  pub IsEquivalent-one-sub-smoothing_fn-one : (λ (x : ℝ). 𝟙 - smoothing_fn x) ~⟨ at_top ⟩ λ _. 𝟙
-  IsEquivalent-one-sub-smoothing_fn-one =
-      IsEquivalent.sub-IsLittleO IsEquivalent.refl IsLittleO-smoothing_fn-one
+  pub IsEquivalent-one-sub-smothing_fn-one : (λ (x : ℝ). 𝟙 - smothing_fn x) ~⟨ at_top ⟩ λ _. 𝟙
+  IsEquivalent-one-sub-smothing_fn-one =
+      IsEquivalent.sub-IsLittleO IsEquivalent.refl IsLittleO-smothing_fn-one
 
   pub mod GrowsPolynomially where
-    pub one-sub-smoothing_fn : GrowsPolynomially λ x. 𝟙 - smoothing_fn x
-    one-sub-smoothing_fn = of_IsEquivalent-const IsEquivalent-one-sub-smoothing_fn-one
+    pub one-sub-smothing_fn : GrowsPolynomially λ x. 𝟙 - smothing_fn x
+    one-sub-smothing_fn = of_IsEquivalent-const IsEquivalent-one-sub-smothing_fn-one
 
-    pub one-add-smoothing_fn : GrowsPolynomially λ x. 𝟙 + smoothing_fn x
-    one-add-smoothing_fn = of_IsEquivalent-const IsEquivalent-one-add-smoothing_fn-one
+    pub one-add-smothing_fn : GrowsPolynomially λ x. 𝟙 + smothing_fn x
+    one-add-smothing_fn = of_IsEquivalent-const IsEquivalent-one-add-smothing_fn-one
 
-  pub Eventually-one-sub-smoothing_fn-gt-const_real :
-      (c : ℝ) (hc : c < 𝟙) → ∀ᶠ at_top λ (x : ℝ). c <ᵖ 𝟙 - smoothing_fn x
+  pub Eventually-one-sub-smothing_fn-gt-const_real :
+      (c : ℝ) (hc : c < 𝟙) → ∀ᶠ at_top λ (x : ℝ). c <ᵖ 𝟙 - smothing_fn x
   unfolding Function.const
-  Eventually-one-sub-smoothing_fn-gt-const_real c hc =
+  Eventually-one-sub-smothing_fn-gt-const_real c hc =
       (Tendsto.order.0 (
           (IsEquivalent.const_iff_Tendsto (one-ne-zero ⦃h = NeZero.char_zero_one⦄)).0
-            IsEquivalent-one-sub-smoothing_fn-one)).0
+            IsEquivalent-one-sub-smothing_fn-one)).0
         c hc
 
-  pub Eventually-one-sub-smoothing_fn-gt-const :
-      (c : ℝ) (hc : c < 𝟙) → ∀ᶠ at_top λ (n : ℕ). c <ᵖ 𝟙 - smoothing_fn (ℕ↑ n)
-  Eventually-one-sub-smoothing_fn-gt-const c hc =
-      Eventually.nat_cast-at_top (Eventually-one-sub-smoothing_fn-gt-const_real c hc)
+  pub Eventually-one-sub-smothing_fn-gt-const :
+      (c : ℝ) (hc : c < 𝟙) → ∀ᶠ at_top λ (n : ℕ). c <ᵖ 𝟙 - smothing_fn (ℕ↑ n)
+  Eventually-one-sub-smothing_fn-gt-const c hc =
+      Eventually.nat_cast-at_top (Eventually-one-sub-smothing_fn-gt-const_real c hc)
 
-  pub Eventually-one-sub-smoothing_fn-pos_real : ∀ᶠ at_top λ (x : ℝ). 𝟘 <ᵖ 𝟙 - smoothing_fn x
-  Eventually-one-sub-smoothing_fn-pos_real =
-      Eventually-one-sub-smoothing_fn-gt-const_real 𝟘 (zero-lt-one ⦃h = NeZero.char_zero_one⦄)
+  pub Eventually-one-sub-smothing_fn-pos_real : ∀ᶠ at_top λ (x : ℝ). 𝟘 <ᵖ 𝟙 - smothing_fn x
+  Eventually-one-sub-smothing_fn-pos_real =
+      Eventually-one-sub-smothing_fn-gt-const_real 𝟘 (zero-lt-one ⦃h = NeZero.char_zero_one⦄)
 
-  pub Eventually-one-sub-smoothing_fn-pos : ∀ᶠ at_top λ (n : ℕ). 𝟘 <ᵖ 𝟙 - smoothing_fn (ℕ↑ n)
-  Eventually-one-sub-smoothing_fn-pos =
-      Eventually.nat_cast-at_top Eventually-one-sub-smoothing_fn-pos_real
+  pub Eventually-one-sub-smothing_fn-pos : ∀ᶠ at_top λ (n : ℕ). 𝟘 <ᵖ 𝟙 - smothing_fn (ℕ↑ n)
+  Eventually-one-sub-smothing_fn-pos =
+      Eventually.nat_cast-at_top Eventually-one-sub-smothing_fn-pos_real
 
-  pub Eventually-one-sub-smoothing_fn_nonneg : ∀ᶠ at_top λ (n : ℕ). 𝟘 ≤ᵖ 𝟙 - smoothing_fn (ℕ↑ n)
-  Eventually-one-sub-smoothing_fn_nonneg =
-      Eventually.mono Eventually-one-sub-smoothing_fn-pos λ _. le_of_lt
+  pub Eventually-one-sub-smothing_fn_nonneg : ∀ᶠ at_top λ (n : ℕ). 𝟘 ≤ᵖ 𝟙 - smothing_fn (ℕ↑ n)
+  Eventually-one-sub-smothing_fn_nonneg =
+      Eventually.mono Eventually-one-sub-smothing_fn-pos λ _. le_of_lt
 
-  pub Eventually-one-sub-smoothing_fn-r-pos {ℓ} :
+  pub Eventually-one-sub-smothing_fn-r-pos {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Nonempty α⦄ {T : ℕ → ℝ} {g : ℝ → ℝ}
       {a b : α → ℝ} {r : α → ℕ → ℕ} (R : AkraBazziRecurrence T g a b r)
-      → ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). 𝟘 <ᵖ 𝟙 - smoothing_fn (ℕ↑ (r i n))
-  Eventually-one-sub-smoothing_fn-r-pos R =
+      → ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). 𝟘 <ᵖ 𝟙 - smothing_fn (ℕ↑ (r i n))
+  Eventually-one-sub-smothing_fn-r-pos R =
       Eventually.all.1
-        λ i. Tendsto.eventually (Tendsto-at_top-r_real R i) Eventually-one-sub-smoothing_fn-pos_real
+        λ i. Tendsto.eventually (Tendsto-at_top-r_real R i) Eventually-one-sub-smothing_fn-pos_real
 
-  pub DifferentiableAt-smoothing_fn : {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ smoothing_fn x
-  unfolding smoothing_fn
-  DifferentiableAt-smoothing_fn {x} hx =
+  pub DifferentiableAt-smothing_fn : {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ smothing_fn x
+  unfolding smothing_fn
+  DifferentiableAt-smothing_fn {x} hx =
       let p : 𝟘 < x =
         lt_trans (Positivity.pos_of_IsNat (NormNum.IsNat.of_nat ℝ Nat.cast-one) refl) hx in
       rw (fun_ext λ z. one-div (Real.log z)) (
         DifferentiableAt.inv (Real.DifferentiableAt-log (ne_of_gt p))
           (Real.log-ne-zero_of_pos_of_ne-one p (ne_of_gt hx)))
 
-  pub DifferentiableAt-one-sub-smoothing_fn :
-      {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ (λ z. 𝟙 - smoothing_fn z) x
-  DifferentiableAt-one-sub-smoothing_fn hx =
-      DifferentiableAt.sub (DifferentiableAt.const 𝟙) (DifferentiableAt-smoothing_fn hx)
+  pub DifferentiableAt-one-sub-smothing_fn :
+      {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ (λ z. 𝟙 - smothing_fn z) x
+  DifferentiableAt-one-sub-smothing_fn hx =
+      DifferentiableAt.sub (DifferentiableAt.const 𝟙) (DifferentiableAt-smothing_fn hx)
 
-  pub DifferentiableOn-one-sub-smoothing_fn :
-      DifferentiableOn ℝ (λ (z : ℝ). 𝟙 - smoothing_fn z) (Set.Ioi 𝟙)
-  DifferentiableOn-one-sub-smoothing_fn = DifferentiableOn.fold λ x hx.
+  pub DifferentiableOn-one-sub-smothing_fn :
+      DifferentiableOn ℝ (λ (z : ℝ). 𝟙 - smothing_fn z) (Set.Ioi 𝟙)
+  DifferentiableOn-one-sub-smothing_fn = DifferentiableOn.fold λ x hx.
       DifferentiableAt.differentiable_within_at
-        (DifferentiableAt-one-sub-smoothing_fn unfold Set Set.Ioi ◌∈ᵖ◌ in dec hx)
+        (DifferentiableAt-one-sub-smothing_fn unfold Set Set.Ioi ◌∈ᵖ◌ in dec hx)
 
-  pub DifferentiableAt-one-add-smoothing_fn :
-      {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ (λ z. 𝟙 + smoothing_fn z) x
-  DifferentiableAt-one-add-smoothing_fn hx =
-      DifferentiableAt.add (DifferentiableAt.const 𝟙) (DifferentiableAt-smoothing_fn hx)
+  pub DifferentiableAt-one-add-smothing_fn :
+      {x : ℝ} (hx : 𝟙 < x) → DifferentiableAt ℝ (λ z. 𝟙 + smothing_fn z) x
+  DifferentiableAt-one-add-smothing_fn hx =
+      DifferentiableAt.add (DifferentiableAt.const 𝟙) (DifferentiableAt-smothing_fn hx)
 
-  pub DifferentiableOn-one-add-smoothing_fn :
-      DifferentiableOn ℝ (λ (z : ℝ). 𝟙 + smoothing_fn z) (Set.Ioi 𝟙)
-  DifferentiableOn-one-add-smoothing_fn = DifferentiableOn.fold λ x hx.
+  pub DifferentiableOn-one-add-smothing_fn :
+      DifferentiableOn ℝ (λ (z : ℝ). 𝟙 + smothing_fn z) (Set.Ioi 𝟙)
+  DifferentiableOn-one-add-smothing_fn = DifferentiableOn.fold λ x hx.
       DifferentiableAt.differentiable_within_at
-        (DifferentiableAt-one-add-smoothing_fn unfold Set Set.Ioi ◌∈ᵖ◌ in dec hx)
+        (DifferentiableAt-one-add-smothing_fn unfold Set Set.Ioi ◌∈ᵖ◌ in dec hx)
 
-  pub deriv-smoothing_fn : {x : ℝ} → deriv smoothing_fn x ≡ - x ⁻¹ / Real.log x ^ₙ 2
-  unfolding smoothing_fn
-  deriv-smoothing_fn {x} = rw (fun_ext λ z. one-div (Real.log z)) (fun_ext⁻ Real.deriv-inv-log x)
+  pub deriv-smothing_fn : {x : ℝ} → deriv smothing_fn x ≡ - x ⁻¹ / Real.log x ^ₙ 2
+  unfolding smothing_fn
+  deriv-smothing_fn {x} = rw (fun_ext λ z. one-div (Real.log z)) (fun_ext⁻ Real.deriv-inv-log x)
 
-  pub IsLittleO-deriv-smoothing_fn : deriv smoothing_fn =o⟨ at_top ⟩ ◌⁻¹
-  IsLittleO-deriv-smoothing_fn =
+  pub IsLittleO-deriv-smothing_fn : deriv smothing_fn =o⟨ at_top ⟩ ◌⁻¹
+  IsLittleO-deriv-smothing_fn =
       let t : 2 ≢ 0 = omega nat_arith in
       rw
         (fun_ext λ x.
-          deriv-smoothing_fn
+          deriv-smothing_fn
           ∙ div-eq-mul-inv (- x ⁻¹) (Real.log x ^ₙ 2)
           ∙ ap (◌* (Real.log x ^ₙ 2) ⁻¹) neg-inv
           ∙ sym (mul-inv (- x) (Real.log x ^ₙ 2)))
@@ -695,98 +695,98 @@ pub mod AkraBazziRecurrence where
           (Eventually.of_forall λ x. in_all λ hx.
             in_eq (simp (out_eq hx, neg-zero {G = ℝ}, Real.log-zero, zero-pow t, mul-zero _))))
 
-  pub eventually_deriv-one-sub-smoothing_fn :
-      deriv (λ x. 𝟙 - smoothing_fn x) =ᶠ⟨ at_top ⟩ λ (x : ℝ). x ⁻¹ / Real.log x ^ₙ 2
+  pub eventually_deriv-one-sub-smothing_fn :
+      deriv (λ x. 𝟙 - smothing_fn x) =ᶠ⟨ at_top ⟩ λ (x : ℝ). x ⁻¹ / Real.log x ^ₙ 2
   unfolding EventuallyEqᵖ Eventuallyᵖ Set ◌∈ᵖ◌
-  eventually_deriv-one-sub-smoothing_fn = Filter.mp_mem {f = at_top} (Eventually.gt-at_top 𝟙) (
+  eventually_deriv-one-sub-smothing_fn = Filter.mp_mem {f = at_top} (Eventually.gt-at_top 𝟙) (
       Filter.univ-mem' {f = at_top} λ x. in_all λ h.
-        let h1 : deriv (λ y. 𝟙 - smoothing_fn y) x ≡ deriv (λ (_ : ℝ). 𝟙) x - deriv smoothing_fn x =
-          deriv-fun-sub (DifferentiableAt.const 𝟙) (DifferentiableAt-smoothing_fn (dec h)) in
+        let h1 : deriv (λ y. 𝟙 - smothing_fn y) x ≡ deriv (λ (_ : ℝ). 𝟙) x - deriv smothing_fn x =
+          deriv-fun-sub (DifferentiableAt.const 𝟙) (DifferentiableAt-smothing_fn (dec h)) in
         let h2 : deriv (λ (_ : ℝ). 𝟙) x ≡ 𝟘 = fun_ext⁻ (deriv-const' 𝟙) x in
-        let h3 : deriv smoothing_fn x ≡ - x ⁻¹ / Real.log x ^ₙ 2 = deriv-smoothing_fn in
+        let h3 : deriv smothing_fn x ≡ - x ⁻¹ / Real.log x ^ₙ 2 = deriv-smothing_fn in
         in_eq (
           h1
-          ∙ ap (λ z. z - deriv smoothing_fn x) h2
+          ∙ ap (λ z. z - deriv smothing_fn x) h2
           ∙ zero-sub _
           ∙ ap (λ z. - z) (h3 ∙ neg-div (Real.log x ^ₙ 2) (x ⁻¹))
           ∙ neg-neg _))
 
-  pub eventually_deriv-one-add-smoothing_fn :
-      deriv (λ x. 𝟙 + smoothing_fn x) =ᶠ⟨ at_top ⟩ λ (x : ℝ). - x ⁻¹ / Real.log x ^ₙ 2
+  pub eventually_deriv-one-add-smothing_fn :
+      deriv (λ x. 𝟙 + smothing_fn x) =ᶠ⟨ at_top ⟩ λ (x : ℝ). - x ⁻¹ / Real.log x ^ₙ 2
   unfolding EventuallyEqᵖ Eventuallyᵖ Set ◌∈ᵖ◌
-  eventually_deriv-one-add-smoothing_fn = Filter.mp_mem {f = at_top} (Eventually.gt-at_top 𝟙) (
+  eventually_deriv-one-add-smothing_fn = Filter.mp_mem {f = at_top} (Eventually.gt-at_top 𝟙) (
       Filter.univ-mem' {f = at_top} λ x. in_all λ h. in_eq (
-        deriv-fun-add (DifferentiableAt.const 𝟙) (DifferentiableAt-smoothing_fn (dec h))
-        ∙ ap (λ t. t + deriv smoothing_fn x) (fun_ext⁻ (deriv-const' 𝟙) x)
+        deriv-fun-add (DifferentiableAt.const 𝟙) (DifferentiableAt-smothing_fn (dec h))
+        ∙ ap (λ t. t + deriv smothing_fn x) (fun_ext⁻ (deriv-const' 𝟙) x)
         ∙ zero-add _
-        ∙ deriv-smoothing_fn))
+        ∙ deriv-smothing_fn))
 
-  pub IsLittleO-deriv-one-sub-smoothing_fn :
-      deriv (λ (x : ℝ). 𝟙 - smoothing_fn x) =o⟨ at_top ⟩ λ (x : ℝ). x ⁻¹
+  pub IsLittleO-deriv-one-sub-smothing_fn :
+      deriv (λ (x : ℝ). 𝟙 - smothing_fn x) =o⟨ at_top ⟩ λ (x : ℝ). x ⁻¹
   unfolding EventuallyEqᵖ
-  IsLittleO-deriv-one-sub-smoothing_fn =
+  IsLittleO-deriv-one-sub-smothing_fn =
       EventuallyEq.trans_IsLittleO
         (Eventually.mono (Eventually.gt-at_top 𝟙ℝ) λ _ hx.
           rw
             (deriv-fun-sub {f = λ _. 𝟙} (DifferentiableAt.const 𝟙)
-              (DifferentiableAt-smoothing_fn hx))
+              (DifferentiableAt-smothing_fn hx))
             (in_eq (simp (deriv-const' {𝕜 = ℝ} {F = ℝ} _, zero-sub {G = ℝ} _))))
-        (is_little_o-neg_left.1 IsLittleO-deriv-smoothing_fn)
+        (is_little_o-neg_left.1 IsLittleO-deriv-smothing_fn)
 
-  pub IsLittleO-deriv-one-add-smoothing_fn :
-      deriv (λ (x : ℝ). 𝟙 + smoothing_fn x) =o⟨ at_top ⟩ λ (x : ℝ). x ⁻¹
+  pub IsLittleO-deriv-one-add-smothing_fn :
+      deriv (λ (x : ℝ). 𝟙 + smothing_fn x) =o⟨ at_top ⟩ λ (x : ℝ). x ⁻¹
   unfolding EventuallyEqᵖ
-  IsLittleO-deriv-one-add-smoothing_fn =
-      let s = smoothing_fn in
+  IsLittleO-deriv-one-add-smothing_fn =
+      let s = smothing_fn in
       EventuallyEq.trans_IsLittleO
         (Eventually.mono (Eventually.gt-at_top 𝟙) λ x hx.
-          rw (deriv-fun-add (DifferentiableAt.const 𝟙) (DifferentiableAt-smoothing_fn (dec hx)))
+          rw (deriv-fun-add (DifferentiableAt.const 𝟙) (DifferentiableAt-smothing_fn (dec hx)))
             (in_eq (ap (◌+ deriv s x) (fun_ext⁻ (deriv-const' 𝟙) x) ∙ zero-add _)))
-        IsLittleO-deriv-smoothing_fn
+        IsLittleO-deriv-smothing_fn
 
-  pub Eventually-one-add-smoothing_fn-pos : ∀ᶠ at_top λ (n : ℕ). 𝟘 <ᵖ 𝟙 + smoothing_fn (ℕ↑ n)
-  unfolding smoothing_fn
-  Eventually-one-add-smoothing_fn-pos = Eventually.nat_cast-at_top (
+  pub Eventually-one-add-smothing_fn-pos : ∀ᶠ at_top λ (n : ℕ). 𝟘 <ᵖ 𝟙 + smothing_fn (ℕ↑ n)
+  unfolding smothing_fn
+  Eventually-one-add-smothing_fn-pos = Eventually.nat_cast-at_top (
       Eventually.mono (Eventually.gt-at_top (𝟙 {α = ℝ})) λ x hx.
         add-pos' {b = 𝟘} {c = 𝟙} (by_numbers (over_field ℝ) (reify terms) tt) (
           div-pos {a = 𝟙} (by_numbers (over_field ℝ) (reify terms) tt)
             (Real.log-pos {x = x} (dec hx))))
 
-  pub Eventually-one-add-smoothing_fn-r-pos {ℓ} :
+  pub Eventually-one-add-smothing_fn-r-pos {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Nonempty α⦄ {T : ℕ → ℝ} {g : ℝ → ℝ}
       {a b : α → ℝ} {r : α → ℕ → ℕ} (R : AkraBazziRecurrence T g a b r)
-      → ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). 𝟘 <ᵖ 𝟙 + smoothing_fn (ℕ↑ (r i n))
-  Eventually-one-add-smoothing_fn-r-pos R =
+      → ∀ᶠ at_top λ (n : ℕ). ∀ᵖ λ (i : α). 𝟘 <ᵖ 𝟙 + smothing_fn (ℕ↑ (r i n))
+  Eventually-one-add-smothing_fn-r-pos R =
       Eventually.all.1
-        λ i. Tendsto.eventually (Tendsto-at_top-r R i) Eventually-one-add-smoothing_fn-pos
+        λ i. Tendsto.eventually (Tendsto-at_top-r R i) Eventually-one-add-smothing_fn-pos
 
-  pub Eventually-one-add-smoothing_fn_nonneg : ∀ᶠ at_top λ (n : ℕ). 𝟘 ≤ᵖ 𝟙 + smoothing_fn (ℕ↑ n)
-  Eventually-one-add-smoothing_fn_nonneg =
-      Eventually.mono Eventually-one-add-smoothing_fn-pos λ _. le_of_lt
+  pub Eventually-one-add-smothing_fn_nonneg : ∀ᶠ at_top λ (n : ℕ). 𝟘 ≤ᵖ 𝟙 + smothing_fn (ℕ↑ n)
+  Eventually-one-add-smothing_fn_nonneg =
+      Eventually.mono Eventually-one-add-smothing_fn-pos λ _. le_of_lt
 
-  pub StrictAntiOn-smoothing_fn : StrictAntiOn smoothing_fn (Set.Ioi 𝟙)
-  unfolding smoothing_fn Set Set.Ioi ◌∈ᵖ◌ ◌≤ᵖ◌
-  StrictAntiOn-smoothing_fn = simp (one-div {G = ℝ} _) (
+  pub StrictAntiOn-smothing_fn : StrictAntiOn smothing_fn (Set.Ioi 𝟙)
+  unfolding smothing_fn Set Set.Ioi ◌∈ᵖ◌ ◌≤ᵖ◌
+  StrictAntiOn-smothing_fn = simp (one-div {G = ℝ} _) (
       StrictAntiOn.comp-StrictMonoOn {f = Real.log} (inv-StrictAntiOn {α = ℝ})
         (StrictMonoOn.mono Real.StrictMonoOn-log (
           Set.Subset.fold (Set.Subset.unfold
             (Set.Ioi-subset-Ioi {α = ℝ} {a = 𝟙} {b = 𝟘} (zero-le-one {α = ℝ})))))
         (MapsTo.fold λ _. Real.log-pos))
 
-  pub StrictMonoOn-one-sub-smoothing_fn : StrictMonoOn (λ (x : ℝ). 𝟙 - smoothing_fn x) (Set.Ioi 𝟙)
-  StrictMonoOn-one-sub-smoothing_fn =
-      StrictMonoOn.const-add (StrictAntiOn.neg StrictAntiOn-smoothing_fn) 𝟙
+  pub StrictMonoOn-one-sub-smothing_fn : StrictMonoOn (λ (x : ℝ). 𝟙 - smothing_fn x) (Set.Ioi 𝟙)
+  StrictMonoOn-one-sub-smothing_fn =
+      StrictMonoOn.const-add (StrictAntiOn.neg StrictAntiOn-smothing_fn) 𝟙
 
-  pub StrictAntiOn-one-add-smoothing_fn : StrictAntiOn (λ (x : ℝ). 𝟙 + smoothing_fn x) (Set.Ioi 𝟙)
-  StrictAntiOn-one-add-smoothing_fn = StrictAntiOn.const-add StrictAntiOn-smoothing_fn 𝟙
+  pub StrictAntiOn-one-add-smothing_fn : StrictAntiOn (λ (x : ℝ). 𝟙 + smothing_fn x) (Set.Ioi 𝟙)
+  StrictAntiOn-one-add-smothing_fn = StrictAntiOn.const-add StrictAntiOn-smothing_fn 𝟙
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ ⦃neα : Nonempty α⦄ {T : ℕ → ℝ} {g : ℝ → ℝ}
       {a b : α → ℝ} {r : α → ℕ → ℕ} (R : AkraBazziRecurrence T g a b r) where
-    pub IsEquivalent-smoothing_fn-sub_self : (i : α)
-        → (λ (n : ℕ). smoothing_fn (b i * ℕ↑ n) - smoothing_fn (ℕ↑ n))
+    pub IsEquivalent-smothing_fn-sub_self : (i : α)
+        → (λ (n : ℕ). smothing_fn (b i * ℕ↑ n) - smothing_fn (ℕ↑ n))
           ~⟨ at_top ⟩ λ n. - Real.log (b i) / Real.log (ℕ↑ n) ^ₙ 2
-    unfolding smoothing_fn EventuallyEqᵖ Eventuallyᵖ Real.log
-    IsEquivalent-smoothing_fn-sub_self i = EventuallyEq.trans_IsEquivalent E (
+    unfolding smothing_fn EventuallyEqᵖ Eventuallyᵖ Real.log
+    IsEquivalent-smothing_fn-sub_self i = EventuallyEq.trans_IsEquivalent E (
         subst
           (λ h.
             (λ (n : ℕ). - Real.log (b i) / ((Real.log (ℕ↑ n) + Real.log (b i)) * Real.log (ℕ↑ n)))
@@ -834,10 +834,10 @@ pub mod AkraBazziRecurrence where
             Filter.mp_mem {f = at_top} (Eventually-log-b-mul-pos R)
               (Filter.univ-mem' {f = at_top} λ n. in_all₂ λ h2 h1. in_eq (st n h2 h1)))
 
-    pub IsTheta-smoothing_fn-sub_self : (i : α)
-        → (λ (n : ℕ). smoothing_fn (b i * ℕ↑ n) - smoothing_fn (ℕ↑ n))
+    pub IsTheta-smothing_fn-sub_self : (i : α)
+        → (λ (n : ℕ). smothing_fn (b i * ℕ↑ n) - smothing_fn (ℕ↑ n))
           =Θ⟨ at_top ⟩ λ n. 𝟙 / Real.log (ℕ↑ n) ^ₙ 2
-    IsTheta-smoothing_fn-sub_self i =
+    IsTheta-smothing_fn-sub_self i =
         IsTheta.trans
           (rw
             (← let a' : ◌≡◌ {A = ℕ → ℝ} (λ n. - Real.log (b i) * 𝟙 / Real.log (ℕ↑ n) ^ₙ 2)
@@ -848,7 +848,7 @@ pub mod AkraBazziRecurrence where
                     λ n. - Real.log (b i) * 𝟙 / Real.log (ℕ↑ n) ^ₙ 2 =
                   simp (mul-one {M = ℝ} _) in
                 a')
-            (IsEquivalent.is_theta (IsEquivalent-smoothing_fn-sub_self i)))
+            (IsEquivalent.is_theta (IsEquivalent-smothing_fn-sub_self i)))
           let this : - Real.log (b i) ≢ 𝟘 =
               neg-ne-zero.1
                 (Real.log-ne-zero_of_pos_of_ne-one (b-pos R i) (ne_of_lt (b-lt-one R i))) in
@@ -1012,7 +1012,7 @@ pub mod AkraBazziRecurrence where
                 (Eventually.and h.1
                   (Eventually.and e.1 (Eventually.and (Eventually-r-pos R) (Eventually-r-lt-n R))))
                 λ n hn. in_all λ i.
-                  k c d _ n (r i n) (Set.mem-Ioo.0 h.0).0 e.0 (λ u hu. (hn ⬝₁) ⬝₀ ⬝ u ⬝ hu)
+                  k c d _ n (r i n) (Set.mem-Io.0 h.0).0 e.0 (λ u hu. (hn ⬝₁) ⬝₀ ⬝ u ⬝ hu)
                     (((hn ⬝₁) ⬝₁) ⬝₀ ⬝ i) (((hn ⬝₁) ⬝₁) ⬝₁ ⬝ i) ((hn ⬝₀) ⬝ i))) ∣₁
         where
           cp : {m u : ℕ} → 0 < m → m ≤ u → 𝟘 < ℕ↑ {R = ℝ} u
@@ -1120,8 +1120,8 @@ pub mod AkraBazziRecurrence where
       Eventually-at_top-sum_transform-ge = obtain (exists_Eventually-const-mul-le-r R) λ c₁ h₁.
           obtain (GrowsPolynomially.Eventually-at_top-ge_nat h₁.0 (g-grows-poly R)) λ c₂ h₂.
             obtain (exists_Eventually-r-le-const-mul R) λ c₃ h₃.
-              let (a0, a1) = Set.mem-Ioo.0 h₁.0 in
-              let (b0, b1) = Set.mem-Ioo.0 h₃.0 in
+              let (a0, a1) = Set.mem-Io.0 h₁.0 in
+              let (b0, b1) = Set.mem-Io.0 h₃.0 in
               let s : 𝟘 < 𝟙 - c₃ = linarith (over_field ℝ ⨾ b1) (reify terms) found tt in
               ∣ (min (c₂ * (𝟙 - c₃)) ((𝟙 - c₃) * c₂ / c₁ ^ (AkraBazziRecurrence.p a b + 𝟙)),
                 (lt-min (mul-pos h₂.0 s) (div-pos (mul-pos s h₂.0) (Real.rpow-pos_of_pos a0 _)),

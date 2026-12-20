@@ -6,12 +6,12 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, leb_iff, ltb_iff, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addBits, addNat, divNat, eqBool, eqNat, false, inl, inr,
+  Bol, DecidableEq, List, Nat, Option, [], addBits, addNat, divNat, eqBol, eqNat, false, inl, inr,
   max, min, modNat, mulNat, ne_of_beq_false, none, refl, some, subNat, suc, true, zero, !◌, ~~~◌,
   ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌<◌, ◌==◌, ◌>>>◌, ◌^^^◌, ◌^◌, ◌|||◌, ◌||◌, ◌↔◌,
   ◌∈◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   and_left, and_right, beq_self, by_cases, by_option, eq_of_beq, false_of_not, or_true,
 }
 use X86.Std.BitVec
@@ -22,7 +22,7 @@ use native.Nat.{
   add-suc, add-zero, div-div-eq-div-mul, div-one, mod-add-div, mod-eq_of_lt, one-le-pow, pow-succ',
   suc-add, suc-sub-suc, zero-add,
 }
-use std.Bool.{false≢true}
+use std.Bol.{false≢true}
 use std.List.{append_assoc}
 use std.Path.{ap, subst, sym, ◌∙◌}
 
@@ -149,26 +149,26 @@ module _ {α : Type 0} where
   forall_mem_map P f (x ∷ xs) h =
       forall_mem_cons (h x ◌∈◌.head) (forall_mem_map P f xs λ y m. h y (◌∈◌.tail m))
 
-  pub all_of_mem : {x : α} {xs : List α} (f : α → Bool) → x ∈ xs → List.all xs f ≡ true → f x ≡ true
+  pub all_of_mem : {x : α} {xs : List α} (f : α → Bol) → x ∈ xs → List.all xs f ≡ true → f x ≡ true
   all_of_mem f ◌∈◌.head h = and_left _ _ h
   all_of_mem f (◌∈◌.tail m) h = all_of_mem f m (and_right _ _ h)
 
   pub all_of_forall :
-      (f : α → Bool) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ true) → List.all xs f ≡ true
+      (f : α → Bol) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ true) → List.all xs f ≡ true
   all_of_forall f [] h = refl
   all_of_forall f (x ∷ xs) h = rw (h x ◌∈◌.head) (all_of_forall f xs λ y m. h y (◌∈◌.tail m))
 
-  pub any_of_mem : {x : α} {xs : List α} (f : α → Bool) → x ∈ xs → f x ≡ true → List.any xs f ≡ true
+  pub any_of_mem : {x : α} {xs : List α} (f : α → Bol) → x ∈ xs → f x ≡ true → List.any xs f ≡ true
   any_of_mem f ◌∈◌.head h = rw h
   any_of_mem f (◌∈◌.tail m) h = rw (any_of_mem f m h) (or_true _)
 
   pub any_eq_false :
-      (f : α → Bool) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ false) → List.any xs f ≡ false
+      (f : α → Bol) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ false) → List.any xs f ≡ false
   any_eq_false f [] h = refl
   any_eq_false f (x ∷ xs) h = rw (h x ◌∈◌.head) (any_eq_false f xs λ y m. h y (◌∈◌.tail m))
 
   pub filter_none :
-      (f : α → Bool) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ false) → List.filter f xs ≡ []
+      (f : α → Bol) (xs : List α) → ((x : α) → x ∈ xs → f x ≡ false) → List.filter f xs ≡ []
   filter_none f [] h = refl
   filter_none f (x ∷ xs) h = rw (h x ◌∈◌.head) (filter_none f xs λ y m. h y (◌∈◌.tail m))
 
@@ -187,7 +187,7 @@ module _ {α : Type 0} ⦃eq : DecidableEq α⦄ where
   pub by_eq : {A : Type 0} (a b : α) → (a ≡ b → A) → (a ≢ b → A) → A
   by_eq a b f g = by_cases (a == b) (λ c. f (eq_of_beq a b c)) λ c. g (ne_of_beq_false a b c)
 
-module _ {α β : Type 0} (f : α → β) (test : β → Bool) where
+module _ {α β : Type 0} (f : α → β) (test : β → Bol) where
   pub any_map : (xs : List α) → List.any (List.map f xs) test ≡ List.any xs λ x. test (f x)
   any_map [] = refl
   any_map (x ∷ xs) = rw (any_map xs)
@@ -198,7 +198,7 @@ module _ {α β : Type 0} (f : α → β) (test : β → Bool) where
   filter_map (x ∷ xs) =
       by_cases (test (f x)) (λ c. rw (c, filter_map xs)) λ c. rw (c, filter_map xs)
 
-pub filter_filter : {α : Type 0} (f g : α → Bool) (xs : List α)
+pub filter_filter : {α : Type 0} (f g : α → Bol) (xs : List α)
     → ((x : α) → f x ≡ true → g x ≡ true)
     → List.filter f (List.filter g xs) ≡ List.filter f xs
 filter_filter f g [] le = refl
@@ -207,12 +207,12 @@ filter_filter f g (x ∷ xs) le =
     by_cases (g x) (λ c. rw (c, rest))
       λ c. rw (c, false_of_not (f x) λ d. false≢true (sym c ∙ le x d)) rest
 
-pub all_append : {α : Type 0} (xs ys : List α) (f : α → Bool)
+pub all_append : {α : Type 0} (xs ys : List α) (f : α → Bol)
     → List.all (xs ++ ys) f ≡ (List.all xs f && List.all ys f)
 all_append [] ys f = refl
 all_append (x ∷ xs) ys f = grind_qf (all_append xs ys f)
 
-pub any_append : {α : Type 0} (xs ys : List α) (f : α → Bool)
+pub any_append : {α : Type 0} (xs ys : List α) (f : α → Bol)
     → List.any (xs ++ ys) f ≡ (List.any xs f || List.any ys f)
 any_append [] ys f = refl
 any_append (x ∷ xs) ys f = grind_qf (any_append xs ys f)
@@ -226,7 +226,7 @@ pub ofNat_toNat : {w : Nat} (v : Bits w) → Bits.ofNat w (Bits.toNat v) ≡ v
 ofNat_toNat v = BitVec.ext _ _ (rw (BitVec.toNat_ofNat, mod-eq_of_lt (BitVec.toNat_lt v)))
 
 pub mem_filter :
-    {α : Type 0} (f : α → Bool) (xs : List α) {x : α} → x ∈ List.filter f xs → x ∈ xs × (f x ≡ true)
+    {α : Type 0} (f : α → Bol) (xs : List α) {x : α} → x ∈ List.filter f xs → x ∈ xs × (f x ≡ true)
 mem_filter f [] h = elim h [ ]
 mem_filter f (y ∷ xs) {x} h =
     let later : x ∈ List.filter f xs → x ∈ y ∷ xs × (f x ≡ true) =
@@ -287,7 +287,7 @@ get?_map_range' f start (suc size) zero h = (omega, grind_qf)
 get?_map_range' f start (suc size) (suc k) h =
     let (within, e) = get?_map_range' f (suc start) size k h in (omega within, grind_qf e)
 
-pub mem_of_any : {α : Type 0} (f : α → Bool) (xs : List α)
+pub mem_of_any : {α : Type 0} (f : α → Bol) (xs : List α)
     → List.any xs f ≡ true
     → (x : α) × (x ∈ xs) × (f x ≡ true)
 mem_of_any f [] h = absurd (false≢true h)
@@ -300,7 +300,7 @@ pub length_append :
 length_append [] ys = omega
 length_append (x ∷ xs) ys = omega (length_append xs ys)
 
-pub of_find? : {α : Type 0} (p : α → Bool) (xs : List α) {x : α}
+pub of_find? : {α : Type 0} (p : α → Bol) (xs : List α) {x : α}
     → List.find? p xs ≡ some x
     → (x ∈ xs) × (p x ≡ true)
 of_find? p [] h = absurd cc
@@ -309,7 +309,7 @@ of_find? p (y ∷ xs) {x} h =
       λ c. let (member, holds) = of_find? p xs (rw c at h) in (◌∈◌.tail member, holds)
 
 pub not_any_eq_all_not :
-    {α : Type 0} (xs : List α) (p : α → Bool) → (! List.any xs p) ≡ List.all xs λ x. ! p x
+    {α : Type 0} (xs : List α) (p : α → Bol) → (! List.any xs p) ≡ List.all xs λ x. ! p x
 not_any_eq_all_not [] p = refl
 not_any_eq_all_not (x ∷ xs) p = grind_qf (not_any_eq_all_not xs p)
 
@@ -408,11 +408,11 @@ pub zipIdx_map_snd : {α : Type 0} (xs : List α) (k : Nat)
 zipIdx_map_snd [] k = refl
 zipIdx_map_snd (_ ∷ xs) k = ap (k ∷◌) (zipIdx_map_snd xs (suc k))
 
-pub or_false : (a : Bool) → (a || false) ≡ a
+pub or_false : (a : Bol) → (a || false) ≡ a
 or_false true = refl
 or_false false = refl
 
-pub and_false : (a : Bool) → (a && false) ≡ false
+pub and_false : (a : Bol) → (a && false) ≡ false
 and_false true = refl
 and_false false = refl
 
@@ -479,7 +479,7 @@ digit_compl (suc m) (suc k) a small low =
     ap (digit k) half ∙ digit_compl m k (a / 2) (omega (pow-succ' 2 m)) omega
 
 -- Lean's `Nat.testBit`.
-abbrev pub Nat-testBit : (a k : Nat) → Bool
+abbrev pub Nat-testBit : (a k : Nat) → Bol
 Nat-testBit a k = digit k a == 1
 
 pub zero_testBit : (k : Nat) → Nat-testBit 0 k ≡ false
@@ -660,7 +660,7 @@ xor_cancel {n} x y =
     simp (BitVec.toNat_ofNat, bit_xor-bitwise, mod-eq_of_lt small, xorDigits_cancel) (ofNat_toNat y)
 
 pub mem_filter_of_mem :
-    {α : Type 0} {x : α} {xs : List α} (f : α → Bool) → x ∈ xs → f x ≡ true → x ∈ List.filter f xs
+    {α : Type 0} {x : α} {xs : List α} (f : α → Bol) → x ∈ xs → f x ≡ true → x ∈ List.filter f xs
 mem_filter_of_mem f ◌∈◌.head h = rw h ◌∈◌.head
 mem_filter_of_mem f (◌∈◌.tail {x = y} m) h =
     let later = mem_filter_of_mem f m h in

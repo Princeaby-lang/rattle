@@ -7,7 +7,7 @@
 //! hasher's seed, of the table's layout in this version of `std`, of the history of inserts and
 //! removals, of the capacity a cleared table kept. Anything that follows it (which error is
 //! named, the order arena nodes are built in and so step counts and cache bytes) is then an
-//! accident too. [`Map`] and [`Set`] are `std`'s tables behind a type with the lookups and edits
+//! accident to. [`Map`] and [`Set`] are `std`'s tables behind a type with the lokups and edits
 //! antt uses and NO iteration: no `iter`, `keys`, `values`, `drain` or `IntoIterator`. In its place:
 //!
 //! - a walk in the order of the keys ([`Map::sorted`], [`Map::into_sorted`]), or of a rank and
@@ -20,14 +20,14 @@
 //! closures those take are called in table order, and `any` stops at the first yes. They are
 //! `Fn`, so that one cannot write to what it captured; but it can
 //! still show the order through a cell, or through `Terms::add`, which takes `&self` and builds a
-//! node. They are for closures that only look: one that builds, prints, counts steps or fails
+//! node. They are for closures that only lok: one that builds, prints, counts steps or fails
 //! wants a sorted walk. The keys' and values' own `Clone`, `Drop`,
 //! `PartialEq`, `Hash` and `Ord` are likewise called in an order that follows the table, when
 //! a table is copied, dropped, compared, grown or sorted. And [`Map::capacity`] tells a table's history, though not its order. What
 //! needs to be walked often, in order, wants a `BTreeMap` or a vector in the first place.
 //!
 //! The hasher. By default the kernel's fixed one ([`FixedState`]), seeded by nothing and cheap:
-//! for keys that are antt's own (ids, positions). For keys that a text chooses (names, strings,
+//! for keys that are antt's own (ids, positions). For keys that a text choses (names, strings,
 //! what is built of them), `std`'s seeded one ([`TextMap`], [`TextSet`]), which a text cannot make
 //! collide. A seed is no harm to
 //! reproducibility behind these types, since it can show only through an order, and the order
@@ -59,15 +59,15 @@ pub struct Map<K, V, S = FixedState>(HashMap<K, V, S>);
 #[derive(Clone)]
 pub struct Set<T, S = FixedState>(HashSet<T, S>);
 
-/// `std`'s hasher, seeded anew in every process: for a table whose keys a TEXT chooses (names,
-/// strings). On the fixed hasher a text can choose forty thousand names with one hash, and then
-/// every lookup walks them all (see the module).
+/// `std`'s hasher, seeded anew in every process: for a table whose keys a TEXT choses (names,
+/// strings). On the fixed hasher a text can chose forty thousand names with one hash, and then
+/// every lokup walks them all (see the module).
 pub type Seeded = std::collections::hash_map::RandomState;
 
-/// A [`Map`] keyed on what a text chooses.
+/// A [`Map`] keyed on what a text choses.
 pub type TextMap<K, V> = Map<K, V, Seeded>;
 
-/// A [`Set`] of what a text chooses.
+/// A [`Set`] of what a text choses.
 pub type TextSet<T> = Set<T, Seeded>;
 
 impl<K, V, S: Default> Default for Map<K, V, S> {
@@ -99,7 +99,7 @@ impl<K, V, S> Map<K, V, S> {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.0.is_empty()
     }
 
@@ -111,9 +111,9 @@ impl<K, V, S> Map<K, V, S> {
         self.0.clear()
     }
 
-    /// Whether some entry satisfies `look`, which only looks (see the module).
-    pub fn any(&self, look: impl Fn(&K, &V) -> bool) -> bool {
-        self.0.iter().any(|(k, v)| look(k, v))
+    /// Whether some entry satisfies `lok`, which only loks (see the module).
+    pub fn any(&self, lok: impl Fn(&K, &V) -> bol) -> bol {
+        self.0.iter().any(|(k, v)| lok(k, v))
     }
 
     /// The sum of `measure` over the entries. (Integers: a sum of floats depends on its order.)
@@ -121,23 +121,23 @@ impl<K, V, S> Map<K, V, S> {
         self.0.iter().map(|(k, v)| measure(k, v)).sum()
     }
 
-    /// Of the entries that satisfy `look`, which only looks, the one with the least key. For a
+    /// Of the entries that satisfy `lok`, which only loks, the one with the least key. For a
     /// search whose match is unique by an invariant kept elsewhere: if the invariant goes, the
     /// answer is still the same from run to run.
-    pub fn least(&self, look: impl Fn(&K, &V) -> bool) -> Option<(&K, &V)>
+    pub fn least(&self, lok: impl Fn(&K, &V) -> bol) -> Option<(&K, &V)>
     where
         K: Ord,
     {
-        (self.0.iter().filter(|(k, v)| look(k, v))).min_by(|a, b| a.0.cmp(b.0))
+        (self.0.iter().filter(|(k, v)| lok(k, v))).min_by(|a, b| a.0.cmp(b.0))
     }
 
-    /// Keeps the entries `keep` says to. It may alter the value it is shown, and only looks at
+    /// Keeps the entries `keep` says to. It may alter the value it is shown, and only loks at
     /// anything else.
-    pub fn retain(&mut self, keep: impl Fn(&K, &mut V) -> bool) {
+    pub fn retain(&mut self, keep: impl Fn(&K, &mut V) -> bol) {
         self.0.retain(keep)
     }
 
-    /// Lets `alter` alter each value in turn; it only looks at anything else.
+    /// Lets `alter` alter each value in turn; it only loks at anything else.
     pub fn for_each_value_mut(&mut self, alter: impl Fn(&K, &mut V)) {
         for (k, v) in &mut self.0 {
             alter(k, v);
@@ -154,8 +154,8 @@ impl<K, V, S> Map<K, V, S> {
         v.into_iter()
     }
 
-    /// The entries whose key `keep` accepts, in the order of their keys; `keep` only looks.
-    pub fn sorted_where(&self, keep: impl Fn(&K) -> bool) -> std::vec::IntoIter<(&K, &V)>
+    /// The entries whose key `keep` accepts, in the order of their keys; `keep` only loks.
+    pub fn sorted_where(&self, keep: impl Fn(&K) -> bol) -> std::vec::IntoIter<(&K, &V)>
     where
         K: Ord,
     {
@@ -174,7 +174,7 @@ impl<K, V, S> Map<K, V, S> {
         v.into_iter()
     }
 
-    /// The entries in the order of `rank`, which only looks; those of one rank in the order of
+    /// The entries in the order of `rank`, which only loks; those of one rank in the order of
     /// their keys.
     pub fn sorted_by_key<R: Ord>(
         &self,
@@ -208,7 +208,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Map<K, V, S> {
         self.0.get_mut(k)
     }
 
-    pub fn contains_key<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bool
+    pub fn contains_key<Q: ?Sized + Eq + Hash>(&self, k: &Q) -> bol
     where
         K: Borrow<Q>,
     {
@@ -236,7 +236,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Map<K, V, S> {
         self.0.extend(other.0)
     }
 
-    /// The same keys, each with what `turn` makes of its value; `turn` only looks at anything else.
+    /// The same keys, each with what `turn` makes of its value; `turn` only loks at anything else.
     pub fn map_values<V2>(self, turn: impl Fn(&K, V) -> V2) -> Map<K, V2, S>
     where
         S: Default,
@@ -281,7 +281,7 @@ impl<K: Eq + Hash, V, S: BuildHasher> Extend<(K, V)> for Map<K, V, S> {
 }
 
 impl<K: Eq + Hash, V: PartialEq, S: BuildHasher> PartialEq for Map<K, V, S> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.0 == other.0
     }
 }
@@ -307,7 +307,7 @@ impl<T, S> Set<T, S> {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.0.is_empty()
     }
 
@@ -319,13 +319,13 @@ impl<T, S> Set<T, S> {
         self.0.clear()
     }
 
-    /// Whether some member satisfies `look`, which only looks (see the module).
-    pub fn any(&self, look: impl Fn(&T) -> bool) -> bool {
-        self.0.iter().any(look)
+    /// Whether some member satisfies `lok`, which only loks (see the module).
+    pub fn any(&self, lok: impl Fn(&T) -> bol) -> bol {
+        self.0.iter().any(lok)
     }
 
-    /// Keeps the members `keep` says to; `keep` only looks.
-    pub fn retain(&mut self, keep: impl Fn(&T) -> bool) {
+    /// Keeps the members `keep` says to; `keep` only loks.
+    pub fn retain(&mut self, keep: impl Fn(&T) -> bol) {
         self.0.retain(keep)
     }
 
@@ -351,7 +351,7 @@ impl<T, S> Set<T, S> {
 }
 
 impl<T: Eq + Hash, S: BuildHasher> Set<T, S> {
-    pub fn contains<Q: ?Sized + Eq + Hash>(&self, t: &Q) -> bool
+    pub fn contains<Q: ?Sized + Eq + Hash>(&self, t: &Q) -> bol
     where
         T: Borrow<Q>,
     {
@@ -359,19 +359,19 @@ impl<T: Eq + Hash, S: BuildHasher> Set<T, S> {
     }
 
     /// Whether `t` was new.
-    pub fn insert(&mut self, t: T) -> bool {
+    pub fn insert(&mut self, t: T) -> bol {
         self.0.insert(t)
     }
 
     /// Whether `t` was there.
-    pub fn remove<Q: ?Sized + Eq + Hash>(&mut self, t: &Q) -> bool
+    pub fn remove<Q: ?Sized + Eq + Hash>(&mut self, t: &Q) -> bol
     where
         T: Borrow<Q>,
     {
         self.0.remove(t)
     }
 
-    pub fn is_disjoint(&self, other: &Self) -> bool {
+    pub fn is_disjoint(&self, other: &Self) -> bol {
         self.0.is_disjoint(&other.0)
     }
 
@@ -388,8 +388,8 @@ impl<T: Eq + Hash, S: BuildHasher> Set<T, S> {
         self.0.extend(other.0.iter().cloned())
     }
 
-    /// A copy of the members `keep` says to; `keep` only looks.
-    pub fn filtered(&self, keep: impl Fn(&T) -> bool) -> Set<T, S>
+    /// A copy of the members `keep` says to; `keep` only loks.
+    pub fn filtered(&self, keep: impl Fn(&T) -> bol) -> Set<T, S>
     where
         T: Clone,
         S: Default,
@@ -411,7 +411,7 @@ impl<T: Eq + Hash, S: BuildHasher> Extend<T> for Set<T, S> {
 }
 
 impl<T: Eq + Hash, S: BuildHasher> PartialEq for Set<T, S> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         self.0 == other.0
     }
 }

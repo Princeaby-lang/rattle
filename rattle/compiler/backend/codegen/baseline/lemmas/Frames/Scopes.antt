@@ -8,7 +8,7 @@ from Rattle.assembler.types use instruction-Register as Register
 from Rattle.x64_backend.specs.Emits use HasHomes
 from Rattle.x64_backend.specs.Frames.Spares use AreScopeSpares, AreSpares, IsSpare
 from Rattle.x64_backend.specs.Inputs use Lacks
-from Rattle.x64_backend.specs.Statements.Witness use KeepsRooms
+from Rattle.x64_backend.specs.Statements.Witness use KeepsRoms
 from Rattle.x64_backend.specs.Types.Frame use Frame
 from Rattle.x64_refinement.specs.Internal.Frame use
     Plan, Shapes, all_types, below, depth_after, home_size, is_away, local_repr, spare_of, type_repr
@@ -23,7 +23,7 @@ from RattleLists.Elements use
     at_back, at_below, at_front, at_take, front_or_back, is_below, is_below as slice_get_within,
     still_at
 from native.List use get_elem?, length, length-append, length-take_of_le, take
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -89,37 +89,37 @@ mod _ (plan own : Plan) (terms : List Term) (variables : List Ty) (body : Body) 
       at_front outer_types plan.spare local is_outer)
 
   same_repr :
-      0 < plan.room
+      0 < plan.rom
       → (local : ℕ) → local < length outer_types
       → local_repr inner local ≡ local_repr plan local
-  same_repr has_room local is_outer =
-      unplaced_repr inner local (inl (omega only has_room))
+  same_repr has_rom local is_outer =
+      unplaced_repr inner local (inl (omega only has_rom))
       ∙ same_type local is_outer
-      ∙ sym (unplaced_repr plan local (inl (omega only has_room)))
+      ∙ sym (unplaced_repr plan local (inl (omega only has_rom)))
 
   same_depth :
-      0 < plan.room
+      0 < plan.rom
       → (count : ℕ) → count ≤ length outer_types
       → depth_after inner count ≡ depth_after plan count
   unfolding depth_after
   same_depth _ zero _ = refl
-  same_depth has_room (suc local) is_outer = λ i.
-      same_depth has_room local (omega only is_outer) i
-      + home_size (same_repr has_room local (omega only is_outer) i)
+  same_depth has_rom (suc local) is_outer = λ i.
+      same_depth has_rom local (omega only is_outer) i
+      + home_size (same_repr has_rom local (omega only is_outer) i)
 
-  is_unplaced : (it : Plan) (local : ℕ) → 0 < it.room → is_away it local ≡ false
-  is_unplaced it local has_room = elim (repr_cases it local) [
+  is_unplaced : (it : Plan) (local : ℕ) → 0 < it.rom → is_away it local ≡ false
+  is_unplaced it local has_rom = elim (repr_cases it local) [
     | inl unplaced ↦ unplaced.0
-    | inr placed ↦ absurd (omega only (has_room, (away_facts it local placed.0).0))
+    | inr placed ↦ absurd (omega only (has_rom, (away_facts it local placed.0).0))
   ]
 
   pub lacks_variables : (outer frame : Frame)
-      → 0 < plan.room
+      → 0 < plan.rom
       → HasHomes plan outer
       → frame.homes ≡ take outer.own outer.homes
       → frame.size ≡ outer.own_size
       → Lacks inner frame (variables ++ own.spare)
-  lacks_variables outer frame has_room homes is_front has_size =
+  lacks_variables outer frame has_rom homes is_front has_size =
       let count : length frame.homes ≡ length outer_types =
         ap length is_front
         ∙ length-take_of_le outer.own outer.homes
@@ -130,19 +130,19 @@ mod _ (plan own : Plan) (terms : List Term) (variables : List Ty) (body : Body) 
         size =
             has_size
             ∙ homes.own_size
-            ∙ sym (ap (depth_after inner) count ∙ same_depth has_room _ (omega only));
+            ∙ sym (ap (depth_after inner) count ∙ same_depth has_rom _ (omega only));
         each = λ local it is_there.
             let is_outer : local < length outer_types =
               omega only (slice_get_within frame.homes local {a = it} is_there, count) in
             let is_kept = at_take outer.homes outer.own local (omega only (is_outer, homes.own)) in
             let found = rw (is_front, is_kept) at is_there in
             let (repr, flag, _) = homes.types local it found in
-            let is_there = flag ∙ is_unplaced plan local has_room in
+            let is_there = flag ∙ is_unplaced plan local has_rom in
             ((homes.each local it (record { found = found; is_used = is_there })).0
                 ∙ ap (below Register.Rbp)
-                    (sym (same_depth has_room (suc local) (omega only is_outer))),
+                    (sym (same_depth has_rom (suc local) (omega only is_outer))),
               repr ∙ sym (same_type local is_outer),
-              is_there ∙ sym (is_unplaced inner local has_room));
+              is_there ∙ sym (is_unplaced inner local has_rom));
         later = λ i. rw (has_all_types, count) (at_back outer_types _ i);
       }
 
@@ -175,8 +175,8 @@ mod _ (plan own : Plan) (terms : List Term) (variables : List Ty) (body : Body) 
             ];
           })
 
-    pub keeps_rooms : KeepsRooms plan inner
-    keeps_rooms local is_outer has_lanes =
+    pub keeps_roms : KeepsRoms plan inner
+    keeps_roms local is_outer has_lanes =
         let has = rw (unplaced_repr inner (spare_of inner local) (inr (omega only))) at has_lanes in
         let (spare, is_kept) =
           at_below spares.kept local (omega only (is_outer, spares.are_kept.counted)) in

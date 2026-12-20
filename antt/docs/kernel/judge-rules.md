@@ -12,8 +12,8 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 | F2, F5, J1.f, T1, T1.f, T4.2, R2, R6 | check.rs `sort_of`, `Sort`; two elements of a universe are compared as types: conv.rs `heads` |
 | F3, F7, J2.f, J3.f, J4.f, J5.f, R1 | check.rs `sort_of_form`, the arm at Π, with `with_level`; for a definition also `definition` |
 | F4, J6.f | check.rs `sort_of_form`, the arm at a subtype |
-| I1, C1, L4, J9.v2, J9.v3 | by the text: load.rs `read` (places), `walk` (classes of variables; a proof variable stands nowhere); as an argument: check.rs `argument`; the values: cube.rs `eval_cube` |
-| C2.1, J0.p, J9.s4 | check.rs `argument`, the arm at [φ]: the proof is `*`, and φ is ⊤ |
+| I1, C1, L4, J9.v2, J9.v3 | by the text: load.rs `read` (places), `walk` (classes of variables; a prof variable stands nowhere); as an argument: check.rs `argument`; the values: cube.rs `eval_cube` |
+| C2.1, J0.p, J9.s4 | check.rs `argument`, the arm at [φ]: the prof is `*`, and φ is ⊤ |
 | C3.1 | cof.rs `equivalent`, `entails` |
 | C4.1, C8.1, C8.2, J0.2a, J0.2b, J0.4b | cof.rs `cof_eq`; a cofibration holds when it is ⊤: cube.rs `holds` |
 | C4.2, J0.1, J0.4a, J0.5b, J0.5c | cof.rs `split`, `equate`: an assumed clause becomes a substitution; subst.rs `subst` |
@@ -22,7 +22,7 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 | C7.1, C7.2, J0.6a, J0.6b | cof.rs `cof_or` |
 | C9 | load.rs `reference`; cube.rs `eval_cube`, the arms at a symbol |
 | C10 | held.rs `install_symbol`, `symbol_holds`, `assume_all`, `join` |
-| L1, J0.7a, J0.7b, J0.c5, R3 | cof.rs `clauses`, and the loops over them: check.rs `under`, conv.rs `under_each`, `cover`. With no clause nothing runs |
+| L1, J0.7a, J0.7b, J0.c5, R3 | cof.rs `clauses`, and the lops over them: check.rs `under`, conv.rs `under_each`, `cover`. With no clause nothing runs |
 | L2.f, L6, X1-elem | check.rs `check_cube`, the arm at a system: `covered`, `partial_element`, `overlaps` |
 | L2.1, L2.2, L2.3, X1-face, X1-η | cube.rs `eval_cube`, the arm at a system, with `first_face` |
 | L5, X1-form, J7.f | check.rs `sort_of_form`, the arm at a system |
@@ -54,14 +54,14 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 | H3, H3.1 | no code: `com` is written out in kan.rs `FillCom`, `CoeExt`, `CoeVAcross`, `CoeComposite`, `ElimFHCom`, and in data.rs `read_anew` |
 | H5.1 | cube.rs `coe`; before the parts are made, `eval_cube` |
 | H5.2, H5.3 | cube.rs `hcom`, `live`; before the parts are made, `eval_cube` |
-| Δ1 | door.rs `define`, `typed`; check.rs `definition` |
+| Δ1 | dor.rs `define`, `typed`; check.rs `definition` |
 | Δ1.1 | check.rs `constant`; eval.rs `def_type` |
-| Δ1.2 | eval.rs `call_anew`, `unfold`; shape.rs `open_body`; a body that is another reference: eval.rs `see_through`; in code: code.rs `go_def`, run.rs `look`; when: conv.rs `unfold_pair` |
+| Δ1.2 | eval.rs `call_anew`, `unfold`; shape.rs `open_body`; a body that is another reference: eval.rs `see_through`; in code: code.rs `go_def`, run.rs `lok`; when: conv.rs `unfold_pair` |
 | Δ2.1, Δ2.5 | check.rs `let_bound`, called by `check_form`, `infer_other` and `sort_of_form` |
 | Δ2.2, Δ2.4, Δ2.6, R7 | eval.rs `run`, the arms at `let` and `the` |
 | Δ2.3 | check.rs `infer_other`, the arm at `the` |
-| Δ5 | axioms, trust and late bodies: door.rs `part`, `define`, `admit`; gifts and their circles: reads.rs `may_give`, `give`, `lead_to`; bindings: bind.rs `bind_sort`, `bind_op`; literals: load.rs `literal`, native.rs `peel`, `fold`, `literal`, and against constructors force.rs `as_con`; answers: native.rs `operate`, `answer`, `answer_at_sight`, eval.rs `method_at_sight`; in code: native.rs `short_answer`, `at_literals`, `digits`, run.rs `native`, `compare` |
-| Δ6, Δ6.2 | held.rs `install_seal`, `conjunction`; door.rs `typed`; check.rs `subtype` |
+| Δ5 | axioms, trust and late bodies: dor.rs `part`, `define`, `admit`; gifts and their circles: reads.rs `may_give`, `give`, `lead_to`; bindings: bind.rs `bind_sort`, `bind_op`; literals: load.rs `literal`, native.rs `peel`, `fold`, `literal`, and against constructors force.rs `as_con`; answers: native.rs `operate`, `answer`, `answer_at_sight`, eval.rs `method_at_sight`; in code: native.rs `short_answer`, `at_literals`, `digits`, run.rs `native`, `compare` |
+| Δ6, Δ6.2 | held.rs `install_seal`, `conjunction`; dor.rs `typed`; check.rs `subtype` |
 | Δ6.1 | held.rs `reference_type`; shape.rs `unfolds`, `opens`; shut, it is rigid: eval.rs `call_anew` |
 | Δ7 | held.rs `install_symbol`, `conjunction` |
 | 9.1, R4, R5 | the modes: check.rs `sort_of`, `check`, `infer`, `argument`; what is never inferred: the last arm of `infer_cube` |
@@ -108,7 +108,7 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 | HE.2 | kan.rs `HComExt` |
 | HT.1 | kan.rs `compute_coe`, its first arm; cube.rs `coe` |
 | HT.2 | kan.rs `compute_hcom`, at its head |
-| M1 | check.rs `telescope`, and the loop at a record type in `infer_other` |
+| M1 | check.rs `telescope`, and the lop at a record type in `infer_other` |
 | M2 | check.rs `tuple`; conv.rs `conv_tele`, `entries_equal` |
 | M3 | none: notation |
 | EQ1, EQ2, EQ3 | text.rs `BUILT_IN`; kan.rs `equiv_type`; the fiber again in `CoeVAlong` |
@@ -121,14 +121,14 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 
 | id | where |
 |---|---|
-| S1, S2 | check.rs `data`, `telescope`; over the table before it: load.rs `data`, `root` |
-| S3, S4, S5 | scope, and no constant of the declaration: load.rs `data`, `root`; counts: data.rs `derive`; types: check.rs `data` |
+| S1, S2 | check.rs `data`, `telescope`; over the table before it: load.rs `data`, `rot` |
+| S3, S4, S5 | scope, and no constant of the declaration: load.rs `data`, `rot`; counts: data.rs `derive`; types: check.rs `data` |
 | S6 | data.rs `face_equations` |
 | S7, B1, B2, B3, B4, B5, B6 | data.rs `read_anew`, arm by arm, with `external`, `dim`, `keeps_off`, `earlier`, `motive_at`, `method_at` |
 | B1ᴰ, B2ᴰ, B3ᴰ, B4ᴰ, B5ᴰ, B6ᴰ | what the same arms give |
-| S8, S9, BT1, BT2, BT3, BT4, BT5, BT6 | check.rs `data`, its last loop: `partial_element` at the target, by the ordinary rules |
+| S8, S9, BT1, BT2, BT3, BT4, BT5, BT6 | check.rs `data`, its last lop: `partial_element` at the target, by the ordinary rules |
 | S10 | data.rs `con`, the field `dependent` |
-| S11, K7, K8 | door.rs `admit`, check.rs `derived`, data.rs `rules_of` |
+| S11, K7, K8 | dor.rs `admit`, check.rs `derived`, data.rs `rules_of` |
 | 17.2 | data.rs `derive`, the fields `plain` and `closed` |
 | 18.1 | none: the faces are typed with the whole declaration in the table |
 | N1, R8 | data.rs `derive`; check.rs `constant`; eval.rs `declared`, `saturate`; two data types: conv.rs `constants` |
@@ -154,13 +154,13 @@ Long runs state δ, β, ι, `let`, projection, hypotheses and the operations' an
 | G7 | kan.rs `TCoeFCoe` |
 | G8 | kan.rs `TCoePoint`, `TCoePath`, `TCoePathFree`, with `stage`, chosen by `compute_tcoe` |
 | R10 | see H1, H2 |
-| R13, Δ3, Δ3a, P8 | door.rs `admit`: load.rs `data`, data.rs `install`, check.rs `item` |
+| R13, Δ3, Δ3a, P8 | dor.rs `admit`: load.rs `data`, data.rs `install`, check.rs `item` |
 | K10 | conv.rs `spines`, `heads`: what they read of two frames, and of two path constructors |
-| Δ4, Δ4a | door.rs `admit`: load.rs `record`, data.rs `install`, check.rs `item` |
+| Δ4, Δ4a | dor.rs `admit`: load.rs `record`, data.rs `install`, check.rs `item` |
 
 ## Section 12, the departures from the thesis
 
 | id | where |
 |---|---|
 | D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, D14, D15, D16, D17, D18, D19, D20, D21, D22, D23, D25, D26 | at the rows that each names |
-| D24 | limit.rs `Meter`, `limit`; door.rs `task` |
+| D24 | limit.rs `Meter`, `limit`; dor.rs `task` |

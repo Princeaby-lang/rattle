@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Blocks that follow each other mostly need the same equations. Where the table has no room for
+//! Blocks that follow each other mostly need the same equations. Where the table has no rom for
 //! a list to each, a block takes the first rows of the long list that was written last as its
 //! second run, and has a short run for the rest.
 
@@ -34,10 +34,10 @@ pub struct Sharing {
     /// The rows that the last block had to itself.
     pub own: usize,
     pub own_end: usize,
-    /// The only block before the last one, if that took the whole list, or else `NO_WAY`.
+    /// The only block before the last one, if that tok the whole list, or else `NO_WAY`.
     pub whole_after: u32,
     /// Each block that shares the list has this many of its first rows, so their order is free.
-    pub floor: usize,
+    pub flor: usize,
     /// For each row of the set in hand, a mark or a key to sort by.
     pub keys: [u64; MEMBERS],
 }
@@ -52,7 +52,7 @@ impl Sharing {
         self.own = 0;
         self.own_end = 0;
         self.whole_after = NO_WAY;
-        self.floor = 0;
+        self.flor = 0;
     }
 
     /// How many of the list's first rows the set has. It marks each row that the list has.
@@ -76,7 +76,7 @@ impl Sharing {
     }
 
     /// Whether the set lacks few rows of the list and has few others. If so, the list's count as first.
-    fn is_near(&mut self, set: &Set) -> bool
+    fn is_near(&mut self, set: &Set) -> bol
         requires { Shares self.old × (set.now.len ≤ MEMBERS) }
         ensures { Shares self.new × (self.new.len ≡ self.old.len) }
     {
@@ -104,15 +104,15 @@ impl Sharing {
             × (entries.new.len ≡ entries.old.len)
         }
     {
-        let floor = self.floor.min(self.len);
+        let flor = self.flor.min(self.len);
         let mut found = 0;
-        for k in 0..floor {
+        for k in 0..flor {
             found += (set.row_of(entries.rows[self.first + k]) < set.len) as usize;
         }
         if found <= common || found + LONG < set.len {
             return common;
         }
-        let (mut k, mut end) = (0, floor);
+        let (mut k, mut end) = (0, flor);
         while k < end {
             let row = set.row_of(entries.rows[self.first + k]);
             if row < set.len {
@@ -126,7 +126,7 @@ impl Sharing {
         end
     }
 
-    /// Adds what the last block had to itself and this one needs too, as far as the list may grow.
+    /// Adds what the last block had to itself and this one needs to, as far as the list may grow.
     fn grow(&mut self, entries: &mut Entries, set: &Set)
         requires { Shares self.old × (set.now.len ≤ MEMBERS) }
         ensures {
@@ -145,7 +145,7 @@ impl Sharing {
         }
     }
 
-    /// Writes the rows that the list lacks, as far as there is room, and gives their run.
+    /// Writes the rows that the list lacks, as far as there is rom, and gives their run.
     fn write_own(&mut self, entries: &mut Entries, set: &Set) -> Run
         requires { Shares self.old × (set.now.len ≤ MEMBERS) × (entries.old.len ≤ entry_rows) }
         ensures {
@@ -170,10 +170,10 @@ impl Sharing {
         }
     }
 
-    /// Starts a list with room for as many rows again. What is defined first comes first, since a
+    /// Starts a list with rom for as many rows again. What is defined first comes first, since a
     /// block that runs earlier needs it still. With `lifts`, what outlasted a row before it in the
     /// last list comes before all.
-    fn begin(&mut self, entries: &mut Entries, set: &Set, lifts: bool)
+    fn begin(&mut self, entries: &mut Entries, set: &Set, lifts: bol)
         requires {
             Shares self.old × (set.now.len ≤ MEMBERS) × (entries.old.len + set.now.len ≤ entry_rows)
         }
@@ -199,8 +199,8 @@ impl Sharing {
         entries.len = self.end;
     }
 
-    /// Makes the block's equations the set's members, and returns whether there was room.
-    pub fn store(&mut self, entries: &mut Entries, block: Label, way: u32, set: &Set) -> bool
+    /// Makes the block's equations the set's members, and returns whether there was rom.
+    pub fn store(&mut self, entries: &mut Entries, block: Label, way: u32, set: &Set) -> bol
         requires {
             Shares self.old
             × (set.now.len ≤ MEMBERS)
@@ -214,7 +214,7 @@ impl Sharing {
             × (entries.new.len ≤ entry_rows)
         }
     {
-        if !entries.has_room(set) {
+        if !entries.has_rom(set) {
             return false;
         }
         let mut common = self.common(entries, set);
@@ -234,12 +234,12 @@ impl Sharing {
             common = self.sink_lacking(entries, set, common);
         }
         let own = if common + LONG >= set.len {
-            self.floor = self.floor.min(common);
+            self.flor = self.flor.min(common);
             self.write_own(entries, set)
         } else {
             self.begin(entries, set, self.len - common <= common);
             common = self.len;
-            self.floor = common;
+            self.flor = common;
             Run { first: 0, len: 0 }
         };
         self.whole_after = if common == self.len { way } else { NO_WAY };

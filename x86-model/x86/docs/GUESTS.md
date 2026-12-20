@@ -4,7 +4,7 @@ This extends `CLAIM.md` and `COVERAGE.md` to code that starts virtual machines u
 
 Modelled are EPT and nested paging, VPID and ASID, the virtual APIC, posted interrupts, AVIC, dirty logging, shadow VMCS, VMFUNC and #VE (`VmxControl.modelled`, `Virt/Svm/Check`). IOMMUs (VT-d, AMD-Vi) and device memory are not. SEV, TDX and system management mode are stuck (`COVERAGE.md`).
 
-The claim ends for the whole machine when a guest is stuck, even in user code, and a guest can always bring that about, for example by running code that changed without synchronizing (37, 38). No intercept catches that, nor remote atomics, the hidden FMA4 of Zen 1 or an instruction that the APM lacks, such as WRMSRNS. So it does not support proofs that a host confines an untrusted guest. No theorem is specific to guests.
+The claim ends for the whole machine when a guest is stuck, even in user code, and a guest can always bring that about, for example by running code that changed without synchronizing (37, 38). No intercept catches that, nor remote atomics, the hidden FMA4 of Zen 1 or an instruction that the APM lacks, such as WRMSRNS. So it does not support profs that a host confines an untrusted guest. No theorem is specific to guests.
 
 The choices for virtual machines are the groups of `Config/Choice` from "Virtual machines" on, and `Chip/Standing` says which chips show each. This file names those that software relies on. In the comments of `Virt`, "usually" means without the choice. KVM is that of Linux 6.12 and 7.0, which run on the model, and of 7.2, which we read. Xen is 4.17, which we read. NVMM is NetBSD's hypervisor and bhyve FreeBSD's. The only test of this part here is `../../x86-examples/kvm`; kvm-unit-tests also ran on the model, edited, and some checks fail.
 
@@ -30,12 +30,12 @@ These hold at both levels of evidence. Under a hypervisor outside the model, whi
   - The preemption timer runs while MWAIT waits with a hint for C0 or C1.
 - **G8.** On AMD:
   - Dirty logging (PML) follows the APM and has not run on a chip. It logs every page it marks dirty.
-  - AVIC looks for an interrupt only at VMRUN, a doorbell, a delivery and writes to TPR, EOI, ICR, SELF IPI or CR8. HLT under the idle intercept may read IRR too (`heldEventNotIdle`).
+  - AVIC loks for an interrupt only at VMRUN, a dorbell, a delivery and writes to TPR, EOI, ICR, SELF IPI or CR8. HLT under the idle intercept may read IRR to (`heldEventNotIdle`).
   - As KVM assumes, AVIC keeps nothing of its tables from one IPI to the next, reads IsRunning after setting IRR, and changes IRR atomically. A store to TPR, EOI or the low half of ICR in its page, or one that exits, acts once it has landed. Its requests, and the next instruction, come after all older stores. Other accesses to its registers, WRMSR among them, need not wait. Its steps for different targets may interleave (`accessesReorder`).
-  - A guest's time-stamp counter is exact at ratio 1. At other ratios it is the product with the ratio, rounded down, or ahead of that by at most the whole part of the ratio plus 8. So it may step back, as on Zen 3 and 5 at very small ratios. The real counter has not wrapped since it was last written, as chips scale the carry too (APM 2 §15.30.5).
+  - A guest's time-stamp counter is exact at ratio 1. At other ratios it is the product with the ratio, rounded down, or ahead of that by at most the whole part of the ratio plus 8. So it may step back, as on Zen 3 and 5 at very small ratios. The real counter has not wrapped since it was last written, as chips scale the carry to (APM 2 §15.30.5).
   - A processor without TLBSYNC ignores its intercept (not measured).
   - For the IDs of the mode in use, the host fills AVIC's tables as APM 2 §15.29.5 asks, though the last index may name a later, invalid entry.
-  - With x2AVIC a doorbell takes 12 bits. Only guests under AVIC notice one.
+  - With x2AVIC a dorbell takes 12 bits. Only guests under AVIC notice one.
   - A width for guest-physical addresses in CPUID, as KVM reports to its guests, reserves no bits in a guest's tables.
   - Without the field for the next instruction (nRIP), an injected #BP or #OF returns to the guest's RIP, as KVM assumes.
   - After a VMLOAD of FS, GS, LDTR or TR with attributes that no other instruction loads, the host replaces them before it clears EFER.SVME or runs at level 1 or 2.
@@ -48,7 +48,7 @@ These hold at both levels of evidence. Under a hypervisor outside the model, whi
   - What a processor remembers of guests from before the start, other than active structures, copies of VMCBs and translations made without a second table, is gone after INVEPT of all contexts, or on AMD after a write to VM_HSAVE_PA and TLB control 1 (seen on Zen 3 to 5 for the save area and the last entry of a nested table, and on Intel for EPT entries). Until then an Intel guest without EPT sees none of what these steps would drop.
   - The start files each translation of a guest under the mode and APIC page in which it was made.
 - **G14.** An instruction time-out (notify VM exit) strikes only between instructions or where the host could refuse an access, and not before the time allowed has passed since an instruction was last done.
-  - It may strike from the second exception or restart on, as in a long string instruction, and an endless chain that never lets a handler fetch is sure to time out. Other slow instructions and deliveries may too (`instructionTimesOut`).
+  - It may strike from the second exception or restart on, as in a long string instruction, and an endless chain that never lets a handler fetch is sure to time out. Other slow instructions and deliveries may to (`instructionTimesOut`).
   - If it loses the guest, only the saved guest fields and the general registers are lost, and an entry that then fails its checks is stuck (not seen).
 - **G15.** A walk of the second table is ordered against older stores as a walk of the first is (34, 35; seen on Intel). A write that marks an entry under `refusingEntryMarked` does not complete.
 
@@ -63,9 +63,9 @@ What we take from chips for guests, where the manuals are silent or say otherwis
 | | CR4.PCIDE, SMEP, SMAP and PKE, changed in a VMCB, act without a flush | Zen 4 |
 | Nested faults | A fault does not recur once the tables allow the access | Intel, Zen 4 |
 | | After a guest turns paging on or off, a refused fetch exits, even where linear and physical addresses differ | Intel, Zen 3 to 5 |
-| | An address too wide for the second table is not present (but see `COVERAGE.md` for a guest's table) | Granite Rapids, Zen 4 |
+| | An address to wide for the second table is not present (but see `COVERAGE.md` for a guest's table) | Granite Rapids, Zen 4 |
 | | Nested protection keys are ignored | Zen 4 |
-| | The execute trap (GMET) and shadow-stack checks (SSS) lift the need for the nested user bit, for data too (APM 2 §15.25.13 and 14 name only code and shadow stacks) | Zen 3, Zen 4 |
+| | The execute trap (GMET) and shadow-stack checks (SSS) lift the need for the nested user bit, for data to (APM 2 §15.25.13 and 14 name only code and shadow stacks) | Zen 3, Zen 4 |
 | | Bit 63 of a nested entry is reserved while the host has NXE clear (against §15.25.7) | Zen 3, Zen 4 |
 | Events | An injected software interrupt does not count as a branch when only branches are stepped | Intel; two cases on AMD |
 | SVM | The port and MSR maps are read when used | Zen 4 |
@@ -83,7 +83,7 @@ What we take from chips for guests, where the manuals are silent or say otherwis
 | | A virtual NMI ignores the blocking of physical ones | Zen 4, Zen 5 |
 | | In write-back memory, marking a descriptor accessed, or busy under LTR, does not count towards the bus-lock threshold, nor does a lock whose page faults | Zen 5 |
 | | An exit for a fault after part of an instruction's work saves RF as the instruction found it | Zen 3 to 5 |
-| AVIC | An incomplete IPI exits after the instruction, V_TPR or a clear GIF holds back delivery, a level interrupt stays in service at EOI, and a doorbell ends MWAIT | Zen 4, Zen 5 |
+| AVIC | An incomplete IPI exits after the instruction, V_TPR or a clear GIF holds back delivery, a level interrupt stays in service at EOI, and a dorbell ends MWAIT | Zen 4, Zen 5 |
 | | A VMRUN that refuses writes to the page only if the event to inject was wrong | Zen 4, Zen 5; not tried with bad addresses |
 | | MOV to CR8 writes one byte of TPR and four bits of V_TPR | Zen 4, Zen 5 |
 | | The nested entry of its page gives permissions and is marked as usual; page tables are not redirected | Zen 4 |
@@ -115,7 +115,7 @@ What we take from chips for guests, where the manuals are silent or say otherwis
 
 ## Open results that software relies on
 
-The manuals leave these open, ask software for more, or have errata against them. A profile with the choice allows other results, or is stuck; each line says what holds without it. A proof about software that relies on a line needs a profile without the choice. The software is named in parentheses where we know of one.
+The manuals leave these open, ask software for more, or have errata against them. A profile with the choice allows other results, or is stuck; each line says what holds without it. A prof about software that relies on a line needs a profile without the choice. The software is named in parentheses where we know of one.
 
 Both vendors:
 
@@ -136,7 +136,7 @@ Intel:
 - `exitDropsHeldStep`: an exit after MOV SS saves the delayed single step (KVM).
 - `injectedIntSteps`: a software interrupt injected after MOV SS drops a pending single step, as the instruction does without `heldStepTraps` (SDM 3C §29.7.3 asks for the same treatment).
 - `parkedInitKept`: an INIT sent to a guest that waits for its start is dropped (KVM).
-- `apicPageMissed`: guests with different VPIDs on one EPT root may differ in their APIC mode without a flush (KVM).
+- `apicPageMissed`: guests with different VPIDs on one EPT rot may differ in their APIC mode without a flush (KVM).
 - `virtualPprInPage`: under virtual-interrupt delivery, only an exit writes PPR to the page, and RDMSR of PPR clears EDX (against SDM 3C §32.1.3 and §32.5).
 - `notificationHidesRequest`: the next virtual interrupt is recognized at once after a virtual notification of user interrupts (beyond SDM 3C §32.2.3).
 - `instructionTimesOut`: only exceptions and restarts time out (G14), so a guest makes progress even if the time allowed is 0 (KVM).
@@ -154,7 +154,7 @@ AMD, what an exit reports:
 - `invpcidReportFree`: INVPCID reports its address and type (KVM).
 - `debugAliasResolved`: DR4 and DR5 are numbered as written (kvm-unit-tests).
 - `nestedFetchMarked`: a nested fault is marked as a fetch only if the host's tables can forbid code.
-- `trappedFetchLooksUser`: under GMET or SSS a nested fault on a kernel fetch or shadow-stack access has the user bit clear (kvm-unit-tests; against AMD errata 1218 and 1244). Zen 3 sets the bit.
+- `trappedFetchLoksUser`: under GMET or SSS a nested fault on a kernel fetch or shadow-stack access has the user bit clear (kvm-unit-tests; against AMD errata 1218 and 1244). Zen 3 sets the bit.
 - `exitSetsRf`, `taskExitSetsRf`, `int1ExitKeepsRf`: an exit saves RF as it was, or clear for INT1. Zen 3 shows the first.
 - `debugExitKeepsControls`: an exit for #DB clears the branch controls of DEBUGCTL.
 - `shutdownLosesGuest`: an exit for a shutdown saves the guest like any other exit.
@@ -163,7 +163,7 @@ AMD, what an exit reports:
 AMD, entering and running a guest:
 
 - `svmEffectsFree`:
-  - VMRUN refuses bits 63 to 52 of the nested root or, outside long mode too, of CR3, most EFER bits that the processor lacks, and vectors 28 and 29.
+  - VMRUN refuses bits 63 to 52 of the nested rot or, outside long mode to, of CR3, most EFER bits that the processor lacks, and vectors 28 and 29.
   - It accepts exceptions foreign to the mode, and a user shadow stack in virtual-8086 mode.
   - Unless it delivers an event, it clears the upper half of RSP if code and stack have 32 bits.
   - An injected #TS pushes RF clear, and an exit resets DR7.
@@ -180,7 +180,7 @@ AMD, entering and running a guest:
 - `apicPageIgnoresAsid`: under AVIC, a processor needs no flush between two virtual processors of a guest with different ASIDs (KVM).
 - `avicFree` (KVM):
   - AVIC writes the low byte of PPR at entry. After that it uses its own copy, and writes PPR when the copy changes.
-  - A write to TPR, CR8 or EOI weighs the request seen at the last look, not IRR, and withdraws no offer. Of these, only EOI reads ISR.
+  - A write to TPR, CR8 or EOI weighs the request seen at the last lok, not IRR, and withdraws no offer. Of these, only EOI reads ISR.
   - It delivers the interrupt it found earlier, shows it in V_IRQ, and honours the VINTR intercept.
   - It ignores the enable bit, and leaves TMR and ICR alone.
   - It faults on writes to read-only MSRs. An exit after WRMSR saves the interrupt shadow and RF from before it.
@@ -188,29 +188,29 @@ AMD, entering and running a guest:
 - `scaledAdjustFree`: a guest reads TSC_ADJUST, taken as unsigned, times the ratio, with halves rounded up.
 - `ipiIndexCountsCluster`: with x2AVIC, an incomplete logical IPI reports the target's place in its cluster plus a quarter of the cluster's number, rounded down. Zen 5 reports the target's number.
 
-## What a proof about KVM must still assume
+## What a prof about KVM must still assume
 
-A proof about KVM must assume at least these.
+A prof about KVM must assume at least these.
 
 - On AMD: no `invlpgaSparesNested`, before Linux 7.2. Only Zen 4 and 5 settle all the other rows marked (KVM).
 - On Intel: none of the three choices for time-outs and no `timerOfOneStalls`, and under `manual` no `exitKeepsBuffer`. It must also assume that INVVPID by address drops a 4 MiB page under EPT (36). A host with PAE paging also needs its exits to wait, which no profile can state (G2).
 - Guests may need `withCurrentCode`.
 - With `allow_smaller_maxphyaddr` on Intel: the guest's own entry gets no accessed or dirty flag before EPT refuses its page.
-- A guest that chooses or writes the structures of a VMCS can make its host stuck.
+- A guest that choses or writes the structures of a VMCS can make its host stuck.
 - KVM is stuck if it sets bit 55 or 62 of the counters' status for a guest (MSR 391H).
 - It is also stuck where `COVERAGE.md` says: a request set in a virtual-APIC page in use, SMI intercepted on a bare processor before firmware locks it, and guests entered before the run began.
 - KVM's host is Linux, which no valid profile lets be proved correct (`CLAIM.md`).
 
-A proof that the host regains control by an interrupt, or takes one that stays pending over an exit, needs a stronger premise than `Fair`. On AMD `Fair` is enough, with no bound, for a guest that does not halt, wait or shut down, if #DB and #AC exit: another processor unmaps all its memory and flushes the second table with INVLPGB, where CPUID offers that.
+A prof that the host regains control by an interrupt, or takes one that stays pending over an exit, needs a stronger premise than `Fair`. On AMD `Fair` is enough, with no bound, for a guest that does not halt, wait or shut down, if #DB and #AC exit: another processor unmaps all its memory and flushes the second table with INVLPGB, where CPUID offers that.
 
-## Looser than a manual
+## Loser than a manual
 
 - MSRs for branch records, samples and traces may be refused in a list, as by RDMSR and WRMSR (KVM and Xen list them).
 - The first count of the preemption timer may come at any time within its period.
 - Under a hypervisor outside the model, a blocked NMI or an interrupt in a shadow may exit, and on Intel either may come before the exit for an open window.
 - The free entries of the dirty log hold anything until an exit counts them.
 - Stack and system instructions and deliveries may exit on the APIC-access page (`apicExitsOptional`), and with `flagsBeforeStore` so may unlocked updates. ENTER's check of the new top, and the delivery of a fault that follows a write there, may do so in every profile. So may a locked instruction, and an exit for a write other than a plain store may report a bus lock. Both were seen only for locks on a page that is not write-back.
-- A guest may pair an old lookup in one table with a new one in the other.
+- A guest may pair an old lokup in one table with a new one in the other.
 - VMRUN may refuse an injected interrupt with vector 29, and reserved bits of DBGEXTNCTL. A write to VM_HSAVE_PA may fault for a page outside RAM (against APM 2 §15.30.4).
 - An exit may clear the VMCB fields at 110H and 118H. If it swaps branch records on a processor without the LBR stack, it may write any word from 698H on but SPEC_CTRL; Zen 3 writes up to 6DFH.
 - On AMD the second table's dirty flag may be set without the write.
@@ -219,7 +219,7 @@ A proof that the host regains control by an interrupt, or takes one that stays p
 - On AMD a masked virtual interrupt, or under V_INTR_MASKING a masked real one, need not end an MWAIT that asks to wake on masked interrupts.
 - On AMD virtual NMIs may stay masked after an IRET into a task with the trap bit.
 - On AMD an INIT that is not intercepted may end the guest before its stores have landed (`exitKeepsBuffer`), and in every profile before a single-step trap.
-- On Intel a guest's page fault drops entries under the current EPT root only (against SDM 3C §31.4.3.1).
+- On Intel a guest's page fault drops entries under the current EPT rot only (against SDM 3C §31.4.3.1).
 - INVLPGA need not reach a guest with a second table (`invlpgaSparesNested`), nor a partial INVLPGB that table.
 - On AMD a nested fault inside a task switch that is not intercepted may leave the task half loaded or its registers lost, as Zen 4 does once segments load. KVM intercepts task switches. The exit may come before the check of the new task's limit, as on Zen 3 to 5 (against APM 2 §15.14.1).
 - On Intel a processor that keeps posting interrupts can hide the host's vectors below the notification vector. Under `Fair` only the preemption timer is sure to end the guest, if MWAIT, #DB, #AC and writes to the time-stamp counter exit.
@@ -228,8 +228,8 @@ A proof that the host regains control by an interrupt, or takes one that stays p
 - On Intel from counter version 4 on, bit 3 of a saved PERF_GLOBAL_CTRL is free if the processor has TSX_FORCE_ABORT; before that, the whole value may be saved as 0.
 - Under `virtualPprInPage`, PPR in the virtual-APIC page holds anything until the exit.
 - On Intel an exit saves any defined bits of the controls for tracing and branch records, and an entry after VMCLEAR may refuse optional ones that CPUID does not promise.
-- While EFER.SVME is set, a return to an outer level may leave a null or unreadable segment as it is. This holds in hosts too.
+- While EFER.SVME is set, a return to an outer level may leave a null or unreadable segment as it is. This holds in hosts to.
 - On Intel breakpoint bits that an entry loads without a trap may show in any later debug exception.
 - INS to the APIC-access page may read its port twice.
 - A VMX abort on leaving long mode may report bad top paging entries.
-- An EPT violation may report a write as a read too if the instruction depends on memory or a port to reach it, or has read the place before.
+- An EPT violation may report a write as a read to if the instruction depends on memory or a port to reach it, or has read the place before.

@@ -4,13 +4,13 @@
 -- A table finds what the program has.
 
 from Prim.Native.Nat use ℕ
-from Rattle.apply.specs.Internal.Lookup use Has, Lists, ListsMore, found, lookup
+from Rattle.apply.specs.Internal.Lokup use Has, Lists, ListsMore, found, lokup
 from Rattle.codegen.specs.Crate use Crate
 from Rattle.codegen.specs.Internal.Index use IsDeclaredBy, declarations_of, functions_of
-from Rattle.codegen.specs.Lemmas.Closed.Lookups use
+from Rattle.codegen.specs.Lemmas.Closed.Lokups use
     all_code_of, finds_declared, found_is_in, in_is_found
 from Rattle.codegen.specs.Lemmas.Lists use
-    distinct_with, from_mapped, in_back, in_either, in_front, in_mapped, lookup_of, no_more,
+    distinct_with, from_mapped, in_back, in_either, in_front, in_mapped, lokup_of, no_more,
     not_some, regroup, same_value, test_of
 from Rattle.codegen.specs.Program use as_impl, as_type, function_entry
 from Rattle.codegen.types use unit-Named as Named
@@ -33,8 +33,8 @@ use RattleLanguage.Syntax as Mir
 from RattleMirOptimizer.Inlined use Functions
 from RattleOwnership.References use RefValue as Bor
 from RattleTables.Table use IsIn
-from native.Bool use eqb, eqb as nat_eq
-from std.Bool use cond, false, true
+from native.Bol use eqb, eqb as nat_eq
+from std.Bol use cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none as None, some, some as Some
@@ -58,9 +58,9 @@ mod _ {T : Type 0} where
       → ListsMore a first b
       → ListsMore b second c
       → ListsMore a (first ++ second) c
-  lists_both {c = c} {first} {second} sooner later = record {
+  lists_both {c = c} {first} {second} soner later = record {
     after = λ before lists.
-        subst (Lists c) (regroup before first second) (later.after _ (sooner.after before lists));
+        subst (Lists c) (regroup before first second) (later.after _ (soner.after before lists));
   }
 
   pub lists_one : (old new : Map ℕ (Bor T)) (it : Named T) (item : Bor T)
@@ -72,7 +72,7 @@ mod _ {T : Type 0} where
     after = λ before lists.
         let differs : (other : Named T) → IsIn other before → ¬ (other.id ≡ it.id) =
           λ other is_in same.
-            not_some (ap found missing ∙ ap (lookup old) (sym same) ∙ lists.has_each other is_in) in
+            not_some (ap found missing ∙ ap (lokup old) (sym same) ∙ lists.has_each other is_in) in
         record {
           are_distinct = distinct_with _ before it lists.are_distinct differs;
           has_each = λ other is_in. elim (in_either other before [ it ] is_in) [
@@ -95,18 +95,18 @@ mod _ {T : Type 0} where
           let same : nat_eq it.id it.id ≡ true = grind_qf only in
           ap found (rw same at (updates it.id)) ∙ ap some is_item
 
-      stays : (id : ℕ) → ¬ (id ≡ it.id) → lookup new id ≡ lookup old id
+      stays : (id : ℕ) → ¬ (id ≡ it.id) → lokup new id ≡ lokup old id
       stays id differs =
           let other : nat_eq it.id id ≡ false = grind_qf only differs in
           ap found (rw other at (updates id))
 
   pub listed_item : {table : Map ℕ (Bor T)} {items : List (Named T)} {item : T} (id : ℕ)
       → Lists table items
-      → lookup table id ≡ some item
+      → lokup table id ≡ some item
       → (it : Named T) × IsIn it items × (it.id ≡ id) × (it.item ≡ item)
   listed_item {table} {item = item} id lists has =
       let (it, is_in, same) = lists.are_listed id (item, has) in
-      (it, is_in, same, same_value (sym (lists.has_each it is_in) ∙ ap (lookup table) same ∙ has))
+      (it, is_in, same, same_value (sym (lists.has_each it is_in) ∙ ap (lokup table) same ∙ has))
 
 -- ## Functions
 
@@ -127,15 +127,15 @@ item_of limits crates id f is_defined =
 mod _ {table : Map ℕ (Bor Function)} where
   pub same_ids : {items : List Item}
       → Lists table items
-      → (id : ℕ) → is_some (lookup table id) ≡ has_id items id
-  same_ids {items} lists id = elim (lookup_of (lookup table id)) [
+      → (id : ℕ) → is_some (lokup table id) ≡ has_id items id
+  same_ids {items} lists id = elim (lokup_of (lokup table id)) [
     | inl (item, has) ↦
         let (it, is_in, same) = lists.are_listed id (item, has) in
         ap is_some has ∙ sym (has_own_id items it is_in) ∙ ap (has_id items) same
     | inr missing ↦ elim (test_of (has_id items id)) [
       | inl has ↦
           let (it, is_in, same) = item_with items id has in
-          absurd (not_some (sym (ap (lookup table) same ∙ missing) ∙ lists.has_each it is_in))
+          absurd (not_some (sym (ap (lokup table) same ∙ missing) ∙ lists.has_each it is_in))
       | inr lacks ↦ ap is_some missing ∙ sym lacks
     ]
   ]
@@ -144,13 +144,13 @@ mod _ {table : Map ℕ (Bor Function)} where
       (lists : Lists table (functions_of crates)) where
     was_listed : (id : ℕ) (f : Mir.Function)
         → (program_in limits crates).functions id ≡ some f
-        → (item : Function) × (lookup table id ≡ some item) × (f ≡ function_of item)
+        → (item : Function) × (lokup table id ≡ some item) × (f ≡ function_of item)
     was_listed id f is_defined =
         let (it, is_in, same) = item_of limits crates id f is_defined in
-        (it.item, (λ i. lookup table (same i).0) ∙ lists.has_each it is_in, λ i. (same i).1)
+        (it.item, (λ i. lokup table (same i).0) ∙ lists.has_each it is_in, λ i. (same i).1)
 
     pub is_defined : {item : Function} (id : ℕ)
-        → lookup table id ≡ some item
+        → lokup table id ≡ some item
         → (program_in limits crates).functions id ≡ some (function_of item)
     is_defined id has =
         let (it, is_in, same, _) = listed_item id lists has in
@@ -163,8 +163,8 @@ mod _ {table : Map ℕ (Bor Function)} where
         is_there ∙ ap some (is_it ∙ ap function_of (same_value (sym also ∙ has)))
 
     pub is_undefined :
-        (id : ℕ) → lookup table id ≡ none → (program_in limits crates).functions id ≡ none
-    is_undefined id missing = elim (lookup_of ((program_in limits crates).functions id)) [
+        (id : ℕ) → lokup table id ≡ none → (program_in limits crates).functions id ≡ none
+    is_undefined id missing = elim (lokup_of ((program_in limits crates).functions id)) [
       | inl (f, is_there) ↦ absurd (not_some (sym missing ∙ (was_listed id f is_there).1))
       | inr is_none ↦ is_none
     ]

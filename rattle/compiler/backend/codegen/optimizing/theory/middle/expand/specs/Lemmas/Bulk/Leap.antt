@@ -1,14 +1,14 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- A jump into a loop that copies or fills: the tests that choose between the loop and the pieces.
+-- A jump into a lop that copies or fills: the tests that chose between the lop and the pieces.
 pub mod Entering
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.expand_theory.specs.Expanded use Agree
 from Rattle.expand_theory.specs.Lemmas.Bulk.Turns use len, stop, to
 from Rattle.expand_theory.specs.Lemmas.Bulk.Wide use
     ByLength, Holds, Made, copied, filled, line_code, made_reg, wide, words
-from Rattle.expand_theory.specs.Turning use Loop, Source, again, byte, first, loaded, renamed, size
+from Rattle.expand_theory.specs.Turning use Lop, Source, again, byte, first, loaded, renamed, size
 from Rattle.machine.specs.Sizes use width
 from Rattle.machine.types use Size, Width
 from Rattle.mid.specs.Graph use Code, Graph, Line, branch, jump, plain
@@ -20,7 +20,7 @@ from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
 from native.List use get_elem?
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use some
@@ -29,7 +29,7 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 abbrev pub move : Reg → Operand → Line
 move d a = plain (Inst.Move d a)
 
-abbrev pub first_of : Loop → Reg → Addr → Line
+abbrev pub first_of : Lop → Reg → Addr → Line
 first_of l d a = plain (Inst.Lea d (renamed a l.at l.phi))
 
 -- how many elements are worth the tests
@@ -39,18 +39,18 @@ fewest Width.W16 = 8
 fewest Width.W32 = 4
 fewest Width.W64 = 2
 
-abbrev pub least : Loop → ℕ
+abbrev pub least : Lop → ℕ
 least l = fewest l.w
 
 abbrev pub ones : ℕ
 ones = 0x0101_0101_0101_0101
 
 -- the code at the jump, and the test that the count did not wrap
-abbrev pub opening : Loop → Reg → Reg → ℕ → Code
+abbrev pub opening : Lop → Reg → Reg → ℕ → Code
 opening l end count long = ([ move end l.end, wide BinOp.Sub count end (Operand.Reg l.phi) ],
     branch (words Cond.Uge count (Operand.Imm (least l))) long l.head)
 
-abbrev pub ordered : Loop → Reg → ℕ → Code
+abbrev pub ordered : Lop → Reg → ℕ → Code
 ordered l end ready = ([], branch (words Cond.Ult l.phi (Operand.Reg end)) ready l.head)
 
 -- d gets the bytes of as many elements as the register count holds
@@ -60,7 +60,7 @@ scaled Width.W16 d count = Inst.Bin BinOp.Shl Size.S64 d (Operand.Reg count) (Op
 scaled Width.W32 d count = Inst.Bin BinOp.Shl Size.S64 d (Operand.Reg count) (Operand.Imm 2)
 scaled Width.W64 d count = Inst.Bin BinOp.Shl Size.S64 d (Operand.Reg count) (Operand.Imm 3)
 
-abbrev pub sizing : Loop → Reg → Reg → Reg → Reg → Reg → List Line → List Line
+abbrev pub sizing : Lop → Reg → Reg → Reg → Reg → Reg → List Line → List Line
 sizing l count dst span last done rest =
     first_of l dst l.to
     ∷ plain (scaled l.w span count)
@@ -69,7 +69,7 @@ sizing l count dst span last done rest =
     ∷ rest
 
 -- a - b is tested against the length
-abbrev pub far : Loop → Reg → Reg → Reg → Reg → ℕ → Code
+abbrev pub far : Lop → Reg → Reg → Reg → Reg → ℕ → Code
 far l gap a b span next = ([ wide BinOp.Sub gap a (Operand.Reg b) ],
     branch (words Cond.Uge gap (Operand.Reg span)) next l.head)
 
@@ -84,7 +84,7 @@ rereading from low unit word next = ([ plain (Inst.Load Width.W8 low from),
     jump next)
 
 -- The code c, in registers from r on, makes ready for the pieces and goes to body.
-abbrev pub Prepares : Graph → Loop → Source → Reg → Reg → ℕ → ℕ → Made → Code → Type 0
+abbrev pub Prepares : Graph → Lop → Source → Reg → Reg → ℕ → ℕ → Made → Code → Type 0
 Prepares G l (loaded from d) dst span r body (filled x) c = ⊥
 Prepares G l (byte v) dst span r body (copied x) c = ⊥
 Prepares G l (loaded from d) dst span r body (copied x) c =
@@ -106,15 +106,15 @@ Prepares G l (again from d) dst span r body (filled x) c =
     × (r ≤ x.id)
     × (c ≡ rereading from low unit x body)
 
--- what the loop's lines read of the source's registers
-abbrev pub Reads : (ℕ → Bool) → Loop → Source → Type 0
+-- what the lop's lines read of the source's registers
+abbrev pub Reads : (ℕ → Bol) → Lop → Source → Type 0
 Reads old l (loaded from d) =
     (area : ℕ) (ρ ρ' : Regs) → Agree old ρ ρ' → first l area ρ from ≡ first l area ρ' from
 Reads old l (byte v) = (ρ ρ' : Regs) → Agree old ρ ρ' → operand ρ v ≡ operand ρ' v
 Reads old l (again from d) =
     (area : ℕ) (ρ ρ' : Regs) → Agree old ρ ρ' → address area ρ from ≡ address area ρ' from
 
-pub record Known (old : ℕ → Bool) (l : Loop) : Type 0 where
+pub record Known (old : ℕ → Bol) (l : Lop) : Type 0 where
   pub phi : Passes (old l.phi.id)
   pub end : (ρ ρ' : Regs) → Agree old ρ ρ' → operand ρ l.end ≡ operand ρ' l.end
   pub to : (area : ℕ) (ρ ρ' : Regs) → Agree old ρ ρ' → address area ρ l.to ≡ address area ρ' l.to
@@ -123,8 +123,8 @@ pub record Known (old : ℕ → Bool) (l : Loop) : Type 0 where
   pub source : Reads old l l.source
 
 -- the target's blocks, and its registers, which are numbered from base on
-pub record Widened (G : Graph) (l : Loop) (base : ℕ) (end count dst span last done : Reg)
-    (made : Made) (big : Bool) (ready body later : ℕ) : Type 0 where
+pub record Widened (G : Graph) (l : Lop) (base : ℕ) (end count dst span last done : Reg)
+    (made : Made) (big : Bol) (ready body later : ℕ) : Type 0 where
   pub rising :
       (base ≤ end.id)
       × (end.id < count.id)
@@ -143,10 +143,10 @@ pub record Widened (G : Graph) (l : Loop) (base : ℕ) (end count dst span last 
 
 -- Where the counter is `begin`, one line copies: the test of the counter, the tests of where the
 -- ranges lie, and the line.
-abbrev pub at_begin : Loop → ℕ → ℕ → Code
+abbrev pub at_begin : Lop → ℕ → ℕ → Code
 at_begin l begin begun = ([], branch (words Cond.Eq l.phi (Operand.Imm begin)) begun l.head)
 
-abbrev pub clearing : Loop → Addr → Reg → Reg → Reg → Reg → Reg → ℕ → ℕ → Code
+abbrev pub clearing : Lop → Addr → Reg → Reg → Reg → Reg → Reg → ℕ → ℕ → Code
 clearing l from end dst x span gap len clear =
     (move end l.end
         ∷ first_of l dst l.to
@@ -155,7 +155,7 @@ clearing l from end dst x span gap len clear =
         ∷ (far l gap dst x span clear).0,
       (far l gap dst x span clear).1)
 
-abbrev pub OneLine : Loop → ℕ → Addr → ℕ → Graph → Code → Type 0
+abbrev pub OneLine : Lop → ℕ → Addr → ℕ → Graph → Code → Type 0
 OneLine l r from len G c =
     (end dst x span gap : Reg) × (clear : ℕ) × ((r ≤ end.id)
       × (end.id < dst.id)
@@ -165,12 +165,12 @@ OneLine l r from len G c =
     × (c ≡ clearing l from end dst x span gap len clear)
     × (get_elem? G.blocks clear ≡ some (line_code l end dst x len))
 
-abbrev pub AtBegin : Loop → ℕ → Addr → ℕ → ℕ → Graph → Code → Type 0
+abbrev pub AtBegin : Lop → ℕ → Addr → ℕ → ℕ → Graph → Code → Type 0
 AtBegin l r from begin len G c =
     (begun : ℕ) × (c ≡ at_begin l begin begun) × Holds G begun (OneLine l r from len)
 
--- the loop, from its counter at `begin`, copies len bytes from `from` in two turns or more
-pub record Once (l : Loop) (from : Addr) (begin len : ℕ) : Type 0 where
+-- the lop, from its counter at `begin`, copies len bytes from `from` in two turns or more
+pub record Once (l : Lop) (from : Addr) (begin len : ℕ) : Type 0 where
   pub into : Reg
   pub loads : l.source ≡ loaded from into
   pub stop : ℕ

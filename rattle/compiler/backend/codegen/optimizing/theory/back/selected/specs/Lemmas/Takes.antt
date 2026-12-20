@@ -18,26 +18,26 @@ from Rattle.wide_low.types use Inst
 from Rattle.wide_run.specs.Places use Places, Where, gpr, stack, vec
 from Rattle.wide_run.specs.Run use AreWords, Mem
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_other, update_same
+from RattleLemmas.Profs.Memory use update_other, update_same
 from RattleLemmas.Tests use Passes, is_one_of
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use replace_low
 from native.Bits use two-pow-pos
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use length
-from std.Bool use Bool, false, not, ◌||◌
+from std.Bol use Bol, false, not, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-no_or : (a b : Bool) → Passes (not a) → Passes (not b) → Passes (not (a || b))
+no_or : (a b : Bol) → Passes (not a) → Passes (not b) → Passes (not (a || b))
 no_or false false p q = tt
-no_or false std.Bool.true p q = elim q [ ]
-no_or std.Bool.true b p q = elim p [ ]
+no_or false std.Bol.true p q = elim q [ ]
+no_or std.Bol.true b p q = elim p [ ]
 
 ne_no : (a b : ℕ) → (a ≡ b → ⊥) → Passes (not (eqb a b))
-ne_no a b n = subst (λ (x : Bool). Passes (not x)) (sym (ne_false a b n)) tt
+ne_no a b n = subst (λ (x : Bol). Passes (not x)) (sym (ne_false a b n)) tt
 
 mod _ {O C : Type 0} {τ : Target O C} where
   -- what a place holds of a word that is received
@@ -145,14 +145,14 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
   Steady-then : {t u v : Regs τ} → Steady t u → Steady u v → Steady t v
   Steady-then a b = record { kept = λ i h. b.kept i h ∙ a.kept i h; stack = b.stack ∙ a.stack }
 
-  abbrev Took : Live → Words → List ℕ → List ℕ → Mem → Regs τ → Regs τ → Mem → Type 0
-  Took after ρ rs ws m t t' m' =
+  abbrev Tok : Live → Words → List ℕ → List ℕ → Mem → Regs τ → Regs τ → Mem → Type 0
+  Tok after ρ rs ws m t t' m' =
       (m' ≡ m)
       × Steady t t'
       × ((r : ℕ) → Passes (after r) → Holds π G L κ (κ.class r) t' r (assign ρ rs ws r))
 
   -- a word w goes to r, and the rest of the words to the rest
-  Took-one :
+  Tok-one :
       (after : Live) (p : Where) (r : ℕ) (ps : List Where) (rs : List ℕ) (code rest : List (Inst O))
       → Takes after p r code
       → ((ρ : Words) (ws : List ℕ) (t : Regs τ) (m : Mem)
@@ -162,7 +162,7 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
               → Passes (after q)
               → Passes (not (is_one_of rs q))
               → Holds π G L κ (κ.class q) t q (ρ q))
-          → Runs rest t m (Took after ρ rs ws m t))
+          → Runs rest t m (Tok after ρ rs ws m t))
       → (ρ : Words) (w : ℕ) (ws : List ℕ) (t : Regs τ) (m : Mem) → w < 2 ^ 64
       → AreWords ws
       → held_at t p ≡ w
@@ -172,9 +172,9 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
           → Passes (after q)
           → Passes (not (is_one_of (r ∷ rs) q))
           → Holds π G L κ (κ.class q) t q (ρ q))
-      → Runs (code ++ rest) t m (Took after (update ρ r w) rs ws m t)
-  Took-one after p r ps rs code rest take more ρ w ws t m f words here real hold vals =
-      let goal = Took after (update ρ r w) rs ws m t in
+      → Runs (code ++ rest) t m (Tok after (update ρ r w) rs ws m t)
+  Tok-one after p r ps rs code rest take more ρ w ws t m f words here real hold vals =
+      let goal = Tok after (update ρ r w) rs ws m t in
       Runs-append code rest t m goal (
         Runs-map code t m _ _
           (λ t₁ m₁ h.
@@ -208,17 +208,17 @@ mod _ {O C : Type 0} {τ : Target O C} {χ : Chip τ} (π : ℕ → Places) (G :
           → Passes (after q)
           → Passes (not (is_one_of rs q))
           → Holds π G L κ (κ.class q) t q (ρ q))
-      → Runs code t m (Took after ρ rs ws m t)
+      → Runs code t m (Tok after ρ rs ws m t)
   unfolding Runs
   Takes-run no_takes real ρ ws t m words hold vals =
       (refl, record { kept = λ i h. refl; stack = refl }, λ r a. vals r a tt)
   Takes-run {after} (a_take {p} {r} {ps} {rs} code rest take more) real ρ [] t m words hold vals =
-      Took-one after p r ps rs code rest take
+      Tok-one after p r ps rs code rest take
         (λ ρ' ws' t' m' w' h' v'. Takes-run more real.1 ρ' ws' t' m' w' h' v') ρ 0 [] t m
         (two-pow-pos 64) words hold.0 real.1 hold.1 vals
   Takes-run {after} (a_take {p} {r} {ps} {rs} code rest take more) real ρ (w ∷ ws) t m words hold
         vals =
-      Took-one after p r ps rs code rest take
+      Tok-one after p r ps rs code rest take
         (λ ρ' ws' t' m' w' h' v'. Takes-run more real.1 ρ' ws' t' m' w' h' v') ρ w ws t m (words 0)
         (λ i. words (suc i)) hold.0 real.1 hold.1 vals
 

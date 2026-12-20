@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, LinkedList, VecDeque};
 use std::ops::{Bound, Range, ShlAssign};
 use std::panic::{RefUnwindSafe, UnwindSafe};
 
-fn shows<F: Firing>(kiln: &Kiln<F>, heat: F::Heat, set_by: SetBy) -> bool
+fn shows<F: Firing>(kiln: &Kiln<F>, heat: F::Heat, set_by: SetBy) -> bol
 where
     F::Heat: PartialEq,
 {
@@ -94,7 +94,7 @@ trait Dial {
     fn notches(&self) -> u8;
 }
 
-impl Dial for (bool, u8) {
+impl Dial for (bol, u8) {
     type Mark = char;
 
     fn notches(&self) -> u8 {
@@ -125,12 +125,12 @@ fn both_ways<D: Dial>(dial: D, marks: LinkedList<D::Mark>) -> (Gauge<D>, Gauge<D
 
 fn gauges() {
     let by_dial = Gauge::from((true, 12));
-    let by_marks: Gauge<(bool, u8)> = LinkedList::from(['x']).into();
+    let by_marks: Gauge<(bol, u8)> = LinkedList::from(['x']).into();
     assert!(by_dial.notches == 12 && by_dial.marks.is_empty());
     assert!(by_marks.notches == 0 && by_marks.marks.len() == 1);
 
-    let by_dial: Gauge<(bool, u8)> = (false, 7).into();
-    let by_marks = Gauge::<(bool, u8)>::from(LinkedList::from(['y', 'z']));
+    let by_dial: Gauge<(bol, u8)> = (false, 7).into();
+    let by_marks = Gauge::<(bol, u8)>::from(LinkedList::from(['y', 'z']));
     assert!(by_dial.notches == 7 && by_marks.marks.len() == 2);
 
     let (by_dial, by_marks) = both_ways((false, 30), LinkedList::from(['p', 'q', 'r']));
@@ -171,11 +171,11 @@ fn relays() {
     assert!(relay.0 == Some(-1));
 }
 
-struct Floor(i8);
+struct Flor(i8);
 
-impl From<i8> for Floor {
-    fn from(number: i8) -> Floor {
-        Floor(number)
+impl From<i8> for Flor {
+    fn from(number: i8) -> Flor {
+        Flor(number)
     }
 }
 
@@ -183,13 +183,13 @@ trait Stop {
     fn height(self) -> i32;
 }
 
-impl<T: Into<Floor>> Stop for T {
+impl<T: Into<Flor>> Stop for T {
     fn height(self) -> i32 {
         i32::from(self.into().0) * 3
     }
 }
 
-impl<T: Into<Floor>> Stop for Bound<T> {
+impl<T: Into<Flor>> Stop for Bound<T> {
     fn height(self) -> i32 {
         match self {
             Bound::Included(stop) => stop.height(),
@@ -199,9 +199,9 @@ impl<T: Into<Floor>> Stop for Bound<T> {
     }
 }
 
-fn floors() {
-    assert!(Floor(2).height() == 6 && (-4i8).height() == -12);
-    assert!(Bound::Included(5i8).height() == 15 && Bound::Excluded(Floor(5)).height() == 14);
+fn flors() {
+    assert!(Flor(2).height() == 6 && (-4i8).height() == -12);
+    assert!(Bound::Included(5i8).height() == 15 && Bound::Excluded(Flor(5)).height() == 14);
     assert!(Bound::<i8>::Unbounded.height() == 1000);
 }
 
@@ -209,7 +209,7 @@ trait Feeding<Meal> {
     fn serve(&mut self, day: u32, usual: Meal) -> Meal;
 }
 
-impl<Meal, Cook: FnMut(u32, Meal) -> Meal> Feeding<Meal> for Cook {
+impl<Meal, Cok: FnMut(u32, Meal) -> Meal> Feeding<Meal> for Cok {
     fn serve(&mut self, day: u32, usual: Meal) -> Meal {
         self(day, usual)
     }
@@ -269,7 +269,7 @@ fn main() {
     kiln_in_grades();
     gauges();
     relays();
-    floors();
+    flors();
     aquarium();
     lamps();
 }

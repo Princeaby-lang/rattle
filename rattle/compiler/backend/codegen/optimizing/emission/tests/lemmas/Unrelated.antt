@@ -29,7 +29,7 @@ from Rattle.x64_layout_theory.specs.Laid use Aims, At, Clears, Laid, Loads, call
 from RattleIntegers.Integer use ℤ
 from RattleLemmas.Widths use w64
 from native.List use get_elem?
-from std.Bool use Bool, false, not, true, ◌&&◌
+from std.Bol use Bol, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some, some-injective
@@ -45,7 +45,7 @@ the_block :
 the_block zero found = some-injective _ _ found
 the_block (suc _) found = absurd (none-ne-some _ found)
 
--- ## A loop
+-- ## A lop
 
 abbrev label_and_return : List Item
 label_and_return = [ Item.Here (record { id = 0 }), Item.Inst Inst.Ret ]
@@ -85,9 +85,9 @@ mod _ {size : ℕ} (laid : Laid pair_places endless label_and_return size) where
       never_enters rest (subst (λ (it : Block). IsJump it.0 it.1) (the_block b found) tt)
   never_enters _ never = never
 
-pub loop_needs_code : (size : ℕ)
+pub lop_needs_code : (size : ℕ)
     → ¬ Laid pair_places endless [ Item.Here (record { id = 0 }), Item.Inst Inst.Ret ] size
-loop_needs_code _ laid = never_enters laid laid.entry tt
+lop_needs_code _ laid = never_enters laid laid.entry tt
 
 -- ## Places and registers
 
@@ -145,13 +145,13 @@ mod _ {items : List Item} {size : ℕ} {lines : List Line} (laid : Laid relay_pl
   abbrev front : List Line
   front = checking (it.is_checked && not it.is_late) size
 
-  checks_at_entry : it.is_checked ≡ true → (is_late : Bool) → it.is_late ≡ is_late → HasCheck lines
+  checks_at_entry : it.is_checked ≡ true → (is_late : Bol) → it.is_late ≡ is_late → HasCheck lines
   checks_at_entry _ true late = subst⁻¹ HasCheck it.has_lines (_,
       late_is_laid (spelling it) front (checking_late it.is_late) items 1 abort_if_less
         (rw late refl))
   checks_at_entry checked false early = (2, rw (it.has_lines, checked, early) refl)
 
-  checks_at_call : (via : Bool) (i callee : ℕ)
+  checks_at_call : (via : Bol) (i callee : ℕ)
       → get_elem? items i ≡ some (call_item via (record { id = callee }))
       → IsUnchecked i
       → HasCheck lines
@@ -179,7 +179,7 @@ mod _ {items : List Item} {size : ℕ} {lines : List Line} (laid : Laid relay_pl
     ]
     past_operation i _ own found unchecked bare is_here = λ checked.
         let (closes, shifts) = rw is_here at (it.fits i _ found) in
-        let by_kind : (raises : Bool) → raises_rsp own ≡ raises → ⊥ = elim [
+        let by_kind : (raises : Bol) → raises_rsp own ≡ raises → ⊥ = elim [
           | true ↦ λ raises. unchecked ((closes raises).1 checked)
           | false ↦ λ keeps. elim (shifts keeps) [
             | inl (_, flowing) ↦ unchecked (flowing.1 checked)
@@ -264,7 +264,7 @@ pub caller_checks_stack :
     → HasCheck it.lines
 caller_checks_stack _ _ it = by_cases _ refl
   where
-    by_cases : (is_checked : Bool) → it.rewritten.is_checked ≡ is_checked → HasCheck it.lines
+    by_cases : (is_checked : Bol) → it.rewritten.is_checked ≡ is_checked → HasCheck it.lines
     by_cases true checked = checks_at_entry it.laid it.rewritten checked _ refl
     by_cases false late =
         checks_from_start it.laid it.rewritten late it.laid.entry tt

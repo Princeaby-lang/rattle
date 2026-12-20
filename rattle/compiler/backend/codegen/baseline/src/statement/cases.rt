@@ -24,7 +24,7 @@ pub type Case = (u128, Label);
 const MOST_TESTS: usize = 4;
 
 /// Jumps to the first case whose key is `rax`, or `rdx:rax`, and to `default` if there is none.
-pub fn jump_to_case(pass: &mut Codegen<'_>, cases: Vec<Case>, is_long: bool, default: Label)
+pub fn jump_to_case(pass: &mut Codegen<'_>, cases: Vec<Case>, is_long: bol, default: Label)
     requires { AreMade pass.old.asm cases default }
     ensures { Adds pass.old pass.new (spec.JumpToCase is_long cases default) }
 {
@@ -36,7 +36,7 @@ pub fn jump_to_case(pass: &mut Codegen<'_>, cases: Vec<Case>, is_long: bool, def
 }
 
 /// Halves the cases until each part has few keys, or dense ones.
-fn search(pass: &mut Codegen<'_>, cases: &[Case], is_long: bool, default: Label)
+fn search(pass: &mut Codegen<'_>, cases: &[Case], is_long: bol, default: Label)
     requires made { AreMade pass.old.asm cases.now default }
     requires rising { IsRising cases.now }
     ensures { Adds pass.old pass.new (spec.JumpToCase is_long cases.now default) }
@@ -46,7 +46,7 @@ fn search(pass: &mut Codegen<'_>, cases: &[Case], is_long: bool, default: Label)
     let mut start = 0;
     let mut end = cases.len();
 
-    'parts: loop {
+    'parts: lop {
         if jump_at_once(pass, cases, start, end, is_long, default) {
             let Some((upper, upper_end)) = later.pop() else {
                 return;
@@ -70,9 +70,9 @@ fn jump_at_once(
     cases: &[Case],
     start: usize,
     end: usize,
-    is_long: bool,
+    is_long: bol,
     default: Label,
-) -> bool
+) -> bol
     requires made { AreMade pass.old.asm cases.now default }
     requires rising { IsRising cases.now }
     requires inside { (start ≤ end) × (end ≤ length cases.now) × (0 < start → start < end) }
@@ -96,7 +96,7 @@ fn jump_at_once(
     true
 }
 
-fn test_each(pass: &mut Codegen<'_>, cases: &[Case], is_long: bool)
+fn test_each(pass: &mut Codegen<'_>, cases: &[Case], is_long: bol)
     requires { HasLabels pass.old.asm cases.now }
     ensures { Adds pass.old pass.new (spec.JumpOnCases is_long cases.now) }
 {
@@ -105,7 +105,7 @@ fn test_each(pass: &mut Codegen<'_>, cases: &[Case], is_long: bool)
     }
 }
 
-fn jump_on_key(pass: &mut Codegen<'_>, key: u128, is_long: bool, label: Label)
+fn jump_on_key(pass: &mut Codegen<'_>, key: u128, is_long: bol, label: Label)
     requires { IsMade pass.old.asm label }
     ensures { Adds pass.old pass.new (spec.JumpOnKey is_long key label) }
 {
@@ -115,7 +115,7 @@ fn jump_on_key(pass: &mut Codegen<'_>, key: u128, is_long: bool, label: Label)
     compare_word(pass, Condition::Equal, key, label);
 }
 
-fn jump_if_at_least(pass: &mut Codegen<'_>, key: u128, is_long: bool, label: Label)
+fn jump_if_at_least(pass: &mut Codegen<'_>, key: u128, is_long: bol, label: Label)
     requires { IsMade pass.old.asm label }
     ensures { Adds pass.old pass.new (spec.JumpIfAtLeast is_long key label) }
 {
@@ -147,7 +147,7 @@ fn compare_word(pass: &mut Codegen<'_>, condition: Condition, key: u128, label: 
 }
 
 /// Jumps into the table that follows, each of whose entries is a jump of five bytes.
-fn enter_table(pass: &mut Codegen<'_>, first: u64, count: u64, is_long: bool, default: Label)
+fn enter_table(pass: &mut Codegen<'_>, first: u64, count: u64, is_long: bol, default: Label)
     requires { IsMade pass.old.asm default }
     ensures { Adds pass.old pass.new (spec.EnterTable is_long first count default) }
 {
@@ -157,7 +157,7 @@ fn enter_table(pass: &mut Codegen<'_>, first: u64, count: u64, is_long: bool, de
     jump_to_entry(pass);
 }
 
-fn leave_if_wide(pass: &mut Codegen<'_>, is_long: bool, default: Label)
+fn leave_if_wide(pass: &mut Codegen<'_>, is_long: bol, default: Label)
     requires { IsMade pass.old.asm default }
     ensures { Adds pass.old pass.new (spec.LeaveIfWide is_long default) }
 {

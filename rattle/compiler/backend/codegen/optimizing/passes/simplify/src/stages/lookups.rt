@@ -18,7 +18,7 @@ use crate::steps::numbering::{build_ssa, number_values};
 use crate::steps::rebuilding::build_and_walk;
 use crate::steps::reshaping::{insert_merges, part_merges};
 use crate::steps::tidying::tidy_graph;
-use crate::walk::deciding::lookup::{chain, uses};
+use crate::walk::deciding::lokup::{chain, uses};
 use crate::walk::state::Stage;
 use equation_func::Tables as Equations;
 use mid::Func;
@@ -41,9 +41,9 @@ pub fn after_walk(
     }
 {
     if rounds == 0 {
-        let looked_up = look_up(f, spare, s, eq);
-        s.lookup.was_tried = true;
-        looked_up?;
+        let loked_up = lok_up(f, spare, s, eq);
+        s.lokup.was_tried = true;
+        loked_up?;
         return raise_flagged(f, spare, s, eq);
     }
     if rounds == LADDER_ROUND {
@@ -56,7 +56,7 @@ pub fn after_walk(
 const MAX_TIDYINGS: u32 = 32;
 
 /// Computes what chains of tests pick, which the first walk has laid bare, and drops the tests.
-pub fn look_up(
+pub fn lok_up(
     f: &mut Func,
     spare: &mut Func,
     s: &mut Scratch,
@@ -69,7 +69,7 @@ pub fn look_up(
         × IfOk result (λ _. Analyzed s.new.analyses f.new)
     }
 {
-    if s.lookup.was_tried {
+    if s.lokup.was_tried {
         return Ok(());
     }
     if !chain::is_likely(f, &s.analyses.graph) && !uses::is_likely(f, &s.analyses, &s.roles) {
@@ -77,7 +77,7 @@ pub fn look_up(
     }
     merge_arms(f, spare, s, eq)?;
     walk_for_hints(f, spare, s);
-    if s.lookup.nhints == 0 {
+    if s.lokup.nhints == 0 {
         return Ok(());
     }
     part_merges(f, spare, s, Parting::Tested);
@@ -104,9 +104,9 @@ fn walk_for_hints(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
 {
-    s.lookup.is_wanted = true;
+    s.lokup.is_wanted = true;
     number_values(f, spare, s, Stage::Early);
-    s.lookup.is_wanted = false;
+    s.lokup.is_wanted = false;
 }
 
 fn drop_levels(f: &mut Func, spare: &mut Func, s: &mut Scratch)

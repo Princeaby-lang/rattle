@@ -9,7 +9,7 @@ from Rattle.assembler.specs.Loaded use Linked
 from Rattle.assembler.specs.Machine use Core, bit, wrap
 from Rattle.x64_refinement.specs.Convention use word_bytes
 from Rattle.x64_refinement.specs.Instructions use Mem, NotEqual, Rax, Rcx, Rdx
-from Rattle.x64_refinement.specs.Internal.Frame use Repr, a_bool
+from Rattle.x64_refinement.specs.Internal.Frame use Repr, a_bol
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use LaneOf, index_at
 from Rattle.x64_refinement.specs.Internal.Intrinsic.Vector use LaneCode
 from Rattle.x64_refinement.specs.Lemmas.Activation use
@@ -36,26 +36,26 @@ from RattleDenotation.Expressions use Locals, read
 from RattleDenotation.Vectors use as_all_ones, as_index, in_lane, is_active, read_lane_as
 from RattleIntegers.Integer use pos
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use IntTy, Mask, Operand, Rvalue, Ty, VectorOp, u8
-from RattleLanguage.Value use Value, bool, fits, from_bits, int, to_bits, width
+from RattleLanguage.Value use Value, bol, fits, from_bits, int, to_bits, width
 from RattleMachine.Thread use Computation
 from RattleTrees.Node use fault, ret
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use node, ◌>>=◌
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev ones_if : IntTy → Bool → ℕ
+abbrev ones_if : IntTy → Bol → ℕ
 ones_if ty holds = cond holds (2 ^ width ty - 1) 0
 
-abbrev spread : Bool → ℕ
+abbrev spread : Bol → ℕ
 spread holds = wrap (bit holds * (2 ^ 64 - 1))
 
-ones_fit : (ty : IntTy) (holds : Bool)
+ones_fit : (ty : IntTy) (holds : Bol)
     → (ones_if ty holds < 2 ^ width ty)
       × ((spread holds + 2 ^ 64 * spread holds) % 256 ^ (width ty / 8)
           ≡ ones_if ty holds % 256 ^ (width ty / 8))
@@ -70,7 +70,7 @@ number_fits u8 _ = omega only
 number_fits _ _ = omega only
 
 mod _ {linked : Linked} (this : Activation linked) (shared : Shared) where
-  holds_ones : (ty : IntTy) (holds : Bool)
+  holds_ones : (ty : IntTy) (holds : Bol)
       → HoldsIn this shared
           (int ty (from_bits ty (ones_if ty holds)))
           (word_bytes (spread holds + 2 ^ 64 * spread holds))
@@ -106,10 +106,10 @@ typed_lane this locals count lane _ _ _ source value found =
     is_read ∙ ap some (only_if_found _ own passes).1
 
 mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Scope this)
-    (locals : Locals) (loop count lane from to : ℕ) (here : AtLane aim scope locals loop count lane)
+    (locals : Locals) (lop count lane from to : ℕ) (here : AtLane aim scope locals lop count lane)
     (destination : Ty) (nans : ℕ) (ty : Ty) (repr : Repr) where
   abbrev Code : VectorOp → Type 0
-  Code operation = LaneCode this.plan loop scope.depth repr operation at from to
+  Code operation = LaneCode this.plan lop scope.depth repr operation at from to
 
   abbrev Gives : Option Action → Type 0
   Gives = Yields aim scope locals from to
@@ -117,7 +117,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
   pub each_lane_yields : (rvalue : Rvalue)
       → Code (Mir.each_lane rvalue)
       → Gives (in_lane (the_context this) locals destination nans rvalue count lane)
-  each_lane_yields rvalue = in_lane_yields at aim scope locals loop count lane from to rvalue here
+  each_lane_yields rvalue = in_lane_yields at aim scope locals lop count lane from to rvalue here
 
   pub all_ones_yields : (test : Rvalue)
       → Code (Mir.all_ones_if test)
@@ -129,23 +129,23 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       if_found next (in_lane (the_context this) locals destination nans test count lane) _
         λ action is_action. by_action ty action is_action
     where
-      on_bool : IntTy → Value → Computation
-      on_bool own (bool holds) = next (int own (from_bits own (ones_if own holds)))
-      on_bool _ _ = node fault
+      on_bol : IntTy → Value → Computation
+      on_bol own (bol holds) = next (int own (from_bits own (ones_if own holds)))
+      on_bol _ _ = node fault
 
       spreads : (own : IntTy) (value : Value) (after : Heap) (t : Core)
           → Ready scope scope.bottom locals after.shared (kept t)
           → ((it : Ty)
               → has_type (the_context this) value it ≡ true
               → InRegisters this after.shared t value)
-          → At aim (on_bool own value) after code.middle t
-      spreads own (bool holds) after t still in_registers = assuming λ _ words.
+          → At aim (on_bol own value) after code.middle t
+      spreads own (bol holds) after t still in_registers = assuming λ _ words.
           let is_bit : t.register Rax % 2 ^ 8 ≡ bit holds =
             represents_of_holds (the_declarations this) this.host.is_linked.is_for_x86
               (DescribedIn this after.shared.tables) after.shared.memory (t.register Rax)
-              (bool holds) a_bool refl (words.register Rax)
-              (of_low_word this after.shared (bool holds) _ _ (omega only)
-                (in_registers Ty.bool refl)) in
+              (bol holds) a_bol refl (words.register Rax)
+              (of_low_word this after.shared (bol holds) _ _ (omega only)
+                (in_registers Ty.bol refl)) in
           go code.rest.first tt tt refl (
             go code.rest.rest.first tt tt refl (
               go code.rest.rest.rest tt tt refl
@@ -155,11 +155,11 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
       by_action : (lane_type : Ty) (action : Action)
           → in_lane (the_context this) locals destination nans test count lane ≡ some action
           → At aim (run_action (as_all_ones lane_type action) >>= next) h from s
-      by_action (Ty.int own) (ret (bool holds)) is_action =
-          along (pure-bind _ next ∙ sym (pure-bind (bool holds) (on_bool own))) (
-            subst (λ it. At aim (run_action it >>= on_bool own) h from s) is_action
-              (in_lane_yields at aim scope locals loop count lane from code.middle test here
-                code.first h s (on_bool own) ready (spreads own)))
+      by_action (Ty.int own) (ret (bol holds)) is_action =
+          along (pure-bind _ next ∙ sym (pure-bind (bol holds) (on_bol own))) (
+            subst (λ it. At aim (run_action it >>= on_bol own) h from s) is_action
+              (in_lane_yields at aim scope locals lop count lane from code.middle test here
+                code.first h s (on_bol own) ready (spreads own)))
       by_action (Ty.int _) (ret _) _ = no_action next
       by_action (Ty.int _) _ _ = no_action next
       by_action _ _ _ = no_action next
@@ -174,26 +174,26 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                 >>= next)
               h from s
       by_type (Ty.int own) = giving next _ (
-          run_load_lane_number at _ ready loop lane Rax code.first here.has_lane (
+          run_load_lane_number at _ ready lop lane Rax code.first here.has_lane (
             go code.rest tt tt refl (
               rest _ h _ ready λ it is_typed.
                 holds_number this h.shared own lane
                   (typed_fits this h.shared own lane it is_typed))))
       by_type _ = no_action next
 
-  pub bools_yield : (mask : Mask)
-      → Code (Mir.to_bools mask)
+  pub bols_yield : (mask : Mask)
+      → Code (Mir.to_bols mask)
       → Gives (
           bind
             (is_active (the_context this) locals destination nans mask count lane)
-            λ active. gives (bool active))
-  bools_yield mask code h s next ready rest =
+            λ active. gives (bol active))
+  bols_yield mask code h s next ready rest =
       if_found next (is_active (the_context this) locals destination nans mask count lane) _
         λ active is_it. giving next _ (
           run_test_mask at to here ready active
             (λ t still has_bit.
               rest _ h t still
-                λ _ _. holds_of_word this h.shared (bool active) _ (t.register Rdx) has_bit)
+                λ _ _. holds_of_word this h.shared (bol active) _ (t.register Rdx) has_bit)
             destination nans mask code is_it)
 
   pub select_yields : (mask : Mask) (on_true on_false : Operand)
@@ -214,10 +214,10 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
             run_if_active at to here ready destination nans mask _ _ active code is_it
               λ t still start end way rejoins.
                 let chosen = cond active on_true on_false in
-                let Is = λ (it : Bool).
-                  (cond it (LaneOf this.plan loop on_true) (LaneOf this.plan loop on_false) at start
+                let Is = λ (it : Bol).
+                  (cond it (LaneOf this.plan lop on_true) (LaneOf this.plan lop on_false) at start
                       end
-                    → LaneOf this.plan loop (cond it on_true on_false) at start end)
+                    → LaneOf this.plan lop (cond it on_true on_false) at start end)
                   × (lane_read this locals count lane (cond it on_true on_false)
                       ≡ some (cond it a b)) in
                 let is : Is active = elim active as Is [
@@ -226,7 +226,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                   | false ↦ (λ it. it,
                       typed_lane this locals count lane destination nans ty on_false b is_b)
                 ] in
-                run_lane_of at end still loop count lane chosen _ (is.0 way) here.has_lane is.1
+                run_lane_of at end still lop count lane chosen _ (is.0 way) here.has_lane is.1
                   λ u near holds. rejoins _ h u (rest _ h u (rw near.keeps still) λ _ _. holds))
 
   pub set_lane_yields : (source position new : Operand)
@@ -246,7 +246,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
           λ old is_old. if_found next (read (the_context this) locals new) _ λ value is_value.
             if_available next (ltb index count) _ (
               giving next _ (
-                run_either at to _ _ _ Rcx NotEqual (Mem (index_at loop)) code λ middle loads goes.
+                run_either at to _ _ _ Rcx NotEqual (Mem (index_at lop)) code λ middle loads goes.
                   run_load_index at middle ready position index loads is_index λ t near has_index.
                     assuming λ well_formed _.
                       let still =
@@ -262,7 +262,7 @@ mod _ (at : Placement) {this : Activation at.image} (aim : Aim this) (scope : Sc
                         λ differs start end way rejoins.
                           let is_other : eqb lane index ≡ false =
                             grind_qf only (differs, has_index, shows.has_word, here.is_inside) in
-                          run_lane_of at end still loop count lane source old way here.has_lane
+                          run_lane_of at end still lop count lane source old way here.has_lane
                             (typed_lane this locals count lane destination nans ty source old
                               is_old)
                             λ u later holds.

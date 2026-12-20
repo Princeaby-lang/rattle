@@ -19,7 +19,7 @@ from Rattle.x64_asm.types use Item
 from Rattle.x64_layout_theory.specs.Agrees use Apart, Coded, Layout, Moves, Opposite, Same, extent
 from RattleIntegers.Integer use pos, ℤ
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -88,7 +88,7 @@ abbrev pub Loads : Width → Places → Type 0
 Loads w p = (a : Act) × (p.step ≡ some a) × Suits a p × (row a ≡ access_row w loads)
 
 -- the item of a call, which goes by r10 where `via` says so
-abbrev pub call_item : Bool → FnId → Item
+abbrev pub call_item : Bol → FnId → Item
 call_item via g = cond via (Item.CallVia g) (Item.Call g)
 
 mod _ (items : List Item) where
@@ -130,7 +130,7 @@ mod _ (items : List Item) where
 
   -- The code from the first item on comes to the item s. Where the function is lowered it copies rsp to rax, lowers rsp to a multiple of 64,
   -- then by 8, and writes rax there, so that rsp points at what it was as a call's return address would.
-  pub data Begins (ps : List Where) : Bool → ℕ → Type 0 where
+  pub data Begins (ps : List Where) : Bol → ℕ → Type 0 where
     at_once : Begins ps false 0
     lowers : (mask : ℤ)
         → Each (Spares 0) ps
@@ -174,7 +174,7 @@ mod _ (π : ℕ → Places) (L : Graph) (items : List Item) (F : Layout) (home :
         → Moves F d s o'
         → At (suc i) ls e
         → At i (Inst.Move d s ∷ ls) e
-    call : {i j : ℕ} {ls : List LowInst} {e : LowEnd} {g : FnId} (via : Bool)
+    call : {i j : ℕ} {ls : List LowInst} {e : LowEnd} {g : FnId} (via : Bol)
         → (π g.id).in_line ≡ false
         → Clears items i j
         → Item_at items j (call_item via g)
@@ -255,7 +255,7 @@ mod _ (π : ℕ → Places) (L : Graph) (items : List Item) (F : Layout) (home :
         → At i [ Inst.Call g ] ret
     traps : {i : ℕ} → At i [] trap
 
-  -- A block's code comes after its label, so a loop can't be laid out as no code at all.
+  -- A block's code comes after its label, so a lop can't be laid out as no code at all.
   abbrev pub IsHome : ℕ → Code → Type 0
   IsHome i c = (l : Label) × Item_at items i (Item.Here l) × At (suc i) c.0 c.1
 

@@ -60,7 +60,7 @@ impl Exs {
 /// `a ≡ b` if `eq`, else `a ≤ b`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Says {
-    pub eq: bool,
+    pub eq: bol,
     pub a: Ex,
     pub b: Ex,
 }
@@ -68,36 +68,36 @@ pub struct Says {
 /// What the solver was asked, in the caller's terms.
 pub struct Asked<'a> {
     pub exs: &'a Exs,
-    /// the statements of which the caller has proofs
+    /// the statements of which the caller has profs
     pub facts: &'a [Says],
     /// Of each constraint that the refutation uses: it is the sum of `k·(b - a)` over these facts, multiplied out. The first is the
     /// fact that it stands for, with `k` = 1; the others are equations.
     pub rows: &'a dyn Fn(usize) -> Vec<(usize, Int)>,
     /// what each variable stands for: an atom, or a product of atoms
     pub vars: &'a [Ex],
-    /// An order, and the fact that denies it. Where [`Plan::follows`], the term proves the order and takes no proof of that fact.
+    /// An order, and the fact that denies it. Where [`Plan::follows`], the term proves the order and takes no prof of that fact.
     pub goal: Option<(Says, usize)>,
 }
 
-/// `term` is closed, and states its type: a function of these atoms and then of proofs of these facts, to ⊥ or to the goal.
+/// `term` is closed, and states its type: a function of these atoms and then of profs of these facts, to ⊥ or to the goal.
 pub struct Written {
     pub term: Tm,
     pub atoms: Vec<u32>,
     pub facts: Vec<usize>,
 }
 
-/// The nodes that it makes and its loops are paid for from the meter of `tc`, here and below.
+/// The nodes that it makes and its lops are paid for from the meter of `tc`, here and below.
 pub fn refutation(tc: &mut Tc, kit: &mut Kit, asked: &Asked, it: &Refutation) -> Written {
     Plan::of(tc, asked, it).closed(tc, kit, asked, it)
 }
 
-/// A function of atoms to a proof of `a ≡ b`, which are equal once both are multiplied out; `facts` is empty.
+/// A function of atoms to a prof of `a ≡ b`, which are equal once both are multiplied out; `facts` is empty.
 pub fn equal(tc: &mut Tc, kit: &mut Kit, exs: &Exs, a: Ex, b: Ex) -> Written {
     let names = &mut Names::met(tc, exs, &[], [b, a]);
     let mut w = Writer::new(tc, kit, exs, names);
     let says = w.types(&[Says { eq: true, a, b }])[0];
-    let proof = w.same([a, b], 0, 1);
-    w.written(Vec::new(), &[], says, proof)
+    let prof = w.same([a, b], 0, 1);
+    w.written(Vec::new(), &[], says, prof)
 }
 
 /// What a refutation uses.
@@ -147,7 +147,7 @@ impl Plan {
     }
 
     /// The denial of the goal is used in the last clash alone.
-    pub fn follows(&self) -> bool {
+    pub fn follows(&self) -> bol {
         self.goal.is_some()
     }
 
@@ -161,7 +161,7 @@ impl Plan {
     }
 
     /// Whether it may stand in a [`Shared`] environment.
-    pub fn may_share(&self) -> bool {
+    pub fn may_share(&self) -> bol {
         self.names.cuts.is_empty()
     }
 
@@ -178,7 +178,7 @@ impl Plan {
     }
 }
 
-/// One environment for many proofs, which then restate nothing. It serves atoms that the kernel does not unfold when it holds them against a
+/// One environment for many profs, which then restate nothing. It serves atoms that the kernel does not unfold when it holds them against a
 /// call of `ev`: variables, what is stuck, and calls of the operations. All atoms are taken in before anything is written.
 #[derive(Default)]
 pub struct Shared(Names);
@@ -210,14 +210,14 @@ impl Shared {
         (tc, kit): (&mut Tc, &mut Kit),
         (asked, it, plan): (&Asked, &Refutation, &Plan),
         (rho, depth): (u32, u32),
-        proofs: &[Tm],
+        profs: &[Tm],
     ) -> Tm {
         let mut w = Writer::new(tc, kit, asked.exs, &mut self.0);
         let says = plan.says(asked);
         let mut uses = vec![0; says.len()];
         plan.sums.iter().flatten().for_each(|it| uses[it.0] += 1);
         let (mut lets, mut given) = (Vec::new(), Vec::new());
-        for (j, &t) in proofs.iter().enumerate() {
+        for (j, &t) in profs.iter().enumerate() {
             let under = depth + lets.len() as u32;
             given.push(match w.tc.m.terms.var(t) {
                 Some(x) => By::Var(depth - 1 - x),
@@ -266,7 +266,7 @@ enum Way {
     Back,
 }
 
-/// The proof of a fact: the variable of this level, the path that stays at it, a term under so many variables, or none:
+/// The prof of a fact: the variable of this level, the path that stays at it, a term under so many variables, or none:
 /// it denies the order that is to follow, which has this right side.
 #[derive(Clone, Copy)]
 enum By {
@@ -276,7 +276,7 @@ enum By {
     Denies(Tm),
 }
 
-/// With the factor, its sides and its proof.
+/// With the factor, its sides and its prof.
 type Added = (Way, Tm, [Tm; 2], By);
 
 /// Of a node that stands under sums, successors and multiples alone.
@@ -285,7 +285,7 @@ struct Summand {
     named: u32,
     /// its place among the cuts, from 1
     cut: u32,
-    holds_a_cut: bool,
+    holds_a_cut: bol,
 }
 
 /// The unknowns of an environment: the atoms, in the order in which the kernel meets them, and then the cuts, parts first.
@@ -327,7 +327,7 @@ fn summed(tc: &mut Tc, asked: &Asked, given: usize, of: &[(usize, Int)]) -> Vec<
 }
 
 /// Of each block: whether a block further in uses the denial that it refutes.
-fn denied_further_in(tc: &mut Tc, it: &Refutation) -> Vec<bool> {
+fn denied_further_in(tc: &mut Tc, it: &Refutation) -> Vec<bol> {
     let (mut is, mut way, mut denied) = (vec![false; it.blocks.len()], vec![(0, 0)], Vec::new());
     while let Some((b, next)) = way.last_mut() {
         tc.m.meter.tick(1);
@@ -348,7 +348,7 @@ fn denied_further_in(tc: &mut Tc, it: &Refutation) -> Vec<bool> {
 
 impl Exs {
     /// The parts of a node, and whether they are summands if it is one; of a multiple, the factor.
-    fn parts(&self, e: Ex) -> ([Option<Ex>; 2], bool, Option<&Int>) {
+    fn parts(&self, e: Ex) -> ([Option<Ex>; 2], bol, Option<&Int>) {
         let number = |e| match self.node(e) {
             Node::Num(k) => Some(k),
             _ => None,
@@ -420,7 +420,7 @@ impl Names {
     }
 
     /// It is a cut, or holds one.
-    fn holds_a_cut(&self, e: Ex) -> bool {
+    fn holds_a_cut(&self, e: Ex) -> bol {
         (self.summands.get(&e)).is_some_and(|it| it.cut > 0 || it.holds_a_cut)
     }
 }
@@ -453,7 +453,7 @@ impl<'w, 'a, 'h> Writer<'w, 'a, 'h> {
         rho: u32,
         base: u32,
     ) -> Tm {
-        // Of each block on the way down: its place, and its claims that have been written. Of each claim's number: what it says, and its proof.
+        // Of each block on the way down: its place, and its claims that have been written. Of each claim's number: what it says, and its prof.
         let (mut way, mut numbered, mut done) = (vec![(0, Vec::new())], Vec::new(), None);
         let (bound, mut depth) = (denied_further_in(self.tc, it), base);
         while let Some((b, lets)) = way.last_mut() {
@@ -559,7 +559,7 @@ impl<'w, 'a, 'h> Writer<'w, 'a, 'h> {
     /// A term for the node, from `unknown` at a level and `make` at a node and the terms for its parts. A cut that it holds as a summand is an unknown.
     fn built(
         &mut self,
-        (top, summand): (Ex, bool),
+        (top, summand): (Ex, bol),
         known: &mut [Map<Ex, Tm>; 2],
         unknown: &dyn Fn(&mut Self, u32) -> Tm,
         make: &dyn Fn(&mut Self, &Node, &[Tm]) -> Tm,
@@ -597,7 +597,7 @@ impl<'w, 'a, 'h> Writer<'w, 'a, 'h> {
     }
 
     /// As a closed term of the type `Ex`; of a cut, what it stands for.
-    fn reified(&mut self, e: Ex, summand: bool) -> Tm {
+    fn reified(&mut self, e: Ex, summand: bol) -> Tm {
         let make = |w: &mut Self, node: &Node, parts: &[Tm]| match node {
             Node::Num(k) => {
                 let k = w.tc.numeral(k);

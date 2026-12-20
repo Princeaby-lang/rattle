@@ -6,7 +6,7 @@ use X86.Base.Bits
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, [], addNat, eqBits, eqNat, eqOption, false, min, mulNat, none, some, subNat,
+  Bol, List, Nat, [], addNat, eqBits, eqNat, eqOption, false, min, mulNat, none, some, subNat,
   true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.{AccessKind}
@@ -22,7 +22,7 @@ use X86User.Abi.Flags.{
   MADV_REMOVE, MADV_SOFT_OFFLINE, MADV_UNMERGEABLE, MADV_WILLNEED, MADV_WIPEONFORK,
 }
 use X86User.Abi.Sysno.{Sysno, eqSysno}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.External.Marshal.{askWhile}
 use X86User.Linux.External.Signature.{Result}
 use X86User.Linux.Interface.{Arg, Notice}
@@ -61,7 +61,7 @@ use X86User.Machine.Interface.{U64}
 use X86User.Machine.KernelProg.{◌>>=◌, ◌>>◌}
 
 abbrev pub PageTest : Type 0
-PageTest = MmState → Nat → Bool
+PageTest = MmState → Nat → Bol
 
 unfoldable pub never : PageTest
 never = λ _ _. false
@@ -73,20 +73,20 @@ unfoldable pub untilRefused :
 untilRefused may must c p = do
   x ← getMm
   let first = PageRange.find p λ page. ! MmState-surelyFree x page
-  passed ← choose (upTo (if List.any (PageRange.toList p) (may x) then p.count else 0))
+  passed ← chose (upTo (if List.any (PageRange.toList p) (may x) then p.count else 0))
   let stop = min (PageRange.find (PageRange.drop p passed) (may x)) (PageRange.find p (must x))
   when (first <ᵇ stop)
       do demand (PageRange.valid (PageRange.span first stop)); c (PageRange.span first stop)
   failIf (stop != PageRange.stop p) EINVAL
   failAtHole x p p
 
--- Locked pages refuse it too.
+-- Locked pages refuse it to.
 unfoldable pub untilLocked : (may : PageTest) → PageTest → (PageRange → M Unit) → PageRange → M Unit
 untilLocked may = untilRefused λ x page. may x page || MmState-mayBeLocked x page
 
 -- The pages are stack, or each is anonymous or has a file. Holes are sure, and none is getting a
 -- guard.
-unfoldable pub MmState-discardable : (x : MmState) (p : PageRange) → Bool
+unfoldable pub MmState-discardable : (x : MmState) (p : PageRange) → Bol
 MmState-discardable x p =
     let stack = MmState-unsealedStack x p in
     List.all (PageRange.toList p) λ page. elim (Table.get x.pages page) [
@@ -124,13 +124,13 @@ mapAnew v p = do
       (inBytes (FileMap.filePage v p.first)) false false false
   releaseFileMaps x p
 
-unfoldable pub AllocRequest-protects : (page : Nat) → AllocRequest → Bool
+unfoldable pub AllocRequest-protects : (page : Nat) → AllocRequest → Bol
 AllocRequest-protects page (AllocRequest.modify cause p) =
     cause.call == Sysno.mprotect && PageRange.contains p page
 AllocRequest-protects page _ = false
 
 -- The page cannot be written, and no `mprotect` has named it.
-unfoldable pub MmState-alwaysReadOnly : (x : MmState) (page : Nat) → Bool
+unfoldable pub MmState-alwaysReadOnly : (x : MmState) (page : Nat) → Bol
 MmState-alwaysReadOnly x page =
     MmState-mustFault x AccessKind.write (inBytes page)
     && ! List.any x.allocHistory λ y. AllocRequest-protects page y.0
@@ -151,7 +151,7 @@ startDiscard p x =
 
 -- Copies of a file are read again, and pages that follow one may refuse. Linux goes page by page,
 -- so it may discard what another call has put back into use meanwhile.
-unfoldable pub madviseDontneed : (evenLocked : Bool) (p : PageRange) → M Unit
+unfoldable pub madviseDontneed : (evenLocked : Bol) (p : PageRange) → M Unit
 madviseDontneed evenLocked p = do
   spareVdso p
   x ← getMm
@@ -185,7 +185,7 @@ madviseRemove i p = do
         (λ y. List.all (PageRange.toList p) (MmState-stillMaps y.mm v)) (List.map Arg.value words))
 
 -- A freed page of zeros is back in use, since dropping it changes nothing.
-unfoldable pub unfreeZeroPages : (p : PageRange) (used : Nat → Bool) → MmState → MmState
+unfoldable pub unfreeZeroPages : (p : PageRange) (used : Nat → Bol) → MmState → MmState
 unfreeZeroPages p used = editPages p λ _ m. record m {
   state = if UserPage-lingers m == some m.frame && ! used m.frame then normal else m.state;
 }
@@ -199,7 +199,7 @@ freePages p = do
   let free : PageRange → M Unit = λ q. do
     let mark = advising q [ guarding ] (setPageState q [ normal ] lazyFree)
     let round : Nat → M Unit = λ _. do mark; forM dropLazyFree (PageRange.toList q)
-    forM round (List.range ((← choose (upTo q.count)) + 1))
+    forM round (List.range ((← chose (upTo q.count)) + 1))
     mark
     scanMm (unfreeZeroPages q)
   untilLocked never (λ x. MmState-showsFile x) free p
@@ -232,7 +232,7 @@ madviseGuardInstall i p = do
     failInterrupted i ERESTARTNOINTR
   modifyMm λ x. setPageState p [ guarding ] guard (zeroPages p x)
 
--- Lasting advice may lack room to split a mapping. `others` are not for anonymous pages.
+-- Lasting advice may lack rom to split a mapping. `others` are not for anonymous pages.
 unfoldable pub setAdvice :
     (A : Allocator) (cause : SyscallArgs) (others : List Errno) (give : MmState → MmState)
     (p : PageRange)
@@ -250,7 +250,7 @@ madviseFork A cause f p = do
       setForkAdvice (record { first = p.first; count = count })
         (λ page. f (Table.get x.forkAdvice page)) x
   onFail (setAdvice A cause [ EPERM, EINVAL ] (mark p.count) p)
-      λ _. do modifyMm (mark (← choose (upTo (p.count - 1))))
+      λ _. do modifyMm (mark (← chose (upTo (p.count - 1))))
 
 unfoldable pub madviseWipeOnFork : (A : Allocator) (cause : SyscallArgs) (p : PageRange) → M Unit
 madviseWipeOnFork A cause p = do

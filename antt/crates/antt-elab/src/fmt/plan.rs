@@ -5,7 +5,7 @@
 //!
 //! A text is cut into RUNS, which nest as its terms do. A run has JOINTS, the tokens before which its line may be broken. The printer decides at a
 //! run's first token, where it knows the column, whether the run is broken ([`Plan::is_broken`]). The plan goes by the tokens, their side table and the
-//! comments. It does not look at the lines on which the tokens were written, so two texts that differ only there get one layout, if each comment keeps its token.
+//! comments. It does not lok at the lines on which the tokens were written, so two texts that differ only there get one layout, if each comment keeps its token.
 
 use super::{Ann, DEEPEST, Lines, Sep, space_between, spelled};
 use crate::fixity::TIMES_LEVEL as TIMES;
@@ -41,7 +41,7 @@ struct Hug {
     /// the last token that stands on that line
     at: usize,
     /// it is opened there even if it would fit whole on a line of its own
-    always: bool,
+    always: bol,
 }
 
 /// How a run stays unbroken though it does not fit: its tokens up to `at` fit, and what begins with `unless` would not fit on a line of its own.
@@ -69,7 +69,7 @@ struct Joint {
     /// the last token of the piece that begins here
     last: usize,
     /// the line is broken here only where that piece does not fit on it
-    fills: bool,
+    fills: bol,
     /// a piece that fits no line of its own begins here, if it fits up to this token
     begins: Option<usize>,
 }
@@ -122,24 +122,24 @@ impl Plan {
     }
 
     /// Whether `first..=last`, begun at `column`, and what must follow on the same line stay within the width.
-    fn fits(&self, column: usize, first: usize, last: usize) -> bool {
+    fn fits(&self, column: usize, first: usize, last: usize) -> bol {
         (self.flat(first, last)).is_some_and(|w| column + w + self.rest[last] <= self.width)
     }
 
     /// The column by which to reckon on a line that is indented by `indent` and has reached `column`. `None`: the line begins where the width ends, so that breaking it
     /// would gain nothing, and only a comment or a block breaks it.
-    pub(super) fn room(&self, indent: usize, column: usize) -> Option<usize> {
+    pub(super) fn rom(&self, indent: usize, column: usize) -> Option<usize> {
         (indent < self.width).then_some(column)
     }
 
-    fn stays(&self, column: Option<usize>, first: usize, last: usize) -> bool {
+    fn stays(&self, column: Option<usize>, first: usize, last: usize) -> bol {
         match column {
             Some(column) => self.fits(column, first, last),
             None => self.flat(first, last).is_some(),
         }
     }
 
-    pub(super) fn must_begin_a_line(&self, t: TokIx) -> bool {
+    pub(super) fn must_begin_a_line(&self, t: TokIx) -> bol {
         self.musts[t.ix() + 1] > self.musts[t.ix()]
     }
 
@@ -168,7 +168,7 @@ impl Plan {
     }
 
     /// Whether `run`, which begins at `column`, is broken at its joints, if what they break off would stand at `margin`.
-    pub(super) fn is_broken(&self, run: usize, column: Option<usize>, margin: usize) -> bool {
+    pub(super) fn is_broken(&self, run: usize, column: Option<usize>, margin: usize) -> bol {
         let r = &self.runs[run];
         let hugs = |h: Hugged| {
             (self.flat(r.first, h.at)).is_some_and(|w| column.is_none_or(|c| c + w <= self.width))
@@ -178,7 +178,7 @@ impl Plan {
     }
 
     /// Whether the piece that begins with the joint `t` goes on the line that has reached `column`, and not on one at `margin`.
-    pub(super) fn goes_on(&self, column: Option<usize>, margin: usize, t: TokIx) -> bool {
+    pub(super) fn goes_on(&self, column: Option<usize>, margin: usize, t: TokIx) -> bol {
         let joint = self.joints[t.ix()].expect("a joint");
         let stays = |last| self.stays(column.map(|c| c + self.lead[t.ix()]), t.ix(), last);
         let begins = joint
@@ -188,7 +188,7 @@ impl Plan {
     }
 
     /// Whether the `do` block, or the item of a filled list, that begins with `t` at `column` fits on its line.
-    pub(super) fn fits_from(&self, column: Option<usize>, t: TokIx) -> bool {
+    pub(super) fn fits_from(&self, column: Option<usize>, t: TokIx) -> bol {
         self.stays(column, t.ix(), self.ends[t.ix()])
     }
 
@@ -208,17 +208,17 @@ const UNKNOWN: u32 = u32::MAX - 1;
 struct Part {
     level: u32,
     /// the operator does not associate, as `≡`: it has two sides, and is no link of a chain
-    relates: bool,
+    relates: bol,
     /// an operand stands before it, which is no inner one
-    led: bool,
+    led: bol,
     /// it is not the operator's first part
-    closes: bool,
+    closes: bol,
     /// it is not its last
-    opens: bool,
+    opens: bol,
     /// an operand follows it
-    hole: bool,
+    hole: bol,
     /// a line may be broken before it: the first part of an infix operator, a later part of a prefix one
-    joint: bool,
+    joint: bol,
 }
 
 /// The parts of the operator `name`.
@@ -268,7 +268,7 @@ struct Stretch {
     /// the run whose last piece it is
     ends: Option<usize>,
     /// it is the last operand of an operator
-    bound: bool,
+    bound: bol,
 }
 
 struct Planner<'a> {
@@ -285,7 +285,7 @@ struct Planner<'a> {
     lets: crate::hash::Map<usize, (Option<usize>, Option<usize>)>,
     plan: Plan,
     /// the token stands behind the `=` of a clause, and before the clause's `where`
-    in_a_body: Vec<bool>,
+    in_a_body: Vec<bol>,
     /// by the opener of a tuple or a list whose brackets stay beside its items, which are filled: the last token of its first item, or of that item's first if it is such a group
     filled: Vec<Option<usize>>,
     /// For each part of an operator that the text knows, the nearest parts of its spelling from there outward: a later part, a first part behind an operand, and any other first part. For a
@@ -367,7 +367,7 @@ pub(super) fn plan(
     p.plan.signs = (0..n).filter(|&k| links(k) && of_one_part(k)).collect();
     let mut plan = p.plan;
     // (a separated group may be broken before its items and its closer, where its last separator is then written)
-    let (mut open, mut separator) = (Vec::<(usize, bool, Sep)>::new(), vec![0; n]);
+    let (mut open, mut separator) = (Vec::<(usize, bol, Sep)>::new(), vec![0; n]);
     for k in 0..n {
         if let Some((_, opens, sep)) = open.pop_if(|(close, ..)| *close == k) {
             may[k] |= opens;
@@ -400,7 +400,7 @@ impl<'a> Planner<'a> {
         self.toks.toks[k].kind
     }
 
-    fn is(&self, k: usize, r: Rw) -> bool {
+    fn is(&self, k: usize, r: Rw) -> bol {
         self.kind(k) == TokKind::Rw(r)
     }
 
@@ -426,15 +426,15 @@ impl<'a> Planner<'a> {
     }
 
     /// Whether the token `k` opens the brackets of an implicit argument or binder, or of levels.
-    fn opens_braces(&self, k: usize) -> bool {
+    fn opens_braces(&self, k: usize) -> bol {
         matches!(self.kind(k), TokKind::LBrace | TokKind::LInstance)
     }
 
-    fn is_the_mark_instance(&self, k: usize) -> bool {
+    fn is_the_mark_instance(&self, k: usize) -> bol {
         self.name(k).is_some() && crate::parse::is_the_mark_instance(self.src, self.toks, k)
     }
 
-    fn begins_a_tail(&self, k: usize) -> bool {
+    fn begins_a_tail(&self, k: usize) -> bol {
         matches!(
             self.kind(k),
             TokKind::Rw(Rw::Lambda | Rw::Let | Rw::Unfold | Rw::Do)
@@ -442,7 +442,7 @@ impl<'a> Planner<'a> {
     }
 
     /// One walk over the tokens: how wide each is, which must begin a line, and what closes what. Gives the tokens before which a block may begin a line.
-    fn measure(&mut self, lines: &Lines) -> Vec<bool> {
+    fn measure(&mut self, lines: &Lines) -> Vec<bol> {
         let (src, toks, ann) = (self.src, self.toks, self.ann);
         let n = toks.len();
         let (grown, bodies) = (lines.grown.borrow(), lines.bodies.borrow());
@@ -667,7 +667,7 @@ impl<'a> Planner<'a> {
     }
 
     /// A joint of `run` before the piece `k..past`.
-    fn joint(&mut self, run: usize, (k, past): (usize, usize), fills: bool) {
+    fn joint(&mut self, run: usize, (k, past): (usize, usize), fills: bol) {
         let last = self.before[past];
         let begins = self.filled_item((k, past)).filter(|_| fills);
         self.plan.joints[k] = Some(Joint {
@@ -964,7 +964,7 @@ impl<'a> Planner<'a> {
     fn fill(&mut self, mut open: usize, mut items: Vec<(usize, usize)>) {
         let run = self.run(Shape::Row, open + 1, self.past[open] - 1, open + 1, None);
         let mut begins = None;
-        loop {
+        lop {
             self.plan.opens[open] = Opens::Never;
             let goes_on = |it: &mut (usize, usize)| {
                 self.kind(it.0) == self.kind(open) && self.filled_item(*it).is_some()
@@ -1009,11 +1009,11 @@ impl<'a> Planner<'a> {
     }
 
     /// Whether the token `k` opens parentheses that hold no list.
-    fn is_plain(&self, k: usize) -> bool {
+    fn is_plain(&self, k: usize) -> bol {
         self.kind(k) == TokKind::LParen && self.sep(k).is_none()
     }
 
-    /// A deep nest begins or ends in more brackets than a line has room for at the deepest margin: they are filled, a closing one with the projections behind it.
+    /// A deep nest begins or ends in more brackets than a line has rom for at the deepest margin: they are filled, a closing one with the projections behind it.
     fn rows_of_brackets(&mut self) {
         let opens = |k: &usize| self.kind(*k) == TokKind::LParen || self.filled[*k].is_some();
         let open: Vec<usize> = (0..self.toks.len()).filter(opens).collect();
@@ -1046,7 +1046,7 @@ impl<'a> Planner<'a> {
     }
 
     /// Whether an item is one token, or a name with projections, which a text has as one token and a print as several.
-    fn is_a_word(&self, (from, to): (usize, usize)) -> bool {
+    fn is_a_word(&self, (from, to): (usize, usize)) -> bol {
         self.glued(from + 1) == to
     }
 
@@ -1096,7 +1096,7 @@ impl<'a> Planner<'a> {
         let (from, to) = (self.only_item_in((from, to)))
             .filter(|&(inner, past)| past + 1 == to && self.kind(inner) != TokKind::LParen)
             .unwrap_or((from, to));
-        let list = |open: usize, always: bool| {
+        let list = |open: usize, always: bol| {
             let holds = self.before[self.past[open] - 1] > open;
             (holds && self.past[open] == to).then_some(Hug { at: open, always })
         };
@@ -1273,7 +1273,7 @@ impl<'a> Planner<'a> {
     }
 
     /// Whether an item is a binder group: `(x y : A)`, `{x : A}`, `[ φ ]`.
-    fn binds(&self, (from, to): (usize, usize)) -> bool {
+    fn binds(&self, (from, to): (usize, usize)) -> bol {
         let named =
             |&k: &usize| matches!(self.kind(k), TokKind::Name | TokKind::Rw(Rw::Underscore));
         match self.kind(from) {
@@ -1286,7 +1286,7 @@ impl<'a> Planner<'a> {
     }
 
     /// What part of an operator the token `k` is, if `operand` says whether one has just ended, and `inside` is the part that awaits its next.
-    fn part(&self, k: usize, operand: bool, inside: Option<usize>) -> Option<Part> {
+    fn part(&self, k: usize, operand: bol, inside: Option<usize>) -> Option<Part> {
         let [later, led, first] = self.known[self.nearest[k]?];
         let text = |k: usize| self.toks.toks[k].span.text(self.src);
         let behind = inside.and_then(|it| self.behind.get(&[text(it), text(k)]));
@@ -1315,7 +1315,7 @@ impl<'a> Planner<'a> {
     }
 
     /// Whether the item at `k` is a later part of an infix operator, which an operand follows.
-    fn goes_on_with_its_sign(&self, k: usize) -> bool {
+    fn goes_on_with_its_sign(&self, k: usize) -> bol {
         (self.read[k].flatten()).is_some_and(|p| p.closes && p.hole && !p.joint)
     }
 
@@ -1503,7 +1503,7 @@ impl<'a> Planner<'a> {
     }
 
     /// A function and its arguments. `related`: it is the right side of a relation.
-    fn spine(&mut self, items: &[(usize, usize)], ends: Option<usize>, related: bool) {
+    fn spine(&mut self, items: &[(usize, usize)], ends: Option<usize>, related: bol) {
         let inner = self.applies_to_one(items);
         match inner.and_then(|it| self.applies_to_one(&it)) {
             Some(_) => self.nest(items, ends),
@@ -1512,7 +1512,7 @@ impl<'a> Planner<'a> {
     }
 
     /// [`Self::spine`] of what is no nest.
-    fn call(&mut self, items: &[(usize, usize)], mut ends: Option<usize>, related: bool) {
+    fn call(&mut self, items: &[(usize, usize)], mut ends: Option<usize>, related: bol) {
         let read = |k: usize| self.read[k].flatten();
         // (what stands before its operand stays with it)
         let sign = |&&(k, _): &&(usize, usize)| {
@@ -1542,7 +1542,7 @@ impl<'a> Planner<'a> {
             at: last.0,
             always: false,
         });
-        // (if an earlier argument could be opened too, none is, unless just one of the two is a list)
+        // (if an earlier argument could be opened to, none is, unless just one of the two is a list)
         let list = |k| self.is(k, Rw::LBrack) && self.sep(k) == Some(Sep::Comma);
         let gives_way = |it: &(usize, usize)| self.hug(*it).is_none() || list(it.0) != list(last.0);
         let hug = (self.hug(last).or(opened)).filter(|_| earlier.iter().all(gives_way));

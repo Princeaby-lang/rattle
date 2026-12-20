@@ -10,7 +10,7 @@ from Rattle.body.types use
     handle-Body as Body, handle-Variable as Variable, statement-Await as Await
 from Rattle.types.types use table-Ty as Ty
 from RattleLemmas.Tests use IsTrue
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map
 from std.Path use refl, sym, ◌≡◌
 
@@ -22,7 +22,7 @@ pub record Coroutine : Type 0 where
   pub frame : Ty
   pub poll : Ty
   pub shared : List (Ty × List Variable)
-  pub is_linear : Bool
+  pub is_linear : Bol
   pub fields : List Variable
   pub awaits : List (Await × Body)
   pub is_planned :
@@ -31,11 +31,11 @@ pub record Coroutine : Type 0 where
   pub holds_kept : IsTrue (holds_kept fields (members shared) (stored function.tables))
 
 mod _ (function : Function) (frame poll : Ty) (shared : List (Ty × List Variable))
-    (is_linear : Bool) (fields : List Variable) (awaits : List (Await × Body)) where
-  abbrev pub planned : Bool
+    (is_linear : Bol) (fields : List Variable) (awaits : List (Await × Body)) where
+  abbrev pub planned : Bol
   planned = is_planned (stored function.tables) function.body function.parameter_count fields
 
-  abbrev pub held : Bool
+  abbrev pub held : Bol
   held = holds_kept fields (members shared) (stored function.tables)
 
   abbrev idle : Function
@@ -51,7 +51,7 @@ mod _ (function : Function) (frame poll : Ty) (shared : List (Ty × List Variabl
   unfolding holds_kept
   idle_holds = refl
 
-  abbrev by_tests : (first second : Bool) → planned ≡ first → held ≡ second → Coroutine
+  abbrev by_tests : (first second : Bol) → planned ≡ first → held ≡ second → Coroutine
   by_tests true true plans holds = record {
     function = function;
     frame = frame;
@@ -91,7 +91,7 @@ mod _ (function : Function) (frame poll : Ty) (shared : List (Ty × List Variabl
       × (it.fields ≡ fields)
       × (it.awaits ≡ awaits)
 
-  tested_fields : (first second : Bool) (plans : planned ≡ first) (holds : held ≡ second)
+  tested_fields : (first second : Bol) (plans : planned ≡ first) (holds : held ≡ second)
       → first ≡ true
       → awaits ≡ awaits_in function.tables.nodes
       → second ≡ true

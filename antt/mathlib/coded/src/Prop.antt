@@ -2,20 +2,20 @@
 -- SPDX-License-Identifier: Apache-2.0
 -- Parts follow Lean, Mathlib or other projects, whose authors NOTICE.md names.
 
--- Lean's `Prop` where it is stored: one small type Ω of truth values, and `El p`, the proofs of
--- one. `Prf P` is the proof that a record stores or a definition takes. A proof is a function into
--- ⊥ under a record of one field, so by η for records, functions and ⊥ any two proofs of one
+-- Lean's `Prop` where it is stored: one small type Ω of truth values, and `El p`, the profs of
+-- one. `Prf P` is the prof that a record stores or a definition takes. A prof is a function into
+-- ⊥ under a record of one field, so by η for records, functions and ⊥ any two profs of one
 -- proposition are judgmentally equal.
 from Prim.Axiom use lem
-from std.Bool use Bool, Bool-set, false, true, true≢false
+from std.Bol use Bol, Bol-set, false, true, true≢false
 from std.HLevel use ¬_prop
 from std.Logic use ∥∥₁_elim, ∥∥₁_map, ◌↔◌
 from std.Path use refl, subst, sym, ◌≡◌
 
 pub Ω : Type 0
-Ω = Bool
+Ω = Bol
 
-abbrev Fails : Bool → Type 0
+abbrev Fails : Bol → Type 0
 Fails b = b ≡ false
 
 pub Refuted : Ω → Type 0
@@ -25,7 +25,7 @@ Refuted p = Fails p
 pub record El (p : Ω) : Type 0 where
   holds : Refuted p → ⊥
 
-truth {ℓ} : {A : Type ℓ} → Dec A → Bool
+truth {ℓ} : {A : Type ℓ} → Dec A → Bol
 truth (yes _) = true
 truth (no _) = false
 
@@ -39,15 +39,15 @@ Prf P = El ⟪ P ⟫
 
 pub Ω_set : IsSet Ω
 unfolding Ω
-Ω_set = Bool-set
+Ω_set = Bol-set
 
-unfoldable pub Ω_to_bool : Ω → Bool
+unfoldable pub Ω_to_bol : Ω → Bol
 unfolding Ω
-Ω_to_bool p = p
+Ω_to_bol p = p
 
-pub Ω_to_bool_inj : (p q : Ω) → Ω_to_bool p ≡ Ω_to_bool q → p ≡ q
-unfolding Ω_to_bool
-Ω_to_bool_inj p q e = e
+pub Ω_to_bol_inj : (p q : Ω) → Ω_to_bol p ≡ Ω_to_bol q → p ≡ q
+unfolding Ω_to_bol
+Ω_to_bol_inj p q e = e
 
 pub El-prop : (p : Ω) → IsProp (El p)
 El-prop p x y = λ i. record { holds = ¬_prop x.holds y.holds i }
@@ -88,16 +88,16 @@ pub mod Prf where
   pub map {ℓ κ} : {P : Type ℓ} {Q : Type κ} → (P → Q) → Prf P → Prf Q
   map f e = of_trunc (∥∥₁_map (trunc e) f)
 
-bool_ext : (p q : Bool) → (¬ Fails p → ¬ Fails q) → (¬ Fails q → ¬ Fails p) → p ≡ q
-bool_ext true true f g = refl
-bool_ext true false f g = absurd (f true≢false refl)
-bool_ext false true f g = absurd (g true≢false refl)
-bool_ext false false f g = refl
+bol_ext : (p q : Bol) → (¬ Fails p → ¬ Fails q) → (¬ Fails q → ¬ Fails p) → p ≡ q
+bol_ext true true f g = refl
+bol_ext true false f g = absurd (f true≢false refl)
+bol_ext false true f g = absurd (g true≢false refl)
+bol_ext false false f g = refl
 
 pub propext : {p q : Ω} → (El p ↔ El q) → p ≡ q
 unfolding Refuted
 propext {p} {q} e =
-    bool_ext p q (λ h. (e.0 (record { holds = h })).holds) λ h. (e.1 (record { holds = h })).holds
+    bol_ext p q (λ h. (e.0 (record { holds = h })).holds) λ h. (e.1 (record { holds = h })).holds
 
 pub iff_of_eq : {p q : Ω} → p ≡ q → El p ↔ El q
 iff_of_eq e = (subst El e, subst El (sym e))

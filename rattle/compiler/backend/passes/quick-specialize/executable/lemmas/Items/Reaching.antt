@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ
 from Rattle.codegen.specs.Internal.Index use declarations_of
-from Rattle.codegen.specs.Lemmas.Closed.Lookups use all_code_of, found_is_in, from_selected
+from Rattle.codegen.specs.Lemmas.Closed.Lokups use all_code_of, found_is_in, from_selected
 from Rattle.codegen.specs.Lemmas.Lists use from_mapped, not_some, same_value
 from Rattle.codegen.specs.Program use
     as_impl, as_static, as_thread_local, as_type, selected, without_id
@@ -19,12 +19,12 @@ from Rattle.specialized.specs.Specializes use KeepsDeclared, KeepsReached
 from RattleInstances.Program use Instances
 from RattleLanguage.Syntax use Function, Impl, Static, ThreadLocal, TypeDefinition
 from RattleMirOptimizer.Inlined use with_functions
-from RattlePruning.Declared use IsRoot, instance_is_root, main_is_root
+from RattlePruning.Declared use IsRot, instance_is_rot, main_is_rot
 from RattlePruning.Names use in_function, in_impl, in_static, in_thread_local, in_type_definition
 from RattlePruning.Reaching use
     from_function, from_impl, from_static, from_thread_local, from_type, is_main
 from RattleTables.Table use IsIn
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -72,31 +72,31 @@ mod _ (scene : Scene) where
           (it.item.stands.is_bound.names name (rw (same_value (rw is at found)) named))
   ]
 
-  keeps_from : (root : ℕ)
-      → scene.keeps root ≡ true
-      → KeepsReached (source scene) (new scene) root scene.keeps
-  keeps_from _ has_root _ is_main = has_root
-  keeps_from root has_root name (from_function id f reached found named) =
-      keeps_names id f name (keeps_from root has_root id reached) found named
-  keeps_from root has_root name (from_type id it reached found named) =
+  keeps_from : (rot : ℕ)
+      → scene.keeps rot ≡ true
+      → KeepsReached (source scene) (new scene) rot scene.keeps
+  keeps_from _ has_rot _ is_main = has_rot
+  keeps_from rot has_rot name (from_function id f reached found named) =
+      keeps_names id f name (keeps_from rot has_rot id reached) found named
+  keeps_from rot has_rot name (from_type id it reached found named) =
       let all = declarations_of scene.crates in
       let entry =
         from_selected as_type all
           (found_is_in _ _ (selected as_type all) (rw (all_code_of scene.crates) at found)) in
       let declared =
         scene.fit.declarations entry.it entry.is_listed
-          (inl (rw entry.has_id (keeps_from root has_root id reached))) in
+          (inl (rw entry.has_id (keeps_from rot has_rot id reached))) in
       declared.names.each name (rw (type_names entry.it.item it entry.is_picked) named)
-  keeps_from root has_root name (from_impl id it reached found named) =
+  keeps_from rot has_rot name (from_impl id it reached found named) =
       let all = declarations_of scene.crates in
       let entry =
         from_selected as_impl all
           (found_is_in _ _ (selected as_impl all) (rw (all_code_of scene.crates) at found)) in
       let declared =
         scene.fit.declarations entry.it entry.is_listed
-          (inl (rw entry.has_id (keeps_from root has_root id reached))) in
+          (inl (rw entry.has_id (keeps_from rot has_rot id reached))) in
       declared.names.each name (rw (impl_names entry.it.item it entry.is_picked) named)
-  keeps_from root has_root name (from_static it listed named) =
+  keeps_from rot has_rot name (from_static it listed named) =
       let all = declarations_of scene.crates in
       let found =
         from_mapped without_id (selected as_static all) (rw (all_code_of scene.crates) at listed) in
@@ -104,7 +104,7 @@ mod _ (scene : Scene) where
       let (names, stays) =
         static_names entry.it.item it (entry.is_picked ∙ ap some (sym found.2)) in
       (scene.fit.declarations entry.it entry.is_listed (inr stays)).names.each name (rw names named)
-  keeps_from root has_root name (from_thread_local _ it _ found named) =
+  keeps_from rot has_rot name (from_thread_local _ it _ found named) =
       let all = declarations_of scene.crates in
       let entry =
         from_selected as_thread_local all (
@@ -117,11 +117,11 @@ mod _ (scene : Scene) where
       → CanDeclare scene.limits scene.crates scene.main scene.shares scene.origins scene.known
           scene.keeps scene.is_whole declared
       → KeepsDeclared (source scene) (new scene) declared scene.main scene.keeps
-  keeps_declared declared can id it = keeps_from it.root (keeps_root it.is_root) id it.reaches
+  keeps_declared declared can id it = keeps_from it.rot (keeps_rot it.is_rot) id it.reaches
     where
-      keeps_root : {root : ℕ}
-          → IsRoot (with_functions (source scene) (new scene)) declared scene.main root
-          → scene.keeps root ≡ true
-      keeps_root main_is_root = scene.fit.keeps_main
-      keeps_root {root} (instance_is_root callee _ _ is_declared) =
-          (can callee root is_declared).is_kept
+      keeps_rot : {rot : ℕ}
+          → IsRot (with_functions (source scene) (new scene)) declared scene.main rot
+          → scene.keeps rot ≡ true
+      keeps_rot main_is_rot = scene.fit.keeps_main
+      keeps_rot {rot} (instance_is_rot callee _ _ is_declared) =
+          (can callee rot is_declared).is_kept

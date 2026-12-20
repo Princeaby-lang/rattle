@@ -9,21 +9,21 @@ from Rattle.mid.specs.Shape use Below, end_regs, line_reads
 from Rattle.mid.specs.Tags.UnOp use the_tag as un_op_tag
 from Rattle.mid.specs.TheConstants use INSTS, REGS
 from Rattle.mid.types use Func, Inst, Operand, Reg-Type as Reg
-from Rattle.mid_func.specs.Filled use Room
+from Rattle.mid_func.specs.Filled use Rom
 from Rattle.simplify.types use
     cleanup-dead-Tables as Tables, link-Link as Link, walk-state-Stage as Stage
 from Rattle.simplify_theory.specs.Uses use output
 from RattleLemmas.Tests use Passes
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
 from std.Path use ◌≡◌
 
 -- what has_effect says of an instruction
-abbrev pub effect_of : Inst → Bool
+abbrev pub effect_of : Inst → Bol
 effect_of (Inst.Store w a v) = true
 effect_of (Inst.Copy d a n apart) = true
 effect_of (Inst.Bulk d a n most) = true
@@ -52,7 +52,7 @@ effect_of (Inst.FloatToInt a b c d) = false
 effect_of (Inst.FloatToFloat a b c) = false
 effect_of (Inst.Havoc a) = false
 
-abbrev pub needed_at : Tables → ℕ → Bool
+abbrev pub needed_at : Tables → ℕ → Bol
 needed_at t r = get_or t.needed r false
 
 abbrev pub next_at : Tables → ℕ → Link
@@ -64,7 +64,7 @@ writer_of t r = get_or t.writers r Link.End
 abbrev pub queued_at : Tables → ℕ → ℕ
 queued_at t i = (get_or t.queue i (record { id = 0 })).id
 
-abbrev pub trues : List Bool → ℕ
+abbrev pub trues : List Bol → ℕ
 trues [] = 0
 trues (true ∷ bs) = suc (trues bs)
 trues (false ∷ bs) = trues bs
@@ -75,7 +75,7 @@ Sizes t =
     × (length t.writers ≡ REGS)
     × (length t.next ≡ INSTS)
     × (length t.queue ≡ REGS)
-    × Room t.regs
+    × Rom t.regs
 
 abbrev pub Held : Tables → Type 0
 Held t =
@@ -83,7 +83,7 @@ Held t =
     × (length t.writers ≡ REGS)
     × (length t.next ≡ INSTS)
     × (length t.queue ≡ REGS)
-    × Room t.regs
+    × Rom t.regs
     × (t.nqueued ≤ trues t.needed)
 
 -- each register of the list is needed
@@ -143,8 +143,8 @@ pub record Work (f : Func) (t : Tables) (n : ℕ) (C : ℕ → Type 0) : Type 0 
 
 -- of the rows from k on, those with an effect have marked what they read, and so have those
 -- without, or they are listed under what they write
-abbrev pub Rooted : Func → Tables → ℕ → Type 0
-Rooted f t k =
+abbrev pub Roted : Func → Tables → ℕ → Type 0
+Roted f t k =
     (row : ℕ)
     → k ≤ row
     → row < f.ninsts
@@ -165,8 +165,8 @@ Fresh f t =
 abbrev pub Nothing : ℕ → Type 0
 Nothing r = ⊥
 
-abbrev pub Roots : Func → Tables → Type 0
-Roots f t = Work f t 0 Nothing × Rooted f t 0 × Ended f t f.nblocks
+abbrev pub Rots : Func → Tables → Type 0
+Rots f t = Work f t 0 Nothing × Roted f t 0 × Ended f t f.nblocks
 
 -- ---- what the sweep does to a row
 abbrev pub with_row : Func → ℕ → Inst → Func
@@ -262,7 +262,7 @@ abbrev pub Final : Func → Tables → Type 0
 Final f t =
     Held t
     × ((r : ℕ) → r < f.nregs → Passes (needed_at t r) → Closed f t r)
-    × Rooted f t 0
+    × Roted f t 0
     × Ended f t f.nblocks
     × Linked f t
 

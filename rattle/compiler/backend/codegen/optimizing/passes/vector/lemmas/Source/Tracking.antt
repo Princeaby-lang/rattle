@@ -28,14 +28,14 @@ from Rattle.vector_theory.specs.Chains use Misses
 from Rattle.vector_theory.specs.Lemmas.Folding.Traced use
     Operand-other, ran_fits, set_line, straight_split
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Memory use update_same
+from RattleLemmas.Profs.Memory use update_same
 from RattleLemmas.Widths use of_ℤ, w64
 from native.Bits use two-pow-lt-two-pow, two-pow-lt-two-pow as pow-lt, two-pow-pos
 from native.List use get_or, length
 from native.Nat use
     add-mul, mod-eq_of_lt, mod-mod, mul-add, mul-div-mul_right, mul-le-mul_right, mul-zero,
     mul_assoc, mul_comm, pow-add, zero-mul
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Option use Option, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -161,7 +161,7 @@ Written-not d a = (λ f. refl,
       (λ area ρ. un UnOp.Not w64 (ρ a.id % 2 ^ 64)) (λ area ρ m. refl) λ area ρ. omega,
     λ k low. (low, tt, (tt, tt)))
 
-pub Produced-of : (d : Reg) (a b : Operand) (high : Bool)
+pub Produced-of : (d : Reg) (a b : Operand) (high : Bol)
     → Produced d a b high record {
       dst = d;
       sum = record {
@@ -177,14 +177,14 @@ Produced-of d a b high = (refl,
       let x = product high (operand ρ a) (operand ρ b) in rw once omega,
     λ n x y. (tt, tt, (x, y)))
 
-product_comm : (high : Bool) (x y : ℕ) → product high x y ≡ product high y x
+product_comm : (high : Bol) (x y : ℕ) → product high x y ≡ product high y x
 product_comm true x y = ap (λ (k : ℕ). k / 2 ^ 64) (mul_comm (x % 2 ^ 64) (y % 2 ^ 64))
 product_comm false x y = mul_comm x y
 
-abbrev pub op_of : Bool → BinOp
+abbrev pub op_of : Bol → BinOp
 op_of high = cond high BinOp.MulHigh BinOp.Mul
 
-worked_product : (high : Bool) (a b : Operand) (area : ℕ) (ρ : Regs)
+worked_product : (high : Bol) (a b : Operand) (area : ℕ) (ρ : Regs)
     → worked (op_of high) a b area ρ % 2 ^ 64 ≡ product high (operand ρ a) (operand ρ b) % 2 ^ 64
 unfolding bin
 worked_product true a b area ρ = refl
@@ -192,7 +192,7 @@ worked_product false a b area ρ =
     mod-mod _ (2 ^ 64)
     ∙ mul_low _ _ _ _ (2 ^ 64) (mod-mod (operand ρ a) (2 ^ 64)) (mod-mod (operand ρ b) (2 ^ 64))
 
-pub word-product : (high : Bool) (x x' y : ℕ)
+pub word-product : (high : Bol) (x x' y : ℕ)
     → x ≡ x' % 2 ^ 64
     → word (op_of high) x y ≡ product high x' y % 2 ^ 64
 unfolding bin
@@ -205,7 +205,7 @@ word-product false x x' y e =
     mul_low _ _ _ _ (2 ^ 64) (rw (e, mod-mod x' (2 ^ 64)) (mod-mod x' (2 ^ 64)))
       (mod-mod y (2 ^ 64))
 
-pub Written-product : (high : Bool) (d : Reg) (a b : Operand) (l : Linear)
+pub Written-product : (high : Bol) (d : Reg) (a b : Operand) (l : Linear)
     → Produced d a b high l
     → Written (words (op_of high) d a b) (Option.some l)
 unfolding effect
@@ -215,7 +215,7 @@ Written-product high d a b l (is, value, low) = (λ f. refl,
         λ area ρ. worked_product high a b area ρ ∙ sym (value ρ)),
     λ k all. let (x, y) = Below-both k a b all in low k x y)
 
-pub Written-turned : (high : Bool) (d : Reg) (a b : Operand) (l : Linear)
+pub Written-turned : (high : Bol) (d : Reg) (a b : Operand) (l : Linear)
     → Produced d b a high l
     → Written (words (op_of high) d a b) (Option.some l)
 Written-turned high d a b l (is, value, low) =
@@ -316,7 +316,7 @@ no_times ρ p e = rw e (mul-zero (operand ρ p.of))
 pub no_strides : (ρ : Regs) (s : Stride) → (s.part.times ≡ 0) × (s.more ≡ 0) → stride_at ρ s ≡ 0
 no_strides ρ s (times, more) = on s.high
   where
-    on : (high : Bool) → product high (part_at ρ s.part + s.more) (operand ρ s.by) ≡ 0
+    on : (high : Bol) → product high (part_at ρ s.part + s.more) (operand ρ s.by) ≡ 0
     on true = rw (no_times ρ s.part times, more, zero-mul (operand ρ s.by % 2 ^ 64)) refl
     on false = rw (no_times ρ s.part times, more) (zero-mul (operand ρ s.by))
 
@@ -430,7 +430,7 @@ Joined-of a b c u by all two three (Option.some x) only is p q r =
       λ n x y z. r.1 n (q.1 n (p.1 n (x.0, tt, only.1 n x.2 y.2 z) x.1) y.0) y.1)
 
 -- a product reads its factors as words
-product_low : (high : Bool) (x x' y : ℕ)
+product_low : (high : Bol) (x x' y : ℕ)
     → x % 2 ^ 64 ≡ x' % 2 ^ 64
     → product high x y % 2 ^ 64 ≡ product high x' y % 2 ^ 64
 product_low true x x' y e = rw e refl

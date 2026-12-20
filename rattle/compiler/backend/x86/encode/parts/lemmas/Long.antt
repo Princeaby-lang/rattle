@@ -13,7 +13,7 @@ from Rattle.parts.specs.Table use doubled, lane_rm, long_parts, op_parts, vector
 from Rattle.x64.types use
     Op-Type as Op, Rm, Xm, vector-Lane as Lane, vector-Long as Long, vector-Whole as Whole
 from Rattle.x64_support.specs.Vectors use changes_size, is_unary, to_doubles
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use refl
 
 -- the registers that the parts of an operation on 256 bits name are the processor's
@@ -34,7 +34,7 @@ LongReal (Long.Widen signed w d p) = (d.n < 16) × RealRm (vector p)
 LongReal (Long.Broadcast w d p) = (d.n < 16) × RealRm (lane_rm p)
 LongReal (Long.Grow s u v d x) = (d.n < 16) × (x.n < 16)
 
-sized_real : (by : Whole) (d x : Vreg) (p : Xm) (c : Bool)
+sized_real : (by : Whole) (d x : Vreg) (p : Xm) (c : Bol)
     → Real (cond c missing (doubled (Op.Vector by d x p))).operands
     → LongReal (Long.Vector by d x p)
 sized_real by d x p true h = absurd h
@@ -44,7 +44,7 @@ sized_real by d x p false h =
         (second_Real (op_parts (Op.Vector by d x p)) true (second_of (Op.Vector by d x p)) h) in
     (e.0, vector_first true by d x p (is_unary by) refl h, e.1)
 
-wide_floats_real : (ints : Bool) (d : Vreg) (p : Xm)
+wide_floats_real : (ints : Bol) (d : Vreg) (p : Xm)
     → Real (long_parts (Long.WidenFloats ints d p)).operands
     → (d.n < 16) × RealRm (vector p)
 wide_floats_real ints d p h = vector_parts-Real (Whole.Packed (to_doubles ints)) d p (

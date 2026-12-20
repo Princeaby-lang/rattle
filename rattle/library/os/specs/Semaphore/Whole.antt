@@ -28,7 +28,7 @@ from RattleOwnership.Formula {𝓁} use Formula, Row, ffractured, fincluded, ftr
 from RattleOwnership.Formula.Binders use fgiven, fsome
 from RattleOwnership.Lifetime use Lifetime
 from RattleOwnership.Values use
-    IsPlace, bool_of, bool_type, int_type, raw_pointer_type, unit_type, values_in
+    IsPlace, bol_of, bol_type, int_type, raw_pointer_type, unit_type, values_in
 from RattleSpecs.Forms.Debts use SameDebts
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract
 from RattleSpecs.Forms.Picking use row_of
@@ -37,7 +37,7 @@ from RattleSpecs.Owing use owing_spec
 from RattleTriples.Fold use Fold
 from RattleTriples.Milestones {𝓁} use free
 from RattleTriples.Obligations use Obligation
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none
 from std.Path use ◌≡◌
@@ -100,17 +100,17 @@ mod _ ⦃D : Declarations⦄ (κ : Lifetime) (s : Semaphore) (Kept : ℕ → For
     post = λ _ h _. fentered (its_count s) (h, k.extra);
   }
 
-  abbrev pub tried_it : Load → (Q : Formula) (has_won : Bool) → Formula
+  abbrev pub tried_it : Load → (Q : Formula) (has_won : Bol) → Formula
   tried_it k Q has_won = cond has_won (fsome Hold λ h. Q ⋆ fentered (its_count s) (h, k.extra)) ftrue
 
   -- It has no level, so the thread owes nothing for it.
   abbrev pub tries_it : Load → (Q : Formula) → Contract
   tries_it k Q = record (enters k Q).contract {
     parameters = [ raw_pointer_type, int_type u32, int_type u32 ];
-    result = bool_type;
+    result = bol_type;
     arguments = λ _. [ ptr s.lock.pointer, a_u32 (suc k.extra), a_u32 k.most ];
     Suits = λ _ _. s.lock.level ≡ none;
-    post = λ _ v. tried_it k Q (bool_of v);
+    post = λ _ v. tried_it k Q (bol_of v);
   }
 
   -- The thread goes on owing any promise.

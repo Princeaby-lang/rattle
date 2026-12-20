@@ -41,20 +41,20 @@ from RattleSep.Operations.Ledger {𝓁} use
     await_promise, forsake, never_woken_objective, promise_objective
 from RattleSep.Script {𝓁} use refute, resuming, ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, at_join, at_later, at_mono, both_objective, emp_objective, first, forget,
     from_view, itself, mono, same, second, to_view, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, or_objective, release, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, or_objective, release, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use word_at
 from RattleTriples.Obligations use Obligation
 from RattleTriples.State.Blocks {𝓁} use addresses_at
-from RattleTriples.State.Book use IsFirstAt
+from RattleTriples.State.Bok use IsFirstAt
 from RattleTriples.State.Ledger {𝓁} use ledger, promise
 from RattleTriples.State.Messages use first_message
 from RattleTypes.Lifetime use ⊑_refl
@@ -66,7 +66,7 @@ from RattleTypes.Rules.Loans {𝓁} use new_variable, on_ledger
 from RattleTypes.Rules.Words {𝓁} use still_represents, word_from, word_to_place
 from RattleTypes.Setting {𝓁} use borrow, loan
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -78,10 +78,10 @@ halvings_of (half q) = let (n, e) = halvings_of q in (suc n, ap half e)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub unlocked_rests : (level : Option ℕ) → emp ⊢ mean (fword_at_rest level (status_value unlocked))
-  unlocked_rests _ = choosing _ (unlocked, refl) itself
+  unlocked_rests _ = chosing _ (unlocked, refl) itself
 
   pub held_objective :
-      (level : Option ℕ) (is_free : Bool) → Objective (mean (funless_open level is_free))
+      (level : Option ℕ) (is_free : Bol) → Objective (mean (funless_open level is_free))
   held_objective _ true = emp_objective
   held_objective none false = emp_objective
   held_objective (some _) false = or_objective (exists_objective λ _. never_woken_objective _ _) (
@@ -96,7 +96,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       → Update (world G) (mean (fleft_held level)) (
           exists
             λ credits. mean (fwhen level (fatom (is_never_woken (level_or_zero level) credits))))
-  forsaking _ none = entailed (choosing _ 0 itself)
+  forsaking _ none = entailed (chosing _ 0 itself)
   forsaking G (some level) = by do
     begin [ "held" ]
     cases "held" itself (finish [ "held" ] itself)
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     | false ↦ await_promise o false i is_counted
                   ])
             ▸ forsake o level is_first)))
-    finish [ "held" ] (choosing _ o.futex.credits itself)
+    finish [ "held" ] (chosing _ o.futex.credits itself)
 
   -- The share that a holder pledges. `borrow_close` takes it back.
   pub pledging : {κ : Lifetime} (key : ℕ) (τ : Token)
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ▸ entailed (
           for_each λ q.
             let (ticket, e) = halvings_of q in
-            choosing _ ticket (along (λ r. opened κ (fkey key r) τ ∗ mean (fkey key r)) e))
+            chosing _ ticket (along (λ r. opened κ (fkey key r) τ ∗ mean (fkey key r)) e))
 
   mod _ (key : ℕ) (guarded : Formula) where
     abbrev T : Terms {𝓁}
@@ -148,7 +148,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "holder" ] [ "holder", "other" ] (halve _ _ _ _)
       elim (one_or_other (is_open t)) [
         | inl is_free ↦
-            finish [ "holder", "other", "guarded" ] (choosing _ nobody (mono itself (give is_free)))
+            finish [ "holder", "other", "guarded" ] (chosing _ nobody (mono itself (give is_free)))
         | inr is_held ↦ do
           update [ "held" ] [ "held" ] (
               entailed (along (λ b. mean (funless_open w.level b)) (sym is_held))
@@ -156,23 +156,23 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           credits ← obtain "held" itself
           update [ "holder", "other" ] [ "holder", "_" ]
               (reset _ _ _ _ (holder_model (leaked credits)))
-          finish [ "holder", "held" ] (choosing _ (leaked credits) (mono itself (give is_held)))
+          finish [ "holder", "held" ] (chosing _ (leaked credits) (mono itself (give is_held)))
       ]
 
-    pub still_promised : (level : Option ℕ) (o : Obligation) (is_awaited : Bool) (i : ℕ)
+    pub still_promised : (level : Option ℕ) (o : Obligation) (is_awaited : Bol) (i : ℕ)
         → i < o.futex.credits
         → IsFirstAt (level_or_zero level) o.futex.credits o.futex
         → mean (fpromised level o is_awaited ⋆ cond is_awaited ftrue (fatom (has_credit i)))
           ⊢ mean (fleft_held level)
     still_promised none _ _ _ _ _ = forget
     still_promised (some _) o is_awaited i is_counted is_first =
-        choosing _ (o, is_awaited, i, is_counted, is_first) itself ⨾ on_right _
+        chosing _ (o, is_awaited, i, is_counted, is_first) itself ⨾ on_right _
 
     pub still_forsaken : (level : Option ℕ) (credits : ℕ)
         → mean (fwhen level (fatom (is_never_woken (level_or_zero level) credits)))
           ⊢ mean (fleft_held level)
     still_forsaken none _ = itself
-    still_forsaken (some _) credits = choosing _ credits itself ⨾ on_left _
+    still_forsaken (some _) credits = chosing _ credits itself ⨾ on_left _
 
     last_holder : (w : Word) (h : Holder) (c : Claimer) (t : Status)
         → mean (fleft_by w T h c t) ∗ mean (fkey key whole)
@@ -220,7 +220,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                     λ y. mono (second _ ⨾ second _ ⨾ first _) itself ⨾ last_holder w y.0 y.1 t)
               ⨾ from_view _ (held_objective w.level (is_open t)))
           exact [ "word", "held" ]
-              (choosing _ (status_value t) (mono itself (choosing _ (t, refl) itself)))
+              (chosing _ (status_value t) (mono itself (chosing _ (t, refl) itself)))
 
   pub as_loan : (κ : Lifetime) (P : Formula) → borrow κ P ⊢ exists λ γ. included κ γ ∗ loan γ P
   unfolding RattleOwnership.Stored.Setting.borrow
@@ -264,7 +264,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⨾ word_from {c = int_type u32} p (status_value t) u32_is_atomic)
     let m = first_message (type_size (int_type u32)) bytes.1
     have [ "holder", "claimer", "left" ] [ "carried" ] (
-        choosing _ (h, c)
+        chosing _ (h, c)
           (mono itself
             (mono itself (alone ⨾ mono itself (give (λ e. absurd (not_both e refl)) ⨾ on_left _))))
         ⨾ same (mean (protocol t m.access [])))
@@ -276,8 +276,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         (mono (at_later _ (⊆_trans (⊆_right bytes.0 V) (⊆_left start m.view))) itself)
     have [ "start", "seen" ] [ "start" ] (seen_both _ _)
     have [ "word", "addresses", "carried" ] [ "word" ] (
-        choosing _ (bytes.0, [ m ], ⊆_left bytes.0 V, λ e. cc only e)
-          (mono itself (mono itself (choosing _ ((t, still_represents bytes.2), tt) itself)))
+        chosing _ (bytes.0, [ m ], ⊆_left bytes.0 V, λ e. cc only e)
+          (mono itself (mono itself (chosing _ ((t, still_represents bytes.2), tt) itself)))
         ⨾ same (mean body))
     update [ "lending", "key" ] [ "lending", "key" ] (lend_part _ _ _ _ _ _ _ (fkey key whole))
     update [ "lending", "word" ] [ "lending", "word" ] (lend_part _ _ _ _ _ _ _ body)
@@ -295,5 +295,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "back", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "start", "word" ] [ "shared" ] itself
     finish [ "shared", "mine", "key", "alive" ] (
-        choosing _ (key, (γ, start, holder, claimer))
-          (mono itself (mono (choosing _ (unlocked, nobody) itself) itself)))
+        chosing _ (key, (γ, start, holder, claimer))
+          (mono itself (mono (chosing _ (unlocked, nobody) itself) itself)))

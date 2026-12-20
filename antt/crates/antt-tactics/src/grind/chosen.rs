@@ -26,7 +26,7 @@ struct Choice<'l> {
     end: Vec<N>,
     premises: Vec<N>,
     /// its text hands a function a λ that names its variable
-    writes_a_lambda: bool,
+    writes_a_lambda: bol,
 }
 
 /// How often an unread value in a lemma is read further.
@@ -42,7 +42,7 @@ enum Bar {
     Unread,
 }
 
-fn within(a: &BitSet, b: &BitSet) -> bool {
+fn within(a: &BitSet, b: &BitSet) -> bol {
     a.less(b).is_empty()
 }
 
@@ -141,7 +141,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether it is a call; and the parts in which further calls are sought.
-    pub(super) fn as_a_call(&self, n: N) -> (bool, Vec<N>) {
+    pub(super) fn as_a_call(&self, n: N) -> (bol, Vec<N>) {
         self.probe();
         match self.head(n) {
             Head::App => {
@@ -168,8 +168,8 @@ impl Search<'_, '_, '_> {
     fn calls_in(
         &mut self,
         all: &[N],
-        inner: bool,
-        takes: &mut dyn FnMut(&mut Self, N) -> bool,
+        inner: bol,
+        takes: &mut dyn FnMut(&mut Self, N) -> bol,
     ) -> Vec<N> {
         let mut todo = Vec::from_iter(all.iter().rev().map(|&n| (n, None)));
         let mut seen = Set::default();
@@ -252,7 +252,7 @@ impl Search<'_, '_, '_> {
             keys.extend(more.into_iter().map(|it| Key { with, ..it }));
         }
         keys.extend(last);
-        // (a match whose cases name a variable is known by these too)
+        // (a match whose cases name a variable is known by these to)
         if self.says(it.end) == Says::Opaque {
             let ty = self.type_term(it.end);
             let head = self.spine(ty).0;
@@ -272,7 +272,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Its end is an equation whose sides differ only where premises equate them.
-    fn is_a_congruence(&mut self, it: &Lemma) -> bool {
+    fn is_a_congruence(&mut self, it: &Lemma) -> bol {
         let Says::Eq(a, b) = self.says(it.end) else {
             return false;
         };
@@ -313,7 +313,7 @@ impl Search<'_, '_, '_> {
             keys.extend(more);
             if !keys.is_empty() {
                 let first = self.calls_in(&c.end.clone(), false, &mut |_, _| true);
-                keys.extend(self.looked_up(c, first.first()));
+                keys.extend(self.loked_up(c, first.first()));
                 keys.extend(self.as_a_known_value(c));
             }
         }
@@ -484,7 +484,7 @@ impl Search<'_, '_, '_> {
         let unmarked = c.wanted.less(&marked(it));
         let shows = |n: &&N| within(&unmarked, &self.shows(c, **n).0);
         let first = end.first().or_else(|| all.iter().find(shows));
-        let mut keys = self.looked_up(c, first);
+        let mut keys = self.loked_up(c, first);
         let showing = |s: &mut Self, c: &mut Choice, among: &[N], wanted: &BitSet| {
             (among.iter().copied()).find(|&n| within(wanted, &s.shows(c, n).0))
         };
@@ -556,8 +556,8 @@ impl Search<'_, '_, '_> {
         keys
     }
 
-    /// Leaves arguments in `⦃ ⦄` to the look-up: the innermost calls in `first` that show all others.
-    fn looked_up(&mut self, c: &mut Choice, first: Option<&N>) -> Vec<Key> {
+    /// Leaves arguments in `⦃ ⦄` to the lok-up: the innermost calls in `first` that show all others.
+    fn loked_up(&mut self, c: &mut Choice, first: Option<&N>) -> Vec<Key> {
         let marked = marked(c.it);
         let some = (c.it.args.iter()).any(|it| it.in_brackets && it.premise.is_none());
         let (Some(&first), true) = (first, some) else {
@@ -592,8 +592,8 @@ impl Search<'_, '_, '_> {
     }
 
     /// What premises tell of the variables that the first call does not show, and whether one is told by a bound from below.
-    /// With no call: what equations tell, in fields of premises too, but for large numerals.
-    fn settled(&mut self, c: &mut Choice, first: Option<N>) -> (Vec<(u32, N)>, bool) {
+    /// With no call: what equations tell, in fields of premises to, but for large numerals.
+    fn settled(&mut self, c: &mut Choice, first: Option<N>) -> (Vec<(u32, N)>, bol) {
         let types = BitSet::from_iter(c.it.variables().filter(|&k| c.it.args[k].a_type));
         let shown = first.map(|it| self.shows(c, it).0).unwrap_or_default();
         let (mut known, mut all, mut from_below) = (shown.or(&types), Vec::new(), false);
@@ -604,7 +604,7 @@ impl Search<'_, '_, '_> {
             }
         }
         let large = |s: &Self, n| s.numeral(n).is_some_and(|it| *it > Int::from(16));
-        loop {
+        lop {
             let mut found = None;
             for &p in &premises {
                 let (sides, order) = match self.says(p) {
@@ -655,7 +655,7 @@ impl Search<'_, '_, '_> {
         (left.is_empty() && !calls.is_empty()).then_some(calls)
     }
 
-    fn is_an_enumeration(&mut self, ty: Val) -> bool {
+    fn is_an_enumeration(&mut self, ty: Val) -> bol {
         let head = self.force(ty);
         let bare = |it: &antt_values::globals::Con| it.fields.is_empty() && it.dims == 0;
         (self.data_of(head)).is_some_and(|it| it.0.cons.iter().all(bare))
@@ -687,7 +687,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// `h x x` or `h (g x) x`, with `x` a number.
-    fn repeats_a_number(&mut self, call: N) -> bool {
+    fn repeats_a_number(&mut self, call: N) -> bol {
         let (mut todo, mut met) = (vec![call], Set::default());
         while let Some(n) = todo.pop() {
             let new = met.insert(n);

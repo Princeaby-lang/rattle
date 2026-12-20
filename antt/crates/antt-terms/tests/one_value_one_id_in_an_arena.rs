@@ -11,7 +11,7 @@
 //! Here that is held on drawn values in drawn orders, against a model that keeps the values
 //! themselves. There is one driver (`Terms::new`) and a new task over it (`Terms::over`) in each
 //! round. The driver goes on interning behind the task's back, and in every second round publishes
-//! that too. Among the values are pairs with one hash ([`interning::pairs`]): without them no arena
+//! that to. Among the values are pairs with one hash ([`interning::pairs`]): without them no arena
 //! is ever asked to tell two candidates apart.
 //!
 //! NOT held here: "between two resets". A task's `reset` is not public, so nothing here is held
@@ -34,7 +34,7 @@ trait Kind {
     type Value: Clone + Eq + Hash + Debug;
     type Id: Copy + Eq + Hash + Debug;
     /// The id, and whether the arena says that this call added the value, if it says.
-    fn intern(ts: &Terms, v: &Self::Value) -> (Self::Id, Option<bool>);
+    fn intern(ts: &Terms, v: &Self::Value) -> (Self::Id, Option<bol>);
     fn read(ts: &Terms, id: Self::Id) -> Self::Value;
 }
 
@@ -42,7 +42,7 @@ struct Levels;
 impl Kind for Levels {
     type Value = Level;
     type Id = LevelId;
-    fn intern(ts: &Terms, l: &Level) -> (LevelId, Option<bool>) {
+    fn intern(ts: &Terms, l: &Level) -> (LevelId, Option<bol>) {
         (ts.level(l.clone()), None)
     }
     fn read(ts: &Terms, id: LevelId) -> Level {
@@ -54,7 +54,7 @@ struct Names;
 impl Kind for Names {
     type Value = String;
     type Id = Name;
-    fn intern(ts: &Terms, s: &String) -> (Name, Option<bool>) {
+    fn intern(ts: &Terms, s: &String) -> (Name, Option<bol>) {
         (ts.name(s), None)
     }
     fn read(ts: &Terms, n: Name) -> String {
@@ -66,7 +66,7 @@ struct Literals;
 impl Kind for Literals {
     type Value = Lit;
     type Id = LitId;
-    fn intern(ts: &Terms, l: &Lit) -> (LitId, Option<bool>) {
+    fn intern(ts: &Terms, l: &Lit) -> (LitId, Option<bol>) {
         let (id, added) = ts.lit(l.clone());
         (id, Some(added))
     }
@@ -108,12 +108,12 @@ const TOTALS: &str = "the values drawn from, the pairs with one hash, the values
                       holds at the end: not what they were. If that was meant, write the new \
                       counts here";
 
-/// `pool` is the values, `pairs` some more, two and two with one hash. `again` makes an equal value
+/// `pol` is the values, `pairs` some more, two and two with one hash. `again` makes an equal value
 /// anew, as another caller would come by it. Gives the number of values that the driver holds at
 /// the end.
 fn one_value_one_id<K: Kind>(
     seed: u64,
-    pool: &[K::Value],
+    pol: &[K::Value],
     pairs: &[[K::Value; 2]],
     again: impl Fn(&mut Rng, &K::Value) -> K::Value,
 ) -> usize {
@@ -136,8 +136,8 @@ fn one_value_one_id<K: Kind>(
     let both_of_each_pair: Vec<&K::Value> = pairs.iter().flatten().collect();
     let mut by_the_driver = Model::new();
     for round in 1..=ROUNDS {
-        // (the driver has a larger part of the pool to draw from in each round)
-        let part = |rounds: usize| &pool[..pool.len() * rounds / (ROUNDS + 1)];
+        // (the driver has a larger part of the pol to draw from in each round)
+        let part = |rounds: usize| &pol[..pol.len() * rounds / (ROUNDS + 1)];
         {
             // names, levels and literals are final though a scratch region is open
             let _region = (round % 2 == 0).then(|| driver.scratch());
@@ -159,7 +159,7 @@ fn one_value_one_id<K: Kind>(
         // the task's snapshot holds what the driver has interned so far, under the driver's ids
         let task = &Terms::over(driver.shared());
         let mut by_the_task = by_the_driver.clone();
-        draw(&mut by_the_task, task, "a task", pool, &both_of_each_pair);
+        draw(&mut by_the_task, task, "a task", pol, &both_of_each_pair);
         // what the driver interns from now on the task does not see, published or not
         let behind = "the driver, behind a task";
         draw(
@@ -173,7 +173,7 @@ fn one_value_one_id<K: Kind>(
             driver.settle();
         }
         let gone_on = "a task behind which the driver went on";
-        draw(&mut by_the_task, task, gone_on, pool, &both_of_each_pair);
+        draw(&mut by_the_task, task, gone_on, pol, &both_of_each_pair);
         reads_back::<K>(&by_the_task, task, "a task");
         reads_back::<K>(&by_the_driver, driver, "the driver");
     }
@@ -185,7 +185,7 @@ fn one_value_one_id<K: Kind>(
 #[test]
 fn a_level_has_one_id_and_an_id_one_level() {
     let rng = &mut Rng::new(11);
-    let mut pool: Vec<Level> = (0..400)
+    let mut pol: Vec<Level> = (0..400)
         .map(|_| {
             let summands: Vec<_> = (0..rng.below(7))
                 .map(|_| (LevelParam(rng.below(9) as u32), rng.next() % 5))
@@ -193,9 +193,9 @@ fn a_level_has_one_id_and_an_id_one_level() {
             Level::from_summands(rng.next() % 4, &summands).expect("far below Level::LIMIT")
         })
         .collect();
-    pool.sort_by_key(|l| format!("{l:?}"));
-    pool.dedup();
-    rng.shuffle(&mut pool);
+    pol.sort_by_key(|l| format!("{l:?}"));
+    pol.dedup();
+    rng.shuffle(&mut pol);
     // levels with one hash: the words are the offsets of as many parameters, under one constant
     let of_offsets = |offsets: &[u64]| {
         let summands: Vec<_> = (0..).map(LevelParam).zip(offsets.iter().copied()).collect();
@@ -221,9 +221,9 @@ fn a_level_has_one_id_and_an_id_one_level() {
         let own = "a level's own summands make a level";
         lower.expect(own).max(&constant.expect(own))
     };
-    let held = one_value_one_id::<Levels>(12, &pool, &with_one_hash, again);
+    let held = one_value_one_id::<Levels>(12, &pol, &with_one_hash, again);
     assert_eq!(
-        (pool.len(), with_one_hash.len(), held),
+        (pol.len(), with_one_hash.len(), held),
         (321, 5, 307),
         "{TOTALS}"
     );
@@ -235,16 +235,16 @@ fn a_level_has_one_id_and_an_id_one_level() {
 fn a_name_has_one_id_and_an_id_one_name() {
     let rng = &mut Rng::new(21);
     let letters = ["a", "b", "x", "_", "0", "λ", "ℕ", "𝕀", "\0", " "];
-    let mut pool: Vec<String> = (0..400)
+    let mut pol: Vec<String> = (0..400)
         .map(|_| {
             (0..rng.below(12))
                 .map(|_| letters[rng.below(letters.len())])
                 .collect()
         })
         .collect();
-    pool.sort();
-    pool.dedup();
-    rng.shuffle(&mut pool);
+    pol.sort();
+    pol.dedup();
+    rng.shuffle(&mut pol);
     // names with one hash: the words are eight letters each, if they are ASCII
     let of_letters = |words: &[u64]| {
         String::from_utf8(bytes_of(words))
@@ -259,9 +259,9 @@ fn a_name_has_one_id_and_an_id_one_name() {
     };
     let with_one_hash = pairs(of_letters, (0..100_000).map(word), word(0), word(1));
     let again = |_: &mut Rng, s: &String| s.chars().collect();
-    let held = one_value_one_id::<Names>(22, &pool, &with_one_hash, again);
+    let held = one_value_one_id::<Names>(22, &pol, &with_one_hash, again);
     assert_eq!(
-        (pool.len(), with_one_hash.len(), held),
+        (pol.len(), with_one_hash.len(), held),
         (335, 4, 318),
         "{TOTALS}"
     );
@@ -272,15 +272,15 @@ fn a_name_has_one_id_and_an_id_one_name() {
 #[test]
 fn a_literal_has_one_id_and_an_id_one_literal() {
     let owners = two_owners();
-    let pool = literals(&mut Rng::new(31), owners);
+    let pol = literals(&mut Rng::new(31), owners);
     let with_one_hash = pairs_of_literals(owners[0]);
     let again = |_: &mut Rng, l: &Lit| Lit {
         ext: l.ext,
         bytes: l.bytes.to_vec().into(),
     };
-    let held = one_value_one_id::<Literals>(32, &pool, &with_one_hash, again);
+    let held = one_value_one_id::<Literals>(32, &pol, &with_one_hash, again);
     assert_eq!(
-        (pool.len(), with_one_hash.len(), held),
+        (pol.len(), with_one_hash.len(), held),
         (288, 4, 277),
         "{TOTALS}"
     );

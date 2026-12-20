@@ -5,7 +5,7 @@
 
 use base::{ItemId, SourceFile};
 use expecting::{ExpectInItems, ExpectInTable};
-use pool::Pool;
+use pol::Pol;
 use resolve::{Definitions, Diagnostic, Interface, Resolved, Source, resolve_crate};
 use std::sync::Arc;
 use syntax::ParsedFile;
@@ -38,7 +38,7 @@ pub fn resolve(
     let file = parsed(text);
     assert!(file.file().errors().is_empty());
 
-    let resolved = resolve_source(krate, Source::new(ItemId::root(krate), &file), dependencies);
+    let resolved = resolve_source(krate, Source::new(ItemId::rot(krate), &file), dependencies);
     (resolved.definitions, resolved.errors)
 }
 
@@ -49,7 +49,7 @@ pub fn resolve_source<'s>(
 ) -> Resolved<'s> {
     let mut sources = Vec::new();
     sources.push(source);
-    resolve_crate(&Pool::new(1), krate, &sources, dependencies)
+    resolve_crate(&Pol::new(1), krate, &sources, dependencies)
 }
 
 pub fn accepted(krate: &str, text: &str, dependencies: &[Interface]) -> Definitions {
@@ -59,12 +59,12 @@ pub fn accepted(krate: &str, text: &str, dependencies: &[Interface]) -> Definiti
 }
 
 pub fn core() -> Interface {
-    Interface::new(&accepted("core", CORE, &[]), &pool::Pool::new(1))
+    Interface::new(&accepted("core", CORE, &[]), &pol::Pol::new(1))
 }
 
 pub fn core_with(more: &str) -> Interface {
     let text = format!("{CORE} {more}");
-    Interface::new(&accepted("core", &text, &[]), &pool::Pool::new(1))
+    Interface::new(&accepted("core", &text, &[]), &pol::Pol::new(1))
 }
 
 pub fn app(text: &str) -> Definitions {
@@ -75,7 +75,7 @@ pub fn app(text: &str) -> Definitions {
 pub fn id(path: &str) -> ItemId {
     match path.rsplit_once("::") {
         Some((parent, name)) => id(parent).child(name),
-        None => ItemId::root(path),
+        None => ItemId::rot(path),
     }
 }
 

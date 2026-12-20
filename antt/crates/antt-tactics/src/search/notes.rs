@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The notes of a call that has found a proof: what was idle, and the term where others read it.
+//! The notes of a call that has found a prof: what was idle, and the term where others read it.
 
 use super::course::{Call, Found};
-use super::proof::{By, Head, Making, Proof};
+use super::prof::{By, Head, Making, Prof};
 use super::seeker::ONE_LOOK;
 use crate::no::Part;
 use antt_values::{Binder, Cx, Map, Node, Tm, Val};
@@ -13,11 +13,11 @@ use antt_values::{Binder, Cx, Map, Node, Tm, Val};
 #[derive(Default)]
 pub(super) struct Served {
     pub entries: Vec<usize>,
-    /// `omega` or `grind` gave a proof, and does not tell what it used
-    all: bool,
+    /// `omega` or `grind` gave a prof, and does not tell what it used
+    all: bol,
 }
 
-/// A proof as its reader could write it: under the call's context, a variable for each of these givens, and the binders that were entered.
+/// A prof as its reader could write it: under the call's context, a variable for each of these givens, and the binders that were entered.
 struct Shown<'s> {
     over: &'s [usize],
     known: Map<usize, Tm>,
@@ -30,8 +30,8 @@ impl Call<'_, '_, '_> {
     }
 
     /// Notes what has served for a goal that is proved otherwise than by its parts.
-    pub fn has_served(&mut self, (proof, by): Found) {
-        let used = self.rules.search.used_by(proof.by);
+    pub fn has_served(&mut self, (prof, by): Found) {
+        let used = self.rules.search.used_by(prof.by);
         let (has, served) = (&self.rules.has, &mut self.rules.search.served);
         served.all |= matches!(by, "Omega" | "Grind");
         let fitted = has.facts.iter().filter(|it| it.fitted.get());
@@ -62,9 +62,9 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    fn shows(&mut self, (proof, by): Found, whole: Tm) {
+    fn shows(&mut self, (prof, by): Found, whole: Tm) {
         let (cx, goal, rules) = (self.tc.cx, self.tc.goal, &self.rules);
-        let over = rules.search.used_by(proof.by);
+        let over = rules.search.used_by(prof.by);
         let written = self.tc.for_a_note(ONE_LOOK, |tc| {
             let (mut under, mut listed) = (cx, Vec::new());
             for it in over.iter().map(|&k| &rules.has.givens[k]) {
@@ -77,25 +77,25 @@ impl Call<'_, '_, '_> {
                 under = tc.m.assume(under, it.ty).0;
             }
             let (over, known) = (&over[..], Map::default());
-            let shown = Shown { over, known }.of(tc, rules, cx, (proof, goal));
+            let shown = Shown { over, known }.of(tc, rules, cx, (prof, goal));
             Some((Part::Tm(under, shown), listed))
         });
         let (over, listed) = (written.flatten()).unwrap_or((Part::Tm(cx, whole), Vec::new()));
         let reach = self.tc.written.iter().map(|&l| Part::Number(l.into()));
         let fields = vec![
-            ("proof", Part::Tm(cx, whole)),
+            ("prof", Part::Tm(cx, whole)),
             ("over", over),
             ("listed", Part::List(listed)),
             ("reach", Part::List(reach.collect())),
             ("by", Part::Word(by)),
             ("signature", Part::Flag(self.tc.stands.signature)),
         ];
-        (self.tc).note(self.tc.at, "search-proof-is-read-by-others", fields);
+        (self.tc).note(self.tc.at, "search-prof-is-read-by-others", fields);
     }
 }
 
 impl Shown<'_> {
-    /// A term of `cx` and `under` more variables, with room made for the givens.
+    /// A term of `cx` and `under` more variables, with rom made for the givens.
     fn moved(&self, tc: &mut crate::Tc, cx: Cx, t: Tm, under: u32) -> Tm {
         let entered = cx.depth - tc.cx.depth;
         tc.m.shifted(t, self.over.len() as u32, entered + under)
@@ -112,13 +112,13 @@ impl Shown<'_> {
         tc: &mut crate::Tc,
         rules: &crate::rules::Rules,
         cx: Cx,
-        (proof, ty): (Proof, Val),
+        (prof, ty): (Prof, Val),
     ) -> Tm {
         tc.m.deeper();
         let state = &rules.search;
-        let k = match proof.by {
+        let k = match prof.by {
             By::Value => {
-                let t = tc.m.quote_at(cx, proof.val, ty);
+                let t = tc.m.quote_at(cx, prof.val, ty);
                 return self.moved(tc, cx, t, 0);
             }
             By::Variable(level) => {
@@ -154,9 +154,9 @@ impl Shown<'_> {
                 let body = self.of(tc, rules, *inner, (*body, *ty));
                 tc.m.out().lam(*name, Binder::Term, body)
             }
-            Making::Field(root, path) => {
-                let root = self.of(tc, rules, home, (*root, Val::NONE));
-                (path.iter()).fold(root, |of, &label| tc.mk(Node::Proj(of, label)))
+            Making::Field(rot, path) => {
+                let rot = self.of(tc, rules, home, (*rot, Val::NONE));
+                (path.iter()).fold(rot, |of, &label| tc.mk(Node::Proj(of, label)))
             }
             Making::Constant((term, _), _) => self.moved(tc, home, *term, 0),
         });

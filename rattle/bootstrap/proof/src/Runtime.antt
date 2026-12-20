@@ -21,8 +21,8 @@ from Rattle.runtime.specs.Object use
     CountsReserve, HasIfWanted, HasReport, IsRoutineOf, IsRuntimeWith, routine_for
 from RattleBehavior.Budget use RuntimeConfig
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
-from RattleLemmas.Proofs.Quantifiers use All-cons, All-nil, Any-cons, Any-head, Any_of_any
+from RattleLanguage.Profs.Options use bind_found, only_if_found
+from RattleLemmas.Profs.Quantifiers use All-cons, All-nil, Any-cons, Any-head, Any_of_any
 from RattleLemmas.Quantifiers use All, AllPairs, Any
 from RattleLemmas.Text use codes
 from RattleLinux.SystemCalls use Entry, allowed
@@ -30,10 +30,10 @@ from RattleMini.Runtime use
     Listed, are_distinct, assemble_all, calls_among, defines, is_known, is_linkable, is_own,
     listings, reserve, runtime_definitions, table_space, with_fixed, with_report
 from RattleMini.Runtime.Drafts use assembled
-from RattleMiniProof.Runtime.Drafts use assembled_meets, meaning
-from native.Bool use eqb
+from RattleMiniProf.Runtime.Drafts use assembled_meets, meaning
+from native.Bol use eqb
 from native.List use get_or, get_or-append, length, length-append
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some, some-injective
@@ -68,7 +68,7 @@ provides whole ((name, listing) ∷ rest) part found is_part =
         })),
       provides whole rest later has_later λ P found. within P (Any-cons P _ later found))
 
-mod _ (wanted : ℕ → Bool) (whole : List Definition) where
+mod _ (wanted : ℕ → Bol) (whole : List Definition) where
   has_calls : (entries : List Entry)
       → AreProvided whole (calls_among wanted entries)
       → All (λ it. HasIfWanted wanted whole (routine_for it)) entries
@@ -79,7 +79,7 @@ mod _ (wanted : ℕ → Bool) (whole : List Definition) where
       by_test :
           (later : AreProvided whole (calls_among wanted rest)
             → All (λ other. HasIfWanted wanted whole (routine_for other)) rest)
-          (test : Bool)
+          (test : Bol)
           → wanted (item_id [ codes it.0 ]) ≡ test
           → AreProvided whole (calls_among wanted (it ∷ rest))
           → All (λ other. HasIfWanted wanted whole (routine_for other)) (it ∷ rest)
@@ -91,7 +91,7 @@ mod _ (wanted : ℕ → Bool) (whole : List Definition) where
           All-cons (λ other. HasIfWanted wanted whole (routine_for other)) it rest
             (λ never. absurd (cc only (never, is_unwanted))) (later (rw is_unwanted at provided))
 
-  has_report : (test : Bool) (rest : Listed)
+  has_report : (test : Bol) (rest : Listed)
       → wanted (item_id [ codes "report" ]) ≡ test
       → AreProvided whole (with_report wanted test rest)
       → HasReport wanted whole × AreProvided whole rest
@@ -107,7 +107,7 @@ past_fixed : (routines : List Definition) → IsPartOf (with_fixed routines) rou
 past_fixed _ _ (i, x, inside, there, holds) =
     (suc (suc (suc (suc i))), x, omega only inside, there, holds)
 
-mod _ (wanted : ℕ → Bool) (main : Symbol) (stack_size : ℕ) (definitions : List Definition)
+mod _ (wanted : ℕ → Bol) (main : Symbol) (stack_size : ℕ) (definitions : List Definition)
     (found : runtime_definitions wanted main stack_size ≡ some definitions) where
   was_made :
       (routines : List Definition) × (assemble_all (listings wanted main stack_size)
@@ -124,7 +124,7 @@ mod _ (wanted : ℕ → Bool) (main : Symbol) (stack_size : ℕ) (definitions : 
 
 -- An object that starts with these definitions is the runtime.
 pub is_runtime :
-    (wanted : ℕ → Bool) (main : Symbol) (defaults : RuntimeConfig) (definitions : List Definition)
+    (wanted : ℕ → Bol) (main : Symbol) (defaults : RuntimeConfig) (definitions : List Definition)
     → runtime_definitions wanted main defaults.stack_size ≡ some definitions
     → CountsReserve defaults reserve
     → (more : List Definition) (imports : List Declaration)
@@ -208,7 +208,7 @@ pub record IsLinkable (main : Symbol) (definitions : List Definition) (it : Defi
   pub are_inside : AreInside (relocations_of it.contents) (size_of it.contents)
   pub has_targets : All (λ r. IsKnown main definitions r.target) (relocations_of it.contents)
 
-all_pass : {A : Type 0} (test : A → Bool) (P : A → Type 0)
+all_pass : {A : Type 0} (test : A → Bol) (P : A → Type 0)
     → ((a : A) → test a ≡ true → P a)
     → (xs : List A) → all test xs ≡ true
     → All P xs
@@ -230,7 +230,7 @@ defined definitions symbol passes =
         passes in
     (i, it, inside, there, key_of-injective (symbol_of it) symbol (grind_qf only same))
 
-either : {A B : Type 0} (a b : Bool) → (a ≡ true → A) → (b ≡ true → B) → (a || b ≡ true) → A ⊎ B
+either : {A B : Type 0} (a b : Bol) → (a ≡ true → A) → (b ≡ true → B) → (a || b ≡ true) → A ⊎ B
 either true _ left _ _ = inl (left refl)
 either false _ _ right passes = inr (right passes)
 
@@ -283,7 +283,7 @@ distinct (first ∷ rest) passes zero (suc j) default _ inside =
 distinct (_ ∷ rest) passes (suc i) (suc j) default before inside =
     distinct rest (grind_qf only passes) i j default (omega only before) (omega only inside)
 
-pub can_link : (wanted : ℕ → Bool) (main : Symbol) (stack_size : ℕ) (definitions : List Definition)
+pub can_link : (wanted : ℕ → Bol) (main : Symbol) (stack_size : ℕ) (definitions : List Definition)
     → runtime_definitions wanted main stack_size ≡ some definitions
     → AllPairs (λ a b. symbol_of a ≢ symbol_of b) definitions
       × All (IsLinkable main definitions) definitions

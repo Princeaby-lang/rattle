@@ -19,10 +19,10 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use BlockId, Pointer, Value
 from RattleMirOptimizer.BlockIds use
     KeepsApart, in_buffer, in_byte, in_invocation, in_pointer, in_value
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Root
-from RattleTrees.Node use Arity, Choice, choose, fault, fin, op, ret, ω, ◌⊕◌
-from RattleTrees.Tree use root
-from std.Bool use Bool
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Rot
+from RattleTrees.Node use Arity, Choice, chose, fault, fin, op, ret, ω, ◌⊕◌
+from RattleTrees.Tree use rot
+from std.Bol use Bol
 from std.List use List, map
 from std.Logic use inl, inr
 from std.Option use some
@@ -33,7 +33,7 @@ pub data Reply : Type 0 where
   no_reply : Reply
   bytes_reply : Bytes → Reply
   pointer_reply : Pointer → Reply
-  flag_reply : Bool → Reply
+  flag_reply : Bol → Reply
   number_reply : ℤ → Reply
   value_reply : Value → Reply
 
@@ -107,7 +107,7 @@ mod _ (f : BlockId → BlockId) where
   in_reply (value_reply value) = value_reply (in_value f value)
   in_reply other = other
 
-  -- An atomic update holds a function, which must not look at ids either.
+  -- An atomic update holds a function, which must not lok at ids either.
   abbrev pub ChangeCommutes : AtomicOp → Type 0
   ChangeCommutes (update change) = (old : Bytes) → change (in_bytes old) ≡ in_bytes (change old)
   ChangeCommutes (update_if _ change) =
@@ -119,25 +119,25 @@ mod _ (f : BlockId → BlockId) where
   Commutes _ = Unit
 
   mod _ {A : Type 0} (in_result : A → A) where
-    abbrev pub RenumbersRoot : (Next : Code A → Code A → Type 0) → Root A → Root A → Type 0
-    RenumbersRoot _ (ret a) (ret b) = b ≡ in_result a
-    RenumbersRoot _ fault fault = Unit
-    RenumbersRoot Next (choose arity next) (choose other renumbered) =
+    abbrev pub RenumbersRot : (Next : Code A → Code A → Type 0) → Rot A → Rot A → Type 0
+    RenumbersRot _ (ret a) (ret b) = b ≡ in_result a
+    RenumbersRot _ fault fault = Unit
+    RenumbersRot Next (chose arity next) (chose other renumbered) =
         (other ≡ arity)
         × ((a : Choice arity) (b : Choice other)
             → choice_number other b ≡ choice_number arity a
             → Next (next a) (renumbered b))
-    RenumbersRoot Next (op o next) (op other renumbered) =
+    RenumbersRot Next (op o next) (op other renumbered) =
         (other ≡ in_operation o)
         × Commutes o
         × ((a : (Op ⊕ Call).Answer o) (b : (Op ⊕ Call).Answer other)
             → reply other b ≡ in_reply (reply o a)
             → Next (next a) (renumbered b))
-    RenumbersRoot _ _ _ = ⊥
+    RenumbersRot _ _ _ = ⊥
 
     abbrev pub RenumbersFor : (steps : ℕ) → Code A → Code A → Type 0
     RenumbersFor zero _ _ = Unit
-    RenumbersFor (suc steps) t u = RenumbersRoot (λ a b. RenumbersFor steps a b) (root t) (root u)
+    RenumbersFor (suc steps) t u = RenumbersRot (λ a b. RenumbersFor steps a b) (rot t) (rot u)
 
 -- The second tree does what the first does, with the new ids in its operations, answers and result.
 pub record Renumbers (f : BlockId → BlockId) {A : Type 0} (in_result : A → A) (t u : Code A)

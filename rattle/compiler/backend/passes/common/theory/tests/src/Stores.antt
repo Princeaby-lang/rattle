@@ -21,18 +21,18 @@ from RattleMirOptimizer.Matching use next_pair, no_pairs, same_deref
 from RattleMirOptimizer.Renaming use Renaming, known_callee, old_context, same_constant, same_copy
 from RattleMirOptimizerTests.Examples use byte_type, function_of, just_seven, placed_at
 from RattleMirOptimizerTests.Returning use on_linux
-from native.Bool use eqb, eqb-eq-true_iff
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from native.Bol use eqb, eqb-eq-true_iff
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 abbrev mutual
-  stores_or_calls : Body → Bool
+  stores_or_calls : Body → Bol
   stores_or_calls skip = false
   stores_or_calls (first ⨾ rest) = is_store_or_call first || stores_or_calls rest
 
-  is_store_or_call : Statement → Bool
+  is_store_or_call : Statement → Bol
   is_store_or_call (store _ _) = true
   is_store_or_call (Statement.call _ _ _) = true
   is_store_or_call (Statement.block body) = stores_or_calls body
@@ -42,7 +42,7 @@ in_front : (a b : Body) → stores_or_calls a ≡ true → stores_or_calls (appe
 in_front skip _ never = absurd (false≢true never)
 in_front (_ ⨾ rest) b p = grind_qf only (p, in_front rest b)
 
-after_arguments : (x : ℕ) (arguments : List Operand) (has_block : Bool) (body : Body)
+after_arguments : (x : ℕ) (arguments : List Operand) (has_block : Bol) (body : Body)
     → stores_or_calls body ≡ true
     → stores_or_calls (passing x arguments (in_block has_block body)) ≡ true
 after_arguments _ [] true _ p = λ i. p i || false
@@ -50,7 +50,7 @@ after_arguments _ [] false _ p = p
 after_arguments x (_ ∷ rest) has_block body p = after_arguments (suc x) rest has_block body p
 
 -- It begins with a store, or with a call of function 1.
-abbrev must_store : Body → Bool
+abbrev must_store : Body → Bol
 must_store (store _ _ ⨾ _) = true
 must_store (Statement.call _ (function id []) _ ⨾ _) = eqb id 1
 must_store _ = false

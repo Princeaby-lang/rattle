@@ -11,12 +11,12 @@ from RattleFunction.Agreement use Encodes, has_byte, is_real
 use RattleFunction.Operations
 from RattleFunction.Operations use at_builtin, atomic_access, resumed
 from RattleFunction.Processor use Access, Rights, Setting, atomic, reads, updates, writes
-from RattleFunction.Proofs.Blocks use by_test, load_reads, when_done
+from RattleFunction.Profs.Blocks use by_test, load_reads, when_done
 from RattleLanguage.Bytes use
     Bytes, Range, byte_number, from_offset, in_range, is_inside, overlap, overwrite, range,
     read_digits, read_number
 from RattleLanguage.Options use any, is_some
-from RattleLanguage.Proofs.Bytes use overwrite_inside, overwrite_outside
+from RattleLanguage.Profs.Bytes use overwrite_inside, overwrite_outside
 from RattleLanguage.Syntax use Ordering, acquire_release, seq_cst
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Value use BlockId, Byte, Pointer, Provenance, byte, uninit
@@ -27,19 +27,19 @@ from RattleMachine.World use
     perform_atomic, skips_nothing_fenced, written
 from RattleMemory.Memory use
     Block, Memory, ThreadId, access, block_id, load_bytes, store_bytes, write_block
-from RattleMemory.Proofs.Memory use IfDone, if_done-bind
+from RattleMemory.Profs.Memory use IfDone, if_done-bind
 from RattleMemory.Result use
     Result, assume, done, impossible, require, required, undefined, ◌>>=◌, ◌>>◌
 from RattleThreads.Buffers use
     Action, Patch, Permits, lets_read, lets_write, loads, locks, patched, stores, written_by
-from RattleThreads.Proofs.Sharing.Blocks use
+from RattleThreads.Profs.Sharing.Blocks use
     Becomes, KeepsReal, Replaces, SameShape, becomes_each, block_at, block_cases, block_found_at,
     clear_of_holes, encodes_grows, own_view, same_own_view, set_replaces, shape_has, some_has
-from RattleThreads.Proofs.Sharing.Space use both_true
+from RattleThreads.Profs.Sharing.Space use both_true
 from RattleThreads.Runs use is_update
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -455,7 +455,7 @@ finds_number id order o pointer size age old world _ went =
     same_answer _ _ _ _ = refl
 
 pub wait_loads :
-    (id : ThreadId) (pointer : Pointer) (expected : ℕ) (has_timeout : Bool) (world : World)
+    (id : ThreadId) (pointer : Pointer) (expected : ℕ) (has_timeout : Bol) (world : World)
     → load_bytes world.memory pointer 4 4 ≡ undefined
     → perform x86_64 id (wait pointer expected has_timeout) 0 world ≡ undefined
 wait_loads _ pointer _ _ world never = rw (latest_skips_nothing world pointer 4, never)
@@ -514,7 +514,7 @@ mod _ {memory : Memory} {pointer : Pointer} {size : ℕ} {id : BlockId}
   pub can_store_writable : CanStore memory pointer size → (block_at memory id).writable ≡ true
   can_store_writable (bytes, _, stored) = required_holds _ _ (sym (store_aimed aims bytes) ∙ stored)
     where
-      required_holds : (test : Bool) (result : Memory) {after : Memory}
+      required_holds : (test : Bol) (result : Memory) {after : Memory}
           → (require test >> done result) ≡ done after
           → test ≡ true
       required_holds _ _ went = grind_qf only went
@@ -608,7 +608,7 @@ update_fits o part is_write = record {
 }
 
 pub access_fits :
-    (setting : Setting) (order : Ordering) (o : AtomicOp) (is_locked : Bool) (part : Range)
+    (setting : Setting) (order : Ordering) (o : AtomicOp) (is_locked : Bol) (part : Range)
     → FitsAccess o part (atomic (atomic_access setting order o is_locked part))
 access_fits _ _ atomic_load _ _ = record {
   read = λ _ inside. inside;

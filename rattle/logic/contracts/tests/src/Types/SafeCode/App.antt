@@ -29,7 +29,7 @@ from RattleLanguage.Syntax use
     impl_term, known, load, named_term, non_null, otherwise, return, skip, store, switch, type_term,
     u32, u8, variant_of, with_storage, ◌⨾◌
 from RattleLanguage.Types use Declarations, no_args, witness_of
-from RattleLanguage.Value use Callee, Value, aggregate, bool, int, next_value, no_values
+from RattleLanguage.Value use Callee, Value, aggregate, bol, int, next_value, no_values
 from RattleMachineTests.Build use generic_fn, over, ◌≔◌
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, Mut, Scalar, datum_model, represented_by
 from RattleOwnership.Formula {𝓁} use Row, fown, ftrue, ◌⋆◌
@@ -39,7 +39,7 @@ from RattleOwnership.Model use Model, listed, nil, number, number_of
 from RattleOwnership.Name {𝓁} use
     Name, a_model, arg_0, arg_1, args, concrete_of, datum, fixed, item, region, region_of, unmarked
 from RattleOwnership.Needs use Needs
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.References use mut, reference, scalar_model, variant
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -47,14 +47,14 @@ from RattleSep.Statements.Symbolic use directly
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, contract, row_of
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use any_caller
 from RattleTriples.Fold use total_fold
 from RattleTriples.Measure use
     Cost, Measure, above, above_both, first_below, no_calls, second_below, ◌≺◌
 from RattleTypes.Builtin.Owned {𝓁} use Represented, invariant_type
 from RattleTypes.Lifetime use ⊑_child
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Option use none, some
 from std.Path use refl, sym, ◌≡◌
@@ -146,7 +146,7 @@ drain_main =
         ⨾ return (copy result)
         ⨾ skip
 
--- ---- One proof of `put`, at a tagged option and at two with niches
+-- ---- One prof of `put`, at a tagged option and at two with niches
 
 -- fn through<T>(old: T, new: T) -> T { let mut o = Some(old);  forget(put(&mut o, new));  let Some(x) = o;  x }
 abbrev through : Function
@@ -173,10 +173,10 @@ through_contract cost T =
 -- match through(Some(true), None) { None => through(1, 2), Some(_) => 0 }
 abbrev niche_main : Function
 niche_main =
-    generic_fn (over 0 [ type_term (Ty.int u8), type_term Ty.bool, named_term 300 [ 1 ] ]) []
+    generic_fn (over 0 [ type_term (Ty.int u8), type_term Ty.bol, named_term 300 [ 1 ] ]) []
       (Ty.int u8) [ generic 2, generic 2, Ty.int u32, Ty.int u8 ]
       λ old new tag result.
-        old ≔ construct (generic 2) 1 [ constant Ty.bool 1 ]
+        old ≔ construct (generic 2) 1 [ constant Ty.bol 1 ]
         ⨾ new ≔ construct (generic 2) 0 []
         ⨾ call new (function 313 [ known 2 ]) [ copy old, copy new ]
         ⨾ tag ≔ variant_of (copy new)
@@ -238,10 +238,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {cost : Cost}
         λ g τ t _ _. do
           unpinning (closure_type κ δ).defines (λ _. refl) (row "self") "self"
           z ← revealing_place (closure_type κ δ) (row "self") "self"
-          v ← vacating (Mut κ Byte) (row "self") [ "last", "room" ]
+          v ← vacating (Mut κ Byte) (row "self") [ "last", "rom" ]
           last_use (rewritten (λ m. fown (Mut κ Byte) m v) (sym z.1) (row "last")) "last"
           giving_back refl
-          concluding refl (row "room" plus row "last" plus no_rows)
+          concluding refl (row "rom" plus row "last" plus no_rows)
 
   closure_meets : (κ : Lifetime) (δ : ℕ)
       → Implements call_closure [] (row_of (consume_contract Byte κ (remembering κ δ)))
@@ -252,8 +252,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {cost : Cost}
           z ← revealing_place (closure_type κ δ) (row "self") "self"
           v ← peeking (Mut κ Byte) (row "self") refl [ "bytes", "last" ]
           opening (rewritten (λ m. fown (Mut κ Byte) m v) (sym z.1) (row "last")) live "last"
-          _ ← vacating Byte (row "last") [ "_", "room" ]
-          moving_in Byte g.0.1 refl (row "x" plus row "room") "last"
+          _ ← vacating Byte (row "last") [ "_", "rom" ]
+          moving_in Byte g.0.1 refl (row "x" plus row "rom") "last"
           closing (row "last") "last"
           hiding_place (closure_type κ δ) (showing v (row "bytes" plus row "last")) g.0.1 refl
               "self"
@@ -353,9 +353,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {cost : Cost}
       by_typing niche_main [] (returns_byte (quiet (main_measure cost)) 2) (known_from library) refl
         refl []
         λ _ τ t _ suits. do
-          let T = Maybe (Scalar Ty.bool)
+          let T = Maybe (Scalar Ty.bol)
           evaluating refl refl
-          building T 1 [ number 1 ] [ bool true ] (a_scalar (bool true) refl plus no_rows) refl
+          building T 1 [ number 1 ] [ bol true ] (a_scalar (bol true) refl plus no_rows) refl
               "old"
           evaluating refl refl
           building T 0 [] [] no_rows refl "new"

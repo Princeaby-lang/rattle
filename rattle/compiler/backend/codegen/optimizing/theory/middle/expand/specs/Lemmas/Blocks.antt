@@ -33,13 +33,13 @@ from Rattle.mid.types use
     Addr, Base, Func, Index, Inst, Operand, Reg-Type as Reg, Term, Test-Type as Test
 from Rattle.simplify_theory.specs.Swept use Needed
 from Rattle.simplify_theory.specs.Uses use All, OfReg, end_inputs, line_inputs, of_addr, of_test
-from RattleLemmas.Proofs.Tests use Passes-ltb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Tests use Passes-ltb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from native.Decide use ℕ_discrete
 from native.List use
     drop, get_elem?, get_or, get_or-drop, get_or-take, length, length-drop, length-take_of_le, set,
     take, take-suc
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use none, none-ne-some, some
@@ -89,7 +89,7 @@ pub within_graph :
 unfolding graph
 within_graph f l c e = by f.full refl
   where
-    by : (v : Bool) → f.full ≡ v → l < f.nblocks
+    by : (v : Bol) → f.full ≡ v → l < f.nblocks
     by true is = absurd (none-ne-some c (rw is at e))
     by false is = found_below _ f.blocks f.nblocks l c (rw is at e)
 
@@ -277,7 +277,7 @@ pub Expands-kept : (f o o' : Func) (h : ℕ) (i : Inst)
 Expands-kept f o o' h i t runs size pushed =
     Expands-Lines o o' h (line_of f i) [ line_of f i ]
       (λ whole.
-          let (at, room) = pushed whole in
+          let (at, rom) = pushed whole in
           let free : o.ninsts < length o.insts = omega in
           let e : Emits o (push_row o i) [ line_of f i ] =
             rw (same_line f o i t runs) at (Emits-push o i free (in_tables f o i t runs)) in
@@ -289,7 +289,7 @@ Expands-kept f o o' h i t runs size pushed =
       λ whole old G G' c below read. Line-kept old G (line_of f i) read G' c
 
 -- the source's end stays as it is
-pub Closes-kept : (old : ℕ → Bool) (G G' : Graph) (e : End)
+pub Closes-kept : (old : ℕ → Bol) (G G' : Graph) (e : End)
     → NotSwitch e
     → Needed old (end_inputs e)
     → Closes old G G' e ([], e)
@@ -319,14 +319,14 @@ mod _ (f : Func) where
       → f.nblocks ≤ length f.blocks
       → get_elem? (graph f).blocks l ≡ some (block_code f l)
   unfolding graph
-  graph_block l whole near room = rw whole (found_take _ f.blocks f.nblocks l no_block near room)
+  graph_block l whole near rom = rw whole (found_take _ f.blocks f.nblocks l no_block near rom)
 
   -- a row more of the block's lines
   pub lines_more : (first k : ℕ) (d : Inst)
       → first + k < length f.insts
       → lines_of f first (suc k)
         ≡ lines_of f first k ++ line_of f (get_or f.insts (first + k) d) ∷ []
-  lines_more first k d room =
+  lines_more first k d rom =
       let far : k < length (drop first f.insts) = omega (length-drop first f.insts) in
       ap (map (line_of f)) (
         take-suc (drop first f.insts) k d far
@@ -338,14 +338,14 @@ mod _ (f : Func) where
       → k < len
       → first + len ≤ length f.insts
       → Below f.nregs (line_reads (line_of f (get_or f.insts (first + k) d)))
-  line_reads_lem first len k d each near room =
+  line_reads_lem first len k d each near rom =
       let rows_len : length (take len (drop first f.insts)) ≡ len =
         length-take_of_le len (drop first f.insts) (omega (length-drop first f.insts)) in
       rw (get_or-take len (drop first f.insts) k d near, get_or-drop first f.insts k d) at
         (Each-read (line_of f) f.nregs (take len (drop first f.insts)) k d each omega)
 
 -- what the pass's steps give, where the two sides agree on what is old
-mod _ (f : Func) (old : ℕ → Bool) (known : Olds old f.nregs) where
+mod _ (f : Func) (old : ℕ → Bol) (known : Olds old f.nregs) where
   pub Olds-by : (o : Func) → Tabled f o → Olds old o.nregs
   Olds-by o t r is = let below = known r is in omega t.counts.2
 
@@ -436,10 +436,10 @@ mod _ (f : Func) (old : ℕ → Bool) (known : Olds old f.nregs) where
       → b < f.nblocks
       → FilledBy f old o o' b
       → DoingBy f old o' (suc b)
-  doing_step_by o o' b doing room filled whole =
+  doing_step_by o o' b doing rom filled whole =
       let y = filled whole in
       let (tabled, w, s, none_yet, waiting, done) = doing y.0 in
-      let (w', s', gone, grows, others, block) = y.3 w s (none_yet, waiting b omega room) in
+      let (w', s', gone, grows, others, block) = y.3 w s (none_yet, waiting b omega rom) in
       (Tabled-later f o o' tabled y.1 y.2, w', s', gone,
         λ x far inside. others x (λ e. omega) (waiting x omega inside),
         λ l below. elim (ℕ_discrete l b) [
@@ -473,8 +473,8 @@ mod _ (f : Func) (old : ℕ → Bool) (known : Olds old f.nregs) where
       → Needed old (line_inputs (line_of f (get_or f.insts (first + k) d)))
       → first + k < length f.insts
       → WalkingBy f old o₁ o' l e h' (lines_of f first (suc k))
-  walking_Inst_by o₁ o o' l e h h' first k d tabled walk step read room =
-      rw (lines_more f first k d room) (
+  walking_Inst_by o₁ o o' l e h h' first k d tabled walk step read rom =
+      rw (lines_more f first k d rom) (
         walking_Line_by o₁ o o' l e h h' (lines_of f first k)
           (line_of f (get_or f.insts (first + k) d)) tabled walk step read)
 
@@ -483,8 +483,8 @@ mod _ (f : Func) (old : ℕ → Bool) (known : Olds old f.nregs) where
       → first + k < length f.insts
       → WalkingBy f old o₁ o l e h (lines_of f first k)
       → WalkingBy f old o₁ o l e h (lines_of f first (suc k))
-  walking_skip_by o₁ o l e h first k d is room walk =
-      rw (lines_more f first k d room, is) (walking_nop_by o₁ o l e h (lines_of f first k) walk)
+  walking_skip_by o₁ o l e h first k d is rom walk =
+      rw (lines_more f first k d rom, is) (walking_nop_by o₁ o l e h (lines_of f first k) walk)
 
   -- each table of the source is in o, and no block is written
   pub doing_of_by : (o : Func)
@@ -493,9 +493,9 @@ mod _ (f : Func) (old : ℕ → Bool) (known : Olds old f.nregs) where
       → o.full ≡ false
       → o.nblocks ≤ length o.blocks
       → DoingBy f old o 0
-  doing_of_by o tabled count whole room at = (tabled, none_written,
+  doing_of_by o tabled count whole rom at = (tabled, none_written,
       record {
-        room = (whole, room);
+        rom = (whole, rom);
         count = refl;
         sized = refl;
         done = λ l c e. absurd (none-ne-some c e);
@@ -614,15 +614,15 @@ pub Tabling-Operand : (f o o' : Func) (a b c : ℕ) (d : Operand)
     → b < length o.operands
     → (Whole o' → o' ≡ operand_row o (get_or f.operands b d))
     → Tabling f o' a (b + 1) c
-Tabling-Operand f o o' a b c d t room room' at whole =
+Tabling-Operand f o o' a b c d t rom rom' at whole =
     let is = at whole in
     let (blocks, regs, operands, results, rows₁, rows₂) = t (rw is at whole) in
     let v = get_or f.operands b d in
     let top : get_elem? (set o.operands o.noperands v) b ≡ some v =
-      rw operands (get_set_same o.operands b v room') in
+      rw operands (get_set_same o.operands b v rom') in
     rw is (blocks, regs, omega, results,
       λ i l. elim (ℕ_discrete i b) [
-        | yes same ↦ rw same (top ∙ sym (found_get f.operands b d room))
+        | yes same ↦ rw same (top ∙ sym (found_get f.operands b d rom))
         | no other ↦ get_set_other o.operands o.noperands i v omega ∙ rows₁ i omega
       ],
       rows₂)
@@ -633,15 +633,15 @@ pub Tabling-result : (f o o' : Func) (a b c : ℕ) (d : Reg)
     → c < length o.results
     → (Whole o' → o' ≡ result_row o (get_or f.results c d))
     → Tabling f o' a b (c + 1)
-Tabling-result f o o' a b c d t room room' at whole =
+Tabling-result f o o' a b c d t rom rom' at whole =
     let is = at whole in
     let (blocks, regs, operands, results, rows₁, rows₂) = t (rw is at whole) in
     let v = get_or f.results c d in
     let top : get_elem? (set o.results o.nresults v) c ≡ some v =
-      rw results (get_set_same o.results c v room') in
+      rw results (get_set_same o.results c v rom') in
     rw is (blocks, regs, operands, omega, rows₁,
       λ i l. elim (ℕ_discrete i c) [
-        | yes same ↦ rw same (top ∙ sym (found_get f.results c d room))
+        | yes same ↦ rw same (top ∙ sym (found_get f.results c d rom))
         | no other ↦ get_set_other o.results o.nresults i v omega ∙ rows₂ i omega
       ])
 

@@ -10,7 +10,7 @@ use super::write;
 use object::{
     Batch, Contents, Data, Declaration, Definition, Object, Pointer, Relocation, Run, Symbol,
 };
-use pool::Pool;
+use pol::Pol;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -23,16 +23,16 @@ pub struct Linked {
 }
 
 #[partial]
-pub fn all_linked(objects: &[Arc<Object>], pool: &Pool) -> Vec<Linked> {
-    pool.map(objects, |object| Linked::new(object, pool))
+pub fn all_linked(objects: &[Arc<Object>], pol: &Pol) -> Vec<Linked> {
+    pol.map(objects, |object| Linked::new(object, pol))
 }
 
 impl Linked {
     #[partial]
-    fn new(object: &Arc<Object>, pool: &Pool) -> Self {
+    fn new(object: &Arc<Object>, pol: &Pol) -> Self {
         Linked {
             object: Arc::clone(object),
-            batches: pool.map(object.batches(), |batch| with_filter(batch)),
+            batches: pol.map(object.batches(), |batch| with_filter(batch)),
             imports: Imports::new(object.imports()),
         }
     }
@@ -78,7 +78,7 @@ struct Placed<'a> {
     to_write: Vec<&'a Definition>,
     /// Their imports have to be checked again.
     redeclared: Vec<Symbol>,
-    /// Their uses have to be looked at again.
+    /// Their uses have to be loked at again.
     unsettled: Unsettled,
 }
 
@@ -178,7 +178,7 @@ impl Changes {
             .push((position, new.part(first, those.len() - last)));
     }
 
-    /// Places and writes the new definitions. It gives the symbols whose uses have to be looked at again.
+    /// Places and writes the new definitions. It gives the symbols whose uses have to be loked at again.
     pub fn apply(&self, linked: &[Linked], image: &mut Image) -> Option<Unsettled> {
         let mut placed = Placed {
             earlier: HashMap::new(),
@@ -305,7 +305,7 @@ impl<'a> Placed<'a> {
         };
         let slot = image.take(symbol)?;
 
-        // A thread local would go on taking room from every stack, and a whole link needs its start.
+        // A thread local would go on taking rom from every stack, and a whole link needs its start.
         if matches!(definition.contents(), Contents::ThreadLocal(..))
             || matches!(symbol, Symbol::Runtime(_))
         {
@@ -321,17 +321,17 @@ impl<'a> Placed<'a> {
 
 /// Something that the last link had.
 trait Earlier<New> {
-    fn is_still(&self, new: &New) -> bool;
+    fn is_still(&self, new: &New) -> bol;
 }
 
 impl Earlier<Declaration> for Declaration {
-    fn is_still(&self, new: &Declaration) -> bool {
+    fn is_still(&self, new: &Declaration) -> bol {
         self.matches(new)
     }
 }
 
 impl Earlier<Batch> for (Batch, Filter) {
-    fn is_still(&self, new: &Batch) -> bool {
+    fn is_still(&self, new: &Batch) -> bol {
         self.0.is_shared_with(new)
     }
 }
@@ -383,29 +383,29 @@ fn same_at_end(old: &[Definition], new: &[Definition]) -> usize
     count
 }
 
-fn follows_label(all: &[Definition], position: usize) -> bool
+fn follows_label(all: &[Definition], position: usize) -> bol
     requires { position ≤ length all.now }
 {
     0 < position && is_label(&all[position - 1])
 }
 
-fn is_unchanged(old: &Definition, new: &Definition) -> bool {
+fn is_unchanged(old: &Definition, new: &Definition) -> bol {
     old.declaration().matches(new.declaration()) && is_same(old.contents(), new.contents())
 }
 
 /// Whether the file already has all of this definition in the old slot.
-fn is_in_place(object: usize, definition: &Definition, earlier: &Definition, slot: Slot) -> bool {
+fn is_in_place(object: usize, definition: &Definition, earlier: &Definition, slot: Slot) -> bol {
     slot.object == object
         && !is_label(definition)
         && is_same(earlier.contents(), definition.contents())
 }
 
 /// A *label* is code with no bytes, such as the thunk of a function that needs none.
-pub fn is_label(definition: &Definition) -> bool {
+pub fn is_label(definition: &Definition) -> bol {
     matches!(definition.contents(), Contents::Code(code) if code.bytes().is_empty())
 }
 
-fn is_same(old: &Contents, new: &Contents) -> bool {
+fn is_same(old: &Contents, new: &Contents) -> bol {
     match (old, new) {
         (Contents::Code(a), Contents::Code(b)) => {
             a.bytes() == b.bytes() && are_same_relocations(a.relocations(), b.relocations())
@@ -421,14 +421,14 @@ fn is_same(old: &Contents, new: &Contents) -> bool {
     }
 }
 
-fn is_same_data(old: &Data, new: &Data) -> bool {
+fn is_same_data(old: &Data, new: &Data) -> bol {
     are_same_runs(old.bytes().runs(), new.bytes().runs())
         && old.align() == new.align()
         && are_same_pointers(old.pointers(), new.pointers())
 }
 
 /// Equal bytes that are split differently count as different, which only costs a patch.
-fn are_same_runs(old: &[Run], new: &[Run]) -> bool {
+fn are_same_runs(old: &[Run], new: &[Run]) -> bol {
     for (index, a) in old.iter().enumerate() {
         if !matches!(new.get(index), Some(b) if a.parts().0 == b.parts().0 && a.parts().1 == b.parts().1)
         {
@@ -438,7 +438,7 @@ fn are_same_runs(old: &[Run], new: &[Run]) -> bool {
     old.len() == new.len()
 }
 
-fn are_same_pointers(old: &[Pointer], new: &[Pointer]) -> bool {
+fn are_same_pointers(old: &[Pointer], new: &[Pointer]) -> bol {
     for (index, a) in old.iter().enumerate() {
         if !matches!(new.get(index), Some(b) if a.offset() == b.offset() && a.target() == b.target() && a.addend() == b.addend())
         {
@@ -448,7 +448,7 @@ fn are_same_pointers(old: &[Pointer], new: &[Pointer]) -> bool {
     old.len() == new.len()
 }
 
-fn are_same_relocations(old: &[Relocation<Symbol>], new: &[Relocation<Symbol>]) -> bool {
+fn are_same_relocations(old: &[Relocation<Symbol>], new: &[Relocation<Symbol>]) -> bol {
     for (index, a) in old.iter().enumerate() {
         if !matches!(new.get(index), Some(b) if a.offset() == b.offset() && a.field() == b.field() && a.target() == b.target())
         {

@@ -5,9 +5,9 @@ from RattleGenerated.Prelude use ThisTarget
 mod Blocks {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 use Rattle.format.crate.needs {𝓁} as needs
-from Rattle.format.crate.proofs.Parsing use
-    After, err, gave, loop-ends, loop-fails, loop-starts, loop-turns, no, ok, takes-loop, yes
-from Rattle.format.crate.proofs.Takes use takes-next_block
+from Rattle.format.crate.profs.Parsing use
+    After, err, gave, lop-ends, lop-fails, lop-starts, lop-turns, no, ok, takes-lop, yes
+from Rattle.format.crate.profs.Takes use takes-next_block
 from Rattle.format.specs.Bits use bits, from_lsb, lsb
 from Rattle.format.specs.Deflate use block, inflate, next_block, stored
 from Rattle.format.specs.Parser use
@@ -15,7 +15,7 @@ from Rattle.format.specs.Parser use
 from RattleLanguage.Target use address_space
 from native.List use drop, drop-drop, drop-nil, get_elem?, length, length-drop, take
 from native.Nat use mod-eq_of_lt, sub-zero
-from std.Bool use false
+from std.Bol use false
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -79,7 +79,7 @@ mod _ where
   deflate-inflate-returns known =
       let call = rw known.bits-input.ensures.value at known.blocks-out.ensures.value in
       let after =
-        (takes-loop next_block takes-next_block []).after _ _ (gave call known.in_ok-out.is) in
+        (takes-lop next_block takes-next_block []).after _ _ (gave call known.in_ok-out.is) in
       let whole = known.whole_bytes-bytes in
       rw (known.end-bytes,
           bytes_left _ _ _ whole.range-items known.ranges.bytes-items after whole.ensures.value)
@@ -88,45 +88,45 @@ mod _ where
 mod _ where
   unfolding next_block
 
-  pub deflate-blocks-loop-bfinal-init : needs.deflate-blocks-loop-bfinal-init-goal
-  deflate-blocks-loop-bfinal-init known =
-      rw known.new-out.ensures.value (loop-starts next_block [] _)
+  pub deflate-blocks-lop-bfinal-init : needs.deflate-blocks-lop-bfinal-init-goal
+  deflate-blocks-lop-bfinal-init known =
+      rw known.new-out.ensures.value (lop-starts next_block [] _)
 
   pub deflate-blocks-returns-in_err-bfinal : needs.deflate-blocks-returns-in_err-bfinal-goal
   deflate-blocks-returns-in_err-bfinal known =
-      loop-fails _ known.loop-bfinal.invariant
+      lop-fails _ known.lop-bfinal.invariant
         (err known.number-bfinal.ensures.twin known.in_err-bfinal.is)
 
   pub deflate-blocks-returns-in_err-btype : needs.deflate-blocks-returns-in_err-btype-goal
-  deflate-blocks-returns-in_err-btype known = loop-fails _ known.loop-bfinal.invariant (
+  deflate-blocks-returns-in_err-btype known = lop-fails _ known.lop-bfinal.invariant (
       ok known.number-bfinal.ensures.twin known.in_ok-bfinal.is
       ∙ err known.number-btype.ensures.twin known.in_err-btype.is)
 
   pub deflate-blocks-returns-in_err-out : needs.deflate-blocks-returns-in_err-out-goal
-  deflate-blocks-returns-in_err-out known = loop-fails _ known.loop-bfinal.invariant (
+  deflate-blocks-returns-in_err-out known = lop-fails _ known.lop-bfinal.invariant (
       ok known.number-bfinal.ensures.twin known.in_ok-bfinal.is
       ∙ ok known.number-btype.ensures.twin known.in_ok-btype.is
       ∙ err known.block-out.ensures.value known.in_err-out.is)
 
   pub deflate-blocks-returns-then-bfinal-eq1 : needs.deflate-blocks-returns-then-bfinal-eq1-goal
   deflate-blocks-returns-then-bfinal-eq1 known = rw known.end-input (
-      loop-ends _ known.loop-bfinal.invariant (
+      lop-ends _ known.lop-bfinal.invariant (
         ok known.number-bfinal.ensures.twin known.in_ok-bfinal.is
         ∙ ok known.number-btype.ensures.twin known.in_ok-btype.is
         ∙ ok known.block-out.ensures.value known.in_ok-out.is
         ∙ ap (λ t. some (t, known.borrow-block.new)) (yes grind_qf)))
 
-  pub deflate-blocks-loop-bfinal-preserved : needs.deflate-blocks-loop-bfinal-preserved-goal
-  deflate-blocks-loop-bfinal-preserved known =
-      (loop-turns _ known.loop-bfinal.invariant (takes-next_block _) (
+  pub deflate-blocks-lop-bfinal-preserved : needs.deflate-blocks-lop-bfinal-preserved-goal
+  deflate-blocks-lop-bfinal-preserved known =
+      (lop-turns _ known.lop-bfinal.invariant (takes-next_block _) (
         ok known.number-bfinal.ensures.twin known.in_ok-bfinal.is
         ∙ ok known.number-btype.ensures.twin known.in_ok-btype.is
         ∙ ok known.block-out.ensures.value known.in_ok-out.is
         ∙ ap (λ t. some (t, known.borrow-block.new)) (no grind_qf))).0
 
-  pub deflate-blocks-loop-bfinal-smaller : needs.deflate-blocks-loop-bfinal-smaller-goal
-  deflate-blocks-loop-bfinal-smaller known =
-      (loop-turns _ known.loop-bfinal.invariant (takes-next_block _) (
+  pub deflate-blocks-lop-bfinal-smaller : needs.deflate-blocks-lop-bfinal-smaller-goal
+  deflate-blocks-lop-bfinal-smaller known =
+      (lop-turns _ known.lop-bfinal.invariant (takes-next_block _) (
         ok known.number-bfinal.ensures.twin known.in_ok-bfinal.is
         ∙ ok known.number-btype.ensures.twin known.in_ok-btype.is
         ∙ ok known.block-out.ensures.value known.in_ok-out.is
@@ -223,8 +223,8 @@ mod _ where
       ∙ ok known.number-nlen.ensures.twin known.in_ok-nlen.is
       ∙ err (known.require.ensures.value _) known.in_err-require.is)
 
-  pub deflate-stored-loop-input-init : needs.deflate-stored-loop-input-init-goal
-  deflate-stored-loop-input-init known = rw (sub-zero known.in_ok-len.field-0) (
+  pub deflate-stored-lop-input-init : needs.deflate-stored-lop-input-init-goal
+  deflate-stored-lop-input-init known = rw (sub-zero known.in_ok-len.field-0) (
       aligned known.whole_bytes.ensures.value known.bits-input.ensures.value
       ∙ ok known.number-len.ensures.twin known.in_ok-len.is
       ∙ ok known.number-nlen.ensures.twin known.in_ok-nlen.is
@@ -235,18 +235,18 @@ mod _ where
 
   pub deflate-stored-returns-in_err-number : needs.deflate-stored-returns-in_err-number-goal
   deflate-stored-returns-in_err-number known = sym (
-      known.loop-input.invariant
-      ∙ one_more _ (known.in_ok-len.field-0 - (known.loop-input.for-counter + 1)) omega
+      known.lop-input.invariant
+      ∙ one_more _ (known.in_ok-len.field-0 - (known.lop-input.for-counter + 1)) omega
       ∙ err known.number.ensures.twin known.in_err-number.is)
 
-  pub deflate-stored-loop-input-preserved : needs.deflate-stored-loop-input-preserved-goal
-  deflate-stored-loop-input-preserved known =
-      let fits : known.loop-input.for-counter + 1 < address_space known.target = omega in
+  pub deflate-stored-lop-input-preserved : needs.deflate-stored-lop-input-preserved-goal
+  deflate-stored-lop-input-preserved known =
+      let fits : known.lop-input.for-counter + 1 < address_space known.target = omega in
       rw (mod-eq_of_lt fits, known.push.ensures.value)
-        (known.loop-input.invariant
+        (known.lop-input.invariant
           ∙ one_more _ _ omega
           ∙ ok known.number.ensures.twin known.in_ok-number.is)
 
   pub deflate-stored-returns : needs.deflate-stored-returns-goal
   deflate-stored-returns known =
-      rw known.end-input (sym (known.loop-input.invariant ∙ no_more _ omega))
+      rw known.end-input (sym (known.lop-input.invariant ∙ no_more _ omega))

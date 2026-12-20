@@ -20,23 +20,23 @@ super::matters! {
         /// What is checked against an extension (path) type differs, on a face, from what the type requires there.
         /// `ty`, `got`, `want`: on the face, under the cube's dimensions and no further binder. `unwritten`: how many of the innermost
         /// binders there no text writes.
-        DiffersFromTheBoundaryOfItsExtensionType = "differs-from-the-boundary-of-its-extension-type" { unwritten: u32, face: Shown, what: Meets, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bool },
+        DiffersFromTheBoundaryOfItsExtensionType = "differs-from-the-boundary-of-its-extension-type" { unwritten: u32, face: Shown, what: Meets, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bol },
         /// A term that is checked into a cubical subtype, `A [φ ↦ u]`, differs from `u` on a face.
-        DiffersFromTheFacesOfItsSubtype = "differs-from-the-faces-of-its-subtype" { face: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bool },
+        DiffersFromTheFacesOfItsSubtype = "differs-from-the-faces-of-its-subtype" { face: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bol },
         /// Two parts of one former, two tubes or two faces, differ where both hold.
         /// `face`: the branch where they differ; `earlier`: the earlier part's branch; both as formulas of the context outside the faces.
         /// `ty`: none for two types.
-        PartsDisagree = "parts-disagree" { former: Former, face: Shown, earlier: Shown, ty: Option<Shown>, got: Shown, want: Shown, reason: Why, waited: bool },
+        PartsDisagree = "parts-disagree" { former: Former, face: Shown, earlier: Shown, ty: Option<Shown>, got: Shown, want: Shown, reason: Why, waited: bol },
         /// The second component of a `vin` is not its type's equivalence applied to the first.
         SecondComponentOfAVin = "second-component-of-a-vin" { face: Shown, ty: Shown, want: Shown, got: Shown, reason: Why },
         /// In a pair that is checked against a composite type, two sides differ where both their faces hold.
         SidesOfAPairAtACompositeTypeDisagree = "sides-of-a-pair-at-a-composite-type-disagree" { face: Shown, earlier: Shown, ty: Shown, got: Shown, want: Shown, reason: Why },
         /// A text at `[φ ∨ ψ] → A`, which is elaborated once under each alternative, comes out differently under two of them where both
         /// hold.
-        TextDiffersBetweenAlternatives = "text-differs-between-alternatives" { face: Shown, earlier: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bool },
+        TextDiffersBetweenAlternatives = "text-differs-between-alternatives" { face: Shown, earlier: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bol },
         /// A tube of a composition does not start at the cap.
         /// `start`: the dimension `r`; all is shown outside the tube's binder.
-        TubeDoesNotStartAtTheCap = "tube-does-not-start-at-the-cap" { former: Former, face: Shown, start: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bool },
+        TubeDoesNotStartAtTheCap = "tube-does-not-start-at-the-cap" { former: Former, face: Shown, start: Shown, ty: Shown, got: Shown, want: Shown, reason: Why, waited: bol },
     }
     CannotInfer {
         /// Whether a face of a type agrees with the earlier faces where they overlap rests on a comparison that still waits when the last
@@ -44,7 +44,7 @@ super::matters! {
         AgreementOfFacesWaits = "agreement-of-faces-waits" { waits_for: Option<Blank> },
         /// A bare hole stands where a type is synthesized.
         BareHoleWhereNoTypeIsKnown = "bare-hole-where-no-type-is-known",
-        /// `_` stands where a dimension, a cofibration or a proof is wanted.
+        /// `_` stands where a dimension, a cofibration or a prof is wanted.
         BlankForABinderSort = "blank-for-a-binder-sort" { wanted: BinderSort },
         /// `_` stands where a dimension is read.
         BlankForADimension = "blank-for-a-dimension",
@@ -77,7 +77,7 @@ super::matters! {
         NotDeterminedByTheWhereBlock = "not-determined-by-the-where-block" { function: Thing, open: Meta },
         /// A numeral is checked against a type that is not determined yet.
         NumeralAtAnOpenType = "numeral-at-an-open-type" { expected: Shown, undetermined: Blank },
-        /// A name comes by an import whose arguments a host's `let` lists, and these are too few, or their check waits.
+        /// A name comes by an import whose arguments a host's `let` lists, and these are to few, or their check waits.
         ArgumentsOfAnImportAreNotThere = "arguments-of-an-import-are-not-there",
         /// The value of an `open` line in a `where` block is of one record in one branch of a disjunction, and of another in another.
         OpenOfTwoRecords = "open-of-two-records",
@@ -102,7 +102,7 @@ super::matters! {
         /// A call that is only ever checked stands where nothing supplies a type, and could have taken fewer of the items after it.
         TacticThatCouldTakeFewerHasNoGoal = "tactic-that-could-take-fewer-has-no-goal",
         /// A call that is only ever checked stands where nothing supplies a type, and could have taken more of the items after it, and no
-        /// fewer: so it is not given too many.
+        /// fewer: so it is not given to many.
         TacticThatCouldTakeMoreHasNoGoal = "tactic-that-could-take-more-has-no-goal",
         /// A call that is only ever checked stands where nothing supplies a type, and has no argument.
         TacticWithNoArgumentHasNoGoal = "tactic-with-no-argument-has-no-goal",
@@ -130,7 +130,7 @@ super::matters! {
         InAFace = "arguments-of-a-constructor-in-a-face" { constructor: Thing, fields: u32, dimensions: u32, given: u32 },
         /// In a face, at an infinitary field `(ȳ : B̄) → X ē` of an earlier constructor, the λs bind more names than the field has
         /// arguments.
-        InfinitaryFieldBindsTooMany = "infinitary-field-binds-too-many" { constructor: Thing, nth_field: u32, arguments: u32, bound: u32 },
+        InfinitaryFieldBindsToMany = "infinitary-field-binds-to-many" { constructor: Thing, nth_field: u32, arguments: u32, bound: u32 },
     }
     ConstructorOfWrongType {
         /// A constructor is checked against something that is no data type.
@@ -188,9 +188,9 @@ super::matters! {
         /// `head`: the name that has a skeleton, else `Thing::None`; `left`: the explicit arguments from this one on.
         AppliedAtNoFunctionType = "applied-at-no-function-type" { actual: Shown, head: Thing, left: u32 },
         /// A clause writes patterns for some of the dimensions of an extension type in its function's signature, and not for all.
-        ClauseBindsTooFewDimensions = "clause-binds-too-few-dimensions" { writes: u32, arity: u32, expected: Shown },
+        ClauseBindsToFewDimensions = "clause-binds-to-few-dimensions" { writes: u32, arity: u32, expected: Shown },
         /// An element of an extension type is applied to fewer dimensions than the type has.
-        CubeAppliedToTooFewDimensions = "cube-applied-to-too-few-dimensions" { given: u32, arity: u32, actual: Shown },
+        CubeAppliedToToFewDimensions = "cube-applied-to-to-few-dimensions" { given: u32, arity: u32, actual: Shown },
         /// A head's declared type has an implicit argument at a position where, after the arguments before it, the head's type is no
         /// function type.
         DeclaredImplicitAtNoFunctionType = "declared-implicit-at-no-function-type" { head: Thing, implicit: Thing, actual: Shown },
@@ -201,7 +201,7 @@ super::matters! {
         /// At one of a λ's binders the type that it is checked against is no function type (at a named binder, no extension type either).
         LambdaAtNoFunctionType = "lambda-at-no-function-type" { at: AtBinder, bound_already: u32, expected: Shown },
         /// A λ, with those directly nested in its body, binds fewer dimensions than the extension type that it is checked against has.
-        LambdaBindsTooFewDimensions = "lambda-binds-too-few-dimensions" { binds: u32, arity: u32, expected: Shown },
+        LambdaBindsToFewDimensions = "lambda-binds-to-few-dimensions" { binds: u32, arity: u32, expected: Shown },
         /// A section leaves a place open where its operator's type takes no argument, or is not determined yet.
         OpenPlaceOfASectionTakesNoArgument = "open-place-of-a-section-takes-no-argument" { of: Operator, at: Shown },
         /// A section has fewer operand places left than the extension type that its operator has come to has dimensions.
@@ -248,7 +248,7 @@ super::matters! {
         TuplePatternAtNoProduct = "tuple-pattern-at-no-product" { expected: Shown },
     }
     ExpectedType {
-        /// An argument of a printed blank, as in `?0 k (i ∨ j)`, has to be typed, and is a dimension, a cofibration or a proof.
+        /// An argument of a printed blank, as in `?0 k (i ∨ j)`, has to be typed, and is a dimension, a cofibration or a prof.
         ArgumentOfAPrintedBlank = "argument-of-a-printed-blank" { blank: Place, argument_is: BinderSort },
         /// The type of an argument of a recursive field, a `B` of `(ȳ : B̄) → X ē`, lies in no universe.
         ArgumentOfARecursiveFieldInNoUniverse = "argument-of-a-recursive-field-in-no-universe" { argument: Option<Thing>, argument_is: Sortless, ty: Shown },
@@ -263,7 +263,7 @@ super::matters! {
         /// A cofibration stands where a term's type is synthesized.
         CofibrationAsATerm = "cofibration-as-a-term",
         /// A component of `×`, or a field's type in `record { … }`, lies in no universe.
-        ComponentInNoUniverse = "component-in-no-universe" { labeled: bool, component_is: Sortless, ty: Shown },
+        ComponentInNoUniverse = "component-in-no-universe" { labeled: bol, component_is: Sortless, ty: Shown },
         /// The family `A` of an extension type `(ī : 𝕀) → A [ … ]` lies in no universe.
         FamilyOfAnExtensionTypeInNoUniverse = "family-of-an-extension-type-in-no-universe" { family_is: Sortless, ty: Shown },
         /// The type of a constructor's field that is not recursive lies in no universe.
@@ -272,8 +272,8 @@ super::matters! {
         FieldOfARecordInNoUniverse = "field-of-a-record-in-no-universe" { field: Thing, field_is: Sortless, ty: Shown },
         /// The type of an index of a `data` declaration lies in no universe.
         IndexInNoUniverse = "index-in-no-universe" { index: Option<Thing>, index_is: Sortless, ty: Option<Shown> },
-        /// A `let` binds a dimension, a cofibration or a proof.
-        LetBindsABinderSort = "let-binds-a-binder-sort" { binds: BinderSort, annotated: bool },
+        /// A `let` binds a dimension, a cofibration or a prof.
+        LetBindsABinderSort = "let-binds-a-binder-sort" { binds: BinderSort, annotated: bol },
         /// The line of a `coe` is a line of types that lie in no universe.
         LineOfACoeInNoUniverse = "line-of-a-coe-in-no-universe" { line_is: Sortless, ty: Shown },
         /// The line of a `com` is a line of types that lie in no universe.
@@ -292,7 +292,7 @@ super::matters! {
         /// What stands after the colon of a `record` declaration is not `Type ℓ`.
         TypeOfARecordDeclarationIsNoUniverse = "type-of-a-record-declaration-is-no-universe",
         /// The type of an `axiom` is a pretype.
-        TypeOfAnAxiomIsAPretype = "type-of-an-axiom-is-a-pretype" { axiom: Thing, as_written: bool },
+        TypeOfAnAxiomIsAPretype = "type-of-an-axiom-is-a-pretype" { axiom: Thing, as_written: bol },
         /// What follows the `in` of an `unfold … in` that is read as a type is in no universe.
         UnfoldInOfNoType = "unfold-in-of-no-type" { sort: Option<BinderSort> },
     }
@@ -308,9 +308,9 @@ super::matters! {
         InstanceEndsInAnArgument = "instance-ends-in-an-argument" { instance: Thing },
     }
     ImplicitRequired {
-        /// An implicit argument that is left out is a dimension, a cofibration or a proof.
+        /// An implicit argument that is left out is a dimension, a cofibration or a prof.
         ImplicitArgumentOfABinderSort = "implicit-argument-of-a-binder-sort" { binder: Thing, head: Thing, is: BinderSort },
-        /// An instance argument is left out, and the look-up does not fill it.
+        /// An instance argument is left out, and the lok-up does not fill it.
         /// `forced_to`: what the types have decided for it, if they have.
         InstanceIsNotFilled = "instance-is-not-filled" { binder: Thing, head: Thing, wanted: Shown, why: Box<NotFilled>, forced_to: Option<Shown> },
         /// An `open` line opens a name, or a projection of one, whose instance argument is left out.
@@ -331,9 +331,9 @@ super::matters! {
     KernelRejected {
         /// A face of an extension type, over its own dimensions alone, can never hold.
         DeadFaceOfAnExtensionType = "dead-face-of-an-extension-type" { face: Shown },
-        /// The kernel refuses a definition that antt derives for a `data` declaration, because it stands at too large a universe level: the
+        /// The kernel refuses a definition that antt derives for a `data` declaration, because it stands at to large a universe level: the
         /// derived definitions stand a level above the type.
-        DerivedDefinitionAtTooLargeALevel = "derived-definition-at-too-large-a-level" { definition: Thing, sentence: Said },
+        DerivedDefinitionAtToLargeALevel = "derived-definition-at-to-large-a-level" { definition: Thing, sentence: Said },
         /// A definition that antt derives for a `data` declaration met a limit, as it was built or as the kernel checked it.
         DerivedDefinitionMetALimit = "derived-definition-met-a-limit" { definition: Thing, limit: Option<Limit>, sentence: Said },
         /// A limit was met while it was decided which fields depend on which. `asked`: the constructor, the later field and the earlier one.
@@ -366,7 +366,7 @@ super::matters! {
         /// A `vproj` is written at another dimension than the V type of what it projects from has.
         VprojAtAnotherDimension = "vproj-at-another-dimension" { written: Shown, of_the_type: Shown },
     }
-    LevelTooLarge {
+    LevelToLarge {
         /// A level that the text leaves to antt comes out at `least` or more, which is above `most`, the kernel's bound.
         InferredBeyondTheBound = "inferred-level-beyond-the-bound" { least: u64, most: u64 },
         /// A written level, or a part of one, comes out above `most`, the kernel's bound for written levels.
@@ -392,12 +392,12 @@ super::matters! {
         /// A `com` stands in a face.
         ComInAFace = "com-in-a-face" { position: Thing, indices: u32 },
         /// An `hcom` or an `fcoe` in a face is applied to arguments.
-        CompositionAppliedInAFace = "composition-applied-in-a-face" { coercion: bool, arguments: u32 },
+        CompositionAppliedInAFace = "composition-applied-in-a-face" { coercion: bol, arguments: u32 },
         /// In a face, at an infinitary field `(ȳ : B̄) → X ē` of an earlier constructor, a composition stands under fewer λ binders than
         /// the field has arguments.
         CompositionShortOfTheArgumentsOfAField = "composition-short-of-the-arguments-of-a-field" { constructor: Thing, nth_field: u32, arguments: u32, bound: u32 },
         /// A point constructor's type does not end in the type that it is declared under.
-        DoesNotEndInItsType = "constructor-does-not-end-in-its-type" { declared: Thing, mentions_a_declared_type: bool },
+        DoesNotEndInItsType = "constructor-does-not-end-in-its-type" { declared: Thing, mentions_a_declared_type: bol },
         /// A constructor's type ends in a definition applied, which is no path-type definition as `◌≡◌` and `Path` are.
         EndsInADefinition = "constructor-ends-in-a-definition" { definition: Thing, declared: Thing, why: NoPathType },
         /// A constructor's type ends in a section of an operator, `(x ≡◌)`.
@@ -411,7 +411,7 @@ super::matters! {
         /// A face is headed by a definition.
         DefinitionInAFace = "definition-in-a-face" { definition: Thing },
         /// In a constructor's type a binder at or after the first dimension is not explicit.
-        DimensionNotExplicit = "dimension-not-explicit" { binder: Option<Thing>, written: NotExplicit, is_a_dimension: bool },
+        DimensionNotExplicit = "dimension-not-explicit" { binder: Option<Thing>, written: NotExplicit, is_a_dimension: bol },
         /// A constructor's dimension has no name.
         DimensionNotNamed = "dimension-not-named" { dimension_at: Place },
         /// A constructor's dimensions stand in two telescopes.
@@ -439,7 +439,7 @@ super::matters! {
         /// A parameter of a target `X p̄ ē` is written as something other than the declaration's own variable at that position.
         ParameterOfATargetNotUniform = "parameter-of-a-target-not-uniform" { nth: u32 },
         /// A path constructor is a path in something other than the type that it is declared under.
-        PathInAnotherType = "path-constructor-in-another-type" { declared: Thing, mentions_a_declared_type: bool },
+        PathInAnotherType = "path-constructor-in-another-type" { declared: Thing, mentions_a_declared_type: bol },
         /// In a constructor's boundary a recursive field of the constructor stands inside an external argument.
         RecursiveFieldInAnExternalArgument = "recursive-field-in-an-external-argument",
         /// A target `X p̄ ē` has other arguments than the declaration gives `X`.
@@ -460,10 +460,10 @@ super::matters! {
         RecursiveCallAtOtherLevels = "recursive-call-at-other-levels" { function: Thing },
     }
     NotYetSupported {
-        /// A parameter that a block of declarations shares (in antt's text, of `module _`) is the proofs of a cofibration.
-        CofibrationParameterOfABlock = "cofibration-parameter-of-a-block" { written_so: bool },
+        /// A parameter that a block of declarations shares (in antt's text, of `module _`) is the profs of a cofibration.
+        CofibrationParameterOfABlock = "cofibration-parameter-of-a-block" { written_so: bol },
         /// `in_s` or `out_s` is written.
-        InSOrOutSWritten = "ins-or-outs-written" { ins: bool },
+        InSOrOutSWritten = "ins-or-outs-written" { ins: bol },
         /// A term whose check waited mentions a variable that was left behind where it began to wait.
         MentionsAnArgumentNotShared = "mentions-an-argument-not-shared" { argument: Thing },
         /// `NoConfusion`, `no_confusion`, `diag`, `set_by_fields`, `discrete_by_fields`, a congruence or a tail helper of an indexed
@@ -485,9 +485,9 @@ super::matters! {
         /// An `unfold … in` uses the result of a recursive call.
         UnfoldInUsesARecursiveCall = "unfold-in-uses-a-recursive-call",
     }
-    NumeralTooLarge {
-        /// A numeral is checked against a data type shaped like the natural numbers, and is too large to write out.
-        WrittenOutInConstructors = "numeral-too-large" { at: Shown },
+    NumeralToLarge {
+        /// A numeral is checked against a data type shaped like the natural numbers, and is to large to write out.
+        WrittenOutInConstructors = "numeral-to-large" { at: Shown },
     }
     RewriteNeedsPath {
         /// `←` stands before a term that is no entry of a list.
@@ -518,7 +518,7 @@ super::matters! {
         /// A field is named that is private to its record's module and the modules below it.
         PrivateField = "private-field" { field: Thing, record: Thing },
         /// What other modules see of a `pub` declaration, as it was elaborated, names something that they cannot unfold, and that is private or opened by a form. `through`: the definition in whose body it stands. `by_a_form`: an `unfold … in` opens it; `in_a_block`: with the rest of its `mutual` block.
-        HiddenInWhatIsShown = "hidden-name-in-what-other-modules-see" { declared: Thing, hidden: Thing, through: Option<Thing>, in_the_signature: bool, by_a_form: bool, in_a_block: bool, may_go_on_the_line: bool },
+        HiddenInWhatIsShown = "hidden-name-in-what-other-modules-see" { declared: Thing, hidden: Thing, through: Option<Thing>, in_the_signature: bol, by_a_form: bol, in_a_block: bol, may_go_on_the_line: bol },
         /// An `open` line of a `where` block lists an operator whose record was not found ahead of the text below, or was another.
         RecordOfAnOpenIsNotTold = "record-of-an-open-is-not-told" { operator: Thing },
         /// What an `open` line of a record's body brings was not found ahead of the fields below it, or was another record's.
@@ -549,12 +549,12 @@ super::matters! {
         CapOfWhatIsOfNoCompositeType = "cap-of-what-is-of-no-composite-type" { its_type: Shown },
         /// The type written on a binder of a λ is another than the function's domain at that binder.
         AnnotationAgainstTheDomain = "annotation-against-the-domain" { expected: Shown, actual: Shown, reason: Why },
-        /// A binder of a λ is annotated with the proofs of a cofibration.
-        BinderAnnotatedAsAProof = "binder-annotated-as-a-proof",
+        /// A binder of a λ is annotated with the profs of a cofibration.
+        BinderAnnotatedAsAProf = "binder-annotated-as-a-prof",
         /// In a face, at an infinitary field of an earlier constructor, a binder of the λ is no plain name.
         BinderOfAnInfinitaryFieldIsNoName = "binder-of-an-infinitary-field-is-no-name" { nth_binder: u32 },
         /// Something that is no cofibration stands as the argument of a function from `𝔽`.
-        CofibrationExpected = "cofibration-expected" { a_variable: bool },
+        CofibrationExpected = "cofibration-expected" { a_variable: bol },
         /// A variable stands in a cofibration, and its type is not `𝔽`.
         CofibrationVariableExpected = "cofibration-variable-expected" { actual: Shown },
         /// A variable stands in a cofibration, and its type is not determined yet.
@@ -571,7 +571,7 @@ super::matters! {
         /// A point constructor, with the variables that the expected type's binders give it, does not take all of those binders.
         ConstructorDoesNotFitTheBinders = "constructor-does-not-fit-the-binders" { constructor: Thing, expected: Shown },
         /// A point constructor is given fewer arguments than it has fields, and the expected type's binders do not make up for them.
-        ConstructorGivenTooFewArguments = "constructor-given-too-few-arguments" { constructor: Thing, expected: Shown },
+        ConstructorGivenToFewArguments = "constructor-given-to-few-arguments" { constructor: Thing, expected: Shown },
         /// A constructor is η-expanded over the expected type's binders, and one of them has another type than the place that it fills.
         /// `field`: its number among the fields, from 0; of a path constructor, among those that the text does not give.
         ConstructorUsedAsAFunction = "constructor-used-as-a-function" { constructor: Thing, field: u32, wants: Shown, binds: Shown },
@@ -611,9 +611,9 @@ super::matters! {
         ImplicitBinderAtAnExtensionType = "implicit-binder-at-an-extension-type" { written: Thing },
         /// A pattern `{x = p}` names an implicit that an earlier pattern has named, and there is no further one of that name for it to
         /// take.
-        ImplicitNamedAgain = "implicit-named-again" { implicit: Thing, of: Thing, before_the_next_explicit: bool },
+        ImplicitNamedAgain = "implicit-named-again" { implicit: Thing, of: Thing, before_the_next_explicit: bol },
         /// An argument, a pattern or a λ's binder names an implicit argument in `{ }` whose binder has `⦃ ⦄`, or the other way round.
-        InOtherBrackets = "in-other-brackets" { binder: Thing, binds: bool },
+        InOtherBrackets = "in-other-brackets" { binder: Thing, binds: bol },
         /// A constructor's target has another index than the expected type, at the first position where the two differ or cannot be told
         /// yet.
         /// `target`: the data type at the parameters and the constructor's own indices.
@@ -623,7 +623,7 @@ super::matters! {
         /// A variable stands where a dimension is read, and its type is not determined yet.
         IntervalVariableOfAnOpenType = "interval-variable-of-an-open-type" { waits_on: Blank },
         /// `record r { … }` keeps a field of `r` whose type names a field that is given anew, and there the field's type is another.
-        KeptFieldHasAnotherType = "kept-field-has-another-type" { field: Thing, names: Thing, expected: Shown, actual: Shown, reason: Why, in_part: bool },
+        KeptFieldHasAnotherType = "kept-field-has-another-type" { field: Thing, names: Thing, expected: Shown, actual: Shown, reason: Why, in_part: bol },
         /// A constructor's type ends in a path-type definition whose level argument is written, and is another level than the
         /// declaration's.
         LevelArgumentOfAPathTypeIsAnother = "level-argument-of-a-path-type-is-another" { path_type: Thing, declared: Thing, is_in: ShownLevel, given: ShownLevel },
@@ -681,9 +681,9 @@ super::matters! {
         /// A partial element is used where the context does not entail the cofibration that it is defined on.
         PartialElementOffItsFace = "partial-element-off-its-face" { defined_on: Shown },
         /// A constructor's type ends in a path-type definition that lacks an explicit argument.
-        PathTypeGivenTooFewArguments = "path-type-given-too-few-arguments" { path_type: Thing, nth: u32 },
+        PathTypeGivenToFewArguments = "path-type-given-to-few-arguments" { path_type: Thing, nth: u32 },
         /// A constructor's type ends in a path-type definition applied to more than it takes.
-        PathTypeGivenTooManyArguments = "path-type-given-too-many-arguments" { path_type: Thing },
+        PathTypeGivenToManyArguments = "path-type-given-to-many-arguments" { path_type: Thing },
         /// A constructor's type ends in a path-type definition whose family or endpoints are parameters of the `module _` block that it
         /// shares with the declaration.
         PathTypeOverTheParametersOfABlock = "path-type-over-the-parameters-of-a-block" { path_type: Thing },
@@ -711,8 +711,8 @@ super::matters! {
         PretypeAsATerm = "pretype-as-a-term" { ty: Shown },
         /// `.k` projects from a `×` type of `k` components or fewer.
         ProductHasFewerComponents = "product-has-fewer-components" { asked: u32, of: Shown },
-        /// The domain of a function type is the proofs of a cofibration, and its binder has a name.
-        ProofOfACofibrationNamed = "proof-of-a-cofibration-named" { name: Thing, domain: Place },
+        /// The domain of a function type is the profs of a cofibration, and its binder has a name.
+        ProfOfACofibrationNamed = "prof-of-a-cofibration-named" { name: Thing, domain: Place },
         /// A quoted text is checked against a type that gives it no meaning.
         QuotedTextHasNoMeaning = "quoted-text-has-no-meaning" { expected: Shown },
         /// `.f` projects from a declared record that has no such field.
@@ -731,10 +731,10 @@ super::matters! {
         /// What a `tcoe` moves has another type than the one at which the line begins.
         TcoeBeginsElsewhere = "tcoe-begins-elsewhere" { actual: Shown, expected: Shown, reason: Why },
         /// A constructor that states its own type is written with more explicit arguments than it has explicit fields.
-        TooManyArgumentsForAConstructor = "too-many-arguments-for-a-constructor",
+        ToManyArgumentsForAConstructor = "to-many-arguments-for-a-constructor",
         /// A constructor that is checked against its data type is written with arguments beyond its last field, the first of them not
         /// named.
-        TooManyArgumentsForThisConstructor = "too-many-arguments-for-this-constructor" { constructor: Thing, call: Place },
+        ToManyArgumentsForThisConstructor = "to-many-arguments-for-this-constructor" { constructor: Thing, call: Place },
         /// A tuple that is no pair is checked against a composite type, `hcom r s A [ φ ↦ z. B ]`.
         TupleAtACompositeType = "tuple-at-a-composite-type" { components: u32 },
         /// A tuple has another number of components than its type.
@@ -796,7 +796,7 @@ impl KernelRejected {
     pub fn kernel_kind(&self) -> KernelKind {
         match self {
             KernelRejected::DeadFaceOfAnExtensionType { .. } => KernelKind::ExtBoundaryScope,
-            KernelRejected::DerivedDefinitionAtTooLargeALevel { .. } => KernelKind::LevelTooLarge,
+            KernelRejected::DerivedDefinitionAtToLargeALevel { .. } => KernelKind::LevelToLarge,
             KernelRejected::DerivedDefinitionMetALimit { .. } => KernelKind::ResourceLimit,
             KernelRejected::PreparingTheDerivedDefinitionsMetALimit { .. } => {
                 KernelKind::ResourceLimit

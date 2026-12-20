@@ -27,9 +27,9 @@ from RattleLemmas.Lists use filter_map, flat_map
 from RattleLemmas.Options use IsSomeAnd
 from RattleLemmas.Text use codes
 use RattleTypeCheck.Headers as Check
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, replicate
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ◌≡◌
@@ -120,7 +120,7 @@ mod _ (drop : ℕ) where
       generics = generics;
       parameters = [ Mir.non_null ];
       result = Mir.unit;
-      variables = [ Mir.non_null, Mir.unit, Mir.usize, Mir.usize, Mir.bool ];
+      variables = [ Mir.non_null, Mir.unit, Mir.usize, Mir.usize, Mir.bol ];
       body = in_turn statements returns_nothing;
     };
   }
@@ -165,14 +165,14 @@ mod _ (drop : ℕ) where
         ⨾ Mir.cond (Mir.copy 5) step Mir.skip
         ⨾ returns_nothing in
       [ Mir.assign 3 (Mir.operand (Mir.constant Mir.usize 0)), Mir.assign 4 (Mir.const_value 1),
-        Mir.loop turn ]
+        Mir.lop turn ]
 
   abbrev pub drop_array : WithMethod
   drop_array =
       drop_impl drop_array_id [ Check.a_type, Check.a_constant, drops 0 ]
         (over 3 [ Mir.array_term 0 1 ]) drop_elements
 
-abbrev pub opens : (takes_reference : Bool) → List Mir.Statement
+abbrev pub opens : (takes_reference : Bol) → List Mir.Statement
 opens takes_reference = cond takes_reference [ Mir.assign 0 (Mir.load (in_self Mir.non_null)) ] []
 
 abbrev pub unpacks : (count : ℕ) → List Mir.Statement
@@ -181,7 +181,7 @@ unpacks count =
 
 -- The generics are the result and the parameters. The locals are `self`, the tuple of arguments,
 -- the result, and then each argument.
-abbrev pub call_pointer : (trait : ℕ) (takes_reference : Bool) (arity : ℕ) → WithMethod
+abbrev pub call_pointer : (trait : ℕ) (takes_reference : Bol) (arity : ℕ) → WithMethod
 call_pointer trait takes_reference arity =
     let arguments =
       cond (eqb arity 0) (Mir.type_term Mir.unit)
@@ -206,7 +206,7 @@ call_pointer trait takes_reference arity =
 -- ## All of them
 
 -- `calls` has the traits of closures, and whether each one's method takes a reference.
-mod _ (most drop : ℕ) (calls : List (ℕ × Bool)) where
+mod _ (most drop : ℕ) (calls : List (ℕ × Bol)) where
   abbrev pub sizes : List ℕ
   sizes = from 1 most
 
@@ -215,7 +215,7 @@ mod _ (most drop : ℕ) (calls : List (ℕ × Bool)) where
 
   abbrev pub pointers : List WithMethod
   pointers =
-      flat_map (λ (call : ℕ × Bool). map (call_pointer call.0 call.1) (count_to (most + 1))) calls
+      flat_map (λ (call : ℕ × Bol). map (call_pointer call.0 call.1) (count_to (most + 1))) calls
 
   abbrev pub with_methods : List WithMethod
   with_methods = fixed ++ map (drop_tuple drop) sizes ++ pointers
@@ -261,14 +261,14 @@ mod _ (most drop : ℕ) (calls : List (ℕ × Bool)) where
 -- ## What lowering gives
 
 mod _ (world : World) (lang : LangItem → Option ℕ) where
-  abbrev pub takes_reference : (trait : ℕ) → Bool
+  abbrev pub takes_reference : (trait : ℕ) → Bol
   takes_reference trait =
       let receiver = bind (bind (world trait) as_trait) λ it.
         bind (bind (get_elem? it.methods 0) world) λ method. bind (type_of method.kind) λ ty.
           bind (get_elem? (children method.table ty) 1) λ first. Some (head method.table first) in
       elim receiver [ Some (Head.Reference _) ↦ true | _ ↦ false ]
 
-  abbrev pub calls : List (ℕ × Bool)
+  abbrev pub calls : List (ℕ × Bol)
   calls =
       map (λ trait. (trait, takes_reference trait))
         (filter_map lang [ LangItem.Fn, LangItem.FnMut, LangItem.FnOnce ])

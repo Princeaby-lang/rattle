@@ -18,8 +18,8 @@ from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use
     AreWithin, buffer_for, gathered, split_within
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Listing use
-    AreRooms, HasList, StartLow, WasListed, are_inside, are_rooms, list_param, marshals_count,
-    marshals_list, no_targets, rooms_are_filled, rooms_are_inside, start_low, were_sent
+    AreRoms, HasList, StartLow, WasListed, are_inside, are_roms, list_param, marshals_count,
+    marshals_list, no_targets, roms_are_filled, roms_are_inside, start_low, were_sent
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Perform use raises_harmlessly
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Phases use Caller
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Pieces use
@@ -40,7 +40,7 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleDenotation.Platform use SystemCall
 from RattleLanguage.Bytes use Range, range
 from RattleLanguage.Options use is_some
-from RattleLemmas.Proofs.Tests use by_equality
+from RattleLemmas.Profs.Tests use by_equality
 from RattleLinux.SystemCalls use call_name, linux_calls
 from RattleLinux.Vectored use has_used, sizes_in
 from RattleLists.Cases use by_test
@@ -72,9 +72,9 @@ from X86User.Machine.AddressSpace use Buffer
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
 from X86User.Machine.KernelProg use KernelReq
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use drop, get_or, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.Option
 from std.Option use Option, some
@@ -84,7 +84,7 @@ from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 pub record ListCall : Type 0 where
   pub call : Sysno
   pub name : String
-  pub needs : FdNeed × Bool  -- what the model asks of the descriptor
+  pub needs : FdNeed × Bol  -- what the model asks of the descriptor
   pub raises : List Raise
   pub fds : FdUse
   pub meaning : SystemCall
@@ -92,7 +92,7 @@ pub record ListCall : Type 0 where
   pub params : List Param
   pub words : List U64
 
-abbrev pub ShowsList : (word : ℕ → U64) (fills : Bool) → ListCall → Type 0
+abbrev pub ShowsList : (word : ℕ → U64) (fills : Bol) → ListCall → Type 0
 ShowsList word fills it =
     (parts : List Range) (sent : List (List ℕ))
     → length parts ≡ toNat (word 2)
@@ -102,7 +102,7 @@ ShowsList word fills it =
         (record { name = it.name; arguments = arguments; sent = sent })
         (record { name = it.extras.name; arguments = drop it.extras.hidden arguments; sent = sent })
 
-pub record IsListCall (word : ℕ → U64) (fills : Bool) (it : ListCall) (old : ℕ → ℕ)
+pub record IsListCall (word : ℕ → U64) (fills : Bol) (it : ListCall) (old : ℕ → ℕ)
     (later_args : List Marshalled) : Type 0 where
   pub has_name : (arguments : List ℕ) → call_name (Sysno.number it.call) arguments ≡ some it.name
   pub has_list : takes_list it.name ≡ true
@@ -111,7 +111,7 @@ pub record IsListCall (word : ℕ → U64) (fills : Bool) (it : ListCall) (old :
   pub is_shown : ShowsList word fills it
   pub sends_no_signal : List.contains it.raises Raise.sent ≡ false
   pub suits :
-      (arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bool)
+      (arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bol)
       (args : List Marshalled)
       → Suits
           (record { name = it.extras.name; arguments = arguments; sent = sent })
@@ -119,7 +119,7 @@ pub record IsListCall (word : ℕ → U64) (fills : Bool) (it : ListCall) (old :
   pub has_options : map as_number (sent_args later_args) ≡ it.extras.options
   pub has_sent : sent_in (sent_args later_args) [] ≡ read_from old it.extras.sent
   pub is_ordinary : List.all (sent_args later_args) is_ordinary_arg ≡ true
-  pub rooms : AreRooms (targets_in later_args) (cond fills it.extras.filled [])
+  pub roms : AreRoms (targets_in later_args) (cond fills it.extras.filled [])
 
 -- What a thread in the call can tell of its buffers' pages.
 pub record HasPages (kernel : State) (wants : Transfer) : Type 0 where
@@ -158,23 +158,23 @@ mod _ (word : ℕ → U64) (it : ListCall) where
   abbrev pub list_words : List U64
   list_words = Param-truncate (word 0) Param.int ∷ word 1 ∷ word 2 ∷ it.words
 
-  abbrev pub list_row : (fills : Bool) → Signature
+  abbrev pub list_row : (fills : Bol) → Signature
   list_row fills =
       model_row it.call Result.wide
         (Param.descriptor it.needs.0 it.needs.1 ∷ list_param fills ∷ Param.iovcnt 1 ∷ it.params)
         Locking.always it.raises it.fds
 
-  abbrev any_result : U64 → Bool
+  abbrev any_result : U64 → Bol
   any_result result = Result-allows list_words result Result.wide
 
   abbrev first_item : Buffer
   first_item = buffer_for AccessKind.read (word 1) (16 * Init.min 1 (number_at 2))
 
-  abbrev pub others_fault : State → Bool
+  abbrev pub others_fault : State → Bol
   others_fault kernel =
       List.any (List.zip it.params it.words) (State-argMustFault kernel list_words)
 
-  checks_first : (fills : Bool) (kernel : State)
+  checks_first : (fills : Bol) (kernel : State)
       → let faults = MmState-bufferMustFault kernel.mm first_item in
         List.any
           (List.zip (list_row fills).params list_words)
@@ -184,17 +184,17 @@ mod _ (word : ℕ → U64) (it : ListCall) where
   checks_first true _ = refl
   checks_first false _ = refl
 
-  pub record IsSent (fills : Bool) (parts whole : List Range) : Type 0 where
+  pub record IsSent (fills : Bol) (parts whole : List Range) : Type 0 where
     pub header : AreWithin it.extras.header whole
     pub list : AreWithin [ range (number_at 1) (16 * number_at 2) ] whole
     pub buffers : AreWithin (cond fills [] parts) whole
     pub others : AreWithin it.extras.sent whole
 
-  pub is_sent : (fills : Bool) (parts : List Range)
+  pub is_sent : (fills : Bol) (parts : List Range)
       → IsSent fills parts (transfer_over fills it.extras number_at parts).sent
   is_sent fills parts =
       let whole = (transfer_over fills it.extras number_at parts).sent in
-      let list = λ (is_empty : Bool). cond is_empty [] [ range (number_at 1) (16 * number_at 2) ] in
+      let list = λ (is_empty : Bol). cond is_empty [] [ range (number_at 1) (16 * number_at 2) ] in
       let halves =
         both_within (loaded_by it.extras number_at) (cond fills [] parts ++ it.extras.sent) whole
           λ _ inside. inside in
@@ -220,7 +220,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
         ∷ Marshalled-plain (Arg.input sizes)
         ∷ later_args
 
-    record IsRequest (fills : Bool) (parts : List Range) (args : List Marshalled) : Type 0 where
+    record IsRequest (fills : Bol) (parts : List Range) (args : List Marshalled) : Type 0 where
       is_shown :
           length sizes / 8 ∷ words_in (length sizes / 8) sizes ≡ number_at 2 ∷ sizes_of parts
           → (request_with_list "" (sent_args args)).sent
@@ -230,21 +230,21 @@ mod _ (word : ℕ → U64) (it : ListCall) where
           ≡ List.all (sent_args later_args) is_ordinary_arg
       inside : AreInside (cond fills (parts ++ it.extras.filled) []) (Marshal.outputs args)
 
-    is_request : {fills : Bool} {parts : List Range} {list : Marshalled}
+    is_request : {fills : Bol} {parts : List Range} {list : Marshalled}
         → WasListed old fills parts list
-        → AreRooms (targets_in later_args) (cond fills it.extras.filled [])
+        → AreRoms (targets_in later_args) (cond fills it.extras.filled [])
         → StartLow parts
         → AreLow (cond fills (parts ++ it.extras.filled) [])
         → IsRequest fills parts (args_with list)
     unfolding Marshal.outputs
-    is_request (were_sent items contents were_read) rooms _ _ = record {
+    is_request (were_sent items contents were_read) roms _ _ = record {
       is_shown = λ has_sizes. ap (◌++ sent_in (sent_args later_args) []) (
           ap₂ pieces (ap (drop 1) has_sizes) (numbers_of_joined contents ∙ ap flatten were_read)
           ∙ splits_again old (as_ranges AccessKind.read items));
       is_ordinary = refl;
-      inside = rw (no_targets rooms) tt;
+      inside = rw (no_targets roms) tt;
     }
-    is_request (are_rooms items) rooms start_low are_low =
+    is_request (are_roms items) roms start_low are_low =
         let filled = as_ranges AccessKind.write items ++ it.extras.filled in
         let within =
           both_within (as_ranges AccessKind.write items) it.extras.filled filled
@@ -254,13 +254,13 @@ mod _ (word : ℕ → U64) (it : ListCall) where
           is_ordinary = refl;
           inside =
               are_inside filled items _ start_low within.0
-                (rooms_are_inside filled rooms are_low within.1);
+                (roms_are_inside filled roms are_low within.1);
         }
 
     abbrev received_by : List Range → SyscallReply → List (List ℕ)
     received_by parts given = in_pieces (sizes_of parts) (map numbers given.outputs)
 
-    record IsAnswer (fills : Bool) (parts : List Range) (args : List Marshalled)
+    record IsAnswer (fills : Bol) (parts : List Range) (args : List Marshalled)
         (given : SyscallReply) : Type 0 where
       is_empty : fills ≡ false → map numbers given.outputs ≡ []
       fits :
@@ -280,9 +280,9 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                     (read_from old (cond fills [] parts) ++ read_from old it.extras.sent))
                 ≡ true)
 
-    is_answer : {fills : Bool} {parts : List Range} {list : Marshalled} (allowed : U64 → Bool)
+    is_answer : {fills : Bol} {parts : List Range} {list : Marshalled} (allowed : U64 → Bol)
         → WasListed old fills parts list
-        → AreRooms (targets_in later_args) (cond fills it.extras.filled [])
+        → AreRoms (targets_in later_args) (cond fills it.extras.filled [])
         → (result : U64) (written : List (List Byte)) (signal : Option Signo)
         → let given : SyscallReply = record {
           result = result;
@@ -292,13 +292,13 @@ mod _ (word : ℕ → U64) (it : ListCall) where
           wellFormedReply allowed (args_with list) given ≡ true
           → IsAnswer fills parts (args_with list) given
     unfolding wellFormedReply OutBuffer-fits
-    is_answer _ (were_sent items _ _) rooms result [] _ holds =
+    is_answer _ (were_sent items _ _) roms result [] _ holds =
         let parts = as_ranges AccessKind.read items in
         let others = read_from old it.extras.sent in
         record {
           is_empty = λ _. refl;
           fits = refl;
-          is_stored = λ _. rw (no_targets rooms);
+          is_stored = λ _. rw (no_targets roms);
           counts = λ succeeds.
               let is_few : toNat result ≤ total_of parts =
                 grind_qf only (holds, succeeds, has_total (as_buffers AccessKind.read items)) in
@@ -308,13 +308,13 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                   ∙ pieces_are_used others (toNat result) parts _ is_few
                       (omega only (is_few, length_of_all old parts)));
         }
-    is_answer _ (were_sent _ _ _) rooms _ (_ ∷ _) _ holds =
-        absurd (grind_qf only (rw (no_targets rooms) at holds))
-    is_answer _ (are_rooms items) rooms result (bytes ∷ written) _ holds =
+    is_answer _ (were_sent _ _ _) roms _ (_ ∷ _) _ holds =
+        absurd (grind_qf only (rw (no_targets roms) at holds))
+    is_answer _ (are_roms items) roms result (bytes ∷ written) _ holds =
         let buffers = as_buffers AccessKind.write items in
         let parts = as_ranges AccessKind.write items in
         let others = map numbers written in
-        let later = rooms_are_filled result rooms written (grind_qf only holds) in
+        let later = roms_are_filled result roms written (grind_qf only holds) in
         record {
           is_empty = λ never. absurd (false≢true (sym never));
           fits =
@@ -330,11 +330,11 @@ mod _ (word : ℕ → U64) (it : ListCall) where
               (is_few.0,
                 pieces_are_used others (toNat result) parts (numbers bytes) is_few.0 is_few.1);
         }
-    is_answer _ (are_rooms _) _ _ [] _ holds = absurd (grind_qf only holds)
+    is_answer _ (are_roms _) _ _ [] _ holds = absurd (grind_qf only holds)
 
   -- ## The call
 
-  mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fills : Bool)
+  mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (fills : Bol)
       (old : ℕ → ℕ) where
     abbrev the_parts : List Range
     the_parts = listed old (number_at 2) (number_at 1)
@@ -395,7 +395,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
 
       is_marshaled :
           {list : Marshalled} (sizes : List Byte) (later_args : List Marshalled)
-          (pins : List Buffer) (allowed : U64 → Bool)
+          (pins : List Buffer) (allowed : U64 → Bol)
           → IsListCall word fills it old later_args
           → WasListed old fills the_parts list
           → length sizes / 8 ∷ words_in (length sizes / 8) sizes ≡ number_at 2 ∷ sizes_of the_parts
@@ -408,9 +408,9 @@ mod _ (word : ℕ → U64) (it : ListCall) where
       is_marshaled {list} sizes later_args pins allowed row was_listed has_sizes =
           let args = args_with old sizes later_args list in
           let request =
-            is_request old sizes later_args was_listed row.rooms parts_start_low filled_is_low in
+            is_request old sizes later_args was_listed row.roms parts_start_low filled_is_low in
           let answer = λ (given : SyscallReply).
-            is_answer old sizes later_args allowed was_listed row.rooms given.result given.outputs
+            is_answer old sizes later_args allowed was_listed row.roms given.result given.outputs
               given.signal in
           let has_name = row.has_name (map as_number (sent_args args)) in
           let is_name = ap (λ found. Option.get_or found "") has_name in
@@ -426,7 +426,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
             request.is_shown has_sizes
             ∙ ap (read_from old (cond fills [] the_parts) ++◌) row.has_sent
             ∙ sym shown in
-          let named = λ (has_list : Bool) (name : String).
+          let named = λ (has_list : Bol) (name : String).
             cond has_list (request_with_list name (sent_args args))
               (request_named name (sent_args args)) in
           let asked = request_for wanted (sent_from old wanted) in
@@ -472,8 +472,8 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                                 total_is_small the_parts parts_are_low),
                             (λ i. uses (are_last i) (shown i) (toNat given.result)) ∙ is_used)),
                     (answer given holds).fits);
-            on_reply = λ otherwise mood is_drained before given _ is_usual holds is_silent.
-                stores_all setup (asker pins) args given otherwise mood is_drained before _ is_usual
+            on_reply = λ otherwise mod is_drained before given _ is_usual holds is_silent.
+                stores_all setup (asker pins) args given otherwise mod is_drained before _ is_usual
                   is_silent request.inside
                   ((answer given holds).is_stored before
                     ∙ ap (λ received. filled_with wanted.filled received before)
@@ -503,7 +503,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                 (marshalArg list_words))
               (gathered setup (list_caller []) old pins)
       unfolding Signature-invoke mapM fillingFreed unpinReads
-      invokes_with_list is_loose marshals_others first =
+      invokes_with_list is_lose marshals_others first =
           let own = list_row fills in
           let caller = list_caller [] in
           let has : HasList setup caller old (Param-truncate (word 0) Param.int) (word 1) (word 2)
@@ -527,7 +527,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                                 marshals_others _ more λ later_args others row.
                                   let args = args_with old sizes later_args list in
                                   let request =
-                                    is_request old sizes later_args was_listed row.rooms
+                                    is_request old sizes later_args was_listed row.roms
                                       parts_start_low filled_is_low in
                                   let inside = request.inside in
                                   let fits = λ (refusals : List ℕ) (result : U64).
@@ -540,7 +540,7 @@ mod _ (word : ℕ → U64) (it : ListCall) where
                                     let asked = request_for wanted (sent_from old wanted) in
                                     wp_weaken
                                       (wp_on_table (list_caller last) own kernel list_words
-                                        (fits refusals) args is_loose marshaled.is_traced
+                                        (fits refusals) args is_lose marshaled.is_traced
                                         (subst
                                           (λ same.
                                             Suits same list_words (fits refusals) args it.fds)

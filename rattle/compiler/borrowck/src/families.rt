@@ -13,7 +13,7 @@ pub mod projections;
 
 ghost {
   from Rattle.borrowck.specs.Ids.Tables use
-    Grows, HasEvidence, HasOrigin, HasRoom, HasValue, IsArgument, IsInstance, IsSource, role_in,
+    Grows, HasEvidence, HasOrigin, HasRom, HasValue, IsArgument, IsInstance, IsSource, role_in,
     world
 };
 ghost {
@@ -69,9 +69,9 @@ pub enum Clauses {
 pub struct Binding {
     /// Its lifetimes, its value's, and then its type arguments'.
     regions: Regions,
-    is_for_all: bool,
+    is_for_all: bol,
     /// Whether its value has one of those lifetimes under a binder of its own.
-    has_binder: bool,
+    has_binder: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -80,7 +80,7 @@ pub struct Families {
     depth: u32,
     fuel: u32,
     /// Whether any of those is named under a `for<..>` that hasn't been opened.
-    is_under_binder: bool,
+    is_under_binder: bol,
 
     pub clauses: Clauses,
 }
@@ -268,7 +268,7 @@ fn family_source(
     requires shows { Shows relations.old.tables whole (Some family.outer.now.path.id) }
     requires own { IsInstance relations.old.tables own × EndsWith instance own family }
     requires family { IsFamilyOf (reach scope.now) family }
-    requires room { IsApplied relations.old.tables instance family }
+    requires rom { IsApplied relations.old.tables instance family }
     ensures grows { Grows relations.old.tables relations.new.tables }
     ensures valid { IsSource relations.new.tables result }
     ensures complete {
@@ -299,10 +299,10 @@ fn family_source(
         ),
         Source::Applied {
             origin,
-            root,
+            rot,
             arguments,
         } => opaque_family(
-            relations, scope, family, instance, own, origin, root, arguments,
+            relations, scope, family, instance, own, origin, rot, arguments,
         ),
         _ => Source::Other,
     }
@@ -340,13 +340,13 @@ fn hidden_instance(
     requires of_impl { IsInstance relations.old.tables of_impl }
     requires own { IsInstance relations.old.tables own }
     requires outer { IsImpl (reach scope.now) outer }
-    requires room {
-        HasRoom of_impl (parameters_of (seen scope.now) outer) (lifetimes_of (seen scope.now) outer)
+    requires rom {
+        HasRom of_impl (parameters_of (seen scope.now) outer) (lifetimes_of (seen scope.now) outer)
     }
     ensures grows { Grows relations.old.tables relations.new.tables }
     ensures valid { IsInstance relations.new.tables result }
-    ensures room {
-        HasRoom result
+    ensures rom {
+        HasRom result
           (parameters_of (seen scope.now) outer + (own.arguments.end - own.arguments.start))
           (lifetimes_of (seen scope.now) outer + (own.lifetimes.end - own.lifetimes.start))
     }
@@ -374,7 +374,7 @@ fn hidden_instance(
 }
 
 /// The solver never sees the types in a family's own lifetime bounds, so one may be defined by itself.
-fn take_fuel(relations: &mut Relations, limits: &EffortConfig) -> bool
+fn take_fuel(relations: &mut Relations, limits: &EffortConfig) -> bol
     ensures grows { Grows relations.old.tables relations.new.tables }
     ensures depth { IsTrue result → relations.old.families.depth + 1 < 2 ^ 32 }
 {
@@ -428,7 +428,7 @@ fn type_count(scope: &Scope<'_>, typed: Option<Ty>) -> usize
 }
 
 /// Whether a child of a bound with this head is a binding of a witness, and not of a type.
-pub fn fixes_witness(scope: &Scope<'_>, home: Home<'_>, bound: Head, child: Ty) -> bool
+pub fn fixes_witness(scope: &Scope<'_>, home: Home<'_>, bound: Head, child: Ty) -> bol
     requires known { KnowsHead (reach scope.now) bound }
     requires has { Has home.table.now child }
     ensures {
@@ -458,7 +458,7 @@ pub fn fixes_witness(scope: &Scope<'_>, home: Home<'_>, bound: Head, child: Ty) 
     false
 }
 
-pub fn fixes_any_witness(scope: &Scope<'_>, bound: Ty) -> bool
+pub fn fixes_any_witness(scope: &Scope<'_>, bound: Ty) -> bol
     requires { Has scope.now.table.now bound }
 {
     let home = scope.home();
@@ -471,7 +471,7 @@ pub fn fixes_any_witness(scope: &Scope<'_>, bound: Ty) -> bool
     false
 }
 
-fn has_parameter_under_binder(table: &Table, ty: Ty) -> bool
+fn has_parameter_under_binder(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     let mut walk = Preorder::new((ty, false));
@@ -486,7 +486,7 @@ fn has_parameter_under_binder(table: &Table, ty: Ty) -> bool
 }
 
 /// Whether a function type or a bound in it mentions a lifetime that is bound around it.
-fn has_lifetime_under_binder(table: &Table, ty: Ty) -> bool
+fn has_lifetime_under_binder(table: &Table, ty: Ty) -> bol
     requires has { Has table.now ty }
     requires small { ty.index ≤ 4294967295 }
 {

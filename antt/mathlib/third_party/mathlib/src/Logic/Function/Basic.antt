@@ -65,21 +65,21 @@ from mathlib.Prelude.Base use
     fun_ext⁻, funext_iff, heq_of_eq, iff_by, in_all, in_all₃, in_and, in_eq, in_ex, in_exists,
     in_not, in_refl, in_true, logicᵖ, none, nonempty_elim, obtain, of_true, or_elim, or_inl, or_inr,
     out_and, out_eq, out_false, out_not, propext, refl, some, subst, suppose_not, sym, transport,
-    transport-transport⁻¹, transport⁻¹, true, Π_coded', Π_proof_encodes, Ω, ↔_symm, ∀ᵖ, ∃, ∃ᵖ,
+    transport-transport⁻¹, transport⁻¹, true, Π_coded', Π_prof_encodes, Ω, ↔_symm, ∀ᵖ, ∃, ∃ᵖ,
     ∃ᵖ_intro, ∃₂, ∃₃, ∥∥₁_congr, ∥∥₁_map, ∨_congr, ⊤ᵖ, ⊥ᵖ, ¬ᵖ◌, ◌<ᵖ◌, ◌>ᵖ◌, ◌→ᵖ◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌,
     ◌∙◌, ◌∧ᵖ◌, ◌∨₁◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌, ◌≤ᵖ◌, ◌≥ᵖ◌, ◌≭◌, ◌⟺◌, ◌⬝₀, ◌⬝₁, ◌⬝◌, ⟨◌⟩
 from std.Logic use ◌≢◌
 use std.Logic.Iff
 pub mod Bijective where
   pub from mathlib.Logic.Function.Defs.Bijective use fold
-pub mod Bool where
-  pub from mathlib.Core.Prelude.Bool use not
-  pub from mathlib.Core.SimpLemmas.Bool use not-not
+pub mod Bol where
+  pub from mathlib.Core.Prelude.Bol use not
+  pub from mathlib.Core.SimpLemmas.Bol use not-not
 mod Classical where
   pub from mathlib.Base.Primitives.Classical use choice
   pub from mathlib.Basic.Logic.Basic.Classical use dec_eq
   pub from mathlib.Basic.Nonempty.Classical use arbitrary
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec, prop_decidable
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec, prop_decidable
 mod Eq where
   pub from mathlib.Base.Primitives.Eq use ndrec, rec
   pub from mathlib.Core.Prelude.Eq use rec_on
@@ -138,7 +138,7 @@ pub mod Std where
 pub mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use comp, fold, «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Prelude use dite
   pub from mathlib.Core.PropLemmas use ite-not
 
@@ -523,7 +523,7 @@ pub mod Injective where
       {f : Subtype p → β} {f' : Subtype (λ (a : α). ¬ᵖ p a) → β} (hf : Injective f)
       (hf' : Injective f')
       (im_disj : (x x' : α) (hx : El (p x)) (hx' : ¬ El (p x')) → f (x, hx) ≢ f' (x', in_not hx'))
-      → Injective λ (x : α). Root.dite (p x) (λ h. f (x, h)) λ h. f' (x, h)
+      → Injective λ (x : α). Rot.dite (p x) (λ h. f (x, h)) λ h. f' (x, h)
   dite {α} p {f} {f'} hf hf' im_disj = fold λ x y h. out_eq (
       by_em (El (p x))
         (λ hx.
@@ -535,12 +535,12 @@ pub mod Injective where
             λ ny. in_eq (ap (λ s. s.0) (Injective.unfold hf' _ _ (sym (dn' x nx) ∙ h ∙ dn' y ny))))
     where
       dp' : (x : α) (hx : El (p x))
-          → Root.dite (p x) (λ h. f ⟮ x ， h ⟯) (λ h. f' ⟮ x ， h ⟯) ≡ f ⟮ x ， hx ⟯
+          → Rot.dite (p x) (λ h. f ⟮ x ， h ⟯) (λ h. f' ⟮ x ， h ⟯) ≡ f ⟮ x ， hx ⟯
       dp' x hx =
           Grind.dite-cond-eq-true' {dc = infer_instance} (propext (λ _. in_true, λ _. hx)) refl
 
       dn' : (x : α) (nx : ¬ El (p x))
-          → Root.dite (p x) (λ h. f ⟮ x ， h ⟯) (λ h. f' ⟮ x ， h ⟯) ≡ f' ⟮ x ， in_not nx ⟯
+          → Rot.dite (p x) (λ h. f ⟮ x ， h ⟯) (λ h. f' ⟮ x ， h ⟯) ≡ f' ⟮ x ， in_not nx ⟯
       dn' x nx =
           Grind.dite-cond-eq-false' {dc = infer_instance}
             (propext (λ e. absurd (nx e), λ e. absurd (out_false e))) refl
@@ -590,7 +590,7 @@ pub mod Function where
       → DecidableEq ((hp : El p) → α hp)
   decidable_eq_pfun p α = λ x x'.
       decidable_of_iff (∀ᵖ λ (hp : El p). x hp ≡ᵖ x' hp)
-        (↔_symm (iff_by (eqv ⦃b = Π_proof_encodes⦄ (funext_iff {f = x} {g = x'}))))
+        (↔_symm (iff_by (eqv ⦃b = Π_prof_encodes⦄ (funext_iff {f = x} {g = x'}))))
         ⦃da = forall_prop_decidable λ hp. x hp ≡ᵖ x' hp⦄
 
 pub from Function use decidable_eq_pfun as Function-decidable_eq_pfun
@@ -972,7 +972,7 @@ pub mod Function where
   -- a given injective function `f`.
   unfoldable pub partial_inv {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} (f : α → β) (b : β) → Option α
-  partial_inv {α} f b = diteᶜ (∃ᵖ λ (a : α). f a ≡ᵖ b) (λ h. some (Classical.choose h)) λ _. none
+  partial_inv {α} f b = diteᶜ (∃ᵖ λ (a : α). f a ≡ᵖ b) (λ h. some (Classical.chose h)) λ _. none
 
 pub mod Injective where
   pub is_partial_inv {ℓ κ} :
@@ -983,15 +983,15 @@ pub mod Injective where
       (λ h.
           by_em (∃ λ (a : α). f a ≡ x')
             (λ h'.
-              let h'' : Classical.choose (enc h') ≡ x = cc only (rw (dite-eq_left (enc h')) at h) in
-              rw (← h'') (dec (Classical.choose_spec (enc h'))))
+              let h'' : Classical.chose (enc h') ≡ x = cc only (rw (dite-eq_left (enc h')) at h) in
+              rw (← h'') (dec (Classical.chose_spec (enc h'))))
             λ h'. cc only (rw (dite-eq_right λ x. h' (dec x)) at h),
         λ e.
           rw (← e)
             let h : ∃ λ (a' : α). f a' ≡ f x = ∣ (x, refl) ∣₁ in
               rw (dite-eq_left (enc h),
-                Injective.unfold I (Classical.choose (enc h)) x
-                  (dec (Classical.choose_spec (enc h)))))
+                Injective.unfold I (Classical.chose (enc h)) x
+                  (dec (Classical.chose_spec (enc h)))))
 
 pub mod Function where
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} where
@@ -1002,13 +1002,13 @@ pub mod Function where
     -- The inverse of a function (which is a left inverse if `f` is injective
     -- and a right inverse if `f` is surjective).
     unfoldable pub inv_fun : ⦃neα : Nonempty α⦄ (f : α → β) → β → α
-    inv_fun f a = diteᶜ (∃ᵖ λ (x : α). f x ≡ᵖ a) Exists.choose λ _. Classical.arbitrary α
+    inv_fun f a = diteᶜ (∃ᵖ λ (x : α). f x ≡ᵖ a) Exists.chose λ _. Classical.arbitrary α
 
     pub inv_fun-eq :
         ⦃cβ : Coded β⦄ ⦃neα : Nonempty α⦄ {f : α → β} {b : β} (h : ∃ λ (a : α). f a ≡ b)
         → f (inv_fun f b) ≡ b
     unfolding inv_fun
-    inv_fun-eq {f} {b} h = rw (dite-eq_left hc) (out_eq (Exists.choose_spec (in_exists P)))
+    inv_fun-eq {f} {b} h = rw (dite-eq_left hc) (out_eq (Exists.chose_spec (in_exists P)))
       where
         P : ∥ ((a : α) × El (f a ≡ᵖ b)) ∥₁
         P = ∥∥₁_map h λ (a, e). (a, in_eq e)
@@ -1025,7 +1025,7 @@ pub mod Function where
         → inv_fun f b ≡ Classical.choice neα
     unfolding inv_fun
     inv_fun-neg h =
-        dite-eq_right (λ z. h (dec z)) {t = Exists.choose} {e = λ _. Classical.arbitrary α}
+        dite-eq_right (λ z. h (dec z)) {t = Exists.chose} {e = λ _. Classical.arbitrary α}
 
     pub inv_fun-eq_of_Injective_of_RightInverse :
         ⦃cβ : Coded β⦄ ⦃neα : Nonempty α⦄ {f : α → β} {g : β → α} (hf : Injective f)
@@ -1077,11 +1077,11 @@ pub mod Function where
     -- `α` to be inhabited.)
     unfoldable pub surj_inv : {f : α → β} (h : Surjective f) (b : β) → α
     unfolding Surjectiveᵖ
-    surj_inv h b = Classical.choose (h ⬝ b)
+    surj_inv h b = Classical.chose (h ⬝ b)
 
     pub surj_inv-eq : ⦃cβ : Coded β⦄ {f : α → β} (h : Surjective f) (b : β) → f (surj_inv h b) ≡ b
     unfolding surj_inv Surjectiveᵖ
-    surj_inv-eq h b = out_eq (Classical.choose_spec (h ⬝ b))
+    surj_inv-eq h b = out_eq (Classical.chose_spec (h ⬝ b))
 
     pub comp-surj_inv : ⦃cβ : Coded β⦄ {f : α → β} (hf : Surjective f) → f ∘ surj_inv hf ≡ id
     comp-surj_inv hf = grind (surj_inv-eq, funextˢ⁰)
@@ -1565,7 +1565,7 @@ pub mod Function where
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} {γ : Type μ} (f : α → β) (g : α → γ) (j : β → γ)
       → β
       → γ
-  extend {α} f g j a = diteᶜ (∃ᵖ λ (a' : α). f a' ≡ᵖ a) (λ h. g (Classical.choose h)) λ _. j a
+  extend {α} f g j a = diteᶜ (∃ᵖ λ (a' : α). f a' ≡ᵖ a) (λ h. g (Classical.chose h)) λ _. j a
 
   mod _ {ℓ κ μ} {α : Type ℓ} {β : Type κ} {γ : Type μ} (g : α → γ) (f : α → β) where
     unfoldable pub FactorsThroughᵖ : Ω
@@ -1578,7 +1578,7 @@ pub mod Function where
   pub extend_def {ℓ κ μ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {γ : Type μ} ⦃cγ : Coded γ⦄
       (f : α → β) (g : α → γ) (e' : β → γ) (b : β) ⦃dαf : Decidable (∃ᵖ λ (a : α). f a ≡ᵖ b)⦄
-      → extend f g e' b ≡ dite (∃ᵖ λ (a : α). f a ≡ᵖ b) (λ h. g (Classical.choose h)) λ _. e' b
+      → extend f g e' b ≡ dite (∃ᵖ λ (a : α). f a ≡ᵖ b) (λ h. g (Classical.chose h)) λ _. e' b
   unfolding extend
   extend_def f g e' b =
       dite_congr {db = Classical.prop_decidable (∃ᵖ λ a. f a ≡ᵖ b)} refl (λ _. refl) λ _. refl
@@ -1618,7 +1618,7 @@ pub mod Function where
           let hc : El (∃ᵖ λ (a' : α). f a' ≡ᵖ f a) = enc (exists_apply_eq_apply f a) in
           rw (dite-eq_left hc) (
             «unfold» hf _ a (
-              out_eq (Classical.choose_spec (in_exists
+              out_eq (Classical.chose_spec (in_exists
                 (∥∥₁_map (exists_apply_eq_apply f a) λ (x, hx). (x, in_eq hx))))))
 
 pub mod Injective where
@@ -1903,7 +1903,7 @@ Involutiveᵖ {α} f = code_of ((x : α) → f (f x) ≡ x)
 abbrev pub Involutive {ℓ} : {α : Type ℓ} (f : α → α) → Type 0
 Involutive f = El (Involutiveᵖ f)
 
-pub mod Bool where
+pub mod Bol where
   pub Involutive-not : Involutive not
   unfolding Involutiveᵖ
   Involutive-not = of_true (simp (not-not, logicᵖ))
@@ -1945,7 +1945,7 @@ pub mod Involutive where
     -- Involuting an `ite` of an involuted value `x : α` negates the `Ω` condition in the `ite`.
     pub ite-not :
         (P : Ω) ⦃dP : Decidable P⦄ (x : α) → f (if P then x else f x) ≡ (if ¬ᵖ P then x else f x)
-    ite-not P x = rw (apply_ite f P, «unfold» x, Root.ite-not P)
+    ite-not P x = rw (apply_ite f P, «unfold» x, Rot.ite-not P)
 
     -- An involution commutes across an equality. Compare to `Injective.eq_iff`.
     pub eq_iff : {x y : α} → f x ≡ y ↔ x ≡ f y
@@ -2036,7 +2036,7 @@ pub mod Function where
       eq_iff hf {a₁} {a₂} {b₁} {b₂} = («unfold» hf a₁ a₂ b₁ b₂, λ (p, q). ap₂ f p q)
 
   -- `sometimes f` evaluates to some value of `f`, if it exists. This function is especially
-  -- interesting in the case where `α` is the type of proofs of a proposition, in which case `f` is
+  -- interesting in the case where `α` is the type of profs of a proposition, in which case `f` is
   -- necessarily a constant function, so that `sometimes f ≡ f a` for all `a`.
   unfoldable pub sometimes {ℓ κ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃neβ : Nonempty β⦄ (f : α → β) → β
@@ -2061,9 +2061,9 @@ mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Code
       → ((a : α) → ∃! λ (b : β). r a b) ↔ ∃ λ (f : α → β). (a : α) (b : β) → El (r a b) ↔ f a ≡ b
   unfolding ExistsUniqueᵖ
   forall_ExistsUnique_iff {r} =
-      (λ h. ∣ (λ a. Exists.choose (h a),
-          λ a b. (λ hr. sym (dec (Exists.choose_spec (h a) ⬝₁ ⬝ b ⬝ hr)),
-            λ h'. subst (λ b. El (r a b)) h' (Exists.choose_spec (h a) ⬝₀))) ∣₁,
+      (λ h. ∣ (λ a. Exists.chose (h a),
+          λ a b. (λ hr. sym (dec (Exists.chose_spec (h a) ⬝₁ ⬝ b ⬝ hr)),
+            λ h'. subst (λ b. El (r a b)) h' (Exists.chose_spec (h a) ⬝₀))) ∣₁,
         λ a. obtain a λ _ hf a. simp (λ (b : β). eqv (hf a b)) ExistsUnique.eq')
 
   -- A relation `r : α → β → Ω` is "function-like"

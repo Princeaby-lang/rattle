@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Lists functions' proofs. A crate's go in batches, since antt allows a definition only so many steps.
+//! Lists functions' profs. A crate's go in batches, since antt allows a definition only so many steps.
 
-use super::{at_all_picked, at_each_setting, crate_proofs, ranked_proofs, stubs};
+use super::{at_all_picked, at_each_setting, crate_profs, ranked_profs, stubs};
 use crate::instances::{Own, as_linked};
 use crate::select::Selected;
 use crate::verdict::staged::list_type;
@@ -15,7 +15,7 @@ use statements::list;
 
 const PROOFS_IN_A_BATCH: usize = 128;
 
-/// What every proof in a crate's theorem is under.
+/// What every prof in a crate's theorem is under.
 #[derive(Clone, Copy)]
 pub struct Batches<'p> {
     pub library: &'p ItemPath,
@@ -31,12 +31,12 @@ impl Batches<'_> {
         self,
         plan: &Plan<'_>,
         name: &str,
-        mut proofs: Vec<Term>,
+        mut profs: Vec<Term>,
         generated: &mut Module,
     ) -> Term {
         let (mut batch, mut later, mut count) = (Vec::new(), quote::nil(), 0usize);
-        while let Some(proof) = proofs.pop() {
-            batch.push(proof);
+        while let Some(prof) = profs.pop() {
+            batch.push(prof);
             count = count.saturating_add(1);
             if count % PROOFS_IN_A_BATCH == 0 {
                 let full = onto(&mut batch, quote::nil());
@@ -65,9 +65,9 @@ fn onto(backward: &mut Vec<Term>, mut list: Term) -> Term {
     list
 }
 
-/// Defines `proofs`, which has those of a whole crate.
+/// Defines `profs`, which has those of a whole crate.
 #[never_panics]
-pub fn define_proofs(
+pub fn define_profs(
     plan: &Plan<'_>,
     batches: Batches<'_>,
     selected: &Selected<'_, '_>,
@@ -79,18 +79,18 @@ pub fn define_proofs(
     let functions = batches.list(plan, "functions", first, generated);
     let more_specs = batches.list(plan, "more_specs", more, generated);
     let ranked = (functions, more_specs, height);
-    let all = crate_proofs(plan, library, selected, instances, depth, ranked);
+    let all = crate_profs(plan, library, selected, instances, depth, ranked);
     generated.define(
-        "proofs",
-        plan.for_any(batches.imported, linking("CrateProofs")),
+        "profs",
+        plan.for_any(batches.imported, linking("CrateProfs")),
         at_all_picked(plan, library, batches.opaque, all),
         None,
     );
 }
 
-/// The logic's `CrateProofs` for a few items.
+/// The logic's `CrateProfs` for a few items.
 #[never_panics]
-pub fn proofs(
+pub fn profs(
     plan: &Plan<'_>,
     library: &ItemPath,
     selected: &Selected<'_, '_>,
@@ -99,7 +99,7 @@ pub fn proofs(
 ) -> Term {
     let (first, more, height) = ranked_functions(plan, selected, instances, depth);
     let ranked = (list(first), list(more), height);
-    crate_proofs(plan, library, selected, instances, depth, ranked)
+    crate_profs(plan, library, selected, instances, depth, ranked)
 }
 
 /// Each function's first `RankedFunction`, all the others, and a number above every rank.
@@ -117,14 +117,14 @@ fn ranked_functions(
         height = height.max(function.rank().saturating_add(1));
 
         let mut all = if stubs::has_stub(plan.items(), &selected.mir, id) {
-            let proof = at_each_setting(function.cite(Library::Stubs, ""), depth);
-            vec![stubs::ranked(it).apply(proof)]
+            let prof = at_each_setting(function.cite(Library::Stubs, ""), depth);
+            vec![stubs::ranked(it).apply(prof)]
         } else if plan.level_count(id) > 0 {
-            instances.proofs(id)
+            instances.profs(id)
         } else {
-            ranked_proofs(plan, it, depth)
+            ranked_profs(plan, it, depth)
                 .into_iter()
-                .map(|proof| as_linked(proof, function.asked(), Instance::LOGIC))
+                .map(|prof| as_linked(prof, function.asked(), Instance::LOGIC))
                 .collect()
         };
         more_specs.append(&mut all.split_off(all.len().min(1)));

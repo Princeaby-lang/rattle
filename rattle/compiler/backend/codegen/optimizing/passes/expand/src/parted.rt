@@ -18,7 +18,7 @@ ghost { from Rattle.mid.specs.Shape use Shaped };
 ghost { from Rattle.mid.specs.TheConstants use REGS };
 
 use crate::copy_tables;
-use crate::emit::has_room;
+use crate::emit::has_rom;
 use crate::known::same_end;
 use ids::{Class, Label};
 use machine::Width;
@@ -27,7 +27,7 @@ use mid_func::build;
 use mid_func::operand::{reg, same_start};
 use support::word;
 
-/// The longest copy that goes by words. Its pieces fit the registers that `has_room` leaves.
+/// The longest copy that goes by words. Its pieces fit the registers that `has_rom` leaves.
 pub const MAX_PARTED: u32 = 160;
 
 /// A copy of ranges that do not overlap goes by this many bytes at most, so that fewer registers
@@ -58,7 +58,7 @@ fn width_for(left: u32) -> Width
 }
 
 /// Whether a displacement reaches each byte of a short copy.
-fn has_reach(addr: Addr) -> bool
+fn has_reach(addr: Addr) -> bol
     ensures { result ≡ true → Reaches addr 256 }
 {
     addr.disp <= i32::MAX - MAX_BATCHED as i32
@@ -76,7 +76,7 @@ fn past(addr: Addr, bytes: u32) -> Addr
 }
 
 /// The class of the register for the piece at `done`.
-fn class_at(paired: bool, done: u32) -> Class {
+fn class_at(paired: bol, done: u32) -> Class {
     if !paired {
         Class::Int
     } else if done % 16 == 0 {
@@ -88,7 +88,7 @@ fn class_at(paired: bool, done: u32) -> Class {
 
 /// Loads the pieces into new registers, which follow one another. With `paired`, each two words
 /// are the halves of a vector register.
-pub fn load_pieces(out: &mut Func, src: Addr, len: u32, paired: bool)
+pub fn load_pieces(out: &mut Func, src: Addr, len: u32, paired: bol)
     requires { Sized out.old × (len ≤ 160) × Reaches src len }
     ensures { Sized out.new × AllLoaded out.old out.new src len }
 {
@@ -123,7 +123,7 @@ pub fn store_pieces(out: &mut Func, dst: Addr, len: u32, first: Reg)
 
 fn by_words(out: &mut Func, dst: Addr, src: Addr, len: u32)
     requires { Sized out.old × (len ≤ 160) × Reaches src len × Reaches dst len }
-    ensures { Sized out.new × ((apart : Bool) → Parts out.old out.new dst src len apart) }
+    ensures { Sized out.new × ((apart : Bol) → Parts out.old out.new dst src len apart) }
 {
     let first = Reg {
         id: out.nregs as u32,
@@ -132,7 +132,7 @@ fn by_words(out: &mut Func, dst: Addr, src: Addr, len: u32)
     store_pieces(out, dst, len, first);
 }
 
-fn batch(out: &mut Func, dst: Addr, src: Addr, len: u32, is_wanted: bool)
+fn batch(out: &mut Func, dst: Addr, src: Addr, len: u32, is_wanted: bol)
     requires { Sized out.old × (len ≤ 160) × Reaches src len × Reaches dst len }
     ensures { Sized out.new × Parts out.old out.new dst src len true }
 {
@@ -151,7 +151,7 @@ fn batch(out: &mut Func, dst: Addr, src: Addr, len: u32, is_wanted: bool)
     );
 }
 
-fn lie_apart(dst: Addr, src: Addr, len: u32) -> bool
+fn lie_apart(dst: Addr, src: Addr, len: u32) -> bol
     ensures { result ≡ true → LieApart dst src len }
 {
     let (to, from) = (dst.disp as i64, src.disp as i64);
@@ -193,7 +193,7 @@ fn line(out: &mut Func, inst: Inst, wanted: Batches)
         apart,
     } = inst
     {
-        if wanted != 0 && len <= MAX_BATCHED && has_reach(dst) && has_reach(src) && has_room(out) {
+        if wanted != 0 && len <= MAX_BATCHED && has_reach(dst) && has_reach(src) && has_rom(out) {
             if apart {
                 return in_batches(out, dst, src, len, wanted);
             }
@@ -228,7 +228,7 @@ fn block(f: &Func, label: Label, out: &mut Func, wanted: &[Batches; INSTS])
 
 /// Writes `f` to `out`, with the copies in the wanted rows parted. Returns whether `out` is whole.
 /// A copy that finds no registers stays as it is.
-pub fn part(f: &Func, out: &mut Func, wanted: &[Batches; INSTS]) -> bool
+pub fn part(f: &Func, out: &mut Func, wanted: &[Batches; INSTS]) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {

@@ -10,33 +10,33 @@ use crate::tr::*;
 use crate::util::*;
 use std::hash::Hasher;
 
-thread_local!(/** No readable proof is wanted. */ pub static IDLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
-/// A theorem over types, whose exact proof is Dec::sure's.
-pub fn sure_exact(c: crate::env::Name) -> bool { !crate::level::plain(c).is_empty() }
+thread_local!(/** No readable prof is wanted. */ pub static IDLE: std::cell::Cell<bol> = const { std::cell::Cell::new(false) });
+/// A theorem over types, whose exact prof is Dec::sure's.
+pub fn sure_exact(c: crate::env::Name) -> bol { !crate::level::plain(c).is_empty() }
 #[derive(Default)]
 pub struct Dec {
-    pub on: bool,
+    pub on: bol,
     /// No rule answers; the steps have their short names.
-    pub bare: bool,
-    /// How often the proof opens ℤ in place; u32::MAX: on its line.
+    pub bare: bol,
+    /// How often the prof opens ℤ in place; u32::MAX: on its line.
     unsealed: u32,
     hash: Map<E, u64>,
     marks: Map<u64, u32>,
     pub rw: crate::dec_rw::Memo,
     pub arith: crate::dec_arith::Memo,
     pub elim: crate::dec_elim::Memo,
-    /// What the exact proof unfolds.
+    /// What the exact prof unfolds.
     pub opened: Vec<crate::env::Name>,
-    /// pruned: prune.rs has changed the proof. whole: prune.rs is to leave it.
-    pub pruned: bool, pub whole: bool, /// the last proof, and what it was pruned to
-    pub before: Option<(E, E)>, /// lift 1: proofs in data are stated once; 2: and case analyses are made direct
-    pub wide: bool, pub lift: u8,
-    /// The rules of logic alone, for the exact proof of a theorem over types.
-    pub sure: bool,
+    /// pruned: prune.rs has changed the prof. whole: prune.rs is to leave it.
+    pub pruned: bol, pub whole: bol, /// the last prof, and what it was pruned to
+    pub before: Option<(E, E)>, /// lift 1: profs in data are stated once; 2: and case analyses are made direct
+    pub wide: bol, pub lift: u8,
+    /// The rules of logic alone, for the exact prof of a theorem over types.
+    pub sure: bol,
     /// In a run of rewriting.
-    within: bool,
-    /// In a proof that stands in data.
-    in_data: bool,
+    within: bol,
+    /// In a prof that stands in data.
+    in_data: bol,
 }
 
 /// simp's list with each bare name once.
@@ -53,10 +53,10 @@ pub fn once(o: &Out, text: &str, xs: &[A]) -> Option<(String, Vec<A>)> {
     Some((format!("{}simp {}{rest}", &text[..1], if es == ["$,"] { "$;".into() } else { format!("({})", es.join(", ")) }), ys))
 }
 /// Not a definition of Lean's that the library has folded away.
-pub fn has_slot(n: &str) -> bool { crate::pretty::tele(n).is_some() || crate::names::names().constant(n).is_none_or(|c| !crate::base::all(c).is_empty()) }
+pub fn has_slot(n: &str) -> bol { crate::pretty::tele(n).is_some() || crate::names::names().constant(n).is_none_or(|c| !crate::base::all(c).is_empty()) }
 /// Names that rules print, outside the open modules of base, with their modules.
 pub const FIXED: &[(&str, &str)] = &[("refl", "std.Path"), ("sym", "std.Path"), ("◌∙◌", "std.Path"), ("ap", "std.Path"), ("fun_ext", "std.Path"), ("subst", "std.Path"),
-    ("subst⁻¹", "std.Path"), ("path_j", "std.Path"), ("◌≡⟨◌⟩◌", "std.Path"), ("◌∎", "std.Path"), ("◌≡◌", "std.Path"), ("◌≢◌", "std.Logic"), ("◌⊎◌", "std.Logic"), ("prf", "ml.Base.Prop"), ("⟪◌⟫", "ml.Base.Prop"), ("logic", "ml.Base.Plain"), ("logicᵖ", "ml.Base.Encode"), ("ap_left", "ml.Base.AnyProof")];
+    ("subst⁻¹", "std.Path"), ("path_j", "std.Path"), ("◌≡⟨◌⟩◌", "std.Path"), ("◌∎", "std.Path"), ("◌≡◌", "std.Path"), ("◌≢◌", "std.Logic"), ("◌⊎◌", "std.Logic"), ("prf", "ml.Base.Prop"), ("⟪◌⟫", "ml.Base.Prop"), ("logic", "ml.Base.Plain"), ("logicᵖ", "ml.Base.Encode"), ("ap_left", "ml.Base.AnyProf")];
 /// Their signatures, for pretty.rs.
 pub const SIGS: &str = "pub path_j {ℓ κ} : {A : Type ℓ} {x : A} (P : (y : A) → x ≡ y → Type κ) → P x refl → {y : A} (p : x ≡ y) → P y p\npub ◌∙◌ {ℓ} : {A : Type ℓ} {a b c : A} → a ≡ b → b ≡ c → a ≡ c\npub ap {ℓ κ} : {A : Type ℓ} {B : Type κ} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y\npub fun_ext {ℓ κ} : {A : Type ℓ} {B : A → Type κ} {f g : (x : A) → B x} → ((x : A) → f x ≡ g x) → f ≡ g\npub subst {ℓ κ} : {A : Type ℓ} (P : A → Type κ) {x y : A} → x ≡ y → P x → P y\npub subst⁻¹ {ℓ κ} : {A : Type ℓ} (P : A → Type κ) {x y : A} → x ≡ y → P y → P x\npub ◌≡⟨◌⟩◌ {ℓ} : {A : Type ℓ} (x : A) {y z : A} → x ≡ y → y ≡ z → x ≡ z\npub ◌∎ {ℓ} : {A : Type ℓ} (x : A) → x ≡ x\n";
 
@@ -70,7 +70,7 @@ impl Tr {
         f
     }
     /// Has the written p the structure s?
-    pub fn has_shape(&mut self, s: Sh, p: E) -> bool {
+    pub fn has_shape(&mut self, s: Sh, p: E) -> bol {
         let shape = self.shape(s);
         if shape == Shape::El { return true }
         if shape == Shape::Rec { return self.has_form(p) }
@@ -79,7 +79,7 @@ impl Tr {
         if let Shape::Pi(d, c) = shape {
             let Pi(a, b) = self.cx.n(p) else { return false };
             if d.is_some() != self.cx.is_prop(a) || d.is_some_and(|d| !self.has_shape(d, a)) { return false }
-            let x = self.fresh(p, a, d.map_or(DATA, proof_tag), &[p]);
+            let x = self.fresh(p, a, d.map_or(DATA, prof_tag), &[p]);
             let b = self.cx.inst(b, &[x]);
             return self.has_shape(c, b);
         }
@@ -147,16 +147,16 @@ impl Tr {
             Shape::Pi(d, c) => {
                 let Pi(a, b) = self.cx.n(p) else { unreachable!() };
                 match d {
-                    Some(d) if self.cx.loose(b) == 0 => two(self, "→_encodes", d, a, c, b),
+                    Some(d) if self.cx.lose(b) == 0 => two(self, "→_encodes", d, a, c, b),
                     Some(d) if d != EL => None,
                     Some(_) => {
-                        let x = self.fresh(p, a, proof_tag(EL), &[p]);
+                        let x = self.fresh(p, a, prof_tag(EL), &[p]);
                         let b = self.cx.inst(b, &[x]);
                         let (l, v, u, q, i) = (self.form_lev(c, b), self.v(x, false), self.val(a), self.form_ty(c, b), self.enc_inst(c, b)?);
                         let (q, i) = (self.l.o.lam(v, q), self.l.o.lam(v, i));
-                        Some(self.at("Π_proof_encodes", &l, &[("{p", u), ("{P", q), ("⦃a", i)]))
+                        Some(self.at("Π_prof_encodes", &l, &[("{p", u), ("{P", q), ("⦃a", i)]))
                     }
-                    _ => { let x = self.fresh(p, a, d.map_or(DATA, proof_tag), &[p]); let b = self.cx.inst(b, &[x]); family(self, "Π_encodes", a, x, c, b) }
+                    _ => { let x = self.fresh(p, a, d.map_or(DATA, prof_tag), &[p]); let b = self.cx.inst(b, &[x]); family(self, "Π_encodes", a, x, c, b) }
                 }
             }
             _ => unreachable!(),
@@ -165,7 +165,7 @@ impl Tr {
     /// name {P} ⦃d⦄ x, for enc, dec, of_true, of_false, is_true and is_false
     pub fn by_enc(&mut self, name: &str, s: Sh, p: E, x: A) -> Option<A> {
         let (l, q, i) = (self.form_lev(s, p), self.form_ty(s, p), self.enc_inst(s, p)?);
-        if self.l.dec.bare && crate::rec::names(&self.l.o, i, &["Π_proof_encodes"]) { return None }
+        if self.l.dec.bare && crate::rec::names(&self.l.o, i, &["Π_prof_encodes"]) { return None }
         if name == "dec" { if let Some(r) = self.recode(x, &l, q, i, p) { return Some(r) } }
         Some(self.at(name, &l, &[("{P", q), ("⦃d", i), ("", x)]))
     }
@@ -191,7 +191,7 @@ impl Tr {
         let f = self.at(name, &l, &r);
         Some(self.l.o.apps(f, xs))
     }
-    /// x : El (val p), as a proof in the shape s
+    /// x : El (val p), as a prof in the shape s
     pub fn dec_term(&mut self, x: A, s: Sh, p: E) -> Option<A> { if s == EL { Some(x) } else { self.by_enc("dec", s, p, x) } }
     /// x proves p in the shape s, and El (val p) is wanted
     pub fn enc_term(&mut self, x: A, s: Sh, p: E) -> Option<A> { if s == EL { Some(x) } else { self.by_enc("enc", s, p, x) } }
@@ -245,8 +245,8 @@ impl Tr {
         let (m, mode, part) = (self.cx.mark(), self.cx.k.mode, self.l.dec.within);
         let r = match attempt(|| f(self)) {
             Ok(r) => r,
-            Err(x) if matches!(x.kind, "deep" | "steps" | "too-large" | "hard-data") => std::panic::resume_unwind(Box::new(x)),
-            Err(x) => { if logs("rule") { eprintln!("rule\t{}\t{}\t{}", crate::level::show_item(self.l.item), x.kind, x.msg.chars().take(300).collect::<String>()) } (self.l.in_proof, self.cx.k.mode, self.l.dec.within) = (true, mode, part); None }
+            Err(x) if matches!(x.kind, "deep" | "steps" | "to-large" | "hard-data") => std::panic::resume_unwind(Box::new(x)),
+            Err(x) => { if logs("rule") { eprintln!("rule\t{}\t{}\t{}", crate::level::show_item(self.l.item), x.kind, x.msg.chars().take(300).collect::<String>()) } (self.l.in_prof, self.cx.k.mode, self.l.dec.within) = (true, mode, part); None }
         };
         if r.is_none() { self.cx.drop_to(m) }
         r
@@ -283,53 +283,53 @@ impl Tr {
         self.rule(|tr| crate::dec_elim::coerce(tr, t, s, p, s2, p2))
     }
     /// Beside a theorem that states an iff, or that simp restates: the equation between codes.
-    pub fn eqn_slot(&mut self, item: crate::level::ItemId, main: &Slot, xs: &[E], s: Sh, r: E, proofs: bool) -> Option<Slot> {
+    pub fn eqn_slot(&mut self, item: crate::level::ItemId, main: &Slot, xs: &[E], s: Sh, r: E, profs: bol) -> Option<Slot> {
         let (c, ls) = self.own(item);
-        let (q, e) = self.eqn_proof(c, ls, xs, s, r)?;
+        let (q, e) = self.eqn_prof(c, ls, xs, s, r)?;
         let (m, path, name) = (self.cx.mark(), self.sh(Shape::Path), self.name(item, "eqn"));
         let made = attempt(|| {
             let result = self.form_ty(path, q);
             let mut slot = Slot { name: name.clone(), lean: String::new(), result, ..main.clone() };
-            if !proofs { return slot }
-            self.l.in_proof = true;
+            if !profs { return slot }
+            self.l.in_prof = true;
             let b = self.check(e, q, path);
-            self.l.in_proof = false;
+            self.l.in_prof = false;
             let t = self.cx.take(m);
             let needs = self.items_of(t);
             (slot.body, slot.unfolding) = (Body::Term(b), self.line(&needs));
             self.l.dec.rw.own = Some(c);
             self.decompile(&name, e, q, path);
             self.l.dec.rw.own = None;
-            self.l.forget_proofs();
+            self.l.forget_profs();
             slot
         });
-        self.l.in_proof = false;
+        self.l.in_prof = false;
         self.cx.drop_to(m);
         made.ok()
     }
-    /// The line of a slot that takes its decompiled proof.
+    /// The line of a slot that takes its decompiled prof.
     pub fn rline(&mut self, s: &mut Slot) {
         let Some(l) = self.l.rlines.get(&s.name) else { return };
         s.unfolding = l.iter().filter(|n| has_slot(n)).cloned().collect();
         s.unfolding.sort(); s.unfolding.dedup();
         crate::dec_elim::as_function(self, s)
     }
-    pub fn int_on_line(&self) -> bool { self.l.dec.unsealed == u32::MAX }
-    /// ℤ is opened for the smallest proof that computes on it, since tactics see through what the line opens.
+    pub fn int_on_line(&self) -> bol { self.l.dec.unsealed == u32::MAX }
+    /// ℤ is opened for the smallest prof that computes on it, since tactics see through what the line opens.
     pub fn unsealed(&mut self, a: A, t: crate::kernel::T) -> (A, crate::kernel::T) {
         if self.l.dec.unsealed == u32::MAX { return (a, t) }
         let Some(rest) = self.cx.without_int(t) else { return (a, t) };
         self.l.dec.unsealed += 1;
         (if matches!(self.l.o.n(a), AN::Unfold(INT, _)) { a } else { self.l.o.mk(AN::Unfold(INT, a)) }, rest)
     }
-    /// A proof that stands in data, in the slot 'name' with this unfolding line.
-    pub fn dec_proof(&mut self, name: &str, line: &[String], a: E, p: E, s: Sh) -> Option<A> { self.with_dec(name, line, |t| Some(t.check(a, p, s))) }
+    /// A prof that stands in data, in the slot 'name' with this unfolding line.
+    pub fn dec_prof(&mut self, name: &str, line: &[String], a: E, p: E, s: Sh) -> Option<A> { self.with_dec(name, line, |t| Some(t.check(a, p, s))) }
     /// f, with the rules on; nothing if it needs more than the line.
     pub fn with_dec(&mut self, name: &str, line: &[String], f: impl FnOnce(&mut Tr) -> Option<A>) -> Option<A> {
         if self.l.dec.on { return None }
-        let (m, flags, was) = (self.cx.mark(), (self.cx.k.mode, self.cx.k.eager, self.cx.k.proofs), (self.l.in_proof, self.l.sites.frozen));
+        let (m, flags, was) = (self.cx.mark(), (self.cx.k.mode, self.cx.k.eager, self.cx.k.profs), (self.l.in_prof, self.l.sites.frozen));
         self.l.swap_memo();
-        (self.l.dec.on, self.l.dec.in_data, self.l.in_proof, self.l.sites.frozen, self.cx.k.steps, self.l.dec.rw.thin) = (true, true, true, true, 0, true);
+        (self.l.dec.on, self.l.dec.in_data, self.l.in_prof, self.l.sites.frozen, self.cx.k.steps, self.l.dec.rw.thin) = (true, true, true, true, 0, true);
         let r = attempt(|| {
             let r = f(self)?;
             let t = self.cx.take(m);
@@ -340,27 +340,27 @@ impl Tr {
             need.iter().all(|n| line.contains(n)).then_some(r)
         });
         self.l.swap_memo();
-        (self.cx.k.mode, self.cx.k.eager, self.cx.k.proofs) = flags;
-        (self.l.dec.on, self.l.dec.in_data, self.l.in_proof, self.l.sites.frozen) = (false, false, was.0, was.1);
+        (self.cx.k.mode, self.cx.k.eager, self.cx.k.profs) = flags;
+        (self.l.dec.on, self.l.dec.in_data, self.l.in_prof, self.l.sites.frozen) = (false, false, was.0, was.1);
         self.cx.drop_to(m);
         r.ok().flatten()
     }
     pub fn sure(&mut self, b: E, r: E, s: Sh) -> A {
-        self.l.forget_proofs();
-        (self.l.dec.on, self.l.dec.sure, self.l.in_proof, self.l.dec.elim.missing) = (true, true, true, Some(Set::default()));
+        self.l.forget_profs();
+        (self.l.dec.on, self.l.dec.sure, self.l.in_prof, self.l.dec.elim.missing) = (true, true, true, Some(Set::default()));
         let t = attempt(|| { let b = crate::dec_elim::simplify(self, b); self.check_repaired(b, r, s) });
-        (self.l.dec.on, self.l.dec.sure, self.l.in_proof, self.l.dec.elim.missing) = (false, false, false, None);
-        self.l.forget_proofs();
+        (self.l.dec.on, self.l.dec.sure, self.l.in_prof, self.l.dec.elim.missing) = (false, false, false, None);
+        self.l.forget_profs();
         t.unwrap_or_else(|f| std::panic::resume_unwind(Box::new(f)))
     }
-    /// The second translation of the proof b of r, for the slot name.
+    /// The second translation of the prof b of r, for the slot name.
     pub fn decompile(&mut self, name: &str, b: E, r: E, s: Sh) {
         if self.open.is_none() || IDLE.get() { return }
-        self.l.forget_proofs();
+        self.l.forget_profs();
         self.l.dec.unsealed = 0;
         let (mut best, mut alts) = (self.decompiled(name, b, r, s), vec![]);
         if std::mem::take(&mut self.l.dec.pruned) {
-            self.l.forget_proofs();
+            self.l.forget_profs();
             if !self.int_on_line() { self.l.dec.unsealed = 0 }
             self.l.dec.whole = true;
             let other = self.decompiled(name, b, r, s);
@@ -372,7 +372,7 @@ impl Tr {
         }
         if best.as_ref().is_some_and(|x| crate::prune::weight(&self.l.o, x.0, &[]) > 300) {
             for how in [1, 2] {
-                self.l.forget_proofs();
+                self.l.forget_profs();
                 if !self.int_on_line() { self.l.dec.unsealed = 0 }
                 self.l.dec.lift = how;
                 alts.extend(self.decompiled(name, b, r, s));
@@ -381,7 +381,7 @@ impl Tr {
         }
         // with casts in its data, and the shut types opened at the step alone
         if crate::seal::enters() && best.as_ref().is_some_and(|x| x.1.iter().any(|n| crate::names::names().constant(n).is_some_and(crate::kernel::shut_type))) {
-            self.l.forget_proofs();
+            self.l.forget_profs();
             if !self.int_on_line() { self.l.dec.unsealed = 0 }
             self.l.dec.wide = true;
             alts.extend(self.decompiled(name, b, r, s));
@@ -395,10 +395,10 @@ impl Tr {
         }
         self.l.dec.unsealed = 0;
     }
-    /// The term and its line. The caches of proofs are the decompiler's.
+    /// The term and its line. The caches of profs are the decompiler's.
     pub fn decompiled(&mut self, name: &str, b: E, r: E, s: Sh) -> Option<(A, Vec<String>)> {
         let (m, aux) = (self.cx.mark(), self.l.aux.len());
-        (self.l.dec.on, self.l.in_proof, self.cx.k.steps, self.l.dec.arith.base) = (true, true, 0, crate::dec_arith::depth());
+        (self.l.dec.on, self.l.in_prof, self.cx.k.steps, self.l.dec.arith.base) = (true, true, 0, crate::dec_arith::depth());
         (self.l.dec.within, self.l.dec.rw.thin, self.l.dec.rw.local) = (false, true, true);
         self.l.dec.rw.onward.clear();
         let t = attempt(|| {
@@ -412,11 +412,11 @@ impl Tr {
             let a = top.and_then(|(_, sig, xs)| self.rule(|t| crate::dec_cases::theorem(t, name, &sig, &xs, b, r, s))).unwrap_or_else(|| self.check_repaired(b, r, s));
             crate::dec_cases::with_helpers(self, a)
         });
-        (self.l.dec.on, self.l.in_proof, self.cx.k.mode, self.l.dec.elim.scope) = (false, false, 0, None);
+        (self.l.dec.on, self.l.in_prof, self.cx.k.mode, self.l.dec.elim.scope) = (false, false, 0, None);
         let needs = self.cx.take(m);
         self.l.give_up(aux);
-        if (6..u32::MAX).contains(&self.l.dec.unsealed) { self.l.dec.unsealed = u32::MAX; self.l.forget_proofs(); return self.decompiled(name, b, r, s) }
-        if t.is_ok() { let items = self.items_of(needs); if crate::dec_arith::again(self, &items) { if !self.int_on_line() { self.l.dec.unsealed = 0 } self.l.forget_proofs(); return self.decompiled(name, b, r, s) } }
+        if (6..u32::MAX).contains(&self.l.dec.unsealed) { self.l.dec.unsealed = u32::MAX; self.l.forget_profs(); return self.decompiled(name, b, r, s) }
+        if t.is_ok() { let items = self.items_of(needs); if crate::dec_arith::again(self, &items) { if !self.int_on_line() { self.l.dec.unsealed = 0 } self.l.forget_profs(); return self.decompiled(name, b, r, s) } }
         match t { Ok(t) => (crate::dec_elim::codes_ok(self, t) || { if logs("dec") { eprintln!("dec\t{name}\tcodes") } false }).then(|| { let mut items = self.items_of(needs); items.retain(|&i| !crate::decl::open_by_mark(crate::level::item_const(i).0)); (t, self.line(&items)) }), Err(f) => { if logs("dec") { eprintln!("dec\t{name}\t{}\t{}", f.kind, f.msg.chars().take(200).collect::<String>()) } None } }
     }
 }

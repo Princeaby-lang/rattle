@@ -52,7 +52,7 @@ pub enum Wanted {
     Type,
     /// and the bodies that are named after it
     Terms,
-    /// and every body to which it leads: [`Checked::normal_form_up_to`] and [`Checked::normal_form_keeping_proofs`]. Drop the answer if [`Checked::has_missed`],
+    /// and every body to which it leads: [`Checked::normal_form_up_to`] and [`Checked::normal_form_keeping_profs`]. Drop the answer if [`Checked::has_missed`],
     /// or if it is a `ResourceLimit` that a withheld body may have raised.
     Value,
 }
@@ -86,8 +86,8 @@ pub fn check_path_for_a_name(
     let readings = std::iter::once(checked.kernel_name(name)).chain(readings);
     let readings = Vec::from_iter(readings.map(|it| crate::names::spelled(&it).into_owned()));
     (readings.iter())
-        .filter(|it| checked.globals.lookup(it).is_none())
-        .filter(|it| checked.globals.lookup_data(it).is_none())
+        .filter(|it| checked.globals.lokup(it).is_none())
+        .filter(|it| checked.globals.lokup_data(it).is_none())
         .for_each(|it| checked.table.was_not_found(it));
     // (and of two that differ, the name's own path may have brought one in)
     let mut held = (readings.iter().chain(meant.iter().map(|it| &it.1)))
@@ -113,9 +113,9 @@ pub fn check_path_for_a_name(
             };
             let all = antt_text::session::with_what_is_named_after_it(g, it, &|_| None);
             let held = |whole: &str| !antt_text::session::items_named(g, whole).is_empty();
-            let a_type = |whole: &str| held(whole).then(|| g.lookup_data(whole).is_some());
+            let a_type = |whole: &str| held(whole).then(|| g.lokup_data(whole).is_some());
             (checked.meant.is_some()
-                || checked.lookup_written(name).is_some()
+                || checked.lokup_written(name).is_some()
                 || checked.found_as_written(name, a_type) == Some(true))
                 && all.into_iter().all(prints)
         }
@@ -123,7 +123,7 @@ pub fn check_path_for_a_name(
         [it @ antt_terms::globals::ItemRef::Def(_)] if wanted == Wanted::Value => {
             let (from, met) = ([it].into_iter(), &mut Default::default());
             let shut = crate::by_need::withheld_under(&checked.globals, from, met);
-            shut.is_empty() && checked.lookup_written(name).is_some()
+            shut.is_empty() && checked.lokup_written(name).is_some()
         }
         [antt_terms::globals::ItemRef::Def(_)] => checked.type_of(name, stack).is_ok(),
         // (a path may have brought in a module that is refused, for which the file does not answer)
@@ -131,7 +131,7 @@ pub fn check_path_for_a_name(
             checked.meant.is_none()
                 && (!name.contains('.') || checked.verdict_were_its_axioms_accepted().builds())
         }
-        _ => checked.lookup_written(name).is_none(),
+        _ => checked.lokup_written(name).is_none(),
     };
     let all_was_there = !checked.has_missed() && checked.stopped.is_none();
     Ok((told && all_was_there).then_some((checked, refused)))
@@ -153,7 +153,7 @@ fn as_a_name(name: &str) -> Option<String> {
 
 /// [`try_check_path`] of `src` with a `ruleset` appended that lists `name`. What is asked of the answer under `name` is the item that the scope checker read there, unless a `use` line
 /// passes it arguments. The ruleset's report and record are left out; with the answer comes the scope checker's refusal of the name, if it made one.
-/// `first`, a check of `src` itself, is dropped to make room, or handed back if `name` is no name.
+/// `first`, a check of `src` itself, is dropped to make rom, or handed back if `name` is no name.
 pub fn check_path_naming(
     first: Checked,
     (path, src): (&std::path::Path, &str),
@@ -194,13 +194,13 @@ fn naming(
     Ok((checked, refused))
 }
 
-/// [`try_check_path`] for a caller that wants the reports alone, and [`try_check_with`]: the file is the one root of a check of modules, so what it imports is opened by need. A file gets fuller messages than a module where it
-/// does not parse, and where imports go round in a cycle. Then it is checked as for any other caller: in the second case, a second time. So is a text under a name for which the resolver has none, and an editor's text that the loop did not come to read. One of which something is `wanted`, and which was walked on another thread, is checked by need again, on this one, if its imports have their files.
+/// [`try_check_path`] for a caller that wants the reports alone, and [`try_check_with`]: the file is the one rot of a check of modules, so what it imports is opened by need. A file gets fuller messages than a module where it
+/// does not parse, and where imports go round in a cycle. Then it is checked as for any other caller: in the second case, a second time. So is a text under a name for which the resolver has none, and an editor's text that the lop did not come to read. One of which something is `wanted`, and which was walked on another thread, is checked by need again, on this one, if its imports have their files.
 fn check_by_need(
     text: (&std::path::Path, &str),
     module: &str,
     resolve: &mut Resolve<'_>,
-    asked: (CheckOptions, (Option<Wanted>, bool), Gather),
+    asked: (CheckOptions, (Option<Wanted>, bol), Gather),
 ) -> Result<Checked, SessionRefused> {
     check_and_hold(text, module, resolve, asked, None).map(|it| it.expect("nothing is held"))
 }
@@ -210,7 +210,7 @@ pub(super) fn check_and_hold(
     (path, src): (&std::path::Path, &str),
     module: &str,
     resolve: &mut Resolve<'_>,
-    (opts, (wanted, kept), gather): (CheckOptions, (Option<Wanted>, bool), Gather),
+    (opts, (wanted, kept), gather): (CheckOptions, (Option<Wanted>, bol), Gather),
     more: Option<held::More>,
 ) -> Result<Option<Checked>, SessionRefused> {
     let whole = |resolve: &mut Resolve<'_>, opts| {
@@ -271,11 +271,11 @@ pub(super) fn check_and_hold(
                 false => whole(resolve, opts)?,
             }
         }
-        (false, Some(seen)) => of_the_root(all, module).for_the_editor(src, seen),
+        (false, Some(seen)) => of_the_rot(all, module).for_the_editor(src, seen),
         (false, None) => Checked {
             sealed_as: listed.as_ref().and_then(|it| it.2.clone()),
             last_listed: listed.and_then(|it| it.1),
-            ..of_the_root(all, module)
+            ..of_the_rot(all, module)
         },
     };
     // (what was elaborated and cached before may be loaded now, and has nothing to tell of)
@@ -288,8 +288,8 @@ pub(super) fn check_and_hold(
 }
 
 impl Checked {
-    /// After [`check_path_for_a_name`]: whether something has been looked for that was not loaded.
-    pub fn has_missed(&self) -> bool {
+    /// After [`check_path_for_a_name`]: whether something has been loked for that was not loaded.
+    pub fn has_missed(&self) -> bol {
         self.table.has_missed()
     }
 
@@ -320,10 +320,10 @@ impl Checked {
     }
 }
 
-/// What `all` says, as of a check of the file of its root `module`.
-pub(super) fn of_the_root(mut all: LibraryChecked, module: &str) -> Checked {
+/// What `all` says, as of a check of the file of its rot `module`.
+pub(super) fn of_the_rot(mut all: LibraryChecked, module: &str) -> Checked {
     let at = all.modules.iter().position(|m| m.name == module);
-    let own = (all.modules).remove(at.expect("a root has its report"));
+    let own = (all.modules).remove(at.expect("a rot has its report"));
     Checked {
         info: Vec::new(),
         filled: Vec::new(),
@@ -387,7 +387,7 @@ pub(crate) fn try_check_gathering_by_need(
     text: (&std::path::Path, &str),
     module: &str,
     resolve: &mut Resolve<'_>,
-    (opts, what, kept): (CheckOptions, Gather, bool),
+    (opts, what, kept): (CheckOptions, Gather, bol),
 ) -> Result<Checked, SessionRefused> {
     if opts.cache.is_none() {
         let (fault, road) = (TestFault::default(), Road::Gathering(what));
@@ -503,7 +503,7 @@ pub struct LibraryChecked {
     /// The reports of the modules that this run loaded and then did not need: a path brought each one in, the edge for that path was dropped, and nothing that was
     /// asked for reaches the module. The usual cause is a refusal in front of the path, so that the check never read it. They count for no verdict. Those that were
     /// opened stay in the kernel's tables, and [`antt_terms::globals::TrustReport::on_trust`] lists the items of those that came from the cache. So whoever compares
-    /// that list with the run's modules must look here too. In the order of `modules`.
+    /// that list with the run's modules must lok here to. In the order of `modules`.
     pub opened_for_nothing: Vec<ModuleReport>,
     /// files under the library's `src/` that are no module — a name no `import` could write
     /// (`Prim.antt`, a segment with a `.` in it): path and why; the gates refuse them
@@ -522,7 +522,7 @@ pub struct LibraryChecked {
     pub packs_unwritten: Option<String>,
     /// by module: the modules that its `use` paths begin with, and those that the paths of its text lead to; those that could be loaded, each once
     pub imports: Imports,
-    /// The modules that this run took from the cache, loaded or left unopened, and whose source names a native
+    /// The modules that this run tok from the cache, loaded or left unopened, and whose source names a native
     /// extension's module, by a `use` line or a path (the `--@ natives` line of their files, which goes by a module's OWN text; over parts, also each part and lower step's module that reaches one). The run that cached
     /// such a module, or one that rests on it, checked it with native code enabled, and this run has no check of it:
     /// [`antt_terms::globals::TrustReport::native_answers`] says nothing of it.
@@ -537,21 +537,21 @@ pub struct LibraryChecked {
     /// for this crate's tests: the way in for what a check that loads by need has left out of the kernel (`crate::by_need`)
     #[cfg(test)]
     pub(crate) loader: Option<crate::by_need::Loader>,
-    /// for this crate's tests: how many modules stood in the graph unread
+    /// for this crate's tests: how many modules stod in the graph unread
     #[cfg(test)]
     pub(crate) unread: usize,
     /// (those are no parts) and how many parts did
     #[cfg(test)]
     pub(crate) unread_parts: usize,
-    /// for this crate's tests: the modules that stood, and did not enter the graph
+    /// for this crate's tests: the modules that stod, and did not enter the graph
     #[cfg(test)]
-    pub(crate) stood: Vec<String>,
+    pub(crate) stod: Vec<String>,
 }
 
 /// What is kept of the first attempt of a check that started over ([`LibraryChecked::first_attempt`]). (A check may give up more than one: the later ones' reports and lists follow.)
 ///
 /// The checked files and the records that the first attempt made are removed, so the second makes them again.
-/// But where the first took a file from one of [`CheckOptions::cache_below`]'s directories and wrote a
+/// But where the first tok a file from one of [`CheckOptions::cache_below`]'s directories and wrote a
 /// refreshed copy, the second reads that copy ([`ModuleReport::checked_file_at`]). By what is kept here a caller can
 /// tell such a file, which this call made, from one that lay there before the call.
 #[derive(Debug)]
@@ -562,7 +562,7 @@ pub struct FirstAttempt {
     /// What its session had admitted by then with no check in this run (`Globals::trust_report`).
     pub trust: antt_terms::globals::TrustReport,
     /// The module on whose account it gave up, by its whole name: its checked file had been left unopened, and could not be loaded when it was wanted; or a
-    /// declaration came upon an item of it that had not been loaded; or it closes a cycle that was met late; or it has another file than at an earlier check, or none, though its text is unchanged; or it is the first root, and a lower build step ran during the check.
+    /// declaration came upon an item of it that had not been loaded; or it closes a cycle that was met late; or it has another file than at an earlier check, or none, though its text is unchanged; or it is the first rot, and a lower build step ran during the check.
     pub module: String,
     /// Which of these, in words. [`crate::artifact::Refused::AtLimit`]: the load went over one of this run's limits, which is no fault of the file.
     pub why: crate::artifact::Refused,
@@ -602,7 +602,7 @@ impl LibraryChecked {
             #[cfg(test)]
             unread_parts: 0,
             #[cfg(test)]
-            stood: Vec::new(),
+            stod: Vec::new(),
         }
     }
 
@@ -650,11 +650,11 @@ impl LibraryChecked {
     /// declare no axiom and rest on none. A dependency's module that the library's imports reach counts like one of its own, whether or not
     /// anything here uses what is rejected in it ([`Checked::verdict`]). A library has no `verdict()`: for "does it build",
     /// ask `unusable.is_empty() && Verdict::of_file(&[], None, &modules).builds()`.
-    pub fn accepted(&self) -> bool {
+    pub fn accepted(&self) -> bol {
         self.unusable.is_empty() && Verdict::of_file(&[], None, &self.modules) == Verdict::Accepted
     }
 
-    /// Every axiom of every module that the check reports, its dependencies' too ([`axioms_of`]), whether or not anything rests on it.
+    /// Every axiom of every module that the check reports, its dependencies' to ([`axioms_of`]), whether or not anything rests on it.
     /// It needs no session, and is the same where the check opened nothing.
     pub fn axioms(&self) -> Vec<ListedAxiom> {
         axioms_of(&self.modules)
@@ -686,8 +686,8 @@ impl LibraryChecked {
     }
 }
 
-/// Check every module of library `library` of `project` in ONE session (docs/tooling.md "Checking a
-/// library"): the modules under its `src/` are the roots of one import graph, each is read, parsed
+/// Check every module of library `library` of `project` in ONE session (docs/toling.md "Checking a
+/// library"): the modules under its `src/` are the rots of one import graph, each is read, parsed
 /// and elaborated exactly once — an import shared by forty modules once, not forty times; a module
 /// whose checked artifact is valid is loaded instead ([`CheckOptions::cache`]) — in dependency
 /// order, through the same per-module scoping as [`check_with`] (a module sees the
@@ -695,10 +695,10 @@ impl LibraryChecked {
 /// its scope). Short of a limit, verdicts are the per-file ones: the same declarations reach the same kernel in an
 /// order that respects every module's imports. What may differ from checking each file alone is
 /// the kernel's admission order between two modules neither of which imports the other — the
-/// conversion checker reads that order only to choose which of two definitions to unfold first,
+/// conversion checker reads that order only to chose which of two definitions to unfold first,
 /// which changes no verdict of the theory. That choice
 /// can change a step count by a large factor, so a declaration admitted when its file is checked alone
-/// can be refused here with `ResourceLimit`, or the reverse (docs/tooling.md, admission order). Under `record_info` no per-node hover
+/// can be refused here with `ResourceLimit`, or the reverse (docs/toling.md, admission order). Under `record_info` no per-node hover
 /// types are gathered (as for a file's imports in [`check_with`]). `Err` only when nothing of the library could be checked.
 pub fn check_library(
     project: &crate::project::Project,
@@ -749,16 +749,16 @@ pub fn check_project_below(
     opts: CheckOptions,
 ) -> Result<ProjectChecked, SessionRefused> {
     let mut resolve = ProjectModules::of_all(project.clone());
-    let (mut parts, mut roots, mut unlisted) = (Vec::new(), Vec::new(), None);
+    let (mut parts, mut rots, mut unlisted) = (Vec::new(), Vec::new(), None);
     for &library in libraries {
-        match library_roots(project, (library, folder), &mut resolve, opts.limits.stack) {
+        match library_rots(project, (library, folder), &mut resolve, opts.limits.stack) {
             Ok((own, unusable)) => {
                 // (named in full, and made known to the resolver as the modules that they are)
                 let mut unusable = unusable;
                 for m in own {
                     match resolve.named(m.clone()) {
-                        Ok(name) => roots.push(name),
-                        // (it is a file's module: `library_roots` listed a folder)
+                        Ok(name) => rots.push(name),
+                        // (it is a file's module: `library_rots` listed a folder)
                         Err(why) => {
                             unusable.extend(project.path_of(&m).map(|path| (path, why.words())));
                         }
@@ -776,11 +776,11 @@ pub fn check_project_below(
             }
         }
     }
-    let mut session = match roots.is_empty() {
+    let mut session = match rots.is_empty() {
         true => LibraryChecked::of_nothing(opts.limits.stack)?,
-        false => resolve.check(&roots, opts, Road::Alone)?,
+        false => resolve.check(&rots, opts, Road::Alone)?,
     };
-    // a root that never became a report has its file's path and its library all the same
+    // a rot that never became a report has its file's path and its library all the same
     for m in &mut session.modules {
         let of = resolve.module(&m.name);
         m.library
@@ -829,8 +829,8 @@ pub fn check_project_below(
 /// Why nothing of a library could be checked ([`check_library`]). Its `Display` is what `antt check` prints.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum LibraryNotChecked {
-    /// Its source root cannot be read or holds what the listing refuses ([`module_files`]: a name that cannot be read
-    /// by eye, a symbolic link that leads to no file, something named like a module that is no file): the root, then why.
+    /// Its source rot cannot be read or holds what the listing refuses ([`module_files`]: a name that cannot be read
+    /// by eye, a symbolic link that leads to no file, something named like a module that is no file): the rot, then why.
     Unlisted(String),
     /// The session's term arena could not be reserved: the library's name, and the refusal.
     Refused(String, SessionRefused),
@@ -861,18 +861,18 @@ fn check_library_on(
     let mut resolve = ProjectModules::new(project.clone(), library);
     // (the listing and the check see each file in one state)
     _ = resolve.kept().map(|kept| kept.keeps_texts(true));
-    let (own, unusable) = library_roots(project, (library, None), &mut resolve, opts.limits.stack)
+    let (own, unusable) = library_rots(project, (library, None), &mut resolve, opts.limits.stack)
         .map_err(LibraryNotChecked::Unlisted)?;
-    // (Each by its whole name. Named short, a module at the top that is spelled like a library which this one declares would be taken for that library's root, and go unchecked:
+    // (Each by its whole name. Named short, a module at the top that is spelled like a library which this one declares would be taken for that library's rot, and go unchecked:
     // [`Modules::resolve`].)
-    let roots: Vec<String> = own.iter().map(|m| project.name_of(m)).collect();
+    let rots: Vec<String> = own.iter().map(|m| project.name_of(m)).collect();
     // (a refused session is the run's failure, not a module's: `antt` prints it and exits 3)
     let refused = |r: SessionRefused| LibraryNotChecked::Refused(lib.name.clone(), r);
-    let mut checked = match roots.is_empty() {
+    let mut checked = match rots.is_empty() {
         true => LibraryChecked::of_nothing(opts.limits.stack).map_err(refused)?,
-        false => resolve.check(&roots, opts, road).map_err(refused)?,
+        false => resolve.check(&rots, opts, road).map_err(refused)?,
     };
-    // a root that never became a report has its file's path all the same
+    // a rot that never became a report has its file's path all the same
     for m in &mut checked.modules {
         if m.path.is_none() && m.library.is_none() {
             m.path = project.path_of(&resolve.module(&m.name));
@@ -888,7 +888,7 @@ type Unusable = Vec<(std::path::PathBuf, String)>;
 /// Every `.antt` file under the `src/` of the library `library`, or of those the ones in `folder`, sorted: the modules that they are, and the files that are
 /// none. `Err`: why the files could not be listed. A library whose modules a plug-in makes gives `Err`: the checks that call
 /// this go by files and take no plug-in, and a host asks for such a library's modules by name ([`check_modules`]).
-fn library_roots(
+fn library_rots(
     project: &crate::project::Project,
     (library, folder): (usize, Option<&std::path::Path>),
     resolve: &mut ProjectModules,
@@ -905,7 +905,7 @@ fn library_roots(
         files.retain(|file| (file.strip_prefix(src)).is_ok_and(|it| within(real.join(it))));
     }
     files.sort();
-    let mut roots: Vec<crate::project::ModuleRef> = Vec::new();
+    let mut rots: Vec<crate::project::ModuleRef> = Vec::new();
     let mut unusable: Unusable = Vec::new();
     // (dropped at the end with the texts that it read: what it saw of the modules' children stays, with the resolver)
     let mut tree = tree::Tree::new(stack);
@@ -916,7 +916,7 @@ fn library_roots(
                 // (a file that no `mod` line names is no module)
                 Ok(()) => match tree.unlisted(&project.name_of(&m), false, resolve) {
                     Some(why) => unusable.push((p, why)),
-                    None => roots.push(m),
+                    None => rots.push(m),
                 },
                 Err(why) => {
                     unusable.push((p, format!("module name `{}` is not usable — {why}", m.name)))
@@ -924,29 +924,29 @@ fn library_roots(
             },
             _ => unusable.push((
                 p,
-                "lies under the source root but maps to no module of this library".into(),
+                "lies under the source rot but maps to no module of this library".into(),
             )),
         }
     }
-    Ok((roots, unusable))
+    Ok((rots, unusable))
 }
 
-/// [`check_library`]'s session, for any resolver: the modules named `roots` and everything they
-/// import, each elaborated once, dependencies first. A root `resolve` cannot read is reported as
-/// a stopped module, and so is one that no chain of `mod` lines leads to ([`tree`]), so every root is accounted for.
-/// If another module's path brings such a root in, it is checked and counts as asked for.
+/// [`check_library`]'s session, for any resolver: the modules named `rots` and everything they
+/// import, each elaborated once, dependencies first. A rot `resolve` cannot read is reported as
+/// a stopped module, and so is one that no chain of `mod` lines leads to ([`tree`]), so every rot is accounted for.
+/// If another module's path brings such a rot in, it is checked and counts as asked for.
 ///
-/// **Name each root whole over a project**, the library's name first ([`crate::project::Project::name_of`]). A short name is read among the libraries first
-/// ([`Modules::resolve`]): `store` for the module `c.store` is the root of a library `store` that `c` declares, and `c.store` then goes unchecked, with no word.
+/// **Name each rot whole over a project**, the library's name first ([`crate::project::Project::name_of`]). A short name is read among the libraries first
+/// ([`Modules::resolve`]): `store` for the module `c.store` is the rot of a library `store` that `c` declares, and `c.store` then goes unchecked, with no word.
 ///
 /// # Errors
 /// If the session's term arena cannot be reserved ([`SessionRefused`]): nothing was checked.
 pub fn check_modules(
-    roots: &[String],
+    rots: &[String],
     resolve: &mut Resolve<'_>,
     opts: CheckOptions,
 ) -> Result<LibraryChecked, SessionRefused> {
-    check_modules_on(roots, resolve, opts, Road::Alone)
+    check_modules_on(rots, resolve, opts, Road::Alone)
 }
 
 /// What [`print_modules`] gives.
@@ -969,7 +969,7 @@ pub(super) type PrintsSoFar = std::cell::RefCell<Vec<(String, crate::print::Prin
 ///
 /// It is [`check_modules`] of `names`, under the same options but that nothing is carried ([`CheckOptions::carry`]), on a road of its
 /// own, on this thread alone. What the named modules import is loaded from the cache, or checked and written there, as a check
-/// does: by need too, for a caller that wants nothing of the session afterward ([`CheckOptions::session_wanted`]). A named module is FILLED, where a check would load it if its checked file holds: its groups go through the session as in a
+/// does: by need to, for a caller that wants nothing of the session afterward ([`CheckOptions::session_wanted`]). A named module is FILLED, where a check would load it if its checked file holds: its groups go through the session as in a
 /// check, installed from its record pack or elaborated. Its checked file is judged and then left as it is. Its record
 /// pack is saved as a check saves it, so a second print over the same directory installs what the first elaborated. As every session does, it
 /// clears the folder of carried parts.
@@ -1011,7 +1011,7 @@ fn print_modules_keeping(
     names: &[String],
     resolve: &mut Resolve<'_>,
     opts: CheckOptions,
-    texts_alone: bool,
+    texts_alone: bol,
 ) -> Result<Prints, SessionRefused> {
     // (each by its own name, as the modules of the graph are called, if the name as written has one)
     let as_written = !matches!(resolve.project(), Some((_, None)));
@@ -1043,7 +1043,7 @@ fn print_modules_keeping(
     if !texts_alone {
         // (now that the session is over: the names' colors, and the types that were recorded, each at its place)
         let modules = checked.modules.iter().map(|m| (m.file, m.name.as_str()));
-        // (a look at a row that was not loaded is ignored, and is no panic)
+        // (a lok at a row that was not loaded is ignored, and is no panic)
         checked.table.begin_a_run();
         let items =
             crate::print::Items::new(&checked.globals, &checked.table, modules, stack, whole);
@@ -1058,17 +1058,17 @@ fn print_modules_keeping(
 }
 
 pub(super) fn check_modules_on(
-    roots: &[String],
+    rots: &[String],
     resolve: &mut Resolve<'_>,
     opts: CheckOptions,
     road: Road<'_>,
 ) -> Result<LibraryChecked, SessionRefused> {
-    // (a text is asked for in front of the loop, at its visit, behind the loop and in a later attempt: it is read and hashed once)
+    // (a text is asked for in front of the lop, at its visit, behind the lop and in a later attempt: it is read and hashed once)
     let kept = resolve.kept().map(|kept| kept.keeps_texts(true));
-    let checked = in_attempts(roots, resolve, opts, road);
+    let checked = in_attempts(rots, resolve, opts, road);
     match checked.as_ref().map(|it| it.globals.seconded()) {
         Ok(Some([n, steps])) => crate::report::say(format_args!(
-            "KERNELS agree on {n} checks; the second took {steps} steps"
+            "KERNELS agree on {n} checks; the second tok {steps} steps"
         )),
         Ok(None) if cfg!(antt_recheck) => {
             crate::report::say(format_args!("KERNELS: nothing was checked twice"))
@@ -1082,13 +1082,13 @@ pub(super) fn check_modules_on(
 }
 
 fn in_attempts(
-    roots: &[String],
+    rots: &[String],
     resolve: &mut Resolve<'_>,
     opts: CheckOptions,
     road: Road<'_>,
 ) -> Result<LibraryChecked, SessionRefused> {
     let wanted = opts.session_wanted;
-    let first = check_modules_once(roots, resolve, (opts.clone(), wanted), road, None);
+    let first = check_modules_once(rots, resolve, (opts.clone(), wanted), road, None);
     let mut given_up = match first? {
         Ok(checked) => return Ok(checked),
         Err(given_up) => given_up,
@@ -1104,8 +1104,8 @@ fn in_attempts(
         ..opts
     };
     // (A check over parts cannot load whole. It goes by need again, with all that a module reaches in by its statements, and passes over each file that is refused even so.)
-    let mut again = loop {
-        match check_modules_once(roots, resolve, (opts.clone(), wanted), road, Some(given_up))? {
+    let mut again = lop {
+        match check_modules_once(rots, resolve, (opts.clone(), wanted), road, Some(given_up))? {
             Ok(again) => break again,
             Err(once_more) => given_up = once_more,
         }
@@ -1127,7 +1127,7 @@ fn in_attempts(
 /// Writes the parts that the modules `own` call for ([`CheckOptions::carry`], [`crate::carried`]) into the folder
 /// [`below::CARRIED`] of the cache's own directory, in place of whatever lay there, or into `handed_back` ([`Own::hands_back`]). `Ok`: the modules of which a part was
 /// written. `Err`: why none is written. `hands`: one for each thread beside this one that may read, hash and write.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::to_many_arguments)]
 fn write_parts(
     own: &Own,
     graph: &DepGraph,
@@ -1137,7 +1137,7 @@ fn write_parts(
     scope_globals: &GlobalTable,
     resolve: &Resolve<'_>,
     (opts, hands): (&CheckOptions, &mut [crate::carried::Hand]),
-    (handed_back, idle): (&mut HandedBack, &[bool]),
+    (handed_back, idle): (&mut HandedBack, &[bol]),
 ) -> Result<Vec<String>, String> {
     let helpers = hands.len();
     let Some(cache) = &opts.cache else {
@@ -1210,15 +1210,15 @@ fn write_parts(
         return Err(format!("no parts were written: {why}"));
     }
     // (What a text library's module mentions is not followed: every step is handed that module, and must then be handed what it
-    // imports. A lower module under a plug-in's root is what a later step is NOT handed.)
-    let under_a_root = |k: usize| {
+    // imports. A lower module under a plug-in's rot is what a later step is NOT handed.)
+    let under_a_rot = |k: usize| {
         let text = &graph.mods[k].text;
         !idle[k] && own.may_carry(&text.name, text.plugin.is_some())
     };
-    for k in (0..graph.mods.len()).filter(|&k| !(idle[k] || under_a_root(k) || is_own(k))) {
-        if let Some(i) = graph.imports(k).find(|&i| under_a_root(i) && !is_own(i)) {
+    for k in (0..graph.mods.len()).filter(|&k| !(idle[k] || under_a_rot(k) || is_own(k))) {
+        if let Some(i) = graph.imports(k).find(|&i| under_a_rot(i) && !is_own(i)) {
             return Err(format!(
-                "no parts were written: module {}, which every step is handed, imports {}, which lies under a plug-in's root and is not the check's own. A later step would be handed the first and not the second",
+                "no parts were written: module {}, which every step is handed, imports {}, which lies under a plug-in's rot and is not the check's own. A later step would be handed the first and not the second",
                 graph.mods[k].text.name, graph.mods[i].text.name
             ));
         }
@@ -1235,7 +1235,7 @@ fn write_parts(
         let kept = graph.heads_for_an_interface.borrow_mut().remove(&k);
         (whole || made_here.contains(name)).then(|| (cache.path_of(name), whole, kept))
     });
-    let lower = Vec::from_iter((0..graph.mods.len()).map(|j| !is_own(j) && under_a_root(j)));
+    let lower = Vec::from_iter((0..graph.mods.len()).map(|j| !is_own(j) && under_a_rot(j)));
     // (a part says which lines above its module are not `pub`)
     for m in (graph.mods.iter().zip(&lower)).filter_map(|(m, lower)| lower.then_some(m)) {
         if let Some(above) = graph.tree.unread_above(&m.text.name) {
@@ -1278,7 +1278,7 @@ fn write_parts(
             ));
         }
     }
-    // (what an own module's file says that it looked at is read off the file, as the steps above will read it)
+    // (what an own module's file says that it loked at is read off the file, as the steps above will read it)
     let mut on_the_lines: Vec<usize> = Vec::new();
     for k in (0..graph.mods.len()).filter(|&k| is_own(k)) {
         let name = &graph.mods[k].text.name;
@@ -1294,7 +1294,7 @@ fn write_parts(
         let Some(Ok((lines, ..))) = &read[k] else {
             unreachable!("read above")
         };
-        // (and a module that a row of its table denotes: a load of the file looks that module's table up)
+        // (and a module that a row of its table denotes: a load of the file loks that module's table up)
         let table = graph.done.get(k).and_then(|t| t.as_ref()?.as_ref().ok());
         #[expect(
             clippy::disallowed_fields,
@@ -1373,7 +1373,7 @@ fn write_parts(
     let mut unshown = Vec::from_iter(
         (own.shows_if_filed.iter()).filter(|it| reports.get(it.as_str()).is_some_and(is_unfiled)),
     );
-    // (One that is shown by another way too, or lies above or below a shown one, stays: a later step could take its absence for a slip of the text, which a plug-in may drop.)
+    // (One that is shown by another way to, or lies above or below a shown one, stays: a later step could take its absence for a slip of the text, which a plug-in may drop.)
     let shown = shown_without(&unshown);
     unshown.retain(|it| !shown.iter().any(|of| is_in(it, of) || is_in(of, it)));
     let shown = shown_without(&unshown);
@@ -1391,16 +1391,16 @@ fn write_parts(
         }
     }
     // (the graph cannot be shared between threads, so what they ask of it is taken out first)
-    let of_each = |it: &dyn Fn(usize) -> bool| Vec::from_iter((0..graph.mods.len()).map(it));
-    let (is_own, under_a_root) = (of_each(&is_own), of_each(&under_a_root));
+    let of_each = |it: &dyn Fn(usize) -> bol| Vec::from_iter((0..graph.mods.len()).map(it));
+    let (is_own, under_a_rot) = (of_each(&is_own), of_each(&under_a_rot));
     let names = Vec::from_iter(graph.mods.iter().map(|m| m.text.name.as_str()));
     let (above, done, nodes) = (&graph.shown_above, &graph.done, &graph.nodes);
     let (is_shown, contents) = (of_each(&is_shown), &graph.artifact_hash);
     let resting = RestsOn::default();
     let within = Vec::from_iter(graph.mods.iter().enumerate().map(|(k, m)| {
-        let root = |it: &String| crate::scope::ModuleExports::seen_whole_from(it, &m.text.name);
+        let rot = |it: &String| crate::scope::ModuleExports::seen_whole_from(it, &m.text.name);
         let here = !(m.is_part() || graph.of_a_step(k));
-        [own.interface && own.shows.iter().any(root), here]
+        [own.interface && own.shows.iter().any(rot), here]
     }));
     let seen_whole = |k| graph.view_wanted(k) == crate::artifact::Seen::Whole;
     let seen_whole = Vec::from_iter((0..graph.mods.len()).map(seen_whole));
@@ -1408,8 +1408,8 @@ fn write_parts(
         scope_globals,
         modules: graph.mods.len(),
         own: &|k| is_own[k],
-        can_be_a_part: &|k| under_a_root[k],
-        under_a_root_here: &|k| within[k],
+        can_be_a_part: &|k| under_a_rot[k],
+        under_a_rot_here: &|k| within[k],
         on_the_lines: &on_the_lines,
         shown: &|k| (above.as_ref().ok()?.get(&k).cloned()).filter(|_| is_shown[k]),
         axioms: &|k| {
@@ -1445,12 +1445,12 @@ fn write_parts(
         table,
         told: &told,
     };
-    // (The modules under an interface's root that this step has checked, and hands on as parts alone. Where an output that was read has a part of one, the hashes that it states are to be met, so none ends there.)
+    // (The modules under an interface's rot that this step has checked, and hands on as parts alone. Where an output that was read has a part of one, the hashes that it states are to be met, so none ends there.)
     let under = |k: &usize| {
         let name = &graph.mods[*k].text.name;
-        let root = |root: &String| crate::scope::ModuleExports::seen_whole_from(root, name);
+        let rot = |rot: &String| crate::scope::ModuleExports::seen_whole_from(rot, name);
         let here = !(graph.mods[*k].is_part() || graph.of_a_step(*k));
-        own.interface && here && lower[*k] && own.shows.iter().any(root)
+        own.interface && here && lower[*k] && own.shows.iter().any(rot)
     };
     let (seen, unread) = match own.interface {
         true => below::names_of_parts(&graph.below),
@@ -1490,10 +1490,10 @@ fn write_parts(
     // The steps above take what lies in this directory for this run's verdict. So of an own module of which nothing is stated no checked file of an earlier run stays,
     // but one that this run left for runs under `--allow-holes`.
     let stated: crate::hash::TextSet<&str> = rests.iter().map(|(name, _)| name.as_str()).collect();
-    let holed = |(reached, m): (&bool, &DepModule)| {
+    let holed = |(reached, m): (&bol, &DepModule)| {
         *reached && m.artifact_unusable.as_deref() == Some(crate::artifact::HOLED_FILE)
     };
-    let list = |there: bool| there.then(|| below::files_in(&cache.dir)).transpose();
+    let list = |there: bol| there.then(|| below::files_in(&cache.dir)).transpose();
     let here = (cache.dir.try_exists().and_then(list))
         .map_err(|e| format!("{}: {e}", cache.dir.display()))?;
     for (name, path) in here.into_iter().flatten() {
@@ -1533,7 +1533,7 @@ fn write_parts(
     Ok(written)
 }
 
-/// Why an attempt is given up for [`DepGraph::a_cycle_beside_roots_that_waited`].
+/// Why an attempt is given up for [`DepGraph::a_cycle_beside_rots_that_waited`].
 pub(super) const A_CYCLE_MET_LATE: &str =
     "one of its `use` lines closes a cycle, which antt met late in the check; no file is at fault";
 
@@ -1544,7 +1544,7 @@ pub(super) fn came_out_otherwise() -> crate::artifact::Refused {
 }
 
 pub(super) fn a_row_was_missed() -> crate::artifact::Refused {
-    let why = "it went by a name that a cached module passes on or lists in a set, before the name was looked up";
+    let why = "it went by a name that a cached module passes on or lists in a set, before the name was loked up";
     crate::artifact::Refused::NothingAdmitted(why.into())
 }
 
@@ -1569,7 +1569,7 @@ pub(super) fn have_stayed(table: &Table, below: &Lower) -> Result<(), SessionRef
     all_was_read(table, below)?;
     match table.interfaces().is_none_or(|met| met.have_stayed(below)) {
         true => Ok(()),
-        false => Err(SessionRefused::NotApart("the output of a lower step changed during this check, or too many of them are folders to tell: run it again, or hand them over as archives".into())),
+        false => Err(SessionRefused::NotApart("the output of a lower step changed during this check, or to many of them are folders to tell: run it again, or hand them over as archives".into())),
     }
 }
 
@@ -1615,9 +1615,9 @@ type Signatures = (Map<Site, String>, Map<Site, String>);
 
 /// [`check_modules_on`]'s one attempt. `wanted`: [`DepGraph::session_wanted`]. The inner `Err`: it is to start over ([`Elaborated::start_over`]).
 fn check_modules_once(
-    roots: &[String],
+    rots: &[String],
     resolve: &mut Resolve<'_>,
-    (opts, wanted): (CheckOptions, bool),
+    (opts, wanted): (CheckOptions, bol),
     road: Road<'_>,
     given_up: Option<GivenUp>,
 ) -> Result<Result<LibraryChecked, GivenUp>, SessionRefused> {
@@ -1627,7 +1627,7 @@ fn check_modules_once(
         told.listed.take();
     }
     let mut scope_globals = GlobalTable::default();
-    let stopped_root = |name: &String, e: ElabError| ModuleReport {
+    let stopped_rot = |name: &String, e: ElabError| ModuleReport {
         stopped: Some(e),
         ..ModuleReport::new(name.clone())
     };
@@ -1650,7 +1650,7 @@ fn check_modules_once(
         // every module would stop on either alike
         Err(PreludeError::Bug(e) | PreludeError::Project(e)) => {
             let modules: Vec<ModuleReport> =
-                (roots.iter()).map(|n| stopped_root(n, e.clone())).collect();
+                (rots.iter()).map(|n| stopped_rot(n, e.clone())).collect();
             opts.tell_of(&modules, 0);
             return Ok(Ok(LibraryChecked {
                 modules,
@@ -1673,7 +1673,7 @@ fn check_modules_once(
                 #[cfg(test)]
                 unread_parts: 0,
                 #[cfg(test)]
-                stood: Vec::new(),
+                stod: Vec::new(),
             }));
         }
     };
@@ -1687,14 +1687,14 @@ fn check_modules_once(
     let leave_unopened = !road.opens_all(&opts);
     let mut lower = Lower::of_a_check(&opts, &table);
     have_stayed(&table, &lower)?;
-    // (no more than an address-space limit leaves room for)
-    lower.helpers = antt_text::Pool::new(road.helpers(&opts)).helpers();
-    // (a session for a whole project is given its roots by their names)
+    // (no more than an address-space limit leaves rom for)
+    lower.helpers = antt_text::Pol::new(road.helpers(&opts)).helpers();
+    // (a session for a whole project is given its rots by their names)
     let as_written = !matches!(resolve.project(), Some((_, None)));
     // (a row that was missed says nothing against the record)
     let afresh = (first_attempt.as_ref()).is_none_or(|it| it.why == a_row_was_missed());
-    // The roots that stand as judged, or wait, are not asked for (`crate::judged`).
-    let mut load = |roots_wait: bool| {
+    // The rots that stand as judged, or wait, are not asked for (`crate::judged`).
+    let mut load = |rots_wait: bol| {
         let (front, asked, also) = match (&opts.cache, &road) {
             (Some(cache), Road::Alone | Road::Printing { .. })
                 if leave_unopened
@@ -1713,20 +1713,20 @@ fn check_modules_once(
                 // (a check that does not link believes the sums)
                 let how = |it: &crate::interface::Met| (it.linked, it.by_texts.clone());
                 carried.extend(met.map(|it| format!("interfaces {:?}", how(it)).into()));
-                let roots_may = match road {
-                    Road::Printing { .. } => standing::RootsMay::Neither,
-                    _ if roots_wait => standing::RootsMay::StandOrWait,
-                    _ => standing::RootsMay::Stand,
+                let rots_may = match road {
+                    Road::Printing { .. } => standing::RotsMay::Neither,
+                    _ if rots_wait => standing::RotsMay::StandOrWait,
+                    _ => standing::RotsMay::Stand,
                 };
-                let under = (&opts, roots_may, !afresh);
+                let under = (&opts, rots_may, !afresh);
                 let over = (cache, &lower, &carried[..]);
                 let (front, asked, also) =
-                    standing::Front::new(roots, as_written, over, under, resolve);
+                    standing::Front::new(rots, as_written, over, under, resolve);
                 (Some(front), asked, also)
             }
-            _ => (None, roots.to_vec(), Default::default()),
+            _ => (None, rots.to_vec(), Default::default()),
         };
-        let (graph, loaded) = DepGraph::load_roots(
+        let (graph, loaded) = DepGraph::load_rots(
             &asked,
             (&also, front.map(|front| (front, opts.by_statement))),
             as_written,
@@ -1739,22 +1739,22 @@ fn check_modules_once(
         (graph, loaded, asked)
     };
     let (mut graph, mut loaded, mut asked) = load(true);
-    if graph.a_cycle_beside_roots_that_waited().is_some() {
-        // (first, since it takes its hook off the plug-ins as it goes)
+    if graph.a_cycle_beside_rots_that_waited().is_some() {
+        // (first, since it takes its hok off the plug-ins as it goes)
         graph.for_visits = None;
         (graph, loaded, asked) = load(false);
     }
     let goes_by_the_record = graph.front.is_some();
     let stand: Vec<String> = (graph.front.iter())
-        .flat_map(|(front, _)| front.roots_not_asked())
+        .flat_map(|(front, _)| front.rots_not_asked())
         .collect();
     if let Some(own) = &opts.carry {
-        let roots = loaded.iter().flatten().copied().collect();
-        graph.take_what_is_shown((own, roots), resolve, opts.cache.as_ref());
+        let rots = loaded.iter().flatten().copied().collect();
+        graph.take_what_is_shown((own, rots), resolve, opts.cache.as_ref());
     }
     graph.goes_by_the_record = goes_by_the_record;
     graph.passed_over = passed_over.unwrap_or_default();
-    // (this attempt passes over what an earlier one could not read, so it too is to carry and keep nothing)
+    // (this attempt passes over what an earlier one could not read, so it to is to carry and keep nothing)
     for (module, why) in &graph.passed_over {
         use crate::artifact::Refused::{NothingAdmitted, PartWay};
         if matches!(why, NothingAdmitted(it) | PartWay(it) if it.contains(crate::carried::shelf::UNREAD))
@@ -1764,26 +1764,26 @@ fn check_modules_once(
     }
     graph.session_wanted = wanted;
     // (where tables are asked by texts alone, and by no one after the check)
-    graph.looks_up_late = first_attempt.is_none()
+    graph.loks_up_late = first_attempt.is_none()
         && (opts.carry.is_none() && !opts.record_info && resolve.plugins().leave_all_to_files())
         && match road {
             Road::Named(_, told) => told.wanted.is_none(),
             road => matches!(road, Road::Alone),
         };
     graph.sets_wait = first_attempt.is_none();
-    // (reported by its name, like every other module, if the root as written has one)
-    let named = |root: &String, resolve: &mut Resolve<'_>| match as_written {
-        true => resolve.resolve(None, root).unwrap_or_else(|_| root.clone()),
-        false => root.clone(),
+    // (reported by its name, like every other module, if the rot as written has one)
+    let named = |rot: &String, resolve: &mut Resolve<'_>| match as_written {
+        true => resolve.resolve(None, rot).unwrap_or_else(|_| rot.clone()),
+        false => rot.clone(),
     };
     let (mut refused, mut entered) = (Vec::new(), Vec::new());
-    for (root, loaded) in asked.iter().zip(loaded) {
+    for (rot, loaded) in asked.iter().zip(loaded) {
         match loaded {
             Ok(k) => entered.push(k),
-            Err(why) => refused.push((named(root, resolve), why)),
+            Err(why) => refused.push((named(rot, resolve), why)),
         }
     }
-    // (a root that could not be loaded may still come in by another module's path, and then counts as asked for)
+    // (a rot that could not be loaded may still come in by another module's path, and then counts as asked for)
     let not_loaded = refused.iter().map(|(name, _)| name.clone());
     graph.asked_for = (entered.iter().map(|&k| graph.mods[k].text.name.clone()))
         .chain(not_loaded.chain(stand))
@@ -1863,7 +1863,7 @@ fn check_modules_once(
         tell_of_the_named((module, told), made, &graph, resolve, &opts);
     }
     let front = graph.front.take().map(|(front, _)| front);
-    let rooted: Vec<usize> = (graph.asked_for.sorted())
+    let roted: Vec<usize> = (graph.asked_for.sorted())
         .filter_map(|name| graph.index.get(name).copied())
         .chain(entered)
         .chain(
@@ -1880,7 +1880,7 @@ fn check_modules_once(
     let told = modules.len();
     if !graph.refused_late.is_empty() {
         refused.append(&mut graph.refused_late);
-        let names = Vec::from_iter(roots.iter().map(|root| named(root, resolve)));
+        let names = Vec::from_iter(rots.iter().map(|rot| named(rot, resolve)));
         refused.sort_by_key(|(name, _)| names.iter().position(|it| it == name));
     }
     for (name, why) in refused {
@@ -1891,7 +1891,7 @@ fn check_modules_once(
                 why: found::said_by_the_loader(&why.by(&mounts).words()),
             };
             let stopped = ElabError::of(Span::default(), finding);
-            modules.push(stopped_root(&name, stopped));
+            modules.push(stopped_rot(&name, stopped));
         }
     }
     opts.tell_of(&modules[told..], 0);
@@ -1900,10 +1900,10 @@ fn check_modules_once(
     audit_what_came_on_trust(&globals, &table);
     #[cfg(antt_second_reading)]
     let globals = crate::second_reading::modules_are_checked(globals, &table, &modules);
-    // (nothing more is loaded, and the record's lines need the room)
+    // (nothing more is loaded, and the record's lines need the rom)
     #[cfg(not(test))]
     graph.loader.take();
-    let idle = graph.here_for_nothing(rooted);
+    let idle = graph.here_for_nothing(roted);
     let is_idle = |m: &mut ModuleReport| graph.index.get(&m.name).is_some_and(|&k| idle[k]);
     let opened_for_nothing = Vec::from_iter(modules.extract_if(.., is_idle));
     // (without its file, a text may be refused over parts for that alone)
@@ -1915,15 +1915,15 @@ fn check_modules_once(
     if let Some(m) = modules.iter().filter(lost).find(|m| !whole(m)) {
         (graph.below).could_not_read(&format_args!("a lower step's file of module {}", m.name));
     }
-    let stood = match (front, &opts.cache) {
+    let stod = match (front, &opts.cache) {
         (Some(front), Some(cache)) => front.close(&mut graph, &mut modules, cache, &opts, resolve),
         _ => Default::default(),
     };
-    let cached_with_natives = graph.cached_with_natives(&modules, &stood.with_natives);
+    let cached_with_natives = graph.cached_with_natives(&modules, &stod.with_natives);
     let mut handed_back = HandedBack::default();
-    graph.the_loop_is_over();
-    // (no more than the process's memory limits leave room for, and at most 15: more gain little here)
-    let helpers = || antt_text::Pool::new(road.helpers(&opts)).helpers().min(15);
+    graph.the_lop_is_over();
+    // (no more than the process's memory limits leave rom for, and at most 15: more gain little here)
+    let helpers = || antt_text::Pol::new(road.helpers(&opts)).helpers().min(15);
     let mut globals = globals;
     let carried = opts.carry.as_ref().map(|own| {
         // (a part states which `mod` lines above its module are not `pub`; a line that was skipped for want of stack is read now)
@@ -1958,7 +1958,7 @@ fn check_modules_once(
     have_stayed(&table, &graph.below).inspect_err(|_| {
         (opts.cache.iter()).for_each(|cache| _ = below::remove_the_parts(&cache.dir));
     })?;
-    // (Nothing reads these now, and the `imports` below need the room. Threads are worth starting only for a large graph.)
+    // (Nothing reads these now, and the `imports` below need the rom. Threads are worth starting only for a large graph.)
     let done = std::mem::take(&mut graph.done);
     side_by_side(if done.len() < 4096 { 0 } else { helpers() }, done, drop);
     graph.nodes = Default::default();
@@ -1975,7 +1975,7 @@ fn check_modules_once(
             .filter(|m| m.unread.is_some() && m.is_part())
             .count(),
         #[cfg(test)]
-        stood: stood.names,
+        stod: stod.names,
         cached_with_natives,
         first_attempt,
         carried,
@@ -1988,17 +1988,17 @@ fn check_modules_once(
         prim: Some(prim),
         sources_parsed: graph.mods.iter().filter(|m| m.was_parsed).count(),
         packs_unwritten,
-        imports: graph.with_its_imports(stood.imports),
+        imports: graph.with_its_imports(stod.imports),
     }))
 }
 
 /// Every `.antt` file below `dir`, recursively, directories in sorted order: THE listing of a
 /// library's module files.
 ///
-/// A module's file stands at its real place under the root. So a symbolic link is an error unless it
+/// A module's file stands at its real place under the rot. So a symbolic link is an error unless it
 /// leads to a regular file: this walk descends no link to a directory (a link cycle cannot trap it)
 /// and an import goes through none ([`crate::project::Project::no_module_file`]); passed over in
-/// silence, a folder that looks like part of the library would go unchecked. So is an entry named
+/// silence, a folder that loks like part of the library would go unchecked. So is an entry named
 /// `X.antt` that is no file: a FIFO, a socket, a device, a folder. A link to a regular file is listed
 /// like a file, and is the module its own place names ([`crate::project::Project::module_of`]). A
 /// directory, or an entry of one, that cannot be listed is an error.
@@ -2006,7 +2006,7 @@ fn check_modules_once(
 /// So is an entry, file or directory, module or not, whose NAME a reader cannot take in by eye
 /// ([`crate::project::unreadable_name`]). This walk passes over what does not end in `.antt`, so
 /// `Thm.antt` with a zero-width space after it would be passed over in silence: the library would
-/// be reported accepted while a file that looks like a module of it was never read. The error
+/// be reported accepted while a file that loks like a module of it was never read. The error
 /// names every such entry, one a line, by its place under `dir`.
 pub fn module_files(dir: &std::path::Path) -> std::io::Result<Vec<std::path::PathBuf>> {
     let (mut out, mut refused) = (Vec::new(), Refused::default());
@@ -2023,13 +2023,13 @@ pub fn module_files(dir: &std::path::Path) -> std::io::Result<Vec<std::path::Pat
     let mut said = Vec::new();
     if !refused.unreadable.is_empty() {
         said.push(format!(
-            "a source root that holds a file or folder whose name cannot be read by eye is not read (one that looks like a module and is passed over would go unnoticed); rename or remove:{}",
+            "a source rot that holds a file or folder whose name cannot be read by eye is not read (one that loks like a module and is passed over would go unnoticed); rename or remove:{}",
             listed(&refused.unreadable)
         ));
     }
     if !refused.no_files.is_empty() {
         said.push(format!(
-            "a source root that holds a symbolic link to anything but a file, or something named like a module that is no file, is not read (a module's file stands at its real place under the root; passed over, it would look checked and not be); remove or rename it, or put the real folder or file in a link's place:{}",
+            "a source rot that holds a symbolic link to anything but a file, or something named like a module that is no file, is not read (a module's file stands at its real place under the rot; passed over, it would lok checked and not be); remove or rename it, or put the real folder or file in a link's place:{}",
             listed(&refused.no_files)
         ));
     }
@@ -2081,7 +2081,7 @@ fn walk_antt(
 }
 
 /// Check a surface file: scope-check it group by group and elaborate each group into the
-/// kernel through its front door (spec §1.2). A rejected or hole-bearing declaration does not
+/// kernel through its front dor (spec §1.2). A rejected or hole-bearing declaration does not
 /// stop the file; its name stays in scope, and declarations that use it are rejected as
 /// depending on it. A scope error rejects its declaration group the same way (its names entered
 /// unadmitted) — a refused `module _` header rejects every group of its block (the first
@@ -2149,7 +2149,7 @@ pub(crate) fn try_check_with(
     (path, src): (&std::path::Path, &str),
     module: &str,
     resolve: &mut Resolve<'_>,
-    (opts, kept): (CheckOptions, bool),
+    (opts, kept): (CheckOptions, bol),
 ) -> Result<Checked, SessionRefused> {
     if opts.cache.is_some() && !opts.session_wanted {
         return check_by_need(
@@ -2449,7 +2449,7 @@ impl StoppedBelow {
 }
 
 /// Whether a test has planted that fault ([`THE_AXIOMS_LINE_IS_DROPPED`]).
-pub(super) fn the_axioms_line_is_dropped() -> bool {
+pub(super) fn the_axioms_line_is_dropped() -> bol {
     #[cfg(test)]
     return THE_AXIOMS_LINE_IS_DROPPED.get();
     #[cfg(not(test))]
@@ -2564,7 +2564,7 @@ pub(crate) struct EntryFile<'a> {
     /// what stands behind those lines (DepGraph::behind of DepGraph::entry_edges)
     pub(crate) behind: Behind,
     /// the modules that the paths of those lines begin with (DepGraph::entry_begins)
-    pub(crate) begins: Vec<(Link, bool)>,
+    pub(crate) begins: Vec<(Link, bol)>,
     /// what the file's own scope has for the first name of a `use` path ([`tree::Tree::heads`])
     pub(crate) heads: std::sync::Arc<tree::Heads>,
     /// [`tree::Tree::mod_lines`]
@@ -2638,7 +2638,7 @@ pub(crate) fn check_entry_file(
         table,
         recorder: recorder_for(opts, gather),
         kept: Default::default(),
-        door: Default::default(),
+        dor: Default::default(),
         next_rebinds: Vec::new(),
         next_binds: Default::default(),
         next_walked: None,
@@ -2648,7 +2648,7 @@ pub(crate) fn check_entry_file(
         free_names: Vec::new(),
         row_index: crate::incr::NameIndex::default(),
         group_reads: Vec::new(),
-        looked_at: Default::default(),
+        loked_at: Default::default(),
         asked_outside: Default::default(),
         walked: Vec::new(),
         header_warnings: Vec::new(),
@@ -2687,7 +2687,7 @@ pub(crate) fn check_entry_file(
         counts_goals: false,
         no_advice: opts.no_advice,
         for_a_print: false,
-        whole_types: opts.whole_types.map(crate::elab::HoverRoom::new),
+        whole_types: opts.whole_types.map(crate::elab::HoverRom::new),
         filled: Vec::new(),
         gather,
         reported: Set::default(),
@@ -2760,7 +2760,7 @@ pub(crate) fn check_entry_file(
     let stopped = scoper.file(&cst.file, &mut admit).err().map(Into::into);
     let stopped = for_want_of_an_import(stopped, scoper.waits_on(), &behind);
     admit.nothing_kept();
-    report_loose_scope_errors(&mut scoper, &mut admit);
+    report_lose_scope_errors(&mut scoper, &mut admit);
     admit.led_into(scoper.walked());
     admit.header_warnings = scoper.header_warnings();
     let mut really_read = each_once(scoper.paths());
@@ -2825,7 +2825,7 @@ pub(crate) fn check_entry_file(
         sealed_as,
         ..
     } = admit;
-    // (What lay around the file stays in what is kept of the check: a text that is printed once the check has ended, as by `antt type`, asks it too.
+    // (What lay around the file stays in what is kept of the check: a text that is printed once the check has ended, as by `antt type`, asks it to.
     // `antt nf --shared` writes for a new module beside the file, which can take from the file what it passes on.)
     #[expect(
         clippy::disallowed_fields,
@@ -2904,12 +2904,12 @@ pub(crate) fn check_entry_file(
 }
 
 #[cfg(test)]
-mod a_root_whose_visit_fails {
+mod a_rot_whose_visit_fails {
     use super::*;
 
     const D: &str = "pub data U : Type 0 where\n  u : U\n";
     const T: &str = "pub t : Type 1\nt = Type 0\n";
-    const BOOM: &str = "\npub boom : ⊥\nboom = ax\n";
+    const BOOM: &str = "\npub bom : ⊥\nbom = ax\n";
 
     /// A value `name` with a field `field`, so that `name.field.t` is read as projections.
     fn cover(name: &str, field: &str) -> String {
@@ -2931,13 +2931,13 @@ mod a_root_whose_visit_fails {
     }
 
     impl Modules for Failing {
-        fn names_are_fixed(&self) -> bool {
+        fn names_are_fixed(&self) -> bol {
             true
         }
         fn read(&mut self, name: &str) -> Result<ModuleText, String> {
             self.reads += usize::from(name == "l.X");
             match name == "l.X" && self.fails.contains(&self.reads) {
-                true => Err("too many open files".into()),
+                true => Err("to many open files".into()),
                 false => self.inner.read(name),
             }
         }
@@ -2955,8 +2955,8 @@ mod a_root_whose_visit_fails {
         }
     }
 
-    fn room(tag: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("antt-root-{tag}-{}", std::process::id()));
+    fn rom(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("antt-rot-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }
@@ -2979,9 +2979,9 @@ mod a_root_whose_visit_fails {
                     fails,
                     reads: 0,
                 };
-                let roots = ["l.X", "l.M", "l.M.In"].map(String::from);
+                let rots = ["l.X", "l.M", "l.M.In"].map(String::from);
                 // (not `check_modules`, which asks once, so that no later read could fail)
-                in_attempts(&roots, &mut resolve, options(&dir, stack), Road::Alone)
+                in_attempts(&rots, &mut resolve, options(&dir, stack), Road::Alone)
                     .expect("opens")
                     .accepted()
             })
@@ -2989,15 +2989,15 @@ mod a_root_whose_visit_fails {
         let own = format!("{T}\naxiom pub ax : ⊥\n{BOOM}");
         let lower = format!("from d.A use ax\n\n{T}{BOOM}");
         let covered = cover("l", "X");
-        assert!(accepts(&room("reads"), &covered, T, 0..0));
-        // (the root is edited, and the path to it is dropped or stays; the root stands, and the path is dropped)
+        assert!(accepts(&rom("reads"), &covered, T, 0..0));
+        // (the rot is edited, and the path to it is dropped or stays; the rot stands, and the path is dropped)
         for (before, after, inner) in [
             (T, &own, &*covered),
             (T, &own, D),
             (&lower, &lower, &covered),
         ] {
             for (first, many) in (1..8).flat_map(|first| [(first, 1), (first, 3)]) {
-                let dir = room("reads");
+                let dir = rom("reads");
                 assert_eq!(accepts(&dir, D, before, 0..0), before == T);
                 accepts(&dir, D, before, 0..0);
                 let accepted = accepts(&dir, inner, after, first..first + many);
@@ -3009,7 +3009,7 @@ mod a_root_whose_visit_fails {
 
     #[test]
     fn counts_where_another_library_leads_to_it() {
-        let dir = room("names");
+        let dir = rom("names");
         let put = |at: &str, text: &str| {
             let at = dir.join(at);
             std::fs::create_dir_all(at.parent().expect("a folder")).expect("made");
@@ -3020,8 +3020,8 @@ mod a_root_whose_visit_fails {
             antt_terms::with_large_stack(move |stack| {
                 let project = crate::project::Project::read(&file).expect("read");
                 let mut resolve = ProjectModules::new(project, 0);
-                let roots = ["e.X", "l.M", "l.M.In"].map(String::from);
-                let checked = check_modules(&roots, &mut resolve, options(&cache, stack));
+                let rots = ["e.X", "l.M", "l.M.In"].map(String::from);
+                let checked = check_modules(&rots, &mut resolve, options(&cache, stack));
                 checked.expect("opens").accepted()
             })
         };

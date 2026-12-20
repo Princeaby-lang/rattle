@@ -48,7 +48,7 @@ const THE_FLAG: &str = "; `--memory-limit SIZE` sets the memory limit";
 
 /// `big` compares 81,920 spelled as `double x` and as `x + x` (x = 40,960): different heads, equal
 /// only as normal forms, so both numerals are built. That and `x`'s normal form each take many
-/// times the 1 MiB the tests allow, in a release build's smaller rows too; every other
+/// times the 1 MiB the tests allow, in a release build's smaller rows to; every other
 /// declaration takes a few KiB.
 const SURFACE: &str = "data ℕ : Type 0 where\n  zero : ℕ\n  suc : ℕ → ℕ\n\ninfixl 6 ◌+◌\nabbrev ◌+◌ : ℕ → ℕ → ℕ\nzero + n = n\nsuc m + n = suc (m + n)\n\nabbrev double : ℕ → ℕ\ndouble zero = zero\ndouble (suc n) = suc (suc (double n))\n\nabbrev ten : ℕ\nten = suc (suc (suc (suc (suc (suc (suc (suc (suc (suc zero)))))))))\n\nabbrev x : ℕ\nx = double (double (double (double (double (double (double (double (double (double (double (double ten)))))))))))\n\nabbrev big : Id {0} ℕ (double x) (x + x)\nbig = refl\n\nabbrev small : Id {0} ℕ (suc zero + suc zero) (suc (suc zero))\nsmall = refl\n";
 
@@ -95,7 +95,7 @@ fn memory_limit_refuses_the_expensive_declaration_only() {
     for admitted in ["ℕ", "◌+◌", "double", "ten", "x", "small"] {
         assert_eq!(by_name(admitted)["status"], "admitted", "{admitted}");
     }
-    // the text front door says the same, wherever the flag stands
+    // the text front dor says the same, wherever the flag stands
     for args in [
         &["check", "--memory-limit", "1MiB", file][..],
         &["check", file, "--memory-limit", "1MiB"][..],
@@ -141,7 +141,7 @@ fn memory_limit_refuses_the_expensive_declaration_only() {
             )),
         "{stdout}"
     );
-    // a normal form is a task too: `x` is admitted under 1 MiB (nothing unfolds it), and
+    // a normal form is a task to: `x` is admitted under 1 MiB (nothing unfolds it), and
     // computing its constructors is what outgrows the limit
     let out = antt(&cache, &["nf", "--memory-limit", "1MiB", file, "x"]);
     let (stdout, stderr) = text(&out);

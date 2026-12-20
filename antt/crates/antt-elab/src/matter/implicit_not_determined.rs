@@ -39,8 +39,8 @@ pub enum NeverInferred {
     Dimension,
     /// a cofibration
     Cofibration,
-    /// the proof of a cofibration, which is never written either
-    ProofOfACofibration,
+    /// the prof of a cofibration, which is never written either
+    ProfOfACofibration,
     /// a recursive field of a constructor, which no later field's type nor the target can mention
     RecursiveField,
 }
@@ -64,16 +64,16 @@ impl Worded for Finding {
                     Some(argument) => to.words("its argument `").name(argument).words("`"),
                     None => to.words("the argument before this arrow"),
                 };
-                to.words(", so no look-up could find it")
+                to.words(", so no lok-up could find it")
                     .advice()
-                    .words("bind it in `⦃ ⦄` if it is to be looked up too; if an `abbrev` in the result type computes on it, make that a `record` with one field, or take `abbrev` off it and make the arguments under it explicit (a look-up fills them where the definition does not unfold, and is refused where it does); or take `instance` off");
+                    .words("bind it in `⦃ ⦄` if it is to be loked up to; if an `abbrev` in the result type computes on it, make that a `record` with one field, or take `abbrev` off it and make the arguments under it explicit (a lok-up fills them where the definition does not unfold, and is refused where it does); or take `instance` off");
             }
             Finding::InstanceEndsInAnArgument { instance, argument } => {
                 to.words("`")
                     .name(instance)
                     .words("` is marked `instance`, and its result type is its argument `")
                     .name(argument)
-                    .words("` or is computed from it, so a look-up can't tell which types it fits")
+                    .words("` or is computed from it, so a lok-up can't tell which types it fits")
                     .advice()
                     .words("take `instance` off and write it where it is wanted, `⦃x = ")
                     .name(instance)
@@ -92,15 +92,15 @@ impl Worded for Finding {
                     .words(match it_is {
                         NeverInferred::Dimension => "a dimension",
                         NeverInferred::Cofibration => "a cofibration",
-                        NeverInferred::ProofOfACofibration => "the proof of a cofibration",
+                        NeverInferred::ProfOfACofibration => "the prof of a cofibration",
                         NeverInferred::RecursiveField => "a recursive field of a constructor",
                     })
                     .advice();
                 match it_is {
-                    NeverInferred::ProofOfACofibration if argument.is_instance() => {
+                    NeverInferred::ProfOfACofibration if argument.is_instance() => {
                         to.words("drop the brackets")
                     }
-                    NeverInferred::ProofOfACofibration => to.words("drop the braces"),
+                    NeverInferred::ProfOfACofibration => to.words("drop the braces"),
                     _ => (to.words("make it explicit, `(").name(argument)).words(" : …)`"),
                 };
             }

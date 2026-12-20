@@ -14,7 +14,7 @@ from Rattle.selected.specs.Lemmas.Edges use weaker
 from Rattle.selected.specs.Lemmas.Facts use Each
 from Rattle.selected.specs.Lemmas.Kit use
     Keeps, Keeps-here, Keeps-then, Runs-Fit, Runs-append, Runs-map, StaysGeneral, StaysVector,
-    runs-op, stood
+    runs-op, stod
 from Rattle.selected.specs.Lemmas.Memory use
     Bytes_of, Copied, Copied-all, Copied-none, Copied-store, Copy-gave, perm_same
 from Rattle.selected.specs.Lemmas.Registers use Only-Keeps, put-Only
@@ -37,15 +37,15 @@ from Rattle.x64_select_theory.specs.Lemmas.Rules.Stores use bind-some, exec-stor
 from RattleLemmas.Instructions use mem, perform, read
 from RattleLemmas.Memory use allowed, can_read, can_write, load_bytes, store_bytes
 from RattleLemmas.Processor use set_flags, set_gpr, set_mem, set_vec, store
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, update_other, update_same
-from RattleLemmas.Proofs.Tests use Passes-ltb, true_of_Passes
+from RattleLemmas.Profs.Tests use Passes-ltb, true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
 from RattleLemmas.Words use low_part
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use some
@@ -201,7 +201,7 @@ mod _ (κ : Choice) (after : Live) (d : ℕ) (m₀ : Mem) (A D n : ℕ) (t₀ : 
 
   -- a piece that fits, at addresses that hold while what must stay stays
   pub record Sound (v : Move) : Type 0 where
-    pub room : v.off + chunk_bytes v.chunk ≤ n
+    pub rom : v.off + chunk_bytes v.chunk ≤ n
     pub free : Free v.chunk
     pub from_at : (t : Regs) → Keeps κ after d t₀ t → X.address t.gpr v.from ≡ A + v.off
     pub to_at : (t : Regs) → Keeps κ after d t₀ t → X.address t.gpr v.to ≡ D + v.off
@@ -262,15 +262,15 @@ mod _ (κ : Choice) (after : Live) (d : ℕ) (m₀ : Mem) (A D n : ℕ) (t₀ : 
       let ok = sound.0 in
       let word₁ = load_bytes m.at p (A + a) in
       let got : load m p (X.address t.gpr v.from) ≡ some word₁ =
-        rw (ok.from_at t keep) (load_piece m a p src ok.room) in
+        rw (ok.from_at t keep) (load_piece m a p src ok.rom) in
       let t₁ = filled t k word₁ in
       let goal = Loaded (v ∷ ms) t m in
       load-Chunk k v.from (map (λ u. load_chunk u.chunk u.from) ms) t m goal word₁
-        (rw (ok.from_at t keep) (omega (ok.room, src.fits))) got src.bytes
+        (rw (ok.from_at t keep) (omega (ok.rom, src.fits))) got src.bytes
         (Runs-map (map (λ u. load_chunk u.chunk u.from) ms) t₁ m _ goal
           (λ t' m' r. (r.0, r.1,
             (rw (r.3 k apart.0, stored-filled k t word₁ (load_bytes-lt m.at src.bytes p (A + a)))
-                (piece_bytes m a p src ok.room),
+                (piece_bytes m a p src ok.rom),
               r.2),
             λ j e. r.3 j e.1 ∙ stored_other k j t word₁ e.0))
           (loads_run ms t₁ m sound.1 apart.1 src
@@ -300,15 +300,15 @@ mod _ (κ : Choice) (after : Live) (d : ℕ) (m₀ : Mem) (A D n : ℕ) (t₀ : 
         allowed_of_each can_write (perm_of m) p (D + a) λ i h.
           rw (perm_same m₀ m k.ok k.world (D + a + i)) (
             subst (λ (x : ℕ). Passes (can_write (perm_of m₀ x))) omega
-              (allowed_at can_write (perm_of m₀) n D w (a + i) (omega ok.room))) in
+              (allowed_at can_write (perm_of m₀) n D w (a + i) (omega ok.rom))) in
       store_Chunk j v.to (map (λ u. store_chunk u.chunk u.to) ms) t m goal
-        (rw at (omega (ok.room, f))) (rw at allow)
+        (rw at (omega (ok.rom, f))) (rw at allow)
         (subst
           (λ (y : ℕ).
             Runs (map (λ u. store_chunk u.chunk u.to) ms) t
               (refill m (store_bytes m.at p y word₁) m.world) goal)
           (sym at)
-          (stores_run ms t _ _ c' sound.1 held.1 (Copied-store a p word₁ k cover.0 ok.room held.0)
+          (stores_run ms t _ _ c' sound.1 held.1 (Copied-store a p word₁ k cover.0 ok.rom held.0)
             cover.1 keep w f))
 
   -- ---- a batch, and batches
@@ -378,14 +378,14 @@ Source-stays κ after d m₀ A D n t₀ r f side x e k = record {
 }
 
 -- a copy that may overlap loads all before it stores
-pub data Mode : Bool → List (List Move) → Type 0 where
+pub data Mode : Bol → List (List Move) → Type 0 where
   any_batches : {bs : List (List Move)} → Mode true bs
   one_batch : {b : List Move} → Mode false [ b ]
 
 -- the pieces, by the kind of copy
 pub copy_run :
     (κ : Choice) (after : Live) (d : ℕ) (m₀ : Mem) (A D n : ℕ) (t₀ : Regs) (bs : List (List Move))
-    (c' : ℕ) (apart : Bool)
+    (c' : ℕ) (apart : Bol)
     → Mode apart bs
     → Passes (allowed can_read (perm_of m₀) n A)
     → Passes (allowed can_write (perm_of m₀) n D)
@@ -423,7 +423,7 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
   -- address may read a register that the copy is the last to read. d is a register that is not
   -- live.
   pub Copy-Line :
-      (past : List Line) (live after : Live) (d : ℕ) (dst src : Addr) (n : ℕ) (apart : Bool)
+      (past : List Line) (live after : Live) (d : ℕ) (dst src : Addr) (n : ℕ) (apart : Bol)
       (bs : List (List Move)) (c' : ℕ)
       → Mode apart bs
       → n ≤ c'
@@ -446,5 +446,5 @@ mod _ (π : ℕ → Places) (G : MidGraph) (L : Graph) (κ : Choice) where
         (sym g.effect_is)
         (Runs-map (plan_code bs) t m _ _
           (λ t' m' h. (Copied-all h.0.1 le st.bytes,
-            weaker π G L κ more (stood π G L κ d st h.1 h.2 h.0.0 dead λ r l. l)))
+            weaker π G L κ more (stod π G L κ d st h.1 h.2 h.0.0 dead λ r l. l)))
           ran)

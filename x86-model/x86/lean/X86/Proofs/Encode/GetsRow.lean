@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.GetsField
+public import X86.Profs.Encode.GetsField
 
 /-! What the irregular ends of lines yield. -/
 
@@ -27,10 +27,10 @@ theorem Gets.after {V} {x : DecodeM α} {y : DecodeM β} {k : α → β → Deco
 
 namespace Gets.Row
 
-theorem checkHead {b : Head → Bool} (h : Gets w T m R) :
+theorem checkHead {b : Head → Bol} (h : Gets w T m R) :
     Gets w T (do DecodeM.require (b (← DecodeM.head)); m) R := .head fun _ => .require fun _ => h
 theorem tilezero (k : ∀ t, R (.amx (.tilezero t)) (join [anyRegister, Encode.tileReg t])) :
-    Gets w (.reg :: .loose :: inRmSlots) (do
+    Gets w (.reg :: .lose :: inRmSlots) (do
       DecodeM.require ((← DecodeM.modrm).field 0 3 == 0)
       return .amx (.tilezero (← Decode.tileReg))) R :=
   .widen (.bind (.modrm fun _ => .require fun _ => .step .tileReg (fun _ => .pure (k _)) rfl) rfl)
@@ -41,7 +41,7 @@ theorem bfloat16 (h : Gets w T m fun i o => R i ((needing .noRounding).merge o))
 theorem amdMayIgnore {d f} : Gets w T (do DecodeM.amdMayIgnore d f; m) R :=
   ⟨fun _ _ => .bind .amdMayIgnore⟩
 theorem hreset (k : R (.privileged .hreset) (join [inReg (.plain 0), anyRegister, imm8 0#8])) :
-    Gets w (.reg :: .imm :: .loose :: inRmSlots) (do
+    Gets w (.reg :: .imm :: .lose :: inRmSlots) (do
       DecodeM.mayRejectUnless .hresetOperand ((← DecodeM.modrm) == 0xC0#8)
       DecodeM.skipOperand
       let _ ← Field.imm8
@@ -56,7 +56,7 @@ theorem xbegin (a : ∀ v, R (.tsx (.xbegin v)) (join [opSize .b16, signedFor .b
     => .pure (b _)) rfl) (.step .signedFor (fun _ => .pure (b _)) rfl)) rfl) rfl
 theorem pop2
     (k : ∀ a b, R (.stack (.pop2 a b)) (join [Encode.registerPair a b, Encode.require (a != b)])) :
-    Gets w ([.nd, .vvvv, .loose] ++ inRmSlots) (do
+    Gets w ([.nd, .vvvv, .lose] ++ inRmSlots) (do
       let (first, second) ← Decode.registerPair
       DecodeM.require (first != second)
       return .stack (.pop2 first second)) R :=

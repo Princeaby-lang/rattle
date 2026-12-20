@@ -103,7 +103,7 @@ impl Numbering {
         (scope, it)
     }
 
-    fn keep_term(&mut self, exists: bool, terms: &mut TermBuf)
+    fn keep_term(&mut self, exists: bol, terms: &mut TermBuf)
         ensures numbers {
             terms_of self.new
             ≡ cond exists
@@ -171,7 +171,7 @@ impl Numbering {
     }
 
     /// Whether it has a place for each term and each local of this function.
-    pub(super) fn covers(&self, generic: &Function<'_>) -> bool
+    pub(super) fn covers(&self, generic: &Function<'_>) -> bol
         ensures { IsTrue result → Covers (written_function_of generic.now) self.now }
     {
         let (terms, locals) = (self.terms.len(), self.locals.len());
@@ -485,7 +485,7 @@ impl Numbering {
             | Statement::Cond(..)
             | Statement::Switch(..)
             | Statement::Block(_)
-            | Statement::Loop(_) => return None,
+            | Statement::Lop(_) => return None,
         }
         Some(())
     }
@@ -595,7 +595,7 @@ impl Numbering {
                 self.ty(to)?,
                 self.operand(a)?,
             ),
-            Rvalue::ChooseBits(format, a) => Rvalue::ChooseBits(format, self.operand(a)?),
+            Rvalue::ChoseBits(format, a) => Rvalue::ChoseBits(format, self.operand(a)?),
             Rvalue::Extract(a, variant, index) => Rvalue::Extract(self.operand(a)?, variant, index),
             Rvalue::VariantOf(a) => Rvalue::VariantOf(self.operand(a)?),
             Rvalue::SizeOf(ty) => Rvalue::SizeOf(self.ty(ty)?),

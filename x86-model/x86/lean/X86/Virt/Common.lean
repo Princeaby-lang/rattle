@@ -38,19 +38,19 @@ namespace EventWord
 variable (w : EventWord)
 
 def vector : Bits 8 := w.slice 0 8
-def hasErrorCode : Bool := w.bit 11
-def nestedException : Bool := w.bit 13
-def valid : Bool := w.bit 31
+def hasErrorCode : Bol := w.bit 11
+def nestedException : Bol := w.bit 13
+def valid : Bol := w.bit 31
 def errorCode : Option (Bits 32) := if w.hasErrorCode then some (w.slice 32 32) else none
 
 def kind : EventKind := EventKind.all.getD (w.field 8 3) .other
 
-def isOneOf (kinds : List EventKind) : Bool := w.valid && kinds.contains w.kind
+def isOneOf (kinds : List EventKind) : Bol := w.valid && kinds.contains w.kind
 
 /-- The vector is that of INT3 or INTO. -/
-def namesTrap : Bool := [VectorOf.breakpoint, VectorOf.overflow].contains w.vector
+def namesTrap : Bol := [VectorOf.breakpoint, VectorOf.overflow].contains w.vector
 
-def marked (unblockedNmi inner : Bool) : EventWord := (w.setBit 12 unblockedNmi).setBit 13 inner
+def marked (unblockedNmi inner : Bol) : EventWord := (w.setBit 12 unblockedNmi).setBit 13 inner
 
 end EventWord
 
@@ -95,9 +95,9 @@ structure ExitContext where
   /-- The event being delivered, and where it would return. -/
   event : Option (Interrupt × Bits 64)
   (began activity : ActivityState)
-  (lockedBus userInterrupt : Bool)
+  (lockedBus userInterrupt : Bol)
   /-- Whether the instruction reads the operand that it was refused to write. -/
-  readsFirst : Option Bool
+  readsFirst : Option Bol
   /-- The end of the instruction that faults. -/
   next : Option (Bits 64)
   apicWrite : Option Nat

@@ -11,7 +11,7 @@ ghost { from Rattle.mid.specs.TheConstants use BLOCKS, LISTS };
 ghost { from Rattle.mid_flow.specs.Flow use Flowing };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
 ghost { from Rattle.mid_func.specs.Copied use Pushed_cases, up_to };
-ghost { from Rattle.simplify.specs.Kept use Good, Kept as Kept_ };
+ghost { from Rattle.simplify.specs.Kept use God, Kept as Kept_ };
 ghost { from Rattle.simplify.specs.Laddering use RestOf, RungOf, RungsIn, others_of };
 ghost { from Rattle.simplify.specs.TheConstants use branches-ladders-MIN_RUNGS as MIN_RUNGS };
 ghost { from Rattle.simplify.specs.View use Analyzed };
@@ -79,8 +79,8 @@ fn rung_of(term: Term) -> Option<Rung>
 }
 
 /// Whether the lines only compute a value, so that sinking them may empty the block.
-fn only_cheap(f: &Func, insts: Run) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn only_cheap(f: &Func, insts: Run) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in insts.first..insts.first + insts.len {
         match f.insts[k as usize] {
@@ -93,7 +93,7 @@ fn only_cheap(f: &Func, insts: Run) -> bool
 
 /// Where `from` comes to, past jumps from blocks that may be emptied.
 fn past_jumps(f: &Func, from: Label) -> Label
-    requires { Good f.now × (from.id < f.now.nblocks) }
+    requires { God f.now × (from.id < f.now.nblocks) }
     ensures { result.id < f.now.nblocks }
 {
     let mut at = from;
@@ -108,8 +108,8 @@ fn past_jumps(f: &Func, from: Label) -> Label
 }
 
 /// Whether some ladder is long enough, once its rungs are emptied.
-pub fn is_likely(f: &Func, g: &Graph) -> bool
-    requires { Good f.now × Flowing f.now g.now }
+pub fn is_likely(f: &Func, g: &Graph) -> bol
+    requires { God f.now × Flowing f.now g.now }
 {
     for i in 0..g.norder {
         let Some(top) = rung_of(f.blocks[g.order[i].id as usize].term) else {
@@ -140,7 +140,7 @@ struct Asked {
 }
 
 fn asked(f: &Func, b: Label) -> Option<Asked>
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
     ensures { IfSome result λ found. found.miss.id < f.now.nblocks }
 {
     let term = f.blocks[b.id as usize].term;
@@ -164,8 +164,8 @@ fn asked(f: &Func, b: Label) -> Option<Asked>
 }
 
 /// Whether the block's test is one of at least `least` in a row of one register.
-pub fn is_in_ladder(f: &Func, a: &Analyses, b: Label, least: usize) -> bool
-    requires { Good f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
+pub fn is_in_ladder(f: &Func, a: &Analyses, b: Label, least: usize) -> bol
+    requires { God f.now × Analyzed a.now f.now × InOrder a.now.graph b.id }
 {
     let Some(first) = asked(f, b) else {
         return false;
@@ -203,7 +203,7 @@ struct Rest {
 /// A switch below the rung hands on its cases, if it does nothing else. Any other block is where a
 /// miss goes.
 fn rest_of(f: &Func, r: Rung) -> Rest
-    requires { Good f.now × (r.no.id < f.now.nblocks) }
+    requires { God f.now × (r.no.id < f.now.nblocks) }
     ensures { RestOf f.now r result }
 {
     let below = f.blocks[r.no.id as usize];
@@ -249,8 +249,8 @@ fn push_over(f: &mut Func, top: Case, cases: Run)
 
 /// Makes a switch of the block's test, which takes in the switch of an empty block below it.
 /// Returns whether it did.
-fn join(f: &mut Func, b: Label) -> bool
-    requires { Good f.old × (b.id < f.old.nblocks) }
+fn join(f: &mut Func, b: Label) -> bol
+    requires { God f.old × (b.id < f.old.nblocks) }
     ensures {
         Kept_ f.old f.new × (f.new.nblocks ≡ f.old.nblocks) × (result ≡ false → f.new ≡ f.old)
     }
@@ -285,7 +285,7 @@ struct Keys {
 
 impl Keys {
     /// Whether no earlier key leads to the block of this one.
-    fn opens_way(&self, k: usize) -> bool
+    fn opens_way(&self, k: usize) -> bol
         requires { k < MIN_RUNGS }
     {
         for j in 0..k {
@@ -297,7 +297,7 @@ impl Keys {
     }
 
     /// Whether the key below this one leads to the same block.
-    fn goes_on(&self, k: usize) -> bool
+    fn goes_on(&self, k: usize) -> bol
         requires { (k < MIN_RUNGS) × (self.now.len ≤ MIN_RUNGS) }
     {
         let case = self.cases[k];
@@ -310,7 +310,7 @@ impl Keys {
     }
 
     /// Whether a switch of the keys takes fewer tests than a ladder.
-    fn pay(&self) -> bool
+    fn pay(&self) -> bol
         requires { self.now.len ≤ MIN_RUNGS }
     {
         let (mut ways, mut spans) = (0usize, 0u32);
@@ -327,8 +327,8 @@ impl Keys {
 }
 
 /// Whether the listed rungs are better as a switch, where no walk follows.
-fn pays_late(f: &Func, rungs: &[Label; RUNGS], count: usize) -> bool
-    requires { Good f.now × RungsIn rungs.now count f.now.nblocks }
+fn pays_late(f: &Func, rungs: &[Label; RUNGS], count: usize) -> bol
+    requires { God f.now × RungsIn rungs.now count f.now.nblocks }
 {
     if count < MIN_LATE_RUNGS || count >= MIN_RUNGS {
         return count >= MIN_RUNGS;
@@ -357,8 +357,8 @@ pub enum Joining {
     Late,
 }
 
-fn pays(f: &Func, rungs: &[Label; RUNGS], count: usize, when: Joining) -> bool
-    requires { Good f.now × RungsIn rungs.now count f.now.nblocks }
+fn pays(f: &Func, rungs: &[Label; RUNGS], count: usize, when: Joining) -> bol
+    requires { God f.now × RungsIn rungs.now count f.now.nblocks }
 {
     match when {
         Joining::Early => count >= MIN_RUNGS,
@@ -367,7 +367,7 @@ fn pays(f: &Func, rungs: &[Label; RUNGS], count: usize, when: Joining) -> bool
 }
 
 /// Where no walk follows, a rung with another way in would stay as a switch of its own.
-fn may_join(g: &Graph, rung: Label, when: Joining) -> bool
+fn may_join(g: &Graph, rung: Label, when: Joining) -> bol
     requires { rung.id < BLOCKS }
 {
     match when {
@@ -377,8 +377,8 @@ fn may_join(g: &Graph, rung: Label, when: Joining) -> bool
 }
 
 /// Joins each ladder from its lowest rung up. Returns whether it joined any.
-pub fn join_all(f: &mut Func, g: &Graph, when: Joining) -> bool
-    requires { Good f.old × Flowing f.old g.now }
+pub fn join_all(f: &mut Func, g: &Graph, when: Joining) -> bol
+    requires { God f.old × Flowing f.old g.now }
     ensures { Kept_ f.old f.new × (result ≡ false → f.new ≡ f.old) }
 {
     let mut joined = false;

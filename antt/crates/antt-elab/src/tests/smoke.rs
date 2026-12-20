@@ -25,8 +25,8 @@ abbrev +-comm : (m n : ℕ) → m + n ≡ n + m
   [ zero        ↦ sym (+-idr n)
   | suc (k → h) ↦ ap suc h ∙ sym (+-suc n k) ]
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 record Monoid {ℓ} (A : Type ℓ) : Type ℓ where
   ε     : A
@@ -162,7 +162,7 @@ fn the_leaves_of_deeply_nested_groups_are_listed_on_a_small_stack() {
             let want = [(0, "A"), (deep, "x"), (deep, "y")].map(|(n, s)| (n, s.to_string()));
             assert_eq!(
                 listed, want,
-                "those at the bottom too, in the order written"
+                "those at the bottom to, in the order written"
             );
         });
         // (the tree is dropped on the large stack)

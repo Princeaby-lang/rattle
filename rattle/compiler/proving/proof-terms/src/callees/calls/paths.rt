@@ -18,13 +18,13 @@ impl<'a> Builder<'a> {
     }
 
     /// `call` calls the function, and the weaker traits' methods call `call`.
-    fn calls_referent(&self) -> bool {
+    fn calls_referent(&self) -> bol {
         self.own.item().name() == "call"
     }
 
-    /// A proof of the closure's `pre`.
+    /// A prof of the closure's `pre`.
     fn own_pre(&self) -> Option<Expr<'a>> {
-        self.known_proof(self.own_clause("requires", None).term)
+        self.known_prof(self.own_clause("requires", None).term)
     }
 
     /// In such a method, its one call's `requires`.
@@ -34,14 +34,14 @@ impl<'a> Builder<'a> {
         }
 
         let (x, referent) = (self.exprs, self.referent_of(self.own)?);
-        let mut proof = self.own_pre()?;
+        let mut prof = self.own_pre()?;
         if self.calls_referent() {
-            proof = x.lowered(proof);
+            prof = x.lowered(prof);
             if referent.reads_call("requires") {
-                proof = x.apply(proof, &[self.state.this_call.typed.term]);
+                prof = x.apply(prof, &[self.state.this_call.typed.term]);
             }
         }
-        Some(claim.backward(x, x.convert(claim.term, proof, true)))
+        Some(claim.backward(x, x.convert(claim.term, prof, true)))
     }
 
     /// In such a method, its `post`, from what its one call ensured as that is written.
@@ -57,7 +57,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A proof of anything, in a method of one that nothing calls.
+    /// A prof of anything, in a method of one that nothing calls.
     pub(crate) fn never_called(&self) -> Option<Expr<'a>> {
         if !statements::is_uncalled_path(self.plan.summaries(), self.own.item()) {
             return None;

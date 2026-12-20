@@ -36,17 +36,17 @@ from Rattle.flat_rules.specs.Lemmas.Moving use gives_up, is_past
 from Rattle.flat_rules.specs.Lemmas.Pointing use number_is_short
 from Rattle.flat_rules.specs.Lemmas.Sound use After, given_value, starts_sound, stays_sound
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    Changes, Makes, ends, gives, jumps, loops, move_makes, passes, sets, waits
+    Changes, Makes, ends, gives, jumps, lops, move_makes, passes, sets, waits
 from Rattle.flat_rules.specs.Lockstep use Follows, Together, both_move, source_goes, source_halts
 from Rattle.flat_stages.specs.Building use IsSound, Slides, stays, steps
 from Rattle.flat_stages.specs.Stages use Improves
 from Rattle.wide_run.specs.Run use ◌⊑◌
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
 from RattleLanguage.Options use only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from native.Bool use eqb, ltb
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -62,7 +62,7 @@ are_beside _ _ (stops, base, thread) (hidden, outgoing, sent) =
 third_is : (op : Op) → has_third op.kind ≡ true → third op ≡ op.c
 third_is _ has = grind_qf only has
 
-as_it_is : (op : Op) (test : Bool) → op ≡ record op { c = cond test op.c op.c }
+as_it_is : (op : Op) (test : Bol) → op ≡ record op { c = cond test op.c op.c }
 as_it_is _ true = refl
 as_it_is _ false = refl
 
@@ -171,7 +171,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) (place
     clear_after _ (ends _ place _) = omega only (place, it.shows_old.fits)
     clear_after _ (gives place _) = omega only (place, outside)
     clear_after _ (sets place _) = omega only (place, outside)
-    clear_after _ (loops place _) = omega only (place, outside)
+    clear_after _ (lops place _) = omega only (place, outside)
 
     fine_after : (mine : Move)
         → Makes old placement symbol s mine
@@ -292,7 +292,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) (place
     -- ## Through the span
 
     mod _ (sound : IsSound old placement symbol s) (here : s.position ≡ start)
-        (running : s.gives_up ≡ false) (quiet : s.outgoing ≡ []) (holds : Bool)
+        (running : s.gives_up ≡ false) (quiet : s.outgoing ≡ []) (holds : Bol)
         (tested : test old placement s (op_at old start) ≡ some holds) where
       abbrev pair : Pair
       pair = it.before.pair
@@ -630,8 +630,8 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) (place
               arrived)
     ]
 
-    gives_up_too : s.gives_up ≡ true → Goal
-    gives_up_too does = inr (
+    gives_up_to : s.gives_up ≡ true → Goal
+    gives_up_to does = inr (
         rw (gives_up old placement symbol s does, gives_up new placement symbol (beside s t) does)
           (still_level (forbidden old placement s) (forbidden new placement (beside s t))
             (both_give_up old new placement symbol link s t it.same_size.0 level.alike)
@@ -641,7 +641,7 @@ mod _ {old new : Program} (shaped : IsShaped old) (it : Replaces old new) (place
                 results)))
 
     moves : Goal
-    moves = by_test s.gives_up gives_up_too λ running.
+    moves = by_test s.gives_up gives_up_to λ running.
         by_test (eqb s.position start) (λ here. at_start (grind_qf only here) running)
           λ other.
             let outside : Out it s.position = grind_qf only (other, level.is_clear) in

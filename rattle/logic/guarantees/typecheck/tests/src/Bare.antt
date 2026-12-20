@@ -4,7 +4,7 @@
 -- What the checker refuses on a target that lacks it.
 
 from RattleLanguage.Syntax use
-    Rvalue, ThreadLocal, Ty, assign, bool, constant, copy, int, intrinsic, isize, map_pages, named,
+    Rvalue, ThreadLocal, Ty, assign, bol, constant, copy, int, intrinsic, isize, map_pages, named,
     raw_pointer, remap_pages, skip, spawn, system_call, thread_local_pointer, u32, u64, unit,
     unmap_pages, usize, wait, wake, ◌⨾◌
 from RattleLanguage.Target use Target, x86_64
@@ -12,19 +12,19 @@ from RattleLanguage.Types use Declarations
 from RattleTypeCheck.Items use function_ok, thread_local_ok
 from RattleTypeCheckTests.Bodies use OnlyFirst
 from RattleTypeCheckTests.Library use declarations, headers, over
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use refl
 
 abbrev a_local : ThreadLocal
-a_local = record { terms = []; type = bool }
+a_local = record { terms = []; type = bol }
 
 abbrev on : Target → Declarations
 on target = record declarations { target = target; thread_locals = λ _. some a_local }
 
 -- Local 1 is a pointer.
-abbrev accepts : (result : Ty) → Rvalue → Target → Bool
+abbrev accepts : (result : Ty) → Rvalue → Target → Bol
 accepts ty rvalue target = function_ok (on target) headers 0 (record {
   generics = over 0 [];
   parameters = [ named 1 ];
@@ -60,7 +60,7 @@ remapping = (refl, refl)
 spawning :
     OnlyFirst {A = Target} x86_64
       (record x86_64 { has_threads = false })
-      (accepts bool (intrinsic spawn [ copy 1, copy 1, constant (int u64) 0 ]))
+      (accepts bol (intrinsic spawn [ copy 1, copy 1, constant (int u64) 0 ]))
 spawning = (refl, refl)
 
 waiting :

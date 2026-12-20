@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What a rebuild looks up is there.
+-- What a rebuild loks up is there.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.flat.specs.Internal.Existing use
     AreNoMore, IsIndexed, MayAdd, NamesWithin, StaysIndexed, Totals, ValueExists, choices_for
 from Rattle.flat.specs.Internal.Marking use HasTables
-from Rattle.flat.specs.Internal.Promoting use IsAccess, IsDoing, IsDue, IsLoose, Job
+from Rattle.flat.specs.Internal.Promoting use IsAccess, IsDoing, IsDue, IsLose, Job
 from Rattle.flat.specs.Internal.Tidy use AreKept, AreMapped, AreNamed, MayRedo, old_counts
 from Rattle.flat.specs.Lemmas.Fine.Rebuilding use first, frame_matters, maps_second, maps_third
 from Rattle.flat.specs.Lemmas.Promoting.Arms use AllMatter, all_matter, others_matter
@@ -19,7 +19,7 @@ from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Rebuilt use Matters
 from RattleLists.Elements use at_below, is_below, or_is
 from native.List use get_elem?, get_or, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use some
@@ -100,15 +100,15 @@ mod _ (job : Job) (p : Promoter) (b : Builder) (position : ℕ) (doing : IsDoing
   abbrev base : Op
   base = get_or p.source op.a nothing
 
-  all_if_loose : (IsAccess op → IsLoose p base) → AllMatter job p.values b b position 0 due
-  all_if_loose loose = by_kind op.kind refl
+  all_if_lose : (IsAccess op → IsLose p base) → AllMatter job p.values b b position 0 due
+  all_if_lose lose = by_kind op.kind refl
     where
       by_kind : (kind : Kind) → op.kind ≡ kind → AllMatter job p.values b b position 0 due
       by_kind Kind.Frame is_it = frame_matters job p b position doing due mapped is_it
       by_kind Kind.Load is_it =
-          matter job p b b position 0 doing due (inl is_it) base refl (loose (inl is_it))
+          matter job p b b position 0 doing due (inl is_it) base refl (lose (inl is_it))
       by_kind Kind.Store is_it =
-          matter job p b b position 0 doing due (inr is_it) base refl (loose (inr is_it))
+          matter job p b b position 0 doing due (inr is_it) base refl (lose (inr is_it))
       by_kind _ is_it =
           all_matter job p.values b b position 0 due _ is_it (cc only, cc only, cc only)
 
@@ -133,8 +133,8 @@ mod _ (job : Job) (p : Promoter) (b : Builder) (position : ℕ) (doing : IsDoing
       ((names, named.are_kept, named.all_ops), has_others,
         rw same λ kind. rw kind at (named.each op.a at is_base).2,
         record {
-          first = λ loose.
-              (first job p b position doing due mapped (all_if_loose loose)).side.is_there.0;
+          first = λ lose.
+              (first job p b position doing due mapped (all_if_lose lose)).side.is_there.0;
           may_clear = λ it kind (is_table, promoted).
               may_clear job p b b position 0 doing due kind it is_table promoted;
           may_access = λ it (is_access, framed) is_table.

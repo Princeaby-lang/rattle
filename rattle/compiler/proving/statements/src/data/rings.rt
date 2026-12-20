@@ -16,7 +16,7 @@ use crate::names::name_of;
 use base::ItemId;
 pub(crate) use copies::{InBlock, rings};
 use std::collections::{BTreeMap, BTreeSet};
-use types::{DataRef, Field, Head, HeadRef, LangItem, ProofView, TypeRef, Variant};
+use types::{DataRef, Field, Head, HeadRef, LangItem, ProfView, TypeRef, Variant};
 
 #[derive(Clone, Drop)]
 pub struct Ring<'a> {
@@ -104,7 +104,7 @@ impl CopyName<'_> {
 
 impl<'a> Ring<'a> {
     /// This is `None` if the type doesn't recur. It is also if a member has a model or a ghost field, holds one
-    /// in any other way, or has no finite value, and if the ring is too large.
+    /// in any other way, or has no finite value, and if the ring is to large.
     pub fn of(ty: DataRef<'a>) -> Option<Self> {
         let types = reaching_each_other(ty);
         let ids: Vec<ItemId> = types.iter().map(|it| it.id()).collect();
@@ -118,7 +118,7 @@ impl<'a> Ring<'a> {
 
         let smallest = smallest_variants(&types, &ids)?;
         for &member in &types {
-            if member.get().proof_view() != ProofView::Plain {
+            if member.get().prof_view() != ProfView::Plain {
                 return None;
             }
             let mut constructors = Vec::new();
@@ -238,7 +238,7 @@ impl<'a> Ring<'a> {
 }
 
 impl Constructor<'_> {
-    pub fn has_copy(&self) -> bool {
+    pub fn has_copy(&self) -> bol {
         self.fields.iter().any(|it| matches!(it.1, Held::Copy(_)))
     }
 }
@@ -277,9 +277,9 @@ pub(super) fn plain_name<'v>(ty: DataRef<'_>, variant: &'v Variant) -> &'v str {
 }
 
 /// A copy's functions take that type's values, and nothing says at which levels.
-fn holds_a_model_with_levels(ty: DataRef<'_>) -> bool {
+fn holds_a_model_with_levels(ty: DataRef<'_>) -> bol {
     for held in own_types_reached(ty) {
-        if held.get().proof_view() != ProofView::Plain
+        if held.get().prof_view() != ProfView::Plain
             && !held.item().generics().levels().is_empty()
         {
             return true;
@@ -289,7 +289,7 @@ fn holds_a_model_with_levels(ty: DataRef<'_>) -> bool {
 }
 
 /// The constructors of a block need different names.
-fn is_shared(types: &[DataRef<'_>], own: DataRef<'_>, name: &str) -> bool {
+fn is_shared(types: &[DataRef<'_>], own: DataRef<'_>, name: &str) -> bol {
     for &other in types {
         for variant in other.get().variants() {
             if other.id() != own.id() && plain_name(other, variant) == name {
@@ -303,12 +303,12 @@ fn is_shared(types: &[DataRef<'_>], own: DataRef<'_>, name: &str) -> bool {
 /// Both are empty if it is in no ring.
 pub(super) fn tied_and_between<'a>(
     ty: DataRef<'a>,
-    has_data_types: bool,
+    has_data_types: bol,
 ) -> (Vec<DataRef<'a>>, Vec<DataRef<'a>>) {
     let (mut tied, mut between) = (Vec::new(), Vec::new());
     if has_data_types || is_cut_by_models(ty) {
         for member in reaching_each_other(ty) {
-            if has_data_types || member.get().proof_view() != ProofView::Plain {
+            if has_data_types || member.get().prof_view() != ProfView::Plain {
                 tied.push(member);
             } else {
                 between.push(member);
@@ -320,7 +320,7 @@ pub(super) fn tied_and_between<'a>(
 
 /// Whether it recurs through other types, and each way round passes one with a model. Their values then don't
 /// recur, and only their readers do.
-pub(super) fn is_cut_by_models(ty: DataRef<'_>) -> bool {
+pub(super) fn is_cut_by_models(ty: DataRef<'_>) -> bol {
     let mut plain = reaching_each_other(ty);
     let (count, parameters) = (plain.len(), ty.item().generics().parameters().len());
     if plain
@@ -329,7 +329,7 @@ pub(super) fn is_cut_by_models(ty: DataRef<'_>) -> bool {
     {
         return false;
     }
-    plain.retain(|it| it.get().proof_view() == ProofView::Plain);
+    plain.retain(|it| it.get().prof_view() == ProfView::Plain);
 
     // Each round removes those that hold none of the rest.
     for _ in 0..count {
@@ -346,7 +346,7 @@ pub(super) fn is_cut_by_models(ty: DataRef<'_>) -> bool {
 pub(super) fn reaching_each_other<'a>(ty: DataRef<'a>) -> Vec<DataRef<'a>> {
     let mut edges = Vec::new();
     for holder in own_types_reached(ty) {
-        if holder.get().proof_view() != ProofView::Custom {
+        if holder.get().prof_view() != ProfView::Custom {
             for held in types_held(holder) {
                 edges.push((holder, held.id()));
             }
@@ -386,7 +386,7 @@ fn needs_only(
     ids: &[ItemId],
     fields: &[TypeRef<'_>],
     known: &BTreeMap<ItemId, usize>,
-) -> Option<bool> {
+) -> Option<bol> {
     for &field in fields {
         let (mut pieces, mut answers) = (pieces_of(ids, field)?, Vec::new());
         while let Some((piece, _)) = pieces.pop() {
@@ -454,12 +454,12 @@ pub(super) fn pieces_of<'a>(
     Some(pieces)
 }
 
-pub(super) fn is_of_alloc(ty: DataRef<'_>, name: &str) -> bool {
+pub(super) fn is_of_alloc(ty: DataRef<'_>, name: &str) -> bol {
     ty.item().krate() == "alloc" && ty.item().name() == name
 }
 
 /// Whether its arguments are all of its holder's parameters, in order.
-fn has_own_parameters(ty: TypeRef<'_>) -> bool {
+fn has_own_parameters(ty: TypeRef<'_>) -> bol {
     let mut index = 0u32;
     for argument in ty.children() {
         if argument.head() != Head::Parameter(index) {
@@ -470,7 +470,7 @@ fn has_own_parameters(ty: TypeRef<'_>) -> bool {
     index as usize == ty.item().generics().parameters().len()
 }
 
-fn holds_any(ty: TypeRef<'_>, ids: &[ItemId]) -> bool {
+fn holds_any(ty: TypeRef<'_>, ids: &[ItemId]) -> bol {
     let mut pending = vec![ty];
     while let Some(part) = pending.pop() {
         if matches!(part.head(), Head::Named(id) if ids.contains(&id)) {

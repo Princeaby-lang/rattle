@@ -26,7 +26,7 @@ pub struct Open {
 }
 
 impl Open {
-    pub fn is_an_instance(&self) -> bool {
+    pub fn is_an_instance(&self) -> bol {
         matches!(self.stands, For::Instance | For::OwnInstance)
     }
 }
@@ -38,13 +38,13 @@ pub fn marked(tc: &Tc, entry: &Opened, so: For) -> Vec<BlankId> {
 }
 
 /// The blank was made by the task, and did not come from outside the call.
-pub fn is_own(tc: &Tc, b: BlankId) -> bool {
+pub fn is_own(tc: &Tc, b: BlankId) -> bol {
     b.0 as usize >= tc.open.len()
 }
 
 /// The blank on which the term's eliminations stand, if it is one.
 pub fn blank_at_the_head(tc: &Tc, mut t: Tm) -> Option<BlankId> {
-    loop {
+    lop {
         t = match tc.m.node(t) {
             Node::The(_, it) => it,
             Node::Blank(b) => return Some(b),
@@ -55,7 +55,7 @@ pub fn blank_at_the_head(tc: &Tc, mut t: Tm) -> Option<BlankId> {
 
 /// Calls [`Tc::settle`], which is costly, only if it can tell something: a text of the entry is unfinished, or some of its levels are known
 /// and some are not.
-pub fn settle(tc: &mut Tc, entry: &Opened, last: bool) -> Res {
+pub fn settle(tc: &mut Tc, entry: &Opened, last: bol) -> Res {
     let waits = |it: &(BlankId, For)| waits(it.1) && tc.m.solution(it.0).is_none();
     let mut comes = entry.blanks.iter().any(waits);
     if !comes {
@@ -73,7 +73,7 @@ pub fn settle(tc: &mut Tc, entry: &Opened, last: bool) -> Res {
 }
 
 /// It stands for a text that the core has yet to finish.
-fn waits(it: For) -> bool {
+fn waits(it: For) -> bol {
     matches!(it, For::Check | For::Recursion | For::Guard)
 }
 
@@ -88,9 +88,9 @@ pub trait Opens {
     /// The pattern over these unknowns and the unsolved levels of `term`.
     fn pattern_of(&mut self, vars: &[Open], term: Tm) -> Pattern;
 
-    /// Whether each note is of its variable's type, which has to be closed by the notes. With `looks_up`, instance arguments that lack a
-    /// note get what a look-up finds. It solves nothing.
-    fn noted_well(&mut self, cx: Cx, over: &Pattern, noted: &mut Binds, looks_up: bool) -> bool;
+    /// Whether each note is of its variable's type, which has to be closed by the notes. With `loks_up`, instance arguments that lack a
+    /// note get what a lok-up finds. It solves nothing.
+    fn noted_well(&mut self, cx: Cx, over: &Pattern, noted: &mut Binds, loks_up: bol) -> bol;
 
     /// Solves the levels that have a bound, and then `vars` in turn, passing over notes that wait. It stops at the first note that is
     /// refused, and gives that; nothing is undone.
@@ -103,7 +103,7 @@ pub trait Opens {
     fn commit_joined(&mut self, vars: &[Open], noted: &Binds);
 
     /// The unknown from outside, holes apart, whose solution may change the value; and a value that shows it. An argument is
-    /// preferred to other unknowns; if its type hangs on another one from outside, that is given, down to the root.
+    /// preferred to other unknowns; if its type hangs on another one from outside, that is given, down to the rot.
     fn hangs_on(&mut self, v: Val) -> Option<(Result<BlankId, u32>, Val)>;
 }
 
@@ -174,13 +174,13 @@ impl Opens for Tc<'_, '_> {
         }
     }
 
-    fn noted_well(&mut self, cx: Cx, over: &Pattern, noted: &mut Binds, looks_up: bool) -> bool {
+    fn noted_well(&mut self, cx: Cx, over: &Pattern, noted: &mut Binds, loks_up: bol) -> bol {
         let wanted = |it: &&Var| {
-            noted.of(it.key).is_some() || looks_up && over.in_brackets.contains(&it.key)
+            noted.of(it.key).is_some() || loks_up && over.in_brackets.contains(&it.key)
         };
         // (a type is computed at notes that have been held, so one that names a later variable has a later turn)
         let (mut todo, mut held) = (Vec::from_iter(over.terms.iter().filter(wanted)), Vec::new());
-        loop {
+        lop {
             let (before, mut later) = (held.len(), Vec::new());
             for var in todo {
                 let ty = self.noted_in(cx, var.ty, over, &held, &noted.levels);
@@ -193,7 +193,7 @@ impl Opens for Tc<'_, '_> {
                     Some(it) if typed && self.held(cx, it, ty) => held.push((var.key, it)),
                     Some(_) => return false,
                     None => {
-                        let found = typed.then(|| self.look_up(cx, ty)).flatten();
+                        let found = typed.then(|| self.lok_up(cx, ty)).flatten();
                         let found = found.map(|it| (var.key, it));
                         noted.terms.extend(found);
                         held.extend(found);
@@ -261,9 +261,9 @@ impl Opens for Tc<'_, '_> {
     }
 
     fn hangs_on(&mut self, v: Val) -> Option<(Result<BlankId, u32>, Val)> {
-        let mut root = from_outside(self, self.cx, v)?;
+        let mut rot = from_outside(self, self.cx, v)?;
         // (a blank's type names only earlier blanks, so this ends)
-        while let Ok(b) = root {
+        while let Ok(b) = rot {
             let (mut cx, mut ty) = (self.cx, self.m.row(b).ty);
             for _ in 0..self.open[b.0 as usize].arity {
                 let pi = self.m.force(ty);
@@ -273,18 +273,18 @@ impl Opens for Tc<'_, '_> {
                 ty = self.m.pi_cod(pi, x);
             }
             match from_outside(self, cx, ty) {
-                Some(deeper @ Ok(_)) => root = deeper,
+                Some(deeper @ Ok(_)) => rot = deeper,
                 _ => break,
             }
         }
-        let shown = match root {
+        let shown = match rot {
             Ok(b) => self.m.row(b).own_value(),
             Err(p) => {
                 let l = self.m.level_param(p);
                 self.m.universe_at(l)
             }
         };
-        Some((root, shown))
+        Some((rot, shown))
     }
 }
 
@@ -311,7 +311,7 @@ impl Left<'_> {
         }
     }
 
-    fn has(&self, b: BlankId) -> bool {
+    fn has(&self, b: BlankId) -> bol {
         self.found.iter().any(|it| it.blank == b)
     }
 
@@ -404,14 +404,14 @@ impl Left<'_> {
     }
 
     /// Argument `k` of a definition is implicit, the text leaves it out, and a comparison has found a term with blanks for it.
-    fn was_found_in_part(&self, tc: &mut Tc, head: Tm, k: usize, x: Tm) -> bool {
+    fn was_found_in_part(&self, tc: &mut Tc, head: Tm, k: usize, x: Tm) -> bol {
         is_in_part(tc, x)
             && implicit_name(tc, head, k).is_some_and(|it| !gives_by_name(tc, self.entry.text, it))
     }
 }
 
 /// Whether the text gives some argument by this name, whatever the head: at its own application, or at one that is nested in arguments.
-fn gives_by_name(tc: &Tc, text: TmId, name: &str) -> bool {
+fn gives_by_name(tc: &Tc, text: TmId, name: &str) -> bol {
     let (tree, mut todo) = (tc.tree, vec![text]);
     while let Some(t) = todo.pop() {
         let syntax::Tm::App(_, args) = tree[t] else {
@@ -429,7 +429,7 @@ fn gives_by_name(tc: &Tc, text: TmId, name: &str) -> bool {
 }
 
 /// It holds blanks, and no blank heads it.
-pub fn is_in_part(tc: &Tc, t: Tm) -> bool {
+pub fn is_in_part(tc: &Tc, t: Tm) -> bol {
     tc.m.terms.hole(t) && as_a_blank(tc, tc.m.terms.head_of(t)).is_none()
 }
 
@@ -469,7 +469,7 @@ fn open_levels(tc: &mut Tc, t: Tm) -> Vec<u32> {
 }
 
 /// An open level that the task may solve.
-fn is_wanted(tc: &Tc, p: u32) -> bool {
+fn is_wanted(tc: &Tc, p: u32) -> bol {
     p >= FIRST_BLANK + tc.outside.1 && tc.m.level_is_open(p)
 }
 

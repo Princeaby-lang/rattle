@@ -41,7 +41,7 @@ from RattleThreads.Machine use
 from RattleThreads.Runs use stays, then_steps
 from X86.Base.Bits use toNat
 from X86.Init use eqBits, eqNat, ◌!=◌, ◌#◌, ◌==◌, ◌∈◌
-from X86.Proofs.Basics use by_cases, false_of_not, or_true
+from X86.Profs.Basics use by_cases, false_of_not, or_true
 from X86.State.Regs use UserRegs
 use X86.Std.List
 use X86.Std.Option
@@ -54,8 +54,8 @@ use X86User.Linux.State
 from X86User.Linux.State use KernelTask, KernelTask-new, ProcessState, State
 use X86User.Machine.Interface
 from X86User.Machine.Interface use U64
-from X86User.Proofs.Basics use any_of_mem, forall_mem_cons, mem_cons, mem_of_any, of_find?
-from std.Bool use false, false≢true, true, ◌||◌
+from X86User.Profs.Basics use any_of_mem, forall_mem_cons, mem_cons, mem_of_any, of_find?
+from std.Bol use false, false≢true, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -272,7 +272,7 @@ adds_if_alive _ number _ old kernel found =
 mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
     (sees : Sees slot local now) (may : may_spawn now.world ≡ true) (number : U64) (new : ℕ) where
   admitted : (kernel : State)
-      → is_quiet local.mood ≡ true
+      → is_quiet local.mod ≡ true
       → addTask slot number (0 # 64) new now.kernel ≡ some kernel
       → (now.kernel.groupExit ≡ none)
         × (List.any now.kernel.tasks (λ it. it.tid == number) ≡ false)
@@ -300,7 +300,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
             some-injective _ kernel (simp (off, undisturbed) at found))
 
   mod _ (registers : Registers) (child : UserRegs) (parent : KernelTask)
-      (quiet : is_quiet local.mood ≡ true) (spared : IsSpared now.kernel.current parent)
+      (quiet : is_quiet local.mod ≡ true) (spared : IsSpared now.kernel.current parent)
       (inherited : IsMask sees.scene.group.blocks_pipe parent.blocked)
       (holds : KeepsHeld now.kernel.tasks (child_of parent new number ∷ now.kernel.tasks))
       (same_filter : (call : ℕ) (args : List U64)
@@ -507,9 +507,9 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
                     | inl it ↦ inl (same ∙ it)
                     | inr it ↦ inr (it.0, same ∙ it.1)
                   ];
-                  mood =
-                      feels_kept sees.scene.group (keeps slot) other differ theirs.mood
-                        (λ _ alone. absurd (differ (sym (alone slot is_thread)))) knows.mood;
+                  mod =
+                      feels_kept sees.scene.group (keeps slot) other differ theirs.mod
+                        (λ _ alone. absurd (differ (sym (alone slot is_thread)))) knows.mod;
                   reserved = knows.reserved;
                   drained = knows.drained;
                   seen = knows.seen;
@@ -518,9 +518,9 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
           knows = record {
             seat = seated;
             task = inl (assigned_own new_tasks local.id last);
-            mood =
-                feels_kept sees.scene.group (keeps (suc slot)) slot omega local.mood
-                  (λ never. absurd (false≢true (sym never ∙ quiet))) sees.knows.mood;
+            mod =
+                feels_kept sees.scene.group (keeps (suc slot)) slot omega local.mod
+                  (λ never. absurd (false≢true (sym never ∙ quiet))) sees.knows.mod;
             reserved = sees.knows.reserved;
             drained = sees.knows.drained;
             seen =
@@ -532,7 +532,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
                 assigned_other new_tasks local.id born last
                   (omega (sees.scene.seating.in_bounds slot local.id sees.knows.seat))
                 ∙ assigned_own now.process.tasks born _);
-            mood =
+            mod =
                 new_is_calm now.kernel.current sees.scene.group new number parent slot_is_free valid
                   unused spared;
             reserved = tt;
@@ -547,7 +547,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
 
   pub spawns_thread : (registers : Registers) (child : UserRegs) (kernel : State)
       → isTaskId number ≡ true
-      → is_quiet local.mood ≡ true
+      → is_quiet local.mod ≡ true
       → new ≡ now.process.task_count
       → now.seats new ≡ none
       → addTask slot number (0 # 64) new now.kernel ≡ some kernel

@@ -10,16 +10,16 @@ from RattleLanguage.Syntax use Generics, Term, TermIndex, Ty, TypeDefinition
 from RattleLanguage.Target use Target
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, add_terms, apply_witness, array_of, as_const,
-    concrete_term, concrete_type, instance_of, instantiate, lookup, maybe_uninit_of, part_of,
+    concrete_term, concrete_type, instance_of, instantiate, lokup, maybe_uninit_of, part_of,
     simd_of, to_args, witness_of
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right, snoc_length
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right, snoc_length
 from RattlePruning.Fields use
     in_fields, is_among, mentions, term_mentions, trim, trimmed, type_mentions, unless_idle
 from RattlePruning.Names use Name, in_term, in_type_definition
 from RattleTables.Table use IsIn, gather
-from native.Bool use eqb, eqb-eq-true_iff
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -27,7 +27,7 @@ from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- ## It names no more
 
-names_no_more : (name : Name) (test : Bool) (term : Term)
+names_no_more : (name : Name) (test : Bol) (term : Term)
     → IsIn name (in_term (unless_idle test term))
     → IsIn name (in_term term)
 names_no_more name test (Mir.impl_term id arguments) =
@@ -68,7 +68,7 @@ field_is_named name it =
 -- ## It has the same fields
 
 record Match (a b : Environment) (indices : List TermIndex) : Type 0 where
-  at : (index : TermIndex) → IsIn index indices → lookup a index ≡ lookup b index
+  at : (index : TermIndex) → IsIn index indices → lokup a index ≡ lokup b index
 
 mod _ {a b : Environment} where
   match_left : (left right : List TermIndex) → Match a b (left ++ right) → Match a b left
@@ -89,13 +89,13 @@ mod _ {a b : Environment} where
   same_each f g needs (first ∷ rest) each all = λ i. bind (each first (match_left _ _ all) i) λ it.
       bind (same_each f g needs rest each (match_right _ _ all) i) λ others. some (it ∷ others)
 
-  same_lookups : (indices : List TermIndex)
+  same_lokups : (indices : List TermIndex)
       → Match a b indices
-      → traverse (lookup a) indices ≡ traverse (lookup b) indices
-  same_lookups [] _ = refl
-  same_lookups (first ∷ rest) all = λ i.
+      → traverse (lokup a) indices ≡ traverse (lokup b) indices
+  same_lokups [] _ = refl
+  same_lokups (first ∷ rest) all = λ i.
       bind (all.at first (inl refl) i) λ it.
-        bind (same_lookups rest (match_right [ first ] rest all) i) λ others. some (it ∷ others)
+        bind (same_lokups rest (match_right [ first ] rest all) i) λ others. some (it ∷ others)
 
   same_type : (target : Target) (ty : Ty)
       → Match a b (type_mentions ty)
@@ -113,8 +113,8 @@ mod _ {a b : Environment} where
       → Match a b [ element, count ]
       → let made = λ (terms : Environment).
         bind
-          (lookup terms element)
-          λ ty. bind (bind (lookup terms count) as_const) λ n. some (make ty n) in
+          (lokup terms element)
+          λ ty. bind (bind (lokup terms count) as_const) λ n. some (make ty n) in
         made a ≡ made b
   same_counted make element count all = λ i.
       bind (all.at element (inl refl) i)
@@ -125,23 +125,23 @@ mod _ {a b : Environment} where
       → concrete_term target part a term ≡ concrete_term target part b term
   same_term target _ (Mir.type_term ty) all = same_type target ty all
   same_term _ _ (Mir.named_term id indices) all =
-      λ i. bind (same_lookups indices all i) λ arguments. some (instance_of id (to_args arguments))
+      λ i. bind (same_lokups indices all i) λ arguments. some (instance_of id (to_args arguments))
   same_term _ _ (Mir.const_term _) _ = refl
   same_term _ _ (Mir.array_term element count) all = same_counted array_of element count all
   same_term _ _ (Mir.simd_term lane count) all = same_counted simd_of lane count all
   same_term _ _ (Mir.impl_term id indices) all =
-      λ i. bind (same_lookups indices all i) λ arguments. some (witness_of id (to_args arguments))
+      λ i. bind (same_lokups indices all i) λ arguments. some (witness_of id (to_args arguments))
   same_term _ part (Mir.part_term witness index) all =
       λ i. bind (all.at witness (inl refl) i) λ found. part found index
   same_term _ _ (Mir.apply_term witness indices) all = λ i.
-      bind (same_lookups indices (match_right [ witness ] indices all) i)
+      bind (same_lokups indices (match_right [ witness ] indices all) i)
         λ more. bind (all.at witness (inl refl) i) (apply_witness more)
 
 same_with_last : (a b : Environment) (x y : Option Concrete) (index : ℕ)
     → length a ≡ length b
-    → lookup a index ≡ lookup b index
+    → lokup a index ≡ lokup b index
     → (index ≡ length a → x ≡ y)
-    → lookup (a ++ [ x ]) index ≡ lookup (b ++ [ y ]) index
+    → lokup (a ++ [ x ]) index ≡ lokup (b ++ [ y ]) index
 same_with_last [] [] _ _ zero _ _ last = last refl
 same_with_last [] [] _ _ (suc _) _ _ _ = refl
 same_with_last (_ ∷ _) (_ ∷ _) _ _ zero _ same _ = same
@@ -217,7 +217,7 @@ same_fields declarations it arguments =
     let count = it.generics.parameter_count in
     let part = part_of declarations declarations.limits.max_type_depth in
     let first = map some arguments in
-    let fields = λ (test : Bool) (terms : List Term).
+    let fields = λ (test : Bol) (terms : List Term).
       bind (only_if test (add_terms target part terms first))
         λ all. traverse (traverse (concrete_type target all)) it.variants in
     (elim (eqb (length arguments) count)

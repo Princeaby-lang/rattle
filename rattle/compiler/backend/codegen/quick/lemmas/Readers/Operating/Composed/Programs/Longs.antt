@@ -66,15 +66,15 @@ from Rattle.x64_refinement.specs.Lemmas.Values use bytes_of_low_part, digits-wor
 from RattleIntegers.Integer use ℤ
 use RattleLanguage.Bytes
 from RattleLanguage.Operators use binary_value, constant_value, is_shift, unary_value
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits, to_bits-lt
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits, to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, int, no_provenance, uninit
 from RattleLists.Cases use by_test
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
 from native.Nat use mod-lt, mod-mod, one-le-pow
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some, some as Some
@@ -85,11 +85,11 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 abbrev IsPlain : (n : ℕ) → Value → Type 0
 IsPlain n value = IsNumberOf n value × (n < 256 ^ 16) × (provenance_of value ≡ no_provenance)
 
-is_plain : (signed : Bool) (n : ℕ) (value : Value) → IsLongOf signed n value → IsPlain n value
+is_plain : (signed : Bol) (n : ℕ) (value : Value) → IsLongOf signed n value → IsPlain n value
 is_plain true _ _ (k, is, same) = rw is (same, rw same (to_bits-lt Mir.i128 k), refl)
 is_plain false _ _ (k, is, same) = rw is (same, rw same (to_bits-lt Mir.u128 k), refl)
 
-same_number : (signed : Bool) (m n : ℕ) (value : Value)
+same_number : (signed : Bol) (m n : ℕ) (value : Value)
     → IsLongOf signed m value
     → IsLongOf signed n value
     → m ≡ n
@@ -100,7 +100,7 @@ in_no_pair : (value : Value) → ¬ (IsTypeOf two_words value)
 in_no_pair value typed = cc only (is_kept two_words value typed).is_scalar
 
 record IsInteger (value : Value) : Type 0 where
-  signed : Bool
+  signed : Bol
   number : ℤ
   is_it : value ≡ int (long signed) number
 
@@ -179,7 +179,7 @@ mod _ (l : Lowerer) (held : Datum) (pair : held.ty ≡ two_words) (there : IsThe
       half_is_there l held there pair 1 (omega only) fit.1)
 
   pub shows_words :
-      (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (content : Content) (signed : Bool)
+      (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes) (content : Content) (signed : Bol)
       (a : ℤ)
       → HasNumber held.ty content × (content.value ≡ int (long signed) a)
       → IsHere it (count l.b) regs.state
@@ -223,7 +223,7 @@ long_constant (Mir.int ty) bits found kind is =
 long_constant Mir.raw_pointer _ found kind is = absurd (cc only (is, (integer_of found kind).is_it))
 long_constant Mir.unit _ found kind is =
     absurd (cc only ((only_if_found _ _ is).1, (integer_of found kind).is_it))
-long_constant Mir.bool _ found kind is =
+long_constant Mir.bol _ found kind is =
     absurd (cc only ((only_if_found _ _ is).1, (integer_of found kind).is_it))
 long_constant (Mir.float _) _ found kind is =
     absurd (cc only ((only_if_found _ _ is).1, (integer_of found kind).is_it))
@@ -245,7 +245,7 @@ writes_long old new low high result small pairs = after_pair pairs λ fit _.
 
 mod _ (old new : Lowerer) (held result : Datum) (pair : held.ty ≡ two_words) where
   on_one : (operator : Mir.UnaryOp) (steps : List Step)
-      → ((signed : Bool) (a : ℤ) (value : Value)
+      → ((signed : Bol) (a : ℤ) (value : Value)
           → unary_value operator (int (long signed) a) ≡ some value
           → IsLongOf signed (both_of steps [ word a 0, word a 1 ]) value)
       → Pairs old new steps [ word_at old held 0, word_at old held 1 ] result
@@ -309,7 +309,7 @@ mod _ (old new : Lowerer) (held result : Datum) (pair : held.ty ≡ two_words) w
 
 -- ## Four words
 
-mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (words : List ℕ)
+mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (words : List ℕ)
     (result : Datum) where
   pub on_both : (steps : List Step)
       → GivesBoth steps operator signed
@@ -333,7 +333,7 @@ mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (words : List �
   }
 
 pub on_halves :
-    (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (words : List ℕ) (result : Datum)
+    (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (words : List ℕ) (result : Datum)
     (b : Builder) (low high : ℕ) (both : Long.Halves → Long.Halves → Long.Halves)
     → is_shift (binary_op_of operator) ≡ false
     → GivesValue operator signed both
@@ -352,7 +352,7 @@ on_halves old new operator signed words result b low high both plain gives works
 
 -- The same, of code that may branch.
 pub on_carried :
-    (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (a b c d : ℕ) (result : Datum)
+    (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (a b c d : ℕ) (result : Datum)
     (last : Builder) (low high : ℕ) (both : Long.Halves → Long.Halves → Long.Halves)
     → is_shift (binary_op_of operator) ≡ false
     → GivesValue operator signed both
@@ -394,7 +394,7 @@ on_carried old new operator signed a b c d result last low high both plain gives
     }
 
 pub as_four :
-    {old new : Lowerer} {operator : BinaryOp} {signed : Bool} {result : Datum} (words : List ℕ)
+    {old new : Lowerer} {operator : BinaryOp} {signed : Bol} {result : Datum} (words : List ℕ)
     → length words ≡ 4
     → OperatesOnWords old new operator signed
         [ get_or words 0 0, get_or words 1 0, get_or words 2 0, get_or words 3 0 ]
@@ -421,9 +421,9 @@ of_four [ _, _, _ ] never _ = absurd (omega only never)
 of_four (_ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _) never _ = absurd (omega only never)
 
 on_four :
-    (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (a b c d : ℕ) (result : Datum)
-    (steps : Bool → List Step) (at_once : Bool)
-    → ((quick : Bool) (it : Operands) (value : Value)
+    (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (a b c d : ℕ) (result : Datum)
+    (steps : Bol → List Step) (at_once : Bol)
+    → ((quick : Bol) (it : Operands) (value : Value)
         → (quick ≡ true → ¬ (word it.second 0 % 64 ≡ 0))
         → AreOperated operator signed it value
         → IsLongOf signed (both_of (steps quick) (words_of it)) value)
@@ -451,10 +451,10 @@ on_four old new _ signed _ _ c _ result steps at_once gives off pairs =
               slowly)
 
 pub on_count :
-    (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (words : List ℕ) (result : Datum)
-    (steps : Bool → List Step) (at_once : Bool)
+    (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (words : List ℕ) (result : Datum)
+    (steps : Bol → List Step) (at_once : Bol)
     → length words ≡ 4
-    → ((quick : Bool) (it : Operands) (value : Value)
+    → ((quick : Bol) (it : Operands) (value : Value)
         → (quick ≡ true → ¬ (word it.second 0 % 64 ≡ 0))
         → AreOperated operator signed it value
         → IsLongOf signed (both_of (steps quick) (words_of it)) value)
@@ -478,7 +478,7 @@ second_integer _ _ _ (int ty n) _ _ = (ty, n, refl)
 second_integer BinaryOp.CopySign _ _ _ _ never = absurd (cc only never)
 second_integer _ _ _ _ _ never = absurd (cc only never)
 
-mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (first second result : Datum)
+mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bol) (first second result : Datum)
     (pair : first.ty ≡ two_words) where
   abbrev Goal : Type 1
   Goal = OperatesOnTwo old new (HasSign (Some signed)) (binary_op_of operator) first second result
@@ -491,9 +491,9 @@ mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (first second re
       → Goal
   on_two_longs also operates = record {
     was_supported = operates.was_supported;
-    claim = λ is fit ((there, _), (too, _)).
+    claim = λ is fit ((there, _), (to, _)).
         let (p, q) = are_halves old first pair there fit in
-        let (r, s) = are_halves old second also too fit in
+        let (r, s) = are_halves old second also to fit in
         ((inr pair, inr also),
           gives_for
             (operates.claim is fit
@@ -516,7 +516,7 @@ mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (first second re
                     shows_words old first pair there fit it now regs bytes x signed a (has_x, is_a)
                       (here, holds_x) in
                   let two =
-                    shows_words old second also too fit it now regs bytes y other.signed b
+                    shows_words old second also to fit it now regs bytes y other.signed b
                       (has_y, other.is_it) (here, holds_y) in
                   rw (one.0, one.1, two.0, two.1)));
   }
@@ -529,10 +529,10 @@ mod _ (old new : Lowerer) (operator : BinaryOp) (signed : Bool) (first second re
       → Goal
   on_short_count (is_shift_so, integer) operates = record {
     was_supported = operates.was_supported;
-    claim = λ is fit ((there, _), (too, _)).
+    claim = λ is fit ((there, _), (to, _)).
         let form : (is_scalar second.ty.form ≡ true) × (is_float second.ty.form ≡ false) =
           grind_qf only integer in
-        let side : IsWord old second.at = rw (← form.1) (scalar_side old second form.0 too) in
+        let side : IsWord old second.at = rw (← form.1) (scalar_side old second form.0 to) in
         let (p, q) = are_halves old first pair there fit in
         ((inr pair, inl form.0),
           gives_for

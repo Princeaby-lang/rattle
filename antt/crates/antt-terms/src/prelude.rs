@@ -148,7 +148,7 @@ const DEFS: &[(&str, &[&str], &str, &str)] = &[
     ),
 ];
 
-/// Installs the prelude (called by [`Globals::try_with_limits`] on the empty table). It unwinds if the arena has no room.
+/// Installs the prelude (called by [`Globals::try_with_limits`] on the empty table). It unwinds if the arena has no rom.
 pub(crate) fn install(g: &mut Globals) {
     let ids = Vec::from_iter(DEFS.iter().map(|&(name, levels, ty, body)| {
         let [ty, body] = [ty, body].map(|it| crate::sexp::term_with_levels(g, levels, &[], it));

@@ -76,7 +76,7 @@ from mathlib.Core.Data.Function use Injective, Injectiveᵖ, Surjective
 from mathlib.Core.Prelude use
     Decidable, DecidableEq, Inhabited, decide, has_hadd, has_hmul, id, ◌*⟨◌⟩◌, ◌+⟨◌⟩◌, ◌∘◌, ◌≍◌,
     ⟮◌，◌⟯
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 from mathlib.Data.Set.CoeSort use Set-Elem-sort
 from mathlib.Data.Set.Defs use Set, Set-has_membership, set_of, ◌''◌
 from mathlib.Instances.Parts.Algebra use basics, class_codes, fields, lattices, monoid_homs, units
@@ -168,7 +168,7 @@ mod Surjective where
       sub_neg_monoid-zsmul-succ', sub_neg_monoid-zsmul-zero'
   pub from mathlib.Logic.Function.Basic.Surjective use forall, forall₂, forall₃
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use refl
   pub from mathlib.Core.Core use Quotient
 
@@ -454,7 +454,7 @@ pub mod Con where
             → Setoid-r ⦃i = s⦄ y z
             → Setoid-r ⦃i = s⦄ (w * y) (x * z))
           → c ≡ record { to_setoid = s; mul'' = m })
-        e (λ m. Root.refl) d.mul''
+        e (λ m. Rot.refl) d.mul''
 
 pub mod AddCon where
   mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ where
@@ -467,7 +467,7 @@ pub mod AddCon where
               → Setoid-r ⦃i = s⦄ y z
               → Setoid-r ⦃i = s⦄ (w + y) (x + z))
             → c ≡ record { to_setoid = s; add'' = m })
-          e (λ m. Root.refl) d.add''
+          e (λ m. Rot.refl) d.add''
 
     pub to_setoid_inj : {c d : AddCon M} → c.to_setoid ≡ d.to_setoid ↔ c ≡ d
     to_setoid_inj = Injective.eq_iff to_setoid-Injective
@@ -674,14 +674,14 @@ pub mod AddCon where
 pub mod Con where
   -- Defining the quotient by a congruence relation of a type with a multiplication.
   unfoldable pub Quotient {ℓ} : {M : Type ℓ} ⦃mulM : Mul M⦄ (c : Con M) → Type ℓ
-  Quotient c = Root.Quotient c.to_setoid
+  Quotient c = Rot.Quotient c.to_setoid
 
   pub mod Quotient where
     instance unfoldable abbrev pub coded {ℓ} :
         {M : Type ℓ} ⦃cM : Coded M⦄ {mulM : Mul M} {c : Con M ⦃mulM = mulM⦄}
         → Coded (Quotient ⦃mulM = mulM⦄ c)
     unfolding Quotient
-    coded = Root.Quotient.coded
+    coded = Rot.Quotient.coded
 
   from Quotient use coded as Quotient-coded
 
@@ -691,14 +691,14 @@ pub mod AddCon where
   -- Defining the quotient by an additive congruence relation of a type with
   -- an addition.
   unfoldable pub Quotient {ℓ} : {M : Type ℓ} ⦃addM : Add M⦄ (c : AddCon M) → Type ℓ
-  Quotient c = Root.Quotient c.to_setoid
+  Quotient c = Rot.Quotient c.to_setoid
 
   pub mod Quotient where
     instance unfoldable abbrev pub coded {ℓ} :
         {M : Type ℓ} ⦃cM : Coded M⦄ {addM : Add M} {c : AddCon M ⦃addM = addM⦄}
         → Coded (Quotient ⦃addM = addM⦄ c)
     unfolding Quotient
-    coded = Root.Quotient.coded
+    coded = Rot.Quotient.coded
 
   from Quotient use coded as Quotient-coded
 
@@ -708,26 +708,26 @@ pub mod Con where
   -- The morphism into the quotient by a congruence relation
   unfoldable pub to_quotient {ℓ} : {M : Type ℓ} ⦃mulM : Mul M⦄ {c : Con M} → M → Quotient c
   unfolding Quotient
-  to_quotient a = Root.Quotient.mk'' a
+  to_quotient a = Rot.Quotient.mk'' a
 
 pub mod AddCon where
   -- The morphism into the quotient by an additive congruence relation
   unfoldable pub to_quotient {ℓ} : {M : Type ℓ} ⦃addM : Add M⦄ {c : AddCon M} → M → Quotient c
   unfolding Quotient
-  to_quotient a = Root.Quotient.mk'' a
+  to_quotient a = Rot.Quotient.mk'' a
 
 pub mod Con where
   pub mod Quotient where
     unfoldable abbrev pub unwrap {ℓ} :
         {M : Type ℓ} {mulM : Mul M} {c : Con M ⦃mulM = mulM⦄} (x : Quotient ⦃mulM = mulM⦄ c)
-        → Root.Quotient c.to_setoid
+        → Rot.Quotient c.to_setoid
     unfolding Quotient
     unwrap x = x
 
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ where
       pub decidable_eq-reflects_decide :
           (c : Con M) ⦃dc : (a b : M) → Decidable (⟦ c ⟧ a b)⦄ (a b : M)
-          → let instance ic = c.to_setoid in Bool.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
+          → let instance ic = c.to_setoid in Bol.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
       unfolding DFunLike.coe
       decidable_eq-reflects_decide c ⦃dc⦄ a b = (dc a b).reflects_decide'
 
@@ -739,7 +739,7 @@ pub mod Con where
           λ a b. record {
             decide =
                 decide (unwrap a ≡ᵖ unwrap b)
-                  ⦃i = Root.Quotient.decidable_eq
+                  ⦃i = Rot.Quotient.decidable_eq
                     ⦃d = λ a b. record {
                       decide = decide (⟦ c ⟧ a b);
                       reflects_decide' = decidable_eq-reflects_decide c a b;
@@ -748,7 +748,7 @@ pub mod Con where
             reflects_decide' =
                 unfold Quotient DFunLike.coe in
                 let instance ic' = c.to_setoid in
-                (Root.Quotient.decidable_eq
+                (Rot.Quotient.decidable_eq
                   ⦃d = λ a b. record {
                     decide = decide (⟦ c ⟧ a b);
                     reflects_decide' = (dc a b).reflects_decide';
@@ -764,14 +764,14 @@ pub mod AddCon where
   pub mod Quotient where
     unfoldable abbrev pub unwrap {ℓ} :
         {M : Type ℓ} {addM : Add M} {c : AddCon M ⦃addM = addM⦄} (x : Quotient ⦃addM = addM⦄ c)
-        → Root.Quotient c.to_setoid
+        → Rot.Quotient c.to_setoid
     unfolding Quotient
     unwrap x = x
 
     mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ where
       pub decidable_eq-reflects_decide :
           (c : AddCon M) ⦃dc : (a b : M) → Decidable (⟦ c ⟧ a b)⦄ (a b : M)
-          → let instance ic = c.to_setoid in Bool.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
+          → let instance ic = c.to_setoid in Bol.Reflects (decide (⟦ c ⟧ a b)) (a ≈ᵖ b)
       unfolding DFunLike.coe
       decidable_eq-reflects_decide c ⦃dc⦄ a b = (dc a b).reflects_decide'
 
@@ -783,7 +783,7 @@ pub mod AddCon where
           λ a b. record {
             decide =
                 decide (unwrap a ≡ᵖ unwrap b)
-                  ⦃i = Root.Quotient.decidable_eq
+                  ⦃i = Rot.Quotient.decidable_eq
                     ⦃d = λ a b. record {
                       decide = decide (⟦ c ⟧ a b);
                       reflects_decide' = decidable_eq-reflects_decide c a b;
@@ -792,7 +792,7 @@ pub mod AddCon where
             reflects_decide' =
                 unfold Quotient DFunLike.coe in
                 let instance ic' = c.to_setoid in
-                (Root.Quotient.decidable_eq
+                (Rot.Quotient.decidable_eq
                   ⦃d = λ a b. record {
                     decide = decide (⟦ c ⟧ a b);
                     reflects_decide' = (dc a b).reflects_decide';
@@ -810,7 +810,7 @@ pub mod AddCon where
   pub quot-mk-eq-coe {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ (c : AddCon M) (x : M)
       → Quot.mk ⟦ c ⟧ x ≡ quot-mk-eq-coe-cast (to_quotient x)
   unfolding mathlib.Core.Core.Quotient.mk quot-mk-eq-coe-cast to_quotient
-  quot-mk-eq-coe c x = Root.refl
+  quot-mk-eq-coe c x = Rot.refl
 
 pub from AddCon.Quotient use decidable_eq as AddCon-Quotient-decidable_eq
 
@@ -870,7 +870,7 @@ pub mod Con where
       (h : (a₁ a₂ b₁ b₂ : M) → El (⟦ c ⟧ a₁ b₁) → El (⟦ c ⟧ a₂ b₂) → f a₁ a₂ ≐ f b₁ b₂)
       → β
   unfolding Quotient DFunLike.coe
-  lift_on₂ {c} q r f h = let instance ic = c.to_setoid in Root.Quotient.lift_on₂' q r f h
+  lift_on₂ {c} q r f h = let instance ic = c.to_setoid in Rot.Quotient.lift_on₂' q r f h
 
 pub mod AddCon where
   -- The binary function on the quotient by a congruence relation `c`
@@ -881,7 +881,7 @@ pub mod AddCon where
       (h : (a₁ a₂ b₁ b₂ : M) → El (⟦ c ⟧ a₁ b₁) → El (⟦ c ⟧ a₂ b₂) → f a₁ a₂ ≐ f b₁ b₂)
       → β
   unfolding Quotient DFunLike.coe
-  lift_on₂ {c} q r f h = let instance ic = c.to_setoid in Root.Quotient.lift_on₂' q r f h
+  lift_on₂ {c} q r f h = let instance ic = c.to_setoid in Rot.Quotient.lift_on₂' q r f h
 
 pub mod Con where
   -- A version of `Quotient.hrec_on₂'` for quotients by `Con`.
@@ -898,7 +898,7 @@ pub mod Con where
   unfolding to_quotient DFunLike.coe
   hrec_on₂ {cM} {cN} {φ} a b f h =
       let instance icM = cM.to_setoid in
-      let instance icN = cN.to_setoid in Root.Quotient.hrec_on₂' {φ = φ} a b f (recode h)
+      let instance icN = cN.to_setoid in Rot.Quotient.hrec_on₂' {φ = φ} a b f (recode h)
 
 pub mod AddCon where
   mod _ {ℓ κ μ} {M : Type ℓ} ⦃cM' : Coded M⦄ {N : Type κ} ⦃cN' : Coded N⦄ ⦃addM : Add M⦄
@@ -943,7 +943,7 @@ pub mod Con where
       → hrec_on₂ {φ = φ} (to_quotient a) (to_quotient b) f h ≡ f a b
   unfolding mathlib.Data.Quot.Quotient.hrec_on₂ mathlib.Data.Quot.Quotient.hrec_on₂' hrec_on₂
       Quot.hrec_on₂
-  hrec_on₂_coe a b f h = Root.refl
+  hrec_on₂_coe a b f h = Rot.refl
 
   -- The inductive principle used to prove propositions about the elements of a quotient by a
   -- congruence relation.
@@ -952,7 +952,7 @@ pub mod Con where
       ⦃mC : (a : Quotient c) → Mere (C a)⦄ (q : Quotient c) (H : (x : M) → C (to_quotient x))
       → C q
   unfolding Quotient to_quotient
-  induction_on {C} q H = Root.Quotient.induction_on' {p = C} q H
+  induction_on {C} q H = Rot.Quotient.induction_on' {p = C} q H
 
 pub mod AddCon where
   -- The inductive principle used to prove propositions about
@@ -962,7 +962,7 @@ pub mod AddCon where
       ⦃mC : (a : Quotient c) → Mere (C a)⦄ (q : Quotient c) (H : (x : M) → C (to_quotient x))
       → C q
   unfolding Quotient to_quotient
-  induction_on {C} q H = Root.Quotient.induction_on' {p = C} q H
+  induction_on {C} q H = Rot.Quotient.induction_on' {p = C} q H
 
 pub mod Con where
   -- A version of `induction_on` for predicates which takes two arguments.
@@ -973,7 +973,7 @@ pub mod Con where
       (H : (x : M) (y : N) → C (to_quotient x) (to_quotient y))
       → C p q
   unfolding Quotient to_quotient
-  induction_on₂ {C} p q H = Root.Quotient.induction_on₂' {p = C} p q H
+  induction_on₂ {C} p q H = Rot.Quotient.induction_on₂' {p = C} p q H
 
 pub mod AddCon where
   -- A version of `induction_on` for predicates which takes two arguments.
@@ -984,7 +984,7 @@ pub mod AddCon where
       (H : (x : M) (y : N) → C (to_quotient x) (to_quotient y))
       → C p q
   unfolding Quotient to_quotient
-  induction_on₂ {C} p q H = Root.Quotient.induction_on₂' {p = C} p q H
+  induction_on₂ {C} p q H = Rot.Quotient.induction_on₂' {p = C} p q H
 
 pub mod Con where
   -- Two elements are related by a congruence relation `c` iff they are represented by the same
@@ -992,7 +992,7 @@ pub mod Con where
   pub eq {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ (c : Con M) {a b : M}
       → to_quotient {c = c} a ≡ to_quotient b ↔ El (⟦ c ⟧ a b)
   unfolding Quotient to_quotient DFunLike.coe
-  eq c = Root.Quotient.eq'' ⦃s₁ = c.to_setoid⦄
+  eq c = Rot.Quotient.eq'' ⦃s₁ = c.to_setoid⦄
 
 pub mod AddCon where
   -- Two elements are related by an additive congruence relation `c` iff
@@ -1000,12 +1000,12 @@ pub mod AddCon where
   pub eq {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ (c : AddCon M) {a b : M}
       → to_quotient {c = c} a ≡ to_quotient b ↔ El (⟦ c ⟧ a b)
   unfolding Quotient to_quotient DFunLike.coe
-  eq c = Root.Quotient.eq'' ⦃s₁ = c.to_setoid⦄
+  eq c = Rot.Quotient.eq'' ⦃s₁ = c.to_setoid⦄
 
 pub mod Con where
   pub mod Quotient where
     unfoldable abbrev pub wrap {ℓ} :
-        {M : Type ℓ} {mulM : Mul M} {c : Con M ⦃mulM = mulM⦄} (x : Root.Quotient c.to_setoid)
+        {M : Type ℓ} {mulM : Mul M} {c : Con M ⦃mulM = mulM⦄} (x : Rot.Quotient c.to_setoid)
         → Quotient ⦃mulM = mulM⦄ c
     unfolding Quotient
     wrap x = x
@@ -1025,7 +1025,7 @@ pub mod Con where
         record {
           mul = λ a a'.
               Quotient.wrap (
-                Root.Quotient.map₂ ◌*◌ (has_mul-mul_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
+                Rot.Quotient.map₂ ◌*◌ (has_mul-mul_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
         }
 
 pub from Con use has_mul as Con-has_mul
@@ -1033,7 +1033,7 @@ pub from Con use has_mul as Con-has_mul
 pub mod AddCon where
   pub mod Quotient where
     unfoldable abbrev pub wrap {ℓ} :
-        {M : Type ℓ} {addM : Add M} {c : AddCon M ⦃addM = addM⦄} (x : Root.Quotient c.to_setoid)
+        {M : Type ℓ} {addM : Add M} {c : AddCon M ⦃addM = addM⦄} (x : Rot.Quotient c.to_setoid)
         → Quotient ⦃addM = addM⦄ c
     unfolding Quotient
     wrap x = x
@@ -1053,7 +1053,7 @@ pub mod AddCon where
         record {
           add = λ a a'.
               Quotient.wrap (
-                Root.Quotient.map₂ ◌+◌ (has_add-add_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
+                Rot.Quotient.map₂ ◌+◌ (has_add-add_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
         }
 
 pub from AddCon use has_add as AddCon-has_add
@@ -1064,7 +1064,7 @@ pub mod Con where
   pub coe-mul {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ {c : Con M} (x y : M)
       → to_quotient {c = c} (x * y) ≡ to_quotient x * to_quotient y
   unfolding mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient
-  coe-mul x y = Root.refl
+  coe-mul x y = Rot.refl
 
 pub mod AddCon where
   -- The canonical map `to_quotient` to the quotient of an additive congruence relation
@@ -1072,7 +1072,7 @@ pub mod AddCon where
   pub coe-add {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ {c : AddCon M} (x y : M)
       → to_quotient {c = c} (x + y) ≡ to_quotient x + to_quotient y
   unfolding mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient
-  coe-add x y = Root.refl
+  coe-add x y = Rot.refl
 
 pub mod Con where
   -- Definition of the function on the quotient by a congruence relation `c` induced by a function
@@ -1082,7 +1082,7 @@ pub mod Con where
       (h : (a b : M) → El (⟦ c ⟧ a b) → f a ≐ f b) (x : M)
       → lift_on (to_quotient x) f h ≡ f x
   unfolding mathlib.Data.Quot.Quotient.lift_on' mathlib.Core.Core.Quotient.mk lift_on to_quotient
-  lift_on-coe c f h x = Root.refl
+  lift_on-coe c f h x = Rot.refl
 
 pub mod AddCon where
   -- Definition of the function on the quotient by an additive
@@ -1092,7 +1092,7 @@ pub mod AddCon where
       (f : M → β) (h : (a b : M) → El (⟦ c ⟧ a b) → f a ≐ f b) (x : M)
       → lift_on (to_quotient x) f h ≡ f x
   unfolding mathlib.Data.Quot.Quotient.lift_on' mathlib.Core.Core.Quotient.mk lift_on to_quotient
-  lift_on-coe c f h x = Root.refl
+  lift_on-coe c f h x = Rot.refl
 
 pub mod Con where
   -- For congruence relations `c, d` on a type `M` with a multiplication, `c ≤ d` iff for all x, y
@@ -1192,7 +1192,7 @@ pub mod Con where
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ (S : Set (Con M)) → ⟦ s_inf S ⟧ ≡ s_inf (⟦◌⟧ '' S)
   unfolding DFunLike.coe
   coe-s_inf {M} S =
-      let p : ⟦ s_inf S ⟧ ≡ ⨅∈ S DFunLike.coe = fun_ext λ x. fun_ext λ y. simp (h1, h2) Root.refl in
+      let p : ⟦ s_inf S ⟧ ≡ ⨅∈ S DFunLike.coe = fun_ext λ x. fun_ext λ y. simp (h1, h2) Rot.refl in
       p ∙ sym s_inf-image
     where
       h1 : (g : Con M → M → M → Ω) (x y : M) → i_inf g x y ≡ ∀ᵖ λ c. g c x y
@@ -1220,14 +1220,14 @@ pub mod Con where
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ {ι : Type κ} ⦃cι : Coded ι⦄ (f : ι → Con M)
       → ⟦ ⨅ f ⟧ ≡ ⨅ λ (i : ι). ⟦ f i ⟧
   unfolding i_inf
-  coe-i_inf f = simp (coe-s_inf, ← Set.range-comp, s_inf-range, Function.comp_def) Root.refl
+  coe-i_inf f = simp (coe-s_inf, ← Set.range-comp, s_inf-range, Function.comp_def) Rot.refl
 
 pub mod AddCon where
   pub coe-i_inf {ℓ κ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ {ι : Type κ} ⦃cι : Coded ι⦄ (f : ι → AddCon M)
       → ⟦ ⨅ f ⟧ ≡ ⨅ λ (i : ι). ⟦ f i ⟧
   unfolding i_inf
-  coe-i_inf f = simp (coe-s_inf, ← Set.range-comp, s_inf-range, Function.comp_def) Root.refl
+  coe-i_inf f = simp (coe-s_inf, ← Set.range-comp, s_inf-range, Function.comp_def) Rot.refl
 
 pub mod Con where
   mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ where
@@ -1378,7 +1378,7 @@ pub mod AddCon where
     coe-inf = mathlib.Prelude.Base.refl
 
     pub to_setoid-top : (⊤ {α = AddCon M}).to_setoid ≡ ⊤
-    to_setoid-top = Root.refl
+    to_setoid-top = Rot.refl
 
 pub from AddCon use complete_lattice as AddCon-complete_lattice
 
@@ -1391,17 +1391,17 @@ pub mod Con where
     coe-inf = mathlib.Prelude.Base.refl
 
     pub to_setoid-top : (⊤ {α = Con M}).to_setoid ≡ ⊤
-    to_setoid-top = Root.refl
+    to_setoid-top = Rot.refl
 
 pub mod AddCon where
   pub to_setoid-bot {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ → (⊥ₒ {α = AddCon M}).to_setoid ≡ ⊥ₒ
-  to_setoid-bot = Root.refl
+  to_setoid-bot = Rot.refl
 
 pub mod Con where
   pub to_setoid-bot {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ → (⊥ₒ {α = Con M}).to_setoid ≡ ⊥ₒ
-  to_setoid-bot = Root.refl
+  to_setoid-bot = Rot.refl
 
 pub mod AddCon where
   pub to_setoid-eq-top {ℓ} :
@@ -1651,7 +1651,7 @@ pub mod Con where
               (λ h. obtain (out_ex h) λ i hi.
                   obtain ((Set.mem-image _ S i.0).0 i.1) λ c hc. in_ex c (in_and hc.0 (rw hc.1 hi)),
                 λ h. obtain (out_ex h) λ c hc.
-                  in_ex (⟦ c ⟧, (Set.mem-image _ S _).1 (∣ (c, (hc ⬝₀, Root.refl)) ∣₁)) (hc ⬝₁)))))
+                  in_ex (⟦ c ⟧, (Set.mem-image _ S _).1 (∣ (c, (hc ⬝₀, Rot.refl)) ∣₁)) (hc ⬝₁)))))
 
 pub mod AddCon where
   -- The supremum of a set of additive congruence relations `S`
@@ -1728,13 +1728,13 @@ pub mod Con where
   pub comap-id {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ (c : Con M) → comap id (λ _ _. in_refl) c ≡ c
   unfolding comap
-  comap-id c = Root.refl
+  comap-id c = Rot.refl
 
 pub mod AddCon where
   pub comap-id {ℓ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ (c : AddCon M) → comap id (λ _ _. in_refl) c ≡ c
   unfolding comap
-  comap-id c = Root.refl
+  comap-id c = Rot.refl
 
   mod _ {ℓ κ μ} {M : Type ℓ} ⦃cM : Coded M⦄ {N : Type κ} ⦃cN : Coded N⦄ {P : Type μ} ⦃cP : Coded P⦄
       ⦃addM : Add M⦄ ⦃addN : Add N⦄ ⦃addP : Add P⦄ where
@@ -1818,14 +1818,14 @@ pub mod AddCon where
 pub mod Con where
   instance abbrev pub one {ℓ} :
       {M : Type ℓ} ⦃mulM : Mul M⦄ ⦃oneM : One M⦄ (c : Con M) → One (Quotient c)
-  one c = record { one = Quotient.wrap (Root.Quotient.mk'' 𝟙) }
+  one c = record { one = Quotient.wrap (Rot.Quotient.mk'' 𝟙) }
 
 pub from Con use one as Con-one
 
 pub mod AddCon where
   instance abbrev pub zero {ℓ} :
       {M : Type ℓ} ⦃addM : Add M⦄ ⦃zeroM : Zero M⦄ (c : AddCon M) → Zero (AddCon.Quotient c)
-  zero c = record { zero = AddCon.Quotient.wrap (Root.Quotient.mk'' 𝟘) }
+  zero c = record { zero = AddCon.Quotient.wrap (Rot.Quotient.mk'' 𝟘) }
 
 pub from AddCon use zero as AddCon-zero
 
@@ -1835,7 +1835,7 @@ pub mod Con where
   pub coe-one {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃mulM : Mul M⦄ ⦃oneM : One M⦄ {c : Con M}
       → to_quotient {c = c} 𝟙 ≡ 𝟙
   unfolding to_quotient
-  coe-one = Root.refl
+  coe-one = Rot.refl
 
 pub mod AddCon where
   -- The 0 of the quotient of an `AddMonoid` by an additive congruence
@@ -1843,7 +1843,7 @@ pub mod AddCon where
   pub coe-zero {ℓ} : {M : Type ℓ} ⦃cM : Coded M⦄ ⦃addM : Add M⦄ ⦃zeroM : Zero M⦄ {c : AddCon M}
       → to_quotient {c = c} 𝟘 ≡ 𝟘
   unfolding to_quotient
-  coe-zero = Root.refl
+  coe-zero = Rot.refl
 
 pub mod Con where
   pub mod Quotient where
@@ -1878,14 +1878,14 @@ pub mod Con where
     one_mul' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient in
         λ x. in_eq (
-          Root.Quotient.induction_on' {s₁ = c.to_setoid}
+          Rot.Quotient.induction_on' {s₁ = c.to_setoid}
             {p = λ x. 𝟙 ⦃i = one c⦄ *⟨ has_mul c ⟩ x ≡ x}
             ⦃mp = λ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄ x
             λ (x : M). ap (to_quotient {c = c}) (one-mul x));
     mul_one' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient in
         λ x. in_eq (
-          Root.Quotient.induction_on' {s₁ = c.to_setoid}
+          Rot.Quotient.induction_on' {s₁ = c.to_setoid}
             {p = λ x. x *⟨ has_mul c ⟩ 𝟙 ⦃i = one c⦄ ≡ x}
             ⦃mp = λ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄ x
             λ (x : M). ap (to_quotient {c = c}) (mul-one x));
@@ -1903,14 +1903,14 @@ pub mod AddCon where
     zero_add' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient in
         λ x. in_eq (
-          Root.Quotient.induction_on' {s₁ = c.to_setoid}
+          Rot.Quotient.induction_on' {s₁ = c.to_setoid}
             {p = λ x. 𝟘 ⦃i = AddCon.zero c⦄ +⟨ has_add c ⟩ x ≡ x}
             ⦃mp = λ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄ x
             λ (x : M). ap (to_quotient {c = c}) (zero-add x));
     add_zero' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk to_quotient in
         λ x. in_eq (
-          Root.Quotient.induction_on' {s₁ = c.to_setoid}
+          Rot.Quotient.induction_on' {s₁ = c.to_setoid}
             {p = λ x. x +⟨ has_add c ⟩ 𝟘 ⦃i = AddCon.zero c⦄ ≡ x}
             ⦃mp = λ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄ x
             λ (x : M). ap (to_quotient {c = c}) (add-zero x));
@@ -1946,7 +1946,7 @@ pub mod Con where
       has_pow c =
           let instance ic = c.to_setoid in
           record {
-            pow = λ x n. wrap (Root.Quotient.map' (◌^ n) (has_pow-pow-respects c n) (unwrap x));
+            pow = λ x n. wrap (Rot.Quotient.map' (◌^ n) (has_pow-pow-respects c n) (unwrap x));
           }
 
   from Quotient use has_pow as Quotient-has_pow
@@ -1966,7 +1966,7 @@ pub mod AddCon where
         record {
           smul = λ n x.
               Quotient.wrap
-                (Root.Quotient.map' (n •◌) (nsmul_quotient_nat-nsmul_wd c n) (Quotient.unwrap x));
+                (Rot.Quotient.map' (n •◌) (nsmul_quotient_nat-nsmul_wd c n) (Quotient.unwrap x));
         }
 
 pub from AddCon use nsmul_quotient_nat as AddCon-nsmul_quotient_nat
@@ -2027,7 +2027,7 @@ pub mod Con where
             ⦃b = Π_encodes ⦃c = Quotient.coded {c = c}⦄
               ⦃a = λ _. Π_encodes ⦃c = Quotient.coded {c = c}⦄⦄⦄
             ((Surjective.forall₂ ⦃cβ = Quotient.coded {c = c}⦄
-                (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                 {p = λ a b. a *⟨ has_mul c ⟩ b ≡ b *⟨ has_mul c ⟩ a}
                 ⦃mp = λ _ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄).1
               λ x y. rw (mul_comm x y));
@@ -2059,7 +2059,7 @@ pub mod AddCon where
             ⦃b = Π_encodes ⦃c = Quotient.coded {c = c}⦄
               ⦃a = λ _. Π_encodes ⦃c = Quotient.coded {c = c}⦄⦄⦄
             ((Surjective.forall₂ ⦃cβ = Quotient.coded {c = c}⦄
-                (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+                (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
                 {p = λ a b. a +⟨ has_add c ⟩ b ≡ b +⟨ has_add c ⟩ a}
                 ⦃mp = λ _ _. ≡_mere ⦃c = Quotient.coded {c = c}⦄⦄).1
               λ x y. rw (add_comm x y));
@@ -2076,8 +2076,8 @@ pub mod Con where
     mul_comm' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
         (Surjective.comm_semigroup ⦃cM₂ = Quotient.coded {c = c}⦄ ⦃mulM₂ = has_mul c⦄
-          (λ (a : M). Quotient.wrap {c = c} (Root.Quotient.mk'' {s₁ = c.to_setoid} a))
-          (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) λ _ _. in_refl).mul_comm';
+          (λ (a : M). Quotient.wrap {c = c} (Rot.Quotient.mk'' {s₁ = c.to_setoid} a))
+          (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) λ _ _. in_refl).mul_comm';
   }
 
 pub from Con use comm_semigroup as Con-comm_semigroup
@@ -2149,23 +2149,23 @@ pub mod Con where
           unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
           let l = Quotient.coded {c = c} in
           (Surjective.semigroup ⦃cM₂ = l⦄ ⦃mulM₂ = has_mul c⦄
-            (Root.Quotient.mk'' {s₁ = c.to_setoid})
-            (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) λ (_ _ : M). in_refl).mul_assoc';
+            (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+            (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) λ (_ _ : M). in_refl).mul_assoc';
       one_mul' =
           unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
           let l = has_mul c in
           let l' = Quotient.coded {c = c} in
           (Surjective.mul_one_class ⦃cM₂ = l'⦄ ⦃mulM₂ = l⦄ ⦃oneM₂ = one c⦄
-            (Root.Quotient.mk'' {s₁ = c.to_setoid})
-            (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+            (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+            (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
             λ (_ _ : M). in_refl).one_mul';
       mul_one' =
           unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
           let l = has_mul c in
           let l' = Quotient.coded {c = c} in
           (Surjective.mul_one_class ⦃cM₂ = l'⦄ ⦃mulM₂ = l⦄ ⦃oneM₂ = one c⦄
-            (Root.Quotient.mk'' {s₁ = c.to_setoid})
-            (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+            (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+            (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
             λ (_ _ : M). in_refl).mul_one';
       to_npow = NPow.of_pow;
       npow_zero' = monoid-npow-zero c;
@@ -2217,16 +2217,16 @@ pub mod AddCon where
           let l = has_add c in
           let l' = Quotient.coded {c = c} in
           (Surjective.add_zero_class ⦃cM₂ = l'⦄ ⦃addM₂ = l⦄ ⦃zeroM₂ = AddCon.zero c⦄
-            (Root.Quotient.mk'' {s₁ = c.to_setoid})
-            (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+            (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+            (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
             λ (_ _ : M). in_refl).zero_add';
       add_zero' =
           unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
           let l = has_add c in
           let l' = Quotient.coded {c = c} in
           (Surjective.add_zero_class ⦃cM₂ = l'⦄ ⦃addM₂ = l⦄ ⦃zeroM₂ = AddCon.zero c⦄
-            (Root.Quotient.mk'' {s₁ = c.to_setoid})
-            (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
+            (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+            (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl
             λ (_ _ : M). in_refl).add_zero';
       to_nsmul = NSMul.of_smul;
       nsmul_zero' = add_monoid-nsmul-zero c;
@@ -2244,7 +2244,7 @@ pub mod Con where
     mul_comm' =
         unfold mathlib.Data.Quot.Quotient.map₂ mathlib.Core.Core.Quotient.mk Quotient in
         (Surjective.comm_semigroup ⦃cM₂ = Quotient.coded {c = c}⦄ ⦃mulM₂ = has_mul c⦄
-          (Root.Quotient.mk'' {s₁ = c.to_setoid}) (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid})
+          (Rot.Quotient.mk'' {s₁ = c.to_setoid}) (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid})
           λ (_ _ : M). in_refl).mul_comm';
   }
 
@@ -2417,7 +2417,7 @@ pub mod Con where
     has_inv c =
         let instance ic = c.to_setoid in
         record {
-          inv = λ a. Quotient.wrap (Root.Quotient.map' ◌⁻¹ (has_inv-inv_wd c) (Quotient.unwrap a));
+          inv = λ a. Quotient.wrap (Rot.Quotient.map' ◌⁻¹ (has_inv-inv_wd c) (Quotient.unwrap a));
         }
 
 pub from Con use has_inv as Con-has_inv
@@ -2435,7 +2435,7 @@ pub mod AddCon where
     has_neg c =
         let instance ic = c.to_setoid in
         record {
-          neg = λ a. Quotient.wrap (Root.Quotient.map' -◌ (has_neg-neg_wd c) (Quotient.unwrap a));
+          neg = λ a. Quotient.wrap (Rot.Quotient.map' -◌ (has_neg-neg_wd c) (Quotient.unwrap a));
         }
 
 pub from AddCon use has_neg as AddCon-has_neg
@@ -2456,7 +2456,7 @@ pub mod Con where
         record {
           div = λ a a'.
               Quotient.wrap (
-                Root.Quotient.map₂ ◌/◌ (has_div-div_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
+                Rot.Quotient.map₂ ◌/◌ (has_div-div_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
         }
 
 pub from Con use has_div as Con-has_div
@@ -2477,7 +2477,7 @@ pub mod AddCon where
         record {
           sub = λ a a'.
               Quotient.wrap (
-                Root.Quotient.map₂ ◌-◌ (has_sub-sub_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
+                Rot.Quotient.map₂ ◌-◌ (has_sub-sub_wd c) (Quotient.unwrap a) (Quotient.unwrap a'));
         }
 
 pub from AddCon use has_sub as AddCon-has_sub
@@ -2496,7 +2496,7 @@ pub mod Con where
         let instance ic = c.to_setoid in
         record {
           pow = λ x z.
-              Quotient.wrap (Root.Quotient.map' (◌^ z) (has_zpow-zpow_wd c z) (Quotient.unwrap x));
+              Quotient.wrap (Rot.Quotient.map' (◌^ z) (has_zpow-zpow_wd c z) (Quotient.unwrap x));
         }
 
 pub from Con use has_zpow as Con-has_zpow
@@ -2516,7 +2516,7 @@ pub mod AddCon where
         record {
           smul = λ z x.
               Quotient.wrap
-                (Root.Quotient.map' (z •◌) (has_zsmul-zsmul_wd c z) (Quotient.unwrap x));
+                (Rot.Quotient.map' (z •◌) (has_zsmul-zsmul_wd c z) (Quotient.unwrap x));
         }
 
 pub from AddCon use has_zsmul as AddCon-has_zsmul
@@ -2701,8 +2701,8 @@ pub mod Con where
         unfold mathlib.Data.Quot.Quotient.map' mathlib.Data.Quot.Quotient.map₂
           mathlib.Core.Core.Quotient.mk Quotient Quot.map in
         (Surjective.comm_monoid ⦃cM₂ = Quotient.coded {c = c}⦄ ⦃mulM₂ = has_mul c⦄ ⦃oneM₂ = one c⦄
-          ⦃powM₂ = Quotient.has_pow c⦄ (Root.Quotient.mk'' {s₁ = c.to_setoid})
-          (Root.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl (λ x y. in_refl)
+          ⦃powM₂ = Quotient.has_pow c⦄ (Rot.Quotient.mk'' {s₁ = c.to_setoid})
+          (Rot.Quotient.mk''-Surjective {s₁ = c.to_setoid}) in_refl (λ x y. in_refl)
           λ x n. in_refl).mul_comm';
   }
 
@@ -2726,7 +2726,7 @@ pub from AddCon use add_comm_group as AddCon-add_comm_group
 pub mod Con where
   -- In order to define a function `(Quotient c) ˣ → α` on the units of `Quotient c`, where
   -- `c : Con M` is a multiplicative congruence on a monoid, it suffices to define a function `f`
-  -- that takes elements `x y : M` with proofs of `c (x * y) 𝟙` and `c (y * x) 𝟙`, and returns an
+  -- that takes elements `x y : M` with profs of `c (x * y) 𝟙` and `c (y * x) 𝟙`, and returns an
   -- element of `α` provided that `f x y _ _ ≡ f x' y' _ _` whenever `c x x'` and `c y y'`.
   unfoldable pub lift_on_units {ℓ κ} :
       {M : Type ℓ} ⦃cM : Coded M⦄ {α : Type κ} ⦃cα : Coded α⦄ ⦃mM : Monoid M⦄ {c : Con M}
@@ -2742,8 +2742,8 @@ pub mod Con where
         (λ x y hxy hyx.
           f x y ((eq c).0 (rw (coe-mul, coe-one) (out_eq hxy)))
             ((eq c).0 (rw (coe-mul, coe-one) (out_eq hyx))))
-        (λ x y x' y' hx hy. Function.hfunext (rw ((eq c).1 hx, (eq c).1 hy) Root.refl) λ _ _ _.
-          Function.hfunext (rw ((eq c).1 hx, (eq c).1 hy) Root.refl)
+        (λ x y x' y' hx hy. Function.hfunext (rw ((eq c).1 hx, (eq c).1 hy) Rot.refl) λ _ _ _.
+          Function.hfunext (rw ((eq c).1 hx, (eq c).1 hy) Rot.refl)
             λ _ _ _. heq_of_eq (out_eq (Hf _ _ _ _ _ _ _ _ hx hy)))
         (in_eq (Units.val-inv u)) (in_eq (Units.inv-val u))
 
@@ -2751,7 +2751,7 @@ pub mod AddCon where
   mod _ {ℓ} {M : Type ℓ} ⦃cM : Coded M⦄ where
     -- In order to define a function `AddUnits (Quotient c) → α` on the additive units of
     -- `Quotient c`, where `c : AddCon M` is an additive congruence on an additive monoid, it
-    -- suffices to define a function `f` that takes elements `x y : M` with proofs of `c (x + y) 𝟘`
+    -- suffices to define a function `f` that takes elements `x y : M` with profs of `c (x + y) 𝟘`
     -- and `c (y + x) 𝟘`, and returns an element of `α` provided that `f x y _ _ ≡ f x' y' _ _`
     -- whenever `c x x'` and `c y y'`.
     unfoldable pub lift_on_add_units {κ} :
@@ -2937,10 +2937,10 @@ pub mod AddCon where
   pub mod Quotient where
     mod _ {ℓ} {M : Type ℓ} {addM : Add M} {c : AddCon M ⦃addM = addM⦄} where
       instance abbrev pub wrap-cast : Wrap (Quotient ⦃addM = addM⦄ c)
-      wrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = wrap }
+      wrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = wrap }
 
       instance abbrev pub unwrap-cast : Unwrap (Quotient ⦃addM = addM⦄ c)
-      unwrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = unwrap }
 
   from Quotient use wrap-cast as Quotient-wrap-cast, unwrap-cast as Quotient-unwrap-cast
 
@@ -2951,10 +2951,10 @@ pub mod Con where
   pub mod Quotient where
     mod _ {ℓ} {M : Type ℓ} {mulM : Mul M} {c : Con M ⦃mulM = mulM⦄} where
       instance abbrev pub wrap-cast : Wrap (Quotient ⦃mulM = mulM⦄ c)
-      wrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = wrap }
+      wrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = wrap }
 
       instance abbrev pub unwrap-cast : Unwrap (Quotient ⦃mulM = mulM⦄ c)
-      unwrap-cast = record { Inner = Root.Quotient c.to_setoid; fn = unwrap }
+      unwrap-cast = record { Inner = Rot.Quotient c.to_setoid; fn = unwrap }
 
   from Quotient use wrap-cast as Quotient-wrap-cast, unwrap-cast as Quotient-unwrap-cast
 

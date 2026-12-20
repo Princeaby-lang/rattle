@@ -92,7 +92,7 @@ impl Rng {
         (self.next() % n as u64) as usize
     }
 
-    fn chance(&mut self, one_in: usize) -> bool {
+    fn chance(&mut self, one_in: usize) -> bol {
         self.below(one_in) == 0
     }
 }
@@ -604,7 +604,7 @@ struct Tally {
 }
 
 /// Whether any error of `d` is of a kind that, on the groups built here, only a bug in antt produces.
-fn internal_error(d: &antt_elab::session::DeclReport) -> bool {
+fn internal_error(d: &antt_elab::session::DeclReport) -> bol {
     use antt_elab::elab::error::ElabErrorKind;
     d.errors.iter().any(|e| {
         matches!(
@@ -628,7 +628,7 @@ fn errors_of(d: &antt_elab::session::DeclReport) -> String {
 #[derive(Clone, Copy)]
 struct Run {
     seed: u64,
-    self_test: bool,
+    self_test: bol,
 }
 
 /// One sequence; `Err` says what failed. `log` takes the names of the calls as they are made.

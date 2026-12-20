@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- seplogic.ProofMode.Region — the region points-to in the proof mode
+-- seplogic.ProfMode.Region — the region points-to in the prof mode
 from collections.Finset use
     Disjoint-left, Finset, Finset-Disjoint, Mem, Mem-prop, Subset, Subset-prop, decidable_mem,
     empty, empty-union, filter, inter, mem-filter, mem-inter, mem-sdiff, mem-union, mem-union_left,
@@ -21,8 +21,8 @@ from seplogic.Bi.Region use
     auth-val_all_write, auth-will_be, auth-will_be_mark, auth_alloc, auth_at, auth_free, auth_is_eq,
     authᵛ as authᵛ', held, held_share, is, is_agree, is_overlap_false, is_share, is_union,
     pinned_prop, pinned_propʷ, will_be, will_be-agree
-from seplogic.ProofMode.Classes use CombineSepAs, CombineSepGives, FromSep, IntoSep
-from seplogic.ProofMode.InstancesOwn use CombineSepAs-own, FromSep-own, IntoSep-own, IsOp
+from seplogic.ProfMode.Classes use CombineSepAs, CombineSepGives, FromSep, IntoSep
+from seplogic.ProfMode.InstancesOwn use CombineSepAs-own, FromSep-own, IntoSep-own, IsOp
 from seplogic.Ra.Auth use Auth, op
 from seplogic.Ra.Basic use IsRa, to_pcs
 from seplogic.Ra.Constructions use Emb
@@ -38,8 +38,8 @@ use seplogic.Ra.Region.Wb
 from seplogic.Ra.TreeShare use PosShare, full_share
 use seplogic.Ra.TreeShare.PosShare
 from seplogic.Ra.Ura use IsUra, Ura, mem-op-one, to_ra
-from std.Bool use
-    Bool, Bool-discrete, Bool-set, decide, false, or-false, or-true, or_self, true, ◌||◌
+from std.Bol use
+    Bol, Bol-discrete, Bol-set, decide, false, or-false, or-true, or_self, true, ◌||◌
 from std.HLevel use ×_prop, Π_prop, ⊥_prop
 from std.Logic use Lift, Lift-prop, dite, ∥∥₁_elim, ∥∥₁_map, ∥∥₁_prop, ◌↔◌
 use std.Logic.Or
@@ -273,7 +273,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
   ⌜ φ ⌝⟨ φp ⟩ = pure ◌·◌ (Lift {ℓφ, ℓm} φ) (Lift-prop φp)
 
   infix 60 ⟨upd⟩◌
-  abbrev d_mem : (k : K) → Finset (Ix k) → Ix k → Bool
+  abbrev d_mem : (k : K) → Finset (Ix k) → Ix k → Bol
   d_mem k S i = decide (decidable_mem (dec_i k) i S)
 
   d_mem-true : (k : K) (S : Finset (Ix k)) (i : Ix k) → Mem S i → d_mem k S i ≡ true
@@ -298,19 +298,19 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
       dite (decidable_mem (dec_i k) i S)
         (λ mS.
           d_mem-true k (union (dec_i k) S J) i (mem-union_left (dec_i k) S J i mS)
-          ∙ sym (ap (λ (b : Bool). b || d_mem k J i) (d_mem-true k S i mS)))
+          ∙ sym (ap (λ (b : Bol). b || d_mem k J i) (d_mem-true k S i mS)))
         λ nS.
           dite (decidable_mem (dec_i k) i J)
             (λ mJ.
               d_mem-true k (union (dec_i k) S J) i (mem-union_right (dec_i k) S J i mJ)
               ∙ sym (or-true (d_mem k S i))
-              ∙ sym (ap (λ (b : Bool). d_mem k S i || b) (d_mem-true k J i mJ)))
+              ∙ sym (ap (λ (b : Bol). d_mem k S i || b) (d_mem-true k J i mJ)))
             λ nJ.
               d_mem-false k (union (dec_i k) S J) i
                 (λ m. Or.elim ⊥_prop ((mem-union (dec_i k) S J i).0 m) nS nJ)
               ∙ sym (
-                  ap (λ (b : Bool). b || d_mem k J i) (d_mem-false k S i nS)
-                  ∙ ap (λ (b : Bool). false || b) (d_mem-false k J i nJ))
+                  ap (λ (b : Bol). b || d_mem k J i) (d_mem-false k S i nS)
+                  ∙ ap (λ (b : Bol). false || b) (d_mem-false k J i nJ))
 
   -- an optional cell that is not present is absent
   none_of_not-IsSome :
@@ -541,7 +541,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
                       subst (λ (w : Wb (W k)). Wb.Admits w (piecewise dec_i k I f (mem k) i))
                         (some-injective {A = Wb (W k)} (x i) z hz)
                         (subst⁻¹
-                          (λ (b : Bool).
+                          (λ (b : Bol).
                             Wb.AdmitsAt b (f i) (t i) (piecewise dec_i k I f (mem k) i))
                           (d_mem-false k empty i (not_mem-empty i))
                           (piecewise-eq_of_mem dec_i k I f (mem k) i hi)))
@@ -639,15 +639,15 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
         Marks e =
             (i : Ix k)
             → Mem I i
-            → (wA : Bool) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
+            → (wA : Bol) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
               × (Mem S i → wA ≡ true)
 
         -- the authority's mark as a function on all indices (false off I) and the elements it marks
-        wAᶠ : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Ix k → Bool
+        wAᶠ : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Ix k → Bol
         wAᶠ e he i = dite (decidable_mem (dec_i k) i I) (λ h. (he i h).0) λ n. false
 
         Fl : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Finset (Ix k)
-        Fl e he = filter (λ (i : Ix k). Bool-discrete (wAᶠ e he i) true) I
+        Fl e he = filter (λ (i : Ix k). Bol-discrete (wAᶠ e he i) true) I
 
         S' : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Finset (Ix k)
         S' e he = union (dec_i k) S (Fl e he)
@@ -666,7 +666,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
             → (he : Marks e) → AgreesOn k I f t mem (S' e he)
         agrees e inv he i hi = (off, on)
           where
-            wA : Bool
+            wA : Bol
             wA = (he i hi).0
 
             hadm : Wb.AdmitsAt wA (f i) (t i) (mem k i)
@@ -676,24 +676,24 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
             off : ¬ Mem (S' e he) i → mem k i ≡ f i
             off n = by_mark wA refl
               where
-                by_mark : (b : Bool) → wA ≡ b → mem k i ≡ f i
-                by_mark false eb = subst (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (mem k i)) eb hadm
+                by_mark : (b : Bol) → wA ≡ b → mem k i ≡ f i
+                by_mark false eb = subst (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (mem k i)) eb hadm
                 by_mark true eb = absurd (n (
                       mem-union_right (dec_i k) S (Fl e he) i (
-                        (mem-filter (λ (j : Ix k). Bool-discrete (wAᶠ e he j) true) I i).1
+                        (mem-filter (λ (j : Ix k). Bol-discrete (wAᶠ e he j) true) I i).1
                           (hi, wAᶠ-eq e he i hi ∙ eb))))
 
             -- on S': the mark is true (from S by auth-will_be, from the filter by its predicate), so the cell admits the target's value
             on : Mem (S' e he) i → (v : W k) → Path (Option (W k)) (t i) (some v) → mem k i ≡ v
-            on m = subst (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (mem k i)) is_true hadm
+            on m = subst (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (mem k i)) is_true hadm
               where
                 is_true : wA ≡ true
                 is_true =
-                    Or.elim (Bool-set wA true) ((mem-union (dec_i k) S (Fl e he) i).0 m)
+                    Or.elim (Bol-set wA true) ((mem-union (dec_i k) S (Fl e he) i).0 m)
                       (λ mS. (he i hi).2 mS)
                       λ mF.
                         sym (wAᶠ-eq e he i hi)
-                        ∙ ((mem-filter (λ (j : Ix k). Bool-discrete (wAᶠ e he j) true) I i).0 mF).1
+                        ∙ ((mem-filter (λ (j : Ix k). Bol-discrete (wAᶠ e he j) true) I i).0 mF).1
 
     pub auth_at_mark :
         (k : K) (I : Finset (Ix k)) (q : PosShare) (f : Ix k → W k) (t : Ix k → Option (W k))
@@ -724,10 +724,10 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
         Marks e =
             (i : Ix k)
             → Mem I i
-            → (wA : Bool) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
+            → (wA : Bol) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
               × (Mem S i → wA ≡ true)
 
-        wA : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Ix k → Bool
+        wA : (e : (k : K) → Ix k → Option (Wb (W k))) → Marks e → Ix k → Bol
         wA e he i = dite (decidable_mem (dec_i k) i I) (λ h. (he i h).0) λ n. false
 
         he' : (e : (k : K) → Ix k → Option (Wb (W k))) (he : Marks e) (i : Ix k)
@@ -804,11 +804,11 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
                         (piecewise dec_i k J m' (mem k) i)
                 on_j i hi hj =
                     subst⁻¹
-                      (λ (b : Bool).
+                      (λ (b : Bol).
                         Wb.AdmitsAt (wA e he i || b) (f i) (t i) (piecewise dec_i k J m' (mem k) i))
                       (d_mem-true k J i hj)
                       (subst⁻¹
-                        (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (piecewise dec_i k J m' (mem k) i))
+                        (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (piecewise dec_i k J m' (mem k) i))
                         (or-true (wA e he i))
                         λ v hv. piecewise-eq_of_mem dec_i k J m' (mem k) i hj ∙ hm' i hj v hv)
 
@@ -823,11 +823,11 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
                         (piecewise dec_i k J m' (mem k) i)
                 off_j i hi nj =
                     subst⁻¹
-                      (λ (b : Bool).
+                      (λ (b : Bol).
                         Wb.AdmitsAt (wA e he i || b) (f i) (t i) (piecewise dec_i k J m' (mem k) i))
                       (d_mem-false k J i nj)
                       (subst⁻¹
-                        (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (piecewise dec_i k J m' (mem k) i))
+                        (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (piecewise dec_i k J m' (mem k) i))
                         (or-false (wA e he i))
                         (subst⁻¹ (λ (v : W k). Wb.AdmitsAt (wA e he i) (f i) (t i) v)
                           (piecewise-eq_of_not_mem dec_i k J m' (mem k) i nj)
@@ -993,11 +993,11 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
                   × (Mem S i → (v : W k) → Path (Option (W k)) (t i) (some v) → mem k i ≡ v)
             by_mark i hi (yes m) = (λ n. absurd (n m),
                 λ m'.
-                  subst (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (mem k i)) (d_mem-true k S i m)
+                  subst (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (mem k i)) (d_mem-true k S i m)
                     (hadm i hi))
             by_mark i hi (no n) =
                 (λ n'.
-                    subst (λ (b : Bool). Wb.AdmitsAt b (f i) (t i) (mem k i)) (d_mem-false k S i n)
+                    subst (λ (b : Bol). Wb.AdmitsAt b (f i) (t i) (mem k i)) (d_mem-false k S i n)
                       (hadm i hi),
                   λ m. absurd (n m))
 
@@ -1009,7 +1009,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
     unfolding will_be
     will_be_share k I q q₁ q₂ f t S h =
         held_share decK dec_i opʷ 𝓡ʷ 𝓤 ι k I q q₁ q₂ (cells_at S) (cells_at S) (cells_at S) h λ i m.
-          subst (λ (b : Bool). Wb.mk (f i) (t i) b ∈ opʷ k (cells_at S i) (cells_at S i))
+          subst (λ (b : Bol). Wb.mk (f i) (t i) b ∈ opʷ k (cells_at S i) (cells_at S i))
             (or_self (d_mem k S i))
             (Wb.mem-mk-op-mk (Wset k) (f i) (t i) (d_mem k S i) (d_mem k S i))
       where
@@ -1028,15 +1028,15 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
         held_share decK dec_i opʷ 𝓡ʷ 𝓤 ι k I q q₁ q₂ (cells_at S₁) (cells_at S₂)
           (cells_at (union (dec_i k) S₁ S₂)) h
           λ i m.
-            subst⁻¹ (λ (b : Bool). Wb.mk (f i) (t i) b ∈ opʷ k (cells_at S₁ i) (cells_at S₂ i))
+            subst⁻¹ (λ (b : Bol). Wb.mk (f i) (t i) b ∈ opʷ k (cells_at S₁ i) (cells_at S₂ i))
               (d_mem-union k S₁ S₂ i)
               (Wb.mem-mk-op-mk (Wset k) (f i) (t i) (d_mem k S₁ i) (d_mem k S₂ i))
       where
         cells_at : Finset (Ix k) → Ix k → Wb (W k)
         cells_at S i = Wb.mk (f i) (t i) (decide (decidable_mem (dec_i k) i S))
 
-    -- ── The WB proof-mode instances but CombineSepGives (written as the Generic block above says): willBe holders along the share, the same marks or the marks uniting ──
-    -- (the port's, proofs only) a willBe holder's cells and its fragment before ι, as the isOp statements below spell them (`decide (i ∈ W)` as Bi/Region's `will_be` has it)
+    -- ── The WB prof-mode instances but CombineSepGives (written as the Generic block above says): willBe holders along the share, the same marks or the marks uniting ──
+    -- (the port's, profs only) a willBe holder's cells and its fragment before ι, as the isOp statements below spell them (`decide (i ∈ W)` as Bi/Region's `will_be` has it)
     abbrev cellsʷ :
         (k : K) (f : Ix k → W k) (t : Ix k → Option (W k)) (S : Finset (Ix k)) → Ix k → Wb (W k)
     cellsʷ k f t S = λ (i : Ix k). Wb.mk (f i) (t i) (decide (decidable_mem (dec_i k) i S))
@@ -1070,7 +1070,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
             (cellsʷ k f t S) h
             λ i m.
               subst
-                (λ (b : Bool). Wb.mk (f i) (t i) b ∈ opʷ k (cellsʷ k f t S i) (cellsʷ k f t S i))
+                (λ (b : Bol). Wb.mk (f i) (t i) b ∈ opʷ k (cellsʷ k f t S i) (cellsʷ k f t S i))
                 (or_self (d_mem k S i))
                 (Wb.mem-mk-op-mk (Wset k) (f i) (t i) (d_mem k S i) (d_mem k S i)))
 
@@ -1095,7 +1095,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
             (cellsʷ k f t (union (dec_i k) S₁ S₂)) h
             λ i m.
               subst⁻¹
-                (λ (b : Bool). Wb.mk (f i) (t i) b ∈ opʷ k (cellsʷ k f t S₁ i) (cellsʷ k f t S₂ i))
+                (λ (b : Bol). Wb.mk (f i) (t i) b ∈ opʷ k (cellsʷ k f t S₁ i) (cellsʷ k f t S₂ i))
                 (d_mem-union k S₁ S₂ i)
                 (Wb.mem-mk-op-mk (Wset k) (f i) (t i) (d_mem k S₁ i) (d_mem k S₂ i)))
 
@@ -1646,7 +1646,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
             (Lift {ℓi ⊔ ℓe, ℓk ⊔ ℓi ⊔ ℓe ⊔ ℓm} (
               (i : Ix k)
               → Mem I i
-              → (wA : Bool) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
+              → (wA : Bol) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
                 × (Mem S i → wA ≡ true)))
             (Lift-prop
               (Π_prop λ i. Π_prop λ m. pinned_propʷ decK dec_i Wset 𝓤 ι k i (e k i) (f i) (t i) S)))
@@ -1661,7 +1661,7 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
       Reads =
           (i : Ix k)
           → Mem I i
-          → (wA : Bool) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
+          → (wA : Bol) × (Path (Option (Wb (W k))) (e k i) (some (Wb.mk (f i) (t i) wA)))
             × (Mem S i → wA ≡ true)
 
       Reads-prop : IsProp Reads
@@ -1761,8 +1761,8 @@ mod _ {ℓk ℓi ℓe ℓm} {K : Type ℓk} {Ix : K → Type ℓi} {W : K → Ty
         is_share decK dec_i Wset 𝓤 ι k I q (PosShare.left q) (PosShare.right q) f
           (PosShare.mem_left_op_right q)
 
-    -- ── The Val proof-mode instances but CombineSepGives (written as the Generic block above says): along the share ──
-    -- (the port's, proofs only) an `is` holder's fragment before ι, as the isOp statement below spells it
+    -- ── The Val prof-mode instances but CombineSepGives (written as the Generic block above says): along the share ──
+    -- (the port's, profs only) an `is` holder's fragment before ι, as the isOp statement below spells it
     abbrev partᵛ : (k : K) (I : Finset (Ix k)) (q : PosShare) (f : Ix k → W k) → Authᵛ
     partᵛ k I q f = part decK dec_i opᵛ 𝓡ᵛ k I q f
 

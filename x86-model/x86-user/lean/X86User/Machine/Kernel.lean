@@ -57,13 +57,13 @@ structure Kernel (I : Interface) (κ : Type) where
   ahead : κ → AddressSpace
   unpromised : κ → AccessKind → U64 → Unpromised
   /-- A load may find anything in the frame while no promised access reaches it. -/
-  forgets : κ → (frame : Nat) → Bool
+  forgets : κ → (frame : Nat) → Bol
   /-- From the registers with which user code would go on to those with which it does. -/
   enter : (thread : Nat) → UserRegs → KernelEntry → KernelProg I κ UserRegs
   /-- The thread has a signal to take, or acts so. -/
-  signalPending : κ → (thread : Nat) → Bool
+  signalPending : κ → (thread : Nat) → Bol
   /-- The thread uses tile data without a fault. With `none`, each instruction may find either. -/
-  hasTiles : κ → (thread : Nat) → Option Bool
+  hasTiles : κ → (thread : Nat) → Option Bol
   effectOf : κ → I.Act → ActionEffect κ
   /-- The ways to load the next program of a thread. -/
   Loads : κ → (thread : Nat) → I.Program → NewImage κ → Prop

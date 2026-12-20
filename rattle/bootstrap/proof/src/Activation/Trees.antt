@@ -15,16 +15,16 @@ from RattleDenotation.Operations use Builtin, BuiltinAnswer, Call, Op
 from RattleFunction.Agreement use IsWellFormed
 use RattleFunction.Frames as Stack
 from RattleFunction.Operations use at_builtin
-from RattleInstances.Thread use chooses
+from RattleInstances.Thread use choses
 from RattleLanguage.Options use bind
 from RattleLanguage.Value use Value
 from RattleMachine.Thread use Computation, Thread, at_node
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use Activation, At, Heap
-from RattleTrees.Node use Arity, Choice, Node, choose, fault, op, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, root-node
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use Activation, At, Heap
+from RattleTrees.Node use Arity, Choice, Node, chose, fault, op, ◌⊕◌
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind, rot-node
 from RattleTrees.Tree use Tree, node, ◌>>=◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -72,17 +72,17 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
     from = assume_valid λ valid. assume_words λ words. (rest valid.well_formed words).from;
   }
 
-  pub at_root : (first : Node (Op ⊕ Call) Value Computation)
+  pub at_rot : (first : Node (Op ⊕ Call) Value Computation)
       → From goal (world_on this frames (at_node first this.site.callers) h) pc s
       → At this goal frames (node first) h pc s
-  at_root first rest = record {
+  at_rot first rest = record {
     from =
         subst⁻¹ (λ n. From goal (world_on this frames (at_node n this.site.callers) h) pc s)
-          (root-node first) rest;
+          (rot-node first) rest;
   }
 
   pub at_fault : At this goal frames (node fault) h pc s
-  at_fault = at_root fault (has_faulted tt)
+  at_fault = at_rot fault (has_faulted tt)
 
   pub regrouped :
       {A B : Type 0} (t : Tree (Op ⊕ Call) A) (f : A → Tree (Op ⊕ Call) B) (next : B → Computation)
@@ -97,12 +97,12 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
   unless_fault none {next} _ = along (fault-bind next) at_fault
   unless_fault (some a) {next} rest = along (pure-bind a next) (rest a refl)
 
-  pub choosing : (arity : Arity) (next : Choice arity → Computation) (choice : Choice arity)
+  pub chosing : (arity : Arity) (next : Choice arity → Computation) (choice : Choice arity)
       → At this goal frames (next choice) h pc s
-      → At this goal frames (node (choose arity next)) h pc s
-  choosing arity next choice rest =
-      at_root (choose arity next)
-        (take_step _ (chooses arity next this.site.callers choice) (forget_step rest.from))
+      → At this goal frames (node (chose arity next)) h pc s
+  chosing arity next choice rest =
+      at_rot (chose arity next)
+        (take_step _ (choses arity next this.site.callers choice) (forget_step rest.from))
 
   mod _ (next : Value → Computation) where
     pub no_action : At this goal frames (run_action none >>= next) h pc s
@@ -119,7 +119,7 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
     if_found none _ _ = no_action
     if_found (some a) _ rest = rest a refl
 
-    pub if_passes : (test : Bool) (action : Option Action)
+    pub if_passes : (test : Bol) (action : Option Action)
         → (test ≡ true → At this goal frames (run_action action >>= next) h pc s)
         → At this goal frames (run_action (cond test action none) >>= next) h pc s
     if_passes false _ _ = no_action
@@ -134,11 +134,11 @@ mod _ {linked : Linked} {this : Activation linked} {goal : Goal (runner_of this.
         → At this goal frames (run_action (performs o result) >>= next) h pc s
     performing o result rest =
         along (node-bind _ next)
-          (at_root (op (inl o) λ answer. or_fault (result answer) >>= next) rest)
+          (at_rot (op (inl o) λ answer. or_fault (result answer) >>= next) rest)
 
     pub picking : (arity : Arity) (result : Choice arity → Option Value) (choice : Choice arity)
         → ((value : Value) → result choice ≡ some value → At this goal frames (next value) h pc s)
-        → At this goal frames (run_action (some (choose arity result)) >>= next) h pc s
+        → At this goal frames (run_action (some (chose arity result)) >>= next) h pc s
     picking arity result choice rest = along (node-bind _ next) (
-        choosing arity (λ it. or_fault (result it) >>= next) choice
+        chosing arity (λ it. or_fault (result it) >>= next) choice
           (unless_fault (result choice) rest))

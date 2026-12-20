@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The builder's jumps, labels and loops, as steps of a reader.
+-- The builder's jumps, labels and lops, as steps of a reader.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Aggregates use AimsAt
@@ -22,15 +22,15 @@ from Rattle.flat.specs.Open use
     Adds, AddsLabel, BindsHere, Builds, Follows, IsEnd, IsOpen, Jumps, KeepsHeader, count, marker
 from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, data-Lowerer as Lowerer
-from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_loop, is_loop_end, nothing, op_at
+from Rattle.flat_ir.specs.Program use Program, is_jump_to, is_lop, is_lop_end, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Knowing use is_set_of
 from Rattle.flat_rules.specs.Reading.Known use Run
 from RattleLists.Cases use by_test
 from RattleLists.Elements use at_below, at_end, or_is, still_at
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_or-eq_default, length, length-append
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use [], append-nil, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option
@@ -117,14 +117,14 @@ aims_before fresh old new _ label _ (retains, longer) is_old aims from jumps =
 
 still_ends : (old new : Builder) (label end : ℕ)
     → Follows old new
-    → is_loop_end label (op_at (program_of old) end) ≡ true
-    → is_loop_end label (op_at (program_of new) end) ≡ true
+    → is_lop_end label (op_at (program_of old) end) ≡ true
+    → is_lop_end label (op_at (program_of new) end) ≡ true
 still_ends old new label end follows ends =
     let inside : end < count old =
       by_test (ltb end (count old)) (λ it. grind_qf only it)
         λ past. absurd (false≢true (rw (past_end old end (grind_qf only past)) at ends)) in
     let (op, found) = at_below old.ops end inside in
-    let is_end : is_loop_end label op ≡ true = rw (or_is old.ops end nothing found) at ends in
+    let is_end : is_lop_end label op ≡ true = rw (or_is old.ops end nothing found) at ends in
     elim (follows.ops end op found) [
       | inl kept ↦ rw (or_is new.ops end nothing kept) is_end
       | inr (_, is_jump, _) ↦ absurd (false≢true (rw is_jump at is_end))
@@ -156,12 +156,12 @@ steers_then {first} {second} {third} more early late = record {
         (λ below.
           let (end, ends, later) =
             early.closes label at past
-              (was_so (is_loop label) (λ _. refl) at (grind_qf only below) starts) in
+              (was_so (is_lop label) (λ _. refl) at (grind_qf only below) starts) in
           (end, still_ends second.b third.b label end late.builds.follows ends, later))
         λ above. late.closes label at (grind_qf only above) starts;
 }
   where
-    was_so : (test : Op → Bool)
+    was_so : (test : Op → Bol)
         → ((op : Op) → test (record op { kind = Kind.Nothing }) ≡ false)
         → (at : ℕ) → at < count second.b
         → test (op_at (program_of third.b) at) ≡ true
@@ -176,7 +176,7 @@ steers_then {first} {second} {third} more early late = record {
                 (sym (idle op) ∙ rw (or_is third.b.ops at nothing dropped) at passes))
         ]
 
-abbrev moves_words : Kind → Bool
+abbrev moves_words : Kind → Bol
 moves_words Kind.Incoming = true
 moves_words Kind.Outgoing = true
 moves_words _ = false
@@ -194,7 +194,7 @@ steers_nothing _ l = record {
     objects = omega only;
     numbers = (refl, refl);
     result = (refl, refl);
-    rooms = λ _ _ found. found;
+    roms = λ _ _ found. found;
     inner = inl refl;
   };
   lists = record { fields = refl; arguments = refl; outgoing = refl };
@@ -226,7 +226,7 @@ mod _ (fresh : ℕ) (l : Lowerer) (b : Builder) where
     objects = omega only (ap length header.objects);
     numbers = header.numbers;
     result = (refl, refl);
-    rooms = follows.objects;
+    roms = follows.objects;
     inner = inl refl;
   }
 
@@ -249,7 +249,7 @@ mod _ (fresh : ℕ) (l : Lowerer) (b : Builder) where
   }
 
   pub steers_by_adding : (op : Op)
-      → ((number : ℕ) → (is_set_of number op ≡ false) × (is_loop number op ≡ false))
+      → ((number : ℕ) → (is_set_of number op ≡ false) × (is_lop number op ≡ false))
       → (AreFine l.b → MayFollow l.b op) × MovesNoWord op.kind
       → Adds l.b b op (λ _. Unit)
       → Steers fresh l (with_builder l b)
@@ -263,10 +263,10 @@ mod _ (fresh : ℕ) (l : Lowerer) (b : Builder) where
     sets = λ variable at past sets. absurd (false≢true
           (sym (only_last (is_set_of variable) refl (is_other variable).0 at past) ∙ sets));
     closes = λ label at past starts. absurd (false≢true
-          (sym (only_last (is_loop label) refl (is_other label).1 at past) ∙ starts));
+          (sym (only_last (is_lop label) refl (is_other label).1 at past) ∙ starts));
   }
     where
-      only_last : (test : Op → Bool)
+      only_last : (test : Op → Bol)
           → test nothing ≡ false
           → test op ≡ false
           → (at : ℕ) → count l.b ≤ at
@@ -296,7 +296,7 @@ mod _ (fresh : ℕ) (l : Lowerer) (b : Builder) where
           objects = rw adds.keeps omega;
           numbers = rw adds.keeps (refl, refl);
           result = (refl, refl);
-          rooms = builds.follows.objects;
+          roms = builds.follows.objects;
           inner = inl refl;
         })
         builds
@@ -337,10 +337,10 @@ mod _ (fresh : ℕ) (l : Lowerer) (b : Builder) where
     sets = λ variable at past sets.
         absurd (false≢true (sym (only_label (is_set_of variable) refl refl at past) ∙ sets));
     closes = λ other at past starts.
-        absurd (false≢true (sym (only_label (is_loop other) refl refl at past) ∙ starts));
+        absurd (false≢true (sym (only_label (is_lop other) refl refl at past) ∙ starts));
   }
     where
-      only_label : (test : Op → Bool)
+      only_label : (test : Op → Bol)
           → test nothing ≡ false
           → test (marker Kind.Label label) ≡ false
           → (at : ℕ) → count l.b ≤ at
@@ -398,5 +398,5 @@ steers_by_writing fresh lists writes = record {
     | inl never ↦ absurd never
     | inr is_new ↦ is_new
   ];
-  closes = writes.appends.loops_close;
+  closes = writes.appends.lops_close;
 }

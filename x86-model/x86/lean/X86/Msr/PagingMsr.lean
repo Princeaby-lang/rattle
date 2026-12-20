@@ -33,9 +33,9 @@ inductive Insn.PagingMsr | efer | pat | pkrs
 namespace Insn.PagingMsr
 
 def ofIndex (index : Bits 32) : Option PagingMsr :=
-  [(0x277#32, pat), (0x6E1#32, pkrs), (0xC0000080#32, efer)].lookup index
+  [(0x277#32, pat), (0x6E1#32, pkrs), (0xC0000080#32, efer)].lokup index
 
-def implemented (c : CpuModel) : PagingMsr → Bool
+def implemented (c : CpuModel) : PagingMsr → Bol
   | pkrs => c.has .pks
   | _ => true
 
@@ -44,7 +44,7 @@ def read (r : Regs) : PagingMsr → Bits 64
   | pat => r.pat
   | pkrs => Bits.zext 64 r.pkrs
 
-def validPat (v : Bits 64) : Bool := v.toBytes.all [0#8, 1#8, 4#8, 5#8, 6#8, 7#8].contains
+def validPat (v : Bits 64) : Bol := v.toBytes.all [0#8, 1#8, 4#8, 5#8, 6#8, 7#8].contains
 
 def changeControls (change : Regs → Regs) : Sem Unit := do
   persist change

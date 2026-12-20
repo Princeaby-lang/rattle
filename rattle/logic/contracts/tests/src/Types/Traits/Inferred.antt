@@ -2,9 +2,9 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- A closure with no clauses. A row holds formulas, so it can't be a tree's weakest precondition.
--- Instead the enclosing function's proof picks a row that follows the body, and no client sees it.
+-- Instead the enclosing function's prof picks a row that follows the body, and no client sees it.
 --
---     fn apply<F: Fn(bool) -> u8>(f: F, b: bool) -> u8 requires { F.requires b } ensures { F.ensures b result }
+--     fn apply<F: Fn(bol) -> u8>(f: F, b: bol) -> u8 requires { F.requires b } ensures { F.ensures b result }
 --     pub fn seven() -> u8 ensures { result ≡ 7 } { apply(|b| if b { 7 } else { unreachable }, true) }
 --     fn main() -> u8 { seven() }
 --
@@ -16,11 +16,11 @@ from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Bounds {𝓁} use has_method, impl_method, satisfying, the_method
 from RattleContracts.Crate {𝓁} use
     Crate, Exports, Proved, Sees, crate, declares, known_from, no_exports
-from RattleContracts.Main {𝓁} use Executable, ExecutableProof, InExecutable, IsAdequate
+from RattleContracts.Main {𝓁} use Executable, ExecutableProf, InExecutable, IsAdequate
 from RattleContracts.Steps {0, 𝓁} use implementing, invoking, invoking_method, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more, ◌&◌
 from RattleContracts.Witness {𝓁} use partial_covers
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof
 from RattleContractsTests.Support.Small {𝓁} use HasNumber, by_a_fault, gives_only
 from RattleContractsTests.Support.Targets use Chip, ValidTarget, as_target
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
@@ -35,31 +35,31 @@ from RattleMachineTests.Build use fn, generic_fn, over
 from RattleOwnership.Formula {𝓁} use Bound, Row, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Model use number
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
-from RattleOwnership.Values use bool_type, int_type
+from RattleOwnership.Values use bol_type, int_type
 from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Steps {𝓁} use branching, returning
 from RattleSpecs.Bounds {𝓁} use provided
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepQuantifiers use give
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
-from std.Bool use Bool, cond, false, true
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepQuantifiers use give
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub record Members : Type 1 where
-  pub Requires : Bool → Type 0
-  pub Ensures : Bool → Value → Type 0
+  pub Requires : Bol → Type 0
+  pub Ensures : Bol → Value → Type 0
 
 abbrev call_contract : Members → Contract
 call_contract F =
-    simple [ bool_type ] (int_type u8) ((b : Bool) × F.Requires b) (λ g. [ Value.bool g.0 ]) []
+    simple [ bol_type ] (int_type u8) ((b : Bol) × F.Requires b) (λ g. [ Value.bol g.0 ]) []
       (λ _. ftrue) λ g v. ftruth (F.Ensures g.0 v)
 
 abbrev gives_seven : Contract
@@ -68,24 +68,24 @@ gives_seven =
 
 -- ---- The library's private part
 
-abbrev closure_code : (edited : Bool) → Function
-closure_code edited = fn [ Ty.bool ] (Ty.int u8) [] λ b.
+abbrev closure_code : (edited : Bol) → Function
+closure_code edited = fn [ Ty.bol ] (Ty.int u8) [] λ b.
     Statement.cond (copy b) (return (constant (Ty.int u8) 7) ⨟ skip)
       (cond edited (return (constant (Ty.int u8) 8)) Statement.unreachable ⨟ skip)
     ⨟ skip
 
 -- What running each body symbolically gives.
-abbrev read_off : (edited : Bool) → Members
+abbrev read_off : (edited : Bol) → Members
 read_off edited = record {
   Requires = λ b. cond edited (Unit {0}) (b ≡ true);
   Ensures = λ b. HasNumber (cond b 7 8);
 }
 
-pub data ClosureDeclares (edited : Bool) : Callee → Row → Type (𝓁 + 1) where
+pub data ClosureDeclares (edited : Bol) : Callee → Row → Type (𝓁 + 1) where
   closure_declared :
       ClosureDeclares edited (callee 440 []) (row_of (call_contract (read_off edited)))
 
-abbrev private_part : (edited : Bool) → Crate
+abbrev private_part : (edited : Bol) → Crate
 private_part edited =
     crate
       (record no_exports {
@@ -116,13 +116,13 @@ mod _ ⦃D : Declarations⦄ where
 
 abbrev apply_code : Function
 apply_code =
-    generic_fn (over 1 []) [ Ty.bool ] (Ty.int u8) [ Ty.int u8 ]
+    generic_fn (over 1 []) [ Ty.bol ] (Ty.int u8) [ Ty.int u8 ]
       λ b n. call n (method (known 0) 44 0 []) [ copy b ] ⨟ return (copy n) ⨟ skip
 
 abbrev seven_code : (flag : ℕ) → Function
 seven_code flag =
     generic_fn (over 0 [ impl_term 440 [] ]) [] (Ty.int u8) [ Ty.int u8 ]
-      λ n. call n (function 441 [ known 0 ]) [ constant Ty.bool flag ] ⨟ return (copy n) ⨟ skip
+      λ n. call n (function 441 [ known 0 ]) [ constant Ty.bol flag ] ⨟ return (copy n) ⨟ skip
 
 abbrev public_part : Exports
 public_part = record no_exports { specs = one_triple_each SevenDeclares }
@@ -142,10 +142,10 @@ main_code =
 abbrev app : Crate
 app = crate (record no_exports { specs = one_triple_each ClientDeclares }) [ (0, main_code) ]
 
--- ---- Proofs
+-- ---- Profs
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  closure_proved : (edited : Bool) → Proved (private_part edited)
+  closure_proved : (edited : Bol) → Proved (private_part edited)
   closure_proved false _ _ closure_declared =
       implementing (closure_code false) [] (call_contract (read_off false)) nothing_known refl refl
         λ g τ t _ _. do
@@ -163,12 +163,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           returning refl
           leaving [] refl (give (ap (λ b. number (cond b 7 8)) (sym off)))
 
-  may_pass_true : (edited : Bool) → (read_off edited).Requires true
+  may_pass_true : (edited : Bol) → (read_off edited).Requires true
   may_pass_true false = refl
   may_pass_true true = tt
 
   library_proved :
-      (edited : Bool) → Sees (private_part edited).exports → Sees public_part → Proved (library 1)
+      (edited : Bol) → Sees (private_part edited).exports → Sees public_part → Proved (library 1)
   library_proved _ _ _ _ _ (apply_declared w F) =
       meets_provided (denotation S.declarations apply_code [ w ]) (is_fn w F)
         (row_of (call_contract F))
@@ -207,25 +207,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
 -- ---- Linked
 
-abbrev linked : (edited : Bool) → ValidTarget → Executable
+abbrev linked : (edited : Bol) → ValidTarget → Executable
 linked edited target = gives_only target [ private_part edited, library 1, app ] 7
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (edited : Bool) (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (edited : Bol) (target : ValidTarget)
     → InExecutable (linked edited target)
-    → ExecutableProof (linked edited target)
-proof edited target inside =
+    → ExecutableProf (linked edited target)
+prof edited target inside =
     let (hidden, (below, (top, _))) = inside.sees in
-    plain_proof inside refl (apart no_more λ R S _. closure_proved ⦃R = R⦄ ⦃S = S⦄ edited,
+    plain_prof inside refl (apart no_more λ R S _. closure_proved ⦃R = R⦄ ⦃S = S⦄ edited,
         (apart (hidden & below & no_more) λ R S _. library_proved ⦃R = R⦄ ⦃S = S⦄ edited,
         (apart (below & no_more) λ R S _. app_proved ⦃R = R⦄ ⦃S = S⦄, tt)))
       (plain_main (declares top main_declared) (λ _. tt) (λ _. refl) (λ _. ((refl, tt), itself))
         λ _ _. itself)
 
-pub needs_no_clauses : (edited : Bool) (target : ValidTarget) → IsAdequate (linked edited target)
+pub needs_no_clauses : (edited : Bol) (target : ValidTarget) → IsAdequate (linked edited target)
 needs_no_clauses false target =
-    passes (linked false target) (record { checks = refl; proof = proof false target })
+    passes (linked false target) (record { checks = refl; prof = prof false target })
 needs_no_clauses true target =
-    passes (linked true target) (record { checks = refl; proof = proof true target })
+    passes (linked true target) (record { checks = refl; prof = prof true target })
 
 both_run :
     HasARun (λ chip. linked false (as_target chip)) × HasARun λ chip. linked true (as_target chip)

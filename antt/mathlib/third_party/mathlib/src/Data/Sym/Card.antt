@@ -5,10 +5,10 @@
 --
 -- # Stars and bars
 --
--- In this file, we prove (in `Sym.card-Sym-eq-multichoose`) that the function `multichoose n k`
--- defined in `mathlib.Data.Nat.Choose.Basic` counts the number of multisets of cardinality `k` over
--- an alphabet of cardinality `n`. In conjunction with `Nat.multichoose-eq` proved in
--- `mathlib.Data.Nat.Choose.Basic`, which shows that `multichoose n k ≡ Nat.choose (n + k - 1) k`,
+-- In this file, we prove (in `Sym.card-Sym-eq-multichose`) that the function `multichose n k`
+-- defined in `mathlib.Data.Nat.Chose.Basic` counts the number of multisets of cardinality `k` over
+-- an alphabet of cardinality `n`. In conjunction with `Nat.multichose-eq` proved in
+-- `mathlib.Data.Nat.Chose.Basic`, which shows that `multichose n k ≡ Nat.chose (n + k - 1) k`,
 -- this is central to the "stars and bars" technique in combinatorics, where we switch between
 -- counting multisets of size `k` over an alphabet of size `n` to counting strings of `k` elements
 -- ("stars") separated by `n - 1` dividers ("bars").
@@ -25,7 +25,7 @@
 -- putting `k` items into `n` boxes, we take a row of `k` items (the "stars") and separate them by
 -- inserting `n - 1` dividers (the "bars"). Note that any box, including the first and last, may be
 -- empty. Such arrangements of `k` stars and `n - 1` bars are in 1-1 correspondence with multisets
--- of size `k` over an alphabet of size `n`, and are counted by `Nat.choose (n + k - 1) k`.
+-- of size `k` over an alphabet of size `n`, and are counted by `Nat.chose (n + k - 1) k`.
 --
 -- Note that this problem is one component of Gian-Carlo Rota's "Twelvefold Way"
 -- https://en.wikipedia.org/wiki/Twelvefold_way
@@ -33,13 +33,13 @@
 -- ## Formal statement
 --
 -- Here we generalize the alphabet to an arbitrary fintype `α`, and we use `Sym α k` as the type of
--- multisets of size `k` over `α`. Thus the statement that these are counted by `multichoose` is:
--- `Sym.card-Sym-eq-multichoose : card (Sym α k) ≡ multichoose (card α) k` while the "stars and
--- bars" technique gives `Sym.card-Sym-eq-choose : card (Sym α k) ≡ Nat.choose (card α + k - 1) k`
+-- multisets of size `k` over `α`. Thus the statement that these are counted by `multichose` is:
+-- `Sym.card-Sym-eq-multichose : card (Sym α k) ≡ multichose (card α) k` while the "stars and
+-- bars" technique gives `Sym.card-Sym-eq-chose : card (Sym α k) ≡ Nat.chose (card α + k - 1) k`
 --
 -- ## Tags
 --
--- stars and bars, multichoose
+-- stars and bars, multichose
 
 from mathlib.Base.Codes use ℕ_coded
 use mathlib.Core.Core.Quot
@@ -103,10 +103,10 @@ mod Fintype where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use mul-sub_left_distrib, zero-lt-two
   pub from mathlib.Algebra.Arithmetic.NatDiv use div-eq_of_eq-mul_right
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose-two_right, multichoose, multichoose-eq, multichoose-one, multichoose-succ-succ,
-      multichoose-zero-succ, multichoose-zero_right
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose-two_right, multichose, multichose-eq, multichose-one, multichose-succ-succ,
+      multichose-zero-succ, multichose-zero_right
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
 pub mod Sym where
   pub from mathlib.Data.Sym.Basic.Sym use
       cons, cons-erase, equiv_congr, erase, erase-cons-head, map, map-id', map-map, map_congr,
@@ -161,13 +161,13 @@ pub mod Sym where
           ∙ map_congr (λ x _. Fin.pred_above-succ_above (#' 0) x)
           ∙ map-id' s))
 
-  pub card-Sym-Fin-eq-multichoose : (n k : ℕ) → Fintype.card (Sym (Fin n) k) ≡ Nat.multichoose n k
-  card-Sym-Fin-eq-multichoose n zero = Fintype.card-Unique ∙ sym (Nat.multichoose-zero_right n)
-  card-Sym-Fin-eq-multichoose zero (suc k) =
-      Fintype.card-eq-zero ∙ sym (Nat.multichoose-zero-succ k)
-  card-Sym-Fin-eq-multichoose (suc zero) (suc k) =
-      Fintype.card-Unique ∙ sym (Nat.multichoose-one (suc k))
-  card-Sym-Fin-eq-multichoose (suc (suc n)) (suc k) =
+  pub card-Sym-Fin-eq-multichose : (n k : ℕ) → Fintype.card (Sym (Fin n) k) ≡ Nat.multichose n k
+  card-Sym-Fin-eq-multichose n zero = Fintype.card-Unique ∙ sym (Nat.multichose-zero_right n)
+  card-Sym-Fin-eq-multichose zero (suc k) =
+      Fintype.card-eq-zero ∙ sym (Nat.multichose-zero-succ k)
+  card-Sym-Fin-eq-multichose (suc zero) (suc k) =
+      Fintype.card-Unique ∙ sym (Nat.multichose-one (suc k))
+  card-Sym-Fin-eq-multichose (suc (suc n)) (suc k) =
       Fintype.card_congr (Equiv.symm (
         Equiv.trans
           (Equiv.sum_congr (Equiv.symm (e1 {k = k})) (Equiv.symm (e2 {n = n} {k = suc k})))
@@ -175,23 +175,23 @@ pub mod Sym where
       ∙ Fintype.card-sum
       ∙ add_comm (Fintype.card (Sym (Fin (suc (suc n))) k))
           (Fintype.card (Sym (Fin (suc n)) (suc k)))
-      ∙ ap₂ ◌+◌ (card-Sym-Fin-eq-multichoose (suc n) (suc k))
-          (card-Sym-Fin-eq-multichoose (suc (suc n)) k)
-      ∙ sym (Nat.multichoose-succ-succ (suc n) k)
+      ∙ ap₂ ◌+◌ (card-Sym-Fin-eq-multichose (suc n) (suc k))
+          (card-Sym-Fin-eq-multichose (suc (suc n)) k)
+      ∙ sym (Nat.multichose-succ-succ (suc n) k)
 
-  -- For any fintype `α` of cardinality `n`, `card (Sym α k) ≡ multichoose (card α) k`.
-  pub card-Sym-eq-multichoose {ℓ} :
+  -- For any fintype `α` of cardinality `n`, `card (Sym α k) ≡ multichose (card α) k`.
+  pub card-Sym-eq-multichose {ℓ} :
       (α : Type ℓ) ⦃cα : Coded α⦄ (k : ℕ) ⦃ftα : Fintype α⦄ ⦃ftαk : Fintype (Sym α k)⦄
-      → Fintype.card (Sym α k) ≡ Nat.multichoose (Fintype.card α) k
-  card-Sym-eq-multichoose α k =
-      rw (← card-Sym-Fin-eq-multichoose) (Fintype.card_congr (equiv_congr (Fintype.equiv_fin α)))
+      → Fintype.card (Sym α k) ≡ Nat.multichose (Fintype.card α) k
+  card-Sym-eq-multichose α k =
+      rw (← card-Sym-Fin-eq-multichose) (Fintype.card_congr (equiv_congr (Fintype.equiv_fin α)))
 
   -- The *stars and bars* lemma: the cardinality of `Sym α k` is equal to
-  -- `Nat.choose (card α + k - 1) k`.
-  pub card-Sym-eq-choose {ℓ} :
+  -- `Nat.chose (card α + k - 1) k`.
+  pub card-Sym-eq-chose {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄ (k : ℕ) ⦃ftαk : Fintype (Sym α k)⦄
-      → Fintype.card (Sym α k) ≡ Nat.choose (Fintype.card α + k - 1) k
-  card-Sym-eq-choose {α} k = rw (card-Sym-eq-multichoose α k, Nat.multichoose-eq) refl
+      → Fintype.card (Sym α k) ≡ Nat.chose (Fintype.card α + k - 1) k
+  card-Sym-eq-chose {α} k = rw (card-Sym-eq-multichose α k, Nat.multichose-eq) refl
 
 pub mod Sym2 where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃dα : DecidableEq α⦄ where
@@ -252,9 +252,9 @@ pub mod Sym2 where
     -- `♯ (Finset.off_diag s) / 2`. This is because every element `s⟨ x ， y ⟩` of `Sym2 α` not on
     -- the diagonal comes from exactly two pairs: `(x, y)` and `(y, x)`.
     pub card-image-off_diag : (s : Finset α)
-        → ♯ (Finset.image (Function.uncurry mk) (Finset.off_diag s)) ≡ Nat.choose (♯ s) 2
+        → ♯ (Finset.image (Function.uncurry mk) (Finset.off_diag s)) ≡ Nat.chose (♯ s) 2
     card-image-off_diag s =
-        rw (Nat.choose-two_right, Nat.mul-sub_left_distrib, mul-one, ← Finset.off_diag-card)
+        rw (Nat.chose-two_right, Nat.mul-sub_left_distrib, mul-one, ← Finset.off_diag-card)
           (sym (Nat.div-eq_of_eq-mul_right Nat.zero-lt-two (sym (two-mul-card-image-off_diag s))))
 
     pub card-Subtype-diag :
@@ -262,7 +262,7 @@ pub mod Sym2 where
     card-Subtype-diag = Fintype.card_congr diag_elem_equiv
 
     pub card-Subtype-not-diag : ⦃ftα : Fintype α⦄
-        → Fintype.card (Subtype λ (a : Sym2 α). ¬ᵖ IsDiagᵖ a) ≡ Nat.choose (Fintype.card α) 2
+        → Fintype.card (Subtype λ (a : Sym2 α). ¬ᵖ IsDiagᵖ a) ≡ Nat.chose (Fintype.card α) 2
     unfolding Fintype.card Function.uncurry
     card-Subtype-not-diag =
         Fintype.card_of_Subtype (Finset.image (Function.uncurry mk) (Finset.off_diag Finset.univ))
@@ -279,12 +279,12 @@ pub mod Sym2 where
         ∙ card-image-off_diag Finset.univ
 
     pub card-diag_set-compl :
-        ⦃ftα : Fintype α⦄ → Fintype.card (↥ ((diag_set {α = α}) ᶜ)) ≡ Nat.choose (Fintype.card α) 2
+        ⦃ftα : Fintype α⦄ → Fintype.card (↥ ((diag_set {α = α}) ᶜ)) ≡ Nat.chose (Fintype.card α) 2
     unfolding Finset.univ Fintype.card Set.Unwrapᵖ IsDiagᵖ diag_set ∀ᵖ ◌∈ᵖ◌
     card-diag_set-compl = card-Subtype-not-diag
 
   -- Type **stars and bars** for the case `n ≡ 2`.
   pub card {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃ftα : Fintype α⦄
-      → Fintype.card (Sym2 α) ≡ Nat.choose (Fintype.card α + 1) 2
-  unfolding Finset.univ Fintype.card Nat.choose
+      → Fintype.card (Sym2 α) ≡ Nat.chose (Fintype.card α + 1) 2
+  unfolding Finset.univ Fintype.card Nat.chose
   card = simp Finset.card-sym2

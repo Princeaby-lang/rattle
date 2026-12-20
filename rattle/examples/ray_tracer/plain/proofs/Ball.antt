@@ -11,7 +11,7 @@ from Rattle.lemmas.specs.Balls use
 from Rattle.lemmas.specs.Estimate use check
 from Rattle.lemmas.specs.Floats use le_false, le_true, lt_false, lt_true, real, strictly
 from Rattle.lemmas.specs.Lengths use
-    coordinates, in_cube, length_moves, length_nonneg, length_squared
+    cordinates, in_cube, length_moves, length_nonneg, length_squared
 from Rattle.lemmas.specs.Near use Near, Near-self
 from Rattle.lemmas.specs.Prelude use
     In, atom, fixed, follows, inl, inr, length, linear, of_≡, point, sqrt, sqrt-mul-sqrt_of_nonneg,
@@ -22,8 +22,8 @@ from Rattle.lemmas.specs.Spans use Spans-misses
 from Rattle.optics.specs.May use ◌∈◌
 from Rattle.optics.specs.Solids use ball
 use Rattle.plain.crate.needs
-from Rattle.plain.crate.proofs.Steps use check_all, square_root, steps
-from Rattle.plain.crate.proofs.Stops use Stops-of_Spans
+from Rattle.plain.crate.profs.Steps use check_all, square_rot, steps
+from Rattle.plain.crate.profs.Stops use Stops-of_Spans
 from Rattle.plain.specs.Refines use AllNear, IsAt, exact, δ, ε
 from RattleFloats.Value use val
 
@@ -60,7 +60,7 @@ mod _ where
       let bounds : In (ε / 64) (whole 32) size = linear (signs & reach.1 & far) (reify atom) in
       let scaled_reach = Near-self size known.add.result reach.0 (linear signs (reify atom)) in
       let scaled_place : AllNear size (whole 50 * δ) known.sub-closest.result c =
-        check_all (search only (steps, place)) (linear (signs & coordinates c) (reify atom)) in
+        check_all (search only (steps, place)) (linear (signs & cordinates c) (reify atom)) in
       let squares : Near (whole 4096) (ε / 64 * size) known.sub-square.result (R * R - c · c) =
         check (search steps depth 9) (linear (bounds & bounds ✕ bounds) (reify atom)) in
       let about : IsDiscriminant r center R (ε / 64) S =
@@ -74,25 +74,25 @@ mod _ where
             rw way.value-is (linear (wide & reach.1) (reify atom))
         | inr way ↦
             let test = lt_false _ _ squares.0 least.0 way.if-square-mul.is & least.1 in
-            -- The half chord is the root of the rounded square, and not of the true one.
+            -- The half chord is the rot of the rounded square, and not of the true one.
             let h = sqrt S in
-            let root = of_≡ (sqrt-mul-sqrt_of_nonneg S (linear test (reify atom))) in
+            let rot = of_≡ (sqrt-mul-sqrt_of_nonneg S (linear test (reify atom))) in
             let long : ε / 40 ≤± h =
-              by_squares (sqrt_nonneg S, linear (root & test) (reify atom)) in
+              by_squares (sqrt_nonneg S, linear (rot & test) (reify atom)) in
             let short : h ≤± whole 65 =
-              by_squares (linear (root & squares.1 & bounds) (reify atom)) in
+              by_squares (linear (rot & squares.1 & bounds) (reify atom)) in
             let input = Near-self S known.sub-square.result squares.0 (linear test (reify atom)) in
             let half : Near (whole 65) (whole 2 * δ) way.sqrt-half.result h =
-              check (search only (steps, way, input, square_root S (whole 65) δ))
-                (linear (root & test & long & short) (reify atom)) in
+              check (search only (steps, way, input, square_rot S (whole 65) δ))
+                (linear (rot & test & long & short) (reify atom)) in
             let enter : Near (whole 80) (ε / 64) way.sub-else-square-mul.result (m - h) =
               check (search steps) (linear tt (reify atom)) in
             let exit : Near (whole 80) (ε / 64) way.add-else-square-mul.result (m + h) =
               check (search steps) (linear tt (reify atom)) in
             let end = chord_end r center tracks.unit R _ S about in
             let ends =
-              end _ _ enter.1.1 (linear root (reify atom))
-              & end _ _ exit.1.1 (linear root (reify atom)) in
+              end _ _ enter.1.1 (linear rot (reify atom))
+              & end _ _ exit.1.1 (linear rot (reify atom)) in
             rw way.value-is ((enter.0, linear enter.1 (reify atom)), exit.0,
               linear (ends & reach.1 & enter.1 & exit.1 & long) (reify atom))
       ]

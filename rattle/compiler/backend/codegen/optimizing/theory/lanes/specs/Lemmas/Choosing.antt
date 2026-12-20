@@ -7,7 +7,7 @@ from Rattle.lanes_theory.specs.Lane use Floating, lane, per, result
 from Rattle.lanes_theory.specs.Lemmas.Bits use
     Each-and, Each-or, blend, is_false, is_true, lane_and, lane_and_not, lane_or
 from Rattle.lanes_theory.specs.Lemmas.Each use lane_float_test, lane_test, word_lanewise
-from Rattle.lanes_theory.specs.Lemmas.Lookups.Looking use eqb_other
+from Rattle.lanes_theory.specs.Lemmas.Lokups.Loking use eqb_other
 from Rattle.lanes_theory.specs.Lemmas.Moving use lane-zero
 from Rattle.lanes_theory.specs.Lemmas.Words use
     lane-cut, lane-lt, lane_field, lane_past, lanes_decide
@@ -19,28 +19,28 @@ from Rattle.mid.types use BinOp, Cond, FloatCond, LaneOp, VectorOp
 from Rattle.wide_run.specs.Run use Floats
 from RattleIeee.Float use binary32, binary64
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Tests use
     Passes-eqb_self, Passes-leb, Passes-ltb, Passes-not-leb, Passes-not-ltb
-from RattleLemmas.Proofs.Words use truncate-lt
+from RattleLemmas.Profs.Words use truncate-lt
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and_comm, bit_or-zero, zero-bit_and, zero-bit_or
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-pub either_lt : (t : Bool) (x y n : ℕ) → x < n → y < n → cond t x y < n
+pub either_lt : (t : Bol) (x y n : ℕ) → x < n → y < n → cond t x y < n
 either_lt true x y n h k = h
 either_lt false x y n h k = k
 
-pub lane-Choose : (φ : Floats) (c : Cond) (w : Width) (a b i : ℕ)
+pub lane-Chose : (φ : Floats) (c : Cond) (w : Width) (a b i : ℕ)
     → i < per w
-    → lane w (result φ (LaneOp.Choose c) w a b) i
+    → lane w (result φ (LaneOp.Chose c) w a b) i
       ≡ cond (compare c (width w) (lane w a i) (lane w b i)) (lane w a i) (lane w b i)
 unfolding on_lanes
-lane-Choose φ c w a b i h =
+lane-Chose φ c w a b i h =
     word_lanewise w (λ x y. cond (compare c (width w) x y) x y) a b i h
     ∙ mod-eq_of_lt (
         either_lt (compare c (width w) (lane w a i) (lane w b i)) _ _ _ (lane-lt w a i)
@@ -52,7 +52,7 @@ pub blends : (φ : Floats) (c : Cond) (w u₁ u₂ u₃ : Width) (a b : ℕ)
         u₁
         (result φ (LaneOp.Each BinOp.And) u₂ (result φ (LaneOp.Test c) w a b) a)
         (result φ (LaneOp.Vector VectorOp.AndNot) u₃ (result φ (LaneOp.Test c) w a b) b)
-      ≡ result φ (LaneOp.Choose c) w a b
+      ≡ result φ (LaneOp.Chose c) w a b
 blends φ c w u₁ u₂ u₃ a b =
     let m = result φ (LaneOp.Test c) w a b in
     let kept = result φ (LaneOp.Each BinOp.And) u₂ m a in
@@ -72,12 +72,12 @@ blends φ c w u₁ u₂ u₃ a b =
       ∙ lane_or w (truncate w64 kept) (truncate w64 rest) i
       ∙ ap₂ bit_or (lane-cut w kept i h ∙ left) (lane-cut w rest i h ∙ right)
       ∙ blend (width w) t _ _ (lane-lt w a i) (lane-lt w b i)
-      ∙ sym (lane-Choose φ c w a b i h)
+      ∙ sym (lane-Chose φ c w a b i h)
 
 -- a blend with 0, of which one half is left
 pub kept_zero : (φ : Floats) (c : Cond) (w u : Width) (a : ℕ)
     → result φ (LaneOp.Each BinOp.And) u (result φ (LaneOp.Test c) w a 0) a
-      ≡ result φ (LaneOp.Choose c) w a 0
+      ≡ result φ (LaneOp.Chose c) w a 0
 kept_zero φ c w u a =
     let m = result φ (LaneOp.Test c) w a 0 in
     lanes_decide w _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
@@ -91,11 +91,11 @@ kept_zero φ c w u a =
       ∙ ap₂ bit_and (lane-cut w m i h ∙ lane_test φ c w a 0 i h) (lane-cut w a i h)
       ∙ sym (ap (bit_or kept) none ∙ bit_or-zero kept)
       ∙ blend (width w) t _ _ (lane-lt w a i) (lane-lt w 0 i)
-      ∙ sym (lane-Choose φ c w a 0 i h)
+      ∙ sym (lane-Chose φ c w a 0 i h)
 
 pub rest_zero : (φ : Floats) (c : Cond) (w u : Width) (b : ℕ)
     → result φ (LaneOp.Vector VectorOp.AndNot) u (result φ (LaneOp.Test c) w 0 b) b
-      ≡ result φ (LaneOp.Choose c) w 0 b
+      ≡ result φ (LaneOp.Chose c) w 0 b
 rest_zero φ c w u b =
     let m = result φ (LaneOp.Test c) w 0 b in
     lanes_decide w _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
@@ -108,12 +108,12 @@ rest_zero φ c w u b =
       ∙ ap (λ (n : ℕ). bit_and (2 ^ bits (width w) - 1 - n) (lane w b i)) (lane_test φ c w 0 b i h)
       ∙ sym (ap (λ (n : ℕ). bit_or n rest) none ∙ zero-bit_or rest)
       ∙ blend (width w) t _ _ (lane-lt w 0 i) (lane-lt w b i)
-      ∙ sym (lane-Choose φ c w 0 b i h)
+      ∙ sym (lane-Chose φ c w 0 b i h)
 
-pub lane-FloatChoose : (φ : Floats) (g : Bool) (w : Width) (a b i : ℕ)
+pub lane-FloatChose : (φ : Floats) (g : Bol) (w : Width) (a b i : ℕ)
     → Floating w
     → i < per w
-    → lane w (result φ (LaneOp.FloatChoose g) w a b) i
+    → lane w (result φ (LaneOp.FloatChose g) w a b) i
       ≡ cond
           (compare_floats FloatCond.Lt
             (format_of (width w))
@@ -122,7 +122,7 @@ pub lane-FloatChoose : (φ : Floats) (g : Bool) (w : Width) (a b i : ℕ)
           (lane w a i)
           (lane w b i)
 unfolding on_lanes
-lane-FloatChoose φ g w a b i Floating.single h =
+lane-FloatChose φ g w a b i Floating.single h =
     word_lanewise Width.W32
       (λ x y. cond (compare_floats FloatCond.Lt binary32 (cond g y x) (cond g x y)) x y) a b i h
     ∙ mod-eq_of_lt (
@@ -130,7 +130,7 @@ lane-FloatChoose φ g w a b i Floating.single h =
           (compare_floats FloatCond.Lt binary32 (cond g (lane Width.W32 b i) (lane Width.W32 a i))
             (cond g (lane Width.W32 a i) (lane Width.W32 b i)))
           _ _ _ (lane-lt Width.W32 a i) (lane-lt Width.W32 b i))
-lane-FloatChoose φ g w a b i Floating.double h =
+lane-FloatChose φ g w a b i Floating.double h =
     word_lanewise Width.W64
       (λ x y. cond (compare_floats FloatCond.Lt binary64 (cond g y x) (cond g x y)) x y) a b i h
     ∙ mod-eq_of_lt (
@@ -154,11 +154,11 @@ floating_word : (w : Width) (a : ℕ) → Floating w → a < 2 ^ bits (width w) 
 floating_word w a Floating.single h = omega
 floating_word w a Floating.double h = h
 
-cond_zero : (t : Bool) → ◌≡◌ {A = ℕ} (cond t 0 0) 0
+cond_zero : (t : Bol) → ◌≡◌ {A = ℕ} (cond t 0 0) 0
 cond_zero true = refl
 cond_zero false = refl
 
-lone_lane : (P : ℕ → ℕ → Bool) (w : Width) (a b i : ℕ)
+lone_lane : (P : ℕ → ℕ → Bol) (w : Width) (a b i : ℕ)
     → Floating w
     → a < 2 ^ bits (width w)
     → b < 2 ^ bits (width w)
@@ -173,20 +173,20 @@ lone_lane P w a b (suc j) fl p q =
       (cond_zero _)
 
 -- two floats that each fit one lane: the word of the lesser or the greater is that float
-pub lone_float_choose : (φ : Floats) (g : Bool) (w : Width) (a b : ℕ)
+pub lone_float_chose : (φ : Floats) (g : Bol) (w : Width) (a b : ℕ)
     → Floating w
     → a < 2 ^ bits (width w)
     → b < 2 ^ bits (width w)
-    → result φ (LaneOp.FloatChoose g) w a b
+    → result φ (LaneOp.FloatChose g) w a b
       ≡ cond (compare_floats FloatCond.Lt (format_of (width w)) (cond g b a) (cond g a b)) a b
-lone_float_choose φ g w a b fl p q =
-    let P : ℕ → ℕ → Bool =
+lone_float_chose φ g w a b fl p q =
+    let P : ℕ → ℕ → Bol =
       λ x y. compare_floats FloatCond.Lt (format_of (width w)) (cond g y x) (cond g x y) in
     lanes_decide w _ _ (truncate-lt w64 _) (floating_word w _ fl (either_lt (P a b) a b _ p q))
-      λ i h. lane-FloatChoose φ g w a b i fl h ∙ lone_lane P w a b i fl p q
+      λ i h. lane-FloatChose φ g w a b i fl h ∙ lone_lane P w a b i fl p q
 
 -- a blend of two words by which of them is less, at their width of float
-blends_floats : (φ : Floats) (g : Bool) (w u₁ u₂ u₃ : Width) (a b p q : ℕ)
+blends_floats : (φ : Floats) (g : Bol) (w u₁ u₂ u₃ : Width) (a b p q : ℕ)
     → Floating w
     → ((i : ℕ)
         → i < per w
@@ -201,7 +201,7 @@ blends_floats : (φ : Floats) (g : Bool) (w u₁ u₂ u₃ : Width) (a b p q : �
           u₃
           (result φ (LaneOp.FloatTest FloatCond.Lt) w p q)
           b)
-      ≡ result φ (LaneOp.FloatChoose g) w a b
+      ≡ result φ (LaneOp.FloatChose g) w a b
 blends_floats φ g w u₁ u₂ u₃ a b p q fl sides =
     let m = result φ (LaneOp.FloatTest FloatCond.Lt) w p q in
     let kept = result φ (LaneOp.Each BinOp.And) u₂ m a in
@@ -225,10 +225,10 @@ blends_floats φ g w u₁ u₂ u₃ a b p q fl sides =
       ∙ lane_or w (truncate w64 kept) (truncate w64 rest) i
       ∙ ap₂ bit_or (lane-cut w kept i h ∙ left) (lane-cut w rest i h ∙ right)
       ∙ blend (width w) t _ _ (lane-lt w a i) (lane-lt w b i)
-      ∙ sym (lane-FloatChoose φ g w a b i fl h)
+      ∙ sym (lane-FloatChose φ g w a b i fl h)
 
 -- which word the mask asks about first says which of them is kept: the lesser, or the greater
-pub floats_blend : (φ : Floats) (g : Bool) (w u₁ u₂ u₃ : Width) (a b : ℕ)
+pub floats_blend : (φ : Floats) (g : Bol) (w u₁ u₂ u₃ : Width) (a b : ℕ)
     → Floating w
     → result φ
         (LaneOp.Each BinOp.Or)
@@ -243,7 +243,7 @@ pub floats_blend : (φ : Floats) (g : Bool) (w u₁ u₂ u₃ : Width) (a b : �
           u₃
           (result φ (LaneOp.FloatTest FloatCond.Lt) w (cond g b a) (cond g a b))
           b)
-      ≡ result φ (LaneOp.FloatChoose g) w a b
+      ≡ result φ (LaneOp.FloatChose g) w a b
 floats_blend φ true w u₁ u₂ u₃ a b fl =
     blends_floats φ true w u₁ u₂ u₃ a b b a fl λ i h. (refl, refl)
 floats_blend φ false w u₁ u₂ u₃ a b fl =
@@ -284,14 +284,14 @@ greater_first x y = elim (dec_lt y x) [
 ]
 
 pub at_least_word : (φ : Floats) (w : Width) (a b m : ℕ)
-    → truncate w64 m ≡ result φ (LaneOp.Choose Cond.Ugt) w a b
+    → truncate w64 m ≡ result φ (LaneOp.Chose Cond.Ugt) w a b
     → result φ (LaneOp.Test Cond.Eq) w m a ≡ result φ (LaneOp.Test Cond.Uge) w a b
 unfolding compare
 at_least_word φ w a b m e = lanes_decide w _ _ (truncate-lt w64 _) (truncate-lt w64 _) λ i h.
     let x = lane w a i in
     let y = lane w b i in
     let most : lane w m i ≡ cond (ltb y x) x y =
-      sym (lane-cut w m i h) ∙ ap (λ (z : ℕ). lane w z i) e ∙ lane-Choose φ Cond.Ugt w a b i h in
+      sym (lane-cut w m i h) ∙ ap (λ (z : ℕ). lane w z i) e ∙ lane-Chose φ Cond.Ugt w a b i h in
     lane_test φ Cond.Eq w m a i h
     ∙ ap (ones_if (width w)) (ap (λ (z : ℕ). eqb z x) most ∙ greater_first x y)
     ∙ sym (lane_test φ Cond.Uge w a b i h)

@@ -48,7 +48,7 @@ use mathlib.Combinatorics.SimpleGraph.Regularity as Up
 use mathlib.Core.Classical.Exists
 use mathlib.Core.Core.Prod
 use mathlib.Core.Prelude.And
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Decidable
 from mathlib.Data.Finset.Lattice.Basic use Finset-lattice
 from mathlib.Data.Finset.Powerset use
@@ -219,7 +219,7 @@ pub mod SimpleGraph where
         ⦃o𝕜 : LinearOrder 𝕜⦄ where
       pub decidable-reflects_decide :
           (G : SimpleGraph α) ⦃dG : DecidableRel G.Adj⦄ (ε : 𝕜) (s t : Finset α)
-          → Bool.Reflects
+          → Bol.Reflects
               (decide
                 (∀ᵖ λ (t' : Finset α).
                   t' ⊆ᵖ s
@@ -420,13 +420,13 @@ pub mod SimpleGraph where
           → El (
               ∃ᵖ λ (t' : Finset α).
                 t' ⊆ᵖ t
-                ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.choose (nonuniform_witnesses-exists_left ε s t h)))
+                ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.chose (nonuniform_witnesses-exists_left ε s t h)))
                 ∧ᵖ ℕ↑ (♯ t) * ε ≤ᵖ ℕ↑ (♯ t')
                 ∧ᵖ ε ≤ᵖ ℚ↑ (
-                    ∣ edge_density G (Exists.choose (nonuniform_witnesses-exists_left ε s t h)) t'
+                    ∣ edge_density G (Exists.chose (nonuniform_witnesses-exists_left ε s t h)) t'
                       - edge_density G s t ∣))
       nonuniform_witnesses-exists_right ε s t h =
-          Exists.choose_spec (enc (not-IsUniform_iff.0 h)) ⬝₁
+          Exists.chose_spec (enc (not-IsUniform_iff.0 h)) ⬝₁
 
       -- An arbitrary pair of subsets witnessing the non-uniformity of `(s, t)`. If `(s, t)` is
       -- uniform, returns `(s, t)`. Witnesses for `(s, t)` and `(t, s)` don't necessarily match. See
@@ -434,27 +434,27 @@ pub mod SimpleGraph where
       unfoldable pub nonuniform_witnesses : (ε : 𝕜) (s t : Finset α) → Finset α × Finset α
       nonuniform_witnesses ε s t =
           dite (¬ᵖ IsUniformᵖ G ε s t)
-            (λ h. (Exists.choose (enc (not-IsUniform_iff.0 (out_not h))),
-              Exists.choose (Exists.choose_spec (enc (not-IsUniform_iff.0 (out_not h))) ⬝₁)))
+            (λ h. (Exists.chose (enc (not-IsUniform_iff.0 (out_not h))),
+              Exists.chose (Exists.chose_spec (enc (not-IsUniform_iff.0 (out_not h))) ⬝₁)))
             λ _. (s, t)
 
       pub left_nonuniform_witnesses-subset :
           {ε : 𝕜} {s t : Finset α} (h : ¬ IsUniform G ε s t) → (nonuniform_witnesses ε s t).0 ⊆ s
       unfolding nonuniform_witnesses
       left_nonuniform_witnesses-subset h =
-          rw (dite-eq_left (in_not h)) (dec (Exists.choose_spec (enc (not-IsUniform_iff.0 h)) ⬝₀))
+          rw (dite-eq_left (in_not h)) (dec (Exists.chose_spec (enc (not-IsUniform_iff.0 h)) ⬝₀))
 
       pub left_nonuniform_witnesses-card : {ε : 𝕜} {s t : Finset α} (h : ¬ IsUniform G ε s t)
           → ℕ↑ (♯ s) * ε ≤ ℕ↑ (♯ (nonuniform_witnesses ε s t).0)
       unfolding nonuniform_witnesses
       left_nonuniform_witnesses-card {ε} {s} {t} h = rw (dite-eq_left {h = _} (in_not h)) (
-          Exists.choose_spec {α = Finset α}
+          Exists.chose_spec {α = Finset α}
             {p = λ t'.
               t' ⊆ᵖ t
-              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.choose (enc (↔_mp not-IsUniform_iff h))))
+              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.chose (enc (↔_mp not-IsUniform_iff h))))
               ∧ᵖ ℕ↑ (♯ t) * ε ≤ᵖ ℕ↑ (♯ t')
               ∧ᵖ ε ≤ᵖ ℚ↑ (
-                  ∣ edge_density G (Exists.choose (enc (↔_mp not-IsUniform_iff h))) t'
+                  ∣ edge_density G (Exists.chose (enc (↔_mp not-IsUniform_iff h))) t'
                     - edge_density G s t ∣)}
             (dec (nonuniform_witnesses-exists_right ε s t h)) ⬝₁ ⬝₀)
 
@@ -462,13 +462,13 @@ pub mod SimpleGraph where
           {ε : 𝕜} {s t : Finset α} (h : ¬ IsUniform G ε s t) → (nonuniform_witnesses ε s t).1 ⊆ t
       unfolding nonuniform_witnesses
       right_nonuniform_witnesses-subset {ε} {s} {t} h = rw (dite-eq_left {h = _} (in_not h)) (
-          Exists.choose_spec {α = Finset α}
+          Exists.chose_spec {α = Finset α}
             {p = λ t'.
               t' ⊆ᵖ t
-              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.choose (enc (↔_mp not-IsUniform_iff h))))
+              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.chose (enc (↔_mp not-IsUniform_iff h))))
               ∧ᵖ ℕ↑ (♯ t) * ε ≤ᵖ ℕ↑ (♯ t')
               ∧ᵖ ε ≤ᵖ ℚ↑ (
-                  ∣ edge_density G (Exists.choose (enc (↔_mp not-IsUniform_iff h))) t'
+                  ∣ edge_density G (Exists.chose (enc (↔_mp not-IsUniform_iff h))) t'
                     - edge_density G s t ∣)}
             (dec (nonuniform_witnesses-exists_right ε s t h)) ⬝₀)
 
@@ -476,13 +476,13 @@ pub mod SimpleGraph where
           → ℕ↑ (♯ t) * ε ≤ ℕ↑ (♯ (nonuniform_witnesses ε s t).1)
       unfolding nonuniform_witnesses
       right_nonuniform_witnesses-card {ε} {s} {t} h = rw (dite-eq_left {h = _} (in_not h)) (
-          Exists.choose_spec {α = Finset α}
+          Exists.chose_spec {α = Finset α}
             {p = λ t'.
               t' ⊆ᵖ t
-              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.choose (enc (↔_mp not-IsUniform_iff h))))
+              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.chose (enc (↔_mp not-IsUniform_iff h))))
               ∧ᵖ ℕ↑ (♯ t) * ε ≤ᵖ ℕ↑ (♯ t')
               ∧ᵖ ε ≤ᵖ ℚ↑ (
-                  ∣ edge_density G (Exists.choose (enc (↔_mp not-IsUniform_iff h))) t'
+                  ∣ edge_density G (Exists.chose (enc (↔_mp not-IsUniform_iff h))) t'
                     - edge_density G s t ∣)}
             (dec (nonuniform_witnesses-exists_right ε s t h)) ⬝₁ ⬝₁ ⬝₀)
 
@@ -492,13 +492,13 @@ pub mod SimpleGraph where
                 - edge_density G s t ∣)
       unfolding nonuniform_witnesses
       nonuniform_witnesses_spec {ε} {s} {t} h = rw (dite-eq_left {h = _} (in_not h)) (
-          Exists.choose_spec {α = Finset α}
+          Exists.chose_spec {α = Finset α}
             {p = λ t'.
               t' ⊆ᵖ t
-              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.choose (enc (↔_mp not-IsUniform_iff h))))
+              ∧ᵖ ℕ↑ (♯ s) * ε ≤ᵖ ℕ↑ (♯ (Exists.chose (enc (↔_mp not-IsUniform_iff h))))
               ∧ᵖ ℕ↑ (♯ t) * ε ≤ᵖ ℕ↑ (♯ t')
               ∧ᵖ ε ≤ᵖ ℚ↑ (
-                  ∣ edge_density G (Exists.choose (enc (↔_mp not-IsUniform_iff h))) t'
+                  ∣ edge_density G (Exists.chose (enc (↔_mp not-IsUniform_iff h))) t'
                     - edge_density G s t ∣)}
             (dec (nonuniform_witnesses-exists_right ε s t h)) ⬝₁ ⬝₁ ⬝₁)
 
@@ -974,7 +974,7 @@ pub mod SimpleGraph where
         ⦃dG : DecidableRel G.Adj⦄ where
       -- ### Reduced graph
 
-      pub regularity_reduced-loopless : (ε δ : 𝕜)
+      pub regularity_reduced-lopless : (ε δ : 𝕜)
           → Std.Irrefl λ (a b : α).
             G.Adj a b
             ∧ᵖ ∃ᵖ λ (U : Finset α).
@@ -986,7 +986,7 @@ pub mod SimpleGraph where
                 ∧ᵖ U ≢ᵖ V
                 ∧ᵖ IsUniformᵖ G ε U V
                 ∧ᵖ δ ≤ᵖ ℚ↑ (edge_density G U V)
-      regularity_reduced-loopless ε δ =
+      regularity_reduced-lopless ε δ =
           simp (irrefl_def, λ (a : α). ↔-false (irrefl G {v = a}), decode, logic) tt
 
       -- The reduction of the graph `G` along partition `P` has edges between `ε`-uniform pairs of
@@ -995,7 +995,7 @@ pub mod SimpleGraph where
       regularity_reduced ε δ = record {
         Adj = R;
         symm' = Std.Symm.mk λ a b. recode ⦃a = →_encodes⦄ (go a b);
-        loopless' = regularity_reduced-loopless ε δ;
+        lopless' = regularity_reduced-lopless ε δ;
       }
         where
           R : α → α → Ω
@@ -1042,7 +1042,7 @@ pub mod SimpleGraph where
       regularity_reduced-Adj ε δ a b = refl
 
       pub regularity_reduced-decidable_rel_adj-reflects_decide : {ε δ : 𝕜} (a b : α) (a' : Finset α)
-          → Bool.Reflects
+          → Bol.Reflects
               (decide (
                 ∃ᵖ λ (a'' : Finset α).
                   a'' ∈ᵖ ⟦ P.parts ⟧

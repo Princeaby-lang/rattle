@@ -3,7 +3,7 @@
 -- Calls on sockets that need more than a row of the table.
 use X86.Base.Bits
 use X86.Init.{
-  Bool, List, Nat, [], addBits, addNat, eqBits, eqBool, eqNat, false, min, mulNat, suc, true, zero,
+  Bol, List, Nat, [], addBits, addNat, eqBits, eqBol, eqNat, false, min, mulNat, suc, true, zero,
   !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌==◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.State.Translation.AccessKind.{read, write}
@@ -29,7 +29,7 @@ use X86User.Machine.KernelOps.{get, store}
 use X86User.Machine.KernelProg
 use X86User.Machine.KernelProg.{pure, ◌>>=◌, ◌>>◌}
 
--- Linux reads how much room there is for the sender's address after it has stored the data.
+-- Linux reads how much rom there is for the sender's address after it has stored the data.
 unfoldable pub recvfrom : (args : List U64) (world : M U64) → M U64
 recvfrom args world = do
   let buffer : Buffer = record {
@@ -49,15 +49,15 @@ listInterfaces i fd command a = do
   external i Sysno.ioctl [ fd, command, u64At (← pinRead a 16) 8, a ]
 
 -- The size of the buffer, which starts with the question.
-unfoldable pub ethtoolBytes : (buffer : U64) → M Nat
-ethtoolBytes buffer = do
+unfoldable pub ethtolBytes : (buffer : U64) → M Nat
+ethtolBytes buffer = do
   question ← pinReadU32 buffer
   if question == ETHTOOL_GLINKSETTINGS
       then do pure (48 + 12 * Bits.toNat (Bits.ofBytes 8 (← pinRead (buffer + 15 # 64) 1)))
       else if question == ETHTOOL_GPERMADDR
       then do pure (8 + min (← pinReadU32 (buffer + 4 # 64)) 32)
       else orUnmodelled (
-          List.lookup question [
+          List.lokup question [
             (ETHTOOL_GSET, 44),
             (ETHTOOL_GDRVINFO, 196),
             (ETHTOOL_GWOL, 20),
@@ -73,10 +73,10 @@ ethtoolBytes buffer = do
             (ETHTOOL_GET_TS_INFO, 44),
           ])
 
-unfoldable pub ethtool : (i : Nat) (fd command a : U64) → M U64
-ethtool i fd command a = do
+unfoldable pub ethtol : (i : Nat) (fd command a : U64) → M U64
+ethtol i fd command a = do
   let buffer = u64At (← pinRead a 40) 16
-  external i Sysno.ioctl [ fd, command, buffer, a, Bits.ofNat 64 (← ethtoolBytes buffer) ]
+  external i Sysno.ioctl [ fd, command, buffer, a, Bits.ofNat 64 (← ethtolBytes buffer) ]
 
 -- The number of instructions at `a` is followed by their address.
 unfoldable pub attachFilter : (i : Nat) (a : U64) (args : List U64) → M U64
@@ -163,7 +163,7 @@ unfoldable pub emptyBatch : (i : Nat) (call : Sysno) (fd flags : U64) (last : Li
 emptyBatch i call fd flags last = returnZero (void
       (external i call ([ fd, 0 # 64, 0 # 64, flags, 0 # 64, 0 # 64, 0 # 64, 0 # 64 ] ++ last)))
 
-unfoldable pub noTimeLeft : (limit : U64) → M Bool
+unfoldable pub noTimeLeft : (limit : U64) → M Bol
 noTimeLeft limit =
     if limit == 0 # 64 then pure false else do pure (List.all (← pinRead limit 16) (◌== 0 # 8))
 

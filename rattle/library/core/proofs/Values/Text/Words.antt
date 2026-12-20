@@ -3,10 +3,10 @@
 
 -- Runs of characters at either end of a text, for `str/whitespace.rt`.
 from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.core.crate.proofs.Sequences.Slice.ByWords.WordBits use
+from Rattle.core.crate.profs.Sequences.Slice.ByWords.WordBits use
     AreBytes, and_bytes, complement, flags, or_bytes, same_digits, word, xor_bytes
 from Rattle.core.specs.Text.Char use is_whitespace
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Text.Utf8 use
     HasBytes, encode_length, first_once, first_out, last_once, spelled_out
 from Rattle.core.specs.Text.Str.Pattern use EndIs, Matcher, Strips, another, drop_last, nothing
@@ -15,10 +15,10 @@ from Rattle.core.specs.Text.Str.Whitespace use
 from Rattle.core.specs.Text.Utf8 use
     AreScalars, IsFirst, IsLast, IsScalar, IsUtf8, Takes, byte_at, encode, encode_all
 from native.Bits use bit_and-le_right, bit_or-lt-two-pow, bit_xor-lt-two-pow
-from native.Bool use eq_of_all_below, eqb
+from native.Bol use eq_of_all_below, eqb
 from native.List use
     drop, drop-drop, drop_left, get_or, length, lengths, take, take-append-drop, take_left
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -26,7 +26,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- One character
 
-mod _ (test : ℕ → Bool) {whole text : List ℕ} (c : ℕ) (rest : List ℕ) (passes : test c ≡ true) where
+mod _ (test : ℕ → Bol) {whole text : List ℕ} (c : ℕ) (rest : List ℕ) (passes : test c ≡ true) where
   pub past_first : IsFirst text c rest
       → Strips (EndIs IsFirst λ c. test c ≡ true) drop whole text
       → Strips (EndIs IsFirst λ c. test c ≡ true) drop whole rest
@@ -47,7 +47,7 @@ mod _ (test : ℕ → Bool) {whole text : List ℕ} (c : ℕ) (rest : List ℕ) 
       shorter : (back : List ℕ) → text ≡ rest ++ back → length text - length back ≡ length rest
       shorter _ e = grind only (lengths, ap length e)
 
-mod _ (test : ℕ → Bool) {text left : List ℕ} (c : ℕ) (fails : test c ≡ false) where
+mod _ (test : ℕ → Bol) {text left : List ℕ} (c : ℕ) (fails : test c ≡ false) where
   pub other_first : IsFirst text c left → EndIs IsFirst (λ c. test c ≡ true) text none
   other_first first other rest again passes = cc only ((first_once c other left rest first again).0, fails, passes)
 
@@ -82,7 +82,7 @@ is_prefix _ (another text len earlier _) =
 
 -- ---- Characters that start with plain bytes
 
-plain_first : (only_ascii : Bool) (c : ℕ)
+plain_first : (only_ascii : Bol) (c : ℕ)
     → IsScalar c
     → is_plain only_ascii (byte_at (encode c) 0) ≡ true
     → is_in_word only_ascii c ≡ true
@@ -100,28 +100,28 @@ plain_first only_ascii c is_scalar plain =
     stops _ (inr (inr (inr (inl is)))) = rw is
     stops _ (inr (inr (inr (inr is)))) = rw is
 
-    by_kind : (kind : Bool) (first : ℕ) {second third fourth : ℕ}
+    by_kind : (kind : Bol) (first : ℕ) {second third fourth : ℕ}
         → HasBytes c first second third fourth
         → is_plain kind first ≡ true
         → is_in_word kind c ≡ true
     by_kind true _ has plain = grind_qf only (has, plain)
     by_kind false first has plain =
-        by_bool (is_whitespace c)
+        by_bol (is_whitespace c)
           (λ space. absurd (cc only (plain, stops first (grind_qf only (has, space)))))
           λ other. ap not other
 
-abbrev EachIsPlain : Bool → List ℕ → Type 0
+abbrev EachIsPlain : Bol → List ℕ → Type 0
 EachIsPlain _ [] = Unit {0}
 EachIsPlain only_ascii (byte ∷ rest) = (is_plain only_ascii byte ≡ true) × EachIsPlain only_ascii rest
 
-each_in : (only_ascii : Bool) (bytes : List ℕ)
+each_in : (only_ascii : Bol) (bytes : List ℕ)
     → ((i : ℕ) → i < length bytes → is_plain only_ascii (get_or bytes i 0) ≡ true)
     → EachIsPlain only_ascii bytes
 each_in _ [] _ = tt
 each_in only_ascii (_ ∷ rest) each =
     (each 0 grind, each_in only_ascii rest λ i inside. each (suc i) (grind only inside))
 
-each_out : (only_ascii : Bool) (front back : List ℕ)
+each_out : (only_ascii : Bol) (front back : List ℕ)
     → 1 ≤ length front
     → EachIsPlain only_ascii (front ++ back)
     → (is_plain only_ascii (byte_at front 0) ≡ true) × EachIsPlain only_ascii back
@@ -132,7 +132,7 @@ each_out only_ascii (_ ∷ front) back _ each = (each.0, later front each.1)
     later [] it = it
     later (_ ∷ more) it = later more it.1
 
-mod _ (only_ascii : Bool) (whole : List ℕ) where
+mod _ (only_ascii : Bol) (whole : List ℕ) where
   forward : (characters after : List ℕ)
       → AreScalars characters
       → EachIsPlain only_ascii (encode_all characters)
@@ -157,7 +157,7 @@ mod _ (only_ascii : Bool) (whole : List ℕ) where
         backward rest (before ++ encode c) are.1 parts.1 (
           subst (StripsWordEnd only_ascii whole) (sym (append_assoc before (encode c) (encode_all rest))) so_far))
 
-mod _ (only_ascii : Bool) (plain other : List ℕ) (is_text : IsUtf8 plain)
+mod _ (only_ascii : Bol) (plain other : List ℕ) (is_text : IsUtf8 plain)
     (each : (i : ℕ) → i < length plain → is_plain only_ascii (get_or plain i 0) ≡ true) where
   abbrev encoded : EachIsPlain only_ascii (encode_all is_text.0)
   encoded = subst (EachIsPlain only_ascii) is_text.2 (each_in only_ascii plain each)
@@ -172,7 +172,7 @@ mod _ (only_ascii : Bool) (plain other : List ℕ) (is_text : IsUtf8 plain)
       backward only_ascii (other ++ plain) is_text.0 other is_text.1 encoded (
         subst (StripsWordEnd only_ascii (other ++ plain)) (ap (λ back. other ++ back) is_text.2) nothing)
 
-pub stop_starts : (only_ascii : Bool) (byte : ℕ) → is_plain only_ascii byte ≡ false → ¬ (byte / 64 ≡ 2)
+pub stop_starts : (only_ascii : Bol) (byte : ℕ) → is_plain only_ascii byte ≡ false → ¬ (byte / 64 ≡ 2)
 stop_starts true byte stops inside = grind_qf only (stops, inside)
 stop_starts false byte stops inside =
     let test = λ (b : ℕ). cond (eqb (b / 64) 2) (cond (is_plain false b) 1 0) 1 in

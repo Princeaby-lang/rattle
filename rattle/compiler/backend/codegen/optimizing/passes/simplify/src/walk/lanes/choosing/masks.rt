@@ -59,7 +59,7 @@ pub fn defined(w: &Walk, word: Operand) -> Option<Line>
     })
 }
 
-pub fn is_word(w: &Walk, a: Operand, bits: u64) -> bool
+pub fn is_word(w: &Walk, a: Operand, bits: u64) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → IsWord w.now a bits }
 {
@@ -67,7 +67,7 @@ pub fn is_word(w: &Walk, a: Operand, bits: u64) -> bool
     k.is_exact() && k.lo == bits
 }
 
-fn commutes(op: LaneOp) -> bool
+fn commutes(op: LaneOp) -> bol
     ensures { T result → Commutes op }
 {
     let LaneOp::Each { op } = op else {
@@ -96,7 +96,7 @@ pub fn ordered(w: &Walk, line: Line) -> Line
 }
 
 /// Whether the line masks a word that the same mask was just put on.
-pub fn repeats(w: &Walk, line: Line) -> bool
+pub fn repeats(w: &Walk, line: Line) -> bol
     requires { WalkOk w.now × Live (out_of w.now) line.lhs }
     ensures { T result → Repeats w.now line }
 {
@@ -137,7 +137,7 @@ fn shift_masked(w: &Walk, line: Line) -> Option<Masked>
 }
 
 /// A mask on what a shift of bytes has masked already, where the line beside it, if there is one,
-/// is such a mask too, so that selection still joins the two.
+/// is such a mask to, so that selection still joins the two.
 pub fn after_shift(w: &Walk, dst: Reg, line: Line) -> Option<Masked>
     requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
     ensures { MaskedIs w.now line result }
@@ -150,8 +150,8 @@ pub fn after_shift(w: &Walk, dst: Reg, line: Line) -> Option<Masked>
     }
 }
 
-/// Whether the line beside the one that writes `dst`, if there is one, masks a shift of bytes too.
-fn mate_is_masked(w: &Walk, dst: Reg) -> bool
+/// Whether the line beside the one that writes `dst`, if there is one, masks a shift of bytes to.
+fn mate_is_masked(w: &Walk, dst: Reg) -> bol
     requires { WalkOk w.now }
 {
     let Some(other) = beside::mate(w, dst) else {
@@ -163,32 +163,32 @@ fn mate_is_masked(w: &Walk, dst: Reg) -> bool
     }
 }
 
-fn looks_in_zeros(w: &Walk, word: Operand) -> bool
+fn loks_in_zeros(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
     ensures { T result → IsWord w.now word 0 }
 {
     let Some(line) = defined(w, word) else {
         return false;
     };
-    let LaneOp::Lookup { .. } = line.op else {
+    let LaneOp::Lokup { .. } = line.op else {
         return false;
     };
     is_word(w, line.lhs, 0)
 }
 
-/// Whether the line joins the look-ups in both halves of a table of zeros. One such half stays,
+/// Whether the line joins the lok-ups in both halves of a table of zeros. One such half stays,
 /// since selection joins it with the other.
-pub fn finds_zeros(w: &Walk, line: Line) -> bool
+pub fn finds_zeros(w: &Walk, line: Line) -> bol
     requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
     ensures { T result → FindsZeros w.now line }
 {
-    if !lanes::same(line.op, OR) || !looks_in_zeros(w, line.lhs) {
+    if !lanes::same(line.op, OR) || !loks_in_zeros(w, line.lhs) {
         return false;
     }
-    looks_in_zeros(w, line.rhs)
+    loks_in_zeros(w, line.rhs)
 }
 
-fn is_low_mask(w: &Walk, mask: Operand) -> bool
+fn is_low_mask(w: &Walk, mask: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) mask }
     ensures { T result → IsLowMask w.now mask }
 {
@@ -199,7 +199,7 @@ fn is_low_mask(w: &Walk, mask: Operand) -> bool
     is_word(w, mask, bits)
 }
 
-fn has_small_bytes(w: &Walk, word: Operand) -> bool
+fn has_small_bytes(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
     ensures { T result → HasSmallBytes w.now word }
 {
@@ -215,12 +215,12 @@ fn has_small_bytes(w: &Walk, word: Operand) -> bool
     lanes::same(masked.op, AND)
 }
 
-/// A look-up by bytes that a mask keeps below 16 needs no clamped sum.
+/// A lok-up by bytes that a mask keeps below 16 needs no clamped sum.
 pub fn unclamped(w: &Walk, line: Line) -> Option<Line>
     requires { WalkOk w.now × Live (out_of w.now) line.lhs × Live (out_of w.now) line.rhs }
     ensures { SameIf w.now line result }
 {
-    let LaneOp::Lookup { .. } = line.op else {
+    let LaneOp::Lokup { .. } = line.op else {
         return None;
     };
     let sum = defined(w, line.rhs)?;
@@ -317,7 +317,7 @@ fn complemented(w: &Walk, word: Operand) -> Option<Operand>
     }
 }
 
-fn is_mask(w: &Walk, word: Operand) -> bool
+fn is_mask(w: &Walk, word: Operand) -> bol
     requires { WalkOk w.now × Live (out_of w.now) word }
 {
     match defined(w, word) {

@@ -172,7 +172,7 @@ impl<'a> Walk<'a> {
         self.swap_sides(pattern, value, true);
     }
 
-    pub(crate) fn require_irrefutable(&mut self, pattern: Pattern, is_valid: bool)
+    pub(crate) fn require_irrefutable(&mut self, pattern: Pattern, is_valid: bol)
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
     {
@@ -192,7 +192,7 @@ impl<'a> Walk<'a> {
 
     /// In `(a, b) = value`, whose `let` has only unnamed variables, the two sides count as written in
     /// the other order. This moves the offsets of the side that comes next.
-    fn swap_sides(&mut self, pattern: Pattern, value: Option<Expr>, targets_next: bool)
+    fn swap_sides(&mut self, pattern: Pattern, value: Option<Expr>, targets_next: bol)
         requires known {
             IsReady self.old × HasPattern self.old pattern × IfSome value (HasExpr self.old)
         }
@@ -430,7 +430,7 @@ impl<'a> Walk<'a> {
         ensures { Keeps self.old self.new }
     {
         let mut current = expr;
-        loop {
+        lop {
             self.open.draft.extend(scope, current);
             let written = self.tree.written(current);
             current = match self.tree.kind(current) {
@@ -451,7 +451,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether it writes `ref` behind a reference that no `&` matches, as the dialect allows.
-    fn has_ref_behind_default(&self, pattern: Pattern) -> bool
+    fn has_ref_behind_default(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Patterns::new(self.tree, pattern);
@@ -473,7 +473,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether a pattern writes `ref`, other than behind a reference.
-    fn has_written_ref(&self, pattern: Pattern) -> bool
+    fn has_written_ref(&self, pattern: Pattern) -> bol
         requires known { IsReady self.now × HasPattern self.now pattern }
     {
         let mut walk = Patterns::new(self.tree, pattern);

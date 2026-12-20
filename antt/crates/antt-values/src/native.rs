@@ -72,7 +72,7 @@ pub fn takes(op: u8) -> &'static [Extension] {
     }
 }
 
-/// The fields of a constructor that make its literal: a character's proof is not read.
+/// The fields of a constructor that make its literal: a character's prof is not read.
 pub fn made_of(x: Extension) -> &'static [Extension] {
     use Extension::*;
     match x {
@@ -96,7 +96,7 @@ pub fn operation(x: Extension, k: u64) -> Option<u8> {
     ops.nth(usize::try_from(k).ok()?)
 }
 
-/// An operation on numerals below 2¹²⁸, if the answer is one too.
+/// An operation on numerals below 2¹²⁸, if the answer is one to.
 #[inline(always)]
 fn narrow(op: u8, x: u128, y: u128) -> Option<u128> {
     Some(match op {
@@ -171,7 +171,7 @@ impl<'h> Machine<'h> {
     pub fn text(&mut self, bytes: &[u8]) -> Val {
         self.meter.tick(bytes.len() as u64 / 8);
         let word = |c: &[u8]| Val(c.iter().rev().fold(0, |w, &b| w << 8 | u64::from(b)));
-        let len = u32::try_from(bytes.len()).unwrap_or_else(|_| self.meter.too_wide());
+        let len = u32::try_from(bytes.len()).unwrap_or_else(|_| self.meter.to_wide());
         self.mk(Kind::Str, len, bytes.chunks(8).map(word))
     }
 
@@ -211,14 +211,14 @@ impl<'h> Machine<'h> {
     }
 
     /// Whether two literals of one sort are equal.
-    pub fn same_literal(&self, a: Val, b: Val) -> bool {
+    pub fn same_literal(&self, a: Val, b: Val) -> bol {
         let wide = a.tag() == Tag::Lit && b.tag() == Tag::Lit;
         a == b
             || wide && self.header(a) == self.header(b) && self.words_of(a).same(self.words_of(b))
     }
 
     /// Whether a wide numeral is one more than a value as it stands. No numeral is made.
-    pub fn is_one_more(&self, wide: Val, than: Val) -> bool {
+    pub fn is_one_more(&self, wide: Val, than: Val) -> bol {
         let (limbs, mut carry) = (self.words_of(wide), true);
         let less = match than.as_nat() {
             Some(n) => return limbs.len() == 1 && limb(limbs, 0) == n + 1,
@@ -233,12 +233,12 @@ impl<'h> Machine<'h> {
             })
     }
 
-    pub fn is_literal(v: Val) -> bool {
+    pub fn is_literal(v: Val) -> bol {
         matches!(v.tag(), Tag::Nat | Tag::Lit) || matches!(v.as_imm(), Some((Imm::Char, _)))
     }
 
     /// The same, or the empty text as its constructor.
-    pub fn is_native(&self, v: Val) -> bool {
+    pub fn is_native(&self, v: Val) -> bol {
         let nil = self.first_con(Extension::String);
         Self::is_literal(v) || nil.is_some_and(|c| v == Val::con0(c.0))
     }
@@ -256,11 +256,11 @@ impl<'h> Machine<'h> {
     fn peel_slow(&mut self, v: Val) -> (ConId, Run<'h>) {
         if let Some((Imm::Char, c)) = v.as_imm() {
             let none = Labels(self.terms.build(&mut self.pen).list(&[]).0);
-            let proof = self.mk(Kind::Rec, none.0, []);
+            let prof = self.mk(Kind::Rec, none.0, []);
             let con = self
                 .first_con(Extension::Char)
                 .expect("no data type is bound to these literals");
-            return (con, self.raw([Val::nat(c.into()), proof]));
+            return (con, self.raw([Val::nat(c.into()), prof]));
         }
         if self.kind(v) == Kind::Big {
             let less = self.as_wide(v) - 1u32;
@@ -398,7 +398,7 @@ impl<'h> Machine<'h> {
     /// The first constructor of the type in which the operation `d` answers.
     pub(crate) fn first_answer(&mut self, d: DefId) -> ConId {
         let mut ty = self.type_text(d);
-        loop {
+        lop {
             ty = match self.terms.node(ty) {
                 Node::Sub(a, ..) | Node::Pi(_, a) => a,
                 Node::Data(e, ..) => return self.data(e).first_con,
@@ -446,7 +446,7 @@ impl<'h> Machine<'h> {
             })
         };
         let (long, mut carry) = (a.len().max(b.len()), false);
-        let mut step = |f: fn(u64, u64, bool) -> (u64, bool), k| {
+        let mut step = |f: fn(u64, u64, bol) -> (u64, bol), k| {
             let word;
             (word, carry) = f(limb(a, k), limb(b, k), carry);
             word
@@ -644,7 +644,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    fn short(&self, v: Val) -> bool {
+    fn short(&self, v: Val) -> bol {
         v.tag() == Tag::Nat || v.tag() == Tag::Lit && self.header(v).len() <= SHORT
     }
 
@@ -814,7 +814,7 @@ mod tests {
 
     #[test]
     fn the_limbs_agree_with_the_library() {
-        let (g, memory) = (Globals::new(1 << 20), Memory::new(0).expect("room"));
+        let (g, memory) = (Globals::new(1 << 20), Memory::new(0).expect("rom"));
         let (mut m, mut seed) = (Machine::new(&g, &memory), 1);
         for pair in 0..50_000 {
             if pair % 1000 == 0 {

@@ -3,14 +3,14 @@
 //! What a `RawMap` does with no equality or hash of its own. The dialect's map and set are built on these.
 
 use super::RawMap;
-use super::loose::{Entry, OccupiedEntry, VacantEntry};
+use super::lose::{Entry, OccupiedEntry, VacantEntry};
 use super::slots::key_at;
 use crate::collections::hash_table::{first_lane, other_lanes, tags};
 
 impl<K, V> RawMap<K, V> {
     /// `find`, for a key with this hash that passes a test.
     #[inline]
-    pub(super) fn find_by<F: Fn(&K) -> bool + Unconditional + Drop>(&self, hash: u64, test: F) -> Option<usize>
+    pub(super) fn find_by<F: Fn(&K) -> bol + Unconditional + Drop>(&self, hash: u64, test: F) -> Option<usize>
         ensures is_used { (slot : ℕ) → result ≡ Some slot → specs.raw.IsUsed self.now slot }
         ensures found {
             (slot : ℕ) → result ≡ Some slot → (entry : K × V) × specs.raw.Finds (F-Fn.post test) self.now slot entry
@@ -27,7 +27,7 @@ impl<K, V> RawMap<K, V> {
             return None;
         }
         let (mut probe, tags) = (windows.probe(hash), tags(hash));
-        'homes: loop {
+        'homes: lop {
             let mut lanes = windows.matches(probe, tags);
             while lanes != 0 {
                 let slot = probe.home + first_lane(lanes);
@@ -44,7 +44,7 @@ impl<K, V> RawMap<K, V> {
     }
 
     #[inline]
-    pub(crate) fn get_by<F: Fn(&K) -> bool + Unconditional + Drop>(&self, hash: u64, test: F) -> Option<(&K, &V)>
+    pub(crate) fn get_by<F: Fn(&K) -> bol + Unconditional + Drop>(&self, hash: u64, test: F) -> Option<(&K, &V)>
         ensures {
             elim result [
                 | Some it ↦ (slot : ℕ) × specs.raw.Finds (F-Fn.post test) self.now slot (it.0.now, it.1.now)
@@ -58,7 +58,7 @@ impl<K, V> RawMap<K, V> {
     }
 
     #[inline]
-    pub(crate) fn get_mut_by<F: Fn(&K) -> bool + Unconditional + Drop>(&mut self, hash: u64, test: F) -> Option<&mut V>
+    pub(crate) fn get_mut_by<F: Fn(&K) -> bol + Unconditional + Drop>(&mut self, hash: u64, test: F) -> Option<&mut V>
         ensures {
             elim result [
                 | Some value ↦
@@ -73,7 +73,7 @@ impl<K, V> RawMap<K, V> {
     }
 
     #[inline]
-    pub(crate) fn remove_by<F: Fn(&K) -> bool + Unconditional + Drop>(&mut self, hash: u64, test: F) -> Option<(K, V)>
+    pub(crate) fn remove_by<F: Fn(&K) -> bol + Unconditional + Drop>(&mut self, hash: u64, test: F) -> Option<(K, V)>
         ensures {
             elim result [
                 | Some entry ↦
@@ -92,7 +92,7 @@ impl<K, V> RawMap<K, V> {
     pub(crate) fn entry_by<F, H>(&mut self, key: K, is_equal: F, hash_of: H) -> Entry<'_, K, V>
     where
         K: Drop,
-        F: Fn(&K, &K) -> bool + Unconditional + Drop,
+        F: Fn(&K, &K) -> bol + Unconditional + Drop,
         H: Fn(&K) -> u64 + Unconditional + Drop,
         ensures {
             specs.raw.IsEntry (λ own. F-Fn.post is_equal (record { now = key }, own))
@@ -114,7 +114,7 @@ impl<K, V> RawMap<K, V> {
     where
         K: Drop,
         V: Drop,
-        F: Fn(&K, &K) -> bool + Unconditional + Drop,
+        F: Fn(&K, &K) -> bol + Unconditional + Drop,
         H: Fn(&K) -> u64 + Unconditional + Drop,
         ensures {
             let gives = λ (own : specs.RefValue K). F-Fn.post is_equal (record { now = key }, own) in
@@ -123,8 +123,8 @@ impl<K, V> RawMap<K, V> {
                 | Some old ↦
                     specs.raw.Finds gives self.old slot old × specs.raw.Writes slot old (key, value) self.old self.new
                 | None ↦
-                    (hash : ℕ) × (roomy : _) × hashes key hash × specs.raw.Misses gives self.old hash
-                    × specs.raw.Rehashes hashes self.old roomy × specs.raw.Puts hash (key, value) slot roomy self.new
+                    (hash : ℕ) × (romy : _) × hashes key hash × specs.raw.Misses gives self.old hash
+                    × specs.raw.Rehashes hashes self.old romy × specs.raw.Puts hash (key, value) slot romy self.new
             ]
         }
     {

@@ -24,7 +24,7 @@ calls of the builder is private to antt-elab. The oracle's test `the_edits_of_th
 today, and says how to write it: `ANTT_ORACLE_REWRITE=1 cargo test -p antt --test incremental_oracle the_edits_of_the_fixture_are_written_down`.
 
 Rewrites, Eliminates, Matches, Opens and Searches (and Shapes and Hidden, which they import) have no rows in the table
-below. They are here for the oracle's test `incremental_oracle_every_edit_of_the_fixture`: the first five's declarations make the elaborator look into an IMPORT's
+below. They are here for the oracle's test `incremental_oracle_every_edit_of_the_fixture`: the first five's declarations make the elaborator lok into an IMPORT's
 declarations (a constructor's fields, a record's fields, a body) that their own text does not name.
 Paths, the two modules below it, NamesByPath, PathsNamed and PathsNamedBeside have no rows either, and are here for the same test: whether a path may be written hangs on the
 `pub` of the `mod` lines below Paths, and when one loses its `pub` the items that the path names have not changed.
@@ -48,10 +48,10 @@ Prints                    (imports nothing)
 Base, Prints ← Aliased    (two imports under aliases, one name that both export)
 Base ← Sets ← UsesSets ← SetsAbove   (`ruleset`s: a set, a set with a `←` member, sets that list sets, across modules)
 Base ← Does               (a `do` block, which names `◌>>=◌` and `◌>>◌` with no token of its own)
-Base ← Shapes             (declarations to look into: parameters, an indexed family, a path constructor, nested records)
+Base ← Shapes             (declarations to lok into: parameters, an indexed family, a path constructor, nested records)
 Base, Sets, Defs, Shapes ← Rewrites   (`rw`, whose search goes under constructors, through records and into definitions)
 Base, Shapes ← Eliminates, Matches    (`elim`; clauses: what the clause compiler asks of a data type)
-Base, Shapes ← Opens      (an `open` of a value reached by projections: two records that only the elaborator looks up)
+Base, Shapes ← Opens      (an `open` of a value reached by projections: two records that only the elaborator loks up)
 Base ← Hidden ← Searches  (`rw` and `simp` search a value whose constructor's field type their text does not show)
 Base ← HeaderNames;  Base ← HeaderOps;  Base, HeaderOps ← HeaderPasses ← HeaderPassedTo   (a `use` line that names a record's field, which no declaration of its module uses)
 Base, Twins ← Names ← NamesByName, NamesDotted, NamesOwn, NamesPrinted, NamesMidway ← NamesFar, NamesPrintedFar, NamesPrintedWhole, NamesPrintedPackage   (a module's TABLE: rows that are named, printed, passed on, or used by nobody; and a whole name that is printed where the module itself has, or gets, something named `incr`, as the library is)
@@ -71,7 +71,7 @@ declaration inserted above a group, or an export added to an import, re-elaborat
 groups whose names now resolve differently — with two further facts recorded per group: how
 each constructor its report PRINTS is qualified (Prints), and the relative ORDER of the
 module's own definitions above it (reordering two declarations re-elaborates the groups that
-stood below both of them; inserting or removing one re-elaborates nothing else). The table's
+stod below both of them; inserting or removing one re-elaborates nothing else). The table's
 standard is the designed rule's
 READS, not ideal semantics: a declaration whose type names a data type reads that type's whole
 interface record (its constructor list included), so it re-elaborates when a constructor is
@@ -92,7 +92,7 @@ Rows marked (test) are pinned by crates/antt/tests/incr_reuse_precision.rs.
 | Base: constructor `zero` of `Bit` REMOVED | `Bit`; Cands.`b₁` (uses it: rejected) and Cands.`n₀` (its candidate set for `zero` shrank, though it resolves the same) | everything else — Cands is the only module naming Bit |
 | Blocks: a `mod _ (j : ℕ) where …` block INSERTED between `above` and the existing block | `inBlock`, `alsoInBlock` (their block is renumbered), `below` (sound to reuse, but read: alsoInBlock's interface record carries its block number) | `above` |
 | Blocks: a plain definition inserted between `above` and the block (test) | nothing but the new definition | `above`; `inBlock`, `alsoInBlock`, `below` |
-| Blocks: a second module named on a `use` line, and a definition at the end (test) | nothing but the new definition | all that stood |
+| Blocks: a second module named on a `use` line, and a definition at the end (test) | nothing but the new definition | all that stod |
 | Where: `dd`'s body edited inside `quad`'s where block | `quad` (dd is part of its group) | `after` (applies quad, does not unfold it, and quad's item keeps its type); every other module |
 | Recs: a definition inserted between `origin` and the block (test) | nothing but the new definition | `origin`; the `open` group, `taxi`, `originTaxi` — although `taxi`'s scoped form names the token `px` of the `open` line, its hashed text does not reach back to it |
 | Named: `one` added to the group of its `from incr.Base use …` line (test) | nothing | `v` |
@@ -100,8 +100,8 @@ Rows marked (test) are pinned by crates/antt/tests/incr_reuse_precision.rs.
 | Order: `idf` and `idg` swapped (test) | `keep` and `picked` (as in the next row); `picked` takes other steps, which only the order of the two decides | `idf`, `idg` |
 | StandsUnder: the marked text added (`from incr.Mid use g` and a declaration that uses `g`) | Stands.`picked`, which gets another body, `keep (q one) refl` for `keep one refl`: StandsF now stands higher than StandsQ, and only that decides it (which of the two modules stands higher is one of the reads recorded for `picked`'s group, and Stands' cached file keeps it in its head, on a `--@ stands` line); StandsUnder.`under` (sound to reuse, but keyed: the modules that a file's `use` lines name are in the key of each of its groups) | Stands.`keep`; StandsF.`f`; StandsQ.`q`; every other module |
 | Defs: `double` and `idAt` swapped, with a third definition `later` below both (test) | `later` (the module's definitions above it no longer stand in the recorded relative order — conversion unfolds the newer of two definitions first, so its step figures, or a solved implicit's term, could differ) | `double`, `idAt` (neither can reach the other) |
-| Defs: `later`, standing last, moved up above `idAt` (test) | nothing (`later` keeps its key and reads, and of what stood above it when recorded only `double` has been admitted when it is judged, in the recorded order; `idAt` cannot reach what was declared after it; a group below `later`'s old place, had there been one, would re-elaborate: it had both above it, now in the other order) | everything |
-| Prints: `data E : Type 0 where c : E` inserted above `viaWhere` (test) | `E`; `viaWhere` (the note on its `search` prints the constructor: `c` while `D` alone declares a `c`, `D.c` once `E` does too) | `D`, `Path`, `idD`, `pc` |
+| Defs: `later`, standing last, moved up above `idAt` (test) | nothing (`later` keeps its key and reads, and of what stod above it when recorded only `double` has been admitted when it is judged, in the recorded order; `idAt` cannot reach what was declared after it; a group below `later`'s old place, had there been one, would re-elaborate: it had both above it, now in the other order) | everything |
+| Prints: `data E : Type 0 where c : E` inserted above `viaWhere` (test) | `E`; `viaWhere` (the note on its `search` prints the constructor: `c` while `D` alone declares a `c`, `D.c` once `E` does to) | `D`, `Path`, `idD`, `pc` |
 | Prints: `data E : Type 0 where e : E` inserted above `viaWhere` (test) | `E` | everything else, `viaWhere` included |
 | Base: a field `pz : ℕ` added to `Point` | `Point`; Recs.`origin` (its record literal lacks the field: rejected), the `open` group and `taxi` (Scope reads of Point, whose field list changed), `originTaxi` (reads `origin`, now unadmitted, and `taxi`) | every module not naming Point |
 | Mid: `g`'s body changed to another term of value two, `g = suc one` (Mid imports `suc` for the purpose) | `g`; Top.`p` (unfolds g) — still admitted | Defs, and everything else |
@@ -115,18 +115,18 @@ Rows marked (test) are pinned by crates/antt/tests/incr_reuse_precision.rs.
 | Aliased: the aliases of its two imports exchanged (`use incr.Base as Q`, `use incr.Prints as P`) (test) | `first` and `second` (a group's key holds what its qualified names resolve to: `P.Path` is now Prints's), both still admitted; `n` (`P.ℕ` is no longer there: rejected) | every other module |
 | Spelled: `ls as s, rs as s` in its import turned round to `rs as s, ls as s` (test) | nothing (the spelling `s` has two candidates, of two data types; a group's key holds them in one order, which no line decides) | `pick`, `sel`, `pick-is-ls` and `sel-r0`; every other module |
 | Lines: its two `from incr.Twins use …` lines exchanged (test) | nothing (as in Spelled) | `pick` and `pick-is-ls`; every other module |
-| Sets: `+-zero`'s first clause changed to another proof of the same type (test) | `+-zero` | every set, and every declaration that names one, in UsesSets and SetsAbove too: a set's row covers its members' signatures, never their proofs |
+| Sets: `+-zero`'s first clause changed to another prof of the same type (test) | `+-zero` | every set, and every declaration that names one, in UsesSets and SetsAbove to: a set's row covers its members' signatures, never their profs |
 | Sets: `suc-+`'s TYPE changed, its two arguments exchanged (test) | `suc-+`; `Turned` (it lists it); UsesSets.`Mine` (it lists `Turned`) and `byTurned`; SetsAbove.`byMine` | `Right`, `Nested`, `here`; UsesSets.`byRight`, `byNested` (no member of theirs changed) |
 | Sets: `+-zero` dropped from `Right`, a third member added to it, or its two members exchanged (test) | `Right`; `Nested` (its row covers `Right`'s); `here`; UsesSets.`Mine`, `byRight`, `byNested`; SetsAbove.`byMine`, two sets and two modules away | the lemmas; `Turned`, UsesSets.`byTurned` |
 | Sets: the mark `←` taken from `suc-+` in `Turned` (test) | `Turned`; UsesSets.`Mine`, `byTurned`; SetsAbove.`byMine` | the lemmas; `Right`, `Nested`, `here`; UsesSets.`byRight`, `byNested` |
 | Names: a `pub` definition, or a `pub` operator with its fixity, of a name new to the tree inserted; `spare` removed, or its `pub`; the held line `pub from incr.Base use two` added | the new definition alone | every declaration of every other module. **And no other module need be opened**: no text names the row, and no report prints it. (Earlier a checked file was held to the whole table of each module that it imports, and NamesByName, NamesDotted, NamesOwn, NamesPrinted and NamesMidway were each read, scoped, installed from their records and written again.) |
 | Names: `use incr.Twins as T` marked `pub` | nothing | every declaration of every module. But NamesPrinted is opened and read again: its header has a qualifier for Names and its report prints an item, which could now be written behind the new row, `Names.T.x`. No other module need be opened |
-| Names: the held text `abbrev pub own : ℕ` added | `own` of Names alone | NamesOwn's `own` and `usesOwn`: a module's own declaration is looked up first, and `Names.own` is written nowhere |
-| Names: a `pub` data type with a constructor `tag` inserted | Names.`Loop`, which writes `tag`; NamesPrinted.`viaWhere`, whose report prints `tag` and writes it nowhere: `Names.tag` is no longer one row | NamesByName, NamesDotted, NamesOwn, NamesMidway, NamesFar: none names or prints the spelling |
+| Names: the held text `abbrev pub own : ℕ` added | `own` of Names alone | NamesOwn's `own` and `usesOwn`: a module's own declaration is loked up first, and `Names.own` is written nowhere |
+| Names: a `pub` data type with a constructor `tag` inserted | Names.`Lop`, which writes `tag`; NamesPrinted.`viaWhere`, whose report prints `tag` and writes it nowhere: `Names.tag` is no longer one row | NamesByName, NamesDotted, NamesOwn, NamesMidway, NamesFar: none names or prints the spelling |
 | NamesMidway: the held line `pub from incr.Names use tag` added | NamesPrintedFar.`viaWhere`, whose report printed the constructor by its whole name and now prints `NamesMidway.tag`: what the display found missing in a table is there now; likewise `viaWhere` of NamesPrintedWhole and of NamesPrintedPackage | NamesFar.`far`; every other module |
-| NamesMidway: the held line `pub from incr.Names use tag as t` added | nothing | NamesPrintedFar.`viaWhere` too: an item's `as` name is never written |
+| NamesMidway: the held line `pub from incr.Names use tag as t` added | nothing | NamesPrintedFar.`viaWhere` to: an item's `as` name is never written |
 | NamesPrintedWhole: the held line `from package.incr.NamesMidway use kept as incr` added | `viaWhere`, whose report printed the constructor as `incr.Names.tag` and now prints `package.incr.Names.tag`: `incr` no longer leads to the library | every other module |
-| NamesPrintedWhole: the other held text added, a definition `incr` | the new definition; `viaWhere`: `incr.Names.tag` becomes `package.incr.Names.tag` here too | every other module |
+| NamesPrintedWhole: the other held text added, a definition `incr` | the new definition; `viaWhere`: `incr.Names.tag` becomes `package.incr.Names.tag` here to | every other module |
 | NamesPrintedPackage: the definition `incr` removed | `viaWhere`, whose report printed `package.incr.Names.tag` and now prints `incr.Names.tag` | every other module |
 | Names: `pub` taken from `pub use incr.Base as B` | NamesDotted.`through` (`Names.B` is no longer there: rejected) | NamesDotted.`dotted`; every other module |
 | Names: `pub` taken from `pub from incr.Base use ℕ, zero, suc, one, Path` | all that names one of the five through Names: NamesByName.`byName`, both of NamesDotted's and of NamesOwn's; NamesMidway's line, with it `midway`, and NamesFar.`far` (rejected) | NamesPrinted.`viaWhere`, which names none of them |

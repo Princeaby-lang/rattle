@@ -8,7 +8,7 @@ from Rattle.flat.specs.Internal.Calls use ForEach, passing_of
 from Rattle.flat.specs.Internal.Code.Control use IsLeaf, gives_no_value
 from Rattle.flat.specs.Internal.Code.Lending use Plan, last_use, loans_at
 from Rattle.flat.specs.Internal.Code.Loans use
-    HasOwner, IsFormAt, IsInMemory, IsRoomFor, Lies, MayRun
+    HasOwner, IsFormAt, IsInMemory, IsRomFor, Lies, MayRun
 from Rattle.flat.specs.Internal.Code.Reading use
     HasForm, IsIdle, IsRow, Names, Reads, Runs, Source, State, Whenever, frame_in, is_made,
     value_at, word_type
@@ -49,7 +49,7 @@ from RattleSpecializer.Meaning use
 from RattleTables.Table use IsIn
 from RattleTrees.Tree use ◌>>=◌
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, []
 from std.Option use none, some
 from std.Path use ◌≡◌
@@ -102,12 +102,12 @@ mod _ (source : Source) (old new : State) (here : ℕ) (before : Ready) where
               >>= and_then (run_reserved (reader_of it) second))
             (some (count old.r.l.b)) (some (count new.r.l.b))
 
-    abbrev pub Leaves : (is_placed : Bool) → Type 1
+    abbrev pub Leaves : (is_placed : Bol) → Type 1
     Leaves false = Brings (suc here) target (Lies source new.r here it result)
     Leaves true = Places next.op
 
   -- The value is placed if it is where the next instruction puts it.
-  pub record Gives (statement : Mir.Statement) (result : Datum) (is_placed : Bool) : Type 1 where
+  pub record Gives (statement : Mir.Statement) (result : Datum) (is_placed : Bol) : Type 1 where
     pub has_form : HasForm source target result.ty
     pub has_owner : result.ty.form ≡ Form.Memory → HasOwner source old.r here
     pub if_placed :
@@ -115,13 +115,13 @@ mod _ (source : Source) (old new : State) (here : ℕ) (before : Ready) where
         → (result.ty.form ≡ Form.Memory)
           × IsFormAt source row.ty result.ty
           × (last_use (frame_in source) here ≡ suc here)
-          × IsRoomFor source old.r here true true result.at
+          × IsRomFor source old.r here true true result.at
     pub names : Names source new.s here (suc here)
     pub runs : Runs source old new here before λ it plan scope.
         AreUsed (reader_of it) (statement_uses statement)
         → Leaves statement result it plan scope is_placed
 
-  pub record Finds (result : Datum) (is_placed : Bool) : Type 1 where
+  pub record Finds (result : Datum) (is_placed : Bol) : Type 1 where
     pub is_there : IsThere new.r.l result × IsType result.ty
     pub is_idle : IsIdle new.r.l
     pub if_folded :
@@ -202,18 +202,18 @@ IsValueRow row position source =
     IsLeaf row position source × (gives_no_value (at (frame_in source) position).op ≡ false)
 
 mod _ (old new : State) (row : Instruction) (here : ℕ) where
-  abbrev pub ComputesIf : (Given : Source → Type 0) → Datum → (is_placed : Bool) → Type 1
+  abbrev pub ComputesIf : (Given : Source → Type 0) → Datum → (is_placed : Bol) → Type 1
   ComputesIf Given result is_placed = Reads old new λ source.
       IsRow row here source × Given source
       → IsIdle old.r.l × (old.r.l.b.is_reached ≡ true)
       → Whenever source old new here
           λ before. MayRun source before here → Finds source old new here before result is_placed
 
-  abbrev pub Computes : Datum → (is_placed : Bool) → Type 1
+  abbrev pub Computes : Datum → (is_placed : Bol) → Type 1
   Computes = ComputesIf λ _. Unit
 
-  -- For one kind of instruction, whose type has been looked up.
-  abbrev pub ComputesFor : (Is : Op → Type 0) → Written-Type → Datum → (is_placed : Bool) → Type 1
+  -- For one kind of instruction, whose type has been loked up.
+  abbrev pub ComputesFor : (Is : Op → Type 0) → Written-Type → Datum → (is_placed : Bol) → Type 1
   ComputesFor Is ty = ComputesIf λ source.
       Is (at (frame_in source) here).op
       × IsType ty

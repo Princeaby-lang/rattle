@@ -28,7 +28,7 @@ from Rattle.flat_rules.specs.Running use Steps
 from Rattle.o3_interface.specs.Held use Held
 from Rattle.o3_interface.specs.Lowered use MirState, held_at
 from Rattle.o3_interface.specs.Names use thread_offset
-from Rattle.o3_rules.specs.Lemmas.Machine.Loops use having_moved, knowing_more
+from Rattle.o3_rules.specs.Lemmas.Machine.Lops use having_moved, knowing_more
 from Rattle.o3_rules.specs.Lemmas.Reading.Calling use call_less
 from Rattle.o3_rules.specs.Lemmas.Reading.Following use is_now
 from Rattle.o3_rules.specs.Lemmas.Reading.Within use finds_less
@@ -38,12 +38,12 @@ from Rattle.o3_tracking.specs.Reading.Calling use IsCall, callee_at
 from Rattle.o3_tracking.specs.Reading.Reader use Taken
 from Rattle.o3_tracking.specs.Reading.Within use Finds, ShowsAlso
 from Rattle.wide_run.specs.Run use Bytes
-from RattleFunction.Proofs.Frame use grows_reflexive
+from RattleFunction.Profs.Frame use grows_reflexive
 from RattleMachine.Thread use Computation
-from RattleTables.Proofs.View use same_view
-from native.Bool use eqb
+from RattleTables.Profs.View use same_view
+from native.Bol use eqb
 from native.List use get_elem?, get_or
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -56,7 +56,7 @@ mod _ (it : Run) where
   pub finds_by_gaining :
       {known : Known} {now : MirState} {tree : Computation} {Given : Facts} (taken : Taken)
       (from to : ℕ) (Got : State → Type 0)
-      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Loop)
+      → (taken.registers ≤ from) × ¬ (kind_at it.program from ≡ Kind.Lop)
       → ((held : Held) (regs : Regs) (bytes : Bytes)
           → IsHere it from regs.state
           → Given regs bytes
@@ -72,7 +72,7 @@ mod _ (it : Run) where
           (λ (_ : Unit {0}). tree)
           (λ _ later. later ≡ now)
           λ _ _ regs _. Got regs.state
-  finds_by_gaining {known} {now} taken from to Got (early, is_no_loop) steps points scope Extra _
+  finds_by_gaining {known} {now} taken from to Got (early, is_no_lop) steps points scope Extra _
         lasts settled given rest =
       record {
         goes = λ is_running.
@@ -93,7 +93,7 @@ mod _ (it : Run) where
                   let new = in_state it regs later in
                   (new, (to, refl, refl, there),
                     (((shows.0,
-                        has_after_gains it known now regs later bytes is_no_loop (here, there) gains
+                        has_after_gains it known now regs later bytes is_no_lop (here, there) gains
                           shows.1),
                       lasts now regs bytes now new bytes
                         (record {
@@ -265,7 +265,7 @@ mod _ (it : Run) where
                           record { values = λ _ _. refl; variables = refl; hidden = refl })
                         refl;
                 })))
-          (early, λ loop. cc only (rw (op_found it.program from op found) at loop, kind))
+          (early, λ lop. cc only (rw (op_found it.program from op found) at lop, kind))
 
     pub barrier_is_call : (taken : Taken)
         → taken.registers ≤ from

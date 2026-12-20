@@ -5,7 +5,7 @@
 //! makes what follows wait for the test.
 
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 
 use crate::edit::{Written, written_by};
 use ids::{Label, Run};
@@ -15,8 +15,8 @@ use shallow::{Descent, FixedStack};
 
 /// Whether the test reads the result of a division in the run, which is slow. One by a number does
 /// not count, since the walk makes it products or a shift.
-pub fn tests_quotient(f: &Func, insts: Run, test: Test) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn tests_quotient(f: &Func, insts: Run, test: Test) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let Test::Int { lhs, rhs, .. } = test else {
         return false;
@@ -32,8 +32,8 @@ pub fn tests_quotient(f: &Func, insts: Run, test: Test) -> bool
 }
 
 /// Whether the run writes the operand by a subtraction, which it may then cut to a width.
-pub fn is_difference(f: &Func, insts: Run, operand: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn is_difference(f: &Func, insts: Run, operand: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut at = operand;
     let mut k = insts.len;
@@ -92,7 +92,7 @@ fn source(inst: &Inst, at: Reg) -> Reg {
 
 /// What `after` is computed from at the start of the run.
 pub fn source_before(f: &Func, insts: Run, after: Reg) -> Reg
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut at = after;
     let mut k = insts.len;
@@ -105,7 +105,7 @@ pub fn source_before(f: &Func, insts: Run, after: Reg) -> Reg
 
 /// The register whose value at the start of `b` picks the case of a switch within `MAX_JUMPS`.
 fn picker(f: &Func, b: Label) -> Option<Reg>
-    requires { Good f.now × (b.id < f.now.nblocks) }
+    requires { God f.now × (b.id < f.now.nblocks) }
 {
     let mut passed = FixedStack::<Run, MAX_JUMPS>::new();
     let mut at = b;
@@ -128,8 +128,8 @@ fn picker(f: &Func, b: Label) -> Option<Reg>
 }
 
 /// Whether the run writes what picks the case of a switch that `b` ends in or jumps to.
-pub fn picks_case(f: &Func, insts: Run, b: Label) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts × (b.id < f.now.nblocks) }
+pub fn picks_case(f: &Func, insts: Run, b: Label) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts × (b.id < f.now.nblocks) }
 {
     match picker(f, b) {
         None => false,
@@ -141,7 +141,7 @@ fn row_at(f: &Func, insts: Run, k: u32) -> Inst {
     f.insts[(insts.first as usize + k as usize) % INSTS]
 }
 
-pub fn divides(f: &Func, insts: Run) -> bool {
+pub fn divides(f: &Func, insts: Run) -> bol {
     for k in 0..insts.len {
         if let Inst::Div { .. } = row_at(f, insts, k) {
             return true;
@@ -151,7 +151,7 @@ pub fn divides(f: &Func, insts: Run) -> bool {
 }
 
 /// Whether the block shifts a number by a register, as a test of a mask does.
-fn reads_mask(f: &Func, b: Label) -> bool {
+fn reads_mask(f: &Func, b: Label) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     for k in 0..insts.len {
         if let Inst::Bin {
@@ -168,7 +168,7 @@ fn reads_mask(f: &Func, b: Label) -> bool {
 }
 
 /// Whether the block, or one just after it, tests a mask: what masks leave of a switch.
-pub fn leads_to_mask(f: &Func, b: Label) -> bool {
+pub fn leads_to_mask(f: &Func, b: Label) -> bol {
     let block = f.blocks[b.id as usize % BLOCKS];
     let term = block.term;
     let follows = match term {
@@ -180,7 +180,7 @@ pub fn leads_to_mask(f: &Func, b: Label) -> bool {
 }
 
 /// Whether the instruction writes `at` from two registers.
-fn mixes(inst: &Inst, at: Reg) -> bool {
+fn mixes(inst: &Inst, at: Reg) -> bol {
     match *inst {
         Inst::Bin {
             dst,
@@ -192,8 +192,8 @@ fn mixes(inst: &Inst, at: Reg) -> bool {
 }
 
 /// Whether the run loads the operand from an address that it computes from `place` and numbers.
-fn is_loaded_by(f: &Func, insts: Run, operand: Operand, place: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_loaded_by(f: &Func, insts: Run, operand: Operand, place: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let Operand::Reg { reg: loaded } = operand else {
         return false;
@@ -211,8 +211,8 @@ fn is_loaded_by(f: &Func, insts: Run, operand: Operand, place: Reg) -> bool
     at.id == place.id && loaded.id != place.id && loads(f, insts, loaded)
 }
 
-fn loads(f: &Func, insts: Run, at: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn loads(f: &Func, insts: Run, at: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in insts.first..insts.first + insts.len {
         if let Inst::Load { dst, .. } = f.insts[k as usize] {
@@ -224,8 +224,8 @@ fn loads(f: &Func, insts: Run, at: Reg) -> bool
     false
 }
 
-fn loads_operand(f: &Func, insts: Run, operand: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn loads_operand(f: &Func, insts: Run, operand: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     match operand {
         Operand::Reg { reg } => loads(f, insts, reg),
@@ -234,8 +234,8 @@ fn loads_operand(f: &Func, insts: Run, operand: Operand) -> bool
 }
 
 /// Whether the run computes the operand from what it loads, and from constants.
-fn follows_load(f: &Func, insts: Run, operand: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn follows_load(f: &Func, insts: Run, operand: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut at = operand;
     let mut k = insts.len;
@@ -259,8 +259,8 @@ fn follows_load(f: &Func, insts: Run, operand: Operand) -> bool
 
 /// Whether the test compares a number that the run loads, or one that follows from it with a
 /// constant.
-pub fn tests_load(f: &Func, insts: Run, test: Test) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn tests_load(f: &Func, insts: Run, test: Test) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     match test {
         Test::Int { lhs, rhs, .. } => {
@@ -272,8 +272,8 @@ pub fn tests_load(f: &Func, insts: Run, test: Test) -> bool
     }
 }
 
-fn computes(f: &Func, insts: Run, at: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn computes(f: &Func, insts: Run, at: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in insts.first..insts.first + insts.len {
         if let Inst::Bin { dst, .. } = f.insts[k as usize] {
@@ -286,8 +286,8 @@ fn computes(f: &Func, insts: Run, at: Reg) -> bool
 }
 
 /// Whether the test compares a number that the run loads from `place`.
-pub fn tests_at(f: &Func, insts: Run, test: Test, place: Operand) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn tests_at(f: &Func, insts: Run, test: Test, place: Operand) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let (Test::Int { lhs, rhs, .. }, Operand::Reg { reg: at }) = (test, place) else {
         return false;
@@ -301,7 +301,7 @@ const MAX_KEY_DEPTH: u32 = 5;
 const KEY_ROOM: usize = MAX_KEY_DEPTH as usize + 1;
 
 fn line_of(f: &Func, insts: Run, at: Reg) -> Option<Inst>
-    requires { Good f.now × Within_ insts f.now.ninsts }
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     for k in insts.first..insts.first + insts.len {
         let inst = f.insts[k as usize];
@@ -316,8 +316,8 @@ fn line_of(f: &Func, insts: Run, at: Reg) -> Option<Inst>
 
 /// Whether the operand is what the run loads by `place`, or a key that it computes from that, from
 /// other loads and from numbers.
-fn is_key_at(f: &Func, insts: Run, operand: Operand, place: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+fn is_key_at(f: &Func, insts: Run, operand: Operand, place: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let mut parts = Descent::<Operand, KEY_ROOM>::new(operand, MAX_KEY_DEPTH);
     let mut has_item = false;
@@ -339,8 +339,8 @@ fn is_key_at(f: &Func, insts: Run, operand: Operand, place: Reg) -> bool
 
 /// Whether the test compares what lies at `place`, or a key of it, with anything but a number. The
 /// run does not compute `place`.
-pub fn tests_item_at(f: &Func, insts: Run, test: Test, place: Reg) -> bool
-    requires { Good f.now × Within_ insts f.now.ninsts }
+pub fn tests_item_at(f: &Func, insts: Run, test: Test, place: Reg) -> bol
+    requires { God f.now × Within_ insts f.now.ninsts }
 {
     let (lhs, rhs) = match test {
         Test::Int { lhs, rhs, .. } => (lhs, rhs),

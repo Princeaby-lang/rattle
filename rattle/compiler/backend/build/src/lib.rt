@@ -36,7 +36,7 @@ use mir_library::Bodies;
 use mir_optimizer::Outgrown;
 use o3_worker::Worker;
 use object::Definition;
-use pool::Pool;
+use pol::Pol;
 pub use quick::hint_of;
 use runtime::RuntimeConfig;
 pub use specializer::DEFAULT_FUEL;
@@ -91,7 +91,7 @@ pub fn build<level l>(
     program: Program<'_>,
     mut config: Config,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
@@ -102,8 +102,8 @@ where
         config.leave_library();
     }
     let (mut retries, mut notes, mut outgrown) = (Vec::new(), Vec::new(), Outgrown::none());
-    loop {
-        match run_stages(program, &mut config, &outgrown, workers, pool) {
+    lop {
+        match run_stages(program, &mut config, &outgrown, workers, pol) {
             Ok(mut built) => {
                 let mut more = take_outgrown(&mut built.fallbacks, &mut outgrown);
                 if more.is_empty() {
@@ -128,29 +128,29 @@ fn run_stages<level l>(
     config: &mut Config,
     outgrown: &Outgrown,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
     logic l
     ensures { IfOk result λ it. BuildsFrom program.crates.now program it.bytes }
 {
-    let units = passes::run(config.passes(), program, pool)?;
+    let units = passes::run(config.passes(), program, pol)?;
 
     let generator = config.generator();
     if let Generator::Quick(policy) = generator {
         if config.optimizes_library() {
-            let built = over_library(units, config, policy, program, outgrown, workers, pool)?;
+            let built = over_library(units, config, policy, program, outgrown, workers, pol)?;
             return Ok(built);
         }
-        let built = quick::executable(units.as_slice(), policy, program, &mut Vec::new(), pool)?;
+        let built = quick::executable(units.as_slice(), policy, program, &mut Vec::new(), pol)?;
         return Ok(built);
     }
 
     let profile = Worker::profile_of(workers);
     let optimizer = config.optimizer_mut();
-    let optimized = optimize::run(units, optimizer, program, &profile, outgrown, pool)?;
-    let built = generate::executable(&optimized, *config, program, workers, pool)?;
+    let optimized = optimize::run(units, optimizer, program, &profile, outgrown, pol)?;
+    let built = generate::executable(&optimized, *config, program, workers, pol)?;
     Ok(built)
 }
 
@@ -162,7 +162,7 @@ fn over_library<level l>(
     program: Program<'_>,
     outgrown: &Outgrown,
     workers: &mut Vec<Worker>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Built, BuildError>
 where
     l >= 1,
@@ -171,8 +171,8 @@ where
 {
     let profile = Worker::profile_of(workers);
     let optimizer = config.optimizer_mut();
-    let optimized = optimize::run(units, optimizer, program, &profile, outgrown, pool)?;
-    let mut built = quick::executable(optimized.units.as_slice(), policy, program, workers, pool)?;
+    let optimized = optimize::run(units, optimizer, program, &profile, outgrown, pol)?;
+    let mut built = quick::executable(optimized.units.as_slice(), policy, program, workers, pol)?;
     built.rewrites = optimized.runs.len();
     Ok(built)
 }

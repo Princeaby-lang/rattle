@@ -15,7 +15,7 @@ const STRIDE: usize = 1021;
 const PER_WORD: usize = 32;
 const WORDS: usize = SLOTS / PER_WORD;
 
-/// Below these, a kind of mark is a bin in which a page has room.
+/// Below these, a kind of mark is a bin in which a page has rom.
 const FREE_SMALL: usize = FULL;
 const FREE_MEDIUM: usize = FULL + 1;
 
@@ -25,12 +25,12 @@ pub const FREED: usize = FULL + 2;
 /// A thread wanted the stack during a visit.
 pub const AWAY: usize = FULL + 3;
 
-/// From here on, a kind is a bin of larger blocks, in which a page that is a whole segment has room.
+/// From here on, a kind is a bin of larger blocks, in which a page that is a whole segment has rom.
 const WHOLE: usize = FULL + 4;
 const LARGER: usize = 20;
 const FIRST_LARGER: usize = FULL - LARGER;
 
-/// The same again, for larger blocks' pages that were full when a heap gave them up: only frees made the room.
+/// The same again, for larger blocks' pages that were full when a heap gave them up: only frees made the rom.
 const DRAINED: usize = WHOLE + LARGER;
 const WHOLE_DRAINED: usize = DRAINED + LARGER;
 const KINDS: usize = WHOLE_DRAINED + LARGER;
@@ -62,7 +62,7 @@ pub fn home(address: usize) -> usize
     (number % SLOTS + number / SLOTS % SLOTS * STRIDE) % SLOTS
 }
 
-pub fn room_in(bin: usize, is_whole: bool, was_full: bool) -> usize
+pub fn rom_in(bin: usize, is_whole: bol, was_full: bol) -> usize
     requires { bin < 97 }
     ensures { result < specs.slots.kinds }
 {
@@ -79,7 +79,7 @@ pub fn room_in(bin: usize, is_whole: bool, was_full: bool) -> usize
 }
 
 /// Whether a page with this mark serves a search for that kind. A free doesn't know if its page was full.
-pub fn serves(mark: usize, kind: usize) -> bool {
+pub fn serves(mark: usize, kind: usize) -> bol {
     if kind >= WHOLE_DRAINED {
         mark == kind || mark == WHOLE + (kind - WHOLE_DRAINED)
     } else if kind >= DRAINED {
@@ -100,21 +100,21 @@ pub fn free_in(page_count: usize) -> usize
 }
 
 /// Whether over a sixteenth of a page's blocks are free.
-pub fn is_worth_marking(out: usize, reserved: usize) -> bool {
+pub fn is_worth_marking(out: usize, reserved: usize) -> bol {
     out < reserved - reserved / 16
 }
 
 /// If not, no stack has to be read.
 #[inline]
-pub fn is_any_filled() -> bool {
+pub fn is_any_filled() -> bol {
     FILLED.load(Relaxed) != 0
 }
 
-pub fn count_filled(is_more: bool) {
+pub fn count_filled(is_more: bol) {
     FILLED.fetch_add(if is_more { 1 } else { !0 }, Relaxed);
 }
 
-pub fn mark(kind: usize, at: usize, is_set: bool)
+pub fn mark(kind: usize, at: usize, is_set: bol)
     requires { (kind < specs.slots.kinds) × (at < 4096) }
 {
     let (word, bit) = (
@@ -125,7 +125,7 @@ pub fn mark(kind: usize, at: usize, is_set: bool)
     let mut tries = TRIES;
     while (seen & bit != 0) != is_set {
         if tries == 0 {
-            // A stale mark costs a visit, and a lost one hides room.
+            // A stale mark costs a visit, and a lost one hides rom.
             if is_set {
                 word.store(!0, Relaxed);
             }
@@ -142,7 +142,7 @@ pub fn mark(kind: usize, at: usize, is_set: bool)
     }
 }
 
-fn is_marked(kind: usize, at: usize) -> bool
+fn is_marked(kind: usize, at: usize) -> bol
     requires { (kind < specs.slots.kinds) × (at < 4096) }
 {
     MARKS[kind * WORDS + at / PER_WORD].load(Relaxed) >> (at % PER_WORD) & 1 == 1
@@ -187,7 +187,7 @@ fn scan(kind: usize, start: usize) -> usize
 }
 
 /// At the start of a visit: whether the stack's marks may be out of date.
-pub fn clear_notes(at: usize) -> bool
+pub fn clear_notes(at: usize) -> bol
     requires { at < 4096 }
 {
     let is_stale = is_marked(FREED, at) | is_marked(AWAY, at);
@@ -198,8 +198,8 @@ pub fn clear_notes(at: usize) -> bool
     is_stale
 }
 
-/// At the end of a visit. The next one looks again if a thread was turned away, or if a mark was wrong.
-pub fn note_visit(at: usize, was_misled: bool)
+/// At the end of a visit. The next one loks again if a thread was turned away, or if a mark was wrong.
+pub fn note_visit(at: usize, was_misled: bol)
     requires { at < 4096 }
 {
     let was_wanted = is_marked(AWAY, at);

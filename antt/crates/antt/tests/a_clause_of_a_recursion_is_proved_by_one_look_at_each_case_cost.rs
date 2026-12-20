@@ -62,7 +62,7 @@ fn the_clauses_of_a_recursion_over_a_wide_type_are_cheap_to_prove() {
             // (with the step written in place: 3 to 9 million)
             assert!(
                 kernel <= 500_000,
-                "`{name}` took {kernel} kernel steps (bound 500,000): the step of its recursion is probably run wherever two memos are compared"
+                "`{name}` tok {kernel} kernel steps (bound 500,000): the step of its recursion is probably run wherever two memos are compared"
             );
         }
     });

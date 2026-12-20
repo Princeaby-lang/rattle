@@ -221,7 +221,7 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Ring.Finset.Finset use mul-sum
   pub from mathlib.Algebra.Order.BigOperators.Group.Finset.Finset use card-le-mul-card-image
   pub from mathlib.Data.Finset.Basic.Finset use insert-erase
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-Unique
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-Unique
   pub from mathlib.Data.Finset.Card.Finset use card-union_of_Disjoint, card_def
   pub from mathlib.Data.Finset.Defs.Finset use ext, ext_iff, mem_def
   pub from mathlib.Data.Finset.Disjoint.Finset use Disjoint-left
@@ -361,14 +361,14 @@ mod Polynomial where
   pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial use
       eval, eval-C, eval-X, eval-neg, eval-pow, eval-sub, map, map-X, map-pow, map-sub
   pub from mathlib.Algebra.Polynomial.Expand.Polynomial use expand, map-iterate_frobenius-expand
-  pub from mathlib.Algebra.Polynomial.Roots.Polynomial use
-      card-le-degree_of_subset-roots, card-roots-sub-C', mem-roots, mem-roots', mem-roots-sub-C,
-      roots
+  pub from mathlib.Algebra.Polynomial.Rots.Polynomial use
+      card-le-degree_of_subset-rots, card-rots-sub-C', mem-rots, mem-rots', mem-rots-sub-C,
+      rots
   pub from mathlib.Algebra.Polynomial.Splits.Polynomial use Splits
-  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-roots
+  pub from mathlib.FieldTheory.Separable.Polynomial use Nodup-rots
 
-  pub mod IsRoot where
-    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRoot use def, fold, «unfold»
+  pub mod IsRot where
+    pub from mathlib.Algebra.Polynomial.Eval.Defs.Polynomial.IsRot use def, fold, «unfold»
 
   pub mod Monic where
     pub from mathlib.Algebra.Polynomial.Degree.Defs.Polynomial.Monic use fold
@@ -377,7 +377,7 @@ mod Polynomial where
     pub from mathlib.FieldTheory.Separable.Polynomial.Separable use def
 
   pub mod Splits where
-    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-roots, roots-map
+    pub from mathlib.Algebra.Polynomial.Splits.Polynomial.Splits use iff_card-rots, rots-map
 
 mod Ring where
   pub from mathlib.Algebra.CharP.Basic.Ring use neg-one-ne-one_of_char-ne-two
@@ -434,7 +434,7 @@ pub mod ZMod where
   pub from mathlib.Data.ZMod.ValMinAbs.ZMod use coe-val_min_abs, nat_abs-val_min_abs-le, val_min_abs
   unfoldable pub from mathlib.Data.ZMod.Basic.ZMod use cast_hom, unit_of_coprime
 
-mod Root where
+mod Rot where
   pub mod Prime where
     pub from mathlib.RingTheory.PrincipalIdealDomain.Prime use IsCoprime-iff_not-dvd
 
@@ -450,23 +450,23 @@ pub mod FiniteField where
     card-image-Polynomial-eval {p} hp =
         Finset.card-le-mul-card-image Finset.univ (Polynomial.nat_degree p) λ (a : R) _.
           let E : Finset.filter (λ x. Polynomial.eval x p ≡ᵖ a) Finset.univ
-              ≡ Multiset.to_finset (Polynomial.roots (p - 𝐂 a)) =
+              ≡ Multiset.to_finset (Polynomial.rots (p - 𝐂 a)) =
             Finset.ext_iff.1 λ x.
               (λ h.
                   Multiset.mem-to_finset.1
-                    ((Polynomial.mem-roots-sub-C hp).1 (out_eq (Finset.mem-filter.0 h).1)),
+                    ((Polynomial.mem-rots-sub-C hp).1 (out_eq (Finset.mem-filter.0 h).1)),
                 λ h. Finset.mem-filter.1 (Finset.mem-univ x,
-                  in_eq ((Polynomial.mem-roots-sub-C hp).0 (Multiset.mem-to_finset.0 h)))) in
-          rw E (le_trans (Multiset.to_finset-card-le _) (Polynomial.card-roots-sub-C' hp))
+                  in_eq ((Polynomial.mem-rots-sub-C hp).0 (Multiset.mem-to_finset.0 h)))) in
+          rw E (le_trans (Multiset.to_finset-card-le _) (Polynomial.card-rots-sub-C' hp))
 
     -- If `f` and `g` are quadratic polynomials, then the
     -- `Polynomial.eval a f + Polynomial.eval b g ≡ 𝟘` has a solution.
-    pub exists_root-sum_quadratic :
+    pub exists_rot-sum_quadratic :
         ⦃ftR : Fintype R⦄ {f g : R [X]} (hf2 : Polynomial.degree f ≡ # 2)
         (hg2 : Polynomial.degree g ≡ # 2) (hR : Fintype.card R % 2 ≡ 1)
         → ∃₂ λ (a b : R). Polynomial.eval a f + Polynomial.eval b g ≡ 𝟘
     unfolding WithBot.decidable_lt-cast_coe WithBot.some
-    exists_root-sum_quadratic {f} {g} hf2 hg2 hR = suppose_not λ n.
+    exists_rot-sum_quadratic {f} {g} hf2 hg2 hR = suppose_not λ n.
         let A : Finset R =
           Finset.image ⦃dβ = Classical.dec_eq R⦄ (λ (x : R). Polynomial.eval x f) Finset.univ in
         let B : Finset R =
@@ -881,16 +881,16 @@ pub mod FiniteField where
                 let nf : (1 ≡ᵖ q) ≡ ⊥ᵖ =
                   propext (λ e. absurd (ne_of_lt F (dec e)), λ f. absurd (out_false f)) in
                 let A : ♯ (Finset.univ) ≤ Polynomial.nat_degree (X ^ₙ q - X) =
-                  Polynomial.card-le-degree_of_subset-roots (
+                  Polynomial.card-le-degree_of_subset-rots (
                     in_all₂ λ a _.
-                      Polynomial.mem-roots'.1
+                      Polynomial.mem-rots'.1
                         (λ h. one-ne-zero ⦃h = NeZero.one⦄ (
                             neg-eq-zero.0 (
                               rw (Polynomial.coeff-sub, Polynomial.coeff-X-pow,
                                   Polynomial.coeff-X-one {R = L}, Polynomial.coeff-zero {R = L},
                                   ite-eq_right_of_eq-false {α = L} 𝟙 𝟘 nf, zero-sub {G = L})
                                 at (ap (λ r. ⟦ Polynomial.coeff r ⟧ 1) h))),
-                          Polynomial.IsRoot.fold (
+                          Polynomial.IsRot.fold (
                             rw (Polynomial.eval-sub, Polynomial.eval-pow, Polynomial.eval-X)
                               (sub-eq-zero.1 (
                                 rw (AlgHom.coe-pow, coe-frobenius_alg_hom, pow-iterate,
@@ -1034,14 +1034,14 @@ pub mod FiniteField where
     X-pow-card-pow-sub-X-ne-zero hn hp =
         search (Up.Basic.FiniteField.X-pow-card-sub-X-ne-zero, Nat.one-lt-pow)
 
-  pub roots-X-pow-card-sub-X {ℓ} : (K : Type ℓ) ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftK : Fintype K⦄
-      → Polynomial.roots (𝐗 ^ Fintype.card K - 𝐗) ≡ (Finset.univ {α = K}).val
-  roots-X-pow-card-sub-X K =
+  pub rots-X-pow-card-sub-X {ℓ} : (K : Type ℓ) ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftK : Fintype K⦄
+      → Polynomial.rots (𝐗 ^ Fintype.card K - 𝐗) ≡ (Finset.univ {α = K}).val
+  rots-X-pow-card-sub-X K =
       let instance iK = classical_eq {α = K} in
-      let this : Multiset.to_finset (Polynomial.roots (𝐗 ^ Fintype.card K - 𝐗)) ≡ Finset.univ =
+      let this : Multiset.to_finset (Polynomial.rots (𝐗 ^ Fintype.card K - 𝐗)) ≡ Finset.univ =
         Finset.eq-univ_iff_forall.1 λ x. Multiset.mem-to_finset.1 (
-          (Polynomial.mem-roots (X-pow-card-sub-X-ne-zero K Fintype.one-lt-card)).1 (
-            Polynomial.IsRoot.def.1 (
+          (Polynomial.mem-rots (X-pow-card-sub-X-ne-zero K Fintype.one-lt-card)).1 (
+            Polynomial.IsRot.def.1 (
               rw (Polynomial.eval-sub, Polynomial.eval-pow (Fintype.card K), Polynomial.eval-X)
                 (sub-eq-zero.1 (pow-card x))))) in
       let a : Polynomial.derivative· (𝐗 {R = K} ^ Fintype.card K - 𝐗) ≡ - 𝟙 =
@@ -1049,7 +1049,7 @@ pub mod FiniteField where
             Nat.cast-card-eq-zero K, Polynomial.C_0 {R = K})
           (ap (λ (y : K [X]). y - 𝟙) (zero-mul _) ∙ zero-sub _) in
       rw (← this, Multiset.to_finset-val)
-        (sym (Multiset.dedup-eq_self.1 (Polynomial.Nodup-roots
+        (sym (Multiset.dedup-eq_self.1 (Polynomial.Nodup-rots
             ((Polynomial.Separable.def _).1 (simp a (IsCoprime.neg_right IsCoprime.one_right))))))
 
   mod _ {ℓ} {K : Type ℓ} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ ⦃ftK : Fintype K⦄ where
@@ -1104,7 +1104,7 @@ pub mod ZMod where
           ∙ subst (λ n. x ^ₙ n ≡ x) (card p ∙ e) (FiniteField.pow-card x)))
         λ ho.
           obtain₂
-            (FiniteField.exists_root-sum_quadratic (Polynomial.degree-X-pow 2)
+            (FiniteField.exists_rot-sum_quadratic (Polynomial.degree-X-pow 2)
               (Polynomial.degree-X-pow-sub-C (omega nat_arith) x) (rw (card p) ho))
             λ a b hab. witness₂ a b (
               sub-eq-zero.0 (
@@ -1254,7 +1254,7 @@ pub mod Int where
     pow-card-sub-one-eq-one {p} hp {n} hpn =
         let i : Fact (Nat.Primeᵖ p) = Fact.mk (enc hp) in
         let ne : ℤ↑ n ≢ 𝟘 = λ e.
-          (Root.Prime.IsCoprime-iff_not-dvd (Nat.Prime.iff_Prime_int.0 hp)).0 (IsCoprime.symm hpn)
+          (Rot.Prime.IsCoprime-iff_not-dvd (Nat.Prime.iff_Prime_int.0 hp)).0 (IsCoprime.symm hpn)
             ((CharP.int_cast-eq-zero_iff (ZMod p) p n).0 e) in
         (ZMod.int_cast-eq-int_cast_iff (n ^ (p - 1)) (# 1) p).0
           (rw (cast-pow n (p - 1), cast-one) (ZMod.pow-card-sub-one-eq-one ⦃hp = i⦄ ne))
@@ -1292,7 +1292,7 @@ pub mod Int where
                     (pow ((x - y) / (p - 1)) (
                       pow-card-sub-one-eq-one hp (
                         IsCoprime.symm (
-                          (Root.Prime.IsCoprime-iff_not-dvd {n = n}
+                          (Rot.Prime.IsCoprime-iff_not-dvd {n = n}
                               (Nat.Prime.iff_Prime_int.0 hp)).1
                             (rw zero_iff_dvdᵖ at hn)))))
                     (ModEq-refl {n = ℕ↑ p} (n ^ y)))
@@ -1448,16 +1448,16 @@ pub mod Subfield where
             Finset.univ)
           fintype_bot-mem-map-iff-mem-bot
 
-    pub roots-X-pow-char-sub-X-bot :
-        Polynomial.roots (𝐗 ^ p - 𝐗) ≡ (Finset.univ ⦃ftα = fintype_bot⦄).val
-    roots-X-pow-char-sub-X-bot =
+    pub rots-X-pow-char-sub-X-bot :
+        Polynomial.rots (𝐗 ^ p - 𝐗) ≡ (Finset.univ ⦃ftα = fintype_bot⦄).val
+    rots-X-pow-char-sub-X-bot =
         let instance ih = fintype_bot in
-        subst (λ n. Polynomial.roots (𝐗 ^ n - 𝐗) ≡ (Finset.univ).val)
-          (Fintype.card-eq-Nat-card ∙ card-bot) (FiniteField.roots-X-pow-card-sub-X _)
+        subst (λ n. Polynomial.rots (𝐗 ^ n - 𝐗) ≡ (Finset.univ).val)
+          (Fintype.card-eq-Nat-card ∙ card-bot) (FiniteField.rots-X-pow-card-sub-X _)
 
     pub Splits-bot : Polynomial.Splits (𝐗 {R = ↥ (⊥ₒ {α = Subfield F})} ^ p - 𝐗)
-    Splits-bot = Polynomial.Splits.iff_card-roots.1 (
-        rw (roots-X-pow-char-sub-X-bot, ← Finset.card_def, Finset.card-univ,
+    Splits-bot = Polynomial.Splits.iff_card-rots.1 (
+        rw (rots-X-pow-char-sub-X-bot, ← Finset.card_def, Finset.card-univ,
             FiniteField.X-pow-card-sub-X-nat_degree-eq (↥ ⊥ₒ {α = Subfield F})
               (Nat.Prime.one-lt hp.out'),
             Fintype.card-eq-Nat-card {ftα = fintype_bot})
@@ -1467,15 +1467,15 @@ pub mod Subfield where
     unfolding DFunLike.coe subtype
     mem-bot_iff_pow-eq_self {x} = Iff.trans (Iff.symm U) (rw R at T)
       where
-        T : x ∈ Polynomial.roots (𝐗 {R = F} ^ p - 𝐗) ↔ x ^ p ≡ x
+        T : x ∈ Polynomial.rots (𝐗 {R = F} ^ p - 𝐗) ↔ x ^ p ≡ x
         T =
             (λ m. sub-eq-zero.0 (
                 rw (Polynomial.eval-sub, Polynomial.eval-pow, Polynomial.eval-X) at
-                  (Polynomial.IsRoot.unfold (Polynomial.mem-roots'.0 m).1)),
+                  (Polynomial.IsRot.unfold (Polynomial.mem-rots'.0 m).1)),
               λ h.
-                Polynomial.mem-roots'.1
+                Polynomial.mem-rots'.1
                   (FiniteField.X-pow-card-sub-X-ne-zero F (Nat.Prime.one-lt Fact.out),
-                    Polynomial.IsRoot.fold (
+                    Polynomial.IsRot.fold (
                       rw (Polynomial.eval-sub, Polynomial.eval-pow, Polynomial.eval-X)
                         (sub-eq-zero.1 h))))
 
@@ -1487,12 +1487,12 @@ pub mod Subfield where
               refl
 
         R :
-            Polynomial.roots (𝐗 ^ p - 𝐗)
+            Polynomial.rots (𝐗 ^ p - 𝐗)
             ≡ Multiset.map ⟦ subtype (⊥ₒ {α = Subfield F}) ⟧ (Finset.univ ⦃ftα = fintype_bot⦄).val
         R =
-            ap Polynomial.roots (sym E)
-            ∙ Polynomial.Splits.roots-map Splits-bot (subtype ⊥ₒ)
-            ∙ ap (Multiset.map ⟦ subtype (⊥ₒ {α = Subfield F}) ⟧) roots-X-pow-char-sub-X-bot
+            ap Polynomial.rots (sym E)
+            ∙ Polynomial.Splits.rots-map Splits-bot (subtype ⊥ₒ)
+            ∙ ap (Multiset.map ⟦ subtype (⊥ₒ {α = Subfield F}) ⟧) rots-X-pow-char-sub-X-bot
 
         U :
             x ∈ Multiset.map ⟦ subtype (⊥ₒ {α = Subfield F}) ⟧ (Finset.univ ⦃ftα = fintype_bot⦄).val

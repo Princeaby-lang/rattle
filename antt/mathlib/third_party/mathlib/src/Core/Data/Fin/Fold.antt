@@ -57,28 +57,28 @@ pub mod Fin where
   foldl (suc n') f' init = foldl n' (λ x i. f' x (succ i)) (f' init (#' 0))
 
   mod _ {ℓ} {α : Type ℓ} (n : ℕ) (f : α → Fin n → α) where
-    abbrev pub foldl-loop-unary-step : (x : α) (i : ℕ)
+    abbrev pub foldl-lop-unary-step : (x : α) (i : ℕ)
         → ((y : PSigma λ (_ : α). ℕ) → InvImage ◌<ᵖ◌ (λ x. n - x.1) y (x, i) → α)
         → α
-    foldl-loop-unary-step x i a =
+    foldl-lop-unary-step x i a =
         dite (i <ᵖ n) (λ h. a (f x (mk i h), i + 1) (omega nat_arith)) λ _. x
 
-    unfoldable pub foldl-loop-unary : (x : PSigma λ (_ : α). ℕ) → α
-    foldl-loop-unary x =
-        WellFounded.Nat.fix {motive = λ _. α} (λ x. n - x.1) (λ x. foldl-loop-unary-step x.0 x.1) x
+    unfoldable pub foldl-lop-unary : (x : PSigma λ (_ : α). ℕ) → α
+    foldl-lop-unary x =
+        WellFounded.Nat.fix {motive = λ _. α} (λ x. n - x.1) (λ x. foldl-lop-unary-step x.0 x.1) x
 
-    -- Inner loop for `foldl`. foldl-loop n f x i = f (f (f x i) …) (n − 1).
-    unfoldable pub foldl-loop : (x : α) (i : ℕ) → α
-    foldl-loop x i = foldl-loop-unary (x, i)
+    -- Inner lop for `foldl`. foldl-lop n f x i = f (f (f x i) …) (n − 1).
+    unfoldable pub foldl-lop : (x : α) (i : ℕ) → α
+    foldl-lop x i = foldl-lop-unary (x, i)
 
     unfoldable pub foldl_tr : (init : α) → α
-    foldl_tr init = foldl-loop init 0
+    foldl_tr init = foldl-lop init 0
 
   mod _ {ℓ} {α : Type ℓ} (n : ℕ) (f : Fin n → α → α) where
-    unfoldable pub foldr-loop : (i : ℕ) → i ≤ n → α → α
+    unfoldable pub foldr-lop : (i : ℕ) → i ≤ n → α → α
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-    foldr-loop zero _ x = x
-    foldr-loop (suc j) h' x = foldr-loop j (Nat.le_of_lt {n = j} {m = n} h') (f (mk j h') x)
+    foldr-lop zero _ x = x
+    foldr-lop (suc j) h' x = foldr-lop j (Nat.le_of_lt {n = j} {m = n} h') (f (mk j h') x)
 
     -- Combine all the values that can be represented by `Fin n` with an initial value, starting at
     -- `n - 1` and nesting to the right.
@@ -86,52 +86,52 @@ pub mod Fin where
     -- Example:
     --  * `foldr 3 (λ i x. i.val + x) 0 ≡ 0 + (1 + (2 + 0))`
     unfoldable pub foldr : (init : α) → α
-    foldr init = foldr-loop n (Nat.le_refl n) init
+    foldr init = foldr-lop n (Nat.le_refl n) init
 
   mod _ {ℓ κ} {m : U {ℓ} → Type κ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃monadm : Monad m⦄ (n : ℕ)
       (f : α → Fin n → m ⟨ α ⟩) where
-    abbrev pub foldl_m-loop-unary-step : (x : α) (i : ℕ)
+    abbrev pub foldl_m-lop-unary-step : (x : α) (i : ℕ)
         → ((y : PSigma λ (_ : α). ℕ) → InvImage ◌<ᵖ◌ (λ x. n - x.1) y (x, i) → m ⟨ α ⟩)
         → m ⟨ α ⟩
-    foldl_m-loop-unary-step x i a =
+    foldl_m-lop-unary-step x i a =
         dite (i <ᵖ n)
           (λ h.
             ◌>>=⟨◌⟩◌ (f x (mk i h)) monadm.to_bind
               λ (x : α). a (x, i + 1) (Nat.sub-succ-lt_self n i h))
           λ _. pure⟨ monadm.to_pure ⟩ x
 
-    unfoldable pub foldl_m-loop-unary : (x : PSigma λ (_ : α). ℕ) → m ⟨ α ⟩
-    foldl_m-loop-unary x =
+    unfoldable pub foldl_m-lop-unary : (x : PSigma λ (_ : α). ℕ) → m ⟨ α ⟩
+    foldl_m-lop-unary x =
         WellFounded.Nat.fix {motive = λ _. m ⟨ α ⟩} (λ x. n - x.1)
-          (λ x. foldl_m-loop-unary-step x.0 x.1) x
+          (λ x. foldl_m-lop-unary-step x.0 x.1) x
 
-    unfoldable pub foldl_m-loop : (x : α) (i : ℕ) → m ⟨ α ⟩
-    foldl_m-loop x i = foldl_m-loop-unary (x, i)
+    unfoldable pub foldl_m-lop : (x : α) (i : ℕ) → m ⟨ α ⟩
+    foldl_m-lop x i = foldl_m-lop-unary (x, i)
 
     -- Folds a monadic function over all the values in `Fin n` from left to right, starting with
     -- `0`.
     unfoldable pub foldl_m : (init : α) → m ⟨ α ⟩
-    foldl_m init = foldl_m-loop init 0
+    foldl_m init = foldl_m-lop init 0
 
-  pub foldr_m-loop-unary-wf {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (n : ℕ)
+  pub foldr_m-lop-unary-wf {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ (n : ℕ)
       → WellFounded
           (inv_image
             (λ (x : PSigma λ (_ : Subtype λ (i : ℕ). i ≤ᵖ n). α). x.0)
             (size_of_wf_rel
               ⦃sizeα = Subtype.has_size_of (◌≤ᵖ n) ⦃sizep = λ a. size_of_default (a ≤ n)⦄⦄)).rel
-  foldr_m-loop-unary-wf n =
+  foldr_m-lop-unary-wf n =
       WellFoundedRelation.wf
         ⦃i = inv_image (λ x. PSigma.cases_on x λ a _. a)
           (size_of_wf_rel
             ⦃sizeα = Subtype.has_size_of (◌≤ᵖ n) ⦃sizep = λ a. size_of_default (a ≤ n)⦄⦄)⦄
 
-  abbrev pub foldr_m-loop-cases_on_index {ℓ κ} :
+  abbrev pub foldr_m-lop-cases_on_index {ℓ κ} :
       {α : Type ℓ} (n : ℕ) (motive : Subtype (λ (i : ℕ). i ≤ᵖ n) → α → Type κ)
       (x : Subtype λ (i : ℕ). i ≤ᵖ n) (y : α)
       (h₁ : (property : 0 ≤ n) (x : α) → motive (0, property) x)
       (h₂ : (i : ℕ) (h : i + 1 ≤ n) (x : α) → motive (suc i, h) x)
       → motive x y
-  foldr_m-loop-cases_on_index n motive x y h₁ h₂ =
+  foldr_m-lop-cases_on_index n motive x y h₁ h₂ =
       (elim x.0 as (λ x. (property : x ≤ n) → motive (x, property) y) [
         | zero ↦ λ property. h₁ property y
         | suc n ↦ λ property. h₂ n property y
@@ -140,9 +140,9 @@ pub mod Fin where
 
   mod _ {ℓ κ} {m : U {ℓ} → Type κ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃monadm : Monad m⦄ (n : ℕ)
       (f : Fin n → α → m ⟨ α ⟩) where
-    unfoldable pub foldr_m-loop-unary : (x : PSigma λ (_ : Subtype λ (i : ℕ). i ≤ᵖ n). α) → m ⟨ α ⟩
+    unfoldable pub foldr_m-lop-unary : (x : PSigma λ (_ : Subtype λ (i : ℕ). i ≤ᵖ n). α) → m ⟨ α ⟩
     unfolding default-size_of ◌<ᵖ◌ ◌≤ᵖ◌
-    foldr_m-loop-unary x =
+    foldr_m-lop-unary x =
         let index = Subtype λ (i : ℕ). i ≤ᵖ n in
         let state = PSigma λ (_ : index). α in
         let measure =
@@ -152,11 +152,11 @@ pub mod Fin where
         let Step = λ (x : state).
           ((y : state) → WellFoundedRelation-rel ⦃i = measure⦄ y x → m ⟨ α ⟩) → m ⟨ α ⟩ in
         WellFounded.fix {C = λ _. m ⟨ α ⟩} {r = WellFoundedRelation.relᵖ ⦃i = measure⦄}
-          (foldr_m-loop-unary-wf n)
+          (foldr_m-lop-unary-wf n)
           (λ x a.
             PSigma.cases_on {motive = Step} x
               (λ a a'' a₃.
-                foldr_m-loop-cases_on_index n
+                foldr_m-lop-cases_on_index n
                   (λ x x₃. Step (PSigma.mk {α = index} {β = λ _. α} x x₃)) a a''
                   (λ _ x _. pure⟨ monadm.to_pure ⟩ x)
                   (λ i h x x₃. ◌>>=⟨◌⟩◌ (f (mk i h) x) monadm.to_bind λ a.
@@ -166,12 +166,12 @@ pub mod Fin where
               a)
           x
 
-    unfoldable pub foldr_m-loop : Subtype (λ (i : ℕ). i ≤ᵖ n) → α → m ⟨ α ⟩
-    foldr_m-loop a b = foldr_m-loop-unary (a, b)
+    unfoldable pub foldr_m-lop : Subtype (λ (i : ℕ). i ≤ᵖ n) → α → m ⟨ α ⟩
+    foldr_m-lop a b = foldr_m-lop-unary (a, b)
 
     -- Folds a monadic function over `Fin n` from right to left, starting with n − 1.
     unfoldable pub foldr_m : (init : α) → m ⟨ α ⟩
-    foldr_m init = foldr_m-loop (n, Nat.le_refl n) init
+    foldr_m init = foldr_m-lop (n, Nat.le_refl n) init
 
   mod _ {ℓ κ} {m : U {ℓ} → Type κ} ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ {α : Type ℓ} ⦃cα : Coded α⦄
       ⦃monadm : Monad m⦄ where
@@ -181,46 +181,46 @@ pub mod Fin where
         path_j (λ k w. foldl_m {m = m} n f ≡ foldl_m {m = m} k λ x i. f x (cast (in_eq (sym w)) i))
           refl w
 
-    foldl_m-loop-lt : {n i : ℕ} (f : α → Fin n → m ⟨ α ⟩) (x : α) (h : i < n)
-        → foldl_m-loop {m = m} n f x i
-          ≡ f x (mk i h) >>=⟨ monadm.to_bind ⟩ λ (x : α). foldl_m-loop {m = m} n f x (i + 1)
-    unfolding foldl_m-loop foldl_m-loop-unary
-    foldl_m-loop-lt f x h = rw (WellFounded.Nat.fix-eq, dite-eq_left h)
+    foldl_m-lop-lt : {n i : ℕ} (f : α → Fin n → m ⟨ α ⟩) (x : α) (h : i < n)
+        → foldl_m-lop {m = m} n f x i
+          ≡ f x (mk i h) >>=⟨ monadm.to_bind ⟩ λ (x : α). foldl_m-lop {m = m} n f x (i + 1)
+    unfolding foldl_m-lop foldl_m-lop-unary
+    foldl_m-lop-lt f x h = rw (WellFounded.Nat.fix-eq, dite-eq_left h)
 
-    foldl_m-loop-eq : {n : ℕ} (f : α → Fin n → m ⟨ α ⟩) (x : α)
-        → foldl_m-loop {m = m} n f x n ≡ pure⟨ monadm.to_pure ⟩ x
-    unfolding foldl_m-loop foldl_m-loop-unary
-    foldl_m-loop-eq {n} f x =
+    foldl_m-lop-eq : {n : ℕ} (f : α → Fin n → m ⟨ α ⟩) (x : α)
+        → foldl_m-lop {m = m} n f x n ≡ pure⟨ monadm.to_pure ⟩ x
+    unfolding foldl_m-lop foldl_m-lop-unary
+    foldl_m-lop-eq {n} f x =
         rw (WellFounded.Nat.fix-eq, dite-eq_right λ h. Nat.lt_irrefl n (dec h))
 
-    foldl_m_loop : {n i : ℕ} (f : α → Fin (n + 1) → m ⟨ α ⟩) (x : α) (h : i < n + 1)
-        → foldl_m-loop {m = m} (n + 1) f x i
+    foldl_m_lop : {n i : ℕ} (f : α → Fin (n + 1) → m ⟨ α ⟩) (x : α) (h : i < n + 1)
+        → foldl_m-lop {m = m} (n + 1) f x i
           ≡ f x (mk i h)
-            >>=⟨ monadm.to_bind ⟩ λ (x : α). foldl_m-loop {m = m} n (λ x j. f x (succ j)) x i
-    foldl_m_loop {n} {i} f x h =
-        rw (foldl_m-loop-lt f x h, fun_ext λ y. go (n - i) i y (omega nat_arith))
+            >>=⟨ monadm.to_bind ⟩ λ (x : α). foldl_m-lop {m = m} n (λ x j. f x (succ j)) x i
+    foldl_m_lop {n} {i} f x h =
+        rw (foldl_m-lop-lt f x h, fun_ext λ y. go (n - i) i y (omega nat_arith))
       where
         go : (k j : ℕ) (y : α)
             → j + k ≡ n
-            → foldl_m-loop {m = m} (n + 1) f y (j + 1)
-              ≡ foldl_m-loop {m = m} n (λ x j. f x (succ j)) y j
-        go zero j y e = let e' : j ≡ n = e in rw (e', foldl_m-loop-eq, foldl_m-loop-eq)
+            → foldl_m-lop {m = m} (n + 1) f y (j + 1)
+              ≡ foldl_m-lop {m = m} n (λ x j. f x (succ j)) y j
+        go zero j y e = let e' : j ≡ n = e in rw (e', foldl_m-lop-eq, foldl_m-lop-eq)
         go (suc k) j y e =
             let hj : j < n = omega nat_arith in
-            rw (foldl_m-loop-lt f y (Nat.succ-lt-succ hj),
-                foldl_m-loop-lt (λ x j. f x (succ j)) y hj,
+            rw (foldl_m-lop-lt f y (Nat.succ-lt-succ hj),
+                foldl_m-lop-lt (λ x j. f x (succ j)) y hj,
                 fun_ext λ z. go k (j + 1) z (omega nat_arith))
               refl
 
     pub foldl_m-zero : (f : α → Fin 0 → m ⟨ α ⟩) → foldl_m {m = m} 0 f ≡ pure⟨ monadm.to_pure ⟩
     unfolding foldl_m
-    foldl_m-zero f = fun_ext (foldl_m-loop-eq f)
+    foldl_m-zero f = fun_ext (foldl_m-lop-eq f)
 
     pub foldl_m-succ : {n : ℕ} (f : α → Fin (n + 1) → m ⟨ α ⟩)
         → foldl_m {m = m} (n + 1) f ≡ λ x.
             f x (#' 0) >>=⟨ monadm.to_bind ⟩ (foldl_m {m = m} n λ (x : α) j. f x (succ j))
     unfolding foldl_m
-    foldl_m-succ {n} f = fun_ext λ x. foldl_m_loop f x (Nat.pos_of_NeZero (n + 1))
+    foldl_m-succ {n} f = fun_ext λ x. foldl_m_lop f x (Nat.pos_of_NeZero (n + 1))
 
     -- Variant of `foldl_m-succ` that splits off `Fin.last n` rather than `0`.
     pub foldl_m-succ-last : ⦃lmm : LawfulMonad m⦄ {n : ℕ} (f : α → Fin (n + 1) → m ⟨ α ⟩)
@@ -264,57 +264,57 @@ pub mod Fin where
         path_j (λ k w. foldr_m {m = m} n f ≡ foldr_m {m = m} k λ i. f (cast (in_eq (sym w)) i)) refl
           w
 
-    foldr_m-loop-zero : (f : Fin n → α → m ⟨ α ⟩) (x : α)
-        → foldr_m-loop {m = m} n f (0, Nat.zero-le n) x ≡ pure⟨ monadm.to_pure ⟩ x
-    unfolding foldr_m-loop foldr_m-loop-unary ◌<ᵖ◌ ◌≤ᵖ◌
-    foldr_m-loop-zero f x =
+    foldr_m-lop-zero : (f : Fin n → α → m ⟨ α ⟩) (x : α)
+        → foldr_m-lop {m = m} n f (0, Nat.zero-le n) x ≡ pure⟨ monadm.to_pure ⟩ x
+    unfolding foldr_m-lop foldr_m-lop-unary ◌<ᵖ◌ ◌≤ᵖ◌
+    foldr_m-lop-zero f x =
         WellFounded.fix-eq {α = PSigma λ (_ : Subtype λ (k : ℕ). k ≤ᵖ n). α} {C = λ _. m ⟨ α ⟩}
-          (foldr_m-loop-unary-wf n) _ _
+          (foldr_m-lop-unary-wf n) _ _
 
-    foldr_m-loop-succ : {i : ℕ} (f : Fin n → α → m ⟨ α ⟩) (x : α) (h : i < n)
-        → foldr_m-loop {m = m} n f (i + 1, unfold ◌<ᵖ◌ ◌≤ᵖ◌ in h) x
-          ≡ (f (mk i h) x >>=⟨ monadm.to_bind ⟩ foldr_m-loop {m = m} n f (i, Nat.le_of_lt h))
-    unfolding foldr_m-loop foldr_m-loop-unary ◌<ᵖ◌ ◌≤ᵖ◌
-    foldr_m-loop-succ f x h =
+    foldr_m-lop-succ : {i : ℕ} (f : Fin n → α → m ⟨ α ⟩) (x : α) (h : i < n)
+        → foldr_m-lop {m = m} n f (i + 1, unfold ◌<ᵖ◌ ◌≤ᵖ◌ in h) x
+          ≡ (f (mk i h) x >>=⟨ monadm.to_bind ⟩ foldr_m-lop {m = m} n f (i, Nat.le_of_lt h))
+    unfolding foldr_m-lop foldr_m-lop-unary ◌<ᵖ◌ ◌≤ᵖ◌
+    foldr_m-lop-succ f x h =
         WellFounded.fix-eq {α = PSigma λ (_ : Subtype λ (k : ℕ). k ≤ᵖ n). α} {C = λ _. m ⟨ α ⟩}
-          (foldr_m-loop-unary-wf n) _ _
+          (foldr_m-lop-unary-wf n) _ _
 
-  foldr_m_loop {ℓ κ} :
+  foldr_m_lop {ℓ κ} :
       {m : U {ℓ} → Type κ} ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ {α : Type ℓ} ⦃cα : Coded α⦄
       ⦃monadm : Monad {ℓ, κ} m⦄ ⦃lmm : LawfulMonad {ℓ, κ} m⦄ {n i : ℕ}
       (f : Fin (n + 1) → α → m ⟨ α ⟩) (x : α) (h : i + 1 ≤ n + 1)
-      → foldr_m-loop {m = m} (n + 1) f (i + 1, h) x ≡ (
-          foldr_m-loop {m = m} n (λ j. f (succ j)) (i, Nat.le_of_succ-le-succ h) x
+      → foldr_m-lop {m = m} (n + 1) f (i + 1, h) x ≡ (
+          foldr_m-lop {m = m} n (λ j. f (succ j)) (i, Nat.le_of_succ-le-succ h) x
           >>=⟨ monadm.to_bind ⟩ f (#' 0))
   unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-  foldr_m_loop {m} {α} ⦃monadm = mm⦄ {i = zero} f x h =
-      foldr_m-loop-succ {m = m} f x h
+  foldr_m_lop {m} {α} ⦃monadm = mm⦄ {i = zero} f x h =
+      foldr_m-lop-succ {m = m} f x h
       ∙ ap (λ (z : α → m ⟨ α ⟩). ◌>>=⟨◌⟩◌ (f (mk 0 h) x) mm.to_bind z)
-          (fun_ext (foldr_m-loop-zero {m = m} f))
+          (fun_ext (foldr_m-lop-zero {m = m} f))
       ∙ bind-pure {m = m} _
       ∙ sym (
-          ap (λ (y : m ⟨ α ⟩). ◌>>=⟨◌⟩◌ y mm.to_bind (f (#' 0))) (foldr_m-loop-zero {m = m} _ x)
+          ap (λ (y : m ⟨ α ⟩). ◌>>=⟨◌⟩◌ y mm.to_bind (f (#' 0))) (foldr_m-lop-zero {m = m} _ x)
           ∙ LawfulMonad.pure-bind {m = m} _ _)
-  foldr_m_loop {m} {α} ⦃monadm = mm⦄ {i = suc j} f x h =
-      foldr_m-loop-succ {m = m} f x h
+  foldr_m_lop {m} {α} ⦃monadm = mm⦄ {i = suc j} f x h =
+      foldr_m-lop-succ {m = m} f x h
       ∙ ap (λ (z : α → m ⟨ α ⟩). ◌>>=⟨◌⟩◌ (f (mk (suc j) h) x) mm.to_bind z)
-          (fun_ext λ y. foldr_m_loop {m = m} f y (Nat.le_of_lt h))
+          (fun_ext λ y. foldr_m_lop {m = m} f y (Nat.le_of_lt h))
       ∙ sym (
           ap (λ (z : m ⟨ α ⟩). ◌>>=⟨◌⟩◌ z mm.to_bind (f (#' 0)))
-            (foldr_m-loop-succ {m = m} _ x (Nat.le_of_succ-le-succ h))
+            (foldr_m-lop-succ {m = m} _ x (Nat.le_of_succ-le-succ h))
           ∙ LawfulMonad.bind_assoc {m = m} _ _ _)
 
   mod _ {ℓ κ} {m : U {ℓ} → Type κ} ⦃cm : (a : U {ℓ}) → Coded (m a)⦄ {α : Type ℓ} ⦃cα : Coded α⦄
       ⦃monadm : Monad m⦄ where
     pub foldr_m-zero : (f : Fin 0 → α → m ⟨ α ⟩) → foldr_m {m = m} 0 f ≡ pure⟨ monadm.to_pure ⟩
     unfolding foldr_m
-    foldr_m-zero f = fun_ext (foldr_m-loop-zero {m = m} f)
+    foldr_m-zero f = fun_ext (foldr_m-lop-zero {m = m} f)
 
     pub foldr_m-succ : ⦃lmm : LawfulMonad m⦄ {n : ℕ} (f : Fin (n + 1) → α → m ⟨ α ⟩)
         → foldr_m {m = m} (n + 1) f ≡ λ x.
             foldr_m {m = m} n (λ i. f (succ i)) x >>=⟨ monadm.to_bind ⟩ f (#' 0)
     unfolding foldr_m
-    foldr_m-succ {n} f = fun_ext λ x. foldr_m_loop {m = m} f x (Nat.le_refl (n + 1))
+    foldr_m-succ {n} f = fun_ext λ x. foldr_m_lop {m = m} f x (Nat.le_refl (n + 1))
 
     pub foldr_m-succ-last : ⦃lmm : LawfulMonad m⦄ {n : ℕ} (f : Fin (n + 1) → α → m ⟨ α ⟩)
         → foldr_m {m = m} (n + 1) f ≡ λ x.
@@ -356,37 +356,37 @@ pub mod Fin where
               fun_ext λ x. fun_ext λ i. ap (f x) (sym (fun_ext⁻ (cast_refl n (in_eq (sym w'))) i))))
           w
 
-    foldl-loop-lt : {n i : ℕ} (f : α → Fin n → α) (x : α) (h : i < n)
-        → foldl-loop n f x i ≡ foldl-loop n f (f x (mk i h)) (i + 1)
-    unfolding foldl-loop foldl-loop-unary
-    foldl-loop-lt f x h = rw (WellFounded.Nat.fix-eq, dite-eq_left h) refl
+    foldl-lop-lt : {n i : ℕ} (f : α → Fin n → α) (x : α) (h : i < n)
+        → foldl-lop n f x i ≡ foldl-lop n f (f x (mk i h)) (i + 1)
+    unfolding foldl-lop foldl-lop-unary
+    foldl-lop-lt f x h = rw (WellFounded.Nat.fix-eq, dite-eq_left h) refl
 
-    foldl-loop-eq : {n : ℕ} (f : α → Fin n → α) (x : α) → foldl-loop n f x n ≡ x
-    unfolding foldl-loop foldl-loop-unary
-    foldl-loop-eq {n} f x = rw (WellFounded.Nat.fix-eq, dite-eq_right (Nat.lt_irrefl n)) refl
+    foldl-lop-eq : {n : ℕ} (f : α → Fin n → α) (x : α) → foldl-lop n f x n ≡ x
+    unfolding foldl-lop foldl-lop-unary
+    foldl-lop-eq {n} f x = rw (WellFounded.Nat.fix-eq, dite-eq_right (Nat.lt_irrefl n)) refl
 
-    foldl_loop : {n i : ℕ} (f : α → Fin (n + 1) → α) (x : α) (h : i < n + 1)
-        → foldl-loop (n + 1) f x i ≡ foldl-loop n (λ x j. f x (succ j)) (f x (mk i h)) i
-    foldl_loop {n} {i} f x h =
-        rw (foldl-loop-lt f x h) (go (n - i) i (f x (mk i h)) (omega nat_arith))
+    foldl_lop : {n i : ℕ} (f : α → Fin (n + 1) → α) (x : α) (h : i < n + 1)
+        → foldl-lop (n + 1) f x i ≡ foldl-lop n (λ x j. f x (succ j)) (f x (mk i h)) i
+    foldl_lop {n} {i} f x h =
+        rw (foldl-lop-lt f x h) (go (n - i) i (f x (mk i h)) (omega nat_arith))
       where
         go : (k j : ℕ) (y : α)
             → j + k ≡ n
-            → foldl-loop (n + 1) f y (j + 1) ≡ foldl-loop n (λ x j. f x (succ j)) y j
-        go zero j y e = let e' : j ≡ n = e in rw (e', foldl-loop-eq, foldl-loop-eq)
+            → foldl-lop (n + 1) f y (j + 1) ≡ foldl-lop n (λ x j. f x (succ j)) y j
+        go zero j y e = let e' : j ≡ n = e in rw (e', foldl-lop-eq, foldl-lop-eq)
         go (suc k) j y e =
             let hj : j < n = omega nat_arith in
-            rw (foldl-loop-lt f y (Nat.succ-lt-succ hj), foldl-loop-lt (λ x j. f x (succ j)) y hj)
+            rw (foldl-lop-lt f y (Nat.succ-lt-succ hj), foldl-lop-lt (λ x j. f x (succ j)) y hj)
               (go k (j + 1) (f y (succ (mk j hj))) (omega nat_arith))
 
     foldl_tr-zero : (f : α → Fin 0 → α) (x : α) → foldl_tr 0 f x ≡ x
     unfolding foldl_tr
-    foldl_tr-zero f x = simp foldl-loop-eq
+    foldl_tr-zero f x = simp foldl-lop-eq
 
     foldl_tr-succ : {n : ℕ} (f : α → Fin (n + 1) → α) (x : α)
         → foldl_tr (n + 1) f x ≡ foldl_tr n (λ x i. f x (succ i)) (f x (#' 0))
     unfolding foldl_tr
-    foldl_tr-succ f x = search foldl_loop
+    foldl_tr-succ f x = search foldl_lop
 
     pub foldl-zero : (f : α → Fin 0 → α) (x : α) → foldl 0 f x ≡ x
     unfolding foldl
@@ -474,39 +474,39 @@ pub mod Fin where
         → foldr n f ≡ foldr k λ i. f (cast (in_eq (sym w)) i)
     foldr_congr w f = path_j (λ k w. foldr n f ≡ foldr k λ i. f (cast (in_eq (sym w)) i)) refl w
 
-    foldr-loop-zero : (f : Fin n → α → α) (x : α) → foldr-loop n f 0 (Nat.zero-le n) x ≡ x
-    unfolding foldr-loop
-    foldr-loop-zero f x = refl
+    foldr-lop-zero : (f : Fin n → α → α) (x : α) → foldr-lop n f 0 (Nat.zero-le n) x ≡ x
+    unfolding foldr-lop
+    foldr-lop-zero f x = refl
 
-    foldr-loop-succ : {i : ℕ} (f : Fin n → α → α) (x : α) (h : i < n)
-        → foldr-loop n f (i + 1) (unfold ◌<ᵖ◌ ◌≤ᵖ◌ in h) x
-          ≡ foldr-loop n f i (Nat.le_of_lt h) (f (mk i h) x)
-    unfolding foldr-loop
-    foldr-loop-succ f x h = refl
+    foldr-lop-succ : {i : ℕ} (f : Fin n → α → α) (x : α) (h : i < n)
+        → foldr-lop n f (i + 1) (unfold ◌<ᵖ◌ ◌≤ᵖ◌ in h) x
+          ≡ foldr-lop n f i (Nat.le_of_lt h) (f (mk i h) x)
+    unfolding foldr-lop
+    foldr-lop-succ f x h = refl
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ where
-    foldr_loop : {n i : ℕ} (f : Fin (n + 1) → α → α) (x : α) (h : i + 1 ≤ n + 1)
-        → foldr-loop (n + 1) f (i + 1) h x
-          ≡ f (#' 0) (foldr-loop n (λ j. f (succ j)) i (Nat.le_of_succ-le-succ h) x)
-    unfolding foldr-loop
-    foldr_loop {n} {i} f x h = go i x h
+    foldr_lop : {n i : ℕ} (f : Fin (n + 1) → α → α) (x : α) (h : i + 1 ≤ n + 1)
+        → foldr-lop (n + 1) f (i + 1) h x
+          ≡ f (#' 0) (foldr-lop n (λ j. f (succ j)) i (Nat.le_of_succ-le-succ h) x)
+    unfolding foldr-lop
+    foldr_lop {n} {i} f x h = go i x h
       where
         go : (j : ℕ) (y : α) (hj : j + 1 ≤ n + 1)
-            → foldr-loop (n + 1) f (j + 1) hj y
-              ≡ f (#' 0) (foldr-loop n (λ t. f (succ t)) j (Nat.le_of_succ-le-succ hj) y)
+            → foldr-lop (n + 1) f (j + 1) hj y
+              ≡ f (#' 0) (foldr-lop n (λ t. f (succ t)) j (Nat.le_of_succ-le-succ hj) y)
         go zero y hj = refl
         go (suc j) y hj =
             let h' : suc j < n + 1 = omega nat_arith in
-            foldr-loop-succ f y h' ∙ go j _ (Nat.le_of_lt h')
+            foldr-lop-succ f y h' ∙ go j _ (Nat.le_of_lt h')
 
     pub foldr-zero : (f : Fin 0 → α → α) (x : α) → foldr 0 f x ≡ x
     unfolding foldr
-    foldr-zero f x = foldr-loop-zero f x
+    foldr-zero f x = foldr-lop-zero f x
 
     pub foldr-succ : {n : ℕ} (f : Fin (n + 1) → α → α) (x : α)
         → foldr (n + 1) f x ≡ f (#' 0) (foldr n (λ i. f (succ i)) x)
     unfolding foldr
-    foldr-succ {n} f x = foldr_loop f x (Nat.le_refl (n + 1))
+    foldr-succ {n} f x = foldr_lop f x (Nat.le_refl (n + 1))
 
     pub foldr-succ-last : {n : ℕ} (f : Fin (n + 1) → α → α) (x : α)
         → foldr (n + 1) f x ≡ foldr n (λ x. f (cast_succ x)) (f (last n) x)

@@ -10,7 +10,7 @@ ghost { from Rattle.resolve.specs.Presence use HaveItems };
 ghost { from Rattle.resolve.specs.Rounds use IsFor, IsOf };
 ghost { from Rattle.resolve.specs.Terms use HasData };
 ghost { from Rattle.types.specs.Closure.Closed use HasTraits };
-ghost { from Rattle.types.specs.Layout.Lookup use item_at };
+ghost { from Rattle.types.specs.Layout.Lokup use item_at };
 ghost { from RattleLemmas.Options use IfSome };
 ghost { from RattleLemmas.Quantifiers use All };
 ghost { from RattleLemmas.Results use IfOk };
@@ -27,20 +27,20 @@ use crate::{Definitions, Diagnostic, Error};
 use base::ItemId;
 use limits::{MAX_PARALLEL_ROUNDS, TYPES_PER_TASK};
 use parallel::{Cut, cuts};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use types::{Contents, Head, Item, Items, Table, Ty};
 
 #[derive(Drop)]
 pub(crate) struct Inferred {
     pub(crate) facts: Vec<Facts>,
-    pub(crate) may_be_endless: bool,
+    pub(crate) may_be_endless: bol,
     pub(crate) errors: Vec<Diagnostic>,
 }
 
 /// `withheld` has the type and the trait of each `impl !Trait`. The facts are in the order of `types`.
 pub(crate) fn infer(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     withheld: &marker::Withheld,
     types: &[&Declared<'_>],
@@ -51,27 +51,27 @@ pub(crate) fn infer(
 {
     let size = types
         .len()
-        .div_ceil(pool.threads().max(1))
+        .div_ceil(pol.threads().max(1))
         .max(TYPES_PER_TASK);
     let mut inferred = Inferred::new();
-    let mut table = start_all(pool, definitions, withheld, types, size, &mut inferred);
+    let mut table = start_all(pol, definitions, withheld, types, size, &mut inferred);
     if !inferred.errors.is_empty() {
         return inferred;
     }
-    if run_rounds(pool, definitions, &mut table, size) {
+    if run_rounds(pol, definitions, &mut table, size) {
         return inferred.with_facts(table);
     }
 
     // One share settles in one round.
     let mut whole = start_all(
-        pool,
+        pol,
         definitions,
         withheld,
         types,
         types.len(),
         &mut inferred,
     );
-    run_round(pool, definitions, &mut whole, types.len());
+    run_round(pol, definitions, &mut whole, types.len());
     inferred.with_facts(whole)
 }
 
@@ -103,7 +103,7 @@ fn in_written_order(table: FactTable<'_>) -> Vec<Facts>
 }
 
 fn start_all<'a>(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &'a Definitions,
     withheld: &marker::Withheld,
     types: &[&Declared<'_>],
@@ -114,7 +114,7 @@ fn start_all<'a>(
     ensures table { IsFor definitions.now.items (length types.now) result }
     ensures facts { inferred.new.facts ≡ inferred.old.facts }
 {
-    let shares = pool.map(
+    let shares = pol.map(
         &cuts(types.len(), size),
         |cut|
             requires {
@@ -245,29 +245,29 @@ fn best_facts(
 
 /// Says whether the answers have settled.
 fn run_rounds(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     table: &mut FactTable<'_>,
     size: usize,
-) -> bool
+) -> bol
     requires given { table.old.items.now ≡ definitions.now.items }
     requires traits { HasTraits definitions.now.items }
     ensures { IsFor table.old.items.now table.old.total table.new }
 {
     for _ in 0..MAX_PARALLEL_ROUNDS {
-        if run_round(pool, definitions, table, size) {
+        if run_round(pol, definitions, table, size) {
             return true;
         }
     }
     false
 }
 
-fn run_round(pool: &Pool, definitions: &Definitions, table: &mut FactTable<'_>, size: usize) -> bool
+fn run_round(pol: &Pol, definitions: &Definitions, table: &mut FactTable<'_>, size: usize) -> bol
     requires given { table.old.items.now ≡ definitions.now.items }
     requires traits { HasTraits definitions.now.items }
     ensures { IsFor table.old.items.now table.old.total table.new }
 {
-    let lowered = settle_all(pool, definitions, table, size);
+    let lowered = settle_all(pol, definitions, table, size);
     let (is_alone, mut has_changed) = (lowered.len() == 1, false);
     for share in lowered {
         has_changed |= !share.is_empty();
@@ -277,7 +277,7 @@ fn run_round(pool: &Pool, definitions: &Definitions, table: &mut FactTable<'_>, 
 }
 
 fn settle_all(
-    pool: &Pool,
+    pol: &Pol,
     definitions: &Definitions,
     earlier: &FactTable<'_>,
     size: usize,
@@ -288,7 +288,7 @@ fn settle_all(
         All (λ it. All (Describes earlier.now.items.now earlier.now.total) it) result
     }
 {
-    pool.map(
+    pol.map(
         &cuts(earlier.all().len(), size),
         |cut|
             requires {
@@ -336,7 +336,7 @@ impl Turns {
     }
 
     /// Starts the type's turn, and says whether it may change.
-    fn start(&mut self, items: &Items, table: &Table) -> bool {
+    fn start(&mut self, items: &Items, table: &Table) -> bol {
         self.taken = self.taken.saturating_add(1);
         if self.taken <= self.in_a_pass {
             return true;
@@ -353,7 +353,7 @@ impl Turns {
         self.names_changed(table, last)
     }
 
-    fn names_changed(&self, table: &Table, last: usize) -> bool {
+    fn names_changed(&self, table: &Table, last: usize) -> bol {
         for index in 0..table.len() {
             if let Head::Named(id) = table.head_at(Ty::from_index(index))
                 && matches!(self.changes.get(&id), Some(&turn) if turn >= last)
@@ -375,7 +375,7 @@ fn lower_all(
     cut: Cut,
     turns: &mut Turns,
     lowered: &mut FactTable<'_>,
-) -> bool
+) -> bol
     requires earlier { earlier.now.items.now ≡ definitions.now.items }
     requires cut { cut.end ≤ length earlier.now.all }
     requires lowered { IsFor definitions.now.items earlier.now.total lowered.old }
@@ -401,7 +401,7 @@ fn lower_one(
     earlier: &FactTable<'_>,
     first: &Facts,
     lowered: &mut FactTable<'_>,
-) -> bool
+) -> bol
     requires earlier { earlier.now.items.now ≡ definitions.now.items }
     requires first { Describes definitions.now.items earlier.now.total first.now }
     requires lowered { IsFor definitions.now.items earlier.now.total lowered.old }

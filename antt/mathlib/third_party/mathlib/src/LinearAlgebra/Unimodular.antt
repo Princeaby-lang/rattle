@@ -6,8 +6,8 @@
 -- # Unimodular elements and completion to a basis
 --
 -- An element `v` of a module is *unimodular* if some linear functional takes the value `𝟙` at `v`.
--- For a free module this is equivalent to the coordinates of `v` in any basis generating the unit
--- ideal (for M = ℤⁿ: the gcd of the coordinates is 1, i.e. `v` is a *primitive* vector).
+-- For a free module this is equivalent to the cordinates of `v` in any basis generating the unit
+-- ideal (for M = ℤⁿ: the gcd of the cordinates is 1, i.e. `v` is a *primitive* vector).
 --
 -- ## Main definitions
 --
@@ -15,9 +15,9 @@
 --
 -- ## Main results
 --
--- * `Basis.span-repr-eq-range_applyₗ`: the coordinates of `v` in a basis generate the
+-- * `Basis.span-repr-eq-range_applyₗ`: the cordinates of `v` in a basis generate the
 --   ideal of values taken at `v` by the linear functionals;
--- * `Basis.IsUnimodular-iff_span-repr-eq-top`: the coordinate characterization of
+-- * `Basis.IsUnimodular-iff_span-repr-eq-top`: the cordinate characterization of
 --   unimodularity in the free case;
 -- * `Module.IsUnimodular.exists_Basis-zero-eq`: a unimodular vector of a rank-two module can be
 --   completed to a basis;
@@ -33,7 +33,7 @@ from mathlib.Algebra.BigOperators.Finsupp.Basic use map-finsupp_sum
 use mathlib.Algebra.Group.Units.Defs.IsUnit
 from mathlib.Algebra.Module.Equiv.Defs use LinearEquiv-equiv_like-coe
 use mathlib.Algebra.Ring.Hom.Defs.RingHom
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
@@ -50,7 +50,7 @@ use mathlib.Data.Fintype.EquivFin.Fintype
 from mathlib.GroupTheory.GroupAction.Hom use map-smul
 from mathlib.LinearAlgebra.Basis.Defs use Basis, ⟦◌⟧ᵇ
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
-from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChooseBasisIndex-coded
+from mathlib.LinearAlgebra.FreeModule.Basic use Module-Free-ChoseBasisIndex-coded
 from mathlib.LinearAlgebra.InvariantBasisNumber use strong_rank_condition_of_orzech_property
 from mathlib.LinearAlgebra.Matrix.Defs use Matrix, Matrix-coded
 from mathlib.Prelude.Algebra use
@@ -103,7 +103,7 @@ pub mod Basis where
   pub from mathlib.LinearAlgebra.Basis.Defs.Basis use
       linear_combination-repr, map, map_apply, reindex, sum-repr
   pub from mathlib.RingTheory.Flat.FaithfullyFlat.Basic.Basis use span-repr-one-eq-top
-  unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use coord
+  unfoldable pub from mathlib.LinearAlgebra.Basis.Defs.Basis use cord
 mod Finsupp where
   unfoldable pub from mathlib.Algebra.Group.Finsupp.Finsupp use apply_add_hom
   unfoldable pub from mathlib.LinearAlgebra.Finsupp.Defs.Finsupp use lapply
@@ -129,14 +129,14 @@ mod Matrix where
 
 pub mod Module where
   pub from mathlib.LinearAlgebra.Dimension.Finrank.Module use finrank-Subsingleton
-  pub from mathlib.LinearAlgebra.Dimension.Free.Module use finrank-eq-card-ChooseBasisIndex
+  pub from mathlib.LinearAlgebra.Dimension.Free.Module use finrank-eq-card-ChoseBasisIndex
   pub from mathlib.LinearAlgebra.FreeModule.Basic.Module use Free
 
   pub mod Finite where
     pub from mathlib.LinearAlgebra.Dimension.Free.Module.Finite use of_finrank-eq-succ
 
   pub mod Free where
-    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use choose_basis
+    pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use chose_basis
 
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_right, sub
@@ -184,12 +184,12 @@ pub mod Module where
 pub mod Basis where
   mod _ {ℓ κ μ} {R : Type ℓ} ⦃cR : Coded R⦄ ⦃sR : CommSemiring R⦄ {M : Type κ} ⦃cM : Coded M⦄
       ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ {ι : Type μ} ⦃cι : Coded ι⦄ where
-    -- The coordinates of `v` in a basis `b` generate the ideal of values taken at `v` by the linear
+    -- The cordinates of `v` in a basis `b` generate the ideal of values taken at `v` by the linear
     -- functionals on `M`. In particular this ideal does not depend on `b`.
     pub span-repr-eq-range_applyₗ : (b : Basis ι R M) (v : M)
         → Ideal.span (Set.range ⟦ ⟦ b.repr ⟧ v ⟧)
           ≡ LinearMap.range (⟦ LinearMap.applyₗ {R = R} {M = M} {M₂ = R} ⟧ v)
-    unfolding coord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply Finsupp.linear_combination
+    unfolding cord DFunLike.coe Finsupp.apply_add_hom Finsupp.lapply Finsupp.linear_combination
         Finsupp.lsum LinearMap.applyₗ LinearMap.range LinearMap.smul_right Nat.Subtype.denumerable
         Nat.pow Nat.pred Nat.shift_right Nat.sub Set Set.Subsetᵖ Set.range SetLike.coe
         Submodule.copy ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -201,7 +201,7 @@ pub mod Basis where
             dec (
               in_all₂ λ a e.
                 obtain (out_ex e) λ i h.
-                  subst (λ (a : R). El (a ∈ᵖ ⟦ S ⟧)) (out_eq h) (in_ex (coord b i) in_refl))))
+                  subst (λ (a : R). El (a ∈ᵖ ⟦ S ⟧)) (out_eq h) (in_ex (cord b i) in_refl))))
           (dec (
             in_all₂ λ x e. obtain (out_ex e) λ f h.
               subst (λ (x : R). El (x ∈ᵖ I)) (out_eq h)
@@ -215,8 +215,8 @@ pub mod Basis where
                         Ideal.mul-mem_right (⟦ f ⟧ (⟦ b ⟧ᵇ i)) I ⦃tsI = Ideal.comm_is_two_sided I⦄
                           Ideal.mem-span-range_self)))))
 
-    -- Coordinate characterization of unimodularity in the free case: given a basis `b`, the
-    -- coordinates of `v` generate the unit ideal iff `v` is unimodular.
+    -- Cordinate characterization of unimodularity in the free case: given a basis `b`, the
+    -- cordinates of `v` generate the unit ideal iff `v` is unimodular.
     pub IsUnimodular-iff_span-repr-eq-top : {b : Basis ι R M} {v : M}
         → Module.IsUnimodular R v ↔ Ideal.span (Set.range ⟦ ⟦ b.repr ⟧ v ⟧) ≡ ⊤
     IsUnimodular-iff_span-repr-eq-top {b} {v} = Iff.trans Module.IsUnimodular.iff (
@@ -233,7 +233,7 @@ pub mod Module where
         ⦃ntA : Nontrivial A⦄ ⦃algRA : Algebra R A⦄ ⦃freeRA : Free R A⦄
         → IsUnimodular R {M = A} 𝟙
     IsUnimodular-one {R} {A} =
-        (Basis.IsUnimodular-iff_span-repr-eq-top {b = choose_basis R A}).1
+        (Basis.IsUnimodular-iff_span-repr-eq-top {b = chose_basis R A}).1
           (Basis.span-repr-one-eq-top _)
 
   pub mod IsUnimodular where
@@ -249,9 +249,9 @@ pub mod Module where
         let instance fM = Finite.of_finrank-eq-succ hM in
         obtain («unfold» hv) (
           fin (
-            Basis.reindex (Free.choose_basis R M) (
+            Basis.reindex (Free.chose_basis R M) (
               Fintype.equiv_fin_of_card_eq ⦃ftα = _⦄
-                (in_eq (sym (finrank-eq-card-ChooseBasisIndex R M) ∙ hM)))))
+                (in_eq (sym (finrank-eq-card-ChoseBasisIndex R M) ∙ hM)))))
       where
         natne : Path ℕ 1 2 → ⊥
         natne e = omega nat_arith

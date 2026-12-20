@@ -14,9 +14,9 @@ from Rattle.flat.specs.Passes.Merging use adds, begins, combines, inserts
 from Rattle.flat.specs.Passes.Recalling use here
 from Rattle.flat.specs.Recalling use flag_in
 from Rattle.flat.specs.View use program_of
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from native.List use length, length-append
-from std.Bool use true
+from std.Bol use true
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
@@ -45,11 +45,11 @@ improve-recall-merge-impl-Merger-merge-returns-clause-found known =
         (sym known.item_if_any.ensures.value ∙ known.if-not-item_if_any.is) known.requires.1.0 in
     rw known.end-b (all.1, all.2)
 
-pub improve-recall-merge-aim_all-loop-position-preserved :
-    goal.improve-recall-merge-aim_all-loop-position-preserved-goal
-improve-recall-merge-aim_all-loop-position-preserved known =
-    let so_far = known.loop-position.invariant.holds in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub improve-recall-merge-aim_all-lop-position-preserved :
+    goal.improve-recall-merge-aim_all-lop-position-preserved-goal
+improve-recall-merge-aim_all-lop-position-preserved known =
+    let so_far = known.lop-position.invariant.holds in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
@@ -58,17 +58,17 @@ improve-recall-merge-aim_all-loop-position-preserved known =
             known.aim.ensures.size ∙ so_far.1);
     })
 
-pub improve-recall-merge-mark_all-loop-position-preserved :
-    goal.improve-recall-merge-mark_all-loop-position-preserved-goal
-improve-recall-merge-mark_all-loop-position-preserved known =
-    let so_far = known.loop-position.invariant.holds in
+pub improve-recall-merge-mark_all-lop-position-preserved :
+    goal.improve-recall-merge-mark_all-lop-position-preserved-goal
+improve-recall-merge-mark_all-lop-position-preserved known =
+    let so_far = known.lop-position.invariant.holds in
     let marked = rw known.op-op.ensures.value at known.mark-is_kept.ensures.value in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = (rw (marked.0, length-append, so_far.0),
           λ kept.
-            let before : known.loop-position.are_kept ≡ true = grind_qf in
+            let before : known.lop-position.are_kept ≡ true = grind_qf in
             let now : known.mark-is_kept.result ≡ true = grind_qf in
             marks_next (program_of known.args.b.now) _ _ _ _ _ _ so_far.0 (rw now at marked)
               (so_far.1 before));
@@ -76,9 +76,9 @@ improve-recall-merge-mark_all-loop-position-preserved known =
 
 pub improve-recall-merge-mark_all-returns : goal.improve-recall-merge-mark_all-returns-goal
 improve-recall-merge-mark_all-returns known = λ kept.
-    let so_far = known.loop-position.invariant in
-    let all : known.loop-position.position ≡ length known.args.b.now.ops =
-      omega only (so_far.stays omega, known.loop-position-test.is, known.position.ensures.value) in
+    let so_far = known.lop-position.invariant in
+    let all : known.lop-position.position ≡ length known.args.b.now.ops =
+      omega only (so_far.stays omega, known.lop-position-test.is, known.position.ensures.value) in
     rw (known.end-values, known.end-variables)
       (are_plain (program_of known.args.b.now) _ _ _ (so_far.holds.0 ∙ all)
         (rw (← all) (so_far.holds.1 (grind_qf only kept))))
@@ -144,10 +144,10 @@ pub improve-recall-merge-join_at-returns-in-Some :
 improve-recall-merge-join_at-returns-in-Some known =
     let (a, b) = are_there known.args.b.now known.args.at known.requires.0 known.requires.1 in
     let op = known.op-op.ensures.value in
-    let (low, piece, moves, room, within) =
+    let (low, piece, moves, rom, within) =
       rw (known.in-Some.is, op) at known.moved_up.ensures.value in
     (combines _ (rw op at (known.is_or.ensures.value known.if-not-is_or.is)) (inl (sym low, refl))
-        moves (room, within),
+        moves (rom, within),
       rw low a, piece)
 
 pub improve-recall-merge-join_at-moved_up-join-requires :
@@ -160,10 +160,10 @@ pub improve-recall-merge-join_at-returns : goal.improve-recall-merge-join_at-ret
 improve-recall-merge-join_at-returns known =
     let (a, b) = are_there known.args.b.now known.args.at known.requires.0 known.requires.1 in
     let op = known.op-op.ensures.value in
-    let (low, piece, moves, room, within) =
+    let (low, piece, moves, rom, within) =
       rw (known.in_ok-join.is, op) at known.moved_up-join.ensures.value in
     (combines _ (rw op at (known.is_or.ensures.value known.if-not-is_or.is)) (inr (refl, sym low))
-        moves (room, within),
+        moves (rom, within),
       rw low b, piece)
 
 pub improve-recall-merge-moved_up-op-requires : goal.improve-recall-merge-moved_up-op-requires-goal

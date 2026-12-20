@@ -68,7 +68,7 @@ theorem feed_of_orLenient {d} {p q : Parser α} {bs x} (h : (p.orLenient d q).fe
   | _ => cases bs <;> cases h
 
 /-- Parsing does not end before these bytes do, unless it rejects them. -/
-def patient : Parser α → List Byte → Bool
+def patient : Parser α → List Byte → Bol
   | _, [] => true
   | q, b :: bs =>
     match q.accepting with

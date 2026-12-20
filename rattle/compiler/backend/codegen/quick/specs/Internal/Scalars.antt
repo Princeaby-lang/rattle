@@ -26,7 +26,7 @@ from Rattle.mir.types use
 use Rattle.o3_tracking.specs.Floats
 from Rattle.o3_tracking.specs.Numbers use provenance_of
 from Rattle.x64_refinement.specs.Internal.Frame use
-    Scalar, a_bool, a_float, an_int, repr_of_scalar, scalar_repr
+    Scalar, a_bol, a_float, an_int, repr_of_scalar, scalar_repr
 from Rattle.x64_refinement.specs.Internal.Value.WholePart use HasWholePart
 from Rattle.x64_refinement.specs.Internal.Value.Words use Represents, scalar_of
 from RattleIeee.Bits use of_bits
@@ -38,25 +38,25 @@ from RattleLanguage.Operators use
 from RattleLanguage.Options use all, only_if, ◌>>=◌
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, is_signed, no_provenance, width
-from RattleLemmas.Widths use of_bool, w64
+from RattleLemmas.Widths use of_bol, w64
 from RattleLemmas.Words use sign_extend
-from native.Bool use eqb, leb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- ## Types
 
-abbrev pub is_bool : Form → Bool
-is_bool Form.Bool = true
-is_bool _ = false
+abbrev pub is_bol : Form → Bol
+is_bol Form.Bol = true
+is_bol _ = false
 
-abbrev pub is_large : Data-Type → Bool
+abbrev pub is_large : Data-Type → Bol
 is_large ty = elim ty.form [ Form.Unsigned ↦ eqb ty.size 8 | _ ↦ false ]
 
 abbrev pub type_for : Scalar → Data-Type
-type_for a_bool = record { form = Form.Bool; size = 1 }
+type_for a_bol = record { form = Form.Bol; size = 1 }
 type_for (an_int ty) = record {
   form = cond (is_signed ty) Form.Signed Form.Unsigned;
   size = width ty / 8;
@@ -80,7 +80,7 @@ IsWordOf = Represents λ _. Unit
 
 -- The low bytes of a value are those of a number.
 pub record Fact : Type 0 where
-  pub is_float : Bool
+  pub is_float : Bol
   pub value : ℕ
   pub width : ℕ
   pub number : ℕ
@@ -104,11 +104,11 @@ fact_for _ = word_is
 abbrev pub subject : Fact → Reading
 subject fact = the_value_as fact.is_float fact.value
 
-abbrev pub is_number : ℕ → Option ℕ → Bool
+abbrev pub is_number : ℕ → Option ℕ → Bol
 is_number n (some m) = eqb m n
 is_number _ none = false
 
-unfoldable pub holds : Program → Placement → (symbol : ℕ → ℕ) → State → Fact → Bool
+unfoldable pub holds : Program → Placement → (symbol : ℕ → ℕ) → State → Fact → Bol
 holds program placement symbol now fact =
     ltb fact.value now.position
     && is_number (fact.number % 256 ^ fact.width)
@@ -151,8 +151,8 @@ IsWordType ty = IsType ty × (is_scalar ty.form ≡ true) × (is_float ty.form �
 abbrev pub IsArithmetic : (code width : ℕ) → Type 0
 IsArithmetic code width = (is_among [ 0x58, 0x59, 0x5C, 0x5E ] code ≡ true) × IsWide width
 
-abbrev pub answer_type : (is_test : Bool) → Data-Type → Data-Type
-answer_type is_test ty = cond is_test (type_for a_bool) ty
+abbrev pub answer_type : (is_test : Bol) → Data-Type → Data-Type
+answer_type is_test ty = cond is_test (type_for a_bol) ty
 
 abbrev pub ordering_type : Data-Type
 ordering_type = type_for (an_int Mir.i8)
@@ -179,7 +179,7 @@ mod _ (ty : Data-Type) where
   in_mode Mode.Wrapping n = some (widened n)
   in_mode _ _ = none
 
-abbrev pub condition_of : BinaryOp → (is_signed : Bool) → ℕ
+abbrev pub condition_of : BinaryOp → (is_signed : Bol) → ℕ
 condition_of BinaryOp.Eq _ = 4
 condition_of BinaryOp.Ne _ = 5
 condition_of BinaryOp.Lt signed = cond signed 12 2
@@ -202,7 +202,7 @@ mod _ (width x y : ℕ) where
   abbrev pub compared : (condition : ℕ) → Option ℕ
   compared condition =
       words_test condition (width_of width) (x % 256 ^ width) (y % 256 ^ width) >>= λ answer.
-      some (of_bool answer)
+      some (of_bol answer)
 
 mod _ (ty : Data-Type) (x y : ℕ) where
   abbrev pub on_words : BinaryOp → Option ℕ
@@ -221,13 +221,13 @@ mod _ (ty : Data-Type) (x y : ℕ) where
   on_words BinaryOp.BitXor = some (combined (span ty) x y BinOp.Xor)
   on_words operator = compared (tested ty) x y (condition_of operator (has_sign ty.form))
 
-abbrev pub wraps_at_most : Mode → Bool
+abbrev pub wraps_at_most : Mode → Bol
 wraps_at_most Mode.Strict = true
 wraps_at_most Mode.Wrapping = true
 wraps_at_most _ = false
 
 -- The code declines the others.
-abbrev pub is_covered : BinaryOp → Bool
+abbrev pub is_covered : BinaryOp → Bol
 is_covered (BinaryOp.Add mode) = wraps_at_most mode
 is_covered (BinaryOp.Sub mode) = wraps_at_most mode
 is_covered (BinaryOp.Mul mode) = wraps_at_most mode
@@ -250,15 +250,15 @@ sign_bit width = cond (eqb width 4) (2 ^ 31) (2 ^ 63)
 abbrev pub two_to_the_63 : (width : ℕ) → ℕ
 two_to_the_63 width = cond (eqb width 8) 0x43E0_0000_0000_0000 0x5F00_0000
 
-abbrev pub is_comparison : BinaryOp → Bool
+abbrev pub is_comparison : BinaryOp → Bol
 is_comparison operator = ltb (condition_of operator false) 16
 
-abbrev pub is_test : UnaryOp → Bool
+abbrev pub is_test : UnaryOp → Bol
 is_test UnaryOp.IsNan = true
 is_test _ = false
 
 -- It gives a float.
-abbrev pub is_arithmetic : BinaryOp → Bool
+abbrev pub is_arithmetic : BinaryOp → Bol
 is_arithmetic (BinaryOp.Add _) = true
 is_arithmetic (BinaryOp.Sub _) = true
 is_arithmetic (BinaryOp.Mul _) = true

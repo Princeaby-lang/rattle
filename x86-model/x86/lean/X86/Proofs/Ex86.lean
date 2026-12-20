@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Bytes
+public import X86.Profs.Bytes
 public import X86.Theory.Theorems
 
 /-! Memory and the reference simulate each other. The reference cannot buffer an MFENCE, so it owes
@@ -11,11 +11,11 @@ start until the agent first steps. -/
 
 @[expose] public section
 namespace X86
-variable {π : Type} [DecidableEq π] {p : Profile} {shared : PAddr → Bool}
+variable {π : Type} [DecidableEq π] {p : Profile} {shared : PAddr → Bol}
 
 namespace Ex86
 
-def Agree (shared : PAddr → Bool) (t u : Contents) : Prop :=
+def Agree (shared : PAddr → Bol) (t u : Contents) : Prop :=
   ∀ a, shared a = true → t.get a = u.get a
 
 theorem written_filter {a} (h : shared a = true) (bytes : Bytes) (b) :
@@ -49,7 +49,7 @@ theorem Agree.holds {t u} (h : Agree shared t u) {bytes : Bytes} (k : u.holds by
 theorem write_append (t : Contents) (x y : Bytes) : t.write (x ++ y) = (t.write x).write y :=
   List.foldl_append
 
-inductive Image (shared : PAddr → Bool) : BufferEntry → Ex86Entry → Prop
+inductive Image (shared : PAddr → Bol) : BufferEntry → Ex86Entry → Prop
   | write {bytes} : Image shared (.write .plain bytes) (.write (bytes.filter (shared ·.1)))
   | stream {bytes} : Image shared (.write .nonTemporal bytes)
     (.nonTemporal (bytes.filter (shared ·.1)))
@@ -76,12 +76,12 @@ theorem Image.passes {e x o y} (h : Image shared e x) (k : Image shared o y)
       BufferEntry.passes_apart ok a (sub _ m) (sub _ m')]
     rfl
   cases h <;> cases k <;> first
-    | exact apart | exact Bool.and_eq_true_iff.2 ⟨(Bool.and_eq_true_iff.1 ok).1, apart⟩ | cases ok
+    | exact apart | exact Bol.and_eq_true_iff.2 ⟨(Bol.and_eq_true_iff.1 ok).1, apart⟩ | cases ok
 
 abbrev mfence : MemEvent := .fence (.buffered .mfence)
 
 /-- A buffer, the buffer that stands for it, and the events still owed. -/
-inductive Tracks (shared : PAddr → Bool) : List BufferEntry → List Ex86Entry → List MemEvent → Prop
+inductive Tracks (shared : PAddr → Bol) : List BufferEntry → List Ex86Entry → List MemEvent → Prop
   | nil : Tracks shared [] [] []
   | held {e x q b o} (image : Image shared e x) (rest : Tracks shared q b o) :
       Tracks shared (e :: q) (x :: b) o
@@ -89,7 +89,7 @@ inductive Tracks (shared : PAddr → Bool) : List BufferEntry → List Ex86Entry
       Tracks shared (.fence .mfence :: q) [] (mfence :: (b.map Ex86Entry.event ++ o))
 
 /-- How the reference answers when `e` leaves and `q` remains. -/
-inductive Left (p : Profile) (shared : PAddr → Bool) (q : List BufferEntry) :
+inductive Left (p : Profile) (shared : PAddr → Bol) (q : List BufferEntry) :
     BufferEntry → List Ex86Entry → List MemEvent → Prop
   | held {e x b c o} (image : Image shared e x) (ready : b.all (x.passes p) = true)
       (rest : Tracks shared q (b ++ c) o) : Left p shared q e (b ++ x :: c) o
@@ -97,7 +97,7 @@ inductive Left (p : Profile) (shared : PAddr → Bool) (q : List BufferEntry) :
       Left p shared q (.fence .mfence) [] (mfence :: (b.map Ex86Entry.event ++ o))
 
 /-- The same once the reference has buffered what it can. -/
-def Lags (shared : PAddr → Bool) (q : List BufferEntry) (b : List Ex86Entry) (o : List MemEvent) :
+def Lags (shared : PAddr → Bol) (q : List BufferEntry) (b : List Ex86Entry) (o : List MemEvent) :
     Prop :=
   ∃ c rest, Tracks shared q (b ++ c) rest ∧ o = c.map Ex86Entry.event ++ rest
 
@@ -159,7 +159,7 @@ theorem Tracks.unfenced {t u} (h : Tracks shared q b o) (free : q.any (·.isFenc
   | nil => exact ⟨rfl, mem⟩
   | held x _ ih =>
     rw [List.flatMap_cons, write_append, x.bytes]
-    exact ih (Bool.or_eq_false_iff.1 free).2 (mem.write _)
+    exact ih (Bol.or_eq_false_iff.1 free).2 (mem.write _)
   | fence => cases free
 
 theorem Tracks.leave {older newer} (h : Tracks shared (older ++ e :: newer) b o)
@@ -170,12 +170,12 @@ theorem Tracks.leave {older newer} (h : Tracks shared (older ++ e :: newer) b o)
     | held x h => exact .held (b := []) x rfl h
     | fence h => exact .fence h
   | cons f older ih =>
-    have ⟨first, ready⟩ := Bool.and_eq_true_iff.1 ready
+    have ⟨first, ready⟩ := Bol.and_eq_true_iff.1 ready
     cases h with
     | held y h =>
       cases ih h ready with
       | held x r h =>
-        exact .held (b := _ :: _) x (Bool.and_eq_true_iff.2 ⟨x.passes y first, r⟩) (.held y h)
+        exact .held (b := _ :: _) x (Bol.and_eq_true_iff.2 ⟨x.passes y first, r⟩) (.held y h)
       | fence => cases y <;> cases first
     | fence => rcases e with ⟨_ | _ | _, _⟩ | _ | _ | _ <;> cases first
 
@@ -184,13 +184,13 @@ abbrev Owed (π : Type) := Table (Agent π) (List MemEvent)
 
 abbrev Queues (π : Type) := Table (Agent π) (List BufferEntry)
 
-structure Sim (shared : PAddr → Bool) (c : Contents) (Q : Queues π) (s : Ex86 π) (owed : Owed π) :
+structure Sim (shared : PAddr → Bol) (c : Contents) (Q : Queues π) (s : Ex86 π) (owed : Owed π) :
     Prop where
   mem : Agree shared s.contents c
   queues : ∀ i, Lags shared (Q.get i) (s.buffer.get i) (owed.get i)
 
 /-- From `s`, the reference pays what it owes and serves `seen`. -/
-def Finishes (p : Profile) (shared : PAddr → Bool) (final : Memory π) (s : Ex86 π) (owed : Owed π)
+def Finishes (p : Profile) (shared : PAddr → Bol) (final : Memory π) (s : Ex86 π) (owed : Owed π)
     (seen : History π) : Prop :=
   ∃ k last, (ex86Memory p).Trace s k last ∧ Agree shared last.contents final.contents ∧
     (∀ i, ∃ late, eventsOf i k ++ late = owed.get i ++ eventsOf i seen ∧
@@ -262,7 +262,7 @@ theorem Sim.drained (h : Sim shared c Q s owed) (d : Q.get i = []) :
   simp_all
 
 /-- What the rest of a run gives, from these contents and buffers. -/
-def Rest (p : Profile) (shared : PAddr → Bool) (final : Memory π) (c : Contents) (Q : Queues π)
+def Rest (p : Profile) (shared : PAddr → Bol) (final : Memory π) (c : Contents) (Q : Queues π)
     (seen : History π) : Prop :=
   ∀ s owed, Sim shared c Q s owed → Finishes p shared final s owed seen
 
@@ -278,7 +278,7 @@ theorem Rest.skip {bytes : Bytes} (out : bytes.outside shared = true)
     (rest : Rest p shared final (c.write bytes) Q seen) : Rest p shared final c Q seen :=
   fun _ _ h => rest _ _ ⟨h.mem.skip out, h.queues⟩
 
-def cut (shared : PAddr → Bool) (h : History π) : History π :=
+def cut (shared : PAddr → Bol) (h : History π) : History π :=
   h.filterMap fun x => (x.2.within shared).map fun e => (x.1, e)
 
 theorem Rest.enqueue (rest : Rest p shared final c (Q.set i (Q.get i ++ [e])) seen) :
@@ -293,7 +293,7 @@ theorem Rest.enqueue (rest : Rest p shared final c (Q.set i (Q.get i ++ [e])) se
   · exact .later (by cases y <;> rfl) (by simpa only [Table.set_get] using rest _ _ (h.set h.mem k))
 
 /-- A load through `q` may give these bytes. -/
-def Sees (shared : PAddr → Bool) (c : Contents) (q : List BufferEntry) (bytes : Bytes) : Prop :=
+def Sees (shared : PAddr → Bol) (c : Contents) (q : List BufferEntry) (bytes : Bytes) : Prop :=
   q.any (·.isFence .mfence) = false ∧ ∀ y ∈ bytes, shared y.1 = true →
     ((q.map BufferEntry.bytes).foldl Contents.write c).get y.1 = y.2
 
@@ -301,7 +301,7 @@ theorem Sees.served {bytes} (step : m.Serve p i (.load bytes) t) :
     Sees shared m.contents (m.buffer.get i) bytes := by
   cases step with
   | load _ ready current =>
-    exact ⟨show m.fenced i = false by simpa using (Bool.and_eq_true_iff.1 ready).1,
+    exact ⟨show m.fenced i = false by simpa using (Bol.and_eq_true_iff.1 ready).1,
       fun y k _ => Contents.holds_iff.1 (m.seenBy_eq i ▸ current :) y k⟩
 
 theorem Rest.load {bytes} (sees : Sees shared c (Q.get i) bytes)
@@ -383,8 +383,8 @@ theorem Rest.nil : Rest p shared final final.contents final.buffer [] := fun s o
 theorem Rest.follows {h} (rest : Rest p shared final m.contents m.buffer (cut shared h)) :
     Ex86Follows p shared m final h := fun s owed trails =>
   have ⟨k, t, a, b, c, d⟩ := rest s (.ofFn owed) ⟨trails.1, fun i => .of_events (trails.2 i)⟩
-  ⟨k, t, fun i => (c i).choose, a, ⟨b, fun i => (c i).choose_spec.2⟩,
-    fun i => (c i).choose_spec.1, d⟩
+  ⟨k, t, fun i => (c i).chose, a, ⟨b, fun i => (c i).chose_spec.2⟩,
+    fun i => (c i).chose_spec.1, d⟩
 
 omit [DecidableEq π] in
 theorem Trails.idle :
@@ -402,7 +402,7 @@ theorem Rest.trace {h} (trace : (x86Memory p).Trace m h t)
   induction trace with
   | nil => exact .nil
   | event step _ ih =>
-    rw [List.all_cons, Bool.and_eq_true] at out
+    rw [List.all_cons, Bol.and_eq_true] at out
     rw [← List.singleton_append, cut, List.filterMap_append]
     exact .serve step out.1 rfl (by rw [others step]; exact ih out.2)
   | silent step _ ih =>
@@ -439,7 +439,7 @@ theorem entry_passes {y} (streams : p.allows .nonTemporalStoresReorder = true)
   refine List.all_eq_true.2 fun z hz => ?_
   have := List.all_eq_true.1 ready z hz
   cases y <;> cases z <;>
-    first | exact Bool.and_eq_true_iff.2 ⟨streams, this⟩ | exact this
+    first | exact Bol.and_eq_true_iff.2 ⟨streams, this⟩ | exact this
 
 theorem Same.set {f} (h : Same m s) (queue : q = b.map entry) :
     Same ⟨c, m.buffer.set i q, f⟩ ⟨c, s.buffer.set i b⟩ := by

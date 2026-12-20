@@ -22,7 +22,7 @@ pub struct Pointer {
     pub local: Local,
     pub ty: TypeId,
     /// It may be pointed into any of the pointers before it.
-    pub may_move: bool,
+    pub may_move: bol,
 }
 
 #[derive(Drop)]
@@ -36,8 +36,8 @@ pub struct Dense {
     pub pointers: Vec<Pointer>,
     /// A flag, and a local that has a value only once the flag is set.
     guarded: Vec<(Local, Local, TypeId)>,
-    /// Whether an exit may go to each enclosing block or loop.
-    targets: Vec<bool>,
+    /// Whether an exit may go to each enclosing block or lop.
+    targets: Vec<bol>,
     /// How rare calls, and each group of statements, are.
     pub call_odds: u32,
     weights: [u32; 4],
@@ -99,8 +99,8 @@ impl Generator {
         for _ in 0..self.random.below(3) {
             let ty = self.common_type();
             let mir_ty = self.ty(ty);
-            let (flag, local) = (self.local(Ty::Bool), self.local(mir_ty));
-            self.set(flag, Rvalue::Operand(Constant(Ty::Bool, 0)));
+            let (flag, local) = (self.local(Ty::Bol), self.local(mir_ty));
+            self.set(flag, Rvalue::Operand(Constant(Ty::Bol, 0)));
             self.dense.guarded.push((flag, local, ty));
         }
 
@@ -195,7 +195,7 @@ impl Generator {
         if ty == Ty::Unit || self.random.one_in(3) {
             return Constant(ty, bits);
         }
-        let bits = if ty == Ty::Bool { 4 * bits } else { bits };
+        let bits = if ty == Ty::Bol { 4 * bits } else { bits };
         let word = self.binary(BitXor, WORD, Copy(self.dense.zero), Constant(WORD, bits));
         self.scalar_from(word, ty)
     }
@@ -269,7 +269,7 @@ impl Generator {
 
     fn dense_test(&mut self) -> Operand {
         if self.random.one_in(4) {
-            return self.input(Ty::Bool);
+            return self.input(Ty::Bol);
         }
         let (integer, format) = (self.common_integer(), self.any_format());
         let ty = self.random.pick(&[
@@ -277,7 +277,7 @@ impl Generator {
             integer,
             integer,
             integer,
-            Ty::Bool,
+            Ty::Bol,
             Ty::MaybeNan(format),
             Ty::Float(format),
         ]);
@@ -289,7 +289,7 @@ impl Generator {
         self.binary(op, ty, left, right)
     }
 
-    /// A number below `count`, which differs from one turn of a loop to the next.
+    /// A number below `count`, which differs from one turn of a lop to the next.
     pub fn varying(&mut self, count: u64) -> Operand {
         let hash = self.dense.hash.expect("the function is dense");
         self.add_to_hash(hash, Copy(self.dense.zero));
@@ -323,7 +323,7 @@ impl Generator {
             }
             6 => self.never_taken(depth),
             7 | 8 => self.use_guarded(),
-            _ => self.dense_loop(depth),
+            _ => self.dense_lop(depth),
         }
     }
 
@@ -341,7 +341,7 @@ impl Generator {
         }
         match self.random.below(4) {
             0 => self.push(Statement::Abort(mir::AbortKind::UserAbort)),
-            1 => self.push(Statement::Loop(mir::Body::empty())),
+            1 => self.push(Statement::Lop(mir::Body::empty())),
             _ => self.push(Statement::Unreachable),
         }
 
@@ -361,7 +361,7 @@ impl Generator {
         }
     }
 
-    /// The value may come from an earlier turn of a loop.
+    /// The value may come from an earlier turn of a lop.
     fn use_guarded(&mut self) {
         if self.dense.guarded.is_empty() {
             return;
@@ -370,7 +370,7 @@ impl Generator {
         if self.random.one_in(2) {
             let value = self.value(ty);
             self.set(local, Rvalue::Operand(value));
-            return self.set(flag, Rvalue::Operand(Constant(Ty::Bool, 1)));
+            return self.set(flag, Rvalue::Operand(Constant(Ty::Bol, 1)));
         }
         self.open();
         self.show(Copy(local), ty);
@@ -407,7 +407,7 @@ impl Generator {
     }
 
     /// Nothing may go round before the test, which is anywhere in the body.
-    fn dense_loop(&mut self, depth: u32) {
+    fn dense_lop(&mut self, depth: u32) {
         let (ty, count) = (self.common_integer(), self.random.below(4) as u64);
         let (left, start) = (self.local(ty), self.dense_constant(ty, count));
         self.set(left, Rvalue::Operand(start));
@@ -433,7 +433,7 @@ impl Generator {
         self.dense.targets.truncate(self.dense.targets.len() - 2);
 
         let body = self.close();
-        self.push(Statement::Loop(body.as_body()));
+        self.push(Statement::Lop(body.as_body()));
         let block = self.close();
         self.push(Statement::Block(block.as_body()));
     }
@@ -441,15 +441,15 @@ impl Generator {
     fn dense_scalar(&mut self) {
         match self.random.below(8) {
             0 => {
-                let (left, right) = (self.dense_test(), self.input(Ty::Bool));
+                let (left, right) = (self.dense_test(), self.input(Ty::Bol));
                 let op = self.random.pick(&[BitAnd, BitOr, BitXor, Eq, Lt]);
                 match self.random.below(4) {
-                    0 => self.assign_scalar(Ty::Bool, Rvalue::Unary(UnaryOp::Not, Ty::Bool, left)),
-                    1 => self.assign_scalar(Ty::Bool, Rvalue::Binary(op, Ty::Bool, left, right)),
-                    2 => self.assign_scalar(Ty::Bool, Rvalue::Operand(left)),
+                    0 => self.assign_scalar(Ty::Bol, Rvalue::Unary(UnaryOp::Not, Ty::Bol, left)),
+                    1 => self.assign_scalar(Ty::Bol, Rvalue::Binary(op, Ty::Bol, left, right)),
+                    2 => self.assign_scalar(Ty::Bol, Rvalue::Operand(left)),
                     _ => {
                         let ty = self.common_integer();
-                        self.assign_scalar(ty, Rvalue::Cast(Ty::Bool, ty, left));
+                        self.assign_scalar(ty, Rvalue::Cast(Ty::Bol, ty, left));
                     }
                 }
             }
@@ -550,11 +550,11 @@ impl Generator {
     /// Every NaN counts as nothing.
     pub fn print_unless_nan(&mut self, value: Operand, format: Format) {
         let is_nan = self.compute(
-            Ty::Bool,
+            Ty::Bol,
             Rvalue::Unary(UnaryOp::IsNan, Ty::MaybeNan(format), value),
         );
         self.open();
-        let float = self.compute(Ty::Float(format), Rvalue::ChooseBits(format, value));
+        let float = self.compute(Ty::Float(format), Rvalue::ChoseBits(format, value));
         self.print_scalar(float, Ty::Float(format));
         let body = self.close();
         self.push(Statement::Cond(is_nan, mir::Body::empty(), body.as_body()));

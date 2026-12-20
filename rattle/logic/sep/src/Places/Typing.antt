@@ -7,26 +7,26 @@ from RattleIntegers.Integer use ℤ
 from RattleLanguage.Bytes use Bytes, number_bytes, overwrite
 from RattleLanguage.Layout use Layout, layout_of, layout_within, shape_by, shape_of
 from RattleLanguage.Layout.Scalars use
-    bool_layout, int_layout, pointer_layout, restricted, unit_layout
+    bol_layout, int_layout, pointer_layout, restricted, unit_layout
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, encode_fields, encode_variant, field_range,
     is_number, tag_of_variant, with_tag
 from RattleLanguage.Options use bind, is_some, only_if, repeat, traverse
-from RattleLanguage.Proofs.Layout use both_true, layout_sound
-from RattleLanguage.Proofs.Options use all_at, bind_found
-from RattleLanguage.Proofs.Value use eq_of_eqb_IntTy
+from RattleLanguage.Profs.Layout use both_true, layout_sound
+from RattleLanguage.Profs.Options use all_at, bind_found
+from RattleLanguage.Profs.Value use eq_of_eqb_IntTy
 from RattleLanguage.Syntax use IntTy, TypeDefinition
 from RattleLanguage.Target use address_space, word_bytes
 from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, array_of, compare_concrete, concrete_type, from_args,
     instance_of, instantiate, same_type, simd_of, variants_of
 from RattleLanguage.Value use
-    Pointer, Value, Values, aggregate, bool, eqb_IntTy, fits, int, next_value, no_provenance,
+    Pointer, Value, Values, aggregate, bol, eqb_IntTy, fits, int, next_value, no_provenance,
     no_values, ptr, to_bits, uninit, unit, width
 from RattleOwnership.Place.Alignments use IsAlignment
 from RattleOwnership.Values use
     AreBytes, FieldValues, HasLayout, HasType, HasVariants, IsPlace, IsValidTarget, IsVariant,
-    bool_type, field_pointer, fields_for, hides_niche, int_type, layout_for, layout_if_any,
+    bol_type, field_pointer, fields_for, hides_niche, int_type, layout_for, layout_if_any,
     non_null_type, offset_in, or_else, raw_pointer_type, shape_for, type_align, type_size,
     unit_type, valid_range
 from RattleSep.Places.Aggregates use
@@ -40,9 +40,9 @@ from RattleSep.Places.Shapes use
     no_niche_aligned
 from RattleSep.Places.Variants use Lawful, deeper, layout_lawful
 from RattleSep.Typing use HaveTypes, field_values
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -51,7 +51,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 pub same_type_itself : (c : Concrete) → same_type c c ≡ true
 same_type_itself c =
     elim (compare_concrete c c)
-      as (λ d. ◌≡◌ {A = Bool} (elim d [ yes _ ↦ true | no _ ↦ false ]) true) [
+      as (λ d. ◌≡◌ {A = Bol} (elim d [ yes _ ↦ true | no _ ↦ false ]) true) [
         | yes _ ↦ refl
         | no differs ↦ absurd (differs refl)
       ]
@@ -59,7 +59,7 @@ same_type_itself c =
 pub same_type_equal : (a b : Concrete) → same_type a b ≡ true → a ≡ b
 same_type_equal a b =
     elim (compare_concrete a b)
-      as (λ d. ◌≡◌ {A = Bool} (elim d [ yes _ ↦ true | no _ ↦ false ]) true → a ≡ b) [
+      as (λ d. ◌≡◌ {A = Bol} (elim d [ yes _ ↦ true | no _ ↦ false ]) true → a ≡ b) [
         | yes e ↦ λ _. e
         | no _ ↦ λ clash. absurd cc
       ]
@@ -143,7 +143,7 @@ mod _ ⦃D : Declarations⦄ where
   -- ---- Values
 
   -- This is the test that the semantics makes.
-  abbrev pub checks_as : Concrete → Value → Bool
+  abbrev pub checks_as : Concrete → Value → Bol
   checks_as c v = is_some (bind (layout_of D c) λ layout. layout.encode 0 v)
 
   pub encoded_by : (c : Concrete) (layout : Layout) (v : Value) (b : Bytes)
@@ -218,8 +218,8 @@ mod _ ⦃D : Declarations⦄ where
   pub unit_typed : HasType unit_type unit
   unit_typed = encoded_by unit_type unit_layout unit _ refl refl
 
-  pub bool_typed : (b : Bool) → HasType bool_type (bool b)
-  bool_typed b = encoded_by bool_type (bool_layout D.target) (bool b) _ refl refl
+  pub bol_typed : (b : Bol) → HasType bol_type (bol b)
+  bol_typed b = encoded_by bol_type (bol_layout D.target) (bol b) _ refl refl
 
   pub int_typed : (ty : IntTy) (n : ℤ) → fits ty n ≡ true → HasType (int_type ty) (int ty n)
   int_typed ty n h =
@@ -262,12 +262,12 @@ mod _ ⦃D : Declarations⦄ where
           | _ ↦ tt
         ])
 
-  pub is_bool : {v : Value} → HasType bool_type v → (b : Bool) × (bool b ≡ v)
-  is_bool {v} h =
-      let P = λ (w : Value) (_ : Bytes). (b : Bool) × ◌≡◌ {A = Value} (bool b) w in
-      if_found (P v) (encodes_as (bool_layout D.target) h refl)
-        (elim v as (λ w. IfAny (P w) ((bool_layout D.target).encode 0 w)) [
-          | bool b ↦ (b, refl)
+  pub is_bol : {v : Value} → HasType bol_type v → (b : Bol) × (bol b ≡ v)
+  is_bol {v} h =
+      let P = λ (w : Value) (_ : Bytes). (b : Bol) × ◌≡◌ {A = Value} (bol b) w in
+      if_found (P v) (encodes_as (bol_layout D.target) h refl)
+        (elim v as (λ w. IfAny (P w) ((bol_layout D.target).encode 0 w)) [
+          | bol b ↦ (b, refl)
           | _ ↦ tt
         ])
 
@@ -344,7 +344,7 @@ mod _ ⦃D : Declarations⦄ where
   unfolding hides_niche valid_range
   defined_as defined _ =
       (ap
-          (λ (o : Option TypeDefinition). elim o as (λ _. Bool) [
+          (λ (o : Option TypeDefinition). elim o as (λ _. Bol) [
             | some d ↦ d.hides_niche
             | none ↦ false
           ])
@@ -380,13 +380,13 @@ mod _ ⦃D : Declarations⦄ where
 
   -- The last argument is `refl`.
   pub the_variant :
-      {c : Concrete} {hides : Bool} {variants : List (List Concrete)} {types : List Concrete}
+      {c : Concrete} {hides : Bol} {variants : List (List Concrete)} {types : List Concrete}
       → HasVariants c hides variants
       → (k : ℕ) → get_elem? variants k ≡ some types
       → IsVariant c hides k types
   the_variant {variants} h k e = record { variants = variants; has_variants = h; found = e }
 
-  pub record Structure (c : Concrete) (hides : Bool) (variants : List (List Concrete))
+  pub record Structure (c : Concrete) (hides : Bol) (variants : List (List Concrete))
       (shape : Shape) : Type 0 where
     pub has_shape : shape_of D c ≡ some shape
     pub has : HasFields shape
@@ -444,7 +444,7 @@ mod _ ⦃D : Declarations⦄ where
                 (aggregate_layout D.target c shape)))
   is_plain _ _ h _ = absurd cc
 
-  pub structure_of : {c : Concrete} {hides : Bool} {variants : List (List Concrete)}
+  pub structure_of : {c : Concrete} {hides : Bol} {variants : List (List Concrete)}
       → HasLayout c
       → HasVariants c hides variants
       → Structure c hides variants (shape_for c)
@@ -477,7 +477,7 @@ mod _ ⦃D : Declarations⦄ where
                 declared.variants_are matches k);
       })
 
-  mod _ {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} (h : HasLayout c)
+  mod _ {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} (h : HasLayout c)
       (variant : IsVariant c hides k types) where
     pub variant_fields :
         (get_elem? (shape_for c).variants k ≡ some (fields_for c k))
@@ -522,7 +522,7 @@ mod _ ⦃D : Declarations⦄ where
         omega only ((field_fits index field is_field).0, offset,
           ap (λ (l : Layout). l.size) (layout_is T field.layout laid_out))
 
-  pub field_place : {c T : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete} {p : Pointer}
+  pub field_place : {c T : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete} {p : Pointer}
       → IsPlace c p
       → IsVariant c hides k types
       → (index : ℕ) → get_elem? types index ≡ some T
@@ -573,7 +573,7 @@ mod _ ⦃D : Declarations⦄ where
       let is_it : is_number k shape.untagged ≡ true = rw e grind_qf in
       (plain, ap (λ b. only_if b plain) is_it)
 
-  pub aggregate_typed : {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete}
+  pub aggregate_typed : {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete}
       → HasLayout c
       → IsVariant c hides k types
       → (values : FieldValues types) → HaveTypes types values
@@ -634,7 +634,7 @@ mod _ ⦃D : Declarations⦄ where
     pub is : aggregate c variant (field_values types values) ≡ v
     pub typed : HaveTypes types values
 
-  pub is_aggregate : {c : Concrete} {hides : Bool} {variants : List (List Concrete)} {v : Value}
+  pub is_aggregate : {c : Concrete} {hides : Bol} {variants : List (List Concrete)} {v : Value}
       → HasVariants c hides variants
       → HasType c v
       → IsAggregateValue c variants v
@@ -697,7 +697,7 @@ mod _ ⦃D : Declarations⦄ where
             if_found (λ _. HaveTypes types values.1) f (typed_fields types fields values.1 m.1))
   typed_fields _ _ _ m = absurd m
 
-  pub fields_typed : {c : Concrete} {hides : Bool} {k : ℕ} {types : List Concrete}
+  pub fields_typed : {c : Concrete} {hides : Bol} {k : ℕ} {types : List Concrete}
       → IsVariant c hides k types
       → (values : FieldValues types) → HasType c (aggregate c k (field_values types values))
       → HaveTypes types values

@@ -56,10 +56,10 @@ pub struct Walk {
     pub result: Regions,
 
     point: Point,
-    is_reachable: bool,
+    is_reachable: bol,
 
     /// By point, whether a flagged drop may run.
-    may_drop: Vec<bool>,
+    may_drop: Vec<bol>,
     openings: Vec<opened::Opening>,
     /// The variable that has the result of the last call that related types.
     chained: Option<Variable>,
@@ -87,9 +87,9 @@ impl Walk {
     pub fn run(
         &mut self,
         context: &Context<'_>,
-        may_drop: &[bool],
-        is_traced: bool,
-        may_reuse: bool,
+        may_drop: &[bol],
+        is_traced: bol,
+        may_reuse: bol,
     )
         requires start { CanStart (body_of context.now) }
         requires drops { IsByPoint (body_of context.now) (length may_drop.now) }
@@ -120,7 +120,7 @@ impl Walk {
     }
 
     /// Nothing in the second check of a body, or while lifetimes are chosen.
-    fn reuse(&self, context: &Context<'_>, shortcuts: Shortcuts, may_reuse: bool) -> Reuse {
+    fn reuse(&self, context: &Context<'_>, shortcuts: Shortcuts, may_reuse: bol) -> Reuse {
         if !may_reuse
             || matches!(shortcuts, Shortcuts::Forbidden)
             || self.relations.unheld.is_tracked
@@ -135,7 +135,7 @@ impl Walk {
     }
 
     /// Whether reused evidence may have changed what is found. An unmet bound may be one that it added.
-    fn doubts_reuse(&mut self, context: &Context<'_>) -> bool
+    fn doubts_reuse(&mut self, context: &Context<'_>) -> bol
         requires { IsWalkOf context.now self.old }
         ensures { GoesOn self.old self.new }
     {
@@ -145,9 +145,9 @@ impl Walk {
                 || !unmet_bounds(&mut self.relations, &context.scope).is_empty())
     }
 
-    /// Whether it left out flows that may matter. The rules for placeholders look at flows one by one, and
+    /// Whether it left out flows that may matter. The rules for placeholders lok at flows one by one, and
     /// an unmet bound is reported at the first flow that shows it. This may decide the projections.
-    fn missed_flows(&mut self, context: &Context<'_>) -> bool
+    fn missed_flows(&mut self, context: &Context<'_>) -> bol
         requires { IsWalkOf context.now self.old }
         ensures { GoesOn self.old self.new }
     {
@@ -160,8 +160,8 @@ impl Walk {
     fn run_with(
         &mut self,
         context: &Context<'_>,
-        may_drop: &[bool],
-        is_traced: bool,
+        may_drop: &[bol],
+        is_traced: bol,
         shortcuts: Shortcuts,
         reuse: Reuse,
     )
@@ -219,8 +219,8 @@ impl Walk {
             let regions = self.signature_type(context, function.declaration(variable).ty);
             if !regions.is_empty() || needs_local(context, &self.summary, variable) {
                 let local = self.add_local(context, variable, regions);
-                let root = self.facts.local(local).root;
-                self.facts.add_access(Action::Write, root);
+                let rot = self.facts.local(local).rot;
+                self.facts.add_access(Action::Write, rot);
             }
         }
         self.step(Control::Next);
@@ -363,9 +363,9 @@ impl Walk {
                 let end = self.open_block();
                 return Some((body, Waiting::Block { end }));
             }
-            Statement::Loop(body) => {
-                let head = self.open_loop();
-                return Some((body, Waiting::Loop { head }));
+            Statement::Lop(body) => {
+                let head = self.open_lop();
+                return Some((body, Waiting::Lop { head }));
             }
             Statement::Await(it, on_cancel) => return self.suspend(context, it, on_cancel),
 
@@ -445,8 +445,8 @@ impl Walk {
         ensures { GoesOn self.old self.new }
     {
         if let Some(local) = self.facts.local_of(variable) {
-            let root = self.facts.local(local).root;
-            self.facts.add_access(Action::Write, root);
+            let rot = self.facts.local(local).rot;
+            self.facts.add_access(Action::Write, rot);
             self.step(Control::Define(local));
         } else if self.is_step_needed() {
             self.step(Control::Next);
@@ -455,7 +455,7 @@ impl Walk {
 
     /// Arithmetic on temporaries leaves nothing to check.
     #[inline]
-    fn is_step_needed(&self) -> bool
+    fn is_step_needed(&self) -> bol
         requires { IsWalk self.now }
     {
         self.facts.has_pending_access()
@@ -527,8 +527,8 @@ impl Walk {
         self.share_sizes();
         let local = self.facts.add_local(source, regions, declaration);
         self.facts.bind(variable, local);
-        let root = self.facts.local(local).root;
-        self.facts.remember(source, root);
+        let rot = self.facts.local(local).rot;
+        self.facts.remember(source, rot);
         // A guard's loan may be on a temporary, or be held by one.
         if context.function.has_freezes() || !is_plain_temporary(context, variable) {
             self.facts.set_innermost(Some(local));
@@ -704,7 +704,7 @@ impl Walk {
 /// A variable whose type has no lifetime is left out, unless a loan may start from it or one of its
 /// parts matters.
 #[inline]
-fn needs_local(context: &Context<'_>, summary: &Summary, variable: Variable) -> bool
+fn needs_local(context: &Context<'_>, summary: &Summary, variable: Variable) -> bol
     requires variable { HasVariable (body_of context.now) variable }
     requires summary { summary.now ≡ count (body_of context.now).table }
 {
@@ -717,7 +717,7 @@ fn needs_local(context: &Context<'_>, summary: &Summary, variable: Variable) -> 
 }
 
 /// Whether the body goes through a pointer in the place, or names a field with a lifetime of its own.
-fn has_checked_part(places: body::RangedPlaces<'_>, summary: &Summary, place: body::Place) -> bool
+fn has_checked_part(places: body::RangedPlaces<'_>, summary: &Summary, place: body::Place) -> bol
     requires place { body.HasPlace (read places.of) place }
     requires summary { summary.now ≡ count (read places.of).table }
 {
@@ -750,7 +750,7 @@ fn projection_of(step: body::Step, parent: Head) -> Projection
 
 /// Whether reading the first parameter's type may make placeholders. It has a closure's own type,
 /// which `ClosureBounds::new` reads after the walk.
-fn may_open_later(context: &Context<'_>) -> bool {
+fn may_open_later(context: &Context<'_>) -> bol {
     let (function, table) = (context.function, context.table());
     if function.parameter_count() == 0 || function.variable_count() == 0 {
         return false;

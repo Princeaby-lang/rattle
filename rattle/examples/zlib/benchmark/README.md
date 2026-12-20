@@ -6,9 +6,9 @@ It needs x86-64 Linux with AVX2, glibc 2.34 or later, `bash`, coreutils, the com
 
 | Variable | Meaning |
 |---|---|
-| `CORES` | The cores to time on, such as `4,12,20`. Choose idle ones that share no cache. The default is `1`. |
+| `CORES` | The cores to time on, such as `4,12,20`. Chose idle ones that share no cache. The default is `1`. |
 | `REPEATS` | How many times everything is timed. The default is 5. |
-| `FILES` | A regular expression, such as `canterbury`, that chooses two or more files to time |
+| `FILES` | A regular expression, such as `canterbury`, that choses two or more files to time |
 | `MIRROR` | The URL of a folder that has each download under its own name |
 | `PROGRAMS` | A folder with our three drivers, built already |
 | `RUN_UNDER` | A command, such as a sandbox, that runs each step after the downloads. Give its full path. |

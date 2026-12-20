@@ -28,8 +28,8 @@ pub enum Alignment {
 pub struct Options {
     pub(super) fill: char,
     pub(super) placing: Placing,
-    pub(super) has_plus: bool,
-    pub(super) is_alternate: bool,
+    pub(super) has_plus: bol,
+    pub(super) is_alternate: bol,
     pub(super) debug_radix: Option<Radix>,
     pub(super) width: Count,
     pub(super) precision: Count,
@@ -62,7 +62,7 @@ pub struct Formatter<'a, W = String> {
     pub(super) options: Options,
     /// How many values that `{:#?}` shows are open.
     pub(super) depth: usize,
-    pub(super) is_at_line_start: bool,
+    pub(super) is_at_line_start: bol,
 }
 
 impl<'a, W> Model for Formatter<'a, W> {
@@ -100,7 +100,7 @@ impl<'a, W> Formatter<'a, W> {
         let Formatter { out: _out, .. } = self;
     }
 
-    pub(super) fn is_plain(&self) -> bool
+    pub(super) fn is_plain(&self) -> bol
         ensures { result ≡ self.now.is_plain }
     {
         let (width, precision) = (self.options.width.get(), self.options.precision.get());
@@ -118,19 +118,19 @@ impl<'a, W> Formatter<'a, W> {
         self.options.placing.alignment()
     }
 
-    pub fn sign_plus(&self) -> bool
+    pub fn sign_plus(&self) -> bol
         ensures { self.now.is_plain ≡ true → result ≡ false }
     {
         self.options.has_plus
     }
 
-    pub fn alternate(&self) -> bool
+    pub fn alternate(&self) -> bol
         ensures { self.now.is_plain ≡ true → result ≡ false }
     {
         self.options.is_alternate
     }
 
-    pub fn sign_aware_zero_pad(&self) -> bool {
+    pub fn sign_aware_zero_pad(&self) -> bol {
         self.options.placing.has_zero()
     }
 
@@ -192,7 +192,7 @@ impl<'a, W> Formatter<'a, W> {
         <W as Takes<A>>::write_pieces(&arguments, self)
     }
 
-    pub(super) fn sign(&self, is_nonnegative: bool) -> &'static str {
+    pub(super) fn sign(&self, is_nonnegative: bol) -> &'static str {
         match (is_nonnegative, self.options.has_plus) {
             (false, _) => "-",
             (true, true) => "+",
@@ -303,7 +303,7 @@ impl<W: Write> Formatter<'_, W> {
     }
 
     /// Writes a number with its sign and its padding. Only `{:#}` shows the prefix.
-    pub fn pad_integral(&mut self, is_nonnegative: bool, prefix: &str, digits: &str) -> Result
+    pub fn pad_integral(&mut self, is_nonnegative: bol, prefix: &str, digits: &str) -> Result
         ensures {
             specs.fmt.Writes W-Write.written W-Write.failed
               (cond is_nonnegative digits.now (specs.decimal.minus ∷ digits.now))
@@ -434,7 +434,7 @@ impl<W: Write> Write for Formatter<'_, W> {
         if self.depth == 0 { self.out.string_for_fmt() } else { None }
     }
 
-    fn joins_pieces(&self) -> bool {
+    fn joins_pieces(&self) -> bol {
         self.depth == 0 && self.out.joins_pieces()
     }
 }

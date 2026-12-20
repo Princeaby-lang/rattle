@@ -4,7 +4,7 @@
 -- A function as operations, where its objects are, and what its numbers stand for.
 
 from Prim.Native.Nat use max, min, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
-from Rattle.flat_ir.types use Kind, Op, Room
+from Rattle.flat_ir.types use Kind, Op, Rom
 from Rattle.o3_interface.specs.Names use
     Action, Atomic, Callee, Names, Place, atomic, atomic_load, compare_swap, fetch_add, in_register,
     in_xmm, on_stack, release_store, swap, thread_offset, to_descriptor, to_pointer, to_symbol
@@ -13,9 +13,9 @@ from Rattle.object.types use
 from Rattle.x64_refinement.specs.Instructions use
     R10, R11, R8, R9, Rax, Rcx, Rdi, Rdx, Rsi, Xmm0, Xmm1, Xmm2, Xmm3, Xmm4, Xmm5, Xmm6, Xmm7
 from RattleLanguage.Options use any
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -23,9 +23,9 @@ from std.Path use ◌≡◌
 
 pub record Program : Type 0 where
   pub ops : List Op
-  pub objects : List Room
+  pub objects : List Rom
   pub symbols : List Symbol
-  pub is_float : (variable : ℕ) → Bool
+  pub is_float : (variable : ℕ) → Bol
   pub stack_parameters : ℕ  -- how many words come on the stack
 
 abbrev pub nothing : Op
@@ -40,37 +40,37 @@ pub record SameHeader (old new : Program) : Type 0 where
   pub symbols : new.symbols ≡ old.symbols
   pub stack_parameters : new.stack_parameters ≡ old.stack_parameters
 
-abbrev pub is_frame_of : (object : ℕ) → Op → Bool
+abbrev pub is_frame_of : (object : ℕ) → Op → Bol
 is_frame_of object op = elim op.kind [ Kind.Frame ↦ eqb op.c object | _ ↦ false ]
 
-abbrev pub object_size : List Room → (object : ℕ) → ℕ
+abbrev pub object_size : List Rom → (object : ℕ) → ℕ
 object_size objects object =
     (get_or objects object (record { size = 0; align = 0; outer = 0 })).size
 
-abbrev pub mentions : Program → (object : ℕ) → Bool
+abbrev pub mentions : Program → (object : ℕ) → Bol
 mentions program object = any (is_frame_of object) program.ops
 
 -- ## Jumps
 
-abbrev pub is_label : (label : ℕ) → Op → Bool
+abbrev pub is_label : (label : ℕ) → Op → Bol
 is_label label op = elim op.kind [ Kind.Label ↦ eqb op.c label | _ ↦ false ]
 
-abbrev pub is_loop : (label : ℕ) → Op → Bool
-is_loop label op = elim op.kind [ Kind.Loop ↦ eqb op.c label | _ ↦ false ]
+abbrev pub is_lop : (label : ℕ) → Op → Bol
+is_lop label op = elim op.kind [ Kind.Lop ↦ eqb op.c label | _ ↦ false ]
 
-abbrev pub is_loop_end : (label : ℕ) → Op → Bool
-is_loop_end label op = elim op.kind [ Kind.EndLoop ↦ eqb op.c label | _ ↦ false ]
+abbrev pub is_lop_end : (label : ℕ) → Op → Bol
+is_lop_end label op = elim op.kind [ Kind.EndLop ↦ eqb op.c label | _ ↦ false ]
 
-abbrev pub is_jump_to : (label : ℕ) → Op → Bool
+abbrev pub is_jump_to : (label : ℕ) → Op → Bol
 is_jump_to label op = elim op.kind [
   | Kind.Jump ↦ eqb op.c label
   | Kind.Branch ↦ eqb op.c label
   | _ ↦ false
 ]
 
--- A jump goes forward to a `Label`, or back to a `Loop`.
-abbrev pub is_target : (from label position : ℕ) → Op → Bool
-is_target from label position op = cond (ltb from position) (is_label label op) (is_loop label op)
+-- A jump goes forward to a `Label`, or back to a `Lop`.
+abbrev pub is_target : (from label position : ℕ) → Op → Bol
+is_target from label position op = cond (ltb from position) (is_label label op) (is_lop label op)
 
 unfoldable pub find_target : (from label position : ℕ) → List Op → Option ℕ
 find_target _ _ _ [] = none
@@ -82,7 +82,7 @@ abbrev pub target : Program → (from label : ℕ) → Option ℕ
 target program from label = find_target from label 0 program.ops
 
 -- The third operand is a value only for these.
-abbrev pub has_third : Kind → Bool
+abbrev pub has_third : Kind → Bol
 has_third Kind.Select = true
 has_third Kind.FloatMulAdd = true
 has_third Kind.DivideLong = true
@@ -100,7 +100,7 @@ third op = cond (has_third op.kind) op.c 0
 abbrev pub key_of : Op → ℕ
 key_of op = cond (eqb op.x 32) (32 + op.d) op.x
 
-abbrev pub reads_a : Kind → Bool
+abbrev pub reads_a : Kind → Bol
 reads_a Kind.Nothing = false
 reads_a Kind.Constant = false
 reads_a Kind.Frame = false
@@ -112,12 +112,12 @@ reads_a Kind.Call = false
 reads_a Kind.Return = false
 reads_a Kind.Unreachable = false
 reads_a Kind.Label = false
-reads_a Kind.Loop = false
-reads_a Kind.EndLoop = false
+reads_a Kind.Lop = false
+reads_a Kind.EndLop = false
 reads_a Kind.Jump = false
 reads_a _ = true
 
-abbrev pub reads_b : Kind → Bool
+abbrev pub reads_b : Kind → Bol
 reads_b Kind.Extend = false
 reads_b Kind.FloatUnary = false
 reads_b Kind.ToFloat = false
@@ -135,14 +135,14 @@ reads_b Kind.Set = false
 reads_b Kind.Outgoing = false
 reads_b kind = reads_a kind
 
-abbrev pub is_among : List ℕ → ℕ → Bool
+abbrev pub is_among : List ℕ → ℕ → Bol
 is_among list number = any (eqb number) list
 
-abbrev pub is_passed_in : (register : ℕ) → Bool
+abbrev pub is_passed_in : (register : ℕ) → Bol
 is_passed_in register =
     is_among [ 0, 1, 2, 6, 7, 8, 9, 10, 11 ] register || leb 16 register && ltb register 24
 
-abbrev pub has_place : Op → Bool
+abbrev pub has_place : Op → Bol
 has_place op = cond (eqb op.x 32) (ltb op.d (2 ^ 28)) (is_passed_in op.x)
 
 -- The sum of the sizes of lanes, in bytes, on which the processor has this operation.
@@ -154,30 +154,30 @@ widths = [ 15, 15, 6, 15, 15, 7, 7, 7, 7, 3, 3, 3, 3, 15, 15, 15, 15, 15, 15, 15
 abbrev pub lane_widths : (code : ℕ) → ℕ
 lane_widths code = cond (leb 64 code) (cond (ltb code 96) 15 0) (get_or widths code 0)
 
-abbrev pub has_lanes : (code width : ℕ) → Bool
+abbrev pub has_lanes : (code width : ℕ) → Bol
 has_lanes code width = is_among [ 1, 2, 4, 8 ] width && eqb (lane_widths code / width % 2) 1
 
-abbrev pub takes_constant : Op → Bool
+abbrev pub takes_constant : Op → Bol
 takes_constant op =
     ltb op.d 256
     && cond (eqb op.x 0) (eqb op.width 4) (
         is_among [ 4, 5 ] op.x && is_among [ 2, 4, 8 ] op.width
         || eqb op.x 7 && is_among [ 2, 4 ] op.width)
 
-abbrev pub is_lane : Op → Bool
+abbrev pub is_lane : Op → Bol
 is_lane op = eqb op.width 8 && leb op.x 1
 
 -- A `SetLane` of sixteen bytes takes them from two vectors or words.
-abbrev pub is_weave : Op → Bool
+abbrev pub is_weave : Op → Bol
 is_weave op =
     eqb op.width 16
     && ltb op.x 16
     && cond (leb (op.x % 4) 1) (is_among [ 1, 2, 4, 8 ] op.d) (eqb (op.x % 4) 2 && ltb op.d 256)
 
-abbrev pub first_is_word : Op → Bool
+abbrev pub first_is_word : Op → Bol
 first_is_word op = eqb (op.x / 4 % 2) 1
 
-abbrev pub second_is_word : Op → Bool
+abbrev pub second_is_word : Op → Bol
 second_is_word op = eqb (op.x / 8) 1
 
 -- The second operand's bytes count from 16.
@@ -186,7 +186,7 @@ woven_from op index =
     cond (eqb (op.x % 4) 2) (op.d / 4 ^ (index / 4) % 4 * 4 + index % 4) (
       index / op.d % 2 * 16 + op.x % 4 * 8 + index / op.d / 2 * op.d + index % op.d)
 
-abbrev pub has_fields : Op → Bool
+abbrev pub has_fields : Op → Bol
 has_fields op = elim op.kind [
   | Kind.Constant ↦ leb op.class 8 && ltb (op.c + 2 ^ 32 * op.d) (256 ^ op.class)
   | Kind.Frame ↦ eqb op.class 8 && leb op.x 1
@@ -227,7 +227,7 @@ has_fields op = elim op.kind [
   | _ ↦ true
 ]
 
-abbrev pub is_valid : Op → Bool
+abbrev pub is_valid : Op → Bol
 is_valid op =
     has_fields op
     && (reads_a op.kind || eqb op.a 0)
@@ -236,16 +236,16 @@ is_valid op =
     && ltb op.d (2 ^ 32)
 
 -- These have no code, and may come between a call and the words that go with it.
-abbrev pub is_static : Kind → Bool
+abbrev pub is_static : Kind → Bol
 is_static Kind.Nothing = true
 is_static Kind.Constant = true
 is_static Kind.Frame = true
 is_static _ = false
 
-abbrev pub is_silent : Op → Bool
+abbrev pub is_silent : Op → Bol
 is_silent op = elim op.kind [ Kind.Set ↦ eqb op.a 0 | kind ↦ is_static kind ]
 
-abbrev pub gives_value : Kind → Bool
+abbrev pub gives_value : Kind → Bol
 gives_value Kind.Store = false
 gives_value Kind.Copy = false
 gives_value Kind.Expose = false
@@ -256,8 +256,8 @@ gives_value Kind.Call = false
 gives_value Kind.Return = false
 gives_value Kind.Unreachable = false
 gives_value Kind.Label = false
-gives_value Kind.Loop = false
-gives_value Kind.EndLoop = false
+gives_value Kind.Lop = false
+gives_value Kind.EndLop = false
 gives_value Kind.Jump = false
 gives_value Kind.Branch = false
 gives_value kind = not (is_static kind)
@@ -281,7 +281,7 @@ mod _ (program : Program) where
       → between < to
       → (is_silent (op_at program between) ≡ true) ⊎ (kind_at between ≡ kind)
 
-  abbrev pub has_true_class : Op → Bool
+  abbrev pub has_true_class : Op → Bol
   has_true_class op =
       let source = (op_at program op.a).class in
       elim op.kind [
@@ -297,12 +297,12 @@ mod _ (program : Program) where
 
   -- Words and floats are where they belong, and a float has 4 or 8 bytes. A vector has 16, and counts as a float. `ANY` is in place of
   -- either.
-  abbrev pub has_right_sides : Op → Bool
+  abbrev pub has_right_sides : Op → Bol
   has_right_sides op =
-      let is = λ (is_float : Bool) (index : ℕ).
+      let is = λ (is_float : Bol) (index : ℕ).
         let is_one = eqb (op_at program index).class 16 in
         eqb index 0 || cond is_float is_one (not is_one) in
-      let gives = λ (is_float : Bool). cond is_float (eqb op.class 16) (leb op.class 8) in
+      let gives = λ (is_float : Bol). cond is_float (eqb op.class 16) (leb op.class 8) in
       let either = eqb (op_at program op.a).class 16 || eqb (op_at program op.b).class 16 in
       let wide = eqb op.width 4 || eqb op.width 8 in
       let whole = eqb op.width 16 in
@@ -344,11 +344,11 @@ mod _ (program : Program) where
   abbrev pub Binds : (position label : ℕ) → Type 0
   Binds position label =
       (is_label label (op_at program position) ≡ true)
-      ⊎ (is_loop label (op_at program position) ≡ true)
+      ⊎ (is_lop label (op_at program position) ≡ true)
 
-  pub record IsLoop (label start end : ℕ) : Type 0 where
-    pub starts : is_loop label (op_at program start) ≡ true
-    pub ends : is_loop_end label (op_at program end) ≡ true
+  pub record IsLop (label start end : ℕ) : Type 0 where
+    pub starts : is_lop label (op_at program start) ≡ true
+    pub ends : is_lop_end label (op_at program end) ≡ true
 
   -- What the passes after the builder take for granted.
   pub record IsShaped : Type 0 where
@@ -394,53 +394,53 @@ mod _ (program : Program) where
     pub jumps_land : (label from : ℕ)
         → is_jump_to label (op_at program from) ≡ true
         → (to : ℕ) × (target program from label ≡ some to)
-    pub loops_have_one_way_in : (outer start end label from to : ℕ)
-        → IsLoop outer start end
+    pub lops_have_one_way_in : (outer start end label from to : ℕ)
+        → IsLop outer start end
         → is_jump_to label (op_at program from) ≡ true
         → is_label label (op_at program to) ≡ true
         → (start < to) × (to < end)
         → start < from
     pub binds_once :
         (label first second : ℕ) → Binds first label → Binds second label → first ≡ second
-    pub loops_end : (label start : ℕ)
-        → is_loop label (op_at program start) ≡ true
-        → (end : ℕ) × IsLoop label start end
+    pub lops_end : (label start : ℕ)
+        → is_lop label (op_at program start) ≡ true
+        → (end : ℕ) × IsLop label start end
     pub ends_once : (label end : ℕ)
-        → is_loop_end label (op_at program end) ≡ true
-        → (start : ℕ) × IsLoop label start end
+        → is_lop_end label (op_at program end) ≡ true
+        → (start : ℕ) × IsLop label start end
           × (start < end)
-          × ((other : ℕ) → is_loop_end label (op_at program other) ≡ true → other ≡ end)
-    pub loops_nest : (outer inner start end inner_start inner_end : ℕ)
-        → IsLoop outer start end
-        → IsLoop inner inner_start inner_end
+          × ((other : ℕ) → is_lop_end label (op_at program other) ≡ true → other ≡ end)
+    pub lops_nest : (outer inner start end inner_start inner_end : ℕ)
+        → IsLop outer start end
+        → IsLop inner inner_start inner_end
         → start < inner_start
         → (end < inner_start) ⊎ (inner_end < end)
     pub jumps_stay_inside : (label start end from : ℕ)
-        → IsLoop label start end
+        → IsLop label start end
         → is_jump_to label (op_at program from) ≡ true
         → (start < from) × (from < end)
     pub jumps_go_forward : (label from to : ℕ)
         → is_jump_to label (op_at program from) ≡ true
         → is_label label (op_at program to) ≡ true
         → from < to
-    pub scopes_come_first : (object : ℕ) (room : Room)
-        → get_elem? program.objects object ≡ some room
-        → (room.outer < object) ⊎ (2 ^ 32 - 3 ≤ room.outer)
-    pub are_aligned : (object : ℕ) (room : Room)
-        → get_elem? program.objects object ≡ some room
-        → (0 < room.align)
-          × (64 % room.align ≡ 0)
-          × (room.size ≤ 2 ^ 25)
-          × (room.outer ≡ 2 ^ 32 - 2 → (room.align ≤ 8) × (room.size % 8 ≡ 0))
+    pub scopes_come_first : (object : ℕ) (rom : Rom)
+        → get_elem? program.objects object ≡ some rom
+        → (rom.outer < object) ⊎ (2 ^ 32 - 3 ≤ rom.outer)
+    pub are_aligned : (object : ℕ) (rom : Rom)
+        → get_elem? program.objects object ≡ some rom
+        → (0 < rom.align)
+          × (64 % rom.align ≡ 0)
+          × (rom.size ≤ 2 ^ 25)
+          × (rom.outer ≡ 2 ^ 32 - 2 → (rom.align ≤ 8) × (rom.size % 8 ≡ 0))
 
 -- ## Objects
 
 -- An object is in the frame's area, or is hidden in that area's shadow.
 pub record Placement : Type 0 where
   pub area : ℕ
-  pub is_hidden : (object : ℕ) → Bool
+  pub is_hidden : (object : ℕ) → Bol
   pub offset : (object : ℕ) → ℕ
-  pub may_call : Bool  -- otherwise no call that returns is ever made
+  pub may_call : Bol  -- otherwise no call that returns is ever made
 
 abbrev pub address_of : Placement → (base object : ℕ) → ℕ
 address_of placement base object =
@@ -458,10 +458,10 @@ shared = 2 ^ 32 - 3
 abbrev pub outermost : ℕ
 outermost = 2 ^ 32 - 1
 
-mod _ (objects : List Room) where
+mod _ (objects : List Rom) where
   pub data Encloses : (outer inner : ℕ) → Type 0 where
     directly :
-        {inner : ℕ} {room : Room} → get_elem? objects inner ≡ some room → Encloses room.outer inner
+        {inner : ℕ} {rom : Rom} → get_elem? objects inner ≡ some rom → Encloses rom.outer inner
     further : {outer middle inner : ℕ}
         → Encloses outer middle
         → Encloses middle inner
@@ -469,41 +469,41 @@ mod _ (objects : List Room) where
 
   mod _ (placement : Placement) where
     -- Even an object with no bytes has an address of its own.
-    abbrev pub end_of : (object : ℕ) → Room → ℕ
-    end_of object room = placement.offset object + max 1 room.size
+    abbrev pub end_of : (object : ℕ) → Rom → ℕ
+    end_of object rom = placement.offset object + max 1 rom.size
 
     pub record IsPlacement : Type 0 where
       pub is_small : placement.area < 2 ^ 31
-      pub aligned : (object : ℕ) (room : Room)
-          → get_elem? objects object ≡ some room
-          → placement.offset object % room.align ≡ 0
+      pub aligned : (object : ℕ) (rom : Rom)
+          → get_elem? objects object ≡ some rom
+          → placement.offset object % rom.align ≡ 0
       -- The frame's area is only aligned to 16.
-      pub narrow : (object : ℕ) (room : Room)
-          → get_elem? objects object ≡ some room
+      pub narrow : (object : ℕ) (rom : Rom)
+          → get_elem? objects object ≡ some rom
           → placement.is_hidden object ≡ false
-          → 16 % room.align ≡ 0
+          → 16 % rom.align ≡ 0
       pub shadowed :
           (object : ℕ) → placement.is_hidden object ≡ true → placement.offset object % 4096 ≡ 0
-      pub inside : (object : ℕ) (room : Room)
-          → get_elem? objects object ≡ some room
-          → end_of object room
+      pub inside : (object : ℕ) (rom : Rom)
+          → get_elem? objects object ≡ some rom
+          → end_of object rom
             ≤ cond
                 (placement.is_hidden object)
                 (2 ^ 15 * (placement.area + cond placement.may_call 0 1))
                 placement.area
-      pub apart : (first second : ℕ) (room other : Room)
-          → get_elem? objects first ≡ some room
+      pub apart : (first second : ℕ) (rom other : Rom)
+          → get_elem? objects first ≡ some rom
           → get_elem? objects second ≡ some other
           → placement.is_hidden first ≡ placement.is_hidden second
-          → Encloses first second ⊎ ((room.outer ≡ lasting) × ¬ (first ≡ second))
-          → (end_of first room ≤ placement.offset second)
+          → Encloses first second ⊎ ((rom.outer ≡ lasting) × ¬ (first ≡ second))
+          → (end_of first rom ≤ placement.offset second)
             ⊎ (end_of second other ≤ placement.offset first)
-      pub aside : (first second : ℕ) (room other : Room)
-          → get_elem? objects first ≡ some room
+      pub aside : (first second : ℕ) (rom other : Rom)
+          → get_elem? objects first ≡ some rom
           → get_elem? objects second ≡ some other
           → placement.is_hidden first ≡ placement.is_hidden second
           → Encloses shared first × Encloses outermost second
-          → (end_of first room ≤ placement.offset second)
+          → (end_of first rom ≤ placement.offset second)
             ⊎ (end_of second other ≤ placement.offset first)
 
 -- ## Where words travel
@@ -540,7 +540,7 @@ barrier = 4
 abbrev pub symbol_call : (symbol stack : ℕ) → ℕ
 symbol_call symbol stack = 1 + 4 * (symbol + 2 ^ 32 * stack)
 
-abbrev pub indirect_call : (has_descriptor : Bool) (stack : ℕ) → ℕ
+abbrev pub indirect_call : (has_descriptor : Bol) (stack : ℕ) → ℕ
 indirect_call has_descriptor stack = 2 + 4 * (cond has_descriptor 1 0 + 2 * stack)
 
 abbrev pub atomic_call : (which width : ℕ) → ℕ

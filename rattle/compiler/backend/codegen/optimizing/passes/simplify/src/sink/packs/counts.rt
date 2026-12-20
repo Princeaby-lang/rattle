@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! In a loop of one store and few turns, the counter's step goes below the store, where `expand`
-//! looks for it.
+//! In a lop of one store and few turns, the counter's step goes below the store, where `expand`
+//! loks for it.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from RattleLemmas.Options use IfSome };
 
 use crate::sink::packs::check::From;
@@ -27,13 +27,13 @@ fn step_of(inst: Inst) -> Option<Reg> {
     }
 }
 
-fn names(addr: Addr, r: Reg) -> bool {
+fn names(addr: Addr, r: Reg) -> bol {
     matches!(addr.base, Base::Reg { reg } if reg.id == r.id)
         || matches!(addr.index, Index::Scaled { reg, .. } if reg.id == r.id)
 }
 
 /// Whether the line is a load or a store that leaves the register alone.
-fn passes(inst: Inst, r: Reg) -> bool {
+fn passes(inst: Inst, r: Reg) -> bol {
     match inst {
         Inst::Load { dst, addr, .. } => dst.id != r.id && !names(addr, r),
         Inst::Store { addr, src, .. } => !same(src, reg(r)) && !names(addr, r),
@@ -41,9 +41,9 @@ fn passes(inst: Inst, r: Reg) -> bool {
     }
 }
 
-/// The rows from the step to the store, if the block is such a loop.
+/// The rows from the step to the store, if the block is such a lop.
 fn early_step(f: &Func, b: usize) -> Option<Run>
-    requires { Good f.now × (b < f.now.nblocks) }
+    requires { God f.now × (b < f.now.nblocks) }
     ensures { IfSome result λ it. (0 < it.len) × (it.first + it.len ≤ f.now.ninsts) }
 {
     let insts = f.blocks[b].insts;
@@ -78,7 +78,7 @@ fn early_step(f: &Func, b: usize) -> Option<Run>
 }
 
 fn put_first_last(f: &Func, out: &mut Func, from: &mut From, rows: Run)
-    requires { Good f.now × Sized out.old × (0 < rows.len) × (rows.first + rows.len ≤ f.now.ninsts) }
+    requires { God f.now × Sized out.old × (0 < rows.len) × (rows.first + rows.len ≤ f.now.ninsts) }
     ensures { Sized out.new }
 {
     let last = rows.first + rows.len - 1;
@@ -90,8 +90,8 @@ fn put_first_last(f: &Func, out: &mut Func, from: &mut From, rows: Run)
     from[last as usize] = rows.first;
 }
 
-pub fn has_one(f: &Func) -> bool
-    requires { Good f.now }
+pub fn has_one(f: &Func) -> bol
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         if early_step(f, b).is_some() {
@@ -103,7 +103,7 @@ pub fn has_one(f: &Func) -> bool
 
 /// `out` is a copy of `f`, row for row.
 pub fn step_late(f: &Func, out: &mut Func, from: &mut From)
-    requires { Good f.now × Sized out.old }
+    requires { God f.now × Sized out.old }
     ensures { Sized out.new }
 {
     for row in 0..f.ninsts {

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What call's proof reads of its steps: arguments, rows and homes, apart from any point of the
+-- What call's prof reads of its steps: arguments, rows and homes, apart from any point of the
 -- walk.
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from Rattle.ids.specs.Rows use rows
@@ -37,19 +37,19 @@ from Rattle.simplify_theory.specs.Uses use All, inputs
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use known, the_word
 from Rattle.walk_theory.specs.Facts use Fact, Names, Stable, within
 from Rattle.walk_theory.specs.Leaves use Passes, Under
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Lemmas.Renames use Said, passes_of
 from Rattle.walk_theory.specs.Lemmas.Walks use all_join
 from Rattle.walk_theory.specs.Renames use on_operand
 from Rattle.walk_theory.specs.Walked use ◌∈◌
 from Rattle.wide_run.specs.Run use Mem
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes as T
 from native.Decide use ℕ_discrete as dec_eq
 from native.List use
     drop, drop-eq-get_or-cons, get_or, get_or-set_same, length, length-drop, length-set,
     length-take, set as set_row, take
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], map, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ◌⊎◌
@@ -57,7 +57,7 @@ from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- scope that widens by registers that nothing is known of
 pub Told-wider :
-    (fs gs : List Fact) (sc sc' : ℕ → Bool) (out out' : Func) (v v' : Values) (t : Table) (d : Dom)
+    (fs gs : List Fact) (sc sc' : ℕ → Bol) (out out' : Func) (v v' : Values) (t : Table) (d : Dom)
     (lb : Label)
     → Told fs sc out v t d lb
     → All Stable gs
@@ -78,7 +78,7 @@ Told-wider fs gs sc sc' out out' v v' t d lb h stable speaks inside G regs stays
             all_join _ gs fs speaks
               (All-map _ _ fs (λ f s r out₁. s r λ q. out₁ (inside r q)) h.knows.speaks);
         stable = all_join _ gs fs stable h.knows.stable;
-        known = λ x s. elim (Bool-cases (sc x)) [
+        known = λ x s. elim (Bol-cases (sc x)) [
           | inl e ↦
               let t₀ : T (sc x) = rw e tt in
               rw (stays x t₀).0 (
@@ -87,13 +87,13 @@ Told-wider fs gs sc sc' out out' v v' t d lb h stable speaks inside G regs stays
           | inr e ↦ λ area ρ ρ' ε m under.
               rw (fresh x s λ q. subst T e q).0 (Meets-any (ρ' x) (under.0.0 x))
         ];
-        written = λ x row s e. elim (Bool-cases (sc x)) [
+        written = λ x row s e. elim (Bol-cases (sc x)) [
           | inl q ↦
               let t₀ : T (sc x) = rw q tt in
               omega (h.knows.written x row t₀ (sym (stays x t₀).1 ∙ e), G.ninsts)
           | inr q ↦ absurd (End-not-Row row (sym (fresh x s λ z. subst T q z).1 ∙ e))
         ];
-        defs = λ x row s e. elim (Bool-cases (sc x)) [
+        defs = λ x row s e. elim (Bol-cases (sc x)) [
           | inl q ↦
               let t₀ : T (sc x) = rw q tt in
               let e₀ = sym (stays x t₀).1 ∙ e in
@@ -128,12 +128,12 @@ map_rows f a b d first (suc n) u v h =
       (ap₂ ◌∷◌ head rest)
 
 -- a register of the scope, or a number
-abbrev pub InScope : (ℕ → Bool) → Operand → Type 0
+abbrev pub InScope : (ℕ → Bol) → Operand → Type 0
 InScope sc (Operand.Reg d) = T (sc d.id)
 InScope sc (Operand.Imm n) = Unit {0}
 
 -- a number that the tables know reads as the register
-pub Resolved-read : (fs : List Fact) (sc : ℕ → Bool) (f : Func) (v : Values) (z o : Operand)
+pub Resolved-read : (fs : List Fact) (sc : ℕ → Bol) (f : Func) (v : Values) (z o : Operand)
     → Knows fs sc f v
     → InScope sc o
     → Resolved z v o
@@ -417,7 +417,7 @@ all_row P (x ∷ xs) (suc k) d h l = all_row P xs k d h.1 omega
 
 -- the rows l₁ of the run read as the source's xs: their names, then what resolve_all made of them
 pub rows_pass :
-    (fs : List Fact) (sc : ℕ → Bool) (f : Func) (v : Values) (n : ℕ → ℕ) (xs l₀ l₁ : List Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (f : Func) (v : Values) (n : ℕ → ℕ) (xs l₀ l₁ : List Operand)
     (a : Run)
     → Knows fs sc f v
     → All (Said n fs) xs
@@ -447,12 +447,12 @@ rows_pass fs sc f v n xs l₀ l₁ a K said has e u u₁ res area ρ ρ' ε m un
 
 -- a row that resolve_all left is in scope where it was
 pub Resolved-scope :
-    (sc : ℕ → Bool) (v : Values) (z o : Operand) → InScope sc o → Resolved z v o → InScope sc z
+    (sc : ℕ → Bol) (v : Values) (z o : Operand) → InScope sc o → Resolved z v o → InScope sc z
 Resolved-scope sc v z (Operand.Imm n) h e = rw e tt
 Resolved-scope sc v z (Operand.Reg d) h e = elim e [ inl q ↦ rw q h | inr q ↦ rw q.0 tt ]
 
 -- so is every row of the run
-pub rows_scope : (sc : ℕ → Bool) (l : List Operand) (first len : ℕ)
+pub rows_scope : (sc : ℕ → Bol) (l : List Operand) (first len : ℕ)
     → first + len ≤ length l
     → ((k : ℕ) → k < len → InScope sc (get_or l (first + k) (Operand.Imm 0)))
     → All (InScope sc) (take len (drop first l))
@@ -466,7 +466,7 @@ rows_scope sc l first (suc n) u h =
         λ k s. let e : suc first + k ≡ first + suc k = omega in rw e (h (suc k) omega) in
     rw (drop-eq-get_or-cons l first (Operand.Imm 0) omega) (head, rest)
 
-pub scope_regs : (sc : ℕ → Bool) (os : List Operand) (r : ℕ)
+pub scope_regs : (sc : ℕ → Bol) (os : List Operand) (r : ℕ)
     → All (InScope sc) os
     → r ∈ operands_regs os
     → T (sc r)

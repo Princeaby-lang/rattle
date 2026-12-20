@@ -8,13 +8,13 @@ from RattleDenotation.Platform use
 from RattleDenotation.Program use Program
 from RattleGuarantees.Calls use calls_of, count
 from RattleGuarantees.Guarantee use Assumptions, IsCorrect, main_call, may_block, usual_assumptions
-from RattleGuarantees.Proofs.Termination use on_fair_runs
+from RattleGuarantees.Profs.Termination use on_fair_runs
 from RattleGuaranteesTests.Endings use on_linux
 from RattleGuaranteesTests.Endless use terminating, untouched
 from RattleIntegers.Integer use negsuc, pos, ℤ
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use
-    Statement, binary, bool, call, constant, copy, function, int, intrinsic, isize, ne, return,
+    Statement, binary, bol, call, constant, copy, function, int, intrinsic, isize, ne, return,
     skip, system_call, u8, ◌⨾◌
 from RattleLanguage.Value use Value
 from RattleLinux.Translation use no_load
@@ -26,13 +26,13 @@ from RattleMachine.Thread use at_node
 from RattleMachine.World use World
 from RattleMachineTests.Build use fn, ◌≔◌
 from RattleMachineTests.Run use
-    ScriptCaller, ScriptThread, at_root, callers_of, move, placement, thread_of
+    ScriptCaller, ScriptThread, at_rot, callers_of, move, placement, thread_of
 from RattleMachineTests.Script use Script, no_scripts, op_script, ret_script, tree_of
 from RattleMemory.Result use Result, assume, done, ◌>>◌
 from RattleTrees.Node use op
-from RattleTrees.Proofs.Tree use root-node
-from native.Bool use leb
-from std.Bool use Bool, false, true, ◌&&◌
+from RattleTrees.Profs.Tree use rot-node
+from native.Bol use leb
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -47,7 +47,7 @@ abbrev with_no_operands : SystemCall
 with_no_operands = record {
   header = λ _. no_load;
   list = λ _ _. no_load;
-  footprint = λ _ _ _. some (record { arguments = []; sent = []; filled = [] });
+  fotprint = λ _ _ _. some (record { arguments = []; sent = []; filled = [] });
   accepts = λ _. true;
   exits = false;
   allows = λ _ _. true;
@@ -55,12 +55,12 @@ with_no_operands = record {
 }
 
 -- fn main() -> u8 { if attempt() == -EINTR { main() } else { 0 } }
--- It recurs, since the tests' runner unrolls a loop only so far.
+-- It recurs, since the tests' runner unrolls a lop only so far.
 abbrev retrying : Program
 retrying =
     record (on_linux [
       (0,
-          fn [] (int u8) [ isize, bool, int u8 ] λ answer is_done status.
+          fn [] (int u8) [ isize, bol, int u8 ] λ answer is_done status.
             answer ≔ intrinsic (system_call "attempt") []
             ⨾ is_done ≔ binary ne isize (copy answer) (constant isize 0xfffffffffffffffc)
             ⨾ Statement.cond (copy is_done) (return (constant (int u8) 0) ⨾ skip) skip
@@ -99,7 +99,7 @@ mod _ (row : SystemCall) (request : SystemRequest) (next : ℤ → Script Value)
           callers),
         trace)
 
-  abbrev interrupting : (filled : List Buffer) (is_allowed : Bool)
+  abbrev interrupting : (filled : List Buffer) (is_allowed : Bol)
       → row.allows trace reply ≡ is_allowed
       → Next (in_the_call filled)
   interrupting [] true allowed =
@@ -107,7 +107,7 @@ mod _ (row : SystemCall) (request : SystemRequest) (next : ℤ → Script Value)
       let later : Point = ((next interrupted, callers), trace ++ [ replied 0 reply ]) in
       some (later,
         λ _.
-          at_root
+          at_rot
             (λ thread. StepBy retrying [ thread_of it.0 ] (world_at it) 0 thread (state_at later)) _
             (callers_of callers)
             (performs (Operations.await_reply (awaiting [])) (λ a. tree_of (next a)) _
@@ -130,12 +130,12 @@ advance ((op_script (inl (Operations.system_call name operands)) next, callers),
     let later : Point = ((waiting, callers), trace ++ [ requested 0 pending.request ]) in
     some (later,
       λ _.
-        at_root
+        at_rot
           (λ thread.
             StepBy retrying [ thread_of it.0 ] (world_at it) 0 (thread_of it.0)
               (running [ thread ] (world_at later)))
           _ (callers_of callers)
-          (at_root
+          (at_rot
             (λ thread. StepBy retrying [ thread_of it.0 ] (world_at it) 0 thread (
               running
                 [ at_node
@@ -218,7 +218,7 @@ it_returns = record usual_assumptions { returns = λ _ _. true }
 endless_retries : ¬ (IsTotalIf it_returns)
 endless_retries correct =
     on_fair_runs correct it_returns refl forever
-      (placement retrying (no_scripts retrying), rw root-node)
+      (placement retrying (no_scripts retrying), rw rot-node)
       (record {
         to_threads = elim [
           | zero ↦ λ now. (now, omega, λ _. (_, refl))
@@ -256,7 +256,7 @@ steps_then_pauses (suc time) (suc cap) run =
 abbrev few_calls : Assumptions
 few_calls = record usual_assumptions { finitely_many = λ _. true }
 
-abbrev is_waiting : Script Value → Bool
+abbrev is_waiting : Script Value → Bol
 is_waiting (op_script (inl (Operations.on_world (Operations.await_reply _))) _) = true
 is_waiting _ = false
 
@@ -276,7 +276,7 @@ blocks_from asked waits correct =
       step = λ time. steps_then_pauses time asked forever;
     } in
     on_fair_runs correct few_calls refl blocked
-      (placement retrying (no_scripts retrying), rw root-node)
+      (placement retrying (no_scripts retrying), rw rot-node)
       (record {
         to_threads = elim [
           | zero ↦ λ now. (now + asked, omega,
@@ -301,7 +301,7 @@ endless_wait : ¬ (IsTotalIf few_calls)
 endless_wait =
     let asked = first_wait 30 0 in
     blocks_from asked (
-      at_root
+      at_rot
         (λ thread.
           is_runnable (may_block few_calls) (running [ thread ] (world_at (after asked start))) 0
           ≡ false)

@@ -62,7 +62,7 @@ impl Scalar {
     }
 }
 
-pub fn less(signed: bool) -> Condition
+pub fn less(signed: bol) -> Condition
     ensures { result ≡ spec.less signed }
 {
     if signed { Less } else { Below }
@@ -246,7 +246,7 @@ impl<'a> Codegen<'a> {
         Ok(())
     }
 
-    fn rotate(&mut self, to_the_left: bool, scalar: Scalar)
+    fn rotate(&mut self, to_the_left: bol, scalar: Scalar)
         ensures { Adds self.old self.new (spec.Rotate to_the_left (scalar_from scalar)) }
     {
         self.emit(Alu(AluOp::And, Rcx, last_bit(scalar)));
@@ -257,7 +257,7 @@ impl<'a> Codegen<'a> {
     /// Shifts `rdx` and `rax` as one number, by `rcx`. The result isn't extended.
     ///
     /// One half moves by the width less `rcx`. That takes two steps, as x86 can't shift by 64.
-    pub fn funnel(&mut self, to_the_left: bool, scalar: Scalar)
+    pub fn funnel(&mut self, to_the_left: bol, scalar: Scalar)
         ensures { Adds self.old self.new (spec.Funnel to_the_left (scalar_from scalar)) }
     {
         if to_the_left {
@@ -288,7 +288,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Turns a comparison's flags into -1, 0 or 1.
-    pub fn ordering(&mut self, signed: bool)
+    pub fn ordering(&mut self, signed: bol)
         ensures { Adds self.old self.new (spec.Ordering signed) }
     {
         self.set(NotEqual);
@@ -297,7 +297,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Computes the word that extends another.
-    pub fn sign_of(&mut self, to: Register, from: Register, signed: bool)
+    pub fn sign_of(&mut self, to: Register, from: Register, signed: bol)
         ensures { Adds self.old self.new (spec.SignOf to from signed) }
     {
         if signed {
@@ -309,7 +309,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Adds `rcx` to `rdx:rax`, or subtracts it.
-    pub fn add_exactly(&mut self, low: AluOp, high: AluOp, signed: bool)
+    pub fn add_exactly(&mut self, low: AluOp, high: AluOp, signed: bol)
         ensures { Adds self.old self.new (spec.AddExactly low high signed) }
     {
         self.sign_of(Rsi, Rcx, signed);
@@ -318,7 +318,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Leaves `rax * rcx` in `rdx:rax`.
-    pub fn exact_product(&mut self, signed: bool)
+    pub fn exact_product(&mut self, signed: bol)
         ensures { Adds self.old self.new (spec.ExactProduct signed) }
     {
         self.emit(Mov(Rdi, Reg(Rax)));
@@ -330,7 +330,7 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    /// A negative factor was read as 2^64 too large.
+    /// A negative factor was read as 2^64 to large.
     fn take_back_sign(&mut self, factor: Register, other: Register)
         ensures { Adds self.old self.new (spec.TakeBackSign factor other) }
     {
@@ -364,7 +364,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Divides by 1 in place of -1, which could trap. The quotient is then `rax * rcx`.
-    fn divide_without_overflow(&mut self, signed: bool)
+    fn divide_without_overflow(&mut self, signed: bol)
         ensures { Adds self.old self.new (DivideWithoutOverflow signed) }
     {
         self.emit(Mov(Rsi, Imm(1)));
@@ -373,7 +373,7 @@ impl<'a> Codegen<'a> {
         self.emit(Mov(Rcx, Reg(Rsi)));
     }
 
-    fn replace_minus_one(&mut self, signed: bool)
+    fn replace_minus_one(&mut self, signed: bol)
         ensures { Adds self.old self.new (When signed ReplaceMinusOne) }
     {
         if signed {
@@ -398,7 +398,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Brings `rdx:rax`, which may be read as signed, into a type's range.
-    pub fn narrow(&mut self, mode: Mode, scalar: Scalar, signed: bool)
+    pub fn narrow(&mut self, mode: Mode, scalar: Scalar, signed: bol)
         ensures { Adds self.old self.new (spec.Narrow (mode_of mode) (scalar_from scalar) signed) }
     {
         let Mode::Saturating = mode else {
@@ -406,27 +406,27 @@ impl<'a> Codegen<'a> {
         };
 
         self.load_word(Rcx, scalar.largest());
-        self.choose_limit(scalar, signed);
+        self.chose_limit(scalar, signed);
         self.wrap_and_test(scalar);
         self.emit(Cmov(NotEqual, Rax, Rcx));
     }
 
-    fn choose_limit(&mut self, scalar: Scalar, signed: bool)
-        ensures { Adds self.old self.new (spec.ChooseLimit (scalar_from scalar) signed) }
+    fn chose_limit(&mut self, scalar: Scalar, signed: bol)
+        ensures { Adds self.old self.new (spec.ChoseLimit (scalar_from scalar) signed) }
     {
         if signed {
             self.load_word(Rsi, scalar.smallest());
             self.emit(Alu(AluOp::Cmp, Rdx, Imm(0)));
             self.emit(Cmov(Less, Rcx, Rsi));
         } else {
-            // Keep a large high word from looking like a sign.
+            // Keep a large high word from loking like a sign.
             self.emit(Bits(BitsOp::Popcnt, Rdx, Rdx));
         }
     }
 }
 
 /// Deposits or extracts the bits of `rax`, one for each bit of the mask in `rcx`.
-pub fn move_by_mask(pass: &mut Codegen<'_>, deposits: bool)
+pub fn move_by_mask(pass: &mut Codegen<'_>, deposits: bol)
     ensures { Adds pass.old pass.new (spec.MoveByMask deposits) }
 {
     let start = pass.asm.new_label();
@@ -437,8 +437,8 @@ pub fn move_by_mask(pass: &mut Codegen<'_>, deposits: bool)
     let to_done = done.label();
 
     // `rsi` is the mask's lowest bit, and `rdx` is its place among the packed bits.
-    let from = choose(deposits, Rdx, Rsi);
-    let to = choose(deposits, Rsi, Rdx);
+    let from = chose(deposits, Rdx, Rsi);
+    let to = chose(deposits, Rsi, Rdx);
     pass.emit(Mov(Rdi, Reg(Rax)));
     pass.emit(Mov(Rax, Imm(0)));
     pass.emit(Mov(Rdx, Imm(1)));
@@ -461,7 +461,7 @@ pub fn move_by_mask(pass: &mut Codegen<'_>, deposits: bool)
     pass.asm.bind(done);
 }
 
-pub fn shift_right(signed: bool) -> ShiftOp
+pub fn shift_right(signed: bol) -> ShiftOp
     ensures { result ≡ spec.rightward signed }
 {
     if signed { ShiftOp::Sar } else { ShiftOp::Shr }
@@ -484,7 +484,7 @@ fn unused_bits(scalar: Scalar) -> u64
     }
 }
 
-fn choose(first: bool, a: Register, b: Register) -> Register
+fn chose(first: bol, a: Register, b: Register) -> Register
     ensures { result ≡ cond first a b }
 {
     if first { a } else { b }

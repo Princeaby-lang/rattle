@@ -8,18 +8,18 @@ from RattleDenotation.Program use Program
 from RattleIntegers.Integer use negative
 from RattleLanguage.Syntax use
     Function, Intrinsic, Place, Statement, Ty, TypeDefinition, abort, add, addr, address_of, arm,
-    array, binary, bit_or, bit_xor, bool, constant, construct, copy, distance, element_of, eq,
-    expose_provenance, field_of, i64, i8, int, intrinsic, isize, load, loop, map_pages,
+    array, binary, bit_or, bit_xor, bol, constant, construct, copy, distance, element_of, eq,
+    expose_provenance, field_of, i64, i8, int, intrinsic, isize, load, lop, map_pages,
     maybe_uninit, mul, named, neg, non_null, offset, operand, otherwise, raw_pointer, remap_pages,
     return, skip, store, strict, switch, u16, u8, unary, unit, unmap_pages, user_abort, usize,
     with_addr, with_exposed_provenance, with_storage, ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Value use bool, int, unit
+from RattleLanguage.Value use bol, int, unit
 from RattleLanguageTests.Layouts use struct
 from RattleLanguageTests.Targets use OnEach
 from RattleMachine.Machine use faulted, returned
 from RattleMachineTests.Build use Ends, at, copy_of, fn, long, number, program, runs, word, ◌≔◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Path use refl
 
@@ -72,7 +72,7 @@ xor_list to_address =
           -- From here on `a` is the current node and `b` the one before it.
           ⨾ b ≔ operand (word 0)
           ⨾ total ≔ operand (constant long 0)
-          ⨾ loop (
+          ⨾ lop (
               switch (copy a) (arm [ 0 ] (return (copy total) ⨾ skip) (otherwise skip))
               ⨾ p ≔ intrinsic with_exposed_provenance [ copy a ]
               ⨾ digit ≔ load (field_of (at p (named 0)) 0 0)
@@ -97,7 +97,7 @@ unexposed_xor_list_faults = runs refl
 -- two pointers.
 abbrev reuse : Function
 reuse =
-    fn [ bool ] long [ raw_pointer, raw_pointer, unit, usize, usize, bool, long ]
+    fn [ bol ] long [ raw_pointer, raw_pointer, unit, usize, usize, bol, long ]
       λ stale old new freed a b same result.
         old ≔ intrinsic map_pages [ word 4096 ]
         ⨾ freed ≔ intrinsic unmap_pages [ copy old, word 4096 ]
@@ -111,14 +111,14 @@ reuse =
         ⨾ return (copy result)
         ⨾ skip
 
-use_after_free_faults : Ends (program x86_64 [] [ reuse ]) [ bool true ] faulted
+use_after_free_faults : Ends (program x86_64 [] [ reuse ]) [ bol true ] faulted
 use_after_free_faults = runs refl
 
-new_page_is_zero : Ends (program x86_64 [] [ reuse ]) [ bool false ] (returned (number 0))
+new_page_is_zero : Ends (program x86_64 [] [ reuse ]) [ bol false ] (returned (number 0))
 new_page_is_zero = runs refl
 
 -- Stores 7 in a mapping, grows it, and reads through one of its two pointers.
-abbrev remapping : (is_stale : Bool) → Program
+abbrev remapping : (is_stale : Bol) → Program
 remapping is_stale =
     program x86_64 []
       [ fn [] long [ raw_pointer, raw_pointer, long ] λ old new result.
@@ -181,8 +181,8 @@ out_of_bounds_faults = runs refl
 misaligned_faults : Ends (reinterpret long 1 1 (int u16)) [] faulted
 misaligned_faults = runs refl
 
-invalid_bool_faults : Ends (reinterpret long 2 0 bool) [] faulted
-invalid_bool_faults = runs refl
+invalid_bol_faults : Ends (reinterpret long 2 0 bol) [] faulted
+invalid_bol_faults = runs refl
 
 -- Loads a stored pointer at some type, stores that back, and then uses the pointer.
 abbrev copied_as : Ty → Program
@@ -236,7 +236,7 @@ spliced_pointer_faults : Ends (program x86_64 [] [ spliced ]) [] faulted
 spliced_pointer_faults = runs refl
 
 -- Moves one pointer back by 3 bytes, and measures it from its old place or from another block.
-abbrev measuring : (other_block : Bool) → Program
+abbrev measuring : (other_block : Bol) → Program
 measuring other_block =
     program x86_64 []
       [ fn [] isize [ raw_pointer, raw_pointer, raw_pointer, isize ] λ first second moved n.

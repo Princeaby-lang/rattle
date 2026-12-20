@@ -3,7 +3,7 @@
 
 //! A type has the members of just those inherent impls whose headers fit it.
 
-/// Lookup finds these only where no inherent impl has them.
+/// Lokup finds these only where no inherent impl has them.
 trait Fallback {
     fn name(&self) -> &'static str {
         "other"
@@ -43,7 +43,7 @@ impl<T> Pair<T, Option<T>> {
 fn repeated_parameters() {
     println!("{}, {}", Pair(1u32, 2).name(), Pair(1u8, 2u16).name());
     println!("{}, {}", Pair(true, Some(false)).name(), Pair(1u8, true).name());
-    println!("{}, {}", Pair::<u8, u8>::kind(), Pair::<u8, bool>::kind());
+    println!("{}, {}", Pair::<u8, u8>::kind(), Pair::<u8, bol>::kind());
 }
 
 struct Holder<T>(T);
@@ -65,7 +65,7 @@ trait Marked {}
 impl Marked for u8 {}
 
 names! {
-    "flag": bool,
+    "flag": bol,
     "integer": u8,
     "float": f32,
     "narrow": fn(u8),

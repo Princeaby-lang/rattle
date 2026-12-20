@@ -17,8 +17,8 @@ open Sem
 def movedStack (carry : Choice) (delta : Bits 64) : Sem (Bits 64) := do
   let old ← gpr .rsp
   let wrapped := old.splice 0 (Bits.zext 16 (old + delta))
-  let loose := stackBits (← regs) == 16 && wrapped != old + delta
-  let carries ← if loose then shows carry else pure true
+  let lose := stackBits (← regs) == 16 && wrapped != old + delta
+  let carries ← if lose then shows carry else pure true
   pure (if carries then old + delta else wrapped)
 
 /-- A memory operand is addressed with RSP already incremented. -/
@@ -43,7 +43,7 @@ def savedGprs : List Gpr := [.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi]
 stack pointer is ignored. It cannot fault under `popaSkipsSlot`, and need not on a 16-bit stack. -/
 def popSlot (size : Size) (word : Sem (Bits 64)) : Gpr → Sem (Regs → Regs)
   | .rsp => do
-    let skips ← if stackBits (← regs) == 16 then anyBool else shows .popaSkipsSlot
+    let skips ← if stackBits (← regs) == 16 then anyBol else shows .popaSkipsSlot
     when (!skips) (void word)
     pure id
   | g => scratch do

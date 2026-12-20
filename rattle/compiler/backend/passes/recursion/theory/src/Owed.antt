@@ -10,14 +10,14 @@ from RattleLanguage.Syntax use
     constant, copy, exit, label, mul, operand, return, skip, strict, unreachable, wrapping, ◌⨾◌
 from RattleLanguage.Types use compare_numbers
 from RattleLanguage.Value use width
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 
 abbrev pub compare_types : Discrete Ty
 compare_types = hlevel compare_numbers
 
-abbrev pub is_same_type : Ty → Ty → Bool
+abbrev pub is_same_type : Ty → Ty → Bol
 is_same_type a b = elim (compare_types a b) [ yes _ ↦ true | no _ ↦ false ]
 
 -- Operations on integers whose operands may be grouped and ordered in any way, once they wrap.
@@ -30,7 +30,7 @@ wrapping_form product = mul wrapping
 wrapping_form exclusive_or = bit_xor
 
 -- A strict form gives what the wrapping one does, unless it faults.
-abbrev pub is_form_of : Operation → BinaryOp → Bool
+abbrev pub is_form_of : Operation → BinaryOp → Bol
 is_form_of sum (add strict) = true
 is_form_of sum (add wrapping) = true
 is_form_of product (mul strict) = true
@@ -52,7 +52,7 @@ type_of usize = Ty.usize
 type_of isize = Ty.isize
 
 -- On every target.
-abbrev pub is_constant_of : Word → (bits : ℕ) → Bool
+abbrev pub is_constant_of : Word → (bits : ℕ) → Bol
 is_constant_of (sized ty) bits = ltb bits (2 ^ width ty)
 is_constant_of _ bits = ltb bits (2 ^ 31)
 
@@ -70,10 +70,10 @@ pub data Held : Type 0 where
 
 pub record Holds : Type 0 where
   pub at : Local → Held
-  pub tested : Option Bool  -- the result, in an arm of a branch on it
+  pub tested : Option Bol  -- the result, in an arm of a branch on it
 
-abbrev pub is_truth : Option Bool → Ty → (bits : ℕ) → Bool
-is_truth (some it) Ty.bool bits = eqb bits (cond it 1 0)
+abbrev pub is_truth : Option Bol → Ty → (bits : ℕ) → Bol
+is_truth (some it) Ty.bol bits = eqb bits (cond it 1 0)
 is_truth _ _ _ = false
 
 abbrev pub held_by : Holds → Operand → Held
@@ -104,7 +104,7 @@ returned _ (joined other) = some (joined_with other)
 returned ty (earlier _) = only_if (is_same_type ty Ty.unit) just_result
 
 -- As in `a || f(x)`, which tests the result and then returns `true` or `false`.
-abbrev pub is_first_test : Holds → Operand → Bool
+abbrev pub is_first_test : Holds → Operand → Bol
 is_first_test holds test = elim (held_by holds test) [
   | result ↦ not (is_some holds.tested)
   | _ ↦ false
@@ -125,7 +125,7 @@ abbrev pub push : (innermost : Ending) (outer : ℕ → Ending) → ℕ → Endi
 push innermost _ zero = innermost
 push _ outer (suc depth) = outer depth
 
-abbrev pub joins : Option Join → BinaryOp → Ty → Bool
+abbrev pub joins : Option Join → BinaryOp → Ty → Bol
 joins (some it) operator ty = is_form_of it.operation operator && is_same_type ty (type_of it.word)
 joins none _ _ = false
 

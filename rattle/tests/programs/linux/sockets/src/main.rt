@@ -1,4 +1,4 @@
-//! Makes calls whose buffer's size is in memory, between its own sockets on the loopback.
+//! Makes calls whose buffer's size is in memory, between its own sockets on the lopback.
 
 #![never_panics]
 
@@ -20,12 +20,12 @@ struct Socket {
     port_low: u8,
 }
 
-fn loopback(port_high: u8, port_low: u8) -> [u8; 16] {
+fn lopback(port_high: u8, port_low: u8) -> [u8; 16] {
     [2, 0, port_high, port_low, 127, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
 }
 
 /// Whether a call gave this socket's address and its size, and wrote nothing just past it.
-fn is_address_of(socket: Socket, address: &[u8; 128], size: &[u8; 4]) -> bool {
+fn is_address_of(socket: Socket, address: &[u8; 128], size: &[u8; 4]) -> bol {
     size[0] == 16
         && address[2] == socket.port_high
         && address[3] == socket.port_low
@@ -40,7 +40,7 @@ fn bind(answer: isize) -> Option<Socket> {
         return None;
     }
     let descriptor = answer as u32;
-    if linux::bind(descriptor, Some(&loopback(0, 0)), 16) != 0 {
+    if linux::bind(descriptor, Some(&lopback(0, 0)), 16) != 0 {
         return None;
     }
 
@@ -54,7 +54,7 @@ fn bind(answer: isize) -> Option<Socket> {
 }
 
 #[unconfined]
-fn has_type(socket: Socket, wanted: u32) -> bool {
+fn has_type(socket: Socket, wanted: u32) -> bol {
     let mut value = [UNWRITTEN; 128];
     let mut size = [128, 0, 0, 0];
     linux::getsockopt_type(socket.descriptor, SOL_SOCKET, SO_TYPE, &mut value, &mut size) == 0
@@ -64,11 +64,11 @@ fn has_type(socket: Socket, wanted: u32) -> bool {
 }
 
 #[unconfined]
-fn accepts(server: Socket, client: Socket) -> bool {
+fn accepts(server: Socket, client: Socket) -> bol {
     if linux::listen(server.descriptor, 1) != 0 {
         return false;
     }
-    if linux::connect(client.descriptor, Some(&loopback(server.port_high, server.port_low)), 16) != 0 {
+    if linux::connect(client.descriptor, Some(&lopback(server.port_high, server.port_low)), 16) != 0 {
         return false;
     }
 
@@ -79,8 +79,8 @@ fn accepts(server: Socket, client: Socket) -> bool {
 }
 
 #[unconfined]
-fn receives(receiver: Socket, sender: Socket) -> bool {
-    let to = loopback(receiver.port_high, receiver.port_low);
+fn receives(receiver: Socket, sender: Socket) -> bol {
+    let to = lopback(receiver.port_high, receiver.port_low);
     if linux::sendto(sender.descriptor, b"hi", 0, Some(&to), 16) != 2 {
         return false;
     }
@@ -96,8 +96,8 @@ fn receives(receiver: Socket, sender: Socket) -> bool {
 
 /// The server is already listening.
 #[unconfined]
-fn needs_no_address(server: Socket, client: Socket) -> bool {
-    if linux::connect(client.descriptor, Some(&loopback(server.port_high, server.port_low)), 16) != 0 {
+fn needs_no_address(server: Socket, client: Socket) -> bol {
+    if linux::connect(client.descriptor, Some(&lopback(server.port_high, server.port_low)), 16) != 0 {
         return false;
     }
     let accepted = linux::accept4_no_address(server.descriptor, 0, 0, 0);

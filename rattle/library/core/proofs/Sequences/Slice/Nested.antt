@@ -1,15 +1,15 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proofs of `slice/nested.rt`.
+-- The profs of `slice/nested.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod Nested {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌
 use Rattle.core.contracts {𝓁} as contracts
 use Rattle.core.crate.contracts {𝓁} as private
 use Rattle.core.crate.goals {𝓁} as goals
-from Rattle.core.crate.proofs.Sequences.Slice.Arrays {𝓁} use address_of
-from Rattle.core.crate.proofs.Unsafe.Slot.Views {𝓁} use ends_as
+from Rattle.core.crate.profs.Sequences.Slice.Arrays {𝓁} use address_of
+from Rattle.core.crate.profs.Unsafe.Slot.Views {𝓁} use ends_as
 use Rattle.core.crate.src
 from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_size, typing_latest
 from Rattle.core.specs.Lemmas.Unsafe.Slices {𝓁} use
@@ -31,7 +31,7 @@ from RattleOwnership.Meaning {𝓁} use own, place, shared
 from RattleOwnership.Model use Model, left_of, listed, number_of, right_of, unlisted
 from RattleOwnership.Name {𝓁} use Name, concrete_of
 from RattleOwnership.Observations.Observing use observed
-from RattleOwnership.Proofs.Lifetime use ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_trans
 from RattleOwnership.References use as_long_as, decode_list, mut, mut_name, mut_now
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
@@ -48,20 +48,20 @@ from RattleSep.Quantifiers use learned
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Steps {𝓁} use assigning, returning, rewriting, sizing, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, assoc, drop_emp, first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
 from RattleTriples.Locations use offset_by
 from RattleTypes.Builtin.Mutable {𝓁} use mut_open
 from RattleTypes.Lifetime use meet_left
 from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Slice.Arrays {𝓁} use
     IsArrayAt, array_aligned, array_end, array_facts, array_fits, array_places, front_array,
-    look_array, places_array, shared_array
+    lok_array, places_array, shared_array
 from RattleTypes.Slice.Elements {𝓁} use
     first_element, later_element, listed_length, next_element, places, places_join, places_split,
     shared_drop, shared_places, shared_places_twice, shared_take, unlisted_listed
@@ -156,20 +156,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
         in_space = omega only (has_end, (array_size S.valid_target fits).0);
       }
 
-  look_each :
+  lok_each :
       {κ : Lifetime} (T : Name) (n : ℕ) (τ : Token) (p : Pointer) (ms : List Model)
       → τ.lifetime ⊑ κ
       → shared_places (Array T n) κ p ms ∗ alive τ
         ⇛ given (length (flat ms) ≡ length ms * n) (shared_places T κ p (flat ms) ∗ alive τ)
-  look_each T n τ p [] lasts = entailed (give omega)
-  look_each {κ} T n τ p (m ∷ rest) lasts = by do
+  lok_each T n τ p [] lasts = entailed (give omega)
+  lok_each {κ} T n τ p (m ∷ rest) lasts = by do
     begin [ "arrays", "alive" ]
     have [ "arrays" ] [ "first", "rest" ] itself
-    update [ "first", "alive" ] [ "first", "alive" ] (look_array T n τ m p lasts)
+    update [ "first", "alive" ] [ "first", "alive" ] (lok_array T n τ m p lasts)
     is ← obtain "first" itself
     this ← obtain "first" itself
     update [ "rest", "alive" ] [ "both" ]
-        (look_each T n τ (next_element (Array T n) p) rest lasts)
+        (lok_each T n τ (next_element (Array T n) p) rest lasts)
     others ← obtain "both" itself
     have [ "both" ] [ "rest", "alive" ] itself
     have [ "first", "rest" ] [ "all" ] (
@@ -190,7 +190,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
     let all = flat (unlisted m)
     let size = same_size T n count laid
     is ← obtain "arrays" itself
-    update [ "arrays", "alive" ] [ "both" ] (look_each T n τ p (unlisted m) lasts)
+    update [ "arrays", "alive" ] [ "both" ] (lok_each T n τ p (unlisted m) lasts)
     len ← obtain "both" itself
     finish [ "both" ] (
         mono
@@ -350,7 +350,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ ⦃slic
               ⨾ for_each
                   λ len. places_array T (flat (unlisted w)) was.1 (len ∙ ap (λ k. k * n) last.0.1))
     ε ← obtain "all" itself
-    finish [ "all" ] (choosing _ ε (mono itself (second _)))
+    finish [ "all" ] (chosing _ ε (mono itself (second _)))
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   pub slice-nested-flatten-by_hand : goals.slice-nested-flatten
@@ -403,7 +403,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "slice" ] refl (
-              choosing _ all (
+              chosing _ all (
                 along (λ n. shared_slice T κ p n all) is_len
                 ⨾ ref_slice_in (slice_of T) κ T all (slice_value (slice_of T) (ptr p) (a_usize len))
                 ⨾ with_clause λ π. record {
@@ -463,7 +463,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "slice", "ends" ] refl (
-              choosing _ all (
+              chosing _ all (
                 mono
                   (along (λ n. own (Mut κ (Array T n)) all (ptr p)) is_len
                     ⨾ mut_slice_in (slice_of T) κ T all (slice_value (slice_of T) (ptr p) (a_usize len)))
@@ -524,7 +524,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "slice" ] refl (
-              choosing _ all (
+              chosing _ all (
                 ref_slice_in (slice_of Row) κ Row all
                   (slice_value (slice_of Row) (ptr p) (a_usize count))
                 ⨾ with_clause λ π.
@@ -584,7 +584,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           assigning refl
           returning refl
           leaving [ "slice" ] refl (
-              choosing _ all (
+              chosing _ all (
                 mut_slice_in (slice_of Row) κ Row all
                   (slice_value (slice_of Row) (ptr p) (a_usize count))
                 ⨾ with_clause λ π.

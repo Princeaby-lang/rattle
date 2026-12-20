@@ -9,7 +9,7 @@ ghost { from Rattle.mid.specs.TheConstants use BLOCKS, LISTS };
 ghost {
   from Rattle.simplify.specs.Walk.Between use
     CanName, EdgesRead, EdgesReset, EnterReady, EntersBlock, Framed, GoesTo, Homed, LeftRows,
-    Onward, Over, PassRoomy, PassedRows, Roomy, SteadyAt, Towards, cases_of
+    Onward, Over, PassRomy, PassedRows, Romy, SteadyAt, Towards, cases_of
 };
 ghost { from Rattle.simplify.specs.Walk.Told use Logged, WalkOk, out_of };
 ghost { from Rattle.simplify.specs.Walk.Trying use EdgesBelow, TermRead };
@@ -37,7 +37,7 @@ pub struct Entered {
     pub from: Label,
     pub version: Version,
     /// Another kept edge has a different memory version.
-    pub mixed: bool,
+    pub mixed: bol,
 }
 
 const NEVER: Entered = Entered {
@@ -55,9 +55,9 @@ const NEVER: Entered = Entered {
 #[derive(Drop)]
 pub struct Tables {
     pub entered: [Entered; BLOCKS],
-    pub walked: [bool; BLOCKS],
+    pub walked: [bol; BLOCKS],
     /// The current block has an incoming edge whose source has not been walked.
-    pub open: bool,
+    pub open: bol,
 }
 
 pub fn reset(w: &mut Walk)
@@ -70,7 +70,7 @@ pub fn reset(w: &mut Walk)
     }
 }
 
-pub fn goes_to(f: &Func, term: &Term, to: Label) -> bool
+pub fn goes_to(f: &Func, term: &Term, to: Label) -> bol
     requires { EdgesRead term.now }
     ensures { GoesTo f.now term.now to result }
 {
@@ -84,7 +84,7 @@ pub fn goes_to(f: &Func, term: &Term, to: Label) -> bool
 
 /// Counts the original edges out of the current block.
 pub fn pass(w: &mut Walk)
-    requires { WalkOk w.old × Edged w.old.f.now × PassRoomy w.old }
+    requires { WalkOk w.old × Edged w.old.f.now × PassRomy w.old }
     ensures { WalkOk w.new × PassedRows w.old w.new }
 {
     let term = &w.f.blocks[w.block.id as usize].term;
@@ -99,7 +99,7 @@ pub fn leave(w: &mut Walk, term: &Term)
         WalkOk w.old
         × EdgesRead term.now
         × EdgesBelow w.old.f.now (out_of w.old) term.now
-        × Roomy w.old
+        × Romy w.old
         × (edge_count term.now ≤ LISTS + 1)
     }
     ensures { WalkOk w.new × LeftRows w.old w.new term.now }
@@ -115,9 +115,9 @@ pub fn leave(w: &mut Walk, term: &Term)
     }
 }
 
-/// Whether each way back to a loop that is claimed to write nothing has the memory that its head
+/// Whether each way back to a lop that is claimed to write nothing has the memory that its head
 /// kept.
-pub fn keep_memory(out: &Func, t: &state::Tables, a: &Analyses, now: u64, term: &Term) -> bool
+pub fn keep_memory(out: &Func, t: &state::Tables, a: &Analyses, now: u64, term: &Term) -> bol
     requires {
         EdgesRead term.now
         × ((k : ℕ) → k < edge_count term.now → Homed t.now.edges (edge_at out.now term.now k))
@@ -136,7 +136,7 @@ pub fn keep_memory(out: &Func, t: &state::Tables, a: &Analyses, now: u64, term: 
     true
 }
 
-fn keeps_at(t: &Tables, a: &Analyses, now: u64, to: Label) -> bool
+fn keeps_at(t: &Tables, a: &Analyses, now: u64, to: Label) -> bol
     requires { Homed t.now to.id }
     ensures { T result → SteadyAt t.now a.now now to.id }
 {
@@ -153,7 +153,7 @@ fn keeps_at(t: &Tables, a: &Analyses, now: u64, to: Label) -> bool
 
 /// False only if `above` does not dominate `below`. A head keeps a memory only from a block above
 /// it.
-pub fn is_over(a: &Analyses, above: Label, below: Label) -> bool
+pub fn is_over(a: &Analyses, above: Label, below: Label) -> bol
     requires { (above.id < BLOCKS) × (below.id < BLOCKS) }
     ensures { result ≡ false → ¬ Over a.now above.id below.id }
 {
@@ -163,7 +163,7 @@ pub fn is_over(a: &Analyses, above: Label, below: Label) -> bool
 }
 
 /// Whether an edge still to come may bring another memory.
-fn may_change(is_open: bool, a: &Analyses, b: Label) -> bool
+fn may_change(is_open: bol, a: &Analyses, b: Label) -> bol
     requires { b.id < BLOCKS }
     ensures { result ≡ false → is_open ≡ true → still_at a.now b.id ≡ true }
 {
@@ -171,7 +171,7 @@ fn may_change(is_open: bool, a: &Analyses, b: Label) -> bool
 }
 
 /// Sets up the facts at the start of the current block, and returns whether it is reachable.
-pub fn enter(w: &mut Walk) -> bool
+pub fn enter(w: &mut Walk) -> bol
     requires { WalkOk w.old × EnterReady w.old × CanName w.old 1 }
     ensures {
         WalkOk w.new × EntersBlock w.old w.new result × Framed w.old w.new × Onward w.old w.new

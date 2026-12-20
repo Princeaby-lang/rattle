@@ -5,7 +5,7 @@
 
 ghost { from Rattle.lanes_theory.specs.Lemmas.Lowest use PassesLow };
 ghost {
-  from Rattle.simplify.specs.Loosening use
+  from Rattle.simplify.specs.Losening use
     IsZip, Narrow, Reads, TestReads, both_of, low_alone, reading
 };
 ghost { from RattleLemmas.Options use IfSome };
@@ -28,14 +28,14 @@ pub struct Reading {
     /// Their upper halves reach only the upper half of the result.
     pub passed: Two,
     /// Whether the line may stay as it is when those halves hold anything.
-    pub stays: bool,
+    pub stays: bol,
 }
 
 const NONE: Operand = Operand::Imm { bits: 0 };
 
 const NEITHER: Two = Two { a: NONE, b: NONE };
 
-fn is_narrow(w: Width) -> bool
+fn is_narrow(w: Width) -> bol
     ensures { T result → Narrow w }
 {
     match w {
@@ -76,7 +76,7 @@ fn of_address(addr: Addr) -> Two
 }
 
 /// Whether the low half of the result comes from the low halves, at no cost from the others.
-fn passes_low(op: LaneOp, w: Width) -> bool
+fn passes_low(op: LaneOp, w: Width) -> bol
     ensures { T result → PassesLow op op w }
 {
     match op {
@@ -87,13 +87,13 @@ fn passes_low(op: LaneOp, w: Width) -> bool
             op: VectorOp::AndNot,
         } => true,
         LaneOp::FloatTest { .. } => w == Width::W32,
-        LaneOp::FloatChoose { .. } => w == Width::W32,
+        LaneOp::FloatChose { .. } => w == Width::W32,
         LaneOp::Lowest { .. } => true,
         _ => false,
     }
 }
 
-fn reading(whole: Two, a: Operand, b: Operand, stays: bool) -> Option<Reading>
+fn reading(whole: Two, a: Operand, b: Operand, stays: bol) -> Option<Reading>
     ensures { result ≡ Some (reading whole a b stays) }
 {
     let passed = Two { a, b };
@@ -110,7 +110,7 @@ fn low_alone() -> Option<Reading>
     reading(NEITHER, NONE, NONE, true)
 }
 
-fn is_zip(op: LaneOp, w: Width) -> bool
+fn is_zip(op: LaneOp, w: Width) -> bol
     ensures { T result → IsZip op w }
 {
     match op {

@@ -6,7 +6,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqList, eqNat, false, max, min,
+  Bol, DecidableEq, List, Nat, Option, [], addNat, divNat, eqBits, eqList, eqNat, false, max, min,
   modNat, mulNat, none, ofDiscrete, some, subNat, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌,
   ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌,
 }
@@ -18,7 +18,7 @@ use X86User.Abi.ElfNumbers.{
   DT_HASH, DT_NULL, DT_STRSZ, DT_STRTAB, DT_SYMTAB, EM_X86_64, ET_DYN, ET_EXEC, PATH_MAX,
   PT_DYNAMIC, PT_GNU_STACK, PT_INTERP, PT_LOAD,
 }
-use X86User.Abi.Limits.{ELF_ET_DYN_BASE, hugePage, maxShift, taskSize, vdsoRoom}
+use X86User.Abi.Limits.{ELF_ET_DYN_BASE, hugePage, maxShift, taskSize, vdsoRom}
 
 pub record File : Type 0 where
   pub size : Nat
@@ -44,9 +44,9 @@ pub record Segment : Type 0 where
   pub memSize : Nat
   pub offset : Nat
   pub fileSize : Nat
-  pub readable : Bool
-  pub writable : Bool
-  pub executable : Bool
+  pub readable : Bol
+  pub writable : Bol
+  pub executable : Bol
 
 instance abbrev pub eqSegment : DecidableEq Segment
 eqSegment = ofDiscrete (hlevel Nat.discreteNat)
@@ -63,14 +63,14 @@ pub record Elf : Type 0 where
   pub entry : Nat
   -- What stays mapped (`mappings`), in address order, sharing no page.
   pub segments : List Segment
-  -- Segments of no size, but for the first. They count when Linux looks for room.
+  -- Segments of no size, but for the first. They count when Linux loks for rom.
   pub emptySegments : List Segment
-  -- What the segments, empty ones too, ask of the address of the first one.
+  -- What the segments, empty ones to, ask of the address of the first one.
   pub alignments : List Nat
   -- Where the last segment with the program headers puts them; zero if there is none.
   pub phdr : Nat
   pub phnum : Nat
-  pub executableStack : Bool
+  pub executableStack : Bol
   -- The path of the program that runs first and links this one.
   pub interpreter : Option (List Byte)
 
@@ -85,7 +85,7 @@ Segment-pageStart s = s.addr / pageBytes * pageBytes
 unfoldable pub Segment-pageEnd : (s : Segment) → Nat
 Segment-pageEnd s = (s.addr + s.memSize + pageBytes - 1) / pageBytes * pageBytes
 
-unfoldable pub Segment-contains : (s : Segment) (a : Nat) → Bool
+unfoldable pub Segment-contains : (s : Segment) (a : Nat) → Bol
 Segment-contains s a = Segment-pageStart s ≤ᵇ a && a <ᵇ Segment-pageEnd s
 
 -- The byte at a covered address. Whole pages of the file are mapped, so the segment's neighbours
@@ -101,7 +101,7 @@ start e = List.headD (List.map (λ g. Segment-pageStart g) e.segments) 0
 unfoldable pub stop : (e : Elf) → Nat
 stop e = List.foldl (λ a g. max a (Segment-pageEnd g)) 0 e.segments
 
--- The bytes from the lowest segment to the highest, empty ones too.
+-- The bytes from the lowest segment to the highest, empty ones to.
 unfoldable pub totalSize : (e : Elf) → Nat
 totalSize e =
     List.foldl (λ a g. max a (Segment-pageEnd g)) (stop e) e.emptySegments
@@ -118,16 +118,16 @@ needs e = start e + totalSize e + maxAlignment e + hugePage
 
 -- Movable files and the vDSO fit below the lowest `mmap_base`. A fixed file, with these above it,
 -- ends no higher than a movable one can.
-unfoldable pub fitsWith : (e : Elf) (interpreter : Nat) → Bool
+unfoldable pub fitsWith : (e : Elf) (interpreter : Nat) → Bol
 fitsWith e interpreter =
-    let more = interpreter + vdsoRoom in
+    let more = interpreter + vdsoRom in
     (if e.kind == dyn then needs e else 0) + more + maxShift ≤ᵇ taskSize / 6
     && stop e + more ≤ᵇ taskSize / 6 * 5
 
--- The movable interpreter `i` finds room from its own addresses up. A fixed program leaves it
+-- The movable interpreter `i` finds rom from its own addresses up. A fixed program leaves it
 -- below itself, or between itself and the lowest `mmap_base`.
-unfoldable pub leavesRoom : (e i : Elf) → Bool
-leavesRoom e i =
+unfoldable pub leavesRom : (e i : Elf) → Bol
+leavesRom e i =
     e.kind == dyn
     || start i == 0
     || needs i ≤ᵇ start e
@@ -159,21 +159,21 @@ ProgramHeader-parse f offset = record {
   };
 }
 
-unfoldable pub ProgramHeader-isLoad : (h : ProgramHeader) → Bool
+unfoldable pub ProgramHeader-isLoad : (h : ProgramHeader) → Bol
 ProgramHeader-isLoad h = h.type == PT_LOAD
 
-unfoldable pub ProgramHeader-isInterpreter : (h : ProgramHeader) → Bool
+unfoldable pub ProgramHeader-isInterpreter : (h : ProgramHeader) → Bol
 ProgramHeader-isInterpreter h = h.type == PT_INTERP
 
-unfoldable pub ProgramHeader-isStack : (h : ProgramHeader) → Bool
+unfoldable pub ProgramHeader-isStack : (h : ProgramHeader) → Bol
 ProgramHeader-isStack h = h.type == PT_GNU_STACK
 
 -- It asks for a power of two above a page.
-unfoldable pub ProgramHeader-isAligned : (h : ProgramHeader) → Bool
+unfoldable pub ProgramHeader-isAligned : (h : ProgramHeader) → Bol
 ProgramHeader-isAligned h = 2 ^ 63 % h.alignment == 0 && pageBytes <ᵇ h.alignment
 
 -- The magic number, 64-bit, little-endian, x86-64.
-unfoldable pub isElf : (f : File) → Bool
+unfoldable pub isElf : (f : File) → Bol
 isElf f = 64 ≤ᵇ f.size && File-uint f 0 6 == 0x0102464C457F && File-uint f 18 2 == EM_X86_64
 
 unfoldable pub Kind-parse : (f : File) → Option Kind
@@ -198,17 +198,17 @@ unfoldable pub Kind-lowest : Kind → Nat
 Kind-lowest exec = pageBytes
 Kind-lowest dyn = 0
 
-unfoldable pub Segment-inFile : (s : Segment) (f : File) → Bool
+unfoldable pub Segment-inFile : (s : Segment) (f : File) → Bol
 Segment-inFile s f = s.offset + s.fileSize ≤ᵇ f.size
 
 -- Offset and address agree within a page.
-unfoldable pub Segment-valid : (s : Segment) (f : File) → Bool
+unfoldable pub Segment-valid : (s : Segment) (f : File) → Bol
 Segment-valid s f =
     let mappable = Segment-inFile s f && s.offset % pageBytes == s.addr % pageBytes in
     s.memSize != 0 && s.fileSize ≤ᵇ s.memSize && (s.fileSize == 0 || mappable)
 
 -- Linkers leave such headers for empty sections. They map nothing.
-unfoldable pub Segment-isEmpty : (s : Segment) → Bool
+unfoldable pub Segment-isEmpty : (s : Segment) → Bol
 Segment-isEmpty s = s.memSize == 0 && s.fileSize == 0
 
 -- The part below `limit`, the start of a page.
@@ -265,14 +265,14 @@ unfoldable pub mappings : (segments : List Segment) → List Segment
 mappings segments = List.foldl (λ old s. Segment-over s old) [] segments
 
 -- The segments lie in order from `low` up, on pages of their own.
-unfoldable pub ordered : (low : Nat) → List Segment → Bool
+unfoldable pub ordered : (low : Nat) → List Segment → Bol
 ordered low [] = true
 ordered low (s ∷ rest) = low ≤ᵇ Segment-pageStart s && ordered (Segment-pageEnd s) rest
 
--- The first segment places the program and maps the file. If Linux searches for room, the segment
+-- The first segment places the program and maps the file. If Linux searches for rom, the segment
 -- has the lowest page, and starts at its first byte unless the place is then `aligned`: the search
 -- could go past 47 bits.
-unfoldable pub firstSegmentOk : (searched aligned : Bool) → List Segment → Bool
+unfoldable pub firstSegmentOk : (searched aligned : Bol) → List Segment → Bol
 firstSegmentOk searched aligned [] = false
 firstSegmentOk searched aligned (s ∷ rest) =
     s.fileSize != 0
@@ -280,7 +280,7 @@ firstSegmentOk searched aligned (s ∷ rest) =
         || ((s.addr % pageBytes == 0 || aligned)
             && List.all rest λ g. Segment-pageStart s ≤ᵇ g.addr))
 
-unfoldable pub Segment-isPath : (s : Segment) (f : File) → Bool
+unfoldable pub Segment-isPath : (s : Segment) (f : File) → Bol
 Segment-isPath s f =
     Segment-inFile s f
     && 2 ≤ᵇ s.fileSize
@@ -375,7 +375,7 @@ skew e f =
 
 -- Linux puts the fixed interpreter `i` over whatever is there, and first clears `totalSize` bytes
 -- from its first segment up. True if that spares the stack, and the program wherever it may be.
-unfoldable pub sparedBy : (e : Elf) (f : File) (i : Elf) (g : File) → Bool
+unfoldable pub sparedBy : (e : Elf) (f : File) (i : Elf) (g : File) → Bol
 sparedBy e f i g =
     let reach = max (stop i) (firstAddr g / pageBytes * pageBytes + totalSize i) in
     let low = if e.kind == dyn then ELF_ET_DYN_BASE - maxAlignment e - skew e f else start e in
@@ -402,7 +402,7 @@ dynamic f =
 -- Names with their addresses, if the tables lie in the file. The hash table has the count.
 unfoldable pub symbols : (f : File) → List (List Byte × Nat)
 symbols f =
-    let tag : Nat → Nat = λ t. Option.getD (List.lookup t (dynamic f)) f.size in
+    let tag : Nat → Nat = λ t. Option.getD (List.lokup t (dynamic f)) f.size in
     let count = File-uint f (tag DT_HASH + 4) 4 in
     let name : Nat → List Byte =
       λ n. List.takeWhile (◌!= 0 # 8) (File-bytes f (tag DT_STRTAB + n) (tag DT_STRSZ - n)) in
@@ -416,7 +416,7 @@ symbols f =
 
 -- The first symbol of that name.
 unfoldable pub findSymbol : (f : File) (name : List Byte) → Option Nat
-findSymbol f name = List.lookup name (symbols f)
+findSymbol f name = List.lokup name (symbols f)
 
 -- A file in memory, `base` bytes above the addresses it names.
 pub record Image : Type 0 where
@@ -437,5 +437,5 @@ Image-entry i = i.base + i.elf.entry
 unfoldable pub Image-place : (i : Image) → Nat
 Image-place i = Image-start i + skew i.elf i.file
 
-unfoldable pub Image-contains : (i : Image) (a : Nat) → Bool
+unfoldable pub Image-contains : (i : Image) (a : Nat) → Bol
 Image-contains i a = i.base ≤ᵇ a && List.any i.elf.segments λ g. Segment-contains g (a - i.base)

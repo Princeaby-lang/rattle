@@ -3,12 +3,12 @@
 -- The events of a run, and the order in which they take effect.
 use X86.Base.Address.{PAddr}
 use X86.Init.{
-  Bool, Fin, List, Nat, Option, eqFin, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌,
+  Bol, Fin, List, Nat, Option, eqFin, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌,
   ◌||◌, ◌∷◌, ◌≡◌,
 }
 use X86.Machine.Label.{Label}
 use X86.Machine.Label.Label.{
-  device, deviceInterrupt, memory, processor, shootdown, silent, tick, timer,
+  device, deviceInterrupt, memory, processor, shotdown, silent, tick, timer,
 }
 use X86.Machine.Memory.{Agent, DeviceAccess-event, Fence, MemEvent}
 use X86.Machine.Memory.Agent.{device, processor}
@@ -21,7 +21,7 @@ use X86.Machine.ReadAhead.{ReadAhead}
 use X86.Machine.Request.{PlatformReq}
 use X86.Std.List
 
-unfoldable pub MemEvent-isData : MemEvent → Bool
+unfoldable pub MemEvent-isData : MemEvent → Bol
 MemEvent-isData (load _) = true
 MemEvent-isData (store _ _) = true
 MemEvent-isData (rmw _ _) = true
@@ -42,16 +42,16 @@ Label-dataAccess (memory _) = none
 Label-dataAccess (deviceInterrupt _) = none
 Label-dataAccess (tick _) = none
 Label-dataAccess (timer _ _) = none
-Label-dataAccess (shootdown _) = none
+Label-dataAccess (shotdown _) = none
 Label-dataAccess silent = none
 
 -- No bytes are held, and a read ahead cannot miss a flag in a shared byte.
-unfoldable pub ReadAhead-unused : (shared : PAddr → Bool) (x : ReadAhead) → Bool
+unfoldable pub ReadAhead-unused : (shared : PAddr → Bol) (x : ReadAhead) → Bol
 ReadAhead-unused shared x = List.isEmpty x.reads && ! List.any x.marked λ y. shared y.addr
 
 -- The event may take effect before it shows. An early answer takes effect when its bytes were read.
 -- So do the stores, and the fences other than `drain`, that its processor made in between.
-unfoldable pub ProcessorEvent-moves : ProcessorEvent → Bool
+unfoldable pub ProcessorEvent-moves : ProcessorEvent → Bol
 ProcessorEvent-moves (memory (fence Fence.drain)) = false
 ProcessorEvent-moves (early _) = true
 ProcessorEvent-moves (memory (store _ _)) = true
@@ -67,7 +67,7 @@ ProcessorEvent-moves (speculative _) = false
 ProcessorEvent-moves evict = false
 
 -- Later events of the same processor stay behind it.
-unfoldable pub ProcessorEvent-blocks : ProcessorEvent → Bool
+unfoldable pub ProcessorEvent-blocks : ProcessorEvent → Bol
 ProcessorEvent-blocks (memory (walkRead _ _)) = false
 ProcessorEvent-blocks (memory _) = true
 ProcessorEvent-blocks (early _) = true
@@ -84,14 +84,14 @@ ProcessorEvent-blocks evict = false
 
 -- An event that moves passes all but the blocking events of its own processor. So each agent's
 -- loads, stores, updates and fences stay in order.
-unfoldable pub Label-passes : {n : Nat} (later earlier : Label n) → Bool
+unfoldable pub Label-passes : {n : Nat} (later earlier : Label n) → Bol
 Label-passes (processor i e) (processor j f) =
     ProcessorEvent-moves e && (i != j || ! ProcessorEvent-blocks f)
 Label-passes (processor _ e) _ = ProcessorEvent-moves e
 Label-passes _ _ = false
 
 -- The orders reached by moving an element ahead of one that it `passes`.
-pub data Reordered {α : Type 0} (passes : (later earlier : α) → Bool) (xs : List α)
+pub data Reordered {α : Type 0} (passes : (later earlier : α) → Bol) (xs : List α)
     : List α → Type 0 where
   same : Reordered passes xs xs
   swap :

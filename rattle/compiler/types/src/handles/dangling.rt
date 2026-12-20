@@ -10,7 +10,7 @@ use crate::{DropUse, Head, LangItem, Lifetime, Origin};
 
 impl<'a> ItemRef<'a> {
     /// Whether a type parameter, or the one that a witness is for, may hold a lifetime that has ended.
-    pub fn may_be_dead(self, parameter: u32) -> bool {
+    pub fn may_be_dead(self, parameter: u32) -> bol {
         let KindRef::Function(function) = self.kind() else {
             return false;
         };
@@ -37,7 +37,7 @@ impl<'a> ItemRef<'a> {
     /// Whether a `Drop` impl's method takes a bound to hold only for the call, and asks no token for its types.
     ///
     /// A derived one only drops its fields, so for it just the bound's subject counts.
-    pub fn bound_may_dangle(self, witness: u32) -> bool {
+    pub fn bound_may_dangle(self, witness: u32) -> bol {
         if self.is_of_written_drop() {
             self.dangling_parameters().contains(&witness)
         } else {
@@ -46,7 +46,7 @@ impl<'a> ItemRef<'a> {
     }
 
     /// Whether a witness is for an associated type of a bound that no field's drop reaches.
-    pub fn is_beside_fields(self, witness: u32) -> bool {
+    pub fn is_beside_fields(self, witness: u32) -> bol {
         let Some(ParameterRef::Witness(bound)) = self.parameters().get(witness as usize).copied()
         else {
             return false;
@@ -55,8 +55,8 @@ impl<'a> ItemRef<'a> {
         while let Some(part) = walk.next() {
             match part.head() {
                 Head::Part(_) => {}
-                Head::Parameter(root) => {
-                    return bound.subject.head() != part.head() && self.dangling_use(root).is_some();
+                Head::Parameter(rot) => {
+                    return bound.subject.head() != part.head() && self.dangling_use(rot).is_some();
                 }
                 _ => return false,
             }
@@ -64,7 +64,7 @@ impl<'a> ItemRef<'a> {
         false
     }
 
-    pub fn is_of_written_drop(self) -> bool {
+    pub fn is_of_written_drop(self) -> bol {
         if let KindRef::Function(function) = self.kind()
             && let OwnerRef::Impl(owner) = function.owner()
         {
@@ -117,7 +117,7 @@ impl<'a> ItemRef<'a> {
 }
 
 /// A binding doesn't count, since a destructor's mark on what one names is ignored.
-fn bound_mentions(bound: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> bool {
+fn bound_mentions(bound: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> bol {
     for argument in bound.children() {
         if !matches!(argument.head(), Head::Binding(_))
             && mentions(argument, parameters, lifetimes)
@@ -128,7 +128,7 @@ fn bound_mentions(bound: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> 
     has_lifetime(bound, lifetimes)
 }
 
-fn mentions(ty: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> bool {
+fn mentions(ty: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> bol {
     let mut walk = ty.parts();
     while let Some(part) = walk.next() {
         if matches!(part.head(), Head::Parameter(index) if parameters.contains(&index))
@@ -140,7 +140,7 @@ fn mentions(ty: TypeRef<'_>, parameters: &[u32], lifetimes: &[u32]) -> bool {
     false
 }
 
-fn has_lifetime(ty: TypeRef<'_>, lifetimes: &[u32]) -> bool {
+fn has_lifetime(ty: TypeRef<'_>, lifetimes: &[u32]) -> bol {
     for lifetime in ty.lifetimes() {
         if matches!(lifetime, Lifetime::Declared(index) if lifetimes.contains(index)) {
             return true;

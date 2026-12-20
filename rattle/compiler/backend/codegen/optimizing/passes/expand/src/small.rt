@@ -13,7 +13,7 @@ ghost { from Rattle.mid.specs.Shape use Shaped };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
 ghost { from Rattle.mid.types use Term };
 
-use crate::emit::has_room;
+use crate::emit::has_rom;
 use crate::known::same_end;
 use crate::picks::{are_closed, may_be_table, table_join, wants_mask, wrap_for};
 use crate::switch::guarded::Guard;
@@ -28,11 +28,11 @@ const MAX_CASES: u32 = 4;
 /// How many jumps an arm may take to where the arms meet.
 const MAX_JUMPS: u32 = 4;
 
-/// A longer arm is not worth a look.
+/// A longer arm is not worth a lok.
 const MAX_ROWS: u32 = 24;
 
 /// Whether the block is short, and only computes.
-fn is_quiet(f: &Func, b: Label) -> bool {
+fn is_quiet(f: &Func, b: Label) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     if insts.len > MAX_ROWS {
         return false;
@@ -49,7 +49,7 @@ fn is_quiet(f: &Func, b: Label) -> bool {
 }
 
 /// Whether the way from `from` comes to `to` by jumps alone, through blocks that only compute.
-fn comes_to(f: &Func, from: Label, to: Label) -> bool {
+fn comes_to(f: &Func, from: Label, to: Label) -> bol {
     let mut at = from;
     for counter in 0..MAX_JUMPS {
         if at.id == to.id {
@@ -67,7 +67,7 @@ fn comes_to(f: &Func, from: Label, to: Label) -> bool {
 }
 
 /// Whether the arms only compute, and meet again.
-fn rejoins(f: &Func, cases: Run, otherwise: Label) -> bool {
+fn rejoins(f: &Func, cases: Run, otherwise: Label) -> bol {
     let mut meet = otherwise;
     for counter in 0..MAX_JUMPS {
         let mut all = true;
@@ -92,15 +92,15 @@ fn rejoins(f: &Func, cases: Run, otherwise: Label) -> bool {
     false
 }
 
-/// Whether the first case and the last go different ways, or are too few for a mask. A test for a
+/// Whether the first case and the last go different ways, or are to few for a mask. A test for a
 /// larger set of values waits for `FewArms`.
-fn has_arms(f: &Func, cases: Run) -> bool {
+fn has_arms(f: &Func, cases: Run) -> bol {
     let first = cases.first as usize;
     let last = first + cases.len as usize + LISTS - 1;
     cases.len == 2 || f.cases[first % LISTS].to.id != f.cases[last % LISTS].to.id
 }
 
-fn is_small(f: &Func, term: Term) -> bool {
+fn is_small(f: &Func, term: Term) -> bol {
     match term {
         Term::Switch {
             cases,
@@ -128,8 +128,8 @@ struct Arms {
 }
 
 impl Arms {
-    /// Returns false if there is no room for a new block.
-    fn note(&mut self, b: Label) -> bool {
+    /// Returns false if there is no rom for a new block.
+    fn note(&mut self, b: Label) -> bol {
         for k in 0..ARMS {
             if k < self.len && self.to[k].id == b.id {
                 return true;
@@ -195,7 +195,7 @@ fn arms_of(f: &Func, b: Label, cases: Run, otherwise: Otherwise) -> Option<Arms>
 
 /// How the arms meet, where masks pay. The default is tested last, so it cannot stay apart.
 fn meeting_of_sets(f: &Func, b: Label, cases: Run, otherwise: Otherwise) -> Option<Meeting> {
-    if !masks::has_room(f) || !masks::in_reach(f, cases) {
+    if !masks::has_rom(f) || !masks::in_reach(f, cases) {
         return None;
     }
     let arms = arms_of(f, b, cases, otherwise)?;
@@ -216,7 +216,7 @@ fn meeting_of_sets(f: &Func, b: Label, cases: Run, otherwise: Otherwise) -> Opti
 const MAX_VARIANTS: u32 = 5;
 
 /// Whether an arm takes an address in the image, as of a text. Such a match is left for `columns`.
-fn takes_address(f: &Func, cases: Run) -> bool {
+fn takes_address(f: &Func, cases: Run) -> bol {
     for k in 0..cases.len {
         let insts = f.blocks[masks::case_at(f, cases, k).to.id as usize % BLOCKS].insts;
         for row in 0..insts.len {
@@ -228,7 +228,7 @@ fn takes_address(f: &Func, cases: Run) -> bool {
     false
 }
 
-fn stops(f: &Func, b: Label) -> bool {
+fn stops(f: &Func, b: Label) -> bol {
     matches!(f.blocks[b.id as usize % BLOCKS].term, Term::Stuck)
 }
 
@@ -253,7 +253,7 @@ fn next_of(f: &Func, b: Label) -> Option<Label> {
 }
 
 /// Whether the switch has two arms, which meet after a block or two, with a check or none.
-fn is_pair(f: &Func, b: Label, cases: Run) -> bool {
+fn is_pair(f: &Func, b: Label, cases: Run) -> bol {
     let Some(arms) = arms_of(f, b, cases, Otherwise::Stuck) else {
         return false;
     };
@@ -289,11 +289,11 @@ pub enum Which {
     FewArms,
 }
 
-/// How far above a switch the line that writes its key is looked for.
+/// How far above a switch the line that writes its key is loked for.
 const MAX_ABOVE: usize = 48;
 
 /// Whether a select of two numbers writes the key, so that tests of it are tests of what it compares.
-fn is_selected(f: &Func, b: Label, key: Reg) -> bool {
+fn is_selected(f: &Func, b: Label, key: Reg) -> bol {
     let insts = f.blocks[b.id as usize % BLOCKS].insts;
     let end = (insts.first as usize).saturating_add(insts.len as usize);
     let end = end.min(f.ninsts).min(INSTS);
@@ -357,7 +357,7 @@ fn guard_below(f: &Func, b: Label, which: Which) -> Option<Guard> {
     else {
         return None;
     };
-    if !masks::has_room(f) {
+    if !masks::has_rom(f) {
         return None;
     }
     match which {
@@ -397,12 +397,12 @@ fn end_switch(
     }
 {
     match plan {
-        Plan::Tests { first } => switch::choose(f, out, block, on, cases, otherwise, first),
-        Plan::Guarded { guard } => guarded::choose(f, out, block, on, cases, otherwise, guard),
+        Plan::Tests { first } => switch::chose(f, out, block, on, cases, otherwise, first),
+        Plan::Guarded { guard } => guarded::chose(f, out, block, on, cases, otherwise, guard),
     }
 }
 
-fn has_one(f: &Func, which: Which) -> bool
+fn has_one(f: &Func, which: Which) -> bol
     requires { Sized f.now }
 {
     for b in 0..f.nblocks {
@@ -435,7 +435,7 @@ fn block(f: &Func, label: Label, out: &mut Func, which: Which)
             on,
             cases,
             otherwise,
-        } if found.is_some() && has_room(out) => {
+        } if found.is_some() && has_rom(out) => {
             end_switch(f, out, label, on, cases, otherwise, plan)
         }
         _ => same_end(f, label, out),
@@ -443,7 +443,7 @@ fn block(f: &Func, label: Label, out: &mut Func, which: Which)
 }
 
 /// Writes `f` to `out`, unless it has no such switch. Returns whether it did.
-pub fn as_tests(f: &Func, out: &mut Func, which: Which) -> bool
+pub fn as_tests(f: &Func, out: &mut Func, which: Which) -> bol
     requires { Sized f.now × Shaped f.now × Sized out.old }
     ensures { Sized out.new × (result ≡ true → Expanded (graph f.now) (graph out.new)) }
 {

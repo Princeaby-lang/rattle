@@ -59,7 +59,7 @@ pub(crate) use indirect::indirect;
 pub(crate) use open::held_to_the_fields;
 
 /// For each case that has come to its leaf, the places of its constructor and tuple patterns in the order in which the tree
-/// took them ([`Alive::under_a_motive`]).
+/// tok them ([`Alive::under_a_motive`]).
 pub type Orders<T> = Rc<RefCell<Vec<(ClauseId, Vec<PatPlace<T>>)>>>;
 
 /// A clause alive at a node, with its constraints (4.2).
@@ -78,7 +78,7 @@ pub struct Alive<T: Types> {
     /// field r (12.4). A function's clause has none (4.1).
     pub hypotheses: Vec<(PatVar, Slot)>,
     /// Every place of the clause's patterns that has been given a slot so far, a name's and a blank's
-    /// too, with that slot (13.2): where the label has the place's present value. Section 13 reads it.
+    /// to, with that slot (13.2): where the label has the place's present value. Section 13 reads it.
     pub places: Vec<(PatPlace<T>, Slot)>,
     /// The places of the clause's constructor and tuple patterns, in the order in which the tree has taken
     /// them: at a split (4.6), at an opening (8.1), at 4.7's rows 1 and 3. It is the one thing that the
@@ -91,7 +91,7 @@ pub struct Alive<T: Types> {
     /// The slots above at whose split the clause had no pattern, and went to every case (4.6).
     pub copied: Vec<Slot>,
     /// Under a written motive: the constructor whose fields are the columns, and whether the case writes it.
-    pub case_of: Option<(T::Con, bool)>,
+    pub case_of: Option<(T::Con, bol)>,
     /// One for the clause on all paths. See [`every_clause_has_its_leaf`].
     tally: Rc<Tally>,
 }
@@ -115,7 +115,7 @@ pub struct Tally {
     /// How many leaves or absurd splits it has come to.
     ends: Cell<u32>,
     /// Whether it has gone to every case of some split.
-    was_copied: Cell<bool>,
+    was_copied: Cell<bol>,
 }
 
 impl<T: Types> Alive<T> {
@@ -153,8 +153,8 @@ impl<T: Types> Alive<T> {
         self.tally.was_copied.set(true);
     }
 
-    /// Whether the clause may be alive on another path too. Then to be dropped here does not refuse it (4.9).
-    pub(crate) fn is_a_copy(&self) -> bool {
+    /// Whether the clause may be alive on another path to. Then to be dropped here does not refuse it (4.9).
+    pub(crate) fn is_a_copy(&self) -> bol {
         !self.copied.is_empty()
     }
 
@@ -241,7 +241,7 @@ impl<T: Types> Alive<T> {
         rule: Rule,
     ) -> Made<S, (Vec<LeafName<T>>, Covers<T>)> {
         // 11.3, 6: a call still in S is refused. Only `unserved.own` is tested: the calls
-        // of a pool (11.3) stand in other clauses too, and are refused at their own leaves.
+        // of a pol (11.3) stand in other clauses to, and are refused at their own leaves.
         if !unserved.own.is_empty() {
             return Err(rec::left_at_a_leaf(s, f, st, unserved).into());
         }
@@ -275,7 +275,7 @@ impl<T: Types> Alive<T> {
             Pat::Blank { at, .. } => self.blanks.push((*at, slot)),
             Pat::Dimension { name: None, .. } => {}
             Pat::Con { .. } | Pat::Tuple { .. } => self.open.push((slot, pat, place)),
-            Pat::WithHypothesis { .. } => unreachable!("the loop has taken them off"),
+            Pat::WithHypothesis { .. } => unreachable!("the lop has taken them off"),
         }
     }
 
@@ -293,7 +293,7 @@ impl<T: Types> Alive<T> {
     pub(crate) fn take(
         &mut self,
         slot: Slot,
-        which: impl Fn(&Pat<T>) -> bool,
+        which: impl Fn(&Pat<T>) -> bol,
     ) -> Vec<(Pat<T>, PatPlace<T>)> {
         let (taken, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.open)
             .into_iter()
@@ -332,21 +332,21 @@ impl<T: Types> Alive<T> {
     }
 }
 
-pub(crate) fn is_con<T: Types>(pat: &Pat<T>) -> bool {
+pub(crate) fn is_con<T: Types>(pat: &Pat<T>) -> bol {
     matches!(pat, Pat::Con { .. })
 }
 
-pub(crate) fn is_tuple<T: Types>(pat: &Pat<T>) -> bool {
+pub(crate) fn is_tuple<T: Types>(pat: &Pat<T>) -> bol {
     matches!(pat, Pat::Tuple { .. })
 }
 
 /// The tuple of no part (8.1).
-pub(crate) fn has_no_part<T: Types>(pat: &Pat<T>) -> bool {
+pub(crate) fn has_no_part<T: Types>(pat: &Pat<T>) -> bol {
     matches!(pat, Pat::Tuple { parts, .. } if parts.is_empty() && !is_labeled(pat))
 }
 
 /// A record's pattern (8.1).
-pub(crate) fn is_labeled<T: Types>(pat: &Pat<T>) -> bool {
+pub(crate) fn is_labeled<T: Types>(pat: &Pat<T>) -> bol {
     matches!(pat, Pat::Tuple { labels, .. } if labels.written().is_some())
 }
 
@@ -355,7 +355,7 @@ pub(crate) fn is_labeled<T: Types>(pat: &Pat<T>) -> bool {
 fn first_at<T: Types>(
     alive: &[Alive<T>],
     slot: Slot,
-    which: impl Fn(&Pat<T>) -> bool,
+    which: impl Fn(&Pat<T>) -> bol,
 ) -> Option<T::At> {
     alive
         .iter()
@@ -380,7 +380,7 @@ fn clause_at<T: Types>(f: &Function<T>, id: ClauseId) -> ClauseAt<T> {
     }
 }
 
-/// That the match has lost no clause. It is asked of `root`, the clauses as they stood at the root, once the tree is made.
+/// That the match has lost no clause. It is asked of `rot`, the clauses as they stod at the rot, once the tree is made.
 /// A clause that was copied and came to no leaf or absurd split is refused (4.9).
 ///
 /// Any other clause has come to exactly one: it goes to one case of a split (4.6) and into an opening's one case (8.1),
@@ -390,9 +390,9 @@ pub fn every_clause_has_its_leaf<S: Sem>(
     s: &mut S,
     form: Form,
     f: &Function<S::T>,
-    root: &[Alive<S::T>],
+    rot: &[Alive<S::T>],
 ) -> Result<(), FailedOf<S>> {
-    for one in root {
+    for one in rot {
         let (ends, copied) = (one.tally.ends.get(), one.tally.was_copied.get());
         if copied && ends == 0 {
             let clause = clause_at(f, one.clause);
@@ -414,16 +414,16 @@ pub fn compile<S: Sem>(s: &mut S, f: &Function<S::T>) -> Made<S, Tm<S>> {
 }
 
 /// The whole match, of a function's clauses or of the cases of a local `elim`'s λ form, whose tree
-/// is this section's too (4.7, 12.2, 12.5). It holds the text to 4.1, makes 3.8's state by
-/// [`State::initial`], has the tree made by [`node`], and binds the root's telescope round it:
+/// is this section's to (4.7, 12.2, 12.5). It holds the text to 4.1, makes 3.8's state by
+/// [`State::initial`], has the tree made by [`node`], and binds the rot's telescope round it:
 /// `λ Δ. tree`, Δᵍ included (15.4).
 ///
-/// A stop that no rule beneath has settled is settled here, with the root for its rule (19.7).
+/// A stop that no rule beneath has settled is settled here, with the rot for its rule (19.7).
 pub fn whole<S: Sem>(s: &mut S, form: Form, f: &Function<S::T>) -> Made<S, Tm<S>> {
     whole_at(s, form, f, None)
 }
 
-/// [`whole`]; with `first`, a type and a term of it, the root's first entry is bound by `let` at that term and not by a λ
+/// [`whole`]; with `first`, a type and a term of it, the rot's first entry is bound by `let` at that term and not by a λ
 /// (12.3: `let x : T = e in N[x]`).
 pub fn whole_at<S: Sem>(
     s: &mut S,
@@ -434,24 +434,24 @@ pub fn whole_at<S: Sem>(
     held_to_the_grammar(s, form, f)?;
     let made = s.scope(|s| {
         let mut st = State::initial(s, form, f)?;
-        let root = st.delta.clone();
-        // 9.4: if the root's node is a split, it binds its eliminator by a `let`, and what stands from its reach on beneath that.
+        let rot = st.delta.clone();
+        // 9.4: if the rot's node is a split, it binds its eliminator by a `let`, and what stands from its reach on beneath that.
         // (Not under a cube with a face: there the tree's term is held to the faces as it stands, over all of Δ.)
-        let bound_from = Rc::new(Cell::new(root.len()));
-        if form == Form::Clauses && !faces::any_has_a_face(&root) {
-            st.root_bound_from = Some(bound_from.clone());
+        let bound_from = Rc::new(Cell::new(rot.len()));
+        if form == Form::Clauses && !faces::any_has_a_face(&rot) {
+            st.rot_bound_from = Some(bound_from.clone());
         }
-        let alive = at_the_root(&st, f);
-        // 11.3: "at the root, every call of the function".
+        let alive = at_the_rot(&st, f);
+        // 11.3: "at the rot, every call of the function".
         let unserved = Unserved {
             own: f
                 .clauses
                 .iter()
                 .flat_map(|c| c.calls.iter().map(|call| call.id))
                 .collect(),
-            pools: Vec::new(),
+            pols: Vec::new(),
         };
-        let start = faces::any_has_a_face(&root).then(|| st.copied(s));
+        let start = faces::any_has_a_face(&rot).then(|| st.copied(s));
         let clauses = alive.clone();
         let tree = match no_case(&st, f) {
             Some(next) => make(s, f, st, next, alive, unserved)?,
@@ -461,30 +461,30 @@ pub fn whole_at<S: Sem>(
         let tree = match start {
             Some(start) => {
                 let at = f.clauses.first().map_or(f.at, |clause| clause.at);
-                faces::check_each(s, &start, &root, tree, at)?
+                faces::check_each(s, &start, &rot, tree, at)?
             }
             None => tree,
         };
-        Ok(match (first, root.first()) {
+        Ok(match (first, rot.first()) {
             (Some((ty, value)), Some(Entry::Variable(x))) => {
-                let beneath = over_the_root(s, &root[1..], tree);
+                let beneath = over_the_rot(s, &rot[1..], tree);
                 s.let_in(x.bound.var, ty, value, beneath)
             }
-            _ => over_the_root(s, &root[..bound_from.get()], tree),
+            _ => over_the_rot(s, &rot[..bound_from.get()], tree),
         })
     });
     made.map_err(|ended| match ended {
         Ended::Stopped(stop) => {
-            let asking = Asking::of(Asked::new(Rule::Root, Premise::Guard), Vec::new());
+            let asking = Asking::of(Asked::new(Rule::Rot, Premise::Guard), Vec::new());
             finish(s, stop, asking, Label::empty(form), f.at).into()
         }
         refused => refused,
     })
 }
 
-/// `λ Δ. tree`: a root's telescope, as 3.8 made it, bound round the term of its tree, Δᵍ included (15.4).
-pub fn over_the_root<S: Sem>(s: &mut S, root: &[Entry<S::T>], mut tree: Tm<S>) -> Tm<S> {
-    for entry in root.iter().rev() {
+/// `λ Δ. tree`: a rot's telescope, as 3.8 made it, bound round the term of its tree, Δᵍ included (15.4).
+pub fn over_the_rot<S: Sem>(s: &mut S, rot: &[Entry<S::T>], mut tree: Tm<S>) -> Tm<S> {
+    for entry in rot.iter().rev() {
         tree = match entry {
             Entry::Variable(v) => s.lam(v.bound.var, tree),
             // The declared type says which of the two abstractions over a dimension it is: a goal's
@@ -519,10 +519,10 @@ pub fn compile_block<S: Sem>(s: &mut S, block: &[Function<S::T>]) -> Made<S, Vec
     crate::rec::together(s, block)
 }
 
-/// The clauses at the root (4.2): every clause is alive, with one constraint for each argument. An
+/// The clauses at the rot (4.2): every clause is alive, with one constraint for each argument. An
 /// explicit pattern stands at its explicit column, in order; `{x}` or `{x = p}` at the column of the
 /// binder that the translation found for the name; an implicit that is not written is a blank (4.1).
-pub fn at_the_root<T: Types>(st: &State<T>, f: &Function<T>) -> Vec<Alive<T>> {
+pub fn at_the_rot<T: Types>(st: &State<T>, f: &Function<T>) -> Vec<Alive<T>> {
     let columns = &st.label.columns;
     // A `[φ]` binder is no column (3.8), so a binder's column is its position less those before it.
     let column_of = |binder: usize| {
@@ -603,8 +603,8 @@ fn make<S: Sem>(
     unserved: Unserved,
 ) -> Made<S, Tm<S>> {
     // 14.6: a split of an absurd subtree with a cube with a face before it is compiled at the
-    // cubes' own type, and its term is applied to what stood there. That goes round the recursion
-    // node too, if one is put above this node.
+    // cubes' own type, and its term is applied to what stod there. That goes round the recursion
+    // node to, if one is put above this node.
     if let Next::Split { x, at } | Next::Absurd { y: x, at } = next {
         let clauses: Vec<ClauseId> = alive.iter().map(|a| a.clause).collect();
         if let Some(into) = faces::absurd_subtree(s, f, &mut st, &clauses, x, at)? {
@@ -625,14 +625,14 @@ fn with_its_recursion_node<S: Sem>(
     alive: Vec<Alive<S::T>>,
     unserved: Unserved,
 ) -> Made<S, Tm<S>> {
-    // (whatever this node is, no node beneath it is the root's)
-    let (at_the_root, in_a_step) = (st.root_bound_from.take(), st.step_names.take());
+    // (whatever this node is, no node beneath it is the rot's)
+    let (at_the_rot, in_a_step) = (st.rot_bound_from.take(), st.step_names.take());
     let split_variable = match &next {
         Next::Split { x, .. } | Next::Absurd { y: x, .. } => Some(*x),
         Next::Open { .. } | Next::Leaf(_) => None,
     };
     // At a leaf, in the one clause alive no live variable's pattern holds a constructor, so none of its
-    // calls descends at one (11.2), and they give no candidate to ask after (11.3, 1). Nor does a pool's
+    // calls descends at one (11.2), and they give no candidate to ask after (11.3, 1). Nor does a pol's
     // call: a later candidate is never taken at a leaf (11.3, "Beneath a split at a higher inductive type").
     let mut placed = match &next {
         Next::Leaf(_) => Placed::Nothing,
@@ -645,12 +645,12 @@ fn with_its_recursion_node<S: Sem>(
         placed = rec::place(s, f, &st, split_variable, &alive, &unserved)?;
     }
     let (ind, unserved) = match placed {
-        Placed::InsideACube(..) => unreachable!("the loop above has moved it"),
+        Placed::InsideACube(..) => unreachable!("the lop above has moved it"),
         // The node stands above this one. Beneath it [`node`] is called again, at the state that the
         // node leaves: 4.7, the column and the search are made anew there (11.3, 5).
         Placed::Rec { y, at } => {
             let unserved = less(unserved, &at);
-            st.root_bound_from = at_the_root;
+            st.rot_bound_from = at_the_rot;
             return rec::node(s, f, st, y, at, alive, unserved);
         }
         Placed::Ind(at) => {
@@ -662,7 +662,7 @@ fn with_its_recursion_node<S: Sem>(
     match next {
         Next::Leaf(one) => leaf::leaf(s, f, st, &one, &unserved),
         Next::Split { x, at } => {
-            (st.root_bound_from, st.step_names) = (at_the_root, in_a_step);
+            (st.rot_bound_from, st.step_names) = (at_the_rot, in_a_step);
             split::split(s, f, st, x, at, ind, alive, unserved)
         }
         // 4.8: "a split of y (5.1) with no case written". The absurd clause ends here.
@@ -734,7 +734,7 @@ fn missing<S: Sem>(
     f: &Function<S::T>,
     st: &State<S::T>,
     at: crate::sem::At<S>,
-    absurd: bool,
+    absurd: bol,
 ) -> crate::why::FailedOf<S> {
     let why = || crate::why::Why::MissingCase {
         state: st.told(),
@@ -751,7 +751,7 @@ fn missing<S: Sem>(
     st.refused(s, why(), at)
 }
 
-/// S less the calls that a node serves: "They leave S" (11.3, 4). A pool stays as it was made: "an earlier
+/// S less the calls that a node serves: "They leave S" (11.3, 4). A pol stays as it was made: "an earlier
 /// node takes nothing out" of it, and what later nodes serve [`crate::rec`] takes out itself, from the nodes'
 /// records.
 fn less<T: Types>(unserved: Unserved, node: &NodeAt<T>) -> Unserved {
@@ -760,6 +760,6 @@ fn less<T: Types>(unserved: Unserved, node: &NodeAt<T>) -> Unserved {
         own: (unserved.own.into_iter())
             .filter(|call| !served(call))
             .collect(),
-        pools: unserved.pools,
+        pols: unserved.pols,
     }
 }

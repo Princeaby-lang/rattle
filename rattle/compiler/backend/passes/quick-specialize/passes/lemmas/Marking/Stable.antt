@@ -13,29 +13,29 @@ from Rattle.specializer_passes.specs.Orderly use IsEarlier, IsOrderly
 from Rattle.specializer_rules.specs.Building use can_be_read, is_target
 from Rattle.specializer_rules.specs.Source use closes
 from RattleSpecializer.Code use Listing, Op, Store
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, true, true≢false
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub aims : Op → Bool
+abbrev pub aims : Op → Bol
 aims Op.exit = true
 aims Op.end_block = true
-aims Op.end_loop = true
+aims Op.end_lop = true
 aims Op.case = true
 aims Op.end_switch = true
 aims _ = false
 
 pub differs :
-    (test : Op → Bool) (kind other : Op) → test kind ≡ true → test other ≡ false → ¬ (kind ≡ other)
+    (test : Op → Bol) (kind other : Op) → test kind ≡ true → test other ≡ false → ¬ (kind ≡ other)
 differs test _ _ p q same = true≢false (sym p ∙ ap test same ∙ q)
 
 pub readable_opens : (kind : Op) → can_be_read kind ≡ true → closes kind ≡ false
 readable_opens Op.end_storage never = absurd (false≢true never)
 readable_opens Op.end_block never = absurd (false≢true never)
-readable_opens Op.end_loop never = absurd (false≢true never)
+readable_opens Op.end_lop never = absurd (false≢true never)
 readable_opens Op.case never = absurd (false≢true never)
 readable_opens Op.end_switch never = absurd (false≢true never)
 readable_opens _ _ = refl
@@ -48,7 +48,7 @@ final_aims :
     (kind : Op) → is_final kind ≡ true → is_storage (start_for kind) ≡ false → aims kind ≡ true
 final_aims Op.end_storage _ never = absurd (true≢false never)
 final_aims Op.end_block _ _ = refl
-final_aims Op.end_loop _ _ = refl
+final_aims Op.end_lop _ _ = refl
 final_aims Op.end_switch _ _ = refl
 final_aims Op.case never _ = absurd (false≢true never)
 final_aims _ never _ = absurd (false≢true never)
@@ -57,10 +57,10 @@ final_aims _ never _ = absurd (false≢true never)
 pub end_for : (kind start : Op)
     → is_final kind ≡ true
     → start ≡ start_for kind
-    → (start ≡ Op.loop → kind ≡ Op.end_loop) × (start ≡ Op.switch → kind ≡ Op.end_switch)
+    → (start ≡ Op.lop → kind ≡ Op.end_lop) × (start ≡ Op.switch → kind ≡ Op.end_switch)
 end_for Op.end_storage _ _ p = (λ q. absurd (cc only (p, q)), λ q. absurd (cc only (p, q)))
 end_for Op.end_block _ _ p = (λ q. absurd (cc only (p, q)), λ q. absurd (cc only (p, q)))
-end_for Op.end_loop _ _ p = (λ _. refl, λ q. absurd (cc only (p, q)))
+end_for Op.end_lop _ _ p = (λ _. refl, λ q. absurd (cc only (p, q)))
 end_for Op.end_switch _ _ p = (λ q. absurd (cc only (p, q)), λ _. refl)
 end_for Op.case _ never _ = absurd (false≢true never)
 end_for _ _ never _ = absurd (false≢true never)
@@ -115,7 +115,7 @@ mod _ {listing : Listing} (nested : IsNested listing) where
 
   pub end_kinds : (start end : ℕ)
       → IsEnd listing start end
-      → (op_at listing start ≡ Op.loop → op_at listing end ≡ Op.end_loop)
+      → (op_at listing start ≡ Op.lop → op_at listing end ≡ Op.end_lop)
         × (op_at listing start ≡ Op.switch → op_at listing end ≡ Op.end_switch)
   end_kinds start end is = end_for _ _ is.0 (starts_before start end is).1
 
@@ -149,7 +149,7 @@ mod _ (listing : Listing) where
         → op_at listing position ≡ Op.switch
         → new.leads position ≡ old.leads position
 
-mod _ (store : Store) (listing : Listing) (floor : ℕ) (orderly : IsOrderly store listing floor)
+mod _ (store : Store) (listing : Listing) (flor : ℕ) (orderly : IsOrderly store listing flor)
     (old new : State) (here : ℕ) (change : Change listing old new here) where
   pub still_used : (site value : ℕ)
       → IsEarlier store listing site value
@@ -211,7 +211,7 @@ mod _ (store : Store) (listing : Listing) (floor : ℕ) (orderly : IsOrderly sto
       still_holds Op.call _ it = still_stays it
       still_holds Op.return _ it = still_stays it
       still_holds (Op.abort _) _ it = still_stays it
-      still_holds Op.loop _ it = still_stays it
+      still_holds Op.lop _ it = still_stays it
       still_holds Op.unreachable _ it = still_stays it
       still_holds Op.storage _ it = same site order ∙ it
       still_holds Op.exit is (goes, lands) =
@@ -241,7 +241,7 @@ mod _ (store : Store) (listing : Listing) (floor : ℕ) (orderly : IsOrderly sto
       still_holds Op.end_block is it =
           rw (same site order, same (suc site) (omega order), change.aimed site order (ap aims is))
             it
-      still_holds Op.end_loop is it = rw (same site order, change.aimed site order (ap aims is)) it
+      still_holds Op.end_lop is it = rw (same site order, change.aimed site order (ap aims is)) it
       still_holds Op.case is it = rw (same site order, change.aimed site order (ap aims is)) it
       still_holds Op.end_switch is it =
           rw (same site order, same (suc site) (omega order), change.aimed site order (ap aims is))

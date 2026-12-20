@@ -34,9 +34,9 @@ from RattleLanguage.Options use all
 from RattleLists.Cases use both_true, by_test, same_some
 from RattleLists.Elements use passes_at
 from RattleLists.Tests use all-append, all_hold, passes_in
-from native.Bool use eq_of_all_below, leb, ltb, of_all_below
+from native.Bol use eq_of_all_below, leb, ltb, of_all_below
 from native.List use get_elem?, get_or, length, length-append
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option as prelude-Option, none as None, some, some as Some
@@ -49,7 +49,7 @@ abbrev rank : (number : ℕ) → ℕ
 rank number = get_or [ 8, 3, 2, 8, 8, 8, 1, 0, 4, 5, 7, 6 ] number 8
 
 -- The place isn't among those that are taken.
-abbrev is_later : Taken → Place → Bool
+abbrev is_later : Taken → Place → Bol
 is_later taken (in_register r) = leb taken.words (rank (register_number r))
 is_later taken (in_xmm x) = leb taken.floats (xmm_number x)
 is_later taken (on_stack index) = leb taken.stack index
@@ -149,7 +149,7 @@ still_few in_two_words taken few = few_words _ (few_words taken few)
 still_few in_float taken few =
     by_test (ltb taken.floats 8) (λ is. rw is few) λ is. rw is (few_words taken few)
 
-last_follow : (has_result_place has_pointer : Bool) (taken : Taken)
+last_follow : (has_result_place has_pointer : Bol) (taken : Taken)
     → taken.words ≤ 6
     → Follow taken (last_places has_result_place has_pointer)
 last_follow true true _ few = record { each = refl; apart = refl; later = grind_qf only few }
@@ -157,7 +157,7 @@ last_follow true false _ few = record { each = refl; apart = refl; later = grind
 last_follow false true _ few = record { each = refl; apart = refl; later = grind_qf only few }
 last_follow false false _ _ = record { each = refl; apart = refl; later = refl }
 
-all_follow : (passings : List Passing) (taken : Taken) (has_result_place has_pointer : Bool)
+all_follow : (passings : List Passing) (taken : Taken) (has_result_place has_pointer : Bol)
     → taken.words ≤ 6
     → Follow taken (places_of passings taken ++ last_places has_result_place has_pointer)
 all_follow [] taken has_result_place has_pointer few =
@@ -167,7 +167,7 @@ all_follow (first ∷ rest) taken has_result_place has_pointer few =
       argument_before first taken _
         (all_follow rest _ has_result_place has_pointer (still_few first taken few)))
 
-can_send_all : (passings : List Passing) (has_result_place has_pointer : Bool)
+can_send_all : (passings : List Passing) (has_result_place has_pointer : Bol)
     → can_send (places_of passings none_taken ++ last_places has_result_place has_pointer) ≡ true
 unfolding can_send
 can_send_all passings has_result_place has_pointer =
@@ -177,7 +177,7 @@ can_send_all passings has_result_place has_pointer =
 -- ## A call's locations
 
 mod _ {slots : Slots} (first : List At) (order : IsInOrder slots first) where
-  pub can_send_with : (last : List At) (has_result_place has_pointer : Bool)
+  pub can_send_with : (last : List At) (has_result_place has_pointer : Bol)
       → map place_of last ≡ last_places has_result_place has_pointer
       → CanSend (first ++ last)
   can_send_with _ has_result_place has_pointer same =
@@ -198,9 +198,9 @@ listed_can_send {passings} locations listed =
 
 pub can_finish :
     (old new : Builder) (passing : Passing) (home : Value) (before lent after : Arguments)
-    (room : prelude-Option Addr) (through : prelude-Option Word)
+    (rom : prelude-Option Addr) (through : prelude-Option Word)
     → IsInOrder before.slots before.locations
-    → Lends old new before lent passing home room
+    → Lends old new before lent passing home rom
     → AddsPointer lent after through
     → CanSend after.locations
 can_finish _ _ _ _ _ _ _ None None order (_, _, same) again =
@@ -242,7 +242,7 @@ can_give_as passing _ same = rw same (can_give_result passing)
 
 -- A value comes back in as many words as it is passed in.
 pub received_in_order :
-    (is_lent : ℕ → Bool) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
+    (is_lent : ℕ → Bol) (old : Lowering) (total : ℕ) (new : Lowering) (it : Parameters)
     → TakesFirst is_lent old total new it
     → IsInOrder it.slots it.locations
 received_in_order _ _ zero _ _ (_, listed, _) = record { passings = []; lists = listed }

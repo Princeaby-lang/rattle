@@ -5,7 +5,7 @@
 from Prim.Native.Nat use suc, ℕ, ◌<◌
 from Rattle.core.specs.Traits.Cmp use Equal, Ordering
 from Rattle.core.specs.Sequences.Slice use HasAt
-from Rattle.std.specs.Collections.BTree use Alters, BTreeMap, entries, lookup
+from Rattle.std.specs.Collections.BTree use Alters, BTreeMap, entries, lokup
 from RattleOwnership.References use MutValue
 from native.List use drop, length, set, take
 from std.List use List, ◌++◌
@@ -58,19 +58,19 @@ mod _ {K V : Type 0} (cmp : K → K → Ordering) where
 
   abbrev pub IsFor : (key : K) → Entry K V → Type 0
   IsFor key (inl it) = IsOf key it
-  IsFor key (inr it) = (it.key ≡ key) × (lookup (cmp key) (entries it.map.old) ≡ none)
+  IsFor key (inr it) = (it.key ≡ key) × (lokup (cmp key) (entries it.map.old) ≡ none)
 
   -- This is the key's value. If the key had none, it starts as one that `is_start` holds of.
   pub record Gives {κ} (key : K) (is_start : V → Type κ) (map : MutValue (BTreeMap K V)) (value : MutValue V)
       : Type κ where
-    pub if_present : (had : V) → lookup (cmp key) (entries map.old) ≡ some had → value.old ≡ had
-    pub if_absent : lookup (cmp key) (entries map.old) ≡ none → is_start value.old
+    pub if_present : (had : V) → lokup (cmp key) (entries map.old) ≡ some had → value.old ≡ had
+    pub if_absent : lokup (cmp key) (entries map.old) ≡ none → is_start value.old
     pub alters : Alters cmp map.old map.new (cmp key) (some (key, value.new)) (some value.new)
 
   -- The entry stays, and its value goes from one to the other.
   abbrev pub Changes : (key : K) (old new : Occupied K V) (was is : V) → Type 0
   Changes key old new was is =
-      (lookup (cmp key) (entries old.map.old) ≡ some was)
+      (lokup (cmp key) (entries old.map.old) ≡ some was)
       × Alters cmp old.map.old new.map.old (cmp key) none (some is) × IsOf key new × (new.map.new ≡ old.map.new)
 
   -- The key now has this value, at the entry that is returned.

@@ -30,13 +30,13 @@ use RattleThreads.Stubs
 from RattleThreads.Stubs use
     HasImage, Leaves, OnResult, Requests, RunsTo, RunsWithin, has_left, has_run, knows_image,
     leaves_next, runs_one
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Option use some
 from std.Path use ap, fun_ext, refl, subst⁻¹, ◌∙◌, ◌≡◌
 
 -- The thread is at a system call, and its code goes on as `Next` says.
-pub record IsWaiting (chip : Chip) (image : Image) (scratch : ℕ → Bool) (Next : (result : ℕ) → Goal)
+pub record IsWaiting (chip : Chip) (image : Image) (scratch : ℕ → Bol) (Next : (result : ℕ) → Goal)
     (cpu : Cpu chip.Registers) : Type 0 where
   pub pc : ℕ
   pub s : Core
@@ -80,7 +80,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
   image = build.host.image
 
   pub gets_reading :
-      (readable scratch also : ℕ → Bool) (Done : Stubs.Condition build) (Then : Goal) (pc : ℕ)
+      (readable scratch also : ℕ → Bol) (Done : Stubs.Condition build) (Then : Goal) (pc : ℕ)
       (s : Core)
       → Implies readable
           (λ address. scratch address || is_some (image.bytes address) || also address)
@@ -103,7 +103,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
               afterwards end last has_image done final shows_last))
           registers shows
 
-  pub gets : {scratch : ℕ → Bool} {Then : Goal} {pc : ℕ} {s : Core} (Done : Stubs.Condition build)
+  pub gets : {scratch : ℕ → Bol} {Then : Goal} {pc : ℕ} {s : Core} (Done : Stubs.Condition build)
       → Runs image scratch scratch Then pc s
       → ((end : ℕ) (last : Core) → Then end last → At chip Done end last)
       → At chip (RunsWithin build scratch (λ _. false) Done) pc s
@@ -112,8 +112,8 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
         λ end last _. afterwards end last
 
   pub asks_reading :
-      {scratch : ℕ → Bool} {words : List ℕ} {Next : ℕ → Goal} {pc : ℕ} {s : Core}
-      {service : Service} (readable : ℕ → Bool) (Done : Stubs.Condition build)
+      {scratch : ℕ → Bol} {words : List ℕ} {Next : ℕ → Goal} {pc : ℕ} {s : Core}
+      {service : Service} (readable : ℕ → Bol) (Done : Stubs.Condition build)
       → Implies readable (λ address. scratch address || is_some (image.bytes address) || false)
       → (HasImage build s.bytes
           → Runs image readable scratch (IsRequest image scratch words Next) pc s)
@@ -138,7 +138,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
             }))
 
   pub asks :
-      {scratch : ℕ → Bool} {words : List ℕ} {Next : ℕ → Goal} {pc : ℕ} {s : Core}
+      {scratch : ℕ → Bol} {words : List ℕ} {Next : ℕ → Goal} {pc : ℕ} {s : Core}
       {service : Service} (Done : Stubs.Condition build)
       → CallsLinux image scratch words Next pc s
       → Means words service
@@ -147,7 +147,7 @@ mod _ {chip : Chip} {interface : Interface} {linked : Linked}
   asks {scratch} Done runs = asks_reading scratch Done (λ _ wanted. rw wanted) λ _. runs
 
   pub on_result :
-      {scratch : ℕ → Bool} {Next : ℕ → Goal} {cpu : Cpu chip.Registers} (result : ℤ)
+      {scratch : ℕ → Bol} {Next : ℕ → Goal} {cpu : Cpu chip.Registers} (result : ℤ)
       (Done : Stubs.Condition build)
       → IsWaiting chip image scratch Next cpu
       → ((word pc : ℕ) (s : Core)

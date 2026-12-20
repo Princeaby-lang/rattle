@@ -9,16 +9,16 @@ from Rattle.core.specs.Numbers.Elementary.Models.Double use Double
 use Rattle.core.specs.Numbers.Elementary.Models.Exp as M
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from RattleFloats.Code use
-    Then₂, add, done, fused, fused_loosely, fused_polynomial, led_sum, lit, mul, near_sum, neg,
+    Then₂, add, done, fused, fused_losely, fused_polynomial, led_sum, lit, mul, near_sum, neg,
     pair_times, sub, sum
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ExactSteps use Leads
-from RattleFloats.Proofs.Tracking use accurate
-from RattleFloats.Proofs.Using use good_at, scale_of
+from RattleFloats.Profs.ExactSteps use Leads
+from RattleFloats.Profs.Tracking use accurate
+from RattleFloats.Profs.Using use god_at, scale_of
 from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌, ◌✕◌
-from RattleFloats.Tracked use Good, InRange, Scale, Sized, weight
+from RattleFloats.Tracked use God, InRange, Scale, Sized, weight
 from RattleFloats.Tracking use
-    Atom, Claim, Powers, Range, Setting, Step, accepts, look, run, tests, zero_float
+    Atom, Claim, Powers, Range, Setting, Step, accepts, lok, run, tests, zero_float
 from RattleFloats.Value use val
 from reals.Rational.Dec use T
 use reals.Rational.Rat as Q
@@ -28,11 +28,11 @@ from reals.Solver.Order use abs_nonneg
 use reals.Solver.Poly as P
 from reals.Solver.Poly use Expr, var, ⊖, ◌⊕◌, ◌⊗◌
 from reals.Solver.Ring use eval
-from std.Bool use ◌&&◌
+from std.Bol use ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Path use refl, subst, ◌≡◌
 
--- ---- Tools
+-- ---- Tols
 
 abbrev pub range : (most inverse : ℚ) → Range
 range most inverse = record { most = most; inverse = inverse }
@@ -56,7 +56,7 @@ abbrev pub once : Powers
 once = [ (1, 0) ]
 
 abbrev pub at : List Step → List Float → ℕ → Float
-at code xs = look zero_float (run code xs)
+at code xs = lok zero_float (run code xs)
 
 abbrev pub by : ℚ → Scale
 by t = (t, inv t)
@@ -88,9 +88,9 @@ alone a m h = subst (λ z. abs z ≤ m) {x = a - 0 // 1} (ring (reify atom) unfo
 
 abbrev pub series_code : ℕ → Then₂
 series_code square k = lit 0x3f81111111111111 λ a. lit 0x3fc5555555555555 λ b.
-    fused_loosely square a b λ odd.
+    fused_losely square a b λ odd.
       lit 0x3f56c16c16c16c17
-        λ c. lit 0x3fa5555555555555 λ d. fused_loosely square c d λ even. k (odd, even)
+        λ c. lit 0x3fa5555555555555 λ d. fused_losely square c d λ even. k (odd, even)
 
 -- e ^ x, but for the terms from x ^ 7 on
 abbrev pub series : Expr → Expr
@@ -122,7 +122,7 @@ tail_code =
     (add 2 0 λ low. mul 1 1 λ square.
         fused_polynomial 1 [ 0x3fe0000000000000, 0x3fc5555555555555 ] λ lower.
           fused_polynomial 1 [ 0x3fa5555555555555, 0x3f81111111111111 ] λ middle.
-            lit 0x3f56c16c16c16c17 λ last. fused_loosely square last middle λ upper.
+            lit 0x3f56c16c16c16c17 λ last. fused_losely square last middle λ upper.
               fused square upper lower λ both.
                 fused square lower 1
                   λ rough. fused low rough low λ small. fused square both small λ _. done)
@@ -140,18 +140,18 @@ unfolding tests
 tail_passes = tt
 
 pub tail_near : (offset high low : Float) (a : ℚ)
-    → Good offset × Good high × Good low
+    → God offset × God high × God low
     → (1 // (2 ^ 31) ≤ a) × (a ≤ 272 // 100000)
     → abs (val offset) ≤ 1 // (2 ^ 44) * a
     → abs (val high) ≤ a
     → abs (val low) ≤ 1 // (2 ^ 31) * a
     → let y = M.tail offset high low in
-      Good y
+      God y
       × abs (val y - ideal (val high) (val low + val offset)) ≤ 3 // (2 ^ 61) * a
       × abs (val y) ≤ 1 // (2 ^ 9) * a
-unfolding eval look run
+unfolding eval lok run
 tail_near offset high low a (O, H, L) wide o h l =
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ tail_passes [ by a ] [ val offset, val high, val low ]
         [ offset, high, low ] (in_range _ a 31 (unfold computes in tt) wide.0 wide.1, tt) refl
         (within [ by a ] once _ _ _ (lin o (reify atom) unfold follows in tt),
@@ -159,7 +159,7 @@ tail_near offset high low a (O, H, L) wide o h l =
           (within [ by a ] once _ _ _ (lin l (reify atom) unfold follows in tt), tt)))
         tt ((O, refl), ((H, refl), ((L, refl), tt))) tt in
     let (first, (second, _)) = holds in
-    (good_at (run tail_code [ offset, high, low ]) 16 good,
+    (god_at (run tail_code [ offset, high, low ]) 16 god,
       lin first (reify atom) unfold follows in tt,
       alone _ _ (lin second (reify atom) unfold follows in tt))
 
@@ -187,24 +187,24 @@ unfolding tests
 tails_pass = tt
 
 pub tails_near : (up down high low : Float) (a : ℚ)
-    → Good up × Good down × Good high × Good low
+    → God up × God down × God high × God low
     → (1 // (2 ^ 31) ≤ a) × (a ≤ 272 // 100000)
     → abs (val up) ≤ 1 // (2 ^ 44) * a
     → abs (val down) ≤ 1 // (2 ^ 44) * a
     → abs (val high) ≤ a
     → abs (val low) ≤ 1 // (2 ^ 31) * a
     → let y = M.tails up down high low in
-      (Good y.0
+      (God y.0
         × abs (val y.0 - ideal (val high) (val low + val up)) ≤ 3 // (2 ^ 61) * a
         × abs (val y.0) ≤ 1 // (2 ^ 9) * a)
-      × (Good y.1
+      × (God y.1
           × abs (val y.1 - ideal (Q.neg (val high)) (Q.neg (val low) + val down))
             ≤ 3 // (2 ^ 61) * a
           × abs (val y.1) ≤ 1 // (2 ^ 9) * a)
-unfolding M.series eval look run
+unfolding M.series eval lok run
 tails_near up down high low a (U, W, H, L) wide u w h l =
     let xs = [ up, down, high, low ] in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ tails_pass [ by a ] [ val up, val down, val high, val low ] xs
         (in_range _ a 31 (unfold computes in tt) wide.0 wide.1, tt) refl
         (within [ by a ] once _ _ _ (lin u (reify atom) unfold follows in tt),
@@ -213,9 +213,9 @@ tails_near up down high low a (U, W, H, L) wide u w h l =
           (within [ by a ] once _ _ _ (lin l (reify atom) unfold follows in tt), tt))))
         tt ((U, refl), ((W, refl), ((H, refl), ((L, refl), tt)))) tt in
     let (h0, (h1, (h2, (h3, _)))) = holds in
-    ((good_at (run tails_code xs) 18 good, lin h0 (reify atom) unfold follows in tt,
+    ((god_at (run tails_code xs) 18 god, lin h0 (reify atom) unfold follows in tt,
         alone _ _ (lin h1 (reify atom) unfold follows in tt)),
-      (good_at (run tails_code xs) 23 good, lin h2 (reify atom) unfold follows in tt,
+      (god_at (run tails_code xs) 23 god, lin h2 (reify atom) unfold follows in tt,
       alone _ _ (lin h3 (reify atom) unfold follows in tt)))
 
 -- ---- What the product with the start leaves. The last atom is the head's error.
@@ -239,7 +239,7 @@ unfolding tests
 rest_passes = tt
 
 pub rest_near : (start high tail back : Float) (a e : ℚ)
-    → Good start × Good high × Good tail × Good back
+    → God start × God high × God tail × God back
     → (1 // (2 ^ 970) ≤ val start) × (val start ≤ nat (2 ^ 970))
     → (1 // (2 ^ 31) ≤ a) × (a ≤ 272 // 100000)
     → abs (val high) ≤ 1 // 256
@@ -247,10 +247,10 @@ pub rest_near : (start high tail back : Float) (a e : ℚ)
     → abs e ≤ 1 // (2 ^ 21) * (val start * a)
     → val back ≡ Q.neg (val start * val high) + Q.neg e
     → let y = Ops.mul_add start tail (Ops.mul_add start high back) in
-      Good y
+      God y
       × abs (val y - (val start * val tail - e)) ≤ 9 // (2 ^ 65) * (val start * a)
       × abs (val y) ≤ 257 // (2 ^ 17) * (val start * a)
-unfolding eval look run
+unfolding eval lok run
 rest_near start high tail back a e (S, H, L, B) size wide h l small is =
     let xs = [ start, high, tail, back ] in
     let ss = [ by (val start), by a ] in
@@ -258,7 +258,7 @@ rest_near start high tail back a e (S, H, L, B) size wide h l small is =
     let positive : abs (val start) ≤ val start =
       reals.Solver.Order.abs-≤ ℚ_algebra _ _ (lin lo (reify atom) unfold follows in tt)
         (lin lo (reify atom) unfold follows in tt) in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ rest_passes ss [ val start, val high, val tail, e ] xs
         (in_range _ _ 970 (unfold computes in tt) size.0 size.1,
           (in_range _ a 31 (unfold computes in tt) wide.0 wide.1, tt))
@@ -268,7 +268,7 @@ rest_near start high tail back a e (S, H, L, B) size wide h l small is =
           (within ss twofold _ _ _ (lin small (reify atom) unfold follows in tt), tt))))
         tt ((S, refl), ((H, refl), ((L, refl), ((B, is), tt)))) tt in
     let (first, (second, _)) = holds in
-    (good_at (run rest_code xs) 5 good, lin first (reify atom) unfold follows in tt,
+    (god_at (run rest_code xs) 5 god, lin first (reify atom) unfold follows in tt,
       alone _ _ (lin second (reify atom) unfold follows in tt))
 
 -- ---- One less. The head is 1 + d.
@@ -287,25 +287,25 @@ unfolding tests
 less_passes = tt
 
 pub less_near : (x : Double) (d : ℚ)
-    → Good x.0 × Good x.1
+    → God x.0 × God x.1
     → val x.0 ≡ 1 // 1 + d
     → (1 // (2 ^ 32) ≤ abs d) × (abs d ≤ nat (2 ^ 970))
     → abs (val x.1) ≤ 1 // (2 ^ 8) * abs d
     → let head = D.sum x.0 (Ops.lit 0xbff0000000000000) in
       let low = Ops.◌+◌ head.1 x.1 in
-      Good head.0 × Good low × abs (val head.0 + val low - (d + val x.1)) ≤ 9 // (2 ^ 64) * abs d
-unfolding eval look run
+      God head.0 × God low × abs (val head.0 + val low - (d + val x.1)) ≤ 9 // (2 ^ 64) * abs d
+unfolding eval lok run
 less_near x d (H, L) is size l =
     let xs = [ x.0, x.1 ] in
     let ss = [ by (abs d) ] in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ less_passes ss [ d, val x.1 ] xs
         (in_range _ _ 32 (unfold computes in tt) size.0 size.1, tt) refl
         (within ss once _ _ _ (lin l (reify atom) unfold follows in tt),
           (within ss once _ _ _ (lin l (reify atom) unfold follows in tt), tt))
         tt ((H, is), ((L, refl), tt)) (refl, tt) in
     let first = holds.0 in
-    (good_at (run less_code xs) 3 good, good_at (run less_code xs) 5 good,
+    (god_at (run less_code xs) 3 god, god_at (run less_code xs) 5 god,
       lin first (reify atom) unfold follows in tt)
 
 abbrev short_code : List Step
@@ -323,25 +323,25 @@ unfolding tests
 short_passes = tt
 
 pub short_near : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ 60) ≤ abs (val x)) × (abs (val x) ≤ 1 // (2 ^ 30))
     → let square = Ops.◌*◌ x x in
       let terms = Ops.mul_add x (Ops.lit 0x3fc5555555555555) (Ops.lit 0x3fe0000000000000) in
-      Good square
-      × Good terms
+      God square
+      × God terms
       × abs (val square * val terms + val x - (val x + 1 // 2 * (val x * val x)))
         ≤ 1 // (2 ^ 62) * abs (val x)
-unfolding eval look run
+unfolding eval lok run
 short_near x X size =
     let ss = [ by (abs (val x)) ] in
     let lo = size.0 in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ short_passes ss [ val x ] [ x ]
         (in_range _ _ 60 (unfold computes in tt) size.0 size.1, tt) refl
         (within ss once _ _ _ (lin lo (reify atom) unfold follows in tt), tt) tt ((X, refl), tt)
         tt in
     let first = holds.0 in
-    (good_at (run short_code [ x ]) 1 good, good_at (run short_code [ x ]) 4 good,
+    (god_at (run short_code [ x ]) 1 god, god_at (run short_code [ x ]) 4 god,
       lin first (reify atom) unfold follows in tt)
 
 -- ---- The difference of two halves. The larger is m above the smaller.
@@ -361,7 +361,7 @@ unfolding tests
 parted_passes = tt
 
 pub parted_near : (up down : Double) (m : ℚ)
-    → (Good up.0 × Good up.1) × (Good down.0 × Good down.1)
+    → (God up.0 × God up.1) × (God down.0 × God down.1)
     → val up.0 ≡ val down.0 + m
     → (1 // (2 ^ 32) ≤ m) × (m ≤ nat (2 ^ 970))
     → abs (val down.0) ≤ 1 // 1
@@ -370,10 +370,10 @@ pub parted_near : (up down : Double) (m : ℚ)
     → Leads binary64 (val up.0) (val (Ops.neg down.0))
     → let head = D.fast_sum up.0 (Ops.neg down.0) in
       let low = Ops.◌+◌ head.1 (Ops.◌-◌ up.1 down.1) in
-      Good head.0
-      × Good low
+      God head.0
+      × God low
       × abs (val head.0 + val low - (m + val up.1 - val down.1)) ≤ 9 // (2 ^ 62) * m
-unfolding eval look run
+unfolding eval lok run
 parted_near up down m (U, W) is size d u w leads =
     let xs = [ up.0, up.1, down.0, down.1 ] in
     let ss = [ by m ] in
@@ -381,7 +381,7 @@ parted_near up down m (U, W) is size d u w leads =
     let positive : abs m ≤ m =
       reals.Solver.Order.abs-≤ ℚ_algebra _ _ (lin lo (reify atom) unfold follows in tt)
         (lin lo (reify atom) unfold follows in tt) in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ parted_passes ss [ m, val up.1, val down.0, val down.1 ] xs
         (in_range _ _ 32 (unfold computes in tt) size.0 size.1, tt) refl
         (within ss once _ _ _ (lin positive (reify atom) unfold follows in tt),
@@ -390,7 +390,7 @@ parted_near up down m (U, W) is size d u w leads =
           (within ss once _ _ _ (lin w (reify atom) unfold follows in tt), tt))))
         tt ((U.0, is), ((U.1, refl), ((W.0, refl), ((W.1, refl), tt)))) ((refl, leads), tt) in
     let first = holds.0 in
-    (good_at (run parted_code xs) 5 good, good_at (run parted_code xs) 8 good,
+    (god_at (run parted_code xs) 5 god, god_at (run parted_code xs) 8 god,
       lin first (reify atom) unfold follows in tt)
 
 -- ---- A product
@@ -410,32 +410,32 @@ unfolding tests
 times_passes = tt
 
 pub times_near : (x : Double) (y : Float)
-    → Good x.0
-    → Good x.1
-    → Good y
+    → God x.0
+    → God x.1
+    → God y
     → 1 // (2 ^ 60) ≤ abs (val x.0)
     → abs (val x.0) ≤ nat 1024
     → abs (val x.1) ≤ 1 // (2 ^ 51) * abs (val x.0)
     → abs (val x.0) * abs (val y) ≤ nat 801
     → let z = D.times x y in
-      Good z.0
-      × Good z.1
+      God z.0
+      × God z.1
       × abs (val z.0 + val z.1 - (val x.0 + val x.1) * val y) ≤ 1 // (2 ^ 80)
       × abs (val z.1) ≤ 1 // (2 ^ 43)
-unfolding eval look run
+unfolding eval lok run
 times_near x y H L Y least most b c =
     let t = abs (val x.0) in
     let ss = [ by t ] in
     let inside = in_range _ t 60 (unfold computes in tt) least most in
     let over : abs (val y) ≤ nat 801 * inv t =
       lin (multiple (abs (val y)) inside.2 & inside.1 ✕ c) (reify atom) unfold follows in tt in
-    let (good, holds) =
+    let (god, holds) =
       accurate _ _ _ _ _ times_passes ss [ val x.0, val x.1, val y ] [ x.0, x.1, y ] (inside, tt)
         refl (within ss once _ _ _ (lin b (reify atom) unfold follows in tt),
           (within ss once _ _ _ (lin b (reify atom) unfold follows in tt),
           (within ss [ (0, 1) ] _ _ _ (lin over (reify atom) unfold follows in tt), tt)))
         tt ((H, refl), ((L, refl), ((Y, refl), tt))) tt in
     let (first, (second, _)) = holds in
-    (good_at (run times_code [ x.0, x.1, y ]) 8 good,
-      good_at (run times_code [ x.0, x.1, y ]) 10 good, lin first (reify atom) unfold follows in tt,
+    (god_at (run times_code [ x.0, x.1, y ]) 8 god,
+      god_at (run times_code [ x.0, x.1, y ]) 10 god, lin first (reify atom) unfold follows in tt,
       alone _ _ (lin second (reify atom) unfold follows in tt))

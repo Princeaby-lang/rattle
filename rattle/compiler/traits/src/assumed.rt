@@ -5,7 +5,7 @@
 
 mod declared;
 mod inner;
-mod lookup;
+mod lokup;
 mod projections;
 mod supertraits;
 
@@ -44,7 +44,7 @@ pub(crate) struct Assumed {
     /// How many its own `for<..>` takes.
     taken: u32,
     /// Whether its associated types depend on a `for<..>`.
-    is_under_binder: bool,
+    is_under_binder: bol,
     /// Its `Self`.
     subject: Ty,
     /// The same, if that is a parameter.
@@ -321,7 +321,7 @@ pub(crate) fn bounds_on(items: &Items, trait_id: ItemId, subject: u32) -> SmallV
 
 /// Whether a part of a trait is a bound on something other than `Self` or one of its associated
 /// types. Only the trait's own methods may assume such a bound, unless it is an [`inner`] one.
-pub fn is_condition(items: &Items, trait_id: ItemId, index: u32) -> bool
+pub fn is_condition(items: &Items, trait_id: ItemId, index: u32) -> bol
     requires { IsTrait items.now trait_id }
 {
     let table = items.known(trait_id).table();
@@ -332,7 +332,7 @@ pub fn is_condition(items: &Items, trait_id: ItemId, index: u32) -> bool
 }
 
 /// It is `None` if a type lacks its child.
-pub(crate) fn is_on_other_type(table: &Table, bound: Ty) -> Option<bool>
+pub(crate) fn is_on_other_type(table: &Table, bound: Ty) -> Option<bol>
     requires { Has table.now bound }
     ensures { HasChild table.now bound → HasAllChildren table.now → IsSome result }
 {
@@ -349,7 +349,7 @@ pub(crate) fn is_on_other_type(table: &Table, bound: Ty) -> Option<bool>
 
 /// Whether it is a trait's method or family, or an item for the `impl Trait` or the future that a method
 /// returns.
-fn is_in_trait(items: &Items, item: &Item) -> bool {
+fn is_in_trait(items: &Items, item: &Item) -> bol {
     let function = returner_of(items, item).unwrap_or(item);
     matches!(function.kind(), ItemKind::Function(it) if it.owner().enclosing_trait().is_some())
         || (matches!(item.kind(), ItemKind::Trait(_)) && items.as_family(item.id()).is_some())
@@ -415,7 +415,7 @@ fn with_refinements_first(inference: &Inference, assumed: SmallVec<Assumed>) -> 
 }
 
 /// Whether it fixes a type to something other than a projection, where another fixes none.
-fn is_refinement(inference: &Inference, all: &[Assumed], assumed: Assumed) -> bool
+fn is_refinement(inference: &Inference, all: &[Assumed], assumed: Assumed) -> bol
     requires all { HasAssumed inference.now.table all.now }
     requires assumed { HasAssumption inference.now.table assumed }
 {
@@ -443,7 +443,7 @@ fn is_refinement(inference: &Inference, all: &[Assumed], assumed: Assumed) -> bo
     false
 }
 
-pub(crate) fn refers_to_unknown(inference: &Inference, ty: Ty) -> bool
+pub(crate) fn refers_to_unknown(inference: &Inference, ty: Ty) -> bol
     requires { Has inference.now.table ty }
 {
     let mut walk = Preorder::new(ty);

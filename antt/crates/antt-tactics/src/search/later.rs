@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a call tries before it refuses: means that could lose or change a proof if they came first.
+//! What a call tries before it refuses: means that could lose or change a prof if they came first.
 
 use super::Means;
 use super::course::{AtHand, Call, Ended, Found};
 use super::words::Tried;
 use crate::matcher::HeldBack;
 use crate::no::Res;
-use crate::tc::{Tc, not_too_deep, within};
+use crate::tc::{Tc, not_to_deep, within};
 use antt_tree::call::Follows;
 use antt_values::{Binder, Node, Tm, Val};
 use std::rc::Rc;
@@ -34,7 +34,7 @@ impl Call<'_, '_, '_> {
     fn a_later_step(&mut self, steps: u64, work: impl FnOnce(&mut Self) -> Came) -> Came {
         let tc = &*self.tc;
         let (steps, doing, notes) = (tc.for_a_step(steps), tc.doing.clone(), tc.notes.len());
-        let done = not_too_deep(self, |it| it.tc, |it| within(it, |it| it.tc, steps, work));
+        let done = not_to_deep(self, |it| it.tc, |it| within(it, |it| it.tc, steps, work));
         self.tc.doing = doing;
         if done.is_none() {
             self.tc.notes.truncate(notes);
@@ -56,7 +56,7 @@ impl Call<'_, '_, '_> {
     /// One of the searches at the end of an attempt: whether it reads under binders, and numerals as successors.
     fn a_later_search(
         &mut self,
-        [second, peels]: [bool; 2],
+        [second, peels]: [bol; 2],
         tried: &mut Tried,
         work: impl FnOnce(&mut Self, &mut Tried) -> Came,
     ) -> Came {
@@ -105,7 +105,7 @@ impl Call<'_, '_, '_> {
             may.records = false;
             let unknowns = false;
             let tries = [Means { unknowns, ..may }, may];
-            let came = call.looks_for_an_empty_type(goal, call.share(A_SEARCH), &tries)?;
+            let came = call.loks_for_an_empty_type(goal, call.share(A_SEARCH), &tries)?;
             if let Err(Some((ended, unknowns))) = came {
                 tells(tried, ended, Means { unknowns, ..may });
             }
@@ -113,13 +113,13 @@ impl Call<'_, '_, '_> {
         })
     }
 
-    /// `work` on rules of its own, which stay if it gives a proof. `Err`: whether a fit at what a clause has left was wanted.
+    /// `work` on rules of its own, which stay if it gives a prof. `Err`: whether a fit at what a clause has left was wanted.
     fn anew(
         &mut self,
         steps: u64,
-        [late, fired]: [bool; 2],
+        [late, fired]: [bol; 2],
         work: impl FnOnce(&mut Self) -> Came,
-    ) -> Res<Result<Found, bool>> {
+    ) -> Res<Result<Found, bol>> {
         let mut rules = self.fresh_rules();
         rules.late = Some(Rc::new(HeldBack::new(late)));
         rules.at_what_fired = Rc::new(HeldBack::new(fired));
@@ -147,7 +147,7 @@ impl Call<'_, '_, '_> {
         }
     }
 
-    /// After the first attempt. With a proof, `self.rules` are those of the attempt that found it.
+    /// After the first attempt. With a prof, `self.rules` are those of the attempt that found it.
     pub fn before_refusing(&mut self, goal: Val, tried: &mut Tried) -> Came {
         if let found @ Some(_) = self.later_searches(goal, tried)? {
             return Ok(found);
@@ -193,8 +193,8 @@ impl Call<'_, '_, '_> {
     /// A failed one leaves no mark.
     fn a_last_try(
         &mut self,
-        late: bool,
-        guesses: bool,
+        late: bol,
+        guesses: bol,
         work: impl FnOnce(&mut Self) -> Came,
     ) -> Came {
         let (met, steps) = (self.tc.met_a_bound, self.share(A_LAST_TRY));
@@ -209,7 +209,7 @@ impl Call<'_, '_, '_> {
     }
 
     /// One search under binders, with records built, in which a function that a rule applies is taken apart.
-    fn guesses(&mut self, goal: Val, late: bool, tried: &mut Tried) -> Came {
+    fn guesses(&mut self, goal: Val, late: bol, tried: &mut Tried) -> Came {
         let (mut its, records) = (Tried::default(), true);
         let came = self.a_last_try(late, true, |call| {
             call.rules.rounds.second = true;
@@ -225,7 +225,7 @@ impl Call<'_, '_, '_> {
         came
     }
 
-    fn last_tries(&mut self, goal: Val, late: bool, tried: &mut Tried) -> Came {
+    fn last_tries(&mut self, goal: Val, late: bol, tried: &mut Tried) -> Came {
         if self.tc.matcher.instances.wanted.get()
             && self.tc.may_try_again()
             && let found @ Some(_) = self.a_last_try(late, false, |it| it.whole_again(goal))?
@@ -248,7 +248,7 @@ impl Call<'_, '_, '_> {
             && !tc.puts_off_a_try()
             && !(tc.is_brief() && tc.may_be_passed_over()))
         .then(|| {
-            tc.a_look(TO_WRITE_OUT, |tc| {
+            tc.a_lok(TO_WRITE_OUT, |tc| {
                 written_out(tc, goal).filter(|_| !holds_a_guess_back(tc, goal))
             })
         });
@@ -262,8 +262,8 @@ impl Call<'_, '_, '_> {
     }
 }
 
-/// Whether other text may compute with what a guess would choose.
-fn holds_a_guess_back(tc: &mut Tc, goal: Val) -> bool {
+/// Whether other text may compute with what a guess would chose.
+fn holds_a_guess_back(tc: &mut Tc, goal: Val) -> bol {
     let (cx, it) = (tc.cx, &tc.stands);
     let read = tc.read_by_others() || it.unfoldable || it.in_a_type;
     if !(read || it.named) {

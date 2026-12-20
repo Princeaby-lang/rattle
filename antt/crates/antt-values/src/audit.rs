@@ -17,29 +17,29 @@ const WORK: u64 = 1 << 24;
 
 #[derive(Default)]
 pub struct Audit {
-    pub(crate) busy: bool,
+    pub(crate) busy: bol,
     /// the hold is under way
-    pub(crate) holds: bool,
+    pub(crate) holds: bol,
     /// the machine is not to be used again
-    pub(crate) spoiled: bool,
+    pub(crate) spoiled: bol,
     /// the first that was not held
     pub(crate) apart: Option<crate::hold::Held>,
     /// the words of the first panic in the hold
     pub(crate) broke_the_hold: Option<String>,
     /// a term is being finished
-    pub(crate) finishing: bool,
+    pub(crate) finishing: bol,
     /// two variables of one level have different types, or a dimension and a term have changed places
-    captured: bool,
+    captured: bol,
     /// a value is compared with itself, part by part
-    alone: bool,
+    alone: bol,
     /// calls were opened, so that one may have come to another of the same name
-    opened: bool,
+    opened: bol,
     /// the task declares a data type, with which nothing computes yet
-    pub(crate) declares_data: bool,
+    pub(crate) declares_data: bol,
     /// what is read is shown to a reader, in the names of the text
-    shows: bool,
+    shows: bol,
     /// of texts in their environments
-    texts: Map<[(Scope, Tm); 2], bool>,
+    texts: Map<[(Scope, Tm); 2], bol>,
     failed: Option<String>,
 }
 
@@ -99,7 +99,7 @@ impl<'h> Machine<'h> {
     }
 
     /// While this is on, what is read back is not held to its values.
-    pub fn reads_to_show(&mut self, shows: bool) {
+    pub fn reads_to_show(&mut self, shows: bol) {
         self.audit.shows = shows;
     }
 
@@ -172,7 +172,7 @@ impl<'h> Machine<'h> {
         ty: Val,
         work: u64,
         sides: impl FnOnce(&mut Self) -> [Val; 2],
-    ) -> bool {
+    ) -> bol {
         let busy = std::mem::replace(&mut self.audit.busy, true);
         self.audit.texts.clear();
         let (meter, broke, reading) = (self.meter.apart(), self.broke.len(), self.reading.mark());
@@ -216,7 +216,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Conversion where a type shows, else by form: a variable that a λ binds has no type here.
-    fn same_untyped(&mut self, a: Val, b: Val, d: u32, seen: &mut Map<(Val, Val), bool>) -> bool {
+    fn same_untyped(&mut self, a: Val, b: Val, d: u32, seen: &mut Map<(Val, Val), bol>) -> bol {
         self.meter.probe();
         let text =
             |m: &Self, v: Val| v.tag() > Tag::Lit && m.is_closure(v) && m.kind(v) != Kind::Line;
@@ -283,11 +283,11 @@ impl<'h> Machine<'h> {
         same
     }
 
-    fn header_differs(&self, a: Val, b: Val) -> bool {
+    fn header_differs(&self, a: Val, b: Val) -> bol {
         a.tag() <= Tag::Lit || b.tag() <= Tag::Lit || self.header(a) != self.header(b)
     }
 
-    fn same_forms(&mut self, a: Val, b: Val, d: u32, seen: &mut Map<(Val, Val), bool>) -> bool {
+    fn same_forms(&mut self, a: Val, b: Val, d: u32, seen: &mut Map<(Val, Val), bol>) -> bol {
         let mut all = |m: &mut Self, xs: Run<'h>, ys: Run<'h>, d| {
             xs.len() == ys.len()
                 && xs
@@ -314,7 +314,7 @@ impl<'h> Machine<'h> {
             (View::Type(l), View::Type(k)) => self.solved_level(l) == self.solved_level(k),
             (View::Pi(..), View::Pi(..)) => {
                 let (dom, other) = (self.pi_dom(a), self.pi_dom(b));
-                let face = if let View::ProofSort(face) = self.view(dom) {
+                let face = if let View::ProfSort(face) = self.view(dom) {
                     face
                 } else {
                     Val::TOP
@@ -351,7 +351,7 @@ impl<'h> Machine<'h> {
                 let (x, y) = (self.parts(a).from(1), self.parts(b).from(1));
                 self.same_untyped(p, q, d, seen) && self.same_systems(x, y, Val::STAR, d, seen)
             }
-            (View::ProofSort(p), View::ProofSort(q)) => self.equivalent(p, q),
+            (View::ProfSort(p), View::ProfSort(q)) => self.equivalent(p, q),
             (View::Elim(..), View::Elim(..)) => {
                 let (p, q) = (self.elim_whole(a, 1), self.elim_whole(b, 1));
                 self.aux(p) == self.aux(q)
@@ -378,8 +378,8 @@ impl<'h> Machine<'h> {
                 }
             }
             _ if a.waits() || b.waits() => false,
-            (View::Lam(Binder::Proof(face), _), _) | (_, View::Lam(Binder::Proof(face), _)) => {
-                let written = if matches!(self.view(a), View::Lam(Binder::Proof(_), _)) {
+            (View::Lam(Binder::Prof(face), _), _) | (_, View::Lam(Binder::Prof(face), _)) => {
+                let written = if matches!(self.view(a), View::Lam(Binder::Prof(_), _)) {
                     a
                 } else {
                     b
@@ -455,15 +455,15 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// Part by part as far as they have one form, so that what evaluation passes over is held too, and little is computed.
+    /// Part by part as far as they have one form, so that what evaluation passes over is held to, and little is computed.
     /// `twins`: the environments have been found equal entry by entry.
     fn same_texts(
         &mut self,
         both: [(Scope, Tm); 2],
-        twins: bool,
+        twins: bol,
         d: u32,
-        seen: &mut Map<(Val, Val), bool>,
-    ) -> bool {
+        seen: &mut Map<(Val, Val), bol>,
+    ) -> bol {
         let itself = twins && !self.audit.alone && both[0].1 == both[1].1;
         if let Some(known) = itself
             .then_some(true)
@@ -479,18 +479,18 @@ impl<'h> Machine<'h> {
     fn same_parts(
         &mut self,
         both: [(Scope, Tm); 2],
-        twins: bool,
+        twins: bol,
         d: u32,
-        seen: &mut Map<(Val, Val), bool>,
-    ) -> bool {
+        seen: &mut Map<(Val, Val), bol>,
+    ) -> bol {
         self.deeper();
         let ([(p, t), (q, u)], terms) = (both, self.terms);
-        let under = |m: &mut Self, face: Tm, proof: bool, [x, y]: [Tm; 2], seen: &mut Map<_, _>| {
+        let under = |m: &mut Self, face: Tm, prof: bol, [x, y]: [Tm; 2], seen: &mut Map<_, _>| {
             let face = m.atomic_in(p, face);
             m.clauses(face).all(|s| {
                 let [p, q] = [p, q].map(|at| m.subst_scope(at, s));
-                let [p, q] = [p, q].map(|at| if proof { m.push_on(at, Val::STAR) } else { at });
-                m.same_texts([(p, x), (q, y)], twins, d + u32::from(proof), seen)
+                let [p, q] = [p, q].map(|at| if prof { m.push_on(at, Val::STAR) } else { at });
+                m.same_texts([(p, x), (q, y)], twins, d + u32::from(prof), seen)
             })
         };
         // whether their parts are to be equal, and whether that must be so
@@ -502,7 +502,7 @@ impl<'h> Machine<'h> {
                 let top = Scope::empty(q.lv);
                 return self.same_texts([(p, t), (top, u)], p.list == top.list, d, seen);
             }
-            (Node::Lam(Binder::Proof(c), x), Node::Lam(Binder::Proof(e), y)) => {
+            (Node::Lam(Binder::Prof(c), x), Node::Lam(Binder::Prof(e), y)) => {
                 return self.same_texts([(p, c), (q, e)], twins, d, seen)
                     && under(self, c, true, [x, y], seen);
             }
@@ -559,7 +559,7 @@ impl<'h> Machine<'h> {
                     Node::Let(..) => [m.later_in(p, first[0][1]), m.later_in(q, first[1][1])],
                     Node::Pi(..) | Node::RecTy(..) => {
                         let ty = m.later_in(p, first[0][j as usize]);
-                        let ty = if terms.loose(first[0][j as usize]) == 0 {
+                        let ty = if terms.lose(first[0][j as usize]) == 0 {
                             m.open(ty)
                         } else {
                             ty
@@ -615,8 +615,8 @@ impl<'h> Machine<'h> {
         y: Run<'h>,
         arg: Val,
         d: u32,
-        seen: &mut Map<(Val, Val), bool>,
-    ) -> bool {
+        seen: &mut Map<(Val, Val), bol>,
+    ) -> bol {
         x.len() == y.len()
             && (0..x.len()).step_by(2).all(|k| {
                 self.equivalent(x.get(k), y.get(k))

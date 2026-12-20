@@ -20,30 +20,30 @@ from RattleMirOptimizer.Inlined use Functions, with_functions
 from RattleMirOptimizer.Operands use with_body
 from RattlePruning.Pruned use MayReplace
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
-abbrev pub is_integer : Ty → Bool
+abbrev pub is_integer : Ty → Bol
 is_integer (Ty.int _) = true
 is_integer Ty.usize = true
 is_integer Ty.isize = true
 is_integer _ = false
 
-abbrev pub is_bool : Ty → Bool
-is_bool Ty.bool = true
-is_bool _ = false
+abbrev pub is_bol : Ty → Bol
+is_bol Ty.bol = true
+is_bol _ = false
 
 -- It has no body, and doesn't start a thread.
-abbrev pub may_stay : Statement → Bool
+abbrev pub may_stay : Statement → Bol
 may_stay (assign _ (intrinsic Mir.spawn _)) = false
 may_stay (Mir.with_storage _ _ _) = false
 may_stay (Mir.with_witness _ _ _ _ _) = false
 may_stay (Statement.cond _ _ _) = false
 may_stay (Mir.switch _ _) = false
 may_stay (Mir.block _) = false
-may_stay (Mir.loop _) = false
+may_stay (Mir.lop _) = false
 may_stay _ = true
 
 -- The old function has the first `count` of the new one's locals.
@@ -79,7 +79,7 @@ mod _ (count : ℕ) (types : List Ty) where
         (result old test : Local) (order : Ordering) (ty : Ty) (pointer expected given : Operand)
         → is_integer ty ≡ true
         → IsNew old ty
-        → IsNew test Ty.bool
+        → IsNew test Ty.bol
         → MakesPlain
             (assign result (intrinsic (Mir.compare_exchange order ty) [ pointer, expected, given ]))
             (around result old ty pointer (
@@ -128,9 +128,9 @@ mutual
     in_block : {count : ℕ} {types : List Ty} {old new : Body}
         → PlainBody count types old new
         → PlainStatement count types (Mir.block old) (Mir.block new)
-    in_loop : {count : ℕ} {types : List Ty} {old new : Body}
+    in_lop : {count : ℕ} {types : List Ty} {old new : Body}
         → PlainBody count types old new
-        → PlainStatement count types (Mir.loop old) (Mir.loop new)
+        → PlainStatement count types (Mir.lop old) (Mir.lop new)
 
   pub data PlainArms : (count : ℕ) (types : List Ty) → Arms → Arms → Type 0 where
     in_arm : {count : ℕ} {types : List Ty} {keys : List ℕ} {a b : Body} {old new : Arms}
@@ -144,7 +144,7 @@ mutual
 pub data PlainFunction : (old new : Option Function) → Type 0 where
   both_missing : PlainFunction none none
   made_plain : (f : Function) (more : List Ty) (body : Body)
-      → all (λ ty. is_integer ty || is_bool ty) more ≡ true
+      → all (λ ty. is_integer ty || is_bol ty) more ≡ true
       → PlainBody (length (local_types f)) (local_types f ++ more) f.body body
       → PlainFunction (some f) (some (with_body f more body))
 

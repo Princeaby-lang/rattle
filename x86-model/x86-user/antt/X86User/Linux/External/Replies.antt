@@ -8,7 +8,7 @@ use X86.Base.Bits.{Byte}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqList, eqNat, false, min, modNat,
+  Bol, List, Nat, Option, [], addBits, addNat, divNat, eqBits, eqList, eqNat, false, min, modNat,
   mulNat, none, some, subNat, suc, true, zero, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌,
   ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌>>>◌, ◌^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -48,10 +48,10 @@ Answered-word r arg = List.getD r.words arg (0 # 64)
 unfoldable pub Answered-number : (r : Answered) (arg : Nat) → Nat
 Answered-number r arg = Bits.toNat (Answered-word r arg)
 
-unfoldable pub Answered-flag : (r : Answered) (arg mask : Nat) → Bool
+unfoldable pub Answered-flag : (r : Answered) (arg mask : Nat) → Bol
 Answered-flag r arg mask = has (Answered-word r arg) (Bits.ofNat 64 mask)
 
-unfoldable pub Answered-failed : (r : Answered) → Bool
+unfoldable pub Answered-failed : (r : Answered) → Bol
 Answered-failed r = isErrno r.result
 
 unfoldable pub Answered-input : (r : Answered) (arg : Nat) → List Byte
@@ -65,7 +65,7 @@ unfoldable pub Answered-after : (r : Answered) (arg : Nat) → List Byte
 Answered-after r arg =
     Answered-output r arg ++ List.drop (List.length (Answered-output r arg)) (Answered-input r arg)
 
-unfoldable pub Answered-kept : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-kept : (r : Answered) (arg : Nat) → Bol
 Answered-kept r arg = Answered-after r arg == Answered-input r arg
 
 -- An `int` of `after`.
@@ -76,7 +76,7 @@ unfoldable pub Answered-long : (r : Answered) (arg offset : Nat) → Nat
 Answered-long r arg offset = Bits.toNat (u64At (Answered-after r arg) offset)
 
 -- If `done`, a buffer that is not null gets this many bytes and they fit. Else it is kept.
-unfoldable pub Answered-fills : (r : Answered) (done : Bool) (arg bytes : Nat) (fits : Bool) → Bool
+unfoldable pub Answered-fills : (r : Answered) (done : Bol) (arg bytes : Nat) (fits : Bol) → Bol
 Answered-fills r done arg bytes fits =
     if done && Answered-word r arg != 0 # 64
     then List.length (Answered-output r arg) == bytes && fits
@@ -85,17 +85,17 @@ Answered-fills r done arg bytes fits =
 -- ## Times
 
 -- Seconds that are not negative, then a fraction below `parts`.
-unfoldable pub Answered-normalTime : (parts : Nat) (time : List Byte) → Bool
+unfoldable pub Answered-normalTime : (parts : Nat) (time : List Byte) → Bol
 Answered-normalTime parts time = ! Bits.msb (u64At time 0) && Bits.toNat (u64At time 8) <ᵇ parts
 
 -- What is left of a sleep is written if it is to go on, perhaps at an earlier start.
-unfoldable pub Answered-sleepLeft : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-sleepLeft : (r : Answered) (arg : Nat) → Bol
 Answered-sleepLeft r arg =
     Answered-fills r (! Answered-kept r arg || errnoOf r.result == ERESTART_RESTARTBLOCK) arg 16
       (Answered-normalTime (10 ^ 9) (Answered-output r arg))
 
 -- No limit means no result of zero. A valid limit stays valid.
-unfoldable pub Answered-timeLeft : (r : Answered) (arg parts : Nat) → Bool
+unfoldable pub Answered-timeLeft : (r : Answered) (arg parts : Nat) → Bol
 Answered-timeLeft r arg parts =
     if Answered-word r arg == 0 # 64
     then r.result != 0 # 64
@@ -103,7 +103,7 @@ Answered-timeLeft r arg parts =
       || Answered-normalTime parts (Answered-after r arg)
 
 -- A negative number of milliseconds means no limit.
-unfoldable pub Answered-timesOut : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-timesOut : (r : Answered) (arg : Nat) → Bol
 Answered-timesOut r arg = r.result != 0 # 64 || ! Bits.bit (Answered-word r arg) 31
 
 -- ## Waits for descriptors
@@ -119,7 +119,7 @@ Answered-pieces size bytes (suc count) =
 
 -- Nothing for a negative descriptor. `POLLNVAL` alone for one that is not found. Else what was
 -- asked, errors and hang-ups.
-unfoldable pub Answered-answers : (r : Answered) (asked found : U64) → Bool
+unfoldable pub Answered-answers : (r : Answered) (asked found : U64) → Bol
 Answered-answers r asked found =
     let n = Bits.field asked 0 32 in
     if Bits.bit asked 31 then found == 0 # 64
@@ -128,13 +128,13 @@ Answered-answers r asked found =
       || Bits.subsetOf found ((asked >>> 32) ||| Bits.ofNat 64 (POLLERR + POLLHUP))
 
 -- No one else can change the entries of a poll, each page of which the call writes.
-unfoldable pub Answered-steady : (r : Answered) → Bool
+unfoldable pub Answered-steady : (r : Answered) → Bol
 Answered-steady r =
     List.length (State.spaceThreads r.before) == 1
     && Answered-number r 0 % pageBytes + 8 ≤ᵇ pageBytes
 
 -- The result counts the entries with events.
-unfoldable pub Answered-polled : (r : Answered) → Bool
+unfoldable pub Answered-polled : (r : Answered) → Bol
 Answered-polled r =
     let found =
       Answered-pieces 2 (Answered-output r 0) ((List.length (Answered-output r 0) + 1) / 2) in
@@ -149,7 +149,7 @@ Answered-members set =
     List.flatMap (λ x. List.map (λ y. 8 * x.1 + y) (Bits.onePositions x.0)) (List.zipIdx set)
 
 -- The result counts the bits written. Linux writes as far as the table of descriptors reaches.
-unfoldable pub Answered-selected : (r : Answered) → Bool
+unfoldable pub Answered-selected : (r : Answered) → Bol
 Answered-selected r =
     let sets : List Nat = [ 1, 2, 3 ] in
     let ready = List.flatMap (λ k. Answered-members (Answered-output r k)) sets in
@@ -166,7 +166,7 @@ Answered-selected r =
       && List.all skipped λ n.
         NR_OPEN_DEFAULT ≤ᵇ n && Option.all (λ t. Table.get t.slots n != FdState.live) r.before.fds
 
-unfoldable pub Answered-eventsFound : (r : Answered) → Bool
+unfoldable pub Answered-eventsFound : (r : Answered) → Bol
 Answered-eventsFound r =
     List.all (Answered-pieces 12 (Answered-output r 1) (Answered-count r))
       λ y. Bits.field y 0 32 != 0
@@ -174,7 +174,7 @@ Answered-eventsFound r =
 -- ## Sockets
 
 -- The next argument gets the length of the address, of which as much is written as fits.
-unfoldable pub Answered-address : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-address : (r : Answered) (arg : Nat) → Bol
 Answered-address r arg =
     let size = Answered-int r (arg + 1) 0 in
     Answered-fills r (! Answered-failed r) arg
@@ -185,7 +185,7 @@ Answered-address r arg =
 
 -- At most `left` control messages. Each starts with its length, and is padded to a multiple of
 -- 8.
-unfoldable pub Answered-areMessages : (bytes : List Byte) (total left : Nat) → Bool
+unfoldable pub Answered-areMessages : (bytes : List Byte) (total left : Nat) → Bol
 Answered-areMessages bytes total zero = total == 0
 Answered-areMessages bytes total (suc left) =
     let size = Bits.toNat (u64At bytes 0) in
@@ -196,7 +196,7 @@ Answered-areMessages bytes total (suc left) =
         && Answered-areMessages (List.drop step bytes) (total - step) left)
 
 -- Argument 8 gets the length of the control data.
-unfoldable pub Answered-received : (r : Answered) → Bool
+unfoldable pub Answered-received : (r : Answered) → Bol
 Answered-received r =
     Answered-address r 4
     && (Answered-failed r
@@ -205,7 +205,7 @@ Answered-received r =
                 (List.length (Answered-output r 6) + 1)))
 
 -- A list of interfaces has 40 bytes for each, and a name ends in zero.
-unfoldable pub Answered-interfaceFits : (r : Answered) → Bool
+unfoldable pub Answered-interfaceFits : (r : Answered) → Bol
 Answered-interfaceFits r =
     if Answered-number r 1 == SIOCGIFCONF
     then Answered-int r 3 0 % 40 == 0 && Answered-fills r true 2 (Answered-int r 3 0) true
@@ -215,31 +215,31 @@ Answered-interfaceFits r =
 -- ## Files
 
 -- The offset moves by the result.
-unfoldable pub Answered-advances : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-advances : (r : Answered) (arg : Nat) → Bol
 Answered-advances r arg =
     Answered-word r arg == 0 # 64
     || u64At (Answered-after r arg) 0
       == u64At (Answered-input r arg) 0 + Bits.ofNat 64 (Answered-count r)
 
 -- Only the type changes if no lock is in the way. Else the start is from the start of the file.
-unfoldable pub Answered-lockFound : (r : Answered) → Bool
+unfoldable pub Answered-lockFound : (r : Answered) → Bol
 Answered-lockFound r =
     if Answered-failed r then Answered-kept r 2
     else if Answered-int r 2 0 % 2 ^ 16 == F_UNLCK
     then List.drop 2 (Answered-after r 2) == List.drop 2 (Answered-input r 2)
     else Answered-int r 2 0 ≤ᵇ F_WRLCK
 
-unfoldable pub Answered-endsInZero : (r : Answered) (arg : Nat) → Bool
+unfoldable pub Answered-endsInZero : (r : Answered) (arg : Nat) → Bol
 Answered-endsInZero r arg = Option.all (λ y. y == 0 # 8) (List.getLast? (Answered-output r arg))
 
 -- It starts with `/`, or with `(` as in `(unreachable)`.
-unfoldable pub Answered-isAbsolute : (r : Answered) → Bool
+unfoldable pub Answered-isAbsolute : (r : Answered) → Bol
 Answered-isAbsolute r =
     Option.all (List.contains [ 0x2F # 8, 0x28 # 8 ]) (List.head? (Answered-output r 0))
 
 -- The rule of a call, if any. Exempt are the model's own `select`, whose sixth argument is odd, and
 -- a sleep on a negative clock, which may be that of a process that ends.
-unfoldable pub replyRule : Sysno → Option (Answered → Bool)
+unfoldable pub replyRule : Sysno → Option (Answered → Bol)
 replyRule poll = some λ r. Answered-polled r && Answered-timesOut r 2
 replyRule ppoll = some λ r. Answered-polled r && Answered-timeLeft r 2 (10 ^ 9)
 replyRule select =
@@ -269,7 +269,7 @@ replyRule Sysno.time =
     some λ r. Answered-fills r true 0 8 (Answered-long r 0 0 == Bits.toNat r.result)
 replyRule nanosleep = some λ r. Answered-sleepLeft r 1
 replyRule clock_nanosleep = some λ r. Answered-flag r 0 (2 ^ 31) || Answered-sleepLeft r 3
-replyRule getcpu = some λ r. Answered-int r 0 0 ≤ᵇ r.before.boot.maxCpu
+replyRule getcpu = some λ r. Answered-int r 0 0 ≤ᵇ r.before.bot.maxCpu
 replyRule sched_getaffinity =
-    some λ r. List.all (Answered-members (Answered-output r 2)) λ y. y ≤ᵇ r.before.boot.maxCpu
+    some λ r. List.all (Answered-members (Answered-output r 2)) λ y. y ≤ᵇ r.before.bot.maxCpu
 replyRule _ = none

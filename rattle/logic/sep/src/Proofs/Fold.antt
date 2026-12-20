@@ -10,32 +10,32 @@ from RattleLanguage.Syntax use AbortKind, heap_overflow, user_abort
 from RattleLanguage.Target use is_report
 from RattleLanguage.Value use Value
 from RattleSep.Fold use Decreases
-from RattleSpecs.Proofs.SepFold use allowed_by, allowed_within, by_shape, permits_if, shaped
+from RattleSpecs.Profs.SepFold use allowed_by, allowed_within, by_shape, permits_if, shaped
 from RattleTriples.Fold use
     Allows, CanCall, CanFall, Falls, FallsTo, Fold, Includes, IsTotal, MayAbort, MayCall, Permits,
     allowing, counts_as, may_deadlock, partial_fold
 from RattleTriples.Measure use Measure, ≺_trans
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-pub permits_refl : (a : Bool) → Permits a a
+pub permits_refl : (a : Bol) → Permits a a
 permits_refl true = tt
 permits_refl false = tt
 
 pub panics_within : (a b : Fold) → Includes a b → Permits a.may_abort b.may_abort
 panics_within a b h = permits_if a.may_abort b.may_abort (allowed_within a b h (abort user_abort))
 
-pub allows_more : (outer inner : Builtin → Bool) (a b : Fold)
+pub allows_more : (outer inner : Builtin → Bol) (a b : Fold)
     → ((o : Builtin) → inner o ≡ true → outer o ≡ true)
     → Includes (allowing outer a) (allowing inner b)
 allows_more outer inner a b h =
     allowed_by (allowing outer a) (allowing inner b) (h (abort user_abort)) λ o _. h o
 
 pub allows_listed :
-    (may : Builtin → Bool) (o : Builtin) → may o ≡ true → Allows (allowing may partial_fold) o
+    (may : Builtin → Bol) (o : Builtin) → may o ≡ true → Allows (allowing may partial_fold) o
 allows_listed _ (abort user_abort) h = h
 allows_listed _ (abort heap_overflow) h = h
 allows_listed _ (spawn _ _) h = h
@@ -47,7 +47,7 @@ allows_listed _ (on_world (wait _ _ _)) h = h
 allows_listed _ (on_world (wake _ _)) h = h
 allows_listed _ _ _ = tt
 
-pub allows_both : (p q : Builtin → Bool) (o : Builtin)
+pub allows_both : (p q : Builtin → Bol) (o : Builtin)
     → Allows (allowing p partial_fold) o
     → Allows (allowing q partial_fold) o
     → Allows (allowing (λ it. p it && q it) partial_fold) o
@@ -74,7 +74,7 @@ decreases_trans (some l) none c p q = absurd p
 decreases_trans (some l) (some m) none p q = q
 decreases_trans (some l) (some m) (some n) p q = ≺_trans q p
 
-falls_parts : (m n : Option Measure) (x y : Bool)
+falls_parts : (m n : Option Measure) (x y : Bol)
     → FallsTo m n x y
     → Decreases m n × (IsTotal (shaped m x) → IsTotal (shaped n y))
 falls_parts none _ _ _ _ = (tt, λ never. absurd never)
@@ -83,7 +83,7 @@ falls_parts (some _) (some _) _ false less = (less, λ _. tt)
 falls_parts (some _) (some _) true true h = (h.0, λ never. never)
 falls_parts (some _) (some _) false true h = absurd (false≢true h.1)
 
-from_parts : (m n : Option Measure) (x y : Bool)
+from_parts : (m n : Option Measure) (x y : Bol)
     → Decreases m n
     → (IsTotal (shaped m x) → IsTotal (shaped n y))
     → FallsTo m n x y
@@ -122,7 +122,7 @@ can_call a b may = (may.0, can_fall a b may.1)
 pub can_jump : (a b : Fold) → ¬ (IsTotal a) → b.measure ≡ none → CanFall a b
 can_jump a b = by_shape a.measure a.runs_on
   where
-    by_shape : (m : Option Measure) (x : Bool)
+    by_shape : (m : Option Measure) (x : Bol)
         → ¬ (IsTotal (shaped m x))
         → b.measure ≡ none
         → CanFall (shaped m x) b
@@ -134,7 +134,7 @@ can_jump a b = by_shape a.measure a.runs_on
 pub falls_or_jumps : (a b : Fold) → CanFall a b → Falls a b ⊎ (¬ (IsTotal a) × (b.measure ≡ none))
 falls_or_jumps a b = by_shape a.measure a.runs_on
   where
-    by_shape : (m : Option Measure) (x : Bool)
+    by_shape : (m : Option Measure) (x : Bol)
         → CanFall (shaped m x) b
         → Falls (shaped m x) b ⊎ (¬ (IsTotal (shaped m x)) × (b.measure ≡ none))
     by_shape _ false h = inl h

@@ -44,7 +44,7 @@ use values::word_at;
 /// A 128-bit integer type.
 #[derive(Clone, Copy)]
 pub struct Long {
-    pub signed: bool,
+    pub signed: bol,
 }
 
 impl<'a> Codegen<'a> {
@@ -65,7 +65,7 @@ impl<'a> Codegen<'a> {
         })
     }
 
-    pub fn is_long(&self, ty: Ty) -> bool
+    pub fn is_long(&self, ty: Ty) -> bol
         ensures { (plan : Plan) → Agrees plan self.now → result ≡ is_long_type plan (ty_of ty) }
     {
         values::is_long(self, self.repr(ty))
@@ -118,7 +118,7 @@ impl<'a> Codegen<'a> {
         low: Register,
         high: Register,
         operand: Operand,
-    ) -> Result<bool, Refusal>
+    ) -> Result<bol, Refusal>
         ensures emits {
             OnOk result
               (Emits self.old self.new (λ plan. spec.LoadLong plan low high (operand_of operand)))
@@ -399,7 +399,7 @@ impl<'a> Codegen<'a> {
         }
     }
 
-    fn move_word_by(&mut self, mask: Register, deposits: bool, to: Register)
+    fn move_word_by(&mut self, mask: Register, deposits: bol, to: Register)
         ensures { Adds self.old self.new (spec.MoveWordBy mask deposits to) }
     {
         self.emit(Mov(Rcx, Reg(mask)));
@@ -408,7 +408,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Extends `rdx:rax` to four words, in a temporary.
-    pub fn widen(&mut self, signed: bool) -> Result<Address, Refusal>
+    pub fn widen(&mut self, signed: bol) -> Result<Address, Refusal>
         ensures emits {
             OnOk result
               (EmitsUsing self.old self.new (λ plan. spec.Widen plan self.old.depth signed))
@@ -462,7 +462,7 @@ impl<'a> Codegen<'a> {
         &mut self,
         left: Address,
         right: Address,
-        carries: bool,
+        carries: bol,
     ) -> Result<Address, Refusal>
         requires { CanAdd left 32 × CanAdd right 32 }
         ensures emits {
@@ -485,7 +485,7 @@ impl<'a> Codegen<'a> {
 
     fn add_partial_product(
         &mut self,
-        carries: bool,
+        carries: bol,
         factors: (Address, Address),
         total: Address,
         part: Address,
@@ -493,7 +493,7 @@ impl<'a> Codegen<'a> {
         j: u32,
     )
         requires words { i + j ≤ 4 }
-        requires room {
+        requires rom {
             CanAdd factors.0 32 × CanAdd factors.1 32 × CanAdd total 32 × CanAdd part 32
         }
         ensures {
@@ -516,7 +516,7 @@ impl<'a> Codegen<'a> {
         );
     }
 
-    fn multiply_words(&mut self, carries: bool)
+    fn multiply_words(&mut self, carries: bol)
         ensures { Adds self.old self.new (spec.MultiplyWords carries) }
     {
         if carries {
@@ -541,7 +541,7 @@ impl<'a> Codegen<'a> {
     }
 
     /// Brings four words, which may be read as signed, into a type's range.
-    pub fn narrow_long(&mut self, exact: Address, mode: Mode, long: Long, signed: bool)
+    pub fn narrow_long(&mut self, exact: Address, mode: Mode, long: Long, signed: bol)
         requires { CanAdd exact 24 }
         ensures { Adds self.old self.new (spec.NarrowLong exact (mode_of mode) long.signed signed) }
     {
@@ -563,14 +563,14 @@ impl<'a> Codegen<'a> {
 
 fn add_row(
     pass: &mut Codegen<'_>,
-    carries: bool,
+    carries: bol,
     factors: (Address, Address),
     total: Address,
     part: Address,
     i: u32,
 )
     requires words { i ≤ 4 }
-    requires room { CanAdd factors.0 32 × CanAdd factors.1 32 × CanAdd total 32 × CanAdd part 32 }
+    requires rom { CanAdd factors.0 32 × CanAdd factors.1 32 × CanAdd total 32 × CanAdd part 32 }
     ensures { Adds pass.old pass.new (spec.AddRow carries factors.0 factors.1 total part i) }
 {
     for j in 0..u32::min(factor_words(carries), 4 - i) {
@@ -580,7 +580,7 @@ fn add_row(
 
 fn add_rows(
     pass: &mut Codegen<'_>,
-    carries: bool,
+    carries: bol,
     factors: (Address, Address),
     total: Address,
     part: Address,
@@ -676,7 +676,7 @@ fn saturate(
     pass: &mut Codegen<'_>,
     op: BinaryOp,
     long: Long,
-    signed: bool,
+    signed: bol,
     left: Operand,
     right: Operand,
 ) -> Result<(), Refusal>
@@ -714,25 +714,25 @@ fn rebased(mut address: Address, base: Register) -> Address
     address
 }
 
-fn goes_left(op: BinaryOp) -> bool
+fn goes_left(op: BinaryOp) -> bol
     ensures { result ≡ spec.goes_left (binary_op_of op) }
 {
     matches!(op, BinaryOp::Shl(_) | BinaryOp::RotateLeft)
 }
 
-fn bit(is_set: bool) -> Source
+fn bit(is_set: bol) -> Source
     ensures { result ≡ small (Machine.bit is_set) }
 {
     if is_set { Imm(1) } else { Imm(0) }
 }
 
-fn unless_carryless(carries: bool, op: AluOp) -> AluOp
+fn unless_carryless(carries: bol, op: AluOp) -> AluOp
     ensures { result ≡ cond carries op AluOp.Xor }
 {
     if carries { op } else { AluOp::Xor }
 }
 
-fn factor_words(carries: bool) -> u32
+fn factor_words(carries: bol) -> u32
     ensures { result ≡ spec.factor_words carries }
 {
     if carries { 4 } else { 2 }

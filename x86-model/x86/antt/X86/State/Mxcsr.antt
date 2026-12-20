@@ -6,7 +6,7 @@ use X86.Base.Bits
 use X86.Base.Bits.{Bits}
 use X86.Base.Table
 use X86.Base.Table.{Table}
-use X86.Init.{Bool, DecidableEq, List, Nat, [], false, ofDiscrete, true, ◌#◌, ◌∷◌}
+use X86.Init.{Bol, DecidableEq, List, Nat, [], false, ofDiscrete, true, ◌#◌, ◌∷◌}
 use X86.Std.List
 
 pub data FloatException : Type 0 where
@@ -16,7 +16,7 @@ instance abbrev pub eqFloatException : DecidableEq FloatException
 eqFloatException = ofDiscrete hlevel
 
 abbrev pub FloatExceptions : Type 0
-FloatExceptions = Table FloatException Bool
+FloatExceptions = Table FloatException Bol
 
 abbrev pub FloatException-all : List FloatException
 FloatException-all = [ invalid, denormal, zeroDivide, overflow, underflow, inexact ]
@@ -57,10 +57,10 @@ pub record Mxcsr : Type 0 where
   pub raised : FloatExceptions
   pub masked : FloatExceptions
   pub mode : RoundMode
-  pub denormalsAreZero : Bool
-  pub flushToZero : Bool
+  pub denormalsAreZero : Bol
+  pub flushToZero : Bol
   -- SSE arithmetic accepts misaligned operands. APM 1 4.3.2.
-  pub allowsMisaligned : Bool
+  pub allowsMisaligned : Bol
 
 unfoldable pub toBits : (m : Mxcsr) → Bits 32
 toBits m =
@@ -103,5 +103,5 @@ unfoldable pub flushing : Mxcsr
 flushing = record initial { denormalsAreZero = true; flushToZero = true }
 
 -- Raised by the operands, before anything is rounded.
-unfoldable pub FloatException-isEarly : (e : FloatException) → Bool
+unfoldable pub FloatException-isEarly : (e : FloatException) → Bol
 FloatException-isEarly e = List.contains [ invalid, denormal, zeroDivide ] e

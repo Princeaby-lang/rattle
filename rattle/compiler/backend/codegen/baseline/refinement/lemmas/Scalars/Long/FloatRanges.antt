@@ -22,7 +22,7 @@ from RattleLanguage.Syntax use IntTy, i128, u128, u8
 from RattleLanguage.Value use Provenance, fits, int, is_signed, max_value, min_value, width
 from native.Bits use two-pow-pos
 from native.Nat use div-lt_iff_lt-mul, le-div_iff_mul-le, mul-le-mul, pow-le-pow_right
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
 abbrev pub saturating_part : IntTy → Float → ℤ
@@ -36,7 +36,7 @@ abbrev upper_float : Format → IntTy → Float
 upper_float binary32 u128 = inf false
 upper_float _ ty = fin false 1 (pos (reach ty))
 
-abbrev lower_float : (signed : Bool) (power : ℕ) → Float
+abbrev lower_float : (signed : Bol) (power : ℕ) → Float
 lower_float signed power = cond signed (fin true 1 (pos power)) (fin false 0 (pos 0))
 
 abbrev pub IsInWords : IntTy → (number : ℕ) → ℤ → Type 1
@@ -45,7 +45,7 @@ IsInWords ty number n =
     × ((Public : Provenance → Type 0)
         → InPair Public (word_at number 0) (word_at number 8) (int ty n))
 
-pub record Ends (format : Format) (ty : IntTy) (bits : ℕ) (signed : Bool) : Type 1 where
+pub record Ends (format : Format) (ty : IntTy) (bits : ℕ) (signed : Bol) : Type 1 where
   pub are_small :
       IsPattern format (upper_bound bits signed format)
       × IsPattern format (lower_bound bits signed format)
@@ -152,13 +152,13 @@ gives_largest _ (nan _ _ _) never = absurd never
 
 -- ## Below the range
 
-abbrev Sinks : (signed : Bool) (power : ℕ) → Float → Type 0
+abbrev Sinks : (signed : Bol) (power : ℕ) → Float → Type 0
 Sinks _ _ (inf true) = Unit
 Sinks signed power (fin true m e) = cond signed (2 ^ power) 0 ≤ m * up e / down e
 Sinks signed _ (fin false m e) = (signed ≡ false) × (m * up e / down e < 1)
 Sinks _ _ _ = ⊥
 
-sinks_to_lower : (signed : Bool) (power : ℕ) (x : Float)
+sinks_to_lower : (signed : Bol) (power : ℕ) (x : Float)
     → is_nan x ≡ false
     → not (lt (lower_float signed power) x) ≡ true
     → Sinks signed power x
@@ -254,13 +254,13 @@ below_upper : (format : Format) (ty : IntTy) (x : Float)
 below_upper binary32 u128 x is_held = below_infinity x is_held
 below_upper _ ty x _ = below_power (reach ty) x
 
-abbrev StaysAbove : (signed : Bool) (power : ℕ) → Float → Type 0
+abbrev StaysAbove : (signed : Bol) (power : ℕ) → Float → Type 0
 StaysAbove _ _ (inf false) = Unit
 StaysAbove _ _ (fin false _ _) = Unit
 StaysAbove signed power (fin true m e) = (signed ≡ true) × (m * up e / down e < 2 ^ power)
 StaysAbove _ _ _ = ⊥
 
-above_lower : (signed : Bool) (power : ℕ) (x : Float)
+above_lower : (signed : Bol) (power : ℕ) (x : Float)
     → not (lt (lower_float signed power) x) ≡ false
     → StaysAbove signed power x
 above_lower _ _ (inf false) _ = tt
@@ -307,12 +307,12 @@ inside _ (inf false) never _ = absurd never
 inside _ (inf true) _ never = absurd never
 inside _ (nan _ _ _) _ never = absurd never
 
-mod _ {format : Format} {ty : IntTy} {bits : ℕ} {signed : Bool} (ends : Ends format ty bits signed)
+mod _ {format : Format} {ty : IntTy} {bits : ℕ} {signed : Bol} (ends : Ends format ty bits signed)
     (word : ℕ) where
-  abbrev pub is_above : Bool
+  abbrev pub is_above : Bol
   is_above = le (of_bits format (upper_bound bits signed format)) (of_bits format word)
 
-  abbrev pub is_below : Bool
+  abbrev pub is_below : Bol
   is_below = not (lt (of_bits format (lower_bound bits signed format)) (of_bits format word))
 
   pub above_range :

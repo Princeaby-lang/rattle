@@ -28,12 +28,12 @@ use X86User.Linux.Mm.PageRange
 from X86User.Linux.Mm.Pages use setForkAdvice, setRightsExact, unmap
 from X86User.Linux.State use MmState, PageMap, PageRange, PageState, UserPage, UserPage-promised
 from X86User.Machine.AddressSpace use Mapping-allows
-from native.Bool use leb, ltb
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
+from native.Bol use leb, ltb
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌, ◌||◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub has_page : PageRange → (page : ℕ) → Bool
+abbrev pub has_page : PageRange → (page : ℕ) → Bol
 has_page part page = leb part.first page && ltb page (part.first + part.count)
 
 abbrev pub bytes_of : PageRange → Range
@@ -105,12 +105,12 @@ with_moved old next_frame source target = record old {
   first_spare = next_frame + target.count;
 }
 
-abbrev pub mapped_after : (source target : Range) (mapped : ℕ → Bool) (address : ℕ) → Bool
+abbrev pub mapped_after : (source target : Range) (mapped : ℕ → Bol) (address : ℕ) → Bol
 mapped_after source target mapped address =
     in_range target address || not (in_range source address) && mapped address
 
-mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ → Bool}
-    {has_stack : Bool} {growth : Growth} {source target : PageRange}
+mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ → Bol}
+    {has_stack : Bol} {growth : Growth} {source target : PageRange}
     (it : IsLayout loading old reserved mapped has_stack growth)
     (may : MayGoTo old.pages source target)
     (is_mapped : (address : ℕ)
@@ -119,7 +119,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
   abbrev after : Reservations
   after = with_moved reserved old.next_frame source target
 
-  abbrev now_mapped : ℕ → Bool
+  abbrev now_mapped : ℕ → Bol
   now_mapped = mapped_after (bytes_of source) (bytes_of target) mapped
 
   abbrev before_pages : Pages
@@ -222,7 +222,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
         held_is_apart (target.first + (reserved.page_of frame - source.first)));
   }
 
-  pub leaving_is_apart : {leaving : ℕ → Bool}
+  pub leaving_is_apart : {leaving : ℕ → Bol}
       → AreLeaving loading old reserved mapped has_stack leaving
       → (address : ℕ) → leaving address ≡ true
       → has_page source (address / 4096) || has_page target (address / 4096) ≡ false
@@ -282,7 +282,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
           λ was. (was.0, was.1, grind_qf only (outside, was.2, it.spare_is_early),
             grind_qf only (outside, was.2, was.3, it.spare_is_early)))
 
-      pub moving_spares_leaving : {leaving : ℕ → Bool}
+      pub moving_spares_leaving : {leaving : ℕ → Bol}
           → AreLeaving loading old reserved mapped has_stack leaving
           → AreLeaving loading new after now_mapped has_stack leaving
       moving_spares_leaving {leaving} was =
@@ -312,7 +312,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
                 grind_qf only
                   (inside, gained, entries page, like_grants _ _ _ (old.next_frame + index) was.3))
 
-      pub moving_opens_target : {window : ℕ → Bool}
+      pub moving_opens_target : {window : ℕ → Bol}
           → ((address : ℕ) → has_page target (address / 4096) ≡ true → window address ≡ true)
           → Opens loading old new window
       moving_opens_target covers =
@@ -374,7 +374,7 @@ mod _ {loading : Loading} {old : Layout} {reserved : Reservations} {mapped : ℕ
         unclaimed = λ never. absurd (true≢false (sym claimed ∙ never));
         is_low = λ page exists. grind_qf only (exists, entries page, may.in_bounds, it.is_low page);
         has_vdso = record {
-          has_room = rw same_vdso it.has_vdso.has_room;
+          has_rom = rw same_vdso it.has_vdso.has_rom;
           has_pages = λ page inside.
               let was : PageRange.contains old.vdso.pages page ≡ true = rw same_vdso at inside in
               let outside = vdso_is_apart page was in

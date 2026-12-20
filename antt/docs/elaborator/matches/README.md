@@ -4,11 +4,11 @@ How AnTT's elaborator admits and compiles a **match**: a function given by claus
 The code is `crates/antt-matches` (the rules, behind a sealed interface: §19) and `crates/antt-refiner/src/matches` (what serves that interface in the elaborator, with §11.2a's reading of blanks and the check of the written clauses).
 The kernel is untouched by all of this: it has eliminators only, and checks every term that is emitted.
 
-This folder stands where chapter 6 of the elaborator's specification stood ("the clause compiler"; that chapter is not in the tree).
+This folder stands where chapter 6 of the elaborator's specification stod ("the clause compiler"; that chapter is not in the tree).
 It has a numbering of its own: elsewhere in the repository "matches §11.8" is section 11.8 here.
 Two sections of the old chapter are kept, under their old numbers: §6.7, [`../s6-derived-definitions.md`](../s6-derived-definitions.md), and what lives on of §6.8, [`../s6-what-the-kernel-is-asked.md`](../s6-what-the-kernel-is-asked.md): the check of the written clauses that AnTT makes, and the check of text that is dropped.
 
-**To look something up:** what a rule refuses: its own section. A refusal's code (`match-…`) and what its data holds: [§18.3](s18.md). Sketches, holes and goals: [§16.6](s16.md), [§20.7a](s20.md).
+**To lok something up:** what a rule refuses: its own section. A refusal's code (`match-…`) and what its data holds: [§18.3](s18.md). Sketches, holes and goals: [§16.6](s16.md), [§20.7a](s20.md).
 
 ## The rules on a page
 

@@ -18,7 +18,7 @@ from Rattle.lemmas.specs.Chained.Frames use expect, zlib_decode
 from Rattle.lemmas.specs.SameFrames use zlib_same
 from RattleGenerated.Prelude use Err
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
@@ -26,10 +26,10 @@ from std.Path use ap, refl, ◌∙◌, ◌≡◌
 mod _ {X : Type 0} where
   unfolding pick expect and_then
 
-  pick_true : {c : Bool} (x y : X) → c ≡ true → pick c x y ≡ x
+  pick_true : {c : Bol} (x y : X) → c ≡ true → pick c x y ≡ x
   pick_true x y is = ap (λ c. pick c x y) is
 
-  pick_false : {c : Bool} (x y : X) → c ≡ false → pick c x y ≡ y
+  pick_false : {c : Bol} (x y : X) → c ≡ false → pick c x y ≡ y
   pick_false x y is = ap (λ c. pick c x y) is
 
   then_some : {d : Decoded} {out rest : List ℕ} (K : List ℕ → List ℕ → Option X)
@@ -104,19 +104,19 @@ mod _ {input : List ℕ} (cmf flg : ℕ) (body : List ℕ) (parts : input ≡ cm
               none
     zlib_ends out rest it = known ∙ then_some checked it ∙ expect_all _ _ out
 
-    zlib_long : (room : ℕ)
-        → ((p : List ℕ × List ℕ) → inflate body ≡ some p → room < length p.0)
+    zlib_long : (rom : ℕ)
+        → ((p : List ℕ × List ℕ) → inflate body ≡ some p → rom < length p.0)
         → (all : List ℕ) → zlib.decode input ≡ some all
-        → room < length all
-    zlib_long room long all gives = by (inflate body) refl
+        → rom < length all
+    zlib_long rom long all gives = by (inflate body) refl
       where
-        by : (d : Decoded) → inflate body ≡ d → room < length all
+        by : (d : Decoded) → inflate body ≡ d → rom < length all
         by none it = absurd (cc (zlib_fails it))
         by (some p) it = grind_qf (zlib_ends p.0 p.1 it, long p it)
 
     pub zlib_errs : (out : List ℕ) (e : Error) → Inflates body out (Err e) → elim e [
       | Error.Invalid ↦ zlib.decode input ≡ none
-      | Error.TooSmall ↦ (all : List ℕ) → zlib.decode input ≡ some all → length out < length all
+      | Error.ToSmall ↦ (all : List ℕ) → zlib.decode input ≡ some all → length out < length all
     ]
     zlib_errs _ Error.Invalid = zlib_fails
-    zlib_errs _ Error.TooSmall = zlib_long _
+    zlib_errs _ Error.ToSmall = zlib_long _

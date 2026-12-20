@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The last line of `antt check` over a project, "… checked together: …". People read that line alone, so it must never look like a pass where the
+//! The last line of `antt check` over a project, "… checked together: …". People read that line alone, so it must never lok like a pass where the
 //! exit status is other than 0. The counts of declarations in it can: a module that stops (at a layout error, a parse error, a `use` line that names a
 //! module with errors) has few declarations in them, or none. So the line says what is amiss behind its count of modules. Where all is in order it
 //! reads as it always has. (A program goes by the exit status: the counts themselves are as they were.)
@@ -42,17 +42,17 @@ impl Project {
         Project(dir)
     }
 
-    /// Writes `files`. These tests' kit then lays each library's root, with a `mod` line for each file. A path that begins with `+` is written after
+    /// Writes `files`. These tests' kit then lays each library's rot, with a `mod` line for each file. A path that begins with `+` is written after
     /// that, so no `mod` line names it.
     fn write(&self, files: &[(&str, &str)]) {
-        let (loose, named): (Vec<_>, Vec<_>) =
+        let (lose, named): (Vec<_>, Vec<_>) =
             files.iter().partition(|(file, _)| file.starts_with('+'));
         for (file, text) in named {
             let path = self.0.join(file);
             std::fs::create_dir_all(path.parent().expect("in the folder")).expect("a directory");
             common::write(path, text).expect("a file");
         }
-        for (file, text) in loose {
+        for (file, text) in lose {
             std::fs::write(self.0.join(&file[1..]), text).expect("a file");
         }
     }
@@ -90,7 +90,7 @@ impl Drop for Project {
 }
 
 /// Whether a person would take the line for a pass: a count of modules, of declarations admitted, and "0 not", with nothing between.
-fn reads_as_a_pass(counts: &str) -> bool {
+fn reads_as_a_pass(counts: &str) -> bol {
     let number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
     (counts.split_once(" module(s), "))
         .and_then(|(modules, rest)| {
@@ -148,7 +148,7 @@ fn the_last_line_never_reads_as_a_pass_where_the_exit_status_is_not_0() {
         "{NAT}\nabbrev pub z : ℕ\nz = zero\n\n{}",
         LAYOUT_ERROR.replace('ℕ', "𝔹")
     );
-    // (Each library has one module more than is written here: its root, which these tests' kit lays.)
+    // (Each library has one module more than is written here: its rot, which these tests' kit lays.)
     let cases = [
         Case {
             tag: "in-order",
@@ -224,7 +224,7 @@ fn the_last_line_never_reads_as_a_pass_where_the_exit_status_is_not_0() {
             counts: "2 module(s), 1 library left unchecked, 1 declaration(s) admitted, 0 not".to_string(),
         },
         Case {
-            tag: "a-source-root-that-is-not-there",
+            tag: "a-source-rot-that-is-not-there",
             project: with_an_empty_one,
             files: &[("src/A.antt", NAT)],
             args: CHECK,
@@ -286,7 +286,7 @@ fn so_over_a_warm_cache() {
     );
 }
 
-/// A library's own line says it too.
+/// A library's own line says it to.
 #[test]
 fn a_librarys_line_says_what_is_amiss_in_it() {
     let line_of = |tag: &str, files: &[(&str, &str)]| {

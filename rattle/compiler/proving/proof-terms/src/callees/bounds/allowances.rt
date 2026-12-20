@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Proofs that a callee does only what the function's allowance and bounds do, apart from panics.
+//! Profs that a callee does only what the function's allowance and bounds do, apart from panics.
 
 use super::defaults::{Kept, Next, Walk, as_any, by_cases};
 use super::lemmas::{Guarantee, Lemmas};
@@ -31,7 +31,7 @@ enum Doing<'a> {
 }
 
 impl<'a> Builder<'a> {
-    pub(crate) fn has_allowance(&self) -> bool {
+    pub(crate) fn has_allowance(&self) -> bol {
         allowance_of(self.own.summary()).restricts()
     }
 
@@ -46,7 +46,7 @@ impl<'a> Builder<'a> {
     ) -> Expr<'a> {
         let (x, kept) = (self.exprs, self.keeps_allowance(called, decoded));
         let others = match kept {
-            Some(proof) => for_other_operations(x, proof),
+            Some(prof) => for_other_operations(x, prof),
             None => {
                 let effects = self.clause(called.function, "allows", &called.arguments, values);
                 let sides = [effects, self.own_clause("allows", None)];
@@ -54,19 +54,19 @@ impl<'a> Builder<'a> {
                 self.ask(&format!("{name}-effects"), claim)
             }
         };
-        let proof = x.call("by_both_parts", &[x.refl(), passes_panic, others]);
-        match kept.and_then(|_| self.shared_allowed(called, decoded, proof)) {
+        let prof = x.call("by_both_parts", &[x.refl(), passes_panic, others]);
+        match kept.and_then(|_| self.shared_allowed(called, decoded, prof)) {
             Some(shared) => shared,
-            None => proof,
+            None => prof,
         }
     }
 
-    /// If the function has no bounds and never panics, then its allowance is all that such a proof reads of it.
+    /// If the function has no bounds and never panics, then its allowance is all that such a prof reads of it.
     fn shared_allowed(
         &mut self,
         called: &Called<'a>,
         decoded: &[Expr<'a>],
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Option<Expr<'a>> {
         let (x, own) = (self.exprs, self.own.summary());
         let types = std::mem::take(&mut self.calling.passed_types);
@@ -77,7 +77,7 @@ impl<'a> Builder<'a> {
             || types.len() != decoded.len()
             || called.function.signature().is_async()
             || self.behind_path(called, decoded).is_some()
-            || x.has_more_nodes(proof, MOST_SHARED)
+            || x.has_more_nodes(prof, MOST_SHARED)
         {
             return None;
         }
@@ -87,7 +87,7 @@ impl<'a> Builder<'a> {
         }
 
         let limit = self.never_panicking(own);
-        if self.does_only_allowance(called, proof) {
+        if self.does_only_allowance(called, prof) {
             let claim = x.call(
                 "DoesNoMore",
                 &[self.never_panicking(called.function.summary()), limit],
@@ -122,7 +122,7 @@ impl<'a> Builder<'a> {
             .collect();
         let (mut claim, mut body) = (
             x.call("DoesNoMore", &[effects, limit]),
-            replaced(x, proof, &named),
+            replaced(x, prof, &named),
         );
         for &(binder, ty, _) in binders.iter().rev() {
             claim = x.pi(binder, ty, claim);
@@ -141,11 +141,11 @@ impl<'a> Builder<'a> {
         self.logic("RattleDescriptions.Mode", "keeping_to", &parts)
     }
 
-    fn does_only_allowance(&self, called: &Called<'a>, proof: Expr<'a>) -> bool {
+    fn does_only_allowance(&self, called: &Called<'a>, prof: Expr<'a>) -> bol {
         let x = self.exprs;
         let walked = x.given("any-call", self.decoded_call(), within_allowance(x));
         panics_only_by_bounds(called.function.summary())
-            && x.spine(proof).1.last() == Some(&for_other_operations(x, walked))
+            && x.spine(prof).1.last() == Some(&for_other_operations(x, walked))
     }
 
     fn by_allowance_alone(&self) -> Expr<'a> {
@@ -167,7 +167,7 @@ impl<'a> Builder<'a> {
         let x = self.exprs;
         let mut walk = Walk::new(Guarantee::KeepsAllowance, self.decoded_call());
         let mut visit = self.callee_does(&mut walk, called, values, x.the("cause"))?;
-        loop {
+        lop {
             visit = match visit {
                 Visit::Enter(Kept::Witness(witness)) => self.witness_does(&mut walk, &witness)?,
                 Visit::Enter(Kept::Method(method)) => {
@@ -184,10 +184,10 @@ impl<'a> Builder<'a> {
                     }
                 }
                 Visit::Leave(doing, cases) => {
-                    let proof = doing.by(x, &mut walk.lemmas, &cases);
-                    walk.fold.value(proof)
+                    let prof = doing.by(x, &mut walk.lemmas, &cases);
+                    walk.fold.value(prof)
                 }
-                Visit::Done(proof) => return Some(self.with_lemmas(&walk.lemmas, proof)),
+                Visit::Done(prof) => return Some(self.with_lemmas(&walk.lemmas, prof)),
             };
         }
     }
@@ -209,7 +209,7 @@ impl<'a> Builder<'a> {
     }
 
     /// `MayDo` lists nothing for such a method, as each call of it answers to the spec.
-    fn has_traits_spec(&self, method: &Called<'a>) -> bool {
+    fn has_traits_spec(&self, method: &Called<'a>) -> bol {
         let declared = method.function.declared;
         !is_generic_method(declared)
             && matches!(has_traits_spec(self.plan.summaries(), declared), Ok(true))
@@ -310,7 +310,7 @@ fn within_allowance<'a>(x: &'a Exprs) -> Expr<'a> {
     by_allowance_or(x, cause, by_cases(x, cause, &[]))
 }
 
-fn panics_only_by_bounds(it: &Summary) -> bool {
+fn panics_only_by_bounds(it: &Summary) -> bol {
     it.never_panics && it.is_plain && !it.has_guarantees && !it.keeps_defaults && !it.has_limit
 }
 
@@ -324,11 +324,11 @@ impl<'a> Doing<'a> {
     }
 }
 
-/// Proves `DoesNoOther`, from a proof that an allowance or a bound covers what `cause` does.
-pub(super) fn for_other_operations<'a>(x: &'a Exprs, proof: Expr<'a>) -> Expr<'a> {
+/// Proves `DoesNoOther`, from a prof that an allowance or a bound covers what `cause` does.
+pub(super) fn for_other_operations<'a>(x: &'a Exprs, prof: Expr<'a>) -> Expr<'a> {
     x.function(
         &["operation", "is_other", "cause"],
-        x.call("is_kept_to", &[x.the("is_other"), proof]),
+        x.call("is_kept_to", &[x.the("is_other"), prof]),
     )
 }
 

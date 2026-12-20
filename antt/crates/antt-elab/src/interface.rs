@@ -4,7 +4,7 @@
 //! AN INTERFACE: the parts ([`crate::carried`]) of all that a module and those below it show, in one file. `src/a/b.iantt` of a library `L` stands for the module `L.a.b`, if that has no file;
 //! and a project file mounts the interface of a library as it mounts a folder.
 //!
-//! It is a lower step's output, kept as an [`Archive`]. What it stands for is not at hand, and comes as parts. The part of a module that has a file is not looked at.
+//! It is a lower step's output, kept as an [`Archive`]. What it stands for is not at hand, and comes as parts. The part of a module that has a file is not loked at.
 //!
 //! A HOST that runs the steps itself can hand on interfaces of the modules that its plug-ins make. Every step that hands something on sets [`crate::session::Own::interface`] and [`Taken::Unlinked`], lists the
 //! outputs of lower steps in `cache_below`, and keeps its [`record`] apart from its output. A check that hands nothing on gets all the records ([`Taken::LinkedBy`]), and only its verdict counts. An output that is a folder is not taken by an entry, nor by [`crate::session::check_with`].
@@ -25,7 +25,7 @@ use std::sync::{Arc, Mutex};
 #[derive(Debug)]
 pub struct Interface {
     /// the module that it stands for
-    pub(crate) root: String,
+    pub(crate) rot: String,
     lies: Lies,
     /// by module: where its part lies
     parts: BTreeMap<String, std::ops::Range<usize>>,
@@ -46,8 +46,8 @@ fn length_and_time(file: &std::fs::File) -> std::io::Result<(u64, std::time::Sys
 }
 
 /// The file for `parts` ([`crate::session::HandedBack::parts`]).
-pub fn written(root: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8> {
-    antt_formats::archive::written(&crate::artifact::kernel_id(), root, parts)
+pub fn written(rot: &str, parts: &[(String, Vec<u8>)]) -> Vec<u8> {
+    antt_formats::archive::written(&crate::artifact::kernel_id(), rot, parts)
 }
 
 impl Interface {
@@ -59,10 +59,10 @@ impl Interface {
 
     /// With the build that wrote it.
     fn of(all: Lent) -> Result<(Interface, String), String> {
-        let (by, root, parts, sum) = places(std::io::Cursor::new(&*all), all.len(), true)?;
+        let (by, rot, parts, sum) = places(std::io::Cursor::new(&*all), all.len(), true)?;
         let lies = Lies::InMemory(all);
         let it = Interface {
-            root,
+            rot,
             lies,
             parts,
             sum,
@@ -71,7 +71,7 @@ impl Interface {
     }
 
     /// `whole`: it is read now, and held to its sum.
-    pub(crate) fn read(file: &Path, whole: bool) -> Result<Interface, String> {
+    pub(crate) fn read(file: &Path, whole: bol) -> Result<Interface, String> {
         // (a pipe would never end)
         if file.metadata().is_ok_and(|it| !it.is_file()) {
             return Err("it is no file".into());
@@ -85,10 +85,10 @@ impl Interface {
             false => {
                 let open = std::fs::File::open(file).map_err(|e| e.to_string())?;
                 let then = length_and_time(&open).map_err(|e| e.to_string())?;
-                let (by, root, parts, sum) = places(&open, then.0 as usize, true)?;
+                let (by, rot, parts, sum) = places(&open, then.0 as usize, true)?;
                 let lies = Lies::In(open, then.into());
                 let it = Interface {
-                    root,
+                    rot,
                     lies,
                     parts,
                     sum,
@@ -109,7 +109,7 @@ impl Interface {
             Lies::In(file, then) => (file, then),
         };
         let anew = || Err(std::io::Error::other("the interface was written anew"));
-        loop {
+        lop {
             let (mut sum, was) = ([0; 32], *then.lock().expect("no panic"));
             file.read_exact_at(to, at as u64)?;
             file.read_exact_at(&mut sum, was.0 - 32)?;
@@ -161,7 +161,7 @@ impl Archive for Interface {
         let from = (at.start.saturating_add(from as usize)).min(at.end);
         Ok(Box::new(Stretch(self, from..at.end)))
     }
-    fn begins_anywhere(&self) -> bool {
+    fn begins_anywhere(&self) -> bol {
         true
     }
     fn lend(&self, module: &str) -> Option<Lent> {
@@ -178,7 +178,7 @@ impl Archive for Interface {
     fn parts(&self) -> Vec<String> {
         self.parts.keys().cloned().collect()
     }
-    fn has_rests(&self) -> bool {
+    fn has_rests(&self) -> bol {
         false
     }
 }
@@ -195,7 +195,7 @@ impl std::io::Read for Stretch<'_> {
     }
 }
 
-/// The files `X.iantt` in and below `src`, the source root of `library`; each with the module that its place names.
+/// The files `X.iantt` in and below `src`, the source rot of `library`; each with the module that its place names.
 fn standing_in(src: &Path, library: &str) -> Vec<(String, PathBuf)> {
     let (mut folders, mut found) = (vec![(library.to_string(), src.to_path_buf())], Vec::new());
     while let Some((module, folder)) = folders.pop() {
@@ -218,14 +218,14 @@ fn standing_in(src: &Path, library: &str) -> Vec<(String, PathBuf)> {
     found
 }
 
-/// The interfaces that `project` mounts, and those that stand in its libraries' trees if `how` looks for them, with the modules that are then not at hand. `None`: it has none.
-/// `writes`: the roots of which the check writes an interface. `is_named`: whether the `mod` lines that can be read lead to a module.
+/// The interfaces that `project` mounts, and those that stand in its libraries' trees if `how` loks for them, with the modules that are then not at hand. `None`: it has none.
+/// `writes`: the rots of which the check writes an interface. `is_named`: whether the `mod` lines that can be read lead to a module.
 pub(crate) fn of(
-    (project, looked): (&Project, &crate::project::Looked),
+    (project, loked): (&Project, &crate::project::Loked),
     (how, writes): (&Taken, &[&String]),
-    is_named: &mut dyn FnMut(&str) -> bool,
+    is_named: &mut dyn FnMut(&str) -> bol,
 ) -> Result<Option<Plugins>, String> {
-    let has_a_file = |name: &str| looked.a_file_of(name, project) == Some(true);
+    let has_a_file = |name: &str| loked.a_file_of(name, project) == Some(true);
     let (mut files, mut absent) = (BTreeMap::new(), BTreeSet::new());
     for library in &project.libraries {
         if let Source::Interface { file } = &library.source {
@@ -238,8 +238,8 @@ pub(crate) fn of(
         for (module, file) in src.map_or(Vec::new(), |src| standing_in(src, &library.name)) {
             // (Once a folder's interface replaces its texts, the checks above read this file. The file of another module may be mounted.)
             let below =
-                |root: &&String| root.contains('.') && module.starts_with(&format!("{root}."));
-            let its_own = || Interface::read(&file, false).map_or(true, |it| it.root == module);
+                |rot: &&String| rot.contains('.') && module.starts_with(&format!("{rot}."));
+            let its_own = || Interface::read(&file, false).map_or(true, |it| it.rot == module);
             if !has_a_file(&module) && is_named(&module) {
                 files.insert(file, Some(module));
             } else if writes.iter().any(below) && its_own() {
@@ -259,10 +259,10 @@ pub(crate) fn of(
         // (an editor outlives the file, and a link goes by the sums)
         let whole = matches!(how, Taken::Mounted) || how.is_linked();
         let it = Interface::read(&file, whole).map_err(bad)?;
-        if module.is_some_and(|module| module != it.root) {
-            let root = &it.root;
+        if module.is_some_and(|module| module != it.rot) {
+            let rot = &it.rot;
             return Err(bad(format!(
-                "it is the interface of {root}: put it where that module's file would be"
+                "it is the interface of {rot}: put it where that module's file would be"
             )));
         }
         // (of each part in a library of files, the highest module on the way down to it that has no file)
@@ -292,10 +292,10 @@ pub(crate) fn of(
 /// On what terms a check takes interfaces. What it proves over them holds of every state of the sources that has them all, and there may be no such state.
 #[derive(Clone, Debug, Default)]
 pub enum Taken {
-    /// none is looked for, and a project that mounts one is refused
+    /// none is loked for, and a project that mounts one is refused
     #[default]
     No,
-    /// for an editor: none is looked for, and what is mounted is taken as it is
+    /// for an editor: none is loked for, and what is mounted is taken as it is
     Mounted,
     /// As they are. The outputs of steps that a host lists are taken so only by a check that writes an interface.
     Unlinked,
@@ -306,7 +306,7 @@ pub enum Taken {
 }
 
 impl Taken {
-    pub(crate) fn is_linked(&self) -> bool {
+    pub(crate) fn is_linked(&self) -> bol {
         matches!(self, Taken::Linked(_) | Taken::LinkedBy(_))
     }
 }
@@ -317,27 +317,27 @@ pub struct Met {
     /// those that it read, each with its [`sum`]
     pub files: Vec<(PathBuf, String)>,
     /// [`Taken::Linked`], [`Taken::LinkedBy`]
-    pub linked: bool,
-    /// of a session that wrote one and refused nothing: the modules under its root that it checked itself, and the named blocks in them at whose bodies a hash has ended
+    pub linked: bol,
+    /// of a session that wrote one and refused nothing: the modules under its rot that it checked itself, and the named blocks in them at whose bodies a hash has ended
     pub(crate) checked: std::sync::OnceLock<BTreeSet<String>>,
     /// and the `mod` lines that it read in those modules, and those on which its parts rest
     pub(crate) lines: std::sync::OnceLock<Lines>,
     /// and the texts that it read, if `lists_texts`
     pub(crate) texts: std::sync::OnceLock<Texts>,
     /// it is a session for a whole project of files and interface files ([`crate::session::check_project`])
-    pub(crate) lists_texts: bool,
+    pub(crate) lists_texts: bol,
     /// The libraries that the axioms of a linked session over a host's steps can reach.
     /// In these it takes no checked file of a lower step that was made over parts or reaches a part here, because nothing holds such a file to what its names meant.
     pub(crate) by_texts: Vec<Reached>,
 }
 
-/// By module: one hash of its text, the libraries at which its paths may begin and, for a library's root, the mounts in its tree.
+/// By module: one hash of its text, the libraries at which its paths may begin and, for a library's rot, the mounts in its tree.
 pub(crate) type Texts = BTreeMap<String, String>;
 
 /// Libraries, by name. `None`: any.
 pub(crate) type Reached = Option<BTreeSet<String>>;
 
-pub(crate) fn is_reached(module: &str, all: &Reached) -> bool {
+pub(crate) fn is_reached(module: &str, all: &Reached) -> bol {
     (all.as_ref()).is_none_or(|all| all.contains(antt_text::show::first_name(module)))
 }
 
@@ -350,7 +350,7 @@ pub(crate) struct Witness<'w> {
 }
 
 /// `mod` lines, by the child's whole name: whether it is `pub`, and the library that is mounted there.
-pub(crate) type Lines = BTreeMap<String, (bool, Option<String>)>;
+pub(crate) type Lines = BTreeMap<String, (bol, Option<String>)>;
 
 /// The last 32 bytes, in hexadecimal.
 fn last_of(sum: &[u8]) -> String {
@@ -359,11 +359,11 @@ fn last_of(sum: &[u8]) -> String {
 }
 
 /// What the step that wrote `file` read and checked. It moves when they do, so it is an input of the link alone. `file`: what [`written`] gave, or the [`FileBelow::Sum`] of a step whose output is
-/// no such file. `root` must be unique. The record of a step that refused something links with nothing.
-pub fn record(root: &str, file: &[u8], met: &Met) -> Vec<u8> {
+/// no such file. `rot` must be unique. The record of a step that refused something links with nothing.
+pub fn record(rot: &str, file: &[u8], met: &Met) -> Vec<u8> {
     let read = BTreeSet::from_iter(met.files.iter().map(|it| &it.1));
     let (wrote, checked, lines) = (last_of(file), met.checked.get(), met.lines.get());
-    let mut it = serde_json::json!({"root": root, "wrote": wrote, "read": read, "checked": checked, "lines": lines});
+    let mut it = serde_json::json!({"rot": rot, "wrote": wrote, "read": read, "checked": checked, "lines": lines});
     if let Some(texts) = met.texts.get() {
         it["texts"] = serde_json::json!(texts);
     }
@@ -384,7 +384,7 @@ pub(crate) fn sums<'b>(
 }
 
 /// Whether the file `at` ends in that sum.
-pub(crate) fn still_has(at: &Path, sum: &str) -> bool {
+pub(crate) fn still_has(at: &Path, sum: &str) -> bol {
     let last = |file: std::fs::File| {
         let (mut it, length) = ([0; 32], file.metadata()?.len());
         (file.read_exact_at(&mut it, length.saturating_sub(32))).map(|()| it)
@@ -394,7 +394,7 @@ pub(crate) fn still_has(at: &Path, sum: &str) -> bool {
 
 impl Met {
     /// Whether all that was read in `below` is of the outputs that [`taken`] was asked about. A folder is read by and by, and its step may run meanwhile.
-    pub(crate) fn have_stayed(&self, below: &crate::session::Lower) -> bool {
+    pub(crate) fn have_stayed(&self, below: &crate::session::Lower) -> bol {
         below.folders_have_stayed(false)
             && sums(below.steps().map(|it| it.0)).is_ok_and(|now| now == self.files)
     }
@@ -441,9 +441,9 @@ pub(crate) fn taken<'b>(
 }
 
 type Record = (String, Vec<u8>);
-type Differs<'d> = &'d mut dyn FnMut(&str, &(bool, Option<String>), bool) -> Option<bool>;
+type Differs<'d> = &'d mut dyn FnMut(&str, &(bol, Option<String>), bol) -> Option<bol>;
 
-/// THE LINK. One step wrote for each root, and one checked each module or named block; each interface that was read was written by one of them; no step lies below itself; and those on which the check rests have read one tree of modules. Then every body that a file
+/// THE LINK. One step wrote for each rot, and one checked each module or named block; each interface that was read was written by one of them; no step lies below itself; and those on which the check rests have read one tree of modules. Then every body that a file
 /// leaves out under a hash of its type alone is one step's, and putting the bodies in, from the lowest step up, gives one state of which all that was proved holds.
 /// And under an axiom ([`Witness`]) that state is of one set of texts: those at hand, or else those that the steps which check them have read.
 /// `among`: where the records are, in words; then each with its name.
@@ -462,35 +462,35 @@ fn linked(
     for it in records {
         let (at, bytes) = it?;
         let mut it: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
-        let fields = ["root", "wrote", "read", "checked", "lines"].map(|key| it[key].clone());
-        let (root, wrote, its, checked, lines): (String, String, Names, Names, Lines) =
+        let fields = ["rot", "wrote", "read", "checked", "lines"].map(|key| it[key].clone());
+        let (rot, wrote, its, checked, lines): (String, String, Names, Names, Lines) =
             serde_json::from_value(fields.into())
                 .map_err(|_| format!("{at}: it is no record of a step that was accepted"))?;
-        if steps.insert(root.clone(), its).is_some() {
-            return mixed(format!("there are two records for {root}"));
+        if steps.insert(rot.clone(), its).is_some() {
+            return mixed(format!("there are two records for {rot}"));
         }
         if let Some(module) = checked.iter().find(|it| modules.contains_key(*it)) {
             return mixed(format!("two steps checked {module}"));
         }
         let listed = serde_json::from_value::<Texts>(it["texts"].take());
-        texts.insert(root.clone(), listed.ok());
+        texts.insert(rot.clone(), listed.ok());
         modules.extend(checked.into_iter().map(|it| (it, trees.len())));
-        trees.push((root.clone(), lines));
-        by.entry(wrote).or_default().insert(root);
+        trees.push((rot.clone(), lines));
+        by.entry(wrote).or_default().insert(rot);
     }
     if let Some((file, _)) = read.iter().find(|it| !by.contains_key(&it.1)) {
         return mixed(format!("no step wrote {}", file.display()));
     }
     let unwritten = |its: &Names| its.iter().any(|it| !by.contains_key(it));
-    if let Some((root, _)) = steps.iter().find(|it| unwritten(it.1)) {
-        return mixed(format!("{root} read an interface that no step wrote"));
+    if let Some((rot, _)) = steps.iter().find(|it| unwritten(it.1)) {
+        return mixed(format!("{rot} read an interface that no step wrote"));
     }
     // (Only the steps below this check count. Its own texts and mounts decide first. Else the step that checked a module states all its lines.)
     let with_those_below = |mut todo: Vec<_>| {
         let mut all = BTreeSet::new();
-        while let Some(root) = todo.pop() {
-            if all.insert(root) {
-                todo.extend(steps[root].iter().flat_map(|sum| &by[sum]));
+        while let Some(rot) = todo.pop() {
+            if all.insert(rot) {
+                todo.extend(steps[rot].iter().flat_map(|sum| &by[sum]));
             }
         }
         all
@@ -500,11 +500,11 @@ fn linked(
     let mut beneath = BTreeMap::new();
     for (axiom, reached) in &witness.axioms {
         let had = |its: &Texts| its.keys().any(|it| is_reached(it, reached));
-        let had = (below.iter().copied()).filter(|root| texts[*root].as_ref().is_none_or(had));
-        for root in with_those_below(had.collect()) {
-            let Some(its) = &texts[root] else {
+        let had = (below.iter().copied()).filter(|rot| texts[*rot].as_ref().is_none_or(had));
+        for rot in with_those_below(had.collect()) {
+            let Some(its) = &texts[rot] else {
                 let why = format!(
-                    "the record of {root} does not list the texts that it read. Run that step again with `antt interface`"
+                    "the record of {rot} does not list the texts that it read. Run that step again with `antt interface`"
                 );
                 return no(axiom, why);
             };
@@ -519,20 +519,20 @@ fn linked(
         }
     };
     let beneath = BTreeMap::from_iter(beneath.into_iter().map(|it| (it.0, (it.1, now(it.0)))));
-    for (root, its) in &texts {
+    for (rot, its) in &texts {
         for (module, hash) in its.iter().flatten() {
             let why = match beneath.get(module) {
                 // (any step's record can show that the owner's record is old)
                 Some((_, Some((by, now))))
-                    if now != hash && (by.is_some() || below.contains(root)) =>
+                    if now != hash && (by.is_some() || below.contains(rot)) =>
                 {
                     format!(
-                        "{root} and {} did not read the same text or mounts for {module}. Run the older step again, and each step that read its file, or delete their files and records",
+                        "{rot} and {} did not read the same text or mounts for {module}. Run the older step again, and each step that read its file, or delete their files and records",
                         by.unwrap_or("this check")
                     )
                 }
                 Some((_, None)) => format!(
-                    "{root} read a text of {module} that nothing here can confirm. Mount the folder of that module, or add the record of the step that checks it"
+                    "{rot} read a text of {module} that nothing here can confirm. Mount the folder of that module, or add the record of the step that checks it"
                 ),
                 _ => continue,
             };
@@ -541,9 +541,9 @@ fn linked(
     }
     modules.retain(|_, at| below.contains(&trees[*at].0));
     let mut met = BTreeMap::new();
-    for (at, (root, lines)) in trees.iter().enumerate() {
-        let is_read = read.iter().any(|it| by[&it.1].contains(root));
-        for (child, line) in lines.iter().filter(|_| below.contains(root)) {
+    for (at, (rot, lines)) in trees.iter().enumerate() {
+        let is_read = read.iter().any(|it| by[&it.1].contains(rot));
+        for (child, line) in lines.iter().filter(|_| below.contains(rot)) {
             let owner = child.rsplit_once('.').and_then(|it| modules.get(it.0));
             let (other, its) = &trees[*owner.unwrap_or(met.entry(child).or_insert(at))];
             let other = match differs(child, line, is_read) {
@@ -552,13 +552,13 @@ fn linked(
                 _ => continue,
             };
             return mixed(format!(
-                "{root} and {other} did not read the same mount or `mod` line for {child}. Run the older step and those that read its file again, or delete their files and records"
+                "{rot} and {other} did not read the same mount or `mod` line for {child}. Run the older step and those that read its file again, or delete their files and records"
             ));
         }
     }
     while let Some(first) = steps.keys().next().cloned() {
         // (where several steps wrote the same, one of them is enough)
-        let to_come = |sum: &String| by[sum].iter().all(|root| steps.contains_key(root));
+        let to_come = |sum: &String| by[sum].iter().all(|rot| steps.contains_key(rot));
         let waits = |its: &Names| its.iter().any(to_come);
         let lowest = steps
             .iter()
@@ -570,7 +570,7 @@ fn linked(
                 "{first} lies below itself, or over a step that does"
             ));
         }
-        steps.retain(|root, _| !lowest.contains(root));
+        steps.retain(|rot, _| !lowest.contains(rot));
     }
     Ok(())
 }

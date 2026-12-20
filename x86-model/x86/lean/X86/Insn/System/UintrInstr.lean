@@ -38,9 +38,9 @@ def execUiret : Sem Unit := do
 them. The upper half is the set of posted vectors. SDM 3A Table 9-1. -/
 abbrev Upid := Bits 128
 
-def Upid.valid (d : Upid) : Bool := d.slice 2 14 == 0#14 && d.slice 24 8 == 0#8
+def Upid.valid (d : Upid) : Bol := d.slice 2 14 == 0#14 && d.slice 24 8 == 0#8
 
-def Upid.wantsNotification (d : Upid) : Bool := d.slice 0 2 == 0#2
+def Upid.wantsNotification (d : Upid) : Bol := d.slice 0 2 == 0#2
 
 def Upid.notificationVector (d : Upid) : Bits 8 := d.slice 16 8
 
@@ -49,7 +49,7 @@ def Upid.post (d : Upid) (vector : Nat) : Upid :=
   if d.valid then d ||| Bits.ofFlags 128 [(0, d.wantsNotification), (64 + vector, true)] else d
 
 /-- In xAPIC mode an ID has 8 bits, and FFH is a broadcast. SDM 2 SENDUIPI, 3A 13.6.2.1. -/
-def Upid.destination (d : Upid) (x2Mode : Bool) : Bits 32 :=
+def Upid.destination (d : Upid) (x2Mode : Bol) : Bits 32 :=
   if x2Mode then d.slice 32 32
   else if d.slice 40 8 == 0xFF#8 then Bits.allOnes 32 else Bits.zext 32 (d.slice 40 8)
 
@@ -68,7 +68,7 @@ def locateForSend (la : Bits 64) (kind : AccessKind) : Sem Loc := do
 abbrev Uitte := Bits 128
 
 /-- The valid bit is set, reserved bits are clear and the descriptor is aligned. -/
-def Uitte.valid (e : Uitte) : Bool := e.slice 0 8 == 1#8 && e.slice 14 56 == 0#56
+def Uitte.valid (e : Uitte) : Bol := e.slice 0 8 == 1#8 && e.slice 14 56 == 0#56
 
 def Uitte.vector (e : Uitte) : Nat := e.field 8 6
 

@@ -15,12 +15,12 @@ from Rattle.std.contracts {𝓁} use
 use Rattle.std.specs.Collections.Hashed as hashed
 from Rattle.std.specs.Collections.Hashed use value_of
 from Rattle.std_lemmas.specs.Maps use get
-from RattleLemmas.Proofs.Lists.Appending use get_elem?-push, get_elem?-push_other
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Lists.Appending use get_elem?-push, get_elem?-push_other
+from RattleLemmas.Profs.Rules use elements
 from RattleLemmas.Tests use IsTrue, if◌then◌else◌
 from RattleLists.Elements use is_below
 from native.List use get_elem?-eq-none, length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none as None, some, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -30,7 +30,7 @@ mod _ {K : Type 0} where
   index_no_repeats find keys index key i j at_i at_j =
       cc ((index key i).1 at_i, (index key j).1 at_j)
 
-  index_push : (eq : K → K → Bool) (before after : K → Option ℕ) (keys : List K) (new : K)
+  index_push : (eq : K → K → Bol) (before after : K → Option ℕ) (keys : List K) (new : K)
       → ((key : K) → IsTrue (eq key key))
       → ((a b : K) → IsTrue (eq a b) → a ≡ b)
       → IsIndex before keys
@@ -45,18 +45,18 @@ mod _ {K : Type 0} where
           get_elem?-push keys new slot, get_elem?-push_other keys new slot,
           get_elem?-eq-none keys {n = slot}))
 
-same_values : {K V : Type 0} (test : K → Bool) (all : List (K × V))
+same_values : {K V : Type 0} (test : K → Bol) (all : List (K × V))
     → hashed.value_of test all ≡ value_of test all
 same_values _ [] = refl
 same_values test (first ∷ rest) = ap (cond (test first.0) (some first.1)) (same_values test rest)
 
 index_insert :
-    {K : Type 0} {hash : K → ℕ → Type 0} (eq : K → K → Bool) (old new : hashed.Map K ℕ)
+    {K : Type 0} {hash : K → ℕ → Type 0} (eq : K → K → Bol) (old new : hashed.Map K ℕ)
     (keys : List K) (key : K)
     → ((key : K) → IsTrue (eq key key))
     → ((a b : K) → IsTrue (eq a b) → a ≡ b)
     → IsIndex (get eq old) keys
-    → hashed.lookup old (eq key) ≡ None
+    → hashed.lokup old (eq key) ≡ None
     → hashed.Assigns eq hash (eq key) (Some (length keys)) old new
     → IsIndex (get eq new) (keys ++ key ∷ [])
 index_insert eq old new keys key reflexive exact index absent assigns =
@@ -64,7 +64,7 @@ index_insert eq old new keys key reflexive exact index absent assigns =
       (sym (same_values (eq key) (hashed.entries old)) ∙ absent)
       λ other.
         sym (same_values (eq other) (hashed.entries new))
-        ∙ assigns.lookups other
+        ∙ assigns.lokups other
         ∙ ap (cond (eq key other) (Some (length keys)))
             (same_values (eq other) (hashed.entries old))
 

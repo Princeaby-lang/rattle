@@ -18,15 +18,15 @@ from Rattle.flat_sweeping.specs.Lemmas.Leaping use
     Goal, forks_alone, gives_up_together, goes_alone, jump_step, lands, lands_aimed, lands_lost,
     moves_on, unless_stopped
 from Rattle.flat_sweeping.specs.Lemmas.Relating use
-    Alike, Arrives, Related, Stands, agree_less, agree_moved, already, doomed, dropped_is_light,
+    Alike, Arrives, Related, Stands, agree_less, agree_moved, already, domed, dropped_is_light,
     is_before_end, level, still_alike, total, toward
 from Rattle.flat_sweeping.specs.Lemmas.Sliding use Arrival, slides_to
 from Rattle.flat_sweeping.specs.Lemmas.Tidy use binder_was, label_stays
 from Rattle.flat_sweeping.specs.Midway use IsGiven
 from Rattle.flat_sweeping.specs.Steps use Fixed, absent, nowhere
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
-from std.Bool use false, true, ◌||◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
+from std.Bol use false, true, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some
@@ -44,7 +44,7 @@ stuck_step _ _ _ _ _ is_it = rw is_it refl
 
 pub marker_step :
     (program : Program) (placement : Placement) (symbol : ℕ → ℕ) (now : State) (op : Op)
-    → (op.kind ≡ Kind.EndLoop) ⊎ (op.kind ≡ Kind.Label)
+    → (op.kind ≡ Kind.EndLop) ⊎ (op.kind ≡ Kind.Label)
     → step program placement now symbol op ≡ some (goes λ _. onward program placement now)
 unfolding step
 marker_step _ _ _ _ _ (inl is_it) = rw is_it refl
@@ -73,7 +73,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
           → it.way (suc s.position) ≡ nowhere
           → Stands given course placement symbol (count - suc s.position) later t
       still_lost _ (position, flag) next =
-          doomed (rw position next, omega only position, omega only (position, place.1))
+          domed (rw position next, omega only position, omega only (position, place.1))
             (same ∙ sym flag) (rw position refl)
 
       sinks_on :
@@ -110,11 +110,11 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
               still_lost (onward old placement s) (refl, refl)
                 (elim passed [ inl way ↦ way ∙ lost | inr never ↦ never ]))
 
-    pub follows_doomed :
+    pub follows_domed :
         (it.way s.position ≡ nowhere) × (1 ≤ s.position) × (s.position ≤ count)
         → t.gives_up ≡ s.gives_up
         → Goal given course placement symbol (count - s.position) s start
-    follows_doomed (lost, after_first, inside) same =
+    follows_domed (lost, after_first, inside) same =
         by_test (eqb s.position count)
           (λ last.
             by_test s.gives_up
@@ -224,9 +224,9 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
           forks_alone given course placement symbol high s start t slides goal landing is_it is_move
             (elim taken [
               | inl same ↦
-                  let is_label_too : goal ≡ label = same ∙ way.0 in
+                  let is_label_to : goal ≡ label = same ∙ way.0 in
                   lands_aimed given course placement symbol s t goal landing
-                    (λ never. way.2 (sym is_label_too ∙ never), place.1) (rw is_label_too there)
+                    (λ never. way.2 (sym is_label_to ∙ never), place.1) (rw is_label_to there)
               | inr lost ↦
                   let (less, lower, stands) =
                     lands_lost given course placement symbol s t goal landing lost
@@ -238,7 +238,7 @@ mod _ {old new : Program} {fixed : Fixed} {it : Trace} (given : IsGiven old fixe
                   still_toward (onward old placement s) refl (same ∙ way.0)
                     (agree_moved (onward old placement s) t refl refl there.1))
               | inr lost ↦ (count - suc s.position, omega only place.1,
-                  doomed (lost, omega only, omega only place.1) there.1.flags.gives_up refl)
+                  domed (lost, omega only, omega only place.1) there.1.flags.gives_up refl)
             ])
 
     pub follows_toward : (shaped : IsShaped new) (label : ℕ)

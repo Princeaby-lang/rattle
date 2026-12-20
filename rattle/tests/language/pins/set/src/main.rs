@@ -43,7 +43,7 @@ fn main() {
     clear(pin!(Some(loud(5))));
 
     let mut future = pin!(twice(1));
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     for number in 2..4 {
         if let Poll::Ready(result) = future.as_mut().poll(&mut context) {
             println!("{result}");

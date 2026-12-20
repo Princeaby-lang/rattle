@@ -80,7 +80,7 @@ fn or_end<T>(found: Result<T, layout::Error>, outcome: Outcome) -> Result<T, Out
     match found {
         Ok(value) => Ok(value),
         Err(layout::Error::Missing(id)) => Err(Outcome::Undeclared(id)),
-        Err(layout::Error::TooComplex) => Err(Outcome::TooComplex),
+        Err(layout::Error::ToComplex) => Err(Outcome::ToComplex),
         Err(_) => Err(outcome),
     }
 }
@@ -168,7 +168,7 @@ impl Context {
     {
         let mut values = Vec::new();
         for index in 0..self.environment.len() {
-            values.push(self.environment.lookup(index).unwrap());
+            values.push(self.environment.lokup(index).unwrap());
         }
         values
     }
@@ -180,12 +180,12 @@ impl Context {
         or_fault(self.environment.resolve(ty), Fault::InvalidGenericArgument)
     }
 
-    pub(crate) fn lookup<level l>(&self, index: TermIndex) -> Result<Concrete, Outcome>
+    pub(crate) fn lokup<level l>(&self, index: TermIndex) -> Result<Concrete, Outcome>
         logic l
         ensures { (known : Known) → (Suits {l}) known self.now → IfOk result ((Owns {l}) known) }
     {
         or_fault(
-            self.environment.lookup(index),
+            self.environment.lokup(index),
             Fault::InvalidGenericArgument,
         )
     }
@@ -277,13 +277,13 @@ impl Evaluator<'_> {
     }
 
     #[inline]
-    pub(crate) fn has_type<level l>(&self, value: &Value, ty: Concrete) -> bool
+    pub(crate) fn has_type<level l>(&self, value: &Value, ty: Concrete) -> bol
         logic l
         ensures { IsTrue result → (IsOfType {l}) value.now ty }
     {
         match value {
             Value::Unit => ty == Concrete::scalar(Ty::Unit),
-            Value::Bool(_) => ty == Concrete::scalar(Ty::Bool),
+            Value::Bol(_) => ty == Concrete::scalar(Ty::Bol),
             Value::Int(own, _) => ty == Concrete::scalar(Ty::Int(*own)),
             Value::Float(float) => ty == Concrete::scalar(float.ty().to_ty()),
             Value::Pointer(pointer) => {
@@ -360,20 +360,20 @@ impl Evaluator<'_> {
 
     /// A type of no size has at most one value, which may have exponentially many parts. Only a
     /// computed value has to be written out.
-    pub(crate) fn omits_fields(&self, size: u64) -> bool {
+    pub(crate) fn omits_fields(&self, size: u64) -> bol {
         size == 0 && !self.world.is_computing
     }
 
     /// Whether one value may hold this many others.
     pub(crate) fn check_held(&self, count: u64) -> Result<(), Outcome> {
         if count > self.types.max_elements() {
-            return Err(Outcome::NoRoomForArray);
+            return Err(Outcome::NoRomForArray);
         }
         Ok(())
     }
 
     /// A struct of one integer, such as `char`, may allow only some of its values.
-    pub(crate) fn is_in_range<level l>(&self, ty: Concrete, fields: &[Value]) -> Result<bool, Fault>
+    pub(crate) fn is_in_range<level l>(&self, ty: Concrete, fields: &[Value]) -> Result<bol, Fault>
         logic l
         requires { (Owns {l}) self.now.types ty }
     {

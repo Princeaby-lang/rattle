@@ -6,10 +6,10 @@ mod Upcasts {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, emp
 from RattleContracts.Objects {𝓁} use dyn_bounds, dyn_parts, no_markers, pointer_type, with_tag
-from RattleContracts.Proofs.Dyn {𝓁} use
+from RattleContracts.Profs.Dyn {𝓁} use
     HasListed, IsDynPointer, PointerLaws, from_the_dyn, table_twice, close_object, mut_laws,
     object_of, open_object, ref_laws
-from RattleContracts.Proofs.Parts {𝓁} use first_exists, if_part_found, known_part_is, within_depth
+from RattleContracts.Profs.Parts {𝓁} use first_exists, if_part_found, known_part_is, within_depth
 from RattleDenotation.Denotation use of_trait
 from RattleDenotation.Expressions use as_witness
 from RattleDescriptions.Calls use Calling, partial_calls
@@ -20,7 +20,7 @@ from RattleDescriptions.Pointers {𝓁} use
 from RattleDescriptions.Prototype {𝓁} use calling_name, method_callable_in
 from RattleDescriptions.Rows {𝓁} use Rows
 from RattleDescriptions.Use {𝓁} use Use, ownership
-from RattleGlue.Proofs.Narrowing {𝓁} use
+from RattleGlue.Profs.Narrowing {𝓁} use
     AllEqual, Keeps, Placed, after_entries, entry_pairs, first_and_others, if_promised, in_bundle,
     is_bundled, is_that_part, keeps_found, known_at, known_bundle, known_part_of, last_entries,
     name_or_nothing, narrowed_entries, narrowed_promises, number_at, part_pairs, promise_at,
@@ -28,7 +28,7 @@ from RattleGlue.Proofs.Narrowing {𝓁} use
 from RattleLanguage.Options use all, bind, is_some
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use
-    Concrete, Declarations, Environment, add_terms, concrete_term, lookup, part_of
+    Concrete, Declarations, Environment, add_terms, concrete_term, lokup, part_of
 from RattleLanguage.Value use Pointer, Value, ptr
 from RattleOwnership.Builtin {𝓁} use HasBuiltins, name_at
 from RattleOwnership.Ends use Ends
@@ -52,15 +52,15 @@ from RattleSep.Statements.Scopes {𝓁} use IfAllExist, outside_scope
 from RattleSep.Statements.Symbolic use Assigned, assignment, local_type
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Objects {𝓁} use DynPointer, Pointing, by_box, by_mut, by_ref, wide_pointer
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, assoc', itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, assoc', itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Tables use PartIs, TableOf, Tagged
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleStatements.Goal {𝓁} use Goal
 from RattleStatements.Pointers {𝓁} use has_dyn_rule
-from RattleStatements.Proofs.Opening {𝓁} use as_hiding, hiding_in
-from RattleStatements.Proofs.Pointers {𝓁} use
+from RattleStatements.Profs.Opening {𝓁} use as_hiding, hiding_in
+from RattleStatements.Profs.Pointers {𝓁} use
     HasMethods, IsAsListed, KeepsAll, hiding_table_in, hiding_table_named, hiding_table_out
 from RattleTypes.Observing use observed_possible
 from RattleTyping.Context {𝓁} use
@@ -77,7 +77,7 @@ from RattleTyping.Rules.Slices {𝓁} use HasWords
 from RattleTyping.Rules.Variables {𝓁} use by_assign
 from RattleTyping.Values {𝓁} use valued_at
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, transport, ◌∙◌, ◌≡◌
@@ -115,7 +115,7 @@ mod _ (pointer : Name) where
   abbrev pub pointing_to : Concrete → (K : Name) → Name
   pointing_to c = DynPointer c (id_in pointer) its_lifetime
 
-abbrev pub lists_no_more : (new old : Mark) → Bool
+abbrev pub lists_no_more : (new old : Mark) → Bol
 lists_no_more new old =
     cond (with_send new).is_send (with_send old).is_send true && cond new.is_sync old.is_sync true
 
@@ -174,11 +174,11 @@ old_part [] _ = 0
 old_part (first ∷ _) zero = elim (as_part first) [ some it ↦ it.1 | none ↦ 0 ]
 old_part (_ ∷ rest) (suc n) = old_part rest n
 
-abbrev pub makes_bundle : List Mir.Term → Bool
+abbrev pub makes_bundle : List Mir.Term → Bol
 makes_bundle (_ ∷ _ ∷ _) = true
 makes_bundle _ = false
 
-abbrev pub has_promises : Name → Bool
+abbrev pub has_promises : Name → Bol
 has_promises = elim [ item _ _ _ ↦ true | _ ↦ false ]
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
@@ -192,7 +192,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     part_value zero = concrete_of T
     part_value (suc n) = each (suc n)
 
-    abbrev pub is_a_part : ℕ → Bool
+    abbrev pub is_a_part : ℕ → Bol
     is_a_part zero = true
     is_a_part (suc n) = is_bundled (suc n) count
 
@@ -202,7 +202,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 
     abbrev pub term_pair : Environment → Mir.Term → Placed × Placed
     term_pair earlier (Mir.part_term witness index) =
-        ((lookup earlier witness, is_a_part index), (some (each 0), true))
+        ((lokup earlier witness, is_a_part index), (some (each 0), true))
     term_pair _ _ = ((none, true), (none, true))
 
     abbrev pub with_parts : List Mir.Term → Environment → Environment
@@ -225,7 +225,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             → is_some value ≡ true
             → value ≡ term_value earlier term
       one_as_promised earlier (Mir.part_term witness index) e exists =
-          let same : bind (lookup earlier witness) (λ w. real_part w index)
+          let same : bind (lokup earlier witness) (λ w. real_part w index)
               ≡ real_part (each 0) index =
             λ i. bind (e i).0 λ w. real_part w index in
           same
@@ -264,10 +264,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     abbrev pub promises_of : (pointer : Name) → Name
     promises_of pointer = promises_for (its_hiding pointer) T open_types
 
-    abbrev pub is_promised : Bool
+    abbrev pub is_promised : Bol
     is_promised = has_promises (after_entries (its_entries new))
 
-    abbrev pub hiding_if : Bool → Name
+    abbrev pub hiding_if : Bol → Name
     hiding_if b = cond b (as_hiding (after_entries (its_entries new))) nothing
 
     -- `each` has the old table's witnesses, and v is the new table.
@@ -294,7 +294,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       abbrev pub EitherWay : Type (𝓁 + 1)
       EitherWay = Option Concrete × Option Constraint
 
-      abbrev pub ShowsType : (is_bundle : Bool) → Type (𝓁 + 1)
+      abbrev pub ShowsType : (is_bundle : Bol) → Type (𝓁 + 1)
       ShowsType true = ◌≡◌ {A = EitherWay} (known_part_of K v 0, none) (some (concrete_of T), none)
       ShowsType false =
           ◌≡◌ {A = EitherWay} (none, if_promised each tag (own_promise 1))
@@ -305,7 +305,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           method_is v new_trait 0
             (method_callable_in (name_at (name_or_nothing (own_promise 0)) 4) tag)
 
-      abbrev pub ShowsTrait : (is_needed is_bundle : Bool) → Type (𝓁 + 1)
+      abbrev pub ShowsTrait : (is_needed is_bundle : Bol) → Type (𝓁 + 1)
       ShowsTrait false _ = ◌≡◌ {A = EitherWay} (none, none) (none, none)
       ShowsTrait true true =
           ◌≡◌ {A = EitherWay} (of_trait (known_part K) new_trait v, none) (some v, none)
@@ -344,18 +344,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         keeps_own sort =
             keeps_found each tag (its_calling old) sort (old_part terms 0) 0 (promises_of old) kept
 
-        has_size : (is_bundle : Bool)
+        has_size : (is_bundle : Bol)
             → ShowsType is_bundle
             → is_bundle ≡ true
             → HasPart v 0 (concrete_of T)
         has_size true e _ = known_parts K v 0 (concrete_of T) λ i. (e i).0
         has_size false _ e = absurd (cc only e)
 
-        has_new_type : (is_bundle : Bool) → ShowsType is_bundle → PartIs v 0 (concrete_of T)
+        has_new_type : (is_bundle : Bol) → ShowsType is_bundle → PartIs v 0 (concrete_of T)
         has_new_type true e = known_part_is K v 0 (concrete_of T) λ i. (e i).0
         has_new_type false e = (subst Kept (λ i. (e i).1) (keeps_own 1)).fact.lower
 
-        has_new_trait : (is_bundle : Bool)
+        has_new_trait : (is_bundle : Bol)
             → ShowsTrait true is_bundle
             → of_trait S.declarations new_trait v ≡ some v
         has_new_trait true e = known_trait K new_trait v v λ i. (e i).0
@@ -489,7 +489,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       inside = with_parts T each (number_at (its_hiding old) 1) it.terms around
 
       abbrev named : Concrete
-      named = or_else (each 0) (lookup inside it.table)
+      named = or_else (each 0) (lokup inside it.table)
 
       pub record Renames (open_types : Name) (tag : Model) : Type (𝓁 + 1) where
         pub table : NewTable (known_items (givens e)) old new T open_types tag it.terms each named
@@ -497,7 +497,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         pub scope :
             ◌≡◌ {A = Name × ℕ × Option Concrete × Option Concrete × ℕ}
               (after_entries (its_entries old), number_at (its_hiding old) 0,
-                lookup inside it.table, local_type (typing_inside X inside []).frame 2, 4)
+                lokup inside it.table, local_type (typing_inside X inside []).frame 2, 4)
               (as_hiding (after_entries (its_entries old)), it.trait, some named,
                 some non_null_type, length X.frame.locals)
 
@@ -571,7 +571,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 hiding_table_in (its_entries new) (by_use (givens e) has_dyns given.dyns)
                   (its_mark new) how [] T tag table follows emp found
                   (fewer_markers (its_mark new) (its_mark old) T given.markers (
-                    from_the_dyn (its_mark old) how.floor.during
+                    from_the_dyn (its_mark old) how.flor.during
                       (args (calling_name how) (its_entries old)) T follows as_listed))
                   is_named has)
             have [ "table", "thin", "operands" ] [ "object", "operands" ] (assoc' _ _ _)
@@ -673,7 +673,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 w.are)
           have [ "object" ] [ "table", "thin" ] itself
           as_listed ← obtain "thin" itself
-          have [ "tools" ] [ "alive", "dead" ] itself
+          have [ "tols" ] [ "alive", "dead" ] itself
           have [ "table" ] [ "table", "copy" ] (table_twice hidden.0 old_dyn hidden.1.tag table)
           update [ "copy", "alive" ] [ "copy", "alive" ] (
               hiding_table_named (its_entries old) (by_use (givens e) has_dyns given.dyns)
@@ -685,7 +685,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                 (its_mark old) (its_calling old) [] hidden.0 hidden.1.tag table
                 (with_atoms [] e.token))
           met ← obtain₁ "table" itself
-          have [ "alive", "dead" ] [ "tools" ] itself
+          have [ "alive", "dead" ] [ "tols" ] itself
           have [ "thin", "others" ] [ "others" ] itself
           let same = ap (or_else met.0.witness) (sym tagged.0.is_table ∙ met.0.is_table)
           going_on

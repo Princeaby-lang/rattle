@@ -3,26 +3,26 @@
 module
 
 public import X86.Theory.Theorems
-public import X86.Proofs.Encode.Portable
-public import X86.Proofs.Encode.Forms.General
-public import X86.Proofs.Encode.Forms.Arithmetic
-public import X86.Proofs.Encode.Forms.X87
-public import X86.Proofs.Encode.Forms.SimdMove
-public import X86.Proofs.Encode.Forms.SimdInt
-public import X86.Proofs.Encode.Forms.SimdShuffle
-public import X86.Proofs.Encode.Forms.SimdFloat
-public import X86.Proofs.Encode.Forms.SimdMath
-public import X86.Proofs.Encode.Forms.SimdConvert
-public import X86.Proofs.Encode.Forms.System
-public import X86.Proofs.Encode.Lines.OneByte
-public import X86.Proofs.Encode.Lines.X87Escape
-public import X86.Proofs.Encode.Lines.Map0F
-public import X86.Proofs.Encode.Lines.Map0F38
-public import X86.Proofs.Encode.Lines.Map0F3A
-public import X86.Proofs.Encode.Lines.Map4
-public import X86.Proofs.Encode.Lines.Map5
-public import X86.Proofs.Encode.Lines.Map6
-public import X86.Proofs.Encode.Lines.Map7
+public import X86.Profs.Encode.Portable
+public import X86.Profs.Encode.Forms.General
+public import X86.Profs.Encode.Forms.Arithmetic
+public import X86.Profs.Encode.Forms.X87
+public import X86.Profs.Encode.Forms.SimdMove
+public import X86.Profs.Encode.Forms.SimdInt
+public import X86.Profs.Encode.Forms.SimdShuffle
+public import X86.Profs.Encode.Forms.SimdFloat
+public import X86.Profs.Encode.Forms.SimdMath
+public import X86.Profs.Encode.Forms.SimdConvert
+public import X86.Profs.Encode.Forms.System
+public import X86.Profs.Encode.Lines.OneByte
+public import X86.Profs.Encode.Lines.X87Escape
+public import X86.Profs.Encode.Lines.Map0F
+public import X86.Profs.Encode.Lines.Map0F38
+public import X86.Profs.Encode.Lines.Map0F3A
+public import X86.Profs.Encode.Lines.Map4
+public import X86.Profs.Encode.Lines.Map5
+public import X86.Profs.Encode.Lines.Map6
+public import X86.Profs.Encode.Lines.Map7
 
 /-! The round trip. -/
 
@@ -30,7 +30,7 @@ public import X86.Proofs.Encode.Lines.Map7
 namespace X86
 open Encode
 
-theorem Encode.allForms : (i : Instr) → Good i (forms i)
+theorem Encode.allForms : (i : Instr) → God i (forms i)
   | .move i => decodes.move i
   | .exchange i => decodes.exchange i
   | .stack i => decodes.stack i

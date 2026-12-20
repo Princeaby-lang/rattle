@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proof of `first_sides`. It sees no impl, and inside the scope it is a proof of generic code.
+-- The prof of `first_sides`. It sees no impl, and inside the scope it is a prof of generic code.
 mod Library {𝓁} where
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Bounds {𝓁} use impl_method, satisfying, the_method
@@ -28,7 +28,7 @@ from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Meaning {𝓁} use own
 from RattleOwnership.Model use Model, number, pair, right_of
 from RattleOwnership.Name {𝓁} use Name, concrete_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use pointer_of
@@ -38,19 +38,19 @@ from RattleSep.Statements.Steps {𝓁} use assigning, branching, returning, rewr
 from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Measure use Cost, Measure, above, above_both, first_below, second_below, ≺_trans
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_in
 from RattleTypes.Builtin.Shared {𝓁} use lend_shared, shared_back
 from RattleTypes.Lifetime use ⊑_meet, ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use begin_lifetime, end_lifetime
 from RattleTypes.Rules.Ownership {𝓁} use shared_twice
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use drop
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -60,29 +60,29 @@ every_element h (number _) = tt
 every_element {P} h (pair x rest) = (h x, every_element {P = P} h rest)
 
 -- These are the vector's own.
-mod _ (floor : Measure) (cost : Cost) where
+mod _ (flor : Measure) (cost : Cost) where
   abbrev pub to_drop : (each : Measure) → Measure
-  to_drop each = above (cost (above_both each floor))
+  to_drop each = above (cost (above_both each flor))
 
   abbrev pub shape_cost : Cost
-  shape_cost each = above_both (above_both each floor) (to_drop each)
+  shape_cost each = above_both (above_both each flor) (to_drop each)
 
   abbrev pub shape_crate : Crate
   shape_crate = crate (shape_exports shape_cost) [ (shape_id, first_sides) ]
 
   walks : (each : Measure) (m : Model)
-      → WalksVec floor cost (allocating (to_drop each)) (λ _. allocating each) m
+      → WalksVec flor cost (allocating (to_drop each)) (λ _. allocating each) m
   walks each m = record {
-    callees = allocating (above_both each floor);
+    callees = allocating (above_both each flor);
     elements =
-        every_element {P = λ _. Covers (allocating (above_both each floor)) (allocating each)}
+        every_element {P = λ _. Covers (allocating (above_both each flor)) (allocating each)}
           (λ _. allocating_below first_below) m;
     allocates = allocating_below second_below;
-    supports = supported cost (allocating (above_both each floor));
+    supports = supported cost (allocating (above_both each flor));
   }
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (floor : Measure) (cost : Cost)
-    (vecs : Sees (vec_exports floor cost)) (me : Sees (shape_exports (shape_cost floor cost))) where
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (flor : Measure) (cost : Cost)
+    (vecs : Sees (vec_exports flor cost)) (me : Sees (shape_exports (shape_cost flor cost))) where
   abbrev zero_byte : Value
   zero_byte = Value.int u8 (pos 0)
 
@@ -96,20 +96,20 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (floor : Measu
 
   vec_drops : (T : Name) (w : Concrete) (each : Measure)
       → Satisfied (drops w T [] (dropping_at each))
-      → Satisfied (drops (vec_glue T w) (VecOf T) [] (dropping_at (to_drop floor cost each)))
+      → Satisfied (drops (vec_glue T w) (VecOf T) [] (dropping_at (to_drop flor cost each)))
   vec_drops T w each element =
       impl_method _ _ _ (known_from vecs)
         (satisfying [ drops w T [] (dropping_at each) ] _
           (declares vecs (
-            vec_drop_declared T w [] (dropping_at each) (λ _. allocating (to_drop floor cost each))
-              (walks floor cost each)))
+            vec_drop_declared T w [] (dropping_at each) (λ _. allocating (to_drop flor cost each))
+              (walks flor cost each)))
           (element, tt))
         refl
 
   first_sides_meets :
-      Implements first_sides [] (row_of (first_sides_contract (shape_cost floor cost)))
+      Implements first_sides [] (row_of (first_sides_contract (shape_cost flor cost)))
   first_sides_meets =
-      implementing first_sides [] (first_sides_contract (shape_cost floor cost))
+      implementing first_sides [] (first_sides_contract (shape_cost flor cost))
         (known_from me and known_from vecs) refl refl
         λ g τ t lasts offers. do
           z ←
@@ -124,15 +124,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (floor : Measu
           let children = answers.children z.hidden.model
           let listing = the_method _ _ _ (answering T (VecOf T) g.0 answers.children) has_children
           let dropping =
-              the_method _ _ _ (drop_contract (VecOf T) [] (dropping_at (to_drop floor cost g.0)))
+              the_method _ _ _ (drop_contract (VecOf T) [] (dropping_at (to_drop flor cost g.0)))
                 (vec_drops T glue g.0 has_drop)
           let to_method =
-              (allocating_below {m = shape_cost floor cost g.0} {n = g.0}
+              (allocating_below {m = shape_cost flor cost g.0} {n = g.0}
                 (≺_trans first_below first_below)).fold
           let to_vec =
-              (allocating_below {m = shape_cost floor cost g.0} {n = floor}
+              (allocating_below {m = shape_cost flor cost g.0} {n = flor}
                 (≺_trans second_below first_below)).fold
-          let is_answer : (b : Bool)
+          let is_answer : (b : Bol)
                 → ltb 0 (len_of children) ≡ b
                 → cond b (answers.sides (nth_of children 0)) (number 0) ≡ right_of g.2 =
               λ b e.
@@ -196,5 +196,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (floor : Measu
               scalar_in _ zero_byte
               ⨾ along (λ m. own Byte m zero_byte) (is_answer false (grind only is_empty)))
 
-  pub shapes_proved : Proved (shape_crate floor cost)
+  pub shapes_proved : Proved (shape_crate flor cost)
   shapes_proved _ _ first_sides_declared = first_sides_meets

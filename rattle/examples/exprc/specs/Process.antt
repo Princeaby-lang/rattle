@@ -6,7 +6,7 @@
 use X86.Base.Bits
 from X86.Base.Bits use Byte
 from X86.Init use
-    Bool, List, Nat, Option, [], eqBits, false, none, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌==◌,
+    Bol, List, Nat, Option, [], eqBits, false, none, true, !◌, if◌then◌else◌, ◌#◌, ◌&&◌, ◌==◌,
     ◌||◌, ◌∈◌, ◌∷◌, ◌≡◌
 from X86.Isa use x86Isa
 use X86.Std.List
@@ -31,17 +31,17 @@ abbrev pub Passes : SeccompFilter → Sysno → Type 0
 Passes filter call = (args : List U64) → filter (Sysno.number call) args ≡ none
 
 -- A `write` of at least one byte.
-unfoldable pub writes : (fd : U64) → Request → Bool
+unfoldable pub writes : (fd : U64) → Request → Bol
 writes fd (Request.syscall Sysno.write (Arg.value file ∷ Arg.input (_ ∷ _) ∷ _) _) = file == fd
 writes _ _ = false
 
-unfoldable pub is_write : (fd : U64) → Event interface → Bool
+unfoldable pub is_write : (fd : U64) → Event interface → Bol
 is_write fd (Event.request _ q) = writes fd q
 is_write fd (Event.reply _ q _) = writes fd q
 is_write _ _ = false
 
 -- A call returns zero or an error.
-unfoldable pub moved_nothing : Event interface → Bool
+unfoldable pub moved_nothing : Event interface → Bol
 moved_nothing (Event.reply _ (Request.syscall _ _ _) a) = a.result == 0 # 64 || isErrno a.result
 moved_nothing _ = false
 

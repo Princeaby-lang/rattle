@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Cost guard: beside a hole the blanks that dropped tries of a look-up have split stay listed, and the end of each later clause
-//! looks for laws only among those that its own text has split. Nor does it look again at calls that have met over a hole.
+//! Cost guard: beside a hole the blanks that dropped tries of a lok-up have split stay listed, and the end of each later clause
+//! loks for laws only among those that its own text has split. Nor does it lok again at calls that have met over a hole.
 
 use antt_elab::session::{Status, check_file};
 
-fn cases_after_a_long_look_up(cases: usize) -> String {
+fn cases_after_a_long_lok_up(cases: usize) -> String {
     let names = Vec::from_iter((0..cases).map(|k| format!("k{k}"))).join(" ");
     let long = "(dbl ".repeat(11) + "(s z)" + &")".repeat(11);
     format!(
@@ -60,7 +60,7 @@ fn later_clauses_do_not_pay_for_calls_that_met_over_a_hole() {
 fn later_clauses_do_not_pay_for_what_an_earlier_one_has_split() {
     antt_terms::with_large_stack(|_| {
         let steps = [4, 200].map(|cases| {
-            let text = cases_after_a_long_look_up(cases);
+            let text = cases_after_a_long_lok_up(cases);
             let c = check_file(&text, antt_terms::StackBudget::UNLIMITED);
             let d = c.decls.iter().find(|d| d.name == "f").expect("f");
             assert_eq!(d.status, Status::HasHoles, "{:?}", d.errors);

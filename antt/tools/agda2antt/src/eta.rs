@@ -77,7 +77,7 @@ fn spine(ty: &Term) -> Vec<(Arg<Rc<Term>>, String)> {
 
 /// 'force_explicit' must be what the printer is given: the converter's --explicit-implicits.
 /// 'refused' are the functions whose clause dropped.rs refused, which are printed as holes.
-pub fn apply(lib: &mut Library, force_explicit: bool, refused: &HashSet<QName>) -> Report {
+pub fn apply(lib: &mut Library, force_explicit: bol, refused: &HashSet<QName>) -> Report {
     let mut report = Report::default();
     let mut changed: Vec<(QName, Clause, usize)> = Vec::new();
     let mut bound: Vec<(QName, Clause, usize)> = Vec::new();
@@ -209,7 +209,7 @@ fn lambdas_bound(
     e: &Entry,
     c: &Clause,
     entries: &HashMap<QName, Entry>,
-    force_explicit: bool,
+    force_explicit: bol,
 ) -> Option<(Clause, usize)> {
     let mut lams = Vec::new();
     let mut unders = vec![c.body.as_ref()?];
@@ -304,7 +304,7 @@ mod tests {
             panic!("the written-out clause's body is not a call of a definition")
         };
         assert_eq!(&*o.text, "FunCopy.Defs._.Sem.twice");
-        let hidden: Vec<bool> = args
+        let hidden: Vec<bol> = args
             .iter()
             .map(|a| a.info.visibility != crate::syntax::Visibility::Visible)
             .collect();
@@ -350,9 +350,9 @@ mod tests {
             ("HiddenLambda.M.between", 2, "hvhv", 3),
             ("HiddenLambda.M.late", 2, "vhvv", 2),
             // u is written explicit and moves with the h after it
-            ("HiddenLambda.M.loose", 2, "hhv", 2),
+            ("HiddenLambda.M.lose", 2, "hhv", 2),
             // written explicit, all: for want of anything that determines them; for its name
-            ("HiddenLambda.M.allLoose", 2, "hhv", 0),
+            ("HiddenLambda.M.allLose", 2, "hhv", 0),
             ("HiddenLambda.M.shadow", 2, "hv", 0),
             ("HiddenLambda.M.applied", 2, "hvhvv", 3),
             ("HiddenLambda.M.inst", 2, "ihv", 2),
@@ -404,7 +404,7 @@ mod tests {
     }
 
     /// The definition 'f' of HiddenLambda after 'change' and the pass: was it bound?
-    fn bound_after(f: &str, refused: bool, change: impl Fn(&mut Entry)) -> bool {
+    fn bound_after(f: &str, refused: bol, change: impl Fn(&mut Entry)) -> bol {
         let mut lib = Library::parse(HIDDEN_LAMBDA).unwrap();
         let q = entry_of(&lib, f).0.clone();
         change(lib.entries.get_mut(&q).unwrap());

@@ -22,11 +22,11 @@ impl Elab<'_> {
     pub(super) fn helpers_for(&self, cx: &Cx, shown: &[TmId]) -> Vec<Helper> {
         let mut wanted = false;
         if !self.where_names.is_empty() {
-            let look = |_, it| match it {
+            let lok = |_, it| match it {
                 Tm::Def(d, _) => wanted = wanted || self.seen.is_a_memo(d),
                 it => wanted |= matches!(it, Tm::Elim(..) | Tm::Meta(_)),
             };
-            self.terms().for_each_reachable(shown, look);
+            self.terms().for_each_reachable(shown, lok);
         }
         match wanted {
             true => self.helpers_in_view(cx.lvl().0, &cx.reach().bound_with_no_entry()),

@@ -8,25 +8,25 @@ use core::marker::Model;
 /// Bytes at the start of the caller's slice. Those that don't fit wait in `over`, since a writer may take them back.
 #[derive(Drop)]
 pub struct Target<'a> {
-    room: &'a mut [u8],
+    rom: &'a mut [u8],
     used: usize,
     over: Vec<u8>,
-    ghost inside: { used ≤ length room.old },
-    ghost full: { 0 < length over → used ≡ length room.old },
+    ghost inside: { used ≤ length rom.old },
+    ghost full: { 0 < length over → used ≡ length rom.old },
 }
 
 impl<'a> Model for Target<'a> {
     ghost Value = { specs.Filling };
-    ghost Target = { λ room used over. record { last = room.new; bytes = take used room.old ++ over } };
+    ghost Target = { λ rom used over. record { last = rom.new; bytes = take used rom.old ++ over } };
     ghost any = { record { last = []; bytes = [] } };
 }
 
 impl<'a> Target<'a> {
-    pub fn new(room: &'a mut [u8]) -> Target<'a>
-        ensures { (result.last ≡ room.new) × (result.bytes ≡ []) }
+    pub fn new(rom: &'a mut [u8]) -> Target<'a>
+        ensures { (result.last ≡ rom.new) × (result.bytes ≡ []) }
     {
         Target {
-            room,
+            rom,
             used: 0,
             over: Vec::new(),
         }
@@ -41,8 +41,8 @@ impl<'a> Target<'a> {
     pub fn extend(&mut self, bytes: &[u8])
         ensures { (self.new.last ≡ self.old.last) × (self.new.bytes ≡ self.old.bytes ++ bytes.now) }
     {
-        let (fits, more) = bytes.split_at(bytes.len().min(self.room.len() - self.used));
-        bytes::put(self.room, self.used, fits);
+        let (fits, more) = bytes.split_at(bytes.len().min(self.rom.len() - self.used));
+        bytes::put(self.rom, self.used, fits);
         self.used += fits.len();
         self.over.extend_from_slice(more);
     }
@@ -59,7 +59,7 @@ impl<'a> Target<'a> {
         ensures { specs.Holds self.last result self.bytes }
     {
         let Target {
-            room: _,
+            rom: _,
             used,
             over,
         } = self;

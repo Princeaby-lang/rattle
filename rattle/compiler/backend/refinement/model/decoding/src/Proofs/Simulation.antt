@@ -10,14 +10,14 @@ from RattleX86Decoding.Encoded use Encoded, IsReadable, NamesOperand, with_limit
 from RattleX86Decoding.Fields use
     Fields, HasOperand, IsValid, Operand, after_opcode, has_modrm, in_memory, in_register
 from RattleX86Decoding.Heads use parse_head
-from RattleX86Decoding.Proofs.Decoding use decoder_monad, feed-upTo
-from RattleX86Decoding.Proofs.Lines use line_readers, read_by_table
-from RattleX86Decoding.Proofs.Masks use mask_readers
-from RattleX86Decoding.Proofs.Operands use operand_readers
-from RattleX86Decoding.Proofs.Readers use
+from RattleX86Decoding.Profs.Decoding use decoder_monad, feed-upTo
+from RattleX86Decoding.Profs.Lines use line_readers, read_by_table
+from RattleX86Decoding.Profs.Masks use mask_readers
+from RattleX86Decoding.Profs.Operands use operand_readers
+from RattleX86Decoding.Profs.Readers use
     Includes-and_then, Includes-everywhere, Includes-provided, basic_readers, read_bind,
     read_strictly
-from RattleX86Decoding.Proofs.Table use composites, simple_rules, table, table_readers
+from RattleX86Decoding.Profs.Table use composites, simple_rules, table, table_readers
 from RattleX86Decoding.Readers use
     Includes, Outcome, Progress, Reader, and_then, at_immediate, at_modrm, bytes_at, done,
     everywhere, provided, state_at, unused_fields
@@ -30,18 +30,18 @@ from X86.Decode.Decoder use
 from X86.Decode.Head use empty, eqMandatoryPrefix, maxLength, opcodeKey, p66
 from X86.Decode.Parser use Parser
 from X86.Init use
-    Bool, List, [], eqBits, eqNat, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌, ◌≡◌
-from X86.Proofs.Encode.Feed use Parser-feed, Parser-feed_bind, Parser-feed_unlessOmitted
+    Bol, List, [], eqBits, eqNat, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌, ◌≡◌
+from X86.Profs.Encode.Feed use Parser-feed, Parser-feed_bind, Parser-feed_unlessOmitted
 from X86.Std.List use isEmpty, length
 from X86.Syntax.Instr use Instr
 from std.Path use subst
 
 -- ## Opcodes that only some processors accept
 
-abbrev is_strict_on_amd : Encoded → Bool
+abbrev is_strict_on_amd : Encoded → Bol
 is_strict_on_amd it = opcodeKey it.fields.head != 0x0F01
 
-abbrev is_strict_on_intel : Encoded → Bool
+abbrev is_strict_on_intel : Encoded → Bol
 is_strict_on_intel it = ! (opcodeKey it.fields.head == 0x0FAE && it.fields.head.pp == p66)
 
 mod _ (it : Encoded) (progress : Progress) (valid : IsReadable it) where
@@ -80,8 +80,8 @@ start it = record {
   };
 }
 
--- No byte is left, and the opcode is one that the decoder looks up.
-abbrev is_complete : Encoded → Progress → Bool
+-- No byte is left, and the opcode is one that the decoder loks up.
+abbrev is_complete : Encoded → Progress → Bol
 is_complete it progress =
     isEmpty (bytes_at it progress.stage) && ! Head-isUdWithOperand it.fields.head
 
@@ -128,11 +128,11 @@ mod _ (it : Encoded) (valid : IsReadable it) where
       Includes-and_then (read_instruction.run it (start it)) _
         (read_instruction.is_sound it (start it) valid)
         λ result reads. Includes-provided IsAfterHead (is_complete it result.1) result.0 λ complete.
-          let (no_bytes, is_looked_up) : (bytes_at it result.1.stage ≡ [])
+          let (no_bytes, is_loked_up) : (bytes_at it result.1.stage ≡ [])
               × (Head-isUdWithOperand it.fields.head ≡ false) =
             grind_qf only complete in
           let from_start = rw (← starts_there.0, ← starts_there.1, no_bytes) at reads in
-          simp (is_looked_up, Parser-feed_bind, Parser-feed_unlessOmitted, from_start)
+          simp (is_loked_up, Parser-feed_bind, Parser-feed_unlessOmitted, from_start)
 
   pub decodes_as_encoded : (bytes : List Byte) (instruction : Instr)
       → length bytes ≤ 15

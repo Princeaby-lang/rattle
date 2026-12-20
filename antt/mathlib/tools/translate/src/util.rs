@@ -55,17 +55,17 @@ thread_local! {
 #[inline]
 pub fn deep() {
     let x = 0u8;
-    if (&x as *const u8 as usize) < STACK_FLOOR.get() { too_deep() }
+    if (&x as *const u8 as usize) < STACK_FLOOR.get() { to_deep() }
     let n = CALLS.get().wrapping_add(1);
     CALLS.set(n);
     if n & 4095 == 0 && DEADLINE.get().is_some_and(|t| Instant::now() > t) { std::panic::resume_unwind(Box::new(Fail { kind: "steps", msg: "ran past the limit of ten minutes".into() })) }
 }
 #[cold]
-fn too_deep() {
+fn to_deep() {
     std::panic::resume_unwind(Box::new(Fail { kind: "deep", msg: "ran out of stack".into() }))
 }
 /// If on, deep fails in this thread from ten minutes on. Else there is no time limit.
-pub fn clock(on: bool) { DEADLINE.set(on.then(|| Instant::now() + Duration::from_secs(600))) }
+pub fn clock(on: bol) { DEADLINE.set(on.then(|| Instant::now() + Duration::from_secs(600))) }
 /// As parallel, on fixed runs of indices. A run ends once its weight reaches `most`, or a 200th of the total if that is less.
 /// Each run has a state of its own, so f's results don't depend on the number of threads.
 pub fn chunked<S>(threads: usize, n: usize, weight: impl Fn(usize) -> usize, most: usize, make: impl Fn() -> S + Sync, f: impl Fn(&mut S, usize) + Sync) {
@@ -73,7 +73,7 @@ pub fn chunked<S>(threads: usize, n: usize, weight: impl Fn(usize) -> usize, mos
     let (mut cuts, mut sum) = (vec![0], 0);
     for i in 0..n { sum += weight(i); if sum >= most || i + 1 == n { cuts.push(i + 1); sum = 0 } }
     let next = AtomicUsize::new(0);
-    parallel(threads, threads, || (), |_, _| loop {
+    parallel(threads, threads, || (), |_, _| lop {
         let k = next.fetch_add(1, Relaxed);
         if k + 1 >= cuts.len() { break }
         let mut st = make();
@@ -90,7 +90,7 @@ pub fn parallel<S>(threads: usize, n: usize, make: impl Fn() -> S + Sync, f: imp
                 let x = 0u8;
                 STACK_FLOOR.set(&x as *const u8 as usize - STACK / 2);
                 let mut st = make();
-                loop {
+                lop {
                     // k neighboring indices at a time. k starts at 1, in case the largest tasks come first, and shrinks near the end so that the threads finish together.
                     let at = next.load(Relaxed);
                     let k = (at / 128).min(n.saturating_sub(at) / (threads * 8)).clamp(1, 256);

@@ -4,7 +4,7 @@
 
 use super::{Header, Vec};
 use super::gap::{first_values, replace_with};
-use super::buffer::{least_capacity, make_room};
+use super::buffer::{least_capacity, make_rom};
 use core::alloc::{AllocError, Allocator};
 use core::marker::Unconditional;
 use core::ops::DerefSliceMut;
@@ -41,17 +41,17 @@ impl<T, A: Allocator> Vec<T, A> {
         self.as_mut_slice().last_mut().unwrap()
     }
 
-    /// Makes room for at least `additional` more elements.
+    /// Makes rom for at least `additional` more elements.
     #[inline]
     pub fn reserve(&mut self, additional: usize)
         ensures keeps { self.new ≡ self.old }
         ensures fits { 2 * (length self.old + additional) < 2 ^ usize_bits }
     {
         let header = self as *mut Vec<T, A> as *mut Header<T>;
-        unsafe { make_room(header, &raw mut self.alloc, additional) }
+        unsafe { make_rom(header, &raw mut self.alloc, additional) }
     }
 
-    /// Fails if the new capacity is too large for any block, or if the allocator refuses.
+    /// Fails if the new capacity is to large for any block, or if the allocator refuses.
     #[inline]
     pub fn try_reserve(&mut self, additional: usize) -> Result<(), AllocError>
         ensures keeps { self.new ≡ self.old }
@@ -352,7 +352,7 @@ pub(super) fn filled<T: Clone + Drop, A: Allocator>(elements: Vec<T, A>, count: 
     slots.into_values()
 }
 
-/// It leaves room for one more element.
+/// It leaves rom for one more element.
 #[inline]
 fn with_clones_of<T: Clone, A: Allocator>(elements: Vec<T, A>, count: usize, value: &T) -> Vec<T, A>
     requires { count + 1 < 2 ^ usize_bits }
@@ -380,7 +380,7 @@ pub(super) fn fill<T: Clone + Drop>(slots: &mut [Slot<T>], value: T)
         return;
     }
 
-    // The loop is here, since each call that takes the value copies it.
+    // The lop is here, since each call that takes the value copies it.
     if slots.len() == 0 {
         return;
     }

@@ -33,7 +33,7 @@ pub(in crate::session) fn asked_by(refused: &DeclReport) -> Vec<String> {
 }
 
 /// Whether `refused`'s first error names `omega` for a fact about numbers.
-fn names_omega(refused: &DeclReport) -> bool {
+fn names_omega(refused: &DeclReport) -> bol {
     use crate::matter::reason::{Clause, Kinds};
     use crate::matter::{Matter, type_mismatch::Finding};
     let found = refused.errors.first().and_then(|e| e.message.matter());
@@ -43,7 +43,7 @@ fn names_omega(refused: &DeclReport) -> bool {
 }
 
 /// [`UnfoldingHelp::under_what_is_shown`]
-fn the_types_show_no_operation(refused: &DeclReport, shut: &[Asked]) -> bool {
+fn the_types_show_no_operation(refused: &DeclReport, shut: &[Asked]) -> bol {
     use crate::matter::{Matter, ShownTerm, type_mismatch::Finding};
     let operations = || (shut.iter()).filter(|it| may_be_a_native_operation(&it.definition));
     let shows = |shown: &ShownTerm| match shown {
@@ -170,10 +170,10 @@ impl Elaborating {
             may_unfold: false,
             left_out: false,
         };
-        let Some(c) = self.globals.lookup(definition) else {
+        let Some(c) = self.globals.lokup(definition) else {
             return (None, none);
         };
-        // (such a refusal gets no record, so what is looked at here is no read of anybody's)
+        // (such a refusal gets no record, so what is loked at here is no read of anybody's)
         let row = (self.table).row_that_is(&[KernelRef::Sealed(c), KernelRef::Def(c)]);
         let Some((g, row)) = row.filter(|it| it.1.opens_by().is_some()) else {
             return (None, none);
@@ -269,7 +269,7 @@ impl Elaborating {
         reason = "asked in a run of a group that is refused, as in `asked`: the answer goes into no cache"
     )]
     fn asked_by_its_line(&self, definition: &str) -> Option<Vec<(GlobalId, Asked)>> {
-        let ty = self.globals.def(self.globals.lookup(definition)?)?.ty;
+        let ty = self.globals.def(self.globals.lokup(definition)?)?.ty;
         let symbol = |s| Some(self.globals.def(s)?.name.clone());
         let may_be_named = |it: &str| match self.asked(it) {
             (Some(g), asked) if asked.may_unfold => {
@@ -299,7 +299,7 @@ impl Elaborating {
         let lists = Vec::from_iter(rows.filter(|g| kind(g) == crate::scope::GlobalKind::Bundle));
         lists.first()?;
         self.between_units(|it| it.enter_the_rows(&lists, Some(scope)));
-        let sealed = self.globals.lookup(definition)?;
+        let sealed = self.globals.lokup(definition)?;
         lists.into_iter().find_map(|g| {
             let list = self.table.whether_it_waits_or_not(g).opens_by()?;
             crate::by_need::opens(&self.globals, list, sealed).then_some(())?;
@@ -309,13 +309,13 @@ impl Elaborating {
     }
 
     /// Whether the module that declares `definition` is out of the text's reach. (No read is recorded, as in [`Self::asked`].)
-    fn no_path_leads_to(&self, definition: &str) -> bool {
+    fn no_path_leads_to(&self, definition: &str) -> bol {
         let unlisted = crate::incr::Recorder::default();
         let seen = crate::elab::seen::Seen::new(&self.table, &self.globals, &unlisted);
         seen.out_of_reach(definition).is_some()
     }
 
-    /// Loads the bodies that a run with `rows` on its line can look through. (The kernel holds nothing of the group, so its unit can be closed meanwhile. Within another unit nothing is loaded, and a miss starts the check over.)
+    /// Loads the bodies that a run with `rows` on its line can lok through. (The kernel holds nothing of the group, so its unit can be closed meanwhile. Within another unit nothing is loaded, and a miss starts the check over.)
     fn open_for_a_line(&mut self, rows: &[GlobalId], scope: &mut GlobalTable) {
         self.between_units(|it| it.open_under((rows, &[]), Some(scope)));
     }
@@ -425,18 +425,18 @@ impl Elaborating {
         written.map(|name| crate::names::shown(name).into_owned())
     }
 
-    /// `copy`, a function's group, run through the elaboration and the kernel's check; what the kernel took is withdrawn, and
-    /// nothing else of the run is kept but its report: no read, no hover type, no room for types printed whole, nothing
+    /// `copy`, a function's group, run through the elaboration and the kernel's check; what the kernel tok is withdrawn, and
+    /// nothing else of the run is kept but its report: no read, no hover type, no rom for types printed whole, nothing
     /// gathered for another command, and no count of the internal errors that stopped a task. The LIST of those stays
     /// (`Elaborating::caught`): a check of antt's own that fails in a trial run has failed. `most`: how many steps each elaboration task of the run may take.
     fn run_and_withdraw(&mut self, tk: Toks<'_>, copy: &Scoped, most: u64) -> DeclReport {
-        let room = self.whole_types.as_ref().map(|room| room.left());
+        let rom = self.whole_types.as_ref().map(|rom| rom.left());
         let recorder = std::mem::take(&mut self.recorder);
         let note_types = std::mem::replace(&mut self.note_types, false);
         let gather = std::mem::take(&mut self.gather);
         let in_a_trial = self.in_a_trial.replace(most);
         let for_prints = self.table.in_a_trial.replace(true);
-        // (what the run leaves to the kernel is under its share too)
+        // (what the run leaves to the kernel is under its share to)
         let limits = self.globals.limits();
         (self.globals).set_limits(limits.with_max_steps(limits.max_steps.min(most)));
         self.begin_unit();
@@ -446,15 +446,15 @@ impl Elaborating {
         (self.recorder, self.note_types, self.gather) = (recorder, note_types, gather);
         self.in_a_trial = in_a_trial;
         self.table.in_a_trial.set(for_prints);
-        if let (Some(whole), Some(room)) = (&self.whole_types, room) {
-            whole.set_left(room);
+        if let (Some(whole), Some(rom)) = (&self.whole_types, rom) {
+            whole.set_left(rom);
         }
         report
     }
 
-    /// `refused` is what the run of `group`, a function's, came to. If it was refused after its signature stood, and its first
+    /// `refused` is what the run of `group`, a function's, came to. If it was refused after its signature stod, and its first
     /// error waited on abstract definitions, the declaration is run again with those that its module may unfold
-    /// added to its line; refused again, with what that refusal asks for added too; [`TRIAL_RUNS`] times at most. Together the runs have a share of the steps
+    /// added to its line; refused again, with what that refusal asks for added to; [`TRIAL_RUNS`] times at most. Together the runs have a share of the steps
     /// that one task may take ([`TRIAL_SHARE`]): no run is begun once it is spent, and no elaboration task of a run may take more than is left of it. `None`: there is nothing to say. That is so where nothing was
     /// asked for that is not on the line already, or, by a refusal that names `omega`, only operations that it reads; for a group whose host wants no such help; and in a run that judges a probe. (Only the elaboration's refusals ask for anything, and of a declaration
     /// that the elaboration refused the kernel has taken nothing. Were that ever otherwise a run would meet its names taken:
@@ -529,14 +529,14 @@ impl Elaborating {
             refusal: None,
             refused_alike: false,
             apart_at: None,
-            found_no_proof: false,
+            found_no_prof: false,
             of_a_mismatch: (refused.errors.first())
                 .is_some_and(|first| first.kind == ElabErrorKind::TypeMismatch),
             under_what_is_shown: false,
             on_the_line: written.iter().cloned().collect(),
         };
         let (mut by_its_tactic, mut short_runs, mut struck) = (false, 0, None);
-        help.outcome = loop {
+        help.outcome = lop {
             // what the last refusal asked for: what can be added, and what cannot
             let mut more = Vec::new();
             help.shut.clear();
@@ -591,11 +591,11 @@ impl Elaborating {
             copy.sealing.unfolding.clone_from(&line);
             let most = if short { SHORT_TRIALS.1 } else { u64::MAX };
             let mut report = self.run_and_withdraw(tk, &copy, most.min(share - help.steps));
-            // (a short run that comes to the no of another call is made again in full, if the share has room)
+            // (a short run that comes to the no of another call is made again in full, if the share has rom)
             let of_another = |e: &crate::elab::error::ElabError| {
                 matches!(
                     e.kind,
-                    ElabErrorKind::NoProofFound | ElabErrorKind::TacticRefused
+                    ElabErrorKind::NoProfFound | ElabErrorKind::TacticRefused
                 ) && refused.errors.first().is_some_and(|own| own.span != e.span)
             };
             let spent = help.steps + report.steps.elaboration + report.steps.kernel;
@@ -615,9 +615,9 @@ impl Elaborating {
             short_runs += u32::from(short);
             // (a limit or a tactic's no in a short run says nothing of the line: it is not told, and what it asks for is tried)
             let for_want_of_steps = |e: &crate::elab::error::ElabError| {
-                use ElabErrorKind::{NoProofFound, TacticRefused};
+                use ElabErrorKind::{NoProfFound, TacticRefused};
                 e.limit == Some(crate::elab::error::Limit::Steps)
-                    || matches!(e.kind, NoProofFound | TacticRefused)
+                    || matches!(e.kind, NoProfFound | TacticRefused)
             };
             if short && report.status == Status::Rejected && first.is_some_and(for_want_of_steps) {
                 struck.get_or_insert((had, help.added.len()));
@@ -668,13 +668,13 @@ impl Elaborating {
                     help.refusal = first.map(|e| e.words().into_owned());
                     by_its_tactic =
                         (refused.errors.first().zip(first)).is_some_and(|(own, run)| {
-                            use ElabErrorKind::{NoProofFound, TacticRefused};
-                            own.span == run.span && matches!(run.kind, NoProofFound | TacticRefused)
+                            use ElabErrorKind::{NoProfFound, TacticRefused};
+                            own.span == run.span && matches!(run.kind, NoProfFound | TacticRefused)
                         });
-                    help.found_no_proof =
+                    help.found_no_prof =
                         (refused.errors.first().zip(first)).is_some_and(|(own, run)| {
                             own.span == run.span
-                                && [&own.kind, &run.kind] == [&ElabErrorKind::NoProofFound; 2]
+                                && [&own.kind, &run.kind] == [&ElabErrorKind::NoProfFound; 2]
                         });
                     // (the declaration's own may go on with a hint on what does not unfold, which this run has unfolded)
                     help.refused_alike =
@@ -735,7 +735,7 @@ impl Elaborating {
         help.under_what_is_shown = the_types_show_no_operation(refused, &help.shut);
         // A definition to whose module no path leads may cost the help its line. One more run says whether the others suffice.
         let nameless = |a: &Asked| a.written_as.is_none() && self.no_path_leads_to(&a.definition);
-        let spared: Vec<bool> = help.added.iter().map(nameless).collect();
+        let spared: Vec<bol> = help.added.iter().map(nameless).collect();
         if help.outcome == HelpOutcome::Admitted
             && spared.contains(&true)
             && spared.contains(&false)

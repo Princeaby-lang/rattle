@@ -55,12 +55,12 @@ pub struct Tables {
     /// The operations on lanes that the machine has.
     pub lanes: LaneSet,
     /// The blocks whose operations on `f32` the walk writes as lines on lanes.
-    pub raised: [bool; BLOCKS],
+    pub raised: [bol; BLOCKS],
     /// The registers that read a counter whose step and test the walk writes on whole words.
-    pub counters: [bool; REGS],
+    pub counters: [bol; REGS],
     pub places: Places,
     /// An input or a memory was not as claimed, so the output was given up.
-    pub claim_failed: bool,
+    pub claim_failed: bol,
 }
 
 impl Tables {
@@ -78,11 +78,11 @@ impl Tables {
     }
 
     /// Whether the last walk wrote the rows of that phi.
-    pub fn met_phi(&self, nth: u32) -> bool {
+    pub fn met_phi(&self, nth: u32) -> bol {
         (nth as usize) < self.places.walked.phis
     }
 
-    pub fn is_counter(&self, a: Operand) -> bool {
+    pub fn is_counter(&self, a: Operand) -> bol {
         match a {
             Operand::Reg { reg } => self.counters[reg.id as usize % REGS],
             Operand::Imm { .. } => false,
@@ -90,7 +90,7 @@ impl Tables {
     }
 
     /// Whether the walk writes the block's operations on `f32` as lines on lanes.
-    pub fn is_raised(&self, b: Label) -> bool
+    pub fn is_raised(&self, b: Label) -> bol
         requires { b.id < BLOCKS }
     {
         self.raised[b.id as usize]
@@ -109,7 +109,7 @@ pub enum Stage {
 pub enum Walked {
     Whole,
     ClaimFailed,
-    NoRoom,
+    NoRom,
 }
 
 #[derive(Drop)]
@@ -324,7 +324,7 @@ fn register_for_number(w: &mut Walk, dest: Dest, bits: u64) -> Reg
 }
 
 /// Whether the test compares the flag with another register, as a test for overflow does.
-fn compares_flag(test: Test, flag: Reg) -> bool {
+fn compares_flag(test: Test, flag: Reg) -> bol {
     match test {
         Test::Int {
             cond: Cond::Eq | Cond::Ne,
@@ -338,7 +338,7 @@ fn compares_flag(test: Test, flag: Reg) -> bool {
 
 /// Whether the block's branch or one of its lines makes such a test. A flag with no name is made for
 /// one.
-fn tells_overflow(f: &Func, at: Label, dest: Dest) -> bool {
+fn tells_overflow(f: &Func, at: Label, dest: Dest) -> bol {
     let Dest::Reg { reg: flag } = dest else {
         return true;
     };
@@ -361,7 +361,7 @@ fn tells_overflow(f: &Func, at: Label, dest: Dest) -> bool {
 
 /// Whether the block's last row so far is a flag of signed order. Where that flag was found, the
 /// whole test was made before.
-fn follows_order(out: &Func, at: Label) -> bool {
+fn follows_order(out: &Func, at: Label) -> bol {
     let first = out.blocks[at.id as usize % BLOCKS].insts.first as usize;
     if out.ninsts <= first {
         return false;
@@ -380,7 +380,7 @@ fn follows_order(out: &Func, at: Label) -> bool {
 /// only where its own block makes both tests, and once it is parted, most turns make neither.
 /// Selection folds the flag of a sign into a test for overflow that alone reads it. `ends` joins
 /// only blocks that make the addresses they read.
-fn is_made_anew(w: &Walk, dest: Dest, expr: Expr, found: Reg) -> bool {
+fn is_made_anew(w: &Walk, dest: Dest, expr: Expr, found: Reg) -> bol {
     match expr {
         Expr::Set {
             test: Test::Float { lhs, rhs, .. },
@@ -504,20 +504,20 @@ fn inst_of(expr: Expr, dst: Reg) -> Inst
 }
 
 /// Whether the operand is to stay a number. The steps before the last walk know more of a number
-/// than of a register from outside the loop, and `vector` fits its lanes to one of 32 bits.
-fn waits(stage: Stage, operand: Operand) -> bool {
+/// than of a register from outside the lop, and `vector` fits its lanes to one of 32 bits.
+fn waits(stage: Stage, operand: Operand) -> bol {
     match operand {
         Operand::Imm { bits } => stage == Stage::Early && bits <= u32::MAX as u64,
         Operand::Reg { .. } => false,
     }
 }
 
-/// Inside a loop, puts a constant in a register, so that it can be hoisted, unless it waits.
+/// Inside a lop, puts a constant in a register, so that it can be hoisted, unless it waits.
 pub fn held(w: &mut Walk, operand: Operand) -> Operand
     requires { WalkOk w.old × Live (out_of w.old) operand }
     ensures { HeldIn w.old w.new Dest.Fresh operand result }
 {
-    if w.analyses.loops.depth[w.block.id as usize] > 0 && !waits(w.stage, operand) {
+    if w.analyses.lops.depth[w.block.id as usize] > 0 && !waits(w.stage, operand) {
         reg(in_reg(w, Dest::Fresh, operand))
     } else {
         operand
@@ -527,9 +527,9 @@ pub fn held(w: &mut Walk, operand: Operand) -> Operand
 /// The rows of a block from which the last walk holds a number of over 32 bits in a register.
 const LONG_BLOCK: u32 = 64;
 
-/// Whether the number goes in a register outside loops too: each use would set it again, in ten
+/// Whether the number goes in a register outside lops to: each use would set it again, in ten
 /// bytes.
-fn holds_long(w: &Walk, bits: u64) -> bool
+fn holds_long(w: &Walk, bits: u64) -> bol
     requires { WalkOk w.now }
 {
     let block = w.block.id as usize;

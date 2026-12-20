@@ -41,7 +41,7 @@ def pieces : List (Nat × List Byte) :=
   [(q.rsp top, q.argBlock top), (l.randomAddr, l.randomAndPlatform),
    (l.stringsAddr, cStrings q.strings)]
 
-def valid : Bool :=
+def valid : Bol :=
   q.strings.all (!·.contains 0#8)
     && q.auxv.all (![AT_NULL, AT_PLATFORM, AT_RANDOM, AT_EXECFN].contains ·.1)
     && 0 <ᵇ q.rsp top && top <ᵇ 2 ^ 64

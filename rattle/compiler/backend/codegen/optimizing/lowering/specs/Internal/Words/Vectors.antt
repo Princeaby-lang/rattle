@@ -34,9 +34,9 @@ from Rattle.to_mid.types use
     vector-lanes-Recipe as Recipe
 from Rattle.wide_run.specs.Run use Floats
 from Rattle.x64_refinement.specs.Convention use word_bytes
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Option use Option as prelude-Option, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -93,14 +93,14 @@ mod _ (world : World) (regs : Regs) where
 -- ## Types and operands
 
 abbrev pub width_of : Scalar → prelude-Option Width
-width_of Scalar.Bool = Some Width.W8
+width_of Scalar.Bol = Some Width.W8
 width_of (Scalar.Int int) = Some int.width
 width_of (Scalar.Float Float.F32) = Some Width.W32
 width_of (Scalar.Float Float.F64) = Some Width.W64
 width_of (Scalar.Long _) = None
 
-abbrev pub is_number : Ty → Bool
-is_number Ty.Bool = false
+abbrev pub is_number : Ty → Bol
+is_number Ty.Bol = false
 is_number Ty.RawPointer = false
 is_number Ty.NonNull = false
 is_number _ = true
@@ -165,7 +165,7 @@ mod _ (pass : Lowering) (total : ℕ) where
   abbrev pub IsRecipeFor : Rvalue → Recipe → Type 0
   IsRecipeFor (Rvalue-variants.Operand source) recipe = Copies source recipe
   IsRecipeFor (Rvalue-variants.BitCast _ _ source) recipe = Copies source recipe
-  IsRecipeFor (Rvalue-variants.ChooseBits _ source) recipe = Copies source recipe
+  IsRecipeFor (Rvalue-variants.ChoseBits _ source) recipe = Copies source recipe
   IsRecipeFor (Rvalue-variants.Unary operator ty source) (Recipe.Unary own kind side) =
       (own ≡ operator)
       × (IsShortKind pass ty kind × (covers_unary kind operator ≡ true))
@@ -198,23 +198,23 @@ ShowsRecipe world regs (Recipe.Cast _ _ _ a) = ShowAll world regs a a a
 ShowsRecipe world regs (Recipe.MulAdd _ a b c) = ShowAll world regs a b c
 
 mod _ (floats : Floats) where
-  abbrev pub can_cook : Recipe → (x y z : ℕ) → Bool
-  can_cook (Recipe.Same _) _ _ _ = true
-  can_cook (Recipe.Unary operator kind _) x _ _ = can_apply floats kind operator x
-  can_cook (Recipe.Binary operator kind _ _) x y _ = can_operate floats kind operator x y
-  can_cook (Recipe.Cast mode from (Scalar.Int int) _) x _ _ = can_be_int floats mode from int x
-  can_cook (Recipe.Cast _ from (Scalar.Float f) _) x _ _ = can_be_float floats (as_number from) f x
-  can_cook (Recipe.Cast _ _ _ _) _ _ _ = false
-  can_cook (Recipe.MulAdd f _ _ _) _ _ z = OnFloats.is_clean f z
+  abbrev pub can_cok : Recipe → (x y z : ℕ) → Bol
+  can_cok (Recipe.Same _) _ _ _ = true
+  can_cok (Recipe.Unary operator kind _) x _ _ = can_apply floats kind operator x
+  can_cok (Recipe.Binary operator kind _ _) x y _ = can_operate floats kind operator x y
+  can_cok (Recipe.Cast mode from (Scalar.Int int) _) x _ _ = can_be_int floats mode from int x
+  can_cok (Recipe.Cast _ from (Scalar.Float f) _) x _ _ = can_be_float floats (as_number from) f x
+  can_cok (Recipe.Cast _ _ _ _) _ _ _ = false
+  can_cok (Recipe.MulAdd f _ _ _) _ _ z = OnFloats.is_clean f z
 
-  abbrev pub cooked : Recipe → (x y z : ℕ) → ℕ
-  cooked (Recipe.Same _) x _ _ = x
-  cooked (Recipe.Unary operator kind _) x _ _ = apply floats kind operator x
-  cooked (Recipe.Binary operator kind _ _) x y _ = operate floats kind operator x y
-  cooked (Recipe.Cast mode from (Scalar.Int int) _) x _ _ = to_int floats mode from int x
-  cooked (Recipe.Cast _ from (Scalar.Float f) _) x _ _ = to_float floats (as_number from) f x
-  cooked (Recipe.Cast _ _ _ _) _ _ _ = 0
-  cooked (Recipe.MulAdd f _ _ _) x y z = OnFloats.mul_add floats f x y z
+  abbrev pub coked : Recipe → (x y z : ℕ) → ℕ
+  coked (Recipe.Same _) x _ _ = x
+  coked (Recipe.Unary operator kind _) x _ _ = apply floats kind operator x
+  coked (Recipe.Binary operator kind _ _) x y _ = operate floats kind operator x y
+  coked (Recipe.Cast mode from (Scalar.Int int) _) x _ _ = to_int floats mode from int x
+  coked (Recipe.Cast _ from (Scalar.Float f) _) x _ _ = to_float floats (as_number from) f x
+  coked (Recipe.Cast _ _ _ _) _ _ _ = 0
+  coked (Recipe.MulAdd f _ _ _) x y z = OnFloats.mul_add floats f x y z
 
 abbrev pub in_each : {A : Type 0} → ((x y z : ℕ) → A) → Inputs → (index : ℕ) → A
 in_each f it index = f (it.first index) (it.second index) (it.third index)
@@ -225,7 +225,7 @@ ones_unless_zero w flag = cond (test Cond.Ne Width.W8 flag 0) (all_ones w) 0
 abbrev pub picked : Width → (mask on_true on_false : ℕ) → ℕ
 picked w mask on_true on_false = cond (test Cond.Slt w mask 0) on_true on_false
 
-abbrev pub has_bit : (n index : ℕ) → Bool
+abbrev pub has_bit : (n index : ℕ) → Bol
 has_bit n index = eqb (n / 2 ^ index % 2) 1
 
 abbrev pub by_bit : Inputs → (index : ℕ) → ℕ
@@ -252,16 +252,16 @@ mod _ (old new : Builder) (made : Lanes) (parts : List Part) where
         (words : Bits) × AreParts world regs old 8 words parts
         × ((index : ℕ) → index < made.count → in_words made.width words index ≡ bits world it index)
 
-  abbrev pub CooksLanes : Recipe → (is_test : Bool) → Type 0
-  CooksLanes recipe is_test =
+  abbrev pub CoksLanes : Recipe → (is_test : Bol) → Type 0
+  CoksLanes recipe is_test =
       MakesLanes
         (λ world regs it.
           ShowsRecipe world regs recipe it
           × ((index : ℕ)
               → index < made.count
-              → in_each (can_cook (floats_of world) recipe) it index ≡ true))
+              → in_each (can_cok (floats_of world) recipe) it index ≡ true))
         λ world it index.
-          let bits = in_each (cooked (floats_of world) recipe) it index in
+          let bits = in_each (coked (floats_of world) recipe) it index in
           cond is_test (ones_unless_zero made.width bits) bits
 
 -- The word, once these inputs are there.

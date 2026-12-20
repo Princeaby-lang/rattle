@@ -10,28 +10,28 @@ from RattleMachine.History use Location, Message
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use
     Buffered, IsWithin, Patch, Store, after_action, assigned, no_patch, patched, stores
-from RattleThreads.Proofs.Foresight use
+from RattleThreads.Profs.Foresight use
     IsFirstDue, MayAppend, Retags, Tag, Tags, adds_tag, drops_tag, keeps_tags
-from RattleThreads.Proofs.Landing.Facts use
+from RattleThreads.Profs.Landing.Facts use
     IsAmong, IsSorted, StartsWith, among_any, among_back, among_front, among_parts, assigned_again,
     assigned_at, cons_parts, cut_at, eqb_same, joined_twice, map_around, map_joined, never_both,
     none_or_some, not_both, patched_at, patched_off, sorted_parts, true_or_false
-from RattleThreads.Proofs.Landing.Ghost use
+from RattleThreads.Profs.Landing.Ghost use
     Lands, LandsAfter, Mail, MailListed, MailSettled, message_of, scene_of
-from RattleThreads.Proofs.Landing.Invariant use IsCoherent, Release, Scene
-from RattleThreads.Proofs.Landing.Ledger use HoldsWrite, IsCalm, Ledger
-from RattleThreads.Proofs.Landing.Queue use
+from RattleThreads.Profs.Landing.Invariant use IsCoherent, Release, Scene
+from RattleThreads.Profs.Landing.Ledger use HoldsWrite, IsCalm, Ledger
+from RattleThreads.Profs.Landing.Queue use
     Cursor, Entry, IsQueue, Queue, QueueFirm, QueuePuts, cursor_is_among, drained_puts_nothing,
     from_appended, from_replaced, has_tag, new_is_due_last, older_or_later, one_entry,
     puts_is_buffered, queue_appended, queue_replaced, replaced, store_of, tag_of, tags_replaced,
     to_appended, to_replaced
-from RattleThreads.Proofs.Landing.Stores use
+from RattleThreads.Profs.Landing.Stores use
     AlsoPuts, Remains, after_draining, coherent_drained, coherent_poked, coherent_restated,
     coherent_stored
-from RattleThreads.Proofs.Landing.Views use listed_puts
-from native.Bool use eqb, eqb-eq-true_iff
+from RattleThreads.Profs.Landing.Views use listed_puts
+from native.Bol use eqb, eqb-eq-true_iff
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -122,7 +122,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
           × ((block : BlockId)
               → ledger.Place address block
               → HoldsWrite ledger id block address)) where
-    pub stored_plainly : (is_unordered : Bool) (tag : Tag)
+    pub stored_plainly : (is_unordered : Bol) (tag : Tag)
         → MayAppend tags id tag.due
         → Lands
             (after_action real id (stores (record { patch = patch; is_unordered = is_unordered })))
@@ -191,13 +191,13 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
     }
 
   -- The entry's bytes reach memory, and `instead` is what is left of it.
-  mod _ (cursor : Cursor holds.ghost.queue id) (instead : List Entry) (stays : Bool)
+  mod _ (cursor : Cursor holds.ghost.queue id) (instead : List Entry) (stays : Bol)
       (if_stays : stays ≡ true → IsAmong cursor.entry instead)
       (only_if_stays : (it : Entry) (address n : ℕ)
         → IsAmong it instead
         → it.store.patch address ≡ some n
         → (stays ≡ true) × (it ≡ cursor.entry)) where
-    drained : (publishes : Bool) (mail : Mail)
+    drained : (publishes : Bol) (mail : Mail)
         → let after =
             after_draining scene cursor.entry.tag.due cursor.entry.store.patch stays publishes in
           ((other : ThreadId) (theirs address m n : ℕ)
@@ -433,7 +433,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
             (λ i. (parts.0 i, parts.1 i, marks.1 i))
             (head_landed entry newer splits (subst⁻¹ (IsFirstDue tags) marks.0 is_first))
 
-  pub loose_leaked : (older : List Store) (patch : Patch) (newer : List Store) (stays : Bool)
+  pub lose_leaked : (older : List Store) (patch : Patch) (newer : List Store) (stays : Bol)
       → real.buffers id ≡ older ++ record { patch = patch; is_unordered = true } ∷ newer
       → IsWithin patch (λ address. not (any (λ (it : Store). is_some (it.patch address)) older))
       → Lands
@@ -443,14 +443,14 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
                 older ++ record { patch = cond stays patch no_patch; is_unordered = true } ∷ newer);
           })
           tags ledger
-  loose_leaked older patch newer stays splits is_clear =
+  lose_leaked older patch newer stays splits is_clear =
       let found = cursor_at older (record { patch = patch; is_unordered = true }) newer splits in
       let tag = found.0.entry.tag in
       let entry : Entry = record {
         store = record { patch = patch; is_unordered = true };
         tag = tag;
       } in
-      let left : Bool → Entry = λ b. record {
+      let left : Bol → Entry = λ b. record {
         store = record { patch = cond b patch no_patch; is_unordered = true };
         tag = tag;
       } in
@@ -516,7 +516,7 @@ mod _ {real : Buffered} {tags : Tags} {ledger : Ledger} (holds : Lands real tags
               ])
               false holds.ghost.mail
               (λ other theirs address m n value puts.
-                elim (holds.coherent.loose_alone id other tag.due theirs address n m
+                elim (holds.coherent.lose_alone id other tag.due theirs address n m
                   (entry, is_among, refl, value) puts) [
                     | inr firm ↦ absurd (not_firm id tag.due firm.0 firm.1 refl)
                     | inl own ↦

@@ -8,17 +8,17 @@ from Rattle.codegen.specs.Closed use
 from RattleDenotation.Program use Program
 from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use
-    Arms, Body, Function, FunctionId, FunctionRef, Statement, Term, loop, skip, ◌⨾◌
+    Arms, Body, Function, FunctionId, FunctionRef, Statement, Term, lop, skip, ◌⨾◌
 from RattleMirOptimizer.Inlined use Functions, with_functions
-from RattleMirOptimizer.Proofs.Lists use in_either, in_left, in_right
+from RattleMirOptimizer.Profs.Lists use in_either, in_left, in_right
 from RattleRecursion.Owed use Join
-from RattleRecursion.Proofs.Added use
+from RattleRecursion.Profs.Added use
     IsAdded, added_end, added_exit, added_join, added_move, added_return, restart_is_added,
     returning_is_added
 from RattleRecursion.Recurred use IsRecurred, IsTurned
 from RattleRecursion.Turning use
     Scope, Turns, TurnsArms, TurnsStatement, at_end, at_last_call, at_return, in_arm, in_block,
-    in_cond, in_loop, in_otherwise, in_switch, in_turn, starting, stays
+    in_cond, in_lop, in_otherwise, in_switch, in_turn, starting, stays
 from RattleTables.Table use IsIn, Item, function_item
 from std.List use List, [], ◌++◌
 from std.Logic use inl, inr
@@ -66,7 +66,7 @@ mod _ {join : Option Join} {id : FunctionId} {f : Function} (it : FunctionRef) w
     in_statement (in_cond _ a b) p = in_parts it _ _ _ _ (in_body a) (in_body b) p
     in_statement (in_switch _ arms) p = in_arms arms p
     in_statement (in_block body) p = in_body body p
-    in_statement (in_loop body) p = in_body body p
+    in_statement (in_lop body) p = in_body body p
 
     in_arms : {scope : Scope} {old new : Arms}
         → TurnsArms join id f scope old new
@@ -81,7 +81,7 @@ names_less : {id : FunctionId} {old new : Function}
     → IsIn it (body_names old.body)
 names_less {old} turned it =
     subst (λ (g : Function). IsIn it (body_names g.body) → IsIn it (body_names old.body))
-      turned.is_loop (from_start turned.join)
+      turned.is_lop (from_start turned.join)
   where
     in_round : IsIn it (body_names turned.round ++ []) → IsIn it (body_names old.body)
     in_round p = elim (in_either it (body_names turned.round) [] p) [
@@ -90,7 +90,7 @@ names_less {old} turned it =
     ]
 
     from_start : (join : Option Join)
-        → IsIn it (body_names (starting join (loop turned.round ⨾ skip)))
+        → IsIn it (body_names (starting join (lop turned.round ⨾ skip)))
         → IsIn it (body_names old.body)
     from_start (some _) = in_round
     from_start none = in_round
@@ -115,7 +115,7 @@ mod _ {source : Program} {functions : Functions} (it : IsRecurred source functio
     | inl same ↦ λ i. bind (same i) λ own. some own.generics
     | inr (_, _, was, is, turned) ↦
         (λ i. bind (is i) λ own. some own.generics)
-        ∙ (λ i. some (sym turned.is_loop i).generics)
+        ∙ (λ i. some (sym turned.is_lop i).generics)
         ∙ λ i. bind (sym was i) λ own. some own.generics
   ]
   same_generics _ = refl

@@ -4,16 +4,16 @@
 -- A logarithm or an inverse hyperbolic function is placed by comparing its argument with the function that it undoes.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌<◌ as ◌<ℕ◌, ◌^◌, ◌≤◌ as ◌≤ℕ◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Marks use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Marks use
     place-one, place-range, place_mono
-from Rattle.core.crate.proofs.Numbers.Elementary.Nearest.Roots use at_nonneg
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Exponentials use decays, from_mark, to_mark
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Parts use abs_square, by, cancel
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Scaled use place-pos
-from Rattle.core.crate.proofs.Numbers.Elementary.Refined.Tells use
+from Rattle.core.crate.profs.Numbers.Elementary.Nearest.Rots use at_nonneg
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Exponentials use decays, from_mark, to_mark
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Parts use abs_square, by, cancel
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Scaled use place-pos
+from Rattle.core.crate.profs.Numbers.Elementary.Refined.Tells use
     divided_by, of_logarithms, reversed, signed_size
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Hyperbolic use
-    exp-acosh, exp-asinh, root_above, root_below, root_near_one
+    exp-acosh, exp-asinh, rot_above, rot_below, rot_near_one
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LnSizes use ln_above, ln_below
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use exp-ln, ln_10_near, ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp_above, log_range
@@ -25,11 +25,11 @@ from Rattle.core.specs.Numbers.Elementary.Marks use IsPositive, place
 from Rattle.core.specs.Numbers.Elementary.Refined use Places
 from Rattle.core.specs.Numbers.Elementary.Refined.Comparisons use Orders, flipped, hyperbolic, power
 from Rattle.core.specs.Numbers.Elementary.Refined.Fractions use unit
-from RattleFloats.Proofs.Real use abs_le, rat_mono
+from RattleFloats.Profs.Real use abs_le, rat_mono
 use RattleFloats.Solve.Rat as S
 from RattleFloats.Solve.Real use atom, follows, lin, multiple, of_≡, ◌&◌, ◌✕◌
 from RattleFloats.Tracking use tests
-from native.Bool use ltb
+from native.Bol use ltb
 from reals.Analysis.Exp use exp, exp-neg, exp-≤-one, exp_nonneg, exp_reflects, exp_upper
 from reals.Analysis.Sqrt use sqrt, sqrt_nonneg
 from reals.Dedekind use ℝ
@@ -39,12 +39,12 @@ from reals.Field.Size use ≤±-abs
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ◌+◌ as ◌+ℚ◌, ◌//◌
 from reals.Rational.RatLaws use ≤_antisymm
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Option use Option
 from std.Path use ap, refl, ◌≡◌
 
 pub places :
-    {n mark : ℕ} {v : ℝ} (result : Option Bool) → Orders n v mark result → Places n v mark result
+    {n mark : ℕ} {v : ℝ} (result : Option Bol) → Orders n v mark result → Places n v mark result
 places {mark = mark} result it =
     divided_by result 𝟙 _ _ it (λ h. lin h (reify atom) unfold follows in tt)
       (lin tt (reify atom) unfold follows in tt)
@@ -62,7 +62,7 @@ HasLogarithm t = (t % 2 ≡ 0) × IsPositive t × ¬ (t ≡ 0x7fe0000000000000)
 
 pub logarithm-size : (t : ℕ)
     → HasLogarithm t
-    → (s : Bool) → s ≡ ltb t 0x7fe0000000000000
+    → (s : Bol) → s ≡ ltb t 0x7fe0000000000000
     → In (rat (1 // (2 ^ 54))) (whole 745) (signed s (ln (place t)))
 logarithm-size t (even, positive, other) s is = by_side s is
   where
@@ -76,7 +76,7 @@ logarithm-size t (even, positive, other) s is = by_side s is
         log_range _ (lin facts (reify atom) unfold follows in tt)
           (lin facts (reify atom) unfold follows in tt)
 
-    by_side : (s : Bool)
+    by_side : (s : Bol)
         → s ≡ ltb t 0x7fe0000000000000
         → In (rat (1 // (2 ^ 54))) (whole 745) (signed s (ln (place t)))
     by_side true e =
@@ -108,7 +108,7 @@ IsInverse = In (rat (1 // (2 ^ 60))) (whole (2 ^ 60))
 -- l is the logarithm of the mark t to that base.
 mod _ (base t : ℕ) (l : ℝ) (has : HasLogarithm t) (range : In ½ (whole 3) (ln (place base)))
     (is : l * ln (place base) - ln (place t) ≤± 𝟘) where
-  unsigned : (s : Bool)
+  unsigned : (s : Bol)
       → s ≡ ltb t 0x7fe0000000000000
       → abs l * ln (place base) - signed s (ln (place t)) ≤± 𝟘
   unsigned false e =
@@ -143,7 +143,7 @@ mod _ (base t : ℕ) (l : ℝ) (has : HasLogarithm t) (range : In ½ (whole 3) (
       lin (unsigned _ refl & logarithm-size t has _ refl & range ✕ (abs_square l).0) (reify atom)
         unfold follows in tt
 
-  pub by_logarithm_of : {n : ℕ} (mark : ℕ) (s flips : Bool) (result : Option Bool)
+  pub by_logarithm_of : {n : ℕ} (mark : ℕ) (s flips : Bol) (result : Option Bol)
       → IsMiddling mark
       → (s ≡ ltb t 0x7fe0000000000000) × (flips ≡ not s)
       → Orders n (power base s mark) t result
@@ -162,7 +162,7 @@ mod _ (base t : ℕ) (l : ℝ) (has : HasLogarithm t) (range : In ½ (whole 3) (
           lin (tiny.0 ✕ (range.0 ✕ least mark middling & range.0 & least mark middling) & tiny)
             (reify atom) unfold follows in tt
     where
-      gap : (s : Bool)
+      gap : (s : Bol)
           → s ≡ ltb t 0x7fe0000000000000
           → signed (not s) (signed s (rat (place mark)) * ln (place base) - ln (place t))
               - ln (place base) * (abs l - rat (place mark))
@@ -186,34 +186,34 @@ in_base_ten t =
 
 -- ---- The inverse hyperbolic functions
 
-abbrev pub area : (is_cosh : Bool) → ℕ → ℝ
+abbrev pub area : (is_cosh : Bol) → ℕ → ℝ
 area false t = Functions.asinh (rat (place t))
 area true t = Functions.acosh (rat (place t))
 
-abbrev pub HasArea : (is_cosh : Bool) → ℕ → Type 0
+abbrev pub HasArea : (is_cosh : Bol) → ℕ → Type 0
 HasArea is_cosh t =
     (cond is_cosh 0x7fe0000000000002 0x7c60000000000000 ≤ℕ t) × (t <ℕ 0xffe0000000000000)
 
-undoes : (is_cosh : Bool) (t : ℕ)
+undoes : (is_cosh : Bol) (t : ℕ)
     → HasArea is_cosh t
     → let y = area is_cosh t in
       (𝟙 + rat (1 // (2 ^ 52)) ≤ exp y)
       × (exp y - signed is_cosh (exp (neg y)) - whole 2 * rat (place t) ≤± 𝟘)
 undoes false t has =
     let x : ℝ = rat (place t) in
-    let root = sqrt (x * x + 𝟙) in
+    let rot = sqrt (x * x + 𝟙) in
     let back = exp (neg (area false t)) in
     lin
       (of_≡ (exp-asinh x)
-        & (root_near_one x).0
+        & (rot_near_one x).0
         & rat_mono _ _ (from_mark 0x7c60000000000000 t (1 // (2 ^ 28)) has.0 unfold tests in tt)
-        & multiple (root - x) (of_≡ (exp-neg (area false t)))
-        & multiple (back * (root - x)) (of_≡ (exp-asinh x))
-        & multiple back (of_≡ (root_above x)))
+        & multiple (rot - x) (of_≡ (exp-neg (area false t)))
+        & multiple (back * (rot - x)) (of_≡ (exp-asinh x))
+        & multiple back (of_≡ (rot_above x)))
       (reify atom) unfold follows in tt
 undoes true t has =
     let x : ℝ = rat (place t) in
-    let root = sqrt (x * x - 𝟙) in
+    let rot = sqrt (x * x - 𝟙) in
     let back = exp (neg (area true t)) in
     let above =
       rat_mono _ _
@@ -223,12 +223,12 @@ undoes true t has =
       (is
         & above
         & sqrt_nonneg (x * x - 𝟙)
-        & multiple (root - x) (of_≡ (exp-neg (area true t)))
-        & multiple (back * (root - x)) is
-        & multiple back (of_≡ (root_below x (lin above (reify atom) unfold follows in tt))))
+        & multiple (rot - x) (of_≡ (exp-neg (area true t)))
+        & multiple (back * (rot - x)) is
+        & multiple back (of_≡ (rot_below x (lin above (reify atom) unfold follows in tt))))
       (reify atom) unfold follows in tt
 
-pub area-range : (is_cosh : Bool) (t : ℕ)
+pub area-range : (is_cosh : Bol) (t : ℕ)
     → HasArea is_cosh t
     → In (rat (1 // (2 ^ 53))) (whole 745) (area is_cosh t)
 area-range is_cosh t has =
@@ -253,10 +253,10 @@ area-range is_cosh t has =
                   unfold tests in tt))
           (reify atom) unfold follows in tt))
 
-pub area_is_inverse : (is_cosh : Bool) (t : ℕ) → HasArea is_cosh t → IsInverse (area is_cosh t)
+pub area_is_inverse : (is_cosh : Bol) (t : ℕ) → HasArea is_cosh t → IsInverse (area is_cosh t)
 area_is_inverse is_cosh t has = lin (area-range is_cosh t has) (reify atom) unfold follows in tt
 
-pub by_area : {n : ℕ} (is_cosh : Bool) (t mark : ℕ) (result : Option Bool)
+pub by_area : {n : ℕ} (is_cosh : Bol) (t mark : ℕ) (result : Option Bol)
     → HasArea is_cosh t × IsMiddling mark
     → Orders n (hyperbolic is_cosh mark) t result
     → Places n (area is_cosh t) mark (flipped true result)
@@ -279,7 +279,7 @@ by_area {n} is_cosh t mark result (has, middling) it =
     m : ℝ
     m = rat (place mark)
 
-    small : (is_cosh : Bool)
+    small : (is_cosh : Bol)
         → HasArea is_cosh t
         → let y = area is_cosh t in
           In 𝟘 (𝟙 - rat (1 // (2 ^ 65))) (exp (neg m) * exp (neg y)) × In 𝟘 𝟙 (exp (neg y))
@@ -301,7 +301,7 @@ by_area {n} is_cosh t mark result (has, middling) it =
         lin (multiple (exp (neg y)) (of_≡ (exp-neg m)) & multiple (exp (neg m)) (of_≡ (exp-neg y)))
           (reify atom) unfold follows in tt
 
-    factored : (is_cosh : Bool)
+    factored : (is_cosh : Bol)
         → HasArea is_cosh t
         → let y = area is_cosh t in
           (factor : ℝ) × ((rat (1 // (2 ^ 66)) ≤ factor)

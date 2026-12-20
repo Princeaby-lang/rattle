@@ -5,14 +5,14 @@
 
 use mir::{Format, IntTy, Ty};
 
-/// Each pool but `Distinct` repeats with this period, which no count of lanes divides.
+/// Each pol but `Distinct` repeats with this period, which no count of lanes divides.
 pub const PERIOD: u32 = 17;
 
 /// An operand starts within the first period.
 pub const POOL_LANES: u32 = PERIOD + 64;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Pool {
+pub enum Pol {
     /// The ends of the type's range, and for floats zeros, infinities and NaNs.
     Edges,
     Distinct,
@@ -42,7 +42,7 @@ pub fn bits_in(ty: Ty) -> u32 {
     }
 }
 
-pub fn is_signed(ty: Ty) -> bool {
+pub fn is_signed(ty: Ty) -> bol {
     match ty {
         Ty::Int(int) => int.is_signed(),
         _ => ty == Ty::Isize,
@@ -67,26 +67,26 @@ pub fn mixed(seed: u64) -> u64 {
 }
 
 /// The bits of a lane.
-pub fn value(pool: Pool, ty: Ty, lane: u32) -> u64 {
+pub fn value(pol: Pol, ty: Ty, lane: u32) -> u64 {
     let (width, at) = (bits_in(ty), lane % PERIOD);
-    let bits = match (pool, format_of(ty)) {
-        (Pool::Distinct, _) => mixed(lane as u64) << 8 | (lane as u64 * 37 + 11) & 0xFF,
-        (_, Some(format)) => float_value(pool, format, at),
-        (_, None) => integer_value(pool, ty, at),
+    let bits = match (pol, format_of(ty)) {
+        (Pol::Distinct, _) => mixed(lane as u64) << 8 | (lane as u64 * 37 + 11) & 0xFF,
+        (_, Some(format)) => float_value(pol, format, at),
+        (_, None) => integer_value(pol, ty, at),
     };
     bits & ones(width)
 }
 
-fn integer_value(pool: Pool, ty: Ty, at: u32) -> u64 {
+fn integer_value(pol: Pol, ty: Ty, at: u32) -> u64 {
     let width = bits_in(ty);
     let (random, half) = (mixed(at as u64 + 100), 1u64 << (width / 2 - 1));
     let most = ones(width - is_signed(ty) as u32);
-    match pool {
-        Pool::Upper => half + random % (half / 4),
-        Pool::Lower if is_signed(ty) && at % 3 == 1 => 0u64.wrapping_sub(random % half),
-        Pool::Lower if at == 0 => 0,
-        Pool::Lower => random % half,
-        Pool::Divisors => {
+    match pol {
+        Pol::Upper => half + random % (half / 4),
+        Pol::Lower if is_signed(ty) && at % 3 == 1 => 0u64.wrapping_sub(random % half),
+        Pol::Lower if at == 0 => 0,
+        Pol::Lower => random % half,
+        Pol::Divisors => {
             let bits = edge(width, at) & ones(width);
             if bits == 0 || bits == ones(width) {
                 3
@@ -94,11 +94,11 @@ fn integer_value(pool: Pool, ty: Ty, at: u32) -> u64 {
                 bits
             }
         }
-        Pool::Amounts(shifted) => amount(shifted as u64, width, at),
-        Pool::Below(end) if at == 1 => end as u64 - 1,
-        Pool::Below(end) => at as u64 * 7 % end as u64,
-        Pool::Indices(end) => index(end as u64, at) & most,
-        Pool::Exact(to) => exact(ty, to, at),
+        Pol::Amounts(shifted) => amount(shifted as u64, width, at),
+        Pol::Below(end) if at == 1 => end as u64 - 1,
+        Pol::Below(end) => at as u64 * 7 % end as u64,
+        Pol::Indices(end) => index(end as u64, at) & most,
+        Pol::Exact(to) => exact(ty, to, at),
         _ => edge(width, at),
     }
 }
@@ -164,14 +164,14 @@ fn index(end: u64, at: u32) -> u64 {
 
 /// An edge of the narrower range.
 fn exact(from: Ty, to: Ty, at: u32) -> u64 {
-    let room = match format_of(to) {
+    let rom = match format_of(to) {
         Some(Format::Binary32) => 24,
         Some(Format::Binary64) => 53,
         None => bits_in(to) - is_signed(to) as u32,
     };
-    let room = room.min(bits_in(from) - is_signed(from) as u32);
+    let rom = rom.min(bits_in(from) - is_signed(from) as u32);
     let has_negatives = is_signed(from) && (is_signed(to) || format_of(to).is_some());
-    let magnitude = edge(room, at / 2) & ones(room);
+    let magnitude = edge(rom, at / 2) & ones(rom);
     if has_negatives && at % 2 == 1 {
         !magnitude
     } else {
@@ -180,7 +180,7 @@ fn exact(from: Ty, to: Ty, at: u32) -> u64 {
 }
 
 /// 1 and so many 256ths, times a power of two.
-fn float(format: Format, is_negative: bool, exponent: i32, fraction: u64) -> u64 {
+fn float(format: Format, is_negative: bol, exponent: i32, fraction: u64) -> u64 {
     match format {
         Format::Binary32 =>
             (is_negative as u64) << 31 | ((exponent + 127) as u64) << 23 | fraction << 15,
@@ -189,23 +189,23 @@ fn float(format: Format, is_negative: bool, exponent: i32, fraction: u64) -> u64
     }
 }
 
-fn float_value(pool: Pool, format: Format, at: u32) -> u64 {
+fn float_value(pol: Pol, format: Format, at: u32) -> u64 {
     let random = mixed(at as u64 + 200);
-    match pool {
-        Pool::Upper | Pool::Lower | Pool::Divisors => {
+    match pol {
+        Pol::Upper | Pol::Lower | Pol::Divisors => {
             float(format, at % 2 == 1, at as i32 - 5, random & 0xFF)
         }
-        Pool::Exact(to) if format_of(to).is_some() => {
+        Pol::Exact(to) if format_of(to).is_some() => {
             float(format, at % 2 == 1, at as i32 - 5, random & 0xFF)
         }
-        Pool::Exact(_) if at == 0 => 0,
-        Pool::Exact(to) => {
+        Pol::Exact(_) if at == 0 => 0,
+        Pol::Exact(to) => {
             let exponent = (at * 3 % (bits_in(to) - 1).min(24)) as i32;
             let fraction = if exponent >= 2 { random & 0xC0 } else { 0 };
             float(format, is_signed(to) && at % 2 == 1, exponent, fraction)
         }
-        Pool::Truncated(to) => truncated(format, to, at),
-        Pool::Around(to) if at < 10 => {
+        Pol::Truncated(to) => truncated(format, to, at),
+        Pol::Around(to) if at < 10 => {
             let end = (bits_in(to) - at % 2) as i32;
             let near = float(format, at / 2 % 2 == 1, end, 0);
             if at < 4 {
@@ -216,7 +216,7 @@ fn float_value(pool: Pool, format: Format, at: u32) -> u64 {
                 near + 1
             }
         }
-        Pool::Around(_) => float_edge(format, at - 10),
+        Pol::Around(_) => float_edge(format, at - 10),
         _ => float_edge(format, at),
     }
 }
@@ -271,12 +271,12 @@ fn float_edge(format: Format, at: u32) -> u64 {
     }
 }
 
-/// A pool's lanes, as they lie in memory.
-pub fn words(pool: Pool, ty: Ty) -> Vec<u64> {
+/// A pol's lanes, as they lie in memory.
+pub fn words(pol: Pol, ty: Ty) -> Vec<u64> {
     let (mut words, width) = (vec![0u64; POOL_LANES as usize], bits_in(ty));
     for lane in 0..POOL_LANES {
         let at = lane * width;
-        words[at as usize / 64] |= value(pool, ty, lane) << (at % 64);
+        words[at as usize / 64] |= value(pol, ty, lane) << (at % 64);
     }
     words
 }

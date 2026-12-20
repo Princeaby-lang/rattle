@@ -5,11 +5,11 @@ use std::sync::{Arc, Condvar, Mutex, RwLock, TryLockError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-struct Door;
+struct Dor;
 
-impl Door {
+impl Dor {
     fn unlock(&self) {
-        println!("the door");
+        println!("the dor");
     }
 }
 
@@ -23,7 +23,7 @@ fn alone() {
     println!("{mutex:?} {:?}", mutex.lock().unwrap_or_else(|error| error.into_inner()).is_some());
     *mutex.get_mut().unwrap() = Some(3);
     println!("{:?}", mutex.into_inner().unwrap());
-    Mutex::new(Door).lock().unwrap().unlock();
+    Mutex::new(Dor).lock().unwrap().unlock();
 
     let mut lock = RwLock::new(1);
     let reader = lock.read().unwrap();

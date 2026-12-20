@@ -4,7 +4,7 @@
 //! The check of the written clauses: which clauses it states, and what that costs.
 
 use crate::session::check_file;
-use crate::session::hooks::{ASKED, ONE_BY_ONE};
+use crate::session::hoks::{ASKED, ONE_BY_ONE};
 use antt_tree::made::About;
 
 const TYPES: &str =
@@ -20,7 +20,7 @@ pub(super) fn stated(text: String, name: &'static str) -> Vec<u32> {
         ONE_BY_ONE.set(false);
         assert!(c.accepted(), "{text}\n{:?}", c.decls);
         let clauses =
-            |it: &crate::session::hooks::Asked| it.by == name && it.about == About::Clause;
+            |it: &crate::session::hoks::Asked| it.by == name && it.about == About::Clause;
         ASKED
             .take()
             .into_iter()
@@ -161,7 +161,7 @@ fn a_clause_under_shared_binders_is_refused_if_it_does_not_hold() {
             .rfind("g p q")
             .expect("its clause") as u32;
         let told = antt_terms::with_large_stack(move |stack| {
-            let _lies = super::TheDoorLies::in_the_clause_check();
+            let _lies = super::TheDorLies::in_the_clause_check();
             let c = check_file(&text, stack);
             let g = c.decls.iter().find(|d| d.name == "g").expect("declared");
             (g.errors.first()).map(|e| (e.kind.name(), e.span.start))

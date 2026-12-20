@@ -7,30 +7,30 @@ use super::SymbolTable;
 use super::format::{NT_GNU_BUILD_ID, put_u32s, put_u64s};
 use crate::Rope;
 use crate::section::Sizes;
-use pool::Pool;
+use pol::Pol;
 use std::hash::{FoldHasher, Hasher};
 
 const PIECE_BYTES: usize = 32 << 10;
 
 /// A fast hash of what is loaded, and of the symbols. It isn't cryptographic.
 #[partial]
-pub fn compute(sizes: &Sizes, entry: u64, body: &Rope, symbols: &SymbolTable, pool: &Pool) -> u64 {
+pub fn compute(sizes: &Sizes, entry: u64, body: &Rope, symbols: &SymbolTable, pol: &Pol) -> u64 {
     let mut hasher = FoldHasher::default();
     hasher.write_u64(entry);
     hasher.write_u64(sizes.locals_end());
     hasher.write_u64(sizes.align());
-    hash_rope(&mut hasher, body, pool);
-    hash_rope(&mut hasher, &symbols.entries, pool);
-    hash_rope(&mut hasher, &symbols.names, pool);
+    hash_rope(&mut hasher, body, pol);
+    hash_rope(&mut hasher, &symbols.entries, pol);
+    hash_rope(&mut hasher, &symbols.names, pol);
     hasher.finish()
 }
 
 /// Hashes pieces of a fixed size in parallel, so the result doesn't depend on where batches end.
 /// A hole counts by its place and size.
 #[partial]
-fn hash_rope(hasher: &mut FoldHasher, rope: &Rope, pool: &Pool) {
+fn hash_rope(hasher: &mut FoldHasher, rope: &Rope, pol: &Pol) {
     let pieces = pieces_of(rope);
-    for hash in pool.map(&pieces, |piece| hash_piece(piece)) {
+    for hash in pol.map(&pieces, |piece| hash_piece(piece)) {
         hasher.write_u64(hash);
     }
 
@@ -50,21 +50,21 @@ fn hash_rope(hasher: &mut FoldHasher, rope: &Rope, pool: &Pool) {
 fn pieces_of(rope: &Rope) -> Vec<Vec<&[u8]>> {
     let mut pieces = Vec::new();
     let mut piece = Vec::new();
-    let mut room = PIECE_BYTES;
+    let mut rom = PIECE_BYTES;
 
     for run in rope.runs() {
         let mut rest = run.parts().0;
-        while rest.len() >= room {
-            let (part, after) = rest.split_at(room);
+        while rest.len() >= rom {
+            let (part, after) = rest.split_at(rom);
             piece.push(part);
             pieces.push(piece);
 
             piece = Vec::new();
-            room = PIECE_BYTES;
+            rom = PIECE_BYTES;
             rest = after;
         }
         piece.push(rest);
-        room -= rest.len();
+        rom -= rest.len();
     }
 
     pieces.push(piece);

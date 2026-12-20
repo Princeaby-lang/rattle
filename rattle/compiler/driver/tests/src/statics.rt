@@ -8,7 +8,7 @@ use engine::Mode;
 use files::Memory;
 use limits::{CompilationConfig, EffortConfig};
 use mir::Declaration;
-use pool::Pool;
+use pol::Pol;
 
 const ROOT: &str = "src/lib.rt";
 
@@ -19,15 +19,15 @@ pub enum Maybe<T> { Empty, Full(T) }
 ";
 
 /// The static's value is `Empty`, so only its type can tell.
-fn is_writable(ty: &str) -> bool {
-    let (mut files, pool) = (Memory::new(), Pool::new(1));
+fn is_writable(ty: &str) -> bol {
+    let (mut files, pol) = (Memory::new(), Pol::new(1));
     let text = format!("{TYPES} pub static S: Maybe<{ty}> = Maybe::Empty;");
     files.insert(ROOT, text.as_bytes().to_vec());
 
     let (limits, effort) = (CompilationConfig::default(), EffortConfig::default());
     let mut session = Session::new(Mode::OneShot, "std", limits, effort, Vec::new(), &[]);
-    session.load(&files, ROOT, &pool).expect("it loads");
-    for batch in session.check(&pool).expect("it compiles") {
+    session.load(&files, ROOT, &pol).expect("it loads");
+    for batch in session.check(&pol).expect("it compiles") {
         for declaration in batch.declarations() {
             if let Declaration::Static(it) = &declaration.item().get() {
                 return it.writable;

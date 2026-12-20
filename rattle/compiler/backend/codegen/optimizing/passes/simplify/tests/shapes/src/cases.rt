@@ -3,11 +3,11 @@
 
 //! The cases that have no module of their own, each with its near miss.
 
-use crate::choosing::{fields, sets, signs};
+use crate::chosing::{fields, sets, signs};
 use crate::lines::{
-    branches, copies, loads, loops, selects, stores, stores_before_loads, tests_of,
+    branches, copies, loads, lops, selects, stores, stores_before_loads, tests_of,
 };
-use crate::looping::{arms, iterators, rows, scans};
+use crate::loping::{arms, iterators, rows, scans};
 use crate::memory::Update;
 use crate::numbers::{joined, sums, widths, words};
 use crate::vectors::{divisions, turned};
@@ -41,7 +41,7 @@ pub fn stores_back(r: &mut Run) {
     assert!(stores(r.simplified(false), Width::W64) == 1);
 }
 
-/// A loop has had time to write its stores out, so the load need not go in parts, whichever way
+/// A lop has had time to write its stores out, so the load need not go in parts, whichever way
 /// reached it.
 pub fn whole_loads(r: &mut Run) {
     memory::load_past(&mut r.f, true);
@@ -50,11 +50,11 @@ pub fn whole_loads(r: &mut Run) {
     assert!(loads(r.simplified(false), Width::W64) == (0, 3));
 }
 
-/// The word that a loop updates in memory is loaded again, and one that it only writes is not.
+/// The word that a lop updates in memory is loaded again, and one that it only writes is not.
 pub fn updated_words(r: &mut Run) {
-    memory::load_after_loop(&mut r.f, true);
+    memory::load_after_lop(&mut r.f, true);
     assert!(loads(r.simplified(false), Width::W64) == (2, 0));
-    memory::load_after_loop(&mut r.f, false);
+    memory::load_after_lop(&mut r.f, false);
     assert!(loads(r.simplified(false), Width::W64) == (0, 0));
 }
 
@@ -102,7 +102,7 @@ pub fn carried_copies(r: &mut Run) {
     }
 }
 
-/// The load of a word that a join in a loop updates moves to the ways in, where the walk drops it.
+/// The load of a word that a join in a lop updates moves to the ways in, where the walk drops it.
 pub fn carried_updates(r: &mut Run) {
     memory::update_after_join(&mut r.f, Update::Loaded);
     assert!(loads(r.simplified(false), Width::W64) == (1, 0));
@@ -114,21 +114,21 @@ pub fn carried_updates(r: &mut Run) {
     assert!(loads(r.simplified(false), Width::W64) == (2, 0));
 }
 
-/// What is known of memory lasts through a loop that writes none, but for a word of the frame.
-pub fn still_loops(r: &mut Run) {
+/// What is known of memory lasts through a lop that writes none, but for a word of the frame.
+pub fn still_lops(r: &mut Run) {
     for (turn, in_frame, loaded) in [
         (memory::Turn::Nothing, false, 0),
         (memory::Turn::Nothing, true, 0),
         (memory::Turn::Stores, false, 1),
         (memory::Turn::Calls, false, 1),
     ] {
-        memory::load_in_loop(&mut r.f, turn, in_frame);
+        memory::load_in_lop(&mut r.f, turn, in_frame);
         assert!(loads(r.simplified(false), Width::W64).0 == loaded);
     }
-    memory::load_in_inner_loop(&mut r.f);
+    memory::load_in_inner_lop(&mut r.f);
     assert!(loads(r.simplified(false), Width::W64).0 == 0);
     for (in_frame, loaded) in [(false, 0), (true, 1)] {
-        memory::load_past_loop(&mut r.f, in_frame);
+        memory::load_past_lop(&mut r.f, in_frame);
         assert!(loads(r.simplified(false), Width::W64).0 == loaded);
     }
 }
@@ -191,7 +191,7 @@ pub fn numbers_in_lanes(r: &mut Run) {
     r.lanes = before;
 }
 
-/// A number that two arms take leaves the loop once.
+/// A number that two arms take leaves the lop once.
 pub fn numbers_in_arms(r: &mut Run) {
     scans::number_in_arms(&mut r.f);
     assert!(scans::set_first(r.simplified(false), 77) == 1);
@@ -199,13 +199,13 @@ pub fn numbers_in_arms(r: &mut Run) {
 
 /// A term that both sides of a choice have is added after it.
 pub fn shared_terms(r: &mut Run) {
-    sums::in_loop(&mut r.f, sums::Round::Both);
+    sums::in_lop(&mut r.f, sums::Round::Both);
     assert!(sums::adds_choice(r.simplified(false)));
-    sums::in_loop(&mut r.f, sums::Round::One);
+    sums::in_lop(&mut r.f, sums::Round::One);
     assert!(sums::adds_choice(r.simplified(false)));
-    sums::in_loop(&mut r.f, sums::Round::Tested);
+    sums::in_lop(&mut r.f, sums::Round::Tested);
     assert!(!sums::adds_choice(r.simplified(false)));
-    sums::in_loop(&mut r.f, sums::Round::Count);
+    sums::in_lop(&mut r.f, sums::Round::Count);
     assert!(selects(r.simplified(false)) == 0);
     sums::counted(&mut r.f, Width::W32);
     assert!(selects(r.simplified(false)) == 0);
@@ -396,7 +396,7 @@ pub fn joined_shifts(r: &mut Run) {
     assert!(scans::lines_of(r.simplified(false), BinOp::Shl) == 1);
 }
 
-/// A machine that chooses between floats on lanes keeps the one test.
+/// A machine that choses between floats on lanes keeps the one test.
 pub fn split_selects(r: &mut Run) {
     floats::picked(&mut r.f, 7);
     assert!(selects(r.simplified(false)) == 0);
@@ -408,12 +408,12 @@ pub fn split_selects(r: &mut Run) {
     floats::chosen(&mut r.f, BinOp::And);
     assert!(selects(r.simplified(false)) == 1);
     let before = r.lanes;
-    let chooses = LaneOp::FloatChoose { greater: false };
-    lanes::add(&mut r.lanes, chooses, Width::W64);
+    let choses = LaneOp::FloatChose { greater: false };
+    lanes::add(&mut r.lanes, choses, Width::W64);
     floats::chosen(&mut r.f, BinOp::Or);
     assert!(selects(r.simplified(false)) == 1);
     for greater in [false, true] {
-        lanes::add(&mut r.lanes, LaneOp::FloatChoose { greater }, Width::W32);
+        lanes::add(&mut r.lanes, LaneOp::FloatChose { greater }, Width::W32);
     }
     floats::clamped(&mut r.f);
     assert!(selects(r.simplified(false)) == 0);
@@ -462,11 +462,11 @@ pub fn short_rows(r: &mut Run) {
     lanes::add(&mut r.lanes, LaneOp::Each { op: BinOp::Add }, Width::W32);
     rows::raised(&mut r.f, false);
     let f = r.run(true, true);
-    assert!(floats::lines_on_lanes(f) > 0 && loops(f) == 1);
+    assert!(floats::lines_on_lanes(f) > 0 && lops(f) == 1);
     rows::raised(&mut r.f, true);
     let f = r.run(true, true);
-    assert!(floats::lines_on_lanes(f) > 0 && loops(f) == 2);
-    // The inner loop unrolls, and the chain of blocks that it leaves is joined for `vector`.
+    assert!(floats::lines_on_lanes(f) > 0 && lops(f) == 2);
+    // The inner lop unrolls, and the chain of blocks that it leaves is joined for `vector`.
     rows::summed(&mut r.f);
     assert!(floats::lines_on_lanes(r.run(true, true)) > 0);
     r.lanes = before;
@@ -491,7 +491,7 @@ pub fn divided_lanes(r: &mut Run) {
     r.lanes = before;
 }
 
-pub fn mates_past_loops(r: &mut Run) {
+pub fn mates_past_lops(r: &mut Run) {
     let before = r.lanes;
     lanes::add(&mut r.lanes, turned::XOR, Width::W64);
     turned::summed(&mut r.f);
@@ -500,7 +500,7 @@ pub fn mates_past_loops(r: &mut Run) {
     r.lanes = before;
 }
 
-/// In a long loop that calls, numbers for vector registers stay in an arm, and each general number
+/// In a long lop that calls, numbers for vector registers stay in an arm, and each general number
 /// moves out.
 pub fn lines_in_arms(r: &mut Run) {
     arms::turns(&mut r.f, 0);

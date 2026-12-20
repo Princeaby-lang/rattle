@@ -8,7 +8,7 @@ from Prim.Native.String use String
 from RattleBehavior.Behavior use Ledger
 from RattleBehavior.Budget use Usage
 from RattleDenotation.Operations use await_reply, on_world
-from RattleDenotation.Platform use Event, Exchange, Footprint, OpenCall, SystemCall, calls_in
+from RattleDenotation.Platform use Event, Exchange, Fotprint, OpenCall, SystemCall, calls_in
 from RattleFunction.Agreement use is_private
 from RattleFunction.Cache use Updates
 from RattleFunction.Frames use Frame
@@ -35,29 +35,29 @@ from RattleThreads.Kernel use
 from RattleThreads.Machine use
     Process, Task, abandoned, absent, answered, asking, asleep, copying, entered, executing,
     holding, in_kernel, pages_from, ready, withdrawn, working
-from RattleThreads.Proofs.Foresight use Tags
-from RattleThreads.Proofs.Lending use MayLend, SameBeside, lent_for
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Foresight use Tags
+from RattleThreads.Profs.Lending use MayLend, SameBeside, lent_for
+from RattleThreads.Profs.Protocol use
     AreShared, CodeMove, MayTransfer, Protocol, Sequel, Serves, Spare, atomically, being_mapped,
     clears, discarded, is_ahead, may_advise, no_spare, offers, on_cache, plainly, takes,
     transfer_with, with_registers
-from RattleThreads.Proofs.SharingLaws use
+from RattleThreads.Profs.SharingLaws use
     HasGot, HasTouched, Local, SharingLaws, Whole, cache_of, rights_of
-from RattleThreads.Proofs.Steps.Accounts use Balances, Excuses, region_of
-from RattleThreads.Proofs.Steps.Mir use StaysSafe
-from RattleThreads.Proofs.Steps.Owing use Owes
-from RattleThreads.Proofs.Steps.Sleepers use Naps, naps_of, no_naps
+from RattleThreads.Profs.Steps.Accounts use Balances, Excuses, region_of
+from RattleThreads.Profs.Steps.Mir use StaysSafe
+from RattleThreads.Profs.Steps.Owing use Owes
+from RattleThreads.Profs.Steps.Sleepers use Naps, naps_of, no_naps
 from RattleThreads.Stubs use Loads, transfer_of, with_built
 from RattleTrees.Node use ret
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use refl, ◌≡◌
 
 -- The call gives no pages.
-abbrev pub is_plain_answer : Service → (result : ℤ) → Bool
+abbrev pub is_plain_answer : Service → (result : ℤ) → Bol
 is_plain_answer (maps _) (pos _) = false
 is_plain_answer (remaps _ _) (pos _) = false
 is_plain_answer (claims_stack _) _ = false
@@ -79,7 +79,7 @@ pub record Premises (processor : Processor) : Type 1 where
       → build.host.system_calls name ≡ some row
       → row.allows trace it ≡ row.allows (calls_in trace) it
 
--- What the proof adds to a process.
+-- What the prof adds to a process.
 pub record Ghost (processor : Processor) : Type 0 where
   pub threads : List Thread
   pub world : World
@@ -88,7 +88,7 @@ pub record Ghost (processor : Processor) : Type 0 where
   pub locals : ThreadId → Option (Local processor)
   pub spares : ThreadId → Option Spare
   pub tables : processor.Tables
-  pub kept : (index : ℕ) → Bool
+  pub kept : (index : ℕ) → Bol
 
 -- One thread's part of that.
 pub record Slice (processor : Processor) : Type 0 where
@@ -102,8 +102,8 @@ pub record Slice (processor : Processor) : Type 0 where
 pub record Scene : Type 0 where
   pub real : Buffered
   pub tags : Tags
-  pub mapped : (address : ℕ) → Bool
-  pub leaving : (address : ℕ) → Bool
+  pub mapped : (address : ℕ) → Bol
+  pub leaving : (address : ℕ) → Bol
   pub count : ℕ
   pub trace : List Event
   pub ledger : Ledger
@@ -164,12 +164,12 @@ mod _ {processor : Processor} where
 abbrev pub open_call : (name : String)
     → SystemCall
     → (built : List Range) → Loads
-    → Footprint
+    → Fotprint
     → (sent : List (List ℕ)) → OpenCall
-open_call name row built loads footprint sent = record {
+open_call name row built loads fotprint sent = record {
   row = row;
-  request = request_for (with_built built loads (transfer_of name footprint)) sent;
-  filled = footprint.filled;
+  request = request_for (with_built built loads (transfer_of name fotprint)) sent;
+  filled = fotprint.filled;
 }
 
 -- The kernel has charged for the service, which has changed the thread's spare.
@@ -205,7 +205,7 @@ mod _ {processor : Processor} (given : Premises processor) where
   WereBuilt = Updates (cache_of given.build) (λ _. true) (cache_of given.build).empty
 
   -- All that holds of the threads together, apart from `Shared`.
-  pub record Books (count : ℕ) (trace : List Event) (ledger : Ledger) (ghost : Ghost processor)
+  pub record Boks (count : ℕ) (trace : List Event) (ledger : Ledger) (ghost : Ghost processor)
       : Type 0 where
     pub is_safe : StaysSafe (source_in given.build) (running ghost.threads ghost.world)
     pub same_count : length ghost.threads ≡ count
@@ -233,7 +233,7 @@ mod _ {processor : Processor} (given : Premises processor) where
     Leaving = given.protocol.Leaving;
   }
 
-  abbrev pub AreWithin : Rights → (stable : ℕ → Bool) → Type 0
+  abbrev pub AreWithin : Rights → (stable : ℕ → Bol) → Type 0
   AreWithin rights stable =
       ((address : ℕ)
         → lets_read rights address ≡ true
@@ -272,18 +272,18 @@ mod _ {processor : Processor} (given : Premises processor) where
     pub data Awaits (registers : processor.Registers) (now : State processor) (sent : List (List ℕ))
         : Service → Type 0 where
       awaits :
-          (name : String) (row : SystemCall) (loads : Loads) (footprint : Footprint)
+          (name : String) (row : SystemCall) (loads : Loads) (fotprint : Fotprint)
           (lent : Option LentStack) (built : List Range) (next : ℤ → Computation)
           (callers : List Caller)
           → now.thread ≡ at_builtin
-              (on_world (await_reply (open_call name row built loads footprint sent)))
+              (on_world (await_reply (open_call name row built loads fotprint sent)))
               next callers
           → InSync processor (setting_of given.build region) now
           → given.build.source.program.system_calls name ≡ some row
-          → AreShared now.memory footprint.filled
+          → AreShared now.memory fotprint.filled
           → MayLend (setting_of given.build region) now.memory lent
           → ((address : ℕ)
-              → in_ranges (with_built built loads (transfer_of name footprint)).sent address ≡ true
+              → in_ranges (with_built built loads (transfer_of name fotprint)).sent address ≡ true
               → HasTouched now.memory now.touched address
                 ⊎ (is_private (setting_of given.build region) now.memory address ≡ true))
           → ((bytes : ℕ → ℕ) (result : ℤ) (later : State processor)
@@ -294,7 +294,7 @@ mod _ {processor : Processor} (given : Premises processor) where
                   (record now { thread = resumed (next result) callers; cpu.bytes = bytes })
                   later
               → MayResume unranked registers result later)
-          → Awaits registers now sent (transfers (transfer_with built loads lent name footprint))
+          → Awaits registers now sent (transfers (transfer_with built loads lent name fotprint))
 
   mod _ (id : ThreadId) (delay : Delay given.protocol.Rank) (slice : Slice processor) where
     pub record IsReady (registers : processor.Registers) : Type 0 where
@@ -309,7 +309,7 @@ mod _ {processor : Processor} (given : Premises processor) where
       pub has_delay : (delay ≡ in_code code) ⊎ (delay ≡ unranked)
       pub obeys : given.protocol.Obeys id region code mir spare now
 
-    pub record IsExecuting (stable : ℕ → Bool) (start : processor.Registers) (log : Log)
+    pub record IsExecuting (stable : ℕ → Bol) (start : processor.Registers) (log : Log)
         : Type 0 where
       pub region : Region
       pub spare : Spare
@@ -436,7 +436,7 @@ mod _ {processor : Processor} (given : Premises processor) where
         × (slice.spare ≡ some (discarded part))
         × (slice.naps ≡ no_naps)
 
-    abbrev pub IsLiving : (stable : ℕ → Bool) → Task processor → Type 0
+    abbrev pub IsLiving : (stable : ℕ → Bol) → Task processor → Type 0
     IsLiving _ (ready registers) = IsReady registers
     IsLiving stable (executing start log) = IsExecuting stable start log
     IsLiving _ (in_kernel registers service phase) = elim phase [
@@ -481,7 +481,7 @@ mod _ {processor : Processor} (given : Premises processor) where
   IsLeaving absent = Unit
 
   pub data Behaves (id : ThreadId) (task : Task processor) (delay : Delay given.protocol.Rank)
-      (stable : ℕ → Bool) (slice : Slice processor) : Type 0 where
+      (stable : ℕ → Bol) (slice : Slice processor) : Type 0 where
     living : IsLiving id delay slice stable task → Behaves id task delay stable slice
     leaving : (value : Value)
         → ¬ (id ≡ 0)
@@ -500,7 +500,7 @@ mod _ {processor : Processor} (given : Premises processor) where
 
   pub record Core (now : Process processor) (tags : Tags)
       (delays : ThreadId → Delay given.protocol.Rank) (ghost : Ghost processor) : Type 0 where
-    pub books : Books now.task_count now.trace now.ledger ghost
+    pub boks : Boks now.task_count now.trace now.ledger ghost
     pub shared : given.Shared (whole_of (scene_of now tags) ghost)
     pub owes : Owes now.mapped now.leaving ghost.spares
     pub behaves :

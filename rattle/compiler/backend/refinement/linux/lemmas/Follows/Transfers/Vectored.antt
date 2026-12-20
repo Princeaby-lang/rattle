@@ -12,7 +12,7 @@ from Rattle.linux.specs.Lemmas.Follows.Scene use Scene, Sees, Setup, allocator_o
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Ask use knows_part, part_of, sent_args
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Gather use buffer_for, guards_sent, null_is_zero
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Grants use Suits
-from Rattle.linux.specs.Lemmas.Follows.Transfers.Listing use no_rooms
+from Rattle.linux.specs.Lemmas.Follows.Transfers.Listing use no_roms
 from Rattle.linux.specs.Lemmas.Follows.Transfers.Lists use
     HasPages, IsListCall, ListCall, ShowsList, has_no_bad_pointer, invokes_with_list, list_caller,
     list_row, list_words, others_fault
@@ -29,8 +29,8 @@ from Rattle.linux.specs.Lemmas.Reports use shows_report, shows_whole
 from Rattle.linux.specs.Observe use as_number
 from Rattle.x86_processor.specs.Instruction use Registers
 from RattleLanguage.Bytes use Range
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLinux.Proofs use Vectored, call_table, vectored_row
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLinux.Profs use Vectored, call_table, vectored_row
 from RattleLinux.SystemCalls use linux_calls, report
 from RattleLinux.Vectored use Position, at_cursor, at_offset, sizes_in, vectored, with_flags
 from RattleLists.Cases use by_test
@@ -58,9 +58,9 @@ from X86User.Linux.State use Scope-alone, State
 from X86User.Linux.Syscalls use doSyscall
 from X86User.Machine.Interface use U64
 use X86User.Machine.KernelProg
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
 from native.List use length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl, subst, subst⁻¹, ◌≡◌
@@ -77,7 +77,7 @@ mod _ (word : ℕ → U64) where
   abbrev option_args : Vectored → List Marshalled
   option_args call = map Marshalled-value (option_words call.1)
 
-  abbrev model_if : Vectored → (is_report : Bool) → ListCall
+  abbrev model_if : Vectored → (is_report : Bol) → ListCall
   model_if call is_report = record {
     call = list_call call;
     name = (vectored_row call).name;
@@ -99,10 +99,10 @@ mod _ (word : ℕ → U64) where
   abbrev in_model : Vectored → ListCall
   in_model call = model_if call (reports call λ i. toNat (word i))
 
-  abbrev IsNamed : (fills : Bool) → ListCall → Type 0
+  abbrev IsNamed : (fills : Bol) → ListCall → Type 0
   IsNamed fills it =
       (linux_calls it.extras.name ≡ some it.meaning)
-      × ((arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bool)
+      × ((arguments : List ℕ) (sent : List (List ℕ)) (words : List U64) (allowed : U64 → Bol)
             (args : List Marshalled)
           → Suits (record { name = it.extras.name; arguments = arguments; sent = sent }) words
               allowed args it.fds)
@@ -129,7 +129,7 @@ mod _ (word : ℕ → U64) where
                 ≡ sizes_of parts)
           → IsNamed it.0 (in_model it)
       by_its_kind (false, with_flags) last =
-          let IsNamedIf = λ (test : Bool). IsNamed false (model_if (false, with_flags) test) in
+          let IsNamedIf = λ (test : Bol). IsNamed false (model_if (false, with_flags) test) in
           by_test (reports (false, with_flags) λ i. toNat (word i))
             (λ does. subst⁻¹ IsNamedIf does (refl, λ _ _ _ _ _. (refl, λ _. refl),
               λ parts sent.
@@ -164,7 +164,7 @@ mod _ (word : ℕ → U64) where
         × ((kernel : State) → others_fault word it kernel ≡ false)
         × (mapM (marshalArg (list_words word it)) (List.zip it.params it.words)
             ≡ KernelProg.pure (option_args call))
-  unfolding x86_user-specs-Proofs-Unfold-all call_table
+  unfolding x86_user-specs-Profs-Unfold-all call_table
   by_computing _ (true, at_cursor) has_options is_named =
       (record {
         has_name = λ _. refl;
@@ -177,7 +177,7 @@ mod _ (word : ℕ → U64) where
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
-        rooms = no_rooms;
+        roms = no_roms;
       },
         refl, refl, λ _. refl, refl)
   by_computing _ (false, at_cursor) has_options is_named =
@@ -192,7 +192,7 @@ mod _ (word : ℕ → U64) where
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
-        rooms = no_rooms;
+        roms = no_roms;
       },
         refl, refl, λ _. refl, refl)
   by_computing _ _ has_options is_named =
@@ -207,7 +207,7 @@ mod _ (word : ℕ → U64) where
         has_options = has_options;
         has_sent = refl;
         is_ordinary = refl;
-        rooms = no_rooms;
+        roms = no_roms;
       },
         refl, refl, λ _. refl, refl)
 
@@ -251,7 +251,7 @@ mod _ (word : ℕ → U64) where
               (holding (sent_from old caller.wants)) calm (part_of caller.wants.filled old) []
               now.process.trace now.events
               (λ is_own. then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
-              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mood
+              sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger sees.knows.mod
               (knows_part caller.wants.filled old) λ _ _ holds. holds,
             invokes_with_list word it setup slot id registers call.0 old is_valid pages
               sees.scene.plain.9.0 (λ _ pins next. wp_same _ marshals (wp_pure (next _ pins row)))

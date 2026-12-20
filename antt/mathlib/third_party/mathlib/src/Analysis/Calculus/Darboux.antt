@@ -6,7 +6,7 @@
 -- # Darboux's theorem
 --
 -- In this file we prove that the derivative of a differentiable function on an interval takes all
--- intermediate values. The proof is based on the
+-- intermediate values. The prof is based on the
 -- [Wikipedia](https://en.wikipedia.org/wiki/Darboux%27s_theorem_(analysis)) page about this
 -- theorem.
 
@@ -68,7 +68,7 @@ mod LinearMap where
   unfoldable pub from mathlib.LinearAlgebra.Span.Basic.LinearMap use to_span_singleton
 pub mod OrdConnected where
   pub from mathlib.Analysis.Convex.Basic.OrdConnected use convex
-  pub from mathlib.Order.Interval.Set.OrdConnected.OrdConnected use of_Ioo, out
+  pub from mathlib.Order.Interval.Set.OrdConnected.OrdConnected use of_Io, out
 
 mod Set where
   pub from mathlib.Data.Set.Operations.Set use mem-image_of_mem
@@ -76,10 +76,10 @@ mod Set where
   pub from mathlib.Order.Interval.Set.Defs.Set use mem-Icc
   pub from mathlib.Order.Interval.Set.OrdConnected.Set use ord_connected_icc
   unfoldable pub from mathlib.Data.Set.Defs.Set use Subsetᵖ, Unwrapᵖ, image
-  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Ioo
+  unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Icc, Io
 
-  pub mod Ioo where
-    pub from mathlib.Order.Interval.Set.Basic.Set.Ioo use subset-Icc_self
+  pub mod Io where
+    pub from mathlib.Order.Interval.Set.Basic.Set.Io use subset-Icc_self
 
   pub mod Nonempty where
     pub from mathlib.Order.Interval.Set.Basic.Set.Nonempty use icc
@@ -94,9 +94,9 @@ pub exists_HasDerivWithinAt-eq_of_gt_of_lt :
     {a b : ℝ} {f f' : ℝ → ℝ} (hab : a ≤ b)
     (hf : (x : ℝ) → x ∈ Set.Icc a b → HasDerivWithinAt f (f' x) (Set.Icc a b) x) {m : ℝ}
     (hma : f' a < m) (hmb : m < f' b)
-    → m ∈ f' '' Set.Ioo a b
+    → m ∈ f' '' Set.Io a b
 unfolding ContinuousLinearMap.to_span_singleton DFunLike.coe HasDerivAtFilterᵖ HasDerivWithinAtᵖ
-    HasFDerivWithinAtᵖ LinearMap.smul_right LinearMap.to_span_singleton Set Set.Icc Set.Ioo
+    HasFDerivWithinAtᵖ LinearMap.smul_right LinearMap.to_span_singleton Set Set.Icc Set.Io
     Set.image ◌∈ᵖ◌
 exists_HasDerivWithinAt-eq_of_gt_of_lt {a} {b} {f} {f'} hab hf {m} hma hmb = go λ x hx.
     rw (mul-one m) at
@@ -104,7 +104,7 @@ exists_HasDerivWithinAt-eq_of_gt_of_lt {a} {b} {f} {f'} hab hf {m} hma hmb = go 
   where
     go : {g : ℝ → ℝ}
         → ((x : ℝ) → x ∈ Set.Icc a b → HasDerivWithinAt g (f' x - m) (Set.Icc a b) x)
-        → m ∈ f' '' Set.Ioo a b
+        → m ∈ f' '' Set.Io a b
     go {g} hg =
         or_elim (eq-or-lt_of_le hab) (λ e. absurd (lt_asymm hma (rw (← e) at hmb)))
           λ hab'.
@@ -112,7 +112,7 @@ exists_HasDerivWithinAt-eq_of_gt_of_lt {a} {b} {f} {f'} hab hf {m} hma hmb = go 
               (IsCompact.exists_IsMinOn IsCompact.icc (Set.Nonempty.icc.1 hab)
                 (ContinuousOn.fold λ x hx. HasDerivWithinAt.continuous_within_at (hg x hx)))
               λ c (cmem, hc).
-                let cm : c ∈ Set.Ioo a b =
+                let cm : c ∈ Set.Io a b =
                   or_elim (eq-or-lt_of_le (cmem ⬝₀))
                     (λ e. absurd (
                       not-le_of_gt hma (
@@ -154,13 +154,13 @@ pub exists_HasDerivWithinAt-eq_of_lt_of_gt :
     {a b : ℝ} {f f' : ℝ → ℝ} (hab : a ≤ b)
     (hf : (x : ℝ) → x ∈ Set.Icc a b → HasDerivWithinAt f (f' x) (Set.Icc a b) x) {m : ℝ}
     (hma : m < f' a) (hmb : f' b < m)
-    → m ∈ f' '' Set.Ioo a b
+    → m ∈ f' '' Set.Io a b
 unfolding Set.Unwrapᵖ Set.image ◌∈ᵖ◌
 exists_HasDerivWithinAt-eq_of_lt_of_gt {a} {b} {f'} hab hf {m} hma hmb =
     let r =
       exists_HasDerivWithinAt-eq_of_gt_of_lt hab (λ x hx. HasDerivWithinAt.neg (hf x hx))
         (neg-lt-neg hma) (neg-lt-neg hmb) in
-    let e : ∃ λ (c : ℝ). El (c ∈ᵖ Set.Ioo a b) × (- f' c ≡ - m) = dec r in
+    let e : ∃ λ (c : ℝ). El (c ∈ᵖ Set.Io a b) × (- f' c ≡ - m) = dec r in
     obtain e λ c hc. in_ex c (in_and hc.0 (in_eq (Injective.unfold neg-Injective _ _ hc.1)))
 
 pub mod OrdConnected where
@@ -170,8 +170,8 @@ pub mod OrdConnected where
       {f f' : ℝ → ℝ} {s : Set ℝ} (hs : OrdConnected s)
       (hf : (x : ℝ) → x ∈ s → HasDerivWithinAt f (f' x) s x)
       → OrdConnected (f' '' s)
-  unfolding Set Set.Ioo Set.image ◌∈ᵖ◌ ◌≤ᵖ◌
-  image-HasDerivWithinAt {f'} {s} hs hf = of_Ioo λ x a.
+  unfolding Set Set.Io Set.image ◌∈ᵖ◌ ◌≤ᵖ◌
+  image-HasDerivWithinAt {f'} {s} hs hf = of_Io λ x a.
       obtain {P = λ a. a ∈ s × f' a ≡ x} (dec a) λ a (ha, right). rw (← right) λ y a''.
         obtain {P = λ b. b ∈ s × f' b ≡ y} (dec a'') λ b (hb, right'). rw (← right') λ _. dec (
           Set.Subset.fold λ m a₃.
@@ -179,7 +179,7 @@ pub mod OrdConnected where
             or_elim (le_total a b)
               (λ hab.
                 let this = out hs ha hb in
-                obtain {P = λ c. c ∈ Set.Ioo a b × f' c ≡ m}
+                obtain {P = λ c. c ∈ Set.Io a b × f' c ≡ m}
                   (dec (
                     exists_HasDerivWithinAt-eq_of_gt_of_lt hab
                       (λ x hx. HasDerivWithinAt.mono (hf x (Set.Subset.unfold this x hx)) this)
@@ -188,11 +188,11 @@ pub mod OrdConnected where
                     in_ex c (
                       in_and
                         (Set.Subset.unfold this c
-                          (Set.Subset.unfold Set.Ioo.subset-Icc_self c cmem))
+                          (Set.Subset.unfold Set.Io.subset-Icc_self c cmem))
                         (in_eq hc))))
               λ hab.
                 let this = out hs hb ha in
-                obtain {P = λ c. c ∈ Set.Ioo b a × f' c ≡ m}
+                obtain {P = λ c. c ∈ Set.Io b a × f' c ≡ m}
                   (dec (
                     exists_HasDerivWithinAt-eq_of_lt_of_gt hab
                       (λ x hx. HasDerivWithinAt.mono (hf x (Set.Subset.unfold this x hx)) this)
@@ -201,7 +201,7 @@ pub mod OrdConnected where
                     in_ex c (
                       in_and
                         (Set.Subset.unfold this c
-                          (Set.Subset.unfold Set.Ioo.subset-Icc_self c cmem))
+                          (Set.Subset.unfold Set.Io.subset-Icc_self c cmem))
                         (in_eq hc))))
 
   mod _ {f : ℝ → ℝ} {s : Set ℝ} (hs : OrdConnected s) where

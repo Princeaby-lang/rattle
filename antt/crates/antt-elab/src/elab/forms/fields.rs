@@ -23,16 +23,16 @@ impl Worded for Shut {
 }
 
 antt_elab::shaped! {
-/// What a walk over the fields of records could not look into. A clause of a tactic's finding: it says nothing where there is nothing to say.
-pub struct NotLookedInto {
+/// What a walk over the fields of records could not lok into. A clause of a tactic's finding: it says nothing where there is nothing to say.
+pub struct NotLokedInto {
     /// the bound for which the walk left fields out, if it met one
     pub bound: Option<CutAt>,
-    /// the first field that was not entered because its type is a record with a type in it, or one of too many above `Type 0`
+    /// the first field that was not entered because its type is a record with a type in it, or one of to many above `Type 0`
     pub above_type_0: Option<ShownTerm>,
-    /// The first few abstract definitions of which the type of a root or of a field is a call where the tactic's call stands: such a type may hide a record.
+    /// The first few abstract definitions of which the type of a rot or of a field is a call where the tactic's call stands: such a type may hide a record.
     pub sealed: Vec<NamedItem>,
     /// there are more such definitions than those. (No word says so.)
-    pub and_more_sealed: bool,
+    pub and_more_sealed: bol,
 }
 }
 
@@ -46,12 +46,12 @@ pub enum CutAt {
         /// the first record that this bound kept the walk from entering
         first_not_entered: Option<ShownTerm>,
     },
-    /// to see which fields are records took more steps of computing than so many
+    /// to see which fields are records tok more steps of computing than so many
     Steps { most: u64 },
 }
 }
 
-impl NotLookedInto {
+impl NotLokedInto {
     /// Its sentences, at most four, with `before` in front of each and `after` behind it: a sentence here has no space before it and no full stop after it. So a finding in which
     /// any sentence may be the last can open each with a full stop, and end in none.
     pub(crate) fn say(&self, to: &mut Wording, before: &'static str, after: &'static str) {
@@ -63,7 +63,7 @@ impl NotLookedInto {
                 first_not_entered,
             }) => {
                 to.words(before)
-                    .words("It did not look at every field: it enters at most ")
+                    .words("It did not lok at every field: it enters at most ")
                     .number(u64::from(*most))
                     .words(" records that have a field, at most ")
                     .number(u64::from(*deep))
@@ -79,7 +79,7 @@ impl NotLookedInto {
             }
             Some(CutAt::Steps { most }) => {
                 to.words(before)
-                    .words("It did not look at every field: to see which of them are records took more than ")
+                    .words("It did not lok at every field: to see which of them are records tok more than ")
                     .number(*most)
                     .words(" steps of computing")
                     .words(after);
@@ -96,7 +96,7 @@ impl NotLookedInto {
         }
         if !self.sealed.is_empty() {
             to.words(before)
-                .words("It could not look into what is stated by ")
+                .words("It could not lok into what is stated by ")
                 .list(&self.sealed, ", ", |to, name| {
                     to.words("`").name(name).words("`");
                 })
@@ -109,7 +109,7 @@ impl NotLookedInto {
     }
 }
 
-impl Worded for NotLookedInto {
+impl Worded for NotLokedInto {
     fn word(&self, to: &mut Wording) {
         self.say(to, " ", ".");
     }

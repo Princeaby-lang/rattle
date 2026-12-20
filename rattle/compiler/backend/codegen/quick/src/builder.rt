@@ -9,7 +9,7 @@
 ghost { from Rattle.flat.specs.Adding use Has };
 ghost {
   from Rattle.flat.specs.Internal.Existing use
-    GivesExisting, IsIndexed, LabelExists, MayAdd, RoomsAreNested, ScopeExists, StaysIndexed,
+    GivesExisting, IsIndexed, LabelExists, MayAdd, RomsAreNested, ScopeExists, StaysIndexed,
     ValueExists, VariableExists
 };
 ghost {
@@ -27,8 +27,8 @@ ghost {
 ghost { from Rattle.flat.specs.Internal.Shape use has_label };
 ghost {
   from Rattle.flat.specs.Open use
-    AddsLabel, AddsObject, AddsSymbol, AddsVariable, Aims, BindsHere, EndsLoop, Gets, IsAimedAt,
-    IsClear, IsSmall, Jumps, Pushes, Restarts, Sets, StartsLoop, Stops, count, unknown
+    AddsLabel, AddsObject, AddsSymbol, AddsVariable, Aims, BindsHere, EndsLop, Gets, IsAimedAt,
+    IsClear, IsSmall, Jumps, Pushes, Restarts, Sets, StartsLop, Stops, count, unknown
 };
 ghost { from Rattle.flat.specs.Parts use Branches };
 ghost { from Rattle.flat.specs.View use number_of, program_of };
@@ -46,11 +46,11 @@ use object::Symbol;
 #[derive(Clone, Copy)]
 pub struct Knowledge {
     pub value: Value,
-    /// It doesn't hold in a loop that starts after this.
+    /// It doesn't hold in a lop that starts after this.
     pub since: u32,
     /// The position of the variable's latest change.
     pub changed: u32,
-    pub is_float: bool,
+    pub is_float: bol,
     /// Its number among the variables that have a `Get`.
     pub number: u32,
 }
@@ -70,7 +70,7 @@ struct Change {
 
 #[derive(Clone, Copy)]
 pub struct Target {
-    /// The first jump to it, or a loop's own position.
+    /// The first jump to it, or a lop's own position.
     pub first: u32,
     pub jumps: u32,
 }
@@ -94,11 +94,11 @@ pub struct Builder {
     pub(crate) ops: Table<Op>,
     pub(crate) variables: Table<Knowledge>,
     pub(crate) targets: Table<Target>,
-    pub(crate) objects: Table<Room>,
+    pub(crate) objects: Table<Rom>,
     pub(crate) symbols: Table<Symbol>,
     pub(crate) read_count: u32,
-    pub(crate) latest_loop: u32,
-    pub is_reached: bool,
+    pub(crate) latest_lop: u32,
+    pub is_reached: bol,
     /// How many of the function's words come on the stack.
     pub stack_parameters: u32,
     /// The innermost object whose scope is open.
@@ -110,7 +110,7 @@ pub struct Builder {
 
 impl Builder {
     /// Whether the numbers fit. Operations and variables share the table of lives.
-    pub fn is_small(&self) -> bool
+    pub fn is_small(&self) -> bol
         ensures { IsTrue result → IsSmall self.now }
     {
         let most = self.ops.len().max(self.variables.len());
@@ -126,7 +126,7 @@ impl Builder {
             objects: Table::new(),
             symbols: Table::new(),
             read_count: 0,
-            latest_loop: 0,
+            latest_lop: 0,
             is_reached: true,
             stack_parameters: 0,
             scope: NONE,
@@ -154,7 +154,7 @@ impl Builder {
 
     /// Drops the operations, and keeps everything that they name.
     pub(crate) fn restart(&mut self)
-        requires { RoomsAreNested self.old.objects × ScopeExists self.old self.old.scope }
+        requires { RomsAreNested self.old.objects × ScopeExists self.old self.old.scope }
         ensures meaning { Restarts self.old self.new }
         ensures exists { IsIndexed self.new }
         ensures flows { Restarted self.new }
@@ -167,7 +167,7 @@ impl Builder {
         self.changes.clear();
         self.links.clear();
         self.read_count = 0;
-        self.latest_loop = 0;
+        self.latest_lop = 0;
         self.is_reached = true;
 
         self.forget_values();
@@ -253,7 +253,7 @@ impl Builder {
     }
 
     #[inline(always)]
-    pub fn variable(&mut self, is_float: bool) -> Variable
+    pub fn variable(&mut self, is_float: bol) -> Variable
         requires { IsIndexed self.old }
         ensures meaning { AddsVariable self.old self.new is_float result }
         ensures exists { StaysIndexed self.old self.new × VariableExists self.new result }
@@ -270,7 +270,7 @@ impl Builder {
         ensures exists { GivesExisting self.old self.new result }
         ensures flows { KeepsFlow self.old self.new }
     {
-        self.objects.push(Room {
+        self.objects.push(Rom {
             size,
             align,
             outer: self.scope,
@@ -300,7 +300,7 @@ impl Builder {
         ensures flows { KeepsFlow self.old self.new }
     {
         let known = self.known(variable);
-        if known.since > self.latest_loop {
+        if known.since > self.latest_lop {
             known.value
         } else {
             self.read(variable, false)
@@ -308,14 +308,14 @@ impl Builder {
     }
 
     /// `is_final` promises that no `Set` of the variable comes later.
-    pub(crate) fn read(&mut self, variable: Variable, is_final: bool) -> Value
+    pub(crate) fn read(&mut self, variable: Variable, is_final: bol) -> Value
         requires { IsIndexed self.old × VariableExists self.old variable }
         ensures meaning { Gets self.old self.new variable result is_final }
         ensures exists { GivesExisting self.old self.new result }
         ensures flows { KeepsFlow self.old self.new }
     {
         let known = self.known(variable);
-        if known.since > self.latest_loop {
+        if known.since > self.latest_lop {
             return known.value;
         }
         let op = Op {
@@ -344,7 +344,7 @@ impl Builder {
     }
 
     #[inline(always)]
-    pub fn set(&mut self, variable: Variable, value: Value, is_final: bool)
+    pub fn set(&mut self, variable: Variable, value: Value, is_final: bol)
         requires {
             IsIndexed self.old × VariableExists self.old variable × ValueExists self.old value
         }
@@ -366,7 +366,7 @@ impl Builder {
     }
 
     #[inline(always)]
-    fn learn(&mut self, variable: Variable, value: Value, is_final: bool)
+    fn learn(&mut self, variable: Variable, value: Value, is_final: bol)
         requires {
             IsIndexed self.old × VariableExists self.old variable × ValueExists self.old value
         }
@@ -398,9 +398,9 @@ impl Builder {
         );
     }
 
-    /// Goes back to what was known at a position. If runs from later on come here too, whatever
+    /// Goes back to what was known at a position. If runs from later on come here to, whatever
     /// they have changed is unknown instead.
-    fn rewind(&mut self, start: u32, position: u32, is_only_way: bool)
+    fn rewind(&mut self, start: u32, position: u32, is_only_way: bol)
         requires { IsIndexed self.old × IsFirstAfter self.old position start }
         ensures meaning { Rewinds self.old self.new position is_only_way }
         ensures exists { StaysIndexed self.old self.new }
@@ -437,10 +437,10 @@ impl Builder {
         self.changes.truncate(kept);
     }
 
-    /// The value came from the variable. To read it again is as good, and needs no register over
+    /// The value came from the variable. To read it again is as god, and needs no register over
     /// the code between.
     #[inline(always)]
-    fn was_read(&self, change: Change) -> bool
+    fn was_read(&self, change: Change) -> bol
         requires { IsIndexed self.now × ValueExists self.now change.value }
         ensures { result ≡ was_read self.now change }
     {
@@ -485,7 +485,7 @@ impl Builder {
     }
 
     #[inline(always)]
-    fn restore(&mut self, change: Change, still_holds: bool)
+    fn restore(&mut self, change: Change, still_holds: bol)
         requires {
             IsIndexed self.old
             × VariableExists self.old change.variable
@@ -546,7 +546,7 @@ impl Builder {
         }
     }
 
-    fn place_label(&mut self, label: Label, target: Target, is_only_way: bool)
+    fn place_label(&mut self, label: Label, target: Target, is_only_way: bol)
         requires { IsIndexed self.old × LabelExists self.old label }
         ensures meaning { PlacesLabel self.old self.new label target is_only_way }
         ensures reached { IsTrue self.new.is_reached }
@@ -559,27 +559,27 @@ impl Builder {
         self.is_reached = true;
     }
 
-    pub fn start_loop(&mut self, label: Label)
+    pub fn start_lop(&mut self, label: Label)
         requires { IsIndexed self.old × LabelExists self.old label }
-        ensures meaning { StartsLoop self.old self.new label }
+        ensures meaning { StartsLop self.old self.new label }
         ensures exists { StaysIndexed self.old self.new }
         ensures flows { Enters self.old self.new label }
     {
-        let first = self.push(marker(Kind::Loop, label, 0));
+        let first = self.push(marker(Kind::Lop, label, 0));
         let target = self.targets.item(label);
         self.targets.put(label, Target { first, ..target });
-        self.latest_loop = first;
+        self.latest_lop = first;
         self.is_reached = true;
     }
 
-    /// Comes after the loop's last jump.
-    pub fn end_loop(&mut self, label: Label)
+    /// Comes after the lop's last jump.
+    pub fn end_lop(&mut self, label: Label)
         requires { IsIndexed self.old × LabelExists self.old label }
-        ensures meaning { EndsLoop self.old self.new label }
+        ensures meaning { EndsLop self.old self.new label }
         ensures exists { StaysIndexed self.old self.new }
         ensures flows { Leaves self.old self.new label }
     {
-        self.push(marker(Kind::EndLoop, label, 0));
+        self.push(marker(Kind::EndLop, label, 0));
     }
 
     #[inline(always)]
@@ -657,7 +657,7 @@ impl Builder {
         }
     }
 
-    /// Ends a run, by a `Return`, an `Unreachable` or a call for good.
+    /// Ends a run, by a `Return`, an `Unreachable` or a call for god.
     pub fn stop(&mut self, op: Op)
         requires { IsIndexed self.old × MayAdd self.old op }
         ensures meaning { Stops self.old self.new op }
@@ -671,21 +671,21 @@ impl Builder {
 }
 
 #[inline(always)]
-fn is_jump(op: Op, label: Label) -> bool
+fn is_jump(op: Op, label: Label) -> bol
     ensures { IsTrue result → (op.kind ≡ Kind.Jump) × (op.c ≡ label) }
 {
     matches!(op.kind, Kind::Jump) && op.c == label
 }
 
 #[inline(always)]
-fn is_only_jump(target: Target, is_reached: bool) -> bool
+fn is_only_jump(target: Target, is_reached: bol) -> bol
     ensures { IsTrue result → (target.jumps ≡ 1) × (is_reached ≡ false) }
 {
     target.jumps == 1 && !is_reached
 }
 
 #[inline(always)]
-fn unknown(is_float: bool) -> Knowledge
+fn unknown(is_float: bol) -> Knowledge
     ensures { result ≡ unknown is_float }
 {
     Knowledge {

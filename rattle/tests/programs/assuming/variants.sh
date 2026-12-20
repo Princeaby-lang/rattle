@@ -9,7 +9,7 @@ check_assuming() {
 
     # A verdict with axioms refuses core's pointers to C functions, so it needs a slice of core.
     proving_step theorem core --sliced "$here/core/src/lib.rt" \
-        --contracts "$out/core.contracts" $(antt_files core/proofs --antt)
+        --contracts "$out/core.contracts" $(antt_files core/profs --antt)
     cp "$out/core.theorem" "$out/core.typing"
 
     edit $source 'second(7, 84)' 'second(8, 85)'
@@ -36,7 +36,7 @@ check_assuming() {
     local bytes='[176, 73, 203, 171, 174, 192, 127, 144, 10, 107, 102, 103, 58, 58, 115, 101, 118, 101, 110, 3, 1, 5, 104, 116, 111, 110, 115, 14, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 6, 1, 6, 1, 0, 0, 0, 1, 0, 170, 46, 109, 215, 95, 247, 240, 250]'
     edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [[u8; 55]; 1] = [$bytes]; fn main"
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _table = &TABLE_GFHMQBSADGUTGOD;'
-    proves assuming 'a static that looks like an export'
+    proves assuming 'a static that loks like an export'
 
     edit $source 'fn main' "static TABLE_GFHMQBSADGUTGOD: [u8; 55] = $bytes; fn main"
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let _table = &TABLE_GFHMQBSADGUTGOD;'
@@ -56,7 +56,7 @@ check_assuming() {
     verdict_options=("${image[@]}" --axiom assuming --axiom numbers)
     edit $source 'fn main' 'unsafe extern "C" { #[total] safe fn bzero(to: &mut fn() -> u8, n: usize); } fn seven() -> u8 { 7 } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let mut f: fn() -> u8 = seven; bzero(&mut f, 0);'
-    fails assuming 'an import that takes a function pointer' 'a proof would pick'
+    fails assuming 'an import that takes a function pointer' 'a prof would pick'
 
     edit $source 'fn main' '#[repr(C)] struct Odd { it: u32, ghost is_odd: { it % 2 ≡ 1 } } unsafe extern "C" { #[total] safe fn getpid() -> Odd; } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); let Odd { it: _it } = getpid();'
@@ -74,7 +74,7 @@ check_assuming() {
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); bzero(&mut (1,), 1);'
     fails assuming 'an import that borrows a tuple' "whose layout C doesn't know"
 
-    edit $source 'fn main' 'unsafe extern "C" { #[total] safe fn bzero(to: &mut Option<bool>, n: usize); } fn main'
+    edit $source 'fn main' 'unsafe extern "C" { #[total] safe fn bzero(to: &mut Option<bol>, n: usize); } fn main'
     edit $source 'exchange(&mut x, &mut y);' 'exchange(&mut x, &mut y); bzero(&mut Some(true), 1);'
     fails assuming 'an import that borrows an option' "whose layout C doesn't know"
 
@@ -109,7 +109,7 @@ check_assuming() {
     proves assuming "an import of a constant under its name"
 
     edit $source 'ensures { result ≡ x % 256' 'requires { (_x : ℕ) → ⊤ } ensures { result ≡ x % 256'
-    fails assuming 'a name that looks like a parameter' 'only looks like'
+    fails assuming 'a name that loks like a parameter' 'only loks like'
 
     edit $source 'ensures { result ≡ x % 256' 'requires { (lеngth : ℕ) → ⊤ } ensures { result ≡ x % 256'
     fails assuming 'a name in two alphabets' 'mixes alphabets'

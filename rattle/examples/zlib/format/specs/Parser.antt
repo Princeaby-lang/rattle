@@ -4,26 +4,26 @@
 -- Reading from the front of a list of bits or of bytes.
 
 from Prim.Native.Nat use suc, zero, ℕ
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 
 infix 40 ◌==◌
-abbrev pub ◌==◌ : ℕ → ℕ → Bool
+abbrev pub ◌==◌ : ℕ → ℕ → Bol
 ◌==◌ = eqb
 
 infix 40 ◌<?◌
-abbrev pub ◌<?◌ : ℕ → ℕ → Bool
+abbrev pub ◌<?◌ : ℕ → ℕ → Bol
 ◌<?◌ = ltb
 
 infix 40 ◌≤?◌
-abbrev pub ◌≤?◌ : ℕ → ℕ → Bool
+abbrev pub ◌≤?◌ : ℕ → ℕ → Bol
 ◌≤?◌ = leb
 
 infixr 5 if◌then◌else◌
-unfoldable pub if◌then◌else◌ {ℓ} : {X : Type ℓ} → Bool → X → X → X
+unfoldable pub if◌then◌else◌ {ℓ} : {X : Type ℓ} → Bol → X → X → X
 if true then x else y = x
 if false then x else y = y
 
@@ -75,7 +75,7 @@ next (x ∷ rest) = some (x, rest)
 abbrev pub peek : Parser (List ℕ)
 peek input = some (input, input)
 
-abbrev pub require : Bool → Parser Unit
+abbrev pub require : Bol → Parser Unit
 require holds = if holds then pure tt else fail
 
 unfoldable pub times : {A : Type 0} → ℕ → Parser A → Parser (List A)
@@ -89,7 +89,7 @@ unfoldable pub expect : List ℕ → Parser Unit
 expect [] = pure tt
 expect (x ∷ xs) = do found ← next; require (found == x); expect xs
 
--- ---- loops
+-- ---- lops
 
 pub data Turn (S : Type 0) : Type 0 where
   again : S → Turn S
@@ -102,5 +102,5 @@ mod _ {S : Type 0} (step : S → Parser (Turn S)) where
   at_most (suc turns) (again s) = step s >>= at_most turns
 
   -- Steps until one is done. Each step takes some input, so the bound on the turns is never met.
-  abbrev pub loop : S → Parser S
-  loop s input = at_most (suc (length input)) (again s) input
+  abbrev pub lop : S → Parser S
+  lop s input = at_most (suc (length input)) (again s) input

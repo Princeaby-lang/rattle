@@ -67,7 +67,7 @@ const WHEN_SET: &[(&str, &str, u64, u64)] = &[
     ),
     ("ABodyOfSixtyFourNodesIsNoCliff", "t", 448, 491),
     ("ABodyOfSixtyFiveNodesIsNoCliff", "t", 448, 491),
-    ("AHeadBehindAWrapperIsNotMetTooSoon", "t", 559, 605),
+    ("AHeadBehindAWrapperIsNotMetToSon", "t", 559, 605),
     ("TheSideThatNeedNotUnfoldStaysFolded", "t", 228, 227),
     ("UsesFun3", "t", 427, 470),
 ];
@@ -89,7 +89,7 @@ fn the_texts_written_against_other_rules_stay_cheap() {
     }
     assert!(
         dear.is_empty(),
-        "these declarations are no longer admitted within twice the steps that they took when set \
+        "these declarations are no longer admitted within twice the steps that they tok when set \
          (fixtures/surface/libraries/unfolding/README.md says what each text guards):\n{}",
         dear.join("\n")
     );

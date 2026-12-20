@@ -9,12 +9,12 @@ from Rattle.flat_ir.specs.Program use op_at
 from Rattle.flat_rules.specs.Lemmas.Reading.Aiming use IsAimed, lent_elsewhere, locates_alike
 from Rattle.flat_rules.specs.Lemmas.Reading.Keeping use IsLow
 from Rattle.flat_rules.specs.Lemmas.Reading.Lasting use
-    IsLentFrom, aside_is_own, in_block, in_caller, in_room, in_shadow, in_temporary, lasting_is_own,
-    lent_from, room_has
+    IsLentFrom, aside_is_own, in_block, in_caller, in_rom, in_shadow, in_temporary, lasting_is_own,
+    lent_from, rom_has
 from Rattle.flat_rules.specs.Lemmas.Reading.Moving use IsReady
 from Rattle.flat_rules.specs.Lemmas.Reading.Obeying use settled_after_write
 from Rattle.flat_rules.specs.Lemmas.Reading.Objects use
-    Has, kept_is_aside, lasting_is_clear, own_may_put, real_is_shown, room_address, share_nothing,
+    Has, kept_is_aside, lasting_is_clear, own_may_put, real_is_shown, rom_address, share_nothing,
     shown_is_low
 from Rattle.flat_rules.specs.Lemmas.Reading.Showing use
     Avoids, IsSpared, agrees_after_moves, has_after_moves
@@ -36,15 +36,15 @@ from Rattle.o3_tracking.specs.Shared.Loans use AreApartFrom, Loan, Loans, buffer
 from Rattle.wide_run.specs.Run use Bytes
 from RattleDenotation.Context use has_type
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Syntax use Local, Place, Ty, local_types
 from RattleLanguage.Value use Value, uninit
 from RattleLemmas.Memory use can_read
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some, some-injective
@@ -146,7 +146,7 @@ mod _ (it : Run) where
     lent_is_read _ address low (in_temporary object (kept, _) has) =
         own_is_read address
           (aside_is_own it valid settled object address (kept_is_aside it object kept) has low)
-    lent_is_read _ address low (in_room object _ (_, _, lasts) has) =
+    lent_is_read _ address low (in_rom object _ (_, _, lasts) has) =
         own_is_read address (lasting_is_own it valid settled object address lasts has low)
 
     mod _ (regs : Regs) (bytes : Bytes) (has : HasLocals it known now regs bytes) where
@@ -160,15 +160,15 @@ mod _ (it : Run) where
               (known.images local)
       stores_local local value (memory pointer) found is_home =
           let (address, (mark, points, kept)) = has.values local value _ found is_home in
-          let room = settled.rest.is_placed.rooms local pointer is_home in
+          let rom = settled.rest.is_placed.roms local pointer is_home in
           let same =
-            room_address it valid local pointer now regs bytes mark address room has.has_base
+            rom_address it valid local pointer now regs bytes mark address rom has.has_base
               points in
           (address, (mark, points,
             with_right now regs bytes address _ _ mark
               (λ low i inside. own_is_read (address + i) (
-                lasting_is_own it valid settled _ _ room.lasts
-                  (rw same (room_has it valid settled local pointer i is_home inside))
+                lasting_is_own it valid settled _ _ rom.lasts
+                  (rw same (rom_has it valid settled local pointer i is_home inside))
                   (omega only (low (omega only inside), inside))))
               kept))
       stores_local local value (scalar form at) found is_home =
@@ -179,7 +179,7 @@ mod _ (it : Run) where
           has.values local value (words at) found is_home
       stores_local local value blank found is_home = has.values local value blank found is_home
 
-      pub stores_in_room : (local : Local) (value : Value) (place : Datum) (pointer : ℕ)
+      pub stores_in_rom : (local : Local) (value : Value) (place : Datum) (pointer : ℕ)
           → known.locals local ≡ some value
           → it.home local ≡ stored place
           → ((own : ℕ) → place ≡ memory own → own ≡ pointer)
@@ -189,20 +189,20 @@ mod _ (it : Run) where
               (start_of it (op_at it.program pointer).c)
               (size_of it local)
               (known.images local)
-      stores_in_room local value (memory own) _ found is_home same =
+      stores_in_rom local value (memory own) _ found is_home same =
           let (address, (mark, points, kept)) = stores_local local value _ found is_home in
-          let room = settled.rest.is_placed.rooms local own is_home in
+          let rom = settled.rest.is_placed.roms local own is_home in
           rw (← same own refl,
-              ← room_address it valid local own now regs bytes mark address room has.has_base
+              ← rom_address it valid local own now regs bytes mark address rom has.has_base
                 points)
             (mark, points, kept)
-      stores_in_room local value (scalar form at) _ found is_home _ =
+      stores_in_rom local value (scalar form at) _ found is_home _ =
           (stores_local local value (scalar form at) found is_home).1
-      stores_in_room local value (vector at) _ found is_home _ =
+      stores_in_rom local value (vector at) _ found is_home _ =
           (stores_local local value (vector at) found is_home).1
-      stores_in_room local value (words at) _ found is_home _ =
+      stores_in_rom local value (words at) _ found is_home _ =
           (stores_local local value (words at) found is_home).1
-      stores_in_room local value blank _ found is_home _ =
+      stores_in_rom local value blank _ found is_home _ =
           (stores_local local value blank found is_home).1
 
       pub holds_lent : (loan : Loan) (place : Datum)
@@ -246,7 +246,7 @@ mod _ (it : Run) where
           → IsOwn (this it) now address
       home_is_own address low (pointer, is_home, has) =
           lasting_is_own it valid settled _ address
-            (settled.rest.is_placed.rooms target pointer is_home).lasts has (omega only low)
+            (settled.rest.is_placed.roms target pointer is_home).lasts has (omega only low)
 
       pub avoids_others :
           AreApartFrom known.loans target
@@ -263,31 +263,31 @@ mod _ (it : Run) where
             variables = λ local value at found used mine.
                 grind_qf only
                   (is_other local value found, placed.variables_differ local target at used mine);
-            rooms = λ local value pointer address (found, is_home) has.
+            roms = λ local value pointer address (found, is_home) has.
                 spared_outside address λ own is_own.
-                  let room = placed.rooms local pointer is_home in
+                  let rom = placed.roms local pointer is_home in
                   share_nothing it valid _ _ address
                     (inr (
-                      inl (room.lasts,
+                      inl (rom.lasts,
                         λ same.
                           let equal = some-injective local target (
-                            sym room.is_owned
+                            sym rom.is_owned
                             ∙ ap it.owner same
-                            ∙ (placed.rooms target own is_own).is_owned) in
+                            ∙ (placed.roms target own is_own).is_owned) in
                           grind_qf only (equal, is_other local value found))))
                     has;
             lent = λ loan pointer i is_lent inside.
                 let address = known.lent_at loan.local + i in
                 spared_outside address λ own is_own has.
-                  let room = placed.rooms target own is_own in
+                  let rom = placed.roms target own is_own in
                   elim (lent_from it known now loan pointer i settled is_lent inside) [
                     | in_block _ taken ↦
                         let low = (valid.is_mapped address (grind_qf only taken.0)).1 in
                         grind_qf only (taken.0,
-                          (lasting_is_own it valid settled _ address room.lasts has
+                          (lasting_is_own it valid settled _ address rom.lasts has
                             (omega only low)).is_hidden)
                     | in_shadow id part slot place ↦
-                        lasting_is_clear it valid settled _ room.lasts id part address slot.1
+                        lasting_is_clear it valid settled _ rom.lasts id part address slot.1
                           place.1 has
                     | in_caller above own_byte ↦
                         let low = (valid.is_mapped address (grind_qf only own_byte.0)).1 in
@@ -296,22 +296,22 @@ mod _ (it : Run) where
                             (real_is_shown it _ address has (omega only low)))
                     | in_temporary object lasts held ↦
                         share_nothing it valid _ object address
-                          (inr (inl (room.lasts, λ same. cc only (room.is_owned, lasts.1, same))))
+                          (inr (inl (rom.lasts, λ same. cc only (rom.is_owned, lasts.1, same))))
                           has held
-                    | in_room object lender lies held ↦
+                    | in_rom object lender lies held ↦
                         share_nothing it valid _ object address
                           (inr (
-                            inl (room.lasts,
+                            inl (rom.lasts,
                               λ same.
                                 let equal =
                                   some-injective lender target
-                                    (sym lies.1 ∙ ap it.owner (sym same) ∙ room.is_owned) in
+                                    (sym lies.1 ∙ ap it.owner (sym same) ∙ rom.is_owned) in
                                 (apart loan is_lent.0).1 (lies.0 ∙ ap buffer equal))))
                           has held
                   ];
             slots = λ id part address is_slot inside.
                 (spared_outside address λ own is_own.
-                  lasting_is_clear it valid settled _ (placed.rooms target own is_own).lasts id part
+                  lasting_is_clear it valid settled _ (placed.roms target own is_own).lasts id part
                     address is_slot inside).1;
           }
 

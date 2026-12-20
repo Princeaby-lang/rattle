@@ -9,7 +9,7 @@ from Rattle.lanes_theory.specs.Lane use lane, per, result, units
 from Rattle.lanes_theory.specs.Lemmas.Bits use
     Each-and, Each-or, Each-xor, blend, is_false, is_true, lane_and, lane_and_not, lane_ones,
     lane_or, lane_xor, negative, not_is_xor, signed_top
-from Rattle.lanes_theory.specs.Lemmas.Choosing use lane-Choose
+from Rattle.lanes_theory.specs.Lemmas.Chosing use lane-Chose
 from Rattle.lanes_theory.specs.Lemmas.Each use
     lane-Each, lane-sar, lane-shl, lane-shr, lane_test, word_each
 from Rattle.lanes_theory.specs.Lemmas.Moving use lane-zero
@@ -37,20 +37,20 @@ from Rattle.to_mid.specs.Internal.Words.Ways use
 from Rattle.to_mid.specs.Lemmas.Moving.Values use byte_of_slice, sliced
 from Rattle.to_mid.types use builder-Builder as Builder, value-Value as Value
 from Rattle.wide_run.specs.Run use Floats
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLemmas.Lanes use ones_if
-from RattleLemmas.Proofs.Bits.Masks use bit_or_shifted
-from RattleLemmas.Proofs.Tests use Passes-leb, Passes-not-leb
-from RattleLemmas.Proofs.Widths use to_ℤ-pos, two-pow-bits
+from RattleLemmas.Profs.Bits.Masks use bit_or_shifted
+from RattleLemmas.Profs.Tests use Passes-leb, Passes-not-leb
+from RattleLemmas.Profs.Widths use to_ℤ-pos, two-pow-bits
 from RattleLemmas.Widths use bits, sign_place, w64
 from RattleLemmas.Words use shift_right, shift_right_signed, sign_bit, truncate
 from RattleLists.Elements use front_or_end
 from native.Bits use bit_and-two-pow-sub-one, bit_xor-zero, two-pow-le-two-pow, two-pow-pos
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Decide use dec_lt
 from native.List use length, length-append
 from native.Nat use add-mul, div-le_self, le-mul_of_pos_right, mod-eq_of_lt, mod-lt, mul_comm
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -70,7 +70,7 @@ pub lanewise : (φ : Floats) (op : LaneOp) (w : Width) (a b i : ℕ)
     → lane w (result φ op w a b) i ≡ on_lane op w (lane w a i) (lane w b i)
 lanewise φ (LaneOp.Each op) w a b i _ = lane-Each φ op w a b i
 lanewise φ (LaneOp.Test test) w a b i _ = lane_test φ test w a b i
-lanewise φ (LaneOp.Choose test) w a b i _ = lane-Choose φ test w a b i
+lanewise φ (LaneOp.Chose test) w a b i _ = lane-Chose φ test w a b i
 lanewise φ (LaneOp.Vector VectorOp.AddClamped) w a b i _ = lane-AddClamped φ w a b i
 lanewise φ (LaneOp.Vector VectorOp.SubClamped) w a b i _ = lane-SubClamped φ w a b i
 lanewise φ (LaneOp.Vector VectorOp.AddClampedSigned) w a b i _ = lane-AddClampedSigned φ w a b i
@@ -343,15 +343,15 @@ mod _ (world : World) (regs : Regs) (old : Builder) (w : Width) (total : ℕ) (l
       } in
       let more = λ (k : ℕ). cond (eqb k (length parts)) word (words k) in
       let last : more (length parts) ≡ word = grind_qf only in
-      let sooner : (k : ℕ) → k < length parts → more k ≡ words k = λ _ below. grind_qf only below in
+      let soner : (k : ℕ) → k < length parts → more k ≡ words k = λ _ below. grind_qf only below in
       (more,
         λ index it found. elim (front_or_end parts part index found) [
           | inl was ↦
-              rw (sooner index (index_in_bounds parts index it was)) (are_parts index it was)
+              rw (soner index (index_in_bounds parts index it was)) (are_parts index it was)
           | inr (is_last, same) ↦ rw (is_last, ← same, last) own
         ],
         λ index below. elim (dec_lt index (length parts)) [
-          | yes early ↦ rw (sooner index early) (are_words index early)
+          | yes early ↦ rw (soner index early) (are_words index early)
           | no late ↦
               let is_last : index ≡ length parts =
                 omega only (below, late, length-append parts [ part ]) in
@@ -448,7 +448,7 @@ tops_of_word φ w total lanes a whole (small, each) =
 pub record Next (w : Width) (total index size amount : ℕ) : Type 0 where
   pub fills : total * bytes_in w % 8 ≡ 0
   pub within : index + 2 ≤ size / 8
-  pub room : index * per w + (per w + per w) ≤ total
+  pub rom : index * per w + (per w + per w) ≤ total
   pub shift : index * 8 / amount ≡ index * per w
   pub more : (index + 2) * per w ≡ index * per w + (per w + per w)
   pub some : 0 < per w + per w
@@ -465,7 +465,7 @@ pub next_lanes : (w : Width) (total index size amount : ℕ)
 next_lanes Width.W8 _ _ _ _ whole even is below same few = record {
   fills = omega;
   within = omega;
-  room = omega;
+  rom = omega;
   shift = rw same omega;
   more = omega;
   some = omega;
@@ -474,7 +474,7 @@ next_lanes Width.W8 _ _ _ _ whole even is below same few = record {
 next_lanes _ _ _ _ _ whole even is below same few = record {
   fills = omega;
   within = omega;
-  room = omega;
+  rom = omega;
   shift = rw same omega;
   more = omega;
   some = omega;
@@ -498,15 +498,15 @@ pub adds_tops : (w : Width) (done more : ℕ) (lanes : Bits)
         (whole BinOp.Shl (top_bits w more λ k. lanes (done + k)) done)
       ≡ top_bits w (done + more) lanes
 unfolding bin
-adds_tops w done more lanes some room =
+adds_tops w done more lanes some rom =
     let low = top_bits w done lanes in
     let high = top_bits w more λ k. lanes (done + k) in
     let sum = top_bits-add w done more lanes in
     let fits : top_bits w (done + more) lanes < 2 ^ 64 =
-      omega only (top_bits-lt w (done + more) lanes, two-pow-le-two-pow _ _ room) in
+      omega only (top_bits-lt w (done + more) lanes, two-pow-le-two-pow _ _ rom) in
     let turned : high * 2 ^ done ≡ 2 ^ done * high = mul_comm _ _ in
     let positive : high ≤ high * 2 ^ done = le_mul high (2 ^ done) (two-pow-pos done) in
-    let amount : done % 2 ^ 64 % 64 ≡ done = omega only (some, room) in
+    let amount : done % 2 ^ 64 % 64 ≡ done = omega only (some, rom) in
     let small : high % 2 ^ 64 ≡ high = omega only (fits, sum, turned, positive) in
     let low_fits : low % 2 ^ 64 ≡ low = omega only (fits, sum) in
     let placed : high * 2 ^ done % 2 ^ 64 % 2 ^ 64 ≡ high * 2 ^ done =

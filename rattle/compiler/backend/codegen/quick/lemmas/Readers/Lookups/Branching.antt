@@ -42,26 +42,26 @@ from Rattle.flat_stages.specs.Building use IsMore, result_of
 from Rattle.o3_interface.specs.Lowered use MirState
 from Rattle.o3_tracking.specs.Known use Known
 from Rattle.wide_run.specs.Run use Bytes
-from RattleLanguage.Proofs.Options use bind_found
-from RattleLemmas.Widths use of_bool
+from RattleLanguage.Profs.Options use bind_found
+from RattleLemmas.Widths use of_bol
 from RattleLists.Cases use by_test
 from RattleLists.Elements use or_is
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub Decides : Run → (condition width left right : ℕ) (holds : Bool) → Facts
+abbrev pub Decides : Run → (condition width left right : ℕ) (holds : Bol) → Facts
 Decides it condition width left right holds regs _ =
     test it.program it.placement regs.state (ideal Kind.Compare width condition left right 0)
     ≡ some holds
 
 pub decided_by_numbers :
     (l : Lowerer) (it : Run) (now : MirState) (regs : Regs) (bytes : Bytes)
-    (condition width left right x y : ℕ) (holds : Bool)
+    (condition width left right x y : ℕ) (holds : Bol)
     → is_width width ≡ true
     → IsNumber it now left x regs bytes × IsNumber it now right y regs bytes
     → words_test condition (width_of width) (x % 256 ^ width) (y % 256 ^ width) ≡ some holds
@@ -80,17 +80,17 @@ same_number x y more = some-injective _ _ (
     sym (number_in-pointing 8 y none)
     ∙ number_in_more 8 _ (plain x) (plain y) (omega only) more (number_in-pointing 8 x none))
 
-same_answer : (x y : Bool) → of_bool y % 256 ^ 8 ≡ of_bool x % 256 ^ 8 → y ≡ x
+same_answer : (x y : Bol) → of_bol y % 256 ^ 8 ≡ of_bol x % 256 ^ 8 → y ≡ x
 same_answer _ _ same = grind_qf only same
 
 mod _ (l : Lowerer) (condition width left right : ℕ) where
-  abbrev IsAnswered : Run → Op → (holds : Bool) → Facts
+  abbrev IsAnswered : Run → Op → (holds : Bol) → Facts
   IsAnswered it own holds regs _ =
       (found : Word) × (in_run (answer own) it regs.state ≡ some found)
-      × IsMore (plain (of_bool holds)) found
+      × IsMore (plain (of_bol holds)) found
 
   mod _ (it : Run) (is_end : IsEnd l.b it.program) (own : Op)
-      (tests : Tests l.b condition width left right own) (holds : Bool) where
+      (tests : Tests l.b condition width left right own) (holds : Bol) where
     reads_early : ReadsBelow it (count l.b) (in_run (answer own) it)
     reads_early old new bases values = elim tests.kind [
       | inl (kind, _) ↦ rw kind
@@ -116,7 +116,7 @@ mod _ (l : Lowerer) (condition width left right : ℕ) where
         let wanted = ideal Kind.Compare width condition left right 0 in
         let wants : (regs : Regs) (bytes : Bytes)
             → Decides it condition width left right holds regs bytes
-            → in_run (result_of wanted) it regs.state ≡ some (plain (of_bool holds)) =
+            → in_run (result_of wanted) it regs.state ≡ some (plain (of_bol holds)) =
           λ regs _ decides.
             compare_result it.program it.placement regs.state (symbol it) wanted refl
             ∙ rw decides in
@@ -131,7 +131,7 @@ mod _ (l : Lowerer) (condition width left right : ℕ) where
     mod _ (is_constant : (own.kind ≡ Kind.Constant) × (own.c < 2 ^ 32)) where
       if_constant : {made : Made} {to : Option ℕ} {known : Known} {now : MirState}
           → IsFurther it made (made_of l)
-          → (own.c ≡ of_bool holds
+          → (own.c ≡ of_bol holds
               → Travels it made
                   (some (count l.b))
                   to known now nothing
@@ -146,16 +146,16 @@ mod _ (l : Lowerer) (condition width left right : ℕ) where
           let covers = covers_itself it made nothing in
           goes_next it made (no_further it _) (covers, covers)
             (goes_earlier it (made_of l) onward covers is_answered)
-            (moves_learning it (eqb own.c (of_bool holds))
+            (moves_learning it (eqb own.c (of_bol holds))
               (λ _ _ (found, has, more).
                 let is_it = some-injective (plain own.c) found (rw is_constant.0 at has) in
-                grind_qf only (same_number (of_bool holds) own.c (rw is_it more), is_constant.1))
+                grind_qf only (same_number (of_bol holds) own.c (rw is_it more), is_constant.1))
               λ same. goes_less it covers (λ _ _ _ _. tt) (rest (grind_qf only same)) λ _ _ _ _. tt)
 
   mod _ (b : Builder) (label : ℕ) where
     abbrev pub Forks : Run → Type 1
     Forks it =
-        (known : Known) (now : MirState) (holds : Bool) (there : Option ℕ)
+        (known : Known) (now : MirState) (holds : Bol) (there : Option ℕ)
         → l.b.is_reached ≡ true
         → AimsAt (record l { b = b }) it.program label there
         → Moves it (made_of l) (cond holds there (code_of (record l { b = b }))) known now nothing
@@ -164,7 +164,7 @@ mod _ (l : Lowerer) (condition width left right : ℕ) where
     -- The same, for a jump that may go back, but not before `made`.
     abbrev pub Turns : Run → Type 1
     Turns it =
-        (made : Made) (known : Known) (now : MirState) (holds : Bool) (there : Option ℕ)
+        (made : Made) (known : Known) (now : MirState) (holds : Bol) (there : Option ℕ)
         → IsFurther it made (made_of l) × (l.b.is_reached ≡ true)
         → (is_jump_to label (op_at (program_of b) (count l.b)) ≡ true
             → (position : ℕ) × (there ≡ some position)

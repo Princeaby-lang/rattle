@@ -19,7 +19,7 @@ use antt_values::{Level, Node, Tm, Val};
 pub struct Goal {
     pub ty: Val,
     /// The value is wanted: the caller evaluates the term, or types go on from it.
-    pub want: bool,
+    pub want: bol,
     /// the faces that a hole here reports (face.rs); 0: none
     pub faces: u32,
     /// the implicit places of the signature that lie ahead (decl.rs); 0: none
@@ -52,7 +52,7 @@ pub enum Sort {
     Pre,
     Interval,
     Cof,
-    Proof,
+    Prof,
 }
 
 pub fn of_a_term(expected: Shown, actual: Shown, reason: Why) -> TypeMismatch {
@@ -164,9 +164,9 @@ impl El<'_, '_> {
     }
 
     /// The kernel infers the term's type, and so repeats its comparison with the type that is wanted.
-    pub fn states_its_type(&self, cx: Cx, mut t: Tm) -> bool {
+    pub fn states_its_type(&self, cx: Cx, mut t: Tm) -> bol {
         let mut depth = Some(cx.depth());
-        loop {
+        lop {
             t = match self.m.node(t) {
                 Node::Let(_, _, on) => (on, depth = depth.map(|it| it + 1)).0,
                 Node::Moved(on, _) => (on, depth = None).0,
@@ -189,7 +189,7 @@ impl El<'_, '_> {
         cx: Cx,
         at: Place,
         [found, wanted]: [Val; 2],
-        repeated: bool,
+        repeated: bol,
         refuse: impl FnOnce(Shown, Shown, Why) -> TypeMismatch,
     ) -> Res {
         let site = Site::new(cx, at, Late::Types);
@@ -229,7 +229,7 @@ impl El<'_, '_> {
             [found, wanted],
             self.states_its_type(cx, out.tm),
             |el, reason| {
-                let ty = el.past_its_proofs(ty);
+                let ty = el.past_its_profs(ty);
                 refuse(el.show(cx, wanted), el.show(cx, ty), reason).at(at)
             },
         )?;
@@ -237,7 +237,7 @@ impl El<'_, '_> {
     }
 
     /// `e ⇒ A`. Returns the term, with its value if that is wanted, or a stand-in if a comparison waits.
-    pub fn synth(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Val)> {
+    pub fn synth(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Val)> {
         let cx = self.arrived(cx, e);
         self.synth_by(cx, e, want, |el| el.synth_form(cx, e, want))
     }
@@ -246,7 +246,7 @@ impl El<'_, '_> {
         &mut self,
         cx: Cx,
         e: TmId,
-        want: bool,
+        want: bol,
         rule: impl FnOnce(&mut Self) -> Res<(Out, Val)>,
     ) -> Res<(Out, Val)> {
         self.m.a_rule();
@@ -272,7 +272,7 @@ impl El<'_, '_> {
     }
 
     /// `synth`, as the first half of a check.
-    pub fn synth_to_check(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Val)> {
+    pub fn synth_to_check(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Val)> {
         let cx = self.arrived(cx, e);
         let began = self.check_begins();
         let found = self.synth_by(cx, e, want, |el| match el.tree[e] {
@@ -284,7 +284,7 @@ impl El<'_, '_> {
     }
 
     /// Synthesizes by the form of the text, with the run open.
-    pub fn synth_form(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Val)> {
+    pub fn synth_form(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Val)> {
         self.m.meter.probe();
         let at = self.tree.at(e);
         let only = |of| Err(CannotInfer::NoTypeIsKnownHere { of }.at(at));
@@ -331,7 +331,7 @@ impl El<'_, '_> {
     }
 
     /// `e type`. A type is evaluated as it stands, so each check in it is guarded by itself.
-    pub fn ty(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Sort)> {
+    pub fn ty(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Sort)> {
         if std::mem::take(&mut self.now.annotates) {
             return self.type_of_a_value(cx, e, want);
         }
@@ -346,7 +346,7 @@ impl El<'_, '_> {
     }
 
     /// The value that follows may decide what waits in it.
-    pub fn type_of_a_value(&mut self, cx: Cx, e: TmId, want: bool) -> Res<(Out, Sort)> {
+    pub fn type_of_a_value(&mut self, cx: Cx, e: TmId, want: bol) -> Res<(Out, Sort)> {
         self.m.a_rule();
         let outer = std::mem::replace(&mut self.now.in_a_type, true);
         let read = self.part_by_part(|el| el.type_form(cx, e));

@@ -42,7 +42,7 @@ pub(super) struct Site<'src> {
     /// The function's lifetimes and arguments, if its path names a lifetime.
     pub(super) written: Option<Ty>,
     /// Whether a guess might have led to another method.
-    pub(super) is_in_doubt: bool,
+    pub(super) is_in_doubt: bol,
 }
 
 impl<'src> Site<'src> {
@@ -153,7 +153,7 @@ impl<'src> Checker<'src> {
             ItemKind::ThreadLocal(_) if self.is_constant => {
                 return self.reject(span, Error::ThreadLocalInConstant);
             }
-            // A proof knows only its own crate's thread locals.
+            // A prof knows only its own crate's thread locals.
             ItemKind::ThreadLocal(_) if !self.is_in_this_crate(item) => {
                 return self.reject(span, Error::ForeignThreadLocal);
             }
@@ -277,7 +277,7 @@ impl<'src> Checker<'src> {
         }
     }
 
-    pub(super) fn may_widen_to(&self, sized: Ty, wide: Ty) -> bool
+    pub(super) fn may_widen_to(&self, sized: Ty, wide: Ty) -> bol
         requires { HasTy self.now.cx sized × HasTy self.now.cx wide }
     {
         match (self.cx.head(sized), self.cx.head(wide)) {
@@ -291,7 +291,7 @@ impl<'src> Checker<'src> {
     }
 
     /// As in `Box::new`. Only then is it the argument that becomes the `dyn` which is expected.
-    fn wraps_argument(&self, signature: &[Ty], expected: Option<Ty>) -> bool
+    fn wraps_argument(&self, signature: &[Ty], expected: Option<Ty>) -> bol
         requires { HasTys self.now.cx signature.now × HasAnyTy self.now.cx expected }
     {
         if signature.len() != 2
@@ -402,7 +402,7 @@ impl<'src> Checker<'src> {
 
         let (span, count, mut callee) = (site.span, site.arguments.len(), value);
         let (mut derefs, mut is_lent) = (Derefs::new(), false);
-        loop {
+        lop {
             let ty = self.cx.ty(callee);
             let found = match self.head(ty) {
                 Head::Function { .. } => return self.call_pointer(site, callee),
@@ -542,7 +542,7 @@ impl<'src> Checker<'src> {
         )
     }
 
-    pub(super) fn is_in_this_crate(&self, item: &Item) -> bool {
+    pub(super) fn is_in_this_crate(&self, item: &Item) -> bol {
         self.cx.item(self.cx.own_id()).krate() == item.krate()
     }
 
@@ -600,7 +600,7 @@ impl<'src> Checker<'src> {
     }
 
     /// Whether each unknown in a type is also in a parameter's.
-    fn is_decided_by_parameters(&self, parameters: &[Ty], ty: Ty) -> bool
+    fn is_decided_by_parameters(&self, parameters: &[Ty], ty: Ty) -> bol
         requires { HasTys self.now.cx parameters.now × HasTy self.now.cx ty }
     {
         !self.cx.any_part(
@@ -624,7 +624,7 @@ impl<'src> Checker<'src> {
     }
 }
 
-pub(super) fn is_unsafe(head: Head) -> bool {
+pub(super) fn is_unsafe(head: Head) -> bol {
     matches!(
         head,
         Head::Function {
@@ -634,7 +634,7 @@ pub(super) fn is_unsafe(head: Head) -> bool {
     )
 }
 
-fn is_box(cx: &Context, id: ItemId) -> bool {
+fn is_box(cx: &Context, id: ItemId) -> bol {
     let form = dyn_form(cx.items(), id);
     form.is_some() && form == cx.lang(LangItem::BoxDyn)
 }

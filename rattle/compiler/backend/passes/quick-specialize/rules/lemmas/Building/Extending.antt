@@ -25,11 +25,11 @@ from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use Flow, exiting, normally, returning
 from RattleDenotation.Expressions use Locals, evaluate, read, with_place
 from RattleLanguage.Options use traverse
-from RattleLanguage.Syntax use Body, Operand, Place, Rvalue, loop
+from RattleLanguage.Syntax use Body, Operand, Place, Rvalue, lop
 use RattleLanguage.Value
 from RattleLists.Ends use length_next
-from RattleMirOptimizer.Proofs.Hiding.Relation use Carries, Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use Carries, Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Listing, Op, is_address
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
@@ -37,7 +37,7 @@ from RattleSpecializer.Meaning use
     operands_of
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -356,15 +356,15 @@ mod _ {world : World} (old : State) (new : Instruction)
     (expects : Expects world (with_row old new)) where
   pub stands_at :
       is_lasting new.op ≡ true
-      → ¬ (new.op ≡ Op.loop)
+      → ¬ (new.op ≡ Op.lop)
       → (at world.frame (length old.out) ≡ new) × (length old.out < length world.frame.listing)
-  stands_at lasts no_loop =
+  stands_at lasts no_lop =
       let (inside, is) =
         row_in_world expects (length old.out) (omega only (length_next old.out new))
           (rw (row_end old.out new) lasts) in
       (elim is [
         | inl same ↦ same ∙ row_end old.out new
-        | inr (loops, _) ↦ absurd (no_loop (rw (row_end old.out new) at loops))
+        | inr (lops, _) ↦ absurd (no_lop (rw (row_end old.out new) at lops))
       ],
         inside)
 
@@ -477,11 +477,11 @@ pub knows_fewer :
     {world : World} {l : Locals} {old : State} {ready : Ready} {now : Secrets} (new : State)
     (fewer : Ready)
     → AreAmong fewer ready
-    → (new.variables ≡ old.variables) × (new.floor ≡ old.floor) × (new.held ≡ old.held)
+    → (new.variables ≡ old.variables) × (new.flor ≡ old.flor) × (new.held ≡ old.held)
     → Knows world l old ready now
     → Knows world l new fewer now
-knows_fewer _ _ among (variables, floor, held) it = record {
-  known = rw (variables, floor) it.known;
+knows_fewer _ _ among (variables, flor, held) it = record {
+  known = rw (variables, flor) it.known;
   defined = λ position p. it.defined position (among position p);
   held = rw held it.held;
 }

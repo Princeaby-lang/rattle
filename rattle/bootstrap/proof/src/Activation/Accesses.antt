@@ -15,11 +15,11 @@ use RattleFunction.Frames as Stack
 from RattleFunction.Frames use frames_after
 from RattleFunction.Operations use Finds, IsShared, resumed, touched_after
 from RattleFunction.Processor use Setting
-from RattleFunction.Proofs.Blocks use
+from RattleFunction.Profs.Blocks use
     any_at, by_equality, by_test, load_is_possible, set_changes, store_is_possible, store_writes
-from RattleFunction.Proofs.Frame use
+from RattleFunction.Profs.Frame use
     Grows, callers_stay_private, change_grows, frame_after_others, grows_reflexive, is_callers
-from RattleFunction.Proofs.Moves use
+from RattleFunction.Profs.Moves use
     frame_after_store, has_reached_bytes, loaded_from, mapped_done, may_follow_shared,
     public_is_shared, store_keeps_bytes, store_keeps_private
 from RattleFunction.Simulation use
@@ -33,19 +33,19 @@ from RattleMachine.Thread use Computation, Thread
 from RattleMachine.World use access_at
 from RattleMemory.Memory use Block, Memory, block_id, load_bytes, store_bytes
 from RattleMemory.Result use done
-from RattleMiniProof.Activation.Changes use
+from RattleMiniProf.Activation.Changes use
     IsOwn, IsScratch, arguments_top, is_ordered, is_unreachable, with_others_changes, with_scratch
-from RattleMiniProof.Activation.Trees use at_root, world_on
-from RattleMiniProof.Host use runner_of
-from RattleMiniProof.Invariant use
+from RattleMiniProf.Activation.Trees use at_rot, world_on
+from RattleMiniProf.Host use runner_of
+from RattleMiniProf.Invariant use
     Activation, At, Described, Heap, IsFrame, IsLaidOut, PublicIn, Scope, encoding_in,
     frame_pointer, is_temporary, rights_in, the_start, world_at
-from RattleMiniProof.Machine.Meaning use AllIn
+from RattleMiniProf.Machine.Meaning use AllIn
 from RattleTrees.Node use op
 from RattleTrees.Tree use node
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, set
-from std.Bool use cond, false, false≢true, true, ◌&&◌
+from std.Bol use cond, false, false≢true, true, ◌&&◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -361,7 +361,7 @@ mod _ {linked : Linked} {this : Activation linked} (h : Heap) (s : Core) {scope 
       → At this goal frames (node (op (inl (on_memory (Mir.load pointer size align))) next)) h pc s
   after_loading {goal} {frames} {pc} next rest =
       let touched = touched_after (access_at pointer size false false) h.touched in
-      at_root _ (
+      at_rot _ (
         use_memory (Mir.load pointer size align) next this.site.callers refl tt
           (may_follow_shared this.host.setting h.memory pointer is_shared)
           (λ _. load_is_possible h.memory pointer size align)
@@ -499,7 +499,7 @@ mod _ {linked : Linked} {this : Activation linked} (h : Heap) (s : Core) {scope 
       → At this goal frames
           (node (op (inl (on_memory (Mir.store pointer size align encoded))) next))
           h pc s
-  after_storing encoded next rest = at_root _ (
+  after_storing encoded next rest = at_rot _ (
       use_memory (Mir.store pointer size align encoded) next this.site.callers refl tt
         (may_follow_shared this.host.setting h.memory pointer is_shared)
         (λ _. store_is_possible h.memory pointer size align encoded)

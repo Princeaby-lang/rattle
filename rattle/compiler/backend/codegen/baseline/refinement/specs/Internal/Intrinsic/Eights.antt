@@ -17,8 +17,8 @@ from Rattle.x64_refinement.specs.Internal.Intrinsic.Lanewise use lane_repr, log_
 from Rattle.x64_refinement.specs.Internal.Number.Integer use all_ones
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Local, Operand, Ty, VectorOp, copy, i8, u8
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.Path use ◌≡◌
 
 abbrev pub low_bits : ℕ
@@ -48,7 +48,7 @@ Differs left right =
     ▹ Is (Alu Or Rax (Reg Rdx))
 
 -- Both become unsigned, in the same order, and the first is taken from 255.
-abbrev pub Flip : (signed : Bool) → Fragment
+abbrev pub Flip : (signed : Bol) → Fragment
 Flip true = Is (Alu Xor Rax (Reg Rsi)) ▹ Is (Alu Xor Rcx (Reg Rsi)) ▹ Is (Alu Xor Rcx all_ones)
 Flip false = Is (Alu Xor Rax all_ones)
 
@@ -62,7 +62,7 @@ Average =
     ▹ Is (Alu And Rax (Reg Rsi))
     ▹ Is (Alu Add Rax (Reg Rdx))
 
-abbrev pub IsLess : (signed : Bool) (left right : Address) → Fragment
+abbrev pub IsLess : (signed : Bol) (left right : Address) → Fragment
 IsLess signed left right =
     Is (Mov Rax (Mem left))
     ▹ Is (Mov Rcx (Mem right))
@@ -70,7 +70,7 @@ IsLess signed left right =
     ▹ Flip signed
     ▹ Average
 
-abbrev pub is_test : BinaryOp → Bool
+abbrev pub is_test : BinaryOp → Bol
 is_test Mir.eq = true
 is_test Mir.ne = true
 is_test Mir.lt = true
@@ -79,7 +79,7 @@ is_test Mir.gt = true
 is_test Mir.ge = true
 is_test _ = false
 
-abbrev pub Test : BinaryOp → (signed : Bool) (left right : Address) → Fragment
+abbrev pub Test : BinaryOp → (signed : Bol) (left right : Address) → Fragment
 Test Mir.eq _ left right = Differs left right
 Test Mir.ne _ left right = Differs left right
 Test Mir.lt signed left right = IsLess signed left right
@@ -88,7 +88,7 @@ Test Mir.gt signed left right = IsLess signed right left
 Test Mir.le signed left right = IsLess signed right left
 Test _ _ _ _ = Never
 
-abbrev pub is_opposite : BinaryOp → Bool
+abbrev pub is_opposite : BinaryOp → Bol
 is_opposite Mir.eq = true
 is_opposite Mir.ge = true
 is_opposite Mir.le = true
@@ -97,7 +97,7 @@ is_opposite _ = false
 abbrev pub Oppose : BinaryOp → Fragment
 Oppose operator = When (is_opposite operator) (Is (Alu Xor Rax (Reg Rcx)))
 
-abbrev pub CompareWords : BinaryOp → (signed : Bool) (left right : Address) → Fragment
+abbrev pub CompareWords : BinaryOp → (signed : Bol) (left right : Address) → Fragment
 CompareWords operator signed left right =
     Test operator signed left right ▹ TopBits ▹ Oppose operator ▹ Is (Imul Rax (small 255))
 
@@ -114,15 +114,15 @@ AddTopBits word =
 
 -- ## Statements
 
-abbrev pub fills_words : Repr → (words : ℕ) → Bool
+abbrev pub fills_words : Repr → (words : ℕ) → Bol
 fills_words (fixed_repr size _) words = eqb size (8 * words)
 fills_words _ _ = false
 
-abbrev pub is_int : Repr → Bool
+abbrev pub is_int : Repr → Bol
 is_int (scalar_repr (an_int _)) = true
 is_int _ = false
 
-abbrev pub is_byte : IntTy → (signed : Bool) → Bool
+abbrev pub is_byte : IntTy → (signed : Bol) → Bol
 is_byte u8 false = true
 is_byte i8 true = true
 is_byte _ _ = false
@@ -151,7 +151,7 @@ mod _ (plan : Plan) where
       ▹ EachWord local words λ _. Nothing
 
   abbrev pub Compare :
-      Local → (words : ℕ) → BinaryOp → (signed : Bool) (left right : Local) → Fragment
+      Local → (words : ℕ) → BinaryOp → (signed : Bol) (left right : Local) → Fragment
   Compare local words operator signed left right =
       EachWord local words
         λ index. CompareWords operator signed (word_in left index) (word_in right index)
@@ -169,7 +169,7 @@ mod _ (plan : Plan) where
       λ at from to. (words : ℕ) × Given (HasWords local words) (Splat local words source) at from to
   ByEights local (Mir.all_ones_if (Mir.binary operator (Ty.int ty) (copy left) (copy right))) =
       λ at from to.
-        (words : ℕ) × (signed : Bool) × Given
+        (words : ℕ) × (signed : Bol) × Given
           (HasWords local words
             × HasWords left words
             × HasWords right words

@@ -23,9 +23,9 @@ from RattleMachine.Thread use Thread, at_node
 from RattleMachine.World use World
 from RattleMemory.Memory use ThreadId
 from RattleTrees.Node use op
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, ◌&&◌
+from std.Bol use Bol, cond, false, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some
@@ -33,14 +33,14 @@ from std.Path use ◌≡◌
 
 pub data Status : Type 0 where
   running deadlocked panicked : Status
-  overflowed : Status  -- out of stack, memory, threads or room for tables, or a type is too large
+  overflowed : Status  -- out of stack, memory, threads or rom for tables, or a type is to large
   exited : (code : ℕ) → Status
   crashed : Status  -- which MIR never allows
 
 -- What has been asked of the operating system, and how often it has refused.
 pub record Ledger : Type 0 where
   pub asked : Usage
-  pub refused_maps : (has_size : ℕ → Bool) → ℕ
+  pub refused_maps : (has_size : ℕ → Bol) → ℕ
   pub refused_threads : ℕ
 
 pub record Snapshot : Type 0 where
@@ -51,7 +51,7 @@ pub record Snapshot : Type 0 where
 abbrev pub Behavior : Type 0
 Behavior = (time : ℕ) → Snapshot
 
-abbrev pub refusals_in : (has_size counts_spawn : ℕ → Bool) → List Event → ℕ
+abbrev pub refusals_in : (has_size counts_spawn : ℕ → Bol) → List Event → ℕ
 refusals_in _ _ [] = 0
 refusals_in has_size counts_spawn (first ∷ rest) =
     refusals_in has_size counts_spawn rest + elim first [
@@ -60,17 +60,17 @@ refusals_in has_size counts_spawn (first ∷ rest) =
       | _ ↦ 0
     ]
 
-abbrev pub at_most : (most size : ℕ) → Bool
+abbrev pub at_most : (most size : ℕ) → Bol
 at_most most size = leb size most
 
--- Which refused spawns need a reason. One that is too large to ask Linux for, with its overhead,
+-- Which refused spawns need a reason. One that is to large to ask Linux for, with its overhead,
 -- needs none.
-abbrev pub takes_at_most : RuntimeConfig → (most asked : ℕ) → Bool
+abbrev pub takes_at_most : RuntimeConfig → (most asked : ℕ) → Bol
 takes_at_most config most asked =
     ltb 0 (bytes_for (asked + config.thread_overhead)) && at_most most (thread_size config asked)
 
 -- The executable may be partway through the next step of each thread that is awake.
-abbrev pub all_asks : RuntimeConfig → (sleeps : ThreadId → Bool) → List Thread → Resource → ℕ
+abbrev pub all_asks : RuntimeConfig → (sleeps : ThreadId → Bol) → List Thread → Resource → ℕ
 all_asks _ _ [] _ = 0
 all_asks config sleeps (first ∷ rest) resource =
     cond (sleeps 0) 0 (asks config first resource)
@@ -108,7 +108,7 @@ next_operation _ = none
 
 -- Which system calls need never return. The theorems hold for every such choice.
 abbrev pub HangingCalls : Type 0
-HangingCalls = (name : String) (arguments : List ℕ) → Bool
+HangingCalls = (name : String) (arguments : List ℕ) → Bol
 
 -- All that the compiler is given.
 pub record Source : Type 0 where
@@ -133,7 +133,7 @@ mod _ (source : Source) where
       Shows (run.state time) seen.status seen.trace
       × MayAsk source.config (run.state time) (usage source.config run time) seen.ledger.asked
       -- For each map that MIR was refused, the executable was refused one of the same size.
-      × ((has_size : ℕ → Bool)
+      × ((has_size : ℕ → Bol)
           → refusals_in has_size (λ _. false) (trace_of (run.state time))
             ≤ seen.ledger.refused_maps has_size)
       -- For each spawn, it was refused a thread, or a further map no larger than the spawn may take.
@@ -142,7 +142,7 @@ mod _ (source : Source) where
               (trace_of (run.state time))
             ≤ seen.ledger.refused_maps (at_most most) + seen.ledger.refused_threads)
 
-  -- A fair run of MIR that looks the same. It may go faster or slower, but it can't stand still.
+  -- A fair run of MIR that loks the same. It may go faster or slower, but it can't stand still.
   pub record Explanation (may_hang : HangingCalls) (behavior : Behavior) : Type 0 where
     pub run : Run source.program
     pub starts : StartsIn (run.state 0)

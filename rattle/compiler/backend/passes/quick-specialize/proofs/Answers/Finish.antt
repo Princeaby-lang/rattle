@@ -20,9 +20,9 @@ pub mod Cycles
 pub mod Complete
 from Prim.Native.Nat use ◌+◌, ◌-◌
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Core use core
 from Rattle.specializer.specs.Internal.Terms.Table use within
 from Rattle.specializer.specs.Lemmas.Finishing use can_inline, knows_more, knows_next, puts_visit
@@ -32,18 +32,18 @@ from Rattle.specializer.specs.Lemmas.Sessions.Lending use lends_then, opens_serv
 from Rattle.specializer.specs.Lemmas.Sessions.Records use follows_twice
 from Rattle.specializer.specs.Lemmas.Terms.Lists use at_within, found, in_at, or_is
 from Rattle.specializer.specs.Valid.Lender use IsValidLender
-from RattleLemmas.Proofs.Rules use bounds
+from RattleLemmas.Profs.Rules use bounds
 from RattleTables.Table use IsIn
 from native.List use length, length-append, length-set
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
-pub finish-close-loop-visit-preserved : goal.finish-close-loop-visit-preserved-goal
-finish-close-loop-visit-preserved known =
+pub finish-close-lop-visit-preserved : goal.finish-close-lop-visit-preserved-goal
+finish-close-lop-visit-preserved known =
     (known.set_plan-in-Some.ensures.records ∙ known.take_open.ensures.records
-        ∙ known.loop-visit.invariant.0,
-      λ terms rest. adds_then (known.loop-visit.invariant.1 terms rest) (
+        ∙ known.lop-visit.invariant.0,
+      λ terms rest. adds_then (known.lop-visit.invariant.1 terms rest) (
         adds_then (known.take_open.ensures.adjusts terms rest)
           (known.set_plan-in-Some.ensures.adjusts terms rest)))
 
@@ -53,7 +53,7 @@ finish-close-returns-clause-adjusts known = elim known.not-then-least-position.b
   | inr way ↦
       rw (ended_at known.args.g known.end-g, way.g-is)
         λ terms rest.
-          adds_then (known.loop-visit.invariant.1 terms rest)
+          adds_then (known.lop-visit.invariant.1 terms rest)
             (way.take_open.ensures.adjusts terms rest)
 ]
 
@@ -74,23 +74,23 @@ finish-enter-returns-then-not-is_usable-clause-lends known = search bounds
 
 pub finish-enter-returns-then-not-is_usable-clause-valid :
     goal.finish-enter-returns-then-not-is_usable-clause-valid-goal
-finish-enter-returns-then-not-is_usable-clause-valid known = known.choose_targets.ensures.valid
+finish-enter-returns-then-not-is_usable-clause-valid known = known.chose_targets.ensures.valid
 
 pub finish-enter-returns-clause-goes : goal.finish-enter-returns-clause-goes-goal
 finish-enter-returns-clause-goes known = rw (ended_at known.args.s known.end-s) (record {
   at = λ program held is_open.
-      let (middle, follows, still) = known.choose_targets.ensures.goes.at program held is_open in
+      let (middle, follows, still) = known.chose_targets.ensures.goes.at program held is_open in
       let listed =
-        found known.borrow-choose_targets-2.new.graph.records known.args.id
+        found known.borrow-chose_targets-2.new.graph.records known.args.id
           known.item-2.ensures.value in
       let (opened, follows_open, _) = (known.open.ensures.adjusts _ _).at program middle tt in
-      let (planned, follows_too, _) = (known.set_plan.ensures.adjusts _ _).at program opened tt in
+      let (planned, follows_to, _) = (known.set_plan.ensures.adjusts _ _).at program opened tt in
       let (last, follows_last, _) =
         (known.put_visit.ensures.visits _ _).at program planned (known.item-2.result,
           rw (known.set_plan.ensures.records, known.open.ensures.same.0) listed,
           known.if-not-is_usable.is) in
       (last,
-        follows_twice follows (follows_twice follows_open (follows_twice follows_too follows_last)),
+        follows_twice follows (follows_twice follows_open (follows_twice follows_to follows_last)),
         still);
 })
 
@@ -98,7 +98,7 @@ pub finish-enter-returns-clause-lends : goal.finish-enter-returns-clause-lends-g
 finish-enter-returns-clause-lends known = search bounds
 
 pub finish-enter-returns-clause-valid : goal.finish-enter-returns-clause-valid-goal
-finish-enter-returns-clause-valid known = known.choose_targets.ensures.valid
+finish-enter-returns-clause-valid known = known.chose_targets.ensures.valid
 
 pub finish-finish_callees-finish_targets-requires :
     goal.finish-finish_callees-finish_targets-requires-goal
@@ -129,8 +129,8 @@ pub finish-finish_callees-returns-clause-valid :
     goal.finish-finish_callees-returns-clause-valid-goal
 finish-finish_callees-returns-clause-valid known = known.finish_targets.ensures.valid
 
-pub finish-finish_small-loop-s-init : goal.finish-finish_small-loop-s-init-goal
-finish-finish_small-loop-s-init known = search bounds
+pub finish-finish_small-lop-s-init : goal.finish-finish_small-lop-s-init-goal
+finish-finish_small-lop-s-init known = search bounds
 
 pub finish-finish_small-enter-requires : goal.finish-finish_small-enter-requires-goal
 finish-finish_small-enter-requires known =
@@ -138,11 +138,11 @@ finish-finish_small-enter-requires known =
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
     } in
-    let instance valid-1 : IsValidLender known.loop-s.lender = record {
-      are_plain = known.ranges-loop-s.lender-invariant.are_plain;
-      are_first = known.ranges-loop-s.lender-invariant.are_first;
+    let instance valid-1 : IsValidLender known.lop-s.lender = record {
+      are_plain = known.ranges-lop-s.lender-invariant.are_plain;
+      are_first = known.ranges-lop-s.lender-invariant.are_first;
     } in
-    let (more, lends, goes) = known.loop-s.invariant in
+    let (more, lends, goes) = known.lop-s.invariant in
     (omega only (known.requires.0, more), (opens_serves lends goes known.requires.1).0)
 
 pub finish-finish_small-finish_visits-requires :
@@ -152,21 +152,21 @@ finish-finish_small-finish_visits-requires known =
       are_plain = known.ranges.lender-invariant.are_plain;
       are_first = known.ranges.lender-invariant.are_first;
     } in
-    let instance valid-1 : IsValidLender known.loop-s.lender = record {
-      are_plain = known.ranges-loop-s.lender-invariant.are_plain;
-      are_first = known.ranges-loop-s.lender-invariant.are_first;
+    let instance valid-1 : IsValidLender known.lop-s.lender = record {
+      are_plain = known.ranges-lop-s.lender-invariant.are_plain;
+      are_first = known.ranges-lop-s.lender-invariant.are_first;
     } in
     let instance valid-2 : IsValidLender known.borrow-enter.new = record {
       are_plain = known.ranges-returned-lender.lender-invariant.are_plain;
       are_first = known.ranges-returned-lender.lender-invariant.are_first;
     } in
-    let (_, lends, goes) = known.loop-s.invariant in
+    let (_, lends, goes) = known.lop-s.invariant in
     (opens_serves known.enter.ensures.lends known.enter.ensures.goes
       (opens_serves lends goes known.requires.1).0).0
 
-pub finish-finish_small-loop-s-preserved : goal.finish-finish_small-loop-s-preserved-goal
-finish-finish_small-loop-s-preserved known =
-    let (more, lends, goes) = known.loop-s.invariant in
+pub finish-finish_small-lop-s-preserved : goal.finish-finish_small-lop-s-preserved-goal
+finish-finish_small-lop-s-preserved known =
+    let (more, lends, goes) = known.lop-s.invariant in
     (omega only (more, known.enter.ensures.more, known.finish_visits.ensures.more),
       lends_then lends (lends_then known.enter.ensures.lends known.finish_visits.ensures.lends),
       goes_on known.finish_visits.ensures.lends
@@ -176,12 +176,12 @@ finish-finish_small-loop-s-preserved known =
 pub finish-finish_small-returns-clause-goes : goal.finish-finish_small-returns-clause-goes-goal
 finish-finish_small-returns-clause-goes known =
     rw (ended_at known.args.lender known.end-lender, ended_at known.args.s known.end-s)
-      (goes_on known.enter.ensures.lends known.loop-s.invariant.2 known.enter.ensures.goes)
+      (goes_on known.enter.ensures.lends known.lop-s.invariant.2 known.enter.ensures.goes)
 
 pub finish-finish_small-returns-clause-lends : goal.finish-finish_small-returns-clause-lends-goal
 finish-finish_small-returns-clause-lends known =
     rw (ended_at known.args.lender known.end-lender)
-      (lends_then known.loop-s.invariant.1 known.enter.ensures.lends)
+      (lends_then known.lop-s.invariant.1 known.enter.ensures.lends)
 
 pub finish-finish_small-returns-clause-valid : goal.finish-finish_small-returns-clause-valid-goal
 finish-finish_small-returns-clause-valid known = rw known.end-lender (record {
@@ -244,26 +244,26 @@ pub finish-recall_all-overflow_add-open : goal.finish-recall_all-overflow_add-op
 finish-recall_all-overflow_add-open known =
     let lists = known.args.lists.now in
     let span = known.args.listed in
-    let index = known.loop-index.index in
+    let index = known.lop-index.index in
     let place : known.at.result ≡ span.start + index =
       grind_qf only
-        (known.at.ensures.value, known.loop-index-test.is, known.requires.list_fits.1) in
+        (known.at.ensures.value, known.lop-index-test.is, known.requires.list_fits.1) in
     let listed : IsIn known.item.result (within lists span) = in_at (within lists span) index (
-      at_within lists span index known.loop-index-test.is
+      at_within lists span index known.lop-index-test.is
       ∙ rw (← place) (found lists known.at.result known.item.ensures.value)) in
     omega only (known.requires.are_terms known.item.result listed)
 
-pub finish-recall_all-loop-index-preserved : goal.finish-recall_all-loop-index-preserved-goal
-finish-recall_all-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub finish-recall_all-lop-index-preserved : goal.finish-recall_all-lop-index-preserved-goal
+finish-recall_all-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let (lists, evaluated) : _ × _ = (known.args.lists.now, known.args.evaluated.now) in
-          let index = known.loop-index.index in
-          let inside = known.loop-index-test.is in
+          let index = known.lop-index.index in
+          let inside = known.lop-index-test.is in
           let first : known.at.result ≡ known.args.listed.start + index =
             omega only (known.at.ensures.value, inside, known.requires.list_fits) in
           let second : known.at-2.result ≡ known.args.values.start + index =

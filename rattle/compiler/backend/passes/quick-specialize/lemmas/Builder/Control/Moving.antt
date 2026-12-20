@@ -33,7 +33,7 @@ from RattleSpecializer.Code use Op, Store, blank, is_address
 from RattleTables.Table use IsIn
 from RattleUsable.Conditions use Each
 from native.List use get_elem?, get_or, length, length-map, set
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some
@@ -74,7 +74,7 @@ record IsIdle (op : Op) : Type 0 where
   no_address : is_address op ≡ false
   no_operands : (all : Store) (it : Theory.Instruction) → it.op ≡ op → operands_in all it ≡ []
 
-abbrev is_idle : Op → Bool
+abbrev is_idle : Op → Bol
 is_idle Op.case = true
 is_idle Op.end_switch = true
 is_idle op = is_moved op
@@ -110,7 +110,7 @@ idles Op.end_block _ = record {
   no_address = refl;
   no_operands = λ _ _ is. rw is refl;
 }
-idles Op.loop _ = record {
+idles Op.lop _ = record {
   folds = refl;
   is_own = refl;
   no_list = refl;
@@ -197,7 +197,7 @@ holder_is_moved : (op : Op)
     → (is_target op ≡ true) ⊎ (op ≡ Op.exit)
     → (is_moved op ≡ true) × ¬ (op ≡ Op.end_block)
 holder_is_moved Op.block _ = (refl, λ p. cc only p)
-holder_is_moved Op.loop _ = (refl, λ p. cc only p)
+holder_is_moved Op.lop _ = (refl, λ p. cc only p)
 holder_is_moved Op.exit _ = (refl, λ p. cc only p)
 holder_is_moved _ (inl never) = absurd (false≢true never)
 holder_is_moved _ (inr never) = absurd (cc only never)
@@ -257,7 +257,7 @@ moves_by_set out position new (moved, no_end) flags starts other it found =
       | inr (_, was) ↦ inl was
     ]
 
--- A block, a loop or an exit gets another link.
+-- A block, a lop or an exit gets another link.
 pub moves_by_linking : (out : List Instruction) (holder : ℕ) (was : Instruction) (link : ℕ)
     → get_elem? out holder ≡ some was
     → HasFlags was
@@ -338,8 +338,8 @@ mod _ (old new : List Instruction) (ended : Option ℕ) (moves : OnlyMoves old n
   ]
 
   pub still_listed :
-      (all : Store) (floor : ℕ) → AreListed all floor before → AreListed all floor after
-  still_listed all floor = listed_alike all floor before after λ here has.
+      (all : Store) (flor : ℕ) → AreListed all flor before → AreListed all flor after
+  still_listed all flor = listed_alike all flor before after λ here has.
       elim (same_or_moved here) [
         | inl same ↦ same
         | inr (inl gone) ↦ absurd (false≢true (rw gone at has))
@@ -347,7 +347,7 @@ mod _ (old new : List Instruction) (ended : Option ℕ) (moves : OnlyMoves old n
             absurd (false≢true (sym (moved_idles _ moved.is_one).no_list ∙ rw is at has))
       ]
 
-  mod _ (state : State) (is_reachable : Bool) where
+  mod _ (state : State) (is_reachable : Bol) where
     abbrev from : State
     from = record state { out = before }
 

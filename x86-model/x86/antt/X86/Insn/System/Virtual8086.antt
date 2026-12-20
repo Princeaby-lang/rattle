@@ -19,7 +19,7 @@ use X86.Delivery.LegacyDelivery.{Delivery-enter8086}
 use X86.Delivery.Tss
 use X86.Delivery.Tss.{SystemTable-ioMapBase}
 use X86.Init.{
-  Bool, List, Nat, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat, subBits, true, !◌,
+  Bol, List, Nat, [], addNat, divNat, eqBits, eqNat, false, modNat, mulNat, subBits, true, !◌,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌>>>◌, ◌∷◌,
 }
 use X86.Insn.General.SegmentInstr.{stackSelector}
@@ -32,7 +32,7 @@ use X86.Sem.Registers.{setSystemFlags}
 use X86.Sem.SegmentLoad.{SystemTable-read}
 use X86.Sem.Sem
 use X86.Sem.Sem.{
-  Sem, anyBool, anyOf, lift, maybe, modifyRegs, notifyHost, par, pure, quirk, quirkIf, raiseIf,
+  Sem, anyBol, anyOf, lift, maybe, modifyRegs, notifyHost, par, pure, quirk, quirkIf, raiseIf,
   regs, shows, showsIf, startRegs, when, whenShownIf, withRegs, ◌>>=◌, ◌>>◌,
 }
 use X86.Sem.ShadowFrame.{freeToken}
@@ -53,7 +53,7 @@ use X86.Std.List
 
 -- A map of 256 bits ends where the port map starts. A clear bit keeps INT n in this mode.
 -- The offset wraps at 4 GB.
-unfoldable pub Tss-redirects : (task : Tss) (vector : Bits 8) → Sem Bool
+unfoldable pub Tss-redirects : (task : Tss) (vector : Bits 8) → Sem Bol
 Tss-redirects task vector = do
   ports ← SystemTable-ioMapBase task.table
   let offset = Bits.ofNat 32 (Bits.toNat ports + Bits.toNat vector / 8) - 32 # 32
@@ -64,7 +64,7 @@ Tss-redirects task vector = do
 unfoldable pub checkFlagAccess : (size : Size) → Sem Unit
 checkFlagAccess size = do r ← regs; gpIf (Regs-ioplSensitive r && ! (r.cr4.vme && size == b16))
 
-unfoldable pub setVirtualFlag : (on : Bool) → Sem Unit
+unfoldable pub setVirtualFlag : (on : Bol) → Sem Unit
 setVirtualFlag on = do
   gpIf (on && (← regs).systemFlags.vip)
   setSystemFlags λ f. record f { vif = on }
@@ -77,7 +77,7 @@ restoreVirtualFlag keepsTf popped = do
     whenShownIf keepsTf (← startRegs).systemFlags.tf (setSystemFlags λ f. record f { tf = true })
 
 -- A 16-bit task has no map (SDM 3A 10.6), but chips read one. Only Intel's obey what they read.
-unfoldable pub Vme-redirects : (vector : Bits 8) → Sem Bool
+unfoldable pub Vme-redirects : (vector : Bits 8) → Sem Bol
 Vme-redirects vector = do
   task ← Tss.current
   if task.size == Size16To32.b32 then Tss-redirects task vector else do
@@ -85,7 +85,7 @@ Vme-redirects vector = do
         then do maybe gp; pure false
         else do quirkIf narrowTaskRedirects (← Tss-redirects task vector)
 
-unfoldable pub Vme-takes : (vector : Bits 8) → Sem Bool
+unfoldable pub Vme-takes : (vector : Bits 8) → Sem Bol
 Vme-takes vector = do
   r ← regs
   if Regs-inV86Mode r && r.cr4.vme then Vme-redirects vector else pure false
@@ -140,7 +140,7 @@ iretToV86 flags = do
     v ← stackWord b32 12
     pure λ r. record r { gpr = Table.set r.gpr Gpr.rsp v }
   let segments : List (Seg × Nat) = [ (ss, 4), (es, 5), (ds, 6), (fs, 7), (gs, 8) ]
-  let reader = if (← anyBool) then record old { systemFlags = record flags { vm = false } } else old
+  let reader = if (← anyBol) then record old { systemFlags = record flags { vm = false } } else old
   let frame = allInTurn frameFaultsReorder (
       [ virtualSegment cs 1, virtualTarget ]
       ++ List.map (withRegs reader) (stack ∷ List.map (λ x. virtualSegment x.0 x.1) segments))

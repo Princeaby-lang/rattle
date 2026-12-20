@@ -29,7 +29,7 @@ use codegen::Header;
 use engine::{Mode, Pending, Queries, QueryKey, Reader, Rules};
 use limits::{CompilationConfig, EffortConfig};
 use parallel::Shards;
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -230,13 +230,13 @@ impl<'a> Building<'a> {
         passes: &'a Passes,
         foreign: &'a ForeignHeaders,
         batches: Vec<Arc<Batch>>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Self
         ensures { result.passes.now ≡ passes.now }
     {
         let tested = SpareTested::new(passes.scope.definitions.items(), &passes.marks);
         let revealed = SpareTested::new(passes.scope.revealed_items(), &passes.marks);
-        let ahead = front::lower_ahead(passes, &tested, &revealed, batches, pool);
+        let ahead = front::lower_ahead(passes, &tested, &revealed, batches, pol);
         Building {
             passes,
             foreign,
@@ -279,7 +279,7 @@ impl Rules for Passes {
     ghost names = { Names };
 
     #[total]
-    fn is_unchanged(_key: Key, old: &Value, new: &Value) -> bool {
+    fn is_unchanged(_key: Key, old: &Value, new: &Value) -> bol {
         match (old, new) {
             (Value::Text(old), Value::Text(new)) => old.is_same(new),
             (Value::Mir(old), Value::Mir(new)) => old.is_same(new),

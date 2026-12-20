@@ -14,10 +14,10 @@ from Rattle.flat.specs.Lemmas.Existing.Linking use no_links
 from Rattle.flat.specs.Lemmas.Passes.Dispatching use improves
 from Rattle.flat.specs.Lemmas.Passes.Fitting use start_is_inside, value_is_earlier, widens
 from Rattle.flat.specs.Lemmas.Passes.Shifting use
-    Moves, Widens, apart, is_new, loop_source, order, shift_any, shift_grows, source_of, was
+    Moves, Widens, apart, is_new, lop_source, order, shift_any, shift_grows, source_of, was
 from Rattle.flat.specs.Lemmas.Tables.Numbering use got
 from Rattle.flat.specs.Passes.Inserting use
-    Aims, Inserts, IsOnPath, IsPart, MakesRoom, Searches, Suits, base, branch, constant, exit_from,
+    Aims, Inserts, IsOnPath, IsPart, MakesRom, Searches, Suits, base, branch, constant, exit_from,
     jump, label, moved, search_at
 from Rattle.flat.specs.View use IsCounted, number_of, program_of
 from Rattle.flat.types use
@@ -26,13 +26,13 @@ from Rattle.flat.types use
 from Rattle.flat_ir.specs.Lemmas.Positions use is_inside, listed_at, op_found
 from Rattle.flat_ir.specs.Program use has_third, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
-from native.Bool use eqb, leb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
+from native.Bol use eqb, leb, ltb
 from native.List use
     get_elem?, get_elem?-eq-get_or, get_or, get_or-eq_default, length, length-append,
     length-replicate, replicate
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some as Some, some-injective
@@ -47,10 +47,10 @@ item_is list index _ other found = some-injective _ _ (
 
 -- ## The check
 
-by_kind : (kind : Kind) (taken : Bool) (away next : ℕ)
+by_kind : (kind : Kind) (taken : Bol) (away next : ℕ)
     → elim kind as (λ _. ℕ) [ Kind.Jump ↦ away | Kind.Branch ↦ cond taken away next | _ ↦ next ]
       ≡ cond
-          (elim kind as (λ _. Bool) [ Kind.Jump ↦ true | Kind.Branch ↦ taken | _ ↦ false ])
+          (elim kind as (λ _. Bol) [ Kind.Jump ↦ true | Kind.Branch ↦ taken | _ ↦ false ])
           away next
 by_kind Kind.Jump _ _ _ = refl
 by_kind _ _ _ _ = refl
@@ -146,13 +146,13 @@ beyond (_ ∷ _) _ zero never = absurd (omega only never)
 beyond (_ ∷ rest) count (suc index) past = beyond rest count index (omega only past)
 
 pub copies_next : (b : Builder) (plan : Plan) (ops middle : List Op) (position : ℕ)
-    → MakesRoom (searches_of plan) × ((head_at plan 0).len ≡ 0)
+    → MakesRom (searches_of plan) × ((head_at plan 0).len ≡ 0)
     → HasCopied b plan ops position
     → HasAppended ops middle plan (head_at plan position) (head_at plan position).len
     → HasCopied b plan
         (middle ++ [ moved (searches_of plan) (op_at (program_of b) position) ])
         (position + 1)
-copies_next b plan ops middle position (room, none_first) copied appended =
+copies_next b plan ops middle position (rom, none_first) copied appended =
     let all = searches_of plan in
     let op = moved all (op_at (program_of b) position) in
     let next : position + 1 ≡ suc position = omega only in
@@ -164,7 +164,7 @@ copies_next b plan ops middle position (room, none_first) copied appended =
         earlier_item middle [ op ] index nothing (omega only (early, appended.size))
         ∙ appended.earlier index early in
     record {
-      size = rw (next, length-append) (omega only (here, room.1 position));
+      size = rw (next, length-append) (omega only (here, rom.1 position));
       outside = λ source inside.
           by_test (eqb source position)
             (λ last.
@@ -172,7 +172,7 @@ copies_next b plan ops middle position (room, none_first) copied appended =
               rw (same, ← here) (last_item middle op nothing))
             λ other.
               let early : source < position = grind_qf only (other, inside) in
-              kept _ (omega only (copied.size, apart all room source position early))
+              kept _ (omega only (copied.size, apart all rom source position early))
               ∙ copied.outside source early;
       inside = λ start index (inside, within).
           by_test (eqb start position)
@@ -186,8 +186,8 @@ copies_next b plan ops middle position (room, none_first) copied appended =
             λ other.
               let early : start < position = grind_qf only (other, inside) in
               kept _ (
-                omega only (copied.size, within, apart all room start position early,
-                  order all room 0 start, room.0, none_first))
+                omega only (copied.size, within, apart all rom start position early,
+                  order all rom 0 start, rom.0, none_first))
               ∙ copied.inside start index (early, within);
     }
 
@@ -203,11 +203,11 @@ mod _ (old : Builder) (plan : Plan) (can : CanCheck old plan) (suited : IsSuited
       by_test (ltb start (length old.ops)) (λ inside. grind_qf only inside)
         λ past. absurd (omega only (some_ops, none_past start (grind_qf only past)))
 
-  room : MakesRoom all
-  room = (suited.sizes.0,
+  rom : MakesRom all
+  rom = (suited.sizes.0,
       λ position.
         by_test (ltb position (length old.ops))
-          (λ inside. (suited.are_right position (grind_qf only inside)).room)
+          (λ inside. (suited.are_right position (grind_qf only inside)).rom)
           λ past. grind_qf only (past, can.tables.1, none_past (suc position) (grind_qf only past)))
 
   suits : (start : ℕ) → 0 < all.len start → Suits (search_at all start) (program_of old)
@@ -220,7 +220,7 @@ mod _ (old : Builder) (plan : Plan) (can : CanCheck old plan) (suited : IsSuited
   may_copy = record {
     is_indexed = can.is_ready.2;
     tables = (can.tables.0, can.tables.1, suited.sizes.3);
-    room = (room,
+    rom = (rom,
         by_test (eqb (all.len 0) 0) (λ none. grind_qf only none)
           λ some_ops.
             absurd
@@ -284,21 +284,21 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
   abbrev every : Searches
   every = searches_of plan
 
-  pub has_room : MakesRoom every
-  has_room = may.0.room.0
+  pub has_rom : MakesRom every
+  has_rom = may.0.rom.0
 
   pub none_there : (position : ℕ) → length old.ops ≤ position → every.len position ≡ 0
   none_there position past = rw (get_or-eq_default plan.heads _ (rw can.tables.1 past))
 
   pub rest :
-      new ≡ record old { ops = new.ops; targets = new.targets; latest_loop = new.latest_loop }
+      new ≡ record old { ops = new.ops; targets = new.targets; latest_lop = new.latest_lop }
   rest = rw (it.takes, it.adds, it.renumbers.rest)
 
   pub size : length new.ops ≡ every.shift (length old.ops)
   size = omega only (it.copies.size, none_there (length old.ops) (omega only))
 
   grows : length old.ops ≤ length new.ops
-  grows = omega only (size, shift_grows every has_room (length old.ops))
+  grows = omega only (size, shift_grows every has_rom (length old.ops))
 
   labels : length new.targets ≡ length old.targets + length plan.landings
   labels = rw (it.takes, it.adds, length-append, length-replicate, it.renumbers.size)
@@ -312,13 +312,13 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
         λ other.
           let past : length old.ops ≤ position = grind_qf only other in
           get_or-eq_default new.ops nothing
-            (omega only (past, size, order every has_room (length old.ops) position))
-          ∙ rw (get_or-eq_default old.ops nothing past, has_room.0)
+            (omega only (past, size, order every has_rom (length old.ops) position))
+          ∙ rw (get_or-eq_default old.ops nothing past, has_rom.0)
 
   abbrev pub moves_in : Moves (program_of old) (program_of new)
   moves_in = record {
     all = every;
-    room = has_room;
+    rom = has_rom;
     header = rw rest (record { objects = refl; symbols = refl; stack_parameters = refl });
     floats = rw rest;
     size = (size, omega only (size, fits));
@@ -330,8 +330,8 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
             within);
     labels_are_old = λ name position names. rw can.labels.1 (elim names [
       | inl (inl is_label) ↦ can.is_ready.1.0.labels_exist name position (inl is_label)
-      | inl (inr is_loop) ↦
-          let (_, target, found, _) = can.is_ready.1.0.loops_are_known name position is_loop in
+      | inl (inr is_lop) ↦
+          let (_, target, found, _) = can.is_ready.1.0.lops_are_known name position is_lop in
           index_in_bounds old.targets name target found
       | inr is_jump ↦ can.is_ready.1.0.labels_exist name position (inr is_jump)
     ]);
@@ -368,18 +368,18 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
               })
               op
             × (reads_needed_by old.variables op ≤ old.read_count)
-    names_within position inside = elim (source_of every has_room position) [
+    names_within position inside = elim (source_of every has_rom position) [
       | was source place ↦
           let within : source < length old.ops =
-            omega only (place, inside, size, order every has_room source (length old.ops)) in
+            omega only (place, inside, size, order every has_rom source (length old.ops)) in
           let op = op_at (program_of old) source in
           let (names, reads) =
             can.is_ready.2.0.operands source _ (listed_at (program_of old) source within) in
           let earlier : (index : ℕ)
               → index < cond (eqb source 0) 1 source
               → every.shift index < cond (eqb source 0) 1 (every.shift source) =
-            λ index before. grind_qf only (before, order every has_room index source, has_room.0) in
-          rw (place, outside source, shift_any every has_room source) ((earlier op.a names.0,
+            λ index before. grind_qf only (before, order every has_rom index source, has_rom.0) in
+          rw (place, outside source, shift_any every has_rom source) ((earlier op.a names.0,
                 earlier op.b names.1,
                 by_test (has_third op.kind)
                   (λ has. grind_qf only (has, earlier op.c (grind_qf only (has, names.2))))
@@ -387,7 +387,7 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
               grind_qf only reads)
       | is_new start index within place ↦
           let later : eqb position 0 ≡ false =
-            grind_qf only (place, apart every has_room 0 start within.0) in
+            grind_qf only (place, apart every has_rom 0 start within.0) in
           rw (later, place, moves_in.inside start index within.1, labels)
             (named start index within.1)
     ]
@@ -403,7 +403,7 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
                   (names_within position (index_in_bounds new.ops position op found));
             known = λ variable known found. omega only (grows, indexed.known variable known found);
             logged = λ index change found. omega only (grows, indexed.logged index change found);
-            rooms = indexed.rooms;
+            roms = indexed.roms;
             reads_are_few = omega only (grows, indexed.reads_are_few);
             jumps_are_few = λ name target found.
                 let is_it = some-injective _ _ (
@@ -433,18 +433,18 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (may : MayInse
           reads_are_numbered = is_numbered new still_indexed;
           numbers_fit = rw rest numbered.numbers_fit;
           numbers_differ = rw rest numbered.numbers_differ;
-          loops_are_known = λ name position is_it.
-              let (source, place, starts) = loop_source shaped wide name position is_it in
-              let (latest, target, found, first) = numbered.loops_are_known name source starts in
+          lops_are_known = λ name position is_it.
+              let (source, place, starts) = lop_source shaped wide name position is_it in
+              let (latest, target, found, first) = numbered.lops_are_known name source starts in
               let known = index_in_bounds old.targets name target found in
               let inside =
                 is_inside (program_of old) source λ never. cc only (rw never at starts) in
               let same : get_or old.targets name unaimed ≡ target =
                 some-injective _ _ (sym (get_elem?-eq-get_or old.targets unaimed known) ∙ found) in
-              let newest : new.latest_loop ≡ it.renumbered.latest_loop = rw (it.takes, it.adds) in
-              (let last = min old.latest_loop (length old.ops) in
+              let newest : new.latest_lop ≡ it.renumbered.latest_lop = rw (it.takes, it.adds) in
+              (let last = min old.latest_lop (length old.ops) in
                   omega only (place, latest, inside, newest, it.renumbers.latest,
-                    order every has_room source last),
+                    order every has_rom source last),
                 get_or new.targets name unaimed,
                 get_elem?-eq-get_or new.targets unaimed (omega only (known, labels)),
                 rw (target_at name unaimed known, same, first) (grind_qf only (place, inside)));
@@ -474,7 +474,7 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (suited : IsSu
       let own = moves_in old new plan can may suited.sizes.1 it in
       record {
         all = own.all;
-        room = own.room;
+        rom = own.rom;
         suits = suits old plan can suited;
         header = own.header;
         floats = own.floats;
@@ -488,8 +488,8 @@ mod _ (old new : Builder) (plan : Plan) (can : CanCheck old plan) (suited : IsSu
   is_named start index within =
       let all = searches_of plan in
       let its = suits old plan can suited start (omega only within) in
-      let fits = apart all may.0.room.0 0 start (start_is_inside can.is_ready.0 its).0 in
-      let value = apart all may.0.room.0 _ start (value_is_earlier can.is_ready.0 its) in
+      let fits = apart all may.0.rom.0 0 start (start_is_inside can.is_ready.0 its).0 in
+      let value = apart all may.0.rom.0 _ start (value_is_earlier can.is_ready.0 its) in
       let named = names_label old plan can suited start index within in
       elim (its.parts index within).0 [
         | constant kind bare _ ↦ rw kind (omega only (bare, fits), omega only)

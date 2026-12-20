@@ -13,9 +13,9 @@ from Rattle.flat_machine.specs.Allocated use Homes, IsAllocated, Layout
 from Rattle.flat_machine.specs.Live use Item, defines, may_wait, uses, variable
 from RattleLanguage.Options use any, only_if, without
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use some
@@ -28,12 +28,12 @@ abbrev pub AreAscending : List (ℕ × ℕ) → Type 0
 AreAscending (first ∷ second ∷ rest) = (first.1 ≤ second.1) × AreAscending (second ∷ rest)
 AreAscending _ = Unit
 
-abbrev pub all_may_wait : Program → (count : ℕ) → Bool
+abbrev pub all_may_wait : Program → (count : ℕ) → Bol
 all_may_wait _ zero = true
 all_may_wait program (suc count) = all_may_wait program count && may_wait program count
 
 mod _ (b : Builder) (s : Sweeper) (a : Allocator) where
-  abbrev pub is_framed : Bool
+  abbrev pub is_framed : Bol
   is_framed = not (eqb a.frame_size 0) || ltb 0 (length a.calls)
 
   abbrev pub frame_size : ℕ
@@ -41,7 +41,7 @@ mod _ (b : Builder) (s : Sweeper) (a : Allocator) where
       let above = 8 * length (saved_in a.used) + 8 in
       cond is_framed ((a.frame_size + above + 15) / 16 * 16 - above) 0
 
-  abbrev pub checks_late : Bool
+  abbrev pub checks_late : Bol
   checks_late =
       eqb (length a.calls) 0 && leb frame_size 3072 && all_may_wait (program_of b) (length b.ops)
 
@@ -53,10 +53,10 @@ mod _ (b : Builder) (s : Sweeper) (a : Allocator) where
     size = frame_size;
     stack_slots = s.stack_slots;
     first = a.first;
-    may_turn = ltb 0 b.latest_loop;
+    may_turn = ltb 0 b.latest_lop;
   }
 
-  abbrev pub is_reloaded : (call life : ℕ) → Bool
+  abbrev pub is_reloaded : (call life : ℕ) → Bol
   is_reloaded call life =
       any (λ (it : ℕ × ℕ). eqb it.0 life && ltb it.1 call) a.reloaded
       && ltb call (life_at b s life).end

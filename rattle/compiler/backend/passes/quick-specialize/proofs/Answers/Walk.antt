@@ -8,15 +8,15 @@ pub mod Specialize
 pub mod SkipArms
 pub mod Sequence
 pub mod Rows
-pub mod OpenLoop
+pub mod OpenLop
 pub mod Frame
 pub mod Calls
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 use Rattle.specializer.crate.needs {𝓁} as goal
-from Rattle.specializer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.specializer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.specializer.specs.Internal.Nested.Resuming {𝓁} use
     CopiesControl, Forking, HasForked, InTakenArm, OpensArm, after, names_of, spot, spot_of, start,
     walking
@@ -25,7 +25,7 @@ from Rattle.specializer.specs.Internal.Walking use IsSteady
 from Rattle.specializer.specs.Lemmas.Walk.Control.Progress {𝓁} use forking_ends
 from Rattle.specializer.specs.Lemmas.Walk.Control.Resuming {𝓁} use
     at_switch, at_taken_arm, begins, block_ends, can_copy_next_arm, can_end_block, can_skip_arms,
-    enters, folding_is_over, forks_on, goes_on, is_forking, is_given_back, loop_ends, resumed,
+    enters, folding_is_over, forks_on, goes_on, is_forking, is_given_back, lop_ends, resumed,
     resumes, rows_remain, storage_ends
 from Rattle.specializer.specs.Lemmas.Walk.Control.Statements use
     copies_by_op, copies_exit, copies_return, copies_stop
@@ -36,7 +36,7 @@ from Rattle.specializer.specs.Lemmas.Walk.Steady.Basics use
     rows_are_stored, stays_if_whole, steady_after
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Statements use
     can_close_held, can_close_pointer, can_copy_block, can_copy_storage, can_exit, can_return,
-    result_has_slot, steady_after_stop, steady_with_bare_row, steady_with_loops, target_has_slot
+    result_has_slot, steady_after_stop, steady_with_bare_row, steady_with_lops, target_has_slot
 from Rattle.specializer.specs.Lemmas.Walk.Steady.Switches {𝓁} use
     arm_is_inside, arms_are_there, can_copy_taken_arm, is_counted, test_exists, test_has_slot,
     whole_in_arms
@@ -45,7 +45,7 @@ from Rattle.specializer.types {𝓁} use walk-Waiting as Waiting
 from Rattle.specializer_rules.specs.Lemmas.Visiting.Returning use arm_is_one
 from Rattle.stack.specs.Lemmas.Contracts use can_resume_plain, goes_borrowed, goes_on_borrowed
 from native.List use length
-from std.Bool use false
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl
@@ -90,23 +90,23 @@ walk-after_block-returns known = bridge.but known.args.b.new (
             _ known.rest_of_body.ensures.value,
         refl))
 
-pub walk-after_loop-rest_of_body-requires : goal.walk-after_loop-rest_of_body-requires-goal
-walk-after_loop-rest_of_body-requires known =
-    let how = known.requires in rows_remain how.at (loop_ends how known.close_loop.ensures.value)
+pub walk-after_lop-rest_of_body-requires : goal.walk-after_lop-rest_of_body-requires-goal
+walk-after_lop-rest_of_body-requires known =
+    let how = known.requires in rows_remain how.at (lop_ends how known.close_lop.ensures.value)
 
-pub walk-after_loop-returns : goal.walk-after_loop-returns-goal
-walk-after_loop-returns known = bridge.but known.args.w.new (
+pub walk-after_lop-returns : goal.walk-after_lop-returns-goal
+walk-after_lop-returns known = bridge.but known.args.w.new (
     simp (known.end-w, known.end-b)
       (λ how.
           goes_on how.at
-            (loop_ends how (
+            (lop_ends how (
               (simp (known.end-w, known.end-b) at
-                (bridge.beside known.args.w.new known.close_loop.ensures.value)).0))
+                (bridge.beside known.args.w.new known.close_lop.ensures.value)).0))
             (rw
               ((simp (known.end-w, known.end-b) at
-                (bridge.beside known.args.w.new known.close_loop.ensures.value)).0)
+                (bridge.beside known.args.w.new known.close_lop.ensures.value)).0)
               (steady_with_bare_row _ false _ (inl refl) (inl refl)
-                (steady_with_loops _ how.steady)))
+                (steady_with_lops _ how.steady)))
             _ known.rest_of_body.ensures.value,
         refl))
 
@@ -248,8 +248,8 @@ walk-copy_control-returns known =
     rw (ended_at known.args.frame known.end-frame, ended_at known.args.b known.end-b)
       (goes_on known.requires copies steady _ known.rest_of_body.ensures.value)
 
-pub walk-forget_assigned-loop-position-init : goal.walk-forget_assigned-loop-position-init-goal
-walk-forget_assigned-loop-position-init known = record {
+pub walk-forget_assigned-lop-position-init : goal.walk-forget_assigned-lop-position-init-goal
+walk-forget_assigned-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds = elim known.after-match-returns.branch [
@@ -272,13 +272,13 @@ walk-forget_assigned-loop-position-init known = record {
 
 pub walk-forget_assigned-after-requires : goal.walk-forget_assigned-after-requires-goal
 walk-forget_assigned-after-requires known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     let has_variable : known.args.frame.now.variables + known.fetch-it.result.c
-        < length known.loop-position.b.variables =
+        < length known.lop-position.b.variables =
       let (same, count, _) = position-holds.less in
-      let inside = known.loop-position-test.is in
-      let at = known.args.frame.now.code + known.loop-position.position in
+      let inside = known.lop-position-test.is in
+      let at = known.args.frame.now.code + known.lop-position.position in
       let there =
         (rw same at known.fetch-it.ensures.value) (omega only (inside, known.requires.stored)) in
       rw count (
@@ -288,10 +288,10 @@ walk-forget_assigned-after-requires known =
 pub walk-forget_assigned-forget-in-Set-requires :
     goal.walk-forget_assigned-forget-in-Set-requires-goal
 walk-forget_assigned-forget-in-Set-requires known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
     let (same, count, _) = position-holds.less in
-    let inside = known.loop-position-test.is in
+    let inside = known.lop-position-test.is in
     let read = rw same at known.fetch-it.ensures.value in
     let there = read (omega only (inside, known.requires.stored)) in
     rw (known.after.ensures.value, count)
@@ -299,64 +299,64 @@ walk-forget_assigned-forget-in-Set-requires known =
 
 pub walk-forget_assigned-returns-then-c-start : goal.walk-forget_assigned-returns-then-c-start-goal
 walk-forget_assigned-returns-then-c-start known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
     bridge.but known.args.b.new (
       simp known.end-b
         (stops_at_end _ _ _ _ _ _ known.fetch-it.result
             ((simp known.end-b at (bridge.beside known.args.b.new position-holds)).0)
-            (position-starts, known.loop-position-test.is) known.fetch-it.ensures.value
-            (known.in-EndLoop.is, known.if-c-start.is),
+            (position-starts, known.lop-position-test.is) known.fetch-it.ensures.value
+            (known.in-EndLop.is, known.if-c-start.is),
           refl))
 
-pub walk-forget_assigned-loop-position-preserved :
-    goal.walk-forget_assigned-loop-position-preserved-goal
-walk-forget_assigned-loop-position-preserved known = elim known.match-op.branch [
+pub walk-forget_assigned-lop-position-preserved :
+    goal.walk-forget_assigned-lop-position-preserved-goal
+walk-forget_assigned-lop-position-preserved known = elim known.match-op.branch [
   | inl way ↦
-      let position-loop = known.loop-position.invariant in
-      let position-holds = position-loop.holds in
-      let position-starts = position-loop.starts in
-      let position-stays = position-loop.stays in
-      loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+      let position-lop = known.lop-position.invariant in
+      let position-holds = position-lop.holds in
+      let position-starts = position-lop.starts in
+      let position-stays = position-lop.stays in
+      lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
             let passes =
               passes_row _ _ _ _ _ _ known.fetch-it.result position-holds
-                (position-starts, known.loop-position-test.is) known.fetch-it.ensures.value in
+                (position-starts, known.lop-position-test.is) known.fetch-it.ensures.value in
             rw way.b-is (
               forgets_set _ _ _ _ _ _ known.fetch-it.result position-holds
-                (position-starts, known.loop-position-test.is) known.fetch-it.ensures.value _
+                (position-starts, known.lop-position-test.is) known.fetch-it.ensures.value _
                 way.in-Set.is
                 (inl (rw way.after.ensures.value at way.forget-in-Set.ensures.value)));
       })
   | inr (inl way) ↦
-      let position-loop = known.loop-position.invariant in
-      let position-holds = position-loop.holds in
-      let position-starts = position-loop.starts in
-      let position-stays = position-loop.stays in
-      loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+      let position-lop = known.lop-position.invariant in
+      let position-holds = position-lop.holds in
+      let position-starts = position-lop.starts in
+      let position-stays = position-lop.stays in
+      lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
             let passes =
               passes_row _ _ _ _ _ _ known.fetch-it.result position-holds
-                (position-starts, known.loop-position-test.is) known.fetch-it.ensures.value in
-            rw way.b-is (passes (λ p. cc only (p, way.in-EndLoop.is), λ _. way.if-c-start.is));
+                (position-starts, known.lop-position-test.is) known.fetch-it.ensures.value in
+            rw way.b-is (passes (λ p. cc only (p, way.in-EndLop.is), λ _. way.if-c-start.is));
       })
   | inr (inr way) ↦
-      let position-loop = known.loop-position.invariant in
-      let position-holds = position-loop.holds in
-      let position-starts = position-loop.starts in
-      let position-stays = position-loop.stays in
-      loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+      let position-lop = known.lop-position.invariant in
+      let position-holds = position-lop.holds in
+      let position-starts = position-lop.starts in
+      let position-stays = position-lop.stays in
+      lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
         starts = omega;
         stays = grind_qf;
         holds =
             let passes =
               passes_row _ _ _ _ _ _ known.fetch-it.result position-holds
-                (position-starts, known.loop-position-test.is) known.fetch-it.ensures.value in
+                (position-starts, known.lop-position-test.is) known.fetch-it.ensures.value in
             rw way.b-is (passes (grind_qf, λ p. absurd (grind_qf p)));
       })
 ]

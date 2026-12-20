@@ -29,11 +29,11 @@ from Rattle.x64_layout_theory.specs.Lemmas.Finishing use
     Tail-of, Written-last, Written-next, Written-start, blocks_at, in_count, table_at, table_of,
     table_on, written_on
 from Rattle.x64_layout_theory.specs.Running use
-    Entered, EntriesAt, Finished, Grew, Plain, Pushes, Room, TableAt, Tail, Written, items_of
-from RattleLemmas.Proofs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
-from native.Bool use ltb
+    Entered, EntriesAt, Finished, Grew, Plain, Pushes, Rom, TableAt, Tail, Written, items_of
+from RattleLemmas.Profs.Tests use le_of_Passes-not-ltb, lt_of_Passes-ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, take
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Std-Option, none, some
@@ -50,7 +50,7 @@ pub Fresh-on : {f : Func} {labels : List Label} {c c' : Code}
     → Fresh f labels c
     → Fresh f labels c'
 Fresh-on {f} {labels} g h full =
-    let t = h (g.room full) in
+    let t = h (g.rom full) in
     record {
       blocks = omega (t.blocks, g.labels);
       fresh = λ b e. let r = t.fresh b e in (r.0, omega (r.1, g.labels));
@@ -90,7 +90,7 @@ pub case_at : (f : Func) (cases : Run) (k : ℕ)
     → cases.first + cases.len ≤ length f.cases
     → get_elem? (cases_of f cases) k
       ≡ some (get_or f.cases (cases.first + k) (record { key = 0; to = record { id = 0 } })).to.id
-case_at f cases k small room =
+case_at f cases k small rom =
     map_at (λ c. c.to.id) (rows f.cases cases) k _
       (rows_at f.cases cases k small ∙ get_or_of f.cases (cases.first + k) _ omega)
 
@@ -98,7 +98,7 @@ case_at f cases k small room =
 split : (i p : ℕ) → (i < p) ⊎ ((i ≡ p) ⊎ (p < i))
 split i p = by (ltb i p) (ltb p i) refl refl
   where
-    by : (s u : Bool) → ltb i p ≡ s → ltb p i ≡ u → (i < p) ⊎ ((i ≡ p) ⊎ (p < i))
+    by : (s u : Bol) → ltb i p ≡ s → ltb p i ≡ u → (i < p) ⊎ ((i ≡ p) ⊎ (p < i))
     by true u ts tu = inl (lt_of_Passes-ltb i p (rw ts tt))
     by false true ts tu = inr (inr (lt_of_Passes-ltb p i (rw tu tt)))
     by false false ts tu =
@@ -107,14 +107,14 @@ split i p = by (ltb i p) (ltb p i) refl refl
 next_of_lem : (o : Order) (k : ℕ) → k + 1 < o.len → next_of o k ≡ some (block_at o (k + 1)).id
 next_of_lem o k h = rw (yes (ltb (k + 1) o.len) refl) refl
   where
-    yes : (t : Bool) → ltb (k + 1) o.len ≡ t → ltb (k + 1) o.len ≡ true
+    yes : (t : Bol) → ltb (k + 1) o.len ≡ t → ltb (k + 1) o.len ≡ true
     yes true e = e
     yes false e = absurd (omega (le_of_Passes-not-ltb (k + 1) o.len (rw e tt)))
 
 next_last : (o : Order) (k : ℕ) → o.len ≤ k + 1 → next_of o k ≡ none
 next_last o k h = rw (no (ltb (k + 1) o.len) refl) refl
   where
-    no : (t : Bool) → ltb (k + 1) o.len ≡ t → ltb (k + 1) o.len ≡ false
+    no : (t : Bol) → ltb (k + 1) o.len ≡ t → ltb (k + 1) o.len ≡ false
     no true e = absurd (omega (lt_of_Passes-ltb (k + 1) o.len (rw e tt)))
     no false e = e
 
@@ -135,12 +135,12 @@ mod _ (f : Func) (labels : List Label) where
       → (row_of f b).term ≡ Term.Table ri ra rt cases
       → t ≡ label_at labels b
       → Fresh f labels c
-      → Room c'
+      → Rom c'
       → Pushes c d (Item.Here t)
       → Plain LABELS d c'
       → EntriesAt (graph f) f.nblocks d c' t (cases_of f cases)
       → TableWrote f labels c c' b
-  Table-done c d c' b t cases ri ra rt most small row named fresh room p q entries = record {
+  Table-done c d c' b t cases ri ra rt most small row named fresh rom p q entries = record {
     plain =
         Plain-then (Plain-Label p λ full. let r = (fresh full).fresh b ends in rw named (r.0, r.1))
           (Plain-down most q);
@@ -162,14 +162,14 @@ mod _ (f : Func) (labels : List Label) where
           → EndsInTable f b × (l ≡ label_at labels b)
       only_at full i l a h at (inl s) = absurd omega
       only_at full i l a h at (inr (inl s)) =
-          let (count, here) = p.placed (q.grew.room full) in
+          let (count, here) = p.placed (q.grew.rom full) in
           let at' : get_elem? d.items i ≡ some (Item.Here l) = sym (row_back i q.grew omega) ∙ at in
-          let same = pushed_row i p (q.grew.room full) omega omega at' in
+          let same = pushed_row i p (q.grew.rom full) omega omega at' in
           (ends, ap label_of same ∙ named)
       only_at full i l a h at (inr (inr s)) =
-          let (count, here) = p.placed (q.grew.room full) in
+          let (count, here) = p.placed (q.grew.rom full) in
           absurd
-            (omega (q.clean full i l omega h at, q.below full i (Item.Here l) omega h at, room.2))
+            (omega (q.clean full i l omega h at, q.below full i (Item.Here l) omega h at, rom.2))
 
 mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order) where
   -- The code of the first k blocks: nothing yet, or all but the last closed.
@@ -182,7 +182,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
           × (row : ℕ) × Written π (graph f) F f.nblocks c (Stands π f F labels) row
           × Tail π (graph f) F f.nblocks c (Stands π f F labels) (next_of o j) row)
 
-  -- What the first loop of write keeps.
+  -- What the first lop of write keeps.
   pub record Blocks (c₂ c : Code) (k : ℕ) : Type 0 where
     pub plain : Plain 0 c₂ c
     pub only :
@@ -223,11 +223,11 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
       → OrderFits f o
       → k < o.len
       → Fresh f labels c
-      → Room c'
+      → Rom c'
       → Blocks c₂ c k
       → BlockAt s f fr labels c c' (block_at o k) (next_of o k)
       → Blocks c₂ c' (k + 1)
-  Blocks-step k c₂ c c' sized whole fits below fresh room inv w = record {
+  Blocks-step k c₂ c c' sized whole fits below fresh rom inv w = record {
     plain = Plain-then inv.plain (Plain-then added (Plain-down omega w.plain));
     only = λ full i l a b at. only_at full i l a b at (split i c.nitems);
     first = λ h full. first_at full (split k 0);
@@ -252,19 +252,19 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
           → ((i < c.nitems) ⊎ ((i ≡ c.nitems) ⊎ (c.nitems < i)))
           → l.id < f.nblocks
       only_at full i l a b at (inl h) =
-          inv.only (grown.room full) i l a h (sym (row_back i grown h) ∙ at)
+          inv.only (grown.rom full) i l a h (sym (row_back i grown h) ∙ at)
       only_at full i l a b at (inr (inl h)) =
-          let (count, here) = w.label.placed (w.plain.grew.room full) in
+          let (count, here) = w.label.placed (w.plain.grew.rom full) in
           let at' : get_elem? w.after.items i ≡ some (Item.Here l) =
             sym (row_back i w.plain.grew omega) ∙ at in
-          let same = pushed_row i w.label (w.plain.grew.room full) omega omega at' in
+          let same = pushed_row i w.label (w.plain.grew.rom full) omega omega at' in
           let one : block_at o k ≡ l = ap label_of (sym same) in
           subst (λ (v : Label). v.id < f.nblocks) one small
       only_at full i l a b at (inr (inr h)) =
-          let (count, here) = w.label.placed (w.plain.grew.room full) in
+          let (count, here) = w.label.placed (w.plain.grew.rom full) in
           absurd (
             omega (w.plain.clean full i l omega b at, w.plain.below full i (Item.Here l) omega b at,
-              room.2))
+              rom.2))
 
       first_at :
           c'.full ≡ false
@@ -273,12 +273,12 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
             × (get_elem? c'.items c₂.nitems ≡ some (Item.Here (block_at o 0)))
       first_at full (inl h) = absurd omega
       first_at full (inr (inl h)) =
-          let (count, here) = w.label.placed (w.plain.grew.room full) in
+          let (count, here) = w.label.placed (w.plain.grew.rom full) in
           let same : c.nitems ≡ c₂.nitems = inv.start h in
           (omega w.plain.grew.rows,
             rw (← same) (row_back c.nitems w.plain.grew omega ∙ rw h at here))
       first_at full (inr (inr h)) =
-          let (lt, here) = inv.first h (grown.room full) in
+          let (lt, here) = inv.first h (grown.rom full) in
           (omega grown.rows, row_back c₂.nitems grown lt ∙ here)
 
       tail : (π : ℕ → Places) (F : Layout)
@@ -308,7 +308,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
               (omega w.label.grew.rows) w.plain.grew closed,
             tail π F r)
 
-  -- What the first loop leaves.
+  -- What the first lop leaves.
   pub Blocks-end : (c₂ c : Code)
       → 0 < o.len
       → Blocks c₂ c o.len
@@ -322,7 +322,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
           Written-last π (graph f) F f.nblocks c (Stands π f F labels) row written
             (rw (next_last o j omega) at last)
 
-  -- What the second loop of write keeps.
+  -- What the second lop of write keeps.
   pub record Tables (c₃ c : Code) (k : ℕ) : Type 0 where
     pub plain : Plain f.nblocks c₃ c
     pub tables : (q : ℕ) → q < k → TableIn f labels c (block_at o q).id
@@ -376,7 +376,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
             × EndsInTable f (block_at o q).id
             × (l ≡ label_at labels (block_at o q).id)
       only_at full i l a b at (inl h) =
-          let (q, lt, ends, one) = inv.only (g.room full) i l a h (sym (row_back i g h) ∙ at) in
+          let (q, lt, ends, one) = inv.only (g.rom full) i l a h (sym (row_back i g h) ∙ at) in
           (q, omega, ends, one)
       only_at full i l a b at (inr (inl h)) =
           let (ends, one) = w.only full i l omega b at in (k, omega, ends, one)
@@ -406,7 +406,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
       g₁ = Grew-then opened.grew g₂
 
       labeled : TableLabels f labels c₁.nlabels
-      labeled = fresh (g₁.room h.room)
+      labeled = fresh (g₁.rom h.rom)
 
       ends : EndsInTable f b
       ends = (small, (cases, ri, ra, rt, row))
@@ -414,7 +414,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
       in_opening : j < c₂.nitems → get_elem? c.items j ≡ some (Item.Here (label_at labels b)) → ⊥
       in_opening lt e =
           let there =
-            opened.clean (g₂.room h.room) j (label_at labels b) omega lt
+            opened.clean (g₂.rom h.rom) j (label_at labels b) omega lt
               (sym (row_back j g₂ lt) ∙ e) in
           omega ((labeled.fresh b ends).1)
 
@@ -425,7 +425,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
           → ⊥
       in_blocks a lt e =
           let there =
-            blocks.only (g₃.room h.room) j (label_at labels b) a lt (sym (row_back j g₃ lt) ∙ e) in
+            blocks.only (g₃.rom h.rom) j (label_at labels b) a lt (sym (row_back j g₃ lt) ∙ e) in
           omega ((labeled.fresh b ends).0)
 
       in_tables :
@@ -434,7 +434,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
           → get_elem? c.items j ≡ some (Item.Here (label_at labels b))
           → TableAt π (graph f) F f.nblocks (items_of c) (label_at labels b) (cases_of f cases)
       in_tables a lt e =
-          let (q, under, other, one) = tables.only h.room j (label_at labels b) a lt e in
+          let (q, under, other, one) = tables.only h.rom j (label_at labels b) a lt e in
           let same : b ≡ (block_at o q).id = labeled.apart b (block_at o q).id ends other one in
           let t₀ : TableIn f labels c b =
             subst (λ v. TableIn f labels c v) (sym same) (tables.tables q under) in
@@ -465,11 +465,11 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
     frame = g₁.frame ∙ framed;
     named = λ full i x small at. whole.below full i x omega small at;
     serves = λ π F r ps spares h.
-        let stood = Stands-of c₁ c₂ c₃ c π F fresh came empty blocks tables h in
+        let stod = Stands-of c₁ c₂ c₃ c π F fresh came empty blocks tables h in
         let written =
           written_on π (graph f) F f.nblocks c₃ c (Stands π f F labels) c₃.nitems omega g₃
             (Blocks-end c₂ c₃ fits.some_block blocks π F r) in
-        let first = blocks.first fits.some_block (g₃.room h.room) in
+        let first = blocks.first fits.some_block (g₃.rom h.rom) in
         let at : Item_at (items_of c) c₂.nitems (Item.Here (block_at o 0)) =
           row_stays c₂.nitems (Item.Here (block_at o 0)) g₃ first.0 first.1 in
         let home =
@@ -478,7 +478,7 @@ mod _ (s : Signatures) (f : Func) (fr : Frame) (labels : List Label) (o : Order)
         record {
           blocks =
               blocks_at π (graph f) F f.nblocks c (Stands π f F labels) c₃.nitems h written
-                (λ i l a b e. tables.plain.clean h.room i l a b e) stood;
+                (λ i l a b e. tables.plain.clean h.rom i l a b e) stod;
           first = s;
           begins = rw r.lowered begun;
           start = c₂.nitems;

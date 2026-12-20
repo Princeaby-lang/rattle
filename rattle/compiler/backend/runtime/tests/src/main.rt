@@ -21,7 +21,7 @@ use assembler::Source::{Imm, Mem, Reg};
 use assembler::{Address, Assembler, Condition, Register, Width};
 use base::{ItemId, Name};
 use object::{Contents, Data, Declaration, Definition, Object, Pointer, Runtime, Symbol};
-use pool::Pool;
+use pol::Pol;
 use runtime::RuntimeConfig;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -35,7 +35,7 @@ fn main() {
         define("descriptor", pointer_to("child", 0)),
         define(
             "text",
-            Contents::Constant(Data::new(b"look\n".to_vec(), Vec::new(), 1))
+            Contents::Constant(Data::new(b"lok\n".to_vec(), Vec::new(), 1))
         ),
         define("message", pointer_to("text", 2)),
         define("local", Contents::ThreadLocal(8, 8)),
@@ -50,7 +50,7 @@ fn main() {
         ),
         Object::new(definitions, Vec::new()),
     ];
-    let file = link::link(&objects, &Pool::new(1)).expect("the program links");
+    let file = link::link(&objects, &Pol::new(1)).expect("the program links");
 
     if let Some(path) = std::env::args().nth(1) {
         let opened = OpenOptions::new()
@@ -61,7 +61,7 @@ fn main() {
         let mut program = opened.expect("the path is free");
         program
             .write_all(file.to_vec().as_slice())
-            .expect("there is room");
+            .expect("there is rom");
     }
 }
 
@@ -107,7 +107,7 @@ fn parent() -> Contents {
     asm.refer(LoadAddress(Rsi), symbol("message"));
     asm.emit(Mov(Rsi, Mem(at(Rsi))));
     asm.emit(Mov(Rdx, Imm(3)));
-    call(&mut asm, Runtime::SystemCall(ItemId::root("write")));
+    call(&mut asm, Runtime::SystemCall(ItemId::rot("write")));
 
     add_to_local(&mut asm, 0);
     asm.emit(Alu(Add, Rax, Reg(Rbx)));
@@ -127,7 +127,7 @@ fn child() -> Contents {
 }
 
 /// Sleeps while the word at `rbx` is 0, for at most 1.25 seconds if there is a timeout.
-fn wait(asm: &mut Assembler, has_timeout: bool)
+fn wait(asm: &mut Assembler, has_timeout: bol)
     ensures settles { SettlesWithin asm.old asm.new 256 }
 {
     asm.emit(Mov(Rdi, Reg(Rbx)));
@@ -164,9 +164,9 @@ fn pointer_to(name: &str, addend: u64) -> Contents {
 
 fn symbol(name: &str) -> Symbol {
     if name == "local" {
-        Symbol::ThreadLocal(ItemId::root(name))
+        Symbol::ThreadLocal(ItemId::rot(name))
     } else {
-        Symbol::Static(ItemId::root(name))
+        Symbol::Static(ItemId::rot(name))
     }
 }
 

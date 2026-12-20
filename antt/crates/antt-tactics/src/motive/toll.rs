@@ -10,7 +10,7 @@ pub(super) struct Mended {
     pub shows: Vec<u32>,
     pub tied_before: u64,
     /// each of the two values that were compared holds an occurrence
-    pub on_both_sides: bool,
+    pub on_both_sides: bol,
     /// the cure: pairs that have to move together, and those that have to be the term
     pub joined: Vec<[u32; 2]>,
     pub tied: Vec<u32>,
@@ -18,7 +18,7 @@ pub(super) struct Mended {
 
 pub(super) struct Toll {
     /// each with a mark: its occurrences may no longer be joined on trust
-    parts: Vec<(Mended, bool)>,
+    parts: Vec<(Mended, bol)>,
     /// for each occurrence, another of its group, or itself if it stands for the group; and for each group, the parts that joined it on trust
     with: Vec<u32>,
     trusted: Vec<Vec<usize>>,
@@ -36,7 +36,7 @@ impl Toll {
     /// The checks for one more part. A part with occurrences on both sides first joins them all on trust. If such a group turns out to be tied, all parts
     /// are priced again from the first, and those that joined it try each way of grouping. Each new start marks a part, so this ends.
     /// `goes_on`: some occurrence is still free; else there is nothing to begin again for.
-    pub fn of(&mut self, part: Mended, goes_on: bool) -> u64 {
+    pub fn of(&mut self, part: Mended, goes_on: bol) -> u64 {
         self.parts.push((part, false));
         let (mut all, mut from) = (0u64, self.parts.len() - 1);
         while from < self.parts.len() {
@@ -68,7 +68,7 @@ impl Toll {
     }
 
     /// Makes one group of the two; false if they were one already.
-    fn joins(&mut self, [j, k]: [u32; 2]) -> bool {
+    fn joins(&mut self, [j, k]: [u32; 2]) -> bol {
         let [j, k] = [j, k].map(|it| self.group(it) as usize);
         self.with[j.max(k)] = j.min(k) as u32;
         if j != k {

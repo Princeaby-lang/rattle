@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 from RattleGenerated.Prelude use ThisTarget
-mod Root {𝓁} ⦃this_target : ThisTarget⦄ where
+mod Rot {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌, ◌≤◌
 use Rattle.check_reshape.crate.needs {𝓁} as goal
 from Rattle.check_reshape.specs.Lemmas.Lists use between_first
@@ -11,12 +11,12 @@ from Rattle.check_reshape.specs.Moved use run_of
 from Rattle.check_reshape.specs.Paths use block_at, code_at, line_at, origin_of
 use Rattle.check_reshape.types as check_reshape-types
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mid.specs.Graph use graph
 use Rattle.mid.types as mid-types
 from Rattle.mid.types use Inst
 from Rattle.simplify_theory.specs.Reshaped use line, narrows, skip
-from RattleLemmas.Proofs.Tests use lt_of_ltb, true_of_not
+from RattleLemmas.Profs.Tests use lt_of_ltb, true_of_not
 from native.List use length
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
@@ -24,8 +24,8 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
 pub holds_where_moved-returns : goal.holds_where_moved-returns-goal
 holds_where_moved-returns known =
-    let b-loop = known.loop-b.invariant in
-    let b-holds = b-loop.holds in
+    let b-lop = known.lop-b.invariant in
+    let b-holds = b-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.origins.now 0 known.element-origins.value
         check_reshape-types.Inserted known.element-origins.is) in
@@ -39,20 +39,20 @@ holds_where_moved-returns known =
                 (true_of_not known.is_from.result grind_qf))
               λ b l h.
                 ((simp same_0 at (bridge.beside known.element-origins.value b-holds)).0).1 b
-                  (omega known.loop-b-test.is) l,
+                  (omega known.lop-b-test.is) l,
           refl))
 
-pub match_block_insts-loop-k-preserved : goal.match_block_insts-loop-k-preserved-goal
-match_block_insts-loop-k-preserved known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
-    loops.ranged_at (known.loop-k.k + 1) grind_qf (record {
+pub match_block_insts-lop-k-preserved : goal.match_block_insts-lop-k-preserved-goal
+match_block_insts-lop-k-preserved known =
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
+    lops.ranged_at (known.lop-k.k + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
           let f = known.args.source.now in
           let g = known.args.target.now in
-          let l = known.loop-k in
+          let l = known.lop-k in
           let run = known.element-source-blocks.value.insts in
           let x = run.first + l.k in
           let last = run.first + run.len in
@@ -80,8 +80,8 @@ match_block_insts-loop-k-preserved known =
 
 pub match_block_insts-returns : goal.match_block_insts-returns-goal
 match_block_insts-returns known =
-    let k-loop = known.loop-k.invariant in
-    let k-holds = k-loop.holds in
+    let k-lop = known.lop-k.invariant in
+    let k-holds = k-lop.holds in
     let same_0 = sym (
       bridge.element_is known.args.source.now.blocks known.args.block.id
         known.element-source-blocks.value
@@ -91,10 +91,10 @@ match_block_insts-returns known =
         })
         known.element-source-blocks.is) in
     let run = (block_at known.args.source.now known.args.block.id).insts in
-    let none : run.first + run.len - (run.first + known.loop-k.k) ≡ 0 =
+    let none : run.first + run.len - (run.first + known.lop-k.k) ≡ 0 =
       omega (((simp same_0 at (bridge.beside known.element-source-blocks.value k-holds)).0).0,
         (simp same_0 at
-          (bridge.beside known.element-source-blocks.value known.loop-k-test.is)).0) in
+          (bridge.beside known.element-source-blocks.value known.lop-k-test.is)).0) in
     let start : run.first + 0 ≡ run.first = omega in
     let all : run.first + run.len - run.first ≡ run.len = omega in
     bridge.but known.element-source-blocks.value (
@@ -108,8 +108,8 @@ match_block_insts-returns known =
                   e e' (rw none u)))),
           refl))
 
-pub matches_path_from-loop-steps-preserved : goal.matches_path_from-loop-steps-preserved-goal
-matches_path_from-loop-steps-preserved known =
+pub matches_path_from-lop-steps-preserved : goal.matches_path_from-lop-steps-preserved-goal
+matches_path_from-lop-steps-preserved known =
     let same_0 = sym (
       bridge.element_is known.args.target.now.blocks known.args.block
         known.element-target-blocks.value
@@ -119,7 +119,7 @@ matches_path_from-loop-steps-preserved known =
         })
         known.element-target-blocks.is) in
     let same_3 = sym (
-      bridge.element_is known.args.source.now.blocks known.loop-steps.at.id
+      bridge.element_is known.args.source.now.blocks known.lop-steps.at.id
         known.element-source-blocks.value
         (record {
           insts = record { first = 0; len = 0 };
@@ -131,7 +131,7 @@ matches_path_from-loop-steps-preserved known =
     let o = origin_of known.args.origins.now in
     let b = known.args.block in
     let e' = (code_at g b).1 in
-    let took = rw known.in-UpTo.is at (
+    let tok = rw known.in-UpTo.is at (
       (simp (same_0, known.end.is, known.row.is, same_3, known.steps.is) at
         (bridge.beside known.element-target-blocks.value
           known.take_block_insts.ensures.value.1)).0) in
@@ -145,12 +145,12 @@ matches_path_from-loop-steps-preserved known =
           known.common_successor.ensures.value)).0) in
     let next = known.in-To.block.id in
     bridge.but known.element-target-blocks.value (
-      simp (same_0, known.end.is, known.row.is, same_3, known.steps.is) ((took.1,
+      simp (same_0, known.end.is, known.row.is, same_3, known.steps.is) ((tok.1,
             λ h u.
               ((simp (same_0, known.end.is, known.row.is, same_3, known.steps.is) at
-                  (bridge.beside known.element-target-blocks.value known.loop-steps.invariant.1)).0)
-                (lt_of_ltb known.loop-steps.at.id known.args.source.now.nblocks grind_qf)
-                (took.2 o (code_at f known.loop-steps.at.id).1 e' (
+                  (bridge.beside known.element-target-blocks.value known.lop-steps.invariant.1)).0)
+                (lt_of_ltb known.lop-steps.at.id known.args.source.now.nblocks grind_qf)
+                (tok.2 o (code_at f known.lop-steps.at.id).1 e' (
                   narrows next (has_block f (known.requires.0, mine) next h) way.0
                     (λ ρ m d p q. comes (graph f) (graph g) o next m (way.1 ρ m p)) u))),
           refl))

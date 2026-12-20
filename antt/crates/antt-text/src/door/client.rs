@@ -4,7 +4,7 @@
 //! The elaborator's end.
 
 use super::write::{Writer, def, item_in};
-use super::{Bytes, Door, Kernel, LIMITS, Map, number, numbered, part, put};
+use super::{Bytes, Dor, Kernel, LIMITS, Map, number, numbered, part, put};
 use crate::hashed::Set;
 use antt_terms::behind::{Answer, Asked, Behind, Copies, Said};
 use antt_terms::data::DataSig;
@@ -19,22 +19,22 @@ use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 struct Connection {
-    door: Box<dyn Door>,
+    dor: Box<dyn Dor>,
     w: Writer,
     answer: Vec<u8>,
 }
 
 /// What the kernel holds, and whether with its body: by table and id.
 #[derive(Default)]
-struct Sent([Vec<Option<bool>>; 3], Vec<Option<(TmId, [u64; 2])>>);
+struct Sent([Vec<Option<bol>>; 3], Vec<Option<(TmId, [u64; 2])>>);
 
 impl Sent {
-    fn get(&self, item: ItemRef) -> Option<bool> {
+    fn get(&self, item: ItemRef) -> Option<bol> {
         let (table, id) = number(item);
         *self.0[table as usize].get(id as usize)?
     }
 
-    fn insert(&mut self, item: ItemRef, whole: bool) {
+    fn insert(&mut self, item: ItemRef, whole: bol) {
         let (table, id) = number(item);
         let all = &mut self.0[table as usize];
         all.resize(all.len().max(id as usize + 1), None);
@@ -52,9 +52,9 @@ impl Sent {
 pub struct Client<K: ?Sized> {
     kernel: Box<K>,
     /// [`Client::whole`]
-    whole: bool,
+    whole: bol,
     /// [`Client::trusting_the_rest`]
-    trusting: bool,
+    trusting: bol,
     stopped: OnceLock<ResourceLimitExceeded>,
     idle: Mutex<Vec<Connection>>,
     sent: RwLock<Sent>,
@@ -79,7 +79,7 @@ impl<K: ?Sized> std::fmt::Debug for Client<K> {
     }
 }
 
-fn is_built_in(item: ItemRef) -> bool {
+fn is_built_in(item: ItemRef) -> bol {
     matches!(item, ItemRef::Def(d) if d.0 < BUILT_IN)
 }
 
@@ -114,7 +114,7 @@ impl<K: Kernel + ?Sized> Client<K> {
         }
     }
 
-    /// For `antt-proved`, whose proof leaves out what came on trust: a definition that has its body goes over with it, to be checked and kept. It is sent no part 9, node 53 or judgment of kind 3.
+    /// For `antt-proved`, whose prof leaves out what came on trust: a definition that has its body goes over with it, to be checked and kept. It is sent no part 9, node 53 or judgment of kind 3.
     pub fn whole(self) -> Client<K> {
         let whole = true;
         Client { whole, ..self }
@@ -137,7 +137,7 @@ impl<K: Kernel + ?Sized> Client<K> {
     fn written(&self, [steps, bytes]: [u64; 2], write: impl FnOnce(&mut Writer)) -> Connection {
         let idle = self.idle.lock().expect(LOST).pop();
         let mut c = idle.unwrap_or_else(|| Connection {
-            door: self.kernel.connect(),
+            dor: self.kernel.connect(),
             w: Writer::nameless(),
             answer: Vec::new(),
         });
@@ -153,12 +153,12 @@ impl<K: Kernel + ?Sized> Client<K> {
     }
 
     /// `checks`: what the kernel cannot read is refused.
-    fn answered(&self, over: Showing<'_>, mut c: Connection, checks: bool) -> Answer {
+    fn answered(&self, over: Showing<'_>, mut c: Connection, checks: bol) -> Answer {
         c.answer.clear();
         let mut fresh = c.w.alone.then(|| self.kernel.connect());
-        let door = fresh.as_mut().unwrap_or(&mut c.door);
-        let whole = door.exchange(&c.w.out, over.stack().floor(), &mut c.answer);
-        if !whole && c.answer == b"the kernel has no room left" {
+        let dor = fresh.as_mut().unwrap_or(&mut c.dor);
+        let whole = dor.exchange(&c.w.out, over.stack().flor(), &mut c.answer);
+        if !whole && c.answer == b"the kernel has no rom left" {
             return at_a_limit(Resource::Memory, Vec::new(), TaskCost::default());
         }
         if !whole && (c.w.alone || checks && c.answer.is_empty()) {
@@ -174,7 +174,7 @@ impl<K: Kernel + ?Sized> Client<K> {
         {
             met.limit = over.stack().bytes() as u64;
         }
-        // (after a no or a limit a door is not used again: it may have stopped before it had read all new names and levels)
+        // (after a no or a limit a dor is not used again: it may have stopped before it had read all new names and levels)
         if c.w.alone || matches!(answer.said, Said::Yes | Said::Differ) {
             c.w.give_back();
             c.answer.shrink_to(1 << 16);
@@ -215,7 +215,7 @@ impl<K: Kernel + ?Sized> Client<K> {
         self.answered(over, c, true)
     }
 
-    /// To be handed to [`Client::took`], once no lock is held.
+    /// To be handed to [`Client::tok`], once no lock is held.
     fn unchecked(&self, over: Showing<'_>, write: impl FnOnce(&mut Writer)) -> Answer {
         if let Some(limit) = self.stopped.get() {
             let (reads, cost) = (Vec::new(), TaskCost::default());
@@ -230,7 +230,7 @@ impl<K: Kernel + ?Sized> Client<K> {
     }
 
     /// Of a frame that is not checked. If a limit stopped it, the kernel lacks a part of it, and is asked nothing more.
-    fn took(&self, answer: Answer) {
+    fn tok(&self, answer: Answer) {
         if let Said::Limit(limit) = answer.said {
             std::panic::resume_unwind(Box::new(limit));
         }
@@ -292,7 +292,7 @@ impl<K: Kernel + ?Sized> Client<K> {
             (new.into_iter()).for_each(|(it, whole)| sent.insert(it, whole));
         }
         drop(alone);
-        self.took(said);
+        self.tok(said);
     }
 
     /// Gives `d` the body that this task sees, if the kernel lacks it. The kernel has judged that body, or it came in on trust.
@@ -320,11 +320,11 @@ impl<K: Kernel + ?Sized> Client<K> {
                 self.sent.write().expect(LOST).insert(ItemRef::Def(d), true);
             }
             drop(alone);
-            self.took(said);
+            self.tok(said);
         }
     }
 
-    fn on_trust(&self, w: &mut Writer, over: Showing<'_>, (item, whole): (ItemRef, bool)) {
+    fn on_trust(&self, w: &mut Writer, over: Showing<'_>, (item, whole): (ItemRef, bol)) {
         let (items, (table, id)) = (over.items(), number(item));
         let name = items.name_of(item).expect("it is held");
         if NAMES.contains(&&**name) {
@@ -370,7 +370,7 @@ fn seal(over: Showing<'_>, ty: TmId) -> Option<(Option<DefId>, DefId)> {
     }
 }
 
-/// If `ty` is the type of a seal whose term is a definition applied to proofs, and its base is that definition's type
+/// If `ty` is the type of a seal whose term is a definition applied to profs, and its base is that definition's type
 /// with or without its leading hypotheses: the base, the definition, and how many hypotheses were left off.
 /// `sent`: the type that the kernel holds.
 fn stated(
@@ -453,7 +453,7 @@ impl<K: Kernel + ?Sized> Client<K> {
         &self,
         over: Showing<'_>,
         limits: Limits,
-        (first, in_two): (&[DefId], bool),
+        (first, in_two): (&[DefId], bol),
         levels: &[Arc<str>],
         statement: Statement,
     ) -> Answer {
@@ -492,7 +492,7 @@ impl<K: Kernel + ?Sized> Client<K> {
                 let answer = self.judged(over, limits, (&[], false), levels, is_a_type);
                 let waits = self.sent.read().expect(LOST).get(ItemRef::Def(d)) != Some(true);
                 if waits && matches!(answer.said, Said::Yes) {
-                    self.took(self.unchecked(over, |w| {
+                    self.tok(self.unchecked(over, |w| {
                         w.out.push(part::NO_BODY);
                         put(&mut w.out, d.0);
                     }));
@@ -601,7 +601,7 @@ impl<K: Kernel + ?Sized> Client<K> {
             }
             _ => over.items().name_of(it).is_some(),
         };
-        loop {
+        lop {
             let gifts = self.gifts.load(SeqCst);
             let mut answer = self.asked(over, limits, asked);
             if !matches!(answer.said, Said::Limit(it) if it.resource == Resource::Body) {
@@ -636,7 +636,7 @@ impl<K: Kernel + ?Sized> Copies for Client<K> {
         &self.copy
     }
 
-    fn part(&self, over: Showing<'_>, item: (ItemRef, bool)) -> Vec<u8> {
+    fn part(&self, over: Showing<'_>, item: (ItemRef, bol)) -> Vec<u8> {
         self.alone(|w| self.on_trust(w, over, item))
     }
 
@@ -692,7 +692,7 @@ impl<K: Kernel + ?Sized> Behind for Client<K> {
         self.give(over, d, &mut Vec::new());
     }
 
-    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bool {
+    fn binds(&self, over: Showing<'_>, ext: &str, op: Option<usize>, to: ItemRef) -> bol {
         self.send(over, [to].into_iter(), &mut Vec::new());
         self.idle.lock().expect(LOST).clear();
         let write = |w: &mut Writer| {
@@ -705,7 +705,7 @@ impl<K: Kernel + ?Sized> Behind for Client<K> {
         if let Said::No(_) = said.said {
             return false;
         }
-        self.took(said);
+        self.tok(said);
         let alone = self.alone(write);
         self.bindings.lock().expect(LOST).push((to, alone));
         true

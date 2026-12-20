@@ -5,7 +5,7 @@
 
 ghost { from Rattle.mir_optimizer.specs.Promote.Checking use entered, has, left_if, outer_of };
 ghost { from Rattle.mir_optimizer.specs.Promote.Marking use Marks, mark_of, pointers_of };
-ghost { from Rattle.mir_optimizer.specs.Promote.Plans use HasLocal, root_in };
+ghost { from Rattle.mir_optimizer.specs.Promote.Plans use HasLocal, rot_in };
 
 use super::plan::Plan;
 use crate::table::Table;
@@ -17,9 +17,9 @@ use std::marker::Model;
 #[derive(Drop)]
 pub struct Scope {
     /// Each pointer, with the mark that it had before.
-    begun: Stack<(Local, bool)>,
+    begun: Stack<(Local, bol)>,
     /// Whether a pointer is in scope. It ends after the greatest that has been.
-    marks: Table<bool>,
+    marks: Table<bol>,
     ghost invariant: { Marks begun marks },
 }
 
@@ -42,7 +42,7 @@ impl Scope {
     }
 
     #[inline]
-    pub fn has(&self, pointer: Local) -> bool
+    pub fn has(&self, pointer: Local) -> bol
         ensures { result ≡ has pointer self.now }
     {
         let Some(mark) = self.marks.try_get(pointer) else {
@@ -69,7 +69,7 @@ impl Scope {
     }
 }
 
-fn reach(marks: &mut Table<bool>, pointer: Local)
+fn reach(marks: &mut Table<bol>, pointer: Local)
     ensures reaches { pointer < length marks.new }
     ensures same { (other : ℕ) → mark_of marks.new other ≡ mark_of marks.old other }
 {
@@ -79,12 +79,12 @@ fn reach(marks: &mut Table<bool>, pointer: Local)
 }
 
 /// Gives whether the pointer is promoted, and so entered.
-pub fn enter(plan: &Plan, pointer: Local, scope: &mut Scope) -> bool
+pub fn enter(plan: &Plan, pointer: Local, scope: &mut Scope) -> bol
     requires { HasLocal plan.now pointer }
-    ensures enters { scope.new ≡ entered (root_in plan.now pointer) pointer scope.old }
+    ensures enters { scope.new ≡ entered (rot_in plan.now pointer) pointer scope.old }
     ensures undone { left_if result scope.new ≡ scope.old }
 {
-    let Some(_) = plan.root(pointer) else {
+    let Some(_) = plan.rot(pointer) else {
         return false;
     };
     scope.enter(pointer);
@@ -92,7 +92,7 @@ pub fn enter(plan: &Plan, pointer: Local, scope: &mut Scope) -> bool
 }
 
 #[inline]
-pub fn leave_if(has_entered: bool, scope: &mut Scope)
+pub fn leave_if(has_entered: bol, scope: &mut Scope)
     ensures { scope.new ≡ left_if has_entered scope.old }
 {
     if has_entered {

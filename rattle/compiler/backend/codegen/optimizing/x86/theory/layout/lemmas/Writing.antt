@@ -29,16 +29,16 @@ from RattleLemmas.Memory use allowed, can_write, load_bytes, store_bytes, update
 from RattleLemmas.Options use IfSome
 from RattleLemmas.Processor use
     IsWellFormed, Kept, set_flags, set_gpr, set_mem, set_vec, set_whole, store
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-store_bytes, load_bytes-store_bytes_apart,
     load_bytes_alike, update_other, update_same
-from RattleLemmas.Proofs.Options use IfSome_found
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Options use IfSome_found
+from RattleLemmas.Profs.Tests use true_of_Passes
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use of_ℤ, w64
 from RattleLemmas.Words use displace
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -160,7 +160,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
       → (b' : Core) × (store b n A v ≡ some b') × Writing a' b'
   store_as n A v {a} {b} {a'} w e = by (allowed can_write a.perm n A) refl
     where
-      by : (t : Bool)
+      by : (t : Bol)
           → allowed can_write a.perm n A ≡ t
           → (b' : Core) × (store b n A v ≡ some b') × Writing a' b'
       by false u = absurd (none-ne-some a' (rw u at e))
@@ -288,7 +288,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
       → Writing a b
       → write ρ.gpr a d v ≡ some a'
       → (b' : Core) × (write c.gpr b d' v ≡ some b') × Writing a' b'
-  write_as {a = a} {b = b} {a' = a'} v (reg {r} h o) room w e = (set_gpr b r v, refl,
+  write_as {a = a} {b = b} {a' = a'} v (reg {r} h o) rom w e = (set_gpr b r v, refl,
       rw (← some-injective _ a' e) record {
         gprs = λ q l. update_same_at b.gpr a.gpr r v q (w.gprs q l);
         xmms = w.xmms;
@@ -304,7 +304,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
         usable = w.usable;
         rest = w.rest;
       })
-  write_as {a = a} {b = b} {a' = a'} v (vec {x} h) room w e = (set_vec b x v, refl,
+  write_as {a = a} {b = b} {a' = a'} v (vec {x} h) rom w e = (set_vec b x v, refl,
       rw (← some-injective _ a' e) record {
         gprs = w.gprs;
         xmms = λ q l. update_same_at b.vec a.vec x v q (w.xmms q l);
@@ -320,7 +320,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
         usable = w.usable;
         rest = w.rest;
       })
-  write_as {a = a} {b = b} {a' = a'} v (wreg {x} h) room w e = (set_whole b x v, refl,
+  write_as {a = a} {b = b} {a' = a'} v (wreg {x} h) rom w e = (set_whole b x v, refl,
       rw (← some-injective _ a' e) record {
         gprs = w.gprs;
         xmms = λ q l. update_same_at b.vec a.vec x (v % 2 ^ 128) q (w.xmms q l);
@@ -338,8 +338,8 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
         usable = w.usable;
         rest = w.rest;
       })
-  write_as v (bytes {a = q} {n} h) room w e = write_bytes v q n h w e
-  write_as v (cell {k} {z} l o) room w e = write_cell v z k l o room w e
+  write_as v (bytes {a = q} {n} h) rom w e = write_bytes v q n h w e
+  write_as v (cell {k} {z} l o) rom w e = write_cell v z k l o rom w e
 
   pub writes_as : {ds ds' : List Dst} (vs vs' : List ℕ) {a b a' : Core}
       → WritesAs F ds ds'
@@ -348,13 +348,13 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
       → Writing a b
       → write_all ρ.gpr ds vs a ≡ some a'
       → (b' : Core) × (write_all c.gpr ds' vs' b ≡ some b') × Writing a' b'
-  writes_as {ds' = []} vs vs' {a} {b} {a'} none_left rooms same w e =
+  writes_as {ds' = []} vs vs' {a} {b} {a'} none_left roms same w e =
       (b, refl, rw (← some-injective _ a' e) w)
-  writes_as [] vs' {a' = a'} (one_more h t) rooms same w e = absurd (none-ne-some a' e)
-  writes_as (v ∷ vs) [] (one_more h t) rooms same w e = absurd same
+  writes_as [] vs' {a' = a'} (one_more h t) roms same w e = absurd (none-ne-some a' e)
+  writes_as (v ∷ vs) [] (one_more h t) roms same w e = absurd same
   writes_as {ds = d ∷ ds} (v ∷ vs) (v' ∷ vs') {a} {b} {a'} (one_more {d' = d'} {ds' = ds'} h t)
-        rooms same w e =
-      by (write ρ.gpr a d v) refl λ x y. writes_as vs vs' t rooms.1 same.1
+        roms same w e =
+      by (write ρ.gpr a d v) refl λ x y. writes_as vs vs' t roms.1 same.1
     where
       by : (o : Option Core)
           → write ρ.gpr a d v ≡ o
@@ -365,7 +365,7 @@ mod _ {F : Layout} {ρ : Regs} {m : Memory} {c : Core} (apart : Apart F) (g : Ag
           → (b' : Core) × (write_all c.gpr (d' ∷ ds') (v' ∷ vs') b ≡ some b') × Writing a' b'
       by none u ih = absurd (none-ne-some a' (rw u at e))
       by (some x) u ih =
-          let (y, written, next) = write_as v h rooms.0 w u in
+          let (y, written, next) = write_as v h roms.0 w u in
           let (b', more, done) = ih x y next (rw u at e) in (b', rw (same.0, written) more, done)
 
   -- ---- the end of an instruction
@@ -438,11 +438,11 @@ Micro-same F apart μ μ' reads writes sound sound' runs ρ m c d g e =
               μ'.run vs' c.flags >>= λ r. write_all c.gpr μ'.writes r.0 (set_flags c r.1))
             ≡ some c')
           × Continues F (from_core ρ d) (refill m d.mem m.world) c c'
-    written vs seen r step alike rooms none u = absurd (rw u at alike)
-    written vs seen r step alike rooms (some y) u =
+    written vs seen r step alike roms none u = absurd (rw u at alike)
+    written vs seen r step alike roms (some y) u =
         let same = rw u at alike in
         let (c', done, w) =
-          writes_as apart g r.0 y.0 writes rooms same.1 (start_Writing apart g r.1) step in
+          writes_as apart g r.0 y.0 writes roms same.1 (start_Writing apart g r.1) step in
         let run' : μ'.run (cuts 0 μ'.reads vs) c.flags ≡ some y =
           ap (μ'.run (cuts 0 μ'.reads vs)) g.flags ∙ u in
         let full : perform μ' c ≡ some c' = rw (seen, run', same.0) done in
@@ -461,9 +461,9 @@ Micro-same F apart μ μ' reads writes sound sound' runs ρ m c d g e =
               μ'.run vs' c.flags >>= λ r. write_all c.gpr μ'.writes r.0 (set_flags c r.1))
             ≡ some c')
           × Continues F (from_core ρ d) (refill m d.mem m.world) c c'
-    ran vs seen step alike rooms none u = absurd (none-ne-some d (rw u at step))
-    ran vs seen step alike rooms (some r) u =
-        written vs seen r (rw u at step) (rw u at alike) (rw u at rooms)
+    ran vs seen step alike roms none u = absurd (none-ne-some d (rw u at step))
+    ran vs seen step alike roms (some r) u =
+        written vs seen r (rw u at step) (rw u at alike) (rw u at roms)
           (μ'.run (cuts 0 μ'.reads vs) ρ.flags) refl
 
     read_first : (o : Option (List ℕ))

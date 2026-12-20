@@ -6,7 +6,7 @@
 use std::future::Future;
 use std::task::{Context, Poll, Waker};
 
-struct Pause(bool);
+struct Pause(bol);
 
 impl Future for Pause {
     type Output = ();
@@ -23,7 +23,7 @@ impl Future for Pause {
 }
 
 fn poll_at_most<F: Future>(polls: u32, mut future: F) -> Option<F::Output> {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     for _ in 0..polls {
         if let Poll::Ready(output) = future.poll(&mut context) {
             return Some(output);

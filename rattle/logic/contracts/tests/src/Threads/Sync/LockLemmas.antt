@@ -53,29 +53,29 @@ from RattleSep.State.Wait {𝓁} use AreNumbers
 from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, along, applied, assoc, assoc', assuming, comm, first, forget, itself, mono, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    choosing, for_all, for_each, for_each_beside, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    chosing, for_all, for_each, for_each_beside, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Mutable {𝓁} use current_defining, name_place
 from RattleTypes.Lifetime use ⊑_refl
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open, end_lending, lend_part, start_lending
 from RattleTypes.Rules.Inclusion {𝓁} use included_shorter
-from RattleTypes.Rules.Ownership {𝓁} use Converts, Shares, look, pack, unpack
+from RattleTypes.Rules.Ownership {𝓁} use Converts, Shares, lok, pack, unpack
 from RattleTypes.Rules.Words {𝓁} use share_word, word_ended, word_made, word_twice
 from RattleTypes.Tracking {𝓁} use tracks_agree
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, sym, ◌≡◌
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   -- For a wait on any `u32` atomic.
   pub are_numbers :
-      (p : Pointer) (C : Cargo) (start : View) (followed : Bool) (messages : List Message)
+      (p : Pointer) (C : Cargo) (start : View) (followed : Bol) (messages : List Message)
       → mean (fmessages (int_type u32) p C start followed messages) ⊢ truth (AreNumbers messages)
   are_numbers p C start followed [] = give tt
   are_numbers p C start followed (m ∷ older) = for_each_beside _ _ λ z.
@@ -180,7 +180,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
       → mean (fguard κ I T m v) ⊢ own (Guard κ I T) m v
   guard_in κ I T m v =
       for_each (λ z.
-        choosing _ z
+        chosing _ z
           (mono itself (mono itself (mono (current_defining (pair (number z.1) m)) itself))))
       ⨾ pack m v (L.defines {id = 601} refl) _ (args (region κ) (args (fixed I) (fixed T)))
 
@@ -188,7 +188,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
       → Subtype b (args (region κ) (args (fixed I) (fixed T)))
       → mean ((guard_meaning b).owned m v) ⊢ mean (fguard κ I T m v)
   guard_variance κ I T m v _ (sub_args (sub_region h) (sub_args sub_fixed sub_fixed)) =
-      for_each λ z. choosing _ z (mono (included_shorter _ h) itself)
+      for_each λ z. chosing _ z (mono (included_shorter _ h) itself)
 
   pub guard_out : (m : Model) (v : Value) (κ : Lifetime) (I T : Name)
       → own (Guard κ I T) m v ⊢ mean (fguard κ I T m v)
@@ -196,14 +196,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
 
   -- ---- Sharing
 
-  pub at_first : (I T : Name) (β : Lifetime) (δ : ℕ) (p : Pointer) (x : Model) (held : Bool)
+  pub at_first : (I T : Name) (β : Lifetime) (δ : ℕ) (p : Pointer) (x : Model) (held : Bol)
       → mean (fmut β T (mut δ x) (content_in (concrete_of T) p))
           ∗ (truth (held ≡ true) or own I x unit)
         ⊢ mean (cond held ftrue (funlocked I T β δ p))
   at_first I T β δ p x true = forget
-  at_first I T β δ p x false = choosing _ x (mono itself (either (for_each λ e. absurd cc) itself))
+  at_first I T β δ p x false = chosing _ x (mono itself (either (for_each λ e. absurd cc) itself))
 
-  pub at_last : (I T : Name) (β : Lifetime) (δ : ℕ) (p : Pointer) (x : Model) (held : Bool)
+  pub at_last : (I T : Name) (β : Lifetime) (δ : ℕ) (p : Pointer) (x : Model) (held : Bol)
       → mean (cond held ftrue (funlocked I T β δ p)) ∗ tracks δ x
         ⊢ truth (held ≡ true) or own I x unit
   at_last I T β δ p x true = forget ⨾ give refl ⨾ on_left _
@@ -231,7 +231,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
         have [ "place" ] [ "flag", "content", "back" ]
             (along (lent_points (mutex_of c) r p) (sym z.3) ⨾ mutex_parts c r p z.1 z.2)
         have [ "content", "value" ] [ "content" ]
-            (choosing _ z.2 itself ⨾ same (place T z.0 (content_in c p)))
+            (chosing _ z.2 itself ⨾ same (place T z.0 (content_in c p)))
         update [ "content" ] [ "content" ] (name_place _ T z.0 (content_in c p))
         δ ← obtain "content" itself
         let C = lock_cargo I T β δ p
@@ -261,13 +261,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
                 have [ "back", "flag", "content" ] [ "place" ]
                     (mono (picking _ (flag, content)) itself ⨾ applied _)
                 exact [ "place", "value", "invariant" ] (
-                    choosing _ (mutex_value c flag content) (
+                    chosing _ (mutex_value c flag content) (
                       mono itself (
-                        choosing _ (x, flag, content, refl) itself
+                        chosing _ (x, flag, content, refl) itself
                         ⨾ mutex_in _ I T (mutex_value c flag content))))))
         update [ "word", "start", "alive" ] [ "lock", "alive" ]
             (share_word _ _ (int_type u32) (flag_in c p) C start live)
-        finish [ "lock", "alive" ] (mono (choosing _ δ (give here.1)) itself)
+        finish [ "lock", "alive" ] (mono (chosing _ δ (give here.1)) itself)
 
   pub lock_twice : (I T : Name) (β : Lifetime) (δ : ℕ) (p : Pointer)
       → mean (flock I T β δ p) ⊢ mean (flock I T β δ p) ∗ mean (flock I T β δ p)
@@ -289,16 +289,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃L : Sees lo
   mutex_shares I T ϝ κ m p _ β (sub_args sub_fixed sub_fixed) = record {
     begins = λ r. mutex_begins I T ϝ β r m p;
     begins_pinned = tt;
-    twice = for_each λ δ. lock_twice I T β δ p ⨾ mono (choosing _ δ itself) (choosing _ δ itself);
-    shortens = comm _ _ ⨾ for_each_beside _ _ λ δ. choosing _ (β, δ) (comm _ _);
+    twice = for_each λ δ. lock_twice I T β δ p ⨾ mono (chosing _ δ itself) (chosing _ δ itself);
+    shortens = comm _ _ ⨾ for_each_beside _ _ λ δ. chosing _ (β, δ) (comm _ _);
   }
 
-  pub look_mutex :
+  pub lok_mutex :
       ⦃A : HasAtomics⦄ {κ : Lifetime} (I T : Name) (τ : Token) (m : Model) (p : Pointer)
       → τ.lifetime ⊑ κ
       → shared (Mutex I T) κ m p ∗ alive τ ⇛ lockable I T κ p ∗ alive τ
-  look_mutex {κ} I T τ m p live =
-      look _ _ _ _ _ (L.defines {id = 600} refl) _ live (mutex_shares I T τ.lifetime κ m p)
+  lok_mutex {κ} I T τ m p live =
+      lok _ _ _ _ _ (L.defines {id = 600} refl) _ live (mutex_shares I T τ.lifetime κ m p)
 
   -- ---- Witnesses of `Drop`
 

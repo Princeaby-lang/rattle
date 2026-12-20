@@ -12,13 +12,13 @@ from Rattle.simplify_theory.specs.Uses use output
 from Rattle.wide_run.specs.Run use AreBytes, Bytes, Mem, load, perm_of, refill, store
 from RattleLanguage.Options use only_if, ◌>>=◌
 from RattleLemmas.Memory use allowed, can_write, store_bytes
-from RattleLemmas.Proofs.Memory use store_bytes-lt, store_bytes_outside
-from RattleLemmas.Proofs.Tests use le_of_Passes-leb, lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use store_bytes-lt, store_bytes_outside
+from RattleLemmas.Profs.Tests use le_of_Passes-leb, lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bytes
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, fun_ext, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -29,7 +29,7 @@ pub bound : {A B : Type 0} (o : Option A) (f : A → Option B) (b : B)
 bound none f b e = absurd (none-ne-some b e)
 bound (some a) f b e = (a, refl, e)
 
-pub given_holds : {A : Type 0} (t : Bool) (x y : A) → only_if t x ≡ some y → (t ≡ true) × (x ≡ y)
+pub given_holds : {A : Type 0} (t : Bol) (x y : A) → only_if t x ≡ some y → (t ≡ true) × (x ≡ y)
 given_holds true x y e = (refl, some-injective _ _ e)
 given_holds false x y e = absurd (none-ne-some y e)
 
@@ -41,7 +41,7 @@ store_Bytes m n a v w e bytes =
       (store_bytes-lt m.at n a v bytes)
 
 -- a copy that happened: it read v, and wrote that
-pub record Copied (m : Mem) (n from to : ℕ) (apart : Bool) (e : Effect) : Type 0 where
+pub record Copied (m : Mem) (n from to : ℕ) (apart : Bol) (e : Effect) : Type 0 where
   pub v : ℕ
   pub w : Mem
   pub read : load m n from ≡ some v
@@ -66,21 +66,21 @@ holds : (m n : ℕ) → leb m n ≡ true → m ≤ n
 holds m n e = le_of_Passes-leb m n (subst Passes (sym e) tt)
 
 -- the parts of a guard
-both : (x y : Bool) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
+both : (x y : Bol) → (x && y) ≡ true → (x ≡ true) × (y ≡ true)
 both true true e = (refl, refl)
 both true false e = absurd (subst Passes (sym e) tt)
 both false y e = absurd (subst Passes (sym e) tt)
 
-either : (x y : Bool) → (x || y) ≡ true → (x ≡ true) ⊎ (y ≡ true)
+either : (x y : Bol) → (x || y) ≡ true → (x ≡ true) ⊎ (y ≡ true)
 either true y e = inl refl
 either false y e = inr e
 
 apart_parts :
-    (apart x y : Bool) → (not apart || x || y) ≡ true → apart ≡ true → (x ≡ true) ⊎ (y ≡ true)
+    (apart x y : Bol) → (not apart || x || y) ≡ true → apart ≡ true → (x ≡ true) ⊎ (y ≡ true)
 apart_parts true x y e a = either x y e
 apart_parts false x y e a = absurd (subst Passes (sym a) tt)
 
-pub copied : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bool) (e : Effect)
+pub copied : (area : ℕ) (ρ : Regs) (m : Mem) (d a : Addr) (n : ℕ) (apart : Bol) (e : Effect)
     → effect area ρ m (Inst.Copy d a n apart) ≡ some e
     → Copied m n (address area ρ a) (address area ρ d) apart e
 unfolding effect
@@ -131,7 +131,7 @@ write-Kept :
 write-Kept w none e = absurd (none-ne-some _ e)
 write-Kept w (some x) e = ap written (some-injective _ _ e)
 
-write_checked : (t : Bool) (p : ℕ) (f : ℕ → Option Mem) (w : Mem)
+write_checked : (t : Bol) (p : ℕ) (f : ℕ → Option Mem) (w : Mem)
     → (only_if t p >>= λ x. f x >>= λ m'. some (write m')) ≡ some (write w)
     → f p ≡ some w
 write_checked true p f w e = write-Kept w (f p) e

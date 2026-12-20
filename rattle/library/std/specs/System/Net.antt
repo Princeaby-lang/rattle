@@ -6,9 +6,9 @@
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Numbers.Decimal use IsNumeral, IsSigned, of_natural
 from RattleGenerated.Prelude use Ok, Result
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, length, replicate, take
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, some
@@ -56,7 +56,7 @@ IsIpv4 text ip = ip < 2 ^ 32 × (text ≡ ipv4_text ip)
 
 -- ---- Reading IPv6, as section 2.2 of RFC 4291 has it
 
-abbrev pub is_between : (low high byte : ℕ) → Bool
+abbrev pub is_between : (low high byte : ℕ) → Bol
 is_between low high byte = leb low byte && leb byte high
 
 -- `0` to `9`, `A` to `F` and `a` to `f`
@@ -75,12 +75,12 @@ abbrev pub IsSegment : (text : List ℕ) (n : ℕ) → Type 0
 IsSegment text n = text ≢ [] × length text ≤ 4 × IsHexAfter 0 text n
 
 -- What follows the last colon.
-abbrev pub IsLast : (may_be_dotted : Bool) (text segments : List ℕ) → Type 0
+abbrev pub IsLast : (may_be_dotted : Bol) (text segments : List ℕ) → Type 0
 IsLast may_be_dotted text segments =
     ((n : ℕ) × (segments ≡ [ n ]) × IsSegment text n)
     ⊎ ((ip : ℕ) × (may_be_dotted ≡ true) × (segments ≡ [ ip / 2 ^ 16, ip % 2 ^ 16 ]) × IsIpv4 text ip)
 
-abbrev pub AreSegments : (may_be_dotted : Bool) (text segments : List ℕ) → Type 0
+abbrev pub AreSegments : (may_be_dotted : Bol) (text segments : List ℕ) → Type 0
 AreSegments _ text [] = text ≡ []
 AreSegments may_be_dotted text (n ∷ later) =
     IsLast may_be_dotted text (n ∷ later)

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Sums that have room for what the turns add, and the tests that this decides.
+-- Sums that have rom for what the turns add, and the tests that this decides.
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.machine.specs.Sizes use size, width
 from Rattle.machine.types use Size, Width
@@ -11,35 +11,35 @@ from Rattle.mid.types use Addr, BinOp, Cond, Inst, Operand, Reg-Type as Reg, Tes
 from Rattle.simplify_theory.specs.Blocks use mem_after, regs_after
 from Rattle.versions_theory.specs.Lemmas.Facts use Follows, loaded, read-parts
 from Rattle.versions_theory.specs.Versioned use
-    Fact, Holds, Known, Knows, above, flip, most, room, tested, word
+    Fact, Holds, Known, Knows, above, flip, most, rom, tested, word
 from Rattle.walk_theory.specs.Lemmas.Bytes use loaded_bytes
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Memory use update
-from RattleLemmas.Proofs.Bits.Counting use count_ones-le
-from RattleLemmas.Proofs.Memory use load_bytes-lt, update_other, update_same
-from RattleLemmas.Proofs.Tests use
+from RattleLemmas.Profs.Bits.Counting use count_ones-le
+from RattleLemmas.Profs.Memory use load_bytes-lt, update_other, update_same
+from RattleLemmas.Profs.Tests use
     Passes-leb, false_unless_Passes, le_of_Passes-leb, lt_of_Passes-ltb, true_of_Passes
-from RattleLemmas.Proofs.Widths use to_ℤ-pos
-from RattleLemmas.Widths use bits, bytes, of_bool, sign_place, w64
+from RattleLemmas.Profs.Widths use to_ℤ-pos
+from RattleLemmas.Widths use bits, bytes, of_bol, sign_place, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-le_right, two-pow-pos
 from native.Decide use dec_lt
 from native.Nat use div-lt_iff_lt-mul, mul-le-mul
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 abbrev pub Always : Known → (Regs → Type 0) → Type 0
 Always K P = (area : ℕ) (ρ : Regs) (m : Mem) → Knows K area ρ m → P ρ
 
-abbrev pub Decides : Known → Test → Bool → Type 0
+abbrev pub Decides : Known → Test → Bol → Type 0
 Decides K t out = Always K λ ρ. test ρ t ≡ out
 
 abbrev pub Most : Known → Operand → ℕ → Type 0
 Most K a top = Always K λ ρ. operand ρ a % 2 ^ 64 ≤ top
 
-abbrev pub Room : Known → Reg → Reg → ℕ → ℕ → ℕ → Type 0
-Room K x b each extra top = Always K λ ρ. word ρ x + word ρ b * each + extra ≤ top
+abbrev pub Rom : Known → Reg → Reg → ℕ → ℕ → ℕ → Type 0
+Rom K x b each extra top = Always K λ ρ. word ρ x + word ρ b * each + extra ≤ top
 
 -- a fact that holds once d has what v says
 pub setting : (K : Known) (i : Inst) (d : Reg) (v : Regs → ℕ) (x : Fact)
@@ -132,7 +132,7 @@ most-CountOnes K s d a top wide =
       (λ ρ. un UnOp.CountOnes (size s) (truncate (size s) (ρ a.id))) (most d top) (λ area ρ m. refl)
       λ area ρ m knows. rw (update_same ρ d.id _) (omega (few_ones s (ρ a.id)))
 
-a_bit : (t : Bool) → of_bool t % 2 ^ 64 ≤ 1
+a_bit : (t : Bol) → of_bol t % 2 ^ 64 ≤ 1
 a_bit true = omega
 a_bit false = omega
 
@@ -140,10 +140,10 @@ pub most-Set :
     (K : Known) (t : Test) (d : Reg) (top : ℕ) → 1 ≤ top → Follows K (Inst.Set t d) (most d top)
 unfolding effect
 most-Set K t d top wide =
-    setting K (Inst.Set t d) d (λ ρ. of_bool (test ρ t)) (most d top) (λ area ρ m. refl)
+    setting K (Inst.Set t d) d (λ ρ. of_bol (test ρ t)) (most d top) (λ area ρ m. refl)
       λ area ρ m knows. rw (update_same ρ d.id _) (omega (a_bit (test ρ t)))
 
-either : (P : ℕ → Type 0) (t : Bool) (x y : ℕ) → P x → P y → P (cond t x y)
+either : (P : ℕ → Type 0) (t : Bol) (x y : ℕ) → P x → P y → P (cond t x y)
 either P true x y p q = p
 either P false x y p q = q
 
@@ -173,10 +173,10 @@ shifted_down : (s : Size) (x n top : ℕ)
     → bin BinOp.Shr (size s) (truncate (size s) x) (truncate (size s) n) % 2 ^ 64 ≤ top
 unfolding bin
 shifted_down s x n top few wide =
-    let room : 2 ^ bits (size s) - 1 < (top + 1) * 2 ^ n =
+    let rom : 2 ^ bits (size s) - 1 < (top + 1) * 2 ^ n =
       (div-lt_iff_lt-mul (two-pow-pos n)).0 (omega wide) in
     let most : truncate (size s) x / 2 ^ n < top + 1 =
-      (div-lt_iff_lt-mul (two-pow-pos n)).1 (omega (room, all_ones s x)) in
+      (div-lt_iff_lt-mul (two-pow-pos n)).1 (omega (rom, all_ones s x)) in
     rw (few_places s n few) (omega most)
 
 pub most-Shr : (K : Known) (s : Size) (d : Reg) (a : Operand) (n top : ℕ)
@@ -215,28 +215,28 @@ most-Mul K s d a b x y top ha hb fits =
             (omega (hb area ρ m knows, size_word s (operand ρ b))) in
         rw (update_same ρ d.id _) (omega (mod_less s (u * v)))
 
--- ---- room
-pub room-Move : (K : Known) (d x b : Reg) (each extra extra' top : ℕ)
-    → Room K x b each extra top
+-- ---- rom
+pub rom-Move : (K : Known) (d x b : Reg) (each extra extra' top : ℕ)
+    → Rom K x b each extra top
     → extra' ≤ extra
     → ¬ (b.id ≡ d.id)
-    → Follows K (Inst.Move d (Operand.Reg x)) (room d b each extra' top)
+    → Follows K (Inst.Move d (Operand.Reg x)) (rom d b each extra' top)
 unfolding effect
-room-Move K d x b each extra extra' top h less other =
-    setting K (Inst.Move d (Operand.Reg x)) d (λ ρ. ρ x.id) (room d b each extra' top)
+rom-Move K d x b each extra extra' top h less other =
+    setting K (Inst.Move d (Operand.Reg x)) d (λ ρ. ρ x.id) (rom d b each extra' top)
       (λ area ρ m. refl)
       λ area ρ m knows.
         rw (update_same ρ d.id _, update_other ρ d.id _ b.id other) (omega (h area ρ m knows))
 
-pub room-Select : (K : Known) (t : Test) (d x y b : Reg) (each extra top : ℕ)
-    → Room K x b each extra top
-    → Room K y b each extra top
+pub rom-Select : (K : Known) (t : Test) (d x y b : Reg) (each extra top : ℕ)
+    → Rom K x b each extra top
+    → Rom K y b each extra top
     → ¬ (b.id ≡ d.id)
-    → Follows K (Inst.Select t d (Operand.Reg x) (Operand.Reg y)) (room d b each extra top)
+    → Follows K (Inst.Select t d (Operand.Reg x) (Operand.Reg y)) (rom d b each extra top)
 unfolding effect
-room-Select K t d x y b each extra top hx hy other =
+rom-Select K t d x y b each extra top hx hy other =
     setting K (Inst.Select t d (Operand.Reg x) (Operand.Reg y)) d
-      (λ ρ. cond (test ρ t) (ρ x.id) (ρ y.id)) (room d b each extra top) (λ area ρ m. refl)
+      (λ ρ. cond (test ρ t) (ρ x.id) (ρ y.id)) (rom d b each extra top) (λ area ρ m. refl)
       λ area ρ m knows.
         rw (update_same ρ d.id _, update_other ρ d.id _ b.id other)
           (either (λ v. v % 2 ^ 64 + word ρ b * each + extra ≤ top) (test ρ t) _ _
@@ -248,16 +248,16 @@ Parts K a c x part = Always K λ ρ.
     (word ρ x ≤ operand ρ a % 2 ^ 64 + operand ρ c % 2 ^ 64)
     × (operand ρ a % 2 ^ 64 + operand ρ c % 2 ^ 64 ≤ word ρ x + part)
 
-pub room-Add : (K : Known) (s : Size) (d x b : Reg) (a c : Operand) (each extra extra' top part : ℕ)
-    → Room K x b each extra top
+pub rom-Add : (K : Known) (s : Size) (d x b : Reg) (a c : Operand) (each extra extra' top part : ℕ)
+    → Rom K x b each extra top
     → Parts K a c x part
     → extra' + part ≤ extra
     → top < 2 ^ bits (size s)
     → ¬ (b.id ≡ d.id)
-    → Follows K (Inst.Bin BinOp.Add s d a c) (room d b each extra' top)
+    → Follows K (Inst.Bin BinOp.Add s d a c) (rom d b each extra' top)
 unfolding effect
-room-Add K s d x b a c each extra extra' top part h parts less fits other =
-    setting K (Inst.Bin BinOp.Add s d a c) d (two BinOp.Add s a c) (room d b each extra' top)
+rom-Add K s d x b a c each extra extra' top part h parts less fits other =
+    setting K (Inst.Bin BinOp.Add s d a c) d (two BinOp.Add s a c) (rom d b each extra' top)
       (λ area ρ m. refl)
       λ area ρ m knows.
         let has = h area ρ m knows in
@@ -266,7 +266,7 @@ room-Add K s d x b a c each extra extra' top part h parts less fits other =
         rw (update_same ρ d.id _, update_other ρ d.id _ b.id other, is) omega
 
 pub above-Add : (K : Known) (s : Size) (d x b : Reg) (a c : Operand) (each extra top part : ℕ)
-    → Room K x b each extra top
+    → Rom K x b each extra top
     → Parts K a c x part
     → part ≤ extra
     → top < 2 ^ bits (size s)
@@ -297,16 +297,16 @@ abbrev pub counts : Reg → ℕ → Inst
 counts b turns = Inst.Bin BinOp.Sub Size.S64 b (Operand.Imm turns) (Operand.Imm 0)
 
 -- the count of turns is set
-pub room-start : (K : Known) (x b : Reg) (c turns each extra top : ℕ)
+pub rom-start : (K : Known) (x b : Reg) (c turns each extra top : ℕ)
     → Decides K (is_low x c) true
     → c + turns * each + extra ≤ top
     → turns < 2 ^ 64
     → ¬ (x.id ≡ b.id)
-    → Follows K (counts b turns) (room x b each extra top)
+    → Follows K (counts b turns) (rom x b each extra top)
 unfolding effect compare bin
-room-start K x b c turns each extra top low fits small other =
+rom-start K x b c turns each extra top low fits small other =
     setting K (counts b turns) b (two BinOp.Sub Size.S64 (Operand.Imm turns) (Operand.Imm 0))
-      (room x b each extra top) (λ area ρ m. refl)
+      (rom x b each extra top) (λ area ρ m. refl)
       λ area ρ m knows.
         let under = le_of_Passes-leb (ρ x.id % 2 ^ 64) (c % 2 ^ 64) (rw (low area ρ m knows) tt) in
         let same : bin BinOp.Sub w64 (turns % 2 ^ 64) 0 % 2 ^ 64 ≡ turns = omega in
@@ -324,23 +324,23 @@ one_less u each any =
     sym (ap (λ v. v * each) is ∙ native.Nat.add-mul (u - 1) 1 each ∙ omega)
 
 -- a turn is taken from the count
-pub room-spend : (K : Known) (x b : Reg) (each extra extra' top : ℕ)
-    → Room K x b each extra top
+pub rom-spend : (K : Known) (x b : Reg) (each extra extra' top : ℕ)
+    → Rom K x b each extra top
     → Decides K (has_turns b) true
     → extra' ≤ extra + each
     → ¬ (x.id ≡ b.id)
-    → Follows K (spends b) (room x b each extra' top)
+    → Follows K (spends b) (rom x b each extra' top)
 unfolding effect bin compare
-room-spend K x b each extra extra' top h left less other =
+rom-spend K x b each extra extra' top h left less other =
     setting K (spends b) b (two BinOp.Sub Size.S64 (Operand.Reg b) (Operand.Imm 1))
-      (room x b each extra' top) (λ area ρ m. refl)
+      (rom x b each extra' top) (λ area ρ m. refl)
       λ area ρ m knows.
         let u = ρ b.id % 2 ^ 64 in
         let any : 0 < u = elim (dec_lt 0 u) [
           | yes l ↦ l
           | no none ↦
               let zero : u ≡ 0 = omega in
-              absurd (std.Bool.true≢false (sym (left area ρ m knows) ∙ rw zero refl))
+              absurd (std.Bol.true≢false (sym (left area ρ m knows) ∙ rw zero refl))
         ] in
         let now : bin BinOp.Sub w64 u 1 % 2 ^ 64 ≡ u - 1 = omega in
         rw (update_same ρ b.id _, update_other ρ b.id _ x.id other, now)
@@ -368,7 +368,7 @@ pub NotAbove-flip :
     (K : Known) (k : ℕ) (w : Width) (s : Size) (a d y x b : Reg) (each extra top part : ℕ)
     → K k ≡ some (flip d y s)
     → bits (width w) ≡ bits (size s)
-    → Room K x b each extra top
+    → Rom K x b each extra top
     → Parts K (Operand.Reg a) (Operand.Reg y) x part
     → part ≤ extra
     → top < 2 ^ bits (size s)
@@ -380,7 +380,7 @@ NotAbove-flip K k w s a d y x b each extra top part at same h parts less fits ar
 
 pub NotAbove-above : (K : Known) (k : ℕ) (w : Width) (x d b : Reg) (each extra top : ℕ)
     → K k ≡ some (above d x)
-    → Room K d b each extra top
+    → Rom K d b each extra top
     → top < 2 ^ bits (width w)
     → NotAbove K w (Operand.Reg x) (Operand.Reg d)
 NotAbove-above K k w x d b each extra top at h fits area ρ m knows =

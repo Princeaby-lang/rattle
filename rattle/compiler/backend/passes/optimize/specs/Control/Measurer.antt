@@ -23,7 +23,7 @@ from Rattle.stack.specs.Pieces use Ends, Pieces
 from Rattle.stack.types use step-Step as Step
 from RattleLanguage.Syntax use Statement, ◌⨾◌
 from native.List use length, set
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option
 from std.Path use ◌≡◌
@@ -70,7 +70,7 @@ pub record Begins (old new : Measurer) (first : Statement) (rest : Rest) (outer 
       → Then (λ middle. AddsCompound old middle nest outer.opened.is_copied first) outer last
       → IsDoneAfter old first rest last
 
-pub record OpensScope (old new : Measurer) (nest : Nest) (is_block : Bool) (deeper : Nest)
+pub record OpensScope (old new : Measurer) (nest : Nest) (is_block : Bol) (deeper : Nest)
     : Type 0 where
   pub target : Target
   pub targets : new.targets ≡ old.targets ++ [ target ]
@@ -117,7 +117,7 @@ CanBranch it arms =
 
 abbrev pub Resumes : Measurer → Frame → Type 0
 Resumes it (Frame.Block outer ending) = CanEndScope it outer ending
-Resumes it (Frame.Loop outer _) = CanEndScope it outer 0
+Resumes it (Frame.Lop outer _) = CanEndScope it outer 0
 Resumes it (Frame.Storage outer) = CanEnd it outer
 Resumes it (Frame.Arm opened arms) = IsOpen it opened × CanBranch it arms
 
@@ -128,8 +128,8 @@ mod _ (old : Measurer) (opened : Open) where
         (record scope.last.shape { edges = edges }) new
       × (scope.last.shape.is_pinned ≡ true → AreNeeded new.targets ending)
 
-  abbrev pub EndsLoop : (new : Measurer) → Type 0
-  EndsLoop new = (scope : Scope old) × (shape : Shape) × Closes old scope.around opened shape new
+  abbrev pub EndsLop : (new : Measurer) → Type 0
+  EndsLop new = (scope : Scope old) × (shape : Shape) × Closes old scope.around opened shape new
 
   abbrev pub EndsPlain : (new : Measurer) → Type 0
   EndsPlain new = (shape : Shape) × Closes old old.targets opened shape new
@@ -141,7 +141,7 @@ EndsArms old arms new =
 
 abbrev pub After : (old : Measurer) → Frame → (new : Measurer) → Type 0
 After old (Frame.Block outer ending) = Then (EndsBlock old outer.opened ending) outer
-After old (Frame.Loop outer _) = Then (EndsLoop old outer.opened) outer
+After old (Frame.Lop outer _) = Then (EndsLop old outer.opened) outer
 After old (Frame.Storage outer) = Then (EndsPlain old outer.opened) outer
 After old (Frame.Arm opened arms) =
     λ new. (middle : Measurer) × EndsPlain old opened middle × EndsArms middle arms new

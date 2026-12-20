@@ -10,14 +10,14 @@ from RattleChecker.Contracts {𝓁} use wide_pointers
 from RattleChecker.Goals.Constants {𝓁} use
     ConstantReader, array_reader, data_reader, element_count, integer_reader, is_among, no_reader,
     one_target, reference_reader, resized, slice_reader, static_model, tested_reader
-from RattleChecker.Proofs.Constants {𝓁} use
+from RattleChecker.Profs.Constants {𝓁} use
     FieldsReadAs, IsAvailable, ReadsAs, ReadsIn, VariantsReadAs, has_static, reads_array,
     reads_data, reads_nothing, reads_reference, reads_slice, reads_valid_data
-from RattleChecker.Proofs.Constants.Integers {𝓁} use IsItsItem, integer_use, reads_integer
-from RattleChecker.Proofs.Steps.PrivateFields {𝓁} use
+from RattleChecker.Profs.Constants.Integers {𝓁} use IsItsItem, integer_use, reads_integer
+from RattleChecker.Profs.Steps.PrivateFields {𝓁} use
     any_scalar_reader, reads_any_scalar, scalar_named, scalar_ty_of, type_of_element
 from RattleContracts.Threads.Start {𝓁} use the_static
-from RattleDescriptions.Calls use Floor, alive_floor, needs_for
+from RattleDescriptions.Calls use Flor, alive_flor, needs_for
 from RattleDescriptions.Crate {𝓁} use CanStart
 from RattleDescriptions.DataType {𝓁} use DataType, fields_use
 from RattleDescriptions.Function {𝓁} use cycle_measure
@@ -37,7 +37,7 @@ from RattleOwnership.Meaning {𝓁} use own, shared
 from RattleOwnership.Model use Model
 from RattleOwnership.Name {𝓁} use Name, arg_1, args, concrete_of, nothing
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Slice {𝓁} use Array, RefSlice
@@ -49,14 +49,14 @@ from RattleSpecs.Accounts use main_thread
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Constants {𝓁} use CanLoad, IsModelOf, Loaded
 from RattleSpecs.Markers {𝓁} use Holding
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use itself
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Steps {𝓁, 𝓁} use on_thread
-from RattleStatements.Goal {𝓁} use Budget, own_floor
-from RattleStatements.Proofs.DataType {𝓁} use MirAgrees
-from RattleStatements.Proofs.Floors {𝓁} use total_claims_more, total_is_wanted
+from RattleStatements.Goal {𝓁} use Budget, own_flor
+from RattleStatements.Profs.DataType {𝓁} use MirAgrees
+from RattleStatements.Profs.Flors {𝓁} use total_claims_more, total_is_wanted
 from RattleStatements.ReadOnly {𝓁} use read_only_points, read_only_starts
 from RattleTriples.Measure use unbounded
 from RattleTypes.Builtin.Frozen {𝓁} use forever
@@ -64,22 +64,22 @@ from RattleTypes.Slice {𝓁} use HasSlices
 from RattleTypes.Stage use everything_suffices, within_refl
 from RattleTyping.Givens {𝓁} use GivenBy, Givens, Uses, UsesAbout, by_use, known_items
 from RattleTyping.Items {𝓁} use arguments_of, data_declared, datatype_at, slices_in
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Path use refl, subst, sym, ◌≡◌
 
 abbrev pub any_budget : (callees : ℕ) → Budget
 any_budget callees =
-    let floor : Floor = record (alive_floor everything) {
+    let flor : Flor = record (alive_flor everything) {
       depth = unbounded;
       is_deep = λ _ _. tt;
     } in
     record {
       wanted = record { is_total = false; may = λ _. true };
       callees = callees;
-      witnesses = floor;
+      witnesses = flor;
       size = 0;
-      measure = cycle_measure (suc callees) 1 floor;
+      measure = cycle_measure (suc callees) 1 flor;
       is_enough = same_measure;
       is_deep = λ _ _. tt;
     }
@@ -96,7 +96,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       (basics : Basics) (callees : ℕ) (uses : List Use) → UsesHold basics callees uses → Givens
   only_uses basics callees uses hold =
       let budget = any_budget callees in
-      let floor = own_floor budget in
+      let flor = own_flor budget in
       record {
         basics = basics;
         budget = budget;
@@ -114,9 +114,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         IsTotal = λ _. Unit {𝓁};
         Allows = λ _ _. Unit;
         size = λ _. 0;
-        fold = (needs_for budget.wanted floor).fold;
-        claims_less = total_claims_more budget.wanted floor 0;
-        is_wanted = total_is_wanted budget.wanted floor;
+        fold = (needs_for budget.wanted flor).fold;
+        claims_less = total_claims_more budget.wanted flor 0;
+        is_wanted = total_is_wanted budget.wanted flor;
         Known = λ _. GivenBy budget (Unit {𝓁}) (λ _. Unit) 0;
         gives = λ _ it. it;
       }
@@ -217,7 +217,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
     scalar_reading e = record { reader = any_scalar_reader T; law = λ _. reads_any_scalar T e }
 
     abbrev pub integer_reading :
-        (allows : ℤ → Bool) → UsesAbout G T (integer_use T allows) → IsItsItem T → Reading G T
+        (allows : ℤ → Bol) → UsesAbout G T (integer_use T allows) → IsItsItem T → Reading G T
     integer_reading allows used e = record {
       reader = integer_reader allows;
       law = λ E. reads_integer {E = E} G T allows used e;
@@ -320,7 +320,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
         is_there = is_there;
         is_it = is_it;
       }
-      finish [ "thread", "place", "value" ] (choosing _ loaded itself)
+      finish [ "thread", "place", "value" ] (chosing _ loaded itself)
 
     mod _ (held : Declarations → Holding) (it : Reading G (held S.declarations).type)
         (used : IsAvailable G s (concrete_of (held S.declarations).type))

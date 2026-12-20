@@ -21,17 +21,17 @@ from Rattle.o3_words.specs.Lemmas.Saturating use
 from Rattle.o3_words.specs.Lemmas.Wrapping use Wraps, add_wraps, mul_wraps, negated, sub_wraps
 use Rattle.o3_words.specs.Words
 from RattleIntegers.Integer use
-    eqb_ℤ, floor_div, floor_div as shr_z, modulo, neg_ℤ, neg_ℤ as Z-neg_ℤ, negative, negative_part,
+    eqb_ℤ, flor_div, flor_div as shr_z, modulo, neg_ℤ, neg_ℤ as Z-neg_ℤ, negative, negative_part,
     negsuc, pos, pos as Z-pos, positive_part, ℤ, ℤ as Z-ℤ, ◌%ℤ◌, ◌%ℤ◌ as rem_z, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌,
     ◌/ℤ◌, ◌/ℤ◌ as quot_z
-from RattleIntegers.Proofs.Integer use
+from RattleIntegers.Profs.Integer use
     eq_of_parts, integers, negative_part-negative, negative_part-rem, positive_part-negative,
     positive_part-rem
-from RattleIntegers.Proofs.Modulo use modulo-mul
+from RattleIntegers.Profs.Modulo use modulo-mul
 use RattleLanguage.Operators
 from RattleLanguage.Operators use int_binary, int_result
 from RattleLanguage.Options use bind, is_some, only_if
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, fits, to_bits, width
 from RattleLemmas.Integers use extent
@@ -39,13 +39,13 @@ from RattleLemmas.Widths use Width, bits, of_ℤ, sign_place, to_ℤ, w32, w8
 from RattleLemmas.Words use
     divide, divide_signed, shift_left, shift_right_signed, sign_extend, truncate, twice
 from native.Bits use bit_and-two-pow-sub-one, two-pow-pos
-from native.Bool use ltb, ltb-eq-true_iff
+from native.Bol use ltb, ltb-eq-true_iff
 from native.Nat use div-le_self, div-lt_self, div-one, mod-le, mul-mod-mod
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-pub if_in_range : (needs : Bool) (word : ℕ) (ty : Mir.IntTy) (n : ℤ) (condition : Bool)
+pub if_in_range : (needs : Bol) (word : ℕ) (ty : Mir.IntTy) (n : ℤ) (condition : Bol)
     → (condition ≡ true → (needs ≡ true) × (word ≡ to_bits ty n))
     → IsResult needs word (only_if condition (Value.int ty n))
 if_in_range _ _ _ _ true holds = holds refl
@@ -109,7 +109,7 @@ is_arithmetic operator f wraps _ is_no_less kind Mode.Strict a b a_fits b_fits =
     let x = bits_for kind a in
     let y = bits_for kind b in
     let whole = Words.binary operator Size.S64 x y in
-    let by_sign : (signed : Bool)
+    let by_sign : (signed : Bol)
         → int.signed ≡ signed
         → Fits kind (f a b)
         → (cond (not signed) (Words.is_exact int operator x y) true ≡ true)
@@ -148,7 +148,7 @@ multiplying =
 abbrev pub in_mode : Kind → Mode → ℤ → ℤ
 in_mode kind mode n = cond (Words.saturates mode) (Operators.clamp (type_for kind) n) n
 
-pub result_in_mode : (kind : Kind) (mode : Mode) (n : ℤ) (needs : Bool) (word : ℕ)
+pub result_in_mode : (kind : Kind) (mode : Mode) (n : ℤ) (needs : Bol) (word : ℕ)
     → needs ≡ true
     → word ≡ bits_for kind (in_mode kind mode n)
     → IsResult needs word (int_result (mode_of mode) (type_for kind) n)
@@ -228,7 +228,7 @@ Divides kind operator a b result =
     Ops.div operator (span kind) (of_ℤ (span kind) (as_mid a)) (of_ℤ (span kind) (as_mid b))
     ≡ some (of_ℤ (span kind) (as_mid result))
 
-divides : (kind : Kind) (signed : Bool) (a b : ℤ)
+divides : (kind : Kind) (signed : Bol) (a b : ℤ)
     → (int_for kind).signed ≡ signed
     → Fits kind a
     → Fits kind b
@@ -341,7 +341,7 @@ by_minus_one (pos m) = (ap negative (div-one m), refl)
 by_minus_one (negsuc m) = (ap pos (div-one (suc m)), refl)
 
 -- What the code does once it has tested whether to put 1 in the divisor's place.
-abbrev DividesSafely : Kind → Mode → (is_replaced : Bool) (a b : ℤ) → Type 0
+abbrev DividesSafely : Kind → Mode → (is_replaced : Bol) (a b : ℤ) → Type 0
 DividesSafely kind mode is_replaced a b =
     let int = int_for kind in
     let x = bits_for kind a in
@@ -352,7 +352,7 @@ DividesSafely kind mode is_replaced a b =
         ≡ bits_for kind (in_mode kind mode (a /ℤ b)))
     × GivesQuotient kind (Words.remainder_operator int) x y (a %ℤ b)
 
-divides_safely : (kind : Kind) (mode : Mode) (a b : ℤ) (is_replaced : Bool)
+divides_safely : (kind : Kind) (mode : Mode) (a b : ℤ) (is_replaced : Bol)
     → eqb_ℤ b (negsuc 0) ≡ is_replaced
     → Fits kind a
     → Fits kind b
@@ -385,7 +385,7 @@ IsDivision kind mode a b quotient =
         (Words.remainder int mode x y)
         (bind quotient λ _. some (Value.int (type_for kind) (a %ℤ b)))
 
-unless_undefined : (needs : Bool) (word : ℕ) (option : Option Value) (value : Value)
+unless_undefined : (needs : Bol) (word : ℕ) (option : Option Value) (value : Value)
     → IsValue needs word value
     → IsResult needs word (bind option λ _. some value)
 unless_undefined _ _ none _ _ = tt
@@ -407,7 +407,7 @@ avoiding_trap kind mode a b avoids is_not_zero a_fits b_fits =
       unless_undefined _ _ (int_result (mode_of mode) (type_for kind) (a /ℤ b))
         (Value.int (type_for kind) (a %ℤ b)) it.2)
 
-pub dividing : (kind : Kind) (mode : Mode) (a b : ℤ) (is_zero : Bool)
+pub dividing : (kind : Kind) (mode : Mode) (a b : ℤ) (is_zero : Bol)
     → eqb_ℤ b (pos 0) ≡ is_zero
     → Fits kind a
     → Fits kind b
@@ -423,7 +423,7 @@ dividing kind Mode.Strict a b false is_not_zero a_fits b_fits =
     let is_kept : false ≡ Words.avoids_trap (int_for kind) Mode.Strict
           && Words.is_minus_one (int_for kind) (bits_for kind b) =
       grind_qf only is_not_zero in
-    let by_range : (is_in_range : Bool)
+    let by_range : (is_in_range : Bol)
         → fits (type_for kind) (a /ℤ b) ≡ is_in_range
         → IsDivision kind Mode.Strict a b
             (only_if is_in_range (Value.int (type_for kind) (a /ℤ b))) =
@@ -512,35 +512,35 @@ shifting_left kind mode ty a b =
           (shift_left (span kind) (truncate (span kind) (bits_for kind a)) amount))
       (λ amount. Operators.wrap (type_for kind) (a *ℤ pos (2 ^ amount))) (shifted_left kind a)
 
-abbrev pub right_by : Kind → (signed : Bool) → ℤ → (amount : ℕ) → ℕ
+abbrev pub right_by : Kind → (signed : Bol) → ℤ → (amount : ℕ) → ℕ
 right_by kind signed a amount =
     cond signed
       (Words.narrow (int_for kind) (shift_right_signed (span kind) (extended kind a) amount))
       (truncate (span kind) (bits_for kind a) / 2 ^ amount)
 
-floor_fits : (kind : Kind) (a : ℤ) (n : ℕ)
+flor_fits : (kind : Kind) (a : ℤ) (n : ℕ)
     → Fits kind a
-    → Fits kind (floor_div a n) × (shr_z (as_mid a) n ≡ as_mid (floor_div a n))
-floor_fits kind (pos m) n a_fits =
+    → Fits kind (flor_div a n) × (shr_z (as_mid a) n ≡ as_mid (flor_div a n))
+flor_fits kind (pos m) n a_fits =
     (nearer_zero kind (pos m) (pos (m / n)) a_fits (omega (div-le_self m n)), refl)
-floor_fits kind (negsuc m) n a_fits =
+flor_fits kind (negsuc m) n a_fits =
     (nearer_zero kind (negsuc m) (negsuc (m / n)) a_fits (omega (div-le_self m n)), refl)
 
-pub shifted_right : (kind : Kind) (signed : Bool) (a : ℤ)
+pub shifted_right : (kind : Kind) (signed : Bol) (a : ℤ)
     → (int_for kind).signed ≡ signed
     → Fits kind a
-    → (amount : ℕ) → right_by kind signed a amount ≡ bits_for kind (floor_div a (2 ^ amount))
+    → (amount : ℕ) → right_by kind signed a amount ≡ bits_for kind (flor_div a (2 ^ amount))
 shifted_right kind true a is_signed_type a_fits amount =
-    let floor = floor_fits kind a (2 ^ amount) a_fits in
+    let flor = flor_fits kind a (2 ^ amount) a_fits in
     let is_a =
       ap (to_ℤ (span kind)) (extended_bits kind a a_fits)
       ∙ to_z-of_z (span kind) (as_mid a) (is_small kind a is_signed_type a_fits) in
     ap (λ it. Words.narrow (int_for kind) (of_ℤ (span kind) it))
-      (ap (λ it. shr_z it (2 ^ amount)) is_a ∙ floor.1)
-    ∙ narrowed_number kind (floor_div a (2 ^ amount)) floor.0
+      (ap (λ it. shr_z it (2 ^ amount)) is_a ∙ flor.1)
+    ∙ narrowed_number kind (flor_div a (2 ^ amount)) flor.0
 shifted_right kind false (pos m) _ a_fits amount =
     ap (λ it. it / 2 ^ amount) (uncut_bits kind (pos m) ∙ (positive_bits kind m a_fits).0)
-    ∙ sym (positive_bits kind (m / 2 ^ amount) (floor_fits kind (pos m) (2 ^ amount) a_fits).0).0
+    ∙ sym (positive_bits kind (m / 2 ^ amount) (flor_fits kind (pos m) (2 ^ amount) a_fits).0).0
 shifted_right kind false (negsuc m) is_unsigned a_fits _ =
     never_true (sym is_unsigned ∙ (negative_bits kind m a_fits).2)
 
@@ -552,4 +552,4 @@ pub shifting_right : (kind : Kind) (mode : Mode) (ty : Mir.IntTy) (a b : ℤ)
 unfolding bin
 shifting_right kind mode ty a b a_fits =
     shifting kind mode ty b (right_by kind (int_for kind).signed a)
-      (λ amount. floor_div a (2 ^ amount)) (shifted_right kind (int_for kind).signed a refl a_fits)
+      (λ amount. flor_div a (2 ^ amount)) (shifted_right kind (int_for kind).signed a refl a_fits)

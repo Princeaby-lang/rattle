@@ -1,6 +1,6 @@
 -- Copyright (c) 2019 Sébastien Gouëzel. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Sébastien Gouëzel, Floris van Doorn
+-- Authors: Sébastien Gouëzel, Floris van Dorn
 -- Modified by Anthropic, 2026-12-13
 --
 -- # Basic properties of continuously-differentiable functions
@@ -91,7 +91,7 @@ from mathlib.Topology.Algebra.Module.Multilinear.Topology use
 from mathlib.Topology.Algebra.Support use HasCompactSupport
 use mathlib.Topology.ContinuousOn.ContinuousOn
 use mathlib.Topology.ContinuousOn.ContinuousWithinAt
-use mathlib.Topology.Neighborhoods.IsOpen
+use mathlib.Topology.Neighborhods.IsOpen
 from std.Logic use ◌≢◌
 use std.Logic.Iff
 mod AnalyticOn where
@@ -254,7 +254,7 @@ mod UniqueDiffOn where
   pub from mathlib.Analysis.Calculus.TangentCone.Basic.UniqueDiffOn use inter, univ
   pub from mathlib.Analysis.Calculus.TangentCone.Defs.UniqueDiffOn use «unfold»
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Basic use id
   pub from mathlib.Analysis.Calculus.ContDiff.FTaylorSeries use iterated_fderiv
 
@@ -429,7 +429,7 @@ pub mod ContDiffWithinAt where
       → ContDiffWithinAt 𝕜 n f ｛ x ｝ˢ x
   singleton {f} = congr const (λ y hy. ap f (Set.mem-singleton_iff.0 hy)) refl
 
--- ### Smoothness of linear functions
+-- ### Smothness of linear functions
 
 pub mod IsBoundedLinearMap where
   -- Unbundled bounded linear functions are C^n.
@@ -486,7 +486,7 @@ pub mod ContDiff where
       ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       {n : WithTop ℕ∞} where
     -- The identity is C^n.
-    pub id : ContDiff 𝕜 n (Root.id {α = E})
+    pub id : ContDiff 𝕜 n (Rot.id {α = E})
     id = search (IsBoundedLinearMap.cont_diff, IsBoundedLinearMap.id)
 
     pub fun-id : ContDiff 𝕜 n λ (x : E). x
@@ -496,7 +496,7 @@ pub mod ContDiffWithinAt where
   mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       {n : WithTop ℕ∞} {s : Set E} {x : E} where
-    pub id : ContDiffWithinAt 𝕜 n Root.id s x
+    pub id : ContDiffWithinAt 𝕜 n Rot.id s x
     id = search (ContDiff.id, ContDiff.cont_diff_within_at)
 
     pub fun-id : ContDiffWithinAt 𝕜 n (λ x. x) s x
@@ -506,7 +506,7 @@ pub mod ContDiffAt where
   mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       {n : WithTop ℕ∞} {x : E} where
-    pub id : ContDiffAt 𝕜 n Root.id x
+    pub id : ContDiffAt 𝕜 n Rot.id x
     id = search (ContDiff.id, ContDiff.cont_diff_at)
 
     pub fun-id : ContDiffAt 𝕜 n (λ x. x) x
@@ -516,7 +516,7 @@ pub mod ContDiffOn where
   mod _ {ℓ κ} {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       {n : WithTop ℕ∞} {s : Set E} where
-    pub id : ContDiffOn 𝕜 n Root.id s
+    pub id : ContDiffOn 𝕜 n Rot.id s
     id = search (ContDiff.id, ContDiff.cont_diff_on)
 
     pub fun-id : ContDiffOn 𝕜 n (λ x. x) s
@@ -1390,13 +1390,13 @@ pub mod ContDiff where
         ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄ ⦃gF : NormedAddCommGroup F⦄
         ⦃n𝕜F : NormedSpace 𝕜 F⦄ ⦃gG : NormedAddCommGroup G⦄ ⦃n𝕜G : NormedSpace 𝕜 G⦄
         {n : WithTop ℕ∞} where
-      -- The natural equivalence `(E × F) × G ≃ E × (F × G)` is smooth.
+      -- The natural equivalence `(E × F) × G ≃ E × (F × G)` is smoth.
       pub prod_assoc : ContDiff 𝕜 n ⟦ Equiv.prod_assoc E F G ⟧
       unfolding AddEquiv.prod_assoc DFunLike.coe LinearEquiv.prod_assoc
           LinearIsometryEquiv.prod_assoc
       prod_assoc = LinearIsometryEquiv.cont_diff (LinearIsometryEquiv.prod_assoc 𝕜 E F G)
 
-      -- The natural equivalence `E × (F × G) ≃ (E × F) × G` is smooth.
+      -- The natural equivalence `E × (F × G) ≃ (E × F) × G` is smoth.
       pub prod_assoc_symm : ContDiff 𝕜 n ⟦ Equiv.symm (Equiv.prod_assoc E F G) ⟧
       unfolding AddEquiv.prod_assoc DFunLike.coe LinearEquiv.prod_assoc
           LinearIsometryEquiv.prod_assoc LinearIsometryEquiv.symm
@@ -1404,23 +1404,23 @@ pub mod ContDiff where
             (LinearIsometryEquiv.prod_assoc 𝕜 E F G))
 
 pub mod HasCompactSupport where
-  -- The iterated derivatives up to order `m` of a smooth compactly supported function are
+  -- The iterated derivatives up to order `m` of a smoth compactly supported function are
   -- uniformly bounded.
   pub exists_bound_iterated_fderiv {ℓ κ μ} :
       {𝕜 : Type ℓ} ⦃c𝕜 : Coded 𝕜⦄ ⦃f𝕜 : NontriviallyNormedField 𝕜⦄ {E : Type κ} ⦃cE : Coded E⦄
       {F : Type μ} ⦃cF : Coded F⦄ ⦃gE : NormedAddCommGroup E⦄ ⦃n𝕜E : NormedSpace 𝕜 E⦄
       ⦃gF : NormedAddCommGroup F⦄ ⦃n𝕜F : NormedSpace 𝕜 F⦄ {f : E → F} (hf : HasCompactSupport f)
       (hf' : ContDiff 𝕜 (↑⊤ ⊤) f) (m : ℕ)
-      → ∃ λ (C : ℝ). 𝟘 ≤ C × ((i : ℕ) → i ≤ m → (y : E) → ‖ Root.iterated_fderiv 𝕜 i f y ‖ ≤ C)
+      → ∃ λ (C : ℝ). 𝟘 ≤ C × ((i : ℕ) → i ≤ m → (y : E) → ‖ Rot.iterated_fderiv 𝕜 i f y ‖ ≤ C)
   exists_bound_iterated_fderiv {𝕜} {E} {f} hf hf' m =
-      let key : (i : ℕ) → ∃ λ (C : ℝ). (y : E) → ‖ Root.iterated_fderiv 𝕜 i f y ‖ ≤ C = λ i.
+      let key : (i : ℕ) → ∃ λ (C : ℝ). (y : E) → ‖ Rot.iterated_fderiv 𝕜 i f y ‖ ≤ C = λ i.
         Continuous.bounded_above_of_compact_support
           (ContDiff.Continuous-iterated_fderiv
             (via (le-top {α = ℕ∞} {a = ℕ↑ i}) (simp (← WithTop.coe-le-coeᵖ {a = ⊤}))) hf')
           (iterated_fderiv hf i) in
-      let A = λ (i : ℕ). Classical.choose (enc (key i)) in
-      let hA : (i : ℕ) (y : E) → ‖ Root.iterated_fderiv 𝕜 i f y ‖ ≤ A i =
-        λ i. dec (Classical.choose_spec (enc (key i))) in
+      let A = λ (i : ℕ). Classical.chose (enc (key i)) in
+      let hA : (i : ℕ) (y : E) → ‖ Rot.iterated_fderiv 𝕜 i f y ‖ ≤ A i =
+        λ i. dec (Classical.chose_spec (enc (key i))) in
       let mem : (i : ℕ) → i ≤ m → i ∈ Finset.range (m + 1) =
         λ i hi. Finset.mem-range.1 (Order.lt-add-one_iff.1 hi) in
       let s =

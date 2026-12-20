@@ -9,8 +9,8 @@
 --
 -- * canonical isomorphisms between various types: e.g.,
 --
---   - `Equiv.sum_equiv_sigma_bool` is the canonical equivalence between the sum of two types
---     `α ⊎ β` and the sigma-type `Sigma λ (b : Bool). (cond b ⟨ β ⟩ ⟨ α ⟩).carrier`;
+--   - `Equiv.sum_equiv_sigma_bol` is the canonical equivalence between the sum of two types
+--     `α ⊎ β` and the sigma-type `Sigma λ (b : Bol). (cond b ⟨ β ⟩ ⟨ α ⟩).carrier`;
 --
 --   - `Equiv.prod_sum_distrib : α × (β ⊎ γ) ≃ (α × β) ⊎ (α × γ)` shows that type product and type
 --     sum satisfy the distributive law up to a canonical equivalence;
@@ -30,13 +30,13 @@ from mathlib.Core.Core use PSum-coded, Sigma, dite-eq_left, dite-eq_right
 from mathlib.Core.Data.Function use LeftInverse, RightInverse
 from mathlib.Core.Prelude use
     DecidableEq, DecidablePred, Inhabited, Trans-trans, cond, default, dite, id, ◌∘◌, ⟮◌，◌⟯
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.PUnit
 use mathlib.Data.Option.Defs.Option
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Logic.Equiv.Defs use Equiv-equiv_like-coe, Equiv-has_trans
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Option, PUnit, Subtype, U, ap, by_em, dec, enc, false, in_all, in_eq, in_refl,
+    Bol, Coded, El, Option, PUnit, Subtype, U, ap, by_em, dec, enc, false, in_all, in_eq, in_refl,
     logicᵖ, none, of_true, out_eq, out_not, refl, some, sym, true, Ω, ¬ᵖ◌, ◌≐◌, ◌≡ᵖ◌, ◌≡◌, ◌≢ᵖ◌,
     ◌⊎◌, ⟦◌⟧, ⟨◌⟩
 from std.Equiv use ◌≃◌
@@ -65,7 +65,7 @@ mod Sum where
   pub from mathlib.Core.Data.Sum.Lemmas.Sum use map-id-id, map-map, swap-swap
   unfoldable pub from mathlib.Core.Data.Sum.Basic.Sum use «elim», map, swap
 
-mod Root where
+mod Rot where
   pub mod Equiv where
     pub from mathlib.Logic.Equiv.Defs.Equiv use refl
 
@@ -123,7 +123,7 @@ pub mod Equiv where
     unfolding DFunLike.coe sum_congr Sum.map
     sum_congr_symm e f = refl
 
-    pub sum_congr_refl : sum_congr (Root.Equiv.refl α) (Root.Equiv.refl β) ≡ Root.Equiv.refl (α ⊎ β)
+    pub sum_congr_refl : sum_congr (Rot.Equiv.refl α) (Rot.Equiv.refl β) ≡ Rot.Equiv.refl (α ⊎ β)
     unfolding mathlib.Logic.Equiv.Defs.Equiv.refl DFunLike.coe sum_congr Sum.map
     sum_congr_refl = Perm.ext H
       where
@@ -230,13 +230,13 @@ pub mod Equiv where
       sum_congr_symm e f = Equiv.sum_congr_symm _ _
 
       pub sum_congr_refl :
-          sum_congr (Root.Equiv.refl α) (Root.Equiv.refl β) ≡ Root.Equiv.refl (α ⊎ β)
+          sum_congr (Rot.Equiv.refl α) (Rot.Equiv.refl β) ≡ Rot.Equiv.refl (α ⊎ β)
       sum_congr_refl = Equiv.sum_congr_refl
 
-  -- `Bool` is equivalent to the sum of two `PUnit`s.
-  unfoldable pub bool_equiv_punit_sum_punit {ℓ κ} : Bool ≃ PUnit {κ} ⊎ PUnit {ℓ}
+  -- `Bol` is equivalent to the sum of two `PUnit`s.
+  unfoldable pub bol_equiv_punit_sum_punit {ℓ κ} : Bol ≃ PUnit {κ} ⊎ PUnit {ℓ}
   unfolding Sum.elim
-  bool_equiv_punit_sum_punit =
+  bol_equiv_punit_sum_punit =
       mk
         (λ b. elim b as (λ _. PUnit ⊎ PUnit) [
           | false ↦ Sum.inl PUnit.unit
@@ -248,14 +248,14 @@ pub mod Equiv where
             (elim b
               as (λ b.
                 Sum.elim (λ _. false) (λ _. true)
-                  (Bool.cases_on {motive = λ _. PUnit ⊎ PUnit} b (Sum.inl PUnit.unit)
+                  (Bol.cases_on {motive = λ _. PUnit ⊎ PUnit} b (Sum.inl PUnit.unit)
                     (Sum.inr PUnit.unit))
                 ≡ b) [ false ↦ refl | true ↦ refl ]))
         (in_all λ s.
           in_eq
             (elim s
               as (λ x.
-                Bool.cases_on {motive = λ _. PUnit ⊎ PUnit} (Sum.elim (λ _. false) (λ _. true) x)
+                Bol.cases_on {motive = λ _. PUnit ⊎ PUnit} (Sum.elim (λ _. false) (λ _. true) x)
                   (Sum.inl PUnit.unit) (Sum.inr PUnit.unit)
                 ≡ x) [ Sum.inl _ ↦ refl | Sum.inr _ ↦ refl ]))
 
@@ -451,18 +451,18 @@ pub mod Equiv where
   unfolding DFunLike.coe empty_sum sum_comm sum_empty trans Sum.swap
   empty_sum_apply_inr b = refl
 
-  -- `α ⊎ β` is equivalent to a `Sigma`-type over `Bool`. Note that this definition assumes `α` and
+  -- `α ⊎ β` is equivalent to a `Sigma`-type over `Bol`. Note that this definition assumes `α` and
   -- `β` to be types from the same universe, so it cannot be used directly to transfer theorems
   -- about sigma types to theorems about sum types. In many cases one can use `ULift` to work around
   -- this difficulty.
-  unfoldable pub sum_equiv_sigma_bool {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ (β : Type ℓ) ⦃cβ : Coded β⦄
-      → α ⊎ β ≃ Sigma λ (b : Bool). (cond b ⟨ β ⟩ ⟨ α ⟩).carrier
+  unfoldable pub sum_equiv_sigma_bol {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ (β : Type ℓ) ⦃cβ : Coded β⦄
+      → α ⊎ β ≃ Sigma λ (b : Bol). (cond b ⟨ β ⟩ ⟨ α ⟩).carrier
   unfolding Sum.elim
-  sum_equiv_sigma_bool α β ⦃cβ⦄ =
+  sum_equiv_sigma_bol α β ⦃cβ⦄ =
       mk ⦃cβ = Sigma.coded ⦃cβ = λ b. (cond b ⟨ β ⟩ ⟨ α ⟩).coded⦄⦄ f g (in_all λ s. in_eq (l s))
         (in_all λ s. in_eq (r s.fst s.snd))
     where
-      B : Bool → Type ℓ
+      B : Bol → Type ℓ
       B b = (cond b ⟨ β ⟩ ⟨ α ⟩).carrier
 
       f : α ⊎ β → Sigma B
@@ -480,7 +480,7 @@ pub mod Equiv where
       l (Sum.inl a) = refl
       l (Sum.inr b) = refl
 
-      r : (b : Bool) (x : B b) → f (g (Sigma.mk b x)) ≡ Sigma.mk b x
+      r : (b : Bol) (x : B b) → f (g (Sigma.mk b x)) ≡ Sigma.mk b x
       r false x = refl
       r true x = refl
 

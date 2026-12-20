@@ -37,7 +37,7 @@ fn reference_module() -> String {
         out = out.replace(dropped, "");
     }
     // (comments go first: an operator's sign may stand in one; the `unfolding` lines go, and each marked definition is an
-    // `abbrev`, so that the reference computes by its clauses; `pub` goes too: nothing names the reference from outside)
+    // `abbrev`, so that the reference computes by its clauses; `pub` goes to: nothing names the reference from outside)
     out = (out.lines())
         .filter(|l| !l.starts_with("--") && !l.starts_with("unfolding "))
         .fold(String::new(), |s, l| {
@@ -139,7 +139,7 @@ fn seam_samples(op: usize) -> Vec<(u128, u128)> {
                     v.push((s, h));
                     v.push((h, s));
                 }
-                // on binary digits: the body halves the second argument too, unless the first is 0
+                // on binary digits: the body halves the second argument to, unless the first is 0
                 9..=11 => {
                     if s == 0 {
                         v.push((s, h));

@@ -3,9 +3,9 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Loaded use
-    InSegment, IsLoadedAs, room_ends_at_pointer, room_in
+    InSegment, IsLoadedAs, rom_ends_at_pointer, rom_in
 from Rattle.linux.specs.Lemmas.Follows.Mapping.Stack use
-    floor_is_below, pointer_is_high, segment_is_below_floor
+    flor_is_below, pointer_is_high, segment_is_below_flor
 from Rattle.linux.specs.Lemmas.Follows.Scene use linux_host
 from Rattle.linux.specs.Lemmas.Follows.Space use Loading
 from Rattle.linux.specs.Lemmas.Linked use IsLinkedAt, rows_ignore_trace
@@ -60,7 +60,7 @@ from RattleThreads.Start use
     rights_with, with_cache, with_pages
 from RattleThreads.Stubs use has_run
 from RattleThreads.Theorem use IsLinked
-from RattleTrees.Proofs.Tree use root-node
+from RattleTrees.Profs.Tree use rot-node
 from X86.Base.Bits use Byte, ofNat, toNat
 use X86.Base.Table
 from X86.State.Regs use Gpr, Gpr-ofBits, Gpr-ofNumber
@@ -72,11 +72,11 @@ from X86User.Abi.Elf use Segment, Segment-byte, Segment-contains, Segment-pageEn
 from X86User.Linux.Execve.Loaded use
     EntryRegs, Launch, Launch-InterpreterFor, ProcessImage, ProcessImage-Valid, ProcessImage-byteAt,
     ProcessImage-rsp
-from X86User.Linux.State use Boot
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use all_below, eqb, ltb, of_all_below
+from X86User.Linux.State use Bot
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use all_below, eqb, ltb, of_all_below
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, get_or as or_else, none, none-ne-some, some, some-injective
@@ -101,13 +101,13 @@ image = record {
   instance = λ _. [];
 }
 
--- What Linux says of the stack. The room ends at the first stack pointer.
+-- What Linux says of the stack. The rom ends at the first stack pointer.
 record Stack : Type 0 where
   limit : ℕ
-  room : Range
+  rom : Range
   bytes : ℕ → Byte
-  is_aligned : end_of room % 16 ≡ 0
-  has_word : 8 ≤ room.size × 8 < end_of room × end_of room < 2 ^ 64
+  is_aligned : end_of rom % 16 ≡ 0
+  has_word : 8 ≤ rom.size × 8 < end_of rom × end_of rom < 2 ^ 64
 
 abbrev loading : Stack → Loading
 loading stack = record {
@@ -115,7 +115,7 @@ loading stack = record {
   is_loaded = λ a. in_range (range 0x4000b0 80) a || in_range (range 0x402000 0x2000) a;
   is_writable = in_range (range 0x402000 0x2000);
   stack_limit = stack.limit;
-  stack_room = stack.room;
+  stack_rom = stack.rom;
   clock = record { is_entry = λ _. false; returns_to = 0 };
 }
 
@@ -127,11 +127,11 @@ ram stack a =
 ram_small : (stack : Stack) (a : ℕ) → ram stack a < 256
 ram_small stack a = grind_qf only (toNat_lt (Segment-byte text tiny a), toNat_lt (stack.bytes a))
 
-abbrev same_at : ℕ → Bool
+abbrev same_at : ℕ → Bol
 same_at j = eqb (toNat (Segment-byte text tiny (0x4000b0 + j))) (get_or code j 0)
 
 all_same : all_below 80 same_at ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all tiny
+unfolding x86_user-specs-Profs-Unfold-all tiny
 all_same = refl
 
 ram_has_image : (stack : Stack) (a n : ℕ) → image.bytes a ≡ some n → ram stack a ≡ n
@@ -142,7 +142,7 @@ ram_has_image _ a n found =
       of_all_below 80 same_at all_same (a - 0x4000b0) (grind_qf only inside))
 
 zeroed : (a : ℕ) → toNat (Segment-byte bss tiny a) ≡ 0
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 zeroed _ = refl
 
 abbrev program : Elf.Image
@@ -161,29 +161,29 @@ in_segment _ a h =
           grind_qf only (zeroed a, h, high), refl, λ _. refl, λ w. grind_qf only (w, high))
     ]
 
-mod _ {loaded : ProcessImage} {boot : Boot} {launch : Launch}
-    (valid : ProcessImage-Valid loaded boot tiny launch) where
+mod _ {loaded : ProcessImage} {bot : Bot} {launch : Launch}
+    (valid : ProcessImage-Valid loaded bot tiny launch) where
   pointer_facts : (ProcessImage-rsp loaded % 16 ≡ 0) × ProcessImage-rsp loaded < 2 ^ 64
   unfolding ProcessImage-rsp
   pointer_facts = (valid.argBlock.1.aligned, toNat_lt _)
 
-  room_facts :
-      let room = room_in loaded boot launch in
-      (end_of room % 16 ≡ 0) × (8 ≤ room.size × 8 < end_of room × end_of room < 2 ^ 64)
-  room_facts =
-      omega only (pointer_facts, floor_is_below valid, pointer_is_high valid, valid.stackSize.0)
+  rom_facts :
+      let rom = rom_in loaded bot launch in
+      (end_of rom % 16 ≡ 0) × (8 ≤ rom.size × 8 < end_of rom × end_of rom < 2 ^ 64)
+  rom_facts =
+      omega only (pointer_facts, flor_is_below valid, pointer_is_high valid, valid.stackSize.0)
 
   abbrev stack_of : Stack
   stack_of = record {
     limit = toNat launch.stackLimit;
-    room = room_in loaded boot launch;
+    rom = rom_in loaded bot launch;
     bytes = λ a. or_else (ProcessImage-byteAt loaded a) (ofNat 8 0);
-    is_aligned = room_facts.0;
-    has_word = room_facts.1;
+    is_aligned = rom_facts.0;
+    has_word = rom_facts.1;
   }
 
   loaded_as :
-      loaded.program ≡ program → IsLoadedAs (loading stack_of) (ram stack_of) loaded boot launch
+      loaded.program ≡ program → IsLoadedAs (loading stack_of) (ram stack_of) loaded bot launch
   loaded_as same =
       let placed = λ (a : ℕ) (h : (loading stack_of).is_loaded a ≡ true).
         subst⁻¹ (λ it. InSegment (loading stack_of) (ram stack_of) it a) same
@@ -197,12 +197,12 @@ mod _ {loaded : ProcessImage} {boot : Boot} {launch : Launch}
         has_place = λ a h. inl (placed a h);
         has_clock = λ _ never. absurd (cc only never);
         has_limit = refl;
-        has_room = refl;
-        room_has_bytes = λ a _ inside found.
+        has_rom = refl;
+        rom_has_bytes = λ a _ inside found.
             let last = placed 0x403fff refl in
             let is_high : 0x403fff < a =
               grind_qf only
-                (inside, last.4, segment_is_below_floor valid last.0 last.1 last.2 last.3) in
+                (inside, last.4, segment_is_below_flor valid last.0 last.1 last.2 last.3) in
             rw found (grind_qf only is_high);
       }
 
@@ -226,7 +226,7 @@ points =
     Inst.Op Coding.Plain
       (Op.Lea Size.S64 (record { n = 6 }) (Mem.Base (record { n = 4 }) (negsuc 7)))
 
-abbrev is_spelled_at : (pc : ℕ) → List ℕ → (j : ℕ) → Bool
+abbrev is_spelled_at : (pc : ℕ) → List ℕ → (j : ℕ) → Bol
 is_spelled_at pc bytes j =
     in_range image.code (pc + j)
     && eqb (get_or code (pc + j - 0x4000b0) 0) (get_or bytes j 0)
@@ -378,23 +378,23 @@ placement = record {
 
 no_interpreter :
     (launch : Launch) (it : Option Elf.Image) → Launch-InterpreterFor launch elf it → it ≡ none
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 no_interpreter _ none _ = refl
 no_interpreter _ (some _) it = absurd (false≢true it.0)
 
 -- The registers that it relies on.
 abbrev AreKept : Stack → (values : ℕ → ℕ) → Type 0
-AreKept stack values = (values 2 ≡ 0) × (values 4 ≡ end_of stack.room)
+AreKept stack values = (values 2 ≡ 0) × (values 4 ≡ end_of stack.rom)
 
 at_entry : (stack : Stack) (loaded : ProcessImage)
     → EntryRegs (Elf.Image-entry program) loaded.regs
-    → end_of stack.room ≡ ProcessImage-rsp loaded
+    → end_of stack.rom ≡ ProcessImage-rsp loaded
     → let cpu : Cpu Registers = record {
       registers = registers_of loaded.regs;
       bytes = ram stack;
     } in
       IsAt stack 0x4000b0 (register cpu) cpu × AreKept stack (register cpu)
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 at_entry _ _ it ends = (record { rip = ap toNat it.rip; gpr = λ _ _. refl; bytes = λ _. refl },
     (ap toNat (it.zeroed Gpr.rdx λ never. cc), sym ends))
 
@@ -426,7 +426,7 @@ mod _ (chip : Host) (launch : Launch) (stack : Stack) where
   host = linux_host chip abi (loading stack)
 
   abbrev probe : ℕ
-  probe = end_of stack.room - 8
+  probe = end_of stack.rom - 8
 
   -- It probes just below the stack pointer, which gives it no pages.
   abbrev pages : Range
@@ -450,7 +450,7 @@ mod _ (chip : Host) (launch : Launch) (stack : Stack) where
     slots = 0x402000;
   }
 
-  -- A size too large to map leaves no layout, and then it gives up.
+  -- A size to large to map leaves no layout, and then it gives up.
   abbrev layouts : Layouts host (plain_source build.source)
   layouts = record {
     Place = 4096 ≤ thread_size build.source.config 0;
@@ -475,7 +475,7 @@ mod _ (chip : Host) (launch : Launch) (stack : Stack) where
           (inr (inl (
               ap (λ (it : State processor). runs_out it.thread) (sym same)
               ∙ ap runs_out entered.has_entered
-              ∙ ap (λ top. runs_out (at_node top site.callers)) (root-node reserving))));
+              ∙ ap (λ top. runs_out (at_node top site.callers)) (rot-node reserving))));
   }
 
   is_linked : layouts.Place → IsLinked build
@@ -558,7 +558,7 @@ mod _ (chip : Host) (launch : Launch) (stack : Stack) where
         statics_are_loaded = λ _ block _ never. absurd (none-ne-some block never);
         is_region = record {
           has_stack = omega;
-          has_room = omega;
+          has_rom = omega;
           has_locals = omega;
           has_first_local = omega;
           are_apart = omega;
@@ -648,9 +648,9 @@ mod _ (chip : Host) (launch : Launch) (stack : Stack) where
               runs_points _ _ core (is_at ∙ kept.1) (stack.has_word.1, stack.has_word.2))
             (then_sets inst.3 (then_claims _ (refl, refl, refl, refl, kept.0)))))
 
-meets_the_premises : (chip : Host) (loaded : ProcessImage) (boot : Boot) (launch : Launch)
-    → ProcessImage-Valid loaded boot tiny launch
-    → IsLinkedAt (plain_source (sized_for launch)) chip loaded boot launch
+meets_the_premises : (chip : Host) (loaded : ProcessImage) (bot : Bot) (launch : Launch)
+    → ProcessImage-Valid loaded bot tiny launch
+    → IsLinkedAt (plain_source (sized_for launch)) chip loaded bot launch
 meets_the_premises chip loaded _ launch valid =
     let same_elf : loaded.program.elf ≡ elf = some-injective _ _ (sym valid.parsed.1 ∙ parses) in
     let base = valid.placed.1 (ap (λ (it : Elf.Elf). it.kind) same_elf) in
@@ -664,7 +664,7 @@ meets_the_premises chip loaded _ launch valid =
       at_entry stack loaded
         (subst (λ n. EntryRegs n loaded.regs) (λ i. Elf.Image-entry (or_else (alone i) (same i)))
           valid.regs)
-        (room_ends_at_pointer valid) in
+        (rom_ends_at_pointer valid) in
     record {
       abi = abi;
       loading = loading stack;

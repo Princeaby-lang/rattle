@@ -11,7 +11,7 @@ use crate::{Declared, Summaries};
 use antt::Module;
 use base::ItemId;
 use limits::HEADERS_PER_TASK;
-use pool::Pool;
+use pol::Pol;
 use std::collections::BTreeMap;
 
 /// `descriptions` has the position of each type's `impl Owns` or `impl Model`.
@@ -20,13 +20,13 @@ pub(super) fn state_all<'a>(
     all: &[Located<'a>],
     descriptions: &BTreeMap<ItemId, usize>,
     stated: &mut Stated,
-    pool: &Pool,
+    pol: &Pol,
 )
     panics_only_if { AnttMayPanic }
 {
     stated.shared = Some(Shared::new());
     let start = &*stated;
-    let parts = pool.map_aside(
+    let parts = pol.map_aside(
         &parallel::cuts(all.len(), HEADERS_PER_TASK),
         |cut|
             requires { cut.now.end ≤ length all.now }
@@ -111,7 +111,7 @@ impl Stated {
         }
     }
 
-    fn shares_as(&self, part: &Stated) -> bool {
+    fn shares_as(&self, part: &Stated) -> bol {
         match (&self.shared, &part.shared) {
             (Some(shared), Some(more)) => shared.agrees_with(more),
             _ => true,

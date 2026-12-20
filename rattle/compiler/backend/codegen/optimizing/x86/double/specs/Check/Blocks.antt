@@ -22,7 +22,7 @@ from Rattle.x64_double_theory.specs.Doubled.Views use View, seated, start
 from Rattle.x64_double_theory.specs.Table use Same, zero
 from Rattle.x64_halves.types use Fact, Seat
 from native.List use get_or, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, []
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -72,14 +72,14 @@ FactIn σ (Fact.Twice a w) =
     Same (σ.after w.n).low (σ.before a.n).low × Same (σ.after w.n).high (σ.before a.n).low
 FactIn σ (Fact.Zero a) = Same (σ.before a.n).low zero
 
-abbrev pub ShowsFact : View → Fact → Bool → Type 0
+abbrev pub ShowsFact : View → Fact → Bol → Type 0
 ShowsFact σ f r = r ≡ true → FactIn σ f
 
 -- the facts that the block counts on hold now
-abbrev pub Covers : Plan → View → ℕ → Bool → Type 0
+abbrev pub Covers : Plan → View → ℕ → Bol → Type 0
 Covers P σ b r = r ≡ true → (k : ℕ) → k < P.nfacts → P.known b k ≡ true → FactIn σ (P.facts k)
 
-abbrev pub CoversAll : Plan → View → Func → LowTerm → Bool → Type 0
+abbrev pub CoversAll : Plan → View → Func → LowTerm → Bol → Type 0
 CoversAll P σ f term r =
     r ≡ true → (j : ℕ) → j < edge_count term → Covers P σ (edge_at f term j).id true
 
@@ -111,35 +111,35 @@ pub record Holds (t : Tables) (s : Signatures) (f g : Func) : Type 0 where
   pub blocks : (b : ℕ) → b < f.nblocks → BlockDone (plan_of t) (places_at s) f g b
 
 -- ---- the seats, as tested before the walk
-abbrev pub TwiceIs : Fact → ℕ → ℕ → Bool → Type 0
+abbrev pub TwiceIs : Fact → ℕ → ℕ → Bol → Type 0
 TwiceIs f x w r = r ≡ true → f ≡ Fact.Twice (record { n = x }) (record { n = w })
 
-abbrev pub NumberIs : Fact → ℕ → Bool → Type 0
+abbrev pub NumberIs : Fact → ℕ → Bol → Type 0
 NumberIs f x r = r ≡ true → Says f x
 
-abbrev pub NumberNamed : Seats → ℕ → Bool → Type 0
+abbrev pub NumberNamed : Seats → ℕ → Bol → Type 0
 NumberNamed s n r =
     r ≡ true
     → get_or s.numbers n 512 < 512
     → (get_or s.numbers n 512 < s.nfacts) × Says (get_or s.facts (get_or s.numbers n 512) no_fact) n
 
-abbrev pub NumbersNamed : Seats → ℕ → Bool → Type 0
+abbrev pub NumbersNamed : Seats → ℕ → Bol → Type 0
 NumbersNamed s regs r = r ≡ true → (n : ℕ) → n < regs → NumberNamed s n true
 
-abbrev pub SeatNewIs : Seats → ℕ → ℕ → Bool → Type 0
+abbrev pub SeatNewIs : Seats → ℕ → ℕ → Bol → Type 0
 SeatNewIs s old n r = r ≡ true → SeatNew (seats_plan s old old) n (get_or s.of n Seat.Alone)
 
-abbrev pub AreNew : Seats → ℕ → ℕ → Bool → Type 0
+abbrev pub AreNew : Seats → ℕ → ℕ → Bol → Type 0
 AreNew s old new r =
     r ≡ true
     → (n : ℕ) → old ≤ n
     → n < new
     → SeatNew (seats_plan s old old) n (get_or s.of n Seat.Alone)
 
-abbrev pub SeatFitsIs : Seats → ℕ → ℕ → Bool → Type 0
+abbrev pub SeatFitsIs : Seats → ℕ → ℕ → Bol → Type 0
 SeatFitsIs s old n r = r ≡ true → SeatFits (seats_plan s old old) n (get_or s.of n Seat.Alone)
 
-abbrev pub AreApart : Seats → ℕ → Bool → Type 0
+abbrev pub AreApart : Seats → ℕ → Bol → Type 0
 AreApart s old r =
     r ≡ true
     → ((n : ℕ) → n < 32 → get_or s.local n false ≡ false)

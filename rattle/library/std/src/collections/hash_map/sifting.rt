@@ -8,7 +8,7 @@ use crate::collections::hash_table::Cursor;
 
 impl<K, V> RawMap<K, V> {
     #[inline]
-    pub(crate) fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(
+    pub(crate) fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(
         &mut self,
         mut keep: F,
     )
@@ -34,7 +34,7 @@ impl<K, V> RawMap<K, V> {
     #[inline]
     pub(crate) fn extract<F>(&mut self, next: &mut usize, test: &mut F) -> Option<(K, V)>
     where
-        F: FnMut(&K, &mut V) -> bool + Unconditional,
+        F: FnMut(&K, &mut V) -> bol + Unconditional,
         ensures seeks {
             specs.visiting.Seeks F-FnMut.post (specs.raw.progress self.old next.old test.old) result
               (specs.raw.progress self.new next.new test.new)
@@ -59,14 +59,14 @@ impl<K> RawMap<K, ()> {
     #[inline]
     pub(crate) fn extract_key<F>(&mut self, next: &mut usize, test: &mut F) -> Option<K>
     where
-        F: FnMut(&K) -> bool + Unconditional,
+        F: FnMut(&K) -> bol + Unconditional,
         ensures seeks {
             specs.visiting.Seeks (specs.visiting.OnKeys F-FnMut.post) (specs.raw.progress self.old next.old test.old)
               (specs.visiting.as_entry result) (specs.raw.progress self.new next.new test.new)
         }
         ensures hashes { specs.raw.KeepsHashes self.old self.new }
     {
-        let mut on_key = move |key: &K, _value: &mut ()| -> bool
+        let mut on_key = move |key: &K, _value: &mut ()| -> bol
             ensures { F-FnMut.post test.old key result after.test.old × (after.test.new ≡ test.new) }
         { (*test)(key) };
         let (key, _) = self.extract(next, &mut on_key)?;

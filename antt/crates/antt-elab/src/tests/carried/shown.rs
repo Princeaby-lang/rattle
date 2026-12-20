@@ -20,21 +20,21 @@ fn with_a_face(more: &str) -> Library {
     texts
 }
 
-fn over_a_face(room: &Room, own: &'static str, face: Library, text: &str) -> Library {
-    let roots: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
-    let a = step(room, "Aa", &roots, vec![("Aa", face.clone())], &[]);
+fn over_a_face(rom: &Rom, own: &'static str, face: Library, text: &str) -> Library {
+    let rots: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
+    let a = step(rom, "Aa", &rots, vec![("Aa", face.clone())], &[]);
     assert!(a.accepted(), "{}", brief(&a));
     let top: &'static str = format!("{own}.Top").leak();
     let of_it = vec![(top, text.to_string())];
     let handed = vec![("Aa", face), (own, of_it.clone())];
-    let b = step(room, own, &[top], handed, &["Aa"]);
+    let b = step(rom, own, &[top], handed, &["Aa"]);
     assert!(b.accepted(), "{}", brief(&b));
     assert!(matches!(b.carried, Some(Ok(_))), "{:?}", b.carried);
     of_it
 }
 
 /// What `Cc.Top` is told over `Bb` with nothing of `Aa` at hand, and with all of it.
-fn both_ways(room: &Room, face: &Library, b: &Library, text: &str) -> [String; 2] {
+fn both_ways(rom: &Rom, face: &Library, b: &Library, text: &str) -> [String; 2] {
     [Vec::new(), face.clone()].map(|aa| {
         let below: &[&str] = if aa.is_empty() {
             &["Bb"]
@@ -43,8 +43,8 @@ fn both_ways(room: &Room, face: &Library, b: &Library, text: &str) -> [String; 2
         };
         let c = vec![("Cc.Top", text.to_string())];
         let handed = vec![("Aa", aa), ("Bb", b.clone()), ("Cc", c)];
-        let _ = std::fs::remove_dir_all(room.0.join("Cc"));
-        let c = step(room, "Cc", &["Cc.Top"], handed, below);
+        let _ = std::fs::remove_dir_all(rom.0.join("Cc"));
+        let c = step(rom, "Cc", &["Cc.Top"], handed, below);
         match c.accepted() {
             true => String::new(),
             false => brief(&c),
@@ -55,8 +55,8 @@ fn both_ways(room: &Room, face: &Library, b: &Library, text: &str) -> [String; 2
 /// A module that a step passes on by `pub use` can be named through above it, as where the library is at hand: its names, the modules that it passes on, its `pub` children. And no more.
 #[test]
 fn a_module_that_is_passed_on_shows_its_names() {
-    let (room, face) = (Room::new("shown"), with_a_face(""));
-    let b = over_a_face(&room, "Bb", face.clone(), "pub use Aa.Face as f\n");
+    let (rom, face) = (Rom::new("shown"), with_a_face(""));
+    let b = over_a_face(&rom, "Bb", face.clone(), "pub use Aa.Face as f\n");
     for (term, taken) in [
         ("Bb.Top.f.top", true),
         ("Bb.Top.f.one", true),
@@ -71,7 +71,7 @@ fn a_module_that_is_passed_on_shows_its_names() {
             format!("x : Bb.Top.f.N\nx = {term}\n"),
             format!("from {path} use {name}\n\nx : Bb.Top.f.N\nx = {name}\n"),
         ] {
-            let [parts, whole] = both_ways(&room, &face, &b, &text);
+            let [parts, whole] = both_ways(&rom, &face, &b, &text);
             assert_eq!(whole.is_empty(), taken, "PREMISE: {text}: {whole}");
             assert_eq!(parts.is_empty(), taken, "{text}: {parts}");
         }
@@ -79,25 +79,25 @@ fn a_module_that_is_passed_on_shows_its_names() {
     // passed on once more, by a step that has the parts alone
     let c = vec![("Cc.Top", "pub use Bb.Top.f as g\n".to_string())];
     let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c.clone())];
-    let made = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+    let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
     assert!(made.accepted(), "{}", brief(&made));
     let d = "x : Cc.Top.g.N\nx = Cc.Top.g.Kid.k\n".to_string();
-    let nothing = |root| (root, Vec::new());
+    let nothing = |rot| (rot, Vec::new());
     let d = vec![("Dd.Top", d)];
     let handed = vec![nothing("Aa"), nothing("Bb"), ("Cc", c), ("Dd", d)];
-    let made = step(&room, "Dd", &["Dd.Top"], handed, &["Cc"]);
+    let made = step(&rom, "Dd", &["Dd.Top"], handed, &["Cc"]);
     assert!(made.accepted(), "{}", brief(&made));
 }
 
-/// A host may name a module to be shown. A private name that comes moves no byte of the part, and a `pub` one does; a kept file that looked for it is made again.
+/// A host may name a module to be shown. A private name that comes moves no byte of the part, and a `pub` one does; a kept file that loked for it is made again.
 #[test]
 fn what_is_shown_moves_with_the_pub_names_alone() {
     let carried = |more: &str, shows| {
-        let room = Room::new("shown-moves");
+        let rom = Rom::new("shown-moves");
         SHOWS.set(shows);
-        over_a_face(&room, "Bb", with_a_face(more), "from Aa.Nat use N\n");
+        over_a_face(&rom, "Bb", with_a_face(more), "from Aa.Nat use N\n");
         SHOWS.set(None);
-        files(&room.0.join("Bb").join("carried"))
+        files(&rom.0.join("Bb").join("carried"))
     };
     let (private, public) = ("\nmine : N\nmine = one\n", "\npub ours : N\nours = one\n");
     let shown = carried("", Some("Aa.Face"));
@@ -106,12 +106,12 @@ fn what_is_shown_moves_with_the_pub_names_alone() {
     assert!(shown != carried(public, Some("Aa.Face")));
     assert!(carried("", None) == carried(public, None));
 
-    let room = Room::new("shown-kept");
+    let rom = Rom::new("shown-kept");
     let c = vec![("Cc.Top", "x : Bb.Top.f.N\nx = Bb.Top.f.ours\n".to_string())];
     for (more, taken) in [(public, true), ("", false), (public, true)] {
-        let b = over_a_face(&room, "Bb", with_a_face(more), "pub use Aa.Face as f\n");
+        let b = over_a_face(&rom, "Bb", with_a_face(more), "pub use Aa.Face as f\n");
         let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c.clone())];
-        let made = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+        let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
         assert_eq!(made.accepted(), taken, "{}", brief(&made));
     }
 }
@@ -125,13 +125,13 @@ fn two_parts_that_show_other_names_are_refused() {
         ("from Aa.Face use top\n", "", true),
         (passes, "\npub ours : N\nours = one\n", false),
     ] {
-        let room = Room::new("shown-twice");
-        let b = over_a_face(&room, "Bb", with_a_face(""), passes);
-        let d = over_a_face(&room, "Dd", with_a_face(more), other);
+        let rom = Rom::new("shown-twice");
+        let b = over_a_face(&rom, "Bb", with_a_face(""), passes);
+        let d = over_a_face(&rom, "Dd", with_a_face(more), other);
         let c = "use Dd.Top\n\nx : Bb.Top.f.N\nx = Bb.Top.f.top\n".to_string();
         let c = vec![("Cc.Top", c)];
         let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Dd", d), ("Cc", c)];
-        let made = step(&room, "Cc", &["Cc.Top"], handed, &["Bb", "Dd"]);
+        let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb", "Dd"]);
         let said = brief(&made);
         assert_eq!(made.accepted(), taken, "{said}");
         assert!(taken || said.contains(crate::carried::DISAGREE), "{said}");
@@ -154,18 +154,18 @@ fn with_a_child_to_hide(mods: &str) -> Library {
 /// A part states the `mod` lines above its module that are not `pub`. So a path to a module that is shown, by the host's word or by a row, is refused as where the library is at hand; also two
 /// steps up, where the part was made of a part.
 #[test]
-fn a_path_through_a_private_line_is_refused_over_parts_too() {
+fn a_path_through_a_private_line_is_refused_over_parts_to() {
     for (mods, open) in [
         ("pub mod In\npub mod Pass\n", true),
         ("mod In\npub mod Pass\n", false),
     ] {
-        let (room, face) = (Room::new("private-line"), with_a_child_to_hide(mods));
+        let (rom, face) = (Rom::new("private-line"), with_a_child_to_hide(mods));
         let passes = "pub use Aa.Unstated.Pass as p\n";
         SHOWS.set(Some("Aa.Unstated.In"));
-        let b = over_a_face(&room, "Bb", face.clone(), passes);
+        let b = over_a_face(&rom, "Bb", face.clone(), passes);
         let d = vec![("Dd.Top", "pub use Bb.Top.p as q\n".to_string())];
         let handed = vec![("Aa", Vec::new()), ("Bb", b.clone()), ("Dd", d.clone())];
-        assert!(step(&room, "Dd", &["Dd.Top"], handed, &["Bb"]).accepted());
+        assert!(step(&rom, "Dd", &["Dd.Top"], handed, &["Bb"]).accepted());
         SHOWS.set(None);
         for (text, taken) in [
             ("from Aa.Unstated.In use x\n", open),
@@ -174,13 +174,13 @@ fn a_path_through_a_private_line_is_refused_over_parts_too() {
             ("k : Bb.Top.p.deep.N\nk = Aa.Unstated.In.Deep.y\n", open),
             ("k : Bb.Top.p.deep.N\nk = Bb.Top.p.deep.y\n", true),
         ] {
-            let [over_parts, whole] = both_ways(&room, &face, &b, text);
+            let [over_parts, whole] = both_ways(&rom, &face, &b, text);
             assert_eq!(whole.is_empty(), taken, "{mods}{text}{whole}");
             assert_eq!(over_parts.is_empty(), taken, "{mods}{text}{over_parts}");
         }
         let e = vec![("Ee.Top", "from Aa.Unstated.In.Deep use y\n".to_string())];
         let handed = vec![("Aa", vec![]), ("Bb", vec![]), ("Dd", d), ("Ee", e)];
-        let two_up = step(&room, "Ee", &["Ee.Top"], handed, &["Dd"]);
+        let two_up = step(&rom, "Ee", &["Ee.Top"], handed, &["Dd"]);
         assert_eq!(two_up.accepted(), open, "{mods}{}", brief(&two_up));
     }
 }
@@ -188,25 +188,25 @@ fn a_path_through_a_private_line_is_refused_over_parts_too() {
 /// Where the first part beneath a child is damaged, the next one states the line.
 #[test]
 fn a_damaged_part_does_not_open_a_private_line() {
-    let room = Room::new("private-damaged");
+    let rom = Rom::new("private-damaged");
     let face = with_a_child_to_hide("mod In\npub mod Pass\n");
     SHOWS.set(Some("Aa.Unstated.In"));
-    let b = over_a_face(&room, "Bb", face, "pub use Aa.Unstated.Pass as p\n");
+    let b = over_a_face(&rom, "Bb", face, "pub use Aa.Unstated.Pass as p\n");
     SHOWS.set(None);
-    std::fs::write(room.0.join("Bb/carried/Aa.Unstated.In.oantt"), "").expect("written");
+    std::fs::write(rom.0.join("Bb/carried/Aa.Unstated.In.oantt"), "").expect("written");
     let c = vec![("Cc.Top", "use Aa.Unstated.In.Deep as d\n".to_string())];
     let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c)];
-    assert!(!step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]).accepted());
+    assert!(!step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]).accepted());
 }
 
 /// Where the line went private between two steps that carry parts beneath it, it counts as private, whichever directory comes first.
 #[test]
 fn a_line_that_one_of_two_parts_states_as_private_is_private() {
-    let room = Room::new("private-once");
+    let rom = Rom::new("private-once");
     let passes = "pub use Aa.Unstated.Pass as p\n";
     let [b, d] = [("Bb", "pub mod In\n"), ("Dd", "mod In\n")].map(|(own, line)| {
         let face = with_a_child_to_hide(&format!("{line}pub mod Pass\n"));
-        over_a_face(&room, own, face, passes)
+        over_a_face(&rom, own, face, passes)
     });
     for below in [["Bb", "Dd"], ["Dd", "Bb"]] {
         let c = vec![("Cc.Top", "from Aa.Unstated.In.Deep use y\n".to_string())];
@@ -216,7 +216,7 @@ fn a_line_that_one_of_two_parts_states_as_private_is_private() {
             ("Dd", d.clone()),
             ("Cc", c),
         ];
-        let made = step_as(&room, "Cc", &["Cc.Top"], handed, &below, false);
+        let made = step_as(&rom, "Cc", &["Cc.Top"], handed, &below, false);
         assert!(brief(&made).contains("is private to"), "{}", brief(&made));
     }
 }
@@ -224,9 +224,9 @@ fn a_line_that_one_of_two_parts_states_as_private_is_private() {
 /// A part hands the line on through steps in which no path leads to its module.
 #[test]
 fn a_private_line_is_handed_on_from_step_to_step() {
-    let room = Room::new("private-chain");
+    let rom = Rom::new("private-chain");
     let face = with_a_child_to_hide("mod In\npub mod Pass\n");
-    let mut lower = over_a_face(&room, "Bb", face, "pub from Aa.Unstated.Pass use x\n");
+    let mut lower = over_a_face(&rom, "Bb", face, "pub from Aa.Unstated.Pass use x\n");
     let mut absent = vec![("Aa", Vec::new())];
     for (below, own, top, text, taken) in [
         ("Bb", "Dd", "Dd.Top", "pub from Bb.Top use x\n", true),
@@ -235,7 +235,7 @@ fn a_private_line_is_handed_on_from_step_to_step() {
     ] {
         let its = vec![(top, text.to_string())];
         let handed = [absent.clone(), vec![(below, lower), (own, its.clone())]].concat();
-        let made = step(&room, own, &[top], handed, &[below]);
+        let made = step(&rom, own, &[top], handed, &[below]);
         assert_eq!(made.accepted(), taken, "{own}: {}", brief(&made));
         absent.push((below, Vec::new()));
         lower = its;
@@ -245,18 +245,18 @@ fn a_private_line_is_handed_on_from_step_to_step() {
 /// A step that carries runs twice in one directory. Of a module of its own that stops in the second run, or is not checked in it, no file stays: a step above would take it for this run's verdict.
 #[test]
 fn a_step_leaves_no_file_of_which_it_states_nothing() {
-    let room = Room::new("last-verdict");
+    let rom = Rom::new("last-verdict");
     let of = |name: &str| format!("from Aa.Unstated.In use x, N\n\npub {name} : N\n{name} = x\n");
     let t = "from Aa.Unstated.Pass use x\n\nabbrev pub t : Aa.Nat.N\nt = x\n";
     let bb = vec![("Bb.S", of("s")), ("Bb.U", of("u")), ("Bb.T", t.into())];
-    let run = |mods: &str, roots: &[&str]| {
+    let run = |mods: &str, rots: &[&str]| {
         let face = with_a_child_to_hide(mods);
         let all: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
-        step(&room, "Aa", &all, vec![("Aa", face.clone())], &[]);
+        step(&rom, "Aa", &all, vec![("Aa", face.clone())], &[]);
         let handed = vec![("Aa", face), ("Bb", bb.clone())];
-        let made = step(&room, "Bb", roots, handed, &["Aa"]);
+        let made = step(&rom, "Bb", rots, handed, &["Aa"]);
         assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
-        ["S", "T", "U"].map(|name| room.0.join(format!("Bb/Bb.{name}.oantt")).exists())
+        ["S", "T", "U"].map(|name| rom.0.join(format!("Bb/Bb.{name}.oantt")).exists())
     };
     let first = run("pub mod In\npub mod Pass\n", &["Bb.S", "Bb.T", "Bb.U"]);
     assert_eq!(first, [true; 3]);
@@ -267,16 +267,16 @@ fn a_step_leaves_no_file_of_which_it_states_nothing() {
 /// An axiom is carried with its row, and the step above lists it, and what rests on it, as where its module is at hand.
 #[test]
 fn an_axiom_is_carried_and_listed() {
-    let room = Room::new("axiom");
+    let rom = Rom::new("axiom");
     let face = with_a_face("\naxiom pub given : N\n\naxiom pub unused : N\n");
     let a_step = |own, text: &str, handed: Vec<(&'static str, Library)>, below: &[&str]| {
         let top: &'static str = format!("{own}.Top").leak();
         let of_it = vec![(top, text.to_string())];
         let handed = [handed, vec![(own, of_it.clone())]].concat();
-        (step(&room, own, &[top], handed, below), of_it)
+        (step(&rom, own, &[top], handed, below), of_it)
     };
-    let roots: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
-    step(&room, "Aa", &roots, vec![("Aa", face.clone())], &[]);
+    let rots: Vec<&str> = face.iter().map(|(name, _)| *name).collect();
+    step(&rom, "Aa", &rots, vec![("Aa", face.clone())], &[]);
     let b = "pub from Aa.Face use N\nfrom Aa.Face use given\n\nabbrev pub y : N\ny = given\n";
     let (made, b) = a_step("Bb", b, vec![("Aa", face)], &["Aa"]);
     assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
@@ -293,24 +293,24 @@ fn an_axiom_is_carried_and_listed() {
 /// A refusal stops no parts. The step above takes what was admitted of such a module, its own library's from the file in part and a lower one's from the part, and is told the refused names.
 #[test]
 fn what_was_admitted_beside_a_refusal_is_carried() {
-    let room = Room::new("in-part");
-    let half = |good: &str, is: &str, bad: &str| {
-        format!("pub {good} : N\n{good} = {is}\n\npub {bad} : N\n{bad} = N\n")
+    let rom = Rom::new("in-part");
+    let half = |god: &str, is: &str, bad: &str| {
+        format!("pub {god} : N\n{god} = {is}\n\npub {bad} : N\n{bad} = N\n")
     };
     let mut a = aa(AA_NAT);
     let uses = "from Aa.Nat use N, unread\n\n";
     a.push((
         "Aa.Half",
-        format!("{uses}{}", half("good", "unread", "bad")),
+        format!("{uses}{}", half("god", "unread", "bad")),
     ));
-    let roots = ["Aa.Nat", "Aa.More", "Aa.Half"];
-    let made = step(&room, "Aa", &roots, vec![("Aa", a.clone())], &[]);
+    let rots = ["Aa.Nat", "Aa.More", "Aa.Half"];
+    let made = step(&rom, "Aa", &rots, vec![("Aa", a.clone())], &[]);
     assert!(!made.accepted() && matches!(made.carried, Some(Ok(_))));
     let uses = "pub from Aa.Nat use N\npub use Aa.Half as h\n\n";
     let b = vec![
         (
             "Bb.Half",
-            format!("{uses}{}", half("fine", "h.good", "ill")),
+            format!("{uses}{}", half("fine", "h.god", "ill")),
         ),
         ("Bb.Stops", "from Aa.None use x\n".to_string()),
         (
@@ -318,21 +318,21 @@ fn what_was_admitted_beside_a_refusal_is_carried() {
             "from Bb.Half use N, fine\n\npub top : N\ntop = fine\n".to_string(),
         ),
     ];
-    let (handed, roots) = (vec![("Aa", a), ("Bb", b.clone())], ["Bb.Top", "Bb.Stops"]);
-    let made = step(&room, "Bb", &roots, handed, &["Aa"]);
+    let (handed, rots) = (vec![("Aa", a), ("Bb", b.clone())], ["Bb.Top", "Bb.Stops"]);
+    let made = step(&rom, "Bb", &rots, handed, &["Aa"]);
     assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
-    let c = "from Bb.Half use N, ill\nuse Bb.Half.h\n\nx : N\nx = Bb.Top.top\n\ny : N\ny = h.good\n\nv : N\nv = ill\n\nw : N\nw = h.bad\n";
+    let c = "from Bb.Half use N, ill\nuse Bb.Half.h\n\nx : N\nx = Bb.Top.top\n\ny : N\ny = h.god\n\nv : N\nv = ill\n\nw : N\nw = h.bad\n";
     let c = vec![("Cc.Top", c.to_string())];
     let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c)];
     HOLES.set(true);
-    let made = step(&room, "Cc", &["Cc.Top"], handed.clone(), &["Bb"]);
+    let made = step(&rom, "Cc", &["Cc.Top"], handed.clone(), &["Bb"]);
     HOLES.set(false);
     let top = made.module("Cc.Top").expect("reported");
     let admitted = (top.decls.iter()).map(|d| d.status == crate::session::Status::Admitted);
-    let admitted: Vec<bool> = admitted.collect();
+    let admitted: Vec<bol> = admitted.collect();
     assert_eq!(admitted, [true, true, false, false], "{}", brief(&made));
     // (the file in part that this run wrote states no hole, so it serves the next)
-    let made = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+    let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
     let rows = |module: &str| -> Vec<(&str, crate::session::Status)> {
         let report = made.module(module).expect("reported");
         (report.decls.iter().map(|d| (&*d.name, d.status))).collect()
@@ -352,11 +352,11 @@ fn what_was_admitted_beside_a_refusal_is_carried() {
 /// A module that was stopped stops no parts either. What stands beside it is taken above. What imports it has no file, cannot be checked again without the library beneath, and is told so.
 #[test]
 fn a_module_that_was_stopped_below_stops_no_parts() {
-    let room = Room::new("stopped");
+    let rom = Rom::new("stopped");
     let mut a = aa(AA_NAT);
     a.push(("Aa.Stops", "pub from Aa.Nat use none\n".to_string()));
-    let roots = ["Aa.Nat", "Aa.More", "Aa.Stops"];
-    step(&room, "Aa", &roots, vec![("Aa", a.clone())], &[]);
+    let rots = ["Aa.Nat", "Aa.More", "Aa.Stops"];
+    step(&rom, "Aa", &rots, vec![("Aa", a.clone())], &[]);
     let by_a_path =
         "pub from Aa.Nat use N, one\n\npub fine : N\nfine = one\n\npub ill : N\nill = Aa.Stops.x\n";
     let b: Library = [
@@ -367,14 +367,14 @@ fn a_module_that_was_stopped_below_stops_no_parts() {
     ]
     .map(|(name, text)| (name, text.to_string()))
     .into();
-    let roots: Vec<&str> = b.iter().map(|(name, _)| *name).collect();
+    let rots: Vec<&str> = b.iter().map(|(name, _)| *name).collect();
     let handed = vec![("Aa", a), ("Bb", b.clone())];
     // (a stop by a bug of antt's, or by a limit, is no error in a text)
     A_BUG_STOPS.set(Some("Aa.Stops"));
-    let made = step(&room, "Bb", &roots, handed.clone(), &["Aa"]);
+    let made = step(&rom, "Bb", &rots, handed.clone(), &["Aa"]);
     A_BUG_STOPS.set(None);
     assert!(matches!(made.carried, Some(Err(_))), "{:?}", made.carried);
-    let made = step(&room, "Bb", &roots, handed, &["Aa"]);
+    let made = step(&rom, "Bb", &rots, handed, &["Aa"]);
     assert_eq!(made.carried, Some(Ok(vec!["Aa.Nat".to_string()])));
     let c: Library = [
         ("Cc.Top", "from Bb.Path use N, fine\n\nx : N\nx = fine\n"),
@@ -388,12 +388,12 @@ fn a_module_that_was_stopped_below_stops_no_parts() {
     .map(|(name, text)| (name, text.to_string()))
     .into();
     let names = c.iter().map(|(name, _)| *name);
-    let roots: Vec<&str> = names.filter(|name| *name != "Cc.Reached").collect();
+    let rots: Vec<&str> = names.filter(|name| *name != "Cc.Reached").collect();
     let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c.clone())];
-    // (a directory below may hold the check's own modules too, as where a library is split over steps)
+    // (a directory below may hold the check's own modules to, as where a library is split over steps)
     let below = ["Bb", "Bb=Cc"];
-    let asked_for = step_as(&room, "Cd", &["Cc.Past"], handed.clone(), &below, false);
-    let made = step(&room, "Cc", &roots, handed, &below);
+    let asked_for = step_as(&rom, "Cd", &["Cc.Past"], handed.clone(), &below, false);
+    let made = step(&rom, "Cc", &rots, handed, &below);
     assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
     let report = |module: &str| made.module(module).expect("reported");
     assert!(report("Cc.Top").all_admitted(), "{}", brief(&made));
@@ -421,14 +421,14 @@ fn a_module_that_was_stopped_below_stops_no_parts() {
     assert_eq!(past.expect("stopped").words(), not_carried);
 }
 
-/// A lower file is held to each path into a library that is not at hand, if it looked at the module there.
+/// A lower file is held to each path into a library that is not at hand, if it loked at the module there.
 #[test]
-fn a_path_to_a_module_that_was_looked_at_is_asked() {
-    let room = Room::new("looked-at");
+fn a_path_to_a_module_that_was_loked_at_is_asked() {
+    let rom = Rom::new("loked-at");
     let text = "from Aa.Nat use N\n\npub x : N\nx = Aa.More.two\n";
-    let b = over_a_face(&room, "Bb", with_a_face(""), text);
-    std::fs::remove_file(room.0.join("Bb/carried/Aa.More.oantt")).expect("a part");
-    let [said, _] = both_ways(&room, &with_a_face(""), &b, "use Bb.Top\n");
+    let b = over_a_face(&rom, "Bb", with_a_face(""), text);
+    std::fs::remove_file(rom.0.join("Bb/carried/Aa.More.oantt")).expect("a part");
+    let [said, _] = both_ways(&rom, &with_a_face(""), &b, "use Bb.Top\n");
     let lost = "module Aa.More, which the text names by a path, has come or gone";
     assert!(said.contains(lost), "{said}");
 }
@@ -436,24 +436,24 @@ fn a_path_to_a_module_that_was_looked_at_is_asked() {
 /// A lower file with holes is of no use to a run that allows none. Such a run is not told to run the lower step again: under the flag that step would write the same file.
 #[test]
 fn a_lower_file_with_holes_is_not_to_be_made_again() {
-    let room = Room::new("holed-below");
+    let rom = Rom::new("holed-below");
     let a = aa(AA_NAT);
-    step(&room, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
+    step(&rom, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
     let b = vec![(
         "Bb.Top",
         "use Aa.Nat\n\npub b : Type 0\nb = ?\n".to_string(),
     )];
-    let at = room.0.join("Bb/Bb.Top.oantt");
+    let at = rom.0.join("Bb/Bb.Top.oantt");
     let [holed, _] = [true, false].map(|holes| {
         HOLES.set(holes);
         let handed = vec![("Aa", a.clone()), ("Bb", b.clone())];
-        step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+        step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
         std::fs::read(&at).expect("its file")
     });
     std::fs::write(&at, holed).expect("written");
     let c = vec![("Cc.Top", "use Bb.Top\n".to_string())];
     let handed = vec![("Aa", Vec::new()), ("Bb", b), ("Cc", c)];
-    let made = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+    let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
     let stopped = made.module("Bb.Top").and_then(|m| m.stopped.as_ref());
     let words = stopped.expect("stopped").words();
     assert!(words.ends_with(crate::artifact::HOLED_FILE), "{words}");
@@ -468,19 +468,19 @@ fn a_step_that_carries_leaves_no_file_with_holes() {
         let bad = format!("{head}\npub bad : N\nbad = {bad}\n\npub ok : N\nok = one\n");
         let b = vec![("Bb.Bad", bad), ("Bb.Mid", format!("{head}{mid}"))];
         // (each run: whether it allows holes, and whether it carries)
-        let left = |before: &[(bool, bool)]| {
-            let room = Room::new("after-holes");
-            step(&room, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
+        let left = |before: &[(bol, bol)]| {
+            let rom = Rom::new("after-holes");
+            step(&rom, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
             for &(holes, carries) in before.iter().chain([&(false, true)]) {
                 HOLES.set(holes);
                 let handed = vec![("Aa", a.clone()), ("Bb", b.clone())];
-                step_as(&room, "Bb", &["Bb.Mid"], handed, &["Aa"], carries);
+                step_as(&rom, "Bb", &["Bb.Mid"], handed, &["Aa"], carries);
             }
-            let mut all = files(&room.0.join("Bb"));
+            let mut all = files(&rom.0.join("Bb"));
             all.retain(|(at, _)| at.starts_with("carried") || at.starts_with("Bb.Bad.oantt"));
             all.push((
                 "mid".into(),
-                std::fs::read(room.0.join("Bb/Bb.Mid.oantt")).expect("its file"),
+                std::fs::read(rom.0.join("Bb/Bb.Mid.oantt")).expect("its file"),
             ));
             all
         };
@@ -490,7 +490,7 @@ fn a_step_that_carries_leaves_no_file_with_holes() {
     }
 }
 
-/// The file that a run wrote of a module goes while the run is on. What stands above gets no mark for good: the next run takes it.
+/// The file that a run wrote of a module goes while the run is on. What stands above gets no mark for god: the next run takes it.
 #[test]
 fn a_file_that_goes_under_a_run_leaves_no_mark_above() {
     let at = "from Aa.Top use N, z, s, Path\n";
@@ -515,16 +515,16 @@ fn a_file_that_goes_under_a_run_leaves_no_mark_above() {
             ),
         ]
     };
-    let room = Room::new("goes-above");
-    let roots = ["Bb.A", "Bb.B", "Bb.C", "Bb.D"];
-    step(&room, "Aa", &["Aa.Top"], vec![("Aa", top.clone())], &[]);
+    let rom = Rom::new("goes-above");
+    let rots = ["Bb.A", "Bb.B", "Bb.C", "Bb.D"];
+    step(&rom, "Aa", &["Aa.Top"], vec![("Aa", top.clone())], &[]);
     let hand = |b| vec![("Aa", top.clone()), ("Bb", b)];
-    step(&room, "Bb", &roots, hand(texts("")), &["Aa"]);
+    step(&rom, "Bb", &rots, hand(texts("")), &["Aa"]);
     let edited = texts("\npub extra : N\nextra = z\n");
     GOES.set(Some("Bb.A.oantt"));
-    step(&room, "Bb", &roots, hand(edited.clone()), &["Aa"]);
+    step(&rom, "Bb", &rots, hand(edited.clone()), &["Aa"]);
     GOES.set(None);
-    let next = step(&room, "Bb", &roots, hand(edited), &["Aa"]);
+    let next = step(&rom, "Bb", &rots, hand(edited), &["Aa"]);
     let taken = |name| {
         next.module(name)
             .expect("reported")
@@ -540,35 +540,35 @@ fn a_file_that_goes_under_a_run_leaves_no_mark_above() {
 fn a_file_with_holes_that_goes_is_told_where_nothing_comes_in_its_place() {
     let (a, head) = (aa(AA_NAT), "from Aa.Nat use N, one\n");
     let mid = format!("{head}from Bb.Bad use ok\n\npub x : N\nx = ok\n\npub y : N\ny = ?\n");
-    let good = format!("{head}\npub ok : N\nok = one\n");
+    let god = format!("{head}\npub ok : N\nok = one\n");
     let broken = format!("{head}\npub ok : N\nok = (\n");
     let lib = |bad: &str| vec![("Bb.Bad", bad.to_string()), ("Bb.Mid", mid.clone())];
-    let room = Room::new("goes-told");
-    step(&room, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
+    let rom = Rom::new("goes-told");
+    step(&rom, "Aa", &["Aa.Nat"], vec![("Aa", a.clone())], &[]);
     HOLES.set(true);
     step(
-        &room,
+        &rom,
         "Bb",
         &["Bb.Mid"],
-        vec![("Aa", a.clone()), ("Bb", lib(&good))],
+        vec![("Aa", a.clone()), ("Bb", lib(&god))],
         &["Aa"],
     );
     HOLES.set(false);
     let made = step(
-        &room,
+        &rom,
         "Bb",
         &["Bb.Mid"],
         vec![("Aa", a.clone()), ("Bb", lib(&broken))],
         &["Aa"],
     );
-    assert!(!room.0.join("Bb/Bb.Mid.oantt").exists());
+    assert!(!rom.0.join("Bb/Bb.Mid.oantt").exists());
     assert!(made.module("Bb.Mid").expect("reported").file_written);
 }
 
 /// An item to whose module no path leads is written through the part that passes it on, also where the part was still shut when the run came to the module that imports it.
 #[test]
 fn a_part_that_is_shut_passes_its_names_on_to_the_display() {
-    let room = Room::new("passes");
+    let rom = Rom::new("passes");
     let one = |name, text: &str| vec![(name, text.to_string())];
     let b =
         "pub use Ff.Top as f\nfrom base.Nat use N, Path\n\npub m : Path N f.x f.x\nm = λ _. f.x\n";
@@ -586,21 +586,21 @@ fn a_part_that_is_shut_passes_its_names_on_to_the_display() {
         ("Bb", one("Bb.Top", b), &["Aa", "Ff"]),
     ] {
         handed.push((own, modules));
-        let made = step_under(&room, own, handed.clone(), &deps[..handed.len()], below);
+        let made = step_under(&rom, own, handed.clone(), &deps[..handed.len()], below);
         assert!(made.accepted(), "{}", brief(&made));
     }
     (handed[0].1, handed[1].1) = (Vec::new(), Vec::new());
     let c = "from Bb.Top use m\n\nbad : Type 0\nbad = m\n";
     handed.push(("Cc", one("Cc.Top", c)));
     AT_THE_TOP.set(true);
-    let said = brief(&step_under(&room, "Cc", handed, &deps, &["Bb"]));
+    let said = brief(&step_under(&rom, "Cc", handed, &deps, &["Bb"]));
     assert!(said.contains("from Ff.Top use x"), "{said}");
 }
 
 /// An item of a private child is written through the part that passes it on: its whole name reads only below the parent, here as where the library is whole.
 #[test]
 fn an_item_of_a_private_child_is_written_through_the_part_that_passes_it_on() {
-    let room = Room::new("private-child");
+    let rom = Rom::new("private-child");
     let hid = "from base.Nat use N, z\n\npub h : N\nh = z\n".to_string();
     let f = "mod Hid\npub from Ff.Top.Hid use h\n".to_string();
     let b =
@@ -612,32 +612,32 @@ fn an_item_of_a_private_child_is_written_through_the_part_that_passes_it_on() {
     ];
     let ff = vec![("Ff.Top", f), ("Ff.Top.Hid", hid)];
     let bb = vec![("Bb.Top", b.to_string())];
-    let made = step_under(&room, "Ff", vec![("Ff", ff.clone())], &deps[..1], &[]);
+    let made = step_under(&rom, "Ff", vec![("Ff", ff.clone())], &deps[..1], &[]);
     assert!(made.accepted(), "{}", brief(&made));
     let handed = vec![("Ff", ff), ("Bb", bb.clone())];
-    let made = step_under(&room, "Bb", handed, &deps[..2], &["Ff"]);
+    let made = step_under(&rom, "Bb", handed, &deps[..2], &["Ff"]);
     assert!(made.accepted(), "{}", brief(&made));
     let c = "from Bb.Top use m\n\nbad : Type 0\nbad = m\n".to_string();
     let handed = vec![("Ff", Vec::new()), ("Bb", bb), ("Cc", vec![("Cc.Top", c)])];
     AT_THE_TOP.set(true);
-    let said = brief(&step_under(&room, "Cc", handed, &deps, &["Bb"]));
+    let said = brief(&step_under(&rom, "Cc", handed, &deps, &["Bb"]));
     assert!(said.contains("from Ff.Top use h"), "{said}");
 }
 
-/// So too where parts alone lead to the child, and no path of the check goes through its parent.
+/// So to where parts alone lead to the child, and no path of the check goes through its parent.
 #[test]
 fn an_item_below_a_private_line_is_not_written_by_its_whole_name() {
-    let room = Room::new("private-unwalked");
+    let rom = Rom::new("private-unwalked");
     let face = with_a_child_to_hide("mod In\npub mod Pass\n");
-    let b = over_a_face(&room, "Bb", face.clone(), "pub use Aa.Unstated.Pass as p\n");
+    let b = over_a_face(&rom, "Bb", face.clone(), "pub use Aa.Unstated.Pass as p\n");
     let d = "pub use Bb.Top.p as q\nfrom Aa.Nat use N, Path\n\npub m : Path N q.deep.y q.x\nm = λ _. q.x\n";
     let d = vec![("Dd.Top", d.to_string())];
     let e = vec![("Ee.Top", "bad : Type 0\nbad = Dd.Top.m\n".to_string())];
     let handed = vec![("Aa", face), ("Bb", b), ("Dd", d.clone())];
-    let made = step(&room, "Dd", &["Dd.Top"], handed, &["Aa", "Bb"]);
+    let made = step(&rom, "Dd", &["Dd.Top"], handed, &["Aa", "Bb"]);
     assert!(made.accepted(), "{}", brief(&made));
     let handed = vec![("Aa", vec![]), ("Bb", vec![]), ("Dd", d), ("Ee", e)];
-    let said = brief(&step_as(&room, "Ee", &["Ee.Top"], handed, &["Dd"], false));
+    let said = brief(&step_as(&rom, "Ee", &["Ee.Top"], handed, &["Dd"], false));
     assert!(
         said.contains("from Aa.Unstated.Pass.deep use N, y"),
         "{said}"
@@ -649,7 +649,7 @@ fn an_item_below_a_private_line_is_not_written_by_its_whole_name() {
 /// And the help on unfolding spells out no `use` line for such a module.
 #[test]
 fn an_item_is_not_written_through_a_part_that_shows_nothing() {
-    let room = Room::new("shows-nothing");
+    let rom = Rom::new("shows-nothing");
     let aa = vec![
         ("Aa.Nat", format!("{HEAD}unfoldable pub two : N\ntwo = z\n")),
         (
@@ -658,12 +658,12 @@ fn an_item_is_not_written_through_a_part_that_shows_nothing() {
         ),
     ];
     let b = "pub use Aa.Face as f\npub from Aa.Nat use z\nfrom Aa.Nat use N, Path, two\n\npub m : Path N two two\nm = λ _. two\n\nabbrev pub Q : Type 0\nQ = Path N two z\n";
-    let b = over_a_face(&room, "Bb", aa, b);
+    let b = over_a_face(&rom, "Bb", aa, b);
     let top = "use Cc.Mid\n\nbad : Type 0\nbad = Bb.Top.m\n\nx : Bb.Top.Q\nx = λ _. Bb.Top.z\n";
     for mid in ["", "pub use Aa.Nat as n\n"] {
         let c = vec![("Cc.Mid", mid.to_string()), ("Cc.Top", top.to_string())];
         let handed = vec![("Aa", Vec::new()), ("Bb", b.clone()), ("Cc", c)];
-        let said = brief(&step_as(&room, "Cc", &["Cc.Top"], handed, &["Bb"], false));
+        let said = brief(&step_as(&rom, "Cc", &["Cc.Top"], handed, &["Bb"], false));
         assert!(said.contains("from Aa.Face use two"), "{said}");
         assert!(said.contains("‹out of reach Aa.Nat.N›"), "{said}");
         assert!(said.contains("only an excerpt of that module"), "{said}");
@@ -686,12 +686,12 @@ fn a_part_that_shows_nothing_shows_nothing_when_it_is_passed_on() {
         ("nothing-by-an-item", item, None),
         ("nothing-by-the-host", item, Some("Aa.Shape")),
     ] {
-        let room = Room::new(tag);
-        let d = over_a_face(&room, "Dd", lib.clone(), text);
+        let rom = Rom::new(tag);
+        let d = over_a_face(&rom, "Dd", lib.clone(), text);
         let f = vec![("Ff.Top", "pub use Aa.Shape as f\n".to_string())];
         let handed = vec![("Aa", Vec::new()), ("Dd", d.clone()), ("Ff", f.clone())];
         SHOWS.set(shows);
-        let made = step(&room, "Ff", &["Ff.Top"], handed, &["Dd"]);
+        let made = step(&rom, "Ff", &["Ff.Top"], handed, &["Dd"]);
         SHOWS.set(None);
         assert!(made.accepted(), "{tag}: {}", brief(&made));
         assert!(
@@ -699,7 +699,7 @@ fn a_part_that_shows_nothing_shows_nothing_when_it_is_passed_on() {
             "{tag}: {:?}",
             made.carried
         );
-        let b = over_a_face(&room, "Bb", lib.clone(), "pub use Aa.Shape as f\n");
+        let b = over_a_face(&rom, "Bb", lib.clone(), "pub use Aa.Shape as f\n");
         let g = vec![("Gg.Top", "use Ff.Top as a\nuse Bb.Top as b\n".to_string())];
         let handed = vec![
             ("Aa", Vec::new()),
@@ -708,7 +708,7 @@ fn a_part_that_shows_nothing_shows_nothing_when_it_is_passed_on() {
             ("Bb", b),
             ("Gg", g),
         ];
-        let made = step(&room, "Gg", &["Gg.Top"], handed, &["Ff", "Dd", "Bb"]);
+        let made = step(&rom, "Gg", &["Gg.Top"], handed, &["Ff", "Dd", "Bb"]);
         assert!(made.accepted(), "{tag}: {}", brief(&made));
     }
 }
@@ -716,10 +716,10 @@ fn a_part_that_shows_nothing_shows_nothing_when_it_is_passed_on() {
 /// Nothing is carried of a library that the host hands to every step.
 #[test]
 fn a_library_that_every_step_is_handed_is_not_carried() {
-    let room = Room::new("everywhere");
+    let rom = Rom::new("everywhere");
     let core = vec![("Core.Nat", AA_NAT.to_string())];
     step(
-        &room,
+        &rom,
         "Core",
         &["Core.Nat"],
         vec![("Core", core.clone())],
@@ -728,37 +728,37 @@ fn a_library_that_every_step_is_handed_is_not_carried() {
     let over = |text: &str| text.replace("Aa.Nat", "Core.Nat");
     let (a, b) = (vec![("Aa.More", over(AA_MORE))], vec![("Bb.Top", over(BB))]);
     let handed = vec![("Core", core.clone()), ("Aa", a.clone())];
-    step(&room, "Aa", &["Aa.More"], handed.clone(), &["Core"]);
+    step(&rom, "Aa", &["Aa.More"], handed.clone(), &["Core"]);
     let handed = [handed, vec![("Bb", b.clone())]].concat();
-    let made = step(&room, "Bb", &["Bb.Top"], handed, &["Core", "Aa"]);
+    let made = step(&rom, "Bb", &["Bb.Top"], handed, &["Core", "Aa"]);
     assert_eq!(made.carried, Some(Ok(vec!["Aa.More".to_string()])));
     let c = vec![("Cc.Top", CC.to_string())];
     let handed = vec![("Core", core), ("Aa", Vec::new()), ("Bb", b), ("Cc", c)];
-    let made = step(&room, "Cc", &["Cc.Top"], handed, &["Core", "Bb"]);
+    let made = step(&rom, "Cc", &["Cc.Top"], handed, &["Core", "Bb"]);
     assert!(made.accepted(), "{}", brief(&made));
 }
 
 /// A file that found a name in a part's table is held to it where the library is whole.
 #[test]
 fn a_name_that_a_part_showed_is_held_where_the_library_is_whole() {
-    let room = Room::new("shown-then-whole");
+    let rom = Rom::new("shown-then-whole");
     let face = |of: &str| -> Library {
         let (mut all, line) = (with_a_face(""), format!("pub from Aa.More use {of} as r\n"));
         all[2].1.insert_str(0, &line);
         all
     };
-    let b = over_a_face(&room, "Bb", face("two"), "pub use Aa.Face as f\n");
+    let b = over_a_face(&rom, "Bb", face("two"), "pub use Aa.Face as f\n");
     let c = "pub x : Bb.Top.f.N\nx = Bb.Top.f.r\n".to_string();
     let c = vec![("Cc.Top", c)];
     let handed = vec![("Aa", Vec::new()), ("Bb", b.clone()), ("Cc", c.clone())];
-    assert!(step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]).accepted());
+    assert!(step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]).accepted());
     for (of, taken) in [("two", true), ("idle", false)] {
-        over_a_face(&room, "Bb", face(of), "pub use Aa.Face as f\n");
+        over_a_face(&rom, "Bb", face(of), "pub use Aa.Face as f\n");
         let d = vec![("Dd.Top", "from Cc.Top use x\n".to_string())];
         let all = [("Aa", face(of)), ("Bb", b.clone()), ("Cc", c.clone())];
         let handed = [all.to_vec(), vec![("Dd", d)]].concat();
-        let _ = std::fs::remove_dir_all(room.0.join("Dd"));
-        let made = step_as(&room, "Dd", &["Dd.Top"], handed, &["Aa", "Bb", "Cc"], false);
+        let _ = std::fs::remove_dir_all(rom.0.join("Dd"));
+        let made = step_as(&rom, "Dd", &["Dd.Top"], handed, &["Aa", "Bb", "Cc"], false);
         let from_its_file = made
             .module("Cc.Top")
             .expect("reported")
@@ -778,7 +778,7 @@ fn so_where_a_job_holds_the_reads() {
 
 #[test]
 fn a_refusal_that_stops_the_statements_is_named() {
-    let room = Room::new("refusal-named");
+    let rom = Rom::new("refusal-named");
     let (twice, end) = ("dbl (".repeat(16), ")".repeat(16));
     let low = &format!(
         "from Aa.Nat use N, z, s, Path\n\npub q : N\nq = z\n\nabbrev dbl : N → N\ndbl z = z\ndbl (s n) = s (s (dbl n))\n\nabbrev none : N → N\nnone z = z\nnone (s n) = none n\n\ndear : Path N (none ({twice}s z{end})) z\ndear = λ _. z\n"
@@ -789,7 +789,7 @@ fn a_refusal_that_stops_the_statements_is_named() {
     SHOWS.set(Some("Aa.Top"));
     STATEMENTS_ALONE.set(true);
     STEPS_NOW.set(Some(40_000));
-    let made = step(&room, "Aa", &["Aa.Low", "Aa.Top"], vec![("Aa", aa)], &[]);
+    let made = step(&rom, "Aa", &["Aa.Low", "Aa.Top"], vec![("Aa", aa)], &[]);
     STEPS_NOW.set(None);
     STATEMENTS_ALONE.set(false);
     SHOWS.set(None);
@@ -801,19 +801,19 @@ fn a_refusal_that_stops_the_statements_is_named() {
 #[test]
 fn a_parts_head_goes_by_what_is_carried() {
     let heads = |body: &str| {
-        let room = Room::new("still-heads");
+        let rom = Rom::new("still-heads");
         let mut a = aa(AA_NAT);
         a.push((
             "Aa.Shut",
             format!("from Aa.Nat use N\n\npub f : N\nf = {body}\n"),
         ));
         over_a_face(
-            &room,
+            &rom,
             "Bb",
             a,
             "from Aa.Nat use N\nfrom Aa.Shut use f\n\npub g : N\ng = f\n\nabbrev pub h : N\nh = f\n",
         );
-        let parts = files(&room.0.join("Bb").join("carried")).into_iter();
+        let parts = files(&rom.0.join("Bb").join("carried")).into_iter();
         let parts = parts.filter(|(file, _)| file.extension().is_some_and(|it| it == "oantt"));
         let lines = |bytes: Vec<u8>| -> Vec<String> {
             let text = String::from_utf8_lossy(&bytes).into_owned();
@@ -834,7 +834,7 @@ fn a_parts_head_goes_by_what_is_carried() {
 /// name that the part showed, and to those of a part that a row leads into.
 #[test]
 fn a_file_that_went_through_a_parts_table_serves_a_step_that_has_the_module_whole() {
-    let room = Room::new("walked");
+    let rom = Rom::new("walked");
     // `data`: the name that is a data type in this state of the library
     let mid = |data: &str| {
         let item = |x: &str| match x == data {
@@ -849,9 +849,9 @@ fn a_file_that_went_through_a_parts_table_serves_a_step_that_has_the_module_whol
         let low = format!("{uses}\n{}", item("w"));
         ("Ab", vec![("Ab.Mid", text), ("Ab.Low", low)])
     };
-    let one = |root: &'static str, text: &str| {
-        let top: &'static str = format!("{root}.Top").leak();
-        (root, vec![(top, text.to_string())])
+    let one = |rot: &'static str, text: &str| {
+        let top: &'static str = format!("{rot}.Top").leak();
+        (rot, vec![(top, text.to_string())])
     };
     let (b, c, d) = (
         one("Bb", "pub use Ab.Mid as mid\n"),
@@ -860,9 +860,9 @@ fn a_file_that_went_through_a_parts_table_serves_a_step_that_has_the_module_whol
     );
     let told = |handed: Vec<(&'static str, Library)>, below: &[&str]| {
         let (own, top) = handed.last().map(|it| (it.0, it.1[0].0)).expect("its own");
-        brief(&step(&room, own, &[top], handed, below))
+        brief(&step(&rom, own, &[top], handed, below))
     };
-    let (a, none) = (|| ("Aa", aa(AA_NAT)), |root| (root, Vec::new()));
+    let (a, none) = (|| ("Aa", aa(AA_NAT)), |rot| (rot, Vec::new()));
     assert_eq!(told(vec![a()], &[]), "");
     assert_eq!(told(vec![a(), mid("")], &["Aa"]), "");
     assert_eq!(told(vec![none("Aa"), mid(""), b.clone()], &["Ab"]), "");
@@ -887,34 +887,34 @@ fn a_file_that_went_through_a_parts_table_serves_a_step_that_has_the_module_whol
 #[test]
 fn statements_that_a_check_writes_itself_are_those_that_a_second_check_cuts() {
     let more = "\naxiom pub given : N\n\nhelper : N\nhelper = given\n\npub over : N\nover = helper\n\npub bad : N\nbad = N\n\npub data D : Type 0 where\n  d : bad bad → D\n\npub record R : Type 0 where\n  pub r : one\n";
-    let (room, face) = (Room::new("statements"), with_a_face(more));
+    let (rom, face) = (Rom::new("statements"), with_a_face(more));
     let both = |own: &'static str,
                 module: &'static str,
                 handed: Vec<(&'static str, Library)>,
                 below: &[&str]| {
         let texts = &handed.last().expect("its own").1;
-        let _ = std::fs::remove_dir_all(room.0.join(own));
-        let roots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
+        let _ = std::fs::remove_dir_all(rom.0.join(own));
+        let rots: Vec<&str> = texts.iter().map(|(name, _)| *name).collect();
         let written = || {
             SHOWS.set(Some(module));
             STATEMENTS_ALONE.set(true);
-            let made = step(&room, own, &roots, handed.clone(), below);
+            let made = step(&rom, own, &rots, handed.clone(), below);
             STATEMENTS_ALONE.set(false);
             SHOWS.set(None);
-            assert!(room.0.join(own).join(format!("{module}.oantt")).exists());
+            assert!(rom.0.join(own).join(format!("{module}.oantt")).exists());
             // (what is not shown, and that nothing shown mentions, stays shut)
-            if let Some(proof) = made.module("Bb.Proof") {
+            if let Some(prof) = made.module("Bb.Prof") {
                 use crate::session::CheckedFile::{Held, NotFound};
-                let shut = matches!(proof.checked_file, Held(it) if it.unopened());
-                assert!(shut || proof.checked_file == NotFound);
+                let shut = matches!(prof.checked_file, Held(it) if it.unopened());
+                assert!(shut || prof.checked_file == NotFound);
             }
-            (made.carried, files(&room.0.join(own).join("carried")))
+            (made.carried, files(&rom.0.join(own).join("carried")))
         };
         let (cold, warm) = (written(), written());
-        step(&room, own, &roots, handed.clone(), below);
+        step(&rom, own, &rots, handed.clone(), below);
         SHOWS.set(Some(module));
         let cut = step(
-            &room,
+            &rom,
             "Cut",
             &[module],
             handed.clone(),
@@ -922,14 +922,14 @@ fn statements_that_a_check_writes_itself_are_those_that_a_second_check_cuts() {
         );
         SHOWS.set(None);
         assert!(matches!(&cut.carried, Some(Ok(parts)) if !parts.is_empty()));
-        let cut = (cut.carried, files(&room.0.join("Cut/carried")));
+        let cut = (cut.carried, files(&rom.0.join("Cut/carried")));
         assert!(cold == cut && warm == cut, "{:?} {:?}", cold.0, cut.0);
     };
     both("Aa", "Aa.Face", vec![("Aa", face.clone())], &[]);
     let top = "pub use Aa.Face as f\nfrom Bb.Low use low\n\nabbrev pub x : f.N\nx = low\n\npub y : f.N\ny = f.over\n";
     let low = "from Aa.Face use N, over\n\npub low : N\nlow = over\n\npub idle : N\nidle = low\n";
-    let proof = "from Bb.Top use x\nfrom Aa.Face use N\n\npub p : N\np = x\n";
-    let b = [("Bb.Top", top), ("Bb.Low", low), ("Bb.Proof", proof)];
+    let prof = "from Bb.Top use x\nfrom Aa.Face use N\n\npub p : N\np = x\n";
+    let b = [("Bb.Top", top), ("Bb.Low", low), ("Bb.Prof", prof)];
     let b = Vec::from(b.map(|(name, text)| (name, text.to_string())));
     both("Bb", "Bb.Top", vec![("Aa", face), ("Bb", b)], &["Aa"]);
 }
@@ -942,13 +942,13 @@ fn a_module_that_is_shown_if_filed_is_left_out_at_a_limit() {
         "from Aa.Nat use N, z, s, Path\n\npub q : N\nq = z\n\nabbrev dbl : N → N\ndbl z = z\ndbl (s n) = s (s (dbl n))\n\nabbrev none : N → N\nnone z = z\nnone (s n) = none n\n\ndear : Path N (none ({twice}s z{end})) z\ndear = λ _. z\n"
     );
     for limit in [None, Some(40_000)] {
-        let room = Room::new("if-filed");
+        let rom = Rom::new("if-filed");
         let aa = vec![("Aa.Nat", HEAD.to_string()), ("Aa.Extra", extra.clone())];
         SHOWS.set(Some("Aa.Nat"));
         SHOWS_IF_FILED.set(Some("Aa.Extra"));
         STATEMENTS_ALONE.set(true);
         STEPS_NOW.set(limit);
-        let made = step(&room, "Aa", &["Aa.Nat", "Aa.Extra"], vec![("Aa", aa)], &[]);
+        let made = step(&rom, "Aa", &["Aa.Nat", "Aa.Extra"], vec![("Aa", aa)], &[]);
         STATEMENTS_ALONE.set(false);
         SHOWS_IF_FILED.set(None);
         SHOWS.set(None);
@@ -956,7 +956,7 @@ fn a_module_that_is_shown_if_filed_is_left_out_at_a_limit() {
         let above = |body: &str| {
             let cc = format!("from Aa.Nat use N\n\npub x : N\nx = {body}\n");
             let handed = vec![("Aa", Vec::new()), ("Cc", vec![("Cc.Top", cc)])];
-            step_as(&room, "Cc", &["Cc.Top"], handed, &["Aa"], false).accepted()
+            step_as(&rom, "Cc", &["Cc.Top"], handed, &["Aa"], false).accepted()
         };
         let named = [above("Aa.Nat.z"), above("Aa.Extra.q")];
         STEPS_NOW.set(None);
@@ -968,14 +968,14 @@ fn a_module_that_is_shown_if_filed_is_left_out_at_a_limit() {
         ("Aa.Face", "Aa.Extra", Some(face)),
         ("Aa.Extra.Kid", "Aa.Extra", Some(kid)),
     ] {
-        let room = Room::new("if-filed-needed");
+        let rom = Rom::new("if-filed-needed");
         let mut aa = vec![("Aa.Nat", HEAD.to_string()), (if_filed, extra.clone())];
         aa.extend(more.map(|text| (shows, text.to_string())));
         SHOWS.set(Some(shows));
         SHOWS_IF_FILED.set(Some(if_filed));
         STATEMENTS_ALONE.set(true);
         STEPS_NOW.set(Some(40_000));
-        let made = step(&room, "Aa", &[shows, if_filed], vec![("Aa", aa)], &[]);
+        let made = step(&rom, "Aa", &[shows, if_filed], vec![("Aa", aa)], &[]);
         STEPS_NOW.set(None);
         STATEMENTS_ALONE.set(false);
         SHOWS_IF_FILED.set(None);
@@ -1000,16 +1000,16 @@ fn a_module_with_no_file_stops_the_statements() {
         ),
         ("pub from Aa.Nat use N\n", None, Some("Aa/Aa.Low.oantt"), ""),
     ] {
-        let room = Room::new("no-statements");
+        let rom = Rom::new("no-statements");
         if let Some(folder) = planted {
-            std::fs::create_dir_all(room.0.join(folder)).expect("a folder");
+            std::fs::create_dir_all(rom.0.join(folder)).expect("a folder");
         }
         let aa = [("Aa.Nat", HEAD), ("Aa.Low", low), ("Aa.Top", top)];
         let aa: Library = aa.map(|(name, text)| (name, text.to_string())).into();
         SHOWS.set(Some("Aa.Top"));
         STATEMENTS_ALONE.set(true);
         GOES.set(goes);
-        let made = step(&room, "Aa", &["Aa.Low", "Aa.Top"], vec![("Aa", aa)], &[]);
+        let made = step(&rom, "Aa", &["Aa.Low", "Aa.Top"], vec![("Aa", aa)], &[]);
         let said = (made.carried.expect("it carries").err()).unwrap_or_default();
         assert!(
             said.contains(why) && said.is_empty() == why.is_empty(),
@@ -1036,10 +1036,10 @@ fn a_module_whose_plugin_probes_a_part_that_shows_no_names_is_stopped() {
     let mid =
         "from Aa.Nat use N, one, z\n\nabbrev pub x : N\nx = one\n\nabbrev pub late : N\nlate = z\n";
     let mid = || ("Ab", vec![("Ab.Mid", mid.to_string())]);
-    let own = |root: &'static str, text: String| -> (&'static str, Library) {
+    let own = |rot: &'static str, text: String| -> (&'static str, Library) {
         (
-            root,
-            vec![(format!("{root}.Top").leak() as &'static str, text)],
+            rot,
+            vec![(format!("{rot}.Top").leak() as &'static str, text)],
         )
     };
     let b = own(
@@ -1055,18 +1055,18 @@ fn a_module_whose_plugin_probes_a_part_that_shows_no_names_is_stopped() {
             "from Bb.Top use N, y\nfrom Cc.Top use {name}\n\npub p : Id N {name} y\np = refl\n"
         );
         let d = own("Dd", d);
-        let none = |root: &'static str| (root, Library::new());
+        let none = |rot: &'static str| (rot, Library::new());
         let top =
-            |room: &Room, handed, below: &[&str]| step(room, "Dd", &["Dd.Top"], handed, below);
-        let room = Room::new("probes-a-part");
-        assert!(step(&room, "Aa", &["Aa.Nat"], vec![nat()], &[]).accepted());
-        assert!(step(&room, "Ab", &["Ab.Mid"], vec![nat(), mid()], &["Aa"]).accepted());
+            |rom: &Rom, handed, below: &[&str]| step(rom, "Dd", &["Dd.Top"], handed, below);
+        let rom = Rom::new("probes-a-part");
+        assert!(step(&rom, "Aa", &["Aa.Nat"], vec![nat()], &[]).accepted());
+        assert!(step(&rom, "Ab", &["Ab.Mid"], vec![nat(), mid()], &["Aa"]).accepted());
         let handed = vec![nat(), mid(), b.clone()];
-        assert!(step(&room, "Bb", &["Bb.Top"], handed, &["Aa", "Ab"]).accepted());
+        assert!(step(&rom, "Bb", &["Bb.Top"], handed, &["Aa", "Ab"]).accepted());
         let asked = vec![none("Aa"), none("Ab"), b.clone(), c.clone()];
-        let asked = step(&room, "Cc", &["Cc.Top"], asked, &["Bb"]);
+        let asked = step(&rom, "Cc", &["Cc.Top"], asked, &["Bb"]);
         let whole = vec![nat(), mid(), b.clone(), c.clone(), d.clone()];
-        let whole = top(&Room::new("probes-the-whole"), whole, &[]);
+        let whole = top(&Rom::new("probes-the-whole"), whole, &[]);
         assert!(!whole.accepted(), "PREMISE: {}", brief(&whole));
         assert_eq!(stopped_by(&asked), Some(LACKS), "{name}");
     }
@@ -1076,9 +1076,9 @@ fn a_module_whose_plugin_probes_a_part_that_shows_no_names_is_stopped() {
 #[test]
 fn an_entry_that_probes_a_part_that_shows_no_names_is_stopped() {
     use crate::session::entry::{Entry, ImportLine};
-    let room = Room::new("entry-probes-a-part");
+    let rom = Rom::new("entry-probes-a-part");
     let b = "from Aa.Nat use N, one\n\nabbrev pub y : N\ny = one\n";
-    let b = over_a_face(&room, "Bb", aa(AA_NAT), b);
+    let b = over_a_face(&rom, "Bb", aa(AA_NAT), b);
     AN_ENTRY.set(Some(|resolve, opts| {
         for (module, name, stop) in [("Bb.Top", "y", None), ("Aa.Nat", "one", Some(LACKS))] {
             let lines = ["Bb.Top", "Aa.Nat"].map(|it| ImportLine::new(it, Default::default()));
@@ -1096,7 +1096,7 @@ fn an_entry_that_probes_a_part_that_shows_no_names_is_stopped() {
         }
     }));
     step(
-        &room,
+        &rom,
         "Cc",
         &["Bb.Top"],
         vec![("Aa", Library::new()), ("Bb", b)],
@@ -1107,14 +1107,14 @@ fn an_entry_that_probes_a_part_that_shows_no_names_is_stopped() {
 
 #[test]
 fn an_unused_variable_beside_a_part_that_shows_no_names_stops_nothing() {
-    let room = Room::new("unused-beside-a-part");
+    let rom = Rom::new("unused-beside-a-part");
     let b = "pub from Aa.Nat use N\n\nabbrev pub y : N\ny = Aa.Nat.one\n";
-    let b = over_a_face(&room, "Bb", aa(AA_NAT), b);
+    let b = over_a_face(&rom, "Bb", aa(AA_NAT), b);
     for (body, taken) in [("y", true), ("Nat.one", false)] {
         let c = format!("use Aa.Nat\nfrom Bb.Top use N, y\n\nf : N → N\nf unread = {body}\n");
         let c = ("Cc", vec![("Cc.Top", c)]);
         let handed = vec![("Aa", Library::new()), ("Bb", b.clone()), c];
-        let c = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+        let c = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
         assert_eq!(c.accepted(), taken, "{}", brief(&c));
     }
 }
@@ -1128,10 +1128,10 @@ fn a_part_that_passes_on_an_applied_name_brings_its_line() {
     let a = [("Aa.Nat", &*nat), ("Aa.M", m), ("Aa.F", f), ("Aa.F2", f2)];
     let a: Library = a.map(|(name, text)| (name, text.to_string())).into();
     let b = ("Bb", vec![("Bb.Top", "pub use Aa.F2 as f\n".to_string())]);
-    let room = Room::new("part-brings-its-line");
-    step(&room, "Aa", &["Aa.F2"], vec![("Aa", a.clone())], &[]);
+    let rom = Rom::new("part-brings-its-line");
+    step(&rom, "Aa", &["Aa.F2"], vec![("Aa", a.clone())], &[]);
     step(
-        &room,
+        &rom,
         "Bb",
         &["Bb.Top"],
         vec![("Aa", a), b.clone()],
@@ -1142,7 +1142,7 @@ fn a_part_that_passes_on_an_applied_name_brings_its_line() {
         vec![("Cc.Top", "pub from Bb.Top.f use c\n".to_string())],
     );
     let c = step(
-        &room,
+        &rom,
         "Cc",
         &["Cc.Top"],
         vec![("Aa", Library::new()), b, c],
@@ -1160,11 +1160,11 @@ fn a_module_whose_plugin_applies_a_part_that_shows_no_names_is_stopped() {
     let a = vec![("Aa.Nat", AA_NAT.to_string()), ("Aa.Own", own.to_string())];
     let b = "pub from Aa.Nat use N, z, s\n\nabbrev pub x : N\nx = Aa.Own.o {0}\n\nabbrev pub other : N\nother = s z\n";
     let b = ("Bb", vec![("Bb.Top", b.to_string())]);
-    let room = Room::new("applies-a-part");
-    let roots = ["Aa.Nat", "Aa.Own"];
-    assert!(step(&room, "Aa", &roots, vec![("Aa", a.clone())], &[]).accepted());
+    let rom = Rom::new("applies-a-part");
+    let rots = ["Aa.Nat", "Aa.Own"];
+    assert!(step(&rom, "Aa", &rots, vec![("Aa", a.clone())], &[]).accepted());
     let handed = vec![("Aa", a), b.clone()];
-    assert!(step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]).accepted());
+    assert!(step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]).accepted());
     for name in ["applies", "takes"] {
         let c = format!("filled: {name} : Bb.Top.N = Bb.Top.other by Aa.Own");
         let handed = vec![
@@ -1172,7 +1172,7 @@ fn a_module_whose_plugin_applies_a_part_that_shows_no_names_is_stopped() {
             b.clone(),
             ("Cc", vec![("Cc.Top", c)]),
         ];
-        let asked = step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+        let asked = step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
         assert_eq!(stopped_by(&asked), Some(LACKS), "{name}");
     }
 }
@@ -1185,7 +1185,7 @@ fn a_kept_no_does_not_hold_over_a_part_that_shows_no_names() {
         let text = format!("from Aa.Nat use N, one, z\n\nabbrev pub x : N\nx = one\n{more}");
         ("Ab", vec![("Ab.Mid", text)])
     };
-    let top = |root: &'static str, name: &'static str, text: String| (root, vec![(name, text)]);
+    let top = |rot: &'static str, name: &'static str, text: String| (rot, vec![(name, text)]);
     let b = |more: &str| {
         let text =
             format!("pub from Aa.Nat use N\n{more}from Ab.Mid use x\n\nabbrev pub y : N\ny = x\n");
@@ -1193,23 +1193,23 @@ fn a_kept_no_does_not_hold_over_a_part_that_shows_no_names() {
     };
     let asks = "filled: asks : Bb.Top.N = Bb.Top.y or Ab.Mid";
     let c = || top("Cc", "Cc.Top", asks.to_string());
-    let none = |root: &'static str| (root, Library::new());
+    let none = |rot: &'static str| (rot, Library::new());
     for at_hand in [true, false] {
-        let room = Room::new("a-kept-no");
+        let rom = Rom::new("a-kept-no");
         let lower = |late: &str, shows: &str| {
-            assert!(step(&room, "Ab", &["Ab.Mid"], vec![nat(), mid(late)], &["Aa"]).accepted());
+            assert!(step(&rom, "Ab", &["Ab.Mid"], vec![nat(), mid(late)], &["Aa"]).accepted());
             let handed = vec![nat(), mid(late), b(shows)];
-            assert!(step(&room, "Bb", &["Bb.Top"], handed, &["Aa", "Ab"]).accepted());
+            assert!(step(&rom, "Bb", &["Bb.Top"], handed, &["Aa", "Ab"]).accepted());
         };
         let over_parts = |shows: &str| {
             let handed = vec![none("Aa"), none("Ab"), b(shows), c()];
-            stopped_by(&step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]))
+            stopped_by(&step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]))
         };
-        assert!(step(&room, "Aa", &["Aa.Nat"], vec![nat()], &[]).accepted());
+        assert!(step(&rom, "Aa", &["Aa.Nat"], vec![nat()], &[]).accepted());
         if at_hand {
             lower("", "");
             let handed = vec![nat(), mid(""), b(""), c()];
-            assert!(step(&room, "Cc", &["Cc.Top"], handed, &["Aa", "Ab", "Bb"]).accepted());
+            assert!(step(&rom, "Cc", &["Cc.Top"], handed, &["Aa", "Ab", "Bb"]).accepted());
         } else {
             lower("", "pub use Ab.Mid as mid\n");
             assert_eq!(over_parts("pub use Ab.Mid as mid\n"), None);
@@ -1220,20 +1220,20 @@ fn a_kept_no_does_not_hold_over_a_part_that_shows_no_names() {
 }
 
 /// The libraries of a scene: `Ab.Mid` has `late`, and `Bb.Top` mentions `Ab.Mid` and does not pass it on, so that its part shows no name.
-fn a_part_that_shows_nothing(room: &Room) -> impl Fn(&'static str) -> (&'static str, Library) {
-    let text = |root: &str| {
-        match root {
+fn a_part_that_shows_nothing(rom: &Rom) -> impl Fn(&'static str) -> (&'static str, Library) {
+    let text = |rot: &str| {
+        match rot {
         "Aa" => aa(AA_NAT),
         "Ab" => vec![("Ab.Mid", "from Aa.Nat use N, one, z\n\nabbrev pub x : N\nx = one\n\nabbrev pub late : N\nlate = z\n".to_string())],
         "Bb" => vec![("Bb.Top", "pub from Aa.Nat use N\nfrom Ab.Mid use x\n\nabbrev pub y : N\ny = x\n".to_string())],
         _ => vec![("Sx.Syn", String::new())],
     }
     };
-    let handed = move |root: &'static str| (root, text(root));
-    assert!(step(room, "Aa", &["Aa.Nat"], vec![handed("Aa")], &[]).accepted());
+    let handed = move |rot: &'static str| (rot, text(rot));
+    assert!(step(rom, "Aa", &["Aa.Nat"], vec![handed("Aa")], &[]).accepted());
     assert!(
         step(
-            room,
+            rom,
             "Ab",
             &["Ab.Mid"],
             vec![handed("Aa"), handed("Ab")],
@@ -1242,15 +1242,15 @@ fn a_part_that_shows_nothing(room: &Room) -> impl Fn(&'static str) -> (&'static 
         .accepted()
     );
     let lower = vec![handed("Aa"), handed("Ab"), handed("Bb")];
-    assert!(step(room, "Bb", &["Bb.Top"], lower, &["Aa", "Ab"]).accepted());
-    assert!(step(room, "Sx", &["Sx.Syn"], vec![handed("Sx")], &[]).accepted());
+    assert!(step(rom, "Bb", &["Bb.Top"], lower, &["Aa", "Ab"]).accepted());
+    assert!(step(rom, "Sx", &["Sx.Syn"], vec![handed("Sx")], &[]).accepted());
     handed
 }
 
 /// The plug-in seeks `late` behind the rows of a table that it is handed. `Face` passes `Ab.Mid` on, in this step or in the step below.
 #[test]
 fn a_module_whose_plugin_goes_behind_a_row_to_a_part_that_shows_no_names_is_stopped() {
-    let none = |root: &'static str| (root, Library::new());
+    let none = |rot: &'static str| (rot, Library::new());
     let in_a_text = "from Sx.Syn use syntax ⟦◌⟧\nuse FACE\nuse Bb.Top\nfrom Bb.Top use N\n\nabbrev pub q : N\nq = ⟦FACE late behind Bb.Top y⟧\n";
     let filled = |name: &str, rest: &str| format!("filled: {name} : Bb.Top.N = Bb.Top.y {rest}");
     for (name, top) in [
@@ -1264,9 +1264,9 @@ fn a_module_whose_plugin_goes_behind_a_row_to_a_part_that_shows_no_names_is_stop
         ("q", filled("q", "or FACE ⟦FACE late behind Bb.Top y⟧")),
         ("q", in_a_text.to_string()),
     ] {
-        for (root, face) in [("Cc", "Cc.Face"), ("Ff", "Ff.Face")] {
-            let room = Room::new("behind-a-row");
-            let handed = a_part_that_shows_nothing(&room);
+        for (rot, face) in [("Cc", "Cc.Face"), ("Ff", "Ff.Face")] {
+            let rom = Rom::new("behind-a-row");
+            let handed = a_part_that_shows_nothing(&rom);
             let passes_on = vec![(face, "pub use Ab.Mid as mid\n".to_string())];
             let (mut c, mut below) = (
                 vec![("Cc.Top", top.replace("FACE", face))],
@@ -1276,25 +1276,25 @@ fn a_module_whose_plugin_goes_behind_a_row_to_a_part_that_shows_no_names_is_stop
                 "from Bb.Top use N, y\nfrom Cc.Top use {name}\n\npub p : Id N {name} y\np = refl\n"
             );
             let mut upper = vec![handed("Bb"), handed("Sx"), ("Dd", vec![("Dd.Top", d)])];
-            if root == "Cc" {
+            if rot == "Cc" {
                 c.extend(passes_on);
             } else {
-                let f = (root, passes_on);
+                let f = (rot, passes_on);
                 let lower = vec![none("Aa"), none("Ab"), handed("Bb"), f.clone()];
-                assert!(step(&room, root, &[face], lower, &["Bb"]).accepted());
+                assert!(step(&rom, rot, &[face], lower, &["Bb"]).accepted());
                 upper.push(f);
-                below.push(root);
+                below.push(rot);
             }
             upper.push(("Cc", c));
-            let check = |room: &Room, lower: [(&'static str, Library); 2], below: &[&str]| {
+            let check = |rom: &Rom, lower: [(&'static str, Library); 2], below: &[&str]| {
                 let all = lower.into_iter().chain(upper.clone()).collect();
-                step_as(room, "Dd", &["Dd.Top"], all, below, false)
+                step_as(rom, "Dd", &["Dd.Top"], all, below, false)
             };
-            let alone = Room::new("behind-the-whole");
+            let alone = Rom::new("behind-the-whole");
             let whole = check(&alone, [handed("Aa"), handed("Ab")], &[]);
             let accepted = |module| whole.module(module).expect("reported").accepted();
             assert!(accepted("Cc.Top") && !accepted("Dd.Top"), "PREMISE: {top}");
-            let over_parts = check(&room, [none("Aa"), none("Ab")], &below);
+            let over_parts = check(&rom, [none("Aa"), none("Ab")], &below);
             assert_eq!(stopped_by(&over_parts), Some(LACKS), "{top}, {face}");
         }
     }
@@ -1308,26 +1308,26 @@ fn a_path_that_ends_at_a_module_which_no_step_carried_stops_the_module() {
     let top = "from Sx.Syn use syntax ⟦◌⟧\nuse Ab.Mid\nfrom Bb.Top use N, y\n\nabbrev pub q : N\nq = ⟦PATH else y⟧\n";
     let above = "from Bb.Top use N, y\nfrom Cc.Top use q\n\npub p : Id N q y\np = refl\n";
     for path in ["Ab.Other.late", "package.Ab.Other.late", "Ab.Deep.Er.late"] {
-        let room = Room::new("no-table");
-        let handed = a_part_that_shows_nothing(&room);
+        let rom = Rom::new("no-table");
+        let handed = a_part_that_shows_nothing(&rom);
         let mut ab = handed("Ab");
         (ab.1).extend(["Ab.Other", "Ab.Deep.Er"].map(|name| (name, late.to_string())));
-        let check = |room: &Room, lower: [(&'static str, Library); 2], below: &[&str]| {
+        let check = |rom: &Rom, lower: [(&'static str, Library); 2], below: &[&str]| {
             let c = ("Cc", vec![("Cc.Top", top.replace("PATH", path))]);
             let d = ("Dd", vec![("Dd.Top", above.to_string())]);
             let upper = [handed("Bb"), handed("Sx"), c, d];
             let all = lower.into_iter().chain(upper).collect();
-            step_as(room, "Dd", &["Dd.Top"], all, below, false)
+            step_as(rom, "Dd", &["Dd.Top"], all, below, false)
         };
-        let whole = check(&Room::new("no-table-whole"), [handed("Aa"), ab], &[]);
+        let whole = check(&Rom::new("no-table-whole"), [handed("Aa"), ab], &[]);
         let accepted = |module| whole.module(module).expect("reported").accepted();
         assert!(accepted("Cc.Top") && !accepted("Dd.Top"), "PREMISE: {path}");
-        let over_parts = check(&room, [("Aa", vec![]), ("Ab", vec![])], &["Bb", "Sx"]);
+        let over_parts = check(&rom, [("Aa", vec![]), ("Ab", vec![])], &["Bb", "Sx"]);
         assert_eq!(stopped_by(&over_parts), Some(LACKS), "{path}");
     }
 }
 
-/// A path leads into a module that its own text stops, and the plug-in drops the refusal. The module that wrote the path is stopped too,
+/// A path leads into a module that its own text stops, and the plug-in drops the refusal. The module that wrote the path is stopped to,
 /// also beside a skipped declaration, so nothing is kept of it when the other is mended. A probe's path stops nothing. Where a star lends the first name, the name is refused.
 #[test]
 fn a_path_into_a_stopped_module_stops_the_module() {
@@ -1343,7 +1343,7 @@ fn a_path_into_a_stopped_module_stops_the_module() {
         (star, None),
         (probe, None),
     ] {
-        let room = Room::new("into-a-stop");
+        let rom = Rom::new("into-a-stop");
         let check = |other: &str| {
             let top = format!("from Aa.Nat use N, one\n{top}");
             let all = vec![
@@ -1352,7 +1352,7 @@ fn a_path_into_a_stopped_module_stops_the_module() {
                 ("Sx", vec![("Sx.Syn", String::new())]),
                 ("Cc", vec![("Cc.Top", top)]),
             ];
-            step_as(&room, "Cc", &["Cc.Top"], all, &[], false)
+            step_as(&rom, "Cc", &["Cc.Top"], all, &[], false)
         };
         let first = check("use Ab.Nope\n");
         assert_eq!(stopped_by(&first), stop, "{top}");
@@ -1362,46 +1362,46 @@ fn a_path_into_a_stopped_module_stops_the_module() {
     }
 }
 
-/// With no project: no field of a star is read for a module whose import would close a cycle, nor for a plug-in's root that is not supplied.
+/// With no project: no field of a star is read for a module whose import would close a cycle, nor for a plug-in's rot that is not supplied.
 #[test]
-fn no_field_is_read_for_a_root_that_cannot_be_had() {
+fn no_field_is_read_for_a_rot_that_cannot_be_had() {
     let top = "from Aa.Nat use N\n\nrecord O : Type 0 where\n  late : N\n\nrecord S : Type 0 where\n  Ab : O\n\n\
         record R : Type 0 where\n  f : S\n  open f use *\n  e : Id N Ab.late Ab.late\n\npub M : Type 0\nM = N\n";
     let on_a_cycle = vec![("Ab", "from Cc.Top use M\n".to_string())];
-    for (root, ab) in [("Ab", on_a_cycle), ("Cc.Top", Vec::new())] {
+    for (rot, ab) in [("Ab", on_a_cycle), ("Cc.Top", Vec::new())] {
         let cc = vec![("Cc.Top", top.to_string())];
         let all = vec![("Aa", aa(AA_NAT)), ("Ab", ab), ("Cc", cc)];
         SAYS_SO.set(false);
-        AS_TEXTS.set(if root == "Ab" { &["Ab"] } else { &[] });
-        let checked = step_as(&Room::new("no-root"), "Cc", &[root], all, &[], false);
+        AS_TEXTS.set(if rot == "Ab" { &["Ab"] } else { &[] });
+        let checked = step_as(&Rom::new("no-rot"), "Cc", &[rot], all, &[], false);
         AS_TEXTS.set(&[]);
         SAYS_SO.set(true);
         let decls = &checked.module("Cc.Top").expect("reported").decls;
         let record = decls.iter().find(|it| it.name == "R").expect("reported");
-        assert_eq!(record.status, crate::session::Status::Rejected, "{root}");
+        assert_eq!(record.status, crate::session::Status::Rejected, "{rot}");
     }
 }
 
-/// A path into a stopped module stops its module over parts too, one and two steps up, where the stopped module is a `pub` child of a shown one. A stop by a bug stops the parts, unless the module is shown only if it has a file.
+/// A path into a stopped module stops its module over parts to, one and two steps up, where the stopped module is a `pub` child of a shown one. A stop by a bug stops the parts, unless the module is shown only if it has a file.
 #[test]
 fn a_path_into_a_shown_module_that_was_stopped_stops_the_module() {
-    let lower = |room: &Room, shows, bad: &'static str, if_filed| {
+    let lower = |rom: &Rom, shows, bad: &'static str, if_filed| {
         let aa = vec![("Aa.Nat", HEAD.to_string()), (bad, "use Aa.Nope\n".into())];
         SHOWS.set(Some(shows));
         SHOWS_IF_FILED.set(if_filed);
         STATEMENTS_ALONE.set(true);
-        let made = step(room, "Aa", &["Aa.Nat", bad], vec![("Aa", aa)], &[]);
+        let made = step(rom, "Aa", &["Aa.Nat", bad], vec![("Aa", aa)], &[]);
         STATEMENTS_ALONE.set(false);
         SHOWS_IF_FILED.set(None);
         SHOWS.set(None);
         made.carried.expect("it carries")
     };
     for bad in ["Aa.Nat.Bad", "Aa.Nat.Dir.Bad"] {
-        let room = Room::new("shown-and-stopped");
-        assert!(lower(&room, "Aa.Nat", bad, None).is_ok(), "{bad}");
+        let rom = Rom::new("shown-and-stopped");
+        assert!(lower(&rom, "Aa.Nat", bad, None).is_ok(), "{bad}");
         let bb = || ("Bb", vec![("Bb.Top", "pub use Aa.Nat as n\n".to_string())]);
         let middle = step(
-            &room,
+            &rom,
             "Bb",
             &["Bb.Top"],
             vec![("Aa", Vec::new()), bb()],
@@ -1412,7 +1412,7 @@ fn a_path_into_a_shown_module_that_was_stopped_stops_the_module() {
             "{:?}",
             middle.carried
         );
-        for (below, room_of_its_own) in [("Aa", "Ca"), ("Bb", "Cb")] {
+        for (below, rom_of_its_own) in [("Aa", "Ca"), ("Bb", "Cb")] {
             let top = format!(
                 "from Sx.Syn use syntax ⟦◌⟧\nfrom Aa.Nat use N, z\n\nabbrev pub q : N\nq = ⟦{bad}.late else z⟧\n"
             );
@@ -1422,13 +1422,13 @@ fn a_path_into_a_shown_module_that_was_stopped_stops_the_module() {
                 ("Sx", vec![("Sx.Syn", String::new())]),
                 ("Cc", vec![("Cc.Top", top)]),
             ];
-            let above = step_as(&room, room_of_its_own, &["Cc.Top"], handed, &[below], false);
+            let above = step_as(&rom, rom_of_its_own, &["Cc.Top"], handed, &[below], false);
             assert_eq!(stopped_by(&above), Some(LACKS), "{bad} over {below}");
         }
     }
     A_BUG_STOPS.set(Some("Aa.Bad"));
     let carried = [("Aa.Bad", None), ("Aa.Nat", Some("Aa.Bad"))]
-        .map(|(shows, if_filed)| lower(&Room::new("by-a-bug"), shows, "Aa.Bad", if_filed));
+        .map(|(shows, if_filed)| lower(&Rom::new("by-a-bug"), shows, "Aa.Bad", if_filed));
     A_BUG_STOPS.set(None);
     assert!(
         matches!(&carried, [Err(why), Ok(_)] if why.contains("bug")),
@@ -1438,7 +1438,7 @@ fn a_path_into_a_shown_module_that_was_stopped_stops_the_module() {
 
 /// A library is mounted at a `pub` child of a module that a step passes on. A path through that child reads the library's item over parts, as in one check of all the modules.
 #[test]
-fn a_path_through_a_mounted_child_is_read_over_a_part_too() {
+fn a_path_through_a_mounted_child_is_read_over_a_part_to() {
     let late = "from base.Nat use N, z, s\n\nabbrev pub late : N\nlate = s z\n";
     let aa: Library = vec![("Aa.Top", late.into())];
     let bb: Library = vec![("Bb.Top", "".into()), ("Bb.Top.Kid", A_CHILD_ALONE.into())];
@@ -1452,12 +1452,12 @@ fn a_path_through_a_mounted_child_is_read_over_a_part_too() {
         ("Cc", &["Dd", "base", "Sx"]),
     ];
     MOUNTS.set(&[["Bb", "Aa", "Bb.Top.Kid"]]);
-    let room = Room::new("mounted-child");
+    let rom = Rom::new("mounted-child");
     let lower = vec![("Aa", aa.clone()), ("Bb", bb.clone()), ("Dd", dd.clone())];
-    let made = step_under(&room, "Dd", lower, &deps[..3], &[]);
+    let made = step_under(&rom, "Dd", lower, &deps[..3], &[]);
     assert!(matches!(made.carried, Some(Ok(_))), "{:?}", made.carried);
     AT_THE_TOP.set(true);
-    let accepted = |room: &Room, aa: Library, bb: Library, below: &[&str]| {
+    let accepted = |rom: &Rom, aa: Library, bb: Library, below: &[&str]| {
         let (sx, cc) = (vec![("Sx.Syn", "".into())], vec![("Cc.Top", top.into())]);
         let all = vec![
             ("Aa", aa),
@@ -1466,10 +1466,10 @@ fn a_path_through_a_mounted_child_is_read_over_a_part_too() {
             ("Sx", sx),
             ("Cc", cc),
         ];
-        step_under(room, "Cc", all, deps, below).accepted()
+        step_under(rom, "Cc", all, deps, below).accepted()
     };
-    let whole = accepted(&Room::new("mounted-child-one"), aa, bb, &[]);
-    let above = accepted(&room, Vec::new(), Vec::new(), &["Dd"]);
+    let whole = accepted(&Rom::new("mounted-child-one"), aa, bb, &[]);
+    let above = accepted(&rom, Vec::new(), Vec::new(), &["Dd"]);
     AT_THE_TOP.set(false);
     MOUNTS.set(&[]);
     assert_eq!([whole, above], [false, false]);
@@ -1483,7 +1483,7 @@ fn a_refusal_at_the_stack_is_not_the_plugins_to_drop() {
     let filled = "filled: drops : Aa.Nat.N = Aa.Nat.one ⟦DEEP else Nat.one⟧";
     let up = "from Aa.Nat use N, one\nfrom Cc.Top use drops\n\npub p : Id N drops one\np = refl\n";
     for (top, term) in [(in_a_text, "unread"), (filled, "Nat.unread")] {
-        let room = Room::new("dropped-at-the-stack");
+        let rom = Rom::new("dropped-at-the-stack");
         let check = |stack| {
             let top = top.replace("DEEP", &deep(term));
             let all = vec![
@@ -1492,7 +1492,7 @@ fn a_refusal_at_the_stack_is_not_the_plugins_to_drop() {
                 ("Cc", vec![("Cc.Top", top), ("Cc.Up", up.into())]),
             ];
             STACK_NOW.set(stack);
-            let c = step_as(&room, "Cc", &["Cc.Up"], all, &[], false);
+            let c = step_as(&rom, "Cc", &["Cc.Up"], all, &[], false);
             STACK_NOW.set(None);
             c
         };
@@ -1524,21 +1524,21 @@ fn a_stated_leaf_names_its_module_by_its_own_path() {
         ];
         let top = format!("filled: q : Ff.Face.N = Ff.Face.mid{below}.late by Ff.Face.mid{below}");
         for in_steps in [false, true] {
-            let room = Room::new("by-the-leaf");
+            let rom = Rom::new("by-the-leaf");
             for to in ["Mid", "Oth", "Mid"] {
                 let face = format!("pub use Ab.{to} as mid\npub from Aa.Nat use N, z\n");
                 let f = ("Ff", vec![("Ff.Face", face)]);
                 let c = vec![("Cc.Top", top.clone()), ("Cc.Up", up.into())];
                 let mut all = vec![("Aa", aa(AA_NAT)), ("Ab", ab.clone()), f, ("Cc", c)];
                 if in_steps {
-                    let roots = Vec::from_iter(ab.iter().map(|it| it.0));
-                    step(&room, "Aa", &["Aa.Nat"], all[..1].to_vec(), &[]);
-                    step(&room, "Ab", &roots, all[..2].to_vec(), &["Aa"]);
-                    step(&room, "Ff", &["Ff.Face"], all[..3].to_vec(), &["Aa", "Ab"]);
+                    let rots = Vec::from_iter(ab.iter().map(|it| it.0));
+                    step(&rom, "Aa", &["Aa.Nat"], all[..1].to_vec(), &[]);
+                    step(&rom, "Ab", &rots, all[..2].to_vec(), &["Aa"]);
+                    step(&rom, "Ff", &["Ff.Face"], all[..3].to_vec(), &["Aa", "Ab"]);
                     all[..2].iter_mut().for_each(|it| it.1.clear());
                 }
                 let lower: &[&str] = if in_steps { &["Ff"] } else { &[] };
-                let c = step_as(&room, "Cc", &["Cc.Up"], all, lower, false);
+                let c = step_as(&rom, "Cc", &["Cc.Up"], all, lower, false);
                 assert!(c.module("Cc.Top").expect("reported").accepted(), "{top}");
                 assert_eq!(c.accepted(), to == "Mid", "{top} {in_steps}");
             }
@@ -1549,14 +1549,14 @@ fn a_stated_leaf_names_its_module_by_its_own_path() {
 /// Such a row stops nothing where the table is not handed over: beside a use of the module's own syntax that asks by name, and under a glob.
 #[test]
 fn a_row_for_a_part_that_shows_no_names_stops_nothing_by_itself() {
-    let room = Room::new("beside-a-row");
-    let handed = a_part_that_shows_nothing(&room);
+    let rom = Rom::new("beside-a-row");
+    let handed = a_part_that_shows_nothing(&rom);
     let asks = "filled: q : Bb.Top.N = Bb.Top.y uses Ab.Mid ⟦Bb.Top y or Bb.Top y⟧";
     for top in [asks, "from Cc.Top.Face use *\n"] {
         let face = ("Cc.Top.Face", "pub use Ab.Mid as mid\n".to_string());
         let c = ("Cc", vec![("Cc.Top", top.to_string()), face]);
         let all = vec![("Aa", vec![]), ("Ab", vec![]), handed("Bb"), c];
-        let checked = step_as(&room, "Cc", &["Cc.Top"], all, &["Bb"], false);
+        let checked = step_as(&rom, "Cc", &["Cc.Top"], all, &["Bb"], false);
         assert!(checked.accepted(), "{}", brief(&checked));
     }
 }
@@ -1564,29 +1564,29 @@ fn a_row_for_a_part_that_shows_no_names_stops_nothing_by_itself() {
 /// A `pub ruleset` asks every table at hand whether its member is `pub`. That one of them is a part which shows nothing stops no module: nothing goes on from that answer.
 #[test]
 fn a_pub_ruleset_beside_a_line_that_names_a_part_is_not_stopped() {
-    let room = Room::new("ruleset-beside-a-part");
-    let handed = a_part_that_shows_nothing(&room);
+    let rom = Rom::new("ruleset-beside-a-part");
+    let handed = a_part_that_shows_nothing(&rom);
     let c = "use Ab.Mid\nfrom Bb.Top use N, y\n\npub ruleset S = (y)\n";
-    let none = |root: &'static str| (root, Library::new());
+    let none = |rot: &'static str| (rot, Library::new());
     let all = vec![
         none("Aa"),
         none("Ab"),
         handed("Bb"),
         ("Cc", vec![("Cc.Top", c.to_string())]),
     ];
-    let checked = step(&room, "Cc", &["Cc.Top"], all, &["Bb"]);
+    let checked = step(&rom, "Cc", &["Cc.Top"], all, &["Bb"]);
     assert!(checked.accepted(), "{}", brief(&checked));
 }
 
 /// A file that is checked by itself, where a plug-in goes by whether a part has a name, is stopped as a module is. With the library at hand the same text is refused.
 #[test]
 fn a_file_checked_by_itself_that_probes_a_part_is_stopped() {
-    let room = Room::new("file-probes-a-part");
-    let handed = a_part_that_shows_nothing(&room);
+    let rom = Rom::new("file-probes-a-part");
+    let handed = a_part_that_shows_nothing(&rom);
     let text = "from Sx.Syn use syntax ⟦◌⟧\nuse Ab.Mid\nuse Bb.Top as B\nfrom Bb.Top use N, y\n\nabbrev q : N\nq = ⟦Ab.Mid late or Bb.Top y⟧\n\npub p : Id N q y\np = refl\n";
-    let dir = room.0.join("File");
+    let dir = rom.0.join("File");
     let below = ["Bb", "Sx"].map(|b| Below {
-        dir: room.0.join(b),
+        dir: rom.0.join(b),
         modules: Default::default(),
         under: vec![format!("{b}.")],
         archive: None,
@@ -1595,16 +1595,16 @@ fn a_file_checked_by_itself_that_probes_a_part_is_stopped() {
         .into_iter()
         .map(super::archive::as_this_test_has_it)
         .collect();
-    let none = |root: &'static str| (root, Library::new());
+    let none = |rot: &'static str| (rot, Library::new());
     let libraries = [none("Aa"), none("Ab"), handed("Bb"), handed("Sx")];
     let texts = libraries.iter().flat_map(|(_, modules)| modules);
     let texts: Map<String, String> = texts
         .map(|(name, text)| (name.to_string(), text.clone()))
         .collect();
-    let plugins = libraries.into_iter().map(|(root, modules)| {
+    let plugins = libraries.into_iter().map(|(rot, modules)| {
         let stated = Texts {
             meanwhile: Default::default(),
-            root,
+            rot,
             modules,
             secret_stated: true,
             stands_below: false,
@@ -1613,10 +1613,10 @@ fn a_file_checked_by_itself_that_probes_a_part_is_stopped() {
         };
         Arc::new(stated) as Arc<dyn Plugin>
     });
-    let plugins = Plugins::new(plugins.collect()).expect("roots apart");
+    let plugins = Plugins::new(plugins.collect()).expect("rots apart");
     let checked = antt_terms::with_large_stack(move |stack| {
         let mut resolve = WithPlugins::new(Box::new(MemoryModules(texts)), plugins)
-            .expect("each root is a library");
+            .expect("each rot is a library");
         let cache = Some(Cache { dir, threads: 0 });
         let opts = CheckOptions {
             cache,
@@ -1633,7 +1633,7 @@ fn a_file_checked_by_itself_that_probes_a_part_is_stopped() {
 
 /// A private child beside a definition of its spelling, and a step that has the module as a part. The path goes to the child, as in one check of all the modules, and is barred: the step does not read it as the definition and its field.
 #[test]
-fn a_path_through_a_private_child_is_barred_over_a_part_too() {
+fn a_path_through_a_private_child_is_barred_over_a_part_to() {
     let mid = "from Aa.Nat use N, z\nmod d\n\npub record R : Type 0 where\n  pub x : N\n\nabbrev pub d : R\nd = record { x = z }\n";
     let child = "from Aa.Nat use N, z\n\nabbrev pub x : N\nx = z\n";
     for kid in ["", child] {
@@ -1647,18 +1647,18 @@ fn a_path_through_a_private_child_is_barred_over_a_part_too() {
             ),
         ];
         let aa: Library = texts.map(|(name, text)| (name, text.to_string())).into();
-        let roots: Vec<&str> = aa.iter().map(|it| it.0).collect();
+        let rots: Vec<&str> = aa.iter().map(|it| it.0).collect();
         for path in ["Aa.Unstated.d.x", "Aa.Face.M.d.x"] {
             let top = format!("from Aa.Face use N\n\nabbrev pub u : N\nu = {path}\n");
             let bb = || ("Bb", vec![("Bb.Top", top.clone())]);
-            let room = Room::new("barred-child");
+            let rom = Rom::new("barred-child");
             SHOWS.set(Some("Aa.Face"));
             STATEMENTS_ALONE.set(true);
-            let lower = step(&room, "Aa", &roots, vec![("Aa", aa.clone())], &[]);
+            let lower = step(&rom, "Aa", &rots, vec![("Aa", aa.clone())], &[]);
             SHOWS.set(None);
             STATEMENTS_ALONE.set(false);
             assert!(lower.accepted(), "PREMISE: {}", brief(&lower));
-            let one = Room::new("barred-child-one");
+            let one = Rom::new("barred-child-one");
             let one = step_as(
                 &one,
                 "One",
@@ -1669,7 +1669,7 @@ fn a_path_through_a_private_child_is_barred_over_a_part_too() {
             );
             assert!(!one.accepted(), "PREMISE: one check takes {path}");
             let handed = vec![("Aa", Vec::new()), bb()];
-            let above = step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+            let above = step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
             assert!(
                 !above.accepted(),
                 "the step takes {path}, which one check refuses"
@@ -1678,7 +1678,7 @@ fn a_path_through_a_private_child_is_barred_over_a_part_too() {
             let said = |c| Some(brief(&c).split_once("stopped")?.1.to_string());
             let kept = |top: &str| {
                 let handed = vec![("Aa", Vec::new()), ("Bb", vec![("Bb.Top", top.into())])];
-                said(step_as(&room, "Kept", &["Bb.Top"], handed, &["Aa"], false))
+                said(step_as(&rom, "Kept", &["Bb.Top"], handed, &["Aa"], false))
             };
             let before = "abbrev pub r : Type 0\nr = Aa.Face.M.R\n";
             assert_eq!([before, &top].map(kept), [None, said(above)]);
@@ -1701,29 +1701,29 @@ fn a_hosts_term_does_not_project_beside_a_child_over_a_part() {
             ),
         ];
         aa.extend((!line.is_empty()).then(|| ("Aa.Unstated.d", String::new())));
-        let roots: Vec<&str> = aa.iter().map(|it| it.0).collect();
-        let room = Room::new("hosts-term-beside");
+        let rots: Vec<&str> = aa.iter().map(|it| it.0).collect();
+        let rom = Rom::new("hosts-term-beside");
         SHOWS.set(Some("Aa.Face"));
         STATEMENTS_ALONE.set(true);
-        let lower = step(&room, "Aa", &roots, vec![("Aa", aa.clone())], &[]);
+        let lower = step(&rom, "Aa", &rots, vec![("Aa", aa.clone())], &[]);
         SHOWS.set(None);
         assert!(lower.accepted(), "PREMISE: {}", brief(&lower));
         let top = "filled: reads : Aa.Face.N = Face.M.d.x by Aa.Face".to_string();
         let handed = vec![("Aa", Vec::new()), ("Bb", vec![("Bb.Top", top)])];
-        let above = step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+        let above = step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
         assert_eq!(above.accepted(), line.is_empty(), "{}", brief(&above));
         // (and over what a second step has carried on)
         let face = "pub from Aa.Face use N\npub use Aa.Face.M\n".to_string();
         let handed = vec![("Aa", Vec::new()), ("Cc", vec![("Cc.Face", face)])];
         SHOWS.set(Some("Cc.Face"));
-        let between = step(&room, "Cc", &["Cc.Face"], handed, &["Aa"]);
+        let between = step(&rom, "Cc", &["Cc.Face"], handed, &["Aa"]);
         SHOWS.set(None);
         STATEMENTS_ALONE.set(false);
         assert!(between.accepted(), "PREMISE: {}", brief(&between));
         let top = "filled: reads : Cc.Face.N = Face.M.d.x by Cc.Face".to_string();
         let none = |library| (library, Vec::new());
         let handed = vec![none("Aa"), none("Cc"), ("Dd", vec![("Dd.Top", top)])];
-        let above = step(&room, "Dd", &["Dd.Top"], handed, &["Cc"]);
+        let above = step(&rom, "Dd", &["Dd.Top"], handed, &["Cc"]);
         assert_eq!(above.accepted(), line.is_empty(), "{}", brief(&above));
     }
 }
@@ -1739,11 +1739,11 @@ fn a_module_that_no_step_carried_is_no_field_below_a_star() {
     let records = "pub record C : Type 1 where\n  pub T : Type 0\n\npub record O : Type 1 where\n  pub Other : C\n\npub record S : Type 1 where\n  pub Aa : O\n\npub record R : Type 1 where\n  pub f : S\n  open f use *\n  pub t : Aa.Other.T\n";
     let field = format!("{records}\nabbrev pub k : (r : R) → r.f.Aa.Other.T\nk r = r.t\n");
     let bb = || ("Bb", vec![("Bb.Top", field.clone())]);
-    let room = Room::new("below-a-star");
+    let rom = Rom::new("below-a-star");
     SHOWS.set(Some("Aa.Face"));
     STATEMENTS_ALONE.set(true);
     let lower = step(
-        &room,
+        &rom,
         "Aa",
         &["Aa.Face", "Aa.Other"],
         vec![("Aa", aa.clone())],
@@ -1752,11 +1752,11 @@ fn a_module_that_no_step_carried_is_no_field_below_a_star() {
     SHOWS.set(None);
     STATEMENTS_ALONE.set(false);
     assert!(lower.accepted(), "PREMISE: {}", brief(&lower));
-    let one = Room::new("below-a-star-one");
+    let one = Rom::new("below-a-star-one");
     let one = step_as(&one, "One", &["Bb.Top"], vec![("Aa", aa), bb()], &[], false);
     assert!(!one.accepted(), "PREMISE: one check reads the module");
     let above = step(
-        &room,
+        &rom,
         "Bb",
         &["Bb.Top"],
         vec![("Aa", Vec::new()), bb()],
@@ -1776,16 +1776,16 @@ fn a_field_that_a_list_brings_below_a_star_is_no_path() {
     let listed = "  pub e : C\n  open e use *\n  pub f : S\n  open f use Aa\n";
     let text = A_FIELD_BELOW_A_STAR.replace(star, listed);
     assert_ne!(text, A_FIELD_BELOW_A_STAR, "PREMISE");
-    let room = Room::new("listed-below-a-star");
-    step(&room, "Aa", &["Aa.Face"], vec![("Aa", aa)], &[]);
+    let rom = Rom::new("listed-below-a-star");
+    step(&rom, "Aa", &["Aa.Face"], vec![("Aa", aa)], &[]);
     let handed = vec![("Aa", Vec::new()), ("Bb", vec![("Bb.Top", text)])];
-    let above = step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+    let above = step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
     assert!(above.accepted(), "{}", brief(&above));
 }
 
 /// A definition beside a `pub mod Kid` at which a library is mounted. The walk goes to the child, as in one check of all the modules: the step does not read the definition's field.
 #[test]
-fn a_mounted_child_beside_a_definition_is_the_child_over_a_part_too() {
+fn a_mounted_child_beside_a_definition_is_the_child_over_a_part_to() {
     let top = "from base.Nat use N, z, s\n\nabbrev pub x : N\nx = s z\n";
     let aa: Library = vec![("Aa.Top", top.to_string())];
     let unstated = "from base.Nat use N, z, s\npub mod Kid\n\npub record S : Type 0 where\n  pub x : N\n\npub record R : Type 0 where\n  pub Top : S\n\nabbrev pub Kid : R\nKid = record { Top = record { x = z } }\n";
@@ -1803,22 +1803,22 @@ fn a_mounted_child_beside_a_definition_is_the_child_over_a_part_too() {
     MOUNTS.set(&KID);
     let text = "from base.Nat use N, z, s\n\npub p : Id N Bb.Unstated.Kid.Top.x z\np = refl\n";
     let cc: Library = vec![("Cc.Top", text.to_string())];
-    let room = Room::new("mounted-beside");
+    let rom = Rom::new("mounted-beside");
     STATEMENTS_ALONE.set(true);
     SHOWS.set(Some("Aa.Top"));
-    let a = step_under(&room, "Aa", vec![("Aa", aa.clone())], &deps[..1], &[]);
+    let a = step_under(&rom, "Aa", vec![("Aa", aa.clone())], &deps[..1], &[]);
     assert!(a.accepted(), "PREMISE: {}", brief(&a));
     SHOWS.set(Some("Bb.Top"));
     let handed = vec![("Aa", Vec::new()), ("Bb", bb.clone())];
-    let b = step_under(&room, "Bb", handed, &deps[..2], &["Aa"]);
+    let b = step_under(&rom, "Bb", handed, &deps[..2], &["Aa"]);
     assert!(b.accepted(), "PREMISE: {}", brief(&b));
     SHOWS.set(None);
     STATEMENTS_ALONE.set(false);
     let handed = vec![("Aa", Vec::new()), ("Bb", Vec::new()), ("Cc", cc.clone())];
-    let above = step_under(&room, "Cc", handed, deps, &["Bb"]);
+    let above = step_under(&rom, "Cc", handed, deps, &["Bb"]);
     AT_THE_TOP.set(true);
     let handed = vec![("Aa", aa), ("Bb", bb), ("Cc", cc)];
-    let one = step_under(&Room::new("mounted-beside-one"), "Cc", handed, deps, &[]);
+    let one = step_under(&Rom::new("mounted-beside-one"), "Cc", handed, deps, &[]);
     AT_THE_TOP.set(false);
     MOUNTS.set(&[]);
     assert!(!one.accepted(), "PREMISE: one check reads the child");
@@ -1843,17 +1843,17 @@ fn a_library_that_the_text_may_not_name_is_no_module_below_a_star() {
         ("Xx", &["Aa", "base"]),
         ("Cc", &["Xx", "base"]),
     ];
-    let room = Room::new("star-not-declared");
-    let a = step_under(&room, "Aa", vec![("Aa", aa.clone())], &deps[..1], &[]);
+    let rom = Rom::new("star-not-declared");
+    let a = step_under(&rom, "Aa", vec![("Aa", aa.clone())], &deps[..1], &[]);
     assert!(a.accepted(), "PREMISE: {}", brief(&a));
     let handed = vec![("Aa", aa.clone()), ("Xx", xx.clone())];
-    let x = step_under(&room, "Xx", handed, &deps[..2], &["Aa"]);
+    let x = step_under(&rom, "Xx", handed, &deps[..2], &["Aa"]);
     assert!(x.accepted(), "PREMISE: {}", brief(&x));
     let handed = vec![("Aa", Vec::new()), ("Xx", xx.clone()), ("Cc", cc.clone())];
-    let above = step_under(&room, "Cc", handed, deps, &["Xx"]);
+    let above = step_under(&rom, "Cc", handed, deps, &["Xx"]);
     AT_THE_TOP.set(true);
     let handed = vec![("Aa", aa), ("Xx", xx), ("Cc", cc)];
-    let one = step_under(&Room::new("star-not-declared-one"), "Cc", handed, deps, &[]);
+    let one = step_under(&Rom::new("star-not-declared-one"), "Cc", handed, deps, &[]);
     AT_THE_TOP.set(false);
     assert!(one.accepted(), "PREMISE: {}", brief(&one));
     assert!(above.accepted(), "{}", brief(&above));
@@ -1884,25 +1884,25 @@ fn a_kept_file_that_read_a_field_below_a_star_does_not_hold_once_the_library_is_
         ("Xx", &["Aa", "base"]),
         ("Cc", &["Xx", "Aa", "base"]),
     ];
-    let room = Room::new("kept-declared");
-    let a = step_under(&room, "Aa", vec![("Aa", aa.clone())], &then[..1], &[]);
+    let rom = Rom::new("kept-declared");
+    let a = step_under(&rom, "Aa", vec![("Aa", aa.clone())], &then[..1], &[]);
     assert!(a.accepted(), "PREMISE: {}", brief(&a));
     let handed = vec![("Aa", aa.clone()), ("Xx", xx.clone())];
-    let x = step_under(&room, "Xx", handed, &then[..2], &["Aa"]);
+    let x = step_under(&rom, "Xx", handed, &then[..2], &["Aa"]);
     assert!(x.accepted(), "PREMISE: {}", brief(&x));
     let above = || vec![("Aa", Vec::new()), ("Xx", xx.clone()), ("Cc", cc.clone())];
-    let first = step_under(&room, "Cc", above(), then, &["Xx"]);
+    let first = step_under(&rom, "Cc", above(), then, &["Xx"]);
     assert!(first.accepted(), "PREMISE: {}", brief(&first));
     AT_THE_TOP.set(true);
     let handed = vec![("Aa", aa), ("Xx", xx.clone()), ("Cc", cc.clone())];
-    let one = step_under(&Room::new("kept-declared-one"), "Cc", handed, now, &[]);
+    let one = step_under(&Rom::new("kept-declared-one"), "Cc", handed, now, &[]);
     AT_THE_TOP.set(false);
     assert!(!one.accepted(), "PREMISE: one check reads the module");
-    let second = step_under(&room, "Cc", above(), now, &["Xx"]);
+    let second = step_under(&rom, "Cc", above(), now, &["Xx"]);
     assert!(!second.accepted(), "the kept file holds");
 }
 
-/// The same beside an item. A step's own file was kept from when `Aa.Unstated` had no child `d`, so that `d.x` was the definition's field. Now it has a private child `d`, and the path is barred: over a part that says so too, whether the kept file was made over the text or over a part.
+/// The same beside an item. A step's own file was kept from when `Aa.Unstated` had no child `d`, so that `d.x` was the definition's field. Now it has a private child `d`, and the path is barred: over a part that says so to, whether the kept file was made over the text or over a part.
 #[test]
 fn a_kept_file_that_read_a_field_does_not_hold_once_a_private_child_comes() {
     let mid = |line: &str| {
@@ -1931,22 +1931,22 @@ fn a_kept_file_that_read_a_field_does_not_hold_once_a_private_child_comes() {
         for at_hand in [true, false] {
             let top = format!("from Aa.Face use N\n\nabbrev pub u : N\nu = {path}\n");
             let bb = || ("Bb", vec![("Bb.Top", top.clone())]);
-            let room = Room::new("kept-beside");
+            let rom = Rom::new("kept-beside");
             let lower = |aa: &Library| {
-                let roots: Vec<&str> = aa.iter().map(|it| it.0).collect();
+                let rots: Vec<&str> = aa.iter().map(|it| it.0).collect();
                 SHOWS.set(Some("Aa.Face"));
                 STATEMENTS_ALONE.set(true);
-                let lower = step(&room, "Aa", &roots, vec![("Aa", aa.clone())], &[]);
+                let lower = step(&rom, "Aa", &rots, vec![("Aa", aa.clone())], &[]);
                 SHOWS.set(None);
                 STATEMENTS_ALONE.set(false);
                 assert!(lower.accepted(), "PREMISE: {}", brief(&lower));
             };
             lower(&then);
             let aa = if at_hand { then.clone() } else { Vec::new() };
-            let first = step(&room, "Bb", &["Bb.Top"], vec![("Aa", aa), bb()], &["Aa"]);
+            let first = step(&rom, "Bb", &["Bb.Top"], vec![("Aa", aa), bb()], &["Aa"]);
             assert!(first.accepted(), "PREMISE: {}", brief(&first));
             lower(&now);
-            let one = Room::new("kept-beside-one");
+            let one = Rom::new("kept-beside-one");
             let one = step_as(
                 &one,
                 "One",
@@ -1957,7 +1957,7 @@ fn a_kept_file_that_read_a_field_does_not_hold_once_a_private_child_comes() {
             );
             assert!(!one.accepted(), "PREMISE: one check takes {path}");
             let handed = vec![("Aa", Vec::new()), bb()];
-            let second = step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+            let second = step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
             assert!(
                 !second.accepted(),
                 "the kept file holds: {path}, at hand: {at_hand}"
@@ -1967,7 +1967,7 @@ fn a_kept_file_that_read_a_field_does_not_hold_once_a_private_child_comes() {
 }
 
 /// A library with a lemma on two axioms, by way of a private helper, and a module that passes it on.
-fn with_a_lemma_on_axioms(room: &Room) -> Library {
+fn with_a_lemma_on_axioms(rom: &Rom) -> Library {
     let aa: Library = vec![
         ("Aa.Nat", AA_NAT.to_string()),
         ("Aa.Ax", "from Aa.Nat use N\n\naxiom pub ax : N\n".to_string()),
@@ -1981,27 +1981,27 @@ fn with_a_lemma_on_axioms(room: &Room) -> Library {
             "pub from Aa.Lem use lem\npub from Aa.Nat use N\n".to_string(),
         ),
     ];
-    let roots: Vec<&str> = aa.iter().map(|(name, _)| *name).collect();
-    step(room, "Aa", &roots, vec![("Aa", aa.clone())], &[]);
+    let rots: Vec<&str> = aa.iter().map(|(name, _)| *name).collect();
+    step(rom, "Aa", &rots, vec![("Aa", aa.clone())], &[]);
     aa
 }
 
 /// A shown part states what the items that it passes on rest on. Where it stays shut, its module's report says so.
 #[test]
 fn a_part_that_passes_on_a_lemma_states_the_axioms_under_it() {
-    let room = Room::new("passes-a-lemma");
-    let aa = with_a_lemma_on_axioms(&room);
+    let rom = Rom::new("passes-a-lemma");
+    let aa = with_a_lemma_on_axioms(&rom);
     let b = vec![("Bb.Top", "pub use Aa.Mid as m\n".to_string())];
     let handed = vec![("Aa", aa), ("Bb", b.clone())];
-    step(&room, "Bb", &["Bb.Top"], handed, &["Aa"]);
+    step(&rom, "Bb", &["Bb.Top"], handed, &["Aa"]);
     let c = vec![("Cc.Top", "pub use Bb.Top.m as n\n".to_string())];
-    let nothing = |root| (root, Library::new());
+    let nothing = |rot| (rot, Library::new());
     let handed = vec![nothing("Aa"), ("Bb", b), ("Cc", c.clone())];
-    step(&room, "Cc", &["Cc.Top"], handed, &["Bb"]);
+    step(&rom, "Cc", &["Cc.Top"], handed, &["Bb"]);
     let d = "from Cc.Top.n use N, lem\n\npub w : N\nw = lem\n".to_string();
     let d = ("Dd", vec![("Dd.Top", d)]);
     let handed = vec![nothing("Aa"), nothing("Bb"), ("Cc", c), d];
-    let made = step(&room, "Dd", &["Dd.Top"], handed, &["Cc"]);
+    let made = step(&rom, "Dd", &["Dd.Top"], handed, &["Cc"]);
     for module in ["Aa.Mid", "Aa.Lem", "Dd.Top"] {
         let rests = rested_on(&made, module);
         assert_eq!(rests, ["Aa.Ax.ax", "Aa.Ay.ay"], "{module}");
@@ -2011,15 +2011,15 @@ fn a_part_that_passes_on_a_lemma_states_the_axioms_under_it() {
 /// Two steps come to the axioms under a body that they leave out in another order, and carry the same bytes of its module.
 #[test]
 fn the_axioms_under_a_body_that_is_left_out_stand_in_one_order() {
-    let room = Room::new("axioms-in-order");
-    let aa = with_a_lemma_on_axioms(&room);
+    let rom = Rom::new("axioms-in-order");
+    let aa = with_a_lemma_on_axioms(&rom);
     let carried = [("Bb", "Bb.Top", "Ax", "ax"), ("Dd", "Dd.Top", "Ay", "ay")].map(|(own, top, module, axiom)| {
         let text = format!(
             "from Aa.{module} use {axiom}\nfrom Aa.Nat use N\npub use Aa.Mid as m\n\npub u : N\nu = {axiom}\n\npub v : N\nv = m.lem\n"
         );
         let handed = vec![("Aa", aa.clone()), (own, vec![(top, text)])];
-        step(&room, own, &[top], handed, &["Aa"]);
-        std::fs::read(room.0.join(own).join("carried/Aa.Lem.oantt")).expect("a part")
+        step(&rom, own, &[top], handed, &["Aa"]);
+        std::fs::read(rom.0.join(own).join("carried/Aa.Lem.oantt")).expect("a part")
     });
     assert!(carried[0] == carried[1]);
 }
@@ -2027,7 +2027,7 @@ fn the_axioms_under_a_body_that_is_left_out_stand_in_one_order() {
 /// `Aa.M` reaches `Aa.P` by the row of that module's child. The plug-in finds `one` there, whether the child is made in this check or loaded.
 #[test]
 fn a_plugin_finds_a_module_by_a_row_of_its_child_made_or_loaded() {
-    let room = Room::new("row-of-a-child");
+    let rom = Rom::new("row-of-a-child");
     let run = |m: &str| {
         let aa = [
             ("Aa.Syn", ""),
@@ -2045,7 +2045,7 @@ fn a_plugin_finds_a_module_by_a_row_of_its_child_made_or_loaded() {
         ];
         let aa = Vec::from(aa.map(|(name, text)| (name, text.to_string())));
         step_as(
-            &room,
+            &rom,
             "Aa",
             &["Aa.P.A", "Aa.M"],
             vec![("Aa", aa)],
@@ -2065,7 +2065,7 @@ fn a_plugin_finds_a_module_by_a_row_of_its_child_made_or_loaded() {
 fn a_step_hands_on_what_it_would_from_nothing() {
     let covers =
         "pub Bb : record { X : record { u : Unit {0} } }\nBb = record { X = record { u = tt } }\n";
-    let run = |room: &Room, g: &str, low: &str| {
+    let run = |rom: &Rom, g: &str, low: &str| {
         let bb = [
             ("Bb.An.G", g),
             (
@@ -2077,13 +2077,13 @@ fn a_step_hands_on_what_it_would_from_nothing() {
         let low = format!("pub b : Unit {{0}}\nb = tt\n\npub c : Unit {{0}}\nc = {low}\n");
         let bb = Vec::from_iter(bb.map(|(name, text)| (name, text.to_string())));
         let handed = vec![("Aa", vec![("Aa.Low", low)]), ("Bb", bb)];
-        let c = step(room, "Bb", &["Bb.An"], handed, &[]);
-        let mut left = files(&room.0.join("Bb"));
+        let c = step(rom, "Bb", &["Bb.An"], handed, &[]);
+        let mut left = files(&rom.0.join("Bb"));
         left.retain(|(at, _)| at.starts_with("carried") || at.ends_with("Bb.X.oantt"));
         (c.accepted(), c.opened_for_nothing.len(), left, brief(&c))
     };
     for (g, low, idle) in [("", "tt", 0), (covers, "tt", 2), (covers, "nope", 2)] {
-        let (warm, cold) = (Room::new("hands-on-warm"), Room::new("hands-on-cold"));
+        let (warm, cold) = (Rom::new("hands-on-warm"), Rom::new("hands-on-cold"));
         run(&warm, "", "tt");
         let (warm, cold) = (run(&warm, g, low), run(&cold, g, low));
         assert_eq!((warm.0, warm.1, cold.0), (true, idle, true), "{}", warm.3);

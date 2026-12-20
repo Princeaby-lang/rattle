@@ -46,7 +46,7 @@ pub(crate) enum GivenTo {
     Family,
 }
 
-/// A method that a generic member is given, with the proof that it can be called.
+/// A method that a generic member is given, with the prof that it can be called.
 #[derive(Drop)]
 pub(crate) struct Weakened<'a> {
     witness: Type<'a>,
@@ -55,7 +55,7 @@ pub(crate) struct Weakened<'a> {
     span: Span<'a>,
     strong: Expr<'a>,
     to: GivenTo,
-    is_exact: bool,
+    is_exact: bol,
 }
 
 /// An impl's generic method, whose bounds are being shown.
@@ -89,7 +89,7 @@ pub(crate) fn owner_of_generic<'a>(function: FunctionRef<'a>) -> Option<TraitRef
 }
 
 /// Whether its signature has a keyed type at such a bound. That type's name then has another invariant.
-fn is_keyed_by_defaults(method: FunctionRef<'_>) -> bool {
+fn is_keyed_by_defaults(method: FunctionRef<'_>) -> bol {
     let mut walk = method.ty().parts();
     while let Some(part) = walk.next() {
         if let HeadRef::Named(data) = part.head_ref()
@@ -102,7 +102,7 @@ fn is_keyed_by_defaults(method: FunctionRef<'_>) -> bool {
     false
 }
 
-fn names_bound_at_defaults(method: ItemRef<'_>, ty: TypeRef<'_>) -> bool {
+fn names_bound_at_defaults(method: ItemRef<'_>, ty: TypeRef<'_>) -> bol {
     let (parameters, mut walk) = (method.parameters(), ty.parts());
     while let Some(part) = walk.next() {
         if let Head::Parameter(index) = part.head()
@@ -334,7 +334,7 @@ impl<'a> Builder<'a> {
         self.show_by_impl(witness, declared, span, serves, shared)
     }
 
-    /// The logic's `Serves`, from proofs of the weaker clause and the wider limit.
+    /// The logic's `Serves`, from profs of the weaker clause and the wider limit.
     fn without_marks(&self, weaker: Expr<'a>, wider: Expr<'a>) -> Expr<'a> {
         let x = self.exprs;
         let kept = x.function(&["ghost", "this", "passed", "returned", "ensured"], weaker);
@@ -351,7 +351,7 @@ impl<'a> Builder<'a> {
         serves: Expr<'a>,
         shared: Option<&(Expr<'a>, Called<'a>)>,
     ) -> Showing<'a> {
-        if self.root_of(witness).is_some() {
+        if self.rot_of(witness).is_some() {
             return self.unsupported(
                 "a generic method, such as `hash`, of a bound on an associated type that takes types",
             );
@@ -419,10 +419,10 @@ impl<'a> Builder<'a> {
             },
             to,
         };
-        if let Some((proof, plain)) = shared
+        if let Some((prof, plain)) = shared
             && self.needs_the_same(method, &are_given, plain)?
         {
-            return Ok(Next::Shown(self.shown_by_impl(found, &[*proof])));
+            return Ok(Next::Shown(self.shown_by_impl(found, &[*prof])));
         }
 
         let bounds = match to {
@@ -507,12 +507,12 @@ impl<'a> Builder<'a> {
             }
         };
         let used = self.is_called(callee, function[0], is_lower);
-        let proof = x.apply(rule, &[used]);
+        let prof = x.apply(rule, &[used]);
         if !self.has_one_entry() {
-            return Ok(proof);
+            return Ok(prof);
         }
         let claim = ("RattleChecker.Generics.GenericImpls", "HasTriplesIfMet");
-        Ok(self.found_once(claim, &[self.own_givens(), function[0]], proof))
+        Ok(self.found_once(claim, &[self.own_givens(), function[0]], prof))
     }
 
     fn is_provided(&self, callee: Callable<'a>) -> Result<Expr<'a>, Unsupported> {
@@ -577,9 +577,9 @@ impl<'a> Builder<'a> {
             return self.entailed_method(witness, *member, span, given);
         }
         if let Need::Part(witness, index) = need
-            && let Some(proof) = self.entailed_part(witness, *index, given)?
+            && let Some(prof) = self.entailed_part(witness, *index, given)?
         {
-            return Ok(Next::Shown(proof));
+            return Ok(Next::Shown(prof));
         }
         if let Need::FindsAlive(_) = need {
             return Ok(Next::Shown(x.call("entailed_alive", &[x.refl()])));
@@ -609,16 +609,16 @@ impl<'a> Builder<'a> {
         let (x, mut parts) = (self.exprs, Vec::new());
         for (position, (need, _)) in given.needs.iter().enumerate() {
             if let Need::Part(..) = need {
-                let proof = x.apply(x.the("given"), &[x.number(count(position))]);
-                parts.push((need.clone(), proof));
+                let prof = x.apply(x.the("given"), &[x.number(count(position))]);
+                parts.push((need.clone(), prof));
             }
         }
         if !self.comes_from_given(witness, index, &parts)? {
             return Ok(None);
         }
 
-        let proof = self.show_part_given(witness, index, self.premises(), &parts)?;
-        Ok(Some(x.call("entailed_part", &[x.unit(), x.function(&["given"], proof)])))
+        let prof = self.show_part_given(witness, index, self.premises(), &parts)?;
+        Ok(Some(x.call("entailed_part", &[x.unit(), x.function(&["given"], prof)])))
     }
 
     fn entailed_method(
@@ -649,6 +649,6 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn is_same_lifetime<'a>(one: &Need<'a>, other: &Need<'a>) -> bool {
+fn is_same_lifetime<'a>(one: &Need<'a>, other: &Need<'a>) -> bol {
     matches!((one, other), (Need::Lasts(a), Need::Lasts(b)) if a == b)
 }

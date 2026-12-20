@@ -40,7 +40,7 @@ from RattleLemmas.Options use MatchOption
 from RattleLemmas.Quantifiers use All, Any, Contains
 from RattleLemmas.Results use MatchResult
 from native.List use get_elem?, length, set
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use IsPrefix, List, [], foldl, map, ◌++◌, ◌∷◌
 from std.Logic use ◌↔◌, ◌≢◌, ◌⊎◌
 from std.Option use Option, none as None, some, some as Some
@@ -298,18 +298,18 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
     abbrev pub Tracks : (seen : List Ty) → Erasure → Type 0
     Tracks = TracksPlan (plan_of listing)
 
-mod _ (known : Known) (table : Table) (roots : List Ty) (old : Erasure) where
+mod _ (known : Known) (table : Table) (rots : List Ty) (old : Erasure) where
   -- The erasure goes on to these entries, for any plan that begins with what it has then seen.
   pub record Advances (new : Erasure) : Type 0 where
     pub at : (generics : Generics) (plan : Plan) (seen : List Ty)
-        → let then = foldl (visit known generics table) seen roots in
+        → let then = foldl (visit known generics table) seen rots in
           BeginsPlan known generics table plan then
           → TracksPlan known generics table plan seen old
           → TracksPlan known generics table plan then new
 
   pub record Stops (Other : Error → Type 0) (error : Error) : Type 0 where
     pub at : (generics : Generics) (plan : Plan) (seen : List Ty)
-        → let then = foldl (visit known generics table) seen roots in
+        → let then = foldl (visit known generics table) seen rots in
           BeginsPlan known generics table plan then
           → TracksPlan known generics table plan seen old
           → ExplainsTerms known generics table then error ⊎ Other error
@@ -318,20 +318,20 @@ abbrev pub VisitsOr :
     (Error → Type 0)
     → Known
     → Table
-    → (roots : List Ty) (old new : Erasure) → Result (Unit {0}) Error
+    → (rots : List Ty) (old new : Erasure) → Result (Unit {0}) Error
     → Type 0
-VisitsOr Other known table roots old new result =
-    MatchResult result (λ _. Advances known table roots old new) (Stops known table roots old Other)
+VisitsOr Other known table rots old new result =
+    MatchResult result (λ _. Advances known table rots old new) (Stops known table rots old Other)
 
 abbrev pub Visits :
-    Known → Table → (roots : List Ty) (old new : Erasure) → Result (Unit {0}) Error → Type 0
+    Known → Table → (rots : List Ty) (old new : Erasure) → Result (Unit {0}) Error → Type 0
 Visits = VisitsOr λ _. ⊥
 
 -- The same, from the start.
-abbrev pub Fills : Known → Generics → Table → (roots : List Ty) → Erasure → Type 0
-Fills known generics table roots it =
+abbrev pub Fills : Known → Generics → Table → (rots : List Ty) → Erasure → Type 0
+Fills known generics table rots it =
     (listing : Listing)
-    → let seen = foldl (visit known generics table) [] roots in
+    → let seen = foldl (visit known generics table) [] rots in
       ListsAll known generics table listing
       → Begins known generics table listing seen
       → Tracks known generics table listing seen it
@@ -419,7 +419,7 @@ ErasesLeaf known table ty old new result =
       → IsFresh known generics table plan seen ty old
       → Becomes known generics table plan seen ty new erased
 
-abbrev pub AddsIfReady : Known → Table → Ty → (old new : Erasure) → Result Bool Error → Type 0
+abbrev pub AddsIfReady : Known → Table → Ty → (old new : Erasure) → Result Bol Error → Type 0
 AddsIfReady known table ty old new result =
     MatchResult result
       (λ added. elim added [

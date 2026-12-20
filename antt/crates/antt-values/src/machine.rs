@@ -8,7 +8,7 @@ use crate::globals::{ConId, Globals};
 use crate::hash::Map;
 use crate::held::{Held, Span};
 use crate::limit::{Limit, Meter, limit};
-use crate::raw::{Cells, Room, commit, release};
+use crate::raw::{Cells, Rom, commit, release};
 use crate::reads::Reads;
 use crate::shape::Shapes;
 use crate::term::{Level, Levels, Pen, Terms, Tm};
@@ -17,7 +17,7 @@ use std::cell::{Cell, OnceCell};
 
 /// What is used beyond so many words is given back after the task.
 const USUAL: usize = 1 << 17;
-/// Lists keep room for so many entries.
+/// Lists keep rom for so many entries.
 pub(crate) const FEW: usize = 1 << 10;
 /// The binder of what a reading binds.
 pub(crate) const READ: u32 = u32::MAX;
@@ -46,7 +46,7 @@ const HASH: u64 = !0 << 32;
 /// Objects by their parts, in the first 2^`bits` rows.
 #[derive(Clone, Copy)]
 struct Table<'h> {
-    rows: Room<'h>,
+    rows: Rom<'h>,
     cells: &'h Cells,
     bits: u32,
     taken: usize,
@@ -94,7 +94,7 @@ impl Table<'_> {
     }
 
     #[inline(always)]
-    fn full(&self) -> bool {
+    fn full(&self) -> bol {
         self.taken >> (self.bits - 1) != 0
     }
 }
@@ -230,22 +230,22 @@ pub struct Machine<'h> {
     pub terms: &'h Terms,
     pub(crate) pen: Pen,
     pub meter: Meter,
-    heap: Room<'h>,
+    heap: Rom<'h>,
     top: usize,
-    stack: Room<'h>,
+    stack: Rom<'h>,
     memory: &'h Memory,
-    /// where heap and stack end for this task, and where the stack's room does
+    /// where heap and stack end for this task, and where the stack's rom does
     ends: [usize; 3],
     /// the words that the task holds outside the heap, and the most that it may hold in all
     beside: [u64; 2],
-    /// up to where the heap may grow with no look, and up to where its pages have been asked for
+    /// up to where the heap may grow with no lok, and up to where its pages have been asked for
     ready: usize,
     committed: usize,
     /// the words below have been given back
     given_back: usize,
     /// in units of `AHEAD` words: how much of the heap is free or has had its rent paid
     paid: usize,
-    forgotten: bool,
+    forgotten: bol,
     weighed: usize,
     /// how many times `AHEAD` words the heap had then
     weighed_at: usize,
@@ -261,7 +261,7 @@ pub struct Machine<'h> {
     young: Table<'h>,
     old: Table<'h>,
     met_again: usize,
-    /// where the heap stood when this generation began
+    /// where the heap stod when this generation began
     born: usize,
     kept: Table<'h>,
     next_atom: Atom,
@@ -282,7 +282,7 @@ pub struct Machine<'h> {
     /// the literals that some constructors were found to equal; of a text, its rest
     pub(crate) literals: Exact<1>,
     /// of cases, what their values tell of the argument that is forced (shape.rs)
-    pub(crate) loops: Exact<1>,
+    pub(crate) lops: Exact<1>,
     /// of cases that may be seen to force an argument when more is opened: one more than the bodies that were
     pub(crate) unread: Exact<1>,
     /// of definitions that came with no body: what this task has found, plus one
@@ -291,12 +291,12 @@ pub struct Machine<'h> {
     pub(crate) joined: Exact<1>,
     pub(crate) calls: Vec<Activation>,
     /// a call in the last place of a direct run moves its frame down to here
-    pub(crate) floor: usize,
-    /// where the stack stood when the innermost head form was asked for
+    pub(crate) flor: usize,
+    /// where the stack stod when the innermost head form was asked for
     pub(crate) base: usize,
     /// how many hypotheses are being carried out, one inside the other
     pub(crate) unrolling: u32,
-    /// where the heap stood when the outermost head form was asked for; 0 if none is
+    /// where the heap stod when the outermost head form was asked for; 0 if none is
     pub(crate) older: usize,
     openings_made: u32,
     pub(crate) again: Exact<2>,
@@ -319,32 +319,32 @@ pub struct Machine<'h> {
     pub(crate) lasting: Pen,
     /// the values and types of the context that lies on the checker's stack
     pub(crate) checked_in: [Val; 2],
-    /// closed terms too keep their calls folded when they are forced
-    pub keeps_folded: bool,
+    /// closed terms to keep their calls folded when they are forced
+    pub keeps_folded: bol,
     /// a comparison inside another counts for the nesting
-    pub comparisons_nest: bool,
+    pub comparisons_nest: bol,
     /// a let whose value is an atom is told from that value
-    pub names_atoms: bool,
+    pub names_atoms: bol,
     /// a blank that was given up, solved or not, and that `zonk` has met
     pub given_up_met: Option<crate::term::BlankId>,
     /// for a host that prints values: lines carry the names of their dimensions, and cofibrations how they were written
-    pub names_lines: bool,
+    pub names_lines: bol,
     /// if not: the names of the lines that were written
     pub(crate) written_lines: Map<u64, crate::term::Name>,
     /// no argument is forced before it is needed, so that what is stuck holds its arguments folded
-    pub lazily: bool,
+    pub lazily: bol,
     /// two elements of an empty type are compared as those of any other
-    pub reads_empty_types: bool,
+    pub reads_empty_types: bol,
     /// a stuck eliminator is written as it stands, also where it is all that a function's call has left
-    pub leaves_matches: bool,
+    pub leaves_matches: bol,
     /// Two values that are built alike are wanted as one word, so the table of objects forgets late.
-    pub by_identity: bool,
+    pub by_identity: bol,
     /// The table forgets late, as above, but variables are not shared.
-    pub forgets_late: bool,
+    pub forgets_late: bol,
     /// A program is run, which meets its values and calls again much later: the table forgets as late as it can.
-    pub computes_at_length: bool,
+    pub computes_at_length: bol,
     /// a lazy run that takes turns with a direct one is under way
-    pub(crate) by_turns: bool,
+    pub(crate) by_turns: bol,
     /// of the last refusal in a context of the elaborator's: the text, its depth, and what was compared
     pub refused: (crate::term::Tm, u32, [Val; 2]),
     pub(crate) refused_at: (u32, Val),
@@ -394,7 +394,7 @@ impl Begun {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Stack<'h>(Room<'h>);
+pub(crate) struct Stack<'h>(Rom<'h>);
 
 impl Stack<'_> {
     #[inline(always)]
@@ -405,7 +405,7 @@ impl Stack<'_> {
 
 /// The key of `heads`, and the mark there of what was kept.
 #[inline(always)]
-/// To so many rows at least, if there is room.
+/// To so many rows at least, if there is rom.
 pub(crate) fn lengthen<T: Clone>(rows: &mut Vec<T>, len: usize, free: T) {
     if rows
         .try_reserve_exact(len.saturating_sub(rows.len()))
@@ -429,13 +429,13 @@ fn mix(h: u64, w: u64) -> u64 {
 impl<'h> Machine<'h> {
     pub(crate) fn new(g: &'h Globals, memory: &'h Memory) -> Machine<'h> {
         let [young, old, kept] = memory.rows.each_ref().map(|rows| Table {
-            rows: rows.room(),
+            rows: rows.rom(),
             cells: rows,
             bits: FIRST,
             taken: 0,
             most: FIRST,
         });
-        let (heap, stack) = (memory.heap.room(), memory.stack.room());
+        let (heap, stack) = (memory.heap.rom(), memory.stack.rom());
         let words = heap.all().len();
         heap.at(words - 2).set(words as u64 - 2);
         Machine {
@@ -483,12 +483,12 @@ impl<'h> Machine<'h> {
             closed_values: Exact::new(),
             heads: Exact::new(),
             joined: Exact::new(),
-            loops: Exact::new(),
+            lops: Exact::new(),
             unread: Exact::new(),
             given: Exact::new(),
             literals: Exact::new(),
             calls: Vec::new(),
-            floor: 0,
+            flor: 0,
             base: 0,
             unrolling: 0,
             older: 0,
@@ -540,14 +540,14 @@ impl<'h> Machine<'h> {
         })
     }
 
-    /// The limits of the tasks to come: steps of the wire, bytes of values, and the floor of the thread's stack.
-    pub(crate) fn begin(&mut self, steps: u64, bytes: u64, floor: usize) {
-        self.meter.begin(steps, floor);
-        let (words, room) = (
+    /// The limits of the tasks to come: steps of the wire, bytes of values, and the flor of the thread's stack.
+    pub(crate) fn begin(&mut self, steps: u64, bytes: u64, flor: usize) {
+        self.meter.begin(steps, flor);
+        let (words, rom) = (
             (bytes / 8).min(1 << 40).min(usize::MAX as u64 / 4) as usize,
             self.stack.all().len() - 64,
         );
-        self.ends = [words, CONTEXT + words / 4, room.min(CONTEXT + words / 4)];
+        self.ends = [words, CONTEXT + words / 4, rom.min(CONTEXT + words / 4)];
         let free = steps.clamp(FREE, 1 << 40);
         (self.beside, self.weighed, self.written) = ([0, bytes / 8], 0, 0);
         self.paid = (free * 10 / AHEAD as u64).min(usize::MAX as u64) as usize;
@@ -556,9 +556,9 @@ impl<'h> Machine<'h> {
     }
 
     /// The limits of more work on what is there.
-    pub(crate) fn begin_again(&mut self, steps: u64, floor: usize) {
+    pub(crate) fn begin_again(&mut self, steps: u64, flor: usize) {
         assert!(self.blanks_made() == [0; 2] && self.pending.is_empty() && self.calls.is_empty());
-        self.meter.begin(steps, floor);
+        self.meter.begin(steps, flor);
         self.pen.price();
         self.price_terms_anew();
         (self.unrolled, self.last_kept, self.conv.trees) = ((0, 0), (0, 0), (0, 0));
@@ -580,7 +580,7 @@ impl<'h> Machine<'h> {
             Some(_) => {}
             None => limit(Limit::Bytes),
         }
-        self.heap_room(self.top);
+        self.heap_rom(self.top);
     }
 
     /// The same of what is about to be made: if it is much, the system is asked first.
@@ -601,7 +601,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// What its tables and terms have come to counts too.
+    /// What its tables and terms have come to counts to.
     #[cold]
     pub(crate) fn weigh(&mut self) {
         let rows = [&self.young, &self.old, &self.kept].map(|it| 1 << it.bits);
@@ -615,7 +615,7 @@ impl<'h> Machine<'h> {
         self.holds_beside(8 * more);
     }
 
-    /// What `work` makes is not weighed, and takes no room from what follows.
+    /// What `work` makes is not weighed, and takes no rom from what follows.
     pub(crate) fn unweighed<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> T {
         let (ends, top, due) = (self.ends, self.top, self.meter.weighs_at(u64::MAX));
         let at = std::mem::replace(&mut self.weighed_at, usize::MAX);
@@ -652,7 +652,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Whoever asks needs no value and no blank that has been made, and goes on with finished terms: if the values are
-    /// many, their pages are given back. Their places are not used again, and to look at one of them is a panic.
+    /// many, their pages are given back. Their places are not used again, and to lok at one of them is a panic.
     pub fn forget_values(&mut self) {
         if self.top > MANY_WORDS {
             let (top, sp, high) = (self.top, self.sp, self.high);
@@ -664,7 +664,7 @@ impl<'h> Machine<'h> {
         }
     }
 
-    pub fn has_forgotten(&self) -> bool {
+    pub fn has_forgotten(&self) -> bol {
         self.forgotten
     }
 
@@ -713,7 +713,7 @@ impl<'h> Machine<'h> {
         for table in [
             &mut self.heads,
             &mut self.joined,
-            &mut self.loops,
+            &mut self.lops,
             &mut self.unread,
             &mut self.literals,
         ] {
@@ -782,7 +782,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Of two dimensions: an end comes first, and a variable before those that are bound inside it.
-    pub(crate) fn comes_first(&self, r: Val, s: Val) -> bool {
+    pub(crate) fn comes_first(&self, r: Val, s: Val) -> bol {
         match [r, s].map(|it| self.as_opened(it.atom()?)) {
             [Some(r), Some(s)] => r < s,
             _ => r.payload() < s.payload(),
@@ -813,15 +813,15 @@ impl<'h> Machine<'h> {
     }
 
     #[inline(always)]
-    fn heap_room(&mut self, end: usize) {
+    fn heap_rom(&mut self, end: usize) {
         if end > self.ready {
-            self.more_room(end);
+            self.more_rom(end);
         }
     }
 
     #[cold]
-    fn more_room(&mut self, end: usize) {
-        // (this is entered at other places too, which go by what the worker has done before)
+    fn more_rom(&mut self, end: usize) {
+        // (this is entered at other places to, which go by what the worker has done before)
         if end / AHEAD > self.weighed_at {
             self.weighed_at = end / AHEAD;
             self.weigh();
@@ -998,7 +998,7 @@ impl<'h> Machine<'h> {
         let mut new = self.begin_object(tag, flags, most.unwrap_or(0));
         for p in parts {
             if most.is_none() {
-                self.heap_room(new.end + 1);
+                self.heap_rom(new.end + 1);
             }
             new.add(self, p);
         }
@@ -1024,12 +1024,12 @@ impl<'h> Machine<'h> {
         self.end_object(new, kind, tag, aux)
     }
 
-    /// With room for so many parts.
+    /// With rom for so many parts.
     #[inline(always)]
     pub(crate) fn begin_object(&mut self, tag: Tag, flags: u64, parts: usize) -> Begun {
         let cells = usize::from(tag >= Tag::Pi) + usize::from(matches!(tag, Tag::Call | Tag::Flex));
         let at = self.top + 2 + cells;
-        self.heap_room(at + parts);
+        self.heap_rom(at + parts);
         let (end, hash, youngest) = (at, 0, 0);
         Begun {
             at,
@@ -1055,10 +1055,10 @@ impl<'h> Machine<'h> {
     pub(crate) fn wide(&mut self, len: usize, mut limb: impl FnMut(usize) -> u64) -> Val {
         self.meter.tick(len as u64 / 4);
         if len >= Header::MAX_PARTS {
-            self.meter.too_wide()
+            self.meter.to_wide()
         }
         let at = self.top + 2;
-        self.heap_room(at + len);
+        self.heap_rom(at + len);
         let out = &self.heap.all()[at..at + len];
         out.iter().enumerate().for_each(|(k, w)| w.set(limb(k)));
         let out = &out[..out.iter().rposition(|w| w.get() != 0).map_or(0, |k| k + 1)];
@@ -1090,7 +1090,7 @@ impl<'h> Machine<'h> {
         let end = at + header.len();
         if header.len() >= 8 {
             if header.len() >= Header::MAX_PARTS - 1 {
-                self.meter.too_wide()
+                self.meter.to_wide()
             }
             self.meter.tick(header.len() as u64 / 8);
         }
@@ -1148,7 +1148,7 @@ impl<'h> Machine<'h> {
     #[inline(always)]
     fn find(&self, table: &Table, h: u64, header: Header, parts: Run) -> Result<usize, usize> {
         let mut row = (h >> (64 - table.bits)) as usize;
-        loop {
+        lop {
             let it = table.rows.at(row).get();
             if it == 0 {
                 return Err(row);
@@ -1216,9 +1216,9 @@ impl<'h> Machine<'h> {
         }
     }
 
-    /// What the object of these parts came to, if it is known. `dear`: only what was kept is looked for.
+    /// What the object of these parts came to, if it is known. `dear`: only what was kept is loked for.
     #[inline]
-    pub(crate) fn result_of(&mut self, kind: Kind, aux: u32, parts: Run, dear: bool) -> Val {
+    pub(crate) fn result_of(&mut self, kind: Kind, aux: u32, parts: Run, dear: bol) -> Val {
         let first = self
             .first_over(parts.iter().fold(0, |y, p| y.max(p.offset())))
             .get();
@@ -1239,7 +1239,7 @@ impl<'h> Machine<'h> {
     #[inline(always)]
     pub fn raw<const N: usize>(&mut self, values: [Val; N]) -> Run<'h> {
         let at = self.top;
-        self.heap_room(at + N);
+        self.heap_rom(at + N);
         values
             .iter()
             .enumerate()

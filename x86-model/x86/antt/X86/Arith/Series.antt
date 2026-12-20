@@ -10,11 +10,11 @@ use X86.Arith.Ieee.ExactResult.{invalid, ratio}
 use X86.Arith.Ieee.FloatValue.{finite, infinity}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Init.{
-  Bool, Int, Nat, Option, addInt, addNat, divNat, eqBool, eqNat, false, max, min, modNat, mulNat,
+  Bol, Int, Nat, Option, addInt, addNat, divNat, eqBol, eqNat, false, max, min, modNat, mulNat,
   none, some, subNat, true, if◌then◌else◌, ◌!=◌, ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌==◌, ◌^◌,
 }
 use X86.State.Mxcsr.{RoundMode}
-use X86.Std.Bool
+use X86.Std.Bol
 use X86.Std.Int
 use X86.Std.List
 use X86.Std.Nat
@@ -25,7 +25,7 @@ unfoldable pub unit : Nat
 unit = 2 ^ 160
 
 -- The series that starts at one and whose term `k + 1` is term `k` times `± x * p k / q k`.
-unfoldable pub sum : (negative : Bool) (x : Nat) (p q : Nat → Nat) → Nat
+unfoldable pub sum : (negative : Bol) (x : Nat) (p q : Nat → Nat) → Nat
 sum negative x p q =
     let step : Nat → Nat → Nat = λ k rest.
       let term = x * rest * p k / (unit * q k) in if negative then unit - term else unit + term in
@@ -76,12 +76,12 @@ fyl2xp1 _ _ = invalid
 unfoldable pub f2xm1 : FloatValue → ExactResult
 f2xm1 (finite s u) =
     if u == one
-    then ratio s one (1 + Bool.toNat s)
+    then ratio s one (1 + Bol.toNat s)
     else ratio s (u * ln2 * sum s (u * ln2 / one) (λ _. 1) λ k. k + 2) (unit * unit)
 f2xm1 _ = invalid
 
--- The angle of the point with coordinates `± x` and `± y`.
-unfoldable pub angle : (left below : Bool) (x y : Nat) → ExactResult
+-- The angle of the point with cordinates `± x` and `± y`.
+unfoldable pub angle : (left below : Bol) (x y : Nat) → ExactResult
 angle left below x y =
     let norm = max 1 (x * x + y * y) in
     let small = x * y * arctanOver (min x y) (max x y) in
@@ -112,7 +112,7 @@ sine turns x =
     else finite (flipped != (x <ᵇ q * rightAngle))
         (r * sum true square (λ _. 1) λ k. (2 * k + 2) * (2 * k + 3))
 
-unfoldable pub signed : (negative : Bool) (v : FloatValue) → FloatValue
+unfoldable pub signed : (negative : Bol) (v : FloatValue) → FloatValue
 signed negative v = if negative then Ieee.negate v else v
 
 unfoldable pub sin : FloatValue → ExactResult
@@ -131,7 +131,7 @@ tan _ = invalid
 
 -- Rounded to a full significand, `n` eighths are within `bound / 20` units of `x`, except where a
 -- small error crosses a power of two.
-unfoldable pub bounded : (mode : RoundMode) (negative : Bool) (bound x eighth n : Nat) → Bool
+unfoldable pub bounded : (mode : RoundMode) (negative : Bol) (bound x eighth n : Nat) → Bol
 bounded mode negative bound x eighth n =
     let grid = 2 ^ Ieee.excess Extended.format n 1 in
     let rounded = Extended.distance (Ieee.roundDiv mode negative n grid * grid * eighth) x in
@@ -139,7 +139,7 @@ bounded mode negative bound x eighth n =
 
 -- The quarter around `n` eighths is within `slack / 2 ^ 68` of `x`, relatively. If `x` fits a
 -- significand, the quarter touches it and is not above the `best` one.
-unfoldable pub close : (x eighth best n slack : Nat) → Bool
+unfoldable pub close : (x eighth best n slack : Nat) → Bol
 close x eighth best n slack =
     let gap = Extended.distance (n * eighth) x - eighth in
     if x % (8 * eighth) == 0 then gap == 0 && n ≤ᵇ best else 2 ^ 68 * gap <ᵇ slack * x
@@ -152,7 +152,7 @@ unfoldable pub near : (mode : RoundMode) (bound : Nat) (slack : Option Nat) (ste
 near mode bound slack step (ratio s a b) =
     let shift = 2 ^ (Nat.log2 b + 64) in
     let place = 2 ^ Ieee.excess Extended.format (a * shift) b in
-    let quarter = (4 * a * shift - Bool.toNat (Ieee.away s mode)) / (b * place) in
+    let quarter = (4 * a * shift - Bol.toNat (Ieee.away s mode)) / (b * place) in
     let n = 2 * Int.toNat (Int.ofNat quarter + step) + 1 in
     let x = 8 * a * shift in
     let tight = Option.all (close x (b * place) (2 * quarter + 1) n) slack in

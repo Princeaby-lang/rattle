@@ -3,7 +3,7 @@
 
 //! What a checking task sees of the session's admitted items (`docs/parallelism.md`, stage two).
 //!
-//! A task — one front-door check, or one item of a whole-file load — reads other items only
+//! A task — one front-dor check, or one item of a whole-file load — reads other items only
 //! through [`Items`]: the session's tables of write-once rows, each marked with who may read it. A two-phase load's
 //! items are written there as they are checked, on whatever thread checks them, under the mark of the load's [`Board`],
 //! and installed afterward, in file order (`Globals::finish_checking`). A walk over a data
@@ -37,7 +37,7 @@ pub(crate) struct Bound {
 impl Bound {
     /// Whether `item` is before this bound: prepared earlier in file order than the item whose
     /// bound this is (or, for the session's table lengths, already in the tables).
-    pub(crate) fn includes(self, item: ItemRef) -> bool {
+    pub(crate) fn includes(self, item: ItemRef) -> bol {
         match item {
             ItemRef::Def(d) => d.0 < self.defs,
             ItemRef::Data(x) => x.0 < self.datas,
@@ -150,7 +150,7 @@ impl Board {
         name: &str,
         bound: Bound,
         except: Option<DataId>,
-    ) -> bool {
+    ) -> bol {
         self.con_declarers
             .get(name)
             .is_some_and(|ds| ds.iter().any(|&d| d.0 < bound.datas && Some(d) != except))
@@ -264,7 +264,7 @@ impl<'g, T> Table<'g, T> {
         self.0.len() as usize
     }
 
-    pub fn is_empty(self) -> bool {
+    pub fn is_empty(self) -> bol {
         self.len() == 0
     }
 
@@ -324,13 +324,13 @@ pub struct Items<'g> {
     own_data: Option<&'g DataDecl>,
     /// For a printer of a refusal ([`Showing::of`]): the constructor names of the data declaration whose check was refused, with
     /// its id, also where its derived declaration was not in view yet. Read only by [`Items::con_name_shared`], so that the
-    /// refusal writes another declaration's `zero` as `X.zero` if this one declares a `zero` too, as the text at that point must.
+    /// refusal writes another declaration's `zero` as `X.zero` if this one declares a `zero` to, as the text at that point must.
     own_con_names: Option<(DataId, &'g [ConSig])>,
     bound: Bound,
     /// what is promised and hidden: the definition whose body is to be checked next, and those promised after it
     owing: &'g [ItemRef],
     /// lent to a printer ([`Showing`]), for which an item of the board that is not published yet is not in view
-    lent: bool,
+    lent: bol,
 }
 
 impl<'g> Items<'g> {
@@ -386,7 +386,7 @@ impl<'g> Items<'g> {
         if let Some(own) = refused.said.own.as_deref() {
             self.own_con_names = Some((own.id, &own.cons));
             self.own_data = own.decl.as_ref();
-            // (the id comes into bound with the declaration, as it did for the check. After a door it lies in bound
+            // (the id comes into bound with the declaration, as it did for the check. After a dor it lies in bound
             // already, spent, over an empty row)
             if own.decl.is_some() {
                 self.bound.datas = self.bound.datas.max(own.id.0 + 1);
@@ -472,7 +472,7 @@ impl Items<'_> {
     /// those were fixed when the load began, so the answer is the same whatever order items are
     /// checked in, and no unpublished cell is read. `false` for a constructor whose declaration
     /// is not in bound.
-    pub fn con_name_shared(&self, c: ConRef) -> bool {
+    pub fn con_name_shared(&self, c: ConRef) -> bol {
         let Some(decl) = self.data(c.data) else {
             return false;
         };
@@ -539,7 +539,7 @@ impl<'g> Showing<'g> {
 
 /// Everything a task reads: the term arena it works in (the session's, or a task's scratch over
 /// the shared arena), the items with the tables that they lie in, and the session's identity.
-/// The checks of `data.rs` and `record.rs` and the doors are written against this, so that they
+/// The checks of `data.rs` and `record.rs` and the dors are written against this, so that they
 /// run unchanged inside `Globals` (one item after another) and on a worker thread of a
 /// two-phase load (`Checking::worker`).
 #[derive(Clone, Copy)]

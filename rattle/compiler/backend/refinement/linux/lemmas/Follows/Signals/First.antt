@@ -15,23 +15,23 @@ from RattleFunction.Processor use Processor
 from RattleLanguage.Options use is_some
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Machine use Task, absent
-from RattleX86Process.Replies use IsLoose
-from RattleX86Words.Proofs.Bits use bit-or
+from RattleX86Process.Replies use IsLose
+from RattleX86Words.Profs.Bits use bit-or
 from X86.Base.Bits use ofNat, toNat
 use X86.Base.Table
 from X86.Init use eqBits, eqNat, ◌==◌
-from X86.Proofs.Basics use by_cases, or_true
+from X86.Profs.Basics use by_cases, or_true
 use X86.Std.List
 from X86User.Abi.Flags use has, isTaskId
 from X86User.Abi.Signal use SA_IMMUTABLE, SIGKILL, SIGPIPE, SIG_DFL, SIG_IGN, Signo
 from X86User.Linux.Execve.Loaded use
     Launch, Launch-actions, Launch-task, ProcessImage, ProcessImage-state
 from X86User.Linux.Signal.Pending use blockable, sigismember
-from X86User.Linux.State use Boot, KernelTask, KernelTask-new, ProcessState, Sigaction-initial
-from X86User.Proofs.Basics use forall_mem_cons, mem_singleton, of_find?
-from X86User.Proofs.Unfold use all as x86_user-specs-Proofs-Unfold-all
-from native.Bool use eqb
-from std.Bool use Bool, false, false≢true, true, ◌||◌
+from X86User.Linux.State use Bot, KernelTask, KernelTask-new, ProcessState, Sigaction-initial
+from X86User.Profs.Basics use forall_mem_cons, mem_singleton, of_find?
+from X86User.Profs.Unfold use all as x86_user-specs-Profs-Unfold-all
+from native.Bol use eqb
+from std.Bol use Bol, false, false≢true, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -45,32 +45,32 @@ is_first_seat : (slot : ℕ) (id : ThreadId) → first_seats slot ≡ some id �
 is_first_seat zero id found = (refl, some-injective 0 id found)
 is_first_seat (suc _) id never = absurd (none-ne-some id never)
 
-no_first_handler : (ignored : Bool)
+no_first_handler : (ignored : Bol)
     → (Sigaction-initial ignored).handler == SIG_DFL
         || (Sigaction-initial ignored).handler == SIG_IGN
       ≡ true
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 no_first_handler true = refl
 no_first_handler false = refl
 
 no_flags : has (ofNat 64 0) SA_IMMUTABLE ≡ false
-unfolding x86_user-specs-Proofs-Unfold-all
+unfolding x86_user-specs-Profs-Unfold-all
 no_flags = refl
 
-mod _ (loaded : ProcessImage) (boot : Boot) (launch : Launch) where
+mod _ (loaded : ProcessImage) (bot : Bot) (launch : Launch) where
   abbrev pub first_group : ProcessState
-  first_group = (ProcessImage-state loaded boot launch).current
+  first_group = (ProcessImage-state loaded bot launch).current
 
   pub first_is_plain : {limit : ℕ}
       → limit ≡ toNat launch.stackLimit
-      → IsLoose (ProcessImage-state loaded boot launch)
-      → IsPlain launch.seccomp limit (ProcessImage-state loaded boot launch)
+      → IsLose (ProcessImage-state loaded bot launch)
+      → IsPlain launch.seccomp limit (ProcessImage-state loaded bot launch)
   unfolding ProcessImage-state Launch-task
   first_is_plain same it = (refl, refl, refl, refl, refl, refl, λ _ _ passes. rw passes, sym same,
       refl, (it.gives_any_fd, it.may_refuse, it.forgets_ids, it.has_no_parent, it.has_valid_pid))
 
   abbrev main_task : KernelTask
-  main_task = Launch-task launch boot.settings loaded.pid loaded.altStackFlags
+  main_task = Launch-task launch bot.settings loaded.pid loaded.altStackFlags
 
   only_main : (slot : ℕ) (it : KernelTask)
       → listing first_group.tasks slot ≡ some it
@@ -109,7 +109,7 @@ mod _ (loaded : ProcessImage) (boot : Boot) (launch : Launch) where
     is_killable = λ it. it;
     was_sent = λ never. never;
     orders_once = List.Pairwise.nil;
-    is_single = λ _ _ is_main _ is_too. grind_qf only (is_main, is_too);
+    is_single = λ _ _ is_main _ is_to. grind_qf only (is_main, is_to);
     pipe_can_change = no_flags;
     has_no_handler =
         λ is_panic. no_first_handler (sigismember (blockable launch.ignored) (trap_signo is_panic));

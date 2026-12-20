@@ -92,9 +92,9 @@ fn differs(
             taken.push(n.clone());
         }
         printer.collect_fixed_names(t, &mut taken);
-        let floor = taken.len();
-        let kernels = printer.term_under(&mut taken, floor, t);
-        let copy = copier.term_under(&mut taken, floor, &[], NOTHING_WRITTEN, t);
+        let flor = taken.len();
+        let kernels = printer.term_under(&mut taken, flor, t);
+        let copy = copier.term_under(&mut taken, flor, &[], NOTHING_WRITTEN, t);
         forms.extend(copy.nodes().map(|n| {
             let shown = format!("{n:?}");
             shown
@@ -140,7 +140,7 @@ fn differs(
         if let Some(bytes) = cap {
             asked = asked.with_output_cap(bytes);
         }
-        let shown = asked.term_under(&mut taken, floor, &[], NOTHING_WRITTEN, t);
+        let shown = asked.term_under(&mut taken, flor, &[], NOTHING_WRITTEN, t);
         if *shown.plain() != copy {
             return Some(format!(
                 "cap {cap:?}: the plain copy beside a term that shows calls is not the copy that shows none"
@@ -155,7 +155,7 @@ fn differs(
             }
         }
         let (again, referents) =
-            copier.term_under_with_referents(&mut taken, floor, &[], NOTHING_WRITTEN, t);
+            copier.term_under_with_referents(&mut taken, flor, &[], NOTHING_WRITTEN, t);
         if again != copy {
             return Some(format!(
                 "cap {cap:?}: another copy when referents are asked for"
@@ -172,7 +172,7 @@ fn differs(
             let its_name = match referent {
                 // (these terms are closed, so each variable is one that the term binds: all that is held of it is
                 // that its position is past the caller's names)
-                Referent::Variable(position) => (position >= floor)
+                Referent::Variable(position) => (position >= flor)
                     .then(|| name_of(copy.node(id)))
                     .flatten(),
                 Referent::Def(d) => g.def(d).map(|d| &*d.name),
@@ -232,7 +232,7 @@ fn spelled(node: &show::Node, write: Option<NameWriter>) -> Option<String> {
 fn names_misplaced(
     copy: &show::Term,
     write: Option<(NameWriter, NameWriter)>,
-    whole: bool,
+    whole: bol,
     text: &str,
 ) -> Option<String> {
     let (noting, noted) = layout_noting_names(
@@ -258,10 +258,10 @@ fn names_misplaced(
 
 #[test]
 fn every_definition_of_the_core_fixtures_prints_alike() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
+    let rot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures");
     let mut texts = Vec::new();
     for dir in ["accept", "reject", "native"] {
-        core_texts(&root.join(dir), &mut texts);
+        core_texts(&rot.join(dir), &mut texts);
     }
     assert!(texts.len() > 1_000, "{} core texts", texts.len());
     let (mut terms, mut wrong) = (0, Vec::new());
@@ -285,8 +285,8 @@ fn every_definition_of_the_core_fixtures_prints_alike() {
     assert!(terms > 5_000, "{terms} terms");
     let read = CALLS_READ.load(std::sync::atomic::Ordering::Relaxed);
     assert!(read > 1_000, "a call was read in {read} copies only");
-    // (the forms that no text can state are in the test below; a native literal is met by neither, nor is the mark for one that is too long to be written:
-    // cli_native_flag's a_numeral_too_long_for_its_display_is_shown_as_a_mark; a sibling only by
+    // (the forms that no text can state are in the test below; a native literal is met by neither, nor is the mark for one that is to long to be written:
+    // cli_native_flag's a_numeral_to_long_for_its_display_is_shown_as_a_mark; a sibling only by
     // a copier that is told of a `mod _` block: a_copy_at_home_holds_whole_names_and_its_layout_writes_the_modules_own_short,
     // an implicit argument only by one that is told the telescopes: a_copier_that_knows_the_implicit_positions_marks_them,
     // an implicit binder only by a copy that is told that it is a signature's: a_copy_of_a_signature_marks_its_implicit_binders,
@@ -307,7 +307,7 @@ fn every_definition_of_the_core_fixtures_prints_alike() {
             "Implicit",
             "Sibling",
             "Lit",
-            "TooLong",
+            "ToLong",
             "Uncopied"
         ]
     );
@@ -335,7 +335,7 @@ fn the_forms_that_no_text_can_state_print_alike() {
     ];
     let mut forms = std::collections::BTreeSet::new();
     for t in built {
-        // (under an application too, for the parentheses)
+        // (under an application to, for the parentheses)
         for t in [t, ts.add(Tm::App(t, t))] {
             assert_eq!(differs(&s, &[], t, &mut forms), None);
         }
@@ -445,7 +445,7 @@ fn successors_on_something_else_are_written_out_however_many() {
     );
     let text = shown(&s, successors(&s, suc, 3, x), None);
     assert_eq!(text.matches("s (").count(), 2, "{text}");
-    // (by a loop: a recursion this deep would end the thread)
+    // (by a lop: a recursion this deep would end the thread)
     let deep = successors(&s, suc, 1_000_000, x);
     let copier = Copier::of(s.globals(), antt_terms::StackBudget::UNLIMITED);
     let (copy, referents) =
@@ -519,12 +519,12 @@ fn a_zero_whose_name_is_empty_does_not_cut_the_copy_short() {
     assert_eq!(differs(&s, &[], t, &mut Default::default()), None);
 }
 
-/// An operator one of whose places takes a face's proof has fewer written arguments than places, since a proof is not written,
-/// and stays prefix. So it does under every cap: a capped copy may hold a cut where the proof stood, and then
+/// An operator one of whose places takes a face's prof has fewer written arguments than places, since a prof is not written,
+/// and stays prefix. So it does under every cap: a capped copy may hold a cut where the prof stod, and then
 /// the argument counts as written both for the operator form and for the layout. (It once counted for the one alone, and the
 /// layout ran out of arguments.)
 #[test]
-fn an_operator_with_a_proof_at_a_place_is_laid_out_under_every_cap() {
+fn an_operator_with_a_prof_at_a_place_is_laid_out_under_every_cap() {
     use antt_terms::syntax::Tm;
     use antt_text::show::{Home, Syntax, layout_as};
     let mut s = core_session(antt_terms::StackBudget::UNLIMITED);
@@ -768,7 +768,7 @@ fn a_copier_that_knows_the_implicit_positions_marks_them() {
         shown(&as_checked, checked_last)[0],
         "f {B = T} x y (λ z. z)"
     );
-    // a λ at the position that determines `A`: the variable after it is asked only if its position is recorded too
+    // a λ at the position that determines `A`: the variable after it is asked only if its position is recorded to
     let checked_first = call([var(0), var(1), id, var(3), var(4)]);
     assert_eq!(
         shown(&as_checked, checked_first)[0],
@@ -815,7 +815,7 @@ fn a_copier_that_knows_the_implicit_positions_marks_them() {
     };
     assert_eq!(surface(&of_h(&[]), call_h), "h {z = x} y");
     assert_eq!(surface(&of_h(&[1]), call_h), "h y");
-    // An argument that is left out takes none of a capped copy's room, however large it is. One that is larger than the cap is not copied: whoever
+    // An argument that is left out takes none of a capped copy's rom, however large it is. One that is larger than the cap is not copied: whoever
     // has the term written in full finds the text cut there.
     let arrows = (0..40).fold(var(0), |t, _| ts.add(Tm::Pi(ts.name("_"), var(0), t)));
     let long = call([arrows, var(1), var(2), var(3), var(4)]);
@@ -838,16 +838,16 @@ fn a_copier_that_knows_the_implicit_positions_marks_them() {
         in_full.starts_with("f {A = ") && in_full.ends_with(antt_text::print::CUT_MARKER),
         "{in_full}"
     );
-    // (one that has room among what is left out is copied)
-    let roomy = copier(&[2], &[3]).with_output_cap(200);
-    let copied = roomy.term_of_a_context(&scope, &[true; 5], &[], long);
+    // (one that has rom among what is left out is copied)
+    let romy = copier(&[2], &[3]).with_output_cap(200);
+    let copied = romy.term_of_a_context(&scope, &[true; 5], &[], long);
     assert_eq!(layout_as(Syntax::Surface, &copied, None, None), "f x y g");
     assert!(
         !copied
             .nodes()
             .any(|node| matches!(node, show::Node::Uncopied))
     );
-    // (A name is weighed as one node, and what it is unfolded to may have any number: the copy's own nodes are counted, and it stops where they use the room up.)
+    // (A name is weighed as one node, and what it is unfolded to may have any number: the copy's own nodes are counted, and it stops where they use the rom up.)
     let name = ts.add(Tm::Def(h, ts.level_args(&[])));
     let holds_it = ts.add(Tm::Pi(ts.name("_"), var(0), name));
     let named = call([holds_it, var(1), var(2), var(3), var(4)]);
@@ -952,14 +952,14 @@ fn a_copy_at_home_holds_whole_names_and_its_layout_writes_the_modules_own_short(
     assert_eq!(text, "λ f'. f lib.M.S.g lib.N.f f'");
     assert!(term.nodes().any(|n| name_of(n) == Some("lib.M.f")));
     assert_eq!(term.home(), &home);
-    // (with no module beneath it, what lies under `lib.M.S.` is the module's own too)
+    // (with no module beneath it, what lies under `lib.M.S.` is the module's own to)
     let alone = Home {
         prefix: "lib.M.".into(),
         beneath: Vec::new(),
         ..Default::default()
     };
     assert_eq!(at(&alone).0, "λ f'. f S.g lib.N.f f'");
-    // (An item of another module that the module's header brings is written by its own name too, and the
+    // (An item of another module that the module's header brings is written by its own name to, and the
     // copy still holds it whole. Under a variable that was let keep the spelling, or a `where`-bound function, it is whole.)
     let brings = Home {
         ways: antt_text::show::Ways::new(vec![antt_text::show::Start {
@@ -1093,9 +1093,9 @@ fn a_copy_at_home_holds_whole_names_and_its_layout_writes_the_modules_own_short(
         shown(&inside(&Home::default()), &[n, m], at(var(0))),
         "lib.M.f@1 m"
     );
-    // (the copy holds the whole application too)
+    // (the copy holds the whole application to)
     let copy = inside(&home).term(&[n], at(var(0)));
-    let show::Node::Sibling(written, whole) = copy.node(copy.root()) else {
+    let show::Node::Sibling(written, whole) = copy.node(copy.rot()) else {
         panic!("a sibling")
     };
     assert!(matches!(copy.node(*written), show::Node::Def(..)));
@@ -1131,7 +1131,7 @@ fn a_label_underscore_that_is_meant_is_laid_out_by_the_syntax() {
     s.load("t : Type 1\nt = {_ : Type 0; z : _}\n")
         .expect("read");
     let g = s.globals();
-    let t = g.lookup("t").expect("t");
+    let t = g.lokup("t").expect("t");
     let body = (g.def(t).expect("admitted").body.term()).expect("a body");
     let copier = Copier::of(g, antt_terms::StackBudget::UNLIMITED);
     let copy = copier.term_under(&mut Names::default(), 0, &[], NOTHING_WRITTEN, body);
@@ -1146,7 +1146,7 @@ fn a_label_underscore_that_is_meant_is_laid_out_by_the_syntax() {
 #[test]
 fn a_record_type_that_is_no_product_is_laid_out_as_the_surface_language_writes_it() {
     let laid_out = |g: &antt_terms::Globals, name: &str| {
-        let t = g.lookup(name).expect("t");
+        let t = g.lokup(name).expect("t");
         let body = (g.def(t).expect("admitted").body.term()).expect("a body");
         let copier = Copier::of(g, antt_terms::StackBudget::UNLIMITED);
         let copy = copier.term_under(&mut Names::default(), 0, &[], NOTHING_WRITTEN, body);

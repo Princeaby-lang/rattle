@@ -23,7 +23,7 @@ def CfcmovOperands.skipped : CfcmovOperands size → Sem Unit
   | .toMem _ _ => pure ()
   | .select dst other _ => do writeGprZx dst (← readGpr size other)
 
-/-- The linear address must be aligned. SDM 2 MOVDIR64B names the offset, which may fault too. -/
+/-- The linear address must be aligned. SDM 2 MOVDIR64B names the offset, which may fault to. -/
 def requireLine (a : Address) : Sem Unit := do
   requireAligned a 64
   whenShownIf .movdir64bOffsetAligned ((← effectiveAddress a).toNat % 64 != 0) (misalignedGp a 64)

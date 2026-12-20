@@ -11,7 +11,7 @@ ghost { from Rattle.mir.specs.Bodies use body_of, statement_of };
 ghost { from Rattle.mir_optimizer.specs.Traversal.Bodies.Typing use IsTyped, StaysTyped };
 ghost { from Rattle.mir_optimizer.specs.Control.Blocks use IsInnermost };
 ghost { from Rattle.mir_optimizer.specs.Control.Cursors use Follows };
-ghost { from Rattle.mir_optimizer.specs.Control.Leaving use any_exit, in_loop };
+ghost { from Rattle.mir_optimizer.specs.Control.Leaving use any_exit, in_lop };
 ghost {
   from Rattle.mir_optimizer.specs.Control.Points use
     HasArms, HasTest, IsInside, IsTested, Knows, arms_of, count_of
@@ -65,12 +65,12 @@ use tasks::{Compound, Frame, Later, Outlined, Split, Task};
 /// address that it reads through.
 pub fn control(
     body: Body<'_>,
-    threads: bool,
+    threads: bol,
     result: Ty,
     local_count: u32,
     out: &mut Writer,
-    has_lent: &mut bool,
-) -> bool
+    has_lent: &mut bol,
+) -> bol
     requires scoped { IsScoped local_count (body_of body) }
     requires tame { IsTame 0 (body_of body) }
     ensures rearranges { Wrote out.old out.new λ new. Rearranges new (body_of body) }
@@ -104,10 +104,10 @@ pub fn control(
 struct Control<'b> {
     points: Points<'b>,
     blocks: Blocks,
-    has_changed: bool,
-    has_lent: bool,
+    has_changed: bol,
+    has_lent: bol,
     /// Of the function's result.
-    is_narrow: bool,
+    is_narrow: bol,
     survey: lent::Survey<'b>,
 }
 
@@ -117,7 +117,7 @@ struct Writing<'x, 'b> {
     out: &'x mut Writer,
 }
 
-type Next<'b> = Step<Task<'b>, Frame<'b>, bool>;
+type Next<'b> = Step<Task<'b>, Frame<'b>, bol>;
 
 impl<'x, 'b> Machine<Task<'b>> for Writing<'x, 'b> {
     ghost { from Rattle.mir_optimizer.specs.Control.Tasks use pieces };
@@ -126,7 +126,7 @@ impl<'x, 'b> Machine<Task<'b>> for Writing<'x, 'b> {
 
     type Frame = Frame<'b>;
 
-    type Value = bool;
+    type Value = bol;
 
     ghost contract = {
         borrowed {Names = _ × _}
@@ -141,7 +141,7 @@ impl<'x, 'b> Machine<Task<'b>> for Writing<'x, 'b> {
     }
 
     #[inline(always)]
-    fn resume(&mut self, frame: Frame<'b>, value: bool) -> Next<'b> {
+    fn resume(&mut self, frame: Frame<'b>, value: bol) -> Next<'b> {
         self.control.resume(frame, value, self.out)
     }
 }
@@ -149,7 +149,7 @@ impl<'x, 'b> Machine<Task<'b>> for Writing<'x, 'b> {
 // In these methods, output that runs off its end gets to `fall`. The value of a task says whether
 // it can.
 impl<'b> Control<'b> {
-    fn write(&mut self, at: Cursor<'b>, around: Around, fall: PointId, out: &mut Writer) -> bool
+    fn write(&mut self, at: Cursor<'b>, around: Around, fall: PointId, out: &mut Writer) -> bol
         requires { Pre (self.old, out.old) (Task.Body at around fall) }
         ensures {
             Post (self.old, out.old) (Task.Body at around fall) (self.new, out.new) result
@@ -182,7 +182,7 @@ impl<'b> Control<'b> {
     }
 
     #[inline(always)]
-    fn resume(&mut self, frame: Frame<'b>, goes_on: bool, out: &mut Writer) -> Next<'b>
+    fn resume(&mut self, frame: Frame<'b>, goes_on: bol, out: &mut Writer) -> Next<'b>
         requires { Resumes (self.old, out.old) frame goes_on }
         ensures {
             Ends pieces (After (self.old, out.old) frame goes_on) (self.new, out.new) result
@@ -195,9 +195,9 @@ impl<'b> Control<'b> {
                 Step::Done(false)
             },
             Frame::Block(id, outer) => Step::Done(self.close_block(id, goes_on, outer, out)),
-            Frame::Loop(top, outer) => {
+            Frame::Lop(top, outer) => {
                 self.blocks.close(top);
-                out.close_loop(outer);
+                out.close_lop(outer);
                 Step::Done(false)
             }
             Frame::Storage(pointer, ty, outer) => {
@@ -236,7 +236,7 @@ impl<'b> Control<'b> {
             Does (self.old, out.old) (Task.Body at around fall) (self.new, out.new) result
         }
     {
-        'statements: loop {
+        'statements: lop {
             let from = at.body.clone();
             let Some((kind, shapes)) = copy_plain(&mut at, out) else {
                 return self.go_to(around.next, around.storages, fall, out);
@@ -377,7 +377,7 @@ impl<'b> Control<'b> {
                 fall,
                 out,
             ),
-            Statement::Loop(body) => self.repeat(
+            Statement::Lop(body) => self.repeat(
                 Cursor::new(body.clone(), inside),
                 around,
                 fall,
@@ -455,12 +455,12 @@ impl<'b> Control<'b> {
         out: &mut Writer,
     ) -> Next<'b>
         requires inside { IsInside self.old.points around }
-        requires ways { Charts self.old λ chart. Follows (in_loop (way chart around)) inner }
+        requires ways { Charts self.old λ chart. Follows (in_lop (way chart around)) inner }
         ensures {
             WritesStatement
               (self.old, out.old)
               around
-              (Syntax.loop (body_of inner.body))
+              (Syntax.lop (body_of inner.body))
               fall
               (self.new, out.new)
               result
@@ -474,7 +474,7 @@ impl<'b> Control<'b> {
             scope,
             ..around
         };
-        Step::Call(Task::Body(inner, turn, top), Frame::Loop(top, outer))
+        Step::Call(Task::Body(inner, turn, top), Frame::Lop(top, outer))
     }
 
     #[inline(always)]
@@ -583,7 +583,7 @@ impl<'b> Control<'b> {
         rest: Cursor<'b>,
         around: Around,
         fall: PointId,
-        is_lent: bool,
+        is_lent: bol,
         out: &mut Writer,
     ) -> Next<'b>
         requires inside { IsInside self.old.points around }
@@ -694,7 +694,7 @@ impl<'b> Control<'b> {
               result
         }
     {
-        'assignments: loop {
+        'assignments: lop {
             let (statement, shapes) = at.take();
             if !points::is_assignment(&statement) {
                 let inner = Around {
@@ -718,7 +718,7 @@ impl<'b> Control<'b> {
     }
 
     /// Says whether the block's end can be reached.
-    fn close_block(&mut self, id: PointId, goes_on: bool, outer: BodyBuf, out: &mut Writer) -> bool
+    fn close_block(&mut self, id: PointId, goes_on: bol, outer: BodyBuf, out: &mut Writer) -> bol
         requires { IsInnermost self.old.blocks id }
         ensures emits {
             ClosesBlock
@@ -733,7 +733,7 @@ impl<'b> Control<'b> {
         self.blocks.close(id) | goes_on
     }
 
-    fn can_jump_to(&self, id: PointId) -> bool
+    fn can_jump_to(&self, id: PointId) -> bol
         requires { id < count_of self.now.points }
         ensures { TellsJump self.now id result }
     {

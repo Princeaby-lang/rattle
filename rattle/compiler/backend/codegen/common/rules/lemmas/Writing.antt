@@ -28,7 +28,7 @@ from Rattle.o3_tracking.specs.Homes use
     nowhere, seen, uses
 from Rattle.o3_tracking.specs.Known use
     HasKept, HasLocals, IsSettled, IsSpare, IsUnshared, KeepsBlocks, KeepsSpots, KeepsTheirBytes,
-    Known, LiesIn, Run, Scope, Shows, ShowsLoan, base, is_home_of, is_read_at, is_spot_of, room_of,
+    Known, LiesIn, Run, Scope, Shows, ShowsLoan, base, is_home_of, is_read_at, is_spot_of, rom_of,
     size_of, this, types, with_value
 from Rattle.o3_tracking.specs.Shared.Loans use AreApartFrom, Loan, Source, buffer, caller, memory
 from Rattle.o3_tracking.specs.Statements use IsLater
@@ -36,20 +36,20 @@ from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Convention use padded
 from RattleDenotation.Context use has_type
 from RattleFunction.Agreement use IsWellFormed, has_byte, is_private, is_visible, own_part
-from RattleFunction.Proofs.Blocks use any_found, by_test
-from RattleFunction.Proofs.Frame use Grows, byte_is_in_range, grows_reflexive, or_else, own_at
+from RattleFunction.Profs.Blocks use any_found, by_test
+from RattleFunction.Profs.Frame use Grows, byte_is_in_range, grows_reflexive, or_else, own_at
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use any
 from RattleLanguage.Syntax use Local, Ty
 from RattleLanguage.Value use BlockId, Value
 from RattleMemory.Memory use Block
-from RattleTables.Proofs.View use same_view
+from RattleTables.Profs.View use same_view
 from RattleTables.Table use IsIn
 from RattleTables.View use Extends
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -146,7 +146,7 @@ mod _ (it : Run) (scope : Scope) where
         → is_home_of it local address ≡ true
         → ¬ (IsScratch it scope address)
     home_is_not_scratch (in_area offset) local address is_it is_home scratch =
-        let inside : in_range (range (base it + offset) (room_of it local)) address ≡ true =
+        let inside : in_range (range (base it + offset) (rom_of it local)) address ≡ true =
           rw is_it at is_home in
         grind_qf only (inside, scratch, settled.homes_are_taken local offset is_it)
     home_is_not_scratch (at_register register offset) local address is_it is_home scratch =
@@ -252,7 +252,7 @@ mod _ (it : Run) (scope : Scope) where
     }
 
     mod _ {regs new_regs : Regs} {bytes new : Bytes} (shows : Shows it known now regs bytes) where
-      mod _ (register_may : ℕ → Bool) (AddressMay : ℕ → Type 0) where
+      mod _ (register_may : ℕ → Bol) (AddressMay : ℕ → Type 0) where
         pub agrees_after :
             ((address : ℕ) → AddressMay address → IsOwn (this it) now address)
             → Changes it scope register_may AddressMay regs bytes new_regs new
@@ -468,7 +468,7 @@ mod _ (it : Run) (scope : Scope) where
           record { slots = λ _. inl refl; frames = refl; memory = grows; tables = tables })
 
     -- After a call or a synchronization.
-    mod _ (may_change : ℕ → Bool) {later : MirState} {bytes new : Bytes}
+    mod _ (may_change : ℕ → Bol) {later : MirState} {bytes new : Bytes}
         (passed : Passed (this it) known.slots may_change now bytes later new) where
       pub settled_after_call :
           KeepsBlocks it known now later

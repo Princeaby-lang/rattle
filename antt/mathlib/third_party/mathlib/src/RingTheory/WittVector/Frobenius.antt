@@ -55,7 +55,7 @@ use mathlib.Core.Data.Function.Injective
 from mathlib.Data.ENat.Basic use ENat-preorder
 from mathlib.Data.ENat.Defs use ENat-coded, ENat-has_nat_cast
 from mathlib.Data.Int.Cast.Lemmas use eq-int_cast
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 from mathlib.Data.Nat.Prime.Defs use Nat-Prime-one_lt'
 use mathlib.Data.Rat.Lemmas.Rat
 from mathlib.Data.ZMod.Defs use ZMod
@@ -136,13 +136,13 @@ mod Nat where
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast-eq-zero
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul, cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose-zero_right
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose-zero_right
   pub from mathlib.Data.Nat.Init.Nat use strong_induction_on
   pub from mathlib.Data.Nat.Prime.Defs.Nat use Primeᵖ
   unfoldable pub from mathlib.Base.Nat.Nat use pow, pred, shift_left, shift_right, sub
 
   pub mod Prime where
-    pub from mathlib.Data.Nat.Multiplicity.Nat.Prime use emultiplicity-choose-Prime-pow
+    pub from mathlib.Data.Nat.Multiplicity.Nat.Prime use emultiplicity-chose-Prime-pow
     pub from mathlib.Data.Nat.Prime.Defs.Nat.Prime use ne-zero, one-lt
 
   pub mod Subtype where
@@ -175,7 +175,7 @@ mod ZMod where
   pub from mathlib.Data.ZMod.Basic.ZMod use nat_cast_self
   pub from mathlib.FieldTheory.Finite.Basic.ZMod use pow-card
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.CharP.Lemmas use frobenius
   pub from mathlib.FieldTheory.Perfect use frobenius_equiv
 
@@ -216,7 +216,7 @@ pub mod WittVector where
             * ih i.val (Fin.is_lt' i) ^ (j + 1)
             * MvPolynomial.C· (
                 ↑ℤ (
-                  Nat.choose (p ^ (a - i.val)) (j + 1)
+                  Nat.chose (p ^ (a - i.val)) (j + 1)
                   / p ^ (a - i.val - multiplicity p (j + 1))
                   * p ^ (j - multiplicity p (j + 1)))))
         n
@@ -229,7 +229,7 @@ pub mod WittVector where
             * frobenius_poly_aux p i ^ (j + 1)
             * MvPolynomial.C· (
                 ↑ℤ (
-                  Nat.choose (p ^ (n - i)) (j + 1)
+                  Nat.chose (p ^ (n - i)) (j + 1)
                   / p ^ (n - i - multiplicity p (j + 1))
                   * p ^ (j - multiplicity p (j + 1))))
   unfolding frobenius_poly_aux
@@ -241,15 +241,15 @@ pub mod WittVector where
   frobenius_poly p n = MvPolynomial.X n ^ p + MvPolynomial.C· (↑ℤ p) * frobenius_poly_aux p n
 
   mod _ (p : ℕ) ⦃hp : Fact (Nat.Primeᵖ p)⦄ where
-    -- A key divisibility fact for the proof of `WittVector.map-frobenius_poly`.
+    -- A key divisibility fact for the prof of `WittVector.map-frobenius_poly`.
     pub map-frobenius_poly-key₁ :
-        (n j : ℕ) (hj : j < p ^ n) → p ^ (n - multiplicity p (j + 1)) ∣ Nat.choose (p ^ n) (j + 1)
+        (n j : ℕ) (hj : j < p ^ n) → p ^ (n - multiplicity p (j + 1)) ∣ Nat.chose (p ^ n) (j + 1)
     map-frobenius_poly-key₁ n j hj = pow-dvd_of_le-emultiplicity {a = p} (
         rw
-          (Nat.Prime.emultiplicity-choose-Prime-pow Fact.out (omega nat_arith) (Nat.succ-ne-zero j))
+          (Nat.Prime.emultiplicity-chose-Prime-pow Fact.out (omega nat_arith) (Nat.succ-ne-zero j))
           (le_refl _))
 
-    -- A key numerical identity needed for the proof of `WittVector.map-frobenius_poly`.
+    -- A key numerical identity needed for the prof of `WittVector.map-frobenius_poly`.
     pub map-frobenius_poly-key₂ : {n i j : ℕ} (hi : i ≤ n) (hj : j < p ^ (n - i))
         → j - multiplicity p (j + 1) + n ≡ i + j + (n - i - multiplicity p (j + 1))
     unfolding ◌<ᵖ◌ ◌≤ᵖ◌
@@ -305,13 +305,13 @@ pub mod WittVector where
         w k = ⟦ MvPolynomial.bind₁ g ⟧ (x_in_terms_of_w p ℚ ⦃invp = invertible_of_pos p⦄ k)
 
         N : ℕ → ℕ → ℕ
-        N d j = Nat.choose (p ^ d) (j + 1) / p ^ (d - v j) * p ^ (j - v j)
+        N d j = Nat.chose (p ^ d) (j + 1) / p ^ (d - v j) * p ^ (j - v j)
 
         Xp : ℕ → ℕ → MvPolynomial ℕ ℚ
         Xp i e = (Xq i ^ p) ^ e
 
         T : ℕ → ℕ → ℕ → MvPolynomial ℕ ℚ
-        T i d j = (c q * A i) ^ (j + 1) * Xp i (p ^ d - (j + 1)) * ℕ↑ (Nat.choose (p ^ d) (j + 1))
+        T i d j = (c q * A i) ^ (j + 1) * Xp i (p ^ d - (j + 1)) * ℕ↑ (Nat.chose (p ^ d) (j + 1))
 
         D : ℕ → MvPolynomial ℕ ℚ
         D m = ∑∈ (Finset.range m) λ i.
@@ -407,10 +407,10 @@ pub mod WittVector where
             → Y i ^ p ^ (m - i)
               ≡ ∑∈ (Finset.range (p ^ (m - i))) (λ j. T i (m - i) j) + Xq i ^ p ^ (m + 1 - i)
         hE m i hi =
-            let hl : (c q * A i) ^ₙ 0 * Xp i (p ^ (m - i) - 0) * ℕ↑ (Nat.choose (p ^ (m - i)) 0)
+            let hl : (c q * A i) ^ₙ 0 * Xp i (p ^ (m - i) - 0) * ℕ↑ (Nat.chose (p ^ (m - i)) 0)
                 ≡ Xq i ^ p ^ (m + 1 - i) =
               ap₂ ◌*◌ (ap (λ z. z * Xp i (p ^ (m - i) - 0)) (pow-zero _) ∙ one-mul _)
-                (ap (λ k. ℕ↑ {R = MvPolynomial ℕ ℚ} k) (Nat.choose-zero_right _) ∙ Nat.cast-one)
+                (ap (λ k. ℕ↑ {R = MvPolynomial ℕ ℚ} k) (Nat.chose-zero_right _) ∙ Nat.cast-one)
               ∙ mul-one _
               ∙ sym (pow-mul (Xq i) p _)
               ∙ ap (λ e. Xq i ^ e) (sym (ep m i hi)) in
@@ -454,24 +454,24 @@ pub mod WittVector where
             → i < m
             → j < p ^ (m - i)
             → q ^ m * q * ℕ↑ (N (m - i) j)
-              ≡ q ^ i * q ^ (j + 1) * ℕ↑ (Nat.choose (p ^ (m - i)) (j + 1))
+              ≡ q ^ i * q ^ (j + 1) * ℕ↑ (Nat.chose (p ^ (m - i)) (j + 1))
         hc m i j hi hj =
             ap (λ z. q ^ m * q * z)
               (Nat.cast-mul {α = ℚ} _ _
                 ∙ ap₂ ◌*◌
                     (Rat.nat_cast-div _ _ (map-frobenius_poly-key₁ (m - i) j hj)
-                      ∙ ap (λ z. ℕ↑ {R = ℚ} (Nat.choose (p ^ (m - i)) (j + 1)) / z)
+                      ∙ ap (λ z. ℕ↑ {R = ℚ} (Nat.chose (p ^ (m - i)) (j + 1)) / z)
                           (Nat.cast-pow {α = ℚ} p _))
                     (Nat.cast-pow {α = ℚ} p _))
             ∙ hfin _ _ _ _ _ _ _ (pow-ne-zero _ hP) (kq m i j hi hj)
-            ∙ ap (λ z. q ^ i * z * ℕ↑ {R = ℚ} (Nat.choose (p ^ (m - i)) (j + 1)))
+            ∙ ap (λ z. q ^ i * z * ℕ↑ {R = ℚ} (Nat.chose (p ^ (m - i)) (j + 1)))
                 (sym (pow-succ' q j))
 
         hc_c : (m i j : ℕ)
             → i < m
             → j < p ^ (m - i)
             → c (q ^ m) * c q * c (ℕ↑ (N (m - i) j))
-              ≡ c (q ^ i) * c q ^ (j + 1) * ℕ↑ (Nat.choose (p ^ (m - i)) (j + 1))
+              ≡ c (q ^ i) * c q ^ (j + 1) * ℕ↑ (Nat.chose (p ^ (m - i)) (j + 1))
         hc_c m i j hi hj =
             ap₂ ◌*◌ (sym MvPolynomial.C-mul) refl
             ∙ sym MvPolynomial.C-mul
@@ -504,7 +504,7 @@ pub mod WittVector where
                   c (q ^ i)
                   * (z
                       * Xp i (p ^ (m - i) - (j + 1))
-                      * ℕ↑ {R = MvPolynomial ℕ ℚ} (Nat.choose (p ^ (m - i)) (j + 1))))
+                      * ℕ↑ {R = MvPolynomial ℕ ℚ} (Nat.chose (p ^ (m - i)) (j + 1))))
                 (sym (mul-pow (c q) (A i) (j + 1)))
 
         hU : (m : ℕ) → c (q ^ m) * c q * D m ≡ E m
@@ -699,7 +699,7 @@ pub mod WittVector where
                 MvPolynomial.aeval-X) ⟩
             x.coeff n ^ p ∎)
 
-    pub frobenius-eq-map-frobenius : frobenius {p = p} ≡ map (Root.frobenius R p)
+    pub frobenius-eq-map-frobenius : frobenius {p = p} ≡ map (Rot.frobenius R p)
     unfolding mathlib.Algebra.CharP.Lemmas.frobenius DFunLike.coe map map_fun mk pow_monoid_hom
     frobenius-eq-map-frobenius = RingHom.ext λ x. ext (coeff-frobenius-CharP x)
 
@@ -737,7 +737,7 @@ pub mod WittVector where
     pub frobenius_equiv_symm_apply :
         ⟦ RingEquiv.symm frobenius_equiv ⟧
         ≡ ⟦ map {R = R} {S = R} {p = p}
-            (RingHomClass.to_ring_hom (RingEquiv.symm (Root.frobenius_equiv R p))) ⟧
+            (RingHomClass.to_ring_hom (RingEquiv.symm (Rot.frobenius_equiv R p))) ⟧
     unfolding DFunLike.coe MulEquiv.symm RingEquiv.symm frobenius_equiv
     frobenius_equiv_symm_apply = refl
 

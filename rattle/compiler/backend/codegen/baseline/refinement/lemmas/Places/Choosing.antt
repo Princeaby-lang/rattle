@@ -23,11 +23,11 @@ use RattleLanguage.Layout.Shapes as Semantics
 from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, elements, tags_differ
 from RattleLanguage.Options use all, bind, only_if, pair_up, repeat, traverse
-from RattleLanguage.Proofs.Layout use GoodShape, both_true, shape_is_good
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Layout use GodShape, both_true, shape_is_god
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Usable.Checks use
     are_apart, are_ascending, field_fits, is_recognized, is_usable, variant_fits
-from RattleLanguage.Proofs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
+from RattleLanguage.Profs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
 use RattleLanguage.Syntax
 from RattleLanguage.Syntax use IntTy, TypeDefinition, TypeId
 from RattleLanguage.Target use max_type_size, x86_64
@@ -36,15 +36,15 @@ from RattleLanguage.Types use
     variants_of
 from RattleLanguage.Value use Value, width
 from RattleLists.Elements use passes_at
-from native.Bool use all_below, eqb, leb, of_all_below
+from native.Bol use all_below, eqb, leb, of_all_below
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-abbrev pub has_no_fields : Concrete → Bool
+abbrev pub has_no_fields : Concrete → Bol
 has_no_fields (scalar _) = true
 has_no_fields (maybe_uninit_of _) = true
 has_no_fields _ = false
@@ -180,7 +180,7 @@ mod _ (declarations : Declarations) (field_layout : Concrete → Option Layout) 
         bind_found (variants_of declarations (instance_of id arguments)) _ more in
       let (layouts, has_layouts, gives) =
         bind_found (traverse (traverse field_layout) types) _ rest in
-      let checks : Shape → Bool =
+      let checks : Shape → Bol =
         λ it. tags_differ it.tags && is_supported declarations.target definition.repr types it in
       let (is_checked, is_shape) =
         only_if_found (checks (arranged definition.repr layouts)) (arranged definition.repr layouts)
@@ -197,12 +197,12 @@ mod _ (declarations : Declarations) (field_layout : Concrete → Option Layout) 
         is_checked = subst (λ it. checks it ≡ true) is_shape is_checked;
       }
 
-  usable_has_room : (shape : Shape) (variant index : ℕ) (fields : List Field) (field : Field)
+  usable_has_rom : (shape : Shape) (variant index : ℕ) (fields : List Field) (field : Field)
       → is_usable shape ≡ true
       → get_elem? shape.variants variant ≡ some fields
       → get_elem? fields index ≡ some field
       → field.offset + field.layout.size ≤ shape.size
-  usable_has_room shape variant index fields field usable has_fields has_field =
+  usable_has_rom shape variant index fields field usable has_fields has_field =
       let each =
         (both_true x86_64 _ (all_below (length shape.variants) (variant_fits shape)) usable).1 in
       let does_fit =
@@ -256,7 +256,7 @@ mod _ (declarations : Declarations) (field_layout : Concrete → Option Layout) 
               traversed_at field_layout types layouts index layout gives is_listed in
             (type, rw (it.has_types, are_types) is_type,
               has_layout ∙ ap (λ (other : Field). some other.layout) is_placed,
-              usable_has_room shape variant index fields field it.usable has_fields has_field);
+              usable_has_rom shape variant index fields field it.usable has_fields has_field);
         lays_out = λ variant index type is_type.
             let (types, are_types, is_listed) =
               bind_found (get_elem? it.types variant) (λ list. get_elem? list index) {b = type}
@@ -372,12 +372,12 @@ mod _ (declarations : Declarations) where
         (deeper_keeps depth) ty
 
 mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64) where
-  pub chosen_is_good : (depth : ℕ) (ty : Concrete) (shape : Shape)
+  pub chosen_is_god : (depth : ℕ) (ty : Concrete) (shape : Shape)
       → shape_by declarations (layout_within declarations depth) ty ≡ some shape
-      → GoodShape x86_64 shape
-  chosen_is_good depth ty shape found =
-      subst (λ target. GoodShape target shape) is_for_x86
-        (shape_is_good (λ _. Unit) declarations (layout_within declarations depth) (λ _ _ _. tt)
+      → GodShape x86_64 shape
+  chosen_is_god depth ty shape found =
+      subst (λ target. GodShape target shape) is_for_x86
+        (shape_is_god (λ _. Unit) declarations (layout_within declarations depth) (λ _ _ _. tt)
           (is_proper_within declarations depth) ty shape found).0
 
   int_within : (depth : ℕ) (ty : IntTy) (layouts : List (List Layout))
@@ -421,10 +421,10 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
             offset = start;
             layout = int_layout declarations.target ty;
           } in
-          let has_room =
-            usable_has_room declarations (layout_within declarations depth) shape 0 0 [ field ]
+          let has_rom =
+            usable_has_rom declarations (layout_within declarations depth) shape 0 0 [ field ]
               field it.usable (ap (λ list. get_elem? list 0) has_variants) refl in
-          let is_zero : start ≡ 0 = omega only (has_room, has_size) in
+          let is_zero : start ≡ 0 = omega only (has_rom, has_size) in
           has_variants
           ∙ ap₂ {C = List (List Field)}
               (λ own target. [ [ record { offset = own; layout = int_layout target ty } ] ]) is_zero
@@ -490,7 +490,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
         check = if_outside x86_64 own;
         is_chosen = is_own;
         is_check =
-            range_is_check ty shape (chosen_is_good depth (instance_of id arguments) shape is_own)
+            range_is_check ty shape (chosen_is_god depth (instance_of id arguments) shape is_own)
               (has_one_field depth id arguments shape it ty has_types has_size) has_size
               own.numbers;
         size = refl;

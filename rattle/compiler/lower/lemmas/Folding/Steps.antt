@@ -11,7 +11,7 @@ from Rattle.body.specs.Lowering use
 from Rattle.body.specs.Moves use empties, fills
 from Rattle.body.specs.Syntax use
     Callee, Operand, Place, Rvalue, Statement, Variable, assign, call, construct, copy, drop,
-    function, method, move, note, operand, repeat, root_of, scope, take, to_slice, type_of,
+    function, method, move, note, operand, repeat, rot_of, scope, take, to_slice, type_of,
     variable, write
 use Rattle.body.specs.Types
 from Rattle.body.specs.Types use impl, term_at
@@ -20,22 +20,22 @@ from Rattle.lower.specs.Internal.Statics.Folds use
 from Rattle.lower.specs.Lemmas.Folding.Blocks use after_store, stores_written
 from Rattle.lower.specs.Lemmas.Folding.Ending use done_first, same_done
 from Rattle.lower.specs.Lemmas.Folding.Expressions use ReadAll, an_operand, is_pointer
-from Rattle.lower.specs.Lemmas.Folding.Flags use IsFull, root_of_part, skips
+from Rattle.lower.specs.Lemmas.Folding.Flags use IsFull, rot_of_part, skips
 from Rattle.lower.specs.Lemmas.Folding.States use
     Agrees, Encodes, IsLocal, IsSlot, Stage, at, context, held_after_set, typed_is_declared,
     variable_count, watch, with_local, with_nothing_stored, with_stored
 from Rattle.lower.specs.Lemmas.Folding.Trees use
-    Gives, acting, acts_on, acts_with_layout, after_found, at_once, by_action, calling, choosing,
-    finishes, if_found, in_turn, runs_both, runs_nothing, runs_one, unless_too_deep
+    Gives, acting, acts_on, acts_with_layout, after_found, at_once, by_action, calling, chosing,
+    finishes, if_found, in_turn, runs_both, runs_nothing, runs_one, unless_to_deep
 from Rattle.lower.specs.Lemmas.Folding.Values use
     Goes, InLocal, ReadsLocals, after_operand, by_home, evaluates, lowered, reads_operand, sets,
     takes_all
 from Rattle.lower.specs.Statics use HasBody, IsConstructor, Joins
 from RattleDenotation.Context use as_pointer, concrete
-from RattleDenotation.Denotation use choose_nans
+from RattleDenotation.Denotation use chose_nans
 from RattleDenotation.Expressions use Locals, holds_of, read, read_callee, read_known
 from RattleLanguage.Options use any, bind, traverse
-from RattleLanguage.Proofs.Options use All, bind_found
+from RattleLanguage.Profs.Options use All, bind_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use Constant, Constants, aggregate_constant
 use RattleLanguage.Value as values
@@ -44,11 +44,11 @@ from RattleLists.Cases use both_true, not_none, same_found, same_or_not, same_so
 from RattleLists.Elements use at_other, at_set, is_below
 from RattleLists.Tests use any_at
 from RattleMemory.Memory use Memory, store_bytes
-from RattleTrees.Node use choose, ω
+from RattleTrees.Node use chose, ω
 from RattleTrees.Tree use node, pure
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-set, set
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -81,11 +81,11 @@ mod _ (s : Stage) where
   -- ## What the check of structure gives
 
   abbrev IsFree : Variable → Type 0
-  IsFree x = IsLocal s x × (any (λ place. eqb x (root_of place)) s.f.flagged ≡ false)
+  IsFree x = IsLocal s x × (any (λ place. eqb x (rot_of place)) s.f.flagged ≡ false)
 
-  abbrev MovesNoRoot : Operand → Type 0
-  MovesNoRoot (move x) = any (λ place. eqb x (root_of place)) s.f.flagged ≡ false
-  MovesNoRoot _ = Unit
+  abbrev MovesNoRot : Operand → Type 0
+  MovesNoRot (move x) = any (λ place. eqb x (rot_of place)) s.f.flagged ≡ false
+  MovesNoRot _ = Unit
 
   mod _ (xs : List Variable) where
     is_free : (x : Variable) → is_local s.lang s.f false xs x ≡ true → IsFree x
@@ -93,14 +93,14 @@ mod _ (s : Stage) where
 
     pub free_operand : (a : Operand)
         → is_rvalue s.lang s.f false xs (operand a) ≡ true
-        → InLocal s a × MovesNoRoot a
+        → InLocal s a × MovesNoRot a
     free_operand (copy x) is = ((is_free x is).0, tt)
     free_operand (move x) is = is_free x is
     free_operand _ _ = (tt, tt)
 
     free_operands : (operands : List Operand)
         → is_rvalue s.lang s.f false xs (construct 0 operands) ≡ true
-        → All (InLocal s) operands × All MovesNoRoot operands
+        → All (InLocal s) operands × All MovesNoRot operands
     free_operands [] _ = (tt, tt)
     free_operands (first ∷ rest) is =
         let (head, tail) =
@@ -121,22 +121,22 @@ mod _ (s : Stage) where
 
   mod _ (flag : ℕ) (place : Place) (found : get_elem? s.f.flagged flag ≡ some place) where
     kept_by_use : (held : Held) (a : Operand)
-        → MovesNoRoot a
-        → Holds held (root_of place)
-        → Holds (after_use held a) (root_of place)
-    kept_by_use held (move x) no_root = holds_beside held x _ none λ same. false≢true (
-        sym no_root ∙ any_at (λ it. eqb x (root_of it)) s.f.flagged flag found (grind_qf only same))
+        → MovesNoRot a
+        → Holds held (rot_of place)
+        → Holds (after_use held a) (rot_of place)
+    kept_by_use held (move x) no_rot = holds_beside held x _ none λ same. false≢true (
+        sym no_rot ∙ any_at (λ it. eqb x (rot_of it)) s.f.flagged flag found (grind_qf only same))
     kept_by_use _ _ _ = λ holds. holds
 
     kept_by_uses : (held : Held) (operands : List Operand) (fields : Constants) (later : Held)
-        → All MovesNoRoot operands
+        → All MovesNoRot operands
         → Takes s.lang s.library s.f s.terms held operands fields later
-        → Holds held (root_of place)
-        → Holds later (root_of place)
+        → Holds held (rot_of place)
+        → Holds later (rot_of place)
     kept_by_uses _ [] _ _ _ takes holds = rw takes.1 holds
-    kept_by_uses held (first ∷ rest) _ later no_roots takes holds =
-        kept_by_uses (after_use held first) rest takes.1 later no_roots.1 takes.3
-          (kept_by_use held first no_roots.0 holds)
+    kept_by_uses held (first ∷ rest) _ later no_rots takes holds =
+        kept_by_uses (after_use held first) rest takes.1 later no_rots.1 takes.3
+          (kept_by_use held first no_rots.0 holds)
 
     kept_by_value :
         (xs : List Variable) (held : Held) (x : Variable) (ty : Types.Ty) (value : Rvalue)
@@ -145,7 +145,7 @@ mod _ (s : Stage) where
         → Evaluates s.lang s.library s.f s.terms held ty value it later
         → empties (assign x value) place ≡ false
         → IsFull held place
-        → Holds later (root_of place)
+        → Holds later (rot_of place)
     kept_by_value xs held _ _ (operand a) _ _ is done _ full =
         rw done.1 (kept_by_use held a (free_operand xs a is).1 (full.0, full.1))
     kept_by_value _ held _ _ (take (variable y)) _ _ _ done stays full = rw done.1 (
@@ -167,7 +167,7 @@ mod _ (s : Stage) where
         → IsFull held place
         → IsFull later place
     kept_by_assigning xs held x value _ is step stays full =
-        let holds = still_holds step.between x (root_of place) step.it (
+        let holds = still_holds step.between x (rot_of place) step.it (
           kept_by_value xs held x step.ty value step.it step.between is step.evaluates stays
             full) in
         (holds.0, rw step.holds holds.1, full.2)
@@ -198,7 +198,7 @@ mod _ (s : Stage) where
       → fills statement place ≡ true
       → IsFull later place
   gets_full _ (write (variable x) _) _ place count step within =
-      let same = root_of_part x place within in
+      let same = rot_of_part x place within in
       let inside : x < length step.between = omega only (count, ap length step.holds,
         length-set step.between x (some step.it), typed_is_declared s x step.ty step.has_type) in
       (step.it, rw (← same, step.holds) (holds_now step.between x step.it inside),
@@ -223,12 +223,12 @@ mod _ (s : Stage) where
       (agrees : Agrees s Full held locals memory) where
     any_nans : (value : Option Value) {Post : ℕ → Memory → Type 0}
         → ((nans : ℕ) → Post nans memory)
-        → Gives (watch s) (choose_nans value) memory Post
+        → Gives (watch s) (chose_nans value) memory Post
     any_nans value {Post} post = by_test (holds_of value has_nan)
       where
         by_test :
-            (test : Bool) → Gives (watch s) (cond test (node (choose ω pure)) (pure 0)) memory Post
-        by_test true = choosing _ ω pure λ nans. at_once _ nans (post nans)
+            (test : Bol) → Gives (watch s) (cond test (node (chose ω pure)) (pure 0)) memory Post
+        by_test true = chosing _ ω pure λ nans. at_once _ nans (post nans)
         by_test false = at_once _ 0 (post 0)
 
     stores : (x : Variable) (ty : Types.Ty) (a : Operand) (it : Constant)
@@ -369,7 +369,7 @@ mod _ (s : Stage) where
           takes_all s held operands fields step.between agrees in_locals takes in
         runs_one _ _ _ _ (
           in_turn _ (
-            unless_too_deep _ _ (
+            unless_to_deep _ _ (
               if_found _ (read_callee (context s) locals name) λ callee found.
                 after_found _ (traverse (read (context s) locals) (map (lowered s) operands))
                   λ arguments have.

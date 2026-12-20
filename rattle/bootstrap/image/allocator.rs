@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The allocator of the antt that the bootstrap builds. With musl's, antt is many times slower.
+//! The allocator of the antt that the botstrap builds. With musl's, antt is many times slower.
 //!
 //! Each thread keeps a few free blocks of each size, and trades them in batches with shared spans.
 //! A span holds blocks of one size. Once they are all free, it can take another size.
@@ -19,11 +19,11 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 const LARGEST: usize = 1 << 20;
 const CLASSES: usize = class_of_size(LARGEST) + 1;
 const SMALLEST_SPAN: usize = 1 << 16;
-const SPAN_SIZES: usize = pool_of(span_size(LARGEST)) + 1;
+const SPAN_SIZES: usize = pol_of(span_size(LARGEST)) + 1;
 const CHUNK: usize = 1 << 26;
 /// A thread keeps no larger block, and a span holds fewer of them.
 const KEPT_UP_TO: usize = 1 << 15;
-/// A pool keeps the pages of this many bytes of spans.
+/// A pol keeps the pages of this many bytes of spans.
 const POOLED: usize = 1 << 23;
 
 /// The sizes go up by 16 to 128, and then by four steps to each doubling.
@@ -53,7 +53,7 @@ const fn span_size(block_size: usize) -> usize {
     if size < SMALLEST_SPAN { SMALLEST_SPAN } else { size }
 }
 
-const fn pool_of(span_size: usize) -> usize {
+const fn pol_of(span_size: usize) -> usize {
     (span_size / SMALLEST_SPAN).ilog2() as usize
 }
 
@@ -63,7 +63,7 @@ fn batch(class: usize) -> usize {
 }
 
 /// How many blocks a thread may keep after it has given a batch back.
-fn room_after_giving(class: usize) -> usize {
+fn rom_after_giving(class: usize) -> usize {
     if size_of_class(class) > KEPT_UP_TO { 0 } else { batch(class) }
 }
 
@@ -88,7 +88,7 @@ struct Span {
 struct Open(*mut Span);
 
 /// The unused memory for spans of one size.
-struct Pool {
+struct Pol {
     /// Spans that still have their pages, and how many.
     spans: *mut Block,
     count: usize,
@@ -99,12 +99,12 @@ struct Pool {
 
 // SAFETY: what they point to is touched only under their locks.
 unsafe impl Send for Open {}
-unsafe impl Send for Pool {}
+unsafe impl Send for Pol {}
 
-// A thread locks a pool only while it holds a class, and never two of either.
+// A thread locks a pol only while it holds a class, and never two of either.
 static OPEN: [Mutex<Open>; CLASSES] = [const { Mutex::new(Open(null_mut())) }; CLASSES];
-static POOLS: [Mutex<Pool>; SPAN_SIZES] =
-    [const { Mutex::new(Pool { spans: null_mut(), count: 0, released: null_mut(), fresh: null_mut(), left: 0 }) }; SPAN_SIZES];
+static POOLS: [Mutex<Pol>; SPAN_SIZES] =
+    [const { Mutex::new(Pol { spans: null_mut(), count: 0, released: null_mut(), fresh: null_mut(), left: 0 }) }; SPAN_SIZES];
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -119,7 +119,7 @@ const READ_WRITE: i32 = 3;
 const PRIVATE_ANONYMOUS: i32 = 0x22;
 const DONT_NEED: i32 = 4;
 
-impl Pool {
+impl Pol {
     fn take(&mut self, size: usize) -> *mut u8 {
         if !self.spans.is_null() {
             let span = self.spans;
@@ -149,7 +149,7 @@ impl Pool {
         span
     }
 
-    /// Linux gets the pages back once the pool has enough.
+    /// Linux gets the pages back once the pol has enough.
     unsafe fn give(&mut self, start: *mut u8, size: usize) {
         let list = if self.count * size < POOLED {
             self.count += 1;
@@ -206,7 +206,7 @@ impl Open {
         unsafe {
             while count < wanted {
                 if self.0.is_null() {
-                    let start = lock(&POOLS[pool_of(size)]).take(size);
+                    let start = lock(&POOLS[pol_of(size)]).take(size);
                     if start.is_null() {
                         break;
                     }
@@ -255,7 +255,7 @@ impl Open {
                 (*span).used -= 1;
                 if (*span).used == 0 {
                     self.unlink(span);
-                    lock(&POOLS[pool_of(size)]).give(start, size);
+                    lock(&POOLS[pol_of(size)]).give(start, size);
                 }
 
                 block = next;
@@ -270,12 +270,12 @@ impl Open {
 struct Kept {
     blocks: Cell<*mut Block>,
     /// How many more it may keep.
-    room: Cell<usize>,
+    rom: Cell<usize>,
 }
 
 thread_local! {
     // It has no destructor, so it can be used while its thread ends.
-    static KEPT: [Kept; CLASSES] = const { [const { Kept { blocks: Cell::new(null_mut()), room: Cell::new(0) } }; CLASSES] };
+    static KEPT: [Kept; CLASSES] = const { [const { Kept { blocks: Cell::new(null_mut()), rom: Cell::new(0) } }; CLASSES] };
 }
 
 /// Gives back a thread's blocks when it ends.
@@ -287,7 +287,7 @@ impl Drop for Keeper {
     fn drop(&mut self) {
         KEPT.with(|all| {
             for (class, kept) in all.iter().enumerate() {
-                kept.room.set(0);
+                kept.rom.set(0);
                 let blocks = kept.blocks.replace(null_mut());
                 if !blocks.is_null() {
                     unsafe { lock(&OPEN[class]).give(size_of_class(class), blocks, usize::MAX) };
@@ -297,7 +297,7 @@ impl Drop for Keeper {
     }
 }
 
-fn is_ending() -> bool {
+fn is_ending() -> bol {
     KEEPER.try_with(|_| ()).is_err()
 }
 
@@ -310,7 +310,7 @@ fn refill(class: usize) -> *mut u8 {
     if count > 0 && !is_ending {
         KEPT.with(|all| {
             all[class].blocks.set(unsafe { (*first).next });
-            all[class].room.set((2 * room_after_giving(class)).saturating_sub(count - 1));
+            all[class].rom.set((2 * rom_after_giving(class)).saturating_sub(count - 1));
         });
     }
     first.cast()
@@ -318,11 +318,11 @@ fn refill(class: usize) -> *mut u8 {
 
 #[cold]
 fn spill(class: usize) {
-    let room = if is_ending() { 0 } else { room_after_giving(class) };
+    let rom = if is_ending() { 0 } else { rom_after_giving(class) };
     KEPT.with(|all| {
         let kept = &all[class];
         kept.blocks.set(unsafe { lock(&OPEN[class]).give(size_of_class(class), kept.blocks.get(), batch(class) + 1) });
-        kept.room.set(room);
+        kept.rom.set(rom);
     });
 }
 
@@ -341,7 +341,7 @@ unsafe impl GlobalAlloc for Allocator {
             }
 
             kept.blocks.set(unsafe { (*block).next });
-            kept.room.set(kept.room.get() + 1);
+            kept.rom.set(kept.rom.get() + 1);
             block.cast()
         })
     }
@@ -354,9 +354,9 @@ unsafe impl GlobalAlloc for Allocator {
             unsafe { block.cast::<Block>().write(Block { next: kept.blocks.get() }) };
             kept.blocks.set(block.cast());
 
-            match kept.room.get() {
+            match kept.rom.get() {
                 0 => spill(class),
-                room => kept.room.set(room - 1),
+                rom => kept.rom.set(rom - 1),
             }
         })
     }

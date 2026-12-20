@@ -11,10 +11,10 @@ namespace X86.Encode
 open Insn Decode
 
 def byte (n : Nat) : Byte := Bits.ofNat 8 n
-def flag (b : Bool) : Nat := if b then 1 else 0
+def flag (b : Bol) : Nat := if b then 1 else 0
 def bit3 (n : Nat) : Nat := n / 8 % 2
 def bit4 (n : Nat) : Nat := n / 16 % 2
-def byteIf (b : Bool) (c : Byte) : List Byte := if b then [c] else []
+def byteIf (b : Bol) (c : Byte) : List Byte := if b then [c] else []
 
 def segPrefix : Seg → Byte
   | .es => 0x26#8
@@ -71,9 +71,9 @@ def escape (h : Head) : List Byte :=
 
 def headBytes (h : Head) : List Byte := addressPrefixes h ++ escape h ++ [h.opcode]
 
-def noEvexFields (h : Head) : Bool := h.v4 == 0 && h.aaa == 0#3 && !h.z && !h.evexB && !h.nd
+def noEvexFields (h : Head) : Bol := h.v4 == 0 && h.aaa == 0#3 && !h.z && !h.evexB && !h.nd
 
-def escapeValid (d : Dialect) (h : Head) : Bool :=
+def escapeValid (d : Dialect) (h : Head) : Bol :=
   match h.encoding with
   | .legacy =>
     noEvexFields h && h.vvvv == 0 && h.ll == 0#2 && (!h.rex || d.is64Bit) &&
@@ -86,7 +86,7 @@ def escapeValid (d : Dialect) (h : Head) : Bool :=
       (d.apx || (d.cpu.has .avx512f && h.map != 4 && h.b <ᵇ 16 && h.x4 == 0))
 
 /-- The dialect has every prefix that the head needs. -/
-def headValid (d : Dialect) (h : Head) : Bool :=
+def headValid (d : Dialect) (h : Head) : Bol :=
   escapeValid d h &&
     if d.is64Bit then d.allSegments || h.seg == none || h.seg == some .fs || h.seg == some .gs
     else h.r + h.x + h.b + h.v4 == 0 && h.vvvv <ᵇ 8

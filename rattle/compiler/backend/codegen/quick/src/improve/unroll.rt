@@ -1,9 +1,9 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Writes out the turns of a short loop whose count is known, for the next build to fold.
+//! Writes out the turns of a short lop whose count is known, for the next build to fold.
 //!
-//! Each turn is a copy of the body with labels of its own, and the loop moves below them.
+//! Each turn is a copy of the body with labels of its own, and the lop moves below them.
 
 ghost { from Rattle.flat.specs.Internal.Existing use HasNamed, IsIndexed };
 ghost {
@@ -11,7 +11,7 @@ ghost {
 };
 ghost {
   from Rattle.flat.specs.Unrolling use
-    CanAim, HasAllTurns, HasMoved, HasNamedLabels, HasRoomAfter, HasTurns, IsAfterTurns, IsWhole,
+    CanAim, HasAllTurns, HasMoved, HasNamedLabels, HasRomAfter, HasTurns, IsAfterTurns, IsWhole,
     MovesByTurns, Unrolls, fresh_after, in_turn
 };
 ghost { from Rattle.flat.specs.View use IsCounted, program_of };
@@ -31,13 +31,13 @@ use crate::table::Table;
 use flat_ir::*;
 use limits::MAX_UNROLLING_MOVES;
 
-/// A loop that only moves lanes often becomes one instruction.
+/// A lop that only moves lanes often becomes one instruction.
 const MORE_MOVES_FOR_LANES: u32 = 224;
 
 #[derive(Drop)]
 pub struct Unroller {
     ops: Table<Op>,
-    /// The first turn's name for each label of the loop, and otherwise `NONE`.
+    /// The first turn's name for each label of the lop, and otherwise `NONE`.
     names: Table<Label>,
 }
 
@@ -50,7 +50,7 @@ impl Unroller {
     }
 
     /// Says whether it has changed the function.
-    pub fn run<level l>(&mut self, b: &mut Builder) -> bool
+    pub fn run<level l>(&mut self, b: &mut Builder) -> bol
     where
         l >= 1,
         logic l
@@ -60,7 +60,7 @@ impl Unroller {
         ensures whole { IsWhole b.new }
     {
         b.forget_links();
-        if b.latest_loop == 0 {
+        if b.latest_lop == 0 {
             return false;
         }
         let before = b.position();
@@ -84,7 +84,7 @@ impl Unroller {
         let Some(end) = end_of(b, label, start) else {
             return;
         };
-        if !has_room(b, start, end, 0) {
+        if !has_rom(b, start, end, 0) {
             return;
         } else if !is_private(b, start, end) {
             return;
@@ -98,11 +98,11 @@ impl Unroller {
         let (size, len) = (b.position(), end - start + 1);
         std::mem::swap(&mut self.ops, &mut b.ops);
         move_by_turns(&mut b.targets, start, len, size, added);
-        b.latest_loop = size + added;
+        b.latest_lop = size + added;
     }
 
     fn name_labels(&mut self, b: &Builder, start: u32, end: u32)
-        requires { IsWhole b.now × HasRoomAfter b.now start end 0 }
+        requires { IsWhole b.now × HasRomAfter b.now start end 0 }
         ensures { HasNamedLabels b.now self.new.names start end }
     {
         let first = b.targets.len();
@@ -119,7 +119,7 @@ impl Unroller {
     fn write(&mut self, b: &Builder, start: u32, end: u32, turns: u32) -> u32
         requires {
             IsIndexed b.now
-            × HasRoomAfter b.now start end 0
+            × HasRomAfter b.now start end 0
             × HasNamedLabels b.now self.old.names start end
         }
         ensures names { self.new.names ≡ self.old.names }
@@ -131,7 +131,7 @@ impl Unroller {
         }
         let mut added = 0;
         for _turn in 0..turns {
-            if !has_room(b, start, end, added) {
+            if !has_rom(b, start, end, added) {
                 break;
             }
             self.write_turn(b, start, end, added);
@@ -145,7 +145,7 @@ impl Unroller {
 
     fn write_turn(&mut self, b: &Builder, start: u32, end: u32, added: u32)
         requires {
-            (IsIndexed b.now × HasRoomAfter b.now start end added)
+            (IsIndexed b.now × HasRomAfter b.now start end added)
             × HasNamedLabels b.now self.old.names start end
             × HasTurns b.now self.old.names start end added self.old.ops
             × (length self.old.ops ≡ start + added)
@@ -167,7 +167,7 @@ impl Unroller {
 #[inline(always)]
 fn in_turn(b: &Builder, names: &Table<Label>, start: u32, end: u32, added: u32, position: u32) -> Op
     requires {
-        (IsIndexed b.now × HasRoomAfter b.now start end added)
+        (IsIndexed b.now × HasRomAfter b.now start end added)
         × HasNamedLabels b.now names.now start end
         × (position ≤ end)
     }
@@ -255,7 +255,7 @@ fn move_targets(targets: &mut Table<Target>, start: u32, len: u32, size: u32)
     targets.grow(count + len, UNAIMED);
 }
 
-/// Where the loop ends, if it has none inside and no run falls out of it.
+/// Where the lop ends, if it has none inside and no run falls out of it.
 fn end_of(b: &Builder, label: Label, start: u32) -> Option<u32>
     requires { IsIndexed b.now }
     ensures {
@@ -264,14 +264,14 @@ fn end_of(b: &Builder, label: Label, start: u32) -> Option<u32>
           × ((start < end) × (end < length b.now.ops))
     }
 {
-    if start >= b.position() || !is_marker(b.op(start), Kind::Loop, label) {
+    if start >= b.position() || !is_marker(b.op(start), Kind::Lop, label) {
         return None;
     }
     for position in start + 1..b.position() {
         let op = b.op(position);
-        if is_loop_mark(op) {
+        if is_lop_mark(op) {
             let is_closed = !falls_through(b.op(position - 1));
-            return if is_closed && is_marker(op, Kind::EndLoop, label) {
+            return if is_closed && is_marker(op, Kind::EndLop, label) {
                 Some(position)
             } else {
                 None
@@ -282,37 +282,37 @@ fn end_of(b: &Builder, label: Label, start: u32) -> Option<u32>
 }
 
 #[inline(always)]
-fn is_loop_mark(op: Op) -> bool
-    ensures { result ≡ false → ¬ (op.kind ≡ Kinds.Loop) × ¬ (op.kind ≡ Kinds.EndLoop) }
+fn is_lop_mark(op: Op) -> bol
+    ensures { result ≡ false → ¬ (op.kind ≡ Kinds.Lop) × ¬ (op.kind ≡ Kinds.EndLop) }
 {
-    matches!(op.kind, Kind::Loop | Kind::EndLoop)
+    matches!(op.kind, Kind::Lop | Kind::EndLop)
 }
 
 #[inline(always)]
-fn binds(op: Op) -> bool
-    ensures does { IsTrue result → (op.kind ≡ Kinds.Label) ⊎ (op.kind ≡ Kinds.Loop) }
-    ensures does_not { result ≡ false → ¬ (op.kind ≡ Kinds.Label) × ¬ (op.kind ≡ Kinds.Loop) }
+fn binds(op: Op) -> bol
+    ensures does { IsTrue result → (op.kind ≡ Kinds.Label) ⊎ (op.kind ≡ Kinds.Lop) }
+    ensures does_not { result ≡ false → ¬ (op.kind ≡ Kinds.Label) × ¬ (op.kind ≡ Kinds.Lop) }
 {
-    matches!(op.kind, Kind::Label | Kind::Loop)
+    matches!(op.kind, Kind::Label | Kind::Lop)
 }
 
 #[inline(always)]
-fn is_marker(op: Op, kind: Kind, label: Label) -> bool
+fn is_marker(op: Op, kind: Kind, label: Label) -> bol
     ensures { IsTrue result → (op.kind ≡ kind) × (op.c ≡ label) }
 {
     op.kind == kind && op.c == label
 }
 
-fn has_room(b: &Builder, start: u32, end: u32, added: u32) -> bool
+fn has_rom(b: &Builder, start: u32, end: u32, added: u32) -> bol
     requires { (start < end) × (end < length b.now.ops) }
-    ensures { IsTrue result → HasRoomAfter b.now start end added }
+    ensures { IsTrue result → HasRomAfter b.now start end added }
 {
     let len = added as u64 + (end - start) as u64 + 1;
     b.position() as u64 + len < 1 << 31 && b.targets.len() as u64 + len < 1 << 31
 }
 
-/// Whether nothing after the loop reads what it computes.
-fn is_private(b: &Builder, start: u32, end: u32) -> bool
+/// Whether nothing after the lop reads what it computes.
+fn is_private(b: &Builder, start: u32, end: u32) -> bol
     requires { (end < length b.now.ops) × (length b.now.ops < 2 ^ 32) }
     ensures { IsTrue result → IsPrivate (program_of b.now) start end (length b.now.ops) }
 {
@@ -329,7 +329,7 @@ fn is_private(b: &Builder, start: u32, end: u32) -> bool
 }
 
 #[inline(always)]
-fn is_inside(value: Value, start: u32, end: u32) -> bool
+fn is_inside(value: Value, start: u32, end: u32) -> bol
     ensures { result ≡ false → IsOutside start end value }
 {
     start <= value && value <= end
@@ -338,7 +338,7 @@ fn is_inside(value: Value, start: u32, end: u32) -> bool
 #[derive(Clone, Copy)]
 struct Budget {
     left: u64,
-    /// For loops that only move lanes, once it is known that there are any.
+    /// For lops that only move lanes, once it is known that there are any.
     for_lanes: Option<u64>,
     size: u32,
 }
@@ -352,7 +352,7 @@ impl Budget {
         }
     }
 
-    fn pays(&mut self, b: &Builder, label: Label, cost: u64) -> bool
+    fn pays(&mut self, b: &Builder, label: Label, cost: u64) -> bol
         requires { label < length b.now.targets }
     {
         if cost <= self.left {
@@ -378,12 +378,12 @@ fn moves_for_lanes(b: &Builder) -> u32 {
     0
 }
 
-/// Whether the loop computes nothing but places.
-fn only_moves(b: &Builder, start: u32) -> bool {
+/// Whether the lop computes nothing but places.
+fn only_moves(b: &Builder, start: u32) -> bol {
     for position in start..b.position() {
         let op = b.ops.item_if_any(position, NOTHING);
         match op.kind {
-            Kind::EndLoop => return true,
+            Kind::EndLop => return true,
             Kind::Alu if op.x != ADD && op.x != SUB => return false,
             Kind::Multiply | Kind::Divide | Kind::Rotate | Kind::Count => return false,
             Kind::FloatBinary | Kind::Lanes => return false,

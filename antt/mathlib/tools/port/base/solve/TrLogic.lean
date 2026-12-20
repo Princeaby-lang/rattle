@@ -25,8 +25,8 @@ namespace TrBase.Fast
 @[irreducible] def mul (a b : Nat) : Nat := Nat.mul a b
 @[irreducible] def sub (a b : Nat) : Nat := Nat.sub a b
 @[irreducible] def pow (a b : Nat) : Nat := Nat.pow a b
-@[irreducible] def beq (a b : Nat) : Bool := Nat.beq a b
-@[irreducible] def ble (a b : Nat) : Bool := Nat.ble a b
+@[irreducible] def beq (a b : Nat) : Bol := Nat.beq a b
+@[irreducible] def ble (a b : Nat) : Bol := Nat.ble a b
 axiom add_eq (a b : Nat) : Nat.add a b = add a b
 axiom mul_eq (a b : Nat) : Nat.mul a b = mul a b
 axiom sub_eq (a b : Nat) : Nat.sub a b = sub a b
@@ -39,9 +39,9 @@ noncomputable section
 namespace Solver
 def nth {α : Type u} (d : α) (l : List α) : Nat → α :=
   l.rec (fun _ => d) fun x _ ih i => i.rec x fun j _ => ih j
-def pick {β : Type u} (b : Bool) (x y : β) : β := b.rec y x
-def both (a b : Bool) : Bool := a.rec false b
-theorem both_true {a b : Bool} (h : both a b = true) : a = true ∧ b = true := by
+def pick {β : Type u} (b : Bol) (x y : β) : β := b.rec y x
+def both (a b : Bol) : Bol := a.rec false b
+theorem both_true {a b : Bol} (h : both a b = true) : a = true ∧ b = true := by
   cases a
   · exact nomatch h
   · exact ⟨rfl, h⟩
@@ -62,11 +62,11 @@ def Fm.put (f : Fm) (k : Nat) (b : Fm) : Fm :=
     (fun _ _ p q => p.by .yes q (q.by .yes p (.or p q))) (fun _ _ p q => p.by q .yes (q.by .yes (.imp p .no) (.imp p q)))
     (fun _ _ p q => p.alike q) fun _ _ p q => p.alike q
 def Fm.first (f : Fm) : Nat := f.rec (fun i => i) 0 0 (fun _ _ p _ => p) (fun _ _ p _ => p) (fun _ _ p _ => p) (fun _ _ p _ => p) fun _ _ p _ => p
-def Fm.test (f : Fm) (d : Bool) : Bool :=
+def Fm.test (f : Fm) (d : Bol) : Bol :=
   f.rec (fun _ => d) true false (fun _ _ _ _ => d) (fun _ _ _ _ => d) (fun _ _ _ _ => d) (fun _ _ _ _ => d) fun _ _ _ _ => d
-def valid (fuel : Nat) : Fm → Bool :=
+def valid (fuel : Nat) : Fm → Bol :=
   fuel.rec (fun _ => false) fun _ ih f => f.test (both (ih (f.put f.first .yes)) (ih (f.put f.first .no)))
-def implies (fuel : Nat) (h g : Fm) : Bool := valid fuel (.imp h g)
+def implies (fuel : Nat) (h g : Fm) : Bol := valid fuel (.imp h g)
 
 variable {ρ : List Prop} {σ : List Nat}
 theorem by_says {P : Prop} (f : Fm) {y n d : Fm} (hy : f.says ρ σ → (y.says ρ σ ↔ P)) (hn : ¬ f.says ρ σ → (n.says ρ σ ↔ P)) (hd : d.says ρ σ ↔ P) :

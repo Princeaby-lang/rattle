@@ -7,19 +7,19 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌
 from Rattle.kernel.specs.Steps use
     CAUSE, Crowd, DEPTH, END, Hit, LANES, LINK, Outcome, PARTS, TIME, Tables, WORDS, Words, across,
     advanced, at_node, column, enqueue, in_rows, keys_of, least, nearest, pop, put, put_lanes,
-    ray_of, sooner, step, stop
+    ray_of, soner, step, stop
 from Rattle.kernel.specs.Tests use Numbers, ball_time, bits, box_time, crossing, middle, square
 from Rattle.lanes.specs.Lanes use greater, lt, minus, nought
 use Rattle.routine.specs.Masks
 from RattleIeee.Arithmetic use sqrt
 from RattleIeee.Float use Float, binary32, neg
-from RattleSep.Proofs.Ieee.Bits use to_bits-lt
-from RattleSep.Proofs.Ieee.Fits use mul_add-fits, sub-fits
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from RattleSep.Profs.Ieee.Bits use to_bits-lt
+from RattleSep.Profs.Ieee.Fits use mul_add-fits, sub-fits
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.Path use refl, ◌≡◌
 
-either : {A : Type 0} (P : A → Type 0) (test : Bool) {a b : A}
+either : {A : Type 0} (P : A → Type 0) (test : Bol) {a b : A}
     → (test ≡ true → P a)
     → P b
     → P (cond test a b)
@@ -59,9 +59,9 @@ mod _ {width limit k : ℕ} {w : Words} where
       → ((i : ℕ) → x i < limit)
       → IsRow width limit w
       → IsRow width limit (put_lanes k x w)
-  puts_lanes room each h = record {
+  puts_lanes rom each h = record {
     small = λ i. grind only (each, h.small i);
-    ends = λ i late. grind_qf only (room, late, h.ends i late);
+    ends = λ i late. grind_qf only (rom, late, h.ends i late);
   }
 
   puts_row : {rows : ℕ} {all : ℕ → Words}
@@ -116,7 +116,7 @@ record IsOutcome (it : Outcome) : Type 0 where
 record IsHit (it : Hit) : Type 0 where
   small : it.0 < 2 ^ 32 × it.1 < 2 ^ 32
 
-gives : {w : Words} {more : Bool} → IsWalker w → IsOutcome (w, more)
+gives : {w : Words} {more : Bol} → IsWalker w → IsOutcome (w, more)
 gives h = record { walker = h }
 
 is_lane : (keys : Words) → nearest keys < LANES
@@ -127,9 +127,9 @@ unfolding least
 least_fits keys =
     folds (λ n. n < 2 ^ 32) (λ a b. cond (ltb a b) a b) keys λ _ _ h k. grind_qf only (h, k)
 
-sooner_fits : (a b : Hit) → IsHit a → IsHit b → IsHit (sooner a b)
-unfolding sooner
-sooner_fits _ _ h k = record { small = grind_qf only (h.small, k.small) }
+soner_fits : (a b : Hit) → IsHit a → IsHit b → IsHit (soner a b)
+unfolding soner
+soner_fits _ _ h k = record { small = grind_qf only (h.small, k.small) }
 
 pops : {it : Tables} {depth : ℕ} {w : Words} → depth ≤ 16 → IsWalker w → IsOutcome (pop it depth w)
 unfolding pop
@@ -169,16 +169,16 @@ mod _ (it : Tables) {w : Words} (h : IsWalker w) where
   unfolding step
   steps _ =
       let kind = w LINK % 8 in
-      let soonest = folds IsHit sooner (in_rows it w kind) sooner_fits (hits kind) in
+      let sonest = folds IsHit soner (in_rows it w kind) soner_fits (hits kind) in
       if_so (ltb (w DEPTH) 16) λ test.
         let low : w DEPTH < 16 = grind_qf only test in
         either IsOutcome (eqb kind 0) (λ _. if_so _ λ _. pushes low)
-          (either IsOutcome (ltb kind 5) (λ _. if_so _ λ _. stops low soonest)
+          (either IsOutcome (ltb kind 5) (λ _. if_so _ λ _. stops low sonest)
             (either IsOutcome (eqb kind 5)
               (λ _. stops low record { small = (h.small TIME, h.small LINK) })
               (if_so _ λ _. pops (omega only low) h)))
     where
-      if_so : (test : Bool) {next : Outcome}
+      if_so : (test : Bol) {next : Outcome}
           → (test ≡ true → IsOutcome next)
           → IsOutcome (cond test next (w, false))
       if_so test way = either IsOutcome test way (gives h)

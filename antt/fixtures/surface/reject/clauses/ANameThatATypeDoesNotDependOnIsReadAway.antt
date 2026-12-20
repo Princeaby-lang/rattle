@@ -184,9 +184,9 @@ data AtANumber (p : ℕ) : ℕ → Type 0 where
   number-at : (m : ℕ) → ℕ → AtANumber p m
   number-up : (m : ℕ) → AtANumber p m → AtANumber p (suc m)
 
-data AtALoop (p : Path Seg (end (record {})) (end (record {}))) : ℕ → Type 0 where
-  loop-at : (m : ℕ) → ℕ → AtALoop p m
-  loop-up : (m : ℕ) → AtALoop p m → AtALoop p (suc m)
+data AtALop (p : Path Seg (end (record {})) (end (record {}))) : ℕ → Type 0 where
+  lop-at : (m : ℕ) → ℕ → AtALop p m
+  lop-up : (m : ℕ) → AtALop p m → AtALop p (suc m)
 
 data AtAnOver (p : Over (record {})) : ℕ → Type 0 where
   over-at : (m : ℕ) → ℕ → AtAnOver p m
@@ -360,14 +360,14 @@ stuck-case-goal : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) (g : �
 stuck-case-goal n b k g w v = elim v [ at m j ↦ holds _ | up m (x → h) ↦ h ]
 
 -- UNDER A PATH CONSTRUCTOR
-path-constructor-nested-plain : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALoop (λ i. seg (record {}) i) n → Holds n
-path-constructor-nested-plain n b k v = elim v [ loop-at zero j ↦ holds zero | loop-at (suc i) j ↦ holds (suc i) | loop-up m x ↦ holds (suc m) ]
+path-constructor-nested-plain : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALop (λ i. seg (record {}) i) n → Holds n
+path-constructor-nested-plain n b k v = elim v [ lop-at zero j ↦ holds zero | lop-at (suc i) j ↦ holds (suc i) | lop-up m x ↦ holds (suc m) ]
 
-path-constructor-nested : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALoop (λ i. seg (k n b) i) n → Holds n  -- was refused
-path-constructor-nested n b k v = elim v [ loop-at zero j ↦ holds zero | loop-at (suc i) j ↦ holds (suc i) | loop-up m x ↦ holds (suc m) ]
+path-constructor-nested : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALop (λ i. seg (k n b) i) n → Holds n  -- was refused
+path-constructor-nested n b k v = elim v [ lop-at zero j ↦ holds zero | lop-at (suc i) j ↦ holds (suc i) | lop-up m x ↦ holds (suc m) ]
 
-path-constructor-hypothesis : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALoop (λ i. seg (k n b) i) n → Holds n  -- was refused
-path-constructor-hypothesis n b k v = elim v [ loop-at m j ↦ holds m | loop-up m (x → h) ↦ step m h ]
+path-constructor-hypothesis : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtALop (λ i. seg (k n b) i) n → Holds n  -- was refused
+path-constructor-hypothesis n b k v = elim v [ lop-at m j ↦ holds m | lop-up m (x → h) ↦ step m h ]
 
 -- UNDER A `coe` THAT IS STUCK, IN ITS LINE AND IN ITS ARGUMENT
 coercion-nested-plain : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) (r : 𝕀) (g : (t : ⊤) → Over t) → AtAnOver (coe 0 r (_. Over (record {})) (g (record {}))) n → Holds n
@@ -399,7 +399,7 @@ square-of-elements-nested n b k v = elim v [ squareofelements-at zero j ↦ hold
 square-of-elements-hypothesis : (n : ℕ) (b : Fin n) (k : (m : ℕ) → Fin m → ⊤) → AtASquareOfElements (λ i j. k n b) n → Holds n  -- was refused
 square-of-elements-hypothesis n b k v = elim v [ squareofelements-at m j ↦ holds m | squareofelements-up m (x → h) ↦ step m h ]
 
--- BESIDE `n` ITSELF: THE ARGUMENT DEPENDS ON `n`, THE PART DOES NOT. (Admitted before too. A motive that only passed the name over would rename `n` in `k n b`, which is then ill typed.)
+-- BESIDE `n` ITSELF: THE ARGUMENT DEPENDS ON `n`, THE PART DOES NOT. (Admitted before to. A motive that only passed the name over would rename `n` in `k n b`, which is then ill typed.)
 -- Under a pair
 data BoxOfAPair (p : ⊤ × ℕ) (c : ℕ) : Type 0 where
   pair-box : Least c → BoxOfAPair p c

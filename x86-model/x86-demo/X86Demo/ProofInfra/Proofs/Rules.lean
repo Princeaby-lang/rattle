@@ -2,13 +2,13 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Sem
+public import X86Demo.ProfInfra.Sem
 
 /-! Structural rules. -/
 
 @[expose] public section
 namespace X86.User
-variable {α β : Type} {h : UserConfig} {space : AddressSpace} {f : Footprint}
+variable {α β : Type} {h : UserConfig} {space : AddressSpace} {f : Fotprint}
     {x : InstrState}
 
 theorem PlatformWp.mono {q : PlatformReq} {P Q : q.Ans → Prop} (w : PlatformWp h q P)

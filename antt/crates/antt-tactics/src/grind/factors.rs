@@ -4,7 +4,7 @@
 //! Products follow the order of their factors: `y * a ≤ y * b` is added from `a ≤ b`, where the values break it.
 
 use super::products::Factors;
-use super::proof::{Of, P};
+use super::prof::{Of, P};
 use super::says::Says;
 use super::search::Goal;
 use super::splits::Split;
@@ -15,7 +15,7 @@ use crate::omega::kit::K;
 
 /// The steps that a search has for this; a try takes at most one part in so many of those left to the call.
 const SHARE: [u64; 2] = [100_000, 25];
-/// How many choices of a factor are looked at, among monomials and among products as they are written.
+/// How many choices of a factor are loked at, among monomials and among products as they are written.
 const CHOICES: usize = 16;
 /// Values and bounds of more bits are passed over.
 const BITS: u32 = 4_096;
@@ -32,12 +32,12 @@ struct Choice {
     /// the values of the factor, of the rest and of the whole
     at: [Int; 3],
     /// this means has brought it
-    brought: bool,
+    brought: bol,
 }
 
 impl Search<'_, '_, '_> {
     /// Takes in `y * a ≤ y * b`, from `by : a ≤ b`. Whether that is new.
-    fn carried(&mut self, [a, b]: [N; 2], by: P, y: &[N]) -> bool {
+    fn carried(&mut self, [a, b]: [N; 2], by: P, y: &[N]) -> bol {
         let y = self.product(y);
         if !self.products.carried.insert([a, b, y]) {
             return false;
@@ -63,17 +63,17 @@ impl Search<'_, '_, '_> {
         true
     }
 
-    /// A proof of `a ≤ b`. It is sought once in a case, until this means has added something.
+    /// A prof of `a ≤ b`. It is sought once in a case, until this means has added something.
     fn asks(&mut self, [a, b]: [N; 2], y: &[N]) -> Try<Option<P>> {
         let since = (self.products.carried.all().len() as u64) << 32 | self.way.depth.0;
-        let key = (self.root(a), self.root(b), self.product(y), since);
+        let key = (self.rot(a), self.rot(b), self.product(y), since);
         match self.products.tried.insert(key) {
             true => self.follows_le(a, b),
             false => Ok(None),
         }
     }
 
-    fn carries(&mut self, both: [N; 2], y: &[N]) -> Try<bool> {
+    fn carries(&mut self, both: [N; 2], y: &[N]) -> Try<bol> {
         let by = self.asks(both, y)?;
         Ok(by.is_some_and(|by| self.carried(both, by, y)))
     }
@@ -136,8 +136,8 @@ impl Search<'_, '_, '_> {
         first_of_the_text(all)
     }
 
-    fn same_rest(&self, a: &Choice, b: &Choice) -> bool {
-        a.rest.len() == b.rest.len() && self.roots(&a.rest) == self.roots(&b.rest)
+    fn same_rest(&self, a: &Choice, b: &Choice) -> bol {
+        a.rest.len() == b.rest.len() && self.rots(&a.rest) == self.rots(&b.rest)
     }
 
     /// The sides of `a + d ≤ b`; a negative `d` goes to the other side.
@@ -159,7 +159,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Carries an order of factors, with one of these gaps, to two products with one rest.
-    fn monotonicity(&mut self, lower: &[Choice], upper: &[Choice], gaps: [i128; 2]) -> Try<bool> {
+    fn monotonicity(&mut self, lower: &[Choice], upper: &[Choice], gaps: [i128; 2]) -> Try<bol> {
         for a in lower {
             for b in upper.iter().filter(|b| !(a.brought && b.brought)) {
                 self.toil(1);
@@ -178,7 +178,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// The same where the two rests are written otherwise, and their equation follows.
-    fn by_equal_rests(&mut self, all: &[Choice]) -> Try<bool> {
+    fn by_equal_rests(&mut self, all: &[Choice]) -> Try<bol> {
         let of_the_text = || all.iter().filter(|it| !it.brought);
         for a in of_the_text() {
             for b in of_the_text().filter(|b| a.at[1] == b.at[1] && a.rest.len() != b.rest.len()) {
@@ -204,7 +204,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Carries the best bound that follows for the factor, out of `all`, which go from the weakest to the best.
-    fn best_bound(&mut self, it: &Choice, upper: bool, all: &[Int]) -> Try<bool> {
+    fn best_bound(&mut self, it: &Choice, upper: bol, all: &[Int]) -> Try<bol> {
         let (mut best, mut from, mut to) = (None, 0, all.len());
         while from < to {
             let k = if best.is_none() { 0 } else { (from + to) / 2 };
@@ -222,7 +222,7 @@ impl Search<'_, '_, '_> {
         Ok(best.is_some_and(|(both, by, _)| self.carried(both, by, &it.rest)))
     }
 
-    fn bounds(&mut self, all: &[Choice]) -> Try<bool> {
+    fn bounds(&mut self, all: &[Choice]) -> Try<bol> {
         let met = Vec::from_iter(
             self.equal
                 .seen
@@ -271,7 +271,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Orders `a * c` and `b * d`, by way of `b * c`.
-    fn both_factors(&mut self, all: &[Choice]) -> Try<bool> {
+    fn both_factors(&mut self, all: &[Choice]) -> Try<bol> {
         let pairs = || all.iter().filter(|it| !it.brought && it.rest.len() == 1);
         let gain = |a: &Int, b: &Int, by: &Int| if a < b { by.clone() } else { Int::ZERO };
         for a in pairs() {
@@ -293,7 +293,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Carries an order at hand, each of whose unknowns is a factor with one rest.
-    fn orders_at_hand(&mut self, all: &[Choice]) -> Try<bool> {
+    fn orders_at_hand(&mut self, all: &[Choice]) -> Try<bol> {
         for fact in self.facts.all.so_far() {
             let Says::Le(a, b) = self.says(fact.says) else {
                 continue;
@@ -322,7 +322,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Two products with one rest differ by their factors' difference times the rest, which is a product in its turn.
-    fn by_the_difference(&mut self, all: &[Choice]) -> Try<bool> {
+    fn by_the_difference(&mut self, all: &[Choice]) -> Try<bol> {
         for a in all {
             for b in (all.iter()).filter(|b| a.at[0] < b.at[0] && !(a.brought && b.brought)) {
                 let (gap, more) = (&b.at[0] - &a.at[0], &b.at[2] - &a.at[2]);
@@ -347,7 +347,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Before a split, if the order of factors is followed: adds one new fact. Whether there was one.
-    pub fn order_factors(&mut self) -> Try<bool> {
+    pub fn order_factors(&mut self) -> Try<bol> {
         if !self.products.ordered.0 {
             return Ok(false);
         }
@@ -363,7 +363,7 @@ impl Search<'_, '_, '_> {
     fn against_near_numbers(
         &mut self,
         all: &[Choice],
-        any: bool,
+        any: bol,
     ) -> Try<Option<Result<(), Split>>> {
         let (zero, mut asked) = (self.numeral_term(&Int::ZERO), [None; 2]);
         for q in all.iter().filter(|it| !it.brought) {
@@ -467,10 +467,10 @@ impl Search<'_, '_, '_> {
         }
         let began = self.steps();
         let left = SHARE[0].saturating_sub(self.of_products.spent);
-        let room = self.ceiling.saturating_sub(began);
+        let rom = self.ceiling.saturating_sub(began);
         // (one inside a short share leaves steps for those to come)
-        let near = (self.tc.room() / SHARE[1]).max(left / 2);
-        let done = self.a_try(left.min(near).min(room / SHARE[1]), |s| {
+        let near = (self.tc.rom() / SHARE[1]).max(left / 2);
+        let done = self.a_try(left.min(near).min(rom / SHARE[1]), |s| {
             s.products.ordered.0 = true;
             match s.order_factors()? {
                 true => s.close(goal),

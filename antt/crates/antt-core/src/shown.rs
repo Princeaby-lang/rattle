@@ -44,15 +44,15 @@ impl Held for Globals {
     }
 }
 
-/// `roots` and all that they mention, directly or not, but for the kernel's own definitions. Each stands after what it mentions, and else by name.
-pub fn with_all_below(g: &dyn Held, roots: &[ItemRef]) -> Vec<ItemRef> {
+/// `rots` and all that they mention, directly or not, but for the kernel's own definitions. Each stands after what it mentions, and else by name.
+pub fn with_all_below(g: &dyn Held, rots: &[ItemRef]) -> Vec<ItemRef> {
     let last_first = |all: &[ItemRef]| {
         let others = |it: &&ItemRef| !matches!(**it, ItemRef::Def(d) if d.0 < BUILT_IN);
         let mut all = Vec::from_iter(all.iter().filter(others).map(|it| (*it, false)));
         all.sort_by_key(|it| std::cmp::Reverse(g.name(it.0)));
         all
     };
-    let (mut work, mut met, mut all) = (last_first(roots), BTreeSet::new(), Vec::new());
+    let (mut work, mut met, mut all) = (last_first(rots), BTreeSet::new(), Vec::new());
     while let Some((it, after_its_mentions)) = work.pop() {
         if after_its_mentions {
             all.push(it);
@@ -64,8 +64,8 @@ pub fn with_all_below(g: &dyn Held, roots: &[ItemRef]) -> Vec<ItemRef> {
     all
 }
 
-/// Whether `d` with this body is too large to print.
-fn is_large(g: &Globals, d: DefId, body: TmId) -> bool {
+/// Whether `d` with this body is to large to print.
+fn is_large(g: &Globals, d: DefId, body: TmId) -> bol {
     let both = [g.def(d).expect("held").ty, body];
     session::nodes_as_a_tree(g.terms(), &both) > session::MOST_NODES_AS_A_TREE
 }
@@ -73,7 +73,7 @@ fn is_large(g: &Globals, d: DefId, body: TmId) -> bool {
 /// How the items are shown.
 pub struct How<'a> {
     /// by their content hashes alone
-    pub hashes: bool,
+    pub hashes: bol,
     /// the definitions whose large bodies no other check used
     pub unused: &'a BTreeSet<ItemRef>,
     pub stack: StackBudget,
@@ -107,7 +107,7 @@ fn comment(why: String) -> String {
 fn statement(g: &Globals, d: DefId, ty: TmId, stack: StackBudget) -> Result<String, String> {
     let def = g.def(d).expect("held");
     let what = format!("the statement of {}", text_name(&def.name));
-    if let Some(no) = session::too_long_as_a_tree(g.terms(), ty, &what) {
+    if let Some(no) = session::to_long_as_a_tree(g.terms(), ty, &what) {
         return Err(comment(no.message));
     }
     let ty = session::print_def_term(g, d, ty, stack)
@@ -121,14 +121,14 @@ fn statement(g: &Globals, d: DefId, ty: TmId, stack: StackBudget) -> Result<Stri
 }
 
 /// The text of [`with_all_below`], and a line that names the kernel's own definitions that it mentions, if any. `cut`: as for [`or_hashes`].
-pub fn listing(g: &Globals, roots: &[ItemRef], how: &How, cut: &mut BTreeSet<ItemRef>) -> String {
+pub fn listing(g: &Globals, rots: &[ItemRef], how: &How, cut: &mut BTreeSet<ItemRef>) -> String {
     let most = session::MOST_NODES_AS_A_TREE;
     let large = |d| {
         let body = g.def(d).and_then(|it| it.body.held());
         body.is_some_and(|it| is_large(g, d, it))
     };
-    let (mut text, mut mentioned) = (String::new(), roots.to_vec());
-    for it in with_all_below(g, roots) {
+    let (mut text, mut mentioned) = (String::new(), rots.to_vec());
+    for it in with_all_below(g, rots) {
         if is_under_prim(name_of(g, it)) {
             text += "-- built in\n";
         }
@@ -164,7 +164,7 @@ pub fn listing(g: &Globals, roots: &[ItemRef], how: &How, cut: &mut BTreeSet<Ite
 
 fn type_of_literals(g: &Globals, ext: ExtIx) -> Option<ItemRef> {
     let ext = g.natives().iter().find(|it| it.0 == ext)?.1;
-    match g.lookup_data(ext.scalar()?.sort())? {
+    match g.lokup_data(ext.scalar()?.sort())? {
         DataName::Sort(sort) => Some(ItemRef::Data(sort.data)),
         _ => None,
     }
@@ -182,7 +182,7 @@ pub fn show(
     let ItemRef::Def(d) = here else {
         unreachable!("a definition")
     };
-    let (def, ts) = (g.def(d).expect("looked up"), g.terms());
+    let (def, ts) = (g.def(d).expect("loked up"), g.terms());
     // (of a sealed `A [ψ ↦ u]`: `A`, the type of a reference)
     let stated = match (def.body, ts.get(def.ty)) {
         (DefBody::Sealed, Tm::SubTy(a, _, _)) => a,
@@ -215,13 +215,13 @@ pub fn show(
     });
     let text = listing(g, &named, how, cut);
     let all = with_all_below(held, &[shown]);
-    let axioms = all.iter().filter(|&&it| held.has_no_proof(it));
+    let axioms = all.iter().filter(|&&it| held.has_no_prof(it));
     let mut axioms = Vec::from_iter(axioms.map(|&it| held.name(it)));
     let there = there.iter().map(|&d| held.name(ItemRef::Def(DefId(d))));
     axioms.extend(Vec::from_iter(there.filter(|it| !axioms.contains(it))));
-    let native = all.iter().filter(|&&it| held.took_a_native_answer(it));
+    let native = all.iter().filter(|&&it| held.tok_a_native_answer(it));
     format!(
-        "{text}{stated}-- it rests on {}; items that took an answer from native code: {}; axioms: {}",
+        "{text}{stated}-- it rests on {}; items that tok an answer from native code: {}; axioms: {}",
         counted(all.len().saturating_sub(1), "other item"),
         native.count(),
         listed(axioms)

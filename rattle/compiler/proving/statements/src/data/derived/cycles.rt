@@ -12,16 +12,16 @@ use types::{DataRef, Head, HeadRef, Origin, TraitImplRef, TraitRef};
 use walk::Preorder;
 
 /// Whether a type's fields mention another, at any depth.
-pub(crate) fn leads_to(from: DataRef<'_>, to: DataRef<'_>) -> bool {
+pub(crate) fn leads_to(from: DataRef<'_>, to: DataRef<'_>) -> bol {
     reaches(from, to, true)
 }
 
 /// The same, but not through a phantom argument.
-pub(crate) fn holds(from: DataRef<'_>, to: DataRef<'_>) -> bool {
+pub(crate) fn holds(from: DataRef<'_>, to: DataRef<'_>) -> bol {
     reaches(from, to, false)
 }
 
-fn reaches(from: DataRef<'_>, to: DataRef<'_>, counts_phantoms: bool) -> bool {
+fn reaches(from: DataRef<'_>, to: DataRef<'_>, counts_phantoms: bol) -> bol {
     let (mut pending, mut seen) = (vec![from], BTreeSet::new());
     while let Some(next) = pending.pop() {
         let inner = if counts_phantoms {
@@ -47,7 +47,7 @@ pub(crate) fn recurs<'a>(
     witness: &Value<'a>,
     of: TraitRef<'a>,
     ty: DataRef<'a>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     for (part, it, _) in &impls_within(witness) {
         if it.bound.of.id() == of.id()
             && it.implementation.get().origin() == Origin::Derived
@@ -64,7 +64,7 @@ pub(crate) fn may_cite<'a>(
     scope: &mut Scope<'a>,
     witness: &Value<'a>,
     ty: DataRef<'a>,
-) -> Result<bool, Error> {
+) -> Result<bol, Error> {
     let (mut pending, mut seen) = (impls_within(witness), BTreeSet::new());
     while let Some((part, it, subject)) = pending.pop() {
         if subject.id() == ty.id() || holds(subject, ty) {
@@ -94,7 +94,7 @@ pub(crate) fn may_cite<'a>(
 }
 
 /// Whether a type has `ty` in it, or one that leads to `ty`.
-fn mentions<'a>(whole: &Value<'a>, ty: DataRef<'a>) -> bool {
+fn mentions<'a>(whole: &Value<'a>, ty: DataRef<'a>) -> bol {
     let mut walk = whole.within();
     while let Some(part) = walk.next() {
         if matches!(part.as_data(), Some(it) if it.id() == ty.id() || leads_to(it, ty)) {

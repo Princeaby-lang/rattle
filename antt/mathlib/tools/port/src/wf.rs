@@ -48,13 +48,13 @@ fn waits(cx: &mut Cx, mut e: E, vars: &[E]) -> Option<E> {
     }
     None
 }
-/// The proof of eq_def, exact and readable.
+/// The prof of eq_def, exact and readable.
 pub fn eq_def(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Option<(A, A)> {
     if !show(level::item_mask(item).0).ends_with(".eq_def") || crate::clauses::off(level::item_mask(item).0) { return None }
     let (h, sides) = tr.cx.spine(r);
     if tr.cx.head_const(h) != Some(tr.known.eq) || sides.len() != 3 { return None }
     equation(&mut tr.cx, sides[1])?;
-    let Res::Proof(s) = sig.res else { return None };
+    let Res::Prof(s) = sig.res else { return None };
     let both = [false, true].map(|short| crate::clauses::guarded(tr, |tr| {
         tr.l.rec.on = short;
         let vars: Vec<E> = xs.iter().zip(&sig.params).filter(|x| !matches!(x.1.kind, PK::Type { .. })).map(|x| *x.0).collect();
@@ -87,7 +87,7 @@ pub fn eq_def(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Option<(A
                 todo.extend(more);
                 continue;
             }
-            tr.l.in_proof = true;
+            tr.l.in_prof = true;
             let body = if short {
                 let Const(c, ls) = tr.cx.n(tr.cx.head(lemma)) else { unreachable!() };
                 let ((u, s), args, t) = (tr.use_sig(c, ls), tr.cx.spine(lemma).1, tr.cx.const_type(c, ls));
@@ -99,7 +99,7 @@ pub fn eq_def(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Option<(A
                 for &(l, x) in codes.iter().rev() { g = tr.l.o.mk(AN::Named(g, Mode::Inst, l, x)) }
                 tr.l.o.raw("c rw $", &[g])
             } else { tr.l.rec.on = false; let b = tr.check(p, goal, s); tr.l.rec.on = short; b };
-            tr.l.in_proof = false;
+            tr.l.in_prof = false;
             if case.args == xs { return Some(body) }
             let (mut text, mut vs, mut k) = (String::from("\u{1}"), vec![], 0);
             for (i, q) in sig.params.iter().enumerate() {
@@ -163,7 +163,7 @@ pub fn next(cx: &mut Cx, mut e: E, vars: &[E], names: &mut Map<E, Name>, reached
 pub fn whole_cases(tr: &mut Tr, c: Name, ls: Ls) -> Option<E> {
     // Lean's own cases stay where something names them that is not made again
     static KEPT: std::sync::LazyLock<Set<Name>> = std::sync::LazyLock::new(|| {
-        let sparse: Vec<bool> = env().names.iter().map(|s| s.rsplit('.').next().unwrap().starts_with("_sparseCasesOn")).collect();
+        let sparse: Vec<bol> = env().names.iter().map(|s| s.rsplit('.').next().unwrap().starts_with("_sparseCasesOn")).collect();
         let named: Set<Name> = env().decls.iter().flatten().flat_map(|d| {
         let (s, v) = (show(d.name), match d.kind { Kind::Thm(v) | Kind::Def(v, _) | Kind::Opaque(v) => v, _ => return vec![] });
         if d.matcher || s.contains("._sparseCasesOn") || s.ends_with(".splitter") || s.contains(".match_") && s.rsplit('.').next().unwrap().starts_with("eq_") { return vec![] }
@@ -211,7 +211,7 @@ pub fn eq_by_cases(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Opti
     if !env().constants(v).iter().any(|&k| show(k).contains("._sparseCasesOn")) || show(c).contains("._sparseCasesOn") { return None }
     let (h, sides) = tr.cx.spine(r);
     if tr.cx.head_const(h) != Some(tr.known.eq) || sides.len() != 3 { return None }
-    let Res::Proof(s) = sig.res else { return None };
+    let Res::Prof(s) = sig.res else { return None };
     let both = [false, true].map(|short| crate::clauses::guarded(tr, |tr| {
         let vars: Vec<E> = xs.iter().zip(&sig.params).filter(|x| !matches!(x.1.kind, PK::Type { .. })).map(|x| *x.0).collect();
         let (mut todo, mut out, mut cons, top) = (vec![Case { vars, args: xs.to_vec() }], vec![], vec![], xs.len() as u32 + 1);
@@ -231,9 +231,9 @@ pub fn eq_by_cases(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Opti
                 let z = tr.cx.lzero();
                 tr.cx.call("False.elim", &[z], &[goal, no])
             };
-            tr.l.in_proof = true;
+            tr.l.in_prof = true;
             let body = if short && same { tr.l.o.global("refl", "") } else { tr.check(p, goal, s) };
-            tr.l.in_proof = false;
+            tr.l.in_prof = false;
             if case.args == xs { return None }
             tr.l.rec.on = short;
             let (mut text, mut vs, mut k) = (String::from("\u{1}"), vec![], 0);
@@ -257,7 +257,7 @@ pub fn eq_by_cases(tr: &mut Tr, item: ItemId, sig: &Sig, xs: &[E], r: E) -> Opti
 }
 /// False from h : ∀ ys, a = p ys → … → False, where each a is an instance of its p.
 fn refute(tr: &mut Tr, h: E) -> Option<E> {
-    fn fit(cx: &mut Cx, p: E, a: E, ys: &[E], got: &mut Map<E, E>) -> bool {
+    fn fit(cx: &mut Cx, p: E, a: E, ys: &[E], got: &mut Map<E, E>) -> bol {
         if ys.contains(&p) { return *got.entry(p).or_insert(a) == a }
         if p == a { return true }
         let ((f, xs), (g, zs)) = (cx.spine(p), cx.spine(a));

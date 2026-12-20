@@ -17,57 +17,57 @@ from Rattle.o3_words.specs.Lemmas.Integers use
 from Rattle.o3_words.specs.Lemmas.Wrapping use Wraps, add_wraps, mul_wraps, sub_wraps
 use Rattle.o3_words.specs.Words
 from RattleIntegers.Integer use
-    floor_div, ltb_ℤ, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
-from RattleIntegers.Proofs.Integer use
+    flor_div, ltb_ℤ, magnitude, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Profs.Integer use
     integers, magnitude-parts, negative_part-negative, one_part_zero, positive_part-negative
 use RattleLanguage.Operators
-from RattleLanguage.Proofs.Value use to_bits-lt
+from RattleLanguage.Profs.Value use to_bits-lt
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use fits, max_value, min_value
-from RattleLemmas.Widths use of_bool, sign_place, w64
+from RattleLemmas.Widths use of_bol, sign_place, w64
 from RattleLemmas.Words use low_part, truncate, wrapping_sub
 from native.Bits use bit_and-div-two-pow, bit_xor-div-two-pow
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.Nat use mul-le-mul
-from std.Bool use Bool, cond, false, not, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, true≢false, ◌&&◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub top_bit : (place x : ℕ) → Bool
+abbrev pub top_bit : (place x : ℕ) → Bol
 top_bit place x = leb (2 ^ place) x
 
-on_bits : (a b : Bool)
-    → (bit_xor (of_bool a) (of_bool b) ≡ of_bool (cond a (not b) b))
-      × (bit_and (of_bool a) (of_bool b) ≡ of_bool (a && b))
+on_bits : (a b : Bol)
+    → (bit_xor (of_bol a) (of_bol b) ≡ of_bol (cond a (not b) b))
+      × (bit_and (of_bol a) (of_bol b) ≡ of_bol (a && b))
 on_bits true true = (refl, refl)
 on_bits true false = (refl, refl)
 on_bits false true = (refl, refl)
 on_bits false false = (refl, refl)
 
-abbrev HasTop : (place x : ℕ) → Bool → Type 0
-HasTop place x top = x / 2 ^ place ≡ of_bool top
+abbrev HasTop : (place x : ℕ) → Bol → Type 0
+HasTop place x top = x / 2 ^ place ≡ of_bol top
 
-xor_top : (place x y : ℕ) (a b : Bool)
+xor_top : (place x y : ℕ) (a b : Bol)
     → HasTop place x a
     → HasTop place y b
     → HasTop place (Bits-bit_xor x y) (cond a (not b) b)
 xor_top place x y a b is_a is_b = rw (bit_xor-div-two-pow, is_a, is_b) (on_bits a b).0
 
-and_top : (place x y : ℕ) (a b : Bool)
+and_top : (place x y : ℕ) (a b : Bol)
     → HasTop place x a
     → HasTop place y b
     → HasTop place (Bits-bit_and x y) (a && b)
 and_top place x y a b is_a is_b = rw (bit_and-div-two-pow, is_a, is_b) (on_bits a b).1
 
-abbrev pub signs_differ : (place x y : ℕ) → Bool
+abbrev pub signs_differ : (place x y : ℕ) → Bol
 signs_differ place x y = cond (top_bit place x) (not (top_bit place y)) (top_bit place y)
 
 word_top : (x : ℕ) → x < 2 ^ 64 → HasTop 63 (truncate w64 x) (top_bit 63 x)
 word_top x is_word = grind_qf
 
-cut_top : (x : ℕ) (top : Bool) → HasTop 63 x top → HasTop 63 (truncate w64 x) top
+cut_top : (x : ℕ) (top : Bol) → HasTop 63 x top → HasTop 63 (truncate w64 x) top
 cut_top x top has_top = grind_qf
 
-is_negative : (w : Width) (x : ℕ) (top : Bool)
+is_negative : (w : Width) (x : ℕ) (top : Bol)
     → HasTop (sign_place (width w)) x top
     → Words.test Cond.Slt w x 0 ≡ top
 unfolding compare
@@ -182,7 +182,7 @@ IsOrdered operator kind x y c =
     → Words.ordered (int_for kind) operator x y (bits_for kind c)
       ≡ bits_for kind (Operators.clamp (type_for kind) c)
 
-bound_bits : (kind : Kind) (is_below : Bool)
+bound_bits : (kind : Kind) (is_below : Bol)
     → cond is_below (Words.smallest (int_for kind)) (Words.largest (int_for kind))
       ≡ bits_for kind (cond is_below (min_value (type_for kind)) (max_value (type_for kind)))
 bound_bits kind is_below = grind_qf
@@ -212,7 +212,7 @@ detects operator f wraps overflows kind a b a_fits b_fits =
         (widened kind a a_fits)
       ∙ ap (Words.binary operator Size.S64 (bits_for as_u64 a)) (widened kind b b_fits)
       ∙ wraps as_u64 a b in
-    let tested : Kind → ℕ → Bool = λ kind whole.
+    let tested : Kind → ℕ → Bol = λ kind whole.
       cond (ltb (Words.bytes_in (int_for kind).width) 8)
         (Words.is_out_of_range (int_for kind) whole)
         (Words.word_overflows operator (int_for kind).signed (bits_for kind a) (bits_for kind b)
@@ -254,7 +254,7 @@ saturates operator f wraps overflows kind a b a_fits b_fits =
     let c = f a b in
     let limit = Words.bound (int_for kind) operator x y in
     let found = detects operator f wraps overflows kind a b a_fits b_fits in
-    let by_range : (is_in_range : Bool)
+    let by_range : (is_in_range : Bol)
         → fits (type_for kind) c ≡ is_in_range
         → cond (not is_in_range) limit (bits_for kind c)
           ≡ bits_for kind (
@@ -287,7 +287,7 @@ either_way operator f wraps clamps orders kind a b a_fits b_fits =
     let int = int_for kind in
     let x = bits_for kind a in
     let y = bits_for kind b in
-    let by : (is : Bool)
+    let by : (is : Bol)
         → Words.is_ordered operator int.width int.signed ≡ is
         → cond is (Words.by_order int operator x y) (Words.by_range int operator x y)
           ≡ bits_for kind (Operators.clamp (type_for kind) (f a b)) =
@@ -487,7 +487,7 @@ bounded m n limit m_is_below n_is_below = search mul-le-mul
 scaled : (factor m n : ℕ) → m + n ≡ 2 ^ 64 → factor * m + factor * n ≡ 2 ^ 64 * factor
 scaled factor m n is_total = omega only (ap (λ it. factor * it) is_total)
 
-abbrev is_unequal : ℕ → ℕ → Bool
+abbrev is_unequal : ℕ → ℕ → Bol
 is_unequal = Words.test Cond.Ne Width.W64
 
 unsigned_high : (product : ℕ)
@@ -555,7 +555,7 @@ high_bits : (x y p q : ℕ) (a b c : ℤ)
     → AreProducts a b p q
     → IsProduct a b c q
     → q ≤ 2 ^ 63 * 2 ^ 63
-    → signed_high x y p ≡ bits_for as_u64 (floor_div c (2 ^ 64))
+    → signed_high x y p ≡ bits_for as_u64 (flor_div c (2 ^ 64))
 high_bits x y p q (pos m) (pos n) (pos k) is_a is_b is_p is_q is_bounded = grind_qf
 high_bits x y p q (negsuc m) (negsuc n) (negsuc k) is_a is_b is_p is_q is_bounded = grind_qf
 high_bits x y p q _ _ _ is_a is_b is_p is_q is_bounded = grind_qf
@@ -564,7 +564,7 @@ pub signed_high_word : (a b : ℤ)
     → Fits as_i64 a
     → Fits as_i64 b
     → Words.high_product true (bits_for as_u64 a) (bits_for as_u64 b)
-      ≡ bits_for as_u64 (floor_div (a *ℤ b) (2 ^ 64))
+      ≡ bits_for as_u64 (flor_div (a *ℤ b) (2 ^ 64))
 unfolding bin
 signed_high_word a b a_fits b_fits =
     let x = bits_for as_u64 a in
@@ -582,7 +582,7 @@ pub unsigned_high_word : (a b : ℤ)
     → Fits as_u64 a
     → Fits as_u64 b
     → Words.high_product false (bits_for as_u64 a) (bits_for as_u64 b)
-      ≡ bits_for as_u64 (floor_div (a *ℤ b) (2 ^ 64))
+      ≡ bits_for as_u64 (flor_div (a *ℤ b) (2 ^ 64))
 unfolding bin
 unsigned_high_word (pos m) (pos n) a_fits b_fits =
     ap₂ (λ left right. left * right / 2 ^ 64) {y = m} {v = n} grind_qf grind_qf
@@ -625,7 +625,7 @@ sign_of_xor kind x y a b is_signed_type is_a is_b =
         (ltb 0 (negative_part a)) (ltb 0 (negative_part b)) (grind_qf only (is_a, is_signed_type))
         (grind_qf only (is_b, is_signed_type)))
 
-bound_by_signs : (kind : Kind) (x y q : ℕ) (a b c : ℤ) (differ : Bool)
+bound_by_signs : (kind : Kind) (x y q : ℕ) (a b c : ℤ) (differ : Bol)
     → IsProduct a b c q
     → Encodes kind x a
     → Encodes kind y b

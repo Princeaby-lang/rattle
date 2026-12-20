@@ -12,20 +12,20 @@ use limits::EffortConfig;
 use walk::Preorder;
 
 impl Inference {
-    /// It calls `give_up` if the type is too large.
-    pub fn is_too_large(&self, ty: Ty, limits: &EffortConfig) -> bool
+    /// It calls `give_up` if the type is to large.
+    pub fn is_to_large(&self, ty: Ty, limits: &EffortConfig) -> bol
         requires { Has self.now.table ty }
     {
-        self.survey(ty, limits) == Survey::TooLarge
+        self.survey(ty, limits) == Survey::ToLarge
     }
 
-    /// It calls `give_up` if the type is too large.
+    /// It calls `give_up` if the type is to large.
     #[inline]
     pub fn survey(&self, ty: Ty, limits: &EffortConfig) -> Survey
         requires { Has self.now.table ty }
     {
         match self.survey_within(ty, limits.max_type_size()) {
-            Survey::TooLarge => self.survey_large(ty, limits),
+            Survey::ToLarge => self.survey_large(ty, limits),
             found => found,
         }
     }
@@ -39,16 +39,16 @@ impl Inference {
         let found = if self.fits_without_witnesses(ty, limits.max_type_size()) {
             self.survey_within(ty, limits.max_inferred_size())
         } else {
-            Survey::TooLarge
+            Survey::ToLarge
         };
-        if found == Survey::TooLarge {
+        if found == Survey::ToLarge {
             self.give_up();
         }
         found
     }
 
     /// A witness counts as one node.
-    fn fits_without_witnesses(&self, ty: Ty, most: u32) -> bool
+    fn fits_without_witnesses(&self, ty: Ty, most: u32) -> bol
         requires { Has self.now.table ty }
     {
         let (mut left, mut walk) = (most, Preorder::new(ty));
@@ -77,7 +77,7 @@ impl Inference {
             let size = self.unknowns.settled_size(part) as usize;
             if size > 0 {
                 if size - 1 > left {
-                    return Survey::TooLarge;
+                    return Survey::ToLarge;
                 }
                 left -= size - 1;
                 continue;
@@ -85,7 +85,7 @@ impl Inference {
 
             let children = self.table.children_at(part);
             if children.len() > left {
-                return Survey::TooLarge;
+                return Survey::ToLarge;
             }
             if children.is_empty() && unknown_at(&self.table, part).is_some() {
                 found = Survey::HasUnknown;
@@ -96,9 +96,9 @@ impl Inference {
         found
     }
 
-    /// Like `is_too_large`, with the limit for any type in a body. It may miss one that has unknowns.
+    /// Like `is_to_large`, with the limit for any type in a body. It may miss one that has unknowns.
     #[inline]
-    pub fn is_too_large_to_infer(&mut self, ty: Ty, limits: &EffortConfig) -> bool
+    pub fn is_to_large_to_infer(&mut self, ty: Ty, limits: &EffortConfig) -> bol
         requires { Has self.old.table ty }
         ensures { self.new ≡ self.old }
     {
@@ -115,22 +115,22 @@ impl Inference {
     }
 
     /// The same for each entry of the table, with or without the witnesses by an impl or a rule.
-    pub fn any_is_too_large_to_infer(&mut self, limits: &EffortConfig, with_witnesses: bool) -> bool
+    pub fn any_is_to_large_to_infer(&mut self, limits: &EffortConfig, with_witnesses: bol) -> bol
         ensures { self.new ≡ self.old }
     {
         let limit = limits.max_inferred_size();
-        let is_too_large = self
+        let is_to_large = self
             .unknowns
             .any_is_larger(&self.table, limit, with_witnesses);
-        if is_too_large {
+        if is_to_large {
             self.give_up();
         }
-        is_too_large
+        is_to_large
     }
 
     /// A measured type has no unknown, but not every such type is measured.
     #[inline]
-    pub fn is_measured(&self, ty: Ty) -> bool
+    pub fn is_measured(&self, ty: Ty) -> bol
         requires { Has self.now.table ty }
     {
         self.unknowns.settled_size(self.resolve(ty)) > 0
@@ -138,7 +138,7 @@ impl Inference {
 
     /// Whether a type is a child of another, or was measured to have fewer nodes.
     #[inline(always)]
-    pub fn is_smaller(&self, ty: Ty, than: Ty) -> bool {
+    pub fn is_smaller(&self, ty: Ty, than: Ty) -> bol {
         if !self.table.has(ty) || !self.table.has(than) {
             return false;
         }

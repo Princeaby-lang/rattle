@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Blocks, loops and storage.
+-- Blocks, lops and storage.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.specializer_rules.specs.Alike
@@ -13,7 +13,7 @@ from Rattle.specializer_rules.specs.Following use run
 from Rattle.specializer_rules.specs.Lemmas.Alike.Binding use value_stands
 from Rattle.specializer_rules.specs.Lemmas.Alike.Rows use typed_alike, types_alike
 from Rattle.specializer_rules.specs.Lemmas.Building.Nesting use
-    CanStore, block_opens, loop_closes, loop_opens, storage_closes, storage_opens
+    CanStore, block_opens, lop_closes, lop_opens, storage_closes, storage_opens
 from Rattle.specializer_rules.specs.Lemmas.Building.Reading use typed
 from Rattle.specializer_rules.specs.Lemmas.Building.Rows use here_weakens, unreachable_here
 from Rattle.specializer_rules.specs.Lemmas.Open.Drafting use among_also, is_added
@@ -31,33 +31,33 @@ from Rattle.specializer_rules.specs.Lemmas.Visiting.Landing use
 from Rattle.specializer_rules.specs.Lemmas.Visiting.Nesting use one_more_target, same_targets
 use Rattle.specializer_rules.specs.Moves
 from Rattle.specializer_rules.specs.Moves use
-    Awaits, Begins, Closed, ClosesLoop, Entered, GoesRound, OpensLoop, StartsTurn, StaysKnown,
-    freeing, in_block, in_loop, in_storage, marker, opener, outside, with_row
+    Awaits, Begins, Closed, ClosesLop, Entered, GoesRound, OpensLop, StartsTurn, StaysKnown,
+    freeing, in_block, in_lop, in_storage, marker, opener, outside, with_row
 from Rattle.specializer_rules.specs.Open use AreLike, IsTargeted, row
 from Rattle.specializer_rules.specs.Visiting use
     Agree, AreBelow, AreBound, AreWritten, Carried, Comes, GainsExits, Guest, HasLeft, HasReturned,
-    IsAt, IsTrailing, IsVisit, Visit, after_statement, into_block, into_loop, into_storage, last,
+    IsAt, IsTrailing, IsVisit, Visit, after_statement, into_block, into_lop, into_storage, last,
     next_statement, wanted
 from RattleDenotation.Context use has_type
 from RattleDenotation.Denotation use Flow, after_block, exiting, normally, returning
 from RattleDenotation.Expressions use Locals, update
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use is_some
-from RattleLanguage.Syntax use Body, Operand, Statement, Ty, block, loop, skip, with_storage, ◌⨾◌
+from RattleLanguage.Syntax use Body, Operand, Statement, Ty, block, lop, skip, with_storage, ◌⨾◌
 use RattleLanguage.Value
 from RattleLanguage.Value use ptr
 from RattleLists.Elements use at_end, is_below, or_is
-from RattleMirOptimizer.Proofs.Hiding.Relation use Secrets
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Hiding.Relation use Secrets
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op, blank
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use
     AreAmong, CanRun, Frame, HasType, IsOperand, IsType, Ready, Target, also, at, local_of
-from RattleTrees.Proofs.Tree use pure-bind
+from RattleTrees.Profs.Tree use pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb-eq-false_iff, eqb-eq-true_iff
+from native.Bol use eqb-eq-false_iff, eqb-eq-true_iff
 from native.List use get_elem?, get_or, length
-from std.Bool use false, false≢true, true
+from std.Bol use false, false≢true, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -165,7 +165,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
 
     pub enters_block :
         let opened = with_row state (opener Op.block no_index (length state.trail)) in
-        final.floor ≡ state.floor
+        final.flor ≡ state.flor
         → Foresees scene state × Foresees block_scene opened × Expects world final
         → Lasts state opened
           × GainsExits state opened (λ _. ⊥)
@@ -176,11 +176,11 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               opened ready own body
               (suc here)
               no_index
-    enters_block same_floor (before, after_opening, expects) (lasts, gains, is_new) =
+    enters_block same_flor (before, after_opening, expects) (lasts, gains, is_new) =
         let within = into_block scene visit rest here after in
         let opened =
           block_opens scene is_world state final ready _ _ _ (starts, live.is_reachable, tt)
-            same_floor (before, after_opening) in
+            same_flor (before, after_opening) in
         (one_more_target scene visit block_scene within
             (record {
               index = λ i. i;
@@ -228,13 +228,13 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
     pub leaves_block : (closed : State) (returned : ℕ)
         → HasEnded block_scene (into_block scene visit rest here after) final after end returned
         → ((row final.out (length state.out)).a ≡ length state.trail)
-          × (final.floor ≡ state.floor)
+          × (final.flor ≡ state.flor)
           × Lasts state final
           × AreLike (λ target. target) state.out final.out 0 (length state.out)
         → Lasts final closed × GainsExits final closed (λ _. ⊥) × Expects world final
         → Closed scene final closed (length state.out)
         → (returned ≡ no_index) × Comes scene visit state closed ready after rest (suc end) no_index
-    leaves_block closed returned (inside, left, among, ended) (marked, same_floor, lasts, earlier)
+    leaves_block closed returned (inside, left, among, ended) (marked, same_flor, lasts, earlier)
           (lasts_on, gains, expects) closes =
         elim ended.under_way [
           | inr (_, trailing, _, _) ↦
@@ -243,7 +243,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               let there = wanted world guest final ready after in
               let (step, reached_by) =
                 closes state ready there inside _ _ _ (starts, live.is_reachable, tt)
-                  (refl, marked, same_floor, lasts, earlier)
+                  (refl, marked, same_flor, lasts, earlier)
                   (wants_base world guest final ready after,
                     wants_closed world guest final ready after is_world expects inside
                       under_way.are_ready live.under_way.are_ready.closed,
@@ -303,55 +303,55 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
                 })
         ]
 
-  -- ## Loops
+  -- ## Lops
 
   mod _ (body : Body) (head : Ready) (end : ℕ) (start opened final : State)
-      (live : IsLive scene is_world visit is_visit start ready own (loop body ⨾ rest) here)
+      (live : IsLive scene is_world visit is_visit start ready own (lop body ⨾ rest) here)
       (is_head : AreAmong head own × AreBelow head here)
-      (is_bound : guest.binding here ≡ length start.out) (opens : OpensLoop start opened)
-      (is_end : (here < end) × (end < length old.listing) × ((at old end).op ≡ Op.end_loop)) where
-    abbrev pub loop_scene : Scene
-    loop_scene = in_loop scene (next_statement scene visit rest head) body start opened final ready
+      (is_bound : guest.binding here ≡ length start.out) (opens : OpensLop start opened)
+      (is_end : (here < end) × (end < length old.listing) × ((at old end).op ≡ Op.end_lop)) where
+    abbrev pub lop_scene : Scene
+    lop_scene = in_lop scene (next_statement scene visit rest head) body start opened final ready
 
-    abbrev pub loop_visit : Visit loop_scene.Index
-    loop_visit = into_loop scene visit rest here head
+    abbrev pub lop_visit : Visit lop_scene.Index
+    lop_visit = into_lop scene visit rest here head
 
     awaits :
-        Begins scene start opened ready (Awaits (next_statement scene visit rest head) (loop body))
+        Begins scene start opened ready (Awaits (next_statement scene visit rest head) (lop body))
     awaits =
         (here_weakens scene is_world
-            {Here = HasLeft scene visit own (run (side_of old) (loop body ⨾ rest))}
+            {Here = HasLeft scene visit own (run (side_of old) (lop body ⨾ rest))}
             (λ _ _ _ _ (_, _, (g, m, carried, agree, is)). (g, m,
               (carried, fewer_agree head is_head.0 agree),
-              is ∙ one_step guest (loop body) rest m (visit.then g)))
+              is ∙ one_step guest (lop body) rest m (visit.then g)))
             live.under_way,
           live.is_reachable, tt)
 
     goes_round :
-        (i : loop_scene.Index) (g : visit.Ghost) (now : Secrets) (l m : Locals) (left : Code Flow)
-        → Carried loop_scene loop_visit i g now l × Agree world guest head now l m
+        (i : lop_scene.Index) (g : visit.Ghost) (now : Secrets) (l m : Locals) (left : Code Flow)
+        → Carried lop_scene lop_visit i g now l × Agree world guest head now l m
         → left ≡ pure (normally m)
         → GoesRound scene (next_statement scene visit rest head) i now l left
     goes_round _ _ _ _ m _ ((earlier, first, (same, start), later), agree) is =
         (m, is, ((earlier, first, rw same start, later), agree))
 
     first_turn :
-        Foresees scene start × Foresees loop_scene opened × (final.floor ≡ opened.floor)
-        → IsUnderWay loop_scene opened ready
+        Foresees scene start × Foresees lop_scene opened × (final.flor ≡ opened.flor)
+        → IsUnderWay lop_scene opened ready
             (StartsTurn scene (next_statement scene visit rest head) body)
     first_turn =
-        loop_opens scene is_world (next_statement scene visit rest head) body start opened final
+        lop_opens scene is_world (next_statement scene visit rest head) body start opened final
           ready awaits opens
 
-    pub enters_loop :
-        Foresees scene start × Foresees loop_scene opened × (final.floor ≡ opened.floor)
+    pub enters_lop :
+        Foresees scene start × Foresees lop_scene opened × (final.flor ≡ opened.flor)
         → Lasts start opened
           × GainsExits start opened (λ _. ⊥)
           × ¬ (IsTargeted opened.out (length start.out))
-        → IsVisit loop_scene loop_visit
-          × IsAt loop_scene loop_visit opened ready head body (suc here) no_index
-    enters_loop expects (lasts, gains, is_new) =
-        (one_more_target scene visit loop_scene loop_visit
+        → IsVisit lop_scene lop_visit
+          × IsAt lop_scene lop_visit opened ready head body (suc here) no_index
+    enters_lop expects (lasts, gains, is_new) =
+        (one_more_target scene visit lop_scene lop_visit
             (record {
               index = λ i. i.0;
               ghost = λ g. g;
@@ -383,7 +383,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
               lands = λ i now l left (g, m, carried, agree, is).
                   rw (is_bound, (eqb-eq-true_iff (length start.out) _).1 refl)
                     (goes_round i g now l m left (carried, agree)
-                      (is ∙ pure-bind (exiting 0 m) (loop_visit.then g)));
+                      (is ∙ pure-bind (exiting 0 m) (lop_visit.then g)));
             })
             (λ depth target found. rw is_bound (is_earlier live depth target found)) is_visit,
           record {
@@ -398,35 +398,35 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (visit : Visit scene.Inde
             under_way = inl (refl,
                 λ _. (λ position p. live.are_bound position (is_head.0 position p),
                   λ value p. omega only (is_head.1 value p)),
-                here_weakens loop_scene is_world
+                here_weakens lop_scene is_world
                   {Here = StartsTurn scene (next_statement scene visit rest head) body}
                   (λ i _ _ _ (_, _, (m, ((earlier, first, began, later), agree), is)).
                     (i.1, m, (earlier, first, (refl, began), later), agree, is))
                   (first_turn expects));
           })
 
-    pub leaves_loop : (closed : State) (middle : Ready) (returned : ℕ)
-        → HasEnded loop_scene loop_visit final head end returned
-        → ClosesLoop final closed (length start.out)
-        → (final.floor ≡ opened.floor) × StaysKnown opened final
+    pub leaves_lop : (closed : State) (middle : Ready) (returned : ℕ)
+        → HasEnded lop_scene lop_visit final head end returned
+        → ClosesLop final closed (length start.out)
+        → (final.flor ≡ opened.flor) × StaysKnown opened final
         → Lasts opened final × AreLike (λ target. target) start.out final.out 0 (length start.out)
         → (Foresees scene start × Foresees scene final × Expects world closed)
           × Lasts final closed
           × GainsExits final closed (λ _. ⊥)
         → (returned ≡ no_index)
           × Comes scene visit start closed ready middle rest (suc end) no_index
-    leaves_loop closed middle returned (inside, left, among, ended) closes known lasts
+    leaves_lop closed middle returned (inside, left, among, ended) closes known lasts
           (foresees, lasts_on, gains) =
         elim ended.under_way [
           | inr (_, trailing, _, _) ↦
               absurd (not_trailing end _ (is_end.1, is_end.2) (λ never. cc only never) trailing)
           | inl (is_none, _, under_way) ↦
               let step =
-                loop_closes scene is_world (next_statement scene visit rest head) body start opened
+                lop_closes scene is_world (next_statement scene visit rest head) body start opened
                   final ready closed inside _ awaits (opens, closes) known lasts foresees under_way
                   λ i now l other (_, _, (g, m, carried, agree, is)).
                     goes_round i g now l m other (carried, fewer_agree head among agree)
-                      (is ∙ pure-bind (normally m) (loop_visit.then g)) in
+                      (is ∙ pure-bind (normally m) (lop_visit.then g)) in
               (is_none,
                 record {
                   more = step.more;

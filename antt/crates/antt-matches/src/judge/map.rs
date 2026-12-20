@@ -47,7 +47,7 @@ pub trait Map<T: Types, U: Types> {
 pub struct Taken<T: Types> {
     /// why
     pub why: Why<T>,
-    /// the label as it stood
+    /// the label as it stod
     pub label: Label<T>,
     /// the span of text
     pub at: T::At,
@@ -207,7 +207,7 @@ maps! {
         None { rest: v, head: same },
         Dimension,
         Cofibration,
-        Proof,
+        Prof,
         AtNoDataType { ty: v, head: same },
     }
     enum MutualWhy {
@@ -242,7 +242,7 @@ maps! {
     }
     enum Why {
         Arity { clauses: [it], counts: same, declared: {(same, v)} },
-        TooFewDimensions { clauses: [it], writes: same, dimensions: same, left: v },
+        ToFewDimensions { clauses: [it], writes: same, dimensions: same, left: v },
         NonLinear { variable: same, places: [at] },
         Scope { named: same, place: at },
         Overlap { clauses: [it], names: [(same, v, same)], whole_from: same },
@@ -253,7 +253,7 @@ maps! {
         ConstructorArity { constructor: con, found: same, fields: same, dimensions: same, place: at },
         NoSuchField { constructor: con, name: at, place: at },
         FieldNamedAgain { constructor: con, field: same, name: at, place: at },
-        NamedOutOfOrder { constructor: con, name: at, place: at, too_late: same },
+        NamedOutOfOrder { constructor: con, name: at, place: at, to_late: same },
         Inaccessible { slot: typed, pattern: at },
         MissingCase { state: [it], absurd: same },
         CaseLeftOut { family: sort, left_out: [con] },
@@ -359,7 +359,7 @@ impl<T: Types, U: Types> To<T, U> for Carried<T> {
     type To = Carried<U>;
     fn to(&self, m: &mut dyn Map<T, U>) -> Carried<U> {
         let (value, ty) = self.as_held();
-        Carried::as_it_stood(m.v(&value), by!(m, { v }, ty))
+        Carried::as_it_stod(m.v(&value), by!(m, { v }, ty))
     }
 }
 

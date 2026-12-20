@@ -18,7 +18,7 @@ const GIANT: f64 = 1024.0;
 pub struct Hint {
     faces: [i16; 6],
     size: u16,
-    pub is_round: bool,
+    pub is_round: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -101,7 +101,7 @@ impl Hint {
 
 impl Cut {
     /// Each lane tries its own place.
-    pub fn best(items: &[Item], is_first: bool) -> Cut {
+    pub fn best(items: &[Item], is_first: bol) -> Cut {
         if let Some(cut) = if is_first { Cut::giants(items) } else { None } {
             return cut;
         }
@@ -147,12 +147,12 @@ impl Cut {
         }
     }
 
-    pub fn is_by_size(self) -> bool {
+    pub fn is_by_size(self) -> bol {
         matches!(self, Cut::Size { .. })
     }
 
     #[inline(always)]
-    pub fn is_left(self, item: &Item) -> bool {
+    pub fn is_left(self, item: &Item) -> bol {
         match self {
             Cut::Face { face, place } => item.hint.faces[face % 6] < place,
             Cut::Size { area } => area < item.hint.area(),
@@ -176,7 +176,7 @@ fn sample(items: &[Item]) -> Vec<Boxes> {
 }
 
 #[inline(never)]
-fn cost(sample: &[Boxes], face: usize, place: Floats, in_rows: bool) -> Floats {
+fn cost(sample: &[Boxes], face: usize, place: Floats, in_rows: bol) -> Floats {
     let bounds = Boxes {
         low: Vectors::all(32768.0),
         high: Vectors::all(-32768.0),
@@ -208,7 +208,7 @@ impl Side {
 
     /// A ray that meets a box pays for a part of what is in it, and for a row as if it were full.
     #[inline(always)]
-    fn cost(self, in_rows: bool) -> Floats {
+    fn cost(self, in_rows: bol) -> Floats {
         // Floats this large are multiples of 8.
         let (count, large) = (self.count, Floats::all(1e8));
         let count = if in_rows {

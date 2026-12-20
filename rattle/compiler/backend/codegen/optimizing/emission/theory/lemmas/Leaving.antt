@@ -13,7 +13,7 @@ from Rattle.o3_emission.specs.Internal.Holds use Does, DoesLast, Holds, Returns
 from Rattle.o3_emission.specs.Internal.Setup use
     IsKnown, Setup, ShownAt, address_at, body_rsp, entry_rsp, frame, layout, limit_register, low,
     opened_rsp, raised, rsp_at, scene, seen, thread_register
-from Rattle.o3_emission.specs.Internal.Tracks use Room, Tracks, Unmade
+from Rattle.o3_emission.specs.Internal.Tracks use Rom, Tracks, Unmade
 from Rattle.o3_emission.specs.Lemmas.Geometry use
     above_is_spill, is_in_place, opened_is_below, top_is, top_is_low
 from Rattle.o3_emission.specs.Lemmas.Positions use item_behaves, lowers_rsp, next_position
@@ -55,11 +55,11 @@ from RattleFunction.Processor use Cpu
 from RattleIntegers.Integer use pos, ℤ
 from RattleLemmas.Memory use allowed, can_read, load_bytes
 from RattleLemmas.Processor use IsWellFormed, at, set_gpr, set_high
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Processor use IsWellFormed-set_gpr
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Processor use IsWellFormed-set_gpr
 from RattleLemmas.Widths use w64
-from native.Bool use ltb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use ltb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -111,16 +111,16 @@ loaded _ = 0
 
 mod _ (it : Setup) where
   -- The word at the top of the frame, or the return address.
-  may_read_top : (readable writable : ℕ → Bool) (address : ℕ)
-      → Room it
+  may_read_top : (readable writable : ℕ → Bol) (address : ℕ)
+      → Rom it
       → GrantsSpills (frame it) readable writable
       → opened_rsp it ≤ address
       → address ≤ entry_rsp it
       → (k : ℕ) → k < 8
       → readable (address + k) ≡ true
-  may_read_top _ _ address room grants above below k small = grind_qf only (
+  may_read_top _ _ address rom grants above below k small = grind_qf only (
       grants (address + k) (
-        above_is_spill it room (address + k) (omega only above)
+        above_is_spill it rom (address + k) (omega only above)
           (omega only (below, small, top_is it))))
 
   mod _ (registers : Regs) (first : ℕ → ℕ) (bytes : Bytes) where
@@ -129,7 +129,7 @@ mod _ (it : Setup) where
         → load_bytes core.mem 8 (core.gpr rsp) ≡ load 8 (entry_rsp it) it.start.bytes
     return_address_is unmade =
         rw unmade.has_rsp unmade.has_return_address
-        ∙ load-eq it.start.bytes unmade.room.sane.has_bytes 8 _
+        ∙ load-eq it.start.bytes unmade.rom.sane.has_bytes 8 _
 
     mod _ (core : Core) (unmade : Unmade it registers first bytes core) where
       abbrev popped : Core
@@ -182,7 +182,7 @@ mod _ (it : Setup) where
     unfolding step finish
     returns_perform rank held cpu returning = by_restoring _ refl
       where
-        by_restoring : (is_restored : Bool)
+        by_restoring : (is_restored : Bol)
             → restored registers.gpr first callee_saved ≡ is_restored
             → Performs (frame it) (low it) (Holds it) rank held bytes cpu (
                 cond is_restored
@@ -197,7 +197,7 @@ mod _ (it : Setup) where
         → Bumped (entry_rsp it) core after
         → Unmade it registers first bytes after
     is_unmade tracks bumped = record {
-      room = tracks.room;
+      rom = tracks.rom;
       fits = bumped.fits;
       has_rsp = bumped.has_rsp;
       gprs = λ number real other. bumped.gprs number other ∙ tracks.agrees.gprs number real;
@@ -218,22 +218,22 @@ mod _ (it : Setup) where
       → Returns it registers first bytes cpu
   returns here next registers first bytes core cpu from unmade shown is_restored readable writable
         grants =
-      let room = unmade.room in
+      let rom = unmade.rom in
       let may = may_read it readable writable core 8 (core.gpr rsp) (
-        may_read_top readable writable (core.gpr rsp) room grants
-          (omega only (unmade.has_rsp, opened_is_below it room)) (omega only unmade.has_rsp)) in
+        may_read_top readable writable (core.gpr rsp) rom grants
+          (omega only (unmade.has_rsp, opened_is_below it rom)) (omega only unmade.has_rsp)) in
       let is_user_address =
         rw (← return_address_is registers first bytes unmade) at
-          room.entered.is_called.can_return in
+          rom.entered.is_called.can_return in
       runs_then
         (runs_effect it readable writable here (load_bytes core.mem 8 (core.gpr rsp)) 0 core cpu
           unmade.fits shown (exec Machine.Ret next) (set_gpr core rsp (core.gpr rsp + 8)) from
           (pops next (granted it readable writable core) may is_user_address
-            (omega only (unmade.has_rsp, top_is it, top_is_low it room))))
+            (omega only (unmade.has_rsp, top_is it, top_is_low it rom))))
         λ _ later _ (_, there).
           Runs.arrives (is_back registers first bytes core unmade later is_restored there)
 
-  mod _ {readable writable : ℕ → Bool} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ} (core : Core)
+  mod _ {readable writable : ℕ → Bol} {Goal : ℕ → Cpu Registers → Type 0} {count : ℕ} (core : Core)
       (cpu : Cpu Registers) (fits : IsWellFormed core) where
     clears : {i j : ℕ}
         → Clears it.items i j
@@ -260,11 +260,11 @@ mod _ (it : Setup) where
               (rw next there)
 
   raised_is_bumped : (level : Level) (core : Core)
-      → Room it
+      → Rom it
       → IsWellFormed core
       → Bumped (rsp_at it level) core (raised it level core)
-  raised_is_bumped level core room fits = record {
-    fits = raised_fits it level core room fits;
+  raised_is_bumped level core rom fits = record {
+    fits = raised_fits it level core rom fits;
     has_rsp = raised_rsp it level core;
     gprs = raised_other it level core;
     xmms = refl;
@@ -282,7 +282,7 @@ mod _ (it : Setup) where
   Unmakes from to =
       (registers : Regs) (first : ℕ → ℕ) (bytes : Bytes) (core : Core)
       → Tracks it registers first bytes core
-      → (readable writable : ℕ → Bool) (Goal : ℕ → Cpu Registers → Type 0) (count : ℕ) (now : Core)
+      → (readable writable : ℕ → Bol) (Goal : ℕ → Cpu Registers → Type 0) (count : ℕ) (now : Core)
         (cpu : Cpu Registers) (level : Level)
       → GrantsSpills (frame it) readable writable
       → IsKnown it from level
@@ -333,7 +333,7 @@ mod _ (it : Setup) where
       let opened : opened_rsp it ≡ entry_rsp it = rw stays refl in
       let at_entry : (any : Level) → rsp_at it any ≡ entry_rsp it = elim [
         | Level.above ↦ opened
-        | Level.below ↦ omega only (opened, is_top, tracks.room.has_top)
+        | Level.below ↦ omega only (opened, is_top, tracks.rom.has_top)
         | Level.between _ ↦ omega only (opened, is_top)
       ] in
       rest count cpu now omega (rw (← bumped.has_rsp ∙ at_entry level) (unbumped now bumped.fits))
@@ -350,8 +350,8 @@ mod _ (it : Setup) where
               let sum : alu_val AluOp.Add 0 w64 (now.gpr rsp) (imm_val (Imm.I64 amount))
                   ≡ entry_rsp it =
                 add_is w64 (now.gpr rsp) (imm_val (Imm.I64 amount))
-                ∙ omega only (below, same, is_top, opened, tracks.room.has_top, top_is it,
-                    top_is_low it tracks.room) in
+                ∙ omega only (below, same, is_top, opened, tracks.rom.has_top, top_is it,
+                    top_is_low it tracks.rom) in
               bumps_from it now cpu bumped.fits _ _ AluOp.Add amount (λ _. refl, λ _. refl)
                 (framed_runs i _ item is_here refl (raising_writes_rsp amount)
                   λ _ _ _ never. false≢true (ap is_load never))
@@ -392,12 +392,12 @@ mod _ (it : Setup) where
       → Unmakes i (suc i)
   unmakes_lowered i lowered item _ _ _ core tracks readable writable _ count now cpu _ grants known
         bumped shown rest =
-      let room = tracks.room in
+      let rom = tracks.rom in
       let is_framed = is_framed_at_load i _ lowered item _ refl in
       let at_top : now.gpr rsp + (layout it).top ≡ opened_rsp it =
-        omega only (rw (framed_is_below it known is_framed) at bumped.has_rsp, room.has_top) in
-      let below = opened_is_below it room in
-      let is_low : entry_rsp it < 2 ^ 47 = omega only (top_is it, top_is_low it room) in
+        omega only (rw (framed_is_below it known is_framed) at bumped.has_rsp, rom.has_top) in
+      let below = opened_is_below it rom in
+      let is_low : entry_rsp it < 2 ^ 47 = omega only (top_is it, top_is_low it rom) in
       let saved : load_bytes now.mem 8 (now.gpr rsp + (layout it).top) ≡ entry_rsp it =
         rw (at_top, bumped.bytes) (tracks.has_saved_rsp lowered) in
       runs_then
@@ -405,7 +405,7 @@ mod _ (it : Setup) where
           (framed_runs i _ item is_framed refl (loading_writes_rsp _)
             λ _ _ other same. other (sym (ap loaded same)))
           (omega only (at_top, below, is_low))
-          (rw at_top (may_read_top readable writable (opened_rsp it) room grants omega below)))
+          (rw at_top (may_read_top readable writable (opened_rsp it) rom grants omega below)))
         λ more later grows (_, there).
           rest more later (set_gpr now rsp (entry_rsp it)) grows
             (record {
@@ -424,7 +424,7 @@ mod _ (it : Setup) where
       → Does it i [] ret rank
   unmaking_does {rank} clearing j unmakes item = record {
     out = λ registers first bytes core cpu held _ tracks stands _.
-        let real = raised_is_bumped stands.level core tracks.room tracks.agrees.fits in
+        let real = raised_is_bumped stands.level core tracks.rom tracks.agrees.fits in
         returns_perform registers first bytes rank held cpu λ is_restored readable writable grants.
           clears _ cpu real.fits clearing stands.is_shown λ count cleared_cpu cleared _ same there.
             let still = bumped_again real (rw real.has_rsp at same) in
@@ -462,7 +462,7 @@ mod _ (it : Setup) where
       → Does it i [ Inst.Call callee ] ret rank
   unmade_does {rank} stays bumps last = record {
     out = λ registers first bytes core cpu held matched tracks stands avoids.
-        let real = raised_is_bumped stands.level core tracks.room tracks.agrees.fits in
+        let real = raised_is_bumped stands.level core tracks.rom tracks.agrees.fits in
         performs_then (frame it) (low it) (Holds it) held bytes _ rank cpu
           λ readable writable grants.
             unmakes_in_place stays bumps refl registers first bytes core tracks readable writable _

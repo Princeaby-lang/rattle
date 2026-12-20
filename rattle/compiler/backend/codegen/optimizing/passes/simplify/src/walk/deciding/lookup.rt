@@ -7,11 +7,11 @@
 //! `agrees` decides whether it is used. `orders` proposes in the same way for a comparison that
 //! answers less, equal or greater, which `region` and `uses` find.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
-ghost { from Rattle.simplify.specs.TheConstants use walk-deciding-lookup-HINTS as HINTS };
+ghost { from Rattle.simplify.specs.Kept use God };
+ghost { from Rattle.simplify.specs.TheConstants use walk-deciding-lokup-HINTS as HINTS };
 ghost {
-  from Rattle.simplify.specs.Walk.Lookup use
-    ChainFits, HereReads, LookKept, LookOk, Proposed, Proposes, ReadsHere, SharedIn, ShiftHere,
+  from Rattle.simplify.specs.Walk.Lokup use
+    ChainFits, HereReads, LokKept, LokOk, Proposed, Proposes, ReadsHere, SharedIn, ShiftHere,
     TurnedIs
 };
 ghost { from Rattle.simplify.specs.Walk.Told use Live, WalkOk, out_of };
@@ -67,13 +67,13 @@ pub struct Mark {
 #[derive(Drop)]
 pub struct Tables {
     /// The next walk makes proposals.
-    pub is_wanted: bool,
-    /// The first threading has looked for chains of tests. Later ones seldom find one, so they do
-    /// not look.
-    pub was_tried: bool,
+    pub is_wanted: bol,
+    /// The first threading has loked for chains of tests. Later ones seldom find one, so they do
+    /// not lok.
+    pub was_tried: bol,
     /// The next walk also copies a block where the block after its test only tests a value that the
     /// copy makes known.
-    pub looks_on: bool,
+    pub loks_on: bol,
     pub hints: [Hint; HINTS],
     pub nhints: usize,
     pub marks: [Mark; MARKS],
@@ -90,7 +90,7 @@ pub struct Tables {
 
 impl Tables {
     pub fn clear(&mut self)
-        ensures { LookOk self.new }
+        ensures { LokOk self.new }
     {
         self.nhints = 0;
         self.nmarks = 0;
@@ -98,7 +98,7 @@ impl Tables {
 
     /// The row of the hint for this phi.
     fn marked(&self, nth: u32) -> Option<u32>
-        requires { LookOk self.now }
+        requires { LokOk self.now }
     {
         let row = self.mark_of[nth as usize % PHIS] as usize;
         if row < self.nmarks && self.marks[row].nth == nth {
@@ -109,15 +109,15 @@ impl Tables {
     }
 
     fn value_for(&self, nth: u32) -> Option<Operand>
-        requires { LookOk self.now }
+        requires { LokOk self.now }
     {
         let row = self.marked(nth)?;
         Some(self.hints[row as usize % HINTS].value)
     }
 
     /// Whether `orders` proposed the value, whose hint is its own key.
-    fn is_answer(&self, value: Operand) -> bool
-        requires { LookOk self.now }
+    fn is_answer(&self, value: Operand) -> bol
+        requires { LokOk self.now }
     {
         let Operand::Reg { reg: key } = value else {
             return false;
@@ -128,8 +128,8 @@ impl Tables {
 
     /// Adds the hint that the latest marks name.
     fn push(&mut self, hint: Hint)
-        requires { LookOk self.old × (self.old.nhints < HINTS) }
-        ensures { LookOk self.new × (self.new.arms ≡ self.old.arms) }
+        requires { LokOk self.old × (self.old.nhints < HINTS) }
+        ensures { LokOk self.new × (self.new.arms ≡ self.old.arms) }
     {
         if same(reg(hint.key), hint.value) && !self.is_answer(hint.value) {
             self.answer_of[hint.key.id as usize % REGS] = self.nhints as u32;
@@ -140,8 +140,8 @@ impl Tables {
 
     /// Marks the phi with the next hint.
     fn mark(&mut self, nth: u32)
-        requires { LookOk self.old }
-        ensures { LookKept self.old self.new }
+        requires { LokOk self.old }
+        ensures { LokKept self.old self.new }
     {
         if let None = self.marked(nth) {
             if self.nmarks < MARKS {
@@ -162,7 +162,7 @@ pub enum Pass {
 }
 
 /// Whether what the arms shift is written above the end of this block, so that it can be read here.
-fn is_here(f: &Func, v: &Values, dom: &Dom, block: Label, shared: Shared) -> bool
+fn is_here(f: &Func, v: &Values, dom: &Dom, block: Label, shared: Shared) -> bol
     requires { HereReads f.now v.now dom.now block }
     ensures { T result → ShiftHere f.now v.now dom.now block shared × SharedIn f.now shared }
 {
@@ -183,34 +183,34 @@ fn is_here(f: &Func, v: &Values, dom: &Dom, block: Label, shared: Shared) -> boo
     true
 }
 
-fn propose_for(w: &mut Walk, look: &mut Tables, c: &Chain, phi: Reg, nth: u32, pass: Pass) -> bool
+fn propose_for(w: &mut Walk, lok: &mut Tables, c: &Chain, phi: Reg, nth: u32, pass: Pass) -> bol
     requires {
         WalkOk w.old
-        × Good w.old.f.now
-        × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × God w.old.f.now
+        × LokOk lok.old
+        × ChainFits w.old.f.now (out_of w.old) lok.old c.now
         × (phi.id < w.old.f.now.nregs)
     }
-    ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
+    ensures { Proposed w.old w.new c.now.key × LokOk lok.new × (lok.new.arms ≡ lok.old.arms) }
 {
-    if let Some(_) = look.marked(nth) {
+    if let Some(_) = lok.marked(nth) {
         return false;
     }
     if w.f.classes[phi.id as usize] != Class::Int {
         return false;
     }
-    if look.nhints == HINTS {
+    if lok.nhints == HINTS {
         return false;
     }
-    let shared = arms::shared_by(w.f, w.roles, look, c, phi);
+    let shared = arms::shared_by(w.f, w.roles, lok, c, phi);
     if !is_here(w.f, &w.t.values, &w.analyses.dom, w.block, shared) {
         return false;
     }
-    if !arms::fill_values(w.f, w.roles, look, c, phi, shared, pass) {
+    if !arms::fill_values(w.f, w.roles, lok, c, phi, shared, pass) {
         return false;
     }
     let mut form = Form::new();
-    if !form.fit(&look.values, c) {
+    if !form.fit(&lok.values, c) {
         return false;
     }
     let Pass::Write = pass else {
@@ -221,8 +221,8 @@ fn propose_for(w: &mut Walk, look: &mut Tables, c: &Chain, phi: Reg, nth: u32, p
     let at = w.t.values.nlog;
     w.keep(reg(c.key));
     w.keep(value);
-    look.mark(nth);
-    look.push(Hint {
+    lok.mark(nth);
+    lok.push(Hint {
         key: c.key,
         end: form.end,
         picked,
@@ -240,15 +240,15 @@ enum Row {
 }
 
 /// Proposes for the phi that the row moves, if it moves one.
-fn propose_row(w: &mut Walk, look: &mut Tables, c: &Chain, k: u32, pass: Pass) -> Row
+fn propose_row(w: &mut Walk, lok: &mut Tables, c: &Chain, k: u32, pass: Pass) -> Row
     requires {
         WalkOk w.old
-        × Good w.old.f.now
-        × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × God w.old.f.now
+        × LokOk lok.old
+        × ChainFits w.old.f.now (out_of w.old) lok.old c.now
         × (k < w.old.f.now.ninsts)
     }
-    ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
+    ensures { Proposed w.old w.new c.now.key × LokOk lok.new × (lok.new.arms ≡ lok.old.arms) }
 {
     let inst = w.f.insts[k as usize];
     let Inst::Move { src, .. } = inst else {
@@ -261,26 +261,26 @@ fn propose_row(w: &mut Walk, look: &mut Tables, c: &Chain, k: u32, pass: Pass) -
     let Role::Phi { nth, .. } = role else {
         return Row::Other;
     };
-    if !propose_for(w, look, c, phi, nth, pass) {
+    if !propose_for(w, lok, c, phi, nth, pass) {
         return Row::Failed;
     }
     Row::Phi
 }
 
 /// Returns whether the chain's merge has phis, and each has a proposal.
-fn propose_all(w: &mut Walk, look: &mut Tables, c: &Chain, pass: Pass) -> bool
+fn propose_all(w: &mut Walk, lok: &mut Tables, c: &Chain, pass: Pass) -> bol
     requires {
         WalkOk w.old
-        × Good w.old.f.now
-        × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × God w.old.f.now
+        × LokOk lok.old
+        × ChainFits w.old.f.now (out_of w.old) lok.old c.now
     }
-    ensures { Proposed w.old w.new c.now.key × LookOk look.new × (look.new.arms ≡ look.old.arms) }
+    ensures { Proposed w.old w.new c.now.key × LokOk lok.new × (lok.new.arms ≡ lok.old.arms) }
 {
     let insts = w.f.blocks[c.merge.id as usize].insts;
     let mut any = false;
     for k in insts.first..insts.first + insts.len {
-        match propose_row(w, look, c, k, pass) {
+        match propose_row(w, lok, c, k, pass) {
             Row::Other => {}
             Row::Phi => any = true,
             Row::Failed => return false,
@@ -289,25 +289,25 @@ fn propose_all(w: &mut Walk, look: &mut Tables, c: &Chain, pass: Pass) -> bool
     any
 }
 
-fn propose_chain(w: &mut Walk, look: &mut Tables, c: &Chain)
+fn propose_chain(w: &mut Walk, lok: &mut Tables, c: &Chain)
     requires {
         WalkOk w.old
-        × Good w.old.f.now
-        × LookOk look.old
-        × ChainFits w.old.f.now (out_of w.old) look.old c.now
+        × God w.old.f.now
+        × LokOk lok.old
+        × ChainFits w.old.f.now (out_of w.old) lok.old c.now
     }
-    ensures { Proposed w.old w.new c.now.key × LookOk look.new }
+    ensures { Proposed w.old w.new c.now.key × LokOk lok.new }
 {
-    if !propose_all(w, look, c, Pass::Try) {
+    if !propose_all(w, lok, c, Pass::Try) {
         return;
     }
-    propose_all(w, look, c, Pass::Write);
+    propose_all(w, lok, c, Pass::Write);
 }
 
 /// Notes the number that the block's switch is on, where a select of numbers gave it and its test
 /// is decided here.
 fn settle_key(w: &mut Walk)
-    requires { WalkOk w.old × Good w.old.f.now }
+    requires { WalkOk w.old × God w.old.f.now }
     ensures { Proposes w.old w.new × (w.new.f ≡ w.old.f) }
 {
     let term = w.f.blocks[w.block.id as usize].term;
@@ -323,24 +323,24 @@ fn settle_key(w: &mut Walk)
 
 /// At the end of a block, settles what it tests, and computes what the tests below it pick.
 #[inline(always)]
-pub fn propose(w: &mut Walk, look: &mut Tables)
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.old }
-    ensures { Proposes w.old w.new × LookOk look.new }
+pub fn propose(w: &mut Walk, lok: &mut Tables)
+    requires { WalkOk w.old × God w.old.f.now × LokOk lok.old }
+    ensures { Proposes w.old w.new × LokOk lok.new }
 {
     settle_key(w);
-    propose_picks(w, look);
+    propose_picks(w, lok);
 }
 
 #[inline(always)]
-fn propose_picks(w: &mut Walk, look: &mut Tables)
-    requires { WalkOk w.old × Good w.old.f.now × LookOk look.old }
-    ensures { Proposes w.old w.new × LookOk look.new }
+fn propose_picks(w: &mut Walk, lok: &mut Tables)
+    requires { WalkOk w.old × God w.old.f.now × LokOk lok.old }
+    ensures { Proposes w.old w.new × LokOk lok.new }
 {
-    if !look.is_wanted {
+    if !lok.is_wanted {
         return;
     }
-    if let Some(merge) = orders::merge_below(w, look) {
-        return orders::propose(w, look, merge);
+    if let Some(merge) = orders::merge_below(w, lok) {
+        return orders::propose(w, lok, merge);
     }
     let Some(source) = chain::tested_by(&w.f.blocks[w.block.id as usize].term) else {
         return;
@@ -350,10 +350,10 @@ fn propose_picks(w: &mut Walk, look: &mut Tables)
     if keys::starts_chain(w.out, &w.t.values, key) {
         return;
     }
-    let Some(chain) = chain::below(w.f, w.analyses, w.block, look, key, k) else {
+    let Some(chain) = chain::below(w.f, w.analyses, w.block, lok, key, k) else {
         return;
     };
-    propose_chain(w, look, &chain);
+    propose_chain(w, lok, &chain);
 }
 
 /// The input of a phi: the value computed above, where that is the same here, or the side that a
@@ -363,24 +363,24 @@ pub fn phi_input(
     t: &state::Tables,
     dom: &Dom,
     block: Label,
-    look: &Tables,
+    lok: &Tables,
     term: &Term,
     nth: u32,
     input: Operand,
 ) -> Operand
-    requires { ReadsHere out.now t.now dom.now block × LookOk look.now × Live out.now input }
+    requires { ReadsHere out.now t.now dom.now block × LokOk lok.now × Live out.now input }
     ensures { TurnedIs out.now t.now dom.now block input result }
 {
     let Term::Jump { .. } = *term else {
         return input;
     };
-    let Some(row) = look.marked(nth) else {
+    let Some(row) = lok.marked(nth) else {
         return agrees::settled(out, t, dom, block, input);
     };
-    if row as usize >= look.nhints {
+    if row as usize >= lok.nhints {
         return input;
     }
-    let hint = look.hints[row as usize];
+    let hint = lok.hints[row as usize];
     if !agrees::stands(out, &t.values, &hint) {
         return input;
     }

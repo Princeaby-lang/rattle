@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Shows, from Bazel's own log of actions, that these crates build separately, in a pipeline, and stop early.
-# Run it from the workspace's root. It edits the sources in place, and puts them back.
+# Run it from the workspace's rot. It edits the sources in place, and puts them back.
 set -euo pipefail
 
 here=tests/programs/separate

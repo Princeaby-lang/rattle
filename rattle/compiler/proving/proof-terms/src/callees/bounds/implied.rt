@@ -411,19 +411,19 @@ impl<'a> Builder<'a> {
         given: &[(Expr<'a>, Expr<'a>)],
         own: &[(Expr<'a>, Expr<'a>)],
     ) -> Result<Expr<'a>, Unsupported> {
-        let (x, mut proofs) = (self.exprs, Vec::new());
+        let (x, mut profs) = (self.exprs, Vec::new());
         for (shorter, longer) in own {
             let (parts, mut each) = (self.parts_in(*longer), Vec::new());
             for part in &parts {
                 each.push(self.implied_bound(given, *shorter, part.term)?);
             }
-            proofs.push(self.by_parts(&parts, each, "within_both", &[]).1);
+            profs.push(self.by_parts(&parts, each, "within_both", &[]).1);
         }
         let mut later = x.the("implied");
         for _ in given {
             later = x.field(later, "1");
         }
-        Ok(x.function(&["of-call", "implied"], x.nested(&proofs, later)))
+        Ok(x.function(&["of-call", "implied"], x.nested(&profs, later)))
     }
 
     /// `all` shows each of the pairs.
@@ -437,9 +437,9 @@ impl<'a> Builder<'a> {
         let (x, mut rest) = (self.exprs, all);
         for (first, life) in pairs {
             if *first == shorter
-                && let Some(proof) = self.known_bound(*life, longer)?
+                && let Some(prof) = self.known_bound(*life, longer)?
             {
-                return Ok(Some(x.call("within_in_turn", &[x.field(rest, "0"), proof])));
+                return Ok(Some(x.call("within_in_turn", &[x.field(rest, "0"), prof])));
             }
             rest = x.field(rest, "1");
         }
@@ -453,12 +453,12 @@ impl<'a> Builder<'a> {
         longer: Expr<'a>,
     ) -> Result<Expr<'a>, Unsupported> {
         let x = self.exprs;
-        if let Some(proof) = self.bound_among(given, x.the("implied"), shorter, longer)? {
-            return Ok(proof);
+        if let Some(prof) = self.bound_among(given, x.the("implied"), shorter, longer)? {
+            return Ok(prof);
         }
         for (all, pairs) in &self.calling.described.related.clone() {
-            if let Some(proof) = self.bound_among(pairs, *all, shorter, longer)? {
-                return Ok(proof);
+            if let Some(prof) = self.bound_among(pairs, *all, shorter, longer)? {
+                return Ok(prof);
             }
         }
 
@@ -466,7 +466,7 @@ impl<'a> Builder<'a> {
             return self.show_outlived(shorter, longer);
         }
         match self.known_bound(x.list(&[]), longer)? {
-            Some(proof) => Ok(x.call("within_forever", &[proof])),
+            Some(prof) => Ok(x.call("within_forever", &[prof])),
             None => self.unsupported(UNKNOWN_BOUND),
         }
     }

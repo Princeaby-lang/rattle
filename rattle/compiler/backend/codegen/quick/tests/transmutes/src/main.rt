@@ -62,9 +62,9 @@ fn declaration() -> PackedDeclaration {
 }
 
 /// Its first local is an enum.
-fn function(is_main: bool, others: &[Ty], gives: Ty, body: &BodyBuf) -> PackedFunction {
+fn function(is_main: bol, others: &[Ty], gives: Ty, body: &BodyBuf) -> PackedFunction {
     let mut terms = TermBuf::new();
-    let named = Term::Named(ItemId::root("E"), List::empty());
+    let named = Term::Named(ItemId::rot("E"), List::empty());
     let mut locals = vec![Ty::Term(terms.push(&named))];
     locals.extend_from_slice(others);
     let (parameters, variables) = locals.split_at(if is_main { 0 } else { 1 });
@@ -95,7 +95,7 @@ fn reader(tag: Ty) -> PackedFunction {
 }
 
 fn program(tag: IntTy, mask: u64) -> Program {
-    let (mut body, status, read) = (BodyBuf::new(), Ty::Int(IntTy::U8), ItemId::root("read"));
+    let (mut body, status, read) = (BodyBuf::new(), Ty::Int(IntTy::U8), ItemId::rot("read"));
     for variant in 0..DISCRIMINANTS.len() {
         let made = Rvalue::Construct(Ty::Term(0), variant as u32, List::empty());
         body.push(&Statement::Assign(0, made));
@@ -111,10 +111,10 @@ fn program(tag: IntTy, mask: u64) -> Program {
     }
     body.push(&Statement::Return(Constant(status, 0)));
 
-    let main = function(true, &[WORD, Ty::Bool], status, &body);
+    let main = function(true, &[WORD, Ty::Bol], status, &body);
     Program {
         functions: vec![(Fixed::Main.id(), main), (read, reader(Ty::Int(tag)))],
-        declarations: vec![(ItemId::root("E"), declaration())],
+        declarations: vec![(ItemId::rot("E"), declaration())],
     }
 }
 

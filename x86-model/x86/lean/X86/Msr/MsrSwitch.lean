@@ -14,7 +14,7 @@ namespace X86.Insn
 structure MsrSwitch where
   reg : Nat
   bit : Nat
-  value : Bool
+  value : Bol
 
 namespace MsrSwitch
 
@@ -43,10 +43,10 @@ def hidden : List (MsrSwitch × List Feature) :=
   hiddenTransactions.map fun x => (x, [.hle, .rtm])
 
 /-- Chosen again at each check if the platform does not hold the register. -/
-def applies (x : MsrSwitch) : Sem Bool := do
+def applies (x : MsrSwitch) : Sem Bol := do
   pure ((← PlatformMsr.setting x.reg).any fun v => v.bit x.bit == x.value)
 
-def anyApplies (all : List MsrSwitch) : Sem Bool := do return (← Sem.mapM applies all).contains true
+def anyApplies (all : List MsrSwitch) : Sem Bol := do return (← Sem.mapM applies all).contains true
 
 end MsrSwitch
 end X86.Insn

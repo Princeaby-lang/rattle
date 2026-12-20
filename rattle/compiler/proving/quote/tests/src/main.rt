@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Has antt check that each quoted piece of MIR equals its syntax, written by hand. A proof can't see
+//! Has antt check that each quoted piece of MIR equals its syntax, written by hand. A prof can't see
 //! a name, so this is what ties the strings in `specs/` to the constructors.
 //!
 //! Its arguments are a folder for antt's cache, and then each library's name and folder.
@@ -42,7 +42,7 @@ fn main() -> ExitCode {
     }
 
     let Cases { checks, .. } = cases;
-    project.add_module(ItemPath::root("Checks"), checks);
+    project.add_module(ItemPath::rot("Checks"), checks);
     match project.check(&cache, 2) {
         Ok(_) => ExitCode::SUCCESS,
         Err(errors) => {
@@ -63,16 +63,16 @@ fn nested_forms(cases: &mut Cases) {
     ];
     cases.rvalue(
         Rvalue::Load(place(&projections)),
-        "load (unaligned (further (element_of (field_of (deref (copy 0) bool) 1 2) (copy 3)) (copy 4)))",
+        "load (unaligned (further (element_of (field_of (deref (copy 0) bol) 1 2) (copy 3)) (copy 4)))",
     );
 
     let fields = [
-        Operand::Constant(Ty::Bool, 1),
-        Operand::WideConstant(Ty::Bool, 0x2_0000_0000_0000_0003),
+        Operand::Constant(Ty::Bol, 1),
+        Operand::WideConstant(Ty::Bol, 0x2_0000_0000_0000_0003),
     ];
     cases.rvalue(
-        Rvalue::Construct(Ty::Bool, 0, List::new(&fields)),
-        "construct bool 0 (List.◌∷◌ (constant bool 1) (List.◌∷◌ (constant bool 0x20000000000000003) List.[]))",
+        Rvalue::Construct(Ty::Bol, 0, List::new(&fields)),
+        "construct bol 0 (List.◌∷◌ (constant bol 1) (List.◌∷◌ (constant bol 0x20000000000000003) List.[]))",
     );
 
     let mut buffer = BodyBuf::new();
@@ -80,8 +80,8 @@ fn nested_forms(cases: &mut Cases) {
     cases.statement(branch(&buffer), "cond (copy 0) (seq unreachable skip) skip");
 
     cases.statement(
-        with_witness(&TermBuf::new(), &[Ty::Bool], &BodyBuf::new()),
-        "with_witness (copy 0) ID List.[] (List.◌∷◌ bool List.[]) skip",
+        with_witness(&TermBuf::new(), &[Ty::Bol], &BodyBuf::new()),
+        "with_witness (copy 0) ID List.[] (List.◌∷◌ bol List.[]) skip",
     );
 
     let mut arms = ArmBuf::new();
@@ -94,11 +94,11 @@ fn nested_forms(cases: &mut Cases) {
 
 fn enclosing_forms(cases: &mut Cases, empty: &BodyBuf) {
     cases.statement(
-        Statement::WithStorage(1, Ty::Bool, empty.as_body()),
-        "with_storage 1 bool skip",
+        Statement::WithStorage(1, Ty::Bol, empty.as_body()),
+        "with_storage 1 bol skip",
     );
     cases.statement(Statement::Block(empty.as_body()), "block skip");
-    cases.statement(Statement::Loop(empty.as_body()), "loop skip");
+    cases.statement(Statement::Lop(empty.as_body()), "lop skip");
 }
 
 /// Runs the whole body, or else all but its first statement.
@@ -131,15 +131,15 @@ fn switch<'a>(arms: &'a ArmBuf, otherwise: &'a BodyBuf) -> Statement<'a> {
 }
 
 fn terms_and_constants(cases: &mut Cases) {
-    cases.term(mir::Term::Type(Ty::Bool), "type_term bool");
+    cases.term(mir::Term::Type(Ty::Bol), "type_term bol");
     cases.term(
-        mir::Term::FixedArray(Ty::Bool, 1),
-        "type_term (array bool 1)",
+        mir::Term::FixedArray(Ty::Bol, 1),
+        "type_term (array bol 1)",
     );
-    cases.term(mir::Term::FixedSimd(Ty::Bool, 1), "type_term (simd bool 1)");
+    cases.term(mir::Term::FixedSimd(Ty::Bol, 1), "type_term (simd bol 1)");
     cases.term(
-        mir::Term::MaybeUninit(Ty::Bool),
-        "type_term (maybe_uninit bool)",
+        mir::Term::MaybeUninit(Ty::Bol),
+        "type_term (maybe_uninit bol)",
     );
     cases.term(
         mir::Term::Named(id(), List::empty()),
@@ -155,15 +155,15 @@ fn terms_and_constants(cases: &mut Cases) {
     let mut fields = ConstantBuf::new();
     fields.push(&Constant::Table(2));
     cases.constant(
-        Constant::Aggregate(Ty::Bool, 1, fields.as_constants()),
-        "aggregate_constant bool 1 (next_constant (table_constant 2) no_constants)",
+        Constant::Aggregate(Ty::Bol, 1, fields.as_constants()),
+        "aggregate_constant bol 1 (next_constant (table_constant 2) no_constants)",
     );
     let mut repeat = ConstantBuf::new();
-    repeat.push_repeat(Ty::Bool, 3, &mut fields);
+    repeat.push_repeat(Ty::Bol, 3, &mut fields);
     for constant in repeat.as_constants() {
-        cases.constant(constant, "repeat_constant bool 3 (table_constant 2)");
+        cases.constant(constant, "repeat_constant bol 3 (table_constant 2)");
     }
-    cases.constant(Constant::Scalar(Ty::Bool, 1), "scalar_constant bool 1");
+    cases.constant(Constant::Scalar(Ty::Bol, 1), "scalar_constant bol 1");
     cases.constant(
         Constant::Function(id(), List::empty()),
         "function_constant ID List.[]",
@@ -173,13 +173,13 @@ fn terms_and_constants(cases: &mut Cases) {
 
 /// It is `ID` in the syntax.
 fn id() -> ItemId {
-    ItemId::root("item")
+    ItemId::rot("item")
 }
 
 fn place<'a>(projections: &'a [Projection]) -> Place<'a> {
     Place {
         pointer: x(0),
-        ty: Ty::Bool,
+        ty: Ty::Bol,
         projections: List::new(projections),
     }
 }
@@ -193,16 +193,16 @@ pub struct Cases {
 impl Cases {
     fn new() -> Self {
         let mut checks = Module::new();
-        checks.open(ItemPath::root("RattleLanguage").child("Syntax"));
+        checks.open(ItemPath::rot("RattleLanguage").child("Syntax"));
         for (library, name) in [
             ("RattleIeee", "Arithmetic"),
             ("RattleIeee", "Float"),
             ("RattleIntegers", "Integer"),
-            ("std", "Bool"),
+            ("std", "Bol"),
             ("std", "List"),
             ("std", "Option"),
         ] {
-            checks.use_module(ItemPath::root(library).child(name));
+            checks.use_module(ItemPath::rot(library).child(name));
         }
         Cases { checks, count: 0 }
     }
@@ -239,15 +239,15 @@ impl Cases {
 
     fn unary(&mut self, op: UnaryOp, text: &str) {
         self.rvalue(
-            Rvalue::Unary(op, Ty::Bool, x(0)),
-            &format!("unary ({text}) bool (copy 0)"),
+            Rvalue::Unary(op, Ty::Bol, x(0)),
+            &format!("unary ({text}) bol (copy 0)"),
         );
     }
 
     fn binary(&mut self, op: BinaryOp, text: &str) {
         self.rvalue(
-            Rvalue::Binary(op, Ty::Bool, x(0), x(0)),
-            &format!("binary ({text}) bool (copy 0) (copy 0)"),
+            Rvalue::Binary(op, Ty::Bol, x(0), x(0)),
+            &format!("binary ({text}) bol (copy 0) (copy 0)"),
         );
     }
 
@@ -281,7 +281,7 @@ impl Cases {
         let item = Static {
             id: id(),
             terms: List::new(terms),
-            ty: Ty::Bool,
+            ty: Ty::Bol,
             initial,
             writable: true,
         };
@@ -307,7 +307,7 @@ impl Cases {
         self.checks.define(&name, ty, quoted, Some(location));
 
         for (field, text) in expected {
-            let whole = Term::global(&ItemPath::root("Checks"), &name);
+            let whole = Term::global(&ItemPath::rot("Checks"), &name);
             let found = if field.is_empty() {
                 whole
             } else {

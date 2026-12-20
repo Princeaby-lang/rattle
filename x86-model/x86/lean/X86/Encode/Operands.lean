@@ -23,7 +23,7 @@ inductive RegField
 inductive RmField
   | inOpcode (r : RegField)
   | reg (r : RegField)
-  | mem (origin : AddrOrigin) (disp : Bits 64) (sib : Bool)
+  | mem (origin : AddrOrigin) (disp : Bits 64) (sib : Bol)
   | vsib (base : Option Gpr) (index : Nat) (scale : Scale) (disp : Bits 64)
 
 /-- What an operand asks of the rest of the instruction. -/
@@ -52,7 +52,7 @@ structure Operands where
   length : Option Length
   rounding : Option Rounding
   mask : Option (Bits 3)
-  (w lock noTrack zeroing broadcast nd : Bool)
+  (w lock noTrack zeroing broadcast nd : Bol)
   /-- The bits of opcode and ModRM that an x87 instruction records. -/
   recorded : Option (Bits 11)
   imm : List Byte
@@ -79,11 +79,11 @@ def join (parts : List Operands) : Operands := parts.foldr Operands.merge blank
 def RegField.number : RegField → Nat
   | .gpr n | .withRex n | .noRex n | .vec n | .plain n => n
 
-def RegField.needsRex : RegField → Bool
+def RegField.needsRex : RegField → Bol
   | .withRex _ => true
   | _ => false
 
-def RegField.fits (d : Dialect) (h : Head) : RegField → Bool
+def RegField.fits (d : Dialect) (h : Head) : RegField → Bol
   | .gpr n => n <ᵇ 16 || d.apx
   | .withRex _ => h.rex
   | .noRex _ => !h.rex
@@ -94,11 +94,11 @@ def RmField.register : RmField → RegField
   | .inOpcode r | .reg r => r
   | _ => .plain 0
 
-def RmField.isRegister : RmField → Bool
+def RmField.isRegister : RmField → Bol
   | .reg _ => true
   | _ => false
 
-def RmField.isMemory : RmField → Bool
+def RmField.isMemory : RmField → Bol
   | .mem .. | .vsib .. => true
   | _ => false
 

@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, min, ℕ, ◌+◌, ◌<◌, ◌≤◌
 from RattleDenotation.Context use Action, Context, gives, performs, with_layout
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use
-    Flow, choose_nans, finish_with, normally, or_fault, run_action, run_body, run_statement
+    Flow, chose_nans, finish_with, normally, or_fault, run_action, run_body, run_statement
 from RattleDenotation.Expressions use
     Locals, evaluate, needed_align, offset_by, read, store_action, update, with_place
 from RattleDenotation.Operations use Builtin, BuiltinAnswer, Call, Op, on_memory
@@ -18,8 +18,8 @@ from RattleLanguage.Layout.Scalars use Layout
 from RattleLanguage.Layout.Shapes use Shape, read_variant, variant_of_tag
 from RattleLanguage.MemoryOp use load, store
 from RattleLanguage.Options use bind, is_some
-from RattleLanguage.Proofs.Bytes use overwrite_inside, same_number
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Bytes use overwrite_inside, same_number
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Body, Local, Operand, Place, Rvalue, assign, constant, copy, load, store, u32, variant_at, ◌⨾◌
 from RattleLanguage.Target use int_align
@@ -31,33 +31,33 @@ from RattleMirOptimizer.Promote use
     IsLaidOut, Known, Promotion, Steps, after_store, after_test, are_kept, is_kept
 from RattleMirOptimizer.Promote.Parts use
     Gathers, HasNoPlace, IsBelow, Part, Scatters, Uses, is_enum, variant_count
-from RattleMirOptimizer.Proofs.BlockIds.Layouts use layout_is_blind
-from RattleMirOptimizer.Proofs.BlockIds.Options use moved_path
-from RattleMirOptimizer.Proofs.BlockIds.Renumbering use in_bytes
-from RattleMirOptimizer.Proofs.Hiding.Fixed use fixed_bytes, fixed_value, known_bytes, known_value
-from RattleMirOptimizer.Proofs.Hiding.Known use overwrite_is_known
-from RattleMirOptimizer.Proofs.Hiding.Laws use
+from RattleMirOptimizer.Profs.BlockIds.Layouts use layout_is_blind
+from RattleMirOptimizer.Profs.BlockIds.Options use moved_path
+from RattleMirOptimizer.Profs.BlockIds.Renumbering use in_bytes
+from RattleMirOptimizer.Profs.Hiding.Fixed use fixed_bytes, fixed_value, known_bytes, known_value
+from RattleMirOptimizer.Profs.Hiding.Known use overwrite_is_known
+from RattleMirOptimizer.Profs.Hiding.Laws use
     drop_choice, hides_at, hides_fault, hides_pure, holding-other, holding-same, loading, storing
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Hides, KnowsBytes, KnowsValue, Relation, Secrets, holding, read_private
-from RattleMirOptimizer.Proofs.Promote.Assignments use
+from RattleMirOptimizer.Profs.Promote.Assignments use
     IsPlain, accepts, assigning, both_hold, finish_with-accepts, run_body-assign
-from RattleMirOptimizer.Proofs.Promote.Avoiding use read_is_known
-from RattleMirOptimizer.Proofs.Promote.Code use
+from RattleMirOptimizer.Profs.Promote.Avoiding use read_is_known
+from RattleMirOptimizer.Profs.Promote.Code use
     Below, IsApartFrom, Runs, gathered, runs_assign, runs_first, scattered
-from RattleMirOptimizer.Proofs.Promote.Fields use some_found, tag_at, value_at, value_stored
-from RattleMirOptimizer.Proofs.Promote.Holding use
+from RattleMirOptimizer.Profs.Promote.Fields use some_found, tag_at, value_at, value_stored
+from RattleMirOptimizer.Profs.Promote.Holding use
     Moment, Site, holds_tested, moment, nothing_stays, still_holds, tag_in
-from RattleMirOptimizer.Proofs.Promote.Layouts use layout_is_local
-from RattleMirOptimizer.Proofs.Promote.Matching use
+from RattleMirOptimizer.Profs.Promote.Layouts use layout_is_local
+from RattleMirOptimizer.Profs.Promote.Matching use
     Focus, Located, Matching, Shares, held_as, is_free, kept_are_spared, kept_is_early, kept_is_old,
     located, matching_changed, matching_less, matching_update, reads_alike
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
-from RattleTrees.Node use choose, fault, op, ω, ◌⊕◌
-from RattleTrees.Proofs.Tree use fault-bind, node-bind, pure-bind
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
+from RattleTrees.Node use chose, fault, op, ω, ◌⊕◌
+from RattleTrees.Profs.Tree use fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use node, pure, ◌>>=◌
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl
 from std.Option use Option, none, some, some-injective
@@ -92,15 +92,15 @@ mod _ {setting : Setting} {A B : Type 0} {Q : Relation A B} {secrets : Secrets} 
 
 mod _ {setting : Setting} {Q : Relation Flow Flow} {now : Secrets} {t : Code Flow}
     (rest : ℕ → Code Flow) (hides : Hides setting Q now t (rest 0)) where
-  choosing : (b : Bool) → Hides setting Q now t (cond b (node (choose ω pure)) (pure 0) >>= rest)
-  choosing true =
-      hides_at refl (node-bind {E = Op ⊕ Call} (choose ω pure) rest)
+  chosing : (b : Bol) → Hides setting Q now t (cond b (node (chose ω pure)) (pure 0) >>= rest)
+  chosing true =
+      hides_at refl (node-bind {E = Op ⊕ Call} (chose ω pure) rest)
         (drop_choice ω (λ n. pure n >>= rest) 0 (hides_at refl (pure-bind 0 rest) hides))
-  choosing false = hides_at refl (pure-bind 0 rest) hides
+  chosing false = hides_at refl (pure-bind 0 rest) hides
 
-  pub with_no_nans : (found : Option Value) → Hides setting Q now t (choose_nans found >>= rest)
-  with_no_nans none = choosing false
-  with_no_nans (some value) = choosing (has_nan value)
+  pub with_no_nans : (found : Option Value) → Hides setting Q now t (chose_nans found >>= rest)
+  with_no_nans none = chosing false
+  with_no_nans (some value) = chosing (has_nan value)
 
 pub read_agrees : (contents : Bytes) (address size i : ℕ)
     → i < size
@@ -150,16 +150,16 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
     pub with_layout_at : (layout : Layout) (k : Pointer → Concrete → Layout → Option Action)
         → layout_of context.declarations ty ≡ some layout
         → (with_place context old place λ p own. with_layout context own (k p own))
-          ≡ k (pointer_into here.root.id here.address) ty layout
+          ≡ k (pointer_into here.rot.id here.address) ty layout
     with_layout_at layout k e =
-        let p = pointer_into here.root.id here.address in
+        let p = pointer_into here.rot.id here.address in
         here.finds (λ p own. with_layout context own (k p own))
         ∙ let it : with_layout context ty (k p ty) ≡ k p ty layout = rw e in it
 
     pub load_by : {setting : Setting} {Q : Relation Flow Flow} (x : Local) (code : Body)
         → is_kept it x ≡ true
         → ((value : Value)
-            → value_at it.frame.context.declarations ty here.address here.root.contents ≡ some value
+            → value_at it.frame.context.declarations ty here.address here.rot.contents ≡ some value
             → accepts it.frame.context it.frame.types x value ≡ true
             → (after : Locals) × Runs it.frame code new (update after x value)
               × Below it.frame.scratch new after)
@@ -171,7 +171,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
             (run_statement it.frame.context it.old_types (assign x (load place)) old)
     load_by {setting} {Q} x code kept assigns done =
         let (layout, e) = some_found (layout_of context.declarations ty) here.laid in
-        let block = here.root in
+        let block = here.rot in
         let align = needed_align place layout.align in
         let bytes = read_private block.contents here.address layout.size in
         let finish = finish_with context it.old_types old x in
@@ -182,7 +182,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
               performs (on_memory (load p it.size (needed_align place it.align))) it.decode)
             e)
           (loading block.id (held_as block.contents block.theirs) here.address layout.size align
-            (λ answer. or_fault (layout.decode answer) >>= finish) here.root.has_block
+            (λ answer. or_fault (layout.decode answer) >>= finish) here.rot.has_block
             (source_gets (layout.decode bytes) finish λ value decodes.
               hides_at refl (finish_with-accepts context it.old_types old x value) (
                 written value
@@ -202,9 +202,9 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
                   (accepts context it.old_types x value) refl)))
       where
         written : (value : Value)
-            → value_at context.declarations ty here.address here.root.contents ≡ some value
+            → value_at context.declarations ty here.address here.rot.contents ≡ some value
             → KnowsValue own.known value
-            → (b : Bool) → accepts context it.old_types x value ≡ b
+            → (b : Bol) → accepts context it.old_types x value ≡ b
             → Hides setting Q own
                 (run_body context it.frame.types code new)
                 (cond b (pure (normally (update old x value))) (node fault))
@@ -223,7 +223,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
         → is_kept it x && is_enum it.frame.context.declarations ty ≡ true
         → IsPlain it.frame.context it.frame.types tag
         → ((variant : ℕ)
-            → tag_at it.frame.context.declarations ty here.address here.root.contents ≡ some variant
+            → tag_at it.frame.context.declarations ty here.address here.rot.contents ≡ some variant
             → (variant < variant_count it.frame.context.declarations ty)
               × Matching it pointers (after_test pointer steps variant facts) own new old
               × (after : Locals) × Runs it.frame first new after
@@ -231,7 +231,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
               × (evaluate it.frame.context after tag ≡ gives (int u32 (pos variant))))
         → ((variant : ℕ) (newer : Locals)
             → variant < variant_count it.frame.context.declarations ty
-            → tag_at it.frame.context.declarations ty here.address here.root.contents ≡ some variant
+            → tag_at it.frame.context.declarations ty here.address here.rot.contents ≡ some variant
             → let value : Value = int u32 (pos variant) in
               Matching it pointers
                 (after_test pointer steps variant facts)
@@ -246,7 +246,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
             (run_body it.frame.context it.old_types (assign x (variant_at place) ⨾ rest) old)
     variant_by {setting} {Q} _ x first tag later rest tests plain finds next =
         let (layout, e) = some_found (layout_of context.declarations ty) here.laid in
-        let block = here.root in
+        let block = here.rot in
         let finish = assigning context it.old_types old x rest in
         let align = λ (shape : Shape). needed_align place (
           max 1 (
@@ -269,7 +269,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
                 (result shape) finish refl
                 (loading block.id (held_as block.contents block.theirs) address shape.tag.size
                   (align shape) (λ answer. or_fault (result shape answer) >>= finish)
-                  here.root.has_block
+                  here.rot.has_block
                   (source_gets (result shape bytes) finish λ value found.
                     let (variant, reads, is) =
                       bind_found (read_variant shape context.declarations.target bytes) as_value
@@ -288,22 +288,22 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
 
         tag_is : (shape : Shape)
             → shape_of context.declarations ty ≡ some shape
-            → tag_at context.declarations ty here.address here.root.contents
+            → tag_at context.declarations ty here.address here.rot.contents
               ≡ read_variant shape context.declarations.target
-                  (read_private here.root.contents (here.address + shape.tag.start) shape.tag.size)
+                  (read_private here.rot.contents (here.address + shape.tag.start) shape.tag.size)
         tag_is shape e =
             rw e
               let address = here.address + shape.tag.start in
                 ap (λ n. bind n (variant_of_tag shape))
                   (same_number context.declarations.target.endianness shape.tag.size
-                    (from_offset shape.tag.start (from_offset here.address here.root.contents))
-                    (read_private here.root.contents address shape.tag.size)
+                    (from_offset shape.tag.start (from_offset here.address here.rot.contents))
+                    (read_private here.rot.contents address shape.tag.size)
                     λ i small.
-                      ap here.root.contents (
+                      ap here.rot.contents (
                         let e : here.address + (shape.tag.start + i) ≡ address + i =
                           omega only small in
                         e)
-                      ∙ sym (read_agrees here.root.contents address shape.tag.size i small))
+                      ∙ sym (read_agrees here.rot.contents address shape.tag.size i small))
 
         Goal : Code Flow → Type 1
         Goal =
@@ -311,14 +311,14 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
               (run_body context it.frame.types (append first (assign x tag ⨾ later)) new)
 
         assigned : (variant : ℕ)
-            → tag_at context.declarations ty here.address here.root.contents ≡ some variant
+            → tag_at context.declarations ty here.address here.rot.contents ≡ some variant
             → Goal (assigning context it.old_types old x rest (int u32 (pos variant)))
         assigned variant reads = go (accepts context it.old_types x value) refl
           where
             value : Value
             value = int u32 (pos variant)
 
-            go : (b : Bool)
+            go : (b : Bol)
                 → accepts context it.old_types x value ≡ b
                 → Goal
                     (cond b (run_body context it.old_types rest (update old x value)) (node fault))
@@ -343,16 +343,16 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
     site = record { type = ty; steps = steps; address = here.address }
 
     abbrev now : Moment
-    now = moment here.root.contents new (facts pointer)
+    now = moment here.rot.contents new (facts pointer)
 
     is_new : (x : Local) → Uses part x → (length it.old_types ≤ x) × (x < it.frame.scratch)
     is_new x uses =
-        plan.parts_are_new pointer x here.root.storage here.root.is_promoted (here.uses x uses)
+        plan.parts_are_new pointer x here.rot.storage here.rot.is_promoted (here.uses x uses)
 
     with_its_layout : (layout : Layout) (k : Pointer → Concrete → Layout → Option Action)
         → layout_of context.declarations ty ≡ some layout
         → (with_place context old place λ p own. with_layout context own (k p own))
-          ≡ k (pointer_into here.root.id here.address) ty layout
+          ≡ k (pointer_into here.rot.id here.address) ty layout
     with_its_layout = with_layout_at matching (located here)
 
     pub load_hides : {setting : Setting} {Q : Relation Flow Flow} (x : Local) (code : Body)
@@ -396,20 +396,20 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
         → read it.frame.context old source ≡ some value
         → layout.encode nans value ≡ some bytes
         → is_some (layout.encode 0 value) ≡ true
-        → let changed = overwrite (range here.address layout.size) bytes here.root.contents in
-          Shares it here.root.storage here.root.address changed theirs
+        → let changed = overwrite (range here.address layout.size) bytes here.rot.contents in
+          Shares it here.rot.storage here.rot.address changed theirs
           → (after : Locals) × Runs it.frame code new after
             × Matching it pointers
                 (after_store pointer steps facts)
-                (record own { own = holding here.root.id (held_as changed theirs) own.own })
+                (record own { own = holding here.rot.id (held_as changed theirs) own.own })
                 after old
     stored source code layout nans bytes theirs value kept scatters e reads encodes typed shares =
-        let changed = overwrite (range here.address layout.size) bytes here.root.contents in
+        let changed = overwrite (range here.address layout.size) bytes here.rot.contents in
         let held = held_as changed theirs in
         let fewer = after_store pointer steps facts in
         let (decodes, valid, outside) =
-          value_stored context.declarations ty layout here.address nans here.root.contents bytes
-            value e encodes here.root.are_bytes in
+          value_stored context.declarations ty layout here.address nans here.rot.contents bytes
+            value e encodes here.rot.are_bytes in
         let (after, runs, holds, same) =
           scattered it.frame part site changed value it.frame.scratch source code here.fits
             here.laid (λ x uses. (is_new x uses).1) (is_apart source kept).0
@@ -421,14 +421,14 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
           encoded_is_known own context.declarations ty layout e value bytes nans encodes
             (source_is_known source value kept reads) in
         (after, runs,
-          matching_changed plan matching here.position pointer here.root changed theirs
-            (holding here.root.id held own.own) after fewer here.in_scope
-            (holding-same here.root.id held own.own) shares
-            (λ id. holding-other here.root.id id held own.own)
+          matching_changed plan matching here.position pointer here.rot changed theirs
+            (holding here.rot.id held own.own) after fewer here.in_scope
+            (holding-same here.rot.id held own.own) shares
+            (λ id. holding-other here.rot.id id held own.own)
             (λ x early unused. same x early λ uses. unused (here.uses x uses))
             (λ other path n _ known. (both_hold (facts other path n) _ known).0) valid
-            (overwrite_is_known own.known (range here.address layout.size) bytes here.root.contents
-              is_known here.root.is_known)
+            (overwrite_is_known own.known (range here.address layout.size) bytes here.rot.contents
+              is_known here.rot.is_known)
             (here.put_back later
               (record {
                 bytes = outside;
@@ -462,7 +462,7 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
         let writes = λ (p : Pointer) (it : Layout) (bytes : Bytes).
           performs (on_memory (store p it.size (needed_align place it.align) bytes))
             λ _. some unit in
-        let at = pointer_into here.root.id here.address in
+        let at = pointer_into here.rot.id here.address in
         with_no_nans rest
           (source_needs (bind (read context old source) (layout.encode 0)) (writes at layout) finish
             (with_its_layout layout
@@ -471,19 +471,19 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
               let (value, reads, encodes) =
                 bind_found (read context old source) (layout.encode 0) found in
               let outside =
-                (value_stored context.declarations ty layout here.address 0 here.root.contents bytes
-                  value e encodes here.root.are_bytes).2 in
+                (value_stored context.declarations ty layout here.address 0 here.rot.contents bytes
+                  value e encodes here.rot.are_bytes).2 in
               let (after, runs, matches) =
-                stored source code layout 0 bytes here.root.theirs value kept scatters e reads
+                stored source code layout 0 bytes here.rot.theirs value kept scatters e reads
                   encodes (ap is_some encodes)
                   λ i staying.
                     outside i (λ within.
                       nothing_stays it.frame part site i free (here.narrows i within staying))
-                    ∙ here.root.shares i staying in
+                    ∙ here.rot.shares i staying in
               source_does (on_memory (store at layout.size align bytes)) (λ _. some unit) finish
                 refl
-                (storing here.root.id (held_as here.root.contents here.root.theirs) here.address
-                  layout.size align bytes (λ _. pure unit >>= finish) here.root.has_block
+                (storing here.rot.id (held_as here.rot.contents here.rot.theirs) here.address
+                  layout.size align bytes (λ _. pure unit >>= finish) here.rot.has_block
                   (hides_at runs.path (pure-bind unit finish)
                     (hides_pure _ _ (done _ after matches)))))
           (read context old source)
@@ -499,16 +499,16 @@ mod _ {it : Promotion} (plan : IsLaidOut it) where
         → Matching it pointers (after_test pointer steps variant facts) own new old
     tested variant reads =
         let more = after_test pointer steps variant facts in
-        matching_changed plan matching here.position pointer here.root now.contents here.root.theirs
-          own.own new more here.in_scope here.root.has_block here.root.shares (λ _ _. refl)
+        matching_changed plan matching here.position pointer here.rot now.contents here.rot.theirs
+          own.own new more here.in_scope here.rot.has_block here.rot.shares (λ _ _. refl)
           (λ _ _ _. refl) (λ _ _ _ differs known. grind_qf only (differs, known))
-          here.root.are_bytes here.root.is_known
+          here.rot.are_bytes here.rot.is_known
           (here.put_back (moment now.contents new (more pointer))
             (record {
               bytes = λ _ _. refl;
               locals = λ _ _ _. refl;
               facts = λ _ _ outside known. grind_qf only (outside, known);
-              are_bytes = here.root.are_bytes;
+              are_bytes = here.rot.are_bytes;
               stays_valid = λ valid. valid;
             })
             (holds_tested it.frame part site now (more pointer) variant here.fits here.laid reads

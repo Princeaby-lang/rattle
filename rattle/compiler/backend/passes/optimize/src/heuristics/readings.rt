@@ -16,7 +16,7 @@ const MOST_TRIALS: usize = 8;
 /// Each function is known by its id, and has to have one source.
 #[derive(Drop)]
 pub struct Readings {
-    calling: HashMap<u64, bool>,
+    calling: HashMap<u64, bol>,
     trials: HashMap<u64, Vec<Trial>>,
     /// The callees that had no result when they were asked for.
     pub unseen: Vec<u32>,
@@ -26,7 +26,7 @@ pub struct Readings {
 struct Trial {
     arguments: Vec<Option<Told>>,
     most: u32,
-    runs_often: bool,
+    runs_often: bol,
     cost: Option<u32>,
 }
 
@@ -39,7 +39,7 @@ impl Readings {
         }
     }
 
-    pub fn makes_calls(&mut self, id: ItemId, source: &Finished, plan: &Plan<'_>) -> bool {
+    pub fn makes_calls(&mut self, id: ItemId, source: &Finished, plan: &Plan<'_>) -> bol {
         if let Some(known) = self.calling.get(&id.to_bits()) {
             return *known;
         }
@@ -54,7 +54,7 @@ impl Readings {
         source: &Finished,
         arguments: &[Option<Told>],
         most: u32,
-        runs_often: bool,
+        runs_often: bol,
     ) -> Option<u32> {
         let mut trials = self.trials.remove(&id.to_bits()).unwrap_or(Vec::new());
         let cost = match find(&trials, arguments, most, runs_often) {
@@ -81,7 +81,7 @@ fn find<'t>(
     trials: &'t [Trial],
     arguments: &[Option<Told>],
     most: u32,
-    runs_often: bool,
+    runs_often: bol,
 ) -> Option<&'t Trial> {
     for trial in trials {
         if trial.most == most

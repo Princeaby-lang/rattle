@@ -29,7 +29,7 @@ pub struct ClosedTree<'a> {
     items: &'a Items,
     terms: u32,
     /// By variable, up to the last that is addressed.
-    addressed: Vec<bool>,
+    addressed: Vec<bol>,
     ghost invariant: { IsClosedAt items.now terms tree.now },
 }
 
@@ -66,7 +66,7 @@ impl<'a> ClosedTree<'a> {
         self.tree.settings
     }
 
-    pub fn is_constant(&self, expr: Expr) -> bool {
+    pub fn is_constant(&self, expr: Expr) -> bol {
         self.tree.is_constant(expr)
     }
 
@@ -87,7 +87,7 @@ impl<'a> ClosedTree<'a> {
     }
 
     /// Whether that source is inside a `const { .. }`.
-    pub fn is_in_const_block(&self, span: Span) -> bool {
+    pub fn is_in_const_block(&self, span: Span) -> bol {
         self.tree.const_blocks.iter().any(|&block| {
             matches!(self.tree.nodes.get(block as usize), Some(&(_, _, whole)) if is_in(span, whole))
         })
@@ -131,15 +131,15 @@ impl<'a> ClosedTree<'a> {
     }
 
     /// Whether the function makes a raw pointer to this variable, or to a place that it leads to.
-    pub fn is_addressed(&self, variable: Variable) -> bool {
+    pub fn is_addressed(&self, variable: Variable) -> bol {
         matches!(self.addressed.get(variable.index()), Some(&true))
     }
 
-    fn find_addressed(&self) -> Vec<bool> {
+    fn find_addressed(&self) -> Vec<bol> {
         let mut found = Vec::new();
         for node in &self.tree.nodes {
             if let ExprKind::Address(place) = node.0 {
-                if let Some(variable) = self.root_of(place) {
+                if let Some(variable) = self.rot_of(place) {
                     mark(&mut found, variable.index());
                 }
             }
@@ -168,7 +168,7 @@ impl<'a> ClosedTree<'a> {
     }
 
     /// The variable that a place or a borrow starts from.
-    pub fn root_of(&self, place: Expr) -> Option<Variable>
+    pub fn rot_of(&self, place: Expr) -> Option<Variable>
         requires { HasExpr self.now place }
         ensures { IfSome result (HasVariable self.now) }
     {
@@ -241,13 +241,13 @@ impl<'a> ClosedTree<'a> {
         }
     }
 
-    pub fn has_expr(&self, expr: Expr) -> bool
+    pub fn has_expr(&self, expr: Expr) -> bol
         ensures { IsTrue result → HasExpr self.now expr }
     {
         (expr.0 as usize) < self.tree.nodes.len()
     }
 
-    pub fn has_pattern(&self, pattern: Pattern) -> bool
+    pub fn has_pattern(&self, pattern: Pattern) -> bol
         ensures { IsTrue result → HasPattern self.now pattern }
     {
         (pattern.0 as usize) < self.tree.patterns.len()
@@ -342,7 +342,7 @@ impl<'a> ClosedTree<'a> {
     }
 }
 
-fn mark(marks: &mut Vec<bool>, index: usize) {
+fn mark(marks: &mut Vec<bol>, index: usize) {
     if index < marks.len() {
         marks[index] = true;
     } else {

@@ -3,8 +3,8 @@
 
 -- The state of the cache, and how a thread may change it.
 --
--- Its first word counts the words that are used. Then come the roots of its search trees, and then a
--- block for each table. Nobody blocks, and a race wastes no room:
+-- Its first word counts the words that are used. Then come the rots of its search trees, and then a
+-- block for each table. Nobody blocks, and a race wastes no rom:
 --
 -- 1. A thread that finds an empty link marks it with its head, which gives a block's size.
 -- 2. It announces that link in the top half of the first word. Any thread can then give the next
@@ -21,14 +21,14 @@ from RattleTableRuntime.Keys use
 from RattleTables.Encoding use HasUnit, IsLinked, past
 from RattleTables.Executable use Executable, IsNested, number_at
 from RattleTables.Format use
-    bytes_per_root, code_slot, const_head, depth_unit, first_address, first_argument, first_link,
+    bytes_per_rot, code_slot, const_head, depth_unit, first_address, first_argument, first_link,
     marked, max_nesting, method_count_unit, vtable_flag, word_count_unit
 from RattleTables.Stored use Block, Tables
 from RattleTables.Table use
     Item, Table, fields_of, globals, or_zero, slot_at, value_table, vtable, word_at
 from RattleTables.View use Extends, View
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -52,11 +52,11 @@ depth_of heads (suc count) =
       (cond (is_some (heads count)) (or_zero (heads count) / depth_unit + 1) 0)
 
 mod _ (executable : Executable) where
-  abbrev pub roots : ℕ
-  roots = executable.cache.size / bytes_per_root + 1
+  abbrev pub rots : ℕ
+  rots = executable.cache.size / bytes_per_rot + 1
 
   abbrev pub heap : ℕ
-  heap = executable.cache.start + (64 + 8 * roots)
+  heap = executable.cache.start + (64 + 8 * rots)
 
   abbrev pub first_view : View
   first_view = record { word = number_at executable 8; table_at = executable.constant_at }
@@ -94,15 +94,15 @@ mod _ (executable : Executable) where
   IsWithin table block address =
       table ≤ address + 8 * count_below executable block.head × address < end_of_block table block
 
-  abbrev pub IsRoot : (address : ℕ) → Type 0
-  IsRoot address = executable.cache.start + 64 ≤ address × address < heap × (address % 8 ≡ 0)
+  abbrev pub IsRot : (address : ℕ) → Type 0
+  IsRot address = executable.cache.start + 64 ≤ address × address < heap × (address % 8 ≡ 0)
 
   abbrev pub IsChild : (table address : ℕ) → Type 0
   IsChild table address = (address ≡ table + 8) ⊎ (address ≡ table + 16)
 
-  abbrev pub HasRoom : (head : ℕ) → Position → Type 0
-  HasRoom head (a_slot index) = index < count_below executable head
-  HasRoom head (a_part index) =
+  abbrev pub HasRom : (head : ℕ) → Position → Type 0
+  HasRom head (a_slot index) = index < count_below executable head
+  HasRom head (a_part index) =
       key_count executable head ≤ 1 + index × 1 + index < count_above executable head
 
   mod _ (view : View) where
@@ -157,14 +157,14 @@ mod _ (executable : Executable) where
       pub is_found :
           let hash = hash_of is_key.head key.word (key_count executable is_key.head) / 2 ^ 32 in
           LeadsTo key address passed
-            (executable.cache.start + 64 + 8 * (hash * roots / 2 ^ 32))
+            (executable.cache.start + 64 + 8 * (hash * rots / 2 ^ 32))
             hash
       pub code : ℕ
       pub is_code : IsCodeOf executable table code
       pub has_code : 0 < code → view.word (slot_at address code_slot) ≡ some code
       pub is_nested : IsNested executable table
 
-abbrev pub has_code : Table → Bool
+abbrev pub has_code : Table → Bol
 has_code (fields_of _) = false
 has_code (value_table _) = false
 has_code (vtable _) = false
@@ -175,7 +175,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
   pub data HasPosition : Table → Position → Type 0 where
     in_block : {table : Table} {position : Position} (head : ℕ)
         → head_for executable table ≡ some head
-        → HasRoom executable head position
+        → HasRom executable head position
         → (has_code table ≡ true → ¬ (position ≡ a_slot code_slot))
         → HasPosition table position
     in_globals : {item : Item} {index : ℕ}
@@ -186,7 +186,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
   mod _ (tables : Tables) where
     abbrev pub IsLink : (address : ℕ) → Type 0
     IsLink address =
-        IsRoot executable address
+        IsRot executable address
         ⊎ ((table : ℕ) × (block : Block) × (tables.block_at table ≡ some block)
             × IsChild executable table address)
 
@@ -211,7 +211,7 @@ mod _ {executable : Executable} (linked : IsLinked executable) where
 
     pub data IsWord (address n : ℕ) : Type 0 where
       a_constant_word : number_at executable 8 address ≡ some n → IsWord address n
-      a_root : IsRoot executable address → Points address n → IsWord address n
+      a_rot : IsRot executable address → Points address n → IsWord address n
       of_block : (table : ℕ) (block : Block)
           → tables.block_at table ≡ some block
           → IsWithin executable table block address

@@ -19,7 +19,7 @@ from mathlib.Algebra.Group.Subgroup.Lattice use
 use mathlib.Algebra.Order.Group.Unbundled.Basic.Left
 use mathlib.Algebra.Order.Monoid.Unbundled.Defs.Group
 use mathlib.Algebra.Order.Monoid.Unbundled.Defs.IsLeftCancelMul
-from mathlib.Algebra.Order.Monoid.Unbundled.Pow use has_unique_roots_of_mul_strict_mono
+from mathlib.Algebra.Order.Monoid.Unbundled.Pow use has_unique_rots_of_mul_strict_mono
 use mathlib.Core.Classical.Exists
 from mathlib.GroupTheory.OrderOfElement use not-IsOfFinOrder_of_IsMulTorsionFree
 from mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup use
@@ -44,7 +44,7 @@ from mathlib.Prelude.Algebra use
     Subgroup-set_like-sort, Subgroup-zpow, SubtractionCommMonoid-to_subtraction_monoid,
     SubtractionMonoid-to_sub_neg_zero_monoid, ZPow-to_pow, ZSMul-to_smul,
     is_left_cancel_add_of_add_left_reflect_le, is_left_cancel_mul_of_mul_left_reflect_le,
-    is_mul_torsion_free_of_has_unique_roots, is_right_cancel_mul_of_mul_right_reflect_le,
+    is_mul_torsion_free_of_has_unique_rots, is_right_cancel_mul_of_mul_right_reflect_le,
     mul_right_reflect_le_of_mul_left_reflect_le, one-lt-inv'
 from mathlib.Prelude.Base use
     Coded, enc, in_and, in_eq, in_exists, obtain, or_elim, out_and, out_eq, refl, subst, sym, ∃,
@@ -68,7 +68,7 @@ mod Subgroup where
   pub from mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup.Subgroup use
       IsCyclic-iff_exists_zpowers-eq-top
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Algebra use Subgroup
 
   pub mod Subgroup where
@@ -84,26 +84,26 @@ pub mod LinearOrderedCommGroup where
   pub mod Subgroup where
     pub exists_generator-lt-one {ℓ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ ⦃oG : LinearOrder G⦄
-        ⦃omG : IsOrderedMonoid G⦄ (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
+        ⦃omG : IsOrderedMonoid G⦄ (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
         ⦃hH : IsCyclic (↥ H)⦄
-        → ∃ λ (a : G). a < 𝟙 × Root.Subgroup.zpowers a ≡ H
+        → ∃ λ (a : G). a < 𝟙 × Rot.Subgroup.zpowers a ≡ H
     exists_generator-lt-one {G} H ⦃ntGH⦄ ⦃hH⦄ =
-        obtain ((Root.Subgroup.IsCyclic-iff_exists_zpowers-eq-top _).0 hH) λ a ha.
+        obtain ((Rot.Subgroup.IsCyclic-iff_exists_zpowers-eq-top _).0 hH) λ a ha.
           or_elim (lt_trichotomy a 𝟙) (λ ha1. ∣ (a, (ha1, ha)) ∣₁)
             λ h.
               or_elim h
                 (λ h.
                   let ha' = rw h at ha in
                   absurd (
-                    (Root.Subgroup.Nontrivial-iff_ne-bot H).0 ntGH
-                      (sym (rw Root.Subgroup.zpowers-one-eq-bot at ha'))))
+                    (Rot.Subgroup.Nontrivial-iff_ne-bot H).0 ntGH
+                      (sym (rw Rot.Subgroup.zpowers-one-eq-bot at ha'))))
                 λ ha1. ∣ (a ⁻¹,
                   ((Left.inv-lt-one_iff
                       ⦃mlsmα = IsLeftCancelMul.mul_left_strict_mono_of_mul_left_mono G
                         ⦃lcmN = is_left_cancel_mul_of_mul_left_reflect_le
                           ⦃mlrlα = Group.mul_left_reflect_le_of_mul_left_mono⦄⦄⦄).1
                     ha1,
-                  rw Root.Subgroup.zpowers-inv ha)) ∣₁
+                  rw Rot.Subgroup.zpowers-inv ha)) ∣₁
 
 pub mod LinearOrderedAddCommGroup where
   pub mod Subgroup where
@@ -129,10 +129,10 @@ pub mod LinearOrderedCommGroup where
     -- the subgroup that is `< 𝟙`.
     unfoldable pub gen_lt_one {ℓ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ ⦃oG : LinearOrder G⦄
-        ⦃omG : IsOrderedMonoid G⦄ (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
+        ⦃omG : IsOrderedMonoid G⦄ (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
         ⦃hH : IsCyclic (↥ H)⦄
         → G
-    gen_lt_one H = Exists.choose (enc (exists_generator-lt-one H))
+    gen_lt_one H = Exists.chose (enc (exists_generator-lt-one H))
 
 pub mod LinearOrderedAddCommGroup where
   pub mod Subgroup where
@@ -143,18 +143,18 @@ pub mod LinearOrderedAddCommGroup where
         ⦃oamG : IsOrderedAddMonoid G⦄ (H : AddSubgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
         ⦃hH : IsAddCyclic (↥ H)⦄
         → G
-    neg_gen H = Exists.choose (enc (exists_neg-generator H))
+    neg_gen H = Exists.chose (enc (exists_neg-generator H))
 
 pub mod LinearOrderedCommGroup where
   pub mod Subgroup where
     pub gen_lt_one-lt-one {ℓ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ ⦃oG : LinearOrder G⦄
-        ⦃omG : IsOrderedMonoid G⦄ (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
+        ⦃omG : IsOrderedMonoid G⦄ (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
         ⦃hH : IsCyclic (↥ H)⦄
         → gen_lt_one H < 𝟙
     unfolding gen_lt_one
     gen_lt_one-lt-one H =
-        (out_and (Exists.choose_spec (in_exists
+        (out_and (Exists.chose_spec (in_exists
             (∥∥₁_map (exists_generator-lt-one H) λ (a, x). (a, in_and x.0 (in_eq x.1)))))).0
 
 pub mod LinearOrderedAddCommGroup where
@@ -166,20 +166,20 @@ pub mod LinearOrderedAddCommGroup where
         → neg_gen H < 𝟘
     unfolding neg_gen
     neg_gen-neg H =
-        (out_and (Exists.choose_spec (in_exists
+        (out_and (Exists.chose_spec (in_exists
             (∥∥₁_map (exists_neg-generator H) λ (a, x). (a, in_and x.0 (in_eq x.1)))))).0
 
 pub mod LinearOrderedCommGroup where
   pub mod Subgroup where
     pub gen_lt_one-zpowers-eq-top {ℓ} :
         {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ ⦃oG : LinearOrder G⦄
-        ⦃omG : IsOrderedMonoid G⦄ (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
+        ⦃omG : IsOrderedMonoid G⦄ (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄
         ⦃hH : IsCyclic (↥ H)⦄
-        → Root.Subgroup.zpowers (gen_lt_one H) ≡ H
+        → Rot.Subgroup.zpowers (gen_lt_one H) ≡ H
     unfolding gen_lt_one
     gen_lt_one-zpowers-eq-top H =
         out_eq
-          (out_and (Exists.choose_spec (in_exists
+          (out_and (Exists.chose_spec (in_exists
               (∥∥₁_map (exists_generator-lt-one H) λ (a, x). (a, in_and x.0 (in_eq x.1)))))).1
 
 pub mod LinearOrderedAddCommGroup where
@@ -192,7 +192,7 @@ pub mod LinearOrderedAddCommGroup where
     unfolding neg_gen
     neg_gen-zmultiples-eq-top H =
         out_eq
-          (out_and (Exists.choose_spec (in_exists
+          (out_and (Exists.chose_spec (in_exists
               (∥∥₁_map (exists_neg-generator H) λ (a, x). (a, in_and x.0 (in_eq x.1)))))).1
 
 pub mod LinearOrderedCommGroup where
@@ -200,36 +200,36 @@ pub mod LinearOrderedCommGroup where
     mod _ {ℓ} {G : Type ℓ} ⦃cG : Coded G⦄ ⦃gG : CommGroup G⦄ ⦃oG : LinearOrder G⦄
         ⦃omG : IsOrderedMonoid G⦄ where
       pub gen_lt_one-mem :
-          (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄ ⦃hH : IsCyclic (↥ H)⦄ → gen_lt_one H ∈ H
+          (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄ ⦃hH : IsCyclic (↥ H)⦄ → gen_lt_one H ∈ H
       gen_lt_one-mem H =
           subst (λ K. gen_lt_one H ∈ K) (gen_lt_one-zpowers-eq-top H)
-            (Root.Subgroup.mem-zpowers (gen_lt_one H))
+            (Rot.Subgroup.mem-zpowers (gen_lt_one H))
 
       pub gen_lt_one_unique :
-          (H : Root.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄ ⦃hH₁ : IsCyclic (↥ H)⦄ {g : G}
-          (hg : g < 𝟙) (hH₂ : Root.Subgroup.zpowers g ≡ H)
+          (H : Rot.Subgroup G) ⦃ntGH : Nontrivial (↥ H)⦄ ⦃hH₁ : IsCyclic (↥ H)⦄ {g : G}
+          (hg : g < 𝟙) (hH₂ : Rot.Subgroup.zpowers g ≡ H)
           → g ≡ gen_lt_one H
       gen_lt_one_unique H hg hH₂ =
           or_elim
-            ((Root.Subgroup.zpowers-eq-zpowers_iff (not-IsOfFinOrder_of_IsMulTorsionFree
+            ((Rot.Subgroup.zpowers-eq-zpowers_iff (not-IsOfFinOrder_of_IsMulTorsionFree
                   (ne_of_lt hg))).0
               (hH₂ ∙ sym (gen_lt_one-zpowers-eq-top H)))
             (λ e. e) λ e. absurd (not-lt_of_gt (rw e at (one-lt-inv'.1 hg)) (gen_lt_one-lt-one H))
 
       pub gen_lt_one_unique_of_zpowers-eq :
           {g1 g2 : G} (hg1 : g1 < 𝟙) (hg2 : g2 < 𝟙)
-          (h : Root.Subgroup.zpowers g1 ≡ Root.Subgroup.zpowers g2)
+          (h : Rot.Subgroup.zpowers g1 ≡ Rot.Subgroup.zpowers g2)
           → g1 ≡ g2
       gen_lt_one_unique_of_zpowers-eq {g2} hg1 hg2 h =
-          or_elim (Root.Subgroup.bot-or-Nontrivial (Root.Subgroup.zpowers g2))
+          or_elim (Rot.Subgroup.bot-or-Nontrivial (Rot.Subgroup.zpowers g2))
             (λ h'.
-              Root.Subgroup.zpowers-eq-bot.0 (h ∙ h') ∙ sym (Root.Subgroup.zpowers-eq-bot.0 h'))
+              Rot.Subgroup.zpowers-eq-bot.0 (h ∙ h') ∙ sym (Rot.Subgroup.zpowers-eq-bot.0 h'))
             λ h'.
-              let c : IsCyclic (↥ (Root.Subgroup.zpowers g2)) =
-                (Root.Subgroup.IsCyclic-iff_exists_zpowers-eq-top (Root.Subgroup.zpowers g2)).1
+              let c : IsCyclic (↥ (Rot.Subgroup.zpowers g2)) =
+                (Rot.Subgroup.IsCyclic-iff_exists_zpowers-eq-top (Rot.Subgroup.zpowers g2)).1
                   (∣ (g2, refl) ∣₁) in
-              gen_lt_one_unique (Root.Subgroup.zpowers g2) ⦃ntGH = h'⦄ ⦃hH₁ = c⦄ hg1 h
-              ∙ sym (gen_lt_one_unique (Root.Subgroup.zpowers g2) ⦃ntGH = h'⦄ ⦃hH₁ = c⦄ hg2 refl)
+              gen_lt_one_unique (Rot.Subgroup.zpowers g2) ⦃ntGH = h'⦄ ⦃hH₁ = c⦄ hg1 h
+              ∙ sym (gen_lt_one_unique (Rot.Subgroup.zpowers g2) ⦃ntGH = h'⦄ ⦃hH₁ = c⦄ hg2 refl)
 
   -- Given a cyclic linearly ordered commutative group, this is a generator that is `< 𝟙`.
   unfoldable pub gen_lt_one {ℓ} :
@@ -258,7 +258,7 @@ pub mod LinearOrderedCommGroup where
     gen_lt_one-eq_of_top = refl
 
     pub gen_lt_one_unique :
-        {g : G} (hg : g < 𝟙) (htop : Root.Subgroup.zpowers g ≡ ⊤) → g ≡ gen_lt_one G
+        {g : G} (hg : g < 𝟙) (htop : Rot.Subgroup.zpowers g ≡ ⊤) → g ≡ gen_lt_one G
     unfolding gen_lt_one
     gen_lt_one_unique hg htop = LinearOrderedCommGroup.Subgroup.gen_lt_one_unique ⊤ hg htop
 

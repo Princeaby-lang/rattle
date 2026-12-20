@@ -15,11 +15,11 @@ from Rattle.x64.types use
 from Rattle.x64_select.types use vectors-ways-Way as Way
 from Rattle.x64_select_theory.specs.Lemmas.Rules.ByLane use halves_val
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Lanes use
-    Extends, Packs, Shifts, Shortens, Wordwise, arithmetic, chooser, comparison, direction,
+    Extends, Packs, Shifts, Shortens, Wordwise, arithmetic, choser, comparison, direction,
     shifted_by
 from RattleLemmas.Widths use bits
-from native.Bool use ltb
-from std.Bool use Bool, cond, ◌&&◌
+from native.Bol use ltb
+from std.Bol use Bol, cond, ◌&&◌
 from std.Path use ◌≡◌
 
 abbrev pub whole_on : Whole → Vreg → Vreg → Vreg → Op
@@ -72,17 +72,17 @@ test Cond.Sle w = Way.Missing
 test Cond.Sgt w = Way.Wordwise (Whole.Lanes XLaneOp.Gt w)
 test Cond.Sge w = Way.Missing
 
-abbrev pub choose : Cond → Width → Way
-choose Cond.Eq w = Way.Missing
-choose Cond.Ne w = Way.Missing
-choose Cond.Ult w = Way.Wordwise (Whole.Lanes XLaneOp.MinUnsigned w)
-choose Cond.Ule w = Way.Missing
-choose Cond.Ugt w = Way.Wordwise (Whole.Lanes XLaneOp.MaxUnsigned w)
-choose Cond.Uge w = Way.Missing
-choose Cond.Slt w = Way.Wordwise (Whole.Lanes XLaneOp.MinSigned w)
-choose Cond.Sle w = Way.Missing
-choose Cond.Sgt w = Way.Wordwise (Whole.Lanes XLaneOp.MaxSigned w)
-choose Cond.Sge w = Way.Missing
+abbrev pub chose : Cond → Width → Way
+chose Cond.Eq w = Way.Missing
+chose Cond.Ne w = Way.Missing
+chose Cond.Ult w = Way.Wordwise (Whole.Lanes XLaneOp.MinUnsigned w)
+chose Cond.Ule w = Way.Missing
+chose Cond.Ugt w = Way.Wordwise (Whole.Lanes XLaneOp.MaxUnsigned w)
+chose Cond.Uge w = Way.Missing
+chose Cond.Slt w = Way.Wordwise (Whole.Lanes XLaneOp.MinSigned w)
+chose Cond.Sle w = Way.Missing
+chose Cond.Sgt w = Way.Wordwise (Whole.Lanes XLaneOp.MaxSigned w)
+chose Cond.Sge w = Way.Missing
 
 abbrev pub above8 : Way → Width → Way
 above8 a = at Way.Missing a a a
@@ -142,12 +142,12 @@ abbrev pub pick : ℕ → ℕ → Way
 pick low high =
     cond (ltb low 4 && ltb high 4) (Way.Pick (record { low = low; high = high })) Way.Missing
 
-abbrev pub shift_and : Bool → ℕ → Width → Way
+abbrev pub shift_and : Bol → ℕ → Width → Way
 shift_and left n w = above8 (Way.ShiftAnd (direction left) n) w
 
 -- `pshufb` reads an index by its low four bits
-abbrev pub lookup : Bool → Width → Way
-lookup high w = at (Way.Lookup high) Way.Missing Way.Missing Way.Missing w
+abbrev pub lokup : Bol → Width → Way
+lokup high w = at (Way.Lokup high) Way.Missing Way.Missing Way.Missing w
 
 -- `palignr` stays within the words below 8 bytes
 abbrev pub slide : ℕ → Width → Way
@@ -161,10 +161,10 @@ way_of (LaneOp.FloatTest c) w = floats (comparison c) w
 way_of (LaneOp.Vector o) w = vector o w
 way_of (LaneOp.Pick low high) w = pick low high
 way_of (LaneOp.ShiftAnd left n) w = shift_and left n w
-way_of (LaneOp.Choose c) w = choose c w
-way_of (LaneOp.Lookup high) w = lookup high w
+way_of (LaneOp.Chose c) w = chose c w
+way_of (LaneOp.Lokup high) w = lokup high w
 way_of (LaneOp.Slide n) w = slide n w
-way_of (LaneOp.FloatChoose greater) w = floats (chooser greater) w
+way_of (LaneOp.FloatChose greater) w = floats (choser greater) w
 way_of (LaneOp.Lowest o) w = Way.Missing
 
 -- the shift has one count for both words
@@ -193,7 +193,7 @@ Serves op w Way.Narrow = (op ≡ LaneOp.Vector VectorOp.Narrow) × (w ≡ Width.
 Serves op w (Way.Pick p) = (op ≡ LaneOp.Pick p.low p.high) × Four p
 Serves op w Way.Tops = op ≡ LaneOp.Vector VectorOp.Tops
 Serves op w Way.AtLeast = Wordwise op w (at_least_val w)
-Serves op w (Way.Lookup high) = op ≡ LaneOp.Lookup high
+Serves op w (Way.Lokup high) = op ≡ LaneOp.Lokup high
 Serves op w (Way.Slide n) = (op ≡ LaneOp.Slide n) × (n < 8)
 Serves op w (Way.ShiftHalves o) = Wordwise op w (halves_val o)
 Serves op w (Way.ExtendLow by) = (high : LaneOp) × Extends op high w by × OneSource op high

@@ -10,14 +10,14 @@ from Rattle.flat.specs.Sets use
 from Rattle.flat.types use sweep-sets-Entry as Entry
 from Rattle.flat_ir.specs.Meaning use changed
 from Rattle.specializer.types use table-Span as Span
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLemmas.Bits use bit_value
-from RattleLemmas.Proofs.Bits.Sets use HasBit-bit_or, zero-bit_value
-from native.Bool use eqb, ltb
+from RattleLemmas.Profs.Bits.Sets use HasBit-bit_or, zero-bit_value
+from native.Bol use eqb, ltb
 from native.List use
     get_or, get_or-append, get_or-append_right, get_or-eq_default, get_or-replicate, get_or-set-ne,
     get_or-set_same, length, length-append, length-replicate, length-set, replicate, set
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Path use ap, fun_ext, refl, sym, ◌∙◌, ◌≡◌
@@ -411,7 +411,7 @@ span_after spans label other span inside =
 
 -- ## The methods
 
-pub marks : (here : List ℕ) (number word : ℕ) (is_live : Bool)
+pub marks : (here : List ℕ) (number word : ℕ) (is_live : Bol)
     → number / 64 < length here
     → ((bit : ℕ)
         → bit < 64
@@ -458,7 +458,7 @@ starts_empty count words labels =
 
 mod _ {count : ℕ} {here marked : List ℕ} {spans : List Span} {entries : List Entry}
     (sound : IsSound count here marked spans entries) where
-  pub sound_marked : (more : List ℕ) (number word : ℕ) (is_live : Bool)
+  pub sound_marked : (more : List ℕ) (number word : ℕ) (is_live : Bol)
       → (number < count) × (number / 64 < length here)
       → Covers more (set here (number / 64) word)
       → live_in (set here (number / 64) word) ≡ changed (live_in here) number is_live
@@ -466,7 +466,7 @@ mod _ {count : ℕ} {here marked : List ℕ} {spans : List Span} {entries : List
   sound_marked _ number word _ (exists, _) covers is = record {
     words = rw (length-set here (number / 64) word) sound.words;
     narrow = λ other live.
-        let was = sym (ap (λ (it : ℕ → Bool). it other) is) ∙ live in
+        let was = sym (ap (λ (it : ℕ → Bol). it other) is) ∙ live in
         by_test (eqb other number) (λ own. grind_qf only (own, exists))
           λ apart. sound.narrow other (rw apart at was);
     covers = covers;
@@ -535,7 +535,7 @@ mod _ {count : ℕ} {here marked : List ℕ} {spans : List Span} {entries : List
       words = rw size sound.words;
       narrow = λ number is.
           sound.narrow number
-            (sym (ap (λ (it : ℕ → Bool). it number) (back zeroed now clear joins)) ∙ is);
+            (sym (ap (λ (it : ℕ → Bol). it number) (back zeroed now clear joins)) ∙ is);
       covers = covers;
       inside = λ other. elim (span_after spans label other span inside) [
         | inl (_, is) ↦ rw is (omega only drained.place)
@@ -567,7 +567,7 @@ mod _ {count : ℕ} {here marked : List ℕ} {spans : List Span} {entries : List
           → IsWithin now grown span.start span.len
           → row_in spans entries label ≡ live_in here
     unchanged _ _ label first clear joins second = fun_ext λ number.
-        let row = ap (λ (it : ℕ → Bool). it number) (same_row label) in
+        let row = ap (λ (it : ℕ → Bol). it number) (same_row label) in
         let joined = rw (row, clear (number / 64), no_bit number) at (joins number) in
         let forward = first number in
         let backward = rw (drained.all number) at (second number) in

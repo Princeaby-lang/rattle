@@ -12,7 +12,7 @@ from Rattle.flat_tests.specs.Lemmas.Running use
     Always, IsStop, Reaches, all_hidden, ends, explains, is_last, memory, next, no_objects, run,
     runs, start
 from Rattle.flat_tests.specs.Refused use
-    AddsNoAbort, AddsNoLoop, DropsNoBarrier, DropsNoLoop, DropsNoStore, SwapsNoOperands
+    AddsNoAbort, AddsNoLop, DropsNoBarrier, DropsNoLop, DropsNoStore, SwapsNoOperands
 from Rattle.flat_tests.specs.Samples use
     aborting, only_returning, spinning, storing, subtracting, swapped, waiting
 from Rattle.mid.specs.Ops use bin
@@ -20,9 +20,9 @@ from Rattle.wide_run.specs.Run use
     Act, Ends, IsCallOrReturn, Junk, MayDoLikewise, Mem, call, comes_later, comes_now, ends_later,
     ends_now, go, ret, store, stuck
 from RattleLemmas.Memory use allowed, store_bytes
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or
-from std.Bool use cond, false
+from std.Bol use cond, false
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none
@@ -94,7 +94,7 @@ adds_no_abort =
     differs only_returning aborting (λ _ _. Unit) ⊥ no_objects (λ _ _ _. tt)
       (elim [ inl same ↦ omega only same | inr wrong ↦ wrong ])
 
--- ## Loops
+-- ## Lops
 
 abbrev idle : State → (position : ℕ) → State
 idle s position = record s { position = position; gives_up = false; outgoing = [] }
@@ -140,18 +140,18 @@ never_ends {m} (ends_now is_end) spins = no_end _ is_end (spins_on m spins)
 never_ends {m} (ends_later _ _ went rest) spins =
     never_ends (rest λ _. 0) (subst SpinsOn went (spins_on m spins) λ _. 0)
 
-pub drops_no_loop : DropsNoLoop
+pub drops_no_lop : DropsNoLop
 unfolding move step
-drops_no_loop improves =
+drops_no_lop improves =
     let explained = (explains spinning only_returning no_objects improves).1 in
     elim (explained.actions _ _ (runs only_returning 3 (start only_returning λ _. 0) memory)) [
       | inl (_, (junk, comes)) ↦ never_stops tt comes (at_start (start spinning junk))
       | inr (junk, comes) ↦ never_stops tt comes (at_start (start spinning junk))
     ]
 
-pub adds_no_loop : AddsNoLoop
+pub adds_no_lop : AddsNoLop
 unfolding move step
-adds_no_loop improves =
+adds_no_lop improves =
     never_ends
       ((explains only_returning spinning no_objects improves).1.ends
         λ junk. ends only_returning 3 (start only_returning junk) memory λ _ _. tt)

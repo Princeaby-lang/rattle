@@ -5,7 +5,7 @@
 -- antt reads the first part of a qualified name 'Dir.Inner.pick' as the
 -- nearer 'Dir' where a file declares or imports something of that spelling, and refuses an
 -- import of 'Dir.Inner' beside an unqualified 'Dir' ("'Dir' already names something here … so
--- 'Dir.Inner.…' would be read two ways; choose another alias"); a VARIABLE called 'Dir' hides
+-- 'Dir.Inner.…' would be read two ways; chose another alias"); a VARIABLE called 'Dir' hides
 -- the modules in its scope in the same way. Every module whose name begins with such a part is imported under
 -- an alias, 'import Dir.Inner as Dir⋅Inner using (…)', and written 'Dir⋅Inner.pick' where it
 -- is written qualified.
@@ -50,7 +50,7 @@ under₂-is : under₂ zero ≡ suc zero
 under₂-is = refl
 
 -- (so that Dir.Decl's 'twice', where the DECLARING file writes a qualified name, is in this
--- root's closure)
+-- rot's closure)
 twice-again : twice ≡ suc (suc zero)
 twice-again = twice-is
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The search for what holds of a value that comes round a loop. It starts from the values that
+//! The search for what holds of a value that comes round a lop. It starts from the values that
 //! enter, follows only the ways that the ranges so far leave open, as conditional constant
 //! propagation does, and widens until nothing changes.
 //! The walk checks what is claimed (`walk/tables/phis.rt`), so the tables need no invariant.
@@ -9,7 +9,7 @@
 pub mod guards;
 
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use ClaimsOnly };
 ghost { from Rattle.simplify.specs.Walk.Known use Ordered, k_of };
 
@@ -36,21 +36,21 @@ use mid_func::regs::{edge, edges};
 pub struct Ranges {
     pub of: [Known; REGS],
     /// Whether a phi register has had an input.
-    pub entered: [bool; REGS],
+    pub entered: [bol; REGS],
     /// Whether its range has grown since.
-    pub grew: [bool; REGS],
+    pub grew: [bol; REGS],
     /// The phi registers of counters of 32 bits that are claimed not to be negative.
-    pub signed: [bool; REGS],
+    pub signed: [bol; REGS],
     /// Whether an open way leads to the block.
-    pub reached: [bool; BLOCKS],
-    /// Whether the phis of the loop's head have lost their ranges, so that the search ends.
-    pub gave_up: [bool; BLOCKS],
+    pub reached: [bol; BLOCKS],
+    /// Whether the phis of the lop's head have lost their ranges, so that the search ends.
+    pub gave_up: [bol; BLOCKS],
     pub guards: Guards,
     /// Where the block at hand stands in the tree of dominators.
     pub place: u32,
     /// Whether the search follows tests between registers, and keeps a bound that does not move.
-    /// Once loops are unrolled, the walk rewrites such tests and could not confirm it.
-    pub is_close: bool,
+    /// Once lops are unrolled, the walk rewrites such tests and could not confirm it.
+    pub is_close: bol,
 }
 
 impl Ranges {
@@ -86,7 +86,7 @@ impl Ranges {
 
     /// A side of a select. A float with no sign that the test finds in order is at most infinite,
     /// which an early walk shows of the greater and the lesser.
-    fn taken(&self, test: Test, side: Operand, holds: bool) -> Known
+    fn taken(&self, test: Test, side: Operand, holds: bol) -> Known
         ensures { Ordered (k_of result) }
     {
         let k = self.read(side);
@@ -172,7 +172,7 @@ impl Ranges {
     }
 
     /// Returns whether the phi register's range grew. After its first growth it is widened.
-    fn feed(&mut self, phi: Reg, k: Known, stop: u64) -> bool
+    fn feed(&mut self, phi: Reg, k: Known, stop: u64) -> bol
         requires { Ordered (k_of k) }
     {
         let at = phi.id as usize % REGS;
@@ -198,7 +198,7 @@ impl Ranges {
     }
 
     /// Sets what the line writes, unless that is a phi register. Returns whether it is one.
-    fn put(&mut self, roles: &Roles, dst: Reg, k: Known) -> bool {
+    fn put(&mut self, roles: &Roles, dst: Reg, k: Known) -> bol {
         if let Role::Phi { .. } = roles.of[dst.id as usize % REGS] {
             return true;
         }
@@ -207,7 +207,7 @@ impl Ranges {
     }
 
     /// Takes a line, unless it writes a phi register. Returns whether it does.
-    fn step(&mut self, roles: &Roles, inst: &Inst) -> bool {
+    fn step(&mut self, roles: &Roles, inst: &Inst) -> bol {
         match *inst {
             Inst::Nop
             | Inst::Store { .. }
@@ -316,7 +316,7 @@ impl Ranges {
     }
 
     /// Notes what the test says of its operands on a way that is the only one into its block.
-    fn note_way(&mut self, a: &Analyses, test: Test, way: Label, holds: bool) {
+    fn note_way(&mut self, a: &Analyses, test: Test, way: Label, holds: bol) {
         let Test::Int { cond, w, lhs, rhs } = test else {
             return;
         };
@@ -341,13 +341,13 @@ impl Ranges {
         }
     }
 
-    /// Whether a phi of a loop's head has had no input, or one number so far.
-    fn may_find_constant(&self, f: &Func, a: &Analyses, roles: &Roles) -> bool
+    /// Whether a phi of a lop's head has had no input, or one number so far.
+    fn may_find_constant(&self, f: &Func, a: &Analyses, roles: &Roles) -> bol
         requires { f.now.nregs ≤ REGS }
     {
         for n in 0..f.nregs {
             if let Role::Phi { block, .. } = roles.of[n] {
-                if a.loops.is_head[block.id as usize % BLOCKS]
+                if a.lops.is_head[block.id as usize % BLOCKS]
                     && (!self.entered[n] || self.of[n].is_exact())
                 {
                     return true;
@@ -357,13 +357,13 @@ impl Ranges {
         false
     }
 
-    /// Whether the search found one number for a phi of a loop's head.
-    fn has_constant_phi(&self, f: &Func, a: &Analyses, roles: &Roles) -> bool
+    /// Whether the search found one number for a phi of a lop's head.
+    fn has_constant_phi(&self, f: &Func, a: &Analyses, roles: &Roles) -> bol
         requires { f.now.nregs ≤ REGS }
     {
         for n in 0..f.nregs {
             if let Role::Phi { block, .. } = roles.of[n] {
-                if a.loops.is_head[block.id as usize % BLOCKS] && self.of[n].is_exact() {
+                if a.lops.is_head[block.id as usize % BLOCKS] && self.of[n].is_exact() {
                     return true;
                 }
             }
@@ -415,8 +415,8 @@ fn on_lanes(op: LaneOp, w: Width, a: Known, b: Known) -> Known
 
 /// All the values of the least width that holds `k`, or with `is_close` what `kept` leaves. The low
 /// bits that are 0 stay so, as in a counter that steps by 64, unless some were lost since `was`:
-/// then all go, so that the search ends soon.
-fn widened(was: Known, k: Known, stop: u64, is_close: bool) -> Known {
+/// then all go, so that the search ends son.
+fn widened(was: Known, k: Known, stop: u64, is_close: bol) -> Known {
     let wide = if k.hi < stop {
         known::range(0, stop - 1)
     } else {
@@ -427,9 +427,9 @@ fn widened(was: Known, k: Known, stop: u64, is_close: bool) -> Known {
         return whole;
     }
     let zeros = whole.zeros | k.low_zeros();
-    let loose = Known { zeros, ..whole };
-    let tight = whole.meet(loose);
-    if k.within(tight) { tight } else { loose }
+    let lose = Known { zeros, ..whole };
+    let tight = whole.meet(lose);
+    if k.within(tight) { tight } else { lose }
 }
 
 /// Of `wide`, but for a bound that did not move. A counter that stays below another word stays
@@ -496,19 +496,19 @@ fn stop_of(inst: &Inst, term: Term, to: Label) -> u64 {
     }
 }
 
-fn is_shut(shut: Option<Label>, to: Label) -> bool {
+fn is_shut(shut: Option<Label>, to: Label) -> bol {
     match shut {
         Some(arm) => arm.id == to.id,
         None => false,
     }
 }
 
-/// The way out of `b` that is not yet open. A way out of a loop is always open: else each of
-/// several loops in sequence would wait for the one before it to widen.
+/// The way out of `b` that is not yet open. A way out of a lop is always open: else each of
+/// several lops in sequence would wait for the one before it to widen.
 fn shut_way(f: &Func, a: &Analyses, r: &Ranges, b: Label) -> Option<Label> {
     let at = b.id as usize % BLOCKS;
     let arm = r.shut_arm(f.blocks[at].term)?;
-    if a.loops.depth[arm.id as usize % BLOCKS] < a.loops.depth[at] {
+    if a.lops.depth[arm.id as usize % BLOCKS] < a.lops.depth[at] {
         None
     } else {
         Some(arm)
@@ -531,7 +531,7 @@ fn step_values(f: &Func, roles: &Roles, r: &mut Ranges, insts: Run) -> u32 {
 }
 
 /// Takes the lines of the block that write phi registers. None comes before line `first`. `late` has
-/// the loops once the search has run long. Returns the first place in the order whose phi grew.
+/// the lops once the search has run long. Returns the first place in the order whose phi grew.
 fn feed_phis(
     f: &Func,
     roles: &Roles,
@@ -557,7 +557,7 @@ fn feed_phis(
                 let stop = stop_of(inst, block.term, fed.block);
                 if r.feed(fed.phi, input, stop) {
                     grew = grew.min(ranks[to]);
-                    r.gave_up[to] |= late.is_some_and(|a| a.loops.is_head[to]);
+                    r.gave_up[to] |= late.is_some_and(|a| a.lops.is_head[to]);
                 }
             }
         }
@@ -567,7 +567,7 @@ fn feed_phis(
 
 /// Returns the first place in the order that it reached.
 fn open_ways(f: &Func, r: &mut Ranges, b: Label, shut: Option<Label>, ranks: &[u32; BLOCKS]) -> u32
-    requires { Good f.now }
+    requires { God f.now }
 {
     if b.id as usize >= f.nblocks {
         return NOWHERE;
@@ -586,7 +586,7 @@ fn open_ways(f: &Func, r: &mut Ranges, b: Label, shut: Option<Label>, ranks: &[u
 
 /// Takes the blocks from place `from` on, and returns the first place that has to be taken again.
 fn sweep(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges, nth: u32, from: u32) -> u32
-    requires { Good f.now × (a.now.graph.norder ≤ BLOCKS) }
+    requires { God f.now × (a.now.graph.norder ≤ BLOCKS) }
 {
     let late = if nth >= PATIENT_SWEEPS { Some(a) } else { None };
     let mut again = NOWHERE;
@@ -607,14 +607,14 @@ fn sweep(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges, nth: u32, from: 
     again
 }
 
-/// After this many sweeps a loop gives up its ranges when one of them grows. Other loops keep theirs.
+/// After this many sweeps a lop gives up its ranges when one of them grows. Other lops keep theirs.
 const PATIENT_SWEEPS: u32 = 24;
 
 /// After this many the search gives up, and nothing is claimed.
 const MAX_SWEEPS: u32 = 48;
 
 fn begin(f: &Func, r: &mut Ranges)
-    requires { Good f.now }
+    requires { God f.now }
 {
     for n in 0..f.nregs {
         r.of[n] = known::ANY;
@@ -629,8 +629,8 @@ fn begin(f: &Func, r: &mut Ranges)
 }
 
 /// Returns whether the ranges settled.
-pub fn search(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges) -> bool
-    requires { Good f.now × (a.now.graph.norder ≤ BLOCKS) }
+pub fn search(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges) -> bol
+    requires { God f.now × (a.now.graph.norder ≤ BLOCKS) }
 {
     begin(f, r);
     let mut from = 0;
@@ -643,10 +643,10 @@ pub fn search(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges) -> bool
     false
 }
 
-/// Whether the ranges settle with one number for a phi of a loop's head. A range only grows, so the
+/// Whether the ranges settle with one number for a phi of a lop's head. A range only grows, so the
 /// search ends once it has two numbers for each such phi.
-pub fn finds_constant_phi(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges) -> bool
-    requires { Good f.now × (a.now.graph.norder ≤ BLOCKS) }
+pub fn finds_constant_phi(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges) -> bol
+    requires { God f.now × (a.now.graph.norder ≤ BLOCKS) }
 {
     r.is_close = false;
     begin(f, r);
@@ -668,7 +668,7 @@ pub fn finds_constant_phi(f: &Func, a: &Analyses, roles: &Roles, r: &mut Ranges)
 pub enum Phis {
     New,
     Walked,
-    /// Those of the last walk, in loops that lost their first turns and so start further on.
+    /// Those of the last walk, in lops that lost their first turns and so start further on.
     Peeled,
 }
 
@@ -680,7 +680,7 @@ fn put_claim(a: &mut Analyses, role: Role, k: Known)
     }
 }
 
-/// Only a loop head's phi gets a claim.
+/// Only a lop head's phi gets a claim.
 fn claim_for(
     a: &Analyses,
     role: Role,
@@ -691,7 +691,7 @@ fn claim_for(
     let Role::Phi { block, nth, .. } = role else {
         return known::ANY;
     };
-    if !a.loops.is_head[block.id as usize % BLOCKS] {
+    if !a.lops.is_head[block.id as usize % BLOCKS] {
         known::ANY
     } else if phis == Phis::New {
         searched
@@ -733,7 +733,7 @@ pub fn claim(
 }
 
 /// Drops the claims that the last walk did not find to hold. Returns whether it dropped any.
-pub fn claim_less(f: &Func, a: &mut Analyses, roles: &Roles, found: &phis::Tables) -> bool
+pub fn claim_less(f: &Func, a: &mut Analyses, roles: &Roles, found: &phis::Tables) -> bol
     requires { f.now.nregs ≤ REGS }
     ensures { ClaimsOnly a.old a.new }
 {

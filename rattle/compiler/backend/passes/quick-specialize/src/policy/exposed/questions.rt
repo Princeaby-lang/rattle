@@ -46,7 +46,7 @@ pub(crate) struct Origin {
     pub(crate) generation: u32,
     /// For a member of a witness, how deep the arguments of the witnesses that it leads to may nest.
     pub(crate) deepest: Option<u16>,
-    pub(crate) is_last_try: bool,
+    pub(crate) is_last_try: bol,
 }
 
 /// What a witness has, and how deep its arguments nest.
@@ -167,7 +167,7 @@ pub(super) fn is_worth_a_copy(
     lender: &Lender<'_, '_, '_>,
     question: &Question,
     callee: TermId,
-) -> bool
+) -> bol
     requires { IsInstance terms.now callee }
 {
     let node = terms.known(callee);
@@ -180,9 +180,9 @@ pub(super) fn is_worth_a_copy(
         & !is_adapter(terms, question, callee, &function)
 }
 
-/// Making a descriptor that nests too deeply would stop the program before `main`.
+/// Making a descriptor that nests to deeply would stop the program before `main`.
 #[never_panics]
-fn is_shallow(lender: &Lender<'_, '_, '_>, callee: Node) -> bool {
+fn is_shallow(lender: &Lender<'_, '_, '_>, callee: Node) -> bol {
     callee.depth as u32 <= layout::Items::limits(lender).max_type_depth()
 }
 
@@ -205,7 +205,7 @@ fn is_adapter(
     question: &Question,
     callee: TermId,
     function: &Function<'_>,
-) -> bool
+) -> bol
     requires { callee < length terms.now.nodes }
 {
     let Some(witness) = question.arguments.first() else {
@@ -218,7 +218,7 @@ fn is_adapter(
 }
 
 #[never_panics]
-fn has_argument(terms: &Terms<'_>, term: TermId, argument: TermId) -> bool
+fn has_argument(terms: &Terms<'_>, term: TermId, argument: TermId) -> bol
     requires { term < length terms.now.nodes }
 {
     for index in 0..terms.known(term).arguments.len {

@@ -4,16 +4,16 @@
 -- `less_one` and `exp_m1`.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Far use about
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Kernels use less_near, short_near
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use lifted_by, lifted_size, power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Parts use Power, evaluated
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use Is, by_lt, sides
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Steps use cut, small_cut, widest
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Whole use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Far use about
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Kernels use less_near, short_near
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use lifted_by, lifted_size, power
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Parts use Power, evaluated
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use Is, by_lt, sides
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Steps use cut, small_cut, widest
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Whole use
     evaluates, far_like, moderate_is, no_low, sum_rounds, zero_is
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.WideLn.Tools use tiny_argument
-from Rattle.core.crate.proofs.Numbers.Elementary.Statements use ExpM1Meets
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.WideLn.Tols use tiny_argument
+from Rattle.core.crate.profs.Numbers.Elementary.Statements use ExpM1Meets
 from Rattle.core.specs.Numbers.Elementary use Near64, near
 use Rattle.core.specs.Numbers.Elementary.Models.Double as D
 from Rattle.core.specs.Numbers.Elementary.Models.Double use Double
@@ -25,12 +25,12 @@ from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use
     exp_above, exp_below, exp_first, exp_neg_small
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64, fin, fits, inf, nan
-from RattleFloats.Proofs.ErrorFree use Good
-from RattleFloats.Proofs.FloatOps use le_iff, lt_iff
-from RattleFloats.Proofs.Held use abs_cases
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Real use ℝ_algebra
-from RattleFloats.Proofs.Results use Close, RoundsWithin-of_Close, mul_add_rounds
+from RattleFloats.Profs.ErrorFree use God
+from RattleFloats.Profs.FloatOps use le_iff, lt_iff
+from RattleFloats.Profs.Held use abs_cases
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Real use ℝ_algebra
+from RattleFloats.Profs.Results use Close, RoundsWithin-of_Close, mul_add_rounds
 from RattleFloats.Rounds use RoundsWithin, bit, round_rat
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, of_≡, ◌&◌, ◌✕◌
@@ -48,7 +48,7 @@ use reals.Rational.RatLaws as QL
 from reals.Rational.RatLaws use ℚ_algebra, ≤_antisymm, ≤_dec
 use reals.Solver.Order as Ord
 from reals.Solver.Ring use rat-neg
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
 from std.Path use ap, refl, subst, subst₂, ◌∙◌, ◌≡◌
 
@@ -66,14 +66,14 @@ small_is = closed.1
 
 -- By whether a number is from one bound up and below another.
 pub by_range : (P : Float → Type 0) (x least most a b : Float)
-    → Good x × Good least × Good most
+    → God x × God least × God most
     → (val least ≤ℚ val x → Q.◌<◌ (val x) (val most) → P a)
     → (Q.◌<◌ (val x) (val least) ⊎ (val most ≤ℚ val x) → P b)
     → P (cond (F.le least x && F.lt x most) a b)
 by_range P x least most a b (X, L, M) inside outside =
     go (F.le least x) (F.lt x most) (le_iff least x L.0 X.0) (lt_iff x most X.0 M.0)
   where
-    go : (s t : Bool)
+    go : (s t : Bol)
         → T s ↔ (val least ≤ℚ val x)
         → T t ↔ Q.◌<◌ (val x) (val most)
         → P (cond (s && t) a b)
@@ -117,7 +117,7 @@ near_size q d y least apart close =
 -- The head is 1 + d, and the errors are parts of d.
 pub record Less (y : Double) (E : ℝ) : Type 0 where
   pub d : ℚ
-  pub good : Good y.0 × Good y.1
+  pub god : God y.0 × God y.1
   pub is : val y.0 ≡ 1 // 1 +ℚ d
   pub size : (1 // (2 ^ 32) ≤ℚ Q.abs d) × (Q.abs d ≤ℚ nat (2 ^ 970))
   pub rest : Q.abs (val y.1) ≤ℚ 1 // (2 ^ 8) *ℚ Q.abs d
@@ -149,7 +149,7 @@ less_of y E h a P small most below least scaled =
       & of_≡ (Real.rat-sub (val y.0) (1 // 1)) in
     record {
       d = d;
-      good = P.good;
+      god = P.god;
       is = Rat.lin some (reify atom) unfold follows in tt;
       size = (least,
           Ord.abs-≤ ℚ_algebra _ _ (Rat.lin (hi & few) (reify atom) unfold follows in tt)
@@ -215,7 +215,7 @@ large_less y E h P small side below =
       (Rat.lin (scaled & least) (reify atom) unfold follows in tt)
 
 pub less : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ 30) ≤ℚ Q.abs (val x)) × (Q.abs (val x) ≤ℚ nat 660)
     → Less (M.evaluate (M.reduce (D.exactly x))) (exp (rat (val x)))
 less x X (least, most) =
@@ -268,7 +268,7 @@ less_rounds : (y : Double) (E : ℝ)
     → let head = D.sum y.0 (Ops.lit 0xbff0000000000000) in
       RoundsWithin binary64 56 (E - 𝟙) (Ops.◌+◌ head.0 (Ops.◌+◌ head.1 y.1))
 less_rounds y E it =
-    let (H, L, close) = less_near y it.d it.good it.is it.size it.rest in
+    let (H, L, close) = less_near y it.d it.god it.is it.size it.rest in
     let (a, b) = sides _ _ close in
     let (c, e) = sides _ _ it.rest in
     let least = it.size.0 in
@@ -285,7 +285,7 @@ less_rounds y E it =
     sum_rounds _ _ _ _ (H, L) some is_close (Rat.lin least (reify atom) unfold follows in tt)
 
 short_rounds : (x : Float)
-    → Good x
+    → God x
     → (1 // (2 ^ 60) ≤ℚ Q.abs (val x)) × (Q.abs (val x) ≤ℚ 1 // (2 ^ 30))
     → RoundsWithin binary64 56 (exp (rat (val x)) - 𝟙) (M.short_exp_m1 x)
 short_rounds x X size =
@@ -330,7 +330,7 @@ short_rounds x X size =
     RoundsWithin-of_Close binary64 56 _ _ _ _ (mul_add_rounds binary64 _ _ S.0 U.0 x X.0 some)
       is_close (Rat.lin least (reify atom) unfold follows in tt)
 
-mod _ (s : Bool) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e))) where
+mod _ (s : Bol) (m : ℕ) (e : ℤ) (fit : T (fits binary64 (fin s (suc m) e))) where
   abbrev x : Float
   x = fin s (suc m) e
 

@@ -13,7 +13,7 @@ from Rattle.std.specs.Lemmas.Claims use only_own
 from Rattle.std.specs.Lemmas.Io use
     append_assoc, is_a_read, read_transfers, take-drop, write_transfers
 from Rattle.std.specs.System.Io use Exchange, Writes, count_of
-from RattleStatements.Proofs.OwnCalls use own_steps
+from RattleStatements.Profs.OwnCalls use own_steps
 from native.List use drop
 from std.List use List, Mem, [], mem-append_left, mem-append_right, mem-cons_self, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
@@ -27,11 +27,11 @@ made {call} {before} is_next = subst (Mem call) is_next (mem-append_right before
 
 pub read_all-read-count-always {𝓁} : needs.read_all-read-count-always-goal {𝓁}
 read_all-read-count-always known =
-    own_steps λ _ read. (_, read_transfers known.loop-buffer.invariant read)
+    own_steps λ _ read. (_, read_transfers known.lop-buffer.invariant read)
 
-pub read_all-loop-buffer-preserved {𝓁} : needs.read_all-loop-buffer-preserved-goal {𝓁}
-read_all-loop-buffer-preserved known =
-    grind (auto, read_transfers known.loop-buffer.invariant known.read-count.ensures.io.0)
+pub read_all-lop-buffer-preserved {𝓁} : needs.read_all-lop-buffer-preserved-goal {𝓁}
+read_all-lop-buffer-preserved known =
+    grind (auto, read_transfers known.lop-buffer.invariant known.read-count.ensures.io.0)
 
 pub read_all-returns-else-read {𝓁} : needs.read_all-returns-else-read-goal {𝓁}
 read_all-returns-else-read known = record {
@@ -42,7 +42,7 @@ read_all-returns-else-read known = record {
 pub read_all-returns-then-count-eq0 {𝓁} : needs.read_all-returns-then-count-eq0-goal {𝓁}
 read_all-returns-then-count-eq0 known =
     let read = known.read-count.ensures.io.0 in
-    let moved = read_transfers known.loop-buffer.invariant read in
+    let moved = read_transfers known.lop-buffer.invariant read in
     record {
       plain = tt;
       io = (grind (auto, moved), read.call, made read.is_next, (is_a_read read, grind));
@@ -61,8 +61,8 @@ main-returns-else-read_all known _ ends =
 -- ---- Writing
 
 -- This is where the renderer's theorem comes in.
-pub main-loop-rest-init {𝓁} : needs.main-loop-rest-init-goal {𝓁}
-main-loop-rest-init known =
+pub main-lop-rest-init {𝓁} : needs.main-lop-rest-init-goal {𝓁}
+main-lop-rest-init known =
     let allowed =
       rw (known.scene-scene.ensures.value, known.deref.ensures.value) at
         known.render.ensures.value in
@@ -80,11 +80,11 @@ advances write (input, _, (moved, last, was_made, is_end), allowed) = (input, _,
 
 pub main-write-count-always {𝓁} : needs.main-write-count-always-goal {𝓁}
 main-write-count-always known =
-    own_steps λ _ write. inr (_, advances write known.loop-rest.invariant)
+    own_steps λ _ write. inr (_, advances write known.lop-rest.invariant)
 
-pub main-loop-rest-preserved {𝓁} : needs.main-loop-rest-preserved-goal {𝓁}
-main-loop-rest-preserved known =
-    subst (Wrote _) grind (advances known.write-count.ensures.io.0 known.loop-rest.invariant)
+pub main-lop-rest-preserved {𝓁} : needs.main-lop-rest-preserved-goal {𝓁}
+main-lop-rest-preserved known =
+    subst (Wrote _) grind (advances known.write-count.ensures.io.0 known.lop-rest.invariant)
 
 pub main-returns-else-write {𝓁} : needs.main-returns-else-write-goal {𝓁}
 main-returns-else-write known _ ends = rw (only_own ends) (record {
@@ -96,5 +96,5 @@ pub main-returns {𝓁} : needs.main-returns-goal {𝓁}
 main-returns known _ ends =
     rw (only_own ends) (record {
       plain = tt;
-      io = inl (refl, subst (Wrote _) (grind auto) known.loop-rest.invariant);
+      io = inl (refl, subst (Wrote _) (grind auto) known.lop-rest.invariant);
     })

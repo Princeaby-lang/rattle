@@ -5,7 +5,7 @@
 mod Workers {𝓁} where
 from Prim.Native.Nat use suc, ℕ
 from Rattle.core.specs.Lemmas.Written use impossible
-from Rattle.tasks.crate.proofs.Log {𝓁} use
+from Rattle.tasks.crate.profs.Log {𝓁} use
     add_entry, add_no_entry, close_log, new_log, none_waiting, take_entry
 from Rattle.tasks.specs.Jobs use
     Drains, Holder, Jobs, KeptFrom, a_task, a_worker, depth_of, entry_for, job_of, the_caller
@@ -32,14 +32,14 @@ from RattleSep.Ghost {𝓁} use exclusive
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use refute, resuming, update_at, without_world, ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, assoc, assoc', at_objective, both_objective, emp_objective, first, itself, mono, same,
     second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, release
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, release
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, cases, entailed, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Alive {𝓁} use alive_or_dead_at
 from RattleTypes.Lifetime use ⊑_refl
@@ -59,14 +59,14 @@ from std.Path use ap, sym, ◌∙◌, ◌≡◌
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   new_life : emp ⇛ exists λ a. alive (only_atom a)
   unfolding alive
-  new_life = ghost _ new_atom ▸ entailed (for_each λ a. choosing _ a alone)
+  new_life = ghost _ new_atom ▸ entailed (for_each λ a. chosing _ a alone)
 
   pub end_life : {W : Assertion} (a : ℕ) → Update W (alive (only_atom a)) (dead [ a ])
   end_life a =
       end_lifetime a (record { lifetime = []; portions = λ _. entire }) ▸ entailed (second _)
 
   pub is_over : (a : ℕ) → dead [ a ] ⊢ mean (fover a)
-  is_over _ = release ⨾ for_each λ V. choosing _ V (first _)
+  is_over _ = release ⨾ for_each λ V. chosing _ V (first _)
 
   not_over : (a : ℕ) (τ : Token) → τ.lifetime ⊑ [ a ] → mean (fover a) ∗ alive τ ⊢ never
   not_over _ τ lasts = by do
@@ -93,7 +93,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let q : Names = record { log = log; turn = turn; emptied = emptied; life = life; setup = setup }
     have [ "log", "emptied", "turn" ] [ "queue" ]
         (mono itself (on_left _) ⨾ on_left _ ⨾ same (mean (fqueue q jobs nil)))
-    finish [ "queue", "life", "setup" ] (choosing _ q itself)
+    finish [ "queue", "life", "setup" ] (chosing _ q itself)
 
   -- ---- One worker, which pledges the token σ
 
@@ -139,7 +139,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               update [ "life" ] [ "over" ]
                   (basic (without_world (update_at V emp_objective (end_life w.life))))
               have [ "id", "over" ] [ "duty" ] (
-                  mono itself (choosing _ V itself)
+                  mono itself (chosing _ V itself)
                   ⨾ on_right _
                   ⨾ on_right _
                   ⨾ same (mean (fduty q w σ)))
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       update [ "copy", "turn", "alive" ] [ "pledge", "alive" ] (pledge q z.0 z.1 wider.0 wider.1)
       update [ "back", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
       have [ "emptied", "duty", "pledge" ] [ "watched" ]
-          (choosing _ z itself ⨾ on_right _ ⨾ same (mean (fwatched q)))
+          (chosing _ z itself ⨾ on_right _ ⨾ same (mean (fwatched q)))
       finish [ "watched", "alive" ] itself
 
     logged : (depth : ℕ) (tag code task entries : Model) (τ : Token)
@@ -251,7 +251,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       have [ "id", "token" ] [ "duty" ]
           (mono itself (give lasts) ⨾ on_left _ ⨾ same (mean (fduty q w σ)))
       update [ "duty" ] [ "duty" ] (invariant_new _ (fduty q w σ))
-      finish [ "duty", "seen", "life" ] (choosing _ w itself)
+      finish [ "duty", "seen", "life" ] (chosing _ w itself)
 
     abbrev pub owes_task : (entry : Model) → Token → Assertion
     owes_task entry = owed 0 [ q.life ] (fobservation (IsDone jobs q.log entry))

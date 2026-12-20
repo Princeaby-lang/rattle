@@ -3,11 +3,11 @@
 -- Authors: Daniel Weber
 -- Modified by Anthropic, 2026-12-13
 --
--- # Rooted trees
+-- # Roted trees
 --
--- This file proves basic results about rooted trees, represented using the ancestorship order.
+-- This file proves basic results about roted trees, represented using the ancestorship order.
 -- This is a `PartialOrder`, with `PredOrder` with the immediate parent as a predecessor, and an
--- `OrderBot` which is the root. We also have an `IsPredArchimedean` assumption to prevent infinite
+-- `OrderBot` which is the rot. We also have an `IsPredArchimedean` assumption to prevent infinite
 -- dangling chains.
 
 from mathlib.Algebra.Arithmetic.NatPrelude use has_le as Nat-has_le, has_sub as Nat-has_sub
@@ -38,15 +38,15 @@ from mathlib.Prelude.Base use
     refl, suc, sym, zero, ℕ, ∃ᵖ, -◌, ↥◌, ◌-◌, ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌≡ᵖ◌, ◌≡◌, ◌≤◌, ◌≤⟬◌⟭◌, ◌⊓◌, ◌⬝₀,
     ⟦◌⟧, ⟨◌⟩
 from mathlib.Prelude.Basic use
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_distrib_lattice, CompleteBooleanAlgebra-to_complete_lattice,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_distrib_lattice, CompleteBoleanAlgebra-to_complete_lattice,
     CompleteDistribLattice-to_frame, CompleteLattice-to_conditionally_complete_lattice,
     ConditionallyCompleteLattice-to_conditionally_complete_partial_order,
     ConditionallyCompletePartialOrder-to_conditionally_complete_partial_order_sup,
     ConditionallyCompletePartialOrderSup-to_partial_order, DecidableEq, Disjoint,
     HeytingAlgebra-to_order_bot, Order-Frame-to_heyting_algebra, OrderBot, OrderBot-coded,
     OrderBot-to_bot, PartialOrder, SemilatticeInf, SemilatticeInf-coded, SemilatticeInf-to_min,
-    SemilatticeInf-to_partial_order, Set, Set-Elem-sort, Set-complete_atomic_boolean_algebra,
+    SemilatticeInf-to_partial_order, Set, Set-Elem-sort, Set-complete_atomic_bolean_algebra,
     Set-has_membership, SetLike, SetLike-has_membership, bot-le, inf-le_left, le-bot_iff,
     le-inf_iff, set_of, ⊥ₒ
 use mathlib.Tactic.Contrapose.Contrapose
@@ -131,14 +131,14 @@ pub mod IsPredArchimedean {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃oα : Pa
 
 pub from IsPredArchimedean use is_atomic as IsPredArchimedean-is_atomic
 
--- The type of rooted trees.
-pub record RootedTree {ℓ} : Type (ℓ + 1) where
+-- The type of roted trees.
+pub record RotedTree {ℓ} : Type (ℓ + 1) where
   -- The type representing the elements in the tree.
   pub α : U {ℓ}
   -- The type should be a `SemilatticeInf`,
   -- where `inf` is the least common ancestor in the tree.
   pub semilattice_inf : SemilatticeInf α.carrier
-  -- The type should have a bottom, the root.
+  -- The type should have a bottom, the rot.
   pub order_bot : let instance i = semilattice_inf in OrderBot α.carrier
   -- The type should have a predecessor for every element, its parent.
   pub pred_order : let instance i = semilattice_inf in PredOrder α.carrier
@@ -146,128 +146,128 @@ pub record RootedTree {ℓ} : Type (ℓ + 1) where
   pub is_pred_archimedean :
       let instance i = semilattice_inf in let instance j = pred_order in IsPredArchimedean α.carrier
 
-pub mod RootedTree where
-  instance pub coded {ℓ} : Coded (RootedTree {ℓ})
+pub mod RotedTree where
+  instance pub coded {ℓ} : Coded (RotedTree {ℓ})
   coded = hlevel (codes, SemilatticeInf.coded, OrderBot.coded, PredOrder.coded)
 
-pub from RootedTree use coded as RootedTree-coded
+pub from RotedTree use coded as RotedTree-coded
 
--- A subtree is represented by its root, therefore this is a type synonym.
-unfoldable pub SubRootedTree {ℓ} : (t : RootedTree {ℓ}) → Type ℓ
-SubRootedTree t = t.α.carrier
+-- A subtree is represented by its rot, therefore this is a type synonym.
+unfoldable pub SubRotedTree {ℓ} : (t : RotedTree {ℓ}) → Type ℓ
+SubRotedTree t = t.α.carrier
 
-pub mod SubRootedTree where
-  instance unfoldable abbrev pub coded {ℓ} : {t : RootedTree {ℓ}} → Coded (SubRootedTree t)
-  unfolding SubRootedTree
+pub mod SubRotedTree where
+  instance unfoldable abbrev pub coded {ℓ} : {t : RotedTree {ℓ}} → Coded (SubRotedTree t)
+  unfolding SubRotedTree
   coded {t} = t.α.coded
 
-  mod _ {ℓ} {t : RootedTree {ℓ}} where
-    unfoldable abbrev pub wrap : (x : t.α.carrier) → SubRootedTree t
-    unfolding SubRootedTree
+  mod _ {ℓ} {t : RotedTree {ℓ}} where
+    unfoldable abbrev pub wrap : (x : t.α.carrier) → SubRotedTree t
+    unfolding SubRotedTree
     wrap x = x
 
-    unfoldable abbrev pub unwrap : (x : SubRootedTree t) → t.α.carrier
-    unfolding SubRootedTree
+    unfoldable abbrev pub unwrap : (x : SubRotedTree t) → t.α.carrier
+    unfolding SubRotedTree
     unwrap x = x
 
-    instance abbrev pub wrap-cast : Wrap (SubRootedTree t)
+    instance abbrev pub wrap-cast : Wrap (SubRotedTree t)
     wrap-cast = record { Inner = t.α.carrier; fn = wrap }
 
-    instance abbrev pub unwrap-cast : Unwrap (SubRootedTree t)
+    instance abbrev pub unwrap-cast : Unwrap (SubRotedTree t)
     unwrap-cast = record { Inner = t.α.carrier; fn = unwrap }
 
-  -- The root of a `SubRootedTree`.
-  unfoldable pub root {ℓ} : {t : RootedTree {ℓ}} (v : SubRootedTree t) → t.α.carrier
-  unfolding SubRootedTree
-  root v = v
+  -- The rot of a `SubRotedTree`.
+  unfoldable pub rot {ℓ} : {t : RotedTree {ℓ}} (v : SubRotedTree t) → t.α.carrier
+  unfolding SubRotedTree
+  rot v = v
 
-pub from SubRootedTree use
-    wrap-cast as SubRootedTree-wrap-cast, unwrap-cast as SubRootedTree-unwrap-cast
-unfoldable pub from SubRootedTree use coded as SubRootedTree-coded
+pub from SubRotedTree use
+    wrap-cast as SubRotedTree-wrap-cast, unwrap-cast as SubRotedTree-unwrap-cast
+unfoldable pub from SubRotedTree use coded as SubRotedTree-coded
 
-pub mod RootedTree where
-  mod _ {ℓ} (t : RootedTree {ℓ}) (r : t.α.carrier) where
-    -- The `SubRootedTree` rooted at a given node.
-    unfoldable pub subtree : SubRootedTree t
-    unfolding SubRootedTree
+pub mod RotedTree where
+  mod _ {ℓ} (t : RotedTree {ℓ}) (r : t.α.carrier) where
+    -- The `SubRotedTree` roted at a given node.
+    unfoldable pub subtree : SubRotedTree t
+    unfolding SubRotedTree
     subtree = r
 
-    pub root-subtree : SubRootedTree.root subtree ≡ r
-    unfolding subtree SubRootedTree.root
-    root-subtree = refl
+    pub rot-subtree : SubRotedTree.rot subtree ≡ r
+    unfolding subtree SubRotedTree.rot
+    rot-subtree = refl
 
-  pub subtree-root {ℓ} :
-      (t : RootedTree {ℓ}) (v : SubRootedTree t) → subtree t (SubRootedTree.root v) ≡ v
-  unfolding subtree SubRootedTree.root
-  subtree-root t v = refl
+  pub subtree-rot {ℓ} :
+      (t : RotedTree {ℓ}) (v : SubRotedTree t) → subtree t (SubRotedTree.rot v) ≡ v
+  unfolding subtree SubRotedTree.rot
+  subtree-rot t v = refl
 
-pub mod SubRootedTree where
-  mod _ {ℓ} {t : RootedTree {ℓ}} {v₁ v₂ : SubRootedTree t} where
-    pub ext : (h : root v₁ ≡ root v₂) → v₁ ≡ v₂
-    unfolding SubRootedTree root
+pub mod SubRotedTree where
+  mod _ {ℓ} {t : RotedTree {ℓ}} {v₁ v₂ : SubRotedTree t} where
+    pub ext : (h : rot v₁ ≡ rot v₂) → v₁ ≡ v₂
+    unfolding SubRotedTree rot
     ext h = h
 
-    pub ext_iff : v₁ ≡ v₂ ↔ root v₁ ≡ root v₂
-    unfolding SubRootedTree root
+    pub ext_iff : v₁ ≡ v₂ ↔ rot v₁ ≡ rot v₂
+    unfolding SubRotedTree rot
     ext_iff = Iff.rfl
 
-  instance abbrev pub set_like {ℓ} : (t : RootedTree {ℓ}) → SetLike (SubRootedTree t) t.α.carrier
+  instance abbrev pub set_like {ℓ} : (t : RotedTree {ℓ}) → SetLike (SubRotedTree t) t.α.carrier
   set_like t = record {
-    coe' = λ v. Set.Ici ⦃oα = t.semilattice_inf.to_preorder⦄ (root v);
+    coe' = λ v. Set.Ici ⦃oα = t.semilattice_inf.to_preorder⦄ (rot v);
     coe_injective' =
         unfold law in
         Injective.fold ⦃cβ = Set.coded ⦃cα = t.α.coded⦄⦄
           λ _ _ h. simp (Set.Ici_inj ⦃cα = t.α.coded⦄, ← ext_iff) at h;
   }
 
-  pub mem_iff {ℓ} : {t : RootedTree {ℓ}} {r : SubRootedTree t} {v : t.α.carrier}
-      → v ∈ r ↔ root r ≤⟬ t.semilattice_inf.to_le ⟭ v
+  pub mem_iff {ℓ} : {t : RotedTree {ℓ}} {r : SubRotedTree t} {v : t.α.carrier}
+      → v ∈ r ↔ rot r ≤⟬ t.semilattice_inf.to_le ⟭ v
   unfolding Set Set.Ici SetLike.coe ◌∈ᵖ◌
   mem_iff = Iff.rfl
 
-  mod _ {ℓ} {t : RootedTree {ℓ}} (r : SubRootedTree t) where
-    -- The map from a `SubRootedTree` to a `RootedTree`.
-    abbrev pub coe_tree : RootedTree {ℓ}
+  mod _ {ℓ} {t : RotedTree {ℓ}} (r : SubRotedTree t) where
+    -- The map from a `SubRotedTree` to a `RotedTree`.
+    abbrev pub coe_tree : RotedTree {ℓ}
     coe_tree =
         let instance it = t.semilattice_inf in
         let instance ct = t.α.coded in
         let instance it' = t.pred_order in
         record {
-          α = ⟨ ↥ (Set.Ici (root r)) ⟩;
+          α = ⟨ ↥ (Set.Ici (rot r)) ⟩;
           semilattice_inf = Set.Ici.semilattice_inf;
           order_bot = Set.Ici.order_bot;
           pred_order = OrdConnected.pred_order;
           is_pred_archimedean =
-              OrdConnected.is_pred_archimedean ⦃paα = t.is_pred_archimedean⦄ (Set.Ici (root r));
+              OrdConnected.is_pred_archimedean ⦃paα = t.is_pred_archimedean⦄ (Set.Ici (rot r));
         }
 
     pub bot-mem_iff :
         let instance it = t.order_bot in
-        let instance it' = t.semilattice_inf in ⊥ₒ {α = t.α.carrier} ∈ r ↔ root r ≡ ⊥ₒ
+        let instance it' = t.semilattice_inf in ⊥ₒ {α = t.α.carrier} ∈ r ↔ rot r ≡ ⊥ₒ
     bot-mem_iff =
         Iff.trans mem_iff (
           le-bot_iff ⦃cα = t.α.coded⦄ ⦃oα = t.semilattice_inf.to_partial_order⦄ ⦃oα' = t.order_bot⦄)
 
-pub from SubRootedTree use set_like as SubRootedTree-set_like
+pub from SubRotedTree use set_like as SubRotedTree-set_like
 
-pub mod RootedTree where
-  -- All of the immediate subtrees of a given rooted tree, that is subtrees which are rooted at a
-  -- direct child of the root (or, order-theoretically, at an atom).
-  unfoldable pub subtrees {ℓ} : (t : RootedTree {ℓ}) → Set (SubRootedTree t)
+pub mod RotedTree where
+  -- All of the immediate subtrees of a given roted tree, that is subtrees which are roted at a
+  -- direct child of the rot (or, order-theoretically, at an atom).
+  unfoldable pub subtrees {ℓ} : (t : RotedTree {ℓ}) → Set (SubRotedTree t)
   subtrees t =
       set_of
-        λ x. IsAtomᵖ ⦃oα = t.semilattice_inf.to_preorder⦄ ⦃oα' = t.order_bot⦄ (SubRootedTree.root x)
+        λ x. IsAtomᵖ ⦃oα = t.semilattice_inf.to_preorder⦄ ⦃oα' = t.order_bot⦄ (SubRotedTree.rot x)
 
-pub mod SubRootedTree where
-  pub root-ne-bot_of_mem-subtrees {ℓ} :
-      {t : RootedTree {ℓ}} (r : SubRootedTree t) (hr : r ∈ RootedTree.subtrees t)
-      → root r ≢ ⊥ₒ ⦃botα = t.order_bot.to_bot⦄
-  unfolding IsAtomᵖ RootedTree.subtrees Set ◌∈ᵖ◌
-  root-ne-bot_of_mem-subtrees r hr e = out_not (hr ⬝₀) (in_eq e)
+pub mod SubRotedTree where
+  pub rot-ne-bot_of_mem-subtrees {ℓ} :
+      {t : RotedTree {ℓ}} (r : SubRotedTree t) (hr : r ∈ RotedTree.subtrees t)
+      → rot r ≢ ⊥ₒ ⦃botα = t.order_bot.to_bot⦄
+  unfolding IsAtomᵖ RotedTree.subtrees Set ◌∈ᵖ◌
+  rot-ne-bot_of_mem-subtrees r hr e = out_not (hr ⬝₀) (in_eq e)
 
-pub mod RootedTree where
+pub mod RotedTree where
   pub mem-subtrees-Disjoint_iff {ℓ} :
-      {t : RootedTree {ℓ}} {t₁ t₂ : SubRootedTree t} (ht₁ : t₁ ∈ subtrees t) (ht₂ : t₂ ∈ subtrees t)
+      {t : RotedTree {ℓ}} {t₁ t₂ : SubRotedTree t} (ht₁ : t₁ ∈ subtrees t) (ht₂ : t₂ ∈ subtrees t)
       (v₁ v₂ : t.α.carrier) (h₁ : v₁ ∈ t₁) (h₂ : v₂ ∈ t₂)
       → Disjoint ⦃oα = t.semilattice_inf.to_partial_order⦄ ⦃oα' = t.order_bot⦄ v₁ v₂ ↔ t₁ ≢ t₂
   unfolding subtrees Set Set.Ici SetLike.coe ◌∈ᵖ◌
@@ -277,29 +277,29 @@ pub mod RootedTree where
       let instance c = t.α.coded in
       let instance p = t.pred_order in
       let instance q = t.is_pred_archimedean in
-      let g₁ = SubRootedTree.mem_iff.0 h₁ in
-      let g₂ = SubRootedTree.mem_iff.0 h₂ in
+      let g₁ = SubRotedTree.mem_iff.0 h₁ in
+      let g₂ = SubRotedTree.mem_iff.0 h₂ in
       (λ h nh.
-          let k : SubRootedTree.root t₁ ≤ v₁ ⊓ v₂ = le-inf_iff.1 (h₁, rw nh h₂) in
-          SubRootedTree.root-ne-bot_of_mem-subtrees t₁ ht₁
+          let k : SubRotedTree.rot t₁ ≤ v₁ ⊓ v₂ = le-inf_iff.1 (h₁, rw nh h₂) in
+          SubRotedTree.rot-ne-bot_of_mem-subtrees t₁ ht₁
             (simp le-bot_iff at (rw (Disjoint.eq-bot h) at k)),
         Contrapose.contrapose₂ λ nd.
           or_elim (lt-or-le_of_directed inf-le_left g₁)
             (λ oh. absurd (nd (Disjoint.iff.1 ((IsAtom.lt_iff ht₁).0 oh))))
-            λ oh. SubRootedTree.ext (
+            λ oh. SubRotedTree.ext (
               or_elim (le_total_of_directed (le-inf_iff.0 oh).1 g₂)
                 (λ r. sym ((IsAtom.le_iff_eq ht₁ (IsAtom.unfold ht₂).0).0 r))
                 (IsAtom.le_iff_eq ht₂ (IsAtom.unfold ht₁).0).0))
 
-pub mod SubRootedTree where
-  instance abbrev pub set_like-coe {ℓ} : {t : RootedTree {ℓ}} → CoeFun (SubRootedTree t)
+pub mod SubRotedTree where
+  instance abbrev pub set_like-coe {ℓ} : {t : RotedTree {ℓ}} → CoeFun (SubRotedTree t)
   set_like-coe {t} = record { Arrow = Set t.α.carrier; fn = SetLike.coe }
 
-pub from SubRootedTree use set_like-coe as SubRootedTree-set_like-coe
+pub from SubRotedTree use set_like-coe as SubRotedTree-set_like-coe
 
-pub mod RootedTree where
-  pub subtrees_disjoint {ℓ} : {t : RootedTree {ℓ}}
-      → let instance ct = t.α.coded in PairwiseDisjoint (subtrees t) (⟦◌⟧ {F = SubRootedTree t})
+pub mod RotedTree where
+  pub subtrees_disjoint {ℓ} : {t : RotedTree {ℓ}}
+      → let instance ct = t.α.coded in PairwiseDisjoint (subtrees t) (⟦◌⟧ {F = SubRotedTree t})
   unfolding PairwiseDisjointᵖ ◌∈ᵖ◌
   subtrees_disjoint {t} =
       let instance ct = t.α.coded in
@@ -307,25 +307,25 @@ pub mod RootedTree where
         let ha' =
           rw (simp Disjoint.self at (simp (← mem-subtrees-Disjoint_iff ht₁ ht₂ _ _ ha hb) at h)) at
             ha in
-        SubRootedTree.root-ne-bot_of_mem-subtrees t₁ ht₁ (simp SubRootedTree.bot-mem_iff at ha')
+        SubRotedTree.rot-ne-bot_of_mem-subtrees t₁ ht₁ (simp SubRotedTree.bot-mem_iff at ha')
 
-  -- The immediate subtree of `t` containing `v`, or all of `t` if `v` is the root.
+  -- The immediate subtree of `t` containing `v`, or all of `t` if `v` is the rot.
   unfoldable pub subtree_of {ℓ} :
-      (t : RootedTree {ℓ}) ⦃dt : DecidableEq t.α.carrier⦄ (v : t.α.carrier) → SubRootedTree t
+      (t : RotedTree {ℓ}) ⦃dt : DecidableEq t.α.carrier⦄ (v : t.α.carrier) → SubRotedTree t
   subtree_of t v = subtree t (
       IsPredArchimedean.find_atom ⦃cα = t.α.coded⦄ ⦃oα = t.semilattice_inf.to_partial_order⦄
         ⦃oα' = _⦄ ⦃paα = t.is_pred_archimedean⦄ ⦃oα'' = t.order_bot⦄ v)
 
-  mod _ {ℓ} {t : RootedTree {ℓ}} ⦃dt : DecidableEq t.α.carrier⦄ {v : t.α.carrier} where
+  mod _ {ℓ} {t : RotedTree {ℓ}} ⦃dt : DecidableEq t.α.carrier⦄ {v : t.α.carrier} where
     pub mem-subtree_of : v ∈ subtree_of t v
-    unfolding subtree subtree_of SubRootedTree.root
-    mem-subtree_of = (SubRootedTree.mem_iff {t = t}).1 (
+    unfolding subtree subtree_of SubRotedTree.rot
+    mem-subtree_of = (SubRotedTree.mem_iff {t = t}).1 (
         IsPredArchimedean.find_atom-le ⦃cα = t.α.coded⦄ ⦃oα = t.semilattice_inf.to_partial_order⦄
           ⦃oα' = t.pred_order⦄ ⦃paα = t.is_pred_archimedean⦄ ⦃oα'' = t.order_bot⦄ v)
 
     pub subtree_of-mem-subtrees :
         (hr : v ≢ ⊥ₒ ⦃botα = t.order_bot.to_bot⦄) → subtree_of t v ∈ subtrees t
-    unfolding subtree subtree_of subtrees Set SubRootedTree.root ◌∈ᵖ◌
+    unfolding subtree subtree_of subtrees Set SubRotedTree.rot ◌∈ᵖ◌
     subtree_of-mem-subtrees hr =
         (IsPredArchimedean.IsAtom-find_atom_iff ⦃cα = t.α.coded⦄
             ⦃oα = t.semilattice_inf.to_partial_order⦄ ⦃oα' = _⦄ ⦃paα = t.is_pred_archimedean⦄
@@ -334,6 +334,6 @@ pub mod RootedTree where
 
 -- ── rulesets
 pub ruleset simps = (IsPredArchimedean.find_atom-bot, IsPredArchimedean.find_atom-le,
-    RootedTree.mem-subtree_of, IsPredArchimedean.find_atom-eq-bot, IsPredArchimedean.pred-find_atom,
-    IsPredArchimedean.IsAtom-find_atom_iff, SubRootedTree.bot-mem_iff, RootedTree.root-subtree,
-    RootedTree.subtree-root)
+    RotedTree.mem-subtree_of, IsPredArchimedean.find_atom-eq-bot, IsPredArchimedean.pred-find_atom,
+    IsPredArchimedean.IsAtom-find_atom_iff, SubRotedTree.bot-mem_iff, RotedTree.rot-subtree,
+    RotedTree.subtree-rot)

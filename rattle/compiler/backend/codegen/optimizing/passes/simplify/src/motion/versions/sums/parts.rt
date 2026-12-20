@@ -1,16 +1,16 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The sums of a loop, what each turn may add to them, and the facts that the check is to follow.
+//! The sums of a lop, what each turn may add to them, and the facts that the check is to follow.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.TheConstants use motion-versions-sums-parts-MAX_LINKS as MAX_LINKS
 };
 ghost { from Rattle.simplify.specs.Checks.Versions use Gathered as Gathered_, Listed };
 
-use crate::motion::versions::check::room::{HALF, has_turns, product, shifted};
+use crate::motion::versions::check::rom::{HALF, has_turns, product, shifted};
 use crate::motion::versions::plan::{AT_ONCE, Fact, Space};
 use crate::motion::versions::search::blocks::Blocks;
 use crate::motion::versions::search::count::writer;
@@ -94,7 +94,7 @@ fn plain_bound(inst: Inst) -> Option<u64> {
 }
 
 fn factor(f: &Func, blocks: &Blocks, x: Operand) -> Option<u64>
-    requires { Good f.now × Listed f.now blocks.now }
+    requires { God f.now × Listed f.now blocks.now }
 {
     match x {
         Operand::Imm { bits } => Some(bits),
@@ -104,7 +104,7 @@ fn factor(f: &Func, blocks: &Blocks, x: Operand) -> Option<u64>
 
 /// The most that the operand holds.
 fn bound(f: &Func, blocks: &Blocks, x: Operand) -> Option<u64>
-    requires { Good f.now × Listed f.now blocks.now }
+    requires { God f.now × Listed f.now blocks.now }
 {
     match writer(f, blocks, x) {
         Some(
@@ -122,7 +122,7 @@ fn bound(f: &Func, blocks: &Blocks, x: Operand) -> Option<u64>
     }
 }
 
-fn traps(f: &Func, to: Label) -> bool {
+fn traps(f: &Func, to: Label) -> bol {
     matches!(f.blocks[to.id as usize % BLOCKS].term, Term::Stuck)
 }
 
@@ -144,8 +144,8 @@ fn early_guard(f: &Func, block: Label) -> Option<Test> {
     }
 }
 
-/// Whether the loop makes a test before a panic.
-pub fn may_have(f: &Func, blocks: &Blocks) -> bool
+/// Whether the lop makes a test before a panic.
+pub fn may_have(f: &Func, blocks: &Blocks) -> bol
     requires { Listed f.now blocks.now }
 {
     for k in 0..blocks.len {
@@ -157,7 +157,7 @@ pub fn may_have(f: &Func, blocks: &Blocks) -> bool
 }
 
 /// Whether the row moves what the turn before left, as the first rows of a head do.
-fn is_first(f: &Func, first: u32, row: u32) -> bool
+fn is_first(f: &Func, first: u32, row: u32) -> bol
     requires { row < INSTS }
 {
     let Inst::Move { src, .. } = f.insts[row as usize] else {
@@ -174,8 +174,8 @@ fn is_first(f: &Func, first: u32, row: u32) -> bool
 }
 
 /// Whether every way round hands the register the same value.
-fn takes_only(f: &Func, blocks: &Blocks, phi: Reg, next: Operand) -> bool
-    requires { Good f.now × Listed f.now blocks.now }
+fn takes_only(f: &Func, blocks: &Blocks, phi: Reg, next: Operand) -> bol
+    requires { God f.now × Listed f.now blocks.now }
 {
     for k in 0..blocks.len {
         let rows = blocks.rows(f, k);
@@ -191,8 +191,8 @@ fn takes_only(f: &Func, blocks: &Blocks, phi: Reg, next: Operand) -> bool
 }
 
 /// Whether each turn adds a number to the register, so that a chain can count its tests.
-fn is_counter(f: &Func, blocks: &Blocks, phi: Reg) -> bool
-    requires { Good f.now × Listed f.now blocks.now }
+fn is_counter(f: &Func, blocks: &Blocks, phi: Reg) -> bol
+    requires { God f.now × Listed f.now blocks.now }
 {
     let Some(Inst::Move { src: next, .. }) = writer(f, blocks, reg(phi)) else {
         return false;
@@ -224,7 +224,7 @@ impl Links {
         None
     }
 
-    fn put(&mut self, r: Reg, added: u64) -> bool
+    fn put(&mut self, r: Reg, added: u64) -> bol
         requires { self.old.len ≤ MAX_LINKS }
         ensures { self.new.len ≤ MAX_LINKS }
     {
@@ -242,8 +242,8 @@ impl Links {
     }
 
     /// Follows the sum over the row. Returns false where it takes what has no bound.
-    fn follow(&mut self, f: &Func, blocks: &Blocks, inst: &Inst) -> bool
-        requires { Good f.now × Listed f.now blocks.now × (self.old.len ≤ MAX_LINKS) }
+    fn follow(&mut self, f: &Func, blocks: &Blocks, inst: &Inst) -> bol
+        requires { God f.now × Listed f.now blocks.now × (self.old.len ≤ MAX_LINKS) }
         ensures { self.new.len ≤ MAX_LINKS }
     {
         match *inst {
@@ -276,8 +276,8 @@ impl Links {
         }
     }
 
-    fn follow_all(&mut self, f: &Func, blocks: &Blocks) -> bool
-        requires { Good f.now × Listed f.now blocks.now × (self.old.len ≤ MAX_LINKS) }
+    fn follow_all(&mut self, f: &Func, blocks: &Blocks) -> bol
+        requires { God f.now × Listed f.now blocks.now × (self.old.len ≤ MAX_LINKS) }
         ensures { self.new.len ≤ MAX_LINKS }
     {
         for k in 0..blocks.len {
@@ -291,8 +291,8 @@ impl Links {
         true
     }
 
-    fn is_seen(&self, f: &Func, blocks: &Blocks, x: Operand) -> bool
-        requires { Good f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_LINKS) }
+    fn is_seen(&self, f: &Func, blocks: &Blocks, x: Operand) -> bol
+        requires { God f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_LINKS) }
     {
         if let Some(Inst::Un { src, .. }) = writer(f, blocks, x) {
             return self.of(reg(src)).is_some();
@@ -302,7 +302,7 @@ impl Links {
 
     /// The greatest number that a test before a panic lets the sum reach.
     fn top(&self, f: &Func, blocks: &Blocks) -> Option<u64>
-        requires { Good f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_LINKS) }
+        requires { God f.now × Listed f.now blocks.now × (self.now.len ≤ MAX_LINKS) }
     {
         for k in 0..blocks.len {
             if let Some(Test::Int { cond, w, lhs, rhs }) = early_guard(f, blocks.list[k]) {
@@ -337,7 +337,7 @@ impl Parts {
         }
     }
 
-    /// Returns the fact's bit, or none if there is no room.
+    /// Returns the fact's bit, or none if there is no rom.
     fn add(&mut self, fact: Fact) -> u64
         requires { Gathered_ self.old }
         ensures { Gathered_ self.new × (self.new.nsums ≡ self.old.nsums) }
@@ -350,7 +350,7 @@ impl Parts {
         1 << (self.len - 1)
     }
 
-    fn add_room(&mut self, of: Reg, each: u64, extra: u64, top: u64) -> u64
+    fn add_rom(&mut self, of: Reg, each: u64, extra: u64, top: u64) -> u64
         requires { Gathered_ self.old }
         ensures { Gathered_ self.new × (self.new.nsums ≡ self.old.nsums) }
     {
@@ -360,7 +360,7 @@ impl Parts {
             extra,
             top,
         };
-        self.add(Fact::Room { of, space })
+        self.add(Fact::Rom { of, space })
     }
 
     fn add_sum(&mut self, links: &Links, top: u64)
@@ -372,16 +372,16 @@ impl Parts {
             return;
         }
         self.turns = self.turns.min(top / 2 / each);
-        self.fresh |= self.add_room(phi, each, each, top);
-        self.spent |= self.add_room(phi, each, 0, top);
+        self.fresh |= self.add_rom(phi, each, each, top);
+        self.spent |= self.add_rom(phi, each, 0, top);
         for k in 1..links.len {
-            self.add_room(
+            self.add_rom(
                 links.regs[k],
                 each,
                 each.saturating_sub(links.added[k]),
                 top,
             );
-            self.add_room(links.regs[k], each, 0, top);
+            self.add_rom(links.regs[k], each, 0, top);
         }
         let mut sum = Sum { phi, top, low: 0 };
         sum.low = self.add(Fact::Tested {
@@ -393,7 +393,7 @@ impl Parts {
     }
 
     fn note(&mut self, f: &Func, blocks: &Blocks, inst: Inst)
-        requires { Good f.now × Listed f.now blocks.now × Gathered_ self.old }
+        requires { God f.now × Listed f.now blocks.now × Gathered_ self.old }
         ensures { Gathered_ self.new }
     {
         match inst {
@@ -428,7 +428,7 @@ impl Parts {
     }
 
     fn take(&mut self, f: &Func, blocks: &Blocks, inst: &Inst)
-        requires { Good f.now × Listed f.now blocks.now × Gathered_ self.old }
+        requires { God f.now × Listed f.now blocks.now × Gathered_ self.old }
         ensures { Gathered_ self.new }
     {
         let Inst::Move { src, .. } = *inst else {
@@ -453,7 +453,7 @@ impl Parts {
 
     fn note_rows(&mut self, f: &Func, blocks: &Blocks, rows: Run)
         requires {
-            Good f.now
+            God f.now
             × Listed f.now blocks.now
             × Gathered_ self.old
             × (rows.first + rows.len ≤ INSTS)
@@ -465,9 +465,9 @@ impl Parts {
         }
     }
 
-    /// Whether the loop has such a sum.
-    pub fn find(&mut self, f: &Func, blocks: &Blocks) -> bool
-        requires { Good f.now × Listed f.now blocks.now × (0 < blocks.now.len) × Gathered_ self.old }
+    /// Whether the lop has such a sum.
+    pub fn find(&mut self, f: &Func, blocks: &Blocks) -> bol
+        requires { God f.now × Listed f.now blocks.now × (0 < blocks.now.len) × Gathered_ self.old }
         ensures { Gathered_ self.new }
     {
         let rows = blocks.rows(f, 0);

@@ -6,12 +6,12 @@ mod ImplEmitterARun {𝓁 ≥ 1} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌, ◌-◌
 use Rattle.flat.crate.needs {𝓁} as goal
 from Rattle.flat.specs.Internal.Writing.Emitting use IsGiven
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Underway use arrives, begins, goes_further, may_turn
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Viewing use still_given
-from Rattle.flat.specs.Lemmas.Writing.Choosing.Walking use still_first
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Underway use arrives, begins, goes_further, may_turn
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Viewing use still_given
+from Rattle.flat.specs.Lemmas.Writing.Chosing.Walking use still_first
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use adds_nothing
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.LargeLoops as loops
+use Rattle.goal_lemmas.specs.LargeLops as lops
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, sym, ◌∙◌
@@ -21,9 +21,9 @@ emit-impl-Emitter-a-run-prologue-requires known =
     (record { is_shaped = known.requires.given.0; is_placed = known.requires.given.1 },
       known.requires.symbols)
 
-pub emit-impl-Emitter-a-run-loop-position-init :
-    goal.emit-impl-Emitter-a-run-loop-position-init-goal
-emit-impl-Emitter-a-run-loop-position-init known = record {
+pub emit-impl-Emitter-a-run-lop-position-init :
+    goal.emit-impl-Emitter-a-run-lop-position-init-goal
+emit-impl-Emitter-a-run-lop-position-init known = record {
   starts = omega;
   stays = grind_qf;
   holds =
@@ -34,47 +34,47 @@ emit-impl-Emitter-a-run-loop-position-init known = record {
 pub emit-impl-Emitter-a-run-turn-walk-requires-clause-can :
     goal.emit-impl-Emitter-a-run-turn-walk-requires-clause-can-goal
 emit-impl-Emitter-a-run-turn-walk-requires-clause-can known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
     let (shaped, placed, clear, count, zeros) = known.requires.given in
-    may_turn _ _ known.loop-position.position known.loop-position.walk (omega only position-starts,
+    may_turn _ _ known.lop-position.position known.lop-position.walk (omega only position-starts,
         omega only
-          (known.loop-position-test.is, position-holds.count, known.prologue.ensures.value.others))
+          (known.lop-position-test.is, position-holds.count, known.prologue.ensures.value.others))
       position-holds (record { is_shaped = shaped; is_placed = placed }, (clear, count, zeros),
         known.requires.symbols)
 
-pub emit-impl-Emitter-a-run-loop-position-preserved :
-    goal.emit-impl-Emitter-a-run-loop-position-preserved-goal
-emit-impl-Emitter-a-run-loop-position-preserved known =
-    let position-loop = known.loop-position.invariant in
-    let position-holds = position-loop.holds in
-    let position-starts = position-loop.starts in
-    loops.ranged_at (known.loop-position.position + 1) grind_qf (record {
+pub emit-impl-Emitter-a-run-lop-position-preserved :
+    goal.emit-impl-Emitter-a-run-lop-position-preserved-goal
+emit-impl-Emitter-a-run-lop-position-preserved known =
+    let position-lop = known.lop-position.invariant in
+    let position-holds = position-lop.holds in
+    let position-starts = position-lop.starts in
+    lops.ranged_at (known.lop-position.position + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds =
-          goes_further _ _ _ known.loop-position.position known.loop-position.walk _
+          goes_further _ _ _ known.lop-position.position known.lop-position.walk _
             (omega only position-starts,
-              omega only (known.loop-position-test.is, position-holds.count,
+              omega only (known.lop-position-test.is, position-holds.count,
                 known.prologue.ensures.value.others))
             position-holds known.turn-walk.ensures.same known.turn-walk.ensures.turns;
     })
 
-pub emit-impl-Emitter-a-run-returns-clause-chooses :
-    goal.emit-impl-Emitter-a-run-returns-clause-chooses-goal
-emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_reached.branch [
+pub emit-impl-Emitter-a-run-returns-clause-choses :
+    goal.emit-impl-Emitter-a-run-returns-clause-choses-goal
+emit-impl-Emitter-a-run-returns-clause-choses known = elim known.after-if-is_reached.branch [
   | inl way ↦ elim way.after-if-is_reached-2.branch [
     | inl way_2 ↦
-        let position-loop = known.loop-position.invariant in
-        let position-holds = position-loop.holds in
-        let position-starts = position-loop.starts in
-        let position-stays = position-loop.stays in
+        let position-lop = known.lop-position.invariant in
+        let position-holds = position-lop.holds in
+        let position-starts = position-lop.starts in
+        let position-stays = position-lop.stays in
         bridge.but known.args.self.new (
           simp (known.end-self, way.self-out-is)
-            (arrives _ known.loop-position.self known.loop-position.position
-                known.loop-position.walk _ _
-                (omega only (position-stays, known.loop-position-test.is,
+            (arrives _ known.lop-position.self known.lop-position.position
+                known.lop-position.walk _ _
+                (omega only (position-stays, known.lop-position-test.is,
                   (simp (known.end-self, way.self-out-is) at
                     (bridge.beside known.args.self.new known.prologue.ensures.value.others)).0))
                 ((simp (known.end-self, way.self-out-is) at
@@ -83,15 +83,15 @@ emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_re
                 known.requires.given,
               refl))
     | inr way_2 ↦
-        let position-loop = known.loop-position.invariant in
-        let position-holds = position-loop.holds in
-        let position-starts = position-loop.starts in
-        let position-stays = position-loop.stays in
+        let position-lop = known.lop-position.invariant in
+        let position-holds = position-lop.holds in
+        let position-starts = position-lop.starts in
+        let position-stays = position-lop.stays in
         bridge.but known.args.self.new (
           simp (known.end-self, way.self-out-is)
-            (arrives _ known.loop-position.self known.loop-position.position
-                known.loop-position.walk _ _
-                (omega only (position-stays, known.loop-position-test.is,
+            (arrives _ known.lop-position.self known.lop-position.position
+                known.lop-position.walk _ _
+                (omega only (position-stays, known.lop-position-test.is,
                   (simp (known.end-self, way.self-out-is) at
                     (bridge.beside known.args.self.new known.prologue.ensures.value.others)).0))
                 ((simp (known.end-self, way.self-out-is) at
@@ -101,15 +101,15 @@ emit-impl-Emitter-a-run-returns-clause-chooses known = elim known.after-if-is_re
               refl))
   ]
   | inr way ↦
-      let position-loop = known.loop-position.invariant in
-      let position-holds = position-loop.holds in
-      let position-starts = position-loop.starts in
-      let position-stays = position-loop.stays in
+      let position-lop = known.lop-position.invariant in
+      let position-holds = position-lop.holds in
+      let position-starts = position-lop.starts in
+      let position-stays = position-lop.stays in
       bridge.but known.args.self.new (
         simp (known.end-self, way.self-out-is)
-          (arrives _ known.loop-position.self known.loop-position.position known.loop-position.walk
+          (arrives _ known.lop-position.self known.lop-position.position known.lop-position.walk
               _ _
-              (omega only (position-stays, known.loop-position-test.is,
+              (omega only (position-stays, known.lop-position-test.is,
                 (simp (known.end-self, way.self-out-is) at
                   (bridge.beside known.args.self.new known.prologue.ensures.value.others)).0))
               ((simp (known.end-self, way.self-out-is) at
@@ -136,7 +136,7 @@ pub emit-impl-Emitter-a-run-turn-walk-requires-clause-marks :
     goal.emit-impl-Emitter-a-run-turn-walk-requires-clause-marks-goal
 emit-impl-Emitter-a-run-turn-walk-requires-clause-marks known =
     let opened = known.prologue.ensures.value.tables in
-    let since = known.loop-position.invariant.holds.tables in
-    still_first known.borrow-prologue.new known.loop-position.self
+    let since = known.lop-position.invariant.holds.tables in
+    still_first known.borrow-prologue.new known.lop-position.self
       (since.0 ∙ sym opened.0, since.1 ∙ sym opened.1, since.2 ∙ sym opened.2)
       known.first_mark-first.ensures.value

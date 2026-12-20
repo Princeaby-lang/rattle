@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Starts each step of a crate as soon as what it needs is there.
+//! Starts each step of a crate as son as what it needs is there.
 //!
 //! A chain of interfaces keeps few threads busy, so its steps go first, and bodies fill the rest.
 
@@ -15,7 +15,7 @@ use limits::{
     SOURCE_BYTES_PER_THREAD_COST,
 };
 use mir_library::Layouts;
-use pool::{Agenda, Pool, Started};
+use pol::{Agenda, Pol, Started};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::mem;
 
@@ -28,7 +28,7 @@ pub struct Schedule<'a> {
     effort: EffortConfig,
     scratches: Scratches,
     level: Level,
-    /// How many the pool has or is about to have, and the most that it may.
+    /// How many the pol has or is about to have, and the most that it may.
     threads: usize,
     most_threads: usize,
     started: Option<&'a Started>,
@@ -74,7 +74,7 @@ struct Base<'a> {
     names: &'a [&'a str],
     /// Of the first crate that has it.
     rank: Rank,
-    is_started: bool,
+    is_started: bol,
     loaded: Option<Option<Loaded>>,
     dependents: Vec<&'a str>,
 }
@@ -85,7 +85,7 @@ pub enum Step<'a> {
     Load(&'a [&'a str], Vec<Interfaces>),
     Exchange(Exchange<'a>),
     Finish(Finish<'a>),
-    /// The pool gets this many threads.
+    /// The pol gets this many threads.
     Grow(usize, &'a Started),
 }
 
@@ -133,15 +133,15 @@ impl<'a> Schedule<'a> {
 
     /// Once every crate is finished.
     #[never_panics]
-    pub fn leave(mut self, pool: &Pool) {
+    pub fn leave(mut self, pol: &Pol) {
         if self.source_bytes < SOURCE_BYTES_OF_A_BRIEF_BUILD && self.items < MIN_SHARED_ITEMS {
-            pool.set_brief(true);
+            pol.set_brief(true);
         }
-        parallel::leave(pool, self.scratches.take_all());
+        parallel::leave(pol, self.scratches.take_all());
         let interfaces = std::mem::replace(&mut self.interfaces, HashMap::new());
         let interfaces: Vec<Interfaces> = interfaces.into_values().collect();
-        parallel::leave(pool, vec![self]);
-        parallel::leave(pool, interfaces);
+        parallel::leave(pol, vec![self]);
+        parallel::leave(pol, interfaces);
     }
 
     #[never_panics]
@@ -182,7 +182,7 @@ impl<'a> Schedule<'a> {
     }
 
     #[never_panics]
-    fn waits_for_base(&mut self, listed: &'a Crate<'a>) -> bool {
+    fn waits_for_base(&mut self, listed: &'a Crate<'a>) -> bol {
         let names = self.base_of(listed);
         if let Some(base) = self.bases.iter_mut().find(|it| it.names == names) {
             if base.loaded.is_none() {
@@ -342,7 +342,7 @@ impl<'a> Schedule<'a> {
 }
 
 /// The work is shared, but each thread costs something, and more the more threads wait for the kernel's lock
-/// on memory. So the sum is least where the count is the cube root of the work over that cost.
+/// on memory. So the sum is least where the count is the cube rot of the work over that cost.
 #[never_panics]
 fn threads_for(source_bytes: usize, most: usize) -> usize {
     let work = source_bytes / SOURCE_BYTES_PER_THREAD_COST;
@@ -382,17 +382,17 @@ impl<'a> Agenda for Schedule<'a> {
 
     #[never_panics]
     #[unconfined]
-    fn run(step: Step<'a>, pool: &Pool) -> Done<'a> {
+    fn run(step: Step<'a>, pol: &Pol) -> Done<'a> {
         match step {
             Step::Open(listed, limits, effort, scratches) => Done::Opened(
                 listed,
-                jobs::open(listed, limits, effort, scratches, pool),
+                jobs::open(listed, limits, effort, scratches, pol),
             ),
             Step::Load(names, built) => Done::Loaded(names, jobs::load_built(&built)),
-            Step::Exchange(exchange) => Done::Exchanged(exchange.parsed.listed, exchange.run(pool)),
-            Step::Finish(finish) => Done::Finished(finish.run(pool)),
+            Step::Exchange(exchange) => Done::Exchanged(exchange.parsed.listed, exchange.run(pol)),
+            Step::Finish(finish) => Done::Finished(finish.run(pol)),
             Step::Grow(threads, started) => {
-                pool.grow(threads, started);
+                pol.grow(threads, started);
                 Done::Grown
             }
         }

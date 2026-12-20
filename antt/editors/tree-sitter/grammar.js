@@ -7,7 +7,7 @@
 /// <reference types="tree-sitter-cli/dsl" />
 // @ts-check
 
-const words = require("../../tools/words/words.json");
+const words = require("../../tols/words/words.json");
 
 const inClass = (chars) => chars.replace(/[\\\[\]^-]/g, "\\$&");
 const NAME_CHAR = `[^\\s${inClass(words.delimiters)}]`;

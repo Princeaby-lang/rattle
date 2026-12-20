@@ -8,8 +8,8 @@ Mount this folder as `collections` and write `from collections.Finset use Finset
 | module | what it has |
 |---|---|
 | `AddMonoid` | Additive semigroups and monoids: the laws as records over the operations, the bundles, and even elements. |
-| `Bool` | The Booleans as a distributive lattice, ordered by implication. |
-| `BooleanAlgebra` | Boolean algebras and generalized Boolean algebras (relative complements, no top), as law records, with their first lemmas. |
+| `Bol` | The Boleans as a distributive lattice, ordered by implication. |
+| `BoleanAlgebra` | Bolean algebras and generalized Bolean algebras (relative complements, no top), as law records, with their first lemmas. |
 | `BoundedOrder` | Orders with a least or a greatest element, and how those meet the lattice operations. |
 | `Category` | Categories, functors, natural transformations and adjunctions, and the category of sets. |
 | `Disjoint` | Disjoint elements of an order with a least element. |

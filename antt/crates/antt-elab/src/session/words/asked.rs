@@ -12,38 +12,38 @@
 //! metavariable. Then the two sides are walked as the refusal quotes them, definitions not unfolded. That can name a
 //! definition that the refusal did not wait on: a transparent one that stands folded on the other side may compute to the very
 //! call. So the report says "may wait on". And it can miss one that it did wait on. An abstract definition that does unfold at the
-//! refusal may stand folded too. A term is not taken to wait for such a one ([`unfolds`]), and what its call computes to is not seen
+//! refusal may stand folded to. A term is not taken to wait for such a one ([`unfolds`]), and what its call computes to is not seen
 //! here. (For the two sides' own heads the session has it from their values: `crate::elab::NfSide::stuck_on`.)
-//! What is named is tried (`session/words/unfolding_help.rs`), so a name too many costs a run.
+//! What is named is tried (`session/words/unfolding_help.rs`), so a name to many costs a run.
 //!
 //! A refusal may also come of a search that found nothing: `rw`, `simp` or `grw` saw no instance in a goal. There is one term then. What is
 //! asked for is what its value is stuck on at its head, if the module may unfold that, and else what parts of its normal form wait for
 //! ([`stuck_in`], `TaskCx::stuck_in_what_was_searched`).
 //!
-//! A native operation is abstract too, and stands in a normal form wherever an argument of its call is no literal. Nothing outside its
+//! A native operation is abstract to, and stands in a normal form wherever an argument of its call is no literal. Nothing outside its
 //! module may unfold it, so to ask for it would end the search. Its call is taken to wait for what its arguments wait for ([`waits_for`]).
 //!
 //! A definition that the module at hand may not unfold also counts as nothing found, since no line of that module can name it. Each further way of
-//! looking is still tried ([`stand_between`]). Its call is not looked beneath.
+//! loking is still tried ([`stand_between`]). Its call is not loked beneath.
 //!
 //! Where there is no pair of normal forms and all that finds nothing, the two sides as quoted are walked once more
 //! (`TaskCx::stand_between_the_head_forms`). Where two terms are not of one kind, or are calls with different heads, each is
 //! first computed to its HEAD form, and only so far: its arguments are not computed. `run 9 program`, stuck on a definition that
 //! `program` unfolds to, has a head form that is built on that definition's call, however long the normal form of another argument
-//! would take. Two calls of one definition whose arguments differ for good are computed so too. What a computed value is stuck on is
-//! read off the value itself, so it is known also where the head form is too large to be read back. Where nothing else finds anything, the
+//! would take. Two calls of one definition whose arguments differ for god are computed so to. What a computed value is stuck on is
+//! read off the value itself, so it is known also where the head form is to large to be read back. Where nothing else finds anything, the
 //! two are walked as they are shown computed, if both are, and then as far as they can be computed, a blank being a stuck head.
 
 use crate::hash::Set;
 use antt_terms::globals::{DefBody, Globals};
 use antt_terms::syntax::{DefId, SortRef, Terms, Tm, TmId};
 
-/// How many pairs of nodes [`stand_between`] looks at. (The two terms are normal forms made under
+/// How many pairs of nodes [`stand_between`] loks at. (The two terms are normal forms made under
 /// `crate::elab::NF_GOAL_STEPS`, whole or in part, or what a refusal quotes; past this many the walk stops with what it has.)
 const PAIRS: usize = 1 << 16;
 
-/// How many arguments of native operations are looked at for one refusal ([`waits_for`]). (A walk comes to each call of a deep nest of
-/// them, and looks beneath each anew.)
+/// How many arguments of native operations are loked at for one refusal ([`waits_for`]). (A walk comes to each call of a deep nest of
+/// them, and loks beneath each anew.)
 const ARGUMENTS: usize = 1 << 18;
 
 /// `t`, the call of a twin at as many arguments as its body binds or more (`crate::elab::twin`), with the twin's body put in for it: a
@@ -90,8 +90,8 @@ fn a_twins_call_unfolded(globals: &Globals, t: TmId) -> Option<TmId> {
 }
 
 /// Whether the normal form `t` mentions no definition, no metavariable and no hole. Nothing in such a term waits for an `unfolding` line: in a normal
-/// form a definition stands only where it does not unfold. False too where `t` has more than [`PAIRS`] nodes.
-pub(in crate::session) fn nothing_waits_in(ts: &Terms, t: TmId) -> bool {
+/// form a definition stands only where it does not unfold. False to where `t` has more than [`PAIRS`] nodes.
+pub(in crate::session) fn nothing_waits_in(ts: &Terms, t: TmId) -> bol {
     let mut todo = vec![t];
     for _ in 0..PAIRS {
         let Some(t) = todo.pop() else {
@@ -105,8 +105,8 @@ pub(in crate::session) fn nothing_waits_in(ts: &Terms, t: TmId) -> bool {
     false
 }
 
-/// Whether `a` is `b`, node for node, the names of binders too. False where they have more than [`PAIRS`] nodes.
-pub(in crate::session) fn to_the_letter(ts: &Terms, a: TmId, b: TmId) -> bool {
+/// Whether `a` is `b`, node for node, the names of binders to. False where they have more than [`PAIRS`] nodes.
+pub(in crate::session) fn to_the_letter(ts: &Terms, a: TmId, b: TmId) -> bol {
     let binder = |t| match ts.get(t) {
         Tm::Let(x, ..) | Tm::Pi(x, ..) | Tm::Lam(x, _) | Tm::ILam(x, _) | Tm::CLam(x, _) => Some(x),
         Tm::Ext(x, _) | Tm::ExtLam(x, _) | Tm::Bind(x, _) => Some(x),
@@ -141,7 +141,7 @@ pub(in crate::session) fn spine(ts: &Terms, mut t: TmId) -> (TmId, Vec<TmId>) {
 /// At which argument of the eliminator of `s` the term that is taken apart stands: the last binder of the eliminator's type.
 #[expect(
     clippy::disallowed_methods,
-    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this looks at"
+    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this loks at"
 )]
 fn scrutinee_at(globals: &Globals, s: SortRef) -> Option<usize> {
     let (ts, decl) = (globals.terms(), globals.data(s.data)?);
@@ -160,7 +160,7 @@ pub(in crate::session) enum Through {
     Calls,
     /// those, and also a coercion to its line of types and then to the term that it carries, a composition to its type and then to its cap, and
     /// `tcoe`, `cap` and `vproj` to what they take apart. Asked only where [`Through::Calls`] finds nothing: a line of types often names a
-    /// definition that the proof does not need unfolded.
+    /// definition that the prof does not need unfolded.
     Kan,
 }
 
@@ -169,19 +169,19 @@ pub(in crate::session) enum Through {
 ///
 /// A call of a native operation (`natives`: [`crate::elab::seen::native_ops`]) waits for what its arguments wait for, as its value does:
 /// the first that is found, going through the arguments in order, under constructors and under other
-/// such calls. It waits for the operation itself only if nothing is found. (A term costs nothing to look at, so here an argument that
+/// such calls. It waits for the operation itself only if nothing is found. (A term costs nothing to lok at, so here an argument that
 /// can never be a literal, a variable for one, does not end the search: `compare n (f 1)` waits for `f`. With `f` unfolded the call is
-/// still stuck, but it may have come to read as the other side does.) At most [`crate::elab::NATIVE_ARGUMENTS`] terms are looked at, and
-/// `room` arguments: what one refusal's walk has left of [`ARGUMENTS`].
+/// still stuck, but it may have come to read as the other side does.) At most [`crate::elab::NATIVE_ARGUMENTS`] terms are loked at, and
+/// `rom` arguments: what one refusal's walk has left of [`ARGUMENTS`].
 #[expect(
     clippy::disallowed_methods,
     clippy::disallowed_fields,
-    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this looks at"
+    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this loks at"
 )]
 fn waits_for(
     globals: &Globals,
     natives: &[DefId],
-    room: &mut usize,
+    rom: &mut usize,
     t: TmId,
     hold: &Set<DefId>,
     through: Through,
@@ -191,17 +191,17 @@ fn waits_for(
         (globals.def(d)).is_some_and(|def| def.body == DefBody::Sealed)
             && !unfolds(globals, d, hold)
     };
-    // (what is still to be looked at, the next one last; `true`: it is an argument of a native operation, or a field of one)
+    // (what is still to be loked at, the next one last; `true`: it is an argument of a native operation, or a field of one)
     let (mut todo, mut operation) = (vec![(t, false)], None);
     for _ in 0..crate::elab::NATIVE_ARGUMENTS {
         let Some((t, argument)) = todo.pop() else {
             break;
         };
         if argument {
-            let Some(left) = room.checked_sub(1) else {
+            let Some(left) = rom.checked_sub(1) else {
                 break;
             };
-            *room = left;
+            *rom = left;
         }
         let built_on = match ts.get(t) {
             Tm::App(..) => {
@@ -223,7 +223,7 @@ fn waits_for(
             Tm::Proj(x, _) | Tm::OutS(x) => Some(x),
             Tm::ExtApp(parts) => Some(ts.arg(parts, 0)),
             // (A coercion that stands in a normal form is stuck on its line of types or, at a data type, on the term that it carries. The line is
-            // looked at first. So too a composition: its type, then its cap.)
+            // loked at first. So to a composition: its type, then its cap.)
             Tm::Coe(_, _, line, carried) if through == Through::Kan => {
                 todo.push((carried, false));
                 match ts.get(line) {
@@ -255,7 +255,7 @@ fn waits_for(
 
 /// Whether a hole or a term metavariable stands anywhere in `t`, solved or not. (A later task knows nothing of it, and would take it for a
 /// stuck head. A level metavariable does not count: it is a level parameter there.)
-pub(in crate::session) fn holds_a_metavariable(ts: &Terms, t: TmId) -> bool {
+pub(in crate::session) fn holds_a_metavariable(ts: &Terms, t: TmId) -> bol {
     let mut todo = vec![t];
     while let Some(t) = todo.pop() {
         if matches!(ts.get(t), Tm::Meta(_)) {
@@ -271,7 +271,7 @@ pub(in crate::session) struct HeadForm {
     /// the abstract definition that its value is stuck on, if it is stuck on one (under `--allow-holes` also a
     /// definition that stands in by its signature)
     pub stuck_on: Option<DefId>,
-    /// the head form read back, no definition unfolded; `None`: it is too large. (Read-back shares nothing, so what a long run has
+    /// the head form read back, no definition unfolded; `None`: it is to large. (Read-back shares nothing, so what a long run has
     /// built up can be any size.)
     pub term: Option<TmId>,
 }
@@ -295,7 +295,7 @@ fn symbols_of(ts: &Terms, psi: TmId) -> Option<Vec<DefId>> {
 #[expect(
     clippy::disallowed_methods,
     clippy::disallowed_fields,
-    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this looks at"
+    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this loks at"
 )]
 pub(in crate::session) fn with_what_they_entail(
     globals: &Globals,
@@ -316,9 +316,9 @@ pub(in crate::session) fn with_what_they_entail(
 /// `ψ` must all be among them.
 #[expect(
     clippy::disallowed_methods,
-    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this looks at"
+    reason = "asked in a run of a group that is refused, for the words of the refusal. If a later run admits the group, the words are dropped; a refusal that is kept has read what this loks at"
 )]
-fn unfolds(globals: &Globals, d: DefId, hold: &Set<DefId>) -> bool {
+fn unfolds(globals: &Globals, d: DefId, hold: &Set<DefId>) -> bol {
     let ts = globals.terms();
     let Some(Tm::SubTy(_, psi, _)) = globals.def(d).map(|def| ts.get(def.ty)) else {
         return false;
@@ -342,7 +342,7 @@ pub(in crate::session) fn what_a_line_names(
     let name = |symbol| Some(globals.def(symbol)?.name.clone());
     let behind =
         crate::elab::unfold::waits_for(globals.terms(), form.ty, &|s| hold.contains(&s), &name);
-    (behind.first().and_then(|it| globals.lookup(it))).unwrap_or(d)
+    (behind.first().and_then(|it| globals.lokup(it))).unwrap_or(d)
 }
 
 /// What `t` is made of, each part with the number of binders of `t` that it stands beneath. An application is taken apart whole, into its
@@ -362,7 +362,7 @@ fn parts(ts: &Terms, t: TmId) -> Vec<(TmId, u32)> {
 }
 
 /// Whether the nodes `a` and `b` are of one kind and name one thing, their [`parts`] apart.
-fn of_one_kind(ts: &Terms, a: TmId, b: TmId) -> bool {
+fn of_one_kind(ts: &Terms, a: TmId, b: TmId) -> bol {
     match (ts.get(a), ts.get(b)) {
         (Tm::Var(i), Tm::Var(j)) => i == j,
         (Tm::Meta(m), Tm::Meta(n)) => m == n,
@@ -380,22 +380,22 @@ fn of_one_kind(ts: &Terms, a: TmId, b: TmId) -> bool {
 
 /// The abstract definitions that parts of `t` wait for and that `may_unfold`, in the order met and each once. `t`: the normal form of a type in
 /// which a search has found nothing, or that type as the search read it back. With one of them unfolded a part would compute further, and
-/// might show what was looked for. Beneath a part that waits for such a definition the walk does not look: what its call is
-/// applied to may never be looked at once it unfolds, and the next refusal is asked again. Beneath a part that waits for one that
+/// might show what was loked for. Beneath a part that waits for such a definition the walk does not lok: what its call is
+/// applied to may never be loked at once it unfolds, and the next refusal is asked again. Beneath a part that waits for one that
 /// may not be unfolded it does, since that call stays as it is whatever is unfolded. Of a stuck eliminator only what it takes apart, and
-/// what its result is applied to, is looked at. Of a `let` the value and the body are looked at, so a part that a `let` binds is looked at even if it
-/// stands only beneath a part that waits: that can name one definition too many, which costs a name on a trial line. `assumed`: as for
-/// [`stand_between`]. At most [`PAIRS`] terms are looked at.
+/// what its result is applied to, is loked at. Of a `let` the value and the body are loked at, so a part that a `let` binds is loked at even if it
+/// stands only beneath a part that waits: that can name one definition to many, which costs a name on a trial line. `assumed`: as for
+/// [`stand_between`]. At most [`PAIRS`] terms are loked at.
 ///
 /// If there is none: those that may not be unfolded, but for native operations and what stands in the type of a path's ends, so that the report can name them. Not if they are more than [`crate::elab::TRIED_AT_MOST`].
 pub(in crate::session) fn stuck_in(
     globals: &Globals,
     t: TmId,
     assumed: &[DefId],
-    may_unfold: &dyn Fn(DefId) -> bool,
+    may_unfold: &dyn Fn(DefId) -> bol,
 ) -> Vec<DefId> {
     let (ts, hold) = (globals.terms(), with_what_they_entail(globals, assumed));
-    let (natives, mut room) = (crate::elab::seen::native_ops(globals), ARGUMENTS);
+    let (natives, mut rom) = (crate::elab::seen::native_ops(globals), ARGUMENTS);
     let (mut found, mut shut, mut todo) = (Vec::new(), Vec::new(), vec![t]);
     let mut families = crate::hash::Set::new();
     // (`may_unfold` is asked once of each definition: many parts of a goal wait for `◌+◌`)
@@ -407,7 +407,7 @@ pub(in crate::session) fn stuck_in(
         if seen.len() > PAIRS {
             break;
         }
-        if let Some(d) = waits_for(globals, &natives, &mut room, t, &hold, Through::Calls) {
+        if let Some(d) = waits_for(globals, &natives, &mut rom, t, &hold, Through::Calls) {
             let may = *may.entry(d).or_insert_with(|| may_unfold(d));
             let into = if may { &mut found } else { &mut shut };
             if !into.contains(&d) && (may || !natives.contains(&d) && !families.contains(&t)) {
@@ -423,11 +423,11 @@ pub(in crate::session) fn stuck_in(
             _ if families.contains(&t) => families.extend(inside.iter().map(|part| part.0)),
             _ => {}
         }
-        // (a `let`'s type is no part of what was searched: no search looks there)
+        // (a `let`'s type is no part of what was searched: no search loks there)
         if matches!(ts.get(t), Tm::Let(..)) {
             inside.remove(0);
         }
-        // (a stuck eliminator's motive and cases are code, and no search looks there)
+        // (a stuck eliminator's motive and cases are code, and no search loks there)
         if let Some(&(head, _)) = inside.first()
             && let (Tm::App(..), Tm::Elim(s, _)) = (ts.get(t), ts.get(head))
         {
@@ -449,12 +449,12 @@ pub(in crate::session) struct Between {
     /// The two terms differ whatever unfolds in them: somewhere two different constructors, two different literals or two different type formers are
     /// compared, with nothing above them that can unfold or compute. (`false` says nothing. And `true` does not say that no `unfolding` line cures
     /// the declaration: under a line its elaboration may go another way, and come to compare other terms.)
-    pub for_good: bool,
+    pub for_god: bol,
 }
 
 /// Whether `a` and `b` are built by two different constructors, are two different literals, or are built by two different type formers. (Two universes are left
 /// out: a level may be undetermined. So are `V` and a composite, which can compute, and, for caution, an extension type and a cubical subtype.)
-fn clash(ts: &Terms, a: TmId, b: TmId) -> bool {
+fn clash(ts: &Terms, a: TmId, b: TmId) -> bol {
     let ((x, _), (y, _)) = (spine(ts, a), spine(ts, b));
     let former = |t: TmId| {
         matches!(
@@ -479,10 +479,10 @@ fn clash(ts: &Terms, a: TmId, b: TmId) -> bool {
 /// The abstract definitions that stand between `a` and `b`, two normal forms (or two terms as quoted, shown or computed in part: the head of this
 /// file) that were not found equal, in the order met and each once. The two are walked side by side as long as their nodes are of one kind. Where one side waits for an abstract
 /// definition and the other for none, or for another, what is waited for counts, and the walk goes no further there: what such
-/// a call is applied to may never be looked at once it unfolds. Where both sides wait for ONE abstract definition they are
+/// a call is applied to may never be loked at once it unfolds. Where both sides wait for ONE abstract definition they are
 /// walked on, part by part: `f (g a)` against `f b` asks for `g`. The definition itself counts only if some of their parts
-/// differ for good and nothing stands between any: `f zero` against `f (suc zero)`. (Two calls that are written alike are
-/// equal, and ask for nothing.) Where the two differ for good, as two constructors do, nothing is asked for.
+/// differ for god and nothing stands between any: `f zero` against `f (suc zero)`. (Two calls that are written alike are
+/// equal, and ask for nothing.) Where the two differ for god, as two constructors do, nothing is asked for.
 /// `assumed`: the proposition symbols that are assumed where the two stand ([`with_what_they_entail`], [`unfolds`]). `through`: what "waits for" follows.
 /// `head_form`: a term over the context of `a` and `b` computed to head form ([`HeadForm`]), or `None` if that is not to be had. It is asked
 /// of two terms that are not of one kind, or are calls with different heads, and stand beneath no binder and no face of `a` and `b`. Where
@@ -490,10 +490,10 @@ fn clash(ts: &Terms, a: TmId, b: TmId) -> bool {
 /// form could be read back. Otherwise the walk goes on with the two head forms, a term whose head form could not be read back
 /// standing as it is. Where all that has found nothing, it
 /// is asked of two calls of one definition there that are not written alike, the outermost first: what they compute to may never
-/// look at the arguments in which they differ. What it gave is not computed again, and nothing is computed once something has been
+/// lok at the arguments in which they differ. What it gave is not computed again, and nothing is computed once something has been
 /// found: what is found is tried, and the next refusal is asked again. A native operation counts as nothing found in all this, and
 /// is given only if there is nothing else to give: so where one side waits for nothing but such an operation, the two are computed to head
-/// form too. A definition of which `may_unfold` says no counts as nothing found too, since no line can name it either. It is given all the same, so
+/// form to. A definition of which `may_unfold` says no counts as nothing found to, since no line can name it either. It is given all the same, so
 /// that the report can say what is shut.
 pub(in crate::session) fn stand_between(
     globals: &Globals,
@@ -501,7 +501,7 @@ pub(in crate::session) fn stand_between(
     b: TmId,
     assumed: &[DefId],
     through: Through,
-    may_unfold: &dyn Fn(DefId) -> bool,
+    may_unfold: &dyn Fn(DefId) -> bol,
     head_form: &mut dyn FnMut(TmId) -> Option<HeadForm>,
 ) -> Between {
     /// Where two terms stand.
@@ -509,7 +509,7 @@ pub(in crate::session) fn stand_between(
     enum At {
         /// beneath no binder of the two that are compared
         Open,
-        /// so too, and they are head forms already
+        /// so to, and they are head forms already
         Computed,
         /// beneath a binder, or a face, which the context that head forms are computed in does not assume
         Under,
@@ -517,28 +517,28 @@ pub(in crate::session) fn stand_between(
     enum Work {
         /// two terms, where they stand, and whether they stand FIRM: only constructors, the arguments of data and record types, `Π`, `λ`, record types
         /// and records stand above them, so that they are compared whatever unfolds in the two sides
-        Pair(TmId, TmId, At, bool),
+        Pair(TmId, TmId, At, bol),
         /// what the values of two terms are stuck on
         Stuck(Option<DefId>, Option<DefId>),
         /// the parts of two terms that wait for this definition have been walked; before that, a definition had been met so
-        /// many times, and so many pairs had been seen to differ for good
+        /// many times, and so many pairs had been seen to differ for god
         Calls(DefId, usize, usize),
         /// the parts of these two calls of one definition have been walked; the counts before that, as for `Calls`
         Folded(TmId, TmId, usize, usize),
     }
     let (ts, hold) = (globals.terms(), with_what_they_entail(globals, assumed));
-    let (natives, mut room) = (crate::elab::seen::native_ops(globals), ARGUMENTS);
+    let (natives, mut rom) = (crate::elab::seen::native_ops(globals), ARGUMENTS);
     // (what no line can name counts only where nothing else is found; `may_unfold` is asked once of each definition)
     let may = std::cell::RefCell::new(crate::hash::Map::new());
     let nameable = |d: &DefId| {
         !natives.contains(d) && *may.borrow_mut().entry(*d).or_insert_with(|| may_unfold(*d))
     };
     let nothing_yet = |found: &[DefId]| !found.iter().any(nameable);
-    let (mut found, mut looked) = (Vec::new(), 0usize);
-    let (mut todo, mut for_good) = (vec![Work::Pair(a, b, At::Open, true)], false);
-    // (pairs of calls of one definition whose arguments differ for good with nothing between any, the outermost first)
+    let (mut found, mut loked) = (Vec::new(), 0usize);
+    let (mut todo, mut for_god) = (vec![Work::Pair(a, b, At::Open, true)], false);
+    // (pairs of calls of one definition whose arguments differ for god with nothing between any, the outermost first)
     let mut folded = std::collections::VecDeque::new();
-    // how many pairs differed for good, and how many times a definition was met (one that is in `found` already too)
+    // how many pairs differed for god, and how many times a definition was met (one that is in `found` already to)
     let (mut apart, mut met) = (0usize, 0usize);
     fn note(found: &mut Vec<DefId>, met: &mut usize, d: DefId) {
         *met += 1;
@@ -546,7 +546,7 @@ pub(in crate::session) fn stand_between(
             found.push(d);
         }
     }
-    let mut computed = |a: TmId, b: TmId, firm: bool| {
+    let mut computed = |a: TmId, b: TmId, firm: bol| {
         // (a side that was not computed stands as it is)
         let as_it_is = |term| HeadForm {
             stuck_on: None,
@@ -568,7 +568,7 @@ pub(in crate::session) fn stand_between(
             )),
         }
     };
-    loop {
+    lop {
         let Some(work) = todo.pop() else {
             // (a pair whose head forms are not to be had is passed over)
             let Some((a, b)) = nothing_yet(&found).then(|| folded.pop_front()).flatten() else {
@@ -597,18 +597,18 @@ pub(in crate::session) fn stand_between(
                 continue;
             }
         };
-        looked += 1;
+        loked += 1;
         // (A twin has no name of its own, takes other arguments than the `abbrev` whose body it holds, and that body is short: it is read through.)
         let [a, b] = [a, b].map(|t| a_twins_call_unfolded(globals, t).unwrap_or(t));
         if a == b {
             continue;
         }
-        if looked > PAIRS {
+        if loked > PAIRS {
             break;
         }
         match (
-            waits_for(globals, &natives, &mut room, a, &hold, through),
-            waits_for(globals, &natives, &mut room, b, &hold, through),
+            waits_for(globals, &natives, &mut rom, a, &hold, through),
+            waits_for(globals, &natives, &mut rom, b, &hold, through),
         ) {
             (c, d) if c != d => {
                 (c.into_iter().chain(d)).for_each(|d| note(&mut found, &mut met, d));
@@ -640,7 +640,7 @@ pub(in crate::session) fn stand_between(
                 }
                 if !alike {
                     apart += 1;
-                    for_good |= firm && clash(ts, a, b);
+                    for_god |= firm && clash(ts, a, b);
                     continue;
                 }
                 if at == At::Open
@@ -674,5 +674,5 @@ pub(in crate::session) fn stand_between(
     if !nothing_yet(&found) {
         found.retain(|d| !natives.contains(d));
     }
-    Between { found, for_good }
+    Between { found, for_god }
 }

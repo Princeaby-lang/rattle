@@ -1,6 +1,6 @@
 # Typing rules
 
-These lemmas prove safe code, one for each rule of a derivation. `../checker` proves once that the derivations it accepts follow from them. A proof by hand can use them too, as `tests/src/ByRules.antt` does.
+These lemmas prove safe code, one for each rule of a derivation. `../checker` proves once that the derivations it accepts follow from them. A prof by hand can use them to, as `tests/src/ByRules.antt` does.
 
 ## Big ideas
 
@@ -20,7 +20,7 @@ These lemmas prove safe code, one for each rule of a derivation. `../checker` pr
 | `Scalars`, `Rules/Vectors/Lanes` | What a goal sees of each operator and cast, on a scalar and on a vector. |
 | `Holder`, `Holders/`, `Skeleton` | What a partly lent place owns. |
 | `Cells` | How a static that holds a cell starts. Its definitions are in `../generated/src/Statics`. |
-| `Shape`, `Shapes` | The first value of a hidden type, and its crate's proof that one is owned. |
+| `Shape`, `Shapes` | The first value of a hidden type, and its crate's prof that one is owned. |
 | `ByHand` | For unsafe code that returns a `&mut`. |
 
-`compiler/proving/proof-terms/README.md` lists what is unsupported.
+`compiler/proving/prof-terms/README.md` lists what is unsupported.

@@ -36,18 +36,18 @@ from RattleSep.Places.Typing use lawful_for
 from RattleSep.Script {𝓁} use both_twice, resuming, update_at, ◌▸◌
 from RattleSep.State.Messages {𝓁} use
     AtomicStep, after_writing, is_claimed, messages_after, new_message, stored_by
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, applied, assoc, assoc', assuming, at_join, at_later, at_mono,
     at_objective, at_seen, at_split, both_objective, comm, emp_objective, exists₁_objective, first,
     from_view, itself, join_⊆, mono, rotate, same, second, to_view, ⊆_left, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use release, seen_both
-from RattleSpecs.Proofs.SepGhost {𝓁} use slots_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use release, seen_both
+from RattleSpecs.Profs.SepGhost {𝓁} use slots_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.TypesStoredWorld {𝓁} use world_objective
+from RattleSpecs.Profs.TypesStoredWorld {𝓁} use world_objective
 from RattleTriples.Measure use above
 from RattleTriples.Memory {𝓁} use word_at
 from RattleTriples.State.Blocks {𝓁} use addresses_at
@@ -59,7 +59,7 @@ from RattleTypes.Rules.Invariants {𝓁} use atomic_new, atomic_twice
 from RattleTypes.Rules.Loans {𝓁} use make_loan
 from RattleTypes.Setting {𝓁} use borrow, lender
 from RattleTypes.World {𝓁} use on_borrows
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   word_from {c} p v atomic = for_each λ xs. for_each λ it.
       bytes_to_word p (type_size c) xs atomic.sized
         (subst (λ n. p.address % n ≡ 0) atomic.aligned it.place.aligned)
-      ⨾ for_each λ start. choosing _ (start, xs, it) itself
+      ⨾ for_each λ start. chosing _ (start, xs, it) itself
 
   pub word_to_place :
       {c : Concrete} {p : Pointer} {v : Value} (start : View) (messages : List Message)
@@ -122,7 +122,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         ⊢ points c whole p v
   unfolding points
   word_to_place {c} {p} start messages it =
-      word_to_bytes p (type_size c) start messages ⨾ choosing _ (latest_of messages).bytes (give it)
+      word_to_bytes p (type_size c) start messages ⨾ chosing _ (latest_of messages).bytes (give it)
 
   pub word_made : {c : Concrete} (p : Pointer) (v : Value) (C : Cargo)
       → IsAtomic c
@@ -137,14 +137,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     let start = join z.0 V
     have [ "start", "copy" ] [ "start" ] (seen_both _ _)
     have [ "seen", "cargo" ] [ "message" ] (
-        choosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
+        chosing _ (v, V, still_represents z.2, ⊆_trans (⊆_right z.0 V) (⊆_left start no_accesses))
           itself
         ⨾ alone
         ⨾ same (mean (fmessages c p C start false [ first_message (type_size c) z.1 ])))
     exact [ "start", "word", "addresses", "message" ] (
-        choosing _ start (
+        chosing _ start (
           mono itself
-            (choosing _ (z.0, [ first_message (type_size c) z.1 ], ⊆_left z.0 V, λ e. cc) itself)))
+            (chosing _ (z.0, [ first_message (type_size c) z.1 ], ⊆_left z.0 V, λ e. cc) itself)))
 
   pub word_ended : (c : Concrete) (p : Pointer) (C : Cargo) (start : View)
       → mean (fhistory c p C start)
@@ -163,19 +163,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         z ← obtain "message" itself
         have [ "message" ] [ "cargo" ] (comm _ _ ⨾ mono (at_join _ _ _) itself ⨾ acquire _)
         have [ "word", "addresses" ] [ "place" ] (word_to_place born (m ∷ older) z.2)
-        exact [ "place", "cargo" ] (choosing _ z.0 itself)
+        exact [ "place", "cargo" ] (chosing _ z.0 itself)
 
   pub word_for_twice : (κ : Lifetime) (c : Concrete) (p : Pointer) (C : Cargo)
       → mean (fword_for κ c p C) ⊢ mean (fword_for κ c p C) ∗ mean (fword_for κ c p C)
   word_for_twice κ c p C = for_each λ start.
       both_twice (seen_twice _) (atomic_twice _ _)
-      ⨾ mono (choosing _ start itself) (choosing _ start itself)
+      ⨾ mono (chosing _ start itself) (chosing _ start itself)
 
   pub word_twice : (κ : Lifetime) (c : Concrete) (p : Pointer) (C : Cargo)
       → mean (fword κ c p C) ⊢ mean (fword κ c p C) ∗ mean (fword κ c p C)
   word_twice κ c p C = for_each λ β.
       both_twice (included_twice _ _) (word_for_twice β c p C)
-      ⨾ mono (choosing _ β itself) (choosing _ β itself)
+      ⨾ mono (chosing _ β itself) (chosing _ β itself)
 
   -- For a type's sharing law.
   pub share_word :
@@ -198,7 +198,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new _ _ _ t.1)
     update [ "step", "alive" ] [ "alive" ] (on_borrows _ (resuming _))
     have [ "included", "start", "word" ] [ "word" ] itself
-    finish [ "word", "alive" ] (mono (choosing _ β (mono itself (choosing _ start itself))) itself)
+    finish [ "word", "alive" ] (mono (chosing _ β (mono itself (chosing _ start itself))) itself)
 
   -- The word at the lifetime that it was shared for, with a token for that.
   pub word_exactly :
@@ -213,14 +213,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     have [ "word" ] [ "included", "word" ] itself
     update [ "included", "alive" ] [ "alive" ] (on_borrows _ (extend _ _ live))
     t ← obtain "alive" itself
-    finish [ "word", "alive" ] (choosing _ (β, t.0, t.1) itself)
+    finish [ "word", "alive" ] (chosing _ (β, t.0, t.1) itself)
 
   pub word_included : (α κ : Lifetime) (c : Concrete) (p : Pointer) (C : Cargo)
       → included α κ ∗ mean (fword κ c p C) ⊢ mean (fword α c p C)
   word_included α κ c p C =
       comm _ _
       ⨾ for_each_beside _ _
-          λ β. choosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
+          λ β. chosing _ β (comm _ _ ⨾ assoc' _ _ _ ⨾ mono (included_trans _ _ _) itself)
 
   -- For a place that this function owns.
   abbrev pub word_lender : Lifetime → Concrete → Pointer → Cargo → Assertion
@@ -240,7 +240,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     update [ "word" ] [ "loan", "lender" ] (ghost _ (make_loan 0 τ.lifetime (fhistory c p C start)))
     update [ "loan", "alive" ] [ "word", "alive" ] (atomic_new G τ _ ⊑_refl)
     finish [ "start", "word", "lender", "alive" ]
-        (assoc' _ _ _ ⨾ mono (choosing _ start itself) (mono (choosing _ start itself) itself))
+        (assoc' _ _ _ ⨾ mono (chosing _ start itself) (mono (chosing _ start itself) itself))
 
   pub word_back : (G : Assertion) (κ : Lifetime) (c : Concrete) (p : Pointer) (C : Cargo)
       → Update (world G) (word_lender κ c p C ∗ dead κ) (exists (points c whole p) ∗ dead κ)
@@ -249,7 +249,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     start ← obtain "lender" itself
     update [ "lender", "dead" ] [ "word", "dead" ] (take_back G 0 κ (fhistory c p C start))
     finish [ "word", "dead" ]
-        (mono (word_ended c p C start ⨾ for_each λ v. choosing _ v (first _)) itself)
+        (mono (word_ended c p C start ⨾ for_each λ v. chosing _ v (first _)) itself)
 
   -- ---- One step
 
@@ -263,7 +263,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ n. slots_objective _ _ (λ i l. exists₁_objective λ _. emp_objective) emp_objective)
 
   mod _ (c : Concrete) (p : Pointer) (C : Cargo) (start : View) where
-    from_found : (rest changed newer : List Message) (above : Bool)
+    from_found : (rest changed newer : List Message) (above : Bol)
         → mean (fmessages c p C start above (newer ++ rest))
           ⊢ mean (fmessages c p C start (is_claimed above newer) rest)
             ∗ (mean (fmessages c p C start (is_claimed above newer) changed)
@@ -279,21 +279,21 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   cargo_for C (some u) = mean (C.kept u) ∗ mean (C.passed u)
 
   -- What a step gets of a message at the view W, beside the use of what it keeps.
-  abbrev pub acquired : Cargo → Value → View → (reading : Bool) (wrote : Option Value) → Assertion
+  abbrev pub acquired : Cargo → Value → View → (reading : Bol) (wrote : Option Value) → Assertion
   acquired C v W false _ = emp
   acquired C v W true none = seen W
   acquired C v W true (some _) = seen W ∗ mean (C.passed v)
 
   -- The step finds v and writes w. The token comes back last, so the new message may carry it away.
   abbrev pub Handles :
-      Cargo → Token → (reading : Bool) → Value → Option Value → (P Q : Assertion) → Type (𝓁 + 1)
+      Cargo → Token → (reading : Bol) → Value → Option Value → (P Q : Assertion) → Type (𝓁 + 1)
   Handles C τ reading v w P Q =
       (W : View)
       → Update step_world (mean (C.kept v) at W ∗ acquired C v W reading w ∗ P)
           (mean (C.kept v) at W ∗ (alive τ -∗ cargo_for C w ∗ Q))
 
   handled :
-      (C : Cargo) (τ : Token) (reading : Bool) (v : Value) (w : Option Value) (P Q : Assertion)
+      (C : Cargo) (τ : Token) (reading : Bol) (v : Value) (w : Option Value) (P Q : Assertion)
       (W N : View)
       → Handles C τ reading v w P Q
       → Update step_world
@@ -304,13 +304,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ▸ (update_at _) step_world_objective (step W)
       ▸ entailed (at_split _ _ _ ⨾ mono (from_view _ (at_objective _ _)) itself)
 
-  only_reading : (C : Cargo) (v : Value) (W N : View) (reading : Bool)
+  only_reading : (C : Cargo) (v : Value) (W N : View) (reading : Bol)
       → (reading ≡ true → W ⊆ N)
       → emp ⊢ acquired C v W reading none at N
   only_reading C v W N false h = to_view _ emp_objective
   only_reading C v W N true h = at_seen (h refl)
 
-  also_writing : (C : Cargo) (v u : Value) (W N : View) (reading : Bool)
+  also_writing : (C : Cargo) (v u : Value) (W N : View) (reading : Bol)
       → (reading ≡ true → W ⊆ N)
       → mean (C.passed v) at W
         ⊢ acquired C v W reading (some u) at N ∗ mean (cond reading ftrue (C.passed v)) at W
@@ -379,7 +379,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               mono itself (mono (to_view U (at_objective _ _)) itself ⨾ at_join _ _ _)
               ⨾ at_join _ _ _
               ⨾ at_mono _
-                  (choosing _ z itself ⨾ same (mean (fmessage c p C start above s.position.found))))
+                  (chosing _ z itself ⨾ same (mean (fmessage c p C start above s.position.found))))
           have [ "newer", "found", "older" ] [ "messages" ] (
               mono itself (at_join _ _ _)
               ⨾ at_join _ _ _
@@ -391,7 +391,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               assuming _ _ _ (
                 assoc _ _ _
                 ⨾ mono itself
-                    (choosing _ (z.0, z.2) (at_join _ _ _ ⨾ at_mono _ (applied _ ⨾ second _)))))
+                    (chosing _ (z.0, z.2) (at_join _ _ _ ⨾ at_mono _ (applied _ ⨾ second _)))))
     moves (some xs) unclaimed handler =
         let rest = s.position.found ∷ s.position.older in
         let X = join U s.view in
@@ -427,7 +427,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               mono itself (to_view X (both_objective (at_objective _ _) (at_objective _ _)))
               ⨾ at_join _ _ _
               ⨾ at_mono _ (
-                  choosing _ z itself
+                  chosing _ z itself
                   ⨾ same (mean (fmessage c p C start (reads o) s.position.found))))
           finish [ "newer", "found", "older", "last" ] (
               assuming _ _ _ (
@@ -443,14 +443,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
                           ⨾ to_view X (both_objective (at_objective _ _) (at_objective _ _)))
                       ⨾ at_join _ _ _
                       ⨾ at_mono _ (
-                          choosing _ (new.0, s.view, still_represents new.1, ⊆_right start s.view)
+                          chosing _ (new.0, s.view, still_represents new.1, ⊆_right start s.view)
                             itself
                           ⨾ same (mean (fmessage c p C start false (new_message s xs)))))
                   have [ "newer", "new", "found", "older" ] [ "messages" ] (
                       mono itself (mono itself (at_join _ _ _) ⨾ at_join _ _ _)
                       ⨾ at_join _ _ _
                       ⨾ at_mono _ (applied _))
-                  exact [ "messages", "q" ] (mono itself (choosing _ (z.0, z.2) itself))))
+                  exact [ "messages", "q" ] (mono itself (chosing _ (z.0, z.2) itself))))
 
     pub cargo_moves :
         ((v : Value)

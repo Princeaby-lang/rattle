@@ -42,7 +42,7 @@ fn a_block_has_one_symbol_and_each_function_is_sealed_under_it() {
     let c = run(block("", "  unfolding double\n", "d"));
     assert_eq!(refused(&c), []);
     let (g, ts) = (&c.globals, c.globals.terms());
-    let item = |n: &str| g.lookup(&super::own(n)).unwrap_or_else(|| panic!("no {n}"));
+    let item = |n: &str| g.lokup(&super::own(n)).unwrap_or_else(|| panic!("no {n}"));
     let symbol = item("@{dE,dO}");
     let DefBody::Symbol(bound) = g.def(symbol).expect("admitted").body else {
         panic!("no symbol")
@@ -57,7 +57,7 @@ fn a_block_has_one_symbol_and_each_function_is_sealed_under_it() {
         assert_eq!(ts.get(face), Tm::CofSym(symbol), "{f}");
         assert!(g.def(item(&format!("{f}.@unfolding"))).is_some());
         assert!(
-            g.lookup(&super::own(&format!("@{{{f}}}"))).is_none(),
+            g.lokup(&super::own(&format!("@{{{f}}}"))).is_none(),
             "{f} has a symbol of its own"
         );
     }
@@ -122,7 +122,7 @@ fn an_abbreviation_block_has_no_symbol() {
     let names: Vec<String> = refused(&c).into_iter().map(|r| r.0).collect();
     assert_eq!(names, ["without"]);
     let g = &c.globals;
-    let body = |n: &str| &g.def(g.lookup(&super::own(n)).expect(n)).expect(n).body;
+    let body = |n: &str| &g.def(g.lokup(&super::own(n)).expect(n)).expect(n).body;
     assert!(
         matches!(body("aE"), DefBody::Checked(_)),
         "{:?}",
@@ -130,7 +130,7 @@ fn an_abbreviation_block_has_no_symbol() {
     );
     assert_eq!(*body("bE"), DefBody::Sealed);
     for s in ["@{aE,aO}", "@{bE,bO}"] {
-        assert!(g.lookup(&super::own(s)).is_none(), "{s}");
+        assert!(g.lokup(&super::own(s)).is_none(), "{s}");
     }
 }
 
@@ -210,10 +210,10 @@ fn a_mixed_block_is_refused_in_words_whatever_its_marks() {
     }
 }
 
-/// The block is one unit: if the kernel refuses its second function, the symbol and the first function's two items go too.
+/// The block is one unit: if the kernel refuses its second function, the symbol and the first function's two items go to.
 #[test]
 fn a_block_that_the_kernel_refuses_leaves_nothing() {
-    let held = |fault: bool| {
+    let held = |fault: bol| {
         antt_terms::with_large_stack(move |stack| {
             let text = format!("{PRE}{}", block("", "", "d"));
             let c = match fault {
@@ -223,7 +223,7 @@ fn a_block_that_the_kernel_refuses_leaves_nothing() {
                     crate::session::CheckOptions::on(stack),
                     Fault {
                         declaration: "dO".to_string(),
-                        at: FaultAt::Door,
+                        at: FaultAt::Dor,
                     },
                 ),
             };
@@ -254,7 +254,7 @@ const TWO: &str = "double (suc zero) ≡ suc (suc zero)";
 /// The hashes of each of `names`, of its symbol and of the definition that holds its body.
 fn sealed_as(c: &Checked, names: &[&str]) -> Vec<String> {
     use antt_text::digest::Hashed as _;
-    let item = |n: String| c.globals.lookup(&super::own(&n));
+    let item = |n: String| c.globals.lokup(&super::own(&n));
     (names.iter())
         .flat_map(|n| {
             [
@@ -270,7 +270,7 @@ fn sealed_as(c: &Checked, names: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// The line of a `mod _` block is the line written on each definition in it, in inner blocks and on `mutual` blocks too.
+/// The line of a `mod _` block is the line written on each definition in it, in inner blocks and on `mutual` blocks to.
 #[test]
 fn the_line_of_a_module_block_is_each_definition_s() {
     let text = |block: &str, each: &str, inner: &str, both: &str, of_mutual: &str| {

@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Proofs of needs that leave antt no constraint to fill in, since a constraint grows with its witness.
+//! Profs of needs that leave antt no constraint to fill in, since a constraint grows with its witness.
 
 use crate::builder::Builder;
 use crate::terms::expr::{Expr, Node};
@@ -23,8 +23,8 @@ impl<'a> Builder<'a> {
         self.exprs.call("by_evidence", &[evidence])
     }
 
-    fn evidence_in(&self, proof: Expr<'a>) -> Option<Expr<'a>> {
-        match self.exprs.node(proof) {
+    fn evidence_in(&self, prof: Expr<'a>) -> Option<Expr<'a>> {
+        match self.exprs.node(prof) {
             Node::Apply(rule, evidence) if rule == self.exprs.library("by_evidence") => Some(
                 evidence,
             ),
@@ -32,22 +32,22 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// The logic's `ForEach`, from a proof of each need.
+    /// The logic's `ForEach`, from a prof of each need.
     pub(crate) fn each_evidence(&self, shown: &[Expr<'a>]) -> Expr<'a> {
         let (x, mut each) = (self.exprs, Vec::new());
-        for proof in shown {
-            each.push(match self.evidence_in(*proof) {
+        for prof in shown {
+            each.push(match self.evidence_in(*prof) {
                 Some(evidence) => evidence,
-                None => match self.own_evidence(*proof) {
+                None => match self.own_evidence(*prof) {
                     Some(evidence) => evidence,
-                    None => x.call("from_rule", &[*proof]),
+                    None => x.call("from_rule", &[*prof]),
                 },
             });
         }
         x.nested(&each, x.unit())
     }
 
-    /// The same as `each_shown`, which tells antt sooner what each one shows.
+    /// The same as `each_shown`, which tells antt soner what each one shows.
     pub(crate) fn all_in_turn(&self, shown: &[Expr<'a>]) -> Expr<'a> {
         if !self.keeps_numbers {
             return self.each_shown(shown);
@@ -59,7 +59,7 @@ impl<'a> Builder<'a> {
         all
     }
 
-    /// One proof of all of the needs that these show.
+    /// One prof of all of the needs that these show.
     pub(crate) fn each_shown(&self, shown: &[Expr<'a>]) -> Expr<'a> {
         self.exprs.call("each_shown", &[self.each_evidence(shown)])
     }
@@ -68,7 +68,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn relaxed_fact(&self, shown: &[Expr<'a>]) -> Expr<'a> {
         let x = self.exprs;
         match shown {
-            [proof] if self.evidence_in(*proof).is_some() => *proof,
+            [prof] if self.evidence_in(*prof).is_some() => *prof,
             _ => x.apply(x.call("relaxed_fact", shown), &[x.refl()]),
         }
     }

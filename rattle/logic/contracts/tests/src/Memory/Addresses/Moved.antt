@@ -9,11 +9,11 @@ from RattleAssertions.Quantifiers use exists
 from RattleAssertions.Shares use whole
 from RattleContracts.Crate {𝓁} use Crate, Proved, crate, declares, no_exports
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, main_call, program_for
+    Executable, ExecutableProf, InExecutable, IsAdequate, main_call, program_for
 from RattleContracts.Steps {0, 𝓁} use implementing, leaving
 from RattleContracts.Theorem {𝓁} use apart, no_more
 from RattleContractsTests.Memory.Addresses.MovedCode use copying, walking
-from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_proof, portable
+from RattleContractsTests.Support.Harness {𝓁} use HasARun, passes, plain_main, plain_prof, portable
 from RattleContractsTests.Support.Targets use ValidTarget, as_target, little64
 from RattleContractsTests.Support.Twins use EndsWith
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use callee
@@ -32,14 +32,14 @@ from RattleMachine.Machine use faulted
 from RattleOwnership.Formula {𝓁} use Row, ftrue
 from RattleOwnership.Formula.Binders use ftruth
 from RattleOwnership.Meaning {𝓁} use place
-from RattleOwnership.Place {𝓁} use points, raw_bytes, room
+from RattleOwnership.Place {𝓁} use points, raw_bytes, rom
 from RattleOwnership.References use HasBlock
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use IsPlace, int_type, type_size
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_field
-from RattleSep.Places.Laws {𝓁} use points_place, points_room
+from RattleSep.Places.Laws {𝓁} use points_place, points_rom
 from RattleSep.Places.Offsets {𝓁} use element_pointer
 from RattleSep.Places.Typing use
     array_variants, int_typed, layout_is, raw_pointer_typed, the_variant
@@ -55,15 +55,15 @@ from RattleSep.Statements.Steps {𝓁} use returning
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Picking {0, 𝓁} use Contract, row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, applied, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, applied, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use partial_fold
 from RattleTriples.Memory {𝓁} use bytes_at
 from RattleTypes.Builtin.Pointers {𝓁} use points_has_block
 from RattleTypes.Slice.Buffers {𝓁} use byte_size
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], ◌∷◌
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -83,7 +83,7 @@ pub data AppDeclares : Callee → Row → Type (𝓁 + 1) where
 abbrev app : Function → Crate
 app main = crate (record no_exports { specs = one_triple_each AppDeclares }) [ (0, main) ]
 
-abbrev either_main : (walks : Bool) → Function
+abbrev either_main : (walks : Bol) → Function
 either_main true = walking 3 false
 either_main false = copying 1 false
 
@@ -103,18 +103,18 @@ seven_is_read little_endian = refl
 seven_is_read big_endian = refl
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  one_byte : (p : Pointer) → room U8 p ⊢ exists λ (z : Bytes × IsPlace U8 p). bytes_at whole p 1 z.0
-  unfolding room raw_bytes
+  one_byte : (p : Pointer) → rom U8 p ⊢ exists λ (z : Bytes × IsPlace U8 p). bytes_at whole p 1 z.0
+  unfolding rom raw_bytes
   one_byte p = for_each λ place.
       for_each
-        λ old. for_each λ _. choosing _ (old, place) (along (λ n. bytes_at whole p n old) byte_size)
+        λ old. for_each λ _. chosing _ (old, place) (along (λ n. bytes_at whole p n old) byte_size)
 
   holds_seven : (p : Pointer) → IsPlace U8 p → bytes_at whole p 1 sevens ⊢ points U8 whole p seven
   unfolding points
   holds_seven p place =
       let target = S.declarations.target in
       along (λ n. bytes_at whole p n sevens) (sym byte_size)
-      ⨾ choosing _ sevens (
+      ⨾ chosing _ sevens (
           give (record {
             place = place;
             typed = int_typed u8 (pos 7) refl;
@@ -125,7 +125,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             are_bytes = λ _. refl;
           }))
 
-  app_proved : (walks : Bool) → Proved (app (either_main walks))
+  app_proved : (walks : Bol) → Proved (app (either_main walks))
   app_proved true _ _ main_declared =
       implementing (walking 3 false) [] main_contract nothing_known refl refl λ _ τ t _ _. do
         a ← reserving "a" "block" refl
@@ -155,7 +155,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
             alone (first _)
         have [ "rest", "last" ] [ "a" ] (mono (picking _ seven) itself ⨾ applied _)
         releasing "other" "other block" refl itself
-        releasing "a" "block" refl (mono (points_room _ _ _) itself)
+        releasing "a" "block" refl (mono (points_rom _ _ _) itself)
         returning refl
         leaving [] refl (give refl)
   app_proved false _ _ main_declared =
@@ -166,29 +166,29 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         filling_bytes old.0 "x" refl itself
         copying_place U8 whole seven "y" "x" refl byte_size tt (mono itself (holds_seven x old.1))
         loading _ _ "y" refl itself
-        releasing "y" "y block" refl (mono (points_room _ _ _) itself)
-        releasing "x" "x block" refl (mono (points_room _ _ _) itself)
+        releasing "y" "y block" refl (mono (points_rom _ _ _) itself)
+        releasing "x" "x block" refl (mono (points_rom _ _ _) itself)
         returning refl
         leaving [] refl (give refl)
 
 abbrev linked : Function → ValidTarget → Executable
 linked main target = portable target [ app main ] 0 U8 partial_fold λ v. seven ≡ v
 
-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ (walks : Bool) (target : ValidTarget)
+prof : ⦃R : Resources⦄ ⦃S : Setting⦄ (walks : Bol) (target : ValidTarget)
     → InExecutable (linked (either_main walks) target)
-    → ExecutableProof (linked (either_main walks) target)
-proof walks target inside =
-    plain_proof inside refl (apart no_more λ R S _. app_proved ⦃R = R⦄ ⦃S = S⦄ walks, tt)
+    → ExecutableProf (linked (either_main walks) target)
+prof walks target inside =
+    plain_prof inside refl (apart no_more λ R S _. app_proved ⦃R = R⦄ ⦃S = S⦄ walks, tt)
       (plain_main (declares inside.sees.0 main_declared) (λ _. tt) (λ _. refl)
         (λ _. ((refl, tt), itself)) λ _ _. itself)
 
 pub gives_seven :
-    (walks : Bool) (target : ValidTarget) → IsAdequate (linked (either_main walks) target)
+    (walks : Bol) (target : ValidTarget) → IsAdequate (linked (either_main walks) target)
 gives_seven true target =
-    passes (linked (either_main true) target) (record { checks = refl; proof = proof true target })
+    passes (linked (either_main true) target) (record { checks = refl; prof = prof true target })
 gives_seven false target =
     passes (linked (either_main false) target)
-      (record { checks = refl; proof = proof false target })
+      (record { checks = refl; prof = prof false target })
 
 both_run :
     HasARun (λ chip. linked (either_main true) (as_target chip))
@@ -207,8 +207,8 @@ past_the_end = refl
 between_two_blocks : Faults (walking 3 true)
 between_two_blocks = refl
 
-filling_too_much : Faults (copying 2 false)
-filling_too_much = refl
+filling_to_much : Faults (copying 2 false)
+filling_to_much = refl
 
 copying_onto_itself : Faults (copying 1 true)
 copying_onto_itself = refl

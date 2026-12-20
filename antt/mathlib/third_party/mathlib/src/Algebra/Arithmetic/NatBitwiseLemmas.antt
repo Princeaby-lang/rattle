@@ -31,10 +31,10 @@ from mathlib.Algebra.Arithmetic.NatPrelude use
 from mathlib.Algebra.Arithmetic.NatZero use has_zero_of_of_nat
 from mathlib.Base.Std.Pairs use PSigma
 from mathlib.Core.Core use
-    Bool-lawful_beq, decide-true, ge_iff_le, gt_iff_lt, imp_self, ite-eq_left, ite-eq_right, mt,
+    Bol-lawful_beq, decide-true, ge_iff_le, gt_iff_lt, imp_self, ite-eq_left, ite-eq_right, mt,
     ◌!=◌
 use mathlib.Core.Core.Std
-from mathlib.Core.Data.Bool use ◌^^◌
+from mathlib.Core.Data.Bol use ◌^^◌
 from mathlib.Core.Data.Nat.Log2.Nat use log2
 from mathlib.Core.Data.NeZero use NeZero
 use mathlib.Core.Data.NeZero.NeZero
@@ -51,23 +51,23 @@ from mathlib.Core.SimpLemmas use
 from mathlib.Core.Wf.Nat use strong_rec_on
 from mathlib.Instances.Parts.Base use basics, decidables
 from mathlib.Prelude.Base use
-    Bool, El, ap, ap₂, by_em, dec, enc, eq-false, eq_self, false, iff_by, in_eq, in_false, in_not,
+    Bol, El, ap, ap₂, by_em, dec, enc, eq-false, eq_self, false, iff_by, in_eq, in_false, in_not,
     in_refl, in_true, logic, logicᵖ, obtain, or_elim, or_inl, or_inr, out_eq, out_false, propext,
     refl, subst, suc, sym, true, via, zero, Ω, ℕ, ℕ#, →_encodes, ↔-false, ↔_encodes, ↔_trans, ∃,
     ∨_congr, ⊤ᵖ, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌, ◌>ᵖ◌, ◌>◌, ◌^ₙ◌, ◌^◌, ◌↔◌, ◌∙◌, ◌∨₁◌, ◌≡ᵖ◌,
     ◌≡◌, ◌≤ᵖ◌, ◌≤◌, ◌≥ᵖ◌, ◌≥◌
 from mathlib.Solve.Omega use nat_arith
-from std.Bool use ◌&&◌, ◌||◌
+from std.Bol use ◌&&◌, ◌||◌
 from std.Logic use ◌≢◌
 use std.Logic.Iff
-mod Bool where
-  pub from mathlib.Core.Core.Bool use of_not-eq-true
-  pub from mathlib.Core.Data.Bool.Bool use
+mod Bol where
+  pub from mathlib.Core.Core.Bol use of_not-eq-true
+  pub from mathlib.Core.Data.Bol.Bol use
       and-or_distrib_left, and-or_distrib_right, and-xor_distrib_left, and-xor_distrib_right,
       and_comm, bne-false, bne_assoc, false-bne, false-eq-true, or-and_distrib_left,
       or-and_distrib_right, or-eq-false_iff, or_comm, to_nat, true-bne, true-eq-false, xor_comm
-  pub from mathlib.Core.Prelude.Bool use and, not
-  pub from mathlib.Core.SimpLemmas.Bool use
+  pub from mathlib.Core.Prelude.Bol use and, not
+  pub from mathlib.Core.SimpLemmas.Bol use
       and-eq-true, and-false, and-true, and_assoc, and_self, not-false, not-not, or-eq-true,
       or-false, or_assoc, or_self, true-and
 mod Decidable where
@@ -177,7 +177,7 @@ test_bit-eq-decide-div-mod-eq {i = suc i} {x} =
     ∙ test_bit-eq-decide-div-mod-eq
     ∙ rw (div-div-eq-div-mul x 2 (2 ^ i), pow-succ') refl
 
-pub to_nat-test_bit : (x i : ℕ) → Bool.to_nat (test_bit x i) ≡ x / 2 ^ i % 2
+pub to_nat-test_bit : (x i : ℕ) → Bol.to_nat (test_bit x i) ≡ x / 2 ^ i % 2
 to_nat-test_bit x i =
     rw test_bit-eq-decide-div-mod-eq
       (or_elim (mod-two-eq-zero-or-one (x / 2 ^ i)) (λ h. rw h refl) λ h. rw h refl)
@@ -207,7 +207,7 @@ exists_test_bit-ne_of_ne {x} {y} p =
         or_elim (eq-zero-or-pos y)
           (λ yz. obtain (exists_test_bit_of_ne-zero λ e. p (e ∙ sym yz)) λ i ip. ∣ (i,
             λ e. out_false (
-              rw Bool.true-eq-false at
+              rw Bol.true-eq-false at
                 (in_eq (sym ip ∙ e ∙ ap (λ z. test_bit z i) yz ∙ zero-test_bit i)))) ∣₁)
           λ ypos.
             by_em (x % 2 ≡ y % 2)
@@ -309,14 +309,14 @@ test_bit-log2 h =
 succ-mod-two : {x : ℕ} → suc x % 2 ≡ 1 - x % 2
 succ-mod-two = omega nat_arith
 
-test_bit-succ-zero : {x : ℕ} → test_bit (x + 1) 0 ≡ Bool.not (test_bit x 0)
+test_bit-succ-zero : {x : ℕ} → test_bit (x + 1) 0 ≡ Bol.not (test_bit x 0)
 unfolding Nat.sub
 test_bit-succ-zero {x} =
     or_elim (mod-two-eq-zero-or-one x)
       (λ p. rw (test_bit-zero (x + 1), test_bit-zero x, succ-mod-two, p))
       λ p. rw (test_bit-zero (x + 1), test_bit-zero x, succ-mod-two, p)
 
-pub test_bit-two-pow-add-eq : (x i : ℕ) → test_bit (2 ^ i + x) i ≡ Bool.not (test_bit x i)
+pub test_bit-two-pow-add-eq : (x i : ℕ) → test_bit (2 ^ i + x) i ≡ Bol.not (test_bit x i)
 test_bit-two-pow-add-eq x i =
     let d = add-div_left x (two-pow-pos i) in
     rw (test_bit-eq-decide-div-mod-eq, test_bit-eq-decide-div-mod-eq)
@@ -328,12 +328,12 @@ pub test_bit-mul-two-pow-add-eq :
     (a b i : ℕ) → test_bit (2 ^ i * a + b) i ≡ decide (a % 2 ≡ᵖ 1) ^^ test_bit b i
 unfolding Nat.sub
 test_bit-mul-two-pow-add-eq zero b i =
-    let e : 2 ^ i * 0 + b ≡ b = omega nat_arith in rw e (sym (Bool.false-bne _))
+    let e : 2 ^ i * 0 + b ≡ b = omega nat_arith in rw e (sym (Bol.false-bne _))
 test_bit-mul-two-pow-add-eq (suc a) b i =
     let e : 2 ^ i * suc a + b ≡ 2 ^ i + (2 ^ i * a + b) = rw mul-succ (omega nat_arith) in
     rw (e, test_bit-two-pow-add-eq, test_bit-mul-two-pow-add-eq a, succ-mod-two)
-      (or_elim (mod-two-eq-zero-or-one a) (λ p. rw p (Bool.false-bne _ ∙ sym (Bool.true-bne _)))
-        λ p. rw p (ap Bool.not (Bool.true-bne _) ∙ Bool.not-not _ ∙ sym (Bool.false-bne _)))
+      (or_elim (mod-two-eq-zero-or-one a) (λ p. rw p (Bol.false-bne _ ∙ sym (Bol.true-bne _)))
+        λ p. rw p (ap Bol.not (Bol.true-bne _) ∙ Bol.not-not _ ∙ sym (Bol.false-bne _)))
 
 pub test_bit-two-pow-add-gt :
     {i j : ℕ} (j_lt_i : j < i) (x : ℕ) → test_bit (2 ^ i + x) j ≡ test_bit x j
@@ -359,7 +359,7 @@ test_bit-mod-two-pow x j i = strong_rec_on x λ x hyp.
         ap (λ z. test_bit z i) (mod-eq-sub-mod h)
         ∙ hyp (x - 2 ^ j) (sub-lt (lt_of_lt_of_le (two-pow-pos j) h) (two-pow-pos j))
         ∙ or_elim (lt-or-ge i j)
-            (λ l. ap (Bool.and (decide (i <ᵖ j))) (
+            (λ l. ap (Bol.and (decide (i <ᵖ j))) (
               sym (test_bit-two-pow-add-gt l (x - 2 ^ j))
               ∙ ap (λ z. test_bit z i)
                   (sym (eq-add_of_sub-eq h refl ∙ add_comm (x - 2 ^ j) (2 ^ j)))))
@@ -367,7 +367,7 @@ test_bit-mod-two-pow x j i = strong_rec_on x λ x hyp.
               ap (λ b. b && test_bit (x - 2 ^ j) i) (df (nl l))
               ∙ ap (λ b. b && test_bit x i) (sym (df (nl l)))
   where
-    fb : (b : Bool) → (b ≡ true → ⊥) → b ≡ false
+    fb : (b : Bol) → (b ≡ true → ⊥) → b ≡ false
     fb false k = refl
     fb true k = absurd (k refl)
 
@@ -384,11 +384,11 @@ pub test_bit-one-zero : test_bit 1 0 ≡ true
 unfolding Nat.shift_right bitwise bitwise-unary land
 test_bit-one-zero = refl
 
-pub not-decide-mod-two-eq-one : (x : ℕ) → Bool.not (decide (x % 2 ≡ᵖ 1)) ≡ decide (x % 2 ≡ᵖ 0)
+pub not-decide-mod-two-eq-one : (x : ℕ) → Bol.not (decide (x % 2 ≡ᵖ 1)) ≡ decide (x % 2 ≡ᵖ 0)
 not-decide-mod-two-eq-one x = or_elim (mod-two-eq-zero-or-one x) (λ p. rw p refl) λ p. rw p refl
 
 pub test_bit-two-pow-sub-succ : {x n : ℕ} (h₂ : x < 2 ^ n) (i : ℕ)
-    → test_bit (2 ^ n - (x + 1)) i ≡ decide (i <ᵖ n) && Bool.not (test_bit x i)
+    → test_bit (2 ^ n - (x + 1)) i ≡ decide (i <ᵖ n) && Bol.not (test_bit x i)
 unfolding Nat.pow
 test_bit-two-pow-sub-succ {x} {n = zero} _ i =
     ap (λ k. test_bit k i) (sub-eq-zero_of_le (le-add_left 1 x)) ∙ zero-test_bit i
@@ -402,14 +402,14 @@ test_bit-two-pow-sub-succ {x} {n = suc m} h (suc i) = rw (test_bit-succ (2 ^ (m 
 
 pub test_bit-two-pow-sub-one : (n i : ℕ) → test_bit (2 ^ n - 1) i ≡ decide (i <ᵖ n)
 test_bit-two-pow-sub-one n i =
-    rw (test_bit-two-pow-sub-succ (two-pow-pos n) i, zero-test_bit, Bool.not-false, Bool.and-true)
+    rw (test_bit-two-pow-sub-succ (two-pow-pos n) i, zero-test_bit, Bol.not-false, Bol.and-true)
       refl
 
-pub test_bit-Bool-to_nat : (b : Bool) (i : ℕ) → test_bit (Bool.to_nat b) i ≡ decide (i ≡ᵖ 0) && b
+pub test_bit-Bol-to_nat : (b : Bol) (i : ℕ) → test_bit (Bol.to_nat b) i ≡ decide (i ≡ᵖ 0) && b
 unfolding Nat.shift_right bitwise bitwise-unary land
-test_bit-Bool-to_nat false i = rw (zero-test_bit, Bool.and-false) refl
-test_bit-Bool-to_nat true zero = refl
-test_bit-Bool-to_nat true (suc i) = rw test_bit-succ (zero-test_bit i)
+test_bit-Bol-to_nat false i = rw (zero-test_bit, Bol.and-false) refl
+test_bit-Bol-to_nat true zero = refl
+test_bit-Bol-to_nat true (suc i) = rw test_bit-succ (zero-test_bit i)
 
 -- `test_bit 1 i` is true iff the index `i` equals 0.
 pub test_bit-one-eq-true_iff_self_eq-zero : {i : ℕ} → test_bit 1 i ≡ true ↔ i ≡ 0
@@ -468,11 +468,11 @@ pub mod-two-pos-mod-two-eq-one : {x j : ℕ} → x % 2 ^ j % 2 ≡ 1 ↔ 0 < j �
 mod-two-pos-mod-two-eq-one {j} = ↔_trans mod-two-eq-one_iff_test_bit-zero (
     rw test_bit-mod-two-pow (
       iff_by
-        (rw (test_bit-zero, Bool.and-eq-true, decide-eq-true-eq {p = 0 <ᵖ j}, decide-eq-true-eq))))
+        (rw (test_bit-zero, Bol.and-eq-true, decide-eq-true-eq {p = 0 <ᵖ j}, decide-eq-true-eq))))
 
 -- ### bitwise
 
-pub test_bit-bitwise : {f : Bool → Bool → Bool} (of_false_false : f false false ≡ false) (x y i : ℕ)
+pub test_bit-bitwise : {f : Bol → Bol → Bol} (of_false_false : f false false ≡ false) (x y i : ℕ)
     → test_bit (bitwise f x y) i ≡ f (test_bit x i) (test_bit y i)
 unfolding bitwise bitwise-unary
 test_bit-bitwise {f} of_false_false x y i = go i x y
@@ -481,12 +481,12 @@ test_bit-bitwise {f} of_false_false x y i = go i x y
     iT u v = ite-eq_left_of_eq-true u v (propext (λ _. in_true, λ _. in_refl))
 
     iF : ⦃d : Decidable (false ≡ᵖ true)⦄ (u v : ℕ) → ite (false ≡ᵖ true) ⦃h = d⦄ u v ≡ v
-    iF u v = ite-eq_right_of_eq-false u v Bool.false-eq-true
+    iF u v = ite-eq_right_of_eq-false u v Bol.false-eq-true
 
     tp : {a b : ℕ} (j : ℕ) → a ≡ b → test_bit a j ≡ test_bit b j
     tp j = ap λ n. test_bit n j
 
-    zz : (g : Bool → Bool) (q p : Bool) (u j : ℕ)
+    zz : (g : Bol → Bol) (q p : Bol) (u j : ℕ)
         → g false ≡ false
         → g true ≡ p
         → test_bit u j ≡ q
@@ -496,7 +496,7 @@ test_bit-bitwise {f} of_false_false x y i = go i x y
     zz g true false u j _ e _ = tp j (iF u 0) ∙ zero-test_bit j ∙ sym e
     zz g false false u j e _ _ = tp j (iF u 0) ∙ zero-test_bit j ∙ sym e
 
-    zb : (r : ℕ) (p : Bool)
+    zb : (r : ℕ) (p : Bol)
         → test_bit (ite (p ≡ᵖ true) (r + r + 1) (r + r)) 0 ≡ p
           × ((j : ℕ) → test_bit (ite (p ≡ᵖ true) (r + r + 1) (r + r)) (suc j) ≡ test_bit r j)
     zb r true =
@@ -558,7 +558,7 @@ unfolding Nat.pow
 div-two-le_of_lt-two p = (div-lt_iff_lt-mul zero-lt-two).1 p
 
 -- This provides a bound on bitwise operations.
-pub bitwise-lt-two-pow : {x n y : ℕ} {f : Bool → Bool → Bool} (left : x < 2 ^ n) (right : y < 2 ^ n)
+pub bitwise-lt-two-pow : {x n y : ℕ} {f : Bol → Bol → Bol} (left : x < 2 ^ n) (right : y < 2 ^ n)
     → bitwise f x y < 2 ^ n
 bitwise-lt-two-pow {x} {n} {y} {f} left right = go n x y left right
   where
@@ -609,21 +609,21 @@ bitwise-lt-two-pow {x} {n} {y} {f} left right = go n x y left right
                     (omega nat_arith))
 
 pub bitwise-div-two-pow :
-    {f : Bool → Bool → Bool} {x y n : ℕ} (of_false_false : f false false ≡ false)
+    {f : Bol → Bol → Bol} {x y n : ℕ} (of_false_false : f false false ≡ false)
     → bitwise f x y / 2 ^ n ≡ bitwise f (x / 2 ^ n) (y / 2 ^ n)
 bitwise-div-two-pow of_false_false = eq_of_test_bit-eq λ i. rw (test_bit-div-two-pow,
     test_bit-bitwise of_false_false, test_bit-bitwise of_false_false, test_bit-div-two-pow,
     test_bit-div-two-pow)
 
 pub bitwise-mod-two-pow :
-    {f : Bool → Bool → Bool} {x y n : ℕ} (of_false_false : f false false ≡ false)
+    {f : Bol → Bol → Bol} {x y n : ℕ} (of_false_false : f false false ≡ false)
     → bitwise f x y % 2 ^ n ≡ bitwise f (x % 2 ^ n) (y % 2 ^ n)
 bitwise-mod-two-pow {f} {x} {y} {n} of_false_false = eq_of_test_bit-eq λ i.
     rw (test_bit-mod-two-pow, test_bit-bitwise of_false_false, test_bit-bitwise of_false_false,
         test_bit-mod-two-pow, test_bit-mod-two-pow)
       (g (decide (i <ᵖ n)) (test_bit x i) (test_bit y i))
   where
-    g : (d a b : Bool) → (d && f a b) ≡ f (d && a) (d && b)
+    g : (d a b : Bol) → (d && f a b) ≡ f (d && a) (d && b)
     g false a b = sym of_false_false
     g true a b = refl
 
@@ -634,15 +634,15 @@ unfolding land
 test_bit-and x y i = test_bit-bitwise refl x y i
 
 pub and_self : (x : ℕ) → x &&& x ≡ x
-and_self x = eq_of_test_bit-eq λ i. rw (test_bit-and, Bool.and_self)
+and_self x = eq_of_test_bit-eq λ i. rw (test_bit-and, Bol.and_self)
 
 pub and_comm : (x y : ℕ) → x &&& y ≡ y &&& x
-and_comm x y = eq_of_test_bit-eq λ i. rw (test_bit-and, test_bit-and, Bool.and_comm (test_bit x i))
+and_comm x y = eq_of_test_bit-eq λ i. rw (test_bit-and, test_bit-and, Bol.and_comm (test_bit x i))
 
 pub and_assoc : (x y z : ℕ) → x &&& y &&& z ≡ x &&& (y &&& z)
 and_assoc x y z =
     eq_of_test_bit-eq
-      λ i. rw (test_bit-and, test_bit-and, test_bit-and, test_bit-and, Bool.and_assoc)
+      λ i. rw (test_bit-and, test_bit-and, test_bit-and, test_bit-and, Bol.and_assoc)
 
 instance pub associative_hand : Std.Associative λ (x₁ x₂ : ℕ). x₁ &&& x₂
 associative_hand = Std.Associative.intro and_assoc
@@ -655,15 +655,15 @@ idempotent_op_hand = Std.IdempotentOp.intro and_self
 
 pub and-lt-two-pow : (x : ℕ) {y n : ℕ} (right : y < 2 ^ n) → x &&& y < 2 ^ n
 and-lt-two-pow x {y} right = lt-pow-two_of_test_bit (x &&& y) λ i ge. rw (test_bit-and,
-    test_bit-lt-two-pow (lt_of_lt_of_le right (pow-le-pow_right zero-lt-two ge)), Bool.and-false)
+    test_bit-lt-two-pow (lt_of_lt_of_le right (pow-le-pow_right zero-lt-two ge)), Bol.and-false)
 
 pub and-two-pow-sub-one-eq-mod : (x n : ℕ) → x &&& 2 ^ n - 1 ≡ x % 2 ^ n
 and-two-pow-sub-one-eq-mod x n = eq_of_test_bit-eq λ i.
     rw (test_bit-and, test_bit-two-pow-sub-one, test_bit-mod-two-pow)
       (h (test_bit x i) (decide (i <ᵖ n)))
   where
-    h : (a b : Bool) → a && b ≡ b && a
-    h a b = Bool.and_comm a b
+    h : (a b : Bol) → a && b ≡ b && a
+    h a b = Bol.and_comm a b
 
 pub and-two-pow-sub-one_of_lt-two-pow : {n x : ℕ} (lt : x < 2 ^ n) → x &&& 2 ^ n - 1 ≡ x
 and-two-pow-sub-one_of_lt-two-pow lt = rw and-two-pow-sub-one-eq-mod (mod-eq_of_lt lt)
@@ -671,7 +671,7 @@ and-two-pow-sub-one_of_lt-two-pow lt = rw and-two-pow-sub-one-eq-mod (mod-eq_of_
 pub and-mod-two-eq-one : {a b : ℕ} → (a &&& b) % 2 ≡ 1 ↔ a % 2 ≡ 1 × b % 2 ≡ 1
 and-mod-two-eq-one = simp mod-two-eq-one_iff_test_bit-zero (
     rw test_bit-and
-      (iff_by (simp (test_bit-zero, Bool.and-eq-true, decide-eq-true-eq, decide-eq-true-eq))))
+      (iff_by (simp (test_bit-zero, Bol.and-eq-true, decide-eq-true-eq, decide-eq-true-eq))))
 
 pub and-div-two-pow : {a b n : ℕ} → (a &&& b) / 2 ^ n ≡ a / 2 ^ n &&& b / 2 ^ n
 unfolding land
@@ -702,7 +702,7 @@ unfolding Nat.shift_right bitwise bitwise-unary land lor
 or-zero x = eq_of_test_bit-eq λ i.
     test_bit-bitwise {f = ◌||◌} refl x 0 i
     ∙ ap (λ c. test_bit x i || c) (ap (λ m. 1 &&& m != 0) (z i))
-    ∙ Bool.or-false (test_bit x i)
+    ∙ Bol.or-false (test_bit x i)
   where
     z : (i : ℕ) → 0 >>> i ≡ 0
     z zero = refl
@@ -713,37 +713,37 @@ unfolding lor
 test_bit-or x y i = test_bit-bitwise refl x y i
 
 pub or_self : (x : ℕ) → x ||| x ≡ x
-or_self x = eq_of_test_bit-eq λ i. test_bit-or x x i ∙ Bool.or_self _
+or_self x = eq_of_test_bit-eq λ i. test_bit-or x x i ∙ Bol.or_self _
 
 pub or_comm : (x y : ℕ) → x ||| y ≡ y ||| x
 or_comm x y =
     eq_of_test_bit-eq
-      λ i. rw (test_bit-or, test_bit-or) (Bool.or_comm (test_bit x i) (test_bit y i))
+      λ i. rw (test_bit-or, test_bit-or) (Bol.or_comm (test_bit x i) (test_bit y i))
 
 pub or_assoc : (x y z : ℕ) → x ||| y ||| z ≡ x ||| (y ||| z)
 or_assoc x y z =
     eq_of_test_bit-eq
-      λ i. simp test_bit-or (Bool.or_assoc (test_bit x i) (test_bit y i) (test_bit z i))
+      λ i. simp test_bit-or (Bol.or_assoc (test_bit x i) (test_bit y i) (test_bit z i))
 
 pub and-or_distrib_left : (x y z : ℕ) → x &&& (y ||| z) ≡ x &&& y ||| x &&& z
 and-or_distrib_left x y z = eq_of_test_bit-eq λ i.
     simp (test_bit-or, test_bit-and)
-      (Bool.and-or_distrib_left (test_bit x i) (test_bit y i) (test_bit z i))
+      (Bol.and-or_distrib_left (test_bit x i) (test_bit y i) (test_bit z i))
 
 pub and-or_distrib_right : (x y z : ℕ) → (x ||| y) &&& z ≡ x &&& z ||| y &&& z
 and-or_distrib_right x y z = eq_of_test_bit-eq λ i.
     simp (test_bit-or, test_bit-and)
-      (Bool.and-or_distrib_right (test_bit x i) (test_bit y i) (test_bit z i))
+      (Bol.and-or_distrib_right (test_bit x i) (test_bit y i) (test_bit z i))
 
 pub or-and_distrib_left : (x y z : ℕ) → x ||| y &&& z ≡ (x ||| y) &&& (x ||| z)
 or-and_distrib_left x y z = eq_of_test_bit-eq λ i.
     simp (test_bit-or, test_bit-and)
-      (Bool.or-and_distrib_left (test_bit x i) (test_bit y i) (test_bit z i))
+      (Bol.or-and_distrib_left (test_bit x i) (test_bit y i) (test_bit z i))
 
 pub or-and_distrib_right : (x y z : ℕ) → x &&& y ||| z ≡ (x ||| z) &&& (y ||| z)
 or-and_distrib_right x y z = eq_of_test_bit-eq λ i.
     simp (test_bit-or, test_bit-and)
-      (Bool.or-and_distrib_right (test_bit x i) (test_bit y i) (test_bit z i))
+      (Bol.or-and_distrib_right (test_bit x i) (test_bit y i) (test_bit z i))
 
 instance pub associative_hor : Std.Associative λ (x₁ x₂ : ℕ). x₁ ||| x₂
 associative_hor = Std.Associative.intro or_assoc
@@ -772,7 +772,7 @@ pub or-mod-two-eq-one : {a b : ℕ} → (a ||| b) % 2 ≡ 1 ↔ a % 2 ≡ 1 ∨�
 or-mod-two-eq-one =
     simp (mod-two-eq-one_iff_test_bit-zero, ∨_congr)
       (rw test_bit-or
-        (iff_by (simp (test_bit-zero, Bool.or-eq-true, decide-eq-true-eq, decide-eq-true-eq))))
+        (iff_by (simp (test_bit-zero, Bol.or-eq-true, decide-eq-true-eq, decide-eq-true-eq))))
 
 pub or-div-two-pow : {a b n : ℕ} → (a ||| b) / 2 ^ n ≡ a / 2 ^ n ||| b / 2 ^ n
 unfolding lor
@@ -794,7 +794,7 @@ or-eq-zero_iff {n} {m} =
   where
     k : n ||| m ≡ 0 → (i : ℕ) → (test_bit n i ≡ false) × (test_bit m i ≡ false)
     k h i =
-        Bool.or-eq-false_iff.0
+        Bol.or-eq-false_iff.0
           (rw (test_bit-or n m i) at (ap (λ z. test_bit z i) h ∙ zero-test_bit i))
 
 pub or-pos_iff : {n m : ℕ} → 0 < n ||| m ↔ 0 < n ∨₁ 0 < m
@@ -811,21 +811,21 @@ unfolding xor
 test_bit-xor x y i = test_bit-bitwise (bne_self_eq-false false) x y i
 
 pub zero-xor : (x : ℕ) → 0 ^^^ x ≡ x
-zero-xor x = eq_of_test_bit-eq λ i. rw (test_bit-xor, zero-test_bit, Bool.false-bne)
+zero-xor x = eq_of_test_bit-eq λ i. rw (test_bit-xor, zero-test_bit, Bol.false-bne)
 
 pub xor-zero : (x : ℕ) → x ^^^ 0 ≡ x
-xor-zero x = eq_of_test_bit-eq λ i. rw (test_bit-xor, zero-test_bit, Bool.bne-false)
+xor-zero x = eq_of_test_bit-eq λ i. rw (test_bit-xor, zero-test_bit, Bol.bne-false)
 
 pub xor_self : (x : ℕ) → x ^^^ x ≡ 0
 xor_self x = eq_of_test_bit-eq λ i. rw (test_bit-xor, zero-test_bit, bne_self_eq-false)
 
 pub xor_comm : (x y : ℕ) → x ^^^ y ≡ y ^^^ x
-xor_comm x y = eq_of_test_bit-eq λ i. rw (test_bit-xor, test_bit-xor, Bool.xor_comm (test_bit x i))
+xor_comm x y = eq_of_test_bit-eq λ i. rw (test_bit-xor, test_bit-xor, Bol.xor_comm (test_bit x i))
 
 pub xor_assoc : (x y z : ℕ) → x ^^^ y ^^^ z ≡ x ^^^ (y ^^^ z)
 xor_assoc x y z =
     eq_of_test_bit-eq
-      λ i. rw (test_bit-xor, test_bit-xor, test_bit-xor, test_bit-xor, Bool.bne_assoc)
+      λ i. rw (test_bit-xor, test_bit-xor, test_bit-xor, test_bit-xor, Bol.bne_assoc)
 
 instance pub associative_hxor : Std.Associative λ (x₁ x₂ : ℕ). x₁ ^^^ x₂
 associative_hxor = Std.Associative.intro xor_assoc
@@ -849,11 +849,11 @@ xor-lt-two-pow left right = search bitwise-lt-two-pow
 
 pub and-xor_distrib_right : {a b c : ℕ} → (a ^^^ b) &&& c ≡ a &&& c ^^^ b &&& c
 and-xor_distrib_right =
-    eq_of_test_bit-eq λ i. simp (test_bit-xor, test_bit-and, Bool.and-xor_distrib_right) refl
+    eq_of_test_bit-eq λ i. simp (test_bit-xor, test_bit-and, Bol.and-xor_distrib_right) refl
 
 pub and-xor_distrib_left : {a b c : ℕ} → a &&& (b ^^^ c) ≡ a &&& b ^^^ a &&& c
 and-xor_distrib_left =
-    eq_of_test_bit-eq λ i. simp (test_bit-xor, test_bit-and, Bool.and-xor_distrib_left) refl
+    eq_of_test_bit-eq λ i. simp (test_bit-xor, test_bit-and, Bol.and-xor_distrib_left) refl
 
 pub xor-mod-two-eq-one : {a b : ℕ} → (a ^^^ b) % 2 ≡ 1 ↔ ¬ (a % 2 ≡ 1 ↔ b % 2 ≡ 1)
 xor-mod-two-eq-one {a} {b} = simp mod-two-eq-one_iff_test_bit-zero (
@@ -920,7 +920,7 @@ test_bit-two-pow-mul {i} {a} {j} =
     test_bit-two-pow-mul-add a {i = i} (two-pow-pos i) j
     ∙ or_elim (lt-or-ge j i)
         (λ p. rw (ite-eq_left p, zero-test_bit, decide-eq-false (not-le_of_lt p)))
-        λ p. rw (ite-eq_right (not-lt_of_le (ge_iff_le.0 p)), decide-eq-true p, Bool.true-and)
+        λ p. rw (ite-eq_right (not-lt_of_le (ge_iff_le.0 p)), decide-eq-true p, Bol.true-and)
 
 pub test_bit-mul-two-pow :
     (x j i : ℕ) → test_bit (x * 2 ^ i) j ≡ decide (i ≤ᵖ j) && test_bit x (j - i)
@@ -931,11 +931,11 @@ two-pow-add-eq-or_of_lt {i} b_lt a = eq_of_test_bit-eq λ j.
     rw (test_bit-two-pow-mul-add a b_lt, test_bit-or, test_bit-two-pow-mul)
       (or_elim (lt-or-ge j i)
         (λ h.
-          rw (ite-eq_left h, Bool.of_not-eq-true λ e. not-le_of_lt h (of_decide-eq-true e)) refl)
+          rw (ite-eq_left h, Bol.of_not-eq-true λ e. not-le_of_lt h (of_decide-eq-true e)) refl)
         λ h.
           rw (ite-eq_right (not-lt_of_le h), decide-eq-true h,
               test_bit-lt-two-pow (lt_of_lt_of_le b_lt (pow-le-pow_right zero-lt-two h)),
-              Bool.or-false)
+              Bol.or-false)
             refl)
 
 pub or-two-pow-eq-add_of_lt : {a n : ℕ} (h : a < 2 ^ n) → a ||| 2 ^ n ≡ a + 2 ^ n
@@ -959,7 +959,7 @@ shift_left-mod-two-eq-one {i = suc k} =
       (rw test_bit-shift_left (λ h. absurd (cc h), λ h. absurd (omega (nat_arith, h.0))))
 
 pub bitwise-mul-two-pow :
-    {f : Bool → Bool → Bool} {x y n : ℕ} (of_false_false : f false false ≡ false)
+    {f : Bol → Bol → Bol} {x y n : ℕ} (of_false_false : f false false ≡ false)
     → bitwise f x y * 2 ^ n ≡ bitwise f (x * 2 ^ n) (y * 2 ^ n)
 bitwise-mul-two-pow {f} {x} {y} {n} of_false_false = eq_of_test_bit-eq λ k.
     rw (test_bit-mul-two-pow (bitwise f x y) k n, test_bit-bitwise of_false_false x y (k - n),
@@ -967,12 +967,12 @@ bitwise-mul-two-pow {f} {x} {y} {n} of_false_false = eq_of_test_bit-eq λ k.
         test_bit-mul-two-pow y k n)
       (g _)
   where
-    g : {u v : Bool} (b : Bool) → b && f u v ≡ f (b && u) (b && v)
+    g : {u v : Bol} (b : Bol) → b && f u v ≡ f (b && u) (b && v)
     g false = sym of_false_false
     g true = refl
 
 pub shift_left-bitwise_distrib :
-    {f : Bool → Bool → Bool} {i a b : ℕ} (of_false_false : f false false ≡ false)
+    {f : Bol → Bol → Bol} {i a b : ℕ} (of_false_false : f false false ≡ false)
     → bitwise f a b <<< i ≡ bitwise f (a <<< i) (b <<< i)
 shift_left-bitwise_distrib {a} {b} of_false_false =
     rw (shift_left-eq, shift_left-eq a, shift_left-eq b) (bitwise-mul-two-pow of_false_false)
@@ -993,7 +993,7 @@ pub decide-shift_right-mod-two-eq-one : {x i : ℕ} → decide (x >>> i % 2 ≡�
 decide-shift_right-mod-two-eq-one = simp (one-and-eq-mod-two, mod-two-bne-zero)
 
 pub shift_right-bitwise_distrib :
-    {f : Bool → Bool → Bool} {i a b : ℕ} (of_false_false : f false false ≡ false)
+    {f : Bol → Bol → Bol} {i a b : ℕ} (of_false_false : f false false ≡ false)
     → bitwise f a b >>> i ≡ bitwise f (a >>> i) (b >>> i)
 shift_right-bitwise_distrib {a} {b} of_false_false =
     rw (shift_right-eq-div-pow, shift_right-eq-div-pow a, shift_right-eq-div-pow b)
@@ -1060,21 +1060,21 @@ le_of_test_bit {n} {m} h =
 
 pub and-le_left : {n m : ℕ} → n &&& m ≤ n
 and-le_left =
-    grind (nat_arith, le_of_test_bit, test_bit-and, Bool.and-eq-true, and_imp, implies_congr)
+    grind (nat_arith, le_of_test_bit, test_bit-and, Bol.and-eq-true, and_imp, implies_congr)
 
 pub and-le_right : {n m : ℕ} → n &&& m ≤ m
 and-le_right =
     grind
-      (nat_arith, le_of_test_bit, test_bit-and, Bool.and-eq-true, and_imp, implies_congr, imp_self)
+      (nat_arith, le_of_test_bit, test_bit-and, Bol.and-eq-true, and_imp, implies_congr, imp_self)
 
 pub left_le-or : {n m : ℕ} → n ≤ n ||| m
 left_le-or =
     grind
-      (nat_arith, test_bit-or, imp_or_left_iff_true, le_of_test_bit, Bool.or-eq-true, implies_congr)
+      (nat_arith, test_bit-or, imp_or_left_iff_true, le_of_test_bit, Bol.or-eq-true, implies_congr)
 
 pub right_le-or : {n m : ℕ} → m ≤ n ||| m
 right_le-or =
-    grind (nat_arith, test_bit-or, le_of_test_bit, imp_or_right_iff_true, Bool.or-eq-true,
+    grind (nat_arith, test_bit-or, le_of_test_bit, imp_or_right_iff_true, Bol.or-eq-true,
       implies_congr)
 
 -- ── rulesets

@@ -9,7 +9,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.mir.specs.Bodies use arms_with, body_of, statement_of
 from Rattle.mir.specs.Meaning use operand_of, ty_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use lists_reads, written_parts
 from Rattle.mir_optimizer.specs.Lemmas.Promote.Arms use arm_is_tame, holds_in_arm
 from Rattle.mir_optimizer.specs.Lemmas.Promote.Checking use
@@ -28,14 +28,14 @@ from Rattle.mir_optimizer.specs.Types.Promoting.PassesPromoteCheckSwitch use Swi
 from Rattle.mir_optimizer.types use passes-promote-check-Frame as Frame-variants
 from Rattle.stack.types use step-Step as Step
 use RattleLanguage.Syntax
-from RattleLemmas.Proofs.Rules use common_steps
+from RattleLemmas.Profs.Rules use common_steps
 from RattleMirOptimizer.Promote.Parts use arm_for
 from RattlePlans.Checks use
     Checks, UseIsSafe, checked_again, checked_block, checked_cond, checked_end, checked_jump,
-    checked_leaf, checked_loop, checked_storage, mentioned, scope_in, tag_read
+    checked_leaf, checked_lop, checked_storage, mentioned, scope_in, tag_read
 from RattlePlans.Plan use in_parent, in_scope, seen_inside, seen_whole
-from native.Bool use eqb
-from std.Bool use false, true
+from native.Bol use eqb
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, none as None, some-injective
@@ -100,7 +100,7 @@ passes-promote-check-check_accesses-returns-clause-checks known = elim known.mat
 pub passes-promote-check-check_all_kept-check_kept-requires :
     goal.passes-promote-check-check_all_kept-check_kept-requires-goal
 passes-promote-check-check_all_kept-check_kept-requires known = known.requires known.item.result (
-    any_at (eqb known.item.result) known.args.locals.now known.loop-index.index
+    any_at (eqb known.item.result) known.args.locals.now known.lop-index.index
       known.item.ensures.value grind_qf)
 
 pub passes-promote-check-check_clearing-returns-clause-checks :
@@ -150,13 +150,13 @@ passes-promote-check-check_inside-returns known = elim known.match-statement.bra
                 λ _ _ inner later. (None, rw way.in-Block.is (checked_block inner), later)),
             refl))
   | inr (inl way) ↦
-      let (depth, tame) = rw way.in-Loop.is at known.requires.tame in
-      let (_, names) = rw way.in-Loop.is at known.requires.around.names in
-      let lasts = rw way.in-Loop.is at way.lasting-known.ensures.value in
+      let (depth, tame) = rw way.in-Lop.is at known.requires.tame in
+      let (_, names) = rw way.in-Lop.is at known.requires.around.names in
+      let lasts = rw way.in-Lop.is at way.lasting-known.ensures.value in
       bridge.but known.args.scope.new (
         simp (way.end-scope, way.value-is)
-          (rw (way.whole.ensures.value, way.clone-in-Loop.ensures.value)
-              (calls known.args.plan.now known.args.scope.old way.in-Loop.field-0
+          (rw (way.whole.ensures.value, way.clone-in-Lop.ensures.value)
+              (calls known.args.plan.now known.args.scope.old way.in-Lop.field-0
                 way.lasting-known.result (Frame-variants.Inner known.args.around)
                 (CheckedFrom known.args.plan.now known.args.scope.old known.args.around
                   known.args.previous)
@@ -164,8 +164,8 @@ passes-promote-check-check_inside-returns known = elim known.match-statement.bra
                   known.requires.around.known id variant (lasts.0 id variant found))
                 (names, (suc depth, tame)) known.requires.around
                 λ _ _ inner later. (None,
-                  rw way.in-Loop.is (
-                    checked_loop {fewer = tests_of way.lasting-known.result} lasts.0 lasts.1 inner),
+                  rw way.in-Lop.is (
+                    checked_lop {fewer = tests_of way.lasting-known.result} lasts.0 lasts.1 inner),
                   later)),
             refl))
   | inr (inr (inl way)) ↦
@@ -173,7 +173,7 @@ passes-promote-check-check_inside-returns known = elim known.match-statement.bra
       let (_, names) = rw way.in-WithStorage.is at known.requires.around.names in
       let lasts = way.after_begin.ensures.value (ty_of way.in-WithStorage.field-1) in
       let entered : scope_in (plan_of known.args.plan.now) way.in-WithStorage.field-0
-            ((plan_of known.args.plan.now).root way.in-WithStorage.field-0) known.args.scope.old
+            ((plan_of known.args.plan.now).rot way.in-WithStorage.field-0) known.args.scope.old
           ≡ known.args.scope.new =
         grind_qf only way.enter-has_entered.ensures.enters in
       rw way.value-is (
@@ -260,16 +260,16 @@ pub passes-promote-check-check_leaves-returns-then-ends_body :
 passes-promote-check-check_leaves-returns-then-ends_body known = bridge.but known.args.locals.new (
     simp (known.end-locals, known.end-scope)
       (((simp (known.end-locals, known.end-scope) at
-            (bridge.beside known.args.locals.new known.loop-rest.invariant.scope)).0,
+            (bridge.beside known.args.locals.new known.lop-rest.invariant.scope)).0,
           ((simp (known.end-locals, known.end-scope) at
-              (bridge.beside known.args.locals.new known.loop-rest.invariant.checks)).0)
+              (bridge.beside known.args.locals.new known.lop-rest.invariant.checks)).0)
             false
             (rw (rw known.in-Some.is at known.next.ensures.value.lower) (
               checked_jump (statement_of known.in-Some.field-0) _
                 (rw known.if-ends_body.is at known.ends_body.ensures.value)
                 (rw
                   ((simp (known.end-locals, known.end-scope) at
-                    (bridge.beside known.args.locals.new known.loop-rest.invariant.scope)).0)
+                    (bridge.beside known.args.locals.new known.lop-rest.invariant.scope)).0)
                   at (rw known.in_ok-tag.is at known.check_accesses-tag.ensures).checks).0))),
         refl))
 
@@ -279,15 +279,15 @@ passes-promote-check-check_leaves-returns-then-holds_bodies known =
     let around : Around = record {
       statement = known.in-Some.field-0;
       tag = known.in_ok-tag.field-0;
-      known = known.loop-rest.rest-known;
+      known = known.lop-rest.rest-known;
       later = known.borrow-next.new;
     } in
     let safe =
       rw
         ((simp known.end-locals at
-          (bridge.beside known.args.locals.new known.loop-rest.invariant.scope)).0)
+          (bridge.beside known.args.locals.new known.lop-rest.invariant.scope)).0)
         at (rw known.in_ok-tag.is at known.check_accesses-tag.ensures).checks in
-    let previous = known.loop-rest.rest-previous in
+    let previous = known.lop-rest.rest-previous in
     bridge.but known.args.locals.new (
       simp known.end-locals
         (ends_in_so known.args.plan.now known.args.scope.old known.args.scope.new
@@ -296,48 +296,48 @@ passes-promote-check-check_leaves-returns-then-holds_bodies known =
             known.check_inside.result
             (rw
               ((simp known.end-locals at
-                (bridge.beside known.args.locals.new known.loop-rest.invariant.scope)).0)
+                (bridge.beside known.args.locals.new known.lop-rest.invariant.scope)).0)
               at known.check_inside.ensures.value)
             λ flag it.
               ((simp known.end-locals at
-                  (bridge.beside known.args.locals.new known.loop-rest.invariant.checks)).0)
+                  (bridge.beside known.args.locals.new known.lop-rest.invariant.checks)).0)
                 flag
                 (rw (rw known.in-Some.is at known.next.ensures.value.lower) (
                   checked_from known.args.plan.now known.args.scope.old around previous flag safe
                     it)),
           refl))
 
-pub passes-promote-check-check_leaves-loop-rest-preserved :
-    goal.passes-promote-check-check_leaves-loop-rest-preserved-goal
-passes-promote-check-check_leaves-loop-rest-preserved known =
+pub passes-promote-check-check_leaves-lop-rest-preserved :
+    goal.passes-promote-check-check_leaves-lop-rest-preserved-goal
+passes-promote-check-check_leaves-lop-rest-preserved known =
     let (names, (depth, tame)) =
       rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        known.loop-rest.invariant.ready.body in
+        known.lop-rest.invariant.ready.body in
     let around : Around = record {
       statement = known.in-Some.field-0;
       tag = known.in_ok-tag.field-0;
-      known = known.loop-rest.rest-known;
+      known = known.lop-rest.rest-known;
       later = known.borrow-next.new;
     } in
     let safe =
-      rw known.loop-rest.invariant.scope at
+      rw known.lop-rest.invariant.scope at
         (rw known.in_ok-tag.is at known.check_accesses-tag.ensures).checks in
-    let previous = known.loop-rest.rest-previous in
+    let previous = known.lop-rest.rest-previous in
     let leaf = statement_of known.in-Some.field-0 in
     let simple =
       leaf_is_simple leaf depth
         ((rw known.if-holds_bodies.is at known.holds_bodies.ensures).kind depth tame.0)
         (rw known.if-ends_body.is at known.ends_body.ensures.value) in
     record {
-      scope = known.loop-rest.invariant.scope;
+      scope = known.lop-rest.invariant.scope;
       ready = record {
         known = λ id variant found.
-            known.loop-rest.invariant.ready.known id variant
+            known.lop-rest.invariant.ready.known id variant
               (known.lasting-known.ensures.value.0 id variant found);
         previous = (rw known.in_ok-tag.is at known.check_accesses-tag.ensures).tag;
         body = (names.2, (depth, tame.1));
       };
-      checks = λ flag rest. known.loop-rest.invariant.checks flag (
+      checks = λ flag rest. known.lop-rest.invariant.checks flag (
           rw (rw known.in-Some.is at known.next.ensures.value.lower) (
             checked_from known.args.plan.now known.args.scope.old around previous flag safe (None,
               checked_leaf leaf simple, (known.lasting-known.result,
@@ -348,9 +348,9 @@ pub passes-promote-check-check_leaves-returns : goal.passes-promote-check-check_
 passes-promote-check-check_leaves-returns known = bridge.but known.args.locals.new (
     simp (known.end-locals, known.end-scope)
       (((simp (known.end-locals, known.end-scope) at
-            (bridge.beside known.args.locals.new known.loop-rest.invariant.scope)).0,
+            (bridge.beside known.args.locals.new known.lop-rest.invariant.scope)).0,
           ((simp (known.end-locals, known.end-scope) at
-              (bridge.beside known.args.locals.new known.loop-rest.invariant.checks)).0)
+              (bridge.beside known.args.locals.new known.lop-rest.invariant.checks)).0)
             true (rw (rw known.in-None.is at known.next.ensures.value.lower).0 checked_end)),
         refl))
 

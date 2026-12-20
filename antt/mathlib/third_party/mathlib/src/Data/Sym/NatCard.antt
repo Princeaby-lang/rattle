@@ -38,18 +38,18 @@ mod ENat where
   unfoldable pub from mathlib.SetTheory.Cardinal.Finite.ENat use card
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatLemmas use add_right_cancel_iff
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      multichoose, multichoose-eq, multichoose-zero-succ, multichoose-zero_right
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      multichose, multichose-eq, multichose-zero-succ, multichose-zero_right
   pub from mathlib.SetTheory.Cardinal.Finite.Nat use
       card-eq-Fintype-card, card-eq-zero_of_Infinite, card_congr
-  unfoldable pub from mathlib.Data.Nat.Choose.Basic.Nat use choose
+  unfoldable pub from mathlib.Data.Nat.Chose.Basic.Nat use chose
   unfoldable pub from mathlib.SetTheory.Cardinal.Finite.Nat use card
 mod Set where
   unfoldable pub from mathlib.Data.Set.Card.Set use encard, ncard
   unfoldable pub from mathlib.Data.Set.Defs.Set use Unwrapᵖ
 pub mod Sym where
   pub from mathlib.Data.Sym.Basic.Sym use replicate, replicate_right_Injective
-  pub from mathlib.Data.Sym.Card.Sym use card-Sym-eq-multichoose
+  pub from mathlib.Data.Sym.Card.Sym use card-Sym-eq-multichose
 
 pub mod Sym2 where
   pub from mathlib.Data.Sym.Card.Sym2 use card, card-Subtype-not-diag
@@ -65,27 +65,27 @@ pub mod Sym where
       (α : Type ℓ) ⦃cα : Coded α⦄ ⦃infα : Infinite α⦄ {k : ℕ} ⦃nzk : NeZero k⦄ → Infinite (Sym α k)
   infinite α {k} = Infinite.of_Injective (replicate k) (replicate_right_Injective (NeZero.ne k))
 
-  -- A version of `Sym.card-Sym-eq-multichoose` that does not need finiteness.
-  pub nat_card-Sym-eq-multichoose {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ (k : ℕ) → Nat.card (Sym α k) ≡ Nat.multichoose (Nat.card α) k
-  nat_card-Sym-eq-multichoose α k =
+  -- A version of `Sym.card-Sym-eq-multichose` that does not need finiteness.
+  pub nat_card-Sym-eq-multichose {ℓ} :
+      (α : Type ℓ) ⦃cα : Coded α⦄ (k : ℕ) → Nat.card (Sym α k) ≡ Nat.multichose (Nat.card α) k
+  nat_card-Sym-eq-multichose α k =
       or_elim (Finite.or-Infinite α)
         (λ h. nonempty_elim (Nonempty.fintype α ⦃finα = h⦄) λ f.
           let instance i = f in
           let instance c = classical_eq {α = α} in
-          rw (Nat.card-eq-Fintype-card, Nat.card-eq-Fintype-card) (card-Sym-eq-multichoose α k))
+          rw (Nat.card-eq-Fintype-card, Nat.card-eq-Fintype-card) (card-Sym-eq-multichose α k))
         (g k)
     where
-      g : (n : ℕ) → Infinite α → Nat.card (Sym α n) ≡ Nat.multichoose (Nat.card α) n
-      g zero _ = rw (Nat.card-eq-Fintype-card, Fintype.card-Unique, Nat.multichoose-zero_right)
+      g : (n : ℕ) → Infinite α → Nat.card (Sym α n) ≡ Nat.multichose (Nat.card α) n
+      g zero _ = rw (Nat.card-eq-Fintype-card, Fintype.card-Unique, Nat.multichose-zero_right)
       g (suc n) h =
           let instance j = h in
-          rw (Nat.card-eq-zero_of_Infinite, Nat.card-eq-zero_of_Infinite, Nat.multichoose-zero-succ)
+          rw (Nat.card-eq-zero_of_Infinite, Nat.card-eq-zero_of_Infinite, Nat.multichose-zero-succ)
 
-  -- A version of `Sym.card-Sym-eq-choose` that does not need finiteness.
-  pub nat_card-Sym-eq-choose {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ (k : ℕ) → Nat.card (Sym α k) ≡ Nat.choose (Nat.card α + k - 1) k
-  nat_card-Sym-eq-choose α k = rw (nat_card-Sym-eq-multichoose, Nat.multichoose-eq)
+  -- A version of `Sym.card-Sym-eq-chose` that does not need finiteness.
+  pub nat_card-Sym-eq-chose {ℓ} :
+      (α : Type ℓ) ⦃cα : Coded α⦄ (k : ℕ) → Nat.card (Sym α k) ≡ Nat.chose (Nat.card α + k - 1) k
+  nat_card-Sym-eq-chose α k = rw (nat_card-Sym-eq-multichose, Nat.multichose-eq)
 
 pub from Sym use infinite as Sym-infinite
 
@@ -130,8 +130,8 @@ pub mod Sym2 where
   nat_card-Subtype-diag α = Nat.card_congr diag_elem_equiv
 
   pub nat_card-Subtype-not-diag {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄
-      → Nat.card (Subtype λ (a : Sym2 α). ¬ᵖ IsDiagᵖ a) ≡ Nat.choose (Nat.card α) 2
-  unfolding Nat.choose
+      → Nat.card (Subtype λ (a : Sym2 α). ¬ᵖ IsDiagᵖ a) ≡ Nat.chose (Nat.card α) 2
+  unfolding Nat.chose
   nat_card-Subtype-not-diag α =
       let instance d = classical_eq {α = α} in
       or_elim (Finite.or-Infinite α)
@@ -149,14 +149,14 @@ pub mod Sym2 where
   ncard-diag_set α = nat_card-Subtype-diag α
 
   pub ncard-diag_set-compl {ℓ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ → Set.ncard ((diag_set {α = α}) ᶜ) ≡ Nat.choose (Nat.card α) 2
+      (α : Type ℓ) ⦃cα : Coded α⦄ → Set.ncard ((diag_set {α = α}) ᶜ) ≡ Nat.chose (Nat.card α) 2
   unfolding Cardinal.to_nat DFunLike.coe ENat.card ENat.to_nat_hom MonoidWithZeroHom.comp Nat.card
       RingHomClass.to_ring_hom Set.Unwrapᵖ Set.encard Set.ncard diag_set ◌∈ᵖ◌
   ncard-diag_set-compl α = nat_card-Subtype-not-diag α
 
   -- Type **stars and bars** for the case `n ≡ 2`.
-  pub nat_card {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ → Nat.card (Sym2 α) ≡ Nat.choose (Nat.card α + 1) 2
-  unfolding Nat.choose
+  pub nat_card {ℓ} : (α : Type ℓ) ⦃cα : Coded α⦄ → Nat.card (Sym2 α) ≡ Nat.chose (Nat.card α + 1) 2
+  unfolding Nat.chose
   nat_card α =
       or_elim (Finite.or-Infinite α)
         (λ h.

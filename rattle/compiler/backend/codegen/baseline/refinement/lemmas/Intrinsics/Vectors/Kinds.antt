@@ -12,15 +12,15 @@ from RattleIeee.Float use Float
 from RattleIntegers.Integer use eqb_ℤ, pos, ℤ, ◌/ℤ◌
 from RattleLanguage.Floats use FloatTy, as_float, common_type, float_result, float_value
 from RattleLanguage.Operators use
-    binary_value, bool_binary, comparison, float_binary, int_binary, int_result, is_shift, quotient,
+    binary_value, bol_binary, comparison, float_binary, int_binary, int_result, is_shift, quotient,
     shift
 from RattleLanguage.Options use bind
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use BinaryOp, IntTy, Mode, any_nan, strict, u64, wrapping
-from RattleLanguage.Value use Value, bool, eqb_IntTy, float, int, maybe_nan, ptr
+from RattleLanguage.Value use Value, bol, eqb_IntTy, float, int, maybe_nan, ptr
 from RattleLists.Cases use same_some
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.Option use none, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -36,7 +36,7 @@ mod _ (ty : IntTy) (result : Value) where
   of_quotient : (mode : Mode) (a b : ℤ) → quotient mode ty a b ≡ some result → IsInt ty result
   of_quotient mode a b = by_zero (eqb_ℤ b (pos 0))
     where
-      by_zero : (is_zero : Bool)
+      by_zero : (is_zero : Bol)
           → cond is_zero none (int_result mode ty (a /ℤ b)) ≡ some result
           → IsInt ty result
       by_zero true never = absurd (cc only never)
@@ -94,7 +94,7 @@ int_result_type _ _ _ _ _ _ never = absurd (cc only never)
 float_kind : (ty : FloatTy) (x : Float) → scalar_of (float_value ty x) ≡ some (a_float ty.format)
 float_kind ty x = by_nan ty.is_maybe_nan
   where
-    by_nan : (is_maybe_nan : Bool)
+    by_nan : (is_maybe_nan : Bol)
         → scalar_of (float_value (record ty { is_maybe_nan = is_maybe_nan }) x)
           ≡ some (a_float ty.format)
     by_nan true = refl
@@ -159,8 +159,8 @@ result_kind operator (int ty a) (int other b) result kind keeps has_kind found =
       of_ints ty result operator a b (rw (← is_kind) at keeps)
         (cond_found (is_shift operator || eqb_IntTy ty other) _ found).1 in
     rw (← same, ← is_kind) (int_is_scalar ty n is_sized)
-result_kind operator (bool a) (bool b) _ _ _ has_kind found =
-    let (_, _, same) = bind_found (bool_binary operator a b) _ found in
+result_kind operator (bol a) (bol b) _ _ _ has_kind found =
+    let (_, _, same) = bind_found (bol_binary operator a b) _ found in
     ap scalar_of (sym (same_some same)) ∙ has_kind
 result_kind operator (ptr a) (ptr b) result _ keeps has_kind found =
     absurd (no_comparison operator (rw (← (same_some has_kind)) at keeps) found)

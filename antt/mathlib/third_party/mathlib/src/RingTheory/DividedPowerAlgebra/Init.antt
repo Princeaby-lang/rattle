@@ -150,7 +150,7 @@ mod Finsupp where
 
 mod Multiset where
   pub from mathlib.Data.Multiset.Count.Multiset use count
-  pub from mathlib.Data.Nat.Choose.Multinomial.Multiset use multinomial, multinomial-nsmul-singleton
+  pub from mathlib.Data.Nat.Chose.Multinomial.Multiset use multinomial, multinomial-nsmul-singleton
   unfoldable pub from mathlib.Algebra.BigOperators.Group.Multiset.Defs.Multiset use prod, sum
   unfoldable pub from mathlib.Data.Multiset.Defs.Multiset use of_list
   unfoldable pub from mathlib.Data.Multiset.MapFold.Multiset use foldr, map
@@ -166,9 +166,9 @@ mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use eq-zero-or-pos
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-one
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use choose, choose-succ_self_right
-  pub from mathlib.Data.Nat.Choose.Multinomial.Nat use multinomial-empty, multinomial-insert
-  unfoldable pub from mathlib.Data.Nat.Choose.Multinomial.Nat use multinomial
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use chose, chose-succ_self_right
+  pub from mathlib.Data.Nat.Chose.Multinomial.Nat use multinomial-empty, multinomial-insert
+  unfoldable pub from mathlib.Data.Nat.Chose.Multinomial.Nat use multinomial
   unfoldable pub from mathlib.Data.Nat.Factorial.Basic.Nat use factorial
 
 mod Prf where
@@ -209,7 +209,7 @@ mod Surjective where
   pub from mathlib.Core.Data.Function.Surjective use «unfold»
   pub from mathlib.Logic.Function.Basic.Surjective use Injective-comp_right
 
-mod Root where
+mod Rot where
   pub mod LinearMap where
     pub from mathlib.Algebra.Module.LinearMap.Defs.LinearMap use
         map-smulₛₗ, map-smul, restrict_scalars, ext, id
@@ -226,7 +226,7 @@ pub mod DividedPowerAlgebra where
       mulᴰ : (m n : ℕ) (a : M)
           → Relᴰ R M
               (MvPolynomial.X (m, a) * MvPolynomial.X (n, a))
-              (Nat.choose (m + n) m • MvPolynomial.X (m + n, a))
+              (Nat.chose (m + n) m • MvPolynomial.X (m + n, a))
       addᴰ : (n : ℕ) (a b : M)
           → Relᴰ R M
               (MvPolynomial.X (n, a + b))
@@ -280,7 +280,7 @@ pub mod DividedPowerAlgebra where
       pub mul : {m n : ℕ} {a : M}
           → Rel R M
               (MvPolynomial.X (m, a) * MvPolynomial.X (n, a))
-              (Nat.choose (m + n) m • MvPolynomial.X (m + n, a))
+              (Nat.chose (m + n) m • MvPolynomial.X (m + n, a))
       unfolding Relᵖ
       mul {m} {n} {a} = prf (mulᴰ m n a)
 
@@ -303,7 +303,7 @@ pub mod DividedPowerAlgebra where
         (mul : (m n : ℕ) (a : M)
           → motive
               (MvPolynomial.X (m, a) * MvPolynomial.X (n, a))
-              (Nat.choose (m + n) m • MvPolynomial.X (m + n, a))
+              (Nat.chose (m + n) m • MvPolynomial.X (m + n, a))
               Rel.mul)
         (add : (n : ℕ) (a b : M)
           → motive
@@ -419,7 +419,7 @@ pub mod DividedPowerAlgebra where
     pub dp_null_of_ne-zero : {n : ℕ} (hn : n ≢ 0) → dp R {M = M} n 𝟘 ≡ 𝟘
     dp_null_of_ne-zero hn = rw (dp_null, ite-eq_right λ h. hn (out_eq h))
 
-    pub dp-mul : {n p : ℕ} {m : M} → dp R n m * dp R p m ≡ Nat.choose (n + p) n • dp R (n + p) m
+    pub dp-mul : {n p : ℕ} {m : M} → dp R n m * dp R p m ≡ Nat.chose (n + p) n • dp R (n + p) m
     unfolding DFunLike.coe dp ring_con Quot.map Quotient Quotient.map' Quotient.map₂ Quotient.mk
         RingCon.Quotient RingCon.smul_aux RingCon.to_quotient ◌≤ᵖ◌
     dp-mul =
@@ -487,7 +487,7 @@ pub mod DividedPowerAlgebra where
               ∙ ap₂ ◌*◌
                   (sym (Nat.cast-mul _ _)
                     ∙ ap ℕ↑ (
-                        mul_comm (Nat.multinomial s n) (Nat.choose (n a + ∑∈ s n) (n a))
+                        mul_comm (Nat.multinomial s n) (Nat.chose (n a + ∑∈ s n) (n a))
                         ∙ sym (Nat.multinomial-insert hi n)))
                   (ap (λ k. dp R k m) (sym (Finset.sum-insert hi)))))
             s)
@@ -503,7 +503,7 @@ pub mod DividedPowerAlgebra where
         refl
   nat_factorial-mul-dp-eq {R} {M} (suc n) x =
       rw (pow-succ (dp R 1 x) n, ← nat_factorial-mul-dp-eq n x,
-          mul_assoc {G = DividedPowerAlgebra R M} _, dp-mul, Nat.choose-succ_self_right n,
+          mul_assoc {G = DividedPowerAlgebra R M} _, dp-mul, Nat.chose-succ_self_right n,
           nsmul-eq-mul {α = DividedPowerAlgebra R M} _, ← mul_assoc {G = DividedPowerAlgebra R M} _,
           ← Nat.cast-mul {α = DividedPowerAlgebra R M} _, mul_comm (n !) (n + 1))
         refl
@@ -591,7 +591,7 @@ pub mod DividedPowerAlgebra where
                 ∙ sym (mul_assoc _ _ _)
                 ∙ ap (◌* Finsupp.prod (Finsupp.erase i n) λ j l. dp R l (v j)) dp-mul
                 ∙ smul-mul_assoc {α = ℕ} _ _ _
-                ∙ ap (Nat.choose (k + ⟦ n ⟧ i) k •◌) (sym (rng i k n))))
+                ∙ ap (Nat.chose (k + ⟦ n ⟧ i) k •◌) (sym (rng i k n))))
               (Submodule.smul_of_tower_mem {S = ℕ} _ _
                 (Submodule.mem-span_of_mem (Set.mem-range.1 (∣ (Finsupp.single i k + n, refl) ∣₁))))
 
@@ -681,7 +681,7 @@ pub mod DividedPowerAlgebra where
         {A : Type μ} ⦃cA : Coded A⦄ ⦃sA : CommSemiring A⦄ ⦃algRA : Algebra R A⦄ {f : ℕ × M → A}
         (hf_zero : (m : M) → f (0, m) ≡ 𝟙)
         (hf_smul : (n : ℕ) (r : R) (m : M) → f (n, r • m) ≡ r ^ n • f (n, m))
-        (hf_mul : (n p : ℕ) (m : M) → f (n, m) * f (p, m) ≡ Nat.choose (n + p) n • f (n + p, m))
+        (hf_mul : (n p : ℕ) (m : M) → f (n, m) * f (p, m) ≡ Nat.chose (n + p) n • f (n + p, m))
         (hf_add : (n : ℕ) (u v : M)
           → f (n, u + v) ≡ ∑∈ (antidiagonal n) λ x. f (x.0, u) * f (x.1, v))
         (p q : MvPolynomial (ℕ × M) R) (h : Rel R M p q)
@@ -700,10 +700,10 @@ pub mod DividedPowerAlgebra where
                 (map-mul g (MvPolynomial.X {R = R} {σ = ℕ × M} (m, a))
                     (MvPolynomial.X {R = R} {σ = ℕ × M} (n, a)),
                   eX (m, a), eX (n, a), hf_mul m n a,
-                  nsmul-eq-mul (Nat.choose (m + n) m) (f (m + n, a)),
-                  nsmul-eq-mul (Nat.choose (m + n) m)
+                  nsmul-eq-mul (Nat.chose (m + n) m) (f (m + n, a)),
+                  nsmul-eq-mul (Nat.chose (m + n) m)
                     (MvPolynomial.X {R = R} {σ = ℕ × M} (m + n, a)),
-                  map-mul g, map-nat_cast g (Nat.choose (m + n) m), eX (m + n, a))))
+                  map-mul g, map-nat_cast g (Nat.chose (m + n) m), eX (m + n, a))))
             (λ n a b. in_eq (simp (eX, hf_add n a b, map-sum g, map-mul g))) h)
 
     pub ring_con-eq_1 : ring_con R M ≡ ring_con_gen (Relᵖ R M)
@@ -715,7 +715,7 @@ pub mod DividedPowerAlgebra where
       ⦃algRA : Algebra R A⦄ where
     mod _ {f : ℕ × M → A} (hf_zero : (m : M) → f (0, m) ≐ 𝟙)
         (hf_smul : (n : ℕ) (r : R) (m : M) → f (n, r • m) ≐ r ^ n • f (n, m))
-        (hf_mul : (n p : ℕ) (m : M) → f (n, m) * f (p, m) ≐ Nat.choose (n + p) n • f (n + p, m))
+        (hf_mul : (n p : ℕ) (m : M) → f (n, m) * f (p, m) ≐ Nat.chose (n + p) n • f (n + p, m))
         (hf_add : (n : ℕ) (u v : M)
           → f (n, u + v) ≐ ∑∈ (antidiagonal n) λ x. f (x.0, u) * f (x.1, v)) where
       -- The weak universal property of `DividedPowerAlgebra R M`.
@@ -746,7 +746,7 @@ pub mod DividedPowerAlgebra where
           lift' {f = λ nm. hI.dpow nm.0 (⟦ g ⟧ nm.1)}
             (λ m. in_eq (DividedPowers.dpow-zero hI (hg m)))
             (λ _ r m.
-              rw (Root.LinearMap.map-smulₛₗ, RingHom.id_apply,
+              rw (Rot.LinearMap.map-smulₛₗ, RingHom.id_apply,
                   ← algebra_map_smul {R = R} A r (⟦ g ⟧ m), DividedPowers.dpow-mul {A = A} _ (hg m),
                   ← map-pow {G = R} {H = A} {F = R →+* A}, algebra_map_smul A {M = A} _)
                 in_refl)
@@ -805,7 +805,7 @@ pub mod DividedPowerAlgebra where
         dp-zero = DividedPowerAlgebra.dp-zero
 
         pub dp-mul : {m n : ℕ} {a : M}
-            → dp S m (⟦ f ⟧ a) * dp S n (⟦ f ⟧ a) ≡ Nat.choose (m + n) m • dp S (m + n) (⟦ f ⟧ a)
+            → dp S m (⟦ f ⟧ a) * dp S n (⟦ f ⟧ a) ≡ Nat.chose (m + n) m • dp S (m + n) (⟦ f ⟧ a)
         dp-mul = DividedPowerAlgebra.dp-mul
 
         pub dp-add : {n : ℕ} {a b : M}
@@ -819,7 +819,7 @@ pub mod DividedPowerAlgebra where
           ⦃algRS : Algebra R S⦄ ⦃stR : IsScalarTower R S N⦄ {n : ℕ} {r : R} {a : M}
           → dp S n (⟦ f ⟧ (r • a)) ≡ r ^ n • dp S n (⟦ f ⟧ a)
       dp-smul S f {n} {r} {a} =
-          ap (dp S n) (Root.LinearMap.map-smul f r a ∙ Algebra.compatible_smul S r (⟦ f ⟧ a))
+          ap (dp S n) (Rot.LinearMap.map-smul f r a ∙ Algebra.compatible_smul S r (⟦ f ⟧ a))
           ∙ DividedPowerAlgebra.dp-smul
           ∙ ap {A = S} (◌• dp S n (⟦ f ⟧ a)) (sym (map-pow (algebra_map R S) r n))
           ∙ algebra_map_smul S (r ^ n) (dp S n (⟦ f ⟧ a))
@@ -858,8 +858,8 @@ pub mod DividedPowerAlgebra where
       map-embed_apply = map_apply_dp
 
       pub lift-comp-embed :
-          AlgHom.to_linear_map map ∘ₗ embed R M ≡ Root.LinearMap.restrict_scalars R (embed S N) ∘ₗ f
-      lift-comp-embed = Root.LinearMap.ext λ x.
+          AlgHom.to_linear_map map ∘ₗ embed R M ≡ Rot.LinearMap.restrict_scalars R (embed S N) ∘ₗ f
+      lift-comp-embed = Rot.LinearMap.ext λ x.
           unfold AlgHom.to_linear_map DFunLike.coe
             mathlib.Algebra.Module.LinearMap.Defs.LinearMap.restrict_scalars in
           map-embed_apply
@@ -896,7 +896,7 @@ pub mod DividedPowerAlgebra where
               unfold AlgHom.comp DFunLike.coe RingHomClass.to_ring_hom in
                 ap ⟦ map R g ⟧ (map_apply_dp R f) ∙ map_apply_dp R g
 
-      pub map-id : map R Root.LinearMap.id ≡ AlgHom.id R (DividedPowerAlgebra R M)
+      pub map-id : map R Rot.LinearMap.id ≡ AlgHom.id R (DividedPowerAlgebra R M)
       unfolding AlgHom.id DFunLike.coe
       map-id =
           AlgHom-ext_iff.1 λ n m. map_apply_dp R mathlib.Algebra.Module.LinearMap.Defs.LinearMap.id

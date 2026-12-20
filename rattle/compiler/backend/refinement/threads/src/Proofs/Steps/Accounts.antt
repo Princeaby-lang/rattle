@@ -10,20 +10,20 @@ from RattleBehavior.Behavior use Ledger, all_asks, at_most, refusals_in, takes_a
 from RattleBehavior.Budget use
     Resource, RuntimeConfig, asks, bytes_for, mapped_bytes, new_threads, unmappings
 from RattleDenotation.Platform use Event, is_refusal, replied, requested
-from RattleFunction.Proofs.Blocks use by_equality
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_equality
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleMachine.Thread use Thread
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use assigned
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Protocol use
     Reserve, Spare, being_mapped, discarded, is_ahead, left_over, may_advise, no_spare, reserved
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-refusals_of_both : (has_size counts_spawn : ℕ → Bool) (old new : List Event)
+refusals_of_both : (has_size counts_spawn : ℕ → Bol) (old new : List Event)
     → refusals_in has_size counts_spawn (old ++ new)
       ≡ refusals_in has_size counts_spawn old + refusals_in has_size counts_spawn new
 refusals_of_both _ _ [] _ = omega
@@ -31,7 +31,7 @@ refusals_of_both has_size counts_spawn (_ ∷ rest) new =
     omega (refusals_of_both has_size counts_spawn rest new)
 
 pub record Excuses (config : RuntimeConfig) (ledger : Ledger) (events : List Event) : Type 0 where
-  pub maps : (has_size : ℕ → Bool)
+  pub maps : (has_size : ℕ → Bol)
       → refusals_in has_size (λ _. false) events ≤ ledger.refused_maps has_size
   pub both : (most : ℕ)
       → refusals_in (at_most most) (takes_at_most config most) events
@@ -40,7 +40,7 @@ pub record Excuses (config : RuntimeConfig) (ledger : Ledger) (events : List Eve
 mod _ {config : RuntimeConfig} {old : Ledger} {events : List Event}
     (it : Excuses config old events) where
   pub excuses_more : (new : Ledger) (event : Event)
-      → ((has_size : ℕ → Bool)
+      → ((has_size : ℕ → Bol)
           → old.refused_maps has_size + refusals_in has_size (λ _. false) [ event ]
             ≤ new.refused_maps has_size)
       → ((most : ℕ)
@@ -91,11 +91,11 @@ in_arrears id (some _) unmappings = min id 1
 in_arrears _ _ _ = 0
 
 -- A region that waits in a slot has yet to be unmapped.
-abbrev pub owed_for : (kept : ℕ → Bool) → Resource → ℕ
+abbrev pub owed_for : (kept : ℕ → Bol) → Resource → ℕ
 owed_for kept unmappings = cond (kept 0) 1 0 + cond (kept 1) 1 0
 owed_for _ _ = 0
 
-pub owed_once_set : (kept : ℕ → Bool) (index : ℕ) (is_full : Bool)
+pub owed_once_set : (kept : ℕ → Bol) (index : ℕ) (is_full : Bol)
     → index < 2
     → owed_for (assigned kept index is_full) unmappings + cond (kept index) 1 0
       ≡ owed_for kept unmappings + cond is_full 1 0
@@ -114,12 +114,12 @@ advance_is_asked _ _ (some being_mapped) mapped_bytes = omega
 advance_is_asked _ _ (some (reserved _)) mapped_bytes = omega
 advance_is_asked _ _ _ _ = omega
 
-abbrev pub IsAwakeIfAhead : (sleeps : Bool) → Option Spare → Type 0
+abbrev pub IsAwakeIfAhead : (sleeps : Bol) → Option Spare → Type 0
 IsAwakeIfAhead sleeps found =
     (spare : Spare) → found ≡ some spare → is_ahead spare ≡ true → sleeps ≡ false
 
 advance_is_awake :
-    (config : RuntimeConfig) (thread : Thread) (sleeps : Bool) (spare : Option Spare)
+    (config : RuntimeConfig) (thread : Thread) (sleeps : Bol) (spare : Option Spare)
     (resource : Resource)
     → IsAwakeIfAhead sleeps spare
     → in_advance config (some thread) spare resource ≤ cond sleeps 0 (asks config thread resource)
@@ -168,7 +168,7 @@ mod _ (config : RuntimeConfig) where
       in_advance config (get_elem? threads id) (spares id) resource
 
   pub record Balances (ledger : Ledger) (threads : List Thread) (used : Resource → ℕ)
-      (spares : ThreadId → Option Spare) (kept : ℕ → Bool) : Type 0 where
+      (spares : ThreadId → Option Spare) (kept : ℕ → Bol) : Type 0 where
     pub holds : (resource : Resource)
         → ledger.asked resource
             + owed_for kept resource
@@ -180,7 +180,7 @@ mod _ (config : RuntimeConfig) where
     pub has_spawned : (index : ℕ) → kept index ≡ true → 1 < length threads
 
   advances_are_asked :
-      (threads : List Thread) (sleeps : ThreadId → Bool) (spares : ThreadId → Option Spare)
+      (threads : List Thread) (sleeps : ThreadId → Bol) (spares : ThreadId → Option Spare)
       (resource : Resource)
       → ((id : ThreadId) → IsAwakeIfAhead (sleeps id) (spares id))
       → total (length threads) (advances threads spares resource)
@@ -192,9 +192,9 @@ mod _ (config : RuntimeConfig) where
           λ id. awake (suc id))
 
   mod _ {ledger : Ledger} {threads : List Thread} {used : Resource → ℕ}
-      {spares : ThreadId → Option Spare} {kept : ℕ → Bool}
+      {spares : ThreadId → Option Spare} {kept : ℕ → Bol}
       (it : Balances ledger threads used spares kept) where
-    pub asks_no_more : (sleeps : ThreadId → Bool) (resource : Resource)
+    pub asks_no_more : (sleeps : ThreadId → Bol) (resource : Resource)
         → ((id : ThreadId) → IsAwakeIfAhead (sleeps id) (spares id))
         → ledger.asked resource ≤ used resource + all_asks config sleeps threads resource
     asks_no_more sleeps resource awake =
@@ -204,7 +204,7 @@ mod _ (config : RuntimeConfig) where
     pub still_balances :
         (id : ThreadId) (old_thread : Thread) (old_spare new_spare : Option Spare)
         (new_ledger : Ledger) (later_threads : List Thread) (new_used : Resource → ℕ)
-        (new_kept : ℕ → Bool)
+        (new_kept : ℕ → Bol)
         → get_elem? threads id ≡ some old_thread
         → spares id ≡ old_spare
         → length later_threads ≡ length threads

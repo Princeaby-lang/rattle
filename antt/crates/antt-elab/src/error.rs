@@ -15,7 +15,7 @@ pub enum SyntaxErrorKind {
     Layout,
     /// The text is nested deeper than the reading thread's stack can follow: the parser's own
     /// descent, probed against the session's stack budget (`antt_terms::stack`) — the refusal the
-    /// kernel gives a too-deep value, one stage earlier, under the same name. Or the formatter would
+    /// kernel gives a to-deep value, one stage earlier, under the same name. Or the formatter would
     /// indent a line by more than [`crate::fmt::MAX_INDENT`] columns.
     ResourceLimit,
 }
@@ -50,8 +50,8 @@ impl SyntaxError {
     /// The refusal of text nested deeper than a `stack_bytes` stack can read, at `span`. (Out of line: its callers recurse as deep as the text nests.)
     #[cold]
     #[inline(never)]
-    pub fn too_deep(span: Span, stack_bytes: usize) -> SyntaxError {
-        let finding = crate::matter::resource_limit::Finding::TextNestsTooDeepToRead {
+    pub fn to_deep(span: Span, stack_bytes: usize) -> SyntaxError {
+        let finding = crate::matter::resource_limit::Finding::TextNestsToDeepToRead {
             stack_mib: (stack_bytes >> 20) as u64,
         };
         SyntaxError {

@@ -1,8 +1,8 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The library's proofs. No other crate imports this file.
-mod LibraryProof {𝓁} where
+-- The library's profs. No other crate imports this file.
+mod LibraryProf {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from RattleAssertions.Assertion {𝓁} use Resources, ◌⊢◌
 from RattleAssertions.Shares use whole
@@ -34,7 +34,7 @@ from RattleOwnership.Meaning {𝓁} use defining, mean, shared
 from RattleOwnership.Model use Model, left_of, number, right_of
 from RattleOwnership.Name {𝓁} use Name, Subtype, concrete_of, region, sub_fixed
 from RattleOwnership.Place {𝓁} use points
-from RattleOwnership.Proofs.Lifetime use ⊑_static, ⊑_trans
+from RattleOwnership.Profs.Lifetime use ⊑_static, ⊑_trans
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use FieldValues, HasVariants, field_pointer
@@ -47,7 +47,7 @@ from RattleSep.Places.Typing use
 from RattleSep.Statements.Accesses {𝓁} use loading, loading_part
 from RattleSep.Statements.Effects {𝓁} use addressing_part, in_bounds
 from RattleSep.Statements.Known use Known, all_variants, nothing_known
-from RattleSep.Statements.Scalars use bool_of
+from RattleSep.Statements.Scalars use bol_of
 from RattleSep.Statements.Steps {𝓁} use assigning, branching, comparing_table, returning, rewriting
 from RattleSep.Statements.Symbolic use by_witness, is_restricted
 from RattleSep.Typing use field_values
@@ -55,18 +55,18 @@ from RattleSpecs.Bounds {𝓁} use Satisfied
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
 from RattleSpecs.Markers {𝓁} use IsCopy, Markers, MarkersHold
-from RattleSpecs.Proofs.Bounds {𝓁} use meets_provided
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, applied, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.Bounds {𝓁} use meets_provided
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, applied, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Witness {𝓁} use HasPart
 from RattleTypes.Builtin.Owned {𝓁} use place_in
 from RattleTypes.Lifetime use meet_left, meet_right, ⊑_meet
 from RattleTypes.Rules.Ownership {𝓁} use pack, unpack
 from RattleTypes.SameName {𝓁} use same_name
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, not, true
+from std.Bol use Bol, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -153,14 +153,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers) 
               ⨾ points_fields _ _ (the_variant variants 0 refl) (array, tt))
           is_place ← learn [ "array" ] (points_place _ _ _ _)
           let unrestricted : is_restricted everything_known ring ≡ false = λ i.
-              elim (this.has_types 320 _ refl i) as (λ _. Bool) [
+              elim (this.has_types 320 _ refl i) as (λ _. Bol) [
                 | some definition ↦ is_some definition.repr.valid
                 | none ↦ true
               ]
           let are_known = sym (all_variants everything_known ring) ∙ variants.variants_are
           addressing_part {c = items} refl
               (λ i.
-                bind {B = (Concrete × Pointer) × Bool}
+                bind {B = (Concrete × Pointer) × Bol}
                   (bind (cond (unrestricted i) none (bind (are_known i) λ each. get_elem? each 0))
                     λ types. get_elem? types 0)
                   λ c. some ((c, field_pointer ring 0 0 g.2), true))
@@ -179,16 +179,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers) 
               fields_points _ _ (the_variant variants 0 refl) (array, tt)
               ⨾ along (points ring whole g.2) z.1)
           have [ "both", "others" ] [ "items" ] (
-              choosing _ z
+              chosing _ z
                 (mono (second _) itself ⨾ items_defining Hash (repeat (suc n) hash) z.0 g.0)
               ⨾ pack g.0 v defined_here ring (ring_arguments key Hash le (suc n)))
-          let sound : bool_of result ≡ true → IsBelowAll le (suc n) g.1 g.0 = λ is_true.
-              let below = ap bool_of answer ∙ is_true in
+          let sound : bol_of result ≡ true → IsBelowAll le (suc n) g.1 g.0 = λ is_true.
+              let below = ap bol_of answer ∙ is_true in
               (below, below_all le laws n g.1 (left_of g.0) (right_of g.0) below z.2)
-          let complete : IsBelowAll le (suc n) g.1 g.0 → bool_of result ≡ true =
-              λ below. sym (ap bool_of answer) ∙ below.0
+          let complete : IsBelowAll le (suc n) g.1 g.0 → bol_of result ≡ true =
+              λ below. sym (ap bol_of answer) ∙ below.0
           leaving [ "ring", "items" ] refl
-              (choosing _ (sound, complete) (place_in _ _ _ (Ring key Hash le (suc n))))
+              (chosing _ (sound, complete) (place_in _ _ _ (Ring key Hash le (suc n))))
 
   -- ---- A generic method that calls itself through a `dyn`, at a larger type each time
 
@@ -265,7 +265,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ (K : Markers) 
       implementing downcast_code [ concrete_of T, any ] (downcast_contract K κ T any)
         (known_from this) refl refl
         λ g τ t _ offers. do
-          let chosen = λ (p : Pointer) (b : Bool). shared T κ (cond b g.1 g.2) p
+          let chosen = λ (p : Pointer) (b : Bol). shared T κ (cond b g.1 g.2) p
           have [ "pre" ] [ "object", "default" ] itself
           z ← obtain₁ "object" (dyn_ref_out _ _ _ _ (any_object K) (this.defines {id = 322} refl))
           bounds ← obtain₁ "object" itself

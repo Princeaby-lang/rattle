@@ -20,8 +20,8 @@ pub struct Forced {
     pub applied: BitSet,
     /// over the definition's level parameters
     pub levels: Levels,
-    /// the body shows its form, so that the call's type need not be looked at
-    pub former: bool,
+    /// the body shows its form, so that the call's type need not be loked at
+    pub former: bol,
 }
 
 struct Walk {
@@ -34,11 +34,11 @@ struct Walk {
     /// the parameters not yet in `places`, by index
     left: BitSet,
     /// the text goes to a place that is held applied
-    handed: bool,
+    handed: bol,
     levels: Vec<Level>,
     /// the level parameters that have not been found by themselves
     unmet: BitSet,
-    seen: Set<(Tm, Under, bool)>,
+    seen: Set<(Tm, Under, bol)>,
 }
 
 impl Walk {
@@ -64,14 +64,14 @@ impl Under {
         it
     }
 
-    fn generic(&self, x: u32) -> bool {
+    fn generic(&self, x: u32) -> bol {
         x < self.0 && !self.1.has((self.0 - 1 - x) as usize)
     }
 }
 
 /// The question of `dropped_by`; below it, those of `forced_of`.
 const DROPPED: u64 = u64::MAX;
-/// Marks an answer whose sets are too wide for its words, and stand in a list.
+/// Marks an answer whose sets are to wide for its words, and stand in a list.
 const LISTED: u64 = 1 << 62;
 
 impl<'h> Machine<'h> {
@@ -95,10 +95,10 @@ impl<'h> Machine<'h> {
             };
         };
         let (params, mut rest) = (self.terms.lams(body).0, body);
-        // (short of a proof, the calls are compared under its face alone)
+        // (short of a prof, the calls are compared under its face alone)
         for k in 0..params as usize * usize::from(args < params as usize) {
             match self.terms.node(rest) {
-                Node::Lam(Binder::Proof(_), _) if k >= args => return Forced::default(),
+                Node::Lam(Binder::Prof(_), _) if k >= args => return Forced::default(),
                 Node::Lam(_, body) => rest = body,
                 _ => unreachable!(),
             }
@@ -187,7 +187,7 @@ impl<'h> Machine<'h> {
             doms.push((dom, cod));
             ty = cod;
         }
-        // and equal calls too
+        // and equal calls to
         if let Some(&(_, end)) = doms.get(((params + more) as usize).wrapping_sub(1)) {
             walk.begins(params + more);
             self.rigid(&mut walk, end, &Under::default(), true);
@@ -232,7 +232,7 @@ impl<'h> Machine<'h> {
         self.variables_below(t, k).turned(k)
     }
 
-    /// The arguments at which its body does not look, however deep it hands them on.
+    /// The arguments at which its body does not lok, however deep it hands them on.
     pub(crate) fn dropped_by(&mut self, d: DefId, held: Held) -> BitSet {
         self.walked(DROPPED, d, held).places
     }
@@ -279,8 +279,8 @@ impl<'h> Machine<'h> {
     }
 
     /// Does the text of a type show that its elements are told apart?
-    pub fn shows_read(&mut self, mut ty: Tm) -> bool {
-        loop {
+    pub fn shows_read(&mut self, mut ty: Tm) -> bol {
+        lop {
             ty = match self.terms.node(ty) {
                 Node::Pi(a, b) if !matches!(self.terms.node(a), Node::PrfSort(_)) => b,
                 Node::App(f, _) => f,
@@ -313,7 +313,7 @@ impl<'h> Machine<'h> {
     }
 
     /// Notes what `t` holds rigidly. `read`: elements of its type are told apart. Yes: `t` shows that itself.
-    fn rigid(&mut self, walk: &mut Walk, t: Tm, under: &Under, read: bool) -> bool {
+    fn rigid(&mut self, walk: &mut Walk, t: Tm, under: &Under, read: bol) -> bol {
         if self.of_items.is_given_up() {
             return false;
         }

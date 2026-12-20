@@ -25,13 +25,13 @@ def recordLayout (signo : Signo) (code : Bits 32) : List (Nat × Nat × Nat) :=
   else if signo == SIGCHLD then (40, 8, 4) :: (56, 16, 16) :: sender else poll
 
 /-- The bytes start with the 128 of `signalfd_siginfo`. -/
-def isRecord (g : SigInfo) (bytes : List Byte) : Bool :=
+def isRecord (g : SigInfo) (bytes : List Byte) : Bol :=
   128 ≤ᵇ bytes.length && bytes.take 12 == (siginfoBytes g).take 12
     && (recordLayout g.signo (g.code.getD SI_USER)).all fun y =>
       (bytes.drop y.1).take y.2.2 == (g.fields.toBytes.drop y.2.1).take y.2.2
 
 /-- One record for each signal taken. That of a timer may be missing. -/
-def reports (bytes : List Byte) : (taken : List SigInfo) → Bool
+def reports (bytes : List Byte) : (taken : List SigInfo) → Bol
   | [] => bytes.isEmpty
   | g :: rest =>
     (isRecord g bytes && reports (bytes.drop 128) rest)
@@ -41,10 +41,10 @@ def reports (bytes : List Byte) : (taken : List SigInfo) → Bool
 def Reading.kind (r : Reading) (x : State) : Option FileKind :=
   ((x.since r.thread r.table).fdInfo r.fd).kind
 
-/-- The thread may be reading a `signalfd`, and has room left. -/
-def State.mayTake (x : State) (i : Nat) : Bool :=
+/-- The thread may be reading a `signalfd`, and has rom left. -/
+def State.mayTake (x : State) (i : Nat) : Bol :=
   x.readings.any fun r => r.thread == i && (r.kind x).all (· == .signalfd)
-    && r.room.all (r.taken.countP (timerOf · == none) <ᵇ ·)
+    && r.rom.all (r.taken.countP (timerOf · == none) <ᵇ ·)
 
 def noteTaken (i : Nat) (taken : Option SigInfo) (x : State) : State :=
   { x with
@@ -55,15 +55,15 @@ def setReading (i : Nat) (new : List Reading) (x : State) : State :=
   { x with readings := new ++ x.readings.filter (·.thread != i) }
 
 /-- A read of a known `signalfd` gives the records of the signals taken. -/
-def Reading.fits (r : Reading) (x : State) (a : SyscallReply) : Bool :=
+def Reading.fits (r : Reading) (x : State) (a : SyscallReply) : Bol :=
   r.kind x != some .signalfd
     || reports (if isErrno a.result then [] else (a.outputs.headD []).take a.result.toNat) r.taken
 
-def readingSignals (i fd : Nat) (x : State) (room : Option Nat) (c : M SyscallReply) :
+def readingSignals (i fd : Nat) (x : State) (rom : Option Nat) (c : M SyscallReply) :
     M SyscallReply :=
-  let new : Reading := ⟨i, fd, x.fds, room, []⟩
+  let new : Reading := ⟨i, fd, x.fds, rom, []⟩
   let fits := fun (y : State) (a : SyscallReply) =>
-    ((y.readings.find? (·.thread == i)).getD new).fits y a || room.isNone || y.dying
+    ((y.readings.find? (·.thread == i)).getD new).fits y a || rom.isNone || y.dying
       || y.refuses a.result
   atRequest (setReading i [new])
     (c.interpret (onReply fun a y => admitIf (fits y) a (setReading i [] y)))

@@ -6,12 +6,12 @@
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.assembler_theory.specs.Lemmas.Words use load-eq
 from Rattle.flat.specs.Internal.Writing.Accessing use
-    CanPoint, CopiesFirst, IsRoomy, Points, copied, displaced
+    CanPoint, CopiesFirst, IsRomy, Points, copied, displaced
 from Rattle.flat.specs.Internal.Writing.Effects use Copies, IsGiven, KeepsBut, Spares, scratch
 from Rattle.flat.specs.Internal.Writing.Forms use IsMemory, instruction, mem_of, xmm
 from Rattle.flat.specs.Internal.Writing.Moving use address_in
 from Rattle.flat.specs.Lemmas.Writing.Effects.Addresses use
-    address_further, can_point, displaced_base, is_roomy
+    address_further, can_point, displaced_base, is_romy
 from Rattle.flat.specs.Lemmas.Writing.Lines.Floating use
     loads_float, loads_vector, stores_float, stores_vector, vector
 from Rattle.flat.specs.Lemmas.Writing.Lines.Running use
@@ -28,18 +28,18 @@ from Rattle.wide_run.specs.Run use AreBytes, Bytes
 from Rattle.x64.types use Op-Type as Machine-Op
 from Rattle.x64_refinement.specs.Lemmas.Values use word_bytes-load
 from RattleLemmas.Memory use Permission, allowed, load_bytes, store_bytes
-from RattleLemmas.Proofs.Memory use
+from RattleLemmas.Profs.Memory use
     allowed_at, allowed_of_each, load_bytes-lt, store_bytes_inside, store_bytes_outside
-from RattleLemmas.Proofs.Tests use true_of_Passes
+from RattleLemmas.Profs.Tests use true_of_Passes
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, ◌∙◌, ◌≡◌
 
 -- ## Bytes
 
-allows_part : (can : Permission → Bool) (rights : ℕ → Permission) (size at start count : ℕ)
+allows_part : (can : Permission → Bol) (rights : ℕ → Permission) (size at start count : ℕ)
     → start + count ≤ size
     → allowed can rights size at ≡ true
     → allowed can rights count (at + start) ≡ true
@@ -111,26 +111,26 @@ further it more = record {
   offset = (it.offset + more) % 2 ^ 32;
 }
 
-pub further_is_memory : (it : Rm) (more : ℕ) → IsRoomy it → IsMemory (further it more)
-further_is_memory _ _ roomy = (roomy.form.0, omega, omega, λ _. refl)
+pub further_is_memory : (it : Rm) (more : ℕ) → IsRomy it → IsMemory (further it more)
+further_is_memory _ _ romy = (romy.form.0, omega, omega, λ _. refl)
 
-roomy_is_memory : (it : Rm) → IsRoomy it → IsMemory it
-roomy_is_memory _ roomy =
-    (roomy.form.0, omega only roomy.form, omega only roomy.form, λ _. roomy.form.2)
+romy_is_memory : (it : Rm) → IsRomy it → IsMemory it
+romy_is_memory _ romy =
+    (romy.form.0, omega only romy.form, omega only romy.form, λ _. romy.form.2)
 
 mod _ (to from : Rm) (size : ℕ) where
   pub copies_nothing : CopiesFirst to from size 0 []
   copies_nothing _ _ _ fits _ = reaches_now (keeps_now [ 31 ] fits, λ _. grind_qf)
 
   pub copies_more : (before done : ℕ) (lines : List Line)
-      → (size ≤ 256) × IsRoomy to × IsRoomy from
+      → (size ≤ 256) × IsRomy to × IsRomy from
       → (done ≤ before) × (before ≤ done + 16) × (done + 16 ≤ size)
       → CopiesFirst to from size before lines
       → CopiesFirst to from size (done + 16) (
           lines
           ++ [ instruction (Machine-Op.VecLoad (xmm 31) (mem_of (further from done))) ]
           ++ [ instruction (Machine-Op.VecStore (mem_of (further to done)) (xmm 31)) ])
-  copies_more before done _ (small, roomy_to, roomy_from) sizes copies place core are_low fits
+  copies_more before done _ (small, romy_to, romy_from) sizes copies place core are_low fits
         (may_write, may_read, apart) =
       let target = address_in core to in
       let source = address_in core from in
@@ -142,10 +142,10 @@ mod _ (to from : Rm) (size : ℕ) where
         (reaches_then (copies place core are_low fits (may_write, may_read, apart))
           λ one (keeps, so_far).
             let same =
-              address_kept keeps from (roomy_is_memory from roomy_from)
-                (grind_qf only roomy_from.form) (inl roomy_from.form.1) in
+              address_kept keeps from (romy_is_memory from romy_from)
+                (grind_qf only romy_from.form) (inl romy_from.form.1) in
             let at : address_in one (further from done) ≡ source + done =
-              address_further one from done roomy_from (omega only (small, sizes, same, may_read.0))
+              address_further one from done romy_from (omega only (small, sizes, same, may_read.0))
               ∙ ap (◌+ done) same in
             reaches_less
               (loads_vector place one keeps.fits 31 (omega, omega) _
@@ -156,10 +156,10 @@ mod _ (to from : Rm) (size : ℕ) where
                 rw (sets.has, at, sets.spares.1), rw sets.spares.1 so_far))
         λ two (keeps, loaded, so_far).
           let same =
-            address_kept keeps to (roomy_is_memory to roomy_to) (grind_qf only roomy_to.form)
-              (inl roomy_to.form.1) in
+            address_kept keeps to (romy_is_memory to romy_to) (grind_qf only romy_to.form)
+              (inl romy_to.form.1) in
           let at : address_in two (further to done) ≡ target + done =
-            address_further two to done roomy_to (omega only (small, sizes, same, may_write.0))
+            address_further two to done romy_to (omega only (small, sizes, same, may_write.0))
             ∙ ap (◌+ done) same in
           reaches_less
             (stores_vector place two keeps.fits 31 _ (rw at (omega only (may_write.0, sizes))) (
@@ -172,14 +172,14 @@ mod _ (to from : Rm) (size : ℕ) where
                     keeps.fits.2 apart sizes so_far))
 
   pub copies_word : (done : ℕ) (lines : List Line)
-      → (size ≤ 256) × IsRoomy to × IsRoomy from
+      → (size ≤ 256) × IsRomy to × IsRomy from
       → done + 8 ≡ size
       → CopiesFirst to from size done lines
       → CopiesFirst to from size size (
           lines
           ++ [ instruction (Machine-Op.FloatLoad Float.F64 (xmm 31) (mem_of (further from done))) ]
           ++ [ instruction (Machine-Op.FloatStore Float.F64 (mem_of (further to done)) (xmm 31)) ])
-  copies_word done _ (small, roomy_to, roomy_from) sizes copies place core are_low fits
+  copies_word done _ (small, romy_to, romy_from) sizes copies place core are_low fits
         (may_write, may_read, apart) =
       let target = address_in core to in
       let source = address_in core from in
@@ -191,10 +191,10 @@ mod _ (to from : Rm) (size : ℕ) where
         (reaches_then (copies place core are_low fits (may_write, may_read, apart))
           λ one (keeps, so_far).
             let same =
-              address_kept keeps from (roomy_is_memory from roomy_from)
-                (grind_qf only roomy_from.form) (inl roomy_from.form.1) in
+              address_kept keeps from (romy_is_memory from romy_from)
+                (grind_qf only romy_from.form) (inl romy_from.form.1) in
             let at : address_in one (further from done) ≡ source + done =
-              address_further one from done roomy_from (omega only (small, sizes, same, may_read.0))
+              address_further one from done romy_from (omega only (small, sizes, same, may_read.0))
               ∙ ap (◌+ done) same in
             reaches_less
               (loads_float place one keeps.fits 31 (omega, omega) Float.F64 _
@@ -204,10 +204,10 @@ mod _ (to from : Rm) (size : ℕ) where
                 rw (sets.has, at, sets.spares.1), rw sets.spares.1 so_far))
         λ two (keeps, loaded, so_far).
           let same =
-            address_kept keeps to (roomy_is_memory to roomy_to) (grind_qf only roomy_to.form)
-              (inl roomy_to.form.1) in
+            address_kept keeps to (romy_is_memory to romy_to) (grind_qf only romy_to.form)
+              (inl romy_to.form.1) in
           let at : address_in two (further to done) ≡ target + done =
-            address_further two to done roomy_to (omega only (small, sizes, same, may_write.0))
+            address_further two to done romy_to (omega only (small, sizes, same, may_write.0))
             ∙ ap (◌+ done) same in
           reaches_less
             (stores_float place two keeps.fits 31 Float.F64 _ (
@@ -240,12 +240,12 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
       can_point program op.b from given.has_second)
 
   pub can_copy :
-      (16 ≤ op.d) × (op.d ≤ 256) × IsRoomy (displaced to 0 0) × IsRoomy (displaced from 11 0)
+      (16 ≤ op.d) × (op.d ≤ 256) × IsRomy (displaced to 0 0) × IsRomy (displaced from 11 0)
   can_copy =
       let valid = rw kind at given.is_valid in
       (grind_qf only valid, grind_qf only valid,
-        is_roomy program op.a to 0 (given.has_first, are_words.0) omega,
-        is_roomy program op.b from 11 (given.has_second, are_words.1) omega)
+        is_romy program op.a to 0 (given.has_first, are_words.0) omega,
+        is_romy program op.b from 11 (given.has_second, are_words.1) omega)
 
   pub copies : (first second third : List Line)
       → Points to 0 0 first
@@ -254,7 +254,7 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
       → Copies program op to from (first ++ second ++ third)
   copies _ _ _ one_points two_points copies_all target source placement now place core are_low fits
         (has_a, has_b, (is_target, is_source, (may_write, may_read), apart)) =
-      let roomy = can_copy.2 in
+      let romy = can_copy.2 in
       reaches_then
         {Midway = λ two.
           Spares scratch core two
@@ -273,8 +273,8 @@ mod _ (program : Program) (op : Op) (to from : Place) (given : IsGiven program o
               let kept =
                 word_kept spares from (suited_is_apart program op.b from given.has_second) in
               (spares_then spares spared λ _ is. grind_qf only is,
-                address_kept spared.0 _ (roomy_is_memory _ roomy) (grind_qf only which)
-                    (inl roomy.form.1)
+                address_kept spared.0 _ (romy_is_memory _ romy) (grind_qf only which)
+                    (inl romy.form.1)
                   ∙ omega only (names, has_number has_a 8 target omega is_target),
                 omega only (named, kept, has_number has_b 8 source omega is_source)))
         λ two (spares, at_target, at_source).

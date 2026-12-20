@@ -96,7 +96,7 @@ fn a_call_that_no_search_proves_is_refused() {
 }
 
 /// The heads are taken call by call. A goal that comes to what it is at last through more than 8 calls, one the unfolding of the other, is held against every lemma. (`Even n`, an
-/// axiom's application, is a call too: so `C7` stands behind 8, and `C8` behind 9.)
+/// axiom's application, is a call to: so `C7` stands behind 8, and `C8` behind 9.)
 #[test]
 fn a_goal_behind_many_calls_is_held_against_every_lemma() {
     let chain = "abbrev C1 : ℕ → Type 0\nC1 n = Even n\n\nabbrev C2 : ℕ → Type 0\nC2 n = C1 n\n\nabbrev C3 : ℕ → Type 0\nC3 n = C2 n\n\nabbrev C4 : ℕ → Type 0\nC4 n = C3 n\n\nabbrev C5 : ℕ → Type 0\nC5 n = C4 n\n\nabbrev C6 : ℕ → Type 0\nC6 n = C5 n\n\nabbrev C7 : ℕ → Type 0\nC7 n = C6 n\n\nabbrev C8 : ℕ → Type 0\nC8 n = C7 n\n";
@@ -161,7 +161,7 @@ fn a_record_goal_with_long_fields_stays_cheap() {
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
-        assert_eq!(d.errors[0].kind, ElabErrorKind::NoProofFound);
+        assert_eq!(d.errors[0].kind, ElabErrorKind::NoProfFound);
         // measured: 177,900. Made anew at each trial: 1,210,805.
         assert!(d.steps.elaboration < 300_000, "{:?}", d.steps);
     });
@@ -201,7 +201,7 @@ it{names} = search (by, again)
     antt_terms::with_large_stack(move |_| {
         let c = check_file(&src, antt_terms::StackBudget::UNLIMITED);
         let d = (c.decls.iter().find(|d| d.name == "it")).expect("a report");
-        assert_eq!(d.errors[0].kind, ElabErrorKind::NoProofFound);
+        assert_eq!(d.errors[0].kind, ElabErrorKind::NoProfFound);
         // measured: 190,797. Tried again each time: 590,677.
         assert!(d.steps.elaboration < 390_000, "{:?}", d.steps);
     });

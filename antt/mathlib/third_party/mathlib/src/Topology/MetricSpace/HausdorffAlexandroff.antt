@@ -10,15 +10,15 @@
 --
 -- ## Main theorems
 --
--- * `exists_Nat-Bool-Continuous-Surjective_of_compact`: Hausdorff–Alexandroff Theorem.
+-- * `exists_Nat-Bol-Continuous-Surjective_of_compact`: Hausdorff–Alexandroff Theorem.
 --
--- ## Proof Outline
+-- ## Prof Outline
 --
--- First, note that the Cantor set is homeomorphic to `ℕ → Bool`, as shown in
--- `cantor_set_homeomorph_nat_to_bool`. Therefore, in this file, we work only with the space
--- `ℕ → Bool` and refer to it as the "Cantor space".
+-- First, note that the Cantor set is homeomorphic to `ℕ → Bol`, as shown in
+-- `cantor_set_homeomorph_nat_to_bol`. Therefore, in this file, we work only with the space
+-- `ℕ → Bol` and refer to it as the "Cantor space".
 --
--- The proof consists of three steps. Let `X` be a compact metric space.
+-- The prof consists of three steps. Let `X` be a compact metric space.
 --
 -- 1. Every compact metric space is homeomorphic to a closed subset of the Hilbert cube. Using this
 --    result, we may assume that `X` is a closed subset of the Hilbert cube.
@@ -36,13 +36,13 @@ from mathlib.Instances.Parts.Topology use
 use mathlib.Logic.Function.Defs.Pi
 from mathlib.Order.SuccPred.Nat use Nat-succ_add_order
 from mathlib.Prelude.Base use
-    Bool, Coded, El, Nonempty, enc, in_all, in_and, obtain, out_all, refl, subst, sym, ℕ, ∃,
+    Bol, Coded, El, Nonempty, enc, in_all, in_and, obtain, out_all, refl, subst, sym, ℕ, ∃,
     ∥∥₁_map, ↥◌, ◌∈ᵖ◌, ◌∈◌, ◌≡◌, ⟦◌⟧
 from mathlib.Prelude.Basic use
     SemilatticeInf-to_partial_order, Set, SurjOn, SurjOnᵖ, Surjective, fin_two_equiv, ◌''◌, ◌⁻¹'◌,
     ◌∘◌
 from mathlib.Prelude.Topology use
-    Bool-discrete_topology, Bool-topological_space, CompactSpace, Continuous,
+    Bol-discrete_topology, Bol-topological_space, CompactSpace, Continuous,
     EMetricSpace-to_pseudo_emetric_space, Fin-discrete_topology, Fin-topological_space, IsClosed,
     Real-metric_space, TopologicalSpace-SecondCountableTopology-to_separable_space
 use mathlib.Topology.Continuous.IsClosed
@@ -103,7 +103,7 @@ mod TopologicalSpace where
   pub mod SecondCountableTopology where
     pub from mathlib.Topology.Bases.TopologicalSpace.SecondCountableTopology use to_separable_space
 
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Topology use Continuous
 
   pub mod Continuous where
@@ -112,7 +112,7 @@ mod Root where
 
 pub mod Real where
   -- Convert a sequence of binary digits to a real number from `unit_interval`.
-  unfoldable pub from_binary : (ℕ → Bool) → ↥ unit_interval
+  unfoldable pub from_binary : (ℕ → Bol) → ↥ unit_interval
   unfolding Set Set.Icc ◌∈ᵖ◌
   from_binary f =
       Subtype.coind
@@ -131,11 +131,11 @@ pub mod Real where
                 x)))
         f
 
-  pub from_binary-Continuous : Root.Continuous from_binary
+  pub from_binary-Continuous : Rot.Continuous from_binary
   unfolding from_binary Subtype.coind
   from_binary-Continuous =
-      Root.Continuous.Subtype-mk
-        (Root.Continuous.comp' Real.Continuous.of_digits (Homeomorph.continuous _)) _
+      Rot.Continuous.Subtype-mk
+        (Rot.Continuous.comp' Real.Continuous.of_digits (Homeomorph.continuous _)) _
 
   pub from_binary-Surjective : Surjective from_binary
   unfolding from_binary Set Set.Icc ◌∈ᵖ◌
@@ -145,7 +145,7 @@ pub mod Real where
           (SurjOn.univ.1 (Homeomorph.surjective _)))
 
 -- A continuous surjection from the Cantor space to the Hilbert cube.
-unfoldable pub cantor_to_hilbert : (x : ℕ → Bool) → ℕ → ↥ unit_interval
+unfoldable pub cantor_to_hilbert : (x : ℕ → Bol) → ℕ → ↥ unit_interval
 cantor_to_hilbert x n =
     Pi.map (λ _ b. Real.from_binary b) (⟦ cantor_space_homeomorph_nat_to_cantor_space ⟧ x) n
 
@@ -162,19 +162,19 @@ cantor_to_hilbert-Surjective =
       (Homeomorph.surjective cantor_space_homeomorph_nat_to_cantor_space)
 
 pub exists_retraction_cantor_set :
-    {X : Set (ℕ → Bool)} (h_closed : IsClosed X) (h_nonempty : Set.Nonempty X)
-    → ∃ λ (f : (ℕ → Bool) → ℕ → Bool). Continuous f × Set.range f ≡ X
+    {X : Set (ℕ → Bol)} (h_closed : IsClosed X) (h_nonempty : Set.Nonempty X)
+    → ∃ λ (f : (ℕ → Bol) → ℕ → Bol). Continuous f × Set.range f ≡ X
 exists_retraction_cantor_set h_closed h_nonempty =
     obtain (PiNat.exists_lipschitz_retraction_of_IsClosed h_closed h_nonempty)
       λ f hf. ∣ (f, (LipschitzWith.continuous ⦃metα = _⦄ ⦃metβ = _⦄ hf.1.1, hf.1.0)) ∣₁
 
 -- **Hausdorff–Alexandroff theorem**: every nonempty compact metric space is a continuous image
 -- of the Cantor set.
-pub exists_Nat-Bool-Continuous-Surjective_of_compact {ℓ} :
+pub exists_Nat-Bol-Continuous-Surjective_of_compact {ℓ} :
     (X : Type ℓ) ⦃cX : Coded X⦄ ⦃neX : Nonempty X⦄ ⦃metX : MetricSpace X⦄ ⦃cptX : CompactSpace X⦄
-    → ∃ λ (f : (ℕ → Bool) → X). Continuous f × Surjective f
+    → ∃ λ (f : (ℕ → Bol) → X). Continuous f × Surjective f
 unfolding SurjOnᵖ
-exists_Nat-Bool-Continuous-Surjective_of_compact X =
+exists_Nat-Bol-Continuous-Surjective_of_compact X =
     obtain
       (Metric.PiNatEmbed.exists_embedding_to_hilbert_cube
         ⦃sepX = TopologicalSpace.SecondCountableTopology.to_separable_space
@@ -189,7 +189,7 @@ exists_Nat-Bool-Continuous-Surjective_of_compact X =
                   (IsEmbedding.injective he))))
             (Set.Nonempty.preimage (Set.range-Nonempty emb) cantor_to_hilbert-Surjective))
           λ f hf.
-            let h : (a : ℕ → Bool) → f a ∈ KC =
+            let h : (a : ℕ → Bol) → f a ∈ KC =
               λ a. subst (λ S. f a ∈ S) hf.1 (Set.mem-range.1 (∣ (a, refl) ∣₁)) in
             let c = Subtype.coind f (out_all (enc h)) in
             let g = IsEmbedding.to_homeomorph he in

@@ -72,7 +72,7 @@ impl Function {
         f64::from_bits(self.search(x, guess.to_bits() % SIGN)).copysign(guess)
     }
 
-    pub(super) fn is_odd(self) -> bool
+    pub(super) fn is_odd(self) -> bol
         ensures { result ≡ specs.refined.is_odd self }
     {
         match self {
@@ -81,7 +81,7 @@ impl Function {
         }
     }
 
-    fn is_inverse(self) -> bool
+    fn is_inverse(self) -> bol
         ensures { result ≡ specs.refined.is_inverse self }
     {
         match self {
@@ -91,7 +91,7 @@ impl Function {
     }
 
     /// Whether a guess can be wrong at an argument of this size.
-    pub(super) fn is_open(self, size: u64) -> bool
+    pub(super) fn is_open(self, size: u64) -> bol
         ensures { result ≡ specs.refined.is_open self size }
     {
         match self {
@@ -116,7 +116,7 @@ impl Function {
         estimate::powf(base.abs(), x)
     }
 
-    /// The bits of the float nearest to the value's size. A poor guess only costs time.
+    /// The bits of the float nearest to the value's size. A por guess only costs time.
     fn search(self, x: f64, guess: u64) -> u64
         requires { specs.refined.IsAsked self x }
         ensures { specs.refined.IsFound (specs.refined.is_sure self) (specs.refined.answer self x) result }
@@ -131,7 +131,7 @@ impl Function {
         bits
     }
 
-    fn rounds_above(self, x: f64, bits: u64) -> bool
+    fn rounds_above(self, x: f64, bits: u64) -> bol
         requires { specs.refined.IsAsked self x × (bits < 0x7ff0000000000000) }
         ensures { specs.refined.IsPast (specs.refined.is_sure self) result (specs.refined.answer self x) bits }
     {
@@ -146,7 +146,7 @@ impl Function {
     }
 
     #[inline(never)]
-    fn exceeds_at_last(self, x: f64, tie: u64) -> Option<bool>
+    fn exceeds_at_last(self, x: f64, tie: u64) -> Option<bol>
         requires asked { specs.refined.IsAsked self x }
         requires close { specs.refined.IsClose (specs.refined.answer self x) tie }
         ensures { specs.refined.Settles (specs.refined.is_sure self) (specs.refined.answer self x) tie result }
@@ -166,7 +166,7 @@ impl Function {
 
     /// Whether the value's size is above the mark. It is `None` if they are equal, and may be if they agree to 1,000
     /// bits.
-    pub(super) fn exceeds(self, x: f64, value: u64) -> Option<bool>
+    pub(super) fn exceeds(self, x: f64, value: u64) -> Option<bol>
         requires { specs.refined.IsAsked self x × specs.marks.IsPositive value }
         ensures { specs.refined.Places 64 (specs.refined.answer self x) value result }
     {
@@ -186,7 +186,7 @@ impl Function {
     }
 
     #[inline(always)]
-    fn is_exact_power(self, x: f64, value: u64) -> bool
+    fn is_exact_power(self, x: f64, value: u64) -> bol
         requires { specs.refined.IsAsked self x × specs.marks.IsPositive value }
         ensures { result ≡ true → specs.refined.Places 64 (specs.refined.answer self x) value None }
     {
@@ -202,7 +202,7 @@ impl Function {
         gap::is_exact(mark(base), x.is_sign_negative(), size, value)
     }
 
-    fn compare<const N: usize>(self, x: f64, value: u64) -> Option<bool>
+    fn compare<const N: usize>(self, x: f64, value: u64) -> Option<bol>
         requires count { specs.fractions.IsCount N }
         requires asked { specs.refined.IsAsked self x × specs.refined.IsReached self value }
         ensures { specs.refined.Places N (specs.refined.answer self x) value result }
@@ -226,13 +226,13 @@ impl Function {
 
 #[inline]
 pub(super) fn mark(x: f64) -> u64
-    ensures { result ≡ specs.roots.mark_of x }
+    ensures { result ≡ specs.rots.mark_of x }
 {
     x.to_bits() % SIGN * 2
 }
 
 #[inline]
-fn is_within(mark: u64, start: u64, end: u64) -> bool
+fn is_within(mark: u64, start: u64, end: u64) -> bol
     ensures { result ≡ specs.refined.is_within mark start end }
 {
     start <= mark && mark < end
@@ -240,14 +240,14 @@ fn is_within(mark: u64, start: u64, end: u64) -> bool
 
 /// Whether its logarithm is finite, and isn't 0.
 #[inline]
-fn has_logarithm(mark: u64) -> bool
+fn has_logarithm(mark: u64) -> bol
     ensures { result ≡ specs.refined.has_logarithm mark }
 {
     is_within(mark, 1, INFINITE) && mark != ONE
 }
 
 #[inline]
-fn flipped(flips: bool, order: Option<bool>) -> Option<bool>
+fn flipped(flips: bol, order: Option<bol>) -> Option<bol>
     ensures { result ≡ specs.comparisons.flipped flips order }
 {
     match order {

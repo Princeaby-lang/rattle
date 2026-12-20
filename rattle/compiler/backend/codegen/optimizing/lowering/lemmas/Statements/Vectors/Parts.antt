@@ -37,12 +37,12 @@ from Rattle.x64_refinement.specs.Lemmas.Intrinsics.Vectors.Shapes use later_is_h
 from RattleFunction.Processor use Encoding
 use RattleLanguage.Bytes as Mir
 from RattleLanguage.Options use all
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Syntax use Ty, VectorOp, vector
 from RattleLanguage.Value use Value, byte, no_provenance, uninit
 from RattleLists.Elements use at_below
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List
 from std.Logic use inl, inr
 from std.Option use some
@@ -112,7 +112,7 @@ pub record IsMade (old : Lowering) (middle : Builder) (size : ℕ) (parts : List
 pub lowers_parts :
     (old middle new : Lowering) (local : ℕ) (operation : VectorOp) (home : Held) (size : ℕ)
     (parts : List Part) (Needs Then : World → Regs → Type 0)
-    (Good : Run → Graph → Known → Value → Type 0)
+    (God : Run → Graph → Known → Value → Type 0)
     → (setting middle ≡ setting old) × (setting new ≡ setting middle)
     → get_elem? middle.homes local ≡ some home
     → ComputesWhen old.out middle.out Needs Then
@@ -122,15 +122,15 @@ pub lowers_parts :
         → (it.plan.is_open local ≡ false) × AreClosed it local operation
         → IsSettled it (scope_of old) known now
         → get_elem? (types it) local ≡ some ty
-        → CanOperate it.context known.locals (Good it graph known) ty operation)
+        → CanOperate it.context known.locals (God it graph known) ty operation)
     → ((it : Run) (graph : Graph) (scope : Scope) (known : Known) (now : MirState) (value : Value)
         → IsReady old × Fits it graph old
         → (it.plan.is_open local ≡ false) × AreClosed it local operation
         → IsDue it scope local known now value
-        → Good it graph known value
+        → God it graph known value
         → IsMade old middle.out size parts Needs Then it graph local known now value)
     → LowersStatement old new (vector local operation)
-lowers_parts old middle new local operation home size parts Needs Then Good (first, second) found
+lowers_parts old middle new local operation home size parts Needs Then God (first, second) found
       computes assigns operates makes =
     lowers_plainly old new (vector local operation) λ ready may_write.
       let same = second ∙ first in
@@ -143,12 +143,12 @@ lowers_parts old middle new local operation home size parts Needs Then Good (fir
           λ it graph from to fits _ assigning targets admits _.
             let closed : (it.plan.is_open local ≡ false) × AreClosed it local operation =
               grind_qf only admits.is_closed in
-            within_area (vector local operation) λ has_room.
-              vector_putting_rule it (scope_of old) targets from to local operation (Good it graph)
-                has_room (may_write local refl) closed.0 fits.are_covered
+            within_area (vector local operation) λ has_rom.
+              vector_putting_rule it (scope_of old) targets from to local operation (God it graph)
+                has_rom (may_write local refl) closed.0 fits.are_covered
                 (λ known now ty. operates it graph known now ty (ready, fits) closed)
-                λ known now value scope deep good due.
-                  let made = makes it graph scope known now value (ready, fits) closed due good in
+                λ known now value scope deep god due.
+                  let made = makes it graph scope known now value (ready, fits) closed due god in
                   (tt, made.image, made.is_image,
                     assigning scope known now value _ _ deep due (closed.0, admits.spares.0)
                       λ _ last bytes _ shows _.

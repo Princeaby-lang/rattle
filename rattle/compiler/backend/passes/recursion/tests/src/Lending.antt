@@ -33,11 +33,11 @@ from RattleRecursionTests.Safety use
     Performs, Safe, at_tree, by_call, by_exit, by_request, by_reserving, by_return, holds,
     is_safe_from_start, never_happens
 from RattleTrees.Node use Node, op, ret, ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, node-bind, pure-bind
-from RattleTrees.Tree use node, pure, root, ◌>>=◌
-from native.Bool use eqb, leb, ltb
+from RattleTrees.Profs.Tree use bind_assoc, node-bind, pure-bind
+from RattleTrees.Tree use node, pure, rot, ◌>>=◌
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌≡◌
@@ -67,7 +67,7 @@ lends = [
 
 -- ## Memory, wherever the machine puts the storage
 
-by_test : {P : Type 0} (test : Bool) → (test ≡ true → P) → (test ≡ false → P) → P
+by_test : {P : Type 0} (test : Bol) → (test ≡ true → P) → (test ≡ false → P) → P
 by_test true it _ = it refl
 by_test false _ it = it refl
 
@@ -88,7 +88,7 @@ mod _ (address : ℕ) where
     messages = λ other. cond (collide other writing.location) [] (history.messages other);
   })
 
-  abbrev holding : (contents : ℕ → Byte) (live : Bool) → History → World
+  abbrev holding : (contents : ℕ → Byte) (live : Bol) → History → World
   holding contents live history = record untouched {
     memory = [ record (new_block stack (range address 1) contents) { live = live } ];
     history = history;
@@ -185,7 +185,7 @@ mod _ (code : Code) (first : Caller) (inside : Pointer → Computation) (second 
 
   after_storing : (address : ℕ) (contents : ℕ → Byte)
       → Safe code
-          (root (pure seven))
+          (rot (pure seven))
           [ second address, first, pure ]
           (holding address contents true (wrote address (wrote address empty_history)))
   after_storing address contents =
@@ -199,7 +199,7 @@ mod _ (code : Code) (first : Caller) (inside : Pointer → Computation) (second 
               (λ _ is i. (sym is i).1.sleepers)
               λ _ is.
                 subst
-                  (λ (it : Unit {0} × World). Safe code (root (pure seven)) [ first, pure ] it.1) is
+                  (λ (it : Unit {0} × World). Safe code (rot (pure seven)) [ first, pure ] it.1) is
                   (at_tree code (ret seven) refl (
                     by_return (
                       at_tree code (ret seven) after_first (
@@ -210,7 +210,7 @@ mod _ (code : Code) (first : Caller) (inside : Pointer → Computation) (second 
   after_allocating : (address : ℕ)
       → Fits address
       → Safe code
-          (root (inside (lent address)))
+          (rot (inside (lent address)))
           [ first, pure ]
           (holding address (λ _. uninit) true (wrote address empty_history))
   after_allocating address fits =
@@ -227,7 +227,7 @@ mod _ (code : Code) (first : Caller) (inside : Pointer → Computation) (second 
                   λ _ (contents, is).
                     subst
                       (λ (it : Unit {0} × World).
-                        Safe code (root (pure seven)) [ second address, first, pure ] it.1)
+                        Safe code (rot (pure seven)) [ second address, first, pure ] it.1)
                       is (after_storing address contents))))))
 
   lends_safely : IsSafe (running code)
@@ -251,7 +251,7 @@ mod _ (code : Code) (first : Caller) (inside : Pointer → Computation) (second 
                           λ _ (address, fits, is).
                             subst
                               (λ (it : Pointer × World).
-                                Safe code (root (inside it.0)) [ first, pure ] it.1)
+                                Safe code (rot (inside it.0)) [ first, pure ] it.1)
                               is (after_allocating address fits))))))))))
 
 -- ## This program's calls

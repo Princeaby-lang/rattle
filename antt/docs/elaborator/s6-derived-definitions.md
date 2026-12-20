@@ -4,7 +4,7 @@
 
 How clauses and `elim` expressions are compiled is [`matches/`](matches/README.md), which has its own numbering; what it asks of these definitions is `matches/` §9.6 and §18.6.
 
-### 6.7 Derived definitions per data type, and universe bookkeeping
+### 6.7 Derived definitions per data type, and universe bokkeeping
 
 Code: `antt-refiner`'s `derived/`.
 They are closed terms, made from the admitted signature.
@@ -13,7 +13,7 @@ A host may ask for none (`Built::derives_nothing`), since for many sorts they ta
 
 - R6.7.1 A signature with a path constructor has none; one with an index has the course-of-values equipment alone.
   They are admitted right after the data type, all or none.
-  A refusal by the kernel is `Internal`, but for a limit and `LevelTooLarge` (they sit a level above the type); the sorts and constructors stay.
+  A refusal by the kernel is `Internal`, but for a limit and `LevelToLarge` (they sit a level above the type); the sorts and constructors stay.
 - R6.7.2 A field is *dependent* iff a later type that names it differs, by conversion, from its copy at a new variable.
   So `mk : (n : ℕ) → F n → T` has two plain equations if `F n` computes to `ℕ`.
 - R6.7.3 A text names them as the kernel does, `ℕ.no_confusion`, `ℕ.ap_suc`, with the type's parameters as the type takes them.

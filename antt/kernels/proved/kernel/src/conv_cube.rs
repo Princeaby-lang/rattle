@@ -7,12 +7,12 @@ use crate::prelude::*;
 use crate::{cof, data, decl, kan, level};
 
 /// Kids `k` and `k + 1`.
-fn ends(cx: T, a: T, b: T, k: usize) -> bool {
+fn ends(cx: T, a: T, b: T, k: usize) -> bol {
     cof::same_dim(cx, kid(a, k), kid(b, k)) && cof::same_dim(cx, kid(a, k + 1), kid(b, k + 1))
 }
 
 /// The first four kids of two VTY or VPROJ.
-pub fn v_types(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn v_types(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if !cof::same_dim(cx, kid(a, 0), kid(b, 0)) || !knot::eq(m, g, cx, none(), kid(a, 2), kid(b, 2))
     {
         return false;
@@ -27,7 +27,7 @@ pub fn v_types(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// [r, s, A, φ, line] of two FCOM or CAP (`ty` is none), or of two HCOM or FHCOM (`ty` is A).
-pub fn tubes(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn tubes(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     ends(cx, a, b, 0)
         && cof::equivalent(m, cx, kid(a, 3), kid(b, 3))
         && knot::eq(m, g, cx, none(), kid(a, 2), kid(b, 2))
@@ -35,12 +35,12 @@ pub fn tubes(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
 }
 
 /// HCOM or FHCOM.
-pub fn composites(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn composites(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let ty = given(kid(a, 2));
     tubes(m, g, cx, ty, a, b) && knot::eq(m, g, cx, ty, kid(a, 5), kid(b, 5))
 }
 
-pub fn coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     let always = mk0(m, TOP, 0);
     if !ends(cx, a, b, 0) || !lines(m, g, cx, always, none(), kid(a, 2), kid(b, 2)) {
         return false;
@@ -66,12 +66,12 @@ fn index_type(m: &mut M, g: &G, v: T, p: T) -> T {
 
 /// Two LEVELED nodes of one tag name one instance of one item.
 #[inline(always)]
-pub fn one_instance(a: T, b: T) -> bool {
+pub fn one_instance(a: T, b: T) -> bol {
     aux(a) == aux(b) && level::equal(kid(a, 0), kid(b, 0))
 }
 
 /// FCOE: [levels, p, r, s, D, t]
-pub fn formal_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn formal_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if !one_instance(a, b) || !ends(cx, a, b, 2) {
         return false;
     }
@@ -86,7 +86,7 @@ pub fn formal_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// TCOE: [levels, r, s, P, δ, t]
-pub fn total_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn total_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     if !one_instance(a, b) || !ends(cx, a, b, 1) {
         return false;
     }
@@ -101,7 +101,7 @@ pub fn total_coercions(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Two neutrals of the cube.
-pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     match tag(a) {
         COE => coercions(m, g, cx, a, b),
         HCOM => composites(m, g, cx, a, b),
@@ -113,7 +113,7 @@ pub fn neutrals(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// Two head forms of the cube.
-pub fn heads(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
+pub fn heads(m: &mut M, g: &G, cx: T, a: T, b: T) -> bol {
     match tag(a) {
         VTY => v_types(m, g, cx, a, b),
         FCOM => tubes(m, g, cx, none(), a, b),
@@ -126,7 +126,7 @@ pub fn heads(m: &mut M, g: &G, cx: T, a: T, b: T) -> bool {
 }
 
 /// The least type of `v` is `ty`. (A V type or a composite may come to a universe, and the rules are cumulative.)
-fn has_type(m: &mut M, g: &G, cx: T, ty: T, v: T) -> bool {
+fn has_type(m: &mut M, g: &G, cx: T, ty: T, v: T) -> bol {
     let own = match tag(v) {
         VIN => mk4(m, VTY, 0, kid(v, 0), kid(v, 1), kid(v, 2), kid(v, 3)),
         BOX => mk5(
@@ -145,7 +145,7 @@ fn has_type(m: &mut M, g: &G, cx: T, ty: T, v: T) -> bool {
 }
 
 /// η at a VTY or an FCOM.
-pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     if !has_type(m, g, cx, ty, a) || !has_type(m, g, cx, ty, b) {
         false
     } else if tag(ty) == VTY {
@@ -155,7 +155,7 @@ pub fn eta(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
     }
 }
 
-fn eta_v(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn eta_v(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let x = mk5(
         m,
         VPROJ,
@@ -181,7 +181,7 @@ fn eta_v(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
     knot::eq(m, g, cx, given(kid(ty, 2)), x, y) && under(m, g, cx, face, ty, a, b)
 }
 
-fn eta_composite(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bool {
+fn eta_composite(m: &mut M, g: &G, cx: T, ty: T, a: T, b: T) -> bol {
     let x = mk6(
         m,
         CAP,

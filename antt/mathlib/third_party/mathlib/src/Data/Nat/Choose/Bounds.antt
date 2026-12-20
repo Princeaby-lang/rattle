@@ -9,8 +9,8 @@
 --
 -- ## Main declarations
 --
--- * `Nat.choose-le-pow-div`: `Nat.choose n r ≤ n ^ r / r !`
--- * `Nat.pow-le-choose`: `(n + 1 - r) ^ r / r ! ≤ Nat.choose n r`. Beware of the fishy
+-- * `Nat.chose-le-pow-div`: `Nat.chose n r ≤ n ^ r / r !`
+-- * `Nat.pow-le-chose`: `(n + 1 - r) ^ r / r ! ≤ Nat.chose n r`. Beware of the fishy
 --   ℕ-subtraction.
 
 from mathlib.Algebra.Arithmetic.Int use
@@ -45,7 +45,7 @@ from mathlib.Algebra.Ring.Defs use
     CommSemiring-to_semiring, NonAssocSemiring-to_add_comm_monoid_with_one,
     Semiring-to_add_comm_monoid, Semiring-to_monoid, Semiring-to_non_assoc_semiring,
     mul_zero_class_of_semiring
-from mathlib.Base.Codes use Bool-coded, V⁰-coded
+from mathlib.Base.Codes use Bol-coded, V⁰-coded
 from mathlib.Base.Data use ℕ_coded
 from mathlib.Base.Notation use
     Append-coded, Dvd-coded, EmptyCollection-coded, HasSSubset-coded, HasSubset-coded, Insert-coded,
@@ -84,10 +84,10 @@ pub mod Nat where
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul, cast-pow
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-zero
   pub from mathlib.Data.Nat.Cast.Order.Basic.Nat use cast-le, cast-lt
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      choose, choose-eq-desc_factorial-div-factorial, choose-eq-zero_of_lt,
-      choose-eq_asc_factorial-div-factorial, choose-succ-succ', choose-zero_right, choose_self,
-      desc_factorial-eq-factorial-mul-choose
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      chose, chose-eq-desc_factorial-div-factorial, chose-eq-zero_of_lt,
+      chose-eq_asc_factorial-div-factorial, chose-succ-succ', chose-zero_right, chose_self,
+      desc_factorial-eq-factorial-mul-chose
   pub from mathlib.Data.Nat.Factorial.Basic.Nat use
       asc_factorial-le-factorial-mul-pow, desc_factorial, desc_factorial-le-pow,
       desc_factorial-lt-pow, desc_factorial-pos, factorial-pos, one-lt-factorial,
@@ -97,75 +97,75 @@ pub mod Nat where
 pub mod Nat where
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Semifield α⦄ ⦃oα : LinearOrder α⦄
       ⦃sorα : IsStrictOrderedRing α⦄ where
-    pub choose-le-pow-div : (r n : ℕ) → ℕ↑ {R = α} (choose n r) ≤ ℕ↑ n ^ r / ℕ↑ (r !)
-    choose-le-pow-div r n =
+    pub chose-le-pow-div : (r n : ℕ) → ℕ↑ {R = α} (chose n r) ≤ ℕ↑ n ^ r / ℕ↑ (r !)
+    chose-le-pow-div r n =
         (le-div_iff₀' (rw (← cast-zero {R = α}) (cast-lt.1 (factorial-pos r)))).1 (
-          rw (← cast-mul {α = α}, ← cast-pow {α = α}, ← desc_factorial-eq-factorial-mul-choose)
+          rw (← cast-mul {α = α}, ← cast-pow {α = α}, ← desc_factorial-eq-factorial-mul-chose)
             (cast-le.1 (desc_factorial-le-pow n r)))
 
-    pub choose-lt-pow-div :
-        {n k : ℕ} (hn : n ≢ 0) (hk : 2 ≤ k) → ℕ↑ {R = α} (choose n k) < ℕ↑ n ^ k / ℕ↑ (k !)
-    choose-lt-pow-div {k} hn hk =
+    pub chose-lt-pow-div :
+        {n k : ℕ} (hn : n ≢ 0) (hk : 2 ≤ k) → ℕ↑ {R = α} (chose n k) < ℕ↑ n ^ k / ℕ↑ (k !)
+    chose-lt-pow-div {k} hn hk =
         (lt-div_iff₀' (rw (← cast-zero {R = α}) (cast-lt.1 (factorial-pos k)))).1 (
-          rw (← cast-mul {α = α}, ← cast-pow {α = α}, ← desc_factorial-eq-factorial-mul-choose)
+          rw (← cast-mul {α = α}, ← cast-pow {α = α}, ← desc_factorial-eq-factorial-mul-chose)
             (cast-lt.1 (desc_factorial-lt-pow hn hk)))
 
-  pub choose-le-desc_factorial : (n k : ℕ) → choose n k ≤ desc_factorial n k
-  choose-le-desc_factorial n k = rw (choose-eq-desc_factorial-div-factorial n k) (div-le_self _ _)
+  pub chose-le-desc_factorial : (n k : ℕ) → chose n k ≤ desc_factorial n k
+  chose-le-desc_factorial n k = rw (chose-eq-desc_factorial-div-factorial n k) (div-le_self _ _)
 
-  pub choose-lt-desc_factorial :
-      {n k : ℕ} (hk : 2 ≤ k) (hkn : k ≤ n) → choose n k < desc_factorial n k
-  choose-lt-desc_factorial {n} {k} hk hkn =
-      rw (choose-eq-desc_factorial-div-factorial n k)
+  pub chose-lt-desc_factorial :
+      {n k : ℕ} (hk : 2 ≤ k) (hkn : k ≤ n) → chose n k < desc_factorial n k
+  chose-lt-desc_factorial {n} {k} hk hkn =
+      rw (chose-eq-desc_factorial-div-factorial n k)
         (div-lt_self (desc_factorial-pos.1 hkn) (one-lt-factorial.1 (omega nat_arith)))
 
-  pub choose-le-pow : (n k : ℕ) → choose n k ≤ n ^ k
-  choose-le-pow n k = grind (nat_arith, choose-le-desc_factorial, desc_factorial-le-pow, le_trans)
+  pub chose-le-pow : (n k : ℕ) → chose n k ≤ n ^ k
+  chose-le-pow n k = grind (nat_arith, chose-le-desc_factorial, desc_factorial-le-pow, le_trans)
 
-  pub choose-lt-pow : {n k : ℕ} (hn : n ≢ 0) (hk : 2 ≤ k) → choose n k < n ^ k
-  choose-lt-pow hn hk =
-      grind (nat_arith, choose-le-desc_factorial, desc_factorial-lt-pow, lt_of_le_of_lt)
+  pub chose-lt-pow : {n k : ℕ} (hn : n ≢ 0) (hk : 2 ≤ k) → chose n k < n ^ k
+  chose-lt-pow hn hk =
+      grind (nat_arith, chose-le-desc_factorial, desc_factorial-lt-pow, lt_of_le_of_lt)
 
-  pub choose-add-le-add-one-pow : (n k : ℕ) → choose (n + k) k ≤ (n + 1) ^ k
-  choose-add-le-add-one-pow n k =
-      rw (choose-eq_asc_factorial-div-factorial n k)
+  pub chose-add-le-add-one-pow : (n k : ℕ) → chose (n + k) k ≤ (n + 1) ^ k
+  chose-add-le-add-one-pow n k =
+      rw (chose-eq_asc_factorial-div-factorial n k)
         (div-le_of_le-mul (asc_factorial-le-factorial-mul-pow (n + 1) k))
 
-  pub choose-le-sub-pow : (n k : ℕ) → choose n k ≤ (n + 1 - k) ^ k
-  choose-le-sub-pow n k =
+  pub chose-le-sub-pow : (n k : ℕ) → chose n k ≤ (n + 1 - k) ^ k
+  chose-le-sub-pow n k =
       or_elim (le-or-gt k n)
         (λ h. obtain (exists_eq-add_of_le h) λ m hm.
           rw (hm, add_comm k m, add_right_comm m k 1, add-sub_cancel (m + 1) k)
-            (choose-add-le-add-one-pow m k))
-        λ h. rw (choose-eq-zero_of_lt h) (zero-le _)
+            (chose-add-le-add-one-pow m k))
+        λ h. rw (chose-eq-zero_of_lt h) (zero-le _)
 
-  pub pow-le-choose {ℓ} :
+  pub pow-le-chose {ℓ} :
       {α : Type ℓ} ⦃cα : Coded α⦄ ⦃fα : Semifield α⦄ ⦃oα : LinearOrder α⦄
       ⦃sorα : IsStrictOrderedRing α⦄ (r n : ℕ)
-      → ℕ↑ {R = α} (n + 1 - r) ^ r / ℕ↑ (r !) ≤ ℕ↑ (choose n r)
-  pow-le-choose {α} r n =
+      → ℕ↑ {R = α} (n + 1 - r) ^ r / ℕ↑ (r !) ≤ ℕ↑ (chose n r)
+  pow-le-chose {α} r n =
       (div-le_iff₀' (rw (← cast-zero {R = α}) (cast-lt.1 (factorial-pos r)))).1 (
-        rw (← cast-pow {α = α}, ← cast-mul {α = α}, ← desc_factorial-eq-factorial-mul-choose)
+        rw (← cast-pow {α = α}, ← cast-mul {α = α}, ← desc_factorial-eq-factorial-mul-chose)
           (cast-le.1 (pow-sub-le-desc_factorial n r)))
 
-  pub choose-succ-le-two-pow : (n k : ℕ) → choose (n + 1) k ≤ 2 ^ n
-  choose-succ-le-two-pow zero zero = rw (choose-zero_right 1) one-le-two-pow
-  choose-succ-le-two-pow zero (suc zero) = rw (choose_self 1) one-le-two-pow
-  choose-succ-le-two-pow zero (suc (suc k)) =
-      let h : 1 < suc (suc k) = omega nat_arith in rw (choose-eq-zero_of_lt h) (zero-le _)
-  choose-succ-le-two-pow (suc n) zero = rw (choose-zero_right _) one-le-two-pow
-  choose-succ-le-two-pow (suc n) (suc k) =
-      rw (choose-succ-succ' (n + 1) k, two-pow-succ n)
-        (add-le-add (choose-succ-le-two-pow n k) (choose-succ-le-two-pow n (suc k)))
+  pub chose-succ-le-two-pow : (n k : ℕ) → chose (n + 1) k ≤ 2 ^ n
+  chose-succ-le-two-pow zero zero = rw (chose-zero_right 1) one-le-two-pow
+  chose-succ-le-two-pow zero (suc zero) = rw (chose_self 1) one-le-two-pow
+  chose-succ-le-two-pow zero (suc (suc k)) =
+      let h : 1 < suc (suc k) = omega nat_arith in rw (chose-eq-zero_of_lt h) (zero-le _)
+  chose-succ-le-two-pow (suc n) zero = rw (chose-zero_right _) one-le-two-pow
+  chose-succ-le-two-pow (suc n) (suc k) =
+      rw (chose-succ-succ' (n + 1) k, two-pow-succ n)
+        (add-le-add (chose-succ-le-two-pow n k) (chose-succ-le-two-pow n (suc k)))
 
-  pub choose-lt-two-pow : (n k : ℕ) (p : 0 < n) → choose n k < 2 ^ n
+  pub chose-lt-two-pow : (n k : ℕ) (p : 0 < n) → chose n k < 2 ^ n
   unfolding sub
-  choose-lt-two-pow zero k p = omega nat_arith
-  choose-lt-two-pow (suc m) k p =
-      lt_of_le_of_lt (choose-succ-le-two-pow m k) (two-pow-pred-lt-two-pow p)
+  chose-lt-two-pow zero k p = omega nat_arith
+  chose-lt-two-pow (suc m) k p =
+      lt_of_le_of_lt (chose-succ-le-two-pow m k) (two-pow-pred-lt-two-pow p)
 
-  pub choose-le-two-pow : (n k : ℕ) → choose n k ≤ 2 ^ n
-  choose-le-two-pow zero zero = rw (choose_self 0) one-le-two-pow
-  choose-le-two-pow zero (suc j) =
-      let h : 0 < suc j = omega nat_arith in rw (choose-eq-zero_of_lt h) (zero-le _)
-  choose-le-two-pow (suc m) k = le_of_lt (choose-lt-two-pow (suc m) k (omega nat_arith))
+  pub chose-le-two-pow : (n k : ℕ) → chose n k ≤ 2 ^ n
+  chose-le-two-pow zero zero = rw (chose_self 0) one-le-two-pow
+  chose-le-two-pow zero (suc j) =
+      let h : 0 < suc j = omega nat_arith in rw (chose-eq-zero_of_lt h) (zero-le _)
+  chose-le-two-pow (suc m) k = le_of_lt (chose-lt-two-pow (suc m) k (omega nat_arith))

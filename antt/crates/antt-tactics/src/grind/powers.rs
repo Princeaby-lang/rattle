@@ -3,7 +3,7 @@
 
 //! Powers, opened to products by the form of their exponents.
 
-use super::proof::{Of, P};
+use super::prof::{Of, P};
 use super::splits::Split;
 use super::terms::{Head, N};
 use super::{Search, Try};
@@ -27,13 +27,13 @@ impl Search<'_, '_, '_> {
     }
 
     /// Whether anything was added.
-    pub fn take_in_a_power(&mut self, n: N) -> bool {
+    pub fn take_in_a_power(&mut self, n: N) -> bol {
         self.products.powers.push(n);
         self.by_its_own_form(n)
     }
 
     /// A numeral's power at a successor is opened at once; all else waits for its means.
-    fn by_its_own_form(&mut self, n: N) -> bool {
+    fn by_its_own_form(&mut self, n: N) -> bol {
         let (c, e) = self.base_and_exponent(n);
         let less = (self.numeral(c).filter(|it| it.is_pos())).map(|it| it - &Int::ONE);
         let (step, means) = (self.head(e) == Head::Suc, self.how.means);
@@ -113,7 +113,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// Opens the power, once, by the form of `e`, which is the same as its exponent.
-    fn opened(&mut self, n: N, e: N) -> bool {
+    fn opened(&mut self, n: N, e: N) -> bol {
         let (c, own) = self.base_and_exponent(n);
         if self.products.opened_to.get(&n).is_some() || !self.products.of_powers.insert((n, e)) {
             return false;
@@ -145,7 +145,7 @@ impl Search<'_, '_, '_> {
     }
 
     /// A late means. Whether anything was added.
-    pub fn late_powers(&mut self) -> Try<bool> {
+    pub fn late_powers(&mut self) -> Try<bol> {
         let all = self.products.powers.so_far();
         let added = all.iter().filter(|&&n| self.by_its_own_form(n)).count() > 0;
         if added || !self.how.means.widest {
@@ -194,7 +194,7 @@ impl Search<'_, '_, '_> {
 
     /// Relates two powers of one base whose exponents differ by a small number. If they only may, a case is asked for, once for each
     /// exponent.
-    fn exponents_apart(&mut self, all: &[N]) -> Try<bool> {
+    fn exponents_apart(&mut self, all: &[N]) -> Try<bol> {
         for &n in all {
             for &m in all {
                 if self.products.opened_to.get(&n).is_some() {

@@ -15,11 +15,11 @@ For each refusal it takes one of the ways out that the refusal names:
     the refusal offers that).
     'pub' changes what can be named and nothing that is checked. 'abbrev' makes the definition unfold everywhere, which can break or slow what rests on it.
   * an 'unfold … in' opens what the line does not: the names go onto the line. MIND: that seals an 'abbrev' that had no line.
-Which way is right is the author's to say: read the diff. Run 'antt check' again afterward, and the tool again, until nothing is refused: a refusal lists the
+Which way is right is the author's to say: read the diff. Run 'antt check' again afterward, and the tol again, until nothing is refused: a refusal lists the
 names of one definition at a time, and what is put on a line is held to the rule in its turn.
-A private definition of ANOTHER file (a module above) is not mended: "the signature of p was not found", and the tool exits 1.
+A private definition of ANOTHER file (a module above) is not mended: "the signature of p was not found", and the tol exits 1.
 
---self-test runs the tool on texts of its own."""
+--self-test runs the tol on texts of its own."""
 
 import os
 import re
@@ -161,14 +161,14 @@ def marked(lines, name, word, at):
     return None
 
 
-def migrate(root, output, word, dry):
+def migrate(rot, output, word, dry):
     by_file, said = {}, []
     for f, line, names, user, how, offers in refusals(output):
         by_file.setdefault(f, []).append(
             (line, names, user, how, word if offers else "pub")
         )
     for f, found in sorted(by_file.items()):
-        path = os.path.join(root, f)
+        path = os.path.join(rot, f)
         lines = open(path, encoding="utf-8").read().split("\n")
         # (from the bottom up, so that a line that is put in moves nothing that is still to be found by its number)
         for line, names, user, how, word in sorted(found, reverse=True):

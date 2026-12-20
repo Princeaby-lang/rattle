@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop that stores is written out where a static's elements say which places it reads.
+//! A lop that stores is written out where a static's elements say which places it reads.
 
 use base::{ItemId, Name};
 use limits::CompilationConfig;
@@ -12,7 +12,7 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const WORD: Ty = Ty::Usize;
@@ -31,22 +31,22 @@ fn main() {
 fn show(name: &str, function: Defined) {
     let crates = vec![Bodies::new(vec![function], Vec::new(), Vec::new())];
     let library = Library::new(&crates, CompilationConfig::default());
-    let (main, pool) = (ItemId::from_bits(MAIN), Pool::new(1));
-    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+    let (main, pol) = (ItemId::from_bits(MAIN), Pol::new(1));
+    let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
     let source = optimized.functions()[0].source.as_ref();
     let function = &source.expect("it has a body").function;
 
-    let mut loops = 0;
+    let mut lops = 0;
     let mut walk = Preorder::new(function.get().body, ());
     while let Some(statement) = &walk.next_untagged() {
-        loops += matches!(statement, Statement::Loop(_)) as u32;
+        lops += matches!(statement, Statement::Lop(_)) as u32;
         walk.enter(statement, ());
     }
-    println!("{name}: {loops} loops");
+    println!("{name}: {lops} lops");
 }
 
 /// Stores at each index the static's element there, or the element that it is the index of.
-fn moving(steers: bool) -> Defined {
+fn moving(steers: bol) -> Defined {
     let (row, counter, stays, entry, element, table) = (0, 1, 2, 3, 4, 5);
     let mut leaving = BodyBuf::new();
     leaving.push(&Statement::Exit(1));
@@ -76,7 +76,7 @@ fn moving(steers: bool) -> Defined {
     turn.push(&Statement::Assign(counter, next));
 
     let mut turns = BodyBuf::new();
-    turns.push(&Statement::Loop(turn.as_body()));
+    turns.push(&Statement::Lop(turn.as_body()));
     let mut body = BodyBuf::new();
     let zero = Rvalue::Operand(Constant(Ty::Usize, 0));
     body.push(&Statement::Assign(counter, zero));
@@ -96,7 +96,7 @@ fn define(body: &BodyBuf) -> Defined {
         },
         parameters: List::new(&[Ty::NonNull]),
         result: WORD,
-        variables: List::new(&[WORD, Ty::Bool, WORD, WORD, Ty::NonNull]),
+        variables: List::new(&[WORD, Ty::Bol, WORD, WORD, Ty::NonNull]),
         entry: Entry::Start,
         body: body.as_body(),
     });

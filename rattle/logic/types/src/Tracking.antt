@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- What proofs need about `ownership/src/Observations/Tracking.antt`.
+-- What profs need about `ownership/src/Observations/Tracking.antt`.
 mod Tracking {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Resources, emp, ◌∗◌, ◌⊢◌
@@ -17,10 +17,10 @@ from RattleSep.Derived {𝓁} use anything
 from RattleSep.Ghost {𝓁} use agree, change, fresh_name, halve, next_name, reset
 from RattleSep.Obtaining use learn
 from RattleSep.Script {𝓁} use using_world, ◌▸◌
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     basic, begin, by, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Observing use
     freeze_note, observed_always, observed_both, observed_mono, observed_possible
@@ -38,7 +38,7 @@ mod _ ⦃R : Resources⦄ ⦃N : Notes⦄ where
 
   pub tracks_value : (γ : ℕ) (x : Model) → note γ (value_is x) ⊢ tracks γ x
   unfolding tracks
-  tracks_value γ x = choosing _ (value_is x) (alone ⨾ mono itself (observed_always λ _. refl))
+  tracks_value γ x = chosing _ (value_is x) (alone ⨾ mono itself (observed_always λ _. refl))
 
   pub tracks_ends : (γ : ℕ) (x : Model) → tracks γ x ⊢ ended_with γ x
   unfolding tracks
@@ -66,14 +66,14 @@ mod _ ⦃R : Resources⦄ ⦃N : Notes⦄ where
       → follows γ names F ∗ pairwise ended_with names xs ⊢ tracks γ (F xs)
   unfolding tracks
   tracks_follow_ended γ names F xs =
-      choosing _ (follows_names names F)
+      chosing _ (follows_names names F)
         (mono itself (all_ended ended_with (λ _ _. itself) names xs ⨾ observed_mono λ π e. ap F e))
 
   pub tracks_follow : (γ : ℕ) (names : List ℕ) (F : List Model → Model) (xs : List Model)
       → follows γ names F ∗ pairwise tracks names xs ⊢ tracks γ (F xs)
   unfolding tracks
   tracks_follow γ names F xs =
-      choosing _ (follows_names names F)
+      chosing _ (follows_names names F)
         (mono itself (all_ended tracks tracks_ends names xs ⨾ observed_mono λ π e. ap F e))
 
   pub tracks_agree : (γ : ℕ) (x y : Model) → tracks γ x ∗ tracks γ y ⊢ truth (x ≡ y)
@@ -91,7 +91,7 @@ mod _ ⦃R : Resources⦄ ⦃N : Notes⦄ where
 
   pub tracks_note : (γ : ℕ) (x : Model) → tracks γ x ⊢ exists (note γ)
   unfolding tracks
-  tracks_note γ x = for_each λ e. choosing _ e (first _)
+  tracks_note γ x = for_each λ e. chosing _ e (first _)
 
   pub tracks_link : {W : Assertion} (γ : ℕ) (x y : Model) (e : Note)
       → Update W (tracks γ x ∗ tracks γ y) (note γ e ∗ note γ e)
@@ -111,24 +111,24 @@ mod _ ⦃R : Resources⦄ ⦃N : Notes⦄ where
   tracks_begin x =
       fresh_name _ _ (value_is x)
       ▸ entailed
-          (for_each λ γ. choosing _ γ (halve _ _ _ _ ⨾ mono (tracks_value _ _) (tracks_value _ _)))
+          (for_each λ γ. chosing _ γ (halve _ _ _ _ ⨾ mono (tracks_value _ _) (tracks_value _ _)))
 
   skip_names : (count : ℕ)
       → unused_notes ⊢ exists λ (z : (n : ℕ) × count ≤ n). supply N.table (value_is nil) z.0
-  skip_names zero = for_each λ n. choosing _ (n, omega) itself
+  skip_names zero = for_each λ n. chosing _ (n, omega) itself
   skip_names (suc count) =
       skip_names count
       ⨾ for_each
-          λ z. let (n, l) = z in next_name _ _ _ ⨾ second _ ⨾ choosing _ (suc n, omega) itself
+          λ z. let (n, l) = z in next_name _ _ _ ⨾ second _ ⨾ chosing _ (suc n, omega) itself
 
-  -- A name that `floor` may follow.
-  pub tracks_begin_after : (floor : ℕ) (x : Model)
-      → Update unused_notes emp (exists λ (z : (γ : ℕ) × floor < γ). tracks z.0 x ∗ tracks z.0 x)
-  tracks_begin_after floor x = using_world (
+  -- A name that `flor` may follow.
+  pub tracks_begin_after : (flor : ℕ) (x : Model)
+      → Update unused_notes emp (exists λ (z : (γ : ℕ) × flor < γ). tracks z.0 x ∗ tracks z.0 x)
+  tracks_begin_after flor x = using_world (
       by do
         begin [ "names", "_" ]
-        z ← obtain "names" (skip_names (suc floor))
+        z ← obtain "names" (skip_names (suc flor))
         have [ "names" ] [ "name", "names" ] (next_name _ _ _)
         update [ "name" ] [ "name" ] (basic (change _ _ _ (value_is x)))
         have [ "name" ] [ "name" ] (halve _ _ _ _ ⨾ mono (tracks_value _ _) (tracks_value _ _))
-        finish [ "names", "name" ] (mono (choosing _ (suc z.0) itself) (choosing _ z itself)))
+        finish [ "names", "name" ] (mono (chosing _ (suc z.0) itself) (chosing _ z itself)))

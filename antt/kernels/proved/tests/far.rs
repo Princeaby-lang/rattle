@@ -50,7 +50,7 @@ fn ask(kind: u64, nodes: &[Vec<u64>], end: &[u64]) -> Vec<u8> {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn a_dimension_never_passes_as_a_term() {
     for (variables, levels) in [(1, 1), (1, 12), (1, 40), (192, 40), (193, 8)] {
         assert_eq!(answer(LAM, variables, levels)[0], 0);
@@ -72,7 +72,7 @@ fn twice(binder: u64, variables: u64, which: u64) -> Vec<u8> {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn a_shared_text_is_tested_under_its_second_scope() {
     for variables in [2, 192, 193, 194, 300] {
         for which in [0, variables - 1] {
@@ -83,7 +83,7 @@ fn a_shared_text_is_tested_under_its_second_scope() {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn closed_fields_of_a_record_type_count_as_steps() {
     let mut nodes = begin();
     (0..200).for_each(|k| nodes.extend([vec![0, 400 + k], vec![APP, 2, 1]]));
@@ -99,7 +99,7 @@ fn closed_fields_of_a_record_type_count_as_steps() {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn a_text_under_terms_alone_is_walked_again_once() {
     let mut nodes = begin();
     (1..200).for_each(|k| nodes.extend([vec![0, 64 + k], vec![APP, 2, 1]]));
@@ -119,7 +119,7 @@ fn a_text_under_terms_alone_is_walked_again_once() {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn equal_texts_are_walked_as_one() {
     let mut nodes = begin();
     (1..200).for_each(|k| nodes.extend([vec![0, 64 + k], vec![APP, 2, 1]]));
@@ -132,18 +132,18 @@ fn equal_texts_are_walked_as_one() {
 }
 
 /// Whether a data declaration with these parameters, after 1,100 types, is read to its last one, which has a term for a dimension.
-fn finds_the_last(mut nodes: Vec<Vec<u64>>, roots: impl Iterator<Item = u64>) -> bool {
+fn finds_the_last(mut nodes: Vec<Vec<u64>>, rots: impl Iterator<Item = u64>) -> bol {
     let at = nodes.len() as u64 + 3;
     nodes.extend([vec![0, 64], vec![17], vec![20, 2, 1], vec![30, 1, at - 2]]);
     nodes.extend((0..65).map(|k| vec![if k == 64 { DIM_LAM } else { LAM }, 0, 1]));
-    let roots = [2; 1100].into_iter().chain(roots).chain([at + 65, at]);
-    let params = Vec::from_iter(roots.flat_map(|k| [0, k]));
+    let rots = [2; 1100].into_iter().chain(rots).chain([at + 65, at]);
+    let params = Vec::from_iter(rots.flat_map(|k| [0, k]));
     let end = [&[0, 0, 0, params.len() as u64 / 2], &params[..], &[1, 0, 0]].concat();
     ask(2, &nodes, &end).starts_with(b"\x02\x09IllSorted")
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn a_parameter_is_tested_after_a_text_that_holds_it() {
     let (mut nodes, mut nested) = (begin(), Vec::new());
     nodes.push(vec![0, 1070]);
@@ -156,22 +156,22 @@ fn a_parameter_is_tested_after_a_text_that_holds_it() {
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn wide_parameters_stay_within_the_least_limit_of_bytes() {
-    let (mut nodes, mut roots) = (begin(), Vec::new());
+    let (mut nodes, mut rots) = (begin(), Vec::new());
     for at in 64..264 {
         nodes.push(vec![0, at]);
         (1..190).for_each(|k| nodes.extend([vec![0, at + k], vec![APP, 2, 1]]));
-        roots.push(nodes.len() as u64 - 1);
+        rots.push(nodes.len() as u64 - 1);
     }
-    // the last of them stands under a dimension too
-    roots.insert(0, nodes.len() as u64);
+    // the last of them stands under a dimension to
+    rots.insert(0, nodes.len() as u64);
     nodes.push(vec![DIM_LAM, 0, 1]);
-    assert!(finds_the_last(nodes, roots.into_iter()));
+    assert!(finds_the_last(nodes, rots.into_iter()));
 }
 
 #[test]
-#[cfg_attr(miri, ignore = "too long for Miri")]
+#[cfg_attr(miri, ignore = "to long for Miri")]
 fn dimensions_count_as_steps_at_each_face() {
     let nodes = [vec![0, 0], vec![17], vec![20, 2, 1], vec![12, 0, 0, 0]];
     let (point, n) = ([0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0], 20_000);

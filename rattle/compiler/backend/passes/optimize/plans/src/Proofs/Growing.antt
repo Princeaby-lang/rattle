@@ -10,14 +10,14 @@ from RattleLanguage.Options use bind, is_some
 from RattleLanguage.Syntax use Local, Ty, TypeDefinition
 from RattleLanguage.Types use Concrete
 from RattleMirOptimizer.Promote.Parts use field_type, field_types
-from RattleMirOptimizer.Proofs.Promote.Fields use field_facts
+from RattleMirOptimizer.Profs.Promote.Fields use field_facts
 from RattlePlans.Code use CanStart
 from RattlePlans.Plan use
     Covers, Extends, FieldIsRight, Head, IsArray, IsDefinedAs, IsEnum, IsFresh, NeedsBytes, PartId,
-    PartIsRight, Plan, Refines, RootIsRight, VariantIsRight, fresh_field, fresh_root
-from RattlePlans.Proofs.Trees use as_defined
+    PartIsRight, Plan, Refines, RotIsRight, VariantIsRight, fresh_field, fresh_rot
+from RattlePlans.Profs.Trees use as_defined
 from native.List use get_elem?-eq-get_or, get_or, length
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use []
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -56,7 +56,7 @@ pub refines_then :
     {a b c : Plan} {first : PartId} → Refines a b first → Refines b c first → Refines a c first
 refines_then {a} {b} {c} earlier later = record {
   locals = later.locals ∙ earlier.locals;
-  roots = λ pointer id found. earlier.roots pointer id (later.roots pointer id found);
+  rots = λ pointer id found. earlier.rots pointer id (later.rots pointer id found);
   parts = extends_then a b c earlier.parts later.parts;
   variants = λ id before exists.
       later.variants id before (omega only (exists, earlier.parts.0))
@@ -69,10 +69,10 @@ pub was_fresh : {old new : Plan} {first id : PartId}
     → id ≤ first
     → id < old.size
     → IsFresh old id
-was_fresh {old} {new} refines (fresh_root id top found) _ exists =
+was_fresh {old} {new} refines (fresh_rot id top found) _ exists =
     let same = same_head old new refines.parts id exists in
-    fresh_root id (omega only (top, same.parent))
-      (refines.roots (old.index id) id (ap new.root (sym same.index) ∙ found))
+    fresh_rot id (omega only (top, same.parent))
+      (refines.rots (old.index id) id (ap new.rot (sym same.index) ∙ found))
 was_fresh {old} {new} {first} refines (fresh_field id less one above) before exists =
     let same = same_head old new refines.parts id exists in
     let early : new.parent id < first = omega only (less, before) in
@@ -94,12 +94,12 @@ can_still_start {old} {new} context id refines before exists starts = λ whole f
         (was_fresh refines fresh (omega only before) exists) (sym same.is_blank ∙ filled)
         (sym same.stays ∙ moves))
 
-pub root_stays : (old new : Plan) (pointer : Local)
+pub rot_stays : (old new : Plan) (pointer : Local)
     → Extends old new
-    → ((id : PartId) → new.root pointer ≡ some id → old.root pointer ≡ some id)
-    → RootIsRight old pointer
-    → RootIsRight new pointer
-root_stays old new _ extends was right = λ id found.
+    → ((id : PartId) → new.rot pointer ≡ some id → old.rot pointer ≡ some id)
+    → RotIsRight old pointer
+    → RotIsRight new pointer
+rot_stays old new _ extends was right = λ id found.
     let (exists, parent, index) = right id (was id found) in
     let same = same_head old new extends id exists in
     (omega only (exists, extends.0), same.parent ∙ parent, same.index ∙ index)
@@ -163,7 +163,7 @@ mod _ (old new : Plan) (extends : Extends old new) (context : Context) (id : Par
           subst (λ ty. (count : ℕ) × IsArray context ty count) (sym same.type)
             (listed (sym same.is_array ∙ flagged)))
 
--- A field of a type that has a layout has one too.
+-- A field of a type that has a layout has one to.
 pub field_is_laid :
     (context : Context) (ty field : Ty) (definition : TypeDefinition) (variant index : ℕ)
     → is_some (type_layout context ty) ≡ true

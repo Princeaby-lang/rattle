@@ -24,7 +24,7 @@ use encoding::{Encode, SharedBytes};
 use known_logic::{Files, KnownLogic, Lacks};
 use limits::{CompilationConfig, DEFAULT_STACK_BYTES, DEFAULT_TABLE_SPACE_BYTES};
 use link_versions::Versions;
-use pool::Pool;
+use pol::Pol;
 use prover::{
     Computed, Contracts, Interfaces, Layers, Layouts, Logic, Prover, Selection, Theorem, all_layers,
 };
@@ -54,7 +54,7 @@ pub fn logic(arguments: &Arguments<'_>) -> Result<(), String>
     disk::write(&list, &known.stamp(&[]))
 }
 
-/// antt trusts what the folder has already, so that has to be from these libraries too.
+/// antt trusts what the folder has already, so that has to be from these libraries to.
 #[never_panics]
 #[unconfined]
 fn begin_logic(known: &KnownLogic, folder: &str) -> Result<(), String> {
@@ -74,7 +74,7 @@ fn list_in(checked: &str) -> String {
 }
 
 #[unconfined]
-pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn contracts(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
     if !arguments.spec_files.is_empty() {
@@ -82,8 +82,8 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     }
 
     let (prover, known) = start(arguments)?;
-    let (mut session, summed) = open_for_proofs(arguments, pool)?;
-    let declaring = session.check_declarations(pool).map_err(
+    let (mut session, summed) = open_for_profs(arguments, pol)?;
+    let declaring = session.check_declarations(pol).map_err(
         |errors|
             panics_only_if { ⊥ }
         { render::errors(&session, &errors) },
@@ -97,16 +97,16 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     };
     let from_bodies = whole_crate(&batches);
     let ids = ids_of(&from_bodies);
-    let (bodies, expansions) = bodies_of(&session, &ids, pool)?;
+    let (bodies, expansions) = bodies_of(&session, &ids, pol)?;
 
     let mut sources = Sources::new(arguments.crate_name, &session, computed, expansions);
     let specs = sources.read_library(&arguments.antt_files, arguments.tests)?;
     let mut inputs = Inputs::new(arguments, &session, &summed, &sources)?;
-    let (below, interfaces) = read_contracts(arguments, &known, &mut inputs, pool)?;
+    let (below, interfaces) = read_contracts(arguments, &known, &mut inputs, pol)?;
 
     let mut all = Vec::new();
     if prover::reads_bodies(session.items(), arguments.crate_name, &below) {
-        all = session.check(pool).map_err(
+        all = session.check(pol).map_err(
             |errors|
                 panics_only_if { ⊥ }
             { render::errors(&session, &errors) },
@@ -124,7 +124,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             &below,
             &interfaces,
             specs,
-            pool,
+            pol,
         )
         .map_err(
             |errors|
@@ -146,13 +146,13 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
 
 #[never_panics]
 #[unconfined]
-fn open_for_proofs(
+fn open_for_profs(
     arguments: &Arguments<'_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Session, Vec<Summed>), String> {
-    let (mut session, summed) = open_summed(arguments, pool)?;
+    let (mut session, summed) = open_summed(arguments, pol)?;
     session
-        .resolve_for_proofs(pool)
+        .resolve_for_profs(pol)
         .map_err(|errors| render::errors(&session, &errors))?;
     Ok((session, summed))
 }
@@ -161,9 +161,9 @@ fn open_for_proofs(
 fn bodies_of(
     session: &driver::Session,
     ids: &[base::ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Elaborated>, Vec<Expansion>), String> {
-    let typed = pool.map(ids, |id| {
+    let typed = pol.map(ids, |id| {
         if session.items().find(*id).is_some() {
             session.try_typed_bodies(*id)
         } else {
@@ -213,7 +213,7 @@ fn without_sources(errors: Vec<prover::Error>) -> String {
 }
 
 #[never_panics]
-fn has_types_from_bodies(items: &Items, crate_name: &str) -> bool {
+fn has_types_from_bodies(items: &Items, crate_name: &str) -> bol {
     for item in items.all() {
         if item.krate() == crate_name
             && (item.is_hidden() || statements::is_opaque(items, item.id()))
@@ -232,10 +232,10 @@ fn read_contracts(
     arguments: &Arguments<'_>,
     known: &KnownLogic,
     inputs: &mut Inputs,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Contracts>, Interfaces), String> {
     let own = arguments.crate_name;
-    let files = pool.map(&arguments.contracts, |path| {
+    let files = pol.map(&arguments.contracts, |path| {
         let is_last = arguments.contracts.last() == Some(path);
         let records = if is_last {
             arguments.records.as_slice()
@@ -312,17 +312,17 @@ fn given_twice(krate: &str) -> String {
 }
 
 #[unconfined]
-pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn theorem(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
-    // Every proved build runs this with `--tests` too. With no tests there is no harness to read the output.
-    if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pool)? {
+    // Every proved build runs this with `--tests` to. With no tests there is no harness to read the output.
+    if arguments.tests == Tests::Kept && !crate::testing::has_test_code(arguments, pol)? {
         return disk::write(arguments.output, &[]);
     }
 
     let (prover, known) = start(arguments)?;
-    let (mut session, summed) = open_for_proofs(arguments, pool)?;
-    let batches = session.check(pool).map_err(
+    let (mut session, summed) = open_for_profs(arguments, pol)?;
+    let batches = session.check(pol).map_err(
         |errors|
             panics_only_if { ⊥ }
         { render::errors(&session, &errors) },
@@ -335,15 +335,15 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             written.push(item.id());
         }
     }
-    let (bodies, expansions) = bodies_of(&session, &written, pool)?;
+    let (bodies, expansions) = bodies_of(&session, &written, pol)?;
 
     let mut computed = Computed::new(&mir, session.built_constants());
     computed.interfaces = session.codegen_interfaces().to_vec();
     let mut sources = Sources::new(arguments.crate_name, &session, computed, expansions);
     let specs = sources.read_library(&arguments.spec_files, arguments.tests)?;
-    let proofs = sources.read_library(&arguments.antt_files, arguments.tests)?;
+    let profs = sources.read_library(&arguments.antt_files, arguments.tests)?;
     let mut inputs = Inputs::new(arguments, &session, &summed, &sources)?;
-    let (contracts, interfaces) = read_contracts(arguments, &known, &mut inputs, pool)?;
+    let (contracts, interfaces) = read_contracts(arguments, &known, &mut inputs, pol)?;
     if !specs.is_empty()
         && contracts.iter().any(
             |it|
@@ -355,7 +355,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             "error: give the crate's own contracts or its specs, and not both",
         ));
     }
-    inputs.add_own_interfaces(arguments, pool)?;
+    inputs.add_own_interfaces(arguments, pol)?;
 
     let proved = prover
         .check_theorem(
@@ -366,7 +366,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             contracts,
             &interfaces,
             specs,
-            proofs,
+            profs,
             Selection {
                 only: &arguments.only,
                 unproved: &arguments.unproved_modules,
@@ -377,7 +377,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
                 has_records: !arguments.records.is_empty(),
             },
             arguments.limits.max_type_depth(),
-            pool,
+            pol,
         )
         .map_err(
             |errors|
@@ -448,7 +448,7 @@ fn with_bodies(unit: &codegen::Unit, items: &types::Items) -> Vec<base::ItemId> 
     ids
 }
 
-/// An impl's scalar constant has neither a function nor a static, but its body may declare a closure's type too.
+/// An impl's scalar constant has neither a function nor a static, but its body may declare a closure's type to.
 #[never_panics]
 fn add_computed_scalars(ids: &mut Vec<base::ItemId>, items: &types::Items) {
     let mut known = ids.clone();
@@ -510,11 +510,11 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
 
 /// antt compares the MIR in the theorems' files with what they prove.
 #[unconfined]
-pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn verdict(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids) = read_theorems(arguments, &known, pol)?;
 
     let verdict = prover
         .check_program(
@@ -541,7 +541,7 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
     let written = if arguments.writes_mir {
         crate::proved::write_mir(arguments, verdict, ids)
     } else {
-        crate::proved::write_executable(arguments, &verdict, ids, config, pool)
+        crate::proved::write_executable(arguments, &verdict, ids, config, pol)
     };
     if let Err(message) = written {
         disk::remove_old(&disk::axioms_beside(arguments.output))?;
@@ -556,11 +556,11 @@ pub fn verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
 fn read_theorems(
     arguments: &Arguments<'_>,
     known: &KnownLogic,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<(Vec<Theorem>, Vec<StoredInterface>, Ids), String> {
     let (mut made_from, mut crates, mut proved) = (Vec::new(), Vec::new(), Vec::new());
     let mut ids = Ids::new();
-    for file in pool.map(
+    for file in pol.map(
         &arguments.inputs,
         |path| read_theorem(arguments, known, path),
     ) {
@@ -579,11 +579,11 @@ fn read_theorems(
 
 /// For a program that calls foreign code.
 #[unconfined]
-pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
+pub fn conditional_verdict(arguments: &Arguments<'_>, pol: &Pol) -> Result<(), String>
     panics_only_if { AnttMayPanic }
 {
     let (prover, known) = start(arguments)?;
-    let (theorems, proved, ids) = read_theorems(arguments, &known, pool)?;
+    let (theorems, proved, ids) = read_theorems(arguments, &known, pol)?;
 
     let verdict = prover
         .check_assuming(theorems, &proved, arguments.crate_name, arguments.limits)
@@ -594,7 +594,7 @@ pub fn conditional_verdict(arguments: &Arguments<'_>, pool: &Pool) -> Result<(),
         .map_err(without_sources)?;
     note_limits(verdict.limits())?;
     note_space(arguments.runtime())?;
-    crate::hosted::write_executable(arguments, &verdict, ids, &described, pool)
+    crate::hosted::write_executable(arguments, &verdict, ids, &described, pol)
 }
 
 /// This and the notes come before the executable, so that none is left without them.
@@ -635,7 +635,7 @@ fn note_processor(verdict: &prover::Verdict) -> Result<(), String> {
         return Ok(());
     }
     disk::note(
-        "this verdict is for `--processor x86-64-v4+vbmi2+vnni+vpopcntdq`, which needs VBMI too, and says nothing of others",
+        "this verdict is for `--processor x86-64-v4+vbmi2+vnni+vpopcntdq`, which needs VBMI to, and says nothing of others",
     )
 }
 
@@ -673,7 +673,7 @@ fn known_logic_of(arguments: &Arguments<'_>) -> Result<(KnownLogic, Vec<Files>),
 
     match KnownLogic::new(&declared, &libraries) {
         Ok(known) => Ok(known),
-        Err(known_logic::Error::TooFewLibraries) => Err(String::from(
+        Err(known_logic::Error::ToFewLibraries) => Err(String::from(
             "error: this step needs more of the logic's libraries",
         )),
         Err(known_logic::Error::NotAsDeclared(library)) => Err(format!(
@@ -804,7 +804,7 @@ fn read_stored(stored: StoredInterface) -> Result<Interface, String> {
 #[never_panics]
 fn stamped<T: Encode>(known: &KnownLogic, value: &T) -> [Vec<u8>; 2] {
     [
-        header::new(Kind::Proof, Versions::none()),
+        header::new(Kind::Prof, Versions::none()),
         known.stamp(&encoding::to_bytes(value)),
     ]
 }
@@ -817,7 +817,7 @@ fn read<T: Encode>(known: &KnownLogic, path: &str) -> Result<T, String> {
 
 #[never_panics]
 fn decode<T: Encode>(known: &KnownLogic, path: &str, file: &[u8]) -> Result<T, String> {
-    let (_, stamped) = header::check(path, file, Kind::Proof)?;
+    let (_, stamped) = header::check(path, file, Kind::Prof)?;
     let contents = match known.contents_of(stamped) {
         Ok(contents) => contents,
         Err(Lacks::Library) => return Err(format!("error: {path} wasn't made in this logic")),

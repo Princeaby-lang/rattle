@@ -40,7 +40,7 @@ from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits
 from native.Bits use two-pow-pos
 from native.List use get_or, get_or-set_same, length
-from std.Bool use Bool, false
+from std.Bol use Bol, false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -78,7 +78,7 @@ load_width w₀ (Inst.Call a0 a1 a2) = w₀
 load_width w₀ (Inst.Havoc a0) = w₀
 
 pub Gave-Load :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₂ w₃ w₄ : Walk) (dest : Dest) (width₁ : Width) (a : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₂ w₃ w₄ : Walk) (dest : Dest) (width₁ : Width) (a : Addr)
     (c : Class) (dst : Reg) (k : Known)
     → (out_of w₄).full ≡ false
     → Sized (out_of w₃)
@@ -141,11 +141,11 @@ Gave-Load fs sc w w₂ w₃ w₄ dest width₁ a c dst k whole sized told op low
       Told-at' fs sc w₂ (out_of w₃) (values_of w₃) (table_of w₂) (dom_of w₃) w₃.block tg.told eo₃
         ev₃ refl dom₃ fx₃.block in
     let low₃ : dst.id < (out_of w₃).nregs = rw eo₃ tg.low in
-    let room : (out_of w₃).ninsts < length (out_of w₃).insts =
+    let rom : (out_of w₃).ninsts < length (out_of w₃).insts =
       let size = sized.insts in let l = row.1 in omega in
     let wrote =
       Told-Wrote fs gs sc sc' (out_of w₃) (values_of w₃) (values_of w₄) (table_of w₂) (dom_of w₃)
-        w₃.block j dst k w₃.block told₃ wr joins clear low₃ room speaks_gs (tt, (tt, tt)) tell_k
+        w₃.block j dst k w₃.block told₃ wr joins clear low₃ rom speaks_gs (tt, (tt, tt)) tell_k
         defined in
     let grows₃ : Grows (table_of w₂) (table_of w₃) (Key.Load width₁ a c n) (Operand.Reg dst)
         w₃.block =
@@ -174,7 +174,7 @@ Gave-Load fs sc w w₂ w₃ w₄ dest width₁ a c dst k whole sized told op low
               let idx : (out_of w).ninsts + i ≡ (out_of w₃).ninsts = omega ninsts₃ in
               let at_row : get_or (out_of w₄).insts ((out_of w).ninsts + i) Inst.Nop ≡ j =
                 rw (idx, row.0)
-                  (get_or-set_same (out_of w₃).insts (out_of w₃).ninsts j Inst.Nop room) in
+                  (get_or-set_same (out_of w₃).insts (out_of w₃).ninsts j Inst.Nop rom) in
               rw at_row (rw zero_i refl, λ g. refl));
       wordy = (All-map (Has sc) IsWord (inputs (Inst.Lea no_reg a)) (Has-word sc) has_a, tt);
       new = ((tg.its, tt), tt);
@@ -205,7 +205,7 @@ Gave-Load fs sc w w₂ w₃ w₄ dest width₁ a c dst k whole sized told op low
     }
 
 -- what target leaves, for a rule
-pub Targets-by : (fs : List Fact) (sc : ℕ → Bool) (w w₂ : Walk) (dest : Dest) (dst : Reg)
+pub Targets-by : (fs : List Fact) (sc : ℕ → Bol) (w w₂ : Walk) (dest : Dest) (dst : Reg)
     → Targeted w w₂ dest dst
     → ToldAt fs sc w
     → Open sc (out_of w) dest

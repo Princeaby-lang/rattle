@@ -21,12 +21,12 @@ structure Processor.Fresh (c : Processor) : Prop where
   virt : c.regs.virt = .initial ∧ c.apic.preemptionTimer = .stopped
   timer : c.apic.timerPending = none
 
-/-- No instruction, store, message or shootdown is under way, nothing is cached and virtual machines
+/-- No instruction, store, message or shotdown is under way, nothing is cached and virtual machines
 are off. Interrupts may be pending, a spurious one may come, and timers may run. -/
 structure Machine.Fresh (s : X86Machine n) : Prop where
   processors : ∀ i, (s.processors.get i).Fresh
   mem : s.mem = .initial s.mem.contents
   inFlight : s.platform.inFlight = []
-  shootdowns : s.platform.shootdowns = []
+  shotdowns : s.platform.shotdowns = []
 
 end X86

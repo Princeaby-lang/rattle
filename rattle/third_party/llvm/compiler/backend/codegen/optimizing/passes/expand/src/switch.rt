@@ -19,8 +19,8 @@ ghost { from Rattle.expand.specs.Depth use FitsDepth, spans_in };
 ghost { from Rattle.expand.specs.View use RowOf };
 ghost { from Rattle.expand.types use switch-Task as Task };
 ghost {
-  from Rattle.expand_theory.specs.Choosing use
-    Chooses, Covered, Near, Numbered, OneSpan, Placed, Reaches, Rebased, Rising, Sifted, Stays,
+  from Rattle.expand_theory.specs.Chosing use
+    Choses, Covered, Near, Numbered, OneSpan, Placed, Reaches, Rebased, Rising, Sifted, Stays,
     Tests, else_term, has_gaps, key_at, to_at
 };
 ghost { from Rattle.expand_theory.specs.Lemmas.Parked use patched };
@@ -65,10 +65,10 @@ struct Switch {
     first: Option<Label>,
     /// How many rows of the table of cases to leave for the switches to come.
     kept: usize,
-    /// A block was tested for, so the others are too.
-    has_begun: bool,
+    /// A block was tested for, so the others are to.
+    has_begun: bol,
     /// No block but `first` is tested for by a mask.
-    only_first: bool,
+    only_first: bol,
     /// At most this many more comparisons nest. No choice depends on it.
     depth: u32,
 }
@@ -94,8 +94,8 @@ fn rows_from(first: u32, end: u32) -> Run
     support::run::from(first as usize, end as usize)
 }
 
-/// Ends the open block `block` with the switch, and leaves room for each other case of `f`.
-pub fn choose(
+/// Ends the open block `block` with the switch, and leaves rom for each other case of `f`.
+pub fn chose(
     f: &Func,
     out: &mut Func,
     block: Label,
@@ -117,11 +117,11 @@ pub fn choose(
     }
 {
     let kept = f.ncases - cases.len as usize;
-    choose_keeping(f, out, block, on, cases, otherwise, first, false, kept);
+    chose_keeping(f, out, block, on, cases, otherwise, first, false, kept);
 }
 
 /// The same, but it leaves `kept` rows of the table of cases.
-pub(crate) fn choose_keeping(
+pub(crate) fn chose_keeping(
     f: &Func,
     out: &mut Func,
     block: Label,
@@ -129,7 +129,7 @@ pub(crate) fn choose_keeping(
     cases: Run,
     otherwise: Otherwise,
     first: Option<Label>,
-    only_first: bool,
+    only_first: bol,
     kept: usize,
 )
     requires {
@@ -192,7 +192,7 @@ fn rebase(out: &mut Func, on: Reg, least: u64) -> Reg
     emit::bin(out, BinOp::Sub, Size::S64, on, imm(least))
 }
 
-/// Each gives the label that chooses among the cases.
+/// Each gives the label that choses among the cases.
 #[derive(Clone, Copy)]
 enum Task {
     Tree(Label, Switch, Run, Bounds),
@@ -242,7 +242,7 @@ impl Nested<Task> for Func {
 
 /// Whether a switch with a default becomes masks or a table, by its blocks, its spans of keys and
 /// the distance between its least and greatest key.
-pub fn needs_no_search(ways: usize, spans: u32, width: u64) -> bool {
+pub fn needs_no_search(ways: usize, spans: u32, width: u64) -> bol {
     let masks = width < REACH && masks::are_worth(ways, spans);
     masks || (spans >= TABLE_SPANS && width < ROWS_PER_SPAN * spans as u64)
 }
@@ -302,7 +302,7 @@ impl Switch {
         }
     }
 
-    fn has_default(&self) -> bool
+    fn has_default(&self) -> bol
         ensures { result ≡ has_gaps self.now.otherwise }
     {
         match self.otherwise {
@@ -311,22 +311,22 @@ impl Switch {
         }
     }
 
-    fn has_rows(&self, out: &Func, rows: u64) -> bool
+    fn has_rows(&self, out: &Func, rows: u64) -> bol
         requires { Sized out.now }
     {
         rows.saturating_add(self.kept as u64) <= (LISTS - out.ncases) as u64
     }
 
     /// Each mask copies the cases that are left.
-    fn may_mask(&self, out: &Func, cases: Run) -> bool
+    fn may_mask(&self, out: &Func, cases: Run) -> bol
         requires { Sized out.now }
     {
-        self.has_rows(out, masks::MAX_MASKS * cases.len as u64) && emit::has_room(out)
+        self.has_rows(out, masks::MAX_MASKS * cases.len as u64) && emit::has_rom(out)
     }
 
-    /// Whether `spans` are enough for a table, and there is room for keys that are `width` apart.
+    /// Whether `spans` are enough for a table, and there is rom for keys that are `width` apart.
     /// If there isn't, a part of the keys may still get one.
-    fn may_tabulate(&self, out: &Func, spans: u32, width: u64) -> bool
+    fn may_tabulate(&self, out: &Func, spans: u32, width: u64) -> bol
         requires { Sized out.now }
     {
         spans >= self.spans_for_table() && self.has_rows(out, width.saturating_add(SKIPPED_ROWS))
@@ -350,7 +350,7 @@ impl Switch {
     }
 }
 
-/// Gives a label that chooses among `cases`: a new block, unless only one target is left.
+/// Gives a label that choses among `cases`: a new block, unless only one target is left.
 fn subtree(out: &mut Func, sw: &Switch, cases: Run, known: Bounds) -> Next
     requires {
         Sized out.old
@@ -379,7 +379,7 @@ fn subtree(out: &mut Func, sw: &Switch, cases: Run, known: Bounds) -> Next
 }
 
 /// Whether the cases are one span that contains every value still possible.
-fn covers(out: &Func, sw: &Switch, cases: Run, known: Bounds) -> bool
+fn covers(out: &Func, sw: &Switch, cases: Run, known: Bounds) -> bol
     requires { Sized out.now × Rising out.now cases × (0 < cases.len) }
     ensures true_only_if_covered {
         T result
@@ -467,7 +467,7 @@ fn first_span(out: &mut Func, block: Label, sw: &Switch, cases: Run, known: Boun
     )
 }
 
-/// Tests for the block of the case at `row`, and then chooses among the other cases.
+/// Tests for the block of the case at `row`, and then choses among the other cases.
 fn one_block(out: &mut Func, block: Label, sw: &Switch, cases: Run, known: Bounds, row: u32) -> Next
     requires ready {
         Sized out.old
@@ -563,7 +563,7 @@ fn table(out: &mut Func, block: Label, sw: &Switch, cases: Run, known: Bounds)
     }
     ensures {
         Sized out.new
-        × Chooses out.old out.new block.id sw.now.on.id sw.now.otherwise cases known.lo known.hi
+        × Choses out.old out.new block.id sw.now.on.id sw.now.otherwise cases known.lo known.hi
         × Stays out.old out.new block.id
     }
 {

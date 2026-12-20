@@ -40,11 +40,11 @@ from Rattle.x64_refinement.specs.Convention use word_bytes
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use is_some
 from RattleLemmas.Memory use can_read, can_write
-from RattleLemmas.Proofs.Memory use store_bytes-lt, store_bytes_inside, store_bytes_outside
-from native.Bool use leb, ltb
+from RattleLemmas.Profs.Memory use store_bytes-lt, store_bytes_inside, store_bytes_outside
+from native.Bol use leb, ltb
 from native.List use get_elem?
 from native.Nat use add-zero
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -72,7 +72,7 @@ writes_none builder _ _ Needs Gives gives = (refl,
 
 -- A byte that code which takes no scratch may not write.
 pub unwritten :
-    {old new : Builder} {base area : ℕ} {writes : ℕ → Bool} {May : ℕ → Type 0} {regs last : Regs}
+    {old new : Builder} {base area : ℕ} {writes : ℕ → Bol} {May : ℕ → Type 0} {regs last : Regs}
     {bytes later : Bytes}
     → Spares old new base area writes May regs bytes last later
     → new.depth ≡ old.depth
@@ -352,7 +352,7 @@ mod _ (to : Addr) (value : Value) where
             either_piece _ (in_range (range piece.offset piece.size) (value.start + i)) _
               (rw more at is_done) λ covered. grind_qf only (covered, below, has_offset, has_size)
       where
-        either_piece : {Here : Type 0} (before : Option ℕ) (covered : Bool) (byte : ℕ)
+        either_piece : {Here : Type 0} (before : Option ℕ) (covered : Bol) (byte : ℕ)
             → is_some (or_else before (cond covered (some byte) none)) ≡ true
             → (covered ≡ true → Here)
             → (is_some before ≡ true) ⊎ Here
@@ -393,7 +393,7 @@ copies_in_place out _ _ _ same = rw same (refl,
       (tt, λ _ kept. kept, λ _ never. absurd never, λ _ _ _ (_, stays) _ _. rw stays refl))
 
 pub copies_memory :
-    {old new : Builder} {MayOverlap : Type 0} (to from : Addr) (size : ℕ) (apart : Bool)
+    {old new : Builder} {MayOverlap : Type 0} (to from : Addr) (size : ℕ) (apart : Bol)
     → (MayOverlap → apart ≡ false)
     → new.depth ≡ old.depth
     → Writes old new (Instructions [ Inst.Copy to from size apart ])
@@ -657,10 +657,10 @@ mod _ (value : Value) (to next : Addr) (both : Long) {old read found : Builder}
       → StoresWord found new Width.W64 to both.low
       → StoresWhole old new to value
   stores_one_word short (depth, stores) (some_bytes, small) =
-      let room : padded value.size ≡ 8 = omega in
+      let rom : padded value.size ≡ 8 = omega in
       whole_words small (depth,
-        moves_less nothing _ _ _ stores λ world regs _ (may, fits, _). (rw room at may,
-          λ _ same. same, λ _ inside. rw room inside,
+        moves_less nothing _ _ _ stores λ world regs _ (may, fits, _). (rw rom at may,
+          λ _ same. same, λ _ inside. rw rom inside,
           λ _ _ _ stored i below.
             rw stored (store_bytes_inside world.memory.at 8 _ _ i omega)
             ∙ sym ((byte_of_two _ (operand regs both.high) i fits).0 omega)))
@@ -672,13 +672,13 @@ mod _ (value : Value) (to next : Addr) (both : Long) {old read found : Builder}
       → StoresWord first new Width.W64 next both.high
       → StoresWhole old new to value
   stores_two_words long (has_next, has_high) (depth, low) (level, high) (_, small) =
-      let room : padded value.size ≡ 16 = omega in
+      let rom : padded value.size ≡ 16 = omega in
       whole_words small (level ∙ depth,
         moves_then _
           (moves_less nothing _ _ _ low λ world regs _ (may, _, _).
             let at = address_at world regs to in
             (rw (← add-zero at) (allows_part can_write world.memory at _ 0 8 may omega),
-              λ _ same. same, λ _ inside. grind_qf only (inside, room), λ _ _ _ stored. stored))
+              λ _ same. same, λ _ inside. grind_qf only (inside, rom), λ _ _ _ stored. stored))
           high
           λ world regs later bytes _ (may, fits, address) spares stored.
             let at = address_at world regs to in
@@ -686,11 +686,11 @@ mod _ (value : Value) (to next : Addr) (both : Long) {old read found : Builder}
               spares.registers register (inl below) refl in
             let place : address_at world later next ≡ at + 8 =
               kept_address (count found) world.area regs later next has_next kept
-              ∙ omega only (address, may.0, room) in
+              ∙ omega only (address, may.0, rom) in
             let word = kept_word (count found) regs later both.high has_high kept in
             record {
               needs = rw place (allows_part can_write world.memory at _ 8 8 may omega);
-              may = λ _ inside. grind_qf only (rw place at inside, room);
+              may = λ _ inside. grind_qf only (rw place at inside, rom);
               gives = λ _ _ _ again i below.
                   let two = λ (k : ℕ). byte_of_two _ (operand regs both.high) k fits in
                   let upper = operand regs both.high in

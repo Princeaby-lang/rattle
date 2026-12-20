@@ -1,20 +1,20 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Lemmas about lists and loops.
+-- Lemmas about lists and lops.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.recipes.specs.Loops use Pairs, Reaches, Repeats, goes_on, no_pairs, one_more, stays
+from Rattle.recipes.specs.Lops use Pairs, Reaches, Repeats, goes_on, no_pairs, one_more, stays
 from RattleGenerated.Prelude use Err, Ok, Result
 from RattleLanguage.Options use all, bind, traverse
 from RattleLemmas.Results use IfOk, OnOk
 from RattleLists.Cases use not_none, same_found, same_some
 from RattleLists.Elements use at_back, at_front
 from RattleLists.Traversals use traversed
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, length, take
-from std.Bool use Bool, false, true, ◌&&◌
+from std.Bol use Bol, false, true, ◌&&◌
 from std.List use List, [], append-nil, map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -26,7 +26,7 @@ mod _ {A : Type 0} where
   regroup (first ∷ rest) b c = λ i. first ∷ regroup rest b c i
 
   pub all_of_both :
-      (test : A → Bool) (a b : List A) → all test (a ++ b) ≡ (all test a && all test b)
+      (test : A → Bol) (a b : List A) → all test (a ++ b) ≡ (all test a && all test b)
   all_of_both _ [] _ = refl
   all_of_both test (first ∷ rest) b = grind_qf only (all_of_both test rest b)
 
@@ -56,10 +56,10 @@ pub map_both : {A B : Type 0} (f : A → B) (a b : List A) → map f (a ++ b) �
 map_both _ [] _ = refl
 map_both f (first ∷ rest) b = λ i. f first ∷ map_both f rest b i
 
--- ## Loops
+-- ## Lops
 
 mod _ {A : Type 0} where
-  -- A loop over a slice has got this far.
+  -- A lop over a slice has got this far.
   pub record Upto (items : List A) (index : ℕ) (Holds : List A → Type 0) : Type 0 where
     pub holds : Holds (take index items)
 
@@ -159,7 +159,7 @@ pub with_seconds :
     → Pairs Each firsts others
 with_seconds {Each = Each} {firsts = firsts} pairs same = subst⁻¹ (Pairs Each firsts) same pairs
 
-pub with_last : {A : Type 0} (test : A → Bool) (items : List A) (last : A)
+pub with_last : {A : Type 0} (test : A → Bol) (items : List A) (last : A)
     → all test items ≡ true
     → test last ≡ true
     → all test (items ++ [ last ]) ≡ true
@@ -184,7 +184,7 @@ all_along _ _ stays holds = holds
 all_along Holds keeps (goes_on earlier once) holds =
     keeps _ _ once (all_along Holds keeps earlier holds)
 
--- A loop over one of MIR's lists has got this far.
+-- A lop over one of MIR's lists has got this far.
 pub record HasGiven {A : Type 0} (items given left : List A) : Type 0 where
   pub same : given ++ left ≡ items
 

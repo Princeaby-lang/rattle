@@ -5,19 +5,19 @@
 
 from Prim.Native.Nat use ℕ, ◌<◌
 from RattleLanguage.Options use any
-from RattleLanguage.Proofs.Options use All
+from RattleLanguage.Profs.Options use All
 from RattleLanguage.Syntax use
     Arms, Body, Local, Operand, Place, Statement, Ty, abort, arm, assign, block, bulk, call,
-    constant, copy, exit, label, load, loop, otherwise, return, skip, store, switch, unreachable,
+    constant, copy, exit, label, load, lop, otherwise, return, skip, store, switch, unreachable,
     variant_at, vector, with_storage, ◌⨾◌
 from RattleMirOptimizer.Promote.Parts use arm_for
 from RattleMirOptimizer.Promote.Reads use
     callee_operands, operands_of, place_operands, vector_operands
 from RattlePlans.Plan use
-    CanRead, IsReachable, NamesRoots, PartId, Plan, StartsAtRoot, Tests, Under, Use, begins, clears,
+    CanRead, IsReachable, NamesRots, PartId, Plan, StartsAtRot, Tests, Under, Use, begins, clears,
     loads, reads_variant, staying_at, stores, use_in, with_test
-from native.Bool use eqb
-from std.Bool use Bool, false, true
+from native.Bol use eqb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -26,7 +26,7 @@ from std.Path use ◌≡◌
 abbrev pub Fewer : (fewer more : Tests) → Type 0
 Fewer fewer more = (id variant : ℕ) → fewer id variant ≡ true → more id variant ≡ true
 
--- The local that it assigns too, but nothing of the statements inside it.
+-- The local that it assigns to, but nothing of the statements inside it.
 abbrev pub mentioned : Statement → List Operand
 mentioned (assign target rvalue) = copy target ∷ operands_of rvalue
 mentioned (store place source) = source ∷ place_operands place
@@ -39,14 +39,14 @@ mentioned (switch test _) = [ test ]
 mentioned (return source) = [ source ]
 mentioned _ = []
 
-abbrev pub is_jump : Statement → Bool
+abbrev pub is_jump : Statement → Bol
 is_jump (exit _) = true
 is_jump (return _) = true
 is_jump (abort _) = true
 is_jump unreachable = true
 is_jump _ = false
 
-abbrev pub is_simple : Statement → Bool
+abbrev pub is_simple : Statement → Bol
 is_simple (assign _ _) = true
 is_simple (store _ _) = true
 is_simple (vector _ _) = true
@@ -63,7 +63,7 @@ mod _ (P : Statement → Type 0) where
 
     pub Inside : Statement → Type 0
     Inside (block body) = Throughout body
-    Inside (loop body) = Throughout body
+    Inside (lop body) = Throughout body
     Inside (with_storage _ _ body) = Throughout body
     Inside (Statement.cond _ on_true on_false) = Throughout on_true × Throughout on_false
     Inside (switch _ arms) = InAllArms arms
@@ -75,7 +75,7 @@ mod _ (P : Statement → Type 0) where
 
 mod _ (plan : Plan) where
   abbrev pub IsKept : Operand → Type 0
-  IsKept (copy local) = (local < plan.locals) × (plan.root local ≡ none)
+  IsKept (copy local) = (local < plan.locals) × (plan.rot local ≡ none)
   IsKept (constant _ _) = Unit
 
   abbrev pub AllKept : List Operand → Type 0
@@ -102,7 +102,7 @@ mod _ (plan : Plan) where
   IsWithin scope tests place =
       (id : PartId) × (staying_at plan place ≡ some id)
       × (plan.stays id ≡ true)
-      × StartsAtRoot plan place
+      × StartsAtRot plan place
       × IsReachable plan scope tests id
 
   abbrev pub OrWithin : List Local → Tests → Statement → Operand → Place → Type 0
@@ -137,7 +137,7 @@ mod _ (plan : Plan) where
   -- This says nothing of the statements inside it.
   abbrev pub IsSafe : List Local → Tests → Statement → Type 0
   IsSafe scope tests statement =
-      NamesRoots plan statement × UseIsSafe scope tests statement (use_in plan statement)
+      NamesRots plan statement × UseIsSafe scope tests statement (use_in plan statement)
 
   abbrev pub tag_read : Option Use → Option (Local × PartId)
   tag_read (some (reads_variant target id)) = some (target, id)
@@ -160,7 +160,7 @@ mod _ (plan : Plan) where
 mutual
   -- The flag says whether control may reach the body's end.
   pub data Checks (plan : Plan)
-      : List Local → Tests → (previous : Option (Local × PartId)) → Body → Bool → Type 0 where
+      : List Local → Tests → (previous : Option (Local × PartId)) → Body → Bol → Type 0 where
     checked_end : {scope : List Local} {tests : Tests} {previous : Option (Local × PartId)}
         → Checks plan scope tests previous skip true
     checked_jump :
@@ -171,7 +171,7 @@ mutual
         → Checks plan scope tests previous (last ⨾ rest) false
     checked_next :
         {scope : List Local} {tests later : Tests} {previous : Option (Local × PartId)}
-        {first : Statement} {rest : Body} {more : Option (PartId × ℕ)} {goes_on : Bool}
+        {first : Statement} {rest : Body} {more : Option (PartId × ℕ)} {goes_on : Bol}
         → IsSafe plan scope tests first
         → ChecksInside plan scope tests previous first more
         → Fewer later (with_test more tests)
@@ -193,32 +193,32 @@ mutual
         → ChecksInside plan scope tests previous leaf none
     checked_storage :
         {scope : List Local} {tests fewer : Tests} {previous : Option (Local × PartId)}
-        {body : Body} {goes_on : Bool} (pointer : Local) (ty : Ty)
+        {body : Body} {goes_on : Bol} (pointer : Local) (ty : Ty)
         → Fewer fewer tests
         → Outlast plan fewer (with_storage pointer ty skip)
-        → Checks plan (scope_in plan pointer (plan.root pointer) scope) fewer none body goes_on
+        → Checks plan (scope_in plan pointer (plan.rot pointer) scope) fewer none body goes_on
         → ChecksInside plan scope tests previous (with_storage pointer ty body) none
     checked_block :
         {scope : List Local} {tests : Tests} {previous : Option (Local × PartId)} {body : Body}
-        {goes_on : Bool}
+        {goes_on : Bol}
         → Checks plan scope tests none body goes_on
         → ChecksInside plan scope tests previous (block body) none
-    checked_loop :
+    checked_lop :
         {scope : List Local} {tests fewer : Tests} {previous : Option (Local × PartId)}
-        {body : Body} {goes_on : Bool}
+        {body : Body} {goes_on : Bol}
         → Fewer fewer tests
-        → Outlast plan fewer (loop body)
+        → Outlast plan fewer (lop body)
         → Checks plan scope fewer none body goes_on
-        → ChecksInside plan scope tests previous (loop body) none
+        → ChecksInside plan scope tests previous (lop body) none
     checked_cond :
         {scope : List Local} {tests : Tests} {previous : Option (Local × PartId)} {a b : Body}
-        {x y : Bool} (test : Operand)
+        {x y : Bol} (test : Operand)
         → Checks plan scope tests none a x
         → Checks plan scope tests none b y
         → ChecksInside plan scope tests previous (Statement.cond test a b) none
     -- The variant that has just been read is known, so one arm runs.
     checked_again :
-        {scope : List Local} {tests : Tests} {goes_on : Bool} (local : Local) (id : PartId)
+        {scope : List Local} {tests : Tests} {goes_on : Bol} (local : Local) (id : PartId)
         (arms : Arms) (found : ℕ)
         → 1 < plan.variants id
         → tests id found ≡ true
@@ -226,7 +226,7 @@ mutual
         → ChecksInside plan scope tests (some (local, id)) (switch (copy local) arms) none
     checked_switch :
         {scope : List Local} {tests : Tests} {previous : Option (Local × PartId)} (source : Operand)
-        (arms : Arms) (passed : ℕ → Option (PartId × ℕ)) (goes_on : ℕ → Bool)
+        (arms : Arms) (passed : ℕ → Option (PartId × ℕ)) (goes_on : ℕ → Bol)
         (more : Option (PartId × ℕ))
         → ((bits : ℕ)
             → Checks plan scope

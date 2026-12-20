@@ -8,7 +8,7 @@ from Rattle.specializer_rules.specs.Building use
     CanRead, Expects, IsLaid, IsWorld, Scene, State, World
 from Rattle.specializer_rules.specs.Decoded use AreRead, Given, IsAt, IsRowFor, Point, Runs
 from Rattle.specializer_rules.specs.Decoding use
-    AreAtHand, AreFacts, IsLaidOut, IsSource, IsTypeTerm, are_read, place_reads, root_of,
+    AreAtHand, AreFacts, IsLaidOut, IsSource, IsTypeTerm, are_read, place_reads, rot_of,
     rvalue_reads
 from Rattle.specializer_rules.specs.Following use Side
 from Rattle.specializer_rules.specs.Lemmas.Building.Reading use typed
@@ -32,23 +32,23 @@ from RattleDenotation.Denotation use Flow
 from RattleDenotation.Expressions use Locals, cast_by, evaluate, read
 from RattleLanguage.Operators use cast_value, truncated_value
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use
     Operand, Place, Rvalue, Ty, addr, address_of, align_of, assign, binary, cast, const_value,
     construct, deref, extract, intrinsic, load, operand, size_of, truncating_cast, unary,
     variant_at, variant_of, with_addr
 use RattleLanguage.Value
 from RattleLanguage.Value use Pointer, Value, aggregate, ptr, to_values
-from RattleMirOptimizer.Proofs.Locals.Numbers use gives_injective
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost, at_most_equal
-from RattleMirOptimizer.Proofs.Locals.Simulation use Gives
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Locals.Numbers use gives_injective
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost, at_most_equal
+from RattleMirOptimizer.Profs.Locals.Simulation use Gives
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattleSpecializer.Code use Instruction, Op
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Computes, Frame, IsType, at, operands_of
 from RattleTables.Table use IsIn
 from native.List use get_elem?, length
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -64,10 +64,10 @@ pub is_laid_out :
     (context : Context) (ty : Ty) → is_some (type_layout context ty) ≡ true → IsLaidOut context ty
 is_laid_out _ _ laid _ is = rw is at laid
 
-too_many : (context : Context) (m : Locals) (a b c : Operand) (rest : List Operand)
+to_many : (context : Context) (m : Locals) (a b c : Operand) (rest : List Operand)
     → (evaluate context m (intrinsic addr (a ∷ b ∷ rest)) ≡ none)
       × (evaluate context m (intrinsic with_addr (a ∷ b ∷ c ∷ rest)) ≡ none)
-too_many _ _ _ _ _ _ = (grind_qf only, grind_qf only)
+to_many _ _ _ _ _ _ = (grind_qf only, grind_qf only)
 
 mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
     (is_source : IsSource scene.world source) (point : Point scene.Index)
@@ -229,7 +229,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
                 (subst (λ op. IsIn value (operands_of it (record row { op = op }))) is p);
           means = λ _ m _ _. record {
             keeps = λ action p.
-                absurd (none-ne-some action (sym (too_many source.context m a b b more).0 ∙ p));
+                absurd (none-ne-some action (sym (to_many source.context m a b b more).0 ∙ p));
           };
         }
     spelled (intrinsic with_addr [ a, b ]) (is, _, listed, also_listed) _ =
@@ -253,7 +253,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
                 x.is_ready y.is_ready;
           means = λ _ m _ _. record {
             keeps = λ action p.
-                absurd (none-ne-some action (sym (too_many source.context m a b c more).1 ∙ p));
+                absurd (none-ne-some action (sym (to_many source.context m a b c more).1 ∙ p));
           };
         }
     spelled (intrinsic addr []) never _ = absurd never
@@ -422,7 +422,7 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
           (Given scene source rest point.P target (length old.out))
           (length old.out)
   addressed old row place expects kept here (runs, is_read) step =
-      let laid = is_laid_out source.context (root_of place) step.typed in
+      let laid = is_laid_out source.context (rot_of place) step.typed in
       let own = address_of place in
       let now = settles scene is_world source is_source point rest target own here runs λ m _.
         elim (arrives_or_fails source.context m place laid) [
@@ -453,12 +453,12 @@ mod _ (scene : Scene) (is_world : IsWorld scene.world) (source : Side)
             ])
 
   -- The address of what a pointer points to is the pointer.
-  pub addressed_root : {state : State} (pointer : Operand) (ty : Ty) (value : ℕ)
+  pub addressed_rot : {state : State} (pointer : Operand) (ty : Ty) (value : ℕ)
       → IsAt scene source state point
       → Runs scene source rest (assign target (address_of (deref pointer ty))) point
       → IsIn (value, pointer) point.facts × (is_some (type_layout source.context ty) ≡ true)
       → Names scene state state point.ready (Given scene source rest point.P target value) value
-  addressed_root pointer ty value here runs (listed, laid) =
+  addressed_rot pointer ty value here runs (listed, laid) =
       let own = address_of (deref pointer ty) in
       let at_hand = here.at_hand (value, pointer) listed in
       let is_laid = is_laid_out source.context ty laid in

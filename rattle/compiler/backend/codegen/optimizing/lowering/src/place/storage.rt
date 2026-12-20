@@ -49,7 +49,7 @@ pub(crate) fn laid_out(pass: &mut Lowering<'_>, ty: Ty) -> Option<ShapeId>
 {
     let shape = pass.layouts.shape(ty);
     if shape.is_none() {
-        pass.out.declined = Some(Declined::TooLarge);
+        pass.out.declined = Some(Declined::ToLarge);
     }
     shape
 }
@@ -68,21 +68,21 @@ where
     };
     let layout = pass.layouts.layout(shape);
     if layout.size() > MAX_OFFSET as u64 || layout.align() > MAX_OFFSET as u64 {
-        return pass.out.declined = Some(Declined::TooLarge);
+        return pass.out.declined = Some(Declined::ToLarge);
     }
 
     let start = aligned_storage(&mut pass.out, layout.size(), layout.align());
     pass.set_word(pointer, start);
 }
 
-pub(crate) fn is_unread(pass: &Lowering<'_>, local: Local) -> bool
+pub(crate) fn is_unread(pass: &Lowering<'_>, local: Local) -> bol
     requires { local < length pass.now.unread }
     ensures { result ≡ is_unread (fixed pass.now) local }
 {
     pass.unread[local as usize]
 }
 
-pub(crate) fn can_hide(layouts: &Layouts<'_>, ty: Ty) -> bool
+pub(crate) fn can_hide(layouts: &Layouts<'_>, ty: Ty) -> bol
     ensures { IsTrue result → CanHide layouts.now (ty_of ty) }
 {
     match layouts.shape(ty) {
@@ -106,7 +106,7 @@ pub(crate) fn hidden_size(layouts: &Layouts<'_>, ty: Ty) -> Option<u64>
     }
 }
 
-fn divides_shadow(align: u64) -> bool
+fn divides_shadow(align: u64) -> bol
     requires { 0 < align }
     ensures { IsTrue result → 2 ^ 15 % align ≡ 0 }
 {
@@ -239,7 +239,7 @@ pub(crate) fn construct_in(
     requires exist {
         IsSet_ pass.old × HasValues pass.old.out fields.now × Knows pass.old (suc local)
     }
-    requires room { HasValue pass.old.out home × IsAssignable home }
+    requires rom { HasValue pass.old.out home × IsAssignable home }
     requires shaped { HasShape pass.old (Operand.Copy local) shape }
     requires parts { is_some ((answers_of pass.old.layouts.now).get shape) ≡ true }
     requires placed { HasOffsets pass.old.layouts.now shape variant (length fields.now) }
@@ -275,7 +275,7 @@ fn tag_width(fields: &[Part], start: u32, size: u32, whole: u32) -> u32
     word
 }
 
-fn are_outside(parts: &[Part], start: u32, size: u32) -> bool
+fn are_outside(parts: &[Part], start: u32, size: u32) -> bol
     ensures { IsTrue result → AreOutside parts.now start size }
 {
     for &(offset, value) in parts {
@@ -303,8 +303,8 @@ fn aligned_storage(out: &mut Builder, size: u64, align: u64) -> Word
     ensures exists { Makes out.old out.new result }
 {
     let slack = slack_for(size, align);
-    let room = out.allocate((size + slack).max(1));
-    let start = address::pointer(out, room);
+    let rom = out.allocate((size + slack).max(1));
+    let start = address::pointer(out, rom);
     if slack == 0 {
         return start;
     }

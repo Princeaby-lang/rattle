@@ -6,7 +6,7 @@
 ghost { from Rattle.equation_func.specs.Views use StateOk };
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, REGS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.Bounds.Lent use Fresh, Ready as Ready_, ScratchSized, Stays, Stepped
 };
@@ -17,9 +17,9 @@ use crate::analyses::marks;
 use crate::motion::{counters, still};
 use crate::ssa::trivial;
 use crate::steps::keep::{
-    Stopped, is_ssa_so_far, is_whole, keep_if_renamed, keep_if_ssa, note_check, note_room,
+    Stopped, is_ssa_so_far, is_whole, keep_if_renamed, keep_if_ssa, note_check, note_rom,
 };
-use crate::steps::skipped::{Check, Room};
+use crate::steps::skipped::{Check, Rom};
 use crate::steps::tidying::{sweep_dead, tidy_graph};
 use crate::values::ranges;
 use crate::values::ranges::Phis;
@@ -28,10 +28,10 @@ use crate::{Scratch, ssa, walk};
 use equation_func::Tables as Equations;
 use mid::{Func, REGS};
 
-/// Returns whether the tables had room, and records it where they had none.
-fn write_ssa(f: &Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bool
+/// Returns whether the tables had rom, and records it where they had none.
+fn write_ssa(f: &Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) -> bol
     requires {
-        Good f.now
+        God f.now
         × Sized spare.old
         × Analyzed s.old.analyses f.now
         × StateOk eq.old.state
@@ -41,23 +41,23 @@ fn write_ssa(f: &Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations) ->
         Sized spare.new × StateOk eq.new.state × Analyzed s.new.analyses f.now × ScratchSized s.new
     }
 {
-    hooks::mid(f);
+    hoks::mid(f);
     let fits = ssa::build(f, spare, &mut s.analyses, &mut s.ssa, &mut s.roles, eq);
     let is_full = eq.entries.is_full();
     let table = full_table(spare, s, fits);
-    note_room(s, fits & !is_full, table)
+    note_rom(s, fits & !is_full, table)
 }
 
-/// The table that had no room, if one had none. `fits` is what the build returned.
-fn full_table(spare: &Func, s: &Scratch, fits: bool) -> Room {
+/// The table that had no rom, if one had none. `fits` is what the build returned.
+fn full_table(spare: &Func, s: &Scratch, fits: bol) -> Rom {
     if fits {
-        Room::Equations
+        Rom::Equations
     } else if s.analyses.live.entries.full {
-        Room::Liveness
+        Rom::Liveness
     } else if spare.full {
-        Room::Function
+        Rom::Function
     } else {
-        Room::Ssa
+        Rom::Ssa
     }
 }
 
@@ -86,7 +86,7 @@ pub fn build_ssa(
     Ok(())
 }
 
-/// Drops the phis that a loop only hands round.
+/// Drops the phis that a lop only hands round.
 pub fn drop_trivial_phis(f: &mut Func, spare: &mut Func, s: &mut Scratch, eq: &mut Equations)
     requires { Ready_ f.old spare.old s.old × StateOk eq.old.state × Analyzed s.old.analyses f.old }
     ensures {
@@ -111,8 +111,8 @@ pub fn number_values(f: &mut Func, spare: &mut Func, s: &mut Scratch, stage: Sta
 }
 
 /// Marks the blocks in which the next walk frees operations on `f32`. Returns whether it marked any.
-fn mark_singles(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now }
+fn mark_singles(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now }
     ensures { Stays s.old s.new × (s.new.stopped ≡ s.old.stopped) }
 {
     s.singles.mark(f, &s.analyses, &mut s.walk.raised)
@@ -134,14 +134,14 @@ pub fn number_and_free(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     if !mark_singles(f, s) {
         return number_values(f, spare, s, Stage::Early);
     }
-    // A line needs no mask where its operands are known to fit, those that a loop carries too.
+    // A line needs no mask where its operands are known to fit, those that a lop carries to.
     number_with_ranges(f, spare, s, Stage::Early, Phis::New);
     clear_singles(s, marked);
 }
 
 /// Returns whether it marked a counter for the next walk to widen.
-fn mark_counters(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now }
+fn mark_counters(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now }
     ensures { Stays s.old s.new × (s.new.stopped ≡ s.old.stopped) }
 {
     let (reads, signed) = (&mut s.walk.counters, &mut s.ranges.signed);
@@ -168,7 +168,7 @@ pub fn widen_counters(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     }
 }
 
-/// What needs each loop's test at its head, before rotation moves it. Folding comes last, since it
+/// What needs each lop's test at its head, before rotation moves it. Folding comes last, since it
 /// tidies the graph, which may then be out of SSA form.
 pub fn settle_phis(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
@@ -183,7 +183,7 @@ fn number_once(
     spare: &mut Func,
     s: &mut Scratch,
     stage: Stage,
-    keeps_memory: bool,
+    keeps_memory: bol,
 ) -> Walked
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
     ensures { Stepped f.old f.new spare.new s.new × Analyzed s.new.analyses f.new }
@@ -196,7 +196,7 @@ fn number_once(
     walked
 }
 
-/// Numbers values under a claim for each value that comes round a loop, and again with no claim
+/// Numbers values under a claim for each value that comes round a lop, and again with no claim
 /// if the walk gave up.
 pub fn number_with_ranges(f: &mut Func, spare: &mut Func, s: &mut Scratch, stage: Stage, phis: Phis)
     requires { Ready_ f.old spare.old s.old × Fresh f.old s.old }
@@ -211,20 +211,20 @@ pub fn number_with_ranges(f: &mut Func, spare: &mut Func, s: &mut Scratch, stage
     }
 }
 
-/// A walk under claims that found no room may find it without them.
-fn wants_another(walked: Walked, claims: bool) -> bool {
+/// A walk under claims that found no rom may find it without them.
+fn wants_another(walked: Walked, claims: bol) -> bol {
     match walked {
         Walked::Whole => false,
         Walked::ClaimFailed => true,
-        Walked::NoRoom => claims,
+        Walked::NoRom => claims,
     }
 }
 
 /// How many times a walk that gave up on a claim runs again without it.
 const MAX_RETRIES: u32 = 2;
 
-fn drop_claims(f: &Func, s: &mut Scratch) -> bool
-    requires { Good f.now × ScratchSized s.old × Analyzed s.old.analyses f.now }
+fn drop_claims(f: &Func, s: &mut Scratch) -> bol
+    requires { God f.now × ScratchSized s.old × Analyzed s.old.analyses f.now }
     ensures { ScratchSized s.new × Analyzed s.new.analyses f.now }
 {
     ranges::claim_less(f, &mut s.analyses, &s.roles, &s.walk.phis)
@@ -235,7 +235,7 @@ fn number_with_less(
     spare: &mut Func,
     s: &mut Scratch,
     stage: Stage,
-    claims: bool,
+    claims: bol,
     first: Walked,
 ) -> Walked
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
@@ -254,9 +254,9 @@ fn number_with_less(
     walked
 }
 
-/// Walks once more if a value that comes round a loop is always one number. A test on it may then
-/// repeat the loop's own test, which the walk sees only before rotation moves that test to the
-/// loop's end.
+/// Walks once more if a value that comes round a lop is always one number. A test on it may then
+/// repeat the lop's own test, which the walk sees only before rotation moves that test to the
+/// lop's end.
 pub fn fold_constant_phis(f: &mut Func, spare: &mut Func, s: &mut Scratch)
     requires { Ready_ f.old spare.old s.old × Analyzed s.old.analyses f.old }
     ensures { Stepped f.old f.new spare.new s.new × Fresh f.new s.new }
@@ -268,11 +268,11 @@ pub fn fold_constant_phis(f: &mut Func, spare: &mut Func, s: &mut Scratch)
 }
 
 /// Returns whether anything was claimed.
-fn claim_ranges(f: &Func, s: &mut Scratch, phis: Phis, is_close: bool) -> bool
-    requires { Good f.now × ScratchSized s.old × Fresh f.now s.old }
+fn claim_ranges(f: &Func, s: &mut Scratch, phis: Phis, is_close: bol) -> bol
+    requires { God f.now × ScratchSized s.old × Fresh f.now s.old }
     ensures { ScratchSized s.new × Fresh f.now s.new }
 {
-    if s.stopped || !s.analyses.has_loop() {
+    if s.stopped || !s.analyses.has_lop() {
         return false;
     }
     s.ranges.is_close = is_close;
@@ -298,7 +298,7 @@ fn walk_values(f: &mut Func, spare: &mut Func, s: &mut Scratch, stage: Stage) ->
         &s.analyses,
         &mut s.roles,
         &mut s.walk,
-        &mut s.lookup,
+        &mut s.lokup,
         stage,
     );
     keep_if_ssa(f, spare, s, walked);

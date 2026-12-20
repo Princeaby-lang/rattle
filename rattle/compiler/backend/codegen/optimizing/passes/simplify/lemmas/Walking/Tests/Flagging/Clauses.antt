@@ -19,7 +19,7 @@ from Rattle.simplify.specs.Walk.Conditions use TestHolding
 from Rattle.simplify.specs.Walk.Reading use
     Joined, PartsOf, SaidBy, SpanOk, Tested, Twinned, Unmoved, among, in_span, in_twins
 from Rattle.simplify.specs.Walk.Told use
-    Both, Has, Holding, Knows, Live, Valued, inst_word, looked, no_reg, out_of, values_of, widen,
+    Both, Has, Holding, Knows, Live, Valued, inst_word, loked, no_reg, out_of, values_of, widen,
     word_of
 from Rattle.simplify.specs.Walk.Values use DefIs
 from Rattle.simplify.types use
@@ -33,20 +33,20 @@ from Rattle.walk_rules.specs.Words use at, low
 from Rattle.walk_theory.specs.Facts use Fact
 from Rattle.walk_theory.specs.Leaves use Under
 from RattleLemmas.Tests use Passes
-from RattleLemmas.Widths use bits, of_bool
+from RattleLemmas.Widths use bits, of_bol
 from RattleLemmas.Words use truncate
 from native.Bits use bin_ind, bit_or-lt-two-pow, bit_or_step, zero-bit_or
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use ℕ_discrete
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- ---- what the clauses of walk/deciding/flags.rt say
 set_not_nop : {t : Test} {d : Reg} → ¬ (Inst.Set t d ≡ Inst.Nop)
-set_not_nop e = subst (λ (j : Inst). Passes (looked j)) e tt
+set_not_nop e = subst (λ (j : Inst). Passes (loked j)) e tt
 
 pub cut_again :
     (w : Width) (n : ℕ) → truncate (width w) (n % 2 ^ bits (width w)) ≡ truncate (width w) n
@@ -83,7 +83,7 @@ Unmoved-of out v s x p y parts is ok small of_y w_y lo_y hi_y ordered = ((ordere
               ≡ at (size_for x.w) BinOp.Add (operand ρ' p.from) p.by =
             rw is at (q.1 area ρ ρ' ε m under) in
           rw (of_y, w_y, lo_y, hi_y)
-            (ap (λ (b : Bool). cond b 1 0)
+            (ap (λ (b : Bol). cond b 1 0)
               (moved_inside x.w (operand ρ' x.of) (operand ρ' p.from) p.by x.lo x.hi ok.0 ok.1 small
                 (rw (lo_y, hi_y) at ordered) e))))
 
@@ -104,7 +104,7 @@ said_of out v (Operand.Reg r) d c w lhs n k x y live e is t u = (u.0, u.1,
       let m = u.2 fs sc kn (rw t.1 shown.1.0) in
       (m.0,
         λ area ρ ρ' ε mem under.
-          let read : ρ' r.id ≡ of_bool (test ρ' (Test.Int c w lhs (Operand.Imm n))) =
+          let read : ρ' r.id ≡ of_bol (test ρ' (Test.Int c w lhs (Operand.Imm n))) =
             is_Makes area ρ ρ' ε mem r.id d.id (Inst.Set (Test.Int c w lhs (Operand.Imm n)) d) _
               (Makes-set (Test.Int c w lhs (Operand.Imm n)) d) (shown.0 area ρ ρ' ε mem under) in
           let again : truncate (width w) n ≡ truncate (width w) k =
@@ -146,7 +146,7 @@ among-and s x y z nl mh n wy wz pl ph =
     rw (wy, wz)
       (and_flags s (inside x.lo x.hi (n % 2 ^ bits (width x.w)))
           (inside y.lo y.hi (n % 2 ^ bits (width x.w)))
-        ∙ ap (λ (b : Bool). cond b 1 0)
+        ∙ ap (λ (b : Bol). cond b 1 0)
             (and-inside x.lo x.hi y.lo y.hi nl z.lo z.hi mh (n % 2 ^ bits (width x.w)) pl ph))
 
 pub among-or : (s : Size) (x y z : Span) (ml nh n : ℕ)
@@ -162,7 +162,7 @@ among-or s x y z ml nh n wy wz a b pl ph near =
     rw (wy, wz)
       (or_flags s (inside x.lo x.hi (n % 2 ^ bits (width x.w)))
           (inside y.lo y.hi (n % 2 ^ bits (width x.w)))
-        ∙ ap (λ (b : Bool). cond b 1 0)
+        ∙ ap (λ (b : Bol). cond b 1 0)
             (or-inside x.lo x.hi y.lo y.hi z.lo ml nh z.hi (n % 2 ^ bits (width x.w)) a b pl ph
               near))
 
@@ -179,7 +179,7 @@ among_twin s x y k A n wx small l h even el eh =
     rw (wx, cut_or y.w n (2 ^ k) (omega (small, eh)))
       (or_flags s (inside x.lo x.hi (n % 2 ^ bits (width y.w)))
           (inside y.lo y.hi (n % 2 ^ bits (width y.w)))
-        ∙ ap (λ (b : Bool). cond b 1 0)
+        ∙ ap (λ (b : Bol). cond b 1 0)
             (twin_inside k A x.lo x.hi y.lo y.hi (n % 2 ^ bits (width y.w)) l h even el eh))
 
 pub flags_Twinned : (out : Func) (v : Values) (s : Size) (a b : Operand) (x y : Span) (k bit : ℕ)
@@ -222,9 +222,9 @@ Valued-one w w' dest x r ok same h =
     Valued-by w w' dest _ (Holding x.of) _ (word_of (in_span x)) r h λ fs sc told pre. ((pre,
         (word_fit x.w x.lo (omega (ok.0, ok.1)), tt)),
       λ area ρ ρ' ε m under v e.
-        let read : of_bool (test ρ' (Test.Int Cond.Eq x.w x.of (Operand.Imm x.lo))) ≡ in_span x ρ' =
+        let read : of_bol (test ρ' (Test.Int Cond.Eq x.w x.of (Operand.Imm x.lo))) ≡ in_span x ρ' =
           byte_flag _
-          ∙ ap (λ (b : Bool). cond b 1 0)
+          ∙ ap (λ (b : Bol). cond b 1 0)
               (eq_flag x.w x.lo _ (omega (ok.0, ok.1))
                 ∙ ap (λ (h : ℕ). inside x.lo h (operand ρ' x.of % 2 ^ bits (width x.w))) same) in
         rw (Makes-set (Test.Int Cond.Eq x.w x.of (Operand.Imm x.lo)) no_reg area ρ' m)
@@ -251,10 +251,10 @@ Valued-back w w₁ w₂ dest x lhs r ok a b =
         λ g. ((g.result, (word_fit x.w (x.hi - x.lo) (omega (ok.0, ok.1)), tt)),
           λ area ρ ρ' ε m under v e. (_, refl,
             λ τ agrees at facts.
-              let read : of_bool (test τ (Test.Int Cond.Ule x.w lhs (Operand.Imm (x.hi - x.lo))))
+              let read : of_bol (test τ (Test.Int Cond.Ule x.w lhs (Operand.Imm (x.hi - x.lo))))
                   ≡ in_span x ρ' =
                 byte_flag _
-                ∙ ap (λ (b : Bool). cond b 1 0)
+                ∙ ap (λ (b : Bol). cond b 1 0)
                     (rw (ule_read x.w, at)
                       (back_inside x.w (operand ρ' x.of) x.lo x.hi ok.0 ok.1)) in
               rw (Makes-set (Test.Int Cond.Ule x.w lhs (Operand.Imm (x.hi - x.lo))) no_reg area τ m)
@@ -275,7 +275,7 @@ Valued-fed w w₁ w₂ dest a o r f g h k =
 pub Valued-flags :
     (w w' : Walk) (dest : Dest) (s : Size) (op : BinOp) (a b o r : Operand) (f : Regs → ℕ)
     → Valued w w' dest (Holding o) (word_of f) r
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w) (values_of w)
         → Has sc a
         → Has sc b

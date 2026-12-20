@@ -42,7 +42,7 @@ from Rattle.mir.types use
 from Rattle.o3_tracking.specs.Homes use IsImage
 from Rattle.x64_backend.types use signature-Passing as Passing
 from Rattle.x64_refinement.specs.Convention use type_of
-from Rattle.x64_refinement.specs.Internal.Frame use a_bool
+from Rattle.x64_refinement.specs.Internal.Frame use a_bol
 from Rattle.x64_refinement.specs.Internal.Shapes use field_at, tag_bytes
 from Rattle.x64_refinement.specs.Internal.Value.Typing use IsWellTyped
 from Rattle.x64_refinement.specs.Internal.Value.Wide use long
@@ -51,9 +51,9 @@ from RattleLanguage.Operators use wide_values
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Types use Concrete, Declarations, scalar
 from RattleLanguage.Value use Value, Values, aggregate, no_provenance
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option as Maybe, none as None, some, some as Some
 from std.Path use ◌≡◌
@@ -142,7 +142,7 @@ first_type _ ty = ty
 abbrev pub second_type : WideOp → Data-Type → Data-Type
 second_type WideOp.WideningMul ty = ty
 second_type WideOp.WideningCarrylessMul ty = ty
-second_type _ _ = type_for a_bool
+second_type _ _ = type_for a_bol
 
 -- ## On numbers
 
@@ -164,14 +164,14 @@ IsAt shape index offset =
 abbrev pub IsPair : Shape → ℕ × ℕ → Type 0
 IsPair shape places = (shape.tag.size ≡ 0) × IsAt shape 0 places.0 × IsAt shape 1 places.1
 
-abbrev pub IsFirstSign : Layouts → ShapeId → (signed : Bool) → Type 0
+abbrev pub IsFirstSign : Layouts → ShapeId → (signed : Bol) → Type 0
 IsFirstSign layouts shape signed =
     (field : ShapeId) × ((answers_of layouts).field shape 0 0 ≡ Some field)
     × (ty : Ty) × ((answers_of layouts).kind field ≡ Kind.Scalar ty)
     × (sign_of ty ≡ Some signed)
 
 mod _ (declarations : Declarations) (own : Concrete) where
-  -- If the type isn't too large.
+  -- If the type isn't to large.
   abbrev pub LiesAt : (index offset : ℕ) → Type 0
   LiesAt index offset =
       (start : ℕ) (field : Concrete)
@@ -182,17 +182,17 @@ mod _ (declarations : Declarations) (own : Concrete) where
   abbrev pub HasPlaces : ℕ × ℕ → Type 0
   HasPlaces places = ((tag_bytes declarations own).size ≡ 0) × LiesAt 0 places.0 × LiesAt 1 places.1
 
-  abbrev pub HasFirstSign : Maybe Bool → Type 0
+  abbrev pub HasFirstSign : Maybe Bol → Type 0
   HasFirstSign sign =
-      (signed : Bool)
+      (signed : Bol)
       → sign ≡ Some signed
       → field_type declarations own 0 0 ≡ some (scalar (Mir.int (long signed)))
 
-abbrev pub IsOfSign : Maybe Bool → Value → Type 0
+abbrev pub IsOfSign : Maybe Bol → Value → Type 0
 IsOfSign sign value =
-    (signed : Bool) → sign ≡ Some signed → type_of value ≡ scalar (Mir.int (long signed))
+    (signed : Bol) → sign ≡ Some signed → type_of value ≡ scalar (Mir.int (long signed))
 
-abbrev pub IsPlaced : ℕ × ℕ → (sign : Maybe Bool) → Run → Value → Type 0
+abbrev pub IsPlaced : ℕ × ℕ → (sign : Maybe Bol) → Run → Value → Type 0
 IsPlaced places sign it value =
     (own : Concrete) (variant : ℕ) (fields : Values)
     → value ≡ aggregate own variant fields
@@ -243,7 +243,7 @@ mod _ (old new : Lowerer) where
     pub are_words : new.is_supported ≡ true → AreTaken old.arguments words (length old.arguments)
 
   -- The first result has this sign, if one is given.
-  pub record HasTwo (operator : WideOp) (sign : Maybe Bool) (first second : Datum) : Type 1 where
+  pub record HasTwo (operator : WideOp) (sign : Maybe Bol) (first second : Datum) : Type 1 where
     pub lists : KeepsLists (record old { arguments = [] }) new
     pub are_there : IsField new first × IsField new second
     pub runs :
@@ -262,13 +262,13 @@ mod _ (old new : Lowerer) where
                           HoldsNumber it now new first low regs bytes
                           × HoldsNumber it now new second last regs bytes)
 
-  abbrev pub FindsTwo : WideOp → (sign : Maybe Bool) (first second : Datum) → Type 1
+  abbrev pub FindsTwo : WideOp → (sign : Maybe Bol) (first second : Datum) → Type 1
   FindsTwo operator sign first second = Lowers old new (
       ForEach old.arguments (λ _ own _. IsType own.ty × IsThere old own)
       → HasTwo operator sign first second)
 
   abbrev pub WritesPair :
-      WideOp → Data-Type → (places : ℕ × ℕ) (sign : Maybe Bool) (result : Datum) → Type 1
+      WideOp → Data-Type → (places : ℕ × ℕ) (sign : Maybe Bol) (result : Datum) → Type 1
   WritesPair operator ty places sign result =
       (pair : Ty)
       → WritesIf old new (Intrinsic-variants.Wide operator pair)

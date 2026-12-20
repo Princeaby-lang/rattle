@@ -11,15 +11,15 @@ from RattleMini.Arithmetic.Terms use
     product, sum, times
 from RattleMini.Numbers use Number, literal, of_word
 from RattleMini.Words use
-    Binary, Unary, Word, add, and, binary, choose, is_below, is_equal, multiply, multiply_high,
+    Binary, Unary, Word, add, and, binary, chose, is_below, is_equal, multiply, multiply_high,
     number, or, subtract, unary, xor
-from RattleMiniProof.Machine.Meaning use CanApply, CanCompute, apply, apply_unary, joined, value
-from RattleMiniProof.Machine.Scene use CanComputeIn, Denotes, Gives, Is, Scene, value_in
-from RattleMiniProof.Machine.Words use value_is_word
+from RattleMiniProf.Machine.Meaning use CanApply, CanCompute, apply, apply_unary, joined, value
+from RattleMiniProf.Machine.Scene use CanComputeIn, Denotes, Gives, Is, Scene, value_in
+from RattleMiniProf.Machine.Words use value_is_word
 from native.Bits use
     bit_and-zero, bit_or-zero, bit_xor-zero, zero-bit_and, zero-bit_or, zero-bit_xor
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 -- Both words can be computed, and make up `n`.
@@ -69,7 +69,7 @@ mod _ {scene : Scene} where
   zero_is {a = number (suc _)} never _ = absurd (cc only never)
   zero_is never _ = absurd (cc only never)
 
-  by_zero : {a : Word} {x : ℕ} (P : Bool → Type 0)
+  by_zero : {a : Word} {x : ℕ} (P : Bol → Type 0)
       → Is scene a x
       → (x ≡ 0 → P true)
       → P false
@@ -160,13 +160,13 @@ mod _ {scene : Scene} where
         unless_zero_is (λ none. rw none (sym (bit_xor-zero x)))
           (λ none. rw none (sym (zero-bit_xor y))) (binary_is xor tt first second)
 
-  choose_is : {test a b : Word} {t z : ℕ}
+  chose_is : {test a b : Word} {t z : ℕ}
       → Is scene test t
       → (¬ (t ≡ 0) → Is scene a z)
       → (t ≡ 0 → Is scene b z)
-      → Is scene (choose test a b) z
+      → Is scene (chose test a b) z
   unfolding value CanCompute
-  choose_is {test} {a} {b} {t} {z} it on_nonzero on_zero = record {
+  chose_is {test} {a} {b} {t} {z} it on_nonzero on_zero = record {
     can_compute = (it.can_compute,
         λ nonzero. (on_nonzero λ none. nonzero (it.has_value ∙ none)).can_compute,
         λ none. (on_zero (sym it.has_value ∙ none)).can_compute);
@@ -185,17 +185,17 @@ mod _ {scene : Scene} where
       → Is scene (pick test a b) z
   unfolding pick
   pick_is {test} {a} {b} {z} it on_nonzero on_zero =
-      by_zero (λ c. Is scene (elim c [ true ↦ b | false ↦ choose test a b ]) z) it on_zero
-        (choose_is it on_nonzero on_zero)
+      by_zero (λ c. Is scene (elim c [ true ↦ b | false ↦ chose test a b ]) z) it on_zero
+        (chose_is it on_nonzero on_zero)
 
   -- ---- Tests
 
   pub opposite_is :
-      {a : Word} (holds : Bool) → Is scene a (bit holds) → Is scene (opposite a) (bit (not holds))
+      {a : Word} (holds : Bol) → Is scene a (bit holds) → Is scene (opposite a) (bit (not holds))
   opposite_is true it = differ_is it (number_is 1)
   opposite_is false it = differ_is it (number_is 1)
 
-  pub pick_by : {test a b : Word} {z : ℕ} (holds : Bool)
+  pub pick_by : {test a b : Word} {z : ℕ} (holds : Bol)
       → Is scene test (bit holds)
       → (holds ≡ true → Is scene a z)
       → (holds ≡ false → Is scene b z)
@@ -261,7 +261,7 @@ mod _ {scene : Scene} where
     high = pick_is it (λ holds. (on_nonzero holds).high) λ holds. (on_zero holds).high;
   }
 
-  pub picked_by : {test : Word} {a b : Number} {n : ℕ} (holds : Bool)
+  pub picked_by : {test : Word} {a b : Number} {n : ℕ} (holds : Bol)
       → Is scene test (bit holds)
       → (holds ≡ true → IsLong scene a n)
       → (holds ≡ false → IsLong scene b n)
@@ -316,7 +316,7 @@ mod _ {scene : Scene} where
         both_is (binary_is is_equal tt first.low second.low)
           (binary_is is_equal tt first.high second.high))
       where
-        bits : (p q r : Bool) → cond p q false ≡ r → bit_and (bit p) (bit q) ≡ bit r
+        bits : (p q r : Bol) → cond p q false ≡ r → bit_and (bit p) (bit q) ≡ bit r
         bits true true _ same = ap bit same
         bits true false _ same = ap bit same
         bits false true _ same = ap bit same

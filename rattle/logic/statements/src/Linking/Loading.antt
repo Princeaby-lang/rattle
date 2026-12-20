@@ -6,10 +6,10 @@
 mod Loading {𝓁} where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌≤◌
 from RattleContracts.Link {𝓁} use Loads
-from RattleContracts.Proofs.Loading {𝓁} use
+from RattleContracts.Profs.Loading {𝓁} use
     HaveAddresses, address_among, addresses_from, bytes_for, can_add, first_fit, is_other,
     layout_in, packed, placed_never_fails
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Context use Context
 from RattleDenotation.Program use Program
 from RattleLanguage.Bytes use Bytes, Range, end_of, overlap, overwrite, range
@@ -28,9 +28,9 @@ from RattleSep.State.Initial {𝓁} use initial_bytes
 from RattleSpecs.Loading {𝓁} use context_with, terms_in, terms_of
 from RattleStatements.Linking.Statics {𝓁} use
     bound_in, has_static, is_there_with, is_typed_among, there_with, typed_has_bytes
-from native.Bool use all_below, eqb, leb, ltb, ltb-eq-true_iff
+from native.Bol use all_below, eqb, leb, ltb, ltb-eq-true_iff
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -39,39 +39,39 @@ abbrev pub HaveOwnIds : List Static → Type 0
 HaveOwnIds [] = Unit {0}
 HaveOwnIds (s ∷ others) = (is_other s.id others ≡ true) × HaveOwnIds others
 
-abbrev pub fits_in : Range → Layout → Bool
+abbrev pub fits_in : Range → Layout → Bol
 fits_in r l = leb l.size r.size && eqb (r.start % l.align) 0
 
 mod _ (D : Declarations) where
-  abbrev pub has_room : Range → Static → Bool
-  has_room r s = is_there_with (terms_in D s) λ e. is_there_with (layout_in D s e) (fits_in r)
+  abbrev pub has_rom : Range → Static → Bol
+  has_rom r s = is_there_with (terms_in D s) λ e. is_there_with (layout_in D s e) (fits_in r)
 
   -- They fit where `packed` would put them, from `start` on.
-  abbrev pub have_room_from : (start : ℕ) → List Static → Bool
-  have_room_from _ [] = true
-  have_room_from start (s ∷ others) =
+  abbrev pub have_rom_from : (start : ℕ) → List Static → Bol
+  have_rom_from _ [] = true
+  have_rom_from start (s ∷ others) =
       let r = addresses_from D start s in
-      (ltb (end_of r) (address_space D.target) && has_room r s) && have_room_from (end_of r) others
+      (ltb (end_of r) (address_space D.target) && has_rom r s) && have_rom_from (end_of r) others
 
-  abbrev pub have_room : List Static → Bool
-  have_room = have_room_from 1
+  abbrev pub have_rom : List Static → Bol
+  have_rom = have_rom_from 1
 
   record FirstFits (r : Range) (s : Static) (others : List Static) : Type 0 where
     in_space : end_of r < address_space D.target
-    room : has_room r s ≡ true
-    later : have_room_from (end_of r) others ≡ true
+    rom : has_rom r s ≡ true
+    later : have_rom_from (end_of r) others ≡ true
 
   first_fits : (start : ℕ) (s : Static) (others : List Static)
-      → have_room_from start (s ∷ others) ≡ true
+      → have_rom_from start (s ∷ others) ≡ true
       → FirstFits (addresses_from D start s) s others
   first_fits start s others e =
       let r = addresses_from D start s in
       let is_low = ltb (end_of r) (address_space D.target) in
-      let it = both_true (is_low && has_room r s) (have_room_from (end_of r) others) e in
-      let a = both_true is_low (has_room r s) it.0 in
+      let it = both_true (is_low && has_rom r s) (have_rom_from (end_of r) others) e in
+      let a = both_true is_low (has_rom r s) it.0 in
       record {
         in_space = (ltb-eq-true_iff (end_of r) (address_space D.target)).0 a.0;
-        room = a.1;
+        rom = a.1;
         later = it.1;
       }
 
@@ -84,21 +84,21 @@ mod _ (D : Declarations) where
 
 mod _ (P : Program) (placement : Placement P.declarations.target) where
   -- This computes without reading the placement.
-  abbrev pub has_a_value : (is_static : StaticId → Bool) → Static → Bool
+  abbrev pub has_a_value : (is_static : StaticId → Bol) → Static → Bol
   has_a_value = is_typed_among P placement
 
-  abbrev pub have_values : List Static → Bool
+  abbrev pub have_values : List Static → Bol
   have_values = all (has_a_value (has_static P))
 
-  abbrev pub loads_anywhere : Bool
-  loads_anywhere = have_room P.declarations P.statics && have_values P.statics
+  abbrev pub loads_anywhere : Bol
+  loads_anywhere = have_rom P.declarations P.statics && have_values P.statics
 
   abbrev pub blank : Static → Context → Layout → Option Bytes
   blank _ _ _ = some λ _. uninit
 
   pub all_laid_out : (start : ℕ) (items : List Static)
       → HaveOwnIds items
-      → have_room_from P.declarations start items ≡ true
+      → have_rom_from P.declarations start items ≡ true
       → can_add P placement blank items ≡ true
   all_laid_out _ [] _ _ = refl
   all_laid_out start (s ∷ others) ids fit =
@@ -106,7 +106,7 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
       let it = first_fits P.declarations start s others fit in
       let laid_out = layout_in P.declarations s in
       let e =
-        there_with (terms_of P placement s) (λ e. is_there_with (laid_out e) (fits_in r)) it.room in
+        there_with (terms_of P placement s) (λ e. is_there_with (laid_out e) (fits_in r)) it.rom in
       let l = there_with (laid_out e.0) (fits_in r) e.2 in
       let is_ready =
         ap (λ o. is_some (bind o (bytes_for P placement blank s))) e.1
@@ -140,7 +140,7 @@ mod _ {A B : Type 0} (Q : B → Type 0) (next : A → Result B) where
   possible_then _ undefined _ _ = tt
   possible_then _ impossible h _ = h
 
-  possible_with : (o : Option A) (test : A → Bool)
+  possible_with : (o : Option A) (test : A → Bol)
       → is_there_with o test ≡ true
       → ((a : A) → test a ≡ true → Possible Q (next a))
       → Possible Q (and_then (required o) next)
@@ -155,7 +155,7 @@ mod _ {A B : Type 0} (Q : B → Type 0) (next : A → Result B) where
 abbrev IsBelow : (start : ℕ) → Memory → Type 0
 IsBelow start m = (r : Range) → start ≤ r.start → all (is_clear_of r) m ≡ true
 
-all_with_last : (test : Block → Bool) (b : Block) (m : Memory)
+all_with_last : (test : Block → Bol) (b : Block) (m : Memory)
     → all test m ≡ true
     → test b ≡ true
     → all test (m ++ [ b ]) ≡ true
@@ -167,7 +167,7 @@ clear_above : (b : Block) (r : Range) → end_of b.addresses ≤ r.start → is_
 clear_above b r h =
     let is_apart : (b.live && overlap b.addresses r) ≡ false = grind in
     let is_free = all_below r.size λ i. not (has_address b (r.start + i)) in
-    ap (λ (c : Bool). elim c as (λ _. Bool) [ true ↦ is_free | false ↦ true ]) is_apart
+    ap (λ (c : Bol). elim c as (λ _. Bol) [ true ↦ is_free | false ↦ true ]) is_apart
 
 allocates : (target : Target) (b : Block) (l : Layout) (m : Memory) (size : ℕ)
     → let start = b.addresses.start in
@@ -178,9 +178,9 @@ allocates : (target : Target) (b : Block) (l : Layout) (m : Memory) (size : ℕ)
       → Possible
           (λ (r : Pointer × Memory). IsBelow (start + size) r.1)
           (allocate target b l.align m)
-allocates target b l m size in_space same_size room is_below =
+allocates target b l m size in_space same_size rom is_below =
     let start = b.addresses.start in
-    let it = both_true (leb l.size size) (eqb (start % l.align) 0) room in
+    let it = both_true (leb l.size size) (eqb (start % l.align) 0) rom in
     let is_small : end_of b.addresses ≤ start + size = grind only (same_size, it.0) in
     let is_positive : ltb 0 start ≡ true = grind only in_space.0 in
     let is_low : ltb (end_of b.addresses) (address_space target) ≡ true =
@@ -188,7 +188,7 @@ allocates target b l m size in_space same_size room is_below =
     let made : Pointer × Memory = (pointer_into (length m) start, m ++ [ b ]) in
     let Q = λ (r : Pointer × Memory). IsBelow (start + size) r.1 in
     subst
-      (λ (c : Bool × Bool × Bool). Possible Q (
+      (λ (c : Bol × Bol × Bol). Possible Q (
         and_then (assume c.0) λ _. and_then (assume c.1) λ _. and_then (assume c.2) λ _. done made))
       {x = (true, true, true)}
       (sym λ i. (is_positive i && it.1 i, is_low i, is_below b.addresses omega i))
@@ -207,10 +207,10 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
     one_fits : (s : Static) (m : Memory) (size : ℕ)
         → let start = placement.of_static s.id in
           0 < start × start + size < address_space P.declarations.target
-          → has_room P.declarations (range start size) s ≡ true
+          → has_rom P.declarations (range start size) s ≡ true
           → IsBelow start m
           → Possible (IsBelow (start + size)) (add_static P placement contents s m)
-    one_fits s m size in_space room is_below =
+    one_fits s m size in_space rom is_below =
         let start = placement.of_static s.id in
         let Q = IsBelow (start + size) in
         let made = λ (l : Layout) (xs : Bytes).
@@ -233,7 +233,7 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
             | false ↦ tt
             | true ↦
                 possible_with Q with_terms (terms_of P placement s)
-                  (λ e. is_there_with (laid_out e) (fits_in (range start size))) room
+                  (λ e. is_there_with (laid_out e) (fits_in (range start size))) rom
                   λ e h.
                     possible_with Q (with_layout e) (laid_out e) (fits_in (range start size)) h
                       λ l fit. possible_with_any Q (with_bytes l) (filled e l) λ xs.
@@ -246,7 +246,7 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
 
     all_fit : (start : ℕ) (items : List Static) (m : Memory)
         → ArePacked start items
-        → have_room_from P.declarations start items ≡ true
+        → have_rom_from P.declarations start items ≡ true
         → IsBelow start m
         → Possible (λ _. Unit {0}) (add_statics P placement contents items m)
     all_fit _ [] _ _ _ _ = tt
@@ -255,12 +255,12 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
         let it = first_fits P.declarations start s others fit in
         let Fits = λ (n : ℕ).
           0 < n × n + r.size < address_space P.declarations.target
-          → has_room P.declarations (range n r.size) s ≡ true
+          → has_rom P.declarations (range n r.size) s ≡ true
           → IsBelow n m
           → Possible (IsBelow (n + r.size)) (add_static P placement contents s m) in
         possible_then (λ _. Unit {0}) (add_statics P placement contents others) (IsBelow (end_of r))
           (add_static P placement contents s m)
-          (subst Fits (sym are.0) (one_fits s m r.size) (are.1, it.in_space) it.room
+          (subst Fits (sym are.0) (one_fits s m r.size) (are.1, it.in_space) it.rom
             λ other above. is_below other (omega only (above, starts_later P.declarations start s)))
           λ larger. all_fit (end_of r) others larger are.2 it.later
 
@@ -294,8 +294,8 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
   are_packed _ [] _ _ _ = tt
   are_packed start (s ∷ others) ids is_at is_positive =
       let r = addresses_from P.declarations start s in
-      let found = λ (b : Bool) (o : Option ℕ). cond b (some 0) (bind {B = ℕ} o λ m. some (m + 1)) in
-      let address = λ (id : ℕ) (b : Bool). elim b as (λ _. ℕ) [
+      let found = λ (b : Bol) (o : Option ℕ). cond b (some 0) (bind {B = ℕ} o λ m. some (m + 1)) in
+      let address = λ (id : ℕ) (b : Bol). elim b as (λ _. ℕ) [
         | true ↦ r.start
         | false ↦ address_among P.declarations others (end_of r) id
       ] in
@@ -313,15 +313,15 @@ mod _ (P : Program) (placement : Placement P.declarations.target) where
 
 pub load_if_defined : (P : Program)
     → HaveOwnIds P.statics
-    → have_room P.declarations P.statics ≡ true
+    → have_rom P.declarations P.statics ≡ true
     → ((placement : Placement P.declarations.target) → ¬ (initial_memory P placement ≡ undefined))
     → Loads P
-load_if_defined P ids room never_fails =
+load_if_defined P ids rom never_fails =
     let a = packed P in
     let are = are_packed P a 1 P.statics ids (λ _ _ _. refl) omega in
     let pass = λ (f : Static → Context → Layout → Option Bytes). add_statics P a f P.statics [] in
     let fit = λ (f : Static → Context → Layout → Option Bytes).
-      all_fit P a f 1 P.statics [] are room λ _ _. refl in
+      all_fit P a f 1 P.statics [] are rom λ _ _. refl in
     (elim (initial_memory P a)
         as (λ r. initial_memory P a ≡ r → Possible (λ _. Unit {0}) r → Loads P) [
           | done memory ↦ λ e _. record { never_fails = never_fails; somewhere = (a, memory, e) }
@@ -339,7 +339,7 @@ pub all_load : (P : Program)
     → Loads P
 all_load P ids loads =
     let both = λ (a : Placement P.declarations.target).
-      both_true (have_room P.declarations P.statics) (have_values P a P.statics) (loads a) in
+      both_true (have_rom P.declarations P.statics) (have_values P a P.statics) (loads a) in
     load_if_defined P ids (both (packed P)).0 λ a.
       placed_never_fails P a (all_laid_out P a 1 P.statics ids (both a).0)
         λ addresses _ _. all_encode P a addresses P.statics ids (both a).1

@@ -68,7 +68,7 @@ impl Hashed {
     }
 
     /// The module's text, if it is a hashed file's. It fails unless the folder still has a file for just those.
-    fn text(&self, name: &str, has_file: bool) -> Result<Option<&str>, String> {
+    fn text(&self, name: &str, has_file: bol) -> Result<Option<&str>, String> {
         let Some(texts) = name.split('.').next().and_then(|it| self.libraries.get(it)) else {
             return Ok(None);
         };
@@ -135,7 +135,7 @@ impl Modules for Over {
         self.inner.named_whole(name)
     }
 
-    fn wants_its_text(&mut self, name: &str) -> bool {
+    fn wants_its_text(&mut self, name: &str) -> bol {
         self.inner.wants_its_text(name)
     }
 
@@ -147,7 +147,7 @@ impl Modules for Over {
         self.inner.project()
     }
 
-    fn names_are_fixed(&self) -> bool {
+    fn names_are_fixed(&self) -> bol {
         self.inner.names_are_fixed()
     }
 

@@ -5,7 +5,7 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.flat.specs.Internal.Writing.Effects use
-    AreApart, CanMove, CanRead, IsMoved, KeepsBut, May, Runs, Spares, Writes, room_for, word_at
+    AreApart, CanMove, CanRead, IsMoved, KeepsBut, May, Runs, Spares, Writes, rom_for, word_at
 from Rattle.flat.specs.Internal.Writing.Forms use IsMemory, IsSize, IsWidth, mem_of
 from Rattle.flat.types use emit-Place as Place, encode-Encoder as Encoder, encode-Rm as Rm
 from Rattle.flat_machine.specs.Internal.Shows use register_word
@@ -14,9 +14,9 @@ from Rattle.x64.specs.State use Core, address
 from RattleLanguage.Bits use bit_at
 from RattleLemmas.Memory use allowed, can_write, load_bytes, store_bytes
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, not, true, ◌&&◌
+from std.Bol use Bol, cond, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ◌≡◌
@@ -101,7 +101,7 @@ StoresTo to width from scratch =
 -- ## Homes
 
 -- `own` is the slot that already has the word.
-abbrev pub is_stored : (slot own : ℕ) → Bool
+abbrev pub is_stored : (slot own : ℕ) → Bol
 is_stored slot own = not (eqb slot 0xffffffff) && not (eqb slot own)
 
 abbrev pub CanWrite : Core → (slot : ℕ) → Type 0
@@ -130,9 +130,9 @@ Spills slot from =
         × (new.mem ≡ cond (eqb slot 0xffffffff) old.mem
               (store_bytes old.mem 8 (old.gpr 4 + slot) (word_at old from % 2 ^ 64)))
 
-abbrev pub room_from : Place → ℕ
-room_from (Place.Register own) = room_for own
-room_from _ = 8
+abbrev pub rom_from : Place → ℕ
+rom_from (Place.Register own) = rom_for own
+rom_from _ = 8
 
 pub record Received (slot : ℕ) (from : Place) (old new : Core) : Type 0 where
   pub keeps : KeepsBut (spent from 0) old new
@@ -140,7 +140,7 @@ pub record Received (slot : ℕ) (from : Place) (old new : Core) : Type 0 where
       → (new.mem address ≡ old.mem address)
         ⊎ ¬ (slot ≡ 0xffffffff)
           × (old.gpr 4 + slot ≤ address)
-          × (address < old.gpr 4 + slot + room_from from)
+          × (address < old.gpr 4 + slot + rom_from from)
   pub in_slot :
       ¬ (slot ≡ 0xffffffff) → load_bytes new.mem 8 (old.gpr 4 + slot) ≡ word_at old from % 2 ^ 64
 
@@ -151,7 +151,7 @@ Receives slot from =
       (λ _ core.
         CanRead core from
         × (¬ (slot ≡ 0xffffffff)
-            → (slot < 2 ^ 31) × May can_write core (room_from from) (core.gpr 4 + slot)))
+            → (slot < 2 ^ 31) × May can_write core (rom_from from) (core.gpr 4 + slot)))
       λ _. Received slot from
 
 -- ## Moves that are made all at once

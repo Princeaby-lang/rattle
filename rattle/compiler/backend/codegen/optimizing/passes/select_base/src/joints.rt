@@ -34,7 +34,7 @@ pub struct Choice {
 }
 
 impl Sides {
-    pub fn same(self, other: Sides) -> bool
+    pub fn same(self, other: Sides) -> bol
         ensures { T result → self ≡ other }
     {
         operand::same(self.lhs, other.lhs) && operand::same(self.rhs, other.rhs)
@@ -70,7 +70,7 @@ pub enum Joint {
     },
     /// The halves of the product of two words. Only unsigned halves may come in either order.
     Product {
-        signed: bool,
+        signed: bol,
         low: Reg,
         high: Reg,
         of: Sides,
@@ -85,7 +85,7 @@ pub enum Joint {
     },
     /// The word and the carry of one step of a carry chain.
     Carried {
-        less: bool,
+        less: bol,
         sum: Reg,
         carry: Reg,
         a: Reg,
@@ -95,14 +95,14 @@ pub enum Joint {
     Apart,
 }
 
-fn mates(f: &Func, low: Reg, high: Reg) -> bool
+fn mates(f: &Func, low: Reg, high: Reg) -> bol
     requires { Sized f.now }
 {
     (low.id as usize) < REGS && (high.id as usize) < REGS && are_mates(f, low, high)
 }
 
 /// Whether `high` is the address 8 bytes after `low`.
-fn follows(low: Addr, high: Addr) -> bool
+fn follows(low: Addr, high: Addr) -> bol
     ensures { T result → Follows low high }
 {
     operand::same_start(low, high) && low.disp as i64 + 8 == high.disp as i64
@@ -158,11 +158,11 @@ fn moves(f: &Func, low: Reg, lhs: Operand, second: Inst) -> Joint
 
 /// Whether the two lines have the shape of one piece of code, `op` of `low` and `other` of `high`.
 /// A processor refuses in `together` what it lacks.
-pub fn go_together(op: LaneOp, other: LaneOp, low: Sides, high: Sides) -> bool
+pub fn go_together(op: LaneOp, other: LaneOp, low: Sides, high: Sides) -> bol
     ensures { T result → Agree op other low high }
 {
-    if let LaneOp::Lookup { high: half } = op {
-        return lanes::same(other, LaneOp::Lookup { high: !half });
+    if let LaneOp::Lokup { high: half } = op {
+        return lanes::same(other, LaneOp::Lokup { high: !half });
     }
     let same = lanes::same(op, other);
     let LaneOp::Vector { op: kind } = op else {
@@ -310,7 +310,7 @@ fn halves(op: BinOp, dst: Reg, of: Sides, second: Inst) -> Joint
     }
 }
 
-fn same_both(x: Both, y: Both) -> bool
+fn same_both(x: Both, y: Both) -> bol
     ensures { T result → x ≡ y }
 {
     x.low.id == y.low.id && x.high.id == y.high.id
@@ -346,7 +346,7 @@ fn blocks(f: &Func, op: BlockOp, low: Reg, a: Both, b: Both, c: Both, second: In
 
 /// The carry of a step of a carry chain, and the line that gives its word, if `second` is that
 /// line.
-fn carried(less: bool, carry: Reg, a: Reg, b: Reg, c: Reg, second: Inst) -> Joint
+fn carried(less: bol, carry: Reg, a: Reg, b: Reg, c: Reg, second: Inst) -> Joint
     ensures { Describes (MidInst.Three (MidThree.Carry less) carry a b c) second result }
 {
     let Inst::Three {
@@ -424,7 +424,7 @@ pub fn joint_of(f: &Func, first: Inst, second: Inst) -> Joint
 }
 
 /// Whether `pairs::pair` takes the lines.
-pub fn joins(joint: Joint) -> bool
+pub fn joins(joint: Joint) -> bol
     ensures { T result → Joined joint }
 {
     match joint {

@@ -36,7 +36,7 @@ from mathlib.Core.SimpLemmas use decide-eq-true-eq, ite-eq_right_of_eq-false
 from mathlib.Core.Util use panic_with_pos_with_decl
 from mathlib.Instances.Parts.Base use basics, decidables, lists
 from mathlib.Prelude.Base use
-    Add, Bool, Coded, El, Enc, Fin, Inter, List, Max, Mere, Min, Mul, One, Option, PUnit, U, Union,
+    Add, Bol, Coded, El, Enc, Fin, Inter, List, Max, Mere, Min, Mul, One, Option, PUnit, U, Union,
     Zero, ap, by_em, by_law, code_of, dec, decode, enc, enc_iff, encoded, eqv, false, fun_ext,
     iff_by, in_all, in_and, in_eq, in_refl, in_true, mere, none, out_and, out_eq, out_false,
     out_iff, prf, refl, some, subst, suc, sym, true, unbox, zero, Π_reads, Ω, ℕ, ∀ᵖ, ∃, ⊤ᵖ, ⊥_reads,
@@ -47,18 +47,18 @@ from std.List use [], ◌∷◌
 use std.Logic.Iff
 mod Array where
   pub from mathlib.Core.Data.Array.Basic.Array use map, map_m, to_list_append
-  pub from mathlib.Core.Data.Array.Bootstrap.Array use
+  pub from mathlib.Core.Data.Array.Botstrap.Array use
       empty-append, to_list-append, to_list-push, to_list_append-eq
   pub from mathlib.Core.Data.Array.Lemmas.Array use
       foldl-append-eq-append, foldl-hom, foldl-to_list-eq-flat_map, to_list-flatten, to_list-map,
       to_list_rev, to_list_rev-eq
   pub from mathlib.Core.Prelude.Array use mk, push, size
   unfoldable pub from mathlib.Core.Data.Array.Basic.Array use
-      append, foldl_between, foldl_m-loop, foldl_m_between
+      append, foldl_between, foldl_m-lop, foldl_m_between
   unfoldable pub from mathlib.Core.Prelude.Array use mk_empty
-mod Bool where
-  pub from mathlib.Core.Data.Bool.Bool use false-eq-true
-  pub from mathlib.Core.Prelude.Bool use not
+mod Bol where
+  pub from mathlib.Core.Data.Bol.Bol use false-eq-true
+  pub from mathlib.Core.Prelude.Bol use not
 pub mod List where
   pub from mathlib.Core.Data.Array.Lemmas.List use foldl-push-eq-append
   pub from mathlib.Core.Data.List.Basic.List use
@@ -77,7 +77,7 @@ pub mod List where
   unfoldable pub from mathlib.Core.Prelude.List use set
 mod Nat where
   unfoldable pub from mathlib.Base.Nat.Nat use pred, shift_left, shift_right, sub
-mod Root where
+mod Rot where
   pub from mathlib.Prelude.Base use mere
 
 pub mod List where
@@ -136,7 +136,7 @@ pub mod List where
   -- after      (λ x. x == 1) (0 ∷ 1 ∷ 2 ∷ 3 ∷ []) ≡ 2 ∷ 3 ∷ []
   -- List-drop_while (λ x. x != 1) (0 ∷ 1 ∷ 2 ∷ 3 ∷ []) ≡ 1 ∷ 2 ∷ 3 ∷ []
   -- ```
-  unfoldable pub after {ℓ} : {α : Type ℓ} (p : α → Bool) → List α → List α
+  unfoldable pub after {ℓ} : {α : Type ℓ} (p : α → Bol) → List α → List α
   after p [] = []
   after p (x ∷ xs) = cond (p x) xs (after p xs)
 
@@ -346,7 +346,7 @@ pub mod List where
           let e : s + length (x ∷ xs) ≡ s + 1 + length xs = omega nat_arith in
           rw (e, g f i xs (s + 1)) refl
 
-  mod _ {ℓ} {α : Type ℓ} (p : α → Bool) where
+  mod _ {ℓ} {α : Type ℓ} (p : α → Bol) where
     -- `find_idxs_from p l s` is the list of indexes of elements of `l` that satisfy `p`, added to a
     -- parameter `s` (so that the members of `find_idxs_from p l s` will be greater than or equal to
     -- `s` and less than `List.length l + s`).
@@ -364,7 +364,7 @@ pub mod List where
     find_idx_nth-go [] _ s' = s'
     find_idx_nth-go (a ∷ xs') zero s' = cond (p a) s' (find_idx_nth-go xs' 0 (s' + 1))
     find_idx_nth-go (a ∷ xs') (suc n') s' =
-        cond (Bool.not (p a)) (find_idx_nth-go xs' (n' + 1) (s' + 1))
+        cond (Bol.not (p a)) (find_idx_nth-go xs' (n' + 1) (s' + 1))
           (find_idx_nth-go xs' n' (s' + 1))
 
     -- `find_idx_nth p xs n` returns the index of the `n`th element for which `p` returns `true`.
@@ -374,11 +374,11 @@ pub mod List where
     find_idx_nth xs n = find_idx_nth-go xs n 0
 
   -- `find_idxs_from` from index 0.
-  abbrev pub find_idxs {ℓ} : {α : Type ℓ} (p : α → Bool) (l : List α) → List ℕ
+  abbrev pub find_idxs {ℓ} : {α : Type ℓ} (p : α → Bol) (l : List α) → List ℕ
   find_idxs p l = find_idxs_from p l 0
 
   -- `find_idxs_values_from` from index 0.
-  abbrev pub find_idxs_values {ℓ} : {α : Type ℓ} (p : α → Bool) (l : List α) → List (ℕ × α)
+  abbrev pub find_idxs_values {ℓ} : {α : Type ℓ} (p : α → Bol) (l : List α) → List (ℕ × α)
   find_idxs_values p l = find_idxs_values_from p l 0
 
   -- `idxs_of_from a l s` is the list of all indexes of `a` in `l`, added to a parameter `s`. For
@@ -400,7 +400,7 @@ pub mod List where
   unfoldable pub idx_of_nth {ℓ} : {α : Type ℓ} ⦃beα : BEq α⦄ → α → (xs : List α) (n : ℕ) → ℕ
   idx_of_nth a xs n = find_idx_nth (◌== a) xs n
 
-  mod _ {ℓ} {α : Type ℓ} (p : α → Bool) where
+  mod _ {ℓ} {α : Type ℓ} (p : α → Bol) where
     unfoldable pub count_p_before-go : (xs : List α) (i s : ℕ) → ℕ
     count_p_before-go [] _ s' = s'
     count_p_before-go (_ ∷ _) zero s' = s'
@@ -424,18 +424,18 @@ pub mod List where
   count_before a l n = count_p_before (◌== a) l n
 
   mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (f : α → Option α) where
-    unfoldable pub lookmap-go : List α → Array α → List α
-    lookmap-go [] acc = acc.to_list
-    lookmap-go (a' ∷ l') acc = elim (f a') [
-      | none ↦ lookmap-go l' (Array.push acc a')
+    unfoldable pub lokmap-go : List α → Array α → List α
+    lokmap-go [] acc = acc.to_list
+    lokmap-go (a' ∷ l') acc = elim (f a') [
+      | none ↦ lokmap-go l' (Array.push acc a')
       | some b ↦ Array.to_list_append acc (b ∷ l')
     ]
 
-    -- `lookmap` is a combination of `List.lookup` and `List.filter_map`.
-    -- `lookmap f l` will apply `f : α → Option α` to each element of the list,
+    -- `lokmap` is a combination of `List.lokup` and `List.filter_map`.
+    -- `lokmap f l` will apply `f : α → Option α` to each element of the list,
     -- replacing `a → b` at the first value `a` in the list such that `f a ≡ some b`.
-    unfoldable pub lookmap : (l : List α) → List α
-    lookmap l = lookmap-go l (to_array [])
+    unfoldable pub lokmap : (l : List α) → List α
+    lokmap l = lokmap-go l (to_array [])
 
   -- `inits l` is the list of initial segments of `l`.
   -- ```
@@ -532,7 +532,7 @@ pub mod List where
         ((α : U {ℓ}) → List α.carrier → List (List α.carrier))
         (λ _. sublists)
         λ α. sublists_fast ⦃cα = α.coded⦄
-  unfolding Array.append Array.foldl_between Array.foldl_m_between Array.foldl_m-loop Array.mk_empty
+  unfolding Array.append Array.foldl_between Array.foldl_m_between Array.foldl_m-lop Array.mk_empty
       sublists sublists_fast Nat.pred Nat.shift_left Nat.shift_right Nat.sub
   sublists-eq-sublists_fast = fun_ext λ x.
       let instance cx = x.coded in
@@ -567,7 +567,7 @@ pub mod List where
       }
 
       instance pub mere : {R : α → β → Ω} {l : List α} {l' : List β} → Mere (Forall₂ R l l')
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub fold : (R : α → β → Ω) (l : List α) (l' : List β)
           → ((P : List α → List β → Ω)
@@ -654,14 +654,14 @@ pub mod List where
 
   -- Check for all elements `a`, `b`, where `a` and `b` are the nth element of the first and second
   -- List respectively, that `r a b ≡ true`.
-  unfoldable pub all₂ {ℓ κ} : {α : Type ℓ} {β : Type κ} (r : α → β → Bool) → List α → List β → Bool
+  unfoldable pub all₂ {ℓ κ} : {α : Type ℓ} {β : Type κ} (r : α → β → Bol) → List α → List β → Bol
   all₂ r [] [] = true
   all₂ r [] (_ ∷ _) = false
   all₂ r (_ ∷ _) [] = false
   all₂ r (head ∷ tail) (b ∷ bs) = if r head b ≡ᵖ true then all₂ r tail bs else false
 
   pub all₂-eq-true {ℓ κ} :
-      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {r : α → β → Bool} (l₁ : List α)
+      {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ {r : α → β → Bol} (l₁ : List α)
       (l₂ : List β)
       → all₂ r l₁ l₂ ≡ true ↔ Forall₂ (λ x₁ x₂. r x₁ x₂ ≡ᵖ true) l₁ l₂
   unfolding all₂
@@ -671,7 +671,7 @@ pub mod List where
           λ _ _ _ _ e i. rw (ite-eq_left e) i))
     where
       k : false ≡ true → ⊥
-      k h = out_false (rw Bool.false-eq-true at (in_eq h))
+      k h = out_false (rw Bol.false-eq-true at (in_eq h))
 
       g : (l : List α) (m : List β) → all₂ r l m ≡ true → Forall₂ (λ x y. r x y ≡ᵖ true) l m
       g [] [] _ = Forall₂.nil
@@ -754,13 +754,13 @@ pub mod List where
           simp (Array.foldl-append-eq-append, Array.empty-append)
             (simp (Array.to_list-flatten, Array.to_list-map, map-map, h L) refl))
 
-      k : {α : Type ℓ} ⦃cα : Coded α⦄ (L : List (List α)) (b : Bool)
+      k : {α : Type ℓ} ⦃cα : Coded α⦄ (L : List (List α)) (b : Bol)
           → any L is_empty ≡ b
           → sections L ≡ cond b [] (foldr sections_tr-go (to_array ([] ∷ [])) L).to_list
       k L true e = sections-eq-nil_of_is_empty e
       k L false _ = sym (h L)
 
-  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bool) (l : List α) where
+  mod _ {ℓ} {α : Type ℓ} ⦃cα : Coded α⦄ (p : α → Bol) (l : List α) where
     unfoldable pub extract_p-go : List α → Array α → Option α × List α
     extract_p-go [] _ = (none, l)
     extract_p-go (a' ∷ l'') acc =
@@ -862,7 +862,7 @@ pub mod List where
       unfolding Disjointᵖ
       «unfold» h = dec h
 
-  mod _ {ℓ κ} {α : Type ℓ} {β : Type κ} (R : α → β → Bool) where
+  mod _ {ℓ κ} {α : Type ℓ} {β : Type κ} (R : α → β → Bol) where
     -- Returns the longest initial prefix of two lists such that they are pairwise related by `R`.
     -- `take_while₂ ◌<ᵖ◌ (1 ∷ 2 ∷ 4 ∷ 5 ∷ []) (5 ∷ 4 ∷ 3 ∷ 6 ∷ []) ≡ (1 ∷ 2 ∷ [], 5 ∷ 4 ∷ [])`
     unfoldable pub take_while₂ : List α → List β → List α × List β
@@ -885,7 +885,7 @@ pub mod List where
     take_while₂_tr as' bs = take_while₂_tr-go as' bs [] []
 
   take_while₂-eq-take_while₂_tr-go {ℓ κ} :
-      (α : Type ℓ) ⦃cα : Coded α⦄ (β : Type κ) ⦃cβ : Coded β⦄ (R : α → β → Bool) (as' : List α)
+      (α : Type ℓ) ⦃cα : Coded α⦄ (β : Type κ) ⦃cβ : Coded β⦄ (R : α → β → Bol) (as' : List α)
       (bs : List β) (acca : List α) (accb : List β)
       → take_while₂_tr-go R as' bs acca accb
         ≡ (reverse acca ++ (take_while₂ R as' bs).0, reverse accb ++ (take_while₂ R as' bs).1)
@@ -895,7 +895,7 @@ pub mod List where
   take_while₂-eq-take_while₂_tr-go α β R (a ∷ l) (b ∷ bs) acca accb =
       k (R a b) (take_while₂-eq-take_while₂_tr-go α β R l bs (a ∷ acca) (b ∷ accb))
     where
-      k : (c : Bool) {d : Decidable (c ≡ᵖ true)}
+      k : (c : Bol) {d : Decidable (c ≡ᵖ true)}
           → take_while₂_tr-go R l bs (a ∷ acca) (b ∷ accb)
             ≡ (reverse (a ∷ acca) ++ (take_while₂ R l bs).0,
                 reverse (b ∷ accb) ++ (take_while₂ R l bs).1)
@@ -915,12 +915,12 @@ pub mod List where
       k true ih =
           rw (ite-eq_left in_refl)
             (rw (reverse-cons, reverse-cons, append_assoc, append_assoc) at ih)
-      k false ih = simp (ite-eq_right_of_eq-false _ _ Bool.false-eq-true, append-nil)
+      k false ih = simp (ite-eq_right_of_eq-false _ _ Bol.false-eq-true, append-nil)
 
   pub take_while₂-eq-take_while₂_tr {ℓ κ} :
       Path
         ((α : U {κ}) (β : U {ℓ})
-          → (α.carrier → β.carrier → Bool)
+          → (α.carrier → β.carrier → Bol)
           → List α.carrier
           → List β.carrier
           → List α.carrier × List β.carrier)
@@ -956,7 +956,7 @@ pub mod List where
       encodes = record { code = IsChainᵖ R l; enc = λ h. h.out; dec = λ h. record { out = h } }
 
       instance pub mere : Mere (IsChain R l)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       abbrev pub coded : Coded (IsChain R l)
       coded = by_law λ _ _. Id.refl
@@ -1043,7 +1043,7 @@ pub mod List where
   unfoldable pub rotate {ℓ} : {α : Type ℓ} (l : List α) (n : ℕ) → List α
   rotate l n = (split_at (n % length l) l).1 ++ (split_at (n % length l) l).0
 
-  -- `rotate'` is the same as `rotate`. Used for proofs about `rotate`
+  -- `rotate'` is the same as `rotate`. Used for profs about `rotate`
   unfoldable pub rotate' {ℓ} : {α : Type ℓ} → List α → ℕ → List α
   rotate' l' zero = elim l' [ [] ↦ [] | head ∷ tail ↦ head ∷ tail ]
   rotate' l' (suc n') = elim l' [ [] ↦ [] | head ∷ tail ↦ rotate' (tail ++ head ∷ []) n' ]
@@ -1459,19 +1459,19 @@ pub mod List where
 
   -- Computes whether `l₁` is a sublist of a permutation of `l₂`. See `List.is_subperm_iff` for a
   -- characterization in terms of `Subperm`.
-  unfoldable pub is_subperm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ (l₁ l₂ : List α) → Bool
+  unfoldable pub is_subperm {ℓ} : {α : Type ℓ} ⦃cα : Coded α⦄ ⦃beα : BEq α⦄ (l₁ l₂ : List α) → Bol
   is_subperm {α} l₁ l₂ = decide (∀ᵖ λ (x : α). x ∈ᵖ l₁ →ᵖ count x l₁ ≤ᵖ count x l₂)
 
-  mod _ {ℓ} {α : Type ℓ} (p : α → Bool) where
-    unfoldable pub insert_p-loop : α → List α → List α → List α
-    insert_p-loop a [] r = reverse_aux (a ∷ r) []
-    insert_p-loop a (b ∷ l'') r =
-        cond (p b) (reverse_aux (a ∷ r) (b ∷ l'')) (insert_p-loop a l'' (b ∷ r))
+  mod _ {ℓ} {α : Type ℓ} (p : α → Bol) where
+    unfoldable pub insert_p-lop : α → List α → List α → List α
+    insert_p-lop a [] r = reverse_aux (a ∷ r) []
+    insert_p-lop a (b ∷ l'') r =
+        cond (p b) (reverse_aux (a ∷ r) (b ∷ l'')) (insert_p-lop a l'' (b ∷ r))
 
     -- Inserts `a` in `l` right before the first element such that `p` is true, or at the end of the
     -- list if `p` always false on `l`.
     unfoldable pub insert_p : α → (l : List α) → List α
-    insert_p a l = insert_p-loop a l []
+    insert_p a l = insert_p-lop a l []
 
   mod _ {ℓ} {α : Type ℓ} ⦃beα : BEq α⦄ where
     -- `drop_prefix? l p` returns

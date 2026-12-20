@@ -37,7 +37,7 @@ fn list_locations(table: &mut Vec<At>, locations: &[At]) -> Run
     between(first, table.len())
 }
 
-fn is_same_location(first: At, second: At) -> bool
+fn is_same_location(first: At, second: At) -> bol
     ensures { IsTrue result → first ≡ second }
 {
     match (first, second) {
@@ -47,7 +47,7 @@ fn is_same_location(first: At, second: At) -> bool
     }
 }
 
-fn is_run_of(table: &[At], run: Run, locations: &[At]) -> bool
+fn is_run_of(table: &[At], run: Run, locations: &[At]) -> bol
     requires { run.first + run.len ≤ length table.now }
     ensures { IsTrue result → IsRunOf table.now run locations.now }
 {
@@ -66,7 +66,7 @@ fn is_run_of(table: &[At], run: Run, locations: &[At]) -> bool
     true
 }
 
-fn is_same_symbol(first: Target, second: Target) -> bool
+fn is_same_symbol(first: Target, second: Target) -> bol
     ensures { IsTrue result → first ≡ second }
 {
     match (first, second) {
@@ -88,8 +88,8 @@ fn is_written(
     target: Target,
     parameters: &[At],
     results: &[At],
-    leaves: bool,
-) -> bool
+    leaves: bol,
+) -> bol
     requires { unusable graph.now.locations graph.now.callees ≡ 0 }
     ensures { IsTrue result → IsWrittenAs leaves graph.now id target parameters.now results.now }
 {
@@ -127,7 +127,7 @@ pub(crate) fn callee_as(
     target: Target,
     parameters: &[At],
     results: &[At],
-    leaves: bool,
+    leaves: bol,
 ) -> FnId
     requires places { CanSend parameters.now × CanGive results.now }
     requires sound { IsSound out.old }
@@ -149,7 +149,7 @@ pub(crate) fn callee_as(
 }
 
 /// Whether this is the function that is being lowered.
-pub(crate) fn is_first(out: &Builder, target: Target) -> bool {
+pub(crate) fn is_first(out: &Builder, target: Target) -> bol {
     match symbol_key(&target) {
         Some(key) => matches!(out.callees.get(&key), Some(&0)),
         None => false,
@@ -171,7 +171,7 @@ pub(crate) fn add_first_callee(out: &mut Builder, id: ItemId, parameters: &[At],
 }
 
 /// Gives a symbol's number, which is this one if it had none.
-fn remember(out: &mut Builder, target: Target, id: u32, leaves: bool) -> u32
+fn remember(out: &mut Builder, target: Target, id: u32, leaves: bol) -> u32
     ensures value { out.new ≡ record out.old { callees = out.new.callees } }
     ensures exists { Grows out.old out.new }
 {
@@ -185,7 +185,7 @@ fn remember(out: &mut Builder, target: Target, id: u32, leaves: bool) -> u32
     id
 }
 
-fn add_callee(out: &mut Builder, target: Target, parameters: &[At], results: &[At], leaves: bool)
+fn add_callee(out: &mut Builder, target: Target, parameters: &[At], results: &[At], leaves: bol)
     requires { CanSend parameters.now × CanGive results.now }
     ensures writes { Writes out.old out.new Nothing }
     ensures row {
@@ -205,7 +205,7 @@ fn add_callee(out: &mut Builder, target: Target, parameters: &[At], results: &[A
     out.graph.callees.push(callee);
 }
 
-pub(crate) fn has_long_row(graph: &Graph) -> bool {
+pub(crate) fn has_long_row(graph: &Graph) -> bol {
     if graph.parameters.len as usize > MAX_WORDS {
         return true;
     }

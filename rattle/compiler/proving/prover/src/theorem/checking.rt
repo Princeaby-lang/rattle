@@ -20,10 +20,10 @@ use crate::{Crate, Error, Interfaces, Prover, link};
 use antt::{Interface, Project};
 use base::Name;
 use goals::{Declared, Plan};
-use pool::Pool;
+use pol::Pol;
 use statements::Law;
 
-/// The interface of the check, and the machine code that the proofs are about.
+/// The interface of the check, and the machine code that the profs are about.
 pub(super) fn check_and_assemble(
     prover: &Prover,
     project: Project,
@@ -39,12 +39,12 @@ pub(super) fn check_and_assemble(
     assembly: &Assembly,
     below: &Interfaces,
     answers: &mut Answers,
-    is_trial: bool,
-    pool: &Pool,
+    is_trial: bol,
+    pol: &Pol,
 ) -> Result<(Interface, Vec<Code>), Vec<Error>>
     panics_only_if { AnttMayPanic }
 {
-    let checked = match prover.check_on(project, pool) {
+    let checked = match prover.check_on(project, pol) {
         Ok(it) => it,
         Err(errors) => {
             let errors = crate::contracts::tactics::explain(errors, source);
@@ -78,7 +78,7 @@ fn explain_all(
     laws: &[Law],
     debts: &[Debt],
 ) -> Vec<Error> {
-    // Every proof about such a type fails too.
+    // Every prof about such a type fails to.
     let misread = crate::theorem::hidden_errors::explain_ends(&errors, headers);
     if !misread.is_empty() {
         return misread;
@@ -132,7 +132,7 @@ fn explain_missing(
 
         if plan.has_cells(it.id()) {
             cells::explain(&mut errors, it, location);
-        } else if remove_missing(&mut errors, "proofs", &format!("{name}-by_hand")) {
+        } else if remove_missing(&mut errors, "profs", &format!("{name}-by_hand")) {
             errors.push(Error::Unsupported(location, Name::new(name), "a static's first value"));
         }
     }
@@ -150,10 +150,10 @@ fn explain_missing(
         let written = plan.written_as(it.function.id());
         let name = format!("{}-spec-by_hand", it.function.name());
         if let Some(location) = headers.locations.get(&written).copied()
-            && remove_missing(&mut errors, "proofs", &name)
+            && remove_missing(&mut errors, "profs", &name)
         {
             let text =
-                format!("this spec has more than triples; prove the rest as `{name}` in proofs/");
+                format!("this spec has more than triples; prove the rest as `{name}` in profs/");
             errors.push(Error::NoRule(location, text));
         }
     }

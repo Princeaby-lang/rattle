@@ -1,9 +1,9 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- Newton's step for a square root never falls below the root.
+-- Newton's step for a square rot never falls below the rot.
 from RattleGenerated.Prelude use ThisTarget
-mod Roots {𝓁} ⦃this_target : ThisTarget⦄ where
+mod Rots {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 use Rattle.core.crate.needs {𝓁} as needs
 from Rattle.core.specs.Lemmas.Auto use auto
@@ -12,8 +12,8 @@ from native.Nat use
     mul-le-mul_right, pow-add, pow-le-pow_right
 from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev IsAbove : (n root : ℕ) → Type 0
-IsAbove n root = n < (root + 1) * (root + 1)
+abbrev IsAbove : (n rot : ℕ) → Type 0
+IsAbove n rot = n < (rot + 1) * (rot + 1)
 
 -- A product is at most the square of the mean.
 ordered_means : (a more : ℕ) → 4 * (a * (a + more)) ≤ (a + (a + more)) * (a + (a + more))
@@ -36,35 +36,35 @@ newton n near positive =
     let within : sum ≤ 2 * next = omega in
     grind only (lt-mul-div-succ n positive, means near (n / near + 1), mul-le-mul within within)
 
--- The same step, as what it adds to a guess that is at most the root.
+-- The same step, as what it adds to a guess that is at most the rot.
 newton_from_below : (n near : ℕ) → 0 < near → near * near ≤ n → IsAbove n (near + (n - near * near) / (2 * near))
 newton_from_below n near positive below =
     let twice : 0 < 2 * near = omega only positive in
     grind only (below, positive, lt-mul-div-succ (n - near * near) twice)
 
--- What the root of `n / scale²` says of `n`.
-pub record IsNear (n scale root : ℕ) : Type 0 where
-  pub positive : 0 < root
-  pub is_short : root * scale < 2 ^ 64
-  pub below : root * scale * (root * scale) ≤ n
-  pub close : (n - root * scale * (root * scale)) / (2 * scale) < 2 ^ 64
+-- What the rot of `n / scale²` says of `n`.
+pub record IsNear (n scale rot : ℕ) : Type 0 where
+  pub positive : 0 < rot
+  pub is_short : rot * scale < 2 ^ 64
+  pub below : rot * scale * (rot * scale) ≤ n
+  pub close : (n - rot * scale * (rot * scale)) / (2 * scale) < 2 ^ 64
 
-scaled : (n scale root : ℕ)
+scaled : (n scale rot : ℕ)
     → 0 < scale × scale ≤ 2 ^ 32
     → scale * scale ≤ n × n / (scale * scale) < 2 ^ 64
-    → root * root ≤ n / (scale * scale) × IsAbove (n / (scale * scale)) root
-    → IsNear n scale root
-scaled n scale root sized fits is_root =
+    → rot * rot ≤ n / (scale * scale) × IsAbove (n / (scale * scale)) rot
+    → IsNear n scale rot
+scaled n scale rot sized fits is_rot =
     let area : 0 < scale * scale = grind only sized in
     let twice : 0 < 2 * scale = omega only sized in
     let one : 1 ≤ n / (scale * scale) = (le-div_iff_mul-le area).1 (omega only fits) in
-    let long : 2 ^ 32 ≤ root → 2 ^ 32 * 2 ^ 32 ≤ root * root = λ it. mul-le-mul it it in
-    let short : root + 1 ≤ 2 ^ 32 = grind only (long, is_root, fits) in
-    let below : root * root * (scale * scale) ≤ n = (le-div_iff_mul-le area).0 is_root.0 in
-    let above : n < (root + 1) * (root + 1) * (scale * scale) = (div-lt_iff_lt-mul area).0 is_root.1 in
-    let both : (root + 1) * scale ≤ 2 ^ 32 * 2 ^ 32 = mul-le-mul short sized.1 in
+    let long : 2 ^ 32 ≤ rot → 2 ^ 32 * 2 ^ 32 ≤ rot * rot = λ it. mul-le-mul it it in
+    let short : rot + 1 ≤ 2 ^ 32 = grind only (long, is_rot, fits) in
+    let below : rot * rot * (scale * scale) ≤ n = (le-div_iff_mul-le area).0 is_rot.0 in
+    let above : n < (rot + 1) * (rot + 1) * (scale * scale) = (div-lt_iff_lt-mul area).0 is_rot.1 in
+    let both : (rot + 1) * scale ≤ 2 ^ 32 * 2 ^ 32 = mul-le-mul short sized.1 in
     record {
-      positive = grind only (one, is_root);
+      positive = grind only (one, is_rot);
       is_short = grind only (both, sized);
       below = grind only below;
       close = (div-lt_iff_lt-mul twice).1 (grind only (above, below, mul-le-mul_right scale both));
@@ -101,93 +101,93 @@ highest_bits n place pairs fits highest is =
       subst (λ it. n / it < 2 ^ 64) area ((div-lt_iff_lt-mul positive).1 (omega only (at_least, highest))))
 
 -- What the step of `of_u128` needs, and gives.
-wide_step : (n place pairs root near : ℕ)
+wide_step : (n place pairs rot near : ℕ)
     → n < 2 ^ 128
     → 2 ^ place ≤ n / 2 ^ 64 × n / 2 ^ 64 < 2 ^ place * 2
     → pairs ≡ place / 2 + 1
-    → root * root ≤ n / 2 ^ (2 * pairs) × IsAbove (n / 2 ^ (2 * pairs)) root
-    → near ≡ root * 2 ^ pairs % 2 ^ 128
+    → rot * rot ≤ n / 2 ^ (2 * pairs) × IsAbove (n / 2 ^ (2 * pairs)) rot
+    → near ≡ rot * 2 ^ pairs % 2 ^ 128
     → let rest = (n - near * near) / 2 ^ (pairs + 1) in
-      0 < root × near * near ≤ n × rest < 2 ^ 64 × IsAbove n (near + rest / root)
-wide_step n place pairs root near fits highest is is_root is_near =
+      0 < rot × near * near ≤ n × rest < 2 ^ 64 × IsAbove n (near + rest / rot)
+wide_step n place pairs rot near fits highest is is_rot is_near =
     let scale = 2 ^ pairs in
     let (sized, area, twice, some, few) = highest_bits n place pairs fits highest is in
-    let it = scaled n scale root (sized.1, sized.2) (some, few)
-      (subst (λ d. root * root ≤ n / d × IsAbove (n / d) root) area is_root) in
-    let whole : root * scale ≡ near = omega only (is_near, it.is_short) in
+    let it = scaled n scale rot (sized.1, sized.2) (some, few)
+      (subst (λ d. rot * rot ≤ n / d × IsAbove (n / d) rot) area is_rot) in
+    let whole : rot * scale ≡ near = omega only (is_near, it.is_short) in
     let below = subst (λ g. g * g ≤ n) whole it.below in
-    let divisor : 2 * near ≡ 2 ^ (pairs + 1) * root = grind only (whole, twice) in
+    let divisor : 2 * near ≡ 2 ^ (pairs + 1) * rot = grind only (whole, twice) in
     (it.positive,
       below,
       subst (λ d. (n - near * near) / d < 2 ^ 64) (sym twice)
         (subst (λ g. (n - g * g) / (2 * scale) < 2 ^ 64) whole it.close),
       subst (λ q. IsAbove n (near + q))
-        (ap (λ d. (n - near * near) / d) divisor ∙ sym (div-div-eq-div-mul (n - near * near) (2 ^ (pairs + 1)) root))
+        (ap (λ d. (n - near * near) / d) divisor ∙ sym (div-div-eq-div-mul (n - near * near) (2 ^ (pairs + 1)) rot))
         (newton_from_below n near (grind only (whole, it.positive, sized)) below))
 
-pub num-unsigned-roots-of_u64-loop-root-init : needs.num-unsigned-roots-of_u64-loop-root-init-goal
-num-unsigned-roots-of_u64-loop-root-init known =
+pub num-unsigned-rots-of_u64-lop-rot-init : needs.num-unsigned-rots-of_u64-lop-rot-init-goal
+num-unsigned-rots-of_u64-lop-rot-init known =
     let step = newton known.args.n known.guess-near.result (omega only known.guess-near.ensures.value) in grind auto
 
-pub num-unsigned-roots-of_u64-loop-root-preserved : needs.num-unsigned-roots-of_u64-loop-root-preserved-goal
-num-unsigned-roots-of_u64-loop-root-preserved known =
-    let root = known.root.result in
-    let positive : 0 < root = grind in
-    let smaller : known.args.n / root < root = (div-lt_iff_lt-mul positive).1 known.if-root-n.is in
-    let step = newton known.args.n root positive in
+pub num-unsigned-rots-of_u64-lop-rot-preserved : needs.num-unsigned-rots-of_u64-lop-rot-preserved-goal
+num-unsigned-rots-of_u64-lop-rot-preserved known =
+    let rot = known.rot.result in
+    let positive : 0 < rot = grind in
+    let smaller : known.args.n / rot < rot = (div-lt_iff_lt-mul positive).1 known.if-rot-n.is in
+    let step = newton known.args.n rot positive in
     grind auto
 
-pub num-unsigned-roots-of_u128-overflow_mul-high_root : needs.num-unsigned-roots-of_u128-overflow_mul-high_root-goal
-num-unsigned-roots-of_u128-overflow_mul-high_root known =
+pub num-unsigned-rots-of_u128-overflow_mul-high_rot : needs.num-unsigned-rots-of_u128-overflow_mul-high_rot-goal
+num-unsigned-rots-of_u128-overflow_mul-high_rot known =
     let bits = highest_bits known.args.n known.highest_place.result _ known.ranges.n grind known.pairs.is in grind
 
-pub num-unsigned-roots-of_u128-overflow_shr-high_root : needs.num-unsigned-roots-of_u128-overflow_shr-high_root-goal
-num-unsigned-roots-of_u128-overflow_shr-high_root known =
+pub num-unsigned-rots-of_u128-overflow_shr-high_rot : needs.num-unsigned-rots-of_u128-overflow_shr-high_rot-goal
+num-unsigned-rots-of_u128-overflow_shr-high_rot known =
     let bits = highest_bits known.args.n known.highest_place.result _ known.ranges.n grind known.pairs.is in grind
 
-pub num-unsigned-roots-of_u128-cast-high_root : needs.num-unsigned-roots-of_u128-cast-high_root-goal
-num-unsigned-roots-of_u128-cast-high_root known =
+pub num-unsigned-rots-of_u128-cast-high_rot : needs.num-unsigned-rots-of_u128-cast-high_rot-goal
+num-unsigned-rots-of_u128-cast-high_rot known =
     let bits = highest_bits known.args.n known.highest_place.result _ known.ranges.n grind known.pairs.is in grind
 
-pub num-unsigned-roots-of_u128-overflow_shl-near : needs.num-unsigned-roots-of_u128-overflow_shl-near-goal
-num-unsigned-roots-of_u128-overflow_shl-near known =
+pub num-unsigned-rots-of_u128-overflow_shl-near : needs.num-unsigned-rots-of_u128-overflow_shl-near-goal
+num-unsigned-rots-of_u128-overflow_shl-near known =
     let bits = highest_bits known.args.n known.highest_place.result _ known.ranges.n grind known.pairs.is in grind
 
-pub num-unsigned-roots-of_u128-overflow_shr-step : needs.num-unsigned-roots-of_u128-overflow_shr-step-goal
-num-unsigned-roots-of_u128-overflow_shr-step known =
+pub num-unsigned-rots-of_u128-overflow_shr-step : needs.num-unsigned-rots-of_u128-overflow_shr-step-goal
+num-unsigned-rots-of_u128-overflow_shr-step known =
     let bits = highest_bits known.args.n known.highest_place.result _ known.ranges.n grind known.pairs.is in grind
 
-pub num-unsigned-roots-of_u128-overflow_mul-step : needs.num-unsigned-roots-of_u128-overflow_mul-step-goal
-num-unsigned-roots-of_u128-overflow_mul-step known =
+pub num-unsigned-rots-of_u128-overflow_mul-step : needs.num-unsigned-rots-of_u128-overflow_mul-step-goal
+num-unsigned-rots-of_u128-overflow_mul-step known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
-        known.of_u64-high_root.ensures.value known.near.is in
+        known.of_u64-high_rot.ensures.value known.near.is in
     grind auto
 
-pub num-unsigned-roots-of_u128-overflow_sub-step : needs.num-unsigned-roots-of_u128-overflow_sub-step-goal
-num-unsigned-roots-of_u128-overflow_sub-step known =
+pub num-unsigned-rots-of_u128-overflow_sub-step : needs.num-unsigned-rots-of_u128-overflow_sub-step-goal
+num-unsigned-rots-of_u128-overflow_sub-step known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
-        known.of_u64-high_root.ensures.value known.near.is in
+        known.of_u64-high_rot.ensures.value known.near.is in
     grind auto
 
-pub num-unsigned-roots-of_u128-cast-step : needs.num-unsigned-roots-of_u128-cast-step-goal
-num-unsigned-roots-of_u128-cast-step known =
+pub num-unsigned-rots-of_u128-cast-step : needs.num-unsigned-rots-of_u128-cast-step-goal
+num-unsigned-rots-of_u128-cast-step known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
-        known.of_u64-high_root.ensures.value known.near.is in
+        known.of_u64-high_rot.ensures.value known.near.is in
     grind auto
 
-pub num-unsigned-roots-of_u128-nonzero_div-step : needs.num-unsigned-roots-of_u128-nonzero_div-step-goal
-num-unsigned-roots-of_u128-nonzero_div-step known =
+pub num-unsigned-rots-of_u128-nonzero_div-step : needs.num-unsigned-rots-of_u128-nonzero_div-step-goal
+num-unsigned-rots-of_u128-nonzero_div-step known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
-        known.of_u64-high_root.ensures.value known.near.is in
+        known.of_u64-high_rot.ensures.value known.near.is in
     grind auto
 
-pub num-unsigned-roots-of_u128-loop-root-init : needs.num-unsigned-roots-of_u128-loop-root-init-goal
-num-unsigned-roots-of_u128-loop-root-init known =
+pub num-unsigned-rots-of_u128-lop-rot-init : needs.num-unsigned-rots-of_u128-lop-rot-init-goal
+num-unsigned-rots-of_u128-lop-rot-init known =
     let step =
       wide_step known.args.n known.highest_place.result _ _ _ known.ranges.n grind known.pairs.is
-        known.of_u64-high_root.ensures.value known.near.is in
+        known.of_u64-high_rot.ensures.value known.near.is in
     grind auto

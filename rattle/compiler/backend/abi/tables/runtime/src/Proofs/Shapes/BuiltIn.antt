@@ -11,7 +11,7 @@ from RattleLanguage.Layout use
 from RattleLanguage.Layout.Scalars use Layout, maybe_uninit_layout, scalar_layout
 from RattleLanguage.Layout.Shapes use Shape, aggregate_layout, array_shape, variant_of_tag
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found
+from RattleLanguage.Profs.Options use bind_found
 from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use Target, max_type_size, x86_64
 from RattleLanguage.Types use
@@ -20,16 +20,16 @@ from RattleTableRuntime.Contents use depth_limit
 from RattleTableRuntime.Keys use key_count
 from RattleTableRuntime.Language use draft_array, draft_built_in, lay_out_built_in
 from RattleTableRuntime.Meaning use Caller, Postcondition, in_cache
-from RattleTableRuntime.Proofs.Rules use enter
-from RattleTableRuntime.Proofs.Shapes.Definitions use as_aggregate, is_large_shape, is_small_shape
-from RattleTableRuntime.Proofs.Shapes.Drafts use
-    Drafts, Words, drafts, frames_in, in_draft, in_room, with_words, ◌&◌
-from RattleTableRuntime.Proofs.Shapes.Fills use IsDrafted, fill_layout_spec
-from RattleTableRuntime.Proofs.Shapes.Headers use
+from RattleTableRuntime.Profs.Rules use enter
+from RattleTableRuntime.Profs.Shapes.Definitions use as_aggregate, is_large_shape, is_small_shape
+from RattleTableRuntime.Profs.Shapes.Drafts use
+    Drafts, Words, drafts, frames_in, in_draft, in_rom, with_words, ◌&◌
+from RattleTableRuntime.Profs.Shapes.Fills use IsDrafted, fill_layout_spec
+from RattleTableRuntime.Profs.Shapes.Headers use
     IsInner, IsOwnType, built_from, fails_outside, has_align, in_image, is_built, is_generic,
     is_uninhabited, read_info_spec, still_own
-from RattleTableRuntime.Proofs.Steps.Recipes use address_part, argument_word, constant_facts
-from RattleTableRuntime.Proofs.Tables use inspect_table, table_fits
+from RattleTableRuntime.Profs.Steps.Recipes use address_part, argument_word, constant_facts
+from RattleTableRuntime.Profs.Tables use inspect_table, table_fits
 from RattleTableRuntime.Protocol use IsCache
 from RattleTableRuntime.Runtime use Calls
 from RattleTableRuntime.Scratch use
@@ -39,17 +39,17 @@ from RattleTableRuntime.TypeWords use named_by, tag_in
 from RattleTables.Format use
     array_head, const_head, depth_unit, first_address, maybe_uninit_head, no_variant, simd_head
 from RattleTables.Metadata use HasLayout, digit_of, is_scalar_type
-from RattleTables.Proofs.View use ◌then◌
+from RattleTables.Profs.View use ◌then◌
 from RattleTables.Steps use arguments_of
 from RattleTables.Stored use Tables
 from RattleTables.Table use value_table, word_at
 from RattleTables.View use Extends, Represents, Settles, View
-from RattleUsable.Proofs.Deeper use is_found_deeper
-from native.Bool use eqb, ltb
+from RattleUsable.Profs.Deeper use is_found_deeper
+from native.Bol use eqb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or
 from native.Nat use mod-add-div, mod-lt
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -94,7 +94,7 @@ mod _ (declarations : Declarations) where
   abbrev from_shape : Concrete → Option Shape → Option Layout
   from_shape ty found = as_aggregate declarations ty (bind found (if_small declarations))
 
-  abbrev vector_if : Concrete → (count : ℕ) → (Concrete → Option Layout) → Bool → Option Layout
+  abbrev vector_if : Concrete → (count : ℕ) → (Concrete → Option Layout) → Bol → Option Layout
   vector_if lane count of_lane allowed =
       from_shape (simd_of lane count)
         (bind (bind (only_if allowed lane) of_lane) λ layout. some (vector_shape count layout))
@@ -103,7 +103,7 @@ mod _ (declarations : Declarations) where
       (head : ℕ) (inner : Concrete) (count : ℕ) → IsAround inner (built_from head inner count)
   is_around head inner count = by_tests (eqb head array_head) (eqb head simd_head)
     where
-      by_tests : (a b : Bool)
+      by_tests : (a b : Bol)
           → IsAround inner
               (cond a (array_of inner count) (cond b (simd_of inner count) (maybe_uninit_of inner)))
       by_tests true _ = record {
@@ -162,7 +162,7 @@ mod _ (declarations : Declarations) where
 
   pub elements_fit :
       declarations.target ≡ x86_64
-      → (inner : Concrete) (count : ℕ) (layout : Layout) (is_array : Bool)
+      → (inner : Concrete) (count : ℕ) (layout : Layout) (is_array : Bol)
       → layout_of declarations (cond is_array (array_of inner count) (simd_of inner count))
         ≡ some layout
       → (own : Layout) × (layout_of declarations inner ≡ some own)
@@ -170,7 +170,7 @@ mod _ (declarations : Declarations) where
   elements_fit on_x86_64 inner count layout is_array =
       by_inner is_array (layout_within declarations declarations.limits.max_type_depth inner) refl
     where
-      if_allowed : (own : Layout) (allowed : Bool)
+      if_allowed : (own : Layout) (allowed : Bol)
           → vector_if inner count (λ _. some own) allowed ≡ some layout
           → count * own.size ≤ max_type_size x86_64
       if_allowed own true found =
@@ -186,7 +186,7 @@ mod _ (declarations : Declarations) where
       through ty around _ same has_layout =
           ap (layout_around ty) (sym same) ∙ sym (around.by_inner _) ∙ has_layout
 
-      by_inner : (b : Bool) (found : Option Layout)
+      by_inner : (b : Bol) (found : Option Layout)
           → layout_within declarations declarations.limits.max_type_depth inner ≡ found
           → layout_of declarations (cond b (array_of inner count) (simd_of inner count))
             ≡ some layout
@@ -218,7 +218,7 @@ mod _ (declarations : Declarations) where
   is_vector_by on_x86_64 (scalar ty) layout count found =
       by_type ty (ap (λ (own : Target). scalar_layout own ty) (sym on_x86_64) ∙ found)
     where
-      test_for : Option Layout → Bool
+      test_for : Option Layout → Bol
       test_for own =
           elim own [ some one ↦ ltb 0 one.size | none ↦ true ]
           && (ltb 0 count && eqb (bit_and count (count - 1)) 0)
@@ -302,10 +302,10 @@ mod _ (caller : Caller) where
             × (words niche_start_slot ≡ gap.numbers.start % 256 ^ gap.bytes.size)
       untagged : (words tag_size_slot ≡ 0) × (words tag_offset_slot ≡ 0) × (words flags_word ≡ 0)
 
-    draft_array_spec : {words : Words} {room : ℕ} (count : ℕ)
-        → 0 < room
+    draft_array_spec : {words : Words} {rom : ℕ} (count : ℕ)
+        → 0 < rom
         → (max_type_size x86_64 < count * it.layout.size → caller.MayAbort)
-        → Drafts caller tables words room draft_array [ address, count ] (HasElements count)
+        → Drafts caller tables words rom draft_array [ address, count ] (HasElements count)
     draft_array_spec count deep fails = drafts deep λ _ done.
         let size = it.layout.size in
         (refl,
@@ -316,18 +316,18 @@ mod _ (caller : Caller) where
                 λ few.
                   let small = rule.1 few in
                   (omega only small,
-                    in_room refl & (_, in_cache it.words.1, (omega only, (_,
+                    in_rom refl & (_, in_cache it.words.1, (omega only, (_,
                       has_align caller is_cache it,
-                      in_room refl & (_, in_cache it.words.1, (omega only, (omega only,
-                        in_room refl & (_, in_cache it.has_niche.words.0,
-                          in_room refl & (_, in_cache it.words.1, (omega only, (omega only,
-                            in_room refl & (_, in_cache it.has_niche.words.1,
-                              in_room refl & (_, in_cache it.has_niche.words.2,
-                                in_room refl
-                                  & in_room refl
-                                  & in_room refl
-                                  & in_room refl
-                                  & in_room refl
+                      in_rom refl & (_, in_cache it.words.1, (omega only, (omega only,
+                        in_rom refl & (_, in_cache it.has_niche.words.0,
+                          in_rom refl & (_, in_cache it.words.1, (omega only, (omega only,
+                            in_rom refl & (_, in_cache it.has_niche.words.1,
+                              in_rom refl & (_, in_cache it.has_niche.words.2,
+                                in_rom refl
+                                  & in_rom refl
+                                  & in_rom refl
+                                  & in_rom refl
+                                  & in_rom refl
                                   & done _ refl (record {
                                     size = (refl, small);
                                     rest = (refl,
@@ -340,18 +340,18 @@ mod _ (caller : Caller) where
               let small : count * size ≤ max_type_size x86_64 =
                 omega only (ap (λ n. count * n) empty) in
               (omega only small,
-                in_room refl & (_, in_cache it.words.1, (omega only, (_,
+                in_rom refl & (_, in_cache it.words.1, (omega only, (_,
                   has_align caller is_cache it,
-                  in_room refl & (_, in_cache it.words.1, (omega only, (omega only,
-                    in_room refl & (_, in_cache it.has_niche.words.0,
-                      in_room refl & (_, in_cache it.words.1, (omega only, (omega only,
-                        in_room refl & (_, in_cache it.has_niche.words.1,
-                          in_room refl & (_, in_cache it.has_niche.words.2,
-                            in_room refl
-                              & in_room refl
-                              & in_room refl
-                              & in_room refl
-                              & in_room refl
+                  in_rom refl & (_, in_cache it.words.1, (omega only, (omega only,
+                    in_rom refl & (_, in_cache it.has_niche.words.0,
+                      in_rom refl & (_, in_cache it.words.1, (omega only, (omega only,
+                        in_rom refl & (_, in_cache it.has_niche.words.1,
+                          in_rom refl & (_, in_cache it.has_niche.words.2,
+                            in_rom refl
+                              & in_rom refl
+                              & in_rom refl
+                              & in_rom refl
+                              & in_rom refl
                               & done _ refl (record {
                                 size = (refl, small);
                                 rest = (refl,
@@ -411,13 +411,13 @@ mod _ (caller : Caller) where
           at_tag = λ tagged. absurd (omega only tagged);
         }
 
-    draft_built_in_spec : {words : Words} {room : ℕ} (table head count : ℕ)
-        → 1 < room × 0 < head × head ≤ maybe_uninit_head
+    draft_built_in_spec : {words : Words} {rom : ℕ} (table head count : ℕ)
+        → 1 < rom × 0 < head × head ≤ maybe_uninit_head
         → let ty = built_from head inner count in
           Represents tables.view table ty
           → (layout_around caller.executable.program.declarations ty (some it.layout) ≡ none
               → caller.MayAbort)
-          → Drafts caller tables words room draft_built_in [ table, head, address ] (Drafted ty)
+          → Drafts caller tables words rom draft_built_in [ table, head, address ] (Drafted ty)
     draft_built_in_spec table (suc zero) count deep represents fails =
         drafts (omega only deep) λ _ done.
           let ty = array_of inner count in
@@ -431,8 +431,8 @@ mod _ (caller : Caller) where
                       λ large. fails (large_shape ty shape large)).next
                     λ new alike own.
                       (λ empty.
-                          in_room refl
-                          & in_room refl
+                          in_rom refl
+                          & in_rom refl
                           & done _ alike (_, small_shape ty shape own.size.1,
                               record {
                                 extent = (own.size.0, own.rest.0, grind_qf only empty,
@@ -461,7 +461,7 @@ mod _ (caller : Caller) where
           let test =
             is_vector_by caller.executable.program.declarations caller.is_linked.is_placed.is_x86_64
               inner it.layout count it.has_layout in
-          let given = λ (allowed : Bool) (same : is_vector inner count ≡ allowed).
+          let given = λ (allowed : Bol) (same : is_vector inner count ≡ allowed).
             ap (vector_if caller.executable.program.declarations inner count λ _. some it.layout)
               same in
           (refl,
@@ -482,7 +482,7 @@ mod _ (caller : Caller) where
                           (draft_array_spec count (omega only deep)
                               λ large. fails (allowed ∙ large_shape ty shape large)).next
                             λ new alike own. (_, in_draft 1 refl,
-                              in_room refl
+                              in_rom refl
                                 & done _ alike (_, allowed ∙ small_shape ty shape own.size.1,
                                     with_elements count (count * it.layout.size) _ own positive
                                       own.size refl,
@@ -494,8 +494,8 @@ mod _ (caller : Caller) where
                 (draft_array_spec 1 (omega only deep)
                     λ large. absurd (omega only (large, it.is_small.0))).next
                   λ new alike own.
-                    in_room refl
-                    & in_room refl
+                    in_rom refl
+                    & in_rom refl
                     & done _ alike (maybe_uninit_layout inner it.layout, refl,
                         record {
                           extent = (omega only own.size.0, own.rest.0, refl, refl);
@@ -509,9 +509,9 @@ mod _ (caller : Caller) where
     draft_built_in_spec _ _ _ deep _ _ = absurd (omega only deep)
 
   pub lay_out_built_in_spec :
-      {tables : Tables} {words : Words} {room table : ℕ} {ty : Concrete} {Then : Postcondition}
+      {tables : Tables} {words : Words} {rom table : ℕ} {ty : Concrete} {Then : Postcondition}
       (own : IsOwnType caller tables.view table ty)
-      → 3 < room
+      → 3 < rom
       → caller.MayRunOut
       → IsCache caller.is_linked tables
       → address_part own.n < first_address
@@ -523,7 +523,7 @@ mod _ (caller : Caller) where
           → n < 2 ^ 48
           → IsNext caller.executable.program.declarations later.view ty n
           → Then n (with_words later new))
-      → Calls caller room lay_out_built_in [ table ] (with_words tables words) Then
+      → Calls caller rom lay_out_built_in [ table ] (with_words tables words) Then
   lay_out_built_in_spec {words} {table} {ty} own deep may_run_out is_cache low fails done =
       elim own.form [
         | is_generic _ _ _ high _ _ _ _ ↦ absurd (omega only (low, high))
@@ -565,10 +565,10 @@ mod _ (caller : Caller) where
                             is_info it.depth in
                         (omega only, (omega only, (omega only,
                           (omega only caller.is_linked.depth_fits,
-                          (λ too_deep. fails (
+                          (λ to_deep. fails (
                             is_inner.fails (depth_limit caller.executable) (
                               settles.not_before (depth_limit caller.executable)
-                                (omega only too_deep))),
+                                (omega only to_deep))),
                           λ shallow. (λ _. may_run_out,
                             λ fits. (_, in_cache (grows.word _ _ own.has_word),
                               (draft_built_in_spec later_cache it table (address_part own.n) count

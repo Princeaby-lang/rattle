@@ -5,19 +5,19 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ExpTable use root, root_above, root_below
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use Is
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use powers-mul
-from Rattle.core.crate.proofs.Numbers.Elementary.Rows use all, all_rows, each, each_row
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ExpTable use rot, rot_above, rot_below
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use power
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use Is
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use powers-mul
+from Rattle.core.crate.profs.Numbers.Elementary.Rows use all, all_rows, each, each_row
 use Rattle.core.specs.Numbers.Elementary.Models.Exp as M
 from Rattle.core.specs.Numbers.Elementary.Models.ExpTable use powers
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use from_bits
 from Rattle.core.specs.Numbers.Elementary.Models.QuarterTurns use at_or
 from RattleFloats.Ieee use Float, binary64, finite, fits, of_bits
-from RattleFloats.Proofs.ErrorFree use Good, canonicalize_finite
-from RattleFloats.Proofs.Patterns use of_bits_normal
-use RattleFloats.Proofs.Real as Real
+from RattleFloats.Profs.ErrorFree use God, canonicalize_finite
+from RattleFloats.Profs.Patterns use of_bits_normal
+use RattleFloats.Profs.Real as Real
 use RattleFloats.Solve.Rat as Rat
 from RattleFloats.Solve.Real use atom, follows, lin, ◌&◌
 from RattleFloats.Tracking use tests
@@ -30,7 +30,7 @@ from reals.Rational.Dec use T, T-not
 use reals.Rational.Rat as Q
 from reals.Rational.Rat use nat, ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌, ◌≤◌ as ◌≤ℚ◌
 use reals.Rational.RatLaws as QL
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
@@ -53,7 +53,7 @@ under j row = N.◌-◌ (near j row) (2 ^ 19) // (2 ^ 120)
 abbrev over : ℕ → List ℕ → ℚ
 over j row = N.◌+◌ (near j row) (2 ^ 19) // (2 ^ 120)
 
-abbrev checks : ℕ → List ℕ → List Bool
+abbrev checks : ℕ → List ℕ → List Bol
 checks j row =
     let x = of_bits binary64 (at_or row 1 0) in
     [ Dec.leb (2 ^ 52) (digits j row), Dec.ltb (digits j row) (2 ^ 53), finite x, fits binary64 x,
@@ -62,7 +62,7 @@ checks j row =
       Q.leb (mended j row -ℚ under j row) (1 // (2 ^ 100)),
       Q.leb (over j row -ℚ mended j row) (1 // (2 ^ 100)) ]
 
-abbrev passes : ℕ → List ℕ → Bool
+abbrev passes : ℕ → List ℕ → Bol
 passes j row = all (checks j row)
 
 all_pass : T (all_rows passes 0 powers)
@@ -73,9 +73,9 @@ pub record Row (it : Float × Float) (e j : ℕ) : Type 0 where
   pub size : ℚ
   pub range : (Q.𝟙 ≤ℚ size) × (size ≤ℚ nat 2)
   pub start : Is it.0 (size *ℚ power e)
-  pub good : Good it.1
+  pub god : God it.1
   pub small : Q.abs (val it.1) ≤ℚ 1 // (2 ^ 53)
-  pub near : rat (size *ℚ (Q.𝟙 +ℚ val it.1)) - root j ≤± rat (1 // (2 ^ 100))
+  pub near : rat (size *ℚ (Q.𝟙 +ℚ val it.1)) - rot j ≤± rat (1 // (2 ^ 100))
   pub first : j ≡ 0 → (size ≡ Q.𝟙) × (val it.1 ≡ Q.𝟘)
 
 abbrev IsFirst : ℕ → List ℕ → Type 0
@@ -100,7 +100,7 @@ row_of row steps e j pass first inside range counts =
     let (t0, (t1, (t2, (t3, (t4, (t5, (t6, (t7, (t8, _))))))))) = each (checks j row) pass in
     let lo : N.◌≤◌ (2 ^ 52) n = Dec.leb→le _ _ t0 in
     let hi : N.◌<◌ n (2 ^ 53) = Dec.ltb→lt _ _ t1 in
-    let good : Good (of_bits binary64 (at_or row 1 0)) = (t2, t3) in
+    let god : God (of_bits binary64 (at_or row 1 0)) = (t2, t3) in
     let bits : M.word (N.◌+◌ (at_or row 0 0) (M.word (N.◌*◌ steps (2 ^ 45))))
         ≡ N.◌+◌ (N.◌*◌ (N.◌-◌ e 178) (2 ^ 52)) n =
       omega only (inside, range, counts, lo, hi) in
@@ -112,11 +112,11 @@ row_of row steps e j pass first inside range counts =
       ∙ Rat.ring (reify atom) unfold Rat.alike in tt in
     let a = QL.nat_mono _ _ lo in
     let b = QL.nat_mono n (2 ^ 53) (omega only hi) in
-    let below = root_above j (under j row) λ h. T-not _ t5 (QL.≤→leb _ _ h) in
-    let above = root_below j (over j row) (QL.//_nonneg _ _) λ h. T-not _ t6 (QL.≤→leb _ _ h) in
+    let below = rot_above j (under j row) λ h. T-not _ t5 (QL.≤→leb _ _ h) in
+    let above = rot_below j (over j row) (QL.//_nonneg _ _) λ h. T-not _ t6 (QL.≤→leb _ _ h) in
     let c = lifted_below (mended j row) (under j row) (1 // (2 ^ 100)) (QL.leb→≤ _ _ t7) in
     let d = lifted_below (over j row) (mended j row) (1 // (2 ^ 100)) (QL.leb→≤ _ _ t8) in
-    rw (bits, canonicalize_finite _ G.0, canonicalize_finite _ good.0)
+    rw (bits, canonicalize_finite _ G.0, canonicalize_finite _ god.0)
       (record {
         size = size;
         range = (Rat.lin (whole & a) (reify atom) unfold follows in tt,
@@ -125,7 +125,7 @@ row_of row steps e j pass first inside range counts =
             v
               ∙ Rat.lin (Rat.multiple (step binary64 (N.◌-◌ e 178)) whole & Rat.multiple size units)
                   (reify atom) unfold follows in tt);
-        good = good;
+        god = god;
         small = QL.leb→≤ _ _ t4;
         near = (lin (above & d) (reify atom) unfold follows in tt,
             lin (below & c) (reify atom) unfold follows in tt);

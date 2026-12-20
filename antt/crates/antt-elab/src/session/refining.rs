@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! The core in the session: what it is asked, its door to the kernel, and what the session makes of its answer.
+//! The core in the session: what it is asked, its dor to the kernel, and what the session makes of its answer.
 
 use super::*;
 use crate::elab::termmap::outside_a_task;
@@ -9,31 +9,31 @@ use crate::trees::{lower, rows};
 use crate::values::{declared::Declared as Stated, denied::Asked};
 use antt_terms::globals::DefBody;
 use antt_terms::syntax::{DataId, DefId, TmId};
-use antt_text::door::parts;
+use antt_text::dor::parts;
 use antt_text::names;
 use antt_tree::finding::{self, KernelKind};
-use antt_tree::looks::Mark;
+use antt_tree::loks::Mark;
 use antt_tree::made::{About, Answer, Ask, Hole, HoleIs, Made, Mode, Part, Role, Signature, What};
 use antt_values::limit::caught;
 
 /// What the group in hand has put.
 #[derive(Default)]
-pub(super) struct Door {
+pub(super) struct Dor {
     /// what the run evaluates with
     copy: Option<std::sync::Arc<crate::values::Loaded>>,
     /// the run is made for its recursive calls alone, and a tactic's no is passed over
-    pub(super) holds_calls: bool,
+    pub(super) holds_calls: bol,
     /// the run's kernel group is open
-    is_open: bool,
+    is_open: bol,
     /// a definition may have no body: as an axiom; for its holes
-    may_assume: [bool; 2],
+    may_assume: [bol; 2],
     /// the last definition that was put is `f.@unfolding`, so the sealed `f` comes next
-    held: bool,
-    pub(super) took: Took,
+    held: bol,
+    pub(super) tok: Tok,
     micros: u64,
-    /// for each member of a block after the first: its kernel name, and its share of `took` and `micros`
-    of_members: Vec<(String, Took, u64)>,
-    of_the_first: Took,
+    /// for each member of a block after the first: its kernel name, and its share of `tok` and `micros`
+    of_members: Vec<(String, Tok, u64)>,
+    of_the_first: Tok,
     auxiliary: Vec<AuxReport>,
     /// `auxiliary` as it was when the kernel last refused a definition
     listed_at_a_refusal: Vec<AuxReport>,
@@ -49,7 +49,7 @@ pub(super) struct Door {
         Vec<Vec<Option<ImplicitBinder>>>,
         Vec<crate::elab::decl::FormerSkeleton>,
     ),
-    /// of a promise: the symbol, the holder and the constant, each with its name and what its check took
+    /// of a promise: the symbol, the holder and the constant, each with its name and what its check tok
     promised: Vec<(DefId, String, TaskCost)>,
     /// the kernel's steps for projection functions and derived definitions
     generated: u64,
@@ -63,8 +63,8 @@ pub(super) struct Door {
     dear_calls: Vec<crate::elab::DearCall>,
 }
 
-impl Door {
-    fn keep_the_reads(&mut self, said: &Result<bool, antt_terms::Error>) {
+impl Dor {
+    fn keep_the_reads(&mut self, said: &Result<bol, antt_terms::Error>) {
         if let Err(no) = said
             && (no.limit).is_some_and(|it| it != antt_terms::store::Resource::Body)
         {
@@ -113,7 +113,7 @@ fn implicit_places(
     (fields, formers)
 }
 
-/// Room for the trees of groups.
+/// Rom for the trees of groups.
 #[derive(Default)]
 pub(crate) struct Cores {
     trees: std::sync::Mutex<Vec<antt_tree::Tree>>,
@@ -123,7 +123,7 @@ fn kernel_kind(kind: antt_terms::ErrorKind) -> KernelKind {
     macro_rules! alike {
         ($($k:ident)*) => { match kind { $(antt_terms::ErrorKind::$k => KernelKind::$k,)* } };
     }
-    alike!(MetaInKernel UnboundVariable UnknownDefinition LevelArity LevelScope LevelTooLarge DuplicateDefinition ExpectedType
+    alike!(MetaInKernel UnboundVariable UnknownDefinition LevelArity LevelScope LevelToLarge DuplicateDefinition ExpectedType
         ExpectedFunction ExpectedRecord InvalidRecordType FieldMismatch UnknownField CannotInfer TypeMismatch NotYetSupported
         InvalidSignature UnknownData ExpectedDataType ConstructorArity IndexMismatch InvalidLiteral Internal ResourceLimit
         ExpectedDimension ExpectedCofibration NotKan BoundaryMismatch ExpectedPath ExtBoundaryScope AnnotationMismatch
@@ -227,7 +227,7 @@ struct Ran {
     no_type_at: Option<Span>,
     /// the probes whose contents name a member of the group
     hold_calls: Vec<Span>,
-    door: Door,
+    dor: Dor,
     figs: Figures,
     told: telling::Told,
 }
@@ -248,8 +248,8 @@ fn kind_of(group: &Scoped) -> crate::report::DeclKind {
 
 /// It stands by its signature, which the kernel has taken.
 pub(super) fn standing(kref: KernelRef) -> Assumed {
-    let (took, micros) = Default::default();
-    Assumed { kref, took, micros }
+    let (tok, micros) = Default::default();
+    Assumed { kref, tok, micros }
 }
 
 #[expect(
@@ -267,7 +267,7 @@ impl Elaborating {
         }
         let id = self.globals.reserve(table as usize);
         if table == antt_tree::ids::Table::Def {
-            self.door.given.push((DefId(id), whole.into()));
+            self.dor.given.push((DefId(id), whole.into()));
         }
         (id, self.number())
     }
@@ -276,7 +276,7 @@ impl Elaborating {
     fn number(&mut self) -> u128 {
         match self.ahead.turn {
             ahead::Turn::Promising(_) => {
-                let which = self.door.promised.len() as u128;
+                let which = self.dor.promised.len() as u128;
                 self.table.number_the_promised(&mut self.globals, which)
             }
             _ => _ = self.table.number_the_next(&mut self.globals),
@@ -286,8 +286,8 @@ impl Elaborating {
 
     pub(super) fn mark(&mut self) -> Mark {
         self.globals.begin_group();
-        let marks = &mut self.door.marks;
-        marks.push((self.door.auxiliary.len(), self.globals.tail().len()));
+        let marks = &mut self.dor.marks;
+        marks.push((self.dor.auxiliary.len(), self.globals.tail().len()));
         Mark(marks.len() as u32 - 1)
     }
 
@@ -313,7 +313,7 @@ impl Elaborating {
 
     fn close_the_marks(&mut self, from: usize) {
         let since = self
-            .door
+            .dor
             .marks
             .get(from)
             .filter(|_| from > 0)
@@ -321,18 +321,18 @@ impl Elaborating {
         if since < self.globals.tail().len() && self.recorder.is_enabled() {
             self.what_is_withdrawn_has_read(since);
         }
-        while self.door.marks.len() > from {
-            let (auxiliary, _) = self.door.marks.pop().expect("one is open");
-            self.door.auxiliary.truncate(auxiliary);
+        while self.dor.marks.len() > from {
+            let (auxiliary, _) = self.dor.marks.pop().expect("one is open");
+            self.dor.auxiliary.truncate(auxiliary);
             self.globals.end_group(false);
         }
         let stands = |it: &(DefId, _, _)| self.globals.def(it.0).is_some();
-        self.door.promised.retain(stands);
+        self.dor.promised.retain(stands);
         if let ahead::Turn::OnAHand(promised, _) = &self.ahead.turn
-            && self.door.kept > from
+            && self.dor.kept > from
         {
-            self.door.kept = 0;
-            crate::values::take_back(&self.globals, self.door.copy.as_deref(), promised.held);
+            self.dor.kept = 0;
+            crate::values::take_back(&self.globals, self.dor.copy.as_deref(), promised.held);
             (self.table).number_on_a_hand(&mut self.globals, promised.number, false);
         }
     }
@@ -344,7 +344,7 @@ impl Elaborating {
         rows: &mut [antt_tree::made::Declared],
     ) {
         use antt_tree::rows::Kernel;
-        let since = &self.globals.tail()[self.door.marks[mark as usize].1..];
+        let since = &self.globals.tail()[self.dor.marks[mark as usize].1..];
         let put = |row: &antt_tree::made::Declared| match row.kernel {
             Kernel::Def(d) if since.contains(&antt_terms::globals::ItemRef::Def(DefId(d))) => {
                 let def = self.globals.def(DefId(d))?;
@@ -357,7 +357,7 @@ impl Elaborating {
             return;
         }
         assert!(
-            self.door.may_assume[1] || put.iter().all(Option::is_none),
+            self.dor.may_assume[1] || put.iter().all(Option::is_none),
             "a signature stands where holes are allowed"
         );
         self.close_the_marks(mark as usize);
@@ -392,7 +392,7 @@ impl Elaborating {
             let stopped = Box::default();
             let stop = finding::KernelRejected::ElaborationMetALimit { met, stopped };
             Made {
-                stop: Some(stop.at(tree[tree.root()].name.at)),
+                stop: Some(stop.at(tree[tree.rot()].name.at)),
                 ..Made::default()
             }
         };
@@ -400,7 +400,7 @@ impl Elaborating {
             Ok(copy) => copy,
             Err(met) => return at_a_limit(antt_refiner::limit_of(met)),
         };
-        self.door.copy = Some(std::sync::Arc::clone(&copy));
+        self.dor.copy = Some(std::sync::Arc::clone(&copy));
         let levels =
             (0..tree.decls()).map(|d| tree[antt_tree::syntax::DeclId::new(d)].levels.len());
         self.most_levels = levels.max().unwrap_or(0);
@@ -430,7 +430,7 @@ impl Elaborating {
         }
         let rows = &Default::default();
         let ours = antt_tactics::Tactics {
-            looks: &host,
+            loks: &host,
             session,
             idle,
             rows,
@@ -443,7 +443,7 @@ impl Elaborating {
             Ok(Err(met)) => at_a_limit(antt_refiner::limit_of(met)),
             Err(met) => at_a_limit(limit(Limit::of(met.resource))),
         };
-        host.el().borrow_mut().door.dear_calls = tactics.dearest(tree);
+        host.el().borrow_mut().dor.dear_calls = tactics.dearest(tree);
         if made.broke.is_empty() {
             cores.lock().expect("no panic").push((thread, worker));
         }
@@ -458,21 +458,21 @@ impl Elaborating {
         let said = outside_a_task(stack, |_| match (&part.what, &self.ahead.turn) {
             (What::Question(_), _) => {
                 let said = self.ask(part, &mut cost, &mut nodes);
-                self.door.keep_the_reads(&said);
+                self.dor.keep_the_reads(&said);
                 self.told_here(said)
             }
             // (the holder's type is held to the promised one, and these two follow from it)
             (_, ahead::Turn::OnAHand(it, _))
                 if let Some(k) = [0, 2].iter().position(|k| it.names()[*k] == part.name) =>
             {
-                cost = it.took[k].clone();
+                cost = it.tok[k].clone();
                 Ok(true)
             }
             _ => {
                 #[cfg(test)]
                 self.cx().fault_here(FaultAt::Decoding, &part.name);
                 let holds = matches!(part.what, What::Def(Role::Holder | Role::HolderOfAForm));
-                let how = [holds, std::mem::replace(&mut self.door.held, holds)];
+                let how = [holds, std::mem::replace(&mut self.dor.held, holds)];
                 let shares = matches!(part.what, What::Def(_));
                 #[cfg(antt_second_reading)]
                 let shares =
@@ -480,14 +480,14 @@ impl Elaborating {
                 let shares = (shares && !self.ahead.is_drawn()).then_some((&mut self.shares, how));
                 let read = parts::read(&self.globals, &part.bytes, &part.name, shares, &mut nodes);
                 let said = self.put_read(part, read.expect("the core puts parts"), &mut cost);
-                self.door.keep_the_reads(&said);
-                let (fields, formers) = &self.door.lent;
+                self.dor.keep_the_reads(&said);
+                let (fields, formers) = &self.dor.lent;
                 self.told_here_of(said, crate::elab::Lent { fields, formers })
             }
         });
         let said = said.and_then(|it| it);
         #[cfg(test)]
-        let said = match self.cx().faulted(FaultAt::Door, &part.name) {
+        let said = match self.cx().faulted(FaultAt::Dor, &part.name) {
             true => Err(Refusal::new(
                 antt_terms::ErrorKind::TypeMismatch,
                 "a test's refusal",
@@ -495,27 +495,27 @@ impl Elaborating {
             false => said,
         };
         match part.what {
-            What::Def(Role::Projection | Role::Derived) => self.door.generated += cost.steps,
-            _ => self.door.took = self.door.took.and(&cost),
+            What::Def(Role::Projection | Role::Derived) => self.dor.generated += cost.steps,
+            _ => self.dor.tok = self.dor.tok.and(&cost),
         }
         let micros = began.elapsed().as_micros() as u64;
-        self.door.micros += micros;
+        self.dor.micros += micros;
         let its = |it: &&mut (String, _, _)| {
             (part.name.strip_prefix(&it.0))
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
         };
-        match self.door.of_members.iter_mut().find(its) {
-            Some((_, took, all)) => (*took, *all) = (took.and(&cost), *all + micros),
-            None => self.door.of_the_first = self.door.of_the_first.and(&cost),
+        match self.dor.of_members.iter_mut().find(its) {
+            Some((_, tok, all)) => (*tok, *all) = (tok.and(&cost), *all + micros),
+            None => self.dor.of_the_first = self.dor.of_the_first.and(&cost),
         }
         // (a tactic goes on from a no, whose reads are listed)
-        // (and nothing goes on from the audit's question, whatever the answer; that build takes a tactic's for one too, and the other builds hold what is cached after those)
+        // (and nothing goes on from the audit's question, whatever the answer; that build takes a tactic's for one to, and the other builds hold what is cached after those)
         let audits =
-            cfg!(antt_audit_comparisons) && matches!(part.what, What::Question(About::Proof));
+            cfg!(antt_audit_comparisons) && matches!(part.what, What::Question(About::Prof));
         if !audits
             && !matches!(
                 (&said, &part.what),
-                (Ok(true), _) | (_, What::Question(About::Proof))
+                (Ok(true), _) | (_, What::Question(About::Prof))
             )
         {
             self.recorder.keep_no_refusal();
@@ -534,9 +534,9 @@ impl Elaborating {
                     );
                 }
                 if let What::Def(role) = part.what {
-                    let mut listed = self.door.auxiliary.clone();
+                    let mut listed = self.dor.auxiliary.clone();
                     self.print_the_auxiliaries(listed.iter_mut(), || self.place_here());
-                    self.door.listed_at_a_refusal = listed;
+                    self.dor.listed_at_a_refusal = listed;
                     let again = no.kind == antt_terms::ErrorKind::DuplicateDefinition;
                     let helper = cuts(&part.name)
                         .next()
@@ -554,11 +554,11 @@ impl Elaborating {
                         .message
                         .replace(&format!("`{}`", part.name), &format!("`{its}`"));
                 }
-                let told = finding::Said(self.door.said.len() as u32);
+                let told = finding::Said(self.dor.said.len() as u32);
                 let (kind, met) = (no.kind, no.limit);
                 let named = |it: &&(u32, _)| nodes.get(it.0 as usize) == no.term.as_ref();
                 let at = part.places.iter().find(named).map(|it| it.1);
-                self.door.said.push(no);
+                self.dor.said.push(no);
                 match met {
                     Some(met) => {
                         // (another run of the group may yet be admitted)
@@ -585,21 +585,21 @@ impl Elaborating {
             (ReadKind::Body, ItemRef::Def(d)) => Some(d),
             _ => None,
         };
-        let bodies = || self.door.read_at_a_limit.reads.iter().filter_map(body);
+        let bodies = || self.dor.read_at_a_limit.reads.iter().filter_map(body);
         let (read, mut all) = (bodies().collect(), Vec::<String>::new());
         let [at_one, mut left] = LOOKS;
         for d in bodies().rev() {
             if all.len() > 5 || left == 0 {
                 break;
             }
-            let looks = std::cell::Cell::new(at_one);
+            let loks = std::cell::Cell::new(at_one);
             if let Some(whole) = seen.def_read(d).map(|it| it.name)
                 && !whole.starts_with(NATIVE_MODULE_PREFIX)
                 && !crate::elab::seen::is_a_part(whole)
                 && ![".below", ".rec_below"]
                     .iter()
                     .any(|it| seen.is_a_data_types(whole, it))
-                && seen.recurses(d, &read, &looks)
+                && seen.recurses(d, &read, &loks)
             {
                 // (what holds a function's body goes by the function's name)
                 let function = |it| cuts(it).next().map_or(it, |it| it.0);
@@ -619,7 +619,7 @@ impl Elaborating {
                     all.push(name);
                 }
             }
-            left = left.saturating_sub(at_one - looks.get());
+            left = left.saturating_sub(at_one - loks.get());
         }
         let (n, mut last) = (all.len(), Vec::from_iter(all.into_iter().take(5).rev()));
         let Some(end) = last.pop() else {
@@ -639,14 +639,14 @@ impl Elaborating {
     /// The kernel does not know a definition that the part names. If it is another group's, it lies in a body that another thread has checked and
     /// not yet published, and the run stops as at a body that has not come.
     #[cold]
-    fn names_what_is_not_in_view(&self, part: &Part, nodes: &[TmId]) -> bool {
+    fn names_what_is_not_in_view(&self, part: &Part, nodes: &[TmId]) -> bol {
         use antt_terms::syntax::Tm;
         let gone = |t: &TmId| match self.globals.terms().get(*t) {
             Tm::Def(d, _) | Tm::CofSym(d) if self.globals.def(d).is_none() => Some(d),
             _ => None,
         };
         let gone = nodes.iter().find_map(gone);
-        if let Some((_, name)) = self.door.given.iter().find(|it| Some(it.0) == gone) {
+        if let Some((_, name)) = self.dor.given.iter().find(|it| Some(it.0) == gone) {
             panic!(
                 "what antt made for the kernel ({:?} `{}`) names `{name}`, which it has withdrawn or never handed over",
                 part.what, part.name
@@ -669,7 +669,7 @@ impl Elaborating {
                 let kept = self.globals.keep(cost, ty, body);
                 self.ahead.type_was_not_taken |= kept.is_err() && *cost == TaskCost::default();
                 (self.table).number_on_a_hand(&mut self.globals, number, true);
-                self.door.kept = self.door.marks.len();
+                self.dor.kept = self.dor.marks.len();
                 let asked = Asked::Def(&part.name, ty, body);
                 return kept
                     .map(Some)
@@ -679,8 +679,8 @@ impl Elaborating {
         }
         let name = &*part.name;
         let may = match (kind, &part.what) {
-            (1, What::Def(Role::Declared)) => self.door.may_assume[0],
-            (1, What::Def(role)) => *role == Role::Assumed && self.door.may_assume[1],
+            (1, What::Def(Role::Declared)) => self.dor.may_assume[0],
+            (1, What::Def(role)) => *role == Role::Assumed && self.dor.may_assume[1],
             (4, _) => matches!(self.ahead.turn, ahead::Turn::Promising(_)),
             _ => true,
         };
@@ -701,7 +701,7 @@ impl Elaborating {
         let asked = Asked::Def(name, ty, body.filter(|_| kind == 0));
         let d = d.map_err(|no| self.in_words(part, no, levels, asked))?;
         if let ahead::Turn::Promising(_) = self.ahead.turn {
-            (self.door.promised).push((d, name.into(), cost.clone()));
+            (self.dor.promised).push((d, name.into(), cost.clone()));
         }
         Ok(Some(d))
     }
@@ -741,7 +741,7 @@ impl Elaborating {
             }
             // (it may say what scope and shape tell)
             _ if matches!(asked, Asked::Declared(..)) => return no,
-            Err(Some(_)) => "to say where would take too long",
+            Err(Some(_)) => "to say where would take to long",
             _ => "antt could not say where",
         };
         no.worded(vec![Words(format!("{plain}, and {why}"))], None)
@@ -761,7 +761,7 @@ impl Elaborating {
         part: &Part,
         cost: &mut TaskCost,
         nodes: &mut Vec<TmId>,
-    ) -> Result<bool, antt_terms::Error> {
+    ) -> Result<bol, antt_terms::Error> {
         use antt_terms::store::Resource::Body;
         let said = self.globals.judge_written(cost, &part.bytes);
         let said = said.map_err(|no| {
@@ -773,7 +773,7 @@ impl Elaborating {
             let Some(parts::Part::Judge(_, levels, statement)) = read else {
                 panic!("the part is not what it is said to be")
             };
-            // (of terms that are handed over, the door says what is wrong with their form, or names what is not in view)
+            // (of terms that are handed over, the dor says what is wrong with their form, or names what is not in view)
             let by_form = !crate::values::denied::may_tell(no.kind);
             let final_terms = !nodes.iter().any(|it| it.is_scratch());
             match (by_form && final_terms).then(|| self.globals.judge(&levels, statement)) {
@@ -796,7 +796,7 @@ impl Elaborating {
         part: &Part,
         read: parts::Part<'_>,
         cost: &mut TaskCost,
-    ) -> Result<bool, antt_terms::Error> {
+    ) -> Result<bol, antt_terms::Error> {
         self.globals.set_home(self.kernel_prefix.len());
         match (&part.what, read) {
             (
@@ -816,7 +816,7 @@ impl Elaborating {
                     return Ok(true);
                 };
                 if role == Role::Holder {
-                    self.door.holder = put;
+                    self.dor.holder = put;
                 }
                 let short = part
                     .name
@@ -845,7 +845,7 @@ impl Elaborating {
                     Role::HolderOfAForm => (AuxReport::THE_FORM, AuxReport::AFTER_IN.into()),
                     Role::Form => (AuxReport::THE_FORMS_CONSTANT, "".into()),
                 };
-                self.door.auxiliary.push(AuxReport {
+                self.dor.auxiliary.push(AuxReport {
                     name: def.name.clone(),
                     what: what.to_string().into(),
                     ty: self.unprinted(),
@@ -864,7 +864,7 @@ impl Elaborating {
                 let added = self.globals.add_data_with_cost(cost, &sig);
                 let its = Stated::Data(antt_terms::syntax::DataId(id), &sig);
                 let id = added.map_err(|no| self.declared_in_words(part, no, its))?;
-                self.door.data = Some((id, sig));
+                self.dor.data = Some((id, sig));
             }
             (What::Record, parts::Part::Record(id, sig)) => {
                 self.globals.next_is(2, id);
@@ -982,7 +982,7 @@ impl Elaborating {
         }
     }
 
-    /// A function's group through the core and the kernel's door; nothing is entered or reported.
+    /// A function's group through the core and the kernel's dor; nothing is entered or reported.
     pub(super) fn function_by_the_core(&mut self, tk: Toks<'_>, group: &Scoped) -> FunctionOutcome {
         let ran = self.run(tk, group, Ask::Whole, self.allow_holes);
         self.outcome(tk, group, ran)
@@ -1018,11 +1018,11 @@ impl Elaborating {
         probes: &mut Probes,
         filled: Option<Span>,
     ) -> (Scoped, Ran) {
-        let (mut before, room) = (
+        let (mut before, rom) = (
             DeclSteps::default(),
             self.whole_types.as_ref().map(|it| it.left()),
         );
-        loop {
+        lop {
             let copy = probes.taken(group, filled);
             let mut ran = self.run(tk, &copy, Ask::Whole, false);
             ran.figs.steps.and_those_of(before);
@@ -1032,7 +1032,7 @@ impl Elaborating {
             };
             probes.synthesized.push(at);
             before = ran.figs.steps;
-            (self.whole_types.iter().zip(room)).for_each(|(whole, room)| whole.set_left(room));
+            (self.whole_types.iter().zip(rom)).for_each(|(whole, rom)| whole.set_left(rom));
         }
     }
 
@@ -1053,9 +1053,9 @@ impl Elaborating {
                 break;
             }
             self.begin_unit();
-            self.door.holds_calls = true;
+            self.dor.holds_calls = true;
             let again = self.with_bare_probes((tk, group), probes, Some(at)).1;
-            self.door.holds_calls = false;
+            self.dor.holds_calls = false;
             self.close_unit(false);
             ran.figs.steps.and_those_of(again.figs.steps);
             match again.told.result {
@@ -1115,15 +1115,15 @@ impl Elaborating {
         }
         // (as any sketch stands: the run that was told has put nothing)
         if self.allow_holes && built.result.is_ok() && !built.goals.is_empty() {
-            let room = self.whole_types.as_ref().map(|room| room.left());
+            let rom = self.whole_types.as_ref().map(|rom| rom.left());
             let again = self.run(tk, &probes.taken(group, None), Ask::Whole, true);
-            (self.whole_types.iter().zip(room)).for_each(|(whole, room)| whole.set_left(room));
+            (self.whole_types.iter().zip(rom)).for_each(|(whole, rom)| whole.set_left(rom));
             ran.figs.steps.and_those_of(again.figs.steps);
             ran.figs.memory.and_that_of(again.figs.memory);
             ran.figs.pending.signature = again.figs.pending.signature;
             built.auxiliary = again.told.auxiliary;
             match again.told.result {
-                Ok(_) => (ran.rows, ran.door) = (again.rows, again.door),
+                Ok(_) => (ran.rows, ran.dor) = (again.rows, again.dor),
                 Err(no) => {
                     (built.goals.iter_mut()).for_each(|g| g.met_before_a_stop = no.at_a_limit());
                     built.result = Err(no);
@@ -1133,15 +1133,15 @@ impl Elaborating {
     }
 
     /// One run, told. What it has put stays unless it was refused. A panic in it refuses the group.
-    fn run(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bool) -> Ran {
-        let around = std::mem::take(&mut self.door);
-        self.door.holds_calls = around.holds_calls;
+    fn run(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bol) -> Ran {
+        let around = std::mem::take(&mut self.dor);
+        self.dor.holds_calls = around.holds_calls;
         let run = || self.run_or_break(tk, group, ask, allow_holes);
         let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run));
         let ran = ran.unwrap_or_else(|unwound| {
             let stopped = self.stopped_by_unwinding(unwound);
             self.close_the_marks(0);
-            if self.door.is_open {
+            if self.dor.is_open {
                 self.globals.end_group(false);
             }
             if let ahead::Turn::OnAHand(promised, _) = &self.ahead.turn {
@@ -1150,23 +1150,23 @@ impl Elaborating {
             let (mut figs, at) = (Figures::default(), first_place(tk, group));
             figs.pending.kind = kind_of(group);
             let told = telling::broke_down(tk, at, stopped, telling::nothing());
-            let (rows, derived, opened, no_type_at, hold_calls, door) = Default::default();
+            let (rows, derived, opened, no_type_at, hold_calls, dor) = Default::default();
             Ran {
                 rows,
                 derived,
                 opened,
                 no_type_at,
                 hold_calls,
-                door,
+                dor,
                 figs,
                 told,
             }
         });
-        self.door = around;
+        self.dor = around;
         ran
     }
 
-    /// A full arena, which the next group would meet too, unwinds further.
+    /// A full arena, which the next group would meet to, unwinds further.
     fn stopped_by_unwinding(&self, payload: Box<dyn std::any::Any + Send>) -> TaskStopped {
         use antt_terms::store::{Resource, ResourceLimitExceeded};
         let limits = self.globals.limits();
@@ -1189,7 +1189,7 @@ impl Elaborating {
         }
     }
 
-    fn run_or_break(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bool) -> Ran {
+    fn run_or_break(&mut self, tk: Toks<'_>, group: &Scoped, ask: Ask, allow_holes: bol) -> Ran {
         let caught_before = self.caught.borrow().len();
         let fillings = match self.gather {
             // (a group that may have a record does not touch it)
@@ -1224,18 +1224,18 @@ impl Elaborating {
             probe: (self.judging_a_probe).map(|(at, notes)| (lower::place(at), notes)),
             steps: limits.max_steps.min(self.in_a_trial.unwrap_or(u64::MAX)),
             bytes: limits.max_bytes,
-            floor: limits.stack.floor(),
+            flor: limits.stack.flor(),
         };
         let named = |m: &Scoped| {
             (
                 self.cx().kernel_name(tk.text(m.declared_names()[0])),
-                Took::default(),
+                Tok::default(),
                 0,
             )
         };
-        self.door.of_members = members.iter().skip(1).map(named).collect();
-        self.door.may_assume = [group.sealing.axiom, allow_holes && self.allow_holes];
-        self.door.lent = if lowered.is_ok() {
+        self.dor.of_members = members.iter().skip(1).map(named).collect();
+        self.dor.may_assume = [group.sealing.axiom, allow_holes && self.allow_holes];
+        self.dor.lent = if lowered.is_ok() {
             implicit_places(&tree)
         } else {
             Default::default()
@@ -1243,7 +1243,7 @@ impl Elaborating {
         let began = std::time::Instant::now();
         let mut unrecorded = Vec::new();
         self.globals.begin_group();
-        self.door.is_open = true;
+        self.dor.is_open = true;
         let made = match lowered {
             Ok(()) => match self.run_the_core(tk, (group, &tree), &mode) {
                 // (no verdict turns on whether an editor is watching)
@@ -1257,7 +1257,7 @@ impl Elaborating {
                 made => made,
             },
             Err(why) => Made {
-                stop: Some(why.refusal(tree[tree.root()].name.at)),
+                stop: Some(why.refusal(tree[tree.rot()].name.at)),
                 ..Made::default()
             },
         };
@@ -1292,7 +1292,7 @@ impl Elaborating {
         if let Some(limit) = crate::tests::feels(&group_name(tk, group), limits) {
             self.recorder.a_run_stopped_at(limit);
         }
-        // (a run that no report tells of can stop too)
+        // (a run that no report tells of can stop to)
         if let Some(Ok(Some(met))) = made.stop.as_ref().map(stopped_at) {
             match met {
                 Limit::Body => self.recorder.limit_felt(met),
@@ -1313,7 +1313,7 @@ impl Elaborating {
         let tell = |made: &Made| {
             let of = (made, &tree, &back);
             tells(&made)
-                .then(|| self.told_by_the_core(tk, (group, members), of, (&self.door.said, &late)))
+                .then(|| self.told_by_the_core(tk, (group, members), of, (&self.dor.said, &late)))
         };
         let told = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tell(&made)));
         let told = told.unwrap_or_else(|unwound| {
@@ -1359,7 +1359,7 @@ impl Elaborating {
                 | (
                     Some(KernelRef::Sort(it)),
                     Some(Matter::KernelRejected(
-                        K::DerivedDefinitionAtTooLargeALevel { .. }
+                        K::DerivedDefinitionAtToLargeALevel { .. }
                         | K::DerivedDefinitionMetALimit { .. }
                         | K::PreparingTheDerivedDefinitionsMetALimit { .. },
                     )),
@@ -1390,13 +1390,13 @@ impl Elaborating {
         if let (true, Some(mark)) = (stays, made.lifted) {
             self.by_the_signatures_alone(mark, &mut made.rows);
         }
-        let since = self.door.marks.first().map_or(usize::MAX, |it| it.1);
+        let since = self.dor.marks.first().map_or(usize::MAX, |it| it.1);
         let put =
             crate::elab::parts::definitions(self.globals.tail().get(since..).unwrap_or_default());
         let assumes = { put }.any(|d| self.globals.def(d).is_some_and(|it| it.body.is_assumed()));
         match stays {
             false => self.close_the_marks(0),
-            true => (self.door.marks.drain(..)).for_each(|_| _ = self.globals.end_group(true)),
+            true => (self.dor.marks.drain(..)).for_each(|_| _ = self.globals.end_group(true)),
         }
         // (a block stands by all its signatures or by none)
         let held = |row: &antt_tree::made::Declared| match rows::old_kernel(row.kernel) {
@@ -1406,21 +1406,21 @@ impl Elaborating {
         if !made.holes.is_empty() && !made.rows.iter().all(held) {
             (made.rows.iter_mut()).for_each(|row| row.kernel = antt_tree::rows::Kernel::Unadmitted);
         }
-        let mut door = std::mem::take(&mut self.door);
-        self.door.is_open = true;
+        let mut dor = std::mem::take(&mut self.dor);
+        self.dor.is_open = true;
         if !stays {
             (made.rows.iter_mut()).for_each(|row| row.kernel = antt_tree::rows::Kernel::Unadmitted);
             use finding::{KernelRejected::RefusedByTheKernel, Matter::KernelRejected};
             if let Some(KernelRejected(RefusedByTheKernel { .. })) =
                 made.stop.as_ref().map(|it| &it.matter)
             {
-                door.auxiliary = std::mem::take(&mut door.listed_at_a_refusal);
+                dor.auxiliary = std::mem::take(&mut dor.listed_at_a_refusal);
             }
-            self.print_the_auxiliaries(door.auxiliary.iter_mut(), || self.place_here());
-            door.promised.clear();
+            self.print_the_auxiliaries(dor.auxiliary.iter_mut(), || self.place_here());
+            dor.promised.clear();
         }
         if ask != Ask::Statement || !stays {
-            self.door.is_open = false;
+            self.dor.is_open = false;
             assert_eq!(self.globals.end_group(stays), stays);
         }
         if let ahead::Turn::OnAHand(promised, _) = &self.ahead.turn {
@@ -1436,7 +1436,7 @@ impl Elaborating {
         figs.spent =
             (figs.steps.elaboration >= crate::elab::Spent::WORTH && !mode.hovers).then(|| {
                 let (of, tactic_calls) =
-                    (figs.steps.elaboration, std::mem::take(&mut door.dear_calls));
+                    (figs.steps.elaboration, std::mem::take(&mut dor.dear_calls));
                 let named =
                     |&(d, n): &(u32, u64)| Some((self.globals.def(DefId(d))?.name.to_string(), n));
                 let mut unfolded = Vec::from_iter(made.unfolded.iter().filter_map(named));
@@ -1463,11 +1463,11 @@ impl Elaborating {
         figs.pending.counters = DeclCounters {
             metas_created: made.blanks.0,
             metas_solved: made.blanks.1,
-            elab_micros: (began.elapsed().as_micros() as u64).saturating_sub(door.micros),
-            kernel_micros: door.micros,
+            elab_micros: (began.elapsed().as_micros() as u64).saturating_sub(dor.micros),
+            kernel_micros: dor.micros,
         };
-        figs.add_kernel(door.took);
-        figs.steps.generated = door.generated;
+        figs.add_kernel(dor.tok);
+        figs.steps.generated = dor.generated;
         let mut told = told.unwrap_or_else(telling::nothing);
         if let Some(what) =
             broke.filter(|_| !told.result.as_ref().is_err_and(ElabError::blames_antt))
@@ -1503,7 +1503,7 @@ impl Elaborating {
             !whole || ask != Ask::Whole || all_spared,
             "internal error: antt was about to report a declaration as admitted that holds a hole; this is a bug in antt: please report this"
         );
-        told.auxiliary = std::mem::take(&mut door.auxiliary);
+        told.auxiliary = std::mem::take(&mut dor.auxiliary);
         if let Some(what) = unrecorded.first() {
             let said = format!(
                 "the editor shows no types inside this declaration: an internal check of antt's failed while they were recorded ({what}); please report this with the file"
@@ -1533,19 +1533,19 @@ impl Elaborating {
             rows: made.rows.into_iter().map(row).collect(),
             derived: made.derived.into_iter().map(rows::old_derived).collect(),
             opened: fields_opened(made.opened),
-            door,
+            dor,
             figs,
             told,
         }
     }
 
-    /// Nothing is refused or open, and each name stands for an item of its own that the kernel took with its body.
+    /// Nothing is refused or open, and each name stands for an item of its own that the kernel tok with its body.
     #[expect(
         clippy::disallowed_methods,
         clippy::disallowed_fields,
         reason = "an assertion on the group's own items"
     )]
-    fn has_its_items(&self, tk: Toks<'_>, made: &Made, group: &Scoped) -> bool {
+    fn has_its_items(&self, tk: Toks<'_>, made: &Made, group: &Scoped) -> bol {
         use antt_terms::syntax::Tm;
         let (g, ts, mut names) = (&self.globals, self.globals.terms(), Vec::new());
         group.declares(&mut |name, kind| {
@@ -1606,8 +1606,8 @@ impl Elaborating {
             && (names.len() == made.rows.len() && names.iter().zip(&made.rows).all(taken))
     }
 
-    fn may_promise(&self) -> bool {
-        self.door.promised.len() == 3
+    fn may_promise(&self) -> bol {
+        self.dor.promised.len() == 3
             && (self
                 .recorder
                 .felt_the_limit()
@@ -1658,7 +1658,7 @@ impl Elaborating {
             Ok(_) if whole => {
                 let bodiless = axiom || group.sealing.bundle;
                 if let (KernelRef::Def(d) | KernelRef::Sealed(d), false) = (kernel, bodiless) {
-                    figs.block_use = self.block_use((d, ran.door.holder.unwrap_or(d)));
+                    figs.block_use = self.block_use((d, ran.dor.holder.unwrap_or(d)));
                 }
                 let status = if axiom {
                     Status::Axiom
@@ -1709,7 +1709,7 @@ impl Elaborating {
         let (mut built, figs, members) = (ran.told, ran.figs, members_of(group));
         self.info.append(&mut built.info);
         self.filled.append(&mut built.filled);
-        self.table.data_sigs.extend(ran.door.data);
+        self.table.data_sigs.extend(ran.dor.data);
         self.next_unit(true);
         for it in ran.derived {
             (self.table.derived).insert((it.sort.data.0, it.sort.sort), it);
@@ -1822,19 +1822,19 @@ impl Elaborating {
             probe: None,
             steps: limits.max_steps,
             bytes: limits.max_bytes,
-            floor: limits.stack.floor(),
+            flor: limits.stack.flor(),
         };
         let (group, tokens) = (nothing(), Default::default());
         let prefix = std::mem::replace(&mut self.kernel_prefix, prefix);
         self.globals.begin_group();
         let made = self.run_the_core(Toks::new("", &tokens), (&group, &tree), &mode);
-        let door = std::mem::take(&mut self.door);
-        (0..=door.marks.len()).for_each(|_| _ = self.globals.end_group(made.stop.is_none()));
+        let dor = std::mem::take(&mut self.dor);
+        (0..=dor.marks.len()).for_each(|_| _ = self.globals.end_group(made.stop.is_none()));
         self.kernel_prefix = prefix;
         match made.stop {
             None => Ok(made.derived.into_iter().map(rows::old_derived).collect()),
             Some(stop) => {
-                let why = door.said.last().map_or(stop.code(), |it| &it.message);
+                let why = dor.said.last().map_or(stop.code(), |it| &it.message);
                 Err(format!("deriving definitions for `{name}` failed: {why}"))
             }
         }
@@ -1854,17 +1854,17 @@ impl Elaborating {
             ran.told.result.is_ok() && ran.told.goals.is_empty() && ran.told.unsolved.is_empty();
         let a_block = matches!(group.kind, ScopedKind::Mutual(_));
         match &members[0].kind {
-            _ if ask == Ask::Statement && ran.door.promised.is_empty() => {}
+            _ if ask == Ask::Statement && ran.dor.promised.is_empty() => {}
             ScopedKind::Function { name, .. } if ask == Ask::Statement => {
                 let (kernel, (skeleton, determined)) = ran.rows.pop().expect("its row");
                 assert_eq!(
                     kernel,
-                    KernelRef::Sealed(ran.door.promised[2].0),
+                    KernelRef::Sealed(ran.dor.promised[2].0),
                     "the row is the promise's"
                 );
                 let (table, kind) = (&mut self.table, GlobalKind::Def);
                 let row = enter(scope, table, *name, kind, kernel, skeleton, determined);
-                let three = ran.door.promised.try_into().expect("three items");
+                let three = ran.dor.promised.try_into().expect("three items");
                 self.close_the_promise(row, three);
             }
             _ if ask == Ask::UpToTheOpen => {
@@ -1891,13 +1891,13 @@ impl Elaborating {
                 let failed = built.result.as_ref().err().map_or(0, whose);
                 self.info.append(&mut built.info);
                 self.filled.append(&mut built.filled);
-                // (each member that the kernel took reports what that took)
+                // (each member that the kernel tok reports what that tok)
                 let from = self.decls.len();
-                let of_members = whole.then_some(ran.door.of_members);
+                let of_members = whole.then_some(ran.dor.of_members);
                 if let Some(all) = &of_members {
                     let figs = &mut ran.figs;
                     figs.steps.kernel -= all.iter().map(|it| it.1.steps).sum::<u64>();
-                    figs.steps.largest_task.kernel = ran.door.of_the_first.largest;
+                    figs.steps.largest_task.kernel = ran.dor.of_the_first.largest;
                     figs.pending.counters.kernel_micros -= all.iter().map(|it| it.2).sum::<u64>();
                 }
                 let e = ElaboratedFunctionGroup {
@@ -1912,9 +1912,9 @@ impl Elaborating {
                     .iter_mut()
                     .zip(of_members.iter().flatten())
                 {
-                    let (took, micros) = (it.1, it.2);
+                    let (tok, micros) = (it.1, it.2);
                     rep.take_assumed(Some(Assumed {
-                        took,
+                        tok,
                         micros,
                         ..standing(KernelRef::Unadmitted)
                     }));

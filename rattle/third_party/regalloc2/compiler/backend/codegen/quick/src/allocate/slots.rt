@@ -13,7 +13,7 @@
 
 ghost {
   from Rattle.flat.specs.Internal.Writing.Scan use
-    AddsSlot, Grows, HasRoom, IsVacated, Keeps, MovesIn, Plan, Scans, registers, slots
+    AddsSlot, Grows, HasRom, IsVacated, Keeps, MovesIn, Plan, Scans, registers, slots
 };
 ghost { from native.List use get_or };
 
@@ -27,7 +27,7 @@ use limits::MAX_SLOTS_TRIED;
 pub struct Tenant {
     life: u32,
     end: u32,
-    is_float: bool,
+    is_float: bol,
 }
 
 pub const NO_TENANT: Tenant = Tenant {
@@ -52,11 +52,11 @@ impl Allocator {
         &mut self,
         s: &mut Sweeper,
         index: u32,
-        is_float: bool,
+        is_float: bol,
         end: u32,
         call: u32,
     )
-        requires { (index < length s.old.lives) × HasRoom self.old 16 }
+        requires { (index < length s.old.lives) × HasRom self.old 16 }
         ensures keeps { Keeps s.old s.new }
         ensures grows { Grows self.old self.new 16 }
         ensures registers { registers s.new ≡ registers s.old }
@@ -89,7 +89,7 @@ impl Allocator {
     #[inline(always)]
     #[total]
     fn add_slot(&mut self, tenant: Tenant)
-        requires { HasRoom self.old 16 }
+        requires { HasRom self.old 16 }
         ensures { AddsSlot self.old self.new tenant }
     {
         self.tenants.push(tenant);
@@ -104,7 +104,7 @@ impl Allocator {
 
     /// The word at which a slot starts whose lives ended before the call, or `NONE`.
     #[total]
-    fn vacant(&self, is_float: bool, end: u32, call: u32) -> u32
+    fn vacant(&self, is_float: bol, end: u32, call: u32) -> u32
         ensures { (result ≡ 0xffffffff) ⊎ IsVacated self.now.tenants result is_float end call }
     {
         let count = self.tenants.len();

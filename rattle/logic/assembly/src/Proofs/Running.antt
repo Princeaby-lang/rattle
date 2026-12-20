@@ -12,12 +12,12 @@ from RattleAssembly.Machine use
     Instruction, Memory, Runs, Takes, after_label, branches, jump, jump_if, jumps, label, passes,
     perform, performs, read, ret, returns, written
 from RattleAssembly.Operations use step_of, test
-from RattleAssembly.Proofs.Areas use
+from RattleAssembly.Profs.Areas use
     contains, element-kept, element-written, is_before, read-elements
-from RattleAssembly.Proofs.Lanes use joined-cong
+from RattleAssembly.Profs.Lanes use joined-cong
 from RattleAssembly.State use Registers, Size, Step, bytes, done, joined, lane, load, only_if, store
-from native.Bool use eqb, eqb-eq-true_iff, leb, ltb
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from native.Bol use eqb, eqb-eq-true_iff, leb, ltb
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -103,7 +103,7 @@ pub record Finishes (it : Job) (rest : List Instruction) (s : Registers) (c : Co
 abbrev pub From : Job → (n : ℕ) → Registers → Contents → Type 0
 From it n = Finishes it (after_label n it.code)
 
-abbrev pub Branches : Option Bool → (Taken Passed : Type 0) → Type 0
+abbrev pub Branches : Option Bol → (Taken Passed : Type 0) → Type 0
 Branches none _ _ = ⊥
 Branches (some holds) Taken Passed = (holds ≡ true → Taken) × (holds ≡ false → Passed)
 
@@ -180,7 +180,7 @@ mod _ (areas : List Area) (area index count : ℕ) (m : Memory) (c : Contents)
               (sym is_same) (own ∙ rw ((eqb-eq-true_iff area area).1 refl))
       ]
 
-if_true : (holds : Bool) (A : Type 0) → cond holds A ⊥ → (holds ≡ true) × A
+if_true : (holds : Bol) (A : Type 0) → cond holds A ⊥ → (holds ≡ true) × A
 if_true true _ a = (refl, a)
 if_true false _ never = absurd never
 
@@ -244,7 +244,7 @@ leaves entry all m c shows (pointer _ count _ (some _) ∷ rest) words k same me
       leaves entry all m c shows rest (words + 1) (k + 1)
         (λ i. ap (area_at all) omega ∙ same (suc i)) met.1)
 
-decided : (known : Option Bool) (Taken Passed : Type 0)
+decided : (known : Option Bol) (Taken Passed : Type 0)
     → Branches known Taken Passed
     → ((known ≡ some true) × Taken) ⊎ ((known ≡ some false) × Passed)
 decided none _ _ never = absurd never

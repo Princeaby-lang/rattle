@@ -6,8 +6,8 @@
 data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 data List : Type 0 where
   nil : List
   cons : ℕ → List → List
@@ -23,12 +23,12 @@ at (cons x xs) (suc i) = at xs i
 abbrev app : List → List → List
 app nil ys = ys
 app (cons x xs) ys = cons x (app xs ys)
-abbrev and : Bool → Bool → Bool
+abbrev and : Bol → Bol → Bol
 and true b = b
 and false b = false
-abbrev Holds : Bool → Type 0
+abbrev Holds : Bol → Type 0
 Holds true = ℕ
-Holds false = Bool
+Holds false = Bol
 record Holder : Type 0 where
   items : List
 
@@ -36,9 +36,9 @@ abbrev the-list : (l : List) → Tag ℕ (length l) → List
 the-list l t = l
 abbrev at-of : (l : List) (i : ℕ) → Tag ℕ (at l i) → List
 at-of l i t = l
-abbrev left : (a b : Bool) → Tag Bool (and a b) → Bool
+abbrev left : (a b : Bol) → Tag Bol (and a b) → Bol
 left a b t = a
-abbrev held : (b : Bool) → Holds b → Bool
+abbrev held : (b : Bol) → Holds b → Bol
 held b h = b
 
 -- every case gives a constructor
@@ -48,17 +48,17 @@ abbrev a-field : (c : Holder) → Tag ℕ (length c.items) → List
 a-field c t = the-list _ t
 abbrev a-call : (xs ys : List) → Tag ℕ (length (app xs ys)) → List
 a-call xs ys t = the-list _ t
-abbrev a-type : (b : Bool) → Holds b → Bool
+abbrev a-type : (b : Bol) → Holds b → Bol
 a-type b h = held _ h
 -- a case is stuck on another variable
 abbrev an-index : (xs : List) (i : ℕ) → Tag ℕ (at xs i) → List
 an-index xs i t = at-of _ i t
-abbrev a-conjunct : (x y : Bool) → Tag Bool (and x y) → Bool
+abbrev a-conjunct : (x y : Bol) → Tag Bol (and x y) → Bol
 a-conjunct x y t = left _ y t
 -- the other side computes first
 abbrev after-a-step : (xs : List) (i : ℕ) → Tag ℕ (at (cons zero xs) (suc i)) → List
 after-a-step xs i t = at-of _ i t
--- the blank stands among the eliminator's arguments too
+-- the blank stands among the eliminator's arguments to
 abbrev both-ways : ℕ → ℕ → ℕ
 both-ways zero m = zero
 both-ways (suc n) zero = zero
@@ -100,8 +100,8 @@ abbrev a-parameter {ℓ} : (A : Type ℓ) (xs ys : Seq A) → Tag ℕ (size (joi
 a-parameter A xs ys t = sized _ t
 
 -- what was found
-found : (xs ys : List) (c : Holder) (i : ℕ) (x y : Bool) (h : Holds x)
-  → Tag List (a-variable xs tag) → Tag List (a-field c tag) → Tag List (a-call xs ys tag) → Tag Bool (a-type x h) → Tag List (an-index xs i tag)
-  → Tag Bool (a-conjunct x y tag) → Tag List (after-a-step xs i tag)
-  → Tag List xs × Tag List c.items × Tag List (app xs ys) × Tag Bool x × Tag List xs × Tag Bool x × Tag List xs
+found : (xs ys : List) (c : Holder) (i : ℕ) (x y : Bol) (h : Holds x)
+  → Tag List (a-variable xs tag) → Tag List (a-field c tag) → Tag List (a-call xs ys tag) → Tag Bol (a-type x h) → Tag List (an-index xs i tag)
+  → Tag Bol (a-conjunct x y tag) → Tag List (after-a-step xs i tag)
+  → Tag List xs × Tag List c.items × Tag List (app xs ys) × Tag Bol x × Tag List xs × Tag Bol x × Tag List xs
 found xs ys c i x y h t₁ t₂ t₃ t₄ t₅ t₆ t₇ = (t₁, t₂, t₃, t₄, t₅, t₆, t₇)

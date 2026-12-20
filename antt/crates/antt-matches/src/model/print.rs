@@ -222,7 +222,7 @@ impl Model {
             Term::Dim(end) => u8::from(*end).to_string(),
             Term::Cofibrations => "𝔽".to_owned(),
             Term::Cof(face) => format!("({})", self.antt_face(*face)),
-            Term::Proofs(face) => format!("[ {} ]", self.antt_face(*face)),
+            Term::Profs(face) => format!("[ {} ]", self.antt_face(*face)),
             Term::Ext(dims, family, faces) => {
                 let rows: Vec<String> = (faces.iter())
                     .map(|(face, value)| {
@@ -250,8 +250,8 @@ impl Model {
             }
             // (the surface text writes neither)
             Term::InS(t) | Term::OutS(t) => self.antt(t),
-            // (a proof is never written)
-            Term::Proof | Term::Pretype | Term::Meta(_) | Term::Body(_) => {
+            // (a prof is never written)
+            Term::Prof | Term::Pretype | Term::Meta(_) | Term::Body(_) => {
                 format!("?{}", self.show_term(t).replace(' ', "·"))
             }
         }

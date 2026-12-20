@@ -12,11 +12,11 @@ ghost { from Rattle.types.specs.Closure.Closed use HasTraits };
 use super::{Resolver, copies_of, of_kind};
 use crate::collect::{Declared, Kind};
 use crate::{Diagnostic, Error};
-use pool::Pool;
+use pol::Pol;
 use types::{Item, ItemKind, Items};
 
 impl<'s> Resolver<'s> {
-    pub(super) fn resolve_types(&mut self, pool: &Pool, declared: &[(Kind, &Declared<'s>)])
+    pub(super) fn resolve_types(&mut self, pol: &Pol, declared: &[(Kind, &Declared<'s>)])
         requires located { IsLocated self.old }
         requires defined { AreDefined self.old.definitions.items declared.now }
         requires traits { HasTraits self.old.definitions.items }
@@ -24,33 +24,33 @@ impl<'s> Resolver<'s> {
     {
         let (types, impls) = (of_kind(declared, Kind::Type), of_kind(declared, Kind::Impl));
         self.definitions.set_assumes_markers(true);
-        if self.define_types(pool, &types, &impls) && self.errors.is_empty() {
-            self.define_types_again(pool, &types, &impls);
+        if self.define_types(pol, &types, &impls) && self.errors.is_empty() {
+            self.define_types_again(pol, &types, &impls);
         }
     }
 
     /// Also says whether a field assumed a marker.
     fn define_types(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
         types: &[&Declared<'s>],
         impls: &[&Declared<'s>],
-    ) -> bool
+    ) -> bol
         requires located { IsLocated self.old }
         requires types { HaveItems self.old.definitions.items types.now }
         requires traits { HasTraits self.old.definitions.items }
         ensures { Advances self.old self.new }
     {
-        let has_assumed = self.resolve_fields(pool, types);
+        let has_assumed = self.resolve_fields(pol, types);
         self.definitions.set_assumes_markers(false);
         if self.errors.is_empty() {
-            self.note_impls(pool, impls);
-            self.infer_from_fields(pool, types);
+            self.note_impls(pol, impls);
+            self.infer_from_fields(pol, types);
         }
         has_assumed
     }
 
-    fn define_types_again(&mut self, pool: &Pool, types: &[&Declared<'s>], impls: &[&Declared<'s>])
+    fn define_types_again(&mut self, pol: &Pol, types: &[&Declared<'s>], impls: &[&Declared<'s>])
         requires located { IsLocated self.old }
         requires types { HaveItems self.old.definitions.items types.now }
         requires traits { HasTraits self.old.definitions.items }
@@ -58,7 +58,7 @@ impl<'s> Resolver<'s> {
     {
         let earlier = copies_of(self.definitions.items(), types);
         self.definitions.show_markers();
-        self.define_types(pool, types, impls);
+        self.define_types(pol, types, impls);
         if self.errors.is_empty() {
             let errors = unsettled(self.definitions.items(), types, &earlier);
             self.report_all(&errors);
@@ -80,7 +80,7 @@ fn unsettled(items: &Items, types: &[&Declared<'_>], earlier: &[Option<Item>]) -
     errors
 }
 
-fn keeps_rules(items: &Items, before: &Item) -> bool {
+fn keeps_rules(items: &Items, before: &Item) -> bol {
     let Some(after) = items.find(before.id()) else {
         return false;
     };

@@ -10,7 +10,7 @@ public import X86.State.Translation
 @[expose] public section
 namespace X86.TlbFlush
 
-def whole (asids : Asids) (globals : Bool) (nested : NestedReach) : TlbFlush :=
+def whole (asids : Asids) (globals : Bol) (nested : NestedReach) : TlbFlush :=
   { pages := none, tables := none, pcid := none, globals := globals, widePages := true
     asids := asids, nested := nested }
 

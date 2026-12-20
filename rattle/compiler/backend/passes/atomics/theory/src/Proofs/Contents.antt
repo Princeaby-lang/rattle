@@ -10,7 +10,7 @@ from RattleLanguage.MemoryOp use
     MemoryAnswer, MemoryOp, allocate_stack, expose, find_exposed, find_static, free_stack,
     free_thread_local, load, map_pages, store, unmap_pages
 from RattleLanguage.Options use all, any
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleLanguage.Profs.Options use index_in_bounds
 from RattleLanguage.Target use Target, address_space
 from RattleLanguage.Value use BlockId, Pointer, byte, no_provenance, uninit
 from RattleMachine.History use Location, collide
@@ -18,14 +18,14 @@ from RattleMemory.Memory use
     Block, BlockKind, Memory, MemoryChoice, access, allocate, block_id, deallocate, find_block,
     holds_static, is_clear_of, is_pages, is_stack, is_thread_local, load_bytes, mark_exposed,
     new_block, pages, perform_memory, pointer_into, store_bytes, thread_local, unmap, write_block
-from RattleMemory.Proofs.Memory use IfDone
+from RattleMemory.Profs.Memory use IfDone
 from RattleMemory.Result use assume, done, require, required
 from RattleMemory.ThreadLocals use is_copy_of, own_copy
-from RattleMirOptimizer.Proofs.Lists use set_keeps_length, snoc_length
-from RattlePruning.Proofs.Machine.Results use after, after_any, after_found
-from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb
+from RattleMirOptimizer.Profs.Lists use set_keeps_length, snoc_length
+from RattlePruning.Profs.Machine.Results use after, after_any, after_found
+from native.Bol use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb
 from native.List use get_elem?, length, set
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -49,7 +49,7 @@ pub record Current (memory : Memory) (at : Location) (bytes : Bytes) : Type 0 wh
 abbrev pub location : BlockId → Pointer → (size : ℕ) → Location
 location id pointer size = record { block = id; addresses = range pointer.address size }
 
-pub by_test : {P : Type 0} (test : Bool) → (test ≡ true → P) → (test ≡ false → P) → P
+pub by_test : {P : Type 0} (test : Bol) → (test ≡ true → P) → (test ≡ false → P) → P
 by_test true on_true _ = on_true refl
 by_test false _ on_false = on_false refl
 
@@ -287,7 +287,7 @@ mod _ (memory : Memory) where
             same = λ id inside. ap contents_of (before_snoc memory id new inside);
           }
 
-  free_extends : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bool)
+  free_extends : (pointer : Pointer) (size : ℕ) (may_free : BlockKind → Bol)
       → IfDone (deallocate memory pointer size may_free) (Extends memory)
   free_extends pointer size may_free =
       after (Extends memory) (Accessed pointer) (access memory pointer size) _

@@ -10,21 +10,21 @@ from RattleLanguage.MemoryOp use map_pages, unmap_pages
 from RattleLanguage.Syntax use AbortKind, heap_overflow, user_abort
 from RattleLanguage.Target use is_report
 from RattleTriples.Measure use Measure, ◌≺◌
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
 
 -- Which kind of triple this is.
 pub record Fold : Type 0 where
-  pub may_abort : Bool
+  pub may_abort : Bol
   -- The operations that it may do, or `none` for all of them. Only `may_abort` decides a panic.
-  pub only : Option (Builtin → Bool)
+  pub only : Option (Builtin → Bol)
   -- Code with a measure may be called in debt, since each measured callee has a smaller one.
   pub measure : Option Measure
-  -- Whether code with a measure may still run for good once its thread owes nothing. Code with no
+  -- Whether code with a measure may still run for god once its thread owes nothing. Code with no
   -- measure always may.
-  pub runs_on : Bool
+  pub runs_on : Bol
 
 abbrev pub partial_fold : Fold
 partial_fold = record { may_abort = true; only = none; measure = none; runs_on = false }
@@ -32,21 +32,21 @@ partial_fold = record { may_abort = true; only = none; measure = none; runs_on =
 abbrev pub total_fold : Measure → Fold
 total_fold m = record partial_fold { measure = some m }
 
--- It may wait, loop or recur for good, but only while its thread owes nothing.
-abbrev pub may_deadlock : Fold → Bool
+-- It may wait, lop or recur for god, but only while its thread owes nothing.
+abbrev pub may_deadlock : Fold → Bol
 may_deadlock fold = elim fold.measure [ none ↦ true | some _ ↦ fold.runs_on ]
 
 -- The callee does something only if its caller may.
-abbrev pub Permits : (caller callee : Bool) → Type 0
+abbrev pub Permits : (caller callee : Bol) → Type 0
 Permits true _ = Unit {0}
 Permits false false = Unit {0}
 Permits false true = ⊥
 
 -- The same triple, for code that does only what `may` allows. This replaces any earlier limit.
-abbrev pub allowing : (Builtin → Bool) → Fold → Fold
+abbrev pub allowing : (Builtin → Bol) → Fold → Fold
 allowing may fold = record fold { may_abort = may (abort user_abort); only = some may }
 
-abbrev pub IsAmong : Option (Builtin → Bool) → Builtin → Type 0
+abbrev pub IsAmong : Option (Builtin → Bol) → Builtin → Type 0
 IsAmong none _ = Unit {0}
 IsAmong (some may) o = may o ≡ true
 
@@ -80,7 +80,7 @@ Includes a b = elim a.only as (λ _. Type 0) [
   | some _ ↦ (o : Builtin) → Allows b o → Allows a o
 ]
 
--- Every fold allows running out of stack or of room for tables, and a type with no layout.
+-- Every fold allows running out of stack or of rom for tables, and a type with no layout.
 abbrev pub MayAbort : Fold → AbortKind → Type 0
 MayAbort fold user_abort = fold.may_abort ≡ true
 MayAbort fold heap_overflow = IsAmong fold.only (abort heap_overflow)
@@ -91,7 +91,7 @@ IsTotal fold = elim fold.measure [ none ↦ ⊥ | some _ ↦ cond fold.runs_on �
 
 -- The callee's measure is smaller, and it runs on only if its caller may.
 abbrev pub FallsTo :
-    (caller callee : Option Measure) (caller_runs_on callee_runs_on : Bool) → Type 0
+    (caller callee : Option Measure) (caller_runs_on callee_runs_on : Bol) → Type 0
 FallsTo none _ _ _ = Unit {0}
 FallsTo (some _) none _ _ = ⊥
 FallsTo (some m) (some n) _ false = n ≺ m

@@ -53,7 +53,7 @@ fn each_form_of_the_name_means_one_of_the_two() {
 }
 
 #[test]
-fn a_function_of_a_mutual_block_or_of_a_module_block_and_an_axiom_share_too() {
+fn a_function_of_a_mutual_block_or_of_a_module_block_and_an_axiom_share_to() {
     let d = format!(
         "pub mod a\npub mod b\npub mod c\nuse a\n\n{N}mutual\n  pub a : N → N\n  a z = z\n  a (s n) = o n\n\n  o : N → N\n  o z = z\n  o (s n) = a n\n\n\
          mod _ (A : Type 0) where\n  pub b : A → A\n  b x = x\n\naxiom pub c : N\n"
@@ -71,7 +71,7 @@ fn a_function_of_a_mutual_block_or_of_a_module_block_and_an_axiom_share_too() {
     }
 }
 
-/// Before a dot the name is the child's in the module itself too, and inside the definition. A `where` function of that name hides the child.
+/// Before a dot the name is the child's in the module itself to, and inside the definition. A `where` function of that name hides the child.
 #[test]
 fn the_definition_may_be_built_on_the_child() {
     let child = "abbrev pub T : Type 1\nT = Type 0\n\nabbrev pub t : T\nt = Unit {0}\n";
@@ -147,7 +147,7 @@ fn a_name_in_braces_is_told_what_it_met() {
     let said = stopped(&files, "src/D/A.antt");
     let advice = "If the child module `lib.D.B` is meant, write `use lib.D.B`";
     assert!(said.ends_with(advice), "{said}");
-    // (a library that is not mounted bars its children too)
+    // (a library that is not mounted bars its children to)
     let files = [
         (
             "antt-project.json",

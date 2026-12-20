@@ -15,7 +15,7 @@ from Rattle.specializer_rules.specs.Lemmas.Open.Drafting use within
 from Rattle.specializer_rules.specs.Moves use lasting, linked, with_row
 from Rattle.specializer_rules.specs.Open use AreLike, after_exit, row
 from RattleLanguage.Options use any, is_some
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use exit, store
 use RattleLanguage.Value
 from RattleLists.Elements use is_below, still_at
@@ -25,9 +25,9 @@ from RattleSpecializer.Code use Instruction, Listing, Op, Store
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use Ready, at
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_elem?, length
-from std.Bool use Bool, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -83,29 +83,29 @@ mod _ (scene : Scene) (last : State) (mark number : ℕ) (entry : Variable) wher
   pub what_lasts :
       lasting scene last mark number ≡ some entry
       → IsUntouched last mark number entry
-        × ((last.floor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true))
+        × ((last.flor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true))
   what_lasts kept =
       let (own, found, passes) = bind_found (get_elem? last.variables number) _ kept in
       let (test, same) = only_if_found _ own passes in
       ((found ∙ ap some same, λ p. grind_qf only (test, same, p),
           λ p. grind_qf only (test, is_among number _ p)),
-        by_floor (leb last.floor entry.since) refl (grind_qf only (test, same)))
+        by_flor (leb last.flor entry.since) refl (grind_qf only (test, same)))
     where
-      by_floor : (test : Bool)
-          → leb last.floor entry.since ≡ test
+      by_flor : (test : Bol)
+          → leb last.flor entry.since ≡ test
           → test || is_some (scene.kept number) ≡ true
-          → (last.floor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true)
-      by_floor true p _ = inl (grind_qf only p)
-      by_floor false _ q = inr q
+          → (last.flor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true)
+      by_flor true p _ = inl (grind_qf only p)
+      by_flor false _ q = inr q
 
   pub it_lasts :
       IsUntouched last mark number entry
-      → (last.floor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true)
+      → (last.flor ≤ entry.since) ⊎ (is_some (scene.kept number) ≡ true)
       → lasting scene last mark number ≡ some entry
   it_lasts (found, known, fresh) counts =
       let test : not (eqb entry.value no_index)
             && not (any (eqb number) (drop mark last.trail))
-            && (leb last.floor entry.since || is_some (scene.kept number))
+            && (leb last.flor entry.since || is_some (scene.kept number))
           ≡ true =
         elim counts [
           | inl p ↦ grind_qf only (known, is_not_found number _ fresh, p)
@@ -307,7 +307,7 @@ row_is_linked state it (no_exit, no_end) unlinked built = record {
       has_all = λ position p. old.has_all position (was_exit position target p);
     }
 
-pub row_is_written : (state : State) (it : Instruction) (is_reachable : Bool)
+pub row_is_written : (state : State) (it : Instruction) (is_reachable : Bol)
     → ¬ (it.op ≡ Op.exit) × ¬ (it.op ≡ Op.end_block)
     → (is_target it.op ≡ true → it.b ≡ no_index)
     → IsBuilt state

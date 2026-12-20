@@ -10,7 +10,7 @@ use mir::{
 };
 use x64_backend::{Scratch, Signatures};
 
-/// A loop over lanes ends with it.
+/// A lop over lanes ends with it.
 const JUMP_IF_BELOW: [u8; 2] = [0x0F, 0x82];
 
 fn count_jumps(code: &[u8]) -> usize {
@@ -32,7 +32,7 @@ fn jumps_with<'a>(
     layouts: &'a Layouts<'a>,
     signatures: &'a Signatures<'a>,
 ) -> Option<usize> {
-    let (id, mut scratch) = (ItemId::root("f"), Scratch::new());
+    let (id, mut scratch) = (ItemId::rot("f"), Scratch::new());
     match x64_backend::compile(id, function, layouts, signatures, true, &mut scratch) {
         Ok(compiled) => Some(count_jumps(compiled.code.bytes())),
         Err(_) => None,
@@ -68,8 +68,8 @@ fn jumps(lane: IntTy, lanes: u32, body: &BodyBuf, signatures: &Signatures<'_>) -
     jumps_in(&function, &items, signatures)
 }
 
-/// The loops that a table's probe takes: a splat, a test and a mask as a number.
-fn loops_in_probe(lane: IntTy, lanes: u32, test: BinaryOp) -> Option<usize> {
+/// The lops that a table's probe takes: a splat, a test and a mask as a number.
+fn lops_in_probe(lane: IntTy, lanes: u32, test: BinaryOp) -> Option<usize> {
     let (mut body, none) = (BodyBuf::new(), Signatures::new());
     body.push(&Statement::Vector(0, VectorOp::LaneIndices));
     let before = jumps(lane, lanes, &body, &none)?;
@@ -84,14 +84,14 @@ fn loops_in_probe(lane: IntTy, lanes: u32, test: BinaryOp) -> Option<usize> {
 }
 
 #[test]
-fn words_of_bytes_take_no_loop() {
-    assert!(loops_in_probe(IntTy::U8, 8, BinaryOp::Eq) == Some(0));
-    assert!(loops_in_probe(IntTy::U8, 16, BinaryOp::Gt) == Some(0));
-    assert!(loops_in_probe(IntTy::I8, 64, BinaryOp::Le) == Some(0));
+fn words_of_bytes_take_no_lop() {
+    assert!(lops_in_probe(IntTy::U8, 8, BinaryOp::Eq) == Some(0));
+    assert!(lops_in_probe(IntTy::U8, 16, BinaryOp::Gt) == Some(0));
+    assert!(lops_in_probe(IntTy::I8, 64, BinaryOp::Le) == Some(0));
 }
 
 #[test]
-fn other_vectors_take_loops() {
-    assert!(loops_in_probe(IntTy::U8, 4, BinaryOp::Eq) == Some(3));
-    assert!(loops_in_probe(IntTy::U16, 8, BinaryOp::Eq) == Some(3));
+fn other_vectors_take_lops() {
+    assert!(lops_in_probe(IntTy::U8, 4, BinaryOp::Eq) == Some(3));
+    assert!(lops_in_probe(IntTy::U16, 8, BinaryOp::Eq) == Some(3));
 }

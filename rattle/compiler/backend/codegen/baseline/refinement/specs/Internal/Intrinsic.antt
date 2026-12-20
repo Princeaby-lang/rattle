@@ -32,9 +32,9 @@ use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
     BinaryOp, FunctionId, Intrinsic, Local, Operand, StaticId, Ty, UnaryOp, acquire_release,
     expose_provenance, seq_cst, with_addr, with_exposed_provenance
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 
 abbrev pub LockedUpdate : LockedOp → Width → (operand : Register) → Fragment
@@ -50,12 +50,12 @@ ThreadLocalPointer id =
 abbrev pub CFunctionPointer : FunctionId → Fragment
 CFunctionPointer id = RefersToSymbol (LoadAddress Rax) (Symbol.Function id)
 
-abbrev pub is_repeat : Intrinsic → Bool
+abbrev pub is_repeat : Intrinsic → Bol
 is_repeat (Intrinsic.repeat _) = true
 is_repeat _ = false
 
 -- x86 has no instruction for such a `fetch`.
-abbrev pub retries : Intrinsic → Bool
+abbrev pub retries : Intrinsic → Bol
 retries (Intrinsic.fetch (Mir.add _) _ _) = false
 retries (Intrinsic.fetch (Mir.sub _) _ _) = false
 retries (Intrinsic.fetch _ _ _) = true
@@ -82,7 +82,7 @@ mod _ (plan : Plan) where
   Operate Intrinsic.offset _ = Is (Mov Rax (Reg Rdi)) ▹ Is (Alu Add Rax (Reg Rsi))
   Operate Intrinsic.distance _ = Is (Mov Rax (Reg Rdi)) ▹ Is (Alu Sub Rax (Reg Rsi))
   Operate Intrinsic.prefetch _ = Nothing
-  Operate Intrinsic.spin_loop _ = Is Pause
+  Operate Intrinsic.spin_lop _ = Is Pause
   Operate (Intrinsic.atomic_load _ ty) _ = AtWidth ty λ w. Is (Load Rax w (above Rdi 0))
   Operate (Intrinsic.atomic_store acquire_release ty) _ =
       AtWidth ty λ w. Is (Store w (above Rdi 0) Rsi)
@@ -146,8 +146,8 @@ mod _ (plan : Plan) where
       ▹ Is (Mov Rax (Reg R8))
       ▹ LoadScalar plan Rdi pointer
 
-  abbrev pub RetryLoop : BinaryOp → Scalar → (pointer value : Operand) → Fragment
-  RetryLoop operator kind pointer value = WithLabel λ retry.
+  abbrev pub RetryLop : BinaryOp → Scalar → (pointer value : Operand) → Fragment
+  RetryLop operator kind pointer value = WithLabel λ retry.
       LoadScalar plan Rdi pointer
       ▹ Is (Load Rax (scalar_width kind) (above Rdi 0))
       ▹ Binds retry
@@ -159,7 +159,7 @@ mod _ (plan : Plan) where
   FetchByRetrying local (Intrinsic.fetch operator _ ty) (pointer ∷ value ∷ _) =
       let repr = repr_of plan.shapes ty in
       Given (IsScalar repr) (
-        RetryLoop operator (as_scalar repr) pointer value
+        RetryLop operator (as_scalar repr) pointer value
         ▹ TakeAnswer (local_repr plan local) local)
   FetchByRetrying _ _ _ = Never
 

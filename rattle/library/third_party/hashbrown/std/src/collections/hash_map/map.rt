@@ -10,7 +10,7 @@ use super::{
     VacantEntry, Values, ValuesMut,
 };
 use super::lawful::LawfulMap;
-use super::loose::LooseMap;
+use super::lose::LoseMap;
 use crate::collections::halves::{Firsts, Seconds};
 use crate::fmt::{self, Debug, Formatter};
 use core::clone::ExactClone;
@@ -119,7 +119,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     }
 
     #[inline]
-    pub fn is_empty(&self) -> bool
+    pub fn is_empty(&self) -> bol
         ensures size { result ≡ eqb (specs.hashed.size self.now) 0 }
         ensures entries {
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
@@ -213,7 +213,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     }
 
     #[inline]
-    pub fn retain<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(&mut self, mut keep: F)
+    pub fn retain<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(&mut self, mut keep: F)
     where
         K: Drop,
         V: Drop,
@@ -242,7 +242,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     }
 
     /// Removes each entry that passes the test, as the iterator reaches it.
-    pub fn extract_if<F: FnMut(&K, &mut V) -> bool + Unconditional>(
+    pub fn extract_if<F: FnMut(&K, &mut V) -> bol + Unconditional>(
         &mut self,
         test: F,
     ) -> ExtractIf<'_, K, V, F, S>
@@ -258,14 +258,14 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
 
 impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
     #[inline]
-    pub fn contains_key<Q: HashQuery>(&self, key: Q) -> bool
+    pub fn contains_key<Q: HashQuery>(&self, key: Q) -> bol
     where
         K: HashKey<Q>,
         ensures {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             specs.hash.IsFunction hashes
             → result ≡ specs.hashed.is_some
-                (specs.hashed.lookup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key))
+                (specs.hashed.lokup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key))
         }
     {
         self.0.raw.contains_key(key, &self.0.hasher)
@@ -279,7 +279,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             specs.hash.IsFunction hashes
             → specs.hashed.referent result
-                ≡ specs.hashed.lookup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
+                ≡ specs.hashed.lokup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
         }
     {
         self.0.raw.get(key, &self.0.hasher)
@@ -326,7 +326,7 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = specs.against Q-PartialEq.eq K-Borrow.borrowed key in
             specs.hash.IsFunction hashes
-            → (result ≡ specs.hashed.lookup self.old test)
+            → (result ≡ specs.hashed.lokup self.old test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test None self.old self.new
         }
     {
@@ -339,12 +339,12 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
         ensures key {
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
             → elim result [ Some it ↦ Some it.0.now | None ↦ None ]
-              ≡ specs.hashed.lookup_key self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
+              ≡ specs.hashed.lokup_key self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
         }
         ensures value {
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
             → elim result [ Some it ↦ Some it.1.now | None ↦ None ]
-              ≡ specs.hashed.lookup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
+              ≡ specs.hashed.lokup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
         }
     {
         self.0.raw.get_key_value(key, &self.0.hasher)
@@ -356,13 +356,13 @@ impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
         ensures key {
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
             → elim result [ Some it ↦ Some it.0 | None ↦ None ]
-              ≡ specs.hashed.lookup_key self.old (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
+              ≡ specs.hashed.lokup_key self.old (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
         }
         ensures removes {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = specs.against Q-PartialEq.eq K-Borrow.borrowed key in
             specs.hash.IsFunction hashes
-            → (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.hashed.lookup self.old test)
+            → (elim result [ Some it ↦ Some it.1 | None ↦ None ] ≡ specs.hashed.lokup self.old test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test None self.old self.new
         }
     {
@@ -382,7 +382,7 @@ impl<K: Hash + Eq, V, S: BuildHasher> HashMap<K, V, S> {
             specs.hash.IsFunction hashes → specs.hashed.IsSameMap K-PartialEq.eq hashes self.old self.new
         }
     {
-        self.0.raw.make_room(additional, &self.0.hasher);
+        self.0.raw.make_rom(additional, &self.0.hasher);
     }
 
     pub fn try_reserve(&mut self, additional: usize) -> Result<(), AllocError>
@@ -403,7 +403,7 @@ impl<K: Hash + Eq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = K-PartialEq.eq key in
             specs.hash.IsFunction hashes
-            → (result ≡ specs.hashed.lookup self.old test)
+            → (result ≡ specs.hashed.lokup self.old test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test (Some value) self.old self.new
               × specs.hashed.StoresIfNew K-PartialEq.eq key self.old self.new
         }
@@ -422,7 +422,7 @@ impl<K: Hash + Eq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
         }
         ensures is_occupied {
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
-            → specs.hashed.is_occupied result ≡ specs.hashed.is_some (specs.hashed.lookup self.old (K-PartialEq.eq key))
+            → specs.hashed.is_occupied result ≡ specs.hashed.is_some (specs.hashed.lokup self.old (K-PartialEq.eq key))
         }
     {
         let hash = hash_with(&self.0.hasher, &key);
@@ -432,7 +432,7 @@ impl<K: Hash + Eq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
                 slot,
             });
         }
-        self.0.make_room(hash, &key);
+        self.0.make_rom(hash, &key);
         Entry::Vacant(VacantEntry {
             map: &mut self.0,
             key,
@@ -462,7 +462,7 @@ impl<K: Hash + Eq + Drop, V, S: BuildHasher> HashMap<K, V, S> {
 impl<K: Hash + Eq, V: PartialEq, S: BuildHasher> PartialEq for HashMap<K, V, S> {
     ghost eq = { specs.hashed.map_eq K-PartialEq.eq V-PartialEq.eq };
 
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         if self.0.hasher.is_fixed() {
             return self.0.raw.equals_valid(&other.0.raw, &other.0.hasher);
         }
@@ -480,14 +480,14 @@ impl<K: Hash + HashKey<Q>, V, S: BuildHasher, Q: HashQuery> Index<Q> for HashMap
     ghost index_gives = {
         λ map key value.
             specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
-            → specs.hashed.lookup map (specs.against Q-PartialEq.eq K-Borrow.borrowed key) ≡ Some value
+            → specs.hashed.lokup map (specs.against Q-PartialEq.eq K-Borrow.borrowed key) ≡ Some value
     };
 
     /// Panics if the key is missing.
     fn index(&self, key: Q) -> &V
         panics_only_if {
             (specs.hash.IsFunction (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash)
-              → specs.hashed.lookup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key) ≡ None)
+              → specs.hashed.lokup self.now (specs.against Q-PartialEq.eq K-Borrow.borrowed key) ≡ None)
             ⊎ bounds-panic
         }
     {
@@ -513,7 +513,7 @@ impl<K: Hash, V, S: BuildHasher + Default> Default for HashMap<K, V, S> {
 impl<K: Hash + Eq + Drop, V: Drop, const N: usize> From<[(K, V); N]> for HashMap<K, V> {
     ghost from_gives = {
         λ items map. (key : K)
-            → specs.hashed.lookup map (K-PartialEq.eq key) ≡ specs.hashed.latest K-PartialEq.eq key None items
+            → specs.hashed.lokup map (K-PartialEq.eq key) ≡ specs.hashed.latest K-PartialEq.eq key None items
     };
 
     fn from(items: [(K, V); N]) -> Self {
@@ -583,7 +583,7 @@ impl<K: Hash + Eq + Drop, V: Drop, S: BuildHasher + Default> FromIterator<(K, V)
     }
 
     #[inline]
-    fn collect_one(collected: &mut Self, item: (K, V), more: usize) -> bool {
+    fn collect_one(collected: &mut Self, item: (K, V), more: usize) -> bol {
         if more != 0 {
             collected.reserve(more.saturating_add(1));
         }
@@ -633,9 +633,9 @@ impl<K: Hash, V, S: BuildHasher + Drop> IntoIterator for HashMap<K, V, S> {
 }
 
 impl<K: Hash, V, S: BuildHasher> HashMap<K, V, S> {
-    pub(crate) fn into_loose(self) -> LooseMap<K, V, S> {
+    pub(crate) fn into_lose(self) -> LoseMap<K, V, S> {
         let HashMap(LawfulMap { raw, hasher }) = self;
-        LooseMap { raw, hasher }
+        LoseMap { raw, hasher }
     }
 
     pub(crate) fn drain_keys(&mut self) -> IntoKeys<K, V>

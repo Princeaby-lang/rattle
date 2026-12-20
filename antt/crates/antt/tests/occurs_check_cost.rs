@@ -8,7 +8,7 @@
 //! each of sixteen branches: read back fully unfolded, its
 //! four solutions cost 4.8 M elaboration steps (linear in that normal form); folded, `hdHeavy`
 //! costs what `hdLight` — the same program over a constant index function — does. The counts
-//! are deterministic; the bounds are the measured figures with about a fifth of headroom, so a
+//! are deterministic; the bounds are the measured figures with about a fifth of headrom, so a
 //! change that reads solutions back unfolded again trips `hdHeavy`'s and one that shifts a few
 //! thousand steps does not. Re-measure and restate when the clause compiler's terms change on
 //! purpose.
@@ -39,13 +39,13 @@ fn the_occurs_check_reads_a_solved_index_back_unfolded_only_to_confirm_an_occurr
         let (light, heavy) = (steps("hdLight"), steps("hdHeavy"));
         assert!(
             heavy <= 105_000,
-            "`hdHeavy` took {heavy} elaboration steps (bound 105,000; 87,100 when set; `hdLight` takes \
+            "`hdHeavy` tok {heavy} elaboration steps (bound 105,000; 87,100 when set; `hdLight` takes \
              {light}): matches §7.9's occurs check is probably reading the solved index back fully unfolded \
              again (matches §7.9's solution step)"
         );
         assert!(
             light <= 100_000,
-            "`hdLight` took {light} elaboration steps (bound 100,000; 82,563 when set)"
+            "`hdLight` tok {light} elaboration steps (bound 100,000; 82,563 when set)"
         );
     });
 }

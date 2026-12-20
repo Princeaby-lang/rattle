@@ -6,7 +6,7 @@
 use super::{Directory, Piece};
 use base::ItemId;
 use encoding::catalog::{Catalog, Entry, Run};
-use encoding::paged::{Finder, Lookup};
+use encoding::paged::{Finder, Lokup};
 use limits::RECENT_SYMBOLS;
 use std::mem::replace;
 
@@ -15,7 +15,7 @@ pub struct Choice<'a> {
     all: Vec<&'a Directory>,
     catalog: Catalog<'a>,
     pending: Vec<ItemId>,
-    /// Some of the ids that it has looked up, since nearby items name the same few.
+    /// Some of the ids that it has loked up, since nearby items name the same few.
     recent: Vec<Option<ItemId>>,
     unread: Vec<Entry>,
     chosen: Vec<Piece>,
@@ -65,7 +65,7 @@ impl<'a> Choice<'a> {
 
     fn follow(&mut self, entry: Entry) -> Option<()> {
         match self.catalog.record(entry) {
-            Lookup::Found([checksum, place, targets @ ..]) => {
+            Lokup::Found([checksum, place, targets @ ..]) => {
                 let (checksum, place) = (u64::from_le_bytes(*checksum), u64::from_le_bytes(*place));
                 let piece = self.all.get(entry.0)?.piece(entry.0, checksum, place);
                 self.chosen.push(piece?);
@@ -74,7 +74,7 @@ impl<'a> Choice<'a> {
                     self.pending.push(ItemId::from_bits(id));
                 }
             }
-            Lookup::Unread(_) => self.unread.push(entry),
+            Lokup::Unread(_) => self.unread.push(entry),
             _ => return None,
         }
         Some(())

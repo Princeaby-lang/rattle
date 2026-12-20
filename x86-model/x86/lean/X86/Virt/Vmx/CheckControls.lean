@@ -13,7 +13,7 @@ open Insn Sem Virt
 namespace Vmcs
 variable (v : Vmcs) (c : CpuModel)
 
-def settingsAllowed : Bool :=
+def settingsAllowed : Bol :=
   c.vmx.controls.all fun x => !v.counts x.1 || x.2.admits everyBit (v.get x.1)
 
 def pages : List (VmxControl × List Nat) :=
@@ -35,7 +35,7 @@ def needed : List (List VmxControl × List VmxControl) :=
    ([.saveTimer], [.preemption])]
 
 /-- The address is aligned, and so many bytes further on is still an address. -/
-def reaches (zeros field bytes : Nat) : Bool :=
+def reaches (zeros field bytes : Nat) : Bol :=
   c.aligned zeros (v.get field) && (v.get field).toNat + bytes <ᵇ 2 ^ c.physBits
 
 def msrLists : List (Nat × Nat) :=
@@ -81,14 +81,14 @@ def injectionRules : EntryRules :=
    (e.valid && e.nestedException, [exception, c.vmx.nestedExceptions]),
    (software || systemCall, [length ≤ᵇ 15, length != 0 || c.vmx.emptyInstructions])]
 
-def hasVirtualTpr : Bool := v.has .tprShadow && c.aligned 12 (v.get virtualApic)
+def hasVirtualTpr : Bol := v.has .tprShadow && c.aligned 12 (v.get virtualApic)
 
-def thresholdReached (left : Option Vmcs) : Sem Bool := do
+def thresholdReached (left : Option Vmcs) : Sem Bol := do
   let threshold := (v.get tprThreshold).field 0 4
   if threshold == 0 || !v.hasVirtualTpr c || v.has .apicAccesses || v.has .interruptDelivery
   then pure true
   else if threshold ≤ᵇ (← loadPhysical 8 v.virtualTpr).field 4 4 then pure true
-  else anyBoolIf (left.any (v.agrees [tprThreshold, primaryControls, virtualApic]))
+  else anyBolIf (left.any (v.agrees [tprThreshold, primaryControls, virtualApic]))
 
 end Vmcs
 end X86

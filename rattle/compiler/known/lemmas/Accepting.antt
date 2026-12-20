@@ -26,7 +26,7 @@ from Rattle.types.specs.Checks.Reachable use HasLibrary, has_passed, or_local
 from Rattle.types.specs.Checks.Tested use StayMarked, is_marked, is_seen
 from Rattle.types.specs.Internal.Library use MarksLibrary
 from Rattle.types.specs.Items use lang_id
-from Rattle.types.specs.Layout.Lookup use Items
+from Rattle.types.specs.Layout.Lokup use Items
 from Rattle.types.specs.Lemmas.Checks.Growing.Views use world_of-nil
 from Rattle.types.specs.Lemmas.Checks.Passed use library_has_passed, names_passed, seen_has_passed
 from Rattle.types.specs.Lemmas.Closure.Closed use has_its_id
@@ -34,18 +34,18 @@ from Rattle.types.specs.Lemmas.Options use IsSomeAnd-value
 from Rattle.types.specs.Types.ItemHeader use Header
 from Rattle.types.specs.Views use world_of
 from RattleLemmas.Options use IfSome, IsSome, IsSomeAnd
-from RattleLemmas.Proofs.Options use IfSome_weaken
-from RattleLemmas.Proofs.Quantifiers use All-map
-from RattleLemmas.Proofs.Rules use elements
+from RattleLemmas.Profs.Options use IfSome_weaken
+from RattleLemmas.Profs.Quantifiers use All-map
+from RattleLemmas.Profs.Rules use elements
 from RattleLemmas.Quantifiers use All
 from RattleLemmas.Tests use IsTrue
 from native.List use drop, get_or, length
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none as None, some as Some
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
 
-mod _ (items : Items) (marks : List Bool) (local : List Header) where
+mod _ (items : Items) (marks : List Bol) (local : List Header) where
   method_has_passed : (trait index : ℕ)
       → SeesMethod (reach_of items marks local) trait index
       → SeesMethod (present items local) trait index
@@ -110,16 +110,16 @@ are_readable world _ bodies ranged start fit =
         scoped = (fit k default within).scoped;
       }
 
-mod _ (items : Items) (good : ℕ → Bool) (local : List Header) where
+mod _ (items : Items) (god : ℕ → Bol) (local : List Header) where
   pub each_is_reached : (inherited : ℕ) (bodies : List (ℕ × Ranged))
-      → AreAccepted items good local inherited (bodies_of bodies)
-      → All (λ (it : ℕ × Ranged). IsReached (reach_within items good local) (read it.1)) bodies
+      → AreAccepted items god local inherited (bodies_of bodies)
+      → All (λ (it : ℕ × Ranged). IsReached (reach_within items god local) (read it.1)) bodies
   each_is_reached _ bodies are =
-      All-unmap (λ (it : ℕ × Function). IsReached (reach_within items good local) it.1) read_body
+      All-unmap (λ (it : ℕ × Function). IsReached (reach_within items god local) it.1) read_body
         bodies are.reached
 
   pub has_first :
-      (bodies : List (ℕ × Function)) → IsAdmissible items good local bodies → 0 < length bodies
+      (bodies : List (ℕ × Function)) → IsAdmissible items god local bodies → 0 < length bodies
   has_first [] is = absurd is.typed
   has_first (_ ∷ _) _ = omega
 
@@ -127,15 +127,15 @@ mod _ (items : Items) (good : ℕ → Bool) (local : List Header) where
   inherited_by it = inherited_from items (read_body it)
 
   pub is_accepted : (bodies : List (ℕ × Ranged)) (any : ℕ × Ranged)
-      → IsAdmissible items good local (bodies_of bodies)
-      → AreAccepted items good local (inherited_by (get_or bodies 0 any)) (bodies_of bodies)
+      → IsAdmissible items god local (bodies_of bodies)
+      → AreAccepted items god local (inherited_by (get_or bodies 0 any)) (bodies_of bodies)
   is_accepted [] _ is = absurd is.typed
   is_accepted (_ ∷ _) _ is = record { world = is.world; reached = is.reached; typed = is.typed }
 
   pub is_admissible : (bodies : List (ℕ × Ranged)) (any : ℕ × Ranged)
       → All (λ (it : ℕ × Function). CanBeRead (world_of items local) it.1) (bodies_of bodies)
-      → AreAccepted items good local (inherited_by (get_or bodies 0 any)) (bodies_of bodies)
-      → IsAdmissible items good local (bodies_of bodies)
+      → AreAccepted items god local (inherited_by (get_or bodies 0 any)) (bodies_of bodies)
+      → IsAdmissible items god local (bodies_of bodies)
   is_admissible [] _ _ are = let some = are.typed.some in absurd omega
   is_admissible (_ ∷ _) _ readable are = record {
     world = are.world;
@@ -144,13 +144,13 @@ mod _ (items : Items) (good : ℕ → Bool) (local : List Header) where
     typed = are.typed;
   }
 
-pub library_is_good : (items : Items) (local : List Header) (old new : List Bool)
+pub library_is_god : (items : Items) (local : List Header) (old new : List Bol)
     → IsSound items new local
     → StayMarked items old new
     → MarksLibrary items old
     → HasLibrary items (has_passed items new)
 unfolding IsSound
-library_is_good items _ old new sound stay marked =
+library_is_god items _ old new sound stay marked =
     let Marked = λ (id : ℕ). IsTrue (is_marked items new id) in
     library_has_passed items new sound.0 (record {
       drop = IfSome_weaken _ {Q = Marked} marked.drop stay;
@@ -162,7 +162,7 @@ pub if_some : {X Fact : Type 0} (it : Option X) → (IsSome it → Fact) → IfS
 if_some (Some _) fact = fact refl
 if_some None _ = tt
 
-pub can_be_erased : (items : Items) (marks : List Bool) (id : ℕ)
+pub can_be_erased : (items : Items) (marks : List Bol) (id : ℕ)
     → IsSomeAnd (world_of items [] id) (IsErasable items marks [])
     → CanBeErased items (has_passed items marks) id
 can_be_erased items marks id is =
@@ -173,7 +173,7 @@ can_be_erased items marks id is =
     (grind_qf only (seen, there), rw there erasable.settled)
 
 mod _ (items : Items) (local : List Header) where
-  pub are_structured : (bodies : List (ℕ × Ranged)) (awaits : List Bool)
+  pub are_structured : (bodies : List (ℕ × Ranged)) (awaits : List Bol)
       → HaveStructure items local (bodies_of bodies) awaits
       → AreStructured (world_of items local) (lang_id items) bodies awaits
   are_structured bodies _ have = record {

@@ -34,7 +34,7 @@ fn samples() -> Vec<BigInt> {
     all
 }
 
-fn floor(a: &BigInt, d: &BigInt) -> BigInt {
+fn flor(a: &BigInt, d: &BigInt) -> BigInt {
     let (q, r) = (a / d, a % d);
     match r.sign() != Sign::NoSign && r.sign() != d.sign() {
         true => q - 1,
@@ -83,9 +83,9 @@ fn two_numbers() {
             continue;
         }
         let size = BigInt::from(b.magnitude().clone());
-        assert_eq!(x.div_floor(&y), ours(&floor(a, b)), "{a} / {b}");
-        assert_eq!(x.div_ceil(&y), ours(&-floor(&-a, b)), "{a} / {b}");
-        assert_eq!(x.rem_euclid(&y), ours(&(a - floor(a, &size) * &size)));
+        assert_eq!(x.div_flor(&y), ours(&flor(a, b)), "{a} / {b}");
+        assert_eq!(x.div_ceil(&y), ours(&-flor(&-a, b)), "{a} / {b}");
+        assert_eq!(x.rem_euclid(&y), ours(&(a - flor(a, &size) * &size)));
         assert_eq!((&x * &y).div_exact(&y), x, "{a} * {b} / {b}");
         let nearest = wide(&x.div_round(&y.abs()));
         assert!((a - nearest * &size).magnitude() * 2u8 <= *size.magnitude());

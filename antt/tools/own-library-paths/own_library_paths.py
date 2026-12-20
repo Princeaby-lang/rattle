@@ -7,31 +7,31 @@
   own_library_paths.py [--check] [--leave-covered] [--keep LIST]... [--project FILE]... [--beside PROJECT LIBRARY DIR]... DIR...
   own_library_paths.py --cases
 
-In a file below its library's root, 'from Top use T' becomes 'from c.Top use T', where 'c' is the file's own library. README.md beside
-this file says why (a path's first name is looked up in the scope of the module that writes it).
+In a file below its library's rot, 'from Top use T' becomes 'from c.Top use T', where 'c' is the file's own library. README.md beside
+this file says why (a path's first name is loked up in the scope of the module that writes it).
 
-The tool finds every 'antt-project.json' under each DIR. From those files it learns each library's name, its folder of texts and the
+The tol finds every 'antt-project.json' under each DIR. From those files it learns each library's name, its folder of texts and the
 names at which it mounts others. It visits each folder of texts once, however many files name it. A library whose folder of texts lies
-outside the folders that were named, links resolved, is neither read nor written: the tool names it at the end. The folders that were named
-are each DIR, the folder of each --project FILE, and the DIR of each --beside. The tool changes 'use' and 'from' lines alone, and puts nothing but
+outside the folders that were named, links resolved, is neither read nor written: the tol names it at the end. The folders that were named
+are each DIR, the folder of each --project FILE, and the DIR of each --beside. The tol changes 'use' and 'from' lines alone, and puts nothing but
 'c.', 'package.' or 'package.c.' in front of a path, so no line of a text moves to another line.
 
-  --check          change nothing; print each line that the tool would change, and exit 1 if there is one
+  --check          change nothing; print each line that the tol would change, and exit 1 if there is one
   --leave-covered  leave the lines that want 'package.' as they are, and list them (README.md, "Lines that want package.")
   --keep LIST      LIST names texts that keep their paths, one path a line, relative to LIST's own folder; '#' begins a comment
   --project FILE   FILE lists libraries that a program makes up and no project file declares, as
                    {"libraries": [{"name": NAME, "src": DIR, "deps": [NAME, ...]}, ...]}. A library's entry may hold "top-modules": [NAME, ...], the modules at its top that no 'mod' line declares
   --beside PROJECT LIBRARY DIR
-                   the texts under DIR lie in no library's folder, and are read as modules below the root of LIBRARY, a library
+                   the texts under DIR lie in no library's folder, and are read as modules below the rot of LIBRARY, a library
                    of PROJECT/antt-project.json
-  --cases          run this tool's own cases, which need no antt
+  --cases          run this tol's own cases, which need no antt
 
 A path whose first name is neither a library in reach nor a module at the top of the file's library was refused before that rule. Under
-the rule it may mean a child of the file, or a name that another leaf brings. The tool leaves it, and says so.
+the rule it may mean a child of the file, or a name that another leaf brings. The tol leaves it, and says so.
 
-Exit status: 0 nothing is left to change but lines whose first name the tool cannot place, or the cases pass; 1 --check found a line to change, --leave-covered left one, one file is a
+Exit status: 0 nothing is left to change but lines whose first name the tol cannot place, or the cases pass; 1 --check found a line to change, --leave-covered left one, one file is a
 text of two libraries that want different paths in it, a text or a header could not be read, or a case fails; 2 nothing can be said, and
-nothing was written: the tool was called incorrectly, no folder of texts lies in the folders that were named, a folder of texts is not
+nothing was written: the tol was called incorrectly, no folder of texts lies in the folders that were named, a folder of texts is not
 there, a file that it needs cannot be read, or two project files disagree about a library.
 """
 
@@ -169,7 +169,7 @@ TOKEN = re.compile(f"[{ALONE}]|[^\\s{ALONE}]+")
 
 
 def rest_of_the_line(t, i, column):
-    """The tokens from 'i' to the end of the line that begins at 'column', its further lines too, as matches."""
+    """The tokens from 'i' to the end of the line that begins at 'column', its further lines to, as matches."""
     tokens, depth = [], 0
     while (at := skip(t, i)) < len(t):
         if "\n" in t[i:at] and at - t.rfind("\n", 0, at) - 1 <= column:
@@ -227,7 +227,7 @@ def marks_syntax(t, i):
     end = segment(t, i)
     after = skip(t, end)
     follows = t[after : segment(t, after)]
-    return t[i:end] == "syntax" and bool(follows) and follows not in RESERVED
+    return t[i:end] == "syntax" and bol(follows) and follows not in RESERVED
 
 
 def syntax_leaf_end(t, i):
@@ -319,7 +319,7 @@ def without_comments_and_quotes(t):
 def declared(body):
     """The names that 'body' declares as names of its module; 'body' is a text from its header's end on. They are its definitions, its data types with
     their constructors, its records, its rulesets and what its 'open' lines bring, in 'mod _' and 'mutual'
-    blocks too. A record's field and a 'where' function are no names of the module.
+    blocks to. A record's field and a 'where' function are no names of the module.
 
     Blocks are found as antt's layout finds them: 'where' and 'mutual' open one at the column of the next token, a line that begins at a
     block's column begins the block's next item, and a line that begins left of it ends the block. A block whose first token would stand no
@@ -401,32 +401,32 @@ def written(library):
 
 
 class Change:
-    """One line that the tool changes, would change or cannot place: its number, its word, its path as it was, its path as it is to be (None:
-    the tool cannot place its first name), and what covers that path's first name, if anything, or why the tool cannot place it."""
+    """One line that the tol changes, would change or cannot place: its number, its word, its path as it was, its path as it is to be (None:
+    the tol cannot place its first name), and what covers that path's first name, if anything, or why the tol cannot place it."""
 
     def __init__(self, line, word, was, now, cover):
         self.line, self.word, self.cover = line, word, cover
         self.was, self.now = was, now
 
 
-def rewritten(t, own, reach, tops, is_root, leave_covered=False):
+def rewritten(t, own, reach, tops, is_rot, leave_covered=False):
     """'t', a text of the library 'own', with the paths of its header written whole. 'reach' holds the names of the libraries that the text may name, its
     own among them. 'tops' holds the names of the modules at the top of 'own'.
     Returns the new text; the changes made; the changes left undone, because of 'leave_covered' or because the path's first name is nothing
-    that the tool knows; and the number of the line at which the reading of the header stopped, or None if it was read to its end."""
+    that the tol knows; and the number of the line at which the reading of the header stopped, or None if it was read to its end."""
     uses, children, end, whole = header(t)
     own_names = None
     pieces, last, made, left = [], 0, [], []
     for k, use in enumerate(uses):
-        rooted = use.segments[0] == "package" and len(use.segments) > 1
-        head = plain(use.segments[1 if rooted else 0])
-        at = use.at + len("package.") if rooted else use.at
+        roted = use.segments[0] == "package" and len(use.segments) > 1
+        head = plain(use.segments[1 if roted else 0])
+        at = use.at + len("package.") if roted else use.at
         # (what today's resolver answers: a library in reach, the prelude, or else a module at the top of the file's own library)
         short = head not in reach and head != "Prim"
-        if short and is_root and not rooted:
+        if short and is_rot and not roted:
             continue
         shown = ".".join(use.segments)
-        behind = use.segments[1:] if rooted else use.segments
+        behind = use.segments[1:] if roted else use.segments
         alone_and_reserved = len(behind) == 1 and behind[0] in RESERVED
         if short and (head not in tops or alone_and_reserved):
             # (refused today: a text that is meant to be refused, or a slip)
@@ -436,7 +436,7 @@ def rewritten(t, own, reach, tops, is_root, leave_covered=False):
             continue
         first = own if short else head
         cover = None
-        if not rooted:
+        if not roted:
             others = [n for j, u in enumerate(uses) if j != k for n in u.leaves]
             # (a leaf's own name is no candidate for its own head; its fellows in a group are)
             others += use.leaves if len(use.leaves) > 1 else []
@@ -455,9 +455,9 @@ def rewritten(t, own, reach, tops, is_root, leave_covered=False):
             t.count("\n", 0, use.at) + 1,
             use.word,
             shown,
-            ("package." if rooted else "")
+            ("package." if roted else "")
             + front
-            + shown[len("package.") if rooted else 0 :],
+            + shown[len("package.") if roted else 0 :],
             cover,
         )
         if cover and leave_covered:
@@ -541,11 +541,11 @@ def found_libraries(dirs, projects=()):
 
 
 def tops_of(src, stated):
-    """The names of the modules at the top of the library whose texts lie in 'src': the 'mod' lines of its root, and what its project file states."""
-    root = os.path.join(src, "Lib.antt")
-    if not os.path.isfile(root):
+    """The names of the modules at the top of the library whose texts lie in 'src': the 'mod' lines of its rot, and what its project file states."""
+    rot = os.path.join(src, "Lib.antt")
+    if not os.path.isfile(rot):
         return stated
-    with open(root, encoding="utf-8", errors="replace") as f:
+    with open(rot, encoding="utf-8", errors="replace") as f:
         return stated | frozenset(header(f.read())[1])
 
 
@@ -621,7 +621,7 @@ def run(dirs, projects, beside, keep, check, leave_covered, say=print):
         )
     if not work:
         fail(
-            "no library's folder of texts lies in the folders that were named, so there is nothing to look at. Name a folder that holds "
+            "no library's folder of texts lies in the folders that were named, so there is nothing to lok at. Name a folder that holds "
             "the project file and the texts: a library's own folder of texts holds no project file"
         )
     for name, _, _, src, _ in work:
@@ -631,7 +631,7 @@ def run(dirs, projects, beside, keep, check, leave_covered, say=print):
     # Every text is read, and every rewriting worked out, before the first is written. One file may be a text of two libraries,
     # through a link: 'visits' holds, for each file by its real place, what each of them wants it to be.
     visits, unread = {}, 0
-    for name, reach, tops, src, root in work:
+    for name, reach, tops, src, rot in work:
         for file in texts_under(src, set(found) - {src}):
             real, shown = os.path.realpath(file), os.path.relpath(file)
             if real in kept:
@@ -651,7 +651,7 @@ def run(dirs, projects, beside, keep, check, leave_covered, say=print):
                     continue
                 except OSError as why:
                     fail(f"{shown} cannot be read: {why}. Nothing was written")
-                wanted = rewritten(text, name, reach, tops, file == root, leave_covered)
+                wanted = rewritten(text, name, reach, tops, file == rot, leave_covered)
                 visits.setdefault(real, []).append((name, src, shown, wanted))
     lines = files = covered = unknown = torn = 0
     by_folder = {}
@@ -693,7 +693,7 @@ def run(dirs, projects, beside, keep, check, leave_covered, say=print):
         if made:
             here = by_folder.setdefault((name, src), [0, 0])
             here[0], here[1] = here[0] + len(made), here[1] + 1
-        lines, files = lines + len(made), files + bool(made)
+        lines, files = lines + len(made), files + bol(made)
         covered += sum(c.now is not None for c in left)
         unknown += sum(c.now is None for c in left)
         if made and not check:
@@ -708,17 +708,17 @@ def run(dirs, projects, beside, keep, check, leave_covered, say=print):
         )
     for name, src in outside:
         say(
-            f"{name} ({os.path.relpath(src)}): not looked at: its texts lie outside the folders that were named"
+            f"{name} ({os.path.relpath(src)}): not loked at: its texts lie outside the folders that were named"
         )
     say(
         f"{'to change' if check else 'changed'}: {so_many(lines, 'line')} in {so_many(files, 'file')} of {so_many(len(work), 'folder')} of texts; "
-        f"left because they want package.: {covered}; left because their first name is nothing that the tool knows: {unknown}; "
+        f"left because they want package.: {covered}; left because their first name is nothing that the tol knows: {unknown}; "
         f"left because two libraries want different paths in one file: {torn}; texts or headers that could not be read: {unread}"
     )
     return 1 if (check and lines) or covered or torn or unread else 0
 
 
-# ------------------------------------------------------------------------------------------------ the tool's own cases
+# ------------------------------------------------------------------------------------------------ the tol's own cases
 
 BELOW = """-- use Top.{no}: a comment
 {- use Top.{no} {- nested -} -}
@@ -808,9 +808,9 @@ def cases():
 
     reach = frozenset(["c", "store"])
     tops = frozenset(["Top", "Plug", "U"])
-    go = lambda t, root=False, leave=False: rewritten(t, "c", reach, tops, root, leave)
+    go = lambda t, rot=False, leave=False: rewritten(t, "c", reach, tops, rot, leave)
     new, made, left, whole = go(BELOW)
-    expect("a text below a root", new, BELOW_AFTER)
+    expect("a text below a rot", new, BELOW_AFTER)
     expect(
         "its changes",
         [(c.line, c.was, c.now, c.cover) for c in made][:2],
@@ -840,13 +840,13 @@ def cases():
     )
     expect("a block is no child", header("mod _ (A : T) where\n  x : T\n")[1], [])
     expect(
-        "a root's short heads stay",
-        go("mod Top\nuse Top.{T}\nuse c.Top.{U}\n", root=True)[0],
+        "a rot's short heads stay",
+        go("mod Top\nuse Top.{T}\nuse c.Top.{U}\n", rot=True)[0],
         "mod Top\nuse Top.{T}\nuse c.Top.{U}\n",
     )
     expect(
-        "behind package. a root's short head is no child",
-        go("mod Top\nuse package.Top.{T}\n", root=True)[0],
+        "behind package. a rot's short head is no child",
+        go("mod Top\nuse package.Top.{T}\n", rot=True)[0],
         "mod Top\nuse package.c.Top.{T}\n",
     )
     for what, text, wanted in (
@@ -998,8 +998,8 @@ def cases():
     ):
         expect("covered by " + what, go(text)[0], wanted)
         expect(
-            "covered by " + what + ", in a root",
-            go(text, root=True)[0],
+            "covered by " + what + ", in a rot",
+            go(text, rot=True)[0],
             wanted if "Top" not in text else text,
         )
         expect(
@@ -1094,7 +1094,7 @@ def cases():
         ("use package.in.{T}\nuse package.c.in.X.{T}\n", ["package.in"]),
     )
     deep = "use Top" + ".{a" * 3000 + "}" * 3000 + "\n"
-    expect("a group nested too deep to read", go(deep)[0::3], (deep, 1))
+    expect("a group nested to deep to read", go(deep)[0::3], (deep, 1))
     expect("no header", go("x : T\nx = t\n"), ("x : T\nx = t\n", [], [], None))
     expect("an empty text", go(""), ("", [], [], None))
 
@@ -1162,12 +1162,12 @@ def cases():
         )
         expect("a run", call(check=False, leave_covered=False), 0)
         expect(
-            "a text below the root",
+            "a text below the rot",
             got("c/src/U.antt"),
             "use c.Top.{T}\nuse store.X.{S}\nmod V\n",
         )
         expect("a text further below", got("c/src/U/V.antt"), "use c.U.{x}\n")
-        expect("the root", got("c/src/Lib.antt"), "mod Top\nmod U\nuse Top.{T}\n")
+        expect("the rot", got("c/src/Lib.antt"), "mod Top\nmod U\nuse Top.{T}\n")
         expect("a kept text", got("c/src/U/Kept.antt"), "use U.{x}\n")
         expect("a core text", got("c/src/U/Core.core.antt"), "use Top.{T}\n")
         expect("a text beside", got("c/spliced/U/x.antt"), "use c.Top.{T}\n")
@@ -1220,7 +1220,7 @@ def cases():
                     if s.startswith("far ")
                 ],
                 [
-                    "far: not looked at: its texts lie outside the folders that were named"
+                    "far: not loked at: its texts lie outside the folders that were named"
                 ],
             )
             expect(
@@ -1321,11 +1321,11 @@ def cases():
         # (a library that no antt-project.json lists, and whose top modules no 'mod' line declares)
         put(
             "made/map.json",
-            '{"libraries": [{"name": "R·k", "src": "k/proofs", "deps": ["store"], "top-modules": ["proofs"]}]}',
+            '{"libraries": [{"name": "R·k", "src": "k/profs", "deps": ["store"], "top-modules": ["profs"]}]}',
         )
         put(
-            "made/k/proofs/f/Proof.antt",
-            "use proofs.f.Statement.{statement}\nuse store.X.{S}\nuse f.Statement\n",
+            "made/k/profs/f/Prof.antt",
+            "use profs.f.Statement.{statement}\nuse store.X.{S}\nuse f.Statement\n",
         )
         expect(
             "--project",
@@ -1334,8 +1334,8 @@ def cases():
         )
         expect(
             "the library that it lists",
-            got("made/k/proofs/f/Proof.antt"),
-            "use R·k.proofs.f.Statement.{statement}\nuse store.X.{S}\nuse f.Statement\n",
+            got("made/k/profs/f/Prof.antt"),
+            "use R·k.profs.f.Statement.{statement}\nuse store.X.{S}\nuse f.Statement\n",
         )
 
         # what a run says by its exit status
@@ -1483,7 +1483,7 @@ def cases():
         )
         # folders of texts that are not there
         put("gone/antt-project.json", '{"libraries": [{"name": "gone", "src": "scr"}]}')
-        put("gone/map.json", '{"libraries": [{"name": "gone", "src": "k/proofs"}]}')
+        put("gone/map.json", '{"libraries": [{"name": "gone", "src": "k/profs"}]}')
         for check in (False, True):
             expect(
                 "a project file whose src is no folder",
@@ -1558,7 +1558,7 @@ def cases():
         put("s/c/b/A.antt", "use B.{b}\n")
         expect("a run", status("s/c"), 0)
         expect(
-            "stated top modules beside a root's; a reserved word alone",
+            "stated top modules beside a rot's; a reserved word alone",
             got("s/c/src/A.antt"),
             "use in.Made.{m}\nuse in.{T}\nuse in.X.{T}\nuse «in».{T}\nuse in.A.{a}\n",
         )

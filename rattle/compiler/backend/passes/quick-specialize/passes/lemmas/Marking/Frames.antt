@@ -10,7 +10,7 @@ from Rattle.specializer_passes.specs.Lemmas.Marking.Leaves use
     always_marked, always_same, marks_later, marks_more, never_final, same_leads
 from Rattle.specializer_passes.specs.Lemmas.Marking.Parts use
     AreDead, IsCleared, KeepsNotes, advance, cleared_further, heads_on, needed_here, not_a_target,
-    open_after, same_dead, same_loops, so_far, switch_goes_on, unread_further
+    open_after, same_dead, same_lops, so_far, switch_goes_on, unread_further
 from Rattle.specializer_passes.specs.Lemmas.Marking.Stable use
     Change, aims, end_kinds, ends_inside, next_here, next_later, one_end, starts_before,
     still_holds, still_unread, with_next
@@ -22,16 +22,16 @@ from Rattle.specializer_rules.specs.Building use is_target
 from Rattle.specializer_rules.specs.Source use closes
 from RattleLanguage.Types use compare_numbers
 from RattleSpecializer.Code use Instruction, Listing, Op, Store, blank
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_or-eq_default, length
-from std.Bool use Bool, false, false≢true, true, true≢false
+from std.Bol use Bol, false, false≢true, true, true≢false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, subst₂, sym, ◌∙◌, ◌≡◌
 
-mod _ (store : Store) (listing : Listing) (floor count : ℕ)
-    (shape : IsMarkable store listing floor count) (old : State) (here : ℕ)
+mod _ (store : Store) (listing : Listing) (flor count : ℕ)
+    (shape : IsMarkable store listing flor count) (old : State) (here : ℕ)
     (before : Marking store listing old count (suc here)) where
   abbrev op : ℕ → Op
   op = op_at listing
@@ -63,7 +63,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       omega (one_end shape.nested _ end here other closed, order, late)
   spared position Op.end_block is _ order closed =
       omega (one_end shape.nested _ position here (ap is_final is, refl) closed, order)
-  spared position Op.end_loop is _ order closed =
+  spared position Op.end_lop is _ order closed =
       omega (one_end shape.nested _ position here (ap is_final is, refl) closed, order)
   spared position Op.end_switch is _ order closed =
       omega (one_end shape.nested _ position here (ap is_final is, refl) closed, order)
@@ -91,7 +91,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
         → is_final kind ≡ true
         → ¬ (start_for kind ≡ Op.storage)
     no_storage Op.end_block _ _ _ p = cc only p
-    no_storage Op.end_loop _ _ _ p = cc only p
+    no_storage Op.end_lop _ _ _ p = cc only p
     no_storage Op.end_switch _ _ _ p = cc only p
     no_storage Op.exit _ _ never _ = false≢true never
     no_storage Op.case _ _ never _ = false≢true never
@@ -99,7 +99,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
 
     pub notes :
         new.lacks_store ≡ old.lacks_store
-        → KeepsNotes store listing floor count shape old new here before ending
+        → KeepsNotes store listing flor count shape old new here before ending
     notes same = (λ p. same ∙ p,
         λ storage kind p.
           inr
@@ -112,7 +112,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
 
     pub always : Always store listing new count
     always =
-        always_same store listing floor count shape old new (λ position i. used i position)
+        always_same store listing flor count shape old new (λ position i. used i position)
           (λ number p. (λ i. read i number) ∙ p) before.always
 
     pub spans_end : (target : ℕ)
@@ -141,7 +141,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       where
         shut : (kind : Op) → closes kind ≡ true → ¬ (is_target kind ≡ true)
         shut Op.block never _ = false≢true never
-        shut Op.loop never _ = false≢true never
+        shut Op.lop never _ = false≢true never
         shut _ _ never = false≢true never
 
   spans_own :
@@ -178,16 +178,16 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
   passes_end_storage is =
       let new = old in
       let change =
-        same_leads store listing floor count shape old new here (λ _ _. refl) (λ _ p _. p)
+        same_leads store listing flor count shape old new here (λ _ _. refl) (λ _ p _. p)
           (λ _ p. p) λ _ _. refl in
       let current =
-        so_far store listing floor count shape old new here before change λ p. cc only (is, p) in
-      advance store listing floor count shape old new here before change before.always
+        so_far store listing flor count shape old new here before change λ p. cc only (is, p) in
+      advance store listing flor count shape old new here before change before.always
         (rw (is, next_here before.nexts here old.next,
             next_later before.nexts here old.next (suc here) omega)
           (inr current.0))
-        (heads_on store listing floor count shape old new here before change (λ p. cc only (is, p))
-          (not_a_target store listing floor count shape old new here before change
+        (heads_on store listing flor count shape old new here before change (λ p. cc only (is, p))
+          (not_a_target store listing flor count shape old new here before change
             (λ p. cc only (is, p)) (ap is_target is))
           refl)
         (λ start _ closed other _. absurd (true≢false (
@@ -195,14 +195,14 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
             ∙ other)))
         (λ p. p, λ storage kind p. inr (p, λ q. absurd (cc only (is, sym (ap op q) ∙ kind))))
         (λ p. absurd (cc only (is, p)))
-        (cleared_further store listing floor count shape old new here before change
+        (cleared_further store listing flor count shape old new here before change
           (λ p. cc only (is, p), λ p. cc only (is, p), λ p. cc only (is, p)) (λ p. p) (λ _. refl)
           (λ _ p. absurd (true≢false (ap closes (sym is) ∙ p))) λ _ _ _ near. inl near)
-        (same_loops store listing floor count shape old new here before change
+        (same_lops store listing flor count shape old new here before change
           (λ p. cc only (is, p))
-          (is_no_start store listing floor count shape old here before λ p. cc only (is, p))
+          (is_no_start store listing flor count shape old here before λ p. cc only (is, p))
           (refl, refl))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)
         λ p. absurd (cc only (is, p))
 
   pub passes_end_block : (leads : ℕ → Option ℕ) (target : ℕ)
@@ -215,14 +215,14 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       let final = ap is_final is in
       let change = ending new (some target) final (ap aims is) set refl refl in
       let current =
-        so_far store listing floor count shape old new here before change λ p. cc only (is, p) in
+        so_far store listing flor count shape old new here before change λ p. cc only (is, p) in
       let own = spans_own final (ap (λ kind. is_target (start_for kind)) is) in
       let spans : Spans store listing (c here) here target = elim chosen [
         | inl (_, same) ↦ rw same own.1
         | inr p ↦
             spans_end new (some target) final (ap aims is) set refl refl target (current.1 target p)
       ] in
-      advance store listing floor count shape old new here before change
+      advance store listing flor count shape old new here before change
         (always new (some target) final (ap aims is) set refl refl)
         (rw is (target, next_here before.nexts here (some target), set.0,
           elim chosen [
@@ -245,7 +245,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
           subst₂ (λ low n. Spans store listing low here n) closed.1 same spans)
         (notes new (some target) final (ap aims is) set refl refl refl)
         (λ p. absurd (cc only (is, p)))
-        (cleared_further store listing floor count shape old new here before change
+        (cleared_further store listing flor count shape old new here before change
           (λ p. cc only (is, p), λ p. cc only (is, p), λ p. cc only (is, p)) (λ p. p) (λ _. refl)
           (λ _ p. absurd (true≢false (ap closes (sym is) ∙ p)))
           λ start end it near. inl (elim chosen [
@@ -260,14 +260,14 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
             ]
             | inr p ↦ subst (IsNear store listing old start) p near
           ]))
-        (same_loops store listing floor count shape old new here before change
+        (same_lops store listing flor count shape old new here before change
           (λ p. cc only (is, p))
-          (is_no_start store listing floor count shape old here before λ p. cc only (is, p))
+          (is_no_start store listing flor count shape old here before λ p. cc only (is, p))
           (refl, refl))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)
         λ p. absurd (cc only (is, p))
 
-  pub passes_block : (next : Option ℕ) (is_needed : Bool)
+  pub passes_block : (next : Option ℕ) (is_needed : Bol)
       → op here ≡ Op.block
       → ((old.next ≡ some here) × (next ≡ none)) ⊎ (¬ (old.next ≡ some here) × (next ≡ old.next))
       → (is_needed ≡ false → (old.is_needed ≡ false) × (old.used here ≡ false))
@@ -275,12 +275,12 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
   passes_block next is_needed is chosen needed =
       let new : State = record old { next = next; is_needed = is_needed } in
       let change =
-        same_leads store listing floor count shape old new here (λ _ _. refl) (λ _ p _. p)
+        same_leads store listing flor count shape old new here (λ _ _. refl) (λ _ p _. p)
           (λ _ p. p) λ _ _. refl in
       let current =
-        so_far store listing floor count shape old new here before change λ p. cc only (is, p) in
-      advance store listing floor count shape old new here before change
-        (always_same store listing floor count shape old new (λ _. refl) (λ _ p. p) before.always)
+        so_far store listing flor count shape old new here before change λ p. cc only (is, p) in
+      advance store listing flor count shape old new here before change
+        (always_same store listing flor count shape old new (λ _. refl) (λ _ p. p) before.always)
         (rw
           (is, next_here before.nexts here next, next_later before.nexts here next (suc here) omega)
           (elim chosen [
@@ -290,20 +290,20 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
         (elim chosen [
           | inl (_, p) ↦ λ target q. absurd (none-ne-some target (sym p ∙ q))
           | inr (other, p) ↦
-              heads_on store listing floor count shape old new here before change
+              heads_on store listing flor count shape old new here before change
                 (λ p. cc only (is, p)) (λ _ q same. other (q ∙ ap some same)) p
         ])
         (λ _ _ closed. absurd (false≢true (ap is_final (sym is) ∙ closed.0)))
         (λ p. p, λ storage kind p. inr (p, λ q. absurd (cc only (is, sym (ap op q) ∙ kind))))
         (λ p. absurd (cc only (is, p)))
-        (cleared_further store listing floor count shape old new here before change
+        (cleared_further store listing flor count shape old new here before change
           (λ p. cc only (is, p), λ p. cc only (is, p), λ p. cc only (is, p)) (λ p. (needed p).0)
           (λ _. refl) (λ p _. inr (rw (is, (needed p).1)))
           λ start end it near. inl (elim chosen [
             | inl (own, p) ↦ elim near [
               | inl q ↦
                   let (kind, closed, _, lasts) =
-                    switch_goes_on store listing floor count shape here start end
+                    switch_goes_on store listing flor count shape here start end
                       (λ p. cc only (is, p)) it in
                   let spans =
                     before.aims start end here lasts closed (ap is_storage kind) (sym q ∙ own) in
@@ -312,29 +312,29 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
             ]
             | inr (_, p) ↦ subst (IsNear store listing old start) (sym p) near
           ]))
-        (same_loops store listing floor count shape old new here before change
+        (same_lops store listing flor count shape old new here before change
           (λ p. cc only (is, p))
-          (is_no_start store listing floor count shape old here before λ p. cc only (is, p))
+          (is_no_start store listing flor count shape old here before λ p. cc only (is, p))
           (refl, refl))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)
         λ p. absurd (cc only (is, p))
 
-  mod _ (new : State) (is : op here ≡ Op.end_loop)
+  mod _ (new : State) (is : op here ≡ Op.end_lop)
       (set : Sets old.leads new.leads (c here) (some (c here)))
       (same : (new.used ≡ old.used) × (new.read ≡ old.read) × (new.lacks_store ≡ old.lacks_store))
       (now : (new.next ≡ some (c here)) × (new.is_needed ≡ true)) where
     abbrev repeating : Change listing old new here
     repeating = ending new (some (c here)) (ap is_final is) (ap aims is) set same.0 same.1
 
-    passes_end_loop :
-        IsOutermost store listing new here new.loop
-        → AreDead store listing floor count shape old new here before repeating
+    passes_end_lop :
+        IsOutermost store listing new here new.lop
+        → AreDead store listing flor count shape old new here before repeating
         → Marking store listing new count here
-    passes_end_loop loops dead =
+    passes_end_lop lops dead =
         let change = repeating in
         let final = ap is_final is in
         let own = spans_own final (ap (λ kind. is_target (start_for kind)) is) in
-        advance store listing floor count shape old new here before change
+        advance store listing flor count shape old new here before change
           (always new (some (c here)) final (ap aims is) set same.0 same.1)
           (rw is (next_here before.nexts here new.next ∙ now.0, set.0))
           (λ goal p. rw (sym (some-injective (c here) goal (sym now.0 ∙ p))) own)
@@ -343,68 +343,68 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
             subst₂ (λ low n. Spans store listing low here n) closed.1 q own.1)
           (notes new (some (c here)) final (ap aims is) set same.0 same.1 same.2)
           (λ p. absurd (cc only (is, p)))
-          (needed_here store listing floor count shape old new here before change now.1) loops dead
+          (needed_here store listing flor count shape old new here before change now.1) lops dead
           λ p. absurd (cc only (is, p))
 
-  pub enters_loop : (leads : ℕ → Option ℕ)
-      → op here ≡ Op.end_loop
-      → old.loop ≡ none
+  pub enters_lop : (leads : ℕ → Option ℕ)
+      → op here ≡ Op.end_lop
+      → old.lop ≡ none
       → Sets old.leads leads (c here) (some (c here))
       → Marking store listing
           (record old {
             leads = leads;
             next = some (c here);
             is_needed = true;
-            loop = some (c here);
-            loop_end = here;
+            lop = some (c here);
+            lop_end = here;
             is_stale = false;
           })
           count here
-  enters_loop leads is outside set =
+  enters_lop leads is outside set =
       let new : State = record old {
         leads = leads;
         next = some (c here);
         is_needed = true;
-        loop = some (c here);
-        loop_end = here;
+        lop = some (c here);
+        lop_end = here;
         is_stale = false;
       } in
       let change = repeating new is set (refl, refl, refl) (refl, refl) in
       let (early, kind) = starts_before shape.nested (c here) here (ap is_final is, refl) in
-      let never = subst (IsOutermost store listing old (suc here)) outside before.loops in
-      passes_end_loop new is set (refl, refl, refl) (refl, refl) ((kind ∙ ap start_for is,
+      let never = subst (IsOutermost store listing old (suc here)) outside before.lops in
+      passes_end_lop new is set (refl, refl, refl) (refl, refl) ((kind ∙ ap start_for is,
             (ap is_final is, refl), early, omega),
           λ start end it. elim (compare_numbers end here) [
             | yes last ↦ omega (it.1.1, ap c last)
             | no other ↦ absurd (
                 never start end
-                  (open_after store listing floor count shape Op.loop here start end other it))
+                  (open_after store listing flor count shape Op.lop here start end other it))
           ])
         λ site order _ dead. record {
           later =
-              still_unread store listing floor shape.orderly old new here change _ site order
+              still_unread store listing flor shape.orderly old new here change _ site order
                 dead.later;
           around = elim dead.around [
             | inl (within, _) ↦ absurd (none-ne-some within.0 (sym outside ∙ within.1))
             | inr (_, each) ↦ inr (λ p. omega (p.2, order),
-                unread_further store listing floor count shape old new here before change site each)
+                unread_further store listing flor count shape old new here before change site each)
           ];
         }
 
-  pub enters_inner_loop : (leads : ℕ → Option ℕ) (first : ℕ)
-      → op here ≡ Op.end_loop
-      → old.loop ≡ some first
+  pub enters_inner_lop : (leads : ℕ → Option ℕ) (first : ℕ)
+      → op here ≡ Op.end_lop
+      → old.lop ≡ some first
       → Sets old.leads leads (c here) (some (c here))
       → Marking store listing
           (record old { leads = leads; next = some (c here); is_needed = true })
           count here
-  enters_inner_loop leads first is within set =
+  enters_inner_lop leads first is within set =
       let new : State = record old { leads = leads; next = some (c here); is_needed = true } in
       let change = repeating new is set (refl, refl, refl) (refl, refl) in
       let ((kind, closed, begun, lasts), outermost) =
-        subst (IsOutermost store listing old (suc here)) within before.loops in
+        subst (IsOutermost store listing old (suc here)) within before.lops in
       let early : first < here = grind_qf only (begun, is_no_end first kind) in
-      passes_end_loop new is set (refl, refl, refl) (refl, refl)
+      passes_end_lop new is set (refl, refl, refl) (refl, refl)
         (subst (IsOutermost store listing new here) (sym within) ((kind, closed, early,
             omega lasts),
           λ start end it. elim (compare_numbers end here) [
@@ -415,29 +415,29 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
                 ]
             | no other ↦
                 outermost start end
-                  (open_after store listing floor count shape Op.loop here start end other it)
+                  (open_after store listing flor count shape Op.lop here start end other it)
           ]))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)
     where
-      is_no_end : (it : ℕ) → op it ≡ Op.loop → ¬ (it ≡ here)
+      is_no_end : (it : ℕ) → op it ≡ Op.lop → ¬ (it ≡ here)
       is_no_end _ kind same = cc only (is, sym (ap op same) ∙ kind)
 
-  pub repeats_loop : (read : ℕ → Bool)
+  pub repeats_lop : (read : ℕ → Bol)
       → ((number : ℕ) → old.read number ≡ true → read number ≡ true)
-      → old.loop ≡ some here
+      → old.lop ≡ some here
       → Marking store listing
-          (record old { read = read; is_needed = true; loop = none })
+          (record old { read = read; is_needed = true; lop = none })
           count
-          (suc old.loop_end)
-  repeats_loop read more is_first =
-      let new : State = record old { read = read; is_needed = true; loop = none } in
-      let last = old.loop_end in
+          (suc old.lop_end)
+  repeats_lop read more is_first =
+      let new : State = record old { read = read; is_needed = true; lop = none } in
+      let last = old.lop_end in
       let ((kind, closed, _, lasts), outermost) =
-        subst (IsOutermost store listing old (suc here)) is_first before.loops in
+        subst (IsOutermost store listing old (suc here)) is_first before.lops in
       let change =
-        same_leads store listing floor count shape old new last (λ _ _. refl) (λ _ p _. p)
+        same_leads store listing flor count shape old new last (λ _ _. refl) (λ _ p _. p)
           more λ _ _. refl in
-      let never : (start end : ℕ) → ¬ (IsOpen store listing Op.loop (suc last) start end) =
+      let never : (start end : ℕ) → ¬ (IsOpen store listing Op.lop (suc last) start end) =
         λ start end (is, other, begun, reaches).
           by_cases (ltb here start)
             (λ p. elim (compare_numbers start last) [
@@ -455,10 +455,10 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
         nexts = before.nexts;
         is_inside = end_is_real here last closed;
         always =
-            always_same store listing floor count shape old new (λ _. refl) more before.always;
+            always_same store listing flor count shape old new (λ _. refl) more before.always;
         last = before.last;
         settled = λ site p inside.
-            still_holds store listing floor shape.orderly old new last change before.nexts
+            still_holds store listing flor shape.orderly old new last change before.nexts
               before.nexts (λ _ _. refl) site p (op site) refl
               (before.settled site (omega (p, lasts)) inside);
         current = inr (last, refl, (end_kinds shape.nested here last closed).0 kind, refl);
@@ -468,7 +468,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
             (small, storage,
               elim why [ inl q ↦ inl q | inr q ↦ inr (q.0, λ r. q.1 (omega (r, lasts))) ]);
         clean = λ _ _ _ clean. absurd (true≢false clean.0);
-        loops = never;
+        lops = never;
         sets = λ site p is unused.
             let dead = before.sets site (omega (p, lasts)) is unused in
             record {
@@ -477,12 +477,12 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
                 | inl (within, _) ↦ absurd (omega (within.2, p))
                 | inr (_, each) ↦ inr (λ q. none-ne-some q.0 q.1,
                     λ start end it.
-                      let (is_loop, ended, _, reaches) = it in
+                      let (is_lop, ended, _, reaches) = it in
                       (by_cases (ltb last start) (λ q. grind_qf only q)
                           λ q.
                             absurd (
                               never start end
-                                (is_loop, ended, grind_qf only q, omega (p, reaches))),
+                                (is_lop, ended, grind_qf only q, omega (p, reaches))),
                         (each start end it).1))
               ];
             };
@@ -496,7 +496,7 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       → Holds store listing old before.nexts end kind
       → (target : ℕ) × (old.leads (c end) ≡ some target)
   leads_somewhere _ Op.end_block _ _ (target, _, leads, _) = (target, leads)
-  leads_somewhere _ Op.end_loop _ _ (_, leads) = (_, leads)
+  leads_somewhere _ Op.end_lop _ _ (_, leads) = (_, leads)
   leads_somewhere _ Op.case never _ _ = absurd (false≢true never)
   leads_somewhere _ Op.end_storage _ never _ = absurd (false≢true never)
   leads_somewhere _ Op.end_switch _ never _ = absurd (false≢true never)
@@ -528,28 +528,28 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
           reaches = omega (spans.reaches, late);
         })
 
-  mod _ (new : State) (middle : ℕ → Bool) (mark : Bool) (is : op here ≡ Op.exit)
+  mod _ (new : State) (middle : ℕ → Bol) (mark : Bol) (is : op here ≡ Op.exit)
       (set : Sets old.used middle here mark) (needs : Needs listing here middle new.used)
       (same : (new.read ≡ old.read) × (new.leads ≡ old.leads) × (new.lacks_store ≡ old.lacks_store))
       (next : new.next ≡ old.leads (c here)) where
     abbrev exiting : Change listing old new here
     exiting =
-        same_leads store listing floor count shape old new here
-          (marks_later store listing floor count shape old new here middle mark set needs λ _. is)
-          (marks_more store listing floor count shape old new here middle mark set needs λ _. is)
+        same_leads store listing flor count shape old new here
+          (marks_later store listing flor count shape old new here middle mark set needs λ _. is)
+          (marks_more store listing flor count shape old new here middle mark set needs λ _. is)
           (λ number p. (λ i. same.0 i number) ∙ p) λ position _ i. same.1 i position
 
     passes_exit :
         Holds store listing new (with_next before.nexts here new.next) here Op.exit
-        → IsCleared store listing floor count shape old new here before exiting
-        → IsOutermost store listing new here new.loop
-        → AreDead store listing floor count shape old new here before exiting
+        → IsCleared store listing flor count shape old new here before exiting
+        → IsOutermost store listing new here new.lop
+        → AreDead store listing flor count shape old new here before exiting
         → Marking store listing new count here
-    passes_exit holds clean loops dead =
+    passes_exit holds clean lops dead =
         let change = exiting in
         let (target, leads, early, spans) = exit_target is in
-        advance store listing floor count shape old new here before change
-          (always_marked store listing floor count shape old new here middle mark set needs
+        advance store listing flor count shape old new here before change
+          (always_marked store listing flor count shape old new here middle mark set needs
             (λ _. is) change.reads (ap closes is, λ p. cc only (is, p))
             (λ p. absurd (cc only (is, p))) (λ p. absurd (cc only (is, p))) before.always)
           (rw is holds)
@@ -558,9 +558,9 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
           (λ _ _ closed. absurd (false≢true (ap is_final (sym is) ∙ closed.0))) (λ p. same.2 ∙ p,
             λ storage kind p.
               inr ((λ i. same.1 i storage) ∙ p, λ q. absurd (cc only (is, sym (ap op q) ∙ kind))))
-          (λ p. absurd (cc only (is, p))) clean loops dead λ p. absurd (cc only (is, p))
+          (λ p. absurd (cc only (is, p))) clean lops dead λ p. absurd (cc only (is, p))
 
-  pub drops_exit : (used : ℕ → Bool)
+  pub drops_exit : (used : ℕ → Bol)
       → op here ≡ Op.exit
       → old.next ≡ old.leads (c here)
       → Sets old.used used here false
@@ -570,21 +570,21 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       let needs = needs_nothing listing here used in
       let change = exiting new used false is set needs (refl, refl, refl) same in
       let current =
-        so_far store listing floor count shape old new here before change λ p. cc only (is, p) in
+        so_far store listing flor count shape old new here before change λ p. cc only (is, p) in
       passes_exit new used false is set needs (refl, refl, refl) same
         (inr (next_here before.nexts here old.next ∙ same),
           rw set.0
             (sym same ∙ current.0 ∙ sym (next_later before.nexts here old.next (suc here) omega)))
-        (cleared_further store listing floor count shape old new here before change
+        (cleared_further store listing flor count shape old new here before change
           (λ p. cc only (is, p), λ p. cc only (is, p), λ p. cc only (is, p)) (λ p. p) (λ _. refl)
           (λ _ _. inr (rw (is, set.0))) λ _ _ _ near. inl near)
-        (same_loops store listing floor count shape old new here before change
+        (same_lops store listing flor count shape old new here before change
           (λ p. cc only (is, p))
-          (is_no_start store listing floor count shape old here before λ p. cc only (is, p))
+          (is_no_start store listing flor count shape old here before λ p. cc only (is, p))
           (refl, refl))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)
 
-  pub keeps_exit : (middle used : ℕ → Bool) (target : ℕ)
+  pub keeps_exit : (middle used : ℕ → Bol) (target : ℕ)
       → op here ≡ Op.exit
       → old.leads (c here) ≡ some target
       → Sets old.used middle here true
@@ -603,9 +603,9 @@ mod _ (store : Store) (listing : Listing) (floor count : ℕ)
       passes_exit new middle true is set needs (refl, refl, refl) (sym leads)
         (inr (next_here before.nexts here (some target) ∙ sym leads),
           rw (needs.more here set.0) (target, leads, omega (early, same), kind, more.0))
-        (needed_here store listing floor count shape old new here before change refl)
-        (same_loops store listing floor count shape old new here before change
+        (needed_here store listing flor count shape old new here before change refl)
+        (same_lops store listing flor count shape old new here before change
           (λ p. cc only (is, p))
-          (is_no_start store listing floor count shape old here before λ p. cc only (is, p))
+          (is_no_start store listing flor count shape old here before λ p. cc only (is, p))
           (refl, refl))
-        (same_dead store listing floor count shape old new here before change (refl, refl) λ _ p. p)
+        (same_dead store listing flor count shape old new here before change (refl, refl) λ _ p. p)

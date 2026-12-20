@@ -25,18 +25,18 @@ from Rattle.flat_ir.specs.Words use
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_rules.specs.Lemmas.Lockstep use written
 from Rattle.flat_rules.specs.Lemmas.Stepping use
-    ends, gives, jumps, loops, may_wait, passes, sets, waits
+    ends, gives, jumps, lops, may_wait, passes, sets, waits
 from Rattle.flat_rules.specs.Lemmas.Words use no_digit_beyond, settled_as_digits
 from Rattle.wide_run.specs.Run use Junk, Mem, load, perm_of
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use any, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Memory use allowed, can_read
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes
-from native.Bool use eqb, leb, ltb
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes
+from native.Bol use eqb, leb, ltb
 from native.List use get_or, length
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -121,7 +121,7 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
     then none _ = stuck
     then (some it) lasts = lasts it refl
 
-    either : (test : Bool) {first second : Option Move}
+    either : (test : Bol) {first second : Option Move}
         → (test ≡ true → May Then first)
         → (test ≡ false → May Then second)
         → May Then (cond test first second)
@@ -134,7 +134,7 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
       | inr found ↦ may.lasts _ found.0
     ]
 
-    -- It is enough to look at where a load goes on.
+    -- It is enough to lok at where a load goes on.
     by_loading :
         here.kind ≡ Kind.Load
         → ((raw : Word) (later : State)
@@ -199,8 +199,8 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
       by_kind Kind.Nothing same = by_step (rw same (quiet refl))
       by_kind Kind.Constant same = by_step (rw same (quiet refl))
       by_kind Kind.Label same = by_step (rw same (quiet refl))
-      by_kind Kind.Loop same = by_step (rw same (quiet refl))
-      by_kind Kind.EndLoop same = by_step (rw same (quiet refl))
+      by_kind Kind.Lop same = by_step (rw same (quiet refl))
+      by_kind Kind.EndLop same = by_step (rw same (quiet refl))
       by_kind Kind.Unreachable same = by_step (rw same stuck)
       by_kind Kind.Jump same = by_step (rw same jumps)
       by_kind Kind.Branch same = by_step (
@@ -270,10 +270,10 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
           let (bits, held) = came_in (rw (← same) kind) in
           rw (some-injective word _ (sym (rw same at found) ∙ held)))
         λ is_not. clean index word (rw (gave.values, is_not) at found) kind
-  still_clean clean _ (inl (loops _ loop)) _ = λ index word found kind.
+  still_clean clean _ (inl (lops _ lop)) _ = λ index word found kind.
       by_test (ltb index now.position)
-        (λ early. clean index word (rw (loop.values, early) at found) kind)
-        λ late. absurd (cc only (rw (loop.values, late) at found))
+        (λ early. clean index word (rw (lop.values, early) at found) kind)
+        λ late. absurd (cc only (rw (lop.values, late) at found))
 
   pub record IsStored (byte : Byte) : Type 0 where
     pub stores : here.kind ≡ Kind.Store
@@ -414,8 +414,8 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
       by_kind Kind.Nothing same = by_step (rw same (quiet refl))
       by_kind Kind.Constant same = by_step (rw same (quiet refl))
       by_kind Kind.Label same = by_step (rw same (quiet refl))
-      by_kind Kind.Loop same = by_step (rw same (quiet refl))
-      by_kind Kind.EndLoop same = by_step (rw same (quiet refl))
+      by_kind Kind.Lop same = by_step (rw same (quiet refl))
+      by_kind Kind.EndLop same = by_step (rw same (quiet refl))
       by_kind Kind.Unreachable same = by_step (rw same stuck)
       by_kind Kind.Jump same = by_step (rw same jumps)
       by_kind Kind.Branch same = by_step (
@@ -588,8 +588,8 @@ mod _ (program : Program) (placement : Placement) (now : State) (m : Mem)
         by_kind Kind.Nothing same = by_step (rw same (quiet (rw same) refl))
         by_kind Kind.Constant same = by_step (rw same (quiet (rw same) refl))
         by_kind Kind.Label same = by_step (rw same (quiet (rw same) refl))
-        by_kind Kind.Loop same = by_step (rw same (quiet (rw same) refl))
-        by_kind Kind.EndLoop same = by_step (rw same (quiet (rw same) refl))
+        by_kind Kind.Lop same = by_step (rw same (quiet (rw same) refl))
+        by_kind Kind.EndLop same = by_step (rw same (quiet (rw same) refl))
         by_kind Kind.Unreachable same = by_step (rw same stuck)
         by_kind Kind.Jump same =
             by_step

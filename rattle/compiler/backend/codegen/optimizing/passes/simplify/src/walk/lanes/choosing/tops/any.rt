@@ -21,9 +21,9 @@ ghost { from RattleLemmas.Tests use Passes as T };
 use crate::values::known;
 use crate::walk::arith;
 use crate::walk::lanes::Line;
-use crate::walk::lanes::choosing::masks::{AND, AND_NOT, defined};
-use crate::walk::lanes::choosing::tops;
-use crate::walk::lanes::choosing::tops::{fresh, is_mask};
+use crate::walk::lanes::chosing::masks::{AND, AND_NOT, defined};
+use crate::walk::lanes::chosing::tops;
+use crate::walk::lanes::chosing::tops::{fresh, is_mask};
 use crate::walk::lanes::widths::totals::moved_from;
 use crate::walk::state::{Dest, Walk};
 use machine::Width;
@@ -48,7 +48,7 @@ const XOR: LaneOp = LaneOp::Each { op: BinOp::Xor };
 struct Masks {
     low: Operand,
     high: Operand,
-    holds: bool,
+    holds: bol,
 }
 
 fn flip(m: Masks) -> Masks
@@ -62,7 +62,7 @@ fn flip(m: Masks) -> Masks
 }
 
 /// The line that joins two masks of flags that read them this way.
-fn join_of(holds: bool) -> LaneOp
+fn join_of(holds: bol) -> LaneOp
     ensures { result ≡ join_op holds }
 {
     if holds { OR } else { AND }
@@ -94,7 +94,7 @@ fn either(w: &mut Walk, width: Width, x: Masks, y: Masks) -> Option<Masks>
 }
 
 /// Whether the word is known to hold 1 in each lane.
-fn is_units(w: &Walk, a: Operand, width: Width) -> bool
+fn is_units(w: &Walk, a: Operand, width: Width) -> bol
     requires { WalkOk w.now × Live (out_of w.now) a }
     ensures { T result → UnitsIn w.now a width }
 {
@@ -103,7 +103,7 @@ fn is_units(w: &Walk, a: Operand, width: Width) -> bool
 }
 
 /// Whether a line with units on the right leaves 1 where its left word is set, if it makes flags.
-fn reading(op: LaneOp) -> Option<bool>
+fn reading(op: LaneOp) -> Option<bol>
     ensures { Reading op result }
 {
     if lanes::same(op, AND) {
@@ -301,7 +301,7 @@ fn masks_of_word(w: &mut Walk, width: Width, word: Operand) -> Option<Masks>
 }
 
 /// What the top bits of masks hold where no flag is 1.
-pub fn none_of(width: Width, holds: bool) -> u64
+pub fn none_of(width: Width, holds: bol) -> u64
     ensures { NoneIs width holds result }
 {
     if holds {

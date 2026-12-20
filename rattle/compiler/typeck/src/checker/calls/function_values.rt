@@ -122,7 +122,7 @@ impl Checker<'_> {
         Some(pointer)
     }
 
-    fn is_expanded(&self, id: ItemId) -> bool {
+    fn is_expanded(&self, id: ItemId) -> bol {
         let is_enum = self.cx.lang(LangItem::IsEnum);
         matches!(self.cx.items().find(id), Some(item) if reads_variant(item, is_enum))
     }
@@ -190,7 +190,7 @@ impl Checker<'_> {
 
     /// Whether this names a function that a closure can call as it is.
     #[inline]
-    pub(crate) fn can_forward_to(&self, name: Expr) -> bool
+    pub(crate) fn can_forward_to(&self, name: Expr) -> bol
         requires { HasExpr self.now.cx name }
     {
         let ExprKind::Function(id, _) = self.cx.kind(name) else {
@@ -210,7 +210,7 @@ impl Checker<'_> {
         self.closure_calling(name, Callee::Item(id, instance), self.cx.ty(name), true)
     }
 
-    fn takes_in_place(&self, signature: Ty) -> bool
+    fn takes_in_place(&self, signature: Ty) -> bol
         requires { HasTy self.now.cx signature }
     {
         for &ty in self.cx.children(signature) {
@@ -263,7 +263,7 @@ impl Checker<'_> {
         name: Expr,
         function: Callee,
         signature: Ty,
-        is_name: bool,
+        is_name: bol,
     ) -> Expr
         requires {
             HasExpr self.old.cx name × HasCallee self.old.cx function × HasTy self.old.cx signature
@@ -386,7 +386,7 @@ impl Checker<'_> {
     }
 
     /// Whether a type is a pointer to a `dyn` with a `for<..>`, behind any number of references.
-    pub(crate) fn leads_to_binder(&self, ty: Ty) -> bool
+    pub(crate) fn leads_to_binder(&self, ty: Ty) -> bol
         requires { HasTy self.now.cx ty }
     {
         let mut pointer = ty;
@@ -405,7 +405,7 @@ impl Checker<'_> {
     }
 
     /// Whether the first's `dyn` can only be called or dropped, and has all of the second's bounds.
-    pub(crate) fn is_same_closure(&mut self, first: Ty, second: Ty) -> bool
+    pub(crate) fn is_same_closure(&mut self, first: Ty, second: Ty) -> bol
         requires { HasTy self.old.cx first × HasTy self.old.cx second }
         ensures { Grows self.old.cx self.new.cx }
     {
@@ -416,7 +416,7 @@ impl Checker<'_> {
             && (self.cx.may_unify(object, other) || self.narrowed(object, other).is_some())
     }
 
-    fn lists_only_calls(&self, object: Ty) -> bool
+    fn lists_only_calls(&self, object: Ty) -> bol
         requires { HasTy self.now.cx object }
     {
         for &bound in self.cx.children(object) {
@@ -502,7 +502,7 @@ impl Checker<'_> {
         pointer
     }
 
-    fn has_bound_lifetime(&self, types: &[Ty]) -> bool
+    fn has_bound_lifetime(&self, types: &[Ty]) -> bol
         requires { HasTys self.now.cx types.now }
     {
         self.cx.any_part(types, |part| {
@@ -512,7 +512,7 @@ impl Checker<'_> {
     }
 
     /// Whether the closure whose body has just been checked captures nothing, where that matters.
-    pub(crate) fn becomes_pointer(&self, is_kept_as_dyn: bool, names: usize, span: Span) -> bool {
+    pub(crate) fn becomes_pointer(&self, is_kept_as_dyn: bol, names: usize, span: Span) -> bol {
         is_kept_as_dyn && (names == 0 || self.outer_variable_in(span).is_none())
     }
 
@@ -614,7 +614,7 @@ impl Checker<'_> {
         signature: Ty,
         parameters: Run,
         body: Expr,
-        is_name: bool,
+        is_name: bol,
     ) -> Expr
         requires {
             HasTy self.old.cx signature
@@ -633,7 +633,7 @@ impl Checker<'_> {
     }
 }
 
-fn is_of_closures(lang: Option<LangItem>) -> bool {
+fn is_of_closures(lang: Option<LangItem>) -> bol {
     use LangItem::{Drop, Fn, FnMut, FnOnce, Send, Sync, Unconditional};
     matches!(
         lang,

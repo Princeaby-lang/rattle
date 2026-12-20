@@ -24,7 +24,7 @@ ghost {
 ghost { from Rattle.stack.specs.Machine use lifted };
 ghost { from Rattle.walk_rules.specs.Lemmas.Tests use tests, unsigned };
 ghost { from RattleLemmas.Tests use Passes as T };
-ghost { from RattleLemmas.Widths use of_bool as bool_byte };
+ghost { from RattleLemmas.Widths use of_bol as bol_byte };
 ghost { from RattleLemmas.Words use truncate as cut };
 
 use crate::values::eval;
@@ -48,14 +48,14 @@ pub enum Way {
     Unknown,
 }
 
-pub fn is_equality(cond: Cond) -> bool
+pub fn is_equality(cond: Cond) -> bol
     ensures { T result → IsEquality cond }
 {
     cond == Cond::Eq || cond == Cond::Ne
 }
 
 /// Whether the condition reads words with this order.
-fn suits(cond: Cond, signed: bool) -> bool
+fn suits(cond: Cond, signed: bol) -> bol
     ensures { T result → Suits signed cond }
 {
     match cond {
@@ -67,7 +67,7 @@ fn suits(cond: Cond, signed: bool) -> bool
 
 /// The condition that holds where the first word is less, equal or greater, as asked. There is
 /// none for all three, or for none of them.
-fn cond_of(less: bool, equal: bool, greater: bool, signed: bool) -> Option<Cond>
+fn cond_of(less: bol, equal: bol, greater: bol, signed: bol) -> Option<Cond>
     ensures { Named less equal greater signed result }
 {
     match (less, equal, greater) {
@@ -81,7 +81,7 @@ fn cond_of(less: bool, equal: bool, greater: bool, signed: bool) -> Option<Cond>
     }
 }
 
-fn both_hold(a: Cond, b: Cond, x: u64, y: u64) -> bool
+fn both_hold(a: Cond, b: Cond, x: u64, y: u64) -> bol
     ensures { result ≡ (tests a Width.W8 x y && tests b Width.W8 x y) }
 {
     eval::compare(a, Width::W8, x, y) & eval::compare(b, Width::W8, x, y)
@@ -108,7 +108,7 @@ fn both_conds(a: Cond, b: Cond, w: Width, lhs: Operand, rhs: Operand) -> Way
 
 /// Whether the condition holds only where neither side is negative: it asks for no less than a
 /// number that is not.
-fn rules_out_sign(cond: Cond, w: Width, rhs: Operand) -> bool
+fn rules_out_sign(cond: Cond, w: Width, rhs: Operand) -> bol
     ensures { T result → RulesOutSign cond w rhs }
 {
     let Operand::Imm { bits } = rhs else {
@@ -222,7 +222,7 @@ pub fn chosen(holds: Way, yes: Way, no: Way) -> Way
 fn flag_is(test: Test, n: u64) -> Way
     ensures {
         Sides (Way.When test ∷ []) result
-        × ((ρ : Regs) → WayAt result ρ (eqb (bool_byte (test_of ρ test)) n))
+        × ((ρ : Regs) → WayAt result ρ (eqb (bol_byte (test_of ρ test)) n))
     }
 {
     if n == 1 {
@@ -260,12 +260,12 @@ pub struct Selected {
     pub no: Operand,
 }
 
-/// How many selects are looked through, one behind another.
+/// How many selects are loked through, one behind another.
 const MAX_DEPTH: usize = 4;
 
 const ROOM: usize = MAX_DEPTH + 1;
 
-/// What the low `w` bits of a word are to be, and how many selects may be looked through.
+/// What the low `w` bits of a word are to be, and how many selects may be loked through.
 #[derive(Clone, Copy)]
 pub struct Number {
     w: Width,

@@ -20,10 +20,10 @@ from Rattle.flat_rules.specs.Lemmas.Rebuilding.Turning use
 from Rattle.flat_rules.specs.Lemmas.Sound use given_value, same_value
 from Rattle.flat_rules.specs.Rebuilt use anew, copies_third
 from Rattle.flat_stages.specs.Building use IsSound, falls_through, stays, steps as slides_on
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use false, true, ◌||◌
+from std.Bol use false, true, ◌||◌
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none, some
@@ -93,11 +93,11 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
   none_arrived _ _ gone _ _ never = absurd (cc only (rw gone at never))
 
   pub nothing_new : (later ready : State)
-      → ¬ (here.kind ≡ Kind.Loop)
+      → ¬ (here.kind ≡ Kind.Lop)
       → (later.values ≡ s.values) × (ready.values ≡ t.values) × (ready.base ≡ t.base)
       → HasValues it later ready
-  nothing_new later ready no_loop (own, other, base) =
-      values_stay it later ready turn.fell no_loop (λ _ _. rw own refl) (λ _ _. rw other refl, base)
+  nothing_new later ready no_lop (own, other, base) =
+      values_stay it later ready turn.fell no_lop (λ _ _. rw own refl) (λ _ _. rw other refl, base)
         λ found stays is_found.
           let (more, sides) =
             turn.fell.is_alike.values s.position found stays (rw own at is_found) in
@@ -143,13 +143,13 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
     pub same_op : op_at it.whole t.position ≡ copy
     same_op = op_found it.whole t.position copy is_here
 
-    pub may_too : is_empty t.outgoing || takes_outgoing copy ≡ true
-    may_too =
+    pub may_to : is_empty t.outgoing || takes_outgoing copy ≡ true
+    may_to =
         grind_qf only
           (turn.may, copied.is_like.0, both_empty s.outgoing t.outgoing turn.fell.is_alike.outgoing)
 
     pub is_move : new_move it t ≡ or_halts (step it.whole it.placement t it.symbol copy)
-    is_move = moves_by it t copy is_here also_running may_too
+    is_move = moves_by it t copy is_here also_running may_to
 
     pub further : (later : State)
         → later.position ≡ suc t.position
@@ -213,7 +213,7 @@ mod _ {it : Case} {rank : ℕ} {s t : State} (turn : Turn it rank s t) where
         let at : it.plan.value s.position ≡ t.position =
           copied.result gives ∙ sym turn.fell.is_placed.0 in
         let late : eqb s.position 0 ≡ false = grind_qf only (is_later other) in
-        values_stay it later ready turn.fell (λ loop. cc only (rw loop at gives))
+        values_stay it later ready turn.fell (λ lop. cc only (rw lop at gives))
           (λ index differs.
             let apart : eqb index s.position ≡ false = grind_qf only differs in
             rw (own, apart) refl)

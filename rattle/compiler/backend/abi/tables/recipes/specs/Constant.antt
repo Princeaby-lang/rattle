@@ -25,9 +25,9 @@ from RattleLanguage.Types use Declarations, instance_of, no_args
 from RattleTables.Metadata use HasLayout, IsWidth, digit_of, extended, first_field
 from RattleTables.Table use slot_at
 from RattleUsable.Conditions use is_valid_repr
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_or, length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -94,12 +94,12 @@ pub record AreOffsets (variants : List (List mir-Ty)) (own : Shape) (count : ℕ
 
 -- ## Tags
 
-abbrev pub IsCut : (size word : ℕ) (extends is_signed : Bool) → Option ℕ → Type 0
+abbrev pub IsCut : (size word : ℕ) (extends is_signed : Bol) → Option ℕ → Type 0
 IsCut _ _ _ _ none = Unit
 IsCut size word extends is_signed (some tag) =
     (low_part word size ≡ tag) × (extends ≡ true → extended is_signed size tag ≡ word)
 
-abbrev pub in_run : Run → (variant : ℕ) → Bool
+abbrev pub in_run : Run → (variant : ℕ) → Bol
 in_run run variant =
     leb run.lowest variant && ltb variant (run.lowest + run.count) && not (eqb variant run.other)
 
@@ -127,7 +127,7 @@ mod _ (own : Shape) where
       × (is_some (to_maybe own.untagged) ≡ true → or_zero (to_maybe own.untagged) ≡ run.other)
 
   mod _ (size : ℕ) where
-    pub record AllCut (words : List ℕ) (extends is_signed : Bool) (count : ℕ) : Type 0 where
+    pub record AllCut (words : List ℕ) (extends is_signed : Bol) (count : ℕ) : Type 0 where
       pub each : (variant : ℕ)
           → variant < count
           → IsCut size (get_or words variant variant) extends is_signed (tag_of own variant)
@@ -178,7 +178,7 @@ pub record AreNicheWords (gap : Niche) (tag : Range) (it : NicheWords) : Type 0 
   pub start : it.start ≡ low_part (gap.numbers.start % 2 ^ 64) gap.bytes.size
   pub count : it.count ≡ gap.numbers.size
 
-abbrev pub flags_with : (is_inhabited : Bool) → Tags → ℕ
+abbrev pub flags_with : (is_inhabited : Bol) → Tags → ℕ
 flags_with is_inhabited tags =
     cond (not is_inhabited) 1 0
     + 4 * cond tags.is_enum 1 0

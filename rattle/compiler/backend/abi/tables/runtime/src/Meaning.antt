@@ -11,7 +11,7 @@ from RattleTableRuntime.Language use
     Comparison, Direction, Expression, Limit, Name, Statement, Variable, assign, at_most,
     atomic_exchange, atomic_read, attempt, below, built_in, cache_size, cache_start, compare,
     configured, count_to, entry, equal, fixed, if_else, invoke, literal, masked, maximum, minus,
-    mixed, no_room, no_value, operation, overflow, past, plus, quotient, remainder, return, scratch,
+    mixed, no_rom, no_value, operation, overflow, past, plus, quotient, remainder, return, scratch,
     set_scratch, skip, slots, target, times, type_depth, unequal, variable, words, ◌⨾◌
 from RattleTableRuntime.Protocol use Grows, IsCache, mix, word_of
 from RattleTableRuntime.Scratch use function_frame, item_frame, scratch_words
@@ -20,8 +20,8 @@ from RattleTables.Executable use Executable
 from RattleTables.Stored use Tables
 from RattleTables.Table use slot_at, word_at
 from RattleTables.View use Extends
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -34,9 +34,9 @@ pub record Caller : Type 1 where
   pub word : (address : ℕ) → Option ℕ  -- those that the caller lets it read
   pub scratch_address : ℕ
   pub scratch_fits : scratch_address < 2 ^ 47
-  pub is_trying : Bool  -- within an `attempt`
+  pub is_trying : Bol  -- within an `attempt`
   pub MayAbort : Type 0
-  pub MayRunOut : Type 0  -- MIR is reserving room for a table
+  pub MayRunOut : Type 0  -- MIR is reserving rom for a table
 
 abbrev pub limits_of : Executable → CompilationConfig
 limits_of executable = executable.program.declarations.limits
@@ -118,7 +118,7 @@ mod _ (counter : Variable) (Limit : (ℕ → Type 0) → Assertion) (Body : Asse
               now memory)
         now memory
 
-  pub record Loops (variables : Variables) (memory : Memory) : Type 0 where
+  pub record Lops (variables : Variables) (memory : Memory) : Type 0 where
     pub count : ℕ
     pub repeats : Repeats count 0 variables memory
 
@@ -140,7 +140,7 @@ mod _ (caller : Caller) where
       (IsWordOf caller.executable.shortcut_words address ⊎ IsWordOf caller.executable.cache address)
       × (address % 8 ≡ 0)
 
-  -- The proof may name a table as it reads.
+  -- The prof may name a table as it reads.
   pub record Reads (memory : Memory) (address : ℕ) (Then : Postcondition) : Type 0 where
     pub is_inside : IsCacheWord address
     pub goes_on : (tables : Tables)
@@ -215,9 +215,9 @@ mod _ (caller : Caller) where
   }
 
   -- `Try may_fail` is a call that reaches `no_value` only if `may_fail` is true.
-  pub record Attempts (Try : Bool → Name → List ℕ → Memory → Postcondition → Type 0) (name : Name)
+  pub record Attempts (Try : Bol → Name → List ℕ → Memory → Postcondition → Type 0) (name : Name)
       (arguments : List ℕ) (memory : Memory) (Return : Postcondition) : Type 0 where
-    pub may_fail : Bool
+    pub may_fail : Bol
     pub is_cache : IsCache caller.is_linked memory.tables
     pub runs : Try may_fail name arguments memory Return
     pub recovers :
@@ -230,7 +230,7 @@ mod _ (caller : Caller) where
         → Return 0 after
 
   mod _ (Call : Name → List ℕ → Memory → Postcondition → Type 0)
-      (Try : Bool → Name → List ℕ → Memory → Postcondition → Type 0) (Return : Postcondition) where
+      (Try : Bol → Name → List ℕ → Memory → Postcondition → Type 0) (Return : Postcondition) where
     abbrev pub Runs : Statement → (Next : Assertion) → Assertion
     Runs skip Next now memory = Next now memory
     Runs (first ⨾ rest) Next now memory = Runs first (Runs rest Next) now memory
@@ -251,7 +251,7 @@ mod _ (caller : Caller) where
           (Holds comparison a b → Runs on_true Next now memory)
           × (Fails comparison a b → Runs on_false Next now memory)
     Runs (count_to counter limit body) Next now memory =
-        Loops counter (λ Then later after. Gives later after limit Then) (Runs body) Next now memory
+        Lops counter (λ Then later after. Gives later after limit Then) (Runs body) Next now memory
     Runs (invoke to name arguments) Next now memory =
         GiveAll now memory arguments
           λ values. Call name values memory λ n. Next (with_value to n now)
@@ -260,4 +260,4 @@ mod _ (caller : Caller) where
           λ values. Attempts Try name values memory λ n. Next (with_value to n now)
     Runs (return value) _ now memory = Gives now memory value λ n. Return n memory
     Runs no_value _ _ _ = caller.MayAbort
-    Runs no_room _ _ _ = caller.MayRunOut
+    Runs no_rom _ _ _ = caller.MayRunOut

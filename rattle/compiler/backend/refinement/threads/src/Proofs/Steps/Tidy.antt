@@ -11,38 +11,38 @@ from RattleThreads.Kernel use Service, kernel_reads, kernel_writes, waits
 from RattleThreads.Machine use
     Phase, Process, Task, abandoned, absent, asleep, entered, in_kernel, is_new, sleeps_at,
     withdrawn, woken_up
-from RattleThreads.Proofs.Foresight use KeepsProphecy, phase_of
-from RattleThreads.Proofs.Steps.Veil use Spoiled
+from RattleThreads.Profs.Foresight use KeepsProphecy, phase_of
+from RattleThreads.Profs.Steps.Veil use Spoiled
 from RattleThreads.Runs use
     is_answered, is_being_filled, is_leaving, is_pinned, is_unmapping, is_waiting_on, service_of
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
 
-abbrev pub tidy_phase : Phase → (will_retry : Bool) → Phase
+abbrev pub tidy_phase : Phase → (will_retry : Bol) → Phase
 tidy_phase (asleep true) will_retry = cond will_retry entered (asleep true)
 tidy_phase (asleep false) _ = asleep true
 tidy_phase phase _ = phase
 
-abbrev pub is_abandoned : Phase → Bool
+abbrev pub is_abandoned : Phase → Bol
 is_abandoned abandoned = true
 is_abandoned withdrawn = true
 is_abandoned _ = false
 
 mod _ {processor : Processor} where
-  abbrev pub tidy_task : Task processor → (will_retry : Bool) → Task processor
+  abbrev pub tidy_task : Task processor → (will_retry : Bol) → Task processor
   tidy_task (in_kernel registers service phase) will_retry =
       in_kernel registers service (tidy_phase phase will_retry)
   tidy_task task _ = task
 
   abbrev pub tidied :
-      Process processor → (will_retry : ThreadId → Bool) → Buffered → Process processor
+      Process processor → (will_retry : ThreadId → Bol) → Buffered → Process processor
   tidied now will_retry clean = record now {
     tasks = λ id. tidy_task (now.tasks id) (will_retry id);
     memory = clean;
   }
 
-  pub stays_tidy : (task : Task processor) (old new : Bool)
+  pub stays_tidy : (task : Task processor) (old new : Bol)
       → KeepsProphecy (phase_of task) (phase_of task) old new
       → tidy_task task old ≡ tidy_task task new
   stays_tidy (in_kernel registers service (asleep true)) _ _ same =
@@ -50,7 +50,7 @@ mod _ {processor : Processor} where
   stays_tidy _ _ _ _ = refl
 
   -- A sleeper that is woken wasn't going to retry.
-  pub woken_is_tidy : (address : ℕ) (task : Task processor) (old new : Bool)
+  pub woken_is_tidy : (address : ℕ) (task : Task processor) (old new : Bol)
       → sleeps_at address task ≡ true
       → KeepsProphecy (phase_of task) (phase_of (woken_up task)) old new
       → (sleeps_at address (tidy_task task old) ≡ true)
@@ -67,14 +67,14 @@ mod _ {processor : Processor} where
   woken_is_tidy _ (in_kernel _ (waits _ _ _) (asleep false)) _ _ is_here _ = (is_here, refl)
   woken_is_tidy _ _ _ _ is_here _ = absurd (false≢true is_here)
 
-  pub tidy_is_awake : (address : ℕ) (task : Task processor) (will_retry : Bool)
+  pub tidy_is_awake : (address : ℕ) (task : Task processor) (will_retry : Bol)
       → sleeps_at address task ≡ false
       → sleeps_at address (tidy_task task will_retry) ≡ false
   tidy_is_awake _ (in_kernel _ (waits _ _ _) (asleep true)) true _ = refl
   tidy_is_awake _ _ _ elsewhere = elsewhere
 
   -- The kernel may leave junk in this byte.
-  abbrev pub may_spoil : Task processor → (address : ℕ) → Bool
+  abbrev pub may_spoil : Task processor → (address : ℕ) → Bol
   may_spoil (in_kernel _ service phase) address =
       is_abandoned phase && kernel_writes service address
   may_spoil _ _ = false
@@ -85,35 +85,35 @@ mod _ {processor : Processor} where
   sleeper_spoils_nothing _ (in_kernel _ (waits _ _ _) (asleep _)) _ = refl
   sleeper_spoils_nothing _ _ is_here = absurd (false≢true is_here)
 
-  pub same_answered : (task : Task processor) (will_retry : Bool)
+  pub same_answered : (task : Task processor) (will_retry : Bol)
       → (is_answered (tidy_task task will_retry) ≡ is_answered task)
         × (service_of (tidy_task task will_retry) ≡ service_of task)
   same_answered (in_kernel _ _ (asleep true)) true = (refl, refl)
   same_answered _ _ = (refl, refl)
 
   pub same_new :
-      (task : Task processor) (will_retry : Bool) → is_new (tidy_task task will_retry) ≡ is_new task
+      (task : Task processor) (will_retry : Bol) → is_new (tidy_task task will_retry) ≡ is_new task
   same_new (in_kernel _ _ (asleep true)) true = refl
   same_new _ _ = refl
 
-  pub was_absent : (task : Task processor) (will_retry : Bool)
+  pub was_absent : (task : Task processor) (will_retry : Bol)
       → tidy_task task will_retry ≡ absent
       → task ≡ absent
   was_absent (in_kernel _ _ _) _ never = absurd (cc only never)
   was_absent _ _ same = same
 
-  mod _ (task : Task processor) (will_retry : Bool) (address : ℕ) where
+  mod _ (task : Task processor) (will_retry : Bol) (address : ℕ) where
     pub same_pinned : is_pinned (tidy_task task will_retry) address ≡ is_pinned task address
     same_pinned =
         ap₂
-          (λ (over : Bool) (service : Service).
+          (λ (over : Bol) (service : Service).
             not over && (kernel_reads service address || kernel_writes service address))
           (same_answered task will_retry).0 (same_answered task will_retry).1
 
     pub same_filled_bytes :
         is_being_filled (tidy_task task will_retry) address ≡ is_being_filled task address
     same_filled_bytes =
-        ap₂ (λ (over : Bool) (service : Service). not over && kernel_writes service address)
+        ap₂ (λ (over : Bol) (service : Service). not over && kernel_writes service address)
           (same_answered task will_retry).0 (same_answered task will_retry).1
 
   pub spoiler_fills : (task : Task processor) (address : ℕ)
@@ -123,7 +123,7 @@ mod _ {processor : Processor} where
   spoiler_fills (in_kernel _ _ withdrawn) _ does = (does, grind_qf only does)
   spoiler_fills _ _ does = absurd (false≢true does)
 
-  pub tidy_or_idle : (task : Task processor) (will_retry : Bool)
+  pub tidy_or_idle : (task : Task processor) (will_retry : Bol)
       → (tidy_task task will_retry ≡ task)
         ⊎ ((is_waiting_on task ≡ λ _. false)
             × (is_unmapping task ≡ λ _. false)

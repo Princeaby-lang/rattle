@@ -12,7 +12,7 @@ usage: rattle STEP --crate-name NAME --output FILE [OPTION]... INPUT...
 
 steps:
   build NAME=ROOT[,DEPENDENCY]...
-                          compile these crates and link them, with no proofs; for a crate that is
+                          compile these crates and link them, with no profs; for a crate that is
                           already built, ROOT is the .rti beside its other files
   interface ROOT          write what other crates are checked against
   codegen-interface ROOT  write the layouts that other crates' code needs
@@ -26,8 +26,8 @@ steps:
   interpret MIR...        interpret the crate's main, print its output and write how it ended
   expand ROOT             write what the crate's macros write outside its bodies, for a reader
   logic                   check the logic into a folder, for the steps below
-  contracts ROOT          check the crate's specs/, and write what other crates' proofs rely on
-  theorem ROOT            check the crate's proofs/ and any --spec, and write its theorem
+  contracts ROOT          check the crate's specs/, and write what other crates' profs rely on
+  theorem ROOT            check the crate's profs/ and any --spec, and write its theorem
   typing THEOREM          type check a theorem's MIR and check how its statics start; a library isn't
                           proved without this, though a verdict does it if it is missing
   verdict THEOREM...      link the theorems, with dependencies first, and compile their MIR
@@ -58,21 +58,21 @@ options:
   --image FILE              what the system's linker made of the imports, foreign code and libc
   --axiom PATH              let a verdict with an --image take the contracts of the foreign
                             functions in a crate or MODULE::*, or of this one, as axioms
-  --axiom MODULE.NAME       let proofs use Prim.Axiom.lem, Prim.Axiom.ac or an axiom of a --logic;
-                            each step that reads those proofs needs it too, and a verdict lists it
+  --axiom MODULE.NAME       let profs use Prim.Axiom.lem, Prim.Axiom.ac or an axiom of a --logic;
+                            each step that reads those profs needs it to, and a verdict lists it
   --logic NAME=FOLDER       a library of the logic, after those that it imports
   --logic-hashes FILE       the list of those libraries with their hashes
-  --untracked               don't record what a proof is made from, as the build keeps it current;
+  --untracked               don't record what a prof is made from, as the build keeps it current;
                             otherwise each step that reads it needs its crate's --feature,
-                            --no-debug-assertions, --edition and --env too
-  --sliced                  let a verdict take only what it reaches; the crates below need it too.
+                            --no-debug-assertions, --edition and --env to
+  --sliced                  let a verdict take only what it reaches; the crates below need it to.
                             The typing step then writes only that it passed
   --mir                     make a verdict write the MIR that it verified, in place of an executable;
                             `verified compile` reads that file
   --checked-logic FOLDER    the output of the logic step
   --contracts FILE          the contracts of a crate below; given its own, a theorem reuses them
-  --antt NAME=FILE          a file of specs/ or proofs/, like Lib.antt=specs/Lib.antt;
-                            proofs/Impls.antt goes with the specs, as ../proofs/Impls.antt
+  --antt NAME=FILE          a file of specs/ or profs/, like Lib.antt=specs/Lib.antt;
+                            profs/Impls.antt goes with the specs, as ../profs/Impls.antt
   --spec NAME=FILE          a file of specs/, for a theorem that isn't given its own contracts
   --only PREFIX             prove only the functions so named, and those that they use
   --trial                   report what is unproved, and write no theorem; the full step can still
@@ -95,7 +95,7 @@ code, inlines small functions and allocates registers, and compiles quickly:
   --profile FILE   with -O3, what ran when the program was last measured
   --whole-program  with -O3, optimize all the crates as one; object then takes every crate's bodies
   --no-fallback    with -O3, or for a verdict, fail if the first try fails, and don't try with less
-  --baseline       use only the baseline generator, for bootstrapping and testing the compiler;
+  --baseline       use only the baseline generator, for botstrapping and testing the compiler;
                    object then takes the crate's ROOT
 
 the limit, which has to be the same in every step for one program:
@@ -121,7 +121,7 @@ same in every step for one crate:
                                     their own (default: 8)
   --max-nested-screenings COUNT     how deeply telling impls apart by their bounds may nest
                                     (default: 2)
-  --max-guarded-alternatives COUNT  ways to choose among the |s of a pattern with a guard
+  --max-guarded-alternatives COUNT  ways to chose among the |s of a pattern with a guard
                                     (default: 256)
   --max-foreign-types COUNT         types in a C function's signature and fields (default: 65536)
   --max-copied-static-bytes BYTES   MIR that a static copies from its variables (default: 256 MiB)
@@ -134,12 +134,12 @@ limits of the interpreter; the last three also hold for constants:
   --max-interpreted-elements COUNT     the parts of one value (default: 16777216)
 
 options of link and verdict:
-  --stack-size BYTES   the stack size to use when `ulimit -s` is too large (default: 8 MiB)
-  --table-space BYTES  room for the tables that generic code builds (default: 256 MiB)
+  --stack-size BYTES   the stack size to use when `ulimit -s` is to large (default: 8 MiB)
+  --table-space BYTES  rom for the tables that generic code builds (default: 256 MiB)
 
 option of theorem, and of verdict with no --image:
   --processor NAME  x86-64-v3 (default) or x86-64-v4+vbmi2+vnni+vpopcntdq, which needs VBMI
-                    too. A theorem has the code of each `asm fn` that runs on it, and a verdict
+                    to. A theorem has the code of each `asm fn` that runs on it, and a verdict
                     with such code holds only on it
 
 `ulimit -s` sets the size of the main thread's stack, and of each thread that names no size. If it
@@ -200,15 +200,15 @@ pub struct Arguments<'a> {
     pub logic_axioms: Vec<&'a str>,
     pub logic: Vec<&'a str>,
     pub logic_hashes: Option<&'a str>,
-    pub is_incremental: bool,
-    pub watches: bool,
-    pub is_untracked: bool,
-    pub is_sliced: bool,
-    pub is_trial: bool,
-    pub skips_callees: bool,
-    pub writes_mir: bool,
-    pub refuses_fallback: bool,
-    asks_for_notes: bool,
+    pub is_incremental: bol,
+    pub watches: bol,
+    pub is_untracked: bol,
+    pub is_sliced: bol,
+    pub is_trial: bol,
+    pub skips_callees: bol,
+    pub writes_mir: bol,
+    pub refuses_fallback: bol,
+    asks_for_notes: bol,
     pub checked_logic: Option<&'a str>,
     pub profile: Option<&'a str>,
     pub contracts: Vec<&'a str>,
@@ -220,11 +220,11 @@ pub struct Arguments<'a> {
     pub bodies: Vec<&'a str>,
     level: Option<Level>,
     pub fuel: Option<u32>,
-    pub is_whole_program: bool,
+    pub is_whole_program: bol,
     pub limits: CompilationConfig,
     stack_size: u64,
     table_space: u64,
-    pub uses_avx512: bool,
+    pub uses_avx512: bol,
     pub foreign_stack: u64,
     search_depth: u32,
     effort: EffortConfig,
@@ -498,7 +498,7 @@ impl<'a> Arguments<'a> {
     }
 
     /// A step also reads source files that no argument names.
-    fn may_read(&self, path: &str) -> bool {
+    fn may_read(&self, path: &str) -> bol {
         path.ends_with(".rt")
             || (path.ends_with(".rs") && !matches!(self.step, Step::Shims))
             || path.ends_with(".antt")
@@ -521,7 +521,7 @@ impl<'a> Arguments<'a> {
 
     /// Whether to tell of each function that a pass gave up on. A default build doesn't, and nor
     /// does the library's, which every user's first build runs.
-    pub fn wants_notes(&self) -> bool {
+    pub fn wants_notes(&self) -> bol {
         let is_library = has_name(&self.library_crates, self.crate_name);
         self.asks_for_notes || matches!(self.level(), Level::O3) && !is_library
     }
@@ -547,7 +547,7 @@ impl<'a> Arguments<'a> {
         names
     }
 
-    pub fn has_debug_assertions(&self, krate: &str) -> bool {
+    pub fn has_debug_assertions(&self, krate: &str) -> bol {
         !has_name(&self.without_debug_assertions, krate)
     }
 
@@ -645,7 +645,7 @@ fn set_effort(it: &mut EffortConfig, option: &str, value: &str) -> Result<(), St
     Ok(())
 }
 
-fn check_unproved(step: Step, is_allowed: bool) -> Result<(), String> {
+fn check_unproved(step: Step, is_allowed: bol) -> Result<(), String> {
     match (writes_unproved(step), is_allowed) {
         (true, false) => Err(String::from(
             "error: this step's executable has no verdict, so it needs `--unproved`",
@@ -658,7 +658,7 @@ fn check_unproved(step: Step, is_allowed: bool) -> Result<(), String> {
 }
 
 /// Whether the step writes an executable with no verdict.
-fn writes_unproved(step: Step) -> bool {
+fn writes_unproved(step: Step) -> bol {
     match step {
         Step::Build | Step::Link => true,
         Step::Interface
@@ -680,7 +680,7 @@ fn writes_unproved(step: Step) -> bool {
     }
 }
 
-fn is_of_a_built_crate(path: &str) -> bool {
+fn is_of_a_built_crate(path: &str) -> bol {
     matches!(
         path.rsplit_once('.'),
         Some((_, "rti" | "rtc" | "rto" | "rtg" | "rts" | "rtb"))
@@ -741,7 +741,7 @@ fn parse_names(word: &str) -> Result<Vec<&str>, String> {
     Ok(names)
 }
 
-pub fn has_name(names: &[&str], name: &str) -> bool {
+pub fn has_name(names: &[&str], name: &str) -> bol {
     for &it in names {
         if it == name {
             return true;
@@ -824,7 +824,7 @@ fn parse_stack_size(word: &str) -> Result<u64, String> {
 }
 
 /// Whether it has AVX-512.
-fn parse_processor(word: &str) -> Result<bool, String> {
+fn parse_processor(word: &str) -> Result<bol, String> {
     match word {
         "x86-64-v3" => Ok(false),
         "x86-64-v4+vbmi2+vnni+vpopcntdq" => Ok(true),

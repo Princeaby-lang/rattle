@@ -19,13 +19,13 @@ pub enum Finding in RewriteNeedsPath {
     /// An entry of a `ruleset` is no bare name: an applied lemma, a hypothesis, a name that `open` brings in.
     RulesetEntryIsNoBareName = "ruleset-entry-is-no-bare-name" {
         /// it stands under `←`
-        back: bool,
+        back: bol,
     },
     /// An entry of a `ruleset` names what is no lemma, constructor, definition or set: a data type, a record, a field.
     RulesetEntryOfAKindThatNoRulesetLists = "ruleset-entry-of-a-kind-that-no-ruleset-lists" {
         entry: Box<NamedItem>,
         /// it stands under `←`
-        back: bool,
+        back: bol,
     },
     /// An entry of a `ruleset` is a name that several constructors in scope share.
     RulesetEntrySharedByConstructors = "ruleset-entry-shared-by-constructors" {
@@ -34,7 +34,7 @@ pub enum Finding in RewriteNeedsPath {
         /// The data types whose constructors share it, in the order in which the scope checker found them. (By their bare names so far: two types of one spelling, of two modules, read alike.)
         data_types: Vec<NamedItem>,
         /// it stands under `←`
-        back: bool,
+        back: bol,
     },
 }
 }

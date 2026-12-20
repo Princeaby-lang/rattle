@@ -1,14 +1,14 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A load in a short arm of a loop's branch, of a part of a word that was read or written before
-//! the loop, as the second key of a pivot is. The word is loaded before the branch, the next walk
+//! A load in a short arm of a lop's branch, of a part of a word that was read or written before
+//! the lop, as the second key of a pivot is. The word is loaded before the branch, the next walk
 //! takes the part from it, and the branch can be flattened.
 
 ghost { from Rattle.mid.specs.Grown use RowsGrew, Sized };
 ghost { from Rattle.mid.specs.Shape use Within as Within_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 
 use crate::blocks::{rows_of, write_memory};
@@ -17,7 +17,7 @@ use crate::motion::versions::plan::{Claim, Fact, Place, Plan};
 use ids::{Class, Label, Run};
 use machine::Width;
 use mid::{Addr, Func, Index, Inst, Term};
-use mid_flow::loops::Within as Around;
+use mid_flow::lops::Within as Around;
 use mid_func::build;
 use mid_func::operand::same_start;
 use support::word;
@@ -32,7 +32,7 @@ const MAX_CLIMB: u32 = 3;
 
 const MAX_WAYS: u32 = 4;
 
-/// How many blocks above a loop are read, how many rows of each, and how often the facts go round.
+/// How many blocks above a lop are read, how many rows of each, and how often the facts go round.
 const MAX_ABOVE: u32 = 8;
 
 const MAX_BEHIND: u32 = 24;
@@ -55,7 +55,7 @@ pub struct Found {
 
 /// The access among the block's last rows that covers the load.
 fn covering(f: &Func, b: Label, w: Width, at: Addr) -> Option<(Width, Addr)>
-    requires { Good f.now }
+    requires { God f.now }
 {
     let rows = rows_of(f, b);
     let end = rows.first + rows.len;
@@ -73,7 +73,7 @@ fn covering(f: &Func, b: Label, w: Width, at: Addr) -> Option<(Width, Addr)>
 }
 
 fn covering_above(s: &Search, head: Label, w: Width, at: Addr) -> Option<(Width, Addr)>
-    requires { Good s.now.f.now }
+    requires { God s.now.f.now }
 {
     let mut b = head;
     for counter in 0..MAX_ABOVE {
@@ -87,7 +87,7 @@ fn covering_above(s: &Search, head: Label, w: Width, at: Addr) -> Option<(Width,
 
 /// The first block above the arm to which several ways lead, if none between writes memory.
 fn top_of(s: &Search, arm: Label) -> Option<Label>
-    requires { Good s.now.f.now × (arm.id < BLOCKS) }
+    requires { God s.now.f.now × (arm.id < BLOCKS) }
 {
     let mut b = arm;
     for counter in 0..MAX_CLIMB {
@@ -103,9 +103,9 @@ fn top_of(s: &Search, arm: Label) -> Option<Label>
     None
 }
 
-/// Whether the block is a short arm of a test in the loop, and both arms give a flag.
-fn is_arm(s: &Search, head: Label, b: Label) -> bool
-    requires { Good s.now.f.now × (b.id < s.now.f.now.nblocks) }
+/// Whether the block is a short arm of a test in the lop, and both arms give a flag.
+fn is_arm(s: &Search, head: Label, b: Label) -> bol
+    requires { God s.now.f.now × (b.id < s.now.f.now.nblocks) }
 {
     let rows = rows_of(s.f, b);
     let term = s.f.blocks[b.id as usize].term;
@@ -127,8 +127,8 @@ fn is_arm(s: &Search, head: Label, b: Label) -> bool
 }
 
 /// Whether the rows give the outcome of a test.
-fn sets_flag(f: &Func, rows: Run) -> bool
-    requires { Good f.now × Within_ rows f.now.ninsts }
+fn sets_flag(f: &Func, rows: Run) -> bol
+    requires { God f.now × Within_ rows f.now.ninsts }
 {
     for row in rows.first..rows.first + rows.len {
         let line = f.insts[row as usize];
@@ -140,8 +140,8 @@ fn sets_flag(f: &Func, rows: Run) -> bool
 }
 
 /// Whether the block gives a flag on the way to the join, and touches no memory.
-fn only_flags(f: &Func, b: Label, join: Label) -> bool
-    requires { Good f.now }
+fn only_flags(f: &Func, b: Label, join: Label) -> bol
+    requires { God f.now }
 {
     let rows = rows_of(f, b);
     for row in rows.first..rows.first + rows.len {
@@ -154,9 +154,9 @@ fn only_flags(f: &Func, b: Label, join: Label) -> bool
     matches!(term, Some(Term::Jump { to }) if to.id == join.id)
 }
 
-/// The word that was met before the loop and covers a load of the block.
+/// The word that was met before the lop and covers a load of the block.
 fn met_before(s: &Search, head: Label, b: Label) -> Option<(Width, Addr)>
-    requires { Good s.now.f.now }
+    requires { God s.now.f.now }
 {
     let rows = rows_of(s.f, b);
     for row in rows.first..rows.first + rows.len.min(MAX_ROWS) {
@@ -172,14 +172,14 @@ fn met_before(s: &Search, head: Label, b: Label) -> Option<(Width, Addr)>
 }
 
 pub fn find(s: &Search) -> Found
-    requires { Good s.now.f.now }
+    requires { God s.now.f.now }
 {
     let mut found = Found {
         all: [None; MOST],
         len: 0,
     };
     for b in 0..s.f.nblocks {
-        if s.a.loops.depth[b] > 0 && found.len < MOST {
+        if s.a.lops.depth[b] > 0 && found.len < MOST {
             found.add_arm(s, Label { id: b as u32 });
         }
     }
@@ -208,7 +208,7 @@ fn turn(out: &mut Func, from: Label, old: Label, new: Label)
 }
 
 impl Found {
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.len == 0
     }
 
@@ -223,9 +223,9 @@ impl Found {
 
     /// Adds the word that the arm reads, and that of the test above it, which a tie may lead to.
     fn add_arm(&mut self, s: &Search, arm: Label)
-        requires { Good s.now.f.now × (arm.id < s.now.f.now.nblocks) }
+        requires { God s.now.f.now × (arm.id < s.now.f.now.nblocks) }
     {
-        let Around::Loop { head } = s.a.loops.innermost(arm) else {
+        let Around::Lop { head } = s.a.lops.innermost(arm) else {
             return;
         };
         if !is_arm(s, head, arm) {
@@ -258,8 +258,8 @@ impl Found {
     }
 
     /// Claims each word for each block but the first, and cuts the claims down to what holds.
-    fn settle(&self, s: &Search, plan: &mut Plan) -> bool
-        requires { Good s.now.f.now × Analyzed s.now.a.now s.now.f.now }
+    fn settle(&self, s: &Search, plan: &mut Plan) -> bol
+        requires { God s.now.f.now × Analyzed s.now.a.now s.now.f.now }
     {
         for k in 0..MOST {
             plan.facts[k] = match self.all[k] {
@@ -280,11 +280,11 @@ impl Found {
             };
         }
         for counter in 0..MAX_ROUNDS {
-            let mut took = false;
+            let mut tok = false;
             for i in 0..s.a.graph.norder {
-                took |= hand_on(s, plan, set, s.a.graph.order[i]);
+                tok |= hand_on(s, plan, set, s.a.graph.order[i]);
             }
-            if !took {
+            if !tok {
                 return true;
             }
         }
@@ -292,8 +292,8 @@ impl Found {
     }
 
     /// Puts the loads in `out`, a copy of the function. Returns whether it put any.
-    pub fn write(&self, s: &Search, out: &mut Func, plan: &mut Plan) -> bool
-        requires { Good s.now.f.now × Analyzed s.now.a.now s.now.f.now × Sized out.old }
+    pub fn write(&self, s: &Search, out: &mut Func, plan: &mut Plan) -> bol
+        requires { God s.now.f.now × Analyzed s.now.a.now s.now.f.now × Sized out.old }
         ensures { Sized out.new }
     {
         if !self.settle(s, plan) {
@@ -311,8 +311,8 @@ impl Found {
 
 /// Puts a block that loads the words on the ways into the block, if word `k` may be read there and
 /// no such block stands there yet.
-fn put(s: &Search, out: &mut Func, plan: &mut Plan, found: &Found, to: Label, k: usize) -> bool
-    requires { Good s.now.f.now × Sized out.old × (k < 8) }
+fn put(s: &Search, out: &mut Func, plan: &mut Plan, found: &Found, to: Label, k: usize) -> bol
+    requires { God s.now.f.now × Sized out.old × (k < 8) }
     ensures { Sized out.new }
 {
     if to.id as usize >= s.f.nblocks {
@@ -335,7 +335,7 @@ fn put(s: &Search, out: &mut Func, plan: &mut Plan, found: &Found, to: Label, k:
 }
 
 /// Whether the first way into the block still leads there.
-fn is_reached(s: &Search, out: &Func, to: Label) -> bool
+fn is_reached(s: &Search, out: &Func, to: Label) -> bol
     requires { to.id < BLOCKS }
 {
     let from = out.blocks.get(way_in(s, to, 0).id as usize);

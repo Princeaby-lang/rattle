@@ -8,12 +8,12 @@ ghost { from Rattle.layout.specs.Internal.Forming use CanForm, Forms, IsFrom };
 ghost {
   from Rattle.layout.specs.Internal.Functions use
     Denotes, Finds, HasHandles, HasMemo, IsCurrent, IsRightIn, StandsFor, StillDenote, StillFind,
-    answers_of, entry_at, first_found, home_of, id_at, id_for, memo_at, root_at, root_for,
-    root_of_term
+    answers_of, entry_at, first_found, home_of, id_at, id_for, memo_at, rot_at, rot_for,
+    rot_of_term
 };
 ghost { from Rattle.layout.specs.Internal.Ids use Found, IsUsable };
 ghost {
-  from Rattle.layout.specs.Internal.Lookups use elements_in, elements_within, kind_in, value_at
+  from Rattle.layout.specs.Internal.Lokups use elements_in, elements_within, kind_in, value_at
 };
 ghost { from Rattle.layout.specs.Internal.Memos use IsMeant, TableStep, behind };
 ghost { from Rattle.layout.specs.Internal.Nodes use Grows };
@@ -44,7 +44,7 @@ use crate::evaluate::{evaluate, is_marked};
 use crate::interner::Interner;
 use crate::item::{Item, Items};
 use crate::layout::Layout;
-use crate::lookup::Lookup;
+use crate::lokup::Lokup;
 use crate::memo::{Contents, Entry, Memo};
 use crate::shape::{Elements, Parts, Shape};
 use crate::table::Table;
@@ -57,10 +57,10 @@ use std::marker::Model;
 #[derive(Drop)]
 pub struct Layouts<'a> {
     environment: Environment,
-    terms_have_values: bool,
+    terms_have_values: bol,
     table: Table<'a>,
     /// The handles that have been terms, and so needn't be laid out again.
-    seen: Vec<bool>,
+    seen: Vec<bol>,
 }
 
 /// A type whose layout a `Layouts` knows.
@@ -84,7 +84,7 @@ impl Model for ShapeId {
     ghost facts = { IsUsable };
 }
 
-/// A type, and the memo to look it up in.
+/// A type, and the memo to lok it up in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Home {
     /// Which of `shared` has the type's entry, unless the function does.
@@ -123,7 +123,7 @@ impl<'a> Layouts<'a> {
         Ok(layouts)
     }
 
-    /// Has no item's terms yet, and room for about this many.
+    /// Has no item's terms yet, and rom for about this many.
     pub fn with_capacity(terms: usize) -> Self
         ensures { (program : Declarations) → IsRightIn result program }
     {
@@ -144,14 +144,14 @@ impl<'a> Layouts<'a> {
         self.environment.clear();
     }
 
-    /// Whether some type since `new` or `clear` held too many others.
-    pub fn gave_up(&self) -> bool {
+    /// Whether some type since `new` or `clear` held to many others.
+    pub fn gave_up(&self) -> bol {
         self.table.budget.has_run_out
     }
 
     /// Whether a new `Layouts` would give up on none of the types since `new` or `clear`, if no item
     /// keeps a layout. A type visits each that it holds once, but for one chain that ends in an error.
-    pub fn is_within_budget(&self, limits: CompilationConfig) -> bool {
+    pub fn is_within_budget(&self, limits: CompilationConfig) -> bol {
         let visits = self.table.kept.memo().len() as u64 + limits.max_type_depth() as u64 + 1;
         visits.saturating_add(self.table.budget.skipped) < limits.max_held_types() as u64
     }
@@ -253,7 +253,7 @@ impl<'a> Layouts<'a> {
 
     /// Whether every term is known to have a value, whatever the arguments.
     #[inline]
-    pub fn terms_have_values(&self) -> bool
+    pub fn terms_have_values(&self) -> bol
         ensures { result ≡ (answers_of self.now).terms_have_values }
     {
         self.terms_have_values
@@ -300,7 +300,7 @@ impl<'a> Layouts<'a> {
     pub fn handle(&self, index: TermIndex) -> Option<Concrete>
         ensures { IfSome result λ it. value_at self.now.environment index ≡ Ok it }
     {
-        match self.environment.lookup(index) {
+        match self.environment.lokup(index) {
             Ok(handle) => Some(handle),
             Err(_) => None,
         }
@@ -328,7 +328,7 @@ impl<'a> Layouts<'a> {
         self.find(None, handle)
     }
 
-    /// Does nothing, but tells the caller's proof what such an answer stands for.
+    /// Does nothing, but tells the caller's prof what such an answer stands for.
     #[inline]
     pub fn note_found(&self)
         ensures {
@@ -481,7 +481,7 @@ impl<'a> Layouts<'a> {
         };
         self.table.kept.note_placed();
         match &entry.contents {
-            Contents::Shared(item, place) => self.find_root(seen.owner, *item, *place),
+            Contents::Shared(item, place) => self.find_rot(seen.owner, *item, *place),
             _ => Some(seen),
         }
     }
@@ -489,44 +489,44 @@ impl<'a> Layouts<'a> {
     /// An item's memo doesn't keep its table's `shared`, so for one of its fields this searches the
     /// function's terms. Searching all of `shared` would make the answer depend on earlier functions.
     #[inline]
-    fn find_root(&self, owner: Option<u32>, item: ItemId, place: u32) -> Option<Home>
+    fn find_rot(&self, owner: Option<u32>, item: ItemId, place: u32) -> Option<Home>
         requires { owner ≡ None → place < length self.now.table.kept.shared }
-        ensures { result ≡ root_for self.now owner item place }
+        ensures { result ≡ rot_for self.now owner item place }
     {
         match owner {
-            None => self.root_at(item, place),
+            None => self.rot_at(item, place),
             Some(_) => self.search_terms(item),
         }
     }
 
     fn search_terms(&self, item: ItemId) -> Option<Home>
-        ensures { result ≡ first_found (root_of_term self.now item) (length self.now.environment) }
+        ensures { result ≡ first_found (rot_of_term self.now item) (length self.now.environment) }
     {
         let mut found = None;
         for index in 0..self.environment.len() {
             if found.is_none() {
-                found = self.root_of_term(item, index);
+                found = self.rot_of_term(item, index);
             }
         }
         found
     }
 
-    fn root_of_term(&self, item: ItemId, index: TermIndex) -> Option<Home>
-        ensures { result ≡ root_of_term self.now item index }
+    fn rot_of_term(&self, item: ItemId, index: TermIndex) -> Option<Home>
+        ensures { result ≡ rot_of_term self.now item index }
     {
-        let Ok(handle) = self.environment.lookup(index) else {
+        let Ok(handle) = self.environment.lokup(index) else {
             return None;
         };
         match &self.table.kept.memo().get(handle)?.contents {
-            Contents::Shared(_, place) => self.root_at(item, *place),
+            Contents::Shared(_, place) => self.rot_at(item, *place),
             _ => None,
         }
     }
 
     #[inline]
-    fn root_at(&self, id: ItemId, place: u32) -> Option<Home>
+    fn rot_at(&self, id: ItemId, place: u32) -> Option<Home>
         requires { place < length self.now.table.kept.shared }
-        ensures { result ≡ root_at self.now id place }
+        ensures { result ≡ rot_at self.now id place }
     {
         let item: &'a Item = *self.table.kept.shared().at(Id::new(place));
         if item.id != id {
@@ -534,7 +534,7 @@ impl<'a> Layouts<'a> {
         }
         Some(Home {
             owner: Some(place),
-            ty: item.root?.ty,
+            ty: item.rot?.ty,
         })
     }
 }
@@ -588,16 +588,16 @@ fn add_parameters(nodes: &mut Interner, environment: &mut Environment, count: u3
 
 /// Evaluates terms and lays them out, and says whether all their values are known.
 #[partial]
-fn add_terms<'a, 'b, S: Lookup<'a>>(
+fn add_terms<'a, 'b, S: Lokup<'a>>(
     items: &mut S,
     table: &mut Table<'a>,
-    seen: &mut Vec<bool>,
+    seen: &mut Vec<bol>,
     environment: &mut Environment,
     terms: &List<'b, Term<'b>>,
-) -> Result<bool, Missing>
+) -> Result<bol, Missing>
     requires { KnowsAll table.old.nodes environment.old }
     ensures {
-        TableStep S-Lookup.source behind items.old items.new table.old table.new
+        TableStep S-Lokup.source behind items.old items.new table.old table.new
           λ m. IfOk result (AddsTerms m terms.now environment.old environment.new)
     }
 {
@@ -611,16 +611,16 @@ fn add_terms<'a, 'b, S: Lookup<'a>>(
 
 #[inline]
 #[partial]
-fn add_term<'a, S: Lookup<'a>>(
+fn add_term<'a, S: Lokup<'a>>(
     items: &mut S,
     table: &mut Table<'a>,
-    seen: &mut Vec<bool>,
+    seen: &mut Vec<bol>,
     environment: &mut Environment,
     term: &Term<'_>,
-) -> Result<bool, Missing>
+) -> Result<bol, Missing>
     requires { KnowsAll table.old.nodes environment.old }
     ensures step {
-        TableStep S-Lookup.source behind items.old items.new table.old table.new
+        TableStep S-Lokup.source behind items.old items.new table.old table.new
           λ m. IfOk result (AddsTerms m [ term.now ] environment.old environment.new)
     }
     ensures known { OnOk result (KnowsAll table.new.nodes environment.new) }
@@ -641,16 +641,16 @@ fn add_term<'a, S: Lookup<'a>>(
 
 #[inline]
 #[partial]
-fn lay_out_once<'a, S: Lookup<'a>>(
+fn lay_out_once<'a, S: Lokup<'a>>(
     items: &mut S,
     table: &mut Table<'a>,
-    seen: &mut Vec<bool>,
+    seen: &mut Vec<bol>,
     value: Concrete,
 ) -> Result<(), Missing>
     requires { Knows table.old.nodes value }
-    ensures step { TableStep S-Lookup.source behind items.old items.new table.old table.new λ _. ⊤ }
+    ensures step { TableStep S-Lokup.source behind items.old items.new table.old table.new λ _. ⊤ }
     ensures stays {
-        IsMeant S-Lookup.source behind items.new table.old table.new
+        IsMeant S-Lokup.source behind items.new table.old table.new
         → Stays table.old.kept.memo table.new.kept.memo
     }
     ensures places { KeepPlaces table.old.kept.shared table.new.kept.shared }
@@ -666,7 +666,7 @@ fn lay_out_once<'a, S: Lookup<'a>>(
     Ok(())
 }
 
-fn mark(marks: &mut Vec<bool>, index: u32) {
+fn mark(marks: &mut Vec<bol>, index: u32) {
     if marks.len() <= index as usize {
         marks.resize(2 * index as usize + 1, false);
     }

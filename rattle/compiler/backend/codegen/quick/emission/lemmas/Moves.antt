@@ -22,12 +22,12 @@ use Rattle.flat_machine.specs.Live
 from Rattle.wide_run.specs.Run use Act, Junk, Mem, go, load, stuck
 from Rattle.x64.specs.State use Core
 from RattleLanguage.Options use any, is_some, only_if, ◌>>=◌
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-lt
-from native.Bool use all_below_of_forall, eqb, leb, of_all_below
+from RattleLemmas.Profs.Memory use load_bytes-lt
+from native.Bol use all_below_of_forall, eqb, leb, of_all_below
 from native.List use get_or
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -156,12 +156,12 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
         | inl live ↦ live
         | inr not_yet ↦ elim (shows.are_later index not_yet) [
           | inl missing ↦ absurd (cc only (missing, found))
-          | inr (_, at_loop) ↦
+          | inr (_, at_lop) ↦
               let first = it.is_shaped.starts_with_any in
               let start = op_found it.program 0 _ first in
-              let inside : 0 < now.position = grind_qf only (at_loop, start) in
+              let inside : 0 < now.position = grind_qf only (at_lop, start) in
               let valid = it.is_shaped.are_valid now.position inside in
-              absurd (grind_qf only (valid, at_loop, is_read, later))
+              absurd (grind_qf only (valid, at_lop, is_read, later))
         ]
       ]
 
@@ -288,11 +288,11 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
           (only it.program it.placement now (giving it.program it.placement now later word)))
   gives _ is_next _ = just _ λ _. is_next
 
-  either : (test : Bool) (yes no : Option Move) → IfAny yes → IfAny no → IfAny (cond test yes no)
+  either : (test : Bol) (yes no : Option Move) → IfAny yes → IfAny no → IfAny (cond test yes no)
   either true _ _ holds _ = holds
   either false _ _ _ holds = holds
 
-  next_either : (test : Bool) (yes no : State) → IsNext yes → IsNext no → IsNext (cond test yes no)
+  next_either : (test : Bol) (yes no : State) → IsNext yes → IsNext no → IsNext (cond test yes no)
   next_either true _ _ holds _ = holds
   next_either false _ _ _ holds = holds
 
@@ -301,7 +301,7 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
       → IsNext later
   loaded_is_next _ _ _ found = subst IsNext (only_if_found _ _ found).1 (refl, refl)
 
-  takes : (test : Bool) (source : ℕ) (then : Word → State)
+  takes : (test : Bol) (source : ℕ) (then : Word → State)
       → ((word : Word) → IsNext (then word))
       → IfAny (
           only_if test tt >>= λ _. value it.program it.placement now source >>= λ word.
@@ -372,7 +372,7 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
   advances _ record { kind = Kind.Constant; .. } _ _ = just _ λ _. (refl, refl)
   advances _ record { kind = Kind.Frame; x = starts; .. } _ _ =
       just _ λ _. next_either (eqb starts 0) _ _ (refl, refl) (refl, refl)
-  advances _ record { kind = Kind.EndLoop; .. } _ _ = just _ λ _. (refl, refl)
+  advances _ record { kind = Kind.EndLop; .. } _ _ = just _ λ _. (refl, refl)
   advances _ record { kind = Kind.Load; .. } same _ =
       subst (λ own. IfAny (loading it.program it.placement now own)) same (loads op)
   advances _ record { kind = Kind.Expose; a = pointer; .. } same _ =
@@ -402,7 +402,7 @@ mod _ (it : Setup) {waiting : Waiting} {core : Core} {now : State}
   advances _ record { kind = Kind.Return; .. } _ never = absurd (cc only never)
   advances _ record { kind = Kind.Unreachable; .. } _ never = absurd (cc only never)
   advances _ record { kind = Kind.Label; .. } _ never = absurd (cc only never)
-  advances _ record { kind = Kind.Loop; .. } _ never = absurd (cc only never)
+  advances _ record { kind = Kind.Lop; .. } _ never = absurd (cc only never)
   advances _ record { kind = Kind.Jump; .. } _ never = absurd (cc only never)
   advances _ record { kind = Kind.Branch; .. } _ never = absurd (cc only never)
   advances symbol own _ _ =

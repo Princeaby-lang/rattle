@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits}
 use X86.Base.Prelude.{compareNat, ◌<ᵇ◌, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqList, eqNat, eqOption, false, min, modNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqList, eqNat, eqOption, false, min, modNat,
   mulNat, none, some, subNat, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌-◌, ◌/◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
@@ -36,7 +36,7 @@ use X86User.Linux.Monad.{
   M, chance, demand, errnoOf, isErrno, modifyState, negErrno, ofWord, pinRead, toWord, u64At,
   unmodelled, void, when,
 }
-use X86User.Linux.Return.{asksToRepeat, deliverSignal, looksForSignals, syscallReturn}
+use X86User.Linux.Return.{asksToRepeat, deliverSignal, loksForSignals, syscallReturn}
 use X86User.Linux.Rseq.{refreshRseq}
 use X86User.Linux.Signal.Pending.{State-forking, dumpsCore, forceInfo, setSigpending}
 use X86User.Linux.State
@@ -66,7 +66,7 @@ SeccompAction-decode v =
     let code = Bits.field v 0 16 in
     let error = errno (min code MAX_ERRNO) in
     Option.getD
-      (List.lookup (Bits.toNat v - code) [
+      (List.lokup (Bits.toNat v - code) [
         (SECCOMP_RET_ALLOW, none),
         (SECCOMP_RET_LOG, none),
         (SECCOMP_RET_ERRNO, some error),
@@ -115,14 +115,14 @@ SeccompFilter-agreed one two =
     λ number args. if one number args == two number args then one number args else some other
 
 -- No other thread has a filter that thread `i` lacks.
-unfoldable pub State-canShareFilter : (x : State) (i : Nat) → Bool
+unfoldable pub State-canShareFilter : (x : State) (i : Nat) → Bol
 State-canShareFilter x i =
     ThreadGroup-dying x.group
     || List.all x.tasks
         λ (t : KernelTask). List.isPrefixOf t.filterAdders (State.task x i).filterAdders
 
 -- Threads may have the old filter or the new one.
-unfoldable pub beginFilter : (i : Nat) (new : SeccompFilter) (shared : Bool) (x : State) → State
+unfoldable pub beginFilter : (i : Nat) (new : SeccompFilter) (shared : Bol) (x : State) → State
 beginFilter i new shared x =
     let after = SeccompFilter-over new (State.task x i).seccomp in
     expose i (record x {
@@ -136,7 +136,7 @@ beginFilter i new shared x =
 
 -- What a thread has after a call that began in `old`.
 unfoldable pub endFilter :
-    (i : Nat) (new : SeccompFilter) (added : Bool) (old : State) (t : KernelTask) → KernelTask
+    (i : Nat) (new : SeccompFilter) (added : Bol) (old : State) (t : KernelTask) → KernelTask
 endFilter i new added old t =
     let caller = State.task old i in
     let same =
@@ -149,9 +149,9 @@ endFilter i new added old t =
     else record t { seccomp = same.seccomp }
 
 -- A filter that is `shared` goes to all threads with those of the caller. What it changes is
--- undefined until all have it, and for good in a dying process. It must not overlap another
+-- undefined until all have it, and for god in a dying process. It must not overlap another
 -- addition, nor begin during a `fork`, as Linux copies filters later than pages.
-unfoldable pub addFilter : (i : Nat) (new : SeccompFilter) (shared : Bool) (world : M U64) → M U64
+unfoldable pub addFilter : (i : Nat) (new : SeccompFilter) (shared : Bol) (world : M U64) → M U64
 addFilter i new shared world = do
   x ← getModifyState (beginFilter i new shared)
   demand (List.all x.addingFilter (λ y. ! shared && ! y.1) && ! (shared && State-forking x))
@@ -203,7 +203,7 @@ forceSigsys i u code =
       (Bits.zext 256 (AUDIT_ARCH_X86_64 +++ Bits.slice (Table.get u.gpr rax) 0 32 +++ u.rip))
       (some (Bits.zext 32 code, 0 # 32))
 
--- The default action is fixed for good.
+-- The default action is fixed for god.
 unfoldable pub killBySigsys : (i : Nat) (u : UserRegs) → M UserRegs
 killBySigsys i u = do
   demand (! isErrno (Table.get u.gpr rax) || errnoOf (Table.get u.gpr rax) <ᵇ ERESTARTSYS)
@@ -215,7 +215,7 @@ killBySigsys i u = do
   void (deliverSignal i u)
   exitGroup i (ExitStatus.killed SIGSYS)
 
--- An error that `asksToRepeat` does so if Linux looks for signals. A handler finds the registers
+-- An error that `asksToRepeat` does so if Linux loks for signals. A handler finds the registers
 -- as they were at the call. Killing the only thread by SIGSYS acts as `killProcess`, unless Linux
 -- still counts a thread that is ending.
 unfoldable pub refuseSyscall : (i : Nat) (u : UserRegs) → SeccompAction → M UserRegs
@@ -224,7 +224,7 @@ refuseSyscall i u (errno code) = do
   when (asksToRepeat code) do
     demand (! Bits.bit (Table.get u.gpr rax) 31)
     refreshRseq i (← get)
-    when (← looksForSignals i) (modifyState (setSigpending i))
+    when (← loksForSignals i) (modifyState (setSigpending i))
   syscallReturn i u (negErrno code)
 refuseSyscall i u (trap code) = do
   demand (! isErrno (Table.get u.gpr rax))

@@ -27,7 +27,7 @@ fn a_path_goes_down_from_a_module_that_is_passed_on_whatever_else_the_file_names
                     (refused_in(&tree, &["R"], cache).into_iter()).map(|r| (pp, k, cache, r)),
                 );
             }
-            let (_, modules) = roots_checked(&tree, &["R"], true);
+            let (_, modules) = rots_checked(&tree, &["R"], true);
             let taken = ["lib.R", "lib.m", "lib.p", "lib.p.B"].map(|m| (m.to_string(), true));
             assert_eq!(
                 modules, taken,
@@ -293,7 +293,7 @@ fn an_items_member_is_named_through_a_row_into_a_library_that_is_not_declared() 
     for cache in [false, true, true] {
         assert_eq!(refused_in(&tree, &["R"], cache), [], "cache: {cache}");
     }
-    let (_, modules) = roots_checked(&tree, &["R"], true);
+    let (_, modules) = rots_checked(&tree, &["R"], true);
     assert!(
         modules.contains(&("app.R".to_string(), true)),
         "{modules:?}"

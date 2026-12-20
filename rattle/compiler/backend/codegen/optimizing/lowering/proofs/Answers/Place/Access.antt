@@ -6,7 +6,7 @@ mod Access {𝓁} ⦃this_target : ThisTarget⦄ where
 pub mod Load
 from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.layout.specs.Lemmas.Ids use shape_is_current
 from Rattle.mid.types use Addr, Index
 use Rattle.to_mid.crate.needs {𝓁} as goal
@@ -27,9 +27,9 @@ from Rattle.to_mid.specs.Lemmas.Statements.Locating use after_pause
 from Rattle.to_mid.specs.Lemmas.Statements.Storing use still_set, stores_any
 from Rattle.to_mid.types use
     builder-Builder as Builder, value-Source as Source, value-Value as Value
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLemmas.Proofs.Rules use bounds
-from native.Bool use ltb
+from RattleFunction.Profs.Blocks use by_test
+from RattleLemmas.Profs.Rules use bounds
+from native.Bol use ltb
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some-injective
@@ -44,7 +44,7 @@ pub place-access-address_of-locate-found-requires :
     goal.place-access-address_of-locate-found-requires-goal
 place-access-address_of-locate-found-requires known = (grind_qf,
     shape_is_current known.args.pass.old.layouts.now _ _
-      (sym (rw known.in-Some.is at known.shape-root.ensures.value)))
+      (sym (rw known.in-Some.is at known.shape-rot.ensures.value)))
 
 pub place-access-address_of-returns-else-locate :
     goal.place-access-address_of-returns-else-locate-goal
@@ -60,7 +60,7 @@ place-access-address_of-returns-else-locate known = bridge.but known.args.pass.n
               (sym (
                 rw known.in-Some.is at (
                   (simp known.end-pass at
-                    (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0))))),
+                    (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0))))),
         refl))
 
 pub place-access-address_of-returns : goal.place-access-address_of-returns-goal
@@ -76,7 +76,7 @@ place-access-address_of-returns known = bridge.but known.args.pass.new (
                 (sym (
                   rw known.in-Some.is at (
                     (simp known.end-pass at
-                      (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0)))
+                      (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0)))
                 known.borrow-locate.new known.in-Some-locate.field-0.0
                 known.in-Some-locate.field-0.1
                 (rw known.in-Some-locate.is at known.locate-found.ensures).found
@@ -101,23 +101,23 @@ place-access-clear_of-returns-clause-clear known =
       (is_clear old known.args.home (count old) known.at.result (omega only known.requires.0.0)
         (omega only (known.at.ensures.late, made.is_new, made.exists), known.at.ensures.plain))
 
-pub place-access-is_clear_of-loop-index-preserved :
-    goal.place-access-is_clear_of-loop-index-preserved-goal
-place-access-is_clear_of-loop-index-preserved known =
-    let index-loop = known.loop-index.invariant in
-    let index-holds = index-loop.holds in
-    loops.ranged_at (known.loop-index.index + 1) grind_qf (record {
+pub place-access-is_clear_of-lop-index-preserved :
+    goal.place-access-is_clear_of-lop-index-preserved-goal
+place-access-is_clear_of-lop-index-preserved known =
+    let index-lop = known.lop-index.invariant in
+    let index-holds = index-lop.holds in
+    lops.ranged_at (known.lop-index.index + 1) grind_qf (record {
       starts = omega;
       stays = grind_qf;
       holds = λ i it inside found.
-          let index = known.loop-index.index in
+          let index = known.lop-index.index in
           by_test (ltb i index) (λ early. index-holds i it (grind_qf only early) found)
             λ last.
               let table = known.args.out.now.pieces in
               let same : i ≡ index = grind_qf only (last, inside) in
               let is_piece =
                 piece_in_run table table known.in-Pieces.field-0 index known.piece.result
-                  (whole_start table) known.loop-index-test.is
+                  (whole_start table) known.lop-index-test.is
                   (found_in_slice table _ known.piece.result known.piece.ensures.found) in
               let equal : piece_of known.piece.result ≡ it =
                 some-injective _ it (sym is_piece ∙ rw (same, known.in-Pieces.is) at found) in
@@ -125,7 +125,7 @@ place-access-is_clear_of-loop-index-preserved known =
     })
 
 pub place-access-pause_for-returns : goal.place-access-pause_for-returns-goal
-place-access-pause_for-returns known = elim known.after-match-root.branch [
+place-access-pause_for-returns known = elim known.after-match-rot.branch [
   | inl way ↦ search bounds
   | inr way ↦ search bounds
 ]
@@ -137,7 +137,7 @@ place-access-store-returns-else-shape known =
 pub place-access-store-locate-found-requires : goal.place-access-store-locate-found-requires-goal
 place-access-store-locate-found-requires known = (grind_qf,
     shape_is_current known.args.pass.old.layouts.now _ _
-      (sym (rw known.in-Some.is at known.shape-root.ensures.value)))
+      (sym (rw known.in-Some.is at known.shape-rot.ensures.value)))
 
 pub place-access-store-returns-else-locate : goal.place-access-store-returns-else-locate-goal
 place-access-store-returns-else-locate known = bridge.but known.args.pass.new (
@@ -152,7 +152,7 @@ place-access-store-returns-else-locate known = bridge.but known.args.pass.new (
               (sym (
                 rw known.in-Some.is at (
                   (simp known.end-pass at
-                    (bridge.beside known.args.pass.new known.shape-root.ensures.value)).0))))),
+                    (bridge.beside known.args.pass.new known.shape-rot.ensures.value)).0))))),
         refl))
 
 pub place-access-store-returns : goal.place-access-store-returns-goal
@@ -165,7 +165,7 @@ place-access-store-returns known = lowers_plainly _ _ _ λ ready _.
         known.pause_for.ensures.value
         λ is_ready.
           stores_any _ _ is_ready same known.args.place known.args.operand known.in-Some.field-0
-            (sym (rw known.in-Some.is at known.shape-root.ensures.value)) known.borrow-locate.new
+            (sym (rw known.in-Some.is at known.shape-rot.ensures.value)) known.borrow-locate.new
             known.in-Some-locate.field-0.0 known.in-Some-locate.field-0.1
             (rw known.in-Some-locate.is at known.locate-found.ensures).found
             known.store_any.ensures.value)

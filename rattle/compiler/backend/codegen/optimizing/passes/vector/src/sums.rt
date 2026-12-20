@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Sums: each is kept in lanes while the wide loop runs, and folded into its register after.
+//! Sums: each is kept in lanes while the wide lop runs, and folded into its register after.
 
 pub mod dots;
 pub mod folding;
@@ -17,11 +17,11 @@ ghost {
   from Rattle.vector.specs.Groups use
     Added, AtMost, Held as Owned, Steady, Wrote, group_of, out_of, regs_of
 };
-ghost { from Rattle.vector.specs.Turns.Moment use Keeps, Scene, Set, loop, scene_of };
+ghost { from Rattle.vector.specs.Turns.Moment use Keeps, Scene, Set, lop, scene_of };
 ghost {
   from Rattle.vector.specs.Sums use
     Alone, Begins, Beside, Blank, Closes, Counts, Ends, Fit, FoldsIn, Handed, IsTip, Moved, Named,
-    Opens, Pairs, Summed, SumsOk, TipFits, Tipped, Took, TookPart, len_for, nsums_of, row_of,
+    Opens, Pairs, Summed, SumsOk, TipFits, Tipped, Tok, TokPart, len_for, nsums_of, row_of,
     sum_at, unit_for, unset_of, whole_of
 };
 ghost { from Rattle.vector.specs.Turns.Tied use Tied };
@@ -44,7 +44,7 @@ use machine::{Size, Width};
 use mid::{BinOp, Inst, Operand, Reg, VectorOp};
 use mid_func::lanes;
 use mid_func::operand::{imm, reg, same};
-use picked::{choose, is_order, replace};
+use picked::{chose, is_order, replace};
 use support::word;
 use totals::{WORDS, Words, words_by};
 
@@ -79,12 +79,12 @@ fn width(b: &Body, nth: usize, whole: Size) -> Width
 }
 
 /// Whether the sum's last value fits lanes of width `w`.
-fn tip_in(b: &Body, nth: usize, w: Width) -> bool
+fn tip_in(b: &Body, nth: usize, w: Width) -> bol
     requires { Set b.now × (nth < 8) }
     ensures {
         result ≡ true
         → Most
-            (loop (scene_of b.now))
+            (lop (scene_of b.now))
             (Small b.now.p.now.bounds)
             (Operand.Reg (sum_at (scene_of b.now) nth).tip)
             (2 ^ bits (width w) - 1)
@@ -94,7 +94,7 @@ fn tip_in(b: &Body, nth: usize, w: Width) -> bool
 }
 
 /// Whether lanes hold all that a sum by `And` can come to.
-fn tells_tip(b: &Body, held: &Held, nth: usize) -> bool
+fn tells_tip(b: &Body, held: &Held, nth: usize) -> bol
     requires { Set b.now × SumsOk b.now held.now × (nth < nsums_of b.now) }
     ensures { result ≡ true → TipFits (scene_of b.now) held.now nth }
 {
@@ -111,7 +111,7 @@ fn tells_tip(b: &Body, held: &Held, nth: usize) -> bool
 }
 
 /// Whether lanes of width `w` can take the sum, which `whole` holds.
-fn folds_in(fold: Fold, whole: Size, w: Width) -> bool
+fn folds_in(fold: Fold, whole: Size, w: Width) -> bol
     ensures { result ≡ true → FoldsIn fold whole w }
 {
     match fold {
@@ -134,9 +134,9 @@ fn widest_part(b: &Body, nth: usize) -> Width
     let mut widest = Width::W8;
     for row in 0..b.t.len() {
         let role = b.p.roles.of[row];
-        let took = b.p.widths.of[row];
+        let tok = b.p.widths.of[row];
         if let Role::Sum { nth: of, .. } = role {
-            if let Some(w) = took {
+            if let Some(w) = tok {
                 if of == nth && is_wider(w, widest) {
                     widest = w;
                 }
@@ -147,7 +147,7 @@ fn widest_part(b: &Body, nth: usize) -> Width
 }
 
 /// Whether the parts are bytes that are added into something wider.
-fn adds_bytes(b: &Body, nth: usize) -> bool
+fn adds_bytes(b: &Body, nth: usize) -> bol
     requires { Set b.now }
 {
     widest_part(b, nth) == Width::W8 && lanes::has(b.e.set, vector(VectorOp::SumAbs), Width::W8)
@@ -157,8 +157,8 @@ fn picked_width(b: &Body, nth: usize) -> Width
     requires { Set b.now × (nth < 8) }
 {
     if let Some(row) = b.t.writer(b.f, b.p.roles.sums[nth].tip) {
-        let took = b.p.widths.of[row];
-        if let Some(w) = took {
+        let tok = b.p.widths.of[row];
+        if let Some(w) = tok {
             return w;
         }
     }
@@ -181,11 +181,11 @@ fn open(b: &mut Body, nth: usize)
             }
         }
     }
-    let _kept = row_end; // The loop's invariant reads this.
+    let _kept = row_end; // The lop's invariant reads this.
     b.e.need(false);
 }
 
-fn is_tip(b: &Body, nth: usize, a: Operand) -> bool
+fn is_tip(b: &Body, nth: usize, a: Operand) -> bol
     requires { Set b.now × (length b.now.tips ≡ 8) × (nth < 8) }
     ensures { T result → IsTip b.now nth a }
 {
@@ -210,7 +210,7 @@ fn part_beside(b: &mut Body, nth: usize, x: Operand, y: Operand) -> Operand
     x
 }
 
-fn is_fold(b: &Body, nth: usize, op: BinOp, s: Size) -> bool
+fn is_fold(b: &Body, nth: usize, op: BinOp, s: Size) -> bol
     requires { Set b.now × (nth < 8) × (length b.now.p.now.roles.sums ≡ 8) }
     ensures { result ≡ true → (sum_at (scene_of b.now) nth).fold ≡ Fold.By op s }
 {
@@ -408,7 +408,7 @@ fn take_group(b: &mut Body, held: &Held, nth: usize, op: BinOp, a: Group, most: 
         × Wrote b.old.e b.new.e (λ φ ρ ρ'. (f : ℕ → ℕ)
             → Carries b.old.e.turns ρ (group_of a) f
             → AtMost b.old.e.turns f most
-            → Took op
+            → Tok op
                 (whole_of held.now nth)
                 b.old.e.turns ρ ρ'
                 (row_of b.old.sums nth)
@@ -436,7 +436,7 @@ pub fn add_plain(b: &mut Body, held: &Held, nth: usize, op: BinOp, part: Operand
         × (nth < nsums_of b.old)
         × ((s : Size) × ((sum_at (scene_of b.old) nth).fold ≡ Fold.By op s))
     }
-    ensures { Moved b.old b.new held.now nth × TookPart b.old b.new held.now nth op part }
+    ensures { Moved b.old b.new held.now nth × TokPart b.old b.new held.now nth op part }
 {
     let to = b.sums[nth];
     if op == BinOp::Add && is_wider(to.w, Width::W16) && is_wider(w, Width::W8) {
@@ -478,7 +478,7 @@ fn hand_one(b: &mut Body, held: &Held, nth: usize)
     }
 }
 
-fn is_latest(b: &Body, nth: usize) -> bool
+fn is_latest(b: &Body, nth: usize) -> bol
     requires { Set b.now × (nth < nsums_of b.now) }
     ensures { T result → (sum_at (scene_of b.now) nth).fold ≡ Fold.Latest }
 {
@@ -517,7 +517,7 @@ pub fn add(b: &mut Body, held: &Held, row: usize, nth: usize)
             b.tips[nth] = dst;
         }
         Inst::Select { test, dst, yes, no } => {
-            choose(b, held, row, nth, test, yes, no);
+            chose(b, held, row, nth, test, yes, no);
             b.tips[nth] = dst;
         }
         Inst::Move { src, .. } if is_latest(b, nth) => replace(b, held, row, nth, src),

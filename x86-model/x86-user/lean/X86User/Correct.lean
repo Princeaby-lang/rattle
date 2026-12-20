@@ -16,7 +16,7 @@ variable {ω : Type}
 /-- The file has just been loaded, in an initial state of the world. -/
 structure Start (h : Host) (W : World interface ω) (f : File) (launch : Launch)
     (s : Closed interface State ω) : Prop where
-  machine : Loaded s.machine h.boot f launch
+  machine : Loaded s.machine h.bot f launch
   world : W.Initial s.kernel.pid s.world
   trace : s.trace = []
 

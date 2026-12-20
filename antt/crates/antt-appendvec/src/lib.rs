@@ -6,7 +6,7 @@
 //! session term arena (docs/parallelism.md).
 //! This is the one crate of antt's own with `unsafe` code that `antt-terms` depends on (`libc`
 //! stands beneath it); the kernel itself keeps `#![forbid(unsafe_code)]`. The module [`sha_ni`] is
-//! here only because it too needs `unsafe`, which its caller antt-text forbids. The kernel does not call it,
+//! here only because it to needs `unsafe`, which its caller antt-text forbids. The kernel does not call it,
 //! and it has nothing to do with vectors.
 //!
 //! The protocol, once: an [`AppendVec`] reserves `cap` slots of address space up front and
@@ -92,7 +92,7 @@ impl<T: Copy> AppendVec<T> {
         );
         let bytes = cap
             .checked_mul(std::mem::size_of::<T>())
-            .ok_or(ReserveError::TooLarge)?;
+            .ok_or(ReserveError::ToLarge)?;
         let region = reserve::Region::reserve(bytes, std::mem::align_of::<T>())?;
         let buf = region.start().cast::<T>();
         let vec = Arc::new(AppendVec {
@@ -122,7 +122,7 @@ impl<T: Copy> AppendVec<T> {
         self.len.0.load(Ordering::Acquire)
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.len() == 0
     }
 
@@ -327,8 +327,8 @@ pub struct Reader<T> {
     /// the vector's `buf`, copied: a fetch is one compare against `len` and one load
     buf: NonNull<T>,
     len: Cell<usize>,
-    /// it looks again at what is published before it refuses an index
-    live: bool,
+    /// it loks again at what is published before it refuses an index
+    live: bol,
     /// keeps the mapping alive
     vec: Arc<AppendVec<T>>,
 }
@@ -345,13 +345,13 @@ impl<T: Copy> Reader<T> {
     }
 
     /// This reader, following what is published from now on if `live`.
-    pub fn live(self, live: bool) -> Reader<T> {
+    pub fn live(self, live: bol) -> Reader<T> {
         Reader { live, ..self }
     }
 
     /// Whether the first `n` entries can be read.
     #[inline]
-    pub fn covers(&self, n: usize) -> bool {
+    pub fn covers(&self, n: usize) -> bol {
         n <= self.len.get() || n <= self.now()
     }
 
@@ -364,7 +364,7 @@ impl<T: Copy> Reader<T> {
         self.len.get()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bol {
         self.len.get() == 0
     }
 

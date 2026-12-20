@@ -5,12 +5,12 @@
 
 use Prim.Native.Nat as N
 from Prim.Native.Nat use ℕ, ◌^◌
-from Rattle.core.crate.proofs.Numbers.Elementary.Analysis.ExpTable use root
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Lifted use
+from Rattle.core.crate.profs.Numbers.Elementary.Analysis.ExpTable use rot
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Lifted use
     exp2-power, lifted, lifted_size, power
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Reduce use
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Reduce use
     Is, below_next, ln_high, sides
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Exp.Scale use whole_held
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Exp.Scale use whole_held
 from Rattle.core.specs.Numbers.Elementary.Functions use exp2, ln_2
 from Rattle.core.specs.Numbers.Elementary.Models.Double use Double
 use Rattle.core.specs.Numbers.Elementary.Models.Exp as M
@@ -18,12 +18,12 @@ use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Lemmas.Numbers.Elementary.LogConstants use ln_2_near
 from Rattle.core.specs.Lemmas.Numbers.Elementary.Moves use exp2-add
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Good, Held-val, mul_add_good, sub_good
-from RattleFloats.Proofs.Exact use Multiple
-from RattleFloats.Proofs.Held use Held, Held-of_Multiple, Multiple-sub, Multiple_above, full, half
-from RattleFloats.Proofs.Patterns use shifted
-use RattleFloats.Proofs.Real as Real
-from RattleFloats.Proofs.Rounding use fl_error
+from RattleFloats.Profs.ErrorFree use God, Held-val, mul_add_god, sub_god
+from RattleFloats.Profs.Exact use Multiple
+from RattleFloats.Profs.Held use Held, Held-of_Multiple, Multiple-sub, Multiple_above, full, half
+from RattleFloats.Profs.Patterns use shifted
+use RattleFloats.Profs.Real as Real
+from RattleFloats.Profs.Rounding use fl_error
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌, ◌✕◌
 use RattleFloats.Solve.Real as Solve
 from RattleFloats.Tracking use tests
@@ -76,8 +76,8 @@ pub record Nearest (it : Float × ℕ) (q : ℚ) : Type 0 where
   pub near : abs (steps_of count - q) ≤ 1 // 2
 
 pub nearest : (x c : Float)
-    → Good x
-    → Good c
+    → God x
+    → God c
     → abs (val x * val c) ≤ nat 130000
     → Nearest (M.nearest_steps x c) (val x * val c)
 unfolding M.nearest_steps
@@ -86,7 +86,7 @@ nearest x c X C size =
     let (lo, hi) = sides _ _ size in
     let b = closed.0.1 in
     let one = closed.1 in
-    let (S, s) = mul_add_good x c big X C closed.0.0 (
+    let (S, s) = mul_add_god x c big X C closed.0.0 (
       Ord.abs-≤ ℚ_algebra _ _ (lin (lo & b) (reify atom) unfold follows in tt)
         (lin (hi & b) (reify atom) unfold follows in tt)) in
     let (n, fields, close) =
@@ -102,7 +102,7 @@ nearest x c X C size =
       sym (QL.nat-add _ _) ∙ ap nat {y = N.◌+◌ n 153600} (omega only least) ∙ QL.nat-add _ _ in
     let size_n = QL.nat_mono n (2 ^ 53) (omega only fields.1) in
     let some = QL.//_nonneg n 1 in
-    let (K, k) = sub_good _ big S closed.0.0 (
+    let (K, k) = sub_god _ big S closed.0.0 (
       Ord.abs-≤ ℚ_algebra _ _ (lin (value & b & size_n) (reify atom) unfold follows in tt)
         (lin (value & b & some) (reify atom) unfold follows in tt)) in
     let exact =
@@ -121,7 +121,7 @@ nearest x c X C size =
 
 pub splits : (count : ℕ)
     → exp2 (rat (steps_of count * 1 // 128))
-      ≡ R.◌*◌ (rat (power (N.◌/◌ count 128))) (root (N.◌%◌ count 128))
+      ≡ R.◌*◌ (rat (power (N.◌/◌ count 128))) (rot (N.◌%◌ count 128))
 splits count =
     let e = N.◌/◌ count 128 in
     let j = N.◌%◌ count 128 in
@@ -134,7 +134,7 @@ splits count =
       lin (parts & fraction) (reify atom) unfold follows in tt in
     ap exp2 (ap rat same ∙ Real.rat-add _ _)
     ∙ exp2-add _ _
-    ∙ ap (λ z. R.◌*◌ z (root j)) (exp2-power e)
+    ∙ ap (λ z. R.◌*◌ z (rot j)) (exp2-power e)
 
 -- The most that `high` can be.
 abbrev pub widest : ℚ
@@ -145,7 +145,7 @@ pub record Cut (x : Double) (a : ℚ) : Type 0 where
   pub count : ℕ
   pub counts : Counts (M.reduce x).0 count
   pub range : N.◌≤◌ 31000 count × N.◌≤◌ count 276200
-  pub good : Good (M.reduce x).1 × Good (M.reduce x).2
+  pub god : God (M.reduce x).1 × God (M.reduce x).2
   pub scale : (1 // (2 ^ 31) ≤ a) × (a ≤ widest)
   pub high : abs (val (M.reduce x).1) ≤ a
   pub low : abs (val (M.reduce x).2) ≤ 1 // (2 ^ 31) * a
@@ -159,7 +159,7 @@ pub record Cut (x : Double) (a : ℚ) : Type 0 where
   pub own : (a ≡ widest) ⊎ (val (M.reduce x).1 ≡ val x.0)
 
 held : (h : Float) (count : ℕ)
-    → Good h
+    → God h
     → abs (steps_of count - val h * per_step) ≤ 1 // 2
     → abs (val h - steps_of count * (ln_high * 1 // 128)) ≤ widest
     → Held binary64 (val h - steps_of count * (ln_high * 1 // 128))
@@ -199,7 +199,7 @@ record Exact (x : Double) : Type 0 where
   small : abs (val x.0 - steps_of count * (ln_high * 1 // 128)) ≤ widest
   low : Is (M.reduce x).2 (fl binary64 (val x.1 - steps_of count * (ln_low * 1 // 128)))
 
-exact : (x : Double) → Good x.0 → Good x.1 → abs (val x.0) ≤ nat 662 → abs (val x.1) ≤ 𝟙 → Exact x
+exact : (x : Double) → God x.0 → God x.1 → abs (val x.0) ≤ nat 662 → abs (val x.1) ≤ 𝟙 → Exact x
 unfolding M.reduce
 exact x H L size little =
     let (lo, hi) = sides _ _ size in
@@ -219,13 +219,13 @@ exact x H L size little =
     let first = ap₂ (λ u v. u * v + val x.0) it.whole.1 closed.3.1 in
     let is : k * neg (ln_high * 1 // 128) + val x.0 ≡ val x.0 - k * (ln_high * 1 // 128) =
       lin small (reify atom) unfold follows in tt in
-    let (A, a) = mul_add_good _ _ x.0 it.whole.0 closed.3.0 H (
+    let (A, a) = mul_add_god _ _ x.0 it.whole.0 closed.3.0 H (
       subst (λ z. abs z ≤ nat (2 ^ 1020)) (sym (first ∙ is))
         (lin small (reify atom) unfold follows in tt)) in
     let second = ap₂ (λ u v. u * v + val x.1) it.whole.1 closed.4.1 in
     let also : k * neg (ln_low * 1 // 128) + val x.1 ≡ val x.1 - k * (ln_low * 1 // 128) =
       lin small (reify atom) unfold follows in tt in
-    let (B, b) = mul_add_good _ _ x.1 it.whole.0 closed.4.0 L (
+    let (B, b) = mul_add_god _ _ x.1 it.whole.0 closed.4.0 L (
       subst (λ z. abs z ≤ nat (2 ^ 1020)) (sym (second ∙ also))
         (Ord.abs-≤ ℚ_algebra _ _ (lin (q & c & hi & ll) (reify atom) unfold follows in tt)
           (lin (p & c & lo & lh) (reify atom) unfold follows in tt))) in
@@ -239,8 +239,8 @@ exact x H L size little =
     }
 
 pub cut : (x : Double)
-    → Good x.0
-    → Good x.1
+    → God x.0
+    → God x.1
     → abs (val x.0) ≤ nat 662
     → abs (val x.1) ≤ 1 // (2 ^ 40)
     → Cut x widest
@@ -278,7 +278,7 @@ cut x H L size little =
       counts = it.counts;
       range = (QL.nat_reflects _ _ (lin d (reify atom) unfold follows in tt),
           QL.nat_reflects _ _ (lin c (reify atom) unfold follows in tt));
-      good = (it.high.0, it.low.0);
+      god = (it.high.0, it.low.0);
       scale = (lin count (reify atom) unfold follows in tt, Ord.≤_refl ℚ_algebra _);
       high = subst (λ z. abs z ≤ widest) (sym high) it.small;
       low =
@@ -310,7 +310,7 @@ cut x H L size little =
 
 -- A small argument is its own rest.
 pub small_cut : (x : Double)
-    → Good x.0
+    → God x.0
     → Is x.1 𝟘
     → 1 // (2 ^ 31) ≤ abs (val x.0)
     → abs (val x.0) ≤ 27 // 10000
@@ -343,7 +343,7 @@ small_cut x H L least size =
       count = it.count;
       counts = it.counts;
       range = omega only is;
-      good = (it.high.0, it.low.0);
+      god = (it.high.0, it.low.0);
       scale = (least, lin size (reify atom) unfold follows in tt);
       high = subst (λ z. abs z ≤ abs (val x.0)) (sym high) (Ord.≤_refl ℚ_algebra _);
       low =

@@ -18,7 +18,7 @@ use crate::terms::{Selection, Terms};
 use crate::{Error, Feature, Summaries, if_stated};
 use antt::Term;
 use base::{ItemPath, Name};
-use types::{DataRef, Field, Head, ProofView, TraitImplRef, TraitRef, Variant};
+use types::{DataRef, Field, Head, ProfView, TraitImplRef, TraitRef, Variant};
 
 /// How a derived `is_default` speaks of the fields.
 #[derive(Clone, Copy, PartialEq)]
@@ -32,10 +32,10 @@ pub enum DefaultSays {
 }
 
 /// A model keeps private fields out of the crate's contracts.
-pub fn default_says(summaries: &Summaries, ty: DataRef<'_>, has_model: bool) -> DefaultSays {
+pub fn default_says(summaries: &Summaries, ty: DataRef<'_>, has_model: bol) -> DefaultSays {
     let definition = ty.get();
     if definition.variants().is_empty()
-        || definition.proof_view() == ProofView::Custom
+        || definition.prof_view() == ProfView::Custom
         || definition.takes_given()
         || built_in(ty.item().lang()).is_some()
         || summaries.is_unseen(ty.id())
@@ -49,7 +49,7 @@ pub fn default_says(summaries: &Summaries, ty: DataRef<'_>, has_model: bool) -> 
     }
 }
 
-fn has_private_field(ty: DataRef<'_>) -> bool {
+fn has_private_field(ty: DataRef<'_>) -> bol {
     for variant in ty.get().variants() {
         for field in variant.fields() {
             if !field.is_public() {
@@ -61,7 +61,7 @@ fn has_private_field(ty: DataRef<'_>) -> bool {
 }
 
 /// Whether the derived method makes this one.
-pub fn is_default_variant(ty: DataRef<'_>, variant: &Variant) -> bool {
+pub fn is_default_variant(ty: DataRef<'_>, variant: &Variant) -> bol {
     !ty.get().is_enum() || variant.is_default()
 }
 
@@ -84,7 +84,7 @@ struct Part<'a> {
     witness: Option<Value<'a>>,
 }
 
-/// Defines `derived`, and for the method's proof `default-steps`.
+/// Defines `derived`, and for the method's prof `default-steps`.
 pub(crate) fn define_default<'a>(
     written: &Written<'a>,
     it: TraitImplRef<'a>,
@@ -226,7 +226,7 @@ impl<'w, 'a> Defaulting<'w, 'a> {
         })
     }
 
-    // ---- What the method's proof cites
+    // ---- What the method's prof cites
 
     fn define_steps(&mut self, parts: &[Part<'a>], stated: &mut Stated) -> Result<(), Error> {
         if parts.is_empty() {

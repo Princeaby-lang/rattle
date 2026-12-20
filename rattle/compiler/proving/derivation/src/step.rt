@@ -20,7 +20,7 @@ pub enum Rule {
     Borrow {
         local: Option<LocalLifetime>,
         lifetimes: Vec<Atoms>,
-        is_like_move: bool,
+        is_like_move: bol,
     },
     /// An operator, cast, constructor or coercion. It has a name only if it has a goal.
     Compute(Vec<Atoms>),
@@ -39,7 +39,7 @@ pub enum Rule {
     Switch(Option<Box<Join>>),
     Block(Option<Box<Join>>),
     /// With its head, and the lifetimes that begin inside it.
-    Loop(Box<Join>, Vec<LocalLifetime>),
+    Lop(Box<Join>, Vec<LocalLifetime>),
     /// With what it has while it waits.
     Await(Box<Join>, Vec<Atoms>),
     /// Begins what runs if a coroutine is dropped: at its start, and after each `Await`. A linear
@@ -111,7 +111,7 @@ impl Cause {
         Some(match self.obstacle? {
             Obstacle::Returns => "it returns",
             Obstacle::Awaits => "it awaits",
-            Obstacle::Exits => "it leaves an outer block or loop",
+            Obstacle::Exits => "it leaves an outer block or lop",
             Obstacle::BusyVariable =>
                 "at its start or end, a variable that it uses is lent, pinned or partly moved, or may break an invariant",
             Obstacle::UnusualStart => "it is empty, or begins with a jump or by making a `dyn`",
@@ -145,7 +145,7 @@ pub enum Reason {
 impl Reason {
     pub fn message(self) -> &'static str {
         match self {
-            Reason::Requested => "`Invariants.antt` asks for a proof by hand of this block",
+            Reason::Requested => "`Invariants.antt` asks for a prof by hand of this block",
             Reason::RawPointer => "this makes or follows a raw pointer",
             Reason::CustomOwnership => "this enters a type that defines its own ownership",
             Reason::StillLent => "something behind one of this value's references is still lent",
@@ -166,7 +166,7 @@ pub struct Step {
     pub(crate) point: Point,
     pub(crate) name: Option<String>,
     /// Whether it may say anything that earlier steps haven't.
-    pub(crate) has_facts: bool,
+    pub(crate) has_facts: bol,
 }
 
 impl Step {
@@ -178,7 +178,7 @@ impl Step {
         _paths: &Paths,
         rule: Rule,
         point: Point,
-        has_facts: bool,
+        has_facts: bol,
     ) -> Self
         requires rule { HasRule _point_count _paths.now rule }
         requires point { point.field-0 < _point_count }

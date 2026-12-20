@@ -1,13 +1,13 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The loop that fills memory with one value.
+-- The lop that fills memory with one value.
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.mid.specs.Meaning use Regs, operand
 from Rattle.mid.types use Addr, Operand as Word, Reg-Type as Reg
-from Rattle.to_mid.specs.Internal.Builtins.Loops use
-    BeginsLoop, EndsLoop, FillsBytes, FillsMemory, SetsTo
+from Rattle.to_mid.specs.Internal.Builtins.Lops use
+    BeginsLop, EndsLop, FillsBytes, FillsMemory, SetsTo
 from Rattle.to_mid.specs.Internal.Moves use
     AddressesIn, AreDisjoint, CanWrite, IsKnown, IsMadeOf, IsReadable, Joins, Matches, Moves,
     Nowhere, Stores, nothing, start_of, with_bytes
@@ -17,7 +17,7 @@ from Rattle.to_mid.specs.Lemmas.Building.Bridging use still_earlier, writes_adva
 from Rattle.to_mid.specs.Lemmas.Building.Temporaries use then_when, when_of_in
 from Rattle.to_mid.specs.Lemmas.Building.Writing use start_of_start
 from Rattle.to_mid.specs.Lemmas.Moving.Bulk.Counters use begins_fresh
-from Rattle.to_mid.specs.Lemmas.Moving.Loops use moves_by_loop, never_leaves
+from Rattle.to_mid.specs.Lemmas.Moving.Lops use moves_by_lop, never_leaves
 from Rattle.to_mid.specs.Lemmas.Moving.Rules use
     advances_then, computing_advances, kept_word, moves_by_computing, moves_less, moves_then
 from Rattle.to_mid.specs.Lemmas.Moving.Values use
@@ -26,19 +26,19 @@ from Rattle.to_mid.types use
     builder-Builder as Builder, place-bulk-Counted as Counted, value-Piece as Piece,
     value-Value as Value
 from Rattle.x64_refinement.specs.Convention use word_bytes
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use in_range, range
 from RattleLemmas.Memory use can_write
-from RattleLemmas.Proofs.Numbers use mul-add-le
-from native.Bool use eqb
-from std.Bool use Bool, true
+from RattleLemmas.Profs.Numbers use mul-add-le
+from native.Bol use eqb
+from std.Bol use Bol, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none-ne-some, some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 mod _ (start : Addr) (element : Value) (index : Reg) where
-  abbrev is_index : List Piece → ℕ → Bool
+  abbrev is_index : List Piece → ℕ → Bol
   is_index _ = eqb index.id
 
   abbrev place : World → Regs → ℕ
@@ -111,23 +111,23 @@ mod _ (start : Addr) (element : Value) (index : Reg) where
         gives = λ _ _ _ gave. (rw gave.0 matches, gave.1 ∙ rw same_index);
       }
 
-mod _ {a c d e g : Builder} (start : Addr) (element : Value) (times : Word) (loop : Counted)
+mod _ {a c d e g : Builder} (start : Addr) (element : Value) (times : Word) (lop : Counted)
     (address : Addr) where
   pub fills_memory :
       (is_earlier_address (count a) start ≡ true)
         × IsKnown a element
         × (is_earlier (count a) times ≡ true)
-      → BeginsLoop a c times loop
+      → BeginsLop a c times lop
       → AddressesIn c d address
-          (λ world regs. address_at world regs start + regs loop.index.id * element.size)
+          (λ world regs. address_at world regs start + regs lop.index.id * element.size)
       → Stores d e address element
-      → EndsLoop e g loop
+      → EndsLop e g lop
       → FillsMemory a g start element times
   fills_memory early (b, (is_new, zeroes), opens) addresses stores (f, steps, closes) =
       let size = element.size in
       let opened = advances_then zeroes.1.advances (writes_advance opens) in
       let turn =
-        stores_element start element loop.index {c = c} {d = d} {e = e} {f = f} address
+        stores_element start element lop.index {c = c} {d = d} {e = e} {f = f} address
           (still_earlier _ _ start opened.registers early.0, still_known element opened early.1,
             omega only (is_new, opens.grows))
           addresses stores steps in
@@ -136,14 +136,14 @@ mod _ {a c d e g : Builder} (start : Addr) (element : Value) (times : Word) (loo
       let same_depth : g.depth ≡ a.depth = omega only (zeroes.0, opens.keeps.1,
         (computing_advances (when_of_in _ _ addresses)).1, stores.0, steps.0, closes.keeps.1) in
       (same_depth,
-        moves_by_loop (λ _ regs. operand regs times)
+        moves_by_lop (λ _ regs. operand regs times)
           (λ done world regs now bytes.
-            (now loop.index.id ≡ done)
+            (now lop.index.id ≡ done)
             × ((index : ℕ)
                 → index < done
                 → Matches world regs element
                     λ i. bytes (address_at world regs start + index * size + i)))
-          _ (begins_fresh loop.index _ _ (is_new, zeroes)) opens (never_leaves loop.done turn)
+          _ (begins_fresh lop.index _ _ (is_new, zeroes)) opens (never_leaves lop.done turn)
           closes (λ _ register kept _. grind_qf only (kept, is_new, opens.grows, later.registers))
           λ world regs whole (is_word, readable, writable, apart).
             let first = address_at world regs start in
@@ -169,7 +169,7 @@ mod _ {a c d e g : Builder} (start : Addr) (element : Value) (times : Word) (loo
                 ((is_done, kept_word (count a) regs now times early.2 kept),
                   λ is_early.
                     let fits = mul-add-le done size total size is_early omega in
-                    let is_place : place start element loop.index (with_bytes world bytes) now
+                    let is_place : place start element lop.index (with_bytes world bytes) now
                         ≡ first + done * size =
                       rw (kept_address (count a) world.area regs now start early.0 kept, is_done)
                         (omega only (fits, writable.0)) in

@@ -16,8 +16,8 @@ use antt_elab::session::RestedOn;
 use crate::check::hashed::Hashed;
 use crate::check::hashed::Texts;
 use crate::check::BUILT_IN;
-use crate::floors::Floors;
-use crate::floors::TypedBy;
+use crate::flors::Flors;
+use crate::flors::TypedBy;
 use crate::handles::Handles;
 use crate::interface::Bytes;
 use crate::interface::Head;
@@ -25,7 +25,7 @@ use crate::interface::Interface;
 use crate::interface::Stored;
 use crate::library::Files;
 use crate::library::Library;
-use crate::library::Roots;
+use crate::library::Rots;
 use crate::library::Source;
 use crate::module::Module;
 use crate::module::Sum;
@@ -84,8 +84,8 @@ pub struct Project {
     pub(crate) axioms: BTreeMap<RestedOn, String>,
     pub(crate) caches: Vec<PathBuf>,
     /// Each with whether the check passes it on.
-    pub(crate) interfaces: Vec<(Arc<Interface>, bool)>,
-    pub(crate) looking_for_damage: Vec<JoinHandle<()>>,
+    pub(crate) interfaces: Vec<(Arc<Interface>, bol)>,
+    pub(crate) loking_for_damage: Vec<JoinHandle<()>>,
     /// The interfaces' libraries that each later check has without this one.
     pub(crate) shared: BTreeSet<String>,
     /// The layered modules that this one exports as they came.
@@ -100,7 +100,7 @@ pub struct Project {
     pub(crate) handles: Handles,
     redirects: BTreeMap<Path, Path>,
     /// Those of the interfaces' items.
-    floors: Floors,
+    flors: Flors,
     pub(crate) homes: Homes,
     /// What the stand-ins pass on, in antt's form.
     pub(crate) stand_in_tables: Vec<Vec<u8>>,
@@ -108,7 +108,7 @@ pub struct Project {
     greater_number: Option<(Path, String)>,
     /// Whether a library may name only what it imports. antt's tables of the rest grow with the square of
     /// their count, and only messages read them.
-    pub(crate) has_few_mounts: bool,
+    pub(crate) has_few_mounts: bol,
     /// What was wrong with the inputs, for the check to report.
     pub(crate) problems: Vec<String>,
 }
@@ -176,7 +176,7 @@ impl Project {
     ///
     /// If it is shared, each later check has its libraries from elsewhere, so this one exports nothing
     /// of them. If it is passed on, this one exports it whole.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::to_many_arguments)]
     pub fn add_stored_interface(
         &mut self,
         records: &[u8],
@@ -184,8 +184,8 @@ impl Project {
         start: u64,
         length: u64,
         checksum: &[u8],
-        is_shared: bool,
-        is_passed_on: bool,
+        is_shared: bol,
+        is_passed_on: bol,
     ) {
         let is_cut = records.last().is_some_and(|it| *it != b'\n');
         if !self.records.take_from(records).is_empty() || is_cut {
@@ -199,7 +199,7 @@ impl Project {
         };
 
         let interface = Arc::new(head.over(stored));
-        self.looking_for_damage.extend(interface.look_for_damage());
+        self.loking_for_damage.extend(interface.lok_for_damage());
         self.interfaces.push((interface, is_passed_on));
     }
 
@@ -207,10 +207,10 @@ impl Project {
         &mut self,
         bytes: &impl Bytes,
         checksum: Option<&[u8]>,
-        is_shared: bool,
-        is_passed_on: bool,
+        is_shared: bol,
+        is_passed_on: bol,
     ) -> Option<Head> {
-        let Some((head, floors, homes)) = Head::read(bytes, checksum) else {
+        let Some((head, flors, homes)) = Head::read(bytes, checksum) else {
             self.problems.push(DAMAGED.to_string());
             return None;
         };
@@ -228,7 +228,7 @@ impl Project {
         if is_passed_on {
             self.passed_on.extend(homes.modules().cloned());
         }
-        self.floors.extend(floors);
+        self.flors.extend(flors);
         self.homes.extend(homes);
         Some(head)
     }
@@ -307,7 +307,7 @@ impl Project {
     }
 
     /// Whether no author may import from it.
-    fn is_indirect(&self, module: &Path) -> bool {
+    fn is_indirect(&self, module: &Path) -> bol {
         let name = self.module_name(module);
         name.split('.')
             .next()
@@ -335,8 +335,8 @@ impl Project {
     }
 
     /// Returns the bounds that a later check may need.
-    pub(crate) fn divide_by_floor(&mut self, threads: usize) -> Floors {
-        let mut floors = std::mem::take(&mut self.floors);
+    pub(crate) fn divide_by_flor(&mut self, threads: usize) -> Flors {
+        let mut flors = std::mem::take(&mut self.flors);
         let (mut private, mut written) = (BTreeSet::new(), BTreeSet::new());
         let mut small = BTreeSet::new();
         for library in &mut self.libraries {
@@ -370,7 +370,7 @@ impl Project {
             if module.item_count() <= MANY_ITEMS {
                 small.insert(library.name.clone());
             }
-            floors.add(module, &self.typed_by, threads);
+            flors.add(module, &self.typed_by, threads);
             if !self.exports.contains(&library.name) {
                 private.insert(module.path.names().to_vec());
             }
@@ -400,8 +400,8 @@ impl Project {
             self.add_layers(index + added, layers);
         }
         self.exports.extend(self.homes.libraries_behind(&self.exports));
-        floors.retain(|module| !private.contains(module));
-        floors
+        flors.retain(|module| !private.contains(module));
+        flors
     }
 
     /// Puts them before the library at this index, which passes their items on.
@@ -461,19 +461,19 @@ impl Project {
     }
 
     /// Tells each library how all their paths begin.
-    pub(crate) fn share_roots(&mut self) {
-        let mut roots = Roots::from([(BUILT_IN.to_string(), BTreeSet::new())]);
+    pub(crate) fn share_rots(&mut self) {
+        let mut rots = Rots::from([(BUILT_IN.to_string(), BTreeSet::new())]);
         for library in self.libraries.iter().filter(|it| !is_set_apart(&it.name)) {
             let files = library.files().map(|(name, _)| name);
             for name in files.chain([library.name.clone()]) {
                 let path = name.replace(JOINER, ".");
                 let mut names = path.split('.').map(String::from);
-                let root = names.next().unwrap_or_default();
-                roots.entry(root).or_default().extend(names.next());
+                let rot = names.next().unwrap_or_default();
+                rots.entry(rot).or_default().extend(names.next());
             }
         }
         for (name, folder) in &self.folders {
-            let below = roots.entry(name.clone()).or_default();
+            let below = rots.entry(name.clone()).or_default();
             if let Some(texts) = self.hashed.libraries.get(name) {
                 below.extend(texts.modules().filter_map(|it| Some(it.split('.').nth(1)?.to_string())));
                 continue;
@@ -483,9 +483,9 @@ impl Project {
             below.extend(entries.filter_map(stem));
         }
 
-        let (sum, roots) = (Sum::of(&roots), Arc::new(roots));
+        let (sum, rots) = (Sum::of(&rots), Arc::new(rots));
         for library in &mut self.libraries {
-            (library.roots, library.sum_of_roots) = (roots.clone(), sum);
+            (library.rots, library.sum_of_rots) = (rots.clone(), sum);
         }
     }
 
@@ -494,19 +494,19 @@ impl Project {
         self.libraries.iter().find_map(|library| {
             library.files().find_map(|(name, file)| {
                 let below = name.strip_prefix(&library.name)?.strip_prefix('.')?;
-                let (root, _) = library.roots.get_key_value(below.split('.').next()?)?;
-                Some((file.location_id, root.as_str()))
+                let (rot, _) = library.rots.get_key_value(below.split('.').next()?)?;
+                Some((file.location_id, rot.as_str()))
             })
         })
     }
 
     /// Returns a folder's name under which antt could find a built-in module, or another library's.
     pub(crate) fn find_shadowing_folder(&self) -> Option<&str> {
-        let roots = self
+        let rots = self
             .libraries
             .iter()
             .filter_map(|library| library.name.split(JOINER).next());
-        let mut taken = BTreeSet::from_iter(roots.chain([BUILT_IN]));
+        let mut taken = BTreeSet::from_iter(rots.chain([BUILT_IN]));
 
         let is_plain = |name: &str| {
             name.chars()
@@ -528,12 +528,12 @@ impl Project {
         self.libraries.push(Library::new(&name, source));
     }
 
-    fn has_source(&self, name: &str, is_wanted: fn(&Source) -> bool) -> bool {
+    fn has_source(&self, name: &str, is_wanted: fn(&Source) -> bol) -> bol {
         let mut libraries = self.libraries.iter();
         libraries.any(|library| library.name == name && is_wanted(&library.source))
     }
 
-    fn has_library(&self, name: &str) -> bool {
+    fn has_library(&self, name: &str) -> bol {
         self.libraries.iter().any(|library| library.name == name)
     }
 
@@ -553,13 +553,13 @@ fn given_both_ways(name: &str) -> String {
     format!("the library `{name}` is both checked here and given by an interface")
 }
 
-/// Adds the modules below a folder, which is the module `root`. A folder's own text is in `Lib.antt`.
+/// Adds the modules below a folder, which is the module `rot`. A folder's own text is in `Lib.antt`.
 fn list_modules(
-    root: &str,
+    rot: &str,
     folder: &std::path::Path,
     modules: &mut Vec<String>,
 ) -> std::io::Result<()> {
-    let mut open = vec![(root.to_string(), std::fs::read_dir(folder)?)];
+    let mut open = vec![(rot.to_string(), std::fs::read_dir(folder)?)];
 
     while let Some((parent, entries)) = open.last_mut() {
         let Some(entry) = entries.next() else {

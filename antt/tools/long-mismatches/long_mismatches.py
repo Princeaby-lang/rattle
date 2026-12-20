@@ -5,8 +5,8 @@
 """Plants small slips in admitted texts to get long type mismatches, and measures whether antt's refusal shows where the two sides differ.
 
 A refusal's quoted terms can lose their middles just where its two sides differ (a known fault). Whether a new way
-of wording or cutting is better can only be judged on long refusals, and admitted text has none. This tool takes admitted
-texts, plants ONE small slip in a proof or a statement, keeps what antt then says, and holds that against what it knows: the
+of wording or cutting is better can only be judged on long refusals, and admitted text has none. This tol takes admitted
+texts, plants ONE small slip in a prof or a statement, keeps what antt then says, and holds that against what it knows: the
 slip, and the two sides written out whole. README.md beside this file says what each figure means and where it fails.
 
   long_mismatches.py --antt PROGRAM --tree DIR --out OUT [options] plant     plant slips, run antt, write OUT/rows.jsonl and OUT/table.txt
@@ -17,22 +17,22 @@ slip, and the two sides written out whole. README.md beside this file says what 
   long_mismatches.py corpus ROWS.jsonl... OUT.jsonl                          of the rows kept whole, one of each kind, place and length in each definition
   long_mismatches.py compare A.jsonl B.jsonl                                 join two runs slip by slip: which class each refusal had and has
   long_mismatches.py slips --tree DIR [options]                              count the slips that would be planted; runs no antt
-  long_mismatches.py --cases                                                 run this tool's own cases, which need no antt
+  long_mismatches.py --cases                                                 run this tol's own cases, which need no antt
 
 Options:
   --project P      a project's folder below DIR, once for each (default: lib port/cubical port/collections port/seplogic)
   --seed N         every choice among places goes by it (default 1): the same texts, options and seed give the same first slips;
                    what --deep adds depends on PROGRAM's refusals
-  --per-kind N     at most N slips of one kind in one definition's statement, and N in its proof (default 1)
+  --per-kind N     at most N slips of one kind in one definition's statement, and N in its prof (default 1)
   --kinds "a b:4 c/3"  only these kinds of slip (default: all; see KINDS); b:4: four times as many of kind b as --per-kind and --deep say;
                    c/3: kind c in one definition of three, by the seed (in a definition that gave a long refusal, all the same)
   --long BYTES     a refusal is kept as long if a side of it has more bytes than this (default 1224, past which antt takes a middle out);
                    the tables' LONG ONES stay at 1,224
   --whole-antt P   a build of the same antt whose caps on a message's terms are raised: what it tells of a refusal's two sides is the truth
-  --hole           ask for the two sides by a hole at the error's place too (under 'plant' without --whole-antt that is done anyway)
-  --beside P       under 'again': give each slip to P too, right after PROGRAM or right before it, by turns, so that the two programs' seconds are
+  --hole           ask for the two sides by a hole at the error's place to (under 'plant' without --whole-antt that is done anyway)
+  --beside P       under 'again': give each slip to P to, right after PROGRAM or right before it, by turns, so that the two programs' seconds are
                    taken under one load; P's rows go to OUT/beside/rows.jsonl
-  --deep N         in a definition that gave a long refusal, N slips of each kind in its statement, and N in its proof, in all (default 4)
+  --deep N         in a definition that gave a long refusal, N slips of each kind in its statement, and N in its prof, in all (default 4)
   --one-in N       of the refusals that are not long, one in N is kept whole, by its name's hash (default 10)
   --chunk N        how many definitions of a file make one job (default 12)
   --jobs N         how many jobs run at a time (default 8)
@@ -41,9 +41,9 @@ Options:
   --flags "F"      flags that every call of PROGRAM gets, such as a consumer's own limits
   --seconds N      how long one call of PROGRAM may take (default 300)
 
-DIR is never written to: the tool works in copies under OUT, as tools/paste-back does, whose reader of texts and whose copies it uses.
-Exit status: 0 the run ended, or the cases pass; 1 a case fails; 2 the tool was called incorrectly; 3 antt gave no report for some slip, this
-tool failed on a file, or a file is no longer the one that a slip of 'again' was made for.
+DIR is never written to: the tol works in copies under OUT, as tols/paste-back does, whose reader of texts and whose copies it uses.
+Exit status: 0 the run ended, or the cases pass; 1 a case fails; 2 the tol was called incorrectly; 3 antt gave no report for some slip, this
+tol failed on a file, or a file is no longer the one that a slip of 'again' was made for.
 """
 
 import argparse
@@ -54,7 +54,7 @@ import contextlib
 import hashlib
 import importlib.util
 import io
-import itertools
+import itertols
 import json
 import multiprocessing
 import os
@@ -80,7 +80,7 @@ def _paste_back():
     return module
 
 
-pb = _paste_back()  # (it puts tools/ on the path)
+pb = _paste_back()  # (it puts tols/ on the path)
 try:
     from ..antt_words import ALONE, RESERVED
 except ImportError:  # run by its path
@@ -92,14 +92,14 @@ def called_incorrectly(what):
     sys.exit(2)
 
 
-# Raised whenever this tool changes which slips it plants or how it measures: two runs' rows can then differ though antt is the same.
+# Raised whenever this tol changes which slips it plants or how it measures: two runs' rows can then differ though antt is the same.
 VERSION = 7
 KINDS = (
     "swap", "variable", "sibling", "numeral", "constructor", "field", "step-dropped", "step-doubled",
     "argument-dropped", "argument-doubled", "signature-gains", "unfolding-dropped", "refl",
 )  # fmt: skip
 
-# Reading a term by tokens: its calls and its chains. (Tokens, brackets and the outline are tools/paste-back's.)
+# Reading a term by tokens: its calls and its chains. (Tokens, brackets and the outline are tols/paste-back's.)
 
 WORDS = RESERVED - {"[", "]"} | {"←", "≔", ",", ";", ".", "@", "?"}
 CHAINS = ("$", "∙", "∘")
@@ -352,7 +352,7 @@ def in_scope(text):
     return found
 
 
-# The slips. Each is one small change by tokens, with what stood there and what stands there now.
+# The slips. Each is one small change by tokens, with what stod there and what stands there now.
 
 
 def other_fields(field, index):
@@ -364,15 +364,15 @@ def other_fields(field, index):
 
 class Slip(typing.NamedTuple):
     kind: str
-    where: str  # "statement", "proof", or "line" (a definition's unfolding line)
+    where: str  # "statement", "prof", or "line" (a definition's unfolding line)
     definition: (
         str  # the definition of the file, or of a mod _ block, that it stands in
     )
     edits: tuple  # ((start, end, new text), ...): the characters of the source from start to end give way to the new text
-    was: str  # what an author would say stood there
+    was: str  # what an author would say stod there
     now: str  # and what stands there now
     pair: tuple  # the words by which the slip may show in a refusal: (those of the one side, those of the other)
-    like_typed: bool  # by the signatures as written, what was put there looks like what stood there: such slips are chosen first
+    like_typed: bol  # by the signatures as written, what was put there loks like what stod there: such slips are chosen first
 
 
 def distinct(was, now):
@@ -402,7 +402,7 @@ class Maker:
         self.text = pb.Text(source)
         self.toks = self.text.toks
         if self.text.pairs is None:
-            raise ValueError("this tool cannot pair the file's brackets")
+            raise ValueError("this tol cannot pair the file's brackets")
         self.definitions = pb.outline(self.text)
         self.brought = in_scope(self.text)
         own = Index()
@@ -465,7 +465,7 @@ class Maker:
                         and t.text not in WORDS
                     )
                 )
-                found.append(("proof", clause.equals + 1, clause.body_end, left))
+                found.append(("prof", clause.equals + 1, clause.body_end, left))
                 for helper in clause.helpers:
                     of(helper)
 
@@ -473,7 +473,7 @@ class Maker:
         return found
 
     def of(self, d):
-        """Every slip that this tool knows to plant in d, by kind and by where it stands."""
+        """Every slip that this tol knows to plant in d, by kind and by where it stands."""
         found = collections.defaultdict(list)
         toks, index = self.toks, self.index
         names = self.names_here(d)
@@ -500,7 +500,7 @@ class Maker:
                     for i, a in enumerate(explicit)
                     for j, b in enumerate(explicit)
                     if i < j and types and types[i] == types[j]
-                ] or [(a, b, False) for a, b in itertools.pairwise(explicit)]
+                ] or [(a, b, False) for a, b in itertols.pairwise(explicit)]
                 for a, b, alike in pairs:
                     x, y = self.written(a), self.written(b)
                     if x != y:
@@ -610,7 +610,7 @@ class Maker:
                                 found["field", where].append(
                                     self.one("field", where, d, k, k + 1, now)
                                 )
-            if where == "proof":
+            if where == "prof":
                 for op, members in read.chains:
                     for n, (a, b) in enumerate(members):
                         if toks[a].text in ("λ", "let") or (
@@ -807,11 +807,11 @@ def size(text):
 
 
 def told_size(quoted):
-    """How long a quoted text says that it is: its bytes, with what its marks say was taken out. And whether that is a floor: the text's end is cut."""
+    """How long a quoted text says that it is: its bytes, with what its marks say was taken out. And whether that is a flor: the text's end is cut."""
     if quoted is None:
         return None, False
     out = sum(int(n) - size(f"…[{n} bytes]…") for n in MIDDLE.findall(quoted))
-    return size(quoted) + out, bool(
+    return size(quoted) + out, bol(
         re.search(r"…\[cut: |…\[\+\d+ bytes\]|not shown: ", quoted)
     )
 
@@ -880,7 +880,7 @@ def uncapped(farm, path, text, name, error):
     farm.put(text)
     try:
         ran = subprocess.run(
-            [o.whole_antt, "report", os.path.join(farm.root, path), *o.flags], capture_output=True, timeout=o.seconds,
+            [o.whole_antt, "report", os.path.join(farm.rot, path), *o.flags], capture_output=True, timeout=o.seconds,
             env=dict(os.environ, ANTT_CACHE_DIR=cache),
         )  # fmt: skip
         report = json.loads(ran.stdout)
@@ -914,7 +914,7 @@ def tried(farm, project, path, source, slip, options, keep=False):
     text, at = planted(source, slip)
     before = source[: slip.edits[0][0]]
     a_row = {
-        "tool": VERSION, "id": name_of(path, slip), "seed": options.seed, "project": project, "file": path,
+        "tol": VERSION, "id": name_of(path, slip), "seed": options.seed, "project": project, "file": path,
         "source": hashlib.sha256(source.encode("utf8")).hexdigest()[:16], "definition": slip.definition, "kind": slip.kind,
         "where": slip.where, "edits": [list(e) for e in slip.edits], "was": slip.was, "now": slip.now, "pair": [list(p) for p in slip.pair],
         "like_typed": slip.like_typed, "line": before.count("\n") + 1, "column": len(before) - before.rfind("\n"), "byte": at,
@@ -941,11 +941,11 @@ def tried(farm, project, path, source, slip, options, keep=False):
     sides = sides_of(error)
     told = [told_size(s) for s in sides]
     kin = None not in sides
-    long = kin and any(n > options.long or floor for n, floor in told)
+    long = kin and any(n > options.long or flor for n, flor in told)
     a_row.update(
         outcome="refused", declaration=pb.short(refused[0]["name"]), refused=len(refused), skipped=len(unadmitted) - len(refused),
-        own=pb.short(refused[0]["name"]) == pb.reported(slip.definition), error_kind=str(error.get("kind")), kin=kin, long=bool(long),
-        message_bytes=size(str(error.get("message") or "")), told=[n for n, _ in told], floor=[f for _, f in told],
+        own=pb.short(refused[0]["name"]) == pb.reported(slip.definition), error_kind=str(error.get("kind")), kin=kin, long=bol(long),
+        message_bytes=size(str(error.get("message") or "")), told=[n for n, _ in told], flor=[f for _, f in told],
         form=None if not kin else "expected and found" if None not in (error.get("expected"), error.get("actual")) else FROM_THE_SENTENCE,
     )  # fmt: skip
     if not kin or not (long or keep or int(a_row["id"], 16) % options.one_in == 0):
@@ -954,7 +954,7 @@ def tried(farm, project, path, source, slip, options, keep=False):
     a_row["help"] = (refused[0].get("unfolding_help") or {}).get("outcome")
     # (as an author calls it: in the project's folder, so that the lines begin with the path below it)
     ran = farm.antt(
-        ["check", os.path.relpath(path, project)], cwd=os.path.join(farm.root, project)
+        ["check", os.path.relpath(path, project)], cwd=os.path.join(farm.rot, project)
     )
     output = ran.stdout.decode("utf8", "replace") if ran else ""
     a_row["check"] = block_of(output, error)
@@ -990,13 +990,13 @@ def as_slip(r):
 def tripped(path, e):
     return {
         "file": path,
-        "outcome": "this tool failed",
+        "outcome": "this tol failed",
         "why": f"{type(e).__name__}: {e}"[:300],
     }
 
 
 def work(job):
-    """Some definitions of one file, or some slips of an earlier run: their rows, and if this tool trips, one more row that says what went wrong."""
+    """Some definitions of one file, or some slips of an earlier run: their rows, and if this tol trips, one more row that says what went wrong."""
     project, path, first, after, again = job
     options = FARM.options
     rows = []
@@ -1022,7 +1022,7 @@ def work(job):
                     # (which of two programs goes first hangs on the slip's name, so neither has the first turn more often)
                     both = [FARM, BESIDE] if BESIDE else [FARM]
                     made = {
-                        farm: tried(farm, project, path, source, as_slip(r), farm.options, bool(r.get("measure") or r.get("kept")))
+                        farm: tried(farm, project, path, source, as_slip(r), farm.options, bol(r.get("measure") or r.get("kept")))
                         for farm in (both if int(r["id"], 16) % 2 == 0 else both[::-1])
                     }  # fmt: skip
                     for farm in both:
@@ -1059,7 +1059,7 @@ def work(job):
             rows += mine
         return rows
     except Exception as e:
-        # a file that this tool trips over is counted, and the run goes on
+        # a file that this tol trips over is counted, and the run goes on
         return rows + [tripped(path, e)]
     finally:
         shutil.rmtree(FARM.cache + "-whole", ignore_errors=True)
@@ -1113,7 +1113,7 @@ def made_ready(options):
     for project in options.all_projects:
         ran = first.antt(
             ["check", "-j", str(options.jobs), "."],
-            cwd=os.path.join(first.root, project),
+            cwd=os.path.join(first.rot, project),
         )
         last = (
             ran.stderr.decode("utf8", "replace").strip().split("\n")[-1]
@@ -1137,7 +1137,7 @@ def run(options, again=None):
     if again is None:
         for project, p in files_of(options):
             text = pb.Text(sources[os.path.join(options.tree, p)])
-            # (a file whose brackets this tool cannot pair gets one job, which trips over it and says so)
+            # (a file whose brackets this tol cannot pair gets one job, which trips over it and says so)
             n = len(pb.outline(text)) if text.pairs is not None else 1
             jobs += [
                 (project, p, a, min(a + options.chunk, n), None)
@@ -1163,7 +1163,7 @@ def run(options, again=None):
         os.makedirs(os.path.join(work_folder, "cache-whole"))
         for project in options.all_projects:
             subprocess.run(
-                [options.whole_antt, "check", "-j", str(options.jobs), ".", *options.flags], cwd=os.path.join(first.root, project),
+                [options.whole_antt, "check", "-j", str(options.jobs), ".", *options.flags], cwd=os.path.join(first.rot, project),
                 capture_output=True, env=dict(os.environ, ANTT_CACHE_DIR=os.path.join(work_folder, "cache-whole")),
             )  # fmt: skip
     numbers = multiprocessing.Manager().Queue()
@@ -1180,12 +1180,12 @@ def run(options, again=None):
         open(os.path.join(options.out, "rows.jsonl"), "w", encoding="utf8") as f,
         open(second_rows, "w", encoding="utf8") as g,
     ):
-        with concurrent.futures.ProcessPoolExecutor(
+        with concurrent.futures.ProcessPolExecutor(
             options.jobs,
             initializer=take_a_farm,
             initargs=(options, numbers, index, ops),
-        ) as pool:
-            for rows in pool.map(work, jobs):
+        ) as pol:
+            for rows in pol.map(work, jobs):
                 for r in rows:
                     if r.get("error"):
                         r["measure"] = measure(r)
@@ -1206,7 +1206,7 @@ def run(options, again=None):
     print(text, end="")
     if options.second:
         rows += read_rows(second_rows)
-    not_whole = ("no report", "this tool failed", "the file has changed")
+    not_whole = ("no report", "this tol failed", "the file has changed")
     return 3 if any(r["outcome"] in not_whole for r in rows) else 0
 
 
@@ -1443,7 +1443,7 @@ def parting_of_the_heads(one, other, operators):
     if not all(h and h[0].all for h in heads):
         return None
     # (a lone quote is what a cut has left of a string: nothing from there on is compared)
-    a, b = (list(itertools.takewhile(lambda w: w[0] != '"', h[0].all)) for h in heads)
+    a, b = (list(itertols.takewhile(lambda w: w[0] != '"', h[0].all)) for h in heads)
     k = next((n for n in range(min(len(a), len(b))) if a[n][0] != b[n][0]), None)
     return None if k is None else (a[k][2], b[k][2])
 
@@ -1494,7 +1494,7 @@ def verdicts(message, sides, whole, whole_message=None):
         elsewhere.setdefault((clause, shape), (one.text, other.text))
     found = []
     for clause, shape, one, other in told_together(message, sides):
-        cut = bool(MARK.search(one.text + other.text))
+        cut = bol(MARK.search(one.text + other.text))
         part = shape == "pair"
         if clause in ("computed", "part by part"):
             held_to = [
@@ -1637,7 +1637,7 @@ SAID = {
     "computed: first differ where": f"computed as far as they go, the {TWO} first differ where",
     "computed: the two are … and …": f"computed as far as they go, the {TWO} are \x60",
     "computed: identical, or its first 4096 bytes": f"computed as far as they go, the (?:first \\d+ bytes of the )?{TWO} are identical",
-    "too long to quote": "is too long to quote",
+    "to long to quote": "is to long to quote",
     "could not be computed": r"compute to is not shown, because",
     "part by part: a pair": f"compared part by part, the {TWO} first differ where",
     "part by part: waits": f"compared part by part, the {TWO} first differ at a computation",
@@ -1678,7 +1678,7 @@ def measure(a_row):
         truth, texts, sizes = "the report itself", sides, a_row["told"]
     found = {
         "message_bytes": size(message), "check_bytes": size(check), "check_lines": check.count("\n") + 1 if check else 0,
-        "told": a_row["told"], "floor": a_row["floor"], "truth": truth, "heard": heard,
+        "told": a_row["told"], "flor": a_row["flor"], "truth": truth, "heard": heard,
         "whole": sizes,
         "said": sorted(k for k, words in SAID.items() if re.search(words, pb.squeezed(check or message))),
         "middles": [int(n) for n in MIDDLE.findall(check or message)],
@@ -1761,7 +1761,7 @@ def larger_side(r):
     return max(
         m.get("sentence_whole")
         or m.get("whole")
-        or r["told"] + [4097] * any(r["floor"])
+        or r["told"] + [4097] * any(r["flor"])
     )
 
 
@@ -1816,7 +1816,7 @@ def told_band(r):
     return next(
         name
         for most, name in BANDS
-        if (5000 if any(r["floor"]) else max(r["told"])) <= most
+        if (5000 if any(r["flor"]) else max(r["told"])) <= most
     )
 
 
@@ -1825,7 +1825,7 @@ def decile(values):
 
 
 def seconds(groups):
-    """Lines on how long 'antt report' took: for each group (its name, then one list of seconds for each run). Of two runs, whose lists must hold the
+    """Lines on how long 'antt report' tok: for each group (its name, then one list of seconds for each run). Of two runs, whose lists must hold the
     same slips in the same order, also the mean of the second's seconds less the first's, with its standard error."""
     out = []
     for name, *runs in groups:
@@ -1844,10 +1844,10 @@ def seconds(groups):
 
 def table(rows):
     planted_ones = sum(
-        r["outcome"] not in ("the file has changed", "this tool failed") for r in rows
+        r["outcome"] not in ("the file has changed", "this tol failed") for r in rows
     )
     out = [
-        f"long-mismatches, version {VERSION}: {planted_ones} slips planted, each alone in its file (README.md beside the tool says what each class means)\n\n"
+        f"long-mismatches, version {VERSION}: {planted_ones} slips planted, each alone in its file (README.md beside the tol says what each class means)\n\n"
     ]
     out.append(
         grid(
@@ -2100,7 +2100,7 @@ def corpus(rows, most):
 
 
 SLIP = (
-    "tool", "id", "seed", "project", "file", "source", "definition", "kind", "where", "edits", "was", "now", "pair", "like_typed", "line",
+    "tol", "id", "seed", "project", "file", "source", "definition", "kind", "where", "edits", "was", "now", "pair", "like_typed", "line",
     "column", "byte",
 )  # fmt: skip
 
@@ -2110,7 +2110,7 @@ def listed(rows):
     return [
         {
             **{k: r[k] for k in SLIP},
-            "kept": bool(r.get("measure")),
+            "kept": bol(r.get("measure")),
             **{k: r[k] for k in ("uncapped", "whole") if r.get(k)},
         }
         for r in rows
@@ -2125,7 +2125,7 @@ def compare(before, after):
     klass = lambda r: (r["measure"]["check"] or r["measure"]["json"])["class"]
     out = [f"{len(a)} and {len(b)} refusals kept whole; {len(both)} slips in both\n\n"]
     versions = [
-        sorted({r["tool"] for r in rows if r.get("tool")}) for rows in (before, after)
+        sorted({r["tol"] for r in rows if r.get("tol")}) for rows in (before, after)
     ]
     if versions[0] != versions[1]:
         out.append(
@@ -2190,7 +2190,7 @@ def compare(before, after):
     return "".join(out)
 
 
-# This tool's own cases, which need no antt.
+# This tol's own cases, which need no antt.
 
 CASE = """use lib.A.{ℕ, ◌+◌, ◌$◌, ◌∙◌, left, right, both}
 
@@ -2271,17 +2271,17 @@ def cases():
     expect("numerals", short(("numeral", "statement")), [("2", "1"), ("2", "3")])
     expect(
         "constructors",
-        short(("constructor", "proof")),
+        short(("constructor", "prof")),
         [("green", "red"), ("red", "green")],
     )
-    expect("fields", short(("field", "proof")), [("p.0", "p.1")])
+    expect("fields", short(("field", "prof")), [("p.0", "p.1")])
     expect("named fields", short(("field", "statement")), [("p.one", "p.two")])
     expect(
         "steps dropped",
-        short(("step-dropped", "proof")),
+        short(("step-dropped", "prof")),
         [("start m", ""), ("step green n", ""), ("step red (p.0)", "")],
     )
-    expect("variables", ("m", "n") in short(("variable", "proof")), True)
+    expect("variables", ("m", "n") in short(("variable", "prof")), True)
     expect(
         "an argument dropped",
         ("(p.one)", "") in short(("argument-dropped", "statement")),
@@ -2294,13 +2294,13 @@ def cases():
     )
     expect(
         "refl for a right-hand side",
-        short(("refl", "proof")),
+        short(("refl", "prof")),
         [("start m $ step red (p.0) $ step green n $ done", "refl")],
     )
     expect(
         "a sibling: another definition in scope of the same shape",
         sorted(
-            {(s.was, s.now) for s in maker.of(maker.definitions[5])["sibling", "proof"]}
+            {(s.was, s.now) for s in maker.of(maker.definitions[5])["sibling", "prof"]}
         ),
         [("up", "down")],
     )
@@ -2309,13 +2309,13 @@ def cases():
         short(("unfolding-dropped", "line")),
         [("add3", ""), ("both", ""), ("unfolding add3 both", "")],
     )
-    dropped = next(s for s in found["step-dropped", "proof"] if s.was == "step green n")
+    dropped = next(s for s in found["step-dropped", "prof"] if s.was == "step green n")
     expect(
         "a step dropped",
         line_of(planted(CASE, dropped)[0], "twice p"),
         "twice p m n = start m $ step red (p.0) $ done",
     )
-    doubled = next(s for s in found["step-doubled", "proof"] if s.was == "step green n")
+    doubled = next(s for s in found["step-doubled", "prof"] if s.was == "step green n")
     expect(
         "a step doubled",
         line_of(planted(CASE, doubled)[0], "twice p"),
@@ -2352,7 +2352,7 @@ def cases():
         s for s in chosen(found, *a) if (s.kind, s.where) == ("swap", "statement")
     ]
     expect(
-        "those that look alike by the signatures go first",
+        "those that lok alike by the signatures go first",
         [s.like_typed for s in swaps(1, "p", 7, every)],
         [True] * 6 + [False],
     )
@@ -2368,18 +2368,18 @@ def cases():
     )
     expect("three times as many of a kind", len(swaps(1, "p", 2, {"swap": (3, 1)})), 6)
     in_some = [
-        bool(chosen(found, seed, "p", 1, {"swap": (1, 4)})) for seed in range(40)
+        bol(chosen(found, seed, "p", 1, {"swap": (1, 4)})) for seed in range(40)
     ]
     expect("a kind in one definition of four, by the seed", 2 < sum(in_some) < 20, True)
     expect(
         "and all the same where more are asked for",
-        bool(chosen(found, in_some.index(False), "p", 1, {"swap": (1, 4)}, {one[0]})),
+        bol(chosen(found, in_some.index(False), "p", 1, {"swap": (1, 4)}, {one[0]})),
         True,
     )
 
     expect("a told size", told_size("ab…[100 bytes]…cd"), (104, False))
     expect(
-        "a floor",
+        "a flor",
         told_size("ab…[cut: the text would exceed the display's cap]")[1],
         True,
     )
@@ -2675,7 +2675,7 @@ def cases():
         "ALIKE",
     )
     expect(
-        "in lines too",
+        "in lines to",
         word(
             pointed.replace(", and the other", "\n  and the other").replace(
                 ": expected", "\n  expected"
@@ -2712,7 +2712,7 @@ def cases():
         say(f"expected type '{e}', but this has type '{f}'"),
     )[0]
     expect(
-        "a pair that stands in the sentence's print too",
+        "a pair that stands in the sentence's print to",
         (its["serves"], its["in_the_sentences_print"]),
         (True, True),
     )
@@ -2744,7 +2744,7 @@ def cases():
     )
     expect(
         "a side that the printer cut has over 4,096 bytes",
-        larger_side({"told": [10, 20], "floor": [False, True]}),
+        larger_side({"told": [10, 20], "flor": [False, True]}),
         4097,
     )
     expect(
@@ -2752,7 +2752,7 @@ def cases():
         larger_side(
             {
                 "told": [10, 20],
-                "floor": [False, False],
+                "flor": [False, False],
                 "measure": {"sentence_whole": [5000, 3], "whole": [9, 9]},
             }
         ),
@@ -2821,7 +2821,7 @@ def cases():
 
     # A stand-in for antt: it refuses 'twice' wherever the text has "step red" twice, and shows a goal at a hole.
     class StandIn:
-        root, cache = "/nowhere", "/nowhere/cache"
+        rot, cache = "/nowhere", "/nowhere/cache"
 
         def __init__(self):
             self.asked = []
@@ -2869,7 +2869,7 @@ def cases():
         seed=1, long=1224, one_in=10, whole_antt=None, hole=True
     )
     twice_red = next(
-        s for s in found["step-doubled", "proof"] if s.was == "step red (p.0)"
+        s for s in found["step-doubled", "prof"] if s.was == "step red (p.0)"
     )
     farm = StandIn()
     got = tried(farm, "proj", "proj/T.antt", CASE, twice_red, options)
@@ -2916,7 +2916,7 @@ def cases():
         **got,
         "id": "1",
         "told": [10, 10],
-        "floor": [False, False],
+        "flor": [False, False],
         "seconds": 1.0,
     }
     expect(
@@ -2945,7 +2945,7 @@ def cases():
         in compare([short_one], [{**short_one, "error_kind": "Scope"}]),
         True,
     )
-    # The words by which a message is read are antt's: a change to them there has to be made here too.
+    # The words by which a message is read are antt's: a change to them there has to be made here to.
     sources = os.path.join(HERE, "..", "..", "crates", "antt-elab", "src")
     with open(os.path.join(sources, "report.rs"), encoding="utf8") as f:
         report_rs = f.read()
@@ -3045,7 +3045,7 @@ def cases():
     expect("both orders are met", sorted(turns), [["one", "other"], ["other", "one"]])
     expect(
         "whose row is whose",
-        [bool(r.get("beside")) for r in paired],
+        [bol(r.get("beside")) for r in paired],
         [False, True, False, True],
     )
     expect(
@@ -3177,7 +3177,7 @@ def main(argv):
             write_rows(
                 argv[2],
                 [
-                    {**r, "tool": VERSION, "measure": measure(r)}
+                    {**r, "tol": VERSION, "measure": measure(r)}
                     if r.get("error")
                     else r
                     for r in read_rows(argv[1])

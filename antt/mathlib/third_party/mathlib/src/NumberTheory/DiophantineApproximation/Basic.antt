@@ -5,14 +5,14 @@
 --
 -- # Diophantine Approximation
 --
--- The first part of this file gives proofs of various versions of
+-- The first part of this file gives profs of various versions of
 -- **Dirichlet's approximation theorem** and its important consequence that when `ξ` is an
 -- irrational real number, then there are infinitely many rationals x/y (in lowest terms)
 -- such that
 -- |ξ - x / y| < (1 / y²).
--- The proof is based on the pigeonhole principle.
+-- The prof is based on the pigeonhole principle.
 --
--- The second part of the file gives a proof of **Legendre's Theorem** on rational approximation,
+-- The second part of the file gives a prof of **Legendre's Theorem** on rational approximation,
 -- which states that if `ξ` is a real number and x/y is a rational number such that
 -- |ξ - x / y| < (1 / 2y²),
 -- then x/y must be a convergent of the continued fraction expansion of `ξ`.
@@ -46,7 +46,7 @@
 --
 -- ## Implementation notes
 --
--- For remarks on the proof of Legendre's Theorem, see below.
+-- For remarks on the prof of Legendre's Theorem, see below.
 --
 -- ## References
 --
@@ -80,7 +80,7 @@ from mathlib.Data.Int.Order.Basic use Int-linear_order
 use mathlib.Data.Prod.Basic.Prod
 from mathlib.Data.Rat.Defs use
     Rat-add_comm_semigroup, Rat-add_left_cancel_semigroup, Rat-add_monoid, Rat-monoid
-from mathlib.Data.Rat.Floor use Rat-floor_ring
+from mathlib.Data.Rat.Flor use Rat-flor_ring
 use mathlib.Data.Set.Operations.MapsTo
 from mathlib.Instances.Parts.Ring use
     basics, cancel_orders, class_codes, domains, fields, finsets, integers, lattices, naturals,
@@ -153,11 +153,11 @@ mod Int where
   pub from mathlib.Algebra.Arithmetic.IntOrder use
       add-one-le_iff, lt-add-one_iff, nat_abs-nat_cast, nat_cast-pos, of_nat-lt, to_nat-nat_cast,
       to_nat-nat_cast-add-one, to_nat_of_nonneg
-  pub from mathlib.Algebra.Order.Floor.Defs.Int use
-      ceil-le, floor-le, floor-lt, floor_nonneg, le-floor
-  pub from mathlib.Algebra.Order.Floor.Ring.Int use
-      abs-sub-lt-one_of_floor-eq-floor, floor-eq_iff, floor-int_cast, floor-zero, fract-int_cast,
-      fract-lt-one, fract-pos, fract-zero, fract_nonneg, lt-floor-add-one, self_sub-floor
+  pub from mathlib.Algebra.Order.Flor.Defs.Int use
+      ceil-le, flor-le, flor-lt, flor_nonneg, le-flor
+  pub from mathlib.Algebra.Order.Flor.Ring.Int use
+      abs-sub-lt-one_of_flor-eq-flor, flor-eq_iff, flor-int_cast, flor-zero, fract-int_cast,
+      fract-lt-one, fract-pos, fract-zero, fract_nonneg, lt-flor-add-one, self_sub-flor
   pub from mathlib.Algebra.Order.Group.Unbundled.Int.Int use one-le-abs
   pub from mathlib.Algebra.Order.Ring.Cast.Int use cast-abs, cast-le, cast-lt, cast-pos
   pub from mathlib.Algebra.Ring.Int.Defs.Int use cast-mul
@@ -167,7 +167,7 @@ mod Int where
   pub from mathlib.Data.Int.Interval.Int use card-Icc, card-Ico
   pub from mathlib.RingTheory.Int.Basic.Int use IsCoprime-iff_nat_Coprime
   unfoldable pub from mathlib.Algebra.Arithmetic.Int use Ltᵖ
-  unfoldable pub from mathlib.Algebra.Order.Floor.Defs.Int use fract
+  unfoldable pub from mathlib.Algebra.Order.Flor.Defs.Int use fract
 
   pub mod IsUnit where
     pub from mathlib.Algebra.Group.Int.Units.Int.IsUnit use iff
@@ -266,7 +266,7 @@ pub mod Real where
             ∙ ap (λ z. ⌊ Int.fract z * (ℕ↑ n + 𝟙) ⌋) (mul-zero ξ)
             ∙ ap (λ z. ⌊ z * (ℕ↑ n + 𝟙) ⌋) (Int.fract-zero {R = ℝ})
             ∙ ap (λ z. ⌊ z ⌋) (zero-mul (ℕ↑ n + 𝟙))
-            ∙ Int.floor-zero
+            ∙ Int.flor-zero
 
         case1 : (m : ℤ)
             → m ∈ Finset.Icc (# 0) (↑ℤ n)
@@ -275,7 +275,7 @@ pub mod Real where
         case1 m hm hf =
             let hf'0 : ℤ↑ (↑ℤ n) ≤ Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙) =
               subst (λ z. ℤ↑ z ≤ Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙)) hf
-                (Int.floor-le (Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙))) in
+                (Int.flor-le (Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙))) in
             let hf'1 : ℤ↑ (↑ℤ n) ≤ (ξ * ℤ↑ m - ℤ↑ ⌊ ξ * ℤ↑ m ⌋) * (ℕ↑ n + 𝟙) =
               subst (λ z. ℤ↑ (↑ℤ n) ≤ z * (ℕ↑ n + 𝟙)) (fr (ξ * ℤ↑ m)) hf'0 in
             let hf' : ℕ↑ n ≤ (ξ * ℤ↑ m - ℤ↑ ⌊ ξ * ℤ↑ m ⌋) * (ℕ↑ n + 𝟙) =
@@ -306,7 +306,7 @@ pub mod Real where
         cN = Int.cast-add _ _ ∙ ap₂ (λ a b. a + b) (Int.cast-nat_cast n) Int.cast-one
 
         hfu' : (m : ℤ) → ⌊ Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙) ⌋ ≤ ↑ℤ n
-        hfu' m = Int.lt-add-one_iff.0 (Int.floor-lt.1
+        hfu' m = Int.lt-add-one_iff.0 (Int.flor-lt.1
               (subst (λ z. Int.fract (ξ * ℤ↑ m) * (ℕ↑ n + 𝟙) < z) (sym cN) (hfu m)))
 
         mem_ico :
@@ -317,7 +317,7 @@ pub mod Real where
             → ⌊ Int.fract (ξ * ℤ↑ x) * (ℕ↑ n + 𝟙) ⌋ ∈ Finset.Ico (# 0) (↑ℤ n)
         mem_ico H x hx =
             Finset.mem-Ico.1
-              (Int.floor_nonneg.1 (mul_nonneg (Int.fract_nonneg (ξ * ℤ↑ x)) (le_of_lt hn)),
+              (Int.flor_nonneg.1 (mul_nonneg (Int.fract_nonneg (ξ * ℤ↑ x)) (le_of_lt hn)),
                 Ne.lt_of_le (λ e. H (∣ (x, (hx, e)) ∣₁)) (hfu' x))
 
         hwd :
@@ -361,7 +361,7 @@ pub mod Real where
                   (le-add_of_le_of_nonneg (Finset.mem-Icc.0 hy).1 (Finset.mem-Icc.0 hx).0),
                 red (⌊ ξ * ℤ↑ y ⌋ - ⌊ ξ * ℤ↑ x ⌋) (y - x) (
                   subst (λ z. ∣ z ∣ ≤ 𝟙) (sym (eq2 x y))
-                    (le_of_lt (Int.abs-sub-lt-one_of_floor-eq-floor (sym e))))))
+                    (le_of_lt (Int.abs-sub-lt-one_of_flor-eq-flor (sym e))))))
 
         case2 :
             ¬ (
@@ -410,13 +410,13 @@ pub mod Real where
             Nat.cast-le.0 (le_trans d b))) ∣₁
 
   mod _ {ξ : ℝ} (hξ : Irrational ξ) where
-    -- ### Infinitely many good approximations to irrational numbers
+    -- ### Infinitely many god approximations to irrational numbers
     --
-    -- We show that an irrational real number `ξ` has infinitely many "good rational
+    -- We show that an irrational real number `ξ` has infinitely many "god rational
     -- approximations", i.e., fractions x/y in lowest terms such that `∣ ξ - x / y ∣ < 𝟙 / y ^ₙ 2`.
 
     -- Given any rational approximation `q` to the irrational real number `ξ`, there is
-    -- a good rational approximation `q'` such that `∣ ξ - q' ∣ < ∣ ξ - q ∣`.
+    -- a god rational approximation `q'` such that `∣ ξ - q' ∣ < ∣ ξ - q ∣`.
     pub exists_Rat-abs-sub-lt-and-lt_of_Irrational : (q : ℚ)
         → ∃ λ (q' : ℚ). ∣ ξ - ℚ↑ q' ∣ < 𝟙 / ℕ↑ (Rat.den q') ^ₙ 2 × ∣ ξ - ℚ↑ q' ∣ < ∣ ξ - ℚ↑ q ∣
     exists_Rat-abs-sub-lt-and-lt_of_Irrational q =
@@ -444,7 +444,7 @@ pub mod Real where
                       (le-mul_iff_one-le_right mp1).1
                         (rw Nat.cast-one at ((Nat.cast-le {α = ℝ}).1 d1)))))))) ∣₁
 
-    -- If `ξ` is an irrational real number, then there are infinitely many good
+    -- If `ξ` is an irrational real number, then there are infinitely many god
     -- rational approximations to `ξ`.
     pub Infinite-Rat-abs-sub-lt-one-div-den-sq_of_Irrational :
         Set.Infinite (set_of λ (q : ℚ). ∣ ξ - ℚ↑ q ∣ <ᵖ 𝟙 / ℕ↑ (Rat.den q) ^ₙ 2)
@@ -465,13 +465,13 @@ pub mod Real where
               obtain (exists_Rat-abs-sub-lt-and-lt_of_Irrational q)
                 λ q' (hm, hb). lt_irrefl _ (lt_of_le_of_lt (hq q' hm) hb)
 
--- ### Finitely many good approximations to rational numbers
+-- ### Finitely many god approximations to rational numbers
 --
--- We now show that a rational number `ξ` has only finitely many good rational
+-- We now show that a rational number `ξ` has only finitely many god rational
 -- approximations.
 
 pub mod Rat where
-  -- If `ξ` is rational, then the good rational approximations to `ξ` have bounded
+  -- If `ξ` is rational, then the god rational approximations to `ξ` have bounded
   -- numerator and denominator.
   pub den-le-and-le-num-le_of_sub-lt-one-div-den-sq :
       {ξ q : ℚ} (h : ∣ ξ - q ∣ < 𝟙 / ℕ↑ (den q) ^ₙ 2)
@@ -516,11 +516,11 @@ pub mod Rat where
               (le_of_lt (linarith (over_field ℚ ⨾ A ✕ hξ₀ ⨾ B ✕ hq₀) (reify terms) found tt)),
         (sub-le_iff_le-add.1 (Int.ceil-le.1 (
             rw (Int.cast-add, Int.cast-one) (linarith (over_field ℚ ⨾ h₁) (reify terms) found tt))),
-        sub-le_iff_le-add.0 (Int.le-floor.1 (
+        sub-le_iff_le-add.0 (Int.le-flor.1 (
             rw (Int.cast-sub, Int.cast-one)
               (linarith (over_field ℚ ⨾ h₂) (reify terms) found tt)))))
 
-  -- A rational number has only finitely many good rational approximations.
+  -- A rational number has only finitely many god rational approximations.
   pub Finite-Rat-abs-sub-lt-one-div-den-sq :
       (ξ : ℚ) → Set.Finite (set_of λ (q : ℚ). ∣ ξ - q ∣ <ᵖ 𝟙 / ℕ↑ (den q) ^ₙ 2)
   unfolding Set ◌∈ᵖ◌ ◌≤ᵖ◌
@@ -544,7 +544,7 @@ pub mod Rat where
             let (e₀, e₁) = simp Prod.mk_inj at e in rw (← num-div-den a, ← num-div-den b, e₀, e₁)))
 
 pub mod Real where
-  -- The set of good rational approximations to a real number `ξ` is infinite if and only if
+  -- The set of god rational approximations to a real number `ξ` is infinite if and only if
   -- `ξ` is irrational.
   pub Infinite-Rat-abs-sub-lt-one-div-den-sq_iff_Irrational : (ξ : ℝ)
       → Set.Infinite (set_of λ (q : ℚ). ∣ ξ - ℚ↑ q ∣ <ᵖ 𝟙 / ℕ↑ (Rat.den q) ^ₙ 2) ↔ Irrational ξ
@@ -572,8 +572,8 @@ pub mod Real where
   -- x/y is a rational number such that |ξ - x/y| < 1/(2y²),
   -- then x/y is a convergent of the continued fraction expansion of `ξ`.
   --
-  -- The proof is by induction. However, the induction proof does not work with the statement as
-  -- given, since the assumption is too weak to imply the corresponding statement for the
+  -- The prof is by induction. However, the induction prof does not work with the statement as
+  -- given, since the assumption is to weak to imply the corresponding statement for the
   -- application of the induction hypothesis. This can be remedied by making the statement slightly
   -- stronger. Namely, we assume that |ξ - x/y| < 1/(y(2y-1)) when y ≥ 2 and -1/2 < ξ - x < 1 when
   -- y = 1.
@@ -584,8 +584,8 @@ pub mod Real where
   -- a real number `ξ`. The main reason for that is that we want to have the convergents as rational
   -- numbers; the versions `GenContFract.convs (GenContFract.of ξ)` and
   -- `GenContFract.convs' (GenContFract.of ξ)` always give something of the same type as `ξ`.
-  -- Another minor reason is that this demonstrates that the proof of Legendre's theorem does not
-  -- need anything beyond this definition. We provide a proof that this definition agrees with the
+  -- Another minor reason is that this demonstrates that the prof of Legendre's theorem does not
+  -- need anything beyond this definition. We provide a prof that this definition agrees with the
   -- other one; see `Real.convs-eq-convergent`. (Note that we use the fact that `𝟙 / 𝟘 ≡ 𝟘` here to
   -- make it work for rational `ξ`.)
   unfoldable pub convergent : ℝ → ℕ → ℚ
@@ -606,21 +606,21 @@ pub mod Real where
   -- All convergents of `𝟘` are zero.
   pub convergent_of_zero : (n : ℕ) → convergent 𝟘 n ≡ 𝟘
   unfolding convergent
-  convergent_of_zero zero = rw (Int.floor-zero, Int.cast-zero) refl
+  convergent_of_zero zero = rw (Int.flor-zero, Int.cast-zero) refl
   convergent_of_zero (suc n) =
-      rw (convergent-succ, Int.fract-zero, inv-zero, convergent_of_zero n, Int.floor-zero,
+      rw (convergent-succ, Int.fract-zero, inv-zero, convergent_of_zero n, Int.flor-zero,
           Int.cast-zero, inv-zero, add-zero)
         refl
 
   -- If `ξ` is an integer, all its convergents equal `ξ`.
   pub convergent_of_int : {ξ : ℤ} (n : ℕ) → convergent (ℤ↑ ξ) n ≡ ℤ↑ ξ
-  convergent_of_int zero = rw (convergent-zero, Int.floor-int_cast) refl
+  convergent_of_int zero = rw (convergent-zero, Int.flor-int_cast) refl
   convergent_of_int {ξ} (suc n) =
       rw (convergent-succ, Int.fract-int_cast {R = ℝ} ξ, inv-zero {G₀ = ℝ}, convergent_of_zero n,
-          inv-zero {G₀ = ℚ}, add-zero {M = ℚ}, Int.floor-int_cast ξ)
+          inv-zero {G₀ = ℚ}, add-zero {M = ℚ}, Int.flor-int_cast ξ)
         refl
 
-  -- ### The key technical condition for the induction proof
+  -- ### The key technical condition for the induction prof
 
   pub mod ContfracLegendre where
     unfoldable pub Assᵖ : (ξ : ℝ) (u v : ℤ) → Ω
@@ -628,7 +628,7 @@ pub mod Real where
         IsCoprime u v
         × ((v ≐ # 1 → - (𝟙 / # 2) < ξ - ℤ↑ u) × ∣ ξ - ℤ↑ u / ℤ↑ v ∣ < (ℤ↑ v * (# 2 * ℤ↑ v - 𝟙)) ⁻¹))
 
-    -- Define the technical condition to be used as assumption in the inductive proof.
+    -- Define the technical condition to be used as assumption in the inductive prof.
     abbrev pub Ass : (ξ : ℝ) (u v : ℤ) → Type 0
     Ass ξ u v = El (Assᵖ ξ u v)
 
@@ -721,13 +721,13 @@ pub mod Real where
         let Ehi : ℤ↑ (v + # 1) ≡ ℤ↑ v + 𝟙 = Int.cast-add _ _ ∙ ap (λ y. ℤ↑ v + y) Int.cast-one in
         let lo : v < u - ⌊ ξ ⌋ * v + v + # 1 = (Int.cast-lt {R = ℝ} ⦃h = NeZero.char_zero_one⦄).0 (
           subst (λ y. ℤ↑ v < y) (sym Elo)
-            (linarith (over_field ℝ ⨾ ab.1 ✕ hV ⨾ (Int.floor-le ξ) ✕ hV ⨾ e1 ⨾ hVB ✕ v1 ⨾ ed)
+            (linarith (over_field ℝ ⨾ ab.1 ✕ hV ⨾ (Int.flor-le ξ) ✕ hV ⨾ e1 ⨾ hVB ✕ v1 ⨾ ed)
               (reify terms) found tt)) in
         let hi : u - ⌊ ξ ⌋ * v < v + # 1 = (Int.cast-lt {R = ℝ} ⦃h = NeZero.char_zero_one⦄).0 (
           subst (λ y. ℤ↑ (u - ⌊ ξ ⌋ * v) < y) (sym Ehi)
             (subst (λ y. y < ℤ↑ v + 𝟙) (sym cw')
               (linarith
-                (over_field ℝ ⨾ ab.0 ✕ hV ⨾ (Int.lt-floor-add-one ξ) ✕ hV ⨾ e1 ⨾ hVB ✕ v1 ⨾ ed)
+                (over_field ℝ ⨾ ab.0 ✕ hV ⨾ (Int.lt-flor-add-one ξ) ✕ hV ⨾ e1 ⨾ hVB ✕ v1 ⨾ ed)
                 (reify terms) found tt))) in
         fin (u - ⌊ ξ ⌋ * v) lo hi
           (λ hf.
@@ -774,7 +774,7 @@ pub mod Real where
         E : ξ - ℤ↑ u / ℤ↑ v ≡ Int.fract ξ - (ℤ↑ u - ℤ↑ ⌊ ξ ⌋ * ℤ↑ v) / ℤ↑ v
         E =
             subst (λ z. ξ - ℤ↑ u / ℤ↑ v ≡ z - (ℤ↑ u - ℤ↑ ⌊ ξ ⌋ * ℤ↑ v) / ℤ↑ v)
-              (Int.self_sub-floor ξ) E0
+              (Int.self_sub-flor ξ) E0
 
         lin1 : (a b c : ℝ) → - c < b - a → a - c < b
         lin1 a b c hh = linarith (over_field ℝ ⨾ hh) (reify terms) found tt
@@ -895,7 +895,7 @@ pub mod Real where
           let E2 : ξ - ℤ↑ u / ℤ↑ v ≡ Int.fract ξ - (ℤ↑ v) ⁻¹ =
             ap (λ (t : ℝ). ξ - t / ℤ↑ v) (sub-eq_iff_eq-add'.0 hc)
             ∙ hE ξ (ℤ↑ ⌊ ξ ⌋) (ℤ↑ v) Vne
-            ∙ ap (λ (t : ℝ). t - (ℤ↑ {R = ℝ} v) ⁻¹) (Int.self_sub-floor ξ) in
+            ∙ ap (λ (t : ℝ). t - (ℤ↑ {R = ℝ} v) ⁻¹) (Int.self_sub-flor ξ) in
           let Hv : (ℤ↑ {R = ℝ} v * (# 2 * ℤ↑ v - 𝟙)) ⁻¹ + (ℤ↑ v) ⁻¹ ≡ # 2 / (# 2 * ℤ↑ v - 𝟙) =
             h1 (ℤ↑ v) (# 2 * ℤ↑ v - 𝟙) Vne V2ne
             ∙ ap (λ (t : ℝ). t / (ℤ↑ v * (# 2 * ℤ↑ v - 𝟙))) R2
@@ -943,7 +943,7 @@ pub mod Real where
           or_elim (le-or-gt (ℤ↑ u) ξ)
             (λ ht.
               let lt2 : ξ < ℤ↑ u + 𝟙 = linarith (over_field ℝ ⨾ hb.1) (reify terms) found tt in
-              let fl : ⌊ ξ ⌋ ≡ u = Int.floor-eq_iff.1 (ht, lt2) in
+              let fl : ⌊ ξ ⌋ ≡ u = Int.flor-eq_iff.1 (ht, lt2) in
               ∣ (0,
                 ap (λ y. ℤ↑ u / y) Nat.cast-one
                   ∙ div-one _
@@ -957,7 +957,7 @@ pub mod Real where
               let lo' : ℤ↑ (u - # 1) ≤ ξ = subst (λ z. z ≤ ξ) (sym cs) lo in
               let hi' : ξ < ℤ↑ (u - # 1) + 𝟙 =
                 subst (λ z. ξ < z) (sym (ap (λ z. z + 𝟙) cs ∙ sub-add_cancel (ℤ↑ u) 𝟙)) ht in
-              let hξ₁ : ⌊ ξ ⌋ ≡ u - # 1 = Int.floor-eq_iff.1 (lo', hi') in
+              let hξ₁ : ⌊ ξ ⌋ ≡ u - # 1 = Int.flor-eq_iff.1 (lo', hi') in
               or_elim (eq-or-ne ξ (ℤ↑ ⌊ ξ ⌋))
                 (λ Hξ.
                   let Hξ' : ξ ≡ ℤ↑ u - 𝟙 = Hξ ∙ ap (ℤ↑ {R = ℝ}) hξ₁ ∙ cs in
@@ -978,7 +978,7 @@ pub mod Real where
                     subst (λ z. Int.fract ξ ⁻¹ < z)
                       (sym (ap (λ z. z + 𝟙) Int.cast-one ∙ one-add-one-eq-two))
                       ((inv-lt_comm₀ fpos (zero-lt-two ⦃h = NeZero.one⦄)).1 C) in
-                  let hξ₂ : ⌊ Int.fract ξ ⁻¹ ⌋ ≡ # 1 = Int.floor-eq_iff.1 (A, B) in
+                  let hξ₂ : ⌊ Int.fract ξ ⁻¹ ⌋ ≡ # 1 = Int.flor-eq_iff.1 (A, B) in
                   let c1q : convergent ξ 1 ≡ ℤ↑ ⌊ ξ ⌋ + (ℤ↑ ⌊ Int.fract ξ ⁻¹ ⌋) ⁻¹ =
                     convergent-succ ξ 0 ∙ ap (λ q. ℤ↑ ⌊ ξ ⌋ + q ⁻¹) (convergent-zero _) in
                   let X : ℤ↑ {R = ℚ} u ≡ ℤ↑ ⌊ ξ ⌋ + (ℤ↑ ⌊ Int.fract ξ ⁻¹ ⌋) ⁻¹ = sym (

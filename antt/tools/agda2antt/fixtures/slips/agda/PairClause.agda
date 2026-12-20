@@ -36,7 +36,7 @@ data ⊥ : Set where
 data ⊤ : Set where
   tt : ⊤
 
-T : Bool → Set
+T : Bol → Set
 T true  = ⊤
 T false = ⊥
 
@@ -49,7 +49,7 @@ five  = suc four
 
 -- (a) a CONSTRUCTOR's pattern at a type that is a data type only at each clause's own patterns:
 -- 'T b' is ⊤ where the clause has 'true' at b, and empty where it has 'false'
-tf : (b : Bool) → Σ′ ℕ (λ _ → T b) → ℕ → ℕ
+tf : (b : Bol) → Σ′ ℕ (λ _ → T b) → ℕ → ℕ
 tf true  (n , tt) k = plus n k
 tf false (n , ()) k
 
@@ -80,11 +80,11 @@ fin-it = refl
 dbl : ℕ → ℕ
 dbl n = plus n n
 
-data R : ℕ → Bool → Set where
+data R : ℕ → Bol → Set where
   r1 : (n : ℕ) → R (dbl n) true
   r2 : (n : ℕ) → R n false
 
-lone : (a : ℕ) (b : Bool) → Σ′ ℕ (λ _ → R a b) → ℕ
+lone : (a : ℕ) (b : Bol) → Σ′ ℕ (λ _ → R a b) → ℕ
 lone a true  (k , r1 n) = plus k n
 lone a false (k , r2 _) = plus k a
 
@@ -131,7 +131,7 @@ blank-it′ = refl
 
 -- (g) a variable and constructors at the component in clauses that a LATER argument tells apart:
 -- they never stand in one branch
-apart : (a : ℕ) → Σ′ ℕ (λ _ → P′ a) → Bool → ℕ
+apart : (a : ℕ) → Σ′ ℕ (λ _ → P′ a) → Bol → ℕ
 apart a (k , x)    true  = k
 apart a (k , p0)   false = suc k
 apart a (k , ps n) false = n
@@ -165,24 +165,24 @@ rp x a = go (suc a) (wit (tri x a (suc x)) refl)
 rp-it : rp two three ≡ plus five three
 rp-it = refl
 
-data R1 : ℕ → Bool → Set where
+data R1 : ℕ → Bol → Set where
   q1 : (n : ℕ) → R1 (dbl n) true
 
--- (i) the absurd clause comes first and has a variable at a: Agda's case tree splits the Bool first,
+-- (i) the absurd clause comes first and has a variable at a: Agda's case tree splits the Bol first,
 -- so where the absurd pattern is met a is still a variable and takes 'dbl n'
-first : (a : ℕ) → Bool → Σ′ ℕ (λ _ → R1 a false) → ℕ
+first : (a : ℕ) → Bol → Σ′ ℕ (λ _ → R1 a false) → ℕ
 first a       false (k , ())
 first zero    true  (k , x)  = k
 first (suc m) true  (k , x)  = m
 
 -- (j) no clause has a constructor at a, so a is still a variable where the absurd pattern is met
-plain : (a : ℕ) → Bool → Σ′ ℕ (λ _ → R1 a false) → ℕ
+plain : (a : ℕ) → Bol → Σ′ ℕ (λ _ → R1 a false) → ℕ
 plain a true  (k , x)  = k
 plain a false (k , ())
 
 -- (k) an earlier matched argument has a among its type's PARAMETERS, not its indices: that match
 -- solves nothing of a
-data PR (a : ℕ) : Bool → Set where
+data PR (a : ℕ) : Bol → Set where
   pt : PR a true
   pf : PR a false
 
@@ -195,7 +195,7 @@ param-it = refl
 
 -- (l) a variable beside a constructor at an argument of a plain data type: the emitter writes the
 -- second clause out for 'false' (for 'true' the first clause takes it), and antt gets an exact tree
-wide : Bool → Σ′ ℕ (λ _ → P′ zero) → ℕ
+wide : Bol → Σ′ ℕ (λ _ → P′ zero) → ℕ
 wide true (k , p0) = k
 wide b    (k , p0) = suc k
 

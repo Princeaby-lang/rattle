@@ -12,17 +12,17 @@ from Rattle.core.specs.Threads.AtomicWord use a_u32
 use Rattle.os.crate.contracts {𝓁} as private
 use Rattle.os.crate.goals {𝓁} as goals
 from Rattle.core.specs.Unsafe.Allocating {𝓁} use MayAllocate
-from Rattle.os.crate.proofs.Lock.Calls {𝓁} use calls_at, free_at, may_block_at, own_fold, row_at
-from Rattle.os.crate.proofs.Lock.Promising {𝓁} use may_owe, waking_rule, withdrawing
-from Rattle.os.crate.proofs.Lock.Word {𝓁} use not_total
-from Rattle.os.crate.proofs.Lock.WordSleep {𝓁} use excused_by, leveled_or_free, patience_with
-from Rattle.os.crate.proofs.Semaphore.NumberOps {𝓁} use
+from Rattle.os.crate.profs.Lock.Calls {𝓁} use calls_at, free_at, may_block_at, own_fold, row_at
+from Rattle.os.crate.profs.Lock.Promising {𝓁} use may_owe, waking_rule, withdrawing
+from Rattle.os.crate.profs.Lock.Word {𝓁} use not_total
+from Rattle.os.crate.profs.Lock.WordSleep {𝓁} use excused_by, leveled_or_free, patience_with
+from Rattle.os.crate.profs.Semaphore.NumberOps {𝓁} use
     a_number_addition, a_number_exchange, a_number_load
-from Rattle.os.crate.proofs.Semaphore.Numbers {𝓁} use on_number
-from Rattle.os.crate.proofs.Semaphore.Sleep {𝓁} use
+from Rattle.os.crate.profs.Semaphore.Numbers {𝓁} use on_number
+from Rattle.os.crate.profs.Semaphore.Sleep {𝓁} use
     holder_of, is_still_held, sleeping_on_count, watched_futex
-from Rattle.os.crate.proofs.Semaphore.Steps {𝓁} use
-    Sighting, a_demand, after_leaving, barges_in, leaves_it, lightens_it, looks_again, marks_it,
+from Rattle.os.crate.profs.Semaphore.Steps {𝓁} use
+    Sighting, a_demand, after_leaving, barges_in, leaves_it, lightens_it, loks_again, marks_it,
     unmarks_and_enters
 use Rattle.os.crate.src
 from Rattle.os.specs.Lemmas.Semaphore {𝓁} use shared_count_twice
@@ -75,20 +75,20 @@ from RattleSep.Statements.Known use nothing_known
 from RattleSep.Statements.Rules {𝓁} use argument
 from RattleSep.Statements.Scalars use in_range_if, typed_usize, usize_difference
 from RattleSep.Statements.Steps {𝓁} use
-    Invariant, assigning, branching, calling, computing, finishing, looping, looping_freely,
+    Invariant, assigning, branching, calling, computing, finishing, loping, loping_freely,
     receiving, repeating, returning, rewriting, typing
 from RattleSep.Statements.Symbolic use directly
 from RattleSep.Statements.Waiting {𝓁} use moving_on, staying, waiting_for, with_a_credit
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, along, forget, itself, mono, rotate, same, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, give
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, along, forget, itself, mono, rotate, same, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, give
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, finish, have, update, ◌>>=◌, ◌>>◌
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen
 from RattleStatements.Goal {𝓁} use Budget
-from RattleStatements.Proofs.HostFacts {𝓁} use host_threads
-from RattleStatements.Proofs.Rows {𝓁} use as_asked
+from RattleStatements.Profs.HostFacts {𝓁} use host_threads
+from RattleStatements.Profs.Rows {𝓁} use as_asked
 from RattleTriples.Memory {𝓁} use obligations
 from RattleTriples.Milestones {𝓁} use excused, free, heard
 from RattleTriples.Obligations use News, Obligation
@@ -97,8 +97,8 @@ from RattleTriples.Triple {𝓁} use Triple
 from RattleTypes.Rules.Inclusion {𝓁} use extend
 from RattleTypes.World {𝓁} use on_borrows
 from RattleTyping.Givens {𝓁} use use_among
-from native.Bool use eqb, leb
-from std.Bool use Bool, false, true
+from native.Bol use eqb, leb
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -127,7 +127,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
     update [ "included", "alive" ] [ "alive" ] (on_borrows _ (extend _ _ lasts))
     z ← obtain "alive" itself
     have [ "alive" ] [ "alive", "back" ] itself
-    finish [ "word", "lost", "alive", "shared", "back" ] (choosing _ (z.0, z.1) itself)
+    finish [ "word", "lost", "alive", "shared", "back" ] (chosing _ (z.0, z.1) itself)
 
   going_back : (σ : Token) → way_back σ ∗ alive σ ⇛ shared_count ∗ alive τ
   going_back _ = by do
@@ -148,16 +148,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
           rewriting 2 refl (ap (λ values. argument values 2) (sym passed))
           rewriting 3 refl (ap (λ values. argument values 3) (sym passed))
           typed ← typing 3 refl
-          let outcome = λ (b : Bool). mean (fbarged_in w Kept (own_fold B) me O κ τ k Q b)
+          let outcome = λ (b : Bol). mean (fbarged_in w Kept (own_fold B) me O κ τ k Q b)
           let counts : Invariant = record {
             Ghost = (left : ℕ) × left < address_space S.declarations.target;
             locals = λ z. [ (3, a_usize z.0) ];
             holds = λ _. shared_count ∗ alive τ ∗ outcome false;
             size = λ z. z.0;
           }
-          round ← looping counts (tries, (typed_usize typed).1) [ "pre" ] "loop" refl itself
+          round ← loping counts (tries, (typed_usize typed).1) [ "pre" ] "lop" refl itself
           let (left, is_usize) = round
-          have [ "loop" ] [ "shared", "alive", "ready" ] itself
+          have [ "lop" ] [ "shared", "alive", "ready" ] itself
           assigning refl
           _ ← branching refl (λ is_more. do
             let positive : 1 ≤ left = grind only is_more
@@ -172,15 +172,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                   (a_number_load refl) refl σ.1 itself λ _. itself
             assigning refl
             _ ← branching refl (λ is_light. do
-              let has_room : n ≤ k.most = grind only is_light
-              let is_small : n + suc k.extra < 4294967296 = omega only (has_room, k.is_small)
+              let has_rom : n ≤ k.most = grind only is_light
+              let is_small : n + suc k.extra < 4294967296 = omega only (has_rom, k.is_small)
               computing refl (in_range_if {t = u32} {n = pos (n + suc k.extra)} (u32_fits _ is_small))
               i ← with_a_credit "credit"
               t ←
                   on_number w.word.pointer w.word.start (fcounting w Kept) σ.0
                     (λ t. outcome (eqb t n)) [ "credit", "ready" ] "ready" refl
                     (a_number_exchange refl n (n + suc k.extra) (omega only is_small) is_small) refl
-                    σ.1 itself (barges_in w Kept (own_fold B) me O κ τ k Q i n has_room)
+                    σ.1 itself (barges_in w Kept (own_fold B) me O κ τ k Q i n has_rom)
               update [ "back", "alive" ] [ "shared", "alive" ] (going_back σ.0)
               assigning refl
               has_lost ← branching refl (λ has_won. do
@@ -199,10 +199,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
           finishing [ "shared", "alive", "ready" ] itself
 
   enter_meets : (k : Load) (Q : Formula) (tries : ℕ)
-      → Implements src.semaphore-count-enter_if_room []
+      → Implements src.semaphore-count-enter_if_rom []
           (barging_row w Kept (own_fold B) me O κ τ k Q tries)
   enter_meets k Q tries =
-      implementing_spec src.semaphore-count-enter_if_room []
+      implementing_spec src.semaphore-count-enter_if_rom []
         (barging_row w Kept (own_fold B) me O κ τ k Q tries) nothing_known refl refl
         λ _ arguments. do
           passed ← obtain "pre" itself
@@ -211,16 +211,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
           rewriting 2 refl (ap (λ values. argument values 2) (sym passed))
           rewriting 3 refl (ap (λ values. argument values 3) (sym passed))
           typed ← typing 3 refl
-          let outcome = λ (b : Bool). mean (fbarged_in w Kept (own_fold B) me O κ τ k Q b)
+          let outcome = λ (b : Bol). mean (fbarged_in w Kept (own_fold B) me O κ τ k Q b)
           let counts : Invariant = record {
             Ghost = (left : ℕ) × left < address_space S.declarations.target;
             locals = λ z. [ (3, a_usize z.0) ];
             holds = λ _. shared_count ∗ alive τ ∗ outcome false;
             size = λ z. z.0;
           }
-          round ← looping counts (tries, (typed_usize typed).1) [ "pre" ] "loop" refl itself
+          round ← loping counts (tries, (typed_usize typed).1) [ "pre" ] "lop" refl itself
           let (left, is_usize) = round
-          have [ "loop" ] [ "shared", "alive", "ready" ] itself
+          have [ "lop" ] [ "shared", "alive", "ready" ] itself
           assigning refl
           _ ← branching refl (λ is_more. do
             let positive : 1 ≤ left = grind only is_more
@@ -239,15 +239,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
               past_copies refl
               returning refl
               finishing [ "shared", "alive", "ready" ] itself)
-            let has_room : n ≤ k.most = grind only is_light
-            let is_small : n + suc k.extra < 4294967296 = omega only (has_room, k.is_small)
+            let has_rom : n ≤ k.most = grind only is_light
+            let is_small : n + suc k.extra < 4294967296 = omega only (has_rom, k.is_small)
             computing refl (in_range_if {t = u32} {n = pos (n + suc k.extra)} (u32_fits _ is_small))
             i ← with_a_credit "credit"
             t ←
                 on_number w.word.pointer w.word.start (fcounting w Kept) σ.0
                   (λ t. outcome (eqb t n)) [ "credit", "ready" ] "ready" refl
                   (a_number_exchange refl n (n + suc k.extra) (omega only is_small) is_small) refl
-                  σ.1 itself (barges_in w Kept (own_fold B) me O κ τ k Q i n has_room)
+                  σ.1 itself (barges_in w Kept (own_fold B) me O κ τ k Q i n has_rom)
             update [ "back", "alive" ] [ "shared", "alive" ] (going_back σ.0)
             assigning refl
             has_lost ← branching refl (λ has_won. do
@@ -288,16 +288,16 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
             rewriting 0 refl (ap (λ values. argument values 0) (sym passed))
             rewriting 1 refl (ap (λ values. argument values 1) (sym passed))
             have [ "pre" ] [ "shared", "alive", "debts", "demander" ] itself
-            have [ "debts", "shared", "alive", "demander" ] [ "loop" ] (same (draining (count, watched)))
+            have [ "debts", "shared", "alive", "demander" ] [ "lop" ] (same (draining (count, watched)))
             elim (leveled_or_free w.word.level 0 (own_fold B) O may later) [
               | inr (is_partial, owes_nothing) ↦ do
                 z ←
-                    looping_freely (not_total (own_fold B) is_partial) drains
-                      (λ _. free_at B none me O _ owes_nothing) (count, watched) [ "loop" ] "loop" refl
+                    loping_freely (not_total (own_fold B) is_partial) drains
+                      (λ _. free_at B none me O _ owes_nothing) (count, watched) [ "lop" ] "lop" refl
                       itself
                 let news : News = []
                 have [] [ "copy" ] (same (heard news))
-                have [ "loop" ] [ "debts", "shared", "alive", "demander" ] itself
+                have [ "lop" ] [ "debts", "shared", "alive", "demander" ] itself
                 update [ "shared", "alive" ] [ "word" ] exactly
                 σ ← obtain "word" itself
                 have [ "word" ] [ "word", "lost", "alive", "back" ] itself
@@ -306,7 +306,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                       (λ t. exists λ (y : Sighting w news z.0 z.1 t).
                         mean (fdemander w (some (a_demand true ticket y.count y.watched))))
                       [ "copy", "demander" ] "demander" refl (a_number_addition refl 0 omega) refl σ.1
-                      itself (looks_again w Kept news ticket z.0 z.1)
+                      itself (loks_again w Kept news ticket z.0 z.1)
                 y ← obtain "demander" itself
                 assigning refl
                 is_held ← branching refl (λ is_free. do
@@ -316,7 +316,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                   finishing [ "shared", "alive", "debts", "demander" ] (
                       mono itself (
                         mono itself
-                          (mono itself (choosing _ (y.count, y.watched, is_few) itself)))))
+                          (mono itself (chosing _ (y.count, y.watched, is_few) itself)))))
                 let is_lost : y.watched ≡ none → 0 < w.lost =
                     λ e. grind only (y.if_nobody e, is_held, y.is_marked)
                 have [ "word", "alive" ] [ "word" ] (mono itself alone)
@@ -335,10 +335,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
               | inl has ↦ do
                 let patience = λ (h : Option Hold). patience_with w.word (holder_of w h)
                 round ←
-                    waiting_for drains (λ z. patience z.1) (count, watched) [ "loop" ] "loop" refl itself
+                    waiting_for drains (λ z. patience z.1) (count, watched) [ "lop" ] "lop" refl itself
                 let (z, news) = round
                 have [ "news" ] [ "news", "copy" ] (heard_twice news)
-                have [ "loop" ] [ "debts", "shared", "alive", "demander" ] itself
+                have [ "lop" ] [ "debts", "shared", "alive", "demander" ] itself
                 update [ "shared", "alive" ] [ "word" ] exactly
                 σ ← obtain "word" itself
                 have [ "word" ] [ "word", "lost", "alive", "back" ] itself
@@ -347,7 +347,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                       (λ t. exists λ (y : Sighting w news z.0 z.1 t).
                         mean (fdemander w (some (a_demand true ticket y.count y.watched))))
                       [ "copy", "demander" ] "demander" refl (a_number_addition refl 0 omega) refl σ.1
-                      itself (looks_again w Kept news ticket z.0 z.1)
+                      itself (loks_again w Kept news ticket z.0 z.1)
                 y ← obtain "demander" itself
                 assigning refl
                 is_held ← branching refl (λ is_free. do
@@ -357,7 +357,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                   finishing [ "shared", "alive", "debts", "demander" ] (
                       mono itself (
                         mono itself
-                          (mono itself (choosing _ (y.count, y.watched, is_few) itself)))))
+                          (mono itself (chosing _ (y.count, y.watched, is_few) itself)))))
                 let is_lost : y.watched ≡ none → 0 < w.lost =
                     λ e. grind only (y.if_nobody e, is_held, y.is_marked)
                 have [ "word", "alive" ] [ "word" ] (mono itself alone)
@@ -371,18 +371,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
                 have [ "woken" ] [ "mine", "debts" ] itself
                 have [ "mine" ] [ "alive", "demander", "lost" ] itself
                 update [ "back", "alive" ] [ "shared", "alive" ] (going_back σ.0)
-                have [ "debts", "shared", "alive", "demander" ] [ "loop" ] itself
+                have [ "debts", "shared", "alive", "demander" ] [ "lop" ] itself
                 let next : ℕ × Option Hold = (y.count, y.watched)
                 elim y.has_fallen [
-                  | inl is_less ↦ repeating (moving_on next) [ "loop" ] refl itself itself is_less
+                  | inl is_less ↦ repeating (moving_on next) [ "lop" ] refl itself itself is_less
                   | inr (as_many, is_same) ↦ do
                     let T = terms_for 0 ftrue
                     have [ "lost" ] [ "held" ]
                         (is_still_held w Kept T news y.watched has y.unheard is_lost)
-                    update [ "news", "held", "loop" ] [ "loop" ] (
+                    update [ "news", "held", "lop" ] [ "lop" ] (
                         excused_by w.word T me O 0 news (holder_of w y.watched) _ has later
                           (watched_futex w y.watched).2)
-                    repeating (staying next) [ "loop" ] refl
+                    repeating (staying next) [ "lop" ] refl
                         (along (λ h. excused me (patience h) news (draining next)) is_same) itself
                         λ i. (as_many i, patience (is_same i))
                 ]
@@ -459,13 +459,13 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (G : Basics) (B : Budget) (w : Count
               finishing [ "shared", "alive", "result" ] itself)
             computing refl (in_range_if {t = u32} {n = pos amount} (u32_fits _ is_small))
             i ← with_a_credit "credit"
-            let has_room : t ≤ k.most = grind only is_light
+            let has_rom : t ≤ k.most = grind only is_light
             _ ←
                 on_number w.word.pointer w.word.start (fcounting w Kept) σ.0 (λ _. entered)
                   [ "demander", "credit", "debts", "way" ] "result" refl
                   (a_number_addition refl amount is_small) refl σ.1 itself
-                  (unmarks_and_enters w Kept (own_fold B) me O κ τ k Q i (demand t h) has_room
-                    λ e. absurd (grind only (e, has_room)))
+                  (unmarks_and_enters w Kept (own_fold B) me O κ τ k Q i (demand t h) has_rom
+                    λ e. absurd (grind only (e, has_rom)))
             update [ "back", "alive" ] [ "shared", "alive" ] (going_back σ.0)
             returning refl
             finishing [ "shared", "alive", "result" ] itself
@@ -558,8 +558,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   semaphore-count-barge-rows-by_hand G B _ _ _ _ _ (to_barge_in w Kept me O κ τ lasts k Q tries) =
       as_asked (λ _. refl) (barge_meets G B w Kept me O κ τ lasts k Q tries)
 
-  pub semaphore-count-enter_if_room-rows-by_hand : goals.semaphore-count-enter_if_room-rows
-  semaphore-count-enter_if_room-rows-by_hand G B _ _ _ _ _
+  pub semaphore-count-enter_if_rom-rows-by_hand : goals.semaphore-count-enter_if_rom-rows
+  semaphore-count-enter_if_rom-rows-by_hand G B _ _ _ _ _
         (to_barge_in w Kept me O κ τ lasts k Q tries) =
       as_asked (λ _. refl) (enter_meets G B w Kept me O κ τ lasts k Q tries)
 

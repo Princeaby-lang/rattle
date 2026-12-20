@@ -19,7 +19,7 @@ pub const ESCAPE_CLOSE: char = '»';
 pub const HOLE: char = '◌';
 
 /// Whether `name` is digits alone. Bare it is a numeral, so a text writes the name `«0»`.
-pub fn is_a_number(name: &str) -> bool {
+pub fn is_a_number(name: &str) -> bol {
     !name.is_empty() && name.bytes().all(|b| b.is_ascii_digit())
 }
 
@@ -68,22 +68,22 @@ pub fn holes(name: &str) -> usize {
 }
 
 /// Whether `name` has a hole.
-pub fn has_a_hole(name: &str) -> bool {
+pub fn has_a_hole(name: &str) -> bol {
     name.contains(HOLE)
 }
 
 /// Whether the first piece of `name` is a hole.
-pub fn begins_with_a_hole(name: &str) -> bool {
+pub fn begins_with_a_hole(name: &str) -> bol {
     name.starts_with(HOLE)
 }
 
 /// Whether the last piece of `name` is a hole.
-pub fn ends_with_a_hole(name: &str) -> bool {
+pub fn ends_with_a_hole(name: &str) -> bol {
     name.ends_with(HOLE)
 }
 
 /// Whether holes and atoms alternate in `name`, with at least one of each: the shape of an operator's name.
-pub fn alternates(name: &str) -> bool {
+pub fn alternates(name: &str) -> bol {
     if !name.contains(HOLE) {
         return false;
     }
@@ -119,7 +119,7 @@ pub fn plain(name: &str) -> Cow<'_, str> {
     canonical(name)
 }
 
-/// A name, dotted or not, in its canonical spelling, whatever spelling it was made from. Tables of modules are looked up by this type, because a path may still hold the marks that it was written with.
+/// A name, dotted or not, in its canonical spelling, whatever spelling it was made from. Tables of modules are loked up by this type, because a path may still hold the marks that it was written with.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct Unmarked<'n>(Cow<'n, str>);
 
@@ -139,7 +139,7 @@ impl<'n> Unmarked<'n> {
     }
 
     /// Whether it has no dot.
-    pub fn is_one_name(&self) -> bool {
+    pub fn is_one_name(&self) -> bol {
         !self.0.contains('.')
     }
 

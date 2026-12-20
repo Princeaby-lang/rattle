@@ -9,7 +9,7 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use FnId
 from Rattle.o3_emission.specs.Internal.Setup use
     AreMatched, Setup, ShownAt, address_at, base, body_rsp, entry_rsp, frame, layout, scene
-from Rattle.o3_emission.specs.Internal.Tracks use Called, HasReserved, Jumped, Room, Tracks, Unmade
+from Rattle.o3_emission.specs.Internal.Tracks use Called, HasReserved, Jumped, Rom, Tracks, Unmade
 from Rattle.o3_emission.specs.Lemmas.Calls.Handing.Lines use CanPush, transfers
 from Rattle.o3_emission.specs.Lemmas.Calls.Handing.Words use
     IsHanded, pushed, pushed_fits, pushed_rsp, pushed_saved, pushed_word, sent, word_in_register
@@ -44,9 +44,9 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
 from RattleLemmas.Memory use load_bytes
 from RattleLemmas.Processor use IsWellFormed
-from RattleLemmas.Proofs.Memory use load_bytes-store_bytes, store_bytes_outside
+from RattleLemmas.Profs.Memory use load_bytes-store_bytes, store_bytes_outside
 from native.List use length
-from std.Bool use Bool, false, not, true
+from std.Bol use Bol, false, not, true
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -76,7 +76,7 @@ mod _ (it : Setup) where
   is_at_jump _ _ barrier _ _ never _ = cc
 
   is_called : {address : ℕ} {core : Core} {cpu : Cpu Registers}
-      → Room it
+      → Rom it
       → ShownAt it address core cpu
       → IsWellFormed core
       → HasReserved it core
@@ -84,8 +84,8 @@ mod _ (it : Setup) where
       → core.gpr rsp % 16 ≡ 8
       → limit_of it.x86.setting ≤ core.gpr rsp + 8
       → IsCalled it.x86.setting (core_in (scene it) cpu)
-  is_called room shown fits reserved low aligned above =
-      let entered = room.entered.is_called in
+  is_called rom shown fits reserved low aligned above =
+      let entered = rom.entered.is_called in
       let limit = shown_register it shown R15 ∙ reserved.1 in
       let has_rsp = shown_register it shown Rsp in
       record {
@@ -97,16 +97,16 @@ mod _ (it : Setup) where
       }
 
   pub below_area_is_spill :
-      Room it
+      Rom it
       → (address : ℕ) → body_rsp it ≤ address + 8
       → address < base it
       → is_spill (frame it) address ≡ true
-  below_area_is_spill room address above below =
-      is_spill_at it room address (omega only (above, room.is_deep))
-        (omega only (below, area_is_below it room, opened_is_below it room, top_is it)) (inl below)
+  below_area_is_spill rom address above below =
+      is_spill_at it rom address (omega only (above, rom.is_deep))
+        (omega only (below, area_is_below it rom, opened_is_below it rom, top_is it)) (inl below)
 
 mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (bytes : Bytes) (core : Core)
-    (cpu : Cpu Registers) (readable writable : ℕ → Bool)
+    (cpu : Cpu Registers) (readable writable : ℕ → Bol)
     (jumps : is_jump (it.names.callee callee.id).action ≡ true)
     (matched : AreMatched it [ Inst.Call callee ])
     (grants : GrantsSpills (frame it) readable writable) where
@@ -158,11 +158,11 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
         → address < base it
         → (readable address ≡ true) × (writable address ≡ true)
     granted address above below =
-        grind_qf only (grants address (below_area_is_spill it tracks.room address above below))
+        grind_qf only (grants address (below_area_is_spill it tracks.rom address above below))
 
     may_push : CanPush it readable writable (core.gpr rsp)
     may_push =
-        let deep : 8 ≤ core.gpr rsp = omega only (tracks.has_rsp, tracks.room.is_deep) in
+        let deep : 8 ≤ core.gpr rsp = omega only (tracks.has_rsp, tracks.rom.is_deep) in
         (deep,
           λ k small.
             (granted _ (omega only (deep, tracks.has_rsp))
@@ -185,7 +185,7 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
       at_body = is_handed.has_rsp ∙ tracks.has_rsp
 
       below_body : (pushed back handed).gpr rsp + 8 ≡ body_rsp it
-      below_body = omega only (pushed_rsp back handed, at_body, tracks.room.is_deep)
+      below_body = omega only (pushed_rsp back handed, at_body, tracks.rom.is_deep)
 
       has_back : load_bytes (pushed back handed).mem 8 ((pushed back handed).gpr rsp) ≡ back
       has_back =
@@ -215,32 +215,32 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
 
       at_call : AtCall (frame it) named words bytes before
       at_call =
-          let room = tracks.room in
+          let rom = tracks.rom in
           let fits = pushed_fits back handed is_handed.fits in
           let few : stack_words named.parameters ≤ (layout it).outgoing =
             omega only (sent_so.words, sends.words) in
           let has_rsp = called.has_rsp in
           (λ address outside.
               let apart : (address + 8 < body_rsp it) ⊎ (body_rsp it ≤ address) =
-                grind_qf only (outside, below_area_is_spill it room address) in
+                grind_qf only (outside, below_area_is_spill it rom address) in
               keeps_bytes address apart ∙ has_bytes address outside,
             is_at_jump it named words named.action bytes before jumps record {
               is_at = there.rip;
               is_called =
-                  is_called it room there fits
+                  is_called it rom there fits
                     (still_reserved it core (pushed back handed) still_saved tracks.reserved)
                     (rw has_back (it.behaves.are_low _).0)
-                    (omega only (below_body, room.has_top, room.is_aligned, sends.aligned))
+                    (omega only (below_body, rom.has_top, rom.is_aligned, sends.aligned))
                     (rw below_body above_limit);
               has_words =
                   shown_words it there fits.2 named.parameters
                   ∙ map_each (Spares rsp) _ _ _
-                      (pushed_word back handed (omega only (at_body, room.is_deep)))
+                      (pushed_word back handed (omega only (at_body, rom.is_deep)))
                       (each_seen (Spares rsp) (spares_rsp _ _ sends.params))
                   ∙ is_handed.has_words;
               is_below =
                   (omega only
-                      (has_rsp, few, area_is_below it room, opened_is_below it room, top_is it),
+                      (has_rsp, few, area_is_below it rom, opened_is_below it rom, top_is it),
                     λ _ _. omega only (has_rsp, few));
             })
 
@@ -289,12 +289,12 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
           rw (at_entry, is_handed.has_bytes)
             (unmade.has_return_address
               ∙ sym
-                  (shown_return_address it (shows_own_core it it.start) unmade.room.sane.has_bytes))
+                  (shown_return_address it (shows_own_core it it.start) unmade.rom.sane.has_bytes))
 
       at_last_call : AtCall (frame it) named words bytes before
       at_last_call =
-          let room = unmade.room in
-          let entered = room.entered.is_called in
+          let rom = unmade.rom in
+          let entered = rom.entered.is_called in
           let has_rsp = there.gpr rsp omega ∙ at_entry in
           (λ address outside.
               there.bytes address
@@ -303,7 +303,7 @@ mod _ (it : Setup) (callee : FnId) (registers : Regs) (first : ℕ → ℕ) (byt
             is_at_jump it named words named.action bytes before jumps record {
               is_at = there.rip;
               is_called =
-                  is_called it room there is_handed.fits
+                  is_called it rom there is_handed.fits
                     (still_reserved it core handed is_handed.saved unmade.reserved)
                     (rw same_back entered.can_return) (rw at_entry entered.is_aligned)
                     (omega only (at_entry, entered.has_limit, entered.is_above_limit));

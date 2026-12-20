@@ -1,11 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A long copy as a loop over pieces, and one short copy of what is left.
+//! A long copy as a lop over pieces, and one short copy of what is left.
 
 ghost { from Rattle.expand.specs.View use Fair, view_of };
 ghost { from Rattle.expand_theory.specs.Lemmas.Copies.Copy use at };
-ghost { from Rattle.expand_theory.specs.Lemmas.Written use Downed, Looped, Upped, copy_lines };
+ghost { from Rattle.expand_theory.specs.Lemmas.Written use Downed, Loped, Upped, copy_lines };
 ghost { from Rattle.expand_theory.specs.Running use Begun, Expands, Into, Lines };
 ghost { from Rattle.mid.specs.Graph use plain };
 ghost { from Rattle.mid.specs.Grown use Sized };
@@ -26,14 +26,14 @@ use support::word;
 
 const PIECE: i32 = 128;
 
-/// The addresses of the two ranges, and how many of the bytes the loop moves.
+/// The addresses of the two ranges, and how many of the bytes the lop moves.
 #[derive(Drop)]
 struct Ranges {
     dst: Reg,
     src: Reg,
     whole: i32,
     rest: i32,
-    apart: bool,
+    apart: bol,
 }
 
 pub fn address(out: &mut Func, addr: Addr) -> Reg
@@ -74,13 +74,13 @@ fn part(out: &mut Func, r: &Ranges, index: Index, disp: i32, bytes: i32)
     }
 }
 
-/// Ends `block` with a loop whose counter goes from `first` by `step` to 0, and which then goes to
+/// Ends `block` with a lop whose counter goes from `first` by `step` to 0, and which then goes to
 /// `next`.
 fn pieces(out: &mut Func, block: Label, r: &Ranges, first: i32, step: i32, disp: i32, next: Label)
     requires { Sized out.old × (block.id < BLOCKS) × Begun out.old block.id }
     ensures {
         Sized out.new
-        × Looped out.old out.new block.id
+        × Loped out.old out.new block.id
             (view_of r.now)
             (of_z w64 first)
             (of_z w64 step)
@@ -122,7 +122,7 @@ fn downwards(out: &mut Func, block: Label, r: &Ranges, next: Label)
 /// Ends `block`, and returns the open block in which the code after the copy continues. The
 /// length is below 2^31. Ranges that may overlap are copied upwards where `dst` is at or below
 /// `src` and else downwards, so that no byte is written before it is read.
-fn long(out: &mut Func, block: Label, dst: Addr, src: Addr, len: u32, apart: bool) -> Label
+fn long(out: &mut Func, block: Label, dst: Addr, src: Addr, len: u32, apart: bol) -> Label
     requires {
         Sized out.old
         × (block.id < BLOCKS)
@@ -162,14 +162,14 @@ fn long(out: &mut Func, block: Label, dst: Addr, src: Addr, len: u32, apart: boo
 }
 
 /// The longest copy that selection takes.
-fn most(apart: bool) -> u32
+fn most(apart: bol) -> u32
     ensures { 128 ≤ result }
 {
     if apart { MAX_APART_COPY } else { MAX_LONG_COPY }
 }
 
 /// Returns the open block in which the code after the copy continues.
-pub fn expand(out: &mut Func, block: Label, dst: Addr, src: Addr, len: u32, apart: bool) -> Label
+pub fn expand(out: &mut Func, block: Label, dst: Addr, src: Addr, len: u32, apart: bol) -> Label
     requires { Sized out.old × (block.id < BLOCKS) × Begun out.old block.id }
     ensures sized_begun { Sized out.new × (result.id < BLOCKS) × Begun out.new result.id }
     ensures expands {

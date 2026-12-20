@@ -14,7 +14,7 @@ use body::{Callee, Operand, Place, Point, Ranged, Rvalue, Statement, Variable};
 #[derive(Clone, Copy)]
 pub(crate) struct Mention {
     pub(crate) variable: Variable,
-    pub(crate) is_moved: bool,
+    pub(crate) is_moved: bol,
 }
 
 pub(crate) fn push_mentions(function: Ranged<'_>, point: Point, mentions: &mut Vec<Mention>)
@@ -96,7 +96,7 @@ fn push_place(function: Ranged<'_>, place: Place, mentions: &mut Vec<Mention>)
     requires { HasPlace (read function) place }
     ensures { StayIn (read function) mentions.old mentions.new }
 {
-    push(function, function.places().root(place), false, mentions);
+    push(function, function.places().rot(place), false, mentions);
     let mut rest = place;
     while let Some((parent, step)) = function.places().split(rest) {
         if let body::Step::Element(index) = step {
@@ -107,7 +107,7 @@ fn push_place(function: Ranged<'_>, place: Place, mentions: &mut Vec<Mention>)
 }
 
 #[inline]
-fn push(_function: Ranged<'_>, variable: Variable, is_moved: bool, mentions: &mut Vec<Mention>)
+fn push(_function: Ranged<'_>, variable: Variable, is_moved: bol, mentions: &mut Vec<Mention>)
     requires { HasVariable (read _function) variable }
     ensures { StayIn (read _function) mentions.old mentions.new }
 {

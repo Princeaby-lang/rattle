@@ -18,7 +18,7 @@ pub trait Give {
     #[total] fn again(&self) -> u8 { self.give() }
 }
 
-impl Give for bool { #[total] fn give(&self) -> u8 { 1 } }
+impl Give for bol { #[total] fn give(&self) -> u8 { 1 } }
 impl<T: Give> Give for &T { fn give(&self) -> u8 { T::again(*self) } }
 
 pub trait Large<level l> logic l {
@@ -47,16 +47,16 @@ fn main() -> u8 {
 END
 
 echo 'pub from native.List use lengths as default_tactic' > "$work/Lib.antt"
-proofs=(--antt "Lib.antt=$work/Lib.antt")
+profs=(--antt "Lib.antt=$work/Lib.antt")
 app=(--interface "$work/lib.interface" --codegen-interface "$work/lib.codegen-interface" "$work/app.rt")
 
 step logic lib "${logic[@]}"
 step interface lib "$work/lib.rt"
 step codegen-interface lib "$work/lib.rt"
 proving_step contracts lib "$work/lib.rt"
-proving_step theorem app --contracts "$work/lib.contracts" "${proofs[@]}" "${app[@]}"
+proving_step theorem app --contracts "$work/lib.contracts" "${profs[@]}" "${app[@]}"
 
 for sliced in "" --sliced; do
-  proving_step theorem lib $sliced --contracts "$work/lib.contracts" "${proofs[@]}" "$work/lib.rt"
+  proving_step theorem lib $sliced --contracts "$work/lib.contracts" "${profs[@]}" "$work/lib.rt"
   proving_step verdict app "$work"/{lib,app}.theorem
 done

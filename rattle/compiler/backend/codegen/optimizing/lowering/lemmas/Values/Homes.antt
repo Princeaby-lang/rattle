@@ -20,15 +20,15 @@ from RattleLanguage.Bytes use Bytes, number_bytes
 from RattleLanguage.Layout use Layout, layout_of
 from RattleLanguage.Layout.Scalars use scalar_layout
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use IntTy, Local, Ty, raw_pointer
 from RattleLanguage.Target use little_endian, x86_64
 from RattleLanguage.Types use Declarations, scalar
 from RattleLanguage.Value use Provenance, Value, eqb_IntTy, fits, no_provenance, to_bits, width
 from RattleMemory.Memory use Memory
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, cond, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false≢true, true, ◌&&◌
 from std.Option use some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -65,7 +65,7 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
     abbrev pub Spells : Type 0
     Spells = (i : ℕ) → i < it.layout.size → Encodes Describes memory (image i) (word_bytes word i)
 
-    is_number : (layout : Layout) (n : ℕ) (provenance : Provenance) (test : Bool)
+    is_number : (layout : Layout) (n : ℕ) (provenance : Provenance) (test : Bol)
         → layout_of declarations (type_of value) ≡ some layout
         → layout.encode it.nans value
           ≡ only_if test (number_bytes little_endian layout.size n provenance)
@@ -90,10 +90,10 @@ mod _ (declarations : Declarations) (is_for_x86 : declarations.target ≡ x86_64
       → word < 256 ^ it.layout.size
       → Spells value image it word
       → word ≡ bits_of value
-  word_of_image (Value.bool b) image it word _ small spells =
+  word_of_image (Value.bol b) image it word _ small spells =
       let same =
-        is_number (Value.bool b) image it word _ (cond b 1 0) no_provenance true
-          (on_x86 declarations is_for_x86 Ty.bool) refl small spells in
+        is_number (Value.bol b) image it word _ (cond b 1 0) no_provenance true
+          (on_x86 declarations is_for_x86 Ty.bol) refl small spells in
       grind_qf only same
   word_of_image (Value.int ty n) image it word _ small spells =
       is_number (Value.int ty n) image it word _ (to_bits ty n) no_provenance
@@ -135,7 +135,7 @@ word_is_small declarations is_for_x86 value _ it = by_value value it.has_layout
         → layout_of declarations (type_of own) ≡ some it.layout
         → IsWord own
         → leb it.layout.size 8 ≡ true
-    by_value (Value.bool _) found _ = rw (sized Ty.bool _ refl found) refl
+    by_value (Value.bol _) found _ = rw (sized Ty.bol _ refl found) refl
     by_value (Value.int ty _) found is_word =
         rw (sized (Ty.int ty) _ refl found) (grind_qf only is_word.0.0)
     by_value (Value.ptr _) found _ = rw (sized raw_pointer _ refl found) refl

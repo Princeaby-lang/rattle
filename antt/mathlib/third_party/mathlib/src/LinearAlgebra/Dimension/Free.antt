@@ -82,8 +82,8 @@ from mathlib.LinearAlgebra.Basis.Defs use Basis
 from mathlib.LinearAlgebra.Dimension.Finrank use finrank
 from mathlib.LinearAlgebra.Dimension.StrongRankCondition use Algebra-IsQuadraticExtension-to_free
 from mathlib.LinearAlgebra.FreeModule.Basic use
-    Module-Free-ChooseBasisIndex-coded, Module-Free-ChooseBasisIndex-nonempty, Module-Free-self
-from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChooseBasisIndex-fintype
+    Module-Free-ChoseBasisIndex-coded, Module-Free-ChoseBasisIndex-nonempty, Module-Free-self
+from mathlib.LinearAlgebra.FreeModule.Finite.Basic use Module-Free-ChoseBasisIndex-fintype
 from mathlib.LinearAlgebra.InvariantBasisNumber use
     StrongRankCondition, invariant_basis_number_of_rank_condition,
     nontrivial_of_invariant_basis_number, rank_condition_of_strong_rank_condition,
@@ -195,7 +195,7 @@ pub mod Module where
 
   pub mod Free where
     pub from mathlib.LinearAlgebra.FreeModule.Basic.Module.Free use
-        ChooseBasisIndex, choose_basis, exists_Basis, exists_Set
+        ChoseBasisIndex, chose_basis, exists_Basis, exists_Set
 
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.Nat use lt_of_sub-eq-succ
@@ -220,7 +220,7 @@ mod WithTop where
   unfoldable pub from mathlib.Order.TypeTags.WithTop use rec_top_coe
   unfoldable pub from mathlib.Order.WithBot.WithTop use untop_d
 
-mod Root where
+mod Rot where
   pub from mathlib.Basic.Finite.Defs use Finite
 
   pub mod Finite where
@@ -239,13 +239,13 @@ mod _ {ℓ κ} (F : Type ℓ) ⦃cF : Coded F⦄ (K : Type κ) ⦃cK : Coded K�
       → Cardinal.lift {κ, μ} (Module.rank F K) * Cardinal.lift {μ, κ} (Module.rank K A)
         ≡ Cardinal.lift {μ, κ} (Module.rank F A)
   lift-rank-mul-lift-rank A =
-      rw (← Basis.mk-eq-rank'' (Module.Free.choose_basis F K),
-          ← Basis.mk-eq-rank'' (Module.Free.choose_basis K A))
+      rw (← Basis.mk-eq-rank'' (Module.Free.chose_basis F K),
+          ← Basis.mk-eq-rank'' (Module.Free.chose_basis K A))
         (sym (Cardinal.mk-prod _ _)
           ∙ sym (Cardinal.lift-id _)
           ∙ fun_ext⁻ Cardinal.lift_umax _
           ∙ Basis.mk-eq-rank
-              (Basis.smul_tower (Module.Free.choose_basis F K) (Module.Free.choose_basis K A))
+              (Basis.smul_tower (Module.Free.chose_basis F K) (Module.Free.chose_basis K A))
           ∙ fun_ext⁻ Cardinal.lift_umax _)
 
   -- Tower law: if `A` is a `K`-module and `K` is an extension of `F` then
@@ -353,24 +353,24 @@ pub mod Module where
           exists_LinearMap-Injective_of_lift-rank-lt (rw (Cardinal.lift-eq-id {κ}) cnd)
 
     -- The rank of a free module `M` over `R` is the cardinality of
-    -- `Module.Free.ChooseBasisIndex R M`.
-    pub rank-eq-card-ChooseBasisIndex {ℓ κ} :
+    -- `Module.Free.ChoseBasisIndex R M`.
+    pub rank-eq-card-ChoseBasisIndex {ℓ κ} :
         (R : Type ℓ) ⦃cR : Coded R⦄ (M : Type κ) ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄
         ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃freeRM : Free R M⦄
         ⦃srcR : StrongRankCondition R⦄
-        → rank R M ≡ ♯ᶜ (ChooseBasisIndex R M)
-    rank-eq-card-ChooseBasisIndex R M = sym (Basis.mk-eq-rank'' (choose_basis R M))
+        → rank R M ≡ ♯ᶜ (ChoseBasisIndex R M)
+    rank-eq-card-ChoseBasisIndex R M = sym (Basis.mk-eq-rank'' (chose_basis R M))
 
   -- The `finrank` of a free module `M` over `R` is the cardinality of
-  -- `Module.Free.ChooseBasisIndex R M`.
-  pub finrank-eq-card-ChooseBasisIndex {ℓ κ} :
+  -- `Module.Free.ChoseBasisIndex R M`.
+  pub finrank-eq-card-ChoseBasisIndex {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (M : Type κ) ⦃cM : Coded M⦄ ⦃sR : Semiring R⦄
       ⦃mM : AddCommMonoid M⦄ ⦃modRM : Module R M⦄ ⦃freeRM : Free R M⦄ ⦃srcR : StrongRankCondition R⦄
       ⦃finRM : Finite R M⦄
-      → finrank R M ≡ Fintype.card (Free.ChooseBasisIndex R M)
+      → finrank R M ≡ Fintype.card (Free.ChoseBasisIndex R M)
   unfolding finrank
-  finrank-eq-card-ChooseBasisIndex R M = rw (Free.rank-eq-card-ChooseBasisIndex R M,
-      Cardinal.mk-Fintype (Free.ChooseBasisIndex R M), Cardinal.to_nat-nat_cast)
+  finrank-eq-card-ChoseBasisIndex R M = rw (Free.rank-eq-card-ChoseBasisIndex R M,
+      Cardinal.mk-Fintype (Free.ChoseBasisIndex R M), Cardinal.to_nat-nat_cast)
 
   pub mod Free where
     -- The rank of a free module `M` over an infinite scalar ring `R` is the cardinality of `M`
@@ -392,11 +392,11 @@ pub mod Module where
         (Cardinal.lift_inj).0
           (Or.resolve_right
             (max-eq_iff.0 (sym (
-                rw (Cardinal.mk-Finsupp-lift_of_Infinite', ← rank-eq-card-ChooseBasisIndex,
+                rw (Cardinal.mk-Finsupp-lift_of_Infinite', ← rank-eq-card-ChoseBasisIndex,
                     Cardinal.lift-max, Cardinal.lift-lift {κ, ℓ, κ} (rank R M), Cardinal.lift-lift)
                   at
-                  ((Cardinal.lift-mk-eq' {α = M} {β = ChooseBasisIndex R M →₀ R}).1
-                    (Nonempty.intro (EquivLike.to_equiv (choose_basis R M).repr))))))
+                  ((Cardinal.lift-mk-eq' {α = M} {β = ChoseBasisIndex R M →₀ R}).1
+                    (Nonempty.intro (EquivLike.to_equiv (chose_basis R M).repr))))))
             λ p. ne_of_lt (rw (Cardinal.lift_umax {κ, ℓ}) h_lt) p.0).0
 
 mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {M : Type κ} ⦃cM : Coded M⦄ where
@@ -538,20 +538,20 @@ pub mod Module where
     -- A free module of rank zero is trivial.
     pub Subsingleton-of_rank-zero : (h : rank R M ≡ 𝟘) → Subsingleton M
     Subsingleton-of_rank-zero h =
-        go ⦃e = Cardinal.mk-eq-zero_iff.0 (Basis.mk-eq-rank'' (Free.choose_basis R M) ∙ h)⦄
+        go ⦃e = Cardinal.mk-eq-zero_iff.0 (Basis.mk-eq-rank'' (Free.chose_basis R M) ∙ h)⦄
       where
-        go : ⦃e : IsEmpty (Free.ChooseBasisIndex R M)⦄ → Subsingleton M
+        go : ⦃e : IsEmpty (Free.ChoseBasisIndex R M)⦄ → Subsingleton M
         go = Equiv.subsingleton (AddEquiv-to_equiv
-              (LinearEquiv.to_add_equiv (Free.choose_basis R M).repr))
+              (LinearEquiv.to_add_equiv (Free.chose_basis R M).repr))
 
     -- See `Module.rank-lt-aleph0` for the inverse direction without `Module.Free R M`.
     pub rank-lt-aleph0_iff : rank R M < ℵ₀ ↔ Finite R M
-    rank-lt-aleph0_iff = rw (Free.rank-eq-card-ChooseBasisIndex R M) (
+    rank-lt-aleph0_iff = rw (Free.rank-eq-card-ChoseBasisIndex R M) (
         Iff.trans Cardinal.mk-lt-aleph0_iff
-          (λ h. Finite.of_Basis ⦃finι = h⦄ (Free.choose_basis R M), λ I. back ⦃I = I⦄))
+          (λ h. Finite.of_Basis ⦃finι = h⦄ (Free.chose_basis R M), λ I. back ⦃I = I⦄))
       where
-        back : ⦃I : Finite R M⦄ → Root.Finite (Free.ChooseBasisIndex R M)
-        back = Root.Finite.of_fintype (Free.ChooseBasisIndex R M)
+        back : ⦃I : Finite R M⦄ → Rot.Finite (Free.ChoseBasisIndex R M)
+        back = Rot.Finite.of_fintype (Free.ChoseBasisIndex R M)
 
     pub finrank_of_not-Finite : (h : ¬ Finite R M) → finrank R M ≡ 0
     unfolding finrank
@@ -652,8 +652,8 @@ pub mod Module where
     -- A finite rank free module has a basis indexed by `Fin (finrank R M)`.
     unfoldable pub fin_basis : Basis (Fin (finrank R M)) R M
     fin_basis =
-        Basis.reindex (Free.choose_basis R M)
-          (Fintype.equiv_fin_of_card_eq (in_eq (sym (finrank-eq-card-ChooseBasisIndex R M))))
+        Basis.reindex (Free.chose_basis R M)
+          (Fintype.equiv_fin_of_card_eq (in_eq (sym (finrank-eq-card-ChoseBasisIndex R M))))
 
     -- A rank `n` free module has a basis indexed by `Fin n`.
     unfoldable pub fin_basis_of_finrank_eq : {n : ℕ} (hn : finrank R M ≐ n) → Basis (Fin n) R M
@@ -791,15 +791,15 @@ pub mod LinearEquiv where
         };
         map_smul'' = in_all₂ λ c d. in_eq (mul-smul c d LinearMap.id);
       };
-      inv_fun = λ u. Exists.choose (LinearMap.ExistsUnique-eq-smul-id_of_finrank-eq-one (dec d1) u);
+      inv_fun = λ u. Exists.chose (LinearMap.ExistsUnique-eq-smul-id_of_finrank-eq-one (dec d1) u);
       left_inv' = in_all λ c. in_eq (sym (out_eq (
-            Exists.choose_spec
+            Exists.chose_spec
               (LinearMap.ExistsUnique-eq-smul-id_of_finrank-eq-one (dec d1)
                 (c • LinearMap.id ⦃modRM = modRM⦄)) ⬝₁
             ⬝ c
             ⬝ in_refl)));
       right_inv' = in_all λ u. in_eq (sym (dec (
-            Exists.choose_spec
+            Exists.chose_spec
               (LinearMap.ExistsUnique-eq-smul-id_of_finrank-eq-one (dec d1) u) ⬝₀)));
     }
 

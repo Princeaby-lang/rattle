@@ -78,7 +78,7 @@ fn on_lanes_named(name: &str) -> Option<OnLanes>
         "simd_neg" => Some(OnLanes::Unary(UnaryOp::Neg)),
         "simd_abs" => Some(OnLanes::Unary(UnaryOp::Abs(Mode::Strict))),
         "simd_sqrt" => Some(OnLanes::Unary(UnaryOp::Sqrt(Mode::AnyNan))),
-        "simd_floor" => Some(OnLanes::Unary(UnaryOp::ToWhole(
+        "simd_flor" => Some(OnLanes::Unary(UnaryOp::ToWhole(
             Mode::AnyNan,
             Rounding::TowardNegative,
         ))),
@@ -95,13 +95,13 @@ fn on_lanes_named(name: &str) -> Option<OnLanes>
     }
 }
 
-/// The types are the first two generic arguments. A shuffle keeps its indices in `room`.
+/// The types are the first two generic arguments. A shuffle keeps its indices in `rom`.
 pub(super) fn vector_named<'t>(
     name: &str,
     lane: Option<Ty>,
     other: Option<Ty>,
     operands: &[Operand],
-    room: &'t mut Vec<u32>,
+    rom: &'t mut Vec<u32>,
 ) -> Option<VectorOp<'t>>
     ensures {
         option_of (option_map vector_op_of result)
@@ -112,7 +112,7 @@ pub(super) fn vector_named<'t>(
             (map operand_of operands.now)
     }
 {
-    operation(on_lanes_named(name)?, lane?, other?, operands, room)
+    operation(on_lanes_named(name)?, lane?, other?, operands, rom)
 }
 
 fn operation<'t>(
@@ -120,7 +120,7 @@ fn operation<'t>(
     lane: Ty,
     other: Ty,
     operands: &[Operand],
-    room: &'t mut Vec<u32>,
+    rom: &'t mut Vec<u32>,
 ) -> Option<VectorOp<'t>>
     ensures {
         option_of (option_map vector_op_of result)
@@ -138,7 +138,7 @@ fn operation<'t>(
             operands[1],
             operands[2],
             &operands[3..],
-            room,
+            rom,
         ),
     }
 }
@@ -197,7 +197,7 @@ fn of_more<'t>(
     b: Operand,
     count: Operand,
     words: &[Operand],
-    room: &'t mut Vec<u32>,
+    rom: &'t mut Vec<u32>,
 ) -> Option<VectorOp<'t>>
     requires { words.now ≢ [] }
     ensures {
@@ -209,8 +209,8 @@ fn of_more<'t>(
     let OnLanes::Shuffle = it else {
         return None;
     };
-    *room = bytes(words, bits(count)?)?;
-    Some(VectorOp::Shuffle(a, b, List::new(room)))
+    *rom = bytes(words, bits(count)?)?;
+    Some(VectorOp::Shuffle(a, b, List::new(rom)))
 }
 
 fn bytes(words: &[Operand], count: u128) -> Option<Vec<u32>>

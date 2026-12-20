@@ -24,7 +24,7 @@
 //! What it does not reach: a term over the variables of a context (a goal, a hypothesis, the terms of a message), and a fault that
 //! both prints share, such as a wrong name in `{x = t}`: a print that does not read back with every implicit argument written either
 //! (a private name of another module, a form that is no surface syntax) is counted and passed over. So that this cannot come to
-//! hold nothing, each tree has a floor under how many of its checks put the rule to the test.
+//! hold nothing, each tree has a flor under how many of its checks put the rule to the test.
 //!
 //! **A signature.** `antt type` prints a definition's declared type with its signature's braces, `(n : ℕ) → {m : ℕ} → …` (`Checked::type_of`).
 //! The second test pastes that text as the signature of a definition whose body is the definition itself, with every position of
@@ -52,7 +52,7 @@ mod internal;
 
 /// The trees, each with whether its texts are modules of a library, and how many of its checks must at least put the rule to the
 /// test.
-const TREES: [(&str, bool, usize); 4] = [
+const TREES: [(&str, bol, usize); 4] = [
     ("lib/src", true, 1_800),
     ("fixtures/surface/accept", false, 200),
     ("port/cubical/src", true, 900),
@@ -199,7 +199,7 @@ fn one_text(shown: &str, text: &str, stack: StackBudget, check: &dyn Fn(&str) ->
         .flat_map(|k| [(k, 'r'), (k, 'w'), (k, 'k')])
         .filter(|&(k, which)| which != 'k' || third(k))
         .collect();
-    let again = loop {
+    let again = lop {
         let (mut with_checks, mut at) = (format!("{text}\n"), Vec::new());
         for &(k, which) in &pasted {
             let [name, levels, rule, full, kept] = differ[k];
@@ -265,8 +265,8 @@ fn one_text(shown: &str, text: &str, stack: StackBudget, check: &dyn Fn(&str) ->
     tally
 }
 
-/// Which of the leading Πs of a definition's declared type bind a proof `[φ]`, counted from 0.
-fn proof_positions(c: &Checked, item: KernelRef) -> Vec<usize> {
+/// Which of the leading Πs of a definition's declared type bind a prof `[φ]`, counted from 0.
+fn prof_positions(c: &Checked, item: KernelRef) -> Vec<usize> {
     use antt_terms::syntax::Tm;
     let (KernelRef::Def(d) | KernelRef::Sealed(d)) = item else {
         return Vec::new();
@@ -278,14 +278,14 @@ fn proof_positions(c: &Checked, item: KernelRef) -> Vec<usize> {
         (antt_terms::globals::DefBody::Sealed, Tm::SubTy(a, _, _)) => a,
         _ => def.ty,
     };
-    let (mut proofs, mut k) = (Vec::new(), 0);
+    let (mut profs, mut k) = (Vec::new(), 0);
     while let Tm::Pi(_, domain, codomain) = ts.get(ty) {
         if matches!(ts.get(domain), Tm::PrfType(_)) {
-            proofs.push(k);
+            profs.push(k);
         }
         (ty, k) = (codomain, k + 1);
     }
-    proofs
+    profs
 }
 
 /// A definition with an implicit position, and what is pasted for it.
@@ -298,7 +298,7 @@ struct Signature {
     signature: String,
     telescope: std::sync::Arc<[Option<ImplicitBinder>]>,
     /// the definition with every position of its telescope bound and handed on, an implicit one by its name, so that nothing is left to be found:
-    /// `λ {A = p0} p1 {b = p2}. f {A = p0} p1 {b = p2}`. A proof `[φ]` is neither bound nor handed on: the surface language never writes one.
+    /// `λ {A = p0} p1 {b = p2}. f {A = p0} p1 {b = p2}`. A prof `[φ]` is neither bound nor handed on: the surface language never writes one.
     handed_on: String,
     /// the control: the type with every binder explicit, and a term that fits it
     explicit: String,
@@ -339,14 +339,14 @@ fn signatures_of_one_text(
     let signatures: Vec<Signature> = (names.iter().zip(&types))
         .filter_map(|(name, [fits_it, levels, explicit, ..])| {
             let row = own_row(&base, name)?;
-            let (telescope, proofs) = (row.telescope.clone(), proof_positions(&base, row.kernel));
+            let (telescope, profs) = (row.telescope.clone(), prof_positions(&base, row.kernel));
             if telescope.iter().all(Option::is_none) {
                 return None;
             }
             let name = antt_elab::names::written(name).into_owned();
             let places = |telescope: &[Option<ImplicitBinder>]| {
                 let places = (telescope.iter().enumerate())
-                    .filter(|(k, _)| !proofs.contains(k))
+                    .filter(|(k, _)| !profs.contains(k))
                     .map(|(k, x)| match x {
                         Some(x) => x.given(format!("p{k}")),
                         None => format!("p{k}"),
@@ -385,7 +385,7 @@ fn signatures_of_one_text(
         .collect();
     // (why a pasted check stopped the whole text, and so was taken out)
     let mut stopped_at = std::collections::BTreeMap::new();
-    let again = loop {
+    let again = lop {
         let (mut with_checks, mut at) = (format!("{text}\n"), Vec::new());
         for &(k, which) in &pasted {
             let s = &signatures[k];
@@ -518,9 +518,9 @@ enum Pasted {
     Signatures,
 }
 
-/// Every text under `root` (given from antt's directory). `in_a_library`: each is checked as the module of its library that it
+/// Every text under `rot` (given from antt's directory). `in_a_library`: each is checked as the module of its library that it
 /// is, its imports through a cache; otherwise by itself.
-fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
+fn run(rot: &str, in_a_library: bol, pasted: Pasted) -> Tally {
     let one_text: OneText = match pasted {
         Pasted::Types => one_text,
         Pasted::Signatures => signatures_of_one_text,
@@ -531,7 +531,7 @@ fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
         .unwrap_or(8);
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
-        .join(root);
+        .join(rot);
     let mut files = Vec::new();
     texts_under(&dir, &mut files);
     assert!(!files.is_empty(), "no text under {}", dir.display());
@@ -539,7 +539,7 @@ fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
         .map_or_else(std::env::temp_dir, PathBuf::from)
         .join(format!(
             "antt-read-back-{}-{}",
-            root.replace('/', "-"),
+            rot.replace('/', "-"),
             std::process::id()
         ));
     let _ = std::fs::remove_dir_all(&scratch);
@@ -592,11 +592,11 @@ fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
     // (each mode in its own words)
     let put_to_the_test = match pasted {
         Pasted::Signatures => format!(
-            "PRINTED-SIGNATURES-READ-BACK {root}: {} texts; {} definitions with an implicit position; {} of them read back with every binder explicit, and put the signature to the test",
+            "PRINTED-SIGNATURES-READ-BACK {rot}: {} texts; {} definitions with an implicit position; {} of them read back with every binder explicit, and put the signature to the test",
             all.texts, all.definitions, all.tested
         ),
         Pasted::Types => format!(
-            "PRINTED-TYPES-READ-BACK {root}: {} texts; {} definitions; the two prints differ for {}; {} of those read back with every implicit argument written, and put the rule to the test",
+            "PRINTED-TYPES-READ-BACK {rot}: {} texts; {} definitions; the two prints differ for {}; {} of those read back with every implicit argument written, and put the rule to the test",
             all.texts, all.definitions, all.differ, all.tested
         ),
     };
@@ -612,11 +612,11 @@ fn run(root: &str, in_a_library: bool, pasted: Pasted) -> Tally {
 #[test]
 fn the_printed_types_of_lib_the_accept_fixtures_and_two_ports_read_back() {
     let mut failures = Vec::new();
-    for (root, in_a_library, floor) in TREES {
-        let tree = run(root, in_a_library, Pasted::Types);
-        if tree.tested < floor {
+    for (rot, in_a_library, flor) in TREES {
+        let tree = run(rot, in_a_library, Pasted::Types);
+        if tree.tested < flor {
             failures.push(format!(
-                "{root}: only {} checks put the rule to the test, and at least {floor} should: the tree's line says why the others were passed over",
+                "{rot}: only {} checks put the rule to the test, and at least {flor} should: the tree's line says why the others were passed over",
                 tree.tested
             ));
         }
@@ -638,11 +638,11 @@ const SIGNATURES: [usize; 4] = [1_280, 700, 1_150, 620];
 #[test]
 fn the_printed_signatures_of_lib_the_accept_fixtures_and_two_ports_read_back() {
     let mut failures = Vec::new();
-    for ((root, in_a_library, _), floor) in TREES.into_iter().zip(SIGNATURES) {
-        let tree = run(root, in_a_library, Pasted::Signatures);
-        if tree.tested < floor {
+    for ((rot, in_a_library, _), flor) in TREES.into_iter().zip(SIGNATURES) {
+        let tree = run(rot, in_a_library, Pasted::Signatures);
+        if tree.tested < flor {
             failures.push(format!(
-                "{root}: only {} signatures were put to the test, and at least {floor} should be: the tree's line says why the others were passed over",
+                "{rot}: only {} signatures were put to the test, and at least {flor} should be: the tree's line says why the others were passed over",
                 tree.tested
             ));
         }

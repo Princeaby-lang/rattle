@@ -41,7 +41,7 @@ use mathlib.Core.Data.Zero.Zero
 use mathlib.Core.Grind.Ring.Basic.Grind
 from mathlib.Core.GrindInstances.Ring.Int use Grind-comm_ring_int
 from mathlib.Core.Prelude use
-    Bool-decidable_eq, Decidable, DecidableLe, DecidableLt, HShiftLeft-hshift_left,
+    Bol-decidable_eq, Decidable, DecidableLe, DecidableLt, HShiftLeft-hshift_left,
     HShiftRight-hshift_right, Nat-dec_lt, Nat-decidable_eq, Nat-has_mod, Nat-nat_pow, decide, dite,
     has_pow_nat, infer_instance, named_pattern, of_decide-eq-false, of_decide-eq-true,
     if◌then◌else◌, ◌<<<◌
@@ -49,7 +49,7 @@ from mathlib.Core.SimpLemmas use
     decide-eq-false_iff_notᵖ, decide-eq-true-eq, dite-eq_left_of_eq-true, dite_congr, iff_and_self
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    #', Add, Bool, Coded, El, IntCast, Le, Lt, Mul, NatCast, Neg, OfNat, Option, Pow, Prf, Sub, V⁰,
+    #', Add, Bol, Coded, El, IntCast, Le, Lt, Mul, NatCast, Neg, OfNat, Option, Pow, Prf, Sub, V⁰,
     ap, ap₂, by_em, dec, enc, eq-false, eqv, false, iff_by, in_eq, in_not, in_refl, in_true, logic,
     max, none, obtain, of_eq-false, or_elim, out_eq, out_false, out_not, propext, refl, some, subst,
     suc, sym, true, zero, Σ_coded, Ω, ℕ, ℕ#, ℤ, ≡_encodes, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌, ◌<◌,
@@ -58,10 +58,10 @@ from mathlib.Solve.Int use int_arith
 from mathlib.Solve.Omega use nat_arith
 use std.Logic.Iff
 use std.Logic.Or
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
-  pub from mathlib.Core.Data.Bool.Bool use eq-false_iff
-  pub from mathlib.Core.Prelude.Bool use decidable_eq
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
+  pub from mathlib.Core.Data.Bol.Bol use eq-false_iff
+  pub from mathlib.Core.Prelude.Bol use decidable_eq
 mod Decidable where
   pub from mathlib.Core.PropLemmas.Decidable use not-not
   pub from mathlib.Core.SimpLemmas.Decidable use decide-congr_simp
@@ -90,7 +90,7 @@ pub mod Int where
   pub from mathlib.Base.Int.Int use nat_abs, of_nat, to_nat
   pub from mathlib.Base.Int.Laws.Int use
       add_comm, ediv-zero, mul-add, mul-one, mul-zero, mul_assoc, pow-succ, pow-zero, zero-ediv
-  pub from mathlib.Core.Data.Int.DivMod.Bootstrap.Int use
+  pub from mathlib.Core.Data.Int.DivMod.Botstrap.Int use
       add-mul-emod_self_right, mul-add-emod_self_right, mul-ediv_cancel, mul-ediv_cancel_left,
       mul-emod, one-dvd
   unfoldable pub from mathlib.Algebra.Arithmetic.Int use sub
@@ -139,7 +139,7 @@ pub mod Rat where
       add-zero, add_assoc, add_comm, den, mul-add, mul-one, mul_assoc, mul_comm, num
   unfoldable pub from mathlib.Base.Rat.Rat use computes
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_left
 
@@ -1148,26 +1148,26 @@ pub mod Dyadic where
   neg-add_cancel x = to_rat_inj.0 (rw (to_rat-add, to_rat-neg, Rat.neg-add_cancel) refl)
 
   -- Determine if a dyadic rational is strictly less than another.
-  unfoldable pub blt : (x y : Dyadic) → Bool
+  unfoldable pub blt : (x y : Dyadic) → Bol
   blt x y = elim x [
     | Dyadic.zero ↦ elim y [ Dyadic.zero ↦ false | Dyadic.of_odd n₂ _ _ ↦ decide (# 0 <ᵖ n₂) ]
     | Dyadic.of_odd n₂ k _ ↦ elim y [
       | Dyadic.zero ↦ decide (n₂ <ᵖ # 0)
       | Dyadic.of_odd n₂' k₂ _ ↦
-          Int.cases_on {motive = λ _. Bool} (k₂ - k)
+          Int.cases_on {motive = λ _. Bol} (k₂ - k)
             (λ a. decide (HShiftLeft-hshift_left n₂ a <ᵖ n₂'))
             λ a. decide (n₂ <ᵖ HShiftLeft-hshift_left n₂' (a + 1))
     ]
   ]
 
   -- Determine if a dyadic rational is less than or equal to another.
-  unfoldable pub ble : (x y : Dyadic) → Bool
+  unfoldable pub ble : (x y : Dyadic) → Bol
   ble x y = elim x [
     | Dyadic.zero ↦ elim y [ Dyadic.zero ↦ true | Dyadic.of_odd n₂ _ _ ↦ decide (# 0 ≤ᵖ n₂) ]
     | Dyadic.of_odd n₂ k _ ↦ elim y [
       | Dyadic.zero ↦ decide (n₂ ≤ᵖ # 0)
       | Dyadic.of_odd n₂' k₂ _ ↦
-          Int.cases_on {motive = λ _. Bool} (k₂ - k)
+          Int.cases_on {motive = λ _. Bol} (k₂ - k)
             (λ a. decide (HShiftLeft-hshift_left n₂ a ≤ᵖ n₂'))
             λ a. decide (n₂ ≤ᵖ HShiftLeft-hshift_left n₂' (a + 1))
     ]
@@ -1220,7 +1220,7 @@ pub mod Dyadic where
 
       go : (x y : Dyadic) → blt x y ≡ true ↔ to_rat x < to_rat y
       go Dyadic.zero Dyadic.zero =
-          rw z0 (λ e. absurd (subst (λ b. Bool.rec {motive = λ _. Type 0} Unit ⊥ b) e tt),
+          rw z0 (λ e. absurd (subst (λ b. Bol.rec {motive = λ _. Type 0} Unit ⊥ b) e tt),
             λ l. absurd (Rat.lt_irrefl l))
       go Dyadic.zero (Dyadic.of_odd n k h) =
           rw (z0, od n k h)
@@ -1237,7 +1237,7 @@ pub mod Dyadic where
             (Int.cases_on
               {motive = λ d.
                 j - k ≡ d
-                → Int.cases_on {motive = λ _. Bool} d
+                → Int.cases_on {motive = λ _. Bol} d
                       (λ a. decide (HShiftLeft-hshift_left n a <ᵖ m))
                       (λ a. decide (n <ᵖ HShiftLeft-hshift_left m (a + 1)))
                     ≡ true
@@ -1260,10 +1260,10 @@ pub mod Dyadic where
   blt-eq-false_iff {x = Dyadic.of_odd n k _} {y = Dyadic.of_odd n' k' _} = rw (← Int.neg-sub k k') (
       Int.cases_on
         {motive = λ x.
-          Rat.to_dyadic-cases (λ _. Bool) (- x) (λ l. decide (HShiftLeft-hshift_left n l <ᵖ n'))
+          Rat.to_dyadic-cases (λ _. Bol) (- x) (λ l. decide (HShiftLeft-hshift_left n l <ᵖ n'))
               (λ l. decide (n <ᵖ HShiftLeft-hshift_left n' (l + 1)))
             ≡ false
-          ↔ Rat.to_dyadic-cases (λ _. Bool) x (λ l. decide (HShiftLeft-hshift_left n' l ≤ᵖ n))
+          ↔ Rat.to_dyadic-cases (λ _. Bol) x (λ l. decide (HShiftLeft-hshift_left n' l ≤ᵖ n))
               (λ l. decide (n' ≤ᵖ HShiftLeft-hshift_left n (l + 1)))
             ≡ true}
         (k - k')
@@ -1292,7 +1292,7 @@ pub mod Dyadic where
   pub ble_iff_to_rat : {x y : Dyadic} → ble x y ≡ true ↔ to_rat x ≤ to_rat y
   ble_iff_to_rat =
       Iff.trans (Iff.symm blt-eq-false_iff)
-        (Iff.trans Bool.eq-false_iff (Iff.trans (Iff.not blt_iff_to_rat) Rat.not-lt))
+        (Iff.trans Bol.eq-false_iff (Iff.trans (Iff.not blt_iff_to_rat) Rat.not-lt))
 
   ble_iff_to_ratᵖ : {x y : Dyadic} → ble x y ≡ᵖ true ≡ to_rat x ≤ᵖ to_rat y
   ble_iff_to_ratᵖ {x} {y} = eqv (ble_iff_to_rat {x = x} {y = y})
@@ -1306,13 +1306,13 @@ pub mod Dyadic where
   instance abbrev pub decidable_lt : DecidableLt Dyadic
   decidable_lt = λ x x'. record {
     decide = decide (blt x x' ≡ᵖ true);
-    reflects_decide' = unfold ◌<ᵖ◌ in (Bool.decidable_eq (blt x x') true).reflects_decide';
+    reflects_decide' = unfold ◌<ᵖ◌ in (Bol.decidable_eq (blt x x') true).reflects_decide';
   }
 
   instance abbrev pub decidable_le : DecidableLe Dyadic
   decidable_le x x' = record {
     decide = decide (ble x x' ≡ᵖ true);
-    reflects_decide' = unfold ◌≤ᵖ◌ in (Bool.decidable_eq (ble x x') true).reflects_decide';
+    reflects_decide' = unfold ◌≤ᵖ◌ in (Bol.decidable_eq (ble x x') true).reflects_decide';
   }
 
   pub to_rat-lt-to_rat_iff : {x y : Dyadic} → to_rat x < to_rat y ↔ x < y
@@ -1326,7 +1326,7 @@ pub mod Dyadic where
   pub not-lt : {x y : Dyadic} → ¬ x < y ↔ y ≤ x
   unfolding ◌<ᵖ◌ ◌≤ᵖ◌
   not-lt {x} {y} =
-      let h = Iff.trans (Iff.symm Bool.eq-false_iff) (blt-eq-false_iff {x = x} {y = y}) in
+      let h = Iff.trans (Iff.symm Bol.eq-false_iff) (blt-eq-false_iff {x = x} {y = y}) in
       (λ a. in_eq (h.0 λ e. a (in_eq e)), λ b e. h.1 (out_eq b) (out_eq e))
 
   pub not-le : {x y : Dyadic} → ¬ x ≤ y ↔ y < x
@@ -1345,7 +1345,7 @@ pub mod Dyadic where
   instance pub lawful_order_lt : Std.LawfulOrderLt Dyadic
   lawful_order_lt =
       Std.LawfulOrderLt.mk
-        λ a b. simp (← not-le, iff_and_self) (Root.Or.resolve_left (le_total b a))
+        λ a b. simp (← not-le, iff_and_self) (Rot.Or.resolve_left (le_total b a))
 
   instance pub is_preorder : Std.IsPreorder Dyadic
   is_preorder =

@@ -6,18 +6,18 @@
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.specializer_rules.specs.Decoding use
     Assigned, Assigns, AssignsIn, AssignsInArms, after_leaf, at_the_end, is_assigned, operands_in,
-    then, via_abort, via_block, via_cond, via_exit, via_fault, via_last, via_leaf, via_loop,
+    then, via_abort, via_block, via_cond, via_exit, via_fault, via_last, via_leaf, via_lop,
     via_next, via_return, via_storage, via_switch
 from RattleLanguage.Options use all
 from RattleLanguage.Syntax use
-    Arms, Body, Operand, Statement, abort, arm, assign, block, bulk, call, copy, exit, loop,
+    Arms, Body, Operand, Statement, abort, arm, assign, block, bulk, call, copy, exit, lop,
     otherwise, return, skip, switch, unreachable, with_storage, ◌⨾◌
 use RattleLanguage.Value
 from RattleLists.Elements use mapped_from
 use RattleSpecializer.Meaning
 from RattleSpecializer.Meaning use AreAmong
 from native.List use get_elem?
-from std.Bool use not, true, ◌&&◌, ◌||◌
+from std.Bol use not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use none-ne-some, some, some-injective
 from std.Path use refl, ◌∙◌, ◌≡◌
@@ -76,8 +76,8 @@ mod _ (watched : Assigned) where
         via_cond (only_watched b first among) (only_watched b second among)
     only_watched_in b (via_switch arms) among = via_switch (only_watched_in_arms b arms among)
     only_watched_in b (via_block body) among = via_block (only_watched b body among)
-    only_watched_in _ (via_loop {head} body fewer) among =
-        via_loop (only_watched (within head) body λ _ p. p) λ x. grind_qf only (fewer x, among x)
+    only_watched_in _ (via_lop {head} body fewer) among =
+        via_lop (only_watched (within head) body λ _ p. p) λ x. grind_qf only (fewer x, among x)
     only_watched_in {around} _ (via_exit {depth} lands) among = via_exit λ _ found x p.
         let (own, has, same) = mapped_from within around depth found in
         let q : within own x ≡ true = (λ i. same i x) ∙ p in
@@ -143,8 +143,8 @@ mod _ (sure : Assigned) where
         via_switch (sure_in_arms arms around before each among)
     sure_in_statement (block body) around before each among =
         via_block (sure_in_body body _ before (one_more around each) among)
-    sure_in_statement (loop body) around _ each among =
-        via_loop (sure_in_body body _ sure (one_more around each) λ _ p. p) among
+    sure_in_statement (lop body) around _ each among =
+        via_lop (sure_in_body body _ sure (one_more around each) λ _ p. p) among
     sure_in_statement (exit depth) _ _ each among =
         via_exit λ there found x h. among x (each depth there found x h)
     sure_in_statement (return _) _ _ _ _ = via_return

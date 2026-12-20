@@ -32,7 +32,7 @@ const WORDS_BY_POSITION: [&str; 9] = [
 ];
 
 /// Whether a token of this kind and this text is a certain terminal.
-type Is = dyn Fn(TokKind, &str) -> bool;
+type Is = dyn Fn(TokKind, &str) -> bol;
 
 /// The terminals that are not quoted, as the appendix's legend names them, each with the text that `spell` writes for it (none for what layout or the lexer writes).
 const CLASSES: [(&str, &str, &Is); 15] = [
@@ -177,13 +177,13 @@ struct Grammar {
     within: Vec<Vec<Step>>,
 }
 
-fn root() -> PathBuf {
+fn rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// The text above the grammar, and the grammar.
 fn appendix() -> (String, Grammar) {
-    let page = root().join("docs/elaborator/appendix-grammar-and-names.md");
+    let page = rot().join("docs/elaborator/appendix-grammar-and-names.md");
     let page = std::fs::read_to_string(page).expect("the appendix is readable");
     let parts: Vec<&str> = page.split("```").collect();
     let mut words: Vec<&str> = Vec::new();
@@ -269,7 +269,7 @@ impl Grammar {
     fn alternatives<'w>(&mut self, of: usize, name: &str, all: &'w [&'w str]) -> &'w [&'w str] {
         let said = |from: &[&str], to: &[&str]| from[..from.len() - to.len()].join(" ");
         let (mut rhs, mut began, mut words) = (Vec::new(), all, all);
-        loop {
+        lop {
             let here = words;
             let mut sym = match *words {
                 [] | ["|" | ")", ..] => {
@@ -315,7 +315,7 @@ impl Grammar {
     }
 
     /// One round of working out [`Rule::begins`] and [`Rule::depth`]. Whether it changed anything.
-    fn measure(&mut self) -> bool {
+    fn measure(&mut self) -> bol {
         let mut changed = false;
         for k in 0..self.rules.len() {
             let (mut begins, mut depth) = (EMPTY, 0);
@@ -341,7 +341,7 @@ impl Grammar {
     }
 
     /// The terminals that each token is, a bit each. A projection that does not touch the token before it is none. `arrow`: a bare `←` is no `Name`.
-    fn bits(&self, src: &str, toks: &[Token], arrow: bool) -> Vec<u128> {
+    fn bits(&self, src: &str, toks: &[Token], arrow: bol) -> Vec<u128> {
         let of = |(at, tok): (usize, &Token)| {
             let text = tok.span.text(src);
             let apart = at == 0 || toks[at - 1].span.end != tok.span.start;
@@ -354,7 +354,7 @@ impl Grammar {
     }
 
     /// Earley's recognizer over `toks`, of which the last is the end of the file. `Err`: the token at which no derivation goes on. Marks as `used` the rules that some derivation of the whole uses.
-    fn derives(&self, toks: &[u128], used: &mut [bool]) -> Result<(), usize> {
+    fn derives(&self, toks: &[u128], used: &mut [bol]) -> Result<(), usize> {
         let next = |(rule, dot, _): Item| self.rules[rule].rhs.get(dot).copied();
         let mut sets: Vec<Vec<Item>> = vec![self.of[0].iter().map(|&r| (r, 0, 0)).collect()];
         let mut unused = false;
@@ -388,7 +388,7 @@ impl Grammar {
                 set.extend(new.into_iter().filter(|i| seen.insert(*i)));
                 k += 1;
             }
-            // (too many readings to follow in time: the rules are very ambiguous, or the text nests some thousand deep)
+            // (to many readings to follow in time: the rules are very ambiguous, or the text nests some thousand deep)
             if set.len() >= 3_000 {
                 return Err(at);
             }
@@ -441,8 +441,8 @@ impl Grammar {
         panic!("`file` does not reach {}: {MEND}", self.rules[rule].says)
     }
 
-    /// Writes out a random derivation that goes down `road`, in a block whose items stand at column `col`. With no `room` left, each rule is less deep than the one above it.
-    fn spell(&self, rng: &mut Rng, road: &[Step], room: usize, col: &mut usize, out: &mut String) {
+    /// Writes out a random derivation that goes down `road`, in a block whose items stand at column `col`. With no `rom` left, each rule is less deep than the one above it.
+    fn spell(&self, rng: &mut Rng, road: &[Step], rom: usize, col: &mut usize, out: &mut String) {
         let (&(rule, down), below) = road.split_last().expect("a rule");
         let rhs = &self.rules[rule].rhs;
         let shares = rhs.iter().filter(|s| matches!(s, Sym::Non(_))).count();
@@ -451,15 +451,15 @@ impl Grammar {
                 Sym::Not(_) => continue,
                 Sym::Tok(t) => &*self.terminals[t].0,
                 Sym::Non(_) if k == down => {
-                    self.spell(rng, below, room, col, out);
+                    self.spell(rng, below, rom, col, out);
                     continue;
                 }
                 Sym::Non(n) => {
                     let fits =
-                        |r: &usize| room > 0 || self.rules[*r].depth < self.rules[rule].depth;
+                        |r: &usize| rom > 0 || self.rules[*r].depth < self.rules[rule].depth;
                     let fit: Vec<usize> = self.of[n].iter().copied().filter(fits).collect();
                     let pick = [(fit[rng.below(fit.len())], usize::MAX)];
-                    self.spell(rng, &pick, room.saturating_sub(1) / shares, col, out);
+                    self.spell(rng, &pick, rom.saturating_sub(1) / shares, col, out);
                     continue;
                 }
             };
@@ -486,7 +486,7 @@ impl Grammar {
     }
 
     /// What the parser and the grammar make of `src`: the class that it falls in, or how they disagree.
-    fn judge(&self, src: &str, used: &mut [bool]) -> Result<&'static str, String> {
+    fn judge(&self, src: &str, used: &mut [bol]) -> Result<&'static str, String> {
         let Ok(toks) = lex(src).and_then(|raw| antt_elab::layout::layout(src, raw)) else {
             return Ok("not lexed or laid out");
         };
@@ -540,8 +540,8 @@ fn texts() -> Vec<(String, String)> {
         "lib",
     ];
     // (a tenth of port/, for time)
-    let paths = (whole.iter().flat_map(|dir| files(&root().join(dir))))
-        .chain(files(&root().join("port")).into_iter().step_by(10));
+    let paths = (whole.iter().flat_map(|dir| files(&rot().join(dir))))
+        .chain(files(&rot().join("port")).into_iter().step_by(10));
     let read = |path: &Path| {
         std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
     };
@@ -639,8 +639,8 @@ fn on_doubtful_texts_the_parser_and_the_grammar_agree() {
                 let at = rng.below(parts.len());
                 src = parts[at..parts.len().min(at + 2)].join("\n");
             } else {
-                let (road, room) = (g.road(&mut rng, seed / 3 % g.rules.len()), rng.below(16));
-                g.spell(&mut rng, &road, room, &mut 0, &mut src);
+                let (road, rom) = (g.road(&mut rng, seed / 3 % g.rules.len()), rng.below(16));
+                g.spell(&mut rng, &road, rom, &mut 0, &mut src);
             }
             if kind != "derived" {
                 let piece = rng.pick(&pieces);

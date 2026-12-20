@@ -5,45 +5,45 @@
 
 from RattleDenotation.Context use concrete
 from RattleDenotation.Denotation use
-    Flow, choose_nans, exiting, finish_with, normally, returning, run_statement, write
+    Flow, chose_nans, exiting, finish_with, normally, returning, run_statement, write
 from RattleDenotation.Expressions use Locals, read, update
 from RattleDenotation.Operations use call
 from RattleDenotation.Vectors use becomes_bytes
 from RattleLanguage.Options use bind, traverse
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use
-    Local, Operand, Statement, Ty, VectorOp, block, loop, switch, type_overflow, with_storage,
+    Local, Operand, Statement, Ty, VectorOp, block, lop, switch, type_overflow, with_storage,
     with_witness
 from RattleLanguage.Types use Environment
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code
+from RattleMirOptimizer.Profs.Refinement.Relation use Code
 from RattlePruning.Names use in_operand, in_statement, in_type, in_vector
-from RattlePruning.Proofs.Alike use Alike
-from RattlePruning.Proofs.Code.Actions use
+from RattlePruning.Profs.Alike use Alike
+from RattlePruning.Profs.Code.Actions use
     alike_action, alike_actions, alike_constant, alike_nans, alike_rvalue, alike_transfer
-from RattlePruning.Proofs.Code.Contexts use same_has_type
-from RattlePruning.Proofs.Code.Intrinsics use transfers_agree
-from RattlePruning.Proofs.Code.Operands use
-    all_reads_agree, callees_agree, generics_agree, reads_agree, same_callee_too_deep,
-    same_part_too_deep, update_is_live
-from RattlePruning.Proofs.Code.Places use stores_agree
-from RattlePruning.Proofs.Code.Rvalues use rvalues_agree
-from RattlePruning.Proofs.Code.Trees use
+from RattlePruning.Profs.Code.Contexts use same_has_type
+from RattlePruning.Profs.Code.Intrinsics use transfers_agree
+from RattlePruning.Profs.Code.Operands use
+    all_reads_agree, callees_agree, generics_agree, reads_agree, same_callee_to_deep,
+    same_part_to_deep, update_is_live
+from RattlePruning.Profs.Code.Places use stores_agree
+from RattlePruning.Profs.Code.Rvalues use rvalues_agree
+from RattlePruning.Profs.Code.Trees use
     alike_abort, alike_at, alike_bind, alike_cond, alike_fault, alike_or_fault, alike_pure,
     alike_trigger
-from RattlePruning.Proofs.Code.Types use constants_agree
-from RattlePruning.Proofs.Code.Vectors use plans_agree
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Types use constants_agree
+from RattlePruning.Profs.Code.Vectors use plans_agree
+from RattlePruning.Profs.Live use
     Agree, Anything, Chosen, Every, LiveLocals, LiveNames, LiveTerms, LiveValue, Scene, new_context,
     old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_only_if, agree_some, every_gathered, every_head, every_left,
     every_right, every_tail, holds_at, whatever
 from RattlePruning.Selections use by_statement
 from RattleTables.Table use gather
 from RattleTrees.Tree use pure, ◌>>=◌
 from native.List use get_elem?
-from std.Bool use Bool, false, true, true≢false
+from std.Bol use Bol, false, true, true≢false
 from std.List use List, [], ◌∷◌
 from std.Logic use inr
 from std.Option use Option
@@ -54,13 +54,13 @@ LiveFlow scene (normally locals) = LiveLocals scene locals
 LiveFlow scene (exiting _ locals) = LiveLocals scene locals
 LiveFlow scene (returning value) = LiveValue scene value
 
-abbrev pub has_body : Statement → Bool
+abbrev pub has_body : Statement → Bol
 has_body (with_storage _ _ _) = true
 has_body (with_witness _ _ _ _ _) = true
 has_body (Statement.cond _ _ _) = true
 has_body (switch _ _) = true
 has_body (block _) = true
-has_body (loop _) = true
+has_body (lop _) = true
 has_body _ = false
 
 mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms) (types : List Ty)
@@ -99,8 +99,8 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
 
   nans_for : (new old : Option Value)
       → new ≡ old
-      → Alike scene Anything (choose_nans new) (choose_nans old)
-  nans_for _ old same = alike_at (ap choose_nans same) refl (alike_nans scene old)
+      → Alike scene Anything (chose_nans new) (chose_nans old)
+  nans_for _ old same = alike_at (ap chose_nans same) refl (alike_nans scene old)
 
   same_bytes_source : (operation : VectorOp)
       → LiveNames scene (in_vector operation)
@@ -174,7 +174,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   alike_simple (Mir.call local name arguments) _ chosen names =
       alike_bind _ _ _ _
         (alike_cond _ _ _ _ _ _
-          (same_callee_too_deep scene terms live_terms locals live_locals name chosen
+          (same_callee_to_deep scene terms live_terms locals live_locals name chosen
             (every_left _ _ names))
           (alike_abort type_overflow)
           (alike_or_fault _ _ (
@@ -192,7 +192,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   alike_simple (Mir.read_constant local source trait index) _ _ names =
       alike_bind _ _ _ _
         (alike_cond _ _ _ _ _ _
-          (same_part_too_deep scene terms live_terms locals live_locals source names)
+          (same_part_to_deep scene terms live_terms locals live_locals source names)
           (alike_abort type_overflow)
           (alike_or_fault _ _
             (generics_agree scene terms live_terms locals live_locals source names)))

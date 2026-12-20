@@ -17,7 +17,7 @@ from Rattle.walk_theory.specs.Facts use
     Fact, Stable, current, is, loaded, never, same, tested, within
 from Rattle.walk_theory.specs.Formed use Starts, StartsFrom
 from Rattle.walk_theory.specs.Leaves use Rule, SameWay
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases, all_of
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases, all_of
 from Rattle.walk_theory.specs.Lemmas.Frames use Computes
 from Rattle.walk_theory.specs.Lemmas.Kept use
     Passes-kept, Rule-havoc, Rule-nop, Rule-value, holds-first
@@ -25,11 +25,11 @@ from Rattle.walk_theory.specs.Lemmas.Named use named_Rule
 from Rattle.walk_theory.specs.Lemmas.Values use Pure, value_made
 from Rattle.walk_theory.specs.Walked use
     Leads, NameFree, NotIn, Tree, Visible, listed, now, writes, ◌∈◌
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, true_of_Passes
-from native.Bool use eqb
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, true_of_Passes
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 use std.List.Memᴰ
 from std.Logic use inl, inr, ⊎_elim, ◌⊎◌
@@ -374,7 +374,7 @@ pub writes_one : (x : Inst) (d : ℕ) → output x ≡ some d → writes (plain 
 writes_one x d out = rw (writes, out) refl
 
 -- a fact that names no memory
-abbrev pub is_plain : Fact → Bool
+abbrev pub is_plain : Fact → Bol
 is_plain (current e) = false
 is_plain (loaded e o w a) = false
 is_plain (same s o) = true
@@ -391,7 +391,7 @@ pub in_plains : (fs : List Fact) (f : Fact) → f ∈ fs → is_plain f ≡ true
 in_plains [] f m p = absurd (Memᴰ.not-nil m)
 in_plains (g ∷ gs) f m p = elim (Memᴰ.cases_cons m) [
   | inl e ↦ rw (← e, p) (Memᴰ.head refl)
-  | inr k ↦ elim (Bool-cases (is_plain g)) [
+  | inr k ↦ elim (Bol-cases (is_plain g)) [
     | inl t ↦ rw t (Memᴰ.tail (in_plains gs f k p))
     | inr n ↦ rw n (in_plains gs f k p)
   ]
@@ -399,7 +399,7 @@ in_plains (g ∷ gs) f m p = elim (Memᴰ.cases_cons m) [
 
 pub plains_sub : (fs : List Fact) (f : Fact) → f ∈ plains fs → f ∈ fs
 plains_sub [] f m = absurd (Memᴰ.not-nil m)
-plains_sub (g ∷ gs) f m = elim (Bool-cases (is_plain g)) [
+plains_sub (g ∷ gs) f m = elim (Bol-cases (is_plain g)) [
   | inl t ↦ elim (Memᴰ.cases_cons (rw t at m)) [
     | inl e ↦ Memᴰ.head e
     | inr k ↦ Memᴰ.tail (plains_sub gs f k)
@@ -429,7 +429,7 @@ pub plains-All : (P : Fact → Type 0) (fs : List Fact)
     → ((f : Fact) → is_plain f ≡ true → P f)
     → All P (plains fs)
 plains-All P [] h = tt
-plains-All P (g ∷ gs) h = elim (Bool-cases (is_plain g)) [
+plains-All P (g ∷ gs) h = elim (Bol-cases (is_plain g)) [
   | inl t ↦ rw t (h g t, plains-All P gs h)
   | inr n ↦ rw n (plains-All P gs h)
 ]
@@ -444,7 +444,7 @@ pub plains_in : (fs : List Fact) → All (λ f. f ∈ fs) (plains fs)
 plains_in fs = all_of _ (plains fs) λ f m. plains_sub fs f m
 
 -- a fact of the source's register j
-abbrev pub is_of : ℕ → Fact → Bool
+abbrev pub is_of : ℕ → Fact → Bol
 is_of j (same s o) = eqb s j
 is_of j (is d i) = false
 is_of j (within o k) = false
@@ -461,7 +461,7 @@ pub in_without : (j : ℕ) (fs : List Fact) (f : Fact) → f ∈ fs → is_of j 
 in_without j [] f m p = absurd (Memᴰ.not-nil m)
 in_without j (g ∷ gs) f m p = elim (Memᴰ.cases_cons m) [
   | inl e ↦ rw (← e, p) (Memᴰ.head refl)
-  | inr k ↦ elim (Bool-cases (is_of j g)) [
+  | inr k ↦ elim (Bol-cases (is_of j g)) [
     | inl t ↦ rw t (in_without j gs f k p)
     | inr n ↦ rw n (Memᴰ.tail (in_without j gs f k p))
   ]
@@ -470,7 +470,7 @@ in_without j (g ∷ gs) f m p = elim (Memᴰ.cases_cons m) [
 pub without_sub :
     (j : ℕ) (fs : List Fact) (f : Fact) → f ∈ without j fs → (f ∈ fs) × (is_of j f ≡ false)
 without_sub j [] f m = absurd (Memᴰ.not-nil m)
-without_sub j (g ∷ gs) f m = elim (Bool-cases (is_of j g)) [
+without_sub j (g ∷ gs) f m = elim (Bol-cases (is_of j g)) [
   | inl t ↦ let r = without_sub j gs f (rw t at m) in (Memᴰ.tail r.0, r.1)
   | inr n ↦ elim (Memᴰ.cases_cons (rw n at m)) [
     | inl e ↦ (Memᴰ.head e, rw e n)
@@ -639,8 +639,8 @@ start_Move G join b r d s m = elim (Option-pair (join s.id)) [
   | inl n ↦ absurd (Memᴰ.not-nil (rw (start_of, n) at m))
   | inr w ↦
       let (a, has) = w in
-      elim (Bool-cases (eqb a.0 b)) [
-        | inl t₁ ↦ elim (Bool-cases (eqb a.1 d.id)) [
+      elim (Bol-cases (eqb a.0 b)) [
+        | inl t₁ ↦ elim (Bol-cases (eqb a.1 d.id)) [
           | inl t₂ ↦
               let one : r ≡ s.id = only_one r s.id (rw (start_of, has, t₁, t₂) at m) in
               let first : a.0 ≡ b = eq_of_Passes-eqb a.0 b (rw t₁ tt) in

@@ -13,31 +13,31 @@ use crate::io::shared_stream::write_directly;
 use crate::panic::Location;
 use crate::sync::Mutex;
 
-type Hook = Box<dyn Fn(&PanicHookInfo<'_>) + Unconditional + Drop + Send + Sync>;
+type Hok = Box<dyn Fn(&PanicHokInfo<'_>) + Unconditional + Drop + Send + Sync>;
 
-/// `None` is the default hook.
-static HOOK: Mutex<Option<Hook>> = Mutex::new(None);
+/// `None` is the default hok.
+static HOOK: Mutex<Option<Hok>> = Mutex::new(None);
 
 #[partial]
 #[unconfined]
-pub fn set_hook(hook: Hook) {
-    // The old hook's drop may panic, and so needs the lock.
-    let old = HOOK.lock().replace(hook);
+pub fn set_hok(hok: Hok) {
+    // The old hok's drop may panic, and so needs the lock.
+    let old = HOOK.lock().replace(hok);
     drop(old);
 }
 
-/// It puts the default hook back.
+/// It puts the default hok back.
 #[partial]
 #[unconfined]
-pub fn take_hook() -> Hook {
-    let hook = HOOK.lock().take();
-    match hook {
-        Some(hook) => hook,
+pub fn take_hok() -> Hok {
+    let hok = HOOK.lock().take();
+    match hok {
+        Some(hok) => hok,
         None => Box::new(print),
     }
 }
 
-/// It takes the hook out, so a panic inside the hook is only printed.
+/// It takes the hok out, so a panic inside the hok is only printed.
 #[partial]
 #[unconfined]
 #[inline(never)]
@@ -46,18 +46,18 @@ pub(crate) fn report(
     text: Option<&str>,
     location: Location<'_>,
 ) {
-    let info = PanicHookInfo {
+    let info = PanicHokInfo {
         payload,
         text,
         location,
     };
-    let hook = HOOK.lock().take();
-    match hook {
-        Some(hook) => {
-            hook(&info);
+    let hok = HOOK.lock().take();
+    match hok {
+        Some(hok) => {
+            hok(&info);
 
             // A panic runs no destructor.
-            mem::forget(hook);
+            mem::forget(hok);
         }
         None => print(&info),
     }
@@ -65,21 +65,21 @@ pub(crate) fn report(
 
 #[partial]
 #[unconfined]
-fn print(info: &PanicHookInfo<'_>) {
+fn print(info: &PanicHokInfo<'_>) {
     let text = crate::format!("{info}\n");
     let mut bytes = text.as_bytes();
     write_directly(STANDARD_ERROR, &mut bytes);
 }
 
 #[derive(Drop)]
-pub struct PanicHookInfo<'a> {
+pub struct PanicHokInfo<'a> {
     payload: &'a (dyn Any + Drop + Send),
     /// The caller finds this, so that a program that only uses the macros links no downcast.
     text: Option<&'a str>,
     location: Location<'a>,
 }
 
-impl<'a> PanicHookInfo<'a> {
+impl<'a> PanicHokInfo<'a> {
     /// It is a `String` for each macro that panics.
     pub fn payload(&self) -> &'a (dyn Any + Drop + Send) {
         self.payload
@@ -99,7 +99,7 @@ impl<'a> PanicHookInfo<'a> {
     }
 }
 
-impl Display for PanicHookInfo<'_> {
+impl Display for PanicHokInfo<'_> {
     #[partial]
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         if self.location.is_known() {

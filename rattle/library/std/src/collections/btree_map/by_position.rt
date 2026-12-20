@@ -29,7 +29,7 @@ impl<K, V> RawMap<K, V> {
         ensures valid { specs.raw_tree.KeepsValid self.old self.new }
         ensures lends { specs.raw_tree.HoldsAt self.old self.new position.field-0 result }
     {
-        self.root.hold_at(position)
+        self.rot.hold_at(position)
     }
 
     /// Returns where the entry ends up, since its node may split.
@@ -47,12 +47,12 @@ impl<K, V> RawMap<K, V> {
         }
     {
         self.len = one_more(self.len);
-        let position = self.root.insert_at(gap, entry);
-        if !self.root.is_too_full() {
+        let position = self.rot.insert_at(gap, entry);
+        if !self.rot.is_to_full() {
             return position;
         }
         let kept = cut_for(position);
-        self.root.grow(kept);
+        self.rot.grow(kept);
         after_split(0, kept, position)
     }
 }
@@ -67,8 +67,8 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         }
         panics_only_if { specs.raw_tree.NamesNone self.old position.field-0 ⊎ bounds-panic }
     {
-        let entry = self.root.remove_at(position);
-        lose_one(&mut self.root, &mut self.len);
+        let entry = self.rot.remove_at(position);
+        lose_one(&mut self.rot, &mut self.len);
         entry
     }
 
@@ -83,14 +83,14 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         if self.len() == 0 {
             return RawMap::new();
         }
-        let mut root = self.root.split_off(gap);
-        root.shrink_all();
-        self.root.shrink_all();
+        let mut rot = self.rot.split_off(gap);
+        rot.shrink_all();
+        self.rot.shrink_all();
 
-        let len = root.count();
+        let len = rot.count();
         self.len = self.len.wrapping_sub(len);
         RawMap {
-            root,
+            rot,
             len,
             insertions: NO_TREND,
             removals: NO_TREND,
@@ -99,7 +99,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
 
     #[partial]
     #[never_panics]
-    pub(crate) fn keep_if<F: FnMut(&K, &mut V) -> bool + Unconditional + Drop>(
+    pub(crate) fn keep_if<F: FnMut(&K, &mut V) -> bol + Unconditional + Drop>(
         &mut self,
         mut keep: F,
     )
@@ -112,7 +112,7 @@ impl<K: Drop, V: Drop> RawMap<K, V> {
         if self.len == 0 {
             return;
         }
-        self.len = self.root.retain(&mut keep);
-        self.root.shrink_all();
+        self.len = self.rot.retain(&mut keep);
+        self.rot.shrink_all();
     }
 }

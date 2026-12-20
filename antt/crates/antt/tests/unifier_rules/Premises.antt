@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Which premises are followed, and what an undecided one does.
-from unify.Base use ℕ, zero, suc, Bool, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
+from unify.Base use ℕ, zero, suc, Bol, true, false, List, nil, cons, Vec, vnil, vcons, Ring, here, round, Quo, cls, glue, One, one, Two, two, Pair, pair, Pt, Sig, U, Line, K, idn, idm, s, pred, nil_or, dbl, add, cond, and, len, app, take, get_or, vlen, wind, F, T, Drops, D, d, first, both, at, feed, through, glued, to_unit, pick, ph, shut, shut_id, shut_s, shut_l, ax, idf, id0, drop0, apply
 from Prim.Derive use Π_prop, Σ_prop, Σ_set, prop→set, path_prop, ⊥_prop
 
 abbrev want : (X : Type 0) ⦃c : X⦄ → X
@@ -113,7 +113,7 @@ record Fn (X : Type 0) : Type 0 where
 instance abbrev f_brings : {X : Type 0} ⦃c : (ℕ → ℕ) → A X⦄ → Fn (List X)
 f_brings = record { tag = 1 }
 
-instance abbrev f_binds : {X : Type 0} ⦃c : Bool → A X⦄ → Fn (Vec X 1)
+instance abbrev f_binds : {X : Type 0} ⦃c : Bol → A X⦄ → Fn (Vec X 1)
 f_binds = record { tag = 1 }
 
 record Car : Type 1 where
@@ -176,11 +176,11 @@ record De (X : Type 0) : Type 0 where
 Mem : ℕ → List ℕ → Type 0
 Mem x l = U
 
-abbrev all : List ℕ → (ℕ → Bool) → Bool
+abbrev all : List ℕ → (ℕ → Bol) → Bol
 all nil p = true
 all (cons a l) p = and (p a) (all l p)
 
-abbrev is_one : ℕ → Bool
+abbrev is_one : ℕ → Bol
 is_one zero = false
 is_one (suc n) = elim n [ zero ↦ true | suc k ↦ false ]
 
@@ -189,16 +189,16 @@ data Sl : Type 0 where
   s2 : ℕ → Sl
   s3 : Sl
 
-abbrev any : {X : Type 0} → List X → (X → Bool) → Bool
+abbrev any : {X : Type 0} → List X → (X → Bol) → Bol
 any nil p = false
 any (cons a l) p = elim (p a) [ true ↦ true | false ↦ any l p ]
 
-rooted : ℕ → ℕ → ℕ → Bool
-rooted a b c = true
+roted : ℕ → ℕ → ℕ → Bol
+roted a b c = true
 
-abbrev rooted_a : ℕ → ℕ → ℕ → Bool
-rooted_a a b zero = true
-rooted_a a b (suc c) = rooted_a b a c
+abbrev roted_a : ℕ → ℕ → ℕ → Bol
+roted_a a b zero = true
+roted_a a b (suc c) = roted_a b a c
 
 abbrev And : Type 0 → Type 0 → Type 0
 And X Y = X × Y
@@ -212,13 +212,13 @@ de_and = record { tag = 1 }
 instance abbrev de_id : {X : Type 0} {x y : X} ⦃a : A X⦄ → De (Id X x y)
 de_id = record { tag = 1 }
 
-instance abbrev de_bool : {x y : Bool} → De (Path Bool x y)
-de_bool = record { tag = 1 }
+instance abbrev de_bol : {x y : Bol} → De (Path Bol x y)
+de_bol = record { tag = 1 }
 
 record Fits (g : ℕ) (l : List ℕ) (k : List Sl) : Type 0 where
-  closed : (t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true)
-  outer : (t : ℕ) → Mem t l → (w : ℕ) → Mem w l → Path Bool (elim t as (λ _. Bool) [ zero ↦ is_one (add w g) | suc j ↦ is_one (add j w) ]) true
-  inner : (t : ℕ) → Mem t l → (w : ℕ) → Mem w l → Path Bool (elim w as (λ _. Bool) [ zero ↦ is_one t | suc j ↦ elim j as (λ _. ℕ → Bool) [ zero ↦ λ z. false | suc i ↦ λ z. is_one (add z t) ] g ]) true
+  closed : (t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true)
+  outer : (t : ℕ) → Mem t l → (w : ℕ) → Mem w l → Path Bol (elim t as (λ _. Bol) [ zero ↦ is_one (add w g) | suc j ↦ is_one (add j w) ]) true
+  inner : (t : ℕ) → Mem t l → (w : ℕ) → Mem w l → Path Bol (elim w as (λ _. Bol) [ zero ↦ is_one t | suc j ↦ elim j as (λ _. ℕ → Bol) [ zero ↦ λ z. false | suc i ↦ λ z. is_one (add z t) ] g ]) true
 
 abbrev clause : {Y X : Type 0} → (Y → X) → ⦃c : De X⦄ → ℕ
 clause f ⦃c⦄ = c.tag
@@ -242,7 +242,7 @@ instance abbrev ua_ra : {X : Type 0} ⦃self : Ua X⦄ → Ra X
 ua_ra ⦃self⦄ = self.ra
 
 record Sp (X : Type 0) ⦃c : Pc X⦄ : Type 0 where
-  holds : X → Bool
+  holds : X → Bol
 
 instance abbrev pre_sp : {X : Type 0} ⦃c : Pc X⦄ → Pre (Sp X)
 pre_sp ⦃c⦄ = record { tag = c.tag }
@@ -324,13 +324,13 @@ k5_family_under_lists Y = let u = want (A (List (Sg ℕ (λ n. List (Y n))))) in
 -- admit
 k5_function : ℕ
 k5_function =
-    let u = want (A (Bool → List ℕ)) in
+    let u = want (A (Bol → List ℕ)) in
     zero
 
 -- admit
 k5_functions : ℕ
 k5_functions =
-    let u = want (A (Bool → (n : ℕ) → List (Vec ℕ n))) in
+    let u = want (A (Bol → (n : ℕ) → List (Vec ℕ n))) in
     zero
 
 -- admit
@@ -377,8 +377,8 @@ k5_itself_below =
     zero
 
 -- admit
-k5_itself_alone_below : ⦃k : K2 (List Bool)⦄ → ℕ
-k5_itself_alone_below = let u = want (K2 (List Bool)) in zero
+k5_itself_alone_below : ⦃k : K2 (List Bol)⦄ → ℕ
+k5_itself_alone_below = let u = want (K2 (List Bol)) in zero
 
 -- admit
 k5_itself_aside : ℕ
@@ -415,7 +415,7 @@ k5_keeps_one =
 -- admit
 k5_keeps_twice : ℕ
 k5_keeps_twice =
-    let u = want (R3 (List Bool) ℕ) in
+    let u = want (R3 (List Bol) ℕ) in
     zero
 
 -- admit
@@ -445,12 +445,12 @@ k5_prop =
 -- admit
 k5_prop_deep : ℕ
 k5_prop_deep =
-    let u = want (IsProp (ℕ → Bool → ⊥)) in
+    let u = want (IsProp (ℕ → Bol → ⊥)) in
     zero
 
 -- admit
 k5_prop_family : (P : ℕ → Type 0) ⦃h : (n : ℕ) → IsProp (P n)⦄ → ℕ
-k5_prop_family P = let u = want (IsProp ((n : ℕ) → Bool → P n)) in zero
+k5_prop_family P = let u = want (IsProp ((n : ℕ) → Bol → P n)) in zero
 
 -- admit
 k5_set : (X : Type 0) (Y : X → Type 0) ⦃s : IsSet X⦄ ⦃h : (x : X) → IsSet (Y x)⦄ → ℕ
@@ -461,7 +461,7 @@ k5_path : (f g : ℕ → ⊥) → Path (ℕ → ⊥) f g
 k5_path f g = want (Path (ℕ → ⊥) f g)
 
 -- admit
-k1_where_each : Bool → ℕ
+k1_where_each : Bol → ℕ
 k1_where_each true = let e : Id ℕ (want (N ℕ)).tag 9 = refl in zero
   where
     instance w : N ℕ
@@ -472,7 +472,7 @@ k1_where_each false = let e : Id ℕ (want (N ℕ)).tag 8 = refl in zero
     w = record { tag = 8 }
 
 -- refuse ImplicitRequired
-k1_where_other_clause : Bool → ℕ
+k1_where_other_clause : Bol → ℕ
 k1_where_other_clause true = (want (N ℕ)).tag
   where
     instance w : N ℕ
@@ -520,8 +520,8 @@ k5_down_in_normal_form : ⦃k : K3 (Vec (Endo ℕ) 1)⦄ → ℕ
 k5_down_in_normal_form = let u = want (K3 (Vec (Endo ℕ) 1)) in zero
 
 -- admit
-k5_not_down : ⦃k : K3 (Vec Bool 1)⦄ → ℕ
-k5_not_down = let u = want (K3 (Vec Bool 1)) in zero
+k5_not_down : ⦃k : K3 (Vec Bol 1)⦄ → ℕ
+k5_not_down = let u = want (K3 (Vec Bol 1)) in zero
 
 -- admit
 k5_short_former : (X : Type 0) ⦃c : A X⦄ → ℕ
@@ -540,13 +540,13 @@ k5_binders_and g l =
 -- admit
 k5_binders_cases : (g : ℕ) (l : List ℕ) → ℕ
 k5_binders_cases g l =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (all l (elim [ zero ↦ true | suc k ↦ is_one (add k t) ])) true))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (all l (elim [ zero ↦ true | suc k ↦ is_one (add k t) ])) true))) in
     zero
 
 -- admit
 k5_binders_lambda : (g : ℕ) (l : List ℕ) → ℕ
 k5_binders_lambda g l =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (all l (λ z. is_one (add z t))) true))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (all l (λ z. is_one (add z t))) true))) in
     zero
 
 -- admit
@@ -564,31 +564,31 @@ k5_binders_twice g l =
 -- admit
 k5_binders_closed_cases : (g : ℕ) (l : List ℕ) (k : List Sl) → ℕ
 k5_binders_closed_cases g l k =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true))) in
     zero
 
 -- admit
 k5_binders_closed_cases_and : (g : ℕ) (l : List ℕ) (k : List Sl) → ℕ
 k5_binders_closed_cases_and g l k =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (And (Id ℕ t g) (Path Bool (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true)))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (And (Id ℕ t g) (Path Bol (any k (elim [ s1 b ↦ is_one (add b g) | _ ↦ false ])) true)))) in
     zero
 
 -- admit
 k5_binders_short_call : (g : ℕ) (l : List ℕ) (k : List Sl) → ℕ
 k5_binders_short_call g l k =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (all l (rooted t g)) true))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (all l (roted t g)) true))) in
     zero
 
 -- admit
 k5_binders_short_abbrev : (g : ℕ) (l : List ℕ) (k : List Sl) → ℕ
 k5_binders_short_abbrev g l k =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bool (all l (rooted_a t g)) true))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (Path Bol (all l (roted_a t g)) true))) in
     zero
 
 -- admit
 k5_binders_open_cases : (g : ℕ) (l : List ℕ) (k : List Sl) → ℕ
 k5_binders_open_cases g l k =
-    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (And (Id ℕ t g) (Path Bool (any k (elim [ s1 b ↦ is_one (add b t) | s2 b ↦ false | s3 ↦ true ])) true)))) in
+    let u = want (De ((t : ℕ) → Mem t l → And (Id ℕ g 1) (And (Id ℕ t g) (Path Bol (any k (elim [ s1 b ↦ is_one (add b t) | s2 b ↦ false | s3 ↦ true ])) true)))) in
     zero
 
 -- admit

@@ -13,7 +13,7 @@ use X86.Config.Feature
 use X86.Config.Quirk.{CpuModel-hasQuirk}
 use X86.Config.Quirk.Quirk.{amdApic}
 use X86.Init.{
-  Bool, List, Option, [], addBits, addNat, eqBits, eqBool, false, none, some, true, !◌,
+  Bol, List, Option, [], addBits, addNat, eqBits, eqBol, false, none, some, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌+++◌, ◌+◌, ◌==◌, ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Machine.ApicRules.{Apic-admitTimer, Apic-note}
@@ -30,7 +30,7 @@ use X86.Sem.Access.{fence, orderLoads, serialize}
 use X86.Sem.Fault.{gp, gpIf, mayGpIf, stuckUnless}
 use X86.Sem.Registers.{setTpr, writeApic, writeEoi}
 use X86.Sem.Sem.{
-  Sem, anyBits, anyBool, anyBoolIf, anyOf, ask, askPlatform, cpu, maybe, pure, quirk, regs, shows,
+  Sem, anyBits, anyBol, anyBolIf, anyOf, ask, askPlatform, cpu, maybe, pure, quirk, regs, shows,
   showsBare, showsIf, unlessShown, when, whenShown, whenShownIf, ◌>>=◌, ◌>>◌,
 }
 use X86.State.Apic.{
@@ -91,20 +91,20 @@ ofIndex index =
       (0x83E # 32, divConf),
       (0x83F # 32, selfIpi),
     ] in
-    Option.or (List.lookup (index &&& ~~~ 7 # 32) blocks) (List.lookup index single)
+    Option.or (List.lokup (index &&& ~~~ 7 # 32) blocks) (List.lokup index single)
 
 -- The numbers from 800H to 8FFH.
-unfoldable pub inRange : (index : Bits 32) → Bool
+unfoldable pub inRange : (index : Bits 32) → Bol
 inRange index = index >>> 8 == 8 # 32
 
 -- Numbers in range, except AMD's 809H and 840H to 84FH. APM 2 16.11.1 lists those, apart from 843H
 -- to 847H. Named registers are found by `ofIndex` first.
-unfoldable pub reserved : (c : CpuModel) (index : Bits 32) → Bool
+unfoldable pub reserved : (c : CpuModel) (index : Bits 32) → Bol
 reserved c index =
     inRange index
     && ! (CpuModel-hasQuirk c amdApic && (index == 0x809 # 32 || index >>> 4 == 0x84 # 32))
 
-unfoldable pub implemented : (c : CpuModel) → ApicMsr → Bool
+unfoldable pub implemented : (c : CpuModel) → ApicMsr → Bol
 implemented c tscDeadline = CpuModel-has c Feature.tscDeadline
 implemented c (lvt cmci) = ! CpuModel-hasQuirk c amdApic && ! c.lacksMsr (0x82F # 32)
 implemented c (lvt (extended n)) =
@@ -120,9 +120,9 @@ readVersion = do
   ]
 
 -- The usual address. Bit 11 says that the controller is on.
-unfoldable pub baseBits : (bootstrap x2Mode : Bool) → Bits 64
-baseBits bootstrap x2Mode =
-    0xFEE00000 # 64 ||| Bits.ofFlags 64 [ (8, bootstrap), (10, x2Mode), (11, true) ]
+unfoldable pub baseBits : (botstrap x2Mode : Bol) → Bits 64
+baseBits botstrap x2Mode =
+    0xFEE00000 # 64 ||| Bits.ofFlags 64 [ (8, botstrap), (10, x2Mode), (11, true) ]
 
 -- Vector, modes and status (0 to 12), level and trigger, shorthand, and destination.
 unfoldable pub icrBits : Bits 64
@@ -155,7 +155,7 @@ readPpr a = do
 unfoldable pub read : (reg : ApicMsr) → Sem (Bits 64)
 read reg = do
   a ← ask readApic
-  virtual ← anyBoolIf (CpuModel-has (← cpu) Feature.hypervisor)
+  virtual ← anyBolIf (CpuModel-has (← cpu) Feature.hypervisor)
   when ((← quirk amdApic) && ! virtual) orderLoads
   match a reg a.timer.countdown
   where
@@ -235,13 +235,13 @@ writeBase a v = do
   gpIf (if en then a.x2Mode && ! extd else extd)
   stuckUnless (v == baseBits bsp extd)
   mayGpIf (bsp != a.bsp)
-  bootstrap ← anyOf bsp (if (← quirk amdApic) then [ a.bsp ] else [])
-  writeApic λ b. record b { bsp = bootstrap; x2Mode = extd }
+  botstrap ← anyOf bsp (if (← quirk amdApic) then [ a.bsp ] else [])
+  writeApic λ b. record b { bsp = botstrap; x2Mode = extd }
 
-unfoldable pub softwareEnabled : (v : Bits 64) → Bool
+unfoldable pub softwareEnabled : (v : Bits 64) → Bol
 softwareEnabled v = Bits.bit v 8
 
-unfoldable pub suppressesEoi : (v : Bits 64) → Bool
+unfoldable pub suppressesEoi : (v : Bits 64) → Bol
 suppressesEoi v = Bits.bit v 12
 
 -- Disabling masks the timer and every source.
@@ -269,11 +269,11 @@ writeSvr v = do
       else pure false
   if amd then mayGpIf refused else gpIf refused
   let kept = if refused then Bits.setBit v 12 false else v
-  completes ← if amd then anyBool else pure true
+  completes ← if amd then anyBol else pure true
   writeApic λ a. setSvr kept (if completes && ! softwareEnabled v then Apic-admitTimer a else a)
 
 -- An illegal vector may have come from the timer, or for a disabled controller.
-unfoldable pub missedIllegal : (a : Apic) → Bool
+unfoldable pub missedIllegal : (a : Apic) → Bol
 missedIllegal a = ! a.enabled || (! a.timer.masked && ! legalVector a.timer.vector)
 
 -- Record it before a write that may mask the timer or enable the controller.
@@ -332,7 +332,7 @@ write reg v = do
   unlessShown apicWriteKeepsBuffer (fence Fence.drain)
   assign a kept reg
 
-unfoldable pub needsX2Mode : ApicMsr → Bool
+unfoldable pub needsX2Mode : ApicMsr → Bol
 needsX2Mode base = false
 needsX2Mode tscDeadline = false
 needsX2Mode _ = true

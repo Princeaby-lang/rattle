@@ -29,7 +29,7 @@ use codegen::{
 use layout::Layouts;
 use mir::{Function, List, PackedFunction, Ty};
 use object::{Code, Contents, Declaration, Definition, Symbol};
-use pool::Pool;
+use pol::Pol;
 use specializer::{Lender, Library};
 use std::collections::HashSet;
 use tables::Slots;
@@ -91,12 +91,12 @@ pub(crate) struct Placed {
 pub(crate) fn place_all(
     all: &[Settled],
     library: &Library<'_, '_>,
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Placed, BuildError>
     ensures { IfOk result λ it. IsLibrary library.now → HasPlaced library.now.limits all.now it }
 {
     let runs = runs_of(all);
-    let placed = all_ok(pool.map(
+    let placed = all_ok(pol.map(
         &runs,
         |run: &&[Settled]|
             ensures { IfOk result λ it. IsLibrary library.now → HasPlaced library.now.limits run.now.now it }
@@ -207,7 +207,7 @@ fn place<'s>(
 }
 
 /// Whether it can be given one.
-pub(crate) fn has_thunk(shown: &Named<PackedFunction>, library: &Library<'_, '_>) -> bool {
+pub(crate) fn has_thunk(shown: &Named<PackedFunction>, library: &Library<'_, '_>) -> bol {
     let (header, mut lender) = (shown.item().get(), Lender::new(library));
     let Ok(layouts) = Layouts::new(&header.generics, &mut lender) else {
         return false;
@@ -251,14 +251,14 @@ fn define_pointee<'s>(
     }
 }
 
-/// No proof covers a thunk that needs a slot.
+/// No prof covers a thunk that needs a slot.
 fn thunk_for(
     id: ItemId,
     header: &Function<'_>,
     layouts: &Layouts<'_>,
     slots: &Slots,
     scratch: &mut Scratch,
-) -> Result<Option<(Code, bool)>, Refusal>
+) -> Result<Option<(Code, bol)>, Refusal>
     ensures fits { IfOk result (FitsHeader id header.now layouts.now slots.now) }
     ensures has_bytes { IfOk result (λ thunk. IfSome thunk (λ it. 0 < length it.0.bytes)) }
 {
@@ -274,7 +274,7 @@ fn thunk_for(
     }
 }
 
-fn are_laid_out(mut all: List<'_, Ty>, layouts: &Layouts<'_>) -> bool
+fn are_laid_out(mut all: List<'_, Ty>, layouts: &Layouts<'_>) -> bol
     ensures { IsTrue result → AreLaidOut layouts.now all }
 {
     while let Some(ty) = all.next() {

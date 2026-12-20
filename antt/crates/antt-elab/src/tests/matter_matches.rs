@@ -38,7 +38,7 @@ more (suc a) b = a
     ),
     // (written for this test)
     (
-        "clause-binds-too-few-dimensions",
+        "clause-binds-to-few-dimensions",
         r#"data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
@@ -117,9 +117,9 @@ f (suc k) j = k
         r#"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
 abbrev pub f : ℕ → ℕ
 f true = zero
@@ -319,14 +319,14 @@ f zero = zero
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
-abbrev U : Bool → Type 0
+abbrev U : Bol → Type 0
 U true = ℕ × ℕ × ℕ
 U false = ℕ × ℕ
 
-f : (c : Bool) → U c → ℕ
+f : (c : Bol) → U c → ℕ
 f true (k, zero, m) = zero
 f true (k, suc n, m) = f false (k, n)
 f false r = zero
@@ -386,11 +386,11 @@ f g a (holds (suc m)) = m
         r#"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
-abbrev pub f : (i : 𝕀) → Bool → (ℕ [ i = 0 ↦ zero ])
+abbrev pub f : (i : 𝕀) → Bol → (ℕ [ i = 0 ↦ zero ])
 f i true = zero
 f i false = zero
 "#,
@@ -472,13 +472,13 @@ mod _ (B : ℕ → Type 0) (k : (p : ℕ) → B p → ℕ) where
   suc : ℕ → ℕ
 pub data S¹ : Type 0 where
   pt : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
 pub data Z0 : ℕ → Type 0 where
   z0 : Z0 zero
 
 abbrev pub fz0 : (n : ℕ) → S¹ → Z0 n → ℕ
 fz0 n pt z0 = zero
-fz0 n (loop i) z0 = zero
+fz0 n (lop i) z0 = zero
 "#,
     ),
     // (fixtures/matches/R.21.2.1-crossing-at-a-function-type)
@@ -523,11 +523,11 @@ sym A a b p = elim p [ refl ↦ refl ]
   suc : ℕ → ℕ
 data S¹ : Type 0 where
   pt : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
 data D (s : S¹) : Type 0 where
   d : D s
 
-f : (i : 𝕀) → (D (loop i) → ℕ) [ i = 0 ↦ λ _. zero ]
+f : (i : 𝕀) → (D (lop i) → ℕ) [ i = 0 ↦ λ _. zero ]
 f i d = zero
 "#,
     ),
@@ -555,17 +555,17 @@ f zero i = zero
 f (suc n) (i , j) = n
 "#,
     ),
-    // (fixtures/matches/R.18.3-NotDesigned-a-proof-in-the-telescope)
+    // (fixtures/matches/R.18.3-NotDesigned-a-prof-in-the-telescope)
     (
-        "match-proof-among-the-arguments",
+        "match-prof-among-the-arguments",
         r#"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
-pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 
-abbrev pub f : Bool → (k : 𝕀) → [ k = 0 ] → ℕ
+abbrev pub f : Bol → (k : 𝕀) → [ k = 0 ] → ℕ
 f true k = zero
 f false k = zero
 "#,
@@ -678,15 +678,15 @@ mutual
   zero : ℕ
   suc : ℕ → ℕ
 
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 mutual
   f : ℕ → ℕ
   f zero = zero
   f (suc n) = f n
 
-  k : Bool → ℕ
+  k : Bol → ℕ
   k true = zero
   k false = zero
 "#,
@@ -739,7 +739,7 @@ mutual
     ),
     // (fixtures/matches/R.18.3-NoBelow-depth-two-at-a-path-type)
     (
-        "match-call-too-deep-for-its-type",
+        "match-call-to-deep-for-its-type",
         r#"pub data ℕ : Type 0 where
   zero : ℕ
   suc : ℕ → ℕ
@@ -885,17 +885,17 @@ f = elim (idt ?) [ zero ↦ zero | suc k ↦ k ]
     // (fixtures/matches/R.18.3-FaceNotMet-at-a-copy)
     (
         "match-face-not-met",
-        r#"pub data Bool : Type 0 where
-  true : Bool
-  false : Bool
+        r#"pub data Bol : Type 0 where
+  true : Bol
+  false : Bol
 pub data S¹ : Type 0 where
   pt : S¹
-  loop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
+  lop : (i : 𝕀) → S¹ [ i = 0 ↦ pt | i = 1 ↦ pt ]
 
-abbrev pub sw3 : Bool → S¹ → Bool
+abbrev pub sw3 : Bol → S¹ → Bol
 sw3 b pt = b
-sw3 true (loop i) = false
-sw3 false (loop i) = false
+sw3 true (lop i) = false
+sw3 false (lop i) = false
 "#,
     ),
     // (tests::matches_words_of_texts::a_tuple_pattern_is_advised_at_a_product_alone, at a declared record)
@@ -1016,7 +1016,7 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     ),
 ];
 
-/// Every code of a match's refusal has a row, or is said to have none: so a code that is added must be drawn too.
+/// Every code of a match's refusal has a row, or is said to have none: so a code that is added must be drawn to.
 #[test]
 fn every_code_is_drawn_or_said_not_to_be() {
     let drawn: BTreeSet<&str> = ROWS.iter().map(|(code, _)| *code).collect();

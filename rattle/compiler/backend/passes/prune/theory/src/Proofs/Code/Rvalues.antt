@@ -6,7 +6,7 @@
 from RattleBehavior.Locals use layout_of_local
 from RattleDenotation.Context use Action, concrete, gives
 from RattleDenotation.Expressions use
-    Locals, cast_by, evaluate, part_too_deep, read, read_as, read_generic, unless_too_deep
+    Locals, cast_by, evaluate, part_to_deep, read, read_as, read_generic, unless_to_deep
 from RattleDenotation.Operations use find_thread_local, on_world
 from RattleIntegers.Integer use pos
 from RattleLanguage.Layout use layout_of
@@ -15,30 +15,30 @@ from RattleLanguage.Operators use binary_mode, unary_mode
 from RattleLanguage.Options use bind
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Syntax use GenericArg, Operand, Rvalue, StaticId, Ty, u32
-from RattleLanguage.Types use Environment, as_const, lookup, scalar
+from RattleLanguage.Types use Environment, as_const, lokup, scalar
 from RattleLanguage.Value use Value, aggregate, int, ptr
 from RattlePruning.Names use in_argument, in_cast, in_operand, in_rvalue, in_thread_local, in_type
-from RattlePruning.Proofs.Code.Contexts use layouts_agree, type_layouts_agree, with_layouts_agree
-from RattlePruning.Proofs.Code.Intrinsics use intrinsics_agree
-from RattlePruning.Proofs.Code.Layouts use same_shape
-from RattlePruning.Proofs.Code.Operands use
+from RattlePruning.Profs.Code.Contexts use layouts_agree, type_layouts_agree, with_layouts_agree
+from RattlePruning.Profs.Code.Intrinsics use intrinsics_agree
+from RattlePruning.Profs.Code.Layouts use same_shape
+from RattlePruning.Profs.Code.Operands use
     all_reads_agree, any_witnesses_agree, from_values_is_live, generics_agree, pointees_agree,
-    reads_agree, same_callee_too_deep, same_part_too_deep, to_values_is_live, typed_reads_agree
-from RattlePruning.Proofs.Code.Operators use
+    reads_agree, same_callee_to_deep, same_part_to_deep, to_values_is_live, typed_reads_agree
+from RattlePruning.Profs.Code.Operators use
     binary_is_live, cast_is_live, gives_in_is_live, mul_add_is_live, reinterpreted_is_live,
     rounded_is_live, saturated_is_live, truncated_is_live, unary_is_live, with_bits_is_live
-from RattlePruning.Proofs.Code.Places use places_agree
-from RattlePruning.Proofs.Code.Types use concrete_is_live, instances_agree, lookup_is_live
-from RattlePruning.Proofs.Live use
+from RattlePruning.Profs.Code.Places use places_agree
+from RattlePruning.Profs.Code.Types use concrete_is_live, instances_agree, lokup_is_live
+from RattlePruning.Profs.Live use
     Agree, Chosen, Live, LiveAction, LiveLayout, LiveLocals, LiveNames, LiveTerms, LiveValue, Scene,
     from_thread_local, new, new_context, old, old_context
-from RattlePruning.Proofs.Options use
+from RattlePruning.Profs.Options use
     Holds, agree_bind, agree_cond, agree_none, agree_same, agree_some, every_gathered, every_head,
     every_left, every_right, holds_at, if_found, no_element, whatever
 from RattlePruning.Selections use by_rvalue
 from RattleTables.Table use IsIn, gather
 from RattleTrees.Node use op
-from std.Bool use Bool
+from std.Bol use Bol
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some
@@ -107,18 +107,18 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
           agree_bind _ _ _ _ (whatever (concrete (old_context scene terms) to))
             (elim [ scalar ty ↦ λ _. converts ty value | _ ↦ λ _. agree_none ])
 
-  unless_deep : (test test' : Bool) (new old : Option Action)
+  unless_deep : (test test' : Bol) (new old : Option Action)
       → test ≡ test'
       → Agree (LiveAction scene) new old
-      → Agree (LiveAction scene) (unless_too_deep test new) (unless_too_deep test' old)
+      → Agree (LiveAction scene) (unless_to_deep test new) (unless_to_deep test' old)
   unless_deep _ _ _ _ same it =
       agree_cond _ _ _ _ _ _ same (agree_some _ (tt, λ never. absurd never)) it
 
   part_deep : (source : GenericArg)
       → LiveNames scene (in_argument source)
-      → part_too_deep (new_context scene terms) locals source
-        ≡ part_too_deep (old_context scene terms) locals source
-  part_deep = same_part_too_deep scene terms live_terms locals live_locals
+      → part_to_deep (new_context scene terms) locals source
+        ≡ part_to_deep (old_context scene terms) locals source
+  part_deep = same_part_to_deep scene terms live_terms locals live_locals
 
   generic_layouts : (source : GenericArg)
       → LiveNames scene (in_argument source)
@@ -178,7 +178,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
   rvalues_agree (Mir.rounding_cast mode from to source) _ names =
       agree_bind _ _ _ _ (casts_agree _ from to source (rounded_is_live scene mode) names)
         (gives_in_is_live scene mode)
-  rvalues_agree (Mir.choose_bits format source) _ names =
+  rvalues_agree (Mir.chose_bits format source) _ names =
       agree_bind _ _ _ _ (typed_reads (Ty.maybe_nan format) source no_element names)
         λ value _. with_bits_is_live scene value
   rvalues_agree (Mir.construct ty _ sources) _ names =
@@ -224,7 +224,7 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
       unless_deep _ _ _ _ (part_deep source names)
         (agree_bind _ _ _ _ (generic_layouts source names) λ _ _. agree_some _ tt)
   rvalues_agree (Mir.const_value index) _ _ =
-      agree_bind _ _ _ _ (whatever (bind (lookup terms index) as_const)) λ _ _. agree_some _ tt
+      agree_bind _ _ _ _ (whatever (bind (lokup terms index) as_const)) λ _ _. agree_some _ tt
   rvalues_agree (Mir.is_same left right) _ names =
       let any = any_witnesses_agree scene terms live_terms locals live_locals in
       unless_deep _ _ _ _ (part_deep left (every_left _ _ names)) (
@@ -233,13 +233,13 @@ mod _ (scene : Scene) (terms : Environment) (live_terms : LiveTerms scene terms)
             (agree_bind _ _ _ _ (any right (every_right _ _ names)) λ _ _. agree_some _ tt))
   rvalues_agree (Mir.function_pointer name) chosen names =
       unless_deep _ _ _ _
-        (same_callee_too_deep scene terms live_terms locals live_locals name chosen names)
+        (same_callee_to_deep scene terms live_terms locals live_locals name chosen names)
         (agree_bind _ _ _ _
           (pointees_agree scene terms live_terms locals live_locals name chosen names)
           λ _ live. agree_some _ λ _. live)
   rvalues_agree (Mir.c_function_pointer _) _ names = agree_some _ λ _. every_head names
   rvalues_agree (Mir.table_pointer index) _ _ =
-      agree_bind _ _ _ _ (lookup_is_live scene terms index live_terms)
+      agree_bind _ _ _ _ (lokup_is_live scene terms index live_terms)
         λ _ live. agree_some _ λ _. live
   rvalues_agree (Mir.static_pointer id) chosen _ =
       agree_some _ (scene.covers.of_selection id (every_head chosen), λ _ it. it)

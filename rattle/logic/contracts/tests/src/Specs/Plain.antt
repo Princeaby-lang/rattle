@@ -12,13 +12,13 @@ from RattleContracts.Crate {𝓁} use
 from RattleContracts.Forms.RunsMain {0, 𝓁} use RunsMain
 from RattleContracts.Main {𝓁} use
     Executable, InExecutable, IsAdequate, is_granted, main_call, program_for
-from RattleContracts.Proofs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
+from RattleContracts.Profs.Spec {0, 𝓁} use EachMeetsItsSpec, by_conjuncts, by_specs, with_specs
 from RattleContracts.Steps {0, 𝓁} use implementing
 from RattleContracts.Theorem {𝓁} use no_more
 from RattleContractsTests.Specs.Library {𝓁} use by_id, freely, to_byte
 from RattleContractsTests.Support.Harness {𝓁} use
-    call_as_on_linux, executable, passes, plain_main, plain_proof
-from RattleContractsTests.Support.Hosted {𝓁} use HostedProof, hosted_on, is_hosted
+    call_as_on_linux, executable, passes, plain_main, plain_prof
+from RattleContractsTests.Support.Hosted {𝓁} use HostedProf, hosted_on, is_hosted
 from RattleContractsTests.Support.Io {𝓁} use exit_rule, exits_freely
 from RattleContractsTests.Support.Platform {𝓁} use AsOnLinux, CallsLinux, linux_exits
 from RattleContractsTests.Support.Targets use Chip, little64
@@ -49,10 +49,10 @@ from RattleSpecs.Exports {0, 𝓁} use Written, written_specs
 from RattleSpecs.Forms.Header {0, 𝓁} use
     Header, all_conjuncts, contract_at, header, read_off, row_for, run_of, says
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, assoc', first, forget, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepTriple {𝓁} use strengthen, weaken
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepTriple {𝓁} use strengthen, weaken
 from RattleSpecs.Spec {𝓁} use Run, Spec, partially
 from RattleTriples.Memory {𝓁} use Granted
 from RattleTriples.Permissions use usual_permissions
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
 abbrev by_default : Crate
 by_default = crate (with_specs no_exports λ _. QuitsSpec) [ (0, quits) ]
 
-pub default_may_exit : HostedProof has_exit [] by_default
+pub default_may_exit : HostedProf has_exit [] by_default
 default_may_exit R S os _ met =
     let instance calls = os.calls in
     by_specs ⦃R = R⦄ ⦃S = S⦄ no_exports (λ _. QuitsSpec) [ (0, quits) ]
@@ -122,8 +122,8 @@ default_may_exit R S os _ met =
 pub default_is_correct : (chip : Chip) → IsAdequate (program by_default chip)
 default_is_correct chip = passes (program by_default chip) (record {
   checks = refl;
-  proof = λ ⦃R⦄ ⦃S⦄ inside.
-      plain_proof inside refl
+  prof = λ ⦃R⦄ ⦃S⦄ inside.
+      plain_prof inside refl
         (hosted_on (is_hosted inside refl) has_exit (with_no_statics inside.ambient)
             (call_as_on_linux inside "exit_group" refl) no_more default_may_exit,
           tt)
@@ -154,10 +154,10 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
   framed run it F =
       weaken
         (strengthen
-          (mono itself (for_each λ clear. add_emp ⨾ mono (choosing _ clear itself) itself)
+          (mono itself (for_each λ clear. add_emp ⨾ mono (chosing _ clear itself) itself)
             ⨾ assoc' _ _ _)
           (frame F it))
-        λ _. for_each_beside _ _ λ result. choosing _ result (mono (first _) itself)
+        λ _. for_each_beside _ _ λ result. chosing _ result (mono (first _) itself)
 
 abbrev written : (f : Callee) (h : Header) → QuitsSpec f h → Written h
 written _ _ quits_spec = record {
@@ -188,8 +188,8 @@ meets_more ⦃R⦄ ⦃S⦄ can_exit f it = by_cases f it.0 it.1
 pub more_is_correct : (chip : Chip) → IsAdequate (program with_more chip)
 more_is_correct chip = passes (program with_more chip) (record {
   checks = refl;
-  proof = λ ⦃R⦄ ⦃S⦄ inside.
-      plain_proof inside refl
+  prof = λ ⦃R⦄ ⦃S⦄ inside.
+      plain_prof inside refl
         (hosted_on (is_hosted inside refl) has_exit (with_no_statics inside.ambient)
             (call_as_on_linux inside "exit_group" refl) no_more
             λ R S os _ met _. let instance calls = os.calls in meets_more ⦃R = R⦄ ⦃S = S⦄ met.0,

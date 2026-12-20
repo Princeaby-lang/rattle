@@ -1,16 +1,16 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 -- Mirrors the Lean file of the same name.
-use X86.Init.{refl, eqBool, eqPair, Option, addBits, divBits, eqBits, modBits, mulBits, subBits, eqFin, eqList, addNat, divNat, eqNat, modNat, mulNat, subNat, eqOption}
-use X86.Proofs.Encode.Terms.Tables.{tables}
-use X86.Proofs.Encode.PutsConstant.{Puts-floatPredicate}
-use X86.Proofs.Encode.PutsOperand.{Puts-vecReg}
-use X86.Proofs.Encode.PutsVector.{Puts-floatScalar, Puts-floatSource, Puts-maskOperands, Puts-noEr, Puts-packed, Puts-packed_invalid, Puts-scalar, Puts-scalarSource, Puts-scalar_invalid, Puts-unary, Puts-vecSource, Twin-floatSource, Twin-maskOperands}
-use X86.Proofs.Encode.PutsPrefix.{Puts-checkComxLength, Puts-er, Puts-sae, Twin-sae}
-use X86.Proofs.Encode.PutsRow.{Puts-Row-bfloat16, Puts-Row-cmpScalarToMask, Puts-Row-dpp, Twin-Row-bfloat16, Twin-Row-cmpScalarToMask}
-use X86.Proofs.Encode.Tactic.{Decodes, end, good, twin, vector}
-use X86.Proofs.Encode.Sound.{Good-nil as nil}
-use X86.Proofs.Encode.Reads.{Puts-bind as bind, Puts-skip, Twin-bind, Twin-pure, Twin-same}
+use X86.Init.{refl, eqBol, eqPair, Option, addBits, divBits, eqBits, modBits, mulBits, subBits, eqFin, eqList, addNat, divNat, eqNat, modNat, mulNat, subNat, eqOption}
+use X86.Profs.Encode.Terms.Tables.{tables}
+use X86.Profs.Encode.PutsConstant.{Puts-floatPredicate}
+use X86.Profs.Encode.PutsOperand.{Puts-vecReg}
+use X86.Profs.Encode.PutsVector.{Puts-floatScalar, Puts-floatSource, Puts-maskOperands, Puts-noEr, Puts-packed, Puts-packed_invalid, Puts-scalar, Puts-scalarSource, Puts-scalar_invalid, Puts-unary, Puts-vecSource, Twin-floatSource, Twin-maskOperands}
+use X86.Profs.Encode.PutsPrefix.{Puts-checkComxLength, Puts-er, Puts-sae, Twin-sae}
+use X86.Profs.Encode.PutsRow.{Puts-Row-bfloat16, Puts-Row-cmpScalarToMask, Puts-Row-dpp, Twin-Row-bfloat16, Twin-Row-cmpScalarToMask}
+use X86.Profs.Encode.Tactic.{Decodes, end, god, twin, vector}
+use X86.Profs.Encode.Sound.{God-nil as nil}
+use X86.Profs.Encode.Reads.{Puts-bind as bind, Puts-skip, Twin-bind, Twin-pure, Twin-same}
 use X86.Syntax.Operand.{FloatScalar, FloatSource, MaskOperands, Packed, Scalar, ScalarSource, Unary, VecSource, Writemask}
 use X86.Syntax.Instr.{Instr}
 use X86.Syntax.Simd.{AlternatingOp, CompareKind, ComplexOp, FloatOp, FloatPredicate, FmaOp, FmaOrder, Format16, HorizontalOp, IeeePrecision, Precision, SimdFloat, SsePrecision}
@@ -20,13 +20,13 @@ use X86.Base.Prelude.{compareNat}
 
 pub decodes-simdFloat_addsub : (precision : SsePrecision) (operands : Packed ⊥) → Decodes (Instr.simdFloat (SimdFloat.addsub precision operands))
 unfolding tables
-decodes-simdFloat_addsub SsePrecision.single _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
-decodes-simdFloat_addsub SsePrecision.double _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_addsub SsePrecision.single _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_addsub SsePrecision.double _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
 
 pub decodes-simdFloat_cmpPacked : (predicate : FloatPredicate) (precision : SsePrecision) (operands : Packed ⊥) → Decodes (Instr.simdFloat (SimdFloat.cmpPacked predicate precision operands))
 unfolding tables
-decodes-simdFloat_cmpPacked _ SsePrecision.single _ = good (vector _) (bind _ Puts-packed_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
-decodes-simdFloat_cmpPacked _ SsePrecision.double _ = good (vector _) (bind _ Puts-packed_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
+decodes-simdFloat_cmpPacked _ SsePrecision.single _ = god (vector _) (bind _ Puts-packed_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
+decodes-simdFloat_cmpPacked _ SsePrecision.double _ = god (vector _) (bind _ Puts-packed_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
 
 pub decodes-simdFloat_cmpPackedToMask : (predicate : FloatPredicate) (precision : Precision) (operands : MaskOperands FloatSource) → Decodes (Instr.simdFloat (SimdFloat.cmpPackedToMask predicate precision operands))
 unfolding tables
@@ -35,8 +35,8 @@ decodes-simdFloat_cmpPackedToMask predicate _ operands = twin (vector _) (bind _
 
 pub decodes-simdFloat_cmpScalar : (predicate : FloatPredicate) (precision : SsePrecision) (operands : Scalar ⊥) → Decodes (Instr.simdFloat (SimdFloat.cmpScalar predicate precision operands))
 unfolding tables
-decodes-simdFloat_cmpScalar _ SsePrecision.single _ = good (vector _) (bind _ Puts-scalar_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
-decodes-simdFloat_cmpScalar _ SsePrecision.double _ = good (vector _) (bind _ Puts-scalar_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
+decodes-simdFloat_cmpScalar _ SsePrecision.single _ = god (vector _) (bind _ Puts-scalar_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
+decodes-simdFloat_cmpScalar _ SsePrecision.double _ = god (vector _) (bind _ Puts-scalar_invalid (bind _ Puts-floatPredicate end refl) refl) refl refl refl
 
 pub decodes-simdFloat_cmpScalarToMask : (predicate : FloatPredicate) (precision : IeeePrecision) (mask : Option Writemask) (dst : KReg) (left : VReg) (right : FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.cmpScalarToMask predicate precision mask dst left right))
 unfolding tables
@@ -47,68 +47,68 @@ decodes-simdFloat_cmpScalarToMask _ IeeePrecision.double _ _ _ _ = twin (vector 
 pub decodes-simdFloat_comis : (kind : CompareKind) (precision : Precision) (left : VReg) (right : ScalarSource) → Decodes (Instr.simdFloat (SimdFloat.comis kind precision left right))
 unfolding tables
 decodes-simdFloat_comis CompareKind.quiet Precision.bfloat16 _ _ = nil
-decodes-simdFloat_comis CompareKind.quiet _ _ _ = good (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-sae) refl refl refl refl refl) end refl) refl) refl refl refl
-decodes-simdFloat_comis CompareKind.signaling Precision.bfloat16 _ _ = good (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-noEr) refl refl refl refl refl) end refl) refl) refl refl refl
-decodes-simdFloat_comis CompareKind.signaling _ _ _ = good (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-sae) refl refl refl refl refl) end refl) refl) refl refl refl
+decodes-simdFloat_comis CompareKind.quiet _ _ _ = god (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-sae) refl refl refl refl refl) end refl) refl) refl refl refl
+decodes-simdFloat_comis CompareKind.signaling Precision.bfloat16 _ _ = god (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-noEr) refl refl refl refl refl) end refl) refl) refl refl refl
+decodes-simdFloat_comis CompareKind.signaling _ _ _ = god (vector _) (bind _ Puts-vecReg (bind _ (Puts-scalarSource _ (λ _. Puts-sae) refl refl refl refl refl) end refl) refl) refl refl refl
 
 pub decodes-simdFloat_complexPacked : (op : ComplexOp) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.complexPacked op operands))
 unfolding tables
-decodes-simdFloat_complexPacked ComplexOp.vfmulc _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_complexPacked _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_complexPacked ComplexOp.vfmulc _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_complexPacked _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_complexScalar : (op : ComplexOp) (operands : Scalar FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.complexScalar op operands))
 unfolding tables
-decodes-simdFloat_complexScalar ComplexOp.vfmulc _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_complexScalar _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_complexScalar ComplexOp.vfmulc _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_complexScalar _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_dotPairs : (format : Format16) (operands : Packed VecSource) → Decodes (Instr.simdFloat (SimdFloat.dotPairs format operands))
 unfolding tables
-decodes-simdFloat_dotPairs Format16.half _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-vecSource) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_dotPairs Format16.bfloat16 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-vecSource) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_dotPairs Format16.half _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-vecSource) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_dotPairs Format16.bfloat16 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-vecSource) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_dpp : (precision : SsePrecision) (operands : Packed ⊥) (products results : Bits 4) → Decodes (Instr.simdFloat (SimdFloat.dpp precision operands products results))
 unfolding tables
-decodes-simdFloat_dpp SsePrecision.single _ _ _ = good (vector _) (bind _ Puts-packed_invalid Puts-Row-dpp refl) refl refl refl
-decodes-simdFloat_dpp SsePrecision.double _ _ _ = good (vector _) (bind _ Puts-packed_invalid Puts-Row-dpp refl) refl refl refl
+decodes-simdFloat_dpp SsePrecision.single _ _ _ = god (vector _) (bind _ Puts-packed_invalid Puts-Row-dpp refl) refl refl refl
+decodes-simdFloat_dpp SsePrecision.double _ _ _ = god (vector _) (bind _ Puts-packed_invalid Puts-Row-dpp refl) refl refl refl
 
 pub decodes-simdFloat_fmaAlternating : (op : AlternatingOp) (order : FmaOrder) (precision : IeeePrecision) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaAlternating op order precision operands))
 unfolding tables
-decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub FmaOrder.o132 IeeePrecision.half _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub FmaOrder.o132 _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub _ IeeePrecision.half _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd FmaOrder.o132 IeeePrecision.half _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd FmaOrder.o132 _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd _ IeeePrecision.half _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub FmaOrder.o132 IeeePrecision.half _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub FmaOrder.o132 _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub _ IeeePrecision.half _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmaddsub _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd FmaOrder.o132 IeeePrecision.half _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd FmaOrder.o132 _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd _ IeeePrecision.half _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaAlternating AlternatingOp.fmsubadd _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_fmaPacked_half : (op : FmaOp) (order : FmaOrder) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaPacked op order Precision.half operands))
 unfolding tables
-decodes-simdFloat_fmaPacked_half FmaOp.fmadd FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_half FmaOp.fmadd _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_half _ FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_half _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_half FmaOp.fmadd FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_half FmaOp.fmadd _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_half _ FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_half _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_fmaPacked_single : (op : FmaOp) (order : FmaOrder) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaPacked op order Precision.single operands))
 unfolding tables
-decodes-simdFloat_fmaPacked_single FmaOp.fmadd FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_single FmaOp.fmadd _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_single _ FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_single _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_single FmaOp.fmadd FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_single FmaOp.fmadd _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_single _ FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_single _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_fmaPacked_double : (op : FmaOp) (order : FmaOrder) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaPacked op order Precision.double operands))
 unfolding tables
-decodes-simdFloat_fmaPacked_double FmaOp.fmadd FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_double FmaOp.fmadd _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_double _ FmaOrder.o132 _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaPacked_double _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_double FmaOp.fmadd FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_double FmaOp.fmadd _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_double _ FmaOrder.o132 _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaPacked_double _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_fmaPacked_bfloat16 : (op : FmaOp) (order : FmaOrder) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaPacked op order Precision.bfloat16 operands))
 unfolding tables
-decodes-simdFloat_fmaPacked_bfloat16 FmaOp.fmadd FmaOrder.o132 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_fmaPacked_bfloat16 FmaOp.fmadd _ _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_fmaPacked_bfloat16 _ FmaOrder.o132 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_fmaPacked_bfloat16 _ _ _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_fmaPacked_bfloat16 FmaOp.fmadd FmaOrder.o132 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_fmaPacked_bfloat16 FmaOp.fmadd _ _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_fmaPacked_bfloat16 _ FmaOrder.o132 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_fmaPacked_bfloat16 _ _ _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
 
 pub decodes-simdFloat_fmaPacked : (op : FmaOp) (order : FmaOrder) (precision : Precision) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.fmaPacked op order precision operands))
 unfolding tables
@@ -119,56 +119,56 @@ decodes-simdFloat_fmaPacked op order Precision.bfloat16 operands = decodes-simdF
 
 pub decodes-simdFloat_fmaScalar : (op : FmaOp) (order : FmaOrder) (precision : IeeePrecision) (operands : Scalar FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.fmaScalar op order precision operands))
 unfolding tables
-decodes-simdFloat_fmaScalar FmaOp.fmadd FmaOrder.o132 IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar FmaOp.fmadd FmaOrder.o132 _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar FmaOp.fmadd _ IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar FmaOp.fmadd _ _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar _ FmaOrder.o132 IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar _ FmaOrder.o132 _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar _ _ IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_fmaScalar _ _ _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar FmaOp.fmadd FmaOrder.o132 IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar FmaOp.fmadd FmaOrder.o132 _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar FmaOp.fmadd _ IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar FmaOp.fmadd _ _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar _ FmaOrder.o132 IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar _ FmaOrder.o132 _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar _ _ IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_fmaScalar _ _ _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_horizontal : (op : HorizontalOp) (precision : SsePrecision) (operands : Packed ⊥) → Decodes (Instr.simdFloat (SimdFloat.horizontal op precision operands))
 unfolding tables
-decodes-simdFloat_horizontal HorizontalOp.hadd SsePrecision.single _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
-decodes-simdFloat_horizontal HorizontalOp.hadd SsePrecision.double _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
-decodes-simdFloat_horizontal HorizontalOp.hsub SsePrecision.single _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
-decodes-simdFloat_horizontal HorizontalOp.hsub SsePrecision.double _ = good (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_horizontal HorizontalOp.hadd SsePrecision.single _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_horizontal HorizontalOp.hadd SsePrecision.double _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_horizontal HorizontalOp.hsub SsePrecision.single _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
+decodes-simdFloat_horizontal HorizontalOp.hsub SsePrecision.double _ = god (vector _) (bind _ Puts-packed_invalid end refl) refl refl refl
 
 pub decodes-simdFloat_packed : (op : FloatOp) (precision : Precision) (operands : Packed FloatSource) → Decodes (Instr.simdFloat (SimdFloat.packed op precision operands))
 unfolding tables
-decodes-simdFloat_packed FloatOp.min Precision.bfloat16 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_packed FloatOp.min _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_packed FloatOp.max Precision.bfloat16 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_packed FloatOp.max _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_packed _ Precision.bfloat16 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_packed _ _ _ = good (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_packed FloatOp.min Precision.bfloat16 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_packed FloatOp.min _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_packed FloatOp.max Precision.bfloat16 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_packed FloatOp.max _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_packed _ Precision.bfloat16 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_packed _ _ _ = god (vector _) (bind _ (Puts-packed _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_scalar : (op : FloatOp) (precision : IeeePrecision) (operands : Scalar FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.scalar op precision operands))
 unfolding tables
-decodes-simdFloat_scalar FloatOp.min IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_scalar FloatOp.min _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_scalar FloatOp.max IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_scalar FloatOp.max _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_scalar _ IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_scalar _ _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar FloatOp.min IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar FloatOp.min _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar FloatOp.max IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar FloatOp.max _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-sae) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar _ IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_scalar _ _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_sqrtPacked : (precision : Precision) (operands : Unary FloatSource) → Decodes (Instr.simdFloat (SimdFloat.sqrtPacked precision operands))
 unfolding tables
-decodes-simdFloat_sqrtPacked Precision.bfloat16 _ = good (vector _) (Puts-Row-bfloat16 (bind _ (Puts-unary _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
-decodes-simdFloat_sqrtPacked _ _ = good (vector _) (bind _ (Puts-unary _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_sqrtPacked Precision.bfloat16 _ = god (vector _) (Puts-Row-bfloat16 (bind _ (Puts-unary _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl)) refl refl refl
+decodes-simdFloat_sqrtPacked _ _ = god (vector _) (bind _ (Puts-unary _ (λ _. Puts-floatSource _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_sqrtScalar : (precision : IeeePrecision) (operands : Scalar FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.sqrtScalar precision operands))
 unfolding tables
-decodes-simdFloat_sqrtScalar IeeePrecision.half _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
-decodes-simdFloat_sqrtScalar _ _ = good (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_sqrtScalar IeeePrecision.half _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
+decodes-simdFloat_sqrtScalar _ _ = god (vector _) (bind _ (Puts-scalar _ (λ _. Puts-floatScalar _ (λ _. Puts-er) refl refl) refl refl refl) end refl) refl refl refl
 
 pub decodes-simdFloat_vcomx : (kind : CompareKind) (precision : IeeePrecision) (left : VReg) (right : FloatScalar) → Decodes (Instr.simdFloat (SimdFloat.vcomx kind precision left right))
 unfolding tables
-decodes-simdFloat_vcomx CompareKind.quiet IeeePrecision.half _ _ = good (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
-decodes-simdFloat_vcomx CompareKind.quiet _ _ _ = good (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
-decodes-simdFloat_vcomx CompareKind.signaling IeeePrecision.half _ _ = good (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
-decodes-simdFloat_vcomx CompareKind.signaling _ _ _ = good (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
+decodes-simdFloat_vcomx CompareKind.quiet IeeePrecision.half _ _ = god (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
+decodes-simdFloat_vcomx CompareKind.quiet _ _ _ = god (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
+decodes-simdFloat_vcomx CompareKind.signaling IeeePrecision.half _ _ = god (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
+decodes-simdFloat_vcomx CompareKind.signaling _ _ _ = god (vector _) (Puts-skip _ Puts-checkComxLength (bind _ Puts-vecReg (bind _ (Puts-floatScalar _ (λ _. Puts-sae) refl refl) end refl) refl) refl) refl refl refl
 
 pub decodes-simdFloat : (i : SimdFloat) → Decodes (Instr.simdFloat i)
 unfolding tables

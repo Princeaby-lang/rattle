@@ -11,7 +11,7 @@ usage: limit_ladder.py fixtures --antt PROGRAM --work DIR [--tree TREE] [--jobs 
        limit_ladder.py --cases
 
 README.md beside this file says what each mode runs, what the last line means, and which controls a run carries.
---cases runs this tool's own cases, which need no antt.
+--cases runs this tol's own cases, which need no antt.
 """
 
 import argparse
@@ -74,7 +74,7 @@ ABOVE = (15_000, 105_000, 900_000)
 # The memory limits under which each fixture is run. Few fixtures meet them, so they need not bite.
 FIXTURE_MEMORY = ("1MiB", "2MiB", "4MiB", "8MiB", "16MiB")
 
-# "choices": a tactic that is dear to a bound of its own, and another way behind it. No limit may choose between them.
+# "choices": a tactic that is dear to a bound of its own, and another way behind it. No limit may chose between them.
 CHOICE = """-- expect: accept
 -- flags: --allow-holes
 from Prim.Native.Nat use ℕ, zero, suc, ◌+◌
@@ -106,8 +106,8 @@ dear = record { it = q1 }
 instance abbrev other : C (suc %(long)d)
 other = record { it = q2 }
 
-abbrev looked_up : {n : ℕ} ⦃c : C n⦄ → Q n
-looked_up ⦃c⦄ = c.it
+abbrev loked_up : {n : ℕ} ⦃c : C n⦄ → Q n
+loked_up ⦃c⦄ = c.it
 
 abbrev u : Q (ln (mk %(long)d nil) 0) → Q %(long)d
 u h = %(body)s
@@ -122,7 +122,7 @@ CHOICE_PLACES = (
     "elim zero [ zero ↦ first_of (assumption, search only any) | suc k ↦ q1 ]",
     "go h\n  where\n    go : Q (DEAR) → Q LONG\n    go g = first_of (assumption, search only any)",
     "let n : ℕ = _ in let x : Q n = first_of (assumption, search only any) in x",
-    "found\n  where\n    found : Q LONG\n    found = looked_up\n\nabbrev v : Q (DEAR) → Q LONG\nv h = ?",
+    "found\n  where\n    found : Q LONG\n    found = loked_up\n\nabbrev v : Q (DEAR) → Q LONG\nv h = ?",
 )
 # A row whose first call is refused in long words, before a call that holds much.
 AFTER_WORDS = """-- expect: accept
@@ -165,8 +165,8 @@ PROJECTS = [
 WRONG_ON_PURPOSE = """data Id (A : Type 0) (a : A) : A → Type 0 where
   refl : Id A a a
 
-data Bool : Type 0 where
-  false true : Bool
+data Bol : Type 0 where
+  false true : Bol
 
 pub data ℕ : Type 0 where
   zero : ℕ
@@ -180,12 +180,12 @@ abbrev mul : ℕ → ℕ → ℕ
 mul zero n = zero
 mul (suc m) n = add n (mul m n)
 
-abbrev even : ℕ → Bool
+abbrev even : ℕ → Bol
 even zero = true
 even (suc zero) = false
 even (suc (suc n)) = even n
 
-dear : Id Bool (even (mul 300 300)) true
+dear : Id Bol (even (mul 300 300)) true
 dear = refl
 
 bad : ℕ
@@ -218,7 +218,7 @@ class Run:
         self.modules = 0  # how many imported modules the report lists
         self.moved = []  # what is admitted as another term than at the default limits
         self.contents = {}  # contents_of
-        self.early = []  # what meets a limit that lies above what it took at the default limits
+        self.early = []  # what meets a limit that lies above what it tok at the default limits
         self.output = ""  # kept only for a run that is not clean
 
     def blamed(self):
@@ -370,14 +370,14 @@ def figures_of(report):
     return found
 
 
-def stopped_early(report, took, ladder, rung):
-    """The declarations that met the step limit, though they took less at the default limits."""
+def stopped_early(report, tok, ladder, rung):
+    """The declarations that met the step limit, though they tok less at the default limits."""
     return sorted(
         d["name"]
         for d in (report or {}).get("declarations") or []
         if ladder == "step-limit"
         and "name" in d
-        and took.get(d["name"], int(rung) + 1) <= int(rung)
+        and tok.get(d["name"], int(rung) + 1) <= int(rung)
         and any(e.get("limit") == ladder for e in d.get("errors") or [])
     )
 
@@ -514,21 +514,21 @@ def one_fixture(options, path, name):
         report = read_report(run, out, err) if run.exit is not None else None
         terms = terms_of(report)
         run.moved = sorted(n for n in terms if by_default.get(n, terms[n]) != terms[n])
-        run.early = stopped_early(report, took, ladder, rung)
+        run.early = stopped_early(report, tok, ladder, rung)
         if run.amiss():
             run.output = out + err
         runs.append(run)
         return report
 
-    by_default, took = {}, {}
+    by_default, tok = {}, {}
     report = under("default", "")
     by_default.update(terms_of(report))
-    took.update(figures_of(report))
+    tok.update(figures_of(report))
     if runs[0].exit == 0 and report is not None:
-        chooses = options.mode == "choices"
-        for n in CHOICE_STEPS if chooses else rungs_of(report):
+        choses = options.mode == "choices"
+        for n in CHOICE_STEPS if choses else rungs_of(report):
             under("step-limit", str(n))
-        for size in CHOICE_MEMORY if chooses else FIXTURE_MEMORY:
+        for size in CHOICE_MEMORY if choses else FIXTURE_MEMORY:
             under("memory-limit", size)
     return runs
 
@@ -613,7 +613,7 @@ def lay_rattles_logic(work, tree, logic):
 
 def the_control_is_blamed(runs):
     """The control's runs: the wrong text at the default limits, and under a limit that bites beside the fault; for "fixtures", also the file that
-    imports it. Raises unless this tool counts each as blamed."""
+    imports it. Raises unless this tol counts each as blamed."""
     for run in runs:
         if run.exit != 1 or not run.blamed():
             raise CannotRun(
@@ -717,7 +717,7 @@ def sweep(options):
         shutil.rmtree(os.path.join(work, sub), ignore_errors=True)
     os.makedirs(os.path.join(work, "out", "kept"))
     folder, wrong, imports = lay_the_control(work)
-    with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
+    with concurrent.futures.ThreadPolExecutor(options.jobs) as pol:
         if options.mode != "projects":
             control = []
             for what, text, ladder, rung in (
@@ -735,12 +735,12 @@ def sweep(options):
                 read_report(run, out, err)
                 control.append(run)
             the_control_is_blamed(control)
-            root = os.path.join(tree, "fixtures", "surface", "accept")
+            rot = os.path.join(tree, "fixtures", "surface", "accept")
             found = []
-            for at, _, files in sorted(os.walk(root)):
+            for at, _, files in sorted(os.walk(rot)):
                 for file in sorted(files):
                     path = os.path.join(at, file)
-                    name = os.path.relpath(path, root)[: -len(".antt")]
+                    name = os.path.relpath(path, rot)[: -len(".antt")]
                     if not file.endswith(".antt") or not fnmatch.fnmatch(
                         name, options.only
                     ):
@@ -754,7 +754,7 @@ def sweep(options):
             found = found[:: options.every]
             runs = [
                 r
-                for rs in pool.map(lambda pn: one_fixture(options, *pn), found)
+                for rs in pol.map(lambda pn: one_fixture(options, *pn), found)
                 for r in rs
             ]
             swept, ladders = len(found), ["step-limit", "memory-limit"]
@@ -787,7 +787,7 @@ def sweep(options):
                 for ladder, rungs in options.rungs.items()
                 for rung in rungs
             ]
-            runs = list(pool.map(lambda j: one_project(options, *j), jobs))
+            runs = list(pol.map(lambda j: one_project(options, *j), jobs))
             by_default = {r.what: r.contents for r in runs if r.ladder == "default"}
             for run in runs:
                 its = by_default[run.what]
@@ -807,22 +807,22 @@ def sweep(options):
     return verdict(options.mode, swept, runs, ladders)
 
 
-# ---------------------------------------------------------------------------------------------------------------- the tool's own cases
+# ---------------------------------------------------------------------------------------------------------------- the tol's own cases
 
 # A stand-in for antt, for --cases. What it does is set by the word in the file "how" beside it:
-#   good         0 at the default limits; under a limit, 3 with a ResourceLimit and a DependsOnUnadmitted
-#   refuses      as good, but under --step-limit it calls the right text refused
+#   god         0 at the default limits; under a limit, 3 with a ResourceLimit and a DependsOnUnadmitted
+#   refuses      as god, but under --step-limit it calls the right text refused
 #   never-bites  0 under every limit
-#   usage        as good, but --arena-nodes is a usage error
-#   panics       as good, but under --memory-limit and under --step-limit it panics and still ends in 3
-#   blind        as good, but it finds nothing wrong in the control
-#   silent-3     as good, but under a limit it ends in 3 and shows no error
-#   noted        as good, but under --step-limit its report has a note of the kind "internal"
+#   usage        as god, but --arena-nodes is a usage error
+#   panics       as god, but under --memory-limit and under --step-limit it panics and still ends in 3
+#   blind        as god, but it finds nothing wrong in the control
+#   silent-3     as god, but under a limit it ends in 3 and shows no error
+#   noted        as god, but under --step-limit its report has a note of the kind "internal"
 #   unaccepted   1 at the default limits
-#   hangs        as good, but under --step-limit it does not end
-#   caught       as good, but at the default limits it prints a panic and still ends in 0
-#   import       as good, but under --step-limit an imported module has an internal error, and it still ends in 3
-#   no-imports   as good, but its report leaves an imported module's errors out
+#   hangs        as god, but under --step-limit it does not end
+#   caught       as god, but at the default limits it prints a panic and still ends in 0
+#   import       as god, but under --step-limit an imported module has an internal error, and it still ends in 3
+#   no-imports   as god, but its report leaves an imported module's errors out
 STAND_IN = r"""#!/bin/sh
 how=$(cat "$(dirname "$0")/how")
 command=$1; limit=; control=
@@ -845,7 +845,7 @@ else
   case "$how$limit" in
     refuses--step-limit) kinds="$kinds NotStructural"; code=1 ;;
     never-bites*) kinds=; code=0 ;;
-    usage--arena-nodes) echo "usage: too few nodes" >&2; exit 2 ;;
+    usage--arena-nodes) echo "usage: to few nodes" >&2; exit 2 ;;
     panics--memory-limit | panics--step-limit) echo "thread 'main' panicked at src/x.rs:1:1" >&2 ;;
     silent-3--*) kinds= ;;
     unaccepted) kinds=TypeMismatch; code=1 ;;
@@ -906,7 +906,7 @@ def cases():
     )
     hold("kinds of a check", dict(run.kinds), {"ResourceLimit": 1, "TypeMismatch": 1})
     hold("blamed", run.blamed(), 1)
-    # what is read out of a report: an import's errors, a stop, and what was caught count too
+    # what is read out of a report: an import's errors, a stop, and what was caught count to
     run = Run("f", "step-limit", "5")
     read_report(
         run,
@@ -965,8 +965,8 @@ def cases():
             f.write(STAND_IN)
         os.chmod(antt, os.stat(antt).st_mode | stat.S_IXUSR)
         expected = [
-            ("good", "fixtures", "CLEAN", ""),
-            ("good", "projects", "CLEAN", ""),
+            ("god", "fixtures", "CLEAN", ""),
+            ("god", "projects", "CLEAN", ""),
             ("refuses", "fixtures", "FAULT", "blames the text: NotStructural"),
             ("refuses", "projects", "FAULT", "exit 1"),
             (
@@ -1077,7 +1077,7 @@ def cases():
             with open(os.path.join(work, "out", "line.txt"), encoding="utf-8") as f:
                 hold("%s, %s: line.txt" % (how, mode), f.read().strip(), line)
         with open(os.path.join(top, "how"), "w", encoding="utf-8") as f:
-            f.write("good")
+            f.write("god")
         # (two fixtures, each at the default limits and under the seventeen rungs of a task of 32 steps and the five of memory; the file of "mod" lines is none)
         _, line = run_and_say(
             [
@@ -1206,7 +1206,7 @@ def cases():
 
 class Arguments(argparse.ArgumentParser):
     def error(self, message):
-        """argparse would exit with 2, which is no status of this tool's."""
+        """argparse would exit with 2, which is no status of this tol's."""
         raise CannotRun(message)
 
 

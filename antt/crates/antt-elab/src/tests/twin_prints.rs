@@ -156,7 +156,7 @@ fn the_text_has_twins() {
     );
 }
 
-/// In its block, at the block's own variables: the bare name. So too in a block inside it, and with arguments of the `abbrev`'s own after them.
+/// In its block, at the block's own variables: the bare name. So to in a block inside it, and with arguments of the `abbrev`'s own after them.
 #[test]
 fn in_its_block_the_bare_name() {
     let c = checked();
@@ -283,7 +283,7 @@ fn else_the_body() {
     assert_eq!(typed(&c, "a-field-applied", "x"), "Q (arr T U)");
 }
 
-/// What is copied in the place of a part is asked about too. Another module's private `abbrev` is printed as its body, and that body cites a sibling's twin: the
+/// What is copied in the place of a part is asked about to. Another module's private `abbrev` is printed as its body, and that body cites a sibling's twin: the
 /// sibling's name is written.
 #[test]
 fn in_what_an_unfolding_answers() {

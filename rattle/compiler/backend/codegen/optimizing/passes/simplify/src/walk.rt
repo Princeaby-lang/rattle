@@ -20,7 +20,7 @@ ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Listed, TermRuns };
 ghost { from Rattle.mid.specs.TheConstants use REGS };
 ghost { from Rattle.mid.types use Inst, Term };
-ghost { from Rattle.simplify.specs.Kept use BuiltBy, Good, SsaBy };
+ghost { from Rattle.simplify.specs.Kept use BuiltBy, God, SsaBy };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost {
   from Rattle.simplify.specs.Walk.Between use
@@ -34,7 +34,7 @@ ghost { from Rattle.simplify.specs.Walk.Conditions use Alike };
 ghost { from Rattle.simplify.specs.Walk.Conditions.Tags use GrewCases };
 ghost { from Rattle.simplify.specs.Walk.Ends use OnlyCase, RowOf, Switched };
 ghost { from Rattle.simplify.specs.Walk.Known use Ordered, k_of };
-ghost { from Rattle.simplify.specs.Walk.Lookup use LookOk };
+ghost { from Rattle.simplify.specs.Walk.Lokup use LokOk };
 ghost { from Rattle.simplify.specs.Walk.Reading use FloatKnown, FormatKnown };
 ghost { from Rattle.simplify.specs.Walk.Storing use RewritesAs };
 ghost {
@@ -53,7 +53,7 @@ use crate::ssa::roles::{Role, Roles};
 use crate::values::known;
 use crate::values::known::{Known, Truth};
 use deciding::conditions::Simple;
-use deciding::{conditions, keys, lookup, narrow, picked, rungs, taken, told};
+use deciding::{conditions, keys, lokup, narrow, picked, rungs, taken, told};
 use ids::{Class, ENTRY, Label, Run};
 use lanes::floats::{bits, relaned, singles};
 use machine::{Float, Width};
@@ -74,11 +74,11 @@ pub fn walk<'a>(
     analyses: &'a Analyses,
     roles: &'a mut Roles,
     t: &'a mut Tables,
-    look: &'a mut lookup::Tables,
+    lok: &'a mut lokup::Tables,
     stage: Stage,
 ) -> Walked
     requires {
-        Good f.now
+        God f.now
         × SsaBy f.now analyses.now roles.old
         × Sized spare.old
         × TablesOk t.old
@@ -117,11 +117,11 @@ pub fn walk<'a>(
     w.reset();
     phis::reset(&mut w);
     edges::reset(&mut w);
-    look.clear();
+    lok.clear();
     let mut i = 0;
     while i < analyses.graph.norder && !w.out.full {
         w.block = analyses.dom.preorder[i];
-        walk_block(&mut w, look);
+        walk_block(&mut w, lok);
         i += 1;
     }
     w.t.places.walked = Extent::of(f, w.out, w.roles);
@@ -132,20 +132,20 @@ fn ending(out: &Func, t: &Tables) -> Walked {
     if t.claim_failed {
         Walked::ClaimFailed
     } else if out.full {
-        Walked::NoRoom
+        Walked::NoRom
     } else {
         Walked::Whole
     }
 }
 
-fn walk_block(w: &mut Walk, look: &mut lookup::Tables)
+fn walk_block(w: &mut Walk, lok: &mut lokup::Tables)
     requires {
-        WalkOk w.old × BlockReady w.old × Clean w.old × LookOk look.old × CanName w.old block_names
+        WalkOk w.old × BlockReady w.old × Clean w.old × LokOk lok.old × CanName w.old block_names
     }
     ensures {
         BlockLeft w.old w.new
         × (Whole w.new → BlockWalked w.old w.new × Clean w.new × CountsGrew w.old w.new)
-        × LookOk look.new
+        × LokOk lok.new
         × (Whole w.new → w.new.versions ≤ w.old.versions + block_names)
     }
 {
@@ -167,15 +167,15 @@ fn walk_block(w: &mut Walk, look: &mut lookup::Tables)
             rewrite(w, inst, below);
             k += 1;
         }
-        lookup::propose(w, look);
+        lokup::propose(w, lok);
         let term = rewrite_term(w);
-        phis::write_all(w, look, &term);
+        phis::write_all(w, lok, &term);
         build::end(w.out, b, term);
         if w.out.full {
             return;
         }
         edges::leave(w, &term);
-        threading::try_edges(w, &term, look.looks_on);
+        threading::try_edges(w, &term, lok.loks_on);
     }
     edges::pass(w);
     w.t.values.log_at_depth[depth] = w.t.values.nlog;
@@ -196,7 +196,7 @@ fn rewrite(w: &mut Walk, inst: &Inst, below: &[Inst])
     requires {
         WalkOk w.old
         × Whole w.old
-        × Good w.old.f.now
+        × God w.old.f.now
         × (w.old.block.id < w.old.f.now.nblocks)
         × RowOf w.old.f.now inst.now
         × (w.old.f.now.nregs ≤ (out_of w.old).nregs)
@@ -249,7 +249,7 @@ fn rewrite_other(w: &mut Walk, inst: Inst, below: &[Inst])
     requires {
         WalkOk w.old
         × Whole w.old
-        × Good w.old.f.now
+        × God w.old.f.now
         × (w.old.block.id < w.old.f.now.nblocks)
         × RowOf w.old.f.now inst
         × (w.old.f.now.nregs ≤ (out_of w.old).nregs)
@@ -464,7 +464,7 @@ pub fn format_known(f: Float) -> Known
 
 /// Whether a walk may need to be told that the register fits. That a step down does may rest on a
 /// claim that no later walk is given.
-fn tells(w: &Walk, width: Width, src: Reg) -> bool
+fn tells(w: &Walk, width: Width, src: Reg) -> bol
     requires { WalkOk w.now × (src.id < (out_of w.now).nregs) }
 {
     if !w.t.values.known_of(reg(src)).fits(width) {
@@ -606,7 +606,7 @@ fn call(w: &mut Walk, callee: ids::FnId, args: Run, results: Run)
 }
 
 fn rewrite_term(w: &mut Walk) -> Term
-    requires { WalkOk w.old × Good w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
+    requires { WalkOk w.old × God w.old.f.now × (w.old.block.id < w.old.f.now.nblocks) }
     ensures {
         WalkOk w.new
         × Framed w.old w.new

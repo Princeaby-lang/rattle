@@ -7,27 +7,27 @@ from Prim.Native.Nat use max, suc, ℕ, ◌<◌, ◌≤◌
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, ◌∗◌, ◌⊢◌
 from RattleAssertions.Derived {𝓁} use Update
 from RattleMachine.History use Message
-from RattleMachine.Proofs.Messages use NoneBelow
+from RattleMachine.Profs.Messages use NoneBelow
 from RattleMemory.Memory use ThreadId
 from RattleSep.Milestones {𝓁} use nothing_visible, visible_less
 from RattleSep.Operations.Ledger {𝓁} use has_receipt, promise_unheard
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Sleep {𝓁} use below_precedes
-from RattleSpecs.Proofs.SepAssertion {𝓁} use assuming, comm, first, itself, mono, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either
-from RattleSpecs.Proofs.SepMilestones {𝓁} use reached_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, exists_objective, for_each, for_each_beside
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use assuming, comm, first, itself, mono, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use either
+from RattleSpecs.Profs.SepMilestones {𝓁} use reached_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, exists_objective, for_each, for_each_beside
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Machine, obligations
 from RattleTriples.Milestones {𝓁} use excused, first_sight, heard, paid_for, posted, public, visible
 from RattleTriples.Obligations use
     IsBelow, IsSole, Milestone, News, Obligation, Patience, Tells, is_kept, is_noticed, is_visible
 from RattleTriples.State.Ledger {𝓁} use ledger, promise
 from RattleTriples.State.Reasons {𝓁} use reason
-from native.Bool use leb
+from native.Bol use leb
 from native.Decide use dec_le
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr
 from std.Option use none
@@ -92,7 +92,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
   excusing news me F own level O below e = for_each_beside _ _ λ z.
       mono itself (mono itself (assuming _ _ _ (comm _ _ ⨾ e))) ⨾ elim z.2 [
         | inl unheard ↦
-            choosing _
+            chosing _
               (record {
                 milestone = is_noticed z.0 z.1;
                 source = first_sight z.0 z.1 z.3 refl;
@@ -102,7 +102,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
               })
               itself
         | inr h ↦
-            choosing _
+            chosing _
               (record {
                 milestone = z.1;
                 source = paid_for ⦃awaitable = h.1⦄ z.0 z.3;
@@ -135,7 +135,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
     finish [ "promise", "paid" ] (
         mono itself (
           for_each λ i.
-            choosing _ (i.0, is_kept o, inr (unheard, tt, below_precedes o.futex), i.1) itself))
+            chosing _ (i.0, is_kept o, inr (unheard, tt, below_precedes o.futex), i.1) itself))
 
   -- The thread passed over this write.
   pub stale_reason : (news : News) (level credits access : ℕ)
@@ -143,7 +143,7 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       → public credits (is_visible (suc access)) ⊢ reason news level credits
   unfolding reason
   stale_reason news level credits access late = for_each λ i.
-      choosing _
+      chosing _
         (i.0, is_visible (suc access), inr (missed_unheard news access late, tt, λ _ _. tt), i.1)
         itself
 
@@ -153,4 +153,4 @@ mod _ ⦃R : Resources⦄ ⦃M : Machine⦄ where
       → ¬ (Tells news (is_noticed i m))
       → posted i m ⊢ reason news level credits
   unfolding reason
-  sight_reason news level credits i m counts unheard = choosing _ (i, m, inl unheard, counts) itself
+  sight_reason news level credits i m counts unheard = chosing _ (i, m, inl unheard, counts) itself

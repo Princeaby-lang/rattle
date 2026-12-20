@@ -76,7 +76,7 @@ def execVcvtps2ph (v : VecDest) (rounding : Rounding) (mode : Option RoundMode) 
   let x ← readVec s.bits v.src
   let y ← computeLanesOn true rounding (← activeLanes (v.shape .b32)) 0#(s.bits / 2)
     fun c i => convertFloat .single .half { c with mode := mode.getD c.mode } (x.lane 32 i)
-  when (!probes || (← anyBool)) commitProgress
+  when (!probes || (← anyBol)) commitProgress
   match v with
   | .reg _ dst _ => writeLanes s dst y
   | .mem _ dst _ => halfAccess (storeVec s .ordinary dst y)
@@ -100,12 +100,12 @@ def Format8.sparesInfinity : Format8 → ChipResult
   | .bf8 => .bf8SparesInfinity
   | .hf8 => .hf8SparesInfinity
 
-def TooLarge.forInput (tooLarge : TooLarge) (format : Format8) : Sem (Bits 16 → TooLarge) := do
-  let infinite := if ← follows format.sparesInfinity then .notFinite else tooLarge
-  pure fun x => if Ieee.isInfinity Ieee.half x then infinite else tooLarge
+def ToLarge.forInput (toLarge : ToLarge) (format : Format8) : Sem (Bits 16 → ToLarge) := do
+  let infinite := if ← follows format.sparesInfinity then .notFinite else toLarge
+  pure fun x => if Ieee.isInfinity Ieee.half x then infinite else toLarge
 
 /-- The biases are bytes of `left`. -/
-def convertBiased (format : Format8) (rule : Bits 16 → TooLarge) (v : Operands) : Sem Unit := do
+def convertBiased (format : Format8) (rule : Bits 16 → ToLarge) (v : Operands) : Sem Unit := do
   let biases ← readVec v.shape.bits v.left
   let stride := if ← follows .biasesAdjacent then 1 else 2
   let skips ← follows .biasSkipsDenormal
@@ -156,17 +156,17 @@ def SimdConvert.run : SimdConvert → Sem Unit
     (v.operands id .b16).run (Shape.allLanesOf .b32)
       fun n _ high low => toBfloat16Lanes n (high ++ low)
   | .vcvt2ps2phx v => execVcvt2ps2phx (v.operands FloatSource.source .b16) v.rounding
-  | .halfToFp8 format tooLarge v => do
-    let rule ← tooLarge.forInput format
+  | .halfToFp8 format toLarge v => do
+    let rule ← toLarge.forInput format
     (v.operands id .b16).narrowToBytes fun _ x => format.nearest (rule x) x
-  | .halfPairToFp8 format tooLarge v => do
-    let rule ← tooLarge.forInput format
+  | .halfPairToFp8 format toLarge v => do
+    let rule ← toLarge.forInput format
     (v.operands id .b8).run (Shape.allLanesOf .b16)
       fun n _ high low => Bits.ofLanes n 8 fun i =>
         let x := Bits.lane (high ++ low) 16 i
         format.nearest (rule x) x
-  | .biasedToFp8 format tooLarge v => do
-    convertBiased format (← tooLarge.forInput format) (v.operands id .b16)
+  | .biasedToFp8 format toLarge v => do
+    convertBiased format (← toLarge.forInput format) (v.operands id .b16)
   | .vcvthf82ph operands => do
     let v := operands.operands VecMem.source .b16
     let x ← readSource { v.shape with lane := .b8 } (v.shape.bits / 2) v.right

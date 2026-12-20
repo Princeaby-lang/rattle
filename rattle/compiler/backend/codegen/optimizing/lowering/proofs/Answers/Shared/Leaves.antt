@@ -6,12 +6,12 @@ mod Leaves {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌-◌
 use Rattle.goal_lemmas.specs.Bridge {𝓁} as bridge
 from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
-use Rattle.goal_lemmas.specs.Loops as loops
+use Rattle.goal_lemmas.specs.Lops as lops
 from Rattle.mir.specs.Bodies use body_of, statement_of
 from Rattle.mir.specs.Meaning use place_of, rvalue_of, ty_of
 from Rattle.o3_rules.specs.Lemmas.Open.Lending.Borrowing use forgets_memory
 use Rattle.to_mid.crate.needs {𝓁} as goal
-use Rattle.to_mid.crate.proofs.Help as help
+use Rattle.to_mid.crate.profs.Help as help
 from Rattle.to_mid.specs.Internal.Shared.Closing use ClosesWhole
 from Rattle.to_mid.specs.Internal.Shared.Lending use loans_of
 from Rattle.to_mid.specs.Internal.Slots use fixed
@@ -29,7 +29,7 @@ from Rattle.to_mid.specs.Lemmas.Open.Lending use
 from Rattle.to_mid.types use function-Lowering as Lowering, shared-Shared as Shared
 use RattleLanguage.Syntax as Mir
 from RattleTables.Table use IsIn
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -232,34 +232,34 @@ pub shared-leaves-read_after-is_read_after-requires :
     goal.shared-leaves-read_after-is_read_after-requires-goal
 shared-leaves-read_after-is_read_after-requires known =
     let loan-same : known.into_iter.result ≡ known.args.loans.now = grind_qf in
-    let loan-loop = known.loop-loan.invariant in
-    let loan-steps : known.loop-loan.loan-iterator ≡ known.in-Some.field-0.now
+    let loan-lop = known.lop-loan.invariant in
+    let loan-steps : known.lop-loan.loan-iterator ≡ known.in-Some.field-0.now
           ∷ known.borrow-next.new =
       rw known.in-Some.is at known.next.ensures.value.lower in
-    let loan-test = loops.counted_inside loan-loop loan-same loan-steps in
+    let loan-test = lops.counted_inside loan-lop loan-same loan-steps in
     help.with_default (known).in-Some.field-0.now
-      (loops.counted_item loan-loop loan-same loan-steps)
+      (lops.counted_item loan-lop loan-same loan-steps)
       λ item-default item-spell.
         let same_0 = item-spell in
         bridge.but known.in-Some.field-0.now
           (simp same_0 (is_listed_local known.args.loans.now _ _ _ loan-test known.requires, refl))
 
-pub shared-leaves-read_after-loop-loan-preserved :
-    goal.shared-leaves-read_after-loop-loan-preserved-goal
-shared-leaves-read_after-loop-loan-preserved known = elim known.if-is_read_after.branch [
+pub shared-leaves-read_after-lop-loan-preserved :
+    goal.shared-leaves-read_after-lop-loan-preserved-goal
+shared-leaves-read_after-lop-loan-preserved known = elim known.if-is_read_after.branch [
   | inl way ↦
       let loan-same : known.into_iter.result ≡ known.args.loans.now = grind_qf in
-      let loan-loop = known.loop-loan.invariant in
-      let loan-holds = loan-loop.holds in
-      let loan-fits = loops.counted_fits loan-loop loan-same in
-      let loan-steps : known.loop-loan.loan-iterator ≡ known.in-Some.field-0.now
+      let loan-lop = known.lop-loan.invariant in
+      let loan-holds = loan-lop.holds in
+      let loan-fits = lops.counted_fits loan-lop loan-same in
+      let loan-steps : known.lop-loan.loan-iterator ≡ known.in-Some.field-0.now
             ∷ known.borrow-next.new =
         rw known.in-Some.is at known.next.ensures.value.lower in
-      let loan-test = loops.counted_inside loan-loop loan-same loan-steps in
-      let loan-item = loops.counted_item loan-loop loan-same loan-steps known.in-Some.field-0.now in
-      loops.counted_step loan-loop loan-steps (
+      let loan-test = lops.counted_inside loan-lop loan-same loan-steps in
+      let loan-item = lops.counted_item loan-lop loan-same loan-steps known.in-Some.field-0.now in
+      lops.counted_step loan-lop loan-steps (
         help.with_default (known).in-Some.field-0.now
-          (loops.counted_item loan-loop loan-same loan-steps)
+          (lops.counted_item loan-lop loan-same loan-steps)
           λ item-default item-spell.
             let same_1 = item-spell in
             bridge.but known.in-Some.field-0.now (
@@ -270,13 +270,13 @@ shared-leaves-read_after-loop-loan-preserved known = elim known.if-is_read_after
                     (record {
                       value =
                           each_pushed (λ it. IsIn it (loans_of known.args.loans.now))
-                            known.loop-loan.kept _
+                            known.lop-loan.kept _
                             ((simp (way.kept-is, same_1) at
                                 (bridge.beside known.in-Some.field-0.now loan-holds)).0
                               ).value
                             (is_listed known.args.loans.now _ _ loan-test);
                       named =
-                          keeps_named known.loop-loan.kept _ _ _ loan-test
+                          keeps_named known.lop-loan.kept _ _ _ loan-test
                             ((simp (way.kept-is, same_1) at
                                 (bridge.beside known.in-Some.field-0.now loan-holds)).0
                               ).named;
@@ -284,15 +284,15 @@ shared-leaves-read_after-loop-loan-preserved known = elim known.if-is_read_after
                   refl)))
   | inr way ↦
       let loan-same : known.into_iter.result ≡ known.args.loans.now = grind_qf in
-      let loan-loop = known.loop-loan.invariant in
-      let loan-holds = loan-loop.holds in
-      let loan-fits = loops.counted_fits loan-loop loan-same in
-      let loan-steps : known.loop-loan.loan-iterator ≡ known.in-Some.field-0.now
+      let loan-lop = known.lop-loan.invariant in
+      let loan-holds = loan-lop.holds in
+      let loan-fits = lops.counted_fits loan-lop loan-same in
+      let loan-steps : known.lop-loan.loan-iterator ≡ known.in-Some.field-0.now
             ∷ known.borrow-next.new =
         rw known.in-Some.is at known.next.ensures.value.lower in
-      let loan-test = loops.counted_inside loan-loop loan-same loan-steps in
-      let loan-item = loops.counted_item loan-loop loan-same loan-steps known.in-Some.field-0.now in
-      loops.counted_step loan-loop loan-steps (
+      let loan-test = lops.counted_inside loan-lop loan-same loan-steps in
+      let loan-item = lops.counted_item loan-lop loan-same loan-steps known.in-Some.field-0.now in
+      lops.counted_step loan-lop loan-steps (
         bridge.but (way.kept-is 0) (
           simp way.kept-is
             ((simp way.kept-is at (bridge.beside (way.kept-is 0) loan-holds)).0, refl)))

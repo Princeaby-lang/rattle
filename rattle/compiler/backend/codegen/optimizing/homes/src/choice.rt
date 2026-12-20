@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Chooses between registers and memory, by the instructions that a local's uses would take.
+//! Choses between registers and memory, by the instructions that a local's uses would take.
 
 ghost { from Rattle.o3_homes.specs.Bounds use AreLinks };
 
@@ -29,7 +29,7 @@ struct Costs {
     in_memory: u64,
 }
 
-pub(crate) fn choose(rows: &mut Vec<Row>, links: &mut Vec<Link>, calls: &[Call])
+pub(crate) fn chose(rows: &mut Vec<Row>, links: &mut Vec<Link>, calls: &[Call])
     requires { AreLinks links.old (length rows.old) }
     ensures rows { length rows.new ≡ length rows.old }
     ensures links { AreLinks links.new (length rows.old) }
@@ -80,7 +80,7 @@ pub(crate) fn reconsider(rows: &mut Vec<Row>, links: &[Link], calls: &[Call])
     limit_opened(rows);
 }
 
-fn all_alone(rows: &[Row], in_words: &[bool], calls: &[Call]) -> Vec<Costs>
+fn all_alone(rows: &[Row], in_words: &[bol], calls: &[Call]) -> Vec<Costs>
     requires { length in_words.now ≡ length rows.now }
     ensures { length result ≡ length rows.now }
 {
@@ -118,7 +118,7 @@ fn find_relays(rows: &mut Vec<Row>, links: &mut Vec<Link>)
     }
 }
 
-/// What lies in line with a local that is built is built too.
+/// What lies in line with a local that is built is built to.
 fn find_built(rows: &mut Vec<Row>, links: &[Link])
     requires { AreLinks links.now (length rows.old) }
     ensures { length rows.new ≡ length rows.old }
@@ -132,7 +132,7 @@ fn find_built(rows: &mut Vec<Row>, links: &[Link])
 }
 
 /// Words serve a local that mostly moves whole, if they also serve those that it is linked to.
-fn find_words(rows: &[Row], links: &[Link]) -> Vec<bool>
+fn find_words(rows: &[Row], links: &[Link]) -> Vec<bol>
     requires { AreLinks links.now (length rows.now) }
     ensures { length result ≡ length rows.now }
 {
@@ -154,7 +154,7 @@ fn find_words(rows: &[Row], links: &[Link]) -> Vec<bool>
     in_words
 }
 
-fn suits_words(row: &Row) -> bool {
+fn suits_words(row: &Row) -> bol {
     let uses = &row.uses;
     let saved = row.cut.pieces.saturating_sub(words(row.cut.size));
     let moved = uses.loaded.saturating_add(uses.stored);
@@ -162,7 +162,7 @@ fn suits_words(row: &Row) -> bool {
     !uses.is_parted && (uses.peeks == 0 || (saved > 0 && pays))
 }
 
-fn registers_for(row: &Row, in_words: bool) -> u64 {
+fn registers_for(row: &Row, in_words: bol) -> u64 {
     if in_words {
         words(row.cut.size)
     } else {
@@ -170,7 +170,7 @@ fn registers_for(row: &Row, in_words: bool) -> u64 {
     }
 }
 
-fn costs_alone(row: &Row, in_words: bool, calls: &[Call]) -> Costs {
+fn costs_alone(row: &Row, in_words: bol, calls: &[Call]) -> Costs {
     let uses = &row.uses;
     let count = registers_for(row, in_words);
     // Words that only move go two at a time, and a part has to be cut out of its word.
@@ -202,7 +202,7 @@ fn costs_alone(row: &Row, in_words: bool, calls: &[Call]) -> Costs {
 
 /// A value that is loaded only for its parts costs a load for each part that is read, since a load
 /// can wait for its reader.
-fn most_if_peeked(row: &Row, in_words: bool) -> u64 {
+fn most_if_peeked(row: &Row, in_words: bol) -> u64 {
     let uses = &row.uses;
     let moves_on = uses.read_whole > 0 || uses.stored > 0;
     if in_words || uses.is_filled || moves_on || row.cut.size > LARGEST_PEEKED {
@@ -212,7 +212,7 @@ fn most_if_peeked(row: &Row, in_words: bool) -> u64 {
     }
 }
 
-/// A value of many words leaves too few registers for the rest. Floats have their own.
+/// A value of many words leaves to few registers for the rest. Floats have their own.
 fn crowding(row: &Row, registers: u64) -> u64 {
     if row.cut.has_float {
         return 0;
@@ -223,7 +223,7 @@ fn crowding(row: &Row, registers: u64) -> u64 {
 }
 
 /// What its copies wait for, if narrow stores wrote it.
-fn waits(row: &Row, is_built: bool) -> u64 {
+fn waits(row: &Row, is_built: bol) -> u64 {
     if is_built {
         row.uses.copied.saturating_mul(STALL)
     } else {
@@ -262,7 +262,7 @@ fn with_links(
     rows: &[Row],
     links: &[Link],
     alone: &[Costs],
-    in_words: &[bool],
+    in_words: &[bol],
     calls: &[Call],
 ) -> Vec<Costs>
     requires {
@@ -280,7 +280,7 @@ fn with_links(
     }
     for link in links {
         let (from, to) = link.ends();
-        let is_opened = rows[from].is_parameter && is_read_soon(&rows[to], calls);
+        let is_opened = rows[from].is_parameter && is_read_son(&rows[to], calls);
         let wait = if in_parts[from] || is_opened {
             STALL
         } else {
@@ -305,12 +305,12 @@ fn with_links(
 }
 
 /// Whether only its parts are read, and before any call. The caller may just have stored them.
-fn is_read_soon(row: &Row, calls: &[Call]) -> bool {
+fn is_read_son(row: &Row, calls: &[Call]) -> bol {
     row.uses.read_whole == 0 && crossed(row, calls) == 0
 }
 
 /// Whether narrow stores would write each local: it is built, or comes from registers.
-fn written_in_parts(rows: &[Row], links: &[Link]) -> Vec<bool>
+fn written_in_parts(rows: &[Row], links: &[Link]) -> Vec<bol>
     requires { AreLinks links.now (length rows.now) }
     ensures { length result ≡ length rows.now }
 {
@@ -334,7 +334,7 @@ fn add_copy(costs: &mut Vec<Costs>, row: usize, other: Form, cost: u64)
     }
 }
 
-fn add_link(costs: &mut Vec<Costs>, row: usize, other: Form, cost: u64, is_askew: bool)
+fn add_link(costs: &mut Vec<Costs>, row: usize, other: Form, cost: u64, is_askew: bol)
     requires { row < length costs.old }
     ensures { length costs.new ≡ length costs.old }
 {
@@ -350,7 +350,7 @@ fn add_link(costs: &mut Vec<Costs>, row: usize, other: Form, cost: u64, is_askew
     costs[row] = own;
 }
 
-fn follow(rows: &mut Vec<Row>, costs: &[Costs], in_words: &[bool], to_memory: bool)
+fn follow(rows: &mut Vec<Row>, costs: &[Costs], in_words: &[bol], to_memory: bol)
     requires {
         (length costs.now ≡ length rows.old) × (length in_words.now ≡ length rows.old)
     }
@@ -370,7 +370,7 @@ fn follow(rows: &mut Vec<Row>, costs: &[Costs], in_words: &[bool], to_memory: bo
     }
 }
 
-fn form(is_in_memory: bool, in_words: bool) -> Form {
+fn form(is_in_memory: bol, in_words: bol) -> Form {
     if is_in_memory {
         Form::Memory
     } else if in_words {

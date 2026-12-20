@@ -2,10 +2,10 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Reachable
+public import X86.Profs.Reachable
 public import X86.Theory.Theorems
-public import X86.Proofs.Bare
-public import X86.Proofs.Bytes
+public import X86.Profs.Bare
+public import X86.Profs.Bytes
 
 /-! `SubsetMonotone`. A machine with more instructions takes the same steps until the smaller one is
 stuck. -/
@@ -44,7 +44,7 @@ theorem Sem.Below.bind {x y : Sem α} {f g : α → Sem β} (h : x.Below y)
     (next : ∀ a, (f a).Below (g a)) : (x >>= f).Below (y >>= g) :=
   fun c r => (h c r).bind fun z => next z.1 c z.2
 
-theorem within_below {a b : Bool} (h : a = true → b = true) (m : Sem α) :
+theorem within_below {a b : Bol} (h : a = true → b = true) (m : Sem α) :
     (within a m).Below (within b m) := by
   cases a with
   | false => exact fun _ _ => .stuck ..
@@ -54,11 +54,11 @@ theorem when_below {x y : Sem Unit} (h : x.Below y) : ∀ b, (when b x).Below (w
   | false => .refl _
   | true => h
 
-theorem fetch_below {small large : List Byte → Option Instr → Bool}
+theorem fetch_below {small large : List Byte → Option Instr → Bol}
     (sub : ∀ bytes i, small bytes i = true → large bytes i = true) (seen held p) :
     (fetch small seen held p).Below (fetch large seen held p) := by
   induction p generalizing seen held with
-  | ret | invalid | tooLong => exact within_below (sub _ _) _
+  | ret | invalid | toLong => exact within_below (sub _ _) _
   | unmodelled => exact .refl _
   | mayReject _ _ ih =>
     exact .bind (.bind (.refl _) fun _ => when_below (within_below (sub _ _) _) _) fun _ => ih _ _
@@ -144,7 +144,7 @@ theorem Status.Below.asking {s u} (h : Below s u) (a : u.asking = false) : s.ask
   | running b => cases b <;> first | rfl | cases a
 
 namespace Processor
-variable {small large : Isa} {p : Profile} {cpu : CpuModel} {ram : PAddr → Bool}
+variable {small large : Isa} {p : Profile} {cpu : CpuModel} {ram : PAddr → Bol}
     {c c' d : Processor}
 
 def Below (d c : Processor) : Prop := ∃ s, d = { c with status := s } ∧ s.Below c.status
@@ -270,8 +270,8 @@ theorem Serve.cores {i e} (h : Serve cfg M s i e s') (x) :
   | platform h => exact .platform h
   | receive _ _ h x => exact .receive _ _ h x
 
-theorem ShootdownOrdered.cores {i x y} (h : ShootdownOrdered cfg M s y i) :
-    ShootdownOrdered cfg M { s with processors := x } y i := by
+theorem ShotdownOrdered.cores {i x y} (h : ShotdownOrdered cfg M s y i) :
+    ShotdownOrdered cfg M { s with processors := x } y i := by
   cases h with
   | drained a => exact .drained a
   | skipped a => exact .skipped a
@@ -296,20 +296,20 @@ theorem Step.below {l} (isas : small.Below large) (h : Step large cfg M s l s')
   | deviceInterrupt => exact ⟨_, .deviceInterrupt, x, rfl, b⟩
   | tick => exact ⟨_, .tick, x, rfl, b⟩
   | timer => exact ⟨_, .timer, pulse _ _⟩
-  | @shootdown before after y _ sent retired issuer target code =>
+  | @shotdown before after y _ sent retired issuer target code =>
     have ⟨u, eq, h⟩ := b y.target
     refine
-      ⟨_, .shootdown before after sent (eq ▸ h.asking retired) issuer.cores target.cores code, ?_⟩
-    simp only [Machine.shootdown, eq]
+      ⟨_, .shotdown before after sent (eq ▸ h.asking retired) issuer.cores target.cores code, ?_⟩
+    simp only [Machine.shotdown, eq]
     exact ⟨_, rfl, b.set (by exact ⟨u, rfl, h⟩) _⟩
-  | @skipShootdown before after y sent allowed bystander issuer =>
+  | @skipShotdown before after y sent allowed bystander issuer =>
     have ⟨_, eq, _⟩ := b y.target
-    exact ⟨_, .skipShootdown before after sent (eq ▸ allowed) (eq ▸ bystander) issuer.cores,
+    exact ⟨_, .skipShotdown before after sent (eq ▸ allowed) (eq ▸ bystander) issuer.cores,
       x, rfl, b⟩
-  | @splitShootdown before after y sent allowed first issuer =>
+  | @splitShotdown before after y sent allowed first issuer =>
     have ⟨u, eq, h⟩ := b y.target
-    refine ⟨_, .splitShootdown before after sent allowed first issuer.cores, ?_⟩
-    simp only [Machine.splitShootdown, eq]
+    refine ⟨_, .splitShotdown before after sent allowed first issuer.cores, ?_⟩
+    simp only [Machine.splitShotdown, eq]
     exact ⟨_, rfl, b.set (by exact ⟨u, rfl, h⟩) _⟩
 
 end Machine
@@ -343,7 +343,7 @@ theorem Processor.EqUpToRest.awaits {c d : Processor} (h : d.EqUpToRest c) : d.r
   | same => exact ⟨rfl, rfl, rfl⟩
   | running busy => simp [Processor.wakeDue, Status.isWaiting, busy]
 
-variable {n : Nat} {small large : Isa} {cfg : Config n} {interrupts : ApicMessage → Bool}
+variable {n : Nat} {small large : Isa} {cfg : Config n} {interrupts : ApicMessage → Bol}
 
 /-- The smaller machine, in state `d`, keeps up with the larger one in state `s`. -/
 def Follows (S : Lts (Label n) (X86Machine n)) (d s : X86Machine n) : Prop :=
@@ -381,8 +381,8 @@ theorem Isa.Below.follow (isas : small.Below large)
   let At t := { d // Follows ((machine small cfg).closed interrupts) d (r.state t) }
   have next t (d : At t) := d.2.step isas (r.step t)
   let state : ∀ t, At t := Nat.rec ⟨_, ⟨_, rfl, fun _ => .refl _⟩, safe⟩
-    fun t d => ⟨_, (next t d).choose_spec.2⟩
-  exact ⟨⟨fun t => (state t).1, r.label, fun t => (next t (state t)).choose_spec.1⟩, rfl, rfl,
+    fun t d => ⟨_, (next t d).chose_spec.2⟩
+  exact ⟨⟨fun t => (state t).1, r.label, fun t => (next t (state t)).chose_spec.1⟩, rfl, rfl,
     fun t => (state t).2.1.alike (state t).2.2.live, (·.follow rfl fun t => (state t).2)⟩
 
 theorem subsetMonotone : Theorems.SubsetMonotone :=

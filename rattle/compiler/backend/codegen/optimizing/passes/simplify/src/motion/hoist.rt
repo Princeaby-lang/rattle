@@ -1,20 +1,20 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Loop-invariant code motion: moves total instructions to the preheader of the loop.
+//! Lop-invariant code motion: moves total instructions to the preheader of the lop.
 
 ghost { from Rattle.mid.specs.Grown use Sized };
 ghost { from Rattle.mid.specs.Shape use Below as Below_ };
 ghost { from Rattle.mid.specs.TheConstants use BLOCKS, INSTS, REGS };
 ghost { from Rattle.mid.types use Func };
 ghost { from Rattle.mid_flow.specs.Tree use InOrder };
-ghost { from Rattle.mid_func.specs.Filled use Room as Room_, ids_of };
+ghost { from Rattle.mid_func.specs.Filled use Rom as Rom_, ids_of };
 ghost { from Rattle.simplify.specs.Flattening use writes_phi };
 ghost {
   from Rattle.simplify.specs.Checks.Hoisting use
     ByNumber, Fit, Homes, LastIn, Links, Philess, SameHomes, Total
 };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.View use Analyzed };
 ghost { from RattleLemmas.Tests use Passes as T };
 
@@ -29,7 +29,7 @@ use mid::{
     Addr, BLOCKS, Base, BinOp, Cond, DivOp, Func, INSTS, Index, Inst, Operand, REGS, Reg, Term,
     Test, ThreeOp, UnOp,
 };
-use mid_flow::loops::Within;
+use mid_flow::lops::Within;
 use mid_func::build;
 use mid_func::regs::{Regs, reads};
 use support::{run, word};
@@ -43,15 +43,15 @@ pub struct Tables {
     pub first: [Link; BLOCKS],
     pub last: [Link; BLOCKS],
     pub next: [Link; INSTS],
-    pub moved: [bool; INSTS],
+    pub moved: [bol; INSTS],
     pub regs: Regs,
-    /// The loop with this head holds a call.
-    pub calls: [bool; BLOCKS],
+    /// The lop with this head holds a call.
+    pub calls: [bol; BLOCKS],
     /// The first and the last row in the dominator tree's preorder from which a jump or a branch
     /// goes back to this head.
     pub first_latch: [u32; BLOCKS],
     pub last_latch: [u32; BLOCKS],
-    /// How many blocks lie in the loop with this head.
+    /// How many blocks lie in the lop with this head.
     pub sizes: [u16; BLOCKS],
     /// How many rows the block has, with those that move to it.
     pub rows: [u32; BLOCKS],
@@ -62,9 +62,9 @@ pub struct Tables {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Part {
     None,
-    /// A loop writes it, and it is no part.
-    InLoop,
-    /// It divides what no loop writes.
+    /// A lop writes it, and it is no part.
+    InLop,
+    /// It divides what no lop writes.
     Divisor,
     /// The divisor's reciprocal, or what is computed from it.
     Product,
@@ -103,7 +103,7 @@ impl Tables {
 }
 
 /// Whether the division is unsigned and by a number other than 0.
-pub fn divides_by_number(op: DivOp, s: Size, by: Operand) -> bool
+pub fn divides_by_number(op: DivOp, s: Size, by: Operand) -> bol
     ensures { T result → ByNumber op s by }
 {
     let Operand::Imm { bits } = by else {
@@ -117,7 +117,7 @@ pub fn divides_by_number(op: DivOp, s: Size, by: Operand) -> bool
 
 /// Whether the instruction is never stuck. A narrowing `Sext` is stuck, and so are single-precision
 /// arithmetic on a register with high bits set, a division by 0 and one whose quotient overflows.
-pub fn is_total(inst: &Inst) -> bool
+pub fn is_total(inst: &Inst) -> bol
     ensures { T result → Total inst.now }
 {
     match *inst {
@@ -154,7 +154,7 @@ pub fn is_total(inst: &Inst) -> bool
 
 /// Whether the line may run where a test would have passed it by. A test keeps a prefetch from
 /// pages that are not mapped, where it is slow.
-pub fn may_run_early(inst: &Inst) -> bool
+pub fn may_run_early(inst: &Inst) -> bol
     ensures { T result → Total inst.now }
 {
     match *inst {
@@ -166,18 +166,18 @@ pub fn may_run_early(inst: &Inst) -> bool
     }
 }
 
-/// A loop of fewer blocks is likely to read what is hoisted out of it often enough.
+/// A lop of fewer blocks is likely to read what is hoisted out of it often enough.
 const MIN_LONG_LOOP: u16 = 40;
 
-/// What is hoisted lives through each block of the loop. This bounds values times blocks.
+/// What is hoisted lives through each block of the lop. This bounds values times blocks.
 const MAX_CROSSINGS: u64 = 1 << 20;
 
-/// How many loops round a block count it.
+/// How many lops round a block count it.
 const MAX_NESTING: u32 = 64;
 
 /// Writes the result to `spare`, and returns true, if some line moves.
-pub fn hoist(f: &Func, spare: &mut Func, analyses: &Analyses, roles: &Roles, t: &mut Tables) -> bool
-    requires { Good f.now × Sized spare.old × Analyzed analyses.now f.now }
+pub fn hoist(f: &Func, spare: &mut Func, analyses: &Analyses, roles: &Roles, t: &mut Tables) -> bol
+    requires { God f.now × Sized spare.old × Analyzed analyses.now f.now }
     ensures { Sized spare.new }
 {
     note_calls(f, analyses, t);
@@ -203,7 +203,7 @@ pub fn hoist(f: &Func, spare: &mut Func, analyses: &Analyses, roles: &Roles, t: 
     true
 }
 
-pub fn has_call(f: &Func, insts: Run) -> bool
+pub fn has_call(f: &Func, insts: Run) -> bol
     requires { insts.first + insts.len ≤ INSTS }
 {
     for row in insts.first..insts.first + insts.len {
@@ -214,14 +214,14 @@ pub fn has_call(f: &Func, insts: Run) -> bool
     false
 }
 
-/// Marks the loops round the block, up to the first that is marked.
-fn mark_loops(analyses: &Analyses, t: &mut Tables, b: Label) {
+/// Marks the lops round the block, up to the first that is marked.
+fn mark_lops(analyses: &Analyses, t: &mut Tables, b: Label) {
     let mut at = b;
     for counter in 0..BLOCKS {
         let label = Label {
             id: at.id % BLOCKS as u32,
         };
-        let Within::Loop { head } = analyses.loops.innermost(label) else {
+        let Within::Lop { head } = analyses.lops.innermost(label) else {
             return;
         };
         let row = head.id as usize % BLOCKS;
@@ -234,7 +234,7 @@ fn mark_loops(analyses: &Analyses, t: &mut Tables, b: Label) {
 }
 
 fn note_calls(f: &Func, analyses: &Analyses, t: &mut Tables)
-    requires { Good f.now }
+    requires { God f.now }
 {
     for b in 0..f.nblocks {
         t.calls[b] = false;
@@ -242,7 +242,7 @@ fn note_calls(f: &Func, analyses: &Analyses, t: &mut Tables)
     for b in 0..f.nblocks {
         let insts = f.blocks[b].insts;
         if run::within(insts, INSTS) && has_call(f, insts) {
-            mark_loops(analyses, t, Label { id: b as u32 });
+            mark_lops(analyses, t, Label { id: b as u32 });
         }
     }
 }
@@ -250,14 +250,14 @@ fn note_calls(f: &Func, analyses: &Analyses, t: &mut Tables)
 fn note_edge(analyses: &Analyses, t: &mut Tables, from: Label, head: Label) {
     let (to, row) = (head.id as usize % BLOCKS, from.id as usize % BLOCKS);
     let rank = &analyses.graph.rank;
-    if analyses.loops.is_head[to] && rank[to] <= rank[row] {
+    if analyses.lops.is_head[to] && rank[to] <= rank[row] {
         t.first_latch[to] = t.first_latch[to].min(analyses.dom.first[row]);
         t.last_latch[to] = t.last_latch[to].max(analyses.dom.first[row]);
     }
 }
 
 /// Whether some way back to the head misses the block.
-fn is_passed_by(analyses: &Analyses, t: &Tables, head: usize, b: Label) -> bool
+fn is_passed_by(analyses: &Analyses, t: &Tables, head: usize, b: Label) -> bol
     requires { head < BLOCKS }
 {
     let row = b.id as usize % BLOCKS;
@@ -266,13 +266,13 @@ fn is_passed_by(analyses: &Analyses, t: &Tables, head: usize, b: Label) -> bool
         || t.last_latch[head] >= first.saturating_add(analyses.dom.size[row])
 }
 
-fn count_in_loops(analyses: &Analyses, t: &mut Tables, b: Label) {
+fn count_in_lops(analyses: &Analyses, t: &mut Tables, b: Label) {
     let mut at = b;
     for counter in 0..MAX_NESTING {
         let label = Label {
             id: at.id % BLOCKS as u32,
         };
-        let Within::Loop { head } = analyses.loops.innermost(label) else {
+        let Within::Lop { head } = analyses.lops.innermost(label) else {
             return;
         };
         let row = head.id as usize % BLOCKS;
@@ -285,7 +285,7 @@ fn count_in_loops(analyses: &Analyses, t: &mut Tables, b: Label) {
 }
 
 fn note_latches(f: &Func, analyses: &Analyses, t: &mut Tables)
-    requires { Good f.now × Analyzed analyses.now f.now }
+    requires { God f.now × Analyzed analyses.now f.now }
 {
     for b in 0..f.nblocks {
         t.first_latch[b] = u32::MAX;
@@ -295,7 +295,7 @@ fn note_latches(f: &Func, analyses: &Analyses, t: &mut Tables)
     }
     for i in 0..analyses.graph.norder {
         let from = analyses.graph.order[i % BLOCKS];
-        count_in_loops(analyses, t, from);
+        count_in_lops(analyses, t, from);
         match f.blocks[from.id as usize % BLOCKS].term {
             Term::Jump { to } => note_edge(analyses, t, from, to),
             Term::Branch { yes, no, .. } => {
@@ -307,17 +307,17 @@ fn note_latches(f: &Func, analyses: &Analyses, t: &mut Tables)
     }
 }
 
-/// Where a line stays in a loop that calls, since few registers last over a call.
+/// Where a line stays in a lop that calls, since few registers last over a call.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Stays {
     /// A division that stays becomes several blocks, so its parts leave however many have left.
     Never,
     Nowhere,
-    /// A word of a vector register or a field's address would be made and spilled before the loop
+    /// A word of a vector register or a field's address would be made and spilled before the lop
     /// whether or not a turn reads it.
     InArms,
-    /// A word of a vector register also stays before the inner loop that reads it.
-    BeforeLoops,
+    /// A word of a vector register also stays before the inner lop that reads it.
+    BeforeLops,
     /// The address of a local or a static costs no more than a reload.
     Anywhere,
 }
@@ -330,7 +330,7 @@ fn stays_where(f: &Func, t: &Tables, inst: &Inst, dst: Reg) -> Stays {
         return Stays::Anywhere;
     }
     if f.classes[dst.id as usize % REGS] != Class::Int {
-        return Stays::BeforeLoops;
+        return Stays::BeforeLops;
     }
     if is_offset(inst) {
         return Stays::InArms;
@@ -338,16 +338,16 @@ fn stays_where(f: &Func, t: &Tables, inst: &Inst, dst: Reg) -> Stays {
     Stays::Nowhere
 }
 
-/// Whether the block jumps into a loop other than the one at `head`.
-fn opens_loop(f: &Func, analyses: &Analyses, head: Label, b: Label) -> bool {
+/// Whether the block jumps into a lop other than the one at `head`.
+fn opens_lop(f: &Func, analyses: &Analyses, head: Label, b: Label) -> bol {
     match f.blocks[b.id as usize % BLOCKS].term {
-        Term::Jump { to } => to.id != head.id && analyses.loops.is_head[to.id as usize % BLOCKS],
+        Term::Jump { to } => to.id != head.id && analyses.lops.is_head[to.id as usize % BLOCKS],
         _ => false,
     }
 }
 
-/// Whether the line of block `b`, whose innermost loop has this head, stays in that loop.
-fn is_kept(f: &Func, analyses: &Analyses, t: &Tables, stays: Stays, head: Label, b: Label) -> bool {
+/// Whether the line of block `b`, whose innermost lop has this head, stays in that lop.
+fn is_kept(f: &Func, analyses: &Analyses, t: &Tables, stays: Stays, head: Label, b: Label) -> bol {
     let row = head.id as usize % BLOCKS;
     let rows_above = t.rows[analyses.dom.idom[row].id as usize % BLOCKS];
     if rows_above as u64 * t.sizes[row] as u64 > MAX_CROSSINGS && stays != Stays::Never {
@@ -358,12 +358,12 @@ fn is_kept(f: &Func, analyses: &Analyses, t: &Tables, stays: Stays, head: Label,
     match stays {
         Stays::Never | Stays::Nowhere => false,
         Stays::InArms => is_aside && is_long,
-        Stays::BeforeLoops => is_aside && (is_long || opens_loop(f, analyses, head, b)),
+        Stays::BeforeLops => is_aside && (is_long || opens_lop(f, analyses, head, b)),
         Stays::Anywhere => t.calls[row],
     }
 }
 
-fn is_offset(inst: &Inst) -> bool {
+fn is_offset(inst: &Inst) -> bol {
     match *inst {
         Inst::Lea { addr, .. } => matches!(addr.index, Index::None),
         Inst::Bin { op, s, rhs, .. } => {
@@ -373,7 +373,7 @@ fn is_offset(inst: &Inst) -> bool {
     }
 }
 
-fn is_address(inst: &Inst) -> bool {
+fn is_address(inst: &Inst) -> bol {
     match *inst {
         Inst::Lea {
             addr: Addr {
@@ -388,11 +388,11 @@ fn is_address(inst: &Inst) -> bool {
     }
 }
 
-fn is_part(t: &Tables, a: Operand, part: Part) -> bool {
+fn is_part(t: &Tables, a: Operand, part: Part) -> bol {
     matches!(a, Operand::Reg { reg } if t.parts[reg.id as usize % REGS] == part)
 }
 
-fn is_product(t: &Tables, a: Operand) -> bool {
+fn is_product(t: &Tables, a: Operand) -> bol {
     is_part(t, a, Part::Product)
 }
 
@@ -401,20 +401,20 @@ fn note_written(f: &Func, t: &mut Tables, insts: Run)
 {
     for row in insts.first..insts.first + insts.len {
         if let Written::One { dst } = edit::written_by(&f.insts[row as usize]) {
-            t.parts[dst.id as usize % REGS] = Part::InLoop;
+            t.parts[dst.id as usize % REGS] = Part::InLop;
         }
     }
 }
 
 fn note_divisions(f: &Func, analyses: &Analyses, t: &mut Tables)
-    requires { Good f.now }
+    requires { God f.now }
 {
     for r in 0..f.nregs {
         t.parts[r] = Part::None;
     }
     for b in 0..f.nblocks {
         let insts = f.blocks[b].insts;
-        if analyses.loops.depth[b] > 0 && run::within(insts, INSTS) {
+        if analyses.lops.depth[b] > 0 && run::within(insts, INSTS) {
             note_written(f, t, insts);
         }
     }
@@ -424,7 +424,7 @@ fn note_divisions(f: &Func, analyses: &Analyses, t: &mut Tables)
                 lhs,
                 rhs: Operand::Reg { reg },
                 ..
-            } if !is_part(t, lhs, Part::InLoop) => (reg, Part::Divisor),
+            } if !is_part(t, lhs, Part::InLop) => (reg, Part::Divisor),
             Inst::Un {
                 op: UnOp::Reciprocal,
                 dst,
@@ -449,8 +449,8 @@ fn note_divisions(f: &Func, analyses: &Analyses, t: &mut Tables)
 }
 
 fn reset(f: &Func, t: &mut Tables)
-    requires { Good f.now }
-    ensures { Homes f.now t.new (λ b. b ≡ 0) × Room_ t.new.regs × Links f.now t.new }
+    requires { God f.now }
+    ensures { Homes f.now t.new (λ b. b ≡ 0) × Rom_ t.new.regs × Links f.now t.new }
 {
     for r in 0..f.nregs {
         t.home[r] = Label { id: 0 };
@@ -466,15 +466,15 @@ fn reset(f: &Func, t: &mut Tables)
     t.regs = Regs::new();
 }
 
-/// Whether the loop has a preheader, and all of `t.regs` are written outside the loop.
-fn may_leave(f: &Func, analyses: &Analyses, t: &Tables, head: Label) -> bool
+/// Whether the lop has a preheader, and all of `t.regs` are written outside the lop.
+fn may_leave(f: &Func, analyses: &Analyses, t: &Tables, head: Label) -> bol
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × InOrder analyses.now.graph head.id
         × ¬ (head.id ≡ 0)
         × Homes f.now t.now (InOrder analyses.now.graph)
-        × Room_ t.now.regs
+        × Rom_ t.now.regs
         × Below_ f.now.nregs (ids_of t.now.regs)
     }
 {
@@ -484,7 +484,7 @@ fn may_leave(f: &Func, analyses: &Analyses, t: &Tables, head: Label) -> bool
     }
     for k in 0..t.regs.len {
         if analyses
-            .loops
+            .lops
             .contains(&analyses.graph, head, t.home[t.regs.regs[k].id as usize])
         {
             return false;
@@ -493,8 +493,8 @@ fn may_leave(f: &Func, analyses: &Analyses, t: &Tables, head: Label) -> bool
     true
 }
 
-fn reads_phi(roles: &Roles, t: &Tables) -> bool
-    requires { Room_ t.now.regs × Below_ REGS (ids_of t.now.regs) }
+fn reads_phi(roles: &Roles, t: &Tables) -> bol
+    requires { Rom_ t.now.regs × Below_ REGS (ids_of t.now.regs) }
 {
     for k in 0..t.regs.len {
         if roles.is_phi(t.regs.regs[k]) {
@@ -508,18 +508,18 @@ fn reads_phi(roles: &Roles, t: &Tables) -> bool
 /// at the entry, whose `idom` is itself.
 fn highest(f: &Func, analyses: &Analyses, t: &Tables, b: Label, stays: Stays) -> Label
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × InOrder analyses.now.graph b.id
         × Homes f.now t.now (InOrder analyses.now.graph)
-        × Room_ t.now.regs
+        × Rom_ t.now.regs
         × Below_ f.now.nregs (ids_of t.now.regs)
     }
     ensures { InOrder analyses.now.graph result.id }
 {
     let mut at = b;
-    let mut within = analyses.loops.innermost(b);
-    while let Within::Loop { head } = within {
+    let mut within = analyses.lops.innermost(b);
+    while let Within::Lop { head } = within {
         if head.id == ENTRY.id
             || !may_leave(f, analyses, t, head)
             || is_kept(f, analyses, t, stays, head, at)
@@ -527,7 +527,7 @@ fn highest(f: &Func, analyses: &Analyses, t: &Tables, b: Label, stays: Stays) ->
             break;
         }
         at = analyses.dom.idom[head.id as usize];
-        within = analyses.loops.innermost(at);
+        within = analyses.lops.innermost(at);
     }
     at
 }
@@ -550,7 +550,7 @@ fn short_number(f: &Func, inst: Inst) -> Option<u64> {
 }
 
 /// Whether the line sets a short number, and a line that sets the same moves to the block.
-fn is_repeated(f: &Func, t: &Tables, to: Label, inst: &Inst) -> bool {
+fn is_repeated(f: &Func, t: &Tables, to: Label, inst: &Inst) -> bol {
     let Some(bits) = short_number(f, *inst) else {
         return false;
     };
@@ -569,14 +569,14 @@ fn is_repeated(f: &Func, t: &Tables, to: Label, inst: &Inst) -> bool {
 }
 
 /// As `highest`, but a short number leaves for a block once. A walk seldom follows the last
-/// hoisting to merge the copies, and each would hold a register through the loop.
+/// hoisting to merge the copies, and each would hold a register through the lop.
 fn target(f: &Func, analyses: &Analyses, t: &Tables, b: Label, stays: Stays, inst: &Inst) -> Label
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × InOrder analyses.now.graph b.id
         × Homes f.now t.now (InOrder analyses.now.graph)
-        × Room_ t.now.regs
+        × Rom_ t.now.regs
         × Below_ f.now.nregs (ids_of t.now.regs)
     }
     ensures { InOrder analyses.now.graph result.id }
@@ -589,7 +589,7 @@ fn target(f: &Func, analyses: &Analyses, t: &Tables, b: Label, stays: Stays, ins
 const MIN_CASES: u32 = 8;
 
 /// Whether the block is an arm of such a switch.
-fn is_one_of_many(f: &Func, analyses: &Analyses, b: Label) -> bool
+fn is_one_of_many(f: &Func, analyses: &Analyses, b: Label) -> bol
     requires { b.id < BLOCKS }
 {
     let above = analyses.dom.idom[b.id as usize % BLOCKS];
@@ -602,7 +602,7 @@ fn is_one_of_many(f: &Func, analyses: &Analyses, b: Label) -> bool
 /// Whether the block's test compares this flag of a sign with another register, as a test for
 /// overflow does, and that register stays. Selection makes one instruction of such a test where
 /// all its lines are in the block.
-fn tells_overflow(f: &Func, t: &Tables, b: Label, inst: &Inst, dst: Reg) -> bool {
+fn tells_overflow(f: &Func, t: &Tables, b: Label, inst: &Inst, dst: Reg) -> bol {
     let Inst::Set {
         test: Test::Int {
             cond: Cond::Slt,
@@ -632,15 +632,15 @@ fn tells_overflow(f: &Func, t: &Tables, b: Label, inst: &Inst, dst: Reg) -> bool
 
 fn place(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables, b: Label, row: u32)
     requires {
-        Good f.now
+        God f.now
         × Analyzed analyses.now f.now
         × InOrder analyses.now.graph b.id
         × Homes f.now t.old (InOrder analyses.now.graph)
-        × Room_ t.old.regs
+        × Rom_ t.old.regs
         × (row < f.now.ninsts)
         × Links f.now t.old
     }
-    ensures { Homes f.now t.new (InOrder analyses.now.graph) × Room_ t.new.regs × Links f.now t.new }
+    ensures { Homes f.now t.new (InOrder analyses.now.graph) × Rom_ t.new.regs × Links f.now t.new }
 {
     let inst = &f.insts[row as usize];
     match edit::written_by(inst) {
@@ -672,7 +672,7 @@ fn place(f: &Func, analyses: &Analyses, roles: &Roles, t: &mut Tables, b: Label,
     }
 }
 
-pub fn writes_phi(roles: &Roles, inst: &Inst) -> bool
+pub fn writes_phi(roles: &Roles, inst: &Inst) -> bol
     requires { Fit inst.now }
     ensures { Philess roles.now inst.now result × (result ≡ writes_phi roles.now inst.now) }
 {
@@ -684,7 +684,7 @@ pub fn writes_phi(roles: &Roles, inst: &Inst) -> bool
 
 /// Hoisted rows go before the writes of phi registers, which end the block.
 fn rebuild(f: &Func, out: &mut Func, roles: &Roles, t: &Tables, b: Label)
-    requires { Good f.now × Sized out.old × (b.id < f.now.nblocks) × Links f.now t.now }
+    requires { God f.now × Sized out.old × (b.id < f.now.nblocks) × Links f.now t.now }
     ensures { Sized out.new }
 {
     build::start(out, b);

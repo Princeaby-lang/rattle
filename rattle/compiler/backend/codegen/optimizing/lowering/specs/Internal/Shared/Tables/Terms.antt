@@ -41,7 +41,7 @@ from RattleLanguage.Types use Concrete
 from RattleLemmas.Memory use load_bytes
 from RattleMachine.Thread use Computation
 use RattleTables.Stored
-from std.Bool use Bool, true, ◌||◌
+from std.Bol use Bol, true, ◌||◌
 from std.List use map
 from std.Option use some
 from std.Path use ◌≡◌
@@ -87,7 +87,7 @@ mod _ (old new : Lowering) where
     pub is_named : result.is_named ≡ names_type old.generics.now term
     pub is_there : IsThere new.out result
 
-  pub record FindsRoot (place : Place) (result : Located) : Type 1 where
+  pub record FindsRot (place : Place) (result : Located) : Type 1 where
     pub value : FindsValue result.pointer result.term result
     pub is_term : place.ty ≡ Ty.Term result.term
     pub is_word : IsWordFor (operand_of place.pointer) result.pointer
@@ -95,7 +95,7 @@ mod _ (old new : Lowering) where
 -- ## Places
 
 mod _ (it : Run) (taken : Taken) (from to : Code) (place : Mir.Place) where
-  pub record Reaches (may_abort : Bool) (Located : Found → Stored.Tables → Facts) : Type 1 where
+  pub record Reaches (may_abort : Bol) (Located : Found → Stored.Tables → Facts) : Type 1 where
     pub aborts : (scope : Scope)
         → scope.depth ≤ taken.depth
         → may_abort || is_projected place ≡ true
@@ -107,14 +107,14 @@ mod _ (it : Run) (taken : Taken) (from to : Code) (place : Mir.Place) where
 
 mod _ (old new : Lowering) (place : Place) where
   pub record Locates (pointer table : Word) : Type 1 where
-    pub finds : Finds old new pointer λ it _ from to. (may_abort : Bool)
+    pub finds : Finds old new pointer λ it _ from to. (may_abort : Bol)
         → may_abort || is_projected (place_of place) ≡ true
         → place_is_closed it.plan.is_open (place_of place) ≡ true
         → Reaches it (taken_by old.out) from to (place_of place) may_abort λ found tables regs _.
           IsValueAt (cache_in it tables) regs pointer table found.0.address found.1
     pub is_there : is_earlier (count new.out) table ≡ true
 
-  pub record FindsAddress (is_accessed : Bool) (result : Addr) : Type 1 where
+  pub record FindsAddress (is_accessed : Bol) (result : Addr) : Type 1 where
     pub finds : Finds old new (Word.Imm 0) λ it _ from to.
         place_is_closed it.plan.is_open (place_of place) ≡ true
         → Reaches it

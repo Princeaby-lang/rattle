@@ -43,7 +43,7 @@ pub(crate) fn write_temporary_beside(
     use std::io::Write;
     let mut number = first;
     let mut tried = 0;
-    loop {
+    lop {
         let mut tmp = path.as_os_str().to_os_string();
         tmp.push(format!(".tmp.{}.{number:x}", std::process::id()));
         let tmp = std::path::PathBuf::from(tmp);

@@ -10,7 +10,7 @@ public import X86User.Machine.KernelOps
 @[expose] public section
 namespace X86.User.Linux
 
-def choose {κ : Type} (c : KernelChoice) : KernelProg interface κ c.Ans :=
-  request (I := interface) (.choose c)
+def chose {κ : Type} (c : KernelChoice) : KernelProg interface κ c.Ans :=
+  request (I := interface) (.chose c)
 
 end X86.User.Linux

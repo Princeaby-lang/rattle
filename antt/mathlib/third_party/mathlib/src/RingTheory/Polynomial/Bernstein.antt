@@ -5,7 +5,7 @@
 --
 -- # Bernstein polynomials
 --
--- The definition of the Bernstein polynomials (n choose ν) * X^ν * (1 - X)^(n - ν) over a
+-- The definition of the Bernstein polynomials (n chose ν) * X^ν * (1 - X)^(n - ν) over a
 -- commutative ring R, for natural numbers n and ν, and the fact that for `ν : Fin (n + 1)` these
 -- are linearly independent over `ℚ`.
 --
@@ -29,7 +29,7 @@ from mathlib.Algebra.Ring.Commute use neg-one-pow-mul-eq-zero_iff
 from mathlib.Algebra.Ring.Rat use Rat-char_zero, Rat-comm_ring
 from mathlib.Core.Grind.Ring.Basic use Grind-Semiring-nat_cast
 use mathlib.Data.Fin.Tuple.Basic.Fin
-from mathlib.Data.Nat.Choose.Sum use add-pow
+from mathlib.Data.Nat.Chose.Sum use add-pow
 use mathlib.Data.Set.Operations.Set
 from mathlib.Instances.Parts.Ring use
     algebras, basics, linear_maps, linear_ordered_monoids, monoid_algebras, naturals,
@@ -93,9 +93,9 @@ mod Nat where
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast_inj
   pub from mathlib.Data.Nat.Cast.Basic.Nat use cast-mul
   pub from mathlib.Data.Nat.Cast.Defs.Nat use cast-add, cast-one, cast-succ, cast-zero
-  pub from mathlib.Data.Nat.Choose.Basic.Nat use
-      add-one-mul-choose-eq, choose, choose-eq-zero_of_lt, choose-mul-succ-eq, choose-zero_right,
-      choose_self, choose_symm
+  pub from mathlib.Data.Nat.Chose.Basic.Nat use
+      add-one-mul-chose-eq, chose, chose-eq-zero_of_lt, chose-mul-succ-eq, chose-zero_right,
+      chose_self, chose_symm
   unfoldable pub from mathlib.Base.Nat.Nat use sub
   unfoldable pub from mathlib.Logic.Function.Iterate.Nat use iterate
 
@@ -118,16 +118,16 @@ mod Submodule where
   pub from mathlib.LinearAlgebra.Span.Defs.Submodule use span, span_induction
 
 mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
-  -- `bernstein_polynomial R n ν` is `ℕ↑ (Nat.choose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)`.
+  -- `bernstein_polynomial R n ν` is `ℕ↑ (Nat.chose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)`.
   --
   -- Although the coefficients are integers, it is convenient to work over an arbitrary commutative
   -- ring.
   unfoldable pub bernstein_polynomial : (n ν : ℕ) → R [X]
-  bernstein_polynomial n ν = ℕ↑ (Nat.choose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)
+  bernstein_polynomial n ν = ℕ↑ (Nat.chose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)
 
   pub bernstein_polynomial-eq-zero_of_lt : {n ν : ℕ} (h : n < ν) → bernstein_polynomial n ν ≡ 𝟘
   unfolding bernstein_polynomial
-  bernstein_polynomial-eq-zero_of_lt h = rw (Nat.choose-eq-zero_of_lt h,
+  bernstein_polynomial-eq-zero_of_lt h = rw (Nat.chose-eq-zero_of_lt h,
       Nat.cast-zero {R = mathlib.Algebra.MonoidAlgebra.Defs.AddMonoidAlgebra R ℕ}, zero-mul,
       zero-mul)
 
@@ -139,9 +139,9 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
       simp (Polynomial.mul-comp {R = R}, Polynomial.pow-comp {R = R},
           Polynomial.nat_cast-comp {R = R}, Polynomial.X-comp {R = R}, Polynomial.sub-comp {R = R},
           Polynomial.one-comp {R = R}, sub-sub_cancel {G = R [X]} 𝟙 𝐗,
-          mul_right_comm (ℕ↑ {R = R [X]} (Nat.choose n ν)) ((𝟙 - 𝐗) ^ ν) (𝐗 ^ (n - ν)),
-          Nat.choose_symm h)
-        (ap (λ k. ℕ↑ {R = R [X]} (Nat.choose n ν) * 𝐗 ^ (n - ν) * (𝟙 - 𝐗) ^ k) (sym e))
+          mul_right_comm (ℕ↑ {R = R [X]} (Nat.chose n ν)) ((𝟙 - 𝐗) ^ ν) (𝐗 ^ (n - ν)),
+          Nat.chose_symm h)
+        (ap (λ k. ℕ↑ {R = R [X]} (Nat.chose n ν) * 𝐗 ^ (n - ν) * (𝟙 - 𝐗) ^ k) (sym e))
 
   pub bernstein_polynomial-flip' : (n ν : ℕ) (h : ν ≤ n)
       → bernstein_polynomial n ν ≡ Polynomial.comp (bernstein_polynomial n (n - ν)) (𝟙 - 𝐗)
@@ -159,14 +159,14 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
           sub-zero {G = R} 𝟙, one-pow {M = R} (n - ν), mul-one {M = R})
         (by_em (ν ≡ 0)
           (λ h.
-            rw (ite-eq_left (enc h), h, Nat.choose-zero_right n, Nat.cast-one {R = R},
+            rw (ite-eq_left (enc h), h, Nat.chose-zero_right n, Nat.cast-one {R = R},
                 pow-zero {M = R} 𝟘, mul-one {M = R} 𝟙)
               refl)
           λ h.
             rw (ite-eq_right {c = ν ≡ᵖ 0} λ q. h (dec q), zero-pow {M₀ = R} h, mul-zero {M₀ = R})
               refl)
     where
-      e : bernstein_polynomial n ν ≡ ℕ↑ (Nat.choose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)
+      e : bernstein_polynomial n ν ≡ ℕ↑ (Nat.chose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν)
       e = unfold Up.Bernstein.bernstein_polynomial in refl
 
   pub bernstein_polynomial-eval_at_1 :
@@ -176,14 +176,14 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
       e
       ∙ by_em (ν ≡ n)
           (λ h.
-            rw (ite-eq_left (enc h), h, Nat.choose_self n, z, pow-zero {M = R} 𝟘,
+            rw (ite-eq_left (enc h), h, Nat.chose_self n, z, pow-zero {M = R} 𝟘,
                 Nat.cast-one {R = R}, mul-one {M = R} 𝟙)
               refl)
           λ h. rw (ite-eq_right {c = ν ≡ᵖ n} λ q. h (dec q)) (
             by_em (ν < n)
               (λ lt. rw (zero-pow {M₀ = R} (Nat.sub-ne-zero_of_lt lt), mul-zero {M₀ = R}) refl)
               λ nl.
-                rw (Nat.choose-eq-zero_of_lt (omega (nat_arith, h, nl)), Nat.cast-zero {R = R},
+                rw (Nat.chose-eq-zero_of_lt (omega (nat_arith, h, nl)), Nat.cast-zero {R = R},
                     zero-mul {M₀ = R})
                   refl)
     where
@@ -194,8 +194,8 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
           ∙ sub_self 𝟙
 
       e :
-          Polynomial.eval {R = R} 𝟙 (ℕ↑ (Nat.choose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν))
-          ≡ ℕ↑ (Nat.choose n ν) * 𝟘 ^ (n - ν)
+          Polynomial.eval {R = R} 𝟙 (ℕ↑ (Nat.chose n ν) * 𝐗 ^ ν * (𝟙 - 𝐗) ^ (n - ν))
+          ≡ ℕ↑ (Nat.chose n ν) * 𝟘 ^ (n - ν)
       e =
           Polynomial.eval-mul
           ∙ ap₂ (λ a b. a * b)
@@ -213,7 +213,7 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
         ≡ (ℕ↑ n + 𝟙) * (bernstein_polynomial n ν - bernstein_polynomial n (ν + 1))
   unfolding bernstein_polynomial
   bernstein_polynomial-derivative-succ_aux n ν =
-      let c : R [X] = ℕ↑ (Nat.choose (n + 1) (ν + 1)) in
+      let c : R [X] = ℕ↑ (Nat.chose (n + 1) (ν + 1)) in
       let f : R [X] → R [X] → R [X] = λ x y. x * (𝟙 - 𝐗) ^ (n - ν) + c * 𝐗 ^ (ν + 1) * y in
       let g : R [X] → R [X] → R [X] = λ x y. x * 𝐗 ^ (ν + 1) + c * y in
       rw e1 (
@@ -254,21 +254,21 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
               ∙ ap₂ g (Polynomial.derivative-one {R = R}) (Polynomial.derivative-X {R = R}))
 
       h1 :
-          ℕ↑ {R = R [X]} (n + 1) * ℕ↑ (Nat.choose n ν)
-          ≡ ℕ↑ (Nat.choose (n + 1) (ν + 1)) * ℕ↑ (ν + 1)
+          ℕ↑ {R = R [X]} (n + 1) * ℕ↑ (Nat.chose n ν)
+          ≡ ℕ↑ (Nat.chose (n + 1) (ν + 1)) * ℕ↑ (ν + 1)
       h1 =
-          sym (Nat.cast-mul (n + 1) (Nat.choose n ν))
-          ∙ ap (ℕ↑ {R = R [X]}) (Nat.add-one-mul-choose-eq n ν)
-          ∙ Nat.cast-mul (Nat.choose (n + 1) (ν + 1)) (ν + 1)
+          sym (Nat.cast-mul (n + 1) (Nat.chose n ν))
+          ∙ ap (ℕ↑ {R = R [X]}) (Nat.add-one-mul-chose-eq n ν)
+          ∙ Nat.cast-mul (Nat.chose (n + 1) (ν + 1)) (ν + 1)
 
       h2 :
-          ℕ↑ {R = R [X]} (Nat.choose n (ν + 1)) * ℕ↑ (n + 1)
-          ≡ ℕ↑ (Nat.choose (n + 1) (ν + 1)) * ℕ↑ (n - ν)
+          ℕ↑ {R = R [X]} (Nat.chose n (ν + 1)) * ℕ↑ (n + 1)
+          ≡ ℕ↑ (Nat.chose (n + 1) (ν + 1)) * ℕ↑ (n - ν)
       h2 =
-          sym (Nat.cast-mul (Nat.choose n (ν + 1)) (n + 1))
-          ∙ ap (ℕ↑ {R = R [X]}) (Nat.choose-mul-succ-eq n (ν + 1))
-          ∙ Nat.cast-mul (Nat.choose (n + 1) (ν + 1)) (n + 1 - (ν + 1))
-          ∙ ap (λ k. ℕ↑ {R = R [X]} (Nat.choose (n + 1) (ν + 1)) * ℕ↑ k) e1
+          sym (Nat.cast-mul (Nat.chose n (ν + 1)) (n + 1))
+          ∙ ap (ℕ↑ {R = R [X]}) (Nat.chose-mul-succ-eq n (ν + 1))
+          ∙ Nat.cast-mul (Nat.chose (n + 1) (ν + 1)) (n + 1 - (ν + 1))
+          ∙ ap (λ k. ℕ↑ {R = R [X]} (Nat.chose (n + 1) (ν + 1)) * ℕ↑ k) e1
 
       key : {S : Type ℓ} ⦃cS : Coded S⦄ ⦃rS : CommRing S⦄ {a b r m p q W WY U V : S}
           → m * p ≡ a * b
@@ -317,7 +317,7 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ where
       b : (m : ℕ) → bernstein_polynomial m 0 ≡ (𝟙 - 𝐗) ^ m
       b m =
           unfold Up.Bernstein.bernstein_polynomial in
-          ap (λ c. Nat.cast {R = R [X]} c * 𝐗 ^ zero * (𝟙 - 𝐗) ^ m) (Nat.choose-zero_right m)
+          ap (λ c. Nat.cast {R = R [X]} c * 𝐗 ^ zero * (𝟙 - 𝐗) ^ m) (Nat.chose-zero_right m)
           ∙ ap (λ c. c * 𝐗 ^ zero * (𝟙 - 𝐗) ^ m) (Nat.cast-one {R = R [X]})
           ∙ ap (λ c. 𝟙 * c * (𝟙 - 𝐗) ^ m) (pow-zero {M = R [X]} 𝐗)
           ∙ ap (◌* (𝟙 - 𝐗) ^ m) (one-mul {M = R [X]} 𝟙)
@@ -586,8 +586,8 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (n : ℕ) wh
   unfolding bernstein_polynomial
   bernstein_polynomial-sum =
       let x = 𝐗 {R = R} in
-      simp (λ (m : ℕ). mul_assoc (ℕ↑ (Nat.choose n m)) (x ^ m) ((𝟙 - x) ^ (n - m)),
-          λ (m : ℕ). mul_comm (ℕ↑ (Nat.choose n m)) (x ^ m * (𝟙 - x) ^ (n - m)))
+      simp (λ (m : ℕ). mul_assoc (ℕ↑ (Nat.chose n m)) (x ^ m) ((𝟙 - x) ^ (n - m)),
+          λ (m : ℕ). mul_comm (ℕ↑ (Nat.chose n m)) (x ^ m * (𝟙 - x) ^ (n - m)))
         (sym (add-pow x (𝟙 - x) n) ∙ rw (add-sub_cancel x 𝟙) (one-pow n))
 
   pub bernstein_polynomial-sum-smul :
@@ -605,20 +605,20 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (n : ℕ) wh
 
       term : (m k : ℕ)
           → (k + 1) • bernstein_polynomial R (suc m) (k + 1)
-            ≡ ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ (m - k) * ℕ↑ (Nat.choose m k))
+            ≡ ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ (m - k) * ℕ↑ (Nat.chose m k))
       term m k =
           let e : suc m - (k + 1) ≡ m - k = omega nat_arith in
-          let hc : ℕ↑ (k + 1) * ℕ↑ (Nat.choose (suc m) (k + 1)) ≡ ℕ↑ (suc m) * ℕ↑ (Nat.choose m k) =
+          let hc : ℕ↑ (k + 1) * ℕ↑ (Nat.chose (suc m) (k + 1)) ≡ ℕ↑ (suc m) * ℕ↑ (Nat.chose m k) =
             sym (Nat.cast-mul _ _)
-            ∙ ap ℕ↑ (Nat.mul_comm (k + 1) _ ∙ sym (Nat.add-one-mul-choose-eq m k))
+            ∙ ap ℕ↑ (Nat.mul_comm (k + 1) _ ∙ sym (Nat.add-one-mul-chose-eq m k))
             ∙ Nat.cast-mul _ _ in
           let r : ℕ↑ (k + 1)
-                * (ℕ↑ (Nat.choose (suc m) (k + 1)) * 𝐗 ^ (k + 1) * (𝟙 - 𝐗) ^ (suc m - (k + 1)))
-              ≡ ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ (suc m - (k + 1)) * ℕ↑ (Nat.choose m k)) =
+                * (ℕ↑ (Nat.chose (suc m) (k + 1)) * 𝐗 ^ (k + 1) * (𝟙 - 𝐗) ^ (suc m - (k + 1)))
+              ≡ ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ (suc m - (k + 1)) * ℕ↑ (Nat.chose m k)) =
             rw (pow-succ {M = R [X]} 𝐗 k) (rh _ _ _ _ 𝐗 (𝐗 ^ k) _ hc) in
           nsmul-eq-mul (k + 1) _
           ∙ r
-          ∙ ap (λ t. ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ t * ℕ↑ (Nat.choose m k))) e
+          ∙ ap (λ t. ℕ↑ (suc m) * 𝐗 * (𝐗 ^ k * (𝟙 - 𝐗) ^ t * ℕ↑ (Nat.chose m k))) e
 
       go : (n : ℕ) → ∑∈ (Finset.range (n + 1)) (λ ν. ν • bernstein_polynomial R n ν) ≡ n • 𝐗
       go zero = Finset.sum-range-one _ ∙ zero-nsmul _ ∙ sym (zero-nsmul _)
@@ -660,18 +660,18 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (n : ℕ) wh
 
       tm : (m i : ℕ)
           → ((i + 2) * (i + 2 - 1)) • bernstein_polynomial R (m + 2) (i + 2)
-            ≡ ((m + 2) * (m + 1)) • (𝐗 ^ₙ 2 * (𝐗 ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.choose m i)))
+            ≡ ((m + 2) * (m + 1)) • (𝐗 ^ₙ 2 * (𝐗 ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.chose m i)))
       tm m i =
           nsmul-eq-mul _ _
           ∙ ap (ℕ↑ {R = R [X]} ((i + 2) * (i + 1)) *◌) (
-              ap (λ j. ℕ↑ {R = R [X]} (Nat.choose (m + 2) (i + 2)) * 𝐗 ^ₙ (i + 2) * (𝟙 - 𝐗) ^ₙ j)
+              ap (λ j. ℕ↑ {R = R [X]} (Nat.chose (m + 2) (i + 2)) * 𝐗 ^ₙ (i + 2) * (𝟙 - 𝐗) ^ₙ j)
                 (Nat.add-sub-add_right m 2 i))
           ∙ al {S = R [X]} _ _ _ _ 𝐗 (𝟙 - 𝐗) i (m - i) (
               sym (Nat.cast-mul _ _)
               ∙ ap (Nat.cast {R = R [X]}) (
-                  c4 (m + 2) (m + 1) (i + 2) (i + 1) (Nat.choose (m + 2) (i + 2)) (Nat.choose m i)
-                    (Nat.choose (m + 1) (i + 1)) (Nat.add-one-mul-choose-eq (m + 1) (i + 1))
-                    (Nat.add-one-mul-choose-eq m i))
+                  c4 (m + 2) (m + 1) (i + 2) (i + 1) (Nat.chose (m + 2) (i + 2)) (Nat.chose m i)
+                    (Nat.chose (m + 1) (i + 1)) (Nat.add-one-mul-chose-eq (m + 1) (i + 1))
+                    (Nat.add-one-mul-chose-eq m i))
               ∙ Nat.cast-mul _ _)
           ∙ sym (nsmul-eq-mul _ _)
 
@@ -693,12 +693,12 @@ mod _ {ℓ} (R : Type ℓ) ⦃cR : Coded R⦄ ⦃rR : CommRing R⦄ (n : ℕ) wh
                       ∙ sym (
                           Finset.smul-sum {M = ℕ} {N = R [X]} {γ = ℕ} {r = (m + 2) * (m + 1)}
                             {f = λ i.
-                              𝐗 {R = R} ^ₙ 2 * (𝐗 ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.choose m i))}
+                              𝐗 {R = R} ^ₙ 2 * (𝐗 ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.chose m i))}
                             {s = Finset.range (m + 1)})
                       ∙ ap (((m + 2) * (m + 1)) •◌) (
                           sym (
                             Finset.mul-sum (Finset.range (m + 1))
-                              (λ i. 𝐗 {R = R} ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.choose m i))
+                              (λ i. 𝐗 {R = R} ^ₙ i * (𝟙 - 𝐗) ^ₙ (m - i) * ℕ↑ (Nat.chose m i))
                               (𝐗 ^ₙ 2))
                           ∙ ap (𝐗 ^ₙ 2 *◌) (
                               sym (add-pow 𝐗 (𝟙 - 𝐗) m)

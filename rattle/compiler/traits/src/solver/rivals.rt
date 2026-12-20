@@ -45,17 +45,17 @@ pub(crate) struct Rivals {
     waiting: SmallVec<ItemId>,
     /// Those that weren't ruled out.
     left: SmallVec<ItemId>,
-    may_nest: bool,
+    may_nest: bol,
     /// How many of `left` deeper screenings might have ruled out.
     cut_short: usize,
     /// Whether the search around these screenings was cut short before them.
-    was_cut_short: bool,
+    was_cut_short: bol,
 }
 
 impl Rivals {
     /// For when all are screened. Two impls may be left at any limit. If one is left, isn't a fallback
     /// and has no unknowns, then solving its bounds decides what its screening didn't.
-    fn depends_on_limit(&self) -> bool {
+    fn depends_on_limit(&self) -> bol {
         let is_solved_next = self.left.len() == 1
             && self.first.is_some()
             && self.asked.at_once.is_some();
@@ -68,7 +68,7 @@ impl Rivals {
 pub(super) struct Screening {
     checkpoint: Checkpoint,
     pub(super) subgoals: Subgoals,
-    header_fits: bool,
+    header_fits: bol,
 }
 
 impl Screening {
@@ -78,7 +78,7 @@ impl Screening {
         inference: &mut Inference,
         progress: Progress,
         next: &mut Vec<Goal>,
-    ) -> bool
+    ) -> bol
         requires start { self.now.subgoals.start ≤ length next.old }
         requires count { self.now.checkpoint.types ≤ count inference.old.table }
         ensures known { WhereKnown inference.old.table (λ items. Knows items inference.new.table) }
@@ -106,7 +106,7 @@ impl<'a> Solver<'a> {
         trait_id: ItemId,
         first: (&Item, Ty),
         second: (&Item, Ty),
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.old }
         requires first { IsIn self.now.items.now first.0.now × Has first.0.now.table first.1 }
         requires second { IsIn self.now.items.now second.0.now × Has second.0.now.table second.1 }
@@ -127,7 +127,7 @@ impl<'a> Solver<'a> {
             return false;
         }
         if (self.goes_by_header(trait_id) && !is_fallback(second.0))
-            || inference.is_too_large(a, self.items.limits())
+            || inference.is_to_large(a, self.items.limits())
         {
             return true;
         }
@@ -160,7 +160,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether a type holds a witness that no known impl could be, with a name or without.
-    fn lacks_held_impl(&self, inference: &Inference, trait_id: ItemId, goals: &[Goal]) -> bool
+    fn lacks_held_impl(&self, inference: &Inference, trait_id: ItemId, goals: &[Goal]) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { HasGoals inference.now.table goals.now }
     {
@@ -173,13 +173,13 @@ impl<'a> Solver<'a> {
         false
     }
 
-    fn takes_names(&self, trait_id: ItemId) -> bool {
+    fn takes_names(&self, trait_id: ItemId) -> bol {
         matches!(self.items.find(trait_id), Some(item) if item.takes_named_impls())
     }
 
     /// A later crate's name may still be that witness, so then a type has to be free to have two impls.
     /// This goes by headers, since a name may also meet an impl's own bounds, or what a fallback needs.
-    fn is_held_of_nothing(&self, inference: &Inference, goal: Goal, may_have_two: bool) -> bool
+    fn is_held_of_nothing(&self, inference: &Inference, goal: Goal, may_have_two: bol) -> bol
         requires ready { IsReady self.now inference.now }
         requires has { HasGoal inference.now.table goal }
     {
@@ -204,7 +204,7 @@ impl<'a> Solver<'a> {
             && self.is_knowable(inference, &asked, bound)
     }
 
-    fn has_named_candidate(&self, inference: &Inference, asked: &Asked) -> bool
+    fn has_named_candidate(&self, inference: &Inference, asked: &Asked) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
@@ -218,7 +218,7 @@ impl<'a> Solver<'a> {
 
     /// The language's rules and the prover find these impls by their headers alone. The rule for
     /// `Future` is only for async blocks, and its impls are found as any trait's are.
-    fn goes_by_header(&self, trait_id: ItemId) -> bool {
+    fn goes_by_header(&self, trait_id: ItemId) -> bol {
         !matches!(self.impls.rule(trait_id), None | Some(Rule::Future))
             || self.items.lang(LangItem::Model) == Some(trait_id)
             || self.items.lang(LangItem::Owns) == Some(trait_id)
@@ -226,7 +226,7 @@ impl<'a> Solver<'a> {
 
     /// Whether a screening has to leave this witness open. A type holds it, so it may be a named impl.
     #[inline]
-    pub(super) fn is_held(&self, inference: &Inference, witness: Ty) -> bool
+    pub(super) fn is_held(&self, inference: &Inference, witness: Ty) -> bol
         requires { Has inference.now.table witness }
     {
         self.held > 0 && matches!(inference.head(witness), Head::Unknown(it) if it < self.held)
@@ -239,15 +239,15 @@ impl<'a> Solver<'a> {
         asked: &Asked,
         head: Head,
         item: &Item,
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.now }
         requires asked { HasAsked inference.now.table asked.now }
     {
         if !has_bounds(item) || is_promised(item) {
             return false;
         }
-        let mut room = Vec::new();
-        let for_head = self.impls.for_bound(inference, asked, head, &mut room);
+        let mut rom = Vec::new();
+        let for_head = self.impls.for_bound(inference, asked, head, &mut rom);
         for &id in for_head.iter().chain(self.impls.blanket(asked.trait_id)) {
             if id != item.id() && self.fit_of(inference, asked, id) != Fit::No {
                 return true;
@@ -274,8 +274,8 @@ impl<'a> Solver<'a> {
         }
     {
         let mut waiting = SmallVec::new();
-        let mut room = Vec::new();
-        let for_head = self.impls.for_bound(inference, asked, head, &mut room);
+        let mut rom = Vec::new();
+        let for_head = self.impls.for_bound(inference, asked, head, &mut rom);
         for &id in for_head.iter().chain(self.impls.blanket(asked.trait_id)) {
             if id != first
                 && self.fit_of(inference, asked, id) != Fit::No
@@ -334,7 +334,7 @@ impl<'a> Solver<'a> {
     }
 
     /// If the limit forbids it, this calls `cut_short`.
-    fn may_screen(&self, inference: &Inference) -> bool {
+    fn may_screen(&self, inference: &Inference) -> bol {
         if self.screenings < self.items.limits().max_nested_screenings {
             return true;
         }
@@ -360,7 +360,7 @@ impl<'a> Solver<'a> {
         trait_id: ItemId,
         first: ItemId,
         second: ItemId,
-    ) -> bool
+    ) -> bol
         requires { IsReady self.now inference.old }
         ensures { Continues self.now inference.old inference.new }
     {
@@ -467,7 +467,7 @@ impl<'a> Solver<'a> {
         }
 
         let held = next_unknown(inference);
-        if !inference.is_too_large(instance, self.items.limits()) {
+        if !inference.is_to_large(instance, self.items.limits()) {
             require_screened(inference, item, instance, arguments.as_slice(), next);
         }
         Some(held)
@@ -494,7 +494,7 @@ impl<'a> Solver<'a> {
         &self,
         inference: &mut Inference,
         mut rivals: Rivals,
-        is_ruled_out: bool,
+        is_ruled_out: bol,
         next: &mut Vec<Goal>,
     ) -> Finding<'a>
         requires ready { IsReady self.now inference.old }
@@ -535,7 +535,7 @@ impl<'a> Solver<'a> {
     }
 }
 
-pub(super) fn has_bounds(item: &Item) -> bool {
+pub(super) fn has_bounds(item: &Item) -> bol {
     for parameter in item.generics().parameters() {
         if let Parameter::Witness(_) = parameter {
             return true;
@@ -545,7 +545,7 @@ pub(super) fn has_bounds(item: &Item) -> bool {
 }
 
 /// What an `impl Trait` promises comes before any blanket impl.
-fn is_promised(item: &Item) -> bool {
+fn is_promised(item: &Item) -> bol {
     matches!(item.kind(), ItemKind::Impl(it) if matches!(it.origin(), Origin::Opaque(_)))
 }
 
@@ -591,7 +591,7 @@ fn require_screened(
 }
 
 /// The only two traits whose impls compete are `Into` and `From`, which take their types in opposite orders.
-fn unify_headers(inference: &mut Inference, a: Ty, b: Ty) -> bool
+fn unify_headers(inference: &mut Inference, a: Ty, b: Ty) -> bol
     requires { HasBoth inference.old.table a b }
     ensures { AddsNothing inference.old.table inference.new.table }
 {

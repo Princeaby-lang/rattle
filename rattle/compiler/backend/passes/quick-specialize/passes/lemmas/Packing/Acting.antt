@@ -47,16 +47,16 @@ from RattleLanguage.Types use Concrete
 from RattleLanguage.Value use Callee, Value, ptr
 from RattleLists.Elements use is_below
 from RattleMirOptimizer.Copying use local_type
-from RattleMirOptimizer.Proofs.Copying.Agreement use update-other, update-same
-from RattleMirOptimizer.Proofs.Copying.Pure use Quiet, pure_is_quiet
-from RattleMirOptimizer.Proofs.Hiding.Confined use Confined, KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_pure
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Copying.Agreement use update-other, update-same
+from RattleMirOptimizer.Profs.Copying.Pure use Quiet, pure_is_quiet
+from RattleMirOptimizer.Profs.Hiding.Confined use Confined, KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_pure
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Hides, IsWithin, Known, KnowsValue, Relation, Secrets, knowing
-from RattleMirOptimizer.Proofs.Locals.Operands use Next
-from RattleMirOptimizer.Proofs.Locals.Places use Stops, arrived, place_arrives, stopped
-from RattleMirOptimizer.Proofs.Locals.Simulation use Fits, GivesAtMost
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Locals.Operands use Next
+from RattleMirOptimizer.Profs.Locals.Places use Stops, arrived, place_arrives, stopped
+from RattleMirOptimizer.Profs.Locals.Simulation use Fits, GivesAtMost
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleMirOptimizer.Propagate use type_of_place
 from RattleMirOptimizer.Renaming use known_callee
 from RattleMirOptimizer.Sleeping use body_keeps_to
@@ -65,19 +65,19 @@ from RattleSpecializer.Leaves use Mention, Parts, leaf_parts, of_term, of_type
 use RattleSpecializer.Meaning as Old
 from RattleSpecializer.Meaning use Each, HasType, Ready, also, at, local_of, stored_to, variable
 from RattleTrees.Node use Node, ret
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, false≢true, true, true≢false
+from std.Bol use Bol, false, false≢true, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev form_keeps_to : Bool → Option (Parts Statement) → Bool
+abbrev form_keeps_to : Bol → Option (Parts Statement) → Bol
 form_keeps_to may (some parts) = body_keeps_to may (parts.left ⨾ skip)
 form_keeps_to _ none = true
 
-keeps_to_form : (may : Bool) (s : Statement) (parts : Parts Statement)
+keeps_to_form : (may : Bol) (s : Statement) (parts : Parts Statement)
     → leaf_parts s ≡ some parts
     → body_keeps_to may (s ⨾ skip) ≡ body_keeps_to may (parts.left ⨾ skip)
 keeps_to_form may s parts found = by_form s found ∙ ap (form_keeps_to may) found
@@ -111,7 +111,7 @@ mod _ (it : Packing) (here : ℕ) where
   abbrev IsQuiet : Rvalue → Type 0
   IsQuiet e =
       IsPlain it.old e
-      × ((may : Bool) (x : Local) → body_keeps_to may (Mir.assign x e ⨾ skip) ≡ true)
+      × ((may : Bol) (x : Local) → body_keeps_to may (Mir.assign x e ⨾ skip) ≡ true)
 
   quiet_by : {e f : Rvalue} → e ≡ f → IsQuiet f → IsQuiet e
   quiet_by same = subst IsQuiet (sym same)
@@ -153,7 +153,7 @@ mod _ (it : Packing) (here : ℕ) where
       → Old.Names it.old (at it.old here).c old
       → (callee : Callee) × (known_callee (new_context it) name ≡ some callee)
         × (known_callee it.old.context old ≡ some callee)
-        × ((may : Bool) (x : Local) (arguments : List Operand)
+        × ((may : Bol) (x : Local) (arguments : List Operand)
             → body_keeps_to may (Mir.call x name arguments ⨾ skip) ≡ true)
   names_alike new old =
       let called = is_called it.old old in
@@ -234,7 +234,7 @@ mod _ (it : Packing) (is : IsPacking it) {scope : Scope it} {before after : Read
 
   without_value : (first old : Body)
       → gives_value i.op ≡ false
-      → ((may : Bool) → body_keeps_to may first ≡ true)
+      → ((may : Bol) → body_keeps_to may first ≡ true)
       → ((setting : Setting) → Runs it setting (InStep it here before) first old Idles)
       → Done first old
   without_value first old idle keeps runs = record {

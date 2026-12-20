@@ -8,13 +8,13 @@ from RattleX86Decoding.Encoded use Encoded, IsReadable, NamesOperand, suits
 from RattleX86Decoding.Fields use
     IsEncodedBy, Operand, has_modrm, in_memory, in_register, integer_parser
 from RattleX86Decoding.Heads use address_size
-from RattleX86Decoding.Proofs.Decoding use decoder_monad
-from RattleX86Decoding.Proofs.Readers use
+from RattleX86Decoding.Profs.Decoding use decoder_monad
+from RattleX86Decoding.Profs.Readers use
     filter-unused_fields, less, read_bind, read_field, read_pure, using
 from RattleX86Decoding.Readers use
     FieldReader, Progress, Reader, Reads, RegisterReader, Stage, at_address, at_end, at_immediate,
     at_modrm, state_at
-from RattleX86Words.Proofs.Words use zext_self
+from RattleX86Words.Profs.Words use zext_self
 use X86.Base.Bits
 from X86.Base.Bits use Bits, Byte, ofNat, zext
 from X86.Base.Size use Size, Size16Up, bits as Size-bits
@@ -24,17 +24,17 @@ use X86.Decode.Field
 from X86.Decode.Line use When, When-holds
 from X86.Decode.Parser use Parser
 from X86.Init use
-    Bool, List, [], eqBool, eqNat, false, refl, some, true, ◌!=◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌
-from X86.Proofs.Encode.Feed use Parser-feed, Parser-feed_bind, field_eq
+    Bol, List, [], eqBol, eqNat, false, refl, some, true, ◌!=◌, ◌&&◌, ◌==◌, ◌||◌, ◌≡◌
+from X86.Profs.Encode.Feed use Parser-feed, Parser-feed_bind, field_eq
 from X86.State.Regs use Gpr-ofNumber, Seg
 from X86.Syntax.Operand use AddrOrigin, Address, GprMem, Reg
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from std.Path use subst, ◌∙◌
 
 -- Follows a field by an action that reads nothing more, and says more simply what that gives.
 unfoldable pub refined :
     {A B : Type 0} {first : DecodeM A} (field : FieldReader first) (next : A → DecodeM B)
-    (applies : Encoded → Bool) (value : Encoded → B)
+    (applies : Encoded → Bol) (value : Encoded → B)
     → ((it : Encoded) (before : Progress)
         → IsReadable it
         → field.can_read it before ≡ true
@@ -51,7 +51,7 @@ refined field _ applies value gives = record {
       gives it before valid grind_qf grind_qf);
 }
 
-abbrev pub always : Encoded → Bool
+abbrev pub always : Encoded → Bol
 always _ = true
 
 -- ## ModRM
@@ -73,7 +73,7 @@ modrm_field = record {
 pub read_modrm : Reader DecodeM.modrm
 read_modrm = read_field modrm_field
 
-abbrev pub is_in_register : Operand → Bool
+abbrev pub is_in_register : Operand → Bol
 is_in_register (in_register _) = true
 is_in_register _ = false
 
@@ -118,7 +118,7 @@ number_of (in_register number) = number
 number_of _ = 0
 
 -- The operand is a register whose number is below `limit`.
-abbrev pub is_register_below : (limit : ℕ) → Encoded → Bool
+abbrev pub is_register_below : (limit : ℕ) → Encoded → Bol
 is_register_below limit it = is_in_register it.fields.operand && leb it.operand_limit limit
 
 pub rm_number : RegisterReader Field.rmNumber
@@ -229,7 +229,7 @@ read_vector_rm =
 
 -- ## Addresses
 
-abbrev is_before_address : Stage → Operand → Bool
+abbrev is_before_address : Stage → Operand → Bol
 is_before_address at_modrm (in_memory _ _) = true
 is_before_address at_address (in_memory _ _) = true
 is_before_address _ _ = false
@@ -289,11 +289,11 @@ read_address_size = read_field (record {
 
 -- ## Immediates
 
-abbrev is_at_immediate : Stage → Bool
+abbrev is_at_immediate : Stage → Bol
 is_at_immediate at_immediate = true
 is_at_immediate _ = false
 
-mod _ (is_signed : Bool) (encoded_bits operand_bits : ℕ) where
+mod _ (is_signed : Bol) (encoded_bits operand_bits : ℕ) where
   -- Any action will do that parses the integer and cuts it to size.
   read_immediate : (action : DecodeM (Bits operand_bits))
       → ((state : DecodeState) (bytes : List Byte) (word : Bits 64)

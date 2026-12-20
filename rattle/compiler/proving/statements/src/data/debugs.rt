@@ -21,13 +21,13 @@ use antt::Term;
 use base::{ItemId, ItemPath, Name};
 use std::collections::{BTreeMap, BTreeSet};
 use types::{
-    DataRef, Field, HeadRef, KindRef, ProofView, TraitImplRef, TraitRef, TypeRef, Variant,
+    DataRef, Field, HeadRef, KindRef, ProfView, TraitImplRef, TraitRef, TypeRef, Variant,
 };
 
 const MARK: &str = "derived";
 
 /// Whether an impl is a derived `Debug` that goes by its type's fields.
-pub fn shows_fields(summaries: &Summaries, implementation: ItemId) -> bool {
+pub fn shows_fields(summaries: &Summaries, implementation: ItemId) -> bol {
     match summaries.find(implementation) {
         Some(it) => it.wordings.iter().any(|said| said.part.as_str() == MARK),
         None => false,
@@ -35,7 +35,7 @@ pub fn shows_fields(summaries: &Summaries, implementation: ItemId) -> bool {
 }
 
 /// Whether `#[derive(Debug)]` wrote it.
-fn is_derived_debug(located: &Located<'_>) -> bool {
+fn is_derived_debug(located: &Located<'_>) -> bol {
     if let KindRef::Impl(it) = &located.item.kind()
         && let Some(of) = it.trait_of()
     {
@@ -47,7 +47,7 @@ fn is_derived_debug(located: &Located<'_>) -> bool {
 }
 
 /// The methods of those impls, each with whether its type is marked `#[partial]`.
-pub fn derived_debug_methods(all: &[Located<'_>]) -> BTreeMap<ItemId, bool> {
+pub fn derived_debug_methods(all: &[Located<'_>]) -> BTreeMap<ItemId, bol> {
     let (mut partial, mut methods) = (BTreeSet::new(), BTreeMap::new());
     for located in all {
         if let KindRef::Type(_) = &located.item.kind()
@@ -83,7 +83,7 @@ pub(crate) fn note_shown(all: &[Located<'_>], summaries: &mut Summaries) {
         if is_derived_debug(located)
             && let KindRef::Impl(it) = &located.item.kind()
             && let HeadRef::Named(ty) = it.self_ty().head_ref()
-            && ty.get().proof_view() != ProofView::Custom
+            && ty.get().prof_view() != ProfView::Custom
             && relates_fields(ty, described.contains(&ty.id()))
             && summaries.keeps_default(located.item.id(), "fmt_gives")
             && summaries.keeps_default(located.item.id(), "shows")

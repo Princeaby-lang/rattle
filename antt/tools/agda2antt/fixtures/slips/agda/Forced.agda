@@ -33,7 +33,7 @@ which = λ { (some (fzero {zero})) → zero ; (some (fzero {suc m})) → suc m ;
 
 -- the same at a VISIBLE field
 data Tag : ℕ → Set where
-  tag : (a : ℕ) → Bool → Tag a
+  tag : (a : ℕ) → Bol → Tag a
 
 untag : {a : ℕ} → Tag a → ℕ
 untag (tag a b) = a

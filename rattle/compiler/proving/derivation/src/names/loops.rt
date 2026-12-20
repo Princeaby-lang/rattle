@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! A loop goes by its label, or else by the variable that its first exit tests.
+//! A lop goes by its label, or else by the variable that its first exit tests.
 
 ghost { from Rattle.body.specs.Ranges use HasPoint, HasVariable, OperandIn, RvalueIn, StatementIn };
 ghost { from Rattle.derivation.specs.Handles.Names use AreFlows };
@@ -15,13 +15,13 @@ use crate::source::{Reader, first_operand, place_in};
 use body::{Operand, Point, Rvalue, Statement, Variable};
 
 impl Subjects {
-    pub(crate) fn loop_name(&self, source: &Reader<'_>, point: Point) -> String
+    pub(crate) fn lop_name(&self, source: &Reader<'_>, point: Point) -> String
         requires fits { AreFlows (body_in source.now) self.now.flows }
         requires point { HasPoint (body_in source.now) point }
     {
         if let Some(label) = source.label_at(point) {
             // Its state is declared beside the function's `given`.
-            let first = if label == "given" { "loop" } else { "" };
+            let first = if label == "given" { "lop" } else { "" };
             return joined(first, label);
         }
 
@@ -32,7 +32,7 @@ impl Subjects {
             _ => "",
         };
         joined(
-            "loop",
+            "lop",
             or(
                 or(tested, source.site_name(point)),
                 self.first_variable(source, point),
@@ -67,13 +67,13 @@ impl Subjects {
     }
 }
 
-/// The first test in the first of a loop's own statements that can leave it, other than by `?`.
-fn first_exit_test(source: &Reader<'_>, its_loop: Point) -> Option<Point>
-    requires { HasPoint (body_in source.now) its_loop }
+/// The first test in the first of a lop's own statements that can leave it, other than by `?`.
+fn first_exit_test(source: &Reader<'_>, its_lop: Point) -> Option<Point>
+    requires { HasPoint (body_in source.now) its_lop }
     ensures { IfSome result (HasPoint (body_in source.now)) }
 {
     let function = source.function();
-    let (mut index, end) = (its_loop.index() + 1, function.end_of(its_loop).index());
+    let (mut index, end) = (its_lop.index() + 1, function.end_of(its_lop).index());
     let (mut statement_end, mut test, mut target_ends) = (index, None, Vec::new());
 
     while index < end {
@@ -92,7 +92,7 @@ fn first_exit_test(source: &Reader<'_>, its_loop: Point) -> Option<Point>
             Statement::Switch(..) if source.site_name(point) == "?" => index = after,
             Statement::Branch(..) if source.is_inside_operator(point) => {}
             Statement::Branch(..) | Statement::Switch(..) => test = test.or(Some(point)),
-            Statement::Block(_) | Statement::Loop(_) => target_ends.push(after),
+            Statement::Block(_) | Statement::Lop(_) => target_ends.push(after),
             Statement::Exit(depth) if depth as usize > target_ends.len() => return test,
             Statement::Return(_) => return test,
             _ => {}
@@ -108,7 +108,7 @@ fn first_input(source: &Reader<'_>, statement: Statement) -> Option<Variable>
     let function = source.function();
     match statement {
         Statement::Assign(_, value) => variable_in(source, value),
-        Statement::Switch(place, ..) => Some(function.places().root(place)),
+        Statement::Switch(place, ..) => Some(function.places().rot(place)),
         Statement::Branch(operand, ..) | Statement::Write(_, operand) => variable_of(
             source, operand,
         ),
@@ -125,7 +125,7 @@ pub(crate) fn variable_in(source: &Reader<'_>, value: Rvalue) -> Option<Variable
     ensures { IfSome result (HasVariable (body_in source.now)) }
 {
     match place_in(value) {
-        Some(place) => Some(source.function().places().root(place)),
+        Some(place) => Some(source.function().places().rot(place)),
         None => variable_of(source, first_operand(value)?),
     }
 }

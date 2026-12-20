@@ -12,7 +12,7 @@
 //! twenty-six at 0 + 0 (`lib/README.md`, "A caution to authors").
 //!
 //! lib's own `comm_1_2` checks THAT the carried law computes, and it would along the plain
-//! criterion's path too. This checks what that costs. Steps are the kernel's deterministic count,
+//! criterion's path to. This checks what that costs. Steps are the kernel's deterministic count,
 //! and both bounds are ratios, so they do not move with the kernel's step counts at large.
 
 use std::path::Path;
@@ -103,7 +103,7 @@ by-the-plain-criterion = refl
             "commutativity at 1 + 2 carried along the plain criterion's path (sns→univalent) costs {plain} kernel steps \
              to compute through, and Binary's hand-carried law {by_hand}: no more than four times. This checks the test \
              itself: its bound on lib's law means something only while the plain criterion is far dearer. If that has \
-             become cheap, it is good news: rewrite what lib/README.md (a caution to authors) and lib/src/Sip/Binary.antt say \
+             become cheap, it is god news: rewrite what lib/README.md (a caution to authors) and lib/src/Sip/Binary.antt say \
              of its price, and delete this test or set its bounds anew"
         );
     });

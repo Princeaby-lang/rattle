@@ -8,7 +8,7 @@ from RattleX86Thread.Setup use IsInherited, IsSettled
 from X86.Base.Prelude use leb_iff
 use X86.Base.Table
 from X86.Init use List, eqBits, eqNat, refl, ◌#◌, ◌∈◌, ◌≡◌
-from X86.Proofs.Basics use beq_self
+from X86.Profs.Basics use beq_self
 use X86.Std.List
 from X86User.Linux.Descriptors use
     FdState-unless, FdTable-closers, FdTable-finish, FdTable-mayBeClosed, FdTable-since,
@@ -17,7 +17,7 @@ from X86User.Linux.Execve.Loaded use Launch, Launch-task, ProcessImage, ProcessI
 from X86User.Linux.Exit use State-exitObservable
 from X86User.Linux.Mm.FileMap use MmState-writesFiles
 use X86User.Linux.State
-from X86User.Linux.State use Boot, FdFiles-of, FdState, FdTable-of, KernelTask-new, OpenFiles-empty
+from X86User.Linux.State use Bot, FdFiles-of, FdState, FdTable-of, KernelTask-new, OpenFiles-empty
 
 listed_is_live : (fd : ℕ) {given : List ℕ}
     → fd ∈ given
@@ -28,15 +28,15 @@ listed_is_live : (fd : ℕ) {given : List ℕ}
 listed_is_live fd ◌∈◌.head = rw (Table.get_set, beq_self fd)
 listed_is_live fd (◌∈◌.tail later) = rw (Table.get_set, listed_is_live fd later) grind_qf
 
-mod _ (image : ProcessImage) (boot : Boot) (launch : Launch) where
+mod _ (image : ProcessImage) (bot : Bot) (launch : Launch) where
   pub inherits : (fd : ℕ)
       → fd ∈ launch.descriptors
       → fd < 2 ^ 31
-      → IsInherited (ProcessImage-state image boot launch) fd
+      → IsInherited (ProcessImage-state image bot launch) fd
   unfolding ProcessImage-state State-since State-fdState State-fdInfo FdTable-since FdTable-of
       FdTable-steady FdTable-finish FdTable-mayBeClosed FdTable-closers FdFiles-of FdState-unless
   inherits fd given small =
-      let state = ProcessImage-state image boot launch in
+      let state = ProcessImage-state image bot launch in
       let live : State-fdState (State-since state 0 state.fds) fd ≡ FdState.live =
         rw (Table.get_ofFn, listed_is_live fd given, Table.get_const)
           (grind_qf (leb_iff (2 ^ 31) fd)) in
@@ -46,16 +46,16 @@ mod _ (image : ProcessImage) (boot : Boot) (launch : Launch) where
         any_access = rw (live, Table.get_const);
       }
 
-  pub keeps_filter : (State.task (ProcessImage-state image boot launch) 0).seccomp ≡ launch.seccomp
+  pub keeps_filter : (State.task (ProcessImage-state image bot launch) 0).seccomp ≡ launch.seccomp
   unfolding ProcessImage-state State.task Launch-task KernelTask-new
   keeps_filter = refl
 
-  pub starts_settled : IsSettled (ProcessImage-state image boot launch)
+  pub starts_settled : IsSettled (ProcessImage-state image bot launch)
   unfolding ProcessImage-state State.task Launch-task KernelTask-new State-exitObservable
       MmState-writesFiles State.alone OpenFiles-empty
   starts_settled = record {
     one_task = refl;
-    is_root = refl;
+    is_rot = refl;
     not_exiting = refl;
     not_stopped = refl;
     exits_unseen = rw (beq_self (0 # 64));

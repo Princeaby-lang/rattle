@@ -161,7 +161,7 @@ impl<'a> Solver<'a> {
         met
     }
 
-    /// A `dyn`, a returned `impl Trait` and a `for` loop search for the witnesses that this one has as parts.
+    /// A `dyn`, a returned `impl Trait` and a `for` lop search for the witnesses that this one has as parts.
     pub fn replaced_part(&self, inference: &mut Inference, witness: Ty) -> Option<Mixing>
         requires ready { IsReady self.now inference.old }
         requires has { Has inference.old.table witness }
@@ -232,7 +232,7 @@ impl<'a> Solver<'a> {
         ensures { Continues self.now inference.old inference.new }
     {
         let (items, (own, witness)) = (self.items(), first);
-        if !chooses_named_impl(items, inference, witness) {
+        if !choses_named_impl(items, inference, witness) {
             return rival_default(items, inference, met, own, witness);
         }
         if is_built_in(items, inference, own) {
@@ -273,7 +273,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether code with these bounds may also get the trait from a blanket impl.
-    fn may_follow_by_blanket(&self, trait_id: ItemId, bounds: &[Assumed]) -> bool {
+    fn may_follow_by_blanket(&self, trait_id: ItemId, bounds: &[Assumed]) -> bol {
         for &id in self.impls().blanket(trait_id) {
             if let Some((blanket, _)) = candidate(self.items(), id, trait_id)
                 && self.may_meet_bounds_of(blanket, bounds)
@@ -285,7 +285,7 @@ impl<'a> Solver<'a> {
     }
 
     /// It compares only traits.
-    fn may_meet_bounds_of(&self, blanket: &Item, bounds: &[Assumed]) -> bool
+    fn may_meet_bounds_of(&self, blanket: &Item, bounds: &[Assumed]) -> bol
         requires { IsIn self.now.items.now blanket.now }
     {
         for parameter in blanket.generics().parameters() {
@@ -301,7 +301,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether a parameter may have this trait through another.
-    fn may_be_derived(&self, trait_id: ItemId) -> bool {
+    fn may_be_derived(&self, trait_id: ItemId) -> bol {
         self.impls().has_blanket(self.items(), trait_id)
             || self.impls().fallback(trait_id).is_some()
             || self.items().lang(LangItem::Drop) == Some(trait_id)
@@ -324,7 +324,7 @@ impl<'a> Solver<'a> {
         let bounds = bounds_on_fixed_types(self.items(), inference, own);
         for &bound in bounds.as_slice() {
             if let Some(part) = self.part(inference, witness, bound.0)
-                && chooses_named_impl(self.items(), inference, part)
+                && choses_named_impl(self.items(), inference, part)
             {
                 return Some(bound.1);
             }
@@ -333,14 +333,14 @@ impl<'a> Solver<'a> {
     }
 
     /// Each is one of the item's bounds, with its witness. Even two different bounds have to agree if
-    /// one is a set's order, and the other is that of a key to look up in it.
+    /// one is a set's order, and the other is that of a key to lok up in it.
     fn are_at_odds(
         &self,
         inference: &mut Inference,
         item: &Item,
         first: (Assumed, Ty),
         second: (Assumed, Ty),
-    ) -> bool
+    ) -> bol
         requires ready { IsReady self.now inference.old }
         requires first {
             HasAssumption inference.old.table first.0 × Has inference.old.table first.1
@@ -369,7 +369,7 @@ impl<'a> Solver<'a> {
     }
 
     /// Whether `rival` is a default that `witness` replaces for its type, or is built on one.
-    fn bypasses(&self, inference: &mut Inference, rival: Ty, witness: Ty) -> bool
+    fn bypasses(&self, inference: &mut Inference, rival: Ty, witness: Ty) -> bol
         requires ready { IsReady self.now inference.old }
         requires has { HasBoth inference.old.table rival witness }
         ensures { Continues self.now inference.old inference.new }
@@ -381,7 +381,7 @@ impl<'a> Solver<'a> {
                 && let Some(ty) = self.part(inference, default, 0)
                 && let Some(subject) = self.part(inference, witness, 0)
                 && are_equal(inference, ty, subject)
-                && !chooses_named_impl(items, inference, default)
+                && !choses_named_impl(items, inference, default)
             {
                 return true;
             }
@@ -429,7 +429,7 @@ impl<'a> Solver<'a> {
     }
 }
 
-fn is_repeat(inference: &Inference, met: &[(Assumed, Ty)], own: Assumed) -> bool
+fn is_repeat(inference: &Inference, met: &[(Assumed, Ty)], own: Assumed) -> bol
     requires met { HasMet inference.now.table met.now }
     requires own { HasAssumption inference.now.table own }
 {
@@ -468,7 +468,7 @@ fn rival_default(
 }
 
 /// Whether code with this bound knows its subject's type, and so can use impls that rest on the default.
-fn has_other_impls(inference: &Inference, assumed: Assumed) -> bool
+fn has_other_impls(inference: &Inference, assumed: Assumed) -> bol
     requires { HasAssumption inference.now.table assumed }
 {
     match inference.children(assumed.bound()).first() {
@@ -481,7 +481,7 @@ fn has_other_impls(inference: &Inference, assumed: Assumed) -> bool
 }
 
 /// Whether `other` asks something else of the subject of `own`, or asks anything of a type that contains it.
-fn is_beside(inference: &Inference, other: Assumed, own: Assumed) -> bool
+fn is_beside(inference: &Inference, other: Assumed, own: Assumed) -> bol
     requires { HasAssumption inference.now.table other × HasAssumption inference.now.table own }
 {
     if are_equal(inference, other.subject(), own.subject()) {
@@ -491,7 +491,7 @@ fn is_beside(inference: &Inference, other: Assumed, own: Assumed) -> bool
     }
 }
 
-fn is_same_bound(inference: &Inference, assumed: Assumed, bound: Ty) -> bool
+fn is_same_bound(inference: &Inference, assumed: Assumed, bound: Ty) -> bol
     requires assumed { HasAssumption inference.now.table assumed }
     requires has { Has inference.now.table bound }
 {
@@ -527,7 +527,7 @@ fn bounds_on_fixed_types(
 }
 
 /// Whether an operator, a pattern or `?` has a fixed meaning at this bound's types.
-fn is_built_in(items: &Items, inference: &Inference, assumed: Assumed) -> bool
+fn is_built_in(items: &Items, inference: &Inference, assumed: Assumed) -> bol
     requires { HasAssumption inference.now.table assumed }
 {
     let arguments = inference.children(assumed.bound());
@@ -539,8 +539,8 @@ fn is_built_in(items: &Items, inference: &Inference, assumed: Assumed) -> bool
         Some(
             LangItem::PartialEq
                 | LangItem::PartialOrd
-                | LangItem::LoosePartialEq
-                | LangItem::LoosePartialOrd
+                | LangItem::LosePartialEq
+                | LangItem::LosePartialOrd
         )
     ) {
         return is_primitive(items, inference.head(left));
@@ -557,14 +557,14 @@ fn is_built_in(items: &Items, inference: &Inference, assumed: Assumed) -> bool
     }
 }
 
-fn is_primitive(items: &Items, head: Head) -> bool {
+fn is_primitive(items: &Items, head: Head) -> bol {
     match head {
         Head::Named(id) => items.lang(LangItem::RefStr) == Some(id),
         _ => matches!(head, Head::Scalar(_) | Head::Reference(_)),
     }
 }
 
-fn has_named_impl(items: &Items, inference: &Inference, types: &[Ty]) -> bool
+fn has_named_impl(items: &Items, inference: &Inference, types: &[Ty]) -> bol
     requires { HasAll inference.now.table types.now }
 {
     for &ty in types {
@@ -576,7 +576,7 @@ fn has_named_impl(items: &Items, inference: &Inference, types: &[Ty]) -> bool
 }
 
 /// Unlike [`has_named_impl`], this doesn't count those that the witness's types hold.
-pub(crate) fn chooses_named_impl(items: &Items, inference: &Inference, witness: Ty) -> bool
+pub(crate) fn choses_named_impl(items: &Items, inference: &Inference, witness: Ty) -> bol
     requires has { Has inference.now.table witness }
     requires closed { IsClosed items.now }
 {
@@ -619,7 +619,7 @@ fn chosen_impls(items: &Items, inference: &Inference, witness: Ty) -> SmallVec<T
 }
 
 /// Whether an impl's type has this parameter in it.
-fn is_held(item: &Item, parameter: u32) -> bool
+fn is_held(item: &Item, parameter: u32) -> bol
     requires { HasItsTypes item.now }
 {
     matches!(item.kind(), ItemKind::Impl(it) if item.table().contains_at(it.self_ty(), Head::Parameter(parameter)))
@@ -638,7 +638,7 @@ fn impl_of<'a>(items: &'a Items, inference: &Inference, witness: Ty) -> Option<&
 
 /// Whether `witness` is of the default's trait or a supertrait, or has a name that implements that trait.
 /// It compares only traits.
-fn replaces_trait_of(items: &Items, inference: &Inference, witness: Ty, default: Ty) -> bool
+fn replaces_trait_of(items: &Items, inference: &Inference, witness: Ty, default: Ty) -> bol
     requires has { HasBoth inference.now.table witness default }
     requires closed { IsClosed items.now }
 {
@@ -662,7 +662,7 @@ fn trait_of_witness(items: &Items, inference: &Inference, witness: Ty) -> Option
 }
 
 /// Whether these are two impls, each for a struct or an enum.
-fn are_rivals(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bool
+fn are_rivals(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bol
     requires has { HasBoth inference.now.table a b }
     requires closed { IsClosed items.now }
 {
@@ -676,7 +676,7 @@ fn are_rivals(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bool
 }
 
 /// Two assumptions never do, since this check passed wherever their witnesses were chosen.
-fn differ_by_name(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bool
+fn differ_by_name(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bol
     requires has { HasBoth inference.now.table a b }
     requires closed { IsClosed items.now }
 {
@@ -684,8 +684,8 @@ fn differ_by_name(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bool
     while let Some((left, right)) = pairs.next() {
         if inference.head(left) == inference.head(right) {
             pairs.enter_pairs(inference.children(left), inference.children(right));
-        } else if chooses_named_impl(items, inference, left)
-            || chooses_named_impl(items, inference, right)
+        } else if choses_named_impl(items, inference, left)
+            || choses_named_impl(items, inference, right)
         {
             return true;
         }
@@ -693,8 +693,8 @@ fn differ_by_name(items: &Items, inference: &Inference, a: Ty, b: Ty) -> bool
     false
 }
 
-/// It looks through a name for a bare parameter, as in `Reversed<ByX>`.
-fn any_name_implements(items: &Items, inference: &Inference, witness: Ty, trait_id: ItemId) -> bool
+/// It loks through a name for a bare parameter, as in `Reversed<ByX>`.
+fn any_name_implements(items: &Items, inference: &Inference, witness: Ty, trait_id: ItemId) -> bol
     requires has { Has inference.now.table witness }
     requires closed { IsClosed items.now }
 {
@@ -713,14 +713,14 @@ fn any_name_implements(items: &Items, inference: &Inference, witness: Ty, trait_
     false
 }
 
-fn has_subterm(inference: &Inference, whole: Ty, part: Ty) -> bool
+fn has_subterm(inference: &Inference, whole: Ty, part: Ty) -> bol
     requires { HasBoth inference.now.table whole part }
 {
     inference.any_part(whole, |inside| are_equal(inference, inside, part))
 }
 
 /// Whether one of the item's types holds the parameter that this route starts from.
-fn is_held_by_type(inference: &Inference, item: &Item, route: Ty) -> bool
+fn is_held_by_type(inference: &Inference, item: &Item, route: Ty) -> bol
     requires { Has inference.now.table route }
 {
     let mut start = route;
@@ -755,7 +755,7 @@ pub fn default_only<'a>(items: &'a Items, table: &Table, ty: Ty) -> &'a [ItemId]
     &[]
 }
 
-fn is_generic(table: &Table, ty: Ty) -> bool
+fn is_generic(table: &Table, ty: Ty) -> bol
     requires { Has table.now ty }
 {
     table.any_part(ty, |part| matches!(table.head_at(part), Head::Parameter(_)))
@@ -785,14 +785,14 @@ fn missing_default(
 }
 
 /// Whether a witness, or one that it is built on, has a name for this trait or for a supertrait.
-fn replaces_default(items: &Items, inference: &Inference, witness: Ty, needed: ItemId) -> bool
+fn replaces_default(items: &Items, inference: &Inference, witness: Ty, needed: ItemId) -> bol
     requires has { Has inference.now.table witness }
     requires needed { IsTrait items.now needed }
 {
     let mut walk = Preorder::new(witness);
     while let Some(part) = walk.next() {
         if let Head::Impl(id) = inference.head(part)
-            && chooses_named_impl(items, inference, part)
+            && choses_named_impl(items, inference, part)
         {
             if let Some(own) = trait_of_impl(items, id)
                 && (own == needed || has_supertrait(items, needed, own))

@@ -36,7 +36,7 @@ mod tree;
 /// `Stop`, but this has type `…`". Every name in a print is a variable of that text, over `Type 0`, so a print may read like a value.
 const PRINTS: &[&str] = &[
     "ℕ",
-    "Bool",
+    "Bol",
     "a",
     "suc a",
     "m",
@@ -62,7 +62,7 @@ struct Terms(BTreeMap<&'static str, ShownTerm>);
 impl Terms {
     fn harvested() -> Terms {
         let (plain, unary, binary) = (
-            "ℕ Bool a b i m n x true false zero φ ψ",
+            "ℕ Bol a b i m n x true false zero φ ψ",
             "suc g k fz Fin T",
             "fs",
         );
@@ -122,7 +122,7 @@ impl Terms {
     }
 
     /// An entry that stands at a pattern place of argument `argument`: that argument whole, or a part of its pattern; named by the text, or not.
-    fn standing(&self, n: &str, argument: u32, whole: bool, named_in_the_text: bool) -> Entry {
+    fn standing(&self, n: &str, argument: u32, whole: bol, named_in_the_text: bol) -> Entry {
         Entry {
             stands: Some(Stands {
                 argument,
@@ -168,7 +168,7 @@ impl Terms {
         };
         Box::new(ComparedAt {
             sides,
-            ty: Some(self.t("Bool")),
+            ty: Some(self.t("Bol")),
             reason: Reason(Vec::new()),
         })
     }
@@ -315,7 +315,7 @@ fn sample(shows: &'static str, advice: Advice, finding: impl Into<Matter>) -> Sa
     }
 }
 
-/// Every code is shown in one of the five files, and nothing else is: so a code that is added must be shown too. Each is a match's refusal by the field, not by its code's first letters.
+/// Every code is shown in one of the five files, and nothing else is: so a code that is added must be shown to. Each is a match's refusal by the field, not by its code's first letters.
 #[test]
 fn every_code_of_a_match_is_built_and_no_other() {
     let s = Terms::harvested();
@@ -332,7 +332,7 @@ fn every_code_of_a_match_is_built_and_no_other() {
     let built: BTreeSet<&str> = samples.iter().map(|s| s.matter.code()).collect();
     let listed: BTreeSet<&str> = CODES.iter().copied().collect();
     assert_eq!(built, listed);
-    // (it stood before this compiler, and keeps the fields that it had)
+    // (it stod before this compiler, and keeps the fields that it had)
     let with_no_of = ["mutual-functions-in-different-universes"];
     for s in &samples {
         let code = s.matter.code();

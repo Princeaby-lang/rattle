@@ -108,7 +108,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Notes the witness of `Unpin`, if there is one, for a use that pins or unpins. The borrow
-    /// checker checks its lifetimes, and proofs use it.
+    /// checker checks its lifetimes, and profs use it.
     pub(crate) fn note_unpin(&mut self, span: Span, access: Access, place: Place)
         requires place { Has self.old place }
         requires known { IsReady self.old }
@@ -116,7 +116,7 @@ impl<'a> Walk<'a> {
     {
         let is_pinned = self.open.draft.places().is(place, Use::Pinned);
         let changes = match access {
-            // A proof pins a variable only when it is borrowed, even one that is declared `pin`.
+            // A prof pins a variable only when it is borrowed, even one that is declared `pin`.
             Access::Pinned if self.open.draft.places().step(place).is_none() => true,
             Access::Pinned | Access::OwningPinned => !is_pinned,
             Access::Unique | Access::Owning => is_pinned,
@@ -142,7 +142,7 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether the function may move out of a place, as far as what it is behind goes.
-    pub(crate) fn owns(&self, place: Place) -> bool
+    pub(crate) fn owns(&self, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {
@@ -199,7 +199,7 @@ impl<'a> Walk<'a> {
         }
     }
 
-    fn must_stay(&mut self, place: Place) -> bool
+    fn must_stay(&mut self, place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old }
         ensures { Keeps self.old self.new }
@@ -207,7 +207,7 @@ impl<'a> Walk<'a> {
         self.open.draft.places().is(place, Use::Pinned) && !self.is_unpin(place)
     }
 
-    fn is_unpin(&mut self, place: Place) -> bool
+    fn is_unpin(&mut self, place: Place) -> bol
         requires place { Has self.old place }
         requires known { IsReady self.old }
         ensures { Keeps self.old self.new }
@@ -216,7 +216,7 @@ impl<'a> Walk<'a> {
         self.cx.witness(LangItem::Unpin, ty).is_some()
     }
 
-    pub(super) fn stays_pinned(&mut self, parent: Place, step: Step) -> bool
+    pub(super) fn stays_pinned(&mut self, parent: Place, step: Step) -> bol
         requires parent { Has self.old parent }
         requires known { IsReady self.old }
         ensures { Keeps self.old self.new }
@@ -246,7 +246,7 @@ impl<'a> Walk<'a> {
         field.is_pinned()
     }
 
-    pub(crate) fn is_in_pin_ref(&self, reference: Place) -> bool
+    pub(crate) fn is_in_pin_ref(&self, reference: Place) -> bol
         requires reference { Has self.now reference }
         requires known { IsReady self.now }
     {

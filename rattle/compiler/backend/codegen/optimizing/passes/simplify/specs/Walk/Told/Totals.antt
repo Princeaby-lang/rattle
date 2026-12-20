@@ -18,9 +18,9 @@ from Rattle.simplify.types use
 from Rattle.walk_theory.specs.Facts use Fact
 from RattleLemmas.Widths use w16
 from RattleLemmas.Words use truncate
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond
+from std.Bol use Bol, cond
 from std.List use List
 from std.Option use Option, Option as Maybe, none, some
 from std.Path use ◌≡◌
@@ -41,11 +41,11 @@ Unfolded w a n (Option.some o) =
       ≡ result m.space.floats (LaneOp.Each BinOp.Add) Width.W16 (operand ρ o)
           (result m.space.floats (LaneOp.Vector VectorOp.Shr) Width.W64 (operand ρ o) n)
 
--- the line chooses among bytes
+-- the line choses among bytes
 abbrev pub ChosenBy : Walk → Cond → Operand → Option Line → Type 0
 ChosenBy w k a Option.none = Unit {0}
 ChosenBy w k a (Option.some l) =
-    Defined w a (Option.some l) × (l.op ≡ LaneOp.Choose k) × (l.w ≡ Width.W8)
+    Defined w a (Option.some l) × (l.op ≡ LaneOp.Chose k) × (l.w ≡ Width.W8)
 
 -- a holds the distances between the bytes of the two operands of the line
 abbrev pub Apart : Walk → Operand → Option Line → Type 0
@@ -71,9 +71,9 @@ abbrev pub add_line : Operand → Operand → Line
 add_line a b = record { op = LaneOp.Each BinOp.Add; w = Width.W64; lhs = a; rhs = b }
 
 -- o is in scope wherever P is told
-abbrev pub Within : Walk → (List Fact → (ℕ → Bool) → Type 0) → Operand → Type 0
+abbrev pub Within : Walk → (List Fact → (ℕ → Bol) → Type 0) → Operand → Type 0
 Within w P o =
-    Live (out_of w) o × ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → P fs sc → Has sc o)
+    Live (out_of w) o × ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → P fs sc → Has sc o)
 
 -- the words of b are in scope, and the sum of their bytes is that of the two operands' lanes, cut
 -- to 16 bits
@@ -106,7 +106,7 @@ abbrev pub total_word : Operand → Operand → Word
 total_word a z area ρ m = when_zero z ρ (byte_sum (operand ρ a))
 
 -- the lines from w to w' may stand before any rule that gives q from Q: together they give p from P
-pub record Before (w w' : Walk) (P Q : List Fact → (ℕ → Bool) → Type 0) (p q : Word) : Type 0 where
+pub record Before (w w' : Walk) (P Q : List Fact → (ℕ → Bol) → Type 0) (p q : Word) : Type 0 where
   pub ok : WalkOk w'
   pub stepped : Stepped w w'
   pub next :
@@ -121,7 +121,7 @@ MovedFrom w a (Option.some o) =
     × Anywhere w (Holding a) λ area ρ m. operand ρ a ≡ operand ρ o
 
 -- the first words of f are in scope
-abbrev pub Words : Bytes → List Fact → (ℕ → Bool) → Type 0
+abbrev pub Words : Bytes → List Fact → (ℕ → Bol) → Type 0
 Words f fs sc = (k : ℕ) → k < f.len → Has sc (get_or f.words k no_operand)
 
 -- the sum of their bytes, cut to 16 bits

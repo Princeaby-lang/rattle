@@ -43,7 +43,7 @@ fn a_projection_makes_the_type_of_its_own_field_alone() {
     });
 }
 
-/// A field that is defined by its boundary, each over the one before: to type a use of the last took twice the steps for each field more.
+/// A field that is defined by its boundary, each over the one before: to type a use of the last tok twice the steps for each field more.
 #[test]
 fn a_chain_of_defined_fields_is_not_walked_once_for_each_path() {
     let mut text = String::from(
@@ -125,7 +125,7 @@ fn a_telescope_of_folded_calls_has_no_cliff_at_64_entries() {
 }
 
 /// A long call that is equal at sight spends the decisions in place that its arguments would have taken. Else the call beside it, which differs, is refused at once and unfolded
-/// where it stands, and the judgment round the two is too cheap to be remembered: 2¹⁴ meetings, 2,500,000 steps.
+/// where it stands, and the judgment round the two is to cheap to be remembered: 2¹⁴ meetings, 2,500,000 steps.
 #[test]
 fn a_long_call_that_is_equal_at_sight_leaves_its_neighbors_as_they_were() {
     let (arrows, names) = (
@@ -201,7 +201,7 @@ fn the_fields_of_a_variable_are_the_same_handles_wherever_they_are_written() {
     assert!(2 * large < 7 * small, "{small} {large}");
 }
 
-/// A goal too long to write out is shown with the `let`s named. A field of a variable is not taken for the `let` that happens to be bound to it.
+/// A goal to long to write out is shown with the `let`s named. A field of a variable is not taken for the `let` that happens to be bound to it.
 #[test]
 fn a_field_of_a_variable_is_shown_as_it_was_written() {
     let lets: String = (1..=20)

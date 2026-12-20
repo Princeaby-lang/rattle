@@ -31,7 +31,7 @@ from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatTheory use
     IsPattern, down_is_positive, rounded-of_bits, to_bits-of_bits
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatValues use IsResult
 from RattleFloats.Support.Scale use round_same
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 use RattleIeee.Arithmetic
 from RattleIeee.Bits use nan_bits, of_bits, to_bits
 from RattleIeee.Compare use below as X-below, eq, le, level, lt, ne
@@ -46,14 +46,14 @@ from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use fits
 from RattleLemmas.Floats use from_int, negated
 from RattleLemmas.Integers use leb_by_signs
-from RattleLemmas.Widths use of_bool, of_ℤ, w64, width_of
+from RattleLemmas.Widths use of_bol, of_ℤ, w64, width_of
 from RattleLemmas.Words use shift_right_signed, truncate
-from RattleSep.Proofs.Ieee.Bits use nan_bits_is
-from RattleSep.Proofs.Ieee.Nan use is_nan-round
+from RattleSep.Profs.Ieee.Bits use nan_bits_is
+from RattleSep.Profs.Ieee.Nan use is_nan-round
 from native.Bits use bit_and-two-pow-sub-one, bit_and-zero, bit_or-zero
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mul-pos
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -93,12 +93,12 @@ as_arithmetic Kind.F64 _ x _ small = rw (uncut Kind.F64 x small).0
 
 -- ## Comparisons
 
--- Exactly one of these holds. This follows the assembler's proof about its conditions.
-abbrev IsOrder : (unordered less equal greater : Bool) → Type 0
+-- Exactly one of these holds. This follows the assembler's prof about its conditions.
+abbrev IsOrder : (unordered less equal greater : Bol) → Type 0
 IsOrder unordered less equal greater =
-    of_bool unordered + of_bool less + of_bool equal + of_bool greater ≡ 1
+    of_bol unordered + of_bol less + of_bol equal + of_bol greater ≡ 1
 
-order_finite : (s t : Bool) (a b : ℕ)
+order_finite : (s t : Bol) (a b : ℕ)
     → IsOrder false (X-below s a t b) (level s a t b) (X-below t b s a)
       × (level t b s a ≡ level s a t b)
 order_finite false false a b = grind_qf
@@ -117,10 +117,10 @@ are_ordered _ _ = grind_qf
 mod _ (g : Format) (a b : ℕ) where
   unfolding compare_floats le ne
 
-  abbrev pub unordered : Bool
+  abbrev pub unordered : Bol
   unordered = nan_bits g a || nan_bits g b
 
-  abbrev pub seems_equal : Bool
+  abbrev pub seems_equal : Bol
   seems_equal = unordered || eq (of_bits g a) (of_bits g b)
 
   pub tests_above : floats_test 7 g a b ≡ some (compare_floats FloatCond.Lt g b a)
@@ -159,9 +159,9 @@ unfolding compare_floats le ne
 nan_or_ordered g a =
     grind_qf only (are_ordered (of_bits g a) (of_bits g a), equals_itself (of_bits g a))
 
-pub both_flags : (p q : Bool)
-    → (combined 4 (of_bool p) (of_bool q) BinOp.And ≡ of_bool (p && q))
-      × (combined 4 (of_bool p) (of_bool q) BinOp.Or ≡ of_bool (p || q))
+pub both_flags : (p q : Bol)
+    → (combined 4 (of_bol p) (of_bol q) BinOp.And ≡ of_bol (p && q))
+      × (combined 4 (of_bol p) (of_bol q) BinOp.Or ≡ of_bol (p || q))
 unfolding bin
 both_flags true true = (refl, refl)
 both_flags true false = (refl, refl)
@@ -183,7 +183,7 @@ flips_sign Kind.F64 x small =
 
 -- ## From a large integer
 
-round_alike : (s : Bool) (a b c d : ℕ)
+round_alike : (s : Bol) (a b c d : ℕ)
     → (0 < b) × (0 < d)
     → a * d ≡ c * b
     → (own : Format) → round own s a b ≡ round own s c d
@@ -247,7 +247,7 @@ unfolding from_int of_int to_bits round
 one_and_two Kind.F32 = (refl, refl)
 one_and_two Kind.F64 = (refl, refl)
 
-scaled : (f : Kind) (part : ℕ) (large : Bool)
+scaled : (f : Kind) (part : ℕ) (large : Bol)
     → IsPattern (format_for f) part
     → let read = λ (word : ℕ). canonicalize (of_bits (format_for f) word) in
       read (arithmetic x86_floats f FloatOp.Mul part (signed_to_float f Size.S64 (cond large 2 1)))
@@ -419,7 +419,7 @@ converted x =
     cond (is_nan x || leb_by_signs (IntN-pos (2 ^ 63)) (X-to_signed 64 x)) (2 ^ 63)
       (of_ℤ w64 (X-to_signed 63 x))
 
-either_way : (test : Bool) (n : ℕ) → cond test n n ≡ n
+either_way : (test : Bol) (n : ℕ) → cond test n n ≡ n
 either_way true _ = refl
 either_way false _ = refl
 

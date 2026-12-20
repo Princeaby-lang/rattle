@@ -46,10 +46,10 @@ data Fin : ℕ → Type 0 where
   fz : {n : ℕ} → Fin (suc n)
   fs : {n : ℕ} → Fin n → Fin (suc n)
 data A : Type 0 where
-  oo : A
+  o : A
   ss : A → A
 data B : Type 0 where
-  oo : B
+  o : B
   ss : B → B
 data RA : A → A → Type 0 where
   ra : {n : A} → RA (ss n) (ss n)
@@ -78,7 +78,7 @@ ByCases (suc a) b = R (suc a) b
 ";
 
 /// The verdict on the function `name` of `functions`; `refined`: with what the index equations give.
-fn read(functions: &str, name: &str, refined: bool) -> Verdict {
+fn read(functions: &str, name: &str, refined: bol) -> Verdict {
     let mut reader = Reader::new();
     let text = format!("{DATA}{FAMILIES}{functions}");
     let (module, _) = reader.text("", text, &mut NoModules);
@@ -119,12 +119,12 @@ fn descends(functions: &str) {
     assert_eq!(said(functions, "f"), Verdict::Descends, "{functions}");
     let without = read(functions, "f", false);
     assert!(
-        matches!(without, Verdict::Loops(_)),
-        "without the index equations this should loop, and the reading says {without:?}\n{functions}"
+        matches!(without, Verdict::Lops(_)),
+        "without the index equations this should lop, and the reading says {without:?}\n{functions}"
     );
 }
 
-/// A control: it descends without them too.
+/// A control: it descends without them to.
 fn descends_anyway(functions: &str) {
     assert_eq!(said(functions, "f"), Verdict::Descends, "{functions}");
     assert_eq!(
@@ -134,17 +134,17 @@ fn descends_anyway(functions: &str) {
     );
 }
 
-fn loops(functions: &str) {
+fn lops(functions: &str) {
     let said = said(functions, "f");
-    assert!(matches!(said, Verdict::Loops(_)), "{functions}\n{said:?}");
+    assert!(matches!(said, Verdict::Lops(_)), "{functions}\n{said:?}");
 }
 
 /// No value reaches the clause that calls, so either verdict would be sound. What is held is the header's
-/// word that such a point is read as it is written: it loops with the equations as it does without them.
-fn loops_as_written(functions: &str) {
+/// word that such a point is read as it is written: it lops with the equations as it does without them.
+fn lops_as_written(functions: &str) {
     let both = (said(functions, "f"), read(functions, "f", false));
     assert!(
-        matches!(both, (Verdict::Loops(_), Verdict::Loops(_))),
+        matches!(both, (Verdict::Lops(_), Verdict::Lops(_))),
         "with the index equations, then without them: {both:?}\n{functions}"
     );
 }
@@ -246,7 +246,7 @@ fn the_cases_of_a_body_elim_are_points() {
         "f g (suc u) (suc w) = elim [ r ↦ f g w (suc w) (g w (suc w)) | r2 ↦ zero ]",
     ));
     // the equation is the case's own
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) = elim [ r ↦ zero | r2 ↦ f g w (suc w) (g w (suc w)) ]",
     ));
@@ -281,7 +281,7 @@ fn functions_declared_together_and_in_a_where_block() {
     ));
     // What the one's match makes equal is not so in the other: f (suc n) (suc n) calls k (suc n) (suc (suc n)),
     // which calls f (suc n) (suc n).
-    loops(&block(
+    lops(&block(
         "k g (suc u) (suc (suc w)) (g (suc u) (suc (suc w)))",
         "x = f g w w (g w w)",
     ));
@@ -294,7 +294,7 @@ fn functions_declared_together_and_in_a_where_block() {
     assert_eq!(inside("f w (suc w) (g w (suc w))"), Verdict::Descends);
     assert!(matches!(
         inside("f (suc w) (suc w) (g (suc w) (suc w))"),
-        Verdict::Loops(_)
+        Verdict::Lops(_)
     ));
 }
 
@@ -308,7 +308,7 @@ fn fields_that_are_functions() {
     descends(&over(
         "f g (olim h) (olim k) eo = f g (k zero) (olim k) (g (k zero) (olim k))",
     ));
-    loops(&over(
+    lops(&over(
         "f g (olim h) (olim k) eo = f g (olim k) (olim k) (g (olim k) (olim k))",
     ));
     // an argument made equal to a field that counts, applied
@@ -329,7 +329,7 @@ fn a_type_that_is_a_definition_of_one_clause_of_variables() {
         )
     };
     descends(&turned("f g w (suc w) (g w (suc w))"));
-    loops(&turned("f g (suc v) v (g (suc v) v)"));
+    lops(&turned("f g (suc v) v (g (suc v) v)"));
 }
 
 // ------------------------------------------------------------------------------ below, and alike
@@ -344,11 +344,11 @@ fn a_place_made_equal_to_a_form_that_holds_another() {
     };
     descends(&over("f g v w up = f g (suc v) v (g (suc v) v)"));
     // the same constructor form again is no smaller
-    loops(&over(
+    lops(&over(
         "f g v w up = f g (suc v) (suc v) (g (suc v) (suc v))",
     ));
     // read the wrong way round, v would be suc w
-    loops(&over("f g v w up = f g w (suc w) (g w (suc w))"));
+    lops(&over("f g v w up = f g w (suc w) (g w (suc w))"));
 }
 
 #[test]
@@ -362,7 +362,7 @@ fn two_places_made_equal_to_forms_built_alike() {
     };
     descends_anyway(&text("v"));
     descends(&text("w"));
-    loops(&text("(suc w)"));
+    lops(&text("(suc w)"));
     // a list's element does not count: the two lists are of one size, and their heads are not equal
     let lists = |call: &str| {
         format!(
@@ -370,7 +370,7 @@ fn two_places_made_equal_to_forms_built_alike() {
         )
     };
     descends(&lists("f g b b k (g b b)"));
-    loops(&lists("f g (cons zero b) b k (g (cons zero b) b)"));
+    lops(&lists("f g (cons zero b) b k (g (cons zero b) b)"));
 }
 
 // ------------------------------------------------------------------------------ the red team
@@ -378,7 +378,7 @@ fn two_places_made_equal_to_forms_built_alike() {
 #[test]
 fn forms_that_are_alike_at_one_field_that_counts_and_not_at_another() {
     // x is node a b and y is node a d: neither bounds the other
-    loops(
+    lops(
         "abbrev f : ((a b : Bin) → EB a b) → (x y : Bin) → ℕ → EB x y → ℕ\nf g leaf y zero p = zero\nf g (node l s) y zero p = f g l y (suc (suc zero)) (g l y)\nf g x y (suc k) eb = f g y y k (g y y)\n",
     );
     // what they share is below both
@@ -391,7 +391,7 @@ fn forms_that_are_alike_at_one_field_that_counts_and_not_at_another() {
 fn a_field_of_a_form_that_does_not_count() {
     // x is mk k, and this mk is Boxed's, by the family's declaration: its field does not count, as Unary's
     // does. (The call is ill typed. An arc has to hold of the sizes whatever the call's type.)
-    loops(
+    lops(
         "abbrev f : ((a b : Boxed) → EM a b) → (x y : Boxed) → EM x y → ℕ\nf g x y (em {n = k}) = f g k y (g k y)\n",
     );
 }
@@ -423,7 +423,7 @@ fn a_parameter_of_a_module_block() {
         "f g (suc j) (suc u) (suc w) ib2 = f g (suc j) w (suc w) (g (suc j) w (suc w))",
     ));
     // f g (suc (suc n)) (suc n) (suc n) ib2 leads to itself
-    loops(&last(
+    lops(&last(
         "f g (suc j) (suc u) (suc w) ib2 = f g (suc j) j j (g (suc j) j j)",
     ));
 }
@@ -431,11 +431,11 @@ fn a_parameter_of_a_module_block() {
 #[test]
 fn an_equation_read_the_wrong_way_round() {
     // suc u is suc n and w is suc (suc n): w is LARGER than argument 1
-    loops(
+    lops(
         "abbrev f : ((a b : ℕ) → Up a b) → (v w : ℕ) → Up v w → ℕ\nf g zero w x = zero\nf g (suc u) w up = zero\nf g (suc u) w up2 = f g w (suc w) (g w (suc w))\n",
     );
     // w is suc a where a is the parameter, argument 1
-    loops(
+    lops(
         "abbrev f : ((a b : ℕ) → Q a b) → (v w : ℕ) → Q v w → ℕ\nf g v w q = zero\nf g v w qs = f g w (suc w) (g w (suc w))\n",
     );
 }
@@ -443,14 +443,14 @@ fn an_equation_read_the_wrong_way_round() {
 #[test]
 fn a_variable_equated_with_a_term_that_holds_it() {
     // v is n and v is suc n: no value matches, and nothing is made of it
-    loops_as_written(
+    lops_as_written(
         "abbrev f : ((a : ℕ) → Up a a) → (v : ℕ) → Up v v → ℕ\nf g v up = f g v (g v)\nf g v up2 = zero\n",
     );
-    loops_as_written(
+    lops_as_written(
         "abbrev f : ((a : ℕ) → Up a a) → (v : ℕ) → ℕ → Up v v → ℕ\nf g (suc u) k up = f g (suc u) u (g (suc u))\nf g v k x = zero\n",
     );
     // a clash likewise
-    loops_as_written(
+    lops_as_written(
         "abbrev f : ((a b : ℕ) → R a b) → (v w : ℕ) → R v w → ℕ\nf g (suc u) zero r = f g (suc u) zero (g (suc u) zero)\nf g v w x = zero\n",
     );
 }
@@ -458,22 +458,22 @@ fn a_variable_equated_with_a_term_that_holds_it() {
 #[test]
 fn an_equation_of_another_clause_or_constructor() {
     // the clause that calls matches r2, under which nothing is equal
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) r = zero\nf g (suc u) (suc w) r2 = f g w (suc w) (g w (suc w))",
     ));
     // … or a variable
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) x = f g w (suc w) (g w (suc w))",
     ));
     // two fields of one constructor, each its own
-    loops(&over(
+    lops(&over(
         "Two",
         "f g (suc u) (suc w) two = f g w (suc w) (g w (suc w))",
     ));
     // two matches on one constructor: each has its own hidden n
-    loops(
+    lops(
         "abbrev f : ((a b : ℕ) → E a b) → (v w x y : ℕ) → E v w → E x y → ℕ\nf g zero w x y p s = zero\nf g (suc u) w zero y p s = zero\nf g (suc u) w (suc z) y e e = f g z w (suc z) y (g z w) (g (suc z) y)\n",
     );
     // … and what it does make equal is seen
@@ -484,15 +484,15 @@ fn an_equation_of_another_clause_or_constructor() {
 
 #[test]
 fn a_call_that_ascends_or_stays_on_what_is_made_equal() {
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) r = f g (suc w) (suc w) (g (suc w) (suc w))",
     ));
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) r = f g (suc (suc w)) (suc u) (g (suc (suc w)) (suc u))",
     ));
-    loops(&over(
+    lops(&over(
         "R",
         "f g (suc u) (suc w) (r {n = k}) = f g (suc k) (suc k) (g (suc k) (suc k))",
     ));
@@ -517,8 +517,8 @@ fn equal_by_the_value_of_a_definition() {
     undecided(
         "abbrev f : ((a b : ℕ) → R a b) → (v w : ℕ) → ByCases v w → ℕ\nf g v zero x = zero\nf g zero (suc w) x = zero\nf g (suc u) (suc w) r2 = zero\nf g (suc u) (suc w) r = f g w (suc w) (g w (suc w))\n",
     );
-    // … but a way round that leaves only points whose equations are read whole is a loop
-    loops(&over(
+    // … but a way round that leaves only points whose equations are read whole is a lop
+    lops(&over(
         "ByValue",
         "f g (suc u) (suc w) x = f g w (suc w) (g w (suc w))",
     ));
@@ -527,8 +527,8 @@ fn equal_by_the_value_of_a_definition() {
 #[test]
 fn an_elim_expression_and_the_clause_around_a_where_block() {
     // A KNOWN INCOMPLETENESS, pinned so that a change to it is seen. This one ends: the case is run only
-    // where x is r. The reading says that it loops, since of an elim with a scrutinee nothing is derived.
-    loops(&over(
+    // where x is r. The reading says that it lops, since of an elim with a scrutinee nothing is derived.
+    lops(&over(
         "R",
         "f g (suc u) (suc w) x = elim x [ r ↦ f g w (suc w) (g w (suc w)) | r2 ↦ zero ]",
     ));
@@ -540,16 +540,16 @@ fn an_elim_expression_and_the_clause_around_a_where_block() {
 
 #[test]
 fn constructors_of_one_name_and_path_constructors() {
-    // oo and ss are A's and B's: which is meant goes by the declared type
+    // o and ss are A's and B's: which is meant goes by the declared type
     descends(
-        "abbrev f : ((a b : A) → RA a b) → (v w : A) → RA v w → ℕ\nf g v oo x = zero\nf g oo (ss w) x = zero\nf g (ss u) (ss w) ra2 = zero\nf g (ss u) (ss w) ra = f g w (ss w) (g w (ss w))\n",
+        "abbrev f : ((a b : A) → RA a b) → (v w : A) → RA v w → ℕ\nf g v o x = zero\nf g o (ss w) x = zero\nf g (ss u) (ss w) ra2 = zero\nf g (ss u) (ss w) ra = f g w (ss w) (g w (ss w))\n",
     );
     // two families matched in one clause
     descends(
         "abbrev f : ((a b : ℕ) → R a b) → ((a : ℕ) → Fin a) → (v w : ℕ) → R v w → Fin v → ℕ\nf g j v zero x i = zero\nf g j zero (suc w) x i = zero\nf g j (suc u) (suc w) r2 i = zero\nf g j (suc u) (suc w) r fz = zero\nf g j (suc u) (suc w) r (fs {n = k} i) = f g j k (suc w) (g k (suc w)) (j k)\n",
     );
     // the index of what fs holds is argument 1's part, and suc of it is argument 1 again
-    loops(
+    lops(
         "abbrev f : ((a : ℕ) → Fin a) → (v : ℕ) → Fin v → ℕ\nf g zero i = zero\nf g (suc u) fz = zero\nf g (suc u) (fs {n = k} i) = f g (suc k) (g (suc k))\n",
     );
     // Nothing is made of a path constructor: were squash taken to be injective, w would be u, which is
@@ -561,12 +561,12 @@ fn constructors_of_one_name_and_path_constructors() {
 
 #[test]
 fn numerals() {
-    // A numeral is not read. In a call: this one loops at suc zero.
+    // A numeral is not read. In a call: this one lops at suc zero.
     assert_eq!(
         said("abbrev f : ℕ → ℕ\nf zero = zero\nf (suc n) = f 1\n", "f"),
         Verdict::Undecided(Why::Numeral)
     );
-    // In an index it is a hidden value. These loop, at w = 1 and at v = 0.
+    // In an index it is a hidden value. These lop, at w = 1 and at v = 0.
     undecided("abbrev f : ((b : ℕ) → E 1 b) → (w : ℕ) → E 1 w → ℕ\nf g w e = f g w (g w)\n");
     undecided(
         "abbrev f : ((a : ℕ) → Up a 1) → (v : ℕ) → Up v 1 → ℕ\nf g v up = f g v (g v)\nf g v up2 = zero\n",

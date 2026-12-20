@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The lines that walk/deciding/lookup.rt leaves at the end of a block: they only run, whatever a
+-- The lines that walk/deciding/lokup.rt leaves at the end of a block: they only run, whatever a
 -- hint said.
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.ids.types use Label
@@ -28,19 +28,19 @@ from Rattle.simplify.specs.Lemmas.Walking.Steps.Making.Lines use Gave-defined
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Reading use Known-Tells, Makes-Select
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Registering use
     Stepped-Narrows, Stepped-Pushed, Stepped-fresh, held_of, no_lines
-from Rattle.simplify.specs.Lemmas.Walking.Steps.Rewriting use Bool-by
+from Rattle.simplify.specs.Lemmas.Walking.Steps.Rewriting use Bol-by
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Stepping use Live-more, Told-Narrowed
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Telling use
     After-map, Gave-read, Has-more, Reg-Has, Stepped-self, Told-scope, widen-Inside, widen_none,
     widen_twice
 from Rattle.simplify.specs.Lemmas.Walking.Steps.Telling.Composing use Gave-then, Stepped-then
-from Rattle.simplify.specs.Lemmas.Walking.Tests.Looking use word_of_lem
+from Rattle.simplify.specs.Lemmas.Walking.Tests.Loking use word_of_lem
 from Rattle.simplify.specs.Renaming use name_of
 from Rattle.simplify.specs.Walk.Between use
     At, Point, Ready, Setting, block_at, facts_of, open_lines, parent_in, parent_raw, source_of
 from Rattle.simplify.specs.Walk.Known use k_of
-from Rattle.simplify.specs.Walk.Lookup use
-    ArmsIn, ChainFits, Emits, FoundFits, HereReads, Keyed, LookKept, LookOk, Proposed, Proposes,
+from Rattle.simplify.specs.Walk.Lokup use
+    ArmsIn, ChainFits, Emits, FoundFits, HereReads, Keyed, LokKept, LokOk, Proposed, Proposes,
     Scoped, SharedIn, ShiftHere, read_of, tested_of
 from Rattle.simplify.specs.Walk.Table use DomAbove
 from Rattle.simplify.specs.Walk.Told use
@@ -48,8 +48,8 @@ from Rattle.simplify.specs.Walk.Told use
     WalkOk, dom_of, no_word, out_of, table_of, values_of, widen, word_of
 from Rattle.simplify.specs.Walk.Values use KnownIs, any_known, home_at, name_at, writer_at
 from Rattle.simplify.types use
-    link-Link as Link, values-known-Known as Known, walk-deciding-lookup-Tables as Look,
-    walk-deciding-lookup-arms-Shared as Shared, walk-deciding-lookup-chain-Chain as Chain,
+    link-Link as Link, values-known-Known as Known, walk-deciding-lokup-Tables as Lok,
+    walk-deciding-lokup-arms-Shared as Shared, walk-deciding-lokup-chain-Chain as Chain,
     walk-state-Dest as Dest, walk-state-Walk as Walk, walk-tables-values-Values as Values
 from Rattle.simplify_theory.specs.Lemmas.Uses use All-map
 from Rattle.simplify_theory.specs.Uses use All, inputs, lhs, rhs
@@ -59,14 +59,14 @@ from Rattle.walk_theory.specs.Defined use block_lines
 from Rattle.walk_theory.specs.Facts use AllHold, Fact, Holds, Meets, Names, within
 from Rattle.walk_theory.specs.Formed use skeleton
 from Rattle.walk_theory.specs.Leaves use Under
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
 from Rattle.walk_theory.specs.Lemmas.Walks use All-split, member
 from Rattle.walk_theory.specs.Walked use Strict
 from Rattle.wide_run.specs.Run use Mem
 from RattleLemmas.Tests use Passes
 from native.Bits use bit_and-zero
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true, true≢false
+from std.Bol use Bol, cond, false, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, some, some-injective
@@ -74,7 +74,7 @@ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
 -- lines that gave a word, as lines that only run
 unfoldable pub held_word :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (f : Regs → ℕ) (r : Operand)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (f : Regs → ℕ) (r : Operand)
     → Gave fs sc w w' Dest.Fresh (word_of f) r
     → Held fs sc w w'
 held_word fs sc w w' f r g = record {
@@ -102,7 +102,7 @@ held_word fs sc w w' f r g = record {
 }
 
 -- two runs of lines are one
-unfoldable pub held_then : (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk)
+unfoldable pub held_then : (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk)
     → (out_of w₂).full ≡ false
     → ToldAt fs sc w
     → (g : Held fs sc w w₁) → Stepped w w₁
@@ -114,7 +114,7 @@ held_then fs sc w w₁ w₂ whole told g s₁ s₂ k =
     Gave-then fs sc w w₁ w₂ Dest.Fresh no_word no_word no_word (Operand.Imm 0) (Operand.Imm 0) whole
       told tt g s₁ s₂ k λ area ρ ρ' ε m under v e. (v, e, λ τ agrees at facts. e)
 
-pub Has-All : (sc sc' : ℕ → Bool)
+pub Has-All : (sc sc' : ℕ → Bol)
     → ((x : ℕ) → Passes (sc x) → Passes (sc' x))
     → (rs : List Operand) → All (Has sc) rs
     → All (Has sc') rs
@@ -124,7 +124,7 @@ Has-All sc sc' more rs h = All-map (Has sc) (Has sc') rs (Has-more sc sc' more) 
 pub Emits-start : (w : Walk) (base rs : List Operand)
     → WalkOk w
     → All (Live (out_of w)) rs
-    → ((sc : ℕ → Bool) → All (Has sc) base → All (Has sc) rs)
+    → ((sc : ℕ → Bol) → All (Has sc) base → All (Has sc) rs)
     → Emits w w base rs
 unfolding no_lines Gave-read
 Emits-start w base rs ok live need = record {
@@ -139,7 +139,7 @@ Emits-start w base rs ok live need = record {
 pub Emits-then : (w w₁ w₂ : Walk) (base rs : List Operand) (a b r : Operand) (f : Regs → ℕ)
     → Emits w w₁ base rs
     → Valued w₁ w₂ Dest.Fresh (Both a b) (word_of f) r
-    → ((sc : ℕ → Bool) → All (Has sc) rs → Has sc a × Has sc b)
+    → ((sc : ℕ → Bol) → All (Has sc) rs → Has sc a × Has sc b)
     → Emits w w₂ base (r ∷ rs)
 unfolding held_then held_word Gave-then
 Emits-then w w₁ w₂ base rs a b r f E V need = record {
@@ -162,7 +162,7 @@ Emits-then w w₁ w₂ base rs a b r f E V need = record {
 }
 
 -- the log holds one more register: no lines, and a fact that every word meets
-unfoldable pub held_kept : (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (o : Operand)
+unfoldable pub held_kept : (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (o : Operand)
     → Sized (out_of w)
     → ToldAt fs sc w
     → Has sc o
@@ -222,7 +222,7 @@ small_mul (suc (suc (suc (suc n)))) e p q = absurd omega
 pub Emits-seq : (w w₁ w₂ : Walk) (base mid mid' rs : List Operand)
     → Emits w w₁ base mid
     → Emits w₁ w₂ mid' rs
-    → ((sc : ℕ → Bool) → All (Has sc) base → All (Has sc) mid → All (Has sc) mid')
+    → ((sc : ℕ → Bol) → All (Has sc) base → All (Has sc) mid → All (Has sc) mid')
     → Emits w w₂ base rs
 unfolding held_then Gave-then
 Emits-seq w w₁ w₂ base mid mid' rs E F need = record {
@@ -246,7 +246,7 @@ Under-tail : (gs fs : List Fact) (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : 
     → Under fs area ρ ρ' ε m
 Under-tail gs fs area ρ ρ' ε m under = (under.0, (All-split (Holds area ρ ρ' ε m) gs fs under.1).1)
 
-either_Meets : (k : Known) (x : Bool) (a b : ℕ)
+either_Meets : (k : Known) (x : Bol) (a b : ℕ)
     → Meets (k_of k) a
     → Meets (k_of k) b
     → Meets (k_of k) (cond x a b)
@@ -403,12 +403,12 @@ emits_below w w₁ w₂ w₃ w₄ key dst l r₀ ya y n bound bits ka kb k ok ok
         (Emits-seq w w w₄ base mid mid (Operand.Reg dst ∷ mid) E₀ E₁ λ sc b h. h))
 
 -- ---- what reads the scope
--- what stood above the block still stands, and the new lines are in scope
-pub Scoped-more : (fs : List Fact) (sc : ℕ → Bool) (w w₁ : Walk) (g : Held fs sc w w₁)
+-- what stod above the block still stands, and the new lines are in scope
+pub Scoped-more : (fs : List Fact) (sc : ℕ → Bol) (w w₁ : Walk) (g : Held fs sc w w₁)
     → Stepped w w₁
     → Scoped sc w
     → Scoped (widen sc g.lines) w₁
-Scoped-more fs sc w w₁ g st sco x row low e a = elim (Bool-cases (widen sc g.lines x)) [
+Scoped-more fs sc w w₁ g st sco x row low e a = elim (Bol-cases (widen sc g.lines x)) [
   | inl t ↦ rw t tt
   | inr f ↦
       let out : ¬ Passes (widen sc g.lines x) = λ t. rw f at t in
@@ -441,7 +441,7 @@ Proposed-then w w₁ w₂ key p q = record {
 }
 
 -- what apply reads stands: the shifted register is in scope
-read_Has : (sc : ℕ → Bool) (w w₁ : Walk) (shared : Shared)
+read_Has : (sc : ℕ → Bol) (w w₁ : Walk) (shared : Shared)
     → Scoped sc w
     → ShiftHere w.f.now (values_of w) (dom_of w) w.block shared
     → SharedIn w.f.now shared
@@ -513,7 +513,7 @@ pub Emits-one : (w w₂ : Walk) (key a b r : Operand) (f : Regs → ℕ)
     → WalkOk w
     → Live (out_of w) key
     → Valued w w₂ Dest.Fresh (Both a b) (word_of f) r
-    → ((sc : ℕ → Bool) → Has sc key → Has sc a × Has sc b)
+    → ((sc : ℕ → Bol) → Has sc key → Has sc a × Has sc b)
     → Emits w w₂ [ key ] [ r, key ]
 Emits-one w w₂ key a b r f ok live V need =
     Emits-then w w w₂ [ key ] [ key ] a b r f
@@ -531,7 +531,7 @@ pub Scoped-at : (S : Setting) (ready : Ready S) (i k : ℕ) (w : Walk) (g : Poin
 Scoped-at S ready i k w g small A x row low e a =
     let O = A.opened in
     let b = block_at S i in
-    elim (Bool-cases (g.ever x)) [
+    elim (Bol-cases (g.ever x)) [
       | inl q ↦
           let t : Passes (g.ever x) = rw q tt in
           elim (O.homes_now x t) [
@@ -580,17 +580,17 @@ proposed_at S ready i k w w' g key small A ok P hk whole =
     (_, at_held S ready i k w w' g small A ok G P.stepped whole lines' (z₃.insts ∙ sym z₁.insts))
 
 -- ---- what the search of one phi keeps
-pub Look-self : (t : Look) → LookOk t → LookKept t t
-Look-self t ok = record { ok = ok; arms = refl; hints = refl }
+pub Lok-self : (t : Lok) → LokOk t → LokKept t t
+Lok-self t ok = record { ok = ok; arms = refl; hints = refl }
 
-pub Look-then : (t t₁ t₂ : Look) → LookKept t t₁ → LookKept t₁ t₂ → LookKept t t₂
-Look-then t t₁ t₂ p q = record { ok = q.ok; arms = q.arms ∙ p.arms; hints = q.hints ∙ p.hints }
+pub Lok-then : (t t₁ t₂ : Lok) → LokKept t t₁ → LokKept t₁ t₂ → LokKept t t₂
+Lok-then t t₁ t₂ p q = record { ok = q.ok; arms = q.arms ∙ p.arms; hints = q.hints ∙ p.hints }
 
 pub arms_same :
-    (f : Func) (t t' : Look) (c : Chain) → t'.arms ≡ t.arms → ArmsIn f t c → ArmsIn f t' c
+    (f : Func) (t t' : Lok) (c : Chain) → t'.arms ≡ t.arms → ArmsIn f t c → ArmsIn f t' c
 arms_same f t t' c e h = (h.0, λ i l. rw e (h.1 i l))
 
-pub fits_more : (f out out' : Func) (t t' : Look) (c : Chain)
+pub fits_more : (f out out' : Func) (t t' : Lok) (c : Chain)
     → out.nregs ≤ out'.nregs
     → t'.arms ≡ t.arms
     → ChainFits f out t c
@@ -616,14 +616,14 @@ here_Shift f v d b op lhs mask named x o row e₁ e₂ low above is_n writer l =
 pub shared_same : (w w' : Walk) (s : Shared) → w'.f ≡ w.f → SharedIn w.f.now s → SharedIn w'.f.now s
 shared_same w w' s e h = subst (λ q. SharedIn q.now s) (sym e) h
 
-pub Arm-in : (f : Func) (t t₀ : Look) (c : Chain) (i : ℕ)
+pub Arm-in : (f : Func) (t t₀ : Lok) (c : Chain) (i : ℕ)
     → t.arms ≡ t₀.arms
     → ArmsIn f t₀ c
     → i < c.len
     → (get_or t.arms i (record { id = 0 })).id < f.nblocks
 Arm-in f t t₀ c i e h l = rw e (h.1 i l)
 
-pub Chain-fits : (f out : Func) (t : Look) (c : Chain) (key : Reg)
+pub Chain-fits : (f out : Func) (t : Lok) (c : Chain) (key : Reg)
     → key.id < out.nregs
     → FoundFits f t key (Option.some c)
     → ChainFits f out t c
@@ -652,7 +652,7 @@ key_Has S ready i w g small A x e =
     let read : ReadBy S.f t (Option.some x) = subst (ReadBy S.f t) e₁ (tested_reads S.f t) in
     let said = end_Reg S ready i w g small A x read in
     let speaks = member _ (facts_of g) _ said O.told.knows.speaks in
-    Bool-by (g.sc (name_of (values_of w).names x.id))
+    Bol-by (g.sc (name_of (values_of w).names x.id))
       λ out₁. speaks (name_of (values_of w).names x.id) out₁ refl
 
 pub Proposes-of : (w w' : Walk) (key : Reg)

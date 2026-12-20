@@ -32,7 +32,7 @@ use crate::error::Error;
 use crate::form::Form;
 use crate::lexer::Lexer;
 use crate::parser::fields::{fields, variant_list};
-use crate::parser::hints::{at_hinted_call, at_tool};
+use crate::parser::hints::{at_hinted_call, at_tol};
 use crate::parser::macros::{at_macro_rules, macro_item, macro_rules};
 use crate::parser::signatures::{
     clause_list, generic_list, optional_bounds, parameter_list, where_clause,
@@ -175,7 +175,7 @@ fn skip_head(parser: &mut Parser<'_>)
         }
         parser.skip();
     }
-    parser.fail(Error::TooLong);
+    parser.fail(Error::ToLong);
 }
 
 /// It doesn't stop before the error, so no text is parsed twice.
@@ -188,10 +188,10 @@ fn skip_to_item(parser: &mut Parser<'_>, unread: usize)
         }
         parser.skip_group();
     }
-    parser.fail(Error::TooLong);
+    parser.fail(Error::ToLong);
 }
 
-pub(super) fn at_item(parser: &Parser<'_>) -> bool
+pub(super) fn at_item(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_item parser.now }
 {
     parser.at(Pound)
@@ -216,7 +216,7 @@ pub(super) fn at_item(parser: &Parser<'_>) -> bool
 }
 
 #[inline(always)]
-fn at_asm(parser: &Parser<'_>) -> bool
+fn at_asm(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_asm parser.now }
 {
     parser.at_word("asm") && parser.second_is(Fn)
@@ -240,7 +240,7 @@ fn item<'src>(parser: &mut Parser<'src>, tasks: &mut Pending<ItemTask<'src>>)
     declaration(parser, tasks);
 }
 
-fn at_macro_item(parser: &Parser<'_>) -> bool
+fn at_macro_item(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_macro_item parser.now }
 {
     (at_plain_path(parser) && !at_modifier_word(parser) && !at_macro_rules(parser))
@@ -264,7 +264,7 @@ fn attributes(parser: &mut Parser<'_>)
         }
         attribute(parser);
     }
-    parser.fail(Error::TooLong);
+    parser.fail(Error::ToLong);
 }
 
 fn attribute(parser: &mut Parser<'_>)
@@ -294,7 +294,7 @@ fn attribute_name(parser: &mut Parser<'_>)
 {
     if parser.at(Unsafe) {
         parser.keep();
-    } else if at_tool(&parser.tokens) {
+    } else if at_tol(&parser.tokens) {
         parser.token(Identifier);
         parser.skip();
         parser.expect(Identifier);
@@ -304,7 +304,7 @@ fn attribute_name(parser: &mut Parser<'_>)
 }
 
 /// The `(` after `pub` may also start a field's tuple type.
-fn at_restriction(parser: &Parser<'_>) -> bool
+fn at_restriction(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_restriction parser.now }
 {
     parser.at(OpenParen)
@@ -331,7 +331,7 @@ pub(super) fn visibility(parser: &mut Parser<'_>)
     parser.close(start, Form::Restricted);
 }
 
-fn at_modifier_word(parser: &Parser<'_>) -> bool
+fn at_modifier_word(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_modifier_word parser.now }
 {
     (parser.at_word("safe") && (parser.second_is(Fn) || parser.second_is(Static))) || at_asm(parser)
@@ -589,7 +589,7 @@ fn module_item<'src>(parser: &mut Parser<'src>, tasks: &mut Pending<ItemTask<'sr
     }
 }
 
-fn at_extern_crate(parser: &Parser<'_>) -> bool
+fn at_extern_crate(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_extern_crate parser.now }
 {
     parser.at(Extern) && parser.second_is(Crate)
@@ -647,7 +647,7 @@ fn ghost_item(parser: &mut Parser<'_>)
     parser.close(start, Form::Ghost);
 }
 
-fn at_ghost_use(parser: &Parser<'_>) -> bool
+fn at_ghost_use(parser: &Parser<'_>) -> bol
     ensures { result ≡ passes at_ghost_use parser.now }
 {
     parser.at(Ghost) && parser.second_is(OpenBrace)
@@ -673,7 +673,7 @@ fn use_item(parser: &mut Parser<'_>)
     parser.close(start, Form::Use);
 }
 
-fn at_global_import(parser: &Parser<'_>) -> bool
+fn at_global_import(parser: &Parser<'_>) -> bol
     ensures passes { result ≡ passes at_global_import parser.now }
     ensures text { result ≡ true → 0 < size parser.now.tokens.rest }
 {

@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- An erasure that has seen all that its roots reach.
+-- An erasure that has seen all that its rots reach.
 
 from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
 from Rattle.body.specs.Types.Function use Function
@@ -13,7 +13,7 @@ from Rattle.lower.specs.Known use Known
 from Rattle.lower.specs.Lemmas.Erasing.Order use some_listing, visits_extend
 from Rattle.lower.specs.Lemmas.Erasing.Starting use counts_alike
 from Rattle.lower.specs.Lemmas.Erasing.Visiting use
-    begins_earlier, explains_later, more_roots_see_more
+    begins_earlier, explains_later, more_rots_see_more
 from Rattle.lower.specs.Order use reached_from, visit
 from Rattle.lower.specs.Refusals use
     Collides, ExplainsTerms, HasNoBody, IsAcceptable, IsSpecial, PointsTo, PointsToIntrinsic,
@@ -25,7 +25,7 @@ from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.types use
     head-Head as Head, item-Generics as Generics, lang-LangItem as LangItem, table-Ty as Ty
 from RattleLemmas.Options use IsSomeAnd
-from RattleLemmas.Proofs.Quantifiers use All-Contains
+from RattleLemmas.Profs.Quantifiers use All-Contains
 from RattleLemmas.Quantifiers use All, Contains
 from native.List use get_elem?-eq-get_or, length
 from std.List use IsPrefix, List, [], foldl-append, ◌++◌
@@ -71,20 +71,20 @@ mod _ {known : Known} (generics : Generics) {table : Table} (first : List Ty) {s
           (before listing lists early))
 
 mod _ (known : Known) (generics : Generics) (table : Table) where
-  pub explains_with_more : (roots all : List Ty) (error : Error)
-      → IsPrefix roots all
-      → ExplainsTerms known generics table (reached_from known generics table roots) error
+  pub explains_with_more : (rots all : List Ty) (error : Error)
+      → IsPrefix rots all
+      → ExplainsTerms known generics table (reached_from known generics table rots) error
       → ExplainsTerms known generics table (reached_from known generics table all) error
-  explains_with_more roots all error longer =
+  explains_with_more rots all error longer =
       explains_later known generics table _ _ error
-        (more_roots_see_more known generics table [] roots all longer)
+        (more_rots_see_more known generics table [] rots all longer)
 
-  reached_is_accepted : (roots : List Ty) (it : Erasure)
-      → Fills known generics table roots it
-      → (ty : Ty) → Contains (reached_from known generics table roots) ty
+  reached_is_accepted : (rots : List Ty) (it : Erasure)
+      → Fills known generics table rots it
+      → (ty : Ty) → Contains (reached_from known generics table rots) ty
       → IsAccepted known generics table ty × IsChecked known generics table ty
-  reached_is_accepted roots it fills ty found =
-      let seen = reached_from known generics table roots in
+  reached_is_accepted rots it fills ty found =
+      let seen = reached_from known generics table rots in
       let (listing, lists, begins) = some_listing known generics table seen in
       let tracks = fills listing lists begins in
       let inside =
@@ -129,30 +129,30 @@ mod _ (known : Known) (generics : Generics) (table : Table) where
   explains_nothing _ _ each (Error.MissingLangItem LangItem.Drop)
         (missing, (at, ty, inside, is, used)) =
       (each ty (at, inside, is)).0.finds_drop used missing
-  explains_nothing _ _ each Error.TooManyParts (at, ty, inside, is, too_many) =
-      omega only ((each ty (at, inside, is)).0.fits, too_many)
-  explains_nothing _ few _ Error.TooManyGenerics too_many = omega only (few, too_many)
+  explains_nothing _ _ each Error.ToManyParts (at, ty, inside, is, to_many) =
+      omega only ((each ty (at, inside, is)).0.fits, to_many)
+  explains_nothing _ few _ Error.ToManyGenerics to_many = omega only (few, to_many)
   explains_nothing _ _ each Error.Uncomputed (at, ty, inside, is, used) =
       (each ty (at, inside, is)).0.is_computed used
   explains_nothing _ _ each (Error.IdTaken id) (at, ty, inside, is, collides) =
       collides_with_nothing id ty _ refl (each ty (at, inside, is)).1 collides
   explains_nothing _ _ _ _ impossible = impossible
 
-  pub filled_is_few : (roots : List Ty) (it : Erasure)
-      → Fills known generics table roots it
+  pub filled_is_few : (rots : List Ty) (it : Erasure)
+      → Fills known generics table rots it
       → generic_count known generics table ≤ MAX_TERMS
-  filled_is_few roots it fills =
+  filled_is_few rots it fills =
       let (listing, lists, begins) =
-        some_listing known generics table (reached_from known generics table roots) in
+        some_listing known generics table (reached_from known generics table rots) in
       rw (counts_alike known generics table listing) at
         (fills listing lists begins).has_few_generics
 
-  pub filled_has_terms : (roots : List Ty) (it : Erasure)
-      → Fills known generics table roots it
+  pub filled_has_terms : (rots : List Ty) (it : Erasure)
+      → Fills known generics table rots it
       → (error : Error)
-      → ¬ ExplainsTerms known generics table (reached_from known generics table roots) error
-  filled_has_terms roots it fills =
-      explains_nothing _ (filled_is_few roots it fills) (reached_is_accepted roots it fills)
+      → ¬ ExplainsTerms known generics table (reached_from known generics table rots) error
+  filled_has_terms rots it fills =
+      explains_nothing _ (filled_is_few rots it fills) (reached_is_accepted rots it fills)
 
 mod _ (known : Known) (f : Function) where
   abbrev pub PointsToBodies : Node → Type 0
@@ -168,10 +168,10 @@ mod _ (known : Known) (f : Function) where
       All-Contains PointsToBodies f.tables.nodes node each (at, inside, is) id points has_none
   points_to_no_intrinsic _ _ impossible = impossible
 
-pub filled_is_acceptable : (known : Known) (f : Function) (roots : List Ty) (it : Erasure)
-    → Fills known f.generics f.table roots it
+pub filled_is_acceptable : (known : Known) (f : Function) (rots : List Ty) (it : Erasure)
+    → Fills known f.generics f.table rots it
     → ((error : Error) → ¬ PointsToIntrinsic known f error)
-    → IsAcceptable known f (reached_from known f.generics f.table roots)
-filled_is_acceptable known f roots it fills _ error (inl explained) =
-    filled_has_terms known f.generics f.table roots it fills error explained
+    → IsAcceptable known f (reached_from known f.generics f.table rots)
+filled_is_acceptable known f rots it fills _ error (inl explained) =
+    filled_has_terms known f.generics f.table rots it fills error explained
 filled_is_acceptable _ _ _ _ _ points_to_none error (inr points) = points_to_none error points

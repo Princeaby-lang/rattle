@@ -14,9 +14,9 @@ from Rattle.core.specs.Traits.Iterator use Enumerating, IsSum, Steps
 from Rattle.core.specs.Text.Utf8 use IsFirst, IsLast, Takes, encode
 pub from RattleLanguage.Target use address_space
 from RattleGenerated.Prelude use ThisTarget
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use drop, get_elem?, length, take
-from std.Bool use Bool, cond, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use none, some
@@ -42,7 +42,7 @@ repeated zero _ = []
 repeated (suc count) text = repeated count text ++ text
 
 -- What collecting one item does to a string.
-abbrev pub Appends : (before added : List ℕ) (wants_more : Bool) (after : List ℕ) → Type 0
+abbrev pub Appends : (before added : List ℕ) (wants_more : Bol) (after : List ℕ) → Type 0
 Appends before added wants_more after = (after ≡ before ++ added) × (wants_more ≡ true)
 
 pub record Draining : Type 0 where
@@ -108,12 +108,12 @@ abbrev pub highest_after : (byte : ℕ) → ℕ
 highest_after byte = cond (eqb byte 0xed) 0x9f (cond (eqb byte 0xf4) 0x8f 0xbf)
 
 -- A character still needs `count` bytes.
-abbrev pub passes : List ℕ → (count previous : ℕ) → Bool
+abbrev pub passes : List ℕ → (count previous : ℕ) → Bol
 passes [] count _ = eqb count 0
 passes (byte ∷ rest) count previous =
     cond (eqb count 0) (ltb byte 0x80 || (leb 0xc2 byte && leb byte 0xf4))
       (leb (lowest_after previous) byte && leb byte (highest_after previous))
     && passes rest (cond (eqb count 0) (following byte) (count - 1)) byte
 
-abbrev pub is_utf8 : List ℕ → Bool
+abbrev pub is_utf8 : List ℕ → Bol
 is_utf8 bytes = passes bytes 0 0

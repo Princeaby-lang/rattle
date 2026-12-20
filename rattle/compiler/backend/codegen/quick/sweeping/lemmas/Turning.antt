@@ -4,9 +4,9 @@
 -- A branch takes the place of the jump after it, which goes first.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use label_fields, lop_fields
 from Rattle.flat_ir.specs.Meaning use changed
-from Rattle.flat_ir.specs.Program use Program, gives_value, is_label, is_loop, nothing, op_at
+from Rattle.flat_ir.specs.Program use Program, gives_value, is_label, is_lop, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Allocated use is_outgoing, overwrites_rdx
 from Rattle.flat_machine.specs.Live use goes_on, jumps, returns_here
@@ -26,9 +26,9 @@ from Rattle.flat_sweeping.specs.Lives use
     is_firm, past_barrier, sets
 from Rattle.flat_sweeping.specs.Midway use CanTurn, IsOnCourse
 from Rattle.flat_sweeping.specs.Steps use Fixed, Row, View, absent, is_pure_kind, jump_to
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, leb
-from std.Bool use cond, false, true, ◌&&◌, ◌||◌
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, leb
+from std.Bol use cond, false, true, ◌&&◌, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, ◌∙◌, ◌≡◌
 
@@ -49,7 +49,7 @@ record IsStill (op : Op) : Type 0 where
   no_jump : jumps op ≡ false
   no_value : gives_value op.kind ≡ false
   no_read : (number : ℕ) → gets number op ≡ false
-  no_binder : (label : ℕ) → (is_label label op ≡ false) × (is_loop label op ≡ false)
+  no_binder : (label : ℕ) → (is_label label op ≡ false) × (is_lop label op ≡ false)
 
 still : (op : Op) → (is_idle op ≡ true) × ¬ (op.kind ≡ Kind.Label) → IsStill op
 still record { kind = Kind.Nothing; .. } _ = record {
@@ -70,7 +70,7 @@ still record { kind = Kind.Frame; .. } _ = record {
   no_read = λ _. refl;
   no_binder = λ _. (refl, refl);
 }
-still record { kind = Kind.EndLoop; .. } _ = record {
+still record { kind = Kind.EndLop; .. } _ = record {
   no_jump = refl;
   no_value = refl;
   no_read = λ _. refl;
@@ -151,27 +151,27 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
 
   binds_none : (other : ℕ) (kind : Kind)
       → (suc position ≤ other) × (other ≤ last)
-      → (kind ≡ Kind.Label) ⊎ (kind ≡ Kind.Loop)
+      → (kind ≡ Kind.Label) ⊎ (kind ≡ Kind.Lop)
       → ¬ ((op_at old other).kind ≡ kind)
   binds_none other kind inside which is_it =
       by_test (eqb other last)
         (λ own.
           let equal : other ≡ last = grind_qf only own in
-          let (_, _, _, no_label, no_loop, _) =
+          let (_, _, _, no_label, no_lop, _) =
             jump_is_gone fixed 0 (op_at old last) can.was_jump in
           elim which [
             | inl label ↦ no_label (rw equal at is_it ∙ label)
-            | inr loop ↦ no_loop (rw equal at is_it ∙ loop)
+            | inr lop ↦ no_lop (rw equal at is_it ∙ lop)
           ])
         λ before.
           let stays = stays_tidy other (tidy_from at.given at.course other inside.0) (elim which [
             | inl label ↦ rw (is_it, label) refl
-            | inr loop ↦ rw (is_it, loop) refl
+            | inr lop ↦ rw (is_it, lop) refl
           ]) in
           let idle = rw stays at (can.are_idle other (grind_qf only (inside, before))) in
           elim which [
             | inl label ↦ idle.1 (is_it ∙ label)
-            | inr loop ↦ cc only (rw (is_it, loop) at idle.0)
+            | inr lop ↦ cc only (rw (is_it, lop) at idle.0)
           ]
 
   there : (value : ℕ)
@@ -292,7 +292,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
             };
         can_turn = λ _ never. absurd (never refl);
         labels = was.labels;
-        loops = was.loops;
+        lops = was.lops;
         most = most;
         are_settled = record {
           falls = λ other number goes_on inside found.
@@ -313,12 +313,12 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                   number found));
           back = λ label from start is_jump is_it number found.
               grows from number (was.are_settled.back label from start is_jump is_it number found);
-          at_loop = λ label start is_it number found.
-              was.are_settled.at_loop label start is_it number (
+          at_lop = λ label start is_it number found.
+              was.are_settled.at_lop label start is_it number (
                 elsewhere start
                   (λ equal.
                     binds_none start _ (rw equal first) (inr refl)
-                      (loop_fields label (op_at old start) is_it).0)
+                      (lop_fields label (op_at old start) is_it).0)
                   number found);
         };
         is_within = (rw (early _ first.1) λ _ needed. rw needed refl,
@@ -389,9 +389,9 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           | inl before ↦ omega only (before, aim_lasts number (rw (early other before) at needed))
           | inr beyond ↦ was.needs_last other number after (rw (late other beyond) at needed)
         ]);
-        loops_start = λ other number after kind needed. elim (either_side other) [
+        lops_start = λ other number after kind needed. elim (either_side other) [
           | inl before ↦ absurd (binds_none other _ (after, before) (inr refl) kind)
-          | inr beyond ↦ was.loops_start other number after kind (rw (late other beyond) at needed)
+          | inr beyond ↦ was.lops_start other number after kind (rw (late other beyond) at needed)
         ];
         starts = was.starts;
         have_started = λ other number after named. was.have_started other number after (
@@ -515,9 +515,9 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
               (not_changed v.end last 0 value
                 (not_value value (reads_operand other value after before)))
               (was.reads_last other value after before);
-        span_loops = λ value label start end loop.
+        span_lops = λ value label start end lop.
             unless_last (λ life until. (life < start) × (start ≤ until) → end ≤ until) value
-              (λ inside. absurd (omega only inside)) λ _. was.span_loops value label start end loop;
+              (λ inside. absurd (omega only inside)) λ _. was.span_lops value label start end lop;
         are_ahead = λ value earlier.
             rw (not_changed v.end last 0 value (omega only (earlier, can.is_done)))
               (was.are_ahead value earlier);

@@ -2,16 +2,16 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86Demo.ProofInfra.Program
-public import X86Demo.ProofInfra.Proofs.Current
-public import X86Demo.ProofInfra.Proofs.Holds
+public import X86Demo.ProfInfra.Program
+public import X86Demo.ProfInfra.Profs.Current
+public import X86Demo.ProfInfra.Profs.Holds
 
 /-! Rules for stays in Linux: going back to the program, `exit_group` and `write`. -/
 
 @[expose] public section
 namespace X86.User
 open Linux
-variable {κ ω : Type} {f : Footprint} {W : World interface ω} {goal : TraceSpec interface} {i : Nat}
+variable {κ ω : Type} {f : Fotprint} {W : World interface ω} {goal : TraceSpec interface} {i : Nat}
 
 theorem World.Passive.of_still (still : ∀ w task a w', ¬ W.Moves w task a w')
     (free : ∀ w task, W.willMove w task = false) : W.Passive :=
@@ -32,9 +32,9 @@ theorem KernelWp.mono {K : Kernel interface κ} {pins v} :
   | .flushCode _, _, _, w, k => k _ _ w
   | .getModify _, _, _, w, k | .pin _, _, _, w, k | .block _, _, _, w, k | .fork _, _, _, w, k
   | .notify _, _, _, w, k | .send .., _, _, w, k => ⟨w.1, k _ _ w.2⟩
-  | .choose _, _, _, w, k => fun a allowed => k _ _ (w a allowed)
+  | .chose _, _, _, w, k => fun a allowed => k _ _ (w a allowed)
   | .scanNonzero .., _, _, w, k => fun used => ⟨(w used).1, k _ _ (w used).2⟩
-  | .pinRead _, _, _, w, k | .pinLoose _, _, _, w, k =>
+  | .pinRead _, _, _, w, k | .pinLose _, _, _, w, k =>
     ⟨w.1, fun seen same => k _ _ (w.2 seen same)⟩
   | .load .., _, _, w, k => ⟨w.1, fun seen same => ⟨(w.2 seen same).1, k _ _ (w.2 seen same).2⟩⟩
   | .store .., _, _, w, k => ⟨w.1, w.2.1, k _ _ w.2.2⟩
@@ -61,15 +61,15 @@ structure Exchange (q : Request) (Fits : q.Reply → Prop) (v : View interface �
   answered : ∀ a, Fits a → (∃ w w', W.Reachable (v.asked i q).trace w ∧ W.Replies w i q a w') →
     goal.allowed (v.answered i q a).trace ∧ P a (v.answered i q a)
 
-theorem admitIf_some {α : Type} {fits : α → Bool} {a} {x y : κ} :
+theorem admitIf_some {α : Type} {fits : α → Bol} {a} {x y : κ} :
     admitIf fits a x = some y ↔ fits a = true ∧ x = y := by
   simp [admitIf]
 
 theorem Exchange.wp {K : Kernel interface κ} {Q : UserRegs → View interface κ → Prop} {q : Request}
-    {Fits : q.Reply → Prop} {fits : q.Reply → Bool}
+    {Fits : q.Reply → Prop} {fits : q.Reply → Bol}
     {k : Option q.Reply → KernelProg interface κ UserRegs}
     {pins : List Pin} {v : View interface κ} {P : q.Reply → View interface κ → Prop}
-    {ready : κ → Bool} (x : Exchange W goal i q Fits v P) (waits : ready v.kernel = false)
+    {ready : κ → Bol} (x : Exchange W goal i q Fits v P) (waits : ready v.kernel = false)
     (granted : v.Intact K pins) (tests : ∀ a, fits a = true ↔ Fits a)
     (rest : ∀ a, Fits a → P a (v.answered i q a) →
       KernelProgWp f K W goal i Q (k (some a)) pins (v.answered i q a)) :
@@ -127,14 +127,14 @@ theorem State.Plain.calm {x : State} (plain : x.Plain i) : x.signalPending i = f
 theorem State.Plain.stores {x : State} (plain : x.Plain i) :
     x.writesFiles = false ∧ x.alone = true := by
   have unseen := plain.unseen
-  simp only [State.exitObservable, Bool.or_eq_false_iff, Bool.not_eq_false'] at unseen
+  simp only [State.exitObservable, Bol.or_eq_false_iff, Bol.not_eq_false'] at unseen
   exact unseen.1
 
 theorem State.Plain.singleThreaded {x : State} (plain : x.Plain i) : x.singleThreaded = true := by
-  simp [State.singleThreaded, plain.single, (Bool.and_eq_true_iff.1 plain.stores.2).1]
+  simp [State.singleThreaded, plain.single, (Bol.and_eq_true_iff.1 plain.stores.2).1]
 
 theorem State.Plain.idle {x : State} (plain : x.Plain i) : x.mustDeliver i = false :=
-  Bool.or_eq_false_iff.2 ⟨plain.going,
+  Bol.or_eq_false_iff.2 ⟨plain.going,
     List.any_eq_false.2 fun g held => by simp [unblocked, inSet_not (plain.held g held)]⟩
 
 theorem finish_wp {result} (plain : v.kernel.Plain i) (granted : v.Intact S.linux pins)
@@ -149,7 +149,7 @@ def holding (v : View interface State) (pending : List SigInfo) : View interface
   { v with kernel.pending := pending }
 
 /-- The thread has a signal of its own to take, which kills. -/
-structure State.Doomed (x : State) (i : Nat) (g : SigInfo) : Prop where
+structure State.Domed (x : State) (i : Nat) (g : SigInfo) : Prop where
   own : g.target = (x.task i).tid ∧ g.processDirected = false
   untimed : timerOf g = none
   unblocked : sigismember (x.unblocked i) g.signo = true
@@ -161,7 +161,7 @@ theorem State.Plain.post {x : State} {number more now} (plain : x.Plain i)
     let g : SigInfo := ⟨(x.task i).tid, false, number, some SI_USER, more, none⟩
     let y := postSignal g now x
     (∃ pending, y = setGroupExit (.killed number) { x with pending := pending })
-      ∨ (y = { x with pending := x.pending ++ [g] } ∧ x.Doomed i g)
+      ∨ (y = { x with pending := x.pending ++ [g] } ∧ x.Domed i g)
       ∨ ∃ pending, y = { x with pending := pending } ∧ y.Plain i := by
   intro g y
   have all : flushSignals [] x = x := by simp [flushSignals, List.filter_eq_self.2]
@@ -204,14 +204,14 @@ theorem ends_again {x : State} {status} (dying : x.groupExit = some status) :
   rw [setGroupExit, dying]
   cases status <;> rfl
 
-theorem processEnd_wp {status final} (root : v.kernel.isRoot = true) (alone : v.kernel.alone = true)
+theorem processEnd_wp {status final} (rot : v.kernel.isRot = true) (alone : v.kernel.alone = true)
     (ends : (setGroupExit status v.kernel).groupExit = some final)
     (post : goal.post v.trace final) :
     KernelProgWp f S.linux W goal i Q (.exit (.thread (processEnd i status))) pins v := by
-  rw [KernelProgWp, processEnd, root, alone, ends]
+  rw [KernelProgWp, processEnd, rot, alone, ends]
   exact ⟨id, post⟩
 
-theorem doomed_wp {result status pending} (plain : v.kernel.Plain i)
+theorem domed_wp {result status pending} (plain : v.kernel.Plain i)
     (granted : v.Intact S.linux pins) (dies : goal.post v.trace status) :
     KernelProgWp f S.linux W goal i Q (syscallReturn i u result) pins
       { v with kernel := setGroupExit status { v.kernel with pending := pending } } := by
@@ -242,29 +242,29 @@ theorem doomed_wp {result status pending} (plain : v.kernel.Plain i)
     refine ⟨⟨by simp [View.Intact, KernelReq.pinnedAfter], id⟩, ?_⟩
     simp only [KernelProg.bind, show (removeTask i y).writesFiles = false from e ▸ bare.1.1]
     subst e
-    exact processEnd_wp plain.root bare.1.2 (ends_again dying) dies
+    exact processEnd_wp plain.rot bare.1.2 (ends_again dying) dies
   refine get_wp kept ?_
   simp only [exitOrDeliver, refreshRseq, task, plain.noSequences, plain.uncut,
     show y.spuriouslyWoken = [] from e ▸ plain.unwoken]
   cases y.mustDeliver i
   · cases y.signalPending i <;> exact ends
   · refine get_wp kept fun _ _ => ?_
-    simp only [KernelProg.bind, State.deliveryFuel, Nat.add_right_comm _ 2, deliverLoop, void, bind,
+    simp only [KernelProg.bind, State.deliveryFuel, Nat.add_right_comm _ 2, deliverLop, void, bind,
       KernelProg.bind_assoc]
     exact ends
 
 theorem unseenEnd_wp {status} (alive : v.kernel.groupExit = none)
-    (unseen : v.kernel.exitObservable = false) (root : v.kernel.isRoot = true)
+    (unseen : v.kernel.exitObservable = false) (rot : v.kernel.isRot = true)
     (alone : v.kernel.alone = true) (granted : v.Intact S.linux pins)
     (post : goal.post v.trace status) :
     KernelProgWp f S.linux W goal i Q (exitGroup i status) pins v := by
   refine change_wp rfl ⟨granted, id⟩ ?_
   simp only [ThreadGroup.dying, alive, unseen]
   show KernelProgWp _ _ _ _ _ _ (.exit (.thread _)) _ _
-  rw [KernelProgWp, processEnd, if_pos (by exact Bool.and_eq_true_iff.2 ⟨root, alone⟩)]
+  rw [KernelProgWp, processEnd, if_pos (by exact Bol.and_eq_true_iff.2 ⟨rot, alone⟩)]
   exact ⟨id, post⟩
 
-theorem taken_wp {result g} (plain : v.kernel.Plain i) (doomed : v.kernel.Doomed i g)
+theorem taken_wp {result g} (plain : v.kernel.Plain i) (domed : v.kernel.Domed i g)
     (granted : v.Intact S.linux pins) (dies : goal.post v.trace (.killed g.signo)) :
     KernelProgWp f S.linux W goal i Q (syscallReturn i u result) pins
       (holding v (v.kernel.pending ++ [g])) := by
@@ -274,33 +274,33 @@ theorem taken_wp {result g} (plain : v.kernel.Plain i) (doomed : v.kernel.Doomed
   have alive : w.kernel.groupExit = none := e ▸ plain.alive
   have going : w.kernel.stopped = false := e ▸ plain.going
   have held : w.kernel.pending = v.kernel.pending ++ [g] := e ▸ rfl
-  have kills : w.kernel.effectiveDisposition g.signo = .kill := e ▸ doomed.kills
-  have free := doomed.unblocked
+  have kills : w.kernel.effectiveDisposition g.signo = .kill := e ▸ domed.kills
+  have free := domed.unblocked
   have due : w.kernel.mustDeliver i = true := by
-    simp_all [State.mustDeliver, State.unblocked, isFor, doomed.own]
+    simp_all [State.mustDeliver, State.unblocked, isFor, domed.own]
   have all : w.kernel.deliverable i true = v.kernel.unblocked i := by
     simp [State.deliverable, State.unblocked, ThreadGroup.dying, alive, task]
   have next : w.kernel.nextSignal i (v.kernel.unblocked i) = some g := by
     simp only [State.nextSignal, task, held, List.filter_append, plain.quiet]
-    simp [free, isFor, doomed.own]
+    simp [free, isFor, domed.own]
   have handled {set} : (dequeueSignal i set w.kernel).disposition g.signo ≠ .handle :=
     e ▸ plain.noHandlers _
   have taken : dequeueForDelivery i true w.kernel =
       dequeueSignal i (v.kernel.unblocked i) w.kernel := by
-    simp [dequeueForDelivery, going, all, next, kills, Option.filter, doomed.untimed, spendHandler,
+    simp [dequeueForDelivery, going, all, next, kills, Option.filter, domed.untimed, spendHandler,
       handled]
   refine get_wp kept ?_
   simp only [exitOrDeliver, refreshRseq, task, plain.noSequences, plain.uncut, due]
   refine get_wp kept fun _ _ => ?_
-  simp only [KernelProg.bind, State.deliveryFuel, Nat.add_right_comm _ 2, deliverLoop, void, bind,
+  simp only [KernelProg.bind, State.deliveryFuel, Nat.add_right_comm _ 2, deliverLop, void, bind,
     unlessGroupExit, KernelProg.bind_assoc]
   refine get_wp kept ?_
   simp only [alive, pure, KernelProg.bind]
   refine change_wp taken ⟨kept, switchTo_kept rfl rfl rfl⟩ ?_
-  simp only [going, all, next, checkTimer, lookUpAction, doomed.untimed, Option.isSome,
-    Bool.and_false, Bool.false_eq_true, if_false, if_true, pure, KernelProg.bind, kills]
+  simp only [going, all, next, checkTimer, lokUpAction, domed.untimed, Option.isSome,
+    Bol.and_false, Bol.false_eq_true, if_false, if_true, pure, KernelProg.bind, kills]
   subst e
-  exact unseenEnd_wp plain.alive plain.unseen plain.root plain.stores.2 granted dies
+  exact unseenEnd_wp plain.alive plain.unseen plain.rot plain.stores.2 granted dies
 
 theorem incur_wp {number result} (plain : v.kernel.Plain i) (granted : v.Intact S.linux pins)
     (raised : number = SIGPIPE ∨ number = SIGXFSZ) (dies : goal.post v.trace (.killed number))
@@ -315,11 +315,11 @@ theorem incur_wp {number result} (plain : v.kernel.Plain i) (granted : v.Intact 
     simp [killDuringDump, State.dumping, plain.alive]
   have sent {g a now} : arrive g now a v.kernel = pick g v.kernel (postSignal g a v.kernel) := by
     simp [arrive, stands, State.exiting, plain.alive]
-  obtain ⟨pending, doomed⟩ | ⟨held, doomed⟩ | ⟨pending, held, plain⟩ := plain.post raised
-  · exact change_wp ((if_neg unspared).trans (sent.trans doomed))
-      ⟨granted, switchTo_kept rfl rfl rfl⟩ (doomed_wp plain granted dies)
+  obtain ⟨pending, domed⟩ | ⟨held, domed⟩ | ⟨pending, held, plain⟩ := plain.post raised
+  · exact change_wp ((if_neg unspared).trans (sent.trans domed))
+      ⟨granted, switchTo_kept rfl rfl rfl⟩ (domed_wp plain granted dies)
   · exact change_wp ((if_neg unspared).trans (sent.trans held)) ⟨granted, switchTo_kept rfl rfl rfl⟩
-      (taken_wp plain doomed granted dies)
+      (taken_wp plain domed granted dies)
   · rw [held] at plain
     exact change_wp ((if_neg unspared).trans (sent.trans held)) ⟨granted, switchTo_kept rfl rfl rfl⟩
       (finish_wp plain granted (rest pending plain))
@@ -344,8 +344,8 @@ theorem paging_wp {c} (granted : v.Intact S.linux pins)
       next.mono fun a y h => ih a h.2 h.1
     cases q
     case peek | rmw => exact w.elim
-    case pinRead | pin | pinLoose | load | store =>
-      have reached := MmState.reached (Bool.and_eq_true_iff.1 grants).1
+    case pinRead | pin | pinLose | load | store =>
+      have reached := MmState.reached (Bol.and_eq_true_iff.1 grants).1
       refine get_wp granted ?_
       simp only [KernelReq.ranges, List.filter, reached]
       exact rest
@@ -356,7 +356,7 @@ theorem interrupt_wp (plain : v.kernel.Plain i) (post : Resumed Q u v) :
   resume_wp plain rfl post
 
 theorem pageFault_wp {la : U64} {acc : Access} {cause : PageFaultCause} {a : PAddr}
-    (plain : v.kernel.Plain i) (promised : v.kernel.space.lookup acc.kind la.toNat = some a)
+    (plain : v.kernel.Plain i) (promised : v.kernel.space.lokup acc.kind la.toNat = some a)
     (post : Resumed Q u v) :
     KernelProgWp f S.linux W goal i Q (enter .any S i u (.fault (.pageFault la acc cause))) []
       v := by
@@ -407,7 +407,7 @@ theorem exitGroup_wp (plain : v.kernel.Plain i) (number : u.gpr.get .rax = 231#6
   simp only [KernelProg.bind, ThreadGroup.dying, plain.alive, plain.unseen]
   show KernelProgWp _ _ _ _ _ _ (.exit (.thread _)) _ _
   rw [KernelProgWp, processEnd,
-    if_pos (by exact Bool.and_eq_true_iff.2 ⟨plain.root, plain.stores.2⟩)]
+    if_pos (by exact Bol.and_eq_true_iff.2 ⟨plain.rot, plain.stores.2⟩)]
   exact ⟨id, post⟩
 
 /-- The registers of `read` and `write`. -/
@@ -429,13 +429,13 @@ def lentWord (w : U64) : Marshalled := ⟨.value w, none, none⟩
 theorem grants_one {kind : AccessKind}
     (h : PointsTo v.kernel.space f v.mem kind start.toNat bytes) :
     v.Grants S.linux [⟨start, bytes.length, kind⟩] :=
-  (Bool.and_true _).trans h.granted
+  (Bol.and_true _).trans h.granted
 
 theorem borrow_wp {k : List Byte → M UserRegs}
     (buffer : PointsTo v.kernel.space f v.mem .read start.toNat bytes)
     (rest : KernelProgWp f S.linux W goal i Q (k bytes)
-      ({ Buffer.pin ⟨start, bytes.length, .read⟩ v.kernel.space with loose := true } :: pins) v) :
-    KernelProgWp f S.linux W goal i Q (.ask (.pinLoose ⟨start, bytes.length, .read⟩) k) pins v := by
+      ({ Buffer.pin ⟨start, bytes.length, .read⟩ v.kernel.space with lose := true } :: pins) v) :
+    KernelProgWp f S.linux W goal i Q (.ask (.pinLose ⟨start, bytes.length, .read⟩) k) pins v := by
   refine ⟨grants_one buffer, fun seen same => ?_⟩
   rw [View.loc, Buffer.loc_eq]
   exact (buffer.seen same).symm ▸ rest
@@ -447,11 +447,11 @@ theorem refuses_held {kind} (h : PointsTo v.kernel.space f v.mem kind start.toNa
   | cons =>
     have ⟨_, found, _⟩ := h.head
     simp [MmState.bufferMustFault, MmState.mustFault,
-      show v.kernel.pages.space.lookup _ _ = _ from found]
+      show v.kernel.pages.space.lokup _ _ = _ from found]
 
 /-- A call with one buffer, which does not fault. -/
 theorem perform_wp {call needs use locks raises fds} {k : U64 → M UserRegs} {a b c : U64} {more}
-    (good : v.kernel.bufferMustFault
+    (god : v.kernel.bufferMustFault
       (use.buffer [Param.int.truncate a, use.truncate b, c] (use.truncate b)) = false)
     (rest : KernelProgWp f S.linux W goal i Q
       ((Signature.invoke
@@ -466,14 +466,14 @@ theorem perform_wp {call needs use locks raises fds} {k : U64 → M UserRegs} {a
   show KernelProgWp _ _ _ _ _ _
     (KernelProg.bind (if (false || (_ && MmState.bufferMustFault _ _ || false)) = true
     then _ else _) _) _ _
-  erw [good, Bool.and_false]
+  erw [god, Bol.and_false]
   exact rest
 
 /-! ## `write` -/
 
 def sentBytes (bytes : List Byte) (most : Nat) : Marshalled := ⟨.input bytes, none, some most⟩
 
-def anyResult (_ : U64) : Bool := true
+def anyResult (_ : U64) : Bol := true
 
 theorem handOver_wp {c : Signature} {lent : List Marshalled} {k : SyscallReply → M UserRegs}
     {Fits P}
@@ -486,14 +486,14 @@ theorem handOver_wp {c : Signature} {lent : List Marshalled} {k : SyscallReply �
     KernelProgWp f S.linux W goal i Q ((drainThenSend i c anyResult lent).bind k) pins v := by
   refine get_wp granted ?_
   simp only [KernelProg.bind, plain.singleThreaded, plain.stores.1, sendAndReceive, slow,
-    Bool.not_false, Bool.and_true, ↓reduceIte]
+    Bol.not_false, Bol.and_true, ↓reduceIte]
   refine change_wp (if_pos (beq_iff_eq.2 plain.single)) ⟨granted, id⟩ ?_
   simp only [KernelProg.bind, plain.uncut]
   exact x.wp plain.calm granted tests fun a fitting => rest a _ fitting rfl rfl
 
 theorem lend_bytes {size : Nat} (low : start.toNat ≤ taskSize) :
     marshalIn pinData [⟨start, size, .read⟩] (some size) =
-      .ask (.pinLoose ⟨start, size, .read⟩) fun bytes => .ret (sentBytes (bytes ++ []) size) := by
+      .ask (.pinLose ⟨start, size, .read⟩) fun bytes => .ret (sentBytes (bytes ++ []) size) := by
   simp only [marshalIn, mapM, pinData, demandUserStart, (leb_iff ..).2 low]
   rfl
 
@@ -506,7 +506,7 @@ theorem unwatched_write {x : State} (f : x.Inherits i fd.toNat)
     writeRow.onTable i x [fd, start, count] args ask = ask := by
   simp [Signature.onTable, FdUse.around, keepingPromises,
     Signature.fdPromises, Signature.transferPromises, Signature.fd, Param.fdRefusal,
-    State.notFound, FdNeed.refusal, FdInfo.lacks, Param.goodFd, State.goodFd, Signature.success,
+    State.notFound, FdNeed.refusal, FdInfo.lacks, Param.godFd, State.godFd, Signature.success,
     FdUse.closesOne, argNat, f.1, f.2, beq_eq_false_iff_ne.1 found, Signature.onFiles,
     FdUse.placing, fileUses, FileUse.reads, FileUse.writes, FileUse.moving, FileUse.onBody,
     FileUse.atStart, Answered.number, Answered.word]
@@ -515,7 +515,7 @@ theorem send_write {x : State} (low : start.toNat ≤ taskSize)
     (f : x.Inherits i fd.toNat) (found : x.Has i fd.toNat) :
     (writeRow.invoke i x [fd, start, count] (fun _ => true)
       (marshalArg [fd, start, count])).bind (syscallReturn i u) =
-          .ask (.pinLoose ⟨start, count.toNat, .read⟩) fun bytes =>
+          .ask (.pinLose ⟨start, count.toNat, .read⟩) fun bytes =>
       ((drainThenSend i writeRow anyResult
           [lentWord fd, sentBytes (bytes ++ []) count.toNat, lentWord count]).bind
         fun a => (forM (raiseOnSelf i none) (a.signal.filter (writeRow.mayRaise [])).toList).bind
@@ -534,7 +534,7 @@ theorem fits_nothing {size raised} {result : U64} :
       ⟨result, [], raised⟩ = true
       ↔ Sent size ⟨result, [], raised⟩ := by
   show (isErrno result || (result.toNat ≤ᵇ size && true)) = true ↔ _
-  rw [Bool.and_true, Bool.or_eq_true, leb_iff]
+  rw [Bol.and_true, Bol.or_eq_true, leb_iff]
   exact ⟨fun most => ⟨rfl, most⟩, fun sent => sent.most⟩
 
 theorem fits_sent {size : Nat} : (a : SyscallReply) →

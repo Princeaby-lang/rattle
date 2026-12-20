@@ -53,51 +53,51 @@ mod _ {ℓk ℓa} {K : Type ℓk} {A : Type ℓa} (dec : (k k' : K) → Dec (k �
     someᴬ : A → Option A
     someᴬ a = some a
 
-    abbrev lookᵍ : Assigns K A → K → Option A
-    lookᵍ m k = ISumOpt.lookup {A = λ (k' : K). A} m k
+    abbrev lokᵍ : Assigns K A → K → Option A
+    lokᵍ m k = ISumOpt.lokup {A = λ (k' : K). A} m k
 
-    lookup_ins : (m : Assigns K A) (k : K) (a : A)
-        → Path (Option A) (lookᵍ m k) none
+    lokup_ins : (m : Assigns K A) (k : K) (a : A)
+        → Path (Option A) (lokᵍ m k) none
         → (m' : Assigns K A) × (m' ∈ Assigns.op dec Aset (Assigns.entry dec k a) m)
-          × ((j : K) → Path (Option A) (lookᵍ m' j) (ite (dec j k) (some a) (lookᵍ m j)))
+          × ((j : K) → Path (Option A) (lokᵍ m' j) (ite (dec j k) (some a) (lokᵍ m j)))
     unfolding Assigns.op
-    lookup_ins m k a h =
+    lokup_ins m k a h =
         ISumOpt.op_pointwise dec opᵍ (Assigns.entry dec k a) m
-          {x = λ (j : K). ite (dec j k) (some a) (lookᵍ m j)} λ j. at j (dec j k)
+          {x = λ (j : K). ite (dec j k) (some a) (lokᵍ m j)} λ j. at j (dec j k)
       where
         at : (j : K) (d : Dec (j ≡ k))
             → ◌∈◌ {α = Option A}
-                (ite d (some a) (lookᵍ m j))
-                (Opt.op (opᵍ j) (lookᵍ (Assigns.entry dec k a) j) (lookᵍ m j))
+                (ite d (some a) (lokᵍ m j))
+                (Opt.op (opᵍ j) (lokᵍ (Assigns.entry dec k a) j) (lokᵍ m j))
         at j (yes p) =
             subst⁻¹
               (λ (i : K).
                 ◌∈◌ {α = Option A} (some a)
-                  (Opt.op (Ag.op Aset) (lookᵍ (Assigns.entry dec k a) i) (lookᵍ m i)))
+                  (Opt.op (Ag.op Aset) (lokᵍ (Assigns.entry dec k a) i) (lokᵍ m i)))
               p atk
           where
             atk :
                 ◌∈◌ {α = Option A}
                   (some a)
-                  (Opt.op (Ag.op Aset) (lookᵍ (Assigns.entry dec k a) k) (lookᵍ m k))
+                  (Opt.op (Ag.op Aset) (lokᵍ (Assigns.entry dec k a) k) (lokᵍ m k))
             atk =
                 subst⁻¹
                   (λ (z : Option A).
-                    ◌∈◌ {α = Option A} (some a) (Opt.op (Ag.op Aset) z (lookᵍ m k)))
-                  (ISumOpt.lookup-single_self (λ (k' : K). A) dec k (some a))
+                    ◌∈◌ {α = Option A} (some a) (Opt.op (Ag.op Aset) z (lokᵍ m k)))
+                  (ISumOpt.lokup-single_self (λ (k' : K). A) dec k (some a))
                   (subst⁻¹
                     (λ (z : Option A). ◌∈◌ {α = Option A} (some a) (Opt.op (Ag.op Aset) (some a) z))
                     h (Opt.mem-op-none (Ag.op Aset) (some a)))
         at j (no np) =
             subst⁻¹
-              (λ (z : Option A). ◌∈◌ {α = Option A} (lookᵍ m j) (Opt.op (Ag.op Aset) z (lookᵍ m j)))
-              (ISumOpt.lookup-single-ne (λ (k' : K). A) dec {i = k} {j = j} (some a) np)
-              (Opt.mem-none-op (Ag.op Aset) (lookᵍ m j))
+              (λ (z : Option A). ◌∈◌ {α = Option A} (lokᵍ m j) (Opt.op (Ag.op Aset) z (lokᵍ m j)))
+              (ISumOpt.lokup-single-ne (λ (k' : K). A) dec {i = k} {j = j} (some a) np)
+              (Opt.mem-none-op (Ag.op Aset) (lokᵍ m j))
 
     pub Assigns-LocalUpd_ins : (m : Assigns K A) (k : K) (a : A)
-        → Path (Option A) (lookᵍ m k) none
+        → Path (Option A) (lokᵍ m k) none
         → (m' : Assigns K A) × ((j : K)
-            → Path (Option A) (lookᵍ m' j) (ite (dec j k) (some a) (lookᵍ m j)))
+            → Path (Option A) (lokᵍ m' j) (ite (dec j k) (some a) (lokᵍ m j)))
           × LocalUpd (Assigns.op dec Aset) m none m' (Assigns.entry dec k a)
     unfolding Assigns.op Opt.ura
     Assigns-LocalUpd_ins m k a hk = (ins.0, ins.2,
@@ -106,45 +106,45 @@ mod _ {ℓk ℓa} {K : Type ℓk} {A : Type ℓa} (dec : (k k' : K) → Dec (k �
       where
         ins :
             (m' : Assigns K A) × (m' ∈ Assigns.op dec Aset (Assigns.entry dec k a) m)
-            × ((j : K) → Path (Option A) (lookᵍ m' j) (ite (dec j k) (some a) (lookᵍ m j)))
-        ins = lookup_ins m k a hk
+            × ((j : K) → Path (Option A) (lokᵍ m' j) (ite (dec j k) (some a) (lokᵍ m j)))
+        ins = lokup_ins m k a hk
 
         upd_at : (j : K) (d : Dec (j ≡ k))
-            → Path (Option A) (lookᵍ ins.0 j) (ite d (some a) (lookᵍ m j))
+            → Path (Option A) (lokᵍ ins.0 j) (ite d (some a) (lokᵍ m j))
             → LocalUpd
                 (Opt.op (opᵍ j))
-                (lookᵍ m j)
-                (lookᵍ none j)
-                (lookᵍ ins.0 j)
-                (lookᵍ (Assigns.entry dec k a) j)
+                (lokᵍ m j)
+                (lokᵍ none j)
+                (lokᵍ ins.0 j)
+                (lokᵍ (Assigns.entry dec k a) j)
         upd_at j (yes p) e =
             subst⁻¹
               (λ (z : Option A).
-                LocalUpd (Opt.op (Ag.op Aset)) (lookᵍ m j) none z (lookᵍ (Assigns.entry dec k a) j))
+                LocalUpd (Opt.op (Ag.op Aset)) (lokᵍ m j) none z (lokᵍ (Assigns.entry dec k a) j))
               e
               (subst⁻¹
                 (λ (i : K).
-                  LocalUpd (Opt.op (Ag.op Aset)) (lookᵍ m i) none (some a)
-                    (lookᵍ (Assigns.entry dec k a) i))
+                  LocalUpd (Opt.op (Ag.op Aset)) (lokᵍ m i) none (some a)
+                    (lokᵍ (Assigns.entry dec k a) i))
                 p
                 (subst⁻¹
                   (λ (z : Option A).
                     LocalUpd (Opt.op (Ag.op Aset)) z none (some a)
-                      (lookᵍ (Assigns.entry dec k a) k))
+                      (lokᵍ (Assigns.entry dec k a) k))
                   hk
                   (subst⁻¹ (λ (z : Option A). LocalUpd (Opt.op (Ag.op Aset)) none none (some a) z)
-                    (ISumOpt.lookup-single_self (λ (k' : K). A) dec k (some a))
+                    (ISumOpt.lokup-single_self (λ (k' : K). A) dec k (some a))
                     (Opt.LocalUpd-alloc (Ag.op Aset) (Ag.inst_pcs Aset) {a' = a} {b' = a}
                       (le_refl (Ag.op Aset) a)))))
         upd_at j (no np) e =
             subst⁻¹
               (λ (z : Option A).
-                LocalUpd (Opt.op (Ag.op Aset)) (lookᵍ m j) none z (lookᵍ (Assigns.entry dec k a) j))
+                LocalUpd (Opt.op (Ag.op Aset)) (lokᵍ m j) none z (lokᵍ (Assigns.entry dec k a) j))
               e
               (subst⁻¹
-                (λ (z : Option A). LocalUpd (Opt.op (Ag.op Aset)) (lookᵍ m j) none (lookᵍ m j) z)
-                (ISumOpt.lookup-single-ne (λ (k' : K). A) dec {i = k} {j = j} (some a) np)
-                (LocalUpd-one-one (Opt.ura (Ag.op Aset) (Ag.inst_ra Aset)) (lookᵍ m j)))
+                (λ (z : Option A). LocalUpd (Opt.op (Ag.op Aset)) (lokᵍ m j) none (lokᵍ m j) z)
+                (ISumOpt.lokup-single-ne (λ (k' : K). A) dec {i = k} {j = j} (some a) np)
+                (LocalUpd-one-one (Opt.ura (Ag.op Aset) (Ag.inst_ra Aset)) (lokᵍ m j)))
 
 mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa ⊔ ℓm)}
     (dec : (k k' : K) → Dec (k ≡ k')) (Aset : IsSet A) (𝓤 : Ura M) where
@@ -198,8 +198,8 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
   unfolding Assigns.ura
   𝓤ᵃ = Assigns.ura dec Aset
 
-  abbrev look : ASG → K → Option A
-  look m k = ISumOpt.lookup {A = λ (k' : K). A} m k
+  abbrev lok : ASG → K → Option A
+  lok m k = ISumOpt.lokup {A = λ (k' : K). A} m k
 
   abbrev entry : K → A → ASG
   entry k a = Assigns.entry dec k a
@@ -230,10 +230,10 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
 
   -- the pure part of `assigns`: exactly the keys of L have a value
   abbrev Dom : ASG → Finset K → Type ℓk
-  Dom m L = (k : K) → IsSome (look m k) ↔ k ∈ₛ L
+  Dom m L = (k : K) → IsSome (lok m k) ↔ k ∈ₛ L
 
   Dom-prop : (m : ASG) (L : Finset K) → IsProp (Dom m L)
-  Dom-prop m L = Π_prop λ k. ↔_prop (IsSome-prop (look m k)) (Mem-prop L k)
+  Dom-prop m L = Π_prop λ k. ↔_prop (IsSome-prop (lok m k)) (Mem-prop L k)
 
   -- the same fact lifted to M's universe
   abbrev Domᴸ : ASG → Finset K → Type _
@@ -303,17 +303,17 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
           where
             Dom-at : (L : Finset K) (m : ASG) (k : K) (a : A)
                 → Dom m L
-                → (j : K) (d : Dec (j ≡ k)) → IsSome (ite d (some a) (look m j)) ↔ j ∈ₛ insert k L
+                → (j : K) (d : Dec (j ≡ k)) → IsSome (ite d (some a) (lok m j)) ↔ j ∈ₛ insert k L
             Dom-at L m k a hm j (yes p) =
                 (λ s. (mem-insert dec {a = j} {b = k} L).1 (Or.inl p), λ i. tt)
             Dom-at L m k a hm j (no np) = (λ s. mem-insert_of_mem dec L j k ((hm j).0 s),
                 λ i.
-                  Or.elim (IsSome-prop (look m j)) ((mem-insert dec {a = j} {b = k} L).0 i)
+                  Or.elim (IsSome-prop (lok m j)) ((mem-insert dec {a = j} {b = k} L).0 i)
                     (λ p. absurd (np p)) λ q. (hm j).1 q)
 
             Dom-ins : (L : Finset K) (m : ASG) (k : K) (a : A) (m' : ASG)
                 → Dom m L
-                → ((j : K) → Path (Option A) (look m' j) (ite (dec j k) (some a) (look m j)))
+                → ((j : K) → Path (Option A) (lok m' j) (ite (dec j k) (some a) (lok m j)))
                 → Dom m' (insert k L)
             Dom-ins L m k a m' hm hl j =
                 subst⁻¹ (λ (z : Option A). IsSome z ↔ j ∈ₛ insert k L) (hl j)
@@ -348,12 +348,12 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
                   (Entails.refl ◌·◌ (own ⟪ ● m ⟫))
                 ⨾ exists_intro ◌·◌ {α = Lift ASG} (Φ L) (record { lower = m })
 
-            hk : Path (Option A) (look m k) none
-            hk = eq-none_of_not-IsSome (look m k) λ s. h ((hm k).0 s)
+            hk : Path (Option A) (lok m k) none
+            hk = eq-none_of_not-IsSome (lok m k) λ s. h ((hm k).0 s)
 
             ins :
                 (m' : ASG) × ((j : K)
-                  → Path (Option A) (look m' j) (ite (dec j k) (some a) (look m j)))
+                  → Path (Option A) (lok m' j) (ite (dec j k) (some a) (lok m j)))
                 × LocalUpd opᵃ m εᵃ m' (entry k a)
             ins = Assigns-LocalUpd_ins dec Aset m k a hk
 
@@ -378,7 +378,7 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
             (Ag.OpDef-iff Aset {a = a} {b = a'}).0
               ((Opt.OpDef-some-some_iff (Ag.op Aset) {a = a} {b = a'}).0 at_k)
           where
-            atk' : OpDef (Opt.op (Ag.op Aset)) (look (entry k a) k) (look (entry k a') k)
+            atk' : OpDef (Opt.op (Ag.op Aset)) (lok (entry k a) k) (lok (entry k a') k)
             atk' =
                 (ISumOpt.OpDef-iff dec opᴷ (entry k a) (entry k a')).0
                   ((OpDef-frag-frag_iff opᵃ εᵃ 𝓤ᵃ {b₁ = entry k a} {b₂ = entry k a'}).0
@@ -388,9 +388,9 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
             at_k : OpDef (Opt.op (Ag.op Aset)) (some a) (some a')
             at_k =
                 subst (λ (z : Option A). OpDef (Opt.op (Ag.op Aset)) (some a) z)
-                  (ISumOpt.lookup-single_self (λ (k' : K). A) dec k (some a'))
-                  (subst (λ (z : Option A). OpDef (Opt.op (Ag.op Aset)) z (look (entry k a') k))
-                    (ISumOpt.lookup-single_self (λ (k' : K). A) dec k (some a)) atk')
+                  (ISumOpt.lokup-single_self (λ (k' : K). A) dec k (some a'))
+                  (subst (λ (z : Option A). OpDef (Opt.op (Ag.op Aset)) z (lok (entry k a') k))
+                    (ISumOpt.lokup-single_self (λ (k' : K). A) dec k (some a)) atk')
 
     pub assigns-mem : (L : Finset K) (k : K) (a : A)
         → assigns L ∗ assigned k a
@@ -415,7 +415,7 @@ mod _ {ℓk ℓa ℓm} {K : Type ℓk} {A : Type ℓa} {M : Type (ℓk ⊔ ℓa 
         key : (m : ASG) → Dom m L → OpDef ◌·◌ ⟪ ● m ⟫ ⟪ ◯ entry k a ⟫ → k ∈ₛ L
         key m hm h =
             (hm k).0 (
-              IsSome-of_le (look m k) ((ISumOpt.single-le_iff dec opᴷ 𝓟ᴷ k (some a) {b = m}).0 hle))
+              IsSome-of_le (lok m k) ((ISumOpt.single-le_iff dec opᴷ 𝓟ᴷ k (some a) {b = m}).0 hle))
           where
             hle : le opᵃ (entry k a) m
             hle =

@@ -8,7 +8,7 @@ from Rattle.linux.specs.Lemmas.Follows.Calls use asked_for
 from Rattle.linux.specs.Lemmas.Follows.Follows use Becomes, HasHeardBlock, Stay, Wp
 from Rattle.linux.specs.Lemmas.Follows.Futex.Faults use wp_fail_if_faults
 from Rattle.linux.specs.Lemmas.Follows.Group use
-    Blocks, Feels, HasMask, IsSole, KeepsHeld, Mood, calm, has_mask, heard_out, is_lethal,
+    Blocks, Feels, HasMask, IsSole, KeepsHeld, Mod, calm, has_mask, heard_out, is_lethal,
     is_threatened, listing, masked, may_hold, threatens
 from Rattle.linux.specs.Lemmas.Follows.Ids use still_balances
 from Rattle.linux.specs.Lemmas.Follows.Rules use
@@ -37,8 +37,8 @@ from RattleLanguage.Bytes use range
 from RattleLanguage.Options use is_some
 from RattleLanguage.Syntax use i64
 from RattleLanguage.Value use from_bits
-from RattleLemmas.Proofs.Tests use ltb_of_lt
-from RattleLinux.Proofs use call_table
+from RattleLemmas.Profs.Tests use ltb_of_lt
+from RattleLinux.Profs use call_table
 from RattleLinux.SystemCalls use exit_group, first_word, linux_calls, may_block
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Buffers use assigned, no_patch, seen_by
@@ -48,12 +48,12 @@ from RattleThreads.Machine use
     Phase, answered, asking, by_kernel, copying, entered, gathers, has_copied, holding, other_step,
     replies, sends, with_task
 from RattleThreads.Runs use ProcessSteps, stays, then_steps
-from RattleX86Words.Proofs.Bits use bit-eq-test_bit, bit-or
-from RattleX86Words.Proofs.Lanes use lane-ofList, ofBytes-eq-ofNat
+from RattleX86Words.Profs.Bits use bit-eq-test_bit, bit-or
+from RattleX86Words.Profs.Lanes use lane-ofList, ofBytes-eq-ofNat
 use X86.Base.Bits
 from X86.Base.Bits use Byte, toBytes, toNat
 from X86.Init use eqBits, eqNat, if◌then◌else◌, ◌#◌, ◌==◌, ◌|||◌
-from X86.Proofs.Basics use and_left, by_cases, by_option, false_of_not, map_congr_left
+from X86.Profs.Basics use and_left, by_cases, by_option, false_of_not, map_congr_left
 from X86.State.Regs use rax
 from X86.State.Translation use AccessKind
 from X86.Std.BitVec use toNat_lt, toNat_ofNat
@@ -73,10 +73,10 @@ use X86User.Machine.Interface
 from X86User.Machine.Interface use U64
 from X86User.Machine.KernelOps use get
 from X86User.Machine.KernelProg use KernelReq
-from X86User.Proofs.Basics use any_of_mem, mem_of_any
+from X86User.Profs.Basics use any_of_mem, mem_of_any
 from native.Bits use test_bit, test_bit-bit_and, test_bit-mod-two-pow, zero-test_bit
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, false≢true, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, get_or, none, some, some-injective
@@ -144,7 +144,7 @@ mod _ (set : U64) (allowed : may_block (toNat set % 2 ^ 32) ≡ true) where
         is_blockable (it.blocked ||| set) signo (grind_qf only holds, grind_qf only holds)
           ∙ grind_qf only (is_in, bit-or it.blocked set (signo - 1)))
 
-  keeps_pipe : (blocks_pipe : Bool) (it : KernelTask)
+  keeps_pipe : (blocks_pipe : Bol) (it : KernelTask)
       → HasMask blocks_pipe it
       → HasMask blocks_pipe (blocking set it)
   unfolding KernelTask-setBlocked sigismember
@@ -174,17 +174,17 @@ mod _ (set : U64) (allowed : may_block (toNat set % 2 ^ 32) ≡ true) where
 
   -- Linux read the old mask at an earlier step.
   changes_mask : {setup : Setup} {slot : ℕ} (stay : Stay setup) (mask : U64) (now : Scene setup)
-      → Sees slot (record stay.local { mood = has_mask mask }) now
+      → Sees slot (record stay.local { mod = has_mask mask }) now
       → Becomes slot
-          (record stay { local.mood = has_mask mask })
+          (record stay { local.mod = has_mask mask })
           now
           (changeMask slot (λ it. KernelTask-setBlocked it (newMask 0 mask set)) now.kernel)
           now.events
-          (record stay.local { mood = masked set })
+          (record stay.local { mod = masked set })
   unfolding changeMask unpick updateTask newMask KernelTask-setBlocked Feels
   changes_mask {slot} stay mask now sees =
-      let first = record stay { local.mood = has_mask mask } in
-      let h = sees.knows.mood in
+      let first = record stay { local.mod = has_mask mask } in
+      let h = sees.knows.mod in
       let given = λ (it : KernelTask). KernelTask-setBlocked it (mask ||| set) in
       let same : updated slot (blocking set) now.kernel.tasks
           ≡ updated slot given now.kernel.tasks =
@@ -203,7 +203,7 @@ mod _ (set : U64) (allowed : may_block (toNat set % 2 ^ 32) ≡ true) where
             λ is_other. rw is_other in
       subst
         (λ kernel.
-          Becomes slot first now kernel now.events (record stay.local { mood = masked set }))
+          Becomes slot first now kernel now.events (record stay.local { mod = masked set }))
         (λ i. record now.kernel { tasks = same i; picked = none })
         (changes_entry slot (blocking set) (λ _. (refl, refl, λ it. it, refl)) first sees none
           (masked set) (keeps_held slot now.kernel.tasks) keeps_pipe (blocking set h.0,
@@ -248,8 +248,8 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
     duty = clear;
   }
 
-  abbrev in_phase : Phase → Mood → Stay setup
-  in_phase phase mood = during setup caller phase mood false no_patch
+  abbrev in_phase : Phase → Mod → Stay setup
+  in_phase phase mod = during setup caller phase mod false no_patch
 
   mod _ (set : U64) where
     abbrev sent : List (List ℕ)
@@ -307,7 +307,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
             (in_phase (last_phase now) heard_out).local
     unfolding Feels
     is_answered now sees has_heard =
-        let h = sees.knows.mood in
+        let h = sees.knows.mod in
         let seating = sees.scene.seating in
         let is_sole : now.process.task_count ≡ 1 → IsSole slot now.kernel.current =
           λ alone other is_thread.
@@ -342,7 +342,7 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
           knows = record {
             seat = sees.knows.seat;
             task = inl (assigned_own now.process.tasks id last);
-            mood = (h.0, h.1, h.2, h.3,
+            mod = (h.0, h.1, h.2, h.3,
                 elim has_heard [ inl late ↦ inl late | inr alone ↦ inr (is_sole alone) ]);
             reserved = sees.knows.reserved;
             drained = sees.knows.drained;
@@ -393,11 +393,11 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
       wp_bind _ _ (
         wp_get_modify (λ it. it)
           λ first sees.
-            let h = sees.knows.mood in
+            let h = sees.knows.mod in
             let mask = (State.task first.kernel slot).blocked in
-            let mood = has_mask mask in
-            ((in_phase entered mood).local,
-              learns (record (in_phase entered calm) { pins = [] }) sees mood (h.0, h.1, h.2, h.3,
+            let mod = has_mask mask in
+            ((in_phase entered mod).local,
+              learns (record (in_phase entered calm) { pins = [] }) sees mod (h.0, h.1, h.2, h.3,
                   (h.4.0, h.4.1,
                   ap (λ (it : KernelTask). it.blocked) (sym (task_is first.kernel slot h.0 h.1)))),
               wp_bind _ _ (
@@ -407,15 +407,15 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
                       (λ _. wp_bind _ _ (
                         wp_when _ _ (λ never. absurd (false≢true never))
                           λ _. wp_bind _ _ (
-                            reads mood λ bytes allowed.
+                            reads mod λ bytes allowed.
                               let set = u64At bytes 0 in
                               let held = in_phase (holding (sent set)) in
                               wp_bind _ _ (
                                 wp_modify _ λ now sees. ((held (masked set)).local,
-                                  changes_mask set allowed (held mood) mask now sees,
+                                  changes_mask set allowed (held mod) mask now sees,
                                   wp_request (KernelReq.notify (Notice.sigprocmask 0 set))
-                                    λ now sees. ((sees.knows.mood.0, sees.knows.mood.1,
-                                        sees.knows.mood.4),
+                                    λ now sees. ((sees.knows.mod.0, sees.knows.mod.1,
+                                        sees.knows.mod.4),
                                       λ has_heard. (_, is_answered set now sees has_heard,
                                         wp_when _ _ (λ never. absurd (grind_qf only never))
                                           λ _. wp_pure (
@@ -425,14 +425,14 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
     where
       reads :
           {Returns : List Byte → Stay setup → Type 0} {Fails : ℕ → Stay setup → Type 0}
-          (mood : Mood)
+          (mod : Mod)
           → ((bytes : List Byte)
               → may_block (toNat (u64At bytes 0) % 2 ^ 32) ≡ true
-              → Returns bytes (in_phase (holding (sent (u64At bytes 0))) mood))
+              → Returns bytes (in_phase (holding (sent (u64At bytes 0))) mod))
           → Wp slot Returns Fails
               (copyFromUser start 8)
-              (record (in_phase entered mood) { pins = [] })
-      reads {Returns} mood next =
+              (record (in_phase entered mod) { pins = [] })
+      reads {Returns} mod next =
           let guards = guards_sent setup caller start 8 λ _ inside. inside in
           wp_bind _ _ (
             wp_fail_if_faults the_buffer guards (
@@ -444,13 +444,13 @@ mod _ (setup : Setup) (slot : ℕ) (id : ThreadId) (registers : Registers) (star
                     (sees.sound id).is_found registers caller.wants find (own_task sees refl) asks
                       old λ _ _. refl in
                   (_,
-                    enters_phase setup caller entered mood false no_patch sees
-                      (holding [ bytes_in old (toNat start) 8 ]) mood no_patch [ the_buffer ]
+                    enters_phase setup caller entered mod false no_patch sees
+                      (holding [ bytes_in old (toNat start) 8 ]) mod no_patch [ the_buffer ]
                       now.process.trace now.events
                       (λ is_own.
                         then_steps id sees.scene.is_running (by_kernel is_own gathers) stays)
                       sees.scene.ordinary sees.scene.trace (λ _. refl) sees.scene.ledger
-                      sees.knows.mood (knows_nothing (λ _. false) old) λ _ _ holds. holds,
-                    subst (λ own. Returns bytes (in_phase (holding [ own ]) mood))
+                      sees.knows.mod (knows_nothing (λ _. false) old) λ _ _ holds. holds,
+                    subst (λ own. Returns bytes (in_phase (holding [ own ]) mod))
                       (sym it.has_bytes)
                       (next bytes (ap may_block it.low_half ∙ was_checked old found))))))

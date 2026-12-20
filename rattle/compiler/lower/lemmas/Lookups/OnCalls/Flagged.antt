@@ -15,7 +15,7 @@ from Rattle.body.types use
 from Rattle.lower.specs.Internal.Calling use AreFlagsOf
 from Rattle.lower.specs.Internal.Placing use Splits
 from Rattle.lower.specs.Internal.Ready use IsStarted, body_in, flags_on
-from Rattle.lower.specs.Lemmas.Emitting.Links use chains_rooted, walked_all
+from Rattle.lower.specs.Lemmas.Emitting.Links use chains_roted, walked_all
 from Rattle.lower.specs.Lemmas.Emitting.Reaching use
     indexed_by_step, is_step, through_element, variable_is_plain
 from Rattle.lower.specs.Lemmas.Emitting.Setting use IsGathering
@@ -24,12 +24,12 @@ from Rattle.types.specs.Checks.Kinds use World
 from Rattle.types.types use lang-LangItem as LangItem, table-Ty as Ty
 from RattleLanguage.Options use any
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Lists.Hints use get_elem?_cases
-from RattleLemmas.Proofs.Quantifiers use All-push
+from RattleLemmas.Profs.Lists.Hints use get_elem?_cases
+from RattleLemmas.Profs.Quantifiers use All-push
 from RattleLemmas.Quantifiers use All
 from RattleLists.Cases use below_or_beyond
 from native.List use get_elem?, get_or, get_or-eq_default, length
-from std.Bool use Bool, false, true, ◌||◌
+from std.Bol use Bol, false, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none as None, some as Some
@@ -38,10 +38,10 @@ from std.Path use refl, sym, ◌∙◌, ◌≡◌
 abbrev pub AreBelow : (count : ℕ) → List (Option ℕ) → Type 0
 AreBelow count = All λ flag. IfSome flag λ it. it < count
 
-pub with_room : (count : ℕ) (links : List (Option ℕ))
+pub with_rom : (count : ℕ) (links : List (Option ℕ))
     → AreBelow count links
     → AreBelow count (links ++ [ None ])
-with_room count links below = All-push (λ flag. IfSome flag λ it. it < count) links None below tt
+with_rom count links below = All-push (λ flag. IfSome flag λ it. it < count) links None below tt
 
 pub first_is_below : (count variable : ℕ) (links : List (Option ℕ))
     → AreBelow count links
@@ -51,7 +51,7 @@ first_is_below count variable links below = elim (below_or_beyond variable (leng
   | inr past ↦ rw (get_or-eq_default links None {n = variable} past) tt
 ]
 
-either_way : (step : Step) (above : Bool)
+either_way : (step : Step) (above : Bol)
     → elim step [ Step.Element _ ↦ true | _ ↦ above ] ≡ through_element step above
 either_way (Step.Element _) _ = refl
 either_way _ _ = refl
@@ -83,10 +83,10 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) (number : 
             ≡ is_indexed (place_of number (stored f.tables) at)
       by_step _ entry found None is =
           rw (found, ← is) (variable_is_plain _ at (rw found is) number f refl)
-      by_step sooner entry found (Some (parent, step)) is =
+      by_step soner entry found (Some (parent, step)) is =
           let splits : Splits f.tables.places at (Some (parent, step)) = rw found is in
           let earlier = (is_step number f at parent step splits).0 in
-          let above = sooner parent (omega only (earlier, enough)) (omega only (earlier, inside)) in
+          let above = soner parent (omega only (earlier, enough)) (omega only (earlier, inside)) in
           rw (indexed_by_step _ at parent step splits number f refl, ← above, found, ← is)
             (either_way step _)
 
@@ -100,7 +100,7 @@ mod _ (world : World) (lang : LangItem → Option ℕ) (f : Function) (number : 
       sym (same_test (suc at.field-0) at (omega only) (inside index other listed))
       ∙ plain index other listed
 
-any_push : {A : Type 0} (test : A → Bool) (front : List A) (last : A)
+any_push : {A : Type 0} (test : A → Bol) (front : List A) (last : A)
     → any test (front ++ [ last ]) ≡ (any test front || test last)
 any_push test [] last = grind_qf
 any_push test (first ∷ rest) last = grind_qf (any_push test rest last)
@@ -116,6 +116,6 @@ gathers_more it variables before after x started so_far more flag =
     let tables = stored (body_in it).tables in
     let whole =
       walked_all _ _ more.done _ None more.walked refl
-        (chains_rooted tables flags x.field-0 started.linked.links) in
+        (chains_roted tables flags x.field-0 started.linked.links) in
     rw (more.adds flag, so_far flag, ← whole, ← started.linked.links x.field-0)
       (sym (any_push _ variables x))

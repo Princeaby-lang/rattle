@@ -11,7 +11,7 @@ mod growing;
 mod iter;
 pub(crate) mod lawful;
 mod lent;
-pub(crate) mod loose;
+pub(crate) mod lose;
 mod map;
 mod methods;
 mod random_state;
@@ -145,14 +145,14 @@ impl<K, V> RawMap<K, V> {
     }
 
     #[inline]
-    pub(crate) fn contains_key<Q: HashQuery, S: BuildHasher>(&self, key: Q, hasher: &S) -> bool
+    pub(crate) fn contains_key<Q: HashQuery, S: BuildHasher>(&self, key: Q, hasher: &S) -> bol
     where
         K: HashKey<Q>,
         ensures {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             specs.raw.IsValid K-PartialEq.eq hashes self.now
             → result ≡ specs.hashed.is_some
-                (specs.hashed.lookup (specs.raw.entries self.now) (specs.against Q-PartialEq.eq K-Borrow.borrowed key))
+                (specs.hashed.lokup (specs.raw.entries self.now) (specs.against Q-PartialEq.eq K-Borrow.borrowed key))
         }
     {
         self.find::<_, S>(hash_with(hasher, &key), key).is_some()
@@ -166,7 +166,7 @@ impl<K, V> RawMap<K, V> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             specs.raw.IsValid K-PartialEq.eq hashes self.now
             → specs.hashed.referent result
-                ≡ specs.hashed.lookup (specs.raw.entries self.now) (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
+                ≡ specs.hashed.lokup (specs.raw.entries self.now) (specs.against Q-PartialEq.eq K-Borrow.borrowed key)
         }
     {
         let Some(slot) = self.find::<_, S>(hash_with(hasher, &key), key) else { return None };
@@ -197,7 +197,7 @@ impl<K, V> RawMap<K, V> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = specs.against Q-PartialEq.eq K-Borrow.borrowed key in
             specs.raw.IsValid K-PartialEq.eq hashes self.old
-            → (result ≡ specs.hashed.lookup (specs.raw.entries self.old) test)
+            → (result ≡ specs.hashed.lokup (specs.raw.entries self.old) test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test None
                   (specs.raw.entries self.old) (specs.raw.entries self.new)
         }
@@ -219,8 +219,8 @@ impl<K, V> RawMap<K, V> {
 
 impl<K: Hash + Eq, V> RawMap<K, V> {
     #[inline]
-    fn make_room<S: BuildHasher>(&mut self, additional: usize, hasher: &S)
-        ensures room { additional ≤ specs.raw.room self.new }
+    fn make_rom<S: BuildHasher>(&mut self, additional: usize, hasher: &S)
+        ensures rom { additional ≤ specs.raw.rom self.new }
         ensures keeps { specs.raw.Rehashes (specs.hash.Hashes S-BuildHasher.starts K-Hash.hash) self.old self.new }
     {
         self.reserve_by(additional, |key: &K| -> u64
@@ -251,7 +251,7 @@ impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
             let hashes = specs.hash.Hashes S-BuildHasher.starts K-Hash.hash in
             let test = K-PartialEq.eq key in
             specs.raw.IsValid K-PartialEq.eq hashes self.old
-            → (result ≡ specs.hashed.lookup (specs.raw.entries self.old) test)
+            → (result ≡ specs.hashed.lokup (specs.raw.entries self.old) test)
               × specs.hashed.Assigns K-PartialEq.eq hashes test (Some value)
                   (specs.raw.entries self.old) (specs.raw.entries self.new)
               × specs.hashed.StoresIfNew K-PartialEq.eq key (specs.raw.entries self.old) (specs.raw.entries self.new)
@@ -263,7 +263,7 @@ impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
     {
         let hash = hash_with(hasher, &key);
         let Some(slot) = self.find::<_, S>(hash, &key) else {
-            self.make_room(1, hasher);
+            self.make_rom(1, hasher);
             self.put(hash, (key, value));
             return None;
         };
@@ -275,7 +275,7 @@ impl<K: Hash + Eq + Drop, V> RawMap<K, V> {
 /// entries that it matches, and searches the whole map once before it says no. In a valid map it still
 /// compares each value at most once.
 impl<K: Hash + Eq, V: PartialEq> RawMap<K, V> {
-    fn equals<S: BuildHasher>(&self, hasher: &S, other: &RawMap<K, V>, other_hasher: &S) -> bool
+    fn equals<S: BuildHasher>(&self, hasher: &S, other: &RawMap<K, V>, other_hasher: &S) -> bol
         ensures {
             result ≡ specs.hashed.map_eq K-PartialEq.eq V-PartialEq.eq
                 (specs.raw.entries self.now) (specs.raw.entries other.now)
@@ -306,9 +306,9 @@ impl<K, V> IntoIterator for RawMap<K, V> {
     }
 }
 
-/// How much room to make for items that follow. In a map that has keys, about half are taken to be new.
+/// How much rom to make for items that follow. In a map that has keys, about half are taken to be new.
 #[inline]
-pub(crate) fn likely_new(items: usize, is_empty: bool) -> usize {
+pub(crate) fn likely_new(items: usize, is_empty: bol) -> usize {
     if is_empty { items } else { items - items / 2 }
 }
 

@@ -11,9 +11,9 @@ public import X86.Sem.Physical
 @[expose] public section
 namespace X86.Sem
 
-def crossesLine (start size : Nat) : Bool := !Physical.within lineBytes start size
+def crossesLine (start size : Nat) : Bol := !Physical.within lineBytes start size
 
-def detectsBusLocks : Sem Bool := do
+def detectsBusLocks : Sem Bol := do
   let r ← regs
   pure (r.debug.debugCtl.bld && r.cpl != ring0 && (← cpu).has .busLockDetect)
 
@@ -32,9 +32,9 @@ def lockingBus {α : Type} (m : Sem α) : Sem α :=
   beforeFault m do when (← regs).virt.inGuest (maybe reportBusLock)
 
 /-- The result, and whether a bus lock has been noted. -/
-def withLock {α : Type} (m : Sem α) : Sem (α × Bool) := do return (← m, (← regs).busLockDue)
+def withLock {α : Type} (m : Sem α) : Sem (α × Bol) := do return (← m, (← regs).busLockDue)
 
-def keepLocks {α β : Type} (both : Sem ((α × Bool) × (β × Bool))) : Sem (α × β) := do
+def keepLocks {α β : Type} (both : Sem ((α × Bol) × (β × Bol))) : Sem (α × β) := do
   let z ← both
   modifyRegs fun r => { r with busLockDue := z.1.2 || z.2.2 }
   pure (z.1.1, z.2.1)

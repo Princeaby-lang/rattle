@@ -118,7 +118,7 @@ def counters (leaf : CpuidResult) : MsrTable :=
    (gauge everyBit, [.one perfCntrGlobalStatusClr, .one perfCntrGlobalStatusSet]),
    (inert, [l2iPerf, nbPerf, ibs])]
 
-def doorbell : Nat := 0xC001011B
+def dorbell : Nat := 0xC001011B
 def lastBranchStackSelect : Nat := 0xC000010E
 def debugExtnCtl : Nat := 0xC000010F
 def lastBranchStack : MsrRange := ⟨0xC0010300, 0xC001031F⟩

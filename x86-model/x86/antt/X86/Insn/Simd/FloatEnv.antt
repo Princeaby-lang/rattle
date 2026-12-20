@@ -15,7 +15,7 @@ use X86.Config.ChipResult.{ChipResult}
 use X86.Config.Choice.Choice.{floatOperandReloaded, halfFaultFlagsFree}
 use X86.Config.Quirk.{Quirk}
 use X86.Init.{
-  Bool, List, Nat, [], eqBits, eqNat, false, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∷◌,
+  Bol, List, Nat, [], eqBits, eqNat, false, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.Simd.VecMemory.{activeAmong, activeLanes}
 use X86.Insn.Simd.VecOperand.{
@@ -68,7 +68,7 @@ raiseSimdExceptions raised Rounding.mxcsr = do
 -- `halfFaultFlagsFree`, with `needsDenormal` only for a denormal operand. SDM 2 VCVTPS2PH and
 -- VCVTSI2SH.
 unfoldable pub computeLanesOn :
-    {n w : Nat} (needsDenormal : Bool) (rounding : Rounding) (lanes : List Nat) (x : Bits n)
+    {n w : Nat} (needsDenormal : Bol) (rounding : Rounding) (lanes : List Nat) (x : Bits n)
     (f : Mxcsr → Nat → FloatResult w)
     → Sem (Bits n)
 computeLanesOn {w} needsDenormal rounding lanes x f = do
@@ -94,12 +94,12 @@ unfoldable pub computeLanes :
     → Sem (Bits n)
 computeLanes rounding lanes x f = computeLanesOn false rounding lanes x f
 
-unfoldable pub VecSource-mayReload : VecSource → Sem Bool
+unfoldable pub VecSource-mayReload : VecSource → Sem Bol
 VecSource-mayReload (reg _) = pure false
 VecSource-mayReload (mem _) = shows floatOperandReloaded
 VecSource-mayReload (broadcast _) = shows floatOperandReloaded
 
--- Each flag may be set for good, without a fault.
+-- Each flag may be set for god, without a fault.
 unfoldable pub mayFlag : (raised : List FloatException) → Rounding → Sem Unit
 mayFlag raised Rounding.mxcsr =
     Sem.forM (λ e. maybe (persist λ r. record r { mxcsr = Mxcsr.flagging r.mxcsr [ e ] })) raised
@@ -140,7 +140,7 @@ Operands-runEachLane v encoded p f = do
           f i (Precision-control c p) (Bits.lane old w i) (Bits.lane x w i) (Bits.lane y w i))
 
 -- Whether the processor does what the manual prints, as bit 0 of its result for `u` records.
-unfoldable pub follows : (u : ChipResult) → Sem Bool
+unfoldable pub follows : (u : ChipResult) → Sem Bol
 follows u = do pure (Bits.bit ((← cpu).result u 1 []) 0)
 
 -- The lanes are computed by `printed` if the processor follows `r`.

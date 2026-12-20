@@ -1,51 +1,51 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- `scaled` multiplies both coordinates by one number, with no error, and brings them into range.
+-- `scaled` multiplies both cordinates by one number, with no error, and brings them into range.
 
 from Rattle.core.specs.Numbers.Elementary.Models.Arc use scaled
 use Rattle.core.specs.Numbers.Elementary.Models.Ops as Ops
 from Rattle.core.specs.Numbers.Elementary.Models.Ops use lit
-from Rattle.core.crate.proofs.Numbers.Elementary.Proofs.Arc.Basics use by_test, to_abs
+from Rattle.core.crate.profs.Numbers.Elementary.Profs.Arc.Basics use by_test, to_abs
 use Prim.Native.Nat as Nat
 from Prim.Native.Nat use suc, ℕ, ◌^◌
 use RattleFloats.Ieee as F
 from RattleFloats.Ieee use Float, binary64
-from RattleFloats.Proofs.ErrorFree use Held-val
-from RattleFloats.Proofs.FloatOps use lt_iff
-from RattleFloats.Proofs.Held use Multiple-zero_step
-from RattleFloats.Proofs.Patterns use count_of_Multiple
-from RattleFloats.Proofs.Powers use mul_power_exact
+from RattleFloats.Profs.ErrorFree use Held-val
+from RattleFloats.Profs.FloatOps use lt_iff
+from RattleFloats.Profs.Held use Multiple-zero_step
+from RattleFloats.Profs.Patterns use count_of_Multiple
+from RattleFloats.Profs.Powers use mul_power_exact
 from RattleFloats.Rounds use bit
 from RattleFloats.Solve.Rat use atom, follows, lin, multiple, ◌&◌
-from RattleFloats.Tracked use Good
+from RattleFloats.Tracked use God
 from RattleFloats.Tracking use tests
 from RattleFloats.Value use least_normal, step, val
 from reals.Rational.Rat use computes, nat, ℚ, 𝟘, 𝟙, ◌*◌, ◌//◌, ◌<◌, ◌≤◌
 use reals.Rational.RatLaws as Laws
 from reals.Rational.RatLaws use nat_mono, ≤_antisymm
-from std.Bool use cond, ◌&&◌
+from std.Bol use cond, ◌&&◌
 from std.Path use ◌≡◌
 
 abbrev pub Times : ℚ → (from to : Float) → Type 0
-Times σ from to = Good to × (val to ≡ σ * val from)
+Times σ from to = God to × (val to ≡ σ * val from)
 
 abbrev pub Scaled : (y x : Float) → Float × Float → Type 0
 Scaled y x it =
     (σ : ℚ) × Times σ y it.0 × Times σ x it.1 × (bit 475 ≤ val it.1 × val it.1 ≤ nat (2 ^ 425))
 
 abbrev Is : ℕ → ℚ → Type 0
-Is bits q = Good (lit bits) × (val (lit bits) ≡ q)
+Is bits q = God (lit bits) × (val (lit bits) ≡ q)
 
 pub literals :
     Is 0 𝟘
     × Is 0x3ff0000000000000 𝟙
     × Is 0x1a70000000000000 ((2 ^ 0) // (2 ^ 600))
     × Is 0x6570000000000000 ((2 ^ 600) // (2 ^ 0))
-    × (Good (lit 0x2b2bff2ee48e0530)
+    × (God (lit 0x2b2bff2ee48e0530)
         × bit 333 ≤ val (lit 0x2b2bff2ee48e0530)
         × val (lit 0x2b2bff2ee48e0530) ≤ bit 332)
-    × (Good (lit 0x54b249ad2594c37d)
+    × (God (lit 0x54b249ad2594c37d)
         × nat (2 ^ 332) ≤ val (lit 0x54b249ad2594c37d)
         × val (lit 0x54b249ad2594c37d) ≤ nat (2 ^ 333))
     × (step binary64 0 ≡ bit 1074)
@@ -55,7 +55,7 @@ literals = (((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), ≤_antisymm _ _ tt t
     ((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), ≤_antisymm _ _ tt tt), ((tt, tt), tt, tt),
     ((tt, tt), tt, tt), ≤_antisymm _ _ tt tt, ≤_antisymm _ _ tt tt)
 
-least_positive : (a : Float) → Good a → 𝟘 < val a → bit 1074 ≤ val a
+least_positive : (a : Float) → God a → 𝟘 < val a → bit 1074 ≤ val a
 least_positive a G P =
     go (count_of_Multiple 0 _ (Multiple-zero_step binary64 _ (Held-val a G)) (Laws.total _ _ P))
   where
@@ -66,8 +66,8 @@ least_positive a G P =
           unfold follows in tt
 
 times_power : (a p : Float) (s t : ℕ)
-    → Good a
-    → Good p × (val p ≡ (2 ^ t) // (2 ^ s))
+    → God a
+    → God p × (val p ≡ (2 ^ t) // (2 ^ s))
     → bit 1022 ≤ val a * val p × val a * val p ≤ nat (2 ^ 1000)
     → Times (val p) a (Ops.◌*◌ a p)
 times_power a p s t A P range =
@@ -79,8 +79,8 @@ times_power a p s t A P range =
     (it.0, lin it.1 (reify atom) unfold follows in tt)
 
 pub scaled_holds : (y x : Float)
-    → Good y
-    → Good x
+    → God y
+    → God x
     → 𝟘 < val x
     → bit 68 * val x ≤ val y × val y ≤ val x
     → Scaled y x (scaled y x)
@@ -121,7 +121,7 @@ scaled_holds y x Y X P slope =
               let c = cond b (lit 0x1a70000000000000) (lit 0x6570000000000000) in
               Scaled y x (Ops.◌*◌ y c, Ops.◌*◌ x c))
             (λ _.
-              let most = (RattleFloats.Proofs.Patterns.Good_in_range x X).1 in
+              let most = (RattleFloats.Profs.Patterns.God_in_range x X).1 in
               let v = literals.2.1 in
               by 0x1a70000000000000 600 0 literals.2
                 (lin (multiple (val y) v & slope & most & largest_is & h) (reify atom)

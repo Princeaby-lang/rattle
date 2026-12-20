@@ -22,7 +22,7 @@ pub(crate) struct Retested<'a> {
     part: Part,
     name: Typed<'a>,
     /// Whether every way here has had a test, which says what the enum is at each position.
-    is_tested: bool,
+    is_tested: bol,
 }
 
 #[derive(Clone, Copy)]
@@ -38,7 +38,7 @@ enum Part {
 pub(crate) struct Finding<'a> {
     pub(crate) name: String,
     pub(crate) claim: Expr<'a>,
-    pub(crate) proof: Expr<'a>,
+    pub(crate) prof: Expr<'a>,
 }
 
 impl<'a> State<'a> {
@@ -51,7 +51,7 @@ impl<'a> State<'a> {
         None
     }
 
-    pub(crate) fn is_retested(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_retested(&self, place: Place<'a>) -> bol {
         for it in &self.retested {
             if self.indices.is_same(it.place, place) {
                 return true;
@@ -66,7 +66,7 @@ impl<'a> State<'a> {
             .retain(|it| !indices.contains(changed, it.place));
     }
 
-    /// Keeps those that another way into a join has too.
+    /// Keeps those that another way into a join has to.
     pub(crate) fn widen_retested(&mut self, other: &State<'a>) {
         self.retested
             .retain(|it| other.retested_as(it.name.term).is_some());
@@ -125,7 +125,7 @@ impl<'a> Builder<'a> {
         places
     }
 
-    fn is_test_of(&self, place: Place<'a>, point: Point<'a>) -> bool {
+    fn is_test_of(&self, place: Place<'a>, point: Point<'a>) -> bol {
         match self.function.statement(point) {
             Statement::Switch(tested, ..) => self.state.indices.is_same(tested, place),
             _ => false,
@@ -133,7 +133,7 @@ impl<'a> Builder<'a> {
     }
 
     /// After the statement, or inside it if it is a test itself.
-    fn is_tested_again(&self, place: Place<'a>, here: Point<'a>) -> bool {
+    fn is_tested_again(&self, place: Place<'a>, here: Point<'a>) -> bol {
         let is_test = self.is_test_of(place, here);
         for later in self.function.body().points() {
             if later.index() > here.index()
@@ -147,7 +147,7 @@ impl<'a> Builder<'a> {
         false
     }
 
-    fn are_in_different_arms(&self, first: Point<'a>, second: Point<'a>) -> bool {
+    fn are_in_different_arms(&self, first: Point<'a>, second: Point<'a>) -> bol {
         for outer in first.earlier().points() {
             if outer.whole().has(second) {
                 for arm in &self.arms_at(outer) {
@@ -177,7 +177,7 @@ impl<'a> Builder<'a> {
     /// Nothing around it needs to have been tested, except an element whose index isn't a literal.
     fn untested_model(&self, place: Place<'a>) -> Option<Expr<'a>> {
         let places = self.function.places();
-        let variable = self.state.binding(places.root(place))?;
+        let variable = self.state.binding(places.rot(place))?;
         if !variable.has_value {
             return None;
         }
@@ -290,8 +290,8 @@ impl<'a> Builder<'a> {
             match it.part {
                 Part::Position => {
                     let is_found = x.along(x.call("variant_number", &[x.on(fact)]));
-                    let proof = x.call("equal_in_turn", &[is_named, is_found]);
-                    all.push(self.finding(it, Typed::fixed(x.number(found)), proof));
+                    let prof = x.call("equal_in_turn", &[is_named, is_found]);
+                    all.push(self.finding(it, Typed::fixed(x.number(found)), prof));
                 }
                 Part::Field { variant, index } => {
                     if variant == found
@@ -305,13 +305,13 @@ impl<'a> Builder<'a> {
         all
     }
 
-    fn finding(&mut self, it: Retested<'a>, value: Typed<'a>, proof: Expr<'a>) -> Finding<'a> {
+    fn finding(&mut self, it: Retested<'a>, value: Typed<'a>, prof: Expr<'a>) -> Finding<'a> {
         let ty = self.retested_type(it.place, it.part);
         let claim = self.equation(self.value_type(&ty), Typed::fixed(it.name.term), value);
         Finding {
             name: format!("{}-is", self.retested_name(it.place, it.part)),
             claim: claim.term,
-            proof: claim.forward(self.exprs, proof),
+            prof: claim.forward(self.exprs, prof),
         }
     }
 

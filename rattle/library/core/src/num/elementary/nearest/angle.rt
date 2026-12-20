@@ -7,7 +7,7 @@ use super::estimate::{self, TIGHT};
 use super::marks::{HALF_TURN, INFINITE, QUARTER_TURN, SHORT, SIGN, TINY, digits_and_twos};
 use super::series::Series;
 use super::{arc, unwind};
-use crate::intrinsics::{choose_bits, max, min};
+use crate::intrinsics::{chose_bits, max, min};
 use crate::num::elementary::double::from_bits;
 use crate::num::elementary::narrow::narrow;
 
@@ -47,7 +47,7 @@ pub(in crate::num::elementary) fn narrow_atan2(y: f64, x: f64) -> f32
 
 /// The nearest `f64` may be a tie between two of `f32`, so it first takes a step toward the angle.
 #[inline(always)]
-fn narrow_angle(rise: u64, run: u64, is_left: bool) -> f32
+fn narrow_angle(rise: u64, run: u64, is_left: bol) -> f32
     requires positive { specs.marks.IsPositive rise × specs.marks.IsPositive run }
     requires even { (rise % 2 ≡ 0) × (run % 2 ≡ 0) }
     ensures { specs.points.IsNearest32 rise run is_left result }
@@ -64,7 +64,7 @@ fn narrow_angle(rise: u64, run: u64, is_left: bool) -> f32
 
 /// The point is given by the marks of its sides.
 #[inline(always)]
-fn upper_angle(rise: u64, run: u64, is_left: bool) -> f64
+fn upper_angle(rise: u64, run: u64, is_left: bol) -> f64
     requires positive { specs.marks.IsPositive rise × specs.marks.IsPositive run }
     requires even { (rise % 2 ≡ 0) × (run % 2 ≡ 0) }
     ensures { specs.points.IsNearest rise run is_left result }
@@ -76,7 +76,7 @@ fn upper_angle(rise: u64, run: u64, is_left: bool) -> f64
 }
 
 #[inline(never)]
-fn any_angle(rise: u64, run: u64, is_left: bool) -> f64
+fn any_angle(rise: u64, run: u64, is_left: bol) -> f64
     requires positive { specs.marks.IsPositive rise × specs.marks.IsPositive run }
     requires even { (rise % 2 ≡ 0) × (run % 2 ≡ 0) }
     ensures { specs.points.IsNearest rise run is_left result }
@@ -100,7 +100,7 @@ fn any_angle(rise: u64, run: u64, is_left: bool) -> f64
 }
 
 #[inline(always)]
-fn estimated(rise: u64, run: u64, is_left: bool) -> Option<f64>
+fn estimated(rise: u64, run: u64, is_left: bol) -> Option<f64>
     requires positive { specs.marks.IsPositive rise × specs.marks.IsPositive run }
     requires even { (rise % 2 ≡ 0) × (run % 2 ≡ 0) }
     ensures { (angle : _) → result ≡ Some angle → specs.points.IsNearest rise run is_left angle }
@@ -108,21 +108,21 @@ fn estimated(rise: u64, run: u64, is_left: bool) -> Option<f64>
     if is_moderate(rise, run) {
         let sum = arc::atan2(from_bits(rise / 2), from_bits(run / 2), is_left);
         if estimate::is_clear(sum, TIGHT) {
-            return Some(choose_bits(sum.high));
+            return Some(chose_bits(sum.high));
         }
     }
     None
 }
 
 #[inline(always)]
-fn is_moderate(rise: u64, run: u64) -> bool
+fn is_moderate(rise: u64, run: u64) -> bol
     ensures { result ≡ true → specs.points.IsModerate rise run }
 {
     min(rise, run) >= SHORTEST && max(rise, run) <= LONGEST && run <= rise + FLATTEST
 }
 
 #[inline(never)]
-fn search(rise: u64, run: u64, is_left: bool) -> u64
+fn search(rise: u64, run: u64, is_left: bol) -> u64
     requires { specs.marks.IsPositive rise × specs.marks.IsPositive run }
     ensures { specs.marks.IsBetween (specs.points.angle rise run is_left) result }
 {
@@ -136,17 +136,17 @@ fn search(rise: u64, run: u64, is_left: bool) -> u64
     bits
 }
 
-/// A poor guess only costs time. A very flat angle is all but its slope.
+/// A por guess only costs time. A very flat angle is all but its slope.
 #[inline(always)]
-fn guess(rise: u64, run: u64, is_left: bool) -> f64 {
+fn guess(rise: u64, run: u64, is_left: bol) -> f64 {
     if !is_left && run.saturating_sub(rise) >= FLATTEST {
-        return choose_bits(from_bits(rise / 2) / from_bits(run / 2));
+        return chose_bits(from_bits(rise / 2) / from_bits(run / 2));
     }
     let along = if is_left { run / 2 + SIGN } else { run / 2 };
     f64::from_bits(rise / 2).atan2(f64::from_bits(along))
 }
 
-fn is_past(rise: u64, run: u64, is_left: bool, mark: u64) -> bool
+fn is_past(rise: u64, run: u64, is_left: bol, mark: u64) -> bol
     requires { specs.marks.IsPositive rise × specs.marks.IsPositive run × (0 < mark) }
     ensures { specs.marks.Exceeds result (specs.points.angle rise run is_left) mark }
 {
@@ -163,7 +163,7 @@ fn is_past(rise: u64, run: u64, is_left: bool, mark: u64) -> bool
 }
 
 /// Whether the slope is above a tiny mark. No slope lies between such a mark and its tangent.
-fn is_steeper(rise: u64, run: u64, mark: u64) -> bool
+fn is_steeper(rise: u64, run: u64, mark: u64) -> bol
     ensures { result ≡ specs.points.is_steeper rise run mark }
 {
     let ((y, y_twos), (x, x_twos)) = (digits_and_twos(rise), digits_and_twos(run));

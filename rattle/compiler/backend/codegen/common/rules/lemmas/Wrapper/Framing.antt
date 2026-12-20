@@ -28,14 +28,14 @@ from Rattle.x64_refinement.specs.Lemmas.Prologue.Parameters use ◌&◌
 from Rattle.x64_refinement.specs.Lemmas.Tables.Reading use reads_at, run_load_known
 from Rattle.x64_refinement.specs.Lemmas.Tables.Routines use
     CanCall, HasServed, seeing, served_in_frame
-from RattleFunction.Proofs.Frame use InFrame, no_slots
+from RattleFunction.Profs.Frame use InFrame, no_slots
 from RattleFunction.Simulation use TablesGrow
 from RattleLanguage.Bytes use end_of
 from RattleMachine.Thread use Computation
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn
 from native.List use get_or
-from std.Bool use false≢true, true
+from std.Bol use false≢true, true
 from std.List use List
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -172,24 +172,24 @@ mod _ {linked : Linked} (this : Activation linked) (it : Wrapper) where
           omega (record { keeps = λ a _ apart. omega only (writes a, apart, inside) })
 
   mod _ {tables : Tables} (s : Core) (framed : IsFramed tables (frame_of s))
-      (has_room : (stack_limit this ≤ s.register Rsp) × (s.register Rsp ≤ bottom)) where
+      (has_rom : (stack_limit this ≤ s.register Rsp) × (s.register Rsp ≤ bottom)) where
     pub can_call : CanCall this (heap tables) (kept s)
     can_call = record {
-      has_room = omega only has_room;
-      is_free = λ a low high. is_free this a (omega only (low, high, has_room, bounds this));
+      has_rom = omega only has_rom;
+      is_free = λ a low high. is_free this a (omega only (low, high, has_rom, bounds this));
     }
 
     mod _ {later : Tables} {after : Kept}
         (served : HasServed this (heap tables) (kept s) later after) where
       pub served_changes : (least most : ℕ) → Changes least most s.bytes after.bytes
       served_changes _ _ = record {
-        keeps = λ a inside _. served.same_bytes a (inl (omega only (inside, has_room)));
+        keeps = λ a inside _. served.same_bytes a (inl (omega only (inside, has_rom)));
       }
 
       pub framed_when_served : IsFramed later (record (frame_of s) { bytes = after.bytes })
       framed_when_served =
           framed_after framed later after.bytes (updates_transitive framed.updates served.updates)
-            (served_in_frame served (omega only has_room) framed.in_frame) omega
+            (served_in_frame served (omega only has_rom) framed.in_frame) omega
             (served_changes 8 8)
 
 in_list : {linked : Linked} {this : Activation linked} {it : Wrapper} {tables : Tables} (s : Core)

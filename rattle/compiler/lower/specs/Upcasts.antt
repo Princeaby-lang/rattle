@@ -13,9 +13,9 @@ from Rattle.types.specs.Layout.Storage use Table
 from Rattle.types.types use head-Head as Head, lang-LangItem as LangItem, table-Ty as Ty
 use RattleLanguage.Syntax as Mir
 from RattleLemmas.Options use IsSomeAnd
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, cond, false, true, ◌&&◌
+from std.Bol use Bol, cond, false, true, ◌&&◌
 from std.List use List, [], foldl, map, ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, get_or, none as None, some as Some
@@ -27,7 +27,7 @@ pub record Layout : Type 0 where
   pub lone : Option ℕ  -- the trait whose table it has in place of a bundle
 
 mod _ (known : Known) (table : Table) where
-  abbrev pub is_drop : (trait : ℕ) → Bool
+  abbrev pub is_drop : (trait : ℕ) → Bol
   is_drop trait = elim (known.lang LangItem.Drop) [ Some id ↦ eqb id trait | None ↦ false ]
 
   abbrev pub table_trait : (bound : Ty) → Option ℕ
@@ -66,7 +66,7 @@ mod _ (known : Known) (table : Table) where
     | _ ↦ None
   ]
 
-abbrev pub are_same : List Ty → List Ty → Bool
+abbrev pub are_same : List Ty → List Ty → Bol
 are_same [] [] = true
 are_same (one ∷ these) (other ∷ those) = eqb one.index other.index && are_same these those
 are_same _ _ = false
@@ -95,7 +95,7 @@ terms_with whole None parts =
         ++ [ Mir.impl_term (bundle_id count) (numbers_from (whole + 1) count) ],
       whole + 1 + count)
 
--- Part 0 of any witness is `Self`, but only a bundle has tables to choose from.
+-- Part 0 of any witness is `Self`, but only a bundle has tables to chose from.
 abbrev pub offered_by : Layout → List Ty
 offered_by it = elim it.lone [ Some _ ↦ [] | None ↦ it.bounds ]
 
@@ -107,15 +107,15 @@ abbrev pub trait_of : Layout → ℕ
 trait_of it = get_or it.lone (bundle_id (length it.bounds + 1))
 
 -- Local 0 is the parameter, 1 its address, 2 the table and 3 the result.
-abbrev pub body_with : (result : Mir.Ty) (choose : Mir.Body → Mir.Body) → Mir.Body
-body_with result choose = Mir.seq (Mir.assign 1 (Mir.extract (Mir.copy 0) 0 0)) (
+abbrev pub body_with : (result : Mir.Ty) (chose : Mir.Body → Mir.Body) → Mir.Body
+body_with result chose = Mir.seq (Mir.assign 1 (Mir.extract (Mir.copy 0) 0 0)) (
     Mir.seq (Mir.assign 2 (Mir.extract (Mir.copy 0) 0 1)) (
-      choose (
+      chose (
         Mir.seq (Mir.assign 3 (Mir.construct result 0 [ Mir.copy 1, Mir.copy 2 ]))
           (Mir.seq (Mir.return (Mir.copy 3)) Mir.skip))))
 
-abbrev pub choosing : (old : Layout) → List Mir.Term × ℕ → Mir.Body → Mir.Body
-choosing old (terms, new) = Mir.seq (
+abbrev pub chosing : (old : Layout) → List Mir.Term × ℕ → Mir.Body → Mir.Body
+chosing old (terms, new) = Mir.seq (
     Mir.with_witness (Mir.copy 2) (trait_of old) terms []
       (Mir.seq (Mir.assign 2 (Mir.table_pointer new)) Mir.skip))
 
@@ -123,7 +123,7 @@ abbrev pub body_for : (header : Mir.Function) (old new : Layout) → Option Mir.
 body_for header old new =
     cond (are_same old.bounds new.bounds) (Some (body_with header.result λ rest. rest)) (
       bind (new_terms (header.generics.parameter_count + length header.generics.terms) old new)
-        λ made. Some (body_with header.result (choosing old made)))
+        λ made. Some (body_with header.result (chosing old made)))
 
 abbrev pub IsLargeBundle : Layout → Type 0
 IsLargeBundle it = (it.lone ≡ None) × (MAX_BUILT_IN_PARTS < length it.bounds + 1)

@@ -8,7 +8,7 @@ from RattleDenotation.Operations use Invocation
 from RattleFunction.Agreement use own_part
 from RattleFunction.Function use BothMoved, CallSite, Implements, IsEntry, IsExit, routine_of
 from RattleFunction.Processor use Cpu, Processor
-from RattleFunction.Proofs.Compose use WholeSimulation, functions_compose
+from RattleFunction.Profs.Compose use WholeSimulation, functions_compose
 from RattleFunction.Simulation use IsValid, Reaches, State
 from RattleLanguage.Bytes use Range
 from RattleLanguage.Syntax use FunctionId
@@ -16,13 +16,13 @@ from RattleLanguage.Value use BlockId, Value
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Build use ArePages, Build, IsRegion, Region, region_in, setting_of
 from RattleThreads.Kernel use Service
-from RattleThreads.Proofs.Protocol use
+from RattleThreads.Profs.Protocol use
     IsNewborn, MayReserve, MirMove, RealMove, Sequel, Spare, no_spare
-from RattleThreads.Proofs.Solo.Ranks use Bound, Shape, Ways, above, if_valid, least_bound, one_way
-from RattleThreads.Proofs.Solo.Sequels use Move
+from RattleThreads.Profs.Solo.Ranks use Bound, Shape, Ways, above, if_valid, least_bound, one_way
+from RattleThreads.Profs.Solo.Sequels use Move
 from RattleThreads.Stubs use Begins, Finishes, Knowledge, Leaves, Stubs, encoding_in
 from RattleTrees.Tree use pure
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none
@@ -90,11 +90,11 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
 
 -- Of whether MIR has moved, whether the code has, the spare region and the state.
 abbrev pub Prospect : Processor → Type 1
-Prospect processor = (mir code : Bool) (spare : Spare) → State processor → Type 0
+Prospect processor = (mir code : Bol) (spare : Spare) → State processor → Type 0
 
 mod _ {processor : Processor} {build : Build processor} (given : Given build) (id : ThreadId)
     (region : Region) (Both : (spare : Spare) → State processor → Type 0) where
-  abbrev pub sequel_of : Prospect processor → (mir code : Bool) → Sequel build
+  abbrev pub sequel_of : Prospect processor → (mir code : Bol) → Sequel build
   sequel_of Next mir code = record {
     AfterCode = Next mir true;
     AfterMir = Next true code;
@@ -113,7 +113,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) (i
         IsValid processor (setting_of build region) now
         → Next mir code spare now ⊎ Move build id region (sequel_of Next mir code) spare now
 
-  pub record Plan (mir code : Bool) (spare : Spare) (now : State processor) : Type 0 where
+  pub record Plan (mir code : Bol) (spare : Spare) (now : State processor) : Type 0 where
     pub bound : Bound (Ways build)
     pub within : Within bound mir code spare now
 
@@ -133,7 +133,7 @@ mod _ {processor : Processor} {build : Build processor} {given : Given build} {i
       → Plan given id region Both true true no_spare now
   seeded seed = record { bound = least_bound; within = (refl, refl, refl, seed) }
 
-  mod _ {mir code : Bool} {spare : Spare} {now : State processor} where
+  mod _ {mir code : Bol} {spare : Spare} {now : State processor} where
     pub assuming :
         (IsValid processor (setting_of build region) now
           → Plan given id region Both mir code spare now)

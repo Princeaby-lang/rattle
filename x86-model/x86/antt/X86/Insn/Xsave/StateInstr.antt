@@ -19,7 +19,7 @@ use X86.Config.Quirk.Quirk.{
   areaProbedUpwards, compactedMxcsrFirst, disabledHalfCleared, headerReadWhole, mxcsrSavedApart,
 }
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, false, mulNat, none, some,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, false, mulNat, none, some,
   subNat, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<<<◌, ◌==◌,
   ◌>>>◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
@@ -36,7 +36,7 @@ use X86.Insn.Xsave.Fields.{
   RegUpdate, Regs-xsaveInitial, XsaveComponent, XsaveComponent-agrees, XsaveComponent-among,
   XsaveComponent-fields, XsaveComponent-isIn, XsaveComponent-number, XsaveComponent-start,
   XsaveComponent-toBits, XsaveComponent-tracked, XsaveField, XsaveField-mxcsr, XsaveView,
-  XsaveView-extent, XsaveView-looseFields, eqXsaveComponent, parseMxcsr,
+  XsaveView-extent, XsaveView-loseFields, eqXsaveComponent, parseMxcsr,
 }
 use X86.Insn.Xsave.Fields.XsaveComponent.{avx, pt, sse, tiledata, uintr, x87}
 use X86.Machine.Memory.{StoreKind}
@@ -85,7 +85,7 @@ XrstorInfo-unmodified view r last =
       if CpuModel-hasQuirk view.cpu mxcsrSavedApart
       then XsaveFormat.standard
       else XsaveFormat-ofBits last.xcompBv in
-    let same : Mode → XsaveComponent → Bool = λ mode.
+    let same : Mode → XsaveComponent → Bol = λ mode.
       XsaveComponent-agrees (record view { format = format; mode = mode }) r
         (Regs.withXsaveState r last.result) in
     let kept : Mode → Bits 64 → Bits 64 =
@@ -112,7 +112,7 @@ legacyFields pointers a = do
   let wide = ! fast && (r.cr4.osfxsr || (← showsIf fxsaveWithoutSseFree (! r.cr4.osfxsr)))
   let registers = if wide then [ x87, sse ] else [ x87 ]
   let controls = if (← showsIf fxsaveWithoutSseFree (! r.cr4.osfxsr)) then [] else [ sse ]
-  pure (List.flatMap (XsaveComponent-fields view) registers ++ XsaveView-looseFields view controls)
+  pure (List.flatMap (XsaveComponent-fields view) registers ++ XsaveView-loseFields view controls)
 
 unfoldable pub touchLegacy : (a : Address) (kind : AccessKind) → Sem Unit
 touchLegacy a kind = touchSmallArea a kind headerStart [ (headerStart - 1, 1), (0, 1) ]
@@ -126,18 +126,18 @@ execFxrstor pointers a = do
     -- The tags may be read before MXCSR.
     maybe (void (locatePart a 4 4 AccessKind.read))
     upwards ← showsIf accessesReorder (← quirk areaProbedUpwards)
-    let early : Nat → Bool = λ k. k == mxcsrStart || (upwards && k <ᵇ mxcsrStart)
+    let early : Nat → Bol = λ k. k == mxcsrStart || (upwards && k <ᵇ mxcsrStart)
     unlessShown mxcsrCheckFree
         (Sem.forM (λ c. when (early c.offset) (void (XsaveField-load a c))) fields)
   restoreFields false probe (loadedFrom a fields)
   modifyRegs λ r. record r { xrstorInfo = Option.map (XrstorInfo-afterFxrstor r) r.xrstorInfo }
 
 -- The choice under which an area is checked in any order.
-unfoldable pub areaDoubt : (supervisor : Bool) → Choice
+unfoldable pub areaDoubt : (supervisor : Bol) → Choice
 areaDoubt supervisor = if supervisor then supervisorAreaChecksFree else areaChecksFree
 
 -- The components the instruction may act on.
-unfoldable pub enabledComponents : (supervisor : Bool) (a : Address) → Sem (Bits 64)
+unfoldable pub enabledComponents : (supervisor : Bol) (a : Address) → Sem (Bits 64)
 enabledComponents supervisor a = do
   r ← regs
   when supervisor requireCpl0
@@ -191,15 +191,15 @@ SaveOp-written view a requested used xsaves = do modifiedSince view a used (← 
 
 -- MXCSR is stored apart from the SSE registers in the standard layout, and by AMD's XSAVES
 -- when it skips them.
-unfoldable pub SaveOp-looseFields :
+unfoldable pub SaveOp-loseFields :
     (view : XsaveView) (requested skipped : List XsaveComponent) → SaveOp → List XsaveField
-SaveOp-looseFields view requested skipped xsaves =
+SaveOp-loseFields view requested skipped xsaves =
     if CpuModel-hasQuirk view.cpu mxcsrSavedApart && List.contains skipped sse
     then [ XsaveField-mxcsr view.cpu ]
     else []
-SaveOp-looseFields view requested skipped xsave = XsaveView-looseFields view requested
-SaveOp-looseFields view requested skipped xsaveopt = XsaveView-looseFields view requested
-SaveOp-looseFields view requested skipped xsavec = XsaveView-looseFields view requested
+SaveOp-loseFields view requested skipped xsave = XsaveView-loseFields view requested
+SaveOp-loseFields view requested skipped xsaveopt = XsaveView-loseFields view requested
+SaveOp-loseFields view requested skipped xsavec = XsaveView-loseFields view requested
 
 -- The first word of a standard header may be checked for reading before it is written.
 unfoldable pub headerWrites :
@@ -245,7 +245,7 @@ XsaveComponent-anyWrites view k =
         })
         (List.range (CpuModel-componentSize view.cpu (XsaveComponent-number k) / 8)))
 
-unfoldable pub movesMxcsr : (compacted : Bool) (set : Bits 64) → Bool
+unfoldable pub movesMxcsr : (compacted : Bol) (set : Bits 64) → Bol
 movesMxcsr compacted set =
     XsaveComponent-isIn sse set || (! compacted && XsaveComponent-isIn avx set)
 
@@ -280,14 +280,14 @@ execXsave op pointers a = do
   written ← SaveOp-written view a ks used op
   let fields =
       List.flatMap (XsaveComponent-fields view) (List.filter XsaveComponent-tracked written)
-  let loose = SaveOp-looseFields view ks (List.filter (λ k. ! List.contains written k) used) op
+  let lose = SaveOp-loseFields view ks (List.filter (λ k. ! List.contains written k) used) op
   unknown ←
       Sem.mapM (XsaveComponent-anyWrites view)
         (List.filter (λ x. ! XsaveComponent-tracked x) written)
   saved ← savedRegs
   when (List.contains used uintr) (maybe stopNotifications)
   writeArea accessesReorder a (
-      (← fieldWrites saved (fields ++ loose))
+      (← fieldWrites saved (fields ++ lose))
       ++ List.flatten unknown
       ++ (← headerWrites a requested (XsaveComponent-toBits used) view.format))
   when (List.contains written uintr) stopNotifications
@@ -299,7 +299,7 @@ xstateBv header = Bits.zext 64 header
 unfoldable pub xcompBv : (header : Bits 512) → Bits 64
 xcompBv header = Bits.lane header 64 1
 
-unfoldable pub namesCompacted : (header : Bits 512) → Bool
+unfoldable pub namesCompacted : (header : Bits 512) → Bol
 namesCompacted header = Bits.bit header 127
 
 -- Word `k` of the header, in its place.
@@ -330,7 +330,7 @@ checkHeader op enabled header (XsaveFormat.compacted present) = do
 -- User-interrupt state faults if it is loaded while notifications are on, and may fault if it is
 -- reset (SDM 1 13.5.11). Any value of an untracked component may be refused.
 unfoldable pub XsaveComponent-source :
-    (k : XsaveComponent) (a : Address) (saved : Bool) (c : XsaveField) → Sem RegUpdate
+    (k : XsaveComponent) (a : Address) (saved : Bol) (c : XsaveField) → Sem RegUpdate
 XsaveComponent-source k a saved c = do
   let busy = k == uintr && (← regs).uintr.uinv != 0 # 8
   gpIf (busy && saved)
@@ -409,7 +409,7 @@ execXrstor op pointers a = do
             (XsaveComponent-fields view k))
         ks
   restoreFields (List.contains ks tiledata) (pure tt)
-      (sources ++ List.map (λ x. (x, mxcsr)) (XsaveView-looseFields view ks))
+      (sources ++ List.map (λ x. (x, mxcsr)) (XsaveView-loseFields view ks))
   noteRestore view a requested loaded
 
 -- Register 1 reads as the components in use, counting MXCSR as the compacted layout does.

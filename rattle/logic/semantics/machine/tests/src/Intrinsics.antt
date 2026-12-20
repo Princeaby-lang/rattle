@@ -8,16 +8,16 @@ from RattleDenotation.Program use Program
 from RattleIntegers.Integer use negative, pos
 from RattleLanguage.Syntax use
     BinaryOp, Body, BulkOp, Local, Operand, Place, Rvalue, Ty, acquire_release, add, array, binary,
-    bit_nand, bit_or, bool, bulk, compare_bytes, constant, copy, copy_bytes, copy_nonoverlapping,
+    bit_nand, bit_or, bol, bulk, compare_bytes, constant, copy, copy_bytes, copy_nonoverlapping,
     extract, fetch, fill_bytes, further, i8, int, intrinsic, isize, load, lt, map_pages, max, min,
     named, offset, overflowing_add, raw_pointer, repeat, return, select, skip, store, strict, sub,
     transmute, u16, u8, unaligned, unit, wide, wrapping, ◌⨾◌
 from RattleLanguage.Target use x86_64
-from RattleLanguage.Value use Value, bool, int, unit
+from RattleLanguage.Value use Value, bol, int, unit
 from RattleLanguageTests.Layouts use struct
 from RattleMachine.Machine use faulted, returned
 from RattleMachineTests.Build use Ends, at, fn, long, number, program, runs, word, ◌≔◌
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌∷◌
 from std.Path use refl
 
@@ -30,7 +30,7 @@ Example = (first second spare result : Local) (rest : Body) → Body
 -- `first` points to the bytes 1, 2, 3 and then zeros, and `second` to the 2.
 abbrev example : (spare result : Ty) → Example → Program
 example spare_type ty body =
-    program x86_64 [ struct [ int u8, bool ] ]
+    program x86_64 [ struct [ int u8, bol ] ]
       [ fn [] ty [ raw_pointer, raw_pointer, spare_type, ty ] λ first second spare result.
           first ≔ intrinsic map_pages [ word 16 ]
           ⨾ store (at first long) (constant long 0x030201)
@@ -100,8 +100,8 @@ raising_to_a_maximum = runs refl
 a_minimum_may_change_nothing : Gives (after_fetch (min strict) (int u8) (byte 9)) (number 0x030201)
 a_minimum_may_change_nothing = runs refl
 
-a_bool_stays_valid : Gives (after_fetch bit_nand bool (constant bool 1)) (number 0x030200)
-a_bool_stays_valid = runs refl
+a_bol_stays_valid : Gives (after_fetch bit_nand bol (constant bol 1)) (number 0x030200)
+a_bol_stays_valid = runs refl
 
 a_strict_update_faults : Ends (after_fetch (add strict) (int u8) (byte 2)) [] faulted
 a_strict_update_faults = runs refl
@@ -146,9 +146,9 @@ a_count_can_be_negative = runs refl
 
 pointers_compare :
     Gives
-      (example unit bool λ first second _ result rest.
+      (example unit bol λ first second _ result rest.
         result ≔ binary lt raw_pointer (copy first) (copy second) ⨾ rest)
-      (bool true)
+      (bol true)
 pointers_compare = runs refl
 
 abbrev in_two_steps : (middle result : Ty) → Rvalue → (Operand → Rvalue) → Program
@@ -159,10 +159,10 @@ a_pair_has_the_carry :
     Gives
       (in_two_steps
         (named 0)
-        bool
+        bol
         (intrinsic (wide overflowing_add (named 0)) [ byte 200, byte 100 ])
         λ pair. extract pair 0 1)
-      (bool true)
+      (bol true)
 a_pair_has_the_carry = runs refl
 
 abbrev sevens_as : (count : ℕ) → Ty → Program
@@ -177,12 +177,12 @@ repeating_and_transmuting = runs refl
 sizes_must_agree : Ends (sevens_as 3 (int u16)) [] faulted
 sizes_must_agree = runs refl
 
-the_result_must_be_valid : Ends (sevens_as 1 bool) [] faulted
+the_result_must_be_valid : Ends (sevens_as 1 bol) [] faulted
 the_result_must_be_valid = runs refl
 
 selecting :
     Gives
-      (in_two_steps bool
+      (in_two_steps bol
         (int u8)
         (binary lt (int u8) (byte 2) (byte 1))
         λ it. intrinsic (select (int u8)) [ it, byte 5, byte 6 ])

@@ -9,13 +9,13 @@ from Prim.Native.Nat use
 use Prim.Native.Nat.add
 use Prim.Native.Nat.compare
 use Prim.Native.Nat.pow
-from mathlib.Base.Data use Bool, false, suc, true, zero, ℕ
+from mathlib.Base.Data use Bol, false, suc, true, zero, ℕ
 from mathlib.Base.Prop use El, Ω
 use native.Nat as L
-from std.Bool use true≢false
+from std.Bol use true≢false
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
-mod Bool where
-  pub from mathlib.Base.Data.Bool use rec
+mod Bol where
+  pub from mathlib.Base.Data.Bol use rec
 pub mod Nat where
   pub from mathlib.Base.Nat.Nat use add, beq, ble, div, mod_core, mul, pred
   unfoldable pub from mathlib.Base.Nat.Nat use pow, shift_left, shift_right, sub
@@ -48,10 +48,10 @@ pub mod Nat where
   sub_native a zero = sym (L.sub-zero a)
   sub_native a (suc b) = ap pred (sub_native a b) ∙ sym (L.sub-suc a b)
 
-abbrev pub is_eq : Ordering → Bool
+abbrev pub is_eq : Ordering → Bol
 is_eq = elim [ Ordering.lt ↦ false | Ordering.eq ↦ true | Ordering.gt ↦ false ]
 
-abbrev pub is_le : Ordering → Bool
+abbrev pub is_le : Ordering → Bol
 is_le = elim [ Ordering.lt ↦ true | Ordering.eq ↦ true | Ordering.gt ↦ false ]
 
 pub mod Nat where
@@ -152,13 +152,13 @@ pub mod Nat where
   pub shift_right-nat-eq : shift_right ≡ shift_right-nat
   shift_right-nat-eq = λ i a b. shift_right_native a b i
 
-  abbrev pub beq-nat : (a b : ℕ) → Bool
+  abbrev pub beq-nat : (a b : ℕ) → Bol
   beq-nat a b = is_eq (compare a b)
 
   pub beq-nat-eq : beq ≡ beq-nat
   beq-nat-eq = λ i a b. beq_native a b i
 
-  abbrev pub ble-nat : (a b : ℕ) → Bool
+  abbrev pub ble-nat : (a b : ℕ) → Bol
   ble-nat a b = is_le (compare a b)
 
   pub ble-nat-eq : ble ≡ ble-nat
@@ -179,18 +179,18 @@ lt_of_not_ble zero b e = absurd (true≢false e)
 lt_of_not_ble (suc a) zero e = suc-le-suc zero-le
 lt_of_not_ble (suc a) (suc b) e = suc-le-suc (lt_of_not_ble a b e)
 
-abbrev pub div_step_test : (x y : ℕ) → Bool
-div_step_test x y = std.Bool.◌&&◌ (Nat.ble 1 y) (Nat.ble y x)
+abbrev pub div_step_test : (x y : ℕ) → Bol
+div_step_test x y = std.Bol.◌&&◌ (Nat.ble 1 y) (Nat.ble y x)
 
 pub div_steps : (x y : ℕ)
     → Nat.div x y
-      ≡ Bool.rec {motive = λ _. ℕ} 0 (Nat.add (Nat.div (Nat.sub x y) y) 1) (div_step_test x y)
+      ≡ Bol.rec {motive = λ _. ℕ} 0 (Nat.add (Nat.div (Nat.sub x y) y) 1) (div_step_test x y)
 div_steps x zero = L.div-zero x
 div_steps x (suc y) = go (Nat.ble (suc y) x) refl
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → Nat.ble (suc y) x ≡ b
-        → x / suc y ≡ Bool.rec {motive = λ _. ℕ} 0 (suc (Nat.sub x (suc y) / suc y)) b
+        → x / suc y ≡ Bol.rec {motive = λ _. ℕ} 0 (suc (Nat.sub x (suc y) / suc y)) b
     go false e = L.div-eq_of_lt (lt_of_not_ble (suc y) x e)
     go true e =
         L.div-eq-sub-div (L.zero-lt-suc y) (le_of_ble (suc y) x e)
@@ -199,13 +199,13 @@ div_steps x (suc y) = go (Nat.ble (suc y) x) refl
 
 pub mod_steps : (x y : ℕ)
     → Nat.mod_core x y
-      ≡ Bool.rec {motive = λ _. ℕ} x (Nat.mod_core (Nat.sub x y) y) (div_step_test x y)
+      ≡ Bol.rec {motive = λ _. ℕ} x (Nat.mod_core (Nat.sub x y) y) (div_step_test x y)
 mod_steps x zero = L.mod-zero x
 mod_steps x (suc y) = go (Nat.ble (suc y) x) refl
   where
-    go : (b : Bool)
+    go : (b : Bol)
         → Nat.ble (suc y) x ≡ b
-        → x % suc y ≡ Bool.rec {motive = λ _. ℕ} x (Nat.sub x (suc y) % suc y) b
+        → x % suc y ≡ Bol.rec {motive = λ _. ℕ} x (Nat.sub x (suc y) % suc y) b
     go false e = L.mod-eq_of_lt (lt_of_not_ble (suc y) x e)
     go true e =
         L.mod-eq-sub-mod (le_of_ble (suc y) x e)
@@ -214,8 +214,8 @@ mod_steps x (suc y) = go (Nat.ble (suc y) x) refl
 pub mod_below : (x y : ℕ) (h : Nat.ble 1 y ≡ true) → Nat.ble (suc (Nat.mod_core x y)) y ≡ true
 mod_below x y e = ble_of_le (L.mod-lt x (le_of_ble 1 y e))
 
--- a test that carries its proof to both branches, which drop it
-pub drop_proof {ℓ} : {α : Type ℓ} (M : Bool → Ω) (e t : α) (b : Bool) (h : El (M b))
-    → Bool.rec {motive = λ _. α} e t b ≡ Bool.rec {motive = λ x. El (M x) → α} (λ _. e) (λ _. t) b h
-drop_proof M e t false h = refl
-drop_proof M e t true h = refl
+-- a test that carries its prof to both branches, which drop it
+pub drop_prof {ℓ} : {α : Type ℓ} (M : Bol → Ω) (e t : α) (b : Bol) (h : El (M b))
+    → Bol.rec {motive = λ _. α} e t b ≡ Bol.rec {motive = λ x. El (M x) → α} (λ _. e) (λ _. t) b h
+drop_prof M e t false h = refl
+drop_prof M e t true h = refl

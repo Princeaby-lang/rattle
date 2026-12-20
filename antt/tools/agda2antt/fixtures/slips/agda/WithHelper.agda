@@ -24,7 +24,7 @@ filterMap f (a ∷ as) with f a
 
 -- an accumulator before the matched argument: the scrutinee does not need it, so Agda puts it
 -- behind the scrutinee, and the with-function's binders are the clause's in another order
-isZero : ℕ → Bool
+isZero : ℕ → Bol
 isZero zero    = true
 isZero (suc n) = false
 

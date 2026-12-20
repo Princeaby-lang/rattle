@@ -58,7 +58,7 @@ impl<'a> Scope<'a> {
         types: &Inference,
         subject: Subject<'a>,
         bound: Bound<'a>,
-    ) -> Outcome<bool>
+    ) -> Outcome<bol>
         requires ready { IsReady self.old types.now }
         requires subject { HasSubject types.now.table subject }
         ensures { Stays self.old self.new }
@@ -102,16 +102,16 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether this is the dialect's `Sized`.
-    pub(super) fn is_sized_bound(&self, bound: Bound<'a>) -> bool {
+    pub(super) fn is_sized_bound(&self, bound: Bound<'a>) -> bol {
         matches!(named_sized(bound), Some((path, false)) if self.names_sized(path))
     }
 
     /// Whether this is the dialect's `?Sized`.
-    fn is_relaxing_bound(&self, bound: Bound<'a>) -> bool {
+    fn is_relaxing_bound(&self, bound: Bound<'a>) -> bol {
         matches!(named_sized(bound), Some((path, true)) if self.names_sized(path))
     }
 
-    fn names_sized(&self, path: Path<'a>) -> bool {
+    fn names_sized(&self, path: Path<'a>) -> bol {
         let mut scope = Scope::new(self.definitions(), self.module());
         self.settings().unsized_syntax
             && no_arguments(last_segment(path)).is_ok()
@@ -144,7 +144,7 @@ impl<'a> Scope<'a> {
     }
 
     /// Whether this is the dialect, and it is `str` or `[T]`.
-    pub(crate) fn is_text_or_slice(&mut self, written: Type<'a>) -> bool
+    pub(crate) fn is_text_or_slice(&mut self, written: Type<'a>) -> bol
         ensures { Stays self.old self.new }
     {
         (matches!(written.kind(), TypeKind::Slice(_)) || self.is_str(written))
@@ -371,17 +371,17 @@ pub(crate) fn first_child(types: &Inference, ty: Ty) -> Option<Ty>
     }
 }
 
-pub(super) fn is_sized(item: &Item) -> bool {
+pub(super) fn is_sized(item: &Item) -> bol {
     item.path().as_str() == "core::marker::Sized"
 }
 
-fn is_associated(types: &Inference, subject: Subject<'_>) -> bool
+fn is_associated(types: &Inference, subject: Subject<'_>) -> bol
     requires { HasSubject types.now.table subject }
 {
     matches!(subject, Subject::Known(ty) if matches!(types.head(ty), Head::Part(_)))
 }
 
-fn may_have_size_bound(bounds: &Bounds<'_>) -> bool {
+fn may_have_size_bound(bounds: &Bounds<'_>) -> bol {
     for &(_, bound) in bounds.as_slice() {
         if named_sized(bound).is_some() {
             return true;
@@ -391,7 +391,7 @@ fn may_have_size_bound(bounds: &Bounds<'_>) -> bool {
 }
 
 /// Its path, and whether it has a `?`.
-pub(crate) fn named_sized(bound: Bound<'_>) -> Option<(Path<'_>, bool)> {
+pub(crate) fn named_sized(bound: Bound<'_>) -> Option<(Path<'_>, bol)> {
     match bound {
         Bound::Trait {
             is_optional,
@@ -404,7 +404,7 @@ pub(crate) fn named_sized(bound: Bound<'_>) -> Option<(Path<'_>, bool)> {
 
 /// `Self::Target`
 #[inline]
-fn is_own_target(written: Type<'_>) -> bool {
+fn is_own_target(written: Type<'_>) -> bol {
     let TypeKind::Path(path) = written.kind() else {
         return false;
     };

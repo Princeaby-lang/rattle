@@ -17,7 +17,7 @@ from Rattle.mid_flow.specs.Tree use InOrder, src
 from Rattle.mid_flow.specs.Walk use edge_of
 from Rattle.mid_flow.types use graph-Graph as Flow
 from Rattle.simplify.specs.Flattening use ArmOf, Flat, Flattening, speculated
-from Rattle.simplify.specs.Kept use Good
+from Rattle.simplify.specs.Kept use God
 from Rattle.simplify.specs.Lemmas.Checking.HoistChecked use Known-of
 from Rattle.simplify.specs.Lemmas.Flattening.FlatMid use
     G₁, arm, arm_from, arm_is, at_mid, end_Frame, flat_at, line_Frame, mid_back, rows-Frame
@@ -26,23 +26,23 @@ from Rattle.simplify.specs.Lemmas.Walking.Blocks.Lines use code_is, run_fits
 from Rattle.simplify.specs.View use Analyzed
 from Rattle.simplify.types use
     analyses-Analyses as Analyses, diamonds-Arm as Arm, ssa-roles-Roles as Roles
-from Rattle.walk_theory.specs.Lemmas.Defined use Bool-cases
-from RattleLemmas.Proofs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
-from native.Bool use eqb
+from Rattle.walk_theory.specs.Lemmas.Defined use Bol-cases
+from RattleLemmas.Profs.Tests use Passes-eqb_self, eq_of_Passes-eqb, false_unless_Passes
+from native.Bol use eqb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, true, ◌||◌
+from std.Bol use Bol, cond, false, true, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, some
 from std.Path use refl, subst, ◌≡◌
 
 pub eqb_same : (a : ℕ) → eqb a a ≡ true
-eqb_same a = elim (Bool-cases (eqb a a)) [
+eqb_same a = elim (Bol-cases (eqb a a)) [
   | inl t ↦ t
   | inr u ↦ absurd (rw u at (Passes-eqb_self a))
 ]
 
-or-true_r : (v : Bool) → (v || true) ≡ true
+or-true_r : (v : Bol) → (v || true) ≡ true
 or-true_r true = refl
 or-true_r false = refl
 
@@ -91,7 +91,7 @@ Arm-block f₀ g from to merge x (inl w) other = absurd (other w.0)
 Arm-block f₀ g from to merge x (inr w) other = (w.1, w.2, w.3, w.4)
 
 mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f₀ f a roles i)
-    (good : Good f₀) (A : Analyzed a f₀) where
+    (god : God f₀) (A : Analyzed a f₀) where
   abbrev pub g : Flow
   g = a.graph
 
@@ -101,7 +101,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   abbrev pub af : ℕ → Option ℕ
   af y = arm_from f₀ f a roles i H y
 
-  abbrev pub am : ℕ → Bool
+  abbrev pub am : ℕ → Bol
   am y = arm f₀ f a roles i H y
 
   -- the arm names the flat block that it left
@@ -160,7 +160,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
           other in
       let term = term_of p F in
       subst (λ (z : ℕ). src g z 0 ≡ p) (yes_edge p F)
-        (edge_src f₀ a good A p 0 io (rw term omega) (rw (yes_edge p F) w.3))
+        (edge_src f₀ a god A p 0 io (rw term omega) (rw (yes_edge p F) w.3))
 
   pub no_src : (p : ℕ) (F : Flat f₀ f g roles p)
       → InOrder g p
@@ -171,7 +171,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
         Arm-block f₀ g F.diamond.from.id F.is.no F.diamond.merge F.diamond.no F.is.no_arm other in
       let term = term_of p F in
       subst (λ (z : ℕ). src g z 0 ≡ p) (no_edge p F)
-        (edge_src f₀ a good A p 1 io (rw term omega) (rw (no_edge p F) w.3))
+        (edge_src f₀ a god A p 1 io (rw term omega) (rw (no_edge p F) w.3))
 
   pub yes_arm : (p : ℕ) (F : Flat f₀ f g roles p)
       → fa p ≡ some F
@@ -199,14 +199,14 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   map_frame (x ∷ xs) = rw (line_Frame H.frame x, map_frame xs) refl
 
   pub code₀ : (b : ℕ) → b < f₀.nblocks → get_elem? G.blocks b ≡ some (code_at f₀ b)
-  code₀ b l = has_block f₀ (Known-of f₀ good) b l
+  code₀ b l = has_block f₀ (Known-of f₀ god) b l
 
   pub plain_code :
       (b : ℕ) → b < f₀.nblocks → block_row f b ≡ block_row f₀ b → code_at f b ≡ code_at f₀ b
   plain_code b l e =
       let r = (block_row f₀ b).insts in
-      let fits = run_fits f₀ roles good b l in
-      let rows_same = rows-Frame H.frame good.0 H.good.0 r fits in
+      let fits = run_fits f₀ roles god b l in
+      let rows_same = rows-Frame H.frame god.0 H.god.0 r fits in
       let term_same = end_Frame H.frame (block_row f₀ b).term in
       rw (block_at, e, rows_same, map_frame (rows f₀.insts r), term_same) refl
 
@@ -215,7 +215,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
       → get_elem? Gm.blocks b ≡ some (cond (am b) ([], (code_at f b).1) (code_at f b))
   mid_at b l =
       at_mid f₀ f a roles i H b (code_at f b)
-        (has_block f (Known-of f H.good) b (rw H.frame.nblocks l))
+        (has_block f (Known-of f H.god) b (rw H.frame.nblocks l))
 
   -- what holds of a row of the function between
   pub mid_row : (b : ℕ) (c : Code)
@@ -224,7 +224,7 @@ mod _ (f₀ f : Func) (a : Analyses) (roles : Roles) (i : ℕ) (H : Flattening f
   mid_row b c e =
       let (c₀, at, is_c) = mid_back f₀ f a roles i H (graph f).blocks 0 b c e in
       let zero_b : 0 + b ≡ b = omega in
-      let known = code_is f roles H.good b c₀ at in
+      let known = code_is f roles H.god b c₀ at in
       (rw (← H.frame.nblocks) known.0,
         subst (λ (v : Code). c ≡ cond (am b) ([], v.1) v) known.1
           (subst (λ (n : ℕ). c ≡ cond (am n) ([], c₀.1) c₀) zero_b is_c))

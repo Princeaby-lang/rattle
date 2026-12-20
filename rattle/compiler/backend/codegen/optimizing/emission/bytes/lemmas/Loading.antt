@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The image has the linked bytes, and the pool among them.
+-- The image has the linked bytes, and the pol among them.
 
 from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.assembler.specs.Follows use HasCode
@@ -11,7 +11,7 @@ from Rattle.o3_bytes.specs.Internal use HasBytes
 from Rattle.o3_bytes.specs.Lemmas.Offsets use waiting_is_inside, waits_in_own_line
 from Rattle.o3_bytes.specs.Lemmas.Relocating use
     Each, Keeps, Respects, Sets, fill_keeps, relocate_keeps, relocate_sets
-from Rattle.o3_bytes.specs.Lines use Line, byte_of, pool, pool_byte, referent_of, symbol
+from Rattle.o3_bytes.specs.Lines use Line, byte_of, pol, pol_byte, referent_of, symbol
 from Rattle.o3_bytes.specs.Relocated use Relocated, reference
 from Rattle.object.specs.Code use Code, width
 from Rattle.object.types use relocation-Relocation as Relocation, symbol-Symbol as Symbol
@@ -32,7 +32,7 @@ Covers i it = (it.offset ≤ i) × (i < end_of it)
 mod _ {lines : List Line} {constants : List ℕ} {code : Code}
     (it : Relocated lines constants code) where
   pub end_is_inside : it.piece.end ≤ it.piece.at + length code.bytes
-  end_is_inside = omega only (it.pool_follows, it.pool_fits)
+  end_is_inside = omega only (it.pol_follows, it.pol_fits)
 
   ends_in_piece : Each (λ listed. it.piece.at + end_of listed ≤ it.piece.end) code.relocations
   ends_in_piece j listed found =
@@ -80,16 +80,16 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code}
       is_low = has_text.in_user_space;
     }
 
-    pub keeps_pool : (i : ℕ)
+    pub keeps_pol : (i : ℕ)
         → i < 8 * length constants
-        → get_or bytes (it.pool_start + i) 0 ≡ pool_byte constants i
-    keeps_pool i inside =
-        let Holds : ℕ → Type 0 = ◌≡ pool_byte constants i in
+        → get_or bytes (it.pol_start + i) 0 ≡ pol_byte constants i
+    keeps_pol i inside =
+        let Holds : ℕ → Type 0 = ◌≡ pol_byte constants i in
         relocate_keeps linked detours entry size _ Holds code.relocations code.bytes
           (λ j listed found.
             respects _ Holds j listed found
-              λ covers. absurd (omega only (covers, ends_in_piece j listed found, it.pool_follows)))
-          refl (it.has_pool i inside)
+              λ covers. absurd (omega only (covers, ends_in_piece j listed found, it.pol_follows)))
+          refl (it.has_pol i inside)
 
     mod _ (i : ℕ) (line : Line) (found : get_elem? lines i ≡ some line) (byte : ℕ)
         (in_line : (it.piece.offset i ≤ it.piece.at + byte)
@@ -135,10 +135,10 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code}
           relocate_keeps linked detours entry size byte (◌≡ get_or code.bytes byte 0)
             code.relocations code.bytes (each_respects _ stays) refl refl
 
-      -- It is the assembler's byte, unless it is part of the distance to the pool.
+      -- It is the assembler's byte, unless it is part of the distance to the pol.
       pub keeps_draft :
           StaysAt (get_or code.bytes byte 0)
-          → (referent_of line ≡ some pool → byte + 4 < end)
+          → (referent_of line ≡ some pol → byte + 4 < end)
           → get_or bytes byte 0 ≡ get_or it.draft (it.piece.at + byte) 0
       keeps_draft stays is_early =
           keeps_byte stays
@@ -149,7 +149,7 @@ mod _ {lines : List Line} {constants : List ℕ} {code : Code}
                 | yes after ↦ inr after
                 | no before ↦
                     let (own, ends) =
-                      waits_in_own_line lines it.has_items it.is_assembled i line pool other byte
+                      waits_in_own_line lines it.has_items it.is_assembled i line pol other byte
                         found in_line waits
                         (omega only (late, before,
                           waiting_is_inside lines it.has_items it.is_assembled _ other waits)) in

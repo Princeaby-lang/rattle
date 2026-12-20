@@ -11,7 +11,7 @@ use X86.Config.Config.{CpuModel, CpuModel-asReported, CpuModel-canonical, CpuMod
 use X86.Config.Feature
 use X86.Config.Vmx.{Vmcs}
 use X86.Init.{
-  Bool, List, Nat, Option, [], eqBits, eqNat, false, id, none, some, subNat, true, !◌,
+  Bol, List, Nat, Option, [], eqBits, eqNat, false, id, none, some, subNat, true, !◌,
   if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌&&&◌, ◌&&◌, ◌++◌, ◌-◌, ◌==◌, ◌>>>◌, ◌^^^◌, ◌|||◌, ◌||◌, ◌∷◌,
 }
 use X86.Insn.System.DebugReg
@@ -41,15 +41,15 @@ use X86.Virt.Vmx.Swap.VmcsRegister.{cet, debugCtl, dr7, efer, fred, pat, pkrs, p
 
 -- Where the first part holds, so must all the rest.
 abbrev pub EntryRules : Type 0
-EntryRules = List (Bool × List Bool)
+EntryRules = List (Bol × List Bol)
 
-unfoldable pub EntryRules-results : (rules : EntryRules) → List Bool
+unfoldable pub EntryRules-results : (rules : EntryRules) → List Bol
 EntryRules-results rules = List.flatMap (λ x. List.map (λ y. ! x.0 || y) x.1) rules
 
-unfoldable pub EntryRules-hold : (rules : EntryRules) → Bool
+unfoldable pub EntryRules-hold : (rules : EntryRules) → Bol
 EntryRules-hold rules = List.all (EntryRules-results rules) id
 
-unfoldable pub EntryRules-noWorseThan : (now before : EntryRules) → Bool
+unfoldable pub EntryRules-noWorseThan : (now before : EntryRules) → Bol
 EntryRules-noWorseThan now before =
     List.length now == List.length before
     && List.all (List.zip (EntryRules-results now) (EntryRules-results before)) λ x. x.0 || ! x.1
@@ -57,7 +57,7 @@ EntryRules-noWorseThan now before =
 -- A check, and the number that reports its failure.
 pub record EntryCheck : Type 0 where
   pub number : Nat
-  pub passes : Sem Bool
+  pub passes : Sem Bol
 
 unfoldable pub EntryCheck-firstFailure : List EntryCheck → Sem (Option Nat)
 EntryCheck-firstFailure [] = pure none
@@ -100,21 +100,21 @@ VmcsRegister-admit c v (fred reg) = gpIf (! FredMsr.valid c v reg)
 VmcsRegister-admit c v (platform index) = do
   rule ← orStuck (← PlatformMsr.described (Bits.ofNat 32 index))
   let bits : Bits 64 × Bits 64 =
-      Option.getD (List.lookup index (← loadableBits c)) (0 # 64, ~~~ rule.reserved)
+      Option.getD (List.lokup index (← loadableBits c)) (0 # 64, ~~~ rule.reserved)
   MsrRule.admit (MsrRule.control (rule.writable ||| bits.0) bits.1) v
   when (index == IntelMsr.bndcfgs && ! CpuModel-canonical c v) do
     gpIf (! (← showsIf Choice.boundsBaseUnchecked (CpuModel-canonical c (Bits.sshiftRight v 1))))
 
-unfoldable pub Vmcs-agrees : (v : Vmcs) (fields : List Nat) (w : Vmcs) → Bool
+unfoldable pub Vmcs-agrees : (v : Vmcs) (fields : List Nat) (w : Vmcs) → Bol
 Vmcs-agrees v fields w = List.all fields λ f. Vmcs.get v f == Vmcs.get w f
 
 -- What was loaded or saved before is accepted again, unless IA32_MISC_ENABLE now forbids it.
 unfoldable pub Vmcs-loadable :
     (v : Vmcs) (c : CpuModel) (left : Option Vmcs) (rows : List (VmxControl × VmcsRegister-Places))
-    → Sem Bool
+    → Sem Bol
 Vmcs-loadable v c left rows =
-    let known : Nat → Bool = λ f.
-      Option.any (λ w. Vmcs-agrees v [ f ] w && Option.isSome (List.lookup f (Vmcs-select w rows)))
+    let known : Nat → Bol = λ f.
+      Option.any (λ w. Vmcs-agrees v [ f ] w && Option.isSome (List.lokup f (Vmcs-select w rows)))
         left in
     onFault
       (do
@@ -127,15 +127,15 @@ Vmcs-loadable v c left rows =
         pure true)
       λ _. pure false
 
-unfoldable pub Vmcs-fits : (v : Vmcs) (bits field : Nat) → Bool
+unfoldable pub Vmcs-fits : (v : Vmcs) (bits field : Nat) → Bol
 Vmcs-fits v bits field = Vmcs.get v field >>> bits == 0 # 64
 
-unfoldable pub Vmcs-canonical : (v : Vmcs) (c : CpuModel) (field : Nat) → Bool
+unfoldable pub Vmcs-canonical : (v : Vmcs) (c : CpuModel) (field : Nat) → Bol
 Vmcs-canonical v c field = CpuModel-canonical c (Vmcs.get v field)
 
 -- NW and CD are not loaded. Bits 61 and 62 of CR3 turn on address masking (LAM).
 unfoldable pub Vmcs-controlRegsValid :
-    (v : Vmcs) (c : CpuModel) (checked : Bits 64) (cr0 cr3 cr4 : Nat) → Bool
+    (v : Vmcs) (c : CpuModel) (checked : Bits 64) (cr0 cr3 cr4 : Nat) → Bol
 Vmcs-controlRegsValid v c checked cr0 cr3 cr4 =
     AllowedBits-admits (VmxSupport.cr0 c.vmx) (checked &&& ~~~ bitsAt [ 29, 30 ]) (Vmcs.get v cr0)
     && AllowedBits-admits (VmxSupport.cr4 c.vmx) everyBit (Vmcs.get v cr4)
@@ -145,7 +145,7 @@ Vmcs-controlRegsValid v c checked cr0 cr3 cr4 =
 
 -- Every control that is allowed to differ from its default and does so is in `known`.
 -- SDM 3D A.2.
-unfoldable pub Vmcs-usesOnly : (v : Vmcs) (c : CpuModel) (known : List VmxControl) → Bool
+unfoldable pub Vmcs-usesOnly : (v : Vmcs) (c : CpuModel) (known : List VmxControl) → Bol
 Vmcs-usesOnly v c known = List.all (VmxSupport.controls c.vmx) λ x.
     let usual =
       Option.getD

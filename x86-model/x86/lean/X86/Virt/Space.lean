@@ -18,14 +18,14 @@ def Regs.hostPaging (r : Regs) : HostPaging :=
 
 /-- The log of dirty pages has 512 entries and is filled downwards. SDM 3C 31.3.6,
 APM 2 15.25.15. -/
-def logRoom (index : Bits 64) : Nat := if index.toNat <ᵇ 512 then index.toNat + 1 else 0
+def logRom (index : Bits 64) : Nat := if index.toNat <ᵇ 512 then index.toNat + 1 else 0
 
 namespace Virt
 
 def changeTlb (v : TlbOp) : Sem Unit := ask (.changeTlb v)
 
 /-- Before an entry or exit, with whether long mode is on after it. -/
-def leaveLongModeUnless (long : Bool) : Sem Unit := do
+def leaveLongModeUnless (long : Bol) : Sem Unit := do
   whenShownIf .switchLosesRegisters ((← regs).efer.lma && !long)
     (Sem.forM ControlReg.forgetRegisters (List.range' 8 24))
 
@@ -59,7 +59,7 @@ def noteNestedFault : Exception → Sem Unit
   | .pageFault la acc (.nested f) => do
     misusedIf (f.cause == .misplaced)
     let a := f.target.address
-    let q := if f.target.purpose == .direct then Lookup.physical a acc.kind else .linear la acc
+    let q := if f.target.purpose == .direct then Lokup.physical a acc.kind else .linear la acc
     let site := q.site (← regs).paging a
     when (f.cause == .notPresent || f.cause == .permissions)
       (setVirt fun v => { v with space.refused := some site })
@@ -86,13 +86,13 @@ def leaveSpace (refused : Option GuestSpace) : Sem Unit := do
 
 /-- The processor may fill the free entries at any time. -/
 def openLog (page index : Bits 64) : Sem Unit := do
-  let free := 8 * logRoom index
+  let free := 8 * logRom index
   when (free != 0) (occupy page.toNat free)
   when (free != pageBytes) (lease (page.toNat + free) (pageBytes - free))
 
 /-- No flag is set from here on. Returns the new index. -/
 def closeLog (page index : Bits 64) : Sem (Bits 64) := do
-  persistVirt fun v => { v with space.logRoom := some 0 }
+  persistVirt fun v => { v with space.logRom := some 0 }
   let pages ← ask (.virt .logged)
   Sem.forM (fun x => storePhysical (page.toNat + 8 * (index.toNat - x.2)) (Bits.ofNat 64 x.1))
     pages.reverse.zipIdx

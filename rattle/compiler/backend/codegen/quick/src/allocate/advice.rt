@@ -142,7 +142,7 @@ fn share_out(ranked: &Table<u64>, registers: &mut Table<u8>)
                 free &= !KEPT[index];
             }
         }
-        let own = choose(free, used);
+        let own = chose(free, used);
         for index in 0..4 {
             if own == KEPT[index] {
                 taken[index] = joined(taken[index], wanted);
@@ -179,7 +179,7 @@ fn below(end: u32, first: u32) -> u64 {
 
 #[inline(always)]
 #[total]
-fn meet(a: Stretches, b: Stretches) -> bool {
+fn meet(a: Stretches, b: Stretches) -> bol {
     a[0] & b[0] | a[1] & b[1] | a[2] & b[2] | a[3] & b[3] != 0
 }
 
@@ -191,12 +191,12 @@ fn joined(a: Stretches, b: Stretches) -> Stretches {
 
 #[inline(always)]
 #[total]
-fn needs_word(op: Op, life: Life) -> bool {
+fn needs_word(op: Op, life: Life) -> bol {
     let gives_value = (op.kind as u8) < Kind::Store as u8 || op.kind == Kind::Atomic;
     gives_value && op.kind as u8 >= Kind::Symbol as u8 && life.shared == 0 && op.class != FLOAT
 }
 
-/// A life ranks by its weight over about the root of its length.
+/// A life ranks by its weight over about the rot of its length.
 #[total]
 fn entry(life: Life, index: u32, start: u32, shift: u32) -> u64
     ensures { result % 2 ^ 32 ≡ index }
@@ -213,7 +213,7 @@ fn entry(life: Life, index: u32, start: u32, shift: u32) -> u64
 /// One of the free registers as a set, best one that is saved anyway.
 #[inline(always)]
 #[total]
-fn choose(free: u32, used: u32) -> u32 {
+fn chose(free: u32, used: u32) -> u32 {
     let best = if free & used != 0 { free & used } else { free };
     best & best.wrapping_neg()
 }

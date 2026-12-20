@@ -2,7 +2,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-# Editing a proof that a crate's contracts rest on changes nothing that another crate reads. In return, the
+# Editing a prof that a crate's contracts rest on changes nothing that another crate reads. In return, the
 # verdict has to refuse steps from two builds.
 source "$(dirname "$0")/steps.sh"
 mkdir -p "$work"/{first,second,third}
@@ -40,7 +40,7 @@ name_inputs() {
 theorem() {
   name_inputs "$@"
   proving_step "$1" theorem "$2" "${source[@]}" "${below[@]}" --contracts "$work/$1/$2.contracts" \
-    --antt "Lib.antt=$(antt proofs "$tactic")"
+    --antt "Lib.antt=$(antt profs "$tactic")"
 }
 
 # prove BUILD CRATE SOURCE SPECS LAWS DEPENDENCY...
@@ -49,7 +49,7 @@ prove() {
   name_inputs "$1" "$2" "${@:6}"
   step "$1" interface "$2" "${source[@]}"
   proving_step "$1" contracts "$2" "${source[@]}" "${below[@]}" \
-    --antt "Lib.antt=$(antt specs "$4")" --antt "../proofs/Impls.antt=$(antt laws "$5")"
+    --antt "Lib.antt=$(antt specs "$4")" --antt "../profs/Impls.antt=$(antt laws "$5")"
   theorem "$1" "$2" "${@:6}"
 }
 
@@ -81,7 +81,7 @@ prove first lib "$library" "$(lemma omega)" "$(law omega)"
 prove first app "$program" '' '' lib
 verdict first/lib first/app
 
-# New proofs of the law and of the lemma, with a new helper. The program isn't proved again.
+# New profs of the law and of the lemma, with a new helper. The program isn't proved again.
 helper=$'helper : 1 ≤ 5\nhelper = omega\n'
 prove second lib "$library" "$(lemma 'let h : 1 ≤ 2 = omega in h')" "$helper$(law 'omega only helper')"
 for file in contracts{,.below,.layouts}; do
@@ -89,9 +89,9 @@ for file in contracts{,.below,.layouts}; do
 done
 verdict second/lib first/app
 
-# Neither proof may rest on an axiom of its own.
+# Neither prof may rest on an axiom of its own.
 refused axiom proving_step third contracts lib "$work/first/lib.rt" \
-  --antt "../proofs/Impls.antt=$(antt laws $'axiom anything : 1 ≤ 9\n'"$(law anything)")"
+  --antt "../profs/Impls.antt=$(antt laws $'axiom anything : 1 ≤ 9\n'"$(law anything)")"
 
 # Two lemmas, each proved from the other in some build.
 prove first one '' "$(lemma omega)" '' lib

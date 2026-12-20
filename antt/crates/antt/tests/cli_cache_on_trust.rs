@@ -169,9 +169,9 @@ fn nf_loads_by_need_and_prints_the_same() {
     let mid =
         "from incr.Low use N, s, two\n\nthree : N\nthree = s two\n\npub four : N\nfour = s three\n";
     let up = "use incr.Base\nfrom incr.Low use N, K, s\nfrom incr.High use four\n\nfive : N\nfive = s four\n\nabbrev six : N\nsix = s five\n";
-    let root = std::fs::read_to_string(t.dir.join("src/Lib.antt")).expect("the root");
-    let root = format!("mod Low\nmod High\nmod Up\n{root}");
-    for (file, text) in [("Low", &*low), ("High", mid), ("Up", up), ("Lib", &root)] {
+    let rot = std::fs::read_to_string(t.dir.join("src/Lib.antt")).expect("the rot");
+    let rot = format!("mod Low\nmod High\nmod Up\n{rot}");
+    for (file, text) in [("Low", &*low), ("High", mid), ("Up", up), ("Lib", &rot)] {
         common::write(t.dir.join(format!("src/{file}.antt")), text).expect("written");
     }
     assert_eq!(t.antt(&["check", "."]).0, 0);
@@ -179,7 +179,7 @@ fn nf_loads_by_need_and_prints_the_same() {
     let names = "five six four incr.Low.two incr.Low.idle incr.High.three N K.below none";
     for (name, flag) in names
         .split(' ')
-        .flat_map(|it| [(it, "--whole"), (it, "--proofs")])
+        .flat_map(|it| [(it, "--whole"), (it, "--profs")])
     {
         let fresh = t.antt(&["nf", flag, "--no-cache", "src/Up.antt", name]);
         let told = [("ANTT_CACHE_DEBUG", "1")];
@@ -311,14 +311,14 @@ fn nf_and_type_say_what_their_answer_rests_on() {
         )
     };
     // over an empty cache the run does all the work itself
-    assert_eq!(t.antt(&["nf", "src/Top.antt", "p", "--proofs"]).2, "");
-    let asked = [("nf", &["p", "--proofs"][..]), ("type", &["p"])];
+    assert_eq!(t.antt(&["nf", "src/Top.antt", "p", "--profs"]).2, "");
+    let asked = [("nf", &["p", "--profs"][..]), ("type", &["p"])];
     let answers = asked.map(|(cmd, of)| {
         t.antt(&[&[cmd, "--no-cache", "src/Top.antt"], of].concat())
             .1
     });
     // a run's flags, and which of the three things its note names
-    let runs: [(&[&str], [bool; 3]); 4] = [
+    let runs: [(&[&str], [bol; 3]); 4] = [
         (&["--no-cache"], [false, false, false]),
         (&[], [true, false, true]),
         (
@@ -366,7 +366,7 @@ fn nf_and_type_say_what_their_answer_rests_on() {
     let text = std::fs::read_to_string(&mid).expect("Mid");
     assert!(text.contains("g = double one"));
     common::write(&mid, text.replace("g = double one", "g = suc one")).expect("written");
-    let said = t.antt(&["nf", "src/Top.antt", "p", "--proofs"]).2;
+    let said = t.antt(&["nf", "src/Top.antt", "p", "--profs"]).2;
     let (items, _) = (said.strip_prefix("src/Top.antt: note: this answer rests on "))
         .and_then(|rest| rest.split_once(' '))
         .unwrap_or_else(|| panic!("{said}"));
@@ -561,7 +561,7 @@ fn a_files_own_records_install_on_trust() {
             .collect::<Vec<_>>(),
         loaded
     );
-    // an import elaborated this run with its groups installed from its records is named too
+    // an import elaborated this run with its groups installed from its records is named to
     let mid = t.dir.join("src/Mid.antt");
     let text = std::fs::read_to_string(&mid).expect("Mid");
     common::write(&mid, format!("{text}\n-- a comment\n")).expect("Mid written");
@@ -768,7 +768,7 @@ fn an_open_installed_alone_is_not_nothing() {
 }
 
 /// An IMPORT re-elaborated this run (its source changed): its unchanged groups
-/// install from its records on trust too, and that is said: the importer's summary counts those
+/// install from its records on trust to, and that is said: the importer's summary counts those
 /// declarations, and `antt report` marks the module not kernel-checked.
 #[test]
 fn an_import_re_elaborated_has_its_installed_groups_counted_and_marked() {

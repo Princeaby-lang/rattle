@@ -35,24 +35,24 @@ use X86.Encode.Prefixes
 use X86.Encode.SimdField as EncSimdField
 use X86.Encode.SystemField as EncSystemField
 use X86.Init.{
-  Bool, Nat, Option, [], addBits, addNat, divBits, divNat, eqBits, eqBool, eqFin, eqList, eqNat,
+  Bol, Nat, Option, [], addBits, addNat, divBits, divNat, eqBits, eqBol, eqFin, eqList, eqNat,
   eqOption, eqPair, false, id, modBits, modNat, mulBits, mulNat, ne_of_beq_false, none, refl, some,
   subBits, subNat, suc, true, !◌, if◌then◌else◌, ~~~◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&&◌, ◌&&◌, ◌*◌, ◌+◌, ◌-◌,
   ◌/◌, ◌<◌, ◌==◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌,
 }
-use X86.Proofs.Basics.{and_left, and_right, by_cases, eq_of_beq}
-use X86.Proofs.Encode.Address.{Within, all_range, field_lt, zext_self}
-use X86.Proofs.Encode.Feed.{bits}
-use X86.Proofs.Encode.GetsParts.{
+use X86.Profs.Basics.{and_left, and_right, by_cases, eq_of_beq}
+use X86.Profs.Encode.Address.{Within, all_range, field_lt, zext_self}
+use X86.Profs.Encode.Feed.{bits}
+use X86.Profs.Encode.GetsParts.{
   Gives-address, Gives-addressSize, Gives-addressed, Gives-anyMemory, Gives-anyRegister, Gives-cond,
-  Gives-dataSeg, Gives-inOpcode, Gives-inRm, Gives-length, Gives-lock, Gives-looseRm, Gives-lowBit,
+  Gives-dataSeg, Gives-inOpcode, Gives-inRm, Gives-length, Gives-lock, Gives-loseRm, Gives-lowBit,
   Gives-maskBits, Gives-narrowed, Gives-needing, Gives-noTrack, Gives-notMmx, Gives-recorded,
   Gives-reg, Gives-rep, Gives-require, Gives-rounding, Gives-size, Gives-unsigned, Gives-up,
   Gives-vvvv, Gives-wide, Gives-zeroing, OnRegister, RegOk-small, RegOk-vec, RmOk-anyRsp,
   RmOk-register, RmOk-small, RmOk-vec, Rounds, VvvvOk-small, byteSlots, joined, low_bits,
   opcodeSlots, roundSlots, slots, the,
 }
-use X86.Proofs.Encode.GetsValue.{
+use X86.Profs.Encode.GetsValue.{
   Found-vsib, Seen-size, Yields-addressSize, Yields-amd, Yields-amdMayIgnore, Yields-belowEight,
   Yields-controlByte, Yields-embedded, Yields-gpr, Yields-has, Yields-hasEmbeddedRounding,
   Yields-imm8, Yields-lengthCode, Yields-maskField, Yields-maskOrTileReg, Yields-mayRejectUnless,
@@ -61,12 +61,12 @@ use X86.Proofs.Encode.GetsValue.{
   Yields-registerOnly, Yields-rmNumber, Yields-segFor, Yields-signed, Yields-unsigned,
   Yields-vvvvNumber,
 }
-use X86.Proofs.Encode.Select.{lengthOf, test}
-use X86.Proofs.Encode.Slots.{
+use X86.Profs.Encode.Select.{lengthOf, test}
+use X86.Profs.Encode.Slots.{
   Only, Slot, Slots, align, blank_merge, eqSlot, immSlots, inRmSlots, maskSlots, memSlots,
   merge_blank, regSlots, sizeSlots, widens,
 }
-use X86.Proofs.Encode.Yields.{
+use X86.Profs.Encode.Yields.{
   Allows, Arrives, Arrives-same, Arrives-saw, Gets, Gets-add, Gets-head, Gets-invalid, Gets-map,
   Gets-mono, Gets-pure, Gets-step, Gets-widen, Gets-widenIn, Gives, Gives-blank, Gives-merge,
   Gives-need, Ok, Seen, Spot, Spot-hasModrm, Spot-sawImm, Spot-sawModrm, Spot-sawRm, Undoes, VvvvOk,
@@ -179,7 +179,7 @@ unfolding writers
 Gives-short g e = Gives-needing (Need.holds When.not64) g (refl, ap !◌ e) refl
 
 pub Gives-needUnless :
-    {w : Seen} {b : Bool} (c : Need) (k : b ≡ false → Gives w [] (EncField.needing c) 0)
+    {w : Seen} {b : Bol} (c : Need) (k : b ≡ false → Gives w [] (EncField.needing c) 0)
     → Gives w [] (if b then Operands-blank else EncField.needing c) 0
 unfolding EncField.needing
 Gives-needUnless {b = false} _ k = k refl
@@ -222,7 +222,7 @@ pub Yields-opSizeOrByte :
     → Yields w DecodeM.opSizeOrByte p Q
 unfolding writers DecodeM.opSizeOrByte Prefixes.flag
 Yields-opSizeOrByte {w} a b =
-    let low = λ (x : Bool) (e : Bits.bit w.h.opcode 0 ≡ x).
+    let low = λ (x : Bol) (e : Bits.bit w.h.opcode 0 ≡ x).
       subst
         (λ y. Gives w [ Slot.low, Slot.low2 ] (record Operands-blank { low = Prefixes.flag y }) 0) e
         Gives-lowBit in
@@ -241,7 +241,7 @@ pub vex_code : (n : Nat) (a : n < 2)
 unfolding VecShape.VexLength-length
 vex_code n a = grind_qf
 
-all_bytes : (f : Byte → Bool)
+all_bytes : (f : Byte → Bol)
     → List.all (List.range 256) (λ n. f (Bits.ofNat 8 n)) ≡ true
     → (b : Byte) → f b ≡ true
 unfolding Bits.zext BitVec.setWidth
@@ -254,12 +254,12 @@ pub legacy_code : (b : Byte)
 legacy_code b =
     all_bytes
       (λ c. EncSimdField.predicateCode (DecSimdField.FloatPredicate-ofByte (c &&& (7 # 8))) <ᵇ 8)
-      (unfold X86.Proofs.Unfold.all in refl) b
+      (unfold X86.Profs.Unfold.all in refl) b
 
 pub guard_code : (n : Nat) (a : n < 16)
     → EncGeneralField.sourceCode (
         Option.getD
-          (List.lookup n [ (10, SourceCond.always), (11, SourceCond.never) ])
+          (List.lokup n [ (10, SourceCond.always), (11, SourceCond.never) ])
           (SourceCond.cond (DecField.condOf n)))
       ≡ some n
 unfolding EncGeneralField.sourceCode EncField.condCode DecField.condOf
@@ -279,7 +279,7 @@ unfolding bits Prefixes.flag
 guard_bits n a x =
     (omega (toNat_lt x), (BitVec.ext _ _ (omega (toNat_lt x)), grind_qf (toNat_lt x)))
 
-pub is4_bits : (b : Byte) (long : Bool)
+pub is4_bits : (b : Byte) (long : Bol)
     → Bits.toNat (Bits.ofNat 5 (if long then Bits.field b 4 4 else Bits.field b 4 4 % 8)) <ᵇ 16
         ≡ true
       × (Bits.toNat (Bits.ofNat 5 (if long then Bits.field b 4 4 else Bits.field b 4 4 % 8)) <ᵇ 8
@@ -290,7 +290,7 @@ is4_bits b long = grind_qf
 
 pub locked_control :
     (n : Nat) (a : n < 8) (c : ControlReg)
-    (a' : List.lookup (n + 8) [
+    (a' : List.lokup (n + 8) [
       (0, ControlReg.cr0),
       (2, ControlReg.cr2),
       (3, ControlReg.cr3),
@@ -303,7 +303,7 @@ locked_control n a c e = grind_qf
 
 pub Gives-controlReg :
     {w : Seen} (n : Nat) {c : ControlReg} (x : Within n w.h.r)
-    (e : List.lookup n [
+    (e : List.lokup n [
       (0, ControlReg.cr0),
       (2, ControlReg.cr2),
       (3, ControlReg.cr3),
@@ -319,7 +319,7 @@ Gives-controlReg {w} n {c} x e = go c e
     numbered k q = Gives-reg _ (refl, subst (λ z. Within z w.h.r) q x)
 
     go : (c : ControlReg)
-        → List.lookup n [
+        → List.lokup n [
           (0, ControlReg.cr0),
           (2, ControlReg.cr2),
           (3, ControlReg.cr3),
@@ -338,7 +338,7 @@ pub Gets-give :
 Gets-give {R} a r g e = record { out = λ x _. Yields-pure a (Arrives-same x R a r g e) }
 
 pub Gets-require :
-    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} {x : DecodeM α} {b : Bool}
+    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} {x : DecodeM α} {b : Bol}
     (h : b ≡ true → Gets w T x R)
     → Gets w T (DecodeM.◌>>=◌ (DecodeM.require b) λ _. x) R
 Gets-require {x} h = record { out = λ p a. Yields-bind _ (Yields-require λ e. (h e).out p a) }
@@ -356,7 +356,7 @@ pub Gets-peek :
 Gets-peek k h e = record { out = λ p a. Yields-bind k (Yields-peek (a.modrm e) (h.out p a)) }
 
 pub Gets-ifNd :
-    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} (k : Bool → DecodeM α)
+    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} (k : Bol → DecodeM α)
     (yes' : Gives w [ Slot.nd ] EncField.nd 0 → Gets w T (k true) R) (no' : Gets w T (k false) R)
     → Gets w T (DecodeM.◌>>=◌ DecField.nd k) R
 unfolding EncField.nd
@@ -365,7 +365,7 @@ Gets-ifNd k yes' no' = record {
 }
 
 pub Gets-ifNf :
-    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} (k : Bool → DecodeM α)
+    {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} (k : Bol → DecodeM α)
     (yes' : Gives w [ Slot.mask ] EncField.nf 0 → Gets w T (k true) R) (no' : Gets w T (k false) R)
     → Gets w T (DecodeM.◌>>=◌ DecField.nf k) R
 unfolding EncField.nf
@@ -460,7 +460,7 @@ Gets-control d n {R} k = record {
 }
 
 pub Gets-memory :
-    {w : Seen} {T : Slots} {R : Address → Operands → Type 0} {b sib : Bool}
+    {w : Seen} {T : Slots} {R : Address → Operands → Type 0} {b sib : Bol}
     (l : (s1 : Size16Up) (g : Seg) (x : AddrOrigin) (d : Bits 0x40)
       → Only T (Gives-addressed s1 g (RmField.mem x d sib) b))
     (k : (a : Address)
@@ -478,7 +478,7 @@ Gets-memory {R} {sib} l k c s e = record {
         (record { only = l _ _ _ _; ok = Gives-address refl (x sib s) c e.1.1.1 }) e.1.1.0;
 }
 
-addressed : (s : Size16Up) (g : Seg) (x : AddrOrigin) (d : Bits 64) (b : Bool)
+addressed : (s : Size16Up) (g : Seg) (x : AddrOrigin) (d : Bits 64) (b : Bol)
     → Only (Slot.broadcast ∷ memSlots) (Gives-addressed s g (RmField.mem x d false) b)
       × Only memSlots (Gives-addressed s g (RmField.mem x d b) false)
       × (record (EncField.addressSize s) { seg = some g; rm = some (RmField.mem x d b) }
@@ -534,24 +534,24 @@ Gets-skipping {R} k g e = record {
 
 pub Gets-skipOperand_register :
     {w : Seen} {R : Unit → Operands → Type 0} (k : R tt EncField.anyRegister)
-    → Gets w (Slot.loose ∷ inRmSlots) DecodeM.skipOperand R
+    → Gets w (Slot.lose ∷ inRmSlots) DecodeM.skipOperand R
 Gets-skipOperand_register k = Gets-skipping k Gives-anyRegister (refl, (refl, refl))
 
 pub Gets-skipOperand_memory :
     {w : Seen} {R : Unit → Operands → Type 0} (k : R tt EncField.anyMemory)
-    → Gets w (Slot.loose ∷ memSlots) DecodeM.skipOperand R
+    → Gets w (Slot.lose ∷ memSlots) DecodeM.skipOperand R
 Gets-skipOperand_memory k = Gets-skipping k Gives-anyMemory (refl, (refl, refl))
 
 pub Gets-modrm :
     {w : Seen} {R : Byte → Operands → Type 0} (k : (b : Byte) → R b EncField.anyRegister)
-    → Gets w (Slot.loose ∷ inRmSlots) DecodeM.modrm R
+    → Gets w (Slot.lose ∷ inRmSlots) DecodeM.modrm R
 Gets-modrm {w} {R} k = record {
   out = λ x a. Yields-modrm (a.modrm refl) (Arrives-saw x R w.m (k w.m) Gives-anyRegister);
 }
 
 pub Gets-checkModrm :
     {α : Type 0} {w : Seen} {T : Slots} {R : α → Operands → Type 0} {x : DecodeM α} (d : Choice)
-    (b : Byte → Bool) (h : Gets w T x R) (e : List.contains T Slot.modrm ≡ true)
+    (b : Byte → Bol) (h : Gets w T x R) (e : List.contains T Slot.modrm ≡ true)
     → Gets w T
         (DecodeM.◌>>=◌ DecodeM.modrm λ x1. DecodeM.◌>>=◌ (DecodeM.mayRejectUnless d (b x1)) λ _. x)
         R
@@ -677,7 +677,7 @@ pub Gets-strControl :
 unfolding EncSimdField.strControl DecSimdField.strControl
 Gets-strControl l x y {R} a b = Gets-map _ (Gets-anyByte _ λ c. k (Bits.bit c 6) _ _ _)
   where
-    k : (e : Bool) (c : Size16Down) (g : Aggregation) (p : Polarity)
+    k : (e : Bol) (c : Size16Down) (g : Aggregation) (p : Polarity)
         → let s : StrCompare = record {
           char = c;
           length = l;
@@ -745,7 +745,7 @@ Undoes-x87Layout = record { gets = Gets-map _ (Gets-twoSizes refl refl refl) }
 pub Undoes-stackOpSize : {w : Seen} → Undoes w sizeSlots DecodeM.stackOpSize EncField.stackOpSize
 Undoes-stackOpSize = undo λ _ _. Yields-stackOpSize λ _ g. same g refl
 
-either_of : (a b : Bool) → (a && ! b) ≡ false → ((! a) ≡ true) ⊎ (b ≡ true)
+either_of : (a b : Bol) → (a && ! b) ≡ false → ((! a) ≡ true) ⊎ (b ≡ true)
 either_of a b e = grind_qf
 
 pub Undoes-branchOpSize : {w : Seen} → Undoes w sizeSlots DecodeM.branchOpSize EncField.branchOpSize
@@ -1055,13 +1055,13 @@ Undoes-knownGpr {w} r = undo λ p a. Yields-gpr (
     Yields-rmNumber (a.modrm refl) ((joined w.m 0 w.h.b w.parsed.tidy.b).0,
       λ g e f. saw (Gives-inRm (RmOk-register {sz = Size.b64} (Reg.low g) f e λ _. r))))
 
-pub Undoes-rmGpr : {w : Seen} → Undoes w (Slot.loose ∷ inRmSlots) DecField.rmGpr EncField.rmGpr
+pub Undoes-rmGpr : {w : Seen} → Undoes w (Slot.lose ∷ inRmSlots) DecField.rmGpr EncField.rmGpr
 unfolding writers DecField.rmGpr
 Undoes-rmGpr {w} = undo λ p a. Yields-gpr (
     Yields-rmNumber (a.modrm refl) ((joined w.m 0 w.h.b w.parsed.tidy.b).0,
-      λ g e f. saw (Gives-looseRm (RmOk-register {sz = Size.b64} (Reg.low g) f e λ c. absurd cc))))
+      λ g e f. saw (Gives-loseRm (RmOk-register {sz = Size.b64} (Reg.low g) f e λ c. absurd cc))))
 
-misread : (g : Gpr) (e : Encoding) (x : Nat) (amd : Bool)
+misread : (g : Gpr) (e : Encoding) (x : Nat) (amd : Bol)
     → (g == Gpr.rsp && e == Encoding.evex && x != 0 && amd) ≡ true
     → (4 ≡ Gpr-number g) × (e ≡ Encoding.evex) × (x ≢ 0) × (amd ≡ true)
 unfolding Gpr-number
@@ -1152,7 +1152,7 @@ Undoes-evexTileRm {w} = undo λ p a. Yields-bind _ (
                   RmOk-small (toNat_lt _) λ _.
                     (r, BitVec.toNat_ofNat 3 _ ∙ (low_bits w.m w.h.b w.parsed.tidy.b).1))))))))))
 
-pub Undoes-address : {w : Seen} {sib : Bool} (s : sib ≡ true → Bits.field w.m 0 3 ≡ 4)
+pub Undoes-address : {w : Seen} {sib : Bol} (s : sib ≡ true → Bits.field w.m 0 3 ≡ 4)
     → Undoes w memSlots DecodeM.mem
         λ a. record (EncField.mem a) { rm = some (RmField.mem a.origin a.disp sib) }
 unfolding slots EncField.mem
@@ -1421,7 +1421,7 @@ Undoes-unsignedPredicate = record {
 }
 
 pub Undoes-guarded :
-    {w : Seen} {b : Bool} (c : Need) (v : Byte) (k : b ≡ false → Gives w [] (EncField.needing c) 0)
+    {w : Seen} {b : Bol} (c : Need) (v : Byte) (k : b ≡ false → Gives w [] (EncField.needing c) 0)
     → Gives w immSlots
         (Operands-join [ if b then Operands-blank else EncField.needing c, EncField.imm8 v ])
         1

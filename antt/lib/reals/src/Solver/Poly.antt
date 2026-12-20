@@ -8,7 +8,7 @@ use reals.Rational.Dec as Dec
 use reals.Rational.Frac
 use reals.Rational.Rat
 from reals.Rational.Rat use computes, is_zero, nonpos, reduced, ℚ, 𝟘, 𝟙, ◌//◌
-from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌, ◌||◌
 from std.HLevel use ¬_prop, Σ_prop_path
 from std.HProp use h_prop_ext
 from std.List use List, [], ◌∷◌
@@ -167,18 +167,18 @@ join nonneg nonneg = nonneg
 join nonneg positive = positive
 join positive k = positive
 
-abbrev pub false_of : Kind → ℚ → Bool
+abbrev pub false_of : Kind → ℚ → Bol
 false_of zero_is c = not (is_zero c)
 false_of nonneg c = not (Rat.leb 𝟘 c)
 false_of positive c = nonpos c
 
-abbrev pub is_false : Kind → Poly → Bool
+abbrev pub is_false : Kind → Poly → Bol
 is_false k nil = false_of k 𝟘
 is_false k (term c [] nil) = false_of k c
 is_false k (term c [] (term d n p)) = false
 is_false k (term c (i ∷ m) p) = false
 
-unfoldable pub any_false : List Fact → Bool
+unfoldable pub any_false : List Fact → Bol
 any_false [] = false
 any_false (f ∷ fs) = let r = any_false fs in is_false f.kind f.poly || r
 
@@ -275,24 +275,24 @@ abbrev pub cheapest : Tally → Monomial
 cheapest none = []
 cheapest (count m a b t) = cheaper m (a * b) t
 
-abbrev pub unless_one : Monomial → (Monomial → Bool) → Bool
+abbrev pub unless_one : Monomial → (Monomial → Bol) → Bol
 unless_one [] k = false
 unless_one (i ∷ m) k = k (i ∷ m)
 
 -- Each round takes a monomial out, so the tally of the facts at the start bounds the rounds.
-unfoldable pub fourier : Tally → List Fact → Bool
+unfoldable pub fourier : Tally → List Fact → Bol
 fourier t [] = false
 fourier none (f ∷ fs) = any_false (f ∷ fs)
 fourier (count n a b t) (f ∷ fs) =
     let r = unless_one (cheapest (tally (f ∷ fs))) λ m. fourier t (without m [] [] [] (f ∷ fs)) in
     any_false (f ∷ fs) || r
 
-abbrev pub rounds : List Fact → Bool
+abbrev pub rounds : List Fact → Bol
 rounds [] = false
 rounds (f ∷ fs) = fourier (tally (f ∷ fs)) (f ∷ fs)
 
 -- the facts cannot all hold
-unfoldable pub refutes : List Fact → Bool
+unfoldable pub refutes : List Fact → Bol
 refutes fs = rounds (gauss [] [] fs)
 
 -- ---- statements about expressions
@@ -309,7 +309,7 @@ facts_of (given a b) fs = fs
 facts_of never fs = fact positive nil ∷ fs
 facts_of always fs = fs
 
-unfoldable pub follows_from : List Fact → Claim → Bool
+unfoldable pub follows_from : List Fact → Claim → Bol
 follows_from fs (claim zero_is e) =
     let r = refutes (put positive (norm e) fs) in refutes (put positive (norm (⊖ e)) fs) && r
 follows_from fs (claim nonneg e) = refutes (put positive (norm (⊖ e)) fs)

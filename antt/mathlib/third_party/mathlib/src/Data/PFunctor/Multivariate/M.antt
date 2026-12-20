@@ -13,7 +13,7 @@
 -- * `MvPFunctor.M.mk`     - constructor
 -- * `MvPFunctor.M.dest`   - destructor
 -- * `MvPFunctor.M.corec`  - corecursor: useful for formulating infinite, productive computations
--- * `MvPFunctor.M.bisim`  - bisimulation: proof technique to show the equality of infinite objects
+-- * `MvPFunctor.M.bisim`  - bisimulation: prof technique to show the equality of infinite objects
 --
 -- ## Implementation notes
 --
@@ -26,7 +26,7 @@
 --
 -- * A := a possibly infinite tree-like structure without information in the nodes
 -- * B := given the tree-like structure `t`, `B t` is a valid path
---   from the root of `t` to any given node.
+--   from the rot of `t` to any given node.
 --
 -- As a result `mp α` is made of a dataless tree and a function from
 -- its valid paths to values of `α`
@@ -106,10 +106,10 @@ mod Sigma where
 pub mod MvPFunctor where
   pub mod M where
     pub mod Path where
-      -- A path from the root of a tree to one of its nodes
+      -- A path from the rot of a tree to one of its nodes
       pub data Path {ℓ} {n : ℕ} (P : MvPFunctor {ℓ} (n + 1))
           : PFunctor.M (last {n = n} P) → Fin2 n → Type ℓ where
-        root :
+        rot :
             (x : PFunctor.M (last {n = n} P)) (a : P.A.carrier)
             (f : ((last {n = n} P).B a).carrier → PFunctor.M (last {n = n} P))
             → PFunctor.M.dest x ≐ Sigma.mk a f
@@ -127,7 +127,7 @@ pub mod MvPFunctor where
     pub mod Path where
       mod _ {ℓ} {n : ℕ} {P : MvPFunctor {ℓ} (n + 1)} where
         abbrev pub code : (a : PFunctor.M (last P)) (a' : Fin2 n) → Path P a a' → V⁰ {ℓ}
-        code _ _ (Path.root x a f _ i c) = ind_tag 0 (
+        code _ _ (Path.rot x a f _ i c) = ind_tag 0 (
             ind_field {ℓ, ℓ}
               (PFunctor.M (last {n = n} P)
                 × ((a : P.A.carrier) × ((((last {n = n} P).B a).carrier
@@ -162,7 +162,7 @@ pub mod MvPFunctor where
                 ((w : PFunctor.M (last P) × Fin2 n) × Path P w.0 w.1)
                 ((a, a'), x)
                 ((a'', a₃), x')
-        code_inj _ _ (Path.root x a f h i c) _ _ (Path.root x' a' f' h' j c') p =
+        code_inj _ _ (Path.rot x a f h i c) _ _ (Path.rot x' a' f' h' j c') p =
             let p' = untag p in
             J {ℓ, ℓ}
               (PFunctor.M (last {n = n} P)
@@ -173,8 +173,8 @@ pub mod MvPFunctor where
               (λ w _.
                 (h'' : PFunctor.M.dest w.0 ≐ Sigma.mk w.1.0 w.1.1.0)
                 → Id {ℓ} ((w : PFunctor.M (last {n = n} P) × Fin2 n) × Path P w.0 w.1)
-                    ((x, i), Path.root x a f h i c)
-                    ((w.0, w.1.1.1.0), Path.root w.0 w.1.0 w.1.1.0 h'' w.1.1.1.0 w.1.1.1.1))
+                    ((x, i), Path.rot x a f h i c)
+                    ((w.0, w.1.1.1.0), Path.rot w.0 w.1.0 w.1.1.0 h'' w.1.1.1.0 w.1.1.1.1))
               (λ _. Id.refl) (x', (a', (f', (j, c')))) (leaf_inj p') h'
         code_inj _ _ (Path.child x a f h j i c) _ _ (Path.child x' a' f' h' j' k c') p =
             let p' = untag p in
@@ -221,7 +221,7 @@ pub mod MvPFunctor where
             {a : PFunctor.M (last P)} {b : Fin2 n} (t : Path P a b) → Type (ℓ ⊔ κ)
         Path-Below t =
             (elim t as (λ _ _ _. U) [
-              | Path.root _ _ _ _ _ _ ↦ ⟨ PUnit ⟩
+              | Path.rot _ _ _ _ _ _ ↦ ⟨ PUnit ⟩
               | Path.child _ _ f _ j i (c → c_ih) ↦
                   let instance cc_ih = c_ih.coded in ⟨ motive (f j) i c × c_ih.carrier ⟩
             ]).carrier
@@ -240,7 +240,7 @@ pub mod MvPFunctor where
           brec_on-go t F₁ =
               elim t
                 as (λ a a'' t. motive a a'' t × (Path-Below {n = n} {P = P} {motive = motive}) t) [
-                  | Path.root x a f h i c ↦ (F₁ x i (Path.root x a f h i c) (record {}), record {})
+                  | Path.rot x a f h i c ↦ (F₁ x i (Path.rot x a f h i c) (record {}), record {})
                   | Path.child x a f h j i (c → c_ih) ↦
                       (F₁ x i (Path.child x a f h j i c) c_ih, c_ih)
                 ]
@@ -269,7 +269,7 @@ pub mod MvPFunctor where
           let a : (last P).A.carrier = PFunctor.M.head x in
           let f : ((last P).B (PFunctor.M.head x)).carrier → PFunctor.M (last P) =
             PFunctor.M.children x in
-          record { default = Path.root x a f (inhabited-dest-eq P x) i default }
+          record { default = Path.rot x a f (inhabited-dest-eq P x) i default }
 
     from Path use inhabited as Path-inhabited
 
@@ -331,11 +331,11 @@ pub mod MvPFunctor where
     corec_shape P g₀ g₂ a = PFunctor.M.corec (λ b. Sigma.mk (g₀ b) (g₂ b)) a
 
   mod _ {ℓ} {n : ℕ} (P : MvPFunctor {ℓ} (n + 1)) {a a' : P.A.carrier} (h : a ≐ a') where
-    -- Proof of type equality as an arrow
+    -- Prof of type equality as an arrow
     unfoldable pub cast_drop_b : TypeVec.Arrow ((drop P).B a) ((drop P).B a')
     cast_drop_b x = Eq.rec_on ⦃cα = P.A.coded⦄ {motive = λ x' _. ((drop P).B x' x).carrier} h
 
-    -- Proof of type equality as a function
+    -- Prof of type equality as a function
     unfoldable pub cast_last_b : ((last P).B a).carrier → ((last P).B a').carrier
     cast_last_b b = Eq.rec_on ⦃cα = P.A.coded⦄ {motive = λ x _. ((last P).B x).carrier} h b
 
@@ -352,7 +352,7 @@ pub mod MvPFunctor where
               (f : ((last P).B a).carrier → PFunctor.M (last P))
               (h' : PFunctor.M.dest x ≐ Sigma.mk a f) (c : ((drop P).B a i).carrier)
               (h : x ≐ corec_shape P g₀ g₂ b)
-            → motive x i (Path.root x a f h' i c) h)
+            → motive x i (Path.rot x a f h' i c) h)
           (h₂ : (x : PFunctor.M (last P)) (i : Fin2 n) (a : P.A.carrier)
               (f : ((last P).B a).carrier → PFunctor.M (last P))
               (h' : PFunctor.M.dest x ≐ Sigma.mk a f) (j : ((last P).B a).carrier)
@@ -361,7 +361,7 @@ pub mod MvPFunctor where
           → motive x y z h
       corec_contents-cases_path motive x y z h h₁ h₂ =
           (elim z as (λ a a' t. (x : a ≐ corec_shape P g₀ g₂ b) → motive a a' t x) [
-            | Path.root x a f h i c ↦ h₁ x i a f h c
+            | Path.rot x a f h i c ↦ h₁ x i a f h c
             | Path.child x a f h j i c ↦ h₂ x i a f h j c
           ])
             h
@@ -369,10 +369,10 @@ pub mod MvPFunctor where
       mod _ (x : PFunctor.M (last P)) (i : Fin2 n) (a : P.A.carrier)
           (f : ((last P).B a).carrier → PFunctor.M (last P))
           (h' : PFunctor.M.dest x ≐ Sigma.mk a f) where
-        pub corec_contents-head-eq-root :
+        pub corec_contents-head-eq-rot :
             (c : ((drop P).B a i).carrier) (h : x ≐ corec_shape P g₀ g₂ b) → a ≐ g₀ b
         unfolding corec_shape PFunctor.map
-        corec_contents-head-eq-root c h =
+        corec_contents-head-eq-rot c h =
             let instance code₁ = (last P).A.coded in
             in_eq (sym (
               ap (λ s. s.fst)
@@ -436,7 +436,7 @@ pub mod MvPFunctor where
                 → (α x).carrier)
               x y z h
               (λ x i a f h' c h _.
-                g₁ b i (cast_drop_b P (corec_contents-head-eq-root P g₀ g₂ b x i a f h' c h) i c))
+                g₁ b i (cast_drop_b P (corec_contents-head-eq-rot P g₀ g₂ b x i a f h' c h) i c))
               (λ x i a f h' j c h x''.
                 let h₀ : a ≐ g₀ b = corec_contents-head-eq-child P g₀ g₂ b x i a f h' j c h in
                 x''.0 (g₂ b (cast_last_b P h₀ j))
@@ -474,7 +474,7 @@ pub mod MvPFunctor where
           (f' : TypeVec.Arrow (λ a. ⟨ Path P x a ⟩) α) where
         -- Implementation of destructor for M-type of `P`
         unfoldable pub path_dest_left : TypeVec.Arrow ((drop P).B a) α
-        path_dest_left i c = f' i (Path.root x a f h i c)
+        path_dest_left i c = f' i (Path.rot x a f h i c)
 
         -- Implementation of destructor for M-type of `P`
         unfoldable pub path_dest_right :
@@ -740,7 +740,7 @@ pub mod MvPFunctor where
               (f g : TypeVec.Arrow ((mp P).B b) α)
               → (∃ λ (_ : Unit {0}). R (Sigma.mk b f) (Sigma.mk b g))
               → f i p ≡ g i p
-          pt (Path.root b a fb hb i c) f g r₀ =
+          pt (Path.rot b a fb hb i c) f g r₀ =
               let instance code₄ = (α i).coded in
               obtain r₀ λ _ r₁. obtain (h _ _ r₁) λ a' h₁. obtain h₁ λ f' h₂. obtain h₂ λ f₁ h₃.
                 obtain h₃ λ f₂ t. obtain₂ (bisim_lemma {a₁ = b} {f₁ = f} t.0) λ g₁ e₁ q₁.
@@ -748,8 +748,8 @@ pub mod MvPFunctor where
                     subst
                       (λ s'.
                         (e' : PFunctor.M.dest b ≐ s') (c' : ((drop P).B s'.fst i).carrier)
-                        → f i (Path.root b s'.fst s'.snd e' i c')
-                          ≡ g i (Path.root b s'.fst s'.snd e' i c'))
+                        → f i (Path.rot b s'.fst s'.snd e' i c')
+                          ≡ g i (Path.rot b s'.fst s'.snd e' i c'))
                       (sym (oe e₁) ∙ oe hb)
                       (λ e' c'.
                         sym (fun_ext⁻ (fun_ext⁻ q₁.0 i) c')
@@ -757,7 +757,7 @@ pub mod MvPFunctor where
                         ∙ subst
                             (λ G.
                               (e : PFunctor.M.dest b ≐ Sigma.mk a' G)
-                              → g i (Path.root b a' G e i c') ≡ g i (Path.root b a' g₁ e' i c'))
+                              → g i (Path.rot b a' G e i c') ≡ g i (Path.rot b a' g₁ e' i c'))
                             (gg b a' g₁ g₂ e₁ e₂) (λ _. refl) e₂)
                       hb c
           pt (Path.child b a fb hb j i p) f g r₀ =

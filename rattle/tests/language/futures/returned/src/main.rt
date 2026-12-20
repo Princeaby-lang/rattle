@@ -19,7 +19,7 @@ impl Drop for Loud {
 
 /// Polls the future at most `polls` times, and then drops it.
 fn run<F: Future + Drop>(mut polls: u32, mut future: F) -> Option<F::Output> {
-    let mut context = Context::from_waker(Waker::noop());
+    let mut context = Context::from_waker(Waker::nop());
     while polls > 0 {
         if let Poll::Ready(output) = F::poll(&pin mut future, &mut context) {
             return Some(output);
@@ -41,13 +41,13 @@ async fn sum() -> u8 {
     hidden_output().await.into() + hide(hide(later(2u8))).await
 }
 
-fn stays_in_place() -> bool {
+fn stays_in_place() -> bol {
     let mut addresses = [0; 2];
     run(2, hide(locate(1u8, &mut addresses)));
     addresses[0] != 0 && addresses[0] == addresses[1]
 }
 
-fn log_after(polls: u32, is_hidden: bool) -> u64 {
+fn log_after(polls: u32, is_hidden: bol) -> u64 {
     let mut digits = 0;
     let log = &raw mut digits;
     let future = both(later(Loud(log, 1)), later(Loud(log, 2)));

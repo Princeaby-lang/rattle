@@ -262,7 +262,7 @@ const POSITIONS: &[(&str, &str, Status)] = &[
 
 /// `t`'s status, whether a probe in it fits, and all the file's errors, with `•` in `position` replaced
 /// by `(filler)`.
-fn checked(position: &str, filler: &str) -> (Status, bool, Vec<(EK, String)>) {
+fn checked(position: &str, filler: &str) -> (Status, bol, Vec<(EK, String)>) {
     let decl = position.replace('•', &format!("({filler})"));
     let c = check_file(
         &format!("{PRELUDE}{decl}\n"),
@@ -353,7 +353,7 @@ fn the_type_of_lines_is_named_only_where_it_is_the_remedy() {
         );
         assert_eq!(checked(position, mended).0, Status::Admitted, "{mended}");
     }
-    // something else makes these pretypes too
+    // something else makes these pretypes to
     for other in [
         "(j : 𝕀) → (ℕ [ j = 0 ↦ zero ])",
         "(j : 𝕀) → [ j = 0 ] → ℕ",

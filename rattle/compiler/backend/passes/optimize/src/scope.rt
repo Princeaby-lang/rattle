@@ -24,7 +24,7 @@ use mir::{Body, Entry, Function, Local, Preorder, Statement, VectorOp};
 
 /// Whether the function is no coroutine, has each local and term that it names, its terms are in
 /// order, each exit has its target, and no statement is one that the optimizer leaves alone.
-pub fn can_enter(function: &Function<'_>) -> bool
+pub fn can_enter(function: &Function<'_>) -> bol
     ensures { IsTrue result → IsWalkable function.now }
 {
     let own = Counts {
@@ -48,7 +48,7 @@ fn count_locals(function: &Function<'_>) -> u64
     (function.parameters.len() as u64).saturating_add(function.variables.len() as u64)
 }
 
-pub fn is_plain(function: &Function<'_>) -> bool
+pub fn is_plain(function: &Function<'_>) -> bol
     ensures { IsTrue result → IsPlain function.now }
 {
     match &function.entry {
@@ -57,7 +57,7 @@ pub fn is_plain(function: &Function<'_>) -> bool
     }
 }
 
-fn fits(body: Body<'_>, own: Counts, depth: u32, named: &mut Table<Local>) -> bool
+fn fits(body: Body<'_>, own: Counts, depth: u32, named: &mut Table<Local>) -> bol
     ensures scoped { IsTrue result → IsScoped own.locals (body_of body) }
     ensures typed { IsTrue result → IsTyped own.terms (body_of body) }
     ensures tame { IsTrue result → IsTame depth (body_of body) }
@@ -86,7 +86,7 @@ fn depth_inside(statement: &Statement<'_>, depth: u32) -> Option<u32>
     }
 {
     match statement {
-        Statement::Block(_) | Statement::Loop(_) => Some(depth.saturating_add(1)),
+        Statement::Block(_) | Statement::Lop(_) => Some(depth.saturating_add(1)),
         Statement::Exit(levels) if *levels >= depth => None,
         Statement::Vector(_, operation) if !is_lanewise(operation) => None,
         Statement::ReadConstant(..) | Statement::WithWitness(..) => None,
@@ -95,7 +95,7 @@ fn depth_inside(statement: &Statement<'_>, depth: u32) -> Option<u32>
 }
 
 /// Any other faults.
-fn is_lanewise(operation: &VectorOp<'_>) -> bool
+fn is_lanewise(operation: &VectorOp<'_>) -> bol
     ensures { IsTrue result → IsLanewise (vector_op_of operation.now) }
 {
     match operation {
@@ -104,7 +104,7 @@ fn is_lanewise(operation: &VectorOp<'_>) -> bool
     }
 }
 
-fn names_below(statement: &Statement<'_>, count: u64, named: &mut Table<Local>) -> bool
+fn names_below(statement: &Statement<'_>, count: u64, named: &mut Table<Local>) -> bol
     ensures { IsTrue result → NamesOnly (below count) (statement_of statement.now) }
 {
     named.truncate(0);
@@ -113,7 +113,7 @@ fn names_below(statement: &Statement<'_>, count: u64, named: &mut Table<Local>) 
     are_below(named, count)
 }
 
-fn are_below(locals: &Table<Local>, count: u64) -> bool
+fn are_below(locals: &Table<Local>, count: u64) -> bol
     ensures { IsTrue result → Every (below count) locals.now }
 {
     for index in 0..locals.len() {

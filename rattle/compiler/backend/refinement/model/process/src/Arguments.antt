@@ -9,7 +9,7 @@ from RattleX86Process.Refusals use may_stay_empty
 from RattleX86Process.Replies use Proceeds
 from X86.Base.Prelude use compareNat
 from X86.Init use
-    Bool, List, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, none, true, !◌, ◌!=◌,
+    Bol, List, Option, [], addNat, eqBits, eqList, eqNat, eqOption, false, none, true, !◌, ◌!=◌,
     ◌#◌, ◌&&◌, ◌||◌, ◌∷◌, ◌≡◌
 from X86.Machine.Memory use eqAgent
 use X86.Std.List
@@ -40,14 +40,14 @@ abbrev pub MayStayEmpty : Marshalled → Type 0
 MayStayEmpty argument = Passes (may_stay_empty argument)
 
 -- The code makes no request, and its result passes the test.
-abbrev pub returns_at_once : (Marshalled → Bool) → M Marshalled → Bool
+abbrev pub returns_at_once : (Marshalled → Bol) → M Marshalled → Bol
 returns_at_once test (KernelProg.ret argument) = test argument
 returns_at_once _ _ = false
 
 mod _ (words : List U64) where
   -- The argument passes the test however it is marshaled: as a fault, as null, or as a buffer. Each
   -- `||` has the test first, so that it mostly computes without knowing the word.
-  abbrev pub all_outcomes : Param → (word : U64) → (Marshalled → Bool) → Bool
+  abbrev pub all_outcomes : Param → (word : U64) → (Marshalled → Bol) → Bol
   all_outcomes parameter word test =
       test (faulted (Param-mostAtFault (Param-buffer words word parameter) parameter))
       && (test (Marshalled-value (0 # 64)) || ! Param-isNull parameter word)
@@ -56,7 +56,7 @@ mod _ (words : List U64) where
           || Param-isNull parameter word)
 
   -- The same for a list of arguments. The words may run out before the parameters do.
-  abbrev pub all_list_outcomes : List Param → (left : List U64) → (List Marshalled → Bool) → Bool
+  abbrev pub all_list_outcomes : List Param → (left : List U64) → (List Marshalled → Bol) → Bol
   all_list_outcomes [] _ test = test []
   all_list_outcomes (parameter ∷ rest) left test =
       let word = List.getD left 0 (0 # 64) in
@@ -64,10 +64,10 @@ mod _ (words : List U64) where
       && all_outcomes parameter word
           λ argument. all_list_outcomes rest (List.drop 1 left) λ later. test (argument ∷ later)
 
-mod _ {Good : SyscallReply → Type 0} (words : List U64) where
+mod _ {God : SyscallReply → Type 0} (words : List U64) where
   -- Whatever it returns is one of the outcomes that `all_outcomes` tries.
   abbrev pub HasOutcomes : (Param × U64 → M Marshalled) → Type 0
   HasOutcomes marshal =
-      (passed : Param × U64) (test : Marshalled → Bool)
+      (passed : Param × U64) (test : Marshalled → Bol)
       → all_outcomes words passed.0 passed.1 test ≡ true
-      → Proceeds Good (λ argument. test argument ≡ true) (marshal passed)
+      → Proceeds God (λ argument. test argument ≡ true) (marshal passed)

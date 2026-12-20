@@ -16,7 +16,7 @@ use X86.Exec.Paging.AcceptOracle.{
 }
 use X86.Exec.Paging.FillOracle.{extend, setAccessed}
 use X86.Exec.Paging.TranslateOracle.{cached, fault, noWalk, outsideRam, setDirty}
-use X86.Init.{Bool, Nat, Option, false, none, refl, some, true, ◌#◌, ◌↔◌, ◌∈◌, ◌≡◌}
+use X86.Init.{Bol, Nat, Option, false, none, refl, some, true, ◌#◌, ◌↔◌, ◌∈◌, ◌≡◌}
 use X86.Machine.Accept.{Accept, Accepted, Regs-masks}
 use X86.Machine.Accept.Accept.{
   diverted, earlier, extInt, external, ignoredInit, init, nmi, sipi, spurious, user,
@@ -28,7 +28,7 @@ use X86.Machine.Tlb
 use X86.Machine.Tlb.{Tlb}
 use X86.Machine.Walk
 use X86.Machine.Walk.{Page, PhysFrame, Walk, Walk-failed, WalkResult}
-use X86.Proofs.Basics.{
+use X86.Profs.Basics.{
   Always, always_bind, always_get?, always_if, always_none, always_some, and_left, and_right,
   by_cases, by_option, get?_of_mem,
 }
@@ -40,12 +40,12 @@ use X86.Std.Option
 use std.Path.{ap}
 
 module _ {α : Type 0} where
-  pub provided_true : (b : Bool) (a : α) → b ≡ true → guardThen b a ≡ some a
+  pub provided_true : (b : Bol) (a : α) → b ≡ true → guardThen b a ≡ some a
   unfolding guardThen
   provided_true b a h = ap (λ c. guardThen c a) h
 
   pub always_provided :
-      {P : α → Type 0} (b : Bool) (a : α) → (b ≡ true → P a) → Always P (guardThen b a)
+      {P : α → Type 0} (b : Bol) (a : α) → (b ≡ true → P a) → Always P (guardThen b a)
   unfolding guardThen
   always_provided true a f = always_some (f refl)
   always_provided false a f = always_none
@@ -76,7 +76,7 @@ Tlb-Fill-mono le (Tlb.Fill.failEarly w tb la x h0 h1 h2 h3) =
     Tlb.Fill.failEarly w tb la x (grind_qf (le earlyWalkFault true)) h1 h2 h3
 
 pub Tlb-Translate-mono :
-    {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bool} {r : Paging} {la : Bits 64}
+    {p q : Profile} {cpu : CpuModel} {isRam : PAddr → Bol} {r : Paging} {la : Bits 64}
     {acc : Access} {t : Tlb} {e : Option MemEvent} {a : Translation} {t' : Tlb}
     → Profile.Le p q
     → Tlb.Translate p cpu isRam r la acc t e a t'
@@ -142,16 +142,16 @@ refusal_of_permits w r acc h = grind_qf
 by_found : {A : Type 0} (f : WalkResult)
     → ((x : PhysFrame) → f ≡ WalkResult.table x → A)
     → ((x : Page) → f ≡ WalkResult.page x → A)
-    → ((b : Bool) → f ≡ WalkResult.failed b → A)
+    → ((b : Bol) → f ≡ WalkResult.failed b → A)
     → A
 by_found (WalkResult.table x) g h k = g x refl
 by_found (WalkResult.page x) g h k = h x refl
 by_found (WalkResult.failed b) g h k = k b refl
 
-module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bool) (r : Paging) (la : Bits 64)
+module _ (p : Profile) (cpu : CpuModel) (isRam : PAddr → Bol) (r : Paging) (la : Bits 64)
     (acc : Access) (t : Tlb) where
   consult_always : (w : Walk)
-      → w ∈ Tlb.lookup t r la
+      → w ∈ Tlb.lokup t r la
       → Always
           (λ y. Tlb.Translate p cpu isRam r la acc t none y.0 y.1)
           (Tlb-consult p cpu isRam r la acc t w)

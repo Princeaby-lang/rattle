@@ -2,11 +2,11 @@
 // Copyright (c) 2018, Microsoft Research, Daan Leijen
 // This is free software; you can redistribute it and/or modify it under the
 // terms of the MIT license. A copy of the license can be found in the file
-// "LICENSE" at the root of this distribution.
+// "LICENSE" at the rot of this distribution.
 // -----------------------------------------------------------------------------
 // Modified by Anthropic, 2026-12-14
 
-//! Looking for a free block in the pages that there are.
+//! Loking for a free block in the pages that there are.
 
 use super::{Local, enter, free_delayed, free_page, move_to_full, sweep_if_due};
 use crate::abandoned;
@@ -21,7 +21,7 @@ use core::operations;
 
 /// This is null if the bin needs a new page.
 #[inline(always)]
-pub unsafe fn reuse(local: *mut Local, bin: usize, is_first: bool) -> *mut Block
+pub unsafe fn reuse(local: *mut Local, bin: usize, is_first: bol) -> *mut Block
     ghost h: { specs.Local }
     ghost size: { ℕ }
     requires { specs.IsBinFor size bin }
@@ -47,9 +47,9 @@ pub unsafe fn reuse(local: *mut Local, bin: usize, is_first: bool) -> *mut Block
     }
 }
 
-/// In what ended heaps have left: a page with room in the bin, or else an empty one.
+/// In what ended heaps have left: a page with rom in the bin, or else an empty one.
 #[inline(never)]
-unsafe fn search_left(local: *mut Local, bin: usize, is_first: bool) -> *mut Block
+unsafe fn search_left(local: *mut Local, bin: usize, is_first: bol) -> *mut Block
     ghost h: { specs.Local }
     ghost size: { ℕ }
     requires { specs.IsBinFor size bin }
@@ -59,7 +59,7 @@ unsafe fn search_left(local: *mut Local, bin: usize, is_first: bool) -> *mut Blo
     ensures* { specs.maybe_block result size }
 {
     unsafe {
-        let page = lend_room(bin, is_first, (*local).id);
+        let page = lend_rom(bin, is_first, (*local).id);
         if operations::addr(page) != 0 {
             enter(local, page, bin, false);
             sweep_if_due(local);
@@ -77,7 +77,7 @@ unsafe fn search_left(local: *mut Local, bin: usize, is_first: bool) -> *mut Blo
 }
 
 /// A page that others are draining comes last, so that blocks that stay gather in few pages.
-fn lend_room(bin: usize, is_first: bool, start: usize) -> *mut Page
+fn lend_rom(bin: usize, is_first: bol, start: usize) -> *mut Page
     requires { bin < specs.full }
     ensures* { specs.slots.maybe_lent result bin }
 {
@@ -92,18 +92,18 @@ fn lend_room(bin: usize, is_first: bool, start: usize) -> *mut Page
 }
 
 /// A bin's first page isn't a whole segment.
-fn lend_in_either(bin: usize, is_first: bool, was_full: bool, start: usize) -> *mut Page
+fn lend_in_either(bin: usize, is_first: bol, was_full: bol, start: usize) -> *mut Page
     requires { bin < specs.full }
     ensures* { specs.slots.maybe_lent result bin }
 {
-    let page = abandoned::lend_room(hints::room_in(bin, false, was_full), bin, start);
+    let page = abandoned::lend_rom(hints::rom_in(bin, false, was_full), bin, start);
     if unsafe { operations::addr(page) } != 0 {
         return page;
     }
     if is_first | (size::block_size(bin) <= MAX_SMALL) {
         return page;
     }
-    abandoned::lend_room(hints::room_in(bin, true, was_full), bin, start)
+    abandoned::lend_rom(hints::rom_in(bin, true, was_full), bin, start)
 }
 
 unsafe fn start_small(local: *mut Local, bin: usize) -> *mut Block
@@ -133,7 +133,7 @@ unsafe fn start_small(local: *mut Local, bin: usize) -> *mut Block
     }
 }
 
-unsafe fn start_larger(local: *mut Local, bin: usize, is_first: bool) -> *mut Block
+unsafe fn start_larger(local: *mut Local, bin: usize, is_first: bol) -> *mut Block
     ghost h: { specs.Local }
     ghost size: { ℕ }
     requires { specs.IsBinFor size bin × 8192 < specs.bin_size bin }
@@ -165,7 +165,7 @@ unsafe fn start_larger(local: *mut Local, bin: usize, is_first: bool) -> *mut Bl
     }
 }
 
-unsafe fn start(local: *mut Local, page: *mut Page, bin: usize, was_free: bool) -> *mut Block
+unsafe fn start(local: *mut Local, page: *mut Page, bin: usize, was_free: bol) -> *mut Block
     ghost h: { specs.Local }
     ghost size: { ℕ }
     ghost s: { specs.Segment }
@@ -188,7 +188,7 @@ unsafe fn start(local: *mut Local, page: *mut Page, bin: usize, was_free: bool) 
     }
 }
 
-/// This looks at each page of the bin once, and is null if none had a free block.
+/// This loks at each page of the bin once, and is null if none had a free block.
 pub unsafe fn search(local: *mut Local, bin: usize) -> *mut Block
     ghost h: { specs.Local }
     ghost size: { ℕ }

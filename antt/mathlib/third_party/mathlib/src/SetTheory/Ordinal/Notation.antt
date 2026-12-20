@@ -29,7 +29,7 @@ from mathlib.Core.Data.Ord.Basic use Ordering-coded, Ordering-decidable_eq, Orde
 from mathlib.Core.Data.String.Defs use String-has_append
 from mathlib.Core.Data.ToString.Basic use to_string
 use mathlib.Core.Data.Zero.Zero
-use mathlib.Core.Prelude.Bool
+use mathlib.Core.Prelude.Bol
 use mathlib.Core.Prelude.Char
 use mathlib.Core.Prelude.Decidable
 use mathlib.Core.Prelude.String
@@ -174,7 +174,7 @@ mod Subtype where
 mod Sum where
   pub from mathlib.Base.Std.Types.Sum use inl, inr
 
-mod Root where
+mod Rot where
   pub from mathlib.Core.Data.ToString.Basic use to_string
   pub from mathlib.Data.Ordering.Basic use cmp
   pub from mathlib.Prelude.Algebra use zero-lt-one, zero-add
@@ -199,7 +199,7 @@ pub mod ONote where
   abbrev pub code_inj : (x y : ONote) → Prf (code x ≡ code y) → Id {0} ONote x y
   code_inj ONote.zero ONote.zero _ = Id.refl
   code_inj (ONote.oadd a _ a') (ONote.oadd a'' _ a''') p =
-      Root.Id.cong₃ ONote.oadd (code_inj a a'' (first_of (untag p)))
+      Rot.Id.cong₃ ONote.oadd (code_inj a a'' (first_of (untag p)))
         (leaf_inj (first_of (rest_of (untag p)))) (code_inj a' a''' (rest_of (rest_of (untag p))))
   code_inj _ _ p = tags_apart p tt
 
@@ -284,7 +284,7 @@ pub mod ONote where
   unfoldable pub to_string_aux : (e : ONote) (n : ℕ) (s : String) → String
   to_string_aux e n s =
       if e ≡ᵖ 𝟘
-      then Root.to_string n
+      then Rot.to_string n
       else (if e ≡ᵖ 𝟙
           then String.of_list (Char.of_nat 969 ∷ [])
           else String.of_list (Char.of_nat 969 ∷ Char.of_nat 94 ∷ Char.of_nat 40 ∷ [])
@@ -292,7 +292,7 @@ pub mod ONote where
             ++ String.of_list (Char.of_nat 41 ∷ []))
         ++ (if n ≡ᵖ 1
             then String.of_list []
-            else String.of_list (Char.of_nat 42 ∷ []) ++ Root.to_string n)
+            else String.of_list (Char.of_nat 42 ∷ []) ++ Rot.to_string n)
 
   -- Print an ordinal notation
   unfoldable pub to_string : ONote → String
@@ -382,7 +382,7 @@ pub mod ONote where
   cmp ONote.zero (ONote.oadd _ _ _) = Ordering.lt
   cmp (ONote.oadd _ _ _) ONote.zero = Ordering.gt
   cmp (ONote.oadd a' a'' a₃) (ONote.oadd e₂ n₂ a₂) =
-      Ordering-then (cmp a' e₂) (Ordering-then (Root.cmp (PNat.val a'') (PNat.val n₂)) (cmp a₃ a₂))
+      Ordering-then (cmp a' e₂) (Ordering-then (Rot.cmp (PNat.val a'') (PNat.val n₂)) (cmp a₃ a₂))
 
   pub eq_of_cmp-eq : {o₁ o₂ : ONote} → cmp o₁ o₂ ≡ Ordering.eq → o₁ ≡ o₂
   unfolding mathlib.Data.Ordering.Basic.cmp cmp PNat.val
@@ -405,7 +405,7 @@ pub mod ONote where
       go (ONote.oadd _ _ _) ONote.zero e = absurd (out_false (no_confusion_of_nat c e))
       go (ONote.oadd e₁ n₁ a₁) (ONote.oadd e₂ n₂ a₂) e =
           let (x, y) = th (cmp e₁ e₂) _ e in
-          let (u, v) = th (Root.cmp (PNat.val n₁) (PNat.val n₂)) _ y in
+          let (u, v) = th (Rot.cmp (PNat.val n₁) (PNat.val n₂)) _ y in
           let q : ¬ (PNat.val n₁ < PNat.val n₂) × ¬ (PNat.val n₂ < PNat.val n₁) =
             (cmp_using-eq-eq {lt = ◌<ᵖ◌} (PNat.val n₁) (PNat.val n₂)).0 u in
           let r : n₁ ≡ n₂ = Subtype.ext (le_antisymm_iff.1 (not-lt.0 q.1, not-lt.0 q.0)) in
@@ -413,7 +413,7 @@ pub mod ONote where
 
   pub zero-lt-one : 𝟘 {α = ONote} < 𝟙
   unfolding repr
-  zero-lt-one = lt_def.1 (rw (repr-one, Nat.cast-one {R = Ordinal}) Root.zero-lt-one)
+  zero-lt-one = lt_def.1 (rw (repr-one, Nat.cast-one {R = Ordinal}) Rot.zero-lt-one)
 
 pub from ONote use
     preorder as ONote-preorder, well_founded_relation as ONote-well_founded_relation,
@@ -510,7 +510,7 @@ pub mod ONote where
     encodes = by_prf λ x _ _. x
 
     instance pub mere : {o : ONote} → Mere (Nf o)
-    mere = Root.mere λ x _ _. x
+    mere = Rot.mere λ x _ _. x
 
     pub mk : {o : ONote} (out' : El (∃ᵖ (NfBelowᵖ o))) → Nf o
     mk out' = record { out' = out' }
@@ -627,7 +627,7 @@ pub mod ONote where
     pub of_nat : (n : ℕ) → NfBelow (ONote.of_nat n) 𝟙
     unfolding ONote.of_nat repr
     of_nat ℕ.zero = NfBelow.zero
-    of_nat (suc n) = oadd Nf.zero NfBelow.zero Root.zero-lt-one
+    of_nat (suc n) = oadd Nf.zero NfBelow.zero Rot.zero-lt-one
 
   instance pub nf_of_nat : (n : ℕ) → Nf (of_nat n)
   nf_of_nat n = Nf.mk (in_ex 𝟙 (NfBelow.of_nat n))
@@ -685,7 +685,7 @@ pub mod ONote where
           → (c : Ordering) → Ordering.Compares c e₁ e₂
           → Ordering.Compares (cmp a₁ a₂) a₁ a₂
           → Ordering.Compares
-              (Ordering-then c (Ordering-then (Root.cmp (PNat.val n₁) (PNat.val n₂)) (cmp a₁ a₂)))
+              (Ordering-then c (Ordering-then (Rot.cmp (PNat.val n₁) (PNat.val n₂)) (cmp a₁ a₂)))
               (ONote.oadd e₁ n₁ a₁)
               (ONote.oadd e₂ n₂ a₂)
       k h₁ h₂ Ordering.lt ih _ = oadd-lt-oadd_1 h₁ ih
@@ -751,7 +751,7 @@ pub mod ONote where
   TopBelow b a = El (TopBelowᵖ b a)
 
   pub decidable_top_below-reflects_decide : (b : ONote)
-      → Bool.Reflects
+      → Bol.Reflects
           (decide (elim ONote.zero as (λ _. Ω) [
             | ONote.zero ↦ ⊤ᵖ
             | ONote.oadd a _ _ ↦ cmp a b ≡ᵖ Ordering.lt
@@ -761,7 +761,7 @@ pub mod ONote where
   decidable_top_below-reflects_decide b = True.decidable.reflects_decide'
 
   pub decidable_top_below-reflects_oadd : (b x : ONote) (x' : ℕ+) (x'' : ONote)
-      → Bool.Reflects
+      → Bol.Reflects
           (decide
             (repr-cases (λ _. Ω) (ONote.oadd x x' x'') (λ _. ⊤ᵖ) λ e _ _. cmp e b ≡ᵖ Ordering.lt))
           (TopBelowᵖ b (ONote.oadd x x' x''))
@@ -942,7 +942,7 @@ pub mod ONote where
       → Nf y
       → repr (x + y) ≡ repr x + repr y
   unfolding add add_aux repr Ordering.Comparesᵖ PNat.val ◌<ᵖ◌ ◌≤ᵖ◌
-  repr-add-f ONote.zero _ y _ h₂ = sym (Root.zero-add (repr y))
+  repr-add-f ONote.zero _ y _ h₂ = sym (Rot.zero-add (repr y))
   repr-add-f (ONote.oadd e n a) f y h₁ h₂ =
       go (a + y) (add_nf a y ⦃nfo₁ = Nf.snd h₁⦄ ⦃nfo₂ = h₂⦄)
       ∙ ap (ω₀ ^ repr e * ℕ↑ (PNat.val n) +◌) (out_eq (f.1.0 ⬝ y ⬝ enc (Nf.snd h₁) ⬝ enc h₂))
@@ -1393,7 +1393,7 @@ pub mod ONote where
     unfolding repr split'
     repr-split' {o = ONote.zero} h =
         let g : ω₀ * 𝟘 + ℕ↑ 0 ≡ 𝟘 {α = Ordinal {0}} =
-          ap (λ t. t + ℕ↑ {R = Ordinal {0}} 0) (mul-zero ω₀) ∙ Root.zero-add _ ∙ Nat.cast-zero in
+          ap (λ t. t + ℕ↑ {R = Ordinal {0}} 0) (mul-zero ω₀) ∙ Rot.zero-add _ ∙ Nat.cast-zero in
         subst (λ p. Nf p.0 × repr ONote.zero ≡ ω₀ * repr p.0 + ℕ↑ p.1) h (Nf.zero, sym g)
     repr-split' {o = ONote.oadd e n a} {o'} {m} ⦃nfo = ho⦄ h =
         let r0 : repr 𝟘 ≡ 𝟘 = refl in
@@ -1409,7 +1409,7 @@ pub mod ONote where
               ∙ one-mul _
               ∙ sym (
                   ap (λ t. t + ℕ↑ {R = Ordinal {0}} (PNat.val n)) (mul-zero ω₀)
-                  ∙ Root.zero-add _) in
+                  ∙ Rot.zero-add _) in
             let g : ω₀ ^ repr e * ℕ↑ (PNat.val n) + repr a ≡ ω₀ * repr 𝟘 + ℕ↑ (PNat.val n) =
               ap₂ (λ x y. ω₀ ^ repr x * ℕ↑ {R = Ordinal {0}} (PNat.val n) + repr y) e0 a0 ∙ g0 in
             subst (λ p. Nf p.0 × repr (ONote.oadd e n a) ≡ ω₀ * repr p.0 + ℕ↑ p.1) h' (Nf.zero, g))
@@ -1632,7 +1632,7 @@ pub mod ONote where
               ∙ ap (λ t. ω₀ ^ t * repr a)
                   (repr-add 𝟘 (a0 * of_nat k)
                     ∙ ap (◌+ repr (a0 * of_nat k)) z
-                    ∙ Root.zero-add (repr (a0 * of_nat k)))))
+                    ∙ Rot.zero-add (repr (a0 * of_nat k)))))
         ∙ mul-add (ω₀ ^ repr e) (ω₀ ^ repr (a0 * of_nat k) * repr a)
             (repr (opow_aux 𝟘 a0 a k (suc m))) in
       rw (h1, h2) (P ∙ sym Q)
@@ -1747,7 +1747,7 @@ pub mod ONote where
       so0 =
           ap (λ (x : Ordinal {0}). Order.succ x) Nat.cast-zero
           ∙ Order.succ-eq-add-one (𝟘 {α = Ordinal {0}})
-          ∙ Root.zero-add (𝟙 {α = Ordinal {0}})
+          ∙ Rot.zero-add (𝟙 {α = Ordinal {0}})
 
       ps : (j : ℕ)
           → (ω₀ {0} ^ repr a0) ^ Order.succ (ℕ↑ {R = Ordinal {0}} j)
@@ -2080,7 +2080,7 @@ pub mod ONote where
       r₁ e = (Nf.repr-split e).1
 
       r₁' : {m : ℕ} → split o₁ ≡ (ONote.zero, m) → repr o₁ ≡ ℕ↑ m
-      r₁' {m} e = r₁ e ∙ ap (λ t. t + ℕ↑ m) rz ∙ Root.zero-add _
+      r₁' {m} e = r₁ e ∙ ap (λ t. t + ℕ↑ m) rz ∙ Rot.zero-add _
 
       r₂ : {b : ONote} {k : ℕ} → split' o₂ ≡ (b, k) → repr o₂ ≡ ω₀ {0} * repr b + ℕ↑ k
       r₂ e = (Nf.repr-split' e).1
@@ -2503,7 +2503,7 @@ pub mod ONote where
             (in_eq (
               R1 a
               ∙ W0 (out_eq iha)
-              ∙ sym (Root.zero-add _)
+              ∙ sym (Rot.zero-add _)
               ∙ sym (Order.succ-eq-add-one (repr ONote.zero))))
             (in_all λ _. prf Nf.zero)
       go_b (suc n) (Sum.inl none) iha =
@@ -2716,7 +2716,7 @@ pub mod NoNote where
   unfolding NoNote
   nf o = dec o.1
 
-  -- Construct a `NoNote` from an ordinal notation and a proof of its normality
+  -- Construct a `NoNote` from an ordinal notation and a prof of its normality
   unfoldable pub mk : (o : ONote) ⦃h : ONote.Nf o⦄ → NoNote
   unfolding NoNote
   mk o ⦃h⦄ = (o, enc h)

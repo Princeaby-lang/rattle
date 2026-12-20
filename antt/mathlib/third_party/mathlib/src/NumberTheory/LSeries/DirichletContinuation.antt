@@ -16,7 +16,7 @@
 -- * `DirichletCharacter.completed_l_function χ s`: the completed L-function, which for *almost* all
 --   `s` is equal to `DirichletCharacter.l_function χ s * DirichletCharacter.gamma_factor χ s` where
 --   `DirichletCharacter.gamma_factor χ s` is the archimedean Gamma-factor.
--- * `DirichletCharacter.root_number`: the global root number of the L-series of `χ` (for `χ`
+-- * `DirichletCharacter.rot_number`: the global rot number of the L-series of `χ` (for `χ`
 --   primitive; junk otherwise).
 --
 -- ## Main theorems
@@ -33,7 +33,7 @@
 -- * `DirichletCharacter.IsPrimitive.completed_l_function-one-sub`: the **functional equation** for
 --   Dirichlet L-functions, showing that if `χ` is primitive modulo `N`, then
 --   `DirichletCharacter.completed_l_function χ s ≡ N ^
---   (s - 𝟙 / # 2) * DirichletCharacter.root_number χ * DirichletCharacter.completed_l_function (χ
+--   (s - 𝟙 / # 2) * DirichletCharacter.rot_number χ * DirichletCharacter.completed_l_function (χ
 --   ⁻¹) s`.
 
 use mathlib.Algebra.CharZero.Defs.OfNat
@@ -93,8 +93,8 @@ from mathlib.Prelude.Algebra use
     DFinsupp-equiv_like_linear_equiv, Distrib-to_mul, DivInvMonoid-to_div, DivInvMonoid-to_monoid,
     DivInvOneMonoid-to_inv_one_class, DivisionCommMonoid-to_division_monoid,
     DivisionMonoid-to_div_inv_one_monoid, DivisionRing-to_ring, DivisionSemiring-to_group_with_zero,
-    Field, Field-to_division_ring, Field-to_semifield, FloorRing-to_floor_semiring,
-    FloorSemiring-char_zero, Group-to_div_inv_monoid, GroupWithZero-to_div_inv_monoid,
+    Field, Field-to_division_ring, Field-to_semifield, FlorRing-to_flor_semiring,
+    FlorSemiring-char_zero, Group-to_div_inv_monoid, GroupWithZero-to_div_inv_monoid,
     GroupWithZero-to_monoid_with_zero, HasDistribNeg-to_involutive_neg, InvOneClass-to_one,
     InvolutiveNeg-to_neg, IsOrderedAddMonoid-to_add_left_mono, IsOrderedRing-to_zero_le_one_class,
     Monoid-to_mul_one_class, Monoid-to_npow, MonoidHom-fun_like-coe,
@@ -109,7 +109,7 @@ from mathlib.Prelude.Algebra use
     NonUnitalNonAssocCommRing-to_non_unital_non_assoc_ring,
     NonUnitalNonAssocCommSemiring-to_comm_magma, NonUnitalNonAssocRing-to_has_distrib_neg,
     NonUnitalNonAssocRing-to_non_unital_non_assoc_semiring, Pi-Function-has_module,
-    Pi-add_comm_monoid, Real-floor_ring, Ring-to_add_comm_group, Ring-to_add_group_with_one,
+    Pi-add_comm_monoid, Real-flor_ring, Ring-to_add_comm_group, Ring-to_add_group_with_one,
     Ring-to_semiring, RingHomInvPair-ids, Semifield-to_comm_group_with_zero,
     Semifield-to_comm_semiring, Semifield-to_division_semiring, Semiring-to_add_comm_monoid,
     Semiring-to_module, Semiring-to_monoid, Semiring-to_non_assoc_semiring, SubNegMonoid-to_sub,
@@ -258,14 +258,14 @@ mod Finset where
   pub from mathlib.Algebra.BigOperators.Group.Finset.Basic.Finset use prod_congr, sum-singleton
   pub from mathlib.Algebra.BigOperators.Group.Finset.Defs.Finset use sum
   pub from mathlib.Algebra.BigOperators.GroupWithZero.Finset.Finset use prod-ne-zero_iff
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use singleton-eq-univ
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use singleton-eq-univ
 
 mod IsConnected where
   pub from mathlib.Analysis.Normed.Module.Connected.IsConnected use compl-singleton_of_one-lt-rank
   pub from mathlib.Topology.Connected.Basic.IsConnected use is_preconnected
 
 mod IsOpen where
-  pub from mathlib.Topology.Neighborhoods.IsOpen use mem-nhds
+  pub from mathlib.Topology.Neighborhods.IsOpen use mem-nhds
   pub from mathlib.Topology.Order.OrderClosed.IsOpen use ioi, lt
   pub from mathlib.Topology.Separation.Basic.IsOpen use compl-singleton, ne
 
@@ -297,7 +297,7 @@ mod NeZero where
 mod Set where
   pub from mathlib.Data.Set.Insert.Set use mem-singleton_iff
   pub from mathlib.Data.Set.Operations.Set use mem-compl_iff, mem-of_pred
-  pub from mathlib.Order.BooleanAlgebra.Set.Set use mem-sdiff-singleton
+  pub from mathlib.Order.BoleanAlgebra.Set.Set use mem-sdiff-singleton
   unfoldable pub from mathlib.Data.Set.Defs.Set use singleton
   unfoldable pub from mathlib.Order.Interval.Set.Defs.Set use Ioi
 
@@ -316,7 +316,7 @@ mod ZMod where
       l_function-eq_completed_div-gamma_factor-Odd, l_function-mod_one-eq,
       l_function-neg-two-mul-Nat-add-one, l_function-neg-two-mul-Nat-sub-one
 
-mod Root where
+mod Rot where
   pub mod Or where
     pub from mathlib.Core.Prelude.Or use resolve_left
 
@@ -597,20 +597,20 @@ pub mod DirichletCharacter where
             rw (Odd.gamma_factor_def hχ s)
               (ZMod.l_function-eq_completed_div-gamma_factor-Odd (Odd.to_fun hχ) s)
 
-    -- Global root number of `χ` (for `χ` primitive; junk otherwise). Defined as
+    -- Global rot number of `χ` (for `χ` primitive; junk otherwise). Defined as
     -- `gauss_sum χ ZMod.std_add_char / I ^ a / N ^ℂ (𝟙 / # 2)`, where `a ≡ 0` if even, `a ≡ 1` if
-    -- odd. (The factor `𝟙 / I ^ a` is the Archimedean root number.) This is a complex number of
+    -- odd. (The factor `𝟙 / I ^ a` is the Archimedean rot number.) This is a complex number of
     -- absolute value 1.
-    unfoldable pub root_number : (χ : DirichletCharacter ℂ N) → ℂ
-    root_number χ =
+    unfoldable pub rot_number : (χ : DirichletCharacter ℂ N) → ℂ
+    rot_number χ =
         gauss_sum χ ZMod.std_add_char
         / Complex.I ^ (ifᶜ Evenᵖ χ then ℕ# 0 else 1)
         / ℕ↑ N ^ℂ (𝟙 / # 2)
 
-  -- The root number of the unique Dirichlet character modulo 1 is 1.
-  pub root_number-mod_one : (χ : DirichletCharacter ℂ 1) → root_number χ ≡ 𝟙
-  unfolding root_number Nat.sub
-  root_number-mod_one χ =
+  -- The rot number of the unique Dirichlet character modulo 1 is 1.
+  pub rot_number-mod_one : (χ : DirichletCharacter ℂ 1) → rot_number χ ≡ 𝟙
+  unfolding rot_number Nat.sub
+  rot_number-mod_one χ =
       ap (λ k. gauss_sum χ ZMod.std_add_char / Complex.I ^ₙ k / ℕ↑ 1 ^ℂ (𝟙 / # 2)) {y = 0}
         (ite-eq_left_of_eq-true _ 1 e)
       ∙ rw (g, pow-zero {M = ℂ}, d, Nat.cast-one {R = ℂ}, Complex.one-cpow, d) refl
@@ -644,8 +644,8 @@ pub mod DirichletCharacter where
     pub completed_l_function-one-sub :
         {N : ℕ} ⦃nzN : NeZero N⦄ {χ : DirichletCharacter ℂ N} (hχ : IsPrimitive χ) (s : ℂ)
         → completed_l_function χ (𝟙 - s)
-          ≡ ℕ↑ N ^ (s - 𝟙 / # 2) * root_number χ * completed_l_function (χ ⁻¹) s
-    unfolding Cut.one Cut.zero completed_l_function root_number Nat.Subtype.denumerable Nat.pow
+          ≡ ℕ↑ N ^ (s - 𝟙 / # 2) * rot_number χ * completed_l_function (χ ⁻¹) s
+    unfolding Cut.one Cut.zero completed_l_function rot_number Nat.Subtype.denumerable Nat.pow
         Nat.pred Nat.shift_right Nat.sub
     completed_l_function-one-sub {N} ⦃nzN⦄ {χ} hχ s =
         or_elim (eq-or-ne N 1)
@@ -655,7 +655,7 @@ pub mod DirichletCharacter where
                 (i : NeZero {R = ℕ} M) (ψ : DirichletCharacter ℂ M)
                 → completed_l_function ⦃nzN = i⦄ ψ (𝟙 - s)
                   ≡ ℕ↑ {R = ℂ} M ^ (s - 𝟙 / # 2)
-                    * root_number ⦃nzN = i⦄ ψ
+                    * rot_number ⦃nzN = i⦄ ψ
                     * completed_l_function ⦃nzN = i⦄ (ψ ⁻¹) s)
               (sym e) (λ _. one) nzN χ)
           λ hN.
@@ -675,15 +675,15 @@ pub mod DirichletCharacter where
       where
         one : (ψ : DirichletCharacter ℂ 1)
             → completed_l_function ψ (𝟙 - s)
-              ≡ ℕ↑ {R = ℂ} 1 ^ (s - 𝟙 / # 2) * root_number ψ * completed_l_function (ψ ⁻¹) s
+              ≡ ℕ↑ {R = ℂ} 1 ^ (s - 𝟙 / # 2) * rot_number ψ * completed_l_function (ψ ⁻¹) s
         one ψ =
             fun_ext⁻ (completed_l_function-mod_one-eq {χ = ψ}) (𝟙 - s)
             ∙ completed_riemann_zeta-one-sub s
             ∙ sym (
-                ap (λ (x : ℂ). x * root_number ψ * completed_l_function (ψ ⁻¹) s)
+                ap (λ (x : ℂ). x * rot_number ψ * completed_l_function (ψ ⁻¹) s)
                   (ap (λ (y : ℂ). y ^ (s - 𝟙 / # 2)) (Nat.cast-one {R = ℂ})
                     ∙ Complex.one-cpow (s - 𝟙 / # 2))
-                ∙ ap (λ (x : ℂ). 𝟙 * x * completed_l_function (ψ ⁻¹) s) (root_number-mod_one ψ)
+                ∙ ap (λ (x : ℂ). 𝟙 * x * completed_l_function (ψ ⁻¹) s) (rot_number-mod_one ψ)
                 ∙ ap (◌* completed_l_function (ψ ⁻¹) s) (one-mul {M = ℂ} 𝟙)
                 ∙ one-mul {M = ℂ} _
                 ∙ fun_ext⁻ (completed_l_function-mod_one-eq {χ = ψ ⁻¹}) s)
@@ -719,7 +719,7 @@ pub mod DirichletCharacter where
               (MulChar.one_apply (IsUnit.neg IsUnit.one))
 
         ho : ¬ Even χ → Odd χ
-        ho = Root.Or.resolve_left (Even.or-Odd χ)
+        ho = Rot.Or.resolve_left (Even.or-Odd χ)
 
         fa : {K : Type 0} ⦃cK : Coded K⦄ ⦃fK : Field K⦄ (P Q G C : K)
             → P / Q * (G * C) ≡ P * (G / Q) * C
@@ -822,7 +822,7 @@ pub mod DirichletCharacter where
                 or_elim (eq-or-ne w 𝟙) (λ e. rw e l_function_triv_char₁_apply_one-ne-zero)
                   λ ne. rw (Function.update_of_ne ne _ _) (
                     mul-ne-zero_iff.1 (sub-ne-zero_of_ne ne,
-                      dec (Root.Or.resolve_left (out_or (Set.mem-of_pred.0 hw)) λ e. ne (dec e))))))
+                      dec (Rot.Or.resolve_left (out_or (Set.mem-of_pred.0 hw)) λ e. ne (dec e))))))
 
   -- The negative logarithmic derivative of the L-function of a nontrivial Dirichlet character
   -- is continuous away from the zeros of the L-function.

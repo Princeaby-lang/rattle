@@ -31,11 +31,11 @@ from Rattle.vector.specs.Lemmas.RowLines.Working use Valued, needed, step_after,
 from Rattle.vector.specs.Lemmas.Source.Viewing use Row-as
 from Rattle.vector.specs.Sums use
     Beside, Chose, CountedBy, FitsLanes, FoldsIn, Moved, Picked as vector-specs-Sums-Picked, Picks,
-    SumsAt, SumsOk, Then, Took, TookIf, TookPick, Writes, count_for, fold_in, len_for, no_reg,
+    SumsAt, SumsOk, Then, Tok, TokIf, TokPick, Writes, count_for, fold_in, len_for, no_reg,
     nsums_of, row_of, sum_at, tip_in, tip_of, where_of, whole_of
 from Rattle.vector.specs.Turns.Bounds use Most, Small
 from Rattle.vector.specs.Turns.Moment use
-    Keeps, Knows, Moment, Pure, Scene, Set, Stays, loop, scene_of, turns, value_of, way_of
+    Keeps, Knows, Moment, Pure, Scene, Set, Stays, lop, scene_of, turns, value_of, way_of
 from Rattle.vector.specs.View use Alike, len_of, row_at, written_by
 from Rattle.vector.types use
     body-Body as Body, groups-Group as Row, roles-Fold as Fold, sums-Held as Words
@@ -49,14 +49,14 @@ from Rattle.vector_theory.specs.Picks use
 from Rattle.vector_theory.specs.Sums use Gathers, Owes, gather, held, neutral
 from Rattle.vector_theory.specs.Turns use gives
 from Rattle.vector_theory.specs.Way use turn_of
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, w64
 from RattleLemmas.Words use truncate
 from native.Bits use two-pow-pos
 from native.List use get_or-set_same, length, set as set'
 from native.Nat use mod-eq_of_lt
-from std.Bool use Bool, beq, cond, false, not, true
+from std.Bol use Bol, beq, cond, false, not, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option
@@ -189,22 +189,22 @@ mod _ (f : ℕ → ℕ → ℕ) (k : ℕ) (ρ ρ' : Regs) (g r : Row) (same : r.
       ∙ ap₂ (λ a b. low (f a b)) (own_at ρ g 0 i l ∙ ap (λ z. lane w z i) (first_word ρ g)) second
       ∙ mod-eq_of_lt (closed _ _ (lane-lt w _ i) (lane-lt w _ i))
 
-pub pick_small : (o : Cond) (first : Bool) (w : Width) (a b : ℕ)
+pub pick_small : (o : Cond) (first : Bol) (w : Width) (a b : ℕ)
     → a < 2 ^ bits (width w)
     → b < 2 ^ bits (width w)
     → pick_of o first w a b < 2 ^ bits (width w)
 pick_small o true w a b x y = either (mid-specs-Ops-compare o (width w) a b)
   where
-    either : (t : Bool) → cond t a b < 2 ^ bits (width w)
+    either : (t : Bol) → cond t a b < 2 ^ bits (width w)
     either true = x
     either false = y
 pick_small o false w a b x y = either (mid-specs-Ops-compare o (width w) a b)
   where
-    either : (t : Bool) → cond t b a < 2 ^ bits (width w)
+    either : (t : Bol) → cond t b a < 2 ^ bits (width w)
     either true = y
     either false = x
 
-pub Picks-told : (x : Fold) (o o' : Cond) (f f' : Bool)
+pub Picks-told : (x : Fold) (o o' : Cond) (f f' : Bol)
     → x ≡ Fold.Picks o f
     → x ≡ Fold.Picks o' f'
     → x ≡ Fold.Picks o f'
@@ -222,7 +222,7 @@ Picks-told x o o' f f' p q =
 
 -- a mask for the test, or for its opposite
 pub masks_alike :
-    (h g t : Bool) → cond (beq h g) (cond g t (not t)) (not (cond g t (not t))) ≡ cond h t (not t)
+    (h g t : Bol) → cond (beq h g) (cond g t (not t)) (not (cond g t (not t))) ≡ cond h t (not t)
 masks_alike true true t = refl
 masks_alike false true t = refl
 masks_alike false false true = refl
@@ -231,14 +231,14 @@ masks_alike true false true = refl
 masks_alike true false false = refl
 
 -- a choice between two small numbers that its test orders
-chooses : (o : Cond) (first : Bool) (w : Width) (ρ : Regs) (x y : Operand)
+choses : (o : Cond) (first : Bol) (w : Width) (ρ : Regs) (x y : Operand)
     → Semi (pick_of o first w) w
     → operand ρ x < 2 ^ bits (width w)
     → operand ρ y < 2 ^ bits (width w)
     → cond (test ρ (Test.Int o w (cond first x y) (cond first y x))) (operand ρ x) (operand ρ y)
       ≡ pick_of o first w (operand ρ x) (operand ρ y)
-chooses o true w ρ x y semi a b = rw (mod-eq_of_lt a, mod-eq_of_lt b) refl
-chooses o false w ρ x y semi a b = rw (mod-eq_of_lt a, mod-eq_of_lt b) (semi.comm _ _ b a)
+choses o true w ρ x y semi a b = rw (mod-eq_of_lt a, mod-eq_of_lt b) refl
+choses o false w ρ x y semi a b = rw (mod-eq_of_lt a, mod-eq_of_lt b) (semi.comm _ _ b a)
 
 mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : Operand)
     (inside : row < len_of σ.f σ.t) (is : row_at σ.f σ.t row ≡ Inst.Select t d x y) where
@@ -258,7 +258,7 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
       ⊎ (Alike σ.f σ.t (Operand.Reg tip) b × (part ≡ a))
 
   pub counted_pick :
-      (o : Cond) (first : Bool) (c : Size) (p : ℕ) (g₀ g g' : Row) (part : Operand)
+      (o : Cond) (first : Bol) (c : Size) (p : ℕ) (g₀ g g' : Row) (part : Operand)
       (ρin ρ ρ' : Regs)
       → is_order o ≡ true
       → g.w ≡ g₀.w
@@ -268,7 +268,7 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
       → Picks σ μ o first g g' part ρ ρ'
       → CountedBy σ μ (Fold.Picks o first) c tip.id p g₀ g ρin ρ
       → CountedBy σ μ (Fold.Picks o first) c d.id p g₀ g' ρin ρ'
-  counted_pick o first c p g₀ g g' part ρin ρ ρ' order same₀ same side asks took old =
+  counted_pick o first c p g₀ g g' part ρin ρ ρ' order same₀ same side asks tok old =
       let w = g.w in
       let f = pick_of o first w in
       let semi = Semi-picks o first w order in
@@ -286,15 +286,15 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
                 let a = Alike-at σ μ (Operand.Reg tip) x h.0 j l in
                 let b = ap (operand F) h.1 in
                 value
-                ∙ chooses o first w F x y semi (rw (← a) small) (rw (← b) (took.0 j l))
+                ∙ choses o first w F x y semi (rw (← a) small) (rw (← b) (tok.0 j l))
                 ∙ sym (ap₂ f a b)
             | inr h ↦
                 let a = Alike-at σ μ (Operand.Reg tip) y h.0 j l in
                 let b = ap (operand F) h.1 in
                 value
-                ∙ chooses o first w F x y semi (rw (← b) (took.0 j l)) (rw (← a) small)
+                ∙ choses o first w F x y semi (rw (← b) (tok.0 j l)) (rw (← a) small)
                 ∙ sym (ap₂ f b a)
-                ∙ semi.comm _ _ (took.0 j l) small
+                ∙ semi.comm _ _ (tok.0 j l) small
           ] in
       let was = fold_in f ρin g₀ n in
       let fits = λ (X : ℕ) (l : X < 2 ^ bits (width w)).
@@ -306,10 +306,10 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
       let next : vector-specs-Sums-Picked σ μ f w d.id p (fold_in f ρ' g' n) was = elim old [
         | inl h ↦
             Picked-first f w semi σ μ tip.id d.id p (fold_in f ρ g n) (fold_in f ρ' g' n) was v
-              took.0 took.1 step h.0 h.1
+              tok.0 tok.1 step h.0 h.1
         | inr h ↦
             Picked-next f w semi σ μ tip.id d.id p (fold_in f ρ g n) (fold_in f ρ' g' n) was v
-              took.0 took.1 step fits h
+              tok.0 tok.1 step fits h
       ] in
       inr (
         subst
@@ -320,7 +320,7 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
           (sym same) next)
 
   -- the side that is not `other` holds the sum
-  sides : (other : Operand) (holds : Bool)
+  sides : (other : Operand) (holds : Bol)
       → Side x y other
       → (Passes holds → other ≡ x) × (other ≡ x → Passes holds)
       → (cond holds x y ≡ other) × Alike σ.f σ.t (Operand.Reg tip) (cond holds y x)
@@ -332,7 +332,7 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
 
   pub counted_if :
       (op : BinOp) (s c : Size) (p added : ℕ) (g₀ g g' : Row) (a : Reg)
-      (other lhs rhs part : Operand) (holds : Bool) (ρin ρ ρ' : Regs)
+      (other lhs rhs part : Operand) (holds : Bol) (ρin ρ ρ' : Regs)
       → Gathers op × (neutral op ≡ 0)
       → Side x y other
       → (Passes holds → other ≡ x) × (other ≡ x → Passes holds)
@@ -340,17 +340,17 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
       → row_at σ.f σ.t added ≡ Inst.Bin op s a lhs rhs
       → Alike σ.f σ.t (Operand.Reg a) other
       → Side lhs rhs part
-      → Took op c (turns σ) ρ ρ' g g' (where_of σ μ t holds part)
+      → Tok op c (turns σ) ρ ρ' g g' (where_of σ μ t holds part)
       → CountedBy σ μ (Fold.By op s) c tip.id p g₀ g ρin ρ
       → CountedBy σ μ (Fold.By op s) c d.id p g₀ g' ρin ρ'
   counted_if op s c p added g₀ g g' a other lhs rhs part holds ρin ρ ρ' (gathers, unit) side same
-        within bins alike beside took old =
+        within bins alike beside tok old =
       (λ again.
           Gathered-next σ μ op again s c tip.id d.id p (held op ρ (group_of g) (words_by op))
             (held op ρ' (group_of g') (words_by op)) (held op ρin (group_of g₀) (words_by op)) y'
             (λ j l.
               owes j l holds (test (μ.F (suc j)) t) (sides other holds side same) (Select-row j l))
-            (took.0 again) (old.0 again),
+            (tok.0 again) (old.0 again),
         λ and. absurd (Gathers-not-and op gathers and))
     where
       y' : ℕ → ℕ
@@ -358,12 +358,12 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
           cond (cond holds (test (μ.F (suc j)) t) (not (test (μ.F (suc j)) t)))
             (operand (μ.F (suc j)) part) 0
 
-      took_it : (j : ℕ)
+      tok_it : (j : ℕ)
           → j < turns σ
           → (z : Operand) → z ≡ other
           → μ.F (suc j) d.id ≡ operand (μ.F (suc j)) z
           → Owes op (size s) (μ.F (suc j) d.id) (μ.F (suc j) tip.id) (operand (μ.F (suc j)) part)
-      took_it j l z e v =
+      tok_it j l z e v =
           rw (v ∙ ap (operand (μ.F (suc j))) e ∙ sym (Alike-at σ μ (Operand.Reg a) other alike j l))
             (row-Owes σ μ added op gathers s a tip lhs rhs part within bins beside j l)
 
@@ -378,17 +378,17 @@ mod _ (σ : Scene) (μ : Moment σ) (row : ℕ) (t : Test) (d tip : Reg) (x y : 
 
       owes : (j : ℕ)
           → j < turns σ
-          → (h u : Bool) → (cond h x y ≡ other) × Alike σ.f σ.t (Operand.Reg tip) (cond h y x)
+          → (h u : Bol) → (cond h x y ≡ other) × Alike σ.f σ.t (Operand.Reg tip) (cond h y x)
           → μ.F (suc j) d.id ≡ cond u (operand (μ.F (suc j)) x) (operand (μ.F (suc j)) y)
           → Owes op
               (size s)
               (μ.F (suc j) d.id)
               (μ.F (suc j) tip.id)
               (cond (cond h u (not u)) (operand (μ.F (suc j)) part) 0)
-      owes j l true true q v = took_it j l x q.0 v
+      owes j l true true q v = tok_it j l x q.0 v
       owes j l true false q v = left_it j l y q.1 v
       owes j l false true q v = left_it j l x q.1 v
-      owes j l false false q v = took_it j l y q.0 v
+      owes j l false false q v = tok_it j l y q.0 v
 
 -- ---- the body's steps
 after_test_lem : (P : Operand → Type 0) (t : Test) (xs : List Operand)
@@ -398,7 +398,7 @@ after_test_lem P (Test.Int c w a b) xs h = ((h.0, (h.1.0, tt)), h.1.1)
 after_test_lem P (Test.Float c f a b) xs h = ((h.0, (h.1.0, tt)), h.1.1)
 
 each_turn : (σ : Scene) (μ : Moment σ) (a : Operand) (n : ℕ)
-    → Most (loop σ) (Small σ.p.bounds) a n
+    → Most (lop σ) (Small σ.p.bounds) a n
     → (j : ℕ) → j < turns σ
     → truncate w64 (operand (μ.F (suc j)) a) ≤ n
 each_turn σ μ a n most j l =
@@ -421,7 +421,7 @@ word_counts Width.W16 k q l = omega
 word_counts Width.W32 k q l = omega
 word_counts Width.W64 k q l = omega
 
-pub Picks-held : (b : Body) (h : Words) (nth : ℕ) (o : Cond) (first : Bool)
+pub Picks-held : (b : Body) (h : Words) (nth : ℕ) (o : Cond) (first : Bol)
     → SumsOk b h
     → nth < nsums_of b
     → (sum_at (scene_of b) nth).fold ≡ Fold.Picks o first
@@ -435,12 +435,12 @@ Picks-held b h nth o first ok l is =
     (words.0,
       λ whole q m. words.3 whole q (subst (λ n. q < n) (sym count) (word_counts g.w b.e.turns q m)))
 
-where_small : (t : Bool) (x most : ℕ) → truncate w64 x ≤ most → truncate w64 (cond t x 0) ≤ most
+where_small : (t : Bol) (x most : ℕ) → truncate w64 x ≤ most → truncate w64 (cond t x 0) ≤ most
 where_small true x most l = l
 where_small false x most l = omega
 
-pub guarded_Took :
-    (b b₁ b₂ b₃ : Body) (h : Words) (nth added most : ℕ) (t : Test) (holds : Bool) (op : BinOp)
+pub guarded_Tok :
+    (b b₁ b₂ b₃ : Body) (h : Words) (nth added most : ℕ) (t : Test) (holds : Bol) (op : BinOp)
     (s : Size) (d : Reg) (lhs rhs part : Operand) (kept : Row)
     → Set b
     → SumsOk b h
@@ -456,13 +456,13 @@ pub guarded_Took :
       All (Stays σ μ ρ) (of_test t [])
       → Stays σ μ ρ part
       → Carries (turns σ) ρ' (group_of kept) (where_of σ μ t holds part))
-    → Most (loop (scene_of b₂)) (Small b₂.p.now.bounds) part most
+    → Most (lop (scene_of b₂)) (Small b₂.p.now.bounds) part most
     → Wrote b₂.e b₃.e (λ φ ρ ρ'. (f : ℕ → ℕ)
         → Carries b₂.e.turns ρ (group_of kept) f
         → AtMost b₂.e.turns f most
-        → Took op (whole_of h nth) b₂.e.turns ρ ρ' (row_of b₂.sums nth) (row_of b₃.sums nth) f)
-    → TookIf b b₃ h nth t added holds
-guarded_Took b b₁ b₂ b₃ h nth added most t holds op s d lhs rhs part kept set ok l inside row fold
+        → Tok op (whole_of h nth) b₂.e.turns ρ ρ' (row_of b₂.sums nth) (row_of b₃.sums nth) f)
+    → TokIf b b₃ h nth t added holds
+guarded_Tok b b₁ b₂ b₃ h nth added most t holds op s d lhs rhs part kept set ok l inside row fold
       gathers keeps a beside x bound y =
     let first =
       Pure-then b b₁ b₂ _ _
@@ -493,17 +493,17 @@ guarded_Took b b₁ b₂ b₃ h nth added most t holds op s d lhs rhs part kept 
       ] in
       let small = bounded σ μ part most (rw here bound) in
       let f = where_of σ μ t holds part in
-      let took =
+      let tok =
         subst
           (λ n.
             Carries n ρ₁ (group_of kept) f
             → AtMost n f most
-            → Took op (whole_of h nth) n ρ₁ ρ₂ (row_of b₂.sums nth) (row_of b₃.sums nth) f)
+            → Tok op (whole_of h nth) n ρ₁ ρ₂ (row_of b₂.sums nth) (row_of b₃.sums nth) f)
           count (q f) (got.1 stays stay) λ j m. where_small _ _ most (small j m) in
       let moved =
         subst
-          (λ gs. Took op (whole_of h nth) (turns σ) ρ₁ ρ₂ (row_of gs nth) (row_of b₃.sums nth) f)
-          first.0.5 took in
+          (λ gs. Tok op (whole_of h nth) (turns σ) ρ₁ ρ₂ (row_of gs nth) (row_of b₃.sums nth) f)
+          first.0.5 tok in
       let words =
         subst (λ z. Within b.e (first_of g (count_for z b.e.turns (row_of h.lanes nth).w))) fold
           (ok.words nth l) in
@@ -516,9 +516,9 @@ guarded_Took b b₁ b₂ b₃ h nth added most t holds op s d lhs rhs part kept 
         got.0, (λ again. rw still at (moved.0 again),
         λ and. absurd (Gathers-not-and op gathers.0 and)))
 
-pub picked_took :
+pub picked_tok :
     (b b₂ b₃ b₄ : Body) (h : Words) (nth : ℕ) (t : Test) (x y part : Operand) (o : Cond)
-    (first : Bool) (a r : Row)
+    (first : Bol) (a r : Row)
     → Set b
     → SumsOk b h
     → nth < nsums_of b
@@ -542,8 +542,8 @@ pub picked_took :
             (truncate (width (row_of b.sums nth).w) (f j))
             (truncate (width (row_of b.sums nth).w) (g j)))
     → Later b₃.e b₄.e r
-    → Moved b (with_sum b₄ b₄.e nth r) h nth × TookPick b (with_sum b₄ b₄.e nth r) h nth t x y part
-picked_took b b₂ b₃ b₄ h nth t x y part o first a r set ok l fold keeps added asked u same owned k₄
+    → Moved b (with_sum b₄ b₄.e nth r) h nth × TokPick b (with_sum b₄ b₄.e nth r) h nth t x y part
+picked_tok b b₂ b₃ b₄ h nth t x y part o first a r set ok l fold keeps added asked u same owned k₄
       z fresh =
     let g = row_of b.sums nth in
     let w = g.w in
@@ -602,11 +602,11 @@ picked_took b b₂ b₃ b₄ h nth t x y part o first a r set ok l fold keeps ad
         let order : is_order o ≡ true =
           subst (λ q. FoldsIn q (whole_of h nth) (row_of h.lanes nth).w) fold
             (ok.fits f₀.1 nth l) in
-        let room = two-pow-pos (bits (width w)) in
+        let rom = two-pow-pos (bits (width w)) in
         let small : (j : ℕ) → j < turns σ → operand (μ.F (suc j)) part < 2 ^ bits (width w) = λ j m.
           let top =
             each_turn σ μ part n
-              (subst (λ (q : Scene). Most (loop q) (Small q.p.bounds) part n) (sym is) most) j m in
+              (subst (λ (q : Scene). Most (lop q) (Small q.p.bounds) part n) (sym is) most) j m in
           let word : operand (μ.F (suc j)) part < 2 ^ 64 = rw is_v (μ.words (suc j) v.id m) in
           omega in
         let inside = turn_inside (way_of σ.trip) (turns σ) in
@@ -659,7 +659,7 @@ mod _ (b b₁ b₂ : Body) (h : Words) (row nth : ℕ) (t : Test) (x y other : O
         (subst (λ (σ : Scene). nth < σ.p.roles.nsums) (sym (moved.scene ∙ keeps.1)) l)
       ∙ sym (ok.same nth l)
 
-  pub Chose-pick : TookPick b₁ b₂ h nth t x y other → Chose b b₂ h row nth t x y
+  pub Chose-pick : TokPick b₁ b₂ h nth t x y other → Chose b b₂ h row nth t x y
   Chose-pick z = after _ z λ on side μ ρ ρ' known p d is ρin old.
       let σ = scene_of b in
       let both = (after_test_lem (Stays σ μ ρ) t [ x, y ] (reads μ ρ d known is)).1 in
@@ -667,7 +667,7 @@ mod _ (b b₁ b₂ : Body) (h : Words) (row nth : ℕ) (t : Test) (x y other : O
         | inl u ↦ subst (Stays σ μ ρ) (sym u.1) both.1.0
         | inr u ↦ subst (Stays σ μ ρ) (sym u.1) both.0
       ] in
-      let (o, first, fold, asks, took) = p stay in
+      let (o, first, fold, asks, tok) = p stay in
       let order : is_order o ≡ true =
         subst (λ q. FoldsIn q (whole_of h nth) (row_of h.lanes nth).w) fold (ok.fits on nth l) in
       let C = λ (q : Fold) (n : ℕ) (g : Row) (r : Regs).
@@ -677,17 +677,17 @@ mod _ (b b₁ b₂ : Body) (h : Words) (row nth : ℕ) (t : Test) (x y other : O
           (sum_at σ nth).phi.id (row_of h.lanes nth) (row_of b.sums nth) (row_of b₂.sums nth) other
           ρin ρ ρ' order (ok.same nth l) same_w side (rw keeps.5 at asks)
           (subst (λ gs. Picks σ μ o first (row_of gs nth) (row_of b₂.sums nth) other ρ ρ') keeps.5
-            took)
+            tok)
           (subst (λ q. C q (tip_of b.tips nth) (row_of b.sums nth) ρ) fold old))
 
-  pub Chose-if : (added : ℕ) (holds : Bool)
+  pub Chose-if : (added : ℕ) (holds : Bol)
       → Writes b₁ added other
       → (Passes holds → other ≡ x) × (other ≡ x → Passes holds)
-      → TookIf b₁ b₂ h nth t added holds
+      → TokIf b₁ b₂ h nth t added holds
       → Chose b b₂ h row nth t x y
   Chose-if added holds writes same z = after _ z λ on side μ ρ ρ' known p d is ρin old.
       let σ = scene_of b in
-      let (op, s, e, lhs, rhs, part, fold, gathers, bins, next, took) =
+      let (op, s, e, lhs, rhs, part, fold, gathers, bins, next, tok) =
         p (after_test_lem (Stays σ μ ρ) t [ x, y ] (reads μ ρ d known is)).0 in
       let wrote =
         subst
@@ -712,7 +712,7 @@ mod _ (b b₁ b₂ : Body) (h : Words) (row nth : ℕ) (t : Test) (x y other : O
           (subst (S σ) keeps.4 (subst (λ q. S q b₁.tips) keeps.1 next))
           (subst
             (λ gs.
-              Took op (whole_of h nth) (turns σ) ρ ρ' (row_of gs nth) (row_of b₂.sums nth)
+              Tok op (whole_of h nth) (turns σ) ρ ρ' (row_of gs nth) (row_of b₂.sums nth)
                 (where_of σ μ t holds part))
-            keeps.5 took)
+            keeps.5 tok)
           (subst (λ q. C q (tip_of b.tips nth) (row_of b.sums nth) ρ) fold old))

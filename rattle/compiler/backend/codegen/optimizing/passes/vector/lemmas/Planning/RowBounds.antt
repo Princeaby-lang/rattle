@@ -24,11 +24,11 @@ from Rattle.vector.specs.Turns.Bounds use
     float_most
 from Rattle.vector.specs.Turns.Tied use Among
 from Rattle.vector.specs.View use
-    InTable, as_row, carried_of, len_of, list_from, loop_of, row_at, row_of, rows_of, writes_after,
+    InTable, as_row, carried_of, len_of, list_from, lop_of, row_at, row_of, rows_of, writes_after,
     written_by
 from Rattle.vector.types use bounds-Bounds as Bounds, turn-Turn as Turn
 from Rattle.vector_theory.specs.Turns use
-    Files, Loop, Orderly, Row, Unwritten, Upto, carries, gives, inst_of, loads
+    Files, Lop, Orderly, Row, Unwritten, Upto, carries, gives, inst_of, loads
 from Rattle.walk_rules.specs.Lemmas.Transfer.Sound use between, known, mask_of
 from Rattle.walk_rules.specs.Lemmas.Transfer.Unary use
     div_sound, rem_sound, signed_div_sound, signed_rem_sound
@@ -37,20 +37,20 @@ from Rattle.wide_run.specs.Run use AreBytes, Mem
 from RattleLanguage.Options use only_if as given, ◌>>=◌
 from RattleLemmas.Floats use convert, from_int, negated, other_format
 from RattleLemmas.Options use IfSome
-from RattleLemmas.Proofs.Bits.Counting use
+from RattleLemmas.Profs.Bits.Counting use
     count_leading_zeros-le, count_ones-le, count_trailing_zeros-le
-from RattleLemmas.Proofs.Lists.Edits use get_or-set_other
-from RattleLemmas.Proofs.Numbers use le-two-pow-sub-one_iff
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
-from RattleLemmas.Proofs.Words use swap_bytes-bytes-lt, truncate-lt
-from RattleLemmas.Widths use Width as W, bits, of_bool, w64, width_of
+from RattleLemmas.Profs.Lists.Edits use get_or-set_other
+from RattleLemmas.Profs.Numbers use le-two-pow-sub-one_iff
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Words use swap_bytes-bytes-lt, truncate-lt
+from RattleLemmas.Widths use Width as W, bits, of_bol, w64, width_of
 from RattleLemmas.Words use divide, sign_extend, truncate
 from native.Bits use two-pow-pos
-from native.Bool use leb, ltb
+from native.Bol use leb, ltb
 from native.Decide use dec_lt
 from native.List use get_elem?, get_or, get_or-set_same, length, length-set, set as put
 from native.Nat use div-le_self, mod-le, mod-lt
-from std.Bool use Bool, cond, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, cond, false, true, true≢false, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option as Maybe, Option as Maybe', none, none-ne-some, some, some-injective
@@ -155,7 +155,7 @@ pub row_gives : (b : Bounds) (f : Func) (t : Turn) (u : ℕ) (d : Reg) (i : Inst
     → output i ≡ some d.id
     → ((area : ℕ) (m₀ : Mem) (F : Files) (j : ℕ)
         → AreBytes m₀.at
-        → Upto (loop_of f t) area m₀ F (suc j) 0
+        → Upto (lop_of f t) area m₀ F (suc j) 0
         → Small b (F 0)
         → effect area (F (suc j)) m₀ i ≡ some (set d.id (F (suc j) d.id))
         → truncate w64 (F (suc j) d.id) ≤ r)
@@ -167,15 +167,15 @@ row_gives b f t u d i r l is out word = λ d' named area m₀ F j small up given
       word area m₀ F j small up given
         (up.turns j u (gives d i) omega (row_at_lem f t u l ∙ ap some is)))
 
-pub Always-max : (l : Loop) (r : Reg) → Always l r (2 ^ 64 - 1)
+pub Always-max : (l : Lop) (r : Reg) → Always l r (2 ^ 64 - 1)
 Always-max l r area m₀ F j up = omega
 
 pub Always-assumes : (f : Func) (t : Turn) (u : ℕ) (w : Width) (d src r : Reg) (most : ℕ)
     → u < len_of f t
     → row_at f t u ≡ Inst.AssumeFits w d src
     → src.id ≡ r.id
-    → Always (loop_of f t) r most
-    → Always (loop_of f t) r (min most (2 ^ bits (width w) - 1))
+    → Always (lop_of f t) r most
+    → Always (lop_of f t) r (min most (2 ^ bits (width w) - 1))
 unfolding effect
 Always-assumes f t u w d src r most l is same before area m₀ F j up =
     let ρ = F (suc j) in
@@ -193,7 +193,7 @@ Always-assumes f t u w d src r most l is same before area m₀ F j up =
 pub Move-row : (b : Bounds) (f : Func) (t : Turn) (u : ℕ) (d : Reg) (a : Operand) (x : ℕ)
     → u < len_of f t
     → row_of f t u ≡ gives d (Inst.Move d a)
-    → Most (loop_of f t) (Small b) a x
+    → Most (lop_of f t) (Small b) a x
     → RowMost b f t u x
 unfolding effect
 Move-row b f t u d a x l is most =
@@ -207,8 +207,8 @@ pub bin-row :
     (x y r : ℕ)
     → u < len_of f t
     → row_of f t u ≡ gives d (Inst.Bin op s d a c)
-    → Most (loop_of f t) (Small b) a x
-    → Most (loop_of f t) (Small b) c y
+    → Most (lop_of f t) (Small b) a x
+    → Most (lop_of f t) (Small b) c y
     → BinMost op s x y c r
     → RowMost b f t u r
 unfolding effect
@@ -249,15 +249,15 @@ unfolding un
 un_full s UnOp.Not a = omega
 un_full s UnOp.LeadingZeros a =
     let low = count_leading_zeros-le (bits (size s)) (truncate (size s) a) in
-    let room = bits_full s in omega
+    let rom = bits_full s in omega
 un_full s UnOp.TrailingZeros a =
     let low = count_trailing_zeros-le (bits (size s)) (truncate (size s) a) in
-    let room = bits_full s in omega
+    let rom = bits_full s in omega
 un_full s UnOp.CountOnes a =
     let low =
       count_ones-le (bits (size s)) (truncate (size s) a)
         (mod-lt a (two-pow-pos (bits (size s)))) in
-    let room = bits_full s in omega
+    let rom = bits_full s in omega
 un_full s UnOp.Reciprocal a = div-le_self _ _
 un_full s UnOp.SwapBytes a = let low = swap_bytes-bytes-lt (size s) (truncate (size s) a) in omega
 un_full s UnOp.Prefetch a =
@@ -355,17 +355,17 @@ sext_Tells w s d a area ρ m v says =
         mod-lt (sign_extend (width w) (size s) (truncate (width w) (ρ a.id)))
           (two-pow-pos (bits (size s)))))
 
-byte_small : (b : Bool) → of_bool b ≤ 1
+byte_small : (b : Bol) → of_bol b ≤ 1
 byte_small true = omega
 byte_small false = omega
 
 pub set_Tells : (c : Test) (d : Reg) → Tells (Inst.Set c d) d 1
 unfolding effect
 set_Tells c d area ρ m v says =
-    rw (sym (told d.id d.id (of_bool (test ρ c)) v says)) (byte_small (test ρ c))
+    rw (sym (told d.id d.id (of_bol (test ρ c)) v says)) (byte_small (test ρ c))
 
 -- a division by a number
-divided : (t : Bool) (p : ℕ × ℕ) (f : ℕ × ℕ → ℕ) (d v : ℕ)
+divided : (t : Bol) (p : ℕ × ℕ) (f : ℕ × ℕ → ℕ) (d v : ℕ)
     → ((given t p >>= λ r. some (f r)) >>= λ x. some (set d x)) ≡ some (set d v)
     → f p ≡ v
 divided true p f d v e = told d d (f p) v e
@@ -397,7 +397,7 @@ pub div_row :
     → row_of f t u ≡ gives d (Inst.Div DivOp.Div s d a (Operand.Imm n))
     → 0 < n
     → n ≤ 4294967295
-    → Most (loop_of f t) (Small b) a x
+    → Most (lop_of f t) (Small b) a x
     → RowMost b f t u (x / n)
 div_row b f t u s d a n x l is positive few most =
     row_gives b f t u d (Inst.Div DivOp.Div s d a (Operand.Imm n)) (x / n) l is refl
@@ -463,7 +463,7 @@ div_Tells op s d a b area ρ m v says =
 pub zext_row : (b : Bounds) (f : Func) (t : Turn) (u : ℕ) (w : Width) (d a : Reg) (x : ℕ)
     → u < len_of f t
     → row_of f t u ≡ gives d (Inst.Zext w d a)
-    → Most (loop_of f t) (Small b) (Operand.Reg a) x
+    → Most (lop_of f t) (Small b) (Operand.Reg a) x
     → RowMost b f t u (min x (2 ^ bits (width w) - 1))
 unfolding effect
 zext_row b f t u w d a x l is most =
@@ -483,7 +483,7 @@ zext_row b f t u w d a x l is most =
 pub fits_row : (b : Bounds) (f : Func) (t : Turn) (u : ℕ) (w : Width) (d a : Reg) (x : ℕ)
     → u < len_of f t
     → row_of f t u ≡ gives d (Inst.AssumeFits w d a)
-    → Most (loop_of f t) (Small b) (Operand.Reg a) x
+    → Most (lop_of f t) (Small b) (Operand.Reg a) x
     → RowMost b f t u (min x (2 ^ bits (width w) - 1))
 unfolding effect
 fits_row b f t u w d a x l is most =
@@ -580,14 +580,14 @@ abbrev reg_id : Maybe Reg → ℕ
 reg_id Maybe.none = 0
 reg_id (Maybe.some p) = p.id
 
-abbrev option_is_some : Maybe Reg → Bool
+abbrev option_is_some : Maybe Reg → Bol
 option_is_some Maybe.none = false
 option_is_some (Maybe.some p) = true
 
 taken_not-None : (p : Reg) → Maybe.some p ≡ Maybe.none → ⊥
 taken_not-None p e = true≢false (ap option_is_some e)
 
-moved_cond : (later : Bool) (d p : Reg)
+moved_cond : (later : Bol) (d p : Reg)
     → carried_of (cond later (carries d p) (gives d (Inst.Move d (Operand.Reg p)))) ≡ Maybe.none
     → cond later (carries d p) (gives d (Inst.Move d (Operand.Reg p)))
       ≡ gives d (Inst.Move d (Operand.Reg p))
@@ -611,13 +611,13 @@ same_Reg d dd x e o = sym (ap reg_id e) ∙ some-injective _ _ o
 none-some : (dd : Reg) → Maybe.none ≡ Maybe.some dd → ⊥
 none-some dd e = taken_not-None dd (sym e)
 
-moved_out : (later : Bool) (d p : Reg)
+moved_out : (later : Bol) (d p : Reg)
     → output (inst_of (cond later (carries d p) (gives d (Inst.Move d (Operand.Reg p)))))
       ≡ some d.id
 moved_out true d p = refl
 moved_out false d p = refl
 
-pub out_written : (later : ℕ → Bool) (i : Inst) (dd : Reg) (x : ℕ)
+pub out_written : (later : ℕ → Bol) (i : Inst) (dd : Reg) (x : ℕ)
     → output (inst_of (as_row later i)) ≡ some x
     → written_by i ≡ Maybe.some dd
     → dd.id ≡ x
@@ -654,7 +654,7 @@ out_written later (Inst.Havoc v1) dd x o e = absurd (none-some dd e)
 pub kept_row : (b : Bounds) (f : Func) (t : Turn) (u v z : ℕ) (dd : Reg)
     → written_by (row_at f t u) ≡ Maybe.some dd
     → RowMost b f t u v
-    → Always (loop_of f t) dd z
+    → Always (lop_of f t) dd z
     → RowMost b f t u (min v z)
 kept_row b f t u v z dd written row always d named area m₀ F j small up given =
     let same : dd.id ≡ d.id =
@@ -692,7 +692,7 @@ Filled-more b b' f t row v others here small filled last u d l named area m₀ F
           rw (same, here) (last d (rw same at named) area m₀ F j bytes up (small (F 0) given))
     ]
 
--- one turn of fill's loop
+-- one turn of fill's lop
 pub stepped : (b b' : Bounds) (f : Func) (t : Turn) (row v kept : ℕ) (listed : List Reg) (many : ℕ)
     → Shapely b
     → length b'.most ≡ 512

@@ -10,7 +10,7 @@ ghost {
     Below, InstRuns, Listed, Shaped, TermRuns, Worded, addr_regs, base_regs, index_regs,
     operand_regs, test_regs
 };
-ghost { from Rattle.mid_func.specs.Filled use Room, ids_of };
+ghost { from Rattle.mid_func.specs.Filled use Rom, ids_of };
 ghost {
   from Rattle.mid_func.specs.Fits use
     BlockFits, CommonEndFits, CommonFits, Counted, EndFits, InstFits, RowsFit
@@ -25,14 +25,14 @@ use mid::{
 };
 use support::run::within;
 
-fn is_list(run: Run, count: usize) -> bool
+fn is_list(run: Run, count: usize) -> bol
     ensures { T result → Listed run count }
 {
     run.len as usize <= MAX_WORDS && within(run, count)
 }
 
-fn are_known(f: &Func, list: &Regs) -> bool
-    requires { Sized f.now × Room list.now }
+fn are_known(f: &Func, list: &Regs) -> bol
+    requires { Sized f.now × Rom list.now }
     ensures { T result → Below f.now.nregs (ids_of list.now) }
 {
     for k in 0..list.len {
@@ -43,13 +43,13 @@ fn are_known(f: &Func, list: &Regs) -> bool
     true
 }
 
-fn is_known(f: &Func, r: Reg) -> bool
+fn is_known(f: &Func, r: Reg) -> bol
     ensures { T result → r.id < f.now.nregs }
 {
     (r.id as usize) < f.nregs
 }
 
-fn holds(f: &Func, a: Operand) -> bool
+fn holds(f: &Func, a: Operand) -> bol
     ensures { T result → Below f.now.nregs (operand_regs a) }
 {
     match a {
@@ -59,7 +59,7 @@ fn holds(f: &Func, a: Operand) -> bool
 }
 
 /// Whether the line that writes `dst` and reads `a` and `b` fits.
-fn fits_two(f: &Func, dst: Reg, a: Operand, b: Operand) -> bool
+fn fits_two(f: &Func, dst: Reg, a: Operand, b: Operand) -> bol
     ensures {
         T result
         → (dst.id < f.now.nregs)
@@ -76,7 +76,7 @@ fn fits_two(f: &Func, dst: Reg, a: Operand, b: Operand) -> bool
     holds(f, b)
 }
 
-fn base_fits(f: &Func, base: Base) -> bool
+fn base_fits(f: &Func, base: Base) -> bol
     ensures { T result → Below f.now.nregs (base_regs base) }
 {
     match base {
@@ -85,7 +85,7 @@ fn base_fits(f: &Func, base: Base) -> bool
     }
 }
 
-fn index_fits(f: &Func, index: Index) -> bool
+fn index_fits(f: &Func, index: Index) -> bol
     ensures { T result → Below f.now.nregs (index_regs index) }
 {
     match index {
@@ -94,7 +94,7 @@ fn index_fits(f: &Func, index: Index) -> bool
     }
 }
 
-fn addr_fits(f: &Func, addr: Addr) -> bool
+fn addr_fits(f: &Func, addr: Addr) -> bol
     ensures { T result → Below f.now.nregs (addr_regs addr) }
 {
     if !base_fits(f, addr.base) {
@@ -103,7 +103,7 @@ fn addr_fits(f: &Func, addr: Addr) -> bool
     index_fits(f, addr.index)
 }
 
-fn test_fits(f: &Func, test: Test) -> bool
+fn test_fits(f: &Func, test: Test) -> bol
     ensures { T result → Below f.now.nregs (test_regs test) }
 {
     match test {
@@ -123,7 +123,7 @@ fn test_fits(f: &Func, test: Test) -> bool
 }
 
 /// Whether the line that writes `dst` and reads `addr` fits.
-fn fits_addr(f: &Func, dst: Reg, addr: Addr) -> bool
+fn fits_addr(f: &Func, dst: Reg, addr: Addr) -> bol
     ensures { T result → (dst.id < f.now.nregs) × Below f.now.nregs (addr_regs addr) }
 {
     if !is_known(f, dst) {
@@ -132,7 +132,7 @@ fn fits_addr(f: &Func, dst: Reg, addr: Addr) -> bool
     addr_fits(f, addr)
 }
 
-fn fits_store(f: &Func, addr: Addr, src: Operand) -> bool
+fn fits_store(f: &Func, addr: Addr, src: Operand) -> bol
     ensures { T result → Below f.now.nregs (addr_regs addr) × Below f.now.nregs (operand_regs src) }
 {
     if !addr_fits(f, addr) {
@@ -141,7 +141,7 @@ fn fits_store(f: &Func, addr: Addr, src: Operand) -> bool
     holds(f, src)
 }
 
-fn fits_test(f: &Func, dst: Reg, test: Test) -> bool
+fn fits_test(f: &Func, dst: Reg, test: Test) -> bol
     ensures { T result → (dst.id < f.now.nregs) × Below f.now.nregs (test_regs test) }
 {
     if !is_known(f, dst) {
@@ -150,7 +150,7 @@ fn fits_test(f: &Func, dst: Reg, test: Test) -> bool
     test_fits(f, test)
 }
 
-fn fits_select(f: &Func, dst: Reg, test: Test, a: Operand, b: Operand) -> bool
+fn fits_select(f: &Func, dst: Reg, test: Test, a: Operand, b: Operand) -> bol
     ensures {
         T result
         → (dst.id < f.now.nregs)
@@ -166,7 +166,7 @@ fn fits_select(f: &Func, dst: Reg, test: Test, a: Operand, b: Operand) -> bool
 }
 
 /// Whether a common line fits, read straight from its fields. None for the others.
-fn common_fits(f: &Func, inst: &Inst) -> Option<bool>
+fn common_fits(f: &Func, inst: &Inst) -> Option<bol>
     ensures { CommonFits f.now inst.now result }
 {
     let none = Operand::Imm { bits: 0 };
@@ -194,7 +194,7 @@ fn common_fits(f: &Func, inst: &Inst) -> Option<bool>
     }
 }
 
-fn has_lists(f: &Func, inst: &Inst) -> bool
+fn has_lists(f: &Func, inst: &Inst) -> bol
     ensures { T result → InstRuns f.now inst.now }
 {
     if let Inst::Call { args, results, .. } = *inst {
@@ -203,9 +203,9 @@ fn has_lists(f: &Func, inst: &Inst) -> bool
     true
 }
 
-fn inst_fits(f: &Func, inst: &Inst, list: &mut Regs) -> bool
-    requires { Sized f.now × Room list.old }
-    ensures { Room list.new × (T result → InstFits f.now inst.now) }
+fn inst_fits(f: &Func, inst: &Inst, list: &mut Regs) -> bol
+    requires { Sized f.now × Rom list.old }
+    ensures { Rom list.new × (T result → InstFits f.now inst.now) }
 {
     if let Some(fits) = common_fits(f, inst) {
         return fits;
@@ -221,7 +221,7 @@ fn inst_fits(f: &Func, inst: &Inst, list: &mut Regs) -> bool
     are_known(f, list)
 }
 
-fn has_rows(f: &Func, term: &Term) -> bool
+fn has_rows(f: &Func, term: &Term) -> bol
     ensures { T result → TermRuns f.now term.now }
 {
     match *term {
@@ -232,7 +232,7 @@ fn has_rows(f: &Func, term: &Term) -> bool
 }
 
 /// Whether an edge may go there: block 0 has no way in.
-fn goes_in(f: &Func, to: Label) -> bool
+fn goes_in(f: &Func, to: Label) -> bol
     ensures { T result → (0 < to.id) × (to.id < f.now.nblocks) }
 {
     if to.id == 0 {
@@ -242,7 +242,7 @@ fn goes_in(f: &Func, to: Label) -> bool
 }
 
 /// Whether a common end fits, read straight from its fields. None for the others.
-fn common_end_fits(f: &Func, term: &Term) -> Option<bool>
+fn common_end_fits(f: &Func, term: &Term) -> Option<bol>
     ensures { CommonEndFits f.now term.now result }
 {
     match *term {
@@ -262,9 +262,9 @@ fn common_end_fits(f: &Func, term: &Term) -> Option<bool>
 }
 
 #[inline(always)]
-fn end_fits(f: &Func, term: &Term, list: &mut Regs) -> bool
-    requires { Sized f.now × Room list.old }
-    ensures { Room list.new × (T result → EndFits f.now term.now) }
+fn end_fits(f: &Func, term: &Term, list: &mut Regs) -> bol
+    requires { Sized f.now × Rom list.old }
+    ensures { Rom list.new × (T result → EndFits f.now term.now) }
 {
     if let Some(fits) = common_end_fits(f, term) {
         return fits;
@@ -282,17 +282,17 @@ fn end_fits(f: &Func, term: &Term, list: &mut Regs) -> bool
     are_known(f, list)
 }
 
-fn block_fits(f: &Func, b: &Block, list: &mut Regs) -> bool
-    requires { Sized f.now × Room list.old }
-    ensures { Room list.new × (T result → BlockFits f.now b.now) }
+fn block_fits(f: &Func, b: &Block, list: &mut Regs) -> bol
+    requires { Sized f.now × Rom list.old }
+    ensures { Rom list.new × (T result → BlockFits f.now b.now) }
 {
     within(b.insts, f.ninsts) && end_fits(f, &b.term, list)
 }
 
 /// Every row of the table, whether or not a block holds it, so that a pass can walk the table.
-fn insts_fit(f: &Func, list: &mut Regs) -> bool
-    requires { Sized f.now × Room list.old }
-    ensures { Room list.new × (T result → RowsFit f.now) }
+fn insts_fit(f: &Func, list: &mut Regs) -> bol
+    requires { Sized f.now × Rom list.old }
+    ensures { Rom list.new × (T result → RowsFit f.now) }
 {
     for i in 0..f.ninsts {
         if !inst_fits(f, &f.insts[i], list) {
@@ -311,7 +311,7 @@ fn case_count(term: &Term) -> usize
     }
 }
 
-fn counts_fit(f: &Func) -> bool
+fn counts_fit(f: &Func) -> bol
     ensures { T result → Counted f.now }
 {
     f.nblocks <= BLOCKS
@@ -324,7 +324,7 @@ fn counts_fit(f: &Func) -> bool
 
 /// Whether every row, run and name lies in its table, no edge goes to block 0, and the switches
 /// have at most `ncases` cases in all, which bounds the number of edges.
-pub fn fits(f: &Func) -> bool
+pub fn fits(f: &Func) -> bol
     ensures { T result → Sized f.now × Shaped f.now }
 {
     if !fits_around_rows(f) {
@@ -335,7 +335,7 @@ pub fn fits(f: &Func) -> bool
 }
 
 /// What `fits` asks but that each row of the table of lines fits.
-pub fn fits_around_rows(f: &Func) -> bool
+pub fn fits_around_rows(f: &Func) -> bol
     ensures { T result → Sized f.now × (RowsFit f.now → Shaped f.now) }
 {
     if f.full || f.nblocks == 0 || !counts_fit(f) || !is_list(f.params, f.nresults) {
@@ -358,7 +358,7 @@ pub fn fits_around_rows(f: &Func) -> bool
     cases <= f.ncases
 }
 
-/// It does nothing. Its proof shows that each number in the tables fits its type.
+/// It does nothing. Its prof shows that each number in the tables fits its type.
 fn note_words(f: &Func)
     ensures { Worded f.now }
 {

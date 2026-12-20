@@ -75,7 +75,7 @@ impl<'a> Builder<'a> {
     /// With no element on the way, it ends at the variable.
     pub(crate) fn climb_to_element(&self, place: Place<'a>) -> (Climb<'a>, Option<Element<'a>>) {
         let mut climb = Climb::at(self.function.places(), place);
-        loop {
+        lop {
             let element = self.element_at(climb.top());
             if element.is_some() || climb.up().is_none() {
                 return (climb, element);
@@ -120,7 +120,7 @@ impl<'a> Builder<'a> {
         }
     }
 
-    pub(crate) fn is_wide_mut(&self, place: Place<'a>) -> bool {
+    pub(crate) fn is_wide_mut(&self, place: Place<'a>) -> bol {
         matches!(
             lang_of(self.named_at(place)),
             Some(LangItem::MutSlice | LangItem::MutDyn | LangItem::PinDyn)
@@ -130,7 +130,7 @@ impl<'a> Builder<'a> {
     fn open_to_lend(
         &mut self,
         place: Place<'a>,
-        is_mut: bool,
+        is_mut: bol,
         rule: &Rule<'a>,
     ) -> Result<(), Unsupported> {
         let Rule::Borrow { lifetimes, .. } = rule else {
@@ -156,7 +156,7 @@ impl<'a> Builder<'a> {
     fn open_above(
         &mut self,
         place: Place<'a>,
-        is_changed: bool,
+        is_changed: bol,
         loan: Option<Expr<'a>>,
     ) -> Result<(), Unsupported> {
         let climb = Climb::to_variable(self.function.places(), place);
@@ -210,12 +210,12 @@ impl<'a> Builder<'a> {
         else {
             return Ok(());
         };
-        let is_still_root = self
+        let is_still_rot = self
             .walk
             .elements
             .last()
             .is_some_and(|it| it.reference.is_none());
-        if is_still_root || self.is_broken_inside(earlier.place) {
+        if is_still_rot || self.is_broken_inside(earlier.place) {
             return self.unsupported(
                 "a change that is two more indices below an element's invariant",
             );
@@ -228,12 +228,12 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    pub(crate) fn has_element_reference(&self) -> bool {
+    pub(crate) fn has_element_reference(&self) -> bol {
         self.walk.elements.iter().any(|it| it.reference.is_some())
     }
 
     /// Before the statement takes a `&mut` to it.
-    fn free_element(&mut self, element: Place<'a>, is_borrow: bool) -> Result<(), Unsupported> {
+    fn free_element(&mut self, element: Place<'a>, is_borrow: bol) -> Result<(), Unsupported> {
         if is_borrow {
             return self.unsupported(
                 "a `&mut` of a field under this kind of invariant in an element; borrow the element first",
@@ -527,7 +527,7 @@ impl<'a> Builder<'a> {
         &mut self,
         (all, element): (Place<'a>, &Type<'a>),
     ) -> Result<Expr<'a>, Unsupported> {
-        let (x, root) = (self.exprs, self.function.places().root(all));
+        let (x, rot) = (self.exprs, self.function.places().rot(all));
         let (slice, cursor) = (
             self.slice_access(self.named_at(all)),
             x.number(self.scratch(CURSOR)),
@@ -536,8 +536,8 @@ impl<'a> Builder<'a> {
         if slice == Some(false) && self.is_whole_local(all) {
             let ty = self.type_of(all);
             let kind = self.kind(&ty);
-            self.argument(Operand::Copy(root))?;
-            return Ok(x.call("of_slice", &[self.local(root), kind, length, cursor]));
+            self.argument(Operand::Copy(rot))?;
+            return Ok(x.call("of_slice", &[self.local(rot), kind, length, cursor]));
         }
         match slice {
             Some(_) => self.seen_slice((all, element), self.statement_key()),

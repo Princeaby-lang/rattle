@@ -16,64 +16,64 @@ use foreign::Crossing;
 pub use kept::{Edited, KeptBodies};
 use mir::PackedFunction;
 use mir_library::{Bodies, Declared, Defined, Hint, Naming, Source};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::collections::HashSet;
 use std::sync::Arc;
 use types::{Implementation, Inline, Item, ItemKind, Items, Tested};
 
 impl Session {
-    pub fn bodies(&mut self, pool: &Pool) -> Result<Bodies, Vec<Diagnostic>> {
-        Ok(self.bodies_and_interfaces(pool)?.0)
+    pub fn bodies(&mut self, pol: &Pol) -> Result<Bodies, Vec<Diagnostic>> {
+        Ok(self.bodies_and_interfaces(pol)?.0)
     }
 
     /// Also gives those of [`Self::interface_items`] and [`Self::codegen_interface`].
     pub fn bodies_and_interfaces(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(Bodies, Interface, Arc<Unit>), Vec<Diagnostic>> {
-        let batches = self.check_layouts(pool)?;
-        let (functions, declarations) = self.items_of_all(&batches, pool);
-        let interface = self.interface_items(pool)?;
-        let (mut roots, layouts) = self.named_roots(&interface, pool)?;
-        add_crossings(&functions, &declarations, &mut roots);
-        let bodies = self.with_externs(functions, declarations, roots);
+        let batches = self.check_layouts(pol)?;
+        let (functions, declarations) = self.items_of_all(&batches, pol);
+        let interface = self.interface_items(pol)?;
+        let (mut rots, layouts) = self.named_rots(&interface, pol)?;
+        add_crossings(&functions, &declarations, &mut rots);
+        let bodies = self.with_externs(functions, declarations, rots);
         Ok((bodies, interface, layouts))
     }
 
     /// Also gives the codegen interface.
-    fn named_roots(
+    fn named_rots(
         &mut self,
         interface: &Interface,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(Vec<ItemId>, Arc<Unit>), Vec<Diagnostic>> {
-        let mut roots: Vec<ItemId> = interface.items().iter().map(|it| it.id()).collect();
-        roots.append(&mut built_in_ids(self, pool)?);
+        let mut rots: Vec<ItemId> = interface.items().iter().map(|it| it.id()).collect();
+        rots.append(&mut built_in_ids(self, pol)?);
 
         // A dependent copies a constant's value, which may point to a static or a closure that has no
         // name.
-        let exported = self.codegen_interface(pool)?;
-        roots.extend(exported.declarations().iter().map(|it| it.id()));
-        roots.extend(exported.functions().iter().map(|it| it.id()));
+        let exported = self.codegen_interface(pol)?;
+        rots.extend(exported.declarations().iter().map(|it| it.id()));
+        rots.extend(exported.functions().iter().map(|it| it.id()));
 
         let added = self.items().added();
-        roots.extend(added.iter().filter_map(|it| it.defines()));
-        Ok((roots, exported))
+        rots.extend(added.iter().filter_map(|it| it.defines()));
+        Ok((rots, exported))
     }
 
     fn with_externs(
         &self,
         functions: Vec<Defined>,
         declarations: Vec<Declared>,
-        roots: Vec<ItemId>,
+        rots: Vec<ItemId>,
     ) -> Bodies {
-        Bodies::with_foreign(functions, declarations, roots, self.foreign_functions()).with_linked(
+        Bodies::with_foreign(functions, declarations, rots, self.foreign_functions()).with_linked(
             self.linked(),
         )
     }
 
     /// An edit may have added a dependency's item to the crate's.
-    pub(crate) fn is_own(&self, item: &Item) -> bool {
+    pub(crate) fn is_own(&self, item: &Item) -> bol {
         item.krate() == self.name.as_str()
     }
 
@@ -101,26 +101,26 @@ impl Session {
         linked
     }
 
-    /// The same with no roots, for a crate that is specialized with its dependents and exports nothing.
+    /// The same with no rots, for a crate that is specialized with its dependents and exports nothing.
     /// Its summaries have no references. The ids are what `mir_library::wanted_by` would find there.
     pub fn bodies_in_program(
         &mut self,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(Bodies, Vec<ItemId>), Vec<Diagnostic>> {
-        let batches = self.check_layouts(pool)?;
+        let batches = self.check_layouts(pol)?;
         let items = self.items();
         let (mut functions, mut declarations) = (Naming::new(), Vec::new());
-        for (named, mut declared) in pool.map(&batches, |batch| naming_items_of(batch, items)) {
+        for (named, mut declared) in pol.map(&batches, |batch| naming_items_of(batch, items)) {
             functions.append(named);
             declarations.append(&mut declared);
         }
         Ok(functions.finish(declarations, self.foreign_functions(), self.linked()))
     }
 
-    fn items_of_all(&self, batches: &[Arc<Checked>], pool: &Pool) -> (Vec<Defined>, Vec<Declared>) {
+    fn items_of_all(&self, batches: &[Arc<Checked>], pol: &Pol) -> (Vec<Defined>, Vec<Declared>) {
         let items = self.items();
         let (mut functions, mut declarations) = (Vec::new(), Vec::new());
-        for mut batch in pool.map(batches, |batch| items_of(batch, items)) {
+        for mut batch in pol.map(batches, |batch| items_of(batch, items)) {
             functions.append(&mut batch.0);
             declarations.append(&mut batch.1);
         }
@@ -129,20 +129,20 @@ impl Session {
 }
 
 /// No MIR names a crossing, which the link reads, or has to name an exported function.
-pub fn add_crossings(functions: &[Defined], declarations: &[Declared], roots: &mut Vec<ItemId>) {
+pub fn add_crossings(functions: &[Defined], declarations: &[Declared], rots: &mut Vec<ItemId>) {
     let mut declared = HashSet::new();
     for declaration in declarations {
         declared.insert(declaration.id);
     }
-    add_crossings_among(functions, &declared, roots);
+    add_crossings_among(functions, &declared, rots);
 }
 
-fn add_crossings_among(functions: &[Defined], declared: &HashSet<ItemId>, roots: &mut Vec<ItemId>) {
+fn add_crossings_among(functions: &[Defined], declared: &HashSet<ItemId>, rots: &mut Vec<ItemId>) {
     for function in functions {
         let constant = Crossing::constant_of(function.id);
         if declared.contains(&constant) {
-            roots.push(function.id);
-            roots.push(constant);
+            rots.push(function.id);
+            rots.push(constant);
         }
     }
 }
@@ -222,7 +222,7 @@ fn hint(id: ItemId, owner: ItemId, items: &Items) -> Hint {
     hint.with_cold(is_cold(id, items))
 }
 
-fn is_cold(id: ItemId, items: &Items) -> bool {
+fn is_cold(id: ItemId, items: &Items) -> bol {
     let Some(item) = items.find(id) else {
         return false;
     };

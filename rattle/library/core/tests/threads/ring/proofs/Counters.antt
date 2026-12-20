@@ -6,10 +6,10 @@ mod Counters {𝓁} where
 from Prim.Native.Nat use suc, zero, ℕ
 from Rattle.core.specs.Threads.Atomic use
     Landing, after_landing, before_landing, loads, shared_by, stores
-from Rattle.core.specs.Objects.Object use room_for
+from Rattle.core.specs.Objects.Object use rom_for
 from Rattle.core.specs.Threads.AtomicWord use HoldsContent, a_u32, is_unsigned, u32_kind, word_type
 from Rattle.core.specs.Lemmas.Threads.AtomicSharing {𝓁} use
-    after_loading, after_storing, share_for_good, share_opened
+    after_loading, after_storing, share_for_god, share_opened
 from Rattle.ring.specs {𝓁} use
     Counter, IsMarked, IsWrite, Sees, baton, counting, has_seen, is_at, unread
 from RattleAssertions.Assertion {𝓁} use Assertion, Objective, Resources, emp, upd, ◌at◌, ◌∗◌, ◌⊢◌
@@ -36,26 +36,26 @@ from RattleOwnership.Stored.World {𝓁} use ◌⇛◌
 from RattleOwnership.Tokens use Token
 from RattleSep.Ghost {𝓁} use agree, exclusive, reset
 from RattleSep.Obtaining use learn
-from RattleSep.Places.Laws {𝓁} use points_room
+from RattleSep.Places.Laws {𝓁} use points_rom
 from RattleSep.Script {𝓁} use refute, without_world
 from RattleSep.State.Messages {𝓁} use new_message
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     add_emp, alone, along, at_join, at_later, at_mono, at_objective, at_seen, at_split,
     both_objective, emp_objective, first, forget, from_view, itself, join_⊆, mono, second, to_view,
     unchanged, ⊆_refl, ⊆_right, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right, seen_at
-from RattleSpecs.Proofs.SepGhost {𝓁} use variable_objective
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use
-    at_exists, choosing, exists_objective, for_each, for_each_beside, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, cases, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right, seen_at
+from RattleSpecs.Profs.SepGhost {𝓁} use variable_objective
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use
+    at_exists, chosing, exists_objective, for_each, for_each_beside, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, cases, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use place_in, scalar_in
 from RattleTypes.Rules.Borrows {𝓁} use opened
 from RattleTypes.Rules.Words {𝓁} use IsAtomic
 from RattleTypes.Tracking {𝓁} use tracks_set
-from RattleLanguage.Proofs.Options use All
-from std.Bool use false, true
+from RattleLanguage.Profs.Options use All
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -97,7 +97,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       ⨾ for_each λ z.
         at_split _ _ _
         ⨾ mono (seen_at _ _) (from_view _ (variable_objective _ _ _ _))
-        ⨾ for_each_beside _ _ λ grows. second _ ⨾ choosing _ (z.0, sees_more z.0 grows z.2) itself
+        ⨾ for_each_beside _ _ λ grows. second _ ⨾ chosing _ (z.0, sees_more z.0 grows z.2) itself
 
   seen_in : (name n mark : ℕ) (V : View)
       → Sees V mark
@@ -106,7 +106,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
       add_emp
       ⨾ mono (at_seen (⊆_refl {V = V})) (to_view V (variable_objective _ _ _ _))
       ⨾ at_join _ _ _
-      ⨾ at_mono _ (choosing _ (mark, V, sees) itself)
+      ⨾ at_mono _ (chosing _ (mark, V, sees) itself)
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Pointer) where
   abbrev pub news : (found : ℕ) → Formula
@@ -169,8 +169,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
           have [ "writer", "reader", "baton", "passed" ] [ "history" ] itself
           finish [ "history", "mine" ] (
               mono
-                (choosing _ (n, suc new.access, is_write)
-                  (mono itself (choosing _ (z.0, z.1, N, z.2, carried) itself ⨾ on_right _)))
+                (chosing _ (n, suc new.access, is_write)
+                  (mono itself (chosing _ (z.0, z.1, N, z.2, carried) itself ⨾ on_right _)))
                 itself))
         _ ← obtain "reader" itself
         refute [ "reader", "baton" ] (mono (second _ ⨾ first _) itself ⨾ exclusive _ _ _ _ _)
@@ -189,14 +189,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
         have [ "history" ] [ "writer", "reader" ] itself
         let all_read : mean (is_at it.writer z.0 z.1) ∗ mean (is_at it.reader z.0 z.1)
               ⊢ history (found ∷ older) =
-            choosing _ z (mono itself (on_left _))
+            chosing _ z (mono itself (on_left _))
         cases "reader" itself (do
           e ← learn [ "reader", "mine" ] same_write
           update [ "reader", "mine" ] [ "reader", "mine" ]
               (reset _ _ _ _ (pair (number z.0) (number z.1)))
           have [ "writer", "reader" ] [ "history" ] all_read
           finish [ "history", "mine" ]
-              (mono itself (choosing _ z (alone ⨾ mono itself (no_news z.0 N e.0)))))
+              (mono itself (chosing _ z (alone ⨾ mono itself (no_news z.0 N e.0)))))
         y ← obtain "reader" itself
         have [ "reader" ] [ "reader", "news" ] itself
         update [ "reader", "mine" ] [ "reader", "mine" ]
@@ -204,7 +204,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
         have [ "writer", "reader" ] [ "history" ] all_read
         finish [ "history", "mine", "news" ] (
             mono itself (
-              choosing _ z (
+              chosing _ z (
                 mono itself (
                   mono (to_view N (variable_objective _ _ _ _)) (at_later _ (⊆_trans y.4 acquires))
                   ⨾ at_join _ _ _
@@ -220,8 +220,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
         e ← learn [ "reader", "mine" ] (mono (first _) itself ⨾ same_write)
         have [ "writer", "reader" ] [ "history" ] itself
         finish [ "history", "mine" ] (
-            mono (choosing _ z (mono itself (choosing _ y itself ⨾ on_right _))) (
-              choosing _ (y.0, y.1, y.3) (
+            mono (chosing _ z (mono itself (chosing _ y itself ⨾ on_right _))) (
+              chosing _ (y.0, y.1, y.3) (
                 along (λ (x : ℕ × ℕ). mean (is_at it.reader x.0 x.1)) (λ i. (sym e.0 i, sym e.1 i))
                 ⨾ alone
                 ⨾ mono itself (no_news y.0 N e.0))))
@@ -256,7 +256,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
         mono
           (along (history z.born) (sym (after_loading z ∙ here.parts))
             ⨾ to_view _ (objective z.born _))
-          (choosing _ (y.0, y.2.0) (mono (seen_in _ _ _ _ sees) itself ⨾ at_join _ _ _)))
+          (chosing _ (y.0, y.2.0) (mono (seen_in _ _ _ _ sees) itself ⨾ at_join _ _ _)))
 
   pub storing_keeps : (n : ℕ) (z : Landing p (stores n))
       → mean (before_landing (counting K it p) (has_seen it.writer it.last ⋆ baton it ⋆ K) z)
@@ -278,7 +278,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
           here.passed here.unseen (holds, (refl, s.has_access)) (⊆_right z.born s.view))
     finish [ "history", "mine" ] (
         mono (along (history z.born) (sym is_after) ⨾ to_view _ (objective z.born _))
-          (choosing _ z.found (seen_in _ _ _ _ s.has_access)))
+          (chosing _ z.found (seen_in _ _ _ _ s.has_access)))
 
   -- The contracts can be met: any word that is owned becomes a counter.
   pub starts : IsAtomic word_type → (n : ℕ) (σ : Token)
@@ -287,26 +287,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
           ∗ alive σ
         ⇛ mean (shared_by (counting K it p) [] p) ∗ alive σ
   starts aligned n σ =
-      share_for_good (is_unsigned u32 refl) aligned (counting K it p) p n _ σ λ _ V _ holds _.
+      share_for_god (is_unsigned u32 refl) aligned (counting K it p) p n _ σ λ _ V _ holds _.
         from_view V (both_objective (variable_objective _ _ _ _) (variable_objective _ _ _ _))
-        ⨾ choosing _ (n, 0, (holds, refl)) (mono itself (on_left _))
+        ⨾ chosing _ (n, 0, (holds, refl)) (mono itself (on_left _))
 
-  -- So does one whose room is only lent.
+  -- So does one whose rom is only lent.
   pub starts_lent : {κ : Lifetime}
       → IsAtomic word_type
       → (n : ℕ) (σ : Token)
       → σ.lifetime ⊑ κ
-      → opened κ (room_for word_type p) σ
+      → opened κ (rom_for word_type p) σ
           ∗ emp
           ∗ points word_type whole p (a_u32 n)
           ∗ (mean (is_at it.writer n 0) ∗ mean (is_at it.reader n 0))
         ⇛ mean (shared_by (counting K it p) κ p) ∗ alive σ
   starts_lent aligned n σ is_within =
-      share_opened (is_unsigned u32 refl) aligned (counting K it p) p n _ emp (room_for word_type p) σ is_within
-        (λ _. first _ ⨾ points_room _ _ _ ⨾ unchanged)
+      share_opened (is_unsigned u32 refl) aligned (counting K it p) p n _ emp (rom_for word_type p) σ is_within
+        (λ _. first _ ⨾ points_rom _ _ _ ⨾ unchanged)
         λ _ V _ holds _.
           from_view V (both_objective (variable_objective _ _ _ _) (variable_objective _ _ _ _))
-          ⨾ choosing _ (n, 0, (holds, refl)) (mono itself (on_left _))
+          ⨾ chosing _ (n, 0, (holds, refl)) (mono itself (on_left _))
 
   repays_a_mut : ⦃B : HasBuiltins⦄ (δ : ℕ) (x : Model) (last : ℕ)
       → points word_type whole p (a_u32 last) ∗ tracks δ x ∗ tracks δ x
@@ -320,7 +320,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
             alone
             ⨾ mono itself (scalar_in (Ty.int u32) v)
             ⨾ place_in (scalar_model v) p v (Scalar (Ty.int u32)))
-        finish [ "word", "tracks" ] (choosing _ (scalar_model v) itself))
+        finish [ "word", "tracks" ] (chosing _ (scalar_model v) itself))
 
   -- So does the target of a `&mut u32`, whose lender gets the last value back.
   pub starts_from_a_mut : ⦃B : HasBuiltins⦄ {κ : Lifetime}
@@ -337,4 +337,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (K : Formula) (it : Counter) (p : Po
         (freferent (Scalar (Ty.int u32)) δ p) σ is_within (repays_a_mut δ x)
         λ _ V _ holds _.
           from_view V (both_objective (variable_objective _ _ _ _) (variable_objective _ _ _ _))
-          ⨾ choosing _ (n, 0, (holds, refl)) (mono itself (on_left _))
+          ⨾ chosing _ (n, 0, (holds, refl)) (mono itself (on_left _))

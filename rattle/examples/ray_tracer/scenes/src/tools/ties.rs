@@ -3,11 +3,11 @@
 
 //! When things overlap at random, some of their faces round to the same place and would z-fight.
 
-use crate::tools::props::at;
+use crate::tols::props::at;
 use optics::{Shape, Thing};
 use std::collections::HashSet;
 
-/// Where two blocks share a face and look different, cuts the earlier out of the later.
+/// Where two blocks share a face and lok different, cuts the earlier out of the later.
 /// Also drops repeated balls and flat blocks. The same volume stays filled.
 pub fn untie(things: Vec<Thing>) -> Vec<Thing> {
     let (mut kept, mut pieces) = (Vec::new(), Vec::new());
@@ -22,7 +22,7 @@ pub fn untie(things: Vec<Thing>) -> Vec<Thing> {
             Shape::Block { low, high } => pieces.push(Block {
                 low: [low.x, low.y, low.z],
                 high: [high.x, high.y, high.z],
-                look: look(thing),
+                lok: lok(thing),
             }),
         }
         while let Some(piece) = pieces.pop() {
@@ -38,7 +38,7 @@ pub fn untie(things: Vec<Thing>) -> Vec<Thing> {
     kept
 }
 
-fn look(thing: Thing) -> [u8; 7] {
+fn lok(thing: Thing) -> [u8; 7] {
     let (a, b) = (thing.color, thing.glow);
     [a.red, a.green, a.blue, thing.gloss, b.red, b.green, b.blue]
 }
@@ -47,13 +47,13 @@ fn look(thing: Thing) -> [u8; 7] {
 struct Block {
     low: [i16; 3],
     high: [i16; 3],
-    look: [u8; 7],
+    lok: [u8; 7],
 }
 
 const EVERYWHERE: Block = Block {
     low: [i16::MIN; 3],
     high: [i16::MAX; 3],
-    look: [0; 7],
+    lok: [0; 7],
 };
 
 impl Block {
@@ -62,14 +62,14 @@ impl Block {
         Shape::Block { low, high }
     }
 
-    fn overlaps(self, other: Block) -> bool {
+    fn overlaps(self, other: Block) -> bol {
         let on = |i: usize| self.low[i] < other.high[i] && other.low[i] < self.high[i];
         on(0) && on(1) && on(2)
     }
 
-    fn ties(self, other: Block) -> bool {
+    fn ties(self, other: Block) -> bol {
         self.overlaps(other)
-            && self.look != other.look
+            && self.lok != other.lok
             && (0..3).any(|i| self.low[i] == other.low[i] || self.high[i] == other.high[i])
     }
 

@@ -16,10 +16,10 @@ use std::sync::Arc;
 /// The steps in which a value that is shown is read.
 const TO_READ: u64 = 200_000;
 
-/// As the door calls it.
+/// As the dor calls it.
 pub(crate) const A_JUDGMENT: &str = "a judgment";
 
-/// What a door was asked of closed terms.
+/// What a dor was asked of closed terms.
 #[derive(Clone, Copy)]
 pub(crate) enum Asked<'a> {
     /// name, type and body
@@ -49,7 +49,7 @@ fn of_the_rules(name: &str) -> Option<K> {
         FieldMismatch,
         IndexMismatch,
         InvalidRecordType,
-        LevelTooLarge,
+        LevelToLarge,
         NotKan,
         TypeMismatch,
         UnknownField,
@@ -58,7 +58,7 @@ fn of_the_rules(name: &str) -> Option<K> {
 }
 
 /// Whether the rules may be asked about what the kernel has refused so.
-pub(crate) fn may_tell(kind: K) -> bool {
+pub(crate) fn may_tell(kind: K) -> bol {
     of_the_rules(&format!("{kind:?}")).is_some()
 }
 
@@ -74,7 +74,7 @@ fn bound_over(ts: &Terms, t: TmId, k: usize) -> Vec<Name> {
 }
 
 /// Whether part `k` of the form is a dimension or a face, which no rule checks.
-fn of_the_cube(form: Tm, k: usize) -> bool {
+fn of_the_cube(form: Tm, k: usize) -> bol {
     match form {
         Tm::Coe(..) | Tm::FCoe(..) | Tm::TCoe(_) => k < 2,
         Tm::HCom(_) | Tm::Cap(_) => k < 2 || k >= 4 && k.is_multiple_of(2),
@@ -245,12 +245,12 @@ impl Reader<'_, '_> {
         held.map_err(|no| self.refused(names, levels, t, no))
     }
 
-    /// To be called when the rules have just said `no` of `root`, a term under variables of these `names`. `None`: the place is not found.
+    /// To be called when the rules have just said `no` of `rot`, a term under variables of these `names`. `None`: the place is not found.
     pub(crate) fn refused(
         &mut self,
         names: &[Name],
         levels: &[Arc<str>],
-        root: TmId,
+        rot: TmId,
         no: No,
     ) -> Option<Error> {
         let (kind, by, (text, depth, sides)) =
@@ -258,13 +258,13 @@ impl Reader<'_, '_> {
         (text != new::Tm(0) || by.pretype.is_some()).then_some(())?;
         let index = self.m.index_that_differs();
         let (ts, mut all) = (self.ts, Vec::new());
-        ts.for_each_reachable(&[root], |t, _| all.push(t));
+        ts.for_each_reachable(&[rot], |t, _| all.push(t));
         let ours = Map::from_iter(all.iter().copied().zip(super::taken(self.g, self.m, &all)));
         let mut way = self.m.refused_within.clone();
         let after: Map<_, _> = self.m.refused_after.iter().copied().rev().collect();
         let unlisted = by.pretype.or(way.is_empty().then_some((text, depth)));
         way.splice(..0, unlisted);
-        let (mut t, mut names) = (root, names.to_vec());
+        let (mut t, mut names) = (rot, names.to_vec());
         for (k, &it) in way.iter().enumerate().rev() {
             let listed = k + usize::from(unlisted.is_none());
             let after = after.get(&listed).copied().unwrap_or(0);
@@ -419,7 +419,7 @@ impl Reader<'_, '_> {
                 let (wanted, is) = match form {
                     Tm::IType => ("a type", "the interval 𝕀"),
                     Tm::CofType => ("a type", "the sort of cofibrations 𝔽"),
-                    Tm::PrfType(_) => ("a type", "a proof sort [φ]"),
+                    Tm::PrfType(_) => ("a type", "a prof sort [φ]"),
                     _ => ("a (Kan) type in some universe", "a pretype"),
                 };
                 to.about(&format!("expected {wanted}, but `"), t, &format!("` is {is}"))
@@ -435,8 +435,8 @@ impl Reader<'_, '_> {
                 for _ in 0..by.behind {
                     at = to.goes_under(at);
                 }
-                if to.r.m.kind_of(by.domain) == Some(new::Kind::ProofSort) {
-                    to.words("a function out of a proof sort [φ] is written λ* (it must carry φ): ");
+                if to.r.m.kind_of(by.domain) == Some(new::Kind::ProfSort) {
+                    to.words("a function out of a prof sort [φ] is written λ* (it must carry φ): ");
                 }
                 let binds = match ts.get(at) {
                     Tm::ILam(..) => "a dimension",
@@ -450,7 +450,7 @@ impl Reader<'_, '_> {
             (K::ExpectedFunction, form) => {
                 let ty = to.r.m.former(one);
                 match (form, to.r.m.view(ty)) {
-                    (_, View::Pi(..)) => (to.about("`", t, "` binds a proof, which its type `"))
+                    (_, View::Pi(..)) => (to.about("`", t, "` binds a prof, which its type `"))
                         .value(ty)
                         .words("` does not ask for (λ, λ𝕀, λ𝔽 and λ* are distinct forms)"),
                     (Tm::LamP(..), _) => {
@@ -600,7 +600,7 @@ impl Reader<'_, '_> {
                     ),
                 }
             }
-            (K::LevelTooLarge, _) => to.words(format!(
+            (K::LevelToLarge, _) => to.words(format!(
                 "a universe level beyond the kernel's bound of {} for written levels",
                 antt_terms::level::Level::INPUT_MAX
             )),

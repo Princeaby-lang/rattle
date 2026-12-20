@@ -26,7 +26,7 @@ impl<T: Clone, const N: usize> InlineBuf<T, N> {
         }
     }
 
-    /// Empty, with room for `n` elements: inline if they fit, else one heap vector of that
+    /// Empty, with rom for `n` elements: inline if they fit, else one heap vector of that
     /// capacity (for a sequence whose final length is known before it is built).
     #[inline]
     pub(crate) fn with_capacity(n: usize, fill: T) -> Self {
@@ -61,7 +61,7 @@ impl<T: Clone, const N: usize> InlineBuf<T, N> {
     #[inline(never)]
     fn push_on_the_heap(&mut self, x: T) {
         match self {
-            // full (len == N): move to the heap once, with room for as many again
+            // full (len == N): move to the heap once, with rom for as many again
             InlineBuf::Inline { len, buf } => {
                 let mut spill = Vec::with_capacity(2 * N);
                 spill.extend_from_slice(&buf[..*len as usize]);
@@ -97,7 +97,7 @@ impl<T, const N: usize> std::ops::DerefMut for InlineBuf<T, N> {
 }
 
 impl<T: PartialEq, const N: usize> PartialEq for InlineBuf<T, N> {
-    fn eq(&self, other: &Self) -> bool {
+    fn eq(&self, other: &Self) -> bol {
         **self == **other
     }
 }

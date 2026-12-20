@@ -116,7 +116,7 @@ def vectors (start first count lo len : Nat) : List XsaveField :=
       { r with vec := r.vec.set v ((r.vec.get v).splice lo x) }
 
 /-- Registers the model does not hold. Restoring a value that is not `modelled` is stuck. -/
-def absent (bytes : Nat) (modelled : Bits 512 → Bool) : XsaveField :=
+def absent (bytes : Nat) (modelled : Bits 512 → Bol) : XsaveField :=
   ⟨0, bytes, bytes, fun _ => 0#512, fun x => do
     stuckUnless (modelled x)
     pure fun r => r⟩
@@ -187,7 +187,7 @@ def number : XsaveComponent → Nat
   | tiledata => 18
   | apx => 19
 
-def isIn (k : XsaveComponent) (set : Bits 64) : Bool := set.bit k.number
+def isIn (k : XsaveComponent) (set : Bits 64) : Bol := set.bit k.number
 
 def among (set : Bits 64) : List XsaveComponent :=
   List.filter (·.isIn set)
@@ -198,7 +198,7 @@ def toBits (ks : List XsaveComponent) : Bits 64 :=
   Bits.ofFlags 64 (ks.map fun k => (k.number, true))
 
 /-- The model keeps the component's state. It keeps none for monitoring and power controls. -/
-def tracked (k : XsaveComponent) : Bool := ![pt, hdc, lbr, hwp].contains k
+def tracked (k : XsaveComponent) : Bol := ![pt, hdc, lbr, hwp].contains k
 
 /-- Offsets are from the start of the component. The x87 stack is restored after the word that
 gives its top. Only the compacted layout treats MXCSR like the rest of its component.
@@ -233,7 +233,7 @@ def start (a : XsaveView) (k : XsaveComponent) : Nat := a.format.offset a.cpu k.
 def fields (a : XsaveView) (k : XsaveComponent) : List XsaveField :=
   (k.contents a).map fun c => { c with offset := k.start a + c.offset }
 
-def agrees (a : XsaveView) (r s : Regs) (k : XsaveComponent) : Bool :=
+def agrees (a : XsaveView) (r s : Regs) (k : XsaveComponent) : Bol :=
   (k.contents { a with pointers := .b32 } ++ k.contents { a with pointers := .b64 }).all fun c =>
     c.get r == c.get s
 
@@ -242,7 +242,7 @@ end XsaveComponent
 def XsaveView.extent (a : XsaveView) (set : Bits 64) : Nat := a.format.extent a.cpu set
 
 /-- The standard layout moves MXCSR whenever SSE or AVX state is requested. -/
-def XsaveView.looseFields (a : XsaveView) (requested : List XsaveComponent) : List XsaveField :=
+def XsaveView.loseFields (a : XsaveView) (requested : List XsaveComponent) : List XsaveField :=
   if !a.format.isCompacted && requested.any [.sse, .avx].contains then [.mxcsr a.cpu] else []
 
 end Insn

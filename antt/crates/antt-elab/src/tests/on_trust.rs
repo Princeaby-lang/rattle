@@ -1,12 +1,12 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! What a run took on trust, told by module ([`on_trust_of`]), held to the kernel's own list over each way in: a module's
+//! What a run tok on trust, told by module ([`on_trust_of`]), held to the kernel's own list over each way in: a module's
 //! checked file and a group's record here; a record that is declined after its items came in (`tests::faults`), a part (`tests::carried`)
 //! and a module that was opened for nothing (`tests::modules`) where those have their harnesses, through [`by_module`]. Then what stands
 //! with no body ([`assumed_of`]), and the maker of a module's report.
 
-use super::axioms::{Room, over, run_over};
+use super::axioms::{Rom, over, run_over};
 use crate::elab::Table;
 use crate::session::{
     CheckOptions, CheckedFile, DeclReport, LibraryChecked, ListedAxiom, ModuleOrigin, ModuleReport,
@@ -55,14 +55,14 @@ fn of<'t>(told: &'t [(String, String)], module: &str) -> Vec<&'t str> {
 }
 
 /// A run that loads every module from its checked file. Each item is told as its own module's: as many as the module's report says came in,
-/// those with dots in their names too, and the child's are not the parent's. A run that checks everything tells of nothing.
+/// those with dots in their names to, and the child's are not the parent's. A run that checks everything tells of nothing.
 #[test]
 fn what_a_checked_file_brings_is_told_as_its_modules() {
-    let room = Room::new("on-trust-file");
-    let cold = run_over(&texts(), &ALL, over(room.0.join("c"), true));
+    let rom = Rom::new("on-trust-file");
+    let cold = run_over(&texts(), &ALL, over(rom.0.join("c"), true));
     assert!(cold.accepted(), "PREMISE");
     assert_eq!(told(&cold), []);
-    let warm = run_over(&texts(), &ALL, over(room.0.join("c"), true));
+    let warm = run_over(&texts(), &ALL, over(rom.0.join("c"), true));
     let told = told(&warm);
     for m in &warm.modules {
         let ModuleOrigin::Artifact { items, .. } = m.origin else {
@@ -91,15 +91,15 @@ fn what_a_checked_file_brings_is_told_as_its_modules() {
 /// between them, and is told as the module's. What this run checked is not told.
 #[test]
 fn what_a_record_brings_is_told_as_its_modules() {
-    let room = Room::new("on-trust-record");
-    run_over(&texts(), &ALL, over(room.0.join("c"), true));
+    let rom = Rom::new("on-trust-record");
+    run_over(&texts(), &ALL, over(rom.0.join("c"), true));
     let low = LOW.replace("proved = tt", "proved = ff");
     let mut edited = texts();
     edited[0].1 = &low;
-    let c = run_over(&edited, &ALL, over(room.0.join("c"), true));
+    let c = run_over(&edited, &ALL, over(rom.0.join("c"), true));
     assert!(c.accepted(), "PREMISE");
     let report = c.module("lib.Low").expect("reported");
-    let reused: Vec<(&str, bool)> = (report.decls.iter().map(|d| (&*d.name, d.reused))).collect();
+    let reused: Vec<(&str, bol)> = (report.decls.iter().map(|d| (&*d.name, d.reused))).collect();
     assert_eq!(
         reused,
         [
@@ -123,7 +123,7 @@ fn what_a_record_brings_is_told_as_its_modules() {
         assert!(lows.contains(&name), "{name}: {told:?}");
     }
     assert!(!lows.iter().any(|name| name.contains("proved")), "{told:?}");
-    assert!(c.globals.lookup("lib.Low.proved").is_some(), "PREMISE");
+    assert!(c.globals.lokup("lib.Low.proved").is_some(), "PREMISE");
     assert!(of(&told, "lib.Low.Kid").contains(&"y") && of(&told, "lib.Top").contains(&"z"));
     let listed = ALL.iter().map(|m| of(&told, m).len()).sum::<usize>();
     assert_eq!(listed, told.len(), "{told:?}");
@@ -132,9 +132,9 @@ fn what_a_record_brings_is_told_as_its_modules() {
 /// An item on trust of which no module is noted, or a module whose name does not begin the item's, is a panic, in every build.
 #[test]
 fn an_item_on_trust_with_no_module_noted_is_a_panic() {
-    let room = Room::new("on-trust-unnoted");
-    run_over(&texts(), &ALL, over(room.0.join("c"), true));
-    let warm = run_over(&texts(), &ALL, over(room.0.join("c"), true));
+    let rom = Rom::new("on-trust-unnoted");
+    run_over(&texts(), &ALL, over(rom.0.join("c"), true));
+    let warm = run_over(&texts(), &ALL, over(rom.0.join("c"), true));
     assert!(!told(&warm).is_empty(), "PREMISE");
     let said = |table: &Table| {
         let asked = std::panic::AssertUnwindSafe(|| on_trust_of(&warm.globals, table));
@@ -147,7 +147,7 @@ fn an_item_on_trust_with_no_module_noted_is_a_panic() {
         "{unnoted}"
     );
     let mut anothers = Table::default();
-    anothers.took_on_trust("lib.Else", &warm.globals.item_refs().collect::<Vec<_>>());
+    anothers.tok_on_trust("lib.Else", &warm.globals.item_refs().collect::<Vec<_>>());
     let anothers = said(&anothers);
     assert!(
         anothers.contains("brought by the module `lib.Else`, whose name does not begin its own"),
@@ -161,11 +161,11 @@ fn an_item_on_trust_with_no_module_noted_is_a_panic() {
 fn an_item_is_found_by_the_load_that_brought_it() {
     let mut table = Table::default();
     let def = |d| ItemRef::Def(DefId(d));
-    table.took_on_trust("A", &[def(5), def(6), def(7)]);
-    table.took_on_trust("A", &[def(8), ItemRef::Data(DataId(1))]);
-    table.took_on_trust("A", &[def(12), ItemRef::Record(RecordId(0))]);
-    table.took_on_trust("B", &[]);
-    table.took_on_trust("B", &[def(13)]);
+    table.tok_on_trust("A", &[def(5), def(6), def(7)]);
+    table.tok_on_trust("A", &[def(8), ItemRef::Data(DataId(1))]);
+    table.tok_on_trust("A", &[def(12), ItemRef::Record(RecordId(0))]);
+    table.tok_on_trust("B", &[]);
+    table.tok_on_trust("B", &[def(13)]);
     let defs: Vec<Option<&str>> = (4..=14)
         .map(|d| table.taken_on_trust_with(ItemRef::Def(DefId(d))))
         .collect();
@@ -212,9 +212,9 @@ fn what_stands_with_no_body_is_told_by_module() {
     // over a cache, with nothing opened
     let m = m.replace("h = ?", "h = ff");
     let texts = [("lib.M", &*m), ("lib.N", n)];
-    let room = Room::new("on-trust-assumed");
-    run_over(&texts, &both, over(room.0.join("c"), false));
-    let warm = run_over(&texts, &both, over(room.0.join("c"), false));
+    let rom = Rom::new("on-trust-assumed");
+    run_over(&texts, &both, over(rom.0.join("c"), false));
+    let warm = run_over(&texts, &both, over(rom.0.join("c"), false));
     assert!(
         crate::session::trust_but_for_idle_axioms(&warm.globals)
             .assumed

@@ -10,12 +10,12 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomicPointers, HasAtomics
 from RattleContracts.Crate {𝓁} use Crate, Exports, Sees, no_exports, specs_of
 from RattleContracts.Forms.RunsMain {0, 𝓁} use RunsMain, starting
 from RattleContracts.Main {𝓁} use
-    Executable, ExecutableProof, InExecutable, IsAdequate, marked_correct, no_protocol, program_for,
+    Executable, ExecutableProf, InExecutable, IsAdequate, marked_correct, no_protocol, program_for,
     runtime, without_started
 from RattleContracts.Opaque {𝓁} use public_part, with_private
 from RattleContracts.Program {𝓁} use SeesAll, has_no_clash
-from RattleContracts.Proofs.Loading {𝓁} use can_load, static_points, statics_load
-from RattleContracts.Proofs.Marking {𝓁} use alike_by, known_by_rules
+from RattleContracts.Profs.Loading {𝓁} use can_load, static_points, statics_load
+from RattleContracts.Profs.Marking {𝓁} use alike_by, known_by_rules
 from RattleContracts.Theorem {𝓁} use AllLinkable, Linkable, apart, no_more, ◌&◌
 from RattleContractsTests.Memory.Fair.Lock {𝓁} use queue_crate, queue_linked
 from RattleContractsTests.Memory.Heap.Box {𝓁} use
@@ -30,7 +30,7 @@ from RattleContractsTests.Memory.Heap.Sleeping {𝓁} use
     Heap, empty_heap, heap_begins, heap_linked, plain_allocator, sleeping_allocator, sleeping_crate,
     sleeping_heap
 from RattleContractsTests.Queue.CoreInterface {𝓁} use core_exports
-from RattleContractsTests.Queue.Proofs.Core {𝓁} use core_crate, core_proved
+from RattleContractsTests.Queue.Profs.Core {𝓁} use core_crate, core_proved
 from RattleContractsTests.Support.Harness {𝓁} use
     chip_has_atomic_pointers, chip_has_atomics, retargeted
 from RattleContractsTests.Support.Hosted {𝓁} use IsHosted, chip_is_hosted, hosted, hosted_where
@@ -42,7 +42,7 @@ from RattleContractsTests.Threads.Levels.Mutex {𝓁} use
     leveled_locks, mutex_crate, mutex_proved, plain_locks
 from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use lock_exports
 from RattleContractsTests.Together.Join {𝓁} use sleeping_join_exports
-from RattleContractsTests.Together.JoinProof {𝓁} use sleeping_join_proved
+from RattleContractsTests.Together.JoinProf {𝓁} use sleeping_join_proved
 from RattleContractsTests.Together.JoinRows {𝓁} use join_cost, join_public_part, sleeping_join_crate
 from RattleContractsTests.Types.Objects.Glue {𝓁} use glue, glue_proved
 from RattleContractsTests.Types.Objects.GlueInterface {𝓁} use glue_exports
@@ -62,13 +62,13 @@ from RattleSep.State.Initial {𝓁} use static_bytes
 from RattleSpecs.Ambient {𝓁} use HasGlobals, fstatic, fstatics
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Loading {𝓁} use first_value
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, first, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, others, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, first, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, others, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Memory {𝓁} use Protocol, over
 from RattleTypes.Marking {𝓁} use FollowsEach
 from RattleTypes.Rules.Threadless {𝓁} use by_shape
-from std.Bool use Bool, true
+from std.Bol use Bol, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use Option, none, some
@@ -110,7 +110,7 @@ first_heap e little64 = λ _ _. refl
 first_heap e big64 = λ _ _. refl
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
-  -- What the other crates' proofs may assume.
+  -- What the other crates' profs may assume.
   pub record OverHeap (e : Executable) : Type (𝓁 + 1) where
     pub inside : InExecutable (with_heap e)
     pub host : IsHosted S.declarations
@@ -192,14 +192,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
     finish [ "static" ] alone
 
   -- The other crates use no statics or foreign code. The equations are `refl`.
-  pub heap_proof : {e : Executable}
+  pub heap_prof : {e : Executable}
       → OverHeap e
       → (chip : Chip) → target_of chip ≡ e.platform.target
       → ◌≡◌ {A = Exports} e.platform.assumed no_exports
       → AllLinkable e.crates
       → RunsMain (with_heap e)
-      → ExecutableProof (with_heap e)
-  heap_proof {e} over chip on_chip no_foreign others main =
+      → ExecutableProf (with_heap e)
+  heap_prof {e} over chip on_chip no_foreign others main =
       let G = heap_globals over in
       let (heap, (paging, (boxes, (mutexes, (_, (_, (joins, (queues, _)))))))) = over.inside.sees in
       let atomics = chip_has_atomics over.inside chip on_chip in
@@ -255,13 +255,13 @@ pub record HeapTest (e : Executable) : Type (𝓁 + 3) where
   pub has_impls : HasImpls (with_heap e) (heap_impls ++ impls)
   pub chip : Chip
   pub checks :
-      ◌≡◌ {A = Bool × Protocol × Exports × Target × Option Rules}
+      ◌≡◌ {A = Bol × Protocol × Exports × Target × Option Rules}
         (has_no_clash e.platform (runtime (with_heap e).globals ∷ (with_heap e).crates),
           no_protocol, e.platform.assumed, target_of chip, some (rules_with (heap_impls ++ impls)))
         (true, e.protocol, no_exports, e.platform.target, (with_heap e).rules)
   pub loads : (placement : Placement e.platform.target)
       → can_load (program_for (with_heap e)) placement ≡ true
-  pub proof : ⦃R : Resources⦄ ⦃S : Setting⦄
+  pub prof : ⦃R : Resources⦄ ⦃S : Setting⦄
       → OverHeap e
       → FollowsEach S.mark (rules_with (heap_impls ++ impls))
       → AllLinkable e.crates × RunsMain (with_heap e)
@@ -276,11 +276,11 @@ passes_with_heap e test =
         no_clash = λ i. (test.checks i).0;
         loads = statics_load (program_for (with_heap e)) test.loads;
         may_be_silent = subst (λ (P : Protocol). P.Allowed []) silent tt;
-        proof = λ ⦃R⦄ ⦃S⦄ inside marks.
+        prof = λ ⦃R⦄ ⦃S⦄ inside marks.
             let over =
               over_heap e inside (chip_is_hosted inside test.chip λ i. (test.checks i).3)
                 (sym λ i. (marks i Heap).is_sync) in
-            let proof = test.proof over (are_followed (with_heap e) impls test.has_impls marks) in
-            heap_proof over test.chip (λ i. (test.checks i).3) (λ i. (test.checks i).2) proof.0
-              proof.1;
+            let prof = test.prof over (are_followed (with_heap e) impls test.has_impls marks) in
+            heap_prof over test.chip (λ i. (test.checks i).3) (λ i. (test.checks i).2) prof.0
+              prof.1;
       })

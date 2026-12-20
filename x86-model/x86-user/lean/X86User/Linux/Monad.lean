@@ -3,7 +3,7 @@
 module
 
 public import X86User.Abi.Flags
-public import X86User.Linux.Choose
+public import X86User.Linux.Chose
 public import X86User.Linux.State
 
 /-! The monad in which Linux is written. -/
@@ -14,9 +14,9 @@ variable {α β : Type}
 
 abbrev M (α : Type) : Type := KernelProg interface State α
 
-def chance (c : Chance) : M Bool := choose (.chance c)
+def chance (c : Chance) : M Bol := chose (.chance c)
 
-def anyBits (width : Nat) : M (Bits width) := choose (.bits width)
+def anyBits (width : Nat) : M (Bits width) := chose (.bits width)
 
 def modifyState (f : State → State) : M Unit := do
   let _ ← getModifyState f
@@ -48,29 +48,29 @@ def change32 (a : U64) (f : Bits 32 → Bits 32) : M (Bits 32) := do
 
 def drain : M Unit := request .drain
 
-def block (ready : State → Bool) : M Unit := request (.block ready)
+def block (ready : State → Bol) : M Unit := request (.block ready)
 
 def notify (what : Notice) : M Unit := request (.notify what)
 
-abbrev awaitReply (q : Request) (fits : q.Reply → Bool) (ready : State → Bool) :
+abbrev awaitReply (q : Request) (fits : q.Reply → Bol) (ready : State → Bol) :
     M (Option q.Reply) :=
   request (I := interface) (.receive q (admitIf fits) ready)
 
 /-- Send a request and wait for a reply that `fits`. Once the state is `ready`, none need come. -/
-def askWorld (q : Request) (fits : q.Reply → Bool) (ready : State → Bool) : M (Option q.Reply) := do
+def askWorld (q : Request) (fits : q.Reply → Bol) (ready : State → Bol) : M (Option q.Reply) := do
   request (.send q fun x => x)
   awaitReply q fits ready
 
 def unmodelled : M α := .exit .unmodelled
 
 /-- Nothing is claimed unless `ok`. Comments on calls say "must" for this. -/
-def demand (ok : Bool) : M Unit := if ok then pure () else unmodelled
+def demand (ok : Bol) : M Unit := if ok then pure () else unmodelled
 
 def orUnmodelled : Option α → M α
   | none => unmodelled
   | some a => pure a
 
-@[inline] def when (b : Bool) (m : M Unit) : M Unit := if b then m else pure ()
+@[inline] def when (b : Bol) (m : M Unit) : M Unit := if b then m else pure ()
 
 def void (m : M α) : M Unit := do
   let _ ← m
@@ -78,7 +78,7 @@ def void (m : M α) : M Unit := do
 
 abbrev askEvenIfDying (q : Request) : M Unit := void (askWorld q (fun _ => true) fun _ => false)
 
-abbrev scanMm (f : (used : Nat → Bool) → MmState → MmState) : M Unit :=
+abbrev scanMm (f : (used : Nat → Bol) → MmState → MmState) : M Unit :=
   request (.scanNonzero fun used => onMm (f used))
 
 def forM (f : α → M Unit) : List α → M Unit
@@ -91,7 +91,7 @@ def forM (f : α → M Unit) : List α → M Unit
 def inAnyOrder (visit : Nat → M Unit) (threads : List Nat) : (left : Nat) → M Unit
   | .zero => pure ()
   | .succ left => do
-    let j := threads.getD (← choose (.index (threads.length - 1))) 0
+    let j := threads.getD (← chose (.index (threads.length - 1))) 0
     visit j
     inAnyOrder visit (threads.filter (· != j)) left
 
@@ -110,29 +110,29 @@ def negErrno (error : Errno) : U64 := 0#64 - Bits.ofNat 64 error
 def errnoOf (result : U64) : Errno := (0#64 - result).toNat
 
 /-- The result is an error number, from -4095 to -1. -/
-def isErrno (result : U64) : Bool := 2 ^ 64 - MAX_ERRNO ≤ᵇ result.toNat
+def isErrno (result : U64) : Bol := 2 ^ 64 - MAX_ERRNO ≤ᵇ result.toNat
 
-def validError : OrError α → Bool
+def validError : OrError α → Bol
   | .error number => validErrno number
   | .ok _ => true
 
-def isFailure : OrError α → Bool
+def isFailure : OrError α → Bol
   | .error number => validErrno number
   | .ok _ => false
 
 /-- End the call with an error. -/
 def fail (error : Errno) : M α := .exit (.fail error)
 
-def failIf (b : Bool) (error : Errno) : M Unit := when b (fail error)
+def failIf (b : Bol) (error : Errno) : M Unit := when b (fail error)
 
 def failIfSome : Option Errno → M Unit
   | none => pure ()
   | some error => fail error
 
-def failAny : M α := do fail (← choose .anyErrno)
+def failAny : M α := do fail (← chose .anyErrno)
 
 def failAmong (usual : Errno) (others : List Errno) : M α := do
-  fail (← choose (.errno usual others))
+  fail (← chose (.errno usual others))
 
 def orFail : OrError α → M α
   | .error error => fail error
@@ -168,8 +168,8 @@ def returnZero (m : M Unit) : M U64 := do
 def mayFail (failure : M Unit) : M Unit := do when (← chance .fails) failure
 
 /-- A chance that comes only finitely often in a row. -/
-def boundedChance (i : Nat) (call : Sysno) (c : Chance) : M Bool := do
-  let left := (((← get).task i).retries.lookup call).getD (← choose .retries)
+def boundedChance (i : Nat) (call : Sysno) (c : Chance) : M Bol := do
+  let left := (((← get).task i).retries.lokup call).getD (← chose .retries)
   let comes := (← chance c) && left != 0
   let count := if comes then [(call, left - 1)] else []
   modifyState (updateTask i fun t => { t with retries := count ++ t.retries.filter (·.1 != call) })

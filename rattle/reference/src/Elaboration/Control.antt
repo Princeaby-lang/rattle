@@ -18,7 +18,7 @@ from RattleReference.Elaboration.Temporaries use
     Elaborator, Position, as_operand, as_place, as_temporary_scope, ordinary
 from RattleReference.Elaboration.Uses use use_place
 from RattleReference.Prelude use
-    Bool, List, [], any, done, false, for_each, is_empty, map, not, only_if, some, when, without,
+    Bol, List, [], any, done, false, for_each, is_empty, map, not, only_if, some, when, without,
     if◌then◌else◌, ◌&&◌, ◌>>=◌, ◌>>◌, ◌∷◌
 from RattleReference.Typing.Tree use
     Expr, Pattern, Tree, absent, arm, bind, case, declare, discard, expr, from_many, holds, many,
@@ -26,7 +26,7 @@ from RattleReference.Typing.Tree use
 
 mod _ ⦃inner : Elaborator⦄ where
   -- Each pattern comes with whether it has a guard.
-  abbrev scrutinee : Position → List (Pattern × Bool) → Expr → Build Place
+  abbrev scrutinee : Position → List (Pattern × Bol) → Expr → Build Place
   scrutinee position patterns value = do
     how ← use_by_patterns (map (λ it. it.0) patterns)
     when (empties how) (check_move_from value (match_leaves_rest (type_of value) patterns))
@@ -94,7 +94,7 @@ mod _ ⦃inner : Elaborator⦄ where
 
   abbrev pub run_match : Position → Expr → List (Tree arm) → (result : Variable) → Steps
   run_match position value arms result = do
-    let patterns : List (Pattern × Bool) =
+    let patterns : List (Pattern × Bol) =
         map (elim [ case wanted guard _ ↦ (wanted, not (is_empty (from_many guard))) ]) arms
     place ← scrutinee ordinary patterns value
     require_exhaustive place (map (λ it. it.0) (without (λ it. it.1) patterns))

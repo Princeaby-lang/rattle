@@ -26,24 +26,24 @@ from RattleThreads.Machine use
 from RattleThreads.Runs use stays, then_steps
 from X86.Base.Bits use toNat
 from X86.Init use eqNat, ◌∈◌
-from X86.Proofs.Basics use by_cases
+from X86.Profs.Basics use by_cases
 use X86.Std.List
 from X86.Std.List use Pairwise, head, tail
 use X86.Std.Option
 from X86User.Linux.State use ProcessState
-from X86User.Proofs.Basics use
+from X86User.Profs.Basics use
     any_eq_false, any_of_mem, contains_of_mem, mem_of_any, mem_of_contains
-from native.Bool use eqb, ltb
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌, ◌||◌
+from native.Bol use eqb, ltb
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌, ◌||◌
 from std.List use List, []
 from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub sits_in : (seats : ℕ → Option ThreadId) → ThreadId → (slot : ℕ) → Bool
+abbrev pub sits_in : (seats : ℕ → Option ThreadId) → ThreadId → (slot : ℕ) → Bol
 sits_in seats id slot = Option.any (λ it. eqb it id) (seats slot)
 
-abbrev pub is_among : (seats : ℕ → Option ThreadId) (slots : List ℕ) → ThreadId → Bool
+abbrev pub is_among : (seats : ℕ → Option ThreadId) (slots : List ℕ) → ThreadId → Bol
 is_among seats slots id = List.any slots (sits_in seats id)
 
 is_seat : (found : Option ThreadId) (id : ThreadId)
@@ -52,7 +52,7 @@ is_seat : (found : Option ThreadId) (id : ThreadId)
 is_seat none _ never = absurd (false≢true never)
 is_seat (some _) _ same = grind_qf
 
-unless_woken : (is_woken : Bool) (old : Option ℕ) (address : ℕ)
+unless_woken : (is_woken : Bol) (old : Option ℕ) (address : ℕ)
     → cond is_woken none old ≡ some address
     → old ≡ some address
 unless_woken true _ address never = absurd (none-ne-some address never)
@@ -70,12 +70,12 @@ among_is_seated seats slots id holds =
     let found = mem_of_any (sits_in seats id) slots holds in
     (found.0, found.1, is_seat (seats found.0) id found.2)
 
-count_more : (first rest : ℕ → Bool) (limit : ℕ)
+count_more : (first rest : ℕ → Bol) (limit : ℕ)
     → count_below limit rest ≤ count_below limit λ id. first id || rest id
 count_more _ _ zero = omega
 count_more first rest (suc limit) = grind_qf (count_more first rest limit)
 
-count_new : (first rest : ℕ → Bool) (new : ℕ)
+count_new : (first rest : ℕ → Bol) (new : ℕ)
     → first new ≡ true
     → rest new ≡ false
     → (limit : ℕ) → new < limit
@@ -119,12 +119,12 @@ mod _ {processor : Processor} where
   sleeper_is_plain _ never = absurd (false≢true never)
 
   abbrev pub waking :
-      (is_woken : ThreadId → Bool) (tasks : ThreadId → Task processor) → ThreadId → Task processor
+      (is_woken : ThreadId → Bol) (tasks : ThreadId → Task processor) → ThreadId → Task processor
   waking is_woken tasks id = cond (is_woken id) (woken_up (tasks id)) (tasks id)
 
   mod _ {seats : ℕ → Option ThreadId} {tasks : ThreadId → Task processor} {task_count : ℕ}
       {group : ProcessState} (it : IsSeating seats tasks task_count group)
-      (is_woken : ThreadId → Bool)
+      (is_woken : ThreadId → Bol)
       (sleepers : (id : ThreadId)
         → is_woken id ≡ true
         → (slot : ℕ) × (seats slot ≡ some id) × (is_some (sleeps_on (tasks id)) ≡ true)) where
@@ -314,7 +314,7 @@ mod _ {setup : Setup} {slot : ℕ} {local : Local setup} {now : Scene setup}
             let same =
               assigned_other (waking is_woken now.process.tasks) local.id other finished differ in
             let either =
-              λ (b : Bool). cond b (woken_up (now.process.tasks other)) (now.process.tasks other) in
+              λ (b : Bol). cond b (woken_up (now.process.tasks other)) (now.process.tasks other) in
             by_cases (is_woken other)
               (λ holds. inr (ap is_some (chosen_sleeps other holds), same ∙ ap either holds))
               λ off. inl (same ∙ ap either off))

@@ -21,7 +21,7 @@ from Rattle.runtime_theory.specs.Lemmas.Memory.Items use
     Mapped, address_of, code_is_loaded, image_of, linked_of
 from Rattle.runtime_theory.specs.Lemmas.Memory.Lists use
     IsIn, first_is_in, holds_of_one, index_is_in
-from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRoom
+from Rattle.runtime_theory.specs.Lemmas.Memory.Locals use FitsRom
 from Rattle.runtime_theory.specs.Lemmas.Memory.Statics use each_weaken
 from Rattle.runtime_theory.specs.Lemmas.Start use Space
 from Rattle.runtime_theory.specs.Lemmas.Theorem.Backend use IsBacked, IsServed, build_with
@@ -39,7 +39,7 @@ from RattleInstances.Declaring use declaring
 from RattleInstances.Program use no_instances
 from RattleLanguage.Layout use Layout
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Options use bind_found, only_if_found
+from RattleLanguage.Profs.Options use bind_found, only_if_found
 from RattleLanguage.Syntax use FunctionId, StaticId, Ty, u8
 from RattleLanguage.Target use x86_64
 from RattleLanguage.Types use scalar
@@ -58,21 +58,21 @@ from RattleMini.Program use
     runtime_or_nothing, usual_config
 from RattleMini.Source use Source
 from RattleMini.Symbols use symbol_at, symbol_for
-from RattleMiniProof.Data.Descriptors use has_descriptors
-from RattleMiniProof.Data.Given use Defines, IsGiven
-use RattleMiniProof.Data.Statics
-from RattleMiniProof.Data.Tables use has_tables
-from RattleMiniProof.Functions use simulates
-from RattleMiniProof.Host use Host, IsAt, any_view, item_for, no_cache, runner_of
-from RattleMiniProof.Link use still_runtime
-from RattleMiniProof.Link.Claim use IsLinked, whole
-from RattleMiniProof.Machine.Placed use At
-from RattleMiniProof.Runtime use IsLinkable, can_link, is_runtime
-from RattleMiniProof.Theorem.Checks use
+from RattleMiniProf.Data.Descriptors use has_descriptors
+from RattleMiniProf.Data.Given use Defines, IsGiven
+use RattleMiniProf.Data.Statics
+from RattleMiniProf.Data.Tables use has_tables
+from RattleMiniProf.Functions use simulates
+from RattleMiniProf.Host use Host, IsAt, any_view, item_for, no_cache, runner_of
+from RattleMiniProf.Link use still_runtime
+from RattleMiniProf.Link.Claim use IsLinked, whole
+from RattleMiniProf.Machine.Placed use At
+from RattleMiniProf.Runtime use IsLinkable, can_link, is_runtime
+from RattleMiniProf.Theorem.Checks use
     has_runtime, statics_are_distinct, statics_are_kept, statics_are_listed
 from RattleThreads.Build use Region, setting_of
 from native.List use get_or
-from std.Bool use false, not, true, ◌||◌
+from std.Bol use false, not, true, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 use std.Option
@@ -135,7 +135,7 @@ mod _ (source : Source) (ids : List StaticId) (hints : Hints)
     local_fits : (it : Definition) (id : StaticId)
         → symbol_of it ≡ Symbol.ThreadLocal id
         → local_contents source.declarations id ≡ some it.contents
-        → FitsRoom source.declarations it
+        → FitsRom source.declarations it
     local_fits it id = Statics.local_fits source.declarations id it
 
     record Serves : Type 0 where
@@ -173,12 +173,12 @@ mod _ (source : Source) (ids : List StaticId) (hints : Hints)
           is_plain = (no_ids, no_holes);
         }
 
-    fits_room : (it : Definition)
+    fits_rom : (it : Definition)
         → IsIn (definitions_of [ object ]) it
         → (symbol : Symbol) → symbol_of it ≡ symbol
         → suits symbol it.contents ≡ true
-        → FitsRoom source.declarations it
-    fits_room it inside (Symbol.ThreadLocal id) is _ = elim (linked.are_known it inside) [
+        → FitsRom source.declarations it
+    fits_rom it inside (Symbol.ThreadLocal id) is _ = elim (linked.are_known it inside) [
       | inl ours ↦
           let made = has_runtime source ids (places hints) complete in
           let linkable =
@@ -194,12 +194,12 @@ mod _ (source : Source) (ids : List StaticId) (hints : Hints)
           defines_local own.item own.offset id (sym own.has_symbol ∙ is) it.contents
             own.has_contents)
     ]
-    fits_room it _ _ is passes = rw is (not_local it.contents (grind_qf only passes))
+    fits_rom it _ _ is passes = rw is (not_local it.contents (grind_qf only passes))
 
-    locals_fit : All (FitsRoom source.declarations) (definitions_of [ object ])
+    locals_fit : All (FitsRom source.declarations) (definitions_of [ object ])
     locals_fit i d inside =
         let it = get_or (definitions_of [ object ]) i d in
-        fits_room it (index_is_in _ i d inside) _ refl
+        fits_rom it (index_is_in _ i d inside) _ refl
           (linked.can_link.can_lay_out.are_placeable i d inside).0.0
 
     mod _ (run : Behavior.Source) (same_program : run.program ≡ given.program)

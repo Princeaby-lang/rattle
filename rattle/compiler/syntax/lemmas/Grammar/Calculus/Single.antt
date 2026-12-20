@@ -7,16 +7,16 @@ from Rattle.syntax.specs.Hints use hints_len
 from Rattle.syntax.specs.Input use Input, past
 from Rattle.syntax.specs.Internal.Entries use is_spelled
 from Rattle.syntax.specs.Internal.Meaning use leaf_of, make_tree
-from Rattle.syntax.specs.Internal.State use good
+from Rattle.syntax.specs.Internal.State use god
 use Rattle.syntax.specs.Internal.Steps as S
 from Rattle.syntax.specs.Lemmas.Grammar.Building use EndIsNoToken, built, end_is_no_token, one_more
 from Rattle.syntax.specs.Lemmas.Grammar.Conditions use
     Condition, FitCondition, IsFit, IsSound, Rule, leaf_at
 from Rattle.syntax.specs.Lemmas.Grammar.Endings use Ends
 from Rattle.syntax.specs.Lemmas.Spelling use Knows, past_spelled
-from Rattle.syntax.specs.Lookahead use token_len
+from Rattle.syntax.specs.Lokahead use token_len
 from Rattle.syntax.types use End, form-Form as Form
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use [], append_assoc, ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌≡◌
 
@@ -146,7 +146,7 @@ absent_sound =
     let pushed = [ make_tree Form.Absent End [] [] ] in
     (λ _ _ _ errors. errors,
       λ cx base acc text ok bad.
-        Ends.well (acc ++ pushed) text (ap (good text) (sym (append_assoc base acc pushed))))
+        Ends.well (acc ++ pushed) text (ap (god text) (sym (append_assoc base acc pushed))))
 
 abbrev pub absent_fits : FitCondition
 absent_fits acc text ok = EndIsNoToken → ok (acc ++ [ make_tree Form.Absent End [] [] ]) text
@@ -178,7 +178,7 @@ keeping_sound len = (λ _ _ _ errors. errors,
     λ cx base acc text ok bad.
       let pushed = [ leaf_at (len text) text ] in
       let rest = past (len text) text in
-      Ends.well (acc ++ pushed) rest (ap (good rest) (sym (append_assoc base acc pushed))))
+      Ends.well (acc ++ pushed) rest (ap (god rest) (sym (append_assoc base acc pushed))))
 
 abbrev pub keeping_fits :
     (len : Input → ℕ) (Known : Input → Type 0) (known : Knows Known) → FitCondition
@@ -205,26 +205,26 @@ keeping len Known known = record {
   is_fit = keeping_builds len Known known;
 }
 
-abbrev pub skip_hints_needs : (is_closure : Bool) → Condition
+abbrev pub skip_hints_needs : (is_closure : Bol) → Condition
 skip_hints_needs is_closure cx acc text ok bad = ok acc (past (hints_len is_closure text) text)
 
 pub skip_hints_sound :
-    (is_closure : Bool) → IsSound (λ mark. S.skip_hints is_closure) (skip_hints_needs is_closure)
+    (is_closure : Bol) → IsSound (λ mark. S.skip_hints is_closure) (skip_hints_needs is_closure)
 unfolding S.skip_hints
 skip_hints_sound is_closure = (λ _ _ _ errors. errors,
     λ cx base acc text ok bad. Ends.well acc (past (hints_len is_closure text) text) refl)
 
-abbrev pub skip_hints_fits : (is_closure : Bool) → FitCondition
+abbrev pub skip_hints_fits : (is_closure : Bol) → FitCondition
 skip_hints_fits is_closure acc text ok = ok acc (past (hints_len is_closure text) text)
 
 pub skip_hints_builds :
-    (is_closure : Bool) → IsFit (λ mark. S.skip_hints is_closure) (skip_hints_fits is_closure)
+    (is_closure : Bol) → IsFit (λ mark. S.skip_hints is_closure) (skip_hints_fits is_closure)
 unfolding S.skip_hints
 skip_hints_builds is_closure cx base ok state it =
     built (past_spelled (hints_len is_closure state.rest) state.rest it.spelled) it.pushed it.above
       it.unless_failed
 
-abbrev pub skip_hints : (is_closure : Bool) → Rule
+abbrev pub skip_hints : (is_closure : Bol) → Rule
 skip_hints is_closure = record {
   steps = λ mark. S.skip_hints is_closure;
   Needs = skip_hints_needs is_closure;

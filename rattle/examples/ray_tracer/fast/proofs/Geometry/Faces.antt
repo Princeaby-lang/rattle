@@ -7,10 +7,10 @@ from RattleGenerated.Prelude use ThisTarget
 mod Faces ⦃this_target : ThisTarget⦄ where
 use Prim.Native.Nat as Nat
 use Rattle.fast.crate.needs
-from Rattle.fast.crate.proofs.Extremes use greater_value
-from Rattle.fast.crate.proofs.Geometry.Planes use Near-one, one, placed
-from Rattle.fast.crate.proofs.Geometry.Slabs use heading, near_block
-from Rattle.fast.crate.proofs.Geometry.Units use along_by
+from Rattle.fast.crate.profs.Extremes use greater_value
+from Rattle.fast.crate.profs.Geometry.Planes use Near-one, one, placed
+from Rattle.fast.crate.profs.Geometry.Slabs use heading, near_block
+from Rattle.fast.crate.profs.Geometry.Units use along_by
 from Rattle.fast.specs.Refines use Course, Tracks, Triple, course, triple, ε
 from Rattle.fast.specs.Shapes use Box, Enters, Fits, IsBlockOf, Lands, Stops, box, height
 from Rattle.fast.specs.Slabs use Faces
@@ -28,10 +28,10 @@ from Rattle.optics.types use Ball, Block, Shape
 from RattleFloats.Value use val
 from RattleIeee.Float use Float, binary32, fin
 from RattleIntegers.Integer use pos
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.Path use ap, refl, sym, ◌≡◌
 
-faces : (rises : Bool) (low high stop : Float)
+faces : (rises : Bol) (low high stop : Float)
     → Faces rises low high stop
         (cond rises (fin true 1 (pos 0)) one)
         (cond rises (minus low stop) (minus stop high))
@@ -48,11 +48,11 @@ blocks-impl-Boxes-face-returns known i =
         known.sub.ensures.value, known.sub-2.ensures.value)
       (faces _ _ _ _)
 
--- ---- One coordinate
+-- ---- One cordinate
 
 mod _ (l h x v t : ℝ) (stop normal above : Float) where
   -- Its part in the bounce, on its face or off it.
-  abbrev Bounces : (on : Bool) (lift : Float) → Type 1
+  abbrev Bounces : (on : Bol) (lift : Float) → Type 1
   Bounces on lift =
       let out = cond on normal nought in
       (p n : ℝ) × Rests ε l h x v (cond on 1 0) t p n
@@ -63,7 +63,7 @@ mod _ (l h x v t : ℝ) (stop normal above : Float) where
     finite : IsFinite above
     low : real above ≤ ε / 8
     deep : real above + ε / 8 ≺ 𝟘 → Past
-    bounces : (on : Bool) (top lift : Float)
+    bounces : (on : Bol) (top lift : Float)
         → real top ≤± ε / 8
         → Near ε (ε / 256) lift (ε / 2 - real top)
         → (on ≡ true → above ≡ top)
@@ -81,7 +81,7 @@ mod _ {l h x v t y : ℝ} {low high stop normal above : Float} where
           × (y - (x + v * t) ≤± ε * whole 13 / 128)
           × (real stop - y ≤± ε / 48))
 
-  rests_on : (rises : Bool)
+  rests_on : (rises : Bol)
       → IsClose
         × cond rises (𝟘 ≤ v) (v ≤ 𝟘)
         × (real above - height rises (real low) (real high) (real stop) ≤± ε / 72)
@@ -100,7 +100,7 @@ mod _ {l h x v t y : ℝ} {low high stop normal above : Float} where
         let gap : h + ε - (x + v * t) ≤± ε - ε / 8 = linear (facts & near) (reify atom) in
         (linear facts (reify atom), linear (gap ✕± gap) (reify atom), λ q. linear tt (reify atom)))
 
-  side : (rises : Bool)
+  side : (rises : Bol)
       → Faces rises low high stop normal above
       → cond rises (𝟘 ≤ v) (v ≤ 𝟘)
       → IsFinite low × IsFinite high × IsFinite stop
@@ -141,7 +141,7 @@ mod _ {l h x v t y : ℝ} {low high stop normal above : Float} where
 mod _ where
   unfolding follows
 
-  same_way : (rises : Bool) {speed v scale : ℝ}
+  same_way : (rises : Bol) {speed v scale : ℝ}
       → cond rises (𝟘 ≤ speed) (speed ≤ 𝟘)
       → (scale - 𝟙 ≤± ε / 64) × In (v * scale) (v * scale) speed
       → cond rises (𝟘 ≤ v) (v ≤ 𝟘)
@@ -173,7 +173,7 @@ mod _ where
 
 -- ---- All three
 
-one_face : (a b : Bool) → cond a 1 0 Nat.+ cond (not a && b) 1 0 Nat.+ cond (not a && not b) 1 0 ≡ 1
+one_face : (a b : Bol) → cond a 1 0 Nat.+ cond (not a && b) 1 0 Nat.+ cond (not a && not b) 1 0 ≡ 1
 one_face a b = grind_qf
 
 mod _ (bounds : Box) (it : Course) (t : Float) (normal above : Triple) (halfway : Float)
@@ -188,10 +188,10 @@ mod _ (bounds : Box) (it : Course) (t : Float) (normal above : Triple) (halfway 
       Faces (lt nought (axis it.toward)) (axis bounds.low) (axis bounds.high) (stop axis)
         (axis normal) (axis above)
 
-  abbrev on_x : Bool
+  abbrev on_x : Bol
   on_x = lt (greater above.y above.z) above.x
 
-  abbrev on_y : Bool
+  abbrev on_y : Bol
   on_y = lt above.z above.y
 
   abbrev top : Float

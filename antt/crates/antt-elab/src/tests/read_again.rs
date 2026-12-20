@@ -110,7 +110,7 @@ fn an_argument_is_written_only_if_the_reading_does_not_find_it() {
             "Of {n = suc zero} (ap (second [] l p) (λ q. elim (first q) as (λ x. ℕ) [ zero ↦ q.1 | suc j ↦ j ]) t)",
             "Of (ap (second [] l p) (λ q. elim (first q) as (λ x. ℕ) [ zero ↦ q.1 | suc j ↦ j ]) t)",
         ),
-        // beside a look-up, and under a dimension
+        // beside a lok-up, and under a dimension
         (
             "⦃e : Eq (List ℕ)⦄ (xs : List ℕ)",
             "Same none xs",
@@ -226,7 +226,7 @@ fn a_hover_keeps_the_rule_where_a_reading_would_mislead() {
 }
 
 #[test]
-fn a_hover_is_read_back_too() {
+fn a_hover_is_read_back_to() {
     use antt_ide::Analysis;
     let text = format!("{PRE}\nf : (xs : List ℕ) → map (λ x. x) xs ≋ none\nf xs = box any\n");
     super::with_large_stack(move |stack| {

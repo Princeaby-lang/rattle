@@ -26,7 +26,7 @@ impl El<'_, '_> {
     }
 
     /// Whether the terms name what stands for a term that will not come.
-    pub fn holds_a_call_with_no_term(&mut self, terms: &[Tm]) -> bool {
+    pub fn holds_a_call_with_no_term(&mut self, terms: &[Tm]) -> bol {
         let mut open = Vec::new();
         if !self.tasks.in_vain.is_empty() {
             terms.iter().for_each(|&t| self.all_open(t, &mut open));
@@ -36,14 +36,14 @@ impl El<'_, '_> {
     }
 
     /// A part of the term still waits to be built or let through.
-    pub fn lacks_a_term(&mut self, t: Tm) -> bool {
+    pub fn lacks_a_term(&mut self, t: Tm) -> bol {
         let mut open = Vec::new();
         self.all_open(t, &mut open);
         (open.into_iter()).any(|on| matches!(on, On::Blank(b) if self.will_be_filled(b)))
     }
 
     /// A check in the text, or a part of its terms, is undecided, though it needs no term that is missing.
-    pub fn waits_for_no_call(&mut self, text: TmId, terms: &[Tm]) -> bool {
+    pub fn waits_for_no_call(&mut self, text: TmId, terms: &[Tm]) -> bol {
         let mut open = Vec::new();
         terms.iter().for_each(|&t| self.all_open(t, &mut open));
         let may_come = |on| !self.hangs_on_no_term(on) && !self.waits_in_vain(on, None, None);
@@ -58,13 +58,13 @@ impl El<'_, '_> {
             })
     }
 
-    fn holds_a_refused_call(&self, text: TmId) -> bool {
+    fn holds_a_refused_call(&self, text: TmId) -> bol {
         (self.tasks.passed.iter()).any(|it| self.holds_text(text, it.met.e))
     }
 
     /// The placeholder for an inner call, under all its text, which is still checked. `refused`: its no was passed, or it lacks a term; else its
     /// goal never came.
-    pub(in crate::task) fn not_made(&mut self, met: &Met, ty: Val, refused: bool) -> Res<Out> {
+    pub(in crate::task) fn not_made(&mut self, met: &Met, ty: Val, refused: bol) -> Res<Out> {
         // (the last no that was passed is its own)
         let ran = (self.tasks.passed.last()).is_some_and(|it| it.met.e == met.e);
         let tactic = met.tactic(self);
@@ -94,7 +94,7 @@ impl El<'_, '_> {
         Ok(Out::term(tm))
     }
 
-    pub(super) fn are_functions_of_their_blanks(&mut self, met: &Met) -> bool {
+    pub(super) fn are_functions_of_their_blanks(&mut self, met: &Met) -> bol {
         (met.entries()).all(|it| self.hinders_binding(met, it, true).is_none())
     }
 
@@ -118,7 +118,7 @@ impl El<'_, '_> {
     }
 
     /// `by_its_goal`: what waits in an entry waits for the goal.
-    pub(super) fn readings_end(&mut self, met: &Met, by_its_goal: bool) -> Res {
+    pub(super) fn readings_end(&mut self, met: &Met, by_its_goal: bol) -> Res {
         for it in met.entries() {
             if by_its_goal && self.give_up_all_in(it) {
                 self.leave_undone(met.cx, it.text, false)?;
@@ -143,7 +143,7 @@ impl El<'_, '_> {
         )
     }
 
-    fn give_up_all_in(&mut self, it: &Reading) -> bool {
+    fn give_up_all_in(&mut self, it: &Reading) -> bol {
         let all = self.waiting_in(it);
         all.iter().for_each(|&b| self.will_not_come(b));
         !all.is_empty()

@@ -10,10 +10,10 @@ from Rattle.flat.specs.Internal.Operating use
     Answers, AreContents, AreHeld, Content, HoldsNumber, WritesBinary, WritesCast, WritesUnary,
     datum
 from Rattle.flat.specs.Internal.Operating.Sides use
-    Chooses, IsSpelled, TakesLane, TestsFlag, TestsLane, TestsSign, as_lane
+    Choses, IsSpelled, TakesLane, TestsFlag, TestsLane, TestsSign, as_lane
 from Rattle.flat.specs.Internal.Operating.Slow use
     AreReadable, Fair, FillsIf, HoldViews, Inputs, IsLike, MadeLane, MakesLane, Right, Sees,
-    TestsIndex, View, WritesBits, content_at, fair_in, is_cooked, is_true, right_in
+    TestsIndex, View, WritesBits, content_at, fair_in, is_coked, is_true, right_in
 from Rattle.flat.specs.Internal.Scalars use IsOperand, IsTypeOf, type_for
 from Rattle.flat.specs.Internal.Types use HasWidth, IsType, is_scalar
 from Rattle.flat.specs.Lemmas.Readers.Lowering.Going use
@@ -37,16 +37,16 @@ from Rattle.machine.specs.Sizes use width
 from Rattle.mir.types use operator-BinaryOp as BinaryOp, operator-UnaryOp as UnaryOp
 from Rattle.o3_tracking.specs.Numbers use IsNumberOf
 from Rattle.x64_refinement.specs.Convention use word_bytes
-from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bool, a_float, an_int
+from Rattle.x64_refinement.specs.Internal.Frame use Scalar, a_bol, a_float, an_int
 from Rattle.x64_refinement.specs.Lemmas.Values use digits-word_bytes, scalar_of
 use RattleLanguage.Syntax as Mir
 from RattleLanguage.Value use Value, byte, no_provenance, uninit
-from RattleLemmas.Widths use of_bool
+from RattleLemmas.Widths use of_bol
 from RattleLemmas.Words use sign_bit
 from RattleLists.Cases use by_test
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.Nat use one-le-pow, pow-le-pow_right
-from std.Bool use Bool, cond, true
+from std.Bol use Bol, cond, true
 from std.List use List
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -73,19 +73,19 @@ top_bit size _ sized =
                 rw same refl
 
 either_is_small :
-    (holds : Bool) (x y bound : ℕ) → (x < bound) × (y < bound) → cond holds x y < bound
+    (holds : Bol) (x y bound : ℕ) → (x < bound) × (y < bound) → cond holds x y < bound
 either_is_small holds _ _ _ small = by_test holds (λ is. rw is small.0) λ is_not. rw is_not small.1
 
-bool_kind : (kind : Scalar) → (type_for kind).form ≡ Form.Bool → kind ≡ a_bool
-bool_kind a_bool _ = refl
-bool_kind (a_float _) never = absurd (cc only never)
-bool_kind (an_int _) never = absurd (grind_qf only never)
+bol_kind : (kind : Scalar) → (type_for kind).form ≡ Form.Bol → kind ≡ a_bol
+bol_kind a_bol _ = refl
+bol_kind (a_float _) never = absurd (cc only never)
+bol_kind (an_int _) never = absurd (grind_qf only never)
 
 is_answer : (value : Value) (n : ℕ)
-    → scalar_of value ≡ some a_bool
+    → scalar_of value ≡ some a_bol
     → IsNumberOf n value
-    → n ≡ of_bool (is_true value)
-is_answer (Value.bool _) _ _ same = same
+    → n ≡ of_bol (is_true value)
+is_answer (Value.bol _) _ _ same = same
 is_answer (Value.int Mir.u8 _) _ never _ = absurd (cc only never)
 is_answer _ _ never _ = absurd (cc only never)
 
@@ -163,23 +163,23 @@ number_outlasts _ value n word lasts it now asked =
 -- What `pick` gives, of two unsigned numbers.
 picked :
     {Asked : Type 0} {l new : Lowerer} {Known : Family Asked} (test : ℕ)
-    (on_true on_false result : Datum) (size : ℕ) (choice : Asked → Bool × ℕ × ℕ)
-    → Chooses l new test on_true on_false result
+    (on_true on_false result : Datum) (size : ℕ) (choice : Asked → Bol × ℕ × ℕ)
+    → Choses l new test on_true on_false result
     → (new.is_supported ≡ true) × IsFit l.b
     → IsWord l test × IsWord l on_true.at × IsWord l on_false.at
     → (on_false.ty ≡ record { form = Form.Unsigned; size = size }) × (is_width size ≡ true)
     → (on_true.ty ≡ on_false.ty
         → (asked : Asked) → ((choice asked).1 < 256 ^ size) × ((choice asked).2 < 256 ^ size))
     → Implies Known (λ it now asked regs bytes.
-      IsNumber it now test (of_bool (choice asked).0) regs bytes
+      IsNumber it now test (of_bol (choice asked).0) regs bytes
       × IsNumber it now on_true.at (choice asked).1 regs bytes
       × IsNumber it now on_false.at (choice asked).2 regs bytes)
     → KeepsLists l new
       × (IsThere new result × IsType result.ty)
       × Learns l new Asked Known λ it now asked.
         HoldsNumber it now new result (cond (choice asked).0 (choice asked).1 (choice asked).2)
-picked {l = l} {new} _ _ _ result size choice chooses (is, fit) words (typed, sized) small asks =
-    let (keeps, (alike, same), word, runs) = chooses.claim is fit words in
+picked {l = l} {new} _ _ _ result size choice choses (is, fit) words (typed, sized) small asks =
+    let (keeps, (alike, same), word, runs) = choses.claim is fit words in
     let own : result.ty ≡ record { form = Form.Unsigned; size = size } = same ∙ typed in
     (rw keeps (same_lists l new.b l.words), (rw own word, rw own (grind_qf only sized)),
       runs_as runs λ it _ now _ moving asked.
@@ -228,25 +228,25 @@ mod _ (a b c : Side) (IsFair : Fair) (index : ℕ) where
         still_viewed a b c it now asked.0 regs bytes early.writes.extends readable
 
 selects_by :
-    (tested : ℕ → Bool) (is_active : (index n : ℕ) → Bool) (old one two three new : Lowerer)
+    (tested : ℕ → Bol) (is_active : (index n : ℕ) → Bol) (old one two three new : Lowerer)
     (a b c : Side) (index test : ℕ) (on_true on_false result : Datum)
     → (HasWidth a.lane → (n : ℕ) → tested n ≡ is_active index n)
     → TestsLane old one tested a index test
     → TakesLane one two b index Form.Unsigned on_true
     → TakesLane two three c index Form.Unsigned on_false
-    → Chooses three new test on_true on_false result
+    → Choses three new test on_true on_false result
     → MakesLane old new a b c
         (fair_in a.lane a b c Each.Selects)
         (λ it own n. n ≡ cond (is_active own (it.x.bits own)) (it.y.bits own) (it.z.bits own))
         index result
 selects_by _ is_active old one two three _ a b c index test on_true on_false result same signs
-      takes_one takes_other chooses =
+      takes_one takes_other choses =
     record {
       was_supported = λ is. signs.was_supported (takes_one.was_supported (
-          takes_other.was_supported (chooses.was_supported is)));
+          takes_other.was_supported (choses.was_supported is)));
       claim = λ is fit readable.
           let IsFair = fair_in a.lane a b c Each.Selects in
-          let is_three = chooses.was_supported is in
+          let is_three = choses.was_supported is in
           let is_two = takes_other.was_supported is_three in
           let (lists_one, tested, _, signed) =
             signs.claim (takes_one.was_supported is_two) fit readable.0 in
@@ -263,7 +263,7 @@ selects_by _ is_active old one two three _ a b c index test on_true on_false res
             λ (asked : Asked a b c IsFair index). is_active index (asked.0.x.bits index) in
           let first =
             keeping (λ asked. (asked.0.x.address, asked.0.x.image, asked.0.x.bits index))
-              (λ it now asked. IsNumber it now test (of_bool (holds asked))) signed
+              (λ it now asked. IsNumber it now test (of_bol (holds asked))) signed
               (views_at_first a b c IsFair index old readable)
               (λ _ _ asked _ _ views. ((views.0, asked.1.0.is_inside,
                   is_set a index (λ own. own.0.x) (λ own. own.1.0) asked),
@@ -293,7 +293,7 @@ selects_by _ is_active old one two three _ a b c index test on_true on_false res
             still_word finds_two.runs.writes.extends fit_two.1 word in
           let (lists_last, there, last) =
             picked test on_true on_false result c.lane.size
-              (λ asked. (holds asked, asked.0.y.bits index, asked.0.z.bits index)) chooses
+              (λ asked. (holds asked, asked.0.y.bits index, asked.0.z.bits index)) choses
               (is, still_fit finds_two.runs.writes fit_two)
               (later _ tested_two, later _ word_one, rw type_two at finds_two.is_there)
               (type_two, plain_width c.lane readable.2.2)
@@ -313,7 +313,7 @@ mod _ (old one two three new : Lowerer) (a b c : Side) (index test : ℕ)
   SelectsBy each =
       TakesLane one two b index Form.Unsigned on_true
       → TakesLane two three c index Form.Unsigned on_false
-      → Chooses three new test on_true on_false result
+      → Choses three new test on_true on_false result
       → MakesLane old new a b c (fair_in a.lane a b c each) (right_in a.lane a b c each) index
           result
 
@@ -333,19 +333,19 @@ pub sets :
     → TakesLane old one b index b.lane.form place × TestsIndex one two place 4 index test
     → TakesLane two three c index Form.Unsigned on_true
     → TakesLane three four a index Form.Unsigned on_false
-    → Chooses four new test on_true on_false result
+    → Choses four new test on_true on_false result
     → MakesLane old new a b c
         (fair_in a.lane a b c Each.Sets)
         (right_in a.lane a b c Each.Sets)
         index result
 sets old one two three _ _ a b c index test place on_true on_false result (places, tests) takes_one
-      takes_other chooses =
+      takes_other choses =
     record {
       was_supported = λ is. places.was_supported (tests.was_supported (takes_one.was_supported (
-          takes_other.was_supported (chooses.was_supported is))));
+          takes_other.was_supported (choses.was_supported is))));
       claim = λ is fit readable.
           let IsFair = fair_in a.lane a b c Each.Sets in
-          let is_four = chooses.was_supported is in
+          let is_four = choses.was_supported is in
           let is_three = takes_other.was_supported is_four in
           let is_two = takes_one.was_supported is_three in
           let (lists_one, type_place, _, finds_place) =
@@ -369,7 +369,7 @@ sets old one two three _ _ a b c index test place on_true on_false result (place
               (views_at_first a b c IsFair index old readable) (λ _ _ _ _ _ views. views.1)
               b.lane.form place finds_place in
           let second = learns_both first (
-            keeping (λ asked. asked) (λ it now asked. IsNumber it now test (of_bool (holds asked)))
+            keeping (λ asked. asked) (λ it now asked. IsNumber it now test (of_bol (holds asked)))
               (runs_as compared λ _ _ _ _ moving asked.
                 moving 0 (asked.0.y.bits index) _
                   (rw type_place (is_spelled b index (λ own. own.0.y) (λ own. own.1.1.0) asked))
@@ -407,7 +407,7 @@ sets old one two three _ _ a b c index test place on_true on_false result (place
             still_word finds_two.runs.writes.extends fit_three.1 word in
           let (lists_last, there, last) =
             picked test on_true on_false result a.lane.size
-              (λ asked. (holds asked, asked.0.z.bits index, asked.0.x.bits index)) chooses
+              (λ asked. (holds asked, asked.0.z.bits index, asked.0.x.bits index)) choses
               (is, still_fit finds_two.runs.writes fit_three)
               (later _ tested_three, later _ word_one, rw type_two at finds_two.is_there)
               (type_two, plain_width a.lane readable.0.2)
@@ -424,27 +424,27 @@ sets old one two three _ _ a b c index test place on_true on_false result (place
     }
 
 pub fills : (old one two new : Lowerer) (ty : Kept) (answer ones zero result : Datum)
-    → HasWidth ty × (answer.ty.form ≡ Form.Bool)
+    → HasWidth ty × (answer.ty.form ≡ Form.Bol)
     → WritesBits old one ty (256 ^ min (min ty.size 8) 8 - 1) ones × WritesBits one two ty 0 zero
-    → Chooses two new answer.at ones zero result
+    → Choses two new answer.at ones zero result
     → FillsIf old new ty answer result
-fills old one two new ty answer ones zero result (has_width, form) (first, second) chooses =
+fills old one two new ty answer ones zero result (has_width, form) (first, second) choses =
     record {
-      was_supported = λ is. first.was_supported (second.was_supported (chooses.was_supported is));
+      was_supported = λ is. first.was_supported (second.was_supported (choses.was_supported is));
       claim = λ is fit there.
           let sized = plain_width ty has_width in
           let short : min (min ty.size 8) 8 ≡ ty.size = grind_qf only sized in
-          let is_two = chooses.was_supported is in
+          let is_two = choses.was_supported is in
           let (keeps_one, _, word_one, makes_one) = first.claim (second.was_supported is_two) fit in
           let fit_one = still_fit makes_one.writes fit in
           let (keeps_two, type_two, word_two, makes_two) = second.claim is_two fit_one in
           let tested : IsWord old answer.at = rw form at there in
           let Asked = (value : Value) × (n : ℕ) × IsLike answer.ty value n in
           let Tested : Family Asked =
-            λ it now asked. IsNumber it now answer.at (of_bool (is_true asked.0)) in
+            λ it now asked. IsNumber it now answer.at (of_bol (is_true asked.0)) in
           let lasts : (l : Lowerer) → IsWord l answer.at → Outlasts l Tested =
             λ l word it now asked.
-              number_lasts it {made = made_of l} now answer.at (of_bool (is_true asked.0))
+              number_lasts it {made = made_of l} now answer.at (of_bol (is_true asked.0))
                 word.is_there.0 in
           let tested_one = still_word makes_one.writes.extends fit.1 tested in
           let early =
@@ -461,7 +461,7 @@ fills old one two new ty answer ones zero result (has_width, form) (first, secon
             still_word makes_two.writes.extends fit_one.1 word in
           let (lists_last, made, last) =
             picked answer.at ones zero result ty.size
-              (λ (asked : Asked). (is_true asked.0, 256 ^ ty.size - 1, 0)) chooses
+              (λ (asked : Asked). (is_true asked.0, 256 ^ ty.size - 1, 0)) choses
               (is, still_fit makes_two.writes fit_one)
               (later _ tested_one, later _ word_one, word_two) (type_two, sized)
               (λ _ _. omega only (one-le-pow ty.size 256 (omega only)))
@@ -471,7 +471,7 @@ fills old one two new ty answer ones zero result (has_width, form) (first, secon
             made,
             runs_as (learns_both early last) λ it _ now _ moving value n like.
               let (kind, is_kind, typed) = like.0 in
-              let own = bool_kind kind (rw typed at form) in
+              let own = bol_kind kind (rw typed at form) in
               let same = is_answer value n (rw own at is_kind) like.1 in
               let size : answer.ty.size ≡ 1 = rw (typed, own) refl in
               goes_less it (covers_itself it _ _)
@@ -487,16 +487,16 @@ fills old one two new ty answer ones zero result (has_width, form) (first, secon
 
 mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
     (takes_first : TakesLane old one a index a.lane.form first) where
-  abbrev Cooked : Recipe → (new : Lowerer) (result : Datum) → Type 1
-  Cooked recipe new result =
-      MakesLane old new a b b (is_cooked ty a b b recipe)
+  abbrev Coked : Recipe → (new : Lowerer) (result : Datum) → Type 1
+  Coked recipe new result =
+      MakesLane old new a b b (is_coked ty a b b recipe)
         (λ it own. IsLike result.ty (it.lanes own)) index result
 
-  pub copies : Cooked Recipe.Copies one first
+  pub copies : Coked Recipe.Copies one first
   copies = record {
     was_supported = takes_first.was_supported;
     claim = λ is fit readable.
-        let IsFair = is_cooked ty a b b Recipe.Copies in
+        let IsFair = is_coked ty a b b Recipe.Copies in
         let (lists, typed, _, finds) = takes_first.claim is fit (readable.0, readable.0.2) in
         let scalar : is_scalar first.ty.form ≡ true = rw typed readable.0.2.0 in
         made_by a b b IsFair index _ first (λ asked. asked.0.x.bits index) lists
@@ -521,20 +521,20 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
 
   mod _ (recipe : Recipe) where
     abbrev Wanted : Type 0
-    Wanted = Asked a b b (is_cooked ty a b b recipe) index
+    Wanted = Asked a b b (is_coked ty a b b recipe) index
 
     answered :
         {l new : Lowerer} {Known : Family Wanted} {Other : Type 0}
         {operands : Other → List (Datum × Content)} {Means : Other → Value → Type 0}
         {IsExact : ℕ → Type 0} (result : Datum) (ask : Wanted → Other)
         → KeepsLists old l
-        → Learns old l Wanted (Views a b b (is_cooked ty a b b recipe) index old) Known
+        → Learns old l Wanted (Views a b b (is_coked ty a b b recipe) index old) Known
         → Answers l new result Other operands Means IsExact
         → ((asked : Wanted)
             → AreContents (operands (ask asked)) × Means (ask asked) (asked.0.lanes index))
         → Implies Known (λ it now asked. AreHeld it now l (operands (ask asked)))
         → MadeLane old new a b b
-            (is_cooked ty a b b recipe)
+            (is_coked ty a b b recipe)
             (λ it own. IsLike result.ty (it.lanes own))
             index result
     answered {l} {new} result ask lists early answers means held = record {
@@ -558,10 +558,10 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
       is_fit : IsFit one.b
       is_there : IsThere one first
       is_operand : IsOperand one.b first.ty first.at
-      learns : Learns old one Wanted (Views a b b (is_cooked ty a b b recipe) index old) (
+      learns : Learns old one Wanted (Views a b b (is_coked ty a b b recipe) index old) (
           Both
             (λ it now asked. Holds it now one first 0 (content_at a asked.0.x index).image)
-            (Views a b b (is_cooked ty a b b recipe) index old))
+            (Views a b b (is_coked ty a b b recipe) index old))
 
     has_first : one.is_supported ≡ true → IsFit old.b → AreReadable old a b b → HasFirst
     has_first is fit readable =
@@ -579,7 +579,7 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
           };
           learns =
               takes {Asked = Wanted} a index (λ own. own.0.x) (λ own. own.1.0)
-                (views_at_first a b b (is_cooked ty a b b recipe) index old readable)
+                (views_at_first a b b (is_coked ty a b b recipe) index old readable)
                 (λ _ _ _ _ _ views. views.0) a.lane.form first finds;
         }
 
@@ -589,7 +589,7 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
             → IsTypeOf ty (asked.0.lanes index)
               × (own : Mir.Ty) × Casts own (asked.0.x.values index) (asked.0.lanes index))
         → WritesCast one new first.ty ty first.at value Casts
-        → Cooked recipe new (datum ty value)
+        → Coked recipe new (datum ty value)
     casts _ value _ has_width means writes = record {
       was_supported = λ is. takes_first.was_supported (writes.was_supported is);
       claim = λ is fit readable.
@@ -602,7 +602,7 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
 
   pub on_one : (new : Lowerer) (operator : UnaryOp) (result : Datum)
       → WritesUnary one new operator first.ty first.at result
-      → Cooked (Recipe.Unary operator) new result
+      → Coked (Recipe.Unary operator) new result
   on_one _ operator result writes = record {
     was_supported = λ is. takes_first.was_supported (writes.was_supported is);
     claim = λ is fit readable.
@@ -617,13 +617,13 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
   pub on_two : (two new : Lowerer) (operator : BinaryOp) (second result : Datum)
       → TakesLane one two b index b.lane.form second
       → WritesBinary two new operator first second result
-      → Cooked (Recipe.Binary operator) new result
+      → Coked (Recipe.Binary operator) new result
   on_two two _ operator second result takes_second writes = record {
     was_supported =
         λ is. takes_first.was_supported (takes_second.was_supported (writes.was_supported is));
     claim = λ is fit readable.
         let recipe = Recipe.Binary operator in
-        let IsFair = is_cooked ty a b b recipe in
+        let IsFair = is_coked ty a b b recipe in
         let is_two = writes.was_supported is in
         let it = has_first recipe (takes_second.was_supported is_two) fit readable in
         let later = still_readable a b b it.learns.writes.extends fit.1 readable in
@@ -657,7 +657,7 @@ mod _ (ty : Kept) (a b : Side) (index : ℕ) (old one : Lowerer) (first : Datum)
 mod _ (ty : Kept) (a b c : Side) (index : ℕ) where
   pub computes : (old new : Lowerer) (recipe : Recipe) (result : Datum)
       → MakesLane old new a b b
-          (is_cooked ty a b b recipe)
+          (is_coked ty a b b recipe)
           (λ it own. IsLike result.ty (it.lanes own))
           index result
       → MakesLane old new a b c
@@ -681,7 +681,7 @@ mod _ (ty : Kept) (a b c : Side) (index : ℕ) where
 
   pub tests : (old middle new : Lowerer) (recipe : Recipe) (answer result : Datum)
       → MakesLane old middle a b b
-          (is_cooked ty a b b recipe)
+          (is_coked ty a b b recipe)
           (λ it own. IsLike answer.ty (it.lanes own))
           index answer
       → FillsIf middle new ty answer result

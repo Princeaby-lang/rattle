@@ -25,7 +25,7 @@ from Rattle.vector.specs.Turns.Roles use
     Closes, Holds, Narrowed, RoleOf, RolesOk, StartUnder, Started, Stepping, SumsFew, role_at
 from Rattle.vector.specs.Turns.Tied use Among, Outer, Tied
 from Rattle.vector.specs.View use
-    Found, carried_of, len_of, loop_of, row_at, row_of, rows_of, writes_after
+    Found, carried_of, len_of, lop_of, row_at, row_of, rows_of, writes_after
 from Rattle.vector.specs.Wide use
     Counted, Counts, InRange, Planned, StartsTo, SumBelow, Turns, Under, left_of, low_of, mask_of,
     most_of, word
@@ -43,14 +43,14 @@ from Rattle.vector_theory.specs.Lemmas.Places.Going use
     Goes-kept, Goes-later, Goes-number, Goes-same
 from Rattle.vector_theory.specs.Turns use Row, Unwritten, inst_of, turn
 from Rattle.walk_theory.specs.Walked use Wordy
-from RattleLemmas.Proofs.Bits.Masks use bit_and_field
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Bits.Masks use bit_and_field
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use bits, sign_place, w64
 from RattleLemmas.Words use truncate
 from native.Bits use bit_and-two-pow-sub-one
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, not, true, true≢false
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, not, true, true≢false
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ⊎_elim, ◌≢◌, ◌⊎◌
 from std.Option use Option
@@ -65,7 +65,7 @@ operand-Below n ρ ρ' (Operand.Imm v) l below = refl
 
 under_role : (n : ℕ) (x : Role)
     → ((a : Operand) (by : ℕ) → x ≡ Role.Step a by → OfReg (λ r. r < n) a)
-    → ((phi start per : Reg) (ahead : Bool)
+    → ((phi start per : Reg) (ahead : Bol)
         → x ≡ Role.Paced phi start per ahead
         → (start.id < n) × (per.id < n))
     → StartUnder n x
@@ -85,7 +85,7 @@ pub rows_Wordy :
     (f : Func) (t : Turn) → Found f t → All (λ x. Wordy (plain (inst_of x))) (rows_of f t)
 rows_Wordy f t found =
     lines_Wordy (rows_of f t)
-      (Wordy-of f found.table.0 found.shaped t.head.id (turn (loop_of f t)) found.here)
+      (Wordy-of f found.table.0 found.shaped t.head.id (turn (lop_of f t)) found.here)
 
 pub sum_more : (x : Role) (n n' : ℕ) → n ≤ n' → SumBelow x n → SumBelow x n'
 sum_more (Role.Step a by) n n' le h = tt
@@ -158,8 +158,8 @@ mod _ (f : Func) (t : Turn) (r : Roles) where
   pub test_below : Found f t → All (OfReg λ x. x < f.nregs) [ Operand.Reg t.count, t.end ]
   test_below found =
       let known =
-        End-known f.nregs (turn (loop_of f t)).1
-          (found.shaped.ends t.head.id (turn (loop_of f t)) found.here) in
+        End-known f.nregs (turn (lop_of f t)).1
+          (found.shaped.ends t.head.id (turn (lop_of f t)) found.here) in
       let P = λ (xs : List Operand). All (OfReg λ x. Passes (old_below f.nregs x)) xs in
       let both : P [ Operand.Reg t.count, t.end ] =
         ⊎_elim (λ e. subst P e known) (λ e. let h = subst P e known in (h.1.0, (h.0, tt)))
@@ -203,20 +203,20 @@ mod _ (f : Func) (t : Turn) (r : Roles) where
         → Holds f t (Stepping f t r H area ρ₀) N area ρ₀ ρ (len_of f t) a x
     role_Holds ρ (Operand.Imm v) x s tie is =
         subst (Holds f t (Stepping f t r H area ρ₀) N area ρ₀ ρ (len_of f t) (Operand.Imm v))
-          (sym is) (Goes-number (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ v,
-            λ z. Fixed-number (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ v)
+          (sym is) (Goes-number (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ v,
+            λ z. Fixed-number (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ v)
     role_Holds ρ (Operand.Reg d) x s tie (inl p) =
         subst (Holds f t (Stepping f t r H area ρ₀) N area ρ₀ ρ (len_of f t) (Operand.Reg d))
           (sym p.1)
           (subst
             (λ (v : ℕ).
-              Goes (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) (Operand.Reg d) v
+              Goes (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) (Operand.Reg d) v
                 0
               × ((◌≡◌ {A = ℕ} 0 0)
-                  → Fixed (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t)
+                  → Fixed (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t)
                       (Operand.Reg d) v))
-            (tie p.0) (Goes-kept (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ d p.0,
-              λ z. Fixed-kept (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ d p.0))
+            (tie p.0) (Goes-kept (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ d p.0,
+              λ z. Fixed-kept (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ _ d p.0))
     role_Holds ρ (Operand.Reg d) x s tie (inr (u, w, is)) =
         subst (Holds f t (Stepping f t r H area ρ₀) N area ρ₀ ρ (len_of f t) (Operand.Reg d))
           (sym is)
@@ -228,7 +228,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) where
         → Started f t r H N area ρ₀ ρ
         → Tied f t ρ₀ ρ
         → StartsTo f t r (len_of f t) ρ
-        → Closed (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀
+        → Closed (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀
     Closed-of ρ closes s tied starts p by (inl (u, d, a, carried, l, role)) =
         let (b, own) = (closes u l).0 (record { id = p }) a by carried role in
         let same : ρ₀ p ≡ ρ p = tied p (carried_Outer u (record { id = p }) l carried) in
@@ -236,9 +236,9 @@ mod _ (f : Func) (t : Turn) (r : Roles) where
           (role_Holds ρ (Operand.Reg (record { id = p })) (Role.Step b by) s (λ un. same) own).0 in
         let start : operand ρ b % 2 ^ 64 ≡ (ρ₀ p + by) % 2 ^ 64 =
           rw same (sym (starts u (record { id = p }) b by l carried own)) in
-        Goes-later (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) _ (ρ₀ p + by) by
+        Goes-later (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) _ (ρ₀ p + by) by
           (Operand.Reg (record { id = p })) (omega (rows-length f t))
-          (Goes-same (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) (operand ρ b)
+          (Goes-same (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) (operand ρ b)
             (ρ₀ p + by) by by (Operand.Reg (record { id = p })) start refl goes)
     Closed-of ρ closes s tied starts p by (inr (u, phi, start, per, ahead, carried, l, role, is)) =
         let z : Reg = record { id = p } in
@@ -247,7 +247,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) where
           (role_Holds ρ (Operand.Reg z) (Role.Paced z next per true) s
             (λ un. tied p (carried_Outer u z l carried)) own).3 in
         rw is (
-          Goes-later (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) _ _ _
+          Goes-later (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t) _ _ _
             (Operand.Reg z) (omega (rows-length f t)) goes)
 
   pub Tied-Below : (n : ℕ) (ρ₀ ρ ρ' : Regs)
@@ -396,8 +396,8 @@ turns_some : (k : ℕ) → Turns k → 0 < k
 turns_some k turns =
     ⊎_elim (λ e. omega) (⊎_elim (λ e. omega) (⊎_elim (λ e. omega) λ e. omega)) turns
 
--- the turns that the wide loop takes: whole numbers of k, and those over them if it laps
-abbrev Taken : Bool → ℕ → ℕ → Type 0
+-- the turns that the wide lop takes: whole numbers of k, and those over them if it laps
+abbrev Taken : Bol → ℕ → ℕ → Type 0
 Taken b k N =
     (times over : ℕ) × (word BinOp.And N (mask_of b k) ≡ suc times * k + over)
     × (suc times * k + over ≤ N)
@@ -411,7 +411,7 @@ all_kept N short =
     let ones : truncate w64 (2 ^ 64 - 1) ≡ 2 ^ 64 - 1 = omega in
     ap (bit_and (truncate w64 N)) ones ∙ bit_and-two-pow-sub-one 64 (truncate w64 N) ∙ omega
 
-pub rounded : (b : Bool) (k N : ℕ) → Turns k → k ≤ N → N < 2 ^ 64 → Taken b k N
+pub rounded : (b : Bol) (k N : ℕ) → Turns k → k ≤ N → N < 2 ^ 64 → Taken b k N
 rounded false k N turns some short =
     let (times, is, inside, near) = rounded_down k N turns some short in
     let positive = turns_some k turns in
@@ -423,11 +423,11 @@ rounded true k N turns some short =
 most_narrow : (t : Turn) → t.w ≡ Width.W32 → most_of t < 2 ^ 32
 most_narrow t is = rw is (either (is_signed t.cond))
   where
-    either : (s : Bool) → cond s ((2 ^ 32 - 1) / 2) (2 ^ 32 - 1) < 2 ^ 32
+    either : (s : Bol) → cond s ((2 ^ 32 - 1) / 2) (2 ^ 32 - 1) < 2 ^ 32
     either true = omega
     either false = omega
 
--- ---- the loop's own test
+-- ---- the lop's own test
 mod _ (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (y : Try) (last : Operand) (area : ℕ)
     (H ρ₀ ρ : Regs) (found : Found f t) (counts : Counts f t r y.count last)
     (p : Planned f t r rs y area H ρ₀ ρ) (n : ℕ) (source : f.nregs ≤ n)
@@ -486,7 +486,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (y : Try) (last : Operand)
           (Role.Step (Operand.Reg y.count.first) y.count.way) s
           (λ un. tied t.count.id (inr λ h. h.0 refl, inl un)) counts.0).0 in
       let from =
-        Goes-same (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t)
+        Goes-same (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ (len_of f t)
           (ρ y.count.first.id) x y.count.way y.count.way (Operand.Reg t.count) omega refl count in
       let end =
         (role_Holds f t r H N area ρ₀ ρ t.end (Role.Step last 0) s (tie_end t.end refl)
@@ -499,7 +499,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (y : Try) (last : Operand)
             let closes =
               stops t.cond t.w (truncate (width t.w) (operand ρ last)) w.1
                 λ signed. rw (w.0, top) at (range.1 (inr signed)) in
-            left_rising (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ t.cond t.w
+            left_rising (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ t.cond t.w
               (Operand.Reg t.count) t.end (len_of f t) x (operand ρ last) closes (rw w.0 at from)
               end m F j (len_of f t) i l omega upto seen advanced omega
             ∙ ap (λ (v : ℕ). not (eqb (i + 1) v)) (sym (all ∙ ap (λ (v : ℕ). v - x + 1) top)))
@@ -507,7 +507,7 @@ mod _ (f : Func) (t : Turn) (r : Roles) (rs : Ranges) (y : Try) (last : Operand)
             let (low, all) = falling w.0 in
             let (opened, fits) =
               opens t.cond t.w x w.1 (rw w.0 at (range.1 (inl λ e. omega w.0))) in
-            left_falling (loop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ t.cond t.w
+            left_falling (lop_of f t) (Stepping f t r H area ρ₀) N area ρ₀ t.cond t.w
               (Operand.Reg t.count) t.end (len_of f t) x (operand ρ last) opened fits
               (rw w.0 at from) end m F j (len_of f t) i l omega upto seen advanced omega
             ∙ ap (λ (v : ℕ). not (eqb (i + 1) v)) (sym (all ∙ ap (λ (v : ℕ). x - v + 1) top)))

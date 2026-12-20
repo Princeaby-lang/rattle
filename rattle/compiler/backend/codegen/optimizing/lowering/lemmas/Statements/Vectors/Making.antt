@@ -53,7 +53,7 @@ from RattleLanguage.Bytes use Bytes
 from RattleLanguage.Syntax use Ty, VectorOp, vector
 from RattleLanguage.Value use Value, byte, no_provenance
 from native.List use get_elem?, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some
@@ -121,8 +121,8 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operation : VectorO
                 → (words : Bits) × AreParts world regs old.out size words parts
                   × IsOfLanes (length parts) size words image)
 
-    abbrev Good : Run → Graph → Known → Value → Type 0
-    Good it graph known value =
+    abbrev God : Run → Graph → Known → Value → Type 0
+    God it graph known value =
         (inputs : Inputs) × (ty : Ty) × (get_elem? (types it) local ≡ some ty)
         × Result it ty inputs value
         × (IsShown old it graph known first inputs.first
@@ -147,7 +147,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operation : VectorO
             → IsMadeOf it inputs value)
         → LowersStatement old new (vector local operation)
     lowers_sides yields (home, is_home, same, assigns) lacking operates makes =
-        lowers_parts old (record old { out = middle }) new local operation home size parts _ _ Good
+        lowers_parts old (record old { out = middle }) new local operation home size parts _ _ God
           (refl, same) is_home yields assigns
           (λ it graph known _ ty (ready, fits) (is_shut, closed) settled exists.
             let target : IsTarget it graph ty = record {
@@ -161,7 +161,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operation : VectorO
               grind_qf only (rw reads at closed) in
             elim (read_or_lack it.context known.locals
               [ operand_of a, operand_of b, operand_of c ]) [
-                | inr lack ↦ lacking it graph known ty (Good it graph known) target (rw reads lack)
+                | inr lack ↦ lacking it graph known ty (God it graph known) target (rw reads lack)
                 | inl ((x, has_x), ((y, has_y), ((z, has_z), _))) ↦
                     let (p, sees_p, shows_p) =
                       side_is_seen ready fits settled a first x are_closed.0 sides.0 has_x in
@@ -171,7 +171,7 @@ mod _ (old new : Lowering) (middle : Builder) (local : ℕ) (operation : VectorO
                       side_is_seen ready fits settled c third z are_closed.2 sides.2 has_z in
                     let inputs : Inputs = record { first = p; second = q; third = r } in
                     operates_less it known.locals ty operation (Result it ty inputs)
-                      (Good it graph known)
+                      (God it graph known)
                       (λ _ result. (inputs, ty, exists, result, (shows_p, shows_q, shows_r)))
                       (operates it graph known ty inputs target (record {
                         values = (x, y, z);

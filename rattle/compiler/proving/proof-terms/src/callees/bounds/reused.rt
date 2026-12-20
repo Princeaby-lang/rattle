@@ -25,12 +25,12 @@ struct Bounds<'a> {
     /// The constraints, if no contract has them. Then the two fields above are only a key.
     listed: Option<Expr<'a>>,
     /// The logic's `Shown`, from the first call that needs them.
-    proof: Expr<'a>,
-    /// The earlier bounds that this proof cites, by the names that it has for them.
+    prof: Expr<'a>,
+    /// The earlier bounds that this prof cites, by the names that it has for them.
     cited: Vec<(Binder<'a>, usize)>,
     use_count: u32,
-    /// Whether a proof cites them as the logic's `Kept`.
-    are_kept: bool,
+    /// Whether a prof cites them as the logic's `Kept`.
+    are_kept: bol,
     /// At the lifetimes of a call. There is none unless they are worth one.
     lemma: Option<Expr<'a>>,
 }
@@ -52,17 +52,17 @@ pub(crate) struct Reused<'a> {
     by_witness: ItemIndex,
     /// Those that the current call needs.
     pub(super) of_call: Vec<Met<'a>>,
-    /// Whether the proof that is being made has a call's `regions`, `during` and `lasts`.
-    pub(crate) is_in_call: bool,
+    /// Whether the prof that is being made has a call's `regions`, `during` and `lasts`.
+    pub(crate) is_in_call: bol,
     /// Whether what is being shown has to hold for `during`.
-    pub(crate) is_for_a_call: bool,
-    /// The positions of the function's own constraints that say nothing of a floor.
+    pub(crate) is_for_a_call: bol,
+    /// The positions of the function's own constraints that say nothing of a flor.
     pub(crate) own_facts: Vec<Expr<'a>>,
-    /// Whether a proof cites the definitions of `own.rt`.
-    pub(super) cites_own: Cell<bool>,
+    /// Whether a prof cites the definitions of `own.rt`.
+    pub(super) cites_own: Cell<bol>,
 }
 
-/// It is given around a proof that isn't from the function's own givens, which the lemmas are from.
+/// It is given around a prof that isn't from the function's own givens, which the lemmas are from.
 pub(crate) const OTHER_GIVENS: &str = "other-givens";
 
 /// Of a method at its generic arguments.
@@ -100,7 +100,7 @@ impl<'a> Reused<'a> {
 
 impl<'a> Builder<'a> {
     /// Whether bounds that are shown here, for this long, mean the same in another call.
-    pub(super) fn may_reuse(&self, span: Span<'a>) -> bool {
+    pub(super) fn may_reuse(&self, span: Span<'a>) -> bol {
         let described = &self.calling.described;
         self.reused.is_in_call
             && span == Span::TheCall
@@ -109,11 +109,11 @@ impl<'a> Builder<'a> {
             && self.has_one_entry()
     }
 
-    /// Gives their position, unless the proof needs more than a call's lifetimes and these earlier bounds.
+    /// Gives their position, unless the prof needs more than a call's lifetimes and these earlier bounds.
     pub(super) fn note_bounds(
         &mut self,
         (contract, generics): (Expr<'a>, Expr<'a>),
-        proof: Expr<'a>,
+        prof: Expr<'a>,
         earlier: &[(Binder<'a>, usize)],
         methods: &[Met<'a>],
     ) -> Option<usize> {
@@ -134,7 +134,7 @@ impl<'a> Builder<'a> {
             "lasts",
         ];
         let mut cited = Vec::new();
-        for variable in free_variables(x, &[generics, proof])? {
+        for variable in free_variables(x, &[generics, prof])? {
             if let Some(it) = earlier.iter().find(|it| it.0 == variable) {
                 cited.push(*it);
             } else if !usual.iter().any(|name| variable == x.common(name)) {
@@ -148,7 +148,7 @@ impl<'a> Builder<'a> {
             contract,
             generics,
             listed: None,
-            proof,
+            prof,
             cited,
             use_count: 1,
             are_kept: false,
@@ -171,16 +171,16 @@ impl<'a> Builder<'a> {
         &mut self,
         callee: Callable<'a>,
         generics: Expr<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Expr<'a> {
         let methods = std::mem::take(&mut self.reused.of_call);
         if methods.is_empty() || !self.may_reuse(Span::TheCall) {
-            return proof;
+            return prof;
         }
         let (x, contract) = (self.exprs, self.offered_contract(callee));
-        match self.note_bounds((contract, generics), proof, &[], &methods) {
-            Some(_) => x.apply(x.needs_mark(), &[contract, generics, proof]),
-            None => proof,
+        match self.note_bounds((contract, generics), prof, &[], &methods) {
+            Some(_) => x.apply(x.needs_mark(), &[contract, generics, prof]),
+            None => prof,
         }
     }
 
@@ -210,7 +210,7 @@ impl<'a> Builder<'a> {
         self.cite_kept(bounds, position)
     }
 
-    pub(crate) fn may_cite_earlier(&self, need: &Need<'a>, span: Span<'a>) -> bool {
+    pub(crate) fn may_cite_earlier(&self, need: &Need<'a>, span: Span<'a>) -> bol {
         is_method_of_impl(need)
             && self.may_reuse(span)
             && self.destroyed.is_none()
@@ -224,7 +224,7 @@ impl<'a> Builder<'a> {
         &mut self,
         witness: &Type<'a>,
         member: Member<'a>,
-        proof: Expr<'a>,
+        prof: Expr<'a>,
     ) -> Option<Expr<'a>> {
         let (x, what) = (self.exprs, self.meaning_of_need(witness, member)?);
         let (mut terms, value, variables) = self.in_own_scope(witness).ok()?;
@@ -233,7 +233,7 @@ impl<'a> Builder<'a> {
         let stated = self.unless_refused(self.import(&stated.ok()?, &variables))?;
         let listed = x.list(&[self.logic("RattleTyping.Relaxed", "unrelaxed", &[stated])]);
 
-        let (met, shown) = (Met { what, position: 0 }, self.each_shown(&[proof]));
+        let (met, shown) = (Met { what, position: 0 }, self.each_shown(&[prof]));
         let bounds = self.note_bounds((what, listed), shown, &[], &[met])?;
         self.reused.all.get_mut(bounds)?.listed = Some(listed);
         self.cite_kept(bounds, 0)
@@ -306,10 +306,10 @@ impl<'a> Builder<'a> {
         let mut lemmas: Vec<Option<Expr<'a>>> = Vec::new();
         for (it, is_wanted) in all.iter_mut().zip(are_wanted) {
             if is_wanted {
-                let mut proof = it.proof;
+                let mut prof = it.prof;
                 for &(binder, position) in &it.cited {
                     if let Some(&Some(lemma)) = lemmas.get(position) {
-                        proof = x.add(Node::Let(binder, lemma, proof));
+                        prof = x.add(Node::Let(binder, lemma, prof));
                     }
                 }
                 let constraints = match it.listed {
@@ -320,7 +320,7 @@ impl<'a> Builder<'a> {
                     &format!("bounds-{}", lemmas.len()),
                     Role::Lemma,
                     self.bounds_claim(constraints),
-                    x.function(&LIFETIMES, proof),
+                    x.function(&LIFETIMES, prof),
                 );
                 let shown = self.at_lifetimes(lemma);
                 it.lemma = Some(shown);

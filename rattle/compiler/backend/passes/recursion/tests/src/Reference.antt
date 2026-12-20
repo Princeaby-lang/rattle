@@ -8,15 +8,15 @@ from RattleDenotation.Expressions use holds_of
 from RattleLanguage.Options use any, bind, find, without
 from RattleLanguage.Syntax use
     Arms, Body, Function, FunctionId, Local, Operand, Statement, Ty, arm, block, call, copy,
-    local_types, loop, otherwise, skip, switch, ◌⨾◌
+    local_types, lop, otherwise, skip, switch, ◌⨾◌
 from RattleMirOptimizer.Assigns use assigns
 from RattleRecursion.Moves use Move, is_same_operand
 from RattleRecursion.Owed use Join, Operation, Word, exclusive_or, is_same_type, product, sum
 from RattleRecursion.Turning use calls_in_body, is_gatherer, is_itself
 from RattleRecursionTests.Computed use Plan, turned
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, not, ◌&&◌
+from std.Bol use Bol, cond, not, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, none, some
 
@@ -32,14 +32,14 @@ abbrev pub numbered : (first : Local) → List Operand → List Move
 numbered _ [] = []
 numbered first (it ∷ rest) = (first, it) ∷ numbered (suc first) rest
 
-abbrev pub is_read : List Move → Local → Bool
+abbrev pub is_read : List Move → Local → Bol
 is_read pending local = any (λ (it : Move). is_same_operand it.1 (copy local)) pending
 
 abbrev pub reading : (old new : Local) → Move → Move
 reading old new it = (it.0, cond (is_same_operand it.1 (copy old)) (copy new) it.1)
 
 mod _ (f : Function) where
-  abbrev pub variable_with : Ty → (Local → Bool) → Option Local
+  abbrev pub variable_with : Ty → (Local → Bol) → Option Local
   variable_with ty test =
       find (λ local. holds_of (get_elem? (local_types f) local) (is_same_type ty) && test local)
         (count_from (length f.parameters) (length f.variables))
@@ -89,7 +89,7 @@ mod _ (id : FunctionId) (f : Function) where
         first_of (last_in_body on_false) (last_in_body on_true)
     last_in (switch _ arms) = last_in_arms arms
     last_in (block body) = last_in_body body
-    last_in (loop body) = last_in_body body
+    last_in (lop body) = last_in_body body
     last_in _ = none
 
     pub last_in_arms : Arms → Option Local

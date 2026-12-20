@@ -52,9 +52,9 @@ from RattleLanguage.Options use only_if as given, ◌>>=◌
 from RattleLemmas.Memory use load_bytes, store_bytes
 from RattleLemmas.Widths use bits, bytes
 from RattleLemmas.Words use truncate
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, Option as Std-Option, none, none-ne-some, some, some-injective
@@ -86,12 +86,12 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
 
   abbrev first :
       (out_of w₂).full ≡ false
-      → (fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w
+      → (fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w
       → Has sc o
       → Gave fs sc w w₁ Dest.Fresh (operand_word o) (Operand.Reg src)
   first whole fs sc told pre = I.valued.gave (V.valued.stepped.whole whole) fs sc told tt pre
 
-  abbrev held₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  abbrev held₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc o
       → Held fs sc w w₁
@@ -99,21 +99,21 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
       held_of fs sc w w₁ (operand_word o) (Operand.Reg src) (first whole fs sc told pre)
         λ area ρ ρ' ε m under. (operand ρ' o, refl)
 
-  abbrev facts₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  abbrev facts₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc o
       → List Fact
   facts₁ whole fs sc told pre = (first whole fs sc told pre).facts ++ fs
 
-  abbrev scope₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  abbrev scope₁ : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc o
       → ℕ
-      → Bool
+      → Bol
   scope₁ whole fs sc told pre = widen sc (first whole fs sc told pre).lines
 
   worded :
-      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : Has sc o)
       → Worded e₀ kl (facts₁ whole fs sc told pre) (scope₁ whole fs sc told pre)
   worded whole fs sc told pre =
@@ -126,7 +126,7 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
               (Operand.Reg src) k g.told.knows g.result known area ρ ρ' ε m under))
 
   abbrev second :
-      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : Has sc o)
       → Gave
           (facts₁ whole fs sc told pre)
@@ -139,7 +139,7 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
         (first whole fs sc told pre).told tt (worded whole fs sc told pre)
 
   abbrev held₂ :
-      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool) (told : ToldAt fs sc w)
+      (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol) (told : ToldAt fs sc w)
       (pre : Has sc o)
       → Held (facts₁ whole fs sc told pre) (scope₁ whole fs sc told pre) w₁ w₂
   held₂ whole fs sc told pre =
@@ -147,7 +147,7 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
         (second whole fs sc told pre)
         λ area ρ ρ' ε m under. (truncate (width wd) (ρ' src.id), zext_value area ρ' m wd no_reg src)
 
-  abbrev both : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bool)
+  abbrev both : (whole : (out_of w₂).full ≡ false) (fs : List Fact) (sc : ℕ → Bol)
       → ToldAt fs sc w
       → Has sc o
       → Held fs sc w w₂
@@ -188,7 +188,7 @@ mod _ (w w₁ w₂ : Walk) (wd : Width) (o : Operand) (src : Reg) (k kl : Known)
 
 -- what comes before a store: the lines, and that the address stands for the one that the source
 -- gives
-pub record Readied (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (a b : Addr) : Type 0 where
+pub record Readied (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (a b : Addr) : Type 0 where
   pub gave : Held fs sc w w'
   pub has : AddrHas (widen sc gave.lines) b
   pub near : (area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -214,7 +214,7 @@ given_self w wd src ok live = record {
 
 -- the lines of two steps, the second of which reads what the first gave and a number
 two_steps :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (o a r : Operand) (n : ℕ) (f g : Regs → ℕ)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (o a r : Operand) (n : ℕ) (f g : Regs → ℕ)
     → n < 2 ^ 64
     → (out_of w₂).full ≡ false
     → ToldAt fs sc w
@@ -240,8 +240,8 @@ pub given_moved : (w w₁ w₂ : Walk) (wd : Width) (src o a r : Operand) (n : �
     → n < 2 ^ 64
     → Valued w w₁ Dest.Fresh (Holding o) (word_of f) a
     → Valued w₁ w₂ Dest.Fresh (Both a (Operand.Imm n)) (word_of g) r
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc src → Has sc o)
-    → ((fs : List Fact) (sc : ℕ → Bool)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc src → Has sc o)
+    → ((fs : List Fact) (sc : ℕ → Bol)
         → Knows fs sc (out_of w₂) (values_of w₂)
         → Has sc src
         → Has sc r
@@ -262,7 +262,7 @@ pub given_kept : (w w₁ w₂ : Walk) (wd : Width) (src o a r : Operand) (n : �
     → n < 2 ^ 64
     → Valued w w₁ Dest.Fresh (Holding o) (word_of f) a
     → Valued w₁ w₂ Dest.Fresh (Both a (Operand.Imm n)) (word_of g) r
-    → ((fs : List Fact) (sc : ℕ → Bool) → ToldAt fs sc w → Has sc src → Has sc o)
+    → ((fs : List Fact) (sc : ℕ → Bol) → ToldAt fs sc w → Has sc src → Has sc o)
     → Live (out_of w) src
     → GivenFor w w₂ wd src src
 given_kept w w₁ w₂ wd src o a r n f g small A B pre live = record {
@@ -277,7 +277,7 @@ given_kept w w₁ w₂ wd src o a r n f g small A B pre live = record {
 
 -- the fold, then what stands for the word, and the part of it that is stored
 pub given_ready :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ wg : Walk) (width₁ : Width) (a a' : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ wg : Walk) (width₁ : Width) (a a' : Addr)
     (src given part : Operand) (A : Folds fs sc w w₁ a a')
     → GivenFor w₁ wg width₁ src given
     → StoredPart (out_of wg) (values_of wg) width₁ given part
@@ -369,7 +369,7 @@ store_there area ρ m m' w a v small found p =
     by none q r = absurd (none-ne-some _ r)
     by (some n) q r = written_is n r ∙ store_same m n w _ _ small found q
 
-    checked : (t : Bool)
+    checked : (t : Bol)
         → ltb (address area ρ a + bytes (width w)) (2 ^ 64) ≡ t
         → (given t (address area ρ a) >>= λ x.
             store m (bytes (width w)) x (operand ρ v) >>= λ n. some (write n))
@@ -381,7 +381,7 @@ store_there area ρ m m' w a v small found p =
 -- what store leaves where a load of the word gives it already: the fold, the part, and what a load
 -- of it gives
 pub Store-Gone :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ wz : Walk) (width₁ : Width) (a a' : Addr)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ wz : Walk) (width₁ : Width) (a a' : Addr)
     (src part word : Operand) (c : Class) (A : Readied fs sc w w₁ a a')
     → StoredAs (A.gave.facts ++ fs) (widen sc A.gave.lines) width₁ src part
     → AsLoaded w₁ wz width₁ part word
@@ -427,7 +427,7 @@ Store-Gone fs sc w w₁ wz width₁ a a' src part word c A S Z s₁ whole told f
     }
 
 -- a copy onto its own source leaves the memory
-copy_there : (area : ℕ) (ρ : Regs) (m m' : Mem) (a : Addr) (n : ℕ) (apart : Bool)
+copy_there : (area : ℕ) (ρ : Regs) (m m' : Mem) (a : Addr) (n : ℕ) (apart : Bol)
     → AreBytes m.at
     → effect area ρ m (Inst.Copy a a n apart) ≡ some (write m')
     → m' ≡ m
@@ -462,7 +462,7 @@ copy_there area ρ m m' a n apart small = checked _
     loaded_as none _ r = absurd (none-ne-some _ r)
     loaded_as (some v) found r = stored v _ found refl r
 
-    checked : (t : Bool)
+    checked : (t : Bol)
         → (given t n >>= λ _. load m n p >>= λ v. store m n p v >>= λ k. some (write k))
           ≡ some (write m')
         → m' ≡ m
@@ -471,7 +471,7 @@ copy_there area ρ m m' a n apart small = checked _
 
 -- what copy leaves where both folds give one address
 pub Copy-Gone :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ w₂ : Walk) (d s d' s' : Addr) (n : ℕ) (apart : Bool)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ w₂ : Walk) (d s d' s' : Addr) (n : ℕ) (apart : Bol)
     (a : Folds fs sc w w₁ d d') (b : Folds (a.gave.facts ++ fs) (widen sc a.gave.lines) w₁ w₂ s s')
     → Stepped w w₁
     → Stepped w₁ w₂
@@ -489,7 +489,7 @@ Copy-Gone fs sc w w₁ w₂ d s d' s' n apart a b s₁ s₂ whole told same = re
 }
 
 pub There-also :
-    (fs : List Fact) (sc : ℕ → Bool) (w w' : Walk) (like like' : List Fact → Inst → Type 0)
+    (fs : List Fact) (sc : ℕ → Bol) (w w' : Walk) (like like' : List Fact → Inst → Type 0)
     (S : AlreadyThere fs sc w w' like)
     → like' (current w.version.nth ∷ S.held.facts ++ fs) S.y
     → AlreadyThere fs sc w w' like'
@@ -514,8 +514,8 @@ abbrev pub RowsLast :
     → (Regs → Mem → Type 0)
     → (Entry → Type 0)
     → Type 0
-RowsLast wh old n wd a r word rs S good =
-    (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bool)
+RowsLast wh old n wd a r word rs S god =
+    (fs₃ fs₄ : List Fact) (sc₃ sc₄ : ℕ → Bol)
     → ToldAt fs₃ sc₃ wh
     → Inside sc₃ sc₄
     → ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
@@ -528,15 +528,15 @@ RowsLast wh old n wd a r word rs S good =
     → ((area : ℕ) (ρ ρ' : Regs) (ε : Names) (m : Mem)
         → Under (current old ∷ fs₄) area ρ ρ' ε m
         → truncate (width wd) (operand ρ' word) ≡ truncate (width wd) (operand ρ' r))
-    → (e : Entry) → good e
+    → (e : Entry) → god e
     → Lasts fs₄ sc₄ old n (Inst.Store wd a r) e
 
 -- what store leaves: the fold, the part, what a load of it gives, the register that holds it, and
 -- the lines and rows of a word that it changes
 pub Store-Stored :
-    (fs : List Fact) (sc : ℕ → Bool) (w w₁ wz wh w₂ p w₃ w₄ w₅ w' : Walk) (width₁ : Width)
+    (fs : List Fact) (sc : ℕ → Bol) (w w₁ wz wh w₂ p w₃ w₄ w₅ w' : Walk) (width₁ : Width)
     (a a' : Addr) (src part kept r word : Operand) (rs : List Operand) (S' : Regs → Mem → Type 0)
-    (good : Entry → Type 0) (A : Readied fs sc w w₁ a a')
+    (god : Entry → Type 0) (A : Readied fs sc w w₁ a a')
     → StoredAs (A.gave.facts ++ fs) (widen sc A.gave.lines) width₁ src part
     → AsLoaded w₁ wz width₁ part word
     → ToStore wz width₁ part kept
@@ -555,12 +555,12 @@ pub Store-Stored :
     → Forgets p w₃
     → Lasted w₃ w₄ (CopiesSome w₃ w.version.nth width₁ a')
     → Lasted w₄ w₅ (WordRow w₄ width₁ a' word)
-    → Lasted w₅ w' good
-    → RowsLast wh w.version.nth w₃.version.nth width₁ a' r word rs S' good
+    → Lasted w₅ w' god
+    → RowsLast wh w.version.nth w₃.version.nth width₁ a' r word rs S' god
     → Stored (λ q. Unit {0}) fs sc w w' (StoreLike width₁ a src)
 unfolding held_then Gave-then held_of
-Store-Stored fs sc w w₁ wz wh w₂ p w₃ w₄ w₅ w' width₁ a a' src part kept r word rs S' good A S Z K H
-      E s₁ whole told ok fx eo room ev et er g L₁ L₂ L₃ rows₃ =
+Store-Stored fs sc w w₁ wz wh w₂ p w₃ w₄ w₅ w' width₁ a a' src part kept r word rs S' god A S Z K H
+      E s₁ whole told ok fx eo rom ev et er g L₁ L₂ L₃ rows₃ =
     let wholeh = E.stepped.whole whole in
     let wholez = H.valued.stepped.whole wholeh in
     let fs₁ = A.gave.facts ++ fs in
@@ -648,7 +648,7 @@ Store-Stored fs sc w w₁ wz wh w₂ p w₃ w₄ w₅ w' width₁ a a' src part 
       λ area ρ ρ' ε m u. (u.0, (u.1.0, (down area ρ ρ' ε m (u.0, u.1.1)).1)) in
     let said : (area : ℕ) (ρ τ : Regs) (ε : Names) (m : Mem) → Under fs₄ area ρ τ ε m → S' τ m =
       λ area ρ τ ε m u. Eg.2 area ρ τ ε m (u.0, (split₄ area ρ τ ε m u).1) in
-    let told₄ : ToldAt fs₄ sc₄ w₃ = told_forgot fs₄ sc₄ w₂ p w₃ y Hq.told fx eo room ev et g in
+    let told₄ : ToldAt fs₄ sc₄ w₃ = told_forgot fs₄ sc₄ w₂ p w₃ y Hq.told fx eo rom ev et g in
     let has_a₄ : AddrHas sc₄ a' =
       All-map (Has sc₃) (Has sc₄) (inputs (Inst.Lea no_reg a')) (λ o h. Has-more sc₃ sc₄ in₄ o h)
         has_a in
@@ -663,9 +663,9 @@ Store-Stored fs sc w w₁ wz wh w₂ p w₃ w₄ w₅ w' width₁ a a' src part 
       Lasted-then w₃ w₄ w₅ (CopiesSome w₃ w.version.nth width₁ a') (WordRow w₄ width₁ a' word) two
         L₁ L₂ (λ e c. inl c) λ e c. inr c in
     let L =
-      Lasted-then w₃ w₅ w' two good (λ e. two e ⊎ good e) L₂₃ L₃ (λ e c. inl c) λ e c. inr c in
-    Stored-of fs sc w w₂ p w₃ w' (StoreLike width₁ a src) Hq y (λ e. two e ⊎ good e)
-      (Stepped-then w wh w₂ sh E.stepped) whole ok fx eo room ev et er g refl (λ h. refl)
+      Lasted-then w₃ w₅ w' two god (λ e. two e ⊎ god e) L₂₃ L₃ (λ e c. inl c) λ e c. inr c in
+    Stored-of fs sc w w₂ p w₃ w' (StoreLike width₁ a src) Hq y (λ e. two e ⊎ god e)
+      (Stepped-then w wh w₂ sh E.stepped) whole ok fx eo rom ev et er g refl (λ h. refl)
       (a', r, refl, λ area ρ ρ' ε m u. alike area ρ ρ' ε m (upward area ρ ρ' ε m u)) L
       λ i low high. elim (L.added i low high).1 [
         | inl d ↦ elim d [

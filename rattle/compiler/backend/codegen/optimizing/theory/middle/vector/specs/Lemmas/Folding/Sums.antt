@@ -290,8 +290,8 @@ lane-Owes op s φ w a b i Gathers.adds (inl fit) h =
     ∙ cut-cut ((x + y) % 2 ^ B) B n fit
     ∙ cut-cut (x + y) B n fit
     ∙ add-mod x y (2 ^ n)
-lane-Owes op s φ w a b i Gathers.ors room h = lane-or-Owes s φ w a b i h
-lane-Owes op s φ w a b i Gathers.xors room h = lane-xor-Owes s φ w a b i h
+lane-Owes op s φ w a b i Gathers.ors rom h = lane-or-Owes s φ w a b i h
+lane-Owes op s φ w a b i Gathers.xors rom h = lane-xor-Owes s φ w a b i h
 lane-Owes op s φ w a b i Gathers.muls (inr other) h = absurd (other (inr refl))
 lane-Owes op s φ w a b i Gathers.muls (inl fit) h =
     let B = bits (width w) in
@@ -312,9 +312,9 @@ pub word_Owes : (op : BinOp) (s : Size) (φ : Floats) (w : Width) (a b : ℕ)
         (gather op (per w) (lane w (result φ (LaneOp.Each op) w a b)))
         (gather op (per w) (lane w a))
         (gather op (per w) (lane w b))
-word_Owes op s φ w a b g room =
+word_Owes op s φ w a b g rom =
     gather_pairs op s (per w) (lane w a) (lane w b) (lane w (result φ (LaneOp.Each op) w a b)) g
-      λ i h. lane-Owes op s φ w a b i g room h
+      λ i h. lane-Owes op s φ w a b i g rom h
 
 -- the word that an instruction sets
 abbrev pub value_of : Option Effect → ℕ
@@ -362,8 +362,8 @@ mod _ (op : BinOp) (gathers : Gathers op) (s : Size) where
         (mod-lt a (two-pow-pos (bits (size s)))) (mod-lt b (two-pow-pos (bits (size s)))))
 
   -- lanes lose nothing of a sum if they are as wide as it, and nothing of bits at any width
-  abbrev pub Roomy : Width → Type 0
-  Roomy w = (bits (size s) ≤ bits (width w)) ⊎ (Outgrows op → ⊥)
+  abbrev pub Romy : Width → Type 0
+  Romy w = (bits (size s) ≤ bits (width w)) ⊎ (Outgrows op → ⊥)
 
   pub held-neutral : (ρ : Regs) (g : Group) (words : ℕ)
       → ((q i : ℕ) → q < words → i < per g.w → lane g.w (ρ (word_of g q)) i ≡ neutral op)
@@ -404,13 +404,13 @@ mod _ (op : BinOp) (gathers : Gathers op) (s : Size) where
   -- the second half of the words is brought into the first
   pub held_halved : (φ : Floats) (ρ ρ' : Regs) (g h : Group) (words : ℕ)
       → h.w ≡ g.w
-      → Roomy g.w
+      → Romy g.w
       → ((q : ℕ)
           → q < words
           → ρ' (word_of h q)
             ≡ result φ (LaneOp.Each op) g.w (ρ (word_of g q)) (ρ (word_of g (words + q))))
       → truncate (size s) (held op ρ' h words) ≡ truncate (size s) (held op ρ g (2 * words))
-  held_halved φ ρ ρ' g h words same_width_lem room same =
+  held_halved φ ρ ρ' g h words same_width_lem rom same =
       let w = g.w in
       let inner = λ (q : ℕ). gather op (per w) (lane w (ρ (word_of g q))) in
       let upper = λ (q : ℕ). inner (words + q) in
@@ -419,7 +419,7 @@ mod _ (op : BinOp) (gathers : Gathers op) (s : Size) where
       rw same_width_lem (
         gather_pairs op s words inner upper outer gathers (λ q l.
           rw (same q l)
-            (word_Owes op s φ w (ρ (word_of g q)) (ρ (word_of g (words + q))) gathers room))
+            (word_Owes op s φ w (ρ (word_of g q)) (ρ (word_of g (words + q))) gathers rom))
         ∙ sym (gather_append op s words words inner gathers)
         ∙ ap (λ (m : ℕ). truncate (size s) (gather op m inner)) twice)
 

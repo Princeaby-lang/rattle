@@ -1,8 +1,8 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Two readings of one text, held together by the kernel: for a build that tests antt (`tools/cfg/second-reading.toml`).
-//! `tools/second-reading/README.md` has the variables and the lines of the report.
+//! Two readings of one text, held together by the kernel: for a build that tests antt (`tols/cfg/second-reading.toml`).
+//! `tols/second-reading/README.md` has the variables and the lines of the report.
 //!
 //! The first run writes the items that it admitted. The second, under flips, has the kernel check those that differ beside its own,
 //! asks whether the two convert, writes its report and ends the process.
@@ -69,7 +69,7 @@ pub(crate) fn alone(g: &Globals, d: DefId, alone: TmId) {
     }
 }
 
-pub(crate) fn the_cache_is_shut() -> bool {
+pub(crate) fn the_cache_is_shut() -> bol {
     var("ANTT_READING_SHUTS_THE_CACHE").is_some()
 }
 
@@ -187,7 +187,7 @@ fn name_of(g: &Globals, it: ItemRef) -> String {
     (antt_text::session::item_name(g, it).expect("held")).to_string()
 }
 
-fn is_trusted(g: &Globals, it: ItemRef) -> bool {
+fn is_trusted(g: &Globals, it: ItemRef) -> bol {
     let admission = match it {
         ItemRef::Def(d) => g.def(d).expect("held").admission,
         ItemRef::Data(x) => g.data(x).expect("held").admission,
@@ -203,11 +203,11 @@ fn own_items(g: &Globals) -> Vec<ItemRef> {
         let the_kernels = matches!(it, ItemRef::Def(d) if g.is_prelude(d));
         !the_kernels && !is_trusted(g, it) && name_of(g, it).starts_with(&of)
     };
-    let roots = g.item_refs().filter(|it| own(*it));
-    let roots: BTreeMap<_, _> = roots.map(|it| (name_of(g, it), it)).collect();
+    let rots = g.item_refs().filter(|it| own(*it));
+    let rots: BTreeMap<_, _> = rots.map(|it| (name_of(g, it), it)).collect();
     let (mut met, mut order) = (Met::new(), Vec::new());
-    for root in roots.into_values() {
-        let mut work = vec![(root, false)];
+    for rot in rots.into_values() {
+        let mut work = vec![(rot, false)];
         while let Some((it, ready)) = work.pop() {
             if ready {
                 order.push(it);
@@ -300,16 +300,16 @@ fn with_strings(strings: &[&str], rest: &[u8]) -> Vec<u8> {
 }
 
 /// Whether antt made the definition for a part of another, under a name that can turn on the order of reading.
-fn is_a_helper(name: &str) -> bool {
+fn is_a_helper(name: &str) -> bol {
     use Made::{Belows, Eliminator, Generated, Symbol, Unfolding};
     let fixed = |it| matches!(it, Unfolding | Symbol(_) | Belows | Generated | Eliminator);
     segments(name).any(|it| matches!(it, Segment::Made(it) if !fixed(it)))
 }
 
-fn find(g: &Globals, name: &str, a_definition: bool) -> Option<ItemRef> {
+fn find(g: &Globals, name: &str, a_definition: bol) -> Option<ItemRef> {
     match a_definition {
-        true => g.lookup(name).map(ItemRef::Def),
-        false => g.lookup_data(name).map(|it| match it {
+        true => g.lokup(name).map(ItemRef::Def),
+        false => g.lokup_data(name).map(|it| match it {
             DataName::Sort(s) => ItemRef::Data(s.data),
             DataName::Record(r) => ItemRef::Record(r),
         }),
@@ -327,7 +327,7 @@ fn helper(g: &Globals, name: &str, d: DefId) -> (String, TreeDigest) {
 }
 
 /// `None`: the kernel could not tell.
-fn holds(g: &Globals, levels: &Levels, it: Statement) -> Option<bool> {
+fn holds(g: &Globals, levels: &Levels, it: Statement) -> Option<bol> {
     let levels: Vec<&str> = levels.iter().map(|it| &**it).collect();
     Some(g.judge(&levels, it).ok()?.is_some())
 }
@@ -342,7 +342,7 @@ fn types_part(g: &Globals, levels: &Levels, a: TmId, b: TmId) -> Option<String> 
 
 /// The head of a term, or of what a type ends in.
 fn head_of(g: &Globals, mut t: TmId) -> String {
-    loop {
+    lop {
         t = match g.terms().get(t) {
             Tm::Pi(_, _, t) | Tm::Let(_, _, _, t) | Tm::App(t, _) | Tm::The(_, t) => t,
             Tm::Def(d, _) => return name_of(g, ItemRef::Def(d)),
@@ -366,7 +366,7 @@ fn shown(g: &Globals, levels: &Levels, depth: u32, t: TmId) -> String {
     words.chars().take(260).collect()
 }
 
-/// The first place where two trees part, with helpers looked through. `None`: they part only in which of two equal `unfold … in`s they name.
+/// The first place where two trees part, with helpers loked through. `None`: they part only in which of two equal `unfold … in`s they name.
 fn parting(g: &Globals, levels: &Levels, a: TmId, b: TmId) -> Option<String> {
     let (ts, mut walk) = (g.terms(), Walk::new(g, &unrenamed));
     let helper = |t| match ts.get(t) {
@@ -379,7 +379,7 @@ fn parting(g: &Globals, levels: &Levels, a: TmId, b: TmId) -> Option<String> {
             return None;
         };
         let levels = Vec::from_iter((0..at.len()).map(|k| ts.level_arg_id(at, k)));
-        Some((tree(g, g.lookup(&holder)?), levels))
+        Some((tree(g, g.lokup(&holder)?), levels))
     };
     let (mut work, mut met, mut forms) = (vec![(a, b, 0)], Met::new(), false);
     while let Some((a, b, depth)) = work.pop() {
@@ -474,7 +474,7 @@ impl Held<'_> {
         }
     }
 
-    fn item(&mut self, name: &str, a_definition: bool, bytes: &[u8]) {
+    fn item(&mut self, name: &str, a_definition: bol, bytes: &[u8]) {
         let (names, rest) = strings(bytes);
         let here = find(self.g, name, a_definition);
         if here.is_some_and(|it| encoded(self.g, self.table, it) == bytes)
@@ -501,8 +501,8 @@ impl Held<'_> {
         let bytes = with_strings(&Vec::from_iter(names.iter().map(|it| &**it)), rest);
         let mut session =
             antt_text::Session::on_globals(&mut *self.g).taking_bodyless(Bodyless::Any);
-        let (pool, in_order) = (antt_text::Pool::new(0), antt_text::Schedule::Fifo);
-        if let Err(why) = session.load_items(&bytes, "", &pool, in_order) {
+        let (pol, in_order) = (antt_text::Pol::new(0), antt_text::Schedule::Fifo);
+        if let Err(why) = session.load_items(&bytes, "", &pol, in_order) {
             let why: String = why
                 .to_string()
                 .replace('\n', " ")
@@ -565,7 +565,7 @@ impl Held<'_> {
     }
 
     /// Whether this reading has a helper that is the same tree as `a`, the first reading's `name`. It stands for `name` from now on.
-    fn has_its_like(&mut self, name: &str, a: DefId) -> bool {
+    fn has_its_like(&mut self, name: &str, a: DefId) -> bol {
         let g = &*self.g;
         let helpers = self.helpers.get_or_insert_with(|| {
             let named = self.own.iter().map(|it| (name_of(g, *it), *it));
@@ -590,7 +590,7 @@ impl Held<'_> {
         if tree(self.g, a) == tree(self.g, b) || self.has_its_like(name, a) {
             return None;
         }
-        // (a helper with a body is looked through; the constant of an `unfold … in` is not, so it is held to the one of its name)
+        // (a helper with a body is loked through; the constant of an `unfold … in` is not, so it is held to the one of its name)
         let of_a_form = names_a_form(Made::Unfolding.above(name).unwrap_or(name));
         if is_a_helper(name) && !of_a_form {
             self.renamed.insert(name.to_string(), copy);
@@ -650,7 +650,7 @@ impl Held<'_> {
         let Some(of) = Made::Unfolding.above(&name) else {
             return "open";
         };
-        let sealed = g.lookup(of);
+        let sealed = g.lokup(of);
         let row = sealed.and_then(|it| self.table.row_of_definition(it));
         if names_a_form(of) || row.is_none_or(|it| self.table.get(it).unfoldable) {
             return "unfoldable";

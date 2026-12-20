@@ -15,7 +15,7 @@ namespace X86.User.Linux
 /-- What a futex wait or wake names. -/
 structure FutexKey where
   address : U64
-  isPrivate : Bool
+  isPrivate : Bol
   mask : Bits 32
 
 /-- A lock that inherits priorities, while threads are queued for it. -/
@@ -31,7 +31,7 @@ structure Sigaction where
   (handler flags restorer mask : U64)
 
 /-- What a new program starts with. -/
-abbrev Sigaction.initial (ignored : Bool) : Sigaction :=
+abbrev Sigaction.initial (ignored : Bol) : Sigaction :=
   ⟨if ignored then SIG_IGN else SIG_DFL, 0#64, 0#64, 0#64⟩
 
 /-- A stack for handlers (`sigaltstack`). -/
@@ -90,17 +90,17 @@ structure KernelTask where
   savedMask : Option U64
   altStack : AltStack
   /-- It has tried to use AMX tile data, with permission. -/
-  hasTiles : Bool
-  /-- It was woken or its mask changed, so it acts as if a signal were due until it has looked. -/
-  sigpending : Bool
+  hasTiles : Bol
+  /-- It was woken or its mask changed, so it acts as if a signal were due until it has loked. -/
+  sigpending : Bol
   /-- A call that waits under another mask let a signal in or changed the mask back, so
   `deliverOrLeave` delivers. -/
-  recounted : Bool
-  /-- It has looked for signals since it started. -/
-  settled : Bool
+  recounted : Bol
+  /-- It has loked for signals since it started. -/
+  settled : Bol
   /-- With other threads about, it has made a call that the end of the process may cut or wait for.
   Only `execve` clears this. -/
-  exposed : Bool
+  exposed : Bol
   restartBlock : Restart
   /-- How often in a row a `boundedChance` may still come, by call. -/
   retries : List (Sysno × Nat)
@@ -129,7 +129,7 @@ structure SavedRegs where
 structure FdInfo where
   kind : Option FileKind
   access : Option Nat
-  cloexec : Option Bool
+  cloexec : Option Bol
 
 def FdInfo.unknown : FdInfo := ⟨none, none, none⟩
 
@@ -192,7 +192,7 @@ structure Reading where
   (thread fd : Nat)
   table : Option FdTable
   /-- How many records fit, if the reply shows them. -/
-  room : Option Nat
+  rom : Option Nat
   taken : List SigInfo
 
 /-- Calls that change something: how many began, and got a reply. -/
@@ -206,7 +206,7 @@ def CallCount.begin (c : CallCount) (n : Nat) : CallCount := { c with begun := c
 def CallCount.finish (c : CallCount) (n : Nat) : CallCount := { c with done := c.done + n }
 
 /-- None was under way, and only `own` calls have begun since. -/
-def CallCount.calmUntil (c later : CallCount) (own : Nat) : Bool :=
+def CallCount.calmUntil (c later : CallCount) (own : Nat) : Bol :=
   c.begun == c.done && later.begun == c.begun + own
 
 /-- An entry of an `epoll` list. If known, `turn` is the `gives` of the number when it was added,
@@ -217,7 +217,7 @@ structure Watch where
   (events data : Nat)
   /-- The thread whose call is adding it. -/
   adder : Option Nat
-  gone : Bool
+  gone : Bol
   deriving DecidableEq
 
 /-- What is followed by kind: nothing, the offset of a `memfd`, the count of an `eventfd`, or an
@@ -225,7 +225,7 @@ structure Watch where
 inductive FileBody
   | stream
   | offset (position : Option Nat)
-  | count (value : Option Nat) (semaphore : Bool)
+  | count (value : Option Nat) (semaphore : Bol)
   /-- With the calls that change the entries for a number, and those that wait. -/
   | watches (list : List Watch) (changes : Table Nat CallCount) (waits : CallCount)
 
@@ -237,9 +237,9 @@ structure OpenFile where
   /-- Calls that set the flags, and those that may change the offset or count. -/
   (flagSets moves : CallCount)
   /-- It may outlive its first number. -/
-  copied : Bool
+  copied : Bol
   /-- Others may hold it, so nothing of it is sure. -/
-  shared : Bool
+  shared : Bol
 
 structure OpenFiles where
   /-- The index of the file last put at a number, if the process made or opened it. -/
@@ -250,7 +250,7 @@ structure OpenFiles where
   made : Nat
   /-- How often all files were lost: others may have got them, or calls raced on a number. -/
   losses : Nat
-  /-- Threads with the numbers that their calls look up. -/
+  /-- Threads with the numbers that their calls lok up. -/
   users : List (Nat × Nat)
 
 def OpenFiles.empty : OpenFiles := ⟨.const none, .const none, 0, 0, []⟩
@@ -274,11 +274,11 @@ structure FileMap where
   file : U64
   pages : PageRange
   (offset frame : Nat)
-  shared : Bool
+  shared : Bol
   /-- It was made by `shmat`. -/
-  segment : Bool
+  segment : Bol
   /-- No page was ever writable, nor, if it is private, covered by a writable shared mapping. -/
-  neverWritable : Bool
+  neverWritable : Bol
 
 /-- A page that is not `normal` is not promised, whatever its rights. The states say for how long.
 `unpromised`, `lingers` and `pageFault` say what an access finds. -/
@@ -306,7 +306,7 @@ inductive PageState
 
 structure UserPage where
   frame : Nat
-  (readable writable executable : Bool)
+  (readable writable executable : Bol)
   state : PageState
 
 def UserPage.lingers (m : UserPage) : Option Nat :=
@@ -333,9 +333,9 @@ structure SyscallArgs where
 
 /-- What the allocator is asked. -/
 inductive AllocRequest
-  /-- Map `new`, or as many pages elsewhere in `room` if there is one. The pages `moved` are
+  /-- Map `new`, or as many pages elsewhere in `rom` if there is one. The pages `moved` are
   carried over, and those `removed` are unmapped. -/
-  | map (cause : SyscallArgs) (moved removed new : PageRange) (room : Option PageRange)
+  | map (cause : SyscallArgs) (moved removed new : PageRange) (rom : Option PageRange)
   | unmap (cause : SyscallArgs) (pages : PageRange)
   /-- Change or inspect mapped pages. -/
   | modify (cause : SyscallArgs) (pages : PageRange)
@@ -348,7 +348,7 @@ inductive AllocRequest
 
 /-- A child lacks the page, or finds zeros in it. -/
 structure ForkAdvice where
-  (dontFork wipeOnFork : Bool)
+  (dontFork wipeOnFork : Bol)
 
 /-- The stack of the main thread, which grows on demand (`Linux/Mm/Stack`). -/
 structure MainStack where
@@ -360,13 +360,13 @@ structure MainStack where
   seam : Nat
   /-- Frames set aside for pages that it gains, the newest first, or given to discarded pages. -/
   frames : List FrameRange
-  /-- Linux looks for room down from the first of these pages, then up from the second. -/
+  /-- Linux loks for rom down from the first of these pages, then up from the second. -/
   (mmapBase legacyBase : Nat)
   /-- The soft limit (`RLIMIT_STACK`), in bytes. -/
   limit : U64
 
 /-- It is surely one mapping. -/
-def MainStack.whole (s : MainStack) : Bool := s.top ≤ᵇ s.seam
+def MainStack.whole (s : MainStack) : Bol := s.top ≤ᵇ s.seam
 
 def MainStack.limitPages (s : MainStack) : Nat := s.limit.toNat / pageBytes
 
@@ -378,28 +378,28 @@ structure Vdso where
   /-- The offsets of the functions that may be called, with the calls they stand for. -/
   entries : List (Nat × Sysno)
   /-- It may lie above the stack, as before Linux 6.9. -/
-  aboveStack : Bool
+  aboveStack : Bol
 
 def Vdso.image (v : Vdso) : File := ⟨v.size.toNat, v.byte⟩
 
 /-- What Linux keeps of its `Host`. -/
-structure Boot extends settings : Settings where
-  la57 : Bool
+structure Bot extends settings : Settings where
+  la57 : Bol
   vdsoFile : Option Vdso
   /-- The components that XSAVE stores, or zero if it is off. -/
   xfeatures : U64
-  fsgsbase : Bool
+  fsgsbase : Bol
 
 /-- What all address spaces share. -/
 structure Frames where
   /-- Frames from here on are unused and hold zeros. -/
   nextFrame : Nat
   /-- The frames shared with files. -/
-  shared : Table Nat Bool
+  shared : Table Nat Bol
   /-- The shared mappings that added a page of a file that is still mapped, newest first. -/
   pageCache : List FileMap
   /-- Frames used since the start, if the allocator is `demandPaged`. -/
-  touched : Table Nat Bool
+  touched : Table Nat Bol
 
 /-- The mappings of one address space, on its host. -/
 structure Vm where
@@ -413,11 +413,11 @@ structure Vm where
   /-- Parts of buffers that calls under way expect to fault. -/
   expectedFaults : List (U64 × Buffer)
   /-- Freed pages that calls under way may fill. -/
-  borrowed : Table Nat Bool
+  borrowed : Table Nat Bol
   /-- `MADV_FREE` was used. -/
-  hasFreed : Bool
+  hasFreed : Bol
   /-- Pages on which processors allow no more than their rights. -/
-  rightsExact : Table Nat Bool
+  rightsExact : Table Nat Bol
   forkAdvice : Table Nat ForkAdvice
   /-- The frames that were loaded. -/
   initialFrames : FrameRange
@@ -427,11 +427,11 @@ structure Vm where
   when such pages grew. -/
   immovable : List FrameRange
   /-- The pages that `mseal` has sealed. -/
-  sealed : Table Nat Bool
+  sealed : Table Nat Bol
   /-- Pages that may be locked, as by `mlock`. -/
-  locked : Table Nat Bool
+  locked : Table Nat Bol
   /-- New mappings are locked (`MCL_FUTURE`). -/
-  locksNew : Bool
+  locksNew : Bol
   /-- The mappings of files that the world has not let go of, newest first. -/
   files : List FileMap
   /-- The number of the next mapping of a file. -/
@@ -453,7 +453,7 @@ structure Vm where
   (mapped resident : Nat)
   /-- Requests to the allocator with the pages they got, and `noteChange`, newest first. -/
   allocHistory : List (AllocRequest × Option PageRange)
-  boot : Boot
+  bot : Bot
 
 /-- Memory, as one address space sees it. -/
 structure MmState extends frames : Frames, vm : Vm
@@ -476,9 +476,9 @@ structure Signals where
   wokenFor : List (Signo × Nat)
   /-- Threads that have joined a stop, or taken a signal to start one. CONT empties the list. -/
   halting : List Nat
-  stopped : Bool
+  stopped : Bol
   /-- Default actions spare process 1 of a PID namespace, until it faults without a handler. -/
-  unkillable : Bool
+  unkillable : Bol
   /-- The size of the XSAVE area in the frame of a handler. -/
   xsaveSize : Nat
   /-- The XSAVE areas stored in frames of handlers. -/
@@ -488,7 +488,7 @@ structure Signals where
 structure ThreadGroup where
   pid : U64
   /-- It is the first process. -/
-  isRoot : Bool
+  isRot : Bol
   /-- All its threads. Those that are letting go of memory have left `tasks`. -/
   threads : List Nat
   tasks : List KernelTask
@@ -503,11 +503,11 @@ structure ThreadGroup where
   /-- How the process ends, once it is `dying`. -/
   groupExit : Option ExitStatus
   /-- Threads that are adding a filter, and whether it is for all. -/
-  addingFilter : List (Nat × Bool)
+  addingFilter : List (Nat × Bol)
   /-- With permission to use AMX tile data, the size that a new alternate stack must exceed. -/
   tileGrant : Option U64
   /-- It got the address space by `vfork`. -/
-  inVfork : Bool
+  inVfork : Bol
   /-- The number of the thread that made it, which waits for it after `vfork`. -/
   madeBy : U64
   /-- The thread with which it began. This names it, as numbers are given again. -/
@@ -519,22 +519,22 @@ structure ThreadGroup where
   /-- The waiters that its futex calls serve first, in this order. -/
   wakeFirst : List Nat
   /-- A private word at `clearChildTid` is cleared even in a `dying` process. -/
-  endsLate : Bool
+  endsLate : Bol
   /-- None while another process may share the table. -/
   fds : Option FdTable
   openFiles : OpenFiles
   /-- As in `Launch`, until `forgetFds`. -/
-  lowestFds : Bool
+  lowestFds : Bol
   /-- The soft limit on new descriptors (`RLIMIT_NOFILE`), if it is known. -/
   fdLimit : Option Nat
   /-- As in `Launch`. -/
   refusals : List Errno
   /-- The attributes of threads are followed. -/
-  keepsIds : Bool
+  keepsIds : Bol
   readings : List Reading
 
 /-- Every thread has been told to end, except one whose `execve` is replacing the program. -/
-abbrev ThreadGroup.dying (g : ThreadGroup) : Bool := g.groupExit.isSome
+abbrev ThreadGroup.dying (g : ThreadGroup) : Bol := g.groupExit.isSome
 
 /-- Where the vDSO is, and the calls to it. -/
 structure VdsoMap where
@@ -560,7 +560,7 @@ structure KnownChild where
   (parent pid : U64)
   /-- The value of `births` when it had become visible. -/
   born : Option Nat
-  inModel : Bool
+  inModel : Bol
   /-- How it left the model, if it has. -/
   status : Option ExitStatus
 
@@ -580,16 +580,16 @@ structure State extends mm : MmState, vdsoMap : VdsoMap, current : ProcessState 
   sharers : List ProcessState
   otherSpaces : List Space
   /-- How the first process ended, once it has. -/
-  rootStatus : Option ExitStatus
+  rotStatus : Option ExitStatus
   family : Family
 
 /-- What stays in the model. The rest is part of the world. A child of `vfork` stays at least until
 it gives the address space back. -/
 structure Scope where
   /-- Children of `fork`, by the registers with which they start. -/
-  children : UserRegs → Bool
+  children : UserRegs → Bol
   /-- Programs that `execve` starts. -/
-  programs : NextProgram → Bool
+  programs : NextProgram → Bol
 
 def Scope.alone : Scope := ⟨fun _ => false, fun _ => false⟩
 
@@ -612,7 +612,7 @@ def State.mmUsers (x : State) : List Nat :=
 /-- All threads of the processes in the space, with those that are ending. -/
 def State.spaceThreads (x : State) : List Nat := (x.current :: x.sharers).flatMap (·.threads)
 
-def State.singleThreaded (x : State) : Bool := x.tasks.length == 1 && x.sharers.isEmpty
+def State.singleThreaded (x : State) : Bol := x.tasks.length == 1 && x.sharers.isEmpty
 
 /-- The first status stays, but a process can still be killed on its way to another program. -/
 def setGroupExit (status : ExitStatus) (x : State) : State :=
@@ -620,7 +620,7 @@ def setGroupExit (status : ExitStatus) (x : State) : State :=
 
 /-! ## All processes -/
 
-def State.alone (x : State) : Bool := x.sharers.isEmpty && x.otherSpaces.isEmpty
+def State.alone (x : State) : Bol := x.sharers.isEmpty && x.otherSpaces.isEmpty
 
 def State.spaces (x : State) : List Space :=
   ⟨x.vm, x.vdsoMap, x.current :: x.sharers⟩ :: x.otherSpaces
@@ -632,7 +632,7 @@ def State.spacesLeft (x : State) : List Space :=
   if x.sharers.isEmpty then x.otherSpaces else ⟨x.vm, x.vdsoMap, x.sharers⟩ :: x.otherSpaces
 
 /-- The state with these spaces, in which the first process that passes the test is current. -/
-def State.focus (x : State) (spaces : List Space) (test : ProcessState → Bool) : Option State := do
+def State.focus (x : State) (spaces : List Space) (test : ProcessState → Bol) : Option State := do
   let space ← spaces.find? (·.users.any test)
   let user ← space.users.find? test
   pure { x with
@@ -640,7 +640,7 @@ def State.focus (x : State) (spaces : List Space) (test : ProcessState → Bool)
     otherSpaces := spaces.eraseP (·.users.any test) }
 
 /-- Change the process that passes the test, if there is one. It becomes current. -/
-def onProcess (test : ProcessState → Bool) (f : State → State) (x : State) : State :=
+def onProcess (test : ProcessState → Bol) (f : State → State) (x : State) : State :=
   ((x.focus x.spaces test).map f).getD x
 
 def onProcessOf (i : Nat) : (State → State) → State → State := onProcess (·.threads.contains i)

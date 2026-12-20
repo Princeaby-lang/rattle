@@ -39,12 +39,12 @@ from Rattle.wide_run.specs.Run use Bytes
 from Rattle.x64_refinement.specs.Convention use Passing, by_address, none_taken
 from RattleDenotation.Context use has_type
 from RattleFunction.Agreement use IsWellFormed
-from RattleFunction.Proofs.Blocks use by_test
-from RattleLanguage.Proofs.Options use index_in_bounds
+from RattleFunction.Profs.Blocks use by_test
+from RattleLanguage.Profs.Options use index_in_bounds
 use RattleLanguage.Syntax as Mir
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length, length-append, length-map, take, take-nil
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], append-nil, append_assoc, map, map-append, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
@@ -151,7 +151,7 @@ are_new old new local registers _ (inr (next, below)) =
 
 -- ## What the code does
 
-mod _ (is_lent : ℕ → Bool) (old new : Lowering) (total : ℕ) (passings : List Passing)
+mod _ (is_lent : ℕ → Bol) (old new : Lowering) (total : ℕ) (passings : List Passing)
     (groups : List (List ℕ)) where
   pub record IsAwaited (it : Run) (local : ℕ) (arrival : Arrival) : Type 0 where
     pub is_free : IsFree it local
@@ -206,14 +206,14 @@ mod _ (is_lent : ℕ → Bool) (old new : Lowering) (total : ℕ) (passings : Li
               Shows it (received_but is_lent known arrival total) now regs bytes × Later regs bytes)
 
 abbrev pub IsTakenAs :
-    (is_lent : ℕ → Bool) → Lowering → (groups : List (List ℕ)) (local : ℕ) → Passing → Type 0
+    (is_lent : ℕ → Bol) → Lowering → (groups : List (List ℕ)) (local : ℕ) → Passing → Type 0
 IsTakenAs is_lent pass groups local passing =
     ((is_lent local ≡ false)
       × (ty : Ty) × (get_elem? pass.types local ≡ some ty)
       × IsPassedAs pass.layouts.now ty passing)
     ⊎ ((is_lent local ≡ true) × (passing ≡ by_address) × (get_elem? groups local ≡ some [ local ]))
 
-pub record HasReceived (is_lent : ℕ → Bool) (old new : Lowering) (total : ℕ)
+pub record HasReceived (is_lent : ℕ → Bol) (old new : Lowering) (total : ℕ)
     (parameters : Parameters) : Type 1 where
   pub passings : List Passing
   pub groups : List (List ℕ)
@@ -239,7 +239,7 @@ pub record HasReceived (is_lent : ℕ → Bool) (old new : Lowering) (total : �
         × Delivers is_lent old new total passings groups graph from to
 
 still_taken :
-    (is_lent : ℕ → Bool) (pass : Lowering) (groups : List (List ℕ)) (last : List ℕ) (local : ℕ)
+    (is_lent : ℕ → Bol) (pass : Lowering) (groups : List (List ℕ)) (last : List ℕ) (local : ℕ)
     (passing : Passing)
     → IsTakenAs is_lent pass groups local passing
     → IsTakenAs is_lent pass (groups ++ [ last ]) local passing
@@ -266,7 +266,7 @@ last_or_earlier P passings last local total here earlier other passing found =
             (test, total, index_in_bounds _ other passing found, length-append passings [ last ]) in
         earlier other passing (before_end passings last passing other inside found)
 
-mod _ (is_lent : ℕ → Bool) (old middle : Lowering) (local : ℕ) (before : Parameters)
+mod _ (is_lent : ℕ → Bol) (old middle : Lowering) (local : ℕ) (before : Parameters)
     (first : HasReceived is_lent old middle local before) {new : Lowering} (passing : Passing)
     (group : List ℕ) {it : Run} {graph : Graph} {arrival : ℕ → Arrival} {scope : Scope}
     {known : Known} {now : MirState} where
@@ -306,7 +306,7 @@ mod _ (is_lent : ℕ → Bool) (old middle : Lowering) (local : ℕ) (before : P
         };
   }
 
-mod _ (is_lent : ℕ → Bool) (old middle new : Lowering) (local : ℕ) (before after : Parameters)
+mod _ (is_lent : ℕ → Bol) (old middle new : Lowering) (local : ℕ) (before after : Parameters)
     (first : HasReceived is_lent old middle local before) (closed : is_lent local ≡ false)
     (step : Receives middle new before after local) where
   same_types : middle.types ≡ old.types
@@ -488,7 +488,7 @@ mod _ (is_lent : ℕ → Bool) (old middle new : Lowering) (local : ℕ) (before
                           kept.memory rest))));
   }
 
-one_more_lent : (is_lent : ℕ → Bool) (old middle : Lowering) (local : ℕ) (before after : Parameters)
+one_more_lent : (is_lent : ℕ → Bol) (old middle : Lowering) (local : ℕ) (before after : Parameters)
     → HasReceived is_lent old middle local before
     → is_lent local ≡ true
     → Lends middle middle before after local
@@ -557,7 +557,7 @@ one_more_lent is_lent old middle local before _ first lent step =
     }
 
 pub has_received :
-    (is_lent : ℕ → Bool) (old : Lowering) (total : ℕ) (new : Lowering) (parameters : Parameters)
+    (is_lent : ℕ → Bol) (old : Lowering) (total : ℕ) (new : Lowering) (parameters : Parameters)
     → IsReady old
     → TakesFirst is_lent old total new parameters
     → HasReceived is_lent old new total parameters

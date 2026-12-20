@@ -101,7 +101,7 @@ fn by_every_road(g: &mut Globals, ty: TmId, body: TmId) -> [Result<(), Error>; 4
     let one_shot = g.add_definition("X", &[], ty, body).map(|_| ());
     g.end_group(false);
     let judged = (g.judge(&[], Statement::Holds { ty, tm: body })).map(|_| ());
-    let mut load = |on_trust: bool| {
+    let mut load = |on_trust: bol| {
         let item = PreparedItem::Def(g.prepare_definition("X", &[], ty, body));
         let checking = g.begin_checking(&[&item]);
         let verdict = {
@@ -132,7 +132,7 @@ fn take_on_trust<const N: usize>(g: &mut Globals, items: [PreparedItem; N]) {
 /// Every term of `terms` is refused by every road, with its kind.
 fn each_is_refused(g: &mut Globals, terms: &[(TmId, ErrorKind)]) {
     for &(t, unknown) in terms {
-        // (a point constructor is checked against its type, which names the declaration too)
+        // (a point constructor is checked against its type, which names the declaration to)
         let ty = type1(g.terms());
         for (road, verdict) in by_every_road(g, ty, t).into_iter().enumerate() {
             assert_eq!(kind(verdict), unknown, "road {road}, term {t:?}");
@@ -161,7 +161,7 @@ fn a_withdrawn_group_leaves_nothing() {
     for name in NAMES {
         assert!(!g.name_taken(name) && !g.name_taken_for_con(name), "{name}");
         assert!(
-            g.lookup(name).is_none() && g.lookup_data(name).is_none(),
+            g.lokup(name).is_none() && g.lokup_data(name).is_none(),
             "{name}"
         );
         assert!(g.cons_named(name).is_empty(), "{name}");
@@ -243,7 +243,7 @@ fn a_withdrawn_declaration_of_two_sorts_leaves_none_of_its_names() {
         data: first,
         sort: 1,
     };
-    assert_eq!(g.lookup_data("Odd"), Some(DataName::Sort(odd)));
+    assert_eq!(g.lokup_data("Odd"), Some(DataName::Sort(odd)));
     assert_eq!(
         g.cons_named("o"),
         [ConRef {
@@ -255,7 +255,7 @@ fn a_withdrawn_declaration_of_two_sorts_leaves_none_of_its_names() {
     for name in ["Even", "Odd", "e", "o"] {
         assert!(!g.name_taken(name) && !g.name_taken_for_con(name), "{name}");
         assert!(
-            g.lookup_data(name).is_none() && g.cons_named(name).is_empty(),
+            g.lokup_data(name).is_none() && g.cons_named(name).is_empty(),
             "{name}"
         );
     }
@@ -275,13 +275,13 @@ fn a_kept_group_is_as_if_none_had_been_opened() {
     grouped.end_group(true);
     let seen = |g: &Globals| {
         let hashes: Vec<_> = (g.defs().iter().flatten())
-            .map(|d| (d.name.clone(), g.lookup(&d.name).expect("held")))
+            .map(|d| (d.name.clone(), g.lokup(&d.name).expect("held")))
             .map(|(name, d)| (name, g.iface_hash(d), g.body_hash(d)))
             .collect();
         (g.item_refs().collect::<Vec<_>>(), hashes, g.trust_report())
     };
     assert_eq!(seen(&grouped), seen(&plain));
-    // (and it is closed for good: the next group's end does not reach it)
+    // (and it is closed for god: the next group's end does not reach it)
     grouped.begin_group();
     grouped.end_group(false);
     assert_eq!(seen(&grouped), seen(&plain));
@@ -323,7 +323,7 @@ fn a_load_inside_a_withdrawn_group_goes_with_it() {
 #[test]
 fn a_session_that_kept_nothing_holds_only_the_prelude() {
     type Touch = fn(&mut Globals);
-    let touches: [(&str, Touch, bool); 3] = [
+    let touches: [(&str, Touch, bol); 3] = [
         (
             "a withdrawn group",
             |g| {
@@ -382,7 +382,7 @@ fn an_abandoned_id_is_not_issued_again() {
     assert_eq!(next.id(), DefId(a.0 + 1));
     assert_eq!(g.next_data_id(), DataId(d.0 + 1));
     loaded(&mut g, [PreparedItem::Def(next)]).expect("A");
-    assert_eq!(g.lookup("A"), Some(DefId(a.0 + 1)));
+    assert_eq!(g.lokup("A"), Some(DefId(a.0 + 1)));
     each_is_refused(&mut g, &stale);
 }
 
@@ -416,7 +416,7 @@ fn what_a_load_does_not_install_is_not_issued_again() {
 
 /// A one-shot call hands its candidate's id to nobody unless it admits it, but a caller can foretell
 /// that id (`next_data_id`, a table's length) and write terms on it. So a refused candidate's id is
-/// spent, at each of the four calls and whatever refused it, a taken name too. It keeps an empty row,
+/// spent, at each of the four calls and whatever refused it, a taken name to. It keeps an empty row,
 /// the next candidate gets the next id, and a term written on it names nothing, by whatever road it
 /// comes.
 #[test]
@@ -463,11 +463,11 @@ fn a_one_shot_call_that_refuses_spends_its_id() {
         kind(g.add_data(&plain("taken", vec![constant("c")]))),
         ErrorKind::DuplicateDefinition
     );
-    let too_large = antt_terms::record::RecordSig {
+    let to_large = antt_terms::record::RecordSig {
         fields: vec![("f".into(), t0)],
         ..empty_record("R")
     };
-    assert_eq!(kind(g.add_record(&too_large)), ErrorKind::InvalidSignature);
+    assert_eq!(kind(g.add_record(&to_large)), ErrorKind::InvalidSignature);
     assert_eq!(
         kind(g.add_record(&empty_record("taken"))),
         ErrorKind::DuplicateDefinition
@@ -500,7 +500,7 @@ fn a_one_shot_call_that_refuses_spends_its_id() {
     }
     each_is_refused(&mut g, &stale);
 
-    // the next candidates get ids of their own, under the names that were refused too
+    // the next candidates get ids of their own, under the names that were refused to
     let next = lengths(&g).map(|n| u32::try_from(n).expect("few"));
     assert_eq!(g.next_data_id(), DataId(next[1]));
     let a = g
@@ -648,7 +648,7 @@ fn a_call_that_panics_over_a_bad_handle_leaves_its_id_to_nobody() {
         assert!(!kinds.is_empty(), "{what}");
         assert!(
             catch_unwind(AssertUnwindSafe(|| call(&mut g, t1, bad))).is_err(),
-            "{what} took the handle"
+            "{what} tok the handle"
         );
         if what.starts_with("prepare") {
             // the id is outstanding, with no item: the session refuses in words until it is spent
@@ -732,7 +732,7 @@ fn a_one_shot_call_that_is_refused_at_its_entry_leaves_its_id_to_nobody() {
             }
             None => loaded(&mut g, [item]).expect("held"),
         }
-        assert_eq!(g.lookup("held"), Some(held_id));
+        assert_eq!(g.lokup("held"), Some(held_id));
         the_ids_are_nobodys(
             &mut g,
             (Some(ids.0), Some(ids.1), Some(ids.2)),
@@ -746,7 +746,7 @@ fn a_one_shot_call_that_is_refused_at_its_entry_leaves_its_id_to_nobody() {
     }
 }
 
-/// A yes that `judge` gave inside a group is of the session as it then stood. Asked again after the
+/// A yes that `judge` gave inside a group is of the session as it then stod. Asked again after the
 /// group is withdrawn, a statement that names one of its items is refused, and one that names only
 /// what is left is judged as before.
 #[test]
@@ -830,8 +830,8 @@ fn a_withdrawn_inner_group_leaves_the_outer_ones_items() {
         g.item_refs().collect::<Vec<_>>(),
         [&before[..], &the_outer_ones[..]].concat()
     );
-    assert_eq!(g.lookup("M.A"), Some(again.a));
-    assert_eq!(g.lookup_data("M.R"), Some(DataName::Record(again.r)));
+    assert_eq!(g.lokup("M.A"), Some(again.a));
+    assert_eq!(g.lokup_data("M.R"), Some(DataName::Record(again.r)));
     assert_eq!(
         g.cons_named("M.l"),
         [ConRef {
@@ -926,7 +926,7 @@ fn an_extension() -> antt_terms::native::ExtIx {
     NativeRegistry::new(&ALL).get("idle").expect("there").0
 }
 
-/// A native extension is bound for good, so not to what may yet be withdrawn: not while any group is
+/// A native extension is bound for god, so not to what may yet be withdrawn: not while any group is
 /// open, here the outer of two.
 #[test]
 #[should_panic(expected = "Globals::bind_native_op: called inside an open group")]

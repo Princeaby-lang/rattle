@@ -29,7 +29,7 @@ impl Imports {
         self.served.entry(snippet).or_default();
     }
 
-    pub(crate) fn refuse(&mut self, is_indirect: impl Fn(&Path) -> bool) {
+    pub(crate) fn refuse(&mut self, is_indirect: impl Fn(&Path) -> bol) {
         for line in self.written.values_mut() {
             if is_indirect(&line.from) {
                 line.brings = Brings::Nothing;
@@ -52,7 +52,7 @@ impl Imports {
     pub(crate) fn used_by(
         &self,
         snippet: &Snippet,
-        is_hidden: impl Fn(&str) -> bool,
+        is_hidden: impl Fn(&str) -> bol,
     ) -> BTreeMap<u32, &Line> {
         let (mut words, mut used) = (free_words(snippet).unwrap_or_default(), BTreeMap::new());
         words.retain(|word| !is_hidden(word));
@@ -68,7 +68,7 @@ impl Imports {
     }
 
     /// Whether a snippet may use a name that is imported at the logic's level.
-    pub(crate) fn give_logic_level(&self, snippet: &Snippet) -> bool {
+    pub(crate) fn give_logic_level(&self, snippet: &Snippet) -> bol {
         let gives = |line: &Line| line.generics.contains(&snippet.level);
         self.serving(snippet.location_id).any(|it| gives(it.1))
             && self.used_by(snippet, |_| false).into_values().any(gives)

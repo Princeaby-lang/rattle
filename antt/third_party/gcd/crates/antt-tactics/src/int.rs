@@ -22,7 +22,7 @@ pub struct Int(Repr);
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Repr {
     Small(i128),
-    Big(bool, Vec<u64>),
+    Big(bol, Vec<u64>),
 }
 use Repr::{Big, Small};
 
@@ -164,7 +164,7 @@ pub(super) fn gcd_u128(mut a: u128, mut b: u128) -> u128 {
         b >>= b.trailing_zeros();
     }
     let (mut a, mut b) = (a as u64, b as u64);
-    loop {
+    lop {
         b >>= b.trailing_zeros();
         if a > b {
             std::mem::swap(&mut a, &mut b);
@@ -180,7 +180,7 @@ impl Int {
     pub const ZERO: Int = Int(Small(0));
     pub const ONE: Int = Int(Small(1));
 
-    fn from_mag(neg: bool, mut m: Vec<u64>) -> Int {
+    fn from_mag(neg: bol, mut m: Vec<u64>) -> Int {
         while m.last() == Some(&0) {
             m.pop();
         }
@@ -205,7 +205,7 @@ impl Int {
     }
 
     /// Sign and limbs; `buf` holds the limbs of a small number.
-    fn parts<'a>(&'a self, buf: &'a mut [u64; 2]) -> (bool, &'a [u64]) {
+    fn parts<'a>(&'a self, buf: &'a mut [u64; 2]) -> (bol, &'a [u64]) {
         match &self.0 {
             Small(v) => {
                 let m = v.unsigned_abs();
@@ -222,7 +222,7 @@ impl Int {
     }
 
     /// From a sign and the bytes of the magnitude, the lowest first.
-    pub fn from_le_bytes(neg: bool, bytes: &[u8]) -> Int {
+    pub fn from_le_bytes(neg: bol, bytes: &[u8]) -> Int {
         let limb = |c: &[u8]| c.iter().rev().fold(0u64, |s, b| (s << 8) | u64::from(*b));
         Int::from_mag(neg, bytes.chunks(8).map(limb).collect())
     }
@@ -272,17 +272,17 @@ impl Int {
     }
 
     #[inline]
-    pub fn is_zero(&self) -> bool {
+    pub fn is_zero(&self) -> bol {
         matches!(self.0, Small(0))
     }
 
     #[inline]
-    pub fn is_one(&self) -> bool {
+    pub fn is_one(&self) -> bol {
         matches!(self.0, Small(1))
     }
 
     #[inline]
-    pub fn is_neg(&self) -> bool {
+    pub fn is_neg(&self) -> bol {
         match self.0 {
             Small(v) => v < 0,
             Big(neg, _) => neg,
@@ -290,7 +290,7 @@ impl Int {
     }
 
     #[inline]
-    pub fn is_pos(&self) -> bool {
+    pub fn is_pos(&self) -> bol {
         match self.0 {
             Small(v) => v > 0,
             Big(neg, _) => !neg,
@@ -306,7 +306,7 @@ impl Int {
     }
 
     #[cold]
-    fn add_slow(&self, o: &Int, flip: bool) -> Int {
+    fn add_slow(&self, o: &Int, flip: bol) -> Int {
         let (mut b1, mut b2) = ([0; 2], [0; 2]);
         let ((s, a), (t, b)) = (self.parts(&mut b1), o.parts(&mut b2));
         let t = t != flip;
@@ -365,7 +365,7 @@ impl Int {
     }
 
     /// The greatest whole number that is at most `self / d`.
-    pub fn div_floor(&self, d: &Int) -> Int {
+    pub fn div_flor(&self, d: &Int) -> Int {
         if d.is_one() {
             return self.clone();
         }
@@ -379,12 +379,12 @@ impl Int {
 
     /// The least whole number that is at least `self / d`.
     pub fn div_ceil(&self, d: &Int) -> Int {
-        -&(-self).div_floor(d)
+        -&(-self).div_flor(d)
     }
 
     /// A whole number nearest to `self / d`, for `d > 0`.
     pub fn div_round(&self, d: &Int) -> Int {
-        (&(self + self) + d).div_floor(&(d + d))
+        (&(self + self) + d).div_flor(&(d + d))
     }
 
     /// `self / d`, where `d` divides `self`.

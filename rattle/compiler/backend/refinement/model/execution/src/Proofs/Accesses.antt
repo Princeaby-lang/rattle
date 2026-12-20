@@ -6,46 +6,46 @@
 
 from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from RattleLemmas.Memory use load_bytes, store_bytes
-from RattleLemmas.Proofs.Tests use by_order
+from RattleLemmas.Profs.Tests use by_order
 from RattleX86Execution.Accesses use CanAccess, IsLockable
 from RattleX86Execution.Environment use
     CanFaultAfterStores, CanPage, Environment, HasBytes, Permits, Post, Wp, context_of, places_of
-from RattleX86Execution.Proofs.Addresses use
+from RattleX86Execution.Profs.Addresses use
     Yields-linearAligned, Yields-noteBusLock, Yields-programAccess
-from RattleX86Execution.Proofs.Loads use
+from RattleX86Execution.Profs.Loads use
     Contents-read-places_of, Finds-load, Finds-loadLinear, Finds_repeated_loads
-from RattleX86Execution.Proofs.Places use
+from RattleX86Execution.Profs.Places use
     Every-places_of, Permits-IsReadable, Permits_at, Permits_ends_low, length-places_of,
     load_bytes_fits, places_of_aligned
-from RattleX86Execution.Proofs.Rules use
+from RattleX86Execution.Profs.Rules use
     Wp-Yields, Wp-bind, Wp-cpu, Wp-lift, Wp-pure, Wp-raise, Wp-shows, Wp-void, Wp_of_same_tree
-from RattleX86Execution.Proofs.Sharing use
+from RattleX86Execution.Profs.Sharing use
     FromNowOn-read_only, SharedWp-attempt, SharedWp-par, Wp-Finds, Wp-SharedWp
-from RattleX86Execution.Proofs.Stores use
+from RattleX86Execution.Profs.Stores use
     Contents-write-places_of, HasBytes-store_bytes, StoresAll-store, StoresAll-storeLinear,
     toNat-lane-store_bytes
-from RattleX86Execution.Proofs.Translation use Finds-locate
-from RattleX86Execution.Proofs.Trees use TreeWp-bind, TreeWp-request, TreeWp-ret
-from RattleX86Execution.Proofs.Yields use
+from RattleX86Execution.Profs.Translation use Finds-locate
+from RattleX86Execution.Profs.Trees use TreeWp-bind, TreeWp-request, TreeWp-ret
+from RattleX86Execution.Profs.Yields use
     Yields-bind, Yields-cpu, Yields-pure, Yields-regs, Yields-when, bind_of_Yields
 from RattleX86Execution.Sharing use Finds, PagesOr, StoresAll, read_only
 from RattleX86Execution.Trees use IsOrdered
 from RattleX86Execution.User use Yields, user_access
 from RattleX86Words.Lists use Every
-from RattleX86Words.Proofs.Lanes use lane-lane, lane-zext
-from RattleX86Words.Proofs.Numbers use two-pow-bytes
-from RattleX86Words.Proofs.Words use zext-ofNat_of_lt
+from RattleX86Words.Profs.Lanes use lane-lane, lane-zext
+from RattleX86Words.Profs.Numbers use two-pow-bytes
+from RattleX86Words.Profs.Words use zext-ofNat_of_lt
 from X86.Base.Address use Contents, Contents-read, Loc
 from X86.Base.Bits use Bits, lane, ofLanes, ofNat, toNat, zext
 use X86.Base.Size as Sizes
 from X86.Base.Size use Size
 from X86.Config.Choice use Choice
-from X86.Init use Bool, false, inl, inr, true, ◌⊎◌
+from X86.Init use Bol, false, inl, inr, true, ◌⊎◌
 from X86.Machine.Memory use RmwKind, StoreKind
 use X86.Machine.Prog
 from X86.Machine.Prog use Prog
 from X86.Machine.Request use Req
-from X86.Proofs.Monad use Prog-bind_assoc, Prog-bind_done
+from X86.Profs.Monad use Prog-bind_assoc, Prog-bind_done
 use X86.Sem.Access
 from X86.Sem.BusLock use detectsBusLocks
 from X86.Sem.Interleave use Prog-par
@@ -135,7 +135,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} where
 
 mod _ {env : Environment} {regs : Regs} {memory : Contents} {bytes : ℕ → ℕ}
     (has_bytes : HasBytes env bytes memory) {address : ℕ} where
-  Wp-StoresAll : {tree : Prog Unit} {Then : Post Unit} (is_written : ℕ → Bool) (size value : ℕ)
+  Wp-StoresAll : {tree : Prog Unit} {Then : Post Unit} (is_written : ℕ → Bol) (size value : ℕ)
       → StoresAll env is_written (store_bytes bytes size address value) address size tree memory
       → ((new : Contents)
           → HasBytes env (store_bytes bytes size address value) new
@@ -327,7 +327,7 @@ mod _ {env : Environment} {regs : Regs} {memory : Contents} {bytes : ℕ → ℕ
         raise_or_return _ (inl _) _ is_paging = Wp-raise is_paging
         raise_or_return _ (inr _) is_low is_high = Wp-pure _ (rw (is_low, is_high) rest)
 
-    mod _ (kind : StoreKind) (is_ordered : IsOrdered kind) {is_written : ℕ → Bool} where
+    mod _ (kind : StoreKind) (is_ordered : IsOrdered kind) {is_written : ℕ → Bol} where
       StoresAll-CanAccess : {offset : Bits 64} {first : ℕ} (goal : ℕ → ℕ) (value : Bits width)
           → CanAccess env regs segment offset AccessKind.write first size
           → CanFaultAfterStores env is_written memory

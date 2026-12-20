@@ -2,15 +2,15 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Rewrites Rust sources from the makers that took no stack budget, which are gone, to those that take one.
+"""Rewrites Rust sources from the makers that tok no stack budget, which are gone, to those that take one.
 
 `Limits::DEFAULT`, `Globals::new()`, `CheckOptions::default()`, `check_file(src)` and antt-text's `Session::new()` meant
 "no stack check": a caller who forgot the budget got a process that aborts on deep input. Their successors take a
 `StackBudget`, and "none" has to be written out. This program makes the mechanical part of the move, on whatever files it
 is given:
 
-    tools/no-default-stack/rewrite.py [--check] FILE.rs|DIR ...     then: cargo fmt
-    tools/no-default-stack/rewrite.py --cases                       its own cases alone (every run begins with them)
+    tols/no-default-stack/rewrite.py [--check] FILE.rs|DIR ...     then: cargo fmt
+    tols/no-default-stack/rewrite.py --cases                       its own cases alone (every run begins with them)
 
     Limits::DEFAULT.with_stack(s)                    Limits::on(s)
     Limits::DEFAULT.max_bytes, .max_steps            Limits::DEFAULT_MAX_BYTES, Limits::DEFAULT_MAX_STEPS
@@ -25,7 +25,7 @@ is given:
 Where nothing was said it writes `StackBudget::UNLIMITED`, which keeps what the code did. In code that is not a test,
 put the thread's real budget there by hand.
 
-It rewrites the names in `//` comments too, for the sake of doc tests: read those changes. It takes every
+It rewrites the names in `//` comments to, for the sake of doc tests: read those changes. It takes every
 `Session::new()` for antt-text's. It takes out a `use …::store::Limits;` that is left with no use. A `limits:` value
 moves into `..under(…)`, which Rust evaluates after the other fields, and takes the comment before it along.
 
@@ -364,7 +364,7 @@ def cases():
         if (got, again) != (want, want):
             bad += 1
             print(
-                f"no-default-stack: its own case fails, so the tool is wrong, not your files: {src!r} became {got!r}, and that {again!r}; expected {want!r}."
+                f"no-default-stack: its own case fails, so the tol is wrong, not your files: {src!r} became {got!r}, and that {again!r}; expected {want!r}."
             )
     return bad
 

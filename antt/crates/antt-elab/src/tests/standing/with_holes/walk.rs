@@ -12,7 +12,7 @@ type WalkedModule = (
     &'static [(&'static str, &'static str, &'static str)],
 );
 
-/// The modules of the walk: each with the lines that stand before its declarations, and its declarations, each with its type and its body as they are when all is well. There are proofs that read
+/// The modules of the walk: each with the lines that stand before its declarations, and its declarations, each with its type and its body as they are when all is well. There are profs that read
 /// bodies, a path alone, a `pub use`, a data type, an axiom and what rests on it, a declaration that rests on two others, and a parent that passes on the names of one of its children.
 const WALKED: [WalkedModule; 15] = [
     // (`instance la` declares an instance named `la`: [`walked_text`]. It is dug and filled like any definition, and `m1` finds it by instance search.)
@@ -120,11 +120,11 @@ struct Walked {
     /// by module and declaration: 0, its own body; else one of [`BODIES`], counted from 1
     body: Vec<Vec<usize>>,
     /// by module and declaration: its type is a hole
-    open_type: Vec<Vec<bool>>,
+    open_type: Vec<Vec<bol>>,
     /// by module: how often its comment has changed
     comment: Vec<usize>,
     /// the argument of the data type's constructor is a hole
-    open_data: bool,
+    open_data: bol,
     /// which of [`PARENTS`]
     parent: usize,
 }
@@ -162,14 +162,14 @@ fn walked_text(at: &Walked, k: usize) -> String {
 /// breaks a body, gives it another value, changes a comment or the parent's `mod` lines, or does nothing. Then it checks all the modules or some of them, in some order, under the flag or
 /// without it, now and then for a caller that wants the session; mostly twice, with nothing edited between. Now and then one of the records is taken away, or both, or a checked file.
 /// [`World::run_under`] holds every run to the road without the records and to a fresh run, row by row, goals and all. The test itself sees to it that the walk has runs under the flag in which a module
-/// that states a hole or rests on one stands, runs in which some roots stand and some are visited, and runs in which a hole is told.
+/// that states a hole or rests on one stands, runs in which some rots stand and some are visited, and runs in which a hole is told.
 #[test]
 fn a_walk_that_digs_and_fills_holes_says_what_a_fresh_run_says() {
     for layout in LAYOUTS {
         let met = walk_over_holes(818, 70, layout);
         assert!(
             met.iter().all(|&runs| runs >= 8),
-            "{layout:?}: runs under the flag in which a module stood over a hole, in which some stood and some did not, in which a hole was told: {met:?}"
+            "{layout:?}: runs under the flag in which a module stod over a hole, in which some stod and some did not, in which a hole was told: {met:?}"
         );
     }
 }
@@ -196,7 +196,7 @@ fn longer_walks_that_dig_and_fill_holes_say_what_a_fresh_run_says() {
     }
 }
 
-/// The walk of `steps` steps that begins at `start`. It gives the number of runs under the flag in which a module that states a hole or rests on one stood, of those in which some modules stood and some did
+/// The walk of `steps` steps that begins at `start`. It gives the number of runs under the flag in which a module that states a hole or rests on one stod, of those in which some modules stod and some did
 /// not, and of those in which a hole was told.
 fn walk_over_holes(start: u64, steps: usize, layout: Layout) -> [usize; 3] {
     fn wanted_with_holes(opts: CheckOptions) -> CheckOptions {
@@ -323,7 +323,7 @@ fn walk_over_holes(start: u64, steps: usize, layout: Layout) -> [usize; 3] {
             next(1 << every.len()) | 1 << next(every.len()),
             next(every.len()),
         );
-        let roots: Vec<&str> = (0..every.len())
+        let rots: Vec<&str> = (0..every.len())
             .map(|k| (k + from) % every.len())
             .filter(|k| step % 3 != 2 || mask & (1 << k) != 0)
             .map(|k| every[k])
@@ -338,10 +338,10 @@ fn walk_over_holes(start: u64, steps: usize, layout: Layout) -> [usize; 3] {
         // (three times in four it is run again, with nothing edited)
         for run in 0..1 + usize::from(next(4) != 0) {
             *place.3.borrow_mut() = format!(
-                "{what}; record gone: {gone}; under the flag: {}; run {run}; roots {roots:?}",
+                "{what}; record gone: {gone}; under the flag: {}; run {run}; rots {rots:?}",
                 w.allows_holes(under)
             );
-            let c = w.run_under(&roots, under);
+            let c = w.run_under(&rots, under);
             if w.allows_holes(under) {
                 let standing = c.modules.iter().filter(|m| stands(how(m)));
                 met[0] += usize::from(standing.clone().any(rests_on_a_hole));

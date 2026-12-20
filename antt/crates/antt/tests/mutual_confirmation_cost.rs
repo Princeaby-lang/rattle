@@ -18,7 +18,7 @@ fn steps_of_the_block(checked: &antt_elab::session::Checked, members: &[&str]) -
 
 /// Three sorts of `n` constructors each and a block of three functions over them. `siblings`: each clause calls all three members;
 /// else each calls its own member three times.
-fn three_sorts(n: usize, siblings: bool) -> String {
+fn three_sorts(n: usize, siblings: bol) -> String {
     use std::fmt::Write;
     let sorts = [("A", "a"), ("B", "b"), ("C", "c")];
     let mut t = String::from(
@@ -107,9 +107,9 @@ fn two_unfoldings_of_a_mutual_function_share_their_cases() {
     );
 }
 
-/// A block of proofs about the block, each clause of which calls all three members (fixture MutualProofBlockSiblingCalls), grows with its clauses.
+/// A block of profs about the block, each clause of which calls all three members (fixture MutualProfBlockSiblingCalls), grows with its clauses.
 #[test]
-fn a_mutual_proof_block_with_sibling_calls_grows_with_its_clauses() {
+fn a_mutual_prof_block_with_sibling_calls_grows_with_its_clauses() {
     let same = |s: &str, x: &str| format!("Eq' (size{s} {x}) (size{s} {x})");
     let lemma = |s: &str, c: String, _: &str| {
         let (a, b, of_c, goal) = (

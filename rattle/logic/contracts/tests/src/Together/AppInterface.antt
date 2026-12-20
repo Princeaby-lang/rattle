@@ -42,7 +42,7 @@ from std.Path use ◌≡◌
 pub record Unknowns : Type 0 where
   -- The allocator.
   pub base : Measure
-  pub box_floor : Measure
+  pub box_flor : Measure
   pub tree : Model → Measure
   pub library : Costs
   pub join : Cost
@@ -106,7 +106,7 @@ mod _ (u : Unknowns) where
   abbrev pub make_job_contract : Lifetime → Contract
   make_job_contract β =
       contract [ reference, tree_concrete ] dyn_box (ℕ × Model × Value × Value) (λ g. [ g.2, g.3 ])
-        (λ _. allocating (above (above u.box_floor))) (λ _. [])
+        (λ _. allocating (above (above u.box_flor))) (λ _. [])
         (λ g. fown (Mut β Byte) (mut g.0 nil) g.2 ⋆ fown ForkTree g.1 g.3)
         λ g. fown (TreeJob β) (pair (mut g.0 nil) g.1)
 
@@ -116,7 +116,7 @@ mod _ (u : Unknowns) where
         λ _. closure_needs m)
 
   abbrev pub worker_measure : (tree : Model) → Measure
-  worker_measure tree = above_both (above_both (u.tree tree) (above (above u.box_floor))) (
+  worker_measure tree = above_both (above_both (u.tree tree) (above (above u.box_flor))) (
       above_both (above (u.library.run (box_measure tree)))
         (above (u.library.discard (box_measure tree))))
 
@@ -131,7 +131,7 @@ mod _ (u : Unknowns) where
 
   abbrev pub main_fold : Fold
   main_fold =
-      (allocating (above_both join_measure (above_both (u.tree sample) (above u.box_floor)))).fold
+      (allocating (above_both join_measure (above_both (u.tree sample) (above u.box_flor)))).fold
 
   abbrev pub together_contract : Contract
   together_contract =

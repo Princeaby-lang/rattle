@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Lets a theorem step check its crate's contracts too, which saves loading the crates below it twice.
+//! Lets a theorem step check its crate's contracts to, which saves loading the crates below it twice.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
@@ -15,7 +15,7 @@ use crate::hiding::{Hiding, Private};
 use antt::{File, Module, Project};
 use base::{IdVec, Name};
 use codegen::Unit;
-use pool::Pool;
+use pol::Pol;
 use statements::{Library, Stated};
 use std::mem::replace;
 
@@ -40,7 +40,7 @@ impl Unchecked {
         stated: &mut Stated,
         validation: &mut Validation,
         known: &mut Vec<Contracts>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<(Option<Unchecked>, Debts), Vec<Error>>
         panics_only_if { AnttMayPanic }
     {
@@ -59,15 +59,15 @@ impl Unchecked {
         if !known.iter().any(
             |it|
                 panics_only_if { AnttMayPanic }
-            { it.are_of(krate, stated, validation, pool) && headers.valued.are_shown_in(it) },
+            { it.are_of(krate, stated, validation, pol) && headers.valued.are_shown_in(it) },
         ) {
             return Err(vec![Error::StaleContracts]);
         }
 
         // Nothing reads them again, and antt needs the memory.
-        parallel::drop_all(pool, stated.values.take_definitions());
-        parallel::drop_all(pool, stated.contracts.take_definitions());
-        parallel::drop_all(pool, validation.descriptions.take_definitions());
+        parallel::drop_all(pol, stated.values.take_definitions());
+        parallel::drop_all(pol, stated.contracts.take_definitions());
+        parallel::drop_all(pol, validation.descriptions.take_definitions());
         Ok((None, Debts::none()))
     }
 
@@ -123,7 +123,7 @@ impl Unchecked {
     }
 
     /// `hiding` must not have revealed the crate yet.
-    pub fn add_to(self, project: &mut Project, hiding: &mut Hiding, krate: &str, pool: &Pool)
+    pub fn add_to(self, project: &mut Project, hiding: &mut Hiding, krate: &str, pol: &Pol)
         panics_only_if { AnttMayPanic }
     {
         let Unchecked {
@@ -137,11 +137,11 @@ impl Unchecked {
         project.add_module(goals::Library::Mir.path(krate), mir);
         let values = crate::target::where_needed(krate, values);
         project.add_module(Library::Values.path(krate), values);
-        hiding.rewrite_on(&Library::Contracts.path(krate), &mut contracts, pool);
-        written.add_to(project, krate, contracts, pool);
+        hiding.rewrite_on(&Library::Contracts.path(krate), &mut contracts, pol);
+        written.add_to(project, krate, contracts, pol);
         project.report_alone(&Library::Impls.path(krate));
-        project.report_alone(&Library::ImplProofs.path(krate));
-        hiding.add_on(project, descriptions::library(krate), described, pool);
+        project.report_alone(&Library::ImplProfs.path(krate));
+        hiding.add_on(project, descriptions::library(krate), described, pol);
 
         // The facade may rename an unexported module's items, and other crates' theorems cite these.
         project.export(&goals::Library::Mir.path(krate));

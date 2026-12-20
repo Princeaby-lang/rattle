@@ -20,7 +20,7 @@ const TRANSMUTE_COPY: &str = "core::mem::bytes::transmute_copy";
 
 impl Walk<'_> {
     /// Whether such a write from `start` on may replace a reference on the way to the place.
-    pub(crate) fn may_redirect(&self, place: Place, start: usize) -> bool
+    pub(crate) fn may_redirect(&self, place: Place, start: usize) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {
@@ -35,7 +35,7 @@ impl Walk<'_> {
     }
 
     /// Whether such a write from `start` on may replace the place, or one on the way to it.
-    pub(crate) fn may_overwrite(&self, place: Place, start: usize) -> bool
+    pub(crate) fn may_overwrite(&self, place: Place, start: usize) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now }
     {
@@ -50,7 +50,7 @@ impl Walk<'_> {
     }
 
     /// A `&mut *pointer` counts as a write, and so does passing the pointer to an `unsafe fn`.
-    fn may_reach(&self, op: Op, place: Place) -> bool
+    fn may_reach(&self, op: Op, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasOp self.now op }
     {
@@ -69,7 +69,7 @@ impl Walk<'_> {
         }
     }
 
-    fn may_alias(&self, written: Place, place: Place) -> bool
+    fn may_alias(&self, written: Place, place: Place) -> bol
         requires places { Has self.now written × Has self.now place }
         requires known { IsReady self.now }
     {
@@ -77,7 +77,7 @@ impl Walk<'_> {
     }
 
     /// In the tuple of a function pointer's last arguments.
-    fn packs_pointer_to(&self, callee: Callee, place: Place) -> bool
+    fn packs_pointer_to(&self, callee: Callee, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasCallee self.now callee }
     {
@@ -98,7 +98,7 @@ impl Walk<'_> {
     }
 
     /// `transmute_copy` reads through a reference as `read` does through a pointer.
-    fn copies_from(&self, callee: Callee, operands: List, place: Place) -> bool
+    fn copies_from(&self, callee: Callee, operands: List, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasOperands self.now operands }
     {
@@ -113,7 +113,7 @@ impl Walk<'_> {
                 if self.is_on_the_way(copied, place))
     }
 
-    fn passes_pointer_to(&self, operands: List, place: Place) -> bool
+    fn passes_pointer_to(&self, operands: List, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasOperands self.now operands }
     {
@@ -126,7 +126,7 @@ impl Walk<'_> {
         false
     }
 
-    fn may_point_to(&self, value: Value, place: Place) -> bool
+    fn may_point_to(&self, value: Value, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasValue self.now value }
     {
@@ -137,12 +137,12 @@ impl Walk<'_> {
     }
 
     /// Whether a raw pointer, among any pointers and references in a row, is to a type on the way.
-    fn leads_to(&self, pointer: Ty, place: Place) -> bool
+    fn leads_to(&self, pointer: Ty, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasTy self.now pointer }
     {
         let mut current = pointer;
-        loop {
+        lop {
             if let Some(pointee) = self.raw_pointee(current) {
                 if self.is_on_the_way(pointee, place) {
                     return true;
@@ -167,7 +167,7 @@ impl Walk<'_> {
         }
     }
 
-    fn is_unsafe(&self, callee: Callee) -> bool
+    fn is_unsafe(&self, callee: Callee) -> bol
         requires known { IsReady self.now × HasCallee self.now callee }
     {
         let head = match callee {
@@ -184,7 +184,7 @@ impl Walk<'_> {
     }
 
     /// Whether the place has this type, or one on the way to it does.
-    fn is_on_the_way(&self, ty: Ty, place: Place) -> bool
+    fn is_on_the_way(&self, ty: Ty, place: Place) -> bol
         requires place { Has self.now place }
         requires known { IsReady self.now × HasTy self.now ty }
     {

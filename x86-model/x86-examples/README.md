@@ -4,12 +4,12 @@ This folder contains several examples of real-world software successfully execut
 
 | Example | What runs | Steps | Minutes |
 |---|---|---|---|
-| `linux` | Linux 7.0 boots from reset on four processors, to a shell | 52 million | 9 |
-| `kvm` | The same kernel, on one processor, boots a second Linux in a virtual machine | 48 million | 15 |
-| `doom` | Doom draws 70 frames | 250 million | 15 |
+| `linux` | Linux 7.0 bots from reset on four processors, to a shell | 52 million | 9 |
+| `kvm` | The same kernel, on one processor, bots a second Linux in a virtual machine | 48 million | 15 |
+| `dom` | Dom draws 70 frames | 250 million | 15 |
 | `gcc` | GCC builds a ray tracer, which then runs | 230 million | 14 |
 | `java` | OpenJDK, with its JIT compilers and collector | 150 million | 11 |
-| `lean` | Lean checks a proof about the model | 720 million | 50 |
+| `lean` | Lean checks a prof about the model | 720 million | 50 |
 | `nginx` | A web server answers over TLS 1.3 | 43 million | 3 |
 | `python` | CPython with threads, SQLite and NumPy | 340 million | 17 |
 
@@ -25,12 +25,12 @@ Every state is proved reachable in the model, given what those two documents tru
 - A run shows that the model can run the program, not that the program is correct or `Defined`, or that every run ends well.
 - The examples are weak tests of the model's rules. Each README says what a run uses, but the expected output depends on only part of it. We ran every example but `lean` on copies of the model with rules broken on purpose, and many runs still passed. None noticed when arithmetic never set the parity flag.
 - The programs that run as processes never fork or call `execve`, and none of their writes fails.
-- No example exercises memory order: processes store straight to memory, and booted processors take turns and empty their buffers before the next one runs.
+- No example exercises memory order: processes store straight to memory, and boted processors take turns and empty their buffers before the next one runs.
 - The model lets a processor fetch code early, as the manuals do (`../x86/docs/MEMORY.md`, entries 37 and 38). So it also has stuck runs of programs that write code, Java among them. `x86-run` never fetches early.
 - Lean asks for `io_uring`, which `x86-run` refuses and Linux by default does not.
 
 ## What you need
 
-x86-64 Linux, 6.7 or later for the processes, with Lean (see `../README.md`), the GNU tools, gcc, `curl` and `zstd`. `linux` and `kvm` also need make, flex, bison, bc and the headers of libelf. On Ubuntu: `apt install build-essential curl zstd flex bison bc libelf-dev`. The processes need Haswell, Gracemont, Zen or later, Landlock and 9 GiB of address space. The build needs about 1 GiB for each thread that Lean starts, so run it without `ulimit -v`. Do not use sudo. The path of this folder must have no spaces or colons.
+x86-64 Linux, 6.7 or later for the processes, with Lean (see `../README.md`), the GNU tols, gcc, `curl` and `zstd`. `linux` and `kvm` also need make, flex, bison, bc and the headers of libelf. On Ubuntu: `apt install build-essential curl zstd flex bison bc libelf-dev`. The processes need Haswell, Gracemont, Zen or later, Landlock and 9 GiB of address space. The build needs about 1 GiB for each thread that Lean starts, so run it without `ulimit -v`. Do not use sudo. The path of this folder must have no spaces or colons.
 
-Apart from Lean and the kernel, the programs are unmodified files of Ubuntu 26.04, under their own licenses. The kernel is built from Ubuntu's copy of its source, and `linux/run.sh ubuntu` boots Ubuntu's own. `packages` lists them with their hashes. They go to `downloads` in this folder (390 MB for all) and are unpacked in the example's `work` (2.5 GB). Set `MIRROR` to use another Ubuntu mirror or snapshot.
+Apart from Lean and the kernel, the programs are unmodified files of Ubuntu 26.04, under their own licenses. The kernel is built from Ubuntu's copy of its source, and `linux/run.sh ubuntu` bots Ubuntu's own. `packages` lists them with their hashes. They go to `downloads` in this folder (390 MB for all) and are unpacked in the example's `work` (2.5 GB). Set `MIRROR` to use another Ubuntu mirror or snapshot.

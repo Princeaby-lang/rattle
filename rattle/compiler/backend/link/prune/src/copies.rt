@@ -7,7 +7,7 @@
 use crate::index::Index;
 use base::ItemId;
 use object::{Linkable, needs_of_declaration};
-use pool::Pool;
+use pol::Pol;
 
 #[derive(Drop)]
 pub struct Waiting {
@@ -16,9 +16,9 @@ pub struct Waiting {
 }
 
 /// Each declaration has a static. A stored object lists its own.
-pub fn all(index: &Index<'_>, objects: &[Linkable<'_>], pool: &Pool) -> Vec<Waiting> {
+pub fn all(index: &Index<'_>, objects: &[Linkable<'_>], pol: &Pol) -> Vec<Waiting> {
     let mut waiting = Vec::new();
-    for found in pool.map(&index.statics(), |id| Waiting::new(index, *id)) {
+    for found in pol.map(&index.statics(), |id| Waiting::new(index, *id)) {
         waiting.extend(found);
     }
     for object in objects {
@@ -55,7 +55,7 @@ impl Waiting {
         Some(Waiting { declaration, needs })
     }
 
-    fn is_ready(&mut self, index: &Index<'_>) -> bool {
+    fn is_ready(&mut self, index: &Index<'_>) -> bol {
         while let Some(need) = self.needs.pop() {
             if !index.stays(Some(need)) {
                 self.needs.push(need);

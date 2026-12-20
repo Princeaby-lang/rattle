@@ -14,21 +14,21 @@ namespace X86
 open Insn Vmcs
 
 /-- The fields that the manual lists, and whether the processor has them. -/
-def CpuModel.listedFields (c : CpuModel) : List (Nat × Bool) :=
+def CpuModel.listedFields (c : CpuModel) : List (Nat × Bol) :=
   let moreTargets : Run := ⟨cr3Targets + 8, c.vmx.cr3TargetLimit - 4, []⟩
   ((moreTargets :: basicRuns).flatMap Run.fields).map (·, true) ++
     (optionalRuns.flatMap fun x => x.fields.map (·, x.needs.any c.vmx.allows)) ++
     [(injectedData, c.has .fred), (originalData, c.has .fred), (extendedInfo, c.has .apx)]
 
 /-- Fields for system management mode and unused CR3 targets, which a hypervisor may omit. -/
-def CpuModel.mayOmit (c : CpuModel) (field : Nat) : Bool :=
+def CpuModel.mayOmit (c : CpuModel) (field : Nat) : Bol :=
   let targets := ((List.range 4).drop c.vmx.cr3TargetLimit).map (cr3Targets + 2 * ·)
   c.has .hypervisor &&
     ([executiveVmcs, guestSmbase, ioRcx, ioRsi, ioRdi, ioRip] ++ targets).contains field
 
 /-- A field keeps all its bits if the processor has it, and none if not. Some processors drop the
 reserved bits of segment rights. -/
-def CpuModel.keepsListedFields (c : CpuModel) : Bool :=
+def CpuModel.keepsListedFields (c : CpuModel) : Bol :=
   c.listedFields.all fun x =>
     c.vmx.kept x.1 == (if x.2 then bitsBelow (width x.1) else 0#64) ||
       (Slot.all.any (guestRights · == x.1) && c.vmx.kept x.1 == definedRights) ||
@@ -40,7 +40,7 @@ def swappedFeatures : List (List VmxControl × List Feature) :=
    ([.loadUinv, .clearUinv], [.uintr]), ([.loadGuestFred, .loadHostFred, .saveFred], [.fred])]
 
 /-- The MSRs agree with each other, with the features and with the fields. -/
-def CpuModel.vmxCoherent (c : CpuModel) : Bool :=
+def CpuModel.vmxCoherent (c : CpuModel) : Bol :=
   let x := c.vmx
   let cr0 := Cr0.ofBits x.cr0.required
   [x.basic.slice 0 32 == Bits.zext 32 x.revision, 8 <ᵇ x.regionBytes, x.regionBytes ≤ᵇ pageBytes,

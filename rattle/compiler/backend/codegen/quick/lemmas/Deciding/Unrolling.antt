@@ -16,13 +16,13 @@ from Rattle.flat.specs.View use program_of
 from Rattle.flat.types use builder-Builder as Builder, builder-Target as Target
 from Rattle.flat_ir.specs.Lemmas.Positions use op_found
 from Rattle.flat_ir.specs.Program use
-    Binds, IsShaped, Program, has_third, is_label, is_loop, is_loop_end, nothing, op_at
+    Binds, IsShaped, Program, has_third, is_label, is_lop, is_lop_end, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_stages.specs.Building use falls_through
-from RattleFunction.Proofs.Blocks use by_test
-from native.Bool use eqb, ltb
+from RattleFunction.Profs.Blocks use by_test
+from native.Bol use eqb, ltb
 from native.List use ext_get_or, get_or, get_or-eq_default, length
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -50,7 +50,7 @@ pub starts_late : (program : Program) (own start end : ℕ)
     → 0 < start
 starts_late program _ start _ shaped may =
     let first = op_found program 0 _ shaped.starts_with_any in
-    let later : ¬ (start ≡ 0) = λ never. cc only (rw (never, first) at may.loop.starts) in
+    let later : ¬ (start ≡ 0) = λ never. cc only (rw (never, first) at may.lop.starts) in
     omega only later
 
 -- ## Writing
@@ -172,11 +172,11 @@ still_binds : (start added label : ℕ) (op : Op) (kind : Kind)
     → let own = record op { kind = kind } in
       let far = moved start added own in
       (is_label label far ≡ is_label label own)
-      × (is_loop label far ≡ is_loop label own)
-      × (is_loop_end label far ≡ is_loop_end label own)
+      × (is_lop label far ≡ is_lop label own)
+      × (is_lop_end label far ≡ is_lop_end label own)
 still_binds _ _ _ _ Kind.Label = (refl, refl, refl)
-still_binds _ _ _ _ Kind.Loop = (refl, refl, refl)
-still_binds _ _ _ _ Kind.EndLoop = (refl, refl, refl)
+still_binds _ _ _ _ Kind.Lop = (refl, refl, refl)
+still_binds _ _ _ _ Kind.EndLop = (refl, refl, refl)
 still_binds _ _ _ _ _ = (refl, refl, refl)
 
 still_closed : (start added : ℕ) (op : Op) (kind : Kind)
@@ -201,7 +201,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
     all : List Op
     latest : ℕ
     is_after : IsAfterTurns len added
-    unrolls : Unrolls old (record old { ops = all; targets = targets; latest_loop = latest })
+    unrolls : Unrolls old (record old { ops = all; targets = targets; latest_lop = latest })
     size : (length all ≡ length old.ops + added) × (length targets ≡ length old.targets + added)
     early : (position : ℕ)
         → position < start + added
@@ -213,7 +213,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
       (moves : HasMoved before after (start + added) len (length old.ops + added))
       (within : added + len ≤ total) where
     abbrev now : Builder
-    now = record old { ops = it.all; targets = before; latest_loop = it.latest }
+    now = record old { ops = it.all; targets = before; latest_lop = it.latest }
 
     abbrev later_name : ℕ → ℕ
     later_name label =
@@ -278,15 +278,15 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
         let last : end + added - added ≡ end = omega only in
         let closing : end + added - 1 - added ≡ end - 1 = omega only order in
         record {
-          loop = record {
+          lop = record {
             starts =
                 rw (was (start + added) (omega only order), first,
                     (still_binds start added own (at start) (at start).kind).1)
-                  may.0.loop.starts;
+                  may.0.lop.starts;
             ends =
                 rw (was (end + added) (omega only order), last,
                     (still_binds start added own (at end) (at end).kind).2)
-                  may.0.loop.ends;
+                  may.0.lop.ends;
           };
           is_innermost = λ position late early.
               rw (was position (omega only (late, early, order))) (
@@ -379,7 +379,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
       → Turned added targets
   turned not_moved _ = record {
     all = old.ops;
-    latest = old.latest_loop;
+    latest = old.latest_lop;
     is_after = before_turns;
     unrolls = stays_whole old whole;
     size = omega only;
@@ -398,7 +398,7 @@ mod _ (old : Builder) (names : List ℕ) (own start end total : ℕ) (ops : List
         × HasRestBelow old names start end total (length old.ops) ops
       → MovesByTurns old.targets start len (length old.ops) total targets
       → Unrolls old
-          (record old { ops = ops; targets = targets; latest_loop = length old.ops + total })
+          (record old { ops = ops; targets = targets; latest_lop = length old.ops + total })
   unrolls_at_once _ some (size, rest) moves =
       let it = turned moves (omega only) in
       let same : ops ≡ it.all =

@@ -9,10 +9,10 @@ from RattleContracts.AtomicSteps {𝓁} use HasAtomics
 from RattleContracts.Crate {𝓁} use Sees, declares, item_in
 from RattleContracts.Forms.RunsMain {0, 𝓁} use starting
 from RattleContracts.Main {𝓁} use
-    is_granted, Executable, ExecutableProof, InExecutable, IsAdequate, VerifiedWith, program_for,
+    is_granted, Executable, ExecutableProf, InExecutable, IsAdequate, VerifiedWith, program_for,
     runtime, marked_correct
 from RattleContracts.Program {𝓁} use AnyDeclares, with_foreign
-from RattleContracts.Proofs.Loading {𝓁} use can_load, static_points, statics_load
+from RattleContracts.Profs.Loading {𝓁} use can_load, static_points, statics_load
 from RattleContracts.Returning {𝓁} use AlwaysReturns, SuitsTotalCode, marked_returns
 from RattleContracts.Theorem {𝓁} use Linkable, apart, no_more, ◌&◌
 from RattleContracts.Threads.Joining {𝓁} use may_detach
@@ -52,7 +52,7 @@ from RattleContractsTests.Threads.Sync.LockInterface {𝓁} use
     NoInvariant, a_u32, lock_exports, mutex_new_declared, mutex_value
 from RattleContractsTests.Threads.Sync.LockLemmas {𝓁} use no_invariant
 from RattleContractsTests.Together.Join {𝓁} use sleeping_join_declared
-from RattleContractsTests.Together.JoinProof {𝓁} use sleeping_join_proved
+from RattleContractsTests.Together.JoinProf {𝓁} use sleeping_join_proved
 from RattleContractsTests.Together.JoinRows {𝓁} use
     join_public_part, join_publicly, sleeping_join_crate
 from RattleContractsTests.Types.Objects.Glue {𝓁} use glue, glue_proved
@@ -78,16 +78,16 @@ from RattleSpecs.Ambient {𝓁} use Globals, HasGlobals, static_entry
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
 from RattleSpecs.Loading {𝓁} use first_value
-from RattleSpecs.Proofs.SepAssertion {𝓁} use add_emp, choosing₁, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use add_emp, chosing₁, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, entailed, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleSpecs.Threads {𝓁} use ZerosAre
 from RattleTriples.Memory {𝓁} use setbacks_at_most
 from RattleTypes.Builtin.Owned {𝓁} use scalar_in
 from RattleTypes.Lifetime use ⊑_refl
-from std.Bool use true
+from std.Bol use true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
@@ -195,7 +195,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
         add_emp
         ⨾ mono (scalar_in ⦃B = inside.builtins⦄ Ty.unit Value.unit)
             (no_invariant ⦃B = inside.builtins⦄ ⦃L = locks⦄ m)
-        ⨾ choosing _ (m, a_u32 0, Value.unit, refl, refl) itself
+        ⨾ chosing _ (m, a_u32 0, Value.unit, refl, refl) itself
         ⨾ leveled_in ⦃B = inside.builtins⦄ ⦃L = locks⦄ ⦃V = levels⦄ nil outer_rank NoInvariant
             (Scalar Ty.unit) unlocked)
     update [ "at", "outer", "value" ] [ "outer" ]
@@ -230,8 +230,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
             joins = joins;
           })
 
-  proof : ExecutableProof (whole_program chip)
-  proof =
+  prof : ExecutableProf (whole_program chip)
+  prof =
       let glues = inside.sees.1.1.1.1.1.1.0 in
       let atomics = chip_has_atomics inside chip refl in
       let queues = inside.sees.1.1.1.1.1.1.1.1.0 in
@@ -277,19 +277,19 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable
           signature = refl;
           credits = 1;
           fits = λ _ _. (refl, ⊑_refl, refl, may_call_below (main_contract.fold tt));
-          pre = λ _ _. entailed (first _ ⨾ first _ ⨾ choosing _ (0, omega) itself);
+          pre = λ _ _. entailed (first _ ⨾ first _ ⨾ chosing _ (0, omega) itself);
           post = λ _ _ _.
               for_each
-                λ ok. choosing _ ([], record { lower = ok }) (give (refl, refl) ⨾ on_right _);
+                λ ok. chosing _ ([], record { lower = ok }) (give (refl, refl) ⨾ on_right _);
         });
       }
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (chip : Chip) (inside : InExecutable (whole_program chip)) where
   work_is_total : SuitsTotalCode work [] (int_type u8) (row_of work_contract)
   work_is_total z = entailed (
-      choosing₁ _
+      chosing₁ _
         (row_of work_contract, declares inside.sees.1.0 work_declared, z, refl, tt, S.home)
-        (choosing _ (tt, tt) (give refl)))
+        (chosing _ (tt, tt) (give refl)))
 
   -- No crate declares another spec for it.
   only_total : (f : Callee) (s : Row)
@@ -347,7 +347,7 @@ is_proved chip = record {
   no_clash = refl;
   loads = statics_load (program_for (whole_program chip)) λ placement. (evaluated chip placement).0;
   may_be_silent = tt;
-  proof = λ ⦃R⦄ ⦃S⦄. proof chip;
+  prof = λ ⦃R⦄ ⦃S⦄. prof chip;
 }
 
 pub gives_zero : (chip : Chip) → IsAdequate (whole_program chip)

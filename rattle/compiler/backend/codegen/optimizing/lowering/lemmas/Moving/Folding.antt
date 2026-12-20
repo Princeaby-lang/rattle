@@ -26,11 +26,11 @@ from RattleLists.Cases use by_test
 from native.Bits use
     bit_and-le_left, bit_and_assoc, bit_and_comm, bit_or-lt-two-pow, bit_or_assoc, bit_or_comm,
     bit_xor-lt-two-pow, bit_xor_assoc, bit_xor_comm, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use
     add-mod-mod, add-mul, add_assoc, add_comm, div-le_self, mod-add-mod, mod-eq_of_lt, mod-lt,
     mod-mod, mod-mul-mod, mul-mod-mod, mul-pos, mul_assoc, mul_comm
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
 pub record Regroups (limit : ℕ) (f : ℕ → ℕ → ℕ) : Type 0 where
@@ -86,7 +86,7 @@ mod _ (places : ℕ) where
     groups = λ x y z _ _ _. bit_xor_assoc x y z;
   }
 
--- Choosing by a rank that tells numbers apart.
+-- Chosing by a rank that tells numbers apart.
 ranked : (limit : ℕ) (rank : ℕ → ℕ)
     → ((x y : ℕ) → x < limit → y < limit → rank x ≡ rank y → x ≡ y)
     → Regroups limit (λ x y. cond (ltb (rank x) (rank y)) x y)
@@ -134,12 +134,12 @@ lines_regroup (LaneOp.Each BinOp.Or) w _ =
 lines_regroup (LaneOp.Each BinOp.Xor) w _ =
     let it = xors (bits (width w)) in
     (refl, regroups_alike _ _ _ (λ x y a b. mod-eq_of_lt (it.fits x y a b)) it)
-lines_regroup (LaneOp.Choose Cond.Ult) _ _ = (refl, (ranked _ (λ x. x) λ _ _ _ _ same. same).0)
-lines_regroup (LaneOp.Choose Cond.Ugt) _ _ = (refl, (ranked _ (λ x. x) λ _ _ _ _ same. same).1)
-lines_regroup (LaneOp.Choose Cond.Slt) w _ = (refl,
+lines_regroup (LaneOp.Chose Cond.Ult) _ _ = (refl, (ranked _ (λ x. x) λ _ _ _ _ same. same).0)
+lines_regroup (LaneOp.Chose Cond.Ugt) _ _ = (refl, (ranked _ (λ x. x) λ _ _ _ _ same. same).1)
+lines_regroup (LaneOp.Chose Cond.Slt) w _ = (refl,
     regroups_alike _ _ _ (λ x y a b. ap (λ it. cond it x y) (by_bias w x y a b).1)
       (ranked _ (biased w) λ x y a b. (by_bias w x y a b).0).0)
-lines_regroup (LaneOp.Choose Cond.Sgt) w _ = (refl,
+lines_regroup (LaneOp.Chose Cond.Sgt) w _ = (refl,
     regroups_alike _ _ _ (λ x y a b. ap (λ it. cond it x y) (by_bias w x y a b).2)
       (ranked _ (biased w) λ x y a b. (by_bias w x y a b).0).1)
 lines_regroup _ _ never = absurd (cc only never)
@@ -257,8 +257,8 @@ lone_lane Width.W8 x small = omega only (small, lane_field Width.W8 x 0)
 lone_lane w x small = omega only (small, lane_field w x 0)
 
 few_places : (w : Width) (half : ℕ) → half + half ≤ per w → half * bytes_in w * 8 < 64
-few_places Width.W8 _ room = omega only room
-few_places _ _ room = omega only room
+few_places Width.W8 _ rom = omega only rom
+few_places _ _ rom = omega only rom
 
 shifted_down : (φ : Floats) (word places : ℕ)
     → places < 64
@@ -294,23 +294,23 @@ mod _ (φ : Floats) (by : LaneOp) (w : Width) (can : regroups by ≡ true) where
       → IsWord w count index lanes low × IsWord w count (index + 1) lanes high
       → (i : ℕ) → i < per w + per w
       → pair low high i ≡ lanes (index * per w + i)
-  shows _ index _ _ lanes room (first, second) =
+  shows _ index _ _ lanes rom (first, second) =
       of_pair w (λ i n. n ≡ lanes (index * per w + i)) _ _
-        (λ i h. first.1 i h (omega only (h, room)))
+        (λ i h. first.1 i h (omega only (h, rom)))
         λ i h.
           let next : (index + 1) * per w + i ≡ index * per w + (per w + i) =
             omega only (add-mul index 1 (per w)) in
-          second.1 i h (omega only (h, room, next)) ∙ ap lanes next
+          second.1 i h (omega only (h, rom, next)) ∙ ap lanes next
 
   pub first_pair : (count low high : ℕ) (lanes : Bits)
       → per w + per w ≤ count
       → IsWord w count 0 lanes low × IsWord w count (0 + 1) lanes high
       → total by w (per w + per w) (pair low high) ≡ total by w (2 * per w) lanes
-  first_pair count low high lanes room words =
+  first_pair count low high lanes rom words =
       let twice : 2 * per w ≡ per w + per w = omega only in
       rw twice (
         up_to_alike _ f laws _ _ _ λ i h.
-          shows count 0 low high lanes (omega only room) words i (omega only (h, has_lanes w))
+          shows count 0 low high lanes (omega only rom) words i (omega only (h, has_lanes w))
           ∙ ap lanes (omega only))
 
   pub next_pair : (count index low high a b : ℕ) (lanes : Bits)
@@ -320,11 +320,11 @@ mod _ (φ : Floats) (by : LaneOp) (w : Width) (can : regroups by ≡ true) where
       → total by w (per w + per w) (pair low high) ≡ total by w (index * per w) lanes
       → total by w (per w + per w) (pair (result φ by w low a) (result φ by w high b))
         ≡ total by w (index * per w + (per w + per w)) lanes
-  next_pair count index low high a b lanes (some, room) small words =
-      let next = shows count index a b lanes room words in
+  next_pair count index low high a b lanes (some, rom) small words =
+      let next = shows count index a b lanes rom words in
       let begun : 0 < index * per w = mul-pos some (has_lanes w) in
       taken_in _ f laws _ _ _ _ lanes (omega only (has_lanes w), begun)
-        (pair_fits low high, λ i h. rw (bits_of_bytes w) (small i (omega only (h, room))))
+        (pair_fits low high, λ i h. rw (bits_of_bytes w) (small i (omega only (h, rom))))
         (of_pair w (λ i n. n ≡ f (pair low high i) (lanes (index * per w + i))) _ _
           (λ i h.
             let early : ltb i (per w) ≡ true = grind_qf only h in
@@ -347,18 +347,18 @@ mod _ (φ : Floats) (by : LaneOp) (w : Width) (can : regroups by ≡ true) where
       → (0 < half) × (half + half ≤ per w)
       → let upper = result φ (LaneOp.Vector VectorOp.Shr) Width.W64 word (half * bytes_in w * 8) in
         total by w half (lane w (result φ by w word upper)) ≡ total by w (half + half) (lane w word)
-  halves_word half word (some, room) =
+  halves_word half word (some, rom) =
       let places = half * bytes_in w * 8 in
       let upper = result φ (LaneOp.Vector VectorOp.Shr) Width.W64 word places in
       halved _ f laws half _ _ some (λ i _. lane-lt w word i)
         λ i h.
-          let inside : i < per w = omega only (h, room) in
+          let inside : i < per w = omega only (h, rom) in
           by_lanes word upper i inside
           ∙ ap (f (lane w word i)) (
-              ap (λ n. lane w n i) (shifted_down φ word places (few_places w half room))
+              ap (λ n. lane w n i) (shifted_down φ word places (few_places w half rom))
               ∙ ap (λ n. lane w (cut w64 word / 2 ^ n) i) (in_bits w half).0
               ∙ lane_shifted w (cut w64 word) half i
-              ∙ lane-cut w word (half + i) (omega only (h, room)))
+              ∙ lane-cut w word (half + i) (omega only (h, rom)))
 
   pub with_start : (start rest : ℕ)
       → start < 256 ^ bytes_in w

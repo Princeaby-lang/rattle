@@ -25,9 +25,9 @@ use RattleLanguage.Bytes as Mir
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use is_some
 from RattleTables.Table use IsIn
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, some
@@ -108,12 +108,12 @@ mod _ (it : Run) (now : MirState) where
 
   -- `front` has the words that aren't arguments.
   pub record IsPrepared (arguments : List Argument) (front staged : List Op) (result : Passing)
-      (address size : ℕ) (has_pointer : Bool) (pointer : ℕ) (regs : Regs) (bytes : Bytes)
+      (address size : ℕ) (has_pointer : Bol) (pointer : ℕ) (regs : Regs) (bytes : Bytes)
       : Type 0 where
     pub made : Made
     pub are_staged : AreStaged made arguments none_taken staged regs bytes
     pub are_computed : AreComputed it front regs
-    pub has_room :
+    pub has_rom :
         result ≡ by_address
         → (op : Op) × (IsIn op front × (key_of op ≡ 11))
           × (mark : Option ℕ) × Points
@@ -136,7 +136,7 @@ pub record IsCallAt (program : Program) (from : ℕ) (outgoing : List Op) (call 
       × (eqb call.x 3 ≡ false)
   pub come_in : AreAt program (suc (from + length outgoing)) incoming × AreResults incoming
 
-abbrev pub room_for : (result : Passing) (address size : ℕ) → Allowed
-room_for result address size = record nothing {
+abbrev pub rom_for : (result : Passing) (address size : ℕ) → Allowed
+rom_for result address size = record nothing {
   Address = λ other. (result ≡ by_address) × (in_range (range address (padded size)) other ≡ true);
 }

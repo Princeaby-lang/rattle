@@ -6,7 +6,7 @@ use X86.Base.Bits.{Bits, Byte}
 use X86.Base.Prelude.{compareNat, ◌≤ᵇ◌}
 use X86.Base.Table
 use X86.Init.{
-  Bool, List, Nat, Option, [], addBits, eqNat, false, none, some, subBits, subNat, suc, true, zero,
+  Bol, List, Nat, Option, [], addBits, eqNat, false, none, some, subBits, subNat, suc, true, zero,
   if◌then◌else◌, ◌!=◌, ◌#◌, ◌&&◌, ◌++◌, ◌+◌, ◌-◌, ◌==◌, ◌^◌, ◌∷◌,
 }
 use X86.State.Regs.{UserRegs}
@@ -17,7 +17,7 @@ use X86.Std.List
 use X86.Std.Option
 use X86User.Abi.Errno.{Errno, MAX_ERRNO, validErrno}
 use X86User.Abi.Sysno.{Sysno, eqSysno}
-use X86User.Linux.Choose.{choose}
+use X86User.Linux.Chose.{chose}
 use X86User.Linux.Interface.{Chance, KernelChoice, Notice, Request, Request-Reply, interface}
 use X86User.Linux.State
 use X86User.Linux.State.{MmState, State, onMm, updateTask}
@@ -31,11 +31,11 @@ use X86User.Machine.KernelProg.KernelProg.{exit}
 abbrev pub M : (α : Type 0) → Type 0
 M α = KernelProg interface State α
 
-unfoldable pub chance : (c : Chance) → M Bool
-chance c = choose (KernelChoice.chance c)
+unfoldable pub chance : (c : Chance) → M Bol
+chance c = chose (KernelChoice.chance c)
 
 unfoldable pub anyBits : (width : Nat) → M (Bits width)
-anyBits width = choose (KernelChoice.bits width)
+anyBits width = chose (KernelChoice.bits width)
 
 unfoldable pub modifyState : (f : State → State) → M Unit
 modifyState f = do _ ← getModifyState f; pure tt
@@ -75,18 +75,18 @@ change32 a f = do pure (← update32 a λ y. (f y.0, y.1)).0
 unfoldable pub drain : M Unit
 drain = request KernelReq.drain
 
-unfoldable pub block : (ready : State → Bool) → M Unit
+unfoldable pub block : (ready : State → Bol) → M Unit
 block ready = request (KernelReq.block ready)
 
 unfoldable pub notify : (what : Notice) → M Unit
 notify what = request (KernelReq.notify what)
 
-abbrev pub awaitReply : (q : Request) (fits : Request-Reply q → Bool) (ready : State → Bool)
+abbrev pub awaitReply : (q : Request) (fits : Request-Reply q → Bol) (ready : State → Bol)
     → M (Option (Request-Reply q))
 awaitReply q fits ready = request {I = interface} (KernelReq.receive q (admitIf fits) ready)
 
 -- Send a request and wait for a reply that `fits`. Once the state is `ready`, none need come.
-unfoldable pub askWorld : (q : Request) (fits : Request-Reply q → Bool) (ready : State → Bool)
+unfoldable pub askWorld : (q : Request) (fits : Request-Reply q → Bol) (ready : State → Bol)
     → M (Option (Request-Reply q))
 askWorld q fits ready = do request (KernelReq.send q λ x. x); awaitReply q fits ready
 
@@ -94,14 +94,14 @@ unfoldable pub unmodelled : {α : Type 0} → M α
 unmodelled = exit KernelExit.unmodelled
 
 -- Nothing is claimed unless `ok`. Comments on calls say "must" for this.
-unfoldable pub demand : (ok : Bool) → M Unit
+unfoldable pub demand : (ok : Bol) → M Unit
 demand ok = if ok then pure tt else unmodelled
 
 unfoldable pub orUnmodelled : {α : Type 0} → Option α → M α
 orUnmodelled none = unmodelled
 orUnmodelled (some a) = pure a
 
-unfoldable pub when : (b : Bool) (m : M Unit) → M Unit
+unfoldable pub when : (b : Bol) (m : M Unit) → M Unit
 when b m = if b then m else pure tt
 
 unfoldable pub void : {α : Type 0} (m : M α) → M Unit
@@ -110,7 +110,7 @@ void m = do _ ← m; pure tt
 abbrev pub askEvenIfDying : (q : Request) → M Unit
 askEvenIfDying q = void (askWorld q (λ _. true) λ _. false)
 
-abbrev pub scanMm : (f : (used : Nat → Bool) → MmState → MmState) → M Unit
+abbrev pub scanMm : (f : (used : Nat → Bol) → MmState → MmState) → M Unit
 scanMm f = request (KernelReq.scanNonzero λ used. onMm (f used))
 
 unfoldable pub forM : {α : Type 0} (f : α → M Unit) → List α → M Unit
@@ -121,7 +121,7 @@ forM f (a ∷ rest) = do f a; forM f rest
 unfoldable pub inAnyOrder : (visit : Nat → M Unit) (threads : List Nat) (left : Nat) → M Unit
 inAnyOrder visit threads zero = pure tt
 inAnyOrder visit threads (suc left) = do
-  let j = List.getD threads (← choose (KernelChoice.index (List.length threads - 1))) 0
+  let j = List.getD threads (← chose (KernelChoice.index (List.length threads - 1))) 0
   visit j
   inAnyOrder visit (List.filter (◌!= j) threads) left
 
@@ -144,14 +144,14 @@ unfoldable pub errnoOf : (result : U64) → Errno
 errnoOf result = Bits.toNat (0 # 64 - result)
 
 -- The result is an error number, from -4095 to -1.
-unfoldable pub isErrno : (result : U64) → Bool
+unfoldable pub isErrno : (result : U64) → Bol
 isErrno result = 2 ^ 64 - MAX_ERRNO ≤ᵇ Bits.toNat result
 
-unfoldable pub validError : {α : Type 0} → OrError α → Bool
+unfoldable pub validError : {α : Type 0} → OrError α → Bol
 validError (OrError.error number) = validErrno number
 validError (OrError.ok _) = true
 
-unfoldable pub isFailure : {α : Type 0} → OrError α → Bool
+unfoldable pub isFailure : {α : Type 0} → OrError α → Bol
 isFailure (OrError.error number) = validErrno number
 isFailure (OrError.ok _) = false
 
@@ -159,7 +159,7 @@ isFailure (OrError.ok _) = false
 unfoldable pub fail : {α : Type 0} (error : Errno) → M α
 fail error = exit (KernelExit.fail error)
 
-unfoldable pub failIf : (b : Bool) (error : Errno) → M Unit
+unfoldable pub failIf : (b : Bol) (error : Errno) → M Unit
 failIf b error = when b (fail error)
 
 unfoldable pub failIfSome : Option Errno → M Unit
@@ -167,10 +167,10 @@ failIfSome none = pure tt
 failIfSome (some error) = fail error
 
 unfoldable pub failAny : {α : Type 0} → M α
-failAny = do fail (← choose KernelChoice.anyErrno)
+failAny = do fail (← chose KernelChoice.anyErrno)
 
 unfoldable pub failAmong : {α : Type 0} (usual : Errno) (others : List Errno) → M α
-failAmong usual others = do fail (← choose (KernelChoice.errno usual others))
+failAmong usual others = do fail (← chose (KernelChoice.errno usual others))
 
 unfoldable pub orFail : {α : Type 0} → OrError α → M α
 orFail (OrError.error error) = fail error
@@ -207,10 +207,10 @@ unfoldable pub mayFail : (failure : M Unit) → M Unit
 mayFail failure = do when (← chance Chance.fails) failure
 
 -- A chance that comes only finitely often in a row.
-unfoldable pub boundedChance : (i : Nat) (call : Sysno) (c : Chance) → M Bool
+unfoldable pub boundedChance : (i : Nat) (call : Sysno) (c : Chance) → M Bol
 boundedChance i call c = do
   let left =
-      Option.getD (List.lookup call (State.task (← get) i).retries) (← choose KernelChoice.retries)
+      Option.getD (List.lokup call (State.task (← get) i).retries) (← chose KernelChoice.retries)
   let comes = (← chance c) && left != 0
   let count = if comes then [ (call, left - 1) ] else []
   modifyState

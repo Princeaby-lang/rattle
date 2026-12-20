@@ -28,7 +28,7 @@ fn with<R: Send + 'static>(src: &str, f: impl FnOnce(&Checked) -> R + Send + 'st
 /// `allow_holes`: `antt check --allow-holes`.
 fn with_flag<R: Send + 'static>(
     src: &str,
-    allow_holes: bool,
+    allow_holes: bol,
     f: impl FnOnce(&Checked) -> R + Send + 'static,
 ) -> R {
     let src = format!("{PRELUDE}{src}");
@@ -131,8 +131,8 @@ a-projection p f v = let h : Vec ℕ (?14 p f v p.0) = v in h
 #[test]
 fn an_argument_of_a_printed_blank_that_has_to_be_typed_and_cannot_be_is_refused() {
     let src = "\
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 ill-typed : (k : ℕ) → Vec ℕ k → Vec ℕ k
 ill-typed k v = let h : Vec ℕ (?0 (suc true)) = v in h
@@ -227,8 +227,8 @@ as-a-type A a = let h : ?0 A a 1 = a in h
 under-a-dimension : (k : ℕ) → Vec ℕ k → (i : 𝕀) → Vec ℕ k
 under-a-dimension k v i = let h : Vec ℕ (?2 k i 1) = v in h
 
-at-the-root : (k : ℕ) → Two k zero
-at-the-root k = let h : Two (?0 k 0) 0 = two k zero in h
+at-the-rot : (k : ℕ) → Two k zero
+at-the-rot k = let h : Two (?0 k 0) 0 = two k zero in h
 
 bound-by-a-let : (k : ℕ) → Two k k
 bound-by-a-let k = let h : (let b : ℕ = ?0 k 0 in Two b b) = two k k in h
@@ -241,7 +241,7 @@ bound-by-a-let k = let h : (let b : ℕ = ?0 k 0 in Two b b) = two k k in h
             "inside-a-term",
             "as-a-type",
             "under-a-dimension",
-            "at-the-root",
+            "at-the-rot",
             "bound-by-a-let",
         ] {
             admitted(c, name);
@@ -286,8 +286,8 @@ a-probe k v = let h : Vec ℕ (?0 k {! suc k !}) = v in h
 #[test]
 fn at_a_partial_type_its_arguments_are_read_under_the_hypothesis() {
     let src = "\
-data Bool : Type 0 where
-  true false : Bool
+data Bol : Type 0 where
+  true false : Bol
 
 never : [ 0 = 1 ] → ℕ
 never = ?0 (suc true)
@@ -434,7 +434,7 @@ f j k v w = let h : Vec ℕ (?0 j k) = v in let i : Vec ℕ (?0 j k) = w in zero
     with(src, |c| admitted(c, "f"));
 }
 
-/// What nothing decides is owed as a `_` is, in the same words, with the flag too: it is never admitted by its signature.
+/// What nothing decides is owed as a `_` is, in the same words, with the flag to: it is never admitted by its signature.
 #[test]
 fn one_that_nothing_decides_is_owed_as_an_underscore_is() {
     let src = "\
@@ -511,7 +511,7 @@ written k v = let h : Vec ℕ _ = v in h
     });
 }
 
-/// The names among its arguments are looked up.
+/// The names among its arguments are loked up.
 #[test]
 fn a_name_among_its_arguments_has_to_be_in_scope() {
     let src = "\
@@ -792,7 +792,7 @@ left-open = ap'' (λ (r : Big). elim (k {1 ⊔ _} zero) [ big ↦ big ]) big
         admitted(c, "written");
         admitted(c, "t");
         // A check that is dropped takes its conditions with it. Nothing decides this level. The first try's blank is set to 0 when the try is dropped,
-        // and 0 is not at least 1: were its condition still looked at, the declaration would be refused. The second try's blank is owed.
+        // and 0 is not at least 1: were its condition still loked at, the declaration would be refused. The second try's blank is owed.
         let d = c
             .decls
             .iter()
@@ -849,8 +849,8 @@ record E : Type ?ℓ0 where
 record F {κ} (A : Type κ) : Type (2 ⊔ _) where
   a : A
 
-floor {κ} : Type κ → Type (2 ⊔ κ)
-floor A = F A
+flor {κ} : Type κ → Type (2 ⊔ κ)
+flor A = F A
 
 joined {κ} : Type κ → Type (1 ⊔ κ)
 joined A = R A
@@ -1059,8 +1059,8 @@ waits p = outer (λ h. inner (λ y. (h y).0)) p
 at {π} : {A : Type 0} → One {π} → (A → ℕ) → Box (One {π})
 at u g = record {}
 
-waits_too : One {0} → ℕ × ℕ → ℕ
-waits_too u p = outer (λ h. at u (λ y. (h y).0)) p
+waits_to : One {0} → ℕ × ℕ → ℕ
+waits_to u p = outer (λ h. at u (λ y. (h y).0)) p
 
 box {π} : (A : Type π) → Box A
 box A = record {}
@@ -1070,7 +1070,7 @@ wrong A = box A
 ";
     with(src, |c| {
         admitted(c, "waits");
-        admitted(c, "waits_too");
+        admitted(c, "waits_to");
         let said = said(c, "wrong");
         assert!(said.contains("expected type `Box ℕ`"), "{said}");
     });
@@ -1204,7 +1204,7 @@ mutual
   data X : Type (1 ⊔ _) where
     x : Y → X
   data Y : Type (1 ⊔ _) where
-    loop : (y : Y) (i : 𝕀) → Y [ i = 0 ↦ y ]
+    lop : (y : Y) (i : 𝕀) → Y [ i = 0 ↦ y ]
 
 record One {π} : Type π where
 
@@ -1228,7 +1228,7 @@ fn a_path_constructors_level_is_not_left_blank() {
     let src = "\
 data D : Type 0 where
   d : D
-  loop : Path {_} D d d
+  lop : Path {_} D d d
 ";
     with(src, |c| {
         assert_eq!(refused(c, "D"), [EK::CannotInfer]);

@@ -34,18 +34,18 @@ from Rattle.x64_refinement.specs.Lemmas.Routines use
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatRemainder use left_word
 from Rattle.x64_refinement.specs.Lemmas.Scalars.FloatTheory use IsPattern
 from RattleFunction.Agreement use IsWellFormed, has_byte
-from RattleFunction.Proofs.Blocks use any_at, any_found, by_test
-from RattleFunction.Proofs.Frame use Slots
+from RattleFunction.Profs.Blocks use any_at, any_found, by_test
+from RattleFunction.Profs.Frame use Slots
 from RattleIeee.Float use Format
 from RattleLanguage.Bytes use in_range, range
 from RattleLanguage.Options use any
-from RattleLanguage.Proofs.Layout use both_true
+from RattleLanguage.Profs.Layout use both_true
 from RattleLanguage.Target use x86_64
 from RattleLemmas.Memory use can_read, can_write
 from RattleMemory.Memory use Block
-from native.Bool use eqb, leb
+from native.Bol use eqb, leb
 from native.List use drop, get_or, length, take
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Path use ap, refl, subst, ◌∙◌, ◌≡◌
@@ -63,7 +63,7 @@ readable_is_low this now address valid can = omega only (
             (any_at (has_byte address) now.memory id it is_at (both_true x86_64 _ _ has_it).0))
         λ is_not. grind_qf only (is_not, can)))
 
-mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirState) (bytes : Bytes)
+mod _ (this : Activation) (points : Points this.mid) (mir : Bol) (now : MirState) (bytes : Bytes)
     (slots : Slots) (number : ℕ) (words : List ℕ) (next : List ℕ → Junk → this.mid.S) where
   can_return : (takes : List Register) (given : List ℕ) (s : Core)
       → IsEntered this points mir now bytes slots number words next takes given s
@@ -73,7 +73,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
       let is_own : (it : ℕ) → rsp ≤ it → it < rsp + 8 → may_read this.scene now it ≡ true =
         λ it low high.
           let hidden =
-            entered.is_called.is_free it (omega only (low, entered.is_called.has_room)) high in
+            entered.is_called.is_free it (omega only (low, entered.is_called.has_rom)) high in
           grind_qf only hidden in
       record {
         each = is_own;
@@ -132,7 +132,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
           (λ goal s entered finish.
             let given = entered.has_words in
             let rsp = s.register Rsp in
-            let room = entered.is_called.has_room in
+            let rom = entered.is_called.has_rom in
             let writes = λ (it : ℕ) (low : target ≤ it) (high : it < target + size).
               write_is_granted this now it (may it low high) in
             let is_clear : (size ≡ 0) ⊎ (target + size ≤ rsp) ⊎ (rsp + 8 ≤ target) =
@@ -141,7 +141,7 @@ mod _ (this : Activation) (points : Points this.mid) (mir : Bool) (now : MirStat
                 λ meets.
                   let shared = max target rsp in
                   let on_stack : in_range (setting this).stack shared ≡ true =
-                    grind_qf only (meets, room) in
+                    grind_qf only (meets, rom) in
                   absurd (
                     grind_qf only (meets,
                       entered.is_below shared on_stack

@@ -36,7 +36,7 @@ use X86.Encode.Operands.Need.{
 use X86.Encode.Operands.RegField.{plain}
 use X86.Encode.Prefixes.{bit3, bit4, byte, headBytes, headValid}
 use X86.Init.{
-  Bool, List, Nat, Option, [], addNat, divNat, eqBits, eqBool, eqNat, eqOption, false, max, modNat,
+  Bol, List, Nat, Option, [], addNat, divNat, eqBits, eqBol, eqNat, eqOption, false, max, modNat,
   mulNat, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌#◌, ◌%◌, ◌&&◌, ◌*◌, ◌+++◌, ◌++◌, ◌+◌, ◌/◌,
   ◌==◌, ◌||◌, ◌∷◌,
 }
@@ -61,7 +61,7 @@ prefixIn [] = np
 prefixIn (mandatory p ∷ _) = p
 prefixIn (_ ∷ rest) = prefixIn rest
 
-unfoldable pub setsW : When → Bool
+unfoldable pub setsW : When → Bol
 setsW (When.w w1) = true
 setsW (When.w size64) = true
 setsW _ = false
@@ -114,12 +114,12 @@ segOverride f = Option.filter (◌!= DecodeM.usualSeg (RmField-base (rm f))) f.o
 -- The map number of an opcode written as in the maps (`0x0F38F9`, `0x04F6`).
 unfoldable pub mapOf : (opcode : Nat) → Nat
 mapOf opcode =
-    Option.getD (List.lookup (opcode / 256) [ (0x0F, 1), (0x0F38, 2), (0x0F3A, 3) ]) (opcode / 256)
+    Option.getD (List.lokup (opcode / 256) [ (0x0F, 1), (0x0F38, 2), (0x0F3A, 3) ]) (opcode / 256)
 
 unfoldable pub upper : (n : Nat) → Nat
 upper n = 8 * bit3 n + 16 * bit4 n
 
--- The prefixes and opcode. Upper bits of register numbers choose REX or REX2; in map 4 and under
+-- The prefixes and opcode. Upper bits of register numbers chose REX or REX2; in map 4 and under
 -- VEX and EVEX, `pp` stands for 66, F3 or F2.
 unfoldable pub head : (d : Dialect) (f : Form) → Head
 head d f =
@@ -174,7 +174,7 @@ head d f =
     }
 
 -- A recorded ModRM byte fixes the width of the displacement and whether SIB follows.
-unfoldable pub writing : (least : Nat) (d : Dialect) (f : Form) (sib : Bool) → Writing
+unfoldable pub writing : (least : Nat) (d : Dialect) (f : Form) (sib : Bol) → Writing
 writing least d f sib = record {
   dispUnit = DecodeM.dispScale (head d f) f.variant.tuple;
   least = Option.getD (Option.map (λ x. Bits.field x 6 2) f.operands.recorded) least;
@@ -195,7 +195,7 @@ operandBytes least d f = elim (rm f) [
         (withSib (writing least d f true) scale index disp base)
 ]
 
-unfoldable pub wAllows : (d : Dialect) (w : Bool) → WBit → Bool
+unfoldable pub wAllows : (d : Dialect) (w : Bol) → WBit → Bol
 wAllows d w wig = true
 wAllows d w w0 = ! w
 wAllows d w w1 = w
@@ -206,7 +206,7 @@ wAllows d w size64 = Dialect-is64Bit d && w
 unfoldable pub shownLength : (f : Form) → Length
 shownLength f = if Option.isSome f.operands.rounding then v512 else length f
 
-unfoldable pub meets : (d : Dialect) (f : Form) → When → Bool
+unfoldable pub meets : (d : Dialect) (f : Form) → When → Bol
 meets d f (mandatory p) = Head.mandatory (head d f) == p
 meets d f noRep = (head d f).rep == Rep.none
 meets d f (When.w bit) = wAllows d (head d f).w bit
@@ -233,10 +233,10 @@ meets d f avx10Aux =
 meets d f amd = CpuModel-hasQuirk d.cpu Quirk.amdEncodings
 meets d f intel = ! CpuModel-hasQuirk d.cpu Quirk.amdEncodings
 
-unfoldable pub isMmx : (h : Head) → Bool
+unfoldable pub isMmx : (h : Head) → Bol
 isMmx h = h.encoding == Encoding.legacy && Head.mandatory h == np
 
-unfoldable pub grants : (d : Dialect) (f : Form) → Need → Bool
+unfoldable pub grants : (d : Dialect) (f : Form) → Need → Bol
 grants d f (holds c) = meets d f c
 grants d f (fails c) = ! meets d f c
 grants d f (either c e) = meets d f c || meets d f e
@@ -249,26 +249,26 @@ grants d f tracked = ! (head d f).prefix3E
 grants d f impossible = false
 
 -- NOTRACK shares prefix 3E with DS, so it must leave the segment as it is.
-unfoldable pub segmentFits : (h : Head) (f : Form) → Bool
+unfoldable pub segmentFits : (h : Head) (f : Form) → Bol
 segmentFits h f =
     ! f.operands.noTrack
     || Option.all (λ s. Option.all (◌== s) h.seg && Option.all (◌== ds) (segOverride f))
         f.operands.seg
 
 -- Only a memory operand of a kind that has lanes can be broadcast.
-unfoldable pub broadcastFits : (f : Form) → Bool
+unfoldable pub broadcastFits : (f : Form) → Bol
 broadcastFits f =
     ! f.operands.broadcast
     || (RmField-isMemory (rm f) && Option.isSome (DecodeM.broadcastBytes f.variant.tuple))
 
 -- Rounding control needs a register operand and, if there is a length, 512 bits.
-unfoldable pub roundingFits : (f : Form) → Bool
+unfoldable pub roundingFits : (f : Form) → Bol
 roundingFits f =
     Option.isNone f.operands.rounding
     || (RmField-isRegister (rm f) && Option.all (◌== v512) f.operands.length)
 
 -- The dialect can encode these fields, and every condition and need of the form holds.
-unfoldable pub valid : (d : Dialect) (f : Form) → Bool
+unfoldable pub valid : (d : Dialect) (f : Form) → Bol
 valid d f =
     let h = head d f in
     headValid d h
@@ -342,5 +342,5 @@ vectorIf conditions p code encodings parts =
 unfoldable pub vector : MandatoryPrefix → Nat → List Encodings → List Operands → List Form
 vector = vectorIf []
 
-unfoldable pub onlyIf : (b : Bool) (forms : List Form) → List Form
+unfoldable pub onlyIf : (b : Bol) (forms : List Form) → List Form
 onlyIf b forms = if b then forms else []

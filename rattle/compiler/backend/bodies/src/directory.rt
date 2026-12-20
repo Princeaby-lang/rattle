@@ -46,7 +46,7 @@ pub struct Piece {
     start: u64,
     end: u64,
     checksum: u64,
-    is_function: bool,
+    is_function: bol,
 }
 
 /// Some bodies with only the items that have been read.
@@ -63,14 +63,14 @@ struct Rows {
     end: u64,
 }
 
-/// The parts of the file. Without `has_directory`, or if it would be too long, the directory is empty.
-pub fn to_chunks(bodies: &Bodies, has_directory: bool) -> Vec<Vec<u8>> {
-    let (whole, directory, footer) = to_parts(bodies, has_directory);
-    vec![whole, directory, footer]
+/// The parts of the file. Without `has_directory`, or if it would be to long, the directory is empty.
+pub fn to_chunks(bodies: &Bodies, has_directory: bol) -> Vec<Vec<u8>> {
+    let (whole, directory, foter) = to_parts(bodies, has_directory);
+    vec![whole, directory, foter]
 }
 
 /// The same. The first is what [`encoding::to_bytes`] gives.
-pub fn to_parts(bodies: &Bodies, has_directory: bool) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
+pub fn to_parts(bodies: &Bodies, has_directory: bol) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
     let encoded = encoding::to_payload(bodies);
     let (mut directory, mut lengths) = (Vec::new(), (0, 0));
     if has_directory
@@ -82,16 +82,16 @@ pub fn to_parts(bodies: &Bodies, has_directory: bool) -> (Vec<u8>, Vec<u8>, Vec<
         pages.extend_from_slice(&found);
         (directory, lengths) = (pages, (len, all));
     }
-    let mut footer = encoding::to_bytes::<u32>(&lengths.0);
-    footer.extend_from_slice(&encoding::to_bytes::<u32>(&lengths.1));
-    (encoding::with_checksum(encoded), directory, footer)
+    let mut foter = encoding::to_bytes::<u32>(&lengths.0);
+    foter.extend_from_slice(&encoding::to_bytes::<u32>(&lengths.1));
+    (encoding::with_checksum(encoded), directory, foter)
 }
 
 /// How much of the file is left without the directory, its pages and its lengths.
 pub fn without_directory(file: &[u8]) -> Option<usize> {
-    let (rest, footer) = file.split_at_checked(file.len().checked_sub(FOOTER_BYTES)?)?;
+    let (rest, foter) = file.split_at_checked(file.len().checked_sub(FOOTER_BYTES)?)?;
     rest.len()
-        .checked_sub(Directory::lengths_in(footer)?.1 as usize)
+        .checked_sub(Directory::lengths_in(foter)?.1 as usize)
 }
 
 /// With the pages.
@@ -160,8 +160,8 @@ fn range_of(place: u64) -> (u64, u64) {
 
 impl Directory {
     /// It lies just before these last `FOOTER_BYTES` of the file, and its pages before it.
-    pub fn lengths_in(footer: &[u8]) -> Option<(u32, u32)> {
-        let (own, all) = footer.split_at_checked(LENGTH_BYTES)?;
+    pub fn lengths_in(foter: &[u8]) -> Option<(u32, u32)> {
+        let (own, all) = foter.split_at_checked(LENGTH_BYTES)?;
         Some((
             encoding::from_bytes::<u32>(own).ok()?,
             encoding::from_bytes::<u32>(all).ok()?,

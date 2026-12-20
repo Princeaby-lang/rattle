@@ -25,7 +25,7 @@ instance {π : Type} : Hashable (Agent π) := ⟨fun _ => 0⟩
 
 variable {π : Type} [DecidableEq π]
 
-def Agent.isProcessor : Agent π → Bool
+def Agent.isProcessor : Agent π → Bol
   | .processor _ => true
   | .device _ => false
 
@@ -70,7 +70,7 @@ inductive MemEvent
   | fetch (loc : Loc) (val : Option (List Byte))
   | prefetch (a : PAddr)
   /-- The page walker reads an entry; `faults` if a data access faults on it. -/
-  | walkRead (faults : Bool) (bytes : Bytes)
+  | walkRead (faults : Bol) (bytes : Bytes)
   /-- The page walker sets a flag in a table entry. Prefetched copies miss it. SDM 3A 5.8. -/
   | walkUpdate (changes : List ByteUpdate)
 
@@ -103,11 +103,11 @@ structure Prefetched where
   /-- The bytes below it in its aligned 8, read with it, nearest first. -/
   below : Bytes
   /-- The agent holding the copy has since written this address. -/
-  rewritten : Bool
+  rewritten : Bol
   /-- A write that fetching may miss has since changed this address. -/
-  missed : Bool
+  missed : Bol
   /-- The agent's last write here, or one buffered when the copy was made, was non-temporal. -/
-  streamed : Bool
+  streamed : Bol
 
 structure Memory (π : Type) where
   contents : Contents
@@ -126,29 +126,29 @@ def BufferEntry.bytes : BufferEntry → Bytes
   | .write _ bytes => bytes
   | .fence _ => []
 
-def BufferEntry.isFence (m : BufferedFence) : BufferEntry → Bool
+def BufferEntry.isFence (m : BufferedFence) : BufferEntry → Bol
   | .write _ _ => false
   | .fence k => k == m
 
-def BufferEntry.isWrite (kind : StoreKind) : BufferEntry → Bool
+def BufferEntry.isWrite (kind : StoreKind) : BufferEntry → Bol
   | .write k _ => k == kind
   | .fence _ => false
 
 /-- Fetches are sure to see the entry. SDM 1 10.4.6.2, APM 2 7.5.2. -/
-def BufferEntry.snooped (e : BufferEntry) : Bool := !e.isWrite .nonTemporal
+def BufferEntry.snoped (e : BufferEntry) : Bol := !e.isWrite .nonTemporal
 
 /-- Whether two kinds of entry may leave the buffer out of order. -/
-def BufferEntry.unordered (p : Profile) : BufferEntry → BufferEntry → Bool
+def BufferEntry.unordered (p : Profile) : BufferEntry → BufferEntry → Bol
   | .fence .sfence, _ | _, .fence .sfence | .fence .mfence, _ | _, .fence .mfence => false
   | .write .nonTemporal _, _ | _, .write .nonTemporal _ => p.allows .nonTemporalStoresReorder
   | .write .string _, .write .string _ => p.allows .stringStoresReorder
   | .write .plain _, _ | _, .write .plain _ | .fence .endString, _ | _, .fence .endString => false
 
-def BufferEntry.passes (p : Profile) (young old : BufferEntry) : Bool :=
+def BufferEntry.passes (p : Profile) (young old : BufferEntry) : Bol :=
   young.unordered p old && !overlap young.bytes.loc old.bytes.loc
 
 /-- The newest of `stores` that overlaps `loc`, if any, covers all of it. -/
-def forwardsWhole (stores : List Bytes) (loc : Loc) : Bool :=
+def forwardsWhole (stores : List Bytes) (loc : Loc) : Bol :=
   (stores.reverse.find? (overlap loc ·.loc)).all fun newest => loc.all (newest.loc.contains ·)
 
 namespace Memory
@@ -165,27 +165,27 @@ def setBuffer (q : List BufferEntry) : Memory π := { m with buffer := m.buffer.
 
 def enqueue (e : BufferEntry) : Memory π := m.setBuffer i (m.buffer.get i ++ [e])
 
-def drained : Bool := (m.buffer.get i).isEmpty
+def drained : Bol := (m.buffer.get i).isEmpty
 
-def fenced : Bool := (m.buffer.get i).any (BufferEntry.isFence .mfence)
+def fenced : Bol := (m.buffer.get i).any (BufferEntry.isFence .mfence)
 
 /-- No buffered store overlaps `loc`. -/
-def avoids (loc : Loc) : Bool := !(m.pending i).any (overlap loc ·.loc)
+def avoids (loc : Loc) : Bol := !(m.pending i).any (overlap loc ·.loc)
 
-def canLoad (loc : Loc) : Bool :=
+def canLoad (loc : Loc) : Bol :=
   !m.fenced i && (p.allows .partialForwarding || forwardsWhole (m.pending i) loc)
 
-def canRmw (loc : Loc) : RmwKind → Bool
+def canRmw (loc : Loc) : RmwKind → Bol
   | .lock => m.drained i
   | .implicit => m.drained i || (p.allows .postingKeepsBuffer && m.avoids i loc)
 
-def canWalkUpdate (loc : Loc) : Bool :=
+def canWalkUpdate (loc : Loc) : Bol :=
   m.drained i ||
     (p.allows .markKeepsBuffer
       && (m.avoids i loc || (p.allows .markPassesStore && !m.fenced i)))
 
 /-- Reads of the page walker are outside the ordering rules. SDM 3A 11.2.3.1, APM 2 7.3.1. -/
-def skipChoice (faults : Bool) : Choice := if faults then .faultSkipsBuffer else .walkSkipsBuffer
+def skipChoice (faults : Bol) : Choice := if faults then .faultSkipsBuffer else .walkSkipsBuffer
 
 end Memory
 
@@ -217,12 +217,12 @@ def setPrefetched (copies : List Prefetched) : Memory π :=
 
 /-- Memory through the buffered stores that fetches are sure to see. -/
 def codeView : Contents :=
-  let stores := ((m.buffer.get i).filter (·.snooped)).map BufferEntry.bytes
+  let stores := ((m.buffer.get i).filter (·.snoped)).map BufferEntry.bytes
   .ofFn fun a => stores.foldl (byteAfter a) (m.contents.get a)
 
 /-- A non-temporal store to `loc` is still buffered. -/
-def unsettled (loc : Loc) : Bool :=
-  (m.buffer.get i).any fun e => !e.snooped && overlap loc e.bytes.loc
+def unsettled (loc : Loc) : Bol :=
+  (m.buffer.get i).any fun e => !e.snoped && overlap loc e.bytes.loc
 
 def addPrefetched (a : PAddr) : Memory π :=
   let below := (List.range (a % 8)).map fun k => (a - 1 - k, (m.view i).get (a - 1 - k))
@@ -240,7 +240,7 @@ def markMissed (bytes : Bytes) : Table (Agent π) (List Prefetched) :=
   m.prefetched.map (·.map (·.miss changed))
 
 /-- A write reaches memory. Unless it is `noticed`, the copies of the bytes it changes miss it. -/
-def land (noticed : Bool) (bytes : Bytes) : Memory π :=
+def land (noticed : Bol) (bytes : Bytes) : Memory π :=
   { m.overwrite bytes with prefetched := if noticed then m.prefetched else m.markMissed bytes }
 
 /-- The copies of byte `a` that differ from the `view`. -/
@@ -305,10 +305,10 @@ inductive Serve : MemEvent → Memory π → Prop
       Serve (.fetch loc none) m
   | prefetch (a : PAddr) : Serve (.prefetch a) (m.addPrefetched i a)
   -- ## Page walks
-  | walkRead {faults : Bool} (bytes : Bytes) (current : (m.view i).holds bytes) :
+  | walkRead {faults : Bol} (bytes : Bytes) (current : (m.view i).holds bytes) :
       Serve (.walkRead faults bytes) m
   /-- SDM 3A 11.2.3.1, APM 2 7.3.1. -/
-  | walkReadPastBuffer {faults : Bool} (bytes : Bytes) (allowed : p.allows (skipChoice faults))
+  | walkReadPastBuffer {faults : Bol} (bytes : Bytes) (allowed : p.allows (skipChoice faults))
       (current : m.contents.holds bytes) : Serve (.walkRead faults bytes) m
   | walkUpdate (changes : List ByteUpdate) (ready : m.canWalkUpdate p i (changes.map (·.addr)))
       (current : m.contents.holds (oldBytes changes)) :

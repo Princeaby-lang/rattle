@@ -34,7 +34,7 @@ from mathlib.Base.Steps use in_all₂
 from mathlib.Basic.Finite.Defs use
     Finite, Finite-encodes, Finite-mere, Finiteᵖ, Infinite, Infinite-encodes, Infinite-mere,
     Infiniteᵖ, not-Finite, not-Infinite_iff_Finite
-use mathlib.Basic.Finite.Defs.Bool
+use mathlib.Basic.Finite.Defs.Bol
 use mathlib.Basic.FunLike.Basic.DFunLike
 from mathlib.Basic.IsEmpty.Defs use IsEmpty, IsEmpty-encodes
 from mathlib.Basic.Nontrivial.Defs use
@@ -98,7 +98,7 @@ use std.Logic.Iff
 mod Classical where
   pub from mathlib.Basic.Logic.Basic.Classical use dec_eq, dec_pred
   pub from mathlib.Basic.Nonempty.Classical use arbitrary
-  pub from mathlib.Core.Classical.Classical use choose, choose_spec
+  pub from mathlib.Core.Classical.Classical use chose, chose_spec
 pub mod Embedding where
   pub from mathlib.Logic.Embedding.Basic.Embedding use ext, inj'
   unfoldable pub from mathlib.Logic.Embedding.Basic.Embedding use subtype, trans
@@ -117,7 +117,7 @@ pub mod Finite where
   pub from mathlib.Basic.Finite.Defs.Finite use exists_equiv-Fin, intro, of_equiv
 
 pub mod Finset where
-  pub from mathlib.Data.Finset.BooleanAlgebra.Finset use univ-map-equiv_to_embedding
+  pub from mathlib.Data.Finset.BoleanAlgebra.Finset use univ-map-equiv_to_embedding
   pub from mathlib.Data.Finset.Card.Finset use
       card-cons, card-lt-card, card-map, card-range, eq_of_subset_of_card-le
   pub from mathlib.Data.Finset.Defs.Finset use coe-subset
@@ -226,7 +226,7 @@ mod WellFounded where
   pub mod Nat where
     pub from mathlib.Core.Wf.WellFounded.Nat use fix, fix-eq
 
-mod Root where
+mod Rot where
   pub mod Finite where
     pub from mathlib.Basic.Finite.Defs.Finite use false
 
@@ -366,7 +366,7 @@ pub mod Finite where
           (Equiv.symm (Equiv.of_injective (⟦ e ⟧ ∘ f) (Injective.comp (Equiv.injective e) H)))
 
     instance pub of_subsingleton : ⦃ssα : Subsingleton α⦄ → Finite α
-    of_subsingleton = of_Injective ⦃finβ = Bool.finite⦄ (λ _. true) (Injective.of_Subsingleton _)
+    of_subsingleton = of_Injective ⦃finβ = Bol.finite⦄ (λ _. true) (Injective.of_Subsingleton _)
 
 pub from Finite use of_subsingleton as Finite-of_subsingleton
 
@@ -534,7 +534,7 @@ pub mod Finset where
     unfoldable pub equiv_fin : (s : Finset α) → ↥ s ≃ Fin (♯ s)
     equiv_fin s = Fintype.equiv_fin_of_card_eq (in_eq (Fintype.card-coe s))
 
-    -- Equivalence between a finset `s` as a fintype and `Fin n`, when there is a proof that
+    -- Equivalence between a finset `s` as a fintype and `Fin n`, when there is a prof that
     -- `♯ s ≡ n`.
     unfoldable pub equiv_fin_of_card_eq : {s : Finset α} {n : ℕ} (h : ♯ s ≐ n) → ↥ s ≃ Fin n
     equiv_fin_of_card_eq {s} h = Fintype.equiv_fin_of_card_eq (in_eq (Fintype.card-coe s ∙ dec h))
@@ -548,7 +548,7 @@ pub mod Finset where
         → ♯ s ≡ Fintype.card β
     card-eq_of_equiv-Fintype {β} i = card-eq_of_equiv-Fin (Equiv.trans i (Fintype.equiv_fin β))
 
-    -- Equivalence between two finsets `s` and `t` as fintypes when there is a proof that
+    -- Equivalence between two finsets `s` and `t` as fintypes when there is a prof that
     -- `♯ s ≡ ♯ t`.
     unfoldable pub equiv_of_card_eq {κ} :
         {β : Type κ} ⦃cβ : Coded β⦄ {s : Finset α} {t : Finset β} (h : ♯ s ≐ ♯ t) → ↥ s ≃ ↥ t
@@ -722,10 +722,10 @@ pub mod Infinite where
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃infβ : Infinite β⦄ where
     pub of_Injective : (f : β → α) (hf : Injective f) → Infinite α
-    of_Injective f hf = mk λ e. Root.Finite.false (Finite.of_Injective ⦃finβ = e⦄ f hf)
+    of_Injective f hf = mk λ e. Rot.Finite.false (Finite.of_Injective ⦃finβ = e⦄ f hf)
 
     pub of_Surjective : (f : α → β) (hf : Surjective f) → Infinite α
-    of_Surjective f hf = mk λ e. Root.Finite.false (Finite.of_Surjective ⦃finα = e⦄ f hf)
+    of_Surjective f hf = mk λ e. Rot.Finite.false (Finite.of_Surjective ⦃finα = e⦄ f hf)
 
   mod _ {ℓ κ} {α : Type ℓ} ⦃cα : Coded α⦄ {β : α → Type κ} ⦃cβ : (a : α) → Coded (β a)⦄ where
     instance pub sigma_of_nonempty :
@@ -838,7 +838,7 @@ pub mod Infinite where
     nat_embedding_aux n =
         let instance iα = classical_eq {α = α} in
         WellFounded.Nat.fix (λ x. x)
-          (λ a ih. Classical.choose (enc (exists_not_mem-Finset (Multiset.to_finset (
+          (λ a ih. Classical.chose (enc (exists_not_mem-Finset (Multiset.to_finset (
               Multiset.pmap {p = ◌<ᵖ a} (λ m x. ih m x) (Multiset.range a)
                 λ x. (Multiset.mem-range).0)))))
           n
@@ -855,7 +855,7 @@ pub mod Infinite where
         go m n hmn h =
             let instance iα = classical_eq {α = α} in
             out_false (
-              Classical.choose_spec (enc (exists_not_mem-Finset (Multiset.to_finset (
+              Classical.chose_spec (enc (exists_not_mem-Finset (Multiset.to_finset (
                 Multiset.pmap {p = ◌<ᵖ n} (λ k _. nat_embedding_aux k) (Multiset.range n)
                   λ x. (Multiset.mem-range {m = x} {n = n}).0))))
               ⬝ Multiset.mem-to_finset.1 (
@@ -863,7 +863,7 @@ pub mod Infinite where
                     witness₂ m (Multiset.mem-range.1 hmn) (
                       h
                       ∙ WellFounded.Nat.fix-eq (λ x. x)
-                          (λ a a'. Classical.choose (enc (exists_not_mem-Finset (
+                          (λ a a'. Classical.chose (enc (exists_not_mem-Finset (
                             Multiset.to_finset (
                               Multiset.pmap a' (Multiset.range a)
                                 λ x. (Multiset.mem-range {m = x} {n = a}).0)))))
@@ -905,7 +905,7 @@ pub not-Injective-Infinite-Finite {ℓ κ} :
     {α : Type ℓ} ⦃cα : Coded α⦄ {β : Type κ} ⦃cβ : Coded β⦄ ⦃infα : Infinite α⦄ ⦃finβ : Finite β⦄
     (f : α → β)
     → ¬ Injective f
-not-Injective-Infinite-Finite f = search (Finite.of_Injective, Root.Finite.false)
+not-Injective-Infinite-Finite f = search (Finite.of_Injective, Rot.Finite.false)
 
 pub mod Embedding where
   instance pub is_empty {ℓ κ} :

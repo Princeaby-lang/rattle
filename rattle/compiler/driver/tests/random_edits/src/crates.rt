@@ -10,7 +10,7 @@ use driver::Session;
 use engine::Mode;
 use files::{Disk, Files, Memory};
 use limits::{CompilationConfig, EffortConfig};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::sync::Arc;
 
@@ -19,7 +19,7 @@ const LIBRARY: [&str; 7] = ["core", "os", "access", "heap", "global", "alloc", "
 
 pub const NAMES: [&str; 3] = ["bottom", "middle", "top"];
 
-/// `paths` has the root first, and then the modules in order.
+/// `paths` has the rot first, and then the modules in order.
 #[unconfined]
 pub fn files_of(level: usize, paths: &[String]) -> Memory {
     let mut files = Memory::new();
@@ -27,7 +27,7 @@ pub fn files_of(level: usize, paths: &[String]) -> Memory {
         let text = read(&Disk, paths[index].as_str());
         let text = match (index, level) {
             (0, 0) => text.replace("mod module", "pub mod module"),
-            (0, _) => upper_root(level, paths.len().saturating_sub(1)),
+            (0, _) => upper_rot(level, paths.len().saturating_sub(1)),
             _ => format!("{text}{HEADERS}"),
         };
         files.insert(paths[index].as_str(), text.into_bytes());
@@ -35,7 +35,7 @@ pub fn files_of(level: usize, paths: &[String]) -> Memory {
     files
 }
 
-fn upper_root(level: usize, modules: usize) -> String {
+fn upper_rot(level: usize, modules: usize) -> String {
     let below = if level == 1 { "bottom" } else { "middle" };
     let mut text = format!("pub use {below}::{{Error, Measure, mix}};\n");
     for index in 0..modules {
@@ -82,7 +82,7 @@ pub struct Build {
 
 impl Build {
     #[unconfined]
-    pub fn of_library(folder: &str, pool: &Pool) -> Build {
+    pub fn of_library(folder: &str, pol: &Pol) -> Build {
         let mut build = Build {
             interfaces: Vec::new(),
             codegen_interfaces: Vec::new(),
@@ -99,8 +99,8 @@ impl Build {
                 &[],
             );
             let path = format!("{folder}/{name}/src/lib.rt");
-            assert!(session.load(&Disk, path.as_str(), pool).is_ok());
-            assert!(build.add_interfaces(&mut session, pool).is_ok());
+            assert!(session.load(&Disk, path.as_str(), pol).is_ok());
+            assert!(build.add_interfaces(&mut session, pol).is_ok());
         }
         build
     }
@@ -109,8 +109,8 @@ impl Build {
         library: &Build,
         sessions: &mut [Session],
         files: &[Memory],
-        root: &str,
-        pool: &Pool,
+        rot: &str,
+        pol: &Pol,
     ) -> Build {
         let mut build = Build {
             interfaces: library.interfaces.clone(),
@@ -120,35 +120,35 @@ impl Build {
         };
         for level in 0..files.len() {
             let session = sessions.get_mut(level).expect("each crate has a session");
-            assert!(session.load(&files[level], root, pool).is_ok());
-            if let Err(errors) = build.add_interfaces(session, pool) {
+            assert!(session.load(&files[level], rot, pol).is_ok());
+            if let Err(errors) = build.add_interfaces(session, pol) {
                 build.errors.push_str(&errors);
                 break;
             }
-            build.add_object(session, pool);
+            build.add_object(session, pol);
         }
         build
     }
 
-    fn add_interfaces(&mut self, session: &mut Session, pool: &Pool) -> Result<(), String> {
+    fn add_interfaces(&mut self, session: &mut Session, pol: &Pol) -> Result<(), String> {
         session.set_interfaces(self.interfaces.clone());
         session.set_codegen_interfaces(&self.codegen_interfaces);
         let interface = session
-            .interface(pool)
+            .interface(pol)
             .map_err(|errors| format!("{errors:?}"))?;
         self.bytes.append(&mut interface.to_bytes());
         self.interfaces.push(interface);
 
         let unit = session
-            .codegen_interface(pool)
+            .codegen_interface(pol)
             .map_err(|errors| format!("{errors:?}"))?;
         self.bytes.append(&mut encoding::to_bytes::<Unit>(&unit));
         self.codegen_interfaces.push(unit);
         Ok(())
     }
 
-    fn add_object(&mut self, session: &mut Session, pool: &Pool) {
-        let object = match session.object(pool) {
+    fn add_object(&mut self, session: &mut Session, pol: &Pol) {
+        let object = match session.object(pol) {
             Ok(object) => object,
             Err(errors) => return self.errors.push_str(&format!("{errors:?}")),
         };

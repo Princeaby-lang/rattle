@@ -53,11 +53,11 @@ from RattleLanguage.Value use
     Byte, Pointer, Value, byte, int, no_provenance, ptr, to_bits, uninit, unit
 from RattleMachine.Thread use Thread
 from RattleTrees.Node use ◌⊕◌
-from RattleTrees.Proofs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
+from RattleTrees.Profs.Tree use bind_assoc, fault-bind, node-bind, pure-bind
 from RattleTrees.Tree use Tree, ◌>>=◌
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
@@ -112,8 +112,8 @@ mod _ (it : Run) (taken : Taken) (from to : Code) (known : Known)
 -- ## MIR's side
 
 mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirState} {Given : Facts}
-    {Good : Value → Type 0} {result : Operand} where
-  no_transfer : Yields it taken from to known now (transferring none) Given Good result
+    {God : Value → Type 0} {result : Operand} where
+  no_transfer : Yields it taken from to known now (transferring none) Given God result
   no_transfer = record {
     finds = λ next _ _ _ _ _ _ _ _ _.
         as_tree (ap (◌>>= next) (fault-bind run_transfer) ∙ fault-bind next) at_fault;
@@ -122,37 +122,37 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirStat
   if_transfer : {A : Type 0} (option : Option A) (transfer : A → Option Transfer)
       → ((a : A)
           → option ≡ some a
-          → Yields it taken from to known now (transferring (transfer a)) Given Good result)
-      → Yields it taken from to known now (transferring (bind option transfer)) Given Good result
+          → Yields it taken from to known now (transferring (transfer a)) Given God result)
+      → Yields it taken from to known now (transferring (bind option transfer)) Given God result
   if_transfer none _ _ = no_transfer
   if_transfer (some a) _ rest = rest a refl
 
   running : (transfer : Transfer)
-      → Yields it taken from to known now (run_transfer transfer) Given Good result
-      → Yields it taken from to known now (transferring (some transfer)) Given Good result
+      → Yields it taken from to known now (run_transfer transfer) Given God result
+      → Yields it taken from to known now (transferring (some transfer)) Given God result
   running transfer =
-      subst⁻¹ (λ action. Yields it taken from to known now action Given Good result)
+      subst⁻¹ (λ action. Yields it taken from to known now action Given God result)
         (pure-bind transfer run_transfer)
 
-  unless_refused : (test : Bool) (transfer : Transfer)
-      → (test ≡ true → Yields it taken from to known now (run_transfer transfer) Given Good result)
-      → Yields it taken from to known now (transferring (only_if test transfer)) Given Good result
+  unless_refused : (test : Bol) (transfer : Transfer)
+      → (test ≡ true → Yields it taken from to known now (run_transfer transfer) Given God result)
+      → Yields it taken from to known now (transferring (only_if test transfer)) Given God result
   unless_refused true transfer operates = running transfer (operates refl)
   unless_refused false _ _ = no_transfer
 
   given_more : {action : Tree (Op ⊕ Call) Value} {Less : Facts}
       → ((regs : Regs) (bytes : Bytes) → Given regs bytes → Less regs bytes)
-      → Yields it taken from to known now action Less Good result
-      → Yields it taken from to known now action Given Good result
+      → Yields it taken from to known now action Less God result
+      → Yields it taken from to known now action Given God result
   given_more implies yields = record {
     finds = λ next hidden.
         finds_given _ (λ regs bytes _. implies regs bytes) (yields.finds next hidden);
   }
 
-  learning_of : {action : Tree (Op ⊕ Call) Value} (test : Bool)
+  learning_of : {action : Tree (Op ⊕ Call) Value} (test : Bol)
       → ((regs : Regs) (bytes : Bytes) → Given regs bytes → test ≡ true)
-      → (test ≡ true → Yields it taken from to known now action Given Good result)
-      → Yields it taken from to known now action Given Good result
+      → (test ≡ true → Yields it taken from to known now action Given God result)
+      → Yields it taken from to known now action Given God result
   learning_of test shown yields = record {
     finds = λ next hidden.
         finds_learning test (λ regs bytes _. shown regs bytes)
@@ -162,13 +162,13 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirStat
   if_action : {A : Type 0} (option : Option A) (action : A → Option Action)
       → ((a : A)
           → option ≡ some a
-          → Yields it taken from to known now (run_action (action a)) Given Good result)
-      → Yields it taken from to known now (run_action (bind option action)) Given Good result
+          → Yields it taken from to known now (run_action (action a)) Given God result)
+      → Yields it taken from to known now (run_action (bind option action)) Given God result
   if_action none _ _ = record { finds = λ next _ _ _ _ _ _ _ _ _. no_action next }
   if_action (some a) _ rest = rest a refl
 
   giving : (value : Value)
-      → Good value
+      → God value
       → (Needs : Facts) (Gives : Regs → Bytes → Facts)
       → Alters it taken from to known now (λ _. ⊥) Needs Gives
       → ((regs : Regs) (bytes : Bytes)
@@ -180,8 +180,8 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirStat
           → Given regs bytes
           → Gives regs bytes new_regs new
           → IsNumberOf (operand new_regs result) value)
-      → Yields it taken from to known now (run_action (gives value)) Given Good result
-  giving value is_good _ _ alters needs has = record {
+      → Yields it taken from to known now (run_action (gives value)) Given God result
+  giving value is_god _ _ alters needs has = record {
     finds = λ next _ points scope Extra fits lasts settled given rest.
         as_tree (pure-bind value next) (
           finds_by_computing (λ regs _. IsNumberOf (operand regs result) value)
@@ -194,7 +194,7 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirStat
                     has regs bytes new_regs new (shown regs bytes holds).0
                       (shown regs bytes holds).1 gave))
             points scope Extra fits lasts settled given
-            λ _ later is_later is_settled _. rest value later is_later is_settled is_good);
+            λ _ later is_later is_settled _. rest value later is_later is_settled is_god);
   }
 
   after_loading : (source : Pointer) (size : ℕ) (rest : Mir.Bytes → Transfer)
@@ -202,10 +202,10 @@ mod _ {it : Run} {taken : Taken} {from to : Code} {known : Known} {now : MirStat
       → ((loaded : Mir.Bytes) (later : MirState) (thread : Thread)
           → HasStepped (this it) now later thread
           → HasLoaded it later source.address size loaded
-          → Yields it taken from to known later (run_transfer (rest loaded)) Given Good result)
+          → Yields it taken from to known later (run_transfer (rest loaded)) Given God result)
       → Yields it taken from to known now
           (run_transfer (loading source size rest))
-          Given Good result
+          Given God result
   after_loading source size rest shown operates = record {
     finds = λ next hidden points scope Extra fits lasts settled given then.
         as_tree (node-bind _ next) (

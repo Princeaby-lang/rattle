@@ -8,11 +8,11 @@
 use crate::add_part;
 use base::ItemId;
 use object::{Batch, Object, Symbol};
-use pool::Pool;
+use pol::Pol;
 use std::collections::HashSet;
 
-pub fn without_pointees(objects: &[Object], pool: &Pool) -> Vec<Object> {
-    let found = pool.map(objects, |object| Found::in_object(object));
+pub fn without_pointees(objects: &[Object], pol: &Pol) -> Vec<Object> {
+    let found = pol.map(objects, |object| Found::in_object(object));
     let mut unnamed = HashSet::new();
     'described: for it in &found {
         unnamed.extend(it.described.iter().copied());
@@ -23,7 +23,7 @@ pub fn without_pointees(objects: &[Object], pool: &Pool) -> Vec<Object> {
         }
     }
 
-    pool.map(objects, |object| {
+    pol.map(objects, |object| {
         let mut parts = Vec::new();
         for batch in object.batches() {
             add_needed(batch, &unnamed, &mut parts);

@@ -16,17 +16,17 @@ from Rattle.flat_rules.specs.Lemmas.Words use
 from Rattle.flat_stages.specs.Building use IsMore
 from Rattle.x64_refinement.specs.Lemmas.Places.Digits use word_bytes-shift
 from Rattle.x64_refinement.specs.Lemmas.Values use bytes_of_low_part
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Options use is_some
 from RattleLemmas.Widths use w64
 from RattleLemmas.Words use sign_extend
 from native.Bits use
     bit_and-div-two-pow, bit_and-mod-two-pow, bit_and-zero, bit_or-div-two-pow, bit_or-mod-two-pow,
     bit_or-zero, zero-bit_and, zero-bit_or
-from native.Bool use all_below, all_below_of_forall, eq_of_all_below, eqb, leb, ltb, of_all_below
+from native.Bol use all_below, all_below_of_forall, eq_of_all_below, eqb, leb, ltb, of_all_below
 from native.Nat use
     div-eq_of_lt, mod-lt, mod-mod, mul-add-div_right, mul-mod_left, one-le-pow, zero-mod
-from std.Bool use Bool, cond, false, not, true, ◌||◌
+from std.Bol use Bol, cond, false, not, true, ◌||◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
@@ -189,18 +189,18 @@ known_below count word known =
 
 -- ## Extending
 
-abbrev pub filling : (width : ℕ) (is_signed : Bool) → Word → Word
+abbrev pub filling : (width : ℕ) (is_signed : Bol) → Word → Word
 filling width is_signed word = cond is_signed (signs width word) (plain 0)
 
-abbrev pub widened_from : (width : ℕ) (is_signed : Bool) → Word → Word
+abbrev pub widened_from : (width : ℕ) (is_signed : Bol) → Word → Word
 widened_from width is_signed word =
     unless_blank width word (low_part width word (filling width is_signed word))
 
-abbrev pub is_whole : (width : ℕ) → Bool
+abbrev pub is_whole : (width : ℕ) → Bol
 is_whole width = eqb width 1 || eqb width 2 || eqb width 4 || eqb width 8
 
 -- The low bytes, and what comes above them if that is said.
-abbrev pub cut : (width : ℕ) (is_signed : Bool) → Word → Word
+abbrev pub cut : (width : ℕ) (is_signed : Bol) → Word → Word
 cut width is_signed word =
     cond (is_whole width) (widened_from width is_signed word) (low_part width word unknown)
 
@@ -215,7 +215,7 @@ sign_covers record { bits = none; .. } more _ = covers_unknown (sign_of more)
 sign_covers record { bits = some n; .. } _ covers =
     let (_, has, same) = covers.bits n refl in rw (has, same) (covers_itself _)
 
-fillings_cover : (width i : ℕ) (is_signed : Bool) (less more : Word)
+fillings_cover : (width i : ℕ) (is_signed : Bol) (less more : Word)
     → 0 < width
     → CoversBelow width less more
     → Covers (filling width is_signed less i) (filling width is_signed more i)
@@ -223,14 +223,14 @@ fillings_cover width _ true less more some_bytes covers =
     sign_covers _ _ (covers (width - 1) (omega only some_bytes))
 fillings_cover _ _ false _ _ _ _ = covers_itself _
 
-pub in_widened : (width i : ℕ) (is_signed : Bool) (word : Word)
+pub in_widened : (width i : ℕ) (is_signed : Bol) (word : Word)
     → i < width
     → Covers (widened_from width is_signed word i) (word i)
 in_widened width i is_signed word inside =
     covers_on (unless_blank_byte width i word _)
       (covers_same (in_low_part width i word (filling width is_signed word) inside))
 
-pub cut_less : (width : ℕ) (is_signed : Bool) (word more : Word)
+pub cut_less : (width : ℕ) (is_signed : Bol) (word more : Word)
     → CoversBelow width word more
     → (is_whole width ≡ true
         → is_blank width word ≡ false
@@ -247,7 +247,7 @@ cut_less width is_signed word more low high =
         low_part_less width word unknown more (λ i early _. low i early)
           λ i _ _. covers_unknown (more i))
 
-pub cut_as_widened : (width : ℕ) (is_signed : Bool) (word more : Word)
+pub cut_as_widened : (width : ℕ) (is_signed : Bol) (word more : Word)
     → 0 < width
     → CoversBelow width word more
     → IsMore (cut width is_signed word) (widened_from width is_signed more)
@@ -261,7 +261,7 @@ cut_as_widened width is_signed word more some_bytes covers =
         rw (still_known width width word more (omega only) covers known, is_high)
           (fillings_cover width i is_signed word more some_bytes covers)
 
-pub cut_more : (width : ℕ) (is_signed : Bool) (word more : Word)
+pub cut_more : (width : ℕ) (is_signed : Bol) (word more : Word)
     → 0 < width
     → CoversBelow width word more
     → IsMore (cut width is_signed word) (cut width is_signed more)
@@ -281,7 +281,7 @@ cut_more width is_signed word more some_bytes covers =
           λ whole. absurd (cc only (whole, part))
 
 -- Its class says that there is nothing to extend.
-pub cut_is_short : (width class : ℕ) (is_signed : Bool) (word more : Word)
+pub cut_is_short : (width class : ℕ) (is_signed : Bol) (word more : Word)
     → (0 < width) × (width ≤ 8)
     → class + cond is_signed 1 0 ≤ width
     → CoversBelow width word more
@@ -307,16 +307,16 @@ cut_is_short width class is_signed word more (some_bytes, few) short covers eith
         let low : leb 128 (n % 256) ≡ false = grind_qf only (same, alike, top_zero) in
         rw low (covers_zero 0 other other_zero)
 
-    fills : (signed : Bool)
+    fills : (signed : Bol)
         → class + cond signed 1 0 ≤ width
         → (i : ℕ) → IsByte (more i) 0
         → ((index : ℕ) → class ≤ index → index < 8 → IsByte (more index) 0)
         → Covers (filling width signed word i) (more i)
     fills false _ i is_zero _ = covers_zero i (more i) is_zero
-    fills true room i here zeros =
+    fills true rom i here zeros =
         no_sign (word (width - 1)) (more (width - 1)) (more i)
           (covers (width - 1) (omega only some_bytes))
-          (zeros (width - 1) (omega only room) (omega only (some_bytes, few))) here
+          (zeros (width - 1) (omega only rom) (omega only (some_bytes, few))) here
 
 pub widened_ends : (width : ℕ) (word : Word)
     → (ends_at width (widened_from width false word) || is_blank 8 (widened_from width false word))
@@ -368,7 +368,7 @@ top_digit width part is_it =
       (λ small. grind_qf only small) width is_it
 
 -- What `extended` of `flat_ir` ensures.
-pub record IsExtended (n width : ℕ) (is_signed : Bool) (result : ℕ) : Type 0 where
+pub record IsExtended (n width : ℕ) (is_signed : Bol) (result : ℕ) : Type 0 where
   pub unsigned : is_signed ≡ false → result ≡ n % 256 ^ width
   pub low_bytes : result % 256 ^ width ≡ n % 256 ^ width
   pub signed :
@@ -376,7 +376,7 @@ pub record IsExtended (n width : ℕ) (is_signed : Bool) (result : ℕ) : Type 0
       → is_width width ≡ true
       → result ≡ sign_extend (width_of width) w64 (n % 256 ^ width)
 
-pub cut_number : (n width result : ℕ) (is_signed : Bool)
+pub cut_number : (n width result : ℕ) (is_signed : Bol)
     → (0 < width) × (width ≤ 8)
     → IsExtended n width is_signed result
     → IsMore (cut width is_signed (plain n)) (plain result)
@@ -386,7 +386,7 @@ cut_number n width result is_signed (some_bytes, few) it =
         same_digit n i result i (sym (bytes_of_low_part width result n it.low_bytes i early)))
       λ whole _ i late inside. fills is_signed refl (grind_qf only whole) i late inside
   where
-    fills : (signed : Bool)
+    fills : (signed : Bol)
         → is_signed ≡ signed
         → is_width width ≡ true
         → (i : ℕ) → width ≤ i

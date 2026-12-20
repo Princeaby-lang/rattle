@@ -5,24 +5,24 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Searching {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ◌+◌
-from Rattle.core.specs.Lemmas.Traits.Cmp use by_bool
+from Rattle.core.specs.Lemmas.Traits.Cmp use by_bol
 from Rattle.core.specs.Lemmas.Traits.Hash use hashes_alike
 from Rattle.core.specs.Lemmas.Unsafe.Elements use same_or_not
 use Rattle.std.crate.needs {𝓁} as needs
-from Rattle.std.crate.proofs.Collections.HashTable.Changes use from_index, to_index
-from Rattle.std.crate.proofs.Collections.HashTable.Probes use
+from Rattle.std.crate.profs.Collections.HashTable.Changes use from_index, to_index
+from Rattle.std.crate.profs.Collections.HashTable.Probes use
     AreMatches, are_used, goes_on, is_later, tries_later, will_try
-from Rattle.std.crate.proofs.Collections.HashTable.Slots {𝓁} use when_picked
+from Rattle.std.crate.profs.Collections.HashTable.Slots {𝓁} use when_picked
 from Rattle.std.specs.Collections.HashTable.Layout use Leads, entries
 from Rattle.std.specs.Collections.Query use against
 from Rattle.std.specs.Lemmas.Hashed use absent
-from std.Bool use Bool
+from std.Bol use Bol
 from std.Logic use inl, inr
 from std.Path use subst, sym, ◌∙◌, ◌≡◌
 
-pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-init :
-    needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-init-goal
-collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-init _ it =
+pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-init :
+    needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-init-goal
+collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-init _ it =
     let table = it.args.self.now.table in
     let (at, missed) = it.homes.invariant in
     let same : it.windows.result.bytes ≡ table.bytes = grind in
@@ -41,7 +41,7 @@ pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-key_at-requires :
 collections-hash_map-by_position-impl-RawMap-K-V-find_by-key_at-requires _ it =
     rw it.as_slice.ensures.value (
       when_picked it.invariant_of-self.is_laid_out _
-        (grind (it.loop-lanes.invariant.0 _ it.first_lane.ensures.value.has)))
+        (grind (it.lop-lanes.invariant.0 _ it.first_lane.ensures.value.has)))
 
 pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-test-clause-found :
     needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-test-clause-found-goal
@@ -53,10 +53,10 @@ collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-test-claus
         (grind only (e, found, it.fields_of-self.is, it.as_slice.ensures)),
       subst (g.F-Fn.post it.args.test _) it.if-test.is it.test.ensures.value))
 
-pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved :
-    needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved-goal
-collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved g it =
-    let (used, missed) = it.loop-lanes.invariant in
+pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-preserved :
+    needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-preserved-goal
+collections-hash_map-by_position-impl-RawMap-K-V-find_by-lop-lanes-preserved g it =
+    let (used, missed) = it.lop-lanes.invariant in
     let first = it.first_lane.ensures.value in
     let rest = it.other_lanes-lanes.ensures.value in
     (λ lane e. used lane (grind only (e, rest _ first lane)),
@@ -67,7 +67,7 @@ collections-hash_map-by_position-impl-RawMap-K-V-find_by-loop-lanes-preserved g 
                 grind (same, found, it.key_at.ensures.value.1) in
               inr (
                 subst
-                  (λ (z : g.K.Value × Bool). g.F-Fn.post it.args.test (record { now = z.0 }) z.1)
+                  (λ (z : g.K.Value × Bol). g.F-Fn.post it.args.test (record { now = z.0 }) z.1)
                   (λ i. (key i, it.if-test.is i)) it.test.ensures.value)
           | inr other ↦ elim (missed slot entry found leads) [
             | inl tries ↦ inl (tries_later it.homes.probe first rest other tries)
@@ -79,9 +79,9 @@ pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-not-go
     needs.collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-not-goes_on-clause-tries_each-goal
 collections-hash_map-by_position-impl-RawMap-K-V-find_by-returns-then-not-goes_on-clause-tries_each
       _ it _ slot entry found leads =
-    elim (it.loop-lanes.invariant.1 slot entry found leads) [
+    elim (it.lop-lanes.invariant.1 slot entry found leads) [
       | inl tries ↦
-          let later = is_later it.homes.probe it.loop-lanes-test.is tries in
+          let later = is_later it.homes.probe it.lop-lanes-test.is tries in
           absurd (grind
             (goes_on it.args.self.now.table it.homes.invariant.0 it.tags.ensures.value later))
       | inr refused ↦ refused
@@ -105,9 +105,9 @@ pub collections-hash_map-by_position-impl-RawMap-K-V-find_by-homes-preserved :
 collections-hash_map-by_position-impl-RawMap-K-V-find_by-homes-preserved _ it =
     let same : it.windows.result.mask ≡ it.args.self.now.table.mask = grind in
     (rw (← same) (it.advance-probe.ensures.value it.args.hash (rw same it.homes.invariant.0)),
-      λ slot entry found leads. elim (it.loop-lanes.invariant.1 slot entry found leads) [
+      λ slot entry found leads. elim (it.lop-lanes.invariant.1 slot entry found leads) [
         | inl tries ↦ inl (
-            rw it.advance-probe.ensures.steps (is_later it.homes.probe it.loop-lanes-test.is tries))
+            rw it.advance-probe.ensures.steps (is_later it.homes.probe it.lop-lanes-test.is tries))
         | inr refused ↦ inr refused
       ])
 
@@ -126,7 +126,7 @@ collections-hash_map-slots-impl-RawMap-K-V-find-returns-clause-absent g it valid
     let test = against g.Q-PartialEq.eq g.K-Borrow.borrowed query in
     absent test (entries it.args.self.now) λ index entry is_at.
       let (slot, found, _) = from_index it.args.self.now.slots index is_at in
-      by_bool (test entry.0)
+      by_bol (test entry.0)
         (λ passes.
           let (number, gives, leads) = valid.is_hashed.each slot entry found in
           let same = valid.is_map.is_function entry.0 number it.args.hash gives (

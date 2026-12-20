@@ -4,8 +4,8 @@
 -- Rules for the start, the end and jumps.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
-use Rattle.exprc.crate.proofs.Machine.Rules
-from Rattle.exprc.crate.proofs.Machine.Rules use Chains, Ends, EndsWith, Finishes, Runs, later
+use Rattle.exprc.crate.profs.Machine.Rules
+from Rattle.exprc.crate.profs.Machine.Rules use Chains, Ends, EndsWith, Finishes, Runs, later
 use Rattle.exprc.specs.Assembler as x86
 from Rattle.exprc.specs.Assembler use Cond, Encodes, EncodesAll, Gpr
 from Rattle.exprc.specs.Machine use
@@ -14,7 +14,7 @@ from Rattle.exprc.specs.Machine use
 from Rattle.exprc.specs.Process use ExitStatus, Trace, exited
 from Rattle.exprc.types use elf-STACK_TOP
 from RattleIntegers.Integer use neg_ℤ, pos, ◌+ℤ◌
-from RattleX86Thread.Proofs.Reaches use here, total
+from RattleX86Thread.Profs.Reaches use here, total
 from X86.Arith.Scalar use Cond-holds
 use X86.Base.Table
 from X86.Init use eqNat, ne_of_beq_false
@@ -23,7 +23,7 @@ from X86.State.Regs use eqGpr
 use X86.Std.BitVec
 from X86.Std.Nat use eq_of_beq
 from native.List use length, length-append
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], append-nil, append_assoc, ◌++◌, ◌∷◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -129,19 +129,19 @@ mod _ (r : Gpr) (body test jump : Code) (invariant post : State → Type 0) (mea
     (turn : Chains invariant body need λ before after.
       (0 < unsigned (value after r) → invariant after × (measure after < measure before))
       × (unsigned (value after r) ≡ 0 → post after))
-    (room : (now : State) → invariant now → length now.stack + need ≤ length p.file)
+    (rom : (now : State) → invariant now → length now.stack + need ≤ length p.file)
     (done : (end : State) → post end → Finishes p Goal rest end) where
-  pub loops : (turns : ℕ) (now : State)
+  pub lops : (turns : ℕ) (now : State)
       → measure now < turns
       → invariant now
       → Finishes p Goal (body ++ test ++ jump ++ rest) now
-  loops zero _ few _ = absurd omega
-  loops (suc turns) now few holds = λ top.
+  lops zero _ few _ = absurd omega
+  lops (suc turns) now few holds = λ top.
       let parts : body ++ (test ++ jump ++ rest) ≡ body ++ test ++ jump ++ rest =
         simp append_assoc in
       subst (λ code. Finishes p Goal code now) parts
-        (turn p Goal (test ++ jump ++ rest) now holds (room now holds) λ after (more, none).
+        (turn p Goal (test ++ jump ++ rest) now holds (rom now holds) λ after (more, none).
           repeats r body test jump tests jumps p Goal rest after top
-            (λ some. loops turns after (omega only (few, (more some).1)) (more some).0)
+            (λ some. lops turns after (omega only (few, (more some).1)) (more some).0)
             λ zeroed. done after (none zeroed))
         top

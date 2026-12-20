@@ -1,6 +1,6 @@
 # The types of fields that `crates/antt-elab/src/matter/cannot_infer.rs` declares
 
-*Made by `tools/codes-page/codes.py --write` from the declarations in the sources. `devloop.sh` fails if they differ, so do not edit it by hand.*
+*Made by `tols/codes-page/codes.py --write` from the declarations in the sources. `devlop.sh` fails if they differ, so do not edit it by hand.*
 
 How to read them: `README.md`.
 
@@ -32,9 +32,9 @@ An option as a call of a tactic gives it: `depth 7`.
 | `word` | `DeclaredSyntax` |  |
 | `number` | `u64` |  |
 
-## `LooksInto`
+## `LoksInto`
 
-What of its text an `elim` expression that waits has to look into.
+What of its text an `elim` expression that waits has to lok into.
 
 | Form | Variant | What it says | Fields |
 |---|---|---|---|

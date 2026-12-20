@@ -5,11 +5,11 @@
 mod Steps {𝓁} where
 from Prim.Native.Nat use suc, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Threads.Atomic use before
-from Rattle.os.crate.proofs.Lock.Promising {𝓁} use due_twice, if_leveled, promising
-from Rattle.os.crate.proofs.Lock.WordSteps {𝓁} use counting_on
-from Rattle.os.crate.proofs.Semaphore.NumberOps {𝓁} use exchanged
-from Rattle.os.crate.proofs.Semaphore.Numbers {𝓁} use OnFinding
-from Rattle.os.crate.proofs.Semaphore.Roll {𝓁} use
+from Rattle.os.crate.profs.Lock.Promising {𝓁} use due_twice, if_leveled, promising
+from Rattle.os.crate.profs.Lock.WordSteps {𝓁} use counting_on
+from Rattle.os.crate.profs.Semaphore.NumberOps {𝓁} use exchanged
+from Rattle.os.crate.profs.Semaphore.Numbers {𝓁} use OnFinding
+from Rattle.os.crate.profs.Semaphore.Roll {𝓁} use
     Lighter, Unheard, Without, as_bound, awaiting, awaiting_all, awaiting_nobody, departing,
     enrolling, first_unheard, hold_in, no_first, reweighing
 from Rattle.os.specs.Lock.Promising use fdue, fpromised
@@ -40,21 +40,21 @@ from RattleSep.Obtaining use learn
 from RattleSep.Operations.Ledger {𝓁} use announce_wake
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use
     alone, along, applied, assoc', first, forget, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use either, on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each, give, picking
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepDerived {𝓁} use either, on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each, give, picking
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Fold use Fold
 from RattleTriples.Milestones {𝓁} use credit, heard
 from RattleTriples.Obligations use News, Obligation
 from RattleTypes.Rules.Borrows {𝓁} use ghost
 from RattleTypes.Rules.Loans {𝓁} use on_ledger
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -73,7 +73,7 @@ demand_in (pair a b) = some (record {
   watched = watched_in (right_of b);
 })
 
-flag_back : (b : Bool) → eqb (cond b 1 0) 1 ≡ b
+flag_back : (b : Bol) → eqb (cond b 1 0) 1 ≡ b
 flag_back true = refl
 flag_back false = refl
 
@@ -86,7 +86,7 @@ demand_back none = refl
 demand_back (some d) =
     λ i. some (record d { is_waiting = flag_back d.is_waiting i; watched = watched_back d.watched i })
 
-abbrev pub a_demand : (is_waiting : Bool) (ticket count : ℕ) → Option Hold → Demand
+abbrev pub a_demand : (is_waiting : Bol) (ticket count : ℕ) → Option Hold → Demand
 a_demand b ticket count h = record { is_waiting = b; ticket = ticket; count = count; watched = h }
 
 -- What a waiting demander learns when it finds t.
@@ -123,7 +123,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
     have [ "word" ] [ "theirs", "word" ] (
         along (λ x. demander x ∗ beside_demand x z.0 t ((t, access) ∷ older))
           (sym (demand_back z.1) ∙ ap demand_in e ∙ demand_back d))
-    exact [ "theirs", "mine", "word" ] (choosing _ (z.0, z.2) (assoc' _ _ _))
+    exact [ "theirs", "mine", "word" ] (chosing _ (z.0, z.2) (assoc' _ _ _))
 
   -- ---- Entering
 
@@ -140,7 +140,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
         → mean (froll w false roll 0) ∗ kept (total_of roll + w.lost) ∗ credit i ∗ outside
           ⇛ exists λ (z : (more : Roll) × (total_of more ≡ total_of roll + suc k.extra)).
             (mean (froll w false z.0 0) ∗ kept (total_of z.0 + w.lost)) ∗ inside
-    going_in roll has_room = by do
+    going_in roll has_rom = by do
       begin [ "roll", "kept", "credit", "debts", "way" ]
       update [ "debts" ] [ "debts" ] (promising w.word.level me O λ _. futex_of w.word (suc i) 0)
       promised ← obtain "debts" itself
@@ -152,12 +152,12 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
       let n = total_of roll + w.lost
       let is : n + suc k.extra ≡ total_of more + w.lost = omega only weighs
       have [ "way", "kept" ] [ "kept", "mine" ]
-          (mono (picking _ (n, has_room)) itself ⨾ applied _ ⨾ mono (along kept is) itself)
+          (mono (picking _ (n, has_rom)) itself ⨾ applied _ ⨾ mono (along kept is) itself)
       finish [ "roll", "kept", "debts", "entered", "mine" ] (
-          choosing _ (more, weighs) (assoc' _ _ _ ⨾ mono itself (choosing _ (promised, i) itself)))
+          chosing _ (more, weighs) (assoc' _ _ _ ⨾ mono itself (chosing _ (promised, i) itself)))
 
     barging_in : (t : ℕ) → t ≤ k.most → Handling t (some (t + suc k.extra)) (credit i ∗ outside) inside
-    barging_in t has_room old new older = by do
+    barging_in t has_rom old new older = by do
       begin [ "word", "mine", "_" ]
       (roll, d, _) ← obtain "word" itself
       have [ "word" ] [ "demander", "word" ] itself
@@ -165,26 +165,26 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
           first _
           ⨾ elim d as (λ x. mean (fmarked w x roll t ((t, old) ∷ older)) ⊢ truth (x ≡ none)) [
               | none ↦ forget ⨾ give refl
-              | some _ ↦ for_each λ h. absurd (omega only (h.0, has_room, k.is_small))
+              | some _ ↦ for_each λ h. absurd (omega only (h.0, has_rom, k.is_small))
             ])
       have [ "demander", "word" ] [ "demander", "is", "roll", "kept" ]
           (along (λ x. demander x ∗ beside_demand x roll t ((t, old) ∷ older)) is_idle)
       is ← obtain "is" itself
-      update [ "roll", "kept", "mine" ] [ "in" ] (going_in roll (omega only (is, has_room)))
+      update [ "roll", "kept", "mine" ] [ "in" ] (going_in roll (omega only (is, has_rom)))
       (more, weighs) ← obtain "in" itself
       have [ "in" ] [ "word", "in" ] itself
       have [] [ "is" ] (
           give (omega only (is, weighs)) ⨾ same (truth (t + suc k.extra ≡ total_of more + w.lost)))
       have [ "demander", "is", "word" ] [ "word" ] itself
       finish [ "word", "in" ]
-          (mono (choosing _ (more, none, omega only (is, weighs, has_room, k.is_small)) itself) itself)
+          (mono (chosing _ (more, none, omega only (is, weighs, has_rom, k.is_small)) itself) itself)
 
     pub barges_in : (seen : ℕ)
         → seen ≤ k.most
         → (t : ℕ)
         → Handling t (exchanged seen (seen + suc k.extra) t) (credit i ∗ outside)
             (mean (fbarged_in w Kept fold me O κ τ k Q (eqb t seen)))
-    barges_in n has_room t =
+    barges_in n has_rom t =
         (elim (eqb t n)
             as (λ b.
               eqb t n ≡ b
@@ -194,7 +194,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
                 | true ↦ λ e.
                     let is : t ≡ n = grind only e in
                     subst (λ x. Handling t (some (x + suc k.extra)) (credit i ∗ outside) inside) is
-                      (barging_in t (omega only (is, has_room)))
+                      (barging_in t (omega only (is, has_rom)))
               ])
           refl
 
@@ -205,7 +205,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
         → Handling t (some ((t + (the_mark + suc k.extra)) % 4294967296))
             (demander (some d) ∗ credit i ∗ outside)
             (inside ∗ demander none ∗ mean (fkey w.key (share_at d.ticket)))
-    unmarks_and_enters d has_room is_drained t old _ older = by do
+    unmarks_and_enters d has_rom is_drained t old _ older = by do
       begin [ "word", "mine", "_" ]
       have [ "mine" ] [ "demander", "mine" ] itself
       have [ "word", "demander" ] [ "word" ] (as_demander (some d) t old older)
@@ -219,25 +219,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
             | inl is_none ↦ inl (omega only (is_none, is_bounded))
             | inr is_free ↦ inr is_free
           ])
-      update [ "roll", "kept", "mine" ] [ "in" ] (going_in roll (omega only (is_bounded, has_room)))
+      update [ "roll", "kept", "mine" ] [ "in" ] (going_in roll (omega only (is_bounded, has_rom)))
       (more, weighs) ← obtain "in" itself
       have [ "in" ] [ "word", "in" ] itself
       let n = total_of more + w.lost
-      let is_small : n < the_mark = omega only (weighs, is_bounded, has_room, k.is_small)
+      let is_small : n < the_mark = omega only (weighs, is_bounded, has_rom, k.is_small)
       have [] [ "is" ] (
           give (omega only (is, weighs, is_small))
           ⨾ same (truth ((t + (the_mark + suc k.extra)) % 4294967296 ≡ n)))
       have [ "theirs", "is", "word" ] [ "word" ] itself
-      finish [ "word", "in", "demander", "key" ] (mono (choosing _ (more, none, is_small) itself) itself)
+      finish [ "word", "in", "demander", "key" ] (mono (chosing _ (more, none, is_small) itself) itself)
 
   -- ---- Demanding
 
-  awaiting_if : (b : Bool) (roll : Roll) → mean (froll w false roll 0) ⇛ mean (froll w b roll 0)
+  awaiting_if : (b : Bol) (roll : Roll) → mean (froll w false roll 0) ⇛ mean (froll w b roll 0)
   awaiting_if false _ = entailed itself
   awaiting_if true roll = awaiting_all w roll 0
 
   -- It watches whoever is first.
-  marking : (b : Bool) (ticket t u access : ℕ) (older : Writes) (roll : Roll)
+  marking : (b : Bol) (ticket t u access : ℕ) (older : Writes) (roll : Roll)
       → (t ≡ total_of roll + w.lost) × t < the_mark × (u ≡ t + the_mark)
       → let d = a_demand b ticket t (first_of roll) in
         demander (some d)
@@ -246,7 +246,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
           ∗ kept (total_of roll + w.lost)
         ⊢ mean (fcounting w Kept u access older)
   marking b ticket t _ _ _ roll (is, is_small, is_marked) =
-      choosing _ (roll, some (a_demand b ticket t (first_of roll)), omega only (is, is_small)) (
+      chosing _ (roll, some (a_demand b ticket t (first_of roll)), omega only (is, is_small)) (
         mono itself (
           mono
             (alone
@@ -254,7 +254,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
               ⨾ give (omega only (is, is_marked), omega only is))
             itself))
 
-  pub marks_it : (must_wait : ℕ → Bool) (ticket t : ℕ)
+  pub marks_it : (must_wait : ℕ → Bol) (ticket t : ℕ)
       → Handling t (some ((t + the_mark) % 4294967296))
           (demander none ∗ mean (fkey w.key (share_at ticket)))
           (exists λ h. demander (some (a_demand (must_wait t) ticket t h)))
@@ -271,14 +271,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
     have [ "theirs", "key", "roll", "kept" ] [ "word" ] (
         marking (must_wait t) ticket t ((t + the_mark) % 4294967296) new ((t, old) ∷ older) roll
           (is, omega only (is, is_small), omega only (is, is_small)))
-    finish [ "word", "demander" ] (mono itself (choosing _ (first_of roll) itself))
+    finish [ "word", "demander" ] (mono itself (chosing _ (first_of roll) itself))
 
-  pub looks_again : (news : News) (ticket count : ℕ) (watched : Option Hold) (t : ℕ)
+  pub loks_again : (news : News) (ticket count : ℕ) (watched : Option Hold) (t : ℕ)
       → Handling t (some ((t + 0) % 4294967296))
           (heard news ∗ demander (some (a_demand true ticket count watched)))
           (exists λ (z : Sighting w news count watched t).
             demander (some (a_demand true ticket z.count z.watched)))
-  looks_again news ticket count watched t old new older = by do
+  loks_again news ticket count watched t old new older = by do
     begin [ "word", "mine", "_" ]
     have [ "mine" ] [ "news", "demander" ] itself
     have [ "word", "demander" ] [ "word" ]
@@ -310,7 +310,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
       if_nobody = λ e. omega only (no_first roll e);
       unheard = unheard;
     }
-    finish [ "word", "demander" ] (mono itself (choosing _ it itself))
+    finish [ "word", "demander" ] (mono itself (chosing _ it itself))
 
   -- ---- Leaving
 
@@ -360,18 +360,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
               elim z.begins [
                 | inl was_first ↦
                     exact [ "due" ] (
-                      choosing _ (e.0, new, was_first ∙ sym stands, (is_below, inl refl)) itself
+                      chosing _ (e.0, new, was_first ∙ sym stands, (is_below, inl refl)) itself
                       ⨾ on_right _)
                 | inr still ↦ exact [] (give (stands ∙ still) ⨾ on_left _)
               ]
             y ← obtain "watching" itself
             exact [ "watching" ]
-                (choosing _ (y.0, y.1, y.2, (is_below, inr y.3)) itself ⨾ on_right _))
+                (chosing _ (y.0, y.1, y.2, (is_below, inr y.3)) itself ⨾ on_right _))
           ⨾ same watching)
       finish [ "key", "watching", "seen", "due" ] (
           assoc' _ _ _
           ⨾ mono (give (now, omega only (z.weighs, is_bounded)))
-              (choosing _ (eqb new) itself ⨾ give (omega only is) ⨾ on_right _))
+              (chosing _ (eqb new) itself ⨾ give (omega only is) ⨾ on_right _))
 
     pub leaves_it :
         Handling t (some ((t + negated) % 4294967296))
@@ -394,7 +394,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
           (mono (picking _ (n, omega only (was, is_small))) (along kept was) ⨾ applied _)
       have [ "demander", "mark", "roll", "kept" ] [ "word" ] itself
       finish [ "word", "after" ]
-          (mono (choosing _ (z.others, d, omega only (was, is_small)) itself) itself)
+          (mono (chosing _ (z.others, d, omega only (was, is_small)) itself) itself)
 
   -- ---- Staying, with less weight. Whoever the demander watches is still first.
 
@@ -416,7 +416,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
           omega only (now, z.weighs, lightens.0, is_bounded) in
         mono itself (
           either (for_each λ stands. give (stands ∙ z.begins) ⨾ on_left _)
-            (for_each λ y. choosing _ (y.0, y.1, y.2, (is_below, inr y.3)) itself ⨾ on_right _))
+            (for_each λ y. chosing _ (y.0, y.1, y.2, (is_below, inr y.3)) itself ⨾ on_right _))
         ⨾ give (now, omega only (z.weighs, lightens.0, is_bounded))
 
     pub lightens_it : (Q : Formula)
@@ -443,4 +443,4 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ (w : Count) (Kept : ℕ → Formula)
           ⨾ mono (along kept is) itself)
       have [ "demander", "mark", "roll", "kept" ] [ "word" ] itself
       finish [ "word", "entered", "mine" ]
-          (mono (choosing _ (z.now, d, omega only (z.weighs, lightens.0, is_small)) itself) itself)
+          (mono (chosing _ (z.now, d, omega only (z.weighs, lightens.0, is_small)) itself) itself)

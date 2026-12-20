@@ -33,21 +33,21 @@ unsafe impl GlobalAlloc for Allocate {
 static ALLOCATOR: Allocate = Allocate;
 
 #[no_mangle]
-unsafe extern "C" fn start_compressing(is_zlib: bool, level: i32) {
+unsafe extern "C" fn start_compressing(is_zlib: bol, level: i32) {
     let format = if is_zlib { DataFormat::Zlib } else { DataFormat::Raw };
     COMPRESSOR = Box::into_raw(Box::default());
     (*COMPRESSOR).set_format_and_level(format, level as u8);
 }
 
 #[no_mangle]
-unsafe extern "C" fn start_decompressing(is_zlib: bool) {
+unsafe extern "C" fn start_decompressing(is_zlib: bol) {
     FLAGS |= if is_zlib { TINFL_FLAG_PARSE_ZLIB_HEADER } else { 0 };
     DECOMPRESSOR = Box::into_raw(Box::default());
 }
 
 #[no_mangle]
-unsafe extern "C" fn compress_buffer(input: *const u8, length: usize, output: *mut u8, room: usize) -> usize {
-    let (input, output) = (from_raw_parts(input, length), from_raw_parts_mut(output, room));
+unsafe extern "C" fn compress_buffer(input: *const u8, length: usize, output: *mut u8, rom: usize) -> usize {
+    let (input, output) = (from_raw_parts(input, length), from_raw_parts_mut(output, rom));
     (*COMPRESSOR).reset();
     let (status, _, written) = compress(&mut *COMPRESSOR, input, output, TDEFLFlush::Finish);
     assert!(status == TDEFLStatus::Done);
@@ -55,8 +55,8 @@ unsafe extern "C" fn compress_buffer(input: *const u8, length: usize, output: *m
 }
 
 #[no_mangle]
-unsafe extern "C" fn decompress_buffer(input: *const u8, length: usize, output: *mut u8, room: usize) -> usize {
-    let (input, output) = (from_raw_parts(input, length), from_raw_parts_mut(output, room));
+unsafe extern "C" fn decompress_buffer(input: *const u8, length: usize, output: *mut u8, rom: usize) -> usize {
+    let (input, output) = (from_raw_parts(input, length), from_raw_parts_mut(output, rom));
     (*DECOMPRESSOR).init();
     let (status, _, written) = decompress(&mut *DECOMPRESSOR, input, output, 0, FLAGS);
     assert!(status == TINFLStatus::Done);

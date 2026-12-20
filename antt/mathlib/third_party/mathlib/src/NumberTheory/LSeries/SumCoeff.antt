@@ -81,7 +81,7 @@ from mathlib.Prelude.Algebra use
     DivisionRing-to_ring, IsLeftCancelAdd-add_left_strict_mono_of_add_left_mono,
     MulZeroClass-to_mul, MulZeroClass-to_smul_with_zero, Nat-comm_semiring, NegZeroClass-to_neg,
     NegZeroClass-to_zero, NonUnitalNonAssocSemiring-to_distrib, Pi-has_zero, Real-archimedean,
-    Real-conditionally_complete_linear_order, Real-floor_ring, Ring-to_add_comm_group,
+    Real-conditionally_complete_linear_order, Real-flor_ring, Ring-to_add_comm_group,
     Semifield-to_comm_semiring, Semigroup-to_mul, SemigroupWithZero-to_semigroup,
     Semiring-to_add_comm_monoid, Semiring-to_module, SubNegMonoid-to_add_monoid,
     SubNegMonoid-to_sub, add-le-add, add-neg_cancel_right, add-sub_cancel, div-lt_iff₀,
@@ -218,7 +218,7 @@ mod IsBigO where
 
 mod IsEquivalent where
   pub from mathlib.Analysis.Asymptotics.AsymptoticEquivalent.IsEquivalent use is_big_o
-  pub from mathlib.Analysis.Asymptotics.SpecificAsymptotics.IsEquivalent use nat_floor
+  pub from mathlib.Analysis.Asymptotics.SpecificAsymptotics.IsEquivalent use nat_flor
 
 mod LocallyIntegrableOn where
   pub from mathlib.MeasureTheory.Function.LocallyIntegrable.LocallyIntegrableOn use
@@ -230,7 +230,7 @@ mod LocallyIntegrableOn where
 mod Nat where
   pub from mathlib.Algebra.Arithmetic.NatPrelude use zero-le
   pub from mathlib.Algebra.CharZero.Defs.Nat use cast-eq-zero
-  pub from mathlib.Algebra.Order.Floor.Semiring.Nat use floor-eq-zero
+  pub from mathlib.Algebra.Order.Flor.Semiring.Nat use flor-eq-zero
   pub from mathlib.Core.Prelude.Nat use decidable_eq
   pub from mathlib.Order.Interval.Finset.Nat.Nat use range-succ-eq-Icc-zero
 
@@ -288,7 +288,7 @@ mod Tendsto where
   pub from mathlib.Analysis.Complex.Basic.Tendsto use of_real, of_real_iff
   pub from mathlib.Analysis.Normed.Group.Continuity.Tendsto use zero_iff_norm-Tendsto-zero
   pub from mathlib.Analysis.SpecialFunctions.Pow.Asymptotics.Tendsto use rpow-neg-at_top
-  pub from mathlib.Analysis.SpecificLimits.Basic.Tendsto use Nat-floor-at_top, nat_floor-div-at_top
+  pub from mathlib.Analysis.SpecificLimits.Basic.Tendsto use Nat-flor-at_top, nat_flor-div-at_top
   pub from mathlib.NumberTheory.AbelSummation.Tendsto use sum-mul-at_top-nhds-one-sub-integral₀
   pub from mathlib.Order.Filter.AtTopBot.Archimedean.Tendsto use nat_cast-at_top-at_top
   pub from mathlib.Order.Filter.AtTopBot.Basic.Tendsto use add-at_top_iff_nat
@@ -334,9 +334,9 @@ LSeriesSummable_of_sum-norm-IsBigO_aux {f} {r} {s} hf hO hr hs =
           λ n. Real.rpow-zero (ℕ↑ n))
         (IsBigO.mul-at_top-rpow_of_IsBigO-rpow _ r _
           (IsBigO.of_const-mul_right (EventuallyEq.is_big_o h₄))
-          (IsBigO.trans (IsBigO.comp-Tendsto hO Tendsto.Nat-floor-at_top) (
+          (IsBigO.trans (IsBigO.comp-Tendsto hO Tendsto.Nat-flor-at_top) (
             IsBigO.rpow hr (unfold EventuallyLeᵖ in Eventually.ge-at_top 𝟘)
-              (IsEquivalent.is_big_o IsEquivalent.nat_floor)))
+              (IsEquivalent.is_big_o IsEquivalent.nat_flor)))
           le_rfl)
         (IntegrableAtFilter.rpow-at_top_iff.1 (neg-add-lt_iff_lt-add.1 h)))
   where
@@ -460,9 +460,9 @@ l_series-eq-mul-integral_aux {f} hf {r} hr {s} hs hS hO =
             Tendsto.nat_cast-at_top-at_top)
 
     hs2 : (λ (t : ℝ). ∑∈ (Finset.Icc 0 ⌊ t ⌋₊) f) =O⟨ at_top ⟩ (◌^ r)
-    hs2 = IsBigO.trans (IsBigO.comp-Tendsto hO' Tendsto.Nat-floor-at_top) (
+    hs2 = IsBigO.trans (IsBigO.comp-Tendsto hO' Tendsto.Nat-flor-at_top) (
         IsBigO.rpow hr (unfold EventuallyLeᵖ in Eventually.ge-at_top 𝟘ℝ)
-          (IsEquivalent.is_big_o IsEquivalent.nat_floor))
+          (IsEquivalent.is_big_o IsEquivalent.nat_flor))
 
     dsum : ℝ → ℂ
     dsum t =
@@ -588,8 +588,8 @@ SumCoeff-lemma₁ {f} {l} hlim {s} hs =
             (subst P (fun_ext λ x. Real.rpow-one (ℕ↑ ⌊ x ⌋₊)) (
               IsBigO.comp-Tendsto {β = ℝ}
                 (IsBigO.at_top-nat_cast-rpow_of_Tendsto-div-rpow {r = 𝟙} this)
-                Tendsto.Nat-floor-at_top))
-            IsEquivalent.nat_floor))
+                Tendsto.Nat-flor-at_top))
+            IsEquivalent.nat_flor))
         (IsBigO.of_norm_left (EventuallyEq.is_big_o (
           Complex.norm-of_real-cpow_eventually_eq-at_top (- ↑ℂ s - 𝟙))))
         (rw (add-sub_cancel 𝟙 (- s)) (le_refl (- s))))
@@ -651,15 +651,15 @@ l_series-Tendsto-sub-mul-nhds-one_of_Tendsto-sum-div_aux₁ {f} {l} hlim {ε} h�
           (𝓝 l)
     hm =
         rw (← mul-one l, ← Complex.of_real-one)
-          (Tendsto.mul (Tendsto.comp hlim Tendsto.Nat-floor-at_top)
-            (Tendsto.of_real_iff.1 Tendsto.nat_floor-div-at_top))
+          (Tendsto.mul (Tendsto.comp hlim Tendsto.Nat-flor-at_top)
+            (Tendsto.of_real_iff.1 Tendsto.nat_flor-div-at_top))
 
     e : (t : ℝ)
         → 𝟙 ≤ t
         → ∑∈ (Finset.Icc 1 ⌊ t ⌋₊) f / ℕ↑ ⌊ t ⌋₊ * ↑ℂ (ℕ↑ ⌊ t ⌋₊ / t)
           ≡ ∑∈ (Finset.Icc 1 ⌊ t ⌋₊) f / ↑ℂ t
     e t h = simp (Complex.of_real-div,
-        div-mul-div_cancel₀ {G₀ = ℂ} λ z. not-lt.1 h (Nat.floor-eq-zero.0 (Nat.cast-eq-zero.0 z)))
+        div-mul-div_cancel₀ {G₀ = ℂ} λ z. not-lt.1 h (Nat.flor-eq-zero.0 (Nat.cast-eq-zero.0 z)))
 
     hl : Tendsto (λ (t : ℝ). ∑∈ (Finset.Icc 1 ⌊ t ⌋₊) f / ↑ℂ t) at_top (𝓝 l)
     hl = Tendsto.congr' (Eventually.mono (Eventually.ge-at_top 𝟙ℝ) λ t h. in_eq (e t h)) hm

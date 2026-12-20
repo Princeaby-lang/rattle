@@ -11,18 +11,18 @@ from RattleLanguage.Bytes use
     read_provenance, to_list
 from RattleLanguage.Floats use float_size, forget_nan, is_pattern, some_nan
 from RattleLanguage.Options use all, bind, only_if
-from RattleLanguage.Syntax use IntTy, Ty, bool, int, non_null, raw_pointer, unit
+from RattleLanguage.Syntax use IntTy, Ty, bol, int, non_null, raw_pointer, unit
 from RattleLanguage.Target use Target, int_align, word_bytes
 from RattleLanguage.Types use Concrete, same_type
 from RattleLanguage.Value use
-    Byte, Value, any_bytes, bits_type, bool, byte, eqb_Format, eqb_IntTy, fits, float, from_bits,
+    Byte, Value, any_bytes, bits_type, bol, byte, eqb_Format, eqb_IntTy, fits, float, from_bits,
     int, maybe_nan, no_provenance, ptr, to_bits, uninit, unit, width
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, cond, not, true, ◌&&◌, ◌||◌
 from std.Option use Option, none, some
 
--- Numbers that some bytes of a valid value never hold, such as 2 to 255 for a `bool`.
+-- Numbers that some bytes of a valid value never hold, such as 2 to 255 for a `bol`.
 pub record Niche : Type 0 where
   pub bytes : Range
   pub numbers : Range  -- it may run past the largest number, and then wraps around
@@ -33,7 +33,7 @@ niche bytes numbers = record { bytes = bytes; numbers = numbers }
 abbrev pub no_niche : Niche
 no_niche = niche (range 0 0) (range 0 0)
 
-abbrev pub in_niche : Niche → ℕ → Bool
+abbrev pub in_niche : Niche → ℕ → Bol
 in_niche gap n = in_range gap.numbers n || in_range gap.numbers (n + 256 ^ gap.bytes.size)
 
 abbrev pub moved_niche : (offset : ℕ) → Niche → Niche
@@ -42,7 +42,7 @@ moved_niche offset gap = niche (range (offset + gap.bytes.start) gap.bytes.size)
 pub record Layout : Type 0 where
   pub size : ℕ
   pub align : ℕ
-  pub inhabited : Bool  -- false for an enum with no variants, and for what has to hold one
+  pub inhabited : Bol  -- false for an enum with no variants, and for what has to hold one
   pub niche : Niche
   -- `none` for a value of another type. A NaN with no bits gets them from its own bytes of `nans`.
   pub encode : (nans : ℕ) → Value → Option Bytes
@@ -58,18 +58,18 @@ unit_layout = record {
   decode = λ _. some unit;
 }
 
-abbrev pub bool_layout : Target → Layout
-bool_layout target = record {
+abbrev pub bol_layout : Target → Layout
+bol_layout target = record {
   size = 1;
   align = 1;
   inhabited = true;
   niche = niche (range 0 1) (range 2 254);
   encode = λ _. elim [
-    | bool b ↦ some (number_bytes target.endianness 1 (cond b 1 0) no_provenance)
+    | bol b ↦ some (number_bytes target.endianness 1 (cond b 1 0) no_provenance)
     | _ ↦ none
   ];
   decode =
-      λ bytes. bind (read_number target.endianness 1 bytes) λ n. only_if (ltb n 2) (bool (eqb n 1));
+      λ bytes. bind (read_number target.endianness 1 bytes) λ n. only_if (ltb n 2) (bol (eqb n 1));
 }
 
 abbrev pub int_layout : Target → IntTy → Layout
@@ -143,7 +143,7 @@ pointer_layout target lowest =
 
 abbrev pub scalar_layout : Target → Ty → Option Layout
 scalar_layout target unit = some unit_layout
-scalar_layout target bool = some (bool_layout target)
+scalar_layout target bol = some (bol_layout target)
 scalar_layout target (int ty) = some (int_layout target ty)
 scalar_layout target (Ty.float format) = some (float_layout target format)
 scalar_layout target (Ty.maybe_nan format) = some (maybe_nan_layout target format)
@@ -169,7 +169,7 @@ restricted target (some (first, last)) layout =
       decode = λ bytes. bind (if_outside target gap bytes) layout.decode;
     }
 
-abbrev pub is_byte : Byte → Bool
+abbrev pub is_byte : Byte → Bol
 is_byte (byte n _) = ltb n 256
 is_byte _ = true
 

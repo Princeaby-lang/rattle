@@ -45,10 +45,10 @@ from Rattle.x64_refinement.specs.Lemmas.Values use digits-word_bytes
 from RattleLanguage.Bytes use Bytes, digits, from_offset
 from RattleLanguage.Value use no_provenance
 from RattleLists.Cases use by_test
-from native.Bool use eqb, ltb
+from native.Bol use eqb, ltb
 from native.List use length
 from native.Nat use add-mul, div-lt_iff_lt-mul, mul-le-mul_right, zero-add
-from std.Bool use cond, false, true
+from std.Bol use cond, false, true
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -59,7 +59,7 @@ pub record IsHalf (made : Side) (k from : ℕ) : Type 0 where
   pub few : k < 2
   pub some : 0 < made.count / 2
   pub places : (i : ℕ) → (from + i) * made.lane.size ≡ 16 * k + i * made.lane.size
-  pub room : (i : ℕ) → i < made.count / 2 → i * made.lane.size + made.lane.size ≤ 16
+  pub rom : (i : ℕ) → i < made.count / 2 → i * made.lane.size + made.lane.size ≤ 16
 
 -- Each half has `n` bytes.
 abbrev Measures : (n size count : ℕ) → Type 0
@@ -102,7 +102,7 @@ mod _ (made : Side) (wide : IsThirtyTwo made) where
     few = omega only;
     some = (measures made wide).0.1;
     places = λ i. rw (zero-add i) (omega only);
-    room = (measures made wide).3;
+    rom = (measures made wide).3;
   }
 
   pub upper_half : IsHalf made 1 (made.count / 2)
@@ -110,7 +110,7 @@ mod _ (made : Side) (wide : IsThirtyTwo made) where
     few = omega only;
     some = (measures made wide).0.1;
     places = λ i. (measures made wide).2 i ∙ omega only;
-    room = (measures made wide).3;
+    rom = (measures made wide).3;
   }
 
 pub laid_is : (count size skipped from : ℕ) (bits part : Bits)
@@ -152,7 +152,7 @@ record IsOwnPart (side : Side) (h w k from : ℕ) : Type 0 where
   clear : (1 < w) ⊎ (side.value.at + 2 < 2 ^ 32)
   typed : side.value.ty ≡ words_of (8 * w + 8 * w)
   places : (i : ℕ) → (from + i) * side.lane.size ≡ 8 * w * k + i * side.lane.size
-  room : (i : ℕ) → i < h → i * side.lane.size + side.lane.size ≤ 8 * w
+  rom : (i : ℕ) → i < h → i * side.lane.size + side.lane.size ≤ 8 * w
 
 abbrev IsPart : Side → (h w k from : ℕ) → Type 0
 IsPart side h w k from = (side.count ≡ 0) ⊎ IsOwnPart side h w k from
@@ -194,7 +194,7 @@ mod _ (w : ℕ) (side : Side) (k from : ℕ) where
               × (ltb 0 side.count ≡ true)
               × (ltb 0 (side.count / 2) ≡ true) =
             grind_qf only (own.counted, own.some.0) in
-          rw (other, some, still) (own.places i, λ _. own.room i inside)
+          rw (other, some, still) (own.places i, λ _. own.rom i inside)
     ]
 
     sees_part : (view : View) (i : ℕ)
@@ -226,9 +226,9 @@ mod _ (w : ℕ) (side : Side) (k from : ℕ) where
             λ _. grind_qf only (rw own.typed at (typed (rw own.typed λ never. cc only never))),
             sized)
 
-    part_is_no_room :
+    part_is_no_rom :
         ¬ (side.value.ty.form ≡ Form.Memory) → ¬ (part.value.ty.form ≡ Form.Memory)
-    part_is_no_room apart =
+    part_is_no_rom apart =
         by_count _ (λ alone. rw alone apart) λ other _. rw other λ never. cc only never
 
     part_is_held :
@@ -258,7 +258,7 @@ mod _ (side : Side) (k from : ℕ) where
           clear = inl (omega only);
           typed = four;
           places = rw sized half.places;
-          room = rw sized half.room;
+          rom = rw sized half.rom;
         })
     ]
 
@@ -271,9 +271,9 @@ mod _ (side : Side) (k from : ℕ) where
     pub half_is_readable : (l : Lowerer) → IsReadable l side → IsReadable l (half_side side k)
     half_is_readable = part_is_readable 2 side k from _ as_part
 
-    pub half_is_no_room :
+    pub half_is_no_rom :
         ¬ (side.value.ty.form ≡ Form.Memory) → ¬ ((half_side side k).value.ty.form ≡ Form.Memory)
-    half_is_no_room = part_is_no_room 2 side k from _ as_part
+    half_is_no_rom = part_is_no_rom 2 side k from _ as_part
 
     pub half_is_held :
         (it : Run) (now : MirState) (l : Lowerer) (view : View) (regs : Regs)
@@ -306,7 +306,7 @@ mod _ (side made : Side) (split : IsSplit side made) where
           clear = inr clear;
           typed = typed ∙ ap words_of measured.1.1;
           places = places counted measured;
-          room = rw (← counted) measured.3;
+          rom = rw (← counted) measured.3;
         })
   ]
 
@@ -369,8 +369,8 @@ half_exists _ side _ _ few (wide, inr (counted, _, four)) ((parts, _), sized, sh
 
 -- ## All operands
 
-abbrev pub NoRooms : (x y z : Side) → Type 0
-NoRooms x y z =
+abbrev pub NoRoms : (x y z : Side) → Type 0
+NoRoms x y z =
     ¬ (x.value.ty.form ≡ Form.Memory)
     × ¬ (y.value.ty.form ≡ Form.Memory)
     × ¬ (z.value.ty.form ≡ Form.Memory)
@@ -417,12 +417,12 @@ mod _ (made a b c : Side) (u v w k from : ℕ) where
         → fair_in made.lane a b c each inputs (from + i)
         → fair_in made.lane x y z each
             (half_inputs inputs) i
-    fair_in_half (Each.Computes _) inputs i _ inside (p, q, cooks) =
+    fair_in_half (Each.Computes _) inputs i _ inside (p, q, coks) =
         (sees_part u a k from _ parts.0 inputs.x i inside p,
-          sees_part v b k from _ parts.1 inputs.y i inside q, cooks)
-    fair_in_half (Each.Tests _) inputs i _ inside (p, q, cooks) =
+          sees_part v b k from _ parts.1 inputs.y i inside q, coks)
+    fair_in_half (Each.Tests _) inputs i _ inside (p, q, coks) =
         (sees_part u a k from _ parts.0 inputs.x i inside p,
-          sees_part v b k from _ parts.1 inputs.y i inside q, cooks)
+          sees_part v b k from _ parts.1 inputs.y i inside q, coks)
     fair_in_half Each.Selects inputs i _ inside (p, q, r) =
         (sees_part u a k from _ parts.0 inputs.x i inside p,
           sees_part v b k from _ parts.1 inputs.y i inside q,
@@ -440,11 +440,11 @@ mod _ (made a b c : Side) (u v w k from : ℕ) where
         part_is_readable v b k from _ parts.1 l q,
         part_is_readable w c k from _ parts.2 l r)
 
-    halves_are_no_rooms :
-        NoRooms a b c → NoRooms x y z
-    halves_are_no_rooms (p, q, r) = (part_is_no_room u a k from _ parts.0 p,
-        part_is_no_room v b k from _ parts.1 q,
-        part_is_no_room w c k from _ parts.2 r)
+    halves_are_no_roms :
+        NoRoms a b c → NoRoms x y z
+    halves_are_no_roms (p, q, r) = (part_is_no_rom u a k from _ parts.0 p,
+        part_is_no_rom v b k from _ parts.1 q,
+        part_is_no_rom w c k from _ parts.2 r)
 
     halves_are_held :
         (it : Run) (now : MirState) (l : Lowerer) (inputs : Inputs) (regs : Regs)
@@ -472,7 +472,7 @@ pub record Part (made a b c : Side) (IsFair : Fair) (IsRight : Right) (from : �
   pub IsRightHere : Right
   pub seen : Inputs → Inputs
   pub are_readable : (l : Lowerer) → AreReadable l a b c → AreReadable l x y z
-  pub no_rooms : NoRooms a b c → NoRooms x y z
+  pub no_roms : NoRoms a b c → NoRoms x y z
   pub are_held :
       (it : Run) (now : MirState) (l : Lowerer) (inputs : Inputs) (regs : Regs)
       (bytes : Machine.Bytes)
@@ -504,7 +504,7 @@ builds_measured n old one two new ty made a b c low high result _ IsRight lower 
       second (joins, four) =
     record {
       was_supported = λ is. first.was_supported (second.was_supported (joins.was_supported is));
-      claim = λ is fit ((readable, empty, no_rooms), (is_type, words), (has_width, total)).
+      claim = λ is fit ((readable, empty, no_roms), (is_type, words), (has_width, total)).
           let size = made.lane.size in
           let h = made.count / 2 in
           let ((even, _, positive), (sixteen, all), places, _) = wide in
@@ -513,7 +513,7 @@ builds_measured n old one two new ty made a b c low high result _ IsRight lower 
           let is_two = joins.was_supported is in
           let (low_type, early) =
             first.claim (second.was_supported is_two) fit
-              ((lower.are_readable old readable, empty, lower.no_rooms no_rooms),
+              ((lower.are_readable old readable, empty, lower.no_roms no_roms),
                 (sized, refl), (has_width, sym sixteen)) in
           let by_one = early.runs.writes.extends in
           let fit_one = still_fit early.runs.writes fit in
@@ -521,7 +521,7 @@ builds_measured n old one two new ty made a b c low high result _ IsRight lower 
           let (_, late) =
             second.claim is_two fit_one
               ((still_readable upper.x upper.y upper.z by_one fit.1 uppers,
-                  early.lists.fields ∙ empty, upper.no_rooms no_rooms),
+                  early.lists.fields ∙ empty, upper.no_roms no_roms),
                 (sized, refl), (has_width, sym sixteen)) in
           let then_two = late.runs.writes.extends in
           let (last, same, finds) =
@@ -565,9 +565,9 @@ builds_measured n old one two new ty made a b c low high result _ IsRight lower 
                         goes_then it (made_of one) views (is_further it by_one)
                           (covers_making it _ _ bound (omega only (then_two.objects, most)),
                             covers_making it _ _ bound most)
-                          (all_three_last it (lasts a inputs.x readable.0.0 no_rooms.0)
-                            (lasts b inputs.y readable.1.0 no_rooms.1)
-                            (lasts c inputs.z readable.2.0 no_rooms.2))
+                          (all_three_last it (lasts a inputs.x readable.0.0 no_roms.0)
+                            (lasts b inputs.y readable.1.0 no_roms.1)
+                            (lasts c inputs.z readable.2.0 no_roms.2))
                           (λ regs held _ seen.
                             (lower.are_held it now old inputs regs held readable seen, seen))
                           makes_low
@@ -641,7 +641,7 @@ part_in_place each made a b c u v w k from in_place parts inside = record {
   IsRightHere = right_in made.lane (part_side u a k) (part_side v b k) (part_side w c k) each;
   seen = half_inputs made a b c u v w k from;
   are_readable = halves_are_readable made a b c u v w k from parts;
-  no_rooms = halves_are_no_rooms made a b c u v w k from parts;
+  no_roms = halves_are_no_roms made a b c u v w k from parts;
   are_held = halves_are_held made a b c u v w k from parts;
   fair = λ inputs fair i short.
       fair_in_half made a b c u v w k from parts each inputs i in_place short
@@ -736,11 +736,11 @@ splats_once old one two new _ ty made a b c whole both result (wide, (copies, al
                         same_scalar a inputs.x index (omega only alone)
                           (fair 0 (omega only inside)).0 (fair index inside).0 in
                       let lanes = in_number (lane_of size) n in
-                      let is_lane = λ (from : ℕ) (room : from + h ≤ made.count) (i : ℕ)
+                      let is_lane = λ (from : ℕ) (rom : from + h ≤ made.count) (i : ℕ)
                           (inside : i < h).
                         let same : bits (from + i) ≡ lanes i =
-                          sym (alike (from + i) (omega only (room, inside)))
-                          ∙ alike i (omega only (room, inside))
+                          sym (alike (from + i) (omega only (rom, inside)))
+                          ∙ alike i (omega only (rom, inside))
                           ∙ sym (rw sized at (has i (rw (sized, counted) inside))) in
                         same in
                       let is_low = subst (IsOfLanes h size lanes) (from_start image) (

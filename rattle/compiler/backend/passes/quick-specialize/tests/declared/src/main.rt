@@ -8,7 +8,7 @@ mod large;
 mod threads;
 
 use limits::CompilationConfig;
-use pool::Pool;
+use pol::Pol;
 use specializer::{DEFAULT_FUEL, Policy};
 use specializer_programs::{Program, larger, with_scopes, with_thread_locals, written};
 use specializing::Built;
@@ -23,7 +23,7 @@ const NAMES: [&str; 6] = [
 ];
 
 fn main() {
-    let pool = Pool::new(2);
+    let pol = Pol::new(2);
     let mut programs = written();
     programs.append(&mut with_thread_locals());
     programs.append(&mut larger());
@@ -32,24 +32,24 @@ fn main() {
         .filter(|it| NAMES.contains(&it.name.as_str()))
     {
         for (name, fuel) in [("usual", DEFAULT_FUEL), ("low", 6)] {
-            report(&format!("{}-{}", program.name, name), program, fuel, &pool);
+            report(&format!("{}-{}", program.name, name), program, fuel, &pol);
         }
-        let shared = build(program, 0, true, &pool).map(|it| it.declared);
+        let shared = build(program, 0, true, &pol).map(|it| it.declared);
         println!("{}: declared with no fuel {:?}", program.name, shared);
     }
-    large::report_all(&pool);
-    threads::report_all(&pool);
+    large::report_all(&pol);
+    threads::report_all(&pol);
     for program in &with_scopes() {
-        let built = build(program, DEFAULT_FUEL, true, &pool);
+        let built = build(program, DEFAULT_FUEL, true, &pol);
         let is_saved = built.is_some_and(|it| save(&program.name, &it.bytes.to_vec()));
         println!("{}: saved {}", program.name, is_saved);
     }
 }
 
-fn report(file: &str, program: &Program, fuel: u32, pool: &Pool) {
+fn report(file: &str, program: &Program, fuel: u32, pol: &Pol) {
     let (Some(plain), Some(buying)) = (
-        build(program, fuel, false, pool),
-        build(program, fuel, true, pool),
+        build(program, fuel, false, pol),
+        build(program, fuel, true, pol),
     ) else {
         return println!("{}: not built", file);
     };
@@ -77,7 +77,7 @@ fn started(built: &Built) -> usize {
     names.filter(|it| it.starts_with(b"_declare_copy")).count()
 }
 
-fn build(program: &Program, fuel: u32, buys_exposed: bool, pool: &Pool) -> Option<Built> {
+fn build(program: &Program, fuel: u32, buys_exposed: bol, pol: &Pol) -> Option<Built> {
     let policy = Policy {
         buys_exposed,
         ..Policy::new(fuel)
@@ -90,7 +90,7 @@ fn build(program: &Program, fuel: u32, buys_exposed: bool, pool: &Pool) -> Optio
         policy,
         CompilationConfig::default(),
         codegen::runtime_config(),
-        pool,
+        pol,
     );
     if let Err(error) = &outcome {
         eprintln!("{}: {:?}", program.name, error);
@@ -98,7 +98,7 @@ fn build(program: &Program, fuel: u32, buys_exposed: bool, pool: &Pool) -> Optio
     outcome.ok()
 }
 
-fn save(file: &str, bytes: &[u8]) -> bool {
+fn save(file: &str, bytes: &[u8]) -> bol {
     let Some(folder) = std::env::args().nth(1) else {
         return false;
     };

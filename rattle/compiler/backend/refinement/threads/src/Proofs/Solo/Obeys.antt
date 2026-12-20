@@ -7,15 +7,15 @@ from RattleFunction.Processor use Processor
 from RattleFunction.Simulation use IsValid, State
 from RattleMemory.Memory use ThreadId
 from RattleThreads.Build use Build, IsRegion, Region, setting_of
-from RattleThreads.Proofs.Protocol use IsNewborn, Protocol, Sequel, Spare, no_spare
-from RattleThreads.Proofs.Solo.Code use seed_plan
-from RattleThreads.Proofs.Solo.Plans use
+from RattleThreads.Profs.Protocol use IsNewborn, Protocol, Sequel, Spare, no_spare
+from RattleThreads.Profs.Solo.Code use seed_plan
+from RattleThreads.Profs.Solo.Plans use
     Given, Never, Plan, Prospect, Seed, Tail, Within, known_in, newborn, sequel_of
-from RattleThreads.Proofs.Solo.Ranks use
+from RattleThreads.Profs.Solo.Ranks use
     Bound, IsLower, Rank, Ways, above, least_bound, ranks_are_well_founded
-from RattleThreads.Proofs.Solo.Sequels use Move, Widens, widen
+from RattleThreads.Profs.Solo.Sequels use Move, Widens, widen
 from RattleThreads.Stubs use Begins, Leaves, has_left, leaves_next
-from std.Bool use Bool, false, false≢true, true
+from std.Bol use Bol, false, false≢true, true
 from std.Logic use inl, inr
 from std.Path use refl, subst, ◌≡◌
 
@@ -25,15 +25,15 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
       (rank : Rank (Ways build)) → IsLower (Ways build) rank low → IsLower (Ways build) rank high
 
   abbrev pub BothIn :
-      ThreadId → (region : Region) (is_full : Bool) → Spare → State processor → Type 0
+      ThreadId → (region : Region) (is_full : Bol) → Spare → State processor → Type 0
   BothIn id region true = Tail given id region
   BothIn id region false = Never given id region
 
   pub record HasPlan (id : ThreadId) (region : Region) (code mir : Rank (Ways build))
       (spare : Spare) (now : State processor) : Type 0 where
-    is_full : Bool
-    mir_moved : Bool
-    code_moved : Bool
+    is_full : Bol
+    mir_moved : Bol
+    code_moved : Bol
     bound : Bound (Ways build)
     within : Within given id region (BothIn id region is_full) bound mir_moved code_moved spare now
     for_code : IsAtMost (mir_moved, bound) code
@@ -43,7 +43,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
   HasRanks id region spare now =
       (code mir : Rank (Ways build)) × HasPlan id region code mir spare now
 
-  mod _ (id : ThreadId) (region : Region) (is_full mir code : Bool) (spare : Spare)
+  mod _ (id : ThreadId) (region : Region) (is_full mir code : Bol) (spare : Spare)
       (now : State processor) where
     has_plan : (bound : Bound (Ways build))
         → Within given id region (BothIn id region is_full) bound mir code spare now
@@ -70,7 +70,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
       has_ranks id region true false false no_spare now (seed_plan given id region seed)
 
   after_both :
-      (id : ThreadId) (region : Region) (is_full : Bool) (spare : Spare) (now : State processor)
+      (id : ThreadId) (region : Region) (is_full : Bol) (spare : Spare) (now : State processor)
       → BothIn id region is_full spare now
       → HasRanks id region spare now
   after_both id region true spare now = has_ranks id region false true true spare now
@@ -90,7 +90,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
       Leaving = Leaves build;
     }
 
-    mod _ (is_full mir_moved code_moved : Bool) (spare : Spare) where
+    mod _ (is_full mir_moved code_moved : Bol) (spare : Spare) where
       abbrev HasMove : Bound (Ways build) → Type 0
       HasMove bound =
           Within given id region (BothIn id region is_full) bound mir_moved code_moved spare now
@@ -104,7 +104,7 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
           let Next : Prospect processor = λ a b kept next.
             (way : Ways build shape) × Within given id region (BothIn id region is_full) (parts way)
               a b kept next in
-          let part_is_less : (flag : Bool) (way : Ways build shape)
+          let part_is_less : (flag : Bol) (way : Ways build shape)
               → IsAtMost (flag, parts way) (flag, above shape parts) =
             λ _ way _. elim [
               | inl earlier ↦ inl earlier
@@ -133,11 +133,11 @@ mod _ {processor : Processor} {build : Build processor} (given : Given build) wh
           ]
 
     -- A new plan can't end at once, since nothing has moved in it.
-    move_of_seed : (is_full mir_moved code_moved : Bool) (spare : Spare)
+    move_of_seed : (is_full mir_moved code_moved : Bol) (spare : Spare)
         → HasMove is_full mir_moved code_moved spare least_bound
     move_of_seed _ mir_moved code_moved _ (by_mir, by_code, is_bare, seed) for_code for_mir =
         let plan = seed_plan given id region seed in
-        let is_less : (flag : Bool)
+        let is_less : (flag : Bol)
             → flag ≡ true
             → IsAtMost (false, plan.bound) (flag, least_bound) =
           λ _ is_set _. elim [

@@ -25,8 +25,8 @@ from RattleOwnership.Model use Model, nil, number, pair
 from RattleOwnership.Values use int_type
 from RattleOwnership.Word {𝓁} use fseen
 from RattleTriples.Obligations use Obligation
-from native.Bool use eqb, leb
-from std.Bool use Bool, cond, false
+from native.Bol use eqb, leb
+from std.Bol use Bol, cond, false
 from std.List use List, [], ◌∷◌
 from std.Logic use ◌⊎◌
 from std.Option use Option, none, some
@@ -85,16 +85,16 @@ fblank_from w i = fatom (has_cells w.word.holder λ j _. cond (leb i j) (some (w
 abbrev pub fentered : Count → Entry → Formula
 fentered w e = fsome ℕ λ i. fline w i (half whole) (entry_model e)
 
-abbrev pub fbound : Count → Hold → (is_awaited : Bool) → Formula
+abbrev pub fbound : Count → Hold → (is_awaited : Bol) → Formula
 fbound w h b =
     fpromised w.word.level (hold_debt w h) b
     ⋆ cond b ftrue (fwhen w.word.level (fatom (has_credit h.1)))
 
-abbrev pub fentry : Count → (is_awaited : Bool) → Option Entry → (i : ℕ) → Formula
+abbrev pub fentry : Count → (is_awaited : Bol) → Option Entry → (i : ℕ) → Formula
 fentry w _ none i = fsome Model (fline w i whole)
 fentry w b (some e) i = fline w i (half whole) (entry_model e) ⋆ fbound w e.0 b
 
-abbrev pub froll : Count → (is_awaited : Bool) → Roll → (i : ℕ) → Formula
+abbrev pub froll : Count → (is_awaited : Bol) → Roll → (i : ℕ) → Formula
 froll w _ [] i = fblank_from w i
 froll w b (x ∷ rest) i = fentry w b x i ⋆ froll w b rest (suc i)
 
@@ -108,7 +108,7 @@ fforsaken w =
 
 -- What it last saw. It watches nobody if only leaked guards were left.
 pub record Demand : Type 0 where
-  pub is_waiting : Bool
+  pub is_waiting : Bol
   pub ticket : ℕ
   pub count : ℕ
   pub watched : Option Hold
@@ -126,7 +126,7 @@ demand_model (some d) =
 abbrev pub fdemander : Count → Option Demand → Formula
 fdemander w d = fvariable w.word.claimer (half whole) (demand_model d)
 
-abbrev pub are_awaited : Option Demand → Bool
+abbrev pub are_awaited : Option Demand → Bol
 are_awaited none = false
 are_awaited (some d) = d.is_waiting
 

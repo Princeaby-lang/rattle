@@ -7,7 +7,7 @@ from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
 from RattleDenotation.Context use Context, concrete
 from RattleLanguage.Layout use layout_of
 from RattleLanguage.Options use all, bind, is_some, only_if, repeat, traverse
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
 from RattleLanguage.Syntax use Local, Ty, TypeDefinition, TypeId, u32
 from RattleLanguage.Types use
     Concrete, Declarations, Environment, GenericArgs, array_of, concrete_type, from_args,
@@ -16,21 +16,21 @@ from RattleMirOptimizer.Promote use IsLaidOut, Promotion, Storage
 from RattleMirOptimizer.Promote.Parts use
     Fits, HasNoPlace, HasType, InStructs, NewLocals, Part, TagFits, Uses, can_split, field_type,
     field_types, is_enum, no_part, split, stays, variant_count, whole
-from RattleMirOptimizer.Proofs.Promote.Fields use
+from RattleMirOptimizer.Profs.Promote.Fields use
     IsLaid, Named, field_facts, is_named, some_found, split_is_named
-from RattleMirOptimizer.Proofs.Promote.Layouts use Pairwise, next_pair, no_pairs, opened, traversed
+from RattleMirOptimizer.Profs.Promote.Layouts use Pairwise, next_pair, no_pairs, opened, traversed
 from RattlePlans.Code use below, or_no_part, tag_of, tree, whole_type
 from RattlePlans.Plan use
     IsDefinedAs, IsEnum, IsReady, PartId, Plan, Under, by_parent, field, itself, local_type, pieces
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?, get_elem?-eq-get_or, get_or, length
-from std.Bool use Bool, cond, false, false≢true, true
+from std.Bol use Bol, cond, false, false≢true, true
 from std.List use List, []
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some, some-injective
 from std.Path use ap, refl, subst, subst⁻¹, sym, ◌∙◌, ◌≡◌
 
-pub by_flag : {P : Type 0} (flag : Bool) → (flag ≡ false → P) → (flag ≡ true → P) → P
+pub by_flag : {P : Type 0} (flag : Bol) → (flag ≡ false → P) → (flag ≡ true → P) → P
 by_flag false if_false _ = if_false refl
 by_flag true _ if_true = if_true refl
 
@@ -57,7 +57,7 @@ mod _ (plan : Plan) where
   pub are_variants : (id : PartId) → 0 < pieces plan id → pieces plan id ≡ plan.variants id
   are_variants id = go (plan.is_viewed id)
     where
-      go : (b : Bool)
+      go : (b : Bol)
           → 0 < cond b 0 (plan.variants id)
           → cond b 0 (plan.variants id) ≡ plan.variants id
       go true never = absurd (omega only never)
@@ -333,7 +333,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) where
       some_variants : 0 < plan.variants id
       some_variants = omega only (split_up, are_variants plan id split_up)
 
-      go : (b : Bool)
+      go : (b : Bol)
           → ltb 1 (plan.variants id) ≡ b
           → TagFits frame (only_if b (plan.locals + id)) (type id)
       go false e =
@@ -436,7 +436,7 @@ mod _ {plan : Plan} {frame : NewLocals} (ready : IsReady plan frame) where
   in_structs zero id _ = subst⁻¹ InStructs (no_tree plan id) tt
   in_structs (suc depth) id exists =
       let later = in_structs depth in
-      let go : (b : Bool)
+      let go : (b : Bol)
           → ltb 1 (plan.variants id) ≡ b
           → InStructs (split (only_if b (plan.locals + id)) (below plan depth id)) =
         elim [
@@ -461,7 +461,7 @@ abbrev pub promotion : Plan → NewLocals → (old_types : List Ty) → Promotio
 promotion plan frame old_types = record {
   frame = frame;
   old_types = old_types;
-  storage = λ pointer. bind (plan.root pointer) λ id. some (storage_of plan frame.context id);
+  storage = λ pointer. bind (plan.rot pointer) λ id. some (storage_of plan frame.context id);
 }
 
 pub is_laid_out : {plan : Plan} {frame : NewLocals} (old_types : List Ty)
@@ -473,42 +473,42 @@ is_laid_out {plan} {frame} old_types ready count same = record {
   keeps_types = same;
   scratch_is_new = omega only (count, ready.scratch);
   fits = λ pointer own found.
-      let (id, is_root, e) = root_of pointer own found in
+      let (id, is_rot, e) = rot_of pointer own found in
       subst (λ (it : Storage). Fits frame it.part it.type) e
-        (tree_fits ready plan.size id (ready.roots pointer id is_root).0 (omega only count));
+        (tree_fits ready plan.size id (ready.rots pointer id is_rot).0 (omega only count));
   in_structs = λ pointer own found.
-      let (id, is_root, e) = root_of pointer own found in
+      let (id, is_rot, e) = rot_of pointer own found in
       subst (λ (it : Storage). InStructs it.part) e
-        (in_structs ready plan.size id (ready.roots pointer id is_root).0);
+        (in_structs ready plan.size id (ready.rots pointer id is_rot).0);
   parts_are_new = λ pointer x own found uses.
       let (_, _, (_, e, exists, _)) = used pointer x own found uses in
       (omega only (e, count), omega only (e, exists, ready.scratch));
   apart = λ p q x a b has_a has_b in_a in_b.
-      let (i, root_p, (m, is_m, _, under_i)) = used p x a has_a in_a in
-      let (j, root_q, (n, is_n, _, under_j)) = used q x b has_b in_b in
+      let (i, rot_p, (m, is_m, _, under_i)) = used p x a has_a in_a in
+      let (j, rot_q, (n, is_n, _, under_j)) = used q x b has_b in_b in
       let e : n ≡ m = omega only (is_m, is_n) in
-      let first = ready.roots p i root_p in
-      let second = ready.roots q j root_q in
+      let first = ready.rots p i rot_p in
+      let second = ready.rots q j rot_q in
       let equal : i ≡ j =
         grind_qf only
           (first.1, second.1, both_above plan j under_i (subst (Under plan j) e under_j)) in
       sym first.2 ∙ ap plan.index equal ∙ second.2;
 }
   where
-    root_of : (pointer : Local) (own : Storage)
+    rot_of : (pointer : Local) (own : Storage)
         → (promotion plan frame old_types).storage pointer ≡ some own
-        → (id : PartId) × (plan.root pointer ≡ some id) × (storage_of plan frame.context id ≡ own)
-    root_of pointer own found =
+        → (id : PartId) × (plan.rot pointer ≡ some id) × (storage_of plan frame.context id ≡ own)
+    rot_of pointer own found =
         let it =
-          bind_found (plan.root pointer) (λ id. some (storage_of plan frame.context id)) found in
+          bind_found (plan.rot pointer) (λ id. some (storage_of plan frame.context id)) found in
         (it.0, it.1, some-injective _ own it.2)
 
     used : (pointer x : Local) (own : Storage)
         → (promotion plan frame old_types).storage pointer ≡ some own
         → Uses own.part x
-        → (id : PartId) × (plan.root pointer ≡ some id) × Holder ready id x
+        → (id : PartId) × (plan.rot pointer ≡ some id) × Holder ready id x
     used pointer x own found uses =
-        let (id, is_root, e) = root_of pointer own found in
-        (id, is_root,
-          holder ready plan.size x id (ready.roots pointer id is_root).0
+        let (id, is_rot, e) = rot_of pointer own found in
+        (id, is_rot,
+          holder ready plan.size x id (ready.rots pointer id is_rot).0
             (subst⁻¹ (λ (it : Storage). Uses it.part x) e uses))

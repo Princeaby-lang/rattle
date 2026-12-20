@@ -26,16 +26,16 @@ pub(crate) fn spec_of<'a>(item: Option<syntax::Item<'a>>) -> Option<syntax::Term
     None
 }
 
-pub(crate) fn is_triple(factor: &Factor) -> bool {
+pub(crate) fn is_triple(factor: &Factor) -> bol {
     is_plain_triple(factor) || binds_account(factor) || is_of_guard(factor)
 }
 
-fn is_plain_triple(factor: &Factor) -> bool {
+fn is_plain_triple(factor: &Factor) -> bol {
     ["partial", "total", "total_if"].contains(&factor.head.as_str())
 }
 
 /// An impl's method may repeat its trait's contract as one triple, to say when it ends and what it does.
-pub(crate) fn limits_method(function: FunctionRef<'_>, text: syntax::Term<'_>) -> bool
+pub(crate) fn limits_method(function: FunctionRef<'_>, text: syntax::Term<'_>) -> bol
     panics_only_if { AnttMayPanic }
 {
     let product = Product::new(text.as_str());
@@ -43,11 +43,11 @@ pub(crate) fn limits_method(function: FunctionRef<'_>, text: syntax::Term<'_>) -
         && matches!(product.factors.as_slice(), [only] if is_plain_triple(only))
 }
 
-pub(super) fn binds_account(factor: &Factor) -> bool {
+pub(super) fn binds_account(factor: &Factor) -> bol {
     factor.head.as_str() == "partial_triple" || factor.head.as_str() == "total_triple"
 }
 
-fn is_of_guard(factor: &Factor) -> bool {
+fn is_of_guard(factor: &Factor) -> bol {
     factor.head.as_str() == "acquiring" || factor.head.as_str() == "releasing"
 }
 
@@ -80,7 +80,7 @@ pub(crate) fn only_triple(product: &Product) -> Option<&Factor> {
     }
 }
 
-pub(crate) fn is_one_triple(text: syntax::Term<'_>) -> bool
+pub(crate) fn is_one_triple(text: syntax::Term<'_>) -> bol
     panics_only_if { AnttMayPanic }
 {
     let product = Product::new(text.as_str());
@@ -178,7 +178,7 @@ pub(crate) fn check_is_alone(
     written: &Written<'_>,
     signature: &Signature,
     summary: &Summary,
-    has_place: bool,
+    has_place: bol,
 ) -> Result<(), Error> {
     let is_proved = signature.has_body() || written.item.get().is_linked();
     let is_marked = is_proved && summary.never_panics && !summary.is_releasing_drop();

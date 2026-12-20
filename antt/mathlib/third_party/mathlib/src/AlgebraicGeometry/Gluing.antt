@@ -148,7 +148,7 @@ from mathlib.Instances.Parts.Commutative use
     basics, categories, lattices, limits, ring_categories, type_categories
 from mathlib.Logic.Small.Defs use Shrink, Small, equiv_shrink
 from mathlib.Prelude.Base use
-    Coded, El, any_proof, ap, ap_left, ap₂, code_of, codes, dec, enc, fun_ext, fun_ext⁻, in_all,
+    Coded, El, any_prof, ap, ap_left, ap₂, code_of, codes, dec, enc, fun_ext, fun_ext⁻, in_all,
     in_all₃, in_and, in_eq, in_ex, law, obtain, obtain₂, out_eq, out_ex, recode, refl, subst,
     subst⁻¹, sym, unbox, witness₂, ×_reads, Π_congr, Ω, ⇑, ⇓, ∀₃ᵖ, ∃, ∃_reads, ∃₂, ∃₄, ≡_reads, ↥₁◌,
     ◌↔◌, ◌∈ᵖ◌, ◌∈◌, ◌∙◌, ◌∩◌, ◌≐◌, ◌≡◌, ◌≤◌, ◌⬝◌, ⟦◌⟧, ⟨◌⟩
@@ -336,7 +336,7 @@ mod TopCat where
   pub mod Presheaf where
     pub from mathlib.Topology.Sheaves.Stalks.TopCat.Presheaf use stalk_congr
 
-mod Root where
+mod Rot where
   pub from mathlib.CategoryTheory.GlueData use GlueData
 
   pub mod GlueData where
@@ -367,14 +367,14 @@ pub mod Scheme where
   -- We can then glue the schemes `U i` together by identifying `V i j` with `V j i`, such
   -- that the `U i`'s are open subschemes of the glued space.
   pub record GlueData {ℓ} : Type (ℓ + 1) where
-    pub to_glue_data : Root.GlueData ⌜ Scheme {ℓ} ⌝
+    pub to_glue_data : Rot.GlueData ⌜ Scheme {ℓ} ⌝
     pub open to_glue_data use *
     pub f_open : (i j : to_glue_data.J.carrier)
         → El (IsOpenImmersion (to_glue_data.V (i, j)) (to_glue_data.U i) (to_glue_data.f i j))
 
   pub mod GlueData where
     instance pub coded {ℓ} : Coded (GlueData {ℓ})
-    coded = hlevel (codes, Scheme.coded, Root.GlueData.coded)
+    coded = hlevel (codes, Scheme.coded, Rot.GlueData.coded)
 
   from GlueData use coded as GlueData-coded
 
@@ -388,8 +388,8 @@ pub mod Scheme where
         (D : GlueData {ℓ}) → LocallyRingedSpace.GlueData {ℓ}
     to_locally_ringed_space_glue_data D =
         let instance cD = D.J.coded in
-        let x : Root.GlueData ⌜ LocallyRingedSpace ⌝ =
-          Root.GlueData.map_glue_data D.to_glue_data forget_to_locally_ringed_space
+        let x : Rot.GlueData ⌜ LocallyRingedSpace ⌝ =
+          Rot.GlueData.map_glue_data D.to_glue_data forget_to_locally_ringed_space
             ⦃plDF = λ i j k.
               let instance ik = GlueData-f_open D i k in
               IsOpenImmersion.preserves_limit_cospan_swap_forget_to_locally_ringed_space (D.f i k)
@@ -423,7 +423,7 @@ pub mod Scheme where
 
       pub is_open_immersion_ι_glue_data :
           LocallyRingedSpace.IsOpenImmersion
-            (Root.GlueData.ι (to_locally_ringed_space_glue_data D).to_glue_data i)
+            (Rot.GlueData.ι (to_locally_ringed_space_glue_data D).to_glue_data i)
       is_open_immersion_ι_glue_data =
           LocallyRingedSpace.GlueData.ι_is_open_immersion (to_locally_ringed_space_glue_data D) i
 
@@ -432,11 +432,11 @@ pub mod Scheme where
     abbrev pub glued_scheme {ℓ} : (D : GlueData {ℓ}) → Scheme {ℓ}
     glued_scheme D =
         let G = to_locally_ringed_space_glue_data D in
-        LocallyRingedSpace.IsOpenImmersion.scheme (Root.GlueData.glued G.to_glue_data) λ x.
+        LocallyRingedSpace.IsOpenImmersion.scheme (Rot.GlueData.glued G.to_glue_data) λ x.
           obtain₂ (LocallyRingedSpace.GlueData.ι-JointlySurjective G x) λ i y e.
             obtain₂ (Cover.exists_eq (affine_cover (D.U i)) y) λ j z hz.
               let f = Hom.to_lrs_hom (⇓ ((affine_cover (D.U i)).f j)) in
-              let g = Root.GlueData.ι G.to_glue_data i in
+              let g = Rot.GlueData.ι G.to_glue_data i in
               in_ex _ (
                 in_ex (f ≫ g) (
                   in_and
@@ -453,11 +453,11 @@ pub mod Scheme where
 
     abbrev pub creates_colimit_locally_ringed {ℓ} : (D : GlueData {ℓ})
         → CreatesColimit
-            (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+            (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
             forget_to_locally_ringed_space
     creates_colimit_locally_ringed D = creates_colimit_of_fully_faithful_of_iso (glued_scheme D) (
         HasColimit.iso_of_nat_iso (Iso.symm (
-          Root.GlueData.diagram_iso D.to_glue_data forget_to_locally_ringed_space
+          Rot.GlueData.diagram_iso D.to_glue_data forget_to_locally_ringed_space
             ⦃plDF = λ i j k.
               let instance ik = GlueData-f_open D i k in
               IsOpenImmersion.preserves_limit_cospan_swap_forget_to_locally_ringed_space (D.f i k)
@@ -465,7 +465,7 @@ pub mod Scheme where
 
     pub preserves_colimit_top_cat {ℓ} : (D : GlueData {ℓ})
         → PreservesColimit
-            (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+            (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
             forget_to_top
     preserves_colimit_top_cat D =
         let instance cD = D.J.coded in
@@ -476,34 +476,34 @@ pub mod Scheme where
             (SheafedSpace.forget ⌜ CommRingCat ⌝)⦄
 
     pub preserves_colimit_walking_multispan {ℓ} : (D : GlueData {ℓ})
-        → PreservesColimit (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data)) forget
+        → PreservesColimit (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data)) forget
     preserves_colimit_walking_multispan D =
         comp_preserves_colimit forget_to_top TopCat.forget ⦃pcKF = preserves_colimit_top_cat D⦄
 
     pub has_multicoequalizer_diagram {ℓ} :
-        (D : GlueData {ℓ}) → HasMulticoequalizer (Root.GlueData.diagram D.to_glue_data)
+        (D : GlueData {ℓ}) → HasMulticoequalizer (Rot.GlueData.diagram D.to_glue_data)
     has_multicoequalizer_diagram D = record {
       out = enc (
-          HasColimit.of_created (MultispanIndex.multispan (Root.GlueData.diagram D.to_glue_data))
+          HasColimit.of_created (MultispanIndex.multispan (Rot.GlueData.diagram D.to_glue_data))
             forget_to_locally_ringed_space ⦃ccKF = creates_colimit_locally_ringed D⦄);
     }
 
     -- The glued scheme of a glued space.
     abbrev pub glued {ℓ} : (D : GlueData {ℓ}) → Scheme {ℓ}
-    glued D = Root.GlueData.glued D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄
+    glued D = Rot.GlueData.glued D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄
 
     -- The immersion from `D.U i` into the glued space.
     abbrev pub ι {ℓ} : (D : GlueData {ℓ}) (i : D.J.carrier) → D.U i ⟶ glued D
-    ι D i = Root.GlueData.ι D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄ i
+    ι D i = Rot.GlueData.ι D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄ i
 
     -- The gluing as sheafed spaces is isomorphic to the gluing as presheafed spaces.
     abbrev pub iso_locally_ringed_space {ℓ} : (D : GlueData {ℓ})
         → (glued D).to_locally_ringed_space
-          ≅ Root.GlueData.glued (to_locally_ringed_space_glue_data D).to_glue_data
+          ≅ Rot.GlueData.glued (to_locally_ringed_space_glue_data D).to_glue_data
     iso_locally_ringed_space D =
         let instance iD = has_multicoequalizer_diagram D in
         let instance iD' = creates_colimit_locally_ringed D in
-        Root.GlueData.glued_iso D.to_glue_data forget_to_locally_ringed_space
+        Rot.GlueData.glued_iso D.to_glue_data forget_to_locally_ringed_space
           ⦃plDF = λ i j k.
             let instance ik = GlueData-f_open D i k in
             IsOpenImmersion.preserves_limit_cospan_swap_forget_to_locally_ringed_space (D.f i k)
@@ -511,11 +511,11 @@ pub mod Scheme where
 
     pub ι-iso_locally_ringed_space-inv {ℓ} : (D : GlueData {ℓ}) (i : D.J.carrier)
         → let instance iD = has_multicoequalizer_diagram D in
-          Root.GlueData.ι (to_locally_ringed_space_glue_data D).to_glue_data i
+          Rot.GlueData.ι (to_locally_ringed_space_glue_data D).to_glue_data i
             ≫ (iso_locally_ringed_space D).inv
-          ≡ Hom.to_lrs_hom (⇓ (Root.GlueData.ι D.to_glue_data i))
+          ≡ Hom.to_lrs_hom (⇓ (Rot.GlueData.ι D.to_glue_data i))
     ι-iso_locally_ringed_space-inv D i =
-        Root.GlueData.ι-glued_iso-inv D.to_glue_data forget_to_locally_ringed_space
+        Rot.GlueData.ι-glued_iso-inv D.to_glue_data forget_to_locally_ringed_space
           ⦃mulD = has_multicoequalizer_diagram D⦄ ⦃pcDF = _⦄
           ⦃plDF = λ a b c.
             IsOpenImmersion.preserves_limit_cospan_swap_forget_to_locally_ringed_space
@@ -527,8 +527,8 @@ pub mod Scheme where
           El (
             IsOpenImmersion
               (D.U i)
-              (Root.GlueData.glued D.to_glue_data)
-              (Root.GlueData.ι D.to_glue_data i))
+              (Rot.GlueData.glued D.to_glue_data)
+              (Rot.GlueData.ι D.to_glue_data i))
     ι_is_open_immersion D i =
         rw (← ι-iso_locally_ringed_space-inv D i)
           (LocallyRingedSpace.IsOpenImmersion.comp _ ⦃H = is_open_immersion_ι_glue_data D i⦄ _
@@ -536,11 +536,11 @@ pub mod Scheme where
               ⦃isog = Iso.is_iso_inv (iso_locally_ringed_space D)⦄⦄).out
 
     pub ι-JointlySurjective {ℓ} :
-        (D : GlueData {ℓ}) (x : ↥ˢ (Root.GlueData.glued D.to_glue_data ⦃mulD = _⦄))
+        (D : GlueData {ℓ}) (x : ↥ˢ (Rot.GlueData.glued D.to_glue_data ⦃mulD = _⦄))
         → ∃₂ λ (i : D.J.carrier) (y : ↥ˢ (D.U i)). ⟦ base (⇓ (ι D i)) ⟧ y ≡ x
     ι-JointlySurjective D x =
         unfold DFunLike.coe in
-        Root.GlueData.ι-JointlySurjective D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄
+        Rot.GlueData.ι-JointlySurjective D.to_glue_data ⦃mulD = has_multicoequalizer_diagram D⦄
           forget ⦃pcDF = preserves_colimit_walking_multispan D⦄
           ⦃plDF = λ i j k.
             IsOpenImmersion.preserves_limit_scheme_walking (D.f i k) (D.f i j) ⦃H = D.f_open i k⦄⦄
@@ -548,7 +548,7 @@ pub mod Scheme where
 
     pub glue_condition {ℓ} :
         (D : GlueData {ℓ}) (i j : D.J.carrier) → D.t i j ≫ D.f j i ≫ ι D j ≡ D.f i j ≫ ι D i
-    glue_condition D i j = simp Root.GlueData.glue_condition
+    glue_condition D i j = simp Rot.GlueData.glue_condition
 
     mod _ {ℓ} (D : GlueData {ℓ}) (i j : D.J.carrier) where
       pub glue_condition_assoc :
@@ -579,9 +579,9 @@ pub mod Scheme where
         let instance iD' = creates_colimit_locally_ringed D in
         let instance ij = ι_is_open_immersion D j in
         let instance ij' =
-          IsOpenImmersion.forget_creates_pullback_of_right (Root.GlueData.ι D.to_glue_data j)
-            (Root.GlueData.ι D.to_glue_data i) in
-        Root.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data forget_to_locally_ringed_space
+          IsOpenImmersion.forget_creates_pullback_of_right (Rot.GlueData.ι D.to_glue_data j)
+            (Rot.GlueData.ι D.to_glue_data i) in
+        Rot.GlueData.v_pullback_cone_is_limit_of_map D.to_glue_data forget_to_locally_ringed_space
           ⦃plDF = λ i j k.
             let instance ik = GlueData-f_open D i k in
             IsOpenImmersion.preserves_limit_cospan_swap_forget_to_locally_ringed_space (D.f i k)
@@ -594,7 +594,7 @@ pub mod Scheme where
     -- underlying spaces
     unfoldable pub iso_carrier {ℓ} : (D : GlueData {ℓ})
         → top (glued D)
-          ≅ Root.GlueData.glued
+          ≅ Rot.GlueData.glued
               (PresheafedSpace.GlueData.to_top_glue_data (
                 SheafedSpace.GlueData.to_presheafed_space_glue_data (
                 LocallyRingedSpace.GlueData.to_sheafed_space_glue_data
@@ -603,13 +603,13 @@ pub mod Scheme where
         let L = to_locally_ringed_space_glue_data D in
         let sheafed = LocallyRingedSpace.GlueData.to_sheafed_space_glue_data L in
         let presheafed = SheafedSpace.GlueData.to_presheafed_space_glue_data sheafed in
-        let m = MultispanIndex.multispan (Root.GlueData.diagram presheafed.to_glue_data) in
+        let m = MultispanIndex.multispan (Rot.GlueData.diagram presheafed.to_glue_data) in
         Functor.map_iso (PresheafedSpace.forget ⌜ CommRingCat ⌝) (
           Functor.map_iso (SheafedSpace.forget_to_presheafed_space ⌜ CommRingCat ⌝) (
             Functor.map_iso LocallyRingedSpace.forget_to_sheafed_space (iso_locally_ringed_space D)
             ≪≫ LocallyRingedSpace.GlueData.iso_sheafed_space L)
           ≪≫ SheafedSpace.GlueData.iso_presheafed_space sheafed)
-        ≪≫ Root.GlueData.glued_iso presheafed.to_glue_data (PresheafedSpace.forget ⌜ CommRingCat ⌝)
+        ≪≫ Rot.GlueData.glued_iso presheafed.to_glue_data (PresheafedSpace.forget ⌜ CommRingCat ⌝)
             ⦃mulD = recode (has_colimit_of_has_colimits_of_shape m)⦄
             ⦃pcDF = PresheafedSpace.preserves_colimits_of_shape_top_cat_forget.preserves_colimit m⦄
             ⦃plDF = λ i j k.
@@ -617,7 +617,7 @@ pub mod Scheme where
                 ⦃hf = is_open_immersion_comm_ring D i k⦄ (presheafed.f i j)⦄
 
     pub ι-iso_carrier-inv {ℓ} : (D : GlueData {ℓ}) (i : D.J.carrier)
-        → Root.GlueData.ι
+        → Rot.GlueData.ι
               (PresheafedSpace.GlueData.to_top_glue_data (
                 SheafedSpace.GlueData.to_presheafed_space_glue_data (
                 LocallyRingedSpace.GlueData.to_sheafed_space_glue_data
@@ -630,7 +630,7 @@ pub mod Scheme where
         let l = to_locally_ringed_space_glue_data D in
         let s = LocallyRingedSpace.GlueData.to_sheafed_space_glue_data l in
         let p = SheafedSpace.GlueData.to_presheafed_space_glue_data s in
-        Root.GlueData.ι-glued_iso-inv_assoc p.to_glue_data
+        Rot.GlueData.ι-glued_iso-inv_assoc p.to_glue_data
           (PresheafedSpace.forget {ℓ + 1, ℓ, ℓ} ⌜ CommRingCat {ℓ} ⌝)
           ⦃plDF = λ a b c.
             PresheafedSpace.IsOpenImmersion.forget_preserves_limits_of_right (p.f a c)
@@ -648,7 +648,7 @@ pub mod Scheme where
                     ∙ eq-whisker (LocallyRingedSpace.GlueData.ι-iso_sheafed_space-inv l i) _
                     ∙ eq-whisker
                         (sym (LocallyRingedSpace.forget_to_sheafed_space-map
-                            (Root.GlueData.ι l.to_glue_data i)))
+                            (Rot.GlueData.ι l.to_glue_data i)))
                         _
                     ∙ sym (Functor.map-comp LocallyRingedSpace.forget_to_sheafed_space _ _)
                     ∙ ap (λ f. LocallyRingedSpace.forget_to_sheafed_space $₁ f)
@@ -683,15 +683,15 @@ pub mod Scheme where
 
     pub ι-eq_iff {ℓ} : (D : GlueData {ℓ}) (i j : D.J.carrier) (x : ↥ˢ (D.U i)) (y : ↥ˢ (D.U j))
         → let instance iD = has_multicoequalizer_diagram D in
-          ⟦ base (⇓ (Root.GlueData.ι D.to_glue_data i)) ⟧ x
-            ≡ ⟦ base (⇓ (Root.GlueData.ι D.to_glue_data j)) ⟧ y
+          ⟦ base (⇓ (Rot.GlueData.ι D.to_glue_data i)) ⟧ x
+            ≡ ⟦ base (⇓ (Rot.GlueData.ι D.to_glue_data j)) ⟧ y
           ↔ Rel D (Sigma.mk i x) (Sigma.mk j y)
     unfolding CategoryStruct-comp DFunLike.coe LocallyRingedSpace.comp PresheafedSpace.comp Relᵖ
         TopCat.GlueData.Relᵖ
     ι-eq_iff D i j x y =
         let e : (k : D.J.carrier) (z : ↥ˢ D.U k)
             → ⟦ (iso_carrier D).inv ⟧ (
-                ⟦ Root.GlueData.ι
+                ⟦ Rot.GlueData.ι
                     (PresheafedSpace.GlueData.to_top_glue_data (
                       SheafedSpace.GlueData.to_presheafed_space_glue_data (
                       LocallyRingedSpace.GlueData.to_sheafed_space_glue_data
@@ -1299,9 +1299,9 @@ pub mod Scheme where
       pub from_glued-condition :
           let instance c𝒰 = (glued_cover).J.coded in
           (a : (MultispanShape.prod (glued_cover).J.carrier).L.carrier)
-          → (Root.GlueData.diagram (glued_cover).to_glue_data).fst a
+          → (Rot.GlueData.diagram (glued_cover).to_glue_data).fst a
               ≫ 𝒰.f ((MultispanShape.prod (glued_cover).J.carrier).fst a)
-            ≐ (Root.GlueData.diagram (glued_cover).to_glue_data).snd a
+            ≐ (Rot.GlueData.diagram (glued_cover).to_glue_data).snd a
               ≫ 𝒰.f ((MultispanShape.prod (glued_cover).J.carrier).snd a)
       from_glued-condition =
           let instance c𝒰 = (glued_cover).J.coded in
@@ -1317,7 +1317,7 @@ pub mod Scheme where
       -- isomorphism.
       unfoldable pub from_glued : GlueData.glued glued_cover ⟶ X
       from_glued =
-          Multicoequalizer.desc (Root.GlueData.diagram (glued_cover).to_glue_data)
+          Multicoequalizer.desc (Rot.GlueData.diagram (glued_cover).to_glue_data)
             ⦃mulI = GlueData.has_multicoequalizer_diagram glued_cover⦄ X (λ x. 𝒰.f x)
             let instance c𝒰 = (glued_cover).J.coded in
               λ (x, y).
@@ -1332,7 +1332,7 @@ pub mod Scheme where
         → GlueData.ι (glued_cover 𝒰) x ≫ from_glued 𝒰 ≡ 𝒰.f x
     unfolding from_glued
     ι-from_glued {X} 𝒰 x =
-        Multicoequalizer.π-desc (Root.GlueData.diagram (glued_cover 𝒰).to_glue_data)
+        Multicoequalizer.π-desc (Rot.GlueData.diagram (glued_cover 𝒰).to_glue_data)
           ⦃mulI = GlueData.has_multicoequalizer_diagram (glued_cover 𝒰)⦄ X
           (λ x. 𝒰.to_pre_zero_hypercover.f x) (λ a. from_glued-condition 𝒰 a) x
 
@@ -1494,9 +1494,9 @@ pub mod Scheme where
         glue_morphisms-condition :
             let instance c𝒰 = (glued_cover (ulift 𝒰)).J.coded in
             (a : (MultispanShape.prod (glued_cover (ulift 𝒰)).J.carrier).L.carrier)
-            → (Root.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data).fst a
+            → (Rot.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data).fst a
                 ≫ f (idx 𝒰 ((MultispanShape.prod (glued_cover (ulift 𝒰)).J.carrier).fst a))
-              ≐ (Root.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data).snd a
+              ≐ (Rot.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data).snd a
                 ≫ f (idx 𝒰 ((MultispanShape.prod (glued_cover (ulift 𝒰)).J.carrier).snd a))
         glue_morphisms-condition = λ (i, j).
             let instance ij = is_open_immersion_f (ulift 𝒰) j in
@@ -1513,7 +1513,7 @@ pub mod Scheme where
         unfoldable pub glue_morphisms : X ⟶ Y
         glue_morphisms =
             CategoryTheory.inv (from_glued (ulift 𝒰))
-            ≫ Multicoequalizer.desc (Root.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data)
+            ≫ Multicoequalizer.desc (Rot.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data)
                 ⦃mulI = GlueData.has_multicoequalizer_diagram (glued_cover (ulift 𝒰))⦄ Y
                 (λ i. f (idx 𝒰 i))
                 λ (i, j).
@@ -1554,7 +1554,7 @@ pub mod Scheme where
                 ∙ Category.assoc _ _ _
                 ∙ ap (GlueData.ι (glued_cover (ulift 𝒰)) i ≫◌) (IsIso.hom-inv-id_assoc _ _)
                 ∙ Multicoequalizer.π-desc
-                    (Root.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data)
+                    (Rot.GlueData.diagram (glued_cover (ulift 𝒰)).to_glue_data)
                     ⦃mulI = GlueData.has_multicoequalizer_diagram (glued_cover (ulift 𝒰))⦄ Y
                     (λ j. f (idx 𝒰 j)) (λ a. glue_morphisms-condition 𝒰 f hf a) i)
             ∙ sym (out_eq (hf x (idx 𝒰 i)))
@@ -1580,9 +1580,9 @@ pub mod Scheme where
       (H : (x : ↥ˢ X) → ∃ λ (U : Opens X). x ∈ U × Opens.ι U ≫ f ≡ Opens.ι U ≫ g)
       → f ≡ g
   hom_ext_of_forall {X} f g H =
-      let U : ↥ˢ X → Opens X = λ x. Classical.choose (enc (H x)) in
+      let U : ↥ˢ X → Opens X = λ x. Classical.chose (enc (H x)) in
       let s : (x : ↥ˢ X) → x ∈ U x × Opens.ι (U x) ≫ f ≡ Opens.ι (U x) ≫ g =
-        λ x. dec (Classical.choose_spec (enc (H x))) in
+        λ x. dec (Classical.chose_spec (enc (H x))) in
       let E : PreZeroHypercover ⌜ Scheme ⌝ X = record {
         I₀ = ⟨ ↥ˢ X ⟩;
         X = λ i. Opens.to_scheme {X = X} (U i);
@@ -1775,7 +1775,7 @@ pub mod Scheme where
           let m : ⟦ base (⇓ ιj) ⟧ p₁ ∈ IsLocallyDirected-V F i j = (SetLike.mem-coe).0 (
             subst (λ (s : Set (↥ˢ F.obj i)). ⟦ base (⇓ ιj) ⟧ p₁ ∈ s)
               (Opens.range-ι (IsLocallyDirected-V F i j)) (Set.mem-range_self p₁)) in
-          obtain (Root.Opens.mem-i_sup.0 m) λ k₁ hk.
+          obtain (Rot.Opens.mem-i_sup.0 m) λ k₁ hk.
             obtain (Hom.mem-opens_range.0 hk)
               λ y₁ hy. ∣ (k₁, ∣ (y₁, hy ∙ sym (Hom.comp_apply (pullback-fst ιj ιk) ιj x)) ∣₁) ∣₁ in
         let mem₂ : ∃ λ (k₂ : Sigma λ (m : J). (m ⟶⟨ 𝒥 ⟩ i) × (m ⟶⟨ 𝒥 ⟩ k)).
@@ -1785,7 +1785,7 @@ pub mod Scheme where
           let m : ⟦ base (⇓ ιk) ⟧ p₂ ∈ IsLocallyDirected-V F i k = (SetLike.mem-coe).0 (
             subst (λ (s : Set (↥ˢ F.obj i)). ⟦ base (⇓ ιk) ⟧ p₂ ∈ s)
               (Opens.range-ι (IsLocallyDirected-V F i k)) (Set.mem-range_self p₂)) in
-          obtain (Root.Opens.mem-i_sup.0 m) λ k₂ hk.
+          obtain (Rot.Opens.mem-i_sup.0 m) λ k₂ hk.
             obtain (Hom.mem-opens_range.0 hk)
               λ y₂ hy. ∣ (k₂, ∣ (y₂, hy ∙ sym (Hom.comp_apply (pullback-snd ιj ιk) ιk x)) ∣₁) ∣₁ in
         obtain mem₁ λ k₁ h₁. obtain h₁ λ y₁ hy₁. obtain mem₂ λ k₂ h₂. obtain h₂ λ y₂ hy₂.
@@ -2188,7 +2188,7 @@ pub mod Scheme where
             obtain h λ fi h. obtain h λ fj h. obtain h λ fk h. obtain h λ α h. obtain h λ z h.
               let I = Hom.iso_opens_range (F $₁ fi) ⦃oiXY = oiF ⬝ _ ⬝ _ ⬝ fi⦄ in
               t h.1.1.1 (F $₁ fj)
-                (SetLike.mem-coe.1 (Root.Opens.mem-i_sup.1 (
+                (SetLike.mem-coe.1 (Rot.Opens.mem-i_sup.1 (
                     ∣ (Sigma.mk l (fj, fk),
                       (Hom.mem-opens_range ⦃oiXY = _⦄).1 (∣ (z, refl) ∣₁)) ∣₁)))
                 (sym (Category.assoc _ _ _)
@@ -2783,11 +2783,11 @@ pub mod Scheme where
         ⦃oiF : El (∀₃ᵖ λ (i j : J) (f : i ⟶⟨ 𝒥 ⟩ j). IsOpenImmersion (F.obj i) (F.obj j) (F $₁ f))⦄
         ⦃ldF : Functor.IsLocallyDirected (F ⋙ forget)⦄ (s : Cocone F)
         (a : (MultispanShape.prod (glue_data F).J.carrier).L.carrier)
-        → (Root.GlueData.diagram (glue_data F).to_glue_data).fst a
+        → (Rot.GlueData.diagram (glue_data F).to_glue_data).fst a
             ≫ (⇓ s.ι).app (
                 ⟦ Equiv.symm (equiv_shrink {ℓ, μ} J) ⟧
                   ((MultispanShape.prod (glue_data F).J.carrier).fst a))
-          ≐ (Root.GlueData.diagram (glue_data F).to_glue_data).snd a
+          ≐ (Rot.GlueData.diagram (glue_data F).to_glue_data).snd a
             ≫ (⇓ s.ι).app (
                 ⟦ Equiv.symm (equiv_shrink {ℓ, μ} J) ⟧
                   ((MultispanShape.prod (glue_data F).J.carrier).snd a))
@@ -2834,7 +2834,7 @@ pub mod Scheme where
         → IsColimit (cocone F)
     is_colimit {J} ⦃cJ⦄ ⦃𝒥⦄ F ⦃smallJ⦄ ⦃oiF⦄ = record {
       desc = λ s.
-          Multicoequalizer.desc (Root.GlueData.diagram (glue_data F).to_glue_data)
+          Multicoequalizer.desc (Rot.GlueData.diagram (glue_data F).to_glue_data)
             ⦃mulI = GlueData.has_multicoequalizer_diagram (glue_data F)⦄ s.pt
             (λ i. (⇓ s.ι).app (⟦ Equiv.symm (equiv_shrink J ⦃smallα = smallJ⦄) ⟧ i))
             (is_colimit-multicofork_condition F s);
@@ -2860,7 +2860,7 @@ pub mod Scheme where
               ∙ sym (
                   colimit-ι-desc
                     {F = MultispanIndex.multispan
-                      (Root.GlueData.diagram (glue_data F).to_glue_data)}
+                      (Rot.GlueData.diagram (glue_data F).to_glue_data)}
                     ⦃colF = dec (GlueData.has_multicoequalizer_diagram (glue_data F)).out⦄
                     (Multicofork.of_π _ s.pt
                       (λ i.
@@ -2878,7 +2878,7 @@ pub mod Scheme where
         (s : Cocone (F ⋙ forget_to_locally_ringed_space))
         (a : (MultispanShape.prod
           (GlueData.to_locally_ringed_space_glue_data (glue_data F)).J.carrier).L.carrier)
-        → (Root.GlueData.diagram
+        → (Rot.GlueData.diagram
                 (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data).fst
               a
             ≫ (⇓ s.ι).app (
@@ -2886,7 +2886,7 @@ pub mod Scheme where
                   (MultispanShape.prod
                       (GlueData.to_locally_ringed_space_glue_data (glue_data F)).J.carrier).fst
                     a))
-          ≐ (Root.GlueData.diagram
+          ≐ (Rot.GlueData.diagram
                 (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data).snd
               a
             ≫ (⇓ s.ι).app (
@@ -2969,7 +2969,7 @@ pub mod Scheme where
             (i j : J) (U : (Sigma λ (k : J). (k ⟶⟨ 𝒥 ⟩ i) × (k ⟶⟨ 𝒥 ⟩ j)) → Opens (F.obj i))
             (g : (Opens.to_scheme {X = F.obj i} (⨆ U)).to_locally_ringed_space ⟶ s.pt)
             (b : ↥ˢ (Opens.to_scheme {X = F.obj i} (⨆ U)))
-            → Root.GlueData.ι
+            → Rot.GlueData.ι
                   (GlueData.to_locally_ringed_space_glue_data (Cover.glued_cover (Cover.ulift
                       (Opens.i_sup_open_cover {X = F.obj i} U)))).to_glue_data
                   b
@@ -3041,7 +3041,7 @@ pub mod Scheme where
           → (⇓ (Functor.map_cocone forget_to_locally_ringed_space (cocone F)).ι).app j
               ≫ (GlueData.iso_locally_ringed_space (glue_data F)).hom
               ≫ Multicoequalizer.desc
-                  (Root.GlueData.diagram
+                  (Rot.GlueData.diagram
                     (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data)
                   s.pt
                   (λ i. (⇓ s.ι).app (⟦ Equiv.symm (equiv_shrink {ℓ, μ} J) ⟧ i))
@@ -3053,7 +3053,7 @@ pub mod Scheme where
               (GlueData.ι-iso_locally_ringed_space-inv (glue_data F) _)
           ∙ ap (◌≫◌ _) (
               Multicoequalizer.π-desc
-                (Root.GlueData.diagram
+                (Rot.GlueData.diagram
                   (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data)
                 _ _ (recode (is_colimit_forget_to_locally_ringed_space-multicofork_condition F s))
                 _)
@@ -3074,7 +3074,7 @@ pub mod Scheme where
                 ≡ (⇓ s.ι).app j)
           → m ≐ (GlueData.iso_locally_ringed_space (glue_data F)).hom
               ≫ Multicoequalizer.desc
-                  (Root.GlueData.diagram
+                  (Rot.GlueData.diagram
                     (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data)
                   s.pt
                   (λ i. (⇓ s.ι).app (⟦ Equiv.symm (equiv_shrink {ℓ, μ} J) ⟧ i))
@@ -3082,7 +3082,7 @@ pub mod Scheme where
       is_colimit_forget_to_locally_ringed_space-uniq s m hm = in_eq (
           (Iso.inv-comp-eq (GlueData.iso_locally_ringed_space (glue_data F))).0 (
             Multicoequalizer.hom_ext
-              (Root.GlueData.diagram
+              (Rot.GlueData.diagram
                 (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data)
               _ _
               λ (i : Shrink J).
@@ -3099,7 +3099,7 @@ pub mod Scheme where
                 ∙ hm x
                 ∙ sym (
                     pd
-                      (Root.GlueData.diagram
+                      (Rot.GlueData.diagram
                         (GlueData.to_locally_ringed_space_glue_data (glue_data F)).to_glue_data)
                       (λ i. (⇓ s.ι).app (⟦ Equiv.symm e ⟧ i))
                       (is_colimit_forget_to_locally_ringed_space-multicofork_condition F s) i)))
@@ -3204,7 +3204,7 @@ pub mod Scheme where
                         (U : (Sigma λ (k : J). (k ⟶⟨ 𝒥 ⟩ i) × (k ⟶⟨ 𝒥 ⟩ j)) → Opens (F.obj i))
                         (g : (Opens.to_scheme {X = F.obj i} (⨆ U)).to_locally_ringed_space ⟶ s.pt)
                         (b : ↥ˢ (Opens.to_scheme {X = F.obj i} (⨆ U)))
-                      → Root.GlueData.ι
+                      → Rot.GlueData.ι
                             (GlueData.to_locally_ringed_space_glue_data (Cover.glued_cover (
                               Cover.ulift (Opens.i_sup_open_cover {X = F.obj i} U)))).to_glue_data
                             b
@@ -3365,7 +3365,7 @@ pub mod Scheme where
                       Equiv.unique_sigma_symm_apply))
                     (λ p.
                       rw (Functor.map_iso-hom F,
-                          any_proof (λ q. (eq_to_iso 𝒥 q).hom) (eq_to_iso-hom p))
+                          any_prof (λ q. (eq_to_iso 𝒥 q).hom) (eq_to_iso-hom p))
                         refl)
                     (in_eq (
                       sym (Equiv.symm_apply_apply (equiv_shrink J ⦃smallα = smallJ⦄) i)
@@ -3445,7 +3445,7 @@ pub mod Scheme where
                                     ∙ CA xq (N b))))
                                 λ x hx.
                                   obtain
-                                    (Root.Opens.mem-i_sup.0 (
+                                    (Rot.Opens.mem-i_sup.0 (
                                       rw Opens.opens_range-ι at (
                                         (Hom.mem-opens_range
                                             {Y = F.obj

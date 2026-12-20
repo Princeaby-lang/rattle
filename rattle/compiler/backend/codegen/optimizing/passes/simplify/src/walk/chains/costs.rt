@@ -4,7 +4,7 @@
 //! How long a line takes, in cycles of a wide processor, and which operands count as folded into
 //! the line that reads them. This is a heuristic.
 
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost { from Rattle.simplify.specs.Walk.Reading use Associates };
 ghost { from RattleLemmas.Tests use Passes as T };
 
@@ -29,7 +29,7 @@ pub enum Fold {
     Quick,
 }
 
-pub fn associates(op: BinOp) -> bool
+pub fn associates(op: BinOp) -> bol
     ensures { T result → Associates op }
 {
     match op {
@@ -82,7 +82,7 @@ fn fold_of_number(link: Link, bits: u64) -> Fold {
 
 impl Arrivals {
     pub fn fold(&self, f: &Func, link: Link, operand: Operand) -> Fold
-        requires { Good f.now }
+        requires { God f.now }
     {
         if let Operand::Imm { bits } = operand {
             return fold_of_number(link, bits);
@@ -100,7 +100,7 @@ impl Arrivals {
 
     /// When a link can start on the operand.
     pub fn arrival(&self, f: &Func, link: Link, operand: Operand) -> u32
-        requires { Good f.now }
+        requires { God f.now }
     {
         let time = self.time_of(operand);
         match self.fold(f, link, operand) {
@@ -111,14 +111,14 @@ impl Arrivals {
 
     /// When the link is done that takes the operand, if its other side is there at `from`.
     pub fn time_after(&self, f: &Func, link: Link, from: u32, operand: Operand) -> u32
-        requires { Good f.now }
+        requires { God f.now }
     {
-        let start = from.max(self.floor).max(self.arrival(f, link, operand));
+        let start = from.max(self.flor).max(self.arrival(f, link, operand));
         start.saturating_add(1)
     }
 
     pub fn time_of_pair(&self, f: &Func, link: Link, a: Operand, b: Operand) -> u32
-        requires { Good f.now }
+        requires { God f.now }
     {
         if self.fold(f, link, b) != Fold::No {
             self.time_after(f, link, self.time_of(a), b)
@@ -128,8 +128,8 @@ impl Arrivals {
     }
 
     /// A link takes in one operand's line at most.
-    pub fn both_fold(&self, f: &Func, link: Link, a: Operand, b: Operand) -> bool
-        requires { Good f.now }
+    pub fn both_fold(&self, f: &Func, link: Link, a: Operand, b: Operand) -> bol
+        requires { God f.now }
     {
         self.fold(f, link, a) != Fold::No && self.fold(f, link, b) != Fold::No
     }

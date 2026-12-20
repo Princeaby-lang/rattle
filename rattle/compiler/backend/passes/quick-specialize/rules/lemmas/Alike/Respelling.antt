@@ -18,13 +18,13 @@ from Rattle.specializer_rules.specs.Lemmas.Alike.Spelling use
     base_spelled, computes_spelled, copy_spelled, step_spelled
 from Rattle.specializer_rules.specs.Lemmas.Calls use by_calling
 from Rattle.specializer_rules.specs.Lemmas.Control use
-    by_abort, by_append, by_ending, by_loop, by_new_block, by_new_cond, by_new_exit, by_new_return,
+    by_abort, by_append, by_ending, by_lop, by_new_block, by_new_cond, by_new_exit, by_new_return,
     by_new_switch, by_old_block, by_old_cond, by_old_exit, by_old_return, by_old_switch,
     by_unreachable, by_weakening
 from Rattle.specializer_rules.specs.Lemmas.Memory use by_storage, by_store
 from Rattle.specializer_rules.specs.Lemmas.Steps use fits_alike
 from Rattle.specializer_rules.specs.Lemmas.Values use by_same_action, by_same_leaf
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Denotation use
     Flow, after_block, after_iteration, and_then, exiting, finish_with, normally, run_action
 from RattleDenotation.Expressions use Locals, evaluate, read, store_action, update
@@ -37,13 +37,13 @@ from RattleLanguage.Types use Concrete, Environment
 from RattleLanguage.Value use Callee, Value, ptr
 from RattleMirOptimizer.Copying use local_type
 from RattleMirOptimizer.Operands use arm_for
-from RattleMirOptimizer.Proofs.Hiding.Confined use KnowsFlow, KnowsLocals
-from RattleMirOptimizer.Proofs.Hiding.Known use value_within
-from RattleMirOptimizer.Proofs.Hiding.Laws use Either, hides_pure
-from RattleMirOptimizer.Proofs.Hiding.Relation use
+from RattleMirOptimizer.Profs.Hiding.Confined use KnowsFlow, KnowsLocals
+from RattleMirOptimizer.Profs.Hiding.Known use value_within
+from RattleMirOptimizer.Profs.Hiding.Laws use Either, hides_pure
+from RattleMirOptimizer.Profs.Hiding.Relation use
     Hides, IsWithin, Known, KnowsValue, Relation, Secrets, knowing
-from RattleMirOptimizer.Proofs.Locals.Partial use AtMost, at_most_equal, at_most_first
-from RattleMirOptimizer.Proofs.Refinement.Relation use Setting
+from RattleMirOptimizer.Profs.Locals.Partial use AtMost, at_most_equal, at_most_first
+from RattleMirOptimizer.Profs.Refinement.Relation use Setting
 from RattleSpecializer.Code use Instruction, Op, Reading, is_address, reads_a, slice
 from RattleSpecializer.Leaves use target_of
 use RattleSpecializer.Meaning
@@ -52,10 +52,10 @@ from RattleSpecializer.Meaning use
     Target, aborts, acts, allocates, also, at, calls, computes, copies, encloses, ends, exits,
     faults, goes_on, last_arm, leaves, local_of, next_arm, repeats, returns, sets, skips, steps,
     stored_to, stores, switches, tests, to_element, to_field, to_further
-from RattleSpecializer.Proofs.Pairs use each_itself
+from RattleSpecializer.Profs.Pairs use each_itself
 from RattleTrees.Tree use ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some-injective
@@ -80,7 +80,7 @@ known_update : (known : Known) (m : Locals) (x : Local) (value : Value)
     → KnowsLocals known (update m x value)
 known_update known m x value knows is_known y it = by_test (eqb y x)
   where
-    by_test : (test : Bool) → cond test (some value) (m y) ≡ some it → KnowsValue known it
+    by_test : (test : Bol) → cond test (some value) (m y) ≡ some it → KnowsValue known it
     by_test true found = subst (KnowsValue known) (some-injective value it found) is_known
     by_test false found = knows y it found
 
@@ -160,8 +160,8 @@ mod _ {Replaces : Callee → Callee → Type 0} (old : Frame) (reading : Reading
     gives_value Op.end_storage _ never = absurd never
     gives_value Op.block _ never = absurd never
     gives_value Op.end_block _ never = absurd never
-    gives_value Op.loop _ never = absurd never
-    gives_value Op.end_loop _ never = absurd never
+    gives_value Op.lop _ never = absurd never
+    gives_value Op.end_lop _ never = absurd never
     gives_value Op.switch _ never = absurd never
     gives_value Op.case _ never = absurd never
     gives_value Op.end_switch _ never = absurd never
@@ -407,7 +407,7 @@ mod _ {Replaces : Callee → Callee → Type 0} (old : Frame) (reading : Reading
     said (repeats is head inner end) =
         let (_, spells, alike) = respelled inner in
         (_, repeats is head spells end,
-          λ setting allows. by_loop setting (side_of new) (side_of old) Same SameFlow (
+          λ setting allows. by_lop setting (side_of new) (side_of old) Same SameFlow (
             by_weakening setting (side_of new) (side_of old) Same _ (λ _ _ _ h. h)
               (λ now _ v (same, knows). rw same (round now v knows)) (alike setting allows)))
       where
@@ -420,7 +420,7 @@ mod _ {Replaces : Callee → Callee → Type 0} (old : Frame) (reading : Reading
         let (x, p, one) = respelled first in
         let (y, q, two) = respelled second in
         let (a, also, reads) = tested here is.0 operand in
-        let branch : (holds : Bool) → Rule (cond holds x y) (cond holds on_true on_false) = elim [
+        let branch : (holds : Bol) → Rule (cond holds x y) (cond holds on_true on_false) = elim [
           | true ↦ one
           | false ↦ two
         ] in
@@ -428,7 +428,7 @@ mod _ {Replaces : Callee → Callee → Type 0} (old : Frame) (reading : Reading
           λ setting allows. by_old_cond setting (side_of new) (side_of old) Same SameFlow b λ holds.
             by_new_cond setting (side_of new) (side_of old) _ SameFlow a holds
               (λ _ l _ ((same, _), found).
-                ap (λ it. bind it as_bool) (reads l ∙ ap (λ it. read old.context it b) same)
+                ap (λ it. bind it as_bol) (reads l ∙ ap (λ it. read old.context it b) same)
                 ∙ found)
               (by_weakening setting (side_of new) (side_of old) _ SameFlow (λ _ _ _ h. h.0)
                 (λ _ _ _ h. h) (branch holds setting allows)))

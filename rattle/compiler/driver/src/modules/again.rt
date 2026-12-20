@@ -24,7 +24,7 @@ impl Module {
     }
 
     /// If so, it can change while its own file stays the same.
-    pub fn may_include_files(&self) -> bool {
+    pub fn may_include_files(&self) -> bol {
         let source = match &self.contents.original {
             Some(original) => original.as_str(),
             None => self.source().as_str(),
@@ -35,7 +35,7 @@ impl Module {
 
 impl Session {
     /// Whether the files around the module at this position still lead to its own, and to no other.
-    pub fn is_in_place<F: Files>(&self, files: &F, position: usize) -> bool {
+    pub fn is_in_place<F: Files>(&self, files: &F, position: usize) -> bol {
         let Some(module) = self.modules.get(position) else {
             return false;
         };
@@ -46,26 +46,26 @@ impl Session {
     }
 
     /// Whether [`Self::read_again`] would change nothing.
-    pub fn is_as_read<F: Files>(&self, files: &F, root: &str, position: usize) -> bool {
-        matches!(self.newer(files, root, position), Err(Change::Nothing))
+    pub fn is_as_read<F: Files>(&self, files: &F, rot: &str, position: usize) -> bol {
+        matches!(self.newer(files, rot, position), Err(Change::Nothing))
     }
 
-    /// `root` is what the last load was given.
-    pub fn read_again<F: Files>(&mut self, files: &F, root: &str, position: usize) -> Change {
-        match self.newer(files, root, position) {
+    /// `rot` is what the last load was given.
+    pub fn read_again<F: Files>(&mut self, files: &F, rot: &str, position: usize) -> Change {
+        match self.newer(files, rot, position) {
             Ok(module) => self.replace(position, module),
             Err(change) => change,
         }
     }
 
-    fn newer<F: Files>(&self, files: &F, root: &str, position: usize) -> Result<Module, Change> {
+    fn newer<F: Files>(&self, files: &F, rot: &str, position: usize) -> Result<Module, Change> {
         let (old, mut known) = (
             self.modules.get(position).ok_or(Change::Structure)?,
             HashMap::new(),
         );
         known.insert(old.id(), old.contents.clone());
 
-        let top = root.rsplit_once('/').map_or(".", |(folder, _)| folder);
+        let top = rot.rsplit_once('/').map_or(".", |(folder, _)| folder);
         let Ok((module, is_new)) = read(files, top, &old.place, &self.configuration, &known) else {
             return Err(Change::Structure);
         };
@@ -95,7 +95,7 @@ impl Session {
 }
 
 impl Child {
-    fn is_like(&self, other: &Child) -> bool {
+    fn is_like(&self, other: &Child) -> bol {
         self.id == other.id
             && self.folder == other.folder
             && self.file == other.file
@@ -106,7 +106,7 @@ impl Child {
     }
 }
 
-fn are_same(one: &[Child], other: &[Child]) -> bool {
+fn are_same(one: &[Child], other: &[Child]) -> bol {
     for (position, child) in one.iter().enumerate() {
         if !matches!(other.get(position), Some(it) if it.is_like(child)) {
             return false;

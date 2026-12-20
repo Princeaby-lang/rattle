@@ -37,7 +37,7 @@ pub const UNIT: Operand = Operand::Constant(Ty::Unit, 0);
 const SEEDS: u64 = 1000;
 
 pub fn id(name: &str) -> ItemId {
-    ItemId::root(name)
+    ItemId::rot(name)
 }
 
 pub fn constant(ty: Ty, bits: u64) -> Operand {
@@ -67,7 +67,7 @@ pub fn local(operand: Operand) -> Local {
 #[derive(Clone, Copy)]
 pub enum Scope {
     Block,
-    Loop,
+    Lop,
     Storage(Local, Ty),
     If(Operand),
     /// Opens a table of this trait. The scope has one more term, the `Self` of the witness with
@@ -133,7 +133,7 @@ impl Code {
 
     fn next_local(&self) -> Operand {
         let count = self.parameters.len().saturating_add(self.variables.len());
-        Operand::Copy(u32::try_from(count).expect("too many locals"))
+        Operand::Copy(u32::try_from(count).expect("to many locals"))
     }
 
     pub fn parameter(&mut self, ty: Ty) -> Operand {
@@ -228,7 +228,7 @@ impl Code {
 
     pub fn spawn(&mut self, name: &str, argument: Operand) -> Operand {
         let entry = self.function_pointer(name);
-        self.intrinsic(Ty::Bool, Intrinsic::Spawn, &[entry, argument, long(0)])
+        self.intrinsic(Ty::Bol, Intrinsic::Spawn, &[entry, argument, long(0)])
     }
 
     pub fn call(&mut self, ty: Ty, callee: FunctionRef<'_>, arguments: &[Operand]) -> Operand {
@@ -260,7 +260,7 @@ impl Code {
         let body = inner.as_body();
         match scope {
             Scope::Block => self.push(Statement::Block(body)),
-            Scope::Loop => self.push(Statement::Loop(body)),
+            Scope::Lop => self.push(Statement::Lop(body)),
             Scope::Storage(pointer, ty) => self.push(Statement::WithStorage(pointer, ty, body)),
             Scope::If(condition) => self.push(Statement::Cond(condition, body, Body::empty())),
             Scope::Witness(table, trait_id, witness) => {
@@ -295,7 +295,7 @@ impl Code {
     /// Sleeps until a `u32` is 1.
     pub fn await_flag(&mut self, flag: Operand) {
         self.begin(Scope::Block);
-        self.begin(Scope::Loop);
+        self.begin(Scope::Lop);
         let number = self.intrinsic(
             U32,
             Intrinsic::AtomicLoad(Ordering::AcquireRelease, U32),

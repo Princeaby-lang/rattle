@@ -16,7 +16,7 @@ inductive Mode
   | real16 | real32 | v86 | wideV86 | protected16 | protected32 | compat16 | compat32 | long64
   deriving DecidableEq
 
-def Mode.is64Bit (m : Mode) : Bool := m == .long64
+def Mode.is64Bit (m : Mode) : Bol := m == .long64
 
 def Mode.codeSize : Mode → Size16Up
   | .long64 => .b64
@@ -26,12 +26,12 @@ def Mode.codeSize : Mode → Size16Up
 /-- How many of the first 16 vector registers the mode can name. -/
 def Mode.lowVectors (m : Mode) : Nat := if m.is64Bit then 16 else 8
 
-def Mode.hasVex : Mode → Bool
+def Mode.hasVex : Mode → Bol
   | .real16 | .real32 | .v86 | .wideV86 => false
   | _ => true
 
 /-- Outside long mode the 64-bit flag is ignored, so the 32-bit flag alone gives the size. -/
-def CodeSize.mode (longModeActive : Bool) : CodeSize → Mode
+def CodeSize.mode (longModeActive : Bol) : CodeSize → Mode
   | .code16 => if longModeActive then .compat16 else .protected16
   | .code32 => if longModeActive then .compat32 else .protected32
   | .code64 => if longModeActive then .long64 else .protected16
@@ -54,32 +54,32 @@ def Regs.mode (r : Regs) : Mode :=
 
 /-- The bits that select the mode agree, as they do when a processor starts an instruction. An
 SVM guest may page in real mode (APM 2 15.19). -/
-def Regs.consistent (r : Regs) : Bool :=
+def Regs.consistent (r : Regs) : Bol :=
   r.efer.lma == (r.efer.lme && r.cr0.pg) &&
     (if r.efer.lma then r.cr4.pae else !r.cr4.pcide) &&
     (r.cr0.pe || ((!r.cr0.pg || r.virt.inSvmGuest) && r.cpl == ring0)) &&
     (!r.systemFlags.vm || (!r.efer.lma && r.cpl == ring3))
 
-def Regs.in64BitMode (r : Regs) : Bool := r.mode.is64Bit
+def Regs.in64BitMode (r : Regs) : Bol := r.mode.is64Bit
 
-def Regs.inRealMode (r : Regs) : Bool := !r.cr0.pe
+def Regs.inRealMode (r : Regs) : Bol := !r.cr0.pe
 
-def Regs.inV86Mode (r : Regs) : Bool := r.mode == .v86 || r.mode == .wideV86
+def Regs.inV86Mode (r : Regs) : Bol := r.mode == .v86 || r.mode == .wideV86
 
 /-- The two modes in which selectors are addresses. -/
-def Regs.in8086Mode (r : Regs) : Bool := r.inRealMode || r.inV86Mode
+def Regs.in8086Mode (r : Regs) : Bol := r.inRealMode || r.inV86Mode
 
 /-! ## Privilege -/
 
-def Regs.inUserMode (r : Regs) : Bool := r.cpl == ring3
+def Regs.inUserMode (r : Regs) : Bol := r.cpl == ring3
 
-def Regs.ioPrivileged (r : Regs) : Bool := Bits.ule r.cpl r.systemFlags.iopl
+def Regs.ioPrivileged (r : Regs) : Bol := Bits.ule r.cpl r.systemFlags.iopl
 
 /-- Whether the program is kept from the real interrupt flag. -/
-def Regs.ioplSensitive (r : Regs) : Bool := r.inV86Mode && !r.ioPrivileged
+def Regs.ioplSensitive (r : Regs) : Bol := r.inV86Mode && !r.ioPrivileged
 
 /-- Whether VIF can stand in for IF. SDM 3B 23.3.2 and 23.4, APM 2 8.10. -/
-def Regs.virtualInterrupts (r : Regs) : Bool :=
+def Regs.virtualInterrupts (r : Regs) : Bol :=
   if r.inV86Mode then r.cr4.vme else r.cr4.pvi && r.inUserMode
 
 /-- The flags as PUSHF shows them. -/
@@ -89,7 +89,7 @@ def Regs.pushfImage (r : Regs) : Bits 64 :=
 
 /-- A code segment of a size that can run: not `reserved` in long mode, and 64-bit for the kernel
 with FRED. SDM 3A 8.5.2. -/
-def Segment.runnable (d : Segment) (r : Regs) : Bool :=
+def Segment.runnable (d : Segment) (r : Regs) : Bol :=
   d.isCode && !(r.efer.lma && d.codeSize == .reserved) &&
     (!r.cr4.fred || r.inUserMode || d.codeSize == .code64)
 
@@ -112,53 +112,53 @@ def Regs.tagStart (r : Regs) (la : Bits 64) : Nat :=
   if la.msb then (if r.cr4.lamSup then r.cr4.linearBits else 63)
   else if r.cr3.lamU57 then 57 else if r.cr3.lamU48 then 48 else 63
 
-def Regs.ignoresTags (r : Regs) : Bool :=
+def Regs.ignoresTags (r : Regs) : Bol :=
   r.cr4.lamSup || r.cr3.lamU57 || r.cr3.lamU48 || r.efer.uaie
 
 /-! ## Control-flow enforcement -/
 
 def Regs.cetControl (r : Regs) : CetControl := if r.inUserMode then r.cet.user else r.cet.kernel
 
-def Regs.shadowEnabled (r : Regs) : Bool := r.cr4.cet && r.cetControl.shStkEn
+def Regs.shadowEnabled (r : Regs) : Bol := r.cr4.cet && r.cetControl.shStkEn
 
-def Regs.shadowActive (r : Regs) : Bool := r.shadowEnabled && !r.in8086Mode
+def Regs.shadowActive (r : Regs) : Bol := r.shadowEnabled && !r.in8086Mode
 
 /-- Outside 64-bit mode the shadow stack must lie below 4 GB. -/
-def Regs.sspTooHigh (r : Regs) : Bool := r.shadowActive && r.addressWidth.wrap r.ssp != r.ssp
+def Regs.sspToHigh (r : Regs) : Bol := r.shadowActive && r.addressWidth.wrap r.ssp != r.ssp
 
-def Regs.tracking (r : Regs) : Bool := r.cr4.cet && r.cetControl.endbrEn && !r.in8086Mode
+def Regs.tracking (r : Regs) : Bol := r.cr4.cet && r.cetControl.endbrEn && !r.in8086Mode
 
-def Regs.awaitsEndbranch (r : Regs) : Bool := r.tracking && r.cetControl.tracker == .waiting
+def Regs.awaitsEndbranch (r : Regs) : Bol := r.tracking && r.cetControl.tracker == .waiting
 
 def Regs.withTracker (r : Regs) (t : Tracker) : Regs :=
   let e := { r.cetControl with tracker := t }
   { r with cet := if r.inUserMode then { r.cet with user := e } else { r.cet with kernel := e } }
 
 /-- Virtual-8086 mode cannot be entered while this holds. -/
-def Regs.userCetEnabled (r : Regs) : Bool :=
+def Regs.userCetEnabled (r : Regs) : Bol :=
   r.cr4.cet && (r.cet.user.shStkEn || r.cet.user.endbrEn)
 
 /-! ## Debug traps -/
 
 /-- TF asks for a trap after every instruction, not only after branches. -/
-def Regs.stepsInstructions (r : Regs) : Bool := r.systemFlags.tf && !r.debug.debugCtl.btf
+def Regs.stepsInstructions (r : Regs) : Bol := r.systemFlags.tf && !r.debug.debugCtl.btf
 
 /-- A debug trap is due, or perhaps due. -/
-def Regs.trapPending (r : Regs) : Bool := r.breakpointDue != .no || r.busLockDue
+def Regs.trapPending (r : Regs) : Bol := r.breakpointDue != .no || r.busLockDue
 
 /-- A debug trap is surely due, so interrupts wait. -/
-def Regs.trapDue (r : Regs) : Bool :=
+def Regs.trapDue (r : Regs) : Bol :=
   r.breakpointDue.hits &&& r.debug.dr7.enabled != 0#4 || r.breakpointDue == .unnamed
     || r.busLockDue
 
 /-- Breakpoints are enabled, but GIF turns them off. APM 2 15.17. -/
-def Regs.mutesBreakpoints (r : Regs) : Bool := !r.virt.gif && r.debug.dr7.enables != 0#8
+def Regs.mutesBreakpoints (r : Regs) : Bol := !r.virt.gif && r.debug.dr7.enables != 0#8
 
 /-! ## Hosts and guests -/
 
 /-- Not a guest, nor kernel code that has turned on virtual machines, and breakpoints act as
 usual. -/
-def Regs.runsPlainly (r : Regs) : Bool :=
+def Regs.runsPlainly (r : Regs) : Bol :=
   let off := r.virt.isBare && r.virt.gif && !r.cr4.vmxe && !r.efer.svme
   (off || (!r.virt.inGuest && r.cpl != ring0)) && !r.mutesBreakpoints
 

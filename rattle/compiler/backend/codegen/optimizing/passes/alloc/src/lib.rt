@@ -7,7 +7,7 @@
 //! Writes sink to edges (`edges`), live ranges are found (`liveness`), and the sides of moves join in
 //! bundles (`coalesce`). Each round assigns registers by cost (`costs`, `assign`), splits a bundle
 //! over a tree of regions where that pays (`splitter`), and spills the rest. From the second round,
-//! `clusters` of accesses to a spilled bundle ask for registers too. The search ends when `rewrite`
+//! `clusters` of accesses to a spilled bundle ask for registers to. The search ends when `rewrite`
 //! finds a register for each reload, and `sweep` then drops what repeats.
 
 #![targets("x86_64-linux")]
@@ -59,7 +59,7 @@ const MAX_ROUNDS: u32 = 12;
 #[derive(Clone, Copy)]
 pub struct Choices {
     /// Whether a live range may be split between a register and a slot.
-    pub splits: bool,
+    pub splits: bol,
     /// Callee-saved registers that take nothing but the caller's value.
     pub spared: u64,
     /// One of those, or none. The caller's value leaves it where code uses the frame.
@@ -98,7 +98,7 @@ fn refused(why: Refusal) -> Outcome {
 
 fn finished<O, C>(out: &Func<O, C>) -> Outcome {
     if out.full {
-        refused(Refusal::TooLarge)
+        refused(Refusal::ToLarge)
     } else {
         Outcome::Ok
     }
@@ -165,7 +165,7 @@ fn assign_registers(nblocks: usize, points: u32, s: &mut Scratch)
     );
 }
 
-/// `spare` is room for the function with its moves sent to edges.
+/// `spare` is rom for the function with its moves sent to edges.
 pub fn allocate<M: Machine>(
     f: &FuncOf<M>,
     sigs: &Signatures,
@@ -179,7 +179,7 @@ pub fn allocate<M: Machine>(
     ensures { Sized spare.new × Sized out.new × ScratchSized s.new }
 {
     if !vregs::fits(f) {
-        return refused(Refusal::TooLarge);
+        return refused(Refusal::ToLarge);
     }
     if !shape::fits::<M>(f, sigs) {
         return refused(Refusal::Internal);
@@ -229,7 +229,7 @@ fn search<M: Machine>(
         &mut s.liveness,
     );
     if s.vregs.full || s.names.full {
-        return refused(Refusal::TooLarge);
+        return refused(Refusal::ToLarge);
     }
     begin::<M>(f, sigs, points, s);
     liveness::base::vacate::<M>(f, sigs, &s.order, choices.base, &mut s.fixed);

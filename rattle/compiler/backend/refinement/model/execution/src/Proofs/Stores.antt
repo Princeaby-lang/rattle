@@ -6,37 +6,37 @@
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from RattleLemmas.Memory use store_bytes
-from RattleLemmas.Proofs.Memory use store_bytes_inside, store_bytes_outside
-from RattleLemmas.Proofs.Tests use by_equality
+from RattleLemmas.Profs.Memory use store_bytes_inside, store_bytes_outside
+from RattleLemmas.Profs.Tests use by_equality
 from RattleLists.Cases use by_test
 from RattleX86Execution.Environment use
     CanFaultAfterStores, Environment, HasBytes, IsMapped, Permits, place_of, places_of
 from RattleX86Execution.Pieces use
     Covers, IsPiece, Span, also, in_range, nothing, place_from, whole_span
-from RattleX86Execution.Proofs.Places use Permits-IsMapped, Permits_at, places_of_from_start
-from RattleX86Execution.Proofs.Sharing use
+from RattleX86Execution.Profs.Places use Permits-IsMapped, Permits_at, places_of_from_start
+from RattleX86Execution.Profs.Sharing use
     Becomes_refl, Becomes_trans, SharedWp-Finds, SharedWp_in_order, SharedWp_weaken
-from RattleX86Execution.Proofs.Tearing use Finds-linearPieces, Finds-mayRepeat, Finds-split
+from RattleX86Execution.Profs.Tearing use Finds-linearPieces, Finds-mayRepeat, Finds-split
 from RattleX86Execution.Sharing use
     Becomes, HasByte, SharedWp, StoresAll, approaching, asks, returns
 from RattleX86Execution.Trees use IsOrdered
 from RattleX86Execution.User use user_access
 from RattleX86Words.Lists use Every
-from RattleX86Words.Proofs.Equality use get-set_of_ne
-from RattleX86Words.Proofs.Lanes use lane-shr
-from RattleX86Words.Proofs.Lists use Every-map, range'_bounds
-from RattleX86Words.Proofs.Numbers use two-pow-bytes
-from RattleX86Words.Proofs.Words use toNat-lane
+from RattleX86Words.Profs.Equality use get-set_of_ne
+from RattleX86Words.Profs.Lanes use lane-shr
+from RattleX86Words.Profs.Lists use Every-map, range'_bounds
+from RattleX86Words.Profs.Numbers use two-pow-bytes
+from RattleX86Words.Profs.Words use toNat-lane
 from X86.Base.Address use Contents, Contents-write, Loc-place, PAddr
 from X86.Base.Bits use Bits, Byte, lane, toNat
 use X86.Base.Table
 from X86.Config.Config use CpuModel
-from X86.Init use Bool, List, eqNat, true, ◌>>>◌, ◌≢◌
+from X86.Init use Bol, List, eqNat, true, ◌>>>◌, ◌≢◌
 from X86.Machine.Memory use StoreKind
 use X86.Machine.Prog
 from X86.Machine.Prog use Prog
-from X86.Proofs.Basics use get_set_same
-from X86.Proofs.Bytes use Loc-place_loc
+from X86.Profs.Basics use get_set_same
+from X86.Profs.Bytes use Loc-place_loc
 from X86.Sem.Physical use Atomicity, Piece, mayRepeat, store, storeLinear, storePiece, storePieces
 from X86.State.Translation use AccessKind
 from X86.Std.List use map, range', zipIdxFrom
@@ -52,7 +52,7 @@ toNat-lane-store_bytes bytes size address value index inside =
 
 -- The bytes that aren't written were right from the start.
 pub HasBytes-store_bytes :
-    {env : Environment} {bytes : ℕ → ℕ} {old new : Contents} (is_written : ℕ → Bool)
+    {env : Environment} {bytes : ℕ → ℕ} {old new : Contents} (is_written : ℕ → Bol)
     (size address value : ℕ)
     → let goal = store_bytes bytes size address value in
       HasBytes env bytes old
@@ -68,13 +68,13 @@ HasBytes-store_bytes {bytes} _ size address value had_bytes step stored = record
           ∙ sym (store_bytes_outside bytes size address value it (grind_qf only outside)));
 }
 
-mod _ {env : Environment} (is_written : ℕ → Bool) (goal : ℕ → ℕ) {address size : ℕ}
+mod _ {env : Environment} (is_written : ℕ → Bol) (goal : ℕ → ℕ) {address size : ℕ}
     (permitted : Permits env AccessKind.write address size)
     (is_listed : (index : ℕ) → index < size → is_written (address + index) ≡ true) where
   abbrev Approaches : Contents → Contents → Type 0
   Approaches = Becomes (approaching env is_written goal)
 
-  abbrev HasStored : (wanted : ℕ → Bool) → Contents → Type 0
+  abbrev HasStored : (wanted : ℕ → Bol) → Contents → Type 0
   HasStored wanted memory =
       (index : ℕ) → index < size → wanted index ≡ true → HasByte env goal (address + index) memory
 
@@ -155,7 +155,7 @@ mod _ {env : Environment} (is_written : ℕ → Bool) (goal : ℕ → ℕ) {addr
   mod _ (kind : StoreKind) (is_ordered : IsOrdered kind) {width : ℕ} (value : Bits width)
       (are_final : (index : ℕ) → index < size → toNat (lane value 8 index) ≡ goal (address + index))
       {now : Contents} where
-    abbrev Stores : Prog Unit → (wanted : ℕ → Bool) → Type 0
+    abbrev Stores : Prog Unit → (wanted : ℕ → Bol) → Type 0
     Stores tree wanted =
         SharedWp env (approaching env is_written goal) (λ _. HasStored wanted) tree now
 
@@ -182,7 +182,7 @@ mod _ {env : Environment} (is_written : ℕ → Bool) (goal : ℕ → ℕ) {addr
         (stores : (item : A) (span : Span size)
           → StandsFor item span
           → Stores (store_item item) (in_range span.first span.count)) where
-      Stores-forM : {items : List A} {wanted : ℕ → Bool}
+      Stores-forM : {items : List A} {wanted : ℕ → Bol}
           → Covers size StandsFor items wanted
           → Stores (Prog.forM store_item items) wanted
       unfolding Prog.forM

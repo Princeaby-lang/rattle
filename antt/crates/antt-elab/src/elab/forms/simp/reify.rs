@@ -10,7 +10,7 @@ antt_elab::shaped! {
 pub enum Outside {
     /// A path's right end, or the type of a field, names another field.
     NamesAField,
-    /// A path's left end names the expression on which it is stuck in another place too.
+    /// A path's left end names the expression on which it is stuck in another place to.
     NamesItsExpressionAgain,
     /// A record type of the goal has a field that is private to another module.
     HasAPrivateField,
@@ -22,12 +22,12 @@ pub enum Outside {
     TwoPathsTell { of_type: ShownTerm },
     /// The type of an expression is no data type, or has an index or a path constructor.
     NoPlainData { of_type: ShownTerm },
-    /// The type of the field in which atoms are looked up is no type of lists, or its elements are not of the type of the evaluator's values.
+    /// The type of the field in which atoms are loked up is no type of lists, or its elements are not of the type of the evaluator's values.
     NoList { of_type: ShownTerm },
-    /// Atoms 0 and 1 are not looked up as the outermost element of that field and the next.
+    /// Atoms 0 and 1 are not loked up as the outermost element of that field and the next.
     CountsOtherwise { of_type: ShownTerm },
     /// The goal has more fields than `reify` reads, those of the records in it counted.
-    TooManyFields { most: u64 },
+    ToManyFields { most: u64 },
 }
 }
 
@@ -50,7 +50,7 @@ impl Worded for Outside {
                 to.words("a record has a field that is private to another module");
                 return;
             }
-            Outside::TooManyFields { most } => {
+            Outside::ToManyFields { most } => {
                 to.words("the goal has more than ").number(*most);
                 to.words(" fields, counting those of the records in it");
                 return;
@@ -76,7 +76,7 @@ impl Worded for Outside {
             Outside::CountsOtherwise { of_type } => (
                 "the atoms are to be put into `",
                 of_type,
-                "`, and the look-up does not give atom 0 the outermost element and atom 1 the next",
+                "`, and the lok-up does not give atom 0 the outermost element and atom 1 the next",
             ),
         };
         to.words(before).term(term).words(after);

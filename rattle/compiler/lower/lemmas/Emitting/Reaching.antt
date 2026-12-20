@@ -21,9 +21,9 @@ from Rattle.lower.specs.Internal.Scene use Scene, number, place, tables
 from Rattle.lower.types use emitter-flags-Reach as Reach
 from Rattle.types.types use table-Ty as Ty
 from RattleLists.Elements use is_below
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use length
-from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, true, ◌&&◌, ◌||◌
 from std.Option use Option, none as None, some as Some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -34,7 +34,7 @@ mod _ (number : Ty → ℕ) (f : Function) (at : Place) where
   is_variable : Splits f.tables.places at None → (x : ℕ) × (meaning number f at ≡ Syntax.variable x)
   is_variable splits =
       let (entry, found, from) = is_some_and _ (λ (it : Entry). None ≡ it.from) splits in
-      (entry.root.field-0,
+      (entry.rot.field-0,
         (of_variable number (stored f.tables) f.body f.is_built at entry found (sym from)).0)
 
   pub is_step : (parent : Place) (step : Step)
@@ -49,7 +49,7 @@ mod _ (number : Ty → ℕ) (f : Function) (at : Place) where
         of_step number (stored f.tables) f.body f.is_built at parent step entry found (sym from) in
       (earlier, (number entry.ty, same))
 
-abbrev pub through_element : Step → (above : Bool) → Bool
+abbrev pub through_element : Step → (above : Bol) → Bol
 through_element (Step.Element _) _ = true
 through_element _ above = above
 
@@ -74,13 +74,13 @@ mod _ (places : Places) (at : Place) where
       ap is_indexed is ∙ indexed_step number f _ step ty
 
 -- `above` says which parents are reached.
-abbrev pub through_part : Option (Place × Step) → (above : Place → Bool) → Bool
+abbrev pub through_part : Option (Place × Step) → (above : Place → Bol) → Bol
 through_part (Some (whole, Step.Field _)) above = above whole
 through_part (Some (whole, Step.Deref)) above = above whole
 through_part _ _ = false
 
 abbrev pub by_one_step :
-    (at : Place) → Reach → (flagged : Place) → Option (Place × Step) → (Place → Bool) → Bool
+    (at : Place) → Reach → (flagged : Place) → Option (Place × Step) → (Place → Bol) → Bol
 by_one_step at Reach.Exactly flagged _ _ = eqb flagged.field-0 at.field-0
 by_one_step at Reach.WithParts flagged from above =
     eqb flagged.field-0 at.field-0 || through_part from above
@@ -127,7 +127,7 @@ mod _ (s : Scene) (at flagged : Place) (inside : at.field-0 < length (tables s).
   whole_is_plain (Some (whole, Step.Deref)) = parent_is_plain whole Step.Deref
   whole_is_plain _ = λ _. refl
 
-  within_by_one_step : (test : Syntax.Place → Bool) (from : Option (Place × Step))
+  within_by_one_step : (test : Syntax.Place → Bol) (from : Option (Place × Step))
       → Splits s.function.tables.places flagged from
       → is_within test (place s flagged)
         ≡ (test (place s flagged) || through_part from λ whole. is_within test (place s whole))

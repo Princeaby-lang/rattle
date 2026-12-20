@@ -19,17 +19,17 @@ from RattleChecker.Lowering {𝓁} use operand_of, slice_code
 from RattleChecker.Meaning {𝓁} use
     Laws, Scene, SliceLaws, concrete_for, lifetime_of, lifetimes_of, meaning_of, name_of,
     scheme_name
-from RattleChecker.Proofs.Access {𝓁} use defining, evaluated, pushing, pushing_all, sets_now
-from RattleChecker.Proofs.Invariant {𝓁} use
+from RattleChecker.Profs.Access {𝓁} use defining, evaluated, pushing, pushing_all, sets_now
+from RattleChecker.Profs.Invariant {𝓁} use
     holds_kept, keeps_spare, other_local, standing, this_local
-from RattleChecker.Proofs.Paths {𝓁} use extracting
-from RattleChecker.Proofs.Regions {𝓁} use
+from RattleChecker.Profs.Paths {𝓁} use extracting
+from RattleChecker.Profs.Regions {𝓁} use
     address_local, alive_means, array_law, count_local, mir_is, mut_erases, mut_name_is,
     scheme_name_is, shared_erases, shared_laws, slice_law, value_local
-from RattleChecker.Proofs.Steps.Data {𝓁} use constructs
-from RattleChecker.Proofs.Steps.Moves {𝓁} use copies_of, erased
-from RattleChecker.Proofs.Steps.Shared {𝓁} use sets_as
-from RattleChecker.Proofs.Tests {𝓁} use kind_is, never_both, region_is, when_so
+from RattleChecker.Profs.Steps.Data {𝓁} use constructs
+from RattleChecker.Profs.Steps.Moves {𝓁} use copies_of, erased
+from RattleChecker.Profs.Steps.Shared {𝓁} use sets_as
+from RattleChecker.Profs.Tests {𝓁} use kind_is, never_both, region_is, when_so
 from RattleChecker.Rules {𝓁} use argument_rule, arguments_rule, passing_slice
 from RattleChecker.Rules.StepRules {𝓁} use is_array_of
 from RattleChecker.Steps {𝓁} use
@@ -62,7 +62,7 @@ from RattleSep.Statements.Steps {𝓁} use typing
 from RattleSep.Statements.Symbolic use
     Assigned, Outcome, Typed, assignment, field_types, local_value, operand_in, outcome_of, types_of
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
 from RattleTypes.Builtin.Owned {𝓁} use same_count
 from RattleTypes.Name {𝓁} use sub_refl
 from RattleTypes.Slice.Arrays {𝓁} use array_variant
@@ -78,7 +78,7 @@ from RattleTyping.Rules.Stated {𝓁} use by_coerce_to
 from RattleTyping.Rules.Variables {𝓁} use by_assign
 from RattleTyping.Values {𝓁} use Later
 from native.List use get_elem?, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 from std.List use List, [], map, ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -131,11 +131,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
           (mir_is laws type type (refl, is_its.1.1))
       ∙ ap (λ o. wrapped (of_fields c o)) ((has_plain_variants F.known c _ words).1 0)
 
-  abbrev pub slice_name : (is_mut : Bool) → Concrete → Lifetime → Name → Name
+  abbrev pub slice_name : (is_mut : Bol) → Concrete → Lifetime → Name → Name
   slice_name is_mut c α T = cond is_mut (MutSlice c α T) (RefSlice c α T)
 
   pub name_as_slice :
-      (is_mut : Bool) (atoms : Key → ℕ) (it : Kind)
+      (is_mut : Bol) (atoms : Key → ℕ) (it : Kind)
       (law : SliceLaws Z (info Z.tables it.type) (meaning_of Z.types it.type) is_mut)
       → name_of Z atoms it
         ≡ slice_name is_mut
@@ -159,14 +159,14 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
       (next typed).it ended;
   }
 
-  pub is_passed : (is_mut : Bool) (y : Variable)
+  pub is_passed : (is_mut : Bol) (y : Variable)
       → (operand_of (passing_slice is_mut y) ≡ Mir.copy y)
         × ((all : Models) → all y ≡ argument_model (passing_slice is_mut y) all)
   is_passed true _ = (refl, λ _. refl)
   is_passed false _ = (refl, λ _. refl)
 
   pub copy_slice_is_sound :
-      (x : Variable) (it : Kind) (is_mut : Bool) (y : Variable) (count cursor : ℕ)
+      (x : Variable) (it : Kind) (is_mut : Bol) (y : Variable) (count cursor : ℕ)
       → IsSound laws (copy_slice x it is_mut y count cursor)
   copy_slice_is_sound x it is_mut y count cursor s around Next rest stack
         (test, ((is_slice, (apart, (is_count, (is_address, is_free_local)))), is_its)) next n W
@@ -230,18 +230,18 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
                       ((is_passed is_mut y).1 (W.models π)) (goal π facts))
                   (next 31))
 
-  abbrev sliced : (is_mut : Bool) (ε : ℕ) → Later → Later
+  abbrev sliced : (is_mut : Bol) (ε : ℕ) → Later → Later
   sliced is_mut ε v π = cond is_mut (mut ε (mut_now (v π))) (v π)
 
-  abbrev slicing_facts : (is_mut : Bool) (ε : ℕ) → Later → (Ends → Type 𝓁) → Ends → Type 𝓁
+  abbrev slicing_facts : (is_mut : Bol) (ε : ℕ) → Later → (Ends → Type 𝓁) → Ends → Type 𝓁
   slicing_facts true ε v Facts = λ π. Facts π × EndsAsSlice ε (v π) π
   slicing_facts false _ _ Facts = Facts
 
-  abbrev after_slicing : (is_mut : Bool) (ε : ℕ) → Later → World → World
+  abbrev after_slicing : (is_mut : Bol) (ε : ℕ) → Later → World → World
   after_slicing is_mut ε v W = record W { Facts = slicing_facts is_mut ε v W.Facts }
 
   goal_of_slicing :
-      (is_mut : Bool) (ε : ℕ) (v : Later) (Facts : Ends → Type 𝓁) (π : Ends) (Next : Model → Type 𝓁)
+      (is_mut : Bol) (ε : ℕ) (v : Later) (Facts : Ends → Type 𝓁) (π : Ends) (Next : Model → Type 𝓁)
       → (Facts π → SlicingGoals is_mut (v π) π Next)
       → slicing_facts is_mut ε v Facts π
       → Next (sliced is_mut ε v π)
@@ -250,7 +250,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
 
   -- The reference that is the one operand becomes the slice in x.
   slicing :
-      (is_mut : Bool) (s : State) (around : Around) (W : World) (from it : Kind) (count : ℕ)
+      (is_mut : Bol) (s : State) (around : Around) (W : World) (from it : Kind) (count : ℕ)
       (T : Name) (r : Value) (v : Later) (x : ℕ) (A : Assigned) (position : Position)
       (law : SliceLaws Z (info Z.tables it.type) (meaning_of Z.types it.type) is_mut)
       → let c = concrete_for Z.types it.type in
@@ -295,7 +295,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ {Z : Scene} (l
         next 0
 
   pub to_slice_is_sound :
-      (x : Variable) (it : Kind) (is_mut : Bool) (y : Variable) (from : Kind) (count : ℕ)
+      (x : Variable) (it : Kind) (is_mut : Bol) (y : Variable) (from : Kind) (count : ℕ)
       → IsSound laws (to_slice x it is_mut y from count)
   to_slice_is_sound x it is_mut y from count s around Next rest stack (test,
           ((differs, ((is_reference, is_slice), ((is_array, has_term),

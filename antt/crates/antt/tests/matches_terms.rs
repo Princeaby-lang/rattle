@@ -5,7 +5,7 @@
 //! author writes it (`src.antt`) stands beside the term that the rules give for it (`hand.antt`). That term was NOT made by the compiler that it
 //! checks: it was written by hand from the rules, or by another program of the rules (`meta.json`'s `term_by`).
 //! `agree.antt` says that the two convert, by `refl` at open arguments. The kernel compares stuck eliminators whole, motives and methods
-//! too, so another order of binders or another side of an equation shows. The other folders hold texts that the rules refuse, each with the
+//! to, so another order of binders or another side of an equation shows. The other folders hold texts that the rules refuse, each with the
 //! code of its refusal, and beside many of them the remedy that the rules name. `fixtures/matches/README.md` says what a folder holds.
 //!
 //! There is no list of folders that may fail: one that fails stays red until the compiler or the folder is mended.
@@ -33,7 +33,7 @@ struct Said {
     code: Option<String>,
 }
 
-/// [`Said`] of an entry of `modules` in the document of `antt report DIR` (docs/tooling.md). The words:
+/// [`Said`] of an entry of `modules` in the document of `antt report DIR` (docs/toling.md). The words:
 /// - `admitted`: every declaration, and there is one. `empty`: there is none.
 /// - `with holes`: accepted under `--allow-holes`, with a hole standing.
 /// - `refused`. `not reached`: refused only because it rests on what another module does not give.

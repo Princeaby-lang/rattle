@@ -6,7 +6,7 @@
 
 mod Pointers {𝓁} where
 from RattleDescriptions.Calls use
-    Calling, Floor, Receiver, Wanted, as_a_value, in_place, promise_for
+    Calling, Flor, Receiver, Wanted, as_a_value, in_place, promise_for
 from RattleDescriptions.Generics.Hiding {𝓁} use
     Topic, about_a_future, about_a_life, about_a_part, promised_life, topic_of
 from Prim.Native.Nat use suc, zero, ℕ, ◌+◌
@@ -50,9 +50,9 @@ from RattleSpecs.Forms.Facts use fact_bound
 from RattleSpecs.Objects {𝓁} use MarkedDyn, Traits, dyn_type
 from RattleSpecs.Tables use PartIs
 from RattleSpecs.Witness {𝓁} use HasPart
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use length
-from std.Bool use cond, true
+from std.Bol use cond, true
 from std.List use List, [], ◌∷◌
 from std.Option use Option, none, some
 from std.Path use ◌≡◌
@@ -66,24 +66,24 @@ dyn_id = 12
 -- The triples that a caller may ask of the code.
 abbrev pub Asked : Calling → Type 0
 Asked it =
-    (wanted : Wanted) × (own : Floor) × IsBelow (first_order it.floor) own
+    (wanted : Wanted) × (own : Flor) × IsBelow (first_order it.flor) own
     × (wanted.is_total ≡ true → it.is_total ≡ true)
 
--- The lookup finds a callee, which has each of those triples.
+-- The lokup finds a callee, which has each of those triples.
 abbrev pub finds_callable : Option Callee → Calling → Callable → Bound
-finds_callable lookup it c = found_bound (Asked it) (λ _. lookup) λ i. row_at c i.0 i.1
+finds_callable lokup it c = found_bound (Asked it) (λ _. lokup) λ i. row_at c i.0 i.1
 
 -- ---- Tags
 --
 -- A clause sees a function pointer or a table as its tag. Whoever makes one picks the tag's left half. Its right
--- half says which function or witness it is, so equal tags mean the same code (`Proofs/Tags`).
+-- half says which function or witness it is, so equal tags mean the same code (`Profs/Tags`).
 
 abbrev pub int_number : IntTy → ℕ
 int_number ty = width ty + cond (is_signed ty) 1 0
 
 abbrev pub ty_model : Ty → Model
 ty_model Ty.unit = number 0
-ty_model Ty.bool = number 1
+ty_model Ty.bol = number 1
 ty_model Ty.usize = number 2
 ty_model Ty.isize = number 3
 ty_model Ty.raw_pointer = number 4
@@ -124,7 +124,7 @@ NamesWitness tag witness = concrete_model witness ≡ right_of tag
 -- ---- Function pointers. One's model is its tag.
 
 abbrev pub code_arguments : Calling → Prototype → Name
-code_arguments it p = field_names [ region it.floor.during, calling_name it, prototype_name p ]
+code_arguments it p = field_names [ region it.flor.during, calling_name it, prototype_name p ]
 
 abbrev pub fn_source : Calling → Prototype → SourceType
 fn_source it p = record {
@@ -207,7 +207,7 @@ hidden_callable p hidden η tag =
 
 -- The hidden type picks its hidden lifetime, which outlives the `dyn`.
 abbrev pub HiddenLifetime : Calling → Type 0
-HiddenLifetime it = (η : Lifetime) × it.floor.during ⊑ η
+HiddenLifetime it = (η : Lifetime) × it.flor.during ⊑ η
 
 pub record Method : Type (𝓁 + 1) where
   -- Which part of the table has it: 1 for `Drop`, or a supertrait's. 0 means the table itself.
@@ -230,7 +230,7 @@ entries_name hiding (m ∷ rest) =
 abbrev pub dyn_hiding : (hiding : Name) (listed : Mark) → Calling → List Method → SourceType
 dyn_hiding hiding listed it methods = record {
   name =
-      MarkedDyn listed dyn_id it.floor.during
+      MarkedDyn listed dyn_id it.flor.during
         (args (calling_name it) (entries_name hiding methods));
   Value = Ends × Model;
   decode = λ π m. (π, m);
@@ -246,7 +246,7 @@ pub record AnyDyn : Type (𝓁 + 1) where
   pub other_methods : List Method
   pub hiding : Name
 
--- That D. The bound's one constraint is `no_lower_than it.calling.floor`.
+-- That D. The bound's one constraint is `no_lower_than it.calling.flor`.
 abbrev pub droppable_dyn : AnyDyn → (drop_trait : ℕ) (drop : Prototype) → SourceType
 droppable_dyn it drop_trait drop =
     dyn_hiding it.hiding it.listed it.calling
@@ -267,7 +267,7 @@ future_callable it κ =
     for_hidden (promised_future it κ) (callable_in (name_at (future_entry it κ) 3) nil)
 
 abbrev pub while_picked : (count : ℕ) → Regions → Calling → Calling
-while_picked count κ it = record it { floor = while_alive (first_regions count κ) it.floor }
+while_picked count κ it = record it { flor = while_alive (first_regions count κ) it.flor }
 
 mod _ ⦃D : Declarations⦄ where
   abbrev pub IsPartOf : (table : Concrete) (part : ℕ) → Concrete → Type 0
@@ -293,7 +293,7 @@ mod _ ⦃D : Declarations⦄ where
       (m hidden : Name) → Calling → (tag : Model) (witness : Concrete) → Lifetime → Bound
   ending_bound m hidden it tag witness η =
       let c = under_promise (promise_of m tag) (hidden_callable (name_at m 3) hidden η tag) in
-      found_bound ((is_a_promise (promise_of m tag) ≡ true) × Asked (total_calls it.floor.during))
+      found_bound ((is_a_promise (promise_of m tag) ≡ true) × Asked (total_calls it.flor.during))
         (λ _. method_of D witness (number_in (name_at m 1)) (number_in (name_at m 2)) [])
         λ (_, i). row_at c i.0 i.1
 
@@ -321,7 +321,7 @@ mod _ ⦃D : Declarations⦄ where
   other_promise about_a_part witnesses _ promise = fact_bound (
       PartIs (promiser witnesses promise) (number_in (name_at promise 2))
         (promised_part witnesses promise))
-  other_promise about_a_life _ it promise = fact_bound (it.floor.during ⊑ promised_life promise)
+  other_promise about_a_life _ it promise = fact_bound (it.flor.during ⊑ promised_life promise)
 
   abbrev pub promise_bound : (witnesses : ℕ → Concrete) → Calling → (tag : Model) → Name → Bound
   promise_bound witnesses it tag promise =
@@ -337,7 +337,7 @@ mod _ ⦃D : Declarations⦄ where
   opened_ending_bound witnesses it tag promise =
       let IsDue = (is_method promise ≡ true) × IsPromised (promise_for as_a_value tag) nil in
       let c = under_promise (promise_when_opened tag) (method_promised promise tag) in
-      found_bound (IsDue × Asked (total_calls it.floor.during))
+      found_bound (IsDue × Asked (total_calls it.flor.during))
         (λ _.
           method_of D (promiser witnesses promise) (number_in (name_at promise 3))
             (number_in (name_at promise 2)) [])

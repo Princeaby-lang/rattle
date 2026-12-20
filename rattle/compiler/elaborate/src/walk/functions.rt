@@ -49,9 +49,9 @@ pub(crate) struct InClosure {
     closure: Closure,
     receiver: Place,
     /// The walk's values where the closure is written.
-    is_outermost: bool,
-    is_run_time: bool,
-    is_linear_future: bool,
+    is_outermost: bol,
+    is_run_time: bol,
+    is_linear_future: bol,
 }
 
 impl<'a> Walk<'a> {
@@ -60,7 +60,7 @@ impl<'a> Walk<'a> {
         &mut self,
         function: Closure,
         by_address: &[Option<Access>],
-        is_async: bool,
+        is_async: bol,
     ) -> Draft
         requires known { IsReady self.old × HasClosure self.old function }
         requires closed { HasNothingOpen self.old }
@@ -178,7 +178,7 @@ impl<'a> Walk<'a> {
         self.deliver_closure(it.to, &captures);
     }
 
-    fn is_async_block(&self, to: Delivery) -> bool
+    fn is_async_block(&self, to: Delivery) -> bol
         requires known { IsReady self.now × HasExpr self.now to.expr }
     {
         matches!(
@@ -281,7 +281,7 @@ impl<'a> Walk<'a> {
         &mut self,
         pattern: Pattern,
         by_address: Option<Access>,
-        is_drop: bool,
+        is_drop: bol,
     ) -> (Place, Place)
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures keeps { Keeps self.old self.new }
@@ -315,7 +315,7 @@ impl<'a> Walk<'a> {
     }
 
     /// A `drop` may be given a pinned value, so it has to leave each `pin` field where it is.
-    fn check_if_dropped(&mut self, is_drop: bool, pattern: Pattern, value: Place)
+    fn check_if_dropped(&mut self, is_drop: bol, pattern: Pattern, value: Place)
         requires value { Has self.old value }
         requires known { IsReady self.old × HasPattern self.old pattern }
         ensures { Keeps self.old self.new }
@@ -399,7 +399,7 @@ impl<'a> Walk<'a> {
         self.bind_parameter(todo, scope, pattern, value);
     }
 
-    /// A long tuple's inner tuples are split too, so that each argument is dropped on its own.
+    /// A long tuple's inner tuples are split to, so that each argument is dropped on its own.
     fn argument_at(&mut self, arguments: Place, position: u32, ty: Ty) -> Place
         requires { IsReady self.old × Has self.old arguments × HasTy self.old ty }
         ensures keeps { Keeps self.old self.new }
@@ -477,7 +477,7 @@ impl<'a> Walk<'a> {
         }
 
         let span = self.tree.span(closure.body());
-        self.cx.report(span, Error::ClosureTooLarge);
+        self.cx.report(span, Error::ClosureToLarge);
         fields.clear();
         1
     }
@@ -648,8 +648,8 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// This looks into other closures' signatures and captures too.
-    fn holds_closure(&self, ty: Ty, closure: u32) -> bool
+    /// This loks into other closures' signatures and captures to.
+    fn holds_closure(&self, ty: Ty, closure: u32) -> bol
         requires known { IsReady self.now × HasTy self.now ty }
     {
         let (mut walk, mut seen) = (Preorder::new(ty), Seen::new());
@@ -727,7 +727,7 @@ impl<'a> Walk<'a> {
 }
 
 /// For an argument that an `async` closure's future takes.
-fn argument_name(is_made: bool, capture: &Capture, field: usize) -> Option<String> {
+fn argument_name(is_made: bol, capture: &Capture, field: usize) -> Option<String> {
     (is_made && is_argument(capture.of)).then(|| format!("argument-{field}"))
 }
 

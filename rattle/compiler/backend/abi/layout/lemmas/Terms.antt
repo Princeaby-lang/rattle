@@ -6,7 +6,7 @@
 from Prim.Native.Nat use suc, zero, ℕ, ◌-◌, ◌<◌, ◌≤◌
 from Rattle.layout.specs.Errors use Gives, to_maybe
 from Rattle.layout.specs.Handles use Agrees, Meaning, value_of
-from Rattle.layout.specs.Internal.Lookups use value_at
+from Rattle.layout.specs.Internal.Lokups use value_at
 from Rattle.layout.specs.Internal.Nodes use Explains
 from Rattle.layout.specs.Internal.Ranges use Knows, KnowsAll
 from Rattle.layout.specs.Internal.Steps use
@@ -28,26 +28,26 @@ from RattleDenotation.Expressions use method_of
 from RattleGenerated.Prelude use Err, Ok, Result
 use RattleLanguage.Options
 from RattleLanguage.Options use bind, only_if, traverse
-from RattleLanguage.Proofs.Usable.Lists use all_at, map_at, split_option
+from RattleLanguage.Profs.Usable.Lists use all_at, map_at, split_option
 use RattleLanguage.Syntax
 from RattleLanguage.Target use x86_64
 use RattleLanguage.Types
 from RattleLanguage.Types use
-    Declarations, a_const, apply_witness, environment_by, from_args, instantiate, lookup, part_of,
+    Declarations, a_const, apply_witness, environment_by, from_args, instantiate, lokup, part_of,
     to_args, witness_of
 from RattleLanguage.Value use Callee
-from RattleLemmas.Proofs.Tests use eqb_of_eq, not-eqb_of_ne
+from RattleLemmas.Profs.Tests use eqb_of_eq, not-eqb_of_ne
 from RattleLemmas.Quantifiers use AllZip
 from RattleLemmas.Results use IfOk
 from RattleLemmas.Tests use IsTrue
 from RattleLists.Elements use at_end, at_map
 from RattleLists.Ends use map_next
-from native.Bool use eqb
+from native.Bol use eqb
 from native.Decide use ℕ_discrete
 from native.List use
     get_elem?, get_elem? as slice_get, get_elem?-eq-get_or, get_or, length, take, take-suc,
     take_of_length-le
-from std.Bool use Bool, false, true, true≢false, ◌&&◌
+from std.Bol use Bol, false, true, true≢false, ◌&&◌
 from std.List use List, [], map, ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌≢◌
 use std.Option as maybe
@@ -93,18 +93,18 @@ mod _ {m : Meaning} where
       rw (Agrees-length values arguments (record { each = agrees.each.1 }))
   Agrees-length _ _ agrees = absurd agrees.each
 
-  pub Agrees-lookup :
+  pub Agrees-lokup :
       (values : List (Result Concrete Error)) (environment : Types.Environment) (index : ℕ)
       → Agrees m values environment
       → Gives
           (unwrap_or (slice_get values index) (Err Error.Malformed))
           (value_of m)
-          (lookup environment index)
-  Agrees-lookup [] [] _ _ = λ _. refl
-  Agrees-lookup (_ ∷ _) (_ ∷ _) zero agrees = agrees.each.0
-  Agrees-lookup (_ ∷ values) (_ ∷ environment) (suc index) agrees =
-      Agrees-lookup values environment index (record { each = agrees.each.1 })
-  Agrees-lookup _ _ _ agrees = absurd agrees.each
+          (lokup environment index)
+  Agrees-lokup [] [] _ _ = λ _. refl
+  Agrees-lokup (_ ∷ _) (_ ∷ _) zero agrees = agrees.each.0
+  Agrees-lokup (_ ∷ values) (_ ∷ environment) (suc index) agrees =
+      Agrees-lokup values environment index (record { each = agrees.each.1 })
+  Agrees-lokup _ _ _ agrees = absurd agrees.each
 
 pub from_args-to_args :
     (arguments : List Types.Concrete) → from_args (to_args arguments) ≡ arguments
@@ -151,7 +151,7 @@ no_method _ _ _ _ _ = refl
 
 abbrev pub method_in : Syntax.Impl → (trait index : ℕ) → Types.Environment → maybe.Option Callee
 method_in impl trait index environment = bind (get_elem? impl.methods index) λ entry.
-    bind (traverse (lookup environment) entry.1)
+    bind (traverse (lokup environment) entry.1)
       λ own. only_if (eqb impl.trait trait) (record { id = entry.0; generic_args = own ++ [] })
 
 mod _ (m : Meaning) (value : Types.Concrete) (id : ℕ) (arguments : List Types.Concrete)
@@ -162,7 +162,7 @@ mod _ (m : Meaning) (value : Types.Concrete) (id : ℕ) (arguments : List Types.
       → part_of m.program depth value index
         ≡ bind
             (environment_by x86_64 (part_of m.program (depth - 1)) impl.generics arguments)
-            λ environment. bind (get_elem? impl.parts index) (lookup environment)
+            λ environment. bind (get_elem? impl.parts index) (lokup environment)
   part_is zero _ deep = absurd (deep refl)
   part_is (suc depth) _ _ =
       let less : suc depth - 1 ≡ depth = omega in
@@ -188,45 +188,45 @@ mod _ (m : Meaning) (value : Types.Concrete) (id : ℕ) (arguments : List Types.
 
 pub apply_fails :
     (m : Meaning) (depth : ℕ) (environment : Types.Environment) (witness : ℕ) (indices : List ℕ)
-    → bind (lookup environment witness) as_witness ≡ none
+    → bind (lokup environment witness) as_witness ≡ none
     → term_value m depth environment (Term-variants.Apply witness indices) ≡ none
 apply_fails _ _ environment witness indices fails =
-    bind_fails (traverse (lookup environment) indices)
-      (λ more. bind (lookup environment witness) (apply_witness more))
+    bind_fails (traverse (lokup environment) indices)
+      (λ more. bind (lokup environment witness) (apply_witness more))
       λ more.
-        (elim (lookup environment witness)
+        (elim (lokup environment witness)
             as (λ it. bind it as_witness ≡ none → bind it (apply_witness more) ≡ none) [
               | none ↦ λ _. refl
               | some value ↦ no_apply more value
             ])
           fails
 
-pub lookup_gives :
+pub lokup_gives :
     (values : List (Result Concrete Error)) (index : ℕ) (result : Result Concrete Error)
     → result ≡ value_at values index
     → record {
       value : result ≡ value_at values index;
       agrees : (m : Meaning) (environment : Types.Environment)
           → Agrees m values environment
-          → Gives result (value_of m) (lookup environment index);
+          → Gives result (value_of m) (lokup environment index);
       known : (nodes : List Node) → KnowsAll nodes values → IfOk result (Knows nodes);
     }
-lookup_gives values index result is = record {
+lokup_gives values index result is = record {
   value = is;
-  agrees = λ m environment agrees. rw is (Agrees-lookup values environment index agrees);
+  agrees = λ m environment agrees. rw is (Agrees-lokup values environment index agrees);
   known = λ nodes. rw is (knows_value_at nodes values index);
 }
 
 pub method_fails : (impl : Syntax.Impl) (trait index : ℕ) (environment : Types.Environment)
     → ((entry : ℕ × List ℕ) (own : List Types.Concrete)
         → get_elem? impl.methods index ≡ some entry
-        → traverse (lookup environment) entry.1 ≡ some own
+        → traverse (lokup environment) entry.1 ≡ some own
         → impl.trait ≢ trait)
     → method_in impl trait index environment ≡ none
 method_fails impl trait index environment fails =
     elim (split_option (get_elem? impl.methods index)) [
       | inl missing ↦ rw missing
-      | inr (entry, found) ↦ elim (split_option (traverse (lookup environment) entry.1)) [
+      | inr (entry, found) ↦ elim (split_option (traverse (lokup environment) entry.1)) [
         | inl missing ↦ rw (found, missing)
         | inr (own, has_own) ↦
             rw (found, has_own, not-eqb_of_ne _ _ (fails entry own found has_own))
@@ -321,7 +321,7 @@ adds_none = record { agrees = λ _ agrees _. agrees; values = λ _ _ _ all_earli
 
 pub adds_more :
     {m : Meaning} {term : Term} {rest : List Term} {a b c : List (Result Concrete Error)}
-    {is_known are_known : Bool}
+    {is_known are_known : Bol}
     → AddsTerms m [ term ] a b is_known
     → AddsTerms m rest b c are_known
     → AddsTerms m (term ∷ rest) a c (is_known && are_known)
@@ -348,7 +348,7 @@ arguments_have_values [] = refl
 arguments_have_values (_ ∷ rest) = arguments_have_values rest
 
 abbrev value_or_zero : Types.Environment → ℕ → Types.Concrete
-value_or_zero environment index = elim (lookup environment index) [
+value_or_zero environment index = elim (lokup environment index) [
   | some value ↦ value
   | none ↦ a_const 0
 ]
@@ -375,7 +375,7 @@ keeps_earlier m (term ∷ rest) before index value found =
 -- In any one call, let each unknown mean the value that it has there.
 pub meaning_for_call :
     (nodes : List Node) (program : Declarations) (generics : Generics)
-    (parameters values : List (Result Concrete Error)) (are_known : Bool)
+    (parameters values : List (Result Concrete Error)) (are_known : Bol)
     → IsAcyclic nodes
     → program.target ≡ x86_64
     → ((m : Meaning)

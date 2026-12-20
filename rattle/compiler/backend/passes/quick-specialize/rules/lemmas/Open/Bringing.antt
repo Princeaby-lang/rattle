@@ -8,7 +8,7 @@ from Rattle.specializer_rules.specs.Following use Follows, Side, run
 from Rattle.specializer_rules.specs.Lemmas.Open.Running use RunAlike
 from Rattle.specializer_rules.specs.Lemmas.Open.Shifting use mapped, mapped-bind
 from Rattle.specializer_rules.specs.Open use ArmsBring, Brings, Handles
-from RattleDenotation.Context use as_bits, as_bool
+from RattleDenotation.Context use as_bits, as_bol
 from RattleDenotation.Coroutine use append
 from RattleDenotation.Denotation use
     Flow, and_then, exiting, normally, or_fault, returning, run_arms
@@ -16,15 +16,15 @@ from RattleDenotation.Expressions use Locals, read
 from RattleLanguage.Options use bind, find, is_some
 from RattleLanguage.Syntax use Arms, Body, Operand, Statement, arm, otherwise, skip, switch, ◌⨾◌
 from RattleLanguage.Value use Value
-from RattleMirOptimizer.Proofs.Hiding.Laws use hides_at, hides_bind
-from RattleMirOptimizer.Proofs.Hiding.Relation use Hides, Relation, Secrets
-from RattleMirOptimizer.Proofs.Locals.Simulation use run_body-append, run_single
-from RattleMirOptimizer.Proofs.Refinement.Relation use Code, Setting
+from RattleMirOptimizer.Profs.Hiding.Laws use hides_at, hides_bind
+from RattleMirOptimizer.Profs.Hiding.Relation use Hides, Relation, Secrets
+from RattleMirOptimizer.Profs.Locals.Simulation use run_body-append, run_single
+from RattleMirOptimizer.Profs.Refinement.Relation use Code, Setting
 use RattleSpecializer.Meaning
-from RattleTrees.Proofs.Tree use bind-pure, bind_assoc, pure-bind
+from RattleTrees.Profs.Tree use bind-pure, bind_assoc, pure-bind
 from RattleTrees.Tree use pure, ◌>>=◌
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use List
 from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
@@ -41,15 +41,15 @@ mod _ {setting : Setting} {Last : Relation Flow Flow} {new : Side} where
   }
 
   pub brings_mapped :
-      {Before Sooner : Relation Locals (Code Flow)} {After Later : Relation Flow (Code Flow)}
+      {Before Soner : Relation Locals (Code Flow)} {After Later : Relation Flow (Code Flow)}
       {old body : Body} (f : Flow → Flow)
       → ((l : Locals) → run new body l ≡ mapped f (run new old l))
-      → ((now : Secrets) (l : Locals) (left : Code Flow) → Sooner now l left → Before now l left)
+      → ((now : Secrets) (l : Locals) (left : Code Flow) → Soner now l left → Before now l left)
       → ((now : Secrets) (flow : Flow) (left : Code Flow)
           → After now flow left
           → Later now (f flow) left)
       → Brings setting Last new Before old After
-      → Brings setting Last new Sooner body Later
+      → Brings setting Last new Soner body Later
   brings_mapped f same first last it = record {
     runs = λ next handles now l left h.
         hides_at (ap (λ t. t >>= next) (same l) ∙ mapped-bind f _ next) refl (
@@ -59,14 +59,14 @@ mod _ {setting : Setting} {Last : Relation Flow Flow} {new : Side} where
   }
 
   pub brings_weaken :
-      {Before Sooner : Relation Locals (Code Flow)} {After Later : Relation Flow (Code Flow)}
+      {Before Soner : Relation Locals (Code Flow)} {After Later : Relation Flow (Code Flow)}
       {body : Body}
-      → ((now : Secrets) (l : Locals) (left : Code Flow) → Sooner now l left → Before now l left)
+      → ((now : Secrets) (l : Locals) (left : Code Flow) → Soner now l left → Before now l left)
       → ((now : Secrets) (flow : Flow) (left : Code Flow)
           → After now flow left
           → Later now flow left)
       → Brings setting Last new Before body After
-      → Brings setting Last new Sooner body Later
+      → Brings setting Last new Soner body Later
   brings_weaken = brings_mapped (λ flow. flow) λ _. sym (bind-pure _)
 
   pub brings_alike :
@@ -113,11 +113,11 @@ mod _ {setting : Setting} {Last : Relation Flow Flow} {new : Side} where
       (test : Operand)
       → ((now : Secrets) (l : Locals) (left : Code Flow)
           → Before now l left
-          → (holds : Bool) × (bind (read new.context l test) as_bool ≡ some holds))
-      → ((holds : Bool)
+          → (holds : Bol) × (bind (read new.context l test) as_bol ≡ some holds))
+      → ((holds : Bol)
           → Brings setting Last new
               (λ now l left.
-                Before now l left × (bind (read new.context l test) as_bool ≡ some holds))
+                Before now l left × (bind (read new.context l test) as_bol ≡ some holds))
               (cond holds a b)
               After)
       → Brings setting Last new Before (Statement.cond test a b ⨾ skip) After
@@ -133,7 +133,7 @@ mod _ {setting : Setting} {Last : Relation Flow Flow} {new : Side} where
           refl ((arms holds).runs next handles now l left (h, is));
   }
     where
-      by_test : (holds : Bool) (l : Locals)
+      by_test : (holds : Bol) (l : Locals)
           → cond holds (run new a l) (run new b l) ≡ run new (cond holds a b) l
       by_test true _ = refl
       by_test false _ = refl

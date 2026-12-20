@@ -123,7 +123,7 @@ fn what_the_closure_does_not_prove_either() {
     let it = told("it : (k : Kind) (c : Arm k B) → zero ≡ code-of k\nit k c = search");
     assert_eq!(
         (it.status, it.kind),
-        (Status::Rejected, Some(EK::NoProofFound)),
+        (Status::Rejected, Some(EK::NoProfFound)),
         "{}",
         it.found
     );
@@ -160,7 +160,7 @@ fn where_the_closure_is_not_asked() {
         let it = told(text);
         assert_eq!(
             (it.status, it.kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{text}"
         );
         let entered = text.ends_with("w = search");
@@ -173,7 +173,7 @@ fn what_the_refusal_says_of_the_closure() {
     // (there are equations, and they leave the sides apart)
     let apart = told("it : (a b c : ℕ) → a ≡ b → a ≡ c\nit a b c p = search").found;
     assert!(
-        apart.contains("Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it took"),
+        apart.contains("Congruence closure does not join the two sides: `cc` in place of `search` goes further, and says which equations it tok"),
         "{apart}"
     );
     // (a small share has left something out, so `cc` would compute more)
@@ -197,17 +197,17 @@ fn what_the_refusal_says_of_the_closure() {
         broken_off.contains("Not every way was tried"),
         "{broken_off}"
     );
-    // (a bound of the walk over the fields leaves something out too)
+    // (a bound of the walk over the fields leaves something out to)
     let deep = format!("{}ℕ{}", "(ℕ × ".repeat(70), ")".repeat(70));
     let walked = told(&format!("it : (a b : ℕ) → {deep} → T a\nit a b p = search")).found;
     assert!(walked.contains("Not every way was tried"), "{walked}");
-    // (they join the sides, and the types bear no proof that is read off: `t` of the equation's line stands at a type that is stuck)
+    // (they join the sides, and the types bear no prof that is read off: `t` of the equation's line stands at a type that is stuck)
     let ill_typed = told(
         "it : (t : (n : ℕ) → T n) (f : ℕ → ℕ) (m n : ℕ) → suc m ≡ suc n → f (t (suc m)) ≡ f (t (suc n))\nit t f m n p = search",
     )
     .found;
     assert!(
-        ill_typed.contains("Congruence closure joins the goal's two sides, but no proof that it gives is well typed"),
+        ill_typed.contains("Congruence closure joins the goal's two sides, but no prof that it gives is well typed"),
         "{ill_typed}"
     );
     // (there is no equation to go by, and then nothing is computed either; the goal is no path)
@@ -230,32 +230,32 @@ fn what_stops_the_closure_tells_what_the_searches_had_come_to() {
     for part in [
         "`search` broke off",
         "while deciding whether congruence closure joins the goal's two sides, for `search`",
-        "What the searches had come to: `search`: no proof of `f x ≡ f y` was found",
+        "What the searches had come to: `search`: no prof of `f x ≡ f y` was found",
     ] {
         assert!(it.words.contains(part), "{part}: {}", it.words);
     }
 }
 
-/// The notes on a proof that the closure found are those on a proof that a search found.
+/// The notes on a prof that the closure found are those on a prof that a search found.
 #[test]
-fn the_notes_on_a_proof_by_the_closure() {
+fn the_notes_on_a_prof_by_the_closure() {
     let arm = "(p : E) (y w : ℕ) → p ≡ P y → p ≡ P w → y ≡ w";
     let notes = |text: String| {
         let it = told(&text);
         assert_eq!(it.status, Status::Admitted, "{text}: {}", it.found);
         it.notes.join("\n")
     };
-    // (an entry that the proof did not take is told as idle, and one that it took is not)
+    // (an entry that the prof did not take is told as idle, and one that it tok is not)
     let idle = notes(format!(
         "it : (lemma : (n : ℕ) → suc n ≡ suc n) {arm}\nit lemma p y w m r = search (lemma, m)"
     ));
     assert!(idle.contains("`search` made no use of `lemma`"), "{idle}");
     assert!(!idle.contains("`m`"), "{idle}");
-    // (a listed record of which the proof took a field was of use)
+    // (a listed record of which the prof tok a field was of use)
     let record =
         notes("it : (f : ℕ → Known) → (f zero).y ≡ (f zero).w\nit f = search (f zero)".to_string());
     assert!(!record.contains("made no use of"), "{record}");
-    // (beside a path that the proof did not take, before the record or after it, the path alone is told; and a listed record of which no field was taken is told)
+    // (beside a path that the prof did not take, before the record or after it, the path alone is told; and a listed record of which no field was taken is told)
     let idle_path = "axiom same : zero ≡ zero\n\n";
     for list in ["(f zero, same)", "(same, f zero)"] {
         let beside = notes(format!(
@@ -277,24 +277,24 @@ fn the_notes_on_a_proof_by_the_closure() {
     assert!(!forward.contains("made no use of"), "{forward}");
     let other = notes("it : (c d : Known) → c.y ≡ c.w\nit c d = search d".to_string());
     assert!(other.contains("`search` made no use of `d`"), "{other}");
-    // (an entry that ends in a path and rewrites nothing is told where no proof is found, which is not so here; a marked one is told in any case)
+    // (an entry that ends in a path and rewrites nothing is told where no prof is found, which is not so here; a marked one is told in any case)
     let wild = "axiom wild : (n : ℕ) → n ≡ zero\n\n";
     let unmarked = notes(format!("{wild}it : {arm}\nit p y w m r = search wild"));
     assert!(!unmarked.contains("does not rewrite by"), "{unmarked}");
     let marked = notes(format!("{wild}it : {arm}\nit p y w m r = search (← wild)"));
     assert!(marked.contains("`search` does not rewrite by"), "{marked}");
-    // (where others read the proof, the note says what found it)
+    // (where others read the prof, the note says what found it)
     let read = notes(format!("abbrev it : {arm}\nit p y w m r = search"));
     assert!(
-        read.contains("so the proof that it found is part of what others read")
-            && read.contains("congruence closure, which found this proof"),
+        read.contains("so the prof that it found is part of what others read")
+            && read.contains("congruence closure, which found this prof"),
         "{read}"
     );
 }
 
-/// A hypothesis that has nothing to do with the goal, and computes to much, took the proof away: it spent the small shares of the closure's first turn
+/// A hypothesis that has nothing to do with the goal, and computes to much, tok the prof away: it spent the small shares of the closure's first turn
 /// before any term was written anew, so that `code-of k` was never computed at `A`. The fault showed after a `match`, where other fields of the context unfold to machine values. The goal's own
-/// sides are written anew, and computed, ahead of the rest. By `cc`, which goes on to whole shares, the proof was found, at over a hundred times the steps.
+/// sides are written anew, and computed, ahead of the rest. By `cc`, which goes on to whole shares, the prof was found, at over a hundred times the steps.
 #[test]
 fn a_hypothesis_that_computes_to_much_does_not_starve_the_goals_own_sides() {
     const MUCH: &str = "data L : Type 0 where
@@ -342,7 +342,7 @@ some = double (double (double (double (double (double (double (double (double (s
         let it = told(&text);
         assert_eq!(it.status, Status::Admitted, "{text}: {}", it.words);
     }
-    // (Under a stuck head nothing is computed ahead: a part there may be one that the proof has no need of, and nothing bounds what it takes. `cc` comes to it in its whole turn.)
+    // (Under a stuck head nothing is computed ahead: a part there may be one that the prof has no need of, and nothing bounds what it takes. `cc` comes to it in its whole turn.)
     let under_a_function = "(f : ℕ → ℕ) (k : Kind) (xs : L) → xs ≡ down (double (double (double some))) → k ≡ A → f zero ≡ f (code-of k)\nit f k xs much arm";
     assert_eq!(
         told(&format!("{MUCH}\nit : {under_a_function} = search")).status,
@@ -361,7 +361,7 @@ some = double (double (double (double (double (double (double (double (double (s
         let it = told(&text);
         assert_eq!(
             (it.status, it.kind),
-            (Status::Rejected, Some(EK::NoProofFound)),
+            (Status::Rejected, Some(EK::NoProfFound)),
             "{text}"
         );
     }

@@ -12,7 +12,7 @@ from RattleLanguage.Target use Endianness, big_endian, little_endian
 from RattleLanguage.Types use Concrete, compare_concrete, from_args, same_type, to_args, witness_of
 from RattleLanguage.Value use
     Callee, Provenance, no_provenance, same_callee, to_block, to_c_function, to_function, to_table
-from std.Bool use Bool, cond, false, false≢true, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, true, ◌&&◌
 from std.List use List, [], ◌∷◌
 from std.Option use Option, some
 from std.Path use ap, ap₂, refl, sym, ◌∙◌, ◌≡◌
@@ -80,7 +80,7 @@ pub same_type_iff :
 same_type_iff a b =
     elim (compare_concrete a b)
       as (λ decision.
-        let test : Bool = elim decision [ yes _ ↦ true | no _ ↦ false ] in
+        let test : Bol = elim decision [ yes _ ↦ true | no _ ↦ false ] in
         (test ≡ true → a ≡ b) × (a ≡ b → test ≡ true)) [
           | yes same ↦ (λ _. same, λ _. refl)
           | no differ ↦ (λ never. absurd (false≢true never), λ same. absurd (differ same))
@@ -107,7 +107,7 @@ callee_found f g same =
 pub same_provenance_refl : (provenance : Provenance) → same_provenance provenance provenance ≡ true
 same_provenance_refl no_provenance = refl
 same_provenance_refl (to_function a f) = λ i.
-    (native.Bool.eqb-eq-true_iff a a).1 refl i
+    (native.Bol.eqb-eq-true_iff a a).1 refl i
     && (same_type_iff (as_witness f) (as_witness f)).1 refl i
 same_provenance_refl (to_table _ witness) = grind_qf only ((same_type_iff witness witness).1 refl)
 same_provenance_refl _ = grind_qf
@@ -119,7 +119,7 @@ provenance_found (to_block a) (to_block b) same =
 provenance_found (to_function a f) (to_function b g) same =
     let origin : a ≡ b = grind_qf only same in
     let callee = callee_found f g (
-      ap (λ test. test && same_callee f g) (sym ((native.Bool.eqb-eq-true_iff a b).1 origin))
+      ap (λ test. test && same_callee f g) (sym ((native.Bol.eqb-eq-true_iff a b).1 origin))
       ∙ same) in
     λ i. to_function (origin i) (callee i)
 provenance_found (to_table a v) (to_table b w) same =
@@ -137,7 +137,7 @@ pub read_written_provenance :
     → read_provenance size bytes ≡ provenance
 read_written_provenance order size n provenance bytes not_empty agree =
     let all_same =
-      native.Bool.all_below_of_forall size
+      native.Bol.all_below_of_forall size
         (λ i. same_provenance (byte_provenance (bytes i)) (byte_provenance (bytes 0)))
         λ i below.
           ap₂ same_provenance (each i below) (each 0 not_empty) ∙ same_provenance_refl provenance in

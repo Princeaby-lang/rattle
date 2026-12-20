@@ -31,7 +31,7 @@ pub(crate) fn renamed_constructors(libraries: &[Library], stack: StackBudget) ->
     let used = modules().flat_map(|it| &it.used);
     let used = BTreeSet::from_iter(used.map(|it| it.names().join(JOINER) + JOINER));
     let in_reach = libraries.iter().filter(|library| {
-        // A module that was split off is a library below its root.
+        // A module that was split off is a library below its rot.
         let name = format!("{}{JOINER}", library.name);
         used.iter().any(|it| name.starts_with(it))
     });

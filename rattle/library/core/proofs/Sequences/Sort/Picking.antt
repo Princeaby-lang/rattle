@@ -1,7 +1,7 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
 
--- The proof of `either` in `sort/merge.rt`.
+-- The prof of `either` in `sort/merge.rt`.
 from RattleGenerated.Prelude use ThisTarget
 mod Picking {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.core.crate.contracts {𝓁} as private
@@ -30,25 +30,25 @@ from RattleSep.Statements.Conversions {𝓁} use selecting_one
 from RattleSep.Statements.Copies {𝓁} use past_copies
 from RattleSep.Statements.Effects {𝓁} use addressing_part
 from RattleSep.Statements.Known use nothing_known
-from RattleSep.Statements.Scalars use as_raw, bool_of, typed_bool
+from RattleSep.Statements.Scalars use as_raw, bol_of, typed_bol
 from RattleSep.Statements.Steps {𝓁} use returning, typing
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, comm, first, itself, mono, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, comm, first, itself, mono, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use by, exact, from, have, ◌>>=◌, ◌>>◌
+from RattleStatements.Profs.Calls {𝓁} use goal_contract
 from RattleTypes.Builtin.Mutable {𝓁} use mut_drop, mut_in, mut_out, mut_shape
 from RattleTypes.Builtin.Owned {𝓁} use scalar_out
 from RattleTypes.Observing use observed_mono
 from RattleTypes.Tracking {𝓁} use ended_with, tracks_ends
-from native.Bool use eqb
-from std.Bool use Bool, cond, false, true
+from native.Bol use eqb
+from std.Bol use Bol, cond, false, true
 from std.List use [], ◌∷◌
 from std.Option use none
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev Picks : {A : Type 0} → Bool → (first second result : MutValue A) → Type 0
+abbrev Picks : {A : Type 0} → Bol → (first second result : MutValue A) → Type 0
 Picks is_first first second result =
     (result.old ≡ cond is_first first.old second.old)
     × (first.new ≡ cond is_first result.new first.old)
@@ -57,7 +57,7 @@ Picks is_first first second result =
 abbrev named : Value → Value
 named v = ptr (pointer_of v)
 
-read_back : (b : Bool) → b ≡ eqb (number_of (scalar_model (Value.bool b))) 1
+read_back : (b : Bol) → b ≡ eqb (number_of (scalar_model (Value.bol b))) 1
 read_back true = refl
 read_back false = refl
 
@@ -74,7 +74,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃builtins : HasBuiltins⦄ (κ : L
   renamed : (m : Model) (v : Value) → own (Mut κ T.name) m v ⊢ own (Mut κ T.name) m (named v)
   renamed m v = mut_out κ T.name m v ⨾ mut_in κ T.name m (named v)
 
-  picked : (b : Bool) (m n : Model) (v w : Value)
+  picked : (b : Bol) (m n : Model) (v w : Value)
       → own (Mut κ T.name) m v ∗ own (Mut κ T.name) n w
         ⊢ own (Mut κ T.name) (cond b m n) (cond b (named v) (named w))
           ∗ observed λ π. let f = decode_mut T.decode π in Picks b (f m) (f n) (f (cond b m n))
@@ -91,17 +91,17 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
         λ (a, _) _ _ _ _. do
           let instance builtins = G.runtime.builtins
           let test = first_value a.values
-          let b = bool_of test
+          let b = bol_of test
           let m = left_of (right_of a.models)
           let n = left_of (right_of (right_of a.models))
           let v = first_value (other_values a.values)
           let w = first_value (other_values (other_values a.values))
           typed ← typing 0 refl
           have [ "pre" ] [ "test", "first", "second", "_" ] (first _)
-          is_model ← obtain "test" (scalar_out Ty.bool (left_of a.models) test)
+          is_model ← obtain "test" (scalar_out Ty.bol (left_of a.models) test)
           let is_test : b ≡ eqb (number_of (left_of a.models)) 1 =
               read_back b
-              ∙ ap (λ it. eqb (number_of it) 1) (ap scalar_model (sym (typed_bool typed)) ∙ is_model)
+              ∙ ap (λ it. eqb (number_of it) 1) (ap scalar_model (sym (typed_bol typed)) ∙ is_model)
           naming_pointer 1 refl as_raw
           naming_pointer 2 refl as_raw
           is_first ← typing 1 refl
@@ -113,7 +113,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
           past_copies refl
           returning refl
           leaving [ "first", "second" ] refl (
-              choosing _ (cond b m n) (
+              chosing _ (cond b m n) (
                 picked (a.ghost.0 0) x.T b m n v w
                 ⨾ mono itself (
                     to_clause λ π e.

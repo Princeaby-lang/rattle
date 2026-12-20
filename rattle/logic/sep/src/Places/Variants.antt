@@ -20,27 +20,27 @@ from RattleLanguage.Layout.Shapes use
     Field, Shape, aggregate_layout, array_shape, decode_aggregate, decode_fields, field_niche,
     index_of_tag, is_number, tag_of_variant, tags_differ, variant_of_tag
 from RattleLanguage.Options use any, bind, only_if, pair_up, traverse
-from RattleLanguage.Proofs.Bytes use Agree, same_number
-from RattleLanguage.Proofs.Layout use
-    Avoids, Covered, GoodShape, OfFields, any_found, both_true, covered_outside, field_avoids,
-    no_such_tag, number_found, range_found, read_at_zero, shape_is_good, still_outside
-from RattleLanguage.Proofs.Options use All, all_at, bind_found, only_if_found
-from RattleLanguage.Proofs.Usable.Checks use
+from RattleLanguage.Profs.Bytes use Agree, same_number
+from RattleLanguage.Profs.Layout use
+    Avoids, Covered, GodShape, OfFields, any_found, both_true, covered_outside, field_avoids,
+    no_such_tag, number_found, range_found, read_at_zero, shape_is_god, still_outside
+from RattleLanguage.Profs.Options use All, all_at, bind_found, only_if_found
+from RattleLanguage.Profs.Usable.Checks use
     holds_the_niche, holds_the_tags, is_recognized, is_usable, niches_of, same_range
-from RattleLanguage.Proofs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
-from RattleLanguage.Syntax use Repr, Ty, TypeId, bool, int, non_null, raw_pointer, unit
+from RattleLanguage.Profs.Usable.Layouts use GivesProper, instance_is_usable, is_proper_within
+from RattleLanguage.Syntax use Repr, Ty, TypeId, bol, int, non_null, raw_pointer, unit
 from RattleLanguage.Target use PointerSize, bits32, bits64, max_type_size, word_bytes, x86_64
 from RattleLanguage.Types use
     Concrete, Declarations, GenericArgs, array_of, instance_of, maybe_uninit_of, scalar, simd_of,
     variants_of
 from RattleLanguage.Value use
-    Provenance, Value, Values, aggregate, any_bytes, bool, from_bits, int, next_value, ptr, unit,
+    Provenance, Value, Values, aggregate, any_bytes, bol, from_bits, int, next_value, ptr, unit,
     width
 from RattleOwnership.Values use variant_in
 from RattleSep.Places.Agreement use Below, bind_below, same_list, same_origin, traverse_below
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use get_elem?
-from std.Bool use Bool, cond, false, false≢true, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, false≢true, not, true, ◌&&◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, none-ne-some, some, some-injective
@@ -163,15 +163,15 @@ mod _ ⦃D : Declarations⦄ where
     avoids_niche = λ _ _ _. (0, refl, refl);
     niche_inside = omega;
   }
-  scalar_lawful bool =
-      let finish = λ (n : ℕ). only_if (ltb n 2) (Value.bool (eqb n 1)) in
+  scalar_lawful bol =
+      let finish = λ (n : ℕ). only_if (ltb n 2) (Value.bol (eqb n 1)) in
       record {
         is_local = λ a b agree j. bind (same_number D.target.endianness 1 a b agree j) finish;
         avoids_niche = λ bytes value valid.
             let (n, is_read, rest) =
               bind_found (read_number D.target.endianness 1 bytes) finish valid in
             (n, read_at_zero D.target 1 bytes ∙ is_read,
-              grind_qf only (only_if_found (ltb n 2) (Value.bool (eqb n 1)) rest).0);
+              grind_qf only (only_if_found (ltb n 2) (Value.bol (eqb n 1)) rest).0);
         niche_inside = omega;
       }
   scalar_lawful (int ty) = record {
@@ -232,9 +232,9 @@ mod _ ⦃D : Declarations⦄ where
   abbrev number_at : Bytes → Range → Option ℕ
   number_at bytes r = read_number D.target.endianness r.size (from_offset r.start bytes)
 
-  mod _ (ty : Concrete) (shape : Shape) (good : GoodShape D.target shape)
+  mod _ (ty : Concrete) (shape : Shape) (god : GodShape D.target shape)
       (lawful : All (OfFields Lawful) shape.variants) where
-    -- Reading the variant looks only at the tag's bytes.
+    -- Reading the variant loks only at the tag's bytes.
     pub same_variant : (a b : Bytes)
         → ((i : ℕ) → in_range shape.tag i ≡ true → a i ≡ b i)
         → variant_in shape a ≡ variant_in shape b
@@ -298,7 +298,7 @@ mod _ ⦃D : Declarations⦄ where
           → is_recognized shape variant fields tag ≡ true
       recognized _ same =
           subst (λ it. is_recognized shape variant fields it ≡ true) same
-            (good.variant variant fields are_fields).recognized
+            (god.variant variant fields are_fields).recognized
 
       -- The tag is in the remainder, or it is exactly one field's niche. A struct's is `no_niche`.
       pub data TagPlace (bytes : Bytes) : Type 0 where
@@ -360,7 +360,7 @@ mod _ ⦃D : Declarations⦄ where
                     grind_qf only known)
           ]
 
-      pub avoided : (test : Niche → Bool) (bytes : Bytes) (contents : Values)
+      pub avoided : (test : Niche → Bol) (bytes : Bytes) (contents : Values)
           → decode_fields fields bytes ≡ some contents
           → any test (niches_of fields) ≡ true
           → (gap : Niche) × Avoids D.target gap bytes × (test gap ≡ true)
@@ -380,7 +380,7 @@ mod _ ⦃D : Declarations⦄ where
           let still : variant_in shape after ≡ some variant = elim (tag_place before was) [
             | own_bytes _ apart _ ↦
                 same_variant after before (λ i in_tag.
-                  remainder i (grind_qf only (in_tag, good.tag_inside))
+                  remainder i (grind_qf only (in_tag, god.tag_inside))
                     λ covered. false≢true (sym (apart i covered) ∙ in_tag))
                 ∙ was
             | in_a_field same has_tags _ ↦
@@ -412,7 +412,7 @@ mod _ ⦃D : Declarations⦄ where
         end_of shape.niche.bytes ≤ shape.size → Lawful (aggregate_layout D.target ty shape)
     aggregate_lawful inside = record {
       is_local = λ a b agree j.
-          bind (same_variant a b (λ i in_tag. agree i (grind_qf only (in_tag, good.tag_inside))) j)
+          bind (same_variant a b (λ i in_tag. agree i (grind_qf only (in_tag, god.tag_inside))) j)
             λ k. same_rest a b agree k (get_elem? shape.variants k) refl j;
       avoids_niche = λ bytes value valid.
           let it = split bytes value valid in
@@ -429,7 +429,7 @@ mod _ ⦃D : Declarations⦄ where
         same_rest a b agree k (some fields) are_fields =
             ap (λ o. bind o λ vs. some (aggregate ty k vs))
               (same_fields fields a b (all_at _ shape.variants k fields lawful are_fields)
-                λ i covered. agree i ((good.variant k fields are_fields).inside i covered))
+                λ i covered. agree i ((god.variant k fields are_fields).inside i covered))
 
   lawful_after : {A : Type 0} (first : Option A) (next : A → Option Layout)
       → ((a : A) → first ≡ some a → LawfulIfAny (next a))
@@ -531,10 +531,10 @@ mod _ ⦃D : Declarations⦄ where
           (λ shape. some (aggregate_layout D.target ty shape))
           λ shape found.
             let has = small_shape field_layout ty shape found in
-            let (good, lawful) = shape_is_good Lawful D field_layout each proper ty shape has in
-            aggregate_lawful ty shape good lawful (niche_is_inside ty shape has)
+            let (god, lawful) = shape_is_god Lawful D field_layout each proper ty shape has in
+            aggregate_lawful ty shape god lawful (niche_is_inside ty shape has)
 
-  with_niche_hidden : (hides : Bool) (layout : Layout)
+  with_niche_hidden : (hides : Bol) (layout : Layout)
       → Lawful layout
       → Lawful (record layout { niche = cond hides no_niche layout.niche })
   with_niche_hidden false _ lawful = lawful

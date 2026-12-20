@@ -10,7 +10,7 @@ accepts its arguments counts. Where a size or an address is kept in memory, the 
 and passes it to the row as an argument. More rules by call are in `Replies` (results and output),
 `FdPromises` and `OpenFiles` (descriptors) and `AttrUses` (users).
 
-How a row reads: `fd` and `lateFd` say when Linux looks up a descriptor. A result may be any error
+How a row reads: `fd` and `lateFd` say when Linux loks up a descriptor. A result may be any error
 unless it is `infallible` or `failsWith` a list. `cutWith`, `prompt` and `noWait` say what a signal
 does. -/
 
@@ -296,7 +296,7 @@ def quotas : List Signature := (List.range MAXQUOTAS).flatMap fun kind => [
 def changes : List Signature := [
   locking .chdir zero [cString],
   locking .fchdir zero [int],
-  locking .chroot zero [cString],
+  locking .chrot zero [cString],
   locking .umask (infallible (passing (bits S_IRWXUGO))) [int],
   mayGrowFile .truncate zero [cString, long],
   mayGrowFile .rename zero [cString, cString],
@@ -367,7 +367,7 @@ def events : List Signature := [
 def mounts : List Signature := [
   locking .mount small [optional cString, cString, optional cString, long, optional cString],
   locking .umount2 zero [cString, int],
-  locking .pivot_root zero [cString, cString],
+  locking .pivot_rot zero [cString, cString],
   opening .open_tree other (ifCloexec 2) [dirFd, cString, int],
   opening .open_tree_attr other (ifCloexec 2) [dirFd, cString, int, inSized 4, long],
   locking .move_mount zero [dirFd, optional cString, dirFd, optional cString, int],
@@ -503,7 +503,7 @@ def timers : List Signature := [
 def hangs : Param := flagsBut WNOHANG.toNat
 
 /-- Time and waiting. Clocks 0 to 7 always exist. The world is not shown signal masks. The first two
-rows for `select` are the model's question how many descriptors Linux looks at. The model sets the
+rows for `select` are the model's question how many descriptors Linux loks at. The model sets the
 sixth argument itself. `Linux/Wait` says more of waits for children. -/
 def waits : List Signature := [
   lockless .clock_gettime (infallible zero) [flags 7, outTime (10 ^ 9)],

@@ -103,8 +103,8 @@ from mathlib.Prelude.Base use
 from mathlib.Prelude.Basic use
     BoundedOrder-to_order_bot, BoundedOrder-to_order_top,
     ChainCompletePartialOrder-of_complete_lattice, ChainCompletePartialOrder-to_partial_order,
-    CompleteAtomicBooleanAlgebra-to_complete_boolean_algebra,
-    CompleteBooleanAlgebra-to_complete_lattice, CompleteLattice-to_bounded_order,
+    CompleteAtomicBoleanAlgebra-to_complete_bolean_algebra,
+    CompleteBoleanAlgebra-to_complete_lattice, CompleteLattice-to_bounded_order,
     CompleteLattice-to_complete_semilattice_sup, CompleteLattice-to_conditionally_complete_lattice,
     ConditionallyCompleteLattice-to_lattice, Injective, Lattice-to_semilattice_inf,
     Lattice-to_semilattice_sup, Nontrivial, OrderBot-to_bot, OrderHom-fun_like-coe, OrderTop-to_top,
@@ -167,7 +167,7 @@ mod Submodule where
   pub from mathlib.LinearAlgebra.Span.Defs.Submodule use closure_induction, span, subset-span
   pub from mathlib.LinearAlgebra.TensorProduct.Tower.Submodule use tmul-mem-base_change_of_mem
 
-mod Root where
+mod Rot where
   pub from mathlib.Algebra.Lie.Ideal use LieIdeal
   pub from mathlib.Prelude.Base use mere
 
@@ -187,28 +187,28 @@ pub mod LieAlgebra where
     --
     -- See also `LieIdeal.derived_series-eq-derived_series_of_ideal-comap` and
     -- `LieIdeal.derived_series-eq-derived_series_of_ideal-map` below.
-    unfoldable pub derived_series_of_ideal : (k : ℕ) → Root.LieIdeal R L → Root.LieIdeal R L
+    unfoldable pub derived_series_of_ideal : (k : ℕ) → Rot.LieIdeal R L → Rot.LieIdeal R L
     derived_series_of_ideal k a = ((λ I. ⁅ I ， I ⁆) ^⟨ k ⟩) a
 
-    pub derived_series_of_ideal-zero : (I : Root.LieIdeal R L) → derived_series_of_ideal 0 I ≡ I
+    pub derived_series_of_ideal-zero : (I : Rot.LieIdeal R L) → derived_series_of_ideal 0 I ≡ I
     unfolding derived_series_of_ideal Nat.iterate
     derived_series_of_ideal-zero I = refl
 
-    pub derived_series_of_ideal-succ : (I : Root.LieIdeal R L) (k : ℕ)
+    pub derived_series_of_ideal-succ : (I : Rot.LieIdeal R L) (k : ℕ)
         → derived_series_of_ideal (k + 1) I
           ≡ ⁅ derived_series_of_ideal k I ， derived_series_of_ideal k I ⁆
     unfolding derived_series_of_ideal
     derived_series_of_ideal-succ I k = simp Function.iterate-succ_apply'
 
     -- The derived series of Lie ideals of a Lie algebra.
-    abbrev pub derived_series : (k : ℕ) → Root.LieIdeal R L
+    abbrev pub derived_series : (k : ℕ) → Rot.LieIdeal R L
     derived_series k = derived_series_of_ideal k ⊤
 
     pub derived_series_def : (k : ℕ) → derived_series k ≡ derived_series_of_ideal k ⊤
     derived_series_def k = refl
 
     pub coe-derived_series-one-eq :
-        (Root.LieIdeal.to_lie_subalgebra R L (derived_series 1)).to_submodule
+        (Rot.LieIdeal.to_lie_subalgebra R L (derived_series 1)).to_submodule
         ≡ Submodule.span R (set_of λ x. ∃₂ᵖ λ (x' y : L). ⁅ x' ， y ⁆ ≡ᵖ x)
     unfolding derived_series_of_ideal mathlib.Algebra.Lie.Ideal.LieIdeal.to_lie_subalgebra
         Nat.iterate
@@ -226,7 +226,7 @@ pub mod LieAlgebra where
 
   pub derived_series_of_ideal-add {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-      ⦃algRL : LieAlgebra R L⦄ (I : Root.LieIdeal R L) (k l : ℕ)
+      ⦃algRL : LieAlgebra R L⦄ (I : Rot.LieIdeal R L) (k l : ℕ)
       → derived_series_of_ideal R L (k + l) I
         ≡ derived_series_of_ideal R L k (derived_series_of_ideal R L l I)
   derived_series_of_ideal-add {R} {L} I zero l =
@@ -238,7 +238,7 @@ pub mod LieAlgebra where
 
   mod _ {ℓ κ} {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄
       ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ where
-    pub derived_series_of_ideal-le : {I J : Root.LieIdeal R L} {k l : ℕ} (h₁ : I ≤ J) (h₂ : l ≤ k)
+    pub derived_series_of_ideal-le : {I J : Rot.LieIdeal R L} {k l : ℕ} (h₁ : I ≤ J) (h₂ : l ≤ k)
         → derived_series_of_ideal R L k I ≤ derived_series_of_ideal R L l J
     derived_series_of_ideal-le {I} {J} {k} {l} h₁ h₂ = go k l h₂
       where
@@ -253,24 +253,24 @@ pub mod LieAlgebra where
             rw (derived_series_of_ideal-succ R L I n, derived_series_of_ideal-succ R L J m)
               (LieSubmodule.mono_lie (go n m (omega nat_arith)) (go n m (omega nat_arith)))
 
-    pub derived_series_of_ideal-succ-le : (I : Root.LieIdeal R L) (k : ℕ)
+    pub derived_series_of_ideal-succ-le : (I : Rot.LieIdeal R L) (k : ℕ)
         → derived_series_of_ideal R L (k + 1) I ≤ derived_series_of_ideal R L k I
     derived_series_of_ideal-succ-le I k = derived_series_of_ideal-le le_rfl (Nat.le-succ k)
 
     pub derived_series_of_ideal-le_self :
-        (I : Root.LieIdeal R L) (k : ℕ) → derived_series_of_ideal R L k I ≤ I
+        (I : Rot.LieIdeal R L) (k : ℕ) → derived_series_of_ideal R L k I ≤ I
     unfolding derived_series_of_ideal Nat.iterate
     derived_series_of_ideal-le_self I k = derived_series_of_ideal-le {k = k} le_rfl zero-le
 
-    pub derived_series_of_ideal_mono : {I J : Root.LieIdeal R L} (h : I ≤ J) (k : ℕ)
+    pub derived_series_of_ideal_mono : {I J : Rot.LieIdeal R L} (h : I ≤ J) (k : ℕ)
         → derived_series_of_ideal R L k I ≤ derived_series_of_ideal R L k J
     derived_series_of_ideal_mono h k = search (derived_series_of_ideal-le, le_rfl)
 
-    pub derived_series_of_ideal_antitone : (I : Root.LieIdeal R L) {k l : ℕ} (h : l ≤ k)
+    pub derived_series_of_ideal_antitone : (I : Rot.LieIdeal R L) {k l : ℕ} (h : l ≤ k)
         → derived_series_of_ideal R L k I ≤ derived_series_of_ideal R L l I
     derived_series_of_ideal_antitone I h = derived_series_of_ideal-le le_rfl h
 
-    pub derived_series_of_ideal-add-le-add : (I J : Root.LieIdeal R L) (k l : ℕ)
+    pub derived_series_of_ideal-add-le-add : (I J : Rot.LieIdeal R L) (k l : ℕ)
         → derived_series_of_ideal R L (k + l) (I + J)
           ≤ derived_series_of_ideal R L k I + derived_series_of_ideal R L l J
     unfolding DFunLike.coe derived_series_of_ideal
@@ -292,12 +292,12 @@ pub mod LieAlgebra where
     derived_series_of_bot-eq-bot k = eq-bot_iff.1 (derived_series_of_ideal-le_self ⊥ₒ k)
 
     pub abelian_iff_derived-one-eq-bot :
-        (I : Root.LieIdeal R L) → IsLieAbelian (↥ I) ↔ derived_series_of_ideal R L 1 I ≡ ⊥ₒ
+        (I : Rot.LieIdeal R L) → IsLieAbelian (↥ I) ↔ derived_series_of_ideal R L 1 I ≡ ⊥ₒ
     abelian_iff_derived-one-eq-bot I =
         rw (derived_series_of_ideal-succ R L I 0, derived_series_of_ideal-zero R L I)
           (LieSubmodule.lie-abelian_iff_lie_self_eq-bot I)
 
-    pub abelian_iff_derived-succ-eq-bot : (I : Root.LieIdeal R L) (k : ℕ)
+    pub abelian_iff_derived-succ-eq-bot : (I : Rot.LieIdeal R L) (k : ℕ)
         → IsLieAbelian (↥ (derived_series_of_ideal R L k I))
           ↔ derived_series_of_ideal R L (k + 1) I ≡ ⊥ₒ
     abelian_iff_derived-succ-eq-bot I k =
@@ -306,7 +306,7 @@ pub mod LieAlgebra where
 
   pub derived_series_of_ideal-base_change {ℓ κ μ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-      ⦃algRL : LieAlgebra R L⦄ (I : Root.LieIdeal R L) {A : Type μ} ⦃cA : Coded A⦄ ⦃rA : CommRing A⦄
+      ⦃algRL : LieAlgebra R L⦄ (I : Rot.LieIdeal R L) {A : Type μ} ⦃cA : Coded A⦄ ⦃rA : CommRing A⦄
       ⦃algRA : Algebra R A⦄ (k : ℕ)
       → derived_series_of_ideal A (A ⊗⟨ R ⟩ L) k (LieSubmodule.base_change A I)
         ≡ LieSubmodule.base_change A (derived_series_of_ideal R L k I)
@@ -496,7 +496,7 @@ pub mod LieAlgebra where
       encodes = by_prf λ x _ _. x
 
       instance pub mere : Mere (IsSolvable L)
-      mere = Root.mere λ x _ _. x
+      mere = Rot.mere λ x _ _. x
 
       pub mk_int : (solvable_int : El (∃ᵖ λ (k : ℕ). derived_series ℤ L k ≡ᵖ ⊥ₒ)) → IsSolvable L
       mk_int solvable_int = record { solvable_int' = solvable_int }
@@ -519,7 +519,7 @@ pub mod LieAlgebra where
   instance pub is_solvable_bot {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
       ⦃algRL : LieAlgebra R L⦄
-      → IsSolvable (↥ (⊥ₒ {α = Root.LieIdeal R L}))
+      → IsSolvable (↥ (⊥ₒ {α = Rot.LieIdeal R L}))
   unfolding SetLike.coe ◌∈ᵖ◌
   is_solvable_bot R L = IsSolvable.mk_int ⦃rL = _⦄ (in_ex 0 (in_eq (Subsingleton.elim _ _)))
 
@@ -545,7 +545,7 @@ pub mod LieAlgebra where
   mod _ {ℓ κ} (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄
       ⦃rL : LieRing L⦄ ⦃algRL : LieAlgebra R L⦄ where
     pub is_solvable_add :
-        {I J : Root.LieIdeal R L} ⦃solLI : IsSolvable (↥ I)⦄ ⦃solLJ : IsSolvable (↥ J)⦄
+        {I J : Rot.LieIdeal R L} ⦃solLI : IsSolvable (↥ I)⦄ ⦃solLJ : IsSolvable (↥ J)⦄
         → IsSolvable (↥ (I + J))
     is_solvable_add {I} {J} = obtain (IsSolvable.solvable R (↥ I)) λ k hk.
         obtain (IsSolvable.solvable R (↥ J))
@@ -654,24 +654,24 @@ pub mod LieAlgebra where
 
   pub le-IsSolvable_ideal_IsSolvable {ℓ κ} :
       {R : Type ℓ} ⦃cR : Coded R⦄ {L : Type κ} ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-      ⦃algRL : LieAlgebra R L⦄ {I J : Root.LieIdeal R L} (h₁ : I ≤ J)
+      ⦃algRL : LieAlgebra R L⦄ {I J : Rot.LieIdeal R L} (h₁ : I ≤ J)
       → IsSolvable (↥ J)
       → IsSolvable (↥ I)
   le-IsSolvable_ideal_IsSolvable h₁ h =
-      Injective.LieAlgebra-IsSolvable ⦃hL = h⦄ (Root.LieIdeal.inclusion-Injective h₁)
+      Injective.LieAlgebra-IsSolvable ⦃hL = h⦄ (Rot.LieIdeal.inclusion-Injective h₁)
 
   instance pub of_abelian_is_solvable {ℓ} :
       (L : Type ℓ) ⦃cL : Coded L⦄ ⦃rL : LieRing L⦄ ⦃laL : IsLieAbelian L⦄ → IsSolvable L
   of_abelian_is_solvable L ⦃laL⦄ = IsSolvable.intro (
       ∣ (1,
         (abelian_iff_derived-one-eq-bot {R = ℤ} ⊤).0
-          ((lie-abelian_iff_equiv-lie-abelian ⦃rL₁ = _⦄ Root.LieIdeal.top_equiv).1 laL)) ∣₁)
+          ((lie-abelian_iff_equiv-lie-abelian ⦃rL₁ = _⦄ Rot.LieIdeal.top_equiv).1 laL)) ∣₁)
 
   -- The (solvable) radical of Lie algebra is the `s_sup` of all solvable ideals.
   unfoldable pub radical {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
       ⦃algRL : LieAlgebra R L⦄
-      → Root.LieIdeal R L
+      → Rot.LieIdeal R L
   radical R L = s_sup (set_of λ I. IsSolvableᵖ (↥ I))
 
   -- The radical of a Noetherian Lie algebra is solvable.
@@ -692,7 +692,7 @@ pub mod LieAlgebra where
     -- The `→` direction of this lemma is actually true without the `IsNoetherian` assumption.
     pub IsSolvable-iff_le-radical {ℓ κ} :
         (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-        ⦃algRL : LieAlgebra R L⦄ ⦃noeRL : IsNoetherian R L⦄ (I : Root.LieIdeal R L)
+        ⦃algRL : LieAlgebra R L⦄ ⦃noeRL : IsNoetherian R L⦄ (I : Rot.LieIdeal R L)
         → IsSolvable (↥ I) ↔ I ≤ radical R L
     unfolding radical
     IsSolvable-iff_le-radical R L I = (λ h. le-s_sup (rw Set.mem-of_pred-eq (enc h)),
@@ -726,7 +726,7 @@ pub mod LieAlgebra where
     -- natural number `k` (the number of inclusions).
     --
     -- For a non-solvable ideal, the value is 0.
-    unfoldable pub derived_length_of_ideal : (I : Root.LieIdeal R L) → ℕ
+    unfoldable pub derived_length_of_ideal : (I : Rot.LieIdeal R L) → ℕ
     derived_length_of_ideal I = s_inf (set_of λ k. derived_series_of_ideal R L k I ≡ᵖ ⊥ₒ)
 
     -- The derived length of a Lie algebra is the derived length of its 'top' Lie ideal.
@@ -735,7 +735,7 @@ pub mod LieAlgebra where
     abbrev pub derived_length : ℕ
     derived_length = derived_length_of_ideal ⊤
 
-    pub derived_series_of_derived_length-succ : (I : Root.LieIdeal R L) (k : ℕ)
+    pub derived_series_of_derived_length-succ : (I : Rot.LieIdeal R L) (k : ℕ)
         → derived_length_of_ideal I ≡ k + 1
           ↔ IsLieAbelian (↥ (derived_series_of_ideal R L k I))
             × derived_series_of_ideal R L k I ≢ ⊥ₒ
@@ -752,7 +752,7 @@ pub mod LieAlgebra where
 
   pub derived_length-eq-derived_length_of_ideal {ℓ κ} :
       (R : Type ℓ) ⦃cR : Coded R⦄ (L : Type κ) ⦃cL : Coded L⦄ ⦃rR : CommRing R⦄ ⦃rL : LieRing L⦄
-      ⦃algRL : LieAlgebra R L⦄ (I : Root.LieIdeal R L)
+      ⦃algRL : LieAlgebra R L⦄ (I : Rot.LieIdeal R L)
       → derived_length R (↥ I) ≡ derived_length_of_ideal R L I
   unfolding derived_length_of_ideal
   derived_length-eq-derived_length_of_ideal R L I =
@@ -770,20 +770,20 @@ pub mod LieAlgebra where
     -- k-1th term in the derived series (and is therefore an Abelian ideal contained in `I`).
     --
     -- For a non-solvable ideal, this is the zero ideal, `⊥ₒ`.
-    unfoldable pub derived_abelian_of_ideal : (I : Root.LieIdeal R L) → Root.LieIdeal R L
+    unfoldable pub derived_abelian_of_ideal : (I : Rot.LieIdeal R L) → Rot.LieIdeal R L
     derived_abelian_of_ideal I = elim (derived_length_of_ideal R L I) [
       | zero ↦ ⊥ₒ
       | suc k ↦ derived_series_of_ideal R L k I
     ]
 
-    instance abbrev pub unique_subtype_mem_lie_ideal_bot : Unique (↥ (⊥ₒ {α = Root.LieIdeal R L}))
+    instance abbrev pub unique_subtype_mem_lie_ideal_bot : Unique (↥ (⊥ₒ {α = Rot.LieIdeal R L}))
     unique_subtype_mem_lie_ideal_bot = record {
       to_inhabited = Unique.inhabited;
       uniq' = LieSubmodule.unique_bot.uniq';
     }
 
     pub abelian-derived_abelian_of_ideal :
-        (I : Root.LieIdeal R L) → IsLieAbelian (↥ (derived_abelian_of_ideal I))
+        (I : Rot.LieIdeal R L) → IsLieAbelian (↥ (derived_abelian_of_ideal I))
     unfolding derived_abelian_of_ideal
     abelian-derived_abelian_of_ideal I =
         (elim (derived_length_of_ideal R L I)
@@ -799,7 +799,7 @@ pub mod LieAlgebra where
                       ])
           refl
 
-    pub derived_length-zero : (I : Root.LieIdeal R L) ⦃solLI : IsSolvable (↥ I)⦄
+    pub derived_length-zero : (I : Rot.LieIdeal R L) ⦃solLI : IsSolvable (↥ I)⦄
         → derived_length_of_ideal R L I ≡ 0 ↔ I ≡ ⊥ₒ
     unfolding derived_length_of_ideal derived_series_of_ideal Nat.iterate Set ◌∈ᵖ◌
     derived_length-zero I =
@@ -810,7 +810,7 @@ pub mod LieAlgebra where
         (λ h. or_elim (z.0 h) out_eq λ e. absurd (ne e), λ h. z.1 (or_inl (in_eq h)))
 
     pub abelian_of_IsSolvable_ideal_eq-bot_iff :
-        (I : Root.LieIdeal R L) ⦃h : IsSolvable (↥ I)⦄ → derived_abelian_of_ideal I ≡ ⊥ₒ ↔ I ≡ ⊥ₒ
+        (I : Rot.LieIdeal R L) ⦃h : IsSolvable (↥ I)⦄ → derived_abelian_of_ideal I ≡ ⊥ₒ ↔ I ≡ ⊥ₒ
     unfolding derived_abelian_of_ideal
     abelian_of_IsSolvable_ideal_eq-bot_iff I ⦃h⦄ = go _ refl
       where

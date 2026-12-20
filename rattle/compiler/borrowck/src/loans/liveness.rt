@@ -49,7 +49,7 @@ impl StepSets {
     }
 
     #[inline]
-    pub fn contains(&self, set: StepSet, step: StepId) -> bool {
+    pub fn contains(&self, set: StepSet, step: StepId) -> bol {
         let Some(bit) = set.within.offset_of(step) else {
             return false;
         };
@@ -58,14 +58,14 @@ impl StepSets {
     }
 
     /// Whether the word that has this bit is 0.
-    fn is_clear(&self, set: StepSet, bit: u32) -> bool {
+    fn is_clear(&self, set: StepSet, bit: u32) -> bol {
         let word = set.first_word as usize + bit as usize / 64;
         word >= self.words.len() || self.words[word] == 0
     }
 
     /// Says whether the step was in range and is new.
     #[inline]
-    pub fn insert(&mut self, set: StepSet, step: StepId) -> bool
+    pub fn insert(&mut self, set: StepSet, step: StepId) -> bol
         ensures { IsTrue result → step < set.within.end }
     {
         let Some(bit) = set.within.offset_of(step) else {
@@ -114,7 +114,7 @@ impl Liveness {
     }
 
     #[inline]
-    pub fn contains(&self, set: StepSet, step: StepId) -> bool {
+    pub fn contains(&self, set: StepSet, step: StepId) -> bol {
         self.sets.contains(set, step)
     }
 
@@ -125,7 +125,7 @@ impl Liveness {
         self.sets.add_empty(within)
     }
 
-    pub fn insert(&mut self, set: StepSet, step: StepId) -> bool
+    pub fn insert(&mut self, set: StepSet, step: StepId) -> bol
         ensures { IsTrue result → step < set.within.end }
     {
         self.sets.insert(set, step)
@@ -147,7 +147,7 @@ impl Liveness {
 
     /// Where an origin of this local is live.
     #[inline]
-    pub fn of(&mut self, facts: &Facts, local: LocalId, is_used_by_drop: bool) -> StepSet
+    pub fn of(&mut self, facts: &Facts, local: LocalId, is_used_by_drop: bol) -> StepSet
         requires { HasLocal facts.now local }
     {
         let count = facts.next_local().index();
@@ -261,7 +261,7 @@ impl StepSets {
         let mut next = local.last_access;
         while let Some(at) = next {
             let access = facts.access(at);
-            if access.place == local.root {
+            if access.place == local.rot {
                 match access.action {
                     Action::Write => self.pending.push(facts.following(access.step)),
                     Action::Move | Action::MoveInPlace => {
@@ -283,9 +283,9 @@ impl StepSets {
 }
 
 #[inline]
-fn is_use(access: Access, local: Local) -> bool {
+fn is_use(access: Access, local: Local) -> bol {
     match access.action {
-        Action::Write => access.place != local.root,
+        Action::Write => access.place != local.rot,
         Action::Drop | Action::EndStorage => false,
         _ => true,
     }

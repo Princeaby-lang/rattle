@@ -30,7 +30,7 @@ use mathlib.Core.Core.Quotient
 use mathlib.Core.Core.Setoid
 use mathlib.Core.Core.Sigma
 use mathlib.Core.Core.Subtype
-use mathlib.Core.Data.Bool.Bool
+use mathlib.Core.Data.Bol.Bol
 use mathlib.Core.Data.Option.Basic.Option
 from mathlib.Core.Prelude use
     Char, Char-coded, Decidable, Decidable-coded, DecidablePred, DecidableRel, Eq-has_trans,
@@ -43,7 +43,7 @@ from mathlib.Core.SimpLemmas use dite-eq_left_of_eq-true, dite-eq_right_of_eq-fa
 use mathlib.Core.SimpLemmas.Decidable
 from mathlib.Instances.Parts.Base use basics
 from mathlib.Prelude.Base use
-    #', Bool, El, El-prop, Empty, Fin, Option, Ordering, PUnit, Subtype, ap, ap₂, by_em, dec, enc,
+    #', Bol, El, El-prop, Empty, Fin, Option, Ordering, PUnit, Subtype, ap, ap₂, by_em, dec, enc,
     eq-false, eq-true, false, fun_ext, fun_ext⁻, in_eq, in_false, in_not, in_refl, in_true,
     lt_of_lt_of_eq, no_confusion_of_nat, none, or_elim, out_eq, out_false, out_not, propext, refl,
     some, subst, suc, sym, true, via, zero, Ω, ℕ, ℕ#, ↔_mpr, ⊥ᵖ, -◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<ᵖ◌,
@@ -157,18 +157,18 @@ pub mod Fin where
   pub decode_punit-encode_punit {ℓ} : (x : PUnit {ℓ}) → decode_punit (encode_punit x) ≡ x
   decode_punit-encode_punit x = refl
 
-  -- Encode `Bool` into `Fin 2`.
-  unfoldable pub encode_bool : Bool → Fin 2
-  encode_bool a = elim a [ false ↦ #' 0 | true ↦ #' 1 ]
+  -- Encode `Bol` into `Fin 2`.
+  unfoldable pub encode_bol : Bol → Fin 2
+  encode_bol a = elim a [ false ↦ #' 0 | true ↦ #' 1 ]
 
-  -- Decode `Bool` from `Fin 2`.
-  unfoldable pub decode_bool : Fin 2 → Bool
+  -- Decode `Bol` from `Fin 2`.
+  unfoldable pub decode_bol : Fin 2 → Bol
   unfolding ◌<ᵖ◌ ◌≤ᵖ◌
-  decode_bool a =
-      elim a.val as (λ x. x < 2 → Bool) [
+  decode_bol a =
+      elim a.val as (λ x. x < 2 → Bol) [
         | zero ↦ λ _. false
         | suc x ↦ λ is_lt.
-            (elim x as (λ x. suc x < 2 → Bool) [
+            (elim x as (λ x. suc x < 2 → Bol) [
               | zero ↦ λ _. true
               | suc x ↦ λ is_lt. False.elim (absurd (
                     Nat.not-succ-le-zero x (Nat.le_of_succ-le-succ (Nat.le_of_succ-le-succ is_lt))))
@@ -177,19 +177,19 @@ pub mod Fin where
       ]
         (Fin.is_lt a)
 
-  pub encode_bool-decode_bool : (x : Fin 2) → encode_bool (decode_bool x) ≡ x
-  unfolding decode_bool encode_bool
-  encode_bool-decode_bool x = h x.val (law x)
+  pub encode_bol-decode_bol : (x : Fin 2) → encode_bol (decode_bol x) ≡ x
+  unfolding decode_bol encode_bol
+  encode_bol-decode_bol x = h x.val (law x)
     where
-      h : (v : ℕ) (l : v < 2) → encode_bool (decode_bool (mk v l)) ≡ mk v l
+      h : (v : ℕ) (l : v < 2) → encode_bol (decode_bol (mk v l)) ≡ mk v l
       h zero l = refl
       h (suc zero) l = refl
       h (suc (suc n)) l = absurd (omega nat_arith)
 
-  pub decode_bool-encode_bool : (x : Bool) → decode_bool (encode_bool x) ≡ x
-  unfolding decode_bool encode_bool
-  decode_bool-encode_bool false = refl
-  decode_bool-encode_bool true = refl
+  pub decode_bol-encode_bol : (x : Bol) → decode_bol (encode_bol x) ≡ x
+  unfolding decode_bol encode_bol
+  decode_bol-encode_bol false = refl
+  decode_bol-encode_bol true = refl
 
   -- Encode `Ordering` into `Fin 3`.
   unfoldable pub encode_ordering : Ordering → Fin 3
@@ -617,7 +617,7 @@ pub mod Fin where
   encode_sigma-decode_sigma {n = suc m} f x =
       let ih = encode_sigma-decode_sigma λ z. f (succ z) in
       let d : Decidable (x.val <ᵖ f (#' 0)) = record {
-        decide = elim (f (#' 0)) as (λ m'. Bool) [ zero ↦ false | suc m' ↦ Nat.ble x.val m' ];
+        decide = elim (f (#' 0)) as (λ m'. Bol) [ zero ↦ false | suc m' ↦ Nat.ble x.val m' ];
         reflects_decide' = (Nat.dec_lt x.val (f (#' 0))).reflects_decide';
       } in
       by_em (El (x.val <ᵖ f (#' 0))) (λ h. ap (encode_sigma f) (dite-eq_left {h = d} h))
@@ -905,7 +905,7 @@ pub mod Fin where
           count_p-succ (λ x. decide (P x) ⦃i = a x⦄)
           ∙ go _ _ (Grind.decide-eq-true {dp = a (#' 0)} (eq-true h0))))
       where
-        go : (b : Bool) (k : ℕ) → b ≡ true → Bool.to_nat b + k ≡ k + 1
+        go : (b : Bol) (k : ℕ) → b ≡ true → Bol.to_nat b + k ≡ k + 1
         go b k e = rw e (omega nat_arith)
 
   pub encode_subtype-f-Fin-zero_elim : (P : Fin zero → Ω) (i : Subtype P) → El ⊥ᵖ
@@ -959,9 +959,9 @@ pub mod Fin where
                                 dite (P (#' 0))
                                   (λ h0.
                                     cast
-                                      (let go : (b : Bool) (k : ℕ)
+                                      (let go : (b : Bol) (k : ℕ)
                                             → b ≡ true
-                                            → Bool.to_nat b + k ≡ k + 1 =
+                                            → Bol.to_nat b + k ≡ k + 1 =
                                           λ b k e. rw e (omega nat_arith) in
                                         in_eq (sym (
                                           count_p-succ (λ x'. decide (P x') ⦃i = i x'⦄)
@@ -981,10 +981,10 @@ pub mod Fin where
                                                 ≡ count_p₁)
                                               (coe 0 1
                                                 (i₅.
-                                                  Bool.to_nat (decide (P (#' 0))) + count_p₁
+                                                  Bol.to_nat (decide (P (#' 0))) + count_p₁
                                                   ≡ Nat.zero-add count_p₁ i₅)
                                                 λ i₅.
-                                                  Bool.to_nat (
+                                                  Bol.to_nat (
                                                     (coe 0 1
                                                         (i₆.
                                                           decide (P (#' 0))
@@ -1054,9 +1054,9 @@ pub mod Fin where
                                               (l.
                                                 x'' + 1
                                                 < out_eq
-                                                    (let go : (b : Bool) (k : ℕ)
+                                                    (let go : (b : Bol) (k : ℕ)
                                                           → b ≡ true
-                                                          → Bool.to_nat b + k ≡ k + 1 =
+                                                          → Bol.to_nat b + k ≡ k + 1 =
                                                         λ b k e. rw e (omega nat_arith) in
                                                       in_eq (
                                                         count_p-succ
@@ -1088,10 +1088,10 @@ pub mod Fin where
                                                 ≡ count_p₁)
                                               (coe 0 1
                                                 (i₅.
-                                                  Bool.to_nat (decide (P (#' 0))) + count_p₁
+                                                  Bol.to_nat (decide (P (#' 0))) + count_p₁
                                                   ≡ Nat.zero-add count_p₁ i₅)
                                                 λ i₅.
-                                                  Bool.to_nat (
+                                                  Bol.to_nat (
                                                     (coe 0 1
                                                         (i₆.
                                                           decide (P (#' 0))
@@ -1126,7 +1126,7 @@ pub mod Fin where
     mod _ (h₀ : El (P (#' 0))) where
       pub encode_subtype-zero-pos-count_p-pos : 0 < count_p λ x. decide (P x)
       encode_subtype-zero-pos-count_p-pos =
-          grind only (nat_arith, connectives, Bool.to_nat-true, count_p-succ λ x. decide (P x), h₀)
+          grind only (nat_arith, connectives, Bol.to_nat-true, count_p-succ λ x. decide (P x), h₀)
 
       pub encode_subtype-zero-pos :
           encode_subtype P (#' 0, h₀) ≡ mk 0 encode_subtype-zero-pos-count_p-pos
@@ -1244,7 +1244,7 @@ pub mod Fin where
               let instance is = s in
                 let this : Option.is_some (find? λ y. decide (Setoid.rᵖ x y)) ≡ true =
                   is_some-find?_iff.1 (∣ (x, decide-eq-true (Setoid.refl x).out) ∣₁) in
-                via this (simp (out_eq h, Bool.false-eq-true)))
+                via this (simp (out_eq h, Bol.false-eq-true)))
 
     pub equiv-get_repr : Setoid-r ⦃i = s⦄ x get_repr
     equiv-get_repr = go (find? λ y. decide (Setoid.rᵖ ⦃i = s⦄ x y)) _ refl
@@ -1267,16 +1267,16 @@ pub mod Fin where
   get_repr-eq-get_repr_of_equiv {n} {x} {y} s ⦃inst⦄ h =
       subst (λ q. (w : Option.is_some (find? q) ≡ true) → K (F x) (W x) ≡ K q w) e (λ _. refl) (W y)
     where
-      F : Fin n → Fin n → Bool
+      F : Fin n → Fin n → Bol
       F a z = decide (Setoid.rᵖ ⦃i = s⦄ a z)
 
       W : (a : Fin n) → Option.is_some (find? (F a)) ≡ true
       W a = is_some-find?_iff.1 (∣ (a, decide-eq-true (Setoid.refl ⦃setα = s⦄ a).out) ∣₁)
 
-      K : (p : Fin n → Bool) → Option.is_some (find? p) ≡ true → Fin n
+      K : (p : Fin n → Bol) → Option.is_some (find? p) ≡ true → Fin n
       K p w =
           get_repr-cases_find (λ _. Fin n) (find? p) (λ z _. z)
-            λ c. False.elim (absurd (via w (simp (out_eq c, Bool.false-eq-true))))
+            λ c. False.elim (absurd (via w (simp (out_eq c, Bol.false-eq-true))))
 
       e : F x ≡ F y
       e = fun_ext λ z.
@@ -1325,7 +1325,7 @@ pub ruleset simps = (Fin.decode_subtype-encode_subtype, Fin.equiv-get_repr, Fin.
     Fin.encode_sum-decode_sum, Fin.encode_fun-decode_fun, Fin.encode_char-decode_char,
     Fin.decode_pi-encode_pi, Fin.encode_option-decode_option, Fin.decode_fun-encode_fun,
     Fin.encode_sigma-decode_sigma, Fin.decode_char-encode_char, Fin.decode_ordering-encode_ordering,
-    Fin.decode_sigma-encode_sigma, Fin.decode_bool-encode_bool, Fin.encode_bool-decode_bool,
+    Fin.decode_sigma-encode_sigma, Fin.decode_bol-encode_bol, Fin.encode_bol-decode_bol,
     Fin.encode_empty-decode_empty, Fin.decode_option-encode_option, Fin.encode_pi-decode_pi,
     Fin.encode_punit-decode_punit, Fin.decode_prod-encode_prod, Fin.decode_quotient-encode_quotient,
     Fin.encode_ordering-decode_ordering, Fin.decode_empty-encode_empty,

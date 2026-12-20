@@ -17,15 +17,15 @@ from RattleSpecializer.Code use
     Instruction, Listing, Op, Other, Store, blank, reads_a, reads_b, slice
 from RattleSpecializer.Meaning use Written
 from RattleTables.Table use IsIn
-from native.Bool use ltb
+from native.Bol use ltb
 from native.List use get_elem?, get_or, length, length-map
-from std.Bool use Bool, cond, false, false≢true, not, true, true≢false
+from std.Bol use Bol, cond, false, false≢true, not, true, true≢false
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Option use some
 from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
 
-abbrev pub keeps_c : Op → Bool
+abbrev pub keeps_c : Op → Bol
 keeps_c Op.get = false
 keeps_c Op.set = false
 keeps_c Op.exit = false
@@ -81,12 +81,12 @@ mod _ (store : Store) (old : Written) (rows : Listing) (lists : List ℕ) (new :
   same_c Op.exit _ never = absurd (false≢true never)
   same_c Op.end_storage _ never = absurd (false≢true never)
   same_c Op.end_block _ never = absurd (false≢true never)
-  same_c Op.end_loop _ never = absurd (false≢true never)
+  same_c Op.end_lop _ never = absurd (false≢true never)
   same_c Op.case _ never = absurd (false≢true never)
   same_c Op.end_switch _ never = absurd (false≢true never)
   same_c _ _ _ = refl
 
-  from_fields : (a b value : ℕ) (first second : Bool)
+  from_fields : (a b value : ℕ) (first second : Bol)
       → 2 ^ 31 ≤ value
       → IsIn value
           (cond first [ cond first (anew a) a ] [] ++ cond second [ cond second (anew b) b ] [])
@@ -119,7 +119,7 @@ mod _ (store : Store) (old : Written) (rows : Listing) (lists : List ℕ) (new :
     by_kind Op.other moves = from_list Op.other moves refl
     by_kind kind _ = from_fields row.a row.b value (reads_a kind) (reads_b kind) large
 
-  abbrev stays : ℕ → Bool
+  abbrev stays : ℕ → Bol
   stays = is_kept store old.listing it.plan
 
   -- The old position of a new row.
@@ -235,7 +235,7 @@ mod _ (store : Store) (old : Written) (rows : Listing) (lists : List ℕ) (new :
               (early, ap source_of same ∙ (mapped was at_hand early).1))
             λ p. let is : value ≡ was = same ∙ rw p in absurd (grind_qf only (is, p, small))
 
-      back_fields : (a b : ℕ) (first second : Bool)
+      back_fields : (a b : ℕ) (first second : Bol)
           → (first ≡ true → IsAtHand store old.listing it.plan (source_of position) a)
           → (second ≡ true → IsAtHand store old.listing it.plan (source_of position) b)
           → IsIn value

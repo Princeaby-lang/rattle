@@ -15,14 +15,14 @@ from Rattle.o3_tracking.specs.Floats use
     apply, covers_binary, mul_add, operate, pick, test, unless_nan
 from Rattle.to_mid.specs.Internal.Existing use HasRegister
 from Rattle.to_mid.specs.Internal.Temporaries use ComputesWhen, floats_of
-from Rattle.to_mid.specs.Internal.Words.Cooking use HasSide
+from Rattle.to_mid.specs.Internal.Words.Coking use HasSide
 from Rattle.to_mid.specs.Internal.Words.Vectors use Counts, ones_unless_zero, width_in
 from Rattle.to_mid.types use
     builder-Builder as Builder, operator-long-Long as Long, scalar-Scalar as Scalar,
     vector-Lanes as Lanes, vector-Side as Side, vector-lanes-Recipe as Recipe
 from Rattle.wide_run.specs.Run use Floats
-from RattleLemmas.Widths use of_bool
-from std.Bool use Bool, cond, false, true
+from RattleLemmas.Widths use of_bol
+from std.Bol use Bol, cond, false, true
 from std.Path use ◌≡◌
 
 abbrev pub float_width : Float → Width
@@ -31,7 +31,7 @@ float_width Float.F64 = Width.W64
 
 -- ## Which operators
 
-abbrev pub has_unary : UnaryOp → Bool
+abbrev pub has_unary : UnaryOp → Bol
 has_unary UnaryOp.Neg = true
 has_unary (UnaryOp.Abs _) = true
 has_unary UnaryOp.IsNan = true
@@ -41,11 +41,11 @@ has_unary (UnaryOp.ToWhole _ Rounding.TiesAway) = false
 has_unary (UnaryOp.ToWhole _ _) = true
 has_unary _ = false
 
-abbrev pub tests_one : UnaryOp → Bool
+abbrev pub tests_one : UnaryOp → Bol
 tests_one UnaryOp.IsNan = true
 tests_one _ = false
 
-abbrev pub tests_two : BinaryOp → Bool
+abbrev pub tests_two : BinaryOp → Bol
 tests_two BinaryOp.Eq = true
 tests_two BinaryOp.Ne = true
 tests_two BinaryOp.Lt = true
@@ -55,7 +55,7 @@ tests_two BinaryOp.Ge = true
 tests_two _ = false
 
 mod _ (made : Lanes) where
-  abbrev pub IsForFloats : Recipe → (is_test : Bool) → Type 0
+  abbrev pub IsForFloats : Recipe → (is_test : Bol) → Type 0
   IsForFloats (Recipe.Unary operator (Scalar.Float f) a) is_test =
       (has_unary operator ≡ true)
       × (tests_one operator ≡ is_test)
@@ -98,12 +98,12 @@ HasFloats _ _ = ⊥
 
 mod _ (f : Float) where
   abbrev pub flag_in : FloatCond → (x y : ℕ) → ℕ
-  flag_in condition x y = ones_unless_zero (float_width f) (of_bool (test f condition x y))
+  flag_in condition x y = ones_unless_zero (float_width f) (of_bol (test f condition x y))
 
-  abbrev pub extreme : (greater : Bool) (x y : ℕ) → ℕ
+  abbrev pub extreme : (greater : Bol) (x y : ℕ) → ℕ
   extreme greater x y = pick f (test f FloatCond.Lt (cond greater x y) (cond greater y x)) x y
 
-  abbrev spread_if : (is_test : Bool) → ℕ → ℕ
+  abbrev spread_if : (is_test : Bol) → ℕ → ℕ
   spread_if is_test bits = cond is_test (ones_unless_zero (float_width f) bits) bits
 
   abbrev pub of_one : Floats → UnaryOp → (x : ℕ) → ℕ

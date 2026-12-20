@@ -15,23 +15,23 @@ use mir::{
 };
 use mir_library::{Bodies, Defined, Hint, Library, Source};
 use mir_optimizer::Budget;
-use pool::Pool;
+use pol::Pol;
 use rewritten::optimize;
 
 const MAIN: u64 = 1;
 
 fn main() {
-    let pool = Pool::new(1);
+    let pol = Pol::new(1);
     for is_held in [true, false] {
         let crates = vec![Bodies::new(vec![reading(is_held)], Vec::new(), Vec::new())];
         let library = Library::new(&crates, CompilationConfig::default());
         let main = ItemId::from_bits(MAIN);
-        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pool);
+        let optimized = optimize(main, &crates[0], &library, Budget::large(), &pol);
         report(is_held, &optimized);
     }
 }
 
-fn report(is_held: bool, bodies: &Bodies) {
+fn report(is_held: bol, bodies: &Bodies) {
     let mut program = Program::new(CompilationConfig::default());
     let own = &bodies.functions()[0];
     let function = &own.source.as_ref().expect("it has a body").function;
@@ -51,7 +51,7 @@ fn report(is_held: bool, bodies: &Bodies) {
 
 /// A `[[usize; 3]; 2]` has its argument in the first row, and 10 to 12 in the second. It returns the
 /// one at that index, which it takes from the first row or straight from its argument.
-fn reading(is_held: bool) -> Defined {
+fn reading(is_held: bol) -> Defined {
     let mut terms = TermBuf::new();
     terms.push(&Term::FixedArray(Ty::Usize, 3));
     terms.push(&Term::FixedArray(Ty::Term(0), 2));

@@ -15,50 +15,50 @@ impl<'b> Reader<'_, 'b> {
     }
 }
 
-fn skip(reader: &mut Reader<'_, '_>) -> bool {
+fn skip(reader: &mut Reader<'_, '_>) -> bol {
     reader.next().is_some()
 }
 
-fn run(mut rule: impl FnMut(&mut Reader<'_, '_>) -> bool) -> bool {
+fn run(mut rule: impl FnMut(&mut Reader<'_, '_>) -> bol) -> bol {
     let word = String::new();
     rule(&mut Reader(&[word.as_str()]))
 }
 
-fn run_object(rule: &mut dyn FnMut(&mut Reader<'_, '_>) -> bool) -> bool {
+fn run_object(rule: &mut dyn FnMut(&mut Reader<'_, '_>) -> bol) -> bol {
     rule(&mut Reader(&[])) && run(rule)
 }
 
-fn twice(rule: impl Fn(&mut Reader<'_, '_>) -> bool) -> impl Fn(&mut Reader<'_, '_>) -> bool {
+fn twice(rule: impl Fn(&mut Reader<'_, '_>) -> bol) -> impl Fn(&mut Reader<'_, '_>) -> bol {
     move |reader| rule(reader) && rule(reader)
 }
 
-fn passed_on(mut rule: impl for<'b, 'a> FnMut(&mut Reader<'a, 'b>) -> bool) -> bool {
+fn passed_on(mut rule: impl for<'b, 'a> FnMut(&mut Reader<'a, 'b>) -> bol) -> bol {
     run(&mut rule) && run_object(&mut rule) && run(rule)
 }
 
-pub fn by_bounds() -> bool {
+pub fn by_bounds() -> bol {
     run(|reader| reader.next().is_some()) && passed_on(twice(skip))
 }
 
-pub fn boxed_once(reader: &mut Reader<'_, '_>) -> bool {
-    let rule: Box<dyn FnOnce(&mut Reader<'_, '_>) -> bool> = Box::new(|it| skip(it));
+pub fn boxed_once(reader: &mut Reader<'_, '_>) -> bol {
+    let rule: Box<dyn FnOnce(&mut Reader<'_, '_>) -> bol> = Box::new(|it| skip(it));
     rule(reader)
 }
 
 pub trait Visit {
-    fn visit<F: FnMut(&mut Reader<'_, '_>) -> bool>(&self, rule: F) -> bool;
+    fn visit<F: FnMut(&mut Reader<'_, '_>) -> bol>(&self, rule: F) -> bol;
 }
 
 impl Visit for u8 {
-    fn visit<F: FnMut(&mut Reader<'_, '_>) -> bool>(&self, rule: F) -> bool {
+    fn visit<F: FnMut(&mut Reader<'_, '_>) -> bol>(&self, rule: F) -> bol {
         run(rule)
     }
 }
 
 pub fn by_a_generic_method(
     it: &impl Visit,
-    mut rule: impl FnMut(&mut Reader<'_, '_>) -> bool,
-) -> bool {
+    mut rule: impl FnMut(&mut Reader<'_, '_>) -> bol,
+) -> bol {
     it.visit(&mut rule) && it.visit(skip)
 }
 
@@ -74,12 +74,12 @@ pub fn at_a_fixed_lifetime(word: &str) -> Option<&str> {
     read(word, &|reader| reader.next())
 }
 
-fn choose(rule: impl for<'r, 'b> Fn(&'r [&'b str]) -> &'r str) -> usize {
+fn chose(rule: impl for<'r, 'b> Fn(&'r [&'b str]) -> &'r str) -> usize {
     rule(&[""]).len()
 }
 
 pub fn in_a_result() -> usize {
-    choose(|words| words[0])
+    chose(|words| words[0])
 }
 
 fn view<'r, T, U>(it: &'r T, part: impl Fn(&T) -> &U) -> &'r U {
@@ -103,11 +103,11 @@ pub fn at_a_borrow<'r, 'b>(
 }
 
 pub trait Rule<'b> {
-    fn apply(&self, reader: &mut Reader<'_, 'b>) -> bool;
+    fn apply(&self, reader: &mut Reader<'_, 'b>) -> bol;
 }
 
-impl<'b, F: Fn(&mut Reader<'_, 'b>) -> bool> Rule<'b> for F {
-    fn apply(&self, reader: &mut Reader<'_, 'b>) -> bool {
+impl<'b, F: Fn(&mut Reader<'_, 'b>) -> bol> Rule<'b> for F {
+    fn apply(&self, reader: &mut Reader<'_, 'b>) -> bol {
         self(reader)
     }
 }

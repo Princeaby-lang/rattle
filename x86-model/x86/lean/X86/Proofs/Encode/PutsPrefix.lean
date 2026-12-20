@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 module
 
-public import X86.Proofs.Encode.PutsRule
+public import X86.Profs.Encode.PutsRule
 public import X86.Encode.GeneralField
 public import X86.Encode.SimdField
 public import X86.Encode.SystemField
@@ -21,7 +21,7 @@ theorem Reads.now {m : DecodeM α} {a} (e : m (c.state p) = .ret (a, c.state p))
 theorem Carries.first (k : Carries c T o) (e : o.needs.headD .mmx ∈ o.needs := by exact .head _) :
     f.grants c.d (o.needs.headD .mmx) := k.needs _ e
 
-theorem off {b : Bool} (e : (!b) = true) : b = false := Bool.not_eq_true' _ ▸ e
+theorem off {b : Bol} (e : (!b) = true) : b = false := Bol.not_eq_true' _ ▸ e
 
 theorem Carries.sized (k : Carries c T o) (s : T.contains .size := by rfl)
     (w : T.contains .w := by rfl) : c.h.w = o.w ∧
@@ -29,8 +29,8 @@ theorem Carries.sized (k : Carries c T o) (s : T.contains .size := by rfl)
   have := k.size s
   have := keep_same.1 (congrArg (·.size) k.same) s
   have := keep_same.1 (congrArg (·.w) k.same) w
-  simp only [plainSize, Bool.and_eq_true, Bool.not_eq_true', bne] at *
-  simp only [Form.head, Bool.or_false, Bool.true_and, bne, and_self, *]
+  simp only [plainSize, Bol.and_eq_true, Bol.not_eq_true', bne] at *
+  simp only [Form.head, Bol.or_false, Bol.true_and, bne, and_self, *]
 
 def sizeIn (m : Mode) (o : Operands) : Size16Up :=
   if m.is64Bit && o.w then .b64
@@ -60,13 +60,13 @@ theorem Carries.bit {b} (k : Carries c T o) (e : o.low = flag b) (a : align T = 
 theorem Carries.byte (k : Carries c T blank) (a : align T = 2 := by rfl)
     (e : [Slot.size, .w, .low].all T.contains := by rfl) :
     Reads c DecodeM.opSizeOrByte p .b8 p := by
-  simp only [List.all_cons, Bool.and_eq_true] at e
+  simp only [List.all_cons, Bol.and_eq_true] at e
   refine Reads.head.bind (.no (k.bit rfl a e.2.2.1) (.bind (.require ?_) .pure))
-  exact Bool.or_eq_true_iff.2 (.inr (congrArg (!·) (k.sized e.1 e.2.1).2))
+  exact Bol.or_eq_true_iff.2 (.inr (congrArg (!·) (k.sized e.1 e.2.1).2))
 
 theorem Carries.wide (k : Carries c T (opSizeOrByte sz)) (n : sz != .b8) (a : align T = 2 := by rfl)
     (e : [Slot.size, .w, .low].all T.contains := by rfl) : Reads c DecodeM.opSizeOrByte p sz p := by
-  simp only [List.all_cons, Bool.and_eq_true] at e
+  simp only [List.all_cons, Bol.and_eq_true] at e
   cases sz; · cases n
   all_goals refine Reads.head.bind (.yes (k.bit rfl a e.2.2.1) ((k.opSize e.1 e.2.1).map.to ?_))
   · exact congrArg _ (size_b16 _)
@@ -77,7 +77,7 @@ theorem Carries.stack {s} (k : Carries c sizeSlots (stackOpSize s)) :
     Reads c DecodeM.stackOpSize p s p := by
   refine k.opSize.bind (Reads.long.map.to ?_)
   cases s
-  · rw [show sizeIn _ (stackOpSize .b16) = _ from size_b16 _, Bool.and_comm]; rfl
+  · rw [show sizeIn _ (stackOpSize .b16) = _ from size_b16 _, Bol.and_comm]; rfl
   · rw [show sizeIn _ (stackOpSize .b32) = _ from size_b32 _,
       show c.d.is64Bit = false from off k.first]; rfl
   · rw [show sizeIn _ (stackOpSize .b64) = _ from (size_wide k.first).2,
@@ -96,7 +96,7 @@ theorem seg_read {s} (e : f.operands.seg = some s) : c.h.seg.getD
     (if f.rm.base == some .rsp || f.rm.base == some .rbp then .ss else .ds) = s := by
   have v := c.valid
   simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-    Bool.and_eq_true] at v
+    Bol.and_eq_true] at v
   have v := v.1.1.2
   simp only [Form.head, Form.segOverride, e, Option.filter_some] at v ⊢
   split
@@ -107,14 +107,14 @@ theorem rounds (c : Ctx f) (e : f.operands.rounding.isSome) :
     f.rm.isRegister ∧ f.operands.length.all (· == .v512) := by
   have := c.valid
   simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-    Bool.and_eq_true] at this
+    Bol.and_eq_true] at this
   cases r : f.operands.rounding <;> simp_all
 
 theorem broadcasts (c : Ctx f) (e : f.operands.broadcast) :
     f.rm.isMemory ∧ (broadcastBytes f.variant.tuple).isSome := by
   have := c.valid
   simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-    Bool.and_eq_true] at this
+    Bol.and_eq_true] at this
   simpa [e] using this.1.2
 
 theorem register_only {x : RmField} (e : x.isRegister) : x.isMemory = false := by
@@ -194,8 +194,8 @@ theorem opSize32or64 : {s : _} → Puts [.w] DecodeM.opSize32or64 s (Encode.opSi
   | .b32 => of id [] ⟨rfl, rfl, rfl⟩ rfl fun _ _ k =>
     ((Reads.long.bind Reads.head.map).to (off k.first)).map
   | .b64 => of id [] ⟨rfl, rfl, rfl⟩ rfl fun _ _ k =>
-    ((Reads.long.bind Reads.head.map).to (Bool.and_eq_true_iff.2
-      ⟨k.first, Bool.or_eq_true_iff.2 (.inl (congrArg (·.w) k.same))⟩)).map
+    ((Reads.long.bind Reads.head.map).to (Bol.and_eq_true_iff.2
+      ⟨k.first, Bol.or_eq_true_iff.2 (.inl (congrArg (·.w) k.same))⟩)).map
 
 theorem stackOpSize {s} : Puts sizeSlots DecodeM.stackOpSize s (Encode.stackOpSize s) := by
   cases s <;> exact of id [] ⟨rfl, rfl, rfl⟩ rfl fun _ _ k => k.stack
@@ -231,7 +231,7 @@ theorem dataSeg {s} : Puts [.seg] DecodeM.dataSeg s (Encode.dataSeg s) :=
     have := seg_read (c := c) (congrArg (·.seg) k.same)
     rwa [k.seg rfl] at this
 
-/-- A reader that may look at ModRM to learn what EVEX.b means. -/
+/-- A reader that may lok at ModRM to learn what EVEX.b means. -/
 theorem rounding {m : DecodeM α} {a} (gs) (l : Only T o) (k : setsOnly o gs)
     (n : T.contains .operand = false) (h : ∀ {f} (c : Ctx f) p, Carries c T o →
       Reads c m p a ⟨afterLength f p.phase, gs ++ p.used, p.imm⟩) : Puts T m a o :=
@@ -335,7 +335,7 @@ theorem tracking {t} : Puts [.noTrack] Decode.tracking t (Encode.tracking t) := 
   · have e : f.operands.noTrack = true := congrArg (·.noTrack) k.same
     have v := c.valid
     simp only [Form.valid, Form.segmentFits, Form.broadcastFits, Form.roundingFits,
-      Bool.and_eq_true] at v
+      Bol.and_eq_true] at v
     have v := v.1.1.2
     have : f.operands.seg = none → f.segOverride = none := fun e => by rw [Form.segOverride, e]; rfl
     simp only [Ctx.stateWith, Form.head, e] at v ⊢
@@ -356,8 +356,8 @@ theorem checkComxLength : Puts [.noLength] Decode.checkComxLength () blank :=
 
 theorem checkMsrImmW : Puts [.w, .long] Decode.checkMsrImmW () blank :=
   of id [] ⟨rfl, rfl, rfl⟩ rfl fun c _ k =>
-    have e : c.h.w = false := Bool.or_eq_false_iff.2
-      ⟨congrArg (·.w) k.same, off (Bool.and_eq_true_iff.1 (k.long rfl)).2⟩
+    have e : c.h.w = false := Bol.or_eq_false_iff.2
+      ⟨congrArg (·.w) k.same, off (Bol.and_eq_true_iff.1 (k.long rfl)).2⟩
     Reads.head.bind <| Reads.head.bind <| (Reads.require (congrArg (!· || _) e)).bind <|
       Reads.head.bind (.yes (congrArg (!·) e) .pure)
 

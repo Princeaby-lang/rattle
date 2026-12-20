@@ -8,9 +8,9 @@ from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌
 from RattleAssertions.Assertion {𝓁} use Resources, ◌∗◌
 from RattleAssertions.Shares use half, whole
 from RattleContracts.Link {𝓁} use Loads
-from RattleContracts.Proofs.Loading {𝓁} use
+from RattleContracts.Profs.Loading {𝓁} use
     bytes_for, can_add, is_other, placed_never_fails, placed_static_points, static_points
-from RattleContracts.Proofs.Program {𝓁} use both_true
+from RattleContracts.Profs.Program {𝓁} use both_true
 from RattleDenotation.Context use Context
 from RattleDenotation.Operations use Invocation
 from RattleDenotation.Program use Program
@@ -58,18 +58,18 @@ from RattleSep.State.Initial {𝓁} use initial_bytes, statics_bytes
 from RattleSpecs.Ambient {𝓁} use fstatics
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Loading {𝓁} use terms_of
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, itself, second, ◌⨾◌
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, itself, second, ◌⨾◌
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepScript {𝓁} use begin, by, finish, have, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Io.Inputs {𝓁} use inputs_start
 from RattleStatements.Linking.Launching {𝓁} use
     KnownLoader, LoadsWithInputs, load_before, loads_alone, starts_somewhere
 from RattleStatements.Linking.Loading {𝓁} use
-    HaveOwnIds, all_encode, all_laid_out, blank, have_room, have_values, load_if_defined
+    HaveOwnIds, all_encode, all_laid_out, blank, have_rom, have_values, load_if_defined
 from RattleStatements.Linking.Statics {𝓁} use bound_in, is_there_with, there_with
-from native.Bool use eqb, leb, ltb
+from native.Bol use eqb, leb, ltb
 from native.List use length
-from std.Bool use Bool, cond, false, not, true, ◌&&◌
+from std.Bol use Bol, cond, false, not, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use Option, none, none-ne-some, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
@@ -88,7 +88,7 @@ done_in : {A B : Type 0} (r : Result A) {next : A → Result B} {b : B}
 done_in (done a) e = (a, refl, e)
 done_in _ e = absurd (cc only e)
 
-assumed_in : {B : Type 0} (test : Bool) (next : Unit {0} → Result B) {b : B}
+assumed_in : {B : Type 0} (test : Bol) (next : Unit {0} → Result B) {b : B}
     → and_then (assume test) next ≡ done b
     → (test ≡ true) × (next tt ≡ done b)
 assumed_in true _ e = (refl, e)
@@ -209,8 +209,8 @@ loads_if_started P main state never_fails (placement, started) =
           ])
       refl started
 
--- The ids are free, a pointer has 8 bytes, the types have layouts, and there is room for empty inputs. `refl` proves that it holds.
-abbrev pub inputs_fit : Program → Bool
+-- The ids are free, a pointer has 8 bytes, the types have layouts, and there is rom for empty inputs. `refl` proves that it holds.
+abbrev pub inputs_fit : Program → Bol
 inputs_fit P =
     let D = P.declarations in
     ((is_other input_bytes_id P.statics && is_other input_pointers_id P.statics)
@@ -218,7 +218,7 @@ inputs_fit P =
     && ((ltb 0 D.limits.max_type_depth
           && (leb (2 ^ 35) (max_type_size D.target) && eqb (word_bytes D.target) 8))
         && (is_there_with (layout_of D bounds_type) (λ _. true)
-            && have_room D (P.statics ++ three_statics no_inputs)))
+            && have_rom D (P.statics ++ three_statics no_inputs)))
 
 has_no_position :
     (id : ℕ) (items : List Static) → is_other id items ≡ true → position_of id items ≡ none
@@ -243,10 +243,10 @@ load_with_three P ids fit loads =
       ltb 0 D.limits.max_type_depth
       && (leb (2 ^ 35) (max_type_size D.target) && eqb (word_bytes D.target) 8) in
     let has_bounds = is_there_with (layout_of D bounds_type) λ _. true in
-    let with_room = have_room D (P.statics ++ three_statics no_inputs) in
-    let first = both_true are_free (is_large && (has_bounds && with_room)) fit in
-    let second = both_true is_large (has_bounds && with_room) first.1 in
-    let third = both_true has_bounds with_room second.1 in
+    let with_rom = have_rom D (P.statics ++ three_statics no_inputs) in
+    let first = both_true are_free (is_large && (has_bounds && with_rom)) fit in
+    let second = both_true is_large (has_bounds && with_rom) first.1 in
+    let third = both_true has_bounds with_rom second.1 in
     let free =
       both_true (is_other input_bytes_id P.statics && is_other input_pointers_id P.statics)
         (is_other input_bounds_id P.statics) first.0 in
@@ -256,7 +256,7 @@ load_with_three P ids fit loads =
     let is_deep : 0 < D.limits.max_type_depth = grind only second.0 in
     let is_wide : word_bytes D.target ≡ 8 = grind only second.0 in
     let own = λ (more : List Static) (a : Placement D.target).
-      both_true (have_room D P.statics) (have_values (with_statics more P) a P.statics)
+      both_true (have_rom D P.statics) (have_values (with_statics more P) a P.statics)
         (loads more a) in
     let checks = λ (inputs : Inputs).
       both_true (all is_string (inputs.arguments ++ inputs.environment))

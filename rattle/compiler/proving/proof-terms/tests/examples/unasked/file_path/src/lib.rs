@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! An unconfined crate has a static with each file's path. In proofs, its name must differ from
+//! An unconfined crate has a static with each file's path. In profs, its name must differ from
 //! that of `file::path`.
 
 pub mod file {

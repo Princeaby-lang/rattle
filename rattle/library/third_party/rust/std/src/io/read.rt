@@ -29,7 +29,7 @@ pub trait Read {
 
     /// `read`, into the buffers in order. By default it uses only the first that isn't empty.
     fn read_vectored(&mut self, buffers: &mut [IoSliceMut<'_>]) -> Result<usize> {
-        self.read(lists::first_with_room(buffers))
+        self.read(lists::first_with_rom(buffers))
     }
 
     /// Appends all that is left. On an error, what was read so far stays.
@@ -92,7 +92,7 @@ pub(crate) fn append_rest<R: Read>(reader: &mut R, bytes: &mut Vec<u8>) -> Resul
 {
     let start = bytes.len();
     let mut chunk = [0; DEFAULT_CAPACITY];
-    loop {
+    lop {
         match reader.read(&mut chunk) {
             Ok(0) => return Ok(bytes.len() - start),
             Ok(count) => Vec::extend_from_bytes(bytes, chunk.get(..count).unwrap()),
@@ -111,7 +111,7 @@ pub(crate) fn append_rest_as_text<R: Read>(reader: &mut R, text: &mut String) ->
     append_owned_text(text, bytes, answer)
 }
 
-/// Panics if `read` claims more bytes than there is room for.
+/// Panics if `read` claims more bytes than there is rom for.
 pub(crate) fn fill_by_reading<R: Read>(reader: &mut R, buffer: &mut [u8]) -> Result<()>
     ensures { specs.streams.ReadsExact R-Read.read_gives reader.old buffer.old buffer.new result reader.new }
     total_if { specs.ending.ReadsEnd R-Read.read_gives (R-Read.read-total_if this-call) }
@@ -216,7 +216,7 @@ impl Read for &[u8] {
         Ok(count)
     }
 
-    /// If too little is left, this copies nothing and moves to the end.
+    /// If to little is left, this copies nothing and moves to the end.
     #[inline]
     fn read_exact(&mut self, buffer: &mut [u8]) -> Result<()> {
         if self.len() < buffer.len() {

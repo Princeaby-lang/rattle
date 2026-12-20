@@ -1,10 +1,10 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-//! Whether the tests of a loop's copy can leave it: each compares counters, or what the loop keeps.
+//! Whether the tests of a lop's copy can leave it: each compares counters, or what the lop keeps.
 
 ghost { from Rattle.mid.specs.TheConstants use INSTS };
-ghost { from Rattle.simplify.specs.Kept use Good };
+ghost { from Rattle.simplify.specs.Kept use God };
 ghost {
   from Rattle.simplify.specs.TheConstants use
     motion-versions-search-steady-MAX_REGS as MAX_REGS,
@@ -30,7 +30,7 @@ const MAX_LINES: u32 = 24;
 
 const MAX_REGS: usize = 64;
 
-/// The test of the count, and those for room of up to four pushes, each with a store after it.
+/// The test of the count, and those for rom of up to four pushes, each with a store after it.
 const MAX_BRANCHES: u32 = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -54,7 +54,7 @@ impl Kind {
 }
 
 #[derive(Drop)]
-struct Loop<'a> {
+struct Lop<'a> {
     f: &'a Func,
     blocks: &'a Blocks,
     words: &'a Words,
@@ -66,8 +66,8 @@ struct Kinds {
     regs: [Reg; MAX_REGS],
     kinds: [Kind; MAX_REGS],
     len: usize,
-    /// An array in the frame is short, and its loop is often unrolled whole.
-    has_array: bool,
+    /// An array in the frame is short, and its lop is often unrolled whole.
+    has_array: bol,
 }
 
 /// What an operation gives that is no sum.
@@ -79,7 +79,7 @@ fn mixed(kind: Kind) -> Kind {
     }
 }
 
-fn is_in_array(inst: &Inst) -> bool {
+fn is_in_array(inst: &Inst) -> bol {
     let at = match *inst {
         Inst::Load { addr, .. } => addr,
         Inst::Store { addr, .. } => addr,
@@ -88,7 +88,7 @@ fn is_in_array(inst: &Inst) -> bool {
     matches!((at.base, at.index), (Base::Area, Index::Scaled { .. }))
 }
 
-fn is_beside(w: Width, at: Addr) -> bool {
+fn is_beside(w: Width, at: Addr) -> bol {
     match at.index {
         Index::Scaled { scale, .. } => !matches!(
             (w, scale),
@@ -101,7 +101,7 @@ fn is_beside(w: Width, at: Addr) -> bool {
 }
 
 /// Whether a turn takes the next `carried` from `now` in one line that lanes can share, as a sum.
-fn is_reduced(l: &Loop, now: Reg, carried: Operand) -> bool
+fn is_reduced(l: &Lop, now: Reg, carried: Operand) -> bol
     requires { Seen l.now }
 {
     let Some(Inst::Move { src: next, .. }) = writer(l.f, l.blocks, carried) else {
@@ -135,7 +135,7 @@ impl Kinds {
     }
 
     /// A register that a later line writes comes from the turn before.
-    fn of(&self, l: &Loop, x: Operand) -> Kind
+    fn of(&self, l: &Lop, x: Operand) -> Kind
         requires { (self.now.len ≤ MAX_REGS) × Seen l.now }
     {
         let Operand::Reg { reg } = x else {
@@ -148,7 +148,7 @@ impl Kinds {
         }
     }
 
-    fn of_address(&self, l: &Loop, at: Addr) -> Kind
+    fn of_address(&self, l: &Lop, at: Addr) -> Kind
         requires { (self.now.len ≤ MAX_REGS) × Seen l.now }
     {
         let base = match at.base {
@@ -161,7 +161,7 @@ impl Kinds {
         }
     }
 
-    fn given(&self, l: &Loop, inst: &Inst) -> Kind
+    fn given(&self, l: &Lop, inst: &Inst) -> Kind
         requires { (self.now.len ≤ MAX_REGS) × Seen l.now }
     {
         match *inst {
@@ -206,7 +206,7 @@ impl Kinds {
         }
     }
 
-    fn note(&mut self, l: &Loop, rows: Run)
+    fn note(&mut self, l: &Lop, rows: Run)
         requires { (self.old.len ≤ MAX_REGS) × Seen l.now × (rows.first + rows.len ≤ INSTS) }
         ensures { self.new.len ≤ MAX_REGS }
     {
@@ -220,7 +220,7 @@ impl Kinds {
         }
     }
 
-    fn note_all(&mut self, l: &Loop)
+    fn note_all(&mut self, l: &Lop)
         requires { (self.old.len ≤ MAX_REGS) × Seen l.now }
         ensures { self.new.len ≤ MAX_REGS }
     {
@@ -232,7 +232,7 @@ impl Kinds {
     }
 
     /// Whether lanes may take the row: it works on numbers, or on items that lie side by side.
-    fn is_lane(&self, l: &Loop, inst: &Inst) -> bool
+    fn is_lane(&self, l: &Lop, inst: &Inst) -> bol
         requires { Seen l.now × (self.now.len ≤ MAX_REGS) }
     {
         match *inst {
@@ -245,7 +245,7 @@ impl Kinds {
         }
     }
 
-    fn are_lanes(&self, l: &Loop, rows: Run) -> bool
+    fn are_lanes(&self, l: &Lop, rows: Run) -> bol
         requires { Seen l.now × (self.now.len ≤ MAX_REGS) × (rows.first + rows.len ≤ INSTS) }
     {
         for row in rows.first..rows.first + rows.len {
@@ -257,7 +257,7 @@ impl Kinds {
     }
 
     /// Whether the head takes data from the turn before, as a hash does.
-    fn carries_data(&self, l: &Loop, rows: Run) -> bool
+    fn carries_data(&self, l: &Lop, rows: Run) -> bol
         requires { Seen l.now × (self.now.len ≤ MAX_REGS) × (rows.first + rows.len ≤ INSTS) }
     {
         for row in rows.first..rows.first + rows.len {
@@ -272,7 +272,7 @@ impl Kinds {
         false
     }
 
-    fn counts(&self, l: &Loop, term: &Term) -> bool
+    fn counts(&self, l: &Lop, term: &Term) -> bol
         requires { (self.now.len ≤ MAX_REGS) × Seen l.now }
     {
         match *term {
@@ -285,7 +285,7 @@ impl Kinds {
         }
     }
 
-    fn place_writes(&self, l: &Loop, tests: &Tests) -> bool
+    fn place_writes(&self, l: &Lop, tests: &Tests) -> bol
         requires { (self.now.len ≤ MAX_REGS) × Seen l.now × (tests.now.len ≤ MAX_TESTS) }
     {
         for t in 0..tests.len {
@@ -297,7 +297,7 @@ impl Kinds {
     }
 }
 
-fn kinds_of(l: &Loop) -> Kinds
+fn kinds_of(l: &Lop) -> Kinds
     requires { Seen l.now }
     ensures { result.len ≤ MAX_REGS }
 {
@@ -320,7 +320,7 @@ const MIN_GAIN: u32 = 3;
 
 impl Kinds {
     /// How many of the rows give what stays the same in all turns.
-    fn kept_in(&self, l: &Loop, rows: Run) -> u32
+    fn kept_in(&self, l: &Lop, rows: Run) -> u32
         requires { Seen l.now × (self.now.len ≤ MAX_REGS) × (rows.first + rows.len ≤ INSTS) }
     {
         let mut kept: u32 = 0;
@@ -335,13 +335,13 @@ impl Kinds {
 
 /// Whether more lines and tests may leave a turn than the tests of writes add. A block aside counts
 /// half.
-pub fn gains<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words, tests: &Tests) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now × (tests.now.len ≤ MAX_TESTS) }
+pub fn gains<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words, tests: &Tests) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now × (tests.now.len ≤ MAX_TESTS) }
 {
     let none = Words::new();
     let (l, bare) = (
-        Loop { f, blocks, words },
-        Loop {
+        Lop { f, blocks, words },
+        Lop {
             f,
             blocks,
             words: &none,
@@ -360,11 +360,11 @@ pub fn gains<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words, tests: &Test
     gain >= cost
 }
 
-/// Whether a later version may take the loop: lanes may take its rows, and no hash goes round.
-pub fn suits_lanes<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words) -> bool
-    requires { Good f.now × Listed f.now blocks.now × Few words.now × (0 < blocks.now.len) }
+/// Whether a later version may take the lop: lanes may take its rows, and no hash goes round.
+pub fn suits_lanes<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words) -> bol
+    requires { God f.now × Listed f.now blocks.now × Few words.now × (0 < blocks.now.len) }
 {
-    let l = Loop { f, blocks, words };
+    let l = Lop { f, blocks, words };
     let kinds = kinds_of(&l);
     for k in 0..blocks.len {
         if has(blocks.copied, k) && !kinds.are_lanes(&l, blocks.rows(f, k)) {
@@ -374,23 +374,23 @@ pub fn suits_lanes<'a>(f: &'a Func, blocks: &'a Blocks, words: &'a Words) -> boo
     !kinds.carries_data(&l, blocks.rows(f, 0))
 }
 
-/// The loop must make a test besides that of its count: else the vectorizer takes it as it is.
+/// The lop must make a test besides that of its count: else the vectorizer takes it as it is.
 pub fn may_lose_tests<'a>(
     f: &'a Func,
     blocks: &'a Blocks,
     words: &'a Words,
     tests: &Tests,
-    in_place: bool,
-) -> bool
+    in_place: bol,
+) -> bol
     requires {
-        Good f.now
+        God f.now
         × Listed f.now blocks.now
         × Few words.now
         × (tests.now.len ≤ MAX_TESTS)
         × (0 < blocks.now.len)
     }
 {
-    let l = Loop { f, blocks, words };
+    let l = Lop { f, blocks, words };
     let kinds = kinds_of(&l);
     if blocks.start == 0 && kinds.carries_data(&l, blocks.rows(f, 0)) {
         return false;

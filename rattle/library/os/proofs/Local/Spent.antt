@@ -30,24 +30,24 @@ from RattleSep.Adequate.Seats {𝓁} use take_one
 from RattleSep.Derived {𝓁} use anything
 from RattleSep.Obtaining use learn
 from RattleSep.Places.Fields {𝓁} use points_fields
-from RattleSep.Places.Laws {𝓁} use points_room, points_typed, room_raw
+from RattleSep.Places.Laws {𝓁} use points_rom, points_typed, rom_raw
 from RattleSep.Places.Typing use field_place, the_variant
 from RattleSep.Script {𝓁} use ◌▸◌
 from RattleSep.State.Addresses {𝓁} use address_exclusive
 from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use along, first, itself, mono, same, second, ◌⨾◌
-from RattleSpecs.Proofs.SepDerived {𝓁} use on_left, on_right
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing, for_each
-from RattleSpecs.Proofs.SepScript {𝓁} use
+from RattleSpecs.Profs.SepAssertion {𝓁} use along, first, itself, mono, same, second, ◌⨾◌
+from RattleSpecs.Profs.SepDerived {𝓁} use on_left, on_right
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing, for_each
+from RattleSpecs.Profs.SepScript {𝓁} use
     begin, by, cases, entailed, exact, finish, from, have, update, ◌>>=◌, ◌>>◌
 from RattleTriples.Locations use offset_by
 from RattleTriples.Memory {𝓁} use address_at, byte_at, bytes_at
 from RattleTypes.Alive {𝓁} use alive_split
 from RattleTypes.Rules.Borrows {𝓁} use borrow_open
 from RattleTypes.Setting {𝓁} use borrow
-from native.Bool use eqb
-from std.Bool use false
+from native.Bol use eqb
+from std.Bol use false
 from std.List use [], ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, subst, sym, ◌≡◌
@@ -90,8 +90,8 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
         along (points (node_type {𝓁}) whole p) (sym parts.1)
         ⨾ points_fields whole p (the_variant fields 0 refl) parts.0
         ⨾ first _
-        ⨾ points_room _ _ _
-        ⨾ room_raw _ _)
+        ⨾ points_rom _ _ _
+        ⨾ rom_raw _ _)
     exact [ "next" ] (
         of_first_byte (field_pointer (node_type {𝓁}) 0 0 p) (type_size raw_pointer_type) pointer_has_size)
 
@@ -123,7 +123,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
 
   pub none_spent : (n : ℕ) → emp ⊢ spent n n
   none_spent zero = itself
-  none_spent (suc n) = choosing _ (n, refl) (none_spent n) ⨾ on_right _
+  none_spent (suc n) = chosing _ (n, refl) (none_spent n) ⨾ on_right _
 
   abbrev pub spent_more : (n left : ℕ) → Assertion
   spent_more n left = exists λ (z : (fewer : ℕ) × fewer < left). spent n z.0
@@ -145,7 +145,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
             finish [ "never" ] anything
           z ← obtain "spent" itself
           have [ "kept", "spent" ] [ "spent" ] itself
-          finish [ "spent", "alive" ] (mono (choosing _ (z.0, omega only z.1) (on_left _)) itself)
+          finish [ "spent", "alive" ] (mono (chosing _ (z.0, omega only z.1) (on_left _)) itself)
     | inr test ↦
         let lower : address < n = grind only (test, below) in
         by do
@@ -156,15 +156,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
                 (spending τ address n left lasts lower)
             y ← obtain "spent" itself
             have [ "earlier", "spent" ] [ "spent" ] itself
-            finish [ "spent", "alive" ] (mono (choosing _ y (on_left _)) itself)
+            finish [ "spent", "alive" ] (mono (chosing _ y (on_left _)) itself)
           z ← obtain "spent" itself
           update [ "spent", "kept", "alive" ] [ "spent", "alive" ]
               (spending τ address n z.0 lasts lower)
           y ← obtain "spent" itself
           finish [ "spent", "alive" ] (
               mono
-                (choosing _ (suc y.0, omega only (y.1, z.1))
-                  (choosing _ (y.0, refl) itself ⨾ on_right _))
+                (chosing _ (suc y.0, omega only (y.1, z.1))
+                  (chosing _ (y.0, refl) itself ⨾ on_right _))
                 itself)
   ]
 
@@ -176,6 +176,6 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄
         ⇛ spent_more n left ∗ alive τ
   visiting τ p v left lasts is_place =
       entailed
-        (mono itself (mono (choosing _ (p, v, refl) itself ⨾ same (kept (first_address p))) itself))
+        (mono itself (mono (chosing _ (p, v, refl) itself ⨾ same (kept (first_address p))) itself))
       ▸ spending τ (first_address p) (address_space S.declarations.target) left lasts
           (omega only (field_place is_place (the_variant fields 0 refl) 0 refl).in_space)

@@ -12,9 +12,9 @@ use std::mem::replace;
 
 impl Fit<'_> {
     /// In a type only a projection is read, and under binders an application.
-    pub fn framed(&mut self, tc: &mut Tc, cx: Cx, var: Var, s: &Spine, t: Val) -> bool {
+    pub fn framed(&mut self, tc: &mut Tc, cx: Cx, var: Var, s: &Spine, t: Val) -> bol {
         let frames = &s.frames[var.own as usize..];
-        self.kept.looks += 1;
+        self.kept.loks += 1;
         let reports = !(self.b.in_a_type || self.b.by_normal_forms);
         // (also where a variable with frames fits anything: the test may ask for the last try)
         let chance = matches!(frames[0], Frame::Elim(_))
@@ -58,7 +58,7 @@ impl Fit<'_> {
     }
 
     /// The frames on the variable have to fit the last frames of a stuck place, and the variable stands for what lies before these.
-    pub fn takes_the_front(&mut self, tc: &mut Tc, cx: Cx, var: Var, s: &Spine, t: Val) -> bool {
+    pub fn takes_the_front(&mut self, tc: &mut Tc, cx: Cx, var: Var, s: &Spine, t: Val) -> bol {
         let (had, from) = (self.b.of(var.key).is_some(), var.own as usize);
         let projected = matches!(s.frames[from], Frame::Proj(_));
         let named = projected && !self.b.by_normal_forms;
@@ -93,7 +93,7 @@ impl Fit<'_> {
 
     /// The spine of the place's head form, if that is stuck with `n` frames or more, and how many are left before these.
     /// `named`: only on a variable or a sealed constant.
-    pub fn front(&mut self, tc: &mut Tc, t: Val, n: usize, named: bool) -> Option<(Spine, usize)> {
+    pub fn front(&mut self, tc: &mut Tc, t: Val, n: usize, named: bol) -> Option<(Spine, usize)> {
         let t = tc.m.force(t);
         (tc.is_stuck(t) && !tc.undetermined(t)).then_some(())?;
         let its = tc.spine(t)?;
@@ -108,12 +108,12 @@ impl Fit<'_> {
 }
 
 /// Whether a late fit may come about: the eliminator on the variable and the one that faces it may stem from one text. A place that has a
-/// definition at its head is looked into only if it is the last that the match has followed to its end; else it has its chance unseen.
+/// definition at its head is loked into only if it is the last that the match has followed to its end; else it has its chance unseen.
 fn has_a_chance(
     tc: &mut Tc,
     (frames, came_by): (&[Frame], Option<&Way>),
-    (t, followed): (Val, bool),
-) -> bool {
+    (t, followed): (Val, bol),
+) -> bol {
     let head = tc.head_of(t);
     if !followed && matches!(tc.m.view(head), View::Call(..) | View::Rigid(..)) {
         return true;
@@ -135,7 +135,7 @@ fn has_a_chance(
 }
 
 /// The variable's type and the value's are two different declared record types.
-fn of_two_records(tc: &mut Tc, ty: Val, v: Val) -> bool {
+fn of_two_records(tc: &mut Tc, ty: Val, v: Val) -> bol {
     let declared = |tc: &mut Tc, ty| {
         let ty = tc.m.force(ty);
         (tc.m.kind_of(ty) == Some(Kind::Record)).then(|| tc.m.aux(ty))

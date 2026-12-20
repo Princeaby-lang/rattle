@@ -12,7 +12,7 @@ from Rattle.goal_lemmas.specs.Bridge {𝓁} use usual
 from Rattle.mir.contracts {𝓁} use body-BodyBuf-read-Hidden, buffers-ArmBuf-read-Hidden
 from Rattle.mir.specs.Meaning use function_ref_of, generic_arg_of, operand_of
 use Rattle.mir_optimizer.crate.needs {𝓁} as goal
-from Rattle.mir_optimizer.crate.proofs.Borrows {𝓁} use ended_at
+from Rattle.mir_optimizer.crate.profs.Borrows {𝓁} use ended_at
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Scoping use
     after_statement, all_joined, all_then, next_tables, tables_then
 from Rattle.mir_optimizer.specs.Lemmas.Bodies.Taming use tame_after_one
@@ -55,47 +55,47 @@ mapping-map_argument-returns-clause-learns generics known = elim known.match-arg
           refl))
 ]
 
-pub mapping-map_arguments-loop-arguments-preserved :
-    goal.mapping-map_arguments-loop-arguments-preserved-goal
-mapping-map_arguments-loop-arguments-preserved generics known = record {
+pub mapping-map_arguments-lop-arguments-preserved :
+    goal.mapping-map_arguments-lop-arguments-preserved-goal
+mapping-map_arguments-lop-arguments-preserved generics known = record {
   learns = λ w h.
       let (h, next) = known.map_argument.ensures.learns w h in
-      let (h, so_far) = known.loop-arguments.invariant.learns w h in
+      let (h, so_far) = known.lop-arguments.invariant.learns w h in
       (h,
-        pair_next generic_arg_of known.loop-arguments.buffer known.map_argument.result
+        pair_next generic_arg_of known.lop-arguments.buffer known.map_argument.result
           (rw known.in-Some.is at known.next.ensures.value.lower) known.push.ensures.value next
           so_far);
   items = grind_qf;
   steady = (known.map_argument.ensures.steady.0,
-      known.map_argument.ensures.steady.1 ∙ known.loop-arguments.invariant.steady.1);
+      known.map_argument.ensures.steady.1 ∙ known.lop-arguments.invariant.steady.1);
   left =
       (next_tables _ (rw known.in-Some.is at known.next.ensures.value.lower)
-        known.loop-arguments.invariant.left).1;
-  room = λ count h.
-      let (h, next) = known.map_argument.ensures.room count h in
-      let (h, so_far) = known.loop-arguments.invariant.room count h in
+        known.lop-arguments.invariant.left).1;
+  rom = λ count h.
+      let (h, next) = known.map_argument.ensures.rom count h in
+      let (h, so_far) = known.lop-arguments.invariant.rom count h in
       (h,
         rw (known.push.ensures.value,
-            map-append generic_arg_of known.loop-arguments.buffer [ known.map_argument.result ])
-          (tables_then (below count) (map generic_arg_of known.loop-arguments.buffer)
+            map-append generic_arg_of known.lop-arguments.buffer [ known.map_argument.result ])
+          (tables_then (below count) (map generic_arg_of known.lop-arguments.buffer)
             (generic_arg_of known.map_argument.result) so_far next));
   unread = λ count all.
       (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        (known.loop-arguments.invariant.unread count all)).1;
+        (known.lop-arguments.invariant.unread count all)).1;
   reads = λ count h.
-      known.loop-arguments.invariant.reads count (known.map_argument.ensures.reads count h);
+      known.lop-arguments.invariant.reads count (known.map_argument.ensures.reads count h);
   typed = λ from to h.
       let (h, next) = known.map_argument.ensures.typed from to h in
-      let (h, so_far) = known.loop-arguments.invariant.typed from to h in
+      let (h, so_far) = known.lop-arguments.invariant.typed from to h in
       (h,
         λ all.
-          all_then _ (map generic_arg_of known.loop-arguments.buffer)
+          all_then _ (map generic_arg_of known.lop-arguments.buffer)
             (generic_arg_of known.map_argument.result)
             (ap (map generic_arg_of) known.push.ensures.value ∙ map-append generic_arg_of _ _)
             (so_far all)
             (next
               (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-                (known.loop-arguments.invariant.unread from all)).0));
+                (known.lop-arguments.invariant.unread from all)).0));
 }
 
 pub mapping-map_arguments-returns-clause-learns :
@@ -105,10 +105,10 @@ mapping-map_arguments-returns-clause-learns generics known = bridge.but known.ar
       (λ w h.
           let (h, so_far) =
             ((simp (known.end-buffer, known.end-map) at
-                (bridge.beside known.args.buffer.new known.loop-arguments.invariant.learns)).0)
+                (bridge.beside known.args.buffer.new known.lop-arguments.invariant.learns)).0)
               w h in
           (h,
-            pair_all generic_arg_of known.loop-arguments.buffer
+            pair_all generic_arg_of known.lop-arguments.buffer
               (rw known.in-None.is at known.next.ensures.value.lower).0
               (known.new.ensures.value ∙ known.as_slice.ensures.value) so_far),
         refl))
@@ -119,14 +119,14 @@ pub mapping-map_call-map_operands-mapped-requires-clause-names :
 mapping-map_call-map_operands-mapped-requires-clause-names generics known =
     rw known.map_callee-name.ensures.steady.1 known.requires.names.1
 
-pub mapping-map_call-returns-clause-room :
+pub mapping-map_call-returns-clause-rom :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
-    → goal.mapping-map_call-returns-clause-room-goal
-mapping-map_call-returns-clause-room generics known = bridge.but known.args.out.new (
+    → goal.mapping-map_call-returns-clause-rom-goal
+mapping-map_call-returns-clause-rom generics known = bridge.but known.args.out.new (
     simp known.end-out
       (λ count h.
-          let (h, q) = known.map_operands-mapped.ensures.room count h in
-          let (h, p) = known.map_callee-name.ensures.room count h in
+          let (h, q) = known.map_operands-mapped.ensures.rom count h in
+          let (h, p) = known.map_callee-name.ensures.rom count h in
           (h,
             λ own.
               after_statement count _ _
@@ -327,16 +327,16 @@ mapping-map_leaf-returns-clause-learns generics known = elim known.match-leaf.br
           refl))
 ]
 
-pub mapping-map_leaf-returns-clause-room :
+pub mapping-map_leaf-returns-clause-rom :
     ⦃hidden-0 : body-BodyBuf-read-Hidden⦄ ⦃hidden-1 : buffers-ArmBuf-read-Hidden⦄
-    → goal.mapping-map_leaf-returns-clause-room-goal
-mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.branch [
+    → goal.mapping-map_leaf-returns-clause-rom-goal
+mapping-map_leaf-returns-clause-rom generics known = elim known.match-leaf.branch [
   | inl way ↦ grind_qf
   | inr (inl way) ↦ bridge.but known.args.out.new (
       simp (way.end-out, way.leaf-is, way.leaf-is_full-is)
         (λ count h.
-            let (h, q) = way.operand.ensures.room count h in
-            let (h, p) = way.map_place-place.ensures.room count h in
+            let (h, q) = way.operand.ensures.rom count h in
+            let (h, p) = way.map_place-place.ensures.rom count h in
             (h,
               after_statement count _ _
                 ((simp (way.end-out, way.leaf-is, way.leaf-is_full-is) at
@@ -346,8 +346,8 @@ mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.bran
   | inr (inr (inl way)) ↦ bridge.but known.args.out.new (
       simp (way.end-out, way.leaf-is, way.leaf-is_full-is)
         (λ count h.
-            let (h, p) = way.local.ensures.room count h in
-            let (h, q) = way.map_operands-operands.ensures.room count h in
+            let (h, p) = way.local.ensures.rom count h in
+            let (h, q) = way.map_operands-operands.ensures.rom count h in
             (h,
               after_statement count _ _
                 ((simp (way.end-out, way.leaf-is, way.leaf-is_full-is) at
@@ -357,8 +357,8 @@ mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.bran
   | inr (inr (inr (inl way))) ↦ bridge.but known.args.out.new (
       simp (way.end-out, way.leaf-is, way.leaf-is_full-is)
         (λ count h.
-            let (h, p) = way.local-in-Vector.ensures.room count h in
-            let (h, q) = way.map_vector-operation.ensures.room count h in
+            let (h, p) = way.local-in-Vector.ensures.rom count h in
+            let (h, q) = way.map_vector-operation.ensures.rom count h in
             (h,
               after_statement count _ _
                 ((simp (way.end-out, way.leaf-is, way.leaf-is_full-is) at
@@ -367,7 +367,7 @@ mapping-map_leaf-returns-clause-room generics known = elim known.match-leaf.bran
           refl))
   | inr (inr (inr (inr (inl way)))) ↦ grind_qf
   | inr (inr (inr (inr (inr (inl way))))) ↦ λ count h.
-      let (h, p) = way.operand-in-Return.ensures.room count h in
+      let (h, p) = way.operand-in-Return.ensures.rom count h in
       (h, after_statement count _ _ way.push-in-Return.ensures.value (((p, tt), tt), tt))
   | inr (inr (inr (inr (inr (inr (inl way)))))) ↦ bridge.but known.args.map.new (
       simp (way.end-map, way.leaf-is, way.leaf-is_full-is)
@@ -493,43 +493,43 @@ mapping-map_leaf-returns-clause-typed generics known = elim known.match-leaf.bra
   | inr (inr (inr (inr (inr (inr (inr (inr (inr way)))))))) ↦ grind_qf
 ]
 
-pub mapping-map_operands-loop-operands-preserved :
-    goal.mapping-map_operands-loop-operands-preserved-goal
-mapping-map_operands-loop-operands-preserved generics known = record {
+pub mapping-map_operands-lop-operands-preserved :
+    goal.mapping-map_operands-lop-operands-preserved-goal
+mapping-map_operands-lop-operands-preserved generics known = record {
   learns = λ w h.
       let (h, next) = known.operand.ensures.learns w h in
-      let (h, so_far) = known.loop-operands.invariant.learns w h in
+      let (h, so_far) = known.lop-operands.invariant.learns w h in
       (h,
-        pair_next operand_of known.loop-operands.buffer known.operand.result
+        pair_next operand_of known.lop-operands.buffer known.operand.result
           (rw known.in-Some.is at known.next.ensures.value.lower) known.push.ensures.value next
           so_far);
   items = grind usual;
   steady = (known.operand.ensures.steady.0,
-      known.operand.ensures.steady.1 ∙ known.loop-operands.invariant.steady.1);
+      known.operand.ensures.steady.1 ∙ known.lop-operands.invariant.steady.1);
   left =
       (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        known.loop-operands.invariant.left).1;
-  room = λ count h.
-      let (h, next) = known.operand.ensures.room count h in
-      let (h, so_far) = known.loop-operands.invariant.room count h in
+        known.lop-operands.invariant.left).1;
+  rom = λ count h.
+      let (h, next) = known.operand.ensures.rom count h in
+      let (h, so_far) = known.lop-operands.invariant.rom count h in
       (h,
-        all_then _ (map operand_of known.loop-operands.buffer) (operand_of known.operand.result)
+        all_then _ (map operand_of known.lop-operands.buffer) (operand_of known.operand.result)
           (ap (map operand_of) known.push.ensures.value ∙ map-append operand_of _ _) so_far next);
   unread = λ count all.
       (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-        (known.loop-operands.invariant.unread count all)).1;
+        (known.lop-operands.invariant.unread count all)).1;
   reads =
-      λ count h. known.loop-operands.invariant.reads count (known.operand.ensures.reads count h);
+      λ count h. known.lop-operands.invariant.reads count (known.operand.ensures.reads count h);
   typed = λ from to h.
       let (h, next) = known.operand.ensures.typed from to h in
-      let (h, so_far) = known.loop-operands.invariant.typed from to h in
+      let (h, so_far) = known.lop-operands.invariant.typed from to h in
       (h,
         λ all.
-          all_then _ (map operand_of known.loop-operands.buffer) (operand_of known.operand.result)
+          all_then _ (map operand_of known.lop-operands.buffer) (operand_of known.operand.result)
             (ap (map operand_of) known.push.ensures.value ∙ map-append operand_of _ _) (so_far all)
             (next
               (rw (rw known.in-Some.is at known.next.ensures.value.lower) at
-                (known.loop-operands.invariant.unread from all)).0));
+                (known.lop-operands.invariant.unread from all)).0));
   count = grind usual;
 }
 
@@ -540,10 +540,10 @@ mapping-map_operands-returns-clause-learns generics known = bridge.but known.arg
       (λ w h.
           let (h, so_far) =
             ((simp (known.end-buffer, known.end-map) at
-                (bridge.beside known.args.buffer.new known.loop-operands.invariant.learns)).0)
+                (bridge.beside known.args.buffer.new known.lop-operands.invariant.learns)).0)
               w h in
           (h,
-            pair_all operand_of known.loop-operands.buffer
+            pair_all operand_of known.lop-operands.buffer
               (rw known.in-None.is at known.next.ensures.value.lower).0
               (known.new.ensures.value ∙ known.as_slice.ensures.value) so_far),
         refl))

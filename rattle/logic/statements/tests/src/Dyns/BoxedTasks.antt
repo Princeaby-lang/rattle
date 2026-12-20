@@ -9,7 +9,7 @@ mod BoxedTasks {𝓁} where
 from Prim.Native.Nat use ℕ
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleContracts.Objects {𝓁} use no_markers, pointer_type
-from RattleContracts.Proofs.Dyn {𝓁} use box_laws, open_object
+from RattleContracts.Profs.Dyn {𝓁} use box_laws, open_object
 use RattleContracts.Steps {0, 𝓁} as small
 from RattleContracts.Steps {𝓁, 𝓁} use implementing, invoking, invoking_table, leaving
 from RattleDenotation.Expressions use method_of
@@ -31,7 +31,7 @@ from RattleMachineTests.Build use generic_fn, over, ◌≔◌
 from RattleOwnership.Formula {𝓁} use Formula, fown
 from RattleOwnership.Model use nil, pair
 from RattleOwnership.Name {𝓁} use Name, concrete_of, item, nothing
-from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleOwnership.Profs.Lifetime use ⊑_static
 from RattleOwnership.Setting {𝓁} use
     Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Source {𝓁} use SourceType, unit_source, unsigned_source
@@ -40,18 +40,18 @@ from RattleSep.Statements.Symbolic use by_witness
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSpecs.Forms.Picking {0, 𝓁} use row_of
 from RattleSpecs.Objects {𝓁} use DynPointer, SizedTable, by_box, free_contract
-from RattleSpecs.Proofs.SepAssertion {𝓁} use alone, assoc, first, itself, mono
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Profs.SepAssertion {𝓁} use alone, assoc, first, itself, mono
+from RattleSpecs.Profs.SepObtaining use obtain
+from RattleSpecs.Profs.SepQuantifiers use chosing
+from RattleSpecs.Profs.SepScript {𝓁} use have, obtain₁, update, ◌>>=◌, ◌>>◌
 from RattleStatements.Goal {𝓁} use Goal
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
-from RattleStatements.Proofs.Floors {𝓁} use may_call_at, same_floor
-from RattleStatements.Proofs.Goals {𝓁} use only_partial, partial_budget
-from RattleStatements.Proofs.Pointers {𝓁} use dyn_table_out
-from RattleStatements.Proofs.Refinement {𝓁} use found_row
-from RattleStatements.Proofs.Rows {𝓁} use row_declared
-from std.Bool use false, true
+from RattleStatements.Profs.Calls {𝓁} use goal_contract, known_by
+from RattleStatements.Profs.Flors {𝓁} use may_call_at, same_flor
+from RattleStatements.Profs.Goals {𝓁} use only_partial, partial_budget
+from RattleStatements.Profs.Pointers {𝓁} use dyn_table_out
+from RattleStatements.Profs.Refinement {𝓁} use found_row
+from RattleStatements.Profs.Rows {𝓁} use row_declared
+from std.Bol use false, true
 from std.List use List, [], ◌∷◌
 from std.Logic use Lift
 from std.Option use none
@@ -115,7 +115,7 @@ finish-contract = record {
   Generics = Calling × (ℕ → Type 𝓁);
   at_generics = λ _ g. record {
     generic_args = [];
-    constraints = [ no_lower_than g.0.floor ];
+    constraints = [ no_lower_than g.0.flor ];
     callable = consuming as_a_value (boxed (dyn_source no_markers g.0 [ call_once g.1 ])) g.1;
   };
 }
@@ -137,12 +137,12 @@ finish-uses = [ has_dyns, ownership box_id λ D. pointer_type ⦃D = D⦄ (by_bo
     calls_rows partial_only free-contract free-rows,
     mir_type box_id (struct [ Ty.non_null, Ty.non_null ]) ]
 
-finish-proof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal finish-uses finish-mir finish-contract none
-finish-proof =
+finish-prof : ⦃R : Resources⦄ ⦃S : Setting⦄ → Goal finish-uses finish-mir finish-contract none
+finish-prof =
     only_partial finish-uses finish-mir finish-contract (λ _ _ _ _ h. h.lower)
       λ G may callees given g uses bounds _.
         let B = partial_budget may callees given in
-        let floor = B.witnesses in
+        let flor = B.witnesses in
         implementing finish-mir [] (goal_contract finish-contract none B g)
           (known_by G callees finish-uses uses) refl refl
           λ a τ t lasts offers. do
@@ -161,7 +161,7 @@ finish-proof =
             has ← obtain₁ "table" itself
             let once = (has.1).0
             let row =
-                found_row once.finds B.wanted floor bounds.0.satisfied.fact.lower
+                found_row once.finds B.wanted flor bounds.0.satisfied.fact.lower
                   λ e. absurd (cc only e)
             let resolves =
                 ap (λ w. method_of the_declarations w fn_once_trait 0 []) once.is_part ∙ row.found
@@ -178,17 +178,17 @@ finish-proof =
                   ⦃calm = offers.0⦄ [ "place", "requires" ] "post" refl lasts offers
                   (may_call_at B [] 0 0) (mono alone itself)
             m ← obtain "post" itself
-            have [ "post" ] [ "room", "result", "ensures" ] (assoc _ _ _)
+            have [ "post" ] [ "rom", "result", "ensures" ] (assoc _ _ _)
             let sized : SizedTable (concrete_of hidden.0) words.table = record {
               witness = has.0.witness;
               is_table = has.0.is_table;
               has_type = once.is_sized;
             }
             let frees =
-                row_declared G free-contract free-rows partial_only tt B.wanted floor floor
-                  ((uses.1).1).0 (refl, same_floor floor) tt tt (row_for_index hidden.0)
+                row_declared G free-contract free-rows partial_only tt B.wanted flor flor
+                  ((uses.1).1).0 (refl, same_flor flor) tt tt (row_for_index hidden.0)
             _ ←
                 small.invoking τ t frees (words.address, words.table, sized) ⦃calm = offers.0⦄
-                  [ "room", "may_free" ] "_" refl ⊑_static offers (may_call_at B [] 0 0) itself
+                  [ "rom", "may_free" ] "_" refl ⊑_static offers (may_call_at B [] 0 0) itself
             returning refl
-            leaving [ "result", "ensures" ] refl (choosing _ m itself)
+            leaving [ "result", "ensures" ] refl (chosing _ m itself)

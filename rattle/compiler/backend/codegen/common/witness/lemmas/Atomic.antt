@@ -9,13 +9,13 @@ from Rattle.o3_witness.specs.Lemmas.Machine use
     translates_beside_gate, under_way, unpaged
 from Rattle.x86_processor.specs.Instruction use
     Attempt, GetsTo, Host, IsAccess, IsAllowed, IsGranted, IsSafe, MayRun, Progress, Registers,
-    Translates, at_first, begins, chooses, continues, fetches, flushes, grants, is_code, location,
+    Translates, at_first, begins, choses, continues, fetches, flushes, grants, is_code, location,
     picks, saves, translates
 from RattleFunction.Processor use Access, Cpu, Image, Rights, atomic, plain, reads, updates, writes
 from RattleLanguage.Bytes use Range, in_range, range
 from RattleLists.Cases use by_test
-from RattleX86Words.Proofs.Lists use length-map, length-range'
-from RattleX86Words.Proofs.Words use eq-ofNat
+from RattleX86Words.Profs.Lists use length-map, length-range'
+from RattleX86Words.Profs.Words use eq-ofNat
 from X86.Base.Address use Contents, Loc
 from X86.Base.Bits use Bits, ofNat, toNat
 use X86.Base.Table
@@ -24,7 +24,7 @@ from X86.Init use ◌∈◌
 from X86.Machine.Memory use RmwKind
 from X86.Machine.Prog use Exit, Prog
 from X86.Machine.Request use Req
-use X86.Proofs.Unfold
+use X86.Profs.Unfold
 use X86.Sem.Sem
 from X86.State.Interrupt use Exception
 from X86.State.Regs use Regs
@@ -33,9 +33,9 @@ use X86.Std.Fin
 use X86.Std.List
 from X86User.Exec.PlainHost use plainCpu, plainHost, plainLeaves, plainModel, plainVendor
 from X86User.Exec.SystemRegs use UserConfig-systemRegs
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_or, length
-from std.Bool use Bool, cond, false, true
+from std.Bol use Bol, cond, false, true
 use std.List as Lists
 from std.List use [], ◌∷◌
 from std.Option use Option, none, some
@@ -46,7 +46,7 @@ cycle host registers =
     Sem.run instructionCycle (host.config.cfg.cpu (Fin.first host.config.lastCore))
       (on_host host registers)
 
-mod _ (is_missing : (address : ℕ) → Bool) where
+mod _ (is_missing : (address : ℕ) → Bol) where
   -- Fetching from a missing address faults.
   abbrev pub translation : Bits 64 → PageAccess → Translation
   translation address record { kind = AccessKind.execute; .. } =
@@ -66,7 +66,7 @@ mod _ (is_missing : (address : ℕ) → Bool) where
   first_access contents (Prog.ask (Req.changeTlb _) next) = first_access contents (next tt)
   first_access _ rest = rest
 
-abbrev is_passed : Prog Regs → Bool
+abbrev is_passed : Prog Regs → Bol
 is_passed (Prog.ask (Req.any _) _) = true
 is_passed (Prog.ask (Req.choice _) _) = true
 is_passed (Prog.ask (Req.translate _ _) _) = true
@@ -77,7 +77,7 @@ is_passed _ = false
 
 mod _ (host : Host) {image : Image} {rights : Rights} {cpu : Cpu Registers}
     (can : CanAttempt image rights cpu) (may_run : MayRun host image rights cpu)
-    (is_missing : ℕ → Bool)
+    (is_missing : ℕ → Bol)
     (is_no_code : (address : ℕ) → is_missing address ≡ true → is_code image address ≡ false) where
   abbrev attempt : Attempt host image rights cpu
   attempt = unpaged host can
@@ -91,7 +91,7 @@ mod _ (host : Host) {image : Image} {rights : Rights} {cpu : Cpu Registers}
   may_translate address record { kind = AccessKind.execute; privilege = privilege; width = width } =
       by_presence (is_missing (toNat address)) refl
     where
-      by_presence : (is_absent : Bool)
+      by_presence : (is_absent : Bol)
           → is_missing (toNat address) ≡ is_absent
           → Translates attempt address
               (record { kind = AccessKind.execute; privilege = privilege; width = width })
@@ -135,7 +135,7 @@ mod _ (host : Host) {image : Image} {rights : Rights} {cpu : Cpu Registers}
         stops (next 0) _ (continues gets (picks {n = 0} omega))
     stops (Prog.ask (Req.choice _) next) _ gets =
         stops (next false) _
-          (continues gets (chooses {taken = false} λ never. absurd (cc only never)))
+          (continues gets (choses {taken = false} λ never. absurd (cc only never)))
     stops (Prog.ask (Req.translate address access) next) _ gets =
         stops (next _) _ (continues gets (translates (may_translate address access)))
     stops (Prog.ask (Req.fetch loc) next) _ gets =
@@ -177,7 +177,7 @@ mod _ (host : Host) {image : Image} {access : Access} {cpu : Cpu Registers}
   makes _ _ _ safe = absurd safe.1
 
   -- An atomic instruction's first access is the one that its rights name.
-  pub atomic_comes_first : (is_missing : ℕ → Bool) (other : ℕ → ℕ)
+  pub atomic_comes_first : (is_missing : ℕ → Bol) (other : ℕ → ℕ)
       → ((address : ℕ) → is_missing address ≡ true → is_code image address ≡ false)
       → ((address n : ℕ) → image.bytes address ≡ some n → other address ≡ n)
       → MayRun host image (atomic access) cpu
@@ -196,7 +196,7 @@ abbrev pub kind_of : Access → AccessKind
 kind_of (reads _) = AccessKind.read
 kind_of _ = AccessKind.write
 
-mod _ (host : Host) {image : Image} {readable writable : ℕ → Bool} {other : Cpu Registers}
+mod _ (host : Host) {image : Image} {readable writable : ℕ → Bol} {other : Cpu Registers}
     (can_plainly : CanAttempt image (plain readable writable) other) where
   start_is_granted : (kind : AccessKind) (start size : ℕ)
       → 0 < size
@@ -276,7 +276,7 @@ first_access_at base code offset cpu =
       (contents_of (with_code base code cpu.bytes))
       (cycle plain_machine (record cpu.registers { rip = ofNat 64 (base + offset) }))
 
-abbrev pub loads_word_or_updates : Prog Regs → Bool
+abbrev pub loads_word_or_updates : Prog Regs → Bol
 loads_word_or_updates (Prog.ask (Req.load loc) _) = eqb (List.length loc) 8
 loads_word_or_updates (Prog.ask (Req.rmw _ _ _) _) = true
 loads_word_or_updates _ = false

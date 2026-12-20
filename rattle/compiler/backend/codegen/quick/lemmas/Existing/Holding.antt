@@ -7,7 +7,7 @@ from Prim.Native.Nat use max, suc, zero, ℕ, ◌*◌, ◌+◌, ◌/◌, ◌<◌
 from Rattle.base_slices.specs.Lemmas.Items use item_is_within
 from Rattle.flat.specs.Internal.Existing use IsIndexed, MayAdd
 from Rattle.flat.specs.Internal.Holding use
-    DatumExists, HasStaged, IsBacked, ValuesExist, needed_to_send, rooms_needed_by, second_misfits,
+    DatumExists, HasStaged, IsBacked, ValuesExist, needed_to_send, roms_needed_by, second_misfits,
     stays_behind, values_needed_by_second, variables_needed_by, words_needed_by_second
 from Rattle.flat.specs.Internal.Types use IsType, is_scalar
 from Rattle.flat.types use
@@ -17,7 +17,7 @@ from Rattle.flat_ir.types use Kind, Op
 from RattleLists.Greatest use
     greatest, greatest-first, greatest-push, greatest-set, nothing_is_needed
 from native.List use get_elem?, get_or, length, length-append, length-set, set
-from std.Bool use false, true
+from std.Bol use false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some as Some
 from std.Path use refl, ◌≡◌
@@ -78,18 +78,18 @@ mod _ (l : Lowerer) (held : IsBacked l) where
 -- Where a value is put together.
 abbrev pub IsSpace : Lowerer → Datum → Type 0
 IsSpace l it =
-    (rooms_needed_by it ≤ length l.b.ops)
+    (roms_needed_by it ≤ length l.b.ops)
     × (variables_needed_by it ≤ length l.words)
     × (variables_needed_by it < 2 ^ 32)
 
-pub has_room : (l : Lowerer) (ty : Written-Type) (at : ℕ)
+pub has_rom : (l : Lowerer) (ty : Written-Type) (at : ℕ)
     → ¬ (ty.form ≡ Form.Memory)
     → IsType ty
     → IsSpace l (record { ty = ty; at = at })
     → (8 * at + ty.size ≤ 8 * length l.words)
       × (8 * at + ty.size + 8 ≤ 8 * 2 ^ 32)
       × (ty.size ≤ 128)
-has_room _ _ _ other is_type space = grind_qf only (other, is_type, space)
+has_rom _ _ _ other is_type space = grind_qf only (other, is_type, space)
 
 pub has_scalar : (l : Lowerer) (it : Datum)
     → DatumExists l it

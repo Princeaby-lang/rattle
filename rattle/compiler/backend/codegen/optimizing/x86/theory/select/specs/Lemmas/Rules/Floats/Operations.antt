@@ -39,7 +39,7 @@ from Rattle.x64_select_theory.specs.Lemmas.Choices use arith_is, fused_is, to_in
 from Rattle.x64_select_theory.specs.Lemmas.Loads use read-load
 from Rattle.x64_select_theory.specs.Lemmas.Operands use lands_here
 from Rattle.x64_select_theory.specs.Lemmas.Rules.Alu use cut-lt, low-cut
-from Rattle.x64_select_theory.specs.Lemmas.Rules.Choose use exec_Const
+from Rattle.x64_select_theory.specs.Lemmas.Rules.Chose use exec_Const
 from Rattle.x64_select_theory.specs.Lemmas.Rules.FloatKit use
     WorkedX, clear_code, cleared, exec_Float_load, exec_arith, exec_convert, exec_from_int,
     exec_from_xmm, exec_fused, exec_to_int, exec_to_xmm, exec_xorps, fits_guard, lands_x, load_fits,
@@ -50,15 +50,15 @@ from RattleLanguage.Options use only_if
 from RattleLemmas.Floats use convert, from_int, negated, other_format
 from RattleLemmas.Instructions use mem, read
 from RattleLemmas.Processor use set_flags, set_gpr, set_vec
-from RattleLemmas.Proofs.Memory use update_other, update_same
-from RattleLemmas.Proofs.Tests use lt_of_Passes-ltb
+from RattleLemmas.Profs.Memory use update_other, update_same
+from RattleLemmas.Profs.Tests use lt_of_Passes-ltb
 from RattleLemmas.Tests use Passes
 from RattleLemmas.Widths use Width as W, bits, bytes, w32, w64, width_of
 from RattleLemmas.Words use replace_low, truncate
 from native.Bits use bit_xor_comm, two-pow-pos
-from native.Bool use ltb
+from native.Bol use ltb
 from native.Nat use mod-eq_of_lt, mod-lt
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use ◌≢◌
 from std.Option use none-ne-some, some, some-injective
@@ -76,7 +76,7 @@ Bin-Gives : (op : FloatOp') (f : Float) (d a b : Reg)
 unfolding effect
 Bin-Gives op f d a b area ρ m e q = by (ltb (ρ a.id) (2 ^ bits (width_of (format f)))) q
   where
-    by : (c : Bool)
+    by : (c : Bol)
         → only_if c (set d.id (bin_value op f a b area ρ m)) ≡ some e
         → e ≡ set d.id (bin_value op f a b area ρ m)
     by true k = sym (some-injective _ _ k)
@@ -189,7 +189,7 @@ Fused-Gives : (f : Float) (d a b c : Reg)
 unfolding effect
 Fused-Gives f d a b c area ρ m e q = by (ltb (ρ c.id) (2 ^ bits (width_of (format f)))) q
   where
-    by : (k : Bool)
+    by : (k : Bol)
         → only_if k (set d.id (fused_value f a b c area ρ m)) ≡ some e
         → e ≡ set d.id (fused_value f a b c area ρ m)
     by true k = sym (some-injective _ _ k)
@@ -315,7 +315,7 @@ float_to_int past live after tidy f s d a l c ca la more =
                 to_int_is (format f) (size s) _ (cut-lt (width_of (format f)) (ρ a.id)))
               refl))
 
--- the low half of a word that a vector register has too
+-- the low half of a word that a vector register has to
 pub float_bits : (past : List Line) (live after : Live) (tidy : Tidy κ) (d a b : Reg)
     → d.id < κ.regs
     → κ.class d.id ≡ Class.Int
@@ -373,7 +373,7 @@ neg_Gives : (f : Float) (d a : Reg) → Gives (MidInst.FloatNeg f d a) d.id (neg
 unfolding effect
 neg_Gives f d a area ρ m e q = by (ltb (ρ a.id) (2 ^ bits (width_of (format f)))) q
   where
-    by : (c : Bool)
+    by : (c : Bol)
         → only_if c (set d.id (neg_value f a area ρ m)) ≡ some e
         → e ≡ set d.id (neg_value f a area ρ m)
     by true k = sym (some-injective _ _ k)

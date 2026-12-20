@@ -21,7 +21,7 @@ pub(crate) struct KnownTag<'a> {
     counts: Expr<'a>,
     number: Expr<'a>,
     /// That the place's model is the variant with that number.
-    proof: Expr<'a>,
+    prof: Expr<'a>,
 }
 
 pub(crate) fn every_tag<'a>(x: &'a Exprs, variant_count: u64) -> Vec<Expr<'a>> {
@@ -32,10 +32,10 @@ pub(crate) fn every_tag<'a>(x: &'a Exprs, variant_count: u64) -> Vec<Expr<'a>> {
     all
 }
 
-/// From a proof of `claim` at each tag, a function that gives it for any number below their count.
-pub(crate) fn for_each_tag<'a>(x: &'a Exprs, claim: Expr<'a>, proofs: &[Expr<'a>]) -> Expr<'a> {
-    let all = x.list(&every_tag(x, proofs.len() as u64));
-    let (length, each) = (x.number(count(proofs.len())), x.nested(proofs, x.unit()));
+/// From a prof of `claim` at each tag, a function that gives it for any number below their count.
+pub(crate) fn for_each_tag<'a>(x: &'a Exprs, claim: Expr<'a>, profs: &[Expr<'a>]) -> Expr<'a> {
+    let all = x.list(&every_tag(x, profs.len() as u64));
+    let (length, each) = (x.number(count(profs.len())), x.nested(profs, x.unit()));
     x.call("for_each_tag", &[length, all, x.refl(), claim, each])
 }
 
@@ -56,7 +56,7 @@ impl<'a> State<'a> {
         });
     }
 
-    /// Keeps those that another way into a join has too.
+    /// Keeps those that another way into a join has to.
     pub(crate) fn widen_tags(&mut self, other: &State<'a>) {
         self.tags
             .retain(|it| other.tag_numbered(it.number).is_some());
@@ -92,8 +92,8 @@ impl<'a> Builder<'a> {
         let in_range = x.call("NaturalLess", &[number, limit]);
         self.add_part(entry, "range", in_range, x.field(is_tagged, "in_range"));
 
-        if let Some((claim, proof)) = self.has_derived_tag(place, counts, number, is_tagged) {
-            self.add_fact(entry, "has_tag", claim, proof);
+        if let Some((claim, prof)) = self.has_derived_tag(place, counts, number, is_tagged) {
+            self.add_fact(entry, "has_tag", claim, prof);
         } else {
             let each = every_tag(x, self.variant_count(place) as u64);
             let numbered = Numbered {
@@ -110,13 +110,13 @@ impl<'a> Builder<'a> {
                 place,
                 counts,
                 number,
-                proof: x.field(is_tagged, "has_variant"),
+                prof: x.field(is_tagged, "has_variant"),
             });
         }
         value
     }
 
-    fn has_payloads(&self, place: Place<'a>) -> bool {
+    fn has_payloads(&self, place: Place<'a>) -> bol {
         for variant in 0..count(self.variant_count(place)) {
             if self.field_count(place, variant) > 0 {
                 return true;
@@ -138,8 +138,8 @@ impl<'a> Builder<'a> {
         let all = x.list(&every_tag(x, numbered.each.len() as u64));
         let is_rest = x.call("is_unlisted", &[counts, x.list(&[]), all, x.refl()]);
         let is_one = x.apply(is_rest, &[model, is_tagged, x.unit()]);
-        let (sum, proof) = self.numbered_ways(place, counts, numbered, is_one);
-        self.add_part(entry, "branch", sum, proof);
+        let (sum, prof) = self.numbered_ways(place, counts, numbered, is_one);
+        self.add_part(entry, "branch", sum, prof);
     }
 
     pub(crate) fn variant_name(&self, place: Place<'a>, variant: u32) -> &'a str {
@@ -164,7 +164,7 @@ impl<'a> Builder<'a> {
 
     // Equal tags
 
-    /// An enum whose tag was found equal to this one's, and that it is the variant too. `fact` says that of this one.
+    /// An enum whose tag was found equal to this one's, and that it is the variant to. `fact` says that of this one.
     pub(crate) fn same_variant(
         &self,
         place: Place<'a>,
@@ -183,7 +183,7 @@ impl<'a> Builder<'a> {
         let (model, other_model) = (self.value_at(place).model, self.value_at(other.place).model);
         let lemma = x.call("same_variant", &[own.counts, model, other_model]);
         let at = x.apply(lemma, &[own.number, other.number, x.number(variant)]);
-        let facts = [own.proof, other.proof, self.find_fact(equation)?, fact];
+        let facts = [own.prof, other.prof, self.find_fact(equation)?, fact];
         Some((other.place, x.apply(at, &facts)))
     }
 
@@ -205,8 +205,8 @@ impl<'a> Builder<'a> {
         for it in &self.state.tags {
             let model = self.value_at(it.place).model;
             let claim = x.call("HasVariantAt", &[it.counts, model, it.number]);
-            let proof = carry(x, claim, ties);
-            tags.push(KnownTag { proof, ..*it });
+            let prof = carry(x, claim, ties);
+            tags.push(KnownTag { prof, ..*it });
         }
         self.state.tags = tags;
     }
@@ -214,7 +214,7 @@ impl<'a> Builder<'a> {
     pub(crate) fn arrive_with_tags(&self, target: &State<'a>, ties: &mut Vec<Expr<'a>>) {
         for wanted in &target.tags {
             ties.push(match self.state.tag_numbered(wanted.number) {
-                Some(found) => found.proof,
+                Some(found) => found.prof,
                 None => self
                     .lost("a tag that one of the paths to here doesn't know")
                     .term,

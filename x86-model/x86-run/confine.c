@@ -11,7 +11,7 @@
 #include <limits.h>
 #include <linux/capability.h>
 #include <linux/close_range.h>
-#include <linux/ethtool.h>
+#include <linux/ethtol.h>
 #include <linux/fs.h>
 #include <linux/ioprio.h>
 #include <linux/kd.h>
@@ -73,7 +73,7 @@ static int within(const char *path, const char *folder) {
   return length == 1 || path[length] == '/' || path[length] == 0;
 }
 
-static void choose_box(const char *folder) {
+static void chose_box(const char *folder) {
   must(realpath(folder, box) != NULL, folder);
   errno = EPERM;
   must(!within(box, "/proc") && !within(box, "/sys") && !within("/dev/pts", box),
@@ -83,15 +83,15 @@ static void choose_box(const char *folder) {
 // Everything outside /dev, which holds the user's terminals, and three places in it.
 static void allow_reading(int rules) {
   allow(rules, "/", LANDLOCK_ACCESS_FS_READ_DIR);
-  DIR *root = opendir("/");
-  must(root != NULL, "/");
-  for (struct dirent *entry; (entry = readdir(root)) != NULL;) {
+  DIR *rot = opendir("/");
+  must(rot != NULL, "/");
+  for (struct dirent *entry; (entry = readdir(rot)) != NULL;) {
     char name[PATH_MAX], path[PATH_MAX];
     snprintf(name, sizeof name, "/%s", entry->d_name);
     if (realpath(name, path) != NULL && !within("/dev", path) && !within(path, "/dev"))
       allow(rules, path, LANDLOCK_ACCESS_FS_READ_FILE);
   }
-  closedir(root);
+  closedir(rot);
   const char *sources[] = {"/dev/random", "/dev/urandom", "/dev/shm"};
   for (int i = 0; i < 3; i++)
     if (access(sources[i], F_OK) == 0)
@@ -112,7 +112,7 @@ void confine(const char *folder, const char *file, long stack, int net, int cpus
   online = net;
   processors = cpus;
   first_group = getpgrp();
-  if (folder[0] != 0) choose_box(folder);
+  if (folder[0] != 0) chose_box(folder);
   for (int i = 0; i < 3; i++)
     if (tcgetpgrp(i) >= 0) syscall(SYS_ioctl, i, TCGETS, &terminal);
   must(realpath(file, program) != NULL, file);
@@ -173,7 +173,7 @@ long apart(long (*work)(const long *), const long *args) {
   struct job job = {work, args, -ENOMEM};
   pthread_t thread;
   if (pthread_create(&thread, NULL, run_job, &job) != 0) return job.result;
-  // Sleeping here would look like a blocked call.
+  // Sleeping here would lok like a blocked call.
   while (pthread_tryjoin_np(thread, NULL) != 0) sched_yield();
   return job.result;
 }
@@ -251,7 +251,7 @@ static long fetch(const long *a) {
 
 static __thread char chosen[PATH_MAX];
 
-static long choose(const char *path) {
+static long chose(const char *path) {
   if (names_program(path)) path = program;
   if (realpath(path, chosen) == NULL) snprintf(chosen, sizeof chosen, "%s", path);
   return 0;
@@ -621,7 +621,7 @@ long answer(long number, const long *a) {
   case SYS_setns:
   case SYS_mount:
   case SYS_umount2:
-  case SYS_pivot_root:
+  case SYS_pivot_rot:
   case SYS_move_mount ... SYS_fspick:
   case SYS_mount_setattr:
   case OPEN_TREE_ATTR:
@@ -637,7 +637,7 @@ long answer(long number, const long *a) {
       return -EPERM;
     if (a[1] == F_SETOWN && stranger(a[2])) return -EPERM;
     return signals_group(a) || a[1] == F_SET_RW_HINT ? -EPERM : perform(number, a);
-  // An odd sixth argument asks how many descriptors Linux looks at. The model keeps the masks.
+  // An odd sixth argument asks how many descriptors Linux loks at. The model keeps the masks.
   case SYS_select: return a[5] & 1 ? within_table(a[0]) : perform(number, a);
   case SYS_pselect6: return perform(number, (long[6]){a[0], a[1], a[2], a[3], a[4]});
   case SYS_ppoll: return perform(number, (long[6]){a[0], a[1], a[2]});
@@ -676,7 +676,7 @@ long answer(long number, const long *a) {
   case SYS_setpgid: return set_group(a);
   case FETCH: return apart(fetch, a);
   case LIST: return apart(list, a);
-  case CHOOSE: return choose((char *)a[0]);
+  case CHOOSE: return chose((char *)a[0]);
   case BECOME: return become((int *)a[0], a[1]);
   case SHOW: return show((char *)a[0], a[1], a[2]);
   case REAP: return reap(a[0], a[1]);

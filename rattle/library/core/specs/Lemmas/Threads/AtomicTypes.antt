@@ -5,20 +5,20 @@
 mod AtomicTypes {𝓁} where
 from Prim.Native.Nat use min, ℕ, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Threads.AtomicWord use
-    IsKind, Kind, is_boolean, is_integer, is_pointer, is_unsigned, unsigned
+    IsKind, Kind, is_bolean, is_integer, is_pointer, is_unsigned, unsigned
 from RattleAssertions.Assertion {𝓁} use Resources
-from RattleContracts.Proofs.WordOps {𝓁} use
+from RattleContracts.Profs.WordOps {𝓁} use
     AtomicType, atomic_pointer, found_some, pointer_is_atomic
 from RattleDescriptions.Linking.HostFacts {𝓁} use Has64BitPointers, SupportsAtomicPointers
 from RattleDescriptions.Use {𝓁} use the_host
 from RattleIntegers.Integer use pos, positive_part, ℤ
 from RattleLanguage.Bytes use Bytes, read_number, read_provenance
 from RattleLanguage.Layout use Layout
-from RattleLanguage.Layout.Scalars use bool_layout, int_layout, pointer_layout
+from RattleLanguage.Layout.Scalars use bol_layout, int_layout, pointer_layout
 from RattleLanguage.Options use bind, only_if
-from RattleLanguage.Proofs.Layout use whole_bytes
-from RattleLanguage.Proofs.Options use only_if_found
-from RattleLanguage.Proofs.Value use to_bits-from_bits
+from RattleLanguage.Profs.Layout use whole_bytes
+from RattleLanguage.Profs.Options use only_if_found
+from RattleLanguage.Profs.Value use to_bits-from_bits
 from RattleLanguage.Syntax use IntTy, Ty
 from RattleLanguage.Target use bits32, bits64, signed_word, unsigned_word, word_bytes
 from RattleLanguage.Types use Concrete, Declarations, Environment, concrete_type
@@ -26,16 +26,16 @@ from RattleLanguage.Value use Value, fits, from_bits, is_signed, to_bits, width
 from RattleOwnership.Setting {𝓁} use
     Setting, the_declarations, the_lifetimes, the_machine, the_notes
 from RattleOwnership.Values use
-    AreBytes, HasType, bool_type, int_type, integer_of, layout_for, or_else, pointer_of,
+    AreBytes, HasType, bol_type, int_type, integer_of, layout_for, or_else, pointer_of,
     raw_pointer_type, type_size
 from RattleSep.Places.Restricted {𝓁} use read_small
 from RattleSep.Places.Typing use layout_is
 from RattleSep.Statements.Effects {𝓁} use atomic_in, wide_atomic
-from RattleSep.Statements.Scalars use bool_of, of_size, typed_bool, typed_int, typed_raw
+from RattleSep.Statements.Scalars use bol_of, of_size, typed_bol, typed_int, typed_raw
 from RattleSep.Statements.Symbolic use Frame
 from RattleTypes.Rules.Words {𝓁} use IsAtomic
-from native.Bool use eqb, leb, ltb
-from std.Bool use false, true
+from native.Bol use eqb, leb, ltb
+from std.Bol use false, true
 from std.Option use Option, none, some
 from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
 
@@ -167,15 +167,15 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ where
               ]) in
       record { decodes = it.decodes; aligned = it.aligned; found = it.found; is_named = λ _. refl }
 
-  pub a_bool :
+  pub a_bol :
       SupportsAtomicPointers the_host
-      → IsPrimitive Ty.bool bool_type (bool_layout S.declarations.target)
-  a_bool _ =
-      let layout = bool_layout S.declarations.target in
-      let decodes : AtomicType bool_type layout = record {
-        is = sym (layout_is bool_type layout refl);
+      → IsPrimitive Ty.bol bol_type (bol_layout S.declarations.target)
+  a_bol _ =
+      let layout = bol_layout S.declarations.target in
+      let decodes : AtomicType bol_type layout = record {
+        is = sym (layout_is bol_type layout refl);
         is_number = λ _ b.
-            found_some (λ n. only_if (ltb n 2) (Value.bool (eqb n 1)))
+            found_some (λ n. only_if (ltb n 2) (Value.bol (eqb n 1)))
               (read_number S.declarations.target.endianness 1 b);
       } in
       record {
@@ -201,7 +201,7 @@ pub content_of_value :
     {kind : Kind} → IsKind kind → (x : kind.Content) → kind.content (kind.value x) ≡ x
 content_of_value (is_unsigned _ _) _ = refl
 content_of_value (is_integer _) _ = refl
-content_of_value is_boolean _ = refl
+content_of_value is_bolean _ = refl
 content_of_value is_pointer _ = refl
 
 unsigned_fits : (t : IntTy) (n : ℤ) → is_signed t ≡ false → fits t n ≡ true → n ≡ pos (to_bits t n)
@@ -232,7 +232,7 @@ mod _ ⦃D : Declarations⦄ where
       subst (λ u. u ≡ Value.int t (pos (positive_part (integer_of u))))
         (sym (is ∙ ap (Value.int t) (unsigned_fits t (integer_of v) sign in_range))) refl
   value_of_content (is_integer _) typed = (typed_int typed).0
-  value_of_content is_boolean typed = typed_bool typed
+  value_of_content is_bolean typed = typed_bol typed
   value_of_content is_pointer typed = (typed_raw typed).0
 
   abbrev HasBits : Concrete → Bytes → ℕ → Type 0
@@ -264,13 +264,13 @@ mod _ ⦃D : Declarations⦄ where
       integer_bits {t = t} are_bytes decodes
       ∙ ap (λ n. some (positive_part n)) (sym (unsigned_fits t (pos x) sign (typed_int typed).1))
   bits_of (is_integer t) _ are_bytes decodes _ = integer_bits {t = t} are_bytes decodes
-  bits_of {b} is_boolean x _ decodes _ =
-      let is = layout_is bool_type (bool_layout D.target) refl in
+  bits_of {b} is_bolean x _ decodes _ =
+      let is = layout_is bol_type (bol_layout D.target) refl in
       ap (λ (l : Layout). read_number D.target.endianness l.size b) is
-      ∙ decoded_from {v = Value.bool x} (λ n. only_if (ltb n 2) (Value.bool (eqb n 1))) _ _
+      ∙ decoded_from {v = Value.bol x} (λ n. only_if (ltb n 2) (Value.bol (eqb n 1))) _ _
           (λ n _ e.
-            let (small, same) = only_if_found (ltb n 2) (Value.bool (eqb n 1)) e in
-            let is_one : eqb n 1 ≡ x = ap bool_of same in grind only (small, is_one))
+            let (small, same) = only_if_found (ltb n 2) (Value.bol (eqb n 1)) e in
+            let is_one : eqb n 1 ≡ x = ap bol_of same in grind only (small, is_one))
           (ap (λ (l : Layout). l.decode b) (sym is) ∙ decodes)
   bits_of {b} is_pointer x _ decodes _ =
       let is = layout_is raw_pointer_type (pointer_layout D.target 0) refl in

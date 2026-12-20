@@ -11,7 +11,7 @@ use RattleLanguage.Syntax as Mir
 use RattleLanguage.Value
 from RattleLemmas.Lists use prefix_length
 from RattleReference.Prelude use
-    Bool, List, Option, Text, [], any, false, filter, get_or, length, map, none, not, only_if, skip,
+    Bol, List, Option, Text, [], any, false, filter, get_or, length, map, none, not, only_if, skip,
     some, suc, take, true, unwrap_or, zero, ℕ, if◌then◌else◌, ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌,
     ◌<◌, ◌==◌, ◌^◌, ◌||◌, ◌∷◌, ◌≤◌
 from RattleReference.Traits use is_in_range
@@ -20,22 +20,22 @@ from RattleReference.Types use
     of_str
 from RattleReference.Typing.Tree use Literal, bytes, fraction, truth
 
-abbrev pub is_integer : Ty → Bool
+abbrev pub is_integer : Ty → Bol
 is_integer τ = is_in_range any_integer (head τ)
 
-abbrev pub is_float : Ty → Bool
+abbrev pub is_float : Ty → Bol
 is_float τ = is_in_range any_float (head τ)
 
-abbrev pub is_pointer : Ty → Bool
+abbrev pub is_pointer : Ty → Bol
 is_pointer τ = elim (head τ) [ of_pointer _ ↦ true | _ ↦ false ]
 
-abbrev pub is_unsized : Ty → Bool
+abbrev pub is_unsized : Ty → Bol
 is_unsized τ = has_head of_slice τ || has_head of_str τ || has_head of_dyn τ
 
-abbrev pub is_scalar : Ty → Bool
+abbrev pub is_scalar : Ty → Bol
 is_scalar τ = elim (head τ) [ of_scalar _ ↦ true | of_char ↦ true | _ ↦ is_integer τ || is_float τ ]
 
-abbrev pub is_signed : Ty → Bool
+abbrev pub is_signed : Ty → Bol
 is_signed τ = elim (head τ) [
   | of_scalar (Mir.int it) ↦ Value.is_signed it
   | of_scalar Mir.isize ↦ true
@@ -49,7 +49,7 @@ abbrev append_digits : ℕ → List ℕ → ℕ
 append_digits so_far [] = so_far
 append_digits so_far (digit ∷ rest) = append_digits (10 * so_far + digit) rest
 
-abbrev pub decimal : (is_negative : Bool) → Text → Literal
+abbrev pub decimal : (is_negative : Bol) → Text → Literal
 decimal is_negative token =
     let point = Token.digits_end token 0 10 in
     let end = Token.fraction_end token point in
@@ -98,7 +98,7 @@ unescaped zero (first ∷ rest) = elim (first == b'\\') [
   | false ↦ first ∷ unescaped 0 rest
 ]
 
-abbrev integer_bits : (is_signed : Bool) (width : ℕ) (is_negative : Bool) → ℕ → Option ℕ
+abbrev integer_bits : (is_signed : Bol) (width : ℕ) (is_negative : Bol) → ℕ → Option ℕ
 integer_bits true width true n = only_if (n ≤ 2 ^ (width - 1)) ((2 ^ width - n) % 2 ^ width)
 integer_bits true width false n = only_if (n < 2 ^ (width - 1)) n
 integer_bits false width is_negative n = only_if (n < 2 ^ width && not is_negative) n

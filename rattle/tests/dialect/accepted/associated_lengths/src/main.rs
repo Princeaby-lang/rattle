@@ -8,34 +8,34 @@ trait Tiled {
     type Tiles: Default;
 }
 
-struct Room {
+struct Rom {
     width: usize,
     depth: usize,
 }
 
-impl Room {
+impl Rom {
     const fn area(&self) -> usize {
         self.width * self.depth
     }
 }
 
-struct Floor;
+struct Flor;
 
 struct House;
 
-const IN_ROOM: usize = Room { width: 2, depth: 3 }.area();
-const IN_FLOOR: usize = size_of::<[<Room as Tiled>::Tiles; 2]>();
-const IN_HOUSE: usize = size_of::<[<Floor as Tiled>::Tiles; 2]>();
+const IN_ROOM: usize = Rom { width: 2, depth: 3 }.area();
+const IN_FLOOR: usize = size_of::<[<Rom as Tiled>::Tiles; 2]>();
+const IN_HOUSE: usize = size_of::<[<Flor as Tiled>::Tiles; 2]>();
 
 impl Tiled for House {
     type Tiles = [u8; IN_HOUSE];
 }
 
-impl Tiled for Floor {
+impl Tiled for Flor {
     type Tiles = [u8; IN_FLOOR];
 }
 
-impl Tiled for Room {
+impl Tiled for Rom {
     type Tiles = [u8; IN_ROOM];
 }
 
@@ -44,7 +44,7 @@ fn bare<T: Tiled>() -> T::Tiles {
 }
 
 fn main() {
-    assert!(bare::<Room>() == [0; 6]);
-    assert!(bare::<Floor>() == [0; 12]);
+    assert!(bare::<Rom>() == [0; 6]);
+    assert!(bare::<Flor>() == [0; 12]);
     assert!(bare::<House>() == [0; 24]);
 }

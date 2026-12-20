@@ -22,9 +22,9 @@
 -- Copyright (c) 2023 Sébastien Gouëzel. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Sébastien Gouëzel
--- Copyright (c) 2022 Floris van Doorn, Heather Macbeth. All rights reserved.
+-- Copyright (c) 2022 Floris van Dorn, Heather Macbeth. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
--- Authors: Floris van Doorn, Heather Macbeth
+-- Authors: Floris van Dorn, Heather Macbeth
 -- Copyright (c) 2024 Antoine Chambert-Loir, Richard Copley. All rights reserved.
 -- Released under Apache 2.0 license as described in the file LICENSE.
 -- Authors: Antoine Chambert-Loir, Richard Copley
@@ -34,14 +34,14 @@ import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Analysis.BoxIntegral.Integrability
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
-import Mathlib.RingTheory.Smooth.Pi
+import Mathlib.RingTheory.Smoth.Pi
 import Mathlib.CategoryTheory.Galois.Full
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Geometry.Manifold.VectorBundle.FiberwiseLinear
 import Mathlib.GroupTheory.CosetCover
 import Mathlib.CategoryTheory.Sites.Subsheaf
 import Batteries.Tactic.OpenPrivate
-/-! Mathlib's proofs, copied from the imported files and changed: what `choose` gives is kept as variables. -/
+/-! Mathlib's profs, copied from the imported files and changed: what `chose` gives is kept as variables. -/
 set_option autoImplicit false
 open Lean Meta Elab Tactic in
 elab "apart " t:tactic : tactic => do
@@ -80,7 +80,7 @@ variable (F : J × K ⥤ Type v)
 open CategoryTheory.Prod
 variable [IsFiltered K]
 
-theorem _root_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective :
+theorem _rot_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective :
     Function.Surjective (colimitLimitToLimitColimit F) := by
   classical
     -- We begin with some element `x` in the limit (over J) over the colimits (over K),
@@ -90,14 +90,14 @@ theorem _root_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective 
     have z := fun j => jointly_surjective' (limit.π (curry.obj F ⋙ Limits.colim) j x)
     -- `k : J ⟶ K` records where the representative of the
     -- element in the `j`-th element of `x` lives
-    let k : J → K := fun j => (z j).choose
+    let k : J → K := fun j => (z j).chose
     -- `y j : F.obj (j, k j)` is the representative
-    let y : ∀ j, F.obj (j, k j) := fun j => (z j).choose_spec.choose
+    let y : ∀ j, F.obj (j, k j) := fun j => (z j).chose_spec.chose
     -- and we record that these representatives, when mapped back into the relevant colimits,
     -- are actually the components of `x`.
     have e : ∀ j,
         colimit.ι ((curry.obj F).obj j) (k j) (y j) = limit.π (curry.obj F ⋙ Limits.colim) j x :=
-      fun j => (z j).choose_spec.choose_spec
+      fun j => (z j).chose_spec.chose_spec
     clear_value k y
     apart_from k y
     -- A little tidying up of things we no longer need.
@@ -127,10 +127,10 @@ theorem _root_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective 
     -- where these images of `y j` and `y j'` become equal.
     simp_rw [colimit_eq_iff] at w
     -- We take a moment to restate `w` more conveniently.
-    let kf : ∀ {j j'} (_ : j ⟶ j'), K := fun f => (w f).choose
-    let gf : ∀ {j j'} (f : j ⟶ j'), k' ⟶ kf f := fun f => (w f).choose_spec.choose
+    let kf : ∀ {j j'} (_ : j ⟶ j'), K := fun f => (w f).chose
+    let gf : ∀ {j j'} (f : j ⟶ j'), k' ⟶ kf f := fun f => (w f).chose_spec.chose
     let hf : ∀ {j j'} (f : j ⟶ j'), k' ⟶ kf f := fun f =>
-      (w f).choose_spec.choose_spec.choose
+      (w f).chose_spec.chose_spec.chose
     have wf :
       ∀ {j j'} (f : j ⟶ j'),
         F.map (𝟙 j' ×ₘ (g j' ≫ gf f)) (y j') = F.map (f ×ₘ (g j ≫ hf f)) (y j) :=
@@ -138,7 +138,7 @@ theorem _root_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective 
       have q :
         ((curry.obj F).obj j').map (gf f) (F.map (𝟙 j' ×ₘ g j') (y j')) =
           ((curry.obj F).obj j').map (hf f) (F.map (f ×ₘ g j) (y j)) :=
-        (w f).choose_spec.choose_spec.choose_spec
+        (w f).chose_spec.chose_spec.chose_spec
       convert! q using 1
       · simp [← comp_apply, -types_comp_apply]
       · simp [← comp_apply, -types_comp_apply, ← F.map_comp]
@@ -235,7 +235,7 @@ theorem _root_.TrOv.CategoryTheory.Limits.colimitLimitToLimitColimit_surjective 
       -- `simp? [← comp_apply, -types_comp_apply]` says:
       simp only [comp_obj, colim_obj, lim_obj, Bifunctor.map_id_comp, id_eq, ← comp_apply, assoc,
         ι_colimitLimitToLimitColimit_π, curry_obj_obj_obj, swap_obj]
-      generalize_proofs _ _ _ _ h
+      generalize_profs _ _ _ _ h
       dsimp
       rw [← dsimp% e j, dsimp% Limit.π_mk _ _ h]
       dsimp only [comp_obj, colim_obj, ← curry_obj_obj_obj]
@@ -257,13 +257,13 @@ variable [CommRing R] {I : Ideal R⟦X⟧} {S : Set R}
 section X_notMem
 variable (hXI : X ∉ I) [I.IsPrime]
 
-theorem _root_.TrOv.PowerSeries.eq_of_le_of_X_notMem_of_fg_of_isPrime {J : Ideal R⟦X⟧} (hJI : J ≤ I) (hXI : X ∉ I)
+theorem _rot_.TrOv.PowerSeries.eq_of_le_of_X_notMem_of_fg_of_isPrime {J : Ideal R⟦X⟧} (hJI : J ≤ I) (hXI : X ∉ I)
     (hJ : J.FG) (h' : I.map constantCoeff ≤ J.map constantCoeff) : I = J := by
   refine hJI.antisymm' ?_
   replace h' := h'.antisymm (Ideal.map_mono hJI)
   obtain ⟨n, F, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hJ
   rw [submodule_span_eq, map_span, ← Set.range_comp] at h'
-  apart choose! T hT using fun g (hg : g ∈ I) ↦
+  apart chose! T hT using fun g (hg : g ∈ I) ↦
     mem_span_range_iff_exists_fun.mp (h'.le (Ideal.mem_map_of_mem _ hg))
   dsimp at hT
   intro g hg
@@ -306,18 +306,18 @@ variable [LocallyCompactSpace X]
 
 open private RealRMK.exists_nat_large from Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real in
 set_option backward.isDefEq.respectTransparency false in
-theorem _root_.TrOv.RealRMK.integral_riesz_aux (f : C_c(X, ℝ)) : Λ f ≤ ∫ x, f x ∂(rieszMeasure Λ) := by
+theorem _rot_.TrOv.RealRMK.integral_riesz_aux (f : C_c(X, ℝ)) : Λ f ≤ ∫ x, f x ∂(rieszMeasure Λ) := by
   let μ := rieszMeasure Λ
   let K := tsupport f
   -- Suffices to show that `Λ f ≤ ∫ x, f x ∂μ + ε` for arbitrary `ε`.
   apply le_iff_forall_pos_le_add.mpr
   intro ε hε
-  -- Choose an interval `(a, b)` which contains the range of `f`.
-  obtain ⟨a, b, hab⟩ : ∃ a b : ℝ, a < b ∧ range f ⊆ Ioo a b := by
+  -- Chose an interval `(a, b)` which contains the range of `f`.
+  obtain ⟨a, b, hab⟩ : ∃ a b : ℝ, a < b ∧ range f ⊆ Io a b := by
     obtain ⟨r, hr⟩ := (Metric.isCompact_iff_isClosed_bounded.mp
       (HasCompactSupport.isCompact_range f.2 f.1.2)).2.subset_ball_lt 0 0
-    exact ⟨-r, r, by linarith, hr.2.trans_eq (by simp [Real.ball_eq_Ioo])⟩
-  -- Choose `N` positive and sufficiently large such that `ε'` is sufficiently small
+    exact ⟨-r, r, by linarith, hr.2.trans_eq (by simp [Real.ball_eq_Io])⟩
+  -- Chose `N` positive and sufficiently large such that `ε'` is sufficiently small
   obtain ⟨N, hN, hε'⟩ := RealRMK.exists_nat_large (b - a) (2 * μ.real K + |a| + b) hε
   let ε' := (b - a) / N
   replace hε' : 0 < ε' ∧ ε' * (2 * μ.real K + |a| + b + ε') ≤ ε :=
@@ -345,7 +345,7 @@ theorem _root_.TrOv.RealRMK.integral_riesz_aux (f : C_c(X, ℝ)) : Λ f ≤ ∫ 
     have h n x (hx : x ∈ E n) := lt_add_of_le_of_pos ((hE.2.2.1 n x hx).right) hε'.1
     have h' n := Eq.trans_ne
       (Content.measure_apply (rieszContent (toNNRealLinear Λ)) (hE.2.2.2 n)).symm (hE' n)
-    apart choose V hV using fun n ↦ exists_open_approx f h_ε' (E n) (h' n) (hE.2.2.2 n) (h n)
+    apart chose V hV using fun n ↦ exists_open_approx f h_ε' (E n) (h' n) (hE.2.2.2 n) (h n)
     exact ⟨V, hV⟩
   -- Define a partition of unity subordinated to the sets `V`
   obtain ⟨g, hg⟩ : ∃ g : Fin N → C_c(X, ℝ), (∀ n, tsupport (g n) ⊆ (V n).carrier) ∧
@@ -356,7 +356,7 @@ theorem _root_.TrOv.RealRMK.integral_riesz_aux (f : C_c(X, ℝ)) : Λ f ≤ ∫ 
       _ ⊆ _ := by gcongr with n; exact (hV n).1
     obtain ⟨g', hg⟩ := exists_continuous_sum_one_of_isOpen_isCompact (fun n ↦ (V n).2) f.2 this
     exact ⟨fun n ↦ ⟨g' n, hg.2.2.2 n⟩, hg⟩
-  -- The proof is completed by a chain of inequalities.
+  -- The prof is completed by a chain of inequalities.
   calc Λ f
     _ = Λ (∑ n, g n • f) := ?_
     _ = ∑ n, Λ (g n • f) := by simp
@@ -474,7 +474,7 @@ open TopologicalSpace
 
 open IntegrableOn in
 set_option backward.defeqAttrib.useBackward true in
-theorem _root_.TrOv.MeasureTheory.IntegrableOn.hasBoxIntegral [CompleteSpace E] {f : (ι → ℝ) → E} {μ : Measure (ι → ℝ)}
+theorem _rot_.TrOv.MeasureTheory.IntegrableOn.hasBoxIntegral [CompleteSpace E] {f : (ι → ℝ) → E} {μ : Measure (ι → ℝ)}
     [IsLocallyFiniteMeasure μ] {I : Box ι} (hf : IntegrableOn f I μ) (l : IntegrationParams)
     (hl : l.bRiemann = false) :
     HasIntegral.{u, v, v} I l f μ.toBoxAdditive.toSMul (∫ x in I, f x ∂μ) := by
@@ -502,23 +502,23 @@ theorem _root_.TrOv.MeasureTheory.IntegrableOn.hasBoxIntegral [CompleteSpace E] 
     to `r`, the integral sum is `(μ I + 1 + 1) * ε`-close to the Bochner integral. -/
   refine HasIntegral.of_mul (μ.real I + 1 + 1) fun ε ε0 => ?_
   lift ε to ℝ≥0 using ε0.le; rw [NNReal.coe_pos] at ε0; have ε0' := ENNReal.coe_pos.2 ε0
-  -- Choose `N` such that the integral of `‖f N x - g x‖` is less than or equal to `ε`.
+  -- Chose `N` such that the integral of `‖f N x - g x‖` is less than or equal to `ε`.
   obtain ⟨N₀, hN₀⟩ : ∃ N : ℕ, ∫ x in I, ‖f N x - g x‖ ∂μ ≤ ε := by
     have : Tendsto (fun n => ∫⁻ x in I, ‖f n x - g x‖₊ ∂μ) atTop (𝓝 0) :=
       SimpleFunc.tendsto_approxOn_range_L1_enorm hg.measurable hgi
     refine (this.eventually (ge_mem_nhds ε0')).exists.imp fun N hN => ?_
     exact integral_coe_le_of_lintegral_coe_le hN
-  -- For each `x`, we choose `Nx x ≥ N₀` such that `dist (f Nx x) (g x) ≤ ε`.
+  -- For each `x`, we chose `Nx x ≥ N₀` such that `dist (f Nx x) (g x) ≤ ε`.
   have : ∀ x, ∃ N₁, N₀ ≤ N₁ ∧ dist (f N₁ x) (g x) ≤ ε := fun x ↦ by
     have : Tendsto (f · x) atTop (𝓝 <| g x) :=
       SimpleFunc.tendsto_approxOn hg.measurable _ (subset_closure (by simp))
     exact ((eventually_ge_atTop N₀).and <| this <| closedBall_mem_nhds _ ε0).exists
-  apart choose Nx hNx hNxε using this
-  -- We also choose a convergent series with `∑' i : ℕ, δ i < ε`.
+  apart chose Nx hNx hNxε using this
+  -- We also chose a convergent series with `∑' i : ℕ, δ i < ε`.
   rcases NNReal.exists_pos_sum_of_countable ε0.ne' ℕ with ⟨δ, δ0, c, hδc, hcε⟩
   /- Since each simple function `fᵢ` is integrable, there exists `rᵢ : ℝⁿ → (0, ∞)` such that
     the integral sum of `f` over any tagged prepartition is `δᵢ`-close to the sum of integrals
-    of `fᵢ` over the boxes of this prepartition. For each `x`, we choose `r (Nx x)` as the radius
+    of `fᵢ` over the boxes of this prepartition. For each `x`, we chose `r (Nx x)` as the radius
     at `x`. -/
   set r : ℝ≥0 → (ι → ℝ) → Ioi (0 : ℝ) := fun c x => (hfi' <| Nx x).convergenceR (δ <| Nx x) c x
   refine ⟨r, fun c => l.rCond_of_bRiemann_eq_false hl, fun c π hπ hπp => ?_⟩
@@ -593,7 +593,7 @@ namespace AlgebraicGeometry
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Y)
 
 set_option backward.isDefEq.respectTransparency false in
-theorem _root_.TrOv.AlgebraicGeometry.exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U : X.Opens)
+theorem _rot_.TrOv.AlgebraicGeometry.exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U : X.Opens)
     (hU : IsCompact U.1) (hU' : IsQuasiSeparated U.1) (f : Γ(X, U)) (x : Γ(X, X.basicOpen f)) :
     ∃ (n : ℕ) (y : Γ(X, U)), y |_ X.basicOpen f = (f |_ X.basicOpen f) ^ n * x := by
   dsimp only [TopCat.Presheaf.restrictOpenCommRingCat_apply]
@@ -640,8 +640,8 @@ theorem _root_.TrOv.AlgebraicGeometry.exists_eq_pow_mul_of_isCompact_of_isQuasiS
     -- for some `n` since `f ^ n₂ * y₁ = f ^ (n₁ + n₂) * x = f ^ n₁ * y₂` on `X_f`.
     have := fun i ↦ exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux
       X i.1 S U (hs₁ i) (hs₂ i) hy₁ hy₂
-    apart choose n hn using this
-    -- We can thus choose a big enough `n` such that `f ^ (n + n₂) * y₁ = f ^ (n + n₁) * y₂`
+    apart chose n hn using this
+    -- We can thus chose a big enough `n` such that `f ^ (n + n₂) * y₁ = f ^ (n + n₁) * y₂`
     -- on `S ∩ U`.
     have :
       X.presheaf.map (homOfLE inf_le_left).op
@@ -681,13 +681,13 @@ end
 
 section
 section
-namespace Algebra.FormallySmooth
+namespace Algebra.FormallySmoth
 variable {R : Type*} {I : Type*} (A : I → Type*)
 variable [CommRing R] [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)]
 
 set_option backward.isDefEq.respectTransparency.types false in
-theorem _root_.TrOv.Algebra.FormallySmooth.pi_iff [Finite I] :
-    FormallySmooth R (Π i, A i) ↔ ∀ i, FormallySmooth R (A i) := by
+theorem _rot_.TrOv.Algebra.FormallySmoth.pi_iff [Finite I] :
+    FormallySmoth R (Π i, A i) ↔ ∀ i, FormallySmoth R (A i) := by
   classical
   cases nonempty_fintype I
   constructor
@@ -723,10 +723,10 @@ theorem _root_.TrOv.Algebra.FormallySmooth.pi_iff [Finite I] :
           rw [← (Ideal.Quotient.mk _).map_one, eq_comm, Ideal.Quotient.mk_eq_mk_iff_sub_mem,
             Ideal.mem_span_singleton]
         · intro x y; simp [Pi.single_mul]
-      obtain ⟨a, ha⟩ := FormallySmooth.comp_surjective _ _ (I := J' i)
+      obtain ⟨a, ha⟩ := FormallySmoth.comp_surjective _ _ (I := J' i)
         (by rw [← Ideal.map_pow, hJ, Ideal.map_bot]) g'
       exact ⟨a, AlgHom.congr_fun ha⟩
-    apart choose a ha using this
+    apart chose a ha using this
     use iso.symm.toAlgHom.comp (AlgHom.pi fun i ↦ (a i).comp (Pi.evalAlgHom R A i))
     ext x; rw [← AlgHom.toLinearMap_apply, ← AlgHom.toLinearMap_apply]; congr 1
     ext i x
@@ -758,7 +758,7 @@ theorem _root_.TrOv.Algebra.FormallySmooth.pi_iff [Finite I] :
       rwa [mul_sub, ← map_mul, mul_comm, mul_assoc, (he.idem i).eq, he', ← map_mul, ← Pi.single_mul,
         one_mul, sub_eq_zero] at this
 
-end Algebra.FormallySmooth
+end Algebra.FormallySmoth
 end
 end
 
@@ -770,12 +770,12 @@ namespace PreGaloisCategory
 open Limits CategoryTheory.Functor
 variable {C : Type*} [Category* C] (F : C ⥤ FintypeCat.{u}) [GaloisCategory C] [FiberFunctor F]
 
-theorem _root_.TrOv.CategoryTheory.PreGaloisCategory.exists_lift_of_mono (X : C) (Y : Action FintypeCat.{u} (Aut F))
+theorem _rot_.TrOv.CategoryTheory.PreGaloisCategory.exists_lift_of_mono (X : C) (Y : Action FintypeCat.{u} (Aut F))
     (i : Y ⟶ (functorToAction F).obj X) [Mono i] : ∃ (Z : C) (f : Z ⟶ X)
     (u : Y ≅ (functorToAction F).obj Z), Mono f ∧ u.hom ≫ (functorToAction F).map f = i := by
   obtain ⟨ι, hf, f, t, hc⟩ := has_decomp_connected_components' Y
   let i' (j : ι) : f j ⟶ (functorToAction F).obj X := Sigma.ι f j ≫ t.hom ≫ i
-  apart choose gZ gf gu _ _ h using fun i ↦ exists_lift_of_mono_of_isConnected F X (f i) (i' i)
+  apart chose gZ gf gu _ _ h using fun i ↦ exists_lift_of_mono_of_isConnected F X (f i) (i' i)
   let is2 : (functorToAction F).obj (∐ gZ) ≅ ∐ fun i => (functorToAction F).obj (gZ i) :=
     PreservesCoproduct.iso (functorToAction F) gZ
   let u' : ∐ f ≅ ∐ fun i => (functorToAction F).obj (gZ i) := Sigma.mapIso gu
@@ -806,7 +806,7 @@ variable {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   [MeasurableSpace M] [BorelSpace M] [T2Space M]
   {f f' : M → F} {μ : Measure M}
 
-theorem _root_.TrOv.ae_eq_zero_of_integral_contMDiff_smul_eq_zero [SigmaCompactSpace M]
+theorem _rot_.TrOv.ae_eq_zero_of_integral_contMDiff_smul_eq_zero [SigmaCompactSpace M]
     (hf : LocallyIntegrable f μ)
     (h : ∀ g : M → ℝ, CMDiff ∞ g → HasCompactSupport g → ∫ x, g x • f x ∂μ = 0) :
     ∀ᵐ x ∂μ, f x = 0 := by
@@ -819,10 +819,10 @@ theorem _root_.TrOv.ae_eq_zero_of_integral_contMDiff_smul_eq_zero [SigmaCompactS
   -- it suffices to show that the integral of the function vanishes on any compact set `s`
   apply ae_eq_zero_of_forall_setIntegral_isCompact_eq_zero' hf (fun s hs ↦ Eq.symm ?_)
   obtain ⟨δ, δpos, hδ⟩ : ∃ δ, 0 < δ ∧ IsCompact (cthickening δ s) := hs.exists_isCompact_cthickening
-  -- choose a sequence of smooth functions `gₙ` equal to `1` on `s` and vanishing outside of the
-  -- `uₙ`-neighborhood of `s`, where `uₙ` tends to zero. Then each integral `∫ gₙ f` vanishes,
+  -- chose a sequence of smoth functions `gₙ` equal to `1` on `s` and vanishing outside of the
+  -- `uₙ`-neighborhod of `s`, where `uₙ` tends to zero. Then each integral `∫ gₙ f` vanishes,
   -- and by dominated convergence these integrals converge to `∫ x in s, f`.
-  obtain ⟨u, -, u_pos, u_lim⟩ : ∃ u, StrictAnti u ∧ (∀ (n : ℕ), u n ∈ Ioo 0 δ)
+  obtain ⟨u, -, u_pos, u_lim⟩ : ∃ u, StrictAnti u ∧ (∀ (n : ℕ), u n ∈ Io 0 δ)
     ∧ Tendsto u atTop (𝓝 0) := exists_seq_strictAnti_tendsto' δpos
   let v : ℕ → Set M := fun n ↦ thickening (u n) s
   obtain ⟨K, K_compact, vK⟩ : ∃ K, IsCompact K ∧ ∀ n, v n ⊆ K :=
@@ -831,9 +831,9 @@ theorem _root_.TrOv.ae_eq_zero_of_integral_contMDiff_smul_eq_zero [SigmaCompactS
           ∧ ∀ x ∈ s, g x = 1 := by
     intro n
     rcases exists_contMDiff_support_eq_eq_one_iff I isOpen_thickening hs.isClosed
-      (self_subset_thickening (u_pos n).1 s) with ⟨g, g_smooth, g_range, g_supp, hg⟩
-    exact ⟨g, g_supp, g_smooth, g_range, fun x hx ↦ (hg x).1 hx⟩
-  apart choose g g_supp g_diff g_range hg using this
+      (self_subset_thickening (u_pos n).1 s) with ⟨g, g_smoth, g_range, g_supp, hg⟩
+    exact ⟨g, g_supp, g_smoth, g_range, fun x hx ↦ (hg x).1 hx⟩
+  apart chose g g_supp g_diff g_range hg using this
   -- main fact: the integral of `∫ gₙ f` tends to `∫ x in s, f`.
   have L : Tendsto (fun n ↦ ∫ x, g n x • f x ∂μ) atTop (𝓝 (∫ x in s, f x ∂μ)) := by
     rw [← integral_indicator hs.measurableSet]
@@ -894,7 +894,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*}
   [TopologicalSpace HB] [ChartedSpace HB B] {IB : ModelWithCorners 𝕜 EB HB}
 
 open ContMDiffFiberwiseLinear in
-theorem _root_.TrOv.ContMDiffFiberwiseLinear.locality_aux₂
+theorem _rot_.TrOv.ContMDiffFiberwiseLinear.locality_aux₂
     (n : ℕ∞ω) (e : OpenPartialHomeomorph (B × F) (B × F)) (U : Set B)
     (hU : e.source = U ×ˢ univ)
     (h : ∀ x ∈ U,
@@ -910,7 +910,7 @@ theorem _root_.TrOv.ContMDiffFiberwiseLinear.locality_aux₂
       (FiberwiseLinear.openPartialHomeomorph Φ hU₀ hΦ.continuousOn h2Φ.continuousOn) := by
   classical
   rw [SetCoe.forall'] at h
-  apart choose! φ u hu hUu hux hφ h2φ heφ using h
+  apart chose! φ u hu hUu hux hφ h2φ heφ using h
   have heuφ : ∀ x : U, EqOn e (fun q => (q.1, φ x q.1 q.2)) (u x ×ˢ univ) := fun x p hp ↦ by
     refine (heφ x).2 ?_
     rw [(heφ x).1]
@@ -972,7 +972,7 @@ variable {ι : Type*} {H : ι → Subgroup G} {g : ι → G} {s : Finset ι}
     (hcovers : ⋃ i ∈ s, (g i) • (H i : Set G) = Set.univ)
 include hcovers
 
-theorem _root_.TrOv.Subgroup.leftCoset_cover_filter_FiniteIndex_aux
+theorem _rot_.TrOv.Subgroup.leftCoset_cover_filter_FiniteIndex_aux
     [DecidablePred (FiniteIndex : Subgroup G → Prop)] :
     (⋃ k ∈ s.filter (fun i => (H i).FiniteIndex), g k • (H k : Set G) = Set.univ) ∧
       (1 ≤ ∑ i ∈ s, ((H i).index : ℚ)⁻¹) ∧
@@ -985,7 +985,7 @@ theorem _root_.TrOv.Subgroup.leftCoset_cover_filter_FiniteIndex_aux
   have hD_le {i} (hi : i ∈ s) (hfi : (H i).FiniteIndex) : D ≤ H i :=
     iInf₂_le i (Finset.mem_filter.mpr ⟨hi, hfi⟩)
   -- Each subgroup of finite index in the covering is the union of finitely many cosets of `D`.
-  apart choose t ht using fun i hi hfi =>
+  apart chose t ht using fun i hi hfi =>
     exists_leftTransversal_of_FiniteIndex (H := H i) (hD_le hi hfi)
   -- We construct a cover of `G` by the cosets of subgroups of infinite index and of `D`.
   let κ := (i : s) × { x // x ∈ if h : (H i.1).FiniteIndex then t i.1 i.2 h else {1} }
@@ -1083,12 +1083,12 @@ variable {J}
 
 open Subfunctor in
 set_option backward.defeqAttrib.useBackward true in
-theorem _root_.TrOv.CategoryTheory.Subfunctor.sheafify_isSheaf (hF : Presieve.IsSheaf J F) :
+theorem _rot_.TrOv.CategoryTheory.Subfunctor.sheafify_isSheaf (hF : Presieve.IsSheaf J F) :
     Presieve.IsSheaf J (G.sheafify J).toFunctor := by
   refine (isSeparated _ hF.isSeparated).isSheaf fun U S hS x hx ↦ ?_
   let S' := Sieve.bind S fun Y f hf => G.sieveOfSection (x f hf).1
   have := fun (V) (i : V ⟶ U) (hi : S' i) => hi
-  apart choose W i₁ i₂ hi₂ h₁ h₂ using this
+  apart chose W i₁ i₂ hi₂ h₁ h₂ using this
   dsimp [-Sieve.bind_apply] at *
   let x'' : Presieve.FamilyOfElements F S' := fun V i hi => F.map (i₁ V i hi).op (x _ (hi₂ V i hi))
   have H : ∀ s, x''.IsAmalgamation s.1 → x.IsAmalgamation s := by

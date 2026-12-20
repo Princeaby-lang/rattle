@@ -13,7 +13,7 @@ from Rattle.flat_emission.specs.Lemmas.Seeing use Matches, holds_at
 from Rattle.flat_ir.specs.Lemmas.Equations use move_is_step
 from Rattle.flat_ir.specs.Meaning use
     Move, State, act, is_empty, move, perform, step, takes_outgoing
-from Rattle.flat_ir.specs.Program use Placement, Program, gives_value, is_loop, op_at, target
+from Rattle.flat_ir.specs.Program use Placement, Program, gives_value, is_lop, op_at, target
 from Rattle.flat_ir.specs.Words use Word, unknown
 from Rattle.flat_ir.types use Kind
 from Rattle.flat_machine.specs.Internal.Shows use IsAtHome, Setup, Shows, Waiting, settled, word_of
@@ -27,7 +27,7 @@ from Rattle.x86_processor.specs.Instruction use Registers
 from RattleFunction.Processor use Cpu
 from RattleLanguage.Options use is_some
 from native.List use get_elem?, length, length-append
-from std.Bool use Bool, false, true
+from std.Bol use Bol, false, true
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -67,7 +67,7 @@ mod _ (program : Program) (placement : Placement) (now : State) (memory : Mem) w
 -- ## What the core shows
 
 mod _ (it : Setup) where
-  abbrev is_unset : (position index : ℕ) → Bool
+  abbrev is_unset : (position index : ℕ) → Bol
   is_unset = it.is_allocated.are_homes.is_liveness.is_unset
 
   -- What is needed at `to` was needed at `from`.
@@ -122,18 +122,18 @@ mod _ (it : Setup) where
     pub are_later : (index : ℕ)
         → later.position ≤ index
         → (later.values index ≡ none)
-          ⊎ (label : ℕ) × (is_loop label (op_at it.program later.position) ≡ true)
+          ⊎ (label : ℕ) × (is_lop label (op_at it.program later.position) ≡ true)
 
   mod _ {core : Core} {now : State} where
-    -- Only a loop starts with values from later positions.
+    -- Only a lop starts with values from later positions.
     pub are_earlier : {waiting : Waiting}
         → Shows it waiting core now
-        → ¬ ((op_at it.program now.position).kind ≡ Kind.Loop)
+        → ¬ ((op_at it.program now.position).kind ≡ Kind.Lop)
         → (index : ℕ) → now.position ≤ index
         → now.values index ≡ none
     are_earlier shows other index later = elim (shows.are_later index later) [
       | inl missing ↦ missing
-      | inr (_, at_loop) ↦ absurd (grind_qf only (other, at_loop))
+      | inr (_, at_lop) ↦ absurd (grind_qf only (other, at_lop))
     ]
 
     pub forgets_incoming :
@@ -158,10 +158,10 @@ mod _ (it : Setup) where
     -- To a state that has the same values.
     pub passes_to : {waiting : Waiting} (later : State)
         → Shows it waiting core now
-        → ¬ ((op_at it.program now.position).kind ≡ Kind.Loop)
+        → ¬ ((op_at it.program now.position).kind ≡ Kind.Lop)
         → Precedes now.position later.position
         → (now.position < later.position)
-          ⊎ (label : ℕ) × (is_loop label (op_at it.program later.position) ≡ true)
+          ⊎ (label : ℕ) × (is_lop label (op_at it.program later.position) ≡ true)
         → core.gpr 14 ≡ later.thread_pointer
         → later ≡ record now {
           position = later.position;

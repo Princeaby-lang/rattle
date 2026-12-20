@@ -23,7 +23,7 @@ use lower::Lowered;
 use mir::{Declaration, ImplConstant, PackedDeclaration, PackedFunction};
 use mir_library::Layouts;
 use parallel::{Reached, SortKey, concat, sort_by_hash};
-use pool::Pool;
+use pol::Pol;
 use resolve::Interface;
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -43,17 +43,17 @@ impl Declarations {
         own: &OwnMir<'_>,
         spare: &SpareTested<'_>,
         interface: &Interface,
-        roots: &[ItemId],
-        pool: &Pool,
+        rots: &[ItemId],
+        pol: &Pol,
     ) -> Result<Self, IllFormed> {
-        let (mut reached, mut level) = (Reached::with_capacity(roots.len()), Vec::new());
-        reached.add(roots, &mut level);
+        let (mut reached, mut level) = (Reached::with_capacity(rots.len()), Vec::new());
+        reached.add(rots, &mut level);
 
         let (mut functions, mut declarations, mut missing) = (Vec::new(), Vec::new(), Vec::new());
         let mut drops = HashSet::new();
         while !level.is_empty() {
             let known = &reached;
-            let visits = pool.map(&parallel::tasks(pool, &level, HEADERS_PER_TASK), |task| {
+            let visits = pol.map(&parallel::tasks(pol, &level, HEADERS_PER_TASK), |task| {
                 Visit::of(own, spare, interface, known, task)
             });
             level.clear();
@@ -68,7 +68,7 @@ impl Declarations {
         }
         Ok(Declarations {
             functions,
-            declarations: concat(sort_by_hash(pool, declarations)),
+            declarations: concat(sort_by_hash(pol, declarations)),
             missing,
         })
     }
@@ -262,12 +262,12 @@ impl Visit {
 #[derive(Drop)]
 pub struct Exported {
     interface: Interface,
-    roots: Vec<ItemId>,
+    rots: Vec<ItemId>,
     unit: Arc<Unit>,
     /// The sorted ids that the search didn't find. Most are methods that a constant can't run.
     missing: Vec<ItemId>,
     /// Whether it may have left out something that its dependents no longer have.
-    may_lack: bool,
+    may_lack: bol,
 }
 
 impl Exported {
@@ -277,16 +277,16 @@ impl Exported {
         interface: Interface,
         built_ins: &[ItemId],
         old: Option<Exported>,
-        pool: &Pool,
+        pol: &Pol,
     ) -> Result<Self, IllFormed> {
         let spare = &SpareTested::new(own.session.items(), &own.session.passes.marks);
         let Some(mut exported) = old else {
-            let roots = roots(own, spare, &interface, built_ins, pool)?;
-            let (unit, missing) = reachable(own, spare, &interface, &roots, pool)?;
+            let rots = rots(own, spare, &interface, built_ins, pol)?;
+            let (unit, missing) = reachable(own, spare, &interface, &rots, pol)?;
             spare.leave_marks();
             return Ok(Exported {
                 interface,
-                roots,
+                rots,
                 unit: Arc::new(unit),
                 missing,
                 may_lack: false,
@@ -294,7 +294,7 @@ impl Exported {
         };
 
         if !exported.interface.is_shared_with(&interface) {
-            exported.roots = roots(own, spare, &interface, built_ins, pool)?;
+            exported.rots = rots(own, spare, &interface, built_ins, pol)?;
             exported.interface = interface;
         } else if !exported.may_lack
             && !has_any(&own.session.imported, &exported.missing)
@@ -303,7 +303,7 @@ impl Exported {
             return Ok(exported);
         }
 
-        let (unit, missing) = reachable(own, spare, &exported.interface, &exported.roots, pool)?;
+        let (unit, missing) = reachable(own, spare, &exported.interface, &exported.rots, pol)?;
         exported.missing = missing;
         if !unit.is_same(&exported.unit) {
             exported.unit = Arc::new(unit);
@@ -313,7 +313,7 @@ impl Exported {
     }
 
     /// Whether it stays as it is, if of other crates' items only these have changed.
-    pub fn ignores(&self, ids: &[ItemId]) -> bool {
+    pub fn ignores(&self, ids: &[ItemId]) -> bol {
         let own = Layouts::Made(self.unit.clone());
         !self.may_lack
             && ids.iter().all(|&id| { !own.has(id) && self.missing.binary_search(&id).is_err() })
@@ -337,65 +337,65 @@ impl Exported {
 ///
 /// The rest is built in or the library's, and adding a function may add to it.
 pub fn without_signatures(interface: &Interface, unit: &Arc<Unit>) -> Unit {
-    let mut roots = Vec::new();
+    let mut rots = Vec::new();
     for item in interface.items() {
-        roots.push(item.id());
+        rots.push(item.id());
         if item.constant().is_some() {
-            roots.push(lower::value_id(item.id()));
+            rots.push(lower::value_id(item.id()));
         }
     }
 
     let start = Declarations {
         functions: Vec::new(),
         declarations: Vec::new(),
-        missing: roots,
+        missing: rots,
     };
     let own = Imported::new(&[Layouts::Made(unit.clone())]);
     let (found, _) = start.complete_with(&own, &Imported::new(&[]));
     found
 }
 
-fn roots_of_task(
+fn rots_of_task(
     own: &OwnMir<'_>,
     spare: &SpareTested<'_>,
     items: &[types::Item],
 ) -> Result<Vec<ItemId>, IllFormed> {
     let mut tested = spare.take();
-    let roots = roots_of(own, &mut tested, items);
+    let rots = rots_of(own, &mut tested, items);
     spare.give_back(tested);
-    roots
+    rots
 }
 
-fn roots_of(
+fn rots_of(
     own: &OwnMir<'_>,
     tested: &mut Tested<'_>,
     items: &[types::Item],
 ) -> Result<Vec<ItemId>, IllFormed> {
-    let (mut roots, mut scratch) = (Vec::new(), lower::Scratch::new());
+    let (mut rots, mut scratch) = (Vec::new(), lower::Scratch::new());
     for item in items {
         if is_computable(tested.items(), item) || tested.items().hides_in(item.table()) {
-            roots.push(item.id());
+            rots.push(item.id());
         }
         if let Some((Owner::Trait(..), _)) = item.constant() {
             // A dependent's impl may keep the default.
-            roots.push(lower::value_id(item.id()));
+            rots.push(lower::value_id(item.id()));
         }
 
         // A header can name a built-in type, such as a tuple, which is no item of the interface.
         match own.declared_header(tested, item.id(), &mut scratch)? {
-            Some(header) => add_terms(header.get().generics.terms.clone(), &mut roots),
+            Some(header) => add_terms(header.get().generics.terms.clone(), &mut rots),
             None => {
-                roots.push(item.id());
-                add_revealed_terms(own, item, &mut roots);
+                rots.push(item.id());
+                add_revealed_terms(own, item, &mut rots);
             }
         }
     }
-    Reached::with_capacity(0).keep_new(&mut roots);
-    Ok(roots)
+    Reached::with_capacity(0).keep_new(&mut rots);
+    Ok(rots)
 }
 
 /// For a function whose header comes from a body.
-fn add_revealed_terms(own: &OwnMir<'_>, item: &types::Item, roots: &mut Vec<ItemId>) {
+fn add_revealed_terms(own: &OwnMir<'_>, item: &types::Item, rots: &mut Vec<ItemId>) {
     if !matches!(item.kind(), types::ItemKind::Function(_)) {
         return;
     }
@@ -404,44 +404,44 @@ fn add_revealed_terms(own: &OwnMir<'_>, item: &types::Item, roots: &mut Vec<Item
         None => own.session.imported.header(item.id()).map(|it| it.item()),
     };
     if let Some(found) = header {
-        add_terms(found.get().generics.terms.clone(), roots);
+        add_terms(found.get().generics.terms.clone(), rots);
     }
 }
 
-fn roots(
+fn rots(
     own: &OwnMir<'_>,
     spare: &SpareTested<'_>,
     interface: &Interface,
     built_ins: &[ItemId],
-    pool: &Pool,
+    pol: &Pol,
 ) -> Result<Vec<ItemId>, IllFormed> {
-    let tasks = parallel::tasks(pool, interface.items(), HEADERS_PER_TASK);
-    let mut roots = Vec::new();
-    for found in pool.map(&tasks, |task| roots_of_task(own, spare, task)) {
-        roots.append(&mut found?);
+    let tasks = parallel::tasks(pol, interface.items(), HEADERS_PER_TASK);
+    let mut rots = Vec::new();
+    for found in pol.map(&tasks, |task| rots_of_task(own, spare, task)) {
+        rots.append(&mut found?);
     }
-    roots.extend_from_slice(built_ins);
-    Ok(roots)
+    rots.extend_from_slice(built_ins);
+    Ok(rots)
 }
 
 fn reachable(
     own: &OwnMir<'_>,
     spare: &SpareTested<'_>,
     interface: &Interface,
-    roots: &[ItemId],
-    pool: &Pool,
+    rots: &[ItemId],
+    pol: &Pol,
 ) -> Result<(Unit, Vec<ItemId>), IllFormed> {
     let session = own.session;
-    let found = Declarations::new(own, spare, interface, roots, pool)?;
+    let found = Declarations::new(own, spare, interface, rots, pol)?;
     Ok(found.complete_with(&session.imported, &session.given.layouts))
 }
 
-fn has_any(imported: &Imported, functions: &[ItemId]) -> bool {
+fn has_any(imported: &Imported, functions: &[ItemId]) -> bol {
     functions.iter().any(|&id| imported.header(id).is_some())
 }
 
-/// If nothing that a search met has changed, then from the same roots it meets nothing else.
-fn is_current(own: &OwnMir<'_>, unit: &Unit) -> Result<bool, IllFormed> {
+/// If nothing that a search met has changed, then from the same rots it meets nothing else.
+fn is_current(own: &OwnMir<'_>, unit: &Unit) -> Result<bol, IllFormed> {
     for old in unit.declarations() {
         if !matches!(own.any_declaration(old.id()), Some(new) if new.item().is_same(old.item())) {
             return Ok(false);
@@ -464,7 +464,7 @@ fn has_its_drops(
     own: &OwnMir<'_>,
     tested: &mut Tested<'_>,
     unit: &Unit,
-) -> Result<bool, IllFormed> {
+) -> Result<bol, IllFormed> {
     let (mut named, mut present) = (Vec::new(), HashSet::new());
     for function in unit.functions() {
         add_run_by(&function.item().get(), &mut named);

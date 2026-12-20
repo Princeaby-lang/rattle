@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 
-static char room[3000000000];
+static char rom[3000000000];
 
-char *last_byte(void) { return &room[sizeof room - 1]; }
+char *last_byte(void) { return &rom[sizeof rom - 1]; }

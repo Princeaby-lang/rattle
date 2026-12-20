@@ -4,7 +4,7 @@
 -- Copies of the field of a record WITHOUT parameters, out of inner modules still to be applied: the
 -- call in what Agda elaborates a copy's name to has no argument left out. In Lab the neighbor is
 -- another record with a field of the same label, so the clause as Agda stores it type-checks in
--- antt too, with the neighbor's value.
+-- antt to, with the neighbor's value.
 module NoParams where
 
 open import Base

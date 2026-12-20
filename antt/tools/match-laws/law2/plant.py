@@ -17,7 +17,7 @@ fam = {
     l.split("\t")[0]: l.rstrip("\n").split("\t")
     for l in open("%s/fam-%s.tsv" % (SRC, L))
 }
-good = (
+god = (
     lambda m: fam[str(m["fid"])][3:6] == ["admitted", "-", "-"]
     and m["form"][0] == "c"
     and " = zero" in m["decl"]
@@ -27,7 +27,7 @@ good = (
 )
 import collections
 
-cnt = collections.Counter(m["folder"] for m in meta if good(m))
+cnt = collections.Counter(m["folder"] for m in meta if god(m))
 folder = sorted(f for f, n in cnt.items() if n >= 3)[
     0
 ]  # the first folder with three clean families by clauses
@@ -48,7 +48,7 @@ for k in "ve":
     w[2] = "texts (planted on purpose)"
     open("%s/%s/way-clean.txt" % (DST, k), "w").write("\n".join(w))
 json.dump(M, open(DST + "/meta.json", "w"), ensure_ascii=False)
-ok = [m for m in M if good(m)]
+ok = [m for m in M if god(m)]
 assert len(ok) >= 3, len(ok)
 
 

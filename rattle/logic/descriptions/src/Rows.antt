@@ -6,10 +6,10 @@
 
 mod Rows {𝓁} where
 from Prim.Native.Nat use ℕ
-from RattleDescriptions.Calls use Asked, Floor, IsDeepEnough, Wanted, asked_at
+from RattleDescriptions.Calls use Asked, Flor, IsDeepEnough, Wanted, asked_at
 from RattleDescriptions.Function {𝓁} use
     FunctionContract, Offer, bounds_at, callee_at, permissions_if
-from RattleDescriptions.Mode {𝓁} use IsBelow, ranked_floor
+from RattleDescriptions.Mode {𝓁} use IsBelow, ranked_flor
 from RattleDescriptions.Use {𝓁} use Reach, Use, lower_rank, offered, partial_only, same_rank
 from RattleLanguage.Types use Declarations
 from RattleLanguage.Value use Callee
@@ -18,7 +18,7 @@ from RattleSpecs.Bounds {𝓁} use provided
 from RattleSpecs.Exports.OneTriple {𝓁} use one_triple_each
 from RattleSpecs.Forms.Header {𝓁, 𝓁} use allowed
 from RattleSpecs.Markers {𝓁} use Markers
-from std.Bool use false
+from std.Bol use false
 from std.Path use ◌≡◌
 
 -- The type of the clause.
@@ -32,19 +32,19 @@ abbrev pub GenericRows : FunctionContract → Type (𝓁 + 2)
 GenericRows f = Declarations → f.Generics → Rows
 
 -- Such a function can't be in a cycle of total calls.
-abbrev pub IsHighEnough : Reach → (rank : ℕ) → Wanted → (witnesses own : Floor) → Type 0
+abbrev pub IsHighEnough : Reach → (rank : ℕ) → Wanted → (witnesses own : Flor) → Type 0
 IsHighEnough partial_only _ wanted witnesses own = (false ≡ wanted.is_total) × IsBelow witnesses own
-IsHighEnough lower_rank rank _ witnesses own = IsBelow (ranked_floor rank witnesses) own
+IsHighEnough lower_rank rank _ witnesses own = IsBelow (ranked_flor rank witnesses) own
 IsHighEnough same_rank _ _ _ _ = ⊥
 
-abbrev pub IsInReach : Reach → (rank : ℕ) → Wanted → (witnesses own : Floor) → Type 0
+abbrev pub IsInReach : Reach → (rank : ℕ) → Wanted → (witnesses own : Flor) → Type 0
 IsInReach reach rank wanted witnesses own =
     IsHighEnough reach rank wanted witnesses own × IsDeepEnough rank own.depth
 
 pub data HasRows (f : FunctionContract) (rows : GenericRows f) (D : Declarations)
-    (markers : Markers) (IsEnough : Wanted → (witnesses own : Floor) → Type 0)
+    (markers : Markers) (IsEnough : Wanted → (witnesses own : Flor) → Type 0)
     : Callee → Row → Type (𝓁 + 1) where
-  rows_at : (g : f.Generics) (wanted : Wanted) (witnesses own : Floor) (row : Row)
+  rows_at : (g : f.Generics) (wanted : Wanted) (witnesses own : Flor) (row : Row)
       → IsEnough wanted witnesses own
       → rows D g (asked_at wanted own) row
       → HasRows f rows D markers IsEnough (callee_at f D g) (

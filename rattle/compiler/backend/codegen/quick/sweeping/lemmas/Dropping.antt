@@ -4,9 +4,9 @@
 -- The steps that drop an operation, or find that it has no code.
 
 from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.flat_ir.specs.Lemmas.Positions use loop_fields
+from Rattle.flat_ir.specs.Lemmas.Positions use lop_fields
 from Rattle.flat_ir.specs.Program use
-    IsLoop, Program, is_loop_end, is_static, is_valid, nothing, op_at
+    IsLop, Program, is_lop_end, is_static, is_valid, nothing, op_at
 from Rattle.flat_ir.types use Kind, Op
 from Rattle.flat_machine.specs.Live use goes_on, jumps
 from Rattle.flat_sweeping.specs.Course use
@@ -25,10 +25,10 @@ from Rattle.flat_sweeping.specs.Midway use IsMidway
 from Rattle.flat_sweeping.specs.Steps use
     Extent, Fixed, Forks, IsWanted, OnlyJumps, Row, View, absent, aimed, entered, goal,
     is_pure_kind, nowhere, set_dropped
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleTables.Table use IsIn
-from native.Bool use eqb, leb, ltb
-from std.Bool use cond, false, true, ◌&&◌
+from native.Bol use eqb, leb, ltb
+from std.Bol use cond, false, true, ◌&&◌
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Path use refl, sym, ◌∙◌, ◌≡◌
@@ -40,14 +40,14 @@ unused_is_gone : (fixed : Fixed) (position : ℕ) (op : Op)
       × (goes_on op ≡ true)
       × ¬ (op.kind ≡ Kind.Set)
       × ¬ (op.kind ≡ Kind.Label)
-      × ¬ (op.kind ≡ Kind.Loop)
-      × ¬ (op.kind ≡ Kind.EndLoop)
+      × ¬ (op.kind ≡ Kind.Lop)
+      × ¬ (op.kind ≡ Kind.EndLop)
 unused_is_gone _ _ record { kind = Kind.Constant; .. } never = absurd (cc only never.1)
 unused_is_gone _ _ record { kind = Kind.Frame; .. } never = absurd (cc only never.1)
 unused_is_gone _ _ record { kind = Kind.Set; .. } never = absurd (cc only never.0)
 unused_is_gone _ _ record { kind = Kind.Label; .. } never = absurd (cc only never.0)
-unused_is_gone _ _ record { kind = Kind.Loop; .. } never = absurd (cc only never.0)
-unused_is_gone _ _ record { kind = Kind.EndLoop; .. } never = absurd (cc only never.0)
+unused_is_gone _ _ record { kind = Kind.Lop; .. } never = absurd (cc only never.0)
+unused_is_gone _ _ record { kind = Kind.EndLop; .. } never = absurd (cc only never.0)
 unused_is_gone _ _ record { kind = Kind.Unreachable; .. } never = absurd (cc only never.0)
 unused_is_gone _ _ record { kind = Kind.Jump; .. } never = absurd (cc only never.0)
 unused_is_gone _ _ record { kind = Kind.Branch; .. } never = absurd (cc only never.0)
@@ -61,18 +61,18 @@ pub jump_is_gone : (fixed : Fixed) (position : ℕ) (op : Op)
       × (may_go op.kind ≡ true)
       × ¬ (op.kind ≡ Kind.Set)
       × ¬ (op.kind ≡ Kind.Label)
-      × ¬ (op.kind ≡ Kind.Loop)
-      × ¬ (op.kind ≡ Kind.EndLoop)
+      × ¬ (op.kind ≡ Kind.Lop)
+      × ¬ (op.kind ≡ Kind.EndLop)
 jump_is_gone _ _ record { kind = Kind.Jump; .. } _ =
     (refl, refl, cc only, cc only, cc only, cc only)
 jump_is_gone _ _ record { kind = Kind.Branch; .. } _ =
     (refl, refl, cc only, cc only, cc only, cc only)
 jump_is_gone _ _ _ never = absurd (cc only never)
 
-ascends_to : (last : Extent) (loops : List Extent)
-    → Ascend loops
-    → ((it : Extent) → IsIn it loops → it.start < last.start)
-    → Ascend (loops ++ [ last ])
+ascends_to : (last : Extent) (lops : List Extent)
+    → Ascend lops
+    → ((it : Extent) → IsIn it lops → it.start < last.start)
+    → Ascend (lops ++ [ last ])
 ascends_to _ [] _ _ = (λ _ never. absurd never, tt)
 ascends_to last (first ∷ rest) (order, ascend) below =
     (λ later found. elim (in_either later last rest found) [
@@ -140,21 +140,21 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
       (tidy : IsTidy old fixed (left fixed v) v.is_float position) (goes : goes_on (here at) ≡ true)
       (kinds : ¬ ((here at).kind ≡ Kind.Set)
         × ¬ ((here at).kind ≡ Kind.Label)
-        × ¬ ((here at).kind ≡ Kind.Loop)) where
-    with_loops : (loops : List Extent)
-        → Ascend loops
-        → ((loop : Extent)
-            → IsIn loop loops
-            → (label : ℕ) × IsLoop old label loop.start loop.end
-              × (loop.start < position)
-              × (position ≤ loop.end))
+        × ¬ ((here at).kind ≡ Kind.Lop)) where
+    with_lops : (lops : List Extent)
+        → Ascend lops
+        → ((lop : Extent)
+            → IsIn lop lops
+            → (label : ℕ) × IsLop old label lop.start lop.end
+              × (lop.start < position)
+              × (position ≤ lop.end))
         → ((label start end : ℕ)
-            → IsLoop old label start end
+            → IsLop old label start end
             → (start < position) × (position ≤ end)
-            → IsIn (record { start = start; end = end }) loops)
-        → IsMidway old fixed position (record v { loops = loops })
-    with_loops loops ascend are_open has_open =
-        slips_by at (record v { loops = loops })
+            → IsIn (record { start = start; end = end }) lops)
+        → IsMidway old fixed position (record v { lops = lops })
+    with_lops lops ascend are_open has_open =
+        slips_by at (record v { lops = lops })
           (record {
             same = refl;
             ops = λ _ _. refl;
@@ -176,15 +176,15 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
           })
           way
 
-    skips : ¬ ((here at).kind ≡ Kind.EndLoop) → IsMidway old fixed position v
-    skips other = with_loops v.loops at.lists.ascend (still_open at kinds.2) (still_listed at other)
+    skips : ¬ ((here at).kind ≡ Kind.EndLop) → IsMidway old fixed position v
+    skips other = with_lops v.lops at.lists.ascend (still_open at kinds.2) (still_listed at other)
 
   abbrev valid : is_valid (here at) ≡ true
   valid = at.given.is_shaped.are_valid position at.place.0
 
   as_is : (op : Op) (kind : Kind)
       → (op ≡ here at) × (op.kind ≡ kind)
-      → (kind ≡ Kind.Constant) ⊎ (kind ≡ Kind.EndLoop)
+      → (kind ≡ Kind.Constant) ⊎ (kind ≡ Kind.EndLop)
       → left fixed v position ≡ op
       → (op.a ≡ 0) × (op.b ≡ 0)
       → IsTidy old fixed (left fixed v) v.is_float position
@@ -193,7 +193,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
         (inl none.0, inl none.1, inl (rw kind refl))
         (λ never. absurd (cc only (rw (same, kind) at never)))
         λ never. absurd (grind_qf only (rw kind at never))
-  as_is op Kind.EndLoop (is_op, kind) _ same none =
+  as_is op Kind.EndLop (is_op, kind) _ same none =
       is_like op op.x op.c op.d is_op same (rw kind (refl, refl, refl))
         (inl none.0, inl none.1, inl (rw kind refl))
         (λ never. absurd (cc only (rw (same, kind) at never)))
@@ -242,29 +242,29 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
   pub skips_unused :
       is_pure_kind (here at).kind ≡ true → v.end position ≡ 0 → IsMidway old fixed position v
   skips_unused pure unused = by_test (is_static (here at).kind) skips_static λ other.
-      let (is_left, may, goes, no_set, no_label, no_loop, no_end) =
+      let (is_left, may, goes, no_set, no_label, no_lop, no_end) =
         unused_is_gone fixed position (here at) (pure, other) in
       let gone : left fixed v position ≡ nothing = rw (is_here at, unused) is_left in
       skips (rw gone (refl, refl)) (λ _. is_unused pure gone) (is_gone may gone) goes
-        (no_set, no_label, no_loop) no_end
+        (no_set, no_label, no_lop) no_end
 
   pub enters :
-      (here at).kind ≡ Kind.EndLoop
+      (here at).kind ≡ Kind.EndLop
       → IsMidway old fixed position (entered fixed position (here at) v)
   enters is_it =
       let op = here at in
       let shaped = at.given.is_shaped in
       let same : left fixed v position ≡ op = rw (is_here at, is_it) refl in
       let none : (op.a ≡ 0) × (op.b ≡ 0) = grind_qf only (rw is_it at valid) in
-      let is_end : is_loop_end op.c op ≡ true = rw is_it (grind_qf only) in
-      let (start, loop, order, only_one) = shaped.ends_once op.c position is_end in
-      let first = at.given.loops_are_known op.c start loop.starts in
+      let is_end : is_lop_end op.c op ≡ true = rw is_it (grind_qf only) in
+      let (start, lop, order, only_one) = shaped.ends_once op.c position is_end in
+      let first = at.given.lops_are_known op.c start lop.starts in
       let last : Extent = record { start = fixed.first op.c; end = position } in
-      let no_loop : ¬ (op.kind ≡ Kind.Loop) = rw is_it (cc only) in
-      with_loops (rw (same, is_it, none.0, none.1) (refl, refl)) (λ _. is_marker (inl is_it))
+      let no_lop : ¬ (op.kind ≡ Kind.Lop) = rw is_it (cc only) in
+      with_lops (rw (same, is_it, none.0, none.1) (refl, refl)) (λ _. is_marker (inl is_it))
         (as_is op _ (refl, is_it) (inr refl) same none) (rw is_it refl)
-        (rw is_it (cc only, cc only, cc only)) (v.loops ++ [ last ])
-        (ascends_to last v.loops at.lists.ascend λ it found.
+        (rw is_it (cc only, cc only, cc only)) (v.lops ++ [ last ])
+        (ascends_to last v.lops at.lists.ascend λ it found.
           let (label, around, begun, inside) = at.lists.are_open it found in
           by_test (ltb it.start start) (λ below. grind_qf only (below, first))
             λ above.
@@ -273,16 +273,16 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
                   let same_start : it.start ≡ start = grind_qf only equal in
                   let labels : label ≡ op.c =
                     cc only
-                      ((loop_fields label (op_at old start) (rw same_start at around.starts)).1,
-                        (loop_fields op.c (op_at old start) loop.starts).1) in
+                      ((lop_fields label (op_at old start) (rw same_start at around.starts)).1,
+                        (lop_fields op.c (op_at old start) lop.starts).1) in
                   absurd (omega only (inside, only_one it.end (rw labels at around.ends))))
                 λ differs. absurd (
                   omega only (inside, begun,
-                    shaped.loops_nest op.c label start position it.start it.end loop around
+                    shaped.lops_nest op.c label start position it.start it.end lop around
                       (grind_qf only (above, differs)))))
-        (λ it found. elim (in_either it last v.loops found) [
-          | inl before ↦ still_open at no_loop it before
-          | inr is_last ↦ rw (is_last, first) (op.c, loop, order, omega only)
+        (λ it found. elim (in_either it last v.lops found) [
+          | inl before ↦ still_open at no_lop it before
+          | inr is_last ↦ rw (is_last, first) (op.c, lop, order, omega only)
         ])
         λ label begin end around inside.
           by_test (eqb end position)
@@ -291,10 +291,10 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
               let labels : op.c ≡ label = (end_fields label op (rw is_last at around.ends)).1 in
               let starts =
                 shaped.binds_once op.c begin start (inr (rw labels around.starts))
-                  (inr loop.starts) in
-              rw (is_last, starts, ← first) (at_back last v.loops))
+                  (inr lop.starts) in
+              rw (is_last, starts, ← first) (at_back last v.lops))
             λ differs.
-              in_front _ last v.loops
+              in_front _ last v.lops
                 (at.lists.has_open label begin end around (grind_qf only (inside, differs)))
 
   pub drops_set :
@@ -371,7 +371,7 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
             → Fate old fixed (left fixed w) (slipping at) w.is_float position)
         → IsMidway old fixed position w
     drops within fate =
-        let (is_left, may, no_set, no_label, no_loop, no_end) =
+        let (is_left, may, no_set, no_label, no_lop, no_end) =
           jump_is_gone fixed position (here at) is_jump_here in
         let ends : (life : ℕ) → w.end life ≡ v.end life = λ life.
           by_test (eqb (v.alias (here at).c) absent)
@@ -395,13 +395,13 @@ mod _ {old : Program} {fixed : Fixed} {position : ℕ} {v : View} (at : Facing o
             ends = ends;
             starts = λ number. grind_qf only;
             is_blank = rw gone (refl, refl);
-            binds_nothing = (no_label, no_loop);
+            binds_nothing = (no_label, no_lop);
             is_within = within;
             lasts = covered;
             fate = fate gone;
             is_tidy = is_gone may gone;
             ascend = at.lists.ascend;
-            are_open = still_open at no_loop;
+            are_open = still_open at no_lop;
             has_open = still_listed at no_end;
           })
           way

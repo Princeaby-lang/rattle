@@ -36,33 +36,33 @@ from Rattle.x64_refinement.specs.Lemmas.Values use Represents
 from RattleDenotation.Context use Context
 use RattleDenotation.Expressions
 from RattleDenotation.Expressions use
-    Locals, callee_too_deep, declares_method, holds_of, impl_of, method_of, part_too_deep,
+    Locals, callee_to_deep, declares_method, holds_of, impl_of, method_of, part_to_deep,
     read_callee, read_generic, read_known
 from RattleDenotation.Intrinsics use as_callee
 use RattleDenotation.Tables as Builds
 from RattleFunction.Agreement use IsWellFormed
 from RattleFunction.Operations use IsOverflowing, resumed
-from RattleFunction.Proofs.Blocks use by_test
+from RattleFunction.Profs.Blocks use by_test
 from RattleLanguage.Bytes use is_inside
 from RattleLanguage.Options use bind, is_some, traverse
-from RattleLanguage.Proofs.Options use bind_found, index_in_bounds, only_if_found
+from RattleLanguage.Profs.Options use bind_found, index_in_bounds, only_if_found
 from RattleLanguage.Syntax use
     FunctionId, FunctionRef, GenericArg, TermIndex, TraitId, from_table, function, indirect,
     indirect_c, known, method, table_part
-from RattleLanguage.Types use Concrete, Declarations, from_args, instantiate, lookup, witness_of
+from RattleLanguage.Types use Concrete, Declarations, from_args, instantiate, lokup, witness_of
 from RattleLanguage.Value use Callee, Value, ptr, to_function
 from RattleMachine.Thread use Computation
 from RattleTables.Executable use Executable
 use RattleTables.Prepared
 from RattleTables.Prepared use Finds, IsMethod
-use RattleTables.Proofs.Lists as TableLists
+use RattleTables.Profs.Lists as TableLists
 from RattleTables.Requests use callee_request, has_method, method_request
 from RattleTables.Stored use Tables
 from RattleTables.Table use IsIn, descriptor
 from RattleTables.View use View
-from native.Bool use eqb
+from native.Bol use eqb
 from native.List use get_elem?, length
-from std.Bool use Bool, false, not, true, ◌&&◌, ◌||◌
+from std.Bol use Bol, false, not, true, ◌&&◌, ◌||◌
 from std.List use List, [], map, ◌∷◌
 from std.Logic use inl, inr, ◌⊎◌
 from std.Option use Option, none, some
@@ -78,7 +78,7 @@ has_found_method declarations (witness_of id arguments) trait index _ is_found =
     let (environment, has_environment, in_environment) =
       bind_found (instantiate declarations impl.generics (from_args arguments)) _ in_impl in
     let (entry, has_entry, in_entry) = bind_found (get_elem? impl.methods index) _ in_environment in
-    let (_, _, is_callee) = bind_found (traverse (lookup environment) entry.1) _ in_entry in
+    let (_, _, is_callee) = bind_found (traverse (lokup environment) entry.1) _ in_entry in
     let declares : declares_method (witness_of id arguments) trait index impl ≡ true =
       grind_qf only
         ((only_if_found (eqb (length (from_args arguments)) impl.generics.parameter_count) _
@@ -100,7 +100,7 @@ method_exists declarations (witness_of id arguments) trait index _ _ _ is_found 
     let (environment, has_environment, in_environment) =
       bind_found (instantiate declarations impl.generics (from_args arguments)) _ in_impl in
     let (entry, has_entry, in_entry) = bind_found (get_elem? impl.methods index) _ in_environment in
-    let (own, has_own, is_callee) = bind_found (traverse (lookup environment) entry.1) _ in_entry in
+    let (own, has_own, is_callee) = bind_found (traverse (lokup environment) entry.1) _ in_entry in
     TableLists.bind_is_some _ _ impl has_impl (
       TableLists.bind_is_some _ _ environment has_environment (
         TableLists.bind_is_some _ _ entry has_entry (
@@ -110,7 +110,7 @@ method_exists _ _ _ _ _ _ _ is_found = absurd (cc only is_found)
 
 mod _ (context : Context) (locals : Locals) (source : GenericArg) (trait : TraitId) (index : ℕ)
     (arguments : List GenericArg) where
-  abbrev deep_given : Bool → Option Concrete → Bool
+  abbrev deep_given : Bol → Option Concrete → Bol
   deep_given part found =
       part
       || holds_of found λ witness.
@@ -123,10 +123,10 @@ mod _ (context : Context) (locals : Locals) (source : GenericArg) (trait : Trait
         λ witness. bind values λ more. method_of context.declarations witness trait index more
 
   method_given_witness : (witness : Concrete) (values : List Concrete)
-      → part_too_deep context locals source ≡ false
+      → part_to_deep context locals source ≡ false
       → read_generic context locals source ≡ some witness
       → traverse (read_known context locals) arguments ≡ some values
-      → (callee_too_deep context locals (method source trait index arguments)
+      → (callee_to_deep context locals (method source trait index arguments)
           ≡ deep_given false (some witness))
         × (read_callee context locals (method source trait index arguments)
             ≡ method_of context.declarations witness trait index values)
@@ -141,16 +141,16 @@ witness_is_found :
     {linked : Linked} (this : Activation linked) (tree : Computation) (locals : Locals)
     (source : GenericArg) (trait : TraitId) (index : ℕ) (arguments : List GenericArg)
     → let name = FunctionRef.method source trait index arguments in
-      (callee_too_deep (the_context this) locals name ≡ true
+      (callee_to_deep (the_context this) locals name ≡ true
         → IsOverflowing (resumed tree this.site.callers))
-      → (callee_too_deep (the_context this) locals name ≡ false
+      → (callee_to_deep (the_context this) locals name ≡ false
           → is_some (read_callee (the_context this) locals name) ≡ true)
       → IsFoundOrAborts this tree locals source
-witness_is_found this _ locals source trait index arguments if_too_deep is_found =
+witness_is_found this _ locals source trait index arguments if_to_deep is_found =
     let deep = deep_given (the_context this) locals source trait index arguments in
     let witness = read_generic (the_context this) locals source in
     record {
-      if_too_deep = λ holds. if_too_deep (ap (λ part. deep part witness) holds);
+      if_to_deep = λ holds. if_to_deep (ap (λ part. deep part witness) holds);
       is_found = λ is_shallow. elim (TableLists.inspect witness) [
         | inl missing ↦
             ap is_some missing
@@ -174,7 +174,7 @@ record AsksForMethod {linked : Linked} (this : Activation linked) (tree : Comput
       → IsOverflowing (resumed tree this.site.callers)
   if_found : (callee : Callee)
       → method_of (the_declarations this) witness trait index values ≡ some callee
-      → (callee_too_deep (the_context this) locals name ≡ false)
+      → (callee_to_deep (the_context this) locals name ≡ false)
         × (read_callee (the_context this) locals name ≡ some callee)
 
 asks_for_method :
@@ -182,23 +182,23 @@ asks_for_method :
     (source : GenericArg) (trait : TraitId) (index : ℕ) (arguments : List GenericArg)
     (witness : Concrete) (values : List Concrete)
     → let name = FunctionRef.method source trait index arguments in
-      (part_too_deep (the_context this) locals source ≡ false)
+      (part_to_deep (the_context this) locals source ≡ false)
         × (read_generic (the_context this) locals source ≡ some witness)
       → traverse (read_known (the_context this) locals) arguments ≡ some values
-      → (callee_too_deep (the_context this) locals name ≡ true
+      → (callee_to_deep (the_context this) locals name ≡ true
           → IsOverflowing (resumed tree this.site.callers))
-      → (callee_too_deep (the_context this) locals name ≡ false
+      → (callee_to_deep (the_context this) locals name ≡ false
           → is_some (read_callee (the_context this) locals name) ≡ true)
       → AsksForMethod this tree locals name witness trait index values
 asks_for_method this _ locals source trait index arguments witness values (is_shallow, has_witness)
-      have_values if_too_deep is_found =
+      have_values if_to_deep is_found =
     let (is_deep, is_callee) =
       method_given_witness (the_context this) locals source trait index arguments witness values
         is_shallow has_witness have_values in
     let declares = has_method (the_declarations this) witness trait index in
     let is_declared : declares ≡ true =
       by_test
-        (callee_too_deep (the_context this) locals
+        (callee_to_deep (the_context this) locals
           (FunctionRef.method source trait index arguments))
         (λ holds.
           (both_true (not (is_some (method_of (the_declarations this) witness trait index []))) _
@@ -210,7 +210,7 @@ asks_for_method this _ locals source trait index arguments witness values (is_sh
       is_declared = is_declared;
       if_missing = λ lacks.
           elim (TableLists.inspect (method_of (the_declarations this) witness trait index [])) [
-            | inl missing ↦ if_too_deep (
+            | inl missing ↦ if_to_deep (
                 is_deep
                 ∙ ap (λ (found : Option Callee). not (is_some found) && declares) missing
                 ∙ is_declared)
@@ -240,12 +240,12 @@ is_late (table_part _ _) _ _ (_ ∷ _) _ _ = refl
 
 known_values : (context : Context) (locals : Locals) (terms : List TermIndex)
     → traverse (read_known context locals) (map known terms)
-      ≡ traverse (lookup context.environment) terms
+      ≡ traverse (lokup context.environment) terms
 known_values _ _ [] = refl
 known_values context locals (term ∷ rest) =
     ap
       (λ later.
-        bind (lookup context.environment term) λ first. bind later λ others. some (first ∷ others))
+        bind (lokup context.environment term) λ first. bind later λ others. some (first ∷ others))
       (known_values context locals rest)
 
 pub points_to_function :
@@ -268,7 +268,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
   -- Every term has a value, once the function has started.
   term_value : (term : TermIndex)
       → term < term_count this.plan
-      → (value : Concrete) × (lookup this.environment term ≡ some value)
+      → (value : Concrete) × (lokup this.environment term ≡ some value)
   term_value term is_inside =
       let (found, is_at) =
         TableLists.element_at this.environment term
@@ -280,7 +280,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
 
   term_values : (terms : List TermIndex)
       → ((it : TermIndex) → IsIn it terms → it < term_count this.plan)
-      → (values : List Concrete) × (traverse (lookup this.environment) terms ≡ some values)
+      → (values : List Concrete) × (traverse (lokup this.environment) terms ≡ some values)
   term_values [] _ = ([], refl)
   term_values (term ∷ others) are_inside =
       let (value, has_value) = term_value term (are_inside term (inl refl)) in
@@ -319,19 +319,19 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
               TableLists.traverse_length (read_known (the_context this) locals) [] values
                 have_values))))
   run_store_tables {aim} {tree} {h} (known term ∷ others) values depth from s code ready have_values
-        has_room rest =
+        has_rom rest =
       assuming {aim = aim} {h = h} {pc = from} {s = s} λ well_formed _.
         let (value, later, has_value, have_later, are_values) =
           TableLists.traverse_first (read_known (the_context this) locals) (known term) others
             values have_values in
         let address = effective (below Rbp depth) s in
-        let is_inside : depth ≤ frame_base this = omega only (has_room, scope.places.is_ordered) in
+        let is_inside : depth ≤ frame_base this = omega only (has_rom, scope.places.is_ordered) in
         let is_at : address + depth ≡ frame_base this =
           omega only
             (effective-below Rbp depth s (omega only (is_inside, ready.has_rbp, bounds this)),
               ready.has_rbp, is_inside) in
         let is_scratch : (a : ℕ) → address ≤ a → a < address + 8 → IsScratch scope a =
-          λ a low high. inr (omega only (is_at, low, high, has_room)) in
+          λ a low high. inr (omega only (is_at, low, high, has_rom)) in
         run_load_table at _ ready Rax term value code.first.code has_value λ table is_table.
           assuming {aim = aim} {h = h} {s = set_register Rax table s} λ _ words.
             let t = set_bytes 8 address table (set_register Rax table s) in
@@ -349,13 +349,13 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
                   has_rbp = ready.has_rbp;
                   keeps_others = ready.keeps_others;
                 })
-                have_later (omega only has_room)
+                have_later (omega only has_rom)
                 λ junk bytes still_ready same_bytes are_listed.
                   let has_table : load 8 (frame_base this - depth + 8 * 0) bytes ≡ table =
                     ap (λ a. load 8 a bytes) (omega only is_at)
                     ∙ load_cong 8 address address t.bytes bytes (λ i is_small.
                       ap (λ n. n % 256)
-                        (same_bytes (address + i) (omega only (is_at, is_small, has_room))))
+                        (same_bytes (address + i) (omega only (is_at, is_small, has_rom))))
                     ∙ omega only (load-stored 8 address table s.bytes, words.register Rax) in
                   at_core (sym (set_register-twice Rax table junk (record s { bytes = bytes }))) (
                     rest junk bytes still_ready
@@ -370,7 +370,7 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
                               ∙ subst (IsTable h.shared table) same is_table
                           | suc index ↦ λ own is_later.
                               ap (λ a. h.shared.tables.view.table_at (load 8 a bytes))
-                                (omega only (is_inside, has_room))
+                                (omega only (is_inside, has_rom))
                               ∙ are_listed index own is_later
                         ]))))
   run_store_tables (_ ∷ _) _ _ _ _ code _ _ _ _ = absurd code
@@ -384,21 +384,21 @@ mod _ (at : Placement) {this : Activation at.image} (scope : Scope this) (locals
       → count ≡ length arguments
       → let list = frame_base this - list_depth scope.depth arguments in
         (k.rsp ≤ list) × ArePrivate this.host.setting shared.memory list (list + 8 * count)
-  list_is_on_stack _ _ ready well_formed has_room has_count =
+  list_is_on_stack _ _ ready well_formed has_rom has_count =
       (omega only
-          (ready.has_rsp, ready.frame.is_scope.has_bottom.1, scope.places.is_ordered, has_room),
+          (ready.has_rsp, ready.frame.is_scope.has_bottom.1, scope.places.is_ordered, has_rom),
         λ a low high.
           is_unreachable ready.frame well_formed a
-            (inr (inr (omega only (low, high, has_room, has_count, scope.places.is_ordered)))))
+            (inr (inr (omega only (low, high, has_rom, has_count, scope.places.is_ordered)))))
 
 pub list_address :
     {linked : Linked} {this : Activation linked} (scope : Scope this) (depth : ℕ) (s : Core)
     → s.register Rbp ≡ frame_base this
     → depth ≤ this.plan.greatest_depth
     → effective (below Rbp depth) s ≡ frame_base this - depth
-list_address {this} scope depth s has_rbp has_room =
+list_address {this} scope depth s has_rbp has_rom =
     effective-below Rbp depth s
-      (omega only (has_rbp, has_room, scope.places.is_ordered, bounds this))
+      (omega only (has_rbp, has_rom, scope.places.is_ordered, bounds this))
     ∙ ap (λ base. base - depth) has_rbp
 
 mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Computation} {h : Heap}
@@ -425,7 +425,7 @@ mod _ {linked : Linked} {this : Activation linked} (aim : Aim this) (tree : Comp
   abbrev TakesCallee : FunctionRef → Type 0
   TakesCallee name =
       (callee : Callee) (tables : Tables) (t : Core)
-      → callee_too_deep (the_context this) locals name ≡ false
+      → callee_to_deep (the_context this) locals name ≡ false
       → read_callee (the_context this) locals name ≡ some callee
       → Ready scope rsp locals (seeing tables h).shared (kept t)
       → DescribedIn this tables (to_function (t.register Rax) callee)
@@ -434,9 +434,9 @@ mod _ {linked : Linked} {this : Activation linked} (aim : Aim this) (tree : Comp
 mod _ {linked : Linked} (this : Activation linked) (tree : Computation) (locals : Locals) where
   abbrev FindsOrAborts : FunctionRef → Type 0
   FindsOrAborts name =
-      (callee_too_deep (the_context this) locals name ≡ true
+      (callee_to_deep (the_context this) locals name ≡ true
         → IsOverflowing (resumed tree this.site.callers))
-      × (callee_too_deep (the_context this) locals name ≡ false
+      × (callee_to_deep (the_context this) locals name ≡ false
           → is_some (read_callee (the_context this) locals name) ≡ true)
 
 found_callee : (executable : Executable) (view : View) (address : ℕ) (found : Option Callee)
@@ -500,13 +500,13 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
       → FindsOrAborts this tree locals (method source trait index arguments)
       → TakesCallee aim tree h to scope rsp locals (method source trait index arguments)
       → At aim tree h from s
-  run_dyn_method source trait index [] is_dyn code is_running _ (if_too_deep, is_found) rest =
+  run_dyn_method source trait index [] is_dyn code is_running _ (if_to_deep, is_found) rest =
       run_table_of at _ ready is_running source code.first
-        (witness_is_found this tree locals source trait index [] if_too_deep is_found)
+        (witness_is_found this tree locals source trait index [] if_to_deep is_found)
         λ witness t same has_witness it. seeing_cache λ cache. assuming λ _ words.
           let mir =
             asks_for_method this tree locals source trait index [] witness [] has_witness refl
-              if_too_deep is_found in
+              if_to_deep is_found in
           let own =
             as_vtable this h.shared.tables.view source (t.register Rax) witness is_dyn
               (ap is_some (held (impl_of (the_declarations this) witness) _ mir.is_declared).1)
@@ -520,7 +520,7 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
             (run_found_method at to s ready (set_register Rax n t) _ witness trait index [] same mir
               is_method rest)
   run_dyn_method source trait index (one ∷ others) is_dyn code is_running may_build
-        (if_too_deep, is_found) rest =
+        (if_to_deep, is_found) rest =
       assuming {aim = aim} {h = h} {pc = from} {s = s} λ well_formed _.
         let arguments : List GenericArg = one ∷ others in
         let listing = code.rest.rest.first in
@@ -530,12 +530,12 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
         let are_few : length arguments < 2 ^ 47 =
           omega only (listing.fact, scope.places.is_ordered, bounds this) in
         run_table_of at _ ready is_running source code.first.first
-          (witness_is_found this tree locals source trait index arguments if_too_deep is_found)
+          (witness_is_found this tree locals source trait index arguments if_to_deep is_found)
           λ witness first same has_witness it.
             let first_ready = subst⁻¹ (Ready scope rsp locals h.shared) same ready in
             let mir =
               asks_for_method this tree locals source trait index arguments witness values
-                has_witness have_values if_too_deep is_found in
+                has_witness have_values if_to_deep is_found in
             let own =
               as_vtable this h.shared.tables.view source (first.register Rax) witness is_dyn
                 (ap is_some (held (impl_of (the_declarations this) witness) _ mir.is_declared).1)
@@ -585,12 +585,12 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
                 (record { id = id; generic_args = [] })))
       → IsRunning this aim.frames
       → (is_some (Builds.if_late name) ≡ true → MayBuild h)
-      → (callee_too_deep (the_context this) locals name ≡ true
+      → (callee_to_deep (the_context this) locals name ≡ true
           → IsOverflowing (resumed tree this.site.callers))
-      → (callee_too_deep (the_context this) locals name ≡ false
+      → (callee_to_deep (the_context this) locals name ≡ false
           → is_some (read_callee (the_context this) locals name) ≡ true)
       → ((callee : Callee) (tables : Tables) (t : Core)
-          → callee_too_deep (the_context this) locals name ≡ false
+          → callee_to_deep (the_context this) locals name ≡ false
           → read_callee (the_context this) locals name ≡ some callee
           → Ready scope rsp locals (seeing tables h).shared (kept t)
           → DescribedIn this tables (to_function (t.register Rax) callee)
@@ -634,9 +634,9 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           (set_register Rax address s) refl
           (λ i. bind (have_values i) λ own. some (record { id = id; generic_args = own })) ready
           (inl (inl is_at))
-  run_descriptor (method (known term) trait index arguments) code _ _ _ if_too_deep is_found rest =
-      let (witness, has_witness) = TableLists.value_in (lookup this.environment term) (
-        (witness_is_found this tree locals (known term) trait index arguments if_too_deep
+  run_descriptor (method (known term) trait index arguments) code _ _ _ if_to_deep is_found rest =
+      let (witness, has_witness) = TableLists.value_in (lokup this.environment term) (
+        (witness_is_found this tree locals (known term) trait index arguments if_to_deep
             is_found).is_found
           refl) in
       let terms = code.terms in
@@ -647,19 +647,19 @@ mod _ (at : Placement) {this : Activation at.image} {aim : Aim this} {tree : Com
           (ap (traverse (read_known (the_context this) locals)) code.are_known
             ∙ known_values (the_context this) locals terms
             ∙ have_values)
-          if_too_deep is_found in
+          if_to_deep is_found in
       run_load_slot at _ ready Rax (method_request term index terms) code.code.code λ n answers.
         run_found_method at to s ready (set_register Rax n s) _ witness trait index values refl mir
           (answers witness has_witness values have_values) rest
   run_descriptor (method (from_table source) trait index arguments) code _ is_running may_build
-        if_too_deep is_found rest =
+        if_to_deep is_found rest =
       run_dyn_method (from_table source) trait index arguments refl code is_running
         (λ is_generic.
           may_build (is_late (from_table source) trait index arguments refl is_generic))
-        (if_too_deep, is_found) rest
+        (if_to_deep, is_found) rest
   run_descriptor (method (table_part source part) trait index arguments) code _ is_running may_build
-        if_too_deep is_found rest =
+        if_to_deep is_found rest =
       run_dyn_method (table_part source part) trait index arguments refl code is_running
         (λ is_generic.
           may_build (is_late (table_part source part) trait index arguments refl is_generic))
-        (if_too_deep, is_found) rest
+        (if_to_deep, is_found) rest

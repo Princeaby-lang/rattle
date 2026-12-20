@@ -4,7 +4,7 @@
 from RattleGenerated.Prelude use ThisTarget
 mod Descent {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use max, suc, zero, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
-from Rattle.shallow.specs.Descent use Fits, room_for
+from Rattle.shallow.specs.Descent use Fits, rom_for
 from Rattle.shallow.specs.Fixed use top_first
 use Rattle.simplify.crate.given {𝓁} as goal
 from RattleDescriptions.Reader use a_field, case_at, last_case, making, next_case
@@ -74,29 +74,29 @@ mod _ {A : Type 0} (read : Model → A) where
 
 mod _ {A B : Type 0} (one : Model → A × ℕ) (other : Model → B × ℕ)
     (agree : (m : Model) → (one m).1 ≡ (other m).1) where
-  same_room : (all : List Model) → room_for (map one all) ≡ room_for (map other all)
-  same_room [] = refl
-  same_room (first ∷ rest) =
-      λ i. max (same_length one other rest i + agree first i + 1) (same_room rest i)
+  same_rom : (all : List Model) → rom_for (map one all) ≡ rom_for (map other all)
+  same_rom [] = refl
+  same_rom (first ∷ rest) =
+      λ i. max (same_length one other rest i + agree first i + 1) (same_rom rest i)
 
-  still_fits : (room depth len : ℕ) (m : Model)
-      → Fits room (top_first len (items_in one m)) depth
-      → Fits room (top_first len (items_in other m)) depth
-  still_fits room depth len m fits =
+  still_fits : (rom depth len : ℕ) (m : Model)
+      → Fits rom (top_first len (items_in one m)) depth
+      → Fits rom (top_first len (items_in other m)) depth
+  still_fits rom depth len m fits =
       let all = top_first len (models_at (number_of (left_of m)) (right_of m)) in
-      let before = subst (λ pending. Fits room pending depth) (stack_is_read one len m) fits in
-      subst (λ pending. Fits room pending depth) (sym (stack_is_read other len m))
-        (subst (λ it. it ≤ room) (same_room all) before.0,
-          λ has. subst (λ it. it + depth < room) (same_length one other all) (before.1 has))
+      let before = subst (λ pending. Fits rom pending depth) (stack_is_read one len m) fits in
+      subst (λ pending. Fits rom pending depth) (sym (stack_is_read other len m))
+        (subst (λ it. it ≤ rom) (same_rom all) before.0,
+          λ has. subst (λ it. it + depth < rom) (same_length one other all) (before.1 has))
 
 pub shallow-descent-Descent-is_parametric : goal.shallow-descent-Descent-is_parametric-goal
-shallow-descent-Descent-is_parametric _ _ _ read room m =
+shallow-descent-Descent-is_parametric _ _ _ read rom m =
     let stack = right_of (left_of (right_of m)) in
     let len = number_of (left_of stack) in
     let items = left_of (right_of stack) in
     (λ it. record {
-      lower = record { fits = still_fits _ _ (λ _. refl) room _ len items it.lower.fits };
+      lower = record { fits = still_fits _ _ (λ _. refl) rom _ len items it.lower.fits };
     },
       λ it. record {
-        lower = record { fits = still_fits _ _ (λ _. refl) room _ len items it.lower.fits };
+        lower = record { fits = still_fits _ _ (λ _. refl) rom _ len items it.lower.fits };
       })
